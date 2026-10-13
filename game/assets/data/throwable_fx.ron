@@ -13,18 +13,27 @@
         // Puff edge length at full size with `cards[HIGH]` cards, smallest and largest (other presets scale the
         // size so the cloud stays as covered).
         card_size: (1.2, 2.1),
-        // The puff centres fill this share of the dome (the rim puffs reach past it by half a card).
-        fill: 0.9,
-        base_bias: 1.8,
-        // Puffs at the dome's top and at its rim are this much thinner than at its base: a ragged silhouette.
+        // The puff centres fill this share of the dome (the rim puffs reach past it by half a card). DIRECTION_LOG 32
+        // ("the smokes should look more dense"): 0.95 (was 0.9) and base_bias 1.6 (was 1.8), so the puffs reach the
+        // dome the simulation hides sight with, still most of them low.
+        fill: 0.95,
+        base_bias: 1.6,
+        // Puffs at the dome's top and at its rim are this much thinner than at its base: a ragged silhouette (the
+        // rim 0.3, was 0.45: soft, but not so thin that a line the simulation hides shows through).
         top_thin: 0.3,
-        rim_thin: 0.45,
+        rim_thin: 0.3,
         // A new cloud's puffs start at this share of their size and grow with the cloud.
         min_card_scale: 0.35,
         // The puffs' colour (a natural smoke grey-white), per-puff brightness jitter, and the darkening toward the
         // bottom and the core of the cloud. A team's (or the neutral) tint goes desaturate of the way to it.
         tint: (0.80, 0.81, 0.82),
         desaturate: 0.45,
+        // A wall of cover (DIRECTION_LOG 32): each puff is drawn as this many puffs' worth of smoke (its alpha a
+        // becomes 1 - (1 - a)^thickness; 1 is the old look), so the cloud's middle closes up while each puff keeps its
+        // soft edge. At no GPU cost (the same cards). From outside nothing shows through the middle; inside, about a
+        // tenth shows 4 m out. The cloud's density thins it after this, so it still fades out evenly. Through the
+        // thermal sight the puffs are drawn as painted (no thickness).
+        thickness: 4.0,
         value_jitter: 0.07,
         ao_bottom: 0.74,
         ao_core: 0.84,
@@ -46,7 +55,7 @@
         translucency_power: 4.0,
         ambient: 1.0,
         sun_shade: 0.2,
-        // The alpha of a puff in a full-density cloud (the density thins it out at the end).
+        // The alpha of a puff in a full-density cloud, before its thickness (the density thins it out at the end).
         opacity: 0.92,
         // Slow drift: each puff circles this far around its place at about swirl rad/s, its fluff turns at about
         // spin rad/s (each puff its own way), and a thinning cloud spreads out by fade_spread of its size.
@@ -55,8 +64,9 @@
         spin: 0.25,
         fade_spread: 0.18,
         // Puffs this close to the camera fade out (from near_fade.1 to near_fade.0 m) and then vanish: inside a
-        // cloud the screen fills with the puffs ahead, not one card in the face.
-        near_fade: (0.5, 1.4),
+        // cloud the screen fills with the puffs ahead, not one card in the face (a smaller clear bubble than the old
+        // 0.5 to 1.4 m, so inside the smoke is thick a couple of metres out).
+        near_fade: (0.35, 1.0),
         // Where a puff meets the level it fades over this depth (with a depth prepass: TAA, SSAO).
         soft_depth_m: 0.5,
         // The puffs are re-sorted back to front when the view of the cloud turns this much (degrees).

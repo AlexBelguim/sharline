@@ -14,7 +14,10 @@
 //!   lit per puff for the cloud (wrap, light through the smoke toward the sun, the ambient), with a sun visibility
 //!   per puff baked here against the level, so a cloud in a house's shadow is in shadow. Puffs right at the camera
 //!   vanish, so standing in a cloud fills the screen with the puffs ahead and the GPU work stays bounded (a fixed
-//!   number of cards per cloud). The puffs are sorted back to front when the view of the cloud turns.
+//!   number of cards per cloud). The puffs are sorted back to front when the view of the cloud turns. Each puff is
+//!   drawn as several puffs' worth of smoke (`thickness`, DIRECTION_LOG 32: "the smokes should look more dense"): a
+//!   wall of cover that nothing shows through in the middle, soft at its edges. The tests hold a CPU model of the
+//!   look (`smoke_transmittance`) to the simulation's sight rule.
 //! - **Bullet tunnels**: every shot this client sees through a cloud is kept in the cloud's small ring of recent
 //!   lines (`vetf_sim::throwable::Tunnels`); the fragment stage fades the puffs near those lines, so a see-through
 //!   tube opens along the bullet's path and fills back in.
@@ -276,6 +279,9 @@ pub struct SmokeLook {
     pub ground_fade_m: f32,
     /// A team's (or the neutral) tint goes this far toward `tint`, a natural smoke grey-white.
     pub desaturate: f32,
+    /// Each puff is drawn as this many puffs' worth of smoke (its alpha `a` becomes `1 - (1 - a)^thickness`,
+    /// `thicken`; 1: as painted): a dense cloud whose puffs keep their soft edges (DIRECTION_LOG 32).
+    pub thickness: f32,
     pub tunnel: TunnelLook,
 }
 
@@ -558,7 +564,7 @@ pub fn smoke_uniform(
         sun: light.sun.extend(0.0),
         ambient: (light.ambient * look.ambient).extend(0.0),
         fade: Vec4::new(look.near_fade.0, look.near_fade.1, look.soft_depth_m, 0.0),
-        tunnel: Vec4::new(look.tunnel.radius_m, look.tunnel.soft_m, 0.0, 0.0),
+        tunnel: Vec4::new(look.tunnel.radius_m, look.tunnel.soft_m, look.thickness.max(1.0), 0.0),
         // The dome rises with its growth unless the caller says otherwise (a cloud rises slower than it spreads).
         smoke: Vec4::new(growth, look.ground_fade_m, look.noise_scale, look.spin),
         smoke2: Vec4::new(look.rim_dark, look.self_shadow, look.under_shade, look.edge_noise),
@@ -571,6 +577,13 @@ pub fn smoke_uniform(
     }
     u.fade.w = n as f32;
     u
+}
+
+/// A cloud's uniform through the thermal sight: the heat reads through it, so it shows at `smoke_opacity` of its
+/// alpha (only the picture), its puffs as painted (no thickness): the thermal picture of a cloud is as it always was.
+pub fn thermal_smoke(u: &mut FxUniform, smoke_opacity: f32) {
+    u.tint.w *= smoke_opacity;
+    u.tunnel.z = 1.0;
 }
 
 /// Stable owner-team colours. FFA uses the own accent and neutral colour for other owners.
@@ -777,6 +790,71 @@ pub fn smoke_cards(
     out
 }
 
+/// The shader's puff (`puff` in throwables.wgsl) without its noise: its density at `r` (0 its middle .. 1 its card's
+/// edge), its fluff at the mean.
+#[cfg(test)]
+pub fn puff_density(r: f32) -> f32 {
+    (1.0 - smoothstep(0.45, 0.95, r)) * (1.0 - smoothstep(0.8, 1.0, r)) * 0.875
+}
+
+/// A puff's alpha `a` drawn as `k` puffs' worth of smoke (the smoke's `thickness`; the shader does the same):
+/// `1 - (1 - a)^k`, so a thin edge stays soft while the middle closes up.
+#[cfg(test)]
+pub fn thicken(a: f32, k: f32) -> f32 {
+    1.0 - (1.0 - a.clamp(0.0, 1.0)).powf(k.max(1.0))
+}
+
+/// How much of what lies behind a cloud's puffs shows through them (1 all .. 0 nothing) along `eye..target`, both in
+/// the cloud's mesh space, seen from `eye` looking along the line, the cloud at full size: each card whose square
+/// the line crosses lets through 1 minus `alpha(card, r, crossing, eye distance)`, `r` being where it
+/// crosses (0 the puff's middle .. 1 its card's edge). Cards face the view, so a card is crossed where the line
+/// passes its middle, within its half size. Cards behind `target` or behind the eye hide nothing.
+#[cfg(test)]
+fn transmittance(cards: &Cards, eye: Vec3, target: Vec3, alpha: impl Fn(usize, f32, Vec3, f32) -> f32) -> f32 {
+    let line = target - eye;
+    let Some(dir) = line.try_normalize() else { return 1.0 };
+    let len = line.length();
+    let mut through = 1.0;
+    for i in 0..cards.count() {
+        let c = cards.centres[i];
+        let depth = (c - eye).dot(dir);
+        if depth <= 0.0 || depth >= len {
+            continue;
+        }
+        let half = cards.uv1[i * 4 + 2][0].abs().max(1e-3);
+        let at = eye + dir * depth;
+        let r = at.distance(c) / half;
+        if r < 1.0 {
+            through *= 1.0 - alpha(i, r, at, eye.distance(c)).clamp(0.0, 1.0);
+        }
+    }
+    through
+}
+
+/// The CPU model of a smoke cloud's look (see `transmittance`): how much shows through its puffs along
+/// `eye..target` (mesh space: its ground point at the origin) at full size and at `density` (0..1, the
+/// simulation's `Smoke::density`). A puff's alpha is the shader's: the look's opacity times the puff's own (its
+/// NORMAL's length) and its near fade, the noise-free puff there, thickened (`thicken`), times the density, faded
+/// toward the ground under it. So the look can be held to the simulation's sight rule
+/// (`vetf_sim::throwable::Smoke::hides`).
+#[cfg(test)]
+pub fn smoke_transmittance(look: &SmokeLook, cards: &Cards, density: f32, eye: Vec3, target: Vec3) -> f32 {
+    transmittance(cards, eye, target, |i, r, at, dist| {
+        if dist <= look.near_fade.0 {
+            return 0.0;
+        }
+        let own = Vec3::from(cards.normals[i * 4]).length();
+        let near = smoothstep(look.near_fade.0, look.near_fade.1, dist);
+        let a = thicken(look.opacity * own * near * puff_density(r), look.thickness) * density.clamp(0.0, 1.0);
+        let ground = if look.ground_fade_m > 0.0 {
+            smoothstep(0.0, look.ground_fade_m, at.y - cards.colors[i * 4][2])
+        } else {
+            1.0
+        };
+        a * ground
+    })
+}
+
 /// The `i`th point (from 1) of the Halton sequence in `base` (0..1).
 fn halton(mut i: u32, base: u32) -> f32 {
     let (mut f, mut r) = (1.0, 0.0);
@@ -854,13 +932,15 @@ pub fn blast_fire_uniform(look: &BlastLook, fire: &FireLook, age_s: f32) -> FxUn
 /// and colour, in a ball of `smoke_radius_m` sitting on the ground.
 pub fn blast_smoke_specs(look: &BlastLook, smoke: &SmokeLook, sim: &SmokeSpec) -> (SmokeLook, SmokeSpec) {
     let r = look.smoke_radius_m;
-    // A blast may be in the air (a round on a wall): no fade toward a ground under it.
+    // A blast may be in the air (a round on a wall): no fade toward a ground under it. Its puffs are as painted (the
+    // smoke grenade's thickness is for a wall of cover, not a blast's passing puff).
     let l = SmokeLook {
         cards: look.smoke_cards,
         card_size: look.smoke_card_size,
         tint: look.smoke_tint,
         opacity: look.smoke_opacity,
         ground_fade_m: 0.0,
+        thickness: 1.0,
         ..smoke.clone()
     };
     let s = SmokeSpec { radius_m: r, height_m: r * 1.2, lift_m: r * 0.5, skirt_m: 0.0, ..*sim };
@@ -1172,11 +1252,10 @@ fn sync_clouds(
         );
         // A team's colour, toned toward a natural smoke grey-white.
         params.tint = team.lerp(rgb(look.tint), look.desaturate.clamp(0.0, 1.0)).extend(params.tint.w);
-        // Through the thermal sight the heat reads through a cloud: it shows thinner (only the picture).
         if let (Some(t), Some(f)) = (&thermal, &feel)
             && t.on
         {
-            params.tint.w *= f.thermal.smoke_opacity;
+            thermal_smoke(&mut params, f.thermal.smoke_opacity);
         }
         match clouds.iter_mut().find(|(_, c)| c.id == s.smoke.id) {
             Some((_, mut c)) => {
@@ -2554,6 +2633,183 @@ mod tests {
         }
         let u = gas_uniform(look, 2.0, 0.5, 1.0, &SceneLight::default());
         assert_eq!((u.state.x, u.state.y, u.state.z), (3.0, 2.0, 0.5), "the gas lanes");
+    }
+
+    /// Full-size clouds on flat ground on preset `q` (a few seeds), for the look's tests.
+    fn clouds(look: &SmokeLook, sim: &SmokeSpec, q: usize) -> Vec<Cards> {
+        [9u64, 21, 33, 45].iter().map(|s| smoke_cards(look, sim, q, *s, |_| true, |_| 0.0)).collect()
+    }
+
+    /// The smoke's look before DIRECTION_LOG 32 (its puffs as painted, the old fill, height bias, rim and near fade).
+    fn old_smoke(look: &SmokeLook) -> SmokeLook {
+        SmokeLook {
+            thickness: 1.0,
+            card_size: (1.2, 2.1),
+            fill: 0.9,
+            base_bias: 1.8,
+            rim_thin: 0.45,
+            near_fade: (0.5, 1.4),
+            ..look.clone()
+        }
+    }
+
+    /// Heights over the ground from a player's knees to their head (m).
+    const BODY: &[f32] = &[0.3, 0.6, 1.0, 1.3, 1.6, 2.0];
+
+    /// How much shows through the middle of full-size clouds on preset `q` from outside (worst, mean): lines straight
+    /// through and off-centre (up to 3 m) at `heights` over the ground, both ways across.
+    fn through_the_middle(look: &SmokeLook, sim: &SmokeSpec, q: usize, density: f32, heights: &[f32]) -> (f32, f32) {
+        let (mut worst, mut sum, mut n) = (0.0f32, 0.0, 0);
+        for cards in clouds(look, sim, q) {
+            for &y in heights {
+                for z in [-3.0f32, -1.5, 0.0, 1.5, 3.0] {
+                    for (a, b) in [
+                        (Vec3::new(-25.0, y, z), Vec3::new(25.0, y, z)),
+                        (Vec3::new(z, y, -25.0), Vec3::new(z, y, 25.0)),
+                    ] {
+                        let t = smoke_transmittance(look, &cards, density, a, b);
+                        worst = worst.max(t);
+                        sum += t;
+                        n += 1;
+                    }
+                }
+            }
+        }
+        (worst, sum / n as f32)
+    }
+
+    /// DIRECTION_LOG 32 ("the smokes should look more dense"): a smoke grenade is a wall of cover. Through its middle
+    /// from outside nothing shows, from the knees to a standing player's head, straight through or off-centre, on
+    /// every preset (the old look let up to three quarters through in places), and over the head next to nothing;
+    /// inside, a few metres of it hide what is beyond (about a tenth shows 4 m out, the old look a third). Its edge
+    /// stays soft (`the_look_agrees_with_the_sight_rule`).
+    #[test]
+    fn a_smoke_is_a_wall_of_cover() {
+        let (fx, g) = data();
+        let (look, sim) = (&fx.smoke, &g.throwables.smoke);
+        for q in 0..4 {
+            // From the knees to a standing player's head: shut.
+            let (worst, mean) = through_the_middle(look, sim, q, 1.0, BODY);
+            assert!(worst < 0.15 && mean < 0.002, "preset {q}: {worst} at worst, {mean} on average shows through");
+            // Over the head, where it thins toward its top: still a wall, a chink here and there.
+            let (_, mean) = through_the_middle(look, sim, q, 1.0, &[2.4]);
+            assert!(mean < 0.03, "preset {q} over the head: {mean} on average");
+        }
+        let (old_worst, old_mean) = through_the_middle(&old_smoke(look), sim, 2, 1.0, BODY);
+        assert!(old_worst > 0.3 && old_mean > 0.02, "the old look showed through: {old_worst}, {old_mean}");
+        // Inside: from a few places in the cloud at eye height, every way round.
+        let inside = |look: &SmokeLook, dist: f32| {
+            let (mut sum, mut n) = (0.0, 0);
+            for cards in clouds(look, sim, 2) {
+                for eye in [Vec3::new(0.7, 1.6, -0.4), Vec3::new(-2.0, 1.6, 1.5), Vec3::new(1.0, 1.1, 3.0)] {
+                    for k in 0..16 {
+                        let a = k as f32 * TAU / 16.0;
+                        sum +=
+                            smoke_transmittance(look, &cards, 1.0, eye, eye + Vec3::new(a.cos(), 0.0, a.sin()) * dist);
+                        n += 1;
+                    }
+                }
+            }
+            sum / n as f32
+        };
+        let (at_4, at_6) = (inside(look, 4.0), inside(look, 6.0));
+        assert!(at_4 < 0.15 && at_6 < 0.1, "inside, 4 m: {at_4}, 6 m: {at_6}");
+        assert!(inside(&old_smoke(look), 4.0) > 0.25, "the old look let a third through 4 m out");
+    }
+
+    /// The look agrees with the simulation's sight rule (`vetf_sim::throwable::Smoke::hides`, which the bots and the
+    /// markers use): a line the simulation hides shows almost nothing (on average under a tenth, and fewer than one
+    /// in ten more than half see-through, at the soft rim), where the old look let a fifth through on average and one
+    /// in six lines more than half; a line through the cloud that it lets past (a graze, under `sight_chord_m` inside
+    /// it) shows more than half of what is behind: the rule lets go inside the look's soft edge. As the cloud thins,
+    /// the simulation stops hiding (`sight_min_density`) when the look's middle lets about a fifth through, not while
+    /// it is still a wall; while it hides, the middle stays shut.
+    #[test]
+    fn the_look_agrees_with_the_sight_rule() {
+        use vetf_sim::throwable::{Smoke, ThrowId};
+        let (fx, g) = data();
+        let (look, sim) = (&fx.smoke, &g.throwables.smoke);
+        let dt = 1.0 / 60.0;
+        let full = Smoke { id: ThrowId { owner: 1, seq: 1 }, at: Vec3::ZERO, age: ((sim.rise_s + 1.0) / dt) as u32 };
+        assert_eq!(full.density(sim, dt), 1.0);
+        let judge = |look: &SmokeLook, q: usize| {
+            let (mut hidden, mut hidden_n, mut clear, mut open, mut open_n) = (0.0, 0, 0, 0.0, 0);
+            for cards in clouds(look, sim, q) {
+                for y in [0.3f32, 0.6, 1.0, 1.3, 1.6, 1.9, 2.2, 2.5, 2.8, 3.1] {
+                    for k in 0..30 {
+                        let z = k as f32 * 0.25;
+                        for (a, b) in [
+                            (Vec3::new(-25.0, y, z), Vec3::new(25.0, y, z)),
+                            (Vec3::new(-z, y, -25.0), Vec3::new(-z, y, 25.0)),
+                        ] {
+                            let t = smoke_transmittance(look, &cards, 1.0, a, b);
+                            if full.hides(sim, dt, a, b) {
+                                hidden += t;
+                                hidden_n += 1;
+                                clear += usize::from(t > 0.5);
+                            }
+                        }
+                    }
+                    // Grazes: lines through the cloud's rim for less than `sight_chord_m`.
+                    let r = sim.radius_m * (1.0 - (y / sim.height_m).powi(2)).sqrt();
+                    for chord in [0.4, 0.8, 1.1] {
+                        let z = (r * r - chord * chord / 4.0).sqrt();
+                        for (a, b) in [
+                            (Vec3::new(-25.0, y, z), Vec3::new(25.0, y, z)),
+                            (Vec3::new(-z, y, -25.0), Vec3::new(-z, y, 25.0)),
+                        ] {
+                            assert!(!full.hides(sim, dt, a, b) && full.clip(sim, dt, a, b, 1.0).is_some());
+                            open += smoke_transmittance(look, &cards, 1.0, a, b);
+                            open_n += 1;
+                        }
+                    }
+                }
+            }
+            (hidden / hidden_n as f32, clear as f32 / hidden_n as f32, open / open_n as f32)
+        };
+        for q in 0..4 {
+            let (hidden, clear, open) = judge(look, q);
+            assert!(hidden < 0.1 && clear < 0.1, "preset {q}: a hidden line shows {hidden} ({clear} see-through)");
+            // The rule lets go inside the look's soft edge, where more than half of what is behind shows.
+            assert!(open > 0.5, "preset {q}: a graze shows {open}");
+        }
+        let (old_hidden, old_clear, old_open) = judge(&old_smoke(look), 2);
+        assert!(old_open > 0.9, "the old look's grazes: {old_open}");
+        assert!(old_hidden > 0.15 && old_clear > 0.12, "the old look: {old_hidden} ({old_clear} see-through)");
+        // Thinning out: the sight rule lets go when the middle shows about a fifth, not before.
+        let (_, at_threshold) = through_the_middle(look, sim, 2, sim.sight_min_density, BODY);
+        let (_, hiding) = through_the_middle(look, sim, 2, (sim.sight_min_density * 2.4).min(1.0), BODY);
+        assert!((0.1..0.3).contains(&at_threshold), "as it lets go, the middle shows {at_threshold}");
+        assert!(hiding < 0.03, "while it hides, the middle shows {hiding}");
+    }
+
+    /// The thickness closes a puff's middle and keeps its edge soft; the uniform carries it, and the blast's passing
+    /// smoke and the thermal picture draw puffs as painted (the thermal picture of a cloud is as it always was).
+    #[test]
+    fn thickness_closes_the_middle_and_keeps_the_edge_soft() {
+        let (fx, g) = data();
+        let look = &fx.smoke;
+        let k = look.thickness;
+        assert!(k >= 3.0, "a wall of cover: {k}");
+        assert!(
+            (thicken(0.3, 1.0) - 0.3).abs() < 1e-6 && thicken(0.0, k) == 0.0 && (thicken(1.0, k) - 1.0).abs() < 1e-6
+        );
+        let mut last = 0.0;
+        for i in 1..=20 {
+            let a = thicken(i as f32 / 20.0, k);
+            assert!(a >= last && a >= i as f32 / 20.0, "monotone, never thinner");
+            last = a;
+        }
+        assert!(thicken(look.opacity * puff_density(0.0), k) > 0.99, "the middle is shut");
+        assert!(thicken(look.opacity * puff_density(0.9), k) < 0.1, "the edge stays soft");
+        let u = smoke_uniform(look, 1.0, 1.0, 3.0, &SceneLight::default(), &[]);
+        assert_eq!(u.tunnel.z, k);
+        let (blast, _) = blast_smoke_specs(&fx.blast, look, &g.throwables.smoke);
+        assert_eq!(blast.thickness, 1.0, "a blast's passing puff is as painted");
+        let mut t = u;
+        thermal_smoke(&mut t, 0.2);
+        assert_eq!(t.tunnel.z, 1.0);
+        assert!((t.tint.w - u.tint.w * 0.2).abs() < 1e-6);
     }
 
     /// The shader compiles and validates (naga, as Bevy builds it), its vertex and fragment entry points both,

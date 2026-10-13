@@ -2602,3 +2602,27 @@ be used as a smoke".
     allows, straight on and at an angle, from the hip and aimed: no point of the gun or the arms more than 4 cm off
     the wall takes it (Bevy's decal painted more than 50 of them), while the wall and its shallow relief still do; a
     ground decal under a player never paints their legs or body.
+- **A smoke grenade is a wall of cover** (`render/throw_fx.rs`, `throwables.wgsl`, `throwable_fx.ron` `smoke`).
+  - **The look:** each puff is now drawn as `thickness` (4) puffs' worth of smoke: in the shader its alpha `a`
+    becomes `1 - (1 - a)^4`, and then the cloud's density thins it (so a thinning cloud still fades out evenly). The
+    middle of each puff closes up; its outer edge stays soft (the outer tenth of a puff stays under a tenth opaque).
+    It costs nothing on the GPU: the same cards at the same sizes. The puffs also fill more of the dome (`fill` 0.95,
+    was 0.9; `base_bias` 1.6, was 1.8, so two thirds of them are still in its lower half), its rim is less thin
+    (`rim_thin` 0.3, was 0.45), and the clear bubble round the eye inside a cloud is smaller (`near_fade` 0.35 to
+    1.0 m, was 0.5 to 1.4 m).
+  - **How dense** (a CPU model of the shader, `smoke_transmittance`, on HIGH at full size): through the middle from
+    outside at body height about 0.03 % shows through on average (was 3.4 %) and under 15 % in the rare chink (was up
+    to 69 %); over the head about 2.5 % on average. Inside at eye height, 4 m out about 8 % shows (was 34 %) and 6 m out
+    4 % (was 25 %). Through the thermal sight a cloud looks as before (its puffs as painted), and so does a 40 mm
+    blast's passing smoke.
+  - **The sight rule** (`throwables.ron` `smoke`; the bots and the markers use it): its dome and `sight_chord_m`
+    (1.2 m) are unchanged. With the new look, a line the rule hides lets about 5 % through on average and about one
+    line in 25 is more than half see-through, all at the soft rim (the old look: 20 %, and one in six). A graze it lets
+    past (under 1.2 m inside the dome) shows 60 to 73 %: the rule lets go inside the look's soft edge. One number
+    changed: `sight_min_density` 0.35 → 0.25. The denser look stays a wall longer as the cloud thins: at 0.35 its
+    middle is still 92 % shut, and the bots would already see through it; at 0.25 it lets about a fifth through, as
+    the old look did when the old rule let go. No replicated type changed.
+  - **Pinned by** `render::throw_fx` tests: `a_smoke_is_a_wall_of_cover` (the middle on every preset, over the head,
+    inside, against the old look), `the_look_agrees_with_the_sight_rule` (hidden lines, grazes and the thinning
+    threshold on every preset, against the old look), `thickness_closes_the_middle_and_keeps_the_edge_soft` (and the
+    thermal and blast exceptions); the shader-compile test; `vetf_sim` `smoke_blocks_sight` (the threshold).
