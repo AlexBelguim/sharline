@@ -1,0 +1,91 @@
+//! Loot in the world and the players' inventories in a looting match (DIRECTION_LOG 40; design/systems/INVENTORY.md
+//! sections 3-9 and 15; the rules are `vetf_sim::inventory`, the rolls `vetf_sim::loot::boxes`).
+//!
+//! # The API (for a mode that loots: the battle royale, extraction)
+//!
+//! - **Switch it on** with [`LootRules`] (a host resource): `enabled`, and `spot_modes`, the loot spots' `mode`s in play
+//!   (a spot of mode `all` always is). `--loot` switches it on for any match (testing). Off, nothing here runs.
+//! - **Loot points are data**, in a map's placements (`loot_spots`): `id`, `position` (design frame), `loot_table`,
+//!   `tier` (`L1`..`L4`), `spawn_chance` (0..1), `max_count` (loose stacks at most), `container_id` and `mode`.
+//!   - **`loot_table` names a box type** of `loot_boxes.ron` (`crate`, `duffel`, `ammo_box`, `medical_box`,
+//!     `weapon_case`, `secure_box`, `ground`, or a mode's own): a Container box is a container of that type (its name,
+//!     grid and prop; rolled when the first player opens it); a Ground box lies loose around the point.
+//!   - Or a `loot.ron` **tier table** (the extraction map's spots): a container when the spot has a `container_id`
+//!     (rolled when first opened), else loose items.
+//!   - A container whose `container_id` names a prop instance the map places is drawn by the map; any other gets the box
+//!     type's prop (a tier table's: a metal crate), drawn by the game on the floor under the point.
+//!   - Every spot is laid out again (a fresh match seed) whenever the level or the match phase changes. Today the spots
+//!     are read from the extraction map's (Landfall Valley's) placements.
+//! - **From code** (an airdrop, a reward): write a [`SpawnLoot`] message on the host.
+//! - **Anti-ESP:** a container's contents exist only once someone opens it, and go only to the players who have it open
+//!   (their [`vetf_net::PlayerInventory`]); loose loot is replicated only to players within `inventory.ron`
+//!   `loot_relevance_m`. The host's own player runs the server and so has everything (a listen server's known limit).
+//! - **Players**: each has a [`vetf_net::PlayerInventory`] (replicated to that player only), started from the life's
+//!   loadout. F picks up a loose item (into the best free place) or opens a container (its items are searched one by
+//!   one); the Inventory key opens the inventory screen ([`screen`]). Moves are [`vetf_net::InvRequest`]s the host runs
+//!   with `RaidInv::apply`. A dead player's items stay in the world as their wreck (a container), but the link pocket's.
+//!
+//! # Modules
+//! - [`host`]: the host's loot, containers, inventories, F, the requests, the relevance and the wrecks.
+//! - [`draw`]: the loose items and the game's loot boxes drawn on every client, and the F prompt.
+//! - [`screen`]: the inventory screen.
+
+use bevy::prelude::*;
+use vetf_sim::inventory::Item;
+use vetf_sim::loot::Tier;
+
+pub mod draw;
+pub mod host;
+pub mod screen;
+#[cfg(test)]
+mod tests;
+
+pub struct WorldLootPlugin;
+
+impl Plugin for WorldLootPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_plugins((host::HostLootPlugin, draw::DrawLootPlugin, screen::InventoryScreenPlugin));
+    }
+}
+
+/// Looting in this match (host): on or off, and which loot spots are in play.
+#[derive(Resource, Debug, Clone, PartialEq)]
+pub struct LootRules {
+    pub enabled: bool,
+    /// The loot spots' `mode`s in play (`all` always is): the extraction map's are `extraction`; a battle royale's own
+    /// points can be `br`.
+    pub spot_modes: Vec<String>,
+    /// A dead player's items stay in the world as their wreck.
+    pub wrecks: bool,
+}
+
+impl Default for LootRules {
+    fn default() -> Self {
+        Self { enabled: false, spot_modes: vec!["extraction".into()], wrecks: true }
+    }
+}
+
+/// What a [`SpawnLoot`] lays.
+// The API for the modes that loot (the battle royale's airdrops and rewards): no game code writes one yet.
+#[allow(dead_code)]
+#[derive(Debug, Clone, PartialEq)]
+pub enum SpawnWhat {
+    /// A `loot_boxes.ron` box type: a Container box is a container rolled when first opened; a Ground box, loose items.
+    Box(String),
+    /// A `loot.ron` tier table at a tier: in a container of kind `container` (an `inventory.ron` `containers` key such
+    /// as `crate`, rolled when first opened), else loose items.
+    Table { table: String, tier: Tier, container: Option<String> },
+    /// These items (their ids are replaced): in a container of kind `container`, else loose.
+    Items { items: Vec<Item>, container: Option<String> },
+}
+
+/// Host: lay loot in the world now (only while [`LootRules::enabled`]).
+#[derive(Message, Debug, Clone, PartialEq)]
+pub struct SpawnLoot {
+    /// Where (the level's frame): the point is dropped onto the floor under it.
+    pub at: Vec3,
+    pub yaw: f32,
+    pub what: SpawnWhat,
+    /// Its id, the key of its roll with the match seed (empty: a fresh one).
+    pub id: String,
+}
