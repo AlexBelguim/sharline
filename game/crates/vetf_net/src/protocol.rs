@@ -21,7 +21,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 34;
+pub const PROTOCOL_VERSION: u64 = 36;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -157,6 +157,18 @@ pub struct LevelDoor {
     pub index: u16,
     pub state: DoorState,
 }
+
+/// One range station of the map (`range_stations.ron`, DIRECTION_LOG 35) as the host runs it: who runs it, the setup,
+/// the phase and clock, the tally and the best score. One replicated entity per station; every client's holo board and
+/// the owner's HUD counter read it.
+#[derive(Component, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct RangeStation(pub vetf_sim::drill::StationState);
+
+/// A drill's target (a bot or an orb) or a grenade-yard dummy, as the host put it up. One replicated entity each,
+/// changed only when it goes down, escapes or (a dummy) is hurt: every client poses it from its spawn tick and motion
+/// (`vetf_sim::drill::Target::pose_at`), and a shot at it is an ordinary [`ShotClaim`] with its id as the victim.
+#[derive(Component, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct DrillTarget(pub vetf_sim::drill::Target);
 
 pub use vetf_sim::data::Mode as MatchMode;
 pub use vetf_sim::data::{MatchSetting, MatchSettings};
@@ -590,6 +602,15 @@ pub enum StreakNews {
     Ended { player: u64, by: Option<u64>, kills: u16, cause: DeathCause },
 }
 
+/// Client -> host: a range station's console menu (START with a setup, STOP, RESET; the grenade yard's dummies). The
+/// host checks it: a live run is its owner's (or the host's) to stop, and a setup must fit the station.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct StationRequest {
+    /// The station's index in the map's list ([`RangeStation`]'s).
+    pub station: u16,
+    pub action: vetf_sim::drill::run::StationAction,
+}
+
 /// Client -> host: respawn me now (the death screen's RESPAWN, once the respawn timer is out).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RespawnRequest;
@@ -722,6 +743,8 @@ impl Plugin for ProtocolPlugin {
         app.component::<WorldPickup>().replicate();
         app.component::<LevelDoor>().replicate();
         app.component::<ShipPose>().replicate();
+        app.component::<RangeStation>().replicate();
+        app.component::<DrillTarget>().replicate();
 
         app.add_channel::<ReliableChannel>(ChannelSettings {
             mode: ChannelMode::OrderedReliable(ReliableSettings::default()),
@@ -755,6 +778,7 @@ impl Plugin for ProtocolPlugin {
         app.register_message::<crate::recap::LifeRecap>().add_direction(NetworkDirection::ServerToClient);
         app.register_message::<ProfileHello>().add_direction(NetworkDirection::ClientToServer);
         app.register_message::<ShipPoseUpdate>().add_direction(NetworkDirection::ClientToServer);
+        app.register_message::<StationRequest>().add_direction(NetworkDirection::ClientToServer);
     }
 }
 
@@ -1178,8 +1202,8 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 34,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34"
+            PROTOCOL_VERSION, 36,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              the range modes (RangeStation, DrillTarget, StationRequest) 36"
         );
     }
 
@@ -1723,5 +1747,81 @@ mod tests {
         roundtrip(&feed);
         assert_eq!(DeathCause::Claw.label(), "CLAW");
         assert!(DeathCause::Claw.is_environmental(), "the feed names it");
+    }
+
+    /// The range modes on the wire (DIRECTION_LOG 35): a station's state through every phase, a target of each shape
+    /// and motion (a dummy with its readout), and every request survive the wire's serializer; a target's pose comes
+    /// out the same on both ends.
+    #[test]
+    fn range_modes_roundtrip() {
+        use vetf_sim::drill::run::StationAction;
+        use vetf_sim::drill::target::{ReadoutLine, Source};
+        use vetf_sim::drill::*;
+        let modes = RangeModesFile::embedded();
+        let stations = StationsFile::embedded();
+        let def = stations.for_map("range").iter().find(|s| s.id == "field").unwrap();
+        let geo = def.geo();
+        let setup = Setup::default_for(&modes, def, &geo).unwrap();
+        let mut st = StationState::new(8, &def.id);
+        roundtrip(&RangeStation(st.clone()));
+        st.owner = Some(0xABCD_0001);
+        st.owner_name = "WREN".into();
+        st.setup = Some(setup.clone());
+        st.tally = Tally { total: 30, spawned: 12, shots: 90, hits: 40, head_hits: 22, kills: 11, ..Tally::default() };
+        st.best = Some(2450);
+        for phase in [Phase::Idle, Phase::Countdown, Phase::Running, Phase::Done { stopped: true }] {
+            st.phase = phase;
+            st.clock_s = 12.3;
+            roundtrip(&RangeStation(st.clone()));
+        }
+        let custom = Setup { band: BandPick::Custom { min_m: 35.0, max_m: 120.0 }, ..setup.clone() };
+        for action in [
+            StationAction::Start(setup),
+            StationAction::Start(custom),
+            StationAction::Stop,
+            StationAction::Reset,
+            StationAction::YardArmor(3),
+            StationAction::ResetDummies,
+        ] {
+            roundtrip(&StationRequest { station: 8, action });
+        }
+        let motions = [
+            Motion::Static,
+            Motion::Strafe { speed: 5.0, leg: (0.8, 3.0), pause: (0.05, 0.35), room: (-3.0, 2.5), seed: 9 },
+            Motion::Peek { out: 0.9, hide: 0.5, speed: 4.5, hold: (0.5, 1.1), wait: (0.6, 1.4), side: -1.0, seed: 3 },
+            Motion::Popup { rise: 0.25, hold: (0.8, 1.6), wait: (0.6, 1.4), sink: 2.0, seed: 4 },
+            Motion::Track { speed: 2.4, half: (2.2, 0.9), seed: 5 },
+        ];
+        for (i, motion) in motions.into_iter().enumerate() {
+            let t = Target {
+                id: target_id(8, i as u32),
+                station: 8,
+                owner: if i == 0 { None } else { Some(0) },
+                shape: if i == 4 { Shape::Orb { radius: 0.28 } } else { Shape::Body },
+                base: Vec3::new(1.5, 0.0, -40.0),
+                yaw: 0.3,
+                across: Vec3::X,
+                motion,
+                spawn_tick: 1234,
+                state: [
+                    TargetState::Up,
+                    TargetState::Down { tick: 1300, head: true },
+                    TargetState::Escaped { tick: 1400 },
+                ][i % 3],
+                armor: 2,
+                cover: if i == 2 { (1.3, 2.0) } else { (0.0, 0.0) },
+                readout: (i == 0).then(|| Readout {
+                    lines: vec![ReadoutLine { source: Source::Blast, zone: Zone::Torso, shield: 22.0, hp: 18.5 }],
+                    shield: 40.0,
+                    hp: 300.0,
+                    flags: Readout::IN_SMOKE | Readout::BURNING,
+                }),
+            };
+            roundtrip(&DrillTarget(t.clone()));
+            let bytes = postcard::to_allocvec(&DrillTarget(t.clone())).unwrap();
+            let back: DrillTarget = postcard::from_bytes(&bytes).unwrap();
+            assert_eq!(back.0.pose_at(1300.5, 60), t.pose_at(1300.5, 60), "both ends pose it alike");
+        }
+        assert!(vetf_sim::drill::is_target_id(target_id(8, 1)));
     }
 }
