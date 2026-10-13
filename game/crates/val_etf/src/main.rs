@@ -15,6 +15,7 @@ mod build_hotbar;
 mod build_notes;
 mod client;
 mod config;
+mod crossfade;
 mod death;
 mod demo_mode;
 mod esc_menu;
@@ -209,6 +210,8 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     // The extraction map's terrain, static kit and trees (only while it is the level); LOD fades, LOD that
     // follows a scope's zoom, per-map fog (every map).
     app.add_plugins((extraction::ExtractionPlugin, view_distance::ViewDistancePlugin));
+    // The LOD crossfade dither in the prepass too (a depth-only prepass left pale blue ghosts of fading LODs).
+    app.add_plugins(crossfade::CrossfadePlugin);
     // Hub screens over the menu or the match.
     app.add_plugins((
         screens::ScreensPlugin,
