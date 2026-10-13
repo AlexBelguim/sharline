@@ -12,7 +12,6 @@
 // - A backpack's `size` is the item in a grid, `grid` what it holds. Only an empty bag goes inside another container.
 // - The link pocket (the safe pocket) grows with successful extracts. No guns, halos, rigs or bags fit in it.
 // - The stash starts `rows` tall and grows by `rows_per_level` every `extracts_per_level` extracts up to `max_rows`.
-// - A loot spot's container takes the grid of the first `containers` key its container id contains (else `container`).
 (
     guns: {
         "ar7_mako": (5, 2),
@@ -102,29 +101,46 @@
         (extracts: 40, pocket: (3, 3)),
     ],
     stash: (cols: 10, rows: 40, max_rows: 80, rows_per_level: 10, extracts_per_level: 10, incoming: (10, 6)),
-    container: (5, 4),
+    // A loot spot's container by a part of its container id; the longest part that matches wins. A spot whose id names
+    // a prop the map places is drawn by the map; any other id (`crate_017`) gets a loot box the game draws.
+    container: (grid: (5, 4), name: "CONTAINER"),
     containers: {
-        "backpack": (4, 4),
-        "duffel": (6, 3),
-        "weapon_case": (6, 3),
-        "weapon_crate": (7, 4),
-        "ammo_box": (3, 2),
-        "ammo_crate": (4, 3),
-        "metal_crate": (6, 4),
-        "toolbox": (4, 2),
-        "tool_chest": (5, 4),
-        "gang_box": (5, 3),
-        "locker": (4, 5),
-        "cabinet": (4, 5),
-        "first_aid": (4, 3),
-        "pc_tower": (2, 2),
-        "server_rack": (3, 4),
-        "network_cabinet": (2, 3),
-        "floor_safe": (3, 3),
-        "oil_drum": (3, 3),
-        "loot_stash": (4, 4),
-        "key_cabinet": (3, 4),
+        "backpack": (grid: (4, 4), name: "BACKPACK"),
+        "duffel": (grid: (6, 3), name: "DUFFEL BAG"),
+        "weapon_case": (grid: (6, 3), name: "WEAPON CASE"),
+        "weapon_crate": (grid: (7, 4), name: "WEAPON CRATE"),
+        "ammo_box": (grid: (3, 2), name: "AMMO BOX"),
+        "ammo_crate": (grid: (4, 3), name: "AMMO CRATE"),
+        "metal_crate": (grid: (6, 4), name: "METAL CRATE"),
+        "toolbox": (grid: (4, 2), name: "TOOLBOX"),
+        "tool_chest": (grid: (5, 4), name: "TOOL CHEST"),
+        "gang_box": (grid: (5, 3), name: "GANG BOX"),
+        "locker": (grid: (4, 5), name: "LOCKER"),
+        "cabinet": (grid: (4, 5), name: "CABINET"),
+        "first_aid": (grid: (4, 3), name: "FIRST AID CABINET"),
+        "pc_tower": (grid: (2, 2), name: "PC CASE"),
+        "server_rack": (grid: (3, 4), name: "SERVER RACK"),
+        "network_cabinet": (grid: (2, 3), name: "NETWORK CABINET"),
+        "floor_safe": (grid: (3, 3), name: "FLOOR SAFE"),
+        "oil_drum": (grid: (3, 3), name: "OIL DRUM"),
+        "loot_stash": (grid: (4, 4), name: "HIDDEN STASH"),
+        "key_cabinet": (grid: (3, 4), name: "KEY CABINET"),
+        "desk": (grid: (4, 3), name: "DESK"),
+        "drawer": (grid: (4, 2), name: "DRAWERS"),
+        "wardrobe": (grid: (4, 5), name: "WARDROBE"),
+        "fridge": (grid: (3, 4), name: "FRIDGE"),
+        "cool_box": (grid: (3, 2), name: "COOL BOX"),
+        "ewaste": (grid: (5, 4), name: "E-WASTE CAGE"),
+        "counter": (grid: (4, 2), name: "COUNTER"),
+        // Loot boxes the game draws (the battle royale's): a supply crate, a smaller loot box, a military crate.
+        "crate": (grid: (5, 4), name: "SUPPLY CRATE"),
+        "box": (grid: (4, 3), name: "LOOT BOX"),
+        "military": (grid: (6, 4), name: "MILITARY CRATE"),
     },
+    // A rolled magazine's fill as a fraction of its capacity, (min, max): never known exactly.
+    mag_fill: (0.3, 1.0),
+    // A wreck's grid is this wide and as tall as what the frame carried needs.
+    wreck_cols: 8,
     timing: (
         search_s: 0.5,
         search_per_cell_s: 0.1,

@@ -52,7 +52,8 @@ fn grids_place_without_overlap_and_find_the_first_free_spot() {
     assert!(g.place(mako(3, &d), 2, 2, false, &inv, &d).is_err(), "out of the grid");
     assert_eq!(g.first_fit((1, 1), &inv, &d), Some((5, 1, false)));
     assert_eq!(g.first_fit((2, 1), &inv, &d), Some((0, 2, false)));
-    assert_eq!(g.first_fit((1, 6), &inv, &d), None);
+    assert_eq!(g.first_fit((1, 6), &inv, &d), Some((0, 2, true)), "a 1 × 6 lies down in the free row");
+    assert_eq!(g.first_fit((1, 7), &inv, &d), None);
     // only turned: a 3-wide, 1-high part in a 1-wide column
     let mut col = Grid::new(1, 4);
     assert_eq!(col.first_fit((3, 1), &inv, &d), Some((0, 0, true)));
@@ -140,7 +141,9 @@ fn the_starter_stash_fits_and_stacks() {
     assert_eq!(gauze, [4, 4]);
     let guns = items.iter().filter(|i| i.category() == Category::Guns).count();
     assert_eq!(guns, 4);
-    assert!(items.iter().any(|i| matches!(&i.kind, ItemKind::Gun { mag: None, parts, .. } if parts.contains(&"optic_holo".to_string()))));
+    assert!(items.iter().any(
+        |i| matches!(&i.kind, ItemKind::Gun { mag: None, parts, .. } if parts.contains(&"optic_holo".to_string()))
+    ));
     let mut ids: Vec<Uid> = items.iter().map(|i| i.uid).collect();
     ids.dedup();
     assert_eq!(ids.len(), items.len(), "every item its own id");
@@ -167,11 +170,16 @@ fn link_levels_stash_growth_and_container_grids() {
     assert_eq!(inv.stash_rows(100_000), inv.stash.max_rows);
     assert!(!mako(1, &d).fits_link() && rounds(2, 5).fits_link());
     assert!(!Item::new(3, ItemKind::Halo("arm_mender_scout".into())).fits_link());
-    assert_eq!(inv.container_grid("weapon_case_03"), inv.containers["weapon_case"]);
-    assert_eq!(inv.container_grid("something_else"), inv.container);
+    assert_eq!(inv.container_grid("weapon_case_03"), inv.containers["weapon_case"].grid);
+    assert_eq!(inv.container_grid("something_else"), inv.container.grid);
+    // the longest key wins: a first-aid cabinet is a first-aid box, not a cabinet; an ammo box not a loot box
+    assert_eq!(inv.container_spec("plant_first_aid_cabinet_00").name, "FIRST AID CABINET");
+    assert_eq!(inv.container_spec("fill_ammo_box_3").name, "AMMO BOX");
+    assert_eq!(inv.container_spec("br_crate_017").name, "SUPPLY CRATE");
     // a backpack with something in it never goes inside another container
     let mut uids = UidGen::default();
-    let mut bag = inv.grant_items(&Grant { item: ItemDef::Bag("bag_satchel".into()), count: 1 }, &d, &mut uids).remove(0);
+    let mut bag =
+        inv.grant_items(&Grant { item: ItemDef::Bag("bag_satchel".into()), count: 1 }, &d, &mut uids).remove(0);
     assert!(!bag.is_full_container());
     let ItemKind::Bag { grid, .. } = &mut bag.kind else { unreachable!() };
     assert_eq!((grid.w, grid.h), (4, 3));
@@ -182,7 +190,7 @@ fn link_levels_stash_growth_and_container_grids() {
 #[test]
 fn items_round_trip_through_ron() {
     let (d, inv) = setup();
-    let mut g = Grid::new(10, 4);
+    let mut g = Grid::new(10, 8);
     let mut uids = UidGen::default();
     for i in inv.starter_items(&d, &mut uids).into_iter().take(12) {
         g.add(i, &inv, &d).unwrap();

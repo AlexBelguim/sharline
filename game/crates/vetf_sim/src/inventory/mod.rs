@@ -16,6 +16,11 @@ use crate::throwable::ThrowKind;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 
+pub mod raid;
+pub mod world;
+
+pub use raid::{GridRef, InvOp, Outcome, Place, Port, RaidInv, Refusal};
+
 /// A size or a position in cells: (width, height) / (x, y).
 pub type Size = (u8, u8);
 
@@ -45,8 +50,14 @@ pub struct InventoryFile {
     pub bay: Size,
     pub link_levels: Vec<LinkLevel>,
     pub stash: StashRules,
-    pub container: Size,
-    pub containers: BTreeMap<String, Size>,
+    /// A container whose id names none of `containers`.
+    pub container: ContainerSpec,
+    /// By a part of a loot spot's container id (`weapon_case`, `first_aid`, `crate`): the longest that matches wins.
+    pub containers: BTreeMap<String, ContainerSpec>,
+    /// A rolled magazine's fill, (min, max) as a fraction of its capacity.
+    pub mag_fill: (f32, f32),
+    /// A wreck's grid width (it grows rows to hold what the frame carried).
+    pub wreck_cols: u8,
     pub timing: Timing,
     pub starter: Vec<Grant>,
 }
@@ -111,6 +122,13 @@ pub struct BagSpec {
     pub size: Size,
     /// What it holds.
     pub grid: Size,
+}
+
+/// A kind of container: its grid and its name in the screen's header.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ContainerSpec {
+    pub grid: Size,
+    pub name: String,
 }
 
 /// A link level: from this many successful extracts, the link pocket's size.
@@ -189,16 +207,26 @@ pub struct MagState {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ItemKind {
     /// A gun, its parts (every category but the magazine) and the magazine in it.
-    Gun { weapon: String, parts: Vec<String>, mag: Option<MagState> },
+    Gun {
+        weapon: String,
+        parts: Vec<String>,
+        mag: Option<MagState>,
+    },
     Part(String),
     Mag(MagState),
-    Rounds { class: WeaponClass, ammo: AmmoChoice },
+    Rounds {
+        class: WeaponClass,
+        ammo: AmmoChoice,
+    },
     Heal(String),
     Throw(ThrowKind),
     Halo(String),
     Rig(String),
     /// A backpack and what is in it.
-    Bag { id: String, grid: Grid },
+    Bag {
+        id: String,
+        grid: Grid,
+    },
     Key(String),
 }
 
@@ -345,7 +373,7 @@ pub fn full_mag(data: &GameData, part: &str, ammo: AmmoChoice) -> MagState {
 pub struct UidGen(pub Uid);
 
 impl UidGen {
-    pub fn next(&mut self) -> Uid {
+    pub fn fresh(&mut self) -> Uid {
         self.0 += 1;
         self.0
     }
@@ -386,10 +414,19 @@ impl InventoryFile {
         (s.rows as u32 + levels * s.rows_per_level as u32).min(s.max_rows as u32) as u8
     }
 
-    /// The grid of a loot spot's container (the first `containers` key its id contains).
-    pub fn container_grid(&self, container_id: &str) -> Size {
+    /// A loot spot's container by its id: the longest `containers` key the id contains, else `container`.
+    pub fn container_spec(&self, container_id: &str) -> &ContainerSpec {
         let id = container_id.to_ascii_lowercase();
-        self.containers.iter().find(|(k, _)| id.contains(k.as_str())).map_or(self.container, |(_, s)| *s)
+        self.containers
+            .iter()
+            .filter(|(k, _)| id.contains(k.as_str()))
+            .max_by_key(|(k, _)| k.len())
+            .map_or(&self.container, |(_, s)| s)
+    }
+
+    /// The grid of a loot spot's container.
+    pub fn container_grid(&self, container_id: &str) -> Size {
+        self.container_spec(container_id).grid
     }
 
     /// Turn a grant into items: stackables in full stacks (the rest in a last one), the others one by one.
@@ -417,7 +454,7 @@ impl InventoryFile {
         let mut left = g.count;
         while left > 0 {
             let n = if max > 1 { left.min(max) } else { 1 };
-            out.push(Item { uid: uids.next(), kind: probe.kind.clone(), count: n as u16 });
+            out.push(Item { uid: uids.fresh(), kind: probe.kind.clone(), count: n as u16 });
             left -= n;
         }
         out
@@ -698,5 +735,4 @@ impl Grid {
 }
 
 #[cfg(test)]
-#[path = "inventory_tests.rs"]
 mod tests;

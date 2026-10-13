@@ -10,12 +10,11 @@
 //! - **Keys** ([`KeySpec`]): an item that opens one door's lock ([`crate::interact::DoorSpec::lock`]). A player holds up
 //!   to 64 of them ([`crate::items::ItemState::keys`], a bit per key).
 //!
-//! Rolling is a pure function of a seed (the raid's and the spot's id), so it is the same on every machine. Nothing
-//! carries looted guns, halos or rounds yet (no inventory); what spawns in the world today is the keys
-//! ([`LootFile::keys_in`]). Numbers: `game/assets/data/loot.ron`.
-//!
-//! Searching a container (the inventory's short scan, DIRECTION_LOG 30) is not built yet. When it is, its time comes
-//! from [`crate::frame::search_time_s`] with the searcher's frame: SCRAP CLAW pries crates open faster.
+//! Rolling is a pure function of a seed (the raid's and the spot's id), so it is the same on every machine. The keys
+//! are laid in the world as pick-ups ([`LootFile::keys_in`]); everything else becomes inventory items in containers or
+//! on the ground ([`crate::inventory::world::roll_spot`]), searched with the inventory's short scan, whose time comes
+//! from [`crate::frame::search_time_s`] with the searcher's frame (SCRAP CLAW pries crates open faster). Numbers:
+//! `game/assets/data/loot.ron`.
 
 use crate::build_mode::LootSpot;
 use crate::data::{AmmoChoice, AmmoKind, WeaponClass};
@@ -70,6 +69,10 @@ pub enum LootItem {
     Throwable(ThrowKind),
     /// A key (`keys` in `loot.ron`).
     Key(String),
+    /// A rig (`inventory.ron` `rigs`): more magazine pouches and MED and THROW sockets.
+    Rig(String),
+    /// A backpack (`inventory.ron` `bags`).
+    Bag(String),
 }
 
 /// A table entry: the item, the lowest spot tier it turns up at, its weight among the entries a spot can roll, and
@@ -248,6 +251,8 @@ impl LootFile {
             }
             LootItem::Throwable(_) => true,
             LootItem::Key(id) => self.key_index(id).is_some(),
+            LootItem::Rig(id) => data.inventory.rig(id).is_some(),
+            LootItem::Bag(id) => data.inventory.bag(id).is_some(),
         };
         (!ok).then(|| format!("{item:?} is no item of the game"))
     }
