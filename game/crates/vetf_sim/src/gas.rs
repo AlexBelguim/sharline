@@ -386,6 +386,32 @@ mod tests {
         assert!(doorway.iter().all(|c| cell_centre(at, s.cell_m, *c).x >= 2.0), "{doorway:?}");
     }
 
+    /// DIRECTION_LOG 32 ("the gas ... should not be used as a smoke"): gas hides nothing. A line through the middle of
+    /// a full cloud, or from inside it out, is not blocked for sight (`ThrowWorld::sight_blocked`, what the bots and the
+    /// markers use) though it runs through the gas; a smoke in the same place does block it.
+    #[test]
+    fn gas_hides_nothing() {
+        use crate::throwable::{Smoke, ThrowWorld};
+        let data = GameData::embedded().throwables;
+        let s = data.gas;
+        let dt = 1.0 / 60.0;
+        let mut flat = CollisionWorld::default();
+        flat.push(Brush::cuboid(Vec3::new(-60.0, -1.0, -60.0), Vec3::new(60.0, 0.0, 60.0), BrushKind::Solid));
+        let at = Vec3::ZERO;
+        let mut cloud = GasCloud::new(&s, ThrowId { owner: 1, seq: 1 }, at, flood_fill(&s, &flat, at));
+        cloud.age = ((s.spread_s + 0.5) / dt) as u32;
+        let mut w = ThrowWorld::default();
+        w.gases.push(cloud);
+        let (a, b) = (Vec3::new(-20.0, 1.6, 0.3), Vec3::new(20.0, 1.6, 0.3));
+        for x in [-4.0, 0.0, 4.0] {
+            assert!(w.gas_at(&data, dt, Vec3::new(x, 1.2, 0.3)).is_some(), "the line runs through the gas at {x}");
+        }
+        assert!(!w.sight_blocked(&data, dt, a, b), "through the middle");
+        assert!(!w.sight_blocked(&data, dt, Vec3::new(0.5, 1.6, 0.0), a), "from inside it out");
+        w.smokes.push(Smoke { id: ThrowId { owner: 1, seq: 2 }, at, age: ((data.smoke.rise_s + 1.0) / dt) as u32 });
+        assert!(w.sight_blocked(&data, dt, a, b), "a smoke there hides it");
+    }
+
     /// Out in the open it is a low, wide cloud of its volume: the cap holds, wider than tall, nothing under the
     /// ground; a small volume in a big room is the cells nearest the pop.
     #[test]

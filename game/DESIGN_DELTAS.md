@@ -2626,3 +2626,21 @@ be used as a smoke".
     inside, against the old look), `the_look_agrees_with_the_sight_rule` (hidden lines, grazes and the thinning
     threshold on every preset, against the old look), `thickness_closes_the_middle_and_keeps_the_edge_soft` (and the
     thermal and blast exceptions); the shader-compile test; `vetf_sim` `smoke_blocks_sight` (the threshold).
+- **The gas is a thin haze, not a smoke** (`throwable_fx.ron` `gas` and `status`).
+  - **The look:** each gas puff is faint (`opacity` 0.08, was 0.7), in a brighter, more saturated toxic green-yellow
+    (`tint` 0.42, 0.70, 0.10, was a dark olive 0.25, 0.33, 0.06) so even a thin layer reads as a danger zone, with
+    twice the glinting motes (`motes` 40 to 120 per preset, `mote_alpha` 0.9). The same puffs, so no GPU cost; the
+    motes are specks. Through the whole width of a cloud in the open (about 15 m) at body height, about half of
+    what is behind it shows (the old gas showed nothing: it was a smoke); from inside, about three quarters 6 m out.
+  - **In it** (`status`): you know you are in it (the tint, `gas_tint_alpha` 0.24, was 0.28), but a target stays
+    readable: lighter grime (`gas_grime_alpha` 0.35, was 0.7) and a blur that only softens (`gas_f_stops` 4 focused
+    at `gas_focus_m` 2 m, about a pixel at 20 m; it was f/0.6 at 1.2 m, a smear past arm's length).
+  - **The rules:** unchanged. The gas never blocked sight in the simulation: `ThrowWorld::sight_blocked` (the
+    bots) and `ThrowView::veiled` (the markers) only look at smoke. The damage, the fill and bots walking out of it
+    are as before.
+  - **Pinned by** `render::throw_fx` `the_gas_is_a_thin_haze_not_a_smoke` (on every preset, through it and from
+    inside, against the old look, the colour and the in-gas view), `vetf_sim::gas` `gas_hides_nothing` (sight through
+    a full cloud and out of it; a smoke in the same place hides) and `throwables` `markers_see_through_gas`.
+- **Not verified here:** how it all looks and feels in a match (the user playtests): the decal at the gun on every
+  gun, the smoke's look from outside and inside, the gas's colour against each map. The numbers above come from a
+  CPU model of the shaders without their noise and drift, which move the chinks around.

@@ -228,17 +228,20 @@
     // screen (emp_static opaque at full strength), emp_bars glitch bars tearing across it (emp_bar_alpha), changing
     // emp_flicker_hz times a second, all as strong as the stun. In gas: a sickly tint (linear RGB, gas_tint_alpha),
     // grime over the screen (gas_grime_alpha) and a blur past gas_focus_m (a lens of gas_f_stops: smaller is
-    // blurrier), easing in over gas_in_s and out over gas_out_s.
+    // blurrier), easing in over gas_in_s and out over gas_out_s. DIRECTION_LOG 32 ("the gas ... should not be used as
+    // a smoke"): you know you are in it, but you can still see a target through it, so the grime is lighter (0.35, was
+    // 0.7) and the blur only softens (f/4 at 2 m: about a pixel at 20 m; was f/0.6 at 1.2 m, a smear past arm's
+    // length).
     status: (
         emp_static: 0.35,
         emp_bars: 7,
         emp_bar_alpha: 0.55,
         emp_flicker_hz: 18.0,
         gas_tint: (0.42, 0.55, 0.06),
-        gas_tint_alpha: 0.28,
-        gas_grime_alpha: 0.7,
-        gas_f_stops: 0.6,
-        gas_focus_m: 1.2,
+        gas_tint_alpha: 0.24,
+        gas_grime_alpha: 0.35,
+        gas_f_stops: 4.0,
+        gas_focus_m: 2.0,
         gas_in_s: 0.35,
         gas_out_s: 0.8,
     ),
@@ -271,16 +274,20 @@
     // in the middle, at most cards per preset, at least `spacing` of their sizes apart. A puff fades in as the spread
     // reaches its cell (over fade_in_m), wanders drift_m about its place and its fluff turns at `spin`; near the camera
     // it fades out and vanishes (near_fade, m). Motes (per preset) drift and glint in it.
+    // DIRECTION_LOG 32 ("the gas less dense should not be used as a smoke"): a thin, see-through haze that still reads
+    // as a danger zone. Each puff is faint (opacity 0.08, was 0.7: through 15 m of gas, the whole width of a cloud in
+    // the open, about half of what is behind still shows; it used to show nothing), in a brighter, more saturated
+    // toxic green-yellow (was a dark olive) so even a thin layer reads, with twice the glinting motes.
     gas: (
         cards: (110, 150, 200, 260),
         card_size: (1.0, 3.4),
         spacing: 0.5,
-        tint: (0.25, 0.33, 0.06),
-        opacity: 0.7,
+        tint: (0.42, 0.70, 0.10),
+        opacity: 0.08,
         value_jitter: 0.08,
         mote_tint: (0.85, 1.0, 0.35),
-        mote_alpha: 0.8,
-        motes: (20, 30, 40, 60),
+        mote_alpha: 0.9,
+        motes: (40, 60, 80, 120),
         fade_in_m: 1.2,
         drift_m: 0.25,
         swirl: 0.2,

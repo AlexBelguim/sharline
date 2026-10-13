@@ -1355,6 +1355,25 @@ mod tests {
         assert!(hp(&app, a) < hp(&app, b), "the bare one burned longer");
     }
 
+    /// Markers see gas as the bots do: straight through it (DIRECTION_LOG 32: the gas is no smoke), from outside and
+    /// from inside it, while a view in it is in the gas.
+    #[test]
+    fn markers_see_through_gas() {
+        use vetf_sim::gas::{GasCloud, flood_fill};
+        let d = GameData::embedded();
+        let t = &d.throwables;
+        let level = yard();
+        let at = Vec3::new(0.0, 0.0, -10.0);
+        let mut cloud = GasCloud::new(&t.gas, ThrowId { owner: 1, seq: 1 }, at, flood_fill(&t.gas, &level.world, at));
+        cloud.age = ((t.gas.spread_s + 0.5) / DT) as u32;
+        let mut v = ThrowView::default();
+        v.gases.push(GasView { cloud, team: None });
+        let eye = Vec3::new(0.0, 1.6, 0.0);
+        assert!(v.in_gas(t, DT, Vec3::new(0.0, 1.2, -10.0)), "the line runs through the gas");
+        assert!(!v.veiled(t, DT, eye, Vec3::new(0.0, 1.6, -20.0)), "through it");
+        assert!(!v.veiled(t, DT, Vec3::new(0.0, 1.6, -10.0), eye), "from inside it out");
+    }
+
     /// Markers see smoke as the bots do; a shot through a cloud cuts a tunnel (only through the clouds it
     /// crosses), which refills and ages out.
     #[test]

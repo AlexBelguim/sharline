@@ -7,8 +7,9 @@
 //!   our look angles, so the shots go where we look). The minimap is scrambled too (its own EMP hook,
 //!   [`crate::minimap::HudScramble`]: the picture tears and fills with static, the markers jump and vanish).
 //! - **In gas** ([`crate::throwables::ThrowView::in_gas`] at the eye): the view is impaired. A sickly green-yellow
-//!   tint, grime blotched over the screen and a blur past arm's length (Bevy's depth of field on the view camera),
-//!   easing in over `gas_in_s` and out over `gas_out_s`.
+//!   tint, grime blotched over the screen and a light blur (Bevy's depth of field on the view camera), easing in over
+//!   `gas_in_s` and out over `gas_out_s`. The gas is no smoke (DIRECTION_LOG 32): the blur only softens the view, so
+//!   a target stays readable from inside it.
 //!
 //! Numbers: `throwable_fx.ron` `status`.
 
@@ -346,7 +347,7 @@ fn update_overlay(
         *vis = shown(g > 0.0);
         img.color = Color::srgba(1.0, 1.0, 1.0, s.gas_grime_alpha * g);
     }
-    // The blur: a lens focused at arm's length, opening up with the gas look.
+    // The blur: a lens focused a little past arm's length, opening up with the gas look (`gas_f_stops` at full).
     for (cam, _) in &camera {
         if g > 0.0 {
             state.blurred = true;

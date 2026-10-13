@@ -1941,6 +1941,20 @@ pub fn gas_cards(
     out
 }
 
+/// The CPU model of a gas cloud's look (see `transmittance`): how much shows through its puffs along `eye..target`
+/// (mesh space: its pop point at the origin), spread out and at full density. A puff's alpha is the shader's: the
+/// look's opacity, its near fade and the noise-free puff there, a little thinner toward its edge. The motes are specks
+/// and hide nothing.
+#[cfg(test)]
+pub fn gas_transmittance(look: &GasLook, cards: &Cards, eye: Vec3, target: Vec3) -> f32 {
+    transmittance(cards, eye, target, |i, r, _, dist| {
+        if cards.colors[i * 4][0] > 0.5 || dist <= look.near_fade.0 {
+            return 0.0;
+        }
+        look.opacity * smoothstep(look.near_fade.0, look.near_fade.1, dist) * puff_density(r) * (1.0 - 0.15 * r)
+    })
+}
+
 /// An EMP pulse on screen: its shell and arcs, and its flash.
 #[derive(Component)]
 struct EmpFx {
@@ -2810,6 +2824,66 @@ mod tests {
         thermal_smoke(&mut t, 0.2);
         assert_eq!(t.tunnel.z, 1.0);
         assert!((t.tint.w - u.tint.w * 0.2).abs() < 1e-6);
+    }
+
+    /// DIRECTION_LOG 32 ("the gas less dense should not be used as a smoke"): the gas is a thin, see-through haze.
+    /// Filled in the open (its widest, about 15 m across), on every preset, about half of what is behind it still shows
+    /// through its whole width at body height (it used to show nothing: a smoke), so a player is seen through it; yet
+    /// it tints what is behind it (a danger zone, not invisible), and its motes glint in it. From inside it, 6 m out
+    /// shows most of what is there.
+    #[test]
+    fn the_gas_is_a_thin_haze_not_a_smoke() {
+        use vetf_sim::gas::{cell_centre, flood_fill};
+        use vetf_sim::movement::collision::BrushKind;
+        let (fx, g) = data();
+        let (look, spec) = (&fx.gas, &g.throwables.gas);
+        let mut w = CollisionWorld::default();
+        w.push(Brush::cuboid(Vec3::new(-40.0, -1.0, -40.0), Vec3::new(40.0, 0.0, 40.0), BrushKind::Solid));
+        let cells = flood_fill(spec, &w, Vec3::ZERO);
+        let walled = |a: GasCell, b: GasCell| {
+            let (pa, pb) = (cell_centre(Vec3::ZERO, spec.cell_m, a), cell_centre(Vec3::ZERO, spec.cell_m, b));
+            w.solid_at(pb) || !w.line_of_sight(pa, pb)
+        };
+        let across = |look: &GasLook, cards: &Cards| {
+            let (mut least, mut sum, mut n) = (1.0f32, 0.0, 0);
+            for y in [0.5f32, 1.0, 1.6] {
+                for z in [0.0f32, 2.0, 4.0] {
+                    for (a, b) in [
+                        (Vec3::new(-25.0, y, z), Vec3::new(25.0, y, z)),
+                        (Vec3::new(z, y, -25.0), Vec3::new(z, y, 25.0)),
+                    ] {
+                        let t = gas_transmittance(look, cards, a, b);
+                        least = least.min(t);
+                        sum += t;
+                        n += 1;
+                    }
+                }
+            }
+            (least, sum / n as f32)
+        };
+        for q in 0..4 {
+            let cards = gas_cards(look, spec, &cells, q, 4, walled);
+            let (least, mean) = across(look, &cards);
+            assert!(least > 0.35 && mean > 0.45, "preset {q}: through it shows {mean} ({least} at least)");
+            assert!(mean < 0.85, "preset {q}: a danger zone you can see, {mean} shows through");
+            let motes = (0..cards.count()).filter(|i| cards.colors[i * 4][0] > 0.5).count();
+            assert!(motes >= look.motes[q] / 2 && look.motes[q] >= 40, "preset {q}: {motes} motes");
+            let eye = Vec3::new(0.3, 1.6, 0.2);
+            let out = gas_transmittance(look, &cards, eye, eye + Vec3::X * 6.0);
+            assert!(out > 0.6, "preset {q}: from inside, 6 m out shows {out}");
+        }
+        // The old gas was a smoke.
+        let old = GasLook { opacity: 0.7, ..look.clone() };
+        let (_, old_mean) = across(&old, &gas_cards(&old, spec, &cells, 2, 4, walled));
+        assert!(old_mean < 0.05, "the old gas hid what was behind it: {old_mean}");
+        // Thin, in a colour that reads: a toxic green-yellow, brighter than the old dark olive.
+        let (r, gr, b) = look.tint;
+        assert!(look.opacity <= 0.12 && gr > r && r > b && gr >= 0.5, "{:?} at {}", look.tint, look.opacity);
+        // In it, the view is tinted but a target stays readable: a light blur that only softens (a slow lens focused
+        // past arm's length), lighter grime.
+        let st = &fx.status;
+        assert!(st.gas_f_stops >= 2.0 && st.gas_focus_m >= 1.5 && st.gas_grime_alpha <= 0.5, "{st:?}");
+        assert!(st.gas_tint_alpha > 0.1, "you know you are in it");
     }
 
     /// The shader compiles and validates (naga, as Bevy builds it), its vertex and fragment entry points both,
