@@ -2935,3 +2935,102 @@ main; 35 is the robots round's).
   `range::host` (the yard's top-up, hit markers, the drill's gun, ids), `range::view` (readouts, fading, the cover's
   place), `range::board` (idle and round boards, no ammo words, clocks, texture sizes, the flicker's range),
   `range::menu` (the console in reach, the menu's rows and picks, the HUD's lines).
+
+## 87. The fjord range: the gun range on the ice moon at deep polar night, replacing The Yard (2026-10-13)
+
+DIRECTION_LOG 35 and 36 (the user's answers to the phase 1 plan, `design/maps/range/FJORD_RANGE.md`): deep polar
+night, an animated aurora, a 300 m field plus a lit tunnel to 400 and 500 m, a 46 x 60 m arena, four indoor drill
+rooms, the grenade yard by the cliff, the whole course on the shore, snow and ice as their own surfaces, and the fjord
+range replacing The Yard.
+
+- **The level** (`vetf_sim::maps::fjord_range`, `fjord_range()`): code-built like The Yard, in its design frame
+  (origin the main firing line's centre, x east, y north, z up), with a grid index (1608 brushes).
+  - Kept from The Yard: the Ready Room (10 spawns), the deck's 8 bays (3.5 m), the Recoil Lab, the 32 x 305 m field
+    and its lane gear.
+  - New:
+    - the HQ shell round the Ready Room, with west and east halls;
+    - snow berms with 12 flood masts;
+    - the north cliff with the **tunnel** (18 x 8 m, its end wall at 512 m, the 400 and 500 m lines);
+    - the **sniper nest** on the deck roof (z 4.3, a ramp up through the roof, spots over bays B2-B5 that each see
+      every tunnel target);
+    - the **side hall**: a corridor and four indoor rooms, 12 x 35 m, with two booths each;
+    - the **arena** (46 x 60 m, a raised roofed stand, 24 pads at 8-56 m including a platform and a tower, 9 cover
+      pieces);
+    - the **grenade yard** (throw deck and balcony, open-top kill house, lob wall, blast pit, launcher plates);
+    - the **course**, The Yard's whole loop moved 50 m east: its jet gap is a 3 m water inlet with steps out;
+    - the mountainside and the fjord. Their collision steps every 2 m along the cliff foot and the waterline, so the
+      art's smooth faces stay within a metre of it. The water is a bullet-only sheet under a player clip.
+  - Static target positions: `fjord_targets()`. The 300 m line moved to the flanks so the tunnel's window stays
+    clear. Minimap areas: `fjord_areas()`.
+  - New looks: Snow, Ice and Rock.
+- **Drawn** as an authored-map snapshot over the code-built level (`fjord_range::preview`, the `showhome_v3::load`
+  path, `is_fjord` in `is_showhome`). It gets the kit systems: mips, the sky box, the `map_perf` merge (profile
+  `fjord_range`: 32 m cells), interiors and lighting. It skips the Showhome's ground arrays. Bullet marks use the
+  collision's looks (the kit stands on it).
+- **The art kit** (`assets/maps/fjord_range/src`; procedural, no image-to-3D):
+  - `export_brushes` writes the level's brushes.
+  - `build_kit.py` (headless Blender 5.2) dresses every brush in place with world-planar UVs. It adds the cliff faces
+    (noise relief, snow caps) with the tunnel portal, the tunnel's lining and ribs, the fjord, shore ice and the
+    far-mountain ring (an alpha-cut painted band).
+  - It also adds the emissive details: teal and amber strips, lit windows, graphite pilasters, holo lane lines to
+    100 m, amber distance lines, flood heads, the scoreboard's frame on two pylons, and the grenade yard's distance
+    arcs and blast rings.
+  - Output: 248 meshes, about 15 k triangles and 24 `M_FJ_*` materials, each with its `phys`, merged per material in
+    64 m cells, in one `kit.glb` whose images are named external files.
+  - **Textures:** 13 tiling surfaces, the mountain band and the night sky, from Krea2 (`gen_textures.py`:
+    text-to-image, no LoRA, the wrapper's `--tileable`). The raw images are gitignored in `_work`; prompts and seeds
+    rebuild them.
+  - `process_textures.py` makes the 1024 px albedo and normal maps, the band's skyline alpha, and the sky's cube strip.
+    The sky gets a crescent planet and three moons painted in from the hub's body art; the suns' twilight sits on the
+    NE horizon under the planet.
+- **The night:**
+  - **Lighting** (`lighting.ron` `fjord_range`):
+    - VIBRANT is the chosen deep night: a faint cool NE glow (650 lux, the only shadow caster), sky light 90, a navy
+      fog from 300 to 2200 m (the 500 m line keeps its contrast), saturation 1.12 and bloom x1.4.
+    - ORIGINAL is a plainer, lighter night.
+    - Exposure is 9.7 in both, as every map.
+  - **Lamps and aurora** (`val_etf::fjord`, `data/fjord_range.ron`):
+    - 52 unshadowed lamps, each given as lux at a distance (lumens = lux x d² x 4π): 12 field floods, the tunnel's
+      lines, the bays' downlights, the arena, the yard, the course, the Ready Room, the side rooms and the Recoil Lab.
+    - The **aurora** is three curtain bands on a sphere that follows the camera (880 m, inside the far plane),
+      additive, unlit and without fog. Their texture slides and their brightness breathes: two material values per
+      band per frame.
+  - **Interiors** (`interiors.ron`): the Ready Room, the side hall, the deck under its roof, the Recoil Lab and the
+    tunnel are lit rooms (shares of the 900 interior light) against the dark.
+- **Stations** (`range_stations.ron` `fjord_range`, written by `design/maps/range/diagrams/make_fjord_stations.py`),
+  25 in all:
+  - 8 lanes;
+  - the field, from the deck roof;
+  - 4 nest spots with pads over the field (60-300 m) and in the tunnel (310-500 m: the TUNNEL band under the roof,
+    where a plain field's 30 m trace would start in the rock);
+  - the arena on its 24 pads, its board the scoreboard;
+  - the 4 rooms' 8 booths (gridshot, flick, tracking, reaction) and the Recoil Lab's 2;
+  - the grenade yard (11 dummies).
+- **build_mode_check** passes: `map_manifest.json`, `collision.json` (the brushes as convex volumes) and
+  `placements.json` (the spawns) are written from the code by `export_brushes`, and a test keeps them equal to it. The
+  build editor refuses the map (it has a merge profile).
+- **Snow and ice surfaces:**
+  - physical ids `snow` and `ice`: they stop bullets; collision documents and the materials spec accept them;
+  - impact kinds Snow (white powder off the soil's puff) and Ice (pale chips, the glass's star crack), as atlas
+    aliases;
+  - footsteps processed from the game's gravel and concrete steps with ffmpeg (`make_footsteps.sh`).
+- **THE gun range** (`vetf_sim::maps::GUN_RANGE`):
+  - The main menu's GUN RANGE hosts the fjord range.
+  - It is the ice moon's map in the registry, with a thumbnail from concept 09.
+  - `is_gun_range` keeps the RANGE mode with no lobby for it and for The Yard.
+  - The Yard has left the registry (HOST GAME, the ship console); `--host range` still builds it until its code goes.
+- **Pinned by:**
+  - `maps::fjord_range::tests`: spawns; the tunnel's distances and walls; every target seen from the bays and the
+    nest; the nest's ramp; doors; heights; the inlet's steps; shore and cliffs; the slide tunnel; the zipline;
+    stations, pads and dummies on walkable ground; the deployed kit and its materials; the build-mode files; the
+    brush budget.
+  - `maps::fjord_range::stations`: the modes' own checks.
+  - `fjord::tests`: data, lux to lumens, the aurora's geometry, snow and ice surfaces, and hosting the map headless.
+  - `lighting::tests::the_fjord_range_is_deep_polar_night`; the registry, menu and console tests.
+- **Not yet / not verified:**
+  - Nothing ran in a window except the look-dev shots (the user playtests).
+  - Lamp levels, the aurora's brightness (unlit, so its exposure response is a guess), the snow's brightness under
+    the floods, the mirror-quilted textures' repetition on the cliffs, and the merge's draw count in a real frame are
+    for the playtest.
+  - Static targets (gallery, core line) still spawn only through the range modes.
+  - The tutorial is a plan (FJORD_RANGE.md section 7).

@@ -1,7 +1,21 @@
-# Fjord range: the gun range on the ice moon at polar night (phase 1 plan)
+# Fjord range: the gun range on the ice moon at polar night (phase 1 plan, built in phase 2)
 
-**Status:** phase 1 (design, concept images, questions). Nothing is built yet. Once the user answers the questions,
-phase 2 builds it.
+**Status:** built (phase 2, 2026-10-13; `game/DESIGN_DELTAS.md` 87). The user's answers are DIRECTION_LOG 36. This
+plan stays as written below, except where the build changed it:
+
+| Plan | As built |
+|---|---|
+| Planet-lit polar night (the default) | **Deep polar night** (the user's pick). VIBRANT: a faint NE glow (650 lux) and sky light 90; the base's lamps and emissives carry the play spaces |
+| Planet low and huge, gibbous | a **thin crescent** about 15° across over the fjord mouth (NE); the twin suns' twilight sits on the NE horizon under it; three small moons |
+| Aurora painted into the sky first | **animated from the start**: three curtain bands on a sky sphere round the camera (`data/fjord_range.ron`) |
+| Side ranges: 4 open-air walled yards | **4 indoor rooms** (12 x 35 m) off a corridor, in a 6 m roofed side hall |
+| Nest spots over B1-B4 | over **B2-B5**: from B1, the 500 m left plate falls outside the portal |
+| Kill house: west room roofed | **both rooms open-top**: the range modes place dummies by tracing down from above |
+| Course jet gap: a fall resets you | a **3 m water inlet with steps out** (no reset volume in the game) |
+| Lamps: ~47 | 52 unshadowed lamps, each given as lux at a distance |
+
+The layout data (`diagrams/fjord_layout.py`) and the diagram show the map as built. The game's level is
+`vetf_sim::maps::fjord_range`.
 
 **Sources:**
 - The user's words, which override this doc: `art/DIRECTION_LOG.md` 10 (theme B, the Nordic fjord), 11 (maps are a

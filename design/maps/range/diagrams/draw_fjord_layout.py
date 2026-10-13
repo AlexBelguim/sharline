@@ -144,11 +144,11 @@ def draw_side_ranges(ax, detail):
                 for (fx, fy) in [(-2.0, 7.0), (1.6, 12.0), (-1.0, 17.0), (2.2, 3.0)]:
                     ax.plot(xb + fx, fy, "o", ms=1.6, color=K["target"], zorder=8)
     if detail:
-        label(ax, -50, -14.5, "WEST CONCOURSE (covered, lit windows): booth pads A/B under the roof", fs=6.5)
-        label(ax, -48, 28.5, "SIDE RANGES S1-S4: 12 x 30 m open-air yards, 5 m walls, dark holo backdrop at 24-26 m",
+        label(ax, -50, -15.5, "SIDE HALL corridor (indoor, roofed 6 m); booth pads A/B at y -10", fs=6.5)
+        label(ax, -48, 25.5, "SIDE ROOMS S1-S4: four indoor rooms 12 x 35 m, dark holo backdrop at 20 m",
               fs=6.5, box=True)
     else:
-        label(ax, -48, 9, "SIDE\nRANGES\nS1-S4", fs=6.5)
+        label(ax, -48, 9, "SIDE\nROOMS\nS1-S4", fs=6.5)
 
 
 def draw_arena(ax, detail):
@@ -217,7 +217,7 @@ def draw_grenade_yard(ax, detail):
                 solid_capstyle="butt")
     for dx, dy in F.KILL_HOUSE_DUMMIES:
         ax.plot(dx, dy, "o", ms=2.4, color=K["T3"], mec=K["ink"], mew=0.3, zorder=8)
-    label(ax, -58, -30.6, "KILL HOUSE 16 x 10 m (W room roofed, E open-top)", fs=5.2, weight="normal", box=True)
+    label(ax, -58, -30.6, "KILL HOUSE 16 x 10 m (two open-top rooms)", fs=5.2, weight="normal", box=True)
     x0, y0, x1, y1, h = F.LOB_WALL
     rect(ax, (x0, y0, x1, y1), fc=K["ink"], lw=0.2, z=6)
     for dx, dy in F.LOB_DUMMIES:
@@ -393,8 +393,8 @@ def main():
         ("MAIN RANGE", "deck x -20..30 (8 bays x 3.5 m, Range Control, Recoil R1/R2), field 32 x 305 m between 4 m snow "
                        "berms, lanes to 50 m (tracks), holo lane lines to 100 m, gallery 100 m, core line 200 m, "
                        "300 m line on the flanks, TUNNEL 18 x 8 m with 400 / 500 m lines. Sniper nest N1-N4 on the roof."),
-        ("SIDE RANGES", "4 x (12 x 30 m) open-air yards off the west concourse, 2 booths each (8 drill spots): "
-                        "S1 GRIDSHOT, S2 FLICK, S3 TRACKING, S4 REACTION (any drill in any range)."),
+        ("SIDE ROOMS", "4 indoor rooms (12 x 35 m) off the side hall's corridor, 2 booths each (8 drill spots): "
+                        "S1 GRIDSHOT, S2 FLICK, S3 TRACKING, S4 REACTION (any drill in any room)."),
         ("ARENA", "46 x 60 m, raised stand (3 spots), 24 pop-up pads: close 8-16 m, mid 16-32 m, far 32-56 m, "
                   "+3 high (2.5 / 5 m); 9 cover pieces; holo scoreboard 24 m wide over the backstop."),
         ("GRENADE YARD", "52 x 44 m against the cliff: throw deck + balcony (3.5 m), distance arcs 5-40 m, kill house "
@@ -426,7 +426,7 @@ def main():
     sky_inset(fig, [pa.x1 - 0.10, pa.y1 - 0.25, 0.105, 0.16])
     top = max(axA.get_position().y1, axB.get_position().y1)
     fig.text(pa.x0, top + 0.025, "FJORD RANGE (ice moon, polar night): top-down layout, metres, to scale "
-             "(phase 1 plan)", fontsize=16, weight="bold", ha="left", va="bottom")
+             "(as built, phase 2)", fontsize=16, weight="bold", ha="left", va="bottom")
     save(fig, os.path.join(HERE, "fjord_layout.png"), dpi=130)
 
 

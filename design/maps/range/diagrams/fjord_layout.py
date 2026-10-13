@@ -57,7 +57,7 @@ RECOIL_LAB = (22.0, 0.0, 30.0, 29.0)
 RECOIL_BAYS = Y.RECOIL_BAYS
 SNIPER_NEST = (-20.0, -10.0, -6.0, 2.0)               # on the deck roof, top z 4.6; open air, low parapet 0.9 m
 SNIPER_NEST_Z = 4.6
-NEST_SPOTS = [(-18.25, 1.2), (-14.75, 1.2), (-11.25, 1.2), (-7.75, 1.2)]   # N1-N4, rest benches facing N
+NEST_SPOTS = [(-14.75, 1.2), (-11.25, 1.2), (-7.75, 1.2), (-4.25, 1.2)]   # N1-N4 over bays B2-B5 (each sees the tunnel)
 NEST_STAIR = (-20.0, -10.0, -14.0, -7.5)              # switchback stair in the deck's west end (also a jet hop)
 
 FIELD = Y.FIELD
@@ -83,12 +83,14 @@ FLOOD_MAST_H = 12.0
 # --------------------------------------------------------------------------------------------
 # 3. SIDE RANGES (the Aim Lab drills): 4 open-air walled ranges off the west concourse
 # --------------------------------------------------------------------------------------------
-WEST_CONCOURSE = (-76.0, -18.0, -24.0, -6.0)          # covered hall with lit windows (the concept's aim hall)
-DECK_LINK_W = (-24.0, -10.0, -20.0, -6.0)             # deck west end <-> concourse
+# As built (DIRECTION_LOG 36: indoor rooms): the side hall (-76, -18)-(-24, 22), 6 m, roofed: a corridor along the south
+# and four rooms north of it, each door 4 m wide from the corridor.
+WEST_CONCOURSE = (-76.0, -18.0, -24.0, -13.0)         # the side hall's corridor
+DECK_LINK_W = (-24.5, -17.5, -23.5, -13.5)            # the hall's east door to the HQ's west hall
 SIDE_RANGE_W = 12.0                                   # two 6 m booths (A/B) per range, glass divider
-SIDE_YARD_Y = (-6.0, 24.0)                            # open-air target yard (30 m); pads under the concourse roof
-SIDE_WALL_H = 5.0
-SIDE_BACKDROP = (24.0, 26.0, 8.0)                     # y0, y1, height: dark holo backdrop wall
+SIDE_YARD_Y = (-13.0, 20.0)                           # each room, from the corridor wall to its backdrop
+SIDE_WALL_H = 6.0                                     # full height, roofed
+SIDE_BACKDROP = (20.0, 21.8, 6.0)                     # y0, y1, height: the dark holo backdrop wall
 SIDE_PAD_Y = Y.AIM_PAD_Y                              # -10, as The Yard
 SIDE_DRILLS = ["GRIDSHOT", "FLICK", "TRACKING", "REACTION"]     # defaults west -> east; any drill runs in any range
 SIDE_RANGES = [{"id": f"S{i + 1}", "drill": d, "x0": -72.0 + SIDE_RANGE_W * i, "x1": -60.0 + SIDE_RANGE_W * i,
@@ -137,7 +139,7 @@ LAUNCHER_PLATES = [(-47.0, -64.0), (-62.0, -64.0), (-77.0, -64.0)]
 BLAST_PIT = (-56.0, -52.0)                            # centre; rings below (throwables.ron)
 BLAST_RINGS = {"full 0.9": 0.9, "molotov 3.0": 3.0, "blast 4.5": 4.5, "smoke 7.5": 7.5}
 BLAST_DUMMIES = [(-55.0, -52.0), (-56.0, -49.5), (-60.5, -52.0), (-56.0, -56.5), (-51.5, -52.0)]
-KILL_HOUSE = (-66.0, -42.0, -50.0, -32.0)             # 16 x 10 m, walls 3.2 m; W room roofed, E room open-top
+KILL_HOUSE = (-66.0, -42.0, -50.0, -32.0)             # 16 x 10 m, walls 3.2 m; open-top (as built: both rooms)
 KILL_HOUSE_SPLIT_X = -58.0
 KILL_HOUSE_OPENINGS = [("door", (-50.0, -40.4, -50.0, -39.2)), ("window", (-50.0, -35.6, -50.0, -34.4)),
                        ("door", (-62.6, -42.0, -61.4, -42.0)), ("window", (-55.6, -32.0, -54.4, -32.0)),
