@@ -106,6 +106,31 @@ Surfaces whose colour is a glTF factor over a shared neutral texture take a VIBR
 
 | material | VIBRANT factor (linear) |
 |---|---|
+| M_X_Wall | 0.95, 0.82, 0.62 |
+| M_X_Concrete | 0.82, 0.74, 0.6 |
+| M_X_ConcreteDark | 0.55, 0.5, 0.44 |
+| M_X_Tank | 0.62, 0.86, 0.8 |
+| M_X_Metal | 0.2, 0.5, 0.56 |
+| M_X_Roof | 0.62, 0.26, 0.16 |
+| M_X_Brick | 0.72, 0.3, 0.18 |
+| M_X_Accent | 1.0, 0.55, 0.08 |
+| M_X_Hay | 0.95, 0.72, 0.3 |
+| M_X_PRoof | 0.08, 0.26, 0.28 |
+| M_X_PPanel | 1.0, 0.9, 0.72 |
+| M_X_PPanelBlue | 0.25, 0.6, 0.72 |
+| M_X_PFence | 0.3, 0.55, 0.32 |
+| M_X_PRoofSheet | 0.45, 0.6, 0.5 |
+| M_X_PSheet | 1.0, 0.92, 0.78 |
+| M_X_SSheet | 0.75, 0.9, 0.88 |
+| M_X_PTile | 0.7, 0.62, 0.5 |
+| M_X_PConcreteDark | 0.95, 0.85, 0.7 |
+| M_X_Kerb | 1.0, 0.96, 0.9 |
+| M_X_Paving | 1.0, 0.95, 0.86 |
+| M_X_CarRed | 0.75, 0.12, 0.08 |
+| M_X_CarBlue | 0.12, 0.35, 0.65 |
+| M_X_FTarpGreen | 0.2, 0.5, 0.2 |
+| M_X_FTarpBlue | 0.08, 0.35, 0.65 |
+| M_X_Water | 0.06, 0.25, 0.3 |
 | M_V3_ExtensionConcrete | 1.0, 0.78, 0.55 |
 | M_V3_ExtensionTimber | 1.0, 0.68, 0.08 |
 | M_V3_ExtensionSteel | 0.18, 0.56, 0.6 |
