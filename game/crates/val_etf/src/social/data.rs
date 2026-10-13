@@ -13,6 +13,22 @@ pub struct SocialData {
     pub toasts: ToastTuning,
     pub join: JoinTuning,
     pub history: HistoryTuning,
+    #[serde(default)]
+    pub account: AccountTuning,
+}
+
+/// Newest sign-in wins (ACCOUNTS.md 4.3): how often the running game reads and rewrites the beacon.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct AccountTuning {
+    pub beacon_poll_s: f32,
+    pub beacon_republish_s: f32,
+    pub beacon_timeout_s: f32,
+}
+
+impl Default for AccountTuning {
+    fn default() -> Self {
+        AccountTuning { beacon_poll_s: 60.0, beacon_republish_s: 1800.0, beacon_timeout_s: 8.0 }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -95,5 +111,9 @@ mod tests {
         assert_eq!(d.history.max_records, 200, "the last 200 matches (user, 2026-10-11)");
         assert!(d.history.page_size > 0 && d.toasts.max_shown > 0 && d.join.tries > 0);
         assert!(d.friends.max_friends >= 10 && d.friends.max_incoming > 0);
+        let a = d.account;
+        assert!(a.beacon_poll_s >= 30.0, "the n0 relay is shared: at most a read a minute or so");
+        assert!(a.beacon_republish_s >= 10.0 * a.beacon_poll_s);
+        assert!(a.beacon_timeout_s < a.beacon_poll_s);
     }
 }

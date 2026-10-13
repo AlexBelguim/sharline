@@ -8,6 +8,10 @@
 //!   only friends get answers, strangers can only send a friend request. JOIN asks a friend's endpoint for the
 //!   way into their game and takes the existing join path (`NetRequest::JoinFriend`); INVITE sends a pop-up.
 //! - **Match history** ([`history`]): every player's game records each finished match (`history.ron`).
+//! - **Account** ([`account`], `design/systems/ACCOUNTS.md`): newest sign-in wins. The presence endpoint signs in
+//!   (its record beats every one it knows), passes records along with presence, and reads the account's beacon; a
+//!   newer sign-in on another PC takes this PC offline for friends (COMMS > PROFILE shows it, with SIGN IN HERE). A
+//!   player who deleted their data and asked to be forgotten is taken off every list and out of the history.
 //! - **Screens** ([`ui`]): the COMMS screen (FRIENDS, HISTORY, PROFILE panels; F7 from anywhere), toasts for
 //!   requests and invites over any screen, and FRIENDS buttons in the lobby and the ESC menu.
 //!
@@ -18,6 +22,7 @@
 //! The presence endpoint's key is published to the n0 discovery service so friends can dial it, like a session
 //! invite's key; it carries no name. Profile > ONLINE off stops the endpoint altogether.
 
+pub mod account;
 pub mod book;
 pub mod data;
 pub mod history;
@@ -30,6 +35,7 @@ pub mod wire;
 use crate::config::Cli;
 use crate::iroh_transport::Gate;
 use crate::net::{NetRequest, Role, Session};
+use account::Account;
 use bevy::prelude::*;
 use book::{AskOutcome, AskedOutcome, FriendsBook};
 use data::SocialData;
@@ -39,7 +45,7 @@ use lightyear::prelude::client::Client;
 use lightyear::prelude::server::ClientOf;
 use lightyear::prelude::{Connected, Controlled, MessageReceiver, MessageSender};
 use presence::PollSchedule;
-use service::{Event as SvcEvent, Net, Service};
+use service::{AccountLink, BeaconChoice, Event as SvcEvent, Net, Service};
 use std::collections::HashMap;
 use vetf_net::{MatchPhase, MatchState, PlayerId, PlayerInfo, PlayerKey, ProfileHello, ReliableChannel, Score};
 use wire::{Activity, Me, NoJoin, Notice, Request, Response, Room};
@@ -56,6 +62,7 @@ impl Plugin for SocialPlugin {
         app.insert_resource(MatchHistory::load_from(&dir, data.history.max_records))
             .insert_resource(FriendsBook::load_from(&dir))
             .insert_resource(Identity::load_or_create())
+            .insert_resource(Account::load(&dir))
             .insert_resource(data)
             .init_resource::<FriendsGate>()
             .init_resource::<Social>()
@@ -97,6 +104,8 @@ pub enum Link {
     Online,
     /// It could not start; tried again in a while.
     Failed(String),
+    /// Another PC signed in after this one (its label): offline until SIGN IN HERE.
+    Elsewhere(String),
 }
 
 /// What we last heard from a friend's game.
@@ -244,6 +253,8 @@ pub enum SocialCmd {
     SetOnline(bool),
     /// The Friends panel opened: ask everyone who has not been asked for a while.
     PanelOpened,
+    /// This PC was signed out by a newer sign-in elsewhere: take the account back.
+    SignInHere,
 }
 
 fn unix_now() -> u64 {
@@ -287,28 +298,45 @@ fn save_book(book: Res<FriendsBook>) {
 
 /// Run the presence endpoint while Profile > ONLINE is on (not in scripted runs, nor with `VETF_FRIENDS=0`);
 /// after a failure, try again in a minute.
+#[allow(clippy::too_many_arguments)]
 fn run_service(
     book: Res<FriendsBook>,
     identity: Res<Identity>,
+    account: Res<Account>,
     data: Res<SocialData>,
     cli: Option<Res<Cli>>,
     time: Res<Time<Real>>,
     mut social: ResMut<Social>,
 ) {
-    let allowed =
-        book.online && !cli.is_some_and(|c| c.automated()) && std::env::var("VETF_FRIENDS").as_deref() != Ok("0");
+    let elsewhere = account.signed_out().map(|s| s.device().label());
+    let allowed = book.online
+        && elsewhere.is_none()
+        && !cli.is_some_and(|c| c.automated())
+        && std::env::var("VETF_FRIENDS").as_deref() != Ok("0");
     let now = time.elapsed_secs_f64();
+    let off = elsewhere.map_or(Link::Off, Link::Elsewhere);
     match (allowed, social.service.is_some()) {
         (false, true) => {
             social.service = None;
-            social.link = Link::Off;
+            social.link = off;
             social.live.clear();
             social.join = None;
             social.rev += 1;
         }
+        (false, false) if social.link != off && !matches!(social.link, Link::Failed(_)) => {
+            social.link = off;
+            social.rev += 1;
+        }
         (true, false) if now >= social.retry_at => {
             let timeout = std::time::Duration::from_secs_f32(data.presence.request_timeout_s);
-            match Service::start(identity.secret(), Net::Internet, timeout) {
+            let link = AccountLink {
+                state: account.state.clone(),
+                device: account.device,
+                fresh: account.fresh,
+                beacon: BeaconChoice::Pkarr,
+                tuning: data.account,
+            };
+            match Service::start(identity.secret(), Net::Internet, timeout, Some(link)) {
                 Ok(s) => {
                     info!("friends: presence endpoint starting");
                     social.service = Some(s);
@@ -330,6 +358,9 @@ fn run_service(
 fn drain_events(
     mut social: ResMut<Social>,
     mut book: ResMut<FriendsBook>,
+    mut account: ResMut<Account>,
+    mut history: ResMut<MatchHistory>,
+    identity: Res<Identity>,
     data: Res<SocialData>,
     session: Res<Session>,
     mut requests: MessageWriter<NetRequest>,
@@ -373,9 +404,54 @@ fn drain_events(
                     now,
                 );
             }
+            SvcEvent::Notice { from, notice: Notice::Forget } => {
+                info!("friends: {} asked to be forgotten", identity::short_code(&from.code()));
+                book.forgotten(from);
+                if history.forget(from)
+                    && let Err(e) = history.save_to(&crate::user_config::config_dir())
+                {
+                    warn!("cannot save the match history: {e}");
+                }
+                social.live.remove(&from);
+                social.invites.retain(|i| i.from != from);
+                social.toasts.retain(|t| t.key != from);
+                social.rev += 1;
+            }
             SvcEvent::Notice { from, notice } => noticed(&mut social, &mut book, &data, from, notice, now),
+            SvcEvent::SignedIn(rec) => {
+                info!("account: signed in on this PC ({})", account.device.label());
+                account.state.signed_in(rec);
+                account.fresh = false;
+                account.save();
+                // Friends hear of the new sign-in at once (and pass it on to the old PC).
+                let t = data.presence;
+                social.schedule.poke_all(now, &t);
+                social.rev += 1;
+            }
+            SvcEvent::SignedOut(rec) => signed_out(&mut social, &mut account, &identity, rec, now),
         }
     }
+}
+
+/// A newer sign-in on another PC (checked again against the saved state): offline for friends, and a toast.
+fn signed_out(social: &mut Social, account: &mut Account, identity: &Identity, rec: vetf_account::SignIn, now: f64) {
+    let device = account.device;
+    let heard = account.state.hear(&rec, &identity.key().0, device, vetf_account::now_ms());
+    let vetf_account::Heard::SignedOut(out) = heard else { return };
+    let label = out.device().label();
+    warn!("account: signed in on another PC ({label}); going offline for friends");
+    account.save();
+    social.service = None;
+    social.link = Link::Elsewhere(label.clone());
+    social.live.clear();
+    social.join = None;
+    social.toast(
+        ToastKind::News,
+        identity.key(),
+        "Signed in on another PC".into(),
+        format!("Your account is active on {label} now. This PC is offline for friends (COMMS > PROFILE)."),
+        now,
+    );
 }
 
 /// An answer to one of our requests.
@@ -397,7 +473,7 @@ fn answered(
     let roll = presence::roll(from, now);
     social.rev += 1;
     match (why, result) {
-        (AskFor::Poll, Ok(Response::Status { name, activity })) => {
+        (AskFor::Poll, Ok(Response::Status { name, activity, .. })) => {
             // Only a real rename touches the list (and saves it).
             if book.friend(from).is_some_and(|f| f.name != self::book::clean_name(&name)) {
                 book.rename(from, &name);
@@ -517,7 +593,7 @@ fn noticed(
                     ToastKind::Request,
                     from,
                     "Friend request".into(),
-                    format!("{name} wants to be friends."),
+                    format!("{name} ({}) wants to be friends.", identity::short_code(&from.code())),
                     now,
                 );
             }
@@ -567,6 +643,8 @@ fn noticed(
                 social.schedule.poke(from, now);
             }
         }
+        // Handled where the history is at hand (`drain_events`).
+        Notice::Forget => {}
     }
 }
 
@@ -578,6 +656,7 @@ fn apply_cmds(
     mut book: ResMut<FriendsBook>,
     data: Res<SocialData>,
     identity: Res<Identity>,
+    mut account: ResMut<Account>,
     session: Res<Session>,
     matches: Query<&MatchState>,
     humans: Query<&PlayerInfo>,
@@ -669,6 +748,17 @@ fn apply_cmds(
             SocialCmd::PanelOpened => {
                 let t = data.presence;
                 social.schedule.poke_all(now, &t);
+            }
+            SocialCmd::SignInHere => {
+                if account.signed_out().is_some() {
+                    info!("account: SIGN IN HERE");
+                    account.state.signed_out = None;
+                    account.fresh = true;
+                    account.save();
+                    social.link = Link::Off;
+                    social.retry_at = 0.0;
+                    social.say("Signing in on this PC…");
+                }
             }
         }
     }
@@ -791,7 +881,7 @@ fn poll_friends(mut social: ResMut<Social>, book: Res<FriendsBook>, session: Res
     let name = session.local_name.clone();
     for key in social.schedule.due(now) {
         let (req, why) = match book.friend(key) {
-            Some(f) if f.told => (Request::Presence, AskFor::Poll),
+            Some(f) if f.told => (Request::presence(), AskFor::Poll),
             Some(_) => (Request::Accept { name: name.clone() }, AskFor::Accept),
             None => (Request::Befriend { name: name.clone() }, AskFor::Request),
         };
@@ -935,6 +1025,7 @@ mod tests {
             .insert_resource(FriendsBook::default())
             .insert_resource(SocialData::embedded().clone())
             .insert_resource(Identity::from_secret([1; 32]))
+            .insert_resource(Account::for_tests(1))
             .insert_resource(Session::default())
             .init_resource::<Time<Real>>()
             .add_message::<SocialCmd>()

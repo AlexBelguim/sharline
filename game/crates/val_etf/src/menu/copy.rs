@@ -18,9 +18,19 @@ pub fn tagline() -> String {
     format!("Working title · prototype {}", short.join("."))
 }
 
-/// Version line 1: "v0.1.0-proto · Bevy 0.19 · lightyear 0.30" (the micro role upper-cases it).
+/// Version line 1: the launcher's release, "v0.1.5 · Bevy 0.19 · lightyear 0.30" (the micro role upper-cases it).
+/// A build that did not come from a release says so: "v0.1.0-dev · …" (the crate version).
 pub fn version_line() -> String {
-    format!("v{}-proto · Bevy 0.19 · lightyear 0.30", env!("CARGO_PKG_VERSION"))
+    version_line_for(crate::config::release_version())
+}
+
+/// [`version_line`] for a given release version (None: a dev build).
+pub fn version_line_for(release: Option<&str>) -> String {
+    let v = match release {
+        Some(v) => v.to_string(),
+        None => format!("{}-dev", env!("CARGO_PKG_VERSION")),
+    };
+    format!("v{v} · Bevy 0.19 · lightyear 0.30")
 }
 
 /// Version line 2: the network facts instead of the mockup's region / relay ("UDP 47820 · " and
@@ -418,7 +428,10 @@ mod tests {
     fn gear_version_and_network_lines() {
         assert_eq!(gear_text(4, Some(13)), ("4 / 13".into(), false));
         assert_eq!(gear_text(14, Some(13)), ("14 / 13".into(), true));
-        assert!(version_line().starts_with(&format!("v{}-proto", env!("CARGO_PKG_VERSION"))));
+        // The launcher's release number, as the launcher shows it (DIRECTION_LOG 39); a dev build says "-dev".
+        assert_eq!(version_line_for(Some("0.1.5")), "v0.1.5 · Bevy 0.19 · lightyear 0.30");
+        assert_eq!(version_line_for(None), format!("v{}-dev · Bevy 0.19 · lightyear 0.30", env!("CARGO_PKG_VERSION")));
+        assert!(version_line().ends_with(" · Bevy 0.19 · lightyear 0.30"));
         assert!(tagline().ends_with("prototype 0.1"));
         let (head, tail, warn) = network_line(47820, Some(Ipv4Addr::new(192, 168, 1, 23)));
         assert_eq!((head.as_str(), tail.as_str(), warn), ("UDP 47820 · ", "LAN 192.168.1.23", false));

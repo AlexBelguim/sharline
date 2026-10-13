@@ -1,8 +1,10 @@
 //! Publisher side: put exactly what the game needs to run into a release folder.
 //!
-//! The installed layout is `<version>/SHARDLINE.exe` + `<version>/assets/...`. The game looks for an `assets`
-//! folder with `data/rules.ron` next to its exe (`val_etf::config::pick_assets_root`), and the launcher also
-//! sets `VETF_ASSETS` when it starts the game, so the copy always finds its own assets.
+//! The installed layout is `<version>/SHARDLINE.exe` + `<version>/version.txt` + `<version>/assets/...`. The game
+//! looks for an `assets` folder with `data/rules.ron` next to its exe (`val_etf::config::pick_assets_root`), and
+//! the launcher also sets `VETF_ASSETS` when it starts the game, so the copy always finds its own assets.
+//! `version.txt` holds the release version, which the game shows on its version line
+//! (`val_etf::config::pick_release_version`; the launcher also passes it as `SHARDLINE_VERSION`).
 //!
 //! Left out of `game/assets/`: folders starting with `_` (local test props, thumbnail caches, raw sources) or
 //! `.`, `test_props.ron`, notes and prompts (`*.md`), and source or scratch files (`.blend`, `.psd`, `.py`, ...).
@@ -14,6 +16,10 @@ use std::path::{Path, PathBuf};
 
 /// The game exe's name inside a release.
 pub const GAME_EXE: &str = if cfg!(windows) { "SHARDLINE.exe" } else { "SHARDLINE" };
+/// The release version, next to the game exe (the game reads it for its version line).
+pub const VERSION_FILE: &str = "version.txt";
+/// The variable the launcher passes the release version in when it starts the game.
+pub const VERSION_ENV: &str = "SHARDLINE_VERSION";
 
 const EXCLUDED_FILES: &[&str] = &["test_props.ron", "thumbs.db", "desktop.ini"];
 const EXCLUDED_EXTENSIONS: &[&str] = &[
@@ -73,11 +79,13 @@ fn to_manifest_path(rel: &Path) -> String {
     rel.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>().join("/")
 }
 
-/// Copy the game exe and its assets into `staging` and return every file with its hash, sorted by path.
+/// Copy the game exe and its assets into `staging`, write `version.txt` (the release `version`), and return every
+/// file with its hash, sorted by path.
 pub fn stage_release(
     game_exe: &Path,
     assets_dir: &Path,
     staging: &Path,
+    version: &str,
     log: &dyn Fn(String),
 ) -> Result<Vec<FileEntry>> {
     if !assets_dir.join("data").join("rules.ron").is_file() {
@@ -93,6 +101,10 @@ pub fn stage_release(
     let mut entries = Vec::with_capacity(files.len() + 1);
     let (hash, size) = copy_with_hash(game_exe, &staging.join(GAME_EXE)).context("copying the game exe")?;
     entries.push(FileEntry { path: GAME_EXE.to_string(), hash, size });
+    let version_text = format!("{}\n", version.trim());
+    std::fs::write(staging.join(VERSION_FILE), &version_text).context("writing version.txt")?;
+    let hash = blake3::hash(version_text.as_bytes()).to_hex().to_string();
+    entries.push(FileEntry { path: VERSION_FILE.to_string(), hash, size: version_text.len() as u64 });
 
     let mut lfs = Vec::new();
     for rel in &files {
@@ -160,7 +172,7 @@ mod tests {
         write(&exe, &noise(2, 4000));
 
         let staging = dir.path().join("staging");
-        let files = stage_release(&exe, &assets, &staging, &|_| {}).unwrap();
+        let files = stage_release(&exe, &assets, &staging, "0.1.5", &|_| {}).unwrap();
         let paths: Vec<&str> = files.iter().map(|f| f.path.as_str()).collect();
         assert_eq!(
             paths,
@@ -168,10 +180,15 @@ mod tests {
                 GAME_EXE,
                 "assets/characters/rain/CREDITS.txt",
                 "assets/data/rules.ron",
-                "assets/maps/showhome/ground.glb"
+                "assets/maps/showhome/ground.glb",
+                VERSION_FILE,
             ]
         );
         assert!(staging.join(GAME_EXE).is_file());
+        // The release version sits next to the exe, listed and hashed like every other file (DIRECTION_LOG 39).
+        assert_eq!(std::fs::read_to_string(staging.join(VERSION_FILE)).unwrap(), "0.1.5\n");
+        let v = files.iter().find(|f| f.path == VERSION_FILE).unwrap();
+        assert_eq!(crate::manifest::hash_file(&staging.join(VERSION_FILE)).unwrap(), (v.hash.clone(), v.size));
         assert!(!staging.join("assets/props").exists());
         assert_eq!(files[0].hash, blake3::hash(&noise(2, 4000)).to_hex().to_string());
     }
@@ -182,11 +199,11 @@ mod tests {
         let assets = dir.path().join("assets");
         let exe = dir.path().join("game.exe");
         write(&exe, b"exe");
-        assert!(stage_release(&exe, &assets, &dir.path().join("s1"), &|_| {}).is_err());
+        assert!(stage_release(&exe, &assets, &dir.path().join("s1"), "0.1.0", &|_| {}).is_err());
 
         write(&assets.join("data/rules.ron"), b"(rules)");
         write(&assets.join("maps/a.glb"), b"version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 123\n");
-        let err = stage_release(&exe, &assets, &dir.path().join("s2"), &|_| {}).unwrap_err().to_string();
+        let err = stage_release(&exe, &assets, &dir.path().join("s2"), "0.1.0", &|_| {}).unwrap_err().to_string();
         assert!(err.contains("git lfs pull"), "{err}");
     }
 }

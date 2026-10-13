@@ -137,17 +137,19 @@ pub fn friend_readme(publisher_name: &str) -> String {
         "SHARD/LINE launcher\r\n\
          ===================\r\n\
          \r\n\
-         1. Unzip this folder somewhere you keep games, for example Documents\\SHARDLINE\r\n\
-            (not inside Program Files: the launcher updates itself in this folder).\r\n\
+         1. Unzip this folder anywhere (Downloads is fine).\r\n\
          2. Start \"{LAUNCHER_FILE}\".\r\n\
             Windows SmartScreen may say \"Windows protected your PC\" because the app is not code-signed:\r\n\
             click \"More info\", then \"Run anyway\". You only need to do this once.\r\n\
-         3. If Windows Firewall asks, allow it (private networks are enough). It lets your launcher share\r\n\
+         3. The launcher offers to INSTALL itself: it copies itself to %LOCALAPPDATA%\\SHARDLINE\\launcher and\r\n\
+            adds SHARD/LINE to your Start Menu (and Desktop, if you leave that ticked). From then on start it\r\n\
+            from the shortcut; you can delete this folder. PLAY > This PC has UNINSTALL.\r\n\
+         4. If Windows Firewall asks, allow it (private networks are enough). It lets your launcher share\r\n\
             the game with friends.\r\n\
-         4. The launcher downloads the game from {publisher_name} or from any friend whose launcher is open,\r\n\
+         5. The launcher downloads the game from {publisher_name} or from any friend whose launcher is open,\r\n\
             checks every file, and keeps it up to date. Then press PLAY.\r\n\
          \r\n\
-         Leave the launcher open while you play: with \"Keep sharing while open\" on, friends can update\r\n\
+         Leave the launcher open while you play: with sharing on (PLAY > This PC), friends can update\r\n\
          from you too. The game is installed in %LOCALAPPDATA%\\SHARDLINE.\r\n\
          Only releases signed by {publisher_name}'s release key are ever installed.\r\n"
     )

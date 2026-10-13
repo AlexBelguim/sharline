@@ -7,7 +7,13 @@
 //! Connections to a friend are kept and reused for later requests (one stream per request), so polling an online
 //! friend costs a few hundred bytes, not a new handshake. Incoming connections are limited ([`MAX_INCOMING`]) and
 //! dropped when idle.
+//!
+//! The account (ACCOUNTS.md 4, newest sign-in wins): with an [`AccountLink`], the endpoint signs in (it reads the
+//! beacon first, so the new record beats everything known; [`Event::SignedIn`]), passes sign-in records along on
+//! presence questions and answers ([`super::account::Gossip`]), reads the beacon now and then, and reports a newer
+//! sign-in from another PC ([`Event::SignedOut`]).
 
+use super::account::Gossip;
 use super::identity::PeerKey;
 use super::wire::{self, Answer, Me, Notice, Request, Response};
 use crate::iroh_transport::Gate;
@@ -16,10 +22,12 @@ use iroh::{Endpoint, EndpointAddr, EndpointId, SecretKey};
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::{Arc, Mutex, mpsc};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc as tmpsc, oneshot};
 use tokio::task::JoinSet;
 use tokio::time::timeout;
+use vetf_account::beacon::{Beacon, MemoryRelay};
+use vetf_account::{AccountState, DeviceId, SignIn};
 
 /// Other players' connections served at once.
 pub const MAX_INCOMING: usize = 64;
@@ -46,8 +54,36 @@ pub struct Shared {
     pub me: Me,
     /// The friends-only gate of the game we host: a friend's session key goes in before they get the invite.
     pub gate: Option<Gate>,
+    /// Sign-in records passed along with presence.
+    pub gossip: Gossip,
 }
 
+/// Where the beacon is.
+#[derive(Clone)]
+pub enum BeaconChoice {
+    /// The n0 pkarr relay (internet only).
+    Pkarr,
+    /// A relay in memory (tests).
+    #[cfg_attr(not(test), allow(dead_code))]
+    Memory(MemoryRelay),
+    #[cfg_attr(not(test), allow(dead_code))]
+    Off,
+}
+
+/// The account side of the endpoint.
+#[derive(Clone)]
+pub struct AccountLink {
+    /// This PC's sign-in state as the game has it.
+    pub state: AccountState,
+    pub device: DeviceId,
+    /// Sign in now (the game started, or SIGN IN HERE); otherwise keep this PC's record.
+    pub fresh: bool,
+    pub beacon: BeaconChoice,
+    pub tuning: super::data::AccountTuning,
+}
+
+// A few hundred bytes a message, a handful a second: boxing the sign-in records would buy nothing.
+#[allow(clippy::large_enum_variant)]
 enum Cmd {
     Ask {
         to: PeerKey,
@@ -59,6 +95,7 @@ enum Cmd {
 }
 
 #[derive(Debug)]
+#[allow(clippy::large_enum_variant)]
 pub enum Event {
     /// The endpoint is up; `addr` is how to dial it (loopback addresses in [`Net::Local`]).
     Ready {
@@ -76,6 +113,10 @@ pub enum Event {
         from: PeerKey,
         notice: Notice,
     },
+    /// This PC signed in with this record (above everything the beacon and the game knew).
+    SignedIn(SignIn),
+    /// Another PC signed in after this one (its record; checked).
+    SignedOut(SignIn),
 }
 
 /// Dropping it stops the endpoint (its connections are closed).
@@ -95,12 +136,22 @@ impl Drop for Service {
 }
 
 impl Service {
-    pub fn start(secret: SecretKey, net: Net, request_timeout: Duration) -> std::io::Result<Service> {
+    /// Start the endpoint with the account key `secret`. `account`: sign in and keep the account's records (None:
+    /// presence only, as in tests that do not care).
+    pub fn start(
+        secret: SecretKey,
+        net: Net,
+        request_timeout: Duration,
+        account: Option<AccountLink>,
+    ) -> std::io::Result<Service> {
         let (cmd_tx, cmd_rx) = tmpsc::unbounded_channel();
         let (events_tx, events_rx) = mpsc::channel();
         let (stop_tx, mut stop_rx) = oneshot::channel();
-        let shared = Arc::new(Mutex::new(Shared::default()));
+        // While a fresh sign-in runs, this PC has no record to be signed out by.
+        let own = account.as_ref().filter(|a| !a.fresh).and_then(|a| a.state.mine);
+        let shared = Arc::new(Mutex::new(Shared { gossip: Gossip::with_own(own), ..Shared::default() }));
         let answers = shared.clone();
+        let beacon_secret = secret.clone();
         std::thread::Builder::new().name("iroh-friends".into()).spawn(move || {
             let runtime = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
                 Ok(rt) => rt,
@@ -121,6 +172,16 @@ impl Service {
                     },
                 };
                 let _ = events_tx.send(Event::Ready { addr: dial_addr(&endpoint, net) });
+                if let Some(link) = account {
+                    let beacon = match &link.beacon {
+                        BeaconChoice::Pkarr if net == Net::Internet => {
+                            Beacon::pkarr(&endpoint, &beacon_secret).unwrap_or(Beacon::Off)
+                        }
+                        BeaconChoice::Memory(cell) => Beacon::memory(cell.clone(), &beacon_secret),
+                        _ => Beacon::Off,
+                    };
+                    tokio::spawn(beacon_loop(beacon, beacon_secret, link, answers.clone(), events_tx.clone()));
+                }
                 tokio::select! {
                     _ = &mut stop_rx => {}
                     _ = run(endpoint.clone(), answers, cmd_rx, events_tx, request_timeout) => {}
@@ -207,8 +268,12 @@ async fn run(
                         h.insert(addr.id, addr);
                     }
                 }
-                Some(Cmd::Ask { to, req, tag }) => {
+                Some(Cmd::Ask { to, mut req, tag }) => {
+                    if let Ok(s) = shared.lock() {
+                        s.gossip.outgoing(to, &mut req);
+                    }
                     let (endpoint, conns, hints, events) = (endpoint.clone(), conns.clone(), hints.clone(), events.clone());
+                    let shared = shared.clone();
                     tasks.spawn(async move {
                         let result = match to.endpoint() {
                             None => Err("not a valid player ID".to_string()),
@@ -216,6 +281,12 @@ async fn run(
                                 .await
                                 .unwrap_or_else(|_| Err("no answer".into())),
                         };
+                        if let Ok(resp) = &result {
+                            let newer = shared.lock().ok().and_then(|mut s| s.gossip.on_response(to, resp, vetf_account::now_ms()));
+                            if let Some(rec) = newer {
+                                let _ = events.send(Event::SignedOut(rec));
+                            }
+                        }
                         let _ = events.send(Event::Answer { from: to, tag, result });
                     });
                 }
@@ -282,10 +353,13 @@ async fn serve(
     let from = PeerKey::of(conn.remote_id());
     while let Ok(Ok((mut send, mut recv))) = timeout(IDLE, conn.accept_bi()).await {
         let Ok(Ok(bytes)) = timeout(READ, recv.read_to_end(wire::MAX_MESSAGE)).await else { break };
-        let answer = match wire::decode::<Request>(&bytes) {
+        let (answer, newer) = match wire::decode::<Request>(&bytes) {
             Some(req) => decide(&shared, from, &req),
-            None => Answer { response: Response::Bad, notice: None, admit: None },
+            None => (Answer { response: Response::Bad, notice: None, admit: None }, None),
         };
+        if let Some(rec) = newer {
+            let _ = events.send(Event::SignedOut(rec));
+        }
         if let Some(notice) = answer.notice {
             let _ = events.send(Event::Notice { from, notice });
         }
@@ -297,16 +371,75 @@ async fn serve(
 }
 
 /// The answer, from the game's latest snapshot; a friend's session key goes through the gate before they hear
-/// the way in.
-fn decide(shared: &Mutex<Shared>, from: PeerKey, req: &Request) -> Answer {
-    let Ok(s) = shared.lock() else { return Answer { response: Response::Bad, notice: None, admit: None } };
-    let answer = wire::answer(&s.policy, &s.me, from, req);
+/// the way in. Sign-in records ride along with presence; the second value is a record that signs this PC out.
+fn decide(shared: &Mutex<Shared>, from: PeerKey, req: &Request) -> (Answer, Option<SignIn>) {
+    let Ok(mut s) = shared.lock() else {
+        return (Answer { response: Response::Bad, notice: None, admit: None }, None);
+    };
+    let newer = s.gossip.on_request(from, req, vetf_account::now_ms());
+    let mut answer = wire::answer(&s.policy, &s.me, from, req);
+    s.gossip.reply(from, &mut answer.response);
     if let (Some(key), Some(gate)) = (answer.admit, &s.gate)
         && let (Some(id), Ok(mut gate)) = (key.endpoint(), gate.lock())
     {
         gate.insert(id);
     }
-    answer
+    (answer, newer)
+}
+
+/// Sign in (when asked: read the beacon first, then a record above everything known), then keep the beacon: read
+/// it every `beacon_poll_s`, and write this PC's record when it is missing there or every `beacon_republish_s`. A
+/// newer record from another PC (on the beacon, or passed on by a friend) ends it: [`Event::SignedOut`].
+async fn beacon_loop(
+    beacon: Beacon,
+    secret: SecretKey,
+    link: AccountLink,
+    shared: Arc<Mutex<Shared>>,
+    events: mpsc::Sender<Event>,
+) {
+    let t = &link.tuning;
+    let wait = Duration::from_secs_f32(t.beacon_timeout_s.max(1.0));
+    let read = async |b: &Beacon| timeout(wait, b.read()).await.ok().and_then(Result::ok).flatten();
+    let stored = read(&beacon).await;
+    let own = match link.state.mine {
+        Some(mine) if !link.fresh => mine,
+        _ => {
+            let mut state = link.state.clone();
+            let rec = state.sign_in(&secret, link.device, stored.as_ref(), vetf_account::now_ms());
+            let _ = events.send(Event::SignedIn(rec));
+            rec
+        }
+    };
+    let superseded_by = |stored: Option<SignIn>| -> Option<SignIn> {
+        let mut s = shared.lock().ok()?;
+        s.gossip.own = Some(own);
+        stored.and_then(|r| s.gossip.superseding(&r))
+    };
+    if let Some(rec) = superseded_by(stored) {
+        let _ = events.send(Event::SignedOut(rec));
+        return;
+    }
+    if stored != Some(own) {
+        let _ = timeout(wait, beacon.write(&own)).await;
+    }
+    let (poll, republish) =
+        (Duration::from_secs_f32(t.beacon_poll_s.max(0.05)), Duration::from_secs_f32(t.beacon_republish_s.max(1.0)));
+    let mut written = Instant::now();
+    loop {
+        tokio::time::sleep(poll).await;
+        if shared.lock().map(|s| s.gossip.is_superseded()).unwrap_or(true) {
+            return;
+        }
+        let stored = read(&beacon).await;
+        if let Some(rec) = superseded_by(stored) {
+            let _ = events.send(Event::SignedOut(rec));
+            return;
+        }
+        if stored.is_none() || written.elapsed() >= republish {
+            let _ = timeout(wait, beacon.write(&own)).await;
+            written = Instant::now();
+        }
+    }
 }
 
 #[cfg(test)]
@@ -357,9 +490,9 @@ mod tests {
         let (ka, kb, kc) =
             (SecretKey::from_bytes(&[21; 32]), SecretKey::from_bytes(&[22; 32]), SecretKey::from_bytes(&[23; 32]));
         let (pa, pb) = (PeerKey::of(ka.public()), PeerKey::of(kb.public()));
-        let a = Service::start(ka, Net::Local, t).unwrap();
-        let b = Service::start(kb, Net::Local, t).unwrap();
-        let c = Service::start(kc, Net::Local, t).unwrap();
+        let a = Service::start(ka, Net::Local, t, None).unwrap();
+        let b = Service::start(kb, Net::Local, t, None).unwrap();
+        let c = Service::start(kc, Net::Local, t, None).unwrap();
         let (a_addr, b_addr) = (ready(&a), ready(&b));
         ready(&c);
         a.hint(b_addr.clone());
@@ -387,9 +520,9 @@ mod tests {
         assert_eq!(notice(&b, |_| true), (pa, Notice::Request { name: "ASH".into() }));
 
         // Not friends yet: B tells A nothing, and a stranger nothing either.
-        a.ask(pb, Request::Presence, 2);
+        a.ask(pb, Request::presence(), 2);
         assert_eq!(answer(&a, 2), Ok(Response::NotFriends));
-        c.ask(pb, Request::Presence, 3);
+        c.ask(pb, Request::presence(), 3);
         assert_eq!(answer(&c, 3), Ok(Response::NotFriends));
 
         // B accepts and tells A.
@@ -405,13 +538,10 @@ mod tests {
         });
 
         // Presence: A sees B in the lobby; the stranger still learns nothing.
-        a.ask(pb, Request::Presence, 5);
-        assert_eq!(
-            answer(&a, 5),
-            Ok(Response::Status { name: "WREN".into(), activity: Activity::Lobby { room: room.clone() } })
-        );
+        a.ask(pb, Request::presence(), 5);
+        assert_eq!(answer(&a, 5), Ok(Response::status("WREN".into(), Activity::Lobby { room: room.clone() })));
         assert_eq!(notice(&b, |n| *n == Notice::Seen).0, pa);
-        c.ask(pb, Request::Presence, 6);
+        c.ask(pb, Request::presence(), 6);
         assert_eq!(answer(&c, 6), Ok(Response::NotFriends));
 
         // B invites A: A's game gets the pop-up.
@@ -435,7 +565,92 @@ mod tests {
 
         // An unreachable player: the request times out and says so.
         let gone = PeerKey::of(SecretKey::from_bytes(&[27; 32]).public());
-        a.ask(gone, Request::Presence, 10);
+        a.ask(gone, Request::presence(), 10);
         assert!(answer(&a, 10).is_err());
+    }
+
+    fn link(device: u8, state: AccountState, beacon: BeaconChoice) -> AccountLink {
+        let tuning =
+            crate::social::data::AccountTuning { beacon_poll_s: 0.1, beacon_republish_s: 60.0, beacon_timeout_s: 2.0 };
+        AccountLink { state, device: DeviceId([device; 16]), fresh: true, beacon, tuning }
+    }
+
+    fn signed_in(s: &Service) -> SignIn {
+        match wait_for(s, "sign-in", |e| matches!(e, Event::SignedIn(_) | Event::Failed(_))) {
+            Event::SignedIn(r) => r,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    fn signed_out(s: &Service) -> SignIn {
+        match wait_for(s, "sign-out", |e| matches!(e, Event::SignedOut(_))) {
+            Event::SignedOut(r) => r,
+            _ => unreachable!(),
+        }
+    }
+
+    /// Newest sign-in wins through the beacon: PC 1 signs in, PC 2 signs in later (it reads PC 1's record from the
+    /// beacon first, so it goes above it), and PC 1's next beacon read signs it out.
+    #[test]
+    fn a_later_sign_in_elsewhere_signs_this_pc_out_through_the_beacon() {
+        let t = Duration::from_secs(5);
+        let account = SecretKey::from_bytes(&[31; 32]);
+        let relay = MemoryRelay::default();
+        let pc1 = Service::start(
+            account.clone(),
+            Net::Local,
+            t,
+            Some(link(1, AccountState::default(), BeaconChoice::Memory(relay.clone()))),
+        )
+        .unwrap();
+        ready(&pc1);
+        let r1 = signed_in(&pc1);
+        assert!(r1.verify() && r1.device == DeviceId([1; 16]));
+        let pc2 =
+            Service::start(account, Net::Local, t, Some(link(2, AccountState::default(), BeaconChoice::Memory(relay))))
+                .unwrap();
+        ready(&pc2);
+        let r2 = signed_in(&pc2);
+        assert!(r2.newer_than(&r1), "it read PC 1's record first");
+        assert_eq!(signed_out(&pc1), r2, "PC 1 hears of PC 2 and goes offline");
+        assert!(pc2.poll().into_iter().all(|e| !matches!(e, Event::SignedOut(_))), "PC 2 stays");
+    }
+
+    /// Newest sign-in wins through a friend (no beacon): PC 2 asks friend F how they are, with its record; PC 1 asks
+    /// F later and F's answer carries PC 2's record, which signs PC 1 out.
+    #[test]
+    fn a_friend_passes_the_newer_sign_in_to_the_old_pc() {
+        let t = Duration::from_secs(5);
+        let account = SecretKey::from_bytes(&[32; 32]);
+        let pa = PeerKey::of(account.public());
+        let kf = SecretKey::from_bytes(&[33; 32]);
+        let pf = PeerKey::of(kf.public());
+        let f = Service::start(kf, Net::Local, t, None).unwrap();
+        let f_addr = ready(&f);
+        f.update(|s| {
+            s.policy.friends.insert(pa);
+        });
+        let pc1 =
+            Service::start(account.clone(), Net::Local, t, Some(link(1, AccountState::default(), BeaconChoice::Off)))
+                .unwrap();
+        ready(&pc1);
+        let r1 = signed_in(&pc1);
+        // PC 2 knows PC 1's record (as from the beacon) and signs in above it.
+        let known = AccountState { newest: Some(r1), ..AccountState::default() };
+        let pc2 = Service::start(account, Net::Local, t, Some(link(2, known, BeaconChoice::Off))).unwrap();
+        ready(&pc2);
+        let r2 = signed_in(&pc2);
+        assert!(r2.newer_than(&r1));
+        for pc in [&pc1, &pc2] {
+            pc.hint(f_addr.clone());
+            pc.update(|s| {
+                s.policy.friends.insert(pf);
+            });
+        }
+        pc2.ask(pf, Request::presence(), 1);
+        assert!(matches!(answer(&pc2, 1), Ok(Response::Status { .. })));
+        // PC 1 asks; F's answer names PC 2's record (the sign-out comes before the answer itself).
+        pc1.ask(pf, Request::presence(), 2);
+        assert_eq!(signed_out(&pc1), r2);
     }
 }

@@ -50,6 +50,41 @@ pub fn pick_assets_root(env: Option<PathBuf>, exe_dir: Option<&Path>, source: &P
     std::path::absolute(&root).unwrap_or(root)
 }
 
+/// The launcher tells the game its release version in this variable when it starts it.
+pub const RELEASE_VERSION_ENV: &str = "SHARDLINE_VERSION";
+/// The launcher's publish step writes the release version into this file next to the game exe.
+pub const RELEASE_VERSION_FILE: &str = "version.txt";
+
+/// The launcher release this copy of the game belongs to ("0.1.5"), or None for a build that did not come from
+/// a release (`cargo run`, `make_dist.cmd`). Found once: see [`pick_release_version`].
+pub fn release_version() -> Option<&'static str> {
+    static VERSION: OnceLock<Option<String>> = OnceLock::new();
+    VERSION
+        .get_or_init(|| {
+            let env = std::env::var(RELEASE_VERSION_ENV).ok();
+            let exe_dir = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf));
+            pick_release_version(env.as_deref(), exe_dir.as_deref())
+        })
+        .as_deref()
+}
+
+/// The release version, in this order: `SHARDLINE_VERSION` (set by the launcher), else `version.txt` next to the
+/// exe (written into every release). Only a plain version counts (1-4 numbers with dots, as the launcher names
+/// releases), so a stray or garbled value falls through to the next source.
+pub fn pick_release_version(env: Option<&str>, exe_dir: Option<&Path>) -> Option<String> {
+    fn plain(text: &str) -> Option<String> {
+        let t = text.trim();
+        let parts: Vec<&str> = t.split('.').collect();
+        let ok = (1..=4).contains(&parts.len())
+            && parts.iter().all(|p| !p.is_empty() && p.len() <= 9 && p.bytes().all(|b| b.is_ascii_digit()));
+        ok.then(|| t.to_string())
+    }
+    env.and_then(plain).or_else(|| {
+        let text = std::fs::read_to_string(exe_dir?.join(RELEASE_VERSION_FILE)).ok()?;
+        plain(text.lines().next().unwrap_or(""))
+    })
+}
+
 /// Load `game/assets/data/*.ron` so numbers can be tuned without rebuilding; fall back to the copy compiled
 /// into the binary.
 pub fn load_game_data() -> GameData {
@@ -475,6 +510,24 @@ mod tests {
         assert!(got.is_absolute() && got.ends_with(&rel), "{}", got.display());
         assert_eq!(got, std::env::current_dir().unwrap().join(&rel));
         std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    /// The version line shows the launcher's release: from `SHARDLINE_VERSION` (the launcher sets it), else
+    /// `version.txt` next to the exe (in every release), else none (a `cargo run` build).
+    #[test]
+    fn the_release_version_comes_from_the_launcher_or_the_release_folder() {
+        let dir = std::env::temp_dir().join(format!("vetf_release_version_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(pick_release_version(None, Some(&dir)), None, "a dev build has no release version");
+        assert_eq!(pick_release_version(None, None), None);
+        std::fs::write(dir.join(RELEASE_VERSION_FILE), "0.1.5\r\n").unwrap();
+        assert_eq!(pick_release_version(None, Some(&dir)).as_deref(), Some("0.1.5"));
+        assert_eq!(pick_release_version(Some(" 0.1.7 "), Some(&dir)).as_deref(), Some("0.1.7"), "the launcher wins");
+        assert_eq!(pick_release_version(Some("0.1.x"), Some(&dir)).as_deref(), Some("0.1.5"), "junk falls through");
+        assert_eq!(pick_release_version(Some(""), None), None);
+        std::fs::write(dir.join(RELEASE_VERSION_FILE), "not a version").unwrap();
+        assert_eq!(pick_release_version(None, Some(&dir)), None);
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

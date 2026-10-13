@@ -106,6 +106,9 @@ pub struct Policy {
     pub outgoing: HashSet<PeerKey>,
 }
 
+/// The name left where a player who asked to be forgotten was.
+pub const FORGOTTEN: &str = "FORGOTTEN";
+
 /// A name as another player's game sent it: printable, at most 16 characters (what a host keeps of a name).
 pub fn clean_name(name: &str) -> String {
     let s: String = name.chars().filter(|c| !c.is_control()).take(16).collect();
@@ -299,6 +302,17 @@ impl FriendsBook {
         before != self.friends.len() + self.incoming.len() + self.outgoing.len()
     }
 
+    /// They deleted their data and asked to be forgotten (a signed forget, ACCOUNTS.md 6.1): off every list. A block
+    /// stays, so it still works if the key ever comes back from a backup, but it loses the name.
+    pub fn forgotten(&mut self, them: PeerKey) -> bool {
+        let mut changed = self.forget(them);
+        for b in self.blocked.iter_mut().filter(|b| b.key == them && b.name != FORGOTTEN) {
+            b.name = FORGOTTEN.into();
+            changed = true;
+        }
+        changed
+    }
+
     /// BLOCK: off every list; their requests are dropped and they get no answers.
     pub fn block(&mut self, them: PeerKey, name: &str, now: u64) {
         let name = self.name_of(them).map(str::to_string).unwrap_or_else(|| clean_name(name));
@@ -347,6 +361,25 @@ mod tests {
     }
 
     const ME: PeerKey = PeerKey([0; 32]);
+
+    /// A signed forget: off the friends and request lists; a block stays (so it still works) without the name.
+    #[test]
+    fn a_forgotten_player_leaves_every_list_but_a_nameless_block() {
+        let l = limits();
+        let mut b = FriendsBook::default();
+        b.asked_by(k(1), "ASH", 1, &l);
+        b.accept(k(1), 2);
+        b.asked_by(k(2), "LARK", 1, &l);
+        b.ask(ME, k(3), "ZED", 1, &l);
+        b.block(k(4), "TROLL", 1);
+        for n in 1..=4 {
+            assert!(b.forgotten(k(n)), "{n}");
+        }
+        assert!(b.friends.is_empty() && b.incoming.is_empty() && b.outgoing.is_empty());
+        assert!(b.is_blocked(k(4)), "the block survives");
+        assert_eq!(b.name_of(k(4)), Some(FORGOTTEN));
+        assert!(!b.forgotten(k(4)), "nothing more to forget");
+    }
 
     /// A asks B; B gets the pop-up and accepts: both are friends once B's ACCEPT reaches A.
     #[test]

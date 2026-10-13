@@ -3255,3 +3255,109 @@ then we can already use the map". No POI was added or changed.
 - **Not verified in play:** no game ran. Blender review renders (Cycles, the game's 1 m terrain, VIBRANT) are in
   `assets/maps/extraction/renders/landfall/`: `<view>_vibrant_before.jpg` and `_after.jpg` for 31 spots,
   `sheet_crossings.jpg`, `sheet_highway.jpg`, `sheet_roads.jpg` and `overview_sheet.jpg`.
+
+## 91. The version line, accounts without a server, and the launcher's own look (2026-10-13)
+
+DIRECTION_LOG 39: "can we make it ingame shows the same number like the launcher? can we make the laucher good
+looking, have an account page where use can delete and watch their data, (are name chances possible? maybe we work
+with id's and use a display name) can they move their account to other devices? how do we make sure it can only be
+online one at a time?" Then, on the launcher: "dont use same art in launcher like in game pls". The design is
+`design/systems/ACCOUNTS.md`. Code: `crates/vetf_account` (new, shared by the game and the launcher),
+`val_etf/src/social/{account,service,wire,book,history,ui/profile,ui/friends}.rs`, `val_etf/src/config.rs`,
+`vetf_launcher/src/{account,stage,core,settings}.rs` and `vetf_launcher/src/gui/`. Data: `social.ron` (`account`).
+The game's match protocol is unchanged (still 37); the friends protocol keeps its ALPN.
+
+- **The version line.** Every release gets a `version.txt` next to the game exe (hashed in the manifest), and the
+  launcher also passes `SHARDLINE_VERSION` when it starts the game, so releases from before this change show their
+  number too. The main menu reads "v0.1.5 · Bevy 0.19 · lightyear 0.30". A build that did not come from a release
+  (`cargo run`, `make_dist.cmd`) says "v0.1.0-dev".
+- **IDs and names.** The ID is the account key (today's `identity.ron`, so every player keeps their ID and friend
+  code; nothing to migrate). The display name changes any time, in the game or on the launcher's ACCOUNT page, with
+  the same rules (`vetf_account::names`, checked against `first_run::validate_name`). Friends see a new name on
+  their next presence poll. Friend rows, request rows, blocked rows, "add from a match" rows and the friend request
+  toast show the short ID (`SLF-7Q3M…K2PD`) next to the name.
+- **Newest sign-in wins** (ACCOUNTS.md section 4).
+  - Each PC has a random device id (`device.ron`). Starting the game is a sign-in: the presence endpoint reads the
+    account's **beacon** first, then makes a record signed by the account key whose `seq` is one above everything it
+    knows and at least the clock in ms (a hybrid logical clock). Ties break on time, then device id, the same way
+    everywhere.
+  - The beacon is a pkarr record on the n0 relay under a key derived from the account key, so only the account's
+    PCs can find it. The running game reads it every 60 s and writes its record at sign-in and every 30 min. The
+    pkarr timestamp is set above the stored one, so a PC with a slow clock can still replace it.
+  - Friends pass records on: a presence question carries the asker's record and the newest one it holds for the
+    player asked; the answer carries the answering PC's record and the newest one it holds for the asker. These are
+    optional JSON fields: older builds ignore them, and tests check old and new messages both ways.
+  - A valid newer record from another PC signs this PC out (`account.ron` `signed_out`): the presence endpoint stops,
+    a toast says "Signed in on another PC", and COMMS > PROFILE > ACCOUNT shows it with **SIGN IN HERE**. A match in
+    progress is untouched (it runs on its own session keys). Two copies of the game on one PC share a device id and
+    never sign each other out.
+- **Moving an account** (launcher > ACCOUNT).
+  - **Pairing code:** SEND shows `XXXX-XXXX-XXXX` (50 random bits and a 10-bit check, 10 minutes, one use).
+    Argon2id stretches it into a rendezvous Iroh key the old PC listens as (ALPN `shardline/transfer/1`), a proof key
+    (the new PC proves it knows the code, so a relay that sees the rendezvous id gets nothing) and a seal key
+    (XChaCha20-Poly1305 on top of QUIC's TLS). The new PC installs the bundle and signs in; the old PC marks itself
+    "moved".
+  - **Backup file:** Argon2id (64 MiB, 3 passes) with XChaCha20-Poly1305, the header as associated data; at least 8
+    characters of password. Import replaces the PC's account after a confirm, and the PC becomes the active one.
+  - The bundle holds the key, profile, friends, history, settings, loadouts, recent games, hotbar and the newest
+    sign-in record. It never holds `device.ron`.
+- **Delete my data.** Every player whose game knows you is sent a signed `forget` (friends, requests and the players
+  in your history). An updated game takes you off every list, keeps a block but erases its name, and replaces you
+  with FORGOTTEN in its history; an old build answers `bad`. Then the wipe runs: the whole game config folder, the
+  launcher's personal files, and the install folder's log and caches. The release key and the installed game stay.
+  The page says plainly that copies elsewhere can't be forced.
+- **The launcher holds off while the game runs.** The game holds `game.lock` in its config folder, and the launcher
+  changes no account file while it is held. A `--profile` launcher gives its game its own config folder
+  (`VETF_CONFIG_DIR`), like a second PC.
+- **The launcher's look** is its own, not the game's art, shapes or frames:
+  - graphite surfaces with soft rounded corners;
+  - one ember accent (`#FF6A2B`) for PLAY and main actions, with the game's teal only as an echo for online and ok;
+  - Windows' Segoe UI, read from the system font folder at run time, never shipped;
+  - a mark (a shard cut by a line) and a PLAY backdrop, both drawn in code (no image files, no Krea2).
+
+  The layout is a header (wordmark, account, game version), a navigation rail (PLAY, NEWS, ACCOUNT, NETWORK, LOG,
+  PUBLISH), a big PLAY, release notes on PLAY and NEWS, and a compact PLAY-only view when the window is small. The
+  publisher's tools are unchanged: BUILD & PUBLISH, Build friend launcher, and the zip path with OPEN FOLDER and
+  COPY PATH. Paths show as `%APPDATA%` and the like, never the Windows user name, and the default name stays
+  UNKNOWN. The launcher is now version 1.1.0.
+- **Installing** (the user: "can we isntall it on pc with shortcut? maybe an install.exe?"). The launcher installs
+  itself; there is no separate installer (`vetf_launcher::setup`, the Windows shell through the `windows` crate's
+  `IShellLinkW`).
+  - **First run from anywhere else** (Downloads, the unzipped zip): a dialog offers INSTALL. It copies the launcher
+    to `%LOCALAPPDATA%\SHARDLINE\launcher\`, writes its icon (`SHARDLINE.ico`, the mark drawn in code), makes a Start
+    Menu shortcut "SHARD∕LINE" and, ticked by default, a Desktop one, then restarts from the installed copy.
+    Self-update keeps updating that copy. RUN WITHOUT INSTALLING keeps working, and the choice is remembered.
+  - **PLAY > This PC** shows the install with CREATE SHORTCUTS and UNINSTALL. UNINSTALL removes exactly what
+    `install.json` lists (the shortcuts, the icon, the copy); the running copy is deleted a few seconds after it
+    closes. Game files and the account stay: ACCOUNT > Delete my data removes them, now with a box for the installed
+    game.
+  - **Per user only:** the user's own Start Menu and Desktop (known folders, so a OneDrive Desktop works), never
+    machine-wide, no admin rights. A `--profile` launcher installs into its own folder, with a shortcut named
+    after the profile. A file name can't hold "/", so the names use "∕" (U+2215, a division slash).
+  - **Publisher:** `Launcher - publisher.cmd` builds, copies to `%LOCALAPPDATA%\SHARDLINE\publisher\`, runs
+    `--create-shortcuts --publisher` (Desktop and Start Menu "SHARD∕LINE Launcher (publisher)") and prints each step.
+    `Launcher.cmd` starts the installed publisher launcher and builds it first if it is missing. PUBLISH has CREATE
+    SHORTCUTS.
+  - The window has the mark as its icon.
+- **Screenshots:** `shardline_launcher --shots <folder>` renders every page with made-up data (no network, no files
+  touched). The 13 pictures are in `design/ui/launcher/`, including the INSTALL dialog.
+- **Pinned by:**
+  - `vetf_account` (24 tests): backup round trip, wrong password and edited file; transfer over loopback, wrong
+    code, a dialer without the code; the takeover rule, the clock skew and the ties; beacon encoding and timestamps;
+    forget signatures; wipe completeness; names; the catalogue.
+  - `val_etf` social tests: old/new wire messages; a forget honoured only from the account itself; the book and
+    history forgetting; gossip passing the newest record; two local presence endpoints signing the old PC out
+    through the beacon and through a friend.
+  - `config` and `menu::copy` for the version line.
+  - `vetf_launcher::account` (export then import, the game lock, delete, paths) and `stage`/`swarm` for
+    `version.txt`.
+  - `vetf_launcher::setup` and `icon`:
+    - install copies the launcher into a temp folder, and uninstall removes exactly that;
+    - real `.lnk` files are written in temp Start Menu and Desktop folders and read back through the shell (target,
+      `--publisher`, icon);
+    - the known folders are the user's own, never all users';
+    - the icon's PNGs sit where the `.ico` says.
+- **Not verified in play:** nothing ran over the internet. The pkarr beacon and pairing codes through n0's relays,
+  the takeover between two real PCs, and the forget reaching friends are for the playtest.
+- **The checks' list grows by one crate:** `cargo clippy -p vetf_account` and `cargo test -p vetf_account` (it is
+  also a default member, so a bare `cargo test` runs it).

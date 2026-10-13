@@ -1,0 +1,25 @@
+[package]
+name = "vetf_account"
+description = "SHARD/LINE accounts without a server: the account key, sign-in records (newest sign-in wins), backups, pairing-code transfers, forget messages and wiping (design/systems/ACCOUNTS.md). Shared by the game and the launcher."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The same iroh stack as the game and the launcher: keys, QUIC links, the n0 pkarr relay for the beacon.
+iroh = "1.3"
+# The pkarr signed packet the beacon is written as (iroh re-exports the client, not the packet type).
+iroh-dns = "1.3"
+url = "2.5"
+tokio = { version = "1.53.2", features = ["rt-multi-thread", "net", "sync", "time", "macros"] }
+serde.workspace = true
+serde_json.workspace = true
+ron.workspace = true
+anyhow = "1.0.100"
+blake3 = "1.8"
+data-encoding = "2.9"
+getrandom = "0.3"
+# Backups and pairing codes: a well-known KDF (Argon2id) and AEAD (XChaCha20-Poly1305), both RustCrypto.
+argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }

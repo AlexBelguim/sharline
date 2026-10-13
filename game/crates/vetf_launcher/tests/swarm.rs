@@ -34,7 +34,12 @@ fn fake_build(dir: &Path) -> Build {
 }
 
 fn config(dir: &Path, release: &SecretKey, publisher: bool, bootstrap: Vec<EndpointAddr>, auto: bool) -> CoreConfig {
-    let paths = Paths { data_dir: dir.join("data"), install_dir: dir.join("install") };
+    let paths = Paths {
+        data_dir: dir.join("data"),
+        install_dir: dir.join("install"),
+        game_config: Some(dir.join("game")),
+        profile: None,
+    };
     let mut settings = Settings::load(&paths.settings_file());
     settings.auto_update = auto;
     settings.name = dir.file_name().unwrap().to_string_lossy().into_owned();
@@ -95,6 +100,7 @@ async fn publisher_to_a_then_a_to_b_with_the_publisher_offline() {
     let paths: Vec<&str> = v1.manifest.files.iter().map(|f| f.path.as_str()).collect();
     assert!(paths.contains(&"SHARDLINE.exe") || paths.contains(&"SHARDLINE"));
     assert!(paths.contains(&"assets/data/rules.ron"));
+    assert!(paths.contains(&"version.txt"), "the game reads its release version from it");
     assert!(!paths.iter().any(|p| p.contains("_tests") || p.ends_with("test_props.ron") || p.ends_with(".md")));
     assert_eq!(p.store().current(), Some(v("0.1.0")));
 
@@ -112,13 +118,13 @@ async fn publisher_to_a_then_a_to_b_with_the_publisher_offline() {
     assert_eq!(a.store().current(), Some(v("0.1.0")));
     verify_dir(&a.store().version_dir(&v("0.1.0")), &v1.manifest).unwrap();
 
-    // Delta: one changed asset; A downloads only that file.
+    // Delta: one changed asset; A downloads only that file (and the new release's 6-byte `version.txt`).
     write(&build.assets.join("audio/shot.ogg"), &noise(33, 150_000));
     let v2 = p.publish(publish("0.1.1", &build)).await.unwrap();
     wait_for("A to learn 0.1.1", 20, || a.latest().is_some_and(|m| m.version == v("0.1.1"))).await;
     let report = a.update_to_latest().await.unwrap();
-    assert_eq!(report.fetched_files, 1);
-    assert_eq!(report.fetched_bytes(), 150_000);
+    assert_eq!(report.fetched_files, 2);
+    assert_eq!(report.fetched_bytes(), 150_000 + "0.1.1\n".len() as u64);
     assert_eq!(a.store().current(), Some(v("0.1.1")));
     assert_eq!(a.store().previous(), Some(v("0.1.0")));
     verify_dir(&a.store().version_dir(&v("0.1.1")), &v2.manifest).unwrap();
