@@ -547,3 +547,18 @@
       serverless.** An account page shows the player all their data.
     - **The launcher's own look (later the same day):** "dont use same art in launcher like in game pls". The launcher
       gets its own visual identity and art; it does not reuse the game's menu art.
+
+40. **Finish Landfall Valley, a battle royale test mode, and finish the inventory and loot (2026-10-13).** The user: "i
+    meant to finish the map, like the path textures tree placement the riverbanks and the bridges the hay or corn
+    fiels tracktors in the field etc you can use trellis to make the last needed propts finish off the highways with
+    cars etc, like fully, so its is play ready just leaving out any poi that has to be build", and "lets just make a
+    battle royal mode to test the map out, palyers choose frame and pistol, and we should finish the inventory and the
+    loot boxes so players can find the loot a cirlce that closes that does dm outside the cirlce alot, maybe some
+    spawn places it just spawn on the floor".
+    - **Landfall Valley, play ready:** path textures, tree placement, riverbanks, bridges, hay and maize fields,
+      tractors in the fields, the highways with cars, and anything else the open map needs. POIs that still have to be
+      built stay out. TRELLIS may make the last props needed (vehicles and small or organic props only; never
+      architecture or the map itself, item 11).
+    - **Battle royale (a test mode for the map):** players pick a frame and a pistol, then find the rest. Loot boxes,
+      plus loot that just lies on the floor at spawn places. A circle closes in, and outside it the damage is heavy.
+    - **Inventory and loot boxes are finished** (item 30's design), so players can pick up and carry what they find.
