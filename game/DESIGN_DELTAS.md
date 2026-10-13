@@ -3252,9 +3252,11 @@ then we can already use the map". No POI was added or changed.
   garden's shed and the plant's gate house; a pylon leg on a farm path; the land cover's 1 m steps between classes
   (field and forest edges, seen mostly from above). The audit's other remaining `fix` lines are surfaces hidden under
   floors or in walls (the pump house, the U1 walls' tops in the embankment, the jetty's piles).
-- **Not verified in play:** no game ran. Blender review renders (Cycles, the game's 1 m terrain, VIBRANT) are in
-  `assets/maps/extraction/renders/landfall/`: `<view>_vibrant_before.jpg` and `_after.jpg` for 31 spots,
-  `sheet_crossings.jpg`, `sheet_highway.jpg`, `sheet_roads.jpg` and `overview_sheet.jpg`.
+- **Not verified in play:** apart from six fixed look-dev shots (`lookdev_*.jpg`: the highway, C1, U1, O1, the Weir,
+  C2, in the game's renderer), nothing ran in a window. Blender review renders (Cycles, the game's 1 m terrain,
+  VIBRANT) are in `assets/maps/extraction/renders/landfall/`: `<view>_vibrant_before.jpg` and `_after.jpg` for 31
+  spots, `sheet_crossings.jpg`, `sheet_highway.jpg`, `sheet_roads.jpg` and `overview_sheet.jpg`. How the crossings
+  feel at a sprint and a jetpack's height, and the terrain LODs over the roads at range, are for the playtest.
 
 ## 91. The version line, accounts without a server, and the launcher's own look (2026-10-13)
 
