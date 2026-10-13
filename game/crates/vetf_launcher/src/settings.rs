@@ -4,7 +4,11 @@
 //!   `peers.json` (launchers met before), `launcher.log`, and on the publisher's PC only, `release_key`.
 //! - Install (`%LOCALAPPDATA%\SHARDLINE`): see [`crate::install`].
 //!
-//! `--profile <name>` gives a second set of both folders, so a "friend" launcher can be tried on the same PC.
+//! - Game config (`%APPDATA%\shardline`, `vetf_account::files::config_dir`): the player's account, friends and
+//!   settings, which the ACCOUNT page shows and manages.
+//!
+//! `--profile <name>` gives a second set of all three folders (the game is started with `VETF_CONFIG_DIR`), so a
+//! "friend" launcher, or a second PC for moving an account, can be tried on the same PC.
 
 use anyhow::{Context, Result, bail};
 use iroh::SecretKey;
@@ -15,6 +19,9 @@ use std::path::{Path, PathBuf};
 pub struct Paths {
     pub data_dir: PathBuf,
     pub install_dir: PathBuf,
+    /// The game's config folder when it is not the standard one (a `--profile`, tests): passed to the game as
+    /// `VETF_CONFIG_DIR`.
+    pub game_config: Option<PathBuf>,
 }
 
 fn env_dir(name: &str) -> Option<PathBuf> {
@@ -34,7 +41,16 @@ impl Paths {
             let data = env_dir("XDG_DATA_HOME").unwrap_or_else(|| home().join(".local").join("share"));
             (config.join("SHARDLINE"), data.join(format!("SHARDLINE{suffix}")))
         };
-        Self { data_dir: config.join(format!("launcher{suffix}")), install_dir: local }
+        Self {
+            data_dir: config.join(format!("launcher{suffix}")),
+            install_dir: local,
+            game_config: profile.map(|p| vetf_account::files::config_dir_for(Some(p))),
+        }
+    }
+
+    /// The game's config folder (account, friends, history, settings).
+    pub fn game_config_dir(&self) -> PathBuf {
+        self.game_config.clone().unwrap_or_else(vetf_account::files::config_dir)
     }
 
     pub fn release_key_file(&self) -> PathBuf {
@@ -99,33 +115,9 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
-/// The player's in-game name (the game's `profile.ron`), else "Player".
+/// The player's display name (the game's `profile.ron`), else `UNKNOWN`: never the operating system's user name.
 pub fn default_player_name() -> String {
-    let base = if cfg!(windows) {
-        env_dir("APPDATA")
-    } else {
-        env_dir("XDG_CONFIG_HOME").or_else(|| env_dir("HOME").map(|h| h.join(".config")))
-    };
-    let name = base
-        .and_then(|b| std::fs::read_to_string(b.join("shardline").join("profile.ron")).ok())
-        .and_then(|text| ron_string_field(&text, "name"));
-    name.filter(|n| !n.trim().is_empty()).unwrap_or_else(|| "Player".to_string())
-}
-
-/// The value of `field: "..."` in a RON struct (enough for the profile's name).
-fn ron_string_field(text: &str, field: &str) -> Option<String> {
-    let start = text.find(&format!("{field}:"))? + field.len() + 1;
-    let rest = text[start..].trim_start().strip_prefix('"')?;
-    let mut out = String::new();
-    let mut chars = rest.chars();
-    while let Some(c) = chars.next() {
-        match c {
-            '"' => return Some(out.chars().take(32).collect()),
-            '\\' => out.push(chars.next()?),
-            c => out.push(c),
-        }
-    }
-    None
+    vetf_account::names::read(&vetf_account::files::config_dir())
 }
 
 /// The repository this launcher was built from (the default for the publisher's repo path).
@@ -208,17 +200,13 @@ mod tests {
     }
 
     #[test]
-    fn profile_name_is_read_from_ron() {
-        assert_eq!(ron_string_field("(name: \"Rain \\\"R\\\"\", x: 1)", "name").as_deref(), Some("Rain \"R\""));
-        assert_eq!(ron_string_field("(other: 1)", "name"), None);
-    }
-
-    #[test]
     fn profiles_get_their_own_folders() {
         let a = Paths::standard(None);
         let b = Paths::standard(Some("friend1"));
         assert_ne!(a.data_dir, b.data_dir);
         assert_ne!(a.install_dir, b.install_dir);
+        assert_eq!(a.game_config, None, "the game finds its own folder");
+        assert!(b.game_config.is_some() && b.game_config_dir() != a.game_config_dir(), "a profile is another PC");
         assert!(a.release_key_file().ends_with("release_key"));
     }
 }

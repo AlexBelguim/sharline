@@ -8,6 +8,7 @@
 //! - [`manifest`]: signed release manifests. [`install`]: the install folder. [`download`]: swarm fetching.
 //! - [`publish`]: the publisher's tools (cargo build, friend launcher zip).
 
+pub mod account;
 pub mod core;
 pub mod download;
 pub mod embedded;

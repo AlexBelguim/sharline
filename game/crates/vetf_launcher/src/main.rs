@@ -1,12 +1,14 @@
 //! SHARD/LINE launcher. Usage:
 //!
 //! ```text
-//! shardline_launcher [--publisher] [--profile <name>] [--data-dir <dir>] [--install-dir <dir>]
+//! shardline_launcher [--publisher] [--profile <name>] [--data-dir <dir>] [--install-dir <dir>] [--shots <dir>]
 //! ```
 //!
 //! - `--publisher` shows the Publish tab (publisher setup) even before a release key exists. With a key in
 //!   `%APPDATA%\SHARDLINE\launcher\release_key` the launcher is in publisher mode anyway.
-//! - `--profile <name>` uses separate data and install folders (try a "friend" launcher on the same PC).
+//! - `--profile <name>` uses separate data, install and game config folders (try a "friend" launcher, or a second
+//!   PC for moving an account, on the same PC).
+//! - `--shots <dir>` saves a PNG of every page with made-up data and closes (no network, no files touched).
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
@@ -16,15 +18,17 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 use vetf_launcher::settings::Paths;
 
+#[derive(Default)]
 struct Args {
     publisher: bool,
     profile: Option<String>,
     data_dir: Option<PathBuf>,
     install_dir: Option<PathBuf>,
+    shots: Option<PathBuf>,
 }
 
 fn parse_args() -> Result<Args, String> {
-    let mut args = Args { publisher: false, profile: None, data_dir: None, install_dir: None };
+    let mut args = Args::default();
     let mut it = std::env::args().skip(1);
     while let Some(a) = it.next() {
         match a.as_str() {
@@ -38,6 +42,7 @@ fn parse_args() -> Result<Args, String> {
             }
             "--data-dir" => args.data_dir = Some(it.next().ok_or("--data-dir needs a folder")?.into()),
             "--install-dir" => args.install_dir = Some(it.next().ok_or("--install-dir needs a folder")?.into()),
+            "--shots" => args.shots = Some(it.next().ok_or("--shots needs a folder")?.into()),
             other => return Err(format!("unknown option {other}")),
         }
     }
@@ -65,14 +70,15 @@ fn lock_instance(paths: &Paths) -> Result<std::fs::File, String> {
 }
 
 fn main() -> eframe::Result {
-    let own_exe = std::env::current_exe().ok();
-    if let Some(exe) = &own_exe {
-        vetf_launcher::selfupdate::cleanup_old(exe);
-    }
     let (args, mut error) = match parse_args() {
         Ok(a) => (a, None),
-        Err(e) => (Args { publisher: false, profile: None, data_dir: None, install_dir: None }, Some(e)),
+        Err(e) => (Args::default(), Some(e)),
     };
+    let shots = args.shots.clone();
+    let own_exe = std::env::current_exe().ok();
+    if let (Some(exe), None) = (&own_exe, &shots) {
+        vetf_launcher::selfupdate::cleanup_old(exe);
+    }
     let mut paths = Paths::standard(args.profile.as_deref());
     if let Some(d) = args.data_dir {
         paths.data_dir = d;
@@ -80,17 +86,18 @@ fn main() -> eframe::Result {
     if let Some(d) = args.install_dir {
         paths.install_dir = d;
     }
-    let lock = match lock_instance(&paths) {
-        Ok(f) => Some(f),
-        Err(e) => {
-            error.get_or_insert(e);
-            None
-        }
+    // Screenshots touch nothing: no instance lock either.
+    let lock = match &shots {
+        Some(_) => None,
+        None => match lock_instance(&paths) {
+            Ok(f) => Some(f),
+            Err(e) => {
+                error.get_or_insert(e);
+                None
+            }
+        },
     };
-    let startup = gui::Startup { paths, own_exe, publisher_flag: args.publisher, lock, error };
-    eframe::run_native(
-        "SHARDLINE Launcher",
-        gui::native_options(),
-        Box::new(move |cc| Ok(Box::new(gui::App::new(cc, startup)))),
-    )
+    let options = gui::native_options(shots.is_some());
+    let startup = gui::Startup { paths, own_exe, publisher_flag: args.publisher, lock, error, shots };
+    eframe::run_native("SHARDLINE Launcher", options, Box::new(move |cc| Ok(Box::new(gui::App::new(cc, startup)))))
 }
