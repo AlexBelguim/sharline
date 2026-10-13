@@ -58,6 +58,8 @@ pub struct InventoryFile {
     pub mag_fill: (f32, f32),
     /// A wreck's grid width (it grows rows to hold what the frame carried).
     pub wreck_cols: u8,
+    /// Loose loot on the ground is sent only to players within this distance (m) of it (anti-ESP).
+    pub loot_relevance_m: f32,
     pub timing: Timing,
     pub starter: Vec<Grant>,
 }

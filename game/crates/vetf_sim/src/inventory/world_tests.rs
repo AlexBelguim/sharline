@@ -44,28 +44,63 @@ fn rolls_become_items() {
     assert!(matches!(&items[7].kind, ItemKind::Bag { grid, .. } if grid.is_empty() && (grid.w, grid.h) == (5, 4)));
 }
 
-/// A loot spot (section 9): the same raid seed and spot roll the same; a spot with a container id fills its container's
-/// grid; one without lies on the ground, at most `max_count` stacks; a spawn chance of 0 holds nothing.
+/// Opens a planned container (rolls it) and gives its grid.
+fn opened(d: &GameData, plan: SpotPlan, seed: u64, key: &str) -> Grid {
+    let SpotPlan::Container { name, grid, source, .. } = plan else { panic!("{plan:?}") };
+    let mut c = Container::new(1, name, ContainerLook::Crate, Vec3::ZERO, 0.0, Grid::new(grid.0, grid.1));
+    c.pending = Some((source, key.into()));
+    assert!(c.grid.items.is_empty(), "nothing until it is opened");
+    c.open_roll(d, seed, 0.0, &mut UidGen::default());
+    assert!(c.pending.is_none());
+    let again = c.grid.clone();
+    c.open_roll(d, seed, 0.0, &mut UidGen::default());
+    assert_eq!(c.grid, again, "rolled once");
+    again
+}
+
+/// A loot spot (section 9): a tier table with a container id plans a container (rolled when opened, the same for the
+/// same seed); without one, loose items now (at most `max_count` stacks); a spawn chance of 0 or an unknown table
+/// holds nothing.
 #[test]
-fn loot_spots_roll_containers_and_ground_loot_the_same_every_time() {
+fn loot_spots_plan_containers_and_ground_loot() {
     let d = GameData::embedded();
     let boxed = spot("br_007", "plant_tools", "L3", Some("br_crate_007"));
-    let roll = |s: &LootSpot, seed| roll_spot(&d, s, seed, &mut UidGen::default());
-    assert_eq!(roll(&boxed, 11), roll(&boxed, 11), "deterministic");
-    let SpotLoot::Container { name, grid, tier } = roll(&boxed, 11) else { panic!() };
-    assert_eq!((name.as_str(), tier), ("SUPPLY CRATE", Tier::L3));
-    assert!(!grid.items.is_empty() && grid.w >= 5);
+    let plan = |s: &LootSpot, seed| plan_spot(&d, s, seed, &mut UidGen::default());
+    let SpotPlan::Container { name, tier, prop, .. } = plan(&boxed, 11) else { panic!() };
+    assert_eq!((name.as_str(), tier, prop.as_deref()), ("SUPPLY CRATE", Some(Tier::L3), Some("metal_crate")));
+    let a = opened(&d, plan(&boxed, 11), 11, "br_007");
+    assert_eq!(a, opened(&d, plan(&boxed, 11), 11, "br_007"), "deterministic");
+    assert!(!a.items.is_empty());
     let ground = spot("g_1", "plant_common", "L4", None);
     for seed in 0..20 {
-        match roll(&ground, seed) {
-            SpotLoot::Ground { items, .. } => assert!(!items.is_empty() && items.len() <= 3),
+        match plan(&ground, seed) {
+            SpotPlan::Ground { items } => assert!(!items.is_empty() && items.len() <= 3),
             other => panic!("{other:?}"),
         }
     }
     let never = LootSpot { spawn_chance: 0.0, ..ground.clone() };
-    assert_eq!(roll(&never, 3), SpotLoot::Nothing);
+    assert_eq!(plan(&never, 3), SpotPlan::Nothing);
     let unknown = LootSpot { loot_table: "no_such_table".into(), ..ground };
-    assert_eq!(roll(&unknown, 3), SpotLoot::Nothing);
+    assert_eq!(plan(&unknown, 3), SpotPlan::Nothing);
+}
+
+/// Rarity boxes (DIRECTION_LOG 40): a spot naming a Container box type plans that box (its name, grid and prop); a
+/// Ground box rolls loose items now; both from the match seed.
+#[test]
+fn loot_spots_naming_a_box_type_use_the_rarity_engine() {
+    let d = GameData::embedded();
+    let plan = |s: &LootSpot, seed| plan_spot(&d, s, seed, &mut UidGen::default());
+    let case = spot("br_case_1", "weapon_case", "L1", None);
+    let SpotPlan::Container { name, grid, prop, source, .. } = plan(&case, 4) else { panic!() };
+    assert_eq!((name.as_str(), grid, prop.as_deref()), ("WEAPON CASE", (6, 3), Some("weapon_case")));
+    assert_eq!(source, LootSource::Box { kind: "weapon_case".into() });
+    let g = opened(&d, plan(&case, 4), 4, "br_case_1");
+    let (_, hi) = d.boxes.boxes["weapon_case"].pulls;
+    assert!(!g.items.is_empty() && g.items.len() <= hi as usize, "{} items (stacks may merge)", g.items.len());
+    let floor = spot("br_floor_1", "ground", "L1", None);
+    let SpotPlan::Ground { items } = plan(&floor, 4) else { panic!() };
+    assert!((1..=2).contains(&items.len()));
+    assert_eq!(plan(&floor, 4), plan(&floor, 4));
 }
 
 /// Every table every tier can roll fits its container: a container's grid grows rather than lose a roll.
@@ -75,11 +110,11 @@ fn every_table_packs_into_a_container() {
     for t in &d.loot.tables {
         for tier in ["L1", "L2", "L3", "L4"] {
             for seed in 0..12 {
-                let s = spot(&format!("{}_{seed}", t.id), &t.id, tier, Some("ammo_box_01"));
-                let SpotLoot::Container { grid, .. } = roll_spot(&d, &s, seed, &mut UidGen::default()) else {
-                    panic!("{}", t.id)
-                };
-                let mut rng = d.loot.table(&t.id).map(|_| LootFile::spot_rng(seed, &s.id)).unwrap();
+                let id = format!("{}_{seed}", t.id);
+                let s = spot(&id, &t.id, tier, Some("ammo_box_01"));
+                let plan = plan_spot(&d, &s, seed, &mut UidGen::default());
+                let grid = opened(&d, plan, seed, &id);
+                let mut rng = LootFile::spot_rng(seed, &s.id);
                 let rolled = d.loot.roll(t, Tier::parse(tier).unwrap(), &mut rng);
                 let want: u32 = items_of(&rolled, &d, &mut UidGen::default(), &mut SplitMix::new(0))
                     .iter()
@@ -166,11 +201,11 @@ fn the_extraction_maps_spots_roll() {
     let d = GameData::embedded();
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
     let Ok(map) = crate::maps::extraction::load(&root) else { return };
-    let mut uids = UidGen::default();
     let mut filled = 0;
     for s in &map.placements.loot_spots {
-        if let SpotLoot::Container { grid, .. } = roll_spot(&d, s, 1, &mut uids) {
-            filled += usize::from(!grid.items.is_empty());
+        let plan = plan_spot(&d, s, 1, &mut UidGen::default());
+        if matches!(plan, SpotPlan::Container { .. }) {
+            filled += usize::from(!opened(&d, plan, 1, &s.id).items.is_empty());
         }
     }
     assert!(filled > 20, "{filled}");

@@ -141,6 +141,9 @@
     mag_fill: (0.3, 1.0),
     // A wreck's grid is this wide and as tall as what the frame carried needs.
     wreck_cols: 8,
+    // Loose loot on the ground is sent only to players within this many metres of it (so an ESP tool cannot list the
+    // whole map's loot). A container's contents go only to the players who have it open.
+    loot_relevance_m: 80.0,
     timing: (
         search_s: 0.5,
         search_per_cell_s: 0.1,

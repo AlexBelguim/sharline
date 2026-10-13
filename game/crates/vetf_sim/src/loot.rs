@@ -16,6 +16,8 @@
 //! from [`crate::frame::search_time_s`] with the searcher's frame (SCRAP CLAW pries crates open faster). Numbers:
 //! `game/assets/data/loot.ron`.
 
+pub mod boxes;
+
 use crate::build_mode::LootSpot;
 use crate::data::{AmmoChoice, AmmoKind, WeaponClass};
 use crate::rng::SplitMix;

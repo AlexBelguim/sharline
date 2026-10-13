@@ -191,9 +191,11 @@ pub struct WorldContainer {
     pub name: String,
     pub tier: Option<vetf_sim::loot::Tier>,
     pub look: vetf_sim::inventory::world::ContainerLook,
+    /// The prop the game draws for it (`props/containers/<prop>/<prop>.glb`); none: a wreck, or the map draws it.
+    pub prop: Option<String>,
     pub pos: Vec3,
     pub yaw: f32,
-    /// Nothing left in it.
+    /// Opened and emptied (a container nobody has opened is never empty: it is not rolled yet).
     pub empty: bool,
 }
 
@@ -1286,25 +1288,17 @@ mod tests {
     /// container as everyone sees it and every inventory move survive the wire; an inventory is small (no `skip_*`).
     #[test]
     fn the_inventory_and_world_loot_roundtrip() {
-        use vetf_sim::inventory::world::{ContainerLook, LooseItem, Search, SpotLoot, roll_spot};
+        use vetf_sim::inventory::world::{ContainerLook, LooseItem, LootSource, Search, roll_source};
         use vetf_sim::inventory::{GridRef, InvOp, Item, ItemKind, Place, Port, RaidInv, Refusal, UidGen, raid::Rules};
         let d = GameData::embedded();
         let loadout = Loadout::default_for(&d, MatchMode::Range);
         let rules = Rules { data: &d, frame: d.frame("standard"), primary2: true, sidearm: true };
         let mut uids = UidGen::default();
         let inv = RaidInv::from_loadout(&loadout, &rules, &mut uids, (1, 2));
-        let spot = vetf_sim::build_mode::LootSpot {
-            id: "br_1".into(),
-            position: [0.0; 3],
-            loot_table: "crate_military".into(),
-            tier: Some("L3".into()),
-            spawn_chance: 1.0,
-            max_count: 4,
-            container_id: Some("crate_1".into()),
-            mode: "all".into(),
-            locked: false,
-        };
-        let SpotLoot::Container { name, grid, tier } = roll_spot(&d, &spot, 5, &mut uids) else { panic!() };
+        let source = LootSource::Box { kind: "secure_box".into() };
+        let items = roll_source(&d, &source, 5, "br_1", 0.0, &mut uids);
+        let grid = vetf_sim::inventory::world::pack((3, 3), items, &d);
+        let (name, tier) = ("SECURE BOX".to_string(), vetf_sim::loot::Tier::L3);
         let seen = grid.items.iter().take(1).map(|p| p.item.uid).collect();
         let view = ContainerView {
             id: 3,
@@ -1331,6 +1325,7 @@ mod tests {
             name: "WRECK · KESSLER".into(),
             tier: None,
             look: ContainerLook::Wreck,
+            prop: Some("metal_crate".into()),
             pos: Vec3::ONE,
             yaw: 1.0,
             empty: false,

@@ -59,7 +59,7 @@ fn every_table_a_placement_names_exists_and_rolls_only_real_items() {
     let spots: Vec<(String, &LootSpot)> =
         docs.iter().flat_map(|(f, p)| p.loot_spots.iter().map(move |s| (f.display().to_string(), s))).collect();
     assert!(spots.len() >= 60, "the extraction map's spots (plant, container park, storage): {}", spots.len());
-    for (file, spot) in &spots {
+    for (file, spot) in spots.iter().filter(|(_, s)| !d.boxes.boxes.contains_key(&s.loot_table)) {
         let table = d
             .loot
             .table(&spot.loot_table)
@@ -82,9 +82,8 @@ fn every_table_a_placement_names_exists_and_rolls_only_real_items() {
             }
         }
     }
-    // Every table the shipped data defines is named by some spot (no dead tables), except the open map's `ground_*`
-    // and `crate_*` tables, which the battle royale's own loot points name.
-    for t in d.loot.tables.iter().filter(|t| !t.id.starts_with("ground_") && !t.id.starts_with("crate_")) {
+    // Every table the shipped data defines is named by some spot (no dead tables), except none.
+    for t in &d.loot.tables {
         assert!(spots.iter().any(|(_, s)| s.loot_table == t.id), "table {} is named by no spot", t.id);
     }
 }

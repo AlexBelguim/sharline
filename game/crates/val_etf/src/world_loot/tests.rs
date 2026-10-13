@@ -1,0 +1,122 @@
+//! Looting over the network (DIRECTION_LOG 40): a host with `--loot` on the gun range and a joined client.
+
+use super::host::HostLoot;
+use super::{SpawnLoot, SpawnWhat};
+use crate::app_tests::{free_port, headless, run, state};
+use crate::config::{Cli, Data};
+use crate::{AppState, net::Role};
+use bevy::prelude::*;
+use vetf_net::*;
+use vetf_sim::inventory::world::ContainerLook;
+use vetf_sim::inventory::{Item, ItemKind};
+
+fn settle(apps: &mut [&mut App], frames: usize) {
+    run(apps, frames, |_| false);
+}
+
+/// The client's own player id, and its position on the host.
+fn client_player(host: &mut App, client: &mut App) -> (u64, Vec3) {
+    let id = {
+        let world = client.world_mut();
+        let mut me = world.query_filtered::<&PlayerId, With<lightyear::prelude::Controlled>>();
+        me.iter(world).next().expect("the client's player").0
+    };
+    let world = host.world_mut();
+    let mut q = world.query::<(&PlayerId, &PlayerMove)>();
+    let pos = q.iter(world).find(|(p, _)| p.0 == id).map(|(_, m)| m.0.pos).expect("on the host");
+    (id, pos)
+}
+
+fn count<C: Component>(app: &mut App, f: impl Fn(&C) -> bool) -> usize {
+    let world = app.world_mut();
+    let mut q = world.query::<&C>();
+    q.iter(world).filter(|c| f(c)).count()
+}
+
+/// Anti-ESP (DIRECTION_LOG 40): a loot box's contents do not exist until someone opens it, then go only to who has it
+/// open (their own inventory entity, which only they receive); loose loot reaches a client only near its player. Also:
+/// a [`SpawnLoot`] lays boxes and loose items, F's helper opens a box, and the opener's search reveals its items.
+#[test]
+fn loot_contents_go_only_to_the_opener_and_loose_loot_only_nearby() {
+    let _only_us = crate::user_config::TEST_CONFIG_DIR.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = std::env::temp_dir().join(format!("vetf_app_tests_loot_{}", std::process::id()));
+    // SAFETY: tests that touch VETF_CONFIG_DIR hold TEST_CONFIG_DIR while they run.
+    unsafe { std::env::set_var("VETF_CONFIG_DIR", &dir) };
+
+    let port = free_port();
+    let cli = Cli { host: Some("range".into()), live: true, loot: true, port: Some(port), ..Cli::default() };
+    let mut host = headless(cli);
+    assert!(run(&mut [&mut host], 600, |a| state(a[0]) == AppState::InGame), "the host never got in game");
+    let mut client = headless(Cli { join: Some(format!("127.0.0.1:{port}")), ..Cli::default() });
+    assert!(run(&mut [&mut host, &mut client], 900, |a| state(a[1]) == AppState::InGame), "the client never joined");
+    assert_eq!(client.world().resource::<crate::net::Session>().role, Role::Client);
+    settle(&mut [&mut host, &mut client], 30);
+    let (me, at) = client_player(&mut host, &mut client);
+
+    // A supply crate and a medical box beside the client, a gauze near it and one far off.
+    let gauze = |n| Item { uid: 0, kind: ItemKind::Heal("gauze".into()), count: n };
+    for (what, off, id) in [
+        (SpawnWhat::Box("crate".into()), Vec3::new(1.5, 0.0, 0.0), "test_crate"),
+        (SpawnWhat::Box("medical_box".into()), Vec3::new(-1.5, 0.0, 0.0), "test_med"),
+        (SpawnWhat::Items { items: vec![gauze(2)], container: None }, Vec3::new(0.0, 0.0, 3.0), "near"),
+        (SpawnWhat::Items { items: vec![gauze(1)], container: None }, Vec3::new(600.0, 0.0, 0.0), "far"),
+        (
+            SpawnWhat::Table { table: "plant_medical".into(), tier: vetf_sim::loot::Tier::L2, container: None },
+            Vec3::new(-600.0, 0.0, 0.0),
+            "far_table",
+        ),
+    ] {
+        host.world_mut().write_message(SpawnLoot { at: at + off + Vec3::Y, yaw: 0.0, what, id: id.into() });
+    }
+    settle(&mut [&mut host, &mut client], 90);
+    {
+        let loot = host.world().resource::<HostLoot>();
+        assert_eq!(loot.containers.len(), 2);
+        assert!(loot.containers.iter().all(|c| c.pending.is_some() && c.grid.items.is_empty()), "nothing rolled yet");
+        assert!(loot.loose.len() >= 3, "two gauzes and the table's roll: {}", loot.loose.len());
+    }
+    // The client sees the boxes (not their contents) and the near gauze only.
+    assert_eq!(count::<WorldContainer>(&mut client, |c| c.look == ContainerLook::Crate && !c.empty), 2);
+    assert_eq!(count::<WorldItem>(&mut client, |_| true), 1, "only the loose loot near the client");
+    let all = host.world().resource::<HostLoot>().loose.len();
+    assert_eq!(count::<WorldItem>(&mut host, |_| true), all, "the host has it all (a listen server)");
+    // Its own inventory only.
+    assert_eq!(count::<PlayerInventory>(&mut client, |_| true), 1);
+    assert_eq!(count::<PlayerInventory>(&mut client, |p| p.player == me && p.open.is_none()), 1);
+
+    // The client opens the crate: it is rolled now, and its contents go to the client's view.
+    let crate_id = host.world().resource::<HostLoot>().containers.iter().find(|c| c.name == "SUPPLY CRATE").unwrap().id;
+    {
+        let data = host.world().resource::<Data>().0.clone();
+        host.world_mut().resource_mut::<HostLoot>().open_container(&data, me, crate_id);
+    }
+    settle(&mut [&mut host, &mut client], 30);
+    let rolled = {
+        let loot = host.world().resource::<HostLoot>();
+        let c = loot.containers.iter().find(|c| c.id == crate_id).unwrap();
+        assert!(c.pending.is_none(), "rolled on first open");
+        let other = loot.containers.iter().find(|c| c.id != crate_id).unwrap();
+        assert!(other.pending.is_some(), "the medical box still is not");
+        c.grid.items.len()
+    };
+    assert!(rolled >= 1);
+    let world = client.world_mut();
+    let mut q = world.query::<&PlayerInventory>();
+    let view = q.iter(world).next().and_then(|p| p.open.clone()).expect("the opener gets the view");
+    assert_eq!((view.id, view.name.as_str(), view.grid.items.len()), (crate_id, "SUPPLY CRATE", rolled));
+    // The host's own player did not open it: its inventory has no view.
+    let world = host.world_mut();
+    let mut q = world.query::<&PlayerInventory>();
+    assert!(q.iter(world).filter(|p| p.player != me).all(|p| p.open.is_none()));
+    // The search reveals the items one by one.
+    settle(&mut [&mut host, &mut client], 60 * 8);
+    let world = client.world_mut();
+    let mut q = world.query::<&PlayerInventory>();
+    let view = q.iter(world).next().and_then(|p| p.open.clone()).expect("still open");
+    assert_eq!(view.seen.len(), view.grid.items.len(), "all searched");
+
+    drop((host, client));
+    let _ = std::fs::remove_dir_all(&dir);
+    // SAFETY: as above.
+    unsafe { std::env::remove_var("VETF_CONFIG_DIR") };
+}

@@ -3,10 +3,15 @@
 //! loose on the ground. Engine-free: the host runs it, and its tests pin the rules.
 //!
 //! - **A loot spot** ([`LootSpot`], in a map's placements: id, position, `loot_table`, `tier`, `spawn_chance`,
-//!   `max_count`, `container_id`, `mode`) rolls its table ([`roll_spot`]) from the raid's seed and its id, so every
-//!   machine and every restart of the same raid agrees. With a `container_id` the items go in a container (its grid and
-//!   name by the id: [`InventoryFile::container_spec`]); the map draws it when a prop of that id is placed, else the game
-//!   draws a crate. Without one they lie loose on the ground around the spot (up to `max_count` stacks).
+//!   `max_count`, `container_id`, `mode`) becomes a container or loose items ([`plan_spot`]), from the match's seed and
+//!   its id:
+//!   - its `loot_table` names a **rarity box type** (`loot_boxes.ron`, [`crate::loot::boxes`]): a `Container` box is a
+//!     container with that type's name, grid and prop; a `Ground` box rolls loose items now;
+//!   - else a `loot.ron` **tier table**: with a `container_id` a container (grid and name by the id:
+//!     [`InventoryFile::container_spec`]), without one loose items (up to `max_count` stacks).
+//!   - **A container is rolled when the first player opens it** ([`Container::open_roll`]): until then it holds nothing
+//!     anyone could read, and its contents only ever go to the players who have it open.
+//!   - The map draws a container when a prop of its `container_id` is placed; else the game draws the box's prop.
 //! - **Items from rolls** ([`items_of`]): rounds and other stackables in full stacks, guns on their default parts with
 //!   no magazine, magazines part-filled (`inventory.ron` `mag_fill`), rigs and backpacks empty. Keys are left out: the
 //!   key pick-ups lay them (`crate::loot::LootFile::keys_in`).
@@ -33,6 +38,15 @@ pub enum ContainerLook {
     Wreck,
 }
 
+/// What a container's contents come from, until someone opens it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum LootSource {
+    /// A `loot.ron` tier table at a tier.
+    Table { table: String, tier: Tier },
+    /// A `loot_boxes.ron` rarity box type.
+    Box { kind: String },
+}
+
 /// A container as the host has it: where it is, what it holds and who has searched what.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Container {
@@ -41,12 +55,16 @@ pub struct Container {
     pub name: String,
     pub tier: Option<Tier>,
     pub look: ContainerLook,
+    /// The prop the game draws for it (`props/containers/<prop>/<prop>.glb`; none: a wreck, or the map draws it).
+    pub prop: Option<String>,
     /// Its point in the world (the level's frame; on the floor or the prop's top).
     pub pos: Vec3,
     pub yaw: f32,
     pub grid: Grid,
     /// What each player (by id) has searched.
     pub seen: Vec<(u64, Vec<Uid>)>,
+    /// Not rolled yet: what it will hold, and its seed's key (the loot spot's id).
+    pub pending: Option<(LootSource, String)>,
 }
 
 /// A player's search in progress: the item being searched and how far (seconds).
@@ -60,7 +78,16 @@ pub struct Search {
 
 impl Container {
     pub fn new(id: u32, name: impl Into<String>, look: ContainerLook, pos: Vec3, yaw: f32, grid: Grid) -> Self {
-        Self { id, name: name.into(), tier: None, look, pos, yaw, grid, seen: Vec::new() }
+        Self { id, name: name.into(), tier: None, look, prop: None, pos, yaw, grid, seen: Vec::new(), pending: None }
+    }
+
+    /// Roll it now if nobody has opened it yet (the first opener does, with their `luck`): its items from its source,
+    /// packed into its grid, from the match's `seed` and its key. Nothing for a container already rolled.
+    pub fn open_roll(&mut self, data: &GameData, seed: u64, luck: f32, uids: &mut UidGen) {
+        let Some((source, key)) = self.pending.take() else { return };
+        let items = roll_source(data, &source, seed, &key, luck, uids);
+        let size = (self.grid.w.max(1), self.grid.h.max(1));
+        self.grid = pack(size, items, data);
     }
 
     /// The items `player` has searched.
@@ -183,37 +210,79 @@ pub fn items_of(rolled: &[Rolled], data: &GameData, uids: &mut UidGen, rng: &mut
     out
 }
 
-/// What a loot spot holds this raid: nothing (its `spawn_chance` failed, or its table is unknown), a container's items
-/// (with its grid and name), or loose items.
-#[derive(Debug, Clone, PartialEq)]
-pub enum SpotLoot {
-    Nothing,
-    Container { name: String, grid: Grid, tier: Tier },
-    Ground { items: Vec<Item>, tier: Tier },
+/// The items `source` gives a container (or a ground spot) keyed `key` in the match seeded `seed`, for an opener with
+/// `luck` (box rarities only).
+pub fn roll_source(
+    data: &GameData,
+    source: &LootSource,
+    seed: u64,
+    key: &str,
+    luck: f32,
+    uids: &mut UidGen,
+) -> Vec<Item> {
+    let mut rng = LootFile::spot_rng(seed, key);
+    let rolled: Vec<Rolled> = match source {
+        LootSource::Table { table, tier } => match data.loot.table(table) {
+            Some(t) => data.loot.roll(t, *tier, &mut rng),
+            None => Vec::new(),
+        },
+        LootSource::Box { kind } => data.boxes.roll(kind, seed, key, luck).into_iter().map(|p| p.rolled).collect(),
+    };
+    items_of(&rolled, data, uids, &mut rng)
 }
 
-/// Roll loot spot `spot` for the raid seeded `seed`: its table at its tier, as items. A container's items are packed
-/// into its grid (which grows rows if a roll is too big for it, so nothing is lost); loose items are capped at the
-/// spot's `max_count` stacks.
-pub fn roll_spot(data: &GameData, spot: &LootSpot, seed: u64, uids: &mut UidGen) -> SpotLoot {
-    let loot: &LootFile = &data.loot;
-    let Some(table) = loot.table(&spot.loot_table) else { return SpotLoot::Nothing };
-    let mut rng = LootFile::spot_rng(seed, &spot.id);
-    if spot.spawn_chance < 1.0 && (rng.next_f32() as f64) >= spot.spawn_chance {
-        return SpotLoot::Nothing;
+/// What a loot spot becomes this match: nothing (its `spawn_chance` failed, or it names no table or box), a container
+/// to roll when first opened, or loose items rolled now.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SpotPlan {
+    Nothing,
+    Container { name: String, grid: Size, tier: Option<Tier>, prop: Option<String>, source: LootSource },
+    Ground { items: Vec<Item> },
+}
+
+/// Plan loot spot `spot` for the match seeded `seed` (see the module's notes). Ground loot is rolled now (no opener: no
+/// luck), capped at the spot's `max_count` stacks.
+pub fn plan_spot(data: &GameData, spot: &LootSpot, seed: u64, uids: &mut UidGen) -> SpotPlan {
+    let mut chance = LootFile::spot_rng(seed ^ 0xC4A2CE, &spot.id);
+    if spot.spawn_chance < 1.0 && (chance.next_f32() as f64) >= spot.spawn_chance {
+        return SpotPlan::Nothing;
+    }
+    let ground = |items: Vec<Item>| {
+        let mut items = items;
+        items.truncate(spot.max_count.max(1) as usize);
+        SpotPlan::Ground { items }
+    };
+    if let Some(bt) = data.boxes.boxes.get(&spot.loot_table) {
+        let source = LootSource::Box { kind: spot.loot_table.clone() };
+        return match bt.kind {
+            crate::loot::boxes::BoxKind::Ground => ground(roll_source(data, &source, seed, &spot.id, 0.0, uids)),
+            crate::loot::boxes::BoxKind::Container => SpotPlan::Container {
+                name: bt.name.clone(),
+                grid: bt.grid,
+                tier: spot.tier.as_deref().and_then(Tier::parse),
+                prop: (!bt.prop.is_empty()).then(|| bt.prop.clone()),
+                source,
+            },
+        };
+    }
+    if data.loot.table(&spot.loot_table).is_none() {
+        return SpotPlan::Nothing;
     }
     let tier = Tier::of_spot(spot);
-    let rolled = loot.roll(table, tier, &mut rng);
-    let mut items = items_of(&rolled, data, uids, &mut rng);
+    let source = LootSource::Table { table: spot.loot_table.clone(), tier };
     match &spot.container_id {
         Some(cid) => {
             let spec = data.inventory.container_spec(cid);
-            SpotLoot::Container { name: spec.name.clone(), grid: pack(spec.grid, items, data), tier }
+            // Drawn as a metal crate when the map places no prop of that id.
+            SpotPlan::Container {
+                name: spec.name.clone(),
+                grid: spec.grid,
+                tier: Some(tier),
+                prop: Some("metal_crate".to_string()),
+                source,
+            }
         }
-        None => {
-            items.truncate(spot.max_count.max(1) as usize);
-            SpotLoot::Ground { items, tier }
-        }
+        None => ground(roll_source(data, &source, seed, &spot.id, 0.0, uids)),
     }
 }
 
@@ -250,6 +319,59 @@ pub fn spread(at: Vec3, n: usize, radius: f32) -> Vec<Vec3> {
             at + Vec3::new(a.cos() * r, 0.0, a.sin() * r)
         })
         .collect()
+}
+
+/// What F reaches among the world's loot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LootTarget {
+    /// A loose item, by its id.
+    Item(u32),
+    /// A container, by its id.
+    Container(u32),
+}
+
+/// A loose item is aimed at this far above its point; a container at this (its middle).
+pub const ITEM_AIM_UP_M: f32 = 0.15;
+pub const CONTAINER_AIM_UP_M: f32 = 0.35;
+/// A container is big: F reaches it this much further, and within this times the aim cone.
+pub const CONTAINER_REACH_EXTRA_M: f32 = 0.4;
+pub const CONTAINER_CONE_MULT: f32 = 1.6;
+
+/// What F reaches from `eye` along `dir` (unit) among loose items and containers (their points): the nearest in reach
+/// and in the aim cone (wider for a container), with its distance.
+pub fn loot_target(
+    spec: &crate::interact::InteractFile,
+    items: &[(u32, Vec3)],
+    containers: &[(u32, Vec3)],
+    eye: Vec3,
+    dir: Vec3,
+) -> Option<(LootTarget, f32)> {
+    let within = |p: Vec3, reach: f32, cone_deg: f32| -> Option<f32> {
+        let to = p - eye;
+        let d = to.length();
+        if d > reach {
+            return None;
+        }
+        let cos = if d < 1e-4 { 1.0 } else { to.dot(dir) / d };
+        (cos >= cone_deg.min(89.0).to_radians().cos()).then_some(d)
+    };
+    let item = items
+        .iter()
+        .filter_map(|(id, p)| within(*p + Vec3::Y * ITEM_AIM_UP_M, spec.reach_m, spec.aim_cone_deg).map(|d| (*id, d)))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(id, d)| (LootTarget::Item(id), d));
+    let cont = containers
+        .iter()
+        .filter_map(|(id, p)| {
+            let reach = spec.reach_m + CONTAINER_REACH_EXTRA_M;
+            within(*p + Vec3::Y * CONTAINER_AIM_UP_M, reach, spec.aim_cone_deg * CONTAINER_CONE_MULT).map(|d| (*id, d))
+        })
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(id, d)| (LootTarget::Container(id), d));
+    match (item, cont) {
+        (Some(a), Some(b)) => Some(if a.1 <= b.1 { a } else { b }),
+        (a, b) => a.or(b),
+    }
 }
 
 /// A loot spot is in play in a match whose loot modes include its `mode` (`all` is in every one).
