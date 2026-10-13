@@ -17,6 +17,7 @@ pub struct RangeModesFile {
     pub yard: YardSpec,
     pub board: BoardSpec,
     pub hud: HudSpec,
+    pub console: ConsoleSpec,
 }
 
 /// A distance band: a target's distance from the station's stand point, along its downrange direction (m).
@@ -296,6 +297,36 @@ pub struct HudSpec {
     pub done_hold_s: f32,
 }
 
+/// The station consoles' look and size (`range_modes.ron` `console`).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct ConsoleSpec {
+    /// The screen (m), and its slope from flat (degrees: 90 is upright).
+    pub screen_w_m: f32,
+    pub screen_h_m: f32,
+    pub tilt_deg: f32,
+    /// The dark frame round the screen, and the housing's depth behind it (m).
+    pub bezel_m: f32,
+    pub housing_d_m: f32,
+    /// A floor (a bench) within this under the housing: it stands on it; further: on a column (m).
+    pub on_bench_m: f32,
+    /// The column's width, and its foot's width, depth and height (m).
+    pub stand_w_m: f32,
+    pub foot: (f32, f32, f32),
+    /// The screen texture's pixels per metre, the screen's brightness, how far it redraws (m).
+    pub px_per_m: f32,
+    pub glow: f32,
+    pub draw_m: f32,
+    /// Colours (sRGB hex): cream panels, the dark frame, the teal accent, the screen's glass, ink, dim ink, a hovered
+    /// item's fill.
+    pub cream: u32,
+    pub frame: u32,
+    pub accent: u32,
+    pub glass: u32,
+    pub ink: u32,
+    pub dim: u32,
+    pub hover: u32,
+}
+
 const EMBEDDED: &str = include_str!("../../../../assets/data/range_modes.ron");
 
 impl RangeModesFile {
@@ -455,6 +486,11 @@ impl RangeModesFile {
         }
         if !(self.hud.done_hold_s >= 0.0 && self.yard.readout_up_m >= 0.0) {
             return err("hud.done_hold_s and yard.readout_up_m 0 or more".into());
+        }
+        let c = &self.console;
+        let sizes = [c.screen_w_m, c.screen_h_m, c.bezel_m, c.housing_d_m, c.stand_w_m, c.px_per_m, c.draw_m];
+        if sizes.iter().any(|v| !above_zero(*v)) || !(c.tilt_deg > 10.0 && c.tilt_deg <= 90.0) || c.on_bench_m < 0.0 {
+            return err("console: sizes above 0, tilt_deg 10-90, on_bench_m 0 or more".into());
         }
         let y = &self.yard;
         if y.armor > 4 || !(y.reset_s >= 0.0 && y.chest_m > 0.0 && y.readout_m > 0.0) {

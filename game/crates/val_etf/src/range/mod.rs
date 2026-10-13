@@ -8,10 +8,12 @@
 //!   shot count, the drill's gun, and the grenade yard (throwables refilled, dummies hurt by every throwable).
 //! - [`view`]: every client draws the targets (posed from their motion at the tick it sees others at) and the
 //!   dummies' readouts.
-//! - [`board`]: the holo scoreboards at the stations.
-//! - [`menu`]: F at a station's console opens its menu; the HUD's prompt and the drill counter.
+//! - [`board`]: the holo scoreboards at the stations: two big numbers, a few metres ahead of the shooter.
+//! - [`console`]: each station's console, drawn by the game: an angled screen with START and the options on it.
+//! - [`menu`]: working a console (look at an item, F), the full station menu, the HUD's prompt, counter and results.
 
 pub mod board;
+pub mod console;
 pub mod host;
 pub mod menu;
 pub mod view;
@@ -36,6 +38,7 @@ impl Plugin for RangePlugin {
         host::plugin(app);
         view::plugin(app);
         board::plugin(app);
+        console::plugin(app);
         menu::plugin(app);
     }
 }

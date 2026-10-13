@@ -7,9 +7,10 @@
 //! and over-bright (it blooms) and blends with the night behind it; its brightness and alpha wobble a little (the
 //! flicker, calmer while a run is live). Boards further than `board.draw_m` from the camera are hidden.
 //!
-//! What a board shows ([`board_content`]): the station, the drill and its setup, the owner, the phase (READY, the
-//! countdown, the clock, DONE) and the numbers (score, best, kills, bots left, headshot share, accuracy, the average
-//! time to down). Never rounds left in a magazine.
+//! What a board shows ([`board_content`], DIRECTION_LOG 37: "the holo should be closer ... and much simpler"): SCORE
+//! and REMAINING (or TIME) as two big numbers, the drill and its phase over them, the best score small under them.
+//! The detailed numbers are the console screen's and the HUD's results card. Never rounds left in a magazine. The
+//! boards hang a few metres ahead of each station's mark (`range_stations.ron`).
 
 use super::{RangeData, RangeView};
 use crate::AppState;
@@ -24,7 +25,7 @@ use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat, T
 use bevy::ui::widget::NodeImageMode;
 use vetf_net::*;
 use vetf_sim::drill::data::BoardSpec;
-use vetf_sim::drill::{DrillKind, Phase, RangeModesFile, StationDef, StationKind, StationState};
+use vetf_sim::drill::{Phase, RangeModesFile, StationDef, StationKind, StationState};
 
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<Boards>()
@@ -58,23 +59,21 @@ struct Board {
     live: bool,
 }
 
-/// What a board says.
+/// What a board says (DIRECTION_LOG 37: "the point halo much simpler"): two big numbers with their labels, a short
+/// line over them (the drill and its phase) and the best score small under them. Nothing else: the detailed numbers
+/// are on the console's screen and the HUD's results card.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct BoardContent {
+    /// The drill's name and its phase: `RANGE ROUND`, `RANGE ROUND · GET READY`, `RANGE ROUND · DONE`.
     pub title: String,
-    /// The drill and its setup.
-    pub drill: String,
-    /// The phase: READY, the countdown, the clock, DONE.
-    pub big: String,
-    pub owner: String,
-    /// (label, value) cells.
-    pub stats: Vec<(String, String)>,
-    pub foot: String,
+    /// (label, number): SCORE.
+    pub left: (String, String),
+    /// (label, number): REMAINING in a round, TIME in a timed drill (left) or an endless one (so far), START IN
+    /// during the countdown.
+    pub right: (String, String),
+    /// `BEST 2450`, `NEW BEST`, or nothing.
+    pub best: String,
     pub live: bool,
-}
-
-fn pct(x: Option<f32>) -> String {
-    x.map_or("--".into(), |x| format!("{:.0}%", x * 100.0))
 }
 
 /// A clock: `m:ss.t`.
@@ -86,97 +85,62 @@ pub fn clock(s: f32) -> String {
 
 /// What the board of station `def` shows for its state (none yet: as idle).
 pub fn board_content(def: &StationDef, st: Option<&StationState>, modes: &RangeModesFile) -> BoardContent {
-    let title = def.name.clone();
     if def.kind == StationKind::GrenadeYard {
         let armor = st.map_or(modes.yard.armor, |s| s.yard_armor);
+        let dummies = match &def.area {
+            vetf_sim::drill::Area::Yard { dummies, .. } => dummies.len(),
+            _ => 0,
+        };
         return BoardContent {
-            title,
-            drill: "THROWABLES TEST".into(),
-            big: "READY".into(),
-            owner: String::new(),
-            stats: vec![
-                ("DUMMY ARMOR".into(), if armor == 0 { "NONE".into() } else { format!("T{armor}") }),
-                ("RESUPPLY".into(), "INSTANT".into()),
-            ],
-            foot: "THROWABLES REFILL IN THE YARD · F AT THE CONSOLE".into(),
+            title: def.name.clone(),
+            left: ("DUMMIES".into(), dummies.to_string()),
+            right: ("ARMOR".into(), vetf_sim::drill::console::armor_word(armor)),
+            best: String::new(),
             live: false,
         };
     }
-    let Some(st) = st else {
-        return BoardContent { title, big: "READY".into(), foot: "F AT THE CONSOLE".into(), ..default() };
-    };
-    let setup = st.setup.as_ref();
+    let setup = st.and_then(|s| s.setup.as_ref());
     let drill = setup.and_then(|s| modes.drill(&s.drill));
-    let words = match (setup, drill) {
-        (Some(s), Some(d)) => {
-            let mut w = vec![d.name.clone()];
-            if d.kind == DrillKind::Targets {
-                w.push(match &s.band {
-                    vetf_sim::drill::BandPick::Band(b) => modes.band(b).map_or(b.to_uppercase(), |b| b.name.clone()),
-                    vetf_sim::drill::BandPick::Custom { min_m, max_m } => format!("{min_m:.0}-{max_m:.0} M"),
-                });
-                w.extend(modes.behaviour(&s.behaviour).map(|b| b.name.clone()));
-            }
-            w.extend(modes.difficulty(&s.difficulty).map(|d| d.name.clone()));
-            if d.kill == vetf_sim::drill::KillRule::Player {
-                w.push(if s.armor == 0 { "NO ARMOR".into() } else { format!("T{} ARMOR", s.armor) });
-            }
-            w.join(" · ")
-        }
-        _ => String::new(),
+    let name = drill.map_or(def.name.clone(), |d| d.name.clone());
+    let Some(st) = st else {
+        return BoardContent {
+            title: format!("{name} · READY"),
+            left: ("SCORE".into(), "0".into()),
+            right: ("REMAINING".into(), "--".into()),
+            ..default()
+        };
     };
     let t = &st.tally;
-    let big = match st.phase {
-        Phase::Idle => "READY".to_string(),
-        Phase::Countdown => format!("{}", st.clock_s.ceil().max(1.0) as u32),
-        Phase::Running => clock(st.clock_s),
-        Phase::Done { stopped: true } => "STOPPED".into(),
-        Phase::Done { stopped: false } => "DONE".into(),
+    let timed = drill.is_some_and(|d| d.timed());
+    let rest = match st.phase {
+        Phase::Idle | Phase::Done { .. } if timed => (
+            "TIME".to_string(),
+            clock(if st.phase == Phase::Idle { setup.map_or(0.0, |s| s.time_s) } else { st.clock_s }),
+        ),
+        Phase::Countdown => ("START IN".into(), format!("{}", st.clock_s.ceil().max(1.0) as u32)),
+        _ if timed => ("TIME".into(), clock(st.clock_s)),
+        Phase::Idle => match setup.map(|s| s.round) {
+            Some(n) if n > 0 => ("REMAINING".into(), n.to_string()),
+            _ => ("TIME".into(), clock(0.0)),
+        },
+        _ => match t.left() {
+            Some(left) => ("REMAINING".into(), left.to_string()),
+            None => ("TIME".into(), clock(st.clock_s)),
+        },
     };
-    let kind = drill.map_or(DrillKind::Targets, |d| d.kind);
-    let mut stats = vec![
-        ("SCORE".to_string(), t.score.to_string()),
-        ("BEST".to_string(), st.best.map_or("--".into(), |b| b.to_string())),
-    ];
-    let downs = if t.total > 0 { format!("{}/{}", t.kills, t.total) } else { t.kills.to_string() };
-    match kind {
-        DrillKind::Targets | DrillKind::Flick => {
-            stats.push((if kind == DrillKind::Flick { "HITS" } else { "KILLS" }.into(), downs));
-            if let Some(left) = t.left() {
-                stats.push(((if kind == DrillKind::Flick { "LEFT" } else { "BOTS LEFT" }).into(), left.to_string()));
-            }
-            if kind == DrillKind::Targets {
-                stats.push(("HS".into(), pct(t.head_share())));
-            }
-            stats.push(("ACC".into(), pct(t.accuracy())));
-            stats.push(("AVG".into(), t.avg_down_s().map_or("--".into(), |s| format!("{s:.2} S"))));
-        }
-        DrillKind::Grid | DrillKind::Track => {
-            stats.push(("HITS".into(), t.hits.to_string()));
-            if kind == DrillKind::Track {
-                stats.push(("DOWNS".into(), t.kills.to_string()));
-            }
-            stats.push(("ACC".into(), pct(t.accuracy())));
-        }
-    }
-    let foot = match st.phase {
-        Phase::Idle => "F AT THE CONSOLE".to_string(),
-        Phase::Done { stopped: false } if st.best == Some(t.score) && t.score > 0 => "NEW BEST".into(),
-        Phase::Done { .. } => "F AT THE CONSOLE TO GO AGAIN".into(),
-        _ if kind == DrillKind::Targets && drill.is_some_and(|d| d.kill == vetf_sim::drill::KillRule::Headshot) => {
-            "HEADSHOTS KILL · BODY SHOTS DO NOT".into()
-        }
-        _ => String::new(),
+    let title = match st.phase {
+        Phase::Idle => format!("{name} · READY"),
+        Phase::Countdown => format!("{name} · GET READY"),
+        Phase::Running => name,
+        Phase::Done { stopped: true } => format!("{name} · STOPPED"),
+        Phase::Done { stopped: false } => format!("{name} · DONE"),
     };
-    BoardContent {
-        title,
-        drill: words,
-        big,
-        owner: if st.phase == Phase::Idle { String::new() } else { st.owner_name.to_uppercase() },
-        stats,
-        foot,
-        live: st.phase.live(),
-    }
+    let best = match (st.phase, st.best) {
+        (Phase::Done { stopped: false }, Some(b)) if b == t.score && t.score > 0 => "NEW BEST".to_string(),
+        (_, Some(b)) => format!("BEST {b}"),
+        (_, None) => String::new(),
+    };
+    BoardContent { title, left: ("SCORE".into(), t.score.to_string()), right: rest, best, live: st.phase.live() }
 }
 
 /// The texture's size for a board (pixels): its width at `px_per_m`, at most `max_px` wide, its aspect kept.
@@ -187,12 +151,12 @@ pub fn texture_size(spec: &BoardSpec, size_m: Vec2) -> UVec2 {
 }
 
 /// A colour from an sRGB hex and an alpha.
-fn hex(rgb: u32, a: f32) -> Color {
+pub(super) fn hex(rgb: u32, a: f32) -> Color {
     Color::srgba_u8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8, (a.clamp(0.0, 1.0) * 255.0) as u8)
 }
 
 /// The scanlines' tile: a dark line at the bottom of `px` clear rows.
-fn scanline_tile(spec: &BoardSpec) -> Image {
+pub(super) fn scanline_tile(spec: &BoardSpec) -> Image {
     let h = spec.scanline_px.round().max(2.0) as usize;
     let mut data = vec![0u8; 4 * h];
     let a = (spec.scanline_alpha.clamp(0.0, 1.0) * 255.0) as u8;
@@ -234,36 +198,9 @@ fn build_boards(
     let quad_mesh = meshes.add(Rectangle::new(1.0, 1.0));
     for (i, (def, geo)) in view.stations.iter().enumerate() {
         let size = texture_size(spec, geo.board_size);
-        let mut image = Image::new_target_texture(size.x, size.y, TextureFormat::Bgra8UnormSrgb, None);
-        image.asset_usage = RenderAssetUsages::all();
-        image.texture_descriptor.usage =
-            TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST | TextureUsages::RENDER_ATTACHMENT;
-        let image = images.add(image);
-        let camera = commands
-            .spawn((
-                Name::new(format!("Holo board camera {}", def.id)),
-                Camera2d,
-                Camera {
-                    order: -40,
-                    is_active: true,
-                    clear_color: ClearColorConfig::Custom(hex(0x02_10_12, spec.glass_alpha)),
-                    ..default()
-                },
-                RenderTarget::Image(ImageRenderTarget {
-                    handle: image.clone(),
-                    scale_factor: 1.0 / ui_scale.0.max(1e-3),
-                }),
-                RenderLayers::layer(BOARD_LAYER),
-                DespawnOnExit(AppState::InGame),
-            ))
-            .id();
-        let root = commands
-            .spawn((
-                Node { width: percent(100), height: percent(100), ..default() },
-                UiTargetCamera(camera),
-                DespawnOnExit(AppState::InGame),
-            ))
-            .id();
+        let clear = hex(0x02_10_12, spec.glass_alpha);
+        let (camera, root, image) =
+            spawn_surface(&mut commands, &mut images, size, ui_scale.0, clear, &format!("Holo board {}", def.id));
         let material = materials.add(StandardMaterial {
             base_color: LinearRgba::new(spec.glow, spec.glow, spec.glow, 1.0).into(),
             base_color_texture: Some(image),
@@ -301,7 +238,43 @@ fn build_boards(
     }
 }
 
-/// Lay a board's text out again (its numbers changed).
+/// A UI drawn into a texture by its own camera (the boards, the consoles' screens): the camera (on a layer nothing
+/// else is on, active until the caller turns it off), the UI root to fill, the texture. The UI lays out in the
+/// texture's pixels.
+pub(super) fn spawn_surface(
+    commands: &mut Commands,
+    images: &mut Assets<Image>,
+    size: UVec2,
+    ui_scale: f32,
+    clear: Color,
+    name: &str,
+) -> (Entity, Entity, Handle<Image>) {
+    let mut image = Image::new_target_texture(size.x, size.y, TextureFormat::Bgra8UnormSrgb, None);
+    image.asset_usage = RenderAssetUsages::all();
+    image.texture_descriptor.usage =
+        TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST | TextureUsages::RENDER_ATTACHMENT;
+    let image = images.add(image);
+    let camera = commands
+        .spawn((
+            Name::new(format!("{name} camera")),
+            Camera2d,
+            Camera { order: -40, is_active: true, clear_color: ClearColorConfig::Custom(clear), ..default() },
+            RenderTarget::Image(ImageRenderTarget { handle: image.clone(), scale_factor: 1.0 / ui_scale.max(1e-3) }),
+            RenderLayers::layer(BOARD_LAYER),
+            DespawnOnExit(AppState::InGame),
+        ))
+        .id();
+    let root = commands
+        .spawn((
+            Node { width: percent(100), height: percent(100), ..default() },
+            UiTargetCamera(camera),
+            DespawnOnExit(AppState::InGame),
+        ))
+        .id();
+    (camera, root, image)
+}
+
+/// Lay a board's text out again (its numbers changed): the title over two big numbers, the best under them.
 fn lay_out(
     commands: &mut Commands,
     fonts: &UiFonts,
@@ -329,35 +302,30 @@ fn lay_out(
             BorderColor::all(dim),
         ))
         .with_children(|p| {
+            p.spawn(Node { justify_content: JustifyContent::Center, ..default() }).with_children(|row| {
+                row.spawn(fonts.text(&c.title, Face::Display, 700, h * 0.12, dim, 0.12));
+            });
             p.spawn(Node {
-                justify_content: JustifyContent::SpaceBetween,
-                align_items: AlignItems::Baseline,
-                column_gap: px(pad),
+                justify_content: JustifyContent::SpaceAround,
+                align_items: AlignItems::FlexEnd,
                 ..default()
             })
             .with_children(|row| {
-                row.spawn(fonts.text(&c.title, Face::Display, 700, h * 0.13, ink, 0.08));
-                row.spawn(fonts.text(&c.drill, Face::Display, 600, h * 0.075, dim, 0.06));
+                for (label, value) in [&c.left, &c.right] {
+                    row.spawn(Node {
+                        flex_direction: FlexDirection::Column,
+                        align_items: AlignItems::Center,
+                        ..default()
+                    })
+                    .with_children(|cell| {
+                        cell.spawn(fonts.text(label, Face::Display, 600, h * 0.1, dim, 0.16));
+                        cell.spawn(fonts.text(value, Face::Display, 700, h * 0.42, ink, 0.02));
+                    });
+                }
             });
-            p.spawn(Node {
-                justify_content: JustifyContent::SpaceBetween,
-                align_items: AlignItems::Center,
-                ..default()
-            })
-            .with_children(|row| {
-                row.spawn(fonts.text(&c.big, Face::Display, 700, h * 0.27, ink, 0.04));
-                row.spawn(fonts.text(&c.owner, Face::Display, 700, h * 0.095, ink, 0.1));
+            p.spawn(Node { justify_content: JustifyContent::Center, ..default() }).with_children(|row| {
+                row.spawn(fonts.text(&c.best, Face::Display, 600, h * 0.09, dim, 0.14));
             });
-            p.spawn(Node { justify_content: JustifyContent::SpaceBetween, column_gap: px(pad * 0.6), ..default() })
-                .with_children(|row| {
-                    for (label, value) in &c.stats {
-                        row.spawn(Node { flex_direction: FlexDirection::Column, ..default() }).with_children(|cell| {
-                            cell.spawn(fonts.text(label, Face::Display, 600, h * 0.06, dim, 0.12));
-                            cell.spawn(fonts.text(value, Face::Display, 700, h * 0.12, ink, 0.04));
-                        });
-                    }
-                });
-            p.spawn(fonts.text(&c.foot, Face::Display, 600, h * 0.065, dim, 0.1));
         });
         if let Some(tile) = scanlines {
             r.spawn((
@@ -441,24 +409,31 @@ mod tests {
     use vetf_sim::drill::{Setup, StationsFile, Tally};
 
     fn station(id: &str) -> StationDef {
-        StationsFile::embedded().for_map("range").iter().find(|s| s.id == id).unwrap().clone()
+        StationsFile::embedded().for_map("fjord_range").iter().find(|s| s.id == id).unwrap().clone()
     }
 
     #[test]
-    fn an_idle_board_says_where_to_start() {
+    fn an_idle_board_shows_its_drill_ready() {
         let modes = RangeModesFile::embedded();
-        let c = board_content(&station("lane_3"), None, &modes);
-        assert_eq!((c.title.as_str(), c.big.as_str(), c.foot.as_str()), ("LANE 3", "READY", "F AT THE CONSOLE"));
+        let def = station("main");
+        let mut st = StationState::new(0, "main");
+        st.setup = Setup::default_for(&modes, &def, &def.geo());
+        let c = board_content(&def, Some(&st), &modes);
+        assert_eq!(c.title, "FREE LANE · READY");
+        assert_eq!(c.left, ("SCORE".to_string(), "0".to_string()));
+        assert_eq!(c.right.0, "TIME", "the free lane is endless: its clock");
         let yard = board_content(&station("yard"), None, &modes);
-        assert!(yard.stats.iter().any(|(l, v)| l == "DUMMY ARMOR" && v == "T2"));
+        assert_eq!((yard.left.1.as_str(), yard.right.1.as_str()), ("11", "T2"));
     }
 
+    /// DIRECTION_LOG 37: two big numbers (SCORE and REMAINING, or TIME), the drill, the best small. Nothing else, and
+    /// never ammo.
     #[test]
-    fn a_round_shows_bots_left_headshots_and_accuracy_but_never_ammo() {
+    fn a_board_is_score_and_remaining_and_never_ammo() {
         let modes = RangeModesFile::embedded();
-        let def = station("field");
+        let def = station("arena");
         let geo = def.geo();
-        let mut st = StationState::new(8, "field");
+        let mut st = StationState::new(2, "arena");
         st.setup = Setup::default_for(&modes, &def, &geo);
         st.owner_name = "Wren".into();
         st.phase = Phase::Running;
@@ -476,28 +451,34 @@ mod tests {
         };
         st.best = Some(2100);
         let c = board_content(&def, Some(&st), &modes);
-        assert_eq!(c.big, "1:23.4");
-        assert_eq!(c.owner, "WREN");
-        assert!(c.drill.starts_with("RANGE ROUND · ARENA · MIXED · NORMAL"), "{}", c.drill);
-        let get = |l: &str| c.stats.iter().find(|(x, _)| x == l).map(|(_, v)| v.clone());
-        assert_eq!(get("KILLS").as_deref(), Some("14/30"));
-        assert_eq!(get("BOTS LEFT").as_deref(), Some("13"));
-        assert_eq!(get("HS").as_deref(), Some("75%"));
-        assert_eq!(get("ACC").as_deref(), Some("50%"));
-        assert_eq!(get("BEST").as_deref(), Some("2100"));
-        assert_eq!(c.foot, "HEADSHOTS KILL · BODY SHOTS DO NOT");
-        // The genre rule: hits, kills and accuracy, never rounds in a magazine.
+        assert_eq!(c.title, "RANGE ROUND");
+        assert_eq!(c.left, ("SCORE".to_string(), "1500".to_string()));
+        assert_eq!(c.right, ("REMAINING".to_string(), "13".to_string()));
+        assert_eq!(c.best, "BEST 2100");
         let all = format!("{c:?}").to_uppercase();
-        for word in ["AMMO", "ROUNDS", "MAG"] {
+        for word in ["AMMO", "ROUNDS", "MAG", "WREN", "ACC", "HS"] {
             assert!(!all.contains(word), "{word} on the board: {all}");
         }
         st.phase = Phase::Countdown;
         st.clock_s = 2.4;
-        assert_eq!(board_content(&def, Some(&st), &modes).big, "3");
+        let c = board_content(&def, Some(&st), &modes);
+        assert_eq!(
+            (c.title.as_str(), c.right.0.as_str(), c.right.1.as_str()),
+            ("RANGE ROUND · GET READY", "START IN", "3")
+        );
         st.phase = Phase::Done { stopped: false };
         st.best = Some(1500);
         let done = board_content(&def, Some(&st), &modes);
-        assert_eq!((done.big.as_str(), done.foot.as_str()), ("DONE", "NEW BEST"));
+        assert_eq!((done.title.as_str(), done.best.as_str()), ("RANGE ROUND · DONE", "NEW BEST"));
+        // A timed drill counts its time down.
+        let booth = station("gridshot_a");
+        let mut g = StationState::new(4, "gridshot_a");
+        g.setup = Setup::default_for(&modes, &booth, &booth.geo());
+        g.phase = Phase::Running;
+        g.clock_s = 12.5;
+        assert_eq!(board_content(&booth, Some(&g), &modes).right, ("TIME".to_string(), "0:12.5".to_string()));
+        g.phase = Phase::Idle;
+        assert_eq!(board_content(&booth, Some(&g), &modes).right.1, "0:30.0");
     }
 
     #[test]

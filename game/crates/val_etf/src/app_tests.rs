@@ -191,11 +191,14 @@ fn targets(app: &mut App) -> Vec<Option<u64>> {
     q.iter(app.world()).map(|t| t.0.owner).collect()
 }
 
-/// The range modes over the network (DESIGN_DELTAS 86): the host puts up The Yard's stations and a joined client sees
-/// them; the host and the client each start a drill on their own station (as the menu sends it), both run at once and
-/// both see every target; the client cannot stop the host's run; the host's STOP ends it and takes its bots down.
+/// The range modes over the network on the fjord range (DESIGN_DELTAS 86, 88): the host puts up its stations and a
+/// joined client sees them. The main range is ONE station (DIRECTION_LOG 37) and runs one player's drill at a time:
+/// the host starts it; the client can neither start it, change its options nor stop it while the host's run is on,
+/// and runs a drill of its own at the nest beside it; once the host stops, the client sets the main range up and
+/// takes it over (its own nest run ends: one run per player). Requests go as the console and the menu send them.
 #[test]
-fn the_range_runs_two_players_drills_at_once() {
+fn the_main_range_runs_one_players_drill_at_a_time() {
+    use vetf_sim::drill::console::{ConsoleRow, step};
     use vetf_sim::drill::run::StationAction;
     use vetf_sim::drill::{Phase, Setup};
     let _only_us = crate::user_config::TEST_CONFIG_DIR.lock().unwrap_or_else(|e| e.into_inner());
@@ -204,52 +207,74 @@ fn the_range_runs_two_players_drills_at_once() {
     unsafe { std::env::set_var("VETF_CONFIG_DIR", &dir) };
 
     let port = free_port();
-    let mut host = headless(Cli { host: Some("range".into()), live: true, port: Some(port), ..Cli::default() });
+    let map = vetf_sim::maps::fjord_range::MAP_ID;
+    let mut host = headless(Cli { host: Some(map.into()), live: true, port: Some(port), ..Cli::default() });
     assert!(run(&mut [&mut host], 600, |a| state(a[0]) == AppState::InGame), "the host never got in game");
     let mut client = headless(Cli { join: Some(format!("127.0.0.1:{port}")), ..Cli::default() });
     assert!(run(&mut [&mut host, &mut client], 900, |a| state(a[1]) == AppState::InGame), "the client never joined");
     let data = crate::range::RangeData::clone(host.world().resource());
-    let defs = data.stations.for_map("range").to_vec();
-    let (field, lane3) = (8u16, 2u16);
-    assert_eq!((defs[field as usize].id.as_str(), defs[lane3 as usize].id.as_str()), ("field", "lane_3"));
+    let defs = data.stations.for_map(map).to_vec();
+    let index = |id: &str| defs.iter().position(|s| s.id == id).unwrap() as u16;
+    let (main, nest) = (index("main"), index("nest"));
     let mut seen = false;
     for _ in 0..300 {
         settle(&mut [&mut host, &mut client], 1);
-        if station(&mut client, field).is_some() && station(&mut client, lane3).is_some() {
+        if station(&mut client, main).is_some() && station(&mut client, nest).is_some() {
             seen = true;
             break;
         }
     }
     assert!(seen, "the client sees the host's stations");
-
+    // The client's player walks up to the nest (moved there on the host: its runs end when it is far off).
+    let client_id = {
+        let world = client.world_mut();
+        let mut me = world.query_filtered::<&vetf_net::PlayerId, With<lightyear::prelude::Controlled>>();
+        me.iter(world).next().expect("the client's player").0
+    };
+    {
+        let at = defs[nest as usize].geo().stand;
+        let world = host.world_mut();
+        let mut q = world.query::<(&vetf_net::PlayerId, &mut vetf_net::PlayerMove)>();
+        for (id, mut mv) in q.iter_mut(world) {
+            if id.0 == client_id {
+                mv.0.pos = at;
+            }
+        }
+    }
     let setup = |i: u16| Setup::default_for(&data.modes, &defs[i as usize], &defs[i as usize].geo()).unwrap();
-    request(&mut host, field, StationAction::Start(setup(field)));
-    request(&mut client, lane3, StationAction::Start(setup(lane3)));
+    request(&mut host, main, StationAction::Start(setup(main)));
+    settle(&mut [&mut host, &mut client], 30);
+    // The main range is the host's now: the client's START, option and STOP are refused.
+    let other =
+        step(&data.modes, &defs[main as usize], &defs[main as usize].geo(), &setup(main), ConsoleRow::Difficulty, 1);
+    request(&mut client, main, StationAction::Start(setup(main)));
+    request(&mut client, main, StationAction::Configure(other.clone()));
+    request(&mut client, main, StationAction::Stop);
+    request(&mut client, nest, StationAction::Start(setup(nest)));
     // The countdown, then the runs.
     settle(&mut [&mut host, &mut client], 60 * 4);
-    let (f, l) = (station(&mut host, field).unwrap(), station(&mut host, lane3).unwrap());
-    assert_eq!(f.phase, Phase::Running, "{f:?}");
-    assert_eq!(l.phase, Phase::Running, "{l:?}");
-    assert_eq!(f.owner, Some(0), "the host's own run");
-    let client_id = l.owner.expect("the client's run");
-    assert_ne!(client_id, 0);
+    let (m, n) = (station(&mut host, main).unwrap(), station(&mut host, nest).unwrap());
+    assert_eq!((m.phase, m.owner, m.setup.as_ref()), (Phase::Running, Some(0), Some(&setup(main))), "the host's run");
+    assert_eq!((n.phase, n.owner), (Phase::Running, Some(client_id)), "the client's run at the nest");
     let on_host = targets(&mut host);
-    assert!(on_host.iter().filter(|o| **o == Some(0)).count() >= 2, "the round's two bots: {on_host:?}");
-    assert!(on_host.contains(&Some(client_id)), "the lane's bot: {on_host:?}");
-    let on_client = targets(&mut client);
-    assert_eq!(on_client.len(), on_host.len(), "the client sees every target");
-    assert_eq!(station(&mut client, lane3).unwrap().owner, Some(client_id));
+    assert!(on_host.contains(&Some(0)) && on_host.contains(&Some(client_id)), "both runs' targets: {on_host:?}");
+    assert_eq!(targets(&mut client).len(), on_host.len(), "the client sees every target");
+    assert_eq!(station(&mut client, main).unwrap().owner, Some(0), "the client's console says IN USE");
 
-    // Someone else's live run is not the client's to stop; the host's STOP ends it.
-    request(&mut client, field, StationAction::Stop);
+    // The host's STOP frees it; the client sets it up and takes it over, which ends its nest run.
+    request(&mut host, main, StationAction::Stop);
     settle(&mut [&mut host, &mut client], 30);
-    assert_eq!(station(&mut host, field).unwrap().phase, Phase::Running, "the client cannot stop the host's run");
-    request(&mut host, field, StationAction::Stop);
-    settle(&mut [&mut host, &mut client], 30);
-    assert_eq!(station(&mut host, field).unwrap().phase, Phase::Done { stopped: true });
+    assert_eq!(station(&mut host, main).unwrap().phase, Phase::Done { stopped: true });
     assert!(!targets(&mut host).contains(&Some(0)), "its bots went");
-    assert_eq!(station(&mut client, field).unwrap().phase, Phase::Done { stopped: true }, "the client's board knows");
-    assert_eq!(station(&mut host, lane3).unwrap().phase, Phase::Running, "the client's run goes on");
+    request(&mut client, main, StationAction::Configure(other.clone()));
+    settle(&mut [&mut host, &mut client], 30);
+    let m = station(&mut client, main).unwrap();
+    assert_eq!((m.phase, m.setup.as_ref()), (Phase::Idle, Some(&other)), "set up for everyone to see");
+    request(&mut client, main, StationAction::Start(other.clone()));
+    settle(&mut [&mut host, &mut client], 30);
+    let (m, n) = (station(&mut host, main).unwrap(), station(&mut host, nest).unwrap());
+    assert_eq!((m.phase, m.owner), (Phase::Countdown, Some(client_id)), "the client's run now");
+    assert_eq!(n.phase, Phase::Done { stopped: true }, "one run per player");
 
     confirm_leave(&mut client);
     settle(&mut [&mut host, &mut client], 120);

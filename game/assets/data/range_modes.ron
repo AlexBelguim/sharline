@@ -145,4 +145,19 @@
     // The HUD counter while a run of yours counts down or runs (and `done_hold_s` after it ends): this far under the
     // top of the screen (px at 1080p).
     hud: (top_px: 132.0, done_hold_s: 5.0),
+
+    // The station consoles (DIRECTION_LOG 37): an angled screen at bench height in front of the shooter, the drill's
+    // START and options on it (look at one, press F). The game draws each one at its station's `console` point (the
+    // screen's centre), facing the station's mark: the screen (`screen_w_m` x `screen_h_m`, sloping `tilt_deg` from
+    // flat: 90 is upright) in a dark frame (`bezel_m`, `housing_d_m` deep) with a cream hood over it and
+    // a teal strip under it; standing on a bench when one is within `on_bench_m` under it, else on a cream column
+    // (`stand_w_m` square) with a dark foot (`foot`: width, depth, height). Colours (sRGB hex): the cream panels, the
+    // dark frame, the teal accent, the screen's glass, its ink, its dim ink, a hovered item's fill. The screen's
+    // texture is `px_per_m`, its brightness `glow`; consoles further than `draw_m` from the camera do not redraw.
+    console: (
+        screen_w_m: 0.62, screen_h_m: 0.38, tilt_deg: 40.0, bezel_m: 0.035, housing_d_m: 0.07, on_bench_m: 0.35,
+        stand_w_m: 0.14, foot: (0.46, 0.34, 0.05), px_per_m: 1100.0, glow: 1.5, draw_m: 30.0,
+        cream: 0xE4DED0, frame: 0x262A30, accent: 0x45F2E4, glass: 0x061416, ink: 0x45F2E4, dim: 0x2A9A92,
+        hover: 0xF3F0E9,
+    ),
 )

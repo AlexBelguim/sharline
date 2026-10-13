@@ -178,7 +178,7 @@
                 // The main range, ONE station for all 8 bays (DIRECTION_LOG 37): its console on bay 5's bench.
                 (
                     id: "main", name: "MAIN RANGE", kind: Arena,
-                    stand: (1.75, -1.3, 0.0), facing_deg: 90.0, console: (1.75, -0.45, 1.13),
+                    stand: (1.75, -1.3, 0.0), facing_deg: 90.0, console: (1.75, -0.45, 1.17),
                     board: (centre: (1.75, 6.0, 3.4), facing_deg: -90.0, width_m: 4.0, height_m: 1.2),
                     area: Field(min: (-15.0, 8.0), max: (15.0, 298.0)),
                     drills: ["lane", "ar", "sniper", "round"],
@@ -306,14 +306,14 @@
                 // The Recoil Lab's two bays.
                 (
                     id: "recoil_1", name: "RECOIL 1", kind: SideRange,
-                    stand: (24.0, -1.3, 0.0), facing_deg: 90.0, console: (24.0, -0.45, 1.13),
+                    stand: (24.0, -1.3, 0.0), facing_deg: 90.0, console: (24.0, -0.45, 1.17),
                     board: (centre: (24.0, 3.0, 3.2), facing_deg: -90.0, width_m: 2.2, height_m: 0.6),
                     area: Wall(centre: (24.0, 15.0, 1.6), width_m: 3.2, height_m: 2.6),
                     drills: ["gridshot", "flick", "tracking", "reaction"],
                 ),
                 (
                     id: "recoil_2", name: "RECOIL 2", kind: SideRange,
-                    stand: (28.0, -1.3, 0.0), facing_deg: 90.0, console: (28.0, -0.45, 1.13),
+                    stand: (28.0, -1.3, 0.0), facing_deg: 90.0, console: (28.0, -0.45, 1.17),
                     board: (centre: (28.0, 3.0, 3.2), facing_deg: -90.0, width_m: 2.2, height_m: 0.6),
                     area: Wall(centre: (28.0, 15.0, 1.6), width_m: 3.2, height_m: 2.6),
                     drills: ["gridshot", "flick", "tracking", "reaction"],

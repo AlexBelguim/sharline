@@ -23,7 +23,7 @@ NEST_Z = 4.3                      # the deck roof's top (fjord_range.rs NEST_FLO
 NEST_STAND = (-9.5, 0.6)          # the nest's one mark, between its rest spots over bays B3 and B4
 CONSOLE_AHEAD = 0.85              # a console's screen centre in front of the mark (m)
 CONSOLE_UP = 1.0                  # ... above the floor for a console on a stand
-CONSOLE_ON_BENCH = 0.18           # ... above a bench top for one on a bench
+CONSOLE_ON_BENCH = 0.22           # ... above a bench top for one on a bench
 # The nest's pads: the field from 60 to 300 m and the tunnel's 310-500 m (bots under the tunnel's roof stand on these
 # pads; a plain field's spots are traced from 30 m up, inside the rock there).
 NEST_PADS = [(x, float(y), 0.0) for y in range(60, 301, 12) for x in (-12.0, -6.0, 0.0, 6.0, 12.0)] + \

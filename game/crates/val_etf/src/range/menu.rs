@@ -1,8 +1,10 @@
-//! The station consoles and the range's HUD.
+//! The station consoles' use, the full station menu and the range's HUD.
 //!
-//! - **The console:** looking at a station's console within reach (`interact.ron` `reach_m`, within `aim_cone_deg`)
-//!   shows `[F] LANE 3  FREE LANE` under the crosshair; **F** opens the station's menu (`Screen::Station`: the cursor
-//!   is free, the game runs on, Esc closes it).
+//! - **The console** (`range::console` draws it): the crosshair on an item of its screen within reach (`interact.ron`
+//!   `reach_m`) lights the item and shows `[F]  START` (or `[F]  DISTANCE +`) under the crosshair; **F** works it: START
+//!   or STOP the run, step an option (shown to everyone: [`StationAction::Configure`]), ALL OPTIONS. Looking at the
+//!   console anywhere else (within `aim_cone_deg`), F opens the station's full menu (`Screen::Station`: the cursor is
+//!   free, the game runs on, Esc closes it).
 //! - **The menu:** DRILL, DISTANCE (the bands the station reaches, or CUSTOM with MIN and MAX), BEHAVIOUR, DIFFICULTY,
 //!   ROUND or TIME, ARMOR (real-damage drills), the drill's gun (on by default), then START, STOP, RESET. The grenade
 //!   yard's menu sets the dummies' armor and resets them. Mouse only. The buttons send [`StationRequest`]s; the host
@@ -10,6 +12,7 @@
 //! - **The HUD counter** (top centre) while a run of yours counts down, runs, and for a few seconds after it ends: the
 //!   phase or clock, and the live numbers (bots left, kills, headshot share, accuracy, score). Never rounds.
 
+use super::console::{ConsoleItem, item_at, layout, screen_frame, shown_setup};
 use super::{RangeData, RangeView};
 use crate::AppState;
 use crate::client::{BindDevices, LocalControl};
@@ -32,13 +35,18 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(OnExit(AppState::InGame), |mut m: ResMut<StationMenu>| *m = StationMenu::default())
         .add_systems(
             Update,
-            (find_console, open_menu, spawn_menu, menu_clicks, update_hud).chain().run_if(in_state(AppState::InGame)),
+            (find_console, press_console, spawn_menu, menu_clicks, update_hud)
+                .chain()
+                .run_if(in_state(AppState::InGame)),
         );
 }
 
-/// The station whose console our player looks at, within reach.
+/// The station whose console our player looks at within reach, and the item of its screen under the crosshair.
 #[derive(Resource, Default, Debug, Clone, Copy, PartialEq)]
-pub struct ConsoleTarget(pub Option<u16>);
+pub struct ConsoleTarget {
+    pub station: Option<u16>,
+    pub item: Option<ConsoleItem>,
+}
 
 /// The open station menu: its station, the setup being picked, and whether it must be laid out again.
 #[derive(Resource, Default)]
@@ -67,30 +75,89 @@ pub fn console_in_reach(
         .map(|(i, _)| i)
 }
 
-fn find_console(
+/// The console our player looks at: first the screen item under the crosshair (the nearest screen within reach),
+/// else a console within reach and the aim cone (no item: F opens its full menu).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn find_console(
     data: Res<Data>,
+    rdata: Res<RangeData>,
     view: Res<RangeView>,
     control: Res<LocalControl>,
+    stations: Query<&RangeStation>,
     me: Query<(&PlayerMove, Option<&Vitals>), With<Controlled>>,
     mut out: ResMut<ConsoleTarget>,
 ) {
-    let want = me.iter().next().filter(|(_, v)| v.is_none_or(|v| !v.health.dead)).and_then(|(mv, _)| {
-        let dir = vetf_sim::input::view_dir(control.yaw, control.pitch);
-        let consoles = view.stations.iter().enumerate().map(|(i, (_, g))| (i as u16, g.console));
-        console_in_reach(mv.0.eye_pos(), dir, consoles, data.interact.reach_m, data.interact.aim_cone_deg)
+    let modes = &rdata.modes;
+    let want = me.iter().next().filter(|(_, v)| v.is_none_or(|v| !v.health.dead)).map(|(mv, _)| {
+        let (eye, dir) = (mv.0.eye_pos(), vetf_sim::input::view_dir(control.yaw, control.pitch));
+        let reach = data.interact.reach_m;
+        let on_screen = view
+            .stations
+            .iter()
+            .enumerate()
+            .filter_map(|(i, (def, geo))| {
+                let (uv, t) = screen_frame(geo, &modes.console).uv(eye, dir, reach)?;
+                let st = stations.iter().find(|s| s.0.index == i as u16).map(|s| &s.0);
+                let setup = shown_setup(modes, def, geo, st);
+                let rows = vetf_sim::drill::console::console_rows(modes, def, setup.as_ref());
+                Some((i as u16, item_at(&layout(&rows), uv), t))
+            })
+            .min_by(|a, b| a.2.total_cmp(&b.2));
+        match on_screen {
+            Some((station, item, _)) => ConsoleTarget { station: Some(station), item },
+            None => {
+                let consoles = view.stations.iter().enumerate().map(|(i, (_, g))| (i as u16, g.console));
+                ConsoleTarget {
+                    station: console_in_reach(eye, dir, consoles, reach, data.interact.aim_cone_deg),
+                    item: None,
+                }
+            }
+        }
     });
-    out.set_if_neq(ConsoleTarget(want));
+    out.set_if_neq(want.unwrap_or_default());
 }
 
-/// F at a console: its station's menu opens on the setup it ran last (else its default).
+/// What F on a console item asks the host, for player `me` (`None`: nothing, or the full menu for ALL OPTIONS).
+pub fn console_action(
+    modes: &RangeModesFile,
+    def: &StationDef,
+    geo: &StationGeo,
+    st: Option<&StationState>,
+    me: u64,
+    item: ConsoleItem,
+) -> Option<StationAction> {
+    use vetf_sim::drill::console::{step, step_armor};
+    let setup = shown_setup(modes, def, geo, st);
+    let live = st.is_some_and(|s| s.phase.live());
+    let yard = def.kind == StationKind::GrenadeYard;
+    match item {
+        ConsoleItem::AllOptions => None,
+        ConsoleItem::Main if yard => Some(StationAction::ResetDummies),
+        ConsoleItem::Main if live => st.filter(|s| s.owner == Some(me)).map(|_| StationAction::Stop),
+        ConsoleItem::Main => setup.filter(|_| st.is_none_or(|s| s.may_start(me))).map(StationAction::Start),
+        ConsoleItem::Row(_, dir) if yard => {
+            Some(StationAction::YardArmor(step_armor(st.map_or(modes.yard.armor, |s| s.yard_armor), dir as i32)))
+        }
+        ConsoleItem::Row(row, dir) => {
+            let setup = setup.filter(|_| st.is_none_or(|s| s.may_configure()))?;
+            let next = step(modes, def, geo, &setup, row, dir as i32);
+            (next != setup).then_some(StationAction::Configure(next))
+        }
+    }
+}
+
+/// F at a console: the item under the crosshair works (START, STOP, an option stepped); ALL OPTIONS, or anywhere else
+/// on the console, opens the station's full menu on the setup its console shows.
 #[allow(clippy::too_many_arguments)]
-fn open_menu(
+fn press_console(
     mut devices: BindDevices,
     settings: Res<Settings>,
     target: Res<ConsoleTarget>,
     view: Res<RangeView>,
     rdata: Res<RangeData>,
     stations: Query<&RangeStation>,
+    me: Query<&PlayerId, With<Controlled>>,
+    mut senders: Query<&mut MessageSender<StationRequest>, With<Client>>,
     mut screens: ResMut<Screens>,
     mut menu: ResMut<StationMenu>,
 ) {
@@ -98,13 +165,21 @@ fn open_menu(
         *menu = StationMenu::default();
     }
     let input = devices.read();
-    let (Some(ix), true) = (target.0, screens.is_empty()) else { return };
+    let (Some(ix), true) = (target.station, screens.is_empty()) else { return };
     if !settings.keybinds.just_pressed(Action::Interact, &input) {
         return;
     }
     let Some((def, geo)) = view.get(ix) else { return };
     let st = stations.iter().find(|s| s.0.index == ix).map(|s| &s.0);
-    let setup = st.and_then(|s| s.setup.clone()).or_else(|| Setup::default_for(&rdata.modes, def, geo));
+    if let (Some(item), Some(me)) = (target.item.filter(|i| *i != ConsoleItem::AllOptions), me.iter().next()) {
+        if let Some(action) = console_action(&rdata.modes, def, geo, st, me.0, item) {
+            for mut s in &mut senders {
+                s.send::<ReliableChannel>(StationRequest { station: ix, action: action.clone() });
+            }
+        }
+        return;
+    }
+    let setup = shown_setup(&rdata.modes, def, geo, st);
     *menu = StationMenu { station: Some(ix), setup, dirty: true };
     screens.push(Screen::Station);
 }
@@ -523,12 +598,31 @@ pub fn hud_lines(st: &StationState, modes: &RangeModesFile) -> Option<(String, S
         Phase::Countdown => format!("{}", st.clock_s.ceil().max(1.0) as u32),
         Phase::Running => super::board::clock(st.clock_s),
         Phase::Done { stopped } => {
-            let best = st.best.map_or(String::new(), |b| format!(" · BEST {b}"));
-            return Some((if stopped { "STOPPED".into() } else { "DONE".into() }, format!("SCORE {}{best}", t.score)));
+            // The results card: the boards show two numbers only, the details are here (and on the console).
+            let best = st.best.map_or(String::new(), |b| format!("  ·  BEST {b}"));
+            let word = if stopped { "STOPPED" } else { "DONE" };
+            return Some((format!("{}  {word}  ·  SCORE {}{best}", drill.name, t.score), results_line(drill.kind, t)));
         }
         Phase::Idle => return None,
     };
     Some((format!("{}  {big}", drill.name), parts.join("  ·  ")))
+}
+
+/// A run's detailed numbers (the results card and the console's screen): kills or hits, the headshot share,
+/// accuracy and the average time to down (reaction time for orbs).
+pub fn results_line(kind: DrillKind, t: &vetf_sim::drill::Tally) -> String {
+    let pct = |x: Option<f32>| x.map_or("--".to_string(), |x| format!("{:.0}%", x * 100.0));
+    let downs = if t.total > 0 { format!("{}/{}", t.kills, t.total) } else { t.kills.to_string() };
+    let mut parts = match kind {
+        DrillKind::Targets => vec![format!("KILLS {downs}"), format!("HS {}", pct(t.head_share()))],
+        DrillKind::Flick => vec![format!("HITS {downs}")],
+        DrillKind::Grid | DrillKind::Track => vec![format!("HITS {}", t.hits)],
+    };
+    parts.push(format!("ACC {}", pct(t.accuracy())));
+    if matches!(kind, DrillKind::Targets | DrillKind::Flick) {
+        parts.push(format!("AVG {}", t.avg_down_s().map_or("--".into(), |s| format!("{s:.2} S"))));
+    }
+    parts.join("  ·  ")
 }
 
 fn spawn_hud(mut commands: Commands, fonts: Res<UiFonts>, rdata: Res<RangeData>) {
@@ -636,14 +730,12 @@ fn update_hud(
         }
     }
     // The console prompt.
-    let words = target.0.filter(|_| open).and_then(|ix| {
-        let (def, _) = view.get(ix)?;
+    let words = target.station.filter(|_| open).and_then(|ix| {
+        let (def, geo) = view.get(ix)?;
         let key =
             settings.keybinds.get(Action::Interact).iter().flatten().next().map_or("F".to_string(), |b| b.label());
         let st = stations.iter().find(|s| s.0.index == ix).map(|s| &s.0);
-        let what = st.and_then(|s| s.setup.as_ref()).and_then(|s| rdata.modes.drill(&s.drill)).map(|d| d.name.clone());
-        let what = if def.kind == StationKind::GrenadeYard { Some("DUMMIES".to_string()) } else { what };
-        Some(format!("[{key}]  {}{}", def.name, what.map_or(String::new(), |w| format!("  ·  {w}"))))
+        Some(format!("[{key}]  {}", prompt_words(&rdata.modes, def, geo, st, my, target.item)))
     });
     for (mut v, children) in &mut prompt {
         v.set_if_neq(if words.is_some() { Visibility::Inherited } else { Visibility::Hidden });
@@ -655,6 +747,35 @@ fn update_hud(
                     t.0 = w.clone();
                 }
             }
+        }
+    }
+}
+
+/// What F does at a console, in words for the prompt: the item's (START, STOP, IN USE, `DISTANCE +`, ALL OPTIONS), else
+/// the station's name and drill (its full menu).
+pub fn prompt_words(
+    modes: &RangeModesFile,
+    def: &StationDef,
+    geo: &StationGeo,
+    st: Option<&StationState>,
+    me: Option<u64>,
+    item: Option<ConsoleItem>,
+) -> String {
+    let setup = shown_setup(modes, def, geo, st);
+    match item {
+        Some(ConsoleItem::Main) => super::console::screen_content(modes, def, geo, st, me, None).main,
+        Some(ConsoleItem::Row(row, dir)) => {
+            let label = row.label(modes, setup.as_ref());
+            format!("{label} {}", if dir < 0 { "−" } else { "+" })
+        }
+        Some(ConsoleItem::AllOptions) => "ALL OPTIONS".into(),
+        None => {
+            let what = if def.kind == StationKind::GrenadeYard {
+                Some("DUMMIES".to_string())
+            } else {
+                setup.as_ref().and_then(|s| modes.drill(&s.drill)).map(|d| d.name.clone())
+            };
+            format!("{}{}", def.name, what.map_or(String::new(), |w| format!("  ·  {w}")))
         }
     }
 }
@@ -758,9 +879,61 @@ mod tests {
         assert_eq!(hud_lines(&st, &modes).unwrap().0, "RANGE ROUND  1");
         st.phase = Phase::Done { stopped: false };
         st.best = Some(900);
-        assert_eq!(hud_lines(&st, &modes).unwrap(), ("DONE".into(), "SCORE 700 · BEST 900".into()));
+        let (top, line) = hud_lines(&st, &modes).unwrap();
+        assert_eq!(top, "RANGE ROUND  DONE  ·  SCORE 700  ·  BEST 900", "the results card");
+        assert_eq!(line, "KILLS 9/30  ·  HS 75%  ·  ACC 50%  ·  AVG 0.00 S");
         st.phase = Phase::Idle;
         assert!(hud_lines(&st, &modes).is_none());
         assert!(status_line(Some(&st), Some(1)).starts_with("FREE"));
+    }
+
+    fn fjord(id: &str) -> StationDef {
+        StationsFile::embedded().for_map("fjord_range").iter().find(|s| s.id == id).unwrap().clone()
+    }
+
+    /// F on a console item (DIRECTION_LOG 37): START with the setup the console shows, an option stepped for
+    /// everyone, STOP for the owner; nothing while someone else's run is on (one run at a time).
+    #[test]
+    fn console_items_start_step_and_stop_one_run_at_a_time() {
+        use vetf_sim::drill::console::{ConsoleRow, step};
+        let modes = RangeModesFile::embedded();
+        let def = fjord("main");
+        let geo = def.geo();
+        let setup = Setup::default_for(&modes, &def, &geo).unwrap();
+        let act =
+            |st: Option<&StationState>, me: u64, item: ConsoleItem| console_action(&modes, &def, &geo, st, me, item);
+        assert_eq!(act(None, 1, ConsoleItem::Main), Some(StationAction::Start(setup.clone())));
+        let stepped = step(&modes, &def, &geo, &setup, ConsoleRow::Distance, 1);
+        assert_eq!(act(None, 1, ConsoleItem::Row(ConsoleRow::Distance, 1)), Some(StationAction::Configure(stepped)));
+        assert_eq!(act(None, 1, ConsoleItem::AllOptions), None, "the full menu");
+        let mut st = StationState::new(0, "main");
+        st.setup = Some(setup.clone());
+        st.owner = Some(1);
+        st.owner_name = "Wren".into();
+        st.phase = Phase::Running;
+        assert_eq!(act(Some(&st), 1, ConsoleItem::Main), Some(StationAction::Stop), "the owner stops it");
+        assert_eq!(act(Some(&st), 2, ConsoleItem::Main), None, "someone else waits");
+        assert_eq!(act(Some(&st), 2, ConsoleItem::Row(ConsoleRow::Drill, 1)), None, "locked while it runs");
+        assert_eq!(act(Some(&st), 1, ConsoleItem::Row(ConsoleRow::Drill, 1)), None, "for the owner too");
+        st.phase = Phase::Done { stopped: false };
+        assert_eq!(act(Some(&st), 2, ConsoleItem::Main), Some(StationAction::Start(setup.clone())), "free again");
+        // The prompt says what F does.
+        assert_eq!(prompt_words(&modes, &def, &geo, Some(&st), Some(2), Some(ConsoleItem::Main)), "START");
+        assert_eq!(
+            prompt_words(&modes, &def, &geo, None, Some(2), Some(ConsoleItem::Row(ConsoleRow::Distance, -1))),
+            "DISTANCE −"
+        );
+        assert_eq!(prompt_words(&modes, &def, &geo, None, None, None), "MAIN RANGE  ·  FREE LANE");
+        st.phase = Phase::Running;
+        assert_eq!(prompt_words(&modes, &def, &geo, Some(&st), Some(2), Some(ConsoleItem::Main)), "IN USE");
+        // The grenade yard's console: the dummies' armor and RESET DUMMIES.
+        let yard = fjord("yard");
+        let yg = yard.geo();
+        let mut ys = StationState::new(14, "yard");
+        ys.yard_armor = 2;
+        let y = |item| console_action(&modes, &yard, &yg, Some(&ys), 1, item);
+        assert_eq!(y(ConsoleItem::Main), Some(StationAction::ResetDummies));
+        assert_eq!(y(ConsoleItem::Row(ConsoleRow::YardArmor, 1)), Some(StationAction::YardArmor(3)));
+        assert_eq!(y(ConsoleItem::Row(ConsoleRow::YardArmor, -1)), Some(StationAction::YardArmor(1)));
     }
 }
