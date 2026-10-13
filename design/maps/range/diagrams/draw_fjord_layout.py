@@ -402,8 +402,8 @@ def main():
                          "plates. Throw spots: T1 launcher, T2 pitch, T3 kill house, T4 lob wall, T5 balcony (+3.5 m)."),
         ("COURSE", f"The Yard's 213 m loop, whole, moved +50 m E to the shore; the jet gap is a water inlet. Zipline "
                    f"{F.zipline_length():.0f} m. Option: a zip out to an ice floe."),
-        ("Walks (sprint 7 m/s)", "spawn -> bay ~37 m (5 s), -> nest ~40 m, -> side pads 45-80 m, -> throw deck ~55 m, "
-                                 "-> arena stand ~60 m, -> course start ~115 m (16 s)."),
+        ("Walks (sprint 7 m/s)", "spawn -> bay ~35 m (5 s), -> nest ~60 m, -> side pads 40-80 m, -> throw deck 55-85 m, "
+                                 "-> arena stand ~65 m, -> course start ~130 m (19 s)."),
     ]
     yy = 0.99
     for k_, v in rows:

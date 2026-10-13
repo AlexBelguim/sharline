@@ -180,13 +180,13 @@ def zipline_length():
 # 7. WALKING DISTANCES (straight-line along the paths, metres) and lights
 # --------------------------------------------------------------------------------------------
 SPRINT = 7.0
-ROUTES = {
-    "spawn -> bay B4": 37.0,
-    "spawn -> side range pads": 45.0 + 30.0,
-    "spawn -> grenade throw deck": 55.0,
-    "spawn -> arena stand": 60.0,
-    "spawn -> course start": 115.0,
-    "spawn -> sniper nest": 40.0,
+ROUTES = {  # along the doors and halls
+    "spawn -> bay B4": 35.0,
+    "spawn -> side range pads": (40.0, 80.0),
+    "spawn -> grenade throw deck": (55.0, 85.0),
+    "spawn -> arena stand (east hall)": 65.0,
+    "spawn -> course start": 130.0,
+    "spawn -> sniper nest (stair)": 60.0,
 }
 LIGHTS = {  # punctual lights (none cast shadows; the planet-shine directional is the only shadow caster)
     "field flood masts (spot)": 12, "tunnel (spot, 400/500 m lines)": 4, "deck bay downlights (spot)": 8,
