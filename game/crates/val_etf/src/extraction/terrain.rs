@@ -271,6 +271,7 @@ mod tests {
             showhome_flat: [0.0; 4],
             water: Water { bank_top: 0.0, upstream: -2.0, downstream: -3.0, weir_s: 0.0 },
             dike_crest: 5.0,
+            crossings: Default::default(),
             families: vec![
                 Family { id: "grass".into(), texture: "meadow".into(), repeat_m: 3.0, roughness: 0.9, rows: false },
                 Family { id: "wheat".into(), texture: "wheat_rows".into(), repeat_m: 2.4, roughness: 0.9, rows: true },

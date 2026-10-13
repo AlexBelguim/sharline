@@ -185,8 +185,12 @@ struct MagsBox;
 /// The card's title: mode and map.
 fn title(m: Option<&MatchState>) -> String {
     match m {
-        Some(m) if m.mode == MatchMode::Tdm => format!("TEAM DEATHMATCH · {}", m.map.to_uppercase()),
-        Some(m) if m.mode == MatchMode::Ffa => format!("FREE-FOR-ALL · {}", m.map.to_uppercase()),
+        Some(m) if m.mode == MatchMode::Tdm => {
+            format!("TEAM DEATHMATCH · {}", crate::showhome_v3::map_title(&m.map).to_uppercase())
+        }
+        Some(m) if m.mode == MatchMode::Ffa => {
+            format!("FREE-FOR-ALL · {}", crate::showhome_v3::map_title(&m.map).to_uppercase())
+        }
         _ => "GUN RANGE · FREE PRACTICE".into(),
     }
 }
@@ -1177,7 +1181,9 @@ mod tests {
     #[test]
     fn the_card_reads_the_match() {
         let m = tdm(400.2, MatchPhase::Live);
-        assert_eq!(title(Some(&m)), "TEAM DEATHMATCH · SHOWHOME");
+        assert_eq!(title(Some(&m)), "TEAM DEATHMATCH · MODEL ROW", "the map's name, not its id");
+        let valley = MatchState { map: "extraction".into(), mode: MatchMode::Ffa, ..m.clone() };
+        assert_eq!(title(Some(&valley)), "FREE-FOR-ALL · LANDFALL VALLEY (WIP)");
         assert_eq!(title(None), "GUN RANGE · FREE PRACTICE");
         assert_eq!(scores(&m, Some(Team::B)), (32, 28), "your team's score comes first");
         assert_eq!(scores(&m, Some(Team::A)), (28, 32));

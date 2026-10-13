@@ -1254,10 +1254,15 @@ mod tests {
     fn host_game_lists_the_registry_maps() {
         let reg = reg();
         let ids: Vec<&str> = reg.maps.iter().map(|m| m.id.as_str()).collect();
-        for id in ["showhome", "showhome_v3", "showhome_full", "extraction", "fjord_range"] {
+        for id in ["showhome", "showhome_v3", "showhome_v3_opt", "extraction", "fjord_range"] {
             assert!(ids.contains(&id), "{id} is a card");
         }
         assert!(!ids.contains(&"range"), "the fjord range replaced The Yard (DIRECTION_LOG 36)");
+        // one version per map (DIRECTION_LOG 38): the full suburb lives on inside Landfall Valley, the Wervik test
+        // block is gone from the menus
+        for id in ["showhome_full", "wervik"] {
+            assert!(!ids.contains(&id), "{id} has no card");
+        }
         assert_eq!(map_index(&reg, "showhome_v3"), ids.iter().position(|i| *i == "showhome_v3").unwrap());
         let from = map_index(&reg, "showhome");
         let next = step_map(&reg, from, 1);
@@ -1361,19 +1366,20 @@ mod tests {
         assert!(sent.iter().any(range), "{sent:?}");
     }
 
-    /// WERVIK TOWN (the real centre, phase B) is in the registry too: its own card on the planet (maps_wervik.ron
-    /// fills maps.ron's slot), TDM and FFA, hostable once staged, and its id loads the town.
+    /// OLD HAVEN (`wervik_town`, the real Wervik centre, phase B; DIRECTION_LOG 38) is in the registry too: its own
+    /// card on the planet (maps_wervik.ron fills maps.ron's slot), TDM and FFA, hostable once staged, and its id
+    /// loads the town.
     #[test]
-    fn host_game_offers_the_wervik_town_slice() {
+    fn host_game_offers_old_haven() {
         let registry = crate::hub::maps::MapRegistry::load();
         let m = registry.map("wervik_town").expect("wervik_town is registered");
-        assert_eq!((m.name.as_str(), m.body.as_str()), ("WERVIK TOWN (WIP)", "planet"));
+        assert_eq!((m.name.as_str(), m.body.as_str()), ("Old Haven", "planet"));
         assert_eq!(m.modes, ["tdm", "ffa"]);
         assert!(crate::config::assets_root().join(&m.thumbnail).is_file(), "{}", m.thumbnail);
         assert!(registry.available("wervik_town"), "the staged town is there");
         assert_eq!(registry.maps.iter().filter(|x| x.id.eq_ignore_ascii_case("wervik_town")).count(), 1);
         assert_eq!(vetf_sim::maps::wervik::by_name(&m.id), Some(vetf_sim::maps::wervik::TOWN));
-        assert_eq!(crate::showhome_v3::map_title("wervik_town"), "WERVIK TOWN (WIP)");
+        assert_eq!(crate::showhome_v3::map_title("wervik_town"), "Old Haven (WIP)");
         assert!(crate::showhome_v3::is_wervik("wervik_town"), "drawn with the Wervik kit and ground arrays");
     }
 

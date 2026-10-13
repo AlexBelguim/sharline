@@ -806,15 +806,18 @@ mod tests {
         assert!(pick.map.is_empty() && !pick.launchable(&reg), "nothing on the range moon now");
     }
 
-    /// The planet's first map is EXTRACTION; WERVIK (TEST) shows but cannot be hosted until its files are in.
+    /// The planet's first map is LANDFALL VALLEY (`extraction`); OLD HAVEN (`wervik_town`) shows but cannot be
+    /// hosted until its files are in. WERVIK (TEST) is not offered (DIRECTION_LOG 38).
     #[test]
-    fn the_wervik_slot_waits_for_its_files() {
+    fn the_old_haven_slot_waits_for_its_files() {
         let (reg, _) = setup();
         let mut pick = PlayPick::from_host(&reg, &setup().1);
         pick.pick_body(&reg, "planet");
         assert_eq!(pick.map, "extraction");
-        pick.pick_map(&reg, "wervik");
-        assert_eq!(pick.launchable(&reg), reg.available("wervik"));
+        assert!(reg.maps_on("planet").all(|m| m.id != "wervik"), "no Wervik test card");
+        pick.pick_map(&reg, "wervik_town");
+        assert_eq!(pick.map, "wervik_town");
+        assert_eq!(pick.launchable(&reg), reg.available("wervik_town"));
     }
 
     #[test]

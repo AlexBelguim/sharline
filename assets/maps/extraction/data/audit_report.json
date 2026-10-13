@@ -1,0 +1,1878 @@
+{
+ "roads": {
+  "OLD_ROAD": {
+   "kind": "main",
+   "samples": 21240,
+   "min_gap": 0.015,
+   "max_gap": 0.073,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 6.1,
+   "max_crossfall_pct": 2.3
+  },
+  "ESTATE_LINK": {
+   "kind": "street",
+   "samples": 2340,
+   "min_gap": 0.004,
+   "max_gap": 0.063,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 13.6,
+   "max_crossfall_pct": 0.4,
+   "kerb_face": true
+  },
+  "FOREST_TRACK": {
+   "kind": "gravel",
+   "samples": 8640,
+   "min_gap": 0.021,
+   "max_gap": 0.037,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 9.9,
+   "max_crossfall_pct": 23.2
+  },
+  "FARM_LANE": {
+   "kind": "gravel",
+   "samples": 1830,
+   "min_gap": 0.016,
+   "max_gap": 0.051,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 5.5,
+   "max_crossfall_pct": 2.4
+  },
+  "CP_ACCESS": {
+   "kind": "street",
+   "samples": 420,
+   "min_gap": 0.028,
+   "max_gap": 0.053,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 1.4,
+   "max_crossfall_pct": 2.6,
+   "kerb_face": true
+  },
+  "PLANT_RD": {
+   "kind": "street",
+   "samples": 2370,
+   "min_gap": 0.021,
+   "max_gap": 0.057,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 11.9,
+   "max_crossfall_pct": 2.6,
+   "kerb_face": true
+  },
+  "STORAGE_RD": {
+   "kind": "street",
+   "samples": 2970,
+   "min_gap": 0.012,
+   "max_gap": 0.045,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 13.1,
+   "max_crossfall_pct": 2.0,
+   "kerb_face": true
+  },
+  "SUB_TRACK": {
+   "kind": "gravel",
+   "samples": 5130,
+   "min_gap": -0.002,
+   "max_gap": 0.088,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 16.8,
+   "max_crossfall_pct": 11.0
+  },
+  "FIELD_LANE_W": {
+   "kind": "gravel",
+   "samples": 4710,
+   "min_gap": 0.012,
+   "max_gap": 0.042,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 8.1,
+   "max_crossfall_pct": 0.9
+  },
+  "PYLON_LANE": {
+   "kind": "gravel",
+   "samples": 3450,
+   "min_gap": 0.016,
+   "max_gap": 0.044,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 6.2,
+   "max_crossfall_pct": 1.5
+  },
+  "FP_NORTH": {
+   "kind": "cover",
+   "samples": 2850,
+   "min_gap": 0.004,
+   "max_gap": 0.092,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 23.8,
+   "max_crossfall_pct": 5.4
+  },
+  "FP_HUT": {
+   "kind": "cover",
+   "samples": 5760,
+   "min_gap": 0.004,
+   "max_gap": 0.027,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 17.5,
+   "max_crossfall_pct": 1.4
+  },
+  "FP_WEST": {
+   "kind": "cover",
+   "samples": 2880,
+   "min_gap": 0.008,
+   "max_gap": 0.019,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 9.2,
+   "max_crossfall_pct": 0.6
+  },
+  "FP_RIVERSIDE": {
+   "kind": "cover",
+   "samples": 4110,
+   "min_gap": 0.005,
+   "max_gap": 0.028,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 13.2,
+   "max_crossfall_pct": 3.5
+  },
+  "FP_NE": {
+   "kind": "cover",
+   "samples": 3210,
+   "min_gap": 0.006,
+   "max_gap": 0.034,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 16.0,
+   "max_crossfall_pct": 3.1
+  },
+  "FP_SE": {
+   "kind": "cover",
+   "samples": 3300,
+   "min_gap": 0.007,
+   "max_gap": 0.02,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 8.9,
+   "max_crossfall_pct": 2.3
+  },
+  "FP_WEST_WOODS": {
+   "kind": "cover",
+   "samples": 11130,
+   "min_gap": -0.002,
+   "max_gap": 0.064,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 7.1,
+   "max_crossfall_pct": 6.0
+  },
+  "FP_PLANTWOOD": {
+   "kind": "cover",
+   "samples": 2700,
+   "min_gap": 0.013,
+   "max_gap": 0.017,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 5.0,
+   "max_crossfall_pct": 0.1
+  },
+  "FD_FARM_WEIR": {
+   "kind": "field",
+   "samples": 4740,
+   "min_gap": 0.015,
+   "max_gap": 0.021,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 4.3,
+   "max_crossfall_pct": 0.4
+  },
+  "FD_FARM_SOUTH": {
+   "kind": "field",
+   "samples": 4950,
+   "min_gap": 0.004,
+   "max_gap": 0.043,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 6.4,
+   "max_crossfall_pct": 3.3
+  },
+  "FD_SOUTH_WOODS": {
+   "kind": "field",
+   "samples": 4860,
+   "min_gap": 0.019,
+   "max_gap": 0.03,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 9.3,
+   "max_crossfall_pct": 1.3
+  },
+  "FD_WESTFIELDS": {
+   "kind": "field",
+   "samples": 2070,
+   "min_gap": 0.009,
+   "max_gap": 0.023,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 14.3,
+   "max_crossfall_pct": 0.1
+  },
+  "FD_EMBANK": {
+   "kind": "field",
+   "samples": 1350,
+   "min_gap": 0.004,
+   "max_gap": 0.034,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 25.9,
+   "max_crossfall_pct": 8.3
+  },
+  "FD_EAST": {
+   "kind": "field",
+   "samples": 2190,
+   "min_gap": 0.014,
+   "max_gap": 0.029,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 4.0,
+   "max_crossfall_pct": 1.6
+  },
+  "FD_DIKE_E": {
+   "kind": "field",
+   "samples": 4020,
+   "min_gap": 0.018,
+   "max_gap": 0.02,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 3.1,
+   "max_crossfall_pct": 0.0
+  },
+  "FD_DIKE_W": {
+   "kind": "field",
+   "samples": 3780,
+   "min_gap": 0.02,
+   "max_gap": 0.022,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 2.8,
+   "max_crossfall_pct": 0.0
+  },
+  "FP_ESTATE_WEST": {
+   "kind": "field",
+   "samples": 2850,
+   "min_gap": 0.01,
+   "max_gap": 0.036,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 6.3,
+   "max_crossfall_pct": 2.2
+  },
+  "FP_ESTATE_ROW": {
+   "kind": "field",
+   "samples": 3780,
+   "min_gap": 0.019,
+   "max_gap": 0.019,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 0.0,
+   "max_crossfall_pct": 0.0
+  },
+  "TOWPATH_W0": {
+   "kind": "field",
+   "samples": 5340,
+   "min_gap": 0.02,
+   "max_gap": 0.022,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 0.8,
+   "max_crossfall_pct": 0.1
+  },
+  "TOWPATH_W1": {
+   "kind": "field",
+   "samples": 8340,
+   "min_gap": 0.016,
+   "max_gap": 0.042,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 3.2,
+   "max_crossfall_pct": 1.2
+  },
+  "TOWPATH_E2": {
+   "kind": "field",
+   "samples": 2250,
+   "min_gap": 0.019,
+   "max_gap": 0.019,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 0.0,
+   "max_crossfall_pct": 0.0
+  },
+  "TOWPATH_E3": {
+   "kind": "field",
+   "samples": 3000,
+   "min_gap": 0.021,
+   "max_gap": 0.021,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 0.0,
+   "max_crossfall_pct": 0.0
+  },
+  "TOWPATH_E4": {
+   "kind": "field",
+   "samples": 2550,
+   "min_gap": 0.022,
+   "max_gap": 0.024,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 0.7,
+   "max_crossfall_pct": 0.1
+  },
+  "TOWPATH_E5": {
+   "kind": "field",
+   "samples": 5490,
+   "min_gap": 0.018,
+   "max_gap": 0.019,
+   "poke": 0,
+   "float_edges": 0,
+   "max_grade_pct": 0.6,
+   "max_crossfall_pct": 0.2
+  }
+ },
+ "road_overlaps": [],
+ "crossings": {
+  "C2": {
+   "top": [
+    -0.6,
+    -0.6
+   ],
+   "ends": {
+    "a": {
+     "step": 0.0,
+     "d_river": 27.99,
+     "road_gap_m": 0.0,
+     "road_z": -0.56
+    },
+    "b": {
+     "step": 0.0,
+     "d_river": 28.01,
+     "road_gap_m": 0.0,
+     "road_z": -0.56
+    }
+   },
+   "collision_top": -0.6
+  },
+  "C1": {
+   "top": [
+    0.0,
+    0.0
+   ],
+   "ends": {
+    "a": {
+     "step": 0.0,
+     "d_river": 26.7,
+     "road_gap_m": 0.0,
+     "road_z": 0.028
+    },
+    "b": {
+     "step": 0.0,
+     "d_river": 26.82,
+     "road_gap_m": 0.0,
+     "road_z": 0.028
+    }
+   },
+   "collision_top": 0.0
+  },
+  "O1": {
+   "top": [
+    2.117,
+    2.313
+   ],
+   "ends": {
+    "a": {
+     "step": 0.0,
+     "d_river": 287.83,
+     "road_gap_m": 0.0,
+     "road_z": 2.145
+    },
+    "b": {
+     "step": 0.0,
+     "d_river": 355.65,
+     "road_gap_m": 0.0,
+     "road_z": 2.341
+    }
+   },
+   "collision_top": 2.313
+  },
+  "C3": {
+   "top": [
+    -0.683,
+    -0.683
+   ],
+   "ends": {
+    "a": {
+     "step": 0.0,
+     "d_river": 27.0
+    },
+    "b": {
+     "step": 0.0,
+     "d_river": 26.99
+    }
+   },
+   "collision_top": -0.683
+  }
+ },
+ "deck_terrain": {
+  "C2": 0.0,
+  "C1": 0.0,
+  "O1": 0.01
+ },
+ "river": {
+  "edge_below_water": 0,
+  "edge_samples": 830,
+  "bed_above_water": 0
+ },
+ "kit": {
+  "X_+05_-01_Concrete": 4,
+  "X_+05_+00_Wood": 16,
+  "X_+05_+02_PConcreteDark": 20,
+  "X_+05_+02_PPanelBlue": 200,
+  "X_+06_+02_PGalv": 80,
+  "X_+06_+03_PDecal": 1,
+  "X_+07_+01_PDecal": 1,
+  "X_+08_+04_ConcreteDark": 176
+ },
+ "volumes_floating": 89,
+ "props": {
+  "floating": 34,
+  "buried": 0
+ },
+ "routes_blocked": {
+  "OLD_ROAD": 11,
+  "ESTATE_LINK": 0,
+  "SITE_TRACK_N": 0,
+  "FOREST_TRACK": 0,
+  "FARM_LANE": 0,
+  "CP_ACCESS": 0,
+  "PLANT_RD": 0,
+  "STORAGE_RD": 0,
+  "SUB_TRACK": 0,
+  "FIELD_LANE_W": 1,
+  "PYLON_LANE": 0,
+  "FP_SHELLS": 0,
+  "FP_NORTH": 0,
+  "FP_HUT": 11,
+  "FP_WEST": 0,
+  "FP_RIVERSIDE": 0,
+  "FP_NE": 0,
+  "FP_SE": 1,
+  "FP_WEST_WOODS": 0,
+  "FP_PLANTWOOD": 0,
+  "FD_FARM_WEIR": 0,
+  "FD_FARM_SOUTH": 1,
+  "FD_SOUTH_WOODS": 0,
+  "FD_WESTFIELDS": 1,
+  "FD_EMBANK": 0,
+  "FD_EAST": 0,
+  "FD_DIKE_E": 0,
+  "FD_DIKE_W": 0,
+  "FP_ESTATE_WEST": 0,
+  "FP_ESTATE_ROW": 0,
+  "TOWPATH_W0": 0,
+  "TOWPATH_W1": 0,
+  "TOWPATH_E2": 0,
+  "TOWPATH_E3": 0,
+  "TOWPATH_E4": 0,
+  "TOWPATH_E5": 2
+ },
+ "hedges_in_river": 0,
+ "v3_ground": {
+  "poke": 0,
+  "hang": 0
+ },
+ "highway": {
+  "samples": 12894,
+  "poke": 0,
+  "min_gap": 0.028
+ },
+ "slopes": {
+  "steep_samples": 729
+ },
+ "vegetation": {
+  "on_roads": 0,
+  "on_river": 0,
+  "in_volumes": 0
+ },
+ "edge": {
+  "clips": 4,
+  "border_points": 2416,
+  "gaps": 0
+ },
+ "issues": [
+  {
+   "kind": "kit_poke",
+   "x": 751.2,
+   "y": -17.3,
+   "value": 0.191,
+   "note": "Concrete: terrain 19.1 cm above a ground-level surface (1 samples)",
+   "sev": "fix"
+  },
+  {
+   "kind": "kit_poke",
+   "x": 696.8,
+   "y": 0.4,
+   "value": 0.133,
+   "note": "Concrete: terrain 13.3 cm above a ground-level surface (3 samples)",
+   "sev": "fix"
+  },
+  {
+   "kind": "kit_poke",
+   "x": 745.2,
+   "y": 20.5,
+   "value": 0.3,
+   "note": "Wood: terrain 30.0 cm above a ground-level surface (16 samples)",
+   "sev": "fix"
+  },
+  {
+   "kind": "kit_poke",
+   "x": 667.3,
+   "y": 335.9,
+   "value": 0.3,
+   "note": "PConcreteDark: terrain 30.0 cm above a ground-level surface (10 samples)",
+   "sev": "fix"
+  },
+  {
+   "kind": "kit_poke",
+   "x": 665.0,
+   "y": 346.0,
+   "value": 0.3,
+   "note": "PConcreteDark: terrain 30.0 cm above a ground-level surface (10 samples)",
+   "sev": "fix"
+  },
+  {
+   "kind": "kit_poke",
+   "x": 664.2,
+   "y": 332.9,
+   "value": 0.42,
+   "note": "PPanelBlue: terrain 42.0 cm above a ground-level surface (116 samples)",
+   "sev": "fix"
+  },
+  {
+   "kind": "kit_poke",
+   "x": 674.3,
+   "y": 333.1,
+   "value": 0.42,
+   "note": "PPanelBlue: terrain 42.0 cm above a ground-level surface (44 samples)",
+   "sev": "fix"
+  },
+  {
+   "kind": "kit_poke",
+   "x": 688.4,
+   "y": 335.0,
+   "value": 0.42,
+   "note": "PPanelBlue: terrain 42.0 cm above a ground-level surface (40 samples)",
+   "sev": "fix"
+  },
+  {
+   "kind": "kit_poke",
+   "x": 871.0,
+   "y": 324.9,
+   "value": 0.22,
+   "note": "PGalv: terrain 22.0 cm above a ground-level surface (40 samples)",
+   "sev": "fix"
+  },
+  {
+   "kind": "kit_poke",
+   "x": 871.0,
+   "y": 297.1,
+   "value": 0.22,
+   "note": "PGalv: terrain 22.0 cm above a ground-level surface (40 samples)",
+   "sev": "fix"
+  },
+  {
+   "kind": "kit_poke",
+   "x": 857.5,
+   "y": 401.0,
+   "value": 0.047,
+   "note": "PDecal: terrain 4.7 cm above a ground-level surface (1 samples)",
+   "sev": "fix"
+  },
+  {
+   "kind": "kit_poke",
+   "x": 905.0,
+   "y": 251.0,
+   "value": 0.065,
+   "note": "PDecal: terrain 6.5 cm above a ground-level surface (1 samples)",
+   "sev": "fix"
+  },
+  {
+   "kind": "kit_poke",
+   "x": 1134.0,
+   "y": 571.1,
+   "value": 0.426,
+   "note": "ConcreteDark: terrain 42.6 cm above a ground-level surface (19 samples)",
+   "sev": "fix"
+  },
+  {
+   "kind": "kit_poke",
+   "x": 1099.9,
+   "y": 551.9,
+   "value": 0.407,
+   "note": "ConcreteDark: terrain 40.7 cm above a ground-level surface (41 samples)",
+   "sev": "fix"
+  },
+  {
+   "kind": "kit_poke",
+   "x": 1111.6,
+   "y": 554.8,
+   "value": 0.022,
+   "note": "ConcreteDark: terrain 2.2 cm above a ground-level surface (49 samples)",
+   "sev": "fix"
+  },
+  {
+   "kind": "kit_poke",
+   "x": 1129.2,
+   "y": 556.9,
+   "value": 0.022,
+   "note": "ConcreteDark: terrain 2.2 cm above a ground-level surface (65 samples)",
+   "sev": "fix"
+  },
+  {
+   "kind": "kit_poke",
+   "x": 1141.1,
+   "y": 557.1,
+   "value": 0.019,
+   "note": "ConcreteDark: terrain 1.9 cm above a ground-level surface (2 samples)",
+   "sev": "minor"
+  },
+  {
+   "kind": "vol_float",
+   "x": 826.2,
+   "y": 1089.9,
+   "value": 0.403,
+   "note": "COL_hw_car_0: foot 40 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 836.4,
+   "y": 1064.3,
+   "value": 0.306,
+   "note": "COL_hw_car_1: foot 31 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 858.0,
+   "y": 1039.4,
+   "value": 0.261,
+   "note": "COL_hw_car_2: foot 26 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 866.4,
+   "y": 976.4,
+   "value": 0.326,
+   "note": "COL_hw_car_3: foot 33 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 869.7,
+   "y": 974.0,
+   "value": 0.273,
+   "note": "COL_hw_car_4: foot 27 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 889.7,
+   "y": 962.1,
+   "value": 0.275,
+   "note": "COL_hw_car_5: foot 28 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 894.4,
+   "y": 961.7,
+   "value": 0.278,
+   "note": "COL_hw_car_6: foot 28 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 901.5,
+   "y": 932.5,
+   "value": 0.28,
+   "note": "COL_hw_car_7: foot 28 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 905.6,
+   "y": 931.8,
+   "value": 0.281,
+   "note": "COL_hw_car_8: foot 28 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 898.3,
+   "y": 904.1,
+   "value": 0.28,
+   "note": "COL_hw_car_9: foot 28 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 932.8,
+   "y": 881.6,
+   "value": 0.347,
+   "note": "COL_hw_car_10: foot 35 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 938.4,
+   "y": 881.9,
+   "value": 0.294,
+   "note": "COL_hw_car_11: foot 29 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 950.6,
+   "y": 856.6,
+   "value": 0.355,
+   "note": "COL_hw_car_12: foot 35 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 966.8,
+   "y": 829.3,
+   "value": 0.419,
+   "note": "COL_hw_car_13: foot 42 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 977.9,
+   "y": 796.9,
+   "value": 0.426,
+   "note": "COL_hw_car_14: foot 43 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 991.7,
+   "y": 761.2,
+   "value": 0.425,
+   "note": "COL_hw_car_15: foot 43 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1016.2,
+   "y": 705.1,
+   "value": 0.654,
+   "note": "COL_hw_car_16: foot 65 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1020.3,
+   "y": 704.7,
+   "value": 0.343,
+   "note": "COL_hw_car_17: foot 34 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1048.1,
+   "y": 676.2,
+   "value": 0.255,
+   "note": "COL_hw_car_18: foot 26 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1052.4,
+   "y": 676.0,
+   "value": 0.254,
+   "note": "COL_hw_car_19: foot 25 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1099.6,
+   "y": 592.5,
+   "value": 0.269,
+   "note": "COL_hw_car_20: foot 27 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1118.5,
+   "y": 569.0,
+   "value": 0.273,
+   "note": "COL_hw_car_21: foot 27 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1133.1,
+   "y": 550.1,
+   "value": 0.272,
+   "note": "COL_hw_car_22: foot 27 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1139.8,
+   "y": 510.8,
+   "value": 0.268,
+   "note": "COL_hw_car_23: foot 27 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1150.0,
+   "y": 486.0,
+   "value": 0.267,
+   "note": "COL_hw_car_24: foot 27 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1172.7,
+   "y": 465.3,
+   "value": 0.262,
+   "note": "COL_hw_car_25: foot 26 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1172.7,
+   "y": 468.8,
+   "value": 0.264,
+   "note": "COL_hw_car_26: foot 26 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1204.3,
+   "y": 416.1,
+   "value": 0.254,
+   "note": "COL_hw_car_27: foot 25 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1226.2,
+   "y": 398.2,
+   "value": 0.3,
+   "note": "COL_hw_car_28: foot 30 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1248.8,
+   "y": 380.2,
+   "value": 0.255,
+   "note": "COL_hw_car_29: foot 25 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1281.1,
+   "y": 363.8,
+   "value": 0.26,
+   "note": "COL_hw_car_30: foot 26 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1281.1,
+   "y": 369.0,
+   "value": 0.261,
+   "note": "COL_hw_car_31: foot 26 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1070.9,
+   "y": 636.6,
+   "value": 0.307,
+   "note": "COL_lorry_cab: foot 31 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1068.6,
+   "y": 637.2,
+   "value": 0.522,
+   "note": "COL_lorry_trailer: foot 52 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 598.3,
+   "y": 313.9,
+   "value": 0.868,
+   "note": "COL_c3_gate_0: foot 87 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 605.3,
+   "y": 314.3,
+   "value": 1.151,
+   "note": "COL_c3_gate_2: foot 115 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 623.2,
+   "y": 315.5,
+   "value": 1.038,
+   "note": "COL_c3_gate_5: foot 104 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 629.2,
+   "y": 315.8,
+   "value": 0.206,
+   "note": "COL_c3_gate_6: foot 21 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 590.4,
+   "y": 314.6,
+   "value": 0.271,
+   "note": "COL_c3_hoist0: foot 27 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 698.4,
+   "y": -12.5,
+   "value": 0.902,
+   "note": "COL_sluice_bridge: foot 90 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 711.5,
+   "y": -10.0,
+   "value": 1.06,
+   "note": "COL_sluice_gate_0: foot 106 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 719.5,
+   "y": -9.2,
+   "value": 1.1,
+   "note": "COL_sluice_gate_1: foot 110 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 720.8,
+   "y": -9.0,
+   "value": 1.1,
+   "note": "COL_sluice_gate_2: foot 110 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 728.8,
+   "y": -7.9,
+   "value": 1.1,
+   "note": "COL_sluice_gate_3: foot 110 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 736.7,
+   "y": -6.8,
+   "value": 1.06,
+   "note": "COL_sluice_gate_4: foot 106 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 442.5,
+   "y": 140.8,
+   "value": 0.4,
+   "note": "COL_field_vehicle_108: foot 40 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 953.5,
+   "y": 555.5,
+   "value": 0.414,
+   "note": "COL_field_vehicle_116: foot 41 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1072.3,
+   "y": 561.4,
+   "value": 0.291,
+   "note": "COL_field_vehicle_117: foot 29 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 673.3,
+   "y": 334.3,
+   "value": 0.77,
+   "note": "COL_ph_pump2: foot 77 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 678.3,
+   "y": 334.3,
+   "value": 0.77,
+   "note": "COL_ph_pump3: foot 77 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 719.5,
+   "y": 361.0,
+   "value": 0.6,
+   "note": "COL_P1_drive: foot 60 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 719.5,
+   "y": 293.0,
+   "value": 0.6,
+   "note": "COL_P2_drive: foot 60 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 777.5,
+   "y": 279.0,
+   "value": 0.6,
+   "note": "COL_S1_drive: foot 60 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 823.5,
+   "y": 279.0,
+   "value": 0.6,
+   "note": "COL_S2_drive: foot 60 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 871.4,
+   "y": 324.7,
+   "value": 1.2,
+   "note": "COL_DG1_sludge_main: foot 120 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 871.4,
+   "y": 296.7,
+   "value": 1.2,
+   "note": "COL_DG2_sludge_main: foot 120 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 853.9,
+   "y": 196.8,
+   "value": 0.15,
+   "note": "COL_ps_col: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 859.9,
+   "y": 196.8,
+   "value": 0.15,
+   "note": "COL_ps_col_2: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 865.9,
+   "y": 196.8,
+   "value": 0.15,
+   "note": "COL_ps_col_3: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 870.9,
+   "y": 196.8,
+   "value": 0.15,
+   "note": "COL_ps_col_4: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 853.9,
+   "y": 228.8,
+   "value": 0.15,
+   "note": "COL_ps_col_13: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 853.9,
+   "y": 222.8,
+   "value": 0.15,
+   "note": "COL_ps_col_14: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 853.9,
+   "y": 216.8,
+   "value": 0.15,
+   "note": "COL_ps_col_15: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 853.9,
+   "y": 210.8,
+   "value": 0.15,
+   "note": "COL_ps_col_16: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 853.9,
+   "y": 204.8,
+   "value": 0.15,
+   "note": "COL_ps_col_17: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 853.9,
+   "y": 198.8,
+   "value": 0.15,
+   "note": "COL_ps_col_18: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 870.9,
+   "y": 196.8,
+   "value": 0.15,
+   "note": "COL_ws_col: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 876.9,
+   "y": 196.8,
+   "value": 0.15,
+   "note": "COL_ws_col_2: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 882.9,
+   "y": 196.8,
+   "value": 0.15,
+   "note": "COL_ws_col_3: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 887.9,
+   "y": 196.8,
+   "value": 0.15,
+   "note": "COL_ws_col_4: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 641.0,
+   "y": 269.5,
+   "value": 0.523,
+   "note": "COL_of_headwall_a: foot 52 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 794.5,
+   "y": 247.2,
+   "value": 0.4,
+   "note": "COL_plant_tanker: foot 40 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 848.5,
+   "y": 633.1,
+   "value": 0.17,
+   "note": "COL_cp_ew_stack0: foot 17 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 852.5,
+   "y": 632.2,
+   "value": 0.17,
+   "note": "COL_cp_ew_stack1: foot 17 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 861.0,
+   "y": 632.8,
+   "value": 0.17,
+   "note": "COL_cp_ew_stack2: foot 17 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 864.5,
+   "y": 632.4,
+   "value": 0.17,
+   "note": "COL_cp_ew_stack3: foot 17 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 900.5,
+   "y": 612.3,
+   "value": 0.25,
+   "note": "COL_cp_compactor_box: foot 25 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1096.9,
+   "y": 812.6,
+   "value": 0.5,
+   "note": "COL_st_R1E03_ajar: foot 50 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1109.0,
+   "y": 864.1,
+   "value": 0.5,
+   "note": "COL_st_R2W19_ajar: foot 50 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1136.9,
+   "y": 851.2,
+   "value": 0.5,
+   "note": "COL_st_R3E15_ajar: foot 50 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1149.0,
+   "y": 809.3,
+   "value": 0.5,
+   "note": "COL_st_R4W02_ajar: foot 50 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1176.9,
+   "y": 841.5,
+   "value": 0.5,
+   "note": "COL_st_R5E12_ajar: foot 50 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 1189.3,
+   "y": 807.6,
+   "value": 1.05,
+   "note": "COL_st_blk_hallstair: foot 105 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 151.8,
+   "y": 689.9,
+   "value": 0.15,
+   "note": "COL_fill_mg_shed_col_3: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 157.8,
+   "y": 689.9,
+   "value": 0.15,
+   "note": "COL_fill_mg_shed_col_4: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 159.8,
+   "y": 689.9,
+   "value": 0.15,
+   "note": "COL_fill_mg_shed_col_5: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 154.2,
+   "y": 700.1,
+   "value": 0.15,
+   "note": "COL_fill_mg_shed_col_8: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 141.8,
+   "y": 700.1,
+   "value": 0.147,
+   "note": "COL_fill_mg_shed_col_10: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "vol_float",
+   "x": 139.8,
+   "y": 699.9,
+   "value": 0.149,
+   "note": "COL_fill_mg_shed_col_11: foot 15 cm above the ground at a corner, nothing under it",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 644.0,
+   "y": 314.0,
+   "value": 0.153,
+   "note": "ammo_box (plant_ammo_box_11) 15 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 650.6,
+   "y": 351.6,
+   "value": 0.173,
+   "note": "timber_pallet (plant_timber_pallet_d01) 17 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 650.6,
+   "y": 351.6,
+   "value": 0.343,
+   "note": "timber_pallet (plant_timber_pallet_d02) 34 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 851.0,
+   "y": 222.0,
+   "value": 0.173,
+   "note": "pallet_empty (plant_pallet_empty_d02) 17 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 851.0,
+   "y": 222.0,
+   "value": 0.343,
+   "note": "pallet_empty (plant_pallet_empty_d03) 34 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 851.0,
+   "y": 222.0,
+   "value": 0.513,
+   "note": "pallet_empty (plant_pallet_empty_d04) 51 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 851.0,
+   "y": 225.6,
+   "value": 0.173,
+   "note": "timber_pallet (plant_timber_pallet_d04) 17 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 831.5,
+   "y": 651.5,
+   "value": 0.172,
+   "note": "pallet_empty (cp_pallet_empty_d07) 17 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 873.0,
+   "y": 651.8,
+   "value": 0.172,
+   "note": "timber_pallet (cp_timber_pallet_d01) 17 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 831.5,
+   "y": 651.5,
+   "value": 0.342,
+   "note": "pallet_empty (cp_pallet_empty_d08) 34 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 873.0,
+   "y": 651.8,
+   "value": 0.342,
+   "note": "timber_pallet (cp_timber_pallet_d02) 34 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 831.5,
+   "y": 651.5,
+   "value": 0.512,
+   "note": "pallet_empty (cp_pallet_empty_d09) 51 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 873.0,
+   "y": 651.8,
+   "value": 0.512,
+   "note": "timber_pallet (cp_timber_pallet_d03) 51 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 1132.6,
+   "y": 854.8,
+   "value": 0.182,
+   "note": "ammo_crate (storage_ammo_crate_d00) 18 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 1132.6,
+   "y": 855.7,
+   "value": 0.182,
+   "note": "ammo_crate (storage_ammo_crate_d01) 18 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 1132.6,
+   "y": 856.6,
+   "value": 0.782,
+   "note": "box_medium (storage_box_medium_d05) 78 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 1132.6,
+   "y": 855.4,
+   "value": 0.782,
+   "note": "jerry_cans (storage_jerry_cans_d01) 78 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 1121.7,
+   "y": 771.4,
+   "value": 0.982,
+   "note": "office_pc (storage_office_pc_d00) 98 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 1121.4,
+   "y": 765.2,
+   "value": 0.902,
+   "note": "office_pc (storage_office_pc_d01) 90 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 1122.3,
+   "y": 765.2,
+   "value": 0.902,
+   "note": "office_pc (storage_office_pc_d02) 90 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 728.5,
+   "y": 562.0,
+   "value": 0.713,
+   "note": "duffel_bag (fill_duffel_bag_00) 71 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 700.1,
+   "y": 575.6,
+   "value": 0.15,
+   "note": "gang_box (fill_gang_box_03) 15 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 754.8,
+   "y": 579.0,
+   "value": 0.7,
+   "note": "first_aid_cabinet (fill_first_aid_cabinet_05) 70 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 722.0,
+   "y": 627.5,
+   "value": 0.696,
+   "note": "cool_box (fill_cool_box_06) 70 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 1020.5,
+   "y": 431.7,
+   "value": 0.713,
+   "note": "duffel_bag (fill_duffel_bag_10) 71 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 366.4,
+   "y": 101.5,
+   "value": 0.734,
+   "note": "duffel_bag (fill_duffel_bag_18) 73 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 978.0,
+   "y": 642.6,
+   "value": 0.697,
+   "note": "cool_box (fill_cool_box_21) 70 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 150.0,
+   "y": 698.4,
+   "value": 0.847,
+   "note": "cool_box (fill_cool_box_26) 85 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 762.8,
+   "y": 947.0,
+   "value": 0.096,
+   "note": "filing_cabinet_2 (fill_filing_cabinet_2_32) 10 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 734.2,
+   "y": 946.5,
+   "value": 0.717,
+   "note": "duffel_bag (fill_duffel_bag_33) 72 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 1008.0,
+   "y": 626.0,
+   "value": 0.317,
+   "note": "sedan_car_slate (fill_sedan_car_slate_d00) 32 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 206.6,
+   "y": 649.0,
+   "value": 0.305,
+   "note": "plant_pots (fill_plant_pots_d00) 30 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 276.6,
+   "y": 504.7,
+   "value": 0.685,
+   "note": "box_medium_open (fill_box_medium_open_d01) 69 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "prop_float",
+   "x": 279.4,
+   "y": 504.7,
+   "value": 0.779,
+   "note": "box_medium_open (fill_box_medium_open_d02) 78 cm above the ground",
+   "sev": "check"
+  },
+  {
+   "kind": "route_planned",
+   "x": 953.9,
+   "y": 555.6,
+   "value": 0.0,
+   "note": "OLD_ROAD meets COL_field_vehicle_116 (planned: a set piece or a POI's own wall)",
+   "sev": "check"
+  },
+  {
+   "kind": "route_planned",
+   "x": 1093.8,
+   "y": 558.6,
+   "value": 0.0,
+   "note": "OLD_ROAD meets COL_u1_pillar_576 (planned: a set piece or a POI's own wall)",
+   "sev": "check"
+  },
+  {
+   "kind": "route_planned",
+   "x": 1101.7,
+   "y": 559.8,
+   "value": 0.0,
+   "note": "OLD_ROAD meets COL_u1_pillar_580 (planned: a set piece or a POI's own wall)",
+   "sev": "check"
+  },
+  {
+   "kind": "route_planned",
+   "x": 1109.6,
+   "y": 561.1,
+   "value": 0.0,
+   "note": "OLD_ROAD meets COL_u1_pillar_584 (planned: a set piece or a POI's own wall)",
+   "sev": "check"
+  },
+  {
+   "kind": "route_planned",
+   "x": 1117.5,
+   "y": 562.2,
+   "value": 0.0,
+   "note": "OLD_ROAD meets COL_u1_pillar_588 (planned: a set piece or a POI's own wall)",
+   "sev": "check"
+  },
+  {
+   "kind": "route_planned",
+   "x": 1125.5,
+   "y": 563.0,
+   "value": 0.0,
+   "note": "OLD_ROAD meets COL_u1_pillar_592 (planned: a set piece or a POI's own wall)",
+   "sev": "check"
+  },
+  {
+   "kind": "route_planned",
+   "x": 1133.4,
+   "y": 563.8,
+   "value": 0.0,
+   "note": "OLD_ROAD meets COL_u1_pillar_596 (planned: a set piece or a POI's own wall)",
+   "sev": "check"
+  },
+  {
+   "kind": "route_planned",
+   "x": 150.0,
+   "y": 700.0,
+   "value": 0.0,
+   "note": "FIELD_LANE_W meets COL_fill_mg_shed_north_0 (planned: a set piece or a POI's own wall)",
+   "sev": "check"
+  },
+  {
+   "kind": "route_planned",
+   "x": 264.9,
+   "y": 975.0,
+   "value": 0.0,
+   "note": "FP_HUT meets COL_hut_bldg_37 (planned: a set piece or a POI's own wall)",
+   "sev": "check"
+  },
+  {
+   "kind": "route_planned",
+   "x": 258.0,
+   "y": 976.1,
+   "value": 0.0,
+   "note": "FP_HUT meets COL_hut_bldg_37 (planned: a set piece or a POI's own wall)",
+   "sev": "check"
+  },
+  {
+   "kind": "route_planned",
+   "x": 1113.0,
+   "y": 193.0,
+   "value": 0.0,
+   "note": "FP_SE meets COL_substation_fence_3_0 (planned: a set piece or a POI's own wall)",
+   "sev": "check"
+  },
+  {
+   "kind": "route_planned",
+   "x": 309.5,
+   "y": 144.8,
+   "value": 0.0,
+   "note": "FD_FARM_SOUTH meets COL_pylon_5_leg_0 (planned: a set piece or a POI's own wall)",
+   "sev": "check"
+  },
+  {
+   "kind": "route_planned",
+   "x": 150.0,
+   "y": 700.0,
+   "value": 0.0,
+   "note": "FD_WESTFIELDS meets COL_fill_mg_shed_north_0 (planned: a set piece or a POI's own wall)",
+   "sev": "check"
+  },
+  {
+   "kind": "route_planned",
+   "x": 643.4,
+   "y": 329.4,
+   "value": 0.0,
+   "note": "TOWPATH_E5 meets COL_gh_controls (planned: a set piece or a POI's own wall)",
+   "sev": "check"
+  },
+  {
+   "kind": "route_planned",
+   "x": 745.9,
+   "y": 41.9,
+   "value": 0.0,
+   "note": "TOWPATH_E5 meets COL_sluice_bldg_103 (planned: a set piece or a POI's own wall)",
+   "sev": "check"
+  },
+  {
+   "kind": "steep",
+   "x": 1096.0,
+   "y": 565.0,
+   "value": 76.66,
+   "note": "terrain 77 deg (131 samples)",
+   "sev": "check"
+  },
+  {
+   "kind": "steep",
+   "x": 1125.0,
+   "y": 569.0,
+   "value": 76.568,
+   "note": "terrain 77 deg (96 samples)",
+   "sev": "check"
+  },
+  {
+   "kind": "steep",
+   "x": 748.0,
+   "y": 0.0,
+   "value": 72.071,
+   "note": "terrain 72 deg (11 samples)",
+   "sev": "check"
+  },
+  {
+   "kind": "steep",
+   "x": 697.0,
+   "y": 2.0,
+   "value": 68.965,
+   "note": "terrain 69 deg (12 samples)",
+   "sev": "check"
+  },
+  {
+   "kind": "steep",
+   "x": 753.0,
+   "y": 374.0,
+   "value": 66.802,
+   "note": "terrain 67 deg (99 samples)",
+   "sev": "check"
+  },
+  {
+   "kind": "steep",
+   "x": 817.0,
+   "y": 374.0,
+   "value": 66.802,
+   "note": "terrain 67 deg (99 samples)",
+   "sev": "check"
+  },
+  {
+   "kind": "steep",
+   "x": 753.0,
+   "y": 320.0,
+   "value": 66.802,
+   "note": "terrain 67 deg (99 samples)",
+   "sev": "check"
+  },
+  {
+   "kind": "steep",
+   "x": 817.0,
+   "y": 320.0,
+   "value": 66.802,
+   "note": "terrain 67 deg (99 samples)",
+   "sev": "check"
+  },
+  {
+   "kind": "steep",
+   "x": 792.0,
+   "y": 374.0,
+   "value": 58.782,
+   "note": "terrain 59 deg (30 samples)",
+   "sev": "check"
+  },
+  {
+   "kind": "steep",
+   "x": 792.0,
+   "y": 320.0,
+   "value": 58.782,
+   "note": "terrain 59 deg (30 samples)",
+   "sev": "check"
+  },
+  {
+   "kind": "steep",
+   "x": 818.0,
+   "y": 349.0,
+   "value": 58.782,
+   "note": "terrain 59 deg (10 samples)",
+   "sev": "check"
+  },
+  {
+   "kind": "steep",
+   "x": 753.0,
+   "y": 349.0,
+   "value": 58.782,
+   "note": "terrain 59 deg (10 samples)",
+   "sev": "check"
+  },
+  {
+   "kind": "steep",
+   "x": 1148.0,
+   "y": 559.0,
+   "value": 54.057,
+   "note": "terrain 54 deg (2 samples)",
+   "sev": "check"
+  },
+  {
+   "kind": "steep",
+   "x": 644.0,
+   "y": 272.0,
+   "value": 49.177,
+   "note": "terrain 49 deg (1 samples)",
+   "sev": "check"
+  }
+ ],
+ "counts": {
+  "kit_poke": 17,
+  "vol_float": 89,
+  "prop_float": 34,
+  "route_planned": 15,
+  "steep": 14
+ }
+}
