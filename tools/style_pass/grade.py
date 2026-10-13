@@ -408,7 +408,8 @@ def main():
         wanted = {img for _, img, _ in planned} | {'maps/wervik/ground_arrays/albedo_array.png'}
         wanted |= {f'maps/wervik/textures/{n}.png' for n in sets.WERVIK_REBUILT}
         fams = {'wervik', 'wervik_ground', 'worksite', 'extraction'} if a.family == 'all' else {a.family}
-        for img in [i for i, e in log.items() if e['family'] in fams and i not in wanted]:
+        for img in [i for i, e in log.items() if e['family'] in fams and i not in wanted
+                    and i.split('/')[-1].rsplit('.', 1)[0] not in sets.OWNED_ELSEWHERE]:
             stale = sets.ASSETS / log[img]['vibrant']
             if stale.is_file() and stale.parent.name.endswith('_vibrant'):
                 stale.unlink()
