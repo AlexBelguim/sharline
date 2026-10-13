@@ -34,12 +34,13 @@ const GENERATOR: &str = "cd game && cargo run -p vetf_sim --example make_minimap
 const MAX_PX: u32 = 4096;
 
 /// Every map the host can pick (`val_etf` `menu/host.rs` `MAPS`), with its pixels per metre and border.
-const MAPS: [(&str, f32, f32); 5] = [
+const MAPS: [(&str, f32, f32); 6] = [
     ("showhome", 6.0, 8.0),
     ("showhome_v3", 6.0, 24.0),
     ("showhome_full", 4.0, 20.0),
     ("extraction", 1.5, 40.0),
     ("range", 4.0, 10.0),
+    ("fjord_range", 3.0, 10.0),
 ];
 
 fn main() -> ExitCode {
@@ -125,9 +126,13 @@ fn draw(
             let scene = source::level_scene(&level, None, vec![]);
             source::generate(id, &scene, style, around(scene.playable, border), ppm, MAX_PX, GENERATOR)
         }
-        "range" => {
-            let level = maps::range();
-            let pois = maps::range::range_areas()
+        "range" | "fjord_range" => {
+            let (level, areas) = if id == "range" {
+                (maps::range(), maps::range::range_areas())
+            } else {
+                (maps::fjord_range(), maps::fjord_range::fjord_areas())
+            };
+            let pois = areas
                 .into_iter()
                 .map(|(name, at)| Poi {
                     id: name.replace(' ', "_"),

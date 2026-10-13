@@ -53,6 +53,10 @@
         TeamB: Pavement,
         Gravel: Soil,
         Ground: Soil,
+        // the fjord range: interim kinds until snow and ice have their own (DIRECTION_LOG 36)
+        Snow: Soil,
+        Ice: Pavement,
+        Rock: Plaster,
     },
     // Showhome's art kit (src/impacts/kit_surface.rs): what the kit surface a shot hit is made of, by glTF material
     // name, and its average albedo (sRGB, the texture's mean in linear light times the material's colour; the
@@ -205,6 +209,9 @@
         Paving: (175, 162, 154),
         Gravel: (173, 153, 137),
         Ground: (126, 140, 58),
+        Snow: (214, 226, 240),
+        Ice: (150, 205, 228),
+        Rock: (70, 78, 92),
     },
     // From afar (when a mark is about 24 px on screen, mip 3 of the atlas, and smaller) each mip of a mark is
     // darker by darken_per_mip (up to darken_max, linear) and more opaque by alpha_per_mip, so holes stay readable

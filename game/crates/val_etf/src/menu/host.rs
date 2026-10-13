@@ -723,7 +723,7 @@ fn create_help(data: &vetf_sim::GameData, mode: MatchMode) -> String {
 /// What CREATE LOBBY starts: the range, a variant's own line, or the mode's rules.
 fn create_help_for(data: &vetf_sim::GameData, reg: &MapRegistry, map: &str, mode: &str) -> String {
     match reg.mode(mode) {
-        _ if map.eq_ignore_ascii_case("range") => "Gun range · practice and targets.".into(),
+        _ if vetf_sim::maps::is_gun_range(map) => "Gun range · practice and targets.".into(),
         Some(m) if m.mode == MatchMode::Range => "Gun range · practice and targets.".into(),
         Some(m) if m.variant != Variant::Standard && !m.blurb.is_empty() => m.blurb.clone(),
         Some(m) => create_help(data, m.mode),

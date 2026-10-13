@@ -67,6 +67,12 @@ pub enum Look {
     /// Fibre-cement cladding in the west (Sage) and east (Clay) house colours.
     CladSage,
     CladClay,
+    /// Packed snow (the fjord range's ground, berms and drifts).
+    Snow,
+    /// Shore and puddle ice.
+    Ice,
+    /// Bare granite (the fjord range's cliffs and the tunnel).
+    Rock,
     /// Not drawn (player clips, invisible bounds).
     Invisible,
 }

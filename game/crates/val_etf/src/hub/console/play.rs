@@ -796,8 +796,10 @@ mod tests {
         pick.apply(&reg, &mut host);
         assert_eq!((host.map.as_str(), host.mode), ("showhome_v3", vetf_net::MatchMode::Tdm), "SKYSHOT is a TDM");
         assert!(pick.launchable(&reg));
+        // The ice moon holds the fjord range (DIRECTION_LOG 35, 36): the range mode only.
         pick.pick_body(&reg, "ice_moon");
-        assert!(pick.map.is_empty() && !pick.launchable(&reg), "nothing on the ice moon yet");
+        assert_eq!((pick.map.as_str(), pick.mode.as_str()), ("fjord_range", "range"));
+        assert!(pick.launchable(&reg));
     }
 
     /// The planet's first map is EXTRACTION; WERVIK (TEST) shows but cannot be hosted until its files are in.

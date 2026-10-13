@@ -200,7 +200,7 @@ pub fn ffa_create_help(score_limit: u32) -> String {
 pub fn mode_map_label(map: &str, mode: Option<vetf_net::MatchMode>) -> String {
     use vetf_net::MatchMode;
     let map = map.to_ascii_lowercase();
-    if map == "range" || mode == Some(MatchMode::Range) {
+    if vetf_sim::maps::is_gun_range(&map) || mode == Some(MatchMode::Range) {
         return "Gun range".into();
     }
     let name = if crate::showhome_v3::is_v3(&map) || crate::showhome_v3::is_wervik(&map) {

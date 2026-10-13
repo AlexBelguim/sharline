@@ -252,9 +252,10 @@ pub(crate) struct PendingClaims(Vec<PendingClaim>);
 /// Seconds between the end of a match and the next one.
 const INTERMISSION_S: f32 = 8.0;
 
-/// The mode a game on `map` plays: the gun range is always the range, whatever HOST GAME's mode says.
+/// The mode a game on `map` plays: a gun range (The Yard, the fjord range) is always the range, whatever HOST GAME's
+/// mode says.
 pub fn mode_for_map(map: &str, mode: MatchMode) -> MatchMode {
-    if map.eq_ignore_ascii_case("range") { MatchMode::Range } else { mode }
+    if vetf_sim::maps::is_gun_range(map) { MatchMode::Range } else { mode }
 }
 
 /// The match entity. A deathmatch (team or free-for-all) starts in the lobby unless `lobby` is false
@@ -354,7 +355,7 @@ pub(crate) fn on_link_connected(
         .next()
         .map(|m| m.mode)
         .or(hosted.map(|h| h.mode))
-        .unwrap_or(if level.name.eq_ignore_ascii_case("range") { MatchMode::Range } else { MatchMode::Tdm });
+        .unwrap_or(if vetf_sim::maps::is_gun_range(&level.name) { MatchMode::Range } else { MatchMode::Tdm });
     let taken: Vec<(Entity, crate::bots::Seat)> = players
         .iter()
         .map(|(e, i, .., bot)| (e, crate::bots::Seat { team: i.team, bot: bot.map(|b| b.added) }))

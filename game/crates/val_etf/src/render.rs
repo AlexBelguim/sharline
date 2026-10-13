@@ -335,6 +335,9 @@ pub(crate) fn look_color(look: Look) -> (Color, f32) {
         Look::Gravel => Color::srgb_u8(173, 153, 137),
         Look::CladSage => Color::srgb_u8(145, 153, 114),
         Look::CladClay => Color::srgb_u8(207, 134, 96),
+        Look::Snow => Color::srgb_u8(214, 226, 240),
+        Look::Ice => Color::srgb_u8(150, 205, 228),
+        Look::Rock => Color::srgb_u8(70, 78, 92),
         Look::Invisible => Color::NONE,
     };
     let rough = match look {

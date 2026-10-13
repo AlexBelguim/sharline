@@ -409,6 +409,7 @@
     ambience: {
         "showhome": "ambient/showhome_loop",
         "range": "ambient/range_loop",
+        "fjord_range": "ambient/range_loop",
     },
 
     // The shield tink's pitch per halo tier of the arc that was hit, T1..T4 (about two semitones a tier).

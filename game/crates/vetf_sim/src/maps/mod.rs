@@ -6,11 +6,13 @@
 //! `(x0, z0, -y1)..(x1, z1, -y0)`.
 
 pub mod extraction;
+pub mod fjord_range;
 pub mod range;
 pub mod showhome;
 pub mod showhome_v3;
 pub mod wervik;
 
+pub use fjord_range::fjord_range;
 pub use range::{RangeTarget, RangeTargetKind, range, range_targets};
 pub use showhome::showhome;
 
@@ -18,13 +20,19 @@ use crate::level::Level;
 use crate::movement::collision::{Brush, BrushKind, CollisionWorld, Look};
 use glam::Vec3;
 
-/// Builds a level by name: "showhome" or "range" (any case).
+/// Builds a level by name: "showhome", "range" (The Yard) or "fjord_range", any case.
 pub fn by_name(name: &str) -> Option<Level> {
     match name.trim().to_ascii_lowercase().as_str() {
         "showhome" => Some(showhome()),
         "range" => Some(range()),
+        "fjord_range" => Some(fjord_range()),
         _ => None,
     }
+}
+
+/// Whether a map is a gun range (it plays the RANGE mode, with no lobby): The Yard or the fjord range.
+pub fn is_gun_range(name: &str) -> bool {
+    matches!(name.trim().to_ascii_lowercase().as_str(), "range" | "fjord_range")
 }
 
 /// Lengths below this (metres) are treated as zero when cutting walls and floors.

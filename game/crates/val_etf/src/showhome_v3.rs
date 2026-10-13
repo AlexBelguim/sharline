@@ -65,6 +65,8 @@ pub fn map_title(name: &str) -> &str {
         "Showhome v3 Core"
     } else if name.eq_ignore_ascii_case("showhome") {
         "Showhome"
+    } else if name.eq_ignore_ascii_case(vetf_sim::maps::fjord_range::MAP_ID) {
+        "Fjord range"
     } else if name.eq_ignore_ascii_case("range") {
         "Gun range"
     } else {

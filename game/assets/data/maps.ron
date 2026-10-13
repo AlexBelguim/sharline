@@ -32,7 +32,7 @@
         ),
         (
             id: "ice_moon", name: "Ice moon",
-            blurb: "Kept for a future team map.",
+            blurb: "Fjords under polar night. The fjord range: lanes to 500 m, the arena, side rooms, the course.",
             orbit: 2.0, angle_deg: 95.0, size: 0.38, color: 0xDDE9F2, color2: 0x7CCBE6,
         ),
         (
@@ -107,6 +107,12 @@
             id: "range", name: "Gun range", body: "range_moon", thumbnail: "ui/maps/range.jpg",
             modes: ["range"], max_players: 10,
             blurb: "The Yard: eight lanes, the aim lab, the movement course and the recoil lab.",
+        ),
+        // The fjord range on the ice moon at polar night (DIRECTION_LOG 35, 36; design/maps/range/FJORD_RANGE.md).
+        (
+            id: "fjord_range", name: "Fjord range", body: "ice_moon", thumbnail: "ui/maps/fjord_range.jpg",
+            modes: ["range"], max_players: 10, tag: Some("NEW"),
+            blurb: "Polar night by a fjord: eight lanes to 300 m, a tunnel to 500 m, the arena, four drill rooms, the grenade yard and the course.",
         ),
     ],
 )
