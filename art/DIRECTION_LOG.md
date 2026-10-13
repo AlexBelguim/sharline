@@ -545,3 +545,5 @@
       pairing code over an encrypted link, plus a password-encrypted backup file. **Delete my data** wipes everything on
       the device and asks every friend's game to forget the player (best effort, and the page says so). **Stay
       serverless.** An account page shows the player all their data.
+    - **The launcher's own look (later the same day):** "dont use same art in launcher like in game pls". The launcher
+      gets its own visual identity and art; it does not reuse the game's menu art.
