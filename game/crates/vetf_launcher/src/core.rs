@@ -513,6 +513,8 @@ impl Core {
         if dir.join("assets").join("data").join("rules.ron").is_file() {
             cmd.env("VETF_ASSETS", dir.join("assets"));
         }
+        // The game's version line shows this release (releases from before `version.txt` too).
+        cmd.env(stage::VERSION_ENV, v.as_str());
         // The game's console output goes to game.log (handy for crash reports) instead of a console window.
         if let Ok(log) = std::fs::File::create(store.root().join("game.log"))
             && let Ok(err) = log.try_clone()
@@ -1027,7 +1029,7 @@ impl Inner {
             let store = &me.store;
             let staging = store.begin_staging(&v)?;
             let log = |line: String| me.log(line);
-            let files = stage::stage_release(&req.game_exe, &req.assets_dir, &staging, &log)?;
+            let files = stage::stage_release(&req.game_exe, &req.assets_dir, &staging, v.as_str(), &log)?;
             let launcher = match &req.launcher_exe {
                 Some(exe) => me.stage_launcher(exe, &secret)?,
                 None => None,
