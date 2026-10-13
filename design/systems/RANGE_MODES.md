@@ -140,6 +140,9 @@ EXACT setting stays the only exception, and it is the HUD's, not the range's.)
     says what F does (`[F]  START`, `[F]  DISTANCE +`). An option stepped is the station's for everyone to see (the
     host sets it; not while a run is on).
   - F on ALL OPTIONS, or on the console anywhere off its items, opens the full station menu.
+  - Look-dev renders (Blender, the same parts and sizes, a mock of the screen): `range_console/console_three_quarter.jpg`
+    (on a bench and on its stand) and `range_console/console_shooter_view.jpg` (from the shooter's mark), made by
+    `range_console/render_console.py`.
 - The full menu: DRILL, DISTANCE (bands, or CUSTOM with MIN and MAX steppers), BEHAVIOUR, DIFFICULTY, ROUND size,
   ARMOR (Player-rule drills), the drill's gun (USE MAKO / USE WARDEN, on by default), then **START**, **STOP**,
   **RESET**. Mouse only; Esc closes it. The mouse wheel never switches weapons (DIRECTION_LOG, DESIGN_DELTAS 80).

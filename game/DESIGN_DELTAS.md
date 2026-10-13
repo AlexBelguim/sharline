@@ -3101,5 +3101,6 @@ in the fjord's style). Code: `vetf_sim::drill` (`console`, `run`), `val_etf/src/
     host's stop the client sets the main range up and takes it over.
 - **Not verified:** nothing ran in a window (the user playtests). The console's look in the game, its screen's text
   sizes, the board's numbers at their distance, the crosshair-on-screen feel and the plinth on the bench are untested
-  by eye; a Blender look-dev render of the console (the same parts and sizes, a mock of its screen) is the closest.
+  by eye; a Blender look-dev render of the console (the same parts and sizes, a mock of its screen) is the closest:
+  `design/systems/range_console/console_three_quarter.jpg` and `console_shooter_view.jpg`.
   The consoles have no collision.
