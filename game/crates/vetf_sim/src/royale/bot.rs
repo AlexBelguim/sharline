@@ -44,6 +44,8 @@ pub struct BotsSpec {
     /// In a fight it keeps about this far from its target, strafing, and changes side every `strafe_s`.
     pub fight_range_m: f32,
     pub strafe_s: f32,
+    /// A bot picks its landing this far (at most, each way) from a random loot spot.
+    pub land_near_loot_m: f32,
     /// What a bot finds at its loot places, by visit (the first visit's, the second's, ...; the last repeats).
     pub finds: Vec<BotFind>,
 }

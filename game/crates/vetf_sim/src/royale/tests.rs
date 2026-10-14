@@ -58,3 +58,57 @@ fn the_mode_has_its_rules() {
     );
     assert!(!d.rules.minimap.get(crate::minimap::Profile::Br).extracts, "no extracts in a battle royale");
 }
+
+/// The battle royale's boxes roll as their odds say (DIRECTION_LOG 40, 41): many rolls of each `br_*` box; every pull
+/// is a real item of its type; no box ever gives gauze (no SEALANT in the battle royale); the medical box gives each
+/// heal near its listed share; the high-tier case rolls Epic or better far more often than the supply crate; every box
+/// the plan places exists.
+#[test]
+fn the_battle_royale_boxes_roll_as_their_odds_say() {
+    use crate::loot::LootItem;
+    use crate::loot::boxes::{ItemType, Rarity};
+    let d = GameData::embedded();
+    let f = RoyaleFile::embedded();
+    for kind in f.loot.box_types() {
+        assert!(d.boxes.boxes.contains_key(kind), "the plan places {kind}, a box loot_boxes.ron has");
+    }
+    let n = 4000;
+    let mut heals = std::collections::BTreeMap::<String, u32>::new();
+    for id in d.boxes.boxes.keys().filter(|k| k.starts_with("br_")) {
+        let b = &d.boxes.boxes[id];
+        for i in 0..n {
+            let pulls = d.boxes.roll(id, 40, &format!("{id}_{i}"), 0.0);
+            assert!((b.pulls.0 as usize..=b.pulls.1 as usize).contains(&pulls.len()), "{id}: {} pulls", pulls.len());
+            for p in &pulls {
+                assert_eq!(ItemType::of(&p.rolled.item, &d), Some(p.kind), "{id}");
+                assert!(p.rolled.item != LootItem::Heal("gauze".into()), "{id} gave gauze");
+                if id == "br_medical"
+                    && let LootItem::Heal(h) = &p.rolled.item
+                {
+                    *heals.entry(h.clone()).or_default() += 1;
+                }
+            }
+        }
+    }
+    // The medical box: REPAIR PATCH most, then SHIELD PATCH, REPAIR KIT, SHIELD CELL rarest (its listed odds:
+    // 47.0 / 33.9 / 13.9 / 5.25 %).
+    let total: u32 = heals.values().sum();
+    let share = |h: &str| heals.get(h).copied().unwrap_or(0) as f64 / total as f64;
+    for (h, want) in [("field_dressing", 0.470), ("arc_patch", 0.339), ("trauma_kit", 0.139), ("halo_cell", 0.0525)] {
+        assert!((share(h) - want).abs() < 0.03, "{h}: {:.3} vs {want}", share(h));
+    }
+    let good = |id: &str| {
+        let (mut hits, mut all) = (0, 0);
+        for i in 0..n {
+            for p in d.boxes.roll(id, 41, &format!("g{i}"), 0.0) {
+                all += 1;
+                if p.rarity >= Rarity::Epic {
+                    hits += 1;
+                }
+            }
+        }
+        hits as f64 / all as f64
+    };
+    let (cache, supply) = (good("br_cache"), good("br_supply"));
+    assert!(cache > supply * 2.5, "high-tier {cache:.3} vs supply {supply:.3}");
+}

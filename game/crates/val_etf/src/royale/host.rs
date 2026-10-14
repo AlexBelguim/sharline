@@ -137,7 +137,7 @@ fn bot_pick(area: &Area, margin: f32, seed: u64, id: u64, spots: &[vetf_sim::roy
     let mut rng = SplitMix::from_parts(&[seed, id, 0x0042_4f54_5049_434b]);
     if !spots.is_empty() {
         let s = &spots[(rng.next_u64() % spots.len() as u64) as usize];
-        let off = Vec2::new(rng.next_signed(), rng.next_signed()) * 12.0;
+        let off = Vec2::new(rng.next_signed(), rng.next_signed()) * royale().bots.land_near_loot_m;
         return area.inset(margin).clamp(Vec2::new(s.at[0], s.at[2]) + off);
     }
     area.inset(margin).random(&mut rng)

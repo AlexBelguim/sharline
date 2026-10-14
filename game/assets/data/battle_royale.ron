@@ -146,6 +146,8 @@
         // In a fight it keeps about fight_range_m from its target, strafing and changing side every strafe_s.
         fight_range_m: 18.0,
         strafe_s: 1.4,
+        // A bot lands near a random loot spot: up to this far from it each way.
+        land_near_loot_m: 12.0,
         // What a bot takes at its loot places, visit by visit (the last repeats). Bots do not empty the players'
         // boxes: they draw these instead. A gun is bots.ron's for that bot, with gun_mags magazines; halo_tier
         // raises its halo to that armor tier (halo cores later); heals are the robot heals (REPAIR PATCH
