@@ -1,0 +1,23 @@
+{
+  "id": "tipping_trailer",
+  "category": "vehicles",
+  "tags": [
+    "vehicles",
+    "showhome_v3",
+    "farm"
+  ],
+  "glb": "props/vehicles/tipping_trailer/tipping_trailer.glb",
+  "lod1": "props/vehicles/tipping_trailer/tipping_trailer_lod1.glb",
+  "collision": "props/vehicles/tipping_trailer/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (front three-quarter view), 2026-10-14 Landfall Valley finish (DIRECTION_LOG 40); a placeholder per DIRECTION_LOG 11",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.864574432373047,
+    6.3979997634887695,
+    2.5023083686828613
+  ],
+  "triangles": 9000,
+  "collision_volumes": 4,
+  "loot_slots": []
+}

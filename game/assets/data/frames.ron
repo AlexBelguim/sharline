@@ -12,6 +12,8 @@
 //   times this.
 // - hitbox: the hitbox profile (hitboxes.ron: `standard`, or one of its `profiles`).
 // - passive: None, or the passive and its numbers. ultimate: None, or (kind, charge).
+// - skill_note: what the loadout's frame card says in the passive's place while the frame's gimmick is still to come
+//   (REARVIEW: "VISION SKILL: LATER"). Omitted: the passive's name, or NO PASSIVE.
 // - charge (an ultimate's): `full` points fill it; it gains per_s points a second alive, per_damage points per point
 //   of damage dealt to enemies (halo and health) and per_kill points per kill. It only charges in a live match (the
 //   range is always live) and not while the ultimate runs (duration_s; 0: instant). keep_on_death: whether the
@@ -25,9 +27,31 @@
 //   hand cannons) in every weapon slot, on the loadout screen and on the host; `gun` is the one its PRIMARY gets when
 //   the frame is picked with a gun it cannot hold. Omitted: two hands (every gun in its own kind of slot).
 // - description: one line for the loadout.
+// - scan_warns: whether this frame's SCAN warns the player it scans (Some(false): a silent scan). Omitted: the skill's
+//   `scan.warns`.
 (
     // A loadout that names no frame (saved before frames) or one this build does not know wears this one.
     default: "standard",
+    // The SCAN skill every frame has (DIRECTION_LOG 42: no halo shows over players; this is how a shield is read).
+    // Passive: it runs whenever it is ready (Settings > Gameplay > SCAN: AUTO; HOLD KEY runs it only while the Scan
+    // key is held). Keep an enemy within `cone_deg` of the crosshair, in a real line of sight (walls and smoke block
+    // it), at any range and through any scope, for `dwell_s`: the scan completes, and for `show_s` the scanner sees
+    // the enemy's shield per body part (tier, cores, what is left) and weight class. Off the enemy the dwell runs back
+    // down at `decay_per_s` (seconds of dwell a second: a full ring empties in 2/3 s) instead of starting over; another
+    // enemy is taken up once it has drained. `cooldown_s` after a scan before the next. The scanned player sees
+    // SCANNED and where it came from for `warn_s`, if `warns` (a frame can say otherwise: `scan_warns`). The host runs
+    // it and sends the readout to the scanner alone. `body_points`: the heights up a body (shares of its height) the
+    // cone and the line of sight look for; any one in the cone and in sight will do.
+    scan: (
+        cone_deg: 3.0,
+        dwell_s: 1.0,
+        decay_per_s: 1.5,
+        cooldown_s: 10.0,
+        show_s: 5.0,
+        warn_s: 2.5,
+        warns: true,
+        body_points: (0.2, 0.5, 0.75, 0.94),
+    ),
     frames: [
         (
             id: "standard",
@@ -47,47 +71,24 @@
             model: "r6",
             hp_mult: 1.0,
             move_speed_mult: 1.0,
-            // The trade-off for the mirror (user): the head box covers the whole 0.44 m hammerhead bar, a bigger
-            // headshot target than the standard head (hitboxes.ron `hammerhead`).
+            // The head box covers the whole 0.44 m hammerhead bar, a bigger headshot target than the standard head
+            // (hitboxes.ron `hammerhead`; the trade-off once paid for its mirror, kept with the model).
             hitbox: "hammerhead",
             // The deep V chest would swallow the stock at Rain's pocket: out past the chest to the shoulder plate,
             // down under its lip, and a little back so the left hand (the forward shoulder of the bladed stance)
             // still reaches the long guns' handguards. Every stock clears the chest; render_hold.py shows them all.
             gun_offset: (0.16, -0.10, 0.06),
-            // A second camera at the head, facing back: a small rear-view mirror at the top centre of the HUD. It
-            // sees what the eye would see turned round (the same occlusion, smoke and fog: no wallhack), renders
-            // small and slowly, stops past far_m, and hides while aiming down sights (and with Settings > HUD
-            // REAR-VIEW MIRROR off, or its key, N by default). Tuned for cost (playtest 2026-10-12: "too many fps").
-            passive: Some(RearView((
-                // The camera's picture (px) and how often it is redrawn (a second).
-                width_px: 256,
-                height_px: 86,
-                hz: 12.0,
-                // Horizontal field of view (deg); the vertical follows the picture's aspect.
-                hfov_deg: 80.0,
-                // Nothing past this distance is drawn in the mirror (m): cheaper, and never an advantage.
-                far_m: 50.0,
-                // The sun's shadows in the mirror: off, so no shadow cascades are rendered for it (the largest cost).
-                shadows: false,
-                // Texture LOD bias (mip levels): the small picture samples smaller textures.
-                mip_bias: 1.0,
-                // The inset on the HUD (px at 1080p, before HUD SCALE): its size and its top below the screen's top
-                // edge (under the score and clock).
-                inset_w: 300.0,
-                inset_h: 100.0,
-                top_px: 112.0,
-                // Hidden once the aim-down-sights blend passes this (0 hip .. 1 fully aimed).
-                hide_ads: 0.15,
-                // Flipped left to right like a car's mirror: what is behind you on your left shows on the left.
-                mirror: true,
-            ))),
+            // No passive for now (DIRECTION_LOG 42): its rear-view mirror is gone ("kinda weird to play with"); it gets
+            // another vision skill later. The ability slot says so.
+            passive: None,
+            skill_note: Some("VISION SKILL: LATER"),
             // No ultimate yet: a placeholder that charges and fires, and does nothing, so the charge can be tried.
             // Replace `Placeholder` with the real ultimate's kind when it exists.
             ultimate: Some((
                 kind: Placeholder,
                 charge: (full: 100.0, per_s: 0.5, per_damage: 0.2, per_kill: 15.0, duration_s: 0.0, keep_on_death: true),
             )),
-            description: "A camera facing back. Passive: a rear-view mirror at the top of the HUD (not while aiming). Trade-off: a wider head to hit.",
+            description: "A sensor frame with a hammerhead head bar. Its vision skill comes later. Trade-off: a wider head to hit.",
         ),
         (
             id: "hover",

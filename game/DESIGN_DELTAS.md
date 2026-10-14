@@ -3364,6 +3364,77 @@ The game's match protocol is unchanged (still 37); the friends protocol keeps it
 - **The checks' list grows by one crate:** `cargo clippy -p vetf_account` and `cargo test -p vetf_account` (it is
   also a default member, so a bare `cargo test` runs it).
 
+## 92. Landfall Valley finished around its POIs: highway traffic, fields, paths, banks, bridges, woods (2026-10-14)
+
+DIRECTION_LOG 40: "finish the map, like the path textures tree placement the riverbanks and the bridges the hay or
+corn fiels tracktors in the field etc ... finish off the highways with cars etc, like fully, so its is play ready
+just leaving out any poi that has to be build". No POI or site was built or changed. Also, no loot container was
+placed: the battle royale keeps its loot in files of its own.
+
+The build is `assets/maps/extraction/src/dress.py` (with `dress_mats.py`), called by `build_map_data.py`;
+`assets/maps/extraction/NOTES.md` "The finish" has the details.
+
+- **Highway:**
+  - The greybox boxes are replaced by 138 catalog vehicles in a stalled-traffic queue behind a crash. An articulated
+    lorry is slewed across the northbound carriageway with two burnt cars, a third car, debris and a cone taper
+    behind it. The southbound carriageway has a rubberneck queue, and the rest of the highway has a few abandoned
+    vehicles.
+  - Every 36-52 m a 4.6 m walk-through gap crosses each dense carriageway. 27 of the cars have open doors or boots,
+    some caravans are on tow, and luggage lies by the coach.
+  - The greybox gantries, median and lamps are the catalog's sign gantries, 222 median barriers and 12 double lamps.
+    The edge rails are galvanised beams on posts.
+  - The queue is cover, not a wall. `the_stalled_traffic_leaves_ways_across_the_highway` traces a way across each
+    carriageway at least every 60 m.
+- **Fields:**
+  - F_W and the east half of F_SE are cut (a new `stubble` land cover), with 41 round bales in windrows. The new
+    combine stands at F_SE's harvest edge with a tractor and tipping trailer; in F_W a tractor and bale trailer
+    gather bales.
+  - The two maize fields stand as rows of 2.25 m alpha cards, with tramlines to walk. They hide a standing player but
+    stop no bullet (no collision).
+  - The 51 greybox hay stacks are catalog straw stacks, wrapped silage stacks or groups of round bales.
+  - The pasture has troughs. Six field gates have post-and-rail fence either side.
+  - The layout's greybox tractor, camper, stalled lorry and wreck are catalog vehicles.
+- **Paths:** footpaths, towpaths, field tracks (two ruts with the meadow between) and gravel lanes are textured strips
+  with a ragged alpha edge into whatever ground they cross. The bed classes under them, which drew a stepped 1 m band,
+  are gone.
+- **River:** the riprap stays only near the crossings, the sluice and the plant's outfall. Elsewhere a grass bank meets
+  the water with a ragged mud strip and 208 reed clumps.
+- **Bridges:**
+  - C2 and O1 are in the plant's concrete. C2 has a coping, abutments and four lamps against its parapets (its
+    footpaths stay open). Its two greybox wrecks are catalog cars with no open doors, so the walk across stays clear.
+  - C1 has boards on stringers, a mid rail and stone piers and abutments.
+  - Warning signs stand at the ends of C1, C2 and O1.
+  - `a_runner_sprints_across_every_bridge` still passes.
+- **Woods:** shrub belts in clumps along every wood's edge (no collision, like the hedgerows' shrubs). The West Woods
+  plantation's grid is broken up (2.6x the jitter, 12 % thinned). No plant stands in a new prop.
+- **Roadside:** 26 utility poles with wires along the Old Road, signposts at its junctions, benches with bins on the
+  towpaths, cones at the underpass. The pylons are galvanised.
+- **New props (TRELLIS.2 from original Krea2 references, placeholders per DIRECTION_LOG 11):** `semi_truck`,
+  `coach`, `tipping_trailer` and `combine_harvester`. A front three-quarter reference made the long vehicles too
+  wide, so they are fitted by height and narrowed (`process_vehicle.py` `VEH_XSCALE`). The lorry is 12.9 m long, not
+  a real 16.5 m, and the coach 9.6 m.
+- **New textures (Krea2, wrapped with a minimum-error cut):** the path, track, gravel and mud strips, the stubble, and
+  the maize and reed cards. They are new files in `textures_vibrant/` and quieter copies in `textures/`; no existing
+  texture changed.
+- **Draw cost:**
+  - Placed catalog props on this map now draw only to a distance by their size (`view_distance.ron` `props`: 70 m
+    to 0.8 m, 160 m to 2 m, 380 m to 5.5 m, 500 m to 7 m, larger always). They swap to their LOD1 past 45 m from
+    3,000 triangles up, and cast a shadow only from 2.5 m. Loot containers keep no range.
+  - Before the finish, every one of the map's 1,209 props drew at LOD0 at any distance: 2.06 M triangles if all were
+    in view.
+  - Now there are 1,796 props, 587 of them the finish's. They draw 0.65 M triangles around the map's centre, 0.44 M in
+    the south-west fields, 1.54 M on the storage road and 1.82 M at the highway crash (all directions, before
+    frustum culling).
+  - The static kit went from 551 k to 590 k triangles (+7 %: maize cards 16 k, the mud strip 9 k, reeds 4 k, rail
+    posts 5 k). Its meshes went from 717 to 706, and its collision volumes from 5,317 to 5,114 (the greybox vehicles,
+    gantries, median and hay are catalog props with their own hulls now).
+  - Plants went from 11,200 to 12,976 (the edge belts, mostly without collision; 5,338 collide, was 5,264).
+  - Distinct catalog props went from 193 to 212 (the instancing batches).
+- **Audit:** `audit_terrain.py`'s `fix` lines are the 16 known hidden ones from 90, nothing new.
+- **Not verified in play:** Blender review renders only (`assets/maps/extraction/renders/landfall/finish/`,
+  `sheet_<area>.jpg`, before and after for each area). Frame time on the highway, the maize's look and overdraw, the
+  cards' mip-mapped alpha at range and the mud strip on the bank are for the playtest.
+
 ## 94. The raid inventory, world loot, halo cores and the inventory screen (inventory rollout steps 2-3) (2026-10-14)
 DIRECTION_LOG 40 (finish the inventory for the battle royale test, then extraction), 41 (halo cores) and 42 (no halo
 over players). design/systems/INVENTORY.md sections 3-9 and 15. Protocol 38.
@@ -3426,3 +3497,87 @@ over players). design/systems/INVENTORY.md sections 3-9 and 15. Protocol 38.
 - **Not yet:** timed actions (searching is timed; fitting a part, socketing a core and loading rounds are instant), the
   NEARBY list, multi-select, double-click, the split popover, TIDY, the stash, free runs, extraction's raid flow,
   `open_move_mult` (the WALK pace stands in), rigs and backpacks drawn on the body.
+
+## 97. No halo above players: the SCAN, private shields, and REARVIEW without its mirror (2026-10-14)
+
+DIRECTION_LOG 42. The user: "should we remove the halo above the players and just give each player the hacking skill?
+with a cooldown that shows the shield of the player they are aiming at? ... only after keeping them around their
+crossair for a bit? this way it cant be use in fights, you still get the hit animation but can be use form longer
+range?", and for REARVIEW: "remove the rearview on that one frame it kinda weird to play with will give it a other
+vision skill, later".
+
+- **No halo above players**, in any mode, first or third person, remote players and bots alike: the arcs, their
+  rebuild on a new loadout and the placement on a body's `_SOCKET_Halo` are gone (`render.rs`, `render::rain`; the
+  bodies' halo socket is no longer read or required). The gun range's drill targets keep their armor ring: they are
+  targets, not players.
+- **The shield's hit flash and break stay**, moved onto the body: a shot of yours that a shield took lights a shell
+  over the hit part's hitbox (the arm or leg hit, on that frame's hitbox profile) in the part's tier colour; it swells
+  as it fades and sheds shards; the shot that breaks the part's shield shatters it with a ring (`render::hit_fx`,
+  `feel.ron` `halo`: `flash_s`, `shell_scale` 1.25, `shell_alpha` 0.45, `shell_glow` 2.5, `pulse_scale`, the shards
+  and the ring as before; `min_drop` and `flash_gain` are gone). It comes from the host's hit confirm, which now
+  carries the hit part's tier (`HitConfirm::tier`, 0 when no shield took any of it): you see it on your own hits
+  (bullets, pellets, knives, grenades, the claw, fire and gas on enemies, the range's targets). The shield tink's
+  pitch takes the same tier. Your own HUD's per-part shield readout is unchanged.
+- **The SCAN, on every frame** (`vetf_sim::scan`, `val_etf/src/frames/scan.rs`, its HUD `frames/scan_hud.rs`, the
+  numbers in `frames.ron` `scan`):
+  - Keep an enemy within **3 degrees** of the crosshair (`cone_deg`; a body's radius counts, so up close the body
+    itself is the target), in a real line of sight (the level's walls and doors, smoke), at any range and through any
+    scope, for **1 s** (`dwell_s`): the scan completes. Any of four points up the body (`body_points`: 0.2, 0.5, 0.75
+    and 0.94 of its height in its stance) in the cone and in sight will do; of several enemies, the one nearest the
+    crosshair.
+  - **Off the target the dwell runs back down** at 1.5 s of dwell a second (`decay_per_s`: a full ring empties in
+    2/3 s), and back on it goes on from there: a wobble costs a little. Another enemy is taken up only once the first
+    one's dwell has drained, so flicking between two never adds up to a scan. Dead, it drops.
+  - **Result:** for **5 s** (`show_s`) the scanner sees the target's shield per body part, head, torso, arms and legs:
+    the tier (pips in the tier colour), the cores (0 until the halo-core model lands: then `vetf_sim::scan::readout`
+    fills them) and the shield left (a percent, or BROKEN), and the weight class with its squares. It sits over the
+    target's head, beside the crosshair while they are off screen.
+  - **Cooldown: 10 s** (`cooldown_s`): no dwell meanwhile. The HUD: a ring of 24 dots round the crosshair fills with
+    the dwell (also through a scope: it sits over the scope picture), and a chip right of it says SCAN while a dwell
+    runs, `SCAN 7` while it cools down, SCAN READY for a moment when it is back.
+  - **Passive by default:** Settings > Gameplay > **SCAN: AUTO / HOLD KEY**. AUTO runs it whenever it is ready; HOLD
+    KEY only while the **Scan** key is held (Keybinds, N by default, rebindable). Never under a screen, paused or
+    dead.
+  - **Warning:** the scanned player sees **SCANNED** over the crosshair and a mark on a ring round it toward where the
+    scan came from, for 2.5 s (`warn_s`). **Whether a scan warns is data:** the skill's `warns: true`, and per frame
+    `scan_warns` (None: the skill's; `Some(false)`: a silent scan, for a frame or skill built round it later).
+  - **Server-authoritative:** the client only says whether its scan may run (`ScanArm`, when that changes). The host
+    runs every armed player's dwell each tick on its own positions (the cone, the line of sight, the decay, the
+    cooldown), and on completion sends the target's readout to the scanner alone (`ScanResult`) and the warning to
+    the target alone (`ScanWarn`); the scanner's HUD hears its progress in steps (`ScanProgress`: the dwell in 24ths,
+    the whole seconds of cooldown, sent when they move on). Bots can be scanned; they never scan.
+- **Shields stay private (the anti-cheat point):** no player's shield is on the wire any more. `PlayerLoadout` and
+  `Vitals` replicate through `PublicLoadout` / `PublicVitals`: everything but the halo (no tiers, capacity or core,
+  weight class or armor id, no shields left). Each joined player hears their own (`OwnShield`, host to owner, when it
+  changes: at once on a hit, a new regen wait or a new halo, every 3 ticks while it only regenerates), and their
+  client puts it back into its own loadout and vitals right after replication and before a rollback, so their HUD,
+  heal ring and prediction read the real thing. The host's own client reads the host's world. So a client learns
+  another player's shield only from its own scan of them, or the tier of a part it just hit.
+  - What read other players' halos follows: the **scoreboard**'s and the **lobby**'s halo chips show your own only (a
+    dash for others), and the **death screen** reads the killer's halo only from a scan of them still showing (else
+    NOT SCANNED).
+  - Not shown any more for others: a remote body's flinch now comes from health drops only (their shield drops are
+    not on the wire).
+- **REARVIEW loses its rear-view mirror:** the `RearView` passive, its camera, its HUD inset, Settings > HUD >
+  REAR-VIEW MIRROR and its key are gone (`frames/mirror.rs` deleted). The frame keeps its R6 model, its stats, its
+  hammerhead head and its name; its card says **VISION SKILL: LATER** (`frames.ron` `skill_note`, shown in place of
+  NO PASSIVE). The mirror's key slot is the Scan key's: a settings file with the old `RearView` binding loads it as
+  Scan (an unknown key would have failed the whole file), and the old HUD switch is ignored.
+- **Wire:** protocol **41** (renumbered on merge): `HitConfirm::tier`; `ScanArm`, `ScanProgress`, `ScanResult`,
+  `ScanWarn`; `PublicLoadout`, `PublicVitals`, `OwnShield`. Settings stay version 5 (`gameplay.scan` defaults to AUTO
+  from the data; `Scan` takes `RearView`'s place).
+- **Pinned by:** `vetf_sim` `scan_tests` (the numbers; the dwell adding up and completing, decaying off the target and
+  picking up again, a new target starting from nothing so flicking never scans, the cooldown, the cone at any range
+  and the body's radius, the line of sight, the readout), `frame_tests` (whether a scan warns is the frame's or the
+  skill's data; REARVIEW has no mirror and an old file naming it does not load; its VISION SKILL: LATER note),
+  `vetf_net` (the scan messages and the new confirm round-trip; the public loadout and vitals carry no halo and the
+  owner's shield puts it back whole), `frames::scan` (the host's tick scans an enemy in the cone and in sight and
+  never a teammate, a wall or a dead one; on a listen server the readout reaches the scanner alone, the warning the
+  target alone, nothing a bystander, and a silent scan warns nobody; AUTO / HOLD KEY; the owner hears their shield
+  when it changes), `frames::scan_hud` (the ring, the chip, the readout's lines, the SCANNED mark's direction),
+  `render` (no halo is spawned over players, whatever they wear), `render::hit_fx` (a shield hit flashes on the part
+  hit in its tier; the shell over the right hitbox), `render::rain`, `render::thermal`, `frames::picker`, `death`
+  (NOT SCANNED, or the scan's read), `settings` (the SCAN row; an old `RearView` binding and HUD switch load).
+- **Not verified in play:** everything on screen (the ring, the chip, the readout's placement, SCANNED and its mark,
+  the shell flash), the feel of 3 degrees and 1 s against moving targets over a real connection (the host's cone uses
+  its own positions, not the scanner's lag-compensated view), and the bandwidth of `OwnShield` while regenerating.

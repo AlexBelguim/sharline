@@ -92,8 +92,9 @@ impl Loadout {
     }
 
     /// What a SCAN reads of this player (DIRECTION_LOG 42): each body part's HALO CORES, tier, shield now and shield
-    /// at full, and the weight class. `halo` is the player's live shield ([`crate::combat::HaloState`], in `Vitals`);
-    /// the loadout (`PlayerLoadout`) is replicated to everyone, so any client can read any target.
+    /// at full, and the weight class. `halo` is the player's live shield ([`crate::combat::HaloState`], in `Vitals`).
+    /// Shields stay off the wire: only the host (`crate::scan::readout` builds the SCAN result from this) and the
+    /// player themselves (their own comes back in `OwnShield`) have a player's halo.
     pub fn halo_readout(&self, halo: &crate::combat::HaloState) -> HaloReadout {
         HaloReadout {
             cores: self.halo.cores,

@@ -247,12 +247,34 @@ pub fn preview_prop_transform(row: &vetf_sim::build_mode::PropInstance, origin: 
         .with_scale(Vec3::splat(row.scale as f32))
 }
 
+/// A placed prop's draw range on a big open map (view_distance.ron `props`): its meshes show from `from` to `to`
+/// metres, and cast a shadow or not.
+#[derive(Component, Clone, Copy, Debug)]
+struct PropRange {
+    from: f32,
+    to: f32,
+    shadow: bool,
+}
+
+/// How a placed catalog prop draws on this map ([`crate::view_distance::PropDraw`]).
+fn prop_plan(
+    view: Option<&crate::view_distance::ViewDistanceData>,
+    map: &str,
+    row: &vetf_sim::build_mode::PropInstance,
+    descriptor: &vetf_sim::build_mode::PropDescriptor,
+) -> Option<crate::view_distance::PropPlan> {
+    let tris = descriptor.extras.get("triangles").and_then(|t| t.as_u64()).unwrap_or(0) as u32;
+    let size = descriptor.size_m.map(|v| (v * row.scale) as f32);
+    view?.props.plan(map, size, tris, !descriptor.lod1.is_empty(), row.lootable)
+}
+
 fn spawn_kit(
     mut commands: Commands,
     level: Res<CurrentLevel>,
     server: Res<AssetServer>,
     mut assets: ResMut<ShowhomeKitAssets>,
     preview: Option<Res<crate::showhome_v3::CurrentV3Preview>>,
+    view: Option<Res<crate::view_distance::ViewDistanceData>>,
 ) {
     if !is_showhome(&level) {
         return;
@@ -271,6 +293,11 @@ fn spawn_kit(
             let Ok(descriptor) = data.catalog.get(&row.prop_id) else { continue };
             if !paths.iter().any(|(p, _)| p == &descriptor.glb) {
                 paths.push((descriptor.glb.clone(), ShowhomeKitPart::Props));
+            }
+            if prop_plan(view.as_deref(), &level.name, row, descriptor).is_some_and(|p| p.lod1)
+                && !paths.iter().any(|(p, _)| p == &descriptor.lod1)
+            {
+                paths.push((descriptor.lod1.clone(), ShowhomeKitPart::Props));
             }
         }
         assets.scenes.retain(|s| paths.iter().any(|(p, _)| p == &s.path));
@@ -305,7 +332,7 @@ fn spawn_kit(
             }
             let Ok(descriptor) = data.catalog.get(&row.prop_id) else { continue };
             let Some(scene) = assets.scenes.iter().find(|s| s.path == descriptor.glb) else { continue };
-            spawn_preview_prop_with_scales(
+            let prop = spawn_preview_prop_with_scales(
                 &mut commands,
                 scene.handle.clone(),
                 row,
@@ -313,6 +340,25 @@ fn spawn_kit(
                 data.origin,
                 preview.1.get(&scene.path).cloned().unwrap_or_default(),
             );
+            // On a big open map: the prop's range by its size, its LOD1 farther out, a shadow only if it is big
+            let Some(plan) = prop_plan(view.as_deref(), &level.name, row, descriptor) else { continue };
+            commands.entity(prop).insert(PropRange { from: 0.0, to: plan.lod0_to, shadow: plan.shadow });
+            if plan.lod1
+                && let Some(lod1) = assets.scenes.iter().find(|s| s.path == descriptor.lod1)
+            {
+                commands
+                    .spawn((
+                        Name::new(format!("{} (LOD1)", row.id)),
+                        ShowhomeKitPart::Props,
+                        NormalStrengths(preview.1.get(&lod1.path).cloned().unwrap_or_default()),
+                        WorldAssetRoot(lod1.handle.clone()),
+                        preview_prop_transform(row, data.origin),
+                        PropRange { from: plan.lod0_to, to: plan.end, shadow: plan.shadow },
+                        Visibility::Inherited,
+                        DespawnOnExit(AppState::InGame),
+                    ))
+                    .observe(mark_scene_meshes);
+            }
         }
         return;
     }
@@ -409,13 +455,13 @@ pub fn lod_range(name: &str) -> Option<(f32, f32)> {
 fn mark_scene_meshes(
     ready: On<WorldInstanceReady>,
     mut commands: Commands,
-    roots: Query<(&ShowhomeKitPart, Option<&NormalStrengths>, Has<PreviewInstanceId>)>,
+    roots: Query<(&ShowhomeKitPart, Option<&NormalStrengths>, Has<PreviewInstanceId>, Option<&PropRange>)>,
     tree: Query<&Children>,
     meshes: Query<(), With<Mesh3d>>,
     names: Query<(&Name, Option<&GltfMeshName>, Option<&GltfMaterialName>)>,
     view: Option<Res<crate::view_distance::ViewDistanceData>>,
 ) {
-    let Ok((&part, strengths, placed)) = roots.get(ready.entity) else { return };
+    let Ok((&part, strengths, placed, range)) = roots.get(ready.entity) else { return };
     let mut count = 0;
     for entity in tree.iter_descendants(ready.entity) {
         if !meshes.contains(entity) {
@@ -425,6 +471,13 @@ fn mark_scene_meshes(
         commands.entity(entity).insert(ShowhomeKitMesh(part));
         if placed {
             commands.entity(entity).insert(PlacedPropMesh(ready.entity));
+        }
+        // a placed prop on a big open map: shown over its range (its LOD0, or its LOD1 farther out)
+        if let (Some(range), Some(view)) = (range, view.as_deref()) {
+            commands.entity(entity).insert(view.fade.range(range.from, range.to));
+            if !range.shadow {
+                commands.entity(entity).insert(NotShadowCaster);
+            }
         }
         // WERVIK TOWN's house LODs: each mesh shows over its range, crossfading at the switches
         if let (Some(view), Ok((name, mesh, _))) = (view.as_deref(), names.get(entity))

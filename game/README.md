@@ -197,8 +197,8 @@ folder).
   confirms over a hosted match. `ads` holds aim down sights (`sprint` / `sprint-ads` hold sprint, and aim, for a
   `--bot`), `inspect` / `inspect-left` hold the gun across the view with its right / left side to the camera (to
   check attachments), `hud-fx` shows the damage flash and `overlay` keeps the performance overlay in a scripted run.
-- `--demo-ui hit-fx` keeps hit markers (each kind in turn) and halo cracks going on the nearest other player, for
-  screenshots of the hit feedback (with a `--bot` joining, or as the joiner).
+- `--demo-ui hit-fx` keeps hit markers (each kind in turn) and shield flashes going on the nearest other player,
+  for screenshots of the hit feedback (with a `--bot` joining, or as the joiner).
 - `--port` sets HOST GAME's port (and so `--host`'s).
 - `VETF_ASSETS` points the game at another asset folder. Without it the game finds `game/assets` from wherever the
   exe was built (`target/debug`, `target/release`, `target/<triple>/release`) or an `assets` folder next to a
@@ -274,9 +274,13 @@ rate reconnects at the host's). Every duration in `assets/data` is in seconds, s
 - Prediction and interpolation.
 - Shot claims with lag compensation; hits, kills, kill feed and respawn.
 - Death screen: a death cam that turns to your killer (no replay), the killer's gun, distance and a rough read
-  of their health and halo, the life's damage taken and dealt per player and zone, LOADOUT and RESPAWN.
+  of their health (their halo only from a scan of them still showing), the life's damage taken and dealt per player
+  and zone, LOADOUT and RESPAWN.
 - TDM score, timer and match end; free-for-all (`--mode ffa`) kills, timer and match end.
-- Per-arc halo shields and per-zone HP with spill.
+- Per-arc halo shields and per-zone HP with spill. No halo shows over players (DIRECTION_LOG 42): the SCAN (hold
+  the crosshair on an enemy about a second; a cooldown; the target is warned) shows their shield per part and weight
+  class, and a hit flashes the shield on the part hit. No player's shield is on the wire: the host sends a scan's
+  readout to the scanner alone and each player their own shield (DESIGN_DELTAS 97).
 - Two guns: AR-7 Mako and VK-50 Warden. The SK-9 Skink SMG (the only gun that loads RIP) is out for now: it stays
   in `weapons.ron` with `hidden: true` (see DESIGN_DELTAS 30).
 - Ammo class × type × tier: one type for every magazine in team deathmatch and free-for-all, picked per magazine
@@ -301,7 +305,6 @@ rate reconnects at the host's). Every duration in `assets/data` is in seconds, s
 - Range targets and aim-lab modes. `maps::range_targets()` exists, but nothing spawns from it yet.
 - Character abilities (Kestrel scan, Solace heal) and energy drain.
 - Warden sway and hold-breath, the bipod, aim punch, and Bulwark flinch reduction.
-- Network visibility: exact enemy halo values only after a scan. Today all vitals replicate to everyone.
 - Real art: glTF characters, weapons and halos. Everything is blockout boxes for now.
 - Security: netcode uses a fixed private key, so this is a prototype for friends only.
 

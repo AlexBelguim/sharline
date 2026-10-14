@@ -86,6 +86,9 @@
             throw_line: true,
             radial_hold_s: 0.20,
             radial_pick: Release,
+            // The SCAN skill (DIRECTION_LOG 42): AUTO runs it whenever it is ready (hold the crosshair on an enemy);
+            // HoldKey runs it only while the Scan key (Keybinds) is held.
+            scan: Auto,
         ),
         // The game's port (net.ron), not the mockup's 7777.
         network: (host_port: 47820),
@@ -171,8 +174,9 @@
             ChangeLoadout: (Some("KeyL"), None),
             // The full map (a toggle): the minimap's map, larger, with the extracts' details.
             Map: (Some("KeyM"), None),
-            // REARVIEW's rear-view mirror on / off (the same switch as HUD > REAR-VIEW MIRROR); N was free.
-            RearView: (Some("KeyN"), None),
+            // The SCAN skill's key (DIRECTION_LOG 42): held while the crosshair stays on an enemy, with SCAN: HOLD KEY
+            // (the Gameplay tab); SCAN: AUTO, the default, needs no key. N, the old rear-view mirror toggle's.
+            Scan: (Some("KeyN"), None),
         },
         video: (
             window_mode: Borderless,
@@ -232,8 +236,6 @@
             reduce_flashing: false,
             text_size: M,
             hold_toggle: Hold,
-            // REARVIEW's rear-view mirror at the top centre (frames.ron); off hides it and stops its camera.
-            rear_view: true,
         ),
         // Each variable scope's last zoom (optic id: zoom), saved as the player scrolls and restored when they aim
         // with it again. None yet: a scope starts at its attachments.ron zoom_default.

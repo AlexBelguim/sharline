@@ -72,8 +72,8 @@ const LEFT: &[Row] = &[
     Row::Act("Hold breath (Warden scope)", &[Action::HoldBreath], "L3 while ADS"),
     Row::Act("Zoom in (variable scope, aimed)", &[Action::ZoomIn], "—"),
     Row::Act("Zoom out (variable scope, aimed)", &[Action::ZoomOut], "—"),
-    // REARVIEW's passive (frames.ron): the same switch as Settings > HUD > REAR-VIEW MIRROR.
-    Row::Act("Rear-view mirror on / off (REARVIEW)", &[Action::RearView], "—"),
+    // The SCAN skill's key (DIRECTION_LOG 42), for SCAN: HOLD KEY on the Gameplay tab (AUTO needs none).
+    Row::Act("Scan (hold · SCAN: HOLD KEY, Gameplay tab)", &[Action::Scan], "—"),
 ];
 
 const RIGHT: &[Row] = &[

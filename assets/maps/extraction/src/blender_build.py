@@ -16,6 +16,9 @@ Views: aerial, fields, river, highway, forest, overpass (or `all`).
 --render landfall --tag <name> [--terrain-step 1]: the ground review views (review_views.py: every crossing, the
           roads, the river, the site edges, the map edge) into ../renders/landfall/<view>_<name>.jpg; step 1 builds the
           render terrain on the game's 1 m grid (default 2 m).
+--render finish --tag <name> [--terrain-step 1]: the finish's views (review_views.FINISH: the highway, the fields,
+          the paths, the river, the woods, the roadside, plus FINISH_CROSSINGS) into
+          ../renders/landfall/finish/<view>_<name>.jpg. Area names pick a subset: fin_hw, fin_fld, fin_path, ...
 """
 import json
 import math
@@ -125,6 +128,9 @@ import fill_mats  # noqa: E402  (pure data: the fill's materials, flags and revi
 MATS.update(fill_mats.MATS)
 FLAGS.update(fill_mats.FLAGS)
 # --- end fill ---
+import dress_mats  # noqa: E402  (Landfall Valley's finish, DIRECTION_LOG 40: path strips, crop and reed cards)
+MATS.update(dress_mats.MATS)
+FLAGS.update(dress_mats.FLAGS)
 
 
 def image(name):
@@ -638,6 +644,10 @@ VIEWS.update(fill_mats.VIEWS)
 import review_views  # noqa: E402  (pure data)
 VIEWS.update(review_views.VIEWS)
 LANDFALL = list(review_views.VIEWS)
+# Landfall Valley's finish (DIRECTION_LOG 40): `--render finish` (or an area prefix such as fin_hw)
+VIEWS.update(review_views.FINISH)
+FINISH = list(review_views.FINISH) + review_views.FINISH_CROSSINGS
+FINISH_RUN = False          # a `--render finish` run writes into renders/landfall/finish/
 
 
 def ground_z(x, y):
@@ -743,7 +753,8 @@ def render(views, samples, res, with_v3=True):
         out = os.path.join(RENDERS, f"extraction_{name}{'_vibrant' if vibrant else ''}.jpg")
         if "--tag" in ARGS:                       # the ground review's before / after pairs
             tag = ARGS[ARGS.index("--tag") + 1]
-            out = os.path.join(RENDERS, "landfall", f"{name}{'_vibrant' if vibrant else ''}_{tag}.jpg")
+            sub = ("landfall", "finish") if FINISH_RUN else ("landfall",)
+            out = os.path.join(RENDERS, *sub, f"{name}{'_vibrant' if vibrant else ''}_{tag}.jpg")
             os.makedirs(os.path.dirname(out), exist_ok=True)
         bpy.context.scene.render.filepath = out
         bpy.ops.render.render(write_still=True)
@@ -751,6 +762,7 @@ def render(views, samples, res, with_v3=True):
 
 
 def main():
+    global FINISH_RUN
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if "--export" in ARGS:
         objs = static_objects()
@@ -758,7 +770,19 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "..", "extraction_static.blend"))
     if "--render" in ARGS:
         i = ARGS.index("--render")
-        views = [a for a in ARGS[i + 1:] if not a.startswith("--") and a in VIEWS or a in ("all", "landfall")]
+        picks = []
+        for a in ARGS[i + 1:]:               # the view names up to the first option
+            if a.startswith("--"):
+                break
+            picks.append(a)
+        if picks and picks[0] == "finish":
+            FINISH_RUN = True
+            areas = picks[1:]
+            views = [v for v in FINISH if not areas or any(v.startswith(a) for a in areas)]
+            picks = []
+        else:
+            views = []
+        views += [a for a in picks if a in VIEWS or a in ("all", "landfall")]
         if "landfall" in views:
             views = [v for v in views if v != "landfall"] + LANDFALL
         if not views or "all" in views:
