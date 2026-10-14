@@ -31,9 +31,11 @@ pub fn spots() -> &'static [Spot] {
     })
 }
 
-/// The looting rules of a battle royale: loot from code (its spots), not the map's spots; wrecks on.
+/// The looting rules of a battle royale: loot from code (its spots), not the map's spots; wrecks on; each life's
+/// inventory starts from its loadout (the drop's: the frame and the pistol, nothing else), so a bot's finds (put on its
+/// loadout) land in its inventory too.
 pub fn royale_rules() -> LootRules {
-    LootRules { enabled: true, spot_modes: vec!["br".into()], wrecks: true }
+    LootRules { enabled: true, spot_modes: vec!["br".into()], wrecks: true, ..default() }
 }
 
 /// The loot to lay for the spots: one box of its type at each, keyed by its id.
