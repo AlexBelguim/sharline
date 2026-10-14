@@ -632,3 +632,10 @@
       disable it with a skill or frame": whether a scan warns is a data setting per frame or skill.
     - **REARVIEW:** "remove the rearview on that one frame it kinda weird to play with will give it a other vision
       skill, later". The rear-view mirror is removed. Its new vision skill comes later.
+
+43. **Extracts are planet-side beam stations (2026-10-14).** The user: "extreacts would be like the beam me up tech form
+    startrek build would need recievers plannet side and thats why on dead we can only uplink the mind and small amount
+    of items". A frame's own link carries only the mind and a few items (the safe pocket) when it dies. A whole frame
+    with its rig, backpack and loot goes up only through a station on the planet, and those stations are the extracts.
+    Frames come down by drop pod and go up by beam. Rigs and backpacks are the colony's own gear, which frames
+    scavenge and wear. Written into `design/LORE.md`.
