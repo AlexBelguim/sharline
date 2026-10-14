@@ -24,6 +24,8 @@ Optional environment variables (added for the abandoned cars, 2026-10-11):
   by a hull. A list of {"name": "Vehicle_Lower", "phys": "metal_heavy", "box": [x0, x1, y0, y1, z0, z1]}: each hull
   wraps the model's vertices inside its box (prop metres after placing, front -Y). See hulls/<id>.json.
 - VEH_XSHIFT=<m>: move the model along X after scaling, so the body (not the open doors) is centred on X = 0.
+- VEH_XSCALE=<f>: scale X alone after the uniform fit (2026-10-14, the Landfall lorry and coach: a front
+  three-quarter reference foreshortens a long vehicle, so TRELLIS makes it too wide; fit the height, then narrow it).
 - VEH_DEFLATE="yf,yr,R,xin,rim,k": press the tyres toward the rims and lower the car onto them (burnt_car).
 - VEH_NOTE=<text>: the catalog "source" note (default: the 2026-10-10 prop-audit note of the first three vehicles).
 - VEH_TAGS=a,b: extra catalog tags for a new id.
@@ -124,6 +126,10 @@ def place(ob):
     LENGTH = (mx.y - mn.y) * s
     ob.data.transform(Matrix.Translation(Vector((-(mn.x + mx.x) / 2, -(mn.y + mx.y) / 2, -mn.z))))
     ob.data.transform(Matrix.Scale(s, 4))
+    xsc = float(os.environ.get("VEH_XSCALE", "0") or 0)
+    if xsc:  # a long vehicle TRELLIS made too wide for its height and length: narrower, its wheels stay round
+        ob.data.transform(Matrix.Scale(xsc, 4, Vector((1, 0, 0))))
+        STATS["x_scale"] = xsc
     xs = float(os.environ.get("VEH_XSHIFT", "0") or 0)
     if xs:  # re-centre the body when open doors stick out unevenly (the bbox centre is then off the body)
         ob.data.transform(Matrix.Translation(Vector((xs, 0, 0))))

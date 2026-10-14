@@ -59,11 +59,12 @@ impl Ground {
             "pad_gravel" => Ground::Gravel,
             "riprap" => Ground::Rock,
             "forest" => Ground::Forest,
-            "wheat" | "maize" | "ploughed" | "fallow" => Ground::Field,
+            // (stubble: the finish's cut wheat, DIRECTION_LOG 40)
+            "wheat" | "maize" | "ploughed" | "fallow" | "stubble" => Ground::Field,
             "dirt" | "site" | "nursery" => Ground::Dirt,
             _ => match family {
                 "forest" => Ground::Forest,
-                "wheat" | "maize" | "plough" => Ground::Field,
+                "wheat" | "maize" | "plough" | "stubble" => Ground::Field,
                 "soil" => Ground::Dirt,
                 "rock" => Ground::Rock,
                 "pad" => Ground::Paving,

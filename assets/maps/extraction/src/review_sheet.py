@@ -2,10 +2,13 @@
 map of the valley with every reviewed spot numbered.
 
     python review_sheet.py          (after blender_build.py -- --render landfall --tag before / --tag after --vibrant)
+    python review_sheet.py --finish (after blender_build.py -- --render finish --tag before / --tag after --vibrant)
 
-Writes ../renders/landfall/sheet_<group>.jpg (the pairs, by group) and ../renders/landfall/overview_sheet.jpg.
+Writes ../renders/landfall/sheet_<group>.jpg (the pairs, by group) and ../renders/landfall/overview_sheet.jpg; with
+--finish, the finish's pairs per area (DIRECTION_LOG 40) into ../renders/landfall/finish/sheet_<area>.jpg.
 """
 import os
+import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -13,6 +16,7 @@ import review_views
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "renders", "landfall")
+OUT_FINISH = os.path.join(OUT, "finish")
 PREVIEW = os.path.join(HERE, "..", "data", "terrain_preview.png")
 
 # What each spot shows (the audit's problem there, and its fix).
@@ -56,6 +60,45 @@ GROUPS = {
     "roads": ["lf_junction_plant", "lf_junction_storage", "lf_path_southwoods", "lf_hedge_river", "lf_cp_edge",
               "lf_plant_gate", "lf_towpath_e5", "lf_river_bank"],
 }
+# The finish (DIRECTION_LOG 40): what each spot shows, by area.
+FIN_NOTES = {
+    "fin_hw_queue": "Highway: the stalled northbound queue up to the crash (the lorry slewed across it)",
+    "fin_hw_incident_air": "Highway: the crash from above (debris, cones closing two lanes, the queue behind it)",
+    "fin_hw_gantry": "Highway: a catalog sign gantry, median barriers and lamps (were greybox)",
+    "fin_hw_cutting": "Highway: the cutting under the overpass, abandoned cars on both carriageways",
+    "fin_hw_tail": "Highway: the queue's tail, galvanised rails on posts",
+    "fin_fld_stubble": "Fields: F_W cut, stubble and round bales, a tractor and bale trailer",
+    "fin_fld_harvest": "Fields: F_SE half cut, the machines at the harvest's edge",
+    "fin_fld_maize": "Fields: maize rows (2.35 m cards, tramlines to walk)",
+    "fin_fld_maize_e": "Fields: the eastern maize",
+    "fin_fld_pasture": "Fields: the pasture's troughs and bales",
+    "fin_fld_tractor": "Fields: the layout's greybox tractor as a catalog one with its trailer",
+    "fin_fld_air": "Fields from above: stubble, maize, bales and catalog bale stacks",
+    "fin_path_lane": "Paths: a field track's two ruts in the grass",
+    "fin_path_foot": "Paths: the South-East woods (the footpath is off to the left)",
+    "fin_path_gravel": "Paths: a gravel lane",
+    "fin_river_east": "River: a natural bank, mud at the water, reeds, grass up the slope; the towpath's ragged edge",
+    "fin_river_west": "River: the west bank",
+    "lf_river_bank": "River: the west bank downstream of C2",
+    "lf_c1_west": "Bridges: C1 boards on stringers, a mid rail, stone piers and abutments, a sign",
+    "lf_c2_west": "Bridges: C2 in the plant's concrete, coping, lamps, its wrecks as catalog cars",
+    "lf_c2_east": "Bridges: C2 from the east",
+    "lf_c3_west": "Bridges: the Weir (the plant's, unchanged)",
+    "lf_o1_west": "Bridges: O1 in the plant's concrete, a sign at its end",
+    "fin_woods_south": "Woods: the South Woods' edge, a shrub belt in clumps",
+    "fin_woods_west": "Woods: the West Woods, the plantation's grid broken up",
+    "fin_woods_riverside": "Woods: the Riverside Woods' edge",
+    "fin_road_old": "Roadside: the Old Road's pole line and wires",
+}
+FIN_GROUPS = {
+    "highway": ["fin_hw_queue", "fin_hw_incident_air", "fin_hw_gantry", "fin_hw_cutting", "fin_hw_tail"],
+    "fields": ["fin_fld_stubble", "fin_fld_harvest", "fin_fld_maize", "fin_fld_maize_e", "fin_fld_pasture",
+               "fin_fld_tractor", "fin_fld_air"],
+    "paths": ["fin_path_lane", "fin_river_east", "fin_path_gravel", "fin_road_old"],
+    "river": ["fin_river_east", "fin_river_west", "lf_river_bank"],
+    "bridges": ["lf_c1_west", "lf_c2_west", "lf_c2_east", "lf_c3_west", "lf_o1_west"],
+    "woods": ["fin_woods_south", "fin_woods_west", "fin_woods_riverside"],
+}
 
 
 def font(size):
@@ -67,25 +110,25 @@ def font(size):
     return ImageFont.load_default()
 
 
-def path(view, tag):
-    p = os.path.join(OUT, f"{view}_vibrant_{tag}.jpg")
+def path(view, tag, folder=OUT):
+    p = os.path.join(folder, f"{view}_vibrant_{tag}.jpg")
     return p if os.path.exists(p) else None
 
 
-def pair_sheet(name, views, w=640):
+def pair_sheet(name, views, w=640, folder=OUT, notes=NOTES, title="ground review"):
     h = w * 9 // 16
-    rows = [v for v in views if path(v, "before") and path(v, "after")]
+    rows = [v for v in views if path(v, "before", folder) and path(v, "after", folder)]
     sheet = Image.new("RGB", (w * 2 + 30, 40 + len(rows) * (h + 34)), (24, 26, 30))
     d = ImageDraw.Draw(sheet)
     f, fb = font(15), font(18)
-    d.text((10, 10), f"Landfall Valley ground review: {name} (before | after)", fill=(240, 240, 240), font=fb)
+    d.text((10, 10), f"Landfall Valley {title}: {name} (before | after)", fill=(240, 240, 240), font=fb)
     for k, v in enumerate(rows):
         y = 40 + k * (h + 34)
-        d.text((10, y), NOTES.get(v, v), fill=(230, 220, 180), font=f)
+        d.text((10, y), notes.get(v, v), fill=(230, 220, 180), font=f)
         for j, tag in enumerate(("before", "after")):
-            im = Image.open(path(v, tag)).convert("RGB").resize((w, h), Image.LANCZOS)
+            im = Image.open(path(v, tag, folder)).convert("RGB").resize((w, h), Image.LANCZOS)
             sheet.paste(im, (10 + j * (w + 10), y + 22))
-    out = os.path.join(OUT, f"sheet_{name}.jpg")
+    out = os.path.join(folder, f"sheet_{name}.jpg")
     sheet.save(out, quality=86)
     print(out, len(rows), "pairs")
 
@@ -121,6 +164,10 @@ def overview():
 
 
 if __name__ == "__main__":
-    for name, views in GROUPS.items():
-        pair_sheet(name, views)
-    overview()
+    if "--finish" in sys.argv:
+        for name, views in FIN_GROUPS.items():
+            pair_sheet(name, views, folder=OUT_FINISH, notes=FIN_NOTES, title="finish")
+    else:
+        for name, views in GROUPS.items():
+            pair_sheet(name, views)
+        overview()
