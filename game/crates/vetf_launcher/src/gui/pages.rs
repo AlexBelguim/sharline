@@ -205,42 +205,44 @@ pub fn date(unix: u64) -> String {
     if unix == 0 { "—".into() } else { vetf_account::backup::date(unix) }
 }
 
-/// NEWS: the newest release's notes, and the installed one's when it is older.
+/// NEWS: every release's notes this launcher knows, newest first (the newest manifest carries the earlier ones),
+/// with NEWEST and INSTALLED tags.
 pub fn news(ui: &mut egui::Ui, s: &Snapshot) {
     ui.label(text("News", black(26.0), TEXT));
-    ui.label(text("What changed in each release, from the publisher's notes.", body(13.5), TEXT_2));
+    ui.label(text("What changed in each release, from the publisher's notes, newest first.", body(13.5), TEXT_2));
     ui.add_space(10.0);
-    let mut shown = Vec::new();
-    for (info, tag) in [(s.latest.as_ref(), "NEWEST"), (s.current.as_ref(), "INSTALLED")] {
-        let Some(info) = info else { continue };
-        if shown.contains(&info.version) {
-            continue;
-        }
-        shown.push(info.version.clone());
+    let newest = s.latest.as_ref().map(|l| l.version.as_str());
+    let installed = s.current.as_ref().map(|c| c.version.as_str());
+    for n in &s.news {
         card(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.label(text(format!("SHARD/LINE {}", info.version), bold(18.0), TEXT));
-                pill(
-                    ui,
-                    if s.current.as_ref().is_some_and(|c| c.version == info.version) { "INSTALLED" } else { tag },
-                    if tag == "NEWEST" { EMBER } else { TEAL },
-                );
+                ui.label(text(format!("SHARD/LINE {}", n.version), bold(18.0), TEXT));
+                if newest == Some(n.version.as_str()) {
+                    pill(ui, "NEWEST", EMBER);
+                }
+                if installed == Some(n.version.as_str()) {
+                    pill(ui, "INSTALLED", TEAL);
+                }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.label(text(date(info.created_unix), body(12.0), TEXT_3));
+                    ui.label(text(date(n.created_unix), body(12.0), TEXT_3));
                 });
             });
             ui.add_space(6.0);
-            notes_text(ui, &info.notes);
-            ui.add_space(6.0);
-            ui.label(text(
-                format!("{} files · {} · build {}", info.files, format_bytes(info.size), info.git_commit),
-                body(11.5),
-                TEXT_3,
-            ));
+            notes_text(ui, &n.notes);
+            // Size and build only for the releases this launcher has the whole manifest of.
+            let info = [s.latest.as_ref(), s.current.as_ref()].into_iter().flatten().find(|i| i.version == n.version);
+            if let Some(info) = info {
+                ui.add_space(6.0);
+                ui.label(text(
+                    format!("{} files · {} · build {}", info.files, format_bytes(info.size), info.git_commit),
+                    body(11.5),
+                    TEXT_3,
+                ));
+            }
         });
         ui.add_space(12.0);
     }
-    if shown.is_empty() {
+    if s.news.is_empty() {
         card(ui, |ui| {
             ui.label(text(
                 "No releases seen yet. Leave the launcher open; it finds the publisher or a friend.",

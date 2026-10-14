@@ -122,6 +122,12 @@ async fn publisher_to_a_then_a_to_b_with_the_publisher_offline() {
     write(&build.assets.join("audio/shot.ogg"), &noise(33, 150_000));
     let v2 = p.publish(publish("0.1.1", &build)).await.unwrap();
     wait_for("A to learn 0.1.1", 20, || a.latest().is_some_and(|m| m.version == v("0.1.1"))).await;
+    // The new release carries the earlier one's notes (NEWS shows every release), and A lists both, newest first.
+    let history: Vec<&str> = v2.manifest.history.iter().map(|h| h.version.as_str()).collect();
+    assert_eq!(history, ["0.1.0"]);
+    assert_eq!(v2.manifest.history[0].notes, "Release 0.1.0");
+    let news: Vec<String> = a.snapshot().news.iter().map(|n| n.version.clone()).collect();
+    assert_eq!(news, ["0.1.1", "0.1.0"]);
     let report = a.update_to_latest().await.unwrap();
     assert_eq!(report.fetched_files, 2);
     assert_eq!(report.fetched_bytes(), 150_000 + "0.1.1\n".len() as u64);

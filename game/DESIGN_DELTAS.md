@@ -3341,6 +3341,21 @@ The game's match protocol is unchanged (still 37); the friends protocol keeps it
     `Launcher.cmd` starts the installed publisher launcher and builds it first if it is missing. PUBLISH has CREATE
     SHORTCUTS.
   - The window has the mark as its icon.
+- **NEWS shows every release** (the user: "can the news show all notes?"). Newest first, as cards with the version,
+  the date, the notes, and NEWEST and INSTALLED tags.
+  - **Where the notes come from:** each new manifest carries a `history` list (version, date, notes) of the earlier
+    releases, at most 100 of them with 16 KB of notes each (`manifest::history_for`). When the publisher publishes,
+    the list is built from every manifest the launcher knows and the histories those manifests carry, so it chains
+    from one release to the next.
+  - **Backfill:** the publisher's PC still holds the 0.1.4 and 0.1.5 manifests (the store keeps two versions), so the
+    next release carries their notes. The notes of 0.1.0–0.1.3 are not on the PC any more and are skipped.
+  - **Compatibility:**
+    - The manifest format stays 1.
+    - The field is optional and left out when empty.
+    - Launchers 1.0 and 1.1 verify the signature over the signed JSON text and then parse it without
+      `deny_unknown_fields`, so they ignore the history.
+    - Manifests without a history show the notes they have.
+    - Tests cover both directions, using the old launcher's own parser.
 - **Screenshots:** `shardline_launcher --shots <folder>` renders every page with made-up data (no network, no files
   touched). The 13 pictures are in `design/ui/launcher/`, including the INSTALL dialog.
 - **Pinned by:**

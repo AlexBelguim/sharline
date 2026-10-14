@@ -183,6 +183,8 @@ pub struct Snapshot {
     pub settings: Settings,
     pub self_update: SelfUpdate,
     pub install_dir: PathBuf,
+    /// Every release's notes this launcher knows (its manifests and the histories they carry), newest first.
+    pub news: Vec<crate::manifest::ReleaseNote>,
 }
 
 /// The result of an install.
@@ -1058,6 +1060,7 @@ impl Inner {
         }
         self.set_job(Job::Publishing(format!("Staging {v}")));
         let me = self.clone();
+        let known: Vec<VerifiedManifest> = lock(&self.manifests).values().cloned().collect();
         let result = tokio::task::spawn_blocking(move || -> Result<VerifiedManifest> {
             let store = &me.store;
             let staging = store.begin_staging(&v)?;
@@ -1078,6 +1081,8 @@ impl Inner {
                 min_launcher_version: MIN_LAUNCHER_FOR_RELEASES.to_string(),
                 launcher,
                 bootstrap: vec![me.endpoint.id().to_string()],
+                // Every earlier release this PC knows (installed, or heard of), with the histories they carry.
+                history: crate::manifest::history_for(known.iter().map(|m| &m.manifest), &v),
             };
             let signed = sign(&manifest, &secret)?;
             // Check it the way every launcher will.
@@ -1148,6 +1153,7 @@ impl Inner {
         let current = current_v.as_ref().and_then(|v| manifests.get(v)).map(ReleaseInfo::of);
         let latest_m = manifests.values().next_back();
         let latest = latest_m.map(ReleaseInfo::of);
+        let news = crate::manifest::release_notes(manifests.values().map(|m| &m.manifest), None, 500);
         let update_available = latest_m.is_some_and(|m| current_v.as_ref().is_none_or(|c| m.version > *c));
         let launcher_too_old = latest_m.is_some_and(|m| !launcher_ok(m));
         let settings = self.settings();
@@ -1231,6 +1237,7 @@ impl Inner {
             settings,
             self_update,
             install_dir: self.store.root().to_path_buf(),
+            news,
         }
     }
 }
