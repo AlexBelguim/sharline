@@ -14,11 +14,20 @@ Proposals are marked as such and wait for the user. See `art/DIRECTION_LOG.md` i
   not the player.
 - **The link's bandwidth is limited.** At this level it can carry the mind plus only a few items. That is the **safe
   pocket**: what survives a death. The bandwidth (and so the safe pocket) can grow later.
-- **Open: how the loot itself gets off-world.** The user floated an item digitiser, an atomiser, or a pocket dimension.
-  - **Proposal:** the extract points are **uplink sites**: places with a big enough transmitter (or a beacon the ship
-    locks onto) to beam up a whole frame with its cargo. A frame's own small link can only carry the mind and the safe
-    pocket. That explains why you must reach an extract to keep your loot, and why dying keeps only the safe pocket.
-    Extracts can then be real objects on the maps: masts, dishes, relay boxes, a beacon you carry to a clearing.
+- **How the loot gets off-world (user, 2026-10-14):** like a teleporter beam ("beam me up"), and it needs
+  **receivers on the planet**.
+  - A frame's own link is small: it carries the mind and a few items. When the frame dies, that link fires a last
+    burst with the mind and the safe pocket. That is all a death can save.
+  - Beaming a **whole frame with its rig, backpack and loot** takes a planet-side station: a pad, array or dish that
+    locks onto the frame and sends it up. **The extracts are these stations.** You must reach one to keep your loot,
+    and they are fixed, contested places on the maps.
+  - Going **down** is easy: the ship fires a drop pod anywhere. Going **up** needs a station. That is why frames arrive
+    by drop pod but leave by beam.
+  - **Backpacks and rigs** are the colony's own 2060-era gear. Frames are humanoid so they can use the planet's doors,
+    vehicles, guns and gear, and they scavenge and wear these. They are physical cargo: they only leave the planet with
+    the frame, through a station.
+  - **Proposals, open:** stations need power or a short warm-up, so an extract is a visible countdown. Some are broken
+    and need a part or a key. Bigger stations could beam out more (a vehicle, a squad).
 
 ## The ship (user; for when the 3D hub returns)
 - An **uplink antenna** on the ship.
