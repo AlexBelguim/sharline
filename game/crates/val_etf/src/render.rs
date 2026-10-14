@@ -1,8 +1,10 @@
-//! Blockout rendering: level brushes, lighting, first-person camera + viewmodel, other players with their
-//! halos and guns, and tracers. The guns are the glTF models (`weapon_models`); the rest is placeholder art.
+//! Blockout rendering: level brushes, lighting, first-person camera + viewmodel, other players with their guns,
+//! and tracers. The guns are the glTF models (`weapon_models`); the rest is placeholder art. No halo is drawn over
+//! any player (DIRECTION_LOG 42): a target's shield is read with the SCAN (`frames::scan`), and a shot's shield flash
+//! shows on the body part it hit ([`hit_fx`]).
 //!
 //! The feel lives in submodules, all visual only (`feel.ron`): the camera's bob and shot shake and the gun's
-//! sway ([`camera_fx`]), tracers ([`tracer_fx`]), and hit markers and halo cracks on the player hit ([`hit_fx`]).
+//! sway ([`camera_fx`]), tracers ([`tracer_fx`]), and hit markers and shield flashes on the player hit ([`hit_fx`]).
 //! Teammates' glow and name markers, and everyone else's plain look, are [`friend_foe`]'s; a free-for-all
 //! bounty seen through walls is [`bounty_reveal`]'s. The empty gun's twitch
 //! and frustrated shake are [`dry_fire`]'s. A covered space's dimmer light and fog are [`interior`]'s. Other players'
@@ -43,12 +45,11 @@ use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 use lightyear::prelude::*;
 use std::collections::HashMap;
-use std::f32::consts::{FRAC_PI_2, PI, TAU};
+use std::f32::consts::FRAC_PI_2;
 use vetf_net::*;
-use vetf_sim::data::{WeaponClass, WeightClass};
+use vetf_sim::data::WeaponClass;
 use vetf_sim::movement::Stance;
 use vetf_sim::movement::collision::{Brush, CollisionWorld, Look};
-use vetf_sim::{Zone, ZoneTable};
 
 pub struct RenderPlugin;
 
@@ -69,7 +70,7 @@ impl Plugin for RenderPlugin {
             .init_resource::<hit_fx::ShardAssets>()
             .init_resource::<SmoothedAds>()
             .init_resource::<StepEye>()
-            .add_message::<hit_fx::HaloHit>()
+            .add_message::<hit_fx::ShieldHit>()
             .add_plugins(friend_foe::FriendFoePlugin)
             .add_plugins(streak_aura::StreakAuraPlugin)
             .add_plugins(bounty_reveal::BountyRevealPlugin)
@@ -92,7 +93,6 @@ impl Plugin for RenderPlugin {
                 (
                     attach_player_visuals,
                     sync_held_guns,
-                    sync_halos,
                     update_player_visuals,
                     sync_viewmodel,
                     camera_fx::step_feel.before(update_camera),
@@ -112,7 +112,7 @@ impl Plugin for RenderPlugin {
                     tracer_fx::draw_tracers,
                     throw_line::draw_throw_line,
                     (hit_fx::demo_hit_fx, hit_fx::take_hits, hit_fx::place_markers).chain(),
-                    (hit_fx::watch_halos, hit_fx::crack_halos, hit_fx::flash_arcs, hit_fx::fly_shards).chain(),
+                    (hit_fx::flash_shields, hit_fx::fade_shells, hit_fx::fly_shards).chain().after(hit_fx::take_hits),
                 )
                     .after(update_camera)
                     .after(update_player_visuals)
@@ -161,37 +161,11 @@ struct ViewmodelLens;
 #[derive(Component)]
 pub(crate) struct PlayerVisual;
 
-/// A third-person player's halo holder under its root, with the stand-in capsule and head when Rain's model is
-/// missing (squashed when crouched). With Rain it carries only the halo, on her halo socket ([`rain`]). The gun is
+/// A third-person player's body holder under its root: the stand-in capsule and head when Rain's model is missing
+/// (squashed when crouched); empty with Rain. Nothing floats over the head (no halo, DIRECTION_LOG 42). The gun is
 /// beside it, not under it (see [`PlayerPose`]).
 #[derive(Component)]
 struct Body;
-
-/// How high over the [`Body`] the halo's arcs sit (over the feet with the capsule).
-const HALO_Y: f32 = 1.95;
-
-/// What a player's halo was built from (on their [`Body`]): its arcs are rebuilt when the loadout's tiers or
-/// weight class change (a new armor pick shows at the respawn), like the held gun.
-#[derive(Component, Debug, Clone, Copy, PartialEq)]
-struct HaloLook {
-    tiers: ZoneTable<u8>,
-    weight: WeightClass,
-}
-
-impl HaloLook {
-    fn of(loadout: &vetf_sim::player::Loadout) -> HaloLook {
-        HaloLook { tiers: loadout.halo.tiers, weight: loadout.weight }
-    }
-
-    /// The ring's scale and tube radius: everyone reads the weight class from the halo's size.
-    fn size(&self) -> (f32, f32) {
-        match self.weight {
-            WeightClass::Heavy => (1.2, 0.022),
-            WeightClass::Medium => (1.0, 0.016),
-            _ => (0.85, 0.011),
-        }
-    }
-}
 
 /// The ADS blend between fixed ticks. The simulation moves it once a tick, so the zoom and the gun coming up
 /// stepped at the tick rate (8 steps for the Mako's ADS at 60 Hz) while the eye moved smoothly; this keeps the
@@ -284,20 +258,6 @@ fn smooth_step_eye(
     let y = step_eye(step.feet_y, raw, steady, max, time.delta_secs(), feel.camera.step_smooth_s);
     step.feet_y = Some(y);
     step.offset = y - raw;
-}
-
-/// One arc of a third-person player's halo: its zone, tier, and the ring's radius (its mesh is centred on the
-/// halo's middle, the arc `radius` out at [`arc_angle`]).
-#[derive(Component)]
-pub(crate) struct HaloArc {
-    pub zone: Zone,
-    pub tier: u8,
-    pub radius: f32,
-}
-
-/// An arc's glow (emissive) at rest: its tier colour, none for an empty arc.
-pub(crate) fn arc_glow(tier: u8) -> LinearRgba {
-    if tier > 0 { tier_color(tier) * 1.5 } else { LinearRgba::BLACK }
 }
 
 #[derive(Component)]
@@ -462,39 +422,7 @@ fn wedge_mesh(b: &Brush, rise: Vec3) -> Mesh {
         .with_inserted_indices(Indices::U32(indices))
 }
 
-/// A torus segment (for halo arcs): `radius` of the ring, `tube` radius, from angle `a0` to `a1` around +Y.
-fn arc_mesh(radius: f32, tube: f32, a0: f32, a1: f32) -> Mesh {
-    let (seg, ring) = (16u32, 8u32);
-    let mut positions = Vec::new();
-    let mut normals = Vec::new();
-    let mut indices = Vec::new();
-    for i in 0..=seg {
-        let a = a0 + (a1 - a0) * i as f32 / seg as f32;
-        let center = Vec3::new(a.cos() * radius, 0.0, a.sin() * radius);
-        let out = Vec3::new(a.cos(), 0.0, a.sin());
-        for j in 0..=ring {
-            let b = TAU * j as f32 / ring as f32;
-            let n = out * b.cos() + Vec3::Y * b.sin();
-            positions.push((center + n * tube).to_array());
-            normals.push(n.to_array());
-        }
-    }
-    let row = ring + 1;
-    for i in 0..seg {
-        for j in 0..ring {
-            let (k0, k1) = (i * row + j, (i + 1) * row + j);
-            indices.extend_from_slice(&[k0, k1, k0 + 1, k0 + 1, k1, k1 + 1]);
-        }
-    }
-    let uvs = vec![[0.0, 0.0]; positions.len()];
-    Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
-        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
-        .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normals)
-        .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs)
-        .with_inserted_indices(Indices::U32(indices))
-}
-
-/// Halo tier colours (art/HALO_SHIELD_SPEC.md), linear RGB.
+/// Halo tier colours (art/HALO_SHIELD_SPEC.md), linear RGB: the shield flash on a hit (`hit_fx`) and the HUD.
 pub fn tier_color(tier: u8) -> LinearRgba {
     match tier {
         1 => LinearRgba::rgb(0.85, 0.88, 0.92),
@@ -502,18 +430,6 @@ pub fn tier_color(tier: u8) -> LinearRgba {
         3 => LinearRgba::rgb(0.55, 0.15, 1.0),
         4 => LinearRgba::rgb(1.0, 0.62, 0.08),
         _ => LinearRgba::rgb(0.02, 0.02, 0.025),
-    }
-}
-
-/// Arc centre angle in the player's local frame (facing -Z): front = head, left = arms, back = torso,
-/// right = legs (seen from above), per the halo spec.
-pub(crate) fn arc_angle(zone: Zone) -> f32 {
-    // angle measured from +X toward +Z (arc_mesh convention)
-    match zone {
-        Zone::Head => -FRAC_PI_2, // -Z, in front
-        Zone::Arms => PI,         // -X, the player's left
-        Zone::Torso => FRAC_PI_2, // +Z, behind
-        Zone::Legs => 0.0,        // +X, the player's right
     }
 }
 
@@ -526,7 +442,6 @@ fn attach_player_visuals(
     >,
     looks: Res<friend_foe::FriendFoeData>,
     mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
     mut bodies: ResMut<Assets<friend_foe::BodyMaterial>>,
     models: Option<Res<rain::BodyModels>>,
     game: Res<Data>,
@@ -538,10 +453,9 @@ fn attach_player_visuals(
         // Everyone in the same plain colours: a body tells nothing about its side (teammates glow, `friend_foe`).
         let look = friend_foe::BodyLook::new(&looks, &mut bodies);
         let (body_mat, head_mat) = (look.body.clone(), look.head.clone());
-        let halo = HaloLook::of(&loadout.0);
         commands.entity(e).insert(look);
         commands.entity(e).insert((PlayerVisual, Transform::default(), Visibility::default())).with_children(|p| {
-            p.spawn((Body, halo, Transform::default(), Visibility::default())).with_children(|b| {
+            p.spawn((Body, Transform::default(), Visibility::default())).with_children(|b| {
                 // The body wears the body material (`rain::rain_ready`); without one, a capsule and a head stand in.
                 if rain.is_none() {
                     b.spawn((
@@ -557,7 +471,6 @@ fn attach_player_visuals(
                         Transform::from_xyz(0.0, 1.6, 0.0),
                     ));
                 }
-                spawn_halo_arcs(b, halo, &mut meshes, &mut materials);
             });
             if let Some(models) = rain {
                 rain::spawn_rain(p, models, model);
@@ -569,66 +482,6 @@ fn attach_player_visuals(
                 Visibility::default(),
             ));
         });
-    }
-}
-
-/// A halo's four arcs, one per zone, under a body: each in its tier's colour with its own material (a hit
-/// flashes just that arc, `hit_fx`), the ring sized by the weight class. No halo at all (every arc 0, the
-/// deathmatch NO HALO pick or the gun range's `arm_none`): nothing is drawn over the head.
-fn spawn_halo_arcs(
-    body: &mut ChildSpawnerCommands,
-    halo: HaloLook,
-    meshes: &mut Assets<Mesh>,
-    materials: &mut Assets<StandardMaterial>,
-) {
-    if Zone::ALL.iter().all(|z| halo.tiers[*z] == 0) {
-        return;
-    }
-    let (scale, tube) = halo.size();
-    for zone in Zone::ALL {
-        let tier = halo.tiers[zone];
-        let c = tier_color(tier);
-        let mat = materials.add(StandardMaterial {
-            base_color: if tier > 0 { Color::from(c) } else { Color::srgba(0.02, 0.02, 0.025, 0.5) },
-            emissive: arc_glow(tier),
-            alpha_mode: if tier > 0 { AlphaMode::Opaque } else { AlphaMode::Blend },
-            ..default()
-        });
-        let mid = arc_angle(zone);
-        let gap = 0.12;
-        let radius = 0.16 * scale;
-        body.spawn((
-            HaloArc { zone, tier, radius },
-            Mesh3d(meshes.add(arc_mesh(radius, tube, mid - FRAC_PI_2 * 0.5 + gap, mid + FRAC_PI_2 * 0.5 - gap))),
-            MeshMaterial3d(mat),
-            Transform::from_xyz(0.0, HALO_Y, 0.0),
-        ));
-    }
-}
-
-/// Rebuilds a player's halo when their loadout's tiers or weight class differ from what it was built from (a new
-/// armor pick at a respawn): the old arcs go, new ones in the new tiers and size take their place.
-fn sync_halos(
-    mut commands: Commands,
-    players: Query<(&PlayerLoadout, &Children), With<PlayerVisual>>,
-    mut bodies: Query<(Entity, &mut HaloLook, &Children), With<Body>>,
-    arcs: Query<(), With<HaloArc>>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
-) {
-    for (loadout, children) in &players {
-        let want = HaloLook::of(&loadout.0);
-        let mut iter = bodies.iter_many_mut(children);
-        while let Some((body, mut built, parts)) = iter.fetch_next() {
-            if *built == want {
-                continue;
-            }
-            for part in parts.iter().filter(|p| arcs.contains(*p)) {
-                commands.entity(part).despawn();
-            }
-            commands.entity(body).with_children(|b| spawn_halo_arcs(b, want, &mut meshes, &mut materials));
-            *built = want;
-        }
     }
 }
 
@@ -695,7 +548,6 @@ fn update_player_visuals(
             &PlayerMove,
             &PlayerLook,
             &Vitals,
-            &PlayerLoadout,
             Option<&PlayerWeapon>,
             Option<&dry_fire::HeldDryFire>,
             &mut Transform,
@@ -705,13 +557,11 @@ fn update_player_visuals(
         ),
         With<PlayerVisual>,
     >,
-    tree: Query<&Children>,
     mut bodies: Query<&mut Transform, (With<Body>, Without<PlayerVisual>)>,
-    mut arcs: Query<(&HaloArc, &mut Visibility), Without<PlayerVisual>>,
     mut guns: Query<(&mut HeldGun, &mut Transform), (Without<PlayerVisual>, Without<Body>)>,
 ) {
     let held = &feel.gun.mag_inspect.third_person;
-    for (mv, look, vitals, loadout, weapon, dry, mut t, mut vis, children, mine) in &mut players {
+    for (mv, look, vitals, weapon, dry, mut t, mut vis, children, mine) in &mut players {
         let pose = PlayerPose::new(mv.0.pos, look, mv.0.stance);
         *t = pose.root;
         // Our own body never shows (it can get visuals if it arrived a frame before `Controlled` did).
@@ -719,13 +569,6 @@ fn update_player_visuals(
         for child in children.iter() {
             if let Ok(mut b) = bodies.get_mut(child) {
                 *b = pose.body;
-                for part in tree.get(child).into_iter().flatten() {
-                    if let Ok((arc, mut v)) = arcs.get_mut(*part) {
-                        // A broken arc goes dark (it flares back when it regenerates).
-                        let up = loadout.0.halo.tiers[arc.zone] == 0 || vitals.halo.shield[arc.zone] > 0.0;
-                        *v = if up { Visibility::Inherited } else { Visibility::Hidden };
-                    }
-                }
             }
             if let Ok((mut gun, mut g)) = guns.get_mut(child) {
                 // A mag check turns the gun's magazine toward its holder (`inspect`): others see the check.
@@ -1201,18 +1044,10 @@ pub fn inspect_pose(rig: &ViewmodelRig, left: bool) -> Transform {
 mod tests {
     use super::*;
 
-    /// Arcs under the players' bodies: (tier, radius) by zone, in `Zone::ALL` order.
-    fn halo_arcs(app: &mut App) -> Vec<(Zone, u8, f32)> {
-        let mut q = app.world_mut().query::<&HaloArc>();
-        let mut arcs: Vec<(Zone, u8, f32)> = q.iter(app.world()).map(|a| (a.zone, a.tier, a.radius)).collect();
-        arcs.sort_by_key(|a| Zone::ALL.iter().position(|z| *z == a.0));
-        arcs
-    }
-
-    /// Finding halo-not-rebuilt-on-loadout-change: a new armor pick (another tier per arc, another weight class)
-    /// rebuilds the halo in the new tiers and size, so everyone reads the new weight class from it.
+    /// No halo above players (DIRECTION_LOG 42): another player gets a body (the capsule and head without Rain's
+    /// model) and a gun, and nothing over the head, whatever halo they wear (four T4 arcs, or none at all).
     #[test]
-    fn a_new_armor_pick_rebuilds_the_halo() {
+    fn no_halo_is_spawned_over_players() {
         let mut app = App::new();
         app.add_plugins(MinimalPlugins);
         app.init_resource::<Assets<Mesh>>()
@@ -1220,41 +1055,37 @@ mod tests {
             .init_resource::<Assets<friend_foe::BodyMaterial>>()
             .insert_resource(friend_foe::FriendFoeData::embedded().clone())
             .insert_resource(Data(std::sync::Arc::new(vetf_sim::GameData::embedded().clone())));
-        app.add_systems(Update, (attach_player_visuals, sync_halos).chain());
+        app.add_systems(Update, attach_player_visuals);
         let data = vetf_sim::GameData::embedded();
-        let mut loadout = vetf_sim::player::Loadout::default_for(&data, vetf_sim::data::Mode::Tdm);
-        loadout.halo.tiers = ZoneTable { head: 1, torso: 1, arms: 1, legs: 1 };
-        loadout.weight = WeightClass::Light;
-        let player = app
-            .world_mut()
-            .spawn((
-                PlayerId(7),
-                PlayerInfo { name: "LARK".into(), team: None, bot: false },
-                PlayerLoadout(loadout.clone()),
-            ))
-            .id();
+        let mut heavy = vetf_sim::player::Loadout::default_for(&data, vetf_sim::data::Mode::Tdm);
+        heavy.halo.tiers = vetf_sim::ZoneTable::splat(4);
+        heavy.weight = vetf_sim::data::WeightClass::Heavy;
+        let mut none = heavy.clone();
+        none.halo.tiers = vetf_sim::ZoneTable::splat(0);
+        none.weight = vetf_sim::data::WeightClass::None;
+        let mut players = Vec::new();
+        for (id, loadout) in [(7, heavy), (8, none)] {
+            let info = PlayerInfo { name: "LARK".into(), team: None, bot: false };
+            players.push(app.world_mut().spawn((PlayerId(id), info, PlayerLoadout(loadout))).id());
+        }
         app.update();
-        let light = halo_arcs(&mut app);
-        assert_eq!(light.len(), 4);
-        assert!(light.iter().all(|a| a.1 == 1 && (a.2 - 0.16 * 0.85).abs() < 1e-6), "{light:?}");
-        // a respawn with the heavy T4 pick
-        loadout.halo.tiers = ZoneTable { head: 4, torso: 4, arms: 3, legs: 2 };
-        loadout.weight = WeightClass::Heavy;
-        app.world_mut().entity_mut(player).insert(PlayerLoadout(loadout));
-        app.update();
-        app.update();
-        let heavy = halo_arcs(&mut app);
-        assert_eq!(heavy.iter().map(|a| a.1).collect::<Vec<_>>(), [4, 4, 3, 2], "{heavy:?}");
-        assert!(heavy.iter().all(|a| (a.2 - 0.16 * 1.2).abs() < 1e-6), "the heavy ring: {heavy:?}");
-        // a respawn with NO HALO (DIRECTION_LOG 18): nothing over the head, not four dark arcs
-        let mut none = vetf_sim::player::Loadout::default_for(&data, vetf_sim::data::Mode::Tdm);
-        none.halo.tiers = ZoneTable::splat(0);
-        none.halo.core = None;
-        none.weight = WeightClass::None;
-        app.world_mut().entity_mut(player).insert(PlayerLoadout(none));
-        app.update();
-        app.update();
-        assert!(halo_arcs(&mut app).is_empty());
+        let mut drawn = Vec::new();
+        for p in players {
+            let parts: Vec<Entity> = app.world().entity(p).get::<Children>().unwrap().iter().collect();
+            let mut all = Vec::new();
+            let mut todo = parts;
+            while let Some(e) = todo.pop() {
+                all.push(e);
+                todo.extend(app.world().get::<Children>(e).into_iter().flatten());
+            }
+            for e in &all {
+                let y = app.world().get::<Transform>(*e).map_or(0.0, |t| t.translation.y);
+                assert!(y < 1.75, "nothing over the head: a part at {y} m");
+            }
+            let meshes = all.iter().filter(|e| app.world().get::<Mesh3d>(**e).is_some()).count();
+            drawn.push(meshes);
+        }
+        assert_eq!(drawn, [2, 2], "the capsule and the head, the same whatever the halo");
     }
 
     /// Map-kit review K9: a kerb step on flat ground eases the view up over the time constant instead of a jump;
@@ -1531,7 +1362,7 @@ mod tests {
                 if dir < 0.0 && !(x == 15.25 || x == MAP_W - 15.25) {
                     continue;
                 }
-                let yaw = if dir > 0.0 { 0.0 } else { PI };
+                let yaw = if dir > 0.0 { 0.0 } else { std::f32::consts::PI };
                 for i in 0..6 {
                     // Slide 2.5 m short of the roller (design y 16), let go of crouch 0.3 m apart from 2 m short.
                     let slide_at = 16.0 - dir * 2.5;

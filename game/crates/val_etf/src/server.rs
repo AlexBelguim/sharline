@@ -1878,6 +1878,7 @@ pub(crate) fn resolve_claims(
                 seq: p.claim.seq,
                 point: p.claim.hit.point,
                 pellets: landed.len() as u8,
+                tier: HitConfirm::shield_tier(halo_spec.tiers[zone], report.absorbed),
             });
         }
         if let Ok(mut s) = damage.get_mut(victim_link) {
@@ -2471,6 +2472,7 @@ mod routing_tests {
             seq: 3,
             point: Vec3::ONE,
             pellets: 1,
+            tier: 0,
         };
         let damage = DamageTaken { from: Vec3::X, zone: Zone::Torso, shield: true };
         app.world_mut()

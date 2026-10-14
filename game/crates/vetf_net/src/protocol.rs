@@ -21,7 +21,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 37;
+pub const PROTOCOL_VERSION: u64 = 41;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -515,6 +515,18 @@ pub struct HitConfirm {
     /// How many of the shot's pellets landed on this victim, all in this one confirm (round 5); 1 for a bullet
     /// or a blast. The marker grows with it.
     pub pellets: u8,
+    /// The tier of the shield on the body part hit, when that shield took some of it ([`HitConfirm::shield_tier`]; 0:
+    /// none did). The shooter's shield flash shows in its colour on that part (DIRECTION_LOG 42: no halo is shown
+    /// over players, and their shields are not on the wire).
+    pub tier: u8,
+}
+
+impl HitConfirm {
+    /// The tier a confirm carries for a hit on a body part with a `tier` shield that took `absorbed` of it: the tier
+    /// when the shield took some, else 0.
+    pub fn shield_tier(tier: u8, absorbed: f32) -> u8 {
+        if absorbed > 0.0 { tier } else { 0 }
+    }
 }
 
 /// Host -> victim: you were hit (damage direction indicator).
@@ -979,8 +991,11 @@ mod tests {
                 seq: 7,
                 point: Vec3::new(-3.5, 1.42, -18.25),
                 pellets: if kind == HitKind::Kill { 6 } else { 1 },
+                tier: if kind == HitKind::Health { 0 } else { 3 },
             });
         }
+        // The shield flash's tier: the part's, only when its shield took some of the hit.
+        assert_eq!((HitConfirm::shield_tier(3, 12.0), HitConfirm::shield_tier(3, 0.0)), (3, 0));
         roundtrip(&MatchState {
             mode: MatchMode::Tdm,
             map: "showhome".into(),
@@ -1217,8 +1232,8 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 37,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37"
+            PROTOCOL_VERSION, 41,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37,              no halo above players: the shield flash's tier (HitConfirm::tier) 41"
         );
     }
 

@@ -1,5 +1,5 @@
 //! `game/assets/data/feel.ron`: the numbers behind the screen and gun feel (camera bob and shot shake, the
-//! gun's sway and kick, tracers, hit markers and halo cracks). Visual only: none of it reaches the simulation,
+//! gun's sway and kick, tracers, hit markers and shield flashes). Visual only: none of it reaches the simulation,
 //! so it is not part of the gameplay data the host and clients must share.
 
 use bevy::prelude::*;
@@ -333,9 +333,13 @@ pub struct ShardFlight {
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 pub struct HaloFeel {
-    pub min_drop: f32,
+    /// How long a shield flash on a hit lasts (s).
     pub flash_s: f32,
-    pub flash_gain: f32,
+    /// The flash's shell: how much bigger than the part's hitbox, how opaque at the hit, how bright (HDR).
+    pub shell_scale: f32,
+    pub shell_alpha: f32,
+    pub shell_glow: f32,
+    /// How much it swells as it fades.
     pub pulse_scale: f32,
     pub crack: Shards,
     pub shatter: Shards,
