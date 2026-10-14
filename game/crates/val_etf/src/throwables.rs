@@ -375,6 +375,7 @@ pub(crate) fn host_step(
                         seq: u32::MAX,
                         point,
                         pellets: 1,
+                        tier: HitConfirm::shield_tier(lo.0.halo.tiers[zone], b.absorbed),
                     });
                 }
             }
@@ -480,8 +481,16 @@ fn stab_player(
     } else {
         HitKind::Health
     };
-    let confirm =
-        HitConfirm { victim: id.0, zone, kind, shield_broke: out.shield_broke, seq: u32::MAX, point: k.at, pellets: 1 };
+    let confirm = HitConfirm {
+        victim: id.0,
+        zone,
+        kind,
+        shield_broke: out.shield_broke,
+        seq: u32::MAX,
+        point: k.at,
+        pellets: 1,
+        tier: HitConfirm::shield_tier(spec.tiers[zone], out.absorbed),
+    };
     if let Some(t) = thrower {
         if let Some(mut s) = links.get(&t).and_then(|l| confirms.get_mut(*l).ok()) {
             s.send::<ReliableChannel>(confirm);
@@ -615,6 +624,7 @@ fn blast_players(
                 seq: u32::MAX,
                 point: Body::of(c.data, id.0, &mv.0).centre(),
                 pellets: 1,
+                tier: HitConfirm::shield_tier(spec.tiers[b.zone], out.absorbed),
             };
             dealt.push((k, hit, confirm));
         }

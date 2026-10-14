@@ -18,7 +18,7 @@
 //!   where she looks (`pose_rain`, after the animation and before transforms propagate);
 //! - reload and a hit flinch are upper-body layers over whatever the legs do (a mask group for the hips and legs).
 //!
-//! The halo rides the body's `<P>_SOCKET_Halo` (its position; it stays level). The held gun points along the look, its stock's
+//! No halo rides over the head (DIRECTION_LOG 42: the SCAN reads a shield instead). The held gun points along the look, its stock's
 //! butt against her right shoulder (each gun and stock measured from its own nodes, [`super::rain_ik`]; a robot's
 //! broad chest pushes it out to the shoulder plate by its frame's `gun_offset`, [`gun_offset`]); her right
 //! hand grips it and her left hand holds its `*_SOCKET_LeftHand` (a foregrip's first) by two-bone IK, so the hands
@@ -28,14 +28,14 @@
 //! ([`super::claw`]); melee only, it shows no gun at all, its right arm swings free with the clip, and its speed
 //! burst leans it forward. Her ponytail, hair strand
 //! and scarf swing on springs ([`super::rain_springs`]). A dead body plays the death clip and stays `corpse_s`,
-//! without its gun or halo. Past `lod1_m` she draws her ~17k-triangle mesh. Numbers: `player_anim.ron`.
+//! without its gun. Past `lod1_m` she draws her ~17k-triangle mesh. Numbers: `player_anim.ron`.
 
 use super::friend_foe::{BodyLook, BodyMaterial};
 use super::rain_ik::{
     ArmChain, ArmRoll, GunGrips, HandRig, HandsData, arm_limb, grip_place, local_to, reach, support_frame,
 };
 use super::rain_springs::{SpringData, Springs, swing_rain};
-use super::{Body, HALO_Y, HeldGun, PlayerVisual, ViewCamera};
+use super::{Body, HeldGun, PlayerVisual, ViewCamera};
 use crate::AppState;
 use crate::config::{Data, assets_root};
 use crate::weapon_models::face_ahead;
@@ -272,23 +272,22 @@ impl Clip {
 }
 
 /// The node names in a body's GLB: the animation root, the chain down to the head, and the sockets. The rig, its
-/// sockets and LODs carry the model's prefix (`RAIN_Rig`, `R6_SOCKET_Halo`, `C3_LOD0`) and are found by these
+/// sockets and LODs carry the model's prefix (`RAIN_Rig`, `R6_SOCKET_HandR`, `C3_LOD0`) and are found by these
 /// suffixes ([`rig_key`]); the bones (UE5 mannequin names) are the same in every body.
 pub const RIG_ROOT: &str = "_Rig";
 pub const SPINE: [&str; 6] = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head"];
 pub const HAND_R: [&str; 4] = ["clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"];
-/// Above the head top (raised per head prop); the halo rides it, level.
-pub const SOCKET_HALO: &str = "_SOCKET_Halo";
 pub const SOCKET_HAND_R: &str = "_SOCKET_HandR";
 pub const HAND_L: [&str; 4] = ["clavicle_l", "upperarm_l", "lowerarm_l", "hand_l"];
 /// The support hand's palm on a handguard (weapon axes like the grip's).
 pub const SOCKET_HAND_L: &str = "_SOCKET_HandL";
 pub const LODS: [&str; 2] = ["_LOD0", "_LOD1"];
 
-/// The key a body's node is found by: the suffix of its rig, socket and LOD nodes (`R6_SOCKET_Halo` is
-/// [`SOCKET_HALO`], SC2's claw hinges [`super::claw::SOCKET_JAWS`]), any other node's (a bone's) own name.
+/// The key a body's node is found by: the suffix of its rig, socket and LOD nodes (`R6_SOCKET_HandR` is
+/// [`SOCKET_HAND_R`], SC2's claw hinges [`super::claw::SOCKET_JAWS`]), any other node's (a bone's) own name. (The
+/// bodies' `_SOCKET_Halo` is no longer read: no halo is drawn over players, DIRECTION_LOG 42.)
 pub fn rig_key(name: &str) -> &str {
-    [RIG_ROOT, SOCKET_HALO, SOCKET_HAND_R, SOCKET_HAND_L, LODS[0], LODS[1]]
+    [RIG_ROOT, SOCKET_HAND_R, SOCKET_HAND_L, LODS[0], LODS[1]]
         .into_iter()
         .chain(super::claw::SOCKET_JAWS)
         .find(|k| name.len() > k.len() && name.ends_with(k))
@@ -879,7 +878,6 @@ pub struct RainRig {
     claw: Option<super::claw::ClawRig>,
     /// The feet (right, left): a melee-only frame's free right arm swings opposite the right foot.
     feet: Option<[Entity; 2]>,
-    halo: Entity,
     lods: [Entity; 2],
     far: bool,
     graph: bool,
@@ -961,8 +959,8 @@ fn rain_ready(
     }
     let get = |n: &str| found.get(n).copied();
     let all = |ns: &[&str]| ns.iter().map(|n| get(n)).collect::<Option<Vec<_>>>();
-    let (Some(player), Some(root), Some(spine), Some(hand), Some(socket), Some(halo), Some(lods)) =
-        (get(RIG_ROOT), get("root"), all(&SPINE), all(&HAND_R), get(SOCKET_HAND_R), get(SOCKET_HALO), all(&LODS))
+    let (Some(player), Some(root), Some(spine), Some(hand), Some(socket), Some(lods)) =
+        (get(RIG_ROOT), get("root"), all(&SPINE), all(&HAND_R), get(SOCKET_HAND_R), all(&LODS))
     else {
         warn!("{file} lacks part of the rig (the bones, sockets or LODs the game uses)");
         return;
@@ -977,7 +975,6 @@ fn rain_ready(
         spine: spine.try_into().expect("six spine bones"),
         hand: [hand[0], hand[1], hand[2], hand[3], socket],
         hand_l: [hl[0], hl[1], hl[2], hl[3], socket_l],
-        halo,
         lods: [lods[0], lods[1]],
         far: false,
         graph: false,
@@ -1038,7 +1035,7 @@ fn hp_total(v: &Vitals) -> f32 {
 }
 
 /// Steps each body's animation and plays it: weights and times onto her AnimationPlayer, her LOD, and a dead body
-/// kept for `corpse_s` without its gun and halo.
+/// kept for `corpse_s` without its gun.
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn drive_rain(
     mut commands: Commands,
@@ -1112,7 +1109,7 @@ fn drive_rain(
                 }
             }
         }
-        // A dead body stays a while, without its gun and halo (`update_player_visuals` hides the dead).
+        // A dead body stays a while, without its gun (`update_player_visuals` hides the dead).
         if vitals.health.dead && !mine {
             let shown = state.dead_s.is_some_and(|t| t < data.corpse_s);
             if let Ok(mut v) = vis.get_mut(child_of.parent()) {
@@ -1128,15 +1125,13 @@ fn drive_rain(
 }
 
 /// After the animation, before transforms propagate: the hips and spine turned (legs to the move direction, the
-/// look's pitch), the upper body turned so the gun points along the look, then the halo on its socket (level) and the
-/// held gun in her hand.
+/// look's pitch), the upper body turned so the gun points along the look, then the held gun in her hand.
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn pose_rain(
     data: Res<PlayerAnimData>,
     game: Option<Res<Data>>,
     players: Query<(&PlayerLook, Option<&PlayerLoadout>, Option<&PlayerItems>, &Children), With<PlayerVisual>>,
     bodies: Query<(&ChildOf, &RainRig, &AnimState, &RainBody)>,
-    halos: Query<(), With<Body>>,
     guns: Query<(), With<HeldGun>>,
     tree: Query<&Children>,
     grips: Query<&GunGrips>,
@@ -1154,7 +1149,7 @@ fn pose_rain(
         let tick_hz = game.as_deref().map_or(60, |d| (1.0 / d.tick_dt()).round() as u32);
         let claw_state = items.map(|i| i.0.claw).unwrap_or_default();
         if state.dead_s.is_some() {
-            continue; // the death clip as it is; her gun and halo are hidden (`drive_rain`)
+            continue; // the death clip as it is; her gun is hidden (`drive_rain`)
         }
         let pitch = look.pitch.clamp(-aim.max_pitch_deg.to_radians(), aim.max_pitch_deg.to_radians());
         // 1. The legs' yaw and the look's pitch, down the chain; SCRAP CLAW's speed burst leans the spine forward (as
@@ -1191,21 +1186,10 @@ fn pose_rain(
                 parent *= t.rotation;
             }
         }
-        // 3. The halo, the gun and her hands on it.
-        let halo = chain(&transforms, rig.base.iter().chain(&rig.spine).chain([&rig.halo])).translation;
+        // 3. The gun and her hands on it.
         let (_, socket, hand_pos) = upper(&transforms).to_scale_rotation_translation();
         let hand_rot = gun_in_socket(socket);
-        let mut held = None;
-        for c in children.iter() {
-            if halos.contains(c)
-                && let Ok(mut t) = transforms.get_mut(c)
-            {
-                *t = Transform::from_translation(Vec3::from(halo) - Vec3::Y * HALO_Y);
-            } else if guns.contains(c) {
-                held = Some(c);
-            }
-        }
-        let Some(gun) = held else { continue };
+        let Some(gun) = children.iter().find(|c| guns.contains(*c)) else { continue };
         let Ok(gun_t) = transforms.get(gun).copied() else { continue };
         // `update_player_visuals` turned it to the look, with the mag check's and dry fire's turns after.
         let along = Quat::from_rotation_x(look.pitch);
@@ -1636,7 +1620,7 @@ mod tests {
     }
 
     /// A rig like hers in the world (glTF axes: +Y up, she faces +Z, under a scene root turned to face -Z): the
-    /// hips, spine, right arm with its grip socket pointing `hand_down` below level, and the halo socket.
+    /// hips, spine, and right arm with its grip socket pointing `hand_down` below level.
     fn rig_world(world: &mut World, pitch: f32, hand_down: f32) -> (Entity, Entity, Entity, RainRig) {
         let mut at = |parent: Option<Entity>, t: Transform| {
             let mut e = world.spawn(t);
@@ -1688,7 +1672,6 @@ mod tests {
             p = at(Some(p), t);
             hand_l[k] = p;
         }
-        let halo = at(Some(spine[5]), Transform::from_xyz(0.0, 0.25, 0.0));
         let lods = [at(Some(rig), Transform::default()), at(Some(rig), Transform::default())];
         let r = RainRig {
             player: rig,
@@ -1696,7 +1679,6 @@ mod tests {
             spine,
             hand,
             hand_l,
-            halo,
             lods,
             far: false,
             graph: true,
@@ -1717,11 +1699,11 @@ mod tests {
         chain.iter().fold(Affine3A::IDENTITY, |acc, e| acc * world.get::<Transform>(*e).unwrap().compute_affine())
     }
 
-    /// After the animation: the held gun sits in her grip socket pointing along the look, the halo's holder puts the
-    /// arcs on her halo socket, and the gun lock turns her upper body so the gun in her hands points (most of the
-    /// way) where she looks.
+    /// After the animation: the held gun sits in her grip socket pointing along the look, and the gun lock turns her
+    /// upper body so the gun in her hands points (most of the way) where she looks. Nothing rides over her head (no
+    /// halo above players, DIRECTION_LOG 42): the body holder is left where it is.
     #[test]
-    fn the_gun_and_halo_ride_her_sockets() {
+    fn the_gun_rides_her_grip_socket() {
         use bevy::ecs::system::RunSystemOnce;
         let pitch = 0.3f32;
         let mut world = World::new();
@@ -1741,11 +1723,7 @@ mod tests {
         let g = world.get::<Transform>(gun).unwrap();
         assert!(g.translation.abs_diff_eq(Vec3::from(hand.translation), 1e-5), "the grip in her hand");
         assert!((g.rotation * Vec3::NEG_Z).abs_diff_eq(look, 1e-5), "the gun along the look");
-        let halo = model(&world, &[&rig.base[..], &rig.spine[..], &[rig.halo][..]].concat()).translation;
-        let b = world.get::<Transform>(body).unwrap();
-        assert!((b.translation + Vec3::Y * HALO_Y).abs_diff_eq(Vec3::from(halo), 1e-5), "the arcs on her halo socket");
-        assert_eq!(b.rotation, Quat::IDENTITY, "the halo stays level");
-        assert!(halo.y > 1.4, "over her head: {halo}");
+        assert_eq!(*world.get::<Transform>(body).unwrap(), Transform::default(), "no halo is placed over her head");
     }
 
     /// With a measured gun (a stock and a support grip), the butt rests at her shoulder pocket (slid straight back
@@ -1933,17 +1911,6 @@ mod tests {
             .position(|n| n["children"].as_array().is_some_and(|c| c.iter().any(|x| x.as_u64() == Some(i as u64))))
     }
 
-    /// A node's place in the scene at rest (glTF axes: +Y up).
-    fn rest_world(json: &serde_json::Value, trs: &[Transform], key: &str) -> Affine3A {
-        let mut at = Some(node_index(json, key));
-        let mut m = Affine3A::IDENTITY;
-        while let Some(i) = at {
-            m = trs[i].compute_affine() * m;
-            at = parent_of(json, i);
-        }
-        m
-    }
-
     /// Each node's transform in the first frame of the GLB's Idle clip (the hold every clip lays over its arms).
     fn idle_nodes(json: &serde_json::Value, bin: &[u8]) -> Vec<Transform> {
         let mut trs = rest_nodes(json);
@@ -2005,7 +1972,6 @@ mod tests {
         for (name, key) in [
             ("RAIN_Rig", RIG_ROOT),
             ("R6_Rig", RIG_ROOT),
-            ("C3_SOCKET_Halo", SOCKET_HALO),
             ("RAIN_SOCKET_HandR", SOCKET_HAND_R),
             ("R6_SOCKET_HandL", SOCKET_HAND_L),
             ("C3_LOD0", LODS[0]),
@@ -2241,7 +2207,6 @@ mod tests {
             rolls: [None, None],
             claw: None,
             feet: Some([at("foot_r"), at("foot_l")]),
-            halo: at(SOCKET_HALO),
             lods: LODS.map(&at),
             far: false,
             graph: true,
@@ -2637,8 +2602,8 @@ mod tests {
 
     /// Every body a frame wears (and Rain) is there, or the frame falls back to Rain; each that is there has every
     /// clip, Rain's whole skeleton (the bone names the animation, IK, hand poses and springs use), the rig, both
-    /// LODs on one skin, the hand sockets, and the halo socket a little over the head top (skipped where the file is
-    /// an unfetched Git LFS pointer).
+    /// LODs on one skin and the hand sockets (skipped where the file is an unfetched Git LFS pointer). The halo socket
+    /// over the head top is no longer needed: no halo is drawn over players (DIRECTION_LOG 42).
     #[test]
     fn every_body_has_the_clips_bones_and_sockets() {
         let rain = glb_at(&data().model).map(|(j, _)| j);
@@ -2690,7 +2655,6 @@ mod tests {
             for n in
                 SPINE.iter().chain(&HAND_R).chain(&HAND_L).chain(&LOWER_BODY).chain(&LODS).chain(&ue5).copied().chain([
                     RIG_ROOT,
-                    SOCKET_HALO,
                     SOCKET_HAND_R,
                     SOCKET_HAND_L,
                 ])
@@ -2704,13 +2668,6 @@ mod tests {
             if let Some(rain) = &rain {
                 assert_eq!(joints(&json), joints(rain), "{id}: Rain's skeleton, bone for bone");
             }
-            // The halo socket: over the head top (it sits 0.22 m above it), centred over the head, at the body's
-            // 1.70 m height.
-            let trs = rest_nodes(&json);
-            let halo = Vec3::from(rest_world(&json, &trs, SOCKET_HALO).translation);
-            let head = Vec3::from(rest_world(&json, &trs, "head").translation);
-            assert!((1.85..2.0).contains(&halo.y), "{id}: the halo socket at {halo}");
-            assert!(halo.y - head.y > 0.35 && halo.x.abs() < 0.02, "{id}: over the head ({head}): {halo}");
         }
     }
 }

@@ -1,0 +1,23 @@
+{
+  "id": "combine_harvester",
+  "category": "vehicles",
+  "tags": [
+    "vehicles",
+    "showhome_v3",
+    "farm"
+  ],
+  "glb": "props/vehicles/combine_harvester/combine_harvester.glb",
+  "lod1": "props/vehicles/combine_harvester/combine_harvester_lod1.glb",
+  "collision": "props/vehicles/combine_harvester/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (front three-quarter view), 2026-10-14 Landfall Valley finish (DIRECTION_LOG 40); a placeholder per DIRECTION_LOG 11",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    5.777783393859863,
+    7.946985244750977,
+    3.8985540866851807
+  ],
+  "triangles": 15000,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

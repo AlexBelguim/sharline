@@ -248,19 +248,23 @@
         // A shot that hit on our screen waits this long for the host's confirm.
         remember_s: 2.0,
     ),
-    // The halo arc that took the hit: it flashes, swells and sheds a few shards; the arc that breaks shatters
-    // (more, faster shards and a ring flash). Everyone sees it, from the replicated shield values.
+    // A shot of yours that a shield took (DIRECTION_LOG 42: no halo shows over players): a shell over the body part's
+    // hitbox flashes in that part's tier colour, swells a little as it fades and sheds a few shards; the shot that
+    // breaks the part's shield shatters it (more, faster shards and a ring flash). You see it on your own hits: the
+    // host's hit confirm carries the part's tier (other players' shields are not on the wire).
     halo: (
-        // Shield points an arc must lose at once to crack.
-        min_drop: 0.5,
         flash_s: 0.2,
-        flash_gain: 6.0,
+        // The shell: this much bigger than the hitbox, this opaque at the hit (fading to nothing), this bright (HDR:
+        // it blooms with bloom on).
+        shell_scale: 1.25,
+        shell_alpha: 0.45,
+        shell_glow: 2.5,
         pulse_scale: 0.3,
         crack: (count: 6, size_m: 0.045, speed_mps: 1.8, life_s: 0.4),
         shatter: (count: 20, size_m: 0.06, speed_mps: 3.6, life_s: 0.8),
-        // How the shards fly off the arc: `scatter` of a random direction added to straight out, plus `lift` up;
+        // How the shards fly off the shield: `scatter` of a random direction added to straight out, plus `lift` up;
         // speed and size vary by +/- `speed_jitter` and +`size_jitter` of the crack's or shatter's; they start up to
-        // `spread` of the halo's radius apart and lose `drag_per_s` of their speed each second.
+        // `spread` of the shell's size apart and lose `drag_per_s` of their speed each second.
         shards: (scatter: 0.8, lift: 0.4, speed_jitter: 0.25, size_jitter: 0.4, spread: 0.3, drag_per_s: 2.0),
         gravity_mps2: 6.5,
         spin_rps: 4.0,

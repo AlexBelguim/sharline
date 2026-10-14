@@ -96,7 +96,7 @@ Bots are easy enough to make move (DIRECTION_LOG 40: "if its is easy ... otherwi
 
 ## Netcode
 
-Protocol 39 (main was 37, the inventory 38): `Mode::Br`, `RoyaleState` (on the match: stage, clocks, the circle now and
+Protocol 41 (after the inventory 38 and 40 and the scan 39): `Mode::Br`, `RoyaleState` (on the match: stage, clocks, the circle now and
 next, robots left, winner), `RoyaleSeat` (per player: in the drop, landing, place, time survived), `LandingPick`
 (client to host), `DeathCause::Circle`, `MatchSettings` circle_speed and bots, `MatchSetting::Bots`,
 `LobbyAction::SetCircleSpeed`. Pods, the wall and the cameras are drawn by every client from these.

@@ -1275,10 +1275,15 @@ fn seat_row(
                         t.spawn(tag("BOT"));
                     }
                 });
-                n.spawn(Node { column_gap: px(6), align_items: AlignItems::Center, ..default() }).with_children(|h| {
-                    h.spawn(arc_chip(images, s.tiers));
-                    h.spawn(weight_squares(weight_lit(s.weight)));
-                });
+                // Only your own halo: another player's is read by scanning them (DIRECTION_LOG 42).
+                if s.me {
+                    n.spawn(Node { column_gap: px(6), align_items: AlignItems::Center, ..default() }).with_children(
+                        |h| {
+                            h.spawn(arc_chip(images, s.tiers));
+                            h.spawn(weight_squares(weight_lit(s.weight)));
+                        },
+                    );
+                }
             });
         let ping = if s.bot { "BOT".to_string() } else { format!("{} MS", s.ping_ms) };
         row.spawn(fonts.text(ping, Face::Display, 600, 15.0, TEXT_MID, 0.06));

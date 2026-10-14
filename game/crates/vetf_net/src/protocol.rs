@@ -7,8 +7,8 @@ use lightyear::prelude::input::native::InputPlugin;
 use lightyear::prelude::*;
 use serde::{Deserialize, Serialize};
 use vetf_sim::Zone;
-use vetf_sim::combat::{HaloState, Health};
-use vetf_sim::data::{AmmoChoice, DeathmatchLoadout, Ruleset};
+use vetf_sim::combat::{HaloSpec, HaloState, Health};
+use vetf_sim::data::{AmmoChoice, DeathmatchLoadout, Ruleset, WeightClass};
 use vetf_sim::gear::HaloChoice;
 use vetf_sim::hitbox::{HitClaim, PelletHit};
 use vetf_sim::input::{Buttons, InputFrame};
@@ -21,7 +21,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 39;
+pub const PROTOCOL_VERSION: u64 = 41;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -85,11 +85,13 @@ pub struct PlayerWeapon(pub WeaponState);
 #[derive(Component, Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 pub struct PlayerItems(pub ItemState);
 
-/// Gun, ammo, attachments and halo for the current life.
+/// Gun, ammo, attachments and halo for the current life. On the wire without the halo ([`PublicLoadout`]): only its
+/// owner hears theirs ([`OwnShield`], DIRECTION_LOG 42).
 #[derive(Component, Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct PlayerLoadout(pub Loadout);
 
-/// Host-authoritative health, halo shields and wounds.
+/// Host-authoritative health, halo shields and wounds. On the wire without the shields ([`PublicVitals`]): only
+/// their owner hears theirs ([`OwnShield`], DIRECTION_LOG 42).
 #[derive(Component, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 pub struct Vitals {
     pub health: Health,
@@ -567,6 +569,18 @@ pub struct HitConfirm {
     /// How many of the shot's pellets landed on this victim, all in this one confirm (round 5); 1 for a bullet
     /// or a blast. The marker grows with it.
     pub pellets: u8,
+    /// The tier of the shield on the body part hit, when that shield took some of it ([`HitConfirm::shield_tier`]; 0:
+    /// none did). The shooter's shield flash shows in its colour on that part (DIRECTION_LOG 42: no halo is shown
+    /// over players, and their shields are not on the wire).
+    pub tier: u8,
+}
+
+impl HitConfirm {
+    /// The tier a confirm carries for a hit on a body part with a `tier` shield that took `absorbed` of it: the tier
+    /// when the shield took some, else 0.
+    pub fn shield_tier(tier: u8, absorbed: f32) -> u8 {
+        if absorbed > 0.0 { tier } else { 0 }
+    }
 }
 
 /// Host -> victim: you were hit (damage direction indicator).
@@ -730,9 +744,113 @@ pub enum ThrowNews {
     Gas { id: ThrowId, at: Vec3, team: Option<Team>, cells: vetf_sim::gas::GasCells },
 }
 
+// ---------------------------------------------------------------------------------------------- shields stay private
+
+/// [`PlayerLoadout`] as it goes on the wire, to everyone: without the halo (no tiers, capacity or core, no weight
+/// class, no armor id). No halo shows over players (DIRECTION_LOG 42) and a client learns another player's shield only
+/// by scanning them ([`ScanResult`]); the owner hears their own ([`OwnShield`]). The host's own client reads the
+/// host's world, never the wire.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct PublicLoadout(pub Loadout);
+
+impl From<PlayerLoadout> for PublicLoadout {
+    fn from(l: PlayerLoadout) -> Self {
+        PublicLoadout(Loadout { halo: HaloSpec::NONE, weight: WeightClass::None, armor_id: String::new(), ..l.0 })
+    }
+}
+
+impl From<PublicLoadout> for PlayerLoadout {
+    fn from(l: PublicLoadout) -> Self {
+        PlayerLoadout(l.0)
+    }
+}
+
+/// [`Vitals`] as they go on the wire, to everyone: health, wounds and the respawn clocks, without the halo's shields
+/// (see [`PublicLoadout`]).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct PublicVitals(pub Vitals);
+
+impl From<Vitals> for PublicVitals {
+    fn from(v: Vitals) -> Self {
+        PublicVitals(Vitals { halo: HaloState::full(&HaloSpec::NONE), ..v })
+    }
+}
+
+impl From<PublicVitals> for Vitals {
+    fn from(v: PublicVitals) -> Self {
+        v.0
+    }
+}
+
+/// Host -> its owner alone: their own halo and its state, which the wire leaves out of [`PlayerLoadout`] and
+/// [`Vitals`] ([`PublicLoadout`], [`PublicVitals`]). Sent when it changes; the owner's client puts it back into its
+/// own loadout and vitals ([`OwnShield::restore`]) before anything reads them (the HUD, the heal ring, its
+/// prediction).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct OwnShield {
+    pub halo: HaloSpec,
+    pub weight: WeightClass,
+    pub armor_id: String,
+    pub state: HaloState,
+}
+
+impl OwnShield {
+    /// A player's own shield, from the host's loadout and vitals.
+    pub fn of(l: &Loadout, v: &Vitals) -> Self {
+        OwnShield { halo: l.halo, weight: l.weight, armor_id: l.armor_id.clone(), state: v.halo }
+    }
+
+    /// Whether the owner's loadout and vitals (as the wire left them, or already put back) differ from it.
+    pub fn differs(&self, l: &Loadout, v: &Vitals) -> (bool, bool) {
+        (l.halo != self.halo || l.weight != self.weight || l.armor_id != self.armor_id, v.halo != self.state)
+    }
+
+    /// Put it back into the owner's loadout and vitals. Only what differs is written; whether each one changed.
+    pub fn restore(&self, l: &mut Loadout, v: &mut Vitals) -> (bool, bool) {
+        let (loadout, vitals) = self.differs(l, v);
+        if loadout {
+            (l.halo, l.weight, l.armor_id) = (self.halo, self.weight, self.armor_id.clone());
+        }
+        if vitals {
+            v.halo = self.state;
+        }
+        (loadout, vitals)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- the SCAN
+
+/// Client -> host: whether my SCAN may run now (DIRECTION_LOG 42): with SCAN: AUTO (the default) while I play, with
+/// SCAN: HOLD KEY while the Scan key is held; never under a screen or paused. Sent when it changes. The host runs the
+/// dwell, the cone and the line of sight (`vetf_sim::scan`) and decides when a scan completes.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ScanArm {
+    pub armed: bool,
+}
+
+/// Host -> the scanner alone: their scan's progress for the HUD (the ring filling round the crosshair, the cooldown),
+/// sent when it moves on a step ([`vetf_sim::scan::ScanState::progress`]).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ScanProgress(pub vetf_sim::scan::ScanProgress);
+
+/// Host -> the scanner alone: a scan completed on player `target`: their shield per body part and weight class, shown
+/// for `frames.ron` `scan.show_s`. Nobody else gets it: no client learns another's shield unless it scanned them.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct ScanResult {
+    pub target: u64,
+    pub readout: vetf_sim::scan::ScanReadout,
+}
+
+/// Host -> the player scanned (when the scanner's scan warns, `frames.ron` `scan_warns`): SCANNED, from `from` (the
+/// scanner's eye), shown for `scan.warn_s`.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct ScanWarn {
+    pub from: Vec3,
+}
+
 // ---------------------------------------------------------------------------------------------- channels
 
-/// Reliable, ordered: hello, kill feed, hit confirms, respawn requests and life recaps.
+/// Reliable, ordered: hello, kill feed, hit confirms, respawn requests, life recaps and the scan's messages.
 pub struct ReliableChannel;
 /// Reliable, unordered: shot claims (each one matters, order does not).
 pub struct ClaimChannel;
@@ -810,8 +928,9 @@ impl Plugin for ProtocolPlugin {
         app.component::<PlayerLook>().replicate().add_interpolation_with(lerp_look);
         app.component::<PlayerWeapon>().replicate().predict().with_rollback_condition(weapon_should_rollback);
         app.component::<PlayerItems>().replicate().predict().with_rollback_condition(items_should_rollback);
-        app.component::<PlayerLoadout>().replicate();
-        app.component::<Vitals>().replicate();
+        // Without the halo on the wire (DIRECTION_LOG 42): only the owner hears theirs ([`OwnShield`]).
+        app.component::<PlayerLoadout>().replicate_as::<PublicLoadout>();
+        app.component::<Vitals>().replicate_as::<PublicVitals>();
         app.component::<Score>().replicate();
         app.component::<PlayerNet>().replicate();
         app.component::<PlayerAgent>().replicate();
@@ -864,6 +983,11 @@ impl Plugin for ProtocolPlugin {
         app.register_message::<ShipPoseUpdate>().add_direction(NetworkDirection::ClientToServer);
         app.register_message::<StationRequest>().add_direction(NetworkDirection::ClientToServer);
         app.register_message::<InvRequest>().add_direction(NetworkDirection::ClientToServer);
+        app.register_message::<ScanArm>().add_direction(NetworkDirection::ClientToServer);
+        app.register_message::<ScanProgress>().add_direction(NetworkDirection::ServerToClient);
+        app.register_message::<ScanResult>().add_direction(NetworkDirection::ServerToClient);
+        app.register_message::<ScanWarn>().add_direction(NetworkDirection::ServerToClient);
+        app.register_message::<OwnShield>().add_direction(NetworkDirection::ServerToClient);
         app.register_message::<crate::royale::LandingPick>().add_direction(NetworkDirection::ClientToServer);
     }
 }
@@ -1050,8 +1174,11 @@ mod tests {
                 seq: 7,
                 point: Vec3::new(-3.5, 1.42, -18.25),
                 pellets: if kind == HitKind::Kill { 6 } else { 1 },
+                tier: if kind == HitKind::Health { 0 } else { 3 },
             });
         }
+        // The shield flash's tier: the part's, only when its shield took some of the hit.
+        assert_eq!((HitConfirm::shield_tier(3, 12.0), HitConfirm::shield_tier(3, 0.0)), (3, 0));
         roundtrip(&MatchState {
             mode: MatchMode::Tdm,
             map: "showhome".into(),
@@ -1291,8 +1418,8 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 39,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37,              the inventory and world loot (PlayerInventory, WorldItem, WorldContainer, InvRequest) 38,              the battle royale (Mode::Br, RoyaleState, RoyaleSeat, LandingPick, DeathCause::Circle,              MatchSettings circle_speed / bots, MatchSetting::Bots, LobbyAction::SetCircleSpeed) 39"
+            PROTOCOL_VERSION, 41,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37,              the inventory and world loot (PlayerInventory, WorldItem, WorldContainer, InvRequest) 38,              no halo above players: the shield flash's tier (HitConfirm::tier), and the SCAN (ScanArm, ScanProgress,              ScanResult, ScanWarn), no shields on the wire (PublicLoadout, PublicVitals, OwnShield) 39,              the battle royale (Mode::Br, RoyaleState, RoyaleSeat, LandingPick, DeathCause::Circle,              MatchSettings circle_speed / bots, MatchSetting::Bots, LobbyAction::SetCircleSpeed) 41"
         );
     }
 
@@ -1356,6 +1483,73 @@ mod tests {
         ] {
             roundtrip(&InvRequest { seq: 9, op });
         }
+    }
+
+    /// No player's shield is on the wire (DIRECTION_LOG 42): a loadout and vitals go out without the halo (tiers,
+    /// capacity, core, weight class, armor id, shields left), the rest intact; the owner's own comes in [`OwnShield`]
+    /// and goes back in whole.
+    #[test]
+    fn shields_stay_off_the_wire_but_reach_their_owner() {
+        use vetf_sim::ZoneTable;
+        let d = GameData::embedded();
+        let mut loadout = Loadout::default_for(&d, MatchMode::Range);
+        loadout.halo.tiers = ZoneTable { head: 4, torso: 3, arms: 2, legs: 1 };
+        loadout.weight = WeightClass::Heavy;
+        let mut vitals = Vitals {
+            health: Health::new(d.armor.zone_hp),
+            halo: HaloState::full(&loadout.halo),
+            wounds: Wounds::default(),
+            respawn_s: 0.0,
+            protected_s: 1.0,
+            awaiting_respawn: false,
+        };
+        vitals.halo.shield.torso = 7.5;
+        vitals.halo.regen_wait_s = 2.0;
+        let public = PublicLoadout::from(PlayerLoadout(loadout.clone()));
+        let back: PublicLoadout = postcard::from_bytes(&roundtrip(&public)).unwrap();
+        let seen = PlayerLoadout::from(back).0;
+        assert_eq!((seen.halo, seen.weight, seen.armor_id.as_str()), (HaloSpec::NONE, WeightClass::None, ""));
+        assert_eq!((&seen.weapon, &seen.kit, &seen.frame), (&loadout.weapon, &loadout.kit, &loadout.frame), "the rest");
+        let pv: PublicVitals = postcard::from_bytes(&roundtrip(&PublicVitals::from(vitals))).unwrap();
+        let seen_v = Vitals::from(pv);
+        assert_eq!(seen_v.halo, HaloState::full(&HaloSpec::NONE), "no shields left on the wire");
+        assert_eq!((seen_v.health, seen_v.protected_s), (vitals.health, vitals.protected_s), "health stays");
+        // The owner's own.
+        let own = OwnShield::of(&loadout, &vitals);
+        let own: OwnShield = postcard::from_bytes(&roundtrip(&own)).unwrap();
+        let (mut l, mut v) = (seen, seen_v);
+        assert_eq!(own.restore(&mut l, &mut v), (true, true));
+        assert_eq!((&l, v), (&loadout, vitals), "whole again");
+        assert_eq!(own.restore(&mut l, &mut v), (false, false), "nothing to write twice");
+    }
+
+    /// The SCAN's messages (DIRECTION_LOG 42) survive the wire: the arm switch, the progress, the readout (every part's
+    /// tier, cores and shield left, and the weight class) and the warning with where it came from.
+    #[test]
+    fn the_scan_messages_roundtrip() {
+        use vetf_sim::scan::{ScanPart, ScanReadout};
+        roundtrip(&ScanArm { armed: true });
+        roundtrip(&ScanArm { armed: false });
+        let p = vetf_sim::scan::ScanProgress { target: Some(0x0700_0100), dwell: 13, cooldown_s: 0 };
+        let bytes = roundtrip(&ScanProgress(p));
+        assert!(bytes.len() <= 12, "a progress step is small: {} bytes", bytes.len());
+        roundtrip(&ScanProgress(vetf_sim::scan::ScanProgress { target: None, dwell: 0, cooldown_s: 9 }));
+        let part = |tier, cores, left_pct| ScanPart { tier, cores, left_pct };
+        let readout = ScanReadout {
+            parts: vetf_sim::ZoneTable {
+                head: part(4, 8, 100),
+                torso: part(3, 6, 25),
+                arms: part(0, 0, 0),
+                legs: part(1, 1, 0),
+            },
+            weight: vetf_sim::data::WeightClass::Heavy,
+        };
+        let back: ScanResult = postcard::from_bytes(&roundtrip(&ScanResult { target: 42, readout })).unwrap();
+        assert_eq!(
+            (back.readout.parts.torso, back.readout.weight),
+            (part(3, 6, 25), vetf_sim::data::WeightClass::Heavy)
+        );
+        roundtrip(&ScanWarn { from: Vec3::new(12.5, 1.6, -40.25) });
     }
 
     /// The EMP and the corrosive gas (throwables round): their kinds and counts, the stun on a player's wounds, the

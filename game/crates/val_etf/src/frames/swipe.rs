@@ -174,6 +174,7 @@ fn claw_player(
         seq: u32::MAX,
         point: hit.point,
         pellets: 1,
+        tier: HitConfirm::shield_tier(spec.tiers[zone], out.absorbed),
     };
     if let Some(mut tx) = attacker_link.and_then(|l| confirms.get_mut(l).ok()) {
         tx.send::<ReliableChannel>(confirm);

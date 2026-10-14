@@ -97,6 +97,8 @@ FAMILIES = [
     dict(id="soil", texture="dirt", repeat_m=2.5, roughness=0.95, rows=False),
     dict(id="rock", texture="riprap", repeat_m=2.5, roughness=0.85, rows=False),
     dict(id="pad", texture="yard", repeat_m=4.0, roughness=0.8, rows=False),
+    # the finish (DIRECTION_LOG 40, landfall_textures.py): harvested wheat
+    dict(id="stubble", texture="lf_stubble", repeat_m=2.4, roughness=0.9, rows=True),
 ]
 CLASSES = [
     # id, name, family, linear tint (multiplies the texture), phys (footsteps, impacts)
@@ -123,13 +125,21 @@ CLASSES = [
     (20, "pad_gravel", "pad", (0.86, 0.82, 0.74), "gravel"),
     (21, "nursery", "soil", (0.86, 0.80, 0.72), "soil"),
     (22, "deck", "pad", (0.42, 0.42, 0.44), "asphalt"),
+    # the finish (DIRECTION_LOG 40): harvested wheat
+    (23, "stubble", "stubble", (1.0, 1.0, 1.0), "soil"),
 ]
 C = {name: cid for cid, name, *_ in CLASSES}
 ROW_BIT = 0x80
 
 # Crop per arable field of the layout (the diagram only stripes them; the crop mix is a map-build choice).
-FIELD_CROP = dict(F_SW_A="pasture", F_SW_B="ploughed", F_SW_C="maize", F_W="wheat", F_WN="fallow", F_SE="wheat",
+FIELD_CROP = dict(F_SW_A="pasture", F_SW_B="ploughed", F_SW_C="maize", F_W="stubble", F_WN="fallow", F_SE="wheat",
                   F_NE="ploughed", F_MID_E="maize", F_VERGE="wheat")
+# The finish (DIRECTION_LOG 40): F_W is cut (stubble and bales); F_SE is cut east of a line along its rows through
+# HARVEST_EDGE, where the combine stopped mid-field (dress.py parks it there).
+HARVEST_EDGE = dict(F_SE=(872.0, 92.0))
+# Riprap only where the banks were built up (the crossings, the dike's sluice, the plant's outfall: this close);
+# elsewhere a natural grass bank (build_map_data draws its mud margin at the water as a ragged strip).
+RIPRAP_NEAR = 42.0
 
 # Forest hills: amplitude (m) and the inner distance (m) over which the ground rises from the wood's edge.
 HILLS = dict(NORTH_WOODS=(3.0, 70.0), RIVERSIDE_WOODS=(1.6, 45.0), WEST_WOODS=(3.5, 50.0), SOUTH_WOODS=(2.6, 40.0),
@@ -664,7 +674,14 @@ def classify(g, L, d_river, hw_band, deck_half, slope, road_masks, pads, zone, d
     for f in L["fields"]:
         crop = FIELD_CROP.get(f["id"], "wheat")
         m = q.inside(f["poly"])
-        cov[m] = C[crop] | (ROW_BIT if f["stripe"] < 0 else 0)
+        bit = ROW_BIT if f["stripe"] < 0 else 0
+        cov[m] = C[crop] | bit
+        if f["id"] in HARVEST_EDGE:
+            # cut east of the line along the rows through the edge point (rows at +-60 degrees)
+            ex, ey = HARVEST_EDGE[f["id"]]
+            a = np.radians(60.0 if f["stripe"] > 0 else -60.0)
+            side = (q.X - ex) * np.sin(a) - (q.Y - ey) * np.cos(a)
+            cov[m & (side > 0)] = C["stubble"] | bit
     n = L["nursery"]
     cov[q.rect((n["x0"], n["y0"], n["x1"], n["y1"]))] = C["nursery"]
     for f in L["forests"]:
@@ -703,13 +720,22 @@ def classify(g, L, d_river, hw_band, deck_half, slope, road_masks, pads, zone, d
         if r["kind"] in ("main", "street"):
             cov[(dq > half) & (dq <= half + r["verge"])] = C["verge"]
             cov[dq <= half] = C["road_bed"]
-        elif r["kind"] == "gravel":
-            cov[dq <= half + 0.3] = C["pad_gravel"]
-        else:
-            cov[dq <= half] = C["dirt"]
+        # the finish (DIRECTION_LOG 40): tracks and paths keep the ground they cross (meadow, crop, forest floor);
+        # their strips' ragged edges and a track's middle show it (a bed class drew a 1 m stepped band round them)
     dr = at_q(d_river)
-    cov[(dr > 25.0) & (dr <= 27.5)] = C["bank_grass"]
-    cov[(dr > 20.0) & (dr <= 25.0)] = C["riprap"]
+    # the finish: riprap only where the banks were built up; elsewhere grass down to the water, where
+    # build_map_data draws a ragged mud strip (dress.shore()) and the reeds stand
+    made = q.Y < 45.0
+    for cid in ("C1", "C2", "C3"):
+        ax, ay = L["crossings"][cid]["at"]
+        made |= np.hypot(q.X - ax, q.Y - ay) < RIPRAP_NEAR
+    for p in L["pois"]:
+        if p["id"] in ("PLANT", "SLUICE"):
+            P = np.asarray(p["poly"], float)
+            made |= q.rect((*P.min(0), *P.max(0)), grow=RIPRAP_NEAR * 0.6)
+    cov[(dr > 20.0) & (dr <= 27.5) & ~made] = C["bank_grass"]
+    cov[(dr > 25.0) & (dr <= 27.5) & made] = C["bank_grass"]
+    cov[(dr > 20.0) & (dr <= 25.0) & made] = C["riprap"]
     cov[dr <= 20.0] = C["riverbed"]
     # the Showhome slot: lawns and verges around the show homes, worksite dirt around the campus (y > 685)
     zq = at_q(zone.astype(float)) > 0.5
@@ -773,7 +799,7 @@ def preview(H, holes, cover):
     pal = {cid: tint for cid, _, _, tint, _ in CLASSES}
     tex = {"wheat": (0.86, 0.72, 0.36), "maize": (0.45, 0.55, 0.22), "plough": (0.42, 0.30, 0.22),
            "forest": (0.25, 0.36, 0.18), "soil": (0.55, 0.46, 0.34), "rock": (0.5, 0.5, 0.48),
-           "pad": (0.6, 0.6, 0.58), "grass": (0.55, 0.62, 0.35)}
+           "pad": (0.6, 0.6, 0.58), "grass": (0.55, 0.62, 0.35), "stubble": (0.9, 0.76, 0.42)}
     fam = {cid: f for cid, _, f, _, _ in CLASSES}
     lut = np.zeros((256, 3))
     for cid in pal:

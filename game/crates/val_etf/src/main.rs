@@ -210,7 +210,7 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     app.add_plugins(world_loot::WorldLootPlugin);
     // The gun range's modes: stations, drills and target bots, the grenade yard, the holo boards (DIRECTION_LOG 35).
     app.add_plugins(range::RangePlugin);
-    // Frames (the body a player picks): the host's ultimates, the Ultimate key, the HUD meter, REARVIEW's mirror.
+    // Frames (the body a player picks): the host's ultimates, the Ultimate key, the HUD meter.
     app.add_plugins(frames::FramesPlugin);
     // Showhome's hedges and lawn grass (after the map materials it reads).
     app.add_plugins(foliage::FoliagePlugin);

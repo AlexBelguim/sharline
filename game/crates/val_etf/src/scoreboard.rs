@@ -452,9 +452,14 @@ fn player_row(blk: &mut ChildSpawnerCommands, fonts: &UiFonts, images: &UiImages
                 c.spawn(tag(&format!("· RESPAWN {} S", r.respawn_s.max(0.0).ceil() as u32)));
             }
         });
+        // Only your own halo: another player's is read by scanning them (DIRECTION_LOG 42), and is not on the wire.
         row.spawn(cell(true)).with_children(|c| {
-            c.spawn(arc_chip(images, r.tiers));
-            c.spawn(weight_squares(weight_lit(r.weight)));
+            if r.me {
+                c.spawn(arc_chip(images, r.tiers));
+                c.spawn(weight_squares(weight_lit(r.weight)));
+            } else {
+                c.spawn(fonts.text("—", Face::Display, 600, 16.0, TEXT_LOW, 0.0));
+            }
         });
         for v in [r.kills.to_string(), r.deaths.to_string(), r.assists.to_string()] {
             row.spawn(cell(true)).with_children(|c| {

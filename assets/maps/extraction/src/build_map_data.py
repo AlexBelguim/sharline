@@ -35,6 +35,8 @@ import storage_mats  # noqa: E402  (its kit materials, shared with blender_build
 import fill  # noqa: E402  (zones 1-8 and the mid-field cover pass: procedural architecture and dressing)
 import fill_layout  # noqa: E402  (its ditches, hedge-banks, yards and pond, added to the layout)
 import fill_mats  # noqa: E402  (its kit materials, shared with blender_build.py)
+import dress  # noqa: E402  (Landfall Valley's finish, DIRECTION_LOG 40: the open map's dressing)
+import dress_mats  # noqa: E402  (its kit materials, shared with blender_build.py)
 # --- end fill ---
 from xgeo import (BOX_FACES, GAME, HERE, ROOT, Buckets, Collision, Terrain, box_uv, circle, normals2d,  # noqa: E402
                   obox_corners, point_in_poly, prism_corners, resample)
@@ -143,6 +145,7 @@ MATERIALS = {
 MATERIALS.update(storage_mats.MATS)
 # --- end storage ---
 MATERIALS.update(fill_mats.MATS)           # --- fill
+MATERIALS.update(dress_mats.MATS)          # the finish (DIRECTION_LOG 40)
 
 
 def mat_uv_scale(mat):
@@ -380,15 +383,19 @@ def ribbon_vertices(P, off0, off1, lift, keep=None, zf=None, fit=False, mat=None
     return V, rows, offs
 
 
-def ribbon(mat, P, s, off0, off1, lift, uv_scale=None, keep=None, zf=None, fit=False, row=None):
+def ribbon(mat, P, s, off0, off1, lift, uv_scale=None, keep=None, zf=None, fit=False, row=None, across=False):
     """A strip between signed offsets off0 < off1 of the polyline P (2 m stations), on the ground (`zf`, default
     the terrain) + lift. With `row` it gets rows at most that far apart across, each on the ground, so it follows a
     ground that is not one plane across it (a gravel track across another road's bed); the roads and the highway
-    lie on level beds and need none. `fit`: no point of it under the ground (conform)."""
+    lie on level beds and need none. `fit`: no point of it under the ground (conform). `across`: U runs 0..1 over
+    the strip's width (a path strip's texture, dress_mats.py), V along it at the material's repeat."""
     m = len(P)
     rep = uv_scale or mat_uv_scale(mat)
     V, rows, offs = ribbon_vertices(P, off0, off1, lift, keep, zf, fit, mat, row)
-    UV = np.vstack([np.column_stack([np.full(m, o / rep), s / rep]) for o in offs])
+    if across:
+        UV = np.vstack([np.column_stack([np.full(m, (o - off0) / (off1 - off0)), s / rep]) for o in offs])
+    else:
+        UV = np.vstack([np.column_stack([np.full(m, o / rep), s / rep]) for o in offs])
     N = np.tile([0.0, 0.0, 1.0], (len(V), 1))
     faces = []
     for k in range(m - 1):
@@ -536,6 +543,18 @@ def outranked(r, P, pad=0.3):
     return out
 
 
+def path_strip(r):
+    """The finish's strip material of a track or path (DIRECTION_LOG 40), or None for a road: the gravel lanes'
+    crushed gravel, the field tracks' two ruts, the footpaths' and towpaths' trodden earth."""
+    if r["kind"] == "gravel":
+        return "LfGravel"
+    if r["kind"] == "field" and r["id"].startswith("FD_"):
+        return "LfLane"
+    if r["kind"] in ("cover", "field"):
+        return "LfPath"
+    return None
+
+
 def roads():
     surf_mat = dict(asphalt="Asphalt", gravel="Gravel", dirt="Dirt", paving="Paving")
     count = 0
@@ -549,8 +568,16 @@ def roads():
         h = r["width"] / 2.0
         mat = surf_mat[r["surface"]]
         lift = road_lift(r)
-        count += ribbon(mat, P, s, -h, h, lift, keep=keep, zf=road_ground(r), fit=True,
-                        row=RIBBON_ROW if r["kind"] == "gravel" else None)
+        strip = path_strip(r)
+        if strip:
+            # the finish (DIRECTION_LOG 40): a textured strip with a ragged edge into the grass, drawn a little
+            # wider than the path so its mean width stays the path's
+            hw = h * dress_mats.STRIP_WIDEN[strip]
+            count += ribbon(strip, P, s, -hw, hw, lift, keep=keep, zf=road_ground(r), fit=True,
+                            row=RIBBON_ROW if r["kind"] == "gravel" else None, across=True)
+        else:
+            count += ribbon(mat, P, s, -h, h, lift, keep=keep, zf=road_ground(r), fit=True,
+                            row=RIBBON_ROW if r["kind"] == "gravel" else None)
         mark = keep & ~outranked(r, P)
         if r["kind"] == "main":
             dashes(P, s, 0.0, 0.14, 3.0, 6.0, lift + 0.008, keep=mark, zf=surface_z, fit=True)
@@ -624,14 +651,12 @@ def highway():
     for i in range(0, len(P) - seg, seg):
         if not (play[i] and play[i + seg]):
             continue
-        a = np.array([*P[i], zc[i]])
-        b = np.array([*P[i + seg], zc[i + seg]])
-        beam("Concrete", a, b, 0.6, 0.85, name=f"hw_median_{k}")
+        # the median's barriers are catalog props (dress.py, DIRECTION_LOG 40)
         for side in (-1, 1):
             o = side * (dh - 0.4)
             aa = np.array([*(P[i] + n[i] * o), zc[i]])
             bb = np.array([*(P[i + seg] + n[i + seg] * o), zc[i + seg]])
-            beam("Metal", aa + [0, 0, 0.35], bb + [0, 0, 0.35], 0.18, 0.4, name=f"hw_rail_{k}_{side}", collide=False)
+            beam("PGalv", aa + [0, 0, 0.42], bb + [0, 0, 0.42], 0.08, 0.34, name=f"hw_rail_{k}_{side}", collide=False)
             beam("Metal", aa, bb, 0.25, 0.75, name=f"hw_railcol_{k}_{side}", visual=False)
             # 2 m mesh fence at the corridor edge (player clip: mantle over it; bullets and sight pass); open where a
             # road crosses the corridor's edge (the Forest Track onto O1, the Old Road into U1: the fence's clip used
@@ -649,49 +674,8 @@ def highway():
             beam("MetalDark", (fa[0], fa[1], za + 1.95), (fb[0], fb[1], zb + 1.95), 0.06, 0.08, collide=False)
             beam("MetalDark", (fa[0], fa[1], za + 0.9), (fb[0], fb[1], zb + 0.9), 0.04, 0.05, collide=False)
         k += 1
-    # gantries
-    for gi, gy in enumerate(L["highway"]["gantry_y"]):
-        j = int(np.argmin(np.abs(P[:, 1] - gy) + 1e6 * ~play))
-        c, nn, tt = P[j], n[j], t[j]
-        z = zc[j]
-        yaw = math.atan2(nn[1], nn[0])
-        for side in (-1, 1):
-            q = c + nn * side * (dh + HW_DECK["shoulder"] - 0.45)       # on the flat shoulder
-            emit_box("Metal", (q[0], q[1], z - 0.2), (0.8, 0.8, 8.2), yaw, name=f"gantry_{gi}_post")
-        emit_box("Metal", (c[0], c[1], z + 7.0), (2 * dh + 3.2, 0.9, 1.0), yaw, name=f"gantry_{gi}_beam")
-        for off in (-9.0, 0.0, 9.0):
-            q = c + nn * off - tt * 0.6
-            emit_box("Accent", (q[0], q[1], z + 5.4), (6.0, 0.3, 2.8), yaw, name=f"gantry_{gi}_sign", collide=False)
-    # stalled traffic and the jackknifed lorry
-    rng = np.random.default_rng(5)
-    lanes = [-14.8, -10.4, -6.9, -3.4, 3.4, 6.9, 10.4, 14.8]
-    sk = 40.0
-    vi = 0
-    while sk < s[-1] - 40:
-        sk += rng.uniform(22.0, 38.0)
-        j = int(np.searchsorted(s, sk))
-        if j >= len(P) or not play[j] or not (0 < P[j, 0] < 1300 and 0 < P[j, 1] < 1100):
-            continue
-        if abs(P[j, 1] - L["highway"]["lorry_y"]) < 25 or any(abs(P[j, 1] - g) < 10 for g in L["highway"]["gantry_y"]):
-            continue
-        off = lanes[rng.integers(0, len(lanes))]
-        q = P[j] + n[j] * off
-        yaw = math.atan2(t[j][1], t[j][0]) + rng.normal(0, 0.12)
-        vehicle(q, yaw, rng, f"hw_car_{vi}", z=float(hw_deck_z(*q)[0]))
-        vi += 1
-        if rng.random() < 0.35:
-            q2 = P[j] + n[j] * (off + (3.5 if off < 14 else -3.5)) + t[j] * rng.uniform(-4, 4)
-            vehicle(q2, yaw + rng.normal(0, 0.2), rng, f"hw_car_{vi}", z=float(hw_deck_z(*q2)[0]))
-            vi += 1
-    j = int(np.argmin(np.abs(P[:, 1] - L["highway"]["lorry_y"]) + 1e6 * ~play))
-    base = math.atan2(t[j][1], t[j][0])
-    cab = P[j] + n[j] * 6.0
-    zc_ = float(hw_deck_z(*cab)[0])
-    emit_box("CarWhite", (cab[0], cab[1], zc_ + 0.3), (2.6, 2.5, 3.0), base + 0.3, name="lorry_cab")
-    trailer = cab - np.array([math.cos(base + 0.95), math.sin(base + 0.95)]) * 8.5
-    zt_ = float(hw_deck_z(*trailer)[0])
-    emit_box("CarRust", (trailer[0], trailer[1], zt_ + 0.5), (13.0, 2.6, 3.6), base + 0.95, name="lorry_trailer")
-    REPORT["highway_vehicles"] = vi + 2
+    # the gantries, the median's barriers and lamps, the stalled traffic and the crash are catalog props placed by
+    # dress.py (DIRECTION_LOG 40)
 
 
 def vehicle(q, yaw, rng, name, kind=None, z=None):
@@ -813,41 +797,47 @@ def crossings():
     a, b, d, nn, yaw, L_ = deck_frame("C2")
     top = deck_top("C2")
     mid = (a + b) / 2
-    emit_box("Concrete", (mid[0], mid[1], top - 0.9), (L_, 13.0, 0.9), yaw, name="c2_deck")
+    # (the finish, DIRECTION_LOG 40: the plant's concrete instead of the greybox grid, abutments under the deck's
+    # ends; its two wrecks, lamps and signs are catalog props, dress.bridges())
+    emit_box("PConcrete", (mid[0], mid[1], top - 0.9), (L_, 13.0, 0.9), yaw, name="c2_deck")
     for side in (-1, 1):
         p = mid + nn * side * 6.3
-        emit_box("Concrete", (p[0], p[1], top), (L_, 0.4, 1.0), yaw, name=f"c2_parapet_{side}")
+        emit_box("PConcrete", (p[0], p[1], top), (L_, 0.4, 1.0), yaw, name=f"c2_parapet_{side}")
+        emit_box("PConcreteDark", (p[0], p[1], top + 1.0), (L_, 0.5, 0.08), yaw, collide=False)     # the coping
         p2 = mid + nn * side * 5.2
         B.add("Paving", *flat_quad(p2, L_, 1.8, yaw, top + 0.1, 2.4))
         emit_box("Concrete", (p2[0], p2[1], top), (L_, 1.8, 0.1), yaw, name=f"c2_path_{side}", visual=False)
         for k, pc in enumerate((-10.0, 10.0)):
             pp = mid + d * pc
-            emit_box("ConcreteDark", (pp[0], pp[1], WATER_UP - 2.2), (1.6, 11.0, top - 0.9 - (WATER_UP - 2.2)), yaw,
+            emit_box("PConcreteDark", (pp[0], pp[1], WATER_UP - 2.2), (1.6, 11.0, top - 0.9 - (WATER_UP - 2.2)), yaw,
                      name=f"c2_pier_{k}")
-    for k, (pc, pn, yy) in enumerate(((-8.0, -2.2, 0.25), (11.0, 2.4, -0.4))):
-        q = mid + d * pc + nn * pn
-        rng = np.random.default_rng(80 + k)
-        z = top
-        emit_box("CarRust", (q[0], q[1], z + 0.25), (4.4, 1.8, 0.85), yaw + yy, name=f"c2_wreck_{k}")
-        emit_box("CarRust", (q[0], q[1], z + 1.1), (2.3, 1.6, 0.5), yaw + yy, name=f"c2_wreck_top_{k}")
+    abutments("C2", 13.6, top - 0.9)
     side_clips("C2", 6.5, top)
     # C1 Dirt Bridge: timber deck 4 m on old stone piers, low rails; level with the Forest Track at both bank tops,
     # whose gravel stops at its ends (roads())
     a, b, d, nn, yaw, L_ = deck_frame("C1")
     top = deck_top("C1")
     mid = (a + b) / 2
-    emit_box("Wood", (mid[0], mid[1], top - 0.4), (L_, 4.2, 0.4), yaw, name="c1_deck")
+    # (the finish: stained boards on two stringers, a mid rail, stone piers and abutments)
+    emit_box("PBoard", (mid[0], mid[1], top - 0.16), (L_, 4.2, 0.16), yaw, name="c1_deck")
+    t0, t1 = clear_under("C1", top - 0.46, 3.3)
+    sc = a + d * (t0 + (L_ - t0 - t1) / 2)
+    for side in (-1, 1):
+        ps = sc + nn * side * 1.5
+        emit_box("PWoodDesk", (ps[0], ps[1], top - 0.46), (L_ - t0 - t1, 0.3, 0.3), yaw, collide=False)  # stringers
     for side in (-1, 1):
         p = mid + nn * side * 2.05
-        emit_box("Wood", (p[0], p[1], top + 0.95), (L_, 0.14, 0.14), yaw, name=f"c1_rail_{side}", collide=False)
+        emit_box("PBoard", (p[0], p[1], top + 0.95), (L_, 0.14, 0.14), yaw, name=f"c1_rail_{side}", collide=False)
+        emit_box("PBoard", (p[0], p[1], top + 0.5), (L_, 0.06, 0.12), yaw, collide=False)
         emit_box("Wood", (p[0], p[1], top), (L_, 0.14, 1.1), yaw, name=f"c1_railcol_{side}", visual=False)
         for k in range(int(L_ // 2.5) + 1):
             pp = p + d * (k * 2.5 - L_ / 2)
-            emit_box("Wood", (pp[0], pp[1], top), (0.14, 0.14, 1.1), yaw, collide=False)
+            emit_box("PBoard", (pp[0], pp[1], top - 0.3), (0.14, 0.14, 1.4), yaw, collide=False)
     for k, pc in enumerate((-12.0, 0.0, 12.0)):
         pp = mid + d * pc
-        emit_box("ConcreteDark", (pp[0], pp[1], WATER_UP - 2.0), (2.0, 5.0, top - 0.4 - (WATER_UP - 2.0)), yaw,
+        emit_box("LfStone", (pp[0], pp[1], WATER_UP - 2.0), (2.0, 5.0, top - 0.46 - (WATER_UP - 2.0)), yaw,
                  name=f"c1_pier_{k}")
+    abutments("C1", 4.8, top - 0.46, mat="LfStone")
     side_clips("C1", 2.2, top)
     # C3 Weir: concrete sill, 8 piers and 7 sluice gates, a 1.4 m railed catwalk on the downstream side
     a, b, d, nn, yaw, L_ = span_frame("C3", 0.5)
@@ -866,6 +856,34 @@ def crossings():
     cw, half = plant.weir_deck(sys.modules[__name__], top)
     side_clips("C3", 0.0, top, centre=cw, half=half + 0.1)
     overpass_and_underpass()
+
+
+def clear_under(cid, z, width):
+    """How far in from each end of a deck (a, b) the bank under it has dropped below z across its width: where a
+    part under the deck can start without lying in the ground."""
+    a, b, d, nn, yaw, L_ = deck_frame(cid)
+    out = []
+    for end, inward in ((a, d), (b, -d)):
+        t = 0.0
+        while t < L_ / 2:
+            q = end + inward * t
+            ends = [q + nn * o for o in np.linspace(-width / 2, width / 2, 5)]
+            if max(float(T.z(*p)) for p in ends) < z - 0.03:
+                break
+            t += 0.1
+        out.append(t)
+    return out
+
+
+def abutments(cid, width, under_z, mat="PConcreteDark", depth=3.0):
+    """The finish (DIRECTION_LOG 40): an abutment under each end of a river deck, on the bank's upper slope (it was
+    open air under the deck's ends), its top under the deck where the bank has dropped below it. The water's edge
+    under the deck stays as it was."""
+    a, b, d, nn, yaw, L_ = deck_frame(cid)
+    for (end, inward), t0 in zip(((a, d), (b, -d)), clear_under(cid, under_z, width)):
+        c = end + inward * (t0 + depth / 2)
+        emit_box(mat, (c[0], c[1], WATER_UP - 1.5), (depth, width, under_z - (WATER_UP - 1.5)), yaw,
+                 name=f"{cid.lower()}_abutment")
 
 
 def flat_quad(c, lx, ly, yaw, z, rep):
@@ -898,7 +916,7 @@ def overpass_and_underpass():
         for s in (-1, 1):
             q = p + nn * s * 2.5
             pts += [(q[0], q[1], z - 0.85), (q[0], q[1], z)]
-    emit_hull("Concrete", pts, name="o1_deck")
+    emit_hull("PConcrete", pts, name="o1_deck")
     for side in (-1, 1):
         rail = []
         for p, z in ((a, za), (b, zb)):
@@ -906,12 +924,12 @@ def overpass_and_underpass():
             for s in (-0.15, 0.15):
                 r = q + nn * s
                 rail += [(r[0], r[1], z), (r[0], r[1], z + 1.1)]
-        emit_hull("Concrete", rail, name=f"o1_parapet_{side}")
+        emit_hull("PConcrete", rail, name=f"o1_parapet_{side}")
     _, s_mid, _ = HW.query(mid)
     pc, _, _ = HW.at(s_mid[0])
     zf = float(hw_deck_z(*pc)[0])
     under = float(on_deck("O1", pc[0], pc[1], 1.0)[1]) - 0.85       # the deck's underside over the median
-    emit_box("Concrete", (pc[0], pc[1], zf), (1.2, 4.0, under - zf), yaw, name="o1_pier")
+    emit_box("PConcreteDark", (pc[0], pc[1], zf), (1.2, 4.0, under - zf), yaw, name="o1_pier")
     # U1: the Old Road through the embankment: walls, a deck slab over the carriageways, centre pillars, wing walls
     road = next(r for r in L["roads"] if r["id"] == "OLD_ROAD")
     u1 = np.array(CROSS["U1"]["at"])
@@ -1181,6 +1199,8 @@ def pois():
             else:
                 canopy(name, s["rect"], h)
         elif st == "vehicle":
+            if poi is None:
+                continue                              # the finish places catalog vehicles there (dress.machines())
             r = s["rect"]
             lx, ly = r[2] - r[0], r[3] - r[1]
             yaw = 0.0 if lx >= ly else math.pi / 2
@@ -1360,13 +1380,13 @@ def hay():
         d_road, i_road = road_tree.query([x, y])
         if d_road < road_half[min(i_road, len(road_half) - 1)] + 3.0 or RIVER.query([[x, y]])[0][0] < 30.0:
             continue
-        foot = obox_corners((x, y, 0.0), (4.2, 2.6, 0.0), yaw)[:4]
-        z = min(float(T.z(x, y)), T.zmin(foot[:, :2]))       # on a slope its low corners reach the ground too
-        emit_box("Hay", (x, y, z - 0.1), (4.2, 2.6, 1.4 + float(T.z(x, y)) - z), yaw, name=f"hay_{k}")
-        z = float(T.z(x, y))
-        emit_box("Hay", (x, y, z + 1.3), (2.8, 2.6, 1.0), yaw, name=f"hay_top_{k}")
+        # the finish (DIRECTION_LOG 40): catalog bale stacks where the greybox stacks stood (dress.hay_stacks())
+        HAY_SPOTS.append((k, float(x), float(y), float(yaw)))
         n += 1
     REPORT["hay_stacks"] = n
+
+
+HAY_SPOTS = []          # (layout index, x, y, yaw rad) of the hay stacks, for dress.py
 
 
 def field_structures():
@@ -1396,16 +1416,16 @@ def powerline():
             for (px, py, pz) in ((bx, by, z - 0.4), (tx, ty, z + 24.0)):
                 for ox, oy in ((-0.2, -0.2), (0.2, -0.2), (0.2, 0.2), (-0.2, 0.2)):
                     pts_.append((px + ox, py + oy, pz))
-            emit_hull("Metal", pts_, name=f"pylon_{k}_leg_{i}", collide=True)
+            emit_hull("PGalv", pts_, name=f"pylon_{k}_leg_{i}", collide=True)      # galvanised (the finish)
         for h_, w in ((18.0, 7.0), (22.5, 5.0)):
             a, b = rot(-w, 0), rot(w, 0)
-            beam("Metal", (a[0], a[1], z + h_), (b[0], b[1], z + h_), 0.6, 0.8, collide=False)
+            beam("PGalv", (a[0], a[1], z + h_), (b[0], b[1], z + h_), 0.6, 0.8, collide=False)
         for hh in (6.0, 12.0):
             sc = 1.0 - 0.75 * hh / 24.0
             ring = [rot(dx * sc, dy * sc) for dx, dy in legs]
             for i in range(4):
                 a, b = ring[i], ring[(i + 1) % 4]
-                beam("Metal", (a[0], a[1], z + hh), (b[0], b[1], z + hh), 0.15, 0.15, collide=False)
+                beam("PGalv", (a[0], a[1], z + hh), (b[0], b[1], z + hh), 0.15, 0.15, collide=False)
         tops.append([(*rot(-6.5, 0), z + 17.6), (*rot(6.5, 0), z + 17.6), (*rot(-4.5, 0), z + 22.1),
                      (*rot(4.5, 0), z + 22.1), (*rot(0, 0), z + 25.0)])
     for a, b in zip(tops[:-1], tops[1:]):
@@ -1740,7 +1760,10 @@ def vegetation():
             xs = np.arange(T.x0 + 4, 22.0, 6.5)
             ys = np.arange(-60.0, 1150.0, 6.5)
             X, Y = np.meshgrid(xs, ys)
-            P = np.column_stack([X.ravel(), Y.ravel()]) + rng.uniform(-0.8, 0.8, (X.size, 2))
+            # (the finish, DIRECTION_LOG 40: an old plantation, its grid broken up: 2.6x the jitter it had, and a
+            # share of the trees gone, from a draw of their own)
+            P = np.column_stack([X.ravel(), Y.ravel()]) + rng.uniform(-0.8, 0.8, (X.size, 2)) * dress.WEST_JITTER
+            P = P[np.random.default_rng(4077).random(len(P)) >= dress.WEST_THIN]
             P = P[point_in_poly(poly, P)]
             P = P[ex.ok(P)]
             ids = pick(dict(pine_a=0.55, pine_b=0.45), len(P))
@@ -1837,6 +1860,16 @@ def vegetation():
         sol = sol[d > 60.0]
     sol = sol[ex.ok(sol, 2.0)][:28]
     add("oak_a", sol, rng.uniform(0.9, 1.25, len(sol)), True)
+    # the finish (DIRECTION_LOG 40): shrub belts along the woods' edges, from draws of their own (so every plant
+    # before them stands where it stood), clear of the finish's props and cards
+    erng = np.random.default_rng(4078)
+    props_xy = np.asarray([p["position"][:2] for p in dress.dressing()], float)
+    near = cKDTree(props_xy) if len(props_xy) else None
+    for vid, x, y, s_ in dress.wood_edges(erng, ex):
+        if near is not None and near.query([x, y])[0] < 3.0:
+            continue
+        # the shrubs soft (sight, no collision: a fringe to push through, as the hedgerows' shrubs), the birches trees
+        inst.append((VI[vid], x, y, float(erng.uniform(0, 360)), s_, int(vid not in ("hawthorn", "hazel"))))
     cover_trees(inst, rng, ex)
     # --- fill: the orchards and the pollard willows (after the cover trees, which clear round themselves)
     frng = np.random.default_rng(78)
@@ -1854,6 +1887,9 @@ def vegetation():
     bad |= dr < 26.5
     for cid in DECKS:
         bad |= on_deck(cid, xy[:, 0], xy[:, 1], 1.5)[0]
+    # nor in the finish's props (DIRECTION_LOG 40: a trunk through a parked tractor, a pole in a shrub)
+    if len(props_xy):
+        bad |= near.query(xy)[0] < 1.6 + rad
     REPORT["vegetation_cleared"] = int(bad.sum())
     inst[:] = [it for it, b_ in zip(inst, bad) if not b_]
     # heights, collision flags (backdrop past the bounds: no collision)
@@ -1993,6 +2029,7 @@ def placements():
     fi_dress = fill.dressing()
     spots, props = spots + fi_spots, props + fi_props + fi_dress
     # --- end fill ---
+    props = props + dress.dressing()               # the finish's dressing (DIRECTION_LOG 40): no containers
     lines += ["    ],", "    // The water treatment plant's catalog containers and dressing (plant.py; sites/treatment_plant/PLAN.md).",
               "    instances: ["]
     for pr in props:
@@ -2072,6 +2109,7 @@ def main():
     powerline()
     boundary()
     hedgerows()
+    dress.build(sys.modules[__name__])          # the finish (DIRECTION_LOG 40), before the vegetation it shapes
     v3_files = []                      # the real Showhome v3 kit is loaded by the game in its slot (map_manifest)
     vegetation()
     placements()
