@@ -474,7 +474,12 @@ pub(crate) fn host_flow(
                     }
                 }
             }
-            state.alive = host.roster.standing_count() as u16;
+            // The winner stands (it holds #1 now, so the roster no longer counts it as standing).
+            state.alive = match outcome {
+                Some(Outcome::Winner(_)) => 1,
+                Some(Outcome::Draw) => 0,
+                None => host.roster.standing_count() as u16,
+            };
             state.entrants = host.roster.entrants.len() as u16;
             if let Some(o) = outcome {
                 let winner = match o {
@@ -495,6 +500,188 @@ pub(crate) fn host_flow(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A host with a battle royale match (live, just started) on a flat 300 x 300 m map, and `n` robots in it.
+    fn host(n: u64) -> (App, Vec<Entity>) {
+        use vetf_sim::level::{Level, SpawnPoint};
+        use vetf_sim::movement::collision::{CollisionWorld, Heightfield, TerrainRef};
+        let d = GameData::embedded();
+        let size = 301;
+        let hf = Heightfield::new([0.0, 0.0], 1.0, size, size, vec![0.0; size * size], |_| false).unwrap();
+        let mut world = CollisionWorld::default();
+        world.terrain = Some(TerrainRef(std::sync::Arc::new(hf)));
+        world.build_index();
+        let spawns = [(40.0, -40.0), (260.0, -40.0), (40.0, -260.0), (260.0, -260.0)]
+            .map(|(x, z)| SpawnPoint { pos: Vec3::new(x, 0.0, z), yaw: 0.0, team: None })
+            .to_vec();
+        let level = Level { name: "flat".into(), world, spawns, kill_y: -50.0, ..Default::default() };
+        let mut app = App::new();
+        app.add_message::<PlayerDied>().add_message::<crate::world_loot::SpawnLoot>();
+        app.insert_resource(crate::config::Data(std::sync::Arc::new(d.clone())))
+            .insert_resource(CurrentLevel(std::sync::Arc::new(level)))
+            .insert_resource(crate::config::Cli::default())
+            .init_resource::<crate::world_loot::LootRules>()
+            .init_resource::<LocalTimeline>()
+            .init_resource::<RoyaleHost>()
+            .add_systems(Update, (circle_damage, host_flow).chain());
+        let rules = d.rules.deathmatch(MatchMode::Br);
+        app.world_mut().spawn(MatchState {
+            mode: MatchMode::Br,
+            map: "flat".into(),
+            score_a: 0,
+            score_b: 0,
+            score_limit: rules.score_limit,
+            time_left_s: rules.time_limit_s,
+            phase: MatchPhase::Lobby,
+            lobby_name: String::new(),
+            max_players: 24,
+            rules: d.rules.rulesets.get(MatchMode::Br),
+            mag_check: Default::default(),
+            tick_hz: 60,
+            snapshot_hz: 30,
+            settings: super::super::mode_settings(&d, MatchMode::Br),
+        });
+        let players = (1..=n)
+            .map(|id| {
+                let l = vetf_sim::player::Loadout::default_for(&d, MatchMode::Br);
+                app.world_mut()
+                    .spawn((
+                        PlayerId(id),
+                        PlayerInfo { name: format!("R{id}"), team: None, bot: false },
+                        Score::default(),
+                        crate::server::fresh_vitals(&d, &l, MatchMode::Br),
+                        PlayerMove(MoveState::spawn(Vec3::new(150.0, 0.0, -150.0), 1.0)),
+                        PlayerLook::default(),
+                        PlayerWeapon(WeaponState::new(&d, &l.weapon)),
+                        PlayerItems(ItemState::for_loadout(&l)),
+                        PlayerLoadout(l),
+                        ServerPlayer::new(Entity::PLACEHOLDER, PeerId::Netcode(id)),
+                        PlayerNet::default(),
+                    ))
+                    .id()
+            })
+            .collect();
+        (app, players)
+    }
+
+    fn state(app: &mut App) -> RoyaleState {
+        app.world_mut().query::<&RoyaleState>().single(app.world()).unwrap().clone()
+    }
+
+    fn phase(app: &mut App) -> MatchPhase {
+        app.world_mut().query::<&MatchState>().single(app.world()).unwrap().phase
+    }
+
+    fn set_phase(app: &mut App, phase: MatchPhase) {
+        let mut q = app.world_mut().query::<&mut MatchState>();
+        q.single_mut(app.world_mut()).unwrap().phase = phase;
+    }
+
+    /// Run updates until `done` holds (at most `max`).
+    fn run_until(app: &mut App, max: u32, done: impl Fn(&mut App) -> bool) -> u32 {
+        for k in 0..max {
+            if done(app) {
+                return k;
+            }
+            app.update();
+        }
+        panic!("not done after {max} updates");
+    }
+
+    /// The whole match on the host: START picks, the picks land spread on open ground, the frames step out with the
+    /// pistol, the circle runs, robots that fall are placed, the last one standing wins, the end board, the lobby.
+    #[test]
+    fn a_match_runs_from_the_pick_to_the_last_robot_standing() {
+        let r = royale();
+        let (mut app, robots) = host(3);
+        app.update();
+        app.update();
+        assert_eq!(state(&mut app).stage, RoyaleStage::Waiting, "the lobby");
+        // START: the match goes live (the server's reset puts everyone down).
+        set_phase(&mut app, MatchPhase::Live);
+        app.update();
+        let s = state(&mut app);
+        assert_eq!((s.stage, s.entrants, s.alive), (RoyaleStage::Pick, 3, 3));
+        // Two pick the same spot; the third picks nothing.
+        for id in [1, 2] {
+            app.world_mut().resource_mut::<RoyaleHost>().picks.insert(id, Vec2::new(100.0, -100.0));
+        }
+        let ticks = run_until(&mut app, 100_000, |a| state(a).stage == RoyaleStage::Drop);
+        let dt = GameData::embedded().tick_dt();
+        assert!((ticks as f32 * dt - r.pick_s).abs() < 0.5, "the pick lasts pick_s: {} s", ticks as f32 * dt);
+        let landings: Vec<Vec3> =
+            robots.iter().map(|e| app.world().get::<RoyaleSeat>(*e).unwrap().landing.expect("a landing")).collect();
+        for (i, a) in landings.iter().enumerate() {
+            for b in &landings[i + 1..] {
+                assert!(Vec2::new(a.x, a.z).distance(Vec2::new(b.x, b.z)) >= r.landing.min_spacing_m - 1e-3);
+            }
+        }
+        assert!(
+            Vec2::new(landings[0].x, landings[0].z).distance(Vec2::new(100.0, -100.0)) < 1.0,
+            "the first pick holds"
+        );
+        assert!(robots.iter().all(|e| app.world().get::<Vitals>(*e).unwrap().health.dead), "in their pods: no bodies");
+        // The drop: then they step out, alive, by their pods, with the pistol.
+        run_until(&mut app, 100_000, |a| state(a).stage == RoyaleStage::Fight);
+        for (e, landing) in robots.iter().zip(&landings) {
+            let w = app.world();
+            assert!(!w.get::<Vitals>(*e).unwrap().health.dead);
+            let pos = w.get::<PlayerMove>(*e).unwrap().0.pos;
+            assert!(Vec2::new(pos.x, pos.z).distance(Vec2::new(landing.x, landing.z)) < r.drop.step_out_m + 0.1);
+            let l = &w.get::<PlayerLoadout>(*e).unwrap().0;
+            assert!(l.weapon.spec(&GameData::embedded()).is_sidearm() && l.kit.is_empty());
+        }
+        assert!(app.world().resource::<crate::world_loot::LootRules>().enabled, "looting on for the fight");
+        // One falls: #3; another: #2, and the last one standing wins.
+        app.world_mut().get_mut::<Vitals>(robots[0]).unwrap().health.dead = true;
+        app.update();
+        assert_eq!(app.world().get::<RoyaleSeat>(robots[0]).unwrap().placement, 3);
+        assert_eq!(state(&mut app).alive, 2);
+        app.world_mut().get_mut::<Vitals>(robots[2]).unwrap().health.dead = true;
+        app.update();
+        assert_eq!(phase(&mut app), MatchPhase::Ended { winner: None, player: Some(2) });
+        let s = state(&mut app);
+        assert_eq!((s.stage, s.winner, s.alive), (RoyaleStage::Over, Some(2), 1));
+        assert_eq!(app.world().get::<RoyaleSeat>(robots[1]).unwrap().placement, 1);
+        assert_eq!(app.world().get::<RoyaleSeat>(robots[2]).unwrap().placement, 2);
+        // The end board, then the lobby; looting goes back off.
+        run_until(&mut app, 100_000, |a| phase(a) == MatchPhase::Lobby);
+        app.update();
+        assert_eq!(state(&mut app).stage, RoyaleStage::Waiting);
+        assert!(!app.world().resource::<crate::world_loot::LootRules>().enabled);
+    }
+
+    /// Outside the circle robots lose health, through no halo, until they fall to it; inside they do not.
+    #[test]
+    fn the_circle_kills_those_outside_it() {
+        let (mut app, robots) = host(2);
+        app.update();
+        set_phase(&mut app, MatchPhase::Live);
+        app.update();
+        run_until(&mut app, 100_000, |a| state(a).stage == RoyaleStage::Fight);
+        // A circle around the first robot only, closing at 25 per second.
+        let at = app.world().get::<PlayerMove>(robots[0]).unwrap().0.pos;
+        let plan = CirclePlan {
+            circles: vec![vetf_sim::royale::Circle::new(Vec2::new(at.x, at.z), 5.0); 2],
+            phases: vec![vetf_sim::royale::PhaseSpec {
+                wait_s: 1000.0,
+                shrink_s: 1.0,
+                radius_m: 5.0,
+                damage_per_s: 25.0,
+            }],
+        };
+        app.world_mut().resource_mut::<RoyaleHost>().plan = Some(plan);
+        app.world_mut().get_mut::<PlayerMove>(robots[1]).unwrap().0.pos = at + Vec3::new(50.0, 0.0, 0.0);
+        let torso = |a: &App, e: Entity| a.world().get::<Vitals>(e).unwrap().health.hp.torso;
+        let before = torso(&app, robots[1]);
+        app.update();
+        app.update();
+        let dt = GameData::embedded().tick_dt();
+        let ticks = run_until(&mut app, 100_000, |a| a.world().get::<Vitals>(robots[1]).unwrap().health.dead);
+        let secs = ticks as f32 * dt;
+        assert!((secs - before / 25.0).abs() < 1.0, "falls in about {} s: {secs}", before / 25.0);
+        assert_eq!(torso(&app, robots[0]), before, "inside: untouched");
+    }
 
     /// The drop's kit: the frame and the pistol picked (its sidearm, or a pistol main gun), standard rounds in the
     /// start magazines, no halo, no heals, no throwables; the default pistol when none was picked; SCRAP CLAW keeps its
