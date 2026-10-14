@@ -17,6 +17,12 @@ ron.workspace = true
 serde_json.workspace = true
 iroh = "1.3"
 tokio = { version = "1.53.2", features = ["rt-multi-thread", "net", "sync", "time", "macros"] }
+# The GPU timestamps of the performance overlay's '+ CPU/GPU' (`frame_stats::gpu`): the wgpu Bevy renders with (its
+# query sets are not re-exported). No features of its own: Bevy's set it up.
+wgpu = { version = "29.0.4", default-features = false }
+# The host's snapshot clock in the same overlay names replicon's server send set (lightyear does not re-export it);
+# the features lightyear already turns on.
+bevy_replicon = { version = "0.44.3", default-features = false, features = ["server"] }
 
 [dev-dependencies]
 # Shader checks in tests (`render::throw_fx`): the same naga and naga_oil Bevy compiles its shaders with.

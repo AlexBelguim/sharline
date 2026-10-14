@@ -444,7 +444,7 @@ pub fn get_toggle(s: &Settings, t: Tg) -> bool {
     match t {
         Tg::AutoSprint => s.gameplay.auto_sprint,
         Tg::ThrowLine => s.gameplay.throw_line,
-        Tg::NetGraph => v.overlay == Overlay::Network,
+        Tg::NetGraph => v.overlay.shows_network(),
         Tg::InvertY => s.mouse.invert_y,
         Tg::Outlines => v.outlines,
         Tg::ContactShadows => v.contact_shadows,
@@ -468,8 +468,10 @@ pub fn set_toggle(s: &mut Settings, t: Tg, on: bool) {
         // The same value as Video ▸ Performance overlay '+ NETWORK'.
         Tg::NetGraph => {
             v.overlay = match (on, v.overlay) {
+                // '+ CPU/GPU' shows the network too.
+                (true, Overlay::Cpu) => Overlay::Cpu,
                 (true, _) => Overlay::Network,
-                (false, Overlay::Network) => Overlay::Fps,
+                (false, Overlay::Network | Overlay::Cpu) => Overlay::Fps,
                 (false, o) => o,
             }
         }
@@ -1518,6 +1520,13 @@ mod tests {
         // the net graph switch and the overlay segment are one value
         set_toggle(&mut s, Tg::NetGraph, true);
         assert_eq!(s.video.overlay, Overlay::Network);
+        set_toggle(&mut s, Tg::NetGraph, false);
+        assert_eq!(s.video.overlay, Overlay::Fps);
+        // '+ CPU/GPU' includes the network: the switch reads on, stays on it when switched on, drops to FPS when off
+        s.video.overlay = Overlay::Cpu;
+        assert!(get_toggle(&s, Tg::NetGraph));
+        set_toggle(&mut s, Tg::NetGraph, true);
+        assert_eq!(s.video.overlay, Overlay::Cpu);
         set_toggle(&mut s, Tg::NetGraph, false);
         assert_eq!(s.video.overlay, Overlay::Fps);
         // the import box shows the current equivalent until something is typed

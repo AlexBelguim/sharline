@@ -10055,6 +10055,7 @@ name = "val_etf"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "bevy_replicon",
  "iroh",
  "lewton",
  "lightyear",
@@ -10067,6 +10068,7 @@ dependencies = [
  "vetf_account",
  "vetf_net",
  "vetf_sim",
+ "wgpu 29.0.4",
 ]
 
 [[package]]
