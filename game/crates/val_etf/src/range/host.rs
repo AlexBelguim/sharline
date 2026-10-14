@@ -507,6 +507,7 @@ pub(crate) fn resolve_target_claims(
                 seq: claim.seq,
                 point: claim.hit.point,
                 pellets: landed.len() as u8,
+                tier: HitConfirm::shield_tier(target.armor, mark.shield),
             });
         }
     }
@@ -680,6 +681,9 @@ pub(crate) fn yard_throwables(
     clocks.retain(|id, _| yard.dummies.iter().any(|l| l.target.id == *id));
     apply_events(hs, events, &mut commands);
     // The thrower sees what their throwable did: a hit marker on the dummy, as on a player.
+    let armor = |id: u64| {
+        hs.yard.as_ref().and_then(|y| y.dummies.iter().find(|l| l.target.id == id)).map_or(0, |l| l.target.armor)
+    };
     for (owner, id, mark, at) in marks {
         if mark.shield + mark.hp <= 0.0 && !mark.down {
             continue;
@@ -694,6 +698,7 @@ pub(crate) fn yard_throwables(
                 seq: u32::MAX,
                 point: at,
                 pellets: 1,
+                tier: HitConfirm::shield_tier(armor(id), mark.shield),
             });
         }
     }

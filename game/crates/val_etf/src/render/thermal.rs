@@ -3,15 +3,16 @@
 //! monochrome (the view camera's colour grading: shadows and midtones lose their colour and dim, the white balance
 //! goes blue) and every living player glows hot white-yellow: each mesh under a player's [`PlayerVisual`] root wears
 //! one hot, unlit material, whatever the model is (the stand-in capsule, Rain), keyed on the root, not on named
-//! meshes. The gun in their hands and a dead player stay cold. The halo's arcs keep their own look (they sit over
-//! the head and never hid the body). Smoke shows at `smoke_opacity` of its density in the thermal picture
+//! meshes. The gun in their hands and a dead player stay cold. A shield's flash on a hit keeps its own look (it sits
+//! over the body part for a moment and never hides it). Smoke shows at `smoke_opacity` of its density in the thermal picture
 //! (`throw_fx`), so heat reads through a cloud; the simulation's smoke still blocks bots' sight, and a bullet's
 //! path through smoke is unchanged: only the picture changes. Everything is put back the moment the sight comes
 //! down. Numbers in `feel.ron` `thermal` ([`ThermalFeel`]).
 
 use super::feel::FeelData;
 use super::friend_foe::BodyMaterial;
-use super::{HaloArc, HeldGun, PlayerVisual, ViewCamera, ViewmodelRig};
+use super::hit_fx::ShieldShell;
+use super::{HeldGun, PlayerVisual, ViewCamera, ViewmodelRig};
 use crate::AppState;
 use crate::weapon_models::{Scope, scoped};
 use bevy::prelude::*;
@@ -106,18 +107,18 @@ fn grade_view(view: Res<ThermalView>, feel: Res<FeelData>, mut cameras: Query<&m
     }
 }
 
-/// Every mesh under a player's root, but the halo's arcs and what hangs under them, each with whether it belongs to
-/// the gun in their hands.
+/// Every mesh under a player's root, but a shield flash's shell, each with whether it belongs to the gun in their
+/// hands.
 fn player_meshes(
     root: Entity,
     in_gun: bool,
-    tree: (&Query<&Children>, &Query<(), With<HaloArc>>, &Query<(), With<HeldGun>>),
+    tree: (&Query<&Children>, &Query<(), With<ShieldShell>>, &Query<(), With<HeldGun>>),
     out: &mut Vec<(Entity, bool)>,
 ) {
-    let (children, arcs, guns) = tree;
+    let (children, shells, guns) = tree;
     let Ok(kids) = children.get(root) else { return };
     for kid in kids.iter() {
-        if arcs.contains(kid) {
+        if shells.contains(kid) {
             continue;
         }
         let gun = in_gun || guns.contains(kid);
@@ -136,7 +137,7 @@ fn heat_players(
     heat: Option<Res<HeatMaterials>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     roots: Query<(Entity, &Vitals), With<PlayerVisual>>,
-    tree: (Query<&Children>, Query<(), With<HaloArc>>, Query<(), With<HeldGun>>),
+    tree: (Query<&Children>, Query<(), With<ShieldShell>>, Query<(), With<HeldGun>>),
     mut standard: Query<&mut MeshMaterial3d<StandardMaterial>>,
     body: Query<&MeshMaterial3d<BodyMaterial>>,
     swapped: Query<(Entity, &ThermalSwap)>,
@@ -236,7 +237,7 @@ mod tests {
         assert_eq!((off.global.temperature, off.global.exposure), (0.0, 0.7));
     }
 
-    /// Bodies glow while the picture is on (whatever material they wear), the halo's arcs and the gun do not, a dead
+    /// Bodies glow while the picture is on (whatever material they wear), a shield flash and the gun do not, a dead
     /// body is cold; off, every mesh has its own material back.
     #[test]
     fn players_glow_hot_and_get_their_own_look_back() {
@@ -266,8 +267,7 @@ mod tests {
         let player = world.spawn((PlayerVisual, vitals(false))).id();
         let skin = world.spawn((MeshMaterial3d(rim.clone()), ChildOf(player))).id();
         let capsule = world.spawn((MeshMaterial3d(own.clone()), ChildOf(player))).id();
-        let arc = world.spawn((HaloArc { zone: vetf_sim::Zone::Head, tier: 2, radius: 0.3 }, ChildOf(player))).id();
-        let arc_glow = world.spawn((MeshMaterial3d(own.clone()), ChildOf(arc))).id();
+        let arc_glow = world.spawn((ShieldShell::default(), MeshMaterial3d(own.clone()), ChildOf(player))).id();
         let gun = world.spawn((HeldGun { look: None, hand: Vec3::ZERO, inspect: 0.0 }, ChildOf(player))).id();
         let gun_part = world.spawn((MeshMaterial3d(own.clone()), ChildOf(gun))).id();
         let corpse = world.spawn((PlayerVisual, vitals(true))).id();
@@ -291,7 +291,7 @@ mod tests {
         assert_eq!(std_of(&app, capsule), Some(hot.clone()), "a standard mesh glows");
         assert_eq!(std_of(&app, skin), Some(hot.clone()), "the body material too");
         assert!(app.world().get::<MeshMaterial3d<BodyMaterial>>(skin).is_none());
-        assert_eq!(std_of(&app, arc_glow), Some(own.clone()), "the halo keeps its look");
+        assert_eq!(std_of(&app, arc_glow), Some(own.clone()), "a shield flash keeps its look");
         assert_eq!(std_of(&app, gun_part), Some(cold.clone()), "the gun is cold");
         assert_eq!(std_of(&app, corpse_skin), Some(cold), "the dead are cold");
 

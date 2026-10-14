@@ -21,7 +21,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 38;
+pub const PROTOCOL_VERSION: u64 = 39;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -564,6 +564,18 @@ pub struct HitConfirm {
     /// How many of the shot's pellets landed on this victim, all in this one confirm (round 5); 1 for a bullet
     /// or a blast. The marker grows with it.
     pub pellets: u8,
+    /// The tier of the shield on the body part hit, when that shield took some of it ([`HitConfirm::shield_tier`]; 0:
+    /// none did). The shooter's shield flash shows in its colour on that part (DIRECTION_LOG 42: no halo is shown
+    /// over players, and their shields are not on the wire).
+    pub tier: u8,
+}
+
+impl HitConfirm {
+    /// The tier a confirm carries for a hit on a body part with a `tier` shield that took `absorbed` of it: the tier
+    /// when the shield took some, else 0.
+    pub fn shield_tier(tier: u8, absorbed: f32) -> u8 {
+        if absorbed > 0.0 { tier } else { 0 }
+    }
 }
 
 /// Host -> victim: you were hit (damage direction indicator).
@@ -724,9 +736,39 @@ pub enum ThrowNews {
     Gas { id: ThrowId, at: Vec3, team: Option<Team>, cells: vetf_sim::gas::GasCells },
 }
 
+// ---------------------------------------------------------------------------------------------- the SCAN
+
+/// Client -> host: whether my SCAN may run now (DIRECTION_LOG 42): with SCAN: AUTO (the default) while I play, with
+/// SCAN: HOLD KEY while the Scan key is held; never under a screen or paused. Sent when it changes. The host runs the
+/// dwell, the cone and the line of sight (`vetf_sim::scan`) and decides when a scan completes.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ScanArm {
+    pub armed: bool,
+}
+
+/// Host -> the scanner alone: their scan's progress for the HUD (the ring filling round the crosshair, the cooldown),
+/// sent when it moves on a step ([`vetf_sim::scan::ScanState::progress`]).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ScanProgress(pub vetf_sim::scan::ScanProgress);
+
+/// Host -> the scanner alone: a scan completed on player `target`: their shield per body part and weight class, shown
+/// for `frames.ron` `scan.show_s`. Nobody else gets it: no client learns another's shield unless it scanned them.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct ScanResult {
+    pub target: u64,
+    pub readout: vetf_sim::scan::ScanReadout,
+}
+
+/// Host -> the player scanned (when the scanner's scan warns, `frames.ron` `scan_warns`): SCANNED, from `from` (the
+/// scanner's eye), shown for `scan.warn_s`.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct ScanWarn {
+    pub from: Vec3,
+}
+
 // ---------------------------------------------------------------------------------------------- channels
 
-/// Reliable, ordered: hello, kill feed, hit confirms, respawn requests and life recaps.
+/// Reliable, ordered: hello, kill feed, hit confirms, respawn requests, life recaps and the scan's messages.
 pub struct ReliableChannel;
 /// Reliable, unordered: shot claims (each one matters, order does not).
 pub struct ClaimChannel;
@@ -855,7 +897,14 @@ impl Plugin for ProtocolPlugin {
         app.register_message::<ProfileHello>().add_direction(NetworkDirection::ClientToServer);
         app.register_message::<ShipPoseUpdate>().add_direction(NetworkDirection::ClientToServer);
         app.register_message::<StationRequest>().add_direction(NetworkDirection::ClientToServer);
+<<<<<<< HEAD
         app.register_message::<InvRequest>().add_direction(NetworkDirection::ClientToServer);
+=======
+        app.register_message::<ScanArm>().add_direction(NetworkDirection::ClientToServer);
+        app.register_message::<ScanProgress>().add_direction(NetworkDirection::ServerToClient);
+        app.register_message::<ScanResult>().add_direction(NetworkDirection::ServerToClient);
+        app.register_message::<ScanWarn>().add_direction(NetworkDirection::ServerToClient);
+>>>>>>> worktree-agent-a6469587ca785627d
     }
 }
 
@@ -1041,8 +1090,11 @@ mod tests {
                 seq: 7,
                 point: Vec3::new(-3.5, 1.42, -18.25),
                 pellets: if kind == HitKind::Kill { 6 } else { 1 },
+                tier: if kind == HitKind::Health { 0 } else { 3 },
             });
         }
+        // The shield flash's tier: the part's, only when its shield took some of the hit.
+        assert_eq!((HitConfirm::shield_tier(3, 12.0), HitConfirm::shield_tier(3, 0.0)), (3, 0));
         roundtrip(&MatchState {
             mode: MatchMode::Tdm,
             map: "showhome".into(),
@@ -1279,6 +1331,7 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
+<<<<<<< HEAD
             PROTOCOL_VERSION, 38,
             "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37,              the inventory and world loot (PlayerInventory, WorldItem, WorldContainer, InvRequest) 38"
         );
@@ -1344,6 +1397,40 @@ mod tests {
         ] {
             roundtrip(&InvRequest { seq: 9, op });
         }
+=======
+            PROTOCOL_VERSION, 41,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37,              no halo above players: the shield flash's tier (HitConfirm::tier), and the SCAN (ScanArm, ScanProgress,              ScanResult, ScanWarn) 41"
+        );
+    }
+
+    /// The SCAN's messages (DIRECTION_LOG 42) survive the wire: the arm switch, the progress, the readout (every part's
+    /// tier, cores and shield left, and the weight class) and the warning with where it came from.
+    #[test]
+    fn the_scan_messages_roundtrip() {
+        use vetf_sim::scan::{ScanPart, ScanReadout};
+        roundtrip(&ScanArm { armed: true });
+        roundtrip(&ScanArm { armed: false });
+        let p = vetf_sim::scan::ScanProgress { target: Some(0x0700_0100), dwell: 13, cooldown_s: 0 };
+        let bytes = roundtrip(&ScanProgress(p));
+        assert!(bytes.len() <= 12, "a progress step is small: {} bytes", bytes.len());
+        roundtrip(&ScanProgress(vetf_sim::scan::ScanProgress { target: None, dwell: 0, cooldown_s: 9 }));
+        let part = |tier, cores, left_pct| ScanPart { tier, cores, left_pct };
+        let readout = ScanReadout {
+            parts: vetf_sim::ZoneTable {
+                head: part(4, 8, 100),
+                torso: part(3, 6, 25),
+                arms: part(0, 0, 0),
+                legs: part(1, 1, 0),
+            },
+            weight: vetf_sim::data::WeightClass::Heavy,
+        };
+        let back: ScanResult = postcard::from_bytes(&roundtrip(&ScanResult { target: 42, readout })).unwrap();
+        assert_eq!(
+            (back.readout.parts.torso, back.readout.weight),
+            (part(3, 6, 25), vetf_sim::data::WeightClass::Heavy)
+        );
+        roundtrip(&ScanWarn { from: Vec3::new(12.5, 1.6, -40.25) });
+>>>>>>> worktree-agent-a6469587ca785627d
     }
 
     /// The EMP and the corrosive gas (throwables round): their kinds and counts, the stun on a player's wounds, the

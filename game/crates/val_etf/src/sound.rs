@@ -1854,8 +1854,9 @@ pub enum FeedbackSound {
     },
 }
 
-/// Your hits: the kill confirm, head or flesh hit, and the shield tink pitched by the tier of the victim's
-/// arc. Hits you take: the impact, and the tink of your own arc when the halo took it.
+/// Your hits: the kill confirm, head or flesh hit, and the shield tink pitched by the tier of the part's shield the
+/// host's confirm names (other players' shields are not on the wire, DIRECTION_LOG 42). Hits you take: the impact,
+/// and the tink of your own arc when the halo took it.
 fn feedback_sounds(
     mut sfx: Sfx,
     data: Res<Data>,
@@ -1871,7 +1872,7 @@ fn feedback_sounds(
                 let (tink, head) = (sfx.mix().shield_tink, sfx.mix().headshot);
                 for id in hit_cues(h, tink, head) {
                     let pitch = if id == cue::SHIELD_HIT {
-                        shield_pitch(&sfx.data().shield_hit_pitch, tier(&|p, _| p == h.victim, h.zone))
+                        shield_pitch(&sfx.data().shield_hit_pitch, h.tier.max(1))
                     } else {
                         1.0
                     };
@@ -2941,6 +2942,7 @@ mod tests {
             seq: 0,
             point: Vec3::ZERO,
             pellets: 1,
+            tier: 2,
         };
         assert_eq!(hit_cues(&hit(HitKind::Health, Zone::Torso, false), true, true), [cue::HIT_FLESH]);
         assert_eq!(hit_cues(&hit(HitKind::Health, Zone::Head, false), true, true), [cue::HIT_HEAD]);

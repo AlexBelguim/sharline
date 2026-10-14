@@ -34,6 +34,8 @@ const GAMEPLAY: &[Row] = &[
     ("RANGE MAG CHECK", Some("Gun range only · EXACT adds a round counter"), Ctl::Seg(Ch::RangeMagCheck, &[])),
     // A testing aid (2026-10-10): the arc a held grenade would fly and where it goes off.
     ("THROW LINE", Some("Grenade in hand · shows its arc and where it lands"), Ctl::Switch(Tg::ThrowLine)),
+    // The SCAN skill (DIRECTION_LOG 42): passive by default; HOLD KEY scans only while the Scan key (Keybinds) is held.
+    ("SCAN", Some("Crosshair on an enemy ~1 s · HOLD KEY: while the Scan key is held"), Ctl::Seg(Ch::Scan, &[])),
 ];
 
 const RADIAL: &[Row] = &[
@@ -189,6 +191,8 @@ mod tests {
             ("RANGE MAG CHECK", "ESTIMATE"),
             // a testing aid, on while testing (2026-10-10)
             ("THROW LINE", "ON"),
+            // DIRECTION_LOG 42: passive by default
+            ("SCAN", "AUTO"),
             ("RADIAL HOLD TIME", "0.20 s"),
             ("RADIAL PICK", "RELEASE"),
             // the game's port (net.ron), not the mockup's 7777
