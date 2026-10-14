@@ -3363,3 +3363,99 @@ The game's match protocol is unchanged (still 37); the friends protocol keeps it
   the takeover between two real PCs, and the forget reaching friends are for the playtest.
 - **The checks' list grows by one crate:** `cargo clippy -p vetf_account` and `cargo test -p vetf_account` (it is
   also a default member, so a bare `cargo test` runs it).
+
+## 95. CPU pass: the overlay's '+ CPU/GPU', what hosting costs, the main thread's waste removed (2026-10-14)
+
+The user: "i get almost the same fps on low as on ultra does this mean it my cpu that cant handle it? any way we could
+do some cpu optimaziotn? or is it just because i am also hosting the server at 120tick 60 snapshots?" Showhome v3 ran
+at 270-320 fps on an i9-14900KF with an RTX 5080, the same on LOW and ULTRA: the frame is CPU-bound (section 84).
+Code: `val_etf/src/frame_stats.rs` (new, with `frame_stats/{gpu,tests,profile}.rs`), `new_names.rs` (new), `video.rs`,
+`settings/{model,controls}.rs`, `map_perf.rs`, `showhome_ground.rs`, `showhome_kit.rs`, `render/{executor,laser_fx}.rs`,
+`hud.rs`, `minimap/view.rs`, `impacts/kit_surface.rs`, `extraction.rs`, `interact.rs`. Data: `map_perf.ron`. New direct
+dependencies (the versions already in the lock): `wgpu` (the GPU timestamps) and `bevy_replicon` (the snapshot clock).
+No protocol change; nothing looks or plays differently.
+
+- **Settings > Video > PERFORMANCE OVERLAY > + CPU/GPU**, a fourth level (it shows the ping too, so Gameplay's SHOW NET
+  GRAPH reads on with it). Under the FPS line, three lines, averaged over each quarter second:
+  - `CPU MAIN 1.80 MS · SERVER 0.07 (SIM 0.06 + SNAPSHOTS 0.01) · GAME 0.32 · NET+INPUT 0.15 · ENGINE 1.20`: the main
+    thread's own work. SERVER (a host) is its fixed ticks (the authoritative simulation, the bots, hit detection, the
+    match rules) and its snapshots (replicon collecting and serializing what changed, for every client); a client shows
+    PREDICT (its fixed ticks) and ROLLBACK (the ticks it replays). GAME is Update; NET+INPUT is First and PreUpdate
+    (the network's receive, input, picking) less the rollback; ENGINE is PostUpdate and Last less the snapshots
+    (transforms, visibility for every view and shadow cascade, UI layout, the network's send). The total adds the extract.
+  - `CPU RENDER 2.80 MS · EXTRACT 0.30 · PREPARE 1.50 · DRAW 1.00`: the render thread, which runs beside the main thread
+    (Bevy's pipelined rendering). EXTRACT is the main thread copying the frame into the render world; PREPARE is the
+    extract commands to the bind groups (every mesh for every view and cascade), less the wait for a swapchain image;
+    DRAW is the render graph, the submit and present.
+  - `GPU 1.50 MS · CPU-BOUND (RENDER THREAD)`: the GPU's time between two timestamps around the render graph (an adapter
+    without timestamp queries inside encoders says NO TIMESTAMPS), and the verdict: the busiest of the three sets the
+    frame. GPU-BOUND when the GPU is the busiest and fills three quarters of the frame (without timestamps: when the
+    render thread waits a fifth of the frame for a swapchain image), CPU-BOUND (MAIN THREAD or RENDER THREAD), or
+    CAPPED (FRAME LIMIT / V-SYNC) when nothing fills three quarters of the frame.
+  - **Off costs nothing.** The main thread's clocks are marker schedules spliced into Bevy's schedule order only while
+    the level is on, and taken out again; the render thread's are five marker systems and the GPU's three behind one
+    atomic switch; the snapshot clock is two always-true run conditions. The query set and buffers exist only while on.
+- **How it was measured** (`frame_stats/profile.rs`, `#[ignore]`, run on purpose in release; no window, no GPU): the
+  whole game hosts a map headless, loads and settles it, then times 900 updates at a simulated 300 fps (0.4 fixed ticks a
+  frame at 120 Hz, as in the game): the host alone, then with a client that joined over UDP on localhost (two apps in
+  one process, each timed on its own), at each snapshot rate. The overlay's clocks split each update; with
+  `--features bevy/trace` a tracing layer ranks every system; a churn census counts what change detection sees changed
+  per update. Each run held the shared machine's `measuring` flag and waited for every build to end. The render thread
+  and the GPU are not in a headless run: the overlay shows them in the game.
+- **Before and after** (main thread per update, ms, tick 120, snapshots 60, the client standing still):
+
+  | | host alone | host + 1 client | the client |
+  |---|---:|---:|---:|
+  | Showhome v3 | 4.82 -> 1.33 | 5.43 -> 1.74 | 5.35 -> 1.67 |
+  | Showhome v3 (opt) | 1.87 -> 1.25 | 2.51 -> 1.87 | 2.38 -> 1.80 |
+  | Landfall Valley (169 000 entities) | 23.00 -> 2.74 | 23.23 -> 3.12 | 23.04 -> 3.16 |
+  | Fjord range | 1.66 -> 1.19 | 1.92 -> 1.74 | 1.85 -> 1.67 |
+
+- **What hosting costs.** Next to everything else, almost nothing: on Showhome v3 the host with one client spends 0.07 ms
+  a frame more than that client. Its fixed ticks cost 0.064 ms a frame at 120 Hz (0.16 ms a tick) and 0.040 ms at 60 Hz;
+  its snapshots 0.004 ms a frame at 60 a second and 0.002 at 30. With a full lobby (eight bots and a client that runs and
+  shoots, Showhome v3 (opt)) the ticks cost 0.37 ms a frame at 120 Hz (0.93 ms a tick) and 0.20 ms at 60 Hz: TICK RATE 60
+  saves about 0.17 ms of a 3.3 ms frame there, SNAPSHOT RATE 30 nothing measurable. The defaults stay (HOST GAME offers
+  both).
+- **What was wrong, and the fixes** (the gains measured with each switch off and on in the same build):
+  - **The ground blend parsed every kit mesh's glTF extras every frame** (`install_ground_materials`): the JSON of every
+    mesh that is not ground, again each frame. About 2 ms of a Showhome v3 frame and 16.7 ms of a Landfall Valley one.
+    Settled, it now looks at every primitive once when the ground arrays are ready, then only new ones and the ground
+    ones still waiting for their material (no marker component: that moved most kit meshes to another archetype).
+    **Not on the two maps that merge their kit** (Showhome v3 (opt), the fjord range): with the fast check there, some
+    merged props of Showhome v3 (opt) kept their original images and colours in VIBRANT in `map_perf`'s two-cores test,
+    while waiting longer after the settle made it pass only sometimes. The cause is not found; those maps scan as
+    before (on Showhome v3 (opt) that is about 0.3 ms of the 1.25 ms in the table, which was measured with the fast
+    check on). The test now also waits four real seconds after the settle.
+  - **The settled scans are on for every map** (`map_perf.ron`: a map without a profile now gets them; a profile can
+    still turn them off). With the ground check: Showhome v3 4.21 -> 1.33 ms, Landfall Valley 21.77 -> 2.74 ms.
+  - **The fixed tick's schedules run single-threaded** (`render/executor.rs`, with `StateTransition` and `SpawnScene`):
+    0.25 -> 0.13 ms a host tick, 0.16 -> 0.08 ms a client tick (so a rollback replays twice as fast); Showhome v3 1.58 ->
+    1.33 ms. `VETF_EXECUTOR=before` puts the old setup back to compare.
+  - **The laser mesh was rewritten every frame**, empty with no laser on: Bevy then looks through every mesh entity in the
+    world for the modified mesh (0.59 ms on Landfall Valley's 103 000) and the render world uploads it again. It is
+    written only when a beam is drawn or goes away.
+  - **The HUD and the minimap wrote their nodes and texts every frame** (the health and shield bars, the score, the
+    match clock, the action bar, every minimap glyph through a mutable borrow): 230 UI nodes and 7 texts were laid out,
+    measured and shaped again every frame; now 12 and 5. About 0.1 ms.
+  - **Smaller**: the four `Added<Name>` scans (door leaves, roll-up curtains, laser emitters, Landfall Valley's backdrop)
+    run only when a name was added (`new_names.rs`; 0.16 ms on Landfall Valley); the kit scenes' load state is asked
+    until each load ends (0.1 ms); the bullet marks' kit surfaces stop looking for houses on a map that has none (the
+    fjord range, every frame of the match).
+- **Prepared, switched off** (`map_perf.ron`; `VETF_GPU_CULLING=on` and `VETF_MAP_MERGE=on` try them for one run):
+  - `gpu_culling`: the kit's static meshes skip Bevy's CPU frustum test and are culled on the GPU only (Bevy culls every
+    mesh on the GPU already). The same meshes are drawn. Main thread: Showhome v3 1.33 -> 1.23 ms, Landfall Valley 2.74
+    -> 2.35 ms; the render world keeps its per-frame visible lists for them too, but that is not measured yet.
+  - The kit merge for **Landfall Valley** and **Old Haven** (`enabled: false`), as on Showhome v3 (opt). Landfall Valley:
+    41 516 kit meshes into 3 523, 102 635 mesh entities -> 64 642, main thread 2.74 -> 2.18 ms. Old Haven: 7 317 into
+    549, 9 820 -> 3 052 mesh entities, main thread unchanged (1.05 ms): its gain is the render thread's draws per view
+    and cascade, as on Showhome v3 (opt).
+- **Left as it is**: Bevy's per-entity passes (transforms, visibility per view and shadow cascade, one material change
+  check per material type over every mesh) and its UI layout, which walks all 614 UI nodes every frame (about 0.4 ms);
+  each other player costs 0.3-0.4 ms (an animated rig: bone transforms, skinned bounds, animation). The render thread
+  and the GPU: read them on the overlay. Moving the server simulation to its own thread would save at most what it costs
+  (0.06-0.37 ms a frame), for a second world; not worth it now.
+- **Pinned by** `frame_stats/tests.rs` (the verdict, the averages and the lines; the marks spliced in and out; a bare app
+  and a hosted game with a joined client: ticks, snapshots, who hosts), `render/executor.rs` (the schedules run on the
+  frame's thread), `new_names.rs` (the gate), `settings/controls.rs` (the net graph switch with + CPU/GPU), `video.rs`,
+  and `map_perf/tests.rs` (the default profile, the prepared merges, the switches).
