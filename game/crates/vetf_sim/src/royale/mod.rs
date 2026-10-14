@@ -19,6 +19,8 @@ pub mod nav;
 pub mod standings;
 
 #[cfg(test)]
+mod map_tests;
+#[cfg(test)]
 mod tests;
 
 use serde::{Deserialize, Serialize};

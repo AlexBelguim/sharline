@@ -85,7 +85,9 @@ fn show(
     matches: Query<&MatchState>,
     mut root: Query<&mut Visibility, With<BoardRoot>>,
 ) {
-    let ended = matches.iter().next().is_some_and(|m| matches!(m.phase, MatchPhase::Ended { .. }));
+    // The battle royale has its own end board (`royale::view`); Tab still shows the scores there.
+    let ended =
+        matches.iter().next().is_some_and(|m| matches!(m.phase, MatchPhase::Ended { .. }) && !m.mode.is_royale());
     let held =
         settings.keybinds.pressed(Action::Scoreboard, &devices.read()) || cli.demo_ui.as_deref() == Some("board");
     let on = screens.is_empty() && (held || ended);

@@ -410,7 +410,8 @@ fn ground_at(
     }
     let y = t.end.y - thin.y;
     let g = Vec3::new(p.x, y, p.y);
-    if water(g) {
+    // Water is the ground itself in the river; a deck over it is dry.
+    if water(g) && base.is_none_or(|h| y < h + 0.5) {
         return None;
     }
     // A body stands there.

@@ -132,9 +132,14 @@ pub(crate) fn royale_loadout(data: &GameData, file: &RoyaleFile, choice: Option<
         .with_frame(body.to_string())
 }
 
-/// A bot's landing pick: a random spot of the area (the loot points come with the loot).
-fn bot_pick(area: &Area, margin: f32, seed: u64, id: u64) -> Vec2 {
+/// A bot's landing pick: near a random loot spot (a few metres off it), else a random spot of the area.
+fn bot_pick(area: &Area, margin: f32, seed: u64, id: u64, spots: &[vetf_sim::royale::loot::Spot]) -> Vec2 {
     let mut rng = SplitMix::from_parts(&[seed, id, 0x0042_4f54_5049_434b]);
+    if !spots.is_empty() {
+        let s = &spots[(rng.next_u64() % spots.len() as u64) as usize];
+        let off = Vec2::new(rng.next_signed(), rng.next_signed()) * 12.0;
+        return area.inset(margin).clamp(Vec2::new(s.at[0], s.at[2]) + off);
+    }
     area.inset(margin).random(&mut rng)
 }
 
@@ -249,10 +254,19 @@ pub(crate) fn host_flow(
     mut matches: Query<(Entity, &mut MatchState, Option<&mut RoyaleState>)>,
     mut players: Query<FlowPlayer>,
     mut commands: Commands,
+    (cli, mut loot_rules, mut loot_out): (
+        Res<crate::config::Cli>,
+        ResMut<crate::world_loot::LootRules>,
+        MessageWriter<crate::world_loot::SpawnLoot>,
+    ),
 ) {
     let Some(level) = level else { return };
     let Some((match_entity, mut m, state)) = matches.iter_mut().next() else { return };
     if !m.mode.is_royale() {
+        // Looting goes back to the command line's once a battle royale is over.
+        if *loot_rules == super::loot::royale_rules() {
+            super::loot::release(&mut loot_rules, cli.loot);
+        }
         if state.is_some() {
             commands.entity(match_entity).remove::<RoyaleState>();
         }
@@ -280,6 +294,7 @@ pub(crate) fn host_flow(
     host.last_phase = Some(phase);
     match phase {
         MatchPhase::Lobby => {
+            super::loot::release(&mut loot_rules, cli.loot);
             if *state != RoyaleState::default() {
                 *state = RoyaleState::default();
             }
@@ -329,7 +344,7 @@ pub(crate) fn host_flow(
                 }
             }
             if info.bot {
-                let at = bot_pick(&area, r.landing.edge_margin_m, host.seed, id.0);
+                let at = bot_pick(&area, r.landing.edge_margin_m, host.seed, id.0, super::loot::spots());
                 host.picks.insert(id.0, at);
             }
         }
@@ -416,6 +431,8 @@ pub(crate) fn host_flow(
                 CirclePlan::new(&r.circle, &area, r.circle.time_mult(m.settings.circle_speed), host.seed, &land_ok);
             state.circle = plan.at(0.0);
             host.plan = Some(plan);
+            // The loot: on for the fight, every spot laid out.
+            super::loot::start(&mut loot_rules, &mut loot_out);
             state.stage = RoyaleStage::Fight;
             state.stage_left_s = 0.0;
             state.fight_s = 0.0;

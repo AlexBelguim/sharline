@@ -150,14 +150,16 @@ pub fn plan_spots(
                 continue;
             }
             let Some(y) = find_floor(world, p) else { continue };
-            let at = Vec3::new(p.x, y, p.y);
+            // To the centimetre (the file stays readable), checked as written.
+            let cm = |v: f32| (v * 100.0).round() / 100.0;
+            let at = Vec3::new(cm(p.x), cm(y), cm(p.y));
             if !spot_fits(world, water, at) {
                 continue;
             }
             if spots.iter().any(|s| Vec2::new(s.at[0], s.at[2]).distance(p) < plan.min_spacing_m) {
                 continue;
             }
-            let yaw = rng.next_f32() * std::f32::consts::TAU;
+            let yaw = cm(rng.next_f32() * std::f32::consts::TAU);
             spots.push(Spot {
                 id: id.to_string(),
                 kind: kind.to_string(),

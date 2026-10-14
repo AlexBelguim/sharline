@@ -8,11 +8,15 @@
 //! - [`wall`]: the circle's wall in the world and the red edge on the screen outside it.
 //! - [`pods`]: the drop pods falling, landing and opening.
 //! - [`view`]: the pick's and the drop's cameras, spectating, the end board.
+//! - [`loot`]: the loot spots laid out through the world loot API for the fight.
+//! - [`bots`]: the bots' walkable grid, legs and finds.
 //!
 //! Numbers: `game/assets/data/battle_royale.ron` ([`royale`]).
 
+pub(crate) mod bots;
 pub(crate) mod host;
 pub(crate) mod hud;
+pub(crate) mod loot;
 pub(crate) mod map;
 pub(crate) mod pods;
 pub(crate) mod view;
@@ -30,6 +34,7 @@ pub struct RoyalePlugin;
 impl Plugin for RoyalePlugin {
     fn build(&self, app: &mut App) {
         host::build(app);
+        bots::build(app);
         hud::build(app);
         map::build(app);
         wall::build(app);
