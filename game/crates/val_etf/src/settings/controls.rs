@@ -50,6 +50,8 @@ pub enum Ch {
     MagCard,
     RangeMagCheck,
     RadialPick,
+    /// The SCAN skill: AUTO or HOLD KEY.
+    Scan,
     ImportGame,
     AdsScaling,
     AdsInput,
@@ -285,6 +287,7 @@ pub fn get_choice(s: &Settings, ui: &UiState, d: &SettingsData, c: Ch) -> usize 
         Ch::MagCard => s.gameplay.mag_card.index(),
         Ch::RangeMagCheck => s.gameplay.range_mag_check.index(),
         Ch::RadialPick => s.gameplay.radial_pick.index(),
+        Ch::Scan => s.gameplay.scan.index(),
         Ch::ImportGame => s.mouse.import_game.index(),
         Ch::AdsScaling => s.mouse.ads_scaling.index(),
         Ch::AdsInput => s.mouse.ads_input.index(),
@@ -336,6 +339,7 @@ pub fn set_choice(s: &mut Settings, ui: &mut UiState, d: &SettingsData, c: Ch, i
         Ch::MagCard => s.gameplay.mag_card = MagCard::from_index(i),
         Ch::RangeMagCheck => s.gameplay.range_mag_check = RangeMagCheck::from_index(i),
         Ch::RadialPick => s.gameplay.radial_pick = RadialPick::from_index(i),
+        Ch::Scan => s.gameplay.scan = super::model::ScanMode::from_index(i),
         Ch::ImportGame => {
             s.mouse.import_game = ImportGame::from_index(i);
             ui.import_sens = None;
@@ -394,6 +398,7 @@ pub fn choice_labels(ui: &UiState, d: &SettingsData, c: Ch, s: &Settings) -> Vec
         Ch::MagCard => l(MagCard::LABELS),
         Ch::RangeMagCheck => l(RangeMagCheck::LABELS),
         Ch::RadialPick => l(RadialPick::LABELS),
+        Ch::Scan => l(super::model::ScanMode::LABELS),
         Ch::ImportGame => l(ImportGame::LABELS),
         Ch::AdsScaling => l(AdsScaling::LABELS),
         Ch::AdsInput | Ch::HoldToggle => l(HoldToggle::LABELS),

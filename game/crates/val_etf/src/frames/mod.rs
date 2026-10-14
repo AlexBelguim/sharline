@@ -10,6 +10,8 @@
 //! - The FRAME row (`picker.rs`): a loadout row any screen can host (the Loadout screen; the ship console's LOADOUT
 //!   tab).
 //! - SCRAP CLAW's claw swipe (`swipe.rs`): the host's lag-compensated hit and the claw's sounds.
+//! - The SCAN skill every frame has (DIRECTION_LOG 42, `scan.rs`, its HUD `scan_hud.rs`): hold the crosshair on an
+//!   enemy to read their shield; the host runs it and tells the scanner alone.
 //!
 //! A new frame is a `frames.ron` entry. A new passive or ultimate gimmick adds a variant in `vetf_sim::frame` and one
 //! module: here for what only its player sees, or a host system reading [`UltimateFired`].
@@ -17,6 +19,8 @@
 pub mod claw_fx;
 mod claw_hud;
 pub mod picker;
+pub mod scan;
+mod scan_hud;
 pub mod swipe;
 mod ult_hud;
 
@@ -75,7 +79,8 @@ impl Plugin for FramesPlugin {
             .add_systems(Update, (give_abilities, receive_ultimate_requests).chain().run_if(is_hosting))
             .add_systems(FixedUpdate, charge_ultimates.in_set(SimSystems::Resolve).run_if(is_hosting))
             .add_systems(Update, request_ultimate.run_if(in_state(AppState::InGame)))
-            .add_plugins((ult_hud::UltHudPlugin, swipe::SwipePlugin, claw_fx::ClawFxPlugin, claw_hud::ClawHudPlugin));
+            .add_plugins((ult_hud::UltHudPlugin, swipe::SwipePlugin, claw_fx::ClawFxPlugin, claw_hud::ClawHudPlugin))
+            .add_plugins((scan::ScanPlugin, scan_hud::ScanHudPlugin));
     }
 }
 

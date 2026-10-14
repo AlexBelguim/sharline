@@ -12,7 +12,9 @@
 //! 3. A frame whose gimmick is still to come says so in its slot ([`FrameSpec::skill_note`]: REARVIEW's "VISION SKILL:
 //!    LATER", DIRECTION_LOG 42: its rear-view mirror is gone, a new vision skill comes later).
 //!
-//! The halo stays the armor (DIRECTION_LOG 24): a frame never changes the halo, only the body under it.
+//! The halo stays the armor (DIRECTION_LOG 24): a frame never changes the halo, only the body under it. Every frame
+//! has the SCAN skill (DIRECTION_LOG 42, [`crate::scan`], its numbers in [`FramesFile::scan`]); whether a frame's scan
+//! warns the player it scans is the frame's data ([`FrameSpec::scan_warns`]).
 //!
 //! A frame may hold one-handed guns only ([`FrameSpec::one_handed`]): its every weapon slot takes pistols and hand
 //! cannons, and nothing else ([`FrameSpec::check_gun`], the host's and the loadout's check). A frame may carry no guns
@@ -35,6 +37,8 @@ pub const STANDARD: &str = "standard";
 pub struct FramesFile {
     /// The frame of a loadout that names none (saved before frames) or one this build does not know.
     pub default: String,
+    /// The SCAN skill every frame has (DIRECTION_LOG 42): hold the crosshair on an enemy to read their shield.
+    pub scan: crate::scan::ScanSpec,
     pub frames: Vec<FrameSpec>,
 }
 
@@ -82,6 +86,10 @@ pub struct FrameSpec {
     /// PASSIVE.
     #[serde(default)]
     pub skill_note: Option<String>,
+    /// Whether this frame's SCAN warns the player it scans (SCANNED and the direction): None takes the skill's
+    /// (`scan.warns`); Some(false) is a silent scan, for a frame built round it later.
+    #[serde(default)]
+    pub scan_warns: Option<bool>,
 }
 
 /// A one-handed frame's guns (`frames.ron` `one_handed`).
@@ -299,6 +307,7 @@ impl FramesFile {
         if self.frames.is_empty() {
             return Err("frames.ron: at least one frame".into());
         }
+        self.scan.validate().map_err(|e| format!("frames.ron: {e}"))?;
         for (i, f) in self.frames.iter().enumerate() {
             let named = !f.id.is_empty() && !f.name.is_empty() && !f.model.is_empty();
             if !named || self.frames[..i].iter().any(|o| o.id == f.id) {
@@ -344,6 +353,11 @@ impl FramesFile {
 
     pub fn get(&self, id: &str) -> Option<&FrameSpec> {
         self.frames.iter().find(|f| f.id == id)
+    }
+
+    /// Whether a scan by a player on frame `id` warns the player it scans: the frame's `scan_warns`, else the skill's.
+    pub fn scan_warns(&self, id: &str) -> bool {
+        self.of(id).scan_warns.unwrap_or(self.scan.warns)
     }
 
     /// The default frame (it exists: checked on load).

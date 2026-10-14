@@ -153,7 +153,7 @@ impl Action {
     /// frame's ability (SCRAP CLAW's speed burst, DIRECTION_LOG 34).
     pub fn later(self) -> bool {
         use Action::*;
-        matches!(self, Laser | HoldBreath | Ability1 | Ping | Chat | ChangeLoadout | Scan)
+        matches!(self, Laser | HoldBreath | Ability1 | Ping | Chat | ChangeLoadout)
     }
 }
 

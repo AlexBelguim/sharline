@@ -64,6 +64,11 @@ impl RangeMagCheck {
 }
 
 choice!(RadialPick { Release = "RELEASE", Click = "CLICK" });
+choice!(
+    /// The SCAN skill (DIRECTION_LOG 42): passive, running whenever it is ready (AUTO), or only while the Scan key is held
+    /// (HOLD KEY).
+    ScanMode { Auto = "AUTO", HoldKey = "HOLD KEY" }
+);
 choice!(ImportGame { Valorant = "VALORANT", Cs2 = "CS2", Apex = "APEX", Overwatch2 = "OVERWATCH 2" });
 choice!(AdsScaling { MatchFocal = "MATCH FOCAL LENGTH", SameCm = "SAME CM/360", Custom = "CUSTOM" });
 choice!(HoldToggle { Hold = "HOLD", Toggle = "TOGGLE" });
@@ -258,6 +263,8 @@ section!(GameplaySettings from defaults.gameplay {
     /// Seconds reload (or heal) must be held to open the ring.
     radial_hold_s: f32,
     radial_pick: RadialPick,
+    /// SCAN: AUTO (the default: no key) or HOLD KEY (only while the Scan key is held).
+    scan: ScanMode,
 });
 
 section!(NetworkSettings from defaults.network {

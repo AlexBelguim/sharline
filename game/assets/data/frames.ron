@@ -27,9 +27,31 @@
 //   hand cannons) in every weapon slot, on the loadout screen and on the host; `gun` is the one its PRIMARY gets when
 //   the frame is picked with a gun it cannot hold. Omitted: two hands (every gun in its own kind of slot).
 // - description: one line for the loadout.
+// - scan_warns: whether this frame's SCAN warns the player it scans (Some(false): a silent scan). Omitted: the skill's
+//   `scan.warns`.
 (
     // A loadout that names no frame (saved before frames) or one this build does not know wears this one.
     default: "standard",
+    // The SCAN skill every frame has (DIRECTION_LOG 42: no halo shows over players; this is how a shield is read).
+    // Passive: it runs whenever it is ready (Settings > Gameplay > SCAN: AUTO; HOLD KEY runs it only while the Scan
+    // key is held). Keep an enemy within `cone_deg` of the crosshair, in a real line of sight (walls and smoke block
+    // it), at any range and through any scope, for `dwell_s`: the scan completes, and for `show_s` the scanner sees
+    // the enemy's shield per body part (tier, cores, what is left) and weight class. Off the enemy the dwell runs back
+    // down at `decay_per_s` (seconds of dwell a second: a full ring empties in 2/3 s) instead of starting over; another
+    // enemy is taken up once it has drained. `cooldown_s` after a scan before the next. The scanned player sees
+    // SCANNED and where it came from for `warn_s`, if `warns` (a frame can say otherwise: `scan_warns`). The host runs
+    // it and sends the readout to the scanner alone. `body_points`: the heights up a body (shares of its height) the
+    // cone and the line of sight look for; any one in the cone and in sight will do.
+    scan: (
+        cone_deg: 3.0,
+        dwell_s: 1.0,
+        decay_per_s: 1.5,
+        cooldown_s: 10.0,
+        show_s: 5.0,
+        warn_s: 2.5,
+        warns: true,
+        body_points: (0.2, 0.5, 0.75, 0.94),
+    ),
     frames: [
         (
             id: "standard",

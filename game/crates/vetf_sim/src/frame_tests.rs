@@ -99,6 +99,31 @@ fn a_frame_naming_an_unknown_passive_ultimate_or_profile_is_refused() {
     assert!(check(&f).is_err(), "an ultimate that is never full");
 }
 
+/// Whether a scan warns its target is data (DIRECTION_LOG 42): the skill's `warns` for every frame, unless a frame says
+/// otherwise (`scan_warns`: a silent scan for a frame built round it later).
+#[test]
+fn whether_a_scan_warns_is_the_frames_data() {
+    let d = data();
+    assert!(d.frames.scan.warns, "the skill warns by default");
+    for f in &d.frames.frames {
+        assert!(d.frames.scan_warns(&f.id), "{} warns", f.id);
+    }
+    assert!(d.frames.scan_warns(""), "a loadout from before frames: the default frame's");
+    let mut quiet = d.frames.clone();
+    quiet.frames[1].scan_warns = Some(false);
+    assert!(!quiet.scan_warns("rearview") && quiet.scan_warns("standard"), "one frame's scan is silent");
+    let mut silent_skill = d.frames.clone();
+    silent_skill.scan.warns = false;
+    silent_skill.frames[0].scan_warns = Some(true);
+    assert!(!silent_skill.scan_warns("rearview") && silent_skill.scan_warns("standard"), "the skill's, unless set");
+    let text = include_str!("../../../assets/data/frames.ron").replacen("warns: true", "warns: false", 1);
+    let f: FramesFile = ron::from_str(&text).unwrap();
+    assert!(!f.scan_warns("standard"), "a silent skill in the file");
+    let mut bad = d.frames.clone();
+    bad.scan.cone_deg = 0.0;
+    assert!(bad.validate(&d.hitboxes).unwrap_err().contains("scan"));
+}
+
 /// HP modifier: every zone's max HP is `zone_hp` times the frame's hp_mult (HOVER 0.8); STANDARD and REARVIEW keep it.
 /// An empty or unknown frame is the default's.
 #[test]
