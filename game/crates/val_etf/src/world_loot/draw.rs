@@ -1,15 +1,19 @@
 //! Every client's view of the world's loot: the loose items (a slow turn and bob over a glow ring in their category's
-//! colour; a gun as its own model), the loot boxes the game draws (their container prop), the wrecks, and the F prompt
-//! for loot ("Pick up AR-7 MAKO", "Open SUPPLY CRATE"), which wins over a door's or a pick-up's when it is nearer.
+//! colour; each as its item model from `item_visuals.ron`, dressed as it says: an ammo box's band colour and tier
+//! pips, the nodes hidden on the ground; a box in its footprint where no model exists yet), the loot boxes the game
+//! draws (their container prop), the wrecks, and the F prompt for loot ("Pick up AR-7 MAKO", "Open SUPPLY CRATE"),
+//! which wins over a door's or a pick-up's when it is nearer.
 
 use crate::AppState;
 use crate::config::Data;
 
+use bevy::gltf::GltfMaterialName;
 use bevy::prelude::*;
 use lightyear::prelude::Controlled;
 use vetf_net::*;
 use vetf_sim::inventory::world::{ContainerLook, LootTarget, loot_target};
 use vetf_sim::inventory::{Category, Item, ItemKind};
+use vetf_sim::item_visuals::ItemVisuals;
 
 pub struct DrawLootPlugin;
 
@@ -17,7 +21,7 @@ impl Plugin for DrawLootPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
             Update,
-            (draw_items, draw_containers, spin_items, loot_prompt.before(crate::interact::find_prompt))
+            (draw_items, dress_items, draw_containers, spin_items, loot_prompt.before(crate::interact::find_prompt))
                 .run_if(in_state(AppState::InGame)),
         )
         .init_resource::<LootPrompt>();
@@ -35,6 +39,20 @@ struct ItemLook {
     of: Entity,
     base: Vec3,
     phase: f32,
+}
+
+/// An item model's scene still to dress once it has spawned (`item_visuals.ron`): the nodes to hide on the ground,
+/// the tier pips past the tier, the material whose base colour is the ammo type's.
+#[derive(Component, Debug, Clone, PartialEq)]
+struct Dress {
+    hide: Vec<String>,
+    pips: Option<(String, u8)>,
+    tint: Option<(String, Color)>,
+}
+
+/// A node named `<..><suffix><n>` with `n` over `tier`: a tier pip to hide.
+fn pip_above(name: &str, suffix: &str, tier: u8) -> bool {
+    name.rfind(suffix).and_then(|i| name[i + suffix.len()..].parse::<u8>().ok()).is_some_and(|n| n > tier)
 }
 
 /// A container's drawn look.
@@ -126,26 +144,48 @@ fn draw_items(
                 .with_rotation(Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2)),
             DespawnOnExit(AppState::InGame),
         ));
-        let gun_model = match &l.item.kind {
-            ItemKind::Gun { weapon, .. } => crate::weapon_models::ModelData::embedded()
-                .guns
-                .iter()
-                .find(|g| g.weapon == *weapon)
-                .map(|g| g.base.clone()),
-            _ => None,
+        // The item's own model (item_visuals.ron), else a gun's base model (weapon_models.ron), else a box.
+        let look = ItemVisuals::embedded().look_kind(&l.item.kind);
+        let model = match look.as_ref().and_then(|v| v.model.map(|m| (m.to_string(), v.centre))) {
+            Some(m) => Some(m),
+            None => match &l.item.kind {
+                ItemKind::Gun { weapon, .. } => crate::weapon_models::ModelData::embedded()
+                    .guns
+                    .iter()
+                    .find(|g| g.weapon == *weapon)
+                    .map(|g| (g.base.clone(), 0.0)),
+                _ => None,
+            },
         };
         let phase = (l.id % 97) as f32 * 0.37;
         let place = Transform::from_translation(base).with_rotation(Quat::from_rotation_y(l.yaw));
-        match gun_model {
-            Some(path) => {
-                commands.spawn((
-                    Name::new("Loot gun"),
-                    ItemLook { of: e, base, phase },
+        match model {
+            Some((path, centre)) => {
+                // Turned about its middle: the scene sits `centre` below its parent.
+                let base = l.pos + Vec3::Y * (0.12 + centre);
+                let dress = look.as_ref().map(|v| Dress {
+                    hide: v.ground_hide.to_vec(),
+                    pips: v.pips.map(|(s, t)| (s.to_string(), t)),
+                    tint: v.tint.map(|(m, (r, g, b))| (m.to_string(), Color::linear_rgb(r, g, b))),
+                });
+                let mut scene = commands.spawn((
                     WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
-                    place,
+                    Transform::from_xyz(0.0, -centre, 0.0),
                     Visibility::Inherited,
-                    DespawnOnExit(AppState::InGame),
                 ));
+                if let Some(d) = dress.filter(|d| !d.hide.is_empty() || d.pips.is_some() || d.tint.is_some()) {
+                    scene.insert(d);
+                }
+                let scene = scene.id();
+                commands
+                    .spawn((
+                        Name::new("Loot item"),
+                        ItemLook { of: e, base, phase },
+                        Transform::from_translation(base).with_rotation(Quat::from_rotation_y(l.yaw)),
+                        Visibility::Inherited,
+                        DespawnOnExit(AppState::InGame),
+                    ))
+                    .add_child(scene);
             }
             None => {
                 // A small case in the item's footprint (a tenth of a metre a cell), in its category's colour.
@@ -172,6 +212,49 @@ fn draw_items(
         if !live.contains(of.of) {
             commands.entity(look).despawn();
         }
+    }
+}
+
+/// Dress an item model once its scene has spawned: hide the nodes it hides on the ground and the tier pips past its
+/// tier, and give the band material the ammo type's colour (a copy of the material, so other boxes keep theirs).
+fn dress_items(
+    mut commands: Commands,
+    dressing: Query<(Entity, &Dress)>,
+    children: Query<&Children>,
+    names: Query<&Name>,
+    mats: Query<(&GltfMaterialName, &MeshMaterial3d<StandardMaterial>)>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    for (root, d) in &dressing {
+        let all: Vec<Entity> = children.iter_descendants(root).collect();
+        if all.is_empty() {
+            continue;
+        }
+        let mut tinted: Option<Handle<StandardMaterial>> = None;
+        for e in all {
+            if let Ok(n) = names.get(e) {
+                let n = n.as_str();
+                let pip = d.pips.as_ref().is_some_and(|(suffix, tier)| pip_above(n, suffix, *tier));
+                if pip || d.hide.iter().any(|s| n.ends_with(s.as_str())) {
+                    commands.entity(e).insert(Visibility::Hidden);
+                }
+            }
+            if let Some((name, color)) = &d.tint
+                && let Ok((m, handle)) = mats.get(e)
+                && m.0 == *name
+            {
+                if tinted.is_none() {
+                    tinted = materials.get(&handle.0).cloned().map(|mut mat| {
+                        mat.base_color = *color;
+                        materials.add(mat)
+                    });
+                }
+                if let Some(h) = &tinted {
+                    commands.entity(e).insert(MeshMaterial3d(h.clone()));
+                }
+            }
+        }
+        commands.entity(root).remove::<Dress>();
     }
 }
 
@@ -293,5 +376,42 @@ fn prompt_text(
             let verb = if c.look == ContainerLook::Wreck { "Search" } else { "Open" };
             if c.empty { format!("{verb} {} (empty)", c.name) } else { format!("{verb} {}", c.name) }
         }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use vetf_sim::data::{AmmoChoice, AmmoKind, WeaponClass};
+    use vetf_sim::throwable::ThrowKind;
+
+    /// An ammo box shows as many pips as its tier: the ones past it are hidden.
+    #[test]
+    fn tier_pips_past_the_tier_are_hidden() {
+        assert!(pip_above("AmmoBox_Pip_3", "_Pip_", 2));
+        assert!(!pip_above("AmmoBox_Pip_2", "_Pip_", 2));
+        assert!(!pip_above("AmmoBox_Pip_1", "_Pip_", 1));
+        assert!(!pip_above("AmmoBox_Body", "_Pip_", 1));
+    }
+
+    /// The loot finds its item models: the HALO CORE is the core, loose rounds are their class's box with the type's
+    /// band and the tier's pips, a molotov hides its lit rag on the ground; an item with no model yet falls back to a
+    /// box (no look).
+    #[test]
+    fn loot_items_find_their_models_and_dressing() {
+        let v = ItemVisuals::embedded();
+        let core = v.look_kind(&ItemKind::Core).expect("the HALO CORE has a look");
+        assert!(core.model.is_some_and(|m| m.contains("halo_core")), "{:?}", core.model);
+        let ap2 = AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 2 };
+        let rounds = v.look_kind(&ItemKind::Rounds { class: WeaponClass::AssaultRifle, ammo: ap2 }).expect("rounds");
+        assert_eq!(rounds.pips.map(|p| p.1), Some(2));
+        assert!(rounds.tint.is_some_and(|(m, _)| m == "M_Item_AmmoBand"));
+        let molotov = v.look_kind(&ItemKind::Throw(ThrowKind::Molotov)).expect("molotov");
+        assert!(molotov.ground_hide.iter().any(|h| h == "_Flame"));
+        for pending in &v.pending {
+            if let Some(id) = pending.strip_prefix("rig:") {
+                assert!(v.look_kind(&ItemKind::Rig(id.into())).is_none(), "{pending}: a box until it has a model");
+            }
+        }
     }
 }

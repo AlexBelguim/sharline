@@ -35,6 +35,7 @@ use vetf_sim::Zone;
 use vetf_sim::inventory::raid::{Open, mag_capacity, mag_class};
 use vetf_sim::inventory::world::Search;
 use vetf_sim::inventory::{Grid, GridRef, InvOp, Item, ItemKind, Place, Port, RaidInv, Uid, UidGen, turned};
+use vetf_sim::item_visuals::ItemVisuals;
 use vetf_sim::weapon::MagEstimate;
 
 pub struct InventoryScreenPlugin;
@@ -415,10 +416,34 @@ fn label(fonts: &UiFonts, x: f32, y: f32, s: impl Into<String>, size: f32, color
     (fonts.text(s, Face::Display, 600, size, color, 0.04), n, Pickable::IGNORE)
 }
 
+/// An item icon (`cells` × 64 px upright) fitted into a `w` × `h` box and centred, turned a quarter when `rotated`
+/// (a grown gun keeps its icon, centred in the bigger box).
+fn icon_node(handle: Handle<Image>, cells: (u8, u8), w: f32, h: f32, rotated: bool) -> impl Bundle {
+    let natural = Vec2::new(cells.0.max(1) as f32 * C, cells.1.max(1) as f32 * C);
+    // The box in the icon's own (upright) frame.
+    let frame = if rotated { Vec2::new(h, w) } else { Vec2::new(w, h) } - Vec2::splat(4.0);
+    let k = (frame.x / natural.x).min(frame.y / natural.y).max(0.0);
+    let size = natural * k;
+    (
+        ImageNode::new(handle),
+        Node {
+            position_type: PositionType::Absolute,
+            left: px((w - size.x) / 2.0),
+            top: px((h - size.y) / 2.0),
+            width: px(size.x),
+            height: px(size.y),
+            ..default()
+        },
+        UiTransform { rotation: Rot2::degrees(if rotated { 90.0 } else { 0.0 }), ..default() },
+        Pickable::IGNORE,
+    )
+}
+
 /// Builds the screen into its body and lists the regions it hit-tests.
 struct Builder<'a> {
     fonts: &'a UiFonts,
     images: Option<&'a InvImages>,
+    server: Option<&'a AssetServer>,
     data: &'a GameData,
     regions: Vec<Region>,
 }
@@ -428,13 +453,27 @@ impl Builder<'_> {
         self.regions.push(Region { rect: Rect::new(x, y, x + w, y + h), spot });
     }
 
-    /// An item's tile filling (x, y, w, h).
+    /// An item's tile filling (x, y, w, h): its icon (`item_visuals.ron`; turned a quarter when the item lies turned),
+    /// else the older picture, its name and its corner.
+    #[allow(clippy::too_many_arguments)]
     fn tile(&mut self, p: &mut ChildSpawnerCommands, x: f32, y: f32, w: f32, h: f32, item: &Item, at_place: Place) {
         let tint = category_color(item.category());
+        let rotated = matches!(at_place, Place::Cell { rotated: true, .. });
+        let icon = self.server.and_then(|server| {
+            let look = ItemVisuals::embedded().look_kind(&item.kind)?;
+            Some((server.load::<Image>(look.icon.to_string()), look.cells))
+        });
         p.spawn(boxed(x + 1.0, y + 1.0, w - 2.0, h - 2.0, translucent(tint, 0.14), translucent(tint, 0.65)))
             .with_children(|t| {
-                if let Some(pic) = self.images.and_then(|i| picture(i, item)) {
-                    t.spawn(pic.placed(4.0, 12.0, w - 10.0, h - 26.0));
+                match icon {
+                    Some((handle, cells)) => {
+                        t.spawn(icon_node(handle, cells, w - 2.0, h - 2.0, rotated));
+                    }
+                    None => {
+                        if let Some(pic) = self.images.and_then(|i| picture(i, item)) {
+                            t.spawn(pic.placed(4.0, 12.0, w - 10.0, h - 26.0));
+                        }
+                    }
                 }
                 let name = item_name(item, self.data);
                 let size = if w < 60.0 { 9.0 } else { 11.0 };
@@ -599,17 +638,26 @@ fn build_body(
         let tier = data.armor.tier_of(z, cores);
         p.spawn(boxed(LEFT_X, y, LEFT_W, 44.0, W05, STROKE_MID));
         p.spawn(label(fonts, LEFT_X + 10.0, y + 13.0, zone_label(z), 13.0, TEXT_HI));
+        let glyphs = ItemVisuals::embedded().core_sockets.as_ref().zip(b.server);
         for s in 0..sockets {
             let lit = s < cores;
-            let c = if lit { TIERS[tier.min(4) as usize] } else { W06 };
-            p.spawn(boxed(
-                LEFT_X + 90.0 + s as f32 * (PIP + 6.0),
-                y + 11.0,
-                PIP,
-                PIP,
-                c,
-                if lit { TEXT_HI } else { STROKE_MID },
-            ));
+            let (sx, sy) = (LEFT_X + 90.0 + s as f32 * (PIP + 6.0), y + 11.0);
+            match glyphs {
+                // The core socket glyphs (empty / full), a full one in its part's tier colour.
+                Some((g, server)) => {
+                    let path = if lit { g.full.clone() } else { g.empty.clone() };
+                    let color = if lit { TIERS[tier.clamp(1, 4) as usize] } else { Color::WHITE };
+                    p.spawn((
+                        ImageNode::new(server.load::<Image>(path)).with_color(color),
+                        at(sx, sy, PIP, PIP),
+                        Pickable::IGNORE,
+                    ));
+                }
+                None => {
+                    let c = if lit { TIERS[tier.min(4) as usize] } else { W06 };
+                    p.spawn(boxed(sx, sy, PIP, PIP, c, if lit { TEXT_HI } else { STROKE_MID }));
+                }
+            }
         }
         let t = if tier == 0 { "—".to_string() } else { format!("T{tier}") };
         p.spawn(label(
@@ -744,6 +792,7 @@ fn build(
     data: Res<Data>,
     fonts: Option<Res<UiFonts>>,
     images: Option<Res<InvImages>>,
+    server: Option<Res<AssetServer>>,
     me: Mine,
     invs: Query<&PlayerInventory>,
     matches: Query<&MatchState>,
@@ -793,7 +842,8 @@ fn build(
     let _ = root;
     for e in &bodies {
         commands.entity(e).despawn_related::<Children>();
-        let mut b = Builder { fonts: &fonts, images: images.as_deref(), data, regions: Vec::new() };
+        let mut b =
+            Builder { fonts: &fonts, images: images.as_deref(), server: server.as_deref(), data, regions: Vec::new() };
         commands.entity(e).with_children(|p| {
             build_body(p, &mut b, &inv.inv, inv.open.as_ref(), &rules);
             p.spawn((boxed(0.0, 0.0, 0.0, 0.0, Color::NONE, Color::NONE), Highlight, Visibility::Hidden));

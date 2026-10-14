@@ -184,6 +184,8 @@ pub struct Cli {
     /// `--loot`: looting in any match (`world_loot`: loot boxes and loose loot from the map's loot spots, everyone's
     /// inventory); a mode that loots switches it on itself.
     pub loot: bool,
+    /// `--loot-empty`: looting, and every life starts with nothing but the frame (`world_loot::LootStart::Empty`).
+    pub loot_empty: bool,
 }
 
 /// No options: what a plain `val_etf` run gets (tests build on it with `Cli { .., ..Cli::default() }`, so a
@@ -219,6 +221,7 @@ impl Default for Cli {
             camera: None,
             hub: false,
             loot: false,
+            loot_empty: false,
         }
     }
 }
@@ -265,6 +268,10 @@ impl Cli {
                 "--allow-input" => cli.allow_input = true,
                 "--hub" => cli.hub = true,
                 "--loot" => cli.loot = true,
+                "--loot-empty" => {
+                    cli.loot = true;
+                    cli.loot_empty = true;
+                }
                 "--weapon" => cli.weapon = Some(val()),
                 "--ammo" => cli.ammo = Some(val()),
                 "--mags" => cli.mags = Some(val()),
@@ -294,7 +301,8 @@ impl Cli {
                          --name overrides the name saved from the main menu (EDIT NAME) for this run.\n\
                          --hub makes the 3D ship hub the menu for this run (hub.ron `enabled`; off by default).\n\
                          --loot switches looting on for the match: loot boxes and loose loot from the map's loot spots\n\
-                         \x20 (Landfall Valley's), everyone's inventory (TAB), F to pick up or open, wrecks.\n\
+                         \x20 (Landfall Valley's), everyone's inventory (I), F to pick up or open, wrecks.\n\
+                         --loot-empty is --loot with every life starting with nothing but the frame (all of it looted).\n\
                          --port sets the HOST GAME port (default: net.ron, 47820).\n\
                          --monitor N opens the window on monitor N (0 = leftmost). Automated runs (--exit-after,\n\
                          \x20 --screenshot, --demo-ui) open on the first non-primary monitor by default\n\
