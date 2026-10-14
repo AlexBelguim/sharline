@@ -12,6 +12,7 @@ use vetf_account::wipe::WipePlan;
 use vetf_account::{AccountState, DeviceId, SignIn};
 use vetf_launcher::account::{Places, View};
 use vetf_launcher::core::{Job, PeerView, ProgressView, ReleaseInfo, SelfUpdate, Snapshot, Traffic};
+use vetf_launcher::manifest::ReleaseNote;
 use vetf_launcher::settings::Settings;
 
 struct Shot {
@@ -211,7 +212,39 @@ pub fn snapshot(variant: u8) -> Snapshot {
         settings,
         self_update: SelfUpdate::None,
         install_dir: PathBuf::from(r"C:\Users\you\AppData\Local\SHARDLINE"),
+        news: news(downloading),
     }
+}
+
+/// The made-up release notes, newest first.
+fn news(with_016: bool) -> Vec<ReleaseNote> {
+    let day = |d: u64| (vetf_account::now_ms() / 1000).saturating_sub(d * 86_400);
+    let mut out = vec![
+        ReleaseNote { version: "0.1.5".into(), created_unix: day(2), notes: NOTES.into() },
+        ReleaseNote {
+            version: "0.1.4".into(),
+            created_unix: day(3),
+            notes: "- The fjord range: the gun range on an ice moon at polar night\n- Range modes: stations, target \
+                    bots, aim drills, the grenade yard"
+                .into(),
+        },
+        ReleaseNote {
+            version: "0.1.3".into(),
+            created_unix: day(4),
+            notes: "- SCRAP CLAW: melee only, faster, with a claw guard\n- Friends, presence and match history".into(),
+        },
+    ];
+    if with_016 {
+        out.insert(
+            0,
+            ReleaseNote {
+                version: "0.1.6".into(),
+                created_unix: day(0),
+                notes: "- Faster loading on Landfall Valley\n- Fixes from the last playtest".into(),
+            },
+        );
+    }
+    out
 }
 
 pub const FRIENDS_RON: &str = r#"(

@@ -411,6 +411,7 @@ mod tests {
             min_launcher_version: "1.0.0".into(),
             launcher: None,
             bootstrap: vec![],
+            history: vec![],
         }
     }
 
