@@ -144,13 +144,16 @@ pub fn friend_readme(publisher_name: &str) -> String {
          3. The launcher offers to INSTALL itself: it copies itself to %LOCALAPPDATA%\\SHARDLINE\\launcher and\r\n\
             adds SHARD/LINE to your Start Menu (and Desktop, if you leave that ticked). From then on start it\r\n\
             from the shortcut; you can delete this folder. PLAY > This PC has UNINSTALL.\r\n\
+            The same window asks where the game goes (Game folder > CHANGE): pick another drive if your main\r\n\
+            drive is short on space. The download waits until you have chosen.\r\n\
          4. If Windows Firewall asks, allow it (private networks are enough). It lets your launcher share\r\n\
             the game with friends.\r\n\
          5. The launcher downloads the game from {publisher_name} or from any friend whose launcher is open,\r\n\
             checks every file, and keeps it up to date. Then press PLAY.\r\n\
          \r\n\
          Leave the launcher open while you play: with sharing on (PLAY > This PC), friends can update\r\n\
-         from you too. The game is installed in %LOCALAPPDATA%\\SHARDLINE.\r\n\
+         from you too. The game goes to %LOCALAPPDATA%\\SHARDLINE unless you chose another folder;\r\n\
+         PLAY > This PC > MOVE moves it later.\r\n\
          Only releases signed by {publisher_name}'s release key are ever installed.\r\n"
     )
 }
@@ -225,6 +228,7 @@ mod tests {
         let mut readme = String::new();
         archive.by_name("SHARDLINE/README.txt").unwrap().read_to_string(&mut readme).unwrap();
         assert!(readme.contains("Run anyway"));
+        assert!(readme.contains("another drive"), "the game's folder can be chosen");
     }
 
     #[test]

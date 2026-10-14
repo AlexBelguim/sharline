@@ -1,6 +1,7 @@
 //! Three headless launcher cores on localhost (no internet): a publisher, A and B.
 //! A pulls from the publisher (resuming an interrupted download, then a delta update), B meets A through the
-//! publisher, the publisher goes offline, and B installs the release from A alone.
+//! publisher, the publisher goes offline, and B installs the release from A alone, into the folder its player chose,
+//! and then moves it.
 
 use iroh::{EndpointAddr, SecretKey};
 use std::path::{Path, PathBuf};
@@ -151,14 +152,38 @@ async fn publisher_to_a_then_a_to_b_with_the_publisher_offline() {
     p.shutdown().await;
     wait_for("A to notice", 20, || !a.is_connected(p.id())).await;
 
-    // B starts again with automatic updates on: its only bootstrap peer is offline, but it remembers A.
+    // B starts again with automatic updates on: its only bootstrap peer is offline, but it remembers A. Nothing is
+    // installed yet, so the first download waits until the player has chosen where the game goes (DIRECTION_LOG 44).
     let b = Core::start(config(&b_dir, &release, false, vec![p.addr()], true)).await.unwrap();
+    wait_for("B to learn 0.1.1 from A", 20, || b.latest().is_some_and(|m| m.version == v("0.1.1"))).await;
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert!(
+        b.snapshot().progress.is_none() && b.store().current().is_none(),
+        "no download before the folder is chosen"
+    );
+
+    // The player picks a folder on another drive (their main drive is full) and confirms it.
+    let d_drive = root.path().join("D/Games/SHARDLINE");
+    b.set_game_dir(d_drive.clone()).await.unwrap();
+    assert_eq!(b.settings().game_dir.as_deref(), Some(d_drive.as_path()), "remembered for the next start");
+    b.update_settings(|s| s.game_dir_confirmed = true);
     wait_for("B to install 0.1.1 from A", 60, || b.store().current() == Some(v("0.1.1"))).await;
+    assert_eq!(b.store().root(), d_drive.as_path(), "into the chosen folder");
     verify_dir(&b.store().version_dir(&v("0.1.1")), &v2.manifest).unwrap();
+    assert!(!b_dir.join("install/versions").exists(), "nothing in the default folder");
     let from_a = b.received_from(a.id());
     let ground_copies = 400_000;
     assert_eq!(from_a, v2.total_size() - ground_copies, "everything came from A");
     assert_eq!(b.received_from(p.id()), 0);
+
+    // MOVE: the installed game goes to another folder, stays current and still verifies there.
+    let e_drive = root.path().join("E/SHARDLINE");
+    b.set_game_dir(e_drive.clone()).await.unwrap();
+    assert_eq!(b.store().root(), e_drive.as_path());
+    assert_eq!(b.store().current(), Some(v("0.1.1")));
+    verify_dir(&b.store().version_dir(&v("0.1.1")), &v2.manifest).unwrap();
+    assert!(!d_drive.join("versions").exists(), "the old copy is gone");
+    assert!(b.set_game_dir(e_drive.join("versions/inside")).await.is_err(), "never into itself");
 
     a.shutdown().await;
     b.shutdown().await;

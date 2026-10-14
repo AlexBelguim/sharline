@@ -67,6 +67,13 @@ enum Focus {
 }
 
 impl AccountPage {
+    /// The game moved (PLAY > This PC > MOVE): "Delete my data" and the file list follow it.
+    pub fn set_game_dir(&mut self, dir: &std::path::Path) {
+        if !self.demo && self.places.install != dir {
+            self.places.install = dir.to_path_buf();
+        }
+    }
+
     pub fn new(places: Places) -> Self {
         Self {
             places,

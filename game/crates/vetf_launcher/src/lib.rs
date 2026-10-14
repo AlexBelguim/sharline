@@ -6,12 +6,14 @@
 //!
 //! - [`core`]: the headless launcher (network, discovery, updates, publishing), used by the GUI and tests.
 //! - [`manifest`]: signed release manifests. [`install`]: the install folder. [`download`]: swarm fetching.
+//! - [`gamedir`]: where the game is kept, and moving it.
 //! - [`publish`]: the publisher's tools (cargo build, friend launcher zip).
 
 pub mod account;
 pub mod core;
 pub mod download;
 pub mod embedded;
+pub mod gamedir;
 pub mod icon;
 pub mod install;
 pub mod manifest;

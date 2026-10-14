@@ -2,11 +2,12 @@
 //! else (a download, the unzipped friend zip), the install row in PLAY's "This PC" card (CREATE SHORTCUTS,
 //! UNINSTALL), and the publisher's shortcuts. The work itself is `vetf_launcher::setup`.
 
+use super::game_folder::GameFolderUi;
 use super::theme::*;
 use eframe::egui::{self, Color32, vec2};
 use std::path::{Path, PathBuf};
 use vetf_launcher::account::display_path;
-use vetf_launcher::core::Core;
+use vetf_launcher::core::{Core, Snapshot};
 use vetf_launcher::settings::Paths;
 use vetf_launcher::setup::{self, Places};
 
@@ -89,7 +90,13 @@ impl InstallUi {
     }
 
     /// The INSTALL dialog over everything.
-    pub fn dialog(&mut self, ctx: &egui::Context, core: Option<&Core>) {
+    pub fn dialog(
+        &mut self,
+        ctx: &egui::Context,
+        core: Option<&Core>,
+        folder: &mut GameFolderUi,
+        snap: Option<&Snapshot>,
+    ) {
         if !self.open {
             return;
         }
@@ -136,19 +143,26 @@ impl InstallUi {
                         body(13.5),
                         TEXT_2,
                     ));
+                    ui.add_space(12.0);
+                    folder.dialog_row(ui, snap);
                     ui.add_space(10.0);
                     switch(ui, &mut self.desktop, "Also put a shortcut on the Desktop");
                     ui.add_space(14.0);
                     ui.horizontal(|ui| {
-                        if button(ui, "INSTALL", Kind::Primary, vec2(140.0, 40.0), true).clicked() && !self.demo {
+                        let ready = !folder.busy();
+                        if button(ui, "INSTALL", Kind::Primary, vec2(140.0, 40.0), ready).clicked() && !self.demo {
+                            folder.confirm();
                             match self.own_exe.as_deref().map(|e| setup::install(e, &self.friend, self.desktop)) {
                                 Some(Ok(_)) => self.restart_installed(),
                                 Some(Err(e)) => self.note = Some((format!("Not installed: {e:#}"), BAD)),
                                 None => self.note = Some(("This launcher can't find its own file.".into(), BAD)),
                             }
                         }
-                        if button(ui, "RUN WITHOUT INSTALLING", Kind::Ghost, vec2(190.0, 40.0), true).clicked() {
+                        if button(ui, "RUN WITHOUT INSTALLING", Kind::Ghost, vec2(190.0, 40.0), ready).clicked() {
                             self.open = false;
+                            if !self.demo {
+                                folder.confirm();
+                            }
                             if let Some(core) = core {
                                 core.update_settings(|s| s.install_offer = false);
                             }

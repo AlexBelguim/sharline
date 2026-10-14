@@ -639,3 +639,12 @@
     with its rig, backpack and loot goes up only through a station on the planet, and those stations are the extracts.
     Frames come down by drop pod and go up by beam. Rigs and backpacks are the colony's own gear, which frames
     scavenge and wear. Written into `design/LORE.md`.
+
+44. **Friends choose where the game goes (2026-10-14).** The user: "can you make the launcher so they can choose where
+    they downlaod the game", "my friend just dont have space on their main drive". The launcher asks before the first
+    download: INSTALL's dialog and PLAY's "Where the game goes" card show the game folder, the free space on its drive
+    and the game's size, with **CHANGE…** (the Windows folder picker; `D:\Games` becomes `D:\Games\SHARDLINE`). The
+    first download waits until the player confirms (INSTALL, RUN WITHOUT INSTALLING, DOWNLOAD HERE or UPDATE).
+    Downloads, staging and versions all go to the chosen folder; only the launcher stays in
+    `%LOCALAPPDATA%\SHARDLINE\launcher`. **PLAY > This PC > MOVE…** moves an installed game later (it asks first and
+    shows the size and the free space).

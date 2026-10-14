@@ -59,19 +59,26 @@ what friends get.
 3. The launcher offers **INSTALL**: it copies itself to `%LOCALAPPDATA%\SHARDLINE\launcher`, makes a Start Menu
    shortcut "SHARD∕LINE" (and a Desktop one, ticked by default) with its icon, and restarts from there. It keeps
    updating itself there. Only for that user: no admin rights, nothing machine-wide. **Run without installing**
-   keeps it running from the zip (PLAY > This PC can install it later).
+   keeps it running from the zip (PLAY > This PC can install it later). The same window shows the **Game folder**,
+   with the free space on that drive against the game's size: **CHANGE…** picks another folder (another drive when
+   the main one is full; picking `D:\Games` makes `D:\Games\SHARDLINE`).
 4. If Windows Firewall asks, click **Allow** (private networks are enough).
 5. The launcher finds you (or any friend with the launcher open), downloads the game and installs it.
-   Then **PLAY**.
+   Then **PLAY**. The first download waits until the player has chosen the folder (INSTALL, RUN WITHOUT INSTALLING,
+   or PLAY's "Where the game goes" card with **DOWNLOAD HERE**); an installed game updates as before.
 
 PLAY > This PC shows the install, with **CREATE SHORTCUTS** (to make them again) and **UNINSTALL** (removes the
 shortcuts and the installed launcher, exactly what INSTALL made, listed in `install.json`). The game and the account
 stay; ACCOUNT > Delete my data removes those (with a box for the installed game). The shortcut names use "∕" (a
 division slash) because a file name can't hold "/".
 
-The game installs to `%LOCALAPPDATA%\SHARDLINE\versions\<version>\`. The game's own settings stay in
-`%APPDATA%\shardline` as before. When the game is started with PLAY, its console output goes to
-`%LOCALAPPDATA%\SHARDLINE\game.log` instead of a console window; ask friends for that file after a crash.
+The game installs to `%LOCALAPPDATA%\SHARDLINE\versions\<version>\`, or to the game folder the player chose
+(`game_dir` in the launcher's `settings.json`; the launcher itself stays in `%LOCALAPPDATA%\SHARDLINE\launcher`).
+**PLAY > This PC > MOVE…** moves an installed game to another folder: a rename on the same drive, else a copy, the
+switch, and then the old copy is deleted, so a failed copy leaves the game where it was. A folder that already holds a
+SHARD/LINE game is used as it is (**USE IT**). The game's own settings stay in `%APPDATA%\shardline` as before. When
+the game is started with PLAY, its console output goes to `game.log` in the game folder instead of a console window;
+ask friends for that file after a crash.
 
 ## The window
 
@@ -180,6 +187,7 @@ launcher and downloads from your publisher launcher. Its game also gets its own 
 
 | What | Where |
 |---|---|
+| The game folder (default; PLAY > This PC shows the one in use) | `%LOCALAPPDATA%\SHARDLINE\` |
 | Installed game versions (current + previous) | `%LOCALAPPDATA%\SHARDLINE\versions\` |
 | Which version is current | `%LOCALAPPDATA%\SHARDLINE\current.json` |
 | Unfinished downloads (resume) | `%LOCALAPPDATA%\SHARDLINE\downloads\` |

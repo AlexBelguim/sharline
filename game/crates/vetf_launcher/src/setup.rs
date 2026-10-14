@@ -277,13 +277,16 @@ pub mod shell {
 
     use anyhow::{Result, anyhow};
     use std::path::{Path, PathBuf};
+    use windows::Win32::Foundation::ERROR_CANCELLED;
     use windows::Win32::Foundation::RPC_E_CHANGED_MODE;
     use windows::Win32::System::Com::{
         CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree,
         CoUninitialize, IPersistFile, STGM_READ,
     };
     use windows::Win32::UI::Shell::{
-        FOLDERID_Desktop, FOLDERID_Programs, IShellLinkW, KF_FLAG_DEFAULT, SHGetKnownFolderPath, ShellLink,
+        FOLDERID_Desktop, FOLDERID_Programs, FOS_FORCEFILESYSTEM, FOS_PATHMUSTEXIST, FOS_PICKFOLDERS, FileOpenDialog,
+        IFileOpenDialog, IShellItem, IShellLinkW, KF_FLAG_DEFAULT, SHCreateItemFromParsingName, SHGetKnownFolderPath,
+        SIGDN_FILESYSPATH, ShellLink,
     };
     use windows::core::{HSTRING, Interface};
 
@@ -363,6 +366,37 @@ pub mod shell {
         })
     }
 
+    /// The Windows folder picker, opened in `start` (or its nearest existing folder). None: the player cancelled.
+    /// It blocks until closed, so the GUI calls it on a thread of its own.
+    pub fn pick_folder(title: &str, start: Option<&Path>) -> Result<Option<PathBuf>> {
+        with_com(|| {
+            // SAFETY: COM calls on objects this thread created; strings are owned HSTRINGs; the path the shell returns
+            // is read once and freed with CoTaskMemFree.
+            unsafe {
+                let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
+                let options = dialog.GetOptions()?;
+                dialog.SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST)?;
+                dialog.SetTitle(&HSTRING::from(title))?;
+                if let Some(dir) = start.and_then(|s| s.ancestors().find(|a| a.is_dir()))
+                    && let Ok(item) =
+                        SHCreateItemFromParsingName::<_, _, IShellItem>(&HSTRING::from(dir.as_os_str()), None)
+                {
+                    let _ = dialog.SetFolder(&item);
+                }
+                if let Err(e) = dialog.Show(None) {
+                    if e.code() == ERROR_CANCELLED.to_hresult() {
+                        return Ok(None);
+                    }
+                    return Err(e.into());
+                }
+                let name = dialog.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?;
+                let path = name.to_string().ok().map(PathBuf::from);
+                CoTaskMemFree(Some(name.0 as _));
+                Ok(path)
+            }
+        })
+    }
+
     fn wide(buf: &[u16]) -> String {
         let end = buf.iter().position(|c| *c == 0).unwrap_or(buf.len());
         String::from_utf16_lossy(&buf[..end])
@@ -388,6 +422,10 @@ pub mod shell {
 
     pub fn write_link(_: &Path, _: &Path, _: &str, _: &Path, _: &Path, _: &str) -> Result<()> {
         bail!("shortcuts are made on Windows only")
+    }
+
+    pub fn pick_folder(_: &str, _: Option<&Path>) -> Result<Option<PathBuf>> {
+        bail!("choosing a folder works on Windows only")
     }
 }
 

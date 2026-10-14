@@ -28,7 +28,7 @@ pub fn hero(ui: &mut egui::Ui, s: &Snapshot, running: bool, compact: bool) -> He
     let inner = rect.shrink2(vec2(if compact { 18.0 } else { 30.0 }, if compact { 16.0 } else { 26.0 }));
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner).layout(Layout::top_down(Align::LEFT)));
     let ui = &mut child;
-    let busy = matches!(s.job, Job::Downloading(_) | Job::Installing(_) | Job::Publishing(_));
+    let busy = matches!(s.job, Job::Downloading(_) | Job::Installing(_) | Job::Publishing(_) | Job::Moving(_));
     let kicker_text = if s.progress.is_some() {
         "Updating"
     } else if s.update_available {
@@ -67,7 +67,7 @@ pub fn hero(ui: &mut egui::Ui, s: &Snapshot, running: bool, compact: bool) -> He
     let ui = &mut row_ui;
     let label = if running { "RUNNING" } else { "PLAY" };
     let play_w = if compact { (ui.available_width() - 130.0).max(150.0) } else { 260.0 };
-    let can_play = s.current.is_some() && !running;
+    let can_play = s.current.is_some() && !running && !matches!(s.job, Job::Moving(_));
     if button_font(ui, label, Kind::Primary, vec2(play_w, play_h), can_play, black(26.0), 6.0).clicked() {
         action = HeroAction::Play;
     }
@@ -146,7 +146,8 @@ fn notes_text(ui: &mut egui::Ui, notes: &str) {
     }
 }
 
-/// "This PC": sharing and updates, the install folder, rollback, and who is signed in.
+/// "This PC": sharing and updates, the game's folder (MOVE), the launcher's install, rollback, and who is
+/// signed in.
 pub fn this_pc_card(
     ui: &mut egui::Ui,
     s: &Snapshot,
@@ -154,6 +155,7 @@ pub fn this_pc_card(
     rollback: &mut bool,
     account: Option<(String, String, egui::Color32)>,
     setup: &mut super::install_ui::InstallUi,
+    folder: &mut super::game_folder::GameFolderUi,
 ) {
     card(ui, |ui| {
         ui.label(kicker("This PC"));
@@ -175,13 +177,7 @@ pub fn this_pc_card(
             ui.label(text("Automatic updates are paused after a rollback; UPDATE resumes them.", body(12.0), WARN));
         }
         ui.add_space(6.0);
-        ui.horizontal(|ui| {
-            ui.label(text("Installed in", body(12.5), TEXT_3));
-            ui.label(text(vetf_launcher::account::display_path(&s.install_dir), mono(11.5), TEXT_2));
-            if button(ui, "OPEN", Kind::Ghost, vec2(54.0, 24.0), true).clicked() {
-                let _ = vetf_launcher::publish::open_folder(&s.install_dir);
-            }
-        });
+        folder.this_pc_row(ui, s);
         setup.row(ui);
         if let Some(prev) = &s.previous {
             let busy = !matches!(s.job, Job::Idle | Job::Failed(_));

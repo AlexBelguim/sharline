@@ -27,7 +27,7 @@ impl Places {
         Places {
             game_config: paths.game_config_dir(),
             launcher_data: paths.data_dir.clone(),
-            install: paths.install_dir.clone(),
+            install: paths.game_dir(&crate::settings::Settings::load(&paths.settings_file())),
         }
     }
 }

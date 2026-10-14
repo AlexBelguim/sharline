@@ -3,6 +3,7 @@
 
 use super::Page;
 use super::account_page::AccountPage;
+use super::game_folder::GameFolderUi;
 use super::install_ui::InstallUi;
 use eframe::egui;
 use std::path::{Path, PathBuf};
@@ -20,20 +21,30 @@ struct Shot {
     page: Page,
     /// [`AccountPage::demo_variant`].
     account: u8,
-    /// 0: up to date; 1: downloading an update.
+    /// 0: up to date; 1: downloading an update; 2: the first run, nothing installed (the folder card).
     snap: u8,
     /// Window size, when not the default.
     size: Option<(f32, f32)>,
     /// [`InstallUi::demo_variant`]: 1 shows the first-run INSTALL dialog.
     install: u8,
+    /// [`GameFolderUi::demo_variant`]: 1 shows MOVE's confirm.
+    folder: u8,
 }
 
 const SHOTS: &[Shot] = &[
-    Shot { file: "01_play.png", page: Page::Play, account: 0, snap: 0, size: None, install: 0 },
-    Shot { file: "02_play_updating.png", page: Page::Play, account: 0, snap: 1, size: None, install: 0 },
-    Shot { file: "03_news.png", page: Page::News, account: 0, snap: 1, size: None, install: 0 },
-    Shot { file: "04_account.png", page: Page::Account, account: 0, snap: 0, size: None, install: 0 },
-    Shot { file: "05_account_send_code.png", page: Page::Account, account: 1, snap: 0, size: None, install: 0 },
+    Shot { file: "01_play.png", page: Page::Play, account: 0, snap: 0, size: None, install: 0, folder: 0 },
+    Shot { file: "02_play_updating.png", page: Page::Play, account: 0, snap: 1, size: None, install: 0, folder: 0 },
+    Shot { file: "03_news.png", page: Page::News, account: 0, snap: 1, size: None, install: 0, folder: 0 },
+    Shot { file: "04_account.png", page: Page::Account, account: 0, snap: 0, size: None, install: 0, folder: 0 },
+    Shot {
+        file: "05_account_send_code.png",
+        page: Page::Account,
+        account: 1,
+        snap: 0,
+        size: None,
+        install: 0,
+        folder: 0,
+    },
     Shot {
         file: "06_account_signed_in_elsewhere.png",
         page: Page::Account,
@@ -41,14 +52,41 @@ const SHOTS: &[Shot] = &[
         snap: 0,
         size: None,
         install: 0,
+        folder: 0,
     },
-    Shot { file: "07_account_backup.png", page: Page::Account, account: 5, snap: 0, size: None, install: 0 },
-    Shot { file: "08_account_your_data.png", page: Page::Account, account: 4, snap: 0, size: None, install: 0 },
-    Shot { file: "09_account_delete.png", page: Page::Account, account: 2, snap: 0, size: None, install: 0 },
-    Shot { file: "10_network.png", page: Page::Network, account: 0, snap: 1, size: None, install: 0 },
-    Shot { file: "11_publish.png", page: Page::Publish, account: 0, snap: 0, size: None, install: 0 },
-    Shot { file: "12_compact.png", page: Page::Play, account: 0, snap: 0, size: Some((560.0, 400.0)), install: 0 },
-    Shot { file: "13_install.png", page: Page::Play, account: 0, snap: 0, size: Some((1120.0, 740.0)), install: 1 },
+    Shot { file: "07_account_backup.png", page: Page::Account, account: 5, snap: 0, size: None, install: 0, folder: 0 },
+    Shot {
+        file: "08_account_your_data.png",
+        page: Page::Account,
+        account: 4,
+        snap: 0,
+        size: None,
+        install: 0,
+        folder: 0,
+    },
+    Shot { file: "09_account_delete.png", page: Page::Account, account: 2, snap: 0, size: None, install: 0, folder: 0 },
+    Shot { file: "10_network.png", page: Page::Network, account: 0, snap: 1, size: None, install: 0, folder: 0 },
+    Shot { file: "11_publish.png", page: Page::Publish, account: 0, snap: 0, size: None, install: 0, folder: 0 },
+    Shot {
+        file: "12_compact.png",
+        page: Page::Play,
+        account: 0,
+        snap: 0,
+        size: Some((560.0, 400.0)),
+        install: 0,
+        folder: 0,
+    },
+    Shot {
+        file: "13_install.png",
+        page: Page::Play,
+        account: 0,
+        snap: 2,
+        size: Some((1120.0, 740.0)),
+        install: 1,
+        folder: 0,
+    },
+    Shot { file: "14_first_download.png", page: Page::Play, account: 0, snap: 2, size: None, install: 0, folder: 0 },
+    Shot { file: "15_move_game.png", page: Page::Play, account: 0, snap: 0, size: None, install: 0, folder: 1 },
 ];
 
 pub struct Shots {
@@ -65,7 +103,14 @@ impl Shots {
     }
 
     /// Set the page up for the current shot, ask for a screenshot once it has settled, save it when it comes.
-    pub fn step(&mut self, ctx: &egui::Context, page: &mut Page, account: &mut AccountPage, setup: &mut InstallUi) {
+    pub fn step(
+        &mut self,
+        ctx: &egui::Context,
+        page: &mut Page,
+        account: &mut AccountPage,
+        setup: &mut InstallUi,
+        folder: &mut GameFolderUi,
+    ) {
         let image = ctx.input(|i| {
             i.raw.events.iter().find_map(|e| match e {
                 egui::Event::Screenshot { image, .. } => Some(image.clone()),
@@ -92,6 +137,7 @@ impl Shots {
             *page = shot.page;
             account.demo_variant(shot.account);
             setup.demo_variant(shot.install);
+            folder.demo_variant(shot.folder);
             if let Some((w, h)) = shot.size {
                 ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(w, h)));
             }
@@ -158,8 +204,12 @@ fn peer(name: &str, id: &str, connected: bool, progress: Option<f32>, publisher:
     }
 }
 
-/// The made-up launcher state: 0 up to date on 0.1.5, 1 downloading 0.1.6.
+/// The made-up launcher state: 0 up to date on 0.1.5, 1 downloading 0.1.6, 2 the first run (nothing installed,
+/// 0.1.6 found, the folder not chosen yet).
 pub fn snapshot(variant: u8) -> Snapshot {
+    if variant == 2 {
+        return first_run();
+    }
     let downloading = variant == 1;
     let settings = Settings { name: "WREN".into(), ..Settings::default() };
     Snapshot {
@@ -211,8 +261,23 @@ pub fn snapshot(variant: u8) -> Snapshot {
         ],
         settings,
         self_update: SelfUpdate::None,
-        install_dir: PathBuf::from(r"C:\Users\you\AppData\Local\SHARDLINE"),
+        game_dir: PathBuf::from(r"C:\Users\you\AppData\Local\SHARDLINE"),
         news: news(downloading),
+    }
+}
+
+/// A friend's first start: nothing installed, 0.1.6 known, the folder not chosen (the first download waits).
+fn first_run() -> Snapshot {
+    let latest = release("0.1.6", "- Faster loading on Landfall Valley\n- Fixes from the last playtest", 0);
+    Snapshot {
+        current: None,
+        previous: None,
+        installed: Vec::new(),
+        latest: Some(latest),
+        update_available: true,
+        log: vec!["[18:02:11 UTC] The game is not installed yet.".into()],
+        news: news(true),
+        ..snapshot(0)
     }
 }
 

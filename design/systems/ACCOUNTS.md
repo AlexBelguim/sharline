@@ -65,7 +65,7 @@ The code lives in `game/crates/vetf_account` (shared by the game and the launche
 | | `peers.json` | Launchers met before: their ids, names and addresses. |
 | | `launcher.log` | The launcher's log. |
 | | `release_key` | Publisher's PC only: the key that signs releases. |
-| Install, `%LOCALAPPDATA%\SHARDLINE\` | `current.json`, `versions\`, `blobs\`, `downloads\` | The installed game and download caches. |
+| Install, `%LOCALAPPDATA%\SHARDLINE\` (or the game folder the player chose, DIRECTION_LOG 44) | `current.json`, `versions\`, `blobs\`, `downloads\` | The installed game and download caches. |
 | | `game.log` | The last game run's console output. |
 
 The launcher's ACCOUNT page lists these file by file, with sizes and a plain summary (for example

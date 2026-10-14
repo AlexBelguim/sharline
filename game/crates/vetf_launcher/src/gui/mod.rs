@@ -8,6 +8,7 @@
 
 mod account_page;
 mod demo;
+mod game_folder;
 mod install_ui;
 mod pages;
 mod publish_page;
@@ -87,6 +88,8 @@ pub struct App {
     account: account_page::AccountPage,
     /// INSTALL, the install row, UNINSTALL, the publisher's shortcuts.
     setup: install_ui::InstallUi,
+    /// Where the game is kept: CHANGE, MOVE and the first download's card.
+    folder: game_folder::GameFolderUi,
     /// The name other launchers see.
     name: String,
     shots: Option<demo::Shots>,
@@ -116,6 +119,7 @@ impl App {
                 rt,
                 account: account_page::AccountPage::demo(),
                 setup: install_ui::InstallUi::demo(&paths),
+                folder: game_folder::GameFolderUi::demo(),
                 paths,
                 own_exe: None,
                 publisher_flag: true,
@@ -154,6 +158,7 @@ impl App {
         let mut app = Self {
             rt,
             setup,
+            folder: game_folder::GameFolderUi::new(),
             publisher_flag,
             own_exe: startup.own_exe,
             identity,
@@ -289,9 +294,12 @@ pub fn job_line(s: &Snapshot) -> (String, Color32) {
         Job::Downloading(v) => (format!("Downloading {v}"), EMBER),
         Job::Installing(what) => (format!("{what}…"), EMBER),
         Job::Publishing(what) => (format!("{what}…"), EMBER),
+        Job::Moving(what) => (format!("{what}…"), EMBER),
         Job::Idle => {
             if s.launcher_too_old {
                 ("The newest release needs a newer launcher; it is updating itself.".into(), WARN)
+            } else if s.current.is_none() && !s.settings.game_dir_confirmed && !s.publisher && s.latest.is_some() {
+                ("Choose where the game goes, below.".into(), EMBER)
             } else if s.update_available {
                 (format!("Update available: {}", s.latest.as_ref().map(|l| l.version.as_str()).unwrap_or("")), EMBER)
             } else if s.current.is_some() {
@@ -317,12 +325,16 @@ impl eframe::App for App {
             self.game = None;
         }
         if let Some(shots) = &mut self.shots {
-            shots.step(&ctx, &mut self.page, &mut self.account, &mut self.setup);
+            shots.step(&ctx, &mut self.page, &mut self.account, &mut self.setup, &mut self.folder);
         }
         let snap = match &self.shots {
             Some(s) => Some(s.snapshot()),
             None => self.core.as_ref().map(Core::snapshot),
         };
+        self.folder.attach(self.core.clone(), self.rt.handle().clone(), self.game.is_some(), snap.as_ref());
+        if let Some(s) = &snap {
+            self.account.set_game_dir(&s.game_dir);
+        }
         if self.account.tick(&ctx) {
             self.page = Page::Account;
         }
@@ -372,7 +384,7 @@ impl eframe::App for App {
                 }
                 let page = if compact { Page::Play } else { self.page };
                 let area = egui::ScrollArea::vertical().id_salt(("page", page as u8)).auto_shrink([false, false]);
-                self.setup.dialog(&ctx, self.core.as_ref());
+                self.setup.dialog(&ctx, self.core.as_ref(), &mut self.folder, snap.as_ref());
                 if self.setup.close {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
@@ -513,6 +525,10 @@ impl App {
             }
             pages::HeroAction::None => {}
         }
+        if game_folder::GameFolderUi::wants_first_card(s) {
+            ui.add_space(12.0);
+            self.folder.first_card(ui, s);
+        }
         if compact {
             return;
         }
@@ -522,7 +538,8 @@ impl App {
         ui.columns(2, |cols| {
             pages::notes_card(&mut cols[0], s);
             let account = self.account.summary();
-            pages::this_pc_card(&mut cols[1], s, &mut settings, &mut rollback, account, &mut self.setup);
+            let (setup, folder) = (&mut self.setup, &mut self.folder);
+            pages::this_pc_card(&mut cols[1], s, &mut settings, &mut rollback, account, setup, folder);
         });
         if let Some(core) = &core {
             if settings.keep_sharing != s.settings.keep_sharing {

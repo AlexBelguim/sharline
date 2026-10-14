@@ -2,7 +2,8 @@
 //!
 //! - Data (`%APPDATA%\SHARDLINE\launcher`): `settings.json`, `identity_key` (this launcher's iroh identity),
 //!   `peers.json` (launchers met before), `launcher.log`, and on the publisher's PC only, `release_key`.
-//! - Install (`%LOCALAPPDATA%\SHARDLINE`): see [`crate::install`].
+//! - Install (`%LOCALAPPDATA%\SHARDLINE`): the installed launcher, and the game unless the player chose another
+//!   folder ([`Settings::game_dir`], [`crate::gamedir`]); see [`crate::install`].
 //!
 //! - Game config (`%APPDATA%\shardline`, `vetf_account::files::config_dir`): the player's account, friends and
 //!   settings, which the ACCOUNT page shows and manages.
@@ -24,6 +25,13 @@ pub struct Paths {
     pub game_config: Option<PathBuf>,
     /// The `--profile` name (None: the normal launcher); INSTALL names its shortcut after it.
     pub profile: Option<String>,
+}
+
+impl Paths {
+    /// Where the game is kept: the folder the player chose, else the install folder.
+    pub fn game_dir(&self, s: &Settings) -> PathBuf {
+        s.game_dir.clone().unwrap_or_else(|| self.install_dir.clone())
+    }
 }
 
 fn env_dir(name: &str) -> Option<PathBuf> {
@@ -91,6 +99,12 @@ pub struct Settings {
     pub pinned: bool,
     /// Offer INSTALL when the launcher runs from somewhere else (a download); off after "Run without installing".
     pub install_offer: bool,
+    /// Where the game is kept, when the player chose a folder (INSTALL's dialog, PLAY, This PC > MOVE). None: the
+    /// install folder.
+    pub game_dir: Option<PathBuf>,
+    /// The player has seen where the game goes. The first download waits for it (DIRECTION_LOG 44); an installed
+    /// game updates anyway.
+    pub game_dir_confirmed: bool,
 }
 
 impl Default for Settings {
@@ -102,6 +116,8 @@ impl Default for Settings {
             repo_path: None,
             pinned: false,
             install_offer: true,
+            game_dir: None,
+            game_dir_confirmed: false,
         }
     }
 }

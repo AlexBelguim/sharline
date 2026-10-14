@@ -9,6 +9,7 @@
 
 use crate::download::{self, FetchOptions, Progress, Swarm};
 use crate::embedded;
+use crate::gamedir;
 use crate::install::{Assembly, Store, place_downloads, plan_delta};
 use crate::manifest::{
     FileEntry, LauncherBlob, MANIFEST_FORMAT, Manifest, VerifiedManifest, hash_file, safe_rel_path, sign, verify_dir,
@@ -77,6 +78,8 @@ pub enum Job {
     Downloading(String),
     Installing(String),
     Publishing(String),
+    /// Moving the game to another folder ([`Core::set_game_dir`]); PLAY waits for it.
+    Moving(String),
     Failed(String),
 }
 
@@ -182,7 +185,8 @@ pub struct Snapshot {
     pub log: Vec<String>,
     pub settings: Settings,
     pub self_update: SelfUpdate,
-    pub install_dir: PathBuf,
+    /// Where the game is kept ([`Core::set_game_dir`]).
+    pub game_dir: PathBuf,
     /// Every release's notes this launcher knows (its manifests and the histories they carry), newest first.
     pub news: Vec<crate::manifest::ReleaseNote>,
 }
@@ -273,7 +277,8 @@ struct State {
 struct Inner {
     cfg: CoreConfig,
     rt: tokio::runtime::Handle,
-    store: Store,
+    /// The game's folder (swapped by [`Core::set_game_dir`]).
+    store: RwLock<Store>,
     swarm: String,
     endpoint: Endpoint,
     router: Mutex<Option<Router>>,
@@ -344,8 +349,8 @@ impl Core {
             );
         }
         let endpoint = bind_endpoint(&cfg).await.context("starting the network")?;
-        let store = Store::new(&cfg.paths.install_dir);
         let settings = Settings::load(&cfg.paths.settings_file());
+        let store = RwLock::new(Store::new(cfg.paths.game_dir(&settings)));
         let own_exe_hash = match &cfg.own_exe {
             Some(exe) => {
                 let exe = exe.clone();
@@ -418,8 +423,9 @@ impl Core {
         self.inner.self_addr()
     }
 
-    pub fn store(&self) -> &Store {
-        &self.inner.store
+    /// The game's folder.
+    pub fn store(&self) -> Store {
+        self.inner.store()
     }
 
     pub fn is_publisher(&self) -> bool {
@@ -451,7 +457,8 @@ impl Core {
             } else if let Err(e) = after.save(&self.inner.cfg.paths.settings_file()) {
                 self.inner.log(format!("Could not save settings: {e}"));
             }
-            if after.auto_update && !before.auto_update {
+            let confirmed = after.game_dir_confirmed && !before.game_dir_confirmed;
+            if (after.auto_update && !before.auto_update) || confirmed {
                 self.inner.consider_auto_update();
             }
         }
@@ -462,9 +469,13 @@ impl Core {
         self.inner.latest()
     }
 
-    /// Install the newest known release (the UPDATE button). Clears a rollback pin.
+    /// Install the newest known release (the UPDATE button). Clears a rollback pin, and is the player's go-ahead
+    /// for the game's folder too.
     pub async fn update_to_latest(&self) -> Result<UpdateReport> {
-        self.update_settings(|s| s.pinned = false);
+        self.update_settings(|s| {
+            s.pinned = false;
+            s.game_dir_confirmed = true;
+        });
         let target = self.latest().ok_or_else(|| anyhow!("no release is known yet (no peers seen)"))?;
         self.inner.clone().install(target, false).await
     }
@@ -491,6 +502,76 @@ impl Core {
         });
     }
 
+    /// Keep the game in `to` from now on (DIRECTION_LOG 44: INSTALL's dialog, PLAY's folder card, This PC > MOVE;
+    /// the first download still waits for [`Settings::game_dir_confirmed`]). The game files here move along ([`gamedir::move_game`]: a rename on the
+    /// same drive, else a copy, the switch, and then the old copy is deleted). A folder that already holds a
+    /// SHARD/LINE game is used as it is, and the copy here stays. Refused while a download or install runs.
+    pub async fn set_game_dir(&self, to: PathBuf) -> Result<()> {
+        let inner = self.inner.clone();
+        let _busy = inner
+            .busy
+            .try_lock()
+            .map_err(|_| anyhow!("the launcher is busy; try again when the download is done (or cancel it)"))?;
+        let from = inner.store().root().to_path_buf();
+        if gamedir::same_folder(&from, &to) {
+            return Ok(());
+        }
+        if let Some(why) = gamedir::refuse(&from, &to) {
+            bail!(why);
+        }
+        let adopt = gamedir::inspect(&to) == gamedir::Found::Game;
+        let moved = if adopt {
+            None
+        } else {
+            inner.set_job(Job::Moving("Moving the game".into()));
+            let (f, t, me) = (from.clone(), to.clone(), inner.clone());
+            let result = tokio::task::spawn_blocking(move || {
+                let mut shown = 0u64;
+                gamedir::move_game(&f, &t, &mut |done, total| {
+                    if done >= shown + (64 << 20) || done == total {
+                        shown = done;
+                        let line =
+                            format!("Moving the game: {} of {}", rates::format_bytes(done), rates::format_bytes(total));
+                        me.set_job(Job::Moving(line));
+                    }
+                })
+            })
+            .await;
+            match result {
+                Ok(Ok(m)) => Some(m),
+                Ok(Err(e)) => {
+                    inner.set_job(Job::Idle);
+                    return Err(e.context("the game stays where it is"));
+                }
+                Err(e) => {
+                    inner.set_job(Job::Idle);
+                    bail!("moving the game stopped: {e}");
+                }
+            }
+        };
+        *inner.store.write().unwrap_or_else(|e| e.into_inner()) = Store::new(&to);
+        // The install folder is the default, not a choice to remember.
+        let chosen = (!gamedir::same_folder(&to, &inner.cfg.paths.install_dir)).then(|| to.clone());
+        self.update_settings(|s| s.game_dir = chosen);
+        match moved {
+            Some(m) => {
+                let (bytes, old) = (m.bytes, from.clone());
+                let left =
+                    tokio::task::spawn_blocking(move || gamedir::remove_sources(&m, &old)).await.unwrap_or_default();
+                for l in left {
+                    inner.log(l);
+                }
+                inner.log(format!("Moved the game ({}) to {}.", rates::format_bytes(bytes), to.display()));
+            }
+            None => {
+                inner.log(format!("Using the game already in {} (the copy in {} stays).", to.display(), from.display()))
+            }
+        }
+        inner.load_installed().await;
+        inner.set_job(Job::Idle);
+        Ok(())
+    }
+
     /// Stop a running download (it resumes on the next update).
     pub fn cancel(&self) {
         self.inner.cancel.store(true, Ordering::Relaxed);
@@ -500,7 +581,7 @@ impl Core {
     /// automatic updates wait until the player presses UPDATE.
     pub async fn rollback(&self) -> Result<Version> {
         let _busy = self.inner.busy.try_lock().map_err(|_| anyhow!("busy, try again when the update is done"))?;
-        let v = self.inner.store.rollback()?;
+        let v = self.inner.store().rollback()?;
         self.update_settings(|s| s.pinned = true);
         self.inner.log(format!("Rolled back to {v}. Automatic updates are paused until you press UPDATE."));
         Ok(v)
@@ -508,7 +589,7 @@ impl Core {
 
     /// Start the current version of the game, with its folder as working directory.
     pub fn play(&self) -> Result<std::process::Child> {
-        let store = &self.inner.store;
+        let store = self.inner.store();
         let v = store.current().ok_or_else(|| anyhow!("the game is not installed yet"))?;
         let m = store.read_manifest(&v, &self.inner.cfg.release_pubkey)?;
         let dir = store.version_dir(&v);
@@ -588,6 +669,10 @@ impl Core {
 }
 
 impl Inner {
+    fn store(&self) -> Store {
+        self.store.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
     fn is_publisher(&self) -> bool {
         self.cfg.release_secret.is_some()
     }
@@ -617,7 +702,7 @@ impl Inner {
     fn fail(&self, msg: String) {
         self.log(msg.clone());
         let mut st = lock(&self.state);
-        if !matches!(st.job, Job::Downloading(_) | Job::Installing(_) | Job::Publishing(_)) {
+        if !matches!(st.job, Job::Downloading(_) | Job::Installing(_) | Job::Publishing(_) | Job::Moving(_)) {
             st.job = Job::Failed(msg);
         }
     }
@@ -641,7 +726,7 @@ impl Inner {
     }
 
     fn hello(&self) -> Hello {
-        let installed = self.store.installed();
+        let installed = self.store().installed();
         let downloading = lock(&self.state).downloading.as_ref().map(|(v, p)| Downloading {
             version: v.clone(),
             done: p.done.load(Ordering::Relaxed),
@@ -653,7 +738,7 @@ impl Inner {
             addr: self.self_addr(),
             has: installed.last().map(Version::to_string),
             knows: self.latest().map(|m| m.version.to_string()),
-            current: self.store.current().map(|v| v.to_string()),
+            current: self.store().current().map(|v| v.to_string()),
             downloading,
             sharing: self.settings().keep_sharing,
             publisher: self.is_publisher(),
@@ -663,7 +748,7 @@ impl Inner {
     /// Read the installed versions' manifests (the newest becomes "latest" until peers know better) and
     /// build the serving index.
     async fn load_installed(self: &Arc<Self>) {
-        let store = self.store.clone();
+        let store = self.store();
         let key = self.cfg.release_pubkey;
         let found = tokio::task::spawn_blocking(move || {
             store.installed().iter().filter_map(|v| store.read_manifest(v, &key).ok()).collect::<Vec<_>>()
@@ -673,11 +758,11 @@ impl Inner {
         for m in found {
             lock(&self.manifests).insert(m.version.clone(), m);
         }
-        for p in self.store.cleanup(None) {
+        for p in self.store().cleanup(None) {
             self.log(p);
         }
         self.refresh_index().await;
-        let current = self.store.current();
+        let current = self.store().current();
         self.log(match current {
             Some(v) => format!("Installed: {v}."),
             None => "The game is not installed yet.".to_string(),
@@ -685,7 +770,7 @@ impl Inner {
     }
 
     async fn refresh_index(&self) {
-        let store = self.store.clone();
+        let store = self.store();
         let key = self.cfg.release_pubkey;
         let own = self.cfg.own_exe.clone().zip(self.own_exe_hash.clone());
         let index = tokio::task::spawn_blocking(move || build_index(&store, &key, own)).await.unwrap_or_default();
@@ -814,7 +899,7 @@ impl Inner {
             }
             all.insert(v.clone(), m.clone());
             // Keep the installed ones and the newest few.
-            let installed: HashSet<Version> = self.store.installed().into_iter().collect();
+            let installed: HashSet<Version> = self.store().installed().into_iter().collect();
             while all.len() > installed.len() + 3 {
                 let Some(oldest) = all.keys().find(|k| !installed.contains(*k)).cloned() else { break };
                 all.remove(&oldest);
@@ -835,8 +920,12 @@ impl Inner {
         if !s.auto_update || s.pinned || self.is_publisher() {
             return;
         }
+        // The first download waits until the player has seen where the game goes (DIRECTION_LOG 44).
+        if !s.game_dir_confirmed && self.store().current().is_none() {
+            return;
+        }
         let Some(latest) = self.latest() else { return };
-        if self.store.current().is_some_and(|c| c >= latest.version) {
+        if self.store().current().is_some_and(|c| c >= latest.version) {
             return;
         }
         if let Some((v, at)) = &lock(&self.state).failed_auto
@@ -902,7 +991,7 @@ impl Inner {
     async fn self_update(self: &Arc<Self>, exe: &Path, blob: &LauncherBlob) -> Result<()> {
         self.log(format!("Downloading launcher {}...", blob.version));
         let entry = FileEntry { path: "launcher".into(), hash: blob.hash.clone(), size: blob.size };
-        let dir = self.store.blobs_dir();
+        let dir = self.store().blobs_dir();
         download::fetch_all(
             self.clone(),
             vec![entry],
@@ -932,7 +1021,7 @@ impl Inner {
 
     async fn install_locked(self: Arc<Self>, target: VerifiedManifest, explicit: bool) -> Result<UpdateReport> {
         let v = target.version.clone();
-        if let Some(cur) = self.store.current()
+        if let Some(cur) = self.store().current()
             && target.version <= cur
             && !explicit
         {
@@ -945,8 +1034,8 @@ impl Inner {
             );
         }
         self.cancel.store(false, Ordering::Relaxed);
-        if self.store.installed().contains(&v) {
-            self.store.switch_to(&v)?;
+        if self.store().installed().contains(&v) {
+            self.store().switch_to(&v)?;
             self.log(format!("Switched to {v} (already on disk)."));
             self.set_job(Job::Idle);
             return Ok(UpdateReport { version: v, reused_files: 0, fetched_files: 0, from_peers: HashMap::new() });
@@ -955,7 +1044,7 @@ impl Inner {
         self.log(format!("Updating to {v}..."));
         self.set_job(Job::Installing(format!("Preparing {v}")));
         // Copy what is already here (checking every byte), and list what must come from peers.
-        let (store, key, m) = (self.store.clone(), self.cfg.release_pubkey, target.manifest.clone());
+        let (store, key, m) = (self.store(), self.cfg.release_pubkey, target.manifest.clone());
         let (asm, fetch, reused) = tokio::task::spawn_blocking(move || -> Result<_> {
             let plan = plan_delta(&m, &store.local_index(&key));
             let mut asm = Assembly::new(store.begin_staging(&Version::parse(&m.version).expect("validated"))?);
@@ -985,7 +1074,7 @@ impl Inner {
         let result = download::fetch_all(
             self.clone(),
             fetch,
-            self.store.downloads_dir(),
+            self.store().downloads_dir(),
             progress,
             self.cancel.clone(),
             self.cfg.timing.fetch.clone(),
@@ -996,7 +1085,7 @@ impl Inner {
             Ok(r) => r,
             Err(e) => {
                 // Downloads stay for the next try; the staging copy is cheap to redo.
-                let _ = std::fs::remove_dir_all(self.store.staging_dir(&v));
+                let _ = std::fs::remove_dir_all(self.store().staging_dir(&v));
                 self.refresh_index().await;
                 self.set_job(Job::Idle);
                 return Err(e);
@@ -1004,7 +1093,7 @@ impl Inner {
         };
 
         self.set_job(Job::Installing(format!("Verifying {v}")));
-        let (store, signed, m) = (self.store.clone(), target.signed.clone(), target.manifest.clone());
+        let (store, signed, m) = (self.store(), target.signed.clone(), target.manifest.clone());
         let vv = v.clone();
         let problems = tokio::task::spawn_blocking(move || -> Result<Vec<String>> {
             let mut asm = asm;
@@ -1019,7 +1108,7 @@ impl Inner {
         let problems = match problems {
             Ok(p) => p,
             Err(e) => {
-                let _ = std::fs::remove_dir_all(self.store.staging_dir(&v));
+                let _ = std::fs::remove_dir_all(self.store().staging_dir(&v));
                 self.refresh_index().await;
                 return Err(e);
             }
@@ -1052,7 +1141,7 @@ impl Inner {
         let secret = self.cfg.release_secret.clone().ok_or_else(|| anyhow!("this PC has no release key"))?;
         let _busy = self.busy.try_lock().map_err(|_| anyhow!("an update or publish is already running"))?;
         let v = Version::parse(&req.version).ok_or_else(|| anyhow!("{:?} is not a version", req.version))?;
-        let newest = self.store.installed().into_iter().chain(self.latest().map(|m| m.version)).max();
+        let newest = self.store().installed().into_iter().chain(self.latest().map(|m| m.version)).max();
         if let Some(n) = newest
             && v <= n
         {
@@ -1062,7 +1151,7 @@ impl Inner {
         let me = self.clone();
         let known: Vec<VerifiedManifest> = lock(&self.manifests).values().cloned().collect();
         let result = tokio::task::spawn_blocking(move || -> Result<VerifiedManifest> {
-            let store = &me.store;
+            let store = me.store();
             let staging = store.begin_staging(&v)?;
             let log = |line: String| me.log(line);
             let files = stage::stage_release(&req.game_exe, &req.assets_dir, &staging, v.as_str(), &log)?;
@@ -1132,7 +1221,7 @@ impl Inner {
             return Ok(None);
         }
         let hash = blake3::hash(&bytes).to_hex().to_string();
-        let dir = self.store.blobs_dir();
+        let dir = self.store().blobs_dir();
         std::fs::create_dir_all(&dir)?;
         // Only the newest launcher build is kept.
         for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
@@ -1148,7 +1237,7 @@ impl Inner {
     // ----- snapshot ----------------------------------------------------------------------------------
 
     fn snapshot(&self) -> Snapshot {
-        let current_v = self.store.current();
+        let current_v = self.store().current();
         let manifests = lock(&self.manifests).clone();
         let current = current_v.as_ref().and_then(|v| manifests.get(v)).map(ReleaseInfo::of);
         let latest_m = manifests.values().next_back();
@@ -1224,8 +1313,8 @@ impl Inner {
             id: self.endpoint.id().to_string(),
             publisher: self.is_publisher(),
             current,
-            previous: self.store.previous().map(|v| v.to_string()),
-            installed: self.store.installed().iter().map(Version::to_string).collect(),
+            previous: self.store().previous().map(|v| v.to_string()),
+            installed: self.store().installed().iter().map(Version::to_string).collect(),
             latest,
             update_available,
             launcher_too_old,
@@ -1236,7 +1325,7 @@ impl Inner {
             log,
             settings,
             self_update,
-            install_dir: self.store.root().to_path_buf(),
+            game_dir: self.store().root().to_path_buf(),
             news,
         }
     }
