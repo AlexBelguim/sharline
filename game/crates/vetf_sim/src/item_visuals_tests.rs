@@ -261,3 +261,28 @@ fn throwables_have_hand_and_flight_models() {
     let (model, centre) = v.throw_model(ThrowKind::Grenade, true).expect("the 40 mm round");
     assert!(model.ends_with(".glb") && centre > 0.01, "{model} {centre}");
 }
+
+/// The inventory's items resolve through `look_kind`: a gun without a magazine shows its no-magazine icon, a magazine
+/// is its part, rounds carry their type and tier.
+#[test]
+fn inventory_items_resolve_through_look_kind() {
+    use crate::data::AmmoChoice;
+    use crate::inventory::MagState;
+    let v = ItemVisuals::embedded();
+    if let Some(g) = v.guns.get("ar7_mako") {
+        let bare = ItemKind::Gun { weapon: "ar7_mako".into(), parts: vec![], mag: None };
+        assert_eq!(v.look_kind(&bare).map(|l| l.icon), Some(Cow::Borrowed(g.icon_no_mag.as_str())));
+        let mag = MagState { part: "mag_30".into(), ammo: AmmoChoice::STANDARD, rounds: 30 };
+        let loaded = ItemKind::Gun { weapon: "ar7_mako".into(), parts: vec![], mag: Some(mag.clone()) };
+        assert_eq!(v.look_kind(&loaded).map(|l| l.icon), Some(Cow::Borrowed(g.icon.as_str())));
+        assert_eq!(v.look_kind(&ItemKind::Mag(mag)), v.look(ItemRef::Part("mag_30")));
+    }
+    if v.rounds.is_some() {
+        let ap2 = AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 2 };
+        let rounds = ItemKind::Rounds { class: WeaponClass::Smg, ammo: ap2 };
+        assert_eq!(v.look_kind(&rounds), v.look(ItemRef::Rounds(WeaponClass::Smg, AmmoKind::ArmorPiercing, 2)));
+    }
+    if v.heals.contains_key("trauma_kit") {
+        assert!(v.look_kind(&ItemKind::Heal("trauma_kit".into())).is_some());
+    }
+}
