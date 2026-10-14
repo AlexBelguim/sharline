@@ -23,6 +23,8 @@
 
 pub mod gpu;
 #[cfg(test)]
+mod profile;
+#[cfg(test)]
 mod tests;
 
 use bevy::app::{FixedMainScheduleOrder, MainScheduleOrder, RunFixedMainLoop};
