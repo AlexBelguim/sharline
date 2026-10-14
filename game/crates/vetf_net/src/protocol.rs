@@ -21,7 +21,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 37;
+pub const PROTOCOL_VERSION: u64 = 38;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -149,6 +149,55 @@ pub struct PlayerAbility(pub vetf_sim::frame::AbilityState);
 /// entity each; it goes when someone takes it (F, or walking over it) or it ages out.
 #[derive(Component, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 pub struct WorldPickup(pub GroundItem);
+
+/// A player's inventory in a looting match (`vetf_sim::inventory`), as the host owns it. One entity per player,
+/// replicated to that player's client only (its `Replicate` names the one client): nobody else learns what anyone
+/// carries. `player` is the owner's [`PlayerId`].
+#[derive(Component, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct PlayerInventory {
+    pub player: u64,
+    pub inv: vetf_sim::inventory::RaidInv,
+    /// The container (or wreck) the player has open, as they see it.
+    pub open: Option<ContainerView>,
+    /// The last move the host refused: its request number and why.
+    pub refused: Option<(u32, vetf_sim::inventory::Refusal)>,
+    /// The last request the host has run (the screen's pending moves up to it are done).
+    pub done: u32,
+}
+
+/// A container as the player who has it open sees it: its grid (the screen draws only what they searched; the rest
+/// shows the scan pattern), the items they searched, and the search under way.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct ContainerView {
+    pub id: u32,
+    pub name: String,
+    pub tier: Option<vetf_sim::loot::Tier>,
+    pub look: vetf_sim::inventory::world::ContainerLook,
+    pub grid: vetf_sim::inventory::Grid,
+    pub seen: Vec<vetf_sim::inventory::Uid>,
+    pub search: vetf_sim::inventory::world::Search,
+}
+
+/// An item lying loose in the world (loot on the floor, a dropped item), as the host has it. One replicated entity
+/// each, to everyone; it goes when someone picks it up (F).
+#[derive(Component, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct WorldItem(pub vetf_sim::inventory::world::LooseItem);
+
+/// A container in the world (a loot spot's, a loot box, a wreck), as everyone sees it: where it is and what it is, not
+/// what is in it (that goes only to who opens it, in their [`PlayerInventory`]).
+#[derive(Component, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct WorldContainer {
+    pub id: u32,
+    pub name: String,
+    pub tier: Option<vetf_sim::loot::Tier>,
+    pub look: vetf_sim::inventory::world::ContainerLook,
+    /// The prop the game draws for it (`props/containers/<prop>/<prop>.glb`); none: a wreck, or the map draws it.
+    pub prop: Option<String>,
+    pub pos: Vec3,
+    pub yaw: f32,
+    /// Opened and emptied (a container nobody has opened is never empty: it is not rolled yet).
+    pub empty: bool,
+}
 
 /// One of the level's doors (`Level::doors[index]`), as the host runs it: where it is and where it is going. One
 /// replicated entity each; every client poses the door's collision and its drawn leaf from it.
@@ -615,6 +664,15 @@ pub struct StationRequest {
     pub action: vetf_sim::drill::run::StationAction,
 }
 
+/// Client -> host: a move in the player's inventory (looting matches, `vetf_sim::inventory`). The host runs it with the
+/// one rule function ([`vetf_sim::inventory::RaidInv::apply`]) and the result reaches the owner through their
+/// [`PlayerInventory`]; a refusal comes back there with this `seq`.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct InvRequest {
+    pub seq: u32,
+    pub op: vetf_sim::inventory::InvOp,
+}
+
 /// Client -> host: respawn me now (the death screen's RESPAWN, once the respawn timer is out).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RespawnRequest;
@@ -759,6 +817,9 @@ impl Plugin for ProtocolPlugin {
         app.component::<ShipPose>().replicate();
         app.component::<RangeStation>().replicate();
         app.component::<DrillTarget>().replicate();
+        app.component::<PlayerInventory>().replicate();
+        app.component::<WorldItem>().replicate();
+        app.component::<WorldContainer>().replicate();
 
         app.add_channel::<ReliableChannel>(ChannelSettings {
             mode: ChannelMode::OrderedReliable(ReliableSettings::default()),
@@ -794,6 +855,7 @@ impl Plugin for ProtocolPlugin {
         app.register_message::<ProfileHello>().add_direction(NetworkDirection::ClientToServer);
         app.register_message::<ShipPoseUpdate>().add_direction(NetworkDirection::ClientToServer);
         app.register_message::<StationRequest>().add_direction(NetworkDirection::ClientToServer);
+        app.register_message::<InvRequest>().add_direction(NetworkDirection::ClientToServer);
     }
 }
 
@@ -1217,9 +1279,71 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 37,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37"
+            PROTOCOL_VERSION, 38,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37,              the inventory and world loot (PlayerInventory, WorldItem, WorldContainer, InvRequest) 38"
         );
+    }
+
+    /// The inventory and the world's loot (DIRECTION_LOG 40): a player's inventory with a container open, a loose item, a
+    /// container as everyone sees it and every inventory move survive the wire; an inventory is small (no `skip_*`).
+    #[test]
+    fn the_inventory_and_world_loot_roundtrip() {
+        use vetf_sim::inventory::world::{ContainerLook, LooseItem, LootSource, Search, roll_source};
+        use vetf_sim::inventory::{GridRef, InvOp, Item, ItemKind, Place, Port, RaidInv, Refusal, UidGen, raid::Rules};
+        let d = GameData::embedded();
+        let loadout = Loadout::default_for(&d, MatchMode::Range);
+        let rules = Rules { data: &d, frame: d.frame("standard"), primary2: true, sidearm: true };
+        let mut uids = UidGen::default();
+        let inv = RaidInv::from_loadout(&loadout, &rules, &mut uids, (1, 2));
+        let source = LootSource::Box { kind: "secure_box".into() };
+        let items = roll_source(&d, &source, 5, "br_1", 0.0, &mut uids);
+        let grid = vetf_sim::inventory::world::pack((3, 3), items, &d);
+        let (name, tier) = ("SECURE BOX".to_string(), vetf_sim::loot::Tier::L3);
+        let seen = grid.items.iter().take(1).map(|p| p.item.uid).collect();
+        let view = ContainerView {
+            id: 3,
+            name,
+            tier: Some(tier),
+            look: ContainerLook::Crate,
+            grid,
+            seen,
+            search: Search { item: Some(9), t: 0.2, total: 0.7 },
+        };
+        let bytes = roundtrip(&PlayerInventory {
+            player: 7,
+            inv: inv.clone(),
+            open: Some(view),
+            refused: Some((4, Refusal::NoRoom)),
+            done: 4,
+        });
+        assert!(bytes.len() < 2048, "an inventory is small: {} bytes", bytes.len());
+        roundtrip(&PlayerInventory { player: 0, inv, open: None, refused: None, done: 0 });
+        let gauze = Item::new(5, ItemKind::Heal("gauze".into()));
+        roundtrip(&WorldItem(LooseItem { id: 1, item: gauze, pos: Vec3::new(1.0, 2.0, 3.0), yaw: 0.5 }));
+        roundtrip(&WorldContainer {
+            id: 2,
+            name: "WRECK · KESSLER".into(),
+            tier: None,
+            look: ContainerLook::Wreck,
+            prop: Some("metal_crate".into()),
+            pos: Vec3::ONE,
+            yaw: 1.0,
+            empty: false,
+        });
+        let cell = Place::Cell { grid: GridRef::Container, x: 2, y: 1, rotated: true };
+        for op in [
+            InvOp::Move { uid: 3, to: Place::Port(Port::Halo) },
+            InvOp::Move { uid: 3, to: cell },
+            InvOp::Split { uid: 3, count: 10, to: Place::Pouch(2) },
+            InvOp::Quick { uid: 1 },
+            InvOp::Drop { uid: 1 },
+            InvOp::Load { rounds: 1, mag: 2 },
+            InvOp::Unload { mag: 2 },
+            InvOp::TakeAll,
+            InvOp::Close,
+        ] {
+            roundtrip(&InvRequest { seq: 9, op });
+        }
     }
 
     /// The EMP and the corrosive gas (throwables round): their kinds and counts, the stun on a player's wounds, the

@@ -1,0 +1,179 @@
+// Loot boxes (DIRECTION_LOG 40, the user's final design; vetf_sim loot/boxes.rs), for the battle royale and extraction
+// alike. Every value is a PLACEHOLDER to tune in playtests.
+//
+// - A BOX TYPE has a bag of TICKETS: the number of tickets is the most items the box holds. Rolling a box (on the host,
+//   when the first player opens it) draws a count N from `pulls` (N at most the tickets) from a freshly shuffled bag,
+//   without replacement: a box that draws its whole bag gets every ticket in it.
+// - Each drawn TICKET rolls one item in four steps:
+//   1. the item TYPE by the ticket's `types` weights;
+//   2. the RARITY, top down with a fresh roll at each step: Legendary, else Epic, else Rare, else Uncommon, else Common,
+//      at that type's chances (`types` below; a ticket's `set` replaces them for a type, its `raise` adds to them);
+//   3. the ITEM among that type's and rarity's pool entries (weighted; new entries never shift the type or rarity odds;
+//      an empty rarity falls to the next lower one with entries, then the next higher);
+//   4. the AMOUNT for stackables from the entry's `count`.
+// - LUCK (the opener's; nothing sets it above 0 yet) makes each rarity check 1 - (1 - p)^(1 + luck): luck 1 is two tries
+//   a step (Legendary 2 % -> 3.96 %, Uncommon 35 % -> 57.75 %). A "lucky box" event could instead turn plain tickets
+//   into good ones (a note only: not built).
+// - A loot spot (a map's placements `loot_spots`) names a box type as its `loot_table`. A Container box is rolled when the
+//   first player opens it, and only the players who have it open get its contents; a Ground box lies loose around the
+//   point from the start, seen only by players near it (inventory.ron `loot_relevance_m`). The game draws a Container
+//   box with `prop` (props/containers/<prop>/<prop>.glb) unless the spot's `container_id` names a prop the map places.
+// - Only the top step's chance is its true share; every step below is conditional on the ones above missing. The real
+//   odds of each box, per pull, are below (`cargo test -p vetf_sim loot_box_odds -- --nocapture` prints them again).
+//
+// REAL ODDS PER PULL (luck 0): the type's share of pulls, then COMMON / UNCOMMON / RARE / EPIC / LEGENDARY as % of that
+// type's pulls (the rarity rolled; where a type's pool has no item at that rarity the pull gives the next lower one:
+// no Legendary weapon exists yet, so those pulls give an Epic one).
+//   ammo_box (AMMO BOX, 4 tickets, pulls 2-4):
+//     Ammo        93.8 %  |   50.2  24.7  17.2   6.9  1.00
+//     Magazine     6.2 %  |   21.9  26.8  32.5  17.8  1.00
+//   crate (SUPPLY CRATE, 6 tickets, pulls 2-5):
+//     Weapon      13.5 %  |   36.7  21.8  23.8  15.0  2.69
+//     Ammo        22.9 %  |   53.4  23.8  15.3   6.2  1.27
+//     Magazine    12.5 %  |   43.2  24.9  20.1  10.3  1.50
+//     Meds        17.7 %  |   43.9  24.9  19.4   9.5  2.35
+//     Armor        7.3 %  |   29.0  21.7  27.1  18.5  3.86
+//     Gear         7.3 %  |   32.6  24.5  24.3  15.7  2.86
+//     Attachment  12.5 %  |   39.1  22.6  23.7  12.1  2.50
+//     Throwable    6.2 %  |   42.6  24.6  19.9  12.4  0.50
+//   duffel (DUFFEL BAG, 6 tickets, pulls 2-5):
+//     Weapon      14.6 %  |   32.2  21.1  25.7  17.7  3.29
+//     Ammo        20.8 %  |   50.3  23.7  16.7   7.8  1.60
+//     Magazine    12.5 %  |   39.0  24.4  22.0  12.6  2.00
+//     Meds        16.7 %  |   40.6  24.4  20.8  11.3  2.75
+//     Armor        8.3 %  |   24.7  20.6  28.8  21.4  4.50
+//     Gear         8.3 %  |   28.0  23.4  26.4  18.7  3.50
+//     Attachment  12.5 %  |   35.2  22.0  25.4  14.5  3.00
+//     Throwable    6.2 %  |   38.5  24.1  21.7  14.8  1.00
+//   ground (GROUND, 2 tickets, pulls 1-2):
+//     Weapon       9.1 %  |   42.0  22.6  21.6  11.8  2.00
+//     Ammo        36.4 %  |   56.0  24.0  14.1   5.0  1.00
+//     Magazine    18.2 %  |   47.4  25.5  18.2   7.9  1.00
+//     Meds        27.3 %  |   46.9  25.2  18.0   7.8  2.00
+//     Throwable    9.1 %  |   46.8  25.2  18.0  10.0  0.00
+//   medical_box (MEDICAL BOX, 5 tickets, pulls 2-4):
+//     Meds       100.0 %  |   43.2  23.2  20.2  10.6  2.80
+//   secure_box (SECURE BOX, 3 tickets, pulls 2-3):
+//     Weapon      22.2 %  |   13.0  15.9  29.0  34.0  8.00
+//     Meds        11.1 %  |   15.3  18.6  27.7  30.4  8.00
+//     Armor       22.2 %  |    9.8  14.7  30.0  36.4  9.00
+//     Gear        22.2 %  |   11.6  17.4  29.0  34.0  8.00
+//     Attachment  22.2 %  |   13.5  16.4  29.9  32.2  8.00
+//   weapon_case (WEAPON CASE, 4 tickets, pulls 2-4):
+//     Weapon      44.8 %  |   33.5  21.3  25.1  16.9  3.12
+//     Magazine    28.1 %  |   47.4  25.5  18.2   7.9  1.00
+//     Attachment  27.1 %  |   35.8  22.1  25.1  14.1  2.92
+(
+    // Each item type's own rarity chances, top down.
+    types: {
+        Weapon: (legendary: 0.02, epic: 0.12, rare: 0.25, uncommon: 0.35),
+        Ammo: (legendary: 0.01, epic: 0.05, rare: 0.15, uncommon: 0.30),
+        Magazine: (legendary: 0.01, epic: 0.08, rare: 0.20, uncommon: 0.35),
+        Meds: (legendary: 0.02, epic: 0.08, rare: 0.20, uncommon: 0.35),
+        Armor: (legendary: 0.03, epic: 0.15, rare: 0.30, uncommon: 0.40),
+        Gear: (legendary: 0.02, epic: 0.12, rare: 0.25, uncommon: 0.40),
+        Attachment: (legendary: 0.02, epic: 0.10, rare: 0.25, uncommon: 0.35),
+        Throwable: (legendary: 0.00, epic: 0.10, rare: 0.20, uncommon: 0.35),
+    },
+    // Ticket profiles: item type weights, and rarity chances raised (`raise`) or set per type (`set`).
+    tickets: {
+        "plain": (types: {Weapon: 2, Ammo: 4, Magazine: 2, Meds: 3, Armor: 1, Gear: 1, Attachment: 2, Throwable: 1}),
+        "good": (
+            types: {Weapon: 3, Ammo: 2, Magazine: 2, Meds: 2, Armor: 2, Gear: 2, Attachment: 2, Throwable: 1},
+            raise: (legendary: 0.03, epic: 0.15, rare: 0.20, uncommon: 0.15),
+        ),
+        "ammo": (types: {Ammo: 1}),
+        "ammo_good": (types: {Ammo: 3, Magazine: 1}, raise: (epic: 0.10, rare: 0.20, uncommon: 0.20)),
+        "meds": (types: {Meds: 1}),
+        "meds_good": (types: {Meds: 1}, raise: (legendary: 0.04, epic: 0.15, rare: 0.20)),
+        "weapon": (types: {Weapon: 3, Magazine: 3, Attachment: 2}),
+        "weapon_good": (types: {Weapon: 2, Attachment: 1}, raise: (legendary: 0.03, epic: 0.15, rare: 0.20, uncommon: 0.15)),
+        "secure": (
+            types: {Weapon: 2, Armor: 2, Gear: 2, Attachment: 2, Meds: 1},
+            raise: (legendary: 0.06, epic: 0.25, rare: 0.25, uncommon: 0.20),
+        ),
+        "ground": (types: {Ammo: 4, Meds: 3, Magazine: 2, Weapon: 1, Throwable: 1}),
+    },
+    boxes: {
+        "crate": (name: "SUPPLY CRATE", prop: "metal_crate", grid: (5, 4), pulls: (2, 5), bag: [("plain", 5), ("good", 1)]),
+        "duffel": (name: "DUFFEL BAG", prop: "duffel_bag", grid: (6, 3), pulls: (2, 5), bag: [("plain", 4), ("good", 2)]),
+        "ammo_box": (name: "AMMO BOX", prop: "ammo_box", grid: (3, 3), pulls: (2, 4), bag: [("ammo", 3), ("ammo_good", 1)]),
+        "medical_box": (name: "MEDICAL BOX", prop: "cool_box", grid: (4, 3), pulls: (2, 4), bag: [("meds", 4), ("meds_good", 1)]),
+        "weapon_case": (name: "WEAPON CASE", prop: "weapon_case", grid: (6, 3), pulls: (2, 4), bag: [("weapon", 3), ("weapon_good", 1)]),
+        "secure_box": (name: "SECURE BOX", prop: "floor_safe", grid: (3, 3), pulls: (2, 3), bag: [("secure", 3)]),
+        // Loot on the floor at a spawn place.
+        "ground": (name: "GROUND", kind: Ground, pulls: (1, 2), bag: [("ground", 2)]),
+    },
+    // The items, by type and rarity.
+    pools: {
+        Weapon: {
+            Common: [(item: Weapon("fp57_wren"), weight: 3)],
+            Uncommon: [(item: Weapon("hx9_hornet"), weight: 3), (item: Weapon("hc50_mastiff"), weight: 2)],
+            Rare: [(item: Weapon("ar7_mako"), weight: 4), (item: Weapon("bk12_bison"), weight: 2)],
+            Epic: [(item: Weapon("dm4_heron"), weight: 3), (item: Weapon("vk50_warden"), weight: 2)],
+        },
+        Ammo: {
+            Common: [
+                (item: Ammo(pistol, Standard, 1), weight: 5, count: (15, 40)),
+                (item: Ammo(smg, Standard, 1), weight: 5, count: (20, 45)),
+                (item: Ammo(assault_rifle, Standard, 1), weight: 5, count: (20, 45)),
+                (item: Ammo(shotgun, Standard, 1), weight: 3, count: (6, 14)),
+                (item: Ammo(hand_cannon, Standard, 1), weight: 2, count: (7, 14)),
+            ],
+            Uncommon: [
+                (item: Ammo(dmr, Standard, 1), weight: 3, count: (10, 30)),
+                (item: Ammo(assault_rifle, Standard, 1), weight: 2, count: (45, 60)),
+                (item: Ammo(pistol, ArmorPiercing, 1), weight: 2, count: (15, 30)),
+            ],
+            Rare: [
+                (item: Ammo(bolt_sniper, Standard, 1), weight: 3, count: (5, 15)),
+                (item: Ammo(assault_rifle, ArmorPiercing, 1), weight: 3, count: (20, 40)),
+                (item: Ammo(hand_cannon, ArmorPiercing, 2), weight: 1, count: (7, 14)),
+            ],
+            Epic: [(item: Ammo(assault_rifle, ArmorPiercing, 2), weight: 2, count: (20, 45))],
+        },
+        Magazine: {
+            Common: [
+                (item: Part("wren_mag_20"), weight: 4),
+                (item: Part("hornet_mag_30"), weight: 3),
+                (item: Part("mag_30"), weight: 3),
+            ],
+            Uncommon: [(item: Part("mastiff_mag_7"), weight: 2), (item: Part("heron_mag_10"), weight: 2)],
+            Rare: [(item: Part("mag_45"), weight: 2), (item: Part("hornet_mag_45"), weight: 2), (item: Part("mag_5"), weight: 2)],
+            Epic: [(item: Part("heron_mag_20"), weight: 1)],
+            Legendary: [(item: Part("mag_drum60"), weight: 1)],
+        },
+        Meds: {
+            Common: [(item: Heal("gauze"), weight: 1, count: (1, 3))],
+            Uncommon: [(item: Heal("field_dressing"), weight: 1, count: (1, 2))],
+            Rare: [(item: Heal("arc_patch"), weight: 1, count: (1, 3))],
+            Epic: [(item: Heal("trauma_kit"), weight: 1)],
+            Legendary: [(item: Heal("halo_cell"), weight: 1)],
+        },
+        Armor: {
+            Uncommon: [(item: Armor("arm_phase_runner"), weight: 1)],
+            Rare: [(item: Armor("arm_mender_scout"), weight: 1)],
+            Epic: [(item: Armor("arm_volt_line"), weight: 2), (item: Armor("arm_bulwark_assault"), weight: 1)],
+            Legendary: [(item: Armor("arm_bulwark_jugg"), weight: 1)],
+        },
+        Gear: {
+            Common: [(item: Rig("rig_sling"), weight: 1), (item: Bag("bag_satchel"), weight: 1)],
+            Uncommon: [(item: Rig("rig_patrol"), weight: 1), (item: Bag("bag_daypack"), weight: 1)],
+            Rare: [(item: Rig("rig_assault"), weight: 1), (item: Bag("bag_field"), weight: 1)],
+            Legendary: [(item: Bag("bag_hauler"), weight: 1)],
+        },
+        Attachment: {
+            Common: [(item: Part("flashlight"), weight: 2), (item: Part("grip_t1"), weight: 2), (item: Part("stock_tube_t1"), weight: 2)],
+            Uncommon: [(item: Part("optic_reddot"), weight: 3), (item: Part("laser"), weight: 2), (item: Part("comp_556_t1"), weight: 1)],
+            Rare: [(item: Part("optic_holo"), weight: 3), (item: Part("grip_t2"), weight: 2), (item: Part("supp_9mm"), weight: 1)],
+            Epic: [(item: Part("optic_3x"), weight: 2), (item: Part("supp_556"), weight: 1), (item: Part("optic_1_3x"), weight: 1)],
+            Legendary: [(item: Part("optic_4x"), weight: 1), (item: Part("optic_sniper"), weight: 1)],
+        },
+        Throwable: {
+            Common: [(item: Throwable(Smoke), weight: 1)],
+            Uncommon: [(item: Throwable(Molotov), weight: 1)],
+            Rare: [(item: Throwable(Grenade), weight: 1)],
+            Epic: [(item: Throwable(Emp), weight: 1)],
+        },
+    },
+)

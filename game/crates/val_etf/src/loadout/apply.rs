@@ -107,7 +107,7 @@ mod tests {
         let mut file = LoadoutsFile::default();
         file.repair(d, "kestrel");
         let draft = Draft::from_choice(&choice, &file.attachments, d, kit);
-        LoadoutEdit { base: draft.choice(), draft, file }
+        LoadoutEdit { base: draft.choice(), draft, file, guns: Default::default() }
     }
 
     /// T4 armor and AP III: over team deathmatch's points.

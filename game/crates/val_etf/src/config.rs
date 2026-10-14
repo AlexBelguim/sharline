@@ -181,6 +181,9 @@ pub struct Cli {
     /// `--hub`: the 3D ship hub is the menu for this run, whatever `hub.ron` `enabled` says (DIRECTION_LOG 27: it is
     /// off by default; the old 2D menu is the menu).
     pub hub: bool,
+    /// `--loot`: looting in any match (`world_loot`: loot boxes and loose loot from the map's loot spots, everyone's
+    /// inventory); a mode that loots switches it on itself.
+    pub loot: bool,
 }
 
 /// No options: what a plain `val_etf` run gets (tests build on it with `Cli { .., ..Cli::default() }`, so a
@@ -215,6 +218,7 @@ impl Default for Cli {
             monitor: None,
             camera: None,
             hub: false,
+            loot: false,
         }
     }
 }
@@ -260,6 +264,7 @@ impl Cli {
                 "--esc-at" => cli.esc_at = val().split(',').filter_map(|t| t.trim().parse().ok()).collect(),
                 "--allow-input" => cli.allow_input = true,
                 "--hub" => cli.hub = true,
+                "--loot" => cli.loot = true,
                 "--weapon" => cli.weapon = Some(val()),
                 "--ammo" => cli.ammo = Some(val()),
                 "--mags" => cli.mags = Some(val()),
@@ -288,6 +293,8 @@ impl Cli {
                          \x20 they stand still and shoot at your head when they see you (game/assets/data/bots.ron).\n\
                          --name overrides the name saved from the main menu (EDIT NAME) for this run.\n\
                          --hub makes the 3D ship hub the menu for this run (hub.ron `enabled`; off by default).\n\
+                         --loot switches looting on for the match: loot boxes and loose loot from the map's loot spots\n\
+                         \x20 (Landfall Valley's), everyone's inventory (TAB), F to pick up or open, wrecks.\n\
                          --port sets the HOST GAME port (default: net.ron, 47820).\n\
                          --monitor N opens the window on monitor N (0 = leftmost). Automated runs (--exit-after,\n\
                          \x20 --screenshot, --demo-ui) open on the first non-primary monitor by default\n\

@@ -1,26 +1,26 @@
-//! Layout of the Loadout page (mockup 05, with the adapted weapon column for the magazine strip). The page
-//! is a fixed frame of section containers; each section rebuilds its children when the inputs it shows
-//! change (a hash of them), so hover and drag states elsewhere are left alone.
+//! The sections of the INVENTORY page (`inventory_view`) and of GUN EDIT (`gun_edit_view`), and their refresh. Each
+//! page is a fixed frame of section containers; each section rebuilds its children when the inputs it shows change (a
+//! hash of them), so hover and drag states elsewhere are left alone. GUN EDIT's weapon column is the old Loadout page's
+//! (mockup 05): the guns, the model, the part cards and the stats.
 
 use super::apply::RespawnBtn;
 use super::focus::Focusable;
-use super::gun_preview::{GunPreview, HotspotAt, PreviewViewport};
+use super::gun_preview::{GunPreview, HotspotAt};
 use super::halo::{Centre, HaloImages, HaloLook, spawn_halo};
 use super::model::{WeaponStats, parts_with, weapon_stats};
 use super::popover::{self, preview_part, view_icon};
 use super::text::{self, Tone};
-use super::ui_data::{Accent, LoadoutUiData, TagSide, bar_frac};
+use super::ui_data::{LoadoutUiData, TagSide, bar_frac};
 use super::{Act, LoadoutEdit, LoadoutUi, Pop, SaveAsField, ScreenCtx, hash_of};
 use crate::AppState;
 use crate::config::Data;
 use crate::death::DeathState;
-use crate::screens::{Screen, ScreenRoot};
+use crate::screens::Screen;
 use crate::ui_kit::*;
 use bevy::prelude::*;
 use bevy::text::{EditableText, LetterSpacing, TextCursorStyle};
 use bevy::ui::{
-    BoxShadow, ColorStop, FocusPolicy, InterpolationColorSpace, LinearGradient, RelativeCursorPosition, ShadowStyle,
-    VisualBox,
+    BoxShadow, ColorStop, InterpolationColorSpace, LinearGradient, RelativeCursorPosition, ShadowStyle, VisualBox,
 };
 use bevy::window::PrimaryWindow;
 use lightyear::prelude::Controlled;
@@ -34,7 +34,6 @@ use vetf_sim::weapon::MAX_MAGS;
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Section {
     TopBar,
-    Agents,
     Tabs,
     Preview,
     Slots,
@@ -51,16 +50,41 @@ pub enum Section {
     Result,
     /// The FRAME row (frames: the body, its passive and ultimate; `frames::picker`).
     Frame,
+    /// INVENTORY: the frame on its stand and its gear ports.
+    Ports,
+    /// INVENTORY (deathmatch): the six magazine pouches.
+    Pouches,
+    /// INVENTORY: the MED and THROW rings.
+    Rings,
+    /// INVENTORY: the guns the picked slot takes.
+    Armory,
+    /// GUN EDIT: its top bar, its presets, the recoil shape and its part list.
+    GunTopBar,
+    GunPresets,
+    Recoil,
+    GunPopover,
 }
 
-/// Left edge of the weapon column: next to the agents (gun range) or at the page's margin (deathmatch).
+impl Section {
+    /// The page the section is on.
+    pub fn page(self) -> super::Page {
+        match self {
+            Section::GunTopBar
+            | Section::GunPresets
+            | Section::Recoil
+            | Section::GunPopover
+            | Section::Tabs
+            | Section::Preview
+            | Section::Slots
+            | Section::Stats => super::Page::GunEdit,
+            _ => super::Page::Inventory,
+        }
+    }
+}
+
 /// The gun preview's key hints. Nothing shows the gun on the agent from here, so there is no F hint (user, item B:
 /// "remove the hint").
 pub const PREVIEW_HINTS: [(&str, &str); 2] = [("LMB", "DRAG TO ROTATE"), ("WHEEL", "ZOOM")];
-
-pub fn weapon_left(simple: bool) -> f32 {
-    if simple { 48.0 } else { 432.0 }
-}
 
 #[derive(Component, Default)]
 pub struct SectionKey(Option<u64>);
@@ -87,6 +111,10 @@ pub struct View<'a> {
     pub model: Option<&'a GunPreview>,
     /// The gun has a model (shown or being built): the 2D picture is not drawn.
     pub has_model: bool,
+    /// The item pictures (`assets/ui/inventory/`).
+    pub inv: &'a super::inv_images::InvImages,
+    /// The page on top (INVENTORY or GUN EDIT): only its popover is drawn.
+    pub page: super::Page,
 }
 
 impl View<'_> {
@@ -124,8 +152,6 @@ impl View<'_> {
                 d.problems(self.data, self.ctx.budget),
                 d.gear(self.data).total(),
             )),
-            Section::Agents => hash_of(&d.agent),
-            // The frame decides which guns the tabs offer (a melee-only frame: none, the claw instead).
             Section::Tabs => hash_of(&(guns, &d.locked, &d.frame)),
             Section::Preview => hash_of(&(
                 guns,
@@ -148,13 +174,37 @@ impl View<'_> {
             )),
             Section::Stats => hash_of(&(guns, parts, self.st.pop, preview, d.melee_only)),
             Section::Halo => hash_of(&(d.halo, self.st.arc, &d.mags, guns, self.ctx)),
-            Section::Popover => hash_of(&(self.st.pop, guns, parts, &d.mags, d.halo, self.ctx)),
+            Section::Popover | Section::GunPopover => {
+                hash_of(&(self.st.pop, guns, parts, &d.mags, d.halo, self.ctx, self.page == s.page()))
+            }
             Section::Ghost => hash_of(&self.st.drag.filter(|g| g.active).map(|g| (g.from, d.mags.get(g.from)))),
             // Every pick card turns red when it would go over the total: each depends on the other picks.
             Section::Armor => hash_of(&(d.halo, &d.mags, guns, parts, self.ctx)),
             Section::Ammo => hash_of(&(&d.mags, guns, d.halo, parts, self.ctx, self.st.flash[0] > 0.0, d.melee_only)),
             Section::Result => hash_of(&(d.halo, &d.mags, guns, parts, self.ctx)),
             Section::Frame => hash_of(&d.frame),
+            Section::Ports => hash_of(&(
+                guns,
+                d.slot_parts(vetf_sim::weapon::WeaponSlot::Primary),
+                d.slot_parts(vetf_sim::weapon::WeaponSlot::Primary2),
+                d.slot_parts(vetf_sim::weapon::WeaponSlot::Sidearm),
+                &d.frame,
+                d.halo,
+                &d.mags,
+                self.ctx,
+                &self.edit.guns,
+                self.inv.len(),
+            )),
+            Section::Pouches => {
+                hash_of(&(&d.mags, guns, d.slot_parts(vetf_sim::weapon::WeaponSlot::Primary), self.inv.len()))
+            }
+            Section::Rings => hash_of(&(self.ctx, self.inv.len())),
+            Section::Armory => hash_of(&(guns, &d.locked, self.ctx, self.inv.len())),
+            Section::GunTopBar => hash_of(&(guns, d.gear(self.data).total(), self.ctx)),
+            Section::GunPresets => {
+                hash_of(&(guns, parts, &self.edit.guns, self.st.gun_name, self.st.gun_preset, self.ctx))
+            }
+            Section::Recoil => hash_of(&(guns, parts)),
         }
     }
 
@@ -171,19 +221,29 @@ impl View<'_> {
         }
         match s {
             Section::TopBar => self.top_bar(p),
-            Section::Agents => self.agents(p),
             Section::Tabs => self.tabs(p),
             Section::Preview => self.preview(p),
             Section::Slots => self.slots(p),
             Section::Mags => self.mags(p),
             Section::Stats => self.stats(p),
             Section::Halo => self.halo_column(p),
-            Section::Popover => popover::build(self, p),
+            Section::Popover | Section::GunPopover => {
+                if self.page == s.page() {
+                    popover::build(self, p)
+                }
+            }
             Section::Ghost => self.ghost(p),
             Section::Armor => self.armor(p),
             Section::Ammo => self.ammo(p),
             Section::Result => self.kit_result(p),
             Section::Frame => self.frame_row(p),
+            Section::Ports => self.ports(p),
+            Section::Pouches => self.pouches(p),
+            Section::Rings => self.rings(p),
+            Section::Armory => self.armory(p),
+            Section::GunTopBar => self.gun_top_bar(p),
+            Section::GunPresets => self.gun_presets(p),
+            Section::Recoil => self.recoil(p),
         }
     }
 
@@ -221,134 +281,13 @@ fn dashed(images: &UiImages, color: Color) -> impl Bundle {
     },)
 }
 
-/// The page frame: background, sections and footer. Sections fill themselves in [`refresh`]. `simple`: the
-/// deathmatch layout (the gun and its parts, the MAG slot being the magazine type, on the left; armor tier, ammo and points on the
-/// right; no agents, no magazine strip); else the gun range's (agents, gun with its magazines, halo).
-pub fn spawn_root(commands: &mut Commands, z: i32, simple: bool) {
-    let bg = page_background(50.0, 35.0, [(0x18202B, 0.0), (0x0A0D12, 55.0), (0x06080B, 100.0)]);
-    commands
-        .spawn((
-            ScreenRoot(Screen::Loadout),
-            GlobalZIndex(z),
-            Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() },
-            BackgroundColor(BG0),
-            // Block clicks to whatever is under the page.
-            FocusPolicy::Block,
-            Interaction::default(),
-        ))
-        .with_children(|root| {
-            root.spawn(bg);
-            root.spawn((section(Section::TopBar), top_bar(84.0, 28.0)));
-            if !simple {
-                root.spawn((
-                    section(Section::Agents),
-                    Node {
-                        position_type: PositionType::Absolute,
-                        left: px(48),
-                        top: px(108),
-                        width: px(360),
-                        flex_direction: FlexDirection::Column,
-                        ..default()
-                    },
-                ));
-            }
-            root.spawn(Node {
-                position_type: PositionType::Absolute,
-                left: px(weapon_left(simple)),
-                top: px(108),
-                width: px(872),
-                flex_direction: FlexDirection::Column,
-                ..default()
-            })
-            .with_children(|w| {
-                w.spawn((section(Section::Tabs), Node { height: px(62), column_gap: px(6), ..default() }));
-                // The preview box: the 3D gun (its camera's picture, `gun_preview`), and over it the section
-                // with the hotspots and hints (or the 2D picture of a gun without a model).
-                let fill = || Node {
-                    position_type: PositionType::Absolute,
-                    left: px(0),
-                    top: px(0),
-                    width: percent(100),
-                    height: percent(100),
-                    ..default()
-                };
-                w.spawn((
-                    Node {
-                        height: px(430),
-                        margin: UiRect::top(px(10)),
-                        border: UiRect::all(px(1)),
-                        overflow: Overflow::clip(),
-                        ..default()
-                    },
-                    BorderColor::all(STROKE),
-                    BackgroundColor(PREVIEW_BG),
-                ))
-                .with_children(|b| {
-                    b.spawn((PreviewViewport, RelativeCursorPosition::default(), FocusPolicy::Pass, fill()));
-                    b.spawn((section(Section::Preview), fill()));
-                });
-                w.spawn((
-                    section(Section::Slots),
-                    Node { height: px(76), margin: UiRect::top(px(10)), column_gap: px(6), ..default() },
-                ));
-                // The gun range's six ordered magazines. The deathmatch layout has no magazine row: the MAG
-                // slot's pick is the magazine type, and everyone carries six of it.
-                if !simple {
-                    w.spawn((
-                        section(Section::Mags),
-                        Node { margin: UiRect::top(px(10)), flex_direction: FlexDirection::Column, ..default() },
-                    ));
-                }
-                w.spawn((section(Section::Stats), Node { margin: UiRect::top(px(10)), ..default() }));
-            });
-            if simple {
-                super::kit_view::spawn_column(root, weapon_left(true) + 872.0 + 48.0);
-            } else {
-                // The FRAME row under the agents.
-                root.spawn((
-                    section(Section::Frame),
-                    Node {
-                        position_type: PositionType::Absolute,
-                        left: px(48),
-                        bottom: px(64),
-                        width: px(360),
-                        flex_direction: FlexDirection::Column,
-                        ..default()
-                    },
-                ));
-                root.spawn((
-                    section(Section::Halo),
-                    Node {
-                        position_type: PositionType::Absolute,
-                        right: px(48),
-                        top: px(108),
-                        width: px(544),
-                        flex_direction: FlexDirection::Column,
-                        ..default()
-                    },
-                ));
-            }
-            root.spawn(footer_marker());
-            root.spawn((
-                section(Section::Popover),
-                GlobalZIndex(z + 5),
-                Node { position_type: PositionType::Absolute, left: px(0), top: px(0), ..default() },
-            ));
-            root.spawn((super::focus::ring(), GlobalZIndex(z + 4)));
-            root.spawn((
-                section(Section::Ghost),
-                GlobalZIndex(z + 6),
-                Node { position_type: PositionType::Absolute, left: px(0), top: px(0), ..default() },
-            ));
-        });
-}
-
+/// A page's footer (its hints are filled once).
 #[derive(Component)]
-pub struct Footer;
+pub struct Footer(pub super::Page);
 
-fn footer_marker() -> impl Bundle {
+pub(super) fn footer_marker(page: super::Page) -> impl Bundle {
     (
-        Footer,
+        Footer(page),
         Node {
             position_type: PositionType::Absolute,
             left: px(48),
@@ -375,7 +314,7 @@ fn ghost_hint(fonts: &UiFonts, keys: &[&str], label: &str) -> impl Bundle {
 pub fn refresh(
     mut commands: Commands,
     mut sections: Query<(Entity, &Section, &mut SectionKey)>,
-    footers: Query<(Entity, Option<&Children>), With<Footer>>,
+    footers: Query<(Entity, &Footer, Option<&Children>)>,
     fonts: Res<UiFonts>,
     images: Res<UiImages>,
     halo: Option<Res<HaloImages>>,
@@ -386,8 +325,12 @@ pub fn refresh(
     state: Res<State<AppState>>,
     matches: Query<&MatchState>,
     (death, me, gun): (Option<Res<DeathState>>, Query<&Vitals, With<Controlled>>, Option<Res<GunPreview>>),
+    (inv, screens): (Option<Res<super::inv_images::InvImages>>, Res<crate::screens::Screens>),
 ) {
     let Some(halo) = halo else { return };
+    let empty = super::inv_images::InvImages::default();
+    let inv = inv.as_deref().unwrap_or(&empty);
+    let page = if screens.top() == Some(Screen::GunEdit) { super::Page::GunEdit } else { super::Page::Inventory };
     let ctx = ScreenCtx::new(&data, state.get(), &matches, death.as_deref());
     let respawn = death.filter(|_| ctx.dead).map(|d| {
         let left = me.iter().next().map_or(f32::MAX, crate::death::respawn_left);
@@ -407,6 +350,8 @@ pub fn refresh(
         warned,
         model: gun.as_deref().filter(|g| g.live()),
         has_model: gun.as_deref().is_some_and(|g| g.has_model),
+        inv,
+        page,
     };
     for (e, s, mut key) in &mut sections {
         let k = v.key(*s);
@@ -417,17 +362,23 @@ pub fn refresh(
         commands.entity(e).despawn_related::<Children>();
         commands.entity(e).with_children(|p| v.build(*s, p));
     }
-    for (e, kids) in &footers {
+    for (e, footer, kids) in &footers {
         if kids.is_none_or(|k| k.is_empty()) {
             let simple = edit.draft.fixed.is_some();
-            commands.entity(e).with_children(|f| {
-                f.spawn(ghost_hint(&fonts, &["Q", "E"], "SWITCH COLUMN"));
-                f.spawn(ghost_hint(&fonts, &["1", "2", "3"], "PRESET"));
-                f.spawn(ghost_hint(&fonts, &["R"], "RESET SLOT"));
-                if simple {
+            commands.entity(e).with_children(|f| match footer.0 {
+                super::Page::Inventory => {
+                    f.spawn(ghost_hint(&fonts, &["Q", "E"], "SWITCH COLUMN"));
+                    f.spawn(ghost_hint(&fonts, &["1", "2", "3"], "KIT"));
                     f.spawn(ghost_hint(&fonts, &["ENTER"], "PICK"));
-                } else {
-                    f.spawn(ghost_hint(&fonts, &["LMB"], "DRAG TO REORDER MAGS"));
+                    if !simple {
+                        f.spawn(ghost_hint(&fonts, &["LMB"], "DRAG TO REORDER MAGS"));
+                    }
+                }
+                super::Page::GunEdit => {
+                    f.spawn(ghost_hint(&fonts, &["Q", "E"], "SWITCH COLUMN"));
+                    f.spawn(ghost_hint(&fonts, &["R"], "RESET SLOT"));
+                    f.spawn(ghost_hint(&fonts, &["LMB"], "DRAG TO TURN THE GUN"));
+                    f.spawn(ghost_hint(&fonts, &["ESC"], "BACK TO THE INVENTORY"));
                 }
             });
         }
@@ -555,7 +506,8 @@ impl View<'_> {
     fn top_bar(&self, p: &mut ChildSpawnerCommands) {
         let f = self.fonts;
         let d = &self.edit.draft;
-        p.spawn(f.role(TextRole::ScreenTitle, "LOADOUT"));
+        p.spawn(f.role(TextRole::ScreenTitle, "INVENTORY"));
+        p.spawn(f.text("KIT", Face::Display, 700, 12.0, TEXT_LOW, 0.18));
         // A variant's own loadout (SKYSHOT): no presets, no points; only its free slots are picked.
         if let Some(v) = self.ctx.variant {
             let picks: Vec<&str> = d.locked.iter().flatten().map(|c| c.label()).collect();
@@ -664,195 +616,6 @@ impl View<'_> {
         if !enabled {
             confirm.insert(Disabled);
         }
-    }
-
-    fn agents(&self, p: &mut ChildSpawnerCommands) {
-        let f = self.fonts;
-        let agents = &self.ui.agents;
-        let sel = self.ui.agent(&self.edit.draft.agent).map_or(0, |(i, _)| i);
-        p.spawn((
-            Node {
-                justify_content: JustifyContent::SpaceBetween,
-                align_items: AlignItems::Baseline,
-                margin: UiRect::bottom(px(10)),
-                ..default()
-            },
-            children![
-                f.role(TextRole::H2, "AGENT"),
-                f.role(TextRole::Micro, format!("{} OF {} · ABILITIES NOT IN THIS BUILD", sel + 1, agents.len())),
-            ],
-        ));
-        for (i, a) in agents.iter().enumerate() {
-            let on = i == sel;
-            let accent = match a.accent {
-                Accent::Teal => AGENT_KESTREL,
-                Accent::Coral => AGENT_SOLACE,
-            };
-            let looks = Looks::new(
-                Look::new(BG1, STROKE_MID, TEXT_HI),
-                Look::new(BG1, STROKE_HI, TEXT_HI),
-                Look::new(BG1, TEAL, TEXT_HI),
-            );
-            let portrait = match a.portrait.as_str() {
-                "solace_portrait.jpg" => self.images.art(Art::SolacePortrait),
-                _ => self.images.art(Art::KestrelPortrait),
-            };
-            let shadow = if on {
-                BoxShadow(vec![ShadowStyle {
-                    color: hexa(0x00DACE, 0.18),
-                    x_offset: px(0),
-                    y_offset: px(0),
-                    spread_radius: px(0),
-                    // Bevy's blur reads about twice as wide as CSS's for the same radius.
-                    blur_radius: px(12),
-                }])
-            } else {
-                BoxShadow(vec![])
-            };
-            p.spawn((
-                Button,
-                Act::Agent(i),
-                Focusable,
-                Node {
-                    height: px(150),
-                    margin: UiRect::bottom(px(10)),
-                    border: UiRect::all(px(if on { 2.0 } else { 1.0 })),
-                    overflow: Overflow::clip(),
-                    ..default()
-                },
-                BackgroundColor(BG1),
-                BorderColor::all(if on { TEAL } else { STROKE_MID }),
-                looks,
-                Active(on),
-                shadow,
-            ))
-            .with_children(|c| {
-                c.spawn((
-                    ImageNode::new(portrait),
-                    Node {
-                        position_type: PositionType::Absolute,
-                        right: px(-20),
-                        top: px(-10),
-                        width: px(200),
-                        height: px(200),
-                        ..default()
-                    },
-                ));
-                c.spawn((
-                    Node {
-                        position_type: PositionType::Absolute,
-                        left: px(0),
-                        right: px(0),
-                        top: px(0),
-                        bottom: px(0),
-                        ..default()
-                    },
-                    BackgroundGradient::from(
-                        LinearGradient::to_right(vec![
-                            ColorStop::new(BG1, percent(38)),
-                            ColorStop::new(BG1.with_alpha(0.0), percent(75)),
-                        ])
-                        .in_color_space(InterpolationColorSpace::Srgba),
-                    ),
-                ));
-                c.spawn((
-                    Node {
-                        position_type: PositionType::Absolute,
-                        left: px(18),
-                        top: px(18),
-                        flex_direction: FlexDirection::Column,
-                        ..default()
-                    },
-                    children![
-                        f.role_color(TextRole::AgentL, &a.name, if on { TEXT_HI } else { TEXT_MID }),
-                        (
-                            f.role_color(TextRole::Subtitle, &a.role, accent),
-                            Node { margin: UiRect::top(px(2)), ..default() }
-                        ),
-                    ],
-                ));
-                c.spawn(Node {
-                    position_type: PositionType::Absolute,
-                    left: px(18),
-                    bottom: px(16),
-                    column_gap: px(6),
-                    ..default()
-                })
-                .with_children(|strip| {
-                    for ab in &a.abilities {
-                        strip.spawn((
-                            Node {
-                                width: px(34),
-                                height: px(34),
-                                align_items: AlignItems::Center,
-                                justify_content: JustifyContent::Center,
-                                border: UiRect::all(px(1)),
-                                ..default()
-                            },
-                            BackgroundColor(K50),
-                            BorderColor::all(STROKE_MID),
-                            children![icon(self.images, ability_icon(&ab.icon), 22.0, TEXT_HI)],
-                        ));
-                    }
-                });
-                if on {
-                    c.spawn((
-                        Node { position_type: PositionType::Absolute, right: px(10), top: px(10), ..default() },
-                        children![tag(f, "SELECTED", TEAL, false)],
-                    ));
-                }
-            });
-        }
-        // Abilities of the selected agent.
-        let Some(a) = agents.get(sel) else { return };
-        p.spawn(panel(Node {
-            padding: UiRect::axes(px(16), px(14)),
-            flex_direction: FlexDirection::Column,
-            ..default()
-        }))
-        .with_children(|list| {
-            let n = a.abilities.len();
-            for (i, ab) in a.abilities.iter().enumerate() {
-                list.spawn((
-                    Node {
-                        column_gap: px(10),
-                        padding: UiRect::vertical(px(8)),
-                        border: UiRect::bottom(px(if i + 1 < n { 1.0 } else { 0.0 })),
-                        ..default()
-                    },
-                    BorderColor::all(STROKE),
-                ))
-                .with_children(|row| {
-                    row.spawn((
-                        Node {
-                            width: px(40),
-                            height: px(40),
-                            flex_shrink: 0.0,
-                            align_items: AlignItems::Center,
-                            justify_content: JustifyContent::Center,
-                            border: UiRect::all(px(1)),
-                            ..default()
-                        },
-                        BorderColor::all(STROKE_MID),
-                        children![icon(self.images, ability_icon(&ab.icon), 26.0, TEXT_HI)],
-                    ));
-                    row.spawn(Node { flex_direction: FlexDirection::Column, flex_grow: 1.0, ..default() })
-                        .with_children(|t| {
-                            t.spawn((
-                                Node { align_items: AlignItems::Baseline, column_gap: px(5), ..default() },
-                                children![
-                                    f.role(TextRole::AbilityTitle, format!("{} · {}", ab.key, ab.name)),
-                                    f.role(TextRole::Micro, &ab.meta),
-                                ],
-                            ));
-                            t.spawn((
-                                f.role(TextRole::Desc, &ab.text),
-                                Node { margin: UiRect::top(px(1)), ..default() },
-                            ));
-                        });
-                });
-            }
-        });
     }
 
     /// A melee-only frame's tab where the gun tabs go: its claw, and that it carries no guns.
@@ -1274,13 +1037,18 @@ impl View<'_> {
                 ],
             ));
         });
-        p.spawn(Node { height: px(76), margin: UiRect::top(px(8)), column_gap: px(6), ..default() }).with_children(
-            |row| {
-                for i in 0..MAX_MAGS {
-                    self.mag_card(row, i, true);
-                }
-            },
-        );
+        p.spawn(Node {
+            margin: UiRect::top(px(8)),
+            column_gap: px(6),
+            row_gap: px(6),
+            flex_wrap: FlexWrap::Wrap,
+            ..default()
+        })
+        .with_children(|row| {
+            for i in 0..MAX_MAGS {
+                self.mag_card(row, i, true);
+            }
+        });
     }
 
     /// One magazine card (`live` = clickable; the drag ghost is a copy).
@@ -1293,11 +1061,10 @@ impl View<'_> {
         let target = live && drag.is_some_and(|g| g.over == Some(i) && g.from != i);
         let flashing = live && self.st.flash.get(i).is_some_and(|t| *t > 0.0);
         let mut node = card_node();
-        if !live {
-            node.width = px(140.33);
-            node.flex_grow = 0.0;
-            node.flex_basis = Val::Auto;
-        }
+        // Three to a row in the INVENTORY's middle column.
+        node.width = px(193.0);
+        node.flex_grow = 0.0;
+        node.flex_basis = Val::Auto;
         if i < len {
             let ammo = d.mags[i];
             if target {
@@ -1554,7 +1321,7 @@ impl View<'_> {
         let top_tier = halo.tier_range().map_or(2, |(_, hi)| hi);
         let accent = tier_color(top_tier);
         // header
-        p.spawn(col_header(f, "HALO ARMOR", "ANY AGENT CAN WEAR IT", TextRole::H2, 10.0));
+        p.spawn(col_header(f, "HALO", "ANY FRAME CAN WEAR IT", TextRole::H2, 10.0));
         // cores
         p.spawn(Node { column_gap: px(6), ..default() }).with_children(|row| {
             for core in [Core::Bulwark, Core::Mender, Core::Volt, Core::Phase] {
@@ -1777,33 +1544,12 @@ impl View<'_> {
             });
         });
         self.result(p, &halo, &armor);
-        // what others see
+        // What others see (the HALO port shows the weight class): the always-on layer in one line.
         let see = text::what_others_see(self.ui, &halo, &armor);
-        p.spawn(panel(Node {
-            margin: UiRect::top(px(12)),
-            padding: UiRect::axes(px(18), px(14)),
-            flex_direction: FlexDirection::Column,
-            ..default()
-        }))
-        .with_children(|w| {
-            w.spawn(col_header(f, "WHAT OTHERS SEE", "READABILITY LAYERS", TextRole::H2Small, 6.0));
-            w.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(7), ..default() }).with_children(|g| {
-                for (k, line) in ["ALWAYS", "ON HIT", "ON SCAN"].iter().zip(see) {
-                    // One 16 px line per row (fixed, so text measuring cannot stretch it); the 12 px label sits
-                    // 1 px lower so it shares the 13 px line's baseline.
-                    g.spawn((
-                        Node { height: px(16), ..default() },
-                        children![
-                            (
-                                f.text(*k, Face::Display, 600, 12.0, TEXT_MID, 0.14),
-                                Node { width: px(86), flex_shrink: 0.0, margin: UiRect::top(px(1)), ..default() },
-                            ),
-                            (f.text(line, Face::Body, 400, 13.0, TEXT, 0.0), TextLayout::no_wrap()),
-                        ],
-                    ));
-                }
-            });
-        });
+        p.spawn((
+            f.role(TextRole::Micro, format!("OTHERS ALWAYS SEE: {}", see[0].to_uppercase())),
+            Node { margin: UiRect::top(px(8)), ..default() },
+        ));
     }
 
     pub(super) fn result(
@@ -2061,7 +1807,7 @@ fn wheel_glyph(p: &mut ChildSpawnerCommands, images: &UiImages, slot: usize, lit
     });
 }
 
-fn silhouette(weapon: &str) -> Option<Icon> {
+pub(super) fn silhouette(weapon: &str) -> Option<Icon> {
     match weapon {
         "ar7_mako" => Some(Icon::Mako),
         "vk50_warden" => Some(Icon::Warden),
@@ -2072,10 +1818,6 @@ fn silhouette(weapon: &str) -> Option<Icon> {
 
 fn icon_by_name(name: &str) -> Icon {
     Icon::ALL.iter().copied().find(|i| i.file() == name).unwrap_or(Icon::Mako)
-}
-
-fn ability_icon(name: &str) -> Icon {
-    icon_by_name(name)
 }
 
 /// What a melee-only frame's preview says (SCRAP CLAW, DIRECTION_LOG 34).

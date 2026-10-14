@@ -515,6 +515,22 @@ pub fn target(
     }
 }
 
+/// How far target `t` is from `eye` along `dir` (where the view ray meets the door, or the pick-up's distance): what
+/// another kind of target (loot: [`crate::inventory::world::loot_target`]) is weighed against.
+pub fn target_distance(
+    spec: &InteractFile,
+    t: Target,
+    doors: &[(&DoorSpec, DoorState)],
+    items: &[GroundItem],
+    eye: Vec3,
+    dir: Vec3,
+) -> Option<f32> {
+    match t {
+        Target::Door(i) => doors.get(i).and_then(|(d, s)| d.ray(s.angle_deg, eye, dir, spec.reach_m)),
+        Target::Pickup(id, _) => items.iter().find(|it| it.id == id).and_then(|it| in_reach(spec, it, eye, dir)),
+    }
+}
+
 /// The HUD's prompt for a target ("Open door", "Close door", "Raise door", "Pick up knife", "Pick up UNIT R1-E10 KEY",
 /// "Locked: UNIT R1-E10 KEY"), without the key it is bound to. `keys` (a bit per `loot.ron` key) are the player's;
 /// `names` the keys `loot.ron` defines.
