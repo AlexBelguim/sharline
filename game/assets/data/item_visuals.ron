@@ -67,8 +67,15 @@
     core_sockets: Some((empty: "ui/items/core_socket_empty.png", full: "ui/items/core_socket_full.png")),
     key: Some((model: Some("models/items/keys/key_fob.glb"), icon: "ui/items/key_fob.png", cells: (1, 1), centre: 0.0077)),
     rigs: {
+        "rig_sling": (model: Some("models/items/gear/rig_sling.glb"), icon: "ui/items/rig_sling.png", cells: (2, 2), centre: 0.0556),
+        "rig_patrol": (model: Some("models/items/gear/rig_patrol.glb"), icon: "ui/items/rig_patrol.png", cells: (3, 2), centre: 0.0736),
+        "rig_assault": (model: Some("models/items/gear/rig_assault.glb"), icon: "ui/items/rig_assault.png", cells: (3, 3), centre: 0.1416),
     },
     bags: {
+        "bag_satchel": (model: Some("models/items/gear/bag_satchel.glb"), icon: "ui/items/bag_satchel.png", cells: (2, 3), centre: 0.1242),
+        "bag_daypack": (model: Some("models/items/gear/bag_daypack.glb"), icon: "ui/items/bag_daypack.png", cells: (3, 3), centre: 0.2298),
+        "bag_field": (model: Some("models/items/gear/bag_field.glb"), icon: "ui/items/bag_field.png", cells: (4, 4), centre: 0.2902),
+        "bag_hauler": (model: Some("models/items/gear/bag_hauler.glb"), icon: "ui/items/bag_hauler.png", cells: (4, 5), centre: 0.3979),
     },
     guns: {
         "ar7_mako": (model: "models/weapons/mako/mako_base.glb", icon: "ui/items/ar7_mako.png", icon_no_mag: "ui/items/ar7_mako_nomag.png", cells: (5, 2)),
@@ -139,13 +146,6 @@
         "comp_9mm_t3": (model: Some("models/weapons/muzzle/ATT_comp_9mm_t3.glb"), icon: "ui/items/comp_9mm_t3.png", cells: (1, 1)),
     },
     pending: [
-        "rig:rig_sling",
-        "rig:rig_patrol",
-        "rig:rig_assault",
-        "bag:bag_satchel",
-        "bag:bag_daypack",
-        "bag:bag_field",
-        "bag:bag_hauler",
         "gun:sk9_skink",
         "gun:gl6_bullfrog",
         "part:skink_mag_40",

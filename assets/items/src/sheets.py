@@ -60,6 +60,25 @@ def icons(jobs, out, width=1500, scale=2):
     print("wrote", out, sheet.size)
 
 
+def glb_tris(path):
+    """Triangles in a GLB (its indexed primitives)."""
+    import struct
+    try:
+        data = open(path, "rb").read()
+    except OSError:
+        return None
+    if data[:4] != b"glTF":
+        return None
+    n = struct.unpack_from("<I", data, 12)[0]
+    js = json.loads(data[20:20 + n])
+    t = 0
+    for mesh in js.get("meshes", []):
+        for prim in mesh.get("primitives", []):
+            if "indices" in prim:
+                t += js["accessors"][prim["indices"]]["count"] // 3
+    return t
+
+
 def models(jobs, out, cols=6):
     jobs = [j for j in jobs if j.get("mode") == "review" and os.path.isfile(j["out"])]
     tile = 360
@@ -73,7 +92,7 @@ def models(jobs, out, cols=6):
         im = Image.open(j["out"]).convert("RGB").resize((tile, tile), Image.LANCZOS)
         sheet.paste(im, (c * tile, r * (tile + label_h)))
         label = j["id"].split(":", 1)[-1].replace(":", " ")
-        tris = j.get("tris")
+        tris = j.get("tris") or glb_tris(j["model"])
         if tris:
             label += f"  ({tris} tris)"
         d.text((c * tile + 8, r * (tile + label_h) + tile + 4), label, fill=TEXT, font=f)

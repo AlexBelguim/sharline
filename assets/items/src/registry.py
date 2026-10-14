@@ -184,8 +184,9 @@ AMMO_BAND = {
 HALO_CORE = dict(model="models/items/halo/halo_core.glb", pose=(0, 0, 0))
 CORE_SOCKETS = dict(empty="ui/items/core_socket_empty.png", full="ui/items/core_socket_full.png")
 KEY = dict(model="models/items/keys/key_fob.glb", pose=(-40, -58, 0))
-RIGS = {i: dict(model=f"models/items/gear/{i}.glb", pose=None) for i in RIG_CELLS}
-BAGS = {i: dict(model=f"models/items/gear/{i}.glb", pose=None) for i in BAG_CELLS}
+# Bags stand: turned so their front faces the icon camera. Rigs lie on their backs: stood back up for the icon.
+RIGS = {i: dict(model=f"models/items/gear/{i}.glb", pose=(90, 0, -55)) for i in RIG_CELLS}
+BAGS = {i: dict(model=f"models/items/gear/{i}.glb", pose=(0, 0, -55)) for i in BAG_CELLS}
 
 
 def glb_centre(rel):
@@ -294,6 +295,8 @@ def jobs(only=None, review=False, raw_dir=RAW_DEFAULT):
             pose = spec.get("icon_pose", spec["pose"])
             out.append(_job(f"throw:{kind}", model, THROW_CELLS[kind], icon_path("throw_" + kind.lower()), raw_dir,
                             pose, review, hide=spec.get("ground_hide")))
+        if review:
+            out.append(_job("launched:40mm round", LAUNCHED_ROUND, (1, 1), "ui/items/_40mm.png", raw_dir, None, True))
     if want("halo"):
         out.append(_job("halo_core", HALO_CORE["model"], HALO_CORE_CELLS, icon_path("halo_core"), raw_dir,
                         HALO_CORE["pose"], review))
