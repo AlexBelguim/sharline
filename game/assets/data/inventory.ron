@@ -79,7 +79,8 @@
         Emp: (size: (1, 1), stack: 2),
         Gas: (size: (1, 1), stack: 2),
     },
-    halo: (2, 2),
+    // The HALO CORE (DIRECTION_LOG 41): socketed in the halo's body parts (armor.ron sockets).
+    core: (size: (1, 1), stack: 16),
     key: (1, 1),
     rigs: [
         (id: "rig_sling", name: "SLING RIG", size: (2, 2), mags: 3, med: 3, throw: 2),
@@ -150,6 +151,8 @@
         load_round_s: 0.3,
         unload_round_s: 0.15,
         fit_part_s: 1.0,
+        // Socketing a HALO CORE in a body part (DIRECTION_LOG 41).
+        socket_core_s: 0.5,
         open_move_mult: 0.6,
         disconnect_grace_s: 60.0,
     ),
@@ -171,8 +174,7 @@
         (item: Throw(Smoke), count: 2),
         (item: Throw(Molotov), count: 1),
         (item: Throw(Knife), count: 2),
-        (item: Halo("arm_mender_scout"), count: 1),
-        (item: Halo("arm_phase_runner"), count: 1),
+        (item: Core, count: 8),
         (item: Rig("rig_sling"), count: 1),
         (item: Bag("bag_satchel"), count: 1),
     ],

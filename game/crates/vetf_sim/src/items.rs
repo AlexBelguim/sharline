@@ -406,7 +406,7 @@ mod tests {
     #[test]
     fn whole_body_items_treat_every_region_or_arc() {
         let d = GameData::embedded();
-        let armor = d.armor.resolve_id("arm_bulwark_vanguard").unwrap();
+        let armor = crate::data::legacy::halo(&d, "arm_bulwark_vanguard");
         let spec = HaloSpec::from_armor(&armor);
         let mut halo = HaloState::full(&spec);
         let mut hp = Health::new(d.armor.zone_hp);
@@ -429,7 +429,7 @@ mod tests {
     #[test]
     fn region_items_treat_one_region() {
         let d = GameData::embedded();
-        let armor = d.armor.resolve_id("arm_bulwark_vanguard").unwrap();
+        let armor = crate::data::legacy::halo(&d, "arm_bulwark_vanguard");
         let spec = HaloSpec::from_armor(&armor);
         let mut halo = HaloState::full(&spec);
         let mut hp = Health::new(d.armor.zone_hp);

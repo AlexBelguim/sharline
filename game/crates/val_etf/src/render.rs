@@ -1249,7 +1249,7 @@ mod tests {
         // a respawn with NO HALO (DIRECTION_LOG 18): nothing over the head, not four dark arcs
         let mut none = vetf_sim::player::Loadout::default_for(&data, vetf_sim::data::Mode::Tdm);
         none.halo.tiers = ZoneTable::splat(0);
-        none.halo.core = None;
+        none.halo.cores = ZoneTable::splat(0);
         none.weight = WeightClass::None;
         app.world_mut().entity_mut(player).insert(PlayerLoadout(none));
         app.update();

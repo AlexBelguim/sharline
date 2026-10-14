@@ -5,7 +5,7 @@
 //! the bullet that breaks it carries its leftover on to HP. Runs on the host only. The Mako (pen 1.0) is
 //! checked against `design/systems/tools/slice_data.py` in the tests.
 
-use crate::data::{AmmoSpec, ArmorStats, BleedSpec, Core, RegenSpec, SpillToTorso, WeaponSpec};
+use crate::data::{AmmoSpec, ArmorStats, BleedSpec, RegenSpec, SpillToTorso, WeaponSpec};
 use crate::zone::{Zone, ZoneSet, ZoneTable};
 use serde::{Deserialize, Serialize};
 
@@ -173,11 +173,12 @@ impl Health {
 
 // ---------------------------------------------------------------------------------------------- halo
 
-/// Static description of the halo a player wears (resolved from an armor preset): one core type and
-/// one arc per zone, each with its own tier and shield capacity.
+/// Static description of the halo a player wears (DIRECTION_LOG 41): the cores socketed in each body part, and the
+/// tier and shield capacity they give each arc. Replicated with the loadout: what a SCAN reads
+/// ([`crate::player::Loadout::halo_readout`]).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct HaloSpec {
-    pub core: Option<Core>,
+    pub cores: ZoneTable<u8>,
     pub tiers: ZoneTable<u8>,
     pub capacity: ZoneTable<f32>,
     pub regen: Option<RegenSpec>,
@@ -185,14 +186,14 @@ pub struct HaloSpec {
 
 impl HaloSpec {
     pub const NONE: HaloSpec = HaloSpec {
-        core: None,
+        cores: ZoneTable { head: 0, torso: 0, arms: 0, legs: 0 },
         tiers: ZoneTable { head: 0, torso: 0, arms: 0, legs: 0 },
         capacity: ZoneTable { head: 0.0, torso: 0.0, arms: 0.0, legs: 0.0 },
         regen: None,
     };
 
     pub fn from_armor(a: &ArmorStats) -> Self {
-        Self { core: a.core, tiers: a.tiers, capacity: a.arc_capacity, regen: a.regen() }
+        Self { cores: a.cores, tiers: a.tiers, capacity: a.arc_capacity, regen: a.regen() }
     }
 
     pub fn coverage(&self) -> ZoneSet {
@@ -462,7 +463,7 @@ mod tests {
     fn shots_to_kill(d: &GameData, weapon: &str, ammo: &AmmoSpec, armor: &str, zone: Zone, range: f32) -> u32 {
         let w = &design_mako(d);
         assert_eq!(weapon, "ar7_mako", "the oracle covers the design's Mako");
-        let spec = HaloSpec::from_armor(&d.armor.resolve_id(armor).unwrap());
+        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(d, armor));
         let mut halo = HaloState::full(&spec);
         let mut hp = Health::new(d.armor.zone_hp);
         for n in 1..400 {
@@ -535,13 +536,13 @@ mod tests {
         let w = &design_mako(&d);
         let std = ammo(&d, "ar7_mako", AmmoKind::Standard, 1);
         // Phase Runner: T1 torso arc, 35 shield.
-        let spec = HaloSpec::from_armor(&d.armor.resolve_id("arm_phase_runner").unwrap());
+        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_phase_runner"));
         let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
         let r = hit(&d, w, &std, Zone::Torso, &spec, &mut halo, &mut hp);
         assert!(r.shield_broke && (r.absorbed - 35.0).abs() < 1e-4);
         assert!((hp.hp.torso - (120.0 - 2.0)).abs() < 1e-4, "37 - 35 = 2 carries on: {}", hp.hp.torso);
         // a T2 arc (Mender Scout, 60) holds a whole bullet: no HP damage at all
-        let spec = HaloSpec::from_armor(&d.armor.resolve_id("arm_mender_scout").unwrap());
+        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_mender_scout"));
         let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
         let r = hit(&d, w, &std, Zone::Torso, &spec, &mut halo, &mut hp);
         assert_eq!(r.to_hp, 0.0);
@@ -554,7 +555,7 @@ mod tests {
         let d = GameData::embedded();
         let w = &design_mako(&d);
         let ap = ammo(&d, "ar7_mako", AmmoKind::ArmorPiercing, 3);
-        let spec = HaloSpec::from_armor(&d.armor.resolve_id("arm_phase_runner").unwrap());
+        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_phase_runner"));
         let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
         let r = hit(&d, w, &ap, Zone::Torso, &spec, &mut halo, &mut hp);
         let dmg = 37.0 * ap.damage_mult;
@@ -586,7 +587,7 @@ mod tests {
     fn shield_regen_waits_then_refills() {
         let d = GameData::embedded();
         let std = ammo(&d, "ar7_mako", AmmoKind::Standard, 1);
-        let spec = HaloSpec::from_armor(&d.armor.resolve_id("arm_mender_scout").unwrap());
+        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_mender_scout"));
         let r = spec.regen.unwrap();
         let mut halo = HaloState::full(&spec);
         let a = halo.absorb(&spec, Zone::Head, 30.0, &std, NEVER);
@@ -609,7 +610,7 @@ mod tests {
     fn uncovered_zone_takes_everything() {
         let d = GameData::embedded();
         let std = ammo(&d, "ar7_mako", AmmoKind::Standard, 1);
-        let spec = HaloSpec::from_armor(&d.armor.resolve_id("arm_phase_runner").unwrap());
+        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_phase_runner"));
         let mut halo = HaloState::full(&spec);
         let a = halo.absorb(&spec, Zone::Head, 50.0, &std, NEVER);
         assert_eq!(a.to_hp, 50.0);
@@ -621,12 +622,12 @@ mod tests {
     fn smg_standard_vs_arc_tiers() {
         let d = GameData::embedded();
         let smg = class_ammo(&d, WeaponClass::Smg, AmmoKind::Standard, 1);
-        let t1 = HaloSpec::from_armor(&d.armor.resolve_id("arm_phase_runner").unwrap());
+        let t1 = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_phase_runner"));
         let mut h = HaloState::full(&t1);
         let a = h.absorb(&t1, Zone::Torso, 20.0, &smg, NEVER);
         assert!((a.absorbed - 20.0 * smg.pen[0]).abs() < 1e-4 && a.absorbed >= 20.0);
         assert_eq!(a.to_hp, 0.0);
-        let t2 = HaloSpec::from_armor(&d.armor.resolve_id("arm_mender_scout").unwrap());
+        let t2 = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_mender_scout"));
         let mut h = HaloState::full(&t2);
         assert!(h.absorb(&t2, Zone::Torso, 20.0, &smg, NEVER).absorbed <= 20.0);
     }
@@ -637,7 +638,7 @@ mod tests {
         let d = GameData::embedded();
         let w = d.weapon("ar7_mako").unwrap();
         let ammo = &ammo(&d, "ar7_mako", AmmoKind::Standard, 1);
-        let spec = HaloSpec::from_armor(&d.armor.resolve_id("arm_bulwark_vanguard").unwrap());
+        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_bulwark_vanguard"));
         let mut halo = HaloState::full(&spec);
         let mut hp = Health::new(d.armor.zone_hp);
         let mut broke = false;
@@ -656,7 +657,7 @@ mod tests {
         let d = GameData::embedded();
         let spill = &d.weapons.spill_to_torso;
         let shots_to_break = |w: &WeaponSpec, a: &AmmoSpec| {
-            let spec = HaloSpec::from_armor(&d.armor.resolve_id("arm_bulwark_vanguard").unwrap());
+            let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_bulwark_vanguard"));
             let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
             (1..50)
                 .find(|_| resolve_hit(w, a, 10.0, Zone::Torso, spill, &spec, &mut halo, &mut hp, NEVER).shield_broke)
@@ -687,7 +688,7 @@ mod tests {
         let w = d.weapon("ar7_mako").unwrap();
         let shr = ammo(&d, "ar7_mako", AmmoKind::Shrapnel, 3);
         let bleed = shr.bleed.unwrap();
-        let spec = HaloSpec::from_armor(&d.armor.resolve_id("arm_bulwark_vanguard").unwrap());
+        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_bulwark_vanguard"));
         let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
         // a roll above the chance: the shield takes it, no bleed
         let r = resolve_hit(w, &shr, 10.0, Zone::Torso, &d.weapons.spill_to_torso, &spec, &mut halo, &mut hp, 0.99);
@@ -721,7 +722,7 @@ mod tests {
         let d = GameData::embedded();
         let w = d.weapon("bk12_bison").unwrap();
         let std = ammo(&d, "bk12_bison", AmmoKind::Standard, 1);
-        let spec = HaloSpec::from_armor(&d.armor.resolve_id("arm_mender_scout").unwrap());
+        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_mender_scout"));
         let landed = |zone, range_m| PelletLanded::open(zone, range_m, NEVER);
         let pellets =
             [landed(Zone::Torso, 9.0), landed(Zone::Torso, 9.0), landed(Zone::Head, 9.0), landed(Zone::Legs, 9.0)];
@@ -771,7 +772,7 @@ mod tests {
         let (mut halo, mut hp) = (HaloState::full(&bare), Health::new(d.armor.zone_hp));
         let walled = resolve_pellets(w, &std, &[through], spill, &bare, &mut halo, &mut hp);
         assert!((walled.raw - full.raw * 0.6).abs() < 1e-3 && (walled.to_hp - full.to_hp * 0.6).abs() < 1e-3);
-        let spec = HaloSpec::from_armor(&d.armor.resolve_id("arm_mender_scout").unwrap());
+        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_mender_scout"));
         let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
         let shielded = resolve_pellets(w, &std, &[through], spill, &spec, &mut halo, &mut hp);
         assert!((shielded.absorbed + shielded.to_hp - full.raw * 0.6).abs() < 1e-3, "{shielded:?}");

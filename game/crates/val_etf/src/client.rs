@@ -503,6 +503,16 @@ fn gather_input(
         control.ability = false;
         // The click on RESUME (or on a screen's CONFIRM) is still down when play resumes: not a shot.
         control.mouse_block = true;
+        // The inventory open over a looting match (design/systems/INVENTORY.md section 9): the player walks (the WALK
+        // pace, slower and silent) and does nothing else.
+        let inventory_only = !screens.is_empty() && screens.iter().all(|s| *s == crate::screens::Screen::Inventory);
+        if inventory_only && !control.paused && !editing && !in_ship {
+            let held = |a: Action| kb.pressed(a, &input);
+            let axis = |neg: Action, pos: Action| (held(pos) as i32 - held(neg) as i32) as f32;
+            control.movement =
+                Vec2::new(axis(Action::MoveLeft, Action::MoveRight), axis(Action::MoveBack, Action::MoveForward));
+            control.held = Buttons::WALK;
+        }
         return;
     }
     let me = me.iter().next();

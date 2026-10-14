@@ -302,10 +302,10 @@ impl View<'_> {
         let armor = self.data.armor.resolve_halo(&halo);
         let (name, sub) = match d.armor_tier() {
             Some(0) => ("NO HALO".to_string(), "NO SHIELD · NOTHING TO READ".to_string()),
-            Some(t) => (format!("TIER {t}"), text::armor_pick_arcs(&halo.tiers).to_uppercase()),
-            None => (text::halo_name(&halo), text::arcs_line(&halo.tiers).to_uppercase()),
+            Some(t) => (format!("TIER {t}"), text::armor_pick_arcs(&armor.tiers).to_uppercase()),
+            None => (text::halo_name(&halo, &self.data.armor), text::arcs_line(&armor.tiers).to_uppercase()),
         };
-        let top = halo.tier_range().map_or(0, |(_, hi)| hi);
+        let top = halo.tier_range(&self.data.armor).map_or(0, |(_, hi)| hi);
         stage
             .spawn((
                 abs_node(408.0, 12.0, 168.0, 118.0),
@@ -320,9 +320,8 @@ impl View<'_> {
                 b.spawn(Node { position_type: PositionType::Absolute, left: px(8), top: px(28), ..default() })
                     .with_children(|w| {
                         let look = HaloLook {
-                            core: halo.core,
-                            tiers: halo.tiers,
-                            colors: halo.tiers.map(|_, t| tier_color(*t)),
+                            tiers: armor.tiers,
+                            colors: armor.tiers.map(|_, t| tier_color(*t)),
                             weight: armor.weight_class,
                             cells: armor.power_cells,
                             accent: tier_color(top),

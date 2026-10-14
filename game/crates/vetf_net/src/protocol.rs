@@ -443,16 +443,16 @@ impl LoadoutChoice {
 
     /// This loadout as team deathmatch and free-for-all take it (`rules.ron` `deathmatch_loadout`, see
     /// [`vetf_sim::data::RulesFile::fixed_loadout`]): the armor tier its halo makes
-    /// ([`DeathmatchLoadout::tier_for`]) on the one halo core, and the mode's count of magazines, all with
+    /// ([`DeathmatchLoadout::tier_for`]) in whole tiers of HALO CORES, and the mode's count of magazines, all with
     /// slot 1's ammo. Without such rules (the gun range) it is taken as it is. The host and the Loadout screen
     /// both shape a loadout this way, so a loadout saved by an older build still opens (as its nearest picks),
     /// and a client never gets more than the picks it pays for (another core, a mix of ammo, extra
     /// magazines).
-    pub fn shaped(&self, fixed: Option<&DeathmatchLoadout>) -> LoadoutChoice {
+    pub fn shaped(&self, fixed: Option<&DeathmatchLoadout>, armor: &vetf_sim::data::ArmorFile) -> LoadoutChoice {
         let Some(kit) = fixed else { return self.clone() };
         LoadoutChoice {
             mags: vec![self.ammo(); kit.mags as usize],
-            halo: HaloChoice::of_tier(kit, kit.tier_for(self.halo.tiers)),
+            halo: HaloChoice::of_tier(kit, kit.tier_for(self.halo.tiers(armor)), armor),
             ..self.clone()
         }
     }
@@ -460,7 +460,7 @@ impl LoadoutChoice {
     /// This loadout as `mode` takes it (see [`LoadoutChoice::shaped`]), with only the weapon slots the mode carries
     /// (`rules.ron` `weapon_slots`: team deathmatch and free-for-all no PRIMARY 2).
     pub fn for_mode(&self, data: &vetf_sim::GameData, mode: MatchMode) -> LoadoutChoice {
-        let mut c = self.shaped(data.rules.fixed_loadout(mode));
+        let mut c = self.shaped(data.rules.fixed_loadout(mode), &data.armor);
         let slots = data.rules.weapon_slots.get(mode);
         if !slots.primary2 {
             c.primary2 = None;
@@ -979,7 +979,7 @@ mod tests {
             weapon: "ar7_mako".into(),
             mags: vec![AmmoChoice::STANDARD, AmmoChoice { kind: vetf_sim::data::AmmoKind::ArmorPiercing, tier: 2 }],
             attachments: vec!["optic_holo".into()],
-            halo: HaloChoice::from_preset(d.armor.preset("arm_mender_scout").unwrap()),
+            halo: HaloChoice::new(d.rules.default_loadout.halo),
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
@@ -1215,13 +1215,13 @@ mod tests {
     #[test]
     fn loadout_choice_with_six_mags_and_a_custom_halo_roundtrips() {
         use vetf_sim::ZoneTable;
-        use vetf_sim::data::{AmmoKind, Core};
+        use vetf_sim::data::AmmoKind;
         let ap = |tier| AmmoChoice { kind: AmmoKind::ArmorPiercing, tier };
         let choice = LoadoutChoice {
             weapon: "sk9_skink".into(),
             mags: vec![ap(2), AmmoChoice::STANDARD, AmmoChoice { kind: AmmoKind::Rip, tier: 3 }, ap(1), ap(3), ap(2)],
             attachments: vec!["optic_reddot".into(), "skink_mag_60".into(), "laser".into()],
-            halo: HaloChoice { core: Core::Phase, tiers: ZoneTable { head: 3, torso: 1, arms: 0, legs: 2 } },
+            halo: HaloChoice::new(ZoneTable { head: 5, torso: 1, arms: 0, legs: 2 }),
             agent: "solace".into(),
             primary2: None,
             sidearm: None,
@@ -1232,7 +1232,7 @@ mod tests {
         let back: LoadoutChoice = postcard::from_bytes(&bytes).unwrap();
         assert_eq!(back.mags.len(), 6);
         assert_eq!(back.mags[2], AmmoChoice { kind: AmmoKind::Rip, tier: 3 }, "slot order is kept");
-        assert_eq!(back.halo.tiers.legs, 2);
+        assert_eq!((back.halo.cores.head, back.halo.cores.legs), (5, 2), "the cores, as picked");
         assert_eq!(protocol_id() ^ 0x5641_4c5f_4554_4600, PROTOCOL_VERSION);
     }
 
@@ -1242,14 +1242,14 @@ mod tests {
     #[test]
     fn deathmatch_loadouts_become_an_armor_tier_and_one_ammo_type() {
         use vetf_sim::ZoneTable;
-        use vetf_sim::data::{AmmoKind, Core};
+        use vetf_sim::data::AmmoKind;
         let d = GameData::embedded();
         let ap = |tier| AmmoChoice { kind: AmmoKind::ArmorPiercing, tier };
         let rich = LoadoutChoice {
             weapon: "sk9_skink".into(),
             mags: vec![ap(3), AmmoChoice::STANDARD, AmmoChoice { kind: AmmoKind::Rip, tier: 1 }, ap(1), ap(2), ap(2)],
             attachments: vec!["optic_reddot".into(), "skink_mag_60".into()],
-            halo: HaloChoice { core: Core::Volt, tiers: ZoneTable { head: 3, torso: 1, arms: 0, legs: 2 } },
+            halo: HaloChoice::new(ZoneTable { head: 5, torso: 1, arms: 0, legs: 2 }),
             agent: "solace".into(),
             primary2: None,
             sidearm: None,
@@ -1260,8 +1260,7 @@ mod tests {
             let s = rich.for_mode(&d, mode);
             assert_eq!(s.mags, vec![ap(3); kit.mags as usize], "{mode:?}: slot 1's ammo in all six magazines");
             assert_eq!(s.mags.len(), 6);
-            assert_eq!(s.halo, HaloChoice::of_tier(kit, 3), "{mode:?}: head 3 makes T3, on the one core");
-            assert_eq!(s.halo.core, Core::Mender);
+            assert_eq!(s.halo, HaloChoice::of_tier(kit, 3, &d.armor), "{mode:?}: a T3 head makes T3, in whole tiers");
             assert_eq!((&s.weapon, &s.attachments), (&rich.weapon, &rich.attachments), "the gun stays free");
             assert_eq!(s.frame, rich.frame, "{mode:?}: the frame is the player's own pick");
             assert_eq!(s.for_mode(&d, mode), s, "shaping twice changes nothing");
@@ -1332,7 +1331,10 @@ mod tests {
         });
         let cell = Place::Cell { grid: GridRef::Container, x: 2, y: 1, rotated: true };
         for op in [
-            InvOp::Move { uid: 3, to: Place::Port(Port::Halo) },
+            InvOp::Move { uid: 3, to: Place::Port(Port::Rig) },
+            InvOp::Move { uid: 3, to: Place::Halo(vetf_sim::Zone::Torso) },
+            InvOp::Unsocket { zone: vetf_sim::Zone::Head, count: 2, to: cell },
+            InvOp::Fit { part: 4, gun: 5 },
             InvOp::Move { uid: 3, to: cell },
             InvOp::Split { uid: 3, count: 10, to: Place::Pouch(2) },
             InvOp::Quick { uid: 1 },
@@ -1410,6 +1412,7 @@ mod tests {
         let old = "(weapon: \"ar7_mako\", mags: [(kind: Standard, tier: 1)], attachments: [], \
                    halo: (core: Mender, tiers: (head: 2, torso: 2, arms: 0, legs: 0)), agent: \"kestrel\")";
         let c: LoadoutChoice = ron::from_str(old).unwrap();
+        assert_eq!(c.halo.cores.torso, 4, "a halo from before the cores: whole tiers of cores (DIRECTION_LOG 41)");
         assert_eq!(c.frame, "", "a loadout from before frames: the default frame");
         assert_eq!(d.frame(&c.frame).id, "standard");
         let picked = LoadoutChoice { frame: "rearview".into(), ..c };

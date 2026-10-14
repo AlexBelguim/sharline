@@ -17,6 +17,8 @@ pub enum Action {
     Walk,
     Crouch,
     Interact,
+    /// The inventory screen in a looting match (a toggle; design/systems/INVENTORY.md section 9).
+    Inventory,
     Fire,
     Ads,
     Reload,
@@ -54,7 +56,7 @@ pub enum Action {
 }
 
 impl Action {
-    pub const ALL: [Action; 41] = [
+    pub const ALL: [Action; 42] = [
         Action::MoveForward,
         Action::MoveLeft,
         Action::MoveBack,
@@ -64,6 +66,7 @@ impl Action {
         Action::Walk,
         Action::Crouch,
         Action::Interact,
+        Action::Inventory,
         Action::Fire,
         Action::Ads,
         Action::Reload,
@@ -110,6 +113,7 @@ impl Action {
             Walk => "Walk",
             Crouch => "Crouch",
             Interact => "Interact",
+            Inventory => "Inventory",
             Fire => "Fire",
             Ads => "Aim down sights",
             Reload => "Reload",

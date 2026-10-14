@@ -2112,7 +2112,7 @@ mod tests {
         let g = GameData::embedded();
         let d = &g.throwables;
         let fd = d.molotov.damage;
-        let armor = g.armor.resolve_id(&g.rules.default_loadout.armor).unwrap();
+        let armor = g.armor.resolve(&g.rules.default_loadout.halo);
         let mut spec = HaloSpec::from_armor(&armor);
         // An arc on the burning zone (the deathmatch armor tiers all cover the legs).
         spec.tiers[fd.zone] = spec.tiers[fd.zone].max(1);
@@ -2171,9 +2171,7 @@ mod tests {
         }
         // A deathmatch halo (T2: every arc tier 2, the legs too).
         let tiers = g.rules.deathmatch_loadout.armor_tier(2).unwrap().tiers;
-        let spec = HaloSpec::from_armor(
-            &g.armor.resolve_halo(&crate::gear::HaloChoice { core: g.rules.deathmatch_loadout.halo_core, tiers }),
-        );
+        let spec = HaloSpec::from_armor(&g.armor.resolve_halo(&crate::gear::HaloChoice::of_tiers(tiers, &g.armor)));
         let arc = spec.capacity[z];
         assert!(arc > pulse, "the legs arc holds more than a pulse: {arc}");
         let (mut halo, mut health) = (HaloState::full(&spec), Health::new(g.armor.zone_hp));

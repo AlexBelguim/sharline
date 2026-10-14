@@ -128,7 +128,6 @@ fn the_data_refuses_items_the_game_does_not_have() {
     for bad in [
         LootItem::Heal("bandage".into()),
         LootItem::Weapon("sk9_skink".into()),
-        LootItem::Armor("arm_none".into()),
         LootItem::Part("optic_x99".into()),
         LootItem::Ammo(WeaponClass::AssaultRifle, AmmoKind::Slug, 1),
         LootItem::Ammo(WeaponClass::AssaultRifle, AmmoKind::Shrapnel, 1),

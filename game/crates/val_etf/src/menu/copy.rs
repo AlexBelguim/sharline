@@ -119,7 +119,7 @@ pub fn loadout_line(choice: &LoadoutChoice, s: &LoadoutSummary, data: &GameData)
     let is_default = choice.weapon == d.primary
         && choice.mags == d.mags
         && choice.attachments == d.attachments
-        && choice.halo == crate::config::halo_from_armor(&d.armor, data);
+        && choice.halo == crate::config::halo_from_armor(None, data);
     let name = if is_default { "Default loadout" } else { "Custom loadout" };
     let attachments: Vec<String> = choice.attachments.iter().map(|a| attachment_short(a, data)).collect();
     let weapon = if attachments.is_empty() {
@@ -128,20 +128,13 @@ pub fn loadout_line(choice: &LoadoutChoice, s: &LoadoutSummary, data: &GameData)
         format!("{} ({})", s.weapon_name, attachments.join(", "))
     };
     let arcs = arcs_short(&s.tiers);
-    // The halo is custom (a core and a tier per arc): name the core, then the arcs. With one halo for
-    // everyone the armor tier says it, then its arcs.
-    let halo = match (s.core, s.armor_tier) {
-        (Some(_), Some(t)) if s.one_halo => format!("T{t} halo {arcs}"),
-        (Some(core), _) if !arcs.is_empty() => format!("{} {arcs}", title_case(core.label())),
+    // One kind of halo (DIRECTION_LOG 41): the armor tier says it where everyone picks one, then its arcs.
+    let halo = match s.armor_tier {
+        Some(t) if t > 0 && s.one_halo => format!("T{t} halo {arcs}"),
+        _ if !arcs.is_empty() => format!("Halo {arcs}"),
         _ => "No halo".to_string(),
     };
     format!("{name} · {weapon} · {halo}")
-}
-
-/// "MENDER" -> "Mender".
-fn title_case(s: &str) -> String {
-    let mut c = s.chars();
-    c.next().map_or(String::new(), |f| f.to_uppercase().chain(c.flat_map(|ch| ch.to_lowercase())).collect())
 }
 
 /// The MAGS line: six slots in order, each the short ammo label and type, or None for an unused slot.
@@ -169,16 +162,15 @@ pub fn mags_count(n: usize) -> String {
     format!("× {n}")
 }
 
-/// The agent tag's halo part: the tier label with the core ("T2 MENDER", or the armor tier, "T3 HALO", where
-/// everyone wears the same halo) and its colour tier, or None with no halo.
+/// The agent tag's halo part: the tier label ("T2 HALO", or the armor tier, "T3 HALO") and its colour tier, or None
+/// with no halo (one kind of halo: DIRECTION_LOG 41).
 pub fn agent_halo(s: &LoadoutSummary) -> Option<(String, u8)> {
-    let core = s.core?;
     let (label, hi) = match s.armor_tier {
+        Some(0) => return None,
         Some(t) => (format!("T{t}"), t),
         None => tier_label(&s.tiers)?,
     };
-    let name = if s.one_halo { "HALO" } else { core.label() };
-    Some((format!("{label} {name}"), hi))
+    Some((format!("{label} HALO"), hi))
 }
 
 /// The agent tag's micro line after the halo chip: "· LIGHT · AR-7 MAKO", or "NO HALO · AR-7 MAKO".
@@ -338,7 +330,7 @@ mod tests {
             weapon: l.primary.clone(),
             mags: l.mags.clone(),
             attachments: l.attachments.clone(),
-            halo: crate::config::halo_from_armor(&l.armor, d),
+            halo: crate::config::halo_from_armor(None, d),
             agent: crate::config::DEFAULT_AGENT.into(),
             primary2: None,
             sidearm: None,
@@ -370,7 +362,7 @@ mod tests {
         let d = GameData::embedded();
         let ap2 = AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 2 };
         let c = LoadoutChoice {
-            halo: crate::config::halo_from_armor("arm_none", &d),
+            halo: crate::config::halo_from_armor(Some("arm_none"), &d),
             mags: vec![ap2, AmmoChoice::STANDARD],
             ..default_choice(&d)
         };

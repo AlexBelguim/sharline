@@ -1,6 +1,5 @@
 use super::*;
 use crate::combat::{HaloSpec, HaloState, Health};
-use crate::data::Core;
 use crate::gear::HaloChoice;
 use crate::grenade::blast_hit;
 use crate::hitbox::zone_boxes;
@@ -126,12 +125,12 @@ fn the_swipe_is_heavy_but_never_kills_through_a_full_halo() {
     let caps = d.armor.loadout_tier_caps;
     for frame in &d.frames.frames {
         let hp = d.frame_zone_hp(&frame.id);
-        for core in Core::ALL {
-            let spec = HaloSpec::from_armor(&d.armor.resolve_halo(&HaloChoice { core, tiers: caps }));
+        {
+            let spec = HaloSpec::from_armor(&d.armor.resolve_halo(&HaloChoice::of_tiers(caps, &d.armor)));
             for zone in Zone::ALL {
                 let (mut halo, mut health) = (HaloState::full(&spec), Health::new(hp));
                 let out = blast_hit(zone, s.damage[zone], spill, &spec, &mut halo, &mut health);
-                assert!(!out.died, "{} {core:?} {zone:?}: a full halo holds one swipe", frame.id);
+                assert!(!out.died, "{} {zone:?}: a full halo holds one swipe", frame.id);
                 assert!(out.absorbed > 0.0, "the arc takes it first");
             }
         }

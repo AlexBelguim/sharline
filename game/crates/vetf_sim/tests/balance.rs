@@ -29,12 +29,12 @@ fn std(d: &GameData, class: WeaponClass) -> AmmoSpec {
     ammo(d, class, AmmoKind::Standard, 1)
 }
 
-/// An armor preset with the loadout tier caps applied (what a player can actually wear).
+/// A former armor preset (`vetf_sim::data::legacy`, with its core's capacity) with the loadout tier caps applied (what
+/// a player could actually wear).
 fn capped(d: &GameData, armor: &str) -> ArmorStats {
-    let mut p = d.armor.preset(armor).unwrap().clone();
     let caps = d.armor.loadout_tier_caps;
-    p.tiers = p.tiers.map(|z, t| (*t).min(caps[z]));
-    d.armor.resolve(&p)
+    let tiers = vetf_sim::data::legacy::tiers(armor).unwrap().map(|z, t| (*t).min(caps[z]));
+    vetf_sim::data::legacy::with_tiers(d, armor, tiers)
 }
 
 fn shots(d: &GameData, weapon: &str, a: &AmmoSpec, armor: &ArmorStats, zone: Zone, range: f32) -> u32 {
@@ -212,7 +212,7 @@ fn warden_matches_the_design_model() {
         ("arm_bulwark_assault", [1, 2, 4, 2]), ("arm_bulwark_jugg", [1, 2, 4, 4]),
     ];
     for (armor, want) in table {
-        let a = d.armor.resolve_id(armor).unwrap();
+        let a = vetf_sim::data::legacy::halo(&d, armor);
         let got = Zone::ALL.map(|z| shots(&d, WARDEN, &s, &a, z, 10.0));
         assert_eq!(got, want, "{armor}");
     }
@@ -309,9 +309,10 @@ const BODY_SPRAY: &[Zone] = &[Zone::Torso, Zone::Arms, Zone::Torso, Zone::Legs, 
 const HEAD_AND_TORSO: &[Zone] = &[Zone::Torso, Zone::Torso, Zone::Head];
 const ALL_HEAD: &[Zone] = &[Zone::Head];
 
-/// The halo every player spawns with (rules.ron default loadout), loadout-capped.
+/// The halo every player spawns with (rules.ron default loadout's cores), loadout-capped.
 fn default_halo(d: &GameData) -> ArmorStats {
-    capped(d, &d.rules.default_loadout.armor)
+    let h = vetf_sim::gear::HaloChoice::new(d.rules.default_loadout.halo).capped(d.armor.loadout_tier_caps, &d.armor);
+    d.armor.resolve_halo(&h)
 }
 
 /// Rounds and seconds to kill with Standard rounds landing on `mix` in turn at `range`, hip fire or aimed (the
@@ -351,7 +352,7 @@ fn the_mako_kills_faster_through_the_default_halo() {
     let d = GameData::embedded();
     let old = with_design_mako(&d);
     let halo = default_halo(&d);
-    assert_eq!(halo.id, "arm_mender_scout");
+    assert_eq!(halo.tiers, ZoneTable { head: 2, torso: 2, arms: 0, legs: 0 }, "H2 T2 (4 + 4 cores)");
     #[rustfmt::skip]
     let want: [(&[Zone], u32, f32, f32); 4] = [
         (ALL_TORSO, 4, 0.25, 0.3),
@@ -590,7 +591,7 @@ fn two_heron_body_shots_kill_a_bare_target_to_about_40_m() {
         assert_eq!(shots(&d, HERON, &std_dmr, &bare, Zone::Head, range), 1, "a bare head at {range} m");
     }
     // The deathmatch armor tiers (one Mender halo for everyone).
-    let tier = |t| d.armor.resolve_halo(&vetf_sim::gear::HaloChoice::of_tier(&d.rules.deathmatch_loadout, t));
+    let tier = |t| d.armor.resolve_halo(&vetf_sim::gear::HaloChoice::of_tier(&d.rules.deathmatch_loadout, t, &d.armor));
     assert_eq!(ttk(&d, HERON, &tier(3), ALL_HEAD, 25.0, true).0, 1, "through a T3 head");
     assert_eq!(ttk(&d, HERON, &tier(4), ALL_HEAD, 25.0, true).0, 2, "not through a T4 head");
     // Between the Mako and the Warden: slower than the Mako at 10 m through the default halo, faster than the
