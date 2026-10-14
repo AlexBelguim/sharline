@@ -3,7 +3,7 @@
 //! ([`PlayerInventory`], one entity each, replicated to its owner only), F on loot, the containers' rolls (on first
 //! open) and searches, the players' [`InvRequest`]s, and the wrecks.
 
-use super::{LootRules, SpawnLoot, SpawnWhat};
+use super::{LootRules, LootStart, SpawnLoot, SpawnWhat};
 use crate::AppState;
 use crate::config::{CurrentLevel, Data};
 use crate::server::{ServerPlayer, is_hosting};
@@ -48,8 +48,24 @@ impl Plugin for HostLootPlugin {
 
 /// `--loot` switches looting on for any match.
 fn rules_from_cli(cli: Option<Res<crate::config::Cli>>, mut commands: Commands) {
-    let enabled = cli.is_some_and(|c| c.loot);
-    commands.insert_resource(LootRules { enabled, ..default() });
+    let enabled = cli.as_ref().is_some_and(|c| c.loot);
+    let start = if cli.is_some_and(|c| c.loot_empty) { LootStart::Empty } else { LootStart::Loadout };
+    commands.insert_resource(LootRules { enabled, start, ..default() });
+}
+
+/// A life's inventory as `start` says: from its loadout, or nothing but the frame's hip kit, the bay and the link
+/// pocket.
+fn starting_inv(
+    start: LootStart,
+    l: &vetf_sim::player::Loadout,
+    rules: &Rules,
+    uids: &mut UidGen,
+    link: (u8, u8),
+) -> RaidInv {
+    match start {
+        LootStart::Loadout => RaidInv::from_loadout(l, rules, uids, link),
+        LootStart::Empty => RaidInv::new(rules.inv(), link),
+    }
 }
 
 /// The F presses the loot took this tick (the doors and pick-ups leave them alone).
@@ -482,7 +498,7 @@ fn run_players(
         let link = data.inventory.link_pocket(0, 0);
         match loot.carriers.get_mut(&id.0) {
             None => {
-                let inv = RaidInv::from_loadout(&l.0, &rules_for(l), &mut loot.uids, link);
+                let inv = starting_inv(rules.start, &l.0, &rules_for(l), &mut loot.uids, link);
                 let entity = spawn_inventory(&mut commands, id.0, sp, &inv);
                 loot.carriers.insert(id.0, Carrier::new(inv, entity, dead));
             }
@@ -501,7 +517,7 @@ fn run_players(
             Some(c) if !dead && c.dead => {
                 // A new life: its loadout's kit, and the link pocket as it was.
                 let link_grid = std::mem::replace(&mut c.inv.link, Grid::new(0, 0));
-                let mut inv = RaidInv::from_loadout(&l.0, &rules_for(l), &mut loot.uids, link);
+                let mut inv = starting_inv(rules.start, &l.0, &rules_for(l), &mut loot.uids, link);
                 if (link_grid.w, link_grid.h) == (inv.link.w, inv.link.h) {
                     inv.link = link_grid;
                 }
@@ -674,7 +690,8 @@ fn sync_gear(
             continue;
         }
         // Another loadout was put on: start again from it (the link pocket stays).
-        let rebuilt = c.seen.as_ref().is_some_and(|s| *s != lo.0);
+        // (An empty start keeps the inventory: the loadout is put back on from it below.)
+        let rebuilt = rules.start == LootStart::Loadout && c.seen.as_ref().is_some_and(|s| *s != lo.0);
         if rebuilt {
             let frame = data.frame(&lo.0.frame);
             let r = Rules { data, frame, primary2: slots.primary2, sidearm: slots.sidearm };
@@ -688,8 +705,10 @@ fn sync_gear(
             c.dirty = true;
             c.views = Default::default();
         }
+        // A loadout put on that the inventory did not make: put the inventory's back on.
+        c.dirty |= c.seen.as_ref().is_some_and(|s| *s != lo.0);
         // What the weapon did comes back into the magazines.
-        if c.seen.is_some() && !rebuilt {
+        if c.seen.is_some() && !rebuilt && c.seen.as_ref() == Some(&lo.0) {
             let mut moved = false;
             let held = w.0.slot;
             let mut states: Vec<(vetf_sim::weapon::WeaponSlot, Vec<u16>, u8)> =
@@ -902,6 +921,27 @@ mod tests {
         assert!(relevant(item, Vec3::new(10.0, 0.0, 60.0), 80.0));
         assert!(!relevant(item, Vec3::new(10.0, 0.0, 100.0), 80.0));
         assert!(relevant(item, item, 0.0));
+    }
+
+    /// A life starts from its loadout, or (a battle royale) with nothing but the frame: no gun, no cores, the hip kit's
+    /// pouches and sockets empty, the bay and the link pocket.
+    #[test]
+    fn a_life_starts_from_its_loadout_or_empty() {
+        let d = GameData::embedded();
+        let r = Rules { data: &d, frame: d.frame("standard"), primary2: true, sidearm: true };
+        let l = vetf_sim::player::Loadout::default_for(&d, vetf_sim::data::Mode::Range);
+        let full = starting_inv(LootStart::Loadout, &l, &r, &mut UidGen(1), (1, 2));
+        assert!(full.port(Port::Primary).is_some());
+        assert_eq!(full.cores, l.halo.cores);
+        let empty = starting_inv(LootStart::Empty, &l, &r, &mut UidGen(1), (1, 2));
+        assert!(Port::ALL.iter().all(|p| empty.port(*p).is_none()));
+        assert_eq!(empty.cores, vetf_sim::ZoneTable::splat(0));
+        assert!(empty.pouches.iter().chain(&empty.med).chain(&empty.throws).all(Option::is_none));
+        assert_eq!(empty.pouches.len(), d.inventory.hip_kit.mags as usize);
+        assert_eq!((empty.link.w, empty.link.h), (1, 2));
+        let (derived, map) = loadout_of(&empty, &l, &d);
+        assert!(!map.armed, "unarmed until a gun is looted");
+        assert_eq!(derived.halo.capacity, vetf_sim::ZoneTable::splat(0.0), "no shield until cores are looted");
     }
 
     /// A gear change puts the derived loadout on in place: the gun in hand stays in hand, the weapon runs on the

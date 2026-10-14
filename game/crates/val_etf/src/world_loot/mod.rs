@@ -3,8 +3,10 @@
 //!
 //! # The API (for a mode that loots: the battle royale, extraction)
 //!
-//! - **Switch it on** with [`LootRules`] (a host resource): `enabled`, and `spot_modes`, the loot spots' `mode`s in play
-//!   (a spot of mode `all` always is). `--loot` switches it on for any match (testing). Off, nothing here runs.
+//! - **Switch it on** with [`LootRules`] (a host resource): `enabled`, `spot_modes` (the loot spots' `mode`s in play;
+//!   a spot of mode `all` always is) and `start` (each life from its loadout, or [`LootStart::Empty`]: nothing but the
+//!   frame). `--loot` switches it on for any match (testing); `--loot-empty` also starts every life empty. Off, nothing
+//!   here runs.
 //! - **Loot points are data**, in a map's placements (`loot_spots`): `id`, `position` (design frame), `loot_table`,
 //!   `tier` (`L1`..`L4`), `spawn_chance` (0..1), `max_count` (loose stacks at most), `container_id` and `mode`.
 //!   - **`loot_table` names a box type** of `loot_boxes.ron` (`crate`, `duffel`, `ammo_box`, `medical_box`,
@@ -48,7 +50,19 @@ impl Plugin for WorldLootPlugin {
     }
 }
 
-/// Looting in this match (host): on or off, and which loot spots are in play.
+/// What a player's inventory starts from, each life.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LootStart {
+    /// The life's loadout (the INVENTORY screen's picks): its guns, magazines, halo cores and kit. A loadout put on
+    /// mid-life (CONFIRM on the INVENTORY screen) starts the inventory again from it.
+    #[default]
+    Loadout,
+    /// Nothing but the frame (and the link pocket): every gun, magazine, core and heal is looted. A loadout put on
+    /// mid-life changes nothing (the inventory stays the gear).
+    Empty,
+}
+
+/// Looting in this match (host): on or off, which loot spots are in play and what a life starts with.
 #[derive(Resource, Debug, Clone, PartialEq)]
 pub struct LootRules {
     pub enabled: bool,
@@ -57,11 +71,13 @@ pub struct LootRules {
     pub spot_modes: Vec<String>,
     /// A dead player's items stay in the world as their wreck.
     pub wrecks: bool,
+    /// What each life's inventory starts from (a battle royale: [`LootStart::Empty`]).
+    pub start: LootStart,
 }
 
 impl Default for LootRules {
     fn default() -> Self {
-        Self { enabled: false, spot_modes: vec!["extraction".into()], wrecks: true }
+        Self { enabled: false, spot_modes: vec!["extraction".into()], wrecks: true, start: LootStart::Loadout }
     }
 }
 
