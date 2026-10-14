@@ -22,7 +22,7 @@
  "cover": {
   "file": "cover.bin",
   "format": "u8 per quad, (ny-1) x (nx-1), row 0 = south; low 5 bits = class, 0x80 = crop rows at -60 deg (else +60 deg)",
-  "sha256": "a9124ccf4467c3f6cde85fb2e041b7bf57a49cd0053f4da96c3a4e0190529d2d"
+  "sha256": "5cabb59fbc76530b3f7fe443a316ce13d988b213bb78c39b0ff45cd4a2670d82"
  },
  "playable": [
   0.0,
@@ -2969,6 +2969,13 @@
    "repeat_m": 4.0,
    "roughness": 0.8,
    "rows": false
+  },
+  {
+   "id": "stubble",
+   "texture": "lf_stubble",
+   "repeat_m": 2.4,
+   "roughness": 0.9,
+   "rows": true
   }
  ],
  "classes": [
@@ -3224,6 +3231,17 @@
     0.44
    ],
    "phys": "asphalt"
+  },
+  {
+   "id": 23,
+   "name": "stubble",
+   "family": "stubble",
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "phys": "soil"
   }
  ],
  "stats": {

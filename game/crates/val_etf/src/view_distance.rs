@@ -74,6 +74,56 @@ pub struct ZoomLod {
 pub struct ViewDistanceData {
     pub fade: Fade,
     pub zoom: ZoomLod,
+    /// How placed catalog props draw on the big maps (DIRECTION_LOG 40); maps not listed draw every prop in full.
+    #[serde(default)]
+    pub props: PropDraw,
+}
+
+/// One band of [`PropDraw`]: props whose largest side is at most `max_size_m` show to `end_m`.
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
+pub struct PropBand {
+    pub max_size_m: f32,
+    pub end_m: f32,
+}
+
+/// Placed catalog props on the big open maps: shown to a range by their size, their LOD1 past `lod1_from_m` (when
+/// the catalog has one and the prop has at least `lod1_min_tris` triangles), a shadow only from `shadow_min_m` up.
+/// Loot containers keep no range (loot is never distance-culled).
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+pub struct PropDraw {
+    pub maps: Vec<String>,
+    pub bands: Vec<PropBand>,
+    pub lod1_from_m: f32,
+    pub lod1_min_tris: u32,
+    pub shadow_min_m: f32,
+}
+
+/// How one placed prop draws: its LOD0 to `lod0_to`, its LOD1 (if any) from there to `end`, a shadow or not.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PropPlan {
+    pub lod0_to: f32,
+    pub lod1: bool,
+    pub end: f32,
+    pub shadow: bool,
+}
+
+impl PropDraw {
+    /// The plan for a prop of `size` (its catalog box, metres) and `triangles` on `map`, or `None` where props draw in
+    /// full (a map not listed, a loot container).
+    pub fn plan(&self, map: &str, size: [f32; 3], triangles: u32, has_lod1: bool, lootable: bool) -> Option<PropPlan> {
+        if lootable || !self.maps.iter().any(|m| m.eq_ignore_ascii_case(map.trim())) {
+            return None;
+        }
+        let largest = size.into_iter().fold(0.0f32, f32::max);
+        let end = self.bands.iter().find(|b| largest <= b.max_size_m).map_or(f32::INFINITY, |b| b.end_m);
+        let lod1 = has_lod1 && triangles >= self.lod1_min_tris && self.lod1_from_m < end;
+        Some(PropPlan {
+            lod0_to: if lod1 { self.lod1_from_m } else { end },
+            lod1,
+            end,
+            shadow: largest >= self.shadow_min_m,
+        })
+    }
 }
 
 const EMBEDDED: &str = include_str!("../../../assets/data/view_distance.ron");
@@ -265,6 +315,23 @@ mod tests {
             let fog = &lighting.get("extraction", style).fog;
             assert!(fog.start_m >= 150.0 && fog.end_m > fog.start_m, "{fog:?}");
         }
+    }
+
+    /// Landfall Valley's placed props (DIRECTION_LOG 40): small clutter goes first, cars swap to their LOD1 and
+    /// show far down the highway, big pieces always show; loot is never culled; other maps draw props in full.
+    #[test]
+    fn props_draw_by_size_on_the_big_map_only() {
+        let d = embedded().props;
+        let car = d.plan("extraction", [2.1, 4.6, 1.6], 12_000, true, false).expect("a car on Landfall Valley");
+        assert!(car.lod1 && car.lod0_to < car.end && car.end >= 300.0 && car.shadow, "{car:?}");
+        let lorry = d.plan("extraction", [2.7, 10.5, 3.2], 15_000, true, false).unwrap();
+        assert!(lorry.end > car.end, "a lorry shows farther than a car: {lorry:?}");
+        let bin = d.plan("extraction", [0.4, 0.5, 0.97], 708, true, false).unwrap();
+        assert!(!bin.lod1 && bin.end <= 200.0 && !bin.shadow, "small, no LOD swap, no shadow: {bin:?}");
+        let gantry = d.plan("extraction", [37.2, 2.0, 8.6], 4920, true, false).unwrap();
+        assert!(gantry.end.is_infinite() && gantry.shadow, "a gantry always shows: {gantry:?}");
+        assert!(d.plan("extraction", [0.5, 0.5, 0.5], 400, true, true).is_none(), "loot is never culled");
+        assert!(d.plan("showhome_v3", [2.1, 4.6, 1.6], 12_000, true, false).is_none(), "other maps unchanged");
     }
 
     #[test]

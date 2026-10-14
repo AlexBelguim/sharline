@@ -54,6 +54,29 @@ SUBJECTS = {
                "jockey wheel and a small gas-bottle box, two chunky wheels with simple light grey covers, painted "
                "slightly flat matte colours, clean, no grime, no logos, no text, no number plate, seen from a high front "
                "three-quarter angle above so the drawbar, the side and the whole length are visible.",
+    # Landfall Valley's finish (DIRECTION_LOG 40): the highway's lorries and coach, the fields' machines
+    "semi_truck": MACHINE + ", a long near-future electric articulated lorry: a flat-fronted cab-over tractor unit "
+                  "with a wide dark windscreen and a slim light bar, a slate blue cab, coupled to a long tall box "
+                  "semi-trailer in cream with one broad muted teal band along its side, the trailer on three rear "
+                  "axles, chunky dark tyres with light grey hub covers, side skirts between the axles, seen from a "
+                  "high front three-quarter angle above so the cab, the whole trailer and its full length are visible.",
+    "coach": MACHINE + ", a near-future electric long-distance coach bus, a long smooth rounded box body with a big "
+             "curved dark windscreen and a continuous band of dark tinted side windows, a cream upper body and a "
+             "clay-orange lower skirt with a thin sage stripe, luggage bay doors along the lower side, two axles with "
+             "chunky tyres and light grey hub covers, seen from a high front three-quarter angle above so the front, "
+             "the side and the whole length are visible.",
+    "tipping_trailer": TOY + "a farm tipping trailer of original design: a deep open steel box body with flared sides, "
+                       "painted clay-orange with a graphite chassis, a tandem axle with two pairs of big chunky "
+                       "lugged tyres on light grey hubs, an A-frame drawbar with a hitch eye and a small jack stand at "
+                       "the front, a ladder on the front panel, empty, painted slightly flat matte colours, clean, no "
+                       "grime, no logos, no text, seen from a high front three-quarter angle above so the drawbar, the "
+                       "box and the whole length are visible.",
+    "combine_harvester": MACHINE + ", a near-future electric combine harvester of original design: a big chunky body "
+                         "on two huge front drive wheels and two small rear steering wheels, a glazed cab high at the "
+                         "front, a wide low cutting header with a reel at the very front, a folded unloading auger "
+                         "along the side, a grain tank on top, a sage green and cream body with graphite details, "
+                         "seen from a high front three-quarter angle above so the header, the cab and the whole length "
+                         "are visible.",
 }
 
 

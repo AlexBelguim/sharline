@@ -5,16 +5,19 @@
 //!   a ring), popping in and fading fast. MOUSE & AIM's HIT MARKERS picks which kinds show. They come from the
 //!   host's [`HitConfirm`]; the spot is the one our shot claimed ([`ClaimedHit`], matched by shot number), or the
 //!   confirm's world point when the claim is not known.
-//! - **Halo cracks**: the arc that took the hit flashes, swells and sheds shards; the arc that breaks shatters
-//!   (more shards and a ring flash). Driven by the replicated shield values, so everyone sees them.
+//! - **Shield flashes**: a shot of ours that a target's shield took lights the shield over the body part it hit: a
+//!   shell over that part's hitbox flashes in the part's tier colour, swells, fades and sheds shards; the shot that
+//!   breaks the part's shield shatters it (more shards and a ring). No halo is drawn over players (DIRECTION_LOG 42),
+//!   and other players' shields are not on the wire: the host's [`HitConfirm`] carries the tier of the part our shot
+//!   hit, so we see our own hits' flashes.
 //!
 //! Numbers in `feel.ron` ([`HitFeel`], [`HaloFeel`]).
 
 use super::feel::{FeelData, HitFeel, Shards};
-use super::{HaloArc, PlayerVisual, ViewCamera, arc_angle, arc_glow, tier_color, vfov_of};
+use super::{PlayerVisual, ViewCamera, tier_color, vfov_of};
 use crate::AppState;
 use crate::client::Feedback;
-use crate::config::Cli;
+use crate::config::{Cli, Data};
 use crate::settings::{HitMarkers, Settings};
 use crate::ui_kit as kit;
 use bevy::light::{NotShadowCaster, NotShadowReceiver};
@@ -25,6 +28,7 @@ use std::collections::HashMap;
 use std::f32::consts::SQRT_2;
 use vetf_net::*;
 use vetf_sim::Zone;
+use vetf_sim::hitbox::{Pose, zone_boxes};
 
 /// Markers on screen at once (the oldest gives way).
 const SLOTS: usize = 8;
@@ -210,13 +214,16 @@ pub(crate) fn spawn_marker_layer(mut commands: Commands, feel: Res<FeelData>, mu
     }
 }
 
-/// New claims and confirms from `client` become markers (the kinds HIT MARKERS shows); old ones age out.
+/// New claims and confirms from `client` become markers (the kinds HIT MARKERS shows), and a confirm a shield took
+/// lights that shield on the player hit ([`ShieldHit`]); old ones age out.
 pub(crate) fn take_hits(
     time: Res<Time>,
     feel: Res<FeelData>,
     settings: Res<Settings>,
     mut feedback: ResMut<Feedback>,
     mut memory: ResMut<HitMemory>,
+    players: Query<(Entity, &PlayerId), With<PlayerVisual>>,
+    mut shields: MessageWriter<ShieldHit>,
 ) {
     let (dt, h) = (time.delta_secs(), &feel.hits);
     let HitMemory { claims, markers } = &mut *memory;
@@ -230,6 +237,15 @@ pub(crate) fn take_hits(
     }
     markers.retain(|m| m.look(h).is_some());
     for confirm in feedback.hits.drain(..) {
+        if let Some((zone, tier, broke)) = shield_flash(&confirm)
+            && let Some((player, _)) = players.iter().find(|(_, id)| id.0 == confirm.victim)
+        {
+            let local = match Marker::of(&confirm, claims).anchor {
+                Anchor::On { local, .. } => Some(local),
+                Anchor::At(_) => None,
+            };
+            shields.write(ShieldHit { player, zone, tier, broke, local });
+        }
         if hit_marker_shown(settings.crosshair.hit_markers, confirm.kind) {
             let m = Marker::of(&confirm, claims);
             debug!("hit marker {:?} (head {}, broke {}) {:?}", m.kind, m.head, m.broke, m.anchor);
@@ -297,53 +313,59 @@ pub(crate) fn place_markers(
     }
 }
 
-// ---------------------------------------------------------------------------------------------- halo cracks
+// ---------------------------------------------------------------------------------------------- shield flashes
 
-/// An arc of a player's halo lost shield (`broke`: down to nothing).
+/// A shot of ours hit a player's shield (`broke`: that part's shield ran out): it flashes on that body part, in the
+/// part's tier colour.
 #[derive(Message, Debug, Clone, Copy, PartialEq)]
-pub struct HaloHit {
+pub struct ShieldHit {
+    /// The player hit (their [`PlayerVisual`] root).
     pub player: Entity,
     pub zone: Zone,
+    pub tier: u8,
     pub broke: bool,
+    /// Where our shot landed on them, in their own frame (feet at the origin, turned to their yaw), when our claim of
+    /// it is known.
+    pub local: Option<Vec3>,
 }
 
-/// Which arcs (by `Zone::index`) cracked between two readings of a halo's shields, and whether each broke.
-pub fn halo_drops(before: [f32; 4], now: [f32; 4], min_drop: f32) -> Vec<(usize, bool)> {
-    (0..4)
-        .filter_map(|i| {
-            let broke = before[i] > 0.0 && now[i] <= 0.0;
-            (broke || before[i] - now[i] >= min_drop).then_some((i, broke))
+/// The shield flash a confirm shows: (zone, tier, broke) when the shot met a shield (the host's confirm says the
+/// part's tier; 0: no shield took it), else `None`.
+pub fn shield_flash(c: &HitConfirm) -> Option<(Zone, u8, bool)> {
+    (c.tier > 0 && (c.kind == HitKind::Shield || c.shield_broke)).then_some((c.zone, c.tier, c.shield_broke))
+}
+
+/// Where the shield shows on a body: the centre and half size (its own frame) of the hitbox of `zone` nearest the
+/// spot hit (an arm: the arm hit), on the body's hitbox profile `body` in `stance`.
+pub fn shield_box(
+    data: &vetf_sim::GameData,
+    body: u8,
+    stance: vetf_sim::movement::Stance,
+    zone: Zone,
+    spot: Option<Vec3>,
+) -> Option<(Vec3, Vec3)> {
+    let pose = Pose::new(Vec3::ZERO, 0.0, stance).with_body(body);
+    zone_boxes(data, &pose)
+        .filter(|b| b.zone == zone && !b.guard)
+        .min_by(|a, b| {
+            let d = |c: Vec3| spot.map_or(0.0, |s| c.distance_squared(s));
+            d(a.center).total_cmp(&d(b.center))
         })
-        .collect()
+        .map(|b| (b.center, b.half))
 }
 
-/// Other players' shields, read each frame: a drop cracks that arc.
-pub(crate) fn watch_halos(
-    feel: Res<FeelData>,
-    players: Query<(Entity, &Vitals), (With<PlayerVisual>, Without<Controlled>)>,
-    mut last: Local<HashMap<Entity, [f32; 4]>>,
-    mut out: MessageWriter<HaloHit>,
-) {
-    for (e, v) in &players {
-        if v.health.dead {
-            last.remove(&e);
-            continue;
-        }
-        let now = Zone::ALL.map(|z| v.halo.shield[z]);
-        if let Some(before) = last.insert(e, now) {
-            for (i, broke) in halo_drops(before, now, feel.halo.min_drop) {
-                out.write(HaloHit { player: e, zone: Zone::ALL[i], broke });
-            }
-        }
-    }
-    last.retain(|e, _| players.contains(*e));
+/// A flashing shield shell over a body part: its own material, swelling and fading over its life.
+#[derive(Component, Default)]
+pub(crate) struct ShieldShell {
+    age: f32,
+    life: f32,
+    /// Its scale at the hit (the hitbox's half size times `shell_scale`).
+    base: Vec3,
+    color: LinearRgba,
+    material: Handle<StandardMaterial>,
 }
 
-/// An arc flashing after a hit: seconds left.
-#[derive(Component)]
-pub(crate) struct ArcFlash(f32);
-
-/// A shard of a cracked or shattered arc, flying.
+/// A shard of a cracked or shattered shield, flying.
 #[derive(Component)]
 pub(crate) struct Shard {
     vel: Vec3,
@@ -354,19 +376,23 @@ pub(crate) struct Shard {
     size: f32,
 }
 
-/// The ring flash of a breaking arc: its own material, fading as it grows.
+/// The ring flash of a breaking shield: its own material, fading as it grows.
 #[derive(Component)]
 pub(crate) struct BreakRing {
     age: f32,
+    /// Its radius at the break (m).
+    radius: f32,
     material: Handle<StandardMaterial>,
     color: LinearRgba,
 }
 
-/// The shards' mesh and a glowing material per halo tier.
+/// The shards' mesh and a glowing material per tier, the shell's sphere and the break's ring.
 #[derive(Resource, Default)]
 pub(crate) struct ShardAssets {
     mesh: Option<Handle<Mesh>>,
     materials: HashMap<u8, Handle<StandardMaterial>>,
+    sphere: Option<Handle<Mesh>>,
+    ring: Option<Handle<Mesh>>,
 }
 
 /// A small repeatable random number stream for the shards' directions.
@@ -377,14 +403,48 @@ fn next_random(state: &mut u32) -> f32 {
     (*state & 0xFFFF) as f32 / 65535.0
 }
 
-/// A cracked arc flashes and sheds a few shards; a broken one shatters with more and a ring flash.
+/// A flat ring around +Y of radius 1 (a torus of `tube` radius), for a breaking shield.
+fn ring_mesh(tube: f32) -> Mesh {
+    use bevy::asset::RenderAssetUsages;
+    use bevy::mesh::{Indices, PrimitiveTopology};
+    let (seg, ring) = (32u32, 6u32);
+    let mut positions = Vec::new();
+    let mut normals = Vec::new();
+    let mut indices = Vec::new();
+    for i in 0..=seg {
+        let a = std::f32::consts::TAU * i as f32 / seg as f32;
+        let out = Vec3::new(a.cos(), 0.0, a.sin());
+        for j in 0..=ring {
+            let b = std::f32::consts::TAU * j as f32 / ring as f32;
+            let n = out * b.cos() + Vec3::Y * b.sin();
+            positions.push((out + n * tube).to_array());
+            normals.push(n.to_array());
+        }
+    }
+    let row = ring + 1;
+    for i in 0..seg {
+        for j in 0..ring {
+            let (k0, k1) = (i * row + j, (i + 1) * row + j);
+            indices.extend_from_slice(&[k0, k1, k0 + 1, k0 + 1, k1, k1 + 1]);
+        }
+    }
+    let uvs = vec![[0.0, 0.0]; positions.len()];
+    Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
+        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normals)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs)
+        .with_inserted_indices(Indices::U32(indices))
+}
+
+/// A shot of ours a shield took: a shell over that body part's hitbox flashes in its tier colour and sheds a few
+/// shards; the shot that breaks it shatters it, with more shards and a ring.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn crack_halos(
+pub(crate) fn flash_shields(
     mut commands: Commands,
     feel: Res<FeelData>,
-    mut hits: MessageReader<HaloHit>,
-    tree: Query<&Children>,
-    arcs: Query<(&HaloArc, &GlobalTransform, &Mesh3d)>,
+    data: Res<Data>,
+    mut hits: MessageReader<ShieldHit>,
+    players: Query<(&GlobalTransform, &PlayerMove, &PlayerLoadout), With<PlayerVisual>>,
     shards: Query<(), With<Shard>>,
     mut assets: ResMut<ShardAssets>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -394,25 +454,40 @@ pub(crate) fn crack_halos(
     let f = &feel.halo;
     let mut room = f.max_shards.saturating_sub(shards.iter().count());
     for hit in hits.read() {
-        let found = tree
-            .iter_descendants(hit.player)
-            .find_map(|e| arcs.get(e).ok().filter(|(a, ..)| a.zone == hit.zone).map(|a| (e, a)));
-        let Some((arc_e, (arc, at, arc_mesh))) = found else { continue };
-        commands.entity(arc_e).insert(ArcFlash(f.flash_s));
-        let mid = arc_angle(arc.zone);
-        let spot = at.transform_point(Vec3::new(mid.cos(), 0.0, mid.sin()) * arc.radius);
-        let out = (spot - at.translation()).normalize_or(Vec3::Y);
+        let Ok((root, mv, loadout)) = players.get(hit.player) else { continue };
+        let body = data.body_of(&loadout.0.frame);
+        let Some((center, half)) = shield_box(&data, body, mv.0.stance, hit.zone, hit.local) else { continue };
+        let color = tier_color(hit.tier);
+        // The shell: on the player (it follows them), its own material to fade.
+        let base = half * f.shell_scale;
+        let material = materials.add(StandardMaterial {
+            base_color: Color::from(color * f.shell_glow).with_alpha(f.shell_alpha),
+            unlit: true,
+            alpha_mode: AlphaMode::Blend,
+            ..default()
+        });
+        let sphere = assets.sphere.get_or_insert_with(|| meshes.add(Sphere::new(1.0).mesh().ico(2).unwrap())).clone();
+        commands.spawn((
+            ShieldShell { age: 0.0, life: f.flash_s.max(1e-3), base, color, material: material.clone() },
+            Mesh3d(sphere),
+            MeshMaterial3d(material),
+            Transform::from_translation(center).with_scale(base),
+            NotShadowCaster,
+            NotShadowReceiver,
+            ChildOf(hit.player),
+        ));
+        // The shards fly off where the shot met the shell (the part's front without a claim), out from its middle.
+        let mid = root.transform_point(center);
+        let toward = hit.local.map_or(Vec3::NEG_Z * half.z, |l| l - center);
+        let spot = root.transform_point(center + toward.normalize_or(Vec3::NEG_Z) * base.max_element());
+        let out = (spot - mid).normalize_or(Vec3::Y);
         let spec: Shards = if hit.broke { f.shatter } else { f.crack };
         let mesh = assets.mesh.get_or_insert_with(|| meshes.add(Tetrahedron::default())).clone();
-        let material = assets
+        let shard_mat = assets
             .materials
-            .entry(arc.tier)
+            .entry(hit.tier)
             .or_insert_with(|| {
-                materials.add(StandardMaterial {
-                    base_color: Color::from(tier_color(arc.tier) * 1.8),
-                    unlit: true,
-                    ..default()
-                })
+                materials.add(StandardMaterial { base_color: Color::from(color * 1.8), unlit: true, ..default() })
             })
             .clone();
         let mut state = if *seed == 0 { 0x2545_F491 } else { *seed };
@@ -436,8 +511,9 @@ pub(crate) fn crack_halos(
                     size,
                 },
                 Mesh3d(mesh.clone()),
-                MeshMaterial3d(material.clone()),
-                Transform::from_translation(spot + scatter * arc.radius * fly.spread).with_scale(Vec3::splat(size)),
+                MeshMaterial3d(shard_mat.clone()),
+                Transform::from_translation(spot + scatter * base.max_element() * fly.spread)
+                    .with_scale(Vec3::splat(size)),
                 NotShadowCaster,
                 NotShadowReceiver,
                 DespawnOnExit(AppState::InGame),
@@ -445,18 +521,20 @@ pub(crate) fn crack_halos(
         }
         *seed = state;
         if hit.broke {
-            let color = tier_color(arc.tier) * 2.0;
+            let glow = color * 2.0;
             let material = materials.add(StandardMaterial {
-                base_color: Color::from(color),
+                base_color: Color::from(glow),
                 unlit: true,
                 alpha_mode: AlphaMode::Blend,
                 ..default()
             });
+            let ring = assets.ring.get_or_insert_with(|| meshes.add(ring_mesh(0.06))).clone();
+            let radius = base.x.max(base.z) * 1.1;
             commands.spawn((
-                BreakRing { age: 0.0, material: material.clone(), color },
-                Mesh3d(arc_mesh.0.clone()),
+                BreakRing { age: 0.0, radius, material: material.clone(), color: glow },
+                Mesh3d(ring),
                 MeshMaterial3d(material),
-                at.compute_transform(),
+                Transform::from_translation(mid).with_scale(Vec3::splat(radius)),
                 NotShadowCaster,
                 NotShadowReceiver,
                 DespawnOnExit(AppState::InGame),
@@ -465,24 +543,31 @@ pub(crate) fn crack_halos(
     }
 }
 
-/// Flashing arcs glow hotter and swell, back to normal over the flash.
-pub(crate) fn flash_arcs(
+/// A shell's look at `k` of its life (0..1): (scale over its base, alpha share): it swells a little as it fades out.
+pub fn shell_look(k: f32, pulse_scale: f32) -> (f32, f32) {
+    let k = k.clamp(0.0, 1.0);
+    (1.0 + pulse_scale * k, 1.0 - k)
+}
+
+/// Shields fade and swell, then go.
+pub(crate) fn fade_shells(
     mut commands: Commands,
     time: Res<Time>,
     feel: Res<FeelData>,
-    mut arcs: Query<(Entity, &HaloArc, &mut ArcFlash, &MeshMaterial3d<StandardMaterial>, &mut Transform)>,
+    mut shells: Query<(Entity, &mut ShieldShell, &mut Transform)>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
     let f = &feel.halo;
-    for (e, arc, mut flash, material, mut t) in &mut arcs {
-        flash.0 -= time.delta_secs();
-        let k = (flash.0 / f.flash_s.max(1e-3)).clamp(0.0, 1.0);
-        if let Some(mut m) = materials.get_mut(&material.0) {
-            m.emissive = arc_glow(arc.tier) * (1.0 + f.flash_gain * k);
+    for (e, mut s, mut t) in &mut shells {
+        s.age += time.delta_secs();
+        if s.age >= s.life {
+            commands.entity(e).despawn();
+            continue;
         }
-        t.scale = Vec3::splat(1.0 + f.pulse_scale * k);
-        if flash.0 <= 0.0 {
-            commands.entity(e).remove::<ArcFlash>();
+        let (scale, alpha) = shell_look(s.age / s.life, f.pulse_scale);
+        t.scale = s.base * scale;
+        if let Some(mut m) = materials.get_mut(&s.material) {
+            m.base_color = Color::from(s.color * f.shell_glow).with_alpha(f.shell_alpha * alpha);
         }
     }
 }
@@ -517,7 +602,7 @@ pub(crate) fn fly_shards(
             commands.entity(e).despawn();
             continue;
         }
-        t.scale = Vec3::splat(1.0 + (f.ring_grow - 1.0) * k);
+        t.scale = Vec3::splat(r.radius * (1.0 + (f.ring_grow - 1.0) * k));
         if let Some(mut m) = materials.get_mut(&r.material) {
             m.base_color = Color::from(r.color.with_alpha(1.0 - k));
         }
@@ -534,8 +619,8 @@ pub(crate) struct DemoClock {
 }
 
 /// `--demo-ui hit-fx`: for screenshots, the nearest other player is hit over and over, cycling through the
-/// marker kinds (a shield hit, flesh, a headshot, a broken arc, a kill) and cracking their halo arcs in turn
-/// (every fourth one shatters), while tracers fly both ways: ours from the gun to them, theirs past our head.
+/// marker kinds (a shield hit, flesh, a headshot, a broken shield, a kill), the shield hits flashing on the part hit
+/// (the broken one shattering), while tracers fly both ways: ours from the gun to them, theirs past our head.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn demo_hit_fx(
     cli: Res<Cli>,
@@ -544,9 +629,8 @@ pub(crate) fn demo_hit_fx(
     rig: Res<super::ViewmodelRig>,
     control: Res<crate::client::LocalControl>,
     me: Query<(&PlayerMove, &PlayerWeapon, &PlayerLoadout), With<Controlled>>,
-    players: Query<(Entity, &PlayerId, &PlayerMove, &PlayerLook), (With<PlayerVisual>, Without<Controlled>)>,
+    players: Query<(&PlayerId, &PlayerMove, &PlayerLook), (With<PlayerVisual>, Without<Controlled>)>,
     mut feedback: ResMut<Feedback>,
-    mut halo: MessageWriter<HaloHit>,
     mut clock: Local<DemoClock>,
 ) {
     if cli.demo_ui.as_deref() != Some("hit-fx") {
@@ -554,8 +638,8 @@ pub(crate) fn demo_hit_fx(
     }
     let Some((mine, weapon, loadout)) = me.iter().next() else { return };
     let eye = mine.0.eye_pos();
-    let Some((e, id, mv, look)) =
-        players.iter().min_by(|a, b| a.2.0.pos.distance_squared(eye).total_cmp(&b.2.0.pos.distance_squared(eye)))
+    let Some((id, mv, look)) =
+        players.iter().min_by(|a, b| a.1.0.pos.distance_squared(eye).total_cmp(&b.1.0.pos.distance_squared(eye)))
     else {
         return;
     };
@@ -601,10 +685,9 @@ pub(crate) fn demo_hit_fx(
     let seq = 1_000_000 + n;
     feedback.claims.push(ClaimedHit { seq, victim: id.0, local });
     let point = mv.0.pos + Quat::from_rotation_y(look.yaw) * local;
-    feedback.hits.push(HitConfirm { victim: id.0, zone, kind, shield_broke: broke, seq, point, pellets: 1 });
-    if n.is_multiple_of(2) {
-        halo.write(HaloHit { player: e, zone: Zone::ALL[(n as usize / 2) % 4], broke: n.is_multiple_of(8) });
-    }
+    // The shield hits show a T2 shield (the demo's; a real confirm carries the part's tier).
+    let tier = if kind == HitKind::Shield { 2 } else { 0 };
+    feedback.hits.push(HitConfirm { victim: id.0, zone, kind, shield_broke: broke, seq, point, pellets: 1, tier });
 }
 
 #[cfg(test)]
@@ -612,7 +695,8 @@ mod tests {
     use super::*;
 
     fn confirm(seq: u32, kind: HitKind, zone: Zone) -> HitConfirm {
-        HitConfirm { victim: 7, zone, kind, shield_broke: false, seq, point: Vec3::new(1.0, 1.4, -10.0), pellets: 1 }
+        let point = Vec3::new(1.0, 1.4, -10.0);
+        HitConfirm { victim: 7, zone, kind, shield_broke: false, seq, point, pellets: 1, tier: 0 }
     }
 
     /// A claim's spot is kept in the victim's own frame, so it follows them as they move and turn.
@@ -699,14 +783,28 @@ mod tests {
         assert!(on_screen(&cam, vfov, 16.0 / 9.0, edge).unwrap().y.abs() < 1e-5);
     }
 
-    /// A shield drop cracks its arc; the arc that runs out breaks; regenerating or tiny drops do nothing.
+    /// A confirm a shield took flashes that part's shield in its tier (the host's confirm says the tier); a shot that
+    /// breaks it shatters it; flesh hits, and hits on a part without a shield, show none.
     #[test]
-    fn shield_drops_crack_and_break_arcs() {
-        let min = FeelData::embedded().halo.min_drop;
-        assert_eq!(halo_drops([30.0, 20.0, 10.0, 0.0], [22.0, 20.0, 10.0, 0.0], min), vec![(0, false)]);
-        assert_eq!(halo_drops([30.0, 20.0, 4.0, 0.0], [30.0, 20.0, 0.0, 0.0], min), vec![(2, true)]);
-        assert!(halo_drops([30.0, 20.0, 10.0, 0.0], [30.0, 20.5, 10.0, 0.0], min).is_empty(), "regen");
-        assert!(halo_drops([30.0; 4], [30.0 - min * 0.5, 30.0, 30.0, 30.0], min).is_empty(), "too small");
-        assert_eq!(halo_drops([0.3, 0.0, 0.0, 0.0], [0.0; 4], min), vec![(0, true)], "a sliver breaking still breaks");
+    fn a_shield_hit_flashes_on_the_part_hit() {
+        let c = |kind, zone, tier, broke| HitConfirm { tier, shield_broke: broke, ..confirm(1, kind, zone) };
+        assert_eq!(shield_flash(&c(HitKind::Shield, Zone::Torso, 3, false)), Some((Zone::Torso, 3, false)));
+        assert_eq!(shield_flash(&c(HitKind::Health, Zone::Arms, 1, true)), Some((Zone::Arms, 1, true)), "a break");
+        assert_eq!(shield_flash(&c(HitKind::Kill, Zone::Head, 4, true)), Some((Zone::Head, 4, true)));
+        assert_eq!(shield_flash(&c(HitKind::Health, Zone::Legs, 2, false)), None, "flesh: the shield was down");
+        assert_eq!(shield_flash(&c(HitKind::Shield, Zone::Legs, 0, false)), None, "no tier: nothing to show");
+        // The shell sits over the part's hitbox (an arm hit: that arm), and swells while it fades.
+        let d = vetf_sim::GameData::embedded();
+        let stand = vetf_sim::movement::Stance::Stand;
+        let (head, half) = shield_box(&d, 0, stand, Zone::Head, None).unwrap();
+        assert!(head.y > 1.4 && half.min_element() > 0.0, "the head's box: {head}");
+        let left = shield_box(&d, 0, stand, Zone::Arms, Some(Vec3::new(0.4, 1.2, 0.0))).unwrap().0;
+        let right = shield_box(&d, 0, stand, Zone::Arms, Some(Vec3::new(-0.4, 1.2, 0.0))).unwrap().0;
+        assert!(left.x > 0.0 && right.x < 0.0, "the arm hit: {left} / {right}");
+        let pulse = FeelData::embedded().halo.pulse_scale;
+        assert_eq!(shell_look(0.0, pulse), (1.0, 1.0), "at the hit: its size, fully lit");
+        let (scale, alpha) = shell_look(0.5, pulse);
+        assert!(scale > 1.0 && alpha < 1.0);
+        assert_eq!(shell_look(1.0, pulse).1, 0.0, "gone at the end");
     }
 }

@@ -64,6 +64,11 @@ impl RangeMagCheck {
 }
 
 choice!(RadialPick { Release = "RELEASE", Click = "CLICK" });
+choice!(
+    /// The SCAN skill (DIRECTION_LOG 42): passive, running whenever it is ready (AUTO), or only while the Scan key is held
+    /// (HOLD KEY).
+    ScanMode { Auto = "AUTO", HoldKey = "HOLD KEY" }
+);
 choice!(ImportGame { Valorant = "VALORANT", Cs2 = "CS2", Apex = "APEX", Overwatch2 = "OVERWATCH 2" });
 choice!(AdsScaling { MatchFocal = "MATCH FOCAL LENGTH", SameCm = "SAME CM/360", Custom = "CUSTOM" });
 choice!(HoldToggle { Hold = "HOLD", Toggle = "TOGGLE" });
@@ -258,6 +263,8 @@ section!(GameplaySettings from defaults.gameplay {
     /// Seconds reload (or heal) must be held to open the ring.
     radial_hold_s: f32,
     radial_pick: RadialPick,
+    /// SCAN: AUTO (the default: no key) or HOLD KEY (only while the Scan key is held).
+    scan: ScanMode,
 });
 
 section!(NetworkSettings from defaults.network {
@@ -360,8 +367,6 @@ section!(HudSettings from defaults.hud {
     text_size: TextSize,
     /// Sprint and crouch.
     hold_toggle: HoldToggle,
-    /// REARVIEW's rear-view mirror (a frame's passive, `frames.ron`): off hides it and stops its camera.
-    rear_view: bool,
 });
 
 section!(
@@ -1197,6 +1202,18 @@ mod tests {
         let (again, ran) = migrated(&text);
         assert!(!ran);
         assert_eq!(again, s);
+    }
+
+    /// REARVIEW's rear-view mirror is gone (DIRECTION_LOG 42): a file saved with its HUD switch and its key still
+    /// loads whole (the switch is dropped; the key becomes the SCAN key), and saves without them.
+    #[test]
+    fn a_file_with_the_rear_view_mirror_settings_still_loads() {
+        let text = r#"(version: 5, hud: (scale: 90, rear_view: false), keybinds: {RearView: (Some("KeyJ"), None)})"#;
+        let (s, _) = migrated(text);
+        assert_eq!(s.hud.scale, 90.0, "the rest of the file is kept");
+        assert_eq!(s.keybinds.slot(Action::Scan, 0), Some(Binding::Key(KeyCode::KeyJ)), "the player's key");
+        let saved = ron::ser::to_string_pretty(&s, ron::ser::PrettyConfig::default()).unwrap();
+        assert!(!saved.contains("rear_view") && !saved.contains("RearView"), "{saved}");
     }
 
     /// A player who changed a value keeps it; only values still at the old default move.

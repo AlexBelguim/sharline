@@ -49,8 +49,11 @@ pub enum Action {
     ChangeLoadout,
     /// The full map (a toggle).
     Map,
-    /// REARVIEW's rear-view mirror on / off (a toggle; the same switch as Settings > HUD).
-    RearView,
+    /// The SCAN skill's key (DIRECTION_LOG 42), held while the crosshair stays on an enemy, for SCAN: HOLD KEY (the
+    /// Gameplay tab); with SCAN: AUTO (the default) the scan needs no key. It took the slot of REARVIEW's old
+    /// rear-view mirror toggle, so a settings file that still names `RearView` reads it as this key (N by default).
+    #[serde(alias = "RearView")]
+    Scan,
 }
 
 impl Action {
@@ -95,7 +98,7 @@ impl Action {
         Action::Chat,
         Action::ChangeLoadout,
         Action::Map,
-        Action::RearView,
+        Action::Scan,
     ];
 
     pub const MOVE: [Action; 4] = [Action::MoveForward, Action::MoveLeft, Action::MoveBack, Action::MoveRight];
@@ -141,7 +144,7 @@ impl Action {
             Chat => "Chat",
             ChangeLoadout => "Change loadout",
             Map => "Map",
-            RearView => "Rear-view mirror",
+            Scan => "Scan",
         }
     }
 
@@ -519,6 +522,18 @@ mod tests {
         let text = ron::to_string(&k).unwrap();
         assert!(text.contains("\"Space\"") && text.contains("\"WheelDown\""), "{text}");
         assert_eq!(ron::from_str::<Keybinds>(&text).unwrap(), k);
+    }
+
+    /// REARVIEW's mirror toggle is gone (DIRECTION_LOG 42); its slot is the SCAN key's. A settings file saved with the
+    /// old `RearView` binding still loads (a key the build did not know would fail the whole file), as the scan key.
+    #[test]
+    fn an_old_rear_view_binding_loads_as_the_scan_key() {
+        let old = "{Jump: (Some(\"Space\"), None), RearView: (Some(\"KeyN\"), None)}";
+        let k: Keybinds = ron::from_str(old).unwrap();
+        assert_eq!(k.slot(Action::Scan, 0), Some(Binding::Key(KeyCode::KeyN)));
+        assert_eq!(k.slot(Action::Jump, 0), Some(Binding::Key(KeyCode::Space)));
+        let saved = ron::to_string(&k).unwrap();
+        assert!(saved.contains("Scan") && !saved.contains("RearView"), "{saved}");
     }
 
     #[test]
