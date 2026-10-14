@@ -1,5 +1,14 @@
 # Halo shield system: armor as a readable halo
 
+> **Changed by DIRECTION_LOG 41-42 (2026-10-14). These override the spec below where they differ.**
+> - **No halo is shown above players any more.** Players read a target's shield with the SCAN skill: hold the
+>   crosshair on them for about a second; it has a cooldown, and the target gets a warning. The scan overlay and the
+>   shield's hit flash and break effects keep this spec's tier colours and per-part arcs.
+> - **No core types.** The armor is HALO CORES socketed per body part: head and torso have 8 sockets (2 cores per
+>   tier), arms and legs have 4 (1 core per tier). Tiers stay I-IV, and the weight class is the sum of the parts'
+>   tiers.
+
+
 Armor is **equipment any agent can wear**. It projects an energy shield, which shows as a stylized tech
 **halo floating above the head**. The halo's look encodes the armor's stats, so players can read it at a glance.
 Shots against the shield throw hex-shard particles in the tier colour, and breaking it plays a crack burst.

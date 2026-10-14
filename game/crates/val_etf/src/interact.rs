@@ -124,6 +124,24 @@ fn forget_host_pickups(mut pickups: ResMut<HostPickups>) {
 #[derive(Resource, Default, Debug, Clone, PartialEq)]
 pub struct InteractPrompt(pub Option<String>);
 
+/// What F reaches among the doors and pick-ups for a player at `eye` looking along `dir`, and how far: the loot
+/// (`world_loot`) weighs its own targets against it.
+pub(crate) fn door_or_pickup_reach(
+    data: &vetf_sim::GameData,
+    level: &vetf_sim::level::Level,
+    doors: &[LevelDoor],
+    pickups: &[GroundItem],
+    items: &PlayerItems,
+    eye: Vec3,
+    dir: Vec3,
+) -> Option<f32> {
+    let states = door_states(level, doors);
+    let pairs: Vec<(&vetf_sim::interact::DoorSpec, DoorState)> = level.doors.iter().zip(states).collect();
+    let (room, keys) = (knife_room(data, items), items.0.keys);
+    let t = target(&data.interact, &pairs, pickups, eye, dir, |k| room_for(k, room, keys))?;
+    vetf_sim::interact::target_distance(&data.interact, t, &pairs, pickups, eye, dir)
+}
+
 /// Room for one more knife.
 fn knife_room(data: &vetf_sim::GameData, items: &PlayerItems) -> bool {
     items.0.throw.left.knife < data.throwables.knife.carry_max
@@ -149,6 +167,7 @@ pub(crate) fn host_interact(
     mut players: Query<(Entity, &PlayerId, &PlayerMove, &PlayerLook, &Vitals, &mut PlayerItems)>,
     mut doors: Query<(Entity, &mut LevelDoor)>,
     extraction: Option<Res<crate::extraction::CurrentExtraction>>,
+    loot_claims: Res<crate::world_loot::host::LootClaims>,
     mut commands: Commands,
 ) {
     let Some(level) = level else {
@@ -205,7 +224,8 @@ pub(crate) fn host_interact(
     let mut pressed: Vec<Entity> = Vec::new();
     for p in presses.read() {
         let Ok((e, id, mv, look, v, items)) = players.get(p.player) else { continue };
-        if v.health.dead || pressed.contains(&e) {
+        // A press the loot took (a container or an item nearer than any door or pick-up).
+        if v.health.dead || pressed.contains(&e) || loot_claims.0.contains(&e) {
             continue;
         }
         pressed.push(e);
@@ -505,9 +525,10 @@ fn draw_pickups(
     }
 }
 
-/// What F would do for our player now, for the HUD.
+/// What F would do for our player now, for the HUD: the door or pick-up in reach, or the loot (`world_loot::draw`) when
+/// that is nearer.
 #[allow(clippy::type_complexity)]
-fn find_prompt(
+pub(crate) fn find_prompt(
     data: Res<Data>,
     level: Option<Res<CurrentLevel>>,
     control: Res<crate::client::LocalControl>,
@@ -515,7 +536,9 @@ fn find_prompt(
     doors: Query<&LevelDoor>,
     pickups: Query<&WorldPickup>,
     mut out: ResMut<InteractPrompt>,
+    loot: Res<crate::world_loot::draw::LootPrompt>,
 ) {
+    let mut dist = None;
     let want = (|| {
         let level = level.as_ref()?;
         let (mv, items, v) = me.iter().next()?;
@@ -530,8 +553,13 @@ fn find_prompt(
         let eye = mv.0.eye_pos();
         let dir = vetf_sim::input::view_dir(control.yaw, control.pitch);
         let t = target(&data.interact, &pairs, &items_on_ground, eye, dir, |k| room_for(k, room, keys))?;
+        dist = vetf_sim::interact::target_distance(&data.interact, t, &pairs, &items_on_ground, eye, dir);
         Some(prompt(t, &pairs, keys, &data.loot.keys))
     })();
+    let want = match &loot.0 {
+        Some((text, d)) if dist.is_none_or(|o| *d <= o) => Some(text.clone()),
+        _ => want,
+    };
     if out.0 != want {
         out.0 = want;
     }

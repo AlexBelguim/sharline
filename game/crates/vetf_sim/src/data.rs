@@ -2026,6 +2026,12 @@ pub struct GameData {
     pub frames: crate::frame::FramesFile,
     /// Loot tables and keys (`loot.ron`, see [`crate::loot`]).
     pub loot: crate::loot::LootFile,
+    /// Item sizes and stacks, rigs, backpacks, containers and the raid inventory's rules (`inventory.ron`, see
+    /// [`crate::inventory`]).
+    pub inventory: crate::inventory::InventoryFile,
+    /// Rarity loot boxes: box types, their bags of rarity tickets and the item pools (`loot_boxes.ron`, see
+    /// [`crate::loot::boxes`]).
+    pub boxes: crate::loot::boxes::BoxFile,
     /// FNV-1a hash of the source text, so host and clients can check they run the same numbers.
     pub fingerprint: u64,
     /// The match's variant whose movement this copy carries ([`GameData::with_variant`]); Standard as loaded.
@@ -2034,7 +2040,7 @@ pub struct GameData {
     pub standard_movement: Option<Box<MovementSpec>>,
 }
 
-const FILES: [&str; 16] = [
+const FILES: [&str; 18] = [
     "weapons.ron",
     "ammo.ron",
     "recoil_patterns.ron",
@@ -2051,6 +2057,8 @@ const FILES: [&str; 16] = [
     "penetration.ron",
     "frames.ron",
     "loot.ron",
+    "inventory.ron",
+    "loot_boxes.ron",
 ];
 
 macro_rules! embedded {
@@ -2059,7 +2067,7 @@ macro_rules! embedded {
     };
 }
 
-const EMBEDDED: [(&str, &str); 16] = [
+const EMBEDDED: [(&str, &str); 18] = [
     embedded!("weapons.ron"),
     embedded!("ammo.ron"),
     embedded!("recoil_patterns.ron"),
@@ -2076,6 +2084,8 @@ const EMBEDDED: [(&str, &str); 16] = [
     embedded!("penetration.ron"),
     embedded!("frames.ron"),
     embedded!("loot.ron"),
+    embedded!("inventory.ron"),
+    embedded!("loot_boxes.ron"),
 ];
 
 fn parse<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, DataError> {
@@ -2128,6 +2138,8 @@ impl GameData {
             penetration: parse(FILES[13], &texts[13])?,
             frames: parse(FILES[14], &texts[14])?,
             loot: parse(FILES[15], &texts[15])?,
+            inventory: parse(FILES[16], &texts[16])?,
+            boxes: parse(FILES[17], &texts[17])?,
             fingerprint,
             variant: Variant::Standard,
             standard_movement: None,
@@ -2476,6 +2488,8 @@ impl GameData {
         self.frames.validate(&self.hitboxes).map_err(DataError::Invalid)?;
         self.frames.validate_guns(&self.weapons).map_err(DataError::Invalid)?;
         self.loot.validate(self).map_err(DataError::Invalid)?;
+        self.inventory.validate(self).map_err(DataError::Invalid)?;
+        self.boxes.validate(self).map_err(DataError::Invalid)?;
         self.validate_slots()?;
         self.validate_net()?;
         Ok(())

@@ -127,17 +127,22 @@ pub fn panel_width(pop: Pop, cols: usize) -> f32 {
     inner + 26.0
 }
 
-/// Build the popover panel (absolute; anchored so its bottom edge sits 1 px over the row that opened it).
+/// Where a popover opens (page px): its left edge, and the y it hangs from: GUN EDIT's part list grows up from 1 px
+/// over the part cards (over the model); the INVENTORY's ammo picker hangs down under the magazine strip.
+pub fn anchor(pop: Pop) -> (f32, f32, bool) {
+    match pop {
+        Pop::Slot(_) => (super::gun_edit_view::WEAPON_LEFT + 14.0, 621.0, true),
+        Pop::Mag(_) => (super::inventory_view::MID_X + 14.0, super::inventory_view::MAGS_TOP + 2.0 * 82.0 + 6.0, false),
+    }
+}
+
+/// Build the popover panel (absolute; see [`anchor`]).
 pub fn build(v: &View, p: &mut ChildSpawnerCommands) {
     let Some(pop) = v.st.pop else { return };
     let draft = &v.edit.draft;
     let rows = rows(draft, pop, v.data, v.ui);
     let compact = rows.len() > COMPACT_ABOVE;
-    // Page y of the bottom edge: 621 over the attachment slots, 731 over the magazines.
-    let bottom_edge = match pop {
-        Pop::Slot(_) => 621.0,
-        Pop::Mag(_) => 731.0,
-    };
+    let (left, edge, up) = anchor(pop);
     let (title, micro) = match (pop, &draft.fixed) {
         // Team deathmatch and free-for-all: the magazine type picked here is the one carried, six of it.
         (Pop::Slot(AttachmentCategory::Mag), Some(kit)) => {
@@ -158,17 +163,16 @@ pub fn build(v: &View, p: &mut ChildSpawnerCommands) {
             PanelKind::Popover,
             Node {
                 position_type: PositionType::Absolute,
-                // Over the weapon column, 14 px in.
-                left: px(super::view::weapon_left(v.ctx.simple()) + 14.0),
-                top: px(bottom_edge),
+                left: px(left),
+                top: px(edge),
                 width: px(panel_width(pop, cols)),
                 padding: UiRect::all(px(12)),
                 flex_direction: FlexDirection::Column,
                 ..default()
             },
         ),
-        // Grow upwards from the anchor.
-        UiTransform::from_translation(Val2::percent(0.0, -100.0)),
+        // Grow upwards from the anchor (GUN EDIT's part list), or down from it.
+        UiTransform::from_translation(Val2::percent(0.0, if up { -100.0 } else { 0.0 })),
     ));
     // The kit's popover is opaque (user, item B: the cards under it showed through the old .82 fill).
     panel.with_children(|panel| {
@@ -583,10 +587,10 @@ mod tests {
         let cols: Vec<usize> = [2, 3, 4, 5, 6, 7].iter().map(|n| columns(s, *n)).collect();
         assert_eq!(cols, [1, 1, 2, 2, 2, 3]);
         assert_eq!(columns(Pop::Mag(0), 7), 1, "the ammo picker stays one column");
-        for simple in [false, true] {
-            let right = super::super::view::weapon_left(simple) + 14.0 + panel_width(s, 3);
-            assert!(right <= 1920.0 - 16.0, "{right}");
-        }
+        let right = anchor(s).0 + panel_width(s, 3);
+        assert!(right <= 1920.0 - 16.0, "{right}");
+        let (left, top, up) = anchor(Pop::Mag(0));
+        assert!(!up && left + panel_width(Pop::Mag(0), 1) <= 1920.0 - 16.0 && top < 1080.0 - 500.0, "under the mags");
         let (bg, border) = panel_colors(PanelKind::Popover);
         assert_eq!(bg.alpha(), 1.0);
         assert!([border.top, border.right, border.bottom, border.left].iter().all(|c| c.alpha() == 1.0));

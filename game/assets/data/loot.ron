@@ -5,9 +5,12 @@
 //   table's entries whose `tier` is at or below its own, weighted by `weight`, `rolls[its tier]` times; `count` is
 //   (min, max) in one stack. `always` is in the container every raid, before the rolls.
 // - Items come from the game's own lists: Heal (items.ron), Weapon (weapons.ron, never one that is out of the game),
-//   Armor (an armor.ron halo), Part (attachments.ron), Ammo(weapon class, type, tier) as a loadout picks rounds
-//   (ammo.ron), Throwable (throwables.ron) and Key (below). The game refuses anything else.
-// - Nothing carries looted guns, halos or rounds yet (there is no inventory). The keys spawn in the world today.
+//   Armor (an armor.ron halo), Part (attachments.ron; a magazine part is a magazine item), Ammo(weapon class, type,
+//   tier) as a loadout picks rounds (ammo.ron), Throwable (throwables.ron), Rig and Bag (inventory.ron) and Key (below).
+//   The game refuses anything else.
+// - In a looting match the rolls become inventory items (vetf_sim inventory/world.rs): in the spot's container (rolled
+//   when the first player opens it), or on the ground for a spot without one. The keys are laid as pick-ups of their
+//   own. Open-map loot (the battle royale's) uses the rarity boxes of loot_boxes.ron instead: a spot names a box type.
 (
     // A key opens the door whose lock names it (`door`: the level's door, a locked unit's roll-up door). A player
     // picks one up with F (or by walking over it) and holds it until they die; then it drops where they fell. At most
