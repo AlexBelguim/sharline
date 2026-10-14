@@ -18,6 +18,7 @@ pub mod hitbox;
 pub mod input;
 pub mod interact;
 pub mod inventory;
+pub mod item_visuals;
 pub mod items;
 pub mod level;
 pub mod loot;

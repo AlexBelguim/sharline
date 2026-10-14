@@ -30,8 +30,9 @@
 //!   after it and stays a while as a burnt mark ([`ScorchFx`]). Every card keeps to the ground under its own place
 //!   ([`fire_ground`]: the very range whose feet burn), so on a slope, a step or a ledge what burns is what shows. A
 //!   warm point light (no shadows) flickers with it.
-//! - **Grenades** in flight: a tumbling canister or bottle (the molotov's rag glows); a 40 mm round flies nose
-//!   first with a faint glowing base, so its arc reads.
+//! - **Grenades** in hand and in flight: each kind's item model (item_visuals.ron, DIRECTION_LOG 41) tumbling
+//!   about its middle (the molotov's rag burns); a 40 mm round flies nose first with a faint glowing base, so its
+//!   arc reads. Without a model the old canister, bottle and capsule shapes stand in.
 //! - **Blasts** (40 mm grenades): the same cards, short-lived. A fireball of flame tongues in a ball that
 //!   flashes out and burns off in under half a second with sparks, a small dark cloud of puffs that billows out and
 //!   thins away over a couple of seconds, and a bright point light that dies with the fire.
@@ -58,6 +59,7 @@ use serde::Deserialize;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 use vetf_net::PlayerId;
 use vetf_sim::gas::{Cell as GasCell, cell_centre};
+use vetf_sim::item_visuals::ItemVisuals;
 use vetf_sim::level::Team;
 use vetf_sim::movement::collision::{Brush, CollisionWorld};
 use vetf_sim::rng::SplitMix;
@@ -1532,6 +1534,22 @@ fn sync_held_grenade(
         *transform = pose;
         return;
     }
+    // The item's own model (item_visuals.ron, DIRECTION_LOG 41), turned about its middle; the molotov's lit rag is
+    // part of it.
+    if let Some((path, centre)) = ItemVisuals::embedded().throw_model(kind, false) {
+        commands
+            .spawn((
+                Name::new("Grenade in hand"),
+                HeldGrenade(kind),
+                pose,
+                Visibility::Inherited,
+                ChildOf(camera),
+                NotShadowCaster,
+                DespawnOnExit(AppState::InGame),
+            ))
+            .with_child(model_scene(&server, path, centre));
+        return;
+    }
     let (mesh, material) = grenade_mesh(&assets, kind, false);
     let mut entity = commands.spawn((
         Name::new("Grenade in hand"),
@@ -1553,7 +1571,16 @@ fn sync_held_grenade(
     }
 }
 
-/// What a grenade of `kind` is drawn with.
+/// An item model's scene under a parent, lowered by its centre so the parent turns it about its middle.
+fn model_scene(server: &AssetServer, path: &str, centre: f32) -> impl Bundle {
+    (
+        WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path.to_string()))),
+        Transform::from_xyz(0.0, -centre, 0.0),
+        Visibility::Inherited,
+    )
+}
+
+/// What a grenade of `kind` is drawn with when it has no item model (item_visuals.ron).
 fn grenade_mesh(assets: &FxAssets, kind: ThrowKind, launched: bool) -> (Handle<Mesh>, Handle<StandardMaterial>) {
     match kind {
         ThrowKind::Smoke => (assets.can.clone(), assets.can_material.clone()),
@@ -1628,6 +1655,19 @@ fn sync_grenades(
                 ));
             }
             None => {
+                if let Some((path, centre)) = ItemVisuals::embedded().throw_model(f.p.kind, f.p.launched) {
+                    commands
+                        .spawn((
+                            Name::new("Grenade"),
+                            GrenadeFx(f.p.id),
+                            Transform::from_translation(pos).with_rotation(rot),
+                            Visibility::Inherited,
+                            NotShadowCaster,
+                            DespawnOnExit(AppState::InGame),
+                        ))
+                        .with_child(model_scene(&server, path, centre));
+                    continue;
+                }
                 let (mesh, material) = grenade_mesh(&assets, f.p.kind, f.p.launched);
                 let mut entity = commands.spawn((
                     Name::new("Grenade"),
