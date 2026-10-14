@@ -7,7 +7,7 @@
 //
 // - bodies: the star map's (orbit 0 = the centre, then rings outward; angle in degrees, 0 = right, counter-clockwise;
 //   size relative to the planet; two sRGB colours for its icon). Their sky look is hub.ron's.
-// - modes: `mode` is the match's (Tdm, Ffa, Range), `variant` the deathmatch variant the lobby starts on (Standard,
+// - modes: `mode` is the match's (Tdm, Ffa, Range, Br), `variant` the deathmatch variant the lobby starts on (Standard,
 //   Skyshot, Launchers; the host can still change it there), `lobby`: CREATE LOBBY (true) or straight in (the range).
 // - maps: `id` is what the host loads (config / showhome_v3 / extraction), `body` one of the bodies, `thumbnail` a
 //   picture under game/assets, `modes` mode ids, `max_players` the map's own cap (the mode's cap still applies), `tag`
@@ -58,6 +58,11 @@
             id: "launchers", name: "Launchers", short: "LAUNCHERS", mode: Tdm, variant: Launchers, lobby: true,
             blurb: "Grenade launchers only, no jetpack, faster on foot. Opens as team deathmatch.",
         ),
+        // BATTLE ROYALE (DIRECTION_LOG 40), a test mode for Landfall Valley: battle_royale.ron has its numbers.
+        (
+            id: "br", name: "Battle royale", short: "BR", mode: Br, variant: Standard, lobby: true,
+            blurb: "Solo. Pick a landing spot, drop in a pod with your frame and a pistol, find the rest. A circle closes in six phases: last robot standing wins.",
+        ),
         (
             id: "range", name: "Gun range", short: "RANGE", mode: Range, variant: Standard, lobby: false,
             blurb: "Free practice with full rules. No lobby: you land at once, and friends can join.",
@@ -65,11 +70,12 @@
     ],
     maps: [
         // LANDFALL VALLEY (DIRECTION_LOG 38): the extraction map, where the colonists made landfall. Its hot zone
-        // loads `showhome_full`'s content (which has no card of its own any more).
+        // loads `showhome_full`'s content (which has no card of its own any more). It seats 24 for the battle royale
+        // (DIRECTION_LOG 40); team deathmatch and free-for-all keep their own caps (rules.ron).
         (
             id: "extraction", name: "Landfall Valley", body: "planet", thumbnail: "ui/maps/extraction.jpg",
-            modes: ["tdm", "ffa"], max_players: 16, tag: Some("WIP"),
-            blurb: "Where the colonists made landfall: rivers, bridges, woods, farms and the show estate. The raid is not in yet: team deathmatch or free-for-all on it.",
+            modes: ["br", "tdm", "ffa"], max_players: 24, tag: Some("WIP"),
+            blurb: "Where the colonists made landfall: rivers, bridges, woods, farms and the show estate. The raid is not in yet: a battle royale, team deathmatch or free-for-all on it.",
         ),
         // OLD HAVEN, the colony's first town (the 1:1 Wervik centre, phase B); data/maps_wervik.ron fills it. The
         // made-up Wervik test block (`wervik`) has no card any more (DIRECTION_LOG 38); `--host wervik` still loads it.

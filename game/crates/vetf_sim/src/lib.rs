@@ -29,6 +29,7 @@ pub mod penetration;
 pub mod player;
 pub mod recoil;
 pub mod rng;
+pub mod royale;
 pub mod scan;
 pub mod streak;
 pub mod throwable;

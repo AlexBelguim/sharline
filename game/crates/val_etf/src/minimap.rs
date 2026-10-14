@@ -138,6 +138,11 @@ pub struct MapUniform {
     pub fx: Vec4,
     pub outside: Vec4,
     pub border: Vec4,
+    /// The battle royale's circle now and next (image uv centre, radius along u and v) and whether each shows
+    /// (`royale::map::zone_uniforms`).
+    pub zone_now: Vec4,
+    pub zone_next: Vec4,
+    pub zone_fx: Vec4,
 }
 
 /// A map widget's material: the uniform and the map image.

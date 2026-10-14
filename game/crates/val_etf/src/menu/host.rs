@@ -239,6 +239,7 @@ fn mode_icon(id: &str) -> Icon {
         "skyshot" => Icon::ModeSkyshot,
         "launchers" => Icon::ModeLaunchers,
         "range" => Icon::ModeRange,
+        "br" => Icon::ModeFfa,
         _ => Icon::ModeTdm,
     }
 }
@@ -709,6 +710,7 @@ fn wanted_players(mode: MatchMode, wanted: u32, shown: u32, cap: u32) -> u32 {
 fn max_help(data: &vetf_sim::GameData, mode: MatchMode, cap: u32) -> String {
     match mode {
         MatchMode::Ffa => copy::ffa_max_players_help(cap),
+        MatchMode::Br => copy::br_max_players_help(cap),
         _ => copy::max_players_help(cap, data.rules.tdm.max_players),
     }
 }
@@ -716,6 +718,7 @@ fn max_help(data: &vetf_sim::GameData, mode: MatchMode, cap: u32) -> String {
 fn create_help(data: &vetf_sim::GameData, mode: MatchMode) -> String {
     match mode {
         MatchMode::Ffa => copy::ffa_create_help(data.rules.ffa.score_limit),
+        MatchMode::Br => copy::br_create_help(),
         _ => copy::create_help(data.rules.tdm.score_limit),
     }
 }
@@ -1294,7 +1297,10 @@ mod tests {
         let ids = |map: &str| map_modes(&reg, map).iter().map(|m| m.id.clone()).collect::<Vec<_>>();
         assert_eq!(ids("showhome"), ["tdm", "ffa", "skyshot", "launchers"]);
         assert_eq!(ids("fjord_range"), ["range"]);
-        assert_eq!(ids("extraction"), ["tdm", "ffa"]);
+        // Landfall Valley opens on its battle royale (DIRECTION_LOG 40), then the deathmatches.
+        assert_eq!(ids("extraction"), ["br", "tdm", "ffa"]);
+        assert_eq!(mode_on_map(&reg, "extraction", "br", MatchMode::Br).unwrap().id, "br");
+        assert_eq!(mode_on_map(&reg, "showhome", "br", MatchMode::Br).unwrap().id, "tdm", "no battle royale there");
         assert_eq!(mode_on_map(&reg, "extraction", "skyshot", MatchMode::Tdm).unwrap().id, "tdm");
         assert_eq!(mode_on_map(&reg, "extraction", "ffa", MatchMode::Ffa).unwrap().id, "ffa");
         assert_eq!(mode_on_map(&reg, "fjord_range", "tdm", MatchMode::Tdm).unwrap().id, "range");

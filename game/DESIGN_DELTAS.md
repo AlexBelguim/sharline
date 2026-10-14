@@ -3450,6 +3450,68 @@ The build is `assets/maps/extraction/src/dress.py` (with `dress_mats.py`), calle
   `sheet_<area>.jpg`, before and after for each area). Frame time on the highway, the maize's look and overdraw, the
   cards' mip-mapped alpha at range and the mud strip on the bank are for the playtest.
 
+## 93. Battle royale: a test mode for Landfall Valley (2026-10-14)
+
+DIRECTION_LOG 40 and 41. The user: "lets just make a battle royal mode to test the map out, palyers choose frame and
+pistol ... a cirlce that closes that does dm outside the cirlce alot, maybe some spawn places it just spawn on the
+floor", then: solo first, a drop pod after picking a landing spot, about 15 minutes in 6 phases with heavy damage from
+the start, and bots "if its is easy to make the bots move and a bit smarter otherwise no bots". The design is
+`design/systems/BATTLE_ROYALE.md`. Code: `vetf_sim/src/royale/` (rules, engine-free and tested), `val_etf/src/royale/`
+(the game). Data: `battle_royale.ron`, `br_landfall_loot.ron` (written by `make_br_loot`), the `br_*` boxes and tickets
+in `loot_boxes.ron`, `rules.ron` `br` blocks, `maps.ron` mode `br`. Protocol 41 (the inventory 38 and 40, the scan 39).
+
+- **The mode** (`Mode::Br`, `maps.ron` "Battle royale" on Landfall Valley, first in its list; the map seats 24 now,
+  TDM and FFA keep their own caps): a lobby like the deathmatches' with MAX PLAYERS, a BOTS stepper (the host keeps
+  that many bots; they still give their seats to joiners), CIRCLE SPEED (Slow, Normal, Fast) and MAG CHECK. Variant,
+  score, clock, respawn, refill and points rows are hidden there; ADD / REMOVE BOT give way to the stepper.
+- **The flow** (`val_etf::royale::host`): START → **pick** (20 s, the whole map on screen, a click picks the spot,
+  bots pick near loot) → **drop** (the picks become landings on open ground, spread 14 m apart; every pod falls 10 s,
+  brakes and lands; 1.4 s later the frames step out) → **fight** (the circle runs) → **over** once one robot stands
+  (or none: a draw) → the end board 12 s → the lobby. Nobody respawns once it is live; robots that fall in one tick
+  share their place. A player who joins during a match watches until the next.
+- **The drop kit:** the frame and the pistol from the Loadout screen (its SIDEARM, or a pistol main gun; else the
+  FP-57 Wren), two standard magazines, no halo, heals or throwables. SCRAP CLAW keeps its claw.
+- **The circle** (`vetf_sim::royale::circle`): six phases (wait, then shrink): radii 520, 330, 200, 110, 50, 0 m,
+  damage 5, 8, 12, 16, 20, 25 per second; 840 s at Normal, about 15 minutes with the pick and the drop. Each next
+  circle lies wholly inside the one before, its centre in the playable area and off the river when it can be.
+  **Outside, the damage bypasses the halo** (a field that cooks the frame itself; it goes to the torso, a vital zone,
+  every 0.5 s); its kills are "CIRCLE" in the feed. A banded wall stands at its edge; the minimap and the full map draw
+  the circle (outside red) and the next one (white) in `minimap.wgsl` (the uniform grew from six vec4s to nine); the
+  header reads "CIRCLE CLOSES IN 1:20" over "7 / 16 LEFT · PHASE 2 / 6"; outside, a red screen edge and "OUTSIDE THE
+  CIRCLE · -8 HP/S · W 30 M".
+- **Pods** (`vetf_sim::royale::landing`): open ground only (not the river's bed or riprap, not on or under a roof, a
+  deck or a canopy, not over 22°, room for the pod), the nearest good spot to a pick that breaks a rule (rings out to
+  120 m), players before bots. Every client draws every pod from the replicated landings and the drop's clock on the
+  host's fall curve (cruise, retro burn over the last 70 m, a 16 m/s impact, dust, the hatch); the dropping player's
+  camera chases its pod and holds at the door. Pods are scenery (no collision).
+- **Out:** the death screen's button becomes SPECTATE ("OUT · #7 OF 16"); the camera follows the robots still standing
+  (the killer first; left and right click switch). The end board: VICTORY or the place, kills, time survived, the
+  placings, the clock back to the lobby. The scoreboard no longer pins itself over it (Tab still shows it).
+- **Rules:** no bleeding (`rulesets.br`, DIRECTION_LOG 41); kills count, no kill refill, no streak rewards.
+- **Loot** through the inventory's world loot API: when the frames step out, the host turns looting on (`LootRules`:
+  wrecks on, no map spots) and lays the 354 spots of `br_landfall_loot.ron` as `SpawnLoot` boxes keyed by their ids.
+  The `br_*` boxes (SUPPLY CRATE, WEAPON CASE, MEDICAL BOX, AMMO BOX, the rare HIGH-TIER CASE, two ground spots) set
+  the heals' rarity so they never roll gauze (Uncommon REPAIR PATCH, Rare SHIELD PATCH, Epic REPAIR KIT, Legendary
+  SHIELD CELL) and keep HALO CORE stacks small; their real odds are at the top of `loot_boxes.ron`. The spots stand on floors in
+  and around buildings around the map's points of interest (the hot zone 41 each, sites 20, small places 10) and on
+  the roads, in the woods and in the fields, 4 m apart. A dead robot's gear stays as its wreck.
+- **Bots:** in. The host builds a 3 m walkable grid of the map at the start of a match on worker threads
+  (`vetf_sim::royale::nav`: cells on the first floor under the terrain's top, links a body-sized sweep allows; decks
+  join the banks; islands known), and each bot walks it (`vetf_sim::royale::bot`): into the circle (the next one 35 s
+  before its shrink), 2-5 loot places nearest first, a wander; a jump and a step aside when stuck; strafing at about
+  18 m in a fight unless the circle calls. Their aim is the test bots'. At loot places they take `bots.finds` (a gun,
+  a halo tier's cores, heals) instead of the players' boxes; it ends up in their wreck. They do not enter buildings, climb,
+  zipline or jetpack.
+- **Pinned by:** `vetf_sim::royale` (circle phases and containment, damage outside, landing validity and spread on a
+  test map and on Landfall Valley, the pod's fall, standings and the last-alive win, the grid and paths on a test map
+  and across Landfall Valley's river, bot decisions and walks, the loot planner, every loot spot on open floor of the
+  current map, the data checks), `vetf_net` (the new types round-trip), `val_etf::royale` (the drop kit, the bot count,
+  the circle's damage, the HUD lines, the outside warning, the map's circle uniforms, spectating, the end board, the
+  pod cam, the drop clock, the wall mesh, the loot spots against `loot_boxes.ron`).
+- **Not verified in play:** nothing ran in a window. The pick screen's clicks, the pods and their camera, the wall's
+  look at range, spectating, bots on the real map (stuck spots, fights), the loot's density and the circle's timing are
+  for the playtest.
+
 ## 94. The raid inventory, world loot, halo cores and the inventory screen (inventory rollout steps 2-3) (2026-10-14)
 DIRECTION_LOG 40 (finish the inventory for the battle royale test, then extraction), 41 (halo cores) and 42 (no halo
 over players). design/systems/INVENTORY.md sections 3-9 and 15. Protocol 38.

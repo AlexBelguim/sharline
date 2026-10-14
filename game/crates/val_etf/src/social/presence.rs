@@ -115,6 +115,7 @@ pub fn mode_word(mode: MatchMode) -> &'static str {
         MatchMode::Tdm => "tdm",
         MatchMode::Ffa => "ffa",
         MatchMode::Range => "range",
+        MatchMode::Br => "br",
     }
 }
 
@@ -124,6 +125,7 @@ pub fn mode_title(word: &str) -> &'static str {
         "tdm" => "Team deathmatch",
         "ffa" => "Free-for-all",
         "range" => "Gun range",
+        "br" => "Battle royale",
         _ => "A game",
     }
 }

@@ -192,6 +192,16 @@ pub fn ffa_max_players_help(cap: u32) -> String {
     format!("2–{cap} · everyone for themselves")
 }
 
+/// CREATE LOBBY's help in a battle royale.
+pub fn br_create_help() -> String {
+    "Opens a Battle Royale lobby · drop in, find gear, last robot standing wins.".into()
+}
+
+/// MAX PLAYERS' help in a battle royale.
+pub fn br_max_players_help(cap: u32) -> String {
+    format!("2–{cap} · bots fill the rest")
+}
+
 /// CREATE LOBBY's help in free-for-all.
 pub fn ffa_create_help(score_limit: u32) -> String {
     format!("Opens a Free-for-all lobby · first to {score_limit} kills.")
@@ -215,6 +225,7 @@ pub fn mode_map_label(map: &str, mode: Option<vetf_net::MatchMode>) -> String {
     };
     match mode {
         Some(MatchMode::Ffa) => format!("FFA · {name}"),
+        Some(MatchMode::Br) => format!("BR · {name}"),
         Some(_) => format!("TDM · {name}"),
         None => name,
     }
@@ -352,7 +363,8 @@ mod tests {
             assert_eq!(agent_micro(&s), "· MEDIUM · AR-7 MAKO");
             assert_eq!(s.one_ammo(), Some(("STD".into(), AmmoKind::Standard, 6)));
             assert_eq!(mags_count(6), "× 6");
-            let points = if mode == MatchMode::Range { "2 PTS" } else { "2 / 8" };
+            // No points in the range, nor in the battle royale (a frame and a pistol).
+            let points = if matches!(mode, MatchMode::Range | MatchMode::Br) { "2 PTS" } else { "2 / 8" };
             assert_eq!(gear_text(s.gear_cost, s.gear_budget), (points.into(), false), "{mode:?}");
         }
     }

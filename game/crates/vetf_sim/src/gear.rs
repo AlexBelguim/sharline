@@ -274,7 +274,7 @@ pub fn gear_budget(data: &GameData, mode: Mode) -> Option<u32> {
     match mode {
         Mode::Tdm => Some(data.rules.tdm.gear_budget),
         Mode::Ffa => Some(data.rules.ffa.gear_budget),
-        Mode::Range => None,
+        Mode::Range | Mode::Br => None,
     }
 }
 

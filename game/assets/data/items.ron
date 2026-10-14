@@ -33,5 +33,7 @@
             (item: "trauma_kit", count: 1),
             (item: "halo_cell", count: 1),
         ],
+        // The battle royale: no healing items to start with (DIRECTION_LOG 40: heals come from loot).
+        br: [],
     ),
 )
