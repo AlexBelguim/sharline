@@ -63,9 +63,9 @@
         },
         icon_dir: "ui/items/rounds",
     )),
-    halo_core: None,
-    core_sockets: None,
-    key: None,
+    halo_core: Some((model: Some("models/items/halo/halo_core.glb"), icon: "ui/items/halo_core.png", cells: (1, 1), centre: 0.0316)),
+    core_sockets: Some((empty: "ui/items/core_socket_empty.png", full: "ui/items/core_socket_full.png")),
+    key: Some((model: Some("models/items/keys/key_fob.glb"), icon: "ui/items/key_fob.png", cells: (1, 1), centre: 0.0077)),
     rigs: {
     },
     bags: {
@@ -75,11 +75,6 @@
     parts: {
     },
     pending: [
-        "halo_core",
-        "key:key_storage_r1e10",
-        "key:key_storage_r3e05",
-        "key:key_storage_r4w18",
-        "key:key_storage_h1_lock",
         "rig:rig_sling",
         "rig:rig_patrol",
         "rig:rig_assault",
