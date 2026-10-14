@@ -130,7 +130,8 @@ struct KitScene {
     path: String,
     part: ShowhomeKitPart,
     handle: Handle<WorldAsset>,
-    failure_reported: bool,
+    /// Its load has ended: loaded, or failed and reported (it is not looked at again).
+    load_ended: bool,
 }
 
 /// The kit's scenes and sky, kept after a match as a cache: the next Showhome match spawns at once instead of
@@ -280,7 +281,7 @@ fn spawn_kit(
                     handle: server.load(GltfAssetLabel::Scene(0).from_asset(path.clone())),
                     path,
                     part,
-                    failure_reported: false,
+                    load_ended: false,
                 });
             }
         }
@@ -326,7 +327,7 @@ fn spawn_kit(
                 path: path.into(),
                 part,
                 handle: server.load(GltfAssetLabel::Scene(0).from_asset(path)),
-                failure_reported: false,
+                load_ended: false,
             })
             .collect();
     }
@@ -815,10 +816,14 @@ fn report_failed_scenes(level: Res<CurrentLevel>, server: Res<AssetServer>, mut 
     if !is_showhome(&level) {
         return;
     }
-    for scene in &mut assets.scenes {
-        if !scene.failure_reported && server.load_state(&scene.handle).is_failed() {
+    // Each scene until its load ends (Landfall Valley has hundreds: asking for every one every frame cost 0.1 ms).
+    for scene in assets.scenes.iter_mut().filter(|s| !s.load_ended) {
+        let state = server.load_state(&scene.handle);
+        if state.is_failed() {
             error!("Showhome {:?} art scene could not load: {}", scene.part, scene.path);
-            scene.failure_reported = true;
+            scene.load_ended = true;
+        } else if state.is_loaded() {
+            scene.load_ended = true;
         }
     }
 }

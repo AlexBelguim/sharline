@@ -274,7 +274,7 @@ fn kit_settled(app: &mut App) -> bool {
     let world = app.world_mut();
     let Some(map) = world.get_resource::<crate::config::CurrentLevel>().map(|l| l.name.clone()) else { return false };
     let perf = world.resource::<crate::map_perf::MapPerfData>();
-    if perf.for_map(&map).merge.is_some() && world.resource::<crate::map_perf::KitMerge>().report().is_none() {
+    if perf.for_map(&map).merges().is_some() && world.resource::<crate::map_perf::KitMerge>().report().is_none() {
         return false;
     }
     if !crate::showhome_v3::is_v3(&map) {

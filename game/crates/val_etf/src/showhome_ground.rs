@@ -155,6 +155,20 @@ struct GroundMaterialCache(HashMap<AssetId<StandardMaterial>, Handle<ShowhomeGro
 #[derive(Component)]
 pub struct GroundBlendInstalled;
 
+/// `map_perf` settled scans: which primitives the ground blend still has to look at. The check parses each one's
+/// glTF extras (JSON), and every kit mesh but the ground's was parsed again every frame: about 2 ms of a Showhome v3
+/// frame, 16.7 ms of a Landfall Valley one (DESIGN_DELTAS 95). Settled, every primitive is looked at once when the
+/// arrays are ready, then only a primitive that is new or got another material, and the ground ones still waiting for
+/// their material to load (not on a map that merges its kit: see below). No marker component on the others: that would
+/// move most kit meshes to another archetype, and change the order other systems meet them in.
+#[derive(Default)]
+struct GroundScan {
+    /// Every primitive was looked at since the arrays were ready (on this level).
+    swept: bool,
+    /// Ground primitives whose standard material has not loaded yet.
+    waiting: Vec<Entity>,
+}
+
 /// Load one packed array: `rows` layers stacked vertically, repeating, sRGB for colour; heights are R16Uint and live
 /// in the render world only.
 fn load_array(server: &AssetServer, path: String, srgb: bool, rows: u32, height: bool) -> Handle<Image> {
@@ -402,7 +416,23 @@ fn install_ground_materials(
         (Entity, &MeshMaterial3d<StandardMaterial>, &GltfMaterialName, Option<&GltfMaterialExtras>),
         Without<GroundBlendInstalled>,
     >,
+    fresh: Query<
+        Entity,
+        (
+            Without<GroundBlendInstalled>,
+            With<GltfMaterialName>,
+            Or<(Added<GltfMaterialName>, Changed<MeshMaterial3d<StandardMaterial>>)>,
+        ),
+    >,
+    (perf, current, mut scan): (
+        Option<Res<crate::map_perf::MapPerfData>>,
+        Option<Res<CurrentLevel>>,
+        Local<GroundScan>,
+    ),
 ) {
+    if current.as_ref().is_none_or(|c| c.is_changed()) {
+        *scan = GroundScan::default();
+    }
     let Some(mut arrays) = arrays else { return };
     if arrays.failed {
         return;
@@ -424,12 +454,32 @@ fn install_ground_materials(
             array_set(arrays.set).colour_rows
         );
     }
-    for (entity, source, name, extras) in &primitives {
+    // Not on a map that merges its kit (Showhome v3 (opt), the fjord range): there, without the old per-frame scan,
+    // some merged props of Showhome v3 (opt) kept their original images and colours in VIBRANT in the headless test.
+    // The cause is not found yet (DESIGN_DELTAS 95); those maps scan as before.
+    let profile = crate::map_perf::profile(perf.as_deref(), current.as_deref());
+    let settled = profile.settled_scans && profile.merges().is_none();
+    // Settled: once all, then the new ones and those still waiting (the old way: all, every frame).
+    let look_at: Vec<Entity> = if !settled || !scan.swept {
+        scan.swept = settled;
+        scan.waiting.clear();
+        primitives.iter().map(|p| p.0).collect()
+    } else {
+        let mut v = std::mem::take(&mut scan.waiting);
+        v.extend(fresh.iter());
+        v.sort_unstable();
+        v.dedup();
+        v
+    };
+    for (entity, source, name, extras) in primitives.iter_many(&look_at) {
         let contract = contract(extras);
         if contract.is_none() && fallback(&name.0).is_none() {
             continue;
         }
         let Some(standard) = standards.get(&source.0) else {
+            if settled {
+                scan.waiting.push(entity);
+            }
             continue;
         };
         let handle = if let Some(handle) = cache.0.get(&source.0.id()) {

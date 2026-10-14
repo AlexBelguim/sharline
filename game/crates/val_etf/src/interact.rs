@@ -333,7 +333,11 @@ fn tag_door_leaves(
     parents: Query<&ChildOf>,
     instances: Query<&crate::showhome_kit::PreviewInstanceId>,
     mut commands: Commands,
+    mut fresh: crate::new_names::NewNames,
 ) {
+    if !fresh.any() {
+        return;
+    }
     let Some(level) = level else { return };
     if level.doors.is_empty() {
         return;
@@ -381,7 +385,11 @@ fn tag_rollup_leaves(
     nodes: Query<(Entity, &Name, &Transform, Option<&ChildOf>), (Added<Name>, Without<RollupLeaf>)>,
     names: Query<&Name>,
     mut commands: Commands,
+    mut fresh: crate::new_names::NewNames,
 ) {
+    if !fresh.any() {
+        return;
+    }
     let Some(level) = level else { return };
     if !level.doors.iter().any(|d| d.motion == DoorMotion::Lift) {
         return;

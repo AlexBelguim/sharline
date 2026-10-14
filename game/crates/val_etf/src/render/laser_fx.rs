@@ -239,7 +239,14 @@ pub(crate) fn spawn_laser_mesh(
 }
 
 /// Marks each laser emitter node as its part's scene comes into the world.
-fn tag_emitters(mut commands: Commands, named: Query<(Entity, &Name), Added<Name>>) {
+fn tag_emitters(
+    mut commands: Commands,
+    mut fresh: crate::new_names::NewNames,
+    named: Query<(Entity, &Name), Added<Name>>,
+) {
+    if !fresh.any() {
+        return;
+    }
     for (e, name) in &named {
         if is_laser_emitter(name.as_str()) {
             commands.entity(e).insert(LaserEmitter);
@@ -262,6 +269,10 @@ pub(crate) struct Scratch {
     geometry: Geometry,
     cuts: Vec<f32>,
     lasers: Vec<Laser>,
+    /// The meshes last written with no beam: while no laser is on they need no write. A write marks the mesh asset
+    /// modified, and Bevy then looks through every mesh entity in the world for it, every frame (Landfall Valley has
+    /// 100 000; DESIGN_DELTAS 95).
+    written_empty: Vec<bevy::asset::AssetId<Mesh>>,
 }
 
 /// Where the aim from `eye` along `dir` first meets the level or a living player other than `skip` (metres).
@@ -316,7 +327,7 @@ pub(crate) fn draw_lasers(
     let level = level.as_deref();
     let my_laser_on = weapons.iter().find(|(_, mine)| *mine).is_some_and(|(w, _)| w.0.laser_on);
     let my_alive = players.iter().find(|p| p.4).is_some_and(|p| !p.3.health.dead);
-    let Scratch { geometry: g, cuts, lasers } = &mut *scratch;
+    let Scratch { geometry: g, cuts, lasers, written_empty } = &mut *scratch;
     lasers.clear();
     for (e, at, visible) in &emitters {
         let mut node = e;
@@ -376,9 +387,16 @@ pub(crate) fn draw_lasers(
     }
     let view = View::new(cam.translation(), vfov_of(projection));
     build_into(g, cuts, lasers, f, &view, hdr);
+    if g.indices.is_empty() && shown.iter().map(|h| h.id()).eq(written_empty.iter().copied()) {
+        return;
+    }
+    written_empty.clear();
     for handle in &shown {
         if let Some(mut mesh) = meshes.get_mut(&handle.0) {
             write_mesh(&mut mesh, g);
+            if g.indices.is_empty() {
+                written_empty.push(handle.id());
+            }
         }
     }
 }

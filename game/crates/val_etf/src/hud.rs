@@ -788,31 +788,36 @@ fn update_vitals(
     for z in Zone::ALL {
         ghost.step(z.index(), v.health.hp[z].max(0.0), dt);
     }
+    // Each value only when it changed: a write marks the node changed, and Bevy's UI layout redoes it (DESIGN_DELTAS 95:
+    // these bars were most of the 230 UI nodes laid out again every frame).
     for (f, mut node, mut bg) in &mut hp_fill {
         let (hp, max) = (v.health.hp[f.0].max(0.0), v.health.max[f.0]);
-        node.width = percent(seg_fill(hp, max, f.1) * 100.0);
-        bg.0 = if hp / max.max(1.0) < 0.35 { kit::HP_CRIT } else { kit::HP_OK };
+        set_width(&mut node, percent(seg_fill(hp, max, f.1) * 100.0));
+        bg.set_if_neq(BackgroundColor(if hp / max.max(1.0) < 0.35 { kit::HP_CRIT } else { kit::HP_OK }));
     }
     for (g, mut node) in &mut ghost_fill {
-        node.width = percent(seg_fill(ghost.shown[g.0.index()], v.health.max[g.0], g.1) * 100.0);
+        set_width(&mut node, percent(seg_fill(ghost.shown[g.0.index()], v.health.max[g.0], g.1) * 100.0));
     }
     for (s, mut node) in &mut shield_seg {
         let n = segments(halo.capacity[s.0]).len();
-        node.display = if s.1 < n { Display::Flex } else { Display::None };
+        let display = if s.1 < n { Display::Flex } else { Display::None };
+        if node.display != display {
+            node.display = display;
+        }
         if let Some(w) = segments(halo.capacity[s.0]).get(s.1) {
-            node.width = px(*w);
+            set_width(&mut node, px(*w));
         }
     }
     for (f, mut node, mut bg) in &mut shield_fill {
-        node.width = percent(seg_fill(v.halo.shield[f.0], halo.capacity[f.0], f.1) * 100.0);
-        bg.0 = kit::tier_color(halo.tiers[f.0]);
+        set_width(&mut node, percent(seg_fill(v.halo.shield[f.0], halo.capacity[f.0], f.1) * 100.0));
+        bg.set_if_neq(BackgroundColor(kit::tier_color(halo.tiers[f.0])));
     }
     let healing = items
         .filter(|_| !v.health.dead)
         .and_then(|i| i.0.using)
         .and_then(|u| Some((u.zone, data.items.spec(lo.0.kit.get(u.slot as usize)?).scope)));
     for (label, mut c) in &mut labels {
-        c.0 = if v.health.hp[label.0] <= 0.0 { kit::HP_CRIT } else { kit::TEXT_MID };
+        c.set_if_neq(TextColor(if v.health.hp[label.0] <= 0.0 { kit::HP_CRIT } else { kit::TEXT_MID }));
     }
     for (chip, mut node) in &mut chips {
         let z = chip.0;
@@ -825,11 +830,14 @@ fn update_vitals(
                 None => false,
             },
         };
-        node.display = if on { Display::Flex } else { Display::None };
+        let display = if on { Display::Flex } else { Display::None };
+        if node.display != display {
+            node.display = display;
+        }
     }
     let one_halo = matches.iter().next().is_some_and(|m| data.rules.fixed_loadout(m.mode).is_some());
     for mut t in &mut header {
-        t.0 = halo_header(halo.core, lo.0.weight, one_halo);
+        set_text(&mut t, halo_header(halo.core, lo.0.weight, one_halo));
     }
     for mut t in &mut status {
         let mut parts = vec![];
@@ -839,7 +847,21 @@ fn update_vitals(
         if v.protected_s > 0.0 {
             parts.push("PROTECTED".into());
         }
-        t.0 = parts.join("  ");
+        set_text(&mut t, parts.join("  "));
+    }
+}
+
+/// A node's width, written only when it changes (a write marks the node changed: the UI lays it out again).
+fn set_width(node: &mut Mut<Node>, width: Val) {
+    if node.width != width {
+        node.width = width;
+    }
+}
+
+/// A text, written only when it changes (a write marks it changed: the UI measures and shapes it again).
+fn set_text(text: &mut Mut<Text>, value: String) {
+    if text.0 != value {
+        text.0 = value;
     }
 }
 
@@ -911,7 +933,9 @@ fn update_mag_card(
     let (headline, footnote) =
         mag_card_lines(current_mag_check(&matches, &settings), card.estimate, rounds, lo.0.held(w).mag_capacity);
     for mut t in &mut est {
-        t.0.clone_from(&headline);
+        if t.0 != headline {
+            t.0.clone_from(&headline);
+        }
     }
     for mut t in &mut note {
         if t.0 != footnote {
@@ -919,10 +943,10 @@ fn update_mag_card(
         }
     }
     for mut t in &mut mag {
-        t.0 = format!("MAG {}  {}", card.slot + 1, lo.0.held(w).ammo(card.slot).label);
+        set_text(&mut t, format!("MAG {}  {}", card.slot + 1, lo.0.held(w).ammo(card.slot).label));
     }
     for (s, mut bg) in &mut segs {
-        bg.0 = if s.0 == card.estimate.segment() { kit::TEXT_HI } else { kit::UNLIT };
+        bg.set_if_neq(BackgroundColor(if s.0 == card.estimate.segment() { kit::TEXT_HI } else { kit::UNLIT }));
     }
 }
 
@@ -1158,18 +1182,18 @@ fn update_action(
         }
     };
     for mut vis in &mut root {
-        *vis = if shown.is_some() { Visibility::Inherited } else { Visibility::Hidden };
+        vis.set_if_neq(if shown.is_some() { Visibility::Inherited } else { Visibility::Hidden });
     }
     let Some((label, bar, color)) = shown else { return };
     for mut t in &mut text {
-        t.0 = label.clone();
+        set_text(&mut t, label.clone());
     }
     for mut v in &mut track {
-        *v = if bar.is_some() { Visibility::Inherited } else { Visibility::Hidden };
+        v.set_if_neq(if bar.is_some() { Visibility::Inherited } else { Visibility::Hidden });
     }
     for (mut node, mut bg) in &mut fill {
-        node.width = percent(bar.unwrap_or(0.0) * 100.0);
-        bg.0 = color;
+        set_width(&mut node, percent(bar.unwrap_or(0.0) * 100.0));
+        bg.set_if_neq(BackgroundColor(color));
     }
 }
 
@@ -1234,11 +1258,12 @@ fn update_score(
     } else {
         (m.score_a, m.score_b)
     };
+    // Only what changed (a write makes the UI measure, shape and lay the text out again).
     for mut t in &mut ally {
-        t.0 = a.to_string();
+        set_text(&mut t, a.to_string());
     }
     for mut t in &mut enemy {
-        t.0 = b.to_string();
+        set_text(&mut t, b.to_string());
     }
     let (teams, title, subline) = score_header(m.mode, m.time_left_s, m.score_limit);
     // A variant (SKYSHOT) leads the subline: "SKYSHOT  /  TDM  /  FIRST TO 50".
@@ -1249,21 +1274,25 @@ fn update_score(
     };
     let show = |on: bool| if on { Display::Flex } else { Display::None };
     for mut node in &mut root {
-        node.display = Display::Flex;
+        if node.display != Display::Flex {
+            node.display = Display::Flex;
+        }
     }
     let (ally_color, enemy_color) = settings.team_colors();
     for (b, mut node, mut bg) in &mut boxes {
-        node.display = show(teams);
+        if node.display != show(teams) {
+            node.display = show(teams);
+        }
         let c = if b.enemy { enemy_color } else { ally_color }.with_alpha(0.92);
         if bg.0 != c {
             bg.0 = c;
         }
     }
     for mut t in &mut clock {
-        t.0.clone_from(&title);
+        set_text(&mut t, title.clone());
     }
     for mut t in &mut sub {
-        t.0.clone_from(&subline);
+        set_text(&mut t, subline.clone());
     }
 }
 
@@ -1791,13 +1820,19 @@ fn update_damage_indicators(
                 let d = (*from - cam.translation()).with_y(0.0).normalize_or_zero();
                 let (x, y) = (d.dot(right), -d.dot(fwd));
                 let r = 130.0;
-                node.margin = UiRect { left: px(x * r * 2.0), top: px(y * r * 2.0), ..default() };
+                let margin = UiRect { left: px(x * r * 2.0), top: px(y * r * 2.0), ..default() };
+                if node.margin != margin {
+                    node.margin = margin;
+                }
                 if bg.0 != tint {
                     bg.0 = tint;
                 }
-                *vis = Visibility::Inherited;
+                vis.set_if_neq(Visibility::Inherited);
             }
-            None => *vis = Visibility::Hidden,
+            // Only on a change: a write marks it changed, and every frame the UI and visibility passes redo it.
+            None => {
+                vis.set_if_neq(Visibility::Hidden);
+            }
         }
     }
 }

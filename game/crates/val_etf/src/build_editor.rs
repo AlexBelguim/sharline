@@ -379,7 +379,7 @@ fn toggle_editor(
     }
     let Some(p) = preview else { return };
     // A map with merged meshes (map_perf) no longer has its props one by one: edit the original map instead.
-    if perf.as_deref().is_some_and(|d| d.for_map(&p.0.level.name).merge.is_some()) {
+    if perf.as_deref().is_some_and(|d| d.for_map(&p.0.level.name).merges().is_some()) {
         s.auto = false;
         s.status = "This is the optimized map (merged meshes): edit Showhome v3 instead".into();
         return;

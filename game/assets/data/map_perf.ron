@@ -1,6 +1,7 @@
-// Per-map performance profiles (val_etf/src/map_perf.rs, DESIGN_DELTAS 84; DIRECTION_LOG 33: "optimize the showroom
-// small map, and show both the unoptimized and optimized in game"). A map id listed here is drawn with its profile; a
-// map that is not listed (Showhome v3 itself, every other map) is drawn exactly as before: every switch off.
+// Per-map performance profiles (val_etf/src/map_perf.rs, DESIGN_DELTAS 84 and 95; DIRECTION_LOG 33: "optimize the
+// showroom small map, and show both the unoptimized and optimized in game"). A map id listed here is drawn with its
+// profile; a map that is not listed (Showhome v3 itself, every other map) gets the default: no merge, its kit lights as
+// exported, and the settled scans. A switch a profile leaves out takes that default too.
 //
 // - `merge`: once the map's art kit and props have spawned and settled, their static opaque meshes are merged into
 //   one mesh per material, part, shadow setting and vertex layout in each `cell_m` x `cell_m` cell of the map (x/z).
@@ -13,8 +14,13 @@
 //   map started loading), then builds off the main thread.
 // - `drop_kit_lights`: the kit scenes' glTF point lights are left out. The houses' 24 lamp lights were exported at
 //   the scene's origin, about 720 m from the houses, with a 7 m range: they light nothing anyone sees.
-// - `settled_scans`: the kit's per-frame systems stop looking at meshes and materials they have already handled (the
-//   hedge check, the normal strengths, the parallax depth targets and their texture-style paths).
+// - `settled_scans` (default on, every map: DESIGN_DELTAS 95): the kit's per-frame systems stop looking at meshes and
+//   materials they have already handled (the hedge check, the normal strengths, the parallax depth targets and their
+//   texture-style paths, the decals). Pure waste removal: the same look.
+// - `gpu_culling` (default off): the kit's static meshes skip Bevy's CPU frustum test and are culled on the GPU only
+//   (Bevy already culls them there too). The same meshes are drawn; off until measured in the renderer.
+// - A merge with `enabled: false` is prepared but not run. `VETF_MAP_MERGE=on` (or `off`) switches every prepared
+//   merge on (or off) for one run, to compare.
 (
     maps: {
         "showhome_v3_opt": (
@@ -28,6 +34,15 @@
             merge: Some((cell_m: 32.0, settle_frames: 30, timeout_s: 60.0)),
             drop_kit_lights: true,
             settled_scans: true,
+        ),
+        // Landfall Valley and Old Haven (DESIGN_DELTAS 95): the same merge, prepared and switched off while the user
+        // compares Showhome v3 against v3 (opt). `enabled: true` here (no rebuild: the data folder's copy is read at
+        // start) turns one on; the build editor (F8) then refuses that map, as it does the optimized core.
+        "extraction": (
+            merge: Some((cell_m: 32.0, settle_frames: 30, timeout_s: 120.0, enabled: false)),
+        ),
+        "wervik_town": (
+            merge: Some((cell_m: 32.0, settle_frames: 30, timeout_s: 120.0, enabled: false)),
         ),
     },
 )
