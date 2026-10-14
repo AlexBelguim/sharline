@@ -3448,8 +3448,9 @@ over players). design/systems/INVENTORY.md sections 3-9 and 15. Protocol 38.
 - **Part swaps:** a part or magazine dropped on a gun fits it (`InvOp::Fit`); the part it replaces goes to the cells
   the new one came from (the container's, the backpack's), else the player's first free place (rig grid, backpack,
   bay), else the ground. Outside a raid (no stash yet) GUN EDIT picks parts from the armory and swaps at once.
-- **World loot** (`world_loot`, the API in its module doc): `LootRules` switches looting on (`--loot` for any match)
-  and picks the loot spots' modes; loot spots in a map's placements name a `loot_boxes.ron` box type or a `loot.ron`
+- **World loot** (`world_loot`, the API in its module doc): `LootRules` switches looting on (`--loot` for any match),
+  picks the loot spots' modes and what a life starts with (its loadout, or `LootStart::Empty`: nothing but the frame,
+  `--loot-empty`); loot spots in a map's placements name a `loot_boxes.ron` box type or a `loot.ron`
   tier table; `SpawnLoot` lays loot from code (airdrops, rewards). Loose items (F picks up into the best place) and
   containers (F opens; the items are searched one by one, `search_s` + `search_per_cell_s`) are replicated entities.
 - **Loot boxes** (`vetf_sim::loot::boxes`, `loot_boxes.ron`): a ticket bag per box type (the tickets are the most
@@ -3488,6 +3489,10 @@ over players). design/systems/INVENTORY.md sections 3-9 and 15. Protocol 38.
   rules run on a copy). A refusal flashes its reason. With it open the player can walk (the WALK pace) but not aim or
   fire.
 - **No exact ammo counts:** magazines and loose rounds show estimate words everywhere on the screen.
+- **Item models and icons** (`item_visuals.ron`, entry 96): loose loot is each item's model, dressed as the file says
+  (an ammo box's band in the type's colour and as many pips as its tier, the molotov's rag hidden on the ground); an
+  item with no model yet is a box in its footprint. The screen draws the item icons (a quarter turn for a turned item;
+  a gun with or without its magazine) and the halo's sockets with the core socket glyphs.
 - Pinned by the `vetf_sim::inventory` tests (sizes, stacks, grids, ports, pouches, rigs, nesting and the link pocket,
   containers searched only, splits and merges, loading, cores, part swaps on every path, the loadout from the
   inventory, rounds, heals and throwables coming back), `loot::boxes` (ticket bags, the rarity cascade, luck, fallback,
