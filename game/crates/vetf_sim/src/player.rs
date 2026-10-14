@@ -91,9 +91,23 @@ impl Loadout {
         Self { primary2, sidearm, ..self }
     }
 
+    /// What a SCAN reads of this player (DIRECTION_LOG 42): each body part's HALO CORES, tier, shield now and shield
+    /// at full, and the weight class. `halo` is the player's live shield ([`crate::combat::HaloState`], in `Vitals`).
+    /// Shields stay off the wire: only the host (`crate::scan::readout` builds the SCAN result from this) and the
+    /// player themselves (their own comes back in `OwnShield`) have a player's halo.
+    pub fn halo_readout(&self, halo: &crate::combat::HaloState) -> HaloReadout {
+        HaloReadout {
+            cores: self.halo.cores,
+            tiers: self.halo.tiers,
+            shield: halo.shield,
+            capacity: self.halo.capacity,
+            weight: self.weight,
+        }
+    }
+
     /// The default loadout of `mode`: `rules.ron`'s, with its sidearm where the mode carries one.
     pub fn default_for(data: &GameData, mode: Mode) -> Self {
-        let armor = data.armor.resolve_id(&data.rules.default_loadout.armor).expect("valid default armor");
+        let armor = data.armor.resolve(&data.rules.default_loadout.halo);
         let l = &data.rules.default_loadout;
         let sidearm = l
             .sidearm
@@ -133,6 +147,20 @@ impl Loadout {
     }
 }
 
+/// A player's halo as a SCAN shows it ([`Loadout::halo_readout`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HaloReadout {
+    /// HALO CORES socketed per body part.
+    pub cores: crate::zone::ZoneTable<u8>,
+    /// Each part's tier (0: no shield there).
+    pub tiers: crate::zone::ZoneTable<u8>,
+    /// Shield left per arc, and at full.
+    pub shield: crate::zone::ZoneTable<f32>,
+    pub capacity: crate::zone::ZoneTable<f32>,
+    /// The sum of the tiers through `armor.ron` `weight_bands`.
+    pub weight: WeightClass,
+}
+
 /// An extra gun (PRIMARY 2, the SIDEARM) with `mags` magazines of `ammo` (its first entry: the loadout's one ammo type
 /// where the gun can load it, else standard). `None` for an unknown gun.
 pub fn extra_gun(
@@ -155,8 +183,6 @@ pub struct Wounds {
     pub broken: ZoneSet,
     /// Seconds of "tagging" slow left (after taking HP damage).
     pub tag_slow_s: f32,
-    /// Seconds of Volt-pulse slow left.
-    pub volt_slow_s: f32,
     /// Extra movement speed from a kill streak's bounty (0.05 = +5 %; `rules.ron` `streaks.bounty`, free-for-all
     /// only). The host sets it on each kill and clears it on death.
     pub bounty_speed: f32,
@@ -265,15 +291,10 @@ pub fn move_modifiers(
     if wounds.tag_slow_s > 0.0 {
         speed *= 1.0 - data.combat.wounded.tag_slow_frac;
     }
-    let phase = loadout.halo.core == Some(crate::data::Core::Phase);
-    if wounds.volt_slow_s > 0.0 && !phase {
-        speed *= 1.0 - data.combat.volt_pulse.slow_frac;
-    }
-    // An EMP stun slows in proportion to its strength (a Phase core resists slows: it takes a share of it).
+    // An EMP stun slows in proportion to its strength (one kind of halo since DIRECTION_LOG 41: nothing resists it).
     if wounds.jammed() {
         let e = &data.throwables.emp;
-        let resist = if phase { e.phase_slow_mult } else { 1.0 };
-        speed *= 1.0 - e.slow * wounds.emp_power.clamp(0.0, 1.0) * resist;
+        speed *= 1.0 - e.slow * wounds.emp_power.clamp(0.0, 1.0);
     }
     speed *= 1.0 + wounds.bounty_speed.max(0.0);
     MoveModifiers {
@@ -458,7 +479,6 @@ pub fn step(
         }
     }
     wounds.tag_slow_s = (wounds.tag_slow_s - dt).max(0.0);
-    wounds.volt_slow_s = (wounds.volt_slow_s - dt).max(0.0);
     wounds.emp_s = (wounds.emp_s - dt).max(0.0);
     if wounds.emp_s <= 0.0 {
         wounds.emp_power = 0.0;

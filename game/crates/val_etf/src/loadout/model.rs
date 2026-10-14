@@ -22,7 +22,7 @@ use vetf_sim::GameData;
 use vetf_sim::Zone;
 use vetf_sim::ZoneTable;
 use vetf_sim::data::{
-    AmmoChoice, AmmoKind, AttachmentCategory, AttachmentSpec, Core, DeathmatchLoadout, SlotRule, VariantLoadout,
+    AmmoChoice, AmmoKind, AttachmentCategory, AttachmentSpec, CoreRules, DeathmatchLoadout, SlotRule, VariantLoadout,
     WeaponSpec, Zoom,
 };
 use vetf_sim::gear::{GearCost, HaloChoice, gear_cost, kit_arms_cost, kit_cost};
@@ -40,11 +40,14 @@ pub struct Draft {
     pub parts: BTreeMap<String, Vec<String>>,
     /// Magazines in slot order: 1..=6, no gaps.
     pub mags: Vec<AmmoChoice>,
+    /// The halo: HALO CORES per body part (DIRECTION_LOG 41).
     pub halo: HaloChoice,
-    /// Each arc's last tier above 0 (a re-checked arc gets it back).
-    pub last_tiers: ZoneTable<u8>,
-    /// The picks and points of team deathmatch and free-for-all: one armor tier on the one halo core, and
-    /// six magazines with one ammo type. None in the gun range (any core, a tier per arc, ammo per magazine).
+    /// Each part's last core count above 0 (a re-checked arc gets it back).
+    pub last_cores: ZoneTable<u8>,
+    /// How cores make tiers (`armor.ron` sockets and cores per tier).
+    pub core_rules: CoreRules,
+    /// The picks and points of team deathmatch and free-for-all: one armor tier (whole tiers of cores), and
+    /// six magazines with one ammo type. None in the gun range (cores per part, ammo per magazine).
     pub fixed: Option<DeathmatchLoadout>,
     /// A variant's own loadout that lets players choose some slots (SKYSHOT: the Warden's optic): only these slots
     /// can change; the gun and everything else are the variant's. None: the full screen.
@@ -90,7 +93,7 @@ impl Draft {
         data: &GameData,
         fixed: Option<DeathmatchLoadout>,
     ) -> Self {
-        let c = &c.shaped(fixed.as_ref());
+        let c = &c.shaped(fixed.as_ref(), &data.armor);
         let frame = data.frames.offered_or_default(&c.frame).to_string();
         let body = data.frame(&frame);
         // An unknown or hidden gun (the SK-9 Skink, out for now), or one the frame does not take as its PRIMARY, opens
@@ -126,8 +129,8 @@ impl Draft {
         if mags.is_empty() {
             mags.push(AmmoChoice::STANDARD);
         }
-        let halo = c.halo.capped(data.armor.loadout_tier_caps);
-        let last_tiers = halo.tiers.map(|_, t| (*t).max(1));
+        let halo = c.halo.capped(data.armor.loadout_tier_caps, &data.armor);
+        let last_cores = halo.cores.map(|_, c| (*c).max(1));
         // The deathmatch modes' slots until the screen says which mode it is in (`for_mode`), else the gun range's.
         let rules = &data.rules.weapon_slots;
         let slots = if fixed.is_some() { rules.tdm } else { rules.range };
@@ -138,7 +141,8 @@ impl Draft {
             parts,
             mags,
             halo,
-            last_tiers,
+            last_cores,
+            core_rules: data.armor.core_rules(),
             fixed,
             locked: None,
             primary2: primary2.map(|g| g.weapon),
@@ -510,39 +514,46 @@ impl Draft {
 
     // ------------------------------------------------------------------------------------------ halo
 
-    pub fn set_core(&mut self, core: Core) {
-        self.halo.core = core;
+    /// Each part's tier.
+    pub fn tiers(&self) -> ZoneTable<u8> {
+        self.core_rules.tiers_of(&self.halo.cores)
     }
 
-    /// Check or uncheck an arc: off sets it to 0, on brings back its last tier (T1 the first time).
+    /// The most cores a loadout may put on part `z` (its tier cap in cores).
+    pub fn max_cores(&self, z: Zone, caps: ZoneTable<u8>) -> u8 {
+        self.core_rules.cores_for_tier(z, caps[z])
+    }
+
+    /// Check or uncheck a part: off empties it, on brings back its last cores (1 the first time).
     pub fn toggle_arc(&mut self, z: Zone, caps: ZoneTable<u8>) {
-        if self.halo.tiers[z] > 0 {
-            self.last_tiers[z] = self.halo.tiers[z];
-            self.halo.tiers[z] = 0;
+        if self.halo.cores[z] > 0 {
+            self.last_cores[z] = self.halo.cores[z];
+            self.halo.cores[z] = 0;
         } else {
-            self.halo.tiers[z] = self.last_tiers[z].clamp(1, caps[z].max(1)).min(caps[z]);
+            let max = self.max_cores(z, caps);
+            self.halo.cores[z] = self.last_cores[z].clamp(1, max.max(1)).min(max);
         }
     }
 
-    /// Set one arc's tier (clamped to its cap); returns false when the tier is above the cap.
-    pub fn set_tier(&mut self, z: Zone, tier: u8, caps: ZoneTable<u8>) -> bool {
-        if tier > caps[z] {
+    /// Set one part's cores; false (and nothing changes) above its cap.
+    pub fn set_cores(&mut self, z: Zone, cores: u8, caps: ZoneTable<u8>) -> bool {
+        if cores > self.max_cores(z, caps) {
             return false;
         }
-        self.halo.tiers[z] = tier;
-        if tier > 0 {
-            self.last_tiers[z] = tier;
+        self.halo.cores[z] = cores;
+        if cores > 0 {
+            self.last_cores[z] = cores;
         }
         true
     }
 
-    /// Shift+click: every covered arc to `tier`, each clamped to its cap.
+    /// Shift+click: every covered part to whole tier `tier` (each within its cap).
     pub fn set_tier_all(&mut self, tier: u8, caps: ZoneTable<u8>) {
         for z in Zone::ALL {
-            if self.halo.tiers[z] > 0 {
-                let t = tier.min(caps[z]).max(1);
-                self.halo.tiers[z] = t;
-                self.last_tiers[z] = t;
+            if self.halo.cores[z] > 0 {
+                let c = self.core_rules.cores_for_tier(z, tier.min(caps[z]).max(1));
+                self.halo.cores[z] = c;
+                self.last_cores[z] = c;
             }
         }
     }
@@ -553,7 +564,8 @@ impl Draft {
     /// always holds one), else the one it makes. None in the gun range.
     pub fn armor_tier(&self) -> Option<u8> {
         let kit = self.fixed.as_ref()?;
-        Some(kit.tier_of(self.halo.tiers).unwrap_or_else(|| kit.tier_for(self.halo.tiers)))
+        let tiers = self.tiers();
+        Some(kit.tier_of(tiers).unwrap_or_else(|| kit.tier_for(tiers)))
     }
 
     /// Wear armor tier `tier` (team deathmatch, free-for-all). False in the gun range or for a tier that
@@ -563,7 +575,8 @@ impl Draft {
         if kit.armor_tier(tier).is_none() {
             return false;
         }
-        self.halo = HaloChoice::of_tier(kit, tier);
+        let tiers = kit.armor_tier(tier).map_or(ZoneTable::splat(0), |a| a.tiers);
+        self.halo = HaloChoice::new(self.core_rules.cores_for_tiers(&tiers));
         true
     }
 
@@ -648,7 +661,7 @@ impl Draft {
         if self.mags.iter().any(|m| !ammo_ok(data, spec, *m)) {
             out.push(Problem::Ammo);
         }
-        if !self.halo.within_caps(data.armor.loadout_tier_caps) {
+        if !self.halo.within_caps(data.armor.loadout_tier_caps, &data.armor) {
             out.push(Problem::TierCap);
         }
         // A gun its frame cannot hold (the host refuses it): a two-handed gun on a one-handed frame. A melee-only frame
@@ -1048,7 +1061,7 @@ mod tests {
             weapon: "sk9_skink".into(),
             mags: vec![AP2, rip3],
             attachments: vec!["optic_reddot".into(), "skink_mag_60".into()],
-            halo: crate::config::halo_from_armor("arm_mender_scout", &d),
+            halo: crate::config::halo_from_armor(Some("arm_mender_scout"), &d),
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
@@ -1100,7 +1113,7 @@ mod tests {
             weapon: "ar7_mako".into(),
             mags: vec![AmmoChoice::STANDARD],
             attachments: vec!["grip_vertical".into(), "shield_front".into()],
-            halo: HaloChoice { core: Core::Mender, tiers: ZoneTable::splat(1) },
+            halo: HaloChoice::new(ZoneTable { head: 2, torso: 2, arms: 1, legs: 1 }),
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
@@ -1168,27 +1181,33 @@ mod tests {
         assert_eq!(names(&dr), ["STANDARD", "AP I", "AP II", "AP III", "RIP I", "RIP II", "RIP III"]);
     }
 
+    /// The gun range's halo: cores per part (DIRECTION_LOG 41), within the loadout caps (in cores); a part toggles off
+    /// and back to its last cores; the tiers follow.
     #[test]
     fn arcs_toggle_and_respect_caps() {
         let (d, mut dr) = draft();
         let caps = d.armor.loadout_tier_caps;
-        assert_eq!(dr.halo.tiers.head, 2);
+        assert_eq!((dr.halo.cores.head, dr.tiers().head), (4, 2), "the default halo: H2 T2 (4 cores each)");
         dr.toggle_arc(Zone::Head, caps);
-        assert_eq!(dr.halo.tiers.head, 0);
+        assert_eq!(dr.halo.cores.head, 0);
         dr.toggle_arc(Zone::Head, caps);
-        assert_eq!(dr.halo.tiers.head, 2, "a re-checked arc gets its last tier back");
+        assert_eq!(dr.halo.cores.head, 4, "a re-checked part gets its last cores back");
         dr.toggle_arc(Zone::Legs, caps);
-        assert_eq!(dr.halo.tiers.legs, 1, "T1 the first time");
-        assert!(!dr.set_tier(Zone::Legs, 3, caps), "legs cap at T2");
-        assert!(dr.set_tier(Zone::Legs, 2, caps));
+        assert_eq!(dr.halo.cores.legs, 1, "one core the first time");
+        assert_eq!(dr.max_cores(Zone::Legs, caps), 2, "legs cap at T2: 2 cores");
+        assert!(!dr.set_cores(Zone::Legs, 3, caps));
+        assert!(dr.set_cores(Zone::Legs, 2, caps));
+        assert!(dr.set_cores(Zone::Head, 7, caps), "an odd core: T4 on the head");
+        assert_eq!(dr.tiers().head, 4);
         dr.set_tier_all(4, caps);
-        assert_eq!(dr.halo.tiers, ZoneTable { head: 4, torso: 4, arms: 0, legs: 2 });
+        assert_eq!(dr.halo.cores, ZoneTable { head: 8, torso: 8, arms: 0, legs: 2 });
+        assert_eq!(dr.tiers(), ZoneTable { head: 4, torso: 4, arms: 0, legs: 2 });
         let budget = Some(10);
         assert!(dr.problems(&d, budget).is_empty(), "10 points fit a budget of 10");
         dr.set_mag(0, AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 3 });
         assert!(matches!(dr.problems(&d, budget).as_slice(), [Problem::OverBudget { used: 14, .. }]));
         assert!(dr.problems(&d, None).is_empty(), "the gun range has no limit");
-        dr.halo.tiers.legs = 4;
+        dr.halo.cores.legs = 4;
         assert!(dr.problems(&d, None).contains(&Problem::TierCap));
     }
 
@@ -1203,7 +1222,7 @@ mod tests {
             weapon: "ar7_mako".into(),
             mags: vec![AmmoChoice::STANDARD, ap(3), ap(3), ap(1)],
             attachments: vec!["mag_45".into()],
-            halo: HaloChoice { core: Core::Volt, tiers: ZoneTable { head: 2, torso: 3, arms: 1, legs: 0 } },
+            halo: HaloChoice::new(ZoneTable { head: 4, torso: 6, arms: 1, legs: 0 }),
             agent: "solace".into(),
             primary2: None,
             sidearm: None,
@@ -1216,18 +1235,18 @@ mod tests {
             let kit = kit.unwrap();
             assert_eq!(dr.mags, vec![AmmoChoice::STANDARD; 6], "slot 1's ammo in six magazines");
             assert_eq!(dr.armor_tier(), Some(3), "torso 3 makes T3");
-            assert_eq!(dr.halo, HaloChoice::of_tier(&kit, 3), "on the one halo core");
+            assert_eq!(dr.halo, HaloChoice::of_tier(&kit, 3, &d.armor), "whole tiers of cores");
             assert_eq!(dr.mag_type(&d).map(|m| m.id.as_str()), Some("mag_45"));
             assert_eq!(dr.gear(&d), GearCost { halo: 3, ammo: 0, mags: 1, ..GearCost::default() });
             // the picks
             assert!(dr.set_armor_tier(4));
-            assert_eq!(dr.halo.tiers, d.armor.loadout_tier_caps);
+            assert_eq!(dr.tiers(), d.armor.loadout_tier_caps);
             assert!(!dr.set_armor_tier(5));
             // NO HALO (DIRECTION_LOG 18): the first pick, free, and it stays no halo through the host's shaping
             assert!(dr.set_armor_tier(0));
-            assert_eq!((dr.armor_tier(), dr.halo.tiers, dr.gear(&d).halo), (Some(0), ZoneTable::splat(0), 0));
+            assert_eq!((dr.armor_tier(), dr.halo.cores, dr.gear(&d).halo), (Some(0), ZoneTable::splat(0), 0));
             assert!(!dr.halo.is_lit());
-            assert_eq!(dr.choice().for_mode(&d, mode).halo.tiers, ZoneTable::splat(0));
+            assert_eq!(dr.choice().for_mode(&d, mode).halo.cores, ZoneTable::splat(0));
             let again = Draft::from_choice(&dr.choice(), &BTreeMap::new(), &d, Some(kit.clone()));
             assert_eq!(again.armor_tier(), Some(0), "a saved NO HALO opens as NO HALO");
             assert!(dr.set_armor_tier(4));
@@ -1274,7 +1293,7 @@ mod tests {
             weapon: "ar7_mako".into(),
             mags: vec![AmmoChoice::STANDARD],
             attachments: vec!["optic_holo".into(), "mag_drum60".into()],
-            halo: HaloChoice { core: Core::Mender, tiers: ZoneTable::splat(1) },
+            halo: HaloChoice::new(ZoneTable { head: 2, torso: 2, arms: 1, legs: 1 }),
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
@@ -1310,7 +1329,7 @@ mod tests {
                 weapon: gun.into(),
                 mags: vec![AmmoChoice::STANDARD],
                 attachments: vec![],
-                halo: HaloChoice { core: Core::Mender, tiers: ZoneTable::splat(1) },
+                halo: HaloChoice::new(ZoneTable { head: 2, torso: 2, arms: 1, legs: 1 }),
                 agent: "kestrel".into(),
                 primary2: None,
                 sidearm: None,
@@ -1338,7 +1357,7 @@ mod tests {
             weapon: "vk50_warden".into(),
             mags: vec![AmmoChoice::STANDARD],
             attachments: vec!["optic_1_3x".into()],
-            halo: HaloChoice { core: Core::Mender, tiers: ZoneTable::splat(1) },
+            halo: HaloChoice::new(ZoneTable { head: 2, torso: 2, arms: 1, legs: 1 }),
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,

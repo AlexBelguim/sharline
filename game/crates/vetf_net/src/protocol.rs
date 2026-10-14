@@ -448,16 +448,16 @@ impl LoadoutChoice {
 
     /// This loadout as team deathmatch and free-for-all take it (`rules.ron` `deathmatch_loadout`, see
     /// [`vetf_sim::data::RulesFile::fixed_loadout`]): the armor tier its halo makes
-    /// ([`DeathmatchLoadout::tier_for`]) on the one halo core, and the mode's count of magazines, all with
+    /// ([`DeathmatchLoadout::tier_for`]) in whole tiers of HALO CORES, and the mode's count of magazines, all with
     /// slot 1's ammo. Without such rules (the gun range) it is taken as it is. The host and the Loadout screen
     /// both shape a loadout this way, so a loadout saved by an older build still opens (as its nearest picks),
     /// and a client never gets more than the picks it pays for (another core, a mix of ammo, extra
     /// magazines).
-    pub fn shaped(&self, fixed: Option<&DeathmatchLoadout>) -> LoadoutChoice {
+    pub fn shaped(&self, fixed: Option<&DeathmatchLoadout>, armor: &vetf_sim::data::ArmorFile) -> LoadoutChoice {
         let Some(kit) = fixed else { return self.clone() };
         LoadoutChoice {
             mags: vec![self.ammo(); kit.mags as usize],
-            halo: HaloChoice::of_tier(kit, kit.tier_for(self.halo.tiers)),
+            halo: HaloChoice::of_tier(kit, kit.tier_for(self.halo.tiers(armor)), armor),
             ..self.clone()
         }
     }
@@ -465,7 +465,7 @@ impl LoadoutChoice {
     /// This loadout as `mode` takes it (see [`LoadoutChoice::shaped`]), with only the weapon slots the mode carries
     /// (`rules.ron` `weapon_slots`: team deathmatch and free-for-all no PRIMARY 2).
     pub fn for_mode(&self, data: &vetf_sim::GameData, mode: MatchMode) -> LoadoutChoice {
-        let mut c = self.shaped(data.rules.fixed_loadout(mode));
+        let mut c = self.shaped(data.rules.fixed_loadout(mode), &data.armor);
         let slots = data.rules.weapon_slots.get(mode);
         if !slots.primary2 {
             c.primary2 = None;
@@ -746,7 +746,7 @@ pub enum ThrowNews {
 
 // ---------------------------------------------------------------------------------------------- shields stay private
 
-/// [`PlayerLoadout`] as it goes on the wire, to everyone: without the halo (no tiers, capacity or core, no weight
+/// [`PlayerLoadout`] as it goes on the wire, to everyone: without the halo (no cores, tiers or capacity, no weight
 /// class, no armor id). No halo shows over players (DIRECTION_LOG 42) and a client learns another player's shield only
 /// by scanning them ([`ScanResult`]); the owner hears their own ([`OwnShield`]). The host's own client reads the
 /// host's world, never the wire.
@@ -1112,7 +1112,7 @@ mod tests {
             weapon: "ar7_mako".into(),
             mags: vec![AmmoChoice::STANDARD, AmmoChoice { kind: vetf_sim::data::AmmoKind::ArmorPiercing, tier: 2 }],
             attachments: vec!["optic_holo".into()],
-            halo: HaloChoice::from_preset(d.armor.preset("arm_mender_scout").unwrap()),
+            halo: HaloChoice::new(d.rules.default_loadout.halo),
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
@@ -1354,13 +1354,13 @@ mod tests {
     #[test]
     fn loadout_choice_with_six_mags_and_a_custom_halo_roundtrips() {
         use vetf_sim::ZoneTable;
-        use vetf_sim::data::{AmmoKind, Core};
+        use vetf_sim::data::AmmoKind;
         let ap = |tier| AmmoChoice { kind: AmmoKind::ArmorPiercing, tier };
         let choice = LoadoutChoice {
             weapon: "sk9_skink".into(),
             mags: vec![ap(2), AmmoChoice::STANDARD, AmmoChoice { kind: AmmoKind::Rip, tier: 3 }, ap(1), ap(3), ap(2)],
             attachments: vec!["optic_reddot".into(), "skink_mag_60".into(), "laser".into()],
-            halo: HaloChoice { core: Core::Phase, tiers: ZoneTable { head: 3, torso: 1, arms: 0, legs: 2 } },
+            halo: HaloChoice::new(ZoneTable { head: 5, torso: 1, arms: 0, legs: 2 }),
             agent: "solace".into(),
             primary2: None,
             sidearm: None,
@@ -1371,7 +1371,7 @@ mod tests {
         let back: LoadoutChoice = postcard::from_bytes(&bytes).unwrap();
         assert_eq!(back.mags.len(), 6);
         assert_eq!(back.mags[2], AmmoChoice { kind: AmmoKind::Rip, tier: 3 }, "slot order is kept");
-        assert_eq!(back.halo.tiers.legs, 2);
+        assert_eq!((back.halo.cores.head, back.halo.cores.legs), (5, 2), "the cores, as picked");
         assert_eq!(protocol_id() ^ 0x5641_4c5f_4554_4600, PROTOCOL_VERSION);
     }
 
@@ -1381,14 +1381,14 @@ mod tests {
     #[test]
     fn deathmatch_loadouts_become_an_armor_tier_and_one_ammo_type() {
         use vetf_sim::ZoneTable;
-        use vetf_sim::data::{AmmoKind, Core};
+        use vetf_sim::data::AmmoKind;
         let d = GameData::embedded();
         let ap = |tier| AmmoChoice { kind: AmmoKind::ArmorPiercing, tier };
         let rich = LoadoutChoice {
             weapon: "sk9_skink".into(),
             mags: vec![ap(3), AmmoChoice::STANDARD, AmmoChoice { kind: AmmoKind::Rip, tier: 1 }, ap(1), ap(2), ap(2)],
             attachments: vec!["optic_reddot".into(), "skink_mag_60".into()],
-            halo: HaloChoice { core: Core::Volt, tiers: ZoneTable { head: 3, torso: 1, arms: 0, legs: 2 } },
+            halo: HaloChoice::new(ZoneTable { head: 5, torso: 1, arms: 0, legs: 2 }),
             agent: "solace".into(),
             primary2: None,
             sidearm: None,
@@ -1399,8 +1399,7 @@ mod tests {
             let s = rich.for_mode(&d, mode);
             assert_eq!(s.mags, vec![ap(3); kit.mags as usize], "{mode:?}: slot 1's ammo in all six magazines");
             assert_eq!(s.mags.len(), 6);
-            assert_eq!(s.halo, HaloChoice::of_tier(kit, 3), "{mode:?}: head 3 makes T3, on the one core");
-            assert_eq!(s.halo.core, Core::Mender);
+            assert_eq!(s.halo, HaloChoice::of_tier(kit, 3, &d.armor), "{mode:?}: a T3 head makes T3, in whole tiers");
             assert_eq!((&s.weapon, &s.attachments), (&rich.weapon, &rich.attachments), "the gun stays free");
             assert_eq!(s.frame, rich.frame, "{mode:?}: the frame is the player's own pick");
             assert_eq!(s.for_mode(&d, mode), s, "shaping twice changes nothing");
@@ -1419,7 +1418,7 @@ mod tests {
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
             PROTOCOL_VERSION, 41,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37,              the inventory and world loot (PlayerInventory, WorldItem, WorldContainer, InvRequest) 38,              no halo above players: the shield flash's tier (HitConfirm::tier), and the SCAN (ScanArm, ScanProgress,              ScanResult, ScanWarn), no shields on the wire (PublicLoadout, PublicVitals, OwnShield) 39,              the battle royale (Mode::Br, RoyaleState, RoyaleSeat, LandingPick, DeathCause::Circle,              MatchSettings circle_speed / bots, MatchSetting::Bots, LobbyAction::SetCircleSpeed) 41"
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37,              the inventory and world loot (PlayerInventory, WorldItem, WorldContainer, InvRequest) 38,              no halo above players: the shield flash's tier (HitConfirm::tier), and the SCAN (ScanArm, ScanProgress,              ScanResult, ScanWarn), no shields on the wire (PublicLoadout, PublicVitals, OwnShield) 39,              halo cores and in-raid gear (HaloSpec::cores, no core type; HaloChoice cores; InvOp Unsocket / Fit;              Port without HALO; RaidInv::cores; LootItem::Core) 40,              the battle royale (Mode::Br, RoyaleState, RoyaleSeat, LandingPick, DeathCause::Circle,              MatchSettings circle_speed / bots, MatchSetting::Bots, LobbyAction::SetCircleSpeed) 41"
         );
     }
 
@@ -1471,7 +1470,10 @@ mod tests {
         });
         let cell = Place::Cell { grid: GridRef::Container, x: 2, y: 1, rotated: true };
         for op in [
-            InvOp::Move { uid: 3, to: Place::Port(Port::Halo) },
+            InvOp::Move { uid: 3, to: Place::Port(Port::Rig) },
+            InvOp::Move { uid: 3, to: Place::Halo(vetf_sim::Zone::Torso) },
+            InvOp::Unsocket { zone: vetf_sim::Zone::Head, count: 2, to: cell },
+            InvOp::Fit { part: 4, gun: 5 },
             InvOp::Move { uid: 3, to: cell },
             InvOp::Split { uid: 3, count: 10, to: Place::Pouch(2) },
             InvOp::Quick { uid: 1 },
@@ -1486,15 +1488,18 @@ mod tests {
     }
 
     /// No player's shield is on the wire (DIRECTION_LOG 42): a loadout and vitals go out without the halo (tiers,
-    /// capacity, core, weight class, armor id, shields left), the rest intact; the owner's own comes in [`OwnShield`]
+    /// capacity, cores, weight class, armor id, shields left), the rest intact; the owner's own comes in [`OwnShield`]
     /// and goes back in whole.
     #[test]
     fn shields_stay_off_the_wire_but_reach_their_owner() {
         use vetf_sim::ZoneTable;
         let d = GameData::embedded();
         let mut loadout = Loadout::default_for(&d, MatchMode::Range);
-        loadout.halo.tiers = ZoneTable { head: 4, torso: 3, arms: 2, legs: 1 };
-        loadout.weight = WeightClass::Heavy;
+        // HALO CORES on every part (DIRECTION_LOG 41): H8 T6 A2 L1.
+        let armor = d.armor.resolve(&ZoneTable { head: 8, torso: 6, arms: 2, legs: 1 });
+        loadout.halo = HaloSpec::from_armor(&armor);
+        loadout.weight = armor.weight_class;
+        assert_eq!(loadout.halo.tiers, ZoneTable { head: 4, torso: 3, arms: 2, legs: 1 });
         let mut vitals = Vitals {
             health: Health::new(d.armor.zone_hp),
             halo: HaloState::full(&loadout.halo),
@@ -1509,6 +1514,7 @@ mod tests {
         let back: PublicLoadout = postcard::from_bytes(&roundtrip(&public)).unwrap();
         let seen = PlayerLoadout::from(back).0;
         assert_eq!((seen.halo, seen.weight, seen.armor_id.as_str()), (HaloSpec::NONE, WeightClass::None, ""));
+        assert_eq!(seen.halo.cores, ZoneTable::splat(0), "nobody else learns the cores");
         assert_eq!((&seen.weapon, &seen.kit, &seen.frame), (&loadout.weapon, &loadout.kit, &loadout.frame), "the rest");
         let pv: PublicVitals = postcard::from_bytes(&roundtrip(&PublicVitals::from(vitals))).unwrap();
         let seen_v = Vitals::from(pv);
@@ -1520,6 +1526,11 @@ mod tests {
         let (mut l, mut v) = (seen, seen_v);
         assert_eq!(own.restore(&mut l, &mut v), (true, true));
         assert_eq!((&l, v), (&loadout, vitals), "whole again");
+        assert_eq!(
+            l.halo_readout(&v.halo).cores,
+            ZoneTable { head: 8, torso: 6, arms: 2, legs: 1 },
+            "the owner's cores"
+        );
         assert_eq!(own.restore(&mut l, &mut v), (false, false), "nothing to write twice");
     }
 
@@ -1616,6 +1627,7 @@ mod tests {
         let old = "(weapon: \"ar7_mako\", mags: [(kind: Standard, tier: 1)], attachments: [], \
                    halo: (core: Mender, tiers: (head: 2, torso: 2, arms: 0, legs: 0)), agent: \"kestrel\")";
         let c: LoadoutChoice = ron::from_str(old).unwrap();
+        assert_eq!(c.halo.cores.torso, 4, "a halo from before the cores: whole tiers of cores (DIRECTION_LOG 41)");
         assert_eq!(c.frame, "", "a loadout from before frames: the default frame");
         assert_eq!(d.frame(&c.frame).id, "standard");
         let picked = LoadoutChoice { frame: "rearview".into(), ..c };

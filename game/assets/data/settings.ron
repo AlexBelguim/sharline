@@ -128,6 +128,8 @@
             Walk: (Some("ShiftLeft"), None),
             Crouch: (Some("ControlLeft"), Some("KeyC")),
             Interact: (Some("KeyF"), None),
+            // The inventory screen in a looting match (a toggle); I was free (Tab is the scoreboard).
+            Inventory: (Some("KeyI"), None),
             Fire: (Some("MouseLeft"), None),
             Ads: (Some("MouseRight"), None),
             Reload: (Some("KeyR"), None),

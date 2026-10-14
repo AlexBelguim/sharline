@@ -400,10 +400,23 @@ pub fn parse_ammo(s: &str) -> Option<vetf_sim::data::AmmoChoice> {
 /// The agent a loadout starts with (agents are cosmetic for now).
 pub const DEFAULT_AGENT: &str = "kestrel";
 
-/// The halo of an armor preset id, within the loadout tier caps (unknown ids give the default armor).
-pub fn halo_from_armor(id: &str, data: &GameData) -> vetf_sim::gear::HaloChoice {
-    let preset = data.armor.preset(id).or_else(|| data.armor.preset(&data.rules.default_loadout.armor));
-    preset.map(vetf_sim::gear::HaloChoice::from_preset).unwrap_or_default().capped(data.armor.loadout_tier_caps)
+/// The halo of `--armor`: a former preset id (its arcs in whole tiers of HALO CORES, `vetf_sim::data::legacy`), or
+/// four core counts `h,t,a,l`; within the loadout tier caps. Anything else (and none): the default loadout's cores.
+pub fn halo_from_armor(id: Option<&str>, data: &GameData) -> vetf_sim::gear::HaloChoice {
+    use vetf_sim::gear::HaloChoice;
+    let counts = |s: &str| -> Option<vetf_sim::ZoneTable<u8>> {
+        let v: Vec<u8> = s.split(',').map(|n| n.trim().parse().ok()).collect::<Option<_>>()?;
+        (v.len() == 4).then(|| vetf_sim::ZoneTable { head: v[0], torso: v[1], arms: v[2], legs: v[3] })
+    };
+    let halo = match id {
+        Some(id) => match (vetf_sim::data::legacy::tiers(id), counts(id)) {
+            (Some(tiers), _) => HaloChoice::of_tiers(tiers, &data.armor),
+            (None, Some(cores)) => HaloChoice::new(cores),
+            _ => HaloChoice::new(data.rules.default_loadout.halo),
+        },
+        None => HaloChoice::new(data.rules.default_loadout.halo),
+    };
+    halo.capped(data.armor.loadout_tier_caps, &data.armor)
 }
 
 /// The loadout this player asks the host for: `rules.ron` defaults with any command-line overrides
@@ -429,7 +442,7 @@ pub fn loadout_choice(cli: &Cli, data: &GameData) -> vetf_net::LoadoutChoice {
         weapon,
         mags,
         attachments,
-        halo: halo_from_armor(cli.armor.as_deref().unwrap_or(&d.armor), data),
+        halo: halo_from_armor(cli.armor.as_deref(), data),
         agent: DEFAULT_AGENT.into(),
         primary2: None,
         sidearm: vetf_net::default_sidearm().filter(|_| d.sidearm.is_some()),
@@ -555,18 +568,19 @@ mod tests {
 
     #[test]
     fn the_armor_option_becomes_a_capped_custom_halo() {
-        use vetf_sim::data::Core;
         let d = GameData::embedded();
         let plain = loadout_choice(&cli(), &d);
         assert!(!cli().has_loadout_overrides());
-        assert_eq!(plain.halo.core, Core::Mender, "rules.ron default armor");
-        assert_eq!((plain.halo.tiers.head, plain.halo.tiers.torso), (2, 2));
+        assert_eq!(plain.halo.cores, d.rules.default_loadout.halo, "rules.ron default halo");
+        let tiers = plain.halo.tiers(&d.armor);
+        assert_eq!((tiers.head, tiers.torso), (2, 2));
         assert_eq!(plain.agent, DEFAULT_AGENT);
         let jugg = loadout_choice(&Cli { armor: Some("arm_bulwark_jugg".into()), ..cli() }, &d);
-        assert!(jugg.halo.within_caps(d.armor.loadout_tier_caps));
-        assert_eq!(jugg.halo.tiers.legs, d.armor.loadout_tier_caps.legs);
-        assert_eq!(halo_from_armor("arm_none", &d).score(), 0);
-        assert_eq!(halo_from_armor("nope", &d), plain.halo, "unknown ids fall back to the default armor");
+        assert!(jugg.halo.within_caps(d.armor.loadout_tier_caps, &d.armor));
+        assert_eq!(jugg.halo.tiers(&d.armor).legs, d.armor.loadout_tier_caps.legs);
+        assert_eq!(halo_from_armor(Some("arm_none"), &d).score(&d.armor), 0);
+        assert_eq!(halo_from_armor(Some("nope"), &d), plain.halo, "unknown ids fall back to the default halo");
+        assert_eq!(halo_from_armor(Some("3,5,1,0"), &d).cores.torso, 5, "core counts");
         let c = Cli { mags: Some("ap2,std".into()), ..cli() };
         assert!(c.has_loadout_overrides());
         assert_eq!(loadout_choice(&c, &d).mags.len(), 2);

@@ -150,7 +150,7 @@
         land_near_loot_m: 12.0,
         // What a bot takes at its loot places, visit by visit (the last repeats). Bots do not empty the players'
         // boxes: they draw these instead. A gun is bots.ron's for that bot, with gun_mags magazines; halo_tier
-        // raises its halo to that armor tier (halo cores later); heals are the robot heals (REPAIR PATCH
+        // raises its halo to that armor tier (the cores of that tier); heals are the robot heals (REPAIR PATCH
         // field_dressing, SHIELD PATCH arc_patch, REPAIR KIT trauma_kit, SHIELD CELL halo_cell).
         finds: [
             (gun_mags: 3, heals: [("field_dressing", 1)]),

@@ -30,7 +30,7 @@ mod gun_edit_view;
 mod gun_presets;
 mod gun_preview;
 mod halo;
-mod inv_images;
+pub(crate) mod inv_images;
 mod inventory_view;
 mod kit_view;
 mod model;
@@ -68,7 +68,7 @@ use ui_data::LoadoutUiData;
 use vetf_net::{LoadoutChoice, LoadoutUpdate, MatchMode, MatchState, ReliableChannel, RespawnRequest, Vitals};
 use vetf_sim::GameData;
 use vetf_sim::ZoneTable;
-use vetf_sim::data::{AmmoChoice, AmmoKind, AttachmentCategory, Core, WeightClass};
+use vetf_sim::data::{AmmoChoice, AmmoKind, AttachmentCategory, WeightClass};
 use vetf_sim::gear::gear_budget;
 use vetf_sim::{Zone, gear};
 
@@ -192,9 +192,10 @@ pub struct LoadoutSummary {
     pub one_halo: bool,
     /// The deathmatch armor tier (1-based, 0 for NO HALO; None in the gun range).
     pub armor_tier: Option<u8>,
-    /// The halo in a few words: `T2 MENDER`, `T1–T3 BULWARK`, `NO HALO`; `T3 HALO` for an armor tier.
+    /// The halo in a few words: `T2 HALO`, `T1–T3 HALO`, `NO HALO`; `T3 HALO` for an armor tier.
     pub armor_name: String,
-    pub core: Option<Core>,
+    /// HALO CORES per part (DIRECTION_LOG 41).
+    pub cores: ZoneTable<u8>,
     /// Tier per halo arc (loadout caps applied).
     pub tiers: ZoneTable<u8>,
     pub weight: WeightClass,
@@ -266,7 +267,7 @@ pub fn summary(choice: &LoadoutChoice, data: &GameData, mode: MatchMode) -> Load
             Some((i + 1, a.label, m.kind))
         })
         .collect();
-    let halo = choice.halo.capped(data.armor.loadout_tier_caps);
+    let halo = choice.halo.capped(data.armor.loadout_tier_caps, &data.armor);
     let armor = data.armor.resolve_halo(&halo);
     // The extra guns' parts are priced as the host prices them (weapon slots round).
     let arms: Vec<(&vetf_sim::data::WeaponSpec, &[String])> = [&choice.primary2, &choice.sidearm]
@@ -278,7 +279,7 @@ pub fn summary(choice: &LoadoutChoice, data: &GameData, mode: MatchMode) -> Load
         weapon.map(|w| gear::loadout_cost(data, mode, w, &halo, &choice.mags, &choice.attachments)).unwrap_or_default()
             + gear::arms_cost(data, mode, &arms);
     let kit = data.rules.fixed_loadout(mode);
-    let armor_tier = kit.and_then(|k| k.tier_of(halo.tiers));
+    let armor_tier = kit.and_then(|k| k.tier_of(halo.tiers(&data.armor)));
     LoadoutSummary {
         weapon_name: weapon.map_or("?".into(), |w| w.name.clone()),
         attachments: choice
@@ -292,9 +293,9 @@ pub fn summary(choice: &LoadoutChoice, data: &GameData, mode: MatchMode) -> Load
         armor_name: match armor_tier {
             Some(0) => "NO HALO".into(),
             Some(t) => format!("T{t} HALO"),
-            None => halo_name(&halo),
+            None => halo_name(&halo, &data.armor),
         },
-        core: armor.core,
+        cores: armor.cores,
         tiers: armor.tiers,
         weight: armor.weight_class,
         gear_cost: cost.total(),
@@ -501,8 +502,8 @@ pub enum Act {
     NoGun,
     Slot(AttachmentCategory),
     Mag(usize),
-    Core(Core),
-    Tier(u8),
+    /// The gun range's halo: the picked part's HALO CORES (DIRECTION_LOG 41).
+    Cores(u8),
     Zone(Zone),
     ZoneCheck(Zone),
     Row(usize),
@@ -1018,12 +1019,13 @@ fn presses(
                 was_open: ui.pop == Some(Pop::Mag(i)),
             });
         }
-        Act::Core(c) => edit.draft.set_core(c),
-        Act::Tier(t) => {
+        Act::Cores(n) => {
             if shift {
+                // Every covered part to the tier these cores make on the picked one.
+                let t = edit.draft.core_rules.tier_of(ui.arc, n);
                 edit.draft.set_tier_all(t, caps);
             } else {
-                edit.draft.set_tier(ui.arc, t, caps);
+                edit.draft.set_cores(ui.arc, n, caps);
             }
         }
         Act::Zone(z) => ui.arc = z,
@@ -1412,12 +1414,11 @@ pub(crate) mod tests {
         let rich = LoadoutChoice {
             mags: vec![ap2, AmmoChoice::STANDARD],
             attachments: vec!["mag_drum60".into()],
-            halo: gear::HaloChoice { core: Core::Volt, tiers: d.armor.loadout_tier_caps },
+            halo: gear::HaloChoice::of_tiers(d.armor.loadout_tier_caps, &d.armor),
             ..c.clone()
         };
         for mode in [MatchMode::Tdm, MatchMode::Ffa] {
             let s = summary(&rich, &d, mode);
-            assert_eq!(s.core, Some(Core::Mender), "{mode:?}: the one halo");
             assert_eq!((s.armor_tier, s.weight), (Some(4), WeightClass::Heavy));
             assert_eq!((s.halo_cost(), s.ammo_cost, s.mag_cost), (5, 2, 2), "AP II once");
             assert_eq!((s.gear_cost, s.gear_budget), (9, Some(8)), "{mode:?}: over");
@@ -1449,7 +1450,7 @@ pub(crate) mod tests {
         assert_eq!(preset_choice(&file, &d, &cli), file.presets[2].loadout);
         // T4 armor and AP III in slot 1: over budget, so the default loadout
         file.presets[2].loadout.mags = vec![ap3; 4];
-        file.presets[2].loadout.halo.tiers = d.armor.loadout_tier_caps;
+        file.presets[2].loadout.halo = gear::HaloChoice::of_tiers(d.armor.loadout_tier_caps, &d.armor);
         let fallback = preset_choice(&file, &d, &cli);
         assert_eq!(fallback, crate::config::loadout_choice(&cli, &d));
     }

@@ -230,6 +230,9 @@ def apply_job_state(objs, job):
 def main():
     sc = reset()
     for job in JOBS:
+        if not os.path.isfile(job["model"]):
+            print("[icons] skip (no model yet)", job["model"])
+            continue
         clear_objects()
         objs = import_glb(job["model"])
         for part in job.get("parts", []):

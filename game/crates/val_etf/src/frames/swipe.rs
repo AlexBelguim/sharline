@@ -23,7 +23,7 @@ use lightyear::prelude::*;
 use std::collections::HashMap;
 use vetf_net::*;
 use vetf_sim::claw::{SwipeHit, rewound_targets, swipe_target, view_tick};
-use vetf_sim::data::{Core, Ruleset};
+use vetf_sim::data::Ruleset;
 use vetf_sim::grenade::blast_hit;
 use vetf_sim::level::Team;
 
@@ -136,7 +136,7 @@ fn claw_player(
     let Vitals { health, halo, wounds, .. } = &mut *v;
     let out = blast_hit(zone, table[zone], &c.data.weapons.spill_to_torso, &spec, halo, health);
     wounds.sync(health, &c.rules);
-    if out.to_hp > 0.0 && spec.core != Some(Core::Phase) {
+    if out.to_hp > 0.0 {
         wounds.tag_slow_s = c.data.combat.wounded.tag_slow_s;
     }
     sp.last_attacker = Some(s.attacker);

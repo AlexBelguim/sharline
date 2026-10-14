@@ -169,7 +169,7 @@ fn link_levels_stash_growth_and_container_grids() {
     assert_eq!(inv.stash_rows(inv.stash.extracts_per_level), inv.stash.rows + inv.stash.rows_per_level);
     assert_eq!(inv.stash_rows(100_000), inv.stash.max_rows);
     assert!(!mako(1, &d).fits_link() && rounds(2, 5).fits_link());
-    assert!(!Item::new(3, ItemKind::Halo("arm_mender_scout".into())).fits_link());
+    assert!(Item { uid: 3, kind: ItemKind::Core, count: 4 }.fits_link(), "cores are small");
     assert_eq!(inv.container_grid("weapon_case_03"), inv.containers["weapon_case"].grid);
     assert_eq!(inv.container_grid("something_else"), inv.container.grid);
     // the longest key wins: a first-aid cabinet is a first-aid box, not a cabinet; an ammo box not a loot box

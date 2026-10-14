@@ -214,7 +214,7 @@ fn bags_do_not_nest_and_the_link_pocket_takes_small_things() {
     t.apply(&mut inv, InvOp::Move { uid: gu, to }, None).unwrap();
     assert_eq!(inv.link.items.len(), 1);
     // strip (a wreck) leaves the link pocket
-    let all = inv.strip(&t.d.inventory);
+    let all = inv.strip(&t.d.inventory, &mut t.uids);
     assert!(all.iter().any(|i| i.uid == b) && all.iter().all(|i| i.uid != gu));
     assert_eq!(inv.link.items.len(), 1);
 }
@@ -320,20 +320,180 @@ fn rounds_load_into_magazines_and_back() {
     assert_eq!(t.apply(&mut inv, InvOp::Load { rounds: p, mag: m }, None), Err(Refusal::WrongRounds), "pistol rounds");
 }
 
-/// A move onto an occupied port swaps the two when the other can go where the moved one came from.
+/// The halo's cores (DIRECTION_LOG 41): a core stack dropped on a body part fills its free sockets (the rest stays);
+/// a full part takes none; cores come out as a stack (to a grid, or another part); the tiers follow; a death drops
+/// them with the rest.
 #[test]
-fn a_move_onto_a_worn_halo_swaps_them() {
+fn halo_cores_socket_and_unsocket() {
+    let mut t = T::new();
+    let mut inv = t.inv();
+    inv.bay = Grid::new(6, 2);
+    let cores = t.item(ItemKind::Core, 10);
+    let c = cores.uid;
+    inv.bay.place(cores, 0, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    let out = t.apply(&mut inv, InvOp::Move { uid: c, to: Place::Halo(Zone::Head) }, None).unwrap();
+    assert!(out.gear);
+    assert_eq!(inv.cores.head, 8, "the head's 8 sockets");
+    assert_eq!(inv.item(c).map(|i| i.count), Some(2), "the rest stays in the bay");
+    assert_eq!(t.d.armor.tier_of(Zone::Head, inv.cores.head), 4);
+    assert_eq!(t.apply(&mut inv, InvOp::Move { uid: c, to: Place::Halo(Zone::Head) }, None), Err(Refusal::NoRoom));
+    t.apply(&mut inv, InvOp::Move { uid: c, to: Place::Halo(Zone::Legs) }, None).unwrap();
+    assert_eq!((inv.cores.legs, inv.item(c)), (2, None), "the whole stack went in");
+    assert_eq!(t.d.armor.tier_of(Zone::Legs, inv.cores.legs), 2, "a core a tier on the legs");
+    // out: 3 head cores to the bay (T4 -> T3), 1 to the arms
+    let to = Place::Cell { grid: GridRef::Bay, x: 3, y: 0, rotated: false };
+    t.apply(&mut inv, InvOp::Unsocket { zone: Zone::Head, count: 3, to }, None).unwrap();
+    assert_eq!(inv.cores.head, 5);
+    assert_eq!(t.d.armor.tier_of(Zone::Head, 5), 3);
+    let stack = inv.bay.items.iter().find(|p| p.item.kind == ItemKind::Core).unwrap();
+    assert_eq!((stack.x, stack.item.count), (3, 3));
+    t.apply(&mut inv, InvOp::Unsocket { zone: Zone::Head, count: 1, to: Place::Halo(Zone::Arms) }, None).unwrap();
+    assert_eq!((inv.cores.head, inv.cores.arms), (4, 1));
+    assert_eq!(
+        t.apply(&mut inv, InvOp::Unsocket { zone: Zone::Torso, count: 1, to }, None),
+        Err(Refusal::Gone),
+        "no torso cores"
+    );
+    // nothing but cores goes in a body part
+    let gauze = t.item(ItemKind::Heal("gauze".into()), 1);
+    let g = gauze.uid;
+    inv.bay.place(gauze, 5, 1, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    assert_eq!(t.apply(&mut inv, InvOp::Move { uid: g, to: Place::Halo(Zone::Torso) }, None), Err(Refusal::WrongPlace));
+    // a death drops the socketed cores as one stack
+    let mut uids = t.uids;
+    let all = inv.strip(&t.d.inventory, &mut uids);
+    let dropped: u16 = all.iter().filter(|i| i.kind == ItemKind::Core).map(|i| i.count).sum();
+    assert_eq!(dropped, 4 + 1 + 2 + 3, "socketed and loose");
+    assert_eq!(inv.cores, ZoneTable::splat(0));
+}
+
+/// A life's halo from its loadout: its cores per part.
+#[test]
+fn a_loadouts_halo_becomes_socketed_cores() {
+    let t = T::new();
+    let l = crate::player::Loadout::default_for(&t.d, crate::data::Mode::Range);
+    let r = RaidInv::from_loadout(&l, &t.rules(), &mut UidGen::default(), (1, 2));
+    assert_eq!(r.cores, t.d.rules.default_loadout.halo);
+    assert_eq!(r.cores, l.halo.cores);
+}
+
+/// Swapping a part in one drag (the user: "the holo goes to the lootbox or inventory and the red dot is placed on the
+/// gun"): the replaced part goes where the new one came from: the container's cells, the backpack's cells; if it does
+/// not fit there, the first free place the player has; else the ground.
+#[test]
+fn a_fitted_part_sends_the_old_one_back_where_the_new_one_came_from() {
+    let mut t = T::new();
+    let part = |t: &mut T, id: &str| t.item(ItemKind::Part(id.into()), 1);
+    let optic = |inv: &RaidInv| match &inv.port(Port::Primary).unwrap().kind {
+        ItemKind::Gun { parts, .. } => parts.iter().find(|p| p.starts_with("optic")).cloned(),
+        _ => None,
+    };
+    let worn = |t: &mut T| {
+        let mut inv = t.inv();
+        let gun = t.gun("ar7_mako");
+        t.stow(&mut inv, gun).unwrap();
+        inv
+    };
+    // 1. Back to the container, the same cells.
+    let mut inv = worn(&mut t);
+    let gun = inv.port(Port::Primary).unwrap().uid;
+    assert_eq!(optic(&inv).as_deref(), Some("optic_holo"));
+    let mut cont = Grid::new(4, 3);
+    let red = part(&mut t, "optic_reddot");
+    let r = red.uid;
+    cont.place(red, 2, 1, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    let seen = vec![r];
+    t.apply(&mut inv, InvOp::Fit { part: r, gun }, Some(Open { grid: &mut cont, seen: &seen })).unwrap();
+    assert_eq!(optic(&inv).as_deref(), Some("optic_reddot"));
+    let back = cont.at(2, 1, &t.d.inventory, &t.d).map(|p| p.item.kind.clone());
+    assert_eq!(back, Some(ItemKind::Part("optic_holo".into())), "the holo in the red dot's cells");
+    // 2. Back to the backpack.
+    let mut inv = worn(&mut t);
+    let gun = inv.port(Port::Primary).unwrap().uid;
+    let bag =
+        t.d.inventory.grant_items(&Grant { item: ItemDef::Bag("bag_satchel".into()), count: 1 }, &t.d, &mut t.uids);
+    t.stow(&mut inv, bag.into_iter().next().unwrap()).unwrap();
+    let red = part(&mut t, "optic_reddot");
+    let r = red.uid;
+    let to = Place::Cell { grid: GridRef::Bag, x: 3, y: 2, rotated: false };
+    let mut uids = t.uids;
+    let rules = t.rules();
+    assert!(inv.put(red, to, &rules, &mut uids, None).is_ok());
+    t.uids = uids;
+    t.apply(&mut inv, InvOp::Fit { part: r, gun }, None).unwrap();
+    let g = inv.bag_grid().unwrap();
+    assert_eq!(
+        g.at(3, 2, &t.d.inventory, &t.d).map(|p| p.item.kind.clone()),
+        Some(ItemKind::Part("optic_holo".into()))
+    );
+    // 3. Too big for the cell it came from (a 2 x 1 3x scope out, a 1 x 1 holo in): the first free place, the bay.
+    let mut inv = worn(&mut t);
+    let gun = inv.port(Port::Primary).unwrap().uid;
+    let three = part(&mut t, "optic_3x");
+    let x3 = three.uid;
+    inv.bay.place(three, 0, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    t.apply(&mut inv, InvOp::Fit { part: x3, gun }, None).unwrap();
+    assert_eq!(optic(&inv).as_deref(), Some("optic_3x"));
+    let mut cont = Grid::new(1, 1);
+    let holo_in = inv.bay.items.iter().find(|p| p.item.kind == ItemKind::Part("optic_holo".into())).map(|p| p.item.uid);
+    assert!(holo_in.is_some(), "the holo went to the bay");
+    let red = part(&mut t, "optic_reddot");
+    let r = red.uid;
+    cont.place(red, 0, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    let seen = vec![r];
+    t.apply(&mut inv, InvOp::Fit { part: r, gun }, Some(Open { grid: &mut cont, seen: &seen })).unwrap();
+    assert_eq!(optic(&inv).as_deref(), Some("optic_reddot"));
+    assert!(cont.items.is_empty(), "the 3x does not fit the red dot's 1 x 1 cell");
+    assert!(inv.bay.items.iter().any(|p| p.item.kind == ItemKind::Part("optic_3x".into())), "so it is in the bay");
+    // 4. Nowhere to go: the ground.
+    let mut inv = worn(&mut t);
+    let gun = inv.port(Port::Primary).unwrap().uid;
+    inv.bay = Grid::new(0, 0);
+    let three = part(&mut t, "optic_3x");
+    let x3 = three.uid;
+    let mut cont = Grid::new(2, 1);
+    cont.place(three, 0, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    let seen = vec![x3];
+    t.apply(&mut inv, InvOp::Fit { part: x3, gun }, Some(Open { grid: &mut cont, seen: &seen })).unwrap();
+    // the holo went back to the 3x's cells in the container (it fits there)
+    assert_eq!(cont.items.len(), 1);
+    let mut cont = Grid::new(1, 1);
+    let red = part(&mut t, "optic_reddot");
+    let r = red.uid;
+    cont.place(red, 0, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    let seen = vec![r];
+    let out = t.apply(&mut inv, InvOp::Fit { part: r, gun }, Some(Open { grid: &mut cont, seen: &seen })).unwrap();
+    assert_eq!(out.dropped.iter().map(|i| i.kind.clone()).collect::<Vec<_>>(), [ItemKind::Part("optic_3x".into())]);
+    // a part that does not fit the gun is refused, and nothing moves
+    let wren_dot = part(&mut t, "optic_pistol_dot");
+    let w = wren_dot.uid;
+    let mut cont = Grid::new(1, 1);
+    cont.place(wren_dot, 0, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    let seen = vec![w];
+    let r = t.apply(&mut inv, InvOp::Fit { part: w, gun }, Some(Open { grid: &mut cont, seen: &seen }));
+    assert_eq!(r, Err(Refusal::WrongPlace));
+    assert_eq!(cont.items.len(), 1);
+}
+
+/// A magazine dropped on a worn gun becomes its loaded one; the old one goes where the new came from.
+#[test]
+fn a_magazine_dropped_on_a_worn_gun_is_loaded() {
     let mut t = T::new();
     let mut inv = t.inv();
     inv.bay = Grid::new(4, 2);
-    let a = t.item(ItemKind::Halo("arm_mender_scout".into()), 1);
-    let b = t.item(ItemKind::Halo("arm_phase_runner".into()), 1);
-    let (au, bu) = (a.uid, b.uid);
-    t.stow(&mut inv, a).unwrap();
-    inv.bay.place(b, 0, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
-    t.apply(&mut inv, InvOp::Move { uid: bu, to: Place::Port(Port::Halo) }, None).unwrap();
-    assert_eq!(inv.port(Port::Halo).map(|i| i.uid), Some(bu));
-    assert_eq!(inv.bay.items.first().map(|p| p.item.uid), Some(au));
+    let gun = t.gun("ar7_mako");
+    let g = gun.uid;
+    t.stow(&mut inv, gun).unwrap();
+    let (m1, m2) = (t.mag("mag_30", 30), t.mag("mag_30", 5));
+    let (a, b) = (m1.uid, m2.uid);
+    t.stow(&mut inv, m1).unwrap();
+    assert_eq!(inv.loaded[0], None, "a picked-up magazine is not loaded by itself");
+    t.apply(&mut inv, InvOp::Fit { part: a, gun: g }, None).unwrap();
+    assert_eq!(inv.loaded[0], Some(0), "loaded from its pouch");
+    inv.bay.place(m2, 0, 0, true, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    t.apply(&mut inv, InvOp::Fit { part: b, gun: g }, None).unwrap();
+    assert_eq!(inv.pouches[0].as_ref().map(|i| i.uid), Some(b), "the new one in the loaded pouch");
+    assert_eq!(inv.bay.items.first().map(|p| p.item.uid), Some(a), "the old one where the new came from");
 }
 
 #[test]
@@ -366,7 +526,7 @@ fn a_life_starts_with_its_loadout_as_items() {
     assert_eq!(weapon(Port::Sidearm), Some("fp57_wren"));
     assert_eq!(r.loaded, [Some(0), None, Some(1)], "each gun's first magazine, loaded");
     assert!(r.med.iter().all(Option::is_some), "the kit fills the hip kit's MED sockets");
-    assert!(r.port(Port::Halo).is_some(), "the default halo");
+    assert_eq!(r.cores, l.halo.cores, "the default halo's cores");
     assert!(r.bay.used_cells(&t.d.inventory, &t.d) > 0, "spare magazines in the bay");
     let mut uids2 = UidGen::default();
     assert_eq!(RaidInv::from_loadout(&l, &rules, &mut uids2, (1, 2)), r, "the same every time");

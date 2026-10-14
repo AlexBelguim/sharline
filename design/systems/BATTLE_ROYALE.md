@@ -71,7 +71,8 @@ Six phases, about 14 minutes at Normal (840 s) plus the pick and the drop: about
 - **Boxes** (`loot_boxes.ron` `br_*`, the inventory's ticket engine): SUPPLY CRATE, WEAPON CASE, MEDICAL BOX, AMMO
   BOX and the rare HIGH-TIER CASE, rolled when first opened (only whoever has a box open gets its contents); and two
   ground spots (loose items around the point: GROUND, and GROUND with a gun and its rounds). The BR tickets set the
-  heals' rarity so they never roll Common (gauze), and keep armor low. The real odds per pull are listed at the top of
+  heals' rarity so they never roll Common (gauze, SEALANT), and keep HALO CORE stacks small (mostly 1-2 cores: the
+  bigger halos come off other robots). The real odds per pull are listed at the top of
   `loot_boxes.ron`.
 - **Where** (`battle_royale.ron` `loot`, written into `br_landfall_loot.ron` by `make_br_loot`): around each of the
   map's points of interest by kind (hot zone 41 each, sites 21, small places 10), on floors in and around their
@@ -91,7 +92,8 @@ Bots are easy enough to make move (DIRECTION_LOG 40: "if its is easy ... otherwi
   they strafe at about 18 m, unless the circle calls.
 - **The aim** is the test bot's (`bots.ron`).
 - **Loot:** bots do not empty the players' boxes; at each loot place they take `battle_royale.ron` `bots.finds` (a gun
-  from `bots.ron`, a halo tier, heals), which drop where they fall.
+  from `bots.ron`, a halo tier's cores, heals). Their loadout changes, so their inventory is rebuilt from it: what they
+  found is in their wreck when they fall.
 - **Limits:** bots stay on the ground: they do not go inside buildings, climb, use ziplines or the jetpack.
 
 ## Netcode
@@ -105,5 +107,4 @@ next, robots left, winner), `RoyaleSeat` (per player: in the drop, landing, plac
 
 - Squads.
 - Bots inside buildings; bots looting the real boxes.
-- Halo cores in the boxes (the inventory's next step: the `br_*` tickets' Armor rolls become core stacks).
 - Pods are scenery: nothing collides with them.

@@ -61,8 +61,8 @@ pub enum LootItem {
     Heal(String),
     /// A gun (`weapons.ron`; never one that is out of the game).
     Weapon(String),
-    /// A halo (an `armor.ron` preset with a core).
-    Armor(String),
+    /// HALO CORES (socketed in the halo's body parts, DIRECTION_LOG 41); the entry's count is how many.
+    Core,
     /// A weapon part (`attachments.ron`).
     Part(String),
     /// Rounds for a weapon class: the class, the type and its tier, as a loadout picks them (`ammo.ron`).
@@ -246,7 +246,7 @@ impl LootFile {
         let ok = match item {
             LootItem::Heal(id) => data.items.index(id).is_some(),
             LootItem::Weapon(id) => data.weapon(id).is_some_and(|w| !w.hidden),
-            LootItem::Armor(id) => data.armor.preset(id).is_some_and(|p| p.core.is_some()),
+            LootItem::Core => true,
             LootItem::Part(id) => data.attachment(id).is_some(),
             LootItem::Ammo(class, kind, tier) => {
                 data.ammo.resolve(*class, AmmoChoice { kind: *kind, tier: *tier }).is_some_and(|a| a.player_loadout)

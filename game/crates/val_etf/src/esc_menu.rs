@@ -242,7 +242,7 @@ fn title_case(s: &str) -> String {
     c.next().map_or(String::new(), |f| f.to_uppercase().chain(c).collect())
 }
 
-/// The halo in a few words: `T2 Mender (Medium)`, `T1-T3 Bulwark (Heavy)`, `No halo`; the armor tier,
+/// The halo in a few words: `T2 halo (Medium)`, `T1-T3 halo (Heavy)`, `No halo`; the armor tier,
 /// `T3 halo (Medium)`, where everyone wears the same halo (team deathmatch, free-for-all).
 fn halo_words(s: &LoadoutSummary) -> String {
     let covered: Vec<u8> = vetf_sim::Zone::ALL.iter().map(|z| s.tiers[*z]).filter(|t| *t > 0).collect();
@@ -252,17 +252,13 @@ fn halo_words(s: &LoadoutSummary) -> String {
         None if lo == hi => format!("T{hi}"),
         None => format!("T{lo}-T{hi}"),
     };
-    let core = match s.core {
-        Some(_) if s.one_halo => " halo".to_string(),
-        Some(c) => format!(" {}", title_case(c.label())),
-        None => String::new(),
-    };
+    let core = " halo";
     let weight =
         if s.weight == WeightClass::None { String::new() } else { format!(" ({})", title_case(s.weight.label())) };
     format!("{tier}{core}{weight}")
 }
 
-/// `Kestrel · AR-7 Mako · T2 Mender (Medium)` in the gun range (the agent picked on the Loadout screen);
+/// `Kestrel · AR-7 Mako · T2 halo (Medium)` in the gun range (the agent picked on the Loadout screen);
 /// `Solace · AR-7 Mako · T3 halo (Medium) · AP II` in team deathmatch and free-for-all, with the agent the host
 /// dealt for the match (`dealt`; before the match starts: `Random agent`), the armor tier and the one ammo
 /// type.
@@ -1089,7 +1085,7 @@ mod tests {
     use super::*;
     use vetf_sim::GameData;
     use vetf_sim::ZoneTable;
-    use vetf_sim::data::{AmmoKind, Core};
+    use vetf_sim::data::AmmoKind;
 
     fn items(rows: &[RowSpec]) -> Vec<Item> {
         rows.iter().map(|r| r.item).collect()
@@ -1204,7 +1200,7 @@ mod tests {
         assert_eq!(ping_line(false, None, None), "—");
     }
 
-    fn loadout(tiers: ZoneTable<u8>, core: Option<Core>, weight: WeightClass) -> LoadoutSummary {
+    fn loadout(tiers: ZoneTable<u8>, weight: WeightClass) -> LoadoutSummary {
         LoadoutSummary {
             weapon_name: "AR-7 Mako".into(),
             attachments: vec![],
@@ -1212,7 +1208,7 @@ mod tests {
             one_halo: false,
             armor_tier: None,
             armor_name: String::new(),
-            core,
+            cores: tiers,
             tiers,
             weight,
             gear_cost: 7,
@@ -1228,12 +1224,12 @@ mod tests {
     #[test]
     fn the_loadout_line_names_gun_and_halo() {
         let t = |head, torso, arms, legs| ZoneTable { head, torso, arms, legs };
-        let even = loadout(t(2, 2, 2, 0), Some(Core::Mender), WeightClass::Medium);
-        assert_eq!(loadout_line(&even, None), "Kestrel · AR-7 Mako · T2 Mender (Medium)");
-        assert_eq!(loadout_line(&even, Some("solace")), "Kestrel · AR-7 Mako · T2 Mender (Medium)", "the pick");
-        let mixed = loadout(t(1, 3, 2, 0), Some(Core::Bulwark), WeightClass::Heavy);
-        assert_eq!(halo_words(&mixed), "T1-T3 Bulwark (Heavy)");
-        assert_eq!(halo_words(&loadout(t(0, 0, 0, 0), None, WeightClass::None)), "No halo");
+        let even = loadout(t(2, 2, 2, 0), WeightClass::Medium);
+        assert_eq!(loadout_line(&even, None), "Kestrel · AR-7 Mako · T2 halo (Medium)");
+        assert_eq!(loadout_line(&even, Some("solace")), "Kestrel · AR-7 Mako · T2 halo (Medium)", "the pick");
+        let mixed = loadout(t(1, 3, 2, 0), WeightClass::Heavy);
+        assert_eq!(halo_words(&mixed), "T1-T3 halo (Heavy)");
+        assert_eq!(halo_words(&loadout(t(0, 0, 0, 0), WeightClass::None)), "No halo");
         assert_eq!((gear_line(&even), gear_split(&even)), ("7 PTS".into(), "HALO 6 + MAGS 1".into()), "the range");
     }
 
@@ -1245,7 +1241,7 @@ mod tests {
         let ap2 = vetf_sim::data::AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 2 };
         let mut c = crate::server::default_choice(&d);
         c.mags = vec![ap2, vetf_sim::data::AmmoChoice::STANDARD];
-        c.halo.tiers = ZoneTable { head: 2, torso: 3, arms: 1, legs: 0 };
+        c.halo = vetf_sim::gear::HaloChoice::of_tiers(ZoneTable { head: 2, torso: 3, arms: 1, legs: 0 }, &d.armor);
         c.attachments.push("mag_45".into());
         c.attachments.retain(|a| a != "mag_30");
         for mode in [MatchMode::Tdm, MatchMode::Ffa] {
@@ -1256,7 +1252,7 @@ mod tests {
             assert_eq!(gear_split(&s), "ARMOR 3 + AMMO 2 + MAG 1", "AP II paid once");
             // NO HALO (DIRECTION_LOG 18)
             let none = LoadoutChoice {
-                halo: vetf_sim::gear::HaloChoice::of_tier(&d.rules.deathmatch_loadout, 0),
+                halo: vetf_sim::gear::HaloChoice::of_tier(&d.rules.deathmatch_loadout, 0, &d.armor),
                 ..c.clone()
             };
             let s = summary(&none, &d, mode);

@@ -1473,7 +1473,11 @@ mod tests {
             awaiting_respawn: false,
         };
         // Their shield only from our scan of them (DIRECTION_LOG 42): here a fresh one.
-        let mut scan = vetf_sim::scan::readout(&loadout.halo, &vitals.halo, vetf_sim::data::WeightClass::Medium);
+        let seen = vetf_sim::player::HaloReadout {
+            weight: vetf_sim::data::WeightClass::Medium,
+            ..loadout.halo_readout(&vitals.halo)
+        };
+        let mut scan = vetf_sim::scan::readout(&seen);
         fn now<'a>(vitals: &'a Vitals, scan: Option<&'a vetf_sim::scan::ScanReadout>) -> KillerNow<'a> {
             KillerNow { name: "Rook", vitals, scan }
         }

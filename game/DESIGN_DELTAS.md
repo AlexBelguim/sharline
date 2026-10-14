@@ -3341,6 +3341,21 @@ The game's match protocol is unchanged (still 37); the friends protocol keeps it
     `Launcher.cmd` starts the installed publisher launcher and builds it first if it is missing. PUBLISH has CREATE
     SHORTCUTS.
   - The window has the mark as its icon.
+- **NEWS shows every release** (the user: "can the news show all notes?"). Newest first, as cards with the version,
+  the date, the notes, and NEWEST and INSTALLED tags.
+  - **Where the notes come from:** each new manifest carries a `history` list (version, date, notes) of the earlier
+    releases, at most 100 of them with 16 KB of notes each (`manifest::history_for`). When the publisher publishes,
+    the list is built from every manifest the launcher knows and the histories those manifests carry, so it chains
+    from one release to the next.
+  - **Backfill:** the publisher's PC still holds the 0.1.4 and 0.1.5 manifests (the store keeps two versions), so the
+    next release carries their notes. The notes of 0.1.0–0.1.3 are not on the PC any more and are skipped.
+  - **Compatibility:**
+    - The manifest format stays 1.
+    - The field is optional and left out when empty.
+    - Launchers 1.0 and 1.1 verify the signature over the signed JSON text and then parse it without
+      `deny_unknown_fields`, so they ignore the history.
+    - Manifests without a history show the notes they have.
+    - Tests cover both directions, using the old launcher's own parser.
 - **Screenshots:** `shardline_launcher --shots <folder>` renders every page with made-up data (no network, no files
   touched). The 13 pictures are in `design/ui/launcher/`, including the INSTALL dialog.
 - **Pinned by:**
@@ -3477,7 +3492,7 @@ in `loot_boxes.ron`, `rules.ron` `br` blocks, `maps.ron` mode `br`. Protocol 41 
   wrecks on, no map spots) and lays the 354 spots of `br_landfall_loot.ron` as `SpawnLoot` boxes keyed by their ids.
   The `br_*` boxes (SUPPLY CRATE, WEAPON CASE, MEDICAL BOX, AMMO BOX, the rare HIGH-TIER CASE, two ground spots) set
   the heals' rarity so they never roll gauze (Uncommon REPAIR PATCH, Rare SHIELD PATCH, Epic REPAIR KIT, Legendary
-  SHIELD CELL) and keep armor low; their real odds are at the top of `loot_boxes.ron`. The spots stand on floors in
+  SHIELD CELL) and keep HALO CORE stacks small; their real odds are at the top of `loot_boxes.ron`. The spots stand on floors in
   and around buildings around the map's points of interest (the hot zone 41 each, sites 20, small places 10) and on
   the roads, in the woods and in the fields, 4 m apart. A dead robot's gear stays as its wreck.
 - **Bots:** in. The host builds a 3 m walkable grid of the map at the start of a match on worker threads
@@ -3485,7 +3500,7 @@ in `loot_boxes.ron`, `rules.ron` `br` blocks, `maps.ron` mode `br`. Protocol 41 
   join the banks; islands known), and each bot walks it (`vetf_sim::royale::bot`): into the circle (the next one 35 s
   before its shrink), 2-5 loot places nearest first, a wander; a jump and a step aside when stuck; strafing at about
   18 m in a fight unless the circle calls. Their aim is the test bots'. At loot places they take `bots.finds` (a gun,
-  a halo tier, heals) instead of the players' boxes; it drops by their wreck. They do not enter buildings, climb,
+  a halo tier's cores, heals) instead of the players' boxes; it ends up in their wreck. They do not enter buildings, climb,
   zipline or jetpack.
 - **Pinned by:** `vetf_sim::royale` (circle phases and containment, damage outside, landing validity and spread on a
   test map and on Landfall Valley, the pod's fall, standings and the last-alive win, the grid and paths on a test map
@@ -3496,6 +3511,156 @@ in `loot_boxes.ron`, `rules.ron` `br` blocks, `maps.ron` mode `br`. Protocol 41 
 - **Not verified in play:** nothing ran in a window. The pick screen's clicks, the pods and their camera, the wall's
   look at range, spectating, bots on the real map (stuck spots, fights), the loot's density and the circle's timing are
   for the playtest.
+
+## 94. The raid inventory, world loot, halo cores and the inventory screen (inventory rollout steps 2-3) (2026-10-14)
+DIRECTION_LOG 40 (finish the inventory for the battle royale test, then extraction), 41 (halo cores) and 42 (no halo
+over players). design/systems/INVENTORY.md sections 3-9 and 15. Protocol 38.
+- **Items and the raid inventory** (`vetf_sim::inventory`, `inventory.ron`): guns (on their parts, a magazine in
+  them), parts, magazines (ammo and rounds), loose rounds, healing items, throwables, HALO CORES, rigs, backpacks and
+  keys, each with a size in cells and a stack size. A player's `RaidInv`: the gear ports (PRIMARY, PRIMARY 2, SIDEARM,
+  RIG, BACKPACK), the halo's cores per body part, the rig's magazine pouches, MED and THROW sockets and pouch grid (the
+  frame's hip kit without a rig), the bay, the link pocket and the backpack's grid. Every move is an `InvOp` the host
+  runs with `RaidInv::apply` (move, split, quick move, drop, load and unload rounds, take all, unsocket cores, fit a
+  part, close), all or nothing; a refusal says why (`Refusal::label`).
+- **Part swaps:** a part or magazine dropped on a gun fits it (`InvOp::Fit`); the part it replaces goes to the cells
+  the new one came from (the container's, the backpack's), else the player's first free place (rig grid, backpack,
+  bay), else the ground. Outside a raid (no stash yet) GUN EDIT picks parts from the armory and swaps at once.
+- **World loot** (`world_loot`, the API in its module doc): `LootRules` switches looting on (`--loot` for any match)
+  and picks the loot spots' modes; loot spots in a map's placements name a `loot_boxes.ron` box type or a `loot.ron`
+  tier table; `SpawnLoot` lays loot from code (airdrops, rewards). Loose items (F picks up into the best place) and
+  containers (F opens; the items are searched one by one, `search_s` + `search_per_cell_s`) are replicated entities.
+- **Loot boxes** (`vetf_sim::loot::boxes`, `loot_boxes.ron`): a ticket bag per box type (the tickets are the most
+  items it can hold; a roll draws N without putting back); each ticket rolls the item type by weight, then the rarity
+  top-down (LEGENDARY, EPIC, RARE, UNCOMMON at the type's chances, raised or set by the ticket, else COMMON), then the
+  item in that pool, then the amount. `luck` (default 0) turns each chance p into 1 - (1 - p)^(1 + luck) (a "lucky
+  box" event is a note in the file). `boxes::odds_report` prints the effective odds (`cargo test -p vetf_sim
+  loot_box_odds -- --nocapture`).
+- **Anti-ESP:** a container is rolled on the host when it is first opened (seeded from the match seed and its id);
+  its items go only to the players who have it open (their `PlayerInventory`, replicated to its owner only); loose
+  items are replicated only to players within `loot_relevance_m`. The host's own player has everything (a listen
+  server's known limit).
+- **Halo cores** (DIRECTION_LOG 41; `armor.ron` `sockets`, `cores_per_tier`): one stackable 1×1 HALO CORE item. HEAD and
+  TORSO have 8 sockets at 2 cores a tier (an odd core counts at the tier it starts), ARMS and LEGS 4 at 1 core a
+  tier; all reach T4. Every core adds capacity; the weight class is the sum of the tiers. Drag a core stack onto a
+  body part to socket it, drag cores off to take them out; a dead player drops them. Loadouts pick cores (whole tiers
+  in team deathmatch, free-for-all and the range, capped there by `loadout_tier_caps` 4/4/3/2); a looting match is
+  limited by the sockets only. Old saved halos (a core type and tiers) read as whole tiers of cores. The core types,
+  pieces and merging are gone, with Volt and Phase's effects.
+- **No halo over players** (DIRECTION_LOG 42): the scan reads `Loadout::halo_readout(&HaloState)` (cores, tiers, shield,
+  capacity, weight class per player, from the replicated `PlayerLoadout` and `Vitals`).
+- **Heal names:** SEALANT, REPAIR PATCH, SHIELD PATCH, REPAIR KIT, SHIELD CELL (`items.ron` labels; the ids stay).
+- **In-raid use** (`vetf_sim::inventory::gear`, `world_loot::host::sync_gear`): the inventory is the life's gear. A
+  gear change derives the loadout (the worn guns on their parts, the halo from the cores, the heal ring from the MED
+  sockets, the throwable wheel from the THROW sockets; with no PRIMARY the first worn gun is the PRIMARY) and puts it
+  on in place: the gun in hand stays in hand, the shield stays within the new halo, nothing is refilled. Magazine
+  pouches 1-6 are the reload wheel's slots: a gun's slot k is pouch k when it holds a magazine that fits it. What the
+  weapon fires and reloads goes back into the magazine items; heals and throwables used come off their stacks.
+- **The inventory screen** (`world_loot::screen`, `Screen::Inventory`): the Inventory key (I; Settings > Controls)
+  toggles it and F on a container opens it. Left: the gear ports (each gun's magazine estimate) and the halo's body
+  parts with their sockets, tiers and the weight class; middle: the pouches (the ammo chip and estimate words, IN
+  PRIMARY under the loaded one), the MED and THROW sockets, the rig's pouch grid, the bay, the link pocket and the
+  backpack; right: the open container (its name and tier, the search, TAKE ALL, CLOSE). LMB drag (R turns), ALT+drag
+  splits, SHIFT+click quick-moves, RMB unloads a magazine or drops, dragging out of the panels drops. The target
+  lights teal where it goes, amber where it merges, swaps, loads or fits onto a gun, red where it cannot (the host's
+  rules run on a copy). A refusal flashes its reason. With it open the player can walk (the WALK pace) but not aim or
+  fire.
+- **No exact ammo counts:** magazines and loose rounds show estimate words everywhere on the screen.
+- Pinned by the `vetf_sim::inventory` tests (sizes, stacks, grids, ports, pouches, rigs, nesting and the link pocket,
+  containers searched only, splits and merges, loading, cores, part swaps on every path, the loadout from the
+  inventory, rounds, heals and throwables coming back), `loot::boxes` (ticket bags, the rarity cascade, luck, fallback,
+  reproducible rolls), the halo-core tests in `gear` and `data`, `world_loot::tests` (an app over UDP: nothing rolled
+  before an open, contents only to the opener, loose loot only near), `host` (the gear put on in place) and `screen`
+  (the highlight follows the host's rules; cores drag off one or all; estimates, never counts).
+- **Not yet:** timed actions (searching is timed; fitting a part, socketing a core and loading rounds are instant), the
+  NEARBY list, multi-select, double-click, the split popover, TIDY, the stash, free runs, extraction's raid flow,
+  `open_move_mult` (the WALK pace stands in), rigs and backpacks drawn on the body.
+
+## 96. Item models and inventory icons: every item in the world, one icon look (2026-10-14)
+
+DIRECTION_LOG 41: every item that can lie in the world gets a small, stylized 3D model, and every item gets an
+inventory icon rendered from that model, so the world look and the icon always match.
+
+- **The models** (`game/assets/models/items/`, GLB, Z-up in Blender and Y-up in glTF, Git LFS). Each stands on the
+  ground (lowest point at y = 0, centred on x = z = 0, real size in metres). Each is a root node `<NAME>` with
+  `<NAME>_Body` plus the nodes the game drives:
+  - **Heals** (robot maintenance gear; items.ron ids, 512-1244 triangles):
+    - REPAIR PATCH `field_dressing`: a bone weld plate with a teal hex core;
+    - SHIELD PATCH `arc_patch`: a curved halo-arc cell;
+    - REPAIR KIT `trauma_kit`: a teal and ivory hard case with a repair cross;
+    - SHIELD CELL `halo_cell`: a caged power cell;
+    - SEALANT `gauze`: a squeeze tube.
+
+    Repair is green-teal, shield electric blue, sealant amber.
+  - **Ammo boxes** (1.0-1.5k triangles): one olive caddy per weapon class (all ten), whose visible rounds tell the
+    class.
+    - The ammo **type** tints the band material `M_Item_AmmoBand` with the UI's own ammo chip colours
+      (`ui_kit/tokens.rs`: AMMO_STD bone, AMMO_AP ice, AMMO_SHR warn, AMMO_RIP coral, AMMO_SLUG sand).
+    - The **tier** shows as 1-3 pips (`<NAME>_Pip_1..3`).
+    - So 75 variants come from 10 meshes.
+  - **Throwables** (416-784 triangles):
+    - the smoke canister;
+    - the molotov, whose lit rag is the node `_Flame`, hidden on the ground;
+    - the streak's hand grenade, the EMP puck and the gas canister;
+    - the launcher's 40 mm round, flight only.
+
+    The knife keeps its own models.
+  - **The halo core** (796 triangles; one item since the cores in DIRECTION_LOG 41; the SCAN of 42 changes nothing
+    here): a cyan energy crystal in a gyroscope cage of halo rings. It is 1 x 1 and has no tier colour, because a
+    part's tier comes from its core count. Two glyphs show a core socket from straight on (64 x 64):
+    `ui/items/core_socket_empty.png` and `core_socket_full.png`.
+  - **Keys:** one key fob (644 triangles) for every `loot.ron` key.
+  - **Rigs and bags** (2.0-3.0k triangles, TRELLIS): SLING, PATROL and ASSAULT rigs lie on their backs; SATCHEL,
+    DAYPACK, FIELD PACK and HAULER stand.
+- **One look:**
+  - Every hard-surface item paints its faces from one 256 px palette atlas (`assets/items/textures/`). Each swatch has
+    a soft top-light gradient, and glows sit on an emissive map. So each item is one material, `M_Item_Atlas`.
+  - The rigs and bags are TRELLIS.2 meshes from clean, flat-painted Krea2 references (`assets/items/gear/inputs/`).
+    Each was voxel remeshed and collapsed, then got a CPU rebake of its base colour and a normal map (512 px, or 1024
+    for the two big bags).
+    - The first FIELD PACK baked with dark blotches (its straps stand off the body, and the rebake met its inside), so
+      it was remade from the other reference seed.
+    - The HAULER keeps a few dark specks on its sides.
+- **The icons** (`game/assets/ui/items/`):
+  - **What has one:** every item; every gun, part and magazine (from the weapon GLBs); and every ammo class x type x
+    tier (`ui/items/rounds/<class>_<kind>_<tier>.png`).
+  - **The camera** (the same for all):
+    - orthographic, from the item's right side (-X, so a gun's muzzle points right);
+    - turned 18 deg toward the front and 16 deg from above;
+    - the item fills its footprint.
+  - **Lights:** a warm key, a cool fill, a teal rim and a top light.
+  - **Format:** transparent background, 64 px a cell (a 5 x 2 rifle is 320 x 128), rendered 4x and downsampled.
+  - **Guns** get two icons: on their default parts with the default magazine (`icon`), and without the magazine
+    (`icon_no_mag`). A runtime icon for other gun builds should copy this camera (`assets/items/src/render_icons.py`).
+- **The manifest** `game/assets/data/item_visuals.ron` (generated by `assets/items/src/registry.py`) maps every id to
+  its model, icon, footprint, centre height and node dressing. Its `pending` list holds what has no visual yet: the
+  Skink, the GL-6 Bullfrog and their magazines, which have no models. **`vetf_sim::item_visuals`** loads it:
+  - `ItemVisuals::embedded().look_kind(&item.kind)` (the inventory's `ItemKind`) or `look(ItemRef::...)` gives:
+    - the model to spawn, and its icon and cells;
+    - the node suffixes to hide on the ground;
+    - an ammo box's band tint (`tint`: the material name and linear RGB) and its pips (`pips`: show
+      `<suffix>1..tier`).
+  - `throw_model(kind, launched)` gives a throwable's hand and flight model and its centre.
+- **In the game today:** `render/throw_fx.rs` draws the throwables in the hand and in flight with these models,
+  turned about their middle. The old canister, bottle and capsule shapes remain as the fallback. The loot screen and
+  the loose loot (`world_loot/draw.rs`, which draws a category-coloured box for everything but guns) don't use the
+  manifest yet. That is the inventory work's next step.
+- **Pinned by** the `vetf_sim` `item_visuals` tests:
+  - every item id in the game's lists has a visual or is pending, never both (heals, throwables, guns, parts, keys,
+    ammo classes and types, and `inventory.ron`'s rigs and bags);
+  - every file exists, and every icon is its footprint at 64 px a cell;
+  - every ammo box carries its band material and three pips, and every `ground_hide` node exists;
+  - every item model stands on the ground;
+  - the throwables have hand and flight models;
+  - `look_kind` resolves the inventory's items.
+- **Rebuilding** (all under `assets/items/src/`):
+  - The Blender builds: `build_heals.py`, `build_ammo.py`, `build_throwables.py`, `build_halo_keys.py` and
+    `build_gear.py` (after `gear_inputs.py` and `gear_trellis.py`, which need the GPU flag), plus `make_atlas.py`.
+  - Then `make_icons.py --only <groups>` (the jobs, the Blender render, the downsampling and the review sheets),
+    then `registry.py ron`.
+  - Review sheets: `art/briefs/items/contact_sheet.jpg` (the models, with triangle counts) and `icons_sheet.jpg`.
+- **Not verified in play:** the models were never seen in the running game (the user playtests). To check:
+  - the held and thrown grenades' size and pose in the hand (`throwable_fx.ron` `held_scale` still applies);
+  - the glows' strength under the map lighting.
 
 ## 97. No halo above players: the SCAN, private shields, and REARVIEW without its mirror (2026-10-14)
 

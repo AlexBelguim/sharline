@@ -82,8 +82,9 @@ game's menus (DIRECTION_LOG 39): graphite surfaces, one ember accent, Windows' S
 
 ## PLAY
 
-- The installed version, a status line, the big **PLAY**, and the release notes ("What's new"); NEWS has the
-  notes of the newest and the installed release.
+- The installed version, a status line, the big **PLAY**, and the release notes ("What's new"). NEWS has every
+  release's notes, newest first: each manifest carries the earlier releases' notes (`history`, up to 100), so a
+  friend sees them all from the newest release alone.
 - **UPDATE** installs the newest release. With **Update automatically** on (the default), the launcher does
   this by itself as soon as a release appears and some open launcher has it.
 - While updating: a progress bar, downloaded / total size, download speed, **ETA**, and **seeds** and

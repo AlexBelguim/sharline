@@ -347,7 +347,7 @@ fn spawn_hud(mut commands: Commands, data: Res<Data>, fonts: Res<UiFonts>) {
     ));
     // The largest arc any halo can have, so every loadout fits the shield strip.
     let share = data.armor.zone_capacity_share.iter().fold(0.0f32, |m, (_, s)| m.max(*s));
-    let max_arc = data.armor.capacity.values().filter_map(|c| c.last()).fold(0.0f32, |m, c| m.max(*c * share));
+    let max_arc = data.armor.capacity.last().copied().unwrap_or(0.0) * share;
     for zone in Zone::ALL {
         let row = commands
             .spawn((Node { align_items: AlignItems::Center, column_gap: px(8), ..default() }, ChildOf(vitals)))
@@ -827,13 +827,13 @@ fn update_vitals(
         };
         node.display = if on { Display::Flex } else { Display::None };
     }
-    let one_halo = matches.iter().next().is_some_and(|m| data.rules.fixed_loadout(m.mode).is_some());
+    let lit = halo.tiers.iter().any(|(_, t)| *t > 0);
     for mut t in &mut header {
-        t.0 = halo_header(halo.core, lo.0.weight, one_halo);
+        t.0 = halo_header(lit, lo.0.weight);
     }
     for mut t in &mut status {
         let mut parts = vec![];
-        if v.halo.regen_wait_s > 0.0 && halo.core.is_some() {
+        if v.halo.regen_wait_s > 0.0 && lit {
             parts.push(format!("REGEN {:.0}", v.halo.regen_wait_s.ceil()));
         }
         if v.protected_s > 0.0 {
@@ -843,15 +843,10 @@ fn update_vitals(
     }
 }
 
-/// The vitals panel's header: the halo and its weight class. `MENDER CORE  /  MEDIUM` in the gun range (cores
-/// differ there); `HALO  /  MEDIUM` where everyone wears the same one (team deathmatch, free-for-all); the
-/// weight class is what tells halos apart there.
-fn halo_header(core: Option<vetf_sim::data::Core>, weight: vetf_sim::data::WeightClass, one_halo: bool) -> String {
-    match core {
-        Some(_) if one_halo => format!("HALO  /  {}", weight.label()),
-        Some(core) => format!("{} CORE  /  {}", core.label(), weight.label()),
-        None => "NO HALO".into(),
-    }
+/// The vitals panel's header: the halo and its weight class, `HALO  /  MEDIUM` (one kind of halo, DIRECTION_LOG 41:
+/// the weight class is what tells halos apart), or `NO HALO`.
+fn halo_header(lit: bool, weight: vetf_sim::data::WeightClass) -> String {
+    if lit { format!("HALO  /  {}", weight.label()) } else { "NO HALO".into() }
 }
 
 /// The mag check card's footnote with the estimate, and with the exact count.
@@ -1939,14 +1934,12 @@ mod tests {
         assert_eq!((title.as_str(), sub.as_str()), ("00:59", "FFA  /  FIRST TO 25"));
     }
 
-    /// One halo for everyone (team deathmatch, free-for-all, and the gun range since it takes the same loadout): the
-    /// header names the weight class, not a core.
+    /// One kind of halo (DIRECTION_LOG 41): the header names the weight class.
     #[test]
-    fn the_vitals_header_names_the_core_only_where_cores_differ() {
-        use vetf_sim::data::{Core, WeightClass};
-        assert_eq!(halo_header(Some(Core::Mender), WeightClass::Medium, false), "MENDER CORE  /  MEDIUM");
-        assert_eq!(halo_header(Some(Core::Mender), WeightClass::Medium, true), "HALO  /  MEDIUM");
-        assert_eq!(halo_header(None, WeightClass::None, true), "NO HALO");
+    fn the_vitals_header_names_the_weight_class() {
+        use vetf_sim::data::WeightClass;
+        assert_eq!(halo_header(true, WeightClass::Medium), "HALO  /  MEDIUM");
+        assert_eq!(halo_header(false, WeightClass::None), "NO HALO");
         let d = vetf_sim::GameData::embedded();
         for mode in MatchMode::ALL {
             assert!(d.rules.fixed_loadout(mode).is_some(), "{mode:?}: one halo core");

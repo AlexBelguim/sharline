@@ -243,9 +243,8 @@ impl ItemVisuals {
             ItemKind::Rounds { class, ammo } => ItemRef::Rounds(*class, ammo.kind, ammo.tier),
             ItemKind::Heal(id) => ItemRef::Heal(id),
             ItemKind::Throw(k) => ItemRef::Throw(*k),
-            // Halo presets give way to the halo core (DIRECTION_LOG 41): until the inventory has a core item, a halo
-            // shows as a core.
-            ItemKind::Halo(_) => ItemRef::HaloCore,
+            // The HALO CORE item (DIRECTION_LOG 41).
+            ItemKind::Core => ItemRef::HaloCore,
             ItemKind::Rig(id) => ItemRef::Rig(id),
             ItemKind::Bag { id, .. } => ItemRef::Bag(id),
             ItemKind::Key(id) => ItemRef::Key(id),

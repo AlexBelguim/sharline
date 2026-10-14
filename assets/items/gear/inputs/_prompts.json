@@ -1,0 +1,86 @@
+{
+ "rig_sling_s11": {
+  "prompt": "a minimal tactical chest rig lying flat on its back on the floor, seen from above at a front three-quarter angle: one wide sand beige fabric panel with three tall rifle magazine pouches side by side across its front, teal fabric trim along the edges, one teal webbing sling strap looped from corner to corner, two small dark buckles on the sides. stylized 3D game asset render, a single isolated object centered, the whole object fully in frame with wide empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, flat painted colors, clean color blocks, chunky simplified readable shapes, soft rounded bevelled edges, neat stitching lines, near-future tactical gear, Valorant and Overwatch prop style, clean game asset, no logos, no text, no people",
+  "seed": 11,
+  "secs": 33.4,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "rig_sling_s23": {
+  "prompt": "a minimal tactical chest rig lying flat on its back on the floor, seen from above at a front three-quarter angle: one wide sand beige fabric panel with three tall rifle magazine pouches side by side across its front, teal fabric trim along the edges, one teal webbing sling strap looped from corner to corner, two small dark buckles on the sides. stylized 3D game asset render, a single isolated object centered, the whole object fully in frame with wide empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, flat painted colors, clean color blocks, chunky simplified readable shapes, soft rounded bevelled edges, neat stitching lines, near-future tactical gear, Valorant and Overwatch prop style, clean game asset, no logos, no text, no people",
+  "seed": 23,
+  "secs": 22.2,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "rig_patrol_s11": {
+  "prompt": "a tactical chest rig vest lying flat on its back on the floor, seen from above at a front three-quarter angle: an olive green front panel with four rifle magazine pouches in a row, two small rounded utility pouches above them, padded sand beige shoulder straps folded back, a bone white plastic buckle at each side. stylized 3D game asset render, a single isolated object centered, the whole object fully in frame with wide empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, flat painted colors, clean color blocks, chunky simplified readable shapes, soft rounded bevelled edges, neat stitching lines, near-future tactical gear, Valorant and Overwatch prop style, clean game asset, no logos, no text, no people",
+  "seed": 11,
+  "secs": 36.5,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "rig_patrol_s23": {
+  "prompt": "a tactical chest rig vest lying flat on its back on the floor, seen from above at a front three-quarter angle: an olive green front panel with four rifle magazine pouches in a row, two small rounded utility pouches above them, padded sand beige shoulder straps folded back, a bone white plastic buckle at each side. stylized 3D game asset render, a single isolated object centered, the whole object fully in frame with wide empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, flat painted colors, clean color blocks, chunky simplified readable shapes, soft rounded bevelled edges, neat stitching lines, near-future tactical gear, Valorant and Overwatch prop style, clean game asset, no logos, no text, no people",
+  "seed": 23,
+  "secs": 40.7,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "rig_assault_s11": {
+  "prompt": "a heavy tactical assault vest lying flat on its back on the floor, seen from above at a front three-quarter angle: a dark charcoal grey padded front panel with six magazine pouches in two rows, a wide flat admin pouch on top, bright orange pull tabs on every pouch, wide padded shoulder straps and a thick padded waist belt. stylized 3D game asset render, a single isolated object centered, the whole object fully in frame with wide empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, flat painted colors, clean color blocks, chunky simplified readable shapes, soft rounded bevelled edges, neat stitching lines, near-future tactical gear, Valorant and Overwatch prop style, clean game asset, no logos, no text, no people",
+  "seed": 11,
+  "secs": 18.2,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "rig_assault_s23": {
+  "prompt": "a heavy tactical assault vest lying flat on its back on the floor, seen from above at a front three-quarter angle: a dark charcoal grey padded front panel with six magazine pouches in two rows, a wide flat admin pouch on top, bright orange pull tabs on every pouch, wide padded shoulder straps and a thick padded waist belt. stylized 3D game asset render, a single isolated object centered, the whole object fully in frame with wide empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, flat painted colors, clean color blocks, chunky simplified readable shapes, soft rounded bevelled edges, neat stitching lines, near-future tactical gear, Valorant and Overwatch prop style, clean game asset, no logos, no text, no people",
+  "seed": 23,
+  "secs": 10.6,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "bag_satchel_s11": {
+  "prompt": "a small tactical shoulder satchel standing upright on its base, front three-quarter view: a boxy sand beige canvas body, a big front flap closed by two teal buckled straps, a small zipped side pocket, a short carry handle on top and the shoulder strap folded flat on the back. stylized 3D game asset render, a single isolated object centered, the whole object fully in frame with wide empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, flat painted colors, clean color blocks, chunky simplified readable shapes, soft rounded bevelled edges, neat stitching lines, near-future tactical gear, Valorant and Overwatch prop style, clean game asset, no logos, no text, no people",
+  "seed": 11,
+  "secs": 16.6,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "bag_satchel_s23": {
+  "prompt": "a small tactical shoulder satchel standing upright on its base, front three-quarter view: a boxy sand beige canvas body, a big front flap closed by two teal buckled straps, a small zipped side pocket, a short carry handle on top and the shoulder strap folded flat on the back. stylized 3D game asset render, a single isolated object centered, the whole object fully in frame with wide empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, flat painted colors, clean color blocks, chunky simplified readable shapes, soft rounded bevelled edges, neat stitching lines, near-future tactical gear, Valorant and Overwatch prop style, clean game asset, no logos, no text, no people",
+  "seed": 23,
+  "secs": 12.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "bag_daypack_s11": {
+  "prompt": "a compact daypack backpack standing upright on its base, front three-quarter view: a rounded deep navy blue body, a curved teal zipper line around the top, a charcoal grey front pocket, two short teal compression straps, a grab loop on top, the padded shoulder straps hidden at the back. stylized 3D game asset render, a single isolated object centered, the whole object fully in frame with wide empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, flat painted colors, clean color blocks, chunky simplified readable shapes, soft rounded bevelled edges, neat stitching lines, near-future tactical gear, Valorant and Overwatch prop style, clean game asset, no logos, no text, no people",
+  "seed": 11,
+  "secs": 24.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "bag_daypack_s23": {
+  "prompt": "a compact daypack backpack standing upright on its base, front three-quarter view: a rounded deep navy blue body, a curved teal zipper line around the top, a charcoal grey front pocket, two short teal compression straps, a grab loop on top, the padded shoulder straps hidden at the back. stylized 3D game asset render, a single isolated object centered, the whole object fully in frame with wide empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, flat painted colors, clean color blocks, chunky simplified readable shapes, soft rounded bevelled edges, neat stitching lines, near-future tactical gear, Valorant and Overwatch prop style, clean game asset, no logos, no text, no people",
+  "seed": 23,
+  "secs": 13.9,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "bag_field_s11": {
+  "prompt": "a medium military field backpack standing upright on its base, front three-quarter view: an olive green body with a domed top lid flap, a front pouch with two sand beige buckled straps, two plump side pouches, rows of webbing loops, sturdy and simple. stylized 3D game asset render, a single isolated object centered, the whole object fully in frame with wide empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, flat painted colors, clean color blocks, chunky simplified readable shapes, soft rounded bevelled edges, neat stitching lines, near-future tactical gear, Valorant and Overwatch prop style, clean game asset, no logos, no text, no people",
+  "seed": 11,
+  "secs": 34.7,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "bag_field_s23": {
+  "prompt": "a medium military field backpack standing upright on its base, front three-quarter view: an olive green body with a domed top lid flap, a front pouch with two sand beige buckled straps, two plump side pouches, rows of webbing loops, sturdy and simple. stylized 3D game asset render, a single isolated object centered, the whole object fully in frame with wide empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, flat painted colors, clean color blocks, chunky simplified readable shapes, soft rounded bevelled edges, neat stitching lines, near-future tactical gear, Valorant and Overwatch prop style, clean game asset, no logos, no text, no people",
+  "seed": 23,
+  "secs": 18.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "bag_hauler_s11": {
+  "prompt": "a large expedition frame backpack standing upright on its base, front three-quarter view: a tall dark charcoal grey body, a bright orange top lid, a rolled orange sleeping mat strapped across the bottom, two big zipped side pockets, compression straps in orange, a dark grey frame rail visible at the back edge. stylized 3D game asset render, a single isolated object centered, the whole object fully in frame with wide empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, flat painted colors, clean color blocks, chunky simplified readable shapes, soft rounded bevelled edges, neat stitching lines, near-future tactical gear, Valorant and Overwatch prop style, clean game asset, no logos, no text, no people",
+  "seed": 11,
+  "secs": 99.3,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "bag_hauler_s23": {
+  "prompt": "a large expedition frame backpack standing upright on its base, front three-quarter view: a tall dark charcoal grey body, a bright orange top lid, a rolled orange sleeping mat strapped across the bottom, two big zipped side pockets, compression straps in orange, a dark grey frame rail visible at the back edge. stylized 3D game asset render, a single isolated object centered, the whole object fully in frame with wide empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, flat painted colors, clean color blocks, chunky simplified readable shapes, soft rounded bevelled edges, neat stitching lines, near-future tactical gear, Valorant and Overwatch prop style, clean game asset, no logos, no text, no people",
+  "seed": 23,
+  "secs": 9.0,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ }
+}

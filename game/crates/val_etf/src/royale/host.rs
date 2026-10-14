@@ -699,7 +699,7 @@ mod tests {
         assert_eq!(l.weapon.mags.len(), f.start.start_mags as usize);
         assert!(l.weapon.mags.iter().all(|m| m.choice == AmmoChoice::STANDARD));
         assert_eq!((l.primary2.is_none(), l.sidearm.is_none()), (true, true), "nothing else");
-        assert_eq!(l.halo.core, None, "no halo");
+        assert_eq!(l.halo.cores, vetf_sim::ZoneTable::splat(0), "no halo cores");
         assert!(l.kit.is_empty(), "no healing items");
         assert_eq!(l.throws, vetf_sim::throwable::ThrowKit::default(), "no throwables");
         assert_eq!(l.frame, "rearview", "the frame picked");

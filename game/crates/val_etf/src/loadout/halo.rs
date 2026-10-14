@@ -1,5 +1,5 @@
-//! The halo widget (widgets.js `haloSVG`) as stacked white PNG layers tinted per arc: the core's arc shape,
-//! a glow under lit arcs, the unlit hairline, Mender's inner arcs, Volt's spikes, the weight band and the
+//! The halo widget (widgets.js `haloSVG`) as stacked white PNG layers tinted per arc: the arc shape (one kind of halo
+//! since DIRECTION_LOG 41: no core styling), a glow under lit arcs, the unlit hairline, the weight band and the
 //! orbiting power cells. Layers come from `game/tools/halo_raster.cjs` (`game/assets/ui/halo`). Static
 //! for the hub; the per-arc drain of the in-match widget needs a material later.
 
@@ -8,23 +8,16 @@ use bevy::prelude::*;
 use std::collections::HashMap;
 use vetf_sim::Zone;
 use vetf_sim::ZoneTable;
-use vetf_sim::data::{Core, WeightClass};
+use vetf_sim::data::WeightClass;
 
 /// SVG units of the widget's viewBox.
 const VIEW: f32 = 120.0;
 const R: f32 = 34.0;
 const BAND: Color = Color::srgb(0x3A as f32 / 255.0, 0x3F as f32 / 255.0, 0x47 as f32 / 255.0);
-const VOLT_TICK_UNLIT: Color = Color::srgb(0x33 as f32 / 255.0, 0x36 as f32 / 255.0, 0x3D as f32 / 255.0);
 const LETTER_UNLIT: Color = Color::srgb(0x5A as f32 / 255.0, 0x60 as f32 / 255.0, 0x69 as f32 / 255.0);
 
-fn core_file(c: Core) -> &'static str {
-    match c {
-        Core::Bulwark => "bulwark",
-        Core::Mender => "mender",
-        Core::Volt => "volt",
-        Core::Phase => "phase",
-    }
-}
+/// The arc shapes' file prefix: the one halo (the former Bulwark core's plain arcs).
+const SHAPE: &str = "bulwark";
 
 fn zone_file(z: Zone) -> &'static str {
     match z {
@@ -52,17 +45,10 @@ pub struct HaloImages(HashMap<String, Handle<Image>>);
 impl HaloImages {
     pub fn names() -> Vec<String> {
         let mut v = Vec::new();
-        for c in Core::ALL {
-            for z in Zone::ALL {
-                let base = format!("{}_{}", core_file(c), zone_file(z));
-                for suffix in ["", "_glow", "_hair", "_rim"] {
-                    v.push(format!("{base}{suffix}"));
-                }
-                match c {
-                    Core::Mender => v.push(format!("{base}_inner")),
-                    Core::Volt => v.push(format!("{base}_ticks")),
-                    _ => {}
-                }
+        for z in Zone::ALL {
+            let base = format!("{SHAPE}_{}", zone_file(z));
+            for suffix in ["", "_glow", "_hair", "_rim"] {
+                v.push(format!("{base}{suffix}"));
             }
         }
         v.extend(["band_medium", "band_medium_line", "band_heavy", "band_heavy_line"].map(String::from));
@@ -82,7 +68,7 @@ impl HaloImages {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Centre {
     Nothing,
-    /// Shield value with a sub-label (`T2 MENDER`) in a tier colour.
+    /// Shield value with a sub-label (`T2 HALO`) in a tier colour.
     Value {
         value: u32,
         sub: String,
@@ -93,7 +79,6 @@ pub enum Centre {
 /// One halo to draw.
 #[derive(Debug, Clone, PartialEq)]
 pub struct HaloLook {
-    pub core: Core,
     /// Tier per arc (0 = unlit).
     pub tiers: ZoneTable<u8>,
     /// Colour of each lit arc (normally its tier colour).
@@ -132,7 +117,6 @@ fn layer(img: Handle<Image>, color: Color) -> impl Bundle {
 /// Spawn a halo widget of `size` px as a child of `parent`.
 pub fn spawn_halo(parent: &mut ChildSpawnerCommands, images: &HaloImages, fonts: &UiFonts, look: &HaloLook, size: f32) {
     let k = size / VIEW;
-    let core = core_file(look.core);
     parent.spawn(Node { width: px(size), height: px(size), flex_shrink: 0.0, ..default() }).with_children(|w| {
         match look.weight {
             WeightClass::Medium => {
@@ -146,31 +130,22 @@ pub fn spawn_halo(parent: &mut ChildSpawnerCommands, images: &HaloImages, fonts:
             _ => {}
         }
         for z in [Zone::Head, Zone::Legs, Zone::Torso, Zone::Arms] {
-            let base = format!("{core}_{}", zone_file(z));
+            let base = format!("{SHAPE}_{}", zone_file(z));
             let lit = look.tiers[z] > 0;
             let c = look.colors[z];
             if lit {
                 w.spawn(layer(images.get(&format!("{base}_glow")), translucent(c, 0.35)));
                 w.spawn(layer(images.get(&base), translucent(c, 0.85)));
-                if look.core == Core::Mender {
-                    w.spawn(layer(images.get(&format!("{base}_inner")), translucent(c, 0.8)));
-                }
             } else {
                 w.spawn(layer(images.get(&base), UNLIT));
                 w.spawn(layer(images.get(&format!("{base}_hair")), W13));
-                if look.core == Core::Mender {
-                    w.spawn(layer(images.get(&format!("{base}_inner")), UNLIT));
-                }
-            }
-            if look.core == Core::Volt {
-                w.spawn(layer(images.get(&format!("{base}_ticks")), if lit { c } else { VOLT_TICK_UNLIT }));
             }
             if look.selected == Some(z) {
                 w.spawn(layer(images.get(&format!("{base}_rim")), TEXT_HI));
             }
         }
         if look.letters {
-            let r = R - if look.core == Core::Mender { 15.0 } else { 12.0 };
+            let r = R - 12.0;
             let font = 9.5 * k;
             for z in Zone::ALL {
                 let a = zone_angle(z).to_radians();
@@ -286,7 +261,8 @@ mod tests {
     fn every_halo_layer_exists() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/ui/halo");
         let names = HaloImages::names();
-        assert_eq!(names.len(), 4 * 4 * 4 + 4 + 4 + 4);
+        // One shape now (the cores have no types): four body parts, four layers each, and the weight bands.
+        assert_eq!(names.len(), 4 * 4 + 4);
         for n in names {
             assert!(root.join(format!("{n}.png")).exists(), "{n}");
         }

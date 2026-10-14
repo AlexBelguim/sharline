@@ -18,7 +18,7 @@ use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::prelude::*;
 use vetf_sim::GameData;
 use vetf_sim::Zone;
-use vetf_sim::data::{AttachmentCategory, Core};
+use vetf_sim::data::AttachmentCategory;
 use vetf_sim::weapon::{MAX_MAGS, WeaponSlot};
 
 /// The canonical element of an action (the card, not its hotspot): the focus ring frames it.
@@ -87,10 +87,10 @@ pub fn columns(draft: &Draft, data: &GameData, arc: Zone, page: Page) -> Columns
     let shown = draft.mags.len().min(MAX_MAGS - 1) + 1;
     let mags: Vec<Vec<Act>> =
         (0..shown).collect::<Vec<_>>().chunks(3).map(|c| c.iter().map(|i| Act::Mag(*i)).collect()).collect();
-    let cores = [Core::Bulwark, Core::Mender, Core::Volt, Core::Phase].map(Act::Core).to_vec();
-    let tiers = (1..=data.armor.loadout_tier_caps[arc].max(1)).map(Act::Tier).collect();
+    // The picked part's HALO CORES (DIRECTION_LOG 41), then the parts.
+    let cores = (1..=draft.max_cores(arc, data.armor.loadout_tier_caps).max(1)).map(Act::Cores).collect();
     let zones = Zone::ALL.map(Act::Zone).to_vec();
-    Columns { cols: vec![left, mags, vec![guns, cores, tiers, zones, finish]], start: 0 }
+    Columns { cols: vec![left, mags, vec![guns, cores, zones, finish]], start: 0 }
 }
 
 /// A focus move.
@@ -239,7 +239,11 @@ mod tests {
         let cols = columns(&dr, &d, Zone::Torso, Page::Inventory);
         assert_eq!(cols.cols.len(), 3);
         let left = &cols.cols[0];
-        assert_eq!(left[0], [Act::Frame(0), Act::Frame(1), Act::Frame(3), Act::Frame(4)], "STANDARD, REARVIEW, WORKFRAME, SCRAP CLAW");
+        assert_eq!(
+            left[0],
+            [Act::Frame(0), Act::Frame(1), Act::Frame(3), Act::Frame(4)],
+            "STANDARD, REARVIEW, WORKFRAME, SCRAP CLAW"
+        );
         assert_eq!(left[1], [Act::EditSlot(WeaponSlot::Primary), Act::OpenGunEdit(WeaponSlot::Primary)]);
         assert_eq!(left[2], [Act::EditSlot(WeaponSlot::Sidearm), Act::OpenGunEdit(WeaponSlot::Sidearm)]);
         assert_eq!(left.len(), 3, "no PRIMARY 2 in team deathmatch");
@@ -283,8 +287,7 @@ mod tests {
             "four mags and + ADD MAG"
         );
         let right = &cols.cols[2];
-        assert_eq!(right[1][0], Act::Core(Core::Bulwark));
-        assert_eq!(right[2], [Act::Tier(1), Act::Tier(2)], "legs cap at T2");
+        assert_eq!(right[1], [Act::Cores(1), Act::Cores(2)], "legs cap at T2: two cores");
         assert_eq!(right.last().unwrap(), &vec![Act::Back, Act::Confirm]);
         assert_eq!(step(&cols, Some(Act::Mag(1)), Move::Down), Some(Act::Mag(4)), "clamped to the row");
     }

@@ -32,7 +32,7 @@
 //     Ammo        22.9 %  |   53.4  23.8  15.3   6.2  1.27
 //     Magazine    12.5 %  |   43.2  24.9  20.1  10.3  1.50
 //     Meds        17.7 %  |   43.9  24.9  19.4   9.5  2.35
-//     Armor        7.3 %  |   29.0  21.7  27.1  18.5  3.86
+//     Core         7.3 %  |   32.3  24.2  24.1  15.6  3.86
 //     Gear         7.3 %  |   32.6  24.5  24.3  15.7  2.86
 //     Attachment  12.5 %  |   39.1  22.6  23.7  12.1  2.50
 //     Throwable    6.2 %  |   42.6  24.6  19.9  12.4  0.50
@@ -41,7 +41,7 @@
 //     Ammo        20.8 %  |   50.3  23.7  16.7   7.8  1.60
 //     Magazine    12.5 %  |   39.0  24.4  22.0  12.6  2.00
 //     Meds        16.7 %  |   40.6  24.4  20.8  11.3  2.75
-//     Armor        8.3 %  |   24.7  20.6  28.8  21.4  4.50
+//     Core         8.3 %  |   27.7  23.2  26.1  18.5  4.50
 //     Gear         8.3 %  |   28.0  23.4  26.4  18.7  3.50
 //     Attachment  12.5 %  |   35.2  22.0  25.4  14.5  3.00
 //     Throwable    6.2 %  |   38.5  24.1  21.7  14.8  1.00
@@ -56,7 +56,7 @@
 //   secure_box (SECURE BOX, 3 tickets, pulls 2-3):
 //     Weapon      22.2 %  |   13.0  15.9  29.0  34.0  8.00
 //     Meds        11.1 %  |   15.3  18.6  27.7  30.4  8.00
-//     Armor       22.2 %  |    9.8  14.7  30.0  36.4  9.00
+//     Core        22.2 %  |   11.5  17.2  28.7  33.7  9.00
 //     Gear        22.2 %  |   11.6  17.4  29.0  34.0  8.00
 //     Attachment  22.2 %  |   13.5  16.4  29.9  32.2  8.00
 //   weapon_case (WEAPON CASE, 4 tickets, pulls 2-4):
@@ -64,14 +64,14 @@
 //     Magazine    28.1 %  |   47.4  25.5  18.2   7.9  1.00
 //     Attachment  27.1 %  |   35.8  22.1  25.1  14.1  2.92
 //   The battle royale's (design/systems/BATTLE_ROYALE.md). Meds never roll Common (no gauze): UNCOMMON is a REPAIR PATCH,
-//   RARE a SHIELD PATCH, EPIC a REPAIR KIT, LEGENDARY a SHIELD CELL. No Common armor exists, so its Common share gives
-//   the Uncommon halo.
+//   RARE a SHIELD PATCH, EPIC a REPAIR KIT, LEGENDARY a SHIELD CELL. HALO CORES come in small stacks (Common 1,
+//   Uncommon 1-2, Rare 2-3): the bigger halos come off other robots.
 //   br_supply (SUPPLY CRATE, 6 tickets, pulls 2-4):
 //     Weapon      14.4 %  |   37.3  22.4  23.2  14.3  2.69
 //     Ammo        24.4 %  |   53.7  24.1  15.0   6.0  1.27
 //     Magazine     6.7 %  |   43.6  25.4  19.7   9.8  1.50
 //     Meds        18.9 %  |    0.0  53.9  30.3  11.1  4.71
-//     Armor       13.3 %  |   44.8  37.7  13.5   3.8  0.17
+//     Core        13.3 %  |   44.8  37.7  13.5   3.8  0.17
 //     Gear         7.8 %  |   33.3  25.3  23.7  14.9  2.86
 //     Attachment   7.8 %  |   37.1  22.9  24.2  13.0  2.86
 //     Throwable    6.7 %  |   43.1  25.1  19.4  11.9  0.50
@@ -88,7 +88,7 @@
 //   br_cache (HIGH-TIER CASE, 3 tickets, pulls 2-3):
 //     Weapon      33.3 %  |   13.0  15.9  29.0  34.0  8.00
 //     Meds        11.1 %  |    0.0  22.5  22.5  30.0 25.00
-//     Armor       22.2 %  |    9.8  14.7  30.0  36.4  9.00
+//     Core        22.2 %  |   11.5  17.2  28.7  33.7  9.00
 //     Gear        11.1 %  |   11.6  17.4  29.0  34.0  8.00
 //     Attachment  22.2 %  |   13.5  16.4  29.9  32.2  8.00
 //   br_ground (GROUND, 2 tickets, pulls 1-2):
@@ -96,7 +96,7 @@
 //     Ammo        36.4 %  |   56.0  24.0  14.1   5.0  1.00
 //     Magazine     9.1 %  |   47.4  25.5  18.2   7.9  1.00
 //     Meds        27.3 %  |    0.0  58.6  31.6   7.8  2.00
-//     Armor        9.1 %  |   52.9  35.3   9.8   2.0  0.00
+//     Core         9.1 %  |   52.9  35.3   9.8   2.0  0.00
 //     Throwable    9.1 %  |   46.8  25.2  18.0  10.0  0.00
 //   br_ground_gun (GROUND, 2 tickets, pulls 2-2): a gun and some rounds
 //     Weapon      50.0 %  |   42.0  22.6  21.6  11.8  2.00
@@ -108,16 +108,16 @@
         Ammo: (legendary: 0.01, epic: 0.05, rare: 0.15, uncommon: 0.30),
         Magazine: (legendary: 0.01, epic: 0.08, rare: 0.20, uncommon: 0.35),
         Meds: (legendary: 0.02, epic: 0.08, rare: 0.20, uncommon: 0.35),
-        Armor: (legendary: 0.03, epic: 0.15, rare: 0.30, uncommon: 0.40),
+        Core: (legendary: 0.03, epic: 0.12, rare: 0.25, uncommon: 0.40),
         Gear: (legendary: 0.02, epic: 0.12, rare: 0.25, uncommon: 0.40),
         Attachment: (legendary: 0.02, epic: 0.10, rare: 0.25, uncommon: 0.35),
         Throwable: (legendary: 0.00, epic: 0.10, rare: 0.20, uncommon: 0.35),
     },
     // Ticket profiles: item type weights, and rarity chances raised (`raise`) or set per type (`set`).
     tickets: {
-        "plain": (types: {Weapon: 2, Ammo: 4, Magazine: 2, Meds: 3, Armor: 1, Gear: 1, Attachment: 2, Throwable: 1}),
+        "plain": (types: {Weapon: 2, Ammo: 4, Magazine: 2, Meds: 3, Core: 1, Gear: 1, Attachment: 2, Throwable: 1}),
         "good": (
-            types: {Weapon: 3, Ammo: 2, Magazine: 2, Meds: 2, Armor: 2, Gear: 2, Attachment: 2, Throwable: 1},
+            types: {Weapon: 3, Ammo: 2, Magazine: 2, Meds: 2, Core: 2, Gear: 2, Attachment: 2, Throwable: 1},
             raise: (legendary: 0.03, epic: 0.15, rare: 0.20, uncommon: 0.15),
         ),
         "ammo": (types: {Ammo: 1}),
@@ -127,26 +127,26 @@
         "weapon": (types: {Weapon: 3, Magazine: 3, Attachment: 2}),
         "weapon_good": (types: {Weapon: 2, Attachment: 1}, raise: (legendary: 0.03, epic: 0.15, rare: 0.20, uncommon: 0.15)),
         "secure": (
-            types: {Weapon: 2, Armor: 2, Gear: 2, Attachment: 2, Meds: 1},
+            types: {Weapon: 2, Core: 2, Gear: 2, Attachment: 2, Meds: 1},
             raise: (legendary: 0.06, epic: 0.25, rare: 0.25, uncommon: 0.20),
         ),
         "ground": (types: {Ammo: 4, Meds: 3, Magazine: 2, Weapon: 1, Throwable: 1}),
         // The battle royale's (design/systems/BATTLE_ROYALE.md; DIRECTION_LOG 40, 41). Heals never roll Common there (no
         // SEALANT, gauze): Uncommon is a REPAIR PATCH (field_dressing), Rare a SHIELD PATCH (arc_patch), Epic a REPAIR
-        // KIT (trauma_kit), Legendary a SHIELD CELL (halo_cell). Armor stays low (better gear comes off other robots).
+        // KIT (trauma_kit), Legendary a SHIELD CELL (halo_cell). HALO CORE stacks stay small (1-2 cores mostly: upgrades come off other robots).
         "br_plain": (
-            types: {Weapon: 2, Ammo: 4, Magazine: 1, Meds: 3, Armor: 2, Gear: 1, Attachment: 1, Throwable: 1},
+            types: {Weapon: 2, Ammo: 4, Magazine: 1, Meds: 3, Core: 2, Gear: 1, Attachment: 1, Throwable: 1},
             set: {
                 Meds: (legendary: 0.04, epic: 0.10, rare: 0.35, uncommon: 1.0),
-                Armor: (epic: 0.03, rare: 0.12, uncommon: 0.45),
+                Core: (epic: 0.03, rare: 0.12, uncommon: 0.45),
             },
         ),
         "br_good": (
-            types: {Weapon: 3, Ammo: 2, Magazine: 1, Meds: 2, Armor: 2, Gear: 2, Attachment: 2, Throwable: 1},
+            types: {Weapon: 3, Ammo: 2, Magazine: 1, Meds: 2, Core: 2, Gear: 2, Attachment: 2, Throwable: 1},
             raise: (legendary: 0.03, epic: 0.12, rare: 0.15, uncommon: 0.15),
             set: {
                 Meds: (legendary: 0.10, epic: 0.25, rare: 0.45, uncommon: 1.0),
-                Armor: (legendary: 0.01, epic: 0.08, rare: 0.25, uncommon: 0.50),
+                Core: (legendary: 0.01, epic: 0.08, rare: 0.25, uncommon: 0.50),
             },
         ),
         "br_weapon": (types: {Weapon: 4, Magazine: 2, Attachment: 2, Ammo: 2}),
@@ -156,15 +156,15 @@
         "br_ammo": (types: {Ammo: 1}),
         "br_ammo_good": (types: {Ammo: 3, Magazine: 1}, raise: (epic: 0.10, rare: 0.20, uncommon: 0.20)),
         "br_cache": (
-            types: {Weapon: 3, Armor: 2, Attachment: 2, Gear: 1, Meds: 1},
+            types: {Weapon: 3, Core: 2, Attachment: 2, Gear: 1, Meds: 1},
             raise: (legendary: 0.06, epic: 0.25, rare: 0.25, uncommon: 0.20),
             set: {Meds: (legendary: 0.25, epic: 0.40, rare: 0.50, uncommon: 1.0)},
         ),
         "br_ground": (
-            types: {Ammo: 4, Meds: 3, Magazine: 1, Weapon: 1, Armor: 1, Throwable: 1},
+            types: {Ammo: 4, Meds: 3, Magazine: 1, Weapon: 1, Core: 1, Throwable: 1},
             set: {
                 Meds: (legendary: 0.02, epic: 0.08, rare: 0.35, uncommon: 1.0),
-                Armor: (epic: 0.02, rare: 0.10, uncommon: 0.40),
+                Core: (epic: 0.02, rare: 0.10, uncommon: 0.40),
             },
         ),
         "br_ground_gun": (types: {Weapon: 1}),
@@ -236,11 +236,12 @@
             Epic: [(item: Heal("trauma_kit"), weight: 1)],
             Legendary: [(item: Heal("halo_cell"), weight: 1)],
         },
-        Armor: {
-            Uncommon: [(item: Armor("arm_phase_runner"), weight: 1)],
-            Rare: [(item: Armor("arm_mender_scout"), weight: 1)],
-            Epic: [(item: Armor("arm_volt_line"), weight: 2), (item: Armor("arm_bulwark_assault"), weight: 1)],
-            Legendary: [(item: Armor("arm_bulwark_jugg"), weight: 1)],
+        Core: {
+            Common: [(item: Core, weight: 1, count: (1, 1))],
+            Uncommon: [(item: Core, weight: 1, count: (1, 2))],
+            Rare: [(item: Core, weight: 1, count: (2, 3))],
+            Epic: [(item: Core, weight: 1, count: (3, 4))],
+            Legendary: [(item: Core, weight: 1, count: (4, 6))],
         },
         Gear: {
             Common: [(item: Rig("rig_sling"), weight: 1), (item: Bag("bag_satchel"), weight: 1)],

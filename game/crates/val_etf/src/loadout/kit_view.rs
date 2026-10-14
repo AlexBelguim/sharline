@@ -183,6 +183,6 @@ impl View<'_> {
         }
         let halo = self.edit.draft.halo;
         let armor = self.data.armor.resolve_halo(&halo);
-        self.result(p, &halo, &armor);
+        self.result(p, &armor);
     }
 }

@@ -132,12 +132,10 @@
     // game/DESIGN_DELTAS.md).
     // - No agent pick: these modes have no abilities, and the host deals every player a random agent at the
     //   start of the match (agents.ron). The jetpack stays.
-    // - One halo for everyone: `halo_core`. Mender: of the four cores its only special is its regen numbers;
-    //   Volt's break pulse slows, Phase is immune to slows and Bulwark cuts flinch, ability-like effects these
-    //   modes leave out. It is also the default loadout's core, so time-to-kill stays where playtest round 1
-    //   tuned it.
-    // - ONE armor pick: NO HALO, or a tier that is a fixed combination of the existing per-arc tiers (no new armor), each arc within
-    //   armor.ron's loadout_tier_caps. T4 is the best combination a loadout allows.
+    // - One halo for everyone (DIRECTION_LOG 41: no core types): the armor pick sets its cores per part.
+    // - ONE armor pick: NO HALO, or a tier that is a fixed combination of per-arc tiers (each arc's cores: armor.ron
+    //   cores_per_tier per tier), each arc within armor.ron's loadout_tier_caps. T4 is the best combination a loadout
+    //   allows.
     // - `mags` magazines of the picked type (the gun's `mag` attachment), all loaded with the ONE picked ammo
     //   type. The ammo's points are its gear_cost in ammo.ron (STD 0, AP and RIP I / II / III 1 / 2 / 4), paid
     //   once, not per magazine.
@@ -145,7 +143,6 @@
     // drum; T4 with standard ammo fits any magazine, T3 fits AP III with an extended magazine, T2 fits the
     // best ammo with the drum, and every gun fits every tier with standard ammo and its standard magazine.
     deathmatch_loadout: (
-        halo_core: Mender,
         mags: 6,
         armor: [
             (tiers: (head: 1, torso: 1, arms: 1, legs: 1), points: 1),  // T1: Light (4 tier points)
@@ -189,11 +186,12 @@
         sidearm: Some("fp57_wren"),
         // Up to six magazines in slot order, each with its own ammo (the gun range); slot 1 starts in the gun.
         // Team deathmatch and free-for-all load deathmatch_loadout.mags of them with slot 1's ammo, and wear the
-        // armor tier of the halo's best head or torso arc (Mender Scout's H2 T2: T2).
+        // armor tier of the halo's best head or torso arc (H2 T2: T2).
         // Tap reload takes the next slot in order; hold reload opens the radial to pick one.
         mags: [(kind: Standard, tier: 1), (kind: Standard, tier: 1), (kind: Standard, tier: 1), (kind: Standard, tier: 1)],
         attachments: ["optic_holo", "mako_stock_standard", "mag_30"],
-        armor: "arm_mender_scout",
+        // The halo's cores per part: head and torso at T2 (4 cores each), no arms or legs.
+        halo: (head: 4, torso: 4, arms: 0, legs: 0),
     ),
     // The gun range: throwables to practise with, every life (and two throwing knives).
     range_throwables: (smoke: 3, molotov: 3, knife: 2, emp: 3, gas: 3),

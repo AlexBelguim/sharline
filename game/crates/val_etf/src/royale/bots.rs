@@ -9,7 +9,8 @@
 //! - **Fights**: with a target in sight it keeps about `fight_range_m` from it and strafes, changing side every
 //!   `strafe_s`, unless it stands outside the circle (then it walks in, shooting as it goes).
 //! - **Loot**: at each loot place it takes `bots.finds` (bots never empty the players' boxes): a gun from `bots.ron`,
-//!   a halo tier, heals. When it falls, what it found drops loose by its wreck.
+//!   a halo tier (its cores), heals. Its loadout changes, so its inventory is rebuilt from it (`world_loot`'s
+//!   `sync_gear`): what it found is in its wreck when it falls.
 
 use super::royale;
 use crate::bots::{Bot, BotControl, Tuning};
@@ -22,7 +23,6 @@ use std::sync::Arc;
 use vetf_net::*;
 use vetf_sim::GameData;
 use vetf_sim::input::Buttons;
-use vetf_sim::inventory::{Grant, ItemDef, UidGen};
 use vetf_sim::royale::bot::{BotFind, Roam};
 use vetf_sim::royale::nav::NavGrid;
 use vetf_sim::weapon::{WeaponLoadout, WeaponState};
@@ -30,7 +30,7 @@ use vetf_sim::weapon::{WeaponLoadout, WeaponState};
 pub(super) fn build(app: &mut App) {
     app.init_resource::<RoyaleNav>().add_systems(Update, build_nav.run_if(is_hosting)).add_systems(
         FixedUpdate,
-        (reset_bots, drive_royale_bots, drop_finds)
+        (reset_bots, drive_royale_bots)
             .chain()
             .in_set(SimSystems::Simulate)
             .after(crate::bots::drive_bots)
@@ -90,21 +90,20 @@ fn build_nav(
     }));
 }
 
-/// A battle royale bot's legs and what it found.
+/// A battle royale bot's legs.
 #[derive(Component)]
 pub struct RoyaleBot {
     pub roam: Roam,
     /// Seconds until it changes strafe side, and the side (+1 right, -1 left).
     strafe_s: f32,
     side: f32,
-    /// Loot places visited this life, and what it found there (dropped when it falls).
+    /// Loot places visited this life.
     visits: u32,
-    found: Vec<ItemDef>,
 }
 
 impl RoyaleBot {
     fn new(seed: u64) -> Self {
-        Self { roam: Roam::new(&royale().bots, seed), strafe_s: 0.0, side: 1.0, visits: 0, found: Vec::new() }
+        Self { roam: Roam::new(&royale().bots, seed), strafe_s: 0.0, side: 1.0, visits: 0 }
     }
 }
 
@@ -174,7 +173,7 @@ fn drive_royale_bots(
             rb.visits += 1;
             if let Some(find) = spec.find(rb.visits) {
                 let n = bot.n;
-                take_find(&data, &tuning.0, n, find, (lo, w, it, v), &mut rb.found);
+                take_find(&data, &tuning.0, n, find, (lo, w, it, v));
             }
         }
         let fighting =
@@ -240,7 +239,6 @@ fn take_find(
     n: u32,
     find: &BotFind,
     gear: (Mut<PlayerLoadout>, Mut<PlayerWeapon>, Mut<PlayerItems>, Mut<Vitals>),
-    found: &mut Vec<ItemDef>,
 ) {
     let (mut lo, mut w, mut it, mut v) = gear;
     let mut l = lo.0.clone();
@@ -258,14 +256,13 @@ fn take_find(
             l.sidearm = Some(l.weapon.clone());
         }
         l.weapon = primary;
-        found.push(ItemDef::Gun(gun.weapon.clone()));
     }
     let mut halo_changed = false;
     if find.halo_tier > 0 {
         let kit = &data.rules.deathmatch_loadout;
         let now = kit.tier_for(l.halo.tiers);
         if find.halo_tier > now {
-            let choice = vetf_sim::gear::HaloChoice::of_tier(kit, find.halo_tier);
+            let choice = vetf_sim::gear::HaloChoice::of_tier(kit, find.halo_tier, &data.armor);
             let armor = data.armor.resolve_halo(&choice);
             l.halo = vetf_sim::combat::HaloSpec::from_armor(&armor);
             l.armor_id = armor.id.clone();
@@ -279,7 +276,6 @@ fn take_find(
         } else if let Some(i) = data.items.index(heal) {
             l.kit.push(vetf_sim::items::KitSlot { item: i as u8, count: *count });
         }
-        found.push(ItemDef::Heal(heal.clone()));
     }
     if find.gun_mags > 0 {
         w.0 = WeaponState::new(data, &l.weapon);
@@ -289,30 +285,6 @@ fn take_find(
         v.halo = vetf_sim::combat::HaloState::full(&l.halo);
     }
     lo.0 = l;
-}
-
-/// A bot that fell drops what it found by its wreck (loose).
-fn drop_finds(
-    data: Res<Data>,
-    mut bots: Query<(&PlayerMove, &Vitals, &mut RoyaleBot), With<Bot>>,
-    mut out: MessageWriter<crate::world_loot::SpawnLoot>,
-) {
-    for (mv, v, mut rb) in &mut bots {
-        if !v.health.dead || rb.found.is_empty() {
-            continue;
-        }
-        let mut uids = UidGen(0);
-        let items = std::mem::take(&mut rb.found)
-            .into_iter()
-            .flat_map(|item| data.inventory.grant_items(&Grant { item, count: 1 }, &data, &mut uids))
-            .collect();
-        out.write(crate::world_loot::SpawnLoot {
-            at: mv.0.pos + Vec3::new(0.8, 0.3, 0.0),
-            yaw: 0.0,
-            what: crate::world_loot::SpawnWhat::Items { items, container: None },
-            id: String::new(),
-        });
-    }
 }
 
 #[cfg(test)]

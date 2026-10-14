@@ -55,7 +55,7 @@ pub fn category_color(c: Category) -> Color {
     }
 }
 
-/// An item's name for the prompt and the screen ("AR-7 MAKO", "30-RND STANAG", "GAUZE").
+/// An item's name for the prompt and the screen ("AR-7 MAKO", "30-RND STANAG", "SEALANT").
 pub fn item_name(item: &Item, data: &vetf_sim::GameData) -> String {
     let n = match &item.kind {
         ItemKind::Gun { weapon, .. } => data.weapon(weapon).map_or(weapon.clone(), |w| w.name.clone()),
@@ -73,7 +73,7 @@ pub fn item_name(item: &Item, data: &vetf_sim::GameData) -> String {
         }
         ItemKind::Heal(id) => data.items.items.iter().find(|i| i.id == *id).map_or(id.clone(), |i| i.label.clone()),
         ItemKind::Throw(k) => format!("{k:?}"),
-        ItemKind::Halo(id) => data.armor.preset(id).map_or(id.clone(), |p| p.name.clone()),
+        ItemKind::Core => "HALO CORE".into(),
         ItemKind::Rig(id) => data.inventory.rig(id).map_or(id.clone(), |r| r.name.clone()),
         ItemKind::Bag { id, .. } => data.inventory.bag(id).map_or(id.clone(), |b| b.name.clone()),
         ItemKind::Key(id) => data.loot.keys.iter().find(|k| k.id == *id).map_or(id.clone(), |k| k.label.clone()),
