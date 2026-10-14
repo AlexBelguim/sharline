@@ -1,0 +1,373 @@
+use super::*;
+use crate::data::AmmoChoice;
+
+struct T {
+    d: GameData,
+    uids: UidGen,
+}
+
+impl T {
+    fn new() -> Self {
+        Self { d: GameData::embedded(), uids: UidGen(1000) }
+    }
+
+    fn rules(&self) -> Rules<'_> {
+        Rules { data: &self.d, frame: self.d.frame("standard"), primary2: true, sidearm: true }
+    }
+
+    fn inv(&self) -> RaidInv {
+        RaidInv::new(&self.d.inventory, (1, 2))
+    }
+
+    fn item(&mut self, kind: ItemKind, count: u16) -> Item {
+        Item { uid: self.uids.fresh(), kind, count }
+    }
+
+    fn gun(&mut self, weapon: &str) -> Item {
+        let parts = default_parts(&self.d, weapon);
+        self.item(ItemKind::Gun { weapon: weapon.into(), parts, mag: None }, 1)
+    }
+
+    fn mag(&mut self, part: &str, rounds: u16) -> Item {
+        self.item(ItemKind::Mag(MagState { part: part.into(), ammo: AmmoChoice::STANDARD, rounds }), 1)
+    }
+
+    fn rounds(&mut self, n: u16) -> Item {
+        self.item(ItemKind::Rounds { class: WeaponClass::AssaultRifle, ammo: AmmoChoice::STANDARD }, n)
+    }
+
+    fn stow(&mut self, inv: &mut RaidInv, item: Item) -> Result<(), Item> {
+        let mut uids = self.uids;
+        let r = inv.stow(item, &self.rules(), &mut uids);
+        self.uids = uids;
+        r
+    }
+
+    fn apply(&mut self, inv: &mut RaidInv, op: InvOp, open: Option<Open>) -> Result<Outcome, Refusal> {
+        let mut uids = self.uids;
+        let r = inv.apply(op, &self.rules(), &mut uids, open);
+        self.uids = uids;
+        r
+    }
+}
+
+/// Picking things up (INVENTORY.md sections 3-4): a gun goes to the first empty port that takes it, magazines to the
+/// pouches, healing stacks to the MED sockets (merging first), throwables to THROW, a rig and a backpack to their ports;
+/// the rest to the grids.
+#[test]
+fn picked_up_items_find_their_ports_and_sockets() {
+    let mut t = T::new();
+    let mut inv = t.inv();
+    assert_eq!((inv.pouches.len(), inv.med.len(), inv.throws.len()), (2, 2, 1), "the hip kit");
+    let mako = t.gun("ar7_mako");
+    let wren = t.gun("fp57_wren");
+    let heron = t.gun("dm4_heron");
+    let (m, w, h) = (mako.uid, wren.uid, heron.uid);
+    for g in [wren, mako, heron] {
+        t.stow(&mut inv, g).unwrap();
+    }
+    assert_eq!(inv.port(Port::Sidearm).map(|i| i.uid), Some(w), "the pistol in the SIDEARM");
+    assert_eq!(inv.port(Port::Primary).map(|i| i.uid), Some(m));
+    assert_eq!(inv.port(Port::Primary2).map(|i| i.uid), Some(h));
+    let mag = t.mag("mag_30", 30);
+    t.stow(&mut inv, mag).unwrap();
+    assert!(matches!(inv.pouches[0].as_ref().map(|i| &i.kind), Some(ItemKind::Mag(_))));
+    let g1 = t.item(ItemKind::Heal("gauze".into()), 3);
+    let g2 = t.item(ItemKind::Heal("gauze".into()), 3);
+    t.stow(&mut inv, g1).unwrap();
+    t.stow(&mut inv, g2).unwrap();
+    let gauze: Vec<u16> = inv.med.iter().flatten().map(|i| i.count).collect();
+    assert_eq!(gauze, [4, 2], "merged up to the stack of 4, the rest in the next socket");
+    let smoke = t.item(ItemKind::Throw(ThrowKind::Smoke), 1);
+    t.stow(&mut inv, smoke).unwrap();
+    assert!(inv.throws[0].is_some());
+    // a rig grows the pouches and sockets; a backpack gives a grid
+    let rig = t.item(ItemKind::Rig("rig_patrol".into()), 1);
+    t.stow(&mut inv, rig).unwrap();
+    assert_eq!((inv.pouches.len(), inv.med.len(), inv.throws.len()), (4, 4, 3));
+    assert_eq!((inv.rig_grid.w, inv.rig_grid.h), (2, 2));
+    let bag =
+        t.d.inventory.grant_items(&Grant { item: ItemDef::Bag("bag_daypack".into()), count: 1 }, &t.d, &mut t.uids);
+    t.stow(&mut inv, bag.into_iter().next().unwrap()).unwrap();
+    assert_eq!(inv.bag_grid().map(|g| (g.w, g.h)), Some((5, 4)));
+    // a part goes to a grid (the rig's pouch grid first)
+    let grip = t.item(ItemKind::Part("grip_t2".into()), 1);
+    let gu = grip.uid;
+    t.stow(&mut inv, grip).unwrap();
+    assert_eq!(inv.locate(gu, None).map(|p| matches!(p, Place::Cell { grid: GridRef::Rig, .. })), Some(true));
+    assert!(inv.rev == 0, "stowing is the host's own step: apply bumps the revision");
+}
+
+/// The frame decides the gun ports (DESIGN_DELTAS 85): SCRAP CLAW holds no guns, so a gun goes to a grid; a main gun
+/// never goes in the SIDEARM, nor PRIMARY 2 in a mode that does not carry it.
+#[test]
+fn the_frame_and_the_mode_decide_the_gun_ports() {
+    let mut t = T::new();
+    let mut inv = t.inv();
+    let mako = t.gun("ar7_mako");
+    let u = mako.uid;
+    t.stow(&mut inv, mako).unwrap();
+    let to = Place::Port(Port::Sidearm);
+    assert_eq!(t.apply(&mut inv, InvOp::Move { uid: u, to }, None), Err(Refusal::WrongPlace));
+    assert_eq!(inv.port(Port::Primary).map(|i| i.uid), Some(u), "left where it was");
+    let wren = t.gun("fp57_wren");
+    let w = wren.uid;
+    let guns = [t.gun("ar7_mako"), t.gun("dm4_heron")];
+    let mut c = t.inv();
+    let claw = Rules { data: &t.d, frame: t.d.frame("scrap_claw"), primary2: true, sidearm: true };
+    c.stow(wren, &claw, &mut t.uids).unwrap();
+    assert!(c.port(Port::Sidearm).is_none() && c.port(Port::Primary).is_none(), "SCRAP CLAW holds no guns");
+    assert!(matches!(c.locate(w, None), Some(Place::Cell { .. })), "the pistol went to the bay");
+    let mut d = t.inv();
+    let tdm = Rules { data: &t.d, frame: t.d.frame("standard"), primary2: false, sidearm: true };
+    for gun in guns {
+        d.stow(gun, &tdm, &mut t.uids).ok();
+    }
+    assert!(d.port(Port::Primary2).is_none(), "no PRIMARY 2 where the mode carries none");
+}
+
+/// A gun's magazine (section 4): a gun that comes in with one puts it in a free pouch, loaded; taking the gun out takes
+/// the magazine with it; moving the magazine out of its pouch unloads the gun.
+#[test]
+fn a_guns_magazine_lives_in_a_pouch_while_the_gun_is_worn() {
+    let mut t = T::new();
+    let mut inv = t.inv();
+    inv.bay = Grid::new(6, 3);
+    let mut mako = t.gun("ar7_mako");
+    if let ItemKind::Gun { mag, .. } = &mut mako.kind {
+        *mag = Some(MagState { part: "mag_30".into(), ammo: AmmoChoice::STANDARD, rounds: 17 });
+    }
+    let u = mako.uid;
+    let to_port = InvOp::Move { uid: u, to: Place::Port(Port::Primary) };
+    assert_eq!(t.apply(&mut inv, to_port, None), Err(Refusal::Gone), "not ours yet");
+    inv.bay.place(mako, 0, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!("the bay takes it"));
+    let out = t.apply(&mut inv, to_port, None).unwrap();
+    assert!(out.gear);
+    assert_eq!(inv.loaded[0], Some(0), "its magazine in pouch 1, loaded");
+    let Some(ItemKind::Mag(m)) = inv.pouches[0].as_ref().map(|i| &i.kind) else { panic!() };
+    assert_eq!(m.rounds, 17);
+    assert_eq!(inv.loaded_in(0), Some(Port::Primary));
+    // out to the bay: the magazine goes with it
+    let to = Place::Cell { grid: GridRef::Bay, x: 0, y: 0, rotated: false };
+    t.apply(&mut inv, InvOp::Move { uid: u, to }, None).unwrap();
+    assert!(inv.pouches[0].is_none() && inv.loaded[0].is_none(), "unloaded with the gun");
+    assert!(matches!(&inv.item(u).unwrap().kind, ItemKind::Gun { mag: Some(m), .. } if m.rounds == 17));
+    // back on: loaded again
+    t.apply(&mut inv, to_port, None).unwrap();
+    assert_eq!(inv.loaded[0], Some(0));
+    let out = t.apply(&mut inv, InvOp::Drop { uid: u }, None).unwrap();
+    let ItemKind::Gun { mag: Some(m), .. } = &out.dropped[0].kind else { panic!("{:?}", out.dropped) };
+    assert_eq!(m.rounds, 17);
+    assert!(inv.pouches[0].is_none() && inv.loaded[0].is_none());
+}
+
+/// The rig (section 4): it comes off only when what it gives is empty; a smaller one likewise.
+#[test]
+fn a_rig_comes_off_only_when_empty() {
+    let mut t = T::new();
+    let mut inv = t.inv();
+    let rig = t.item(ItemKind::Rig("rig_assault".into()), 1);
+    let r = rig.uid;
+    t.stow(&mut inv, rig).unwrap();
+    let mags: Vec<Item> = (0..5).map(|_| t.mag("mag_30", 30)).collect();
+    for m in mags {
+        t.stow(&mut inv, m).unwrap();
+    }
+    assert_eq!(inv.pouches.iter().flatten().count(), 5);
+    assert_eq!(t.apply(&mut inv, InvOp::Drop { uid: r }, None), Err(Refusal::RigNotEmpty));
+    // empty pouches 3-5 (drop them), then it comes off
+    let extra: Vec<Uid> = inv.pouches[2..].iter().flatten().map(|i| i.uid).collect();
+    for u in extra {
+        t.apply(&mut inv, InvOp::Drop { uid: u }, None).unwrap();
+    }
+    t.apply(&mut inv, InvOp::Drop { uid: r }, None).unwrap();
+    assert_eq!(inv.pouches.len(), 2, "back to the hip kit");
+    assert_eq!(inv.pouches.iter().flatten().count(), 2);
+}
+
+/// Nesting and the link pocket (sections 3, 5): a backpack with something in it never goes in a grid; the link pocket
+/// takes no guns.
+#[test]
+fn bags_do_not_nest_and_the_link_pocket_takes_small_things() {
+    let mut t = T::new();
+    let mut inv = t.inv();
+    let bag =
+        t.d.inventory.grant_items(&Grant { item: ItemDef::Bag("bag_satchel".into()), count: 1 }, &t.d, &mut t.uids);
+    let b = bag[0].uid;
+    t.stow(&mut inv, bag.into_iter().next().unwrap()).unwrap();
+    let rounds = t.rounds(20);
+    t.stow(&mut inv, rounds).unwrap();
+    assert_eq!(inv.bag_grid().map(|g| g.items.len()), Some(1));
+    let mut crate_grid = Grid::new(6, 6);
+    let to = Place::Cell { grid: GridRef::Container, x: 0, y: 0, rotated: false };
+    let open = Open { grid: &mut crate_grid, seen: &[] };
+    assert_eq!(t.apply(&mut inv, InvOp::Move { uid: b, to }, Some(open)), Err(Refusal::Nested));
+    assert!(inv.port(Port::Bag).is_some(), "still worn");
+    let wren = t.gun("fp57_wren");
+    let w = wren.uid;
+    inv.bay.place(wren, 0, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    let to = Place::Cell { grid: GridRef::Link, x: 0, y: 0, rotated: false };
+    assert_eq!(t.apply(&mut inv, InvOp::Move { uid: w, to }, None), Err(Refusal::WrongPlace));
+    let gauze = t.item(ItemKind::Heal("gauze".into()), 1);
+    let gu = gauze.uid;
+    inv.bay.place(gauze, 2, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    t.apply(&mut inv, InvOp::Move { uid: gu, to }, None).unwrap();
+    assert_eq!(inv.link.items.len(), 1);
+    // strip (a wreck) leaves the link pocket
+    let all = inv.strip(&t.d.inventory);
+    assert!(all.iter().any(|i| i.uid == b) && all.iter().all(|i| i.uid != gu));
+    assert_eq!(inv.link.items.len(), 1);
+}
+
+/// A container (section 9): only searched items can be taken; QUICK and TAKE ALL bring them in; a quick move from the
+/// inventory goes into the container.
+#[test]
+fn containers_give_only_what_was_searched() {
+    let mut t = T::new();
+    let mut inv = t.inv();
+    let mut grid = Grid::new(5, 4);
+    let (g, m, r) = (t.item(ItemKind::Heal("gauze".into()), 2), t.mag("mag_30", 12), t.rounds(40));
+    let (gu, mu, ru) = (g.uid, m.uid, r.uid);
+    for i in [g, m, r] {
+        grid.add(i, &t.d.inventory, &t.d).unwrap();
+    }
+    let none: Vec<Uid> = vec![];
+    let r1 = t.apply(&mut inv, InvOp::Quick { uid: gu }, Some(Open { grid: &mut grid, seen: &none }));
+    assert_eq!(r1, Err(Refusal::Unsearched));
+    let seen = vec![gu, mu];
+    t.apply(&mut inv, InvOp::Quick { uid: gu }, Some(Open { grid: &mut grid, seen: &seen })).unwrap();
+    assert_eq!(inv.med[0].as_ref().map(|i| i.uid), Some(gu));
+    let out = t.apply(&mut inv, InvOp::TakeAll, Some(Open { grid: &mut grid, seen: &seen })).unwrap();
+    assert!(out.container && out.gear);
+    assert_eq!(grid.items.len(), 1, "the unsearched rounds stay");
+    assert_eq!(grid.items[0].item.uid, ru);
+    // and back: a quick move from the inventory goes into the container
+    t.apply(&mut inv, InvOp::Quick { uid: mu }, Some(Open { grid: &mut grid, seen: &seen })).unwrap();
+    assert_eq!(grid.items.len(), 2);
+    assert_eq!(t.apply(&mut inv, InvOp::Quick { uid: gu }, None), Err(Refusal::NothingOpen));
+}
+
+/// Stacks (section 7): a split makes a new stack where it is put; dropping a stack on one of the same merges; a refused
+/// move leaves everything as it was.
+#[test]
+fn splits_merges_and_refusals_keep_everything() {
+    let mut t = T::new();
+    let mut inv = t.inv();
+    inv.bay = Grid::new(4, 2);
+    let r = t.rounds(50);
+    let u = r.uid;
+    inv.bay.place(r, 0, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    let to = Place::Cell { grid: GridRef::Bay, x: 1, y: 0, rotated: false };
+    t.apply(&mut inv, InvOp::Split { uid: u, count: 20, to }, None).unwrap();
+    let counts: Vec<u16> = inv.bay.items.iter().map(|p| p.item.count).collect();
+    assert_eq!(counts, [30, 20]);
+    let new = inv.bay.items[1].item.uid;
+    assert_ne!(new, u, "a new id for the new stack");
+    // merge back onto the first stack
+    let onto = Place::Cell { grid: GridRef::Bay, x: 0, y: 0, rotated: false };
+    t.apply(&mut inv, InvOp::Move { uid: new, to: onto }, None).unwrap();
+    assert_eq!(inv.bay.items.len(), 1);
+    assert_eq!(inv.bay.items[0].item.count, 50);
+    let before = inv.clone();
+    let bad = Place::Cell { grid: GridRef::Bay, x: 9, y: 9, rotated: false };
+    assert!(t.apply(&mut inv, InvOp::Move { uid: u, to: bad }, None).is_err());
+    assert_eq!(inv, before, "a refusal changes nothing");
+    assert_eq!(t.apply(&mut inv, InvOp::Split { uid: u, count: 50, to }, None), Err(Refusal::WrongPlace));
+    assert_eq!(t.apply(&mut inv, InvOp::Drop { uid: 99_999 }, None), Err(Refusal::Gone));
+}
+
+/// Loading and unloading (section 7): loose rounds go into a magazine up to its capacity, one ammo type a magazine;
+/// unloading makes loose rounds again.
+#[test]
+fn rounds_load_into_magazines_and_back() {
+    let mut t = T::new();
+    let mut inv = t.inv();
+    inv.bay = Grid::new(6, 3);
+    let mag = t.mag("mag_30", 10);
+    let rounds = t.rounds(45);
+    let (m, r) = (mag.uid, rounds.uid);
+    t.stow(&mut inv, mag).unwrap();
+    inv.bay.place(rounds, 0, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    t.apply(&mut inv, InvOp::Load { rounds: r, mag: m }, None).unwrap();
+    let ItemKind::Mag(s) = &inv.item(m).unwrap().kind else { panic!() };
+    assert_eq!(s.rounds, 30, "full");
+    assert_eq!(inv.item(r).map(|i| i.count), Some(25));
+    let ap = t.item(
+        ItemKind::Rounds {
+            class: WeaponClass::AssaultRifle,
+            ammo: AmmoChoice { kind: crate::data::AmmoKind::ArmorPiercing, tier: 1 },
+        },
+        10,
+    );
+    let a = ap.uid;
+    inv.bay.place(ap, 0, 1, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    assert_eq!(t.apply(&mut inv, InvOp::Load { rounds: a, mag: m }, None), Err(Refusal::WrongRounds), "full");
+    t.apply(&mut inv, InvOp::Unload { mag: m }, None).unwrap();
+    let ItemKind::Mag(s) = &inv.item(m).unwrap().kind else { panic!() };
+    assert_eq!(s.rounds, 0);
+    let loose: u16 = inv
+        .items()
+        .iter()
+        .filter(|(_, i)| matches!(i.kind, ItemKind::Rounds { ammo, .. } if ammo == AmmoChoice::STANDARD))
+        .map(|(_, i)| i.count)
+        .sum();
+    assert_eq!(loose, 55, "25 + the 30 unloaded");
+    // an empty magazine takes another ammo type
+    t.apply(&mut inv, InvOp::Load { rounds: a, mag: m }, None).unwrap();
+    let pistol = t.item(ItemKind::Rounds { class: WeaponClass::Pistol, ammo: AmmoChoice::STANDARD }, 10);
+    let p = pistol.uid;
+    inv.bay.place(pistol, 3, 2, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    assert_eq!(t.apply(&mut inv, InvOp::Load { rounds: p, mag: m }, None), Err(Refusal::WrongRounds), "pistol rounds");
+}
+
+/// A move onto an occupied port swaps the two when the other can go where the moved one came from.
+#[test]
+fn a_move_onto_a_worn_halo_swaps_them() {
+    let mut t = T::new();
+    let mut inv = t.inv();
+    inv.bay = Grid::new(4, 2);
+    let a = t.item(ItemKind::Halo("arm_mender_scout".into()), 1);
+    let b = t.item(ItemKind::Halo("arm_phase_runner".into()), 1);
+    let (au, bu) = (a.uid, b.uid);
+    t.stow(&mut inv, a).unwrap();
+    inv.bay.place(b, 0, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    t.apply(&mut inv, InvOp::Move { uid: bu, to: Place::Port(Port::Halo) }, None).unwrap();
+    assert_eq!(inv.port(Port::Halo).map(|i| i.uid), Some(bu));
+    assert_eq!(inv.bay.items.first().map(|p| p.item.uid), Some(au));
+}
+
+#[test]
+fn the_inventory_round_trips_through_ron() {
+    let mut t = T::new();
+    let mut inv = t.inv();
+    let g = t.gun("ar7_mako");
+    let m = t.mag("mag_30", 9);
+    for i in [g, m] {
+        t.stow(&mut inv, i).unwrap();
+    }
+    let text = ron::to_string(&inv).unwrap();
+    assert_eq!(ron::from_str::<RaidInv>(&text).unwrap(), inv);
+}
+
+/// A life's inventory from its loadout: the guns in their ports, each gun's first magazine loaded in a pouch, the kit in
+/// the MED sockets, the throwables in THROW, the halo in its port; what the hip kit cannot take goes to the bay.
+#[test]
+fn a_life_starts_with_its_loadout_as_items() {
+    let t = T::new();
+    let l = crate::player::Loadout::default_for(&t.d, crate::data::Mode::Range);
+    let rules = t.rules();
+    let mut uids = UidGen::default();
+    let r = RaidInv::from_loadout(&l, &rules, &mut uids, (1, 2));
+    let weapon = |p: Port| match r.port(p).map(|i| &i.kind) {
+        Some(ItemKind::Gun { weapon, mag: None, .. }) => Some(weapon.as_str()),
+        _ => None,
+    };
+    assert_eq!(weapon(Port::Primary), Some("ar7_mako"));
+    assert_eq!(weapon(Port::Sidearm), Some("fp57_wren"));
+    assert_eq!(r.loaded, [Some(0), None, Some(1)], "each gun's first magazine, loaded");
+    assert!(r.med.iter().all(Option::is_some), "the kit fills the hip kit's MED sockets");
+    assert!(r.port(Port::Halo).is_some(), "the default halo");
+    assert!(r.bay.used_cells(&t.d.inventory, &t.d) > 0, "spare magazines in the bay");
+    let mut uids2 = UidGen::default();
+    assert_eq!(RaidInv::from_loadout(&l, &rules, &mut uids2, (1, 2)), r, "the same every time");
+}

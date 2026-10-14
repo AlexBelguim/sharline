@@ -1,44 +1,18 @@
-//! The deathmatch layout (team deathmatch and free-for-all, DIRECTION_LOG 17). The gun and its attachments
-//! use the shared cards; the MAG slot is the magazine type (everyone carries six of the one they pick, all
-//! with the one ammo type; no separate magazine row). On the right, the ARMOR row (ONE tier, T1-T4, each a fixed combination of arc tiers on the one halo, with
-//! its weight class), the AMMO row (ONE type for all six magazines, priced once) and the RESULT: the weight
-//! class, the halo's figures and the points used against the mode's total. Every card shows its points, in
-//! red when picking it would go over the total.
+//! The deathmatch picks (team deathmatch and free-for-all, DIRECTION_LOG 17) on the INVENTORY page: the ARMOR row
+//! in the armory (ONE tier, T1-T4, each a fixed combination of arc tiers on the one halo, with its weight class; the
+//! HALO port shows the halo itself), the AMMO row on the frame (ONE type for all six magazines, priced once) and the
+//! RESULT: the weight class, the halo's figures and the points used against the mode's total. The MAG part (GUN EDIT)
+//! is the magazine type everyone carries six of. Every card shows its points, in red when picking it would go over
+//! the total.
 
 use super::Act;
 use super::focus::Focusable;
-use super::halo::{Centre, HaloLook, spawn_halo};
 use super::model::{Draft, pushes_over};
 use super::text::{self, Tone};
-use super::view::{Section, View, col_header, price_color, section, tier_looks};
+use super::view::{View, col_header, price_color, tier_looks};
 use crate::ui_kit::*;
 use bevy::prelude::*;
 use vetf_sim::data::AmmoKind;
-
-/// The right column's sections, from `left` to the page's right margin.
-pub fn spawn_column(root: &mut ChildSpawnerCommands, left: f32) {
-    root.spawn(Node {
-        position_type: PositionType::Absolute,
-        left: px(left),
-        right: px(48),
-        top: px(108),
-        flex_direction: FlexDirection::Column,
-        ..default()
-    })
-    .with_children(|c| {
-        // The body first (frames), then what it wears and loads.
-        c.spawn((
-            section(Section::Frame),
-            Node { flex_direction: FlexDirection::Column, margin: UiRect::bottom(px(24)), ..default() },
-        ));
-        c.spawn((section(Section::Armor), Node { flex_direction: FlexDirection::Column, ..default() }));
-        c.spawn((
-            section(Section::Ammo),
-            Node { flex_direction: FlexDirection::Column, margin: UiRect::top(px(24)), ..default() },
-        ));
-        c.spawn((section(Section::Result), Node { flex_direction: FlexDirection::Column, ..default() }));
-    });
-}
 
 /// A pick card: a flex cell of a row of picks, framed in `accent` when on.
 fn pick_card(act: Act, on: bool, accent: Color, border: Color) -> impl Bundle {
@@ -100,81 +74,49 @@ impl View<'_> {
         }
         let Some(kit) = &d.fixed else { return };
         let current = d.armor_tier();
-        let halo = d.halo;
-        let armor = self.data.armor.resolve_halo(&halo);
-        let top = current.unwrap_or(1);
         // NO HALO (tier 0) has no tier colour of its own: a quiet grey that still reads on the dark panel
         let pick_color = |t: u8| if t == 0 { TEXT_MID } else { tier_color(t) };
         p.spawn(col_header(f, "ARMOR", "NO HALO OR ONE TIER · ONE HALO FOR EVERYONE", TextRole::H2, 10.0));
-        p.spawn(Node { height: px(132), column_gap: px(16), align_items: AlignItems::Center, ..default() })
-            .with_children(|row| {
-                row.spawn(Node {
-                    width: px(132),
-                    flex_shrink: 0.0,
-                    justify_content: JustifyContent::Center,
-                    ..default()
-                })
-                .with_children(|w| {
-                    let look = HaloLook {
-                        core: halo.core,
-                        tiers: halo.tiers,
-                        colors: halo.tiers.map(|_, t| tier_color(*t)),
-                        weight: armor.weight_class,
-                        cells: armor.power_cells,
-                        accent: tier_color(top),
-                        centre: if top == 0 {
-                            Centre::Value { value: 0, sub: "NO HALO".into(), sub_color: TEXT_LOW }
+        p.spawn(Node { height: px(104), column_gap: px(6), ..default() }).with_children(|row| {
+            row.spawn(Node { flex_grow: 1.0, height: percent(100), column_gap: px(6), ..default() }).with_children(
+                |cards| {
+                    for (t, spec) in kit.armor_picks() {
+                        let on = current == Some(t);
+                        let c = pick_color(t);
+                        let weight = self.data.armor.weight_class(spec.tiers.iter().map(|(_, x)| *x as u32).sum());
+                        let over = !on && self.over_with(|x| _ = x.set_armor_tier(t));
+                        let mut card = cards.spawn(pick_card(Act::Armor(t), on, c, c));
+                        card.insert(tier_looks(c)).insert(BackgroundColor(if on {
+                            tier_looks(c).on.bg
                         } else {
-                            Centre::Value {
-                                value: armor.capacity.round() as u32,
-                                sub: armor.weight_class.label().to_string(),
-                                sub_color: tier_color(top),
-                            }
-                        },
-                        letters: false,
-                        selected: None,
-                    };
-                    spawn_halo(w, self.halo, f, &look, 128.0);
-                });
-                row.spawn(Node { flex_grow: 1.0, height: percent(100), column_gap: px(6), ..default() }).with_children(
-                    |cards| {
-                        for (t, spec) in kit.armor_picks() {
-                            let on = current == Some(t);
-                            let c = pick_color(t);
-                            let weight = self.data.armor.weight_class(spec.tiers.iter().map(|(_, x)| *x as u32).sum());
-                            let over = !on && self.over_with(|x| _ = x.set_armor_tier(t));
-                            let mut card = cards.spawn(pick_card(Act::Armor(t), on, c, c));
-                            card.insert(tier_looks(c)).insert(BackgroundColor(if on {
-                                tier_looks(c).on.bg
-                            } else {
-                                Color::NONE
-                            }));
-                            card.with_children(|b| {
-                                b.spawn(Node { column_gap: px(8), align_items: AlignItems::Center, ..default() })
-                                    .with_children(|l| {
-                                        l.spawn((
-                                            Node { width: px(12), height: px(12), ..default() },
-                                            BackgroundColor(c),
-                                            UiTransform::from_rotation(Rot2::degrees(45.0)),
-                                        ));
-                                        l.spawn(f.role_color(TextRole::TierBox, text::armor_pick(t), c));
-                                        l.spawn(spacer());
-                                        self.price(l, spec.points, over);
-                                    });
-                                b.spawn((
-                                    f.role_color(TextRole::Chip, weight.label(), if on { TEXT_HI } else { TEXT_MID }),
-                                    Node { margin: UiRect::top(px(10)), ..default() },
-                                ));
-                                b.spawn((
-                                    f.role(TextRole::Micro, text::armor_pick_arcs(&spec.tiers)),
-                                    TextLayout::no_wrap(),
-                                    Node { margin: UiRect::top(px(4)), ..default() },
-                                ));
-                            });
-                        }
-                    },
-                );
-            });
+                            Color::NONE
+                        }));
+                        card.with_children(|b| {
+                            b.spawn(Node { column_gap: px(8), align_items: AlignItems::Center, ..default() })
+                                .with_children(|l| {
+                                    l.spawn((
+                                        Node { width: px(12), height: px(12), ..default() },
+                                        BackgroundColor(c),
+                                        UiTransform::from_rotation(Rot2::degrees(45.0)),
+                                    ));
+                                    l.spawn(f.role_color(TextRole::TierBox, text::armor_pick(t), c));
+                                    l.spawn(spacer());
+                                    self.price(l, spec.points, over);
+                                });
+                            b.spawn((
+                                f.role_color(TextRole::Chip, weight.label(), if on { TEXT_HI } else { TEXT_MID }),
+                                Node { margin: UiRect::top(px(10)), ..default() },
+                            ));
+                            b.spawn((
+                                f.role(TextRole::Micro, text::armor_pick_arcs(&spec.tiers)),
+                                TextLayout::no_wrap(),
+                                Node { margin: UiRect::top(px(4)), ..default() },
+                            ));
+                        });
+                    }
+                },
+            );
+        });
     }
 
     /// AMMO: every round this gun loads, one pick for all six magazines (priced once); then what it does.

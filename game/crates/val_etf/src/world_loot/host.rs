@@ -1,0 +1,701 @@
+//! The host's side of looting: the world's loot (laid out from the level's loot spots and [`SpawnLoot`]), its
+//! replicated entities ([`WorldItem`], only to players near it; [`WorldContainer`]), every player's inventory
+//! ([`PlayerInventory`], one entity each, replicated to its owner only), F on loot, the containers' rolls (on first
+//! open) and searches, the players' [`InvRequest`]s, and the wrecks.
+
+use super::{LootRules, SpawnLoot, SpawnWhat};
+use crate::AppState;
+use crate::config::{CurrentLevel, Data};
+use crate::server::{ServerPlayer, is_hosting};
+use crate::shared::SimSystems;
+use bevy::prelude::*;
+use lightyear::prelude::server::ClientOf;
+use lightyear::prelude::*;
+use std::collections::HashMap;
+use vetf_net::*;
+use vetf_sim::GameData;
+use vetf_sim::build_mode::LootSpot;
+use vetf_sim::inventory::raid::{Open, Rules};
+use vetf_sim::inventory::world::{
+    Container, ContainerLook, LooseItem, LootSource, LootTarget, Search, SpotPlan, loot_target, pack, plan_spot,
+    roll_source, spot_in_play, spread,
+};
+use vetf_sim::inventory::{Grid, InvOp, Item, RaidInv, Refusal, Uid, UidGen};
+use vetf_sim::loot::LootFile;
+
+pub struct HostLootPlugin;
+
+impl Plugin for HostLootPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<HostLoot>()
+            .init_resource::<LootClaims>()
+            .add_message::<SpawnLoot>()
+            .add_systems(Startup, rules_from_cli)
+            .add_systems(Update, receive_requests.run_if(is_hosting))
+            .add_systems(
+                FixedUpdate,
+                (lay_out, run_players, relevance)
+                    .chain()
+                    .after(crate::throwables::host_step)
+                    .before(crate::interact::host_interact)
+                    .in_set(SimSystems::Resolve)
+                    .run_if(is_hosting),
+            )
+            .add_systems(OnExit(AppState::InGame), forget);
+    }
+}
+
+/// `--loot` switches looting on for any match.
+fn rules_from_cli(cli: Option<Res<crate::config::Cli>>, mut commands: Commands) {
+    let enabled = cli.is_some_and(|c| c.loot);
+    commands.insert_resource(LootRules { enabled, ..default() });
+}
+
+/// The F presses the loot took this tick (the doors and pick-ups leave them alone).
+#[derive(Resource, Default, Debug)]
+pub struct LootClaims(pub Vec<Entity>);
+
+/// A player's inventory on the host.
+struct Carrier {
+    inv: RaidInv,
+    entity: Entity,
+    /// The container they have open, and their search in it.
+    open: Option<u32>,
+    search: Search,
+    refused: Option<(u32, Refusal)>,
+    done: u32,
+    dead: bool,
+}
+
+/// The host's loot: what lies in the world, the containers, everyone's inventories, and the requests waiting.
+#[derive(Resource, Default)]
+pub struct HostLoot {
+    pub containers: Vec<Container>,
+    pub loose: Vec<LooseItem>,
+    entities: HashMap<Thing, Entity>,
+    carriers: HashMap<u64, Carrier>,
+    requests: Vec<(Entity, InvRequest)>,
+    uids: UidGen,
+    next_id: u32,
+    /// The match's seed: every roll comes from it and the box's id.
+    pub seed: u64,
+    /// The level and match phase the loot belongs to: a new one lays it out again.
+    key: Option<(String, Option<MatchPhase>, bool)>,
+    raids: u64,
+    /// Which client links see which loose item (by id).
+    seen_by: HashMap<(u32, Entity), bool>,
+    ticks: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum Thing {
+    Item(u32),
+    Container(u32),
+}
+
+impl HostLoot {
+    fn id(&mut self) -> u32 {
+        self.next_id = self.next_id.wrapping_add(1).max(1);
+        self.next_id
+    }
+
+    /// Lay `item` loose at `pos` (on the floor). Its entity reaches only players near it ([`relevance`]).
+    pub fn lay_item(&mut self, commands: &mut Commands, item: Item, pos: Vec3, yaw: f32) -> u32 {
+        let id = self.id();
+        let loose = LooseItem { id, item, pos, yaw };
+        let e = commands
+            .spawn((
+                Name::new(format!("Loot {id}")),
+                WorldItem(loose.clone()),
+                Replicate::to_clients(NetworkTarget::All),
+                DespawnOnExit(AppState::InGame),
+            ))
+            .id();
+        self.entities.insert(Thing::Item(id), e);
+        self.loose.push(loose);
+        id
+    }
+
+    /// Put a container in the world (everyone sees the box; its contents go only to who opens it).
+    pub fn add_container(&mut self, commands: &mut Commands, mut c: Container) -> u32 {
+        c.id = self.id();
+        let e = commands
+            .spawn((
+                Name::new(format!("Container {} {}", c.id, c.name)),
+                info(&c),
+                Replicate::to_clients(NetworkTarget::All),
+                DespawnOnExit(AppState::InGame),
+            ))
+            .id();
+        self.entities.insert(Thing::Container(c.id), e);
+        let id = c.id;
+        self.containers.push(c);
+        id
+    }
+
+    /// Player `player` opens container `cid`: the first opener rolls it (with their luck: none in the game yet), and
+    /// from now on its contents go to this player's inventory view while it stays open.
+    pub(crate) fn open_container(&mut self, data: &GameData, player: u64, cid: u32) {
+        let HostLoot { carriers, containers, uids, seed, .. } = self;
+        if let Some(cont) = containers.iter_mut().find(|x| x.id == cid) {
+            cont.open_roll(data, *seed, 0.0, uids);
+        }
+        if let Some(c) = carriers.get_mut(&player)
+            && c.open != Some(cid)
+        {
+            c.open = Some(cid);
+            c.search = Search::default();
+        }
+    }
+
+    fn take_loose(&mut self, commands: &mut Commands, id: u32) -> Option<LooseItem> {
+        let i = self.loose.iter().position(|l| l.id == id)?;
+        if let Some(e) = self.entities.remove(&Thing::Item(id)) {
+            commands.entity(e).try_despawn();
+        }
+        self.seen_by.retain(|(item, _), _| *item != id);
+        Some(self.loose.remove(i))
+    }
+
+    /// Fresh ids for items that come from outside (a [`SpawnWhat::Items`]).
+    fn renumber(&mut self, mut items: Vec<Item>) -> Vec<Item> {
+        for i in &mut items {
+            i.uid = self.uids.fresh();
+        }
+        items
+    }
+
+    fn clear(&mut self, commands: &mut Commands) {
+        for e in self.entities.values() {
+            commands.entity(*e).try_despawn();
+        }
+        self.entities.clear();
+        self.containers.clear();
+        self.loose.clear();
+        self.seen_by.clear();
+        for c in self.carriers.values_mut() {
+            c.open = None;
+        }
+    }
+}
+
+/// A container as everyone sees it.
+fn info(c: &Container) -> WorldContainer {
+    WorldContainer {
+        id: c.id,
+        name: c.name.clone(),
+        tier: c.tier,
+        look: c.look,
+        prop: c.prop.clone(),
+        pos: c.pos,
+        yaw: c.yaw,
+        empty: c.pending.is_none() && c.grid.items.is_empty(),
+    }
+}
+
+fn forget(mut loot: ResMut<HostLoot>) {
+    *loot = HostLoot::default();
+}
+
+fn receive_requests(
+    mut links: Query<(Entity, &mut MessageReceiver<InvRequest>), With<ClientOf>>,
+    mut loot: ResMut<HostLoot>,
+) {
+    for (link, mut rx) in &mut links {
+        for r in rx.receive() {
+            loot.requests.push((link, r));
+        }
+    }
+}
+
+/// The level's loot spots, their frame's origin and the map's prop instance ids (the extraction map's today).
+fn level_spots(
+    level: &str,
+    extraction: Option<&crate::extraction::CurrentExtraction>,
+) -> Option<(Vec<LootSpot>, [f64; 3], Vec<String>)> {
+    let map = extraction.filter(|_| crate::extraction::is_extraction(level))?;
+    let p = &map.0.placements;
+    let props = p.instances.iter().map(|i| i.id.clone()).collect();
+    Some((p.loot_spots.clone(), p.origin, props))
+}
+
+/// A point dropped onto the floor (or whatever is under it).
+fn on_floor(level: &vetf_sim::level::Level, at: Vec3) -> Vec3 {
+    LootFile::rest_point(&level.world, at + Vec3::Y * 0.2)
+}
+
+/// Lay out the level's loot whenever the level, the phase or the rules change; then any [`SpawnLoot`].
+#[allow(clippy::too_many_arguments)]
+fn lay_out(
+    data: Res<Data>,
+    rules: Res<LootRules>,
+    level: Option<Res<CurrentLevel>>,
+    matches: Query<&MatchState>,
+    extraction: Option<Res<crate::extraction::CurrentExtraction>>,
+    mut spawns: MessageReader<SpawnLoot>,
+    mut loot: ResMut<HostLoot>,
+    mut commands: Commands,
+) {
+    let Some(level) = level else {
+        spawns.clear();
+        return;
+    };
+    let key = (level.name.clone(), matches.iter().next().map(|m| m.phase), rules.enabled);
+    if loot.key.as_ref() != Some(&key) {
+        loot.clear(&mut commands);
+        loot.key = Some(key);
+        loot.raids = loot.raids.wrapping_add(1);
+        loot.seed = match_seed(loot.raids);
+        if rules.enabled
+            && let Some((spots, origin, props)) = level_spots(&level.name, extraction.as_deref())
+        {
+            let modes: Vec<&str> = rules.spot_modes.iter().map(String::as_str).collect();
+            let n = lay_spots(&data, &level, &spots, origin, &props, &modes, &mut loot, &mut commands);
+            info!(
+                "loot: {} containers and {} loose items from {n} spots (seed {})",
+                loot.containers.len(),
+                loot.loose.len(),
+                loot.seed
+            );
+        }
+    }
+    if !rules.enabled {
+        spawns.clear();
+        return;
+    }
+    for s in spawns.read() {
+        spawn(&data, &level, s, &mut loot, &mut commands);
+    }
+}
+
+/// A match's seed: the clock and the match number, so matches differ.
+fn match_seed(n: u64) -> u64 {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos() as u64);
+    now ^ n.wrapping_mul(0x9E37_79B9_7F4A_7C15)
+}
+
+/// Plan every spot in play and lay it: containers (not rolled yet) and ground loot. Returns how many spots were in
+/// play.
+#[allow(clippy::too_many_arguments)]
+fn lay_spots(
+    data: &GameData,
+    level: &vetf_sim::level::Level,
+    spots: &[LootSpot],
+    origin: [f64; 3],
+    props: &[String],
+    modes: &[&str],
+    loot: &mut HostLoot,
+    commands: &mut Commands,
+) -> usize {
+    let mut n = 0;
+    for spot in spots.iter().filter(|s| spot_in_play(s, modes)) {
+        n += 1;
+        let at = vetf_sim::build_mode::collision::design_to_bevy(spot.position, origin);
+        let at = Vec3::new(at[0] as f32, at[1] as f32, at[2] as f32);
+        let yaw = (spot.id.len() as f32 * 1.37).rem_euclid(std::f32::consts::TAU);
+        match plan_spot(data, spot, loot.seed, &mut loot.uids) {
+            SpotPlan::Nothing => {}
+            SpotPlan::Container { name, grid, tier, prop, source } => {
+                let placed = spot.container_id.as_ref().is_some_and(|id| props.contains(id));
+                let (look, pos, prop) = if placed {
+                    (ContainerLook::Prop, at, None)
+                } else {
+                    (ContainerLook::Crate, on_floor(level, at), prop)
+                };
+                let mut c = Container::new(0, name, look, pos, yaw, Grid::new(grid.0, grid.1));
+                c.tier = tier;
+                c.prop = prop;
+                c.pending = Some((source, spot.id.clone()));
+                loot.add_container(commands, c);
+            }
+            SpotPlan::Ground { items } => lay_loose(level, loot, commands, items, at, yaw),
+        }
+    }
+    n
+}
+
+fn lay_loose(
+    level: &vetf_sim::level::Level,
+    loot: &mut HostLoot,
+    commands: &mut Commands,
+    items: Vec<Item>,
+    at: Vec3,
+    yaw: f32,
+) {
+    let pts = spread(at, items.len(), 0.5);
+    for (i, (item, p)) in items.into_iter().zip(pts).enumerate() {
+        loot.lay_item(commands, item, on_floor(level, p), yaw + i as f32 * 0.9);
+    }
+}
+
+/// One [`SpawnLoot`].
+fn spawn(data: &GameData, level: &vetf_sim::level::Level, s: &SpawnLoot, loot: &mut HostLoot, commands: &mut Commands) {
+    let key = if s.id.is_empty() { format!("spawn_{}", loot.next_id) } else { s.id.clone() };
+    let at = on_floor(level, s.at);
+    let container = |loot: &mut HostLoot, commands: &mut Commands, kind: &str, source: Option<LootSource>, items| {
+        let spec = data.inventory.container_spec(kind);
+        let mut c = Container::new(0, spec.name.clone(), ContainerLook::Crate, at, s.yaw, pack(spec.grid, items, data));
+        c.prop = Some("metal_crate".into());
+        c.pending = source.map(|src| (src, key.clone()));
+        loot.add_container(commands, c);
+    };
+    match &s.what {
+        SpawnWhat::Box(kind) => {
+            let Some(bt) = data.boxes.boxes.get(kind) else {
+                warn!("SpawnLoot: no box type {kind}");
+                return;
+            };
+            let source = LootSource::Box { kind: kind.clone() };
+            match bt.kind {
+                vetf_sim::loot::boxes::BoxKind::Ground => {
+                    let items = roll_source(data, &source, loot.seed, &key, 0.0, &mut loot.uids);
+                    lay_loose(level, loot, commands, items, s.at, s.yaw);
+                }
+                vetf_sim::loot::boxes::BoxKind::Container => {
+                    let mut c = Container::new(
+                        0,
+                        bt.name.clone(),
+                        ContainerLook::Crate,
+                        at,
+                        s.yaw,
+                        Grid::new(bt.grid.0, bt.grid.1),
+                    );
+                    c.prop = (!bt.prop.is_empty()).then(|| bt.prop.clone());
+                    c.pending = Some((source, key));
+                    loot.add_container(commands, c);
+                }
+            }
+        }
+        SpawnWhat::Table { table, tier, container: kind } => {
+            if data.loot.table(table).is_none() {
+                warn!("SpawnLoot: no loot table {table}");
+                return;
+            }
+            let source = LootSource::Table { table: table.clone(), tier: *tier };
+            match kind {
+                Some(kind) => container(loot, commands, kind, Some(source), Vec::new()),
+                None => {
+                    let items = roll_source(data, &source, loot.seed, &key, 0.0, &mut loot.uids);
+                    lay_loose(level, loot, commands, items, s.at, s.yaw);
+                }
+            }
+        }
+        SpawnWhat::Items { items, container: kind } => {
+            let items = loot.renumber(items.clone());
+            match kind {
+                Some(kind) => container(loot, commands, kind, None, items),
+                None => lay_loose(level, loot, commands, items, s.at, s.yaw),
+            }
+        }
+    }
+}
+
+type PlayerRow<'a> = (
+    Entity,
+    &'a PlayerId,
+    &'a PlayerInfo,
+    &'a PlayerMove,
+    &'a PlayerLook,
+    &'a Vitals,
+    &'a PlayerLoadout,
+    &'a PlayerItems,
+    Option<&'a ServerPlayer>,
+);
+
+/// Every player's inventory, F on loot, the requests, the searches and the wrecks.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+fn run_players(
+    data: Res<Data>,
+    rules: Res<LootRules>,
+    level: Option<Res<CurrentLevel>>,
+    matches: Query<&MatchState>,
+    players: Query<PlayerRow>,
+    mut presses: MessageReader<crate::interact::InteractPressed>,
+    doors: Query<&LevelDoor>,
+    pickups: Res<crate::interact::HostPickups>,
+    mut inventories: Query<&mut PlayerInventory>,
+    mut containers_q: Query<&mut WorldContainer>,
+    mut claims: ResMut<LootClaims>,
+    mut loot: ResMut<HostLoot>,
+    mut commands: Commands,
+) {
+    claims.0.clear();
+    let Some(level) = level.filter(|_| rules.enabled) else {
+        presses.clear();
+        loot.requests.clear();
+        // Looting off: no inventories.
+        for (_, c) in loot.carriers.drain() {
+            commands.entity(c.entity).try_despawn();
+        }
+        return;
+    };
+    let data = &**data;
+    let dt = data.tick_dt();
+    let mode = matches.iter().next().map_or(MatchMode::Ffa, |m| m.mode);
+    let slots = data.rules.weapon_slots.get(mode);
+    let rules_for = |l: &PlayerLoadout| Rules {
+        data,
+        frame: data.frame(&l.0.frame),
+        primary2: slots.primary2,
+        sidearm: slots.sidearm,
+    };
+    let loot = &mut *loot;
+    // Inventories: one per player, started from the life's loadout; a death leaves a wreck.
+    let live: Vec<u64> = players.iter().map(|p| p.1.0).collect();
+    loot.carriers.retain(|id, c| {
+        let keep = live.contains(id);
+        if !keep {
+            commands.entity(c.entity).try_despawn();
+        }
+        keep
+    });
+    let mut wrecks: Vec<Container> = Vec::new();
+    for (_, id, info, mv, look, v, l, _, sp) in &players {
+        let dead = v.health.dead;
+        let link = data.inventory.link_pocket(0, 0);
+        match loot.carriers.get_mut(&id.0) {
+            None => {
+                let inv = RaidInv::from_loadout(&l.0, &rules_for(l), &mut loot.uids, link);
+                let entity = spawn_inventory(&mut commands, id.0, sp, &inv);
+                let c = Carrier { inv, entity, open: None, search: Search::default(), refused: None, done: 0, dead };
+                loot.carriers.insert(id.0, c);
+            }
+            Some(c) if dead && !c.dead => {
+                // The wreck: everything but the link pocket stays where they fell.
+                c.dead = true;
+                c.open = None;
+                let items = c.inv.strip(&data.inventory);
+                if rules.wrecks && !items.is_empty() {
+                    let grid = pack((data.inventory.wreck_cols, 1), items, data);
+                    let name = format!("WRECK · {}", info.name.to_uppercase());
+                    let at = on_floor(&level, mv.0.pos + Vec3::Y * 0.3);
+                    wrecks.push(Container::new(0, name, ContainerLook::Wreck, at, look.yaw, grid));
+                }
+            }
+            Some(c) if !dead && c.dead => {
+                // A new life: its loadout's kit, and the link pocket as it was.
+                let link_grid = std::mem::replace(&mut c.inv.link, Grid::new(0, 0));
+                let mut inv = RaidInv::from_loadout(&l.0, &rules_for(l), &mut loot.uids, link);
+                if (link_grid.w, link_grid.h) == (inv.link.w, inv.link.h) {
+                    inv.link = link_grid;
+                }
+                inv.rev = c.inv.rev.wrapping_add(1);
+                c.inv = inv;
+                c.dead = false;
+            }
+            Some(_) => {}
+        }
+    }
+    for w in wrecks {
+        loot.add_container(&mut commands, w);
+    }
+    // F: the nearest of the loot and the doors and pick-ups wins.
+    let item_pts: Vec<(u32, Vec3)> = loot.loose.iter().map(|l| (l.id, l.pos)).collect();
+    let cont_pts: Vec<(u32, Vec3)> = loot.containers.iter().map(|c| (c.id, c.pos)).collect();
+    let all_doors: Vec<LevelDoor> = doors.iter().copied().collect();
+    let mut pressed: Vec<Entity> = Vec::new();
+    for p in presses.read() {
+        let Ok((e, id, _, mv, look, v, l, items, _)) = players.get(p.player) else { continue };
+        if v.health.dead || pressed.contains(&e) {
+            continue;
+        }
+        pressed.push(e);
+        let (eye, dir) = (mv.0.eye_pos(), vetf_sim::input::view_dir(look.yaw, look.pitch));
+        let Some((t, d)) = loot_target(&data.interact, &item_pts, &cont_pts, eye, dir) else { continue };
+        let other = crate::interact::door_or_pickup_reach(data, &level, &all_doors, &pickups.items, items, eye, dir);
+        if other.is_some_and(|o| o < d) {
+            continue;
+        }
+        claims.0.push(e);
+        let rules = rules_for(l);
+        match t {
+            LootTarget::Item(item_id) => {
+                let Some(l) = loot.loose.iter().find(|x| x.id == item_id).cloned() else { continue };
+                let Some(c) = loot.carriers.get_mut(&id.0) else { continue };
+                let mut inv = c.inv.clone();
+                match inv.stow(l.item, &rules, &mut loot.uids) {
+                    Ok(()) => {
+                        inv.rev = inv.rev.wrapping_add(1);
+                        c.inv = inv;
+                        loot.take_loose(&mut commands, item_id);
+                    }
+                    Err(_) => c.refused = Some((0, Refusal::NoRoom)),
+                }
+            }
+            LootTarget::Container(cid) => loot.open_container(data, id.0, cid),
+        }
+    }
+    // The requests, in the order they came in.
+    let by_link: HashMap<Entity, (u64, Entity)> =
+        players.iter().filter_map(|p| p.8.map(|sp| (sp.link, (p.1.0, p.0)))).collect();
+    let mut dropped: Vec<(u64, Item)> = Vec::new();
+    for (link, req) in std::mem::take(&mut loot.requests) {
+        let Some((pid, pe)) = by_link.get(&link).copied() else { continue };
+        let Ok((_, _, _, _, _, v, l, _, _)) = players.get(pe) else { continue };
+        let rules = rules_for(l);
+        let HostLoot { carriers, containers, uids, .. } = &mut *loot;
+        let Some(c) = carriers.get_mut(&pid) else { continue };
+        c.done = req.seq;
+        if v.health.dead {
+            c.refused = Some((req.seq, Refusal::Gone));
+            continue;
+        }
+        if req.op == InvOp::Close {
+            c.open = None;
+            c.search = Search::default();
+            continue;
+        }
+        let mine: Vec<Uid> = c.inv.items().iter().map(|(_, i)| i.uid).collect();
+        let open = c.open.and_then(|id| containers.iter_mut().find(|x| x.id == id));
+        let result = match open {
+            Some(cont) => {
+                let seen = cont.seen(pid).to_vec();
+                let r = c.inv.apply(req.op, &rules, uids, Some(Open { grid: &mut cont.grid, seen: &seen }));
+                // What the player put in, they have searched.
+                let put: Vec<Uid> = cont.grid.items.iter().map(|p| p.item.uid).filter(|u| mine.contains(u)).collect();
+                for u in put {
+                    cont.see(pid, u);
+                }
+                cont.forget_gone();
+                r
+            }
+            None => c.inv.apply(req.op, &rules, uids, None),
+        };
+        match result {
+            Ok(out) => {
+                c.refused = None;
+                dropped.extend(out.dropped.into_iter().map(|i| (pid, i)));
+            }
+            Err(r) => c.refused = Some((req.seq, r)),
+        }
+    }
+    for (pid, item) in dropped {
+        let Some((_, _, _, mv, look, ..)) = players.iter().find(|p| p.1.0 == pid) else { continue };
+        let fwd = Quat::from_rotation_y(look.yaw) * Vec3::new(0.0, 0.0, -0.6);
+        let at = on_floor(&level, mv.0.pos + fwd + Vec3::Y * 0.3);
+        loot.lay_item(&mut commands, item, at, look.yaw);
+    }
+    // Searches, and containers out of reach close.
+    let reach = data.interact.reach_m + vetf_sim::inventory::world::CONTAINER_REACH_EXTRA_M + 1.0;
+    for (_, id, _, mv, _, v, l, _, _) in &players {
+        let HostLoot { carriers, containers, .. } = &mut *loot;
+        let Some(c) = carriers.get_mut(&id.0) else { continue };
+        let Some(cid) = c.open else { continue };
+        let Some(cont) = containers.iter_mut().find(|x| x.id == cid) else {
+            c.open = None;
+            continue;
+        };
+        if v.health.dead || cont.pos.distance(mv.0.eye_pos()) > reach {
+            c.open = None;
+            c.search = Search::default();
+            continue;
+        }
+        cont.step_search(id.0, &mut c.search, dt, &data.inventory, data, data.frame(&l.0.frame));
+    }
+    // Replicate: the inventories (and the container each has open) to their owners, the boxes' emptiness to everyone.
+    for (pid, c) in &loot.carriers {
+        let view = c.open.and_then(|id| loot.containers.iter().find(|x| x.id == id)).map(|x| view_of(x, c, *pid));
+        let Ok(mut pi) = inventories.get_mut(c.entity) else { continue };
+        if pi.inv != c.inv || pi.open != view || pi.refused != c.refused || pi.done != c.done {
+            pi.inv = c.inv.clone();
+            pi.open = view;
+            pi.refused = c.refused;
+            pi.done = c.done;
+        }
+    }
+    for c in &loot.containers {
+        if let Some(e) = loot.entities.get(&Thing::Container(c.id))
+            && let Ok(mut w) = containers_q.get_mut(*e)
+        {
+            let empty = c.pending.is_none() && c.grid.items.is_empty();
+            if w.empty != empty {
+                w.empty = empty;
+            }
+        }
+    }
+}
+
+/// The view of container `c` for its opener `player`.
+fn view_of(c: &Container, carrier: &Carrier, player: u64) -> ContainerView {
+    ContainerView {
+        id: c.id,
+        name: c.name.clone(),
+        tier: c.tier,
+        look: c.look,
+        grid: c.grid.clone(),
+        seen: c.seen(player).to_vec(),
+        search: carrier.search,
+    }
+}
+
+/// A player's inventory entity: replicated to that player's client only (a bot's stays on the host).
+fn spawn_inventory(commands: &mut Commands, player: u64, sp: Option<&ServerPlayer>, inv: &RaidInv) -> Entity {
+    let mut e = commands.spawn((
+        Name::new(format!("Inventory of {player}")),
+        PlayerInventory { player, inv: inv.clone(), open: None, refused: None, done: 0 },
+        DespawnOnExit(AppState::InGame),
+    ));
+    if let Some(sp) = sp {
+        e.insert(Replicate::to_clients(NetworkTarget::Single(sp.peer)));
+    }
+    e.id()
+}
+
+/// How often (ticks) the loose loot's relevance is checked.
+const RELEVANCE_EVERY: u32 = 6;
+
+/// Whether a loose item at `item` is relevant to a player at `player` (within `range` m).
+pub fn relevant(item: Vec3, player: Vec3, range: f32) -> bool {
+    item.distance_squared(player) <= range * range
+}
+
+/// Anti-ESP: each loose item's entity reaches only the remote players within `loot_relevance_m` of it (the host's own
+/// player shares the host's world).
+fn relevance(
+    data: Res<Data>,
+    rules: Res<LootRules>,
+    players: Query<(&PlayerMove, &ServerPlayer)>,
+    mut loot: ResMut<HostLoot>,
+    mut commands: Commands,
+) {
+    if !rules.enabled {
+        return;
+    }
+    let loot = &mut *loot;
+    loot.ticks = loot.ticks.wrapping_add(1);
+    let fresh = loot.loose.iter().any(|l| !loot.seen_by.keys().any(|(id, _)| *id == l.id));
+    if !fresh && !loot.ticks.is_multiple_of(RELEVANCE_EVERY) {
+        return;
+    }
+    let range = data.inventory.loot_relevance_m;
+    let remote: Vec<(Entity, Vec3)> =
+        players.iter().filter(|(_, sp)| !sp.peer.is_local()).map(|(mv, sp)| (sp.link, mv.0.pos)).collect();
+    for l in &loot.loose {
+        let Some(e) = loot.entities.get(&Thing::Item(l.id)).copied() else { continue };
+        for (link, pos) in &remote {
+            let want = relevant(l.pos, *pos, range);
+            let had = loot.seen_by.insert((l.id, *link), want);
+            if had == Some(want) {
+                continue;
+            }
+            if want {
+                commands.gain_visibility(e, *link);
+            } else {
+                commands.lose_visibility(e, *link);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn loose_loot_is_relevant_only_near_it() {
+        let item = Vec3::new(10.0, 0.0, 10.0);
+        assert!(relevant(item, Vec3::new(10.0, 0.0, 60.0), 80.0));
+        assert!(!relevant(item, Vec3::new(10.0, 0.0, 100.0), 80.0));
+        assert!(relevant(item, item, 0.0));
+    }
+}

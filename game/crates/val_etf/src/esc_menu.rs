@@ -93,7 +93,7 @@ fn rows(host: bool, range: bool) -> Vec<RowSpec> {
     let mut v = vec![
         row(Item::Resume, "Resume", "", Group::Main),
         // The gun range puts a loadout on at once (no respawn); a match at the next spawn.
-        row(Item::Loadout, "Loadout", if range { "AT ONCE" } else { "NEXT SPAWN" }, Group::Main),
+        row(Item::Loadout, "Inventory", if range { "AT ONCE" } else { "NEXT SPAWN" }, Group::Main),
         row(Item::Settings, "Settings", "", Group::Main),
         row(Item::Controls, "Controls", "KEY REFERENCE", Group::Main),
     ];

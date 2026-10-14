@@ -57,7 +57,10 @@ pub enum ConfirmKind {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Screen {
+    /// The INVENTORY (the Loadout screen laid out as an inventory: `loadout`, design/systems/INVENTORY.md).
     Loadout,
+    /// GUN EDIT over the INVENTORY: one gun's parts and its gun presets (`loadout::gun_edit_view`).
+    GunEdit,
     Settings(SettingsTab),
     Esc,
     Confirm(ConfirmKind),

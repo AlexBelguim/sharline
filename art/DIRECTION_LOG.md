@@ -565,3 +565,70 @@
     - **Battle royale, the user's answers:** solo first (squads later); players enter by **drop pod** after picking a
       landing spot; about **15 minutes in 6 circle phases**, with heavy damage outside from the start; bots "if its is
       easy to make the bots move and a bit smarter otherwise no bots".
+    - **Loot rolls, the user's design:** "loot should be split in rarity yes, and each loot check should first check rarity
+      then item in that rareity so increasing the loot pool doesnt fuck with the percentages, also should we make it so
+      some loot boxes have a higher chance at better loot if so the lootbox check itself should do the 7bag algo right?
+      so if we say the bag contains 7 items with 1 good one, and it pull 7 items the good one should be in it be the
+      boxy doesnt always pull 7 right?" And: loot is only rolled when a box is opened, against ESP hacks.
+      - Two-stage roll: rarity first, then an item within that rarity, so adding items never shifts rarity odds.
+      - Box tiers with better rarity odds.
+      - A shuffle bag per box: a box type has a bag of rarity tickets (for example 7 with 1 good); the box draws its
+        pulls from it without replacement, and a box doesn't always draw all of them.
+      - Contents are rolled when a box is first opened, kept on the host, and sent only to the players looking into
+        it.
+      - **Revised (the same evening):** the rarity check runs **top-down with a fresh roll at each step** (legendary
+        2 % → epic 15 % → rare 25 % → uncommon 35 % → common); the first hit is the rarity, so only the top step's
+        number is its real share. Instead of ticket bags, **better boxes raise their own per-rarity chances** (for
+        example an epic box rolls epic at 35 %), the user's "whatever is more easyly tunable". The shuffle bag is
+        dropped. The data shows each box's real odds for tuning.
+      - **Tickets come back, as item slots with their own odds:** "the ticket bag can stil lbe used like a box can have 2
+        tickets with the better ods or then 4 with the bad odds then that box can have max 6 items, for each box we make
+        a ticket bag with the max items it can hold". **Item types first:** "for the extrextion we also need to set item
+        types per box right some boxes only drop one type like the ammo box but like the duffel has multiple types do we
+        first roll for the type of items in this case? so the odds can be tuned per item type?" Yes. The roll per item:
+        draw a ticket from the box's bag (the bag's size is the box's maximum; a box pulls a random count up to it,
+        without putting tickets back) → roll the **item type** by the ticket's type weights (an ammo box's tickets are
+        all ammo; a duffel's mix) → roll the **rarity top-down with that type's chances**, raised by the ticket → pick
+        the item within that type and rarity.
+
+41. **Item models, one simple halo, and robot heals (2026-10-14).**
+    - **Item models:** "pls do". Every item that can lie in the world gets a small, stylized 3D model (not sprites).
+      The inventory icons are rendered from the same models. TRELLIS may be used where needed (soft gear such as
+      bags and rigs; never architecture or maps).
+    - **The halo, simplified:** "just one type, and a slot for the torso, head, legs and arms with each the tiers
+      players can swap them out, dorp them etc". There are no more core types and no more halo presets. The halo is
+      four separate pieces (HEAD, TORSO, ARMS, LEGS), each an item of its own with a tier (I-IV), in four slots.
+      Players loot, equip, swap and drop each piece. The weight class is still the sum of the tiers, and everyone
+      can still read it from the halo.
+    - **Heals:** "lets out bleedign in the battle royal just full heals and shield and heal and shield per body part,
+      also they should be in the robot lore them so shield and repair kit maybe?". The battle royale has **no
+      bleeding**. It has four heals: a full repair, a full shield, a repair for one body part and a shield for one
+      arc. Every heal gets a name that fits robots (repair and shield instead of medical names).
+    - **Merging halo pieces to upgrade (the same day):** "in battle royal and i think later the extracion i would like it
+      if you can just drop holo parts for the same body type onto each other to upgrade this would award fighting".
+      Dropping a halo piece onto another piece of the same body slot merges them into a stronger one. It is on in the
+      battle royale, and a data switch for extraction is left off for now.
+    - **Replaced: halo cores instead of pieces (the same day).** Asked whether each body part could have core sockets
+      instead, the user chose cores: "use cores but maybe also up to 8?". The halo is HEAD, TORSO, ARMS and LEGS, each
+      with **8 core sockets**. One loot item, the **HALO CORE**, is dragged onto a body slot in the inventory (and
+      dragged back out). Every core adds shield capacity to that part, and **every 2 cores raise its tier by one**, so
+      tiers stay I-IV for penetration, colours and the weight class. Both numbers are in data. There are no halo pieces
+      and no merging. Dead players drop their cores.
+      **Refined:** "could we make it legs and arms also go up to tier 4 but just with less cores". **Head and torso have
+      8 sockets** (2 cores per tier); **arms and legs have 4 sockets** (1 core per tier, no half steps). All four parts
+      reach T4, and a T4 arm or leg acts like any T4.
+
+42. **No halo above players: a SCAN instead; REARVIEW loses its mirror (2026-10-14).** The user: "should we remove the
+    halo above the players and just give each player the hacking skill? with a cooldown that shows the shield of the
+    player they are aiming at? ... only after keeping them around their crossair for a bit? this way it cant be use in
+    fights, you still get the hit animation but can be use form longer range?" The answers:
+    - **Scan everywhere:** no halo is drawn above any player in any mode. This replaces the old hard rule "everyone can
+      read an enemy's weight class from their halo" (CLAUDE.md is updated).
+    - **The SCAN skill (every frame):** hold the crosshair on an enemy (a small cone, line of sight) for about **1
+      second**. The scan then shows their per-part shield (tiers and cores) and weight class for a few seconds. A
+      cooldown follows (about 10 s). It works at any range, and through scopes. The shield's hit flash and break
+      effects stay.
+    - **Warning:** the scanned player gets a warning (SCANNED and the direction). "maybe make it editable so we can later
+      disable it with a skill or frame": whether a scan warns is a data setting per frame or skill.
+    - **REARVIEW:** "remove the rearview on that one frame it kinda weird to play with will give it a other vision
+      skill, later". The rear-view mirror is removed. Its new vision skill comes later.

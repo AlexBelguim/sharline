@@ -664,7 +664,7 @@ fn respawn_bar(r: &mut ChildSpawnerCommands, fonts: &UiFonts, l: &LayoutSpec, ac
                 );
                 c.spawn((Field::RespawnNote, fonts.role(TextRole::Micro, "")));
                 c.spawn(Node { column_gap: px(10), margin: UiRect::top(px(4)), ..default() }).with_children(|a| {
-                    a.spawn((DeathBtn::Loadout, button_with_key(fonts, "Loadout", "L", BtnKind::Normal, BtnSize::M)));
+                    a.spawn((DeathBtn::Loadout, button_with_key(fonts, "Inventory", "L", BtnKind::Normal, BtnSize::M)));
                     let looks = BtnKind::Primary.looks();
                     a.spawn((
                         DeathBtn::Respawn,
