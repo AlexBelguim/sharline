@@ -78,7 +78,18 @@ choice!(
     PreviewBg { Street = "STREET", WhiteWall = "WHITE WALL", Sky = "SKY" }
 );
 choice!(WindowModeChoice { Fullscreen = "FULLSCREEN", Borderless = "BORDERLESS", Windowed = "WINDOWED" });
-choice!(Overlay { Off = "OFF", Fps = "FPS + FRAME TIME", Network = "+ NETWORK" });
+choice!(
+    /// The performance overlay. '+ CPU/GPU' adds where the frame's time goes and what limits it (`frame_stats`); each
+    /// level shows everything the one before it does.
+    Overlay { Off = "OFF", Fps = "FPS + FRAME TIME", Network = "+ NETWORK", Cpu = "+ CPU/GPU" }
+);
+
+impl Overlay {
+    /// The ping is on the overlay ('+ NETWORK' and '+ CPU/GPU'): Gameplay's SHOW NET GRAPH switch.
+    pub fn shows_network(self) -> bool {
+        matches!(self, Overlay::Network | Overlay::Cpu)
+    }
+}
 choice!(Preset { Low = "LOW", Medium = "MEDIUM", High = "HIGH", Ultra = "ULTRA" });
 choice!(Aa { Off = "OFF", Fxaa = "FXAA", Smaa = "SMAA", Taa = "TAA", Msaa4 = "MSAA 4×" });
 choice!(Shadows { Low = "LOW", Medium = "MEDIUM", High = "HIGH" });
@@ -707,7 +718,7 @@ impl Settings {
                 self.gameplay = defaults.gameplay.clone();
                 self.network = defaults.network.clone();
                 // SHOW NET GRAPH sits on this tab; it is VIDEO's '+ NETWORK' overlay.
-                if (self.video.overlay == Overlay::Network) != (defaults.video.overlay == Overlay::Network) {
+                if self.video.overlay.shows_network() != defaults.video.overlay.shows_network() {
                     self.video.overlay = defaults.video.overlay;
                 }
             }

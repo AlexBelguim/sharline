@@ -7,22 +7,48 @@ use crate::settings::{LightingStyle, Settings, TextureStyle};
 use bevy::ecs::system::RunSystemOnce;
 use vetf_sim::maps::showhome_v3::{MAP_ID, OPTIMIZED_MAP_ID};
 
-/// The deployed `map_perf.ron` parses and matches the built-in copy; only the optimized core has a profile, and
-/// every other map (Showhome v3 itself first) gets every switch off.
+/// The deployed `map_perf.ron` parses and matches the built-in copy; only the optimized core merges, and every other
+/// map (Showhome v3 itself first) is drawn as before with only the settled scans (DESIGN_DELTAS 95: on everywhere).
+/// Landfall Valley and Old Haven have a merge prepared but switched off.
 #[test]
-fn the_profile_parses_and_only_the_optimized_core_has_one() {
+fn the_profile_parses_and_only_the_optimized_core_merges() {
     let text = std::fs::read_to_string(crate::config::assets_root().join("data/map_perf.ron")).unwrap();
     let file: MapPerfData = ron::from_str(&text).unwrap();
     assert_eq!(file, MapPerfData::embedded());
     assert_eq!(MapPerfData::load(), file);
     let opt = file.for_map(OPTIMIZED_MAP_ID);
-    let merge = opt.merge.expect("the optimized core merges");
+    let merge = *opt.merges().expect("the optimized core merges");
     assert!(merge.cell_m >= 8.0 && merge.settle_frames >= 10 && merge.timeout_s > 10.0, "{merge:?}");
     assert!(opt.drop_kit_lights && opt.settled_scans);
     assert_eq!(file.for_map(" SHOWHOME_V3_OPT "), opt, "map ids match as the registry's do");
-    for map in [MAP_ID, "showhome", "showhome_full", "extraction", "wervik", "range", "nowhere"] {
-        assert_eq!(file.for_map(map), &OFF, "{map} is drawn as before");
+    for map in [MAP_ID, "showhome", "showhome_full", "wervik", "range", "nowhere"] {
+        assert_eq!(file.for_map(map), &DEFAULT, "{map} is drawn as before");
     }
+    assert!(DEFAULT.settled_scans && DEFAULT.merge.is_none() && !DEFAULT.drop_kit_lights && !DEFAULT.gpu_culling);
+    assert!(file.maps.values().all(|p| !p.gpu_culling), "GPU-only culling waits for a measurement in the renderer");
+    // Prepared, switched off: no merge, nothing else changed; VETF_MAP_MERGE=on runs them (and off stops every one).
+    for map in ["extraction", "wervik_town"] {
+        let p = file.for_map(map);
+        let m = p.merge.unwrap_or_else(|| panic!("{map} has a merge prepared"));
+        assert!(!m.enabled && p.merges().is_none(), "{map}: switched off");
+        assert!(m.cell_m >= 8.0 && m.settle_frames >= 10 && m.timeout_s > 10.0, "{map}: {m:?}");
+        assert!(p.settled_scans && !p.drop_kit_lights, "{map}");
+    }
+    let mut forced = file.clone();
+    forced.force_merges(Some(" ON "));
+    assert!(forced.for_map("extraction").merges().is_some() && forced.for_map("wervik_town").merges().is_some());
+    forced.force_merges(Some("off"));
+    assert!(forced.maps.values().all(|p| p.merges().is_none()), "off stops every merge");
+    forced.force_merges(Some("maybe"));
+    forced.force_merges(None);
+    assert!(forced.maps.values().all(|p| p.merges().is_none()), "anything else leaves the data as it is");
+    // VETF_SETTLED_SCANS=off: no map scans settled (listed or not), to compare; on: every map again.
+    forced.force_settled_scans(Some("off"));
+    assert!(!forced.for_map("nowhere").settled_scans && !forced.for_map(OPTIMIZED_MAP_ID).settled_scans);
+    forced.force_settled_scans(Some("1"));
+    assert!(forced.for_map("nowhere").settled_scans && forced.for_map(OPTIMIZED_MAP_ID).settled_scans);
+    forced.force_gpu_culling(Some("on"));
+    assert!(forced.for_map("nowhere").gpu_culling && forced.for_map(MAP_ID).gpu_culling);
     // Every profiled map is a map HOST GAME offers.
     let reg = crate::hub::maps::MapRegistry::load();
     for id in file.maps.keys() {
@@ -30,7 +56,9 @@ fn the_profile_parses_and_only_the_optimized_core_has_one() {
     }
     // An unknown switch is an error, not silently ignored.
     assert!(ron::from_str::<MapPerfData>(r#"(maps: {"x": (merge_everything: true)})"#).is_err());
-    assert_eq!(ron::from_str::<MapPerfData>(r#"(maps: {"x": ()})"#).unwrap().for_map("x"), &OFF);
+    assert_eq!(ron::from_str::<MapPerfData>(r#"(maps: {"x": ()})"#).unwrap().for_map("x"), &DEFAULT);
+    let off: MapPerfData = ron::from_str(r#"(maps: {"x": (settled_scans: false)})"#).unwrap();
+    assert!(!off.for_map("x").settled_scans, "a profile can still turn the scans off");
 }
 
 /// HOST GAME offers the optimized core right after Showhome v3, with its thumbnail and modes; its lighting (both
@@ -144,13 +172,18 @@ fn hosted<T>(map: &str, frames: usize, mut then: impl FnMut(&mut App) -> T) -> T
     let cli = Cli { host: Some(map.into()), live: true, port: Some(free_port()), ..Cli::default() };
     let mut app = headless(cli);
     assert!(run(&mut [&mut app], 900, |a| state(a[0]) == AppState::InGame), "hosting {map} never got in game");
-    let merges = app.world().resource::<MapPerfData>().for_map(map).merge.is_some();
+    let merges = app.world().resource::<MapPerfData>().for_map(map).merges().is_some();
     let ready =
         until(&mut app, frames, |a| (!merges || a.world().resource::<KitMerge>().report().is_some()) && kit_settled(a));
     assert!(ready, "{map} never settled");
-    // A few more frames: bounds, the flat ground's shadows and the merged meshes' own systems catch up.
-    for _ in 0..30 {
+    // A few more frames, and real time: bounds, the flat ground's shadows, the merged meshes' own systems and the
+    // texture styles' last images catch up (30 frames alone stopped being enough once the main thread got faster,
+    // DESIGN_DELTAS 95: some props were measured before their vibrant images had come in).
+    let t0 = std::time::Instant::now();
+    let mut frames = 0;
+    while frames < 30 || t0.elapsed() < std::time::Duration::from_secs(4) {
         app.update();
+        frames += 1;
     }
     assert!(kit_settled(&mut app), "{map} is still settled");
     then(&mut app)

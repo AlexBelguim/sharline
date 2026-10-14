@@ -802,8 +802,8 @@ fn sync_layer(ui: &mut Ui, layer: Entity, kind: ViewKind, specs: &[Spec], jitter
                         ChildOf(layer),
                     ))
                     .id();
-                let mut node = Node { position_type: PositionType::Absolute, ..default() };
-                place_glyph(&mut node, s, j);
+                let (left, top, width, height) = glyph_box(s, j);
+                let node = Node { position_type: PositionType::Absolute, left, top, width, height, ..default() };
                 let rot = UiTransform::from_rotation(Rot2::radians(s.angle));
                 let glyph = match &s.glyph {
                     Glyph::Icon(i) => ui
@@ -843,17 +843,21 @@ fn sync_layer(ui: &mut Ui, layer: Entity, kind: ViewKind, specs: &[Spec], jitter
     }
 }
 
-/// A glyph's box around its anchor: an icon centred on it, a label 200 px wide centred under it.
-fn place_glyph(node: &mut Node, s: &Spec, j: Vec2) {
-    let (left, top, width, height) = match s.glyph {
-        Glyph::Icon(_) => (-s.size * 0.5 + j.x, -s.size * 0.5 + j.y, px(s.size), px(s.size)),
-        Glyph::Text(_) => (-100.0 + j.x, s.dy + j.y, px(200), Val::Auto),
-    };
-    if node.left != px(left) || node.top != px(top) || node.width != width || node.height != height {
-        node.left = px(left);
-        node.top = px(top);
-        node.width = width;
-        node.height = height;
+/// A glyph's box around its anchor (left, top, width, height): an icon centred on it, a label 200 px wide centred
+/// under it.
+fn glyph_box(s: &Spec, j: Vec2) -> (Val, Val, Val, Val) {
+    match s.glyph {
+        Glyph::Icon(_) => (px(-s.size * 0.5 + j.x), px(-s.size * 0.5 + j.y), px(s.size), px(s.size)),
+        Glyph::Text(_) => (px(-100.0 + j.x), px(s.dy + j.y), px(200), Val::Auto),
+    }
+}
+
+/// A glyph's box, written only when it moves. The node is read through `Mut` first: borrowing it mutably alone marks
+/// it changed, and every marker was laid out again every frame (DESIGN_DELTAS 95).
+fn place_glyph(node: &mut Mut<Node>, s: &Spec, j: Vec2) {
+    let b = glyph_box(s, j);
+    if (node.left, node.top, node.width, node.height) != b {
+        (node.left, node.top, node.width, node.height) = b;
     }
 }
 

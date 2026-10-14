@@ -1,7 +1,8 @@
 //! Per-map performance profiles (`assets/data/map_perf.ron`, DESIGN_DELTAS 84; DIRECTION_LOG 33).
 //!
-//! A map id listed in `map_perf.ron` is drawn with its profile; any other map (Showhome v3 itself included) is drawn
-//! exactly as before, every switch off. Showhome v3 (optimized), `showhome_v3_opt`, is the first: the same map
+//! A map id listed in `map_perf.ron` is drawn with its profile; any other map (Showhome v3 itself included) gets
+//! [`DEFAULT`]: no merge, its lights as exported, and the settled scans (pure waste removal, on for every map since
+//! DESIGN_DELTAS 95). Showhome v3 (optimized), `showhome_v3_opt`, is the first profile: the same map
 //! (`vetf_sim::maps::showhome_v3::canonical_id` gives it the core's content, collision and spawns) with:
 //!
 //! - **Merged static meshes** ([`MergeSettings`]). The frame is CPU-bound (`render/executor.rs`): every mesh entity
@@ -13,8 +14,19 @@
 //!   entities. Doors, see-through surfaces, the foliage's hedge boxes and lawns, and anything hidden keep their own.
 //! - **No kit lamp lights** (`drop_kit_lights`): the houses' glTF point lights sit at the scene origin, about 720 m
 //!   from the houses with a 7 m range.
-//! - **Settled scans** (`settled_scans`): the kit's per-frame systems (`showhome_kit`, `build_decals`) skip the meshes,
-//!   materials and decals they have already handled instead of looking at every one every frame.
+//! - **Settled scans** (`settled_scans`, on unless a profile turns it off): the kit's per-frame systems
+//!   (`showhome_kit`, `build_decals`) skip the meshes, materials and decals they have already handled instead of
+//!   looking at every one every frame.
+//!
+//! - **GPU culling only** (`gpu_culling`, off unless a profile turns it on): the kit's static meshes skip Bevy's CPU
+//!   frustum test ([`NoCpuCulling`]). Bevy culls every mesh on the GPU anyway (its GPU preprocessing, on by default
+//!   where compute shaders run), so the CPU's per-mesh test for every view and shadow cascade, and the render world's
+//!   per-frame visible lists for them, are then left out: the same meshes are drawn. Off by default until the render
+//!   thread and the GPU are measured with it (the overlay's '+ CPU/GPU'); `VETF_GPU_CULLING=on` tries it.
+//!
+//! A merge can be prepared and left off (`enabled: false`): Landfall Valley and Old Haven have one each (DESIGN_DELTAS
+//! 95). `VETF_MAP_MERGE=on` (or `off`) switches every prepared merge on (or off) for a run, to compare;
+//! `VETF_SETTLED_SCANS=off` (or `on`) does the same for the settled scans of every map.
 //!
 //! [`census`] counts what a map spawns (meshes, triangles, shadow casters, lights, materials, textures, alpha,
 //! parallax, foliage); the tests compare the two Showhome v3 entries with it.
@@ -31,7 +43,7 @@ use crate::showhome_ground::{GroundBlendInstalled, ShowhomeGroundMaterial};
 use crate::showhome_kit::{ImportedNormalStrength, KitSceneReady, ShowhomeKitMesh, ShowhomeKitPart};
 use bevy::asset::AssetId;
 use bevy::camera::primitives::Aabb;
-use bevy::camera::visibility::{NoFrustumCulling, RenderLayers, VisibilityRange};
+use bevy::camera::visibility::{NoCpuCulling, NoFrustumCulling, RenderLayers, VisibilityRange};
 use bevy::ecs::query::QueryData;
 use bevy::gltf::{GltfMaterialExtras, GltfMaterialName, GltfMeshName};
 use bevy::light::{NotShadowCaster, NotShadowReceiver};
@@ -50,7 +62,7 @@ impl Plugin for MapPerfPlugin {
         app.insert_resource(MapPerfData::load())
             .init_resource::<KitMerge>()
             .add_systems(OnExit(AppState::InGame), |mut merge: ResMut<KitMerge>| *merge = KitMerge::default())
-            .add_systems(Update, (drop_kit_lights, merge_kit).run_if(in_state(AppState::InGame)));
+            .add_systems(Update, (drop_kit_lights, merge_kit, gpu_cull_kit).run_if(in_state(AppState::InGame)));
     }
 }
 
@@ -62,10 +74,17 @@ impl Plugin for MapPerfPlugin {
 pub struct MapPerfData {
     #[serde(default)]
     pub maps: BTreeMap<String, MapPerf>,
+    /// What a map without a profile gets: [`DEFAULT`] (unless `VETF_SETTLED_SCANS` changes it for a run).
+    #[serde(skip, default = "default_profile")]
+    pub fallback: MapPerf,
 }
 
-/// One map's profile. Every switch defaults to off: a map without one is drawn as before.
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+fn default_profile() -> MapPerf {
+    DEFAULT
+}
+
+/// One map's profile. A switch it leaves out takes [`DEFAULT`]'s value.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct MapPerf {
     /// Merge the static kit and prop meshes per material and cell ([`merge`]).
@@ -74,6 +93,21 @@ pub struct MapPerf {
     pub drop_kit_lights: bool,
     /// The kit's per-frame systems skip what they have already handled.
     pub settled_scans: bool,
+    /// The kit's static meshes are culled on the GPU only (no CPU frustum test).
+    pub gpu_culling: bool,
+}
+
+impl Default for MapPerf {
+    fn default() -> Self {
+        DEFAULT
+    }
+}
+
+impl MapPerf {
+    /// The merge this map runs: its settings, unless it has none or they are switched off.
+    pub fn merges(&self) -> Option<&MergeSettings> {
+        self.merge.as_ref().filter(|m| m.enabled)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -85,10 +119,17 @@ pub struct MergeSettings {
     pub settle_frames: u32,
     /// After this long (s, from the map's start) the merge starts with what has loaded.
     pub timeout_s: f32,
+    /// A merge prepared but switched off (`false`) is not run.
+    #[serde(default = "on")]
+    pub enabled: bool,
 }
 
-/// The profile of a map without one: everything off.
-pub const OFF: MapPerf = MapPerf { merge: None, drop_kit_lights: false, settled_scans: false };
+fn on() -> bool {
+    true
+}
+
+/// The profile of a map without one: no merge, its kit lights as exported, and the settled scans.
+pub const DEFAULT: MapPerf = MapPerf { merge: None, drop_kit_lights: false, settled_scans: true, gpu_culling: false };
 
 const EMBEDDED: &str = include_str!("../../../assets/data/map_perf.ron");
 
@@ -98,31 +139,78 @@ impl MapPerfData {
         ron::from_str(EMBEDDED).expect("game/assets/data/map_perf.ron is valid")
     }
 
-    /// The data folder's copy (tunable without a rebuild), else the built-in one.
+    /// The data folder's copy (tunable without a rebuild), else the built-in one; `VETF_MAP_MERGE` applied.
     pub fn load() -> Self {
         let path = crate::config::assets_root().join("data").join("map_perf.ron");
-        match std::fs::read_to_string(&path).map(|t| ron::from_str(&t)) {
+        let mut data = match std::fs::read_to_string(&path).map(|t| ron::from_str(&t)) {
             Ok(Ok(d)) => d,
             Ok(Err(e)) => {
                 error!("{} is invalid ({e}); using the built-in copy", path.display());
                 Self::embedded()
             }
             Err(_) => Self::embedded(),
-        }
+        };
+        data.force_merges(std::env::var("VETF_MAP_MERGE").ok().as_deref());
+        data.force_settled_scans(std::env::var("VETF_SETTLED_SCANS").ok().as_deref());
+        data.force_gpu_culling(std::env::var("VETF_GPU_CULLING").ok().as_deref());
+        data
     }
 
-    /// A map's profile by its id (the level name), [`OFF`] for a map without one.
+    /// `VETF_GPU_CULLING=on` culls every map's kit on the GPU only, `off` on the CPU too (to compare); else as the data
+    /// says.
+    pub fn force_gpu_culling(&mut self, env: Option<&str>) {
+        let Some(on) = switch(env) else { return };
+        self.fallback.gpu_culling = on;
+        for p in self.maps.values_mut() {
+            p.gpu_culling = on;
+        }
+        info!(
+            "VETF_GPU_CULLING: the kit culled {} on every map",
+            if on { "on the GPU only" } else { "on the CPU too" }
+        );
+    }
+
+    /// `VETF_SETTLED_SCANS=off` turns the settled scans off on every map, `on` on every map (to compare); else as the
+    /// data says.
+    pub fn force_settled_scans(&mut self, env: Option<&str>) {
+        let Some(on) = switch(env) else { return };
+        self.fallback.settled_scans = on;
+        for p in self.maps.values_mut() {
+            p.settled_scans = on;
+        }
+        info!("VETF_SETTLED_SCANS: the settled scans {} on every map", if on { "on" } else { "off" });
+    }
+
+    /// `VETF_MAP_MERGE=on` switches every prepared merge on, `off` every one off (to compare); else as the data says.
+    pub fn force_merges(&mut self, env: Option<&str>) {
+        let Some(on) = switch(env) else { return };
+        for merge in self.maps.values_mut().filter_map(|m| m.merge.as_mut()) {
+            merge.enabled = on;
+        }
+        info!("VETF_MAP_MERGE: every prepared kit merge switched {}", if on { "on" } else { "off" });
+    }
+
+    /// A map's profile by its id (the level name), [`DEFAULT`] for a map without one.
     pub fn for_map(&self, map: &str) -> &MapPerf {
         let map = map.trim();
-        self.maps.iter().find(|(k, _)| k.eq_ignore_ascii_case(map)).map_or(&OFF, |(_, v)| v)
+        self.maps.iter().find(|(k, _)| k.eq_ignore_ascii_case(map)).map_or(&self.fallback, |(_, v)| v)
     }
 }
 
-/// The current level's profile ([`OFF`] without data or a level).
+/// An on/off environment switch: `on`, `1`, `true` / `off`, `0`, `false`; anything else is no switch.
+fn switch(env: Option<&str>) -> Option<bool> {
+    match env.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
+        Some("on" | "1" | "true") => Some(true),
+        Some("off" | "0" | "false") => Some(false),
+        _ => None,
+    }
+}
+
+/// The current level's profile ([`DEFAULT`] without data or a level).
 pub fn profile<'a>(data: Option<&'a MapPerfData>, level: Option<&CurrentLevel>) -> &'a MapPerf {
     match (data, level) {
         (Some(d), Some(l)) => d.for_map(&l.name),
-        _ => &OFF,
+        _ => &DEFAULT,
     }
 }
 
@@ -144,6 +232,27 @@ fn drop_kit_lights(
         if parents.iter_ancestors(light).any(|a| roots.contains(a)) {
             commands.entity(light).despawn();
         }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- GPU culling
+
+/// `gpu_culling`: a kit mesh that arrives is culled on the GPU only. Left as they are: meshes with a visibility range
+/// (their LOD fades are decided on the CPU), with no frustum culling at all, or already marked.
+fn gpu_cull_kit(
+    mut commands: Commands,
+    data: Option<Res<MapPerfData>>,
+    level: Option<Res<CurrentLevel>>,
+    added: Query<
+        Entity,
+        (Added<ShowhomeKitMesh>, Without<VisibilityRange>, Without<NoFrustumCulling>, Without<NoCpuCulling>),
+    >,
+) {
+    if added.is_empty() || !profile(data.as_deref(), level.as_deref()).gpu_culling {
+        return;
+    }
+    for entity in &added {
+        commands.entity(entity).try_insert(NoCpuCulling);
     }
 }
 
@@ -433,7 +542,7 @@ fn merge_kit(
     ),
 ) {
     let Some(level) = level else { return };
-    let settings = profile(data.as_deref(), Some(&level)).merge;
+    let settings = profile(data.as_deref(), Some(&level)).merges().copied();
     if merge.level.as_deref() != Some(level.name.as_str()) {
         merge.level = Some(level.name.clone());
         merge.state = match settings {

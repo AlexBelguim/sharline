@@ -305,6 +305,12 @@ fn linear_u8(c: [f32; 3]) -> [u8; 3] {
     c.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)
 }
 
+/// Whether the kit has every part the surfaces need, remembered until a kit mesh comes or goes (only that changes
+/// it). A map without houses or props (the fjord range) never has them: it was looked for in every kit mesh, three
+/// times, every frame of the match.
+#[derive(Default)]
+pub struct PartsSeen(Option<bool>);
+
 /// Gathers the kit's triangles once the houses, ground and props have spawned and settled, builds their BVH off
 /// the main thread, and picks it up when done.
 #[allow(clippy::type_complexity)]
@@ -314,7 +320,12 @@ pub fn build_kit_surfaces(
     meshes: Res<Assets<Mesh>>,
     parts: Query<(&ShowhomeKitMesh, &Mesh3d, &GlobalTransform, &GltfMaterialName)>,
     added: Query<(), Added<ShowhomeKitMesh>>,
+    mut removed: RemovedComponents<ShowhomeKitMesh>,
+    mut seen: Local<PartsSeen>,
 ) {
+    if !added.is_empty() || removed.read().count() > 0 {
+        seen.0 = None;
+    }
     let Some(level) = level.filter(|l| is_showhome(l)) else { return };
     let kit = &mut *kit;
     match &mut kit.build {
@@ -327,10 +338,12 @@ pub fn build_kit_surfaces(
         }
         Build::Waiting(quiet) => {
             *quiet = if added.is_empty() { *quiet + 1 } else { 0 };
+            if *quiet < SETTLE_FRAMES {
+                return;
+            }
             let needed = [ShowhomeKitPart::Houses, ShowhomeKitPart::Ground, ShowhomeKitPart::Props];
-            let spawned = needed.iter().all(|p| parts.iter().any(|(m, ..)| m.0 == *p));
-            let loaded = parts.iter().all(|(_, mesh, ..)| meshes.contains(&mesh.0));
-            if *quiet < SETTLE_FRAMES || !spawned || !loaded {
+            let spawned = *seen.0.get_or_insert_with(|| needed.iter().all(|p| parts.iter().any(|(m, ..)| m.0 == *p)));
+            if !spawned || !parts.iter().all(|(_, mesh, ..)| meshes.contains(&mesh.0)) {
                 return;
             }
             let Some(bounds) = level_bounds(&level.world, BOUNDS_MARGIN_M) else { return };

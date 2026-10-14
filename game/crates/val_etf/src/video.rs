@@ -1,7 +1,7 @@
 //! The VIDEO settings put to work (hub spec 10): window mode and resolution, V-sync, a frame limiter,
 //! brightness, anti-aliasing, shadows, bloom, the cheap screen effects (contact shadows, motion blur,
-//! vignette), the map's parallax surface depth (by quality preset) and the performance overlay. Every change
-//! applies at once.
+//! vignette), the map's parallax surface depth (by quality preset) and the performance overlay (its '+ CPU/GPU'
+//! level turns on `frame_stats`' clocks). Every change applies at once.
 //!
 //! Not applied: render scale (it needs a render-to-texture 3D camera), stylized outlines and particles (the
 //! blockout renderer has neither) and SSR (Bevy's only works with deferred rendering).
@@ -11,6 +11,7 @@
 //! `--demo-ui overlay`), so screenshots compare cleanly with the mockups.
 
 use crate::config::{Cli, CurrentLevel};
+use crate::frame_stats::{self, MainSums, StatsShared};
 use crate::map_materials::SurfaceDepthLevel;
 use crate::render::ViewCamera;
 use crate::render::interior::{InteriorData, SunShadows};
@@ -407,8 +408,8 @@ struct OverlayRoot;
 #[derive(Component)]
 struct OverlayText;
 
-/// The performance overlay's line: frames per second and frame time, plus the ping with '+ NETWORK' (the
-/// host's own player has none: it plays on the host).
+/// The performance overlay's line: frames per second and frame time, plus the ping with '+ NETWORK' and
+/// '+ CPU/GPU' (the host's own player has none: it plays on the host).
 pub fn overlay_line(overlay: Overlay, fps: Option<f64>, frame_ms: Option<f64>, ping: Option<(u16, bool)>) -> String {
     if overlay == Overlay::Off {
         return String::new();
@@ -417,7 +418,7 @@ pub fn overlay_line(overlay: Overlay, fps: Option<f64>, frame_ms: Option<f64>, p
         fps.map_or("— FPS".into(), |f| format!("{f:.0} FPS")),
         frame_ms.map_or("— MS".into(), |ms| format!("{ms:.1} MS")),
     ];
-    if overlay == Overlay::Network {
+    if overlay.shows_network() {
         parts.push(match ping {
             Some((_, true)) => "HOST".into(),
             Some((ms, false)) => format!("PING {ms} MS"),
@@ -452,11 +453,23 @@ fn update_overlay(
     mut root: Query<&mut Visibility, With<OverlayRoot>>,
     mut text: Query<&mut Text, With<OverlayText>>,
     mut next: Local<f32>,
+    stats: Option<Res<StatsShared>>,
+    mut sums: Option<ResMut<MainSums>>,
+    mut clocks_were: Local<Option<bool>>,
 ) {
     let demo_hides = cli.automated() && cli.demo_ui.as_deref() != Some("overlay");
     let on = settings.video.overlay != Overlay::Off && !demo_hides;
     for mut v in &mut root {
         v.set_if_neq(if on { Visibility::Inherited } else { Visibility::Hidden });
+    }
+    // '+ CPU/GPU' runs the frame clocks; any other level stops them. Only on a change, so a profile run can set the
+    // switch itself.
+    let clocks = on && settings.video.overlay == Overlay::Cpu;
+    if let Some(stats) = &stats
+        && *clocks_were != Some(clocks)
+    {
+        *clocks_were = Some(clocks);
+        stats.set(clocks);
     }
     if !on || time.elapsed_secs() < *next {
         return;
@@ -466,7 +479,12 @@ fn update_overlay(
     let ms = diagnostics.get(&FrameTimeDiagnosticsPlugin::FRAME_TIME).and_then(|d| d.smoothed());
     // Player id 0 is the host's own player.
     let ping = me.iter().next().map(|(n, id)| (n.ping_ms, id.0 == 0));
-    let line = overlay_line(settings.video.overlay, fps, ms, ping);
+    let mut line = overlay_line(settings.video.overlay, fps, ms, ping);
+    if clocks && let (Some(stats), Some(sums)) = (&stats, &mut sums) {
+        let breakdown = frame_stats::take_breakdown(sums, stats);
+        line.push('\n');
+        line.push_str(&frame_stats::overlay_lines(breakdown.as_ref()));
+    }
     for mut t in &mut text {
         if t.0 != line {
             t.0.clone_from(&line);
@@ -605,5 +623,7 @@ mod tests {
         );
         assert_eq!(overlay_line(Overlay::Network, None, None, Some((0, true))), "— FPS  ·  — MS  ·  HOST");
         assert_eq!(overlay_line(Overlay::Network, Some(60.0), Some(16.7), None), "60 FPS  ·  16.7 MS  ·  OFFLINE");
+        // '+ CPU/GPU' keeps the network part (its CPU/GPU lines come from `frame_stats::overlay_lines`).
+        assert_eq!(overlay_line(Overlay::Cpu, Some(300.0), Some(3.33), Some((0, true))), "300 FPS  ·  3.3 MS  ·  HOST");
     }
 }

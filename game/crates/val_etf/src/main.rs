@@ -23,6 +23,7 @@ mod extraction;
 mod first_run;
 mod fjord;
 mod foliage;
+mod frame_stats;
 mod frames;
 mod hub;
 mod hud;
@@ -38,6 +39,7 @@ mod map_perf;
 mod menu;
 mod minimap;
 mod net;
+mod new_names;
 mod perf_probe;
 mod radial;
 mod range;
@@ -253,6 +255,10 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     app.add_systems(Update, place_window);
     // Frame statistics for measuring changes; nothing of it is added unless VETF_PERF=1 (perf_probe.rs).
     app.add_plugins(perf_probe::PerfProbePlugin);
+    // The overlay's '+ CPU/GPU' clocks: what limits the frame (frame_stats.rs); nothing runs while it is off.
+    app.add_plugins(frame_stats::FrameStatsPlugin);
+    // The systems that tag newly named nodes run only when a name was added (new_names.rs).
+    app.add_plugins(new_names::NewNamesPlugin);
     app.add_systems(Startup, || info!("assets from {}", config::assets_root().display()));
     // First launch on this machine: ask for a callsign over the main menu.
     app.add_plugins(first_run::FirstRunPlugin);
