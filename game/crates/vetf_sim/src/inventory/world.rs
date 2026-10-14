@@ -184,7 +184,7 @@ pub fn items_of(rolled: &[Rolled], data: &GameData, uids: &mut UidGen, rng: &mut
         let def = match &r.item {
             LootItem::Heal(id) => ItemDef::Heal(id.clone()),
             LootItem::Weapon(id) => ItemDef::Gun(id.clone()),
-            LootItem::Armor(id) => ItemDef::Halo(id.clone()),
+            LootItem::Core => ItemDef::Core,
             LootItem::Part(id) => match data.attachment(id) {
                 Some(a) if a.cat == AttachmentCategory::Mag => ItemDef::Mag(id.clone()),
                 Some(_) => ItemDef::Part(id.clone()),

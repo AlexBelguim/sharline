@@ -5,7 +5,7 @@
 //   table's entries whose `tier` is at or below its own, weighted by `weight`, `rolls[its tier]` times; `count` is
 //   (min, max) in one stack. `always` is in the container every raid, before the rolls.
 // - Items come from the game's own lists: Heal (items.ron), Weapon (weapons.ron, never one that is out of the game),
-//   Armor (an armor.ron halo), Part (attachments.ron; a magazine part is a magazine item), Ammo(weapon class, type,
+//   Core (HALO CORES, DIRECTION_LOG 41; count: how many), Part (attachments.ron; a magazine part is a magazine item), Ammo(weapon class, type,
 //   tier) as a loadout picks rounds (ammo.ron), Throwable (throwables.ron), Rig and Bag (inventory.ron) and Key (below).
 //   The game refuses anything else.
 // - In a looting match the rolls become inventory items (vetf_sim inventory/world.rs): in the spot's container (rolled
@@ -77,7 +77,7 @@
                 (item: Ammo(hand_cannon, ArmorPiercing, 2), tier: L3, weight: 3, count: (7, 14)),
                 (item: Part("optic_holo"), tier: L3, weight: 2),
                 (item: Heal("trauma_kit"), tier: L3, weight: 2),
-                (item: Armor("arm_mender_scout"), tier: L3, weight: 1),
+                (item: Core, tier: L3, weight: 1, count: (2, 4)),
             ],
         ),
         // The control room's server racks.
@@ -101,7 +101,7 @@
                 (item: Part("optic_3x"), tier: L3, weight: 2),
                 (item: Part("supp_9mm"), tier: L3, weight: 2),
                 (item: Throwable(Grenade), tier: L3, weight: 2),
-                (item: Armor("arm_volt_line"), tier: L3, weight: 1),
+                (item: Core, tier: L3, weight: 1, count: (2, 4)),
                 (item: Heal("trauma_kit"), tier: L3, weight: 2),
             ],
         ),
@@ -171,7 +171,7 @@
                 (item: Weapon("fp57_wren"), tier: L2, weight: 2),
                 (item: Ammo(shotgun, Standard, 1), tier: L2, weight: 2, count: (6, 14)),
                 (item: Part("optic_pistol_dot"), tier: L2, weight: 2),
-                (item: Armor("arm_phase_runner"), tier: L2, weight: 1),
+                (item: Core, tier: L2, weight: 1, count: (1, 2)),
             ],
         ),
         // The hoarder's and the collector's units: cases, crates and safes.
@@ -185,7 +185,7 @@
                 (item: Part("supp_556"), tier: L4, weight: 1),
                 (item: Weapon("hc50_mastiff"), tier: L3, weight: 2),
                 (item: Throwable(Grenade), tier: L3, weight: 2),
-                (item: Armor("arm_mender_scout"), tier: L3, weight: 1),
+                (item: Core, tier: L3, weight: 1, count: (2, 4)),
                 (item: Heal("trauma_kit"), tier: L3, weight: 2),
             ],
         ),
@@ -261,9 +261,7 @@
                 (item: Part("optic_4x"), tier: L4, weight: 2),
                 (item: Part("optic_sniper"), tier: L4, weight: 1),
                 (item: Part("supp_556"), tier: L4, weight: 2),
-                (item: Armor("arm_bulwark_assault"), tier: L4, weight: 2),
-                (item: Armor("arm_bulwark_vanguard"), tier: L4, weight: 1),
-                (item: Armor("arm_bulwark_jugg"), tier: L4, weight: 1),
+                (item: Core, tier: L4, weight: 4, count: (3, 8)),
                 (item: Heal("halo_cell"), tier: L4, weight: 2),
                 (item: Throwable(Gas), tier: L4, weight: 1),
             ],
@@ -347,7 +345,7 @@
                 (item: Weapon("fp57_wren"), tier: L2, weight: 2),
                 (item: Part("optic_reddot"), tier: L2, weight: 2),
                 (item: Part("mag_30"), tier: L2, weight: 2),
-                (item: Armor("arm_phase_runner"), tier: L2, weight: 1),
+                (item: Core, tier: L2, weight: 1, count: (1, 2)),
             ],
         ),
     ],

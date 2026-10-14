@@ -16,7 +16,7 @@ use vetf_net::*;
 use vetf_sim::GameData;
 use vetf_sim::Zone;
 use vetf_sim::combat::{HaloState, Health, PelletLanded, resolve_pellets};
-use vetf_sim::data::{Core, Ruleset, Variant};
+use vetf_sim::data::{Ruleset, Variant};
 use vetf_sim::gear::{gear_budget, loadout_cost};
 use vetf_sim::hitbox::{FiredShot, Pose, PoseHistory, Verdict, validate_claim, validate_pellets};
 use vetf_sim::input::view_dir;
@@ -496,7 +496,7 @@ pub fn default_choice(data: &GameData) -> LoadoutChoice {
         weapon: d.primary.clone(),
         mags: d.mags.clone(),
         attachments: d.attachments.clone(),
-        halo: crate::config::halo_from_armor(&d.armor, data),
+        halo: crate::config::halo_from_armor(None, data),
         agent: crate::config::DEFAULT_AGENT.into(),
         primary2: None,
         sidearm: d.sidearm.as_deref().map(GunChoice::new),
@@ -648,7 +648,7 @@ fn build_loadout(
     if choice.mags.is_empty() || choice.mags.len() > MAX_MAGS {
         return Err(LoadoutError::MagCount);
     }
-    if !choice.halo.within_caps(data.armor.loadout_tier_caps) {
+    if !choice.halo.within_caps(data.armor.loadout_tier_caps, &data.armor) {
         return Err(LoadoutError::TierCap);
     }
     // The frame: an offered one (empty: a loadout from before frames, the default).
@@ -838,16 +838,16 @@ pub(crate) fn equip(data: &GameData, l: Loadout, mode: MatchMode, gear: Gear) {
     *lo = PlayerLoadout(l);
 }
 
-/// A loadout in a few words for the log: `sk9_skink skink_mag_60 · T3 MENDER (H3 T3 A1 L1) · AP II x6`, or
-/// `... · H2 T3 A1 L0 MENDER · ...` for a halo that is no deathmatch armor tier (the gun range).
+/// A loadout in a few words for the log: `sk9_skink skink_mag_60 · T3 HALO (H3 T3 A1 L1) · AP II x6`, or
+/// `... · H2 T3 A1 L0 HALO · ...` for a halo that is no deathmatch armor tier.
 fn loadout_words(data: &GameData, l: &Loadout) -> String {
     let t = l.halo.tiers;
-    let core = l.halo.core.map_or("NO HALO", |c| c.label());
     let arcs = format!("H{} T{} A{} L{}", t.head, t.torso, t.arms, t.legs);
     let halo = match data.rules.deathmatch_loadout.tier_of(t) {
         Some(0) => "NO HALO".into(),
-        Some(tier) => format!("T{tier} {core} ({arcs})"),
-        None => format!("{arcs} {core}"),
+        Some(tier) => format!("T{tier} HALO ({arcs})"),
+        None if t.iter().all(|(_, x)| *x == 0) => "NO HALO".into(),
+        None => format!("{arcs} HALO"),
     };
     let ammo: Vec<String> =
         l.weapon.mags.iter().map(|m| data.ammo.long_name(m.choice).unwrap_or_else(|| "?".into())).collect();
@@ -1761,7 +1761,7 @@ pub(crate) fn resolve_claims(
             continue;
         };
         let Some((victim_e, ..)) = players.iter().find(|(_, id, ..)| id.0 == p.claim.victim) else { continue };
-        let Ok((_, _, vinfo, vloadout, mut vitals, vmove, mut vsp)) = players.get_mut(victim_e) else { continue };
+        let Ok((_, _, vinfo, vloadout, mut vitals, _, mut vsp)) = players.get_mut(victim_e) else { continue };
         if victim_e == shooter.entity
             || vitals.health.dead
             || vitals.protected_s > 0.0
@@ -1857,10 +1857,9 @@ pub(crate) fn resolve_claims(
         vitals.wounds.sync(&mut health, &rules);
         vitals.halo = halo;
         vitals.health = health;
-        if report.to_hp > 0.0 && halo_spec.core != Some(Core::Phase) {
+        if report.to_hp > 0.0 {
             vitals.wounds.tag_slow_s = data.combat.wounded.tag_slow_s;
         }
-        let victim_pos = vmove.0.pos;
         let victim_link = vsp.link;
         let kind = if report.killed {
             HitKind::Kill
@@ -1891,16 +1890,6 @@ pub(crate) fn resolve_claims(
                 zone: Some(zone),
                 cause: DeathCause::Shot,
             });
-        }
-        // Volt core: a breaking arc shocks the victim's enemies nearby (in free-for-all: everyone else).
-        if report.shield_broke && halo_spec.core == Some(Core::Volt) {
-            let pulse = &data.combat.volt_pulse;
-            let victim_team = vinfo.team;
-            for (e, _, info, _, mut v, m, _) in &mut players {
-                if e != victim_e && hostile(info.team, victim_team) && m.0.pos.distance(victim_pos) <= pulse.radius_m {
-                    v.wounds.volt_slow_s = pulse.duration_s;
-                }
-            }
         }
         if let Ok((.., v, _, mut ssp)) = players.get_mut(shooter.entity) {
             // Each bullet and pellet lands once: a second claim of it is refused.
@@ -3858,9 +3847,9 @@ mod tests {
         super::loadout_from_choice(d, c, MatchMode::Tdm)
     }
 
-    /// A preset's halo, capped like the Loadout screen and the command line do.
+    /// A former preset's halo (whole tiers of cores), capped like the Loadout screen and the command line do.
     fn halo(d: &GameData, armor: &str) -> HaloChoice {
-        HaloChoice::from_preset(d.armor.preset(armor).unwrap()).capped(d.armor.loadout_tier_caps)
+        crate::config::halo_from_armor(Some(armor), d)
     }
 
     #[test]
@@ -3901,7 +3890,7 @@ mod tests {
             weapon: weapon.into(),
             mags: vec![ammo; kit.mags as usize],
             attachments: parts.iter().map(|p| p.to_string()).collect(),
-            halo: HaloChoice::of_tier(kit, armor),
+            halo: HaloChoice::of_tier(kit, armor, &d.armor),
             agent: String::new(),
             primary2: None,
             sidearm: None,
@@ -3917,10 +3906,7 @@ mod tests {
         assert_eq!(l.halo.tiers.legs, d.armor.loadout_tier_caps.legs);
         assert_eq!(l.halo.tiers.torso, 4);
         // the uncapped rare-loot halo is refused, not silently capped, in every mode
-        let raw = LoadoutChoice {
-            halo: HaloChoice::from_preset(d.armor.preset("arm_bulwark_jugg").unwrap()),
-            ..capped.clone()
-        };
+        let raw = LoadoutChoice { halo: HaloChoice::new(d.armor.sockets), ..capped.clone() };
         for mode in MatchMode::ALL {
             assert_eq!(super::loadout_from_choice(&d, &raw, mode).err(), Some(LoadoutError::TierCap), "{mode:?}");
         }
@@ -3934,15 +3920,14 @@ mod tests {
         let d = GameData::embedded();
         let kit = d.rules.fixed_loadout(MatchMode::Range).unwrap();
         let mut c = choice("ar7_mako", AmmoChoice::STANDARD, "arm_none");
-        c.halo = HaloChoice { core: Core::Volt, tiers: ZoneTable { head: 1, torso: 3, arms: 0, legs: 2 } };
+        c.halo = HaloChoice::new(ZoneTable { head: 2, torso: 6, arms: 0, legs: 2 });
         let l = super::loadout_from_choice(&d, &c, MatchMode::Range).unwrap();
-        let tier = kit.tier_for(c.halo.tiers);
+        let tier = kit.tier_for(c.halo.tiers(&d.armor));
         assert_eq!(l.halo.tiers, kit.armor_tier(tier).unwrap().tiers, "the armor tier its arcs make (T{tier})");
-        assert_eq!(l.halo.core, Some(Core::Mender), "the one halo core");
         assert_eq!(l.weapon.mags.len(), kit.mags as usize);
-        c.halo.tiers = ZoneTable::splat(0);
+        c.halo = HaloChoice::default();
         let l = super::loadout_from_choice(&d, &c, MatchMode::Range).unwrap();
-        assert_eq!((l.halo.core, l.weight), (None, vetf_sim::data::WeightClass::None));
+        assert_eq!((l.halo.cores, l.weight), (ZoneTable::splat(0), vetf_sim::data::WeightClass::None));
         let ap3 = AmmoChoice { kind: vetf_sim::data::AmmoKind::ArmorPiercing, tier: 3 };
         let rich = picks("ar7_mako", 4, ap3, &["mag_drum60"]);
         assert!(super::loadout_from_choice(&d, &rich, MatchMode::Tdm).is_err(), "over the deathmatch points");
@@ -3965,14 +3950,14 @@ mod tests {
                 let c = picks("ar7_mako", tier, AmmoChoice::STANDARD, &[]);
                 let l = super::loadout_from_choice(&d, &c, mode).unwrap();
                 assert_eq!((l.halo.tiers, l.weight), (arcs, weight), "{mode:?} T{tier}");
-                assert_eq!(l.halo.core, Some(Core::Mender), "{mode:?} T{tier}: the one halo");
+                assert_eq!(l.halo.cores, d.armor.cores_for_tiers(&arcs), "{mode:?} T{tier}: whole tiers of cores");
                 assert_eq!(l.weapon.mags.len(), 6, "six magazines");
             }
             // NO HALO (DIRECTION_LOG 18): the host takes it, and the player wears nothing (no halo to draw,
             // no shield, the lightest weight class)
             let l = super::loadout_from_choice(&d, &picks("ar7_mako", 0, AmmoChoice::STANDARD, &[]), mode).unwrap();
             assert_eq!(l.halo.tiers, ZoneTable::splat(0), "{mode:?} NO HALO");
-            assert_eq!((l.halo.core, l.weight), (None, vetf_sim::data::WeightClass::None), "{mode:?} NO HALO");
+            assert_eq!((l.halo.cores, l.weight), (ZoneTable::splat(0), vetf_sim::data::WeightClass::None), "{mode:?}");
             let std = d.ammo.long_name(AmmoChoice::STANDARD).unwrap();
             assert_eq!(super::loadout_words(&d, &l), format!("ar7_mako mag_30 · NO HALO · {std} x6"));
         }
@@ -3993,7 +3978,7 @@ mod tests {
         assert_eq!(loadout_from_choice(&d, &c).err(), Some(LoadoutError::Attachment), "the front shield is gone");
         // Tiered parts pay their points: a full T3 Mako with T4 armour is over the total.
         c.attachments = vec!["stock_tube_t3".into(), "grip_t3".into(), "comp_556_t3".into()];
-        c.halo = HaloChoice::of_tier(&d.rules.deathmatch_loadout, 4);
+        c.halo = HaloChoice::of_tier(&d.rules.deathmatch_loadout, 4, &d.armor);
         let tdm = super::loadout_from_choice(&d, &c, MatchMode::Tdm);
         assert_eq!(tdm.err(), Some(LoadoutError::OverBudget { cost: 11, budget: 8 }));
         c.attachments = vec!["bipod".into()];
@@ -4096,7 +4081,7 @@ mod tests {
         // 8); on the claw only the armour counts.
         let mut c = choice("ar7_mako", AmmoChoice::STANDARD, "arm_none");
         c.attachments = vec!["stock_tube_t3".into(), "grip_t3".into(), "comp_556_t3".into()];
-        c.halo = HaloChoice::of_tier(&d.rules.deathmatch_loadout, 4);
+        c.halo = HaloChoice::of_tier(&d.rules.deathmatch_loadout, 4, &d.armor);
         let over = super::loadout_from_choice(&d, &c, MatchMode::Tdm).err();
         assert_eq!(over, Some(LoadoutError::OverBudget { cost: 11, budget: 8 }));
         c.frame = "scrap_claw".into();
@@ -4368,14 +4353,13 @@ mod tests {
         let ap2 = AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 2 };
         let rip3 = AmmoChoice { kind: AmmoKind::Rip, tier: 3 };
         let mut rich = mags("sk9_skink", &[ap2, AmmoChoice::STANDARD, rip3, ap2], "arm_none");
-        rich.halo = HaloChoice { core: Core::Phase, tiers: ZoneTable { head: 2, torso: 2, arms: 0, legs: 0 } };
+        rich.halo = HaloChoice::new(ZoneTable { head: 4, torso: 4, arms: 0, legs: 0 });
         // Every mode: the gun range takes the deathmatch picks too (user, 2026-10-12).
         for mode in MatchMode::ALL {
             let kit = d.rules.fixed_loadout(mode).unwrap();
             let l = super::loadout_from_choice(&d, &rich, mode).unwrap();
             assert_eq!(l.weapon.mags.len(), kit.mags as usize, "{mode:?}: six magazines");
             assert!(l.weapon.mags.iter().all(|m| m.choice == ap2), "{mode:?}: slot 1's ammo everywhere");
-            assert_eq!(l.halo.core, Some(kit.halo_core), "{mode:?}: no Phase core (immune to slows)");
             assert_eq!(l.halo.tiers, kit.armor[1].tiers, "{mode:?}: H2 T2 is armor T2");
             // no magazine at all, or seven: refused, as everywhere
             for odd in [vec![], vec![AmmoChoice::STANDARD; 7]] {

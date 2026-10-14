@@ -27,7 +27,7 @@ use lightyear::prelude::Controlled;
 use vetf_net::{MatchState, Vitals};
 use vetf_sim::GameData;
 use vetf_sim::Zone;
-use vetf_sim::data::{AmmoChoice, AmmoKind, AttachmentCategory, Core, WeightClass};
+use vetf_sim::data::{AmmoChoice, AmmoKind, AttachmentCategory};
 use vetf_sim::weapon::MAX_MAGS;
 
 /// Sections of the page; each rebuilds on its own.
@@ -1318,65 +1318,16 @@ impl View<'_> {
         let caps = self.data.armor.loadout_tier_caps;
         let halo = d.halo;
         let armor = self.data.armor.resolve_halo(&halo);
-        let top_tier = halo.tier_range().map_or(2, |(_, hi)| hi);
+        let tiers = armor.tiers;
+        let top_tier = halo.tier_range(&self.data.armor).map_or(2, |(_, hi)| hi);
         let accent = tier_color(top_tier);
         // header
-        p.spawn(col_header(f, "HALO", "ANY FRAME CAN WEAR IT", TextRole::H2, 10.0));
-        // cores
-        p.spawn(Node { column_gap: px(6), ..default() }).with_children(|row| {
-            for core in [Core::Bulwark, Core::Mender, Core::Volt, Core::Phase] {
-                let on = core == halo.core;
-                let looks = Looks::new(
-                    Look::new(W03, white_on(0.16, 0.03), TEXT_MID),
-                    Look::new(W03, white_on(0.32, 0.03), TEXT_MID),
-                    Look::new(translucent(accent, 0.08), accent, TEXT_HI),
-                );
-                row.spawn((
-                    Button,
-                    Act::Core(core),
-                    Focusable,
-                    Node {
-                        flex_grow: 1.0,
-                        flex_basis: px(0),
-                        height: px(128),
-                        flex_direction: FlexDirection::Column,
-                        align_items: AlignItems::Center,
-                        justify_content: JustifyContent::Center,
-                        row_gap: px(2),
-                        border: UiRect::all(px(1)),
-                        ..default()
-                    },
-                    BackgroundColor(if on { looks.on.bg } else { looks.idle.bg }),
-                    BorderColor::all(if on { looks.on.border } else { looks.idle.border }),
-                    looks,
-                    Active(on),
-                ))
-                .with_children(|c| {
-                    let look = HaloLook {
-                        core,
-                        tiers: vetf_sim::ZoneTable::splat(top_tier),
-                        colors: vetf_sim::ZoneTable::splat(accent),
-                        weight: WeightClass::Light,
-                        cells: 1,
-                        accent,
-                        centre: Centre::Nothing,
-                        letters: true,
-                        selected: None,
-                    };
-                    spawn_halo(c, self.halo, f, &look, 62.0);
-                    c.spawn((f.role(TextRole::CoreName, core.label()), Ink));
-                    let blurb = self.data.armor.core_blurbs.get(&core).cloned().unwrap_or_default();
-                    c.spawn((
-                        f.role(TextRole::CoreDesc, blurb),
-                        TextLayout::justify(Justify::Center),
-                        Node { padding: UiRect::horizontal(px(6)), ..default() },
-                    ));
-                });
-            }
-        });
-        // tier row
+        p.spawn(col_header(f, "HALO", "HALO CORES PER BODY PART", TextRole::H2, 10.0));
+        // cores row: the picked part's HALO CORES (DIRECTION_LOG 41), each button its count, coloured by the tier it
+        // makes
         let arc = self.st.arc;
         let arc_cap = caps[arc];
+        let max = d.max_cores(arc, caps);
         let cap_note = if arc_cap < 4 {
             format!("{} CAP T{arc_cap} · HIGHER IS RARE LOOT", arc.label())
         } else {
@@ -1384,24 +1335,26 @@ impl View<'_> {
         };
         p.spawn((
             Node { margin: UiRect::top(px(14)), ..col_header_node(0.0) },
-            children![f.role(TextRole::Lbl, format!("TIER · {}", arc.label())), f.role(TextRole::Micro, cap_note)],
+            children![f.role(TextRole::Lbl, format!("CORES · {}", arc.label())), f.role(TextRole::Micro, cap_note)],
         ));
         p.spawn(Node { margin: UiRect::top(px(8)), column_gap: px(6), ..default() }).with_children(|row| {
-            for t in 1..=4u8 {
+            for n in 1..=max {
+                let t = d.core_rules.tier_of(arc, n);
                 let c = tier_color(t);
-                let on = halo.tiers[arc] == t;
+                let on = halo.cores[arc] == n;
                 let looks = tier_looks(c);
                 let mut b = row.spawn((
                     Button,
-                    Act::Tier(t),
+                    Act::Cores(n),
                     Focusable,
                     Node {
                         flex_grow: 1.0,
                         flex_basis: px(0),
                         height: px(46),
-                        column_gap: px(8),
+                        column_gap: px(4),
                         align_items: AlignItems::Center,
                         justify_content: JustifyContent::Center,
+                        flex_direction: FlexDirection::Column,
                         border: UiRect::all(px(if on { 2.0 } else { 1.0 })),
                         ..default()
                     },
@@ -1411,23 +1364,9 @@ impl View<'_> {
                     Active(on),
                 ));
                 b.with_children(|b| {
-                    b.spawn((
-                        Node { width: px(14), height: px(14), ..default() },
-                        BackgroundColor(c),
-                        UiTransform::from_rotation(Rot2::degrees(45.0)),
-                        BoxShadow(vec![ShadowStyle {
-                            color: translucent(c, 0.55),
-                            x_offset: px(0),
-                            y_offset: px(0),
-                            spread_radius: px(0),
-                            blur_radius: px(5),
-                        }]),
-                    ));
-                    b.spawn(f.role_color(TextRole::TierBox, format!("T{t}"), c));
+                    b.spawn(f.role_color(TextRole::TierBox, format!("{n}"), c));
+                    b.spawn(f.role_color(TextRole::Micro, format!("T{t}"), c));
                 });
-                if t > arc_cap {
-                    b.insert(Disabled);
-                }
             }
         });
         // coverage
@@ -1442,15 +1381,14 @@ impl View<'_> {
         })
         .with_children(|cov| {
             cov.spawn(Node { justify_content: JustifyContent::Center, ..default() }).with_children(|w| {
-                let (sub, sub_tier) = match halo.tier_range() {
-                    Some((lo, hi)) if lo == hi => (format!("T{hi} {}", halo.core.label()), hi),
-                    Some((_, hi)) => (halo.core.label().to_string(), hi),
+                let (sub, sub_tier) = match halo.tier_range(&self.data.armor) {
+                    Some((lo, hi)) if lo == hi => (format!("T{hi} HALO"), hi),
+                    Some((_, hi)) => ("HALO".to_string(), hi),
                     None => ("NO HALO".into(), 0),
                 };
                 let look = HaloLook {
-                    core: halo.core,
-                    tiers: halo.tiers,
-                    colors: halo.tiers.map(|_, t| tier_color(*t)),
+                    tiers,
+                    colors: tiers.map(|_, t| tier_color(*t)),
                     weight: armor.weight_class,
                     cells: armor.power_cells,
                     accent,
@@ -1473,7 +1411,7 @@ impl View<'_> {
             })
             .with_children(|tiles| {
                 for z in Zone::ALL {
-                    let t = halo.tiers[z];
+                    let t = tiers[z];
                     let c = tier_color(t);
                     let covered = t > 0;
                     let selected = z == arc;
@@ -1543,21 +1481,16 @@ impl View<'_> {
                 }
             });
         });
-        self.result(p, &halo, &armor);
+        self.result(p, &armor);
         // What others see (the HALO port shows the weight class): the always-on layer in one line.
-        let see = text::what_others_see(self.ui, &halo, &armor);
+        let see = text::what_others_see(self.ui, &armor);
         p.spawn((
             f.role(TextRole::Micro, format!("OTHERS ALWAYS SEE: {}", see[0].to_uppercase())),
             Node { margin: UiRect::top(px(8)), ..default() },
         ));
     }
 
-    pub(super) fn result(
-        &self,
-        p: &mut ChildSpawnerCommands,
-        halo: &vetf_sim::gear::HaloChoice,
-        armor: &vetf_sim::data::ArmorStats,
-    ) {
+    pub(super) fn result(&self, p: &mut ChildSpawnerCommands, armor: &vetf_sim::data::ArmorStats) {
         let f = self.fonts;
         let d = &self.edit.draft;
         let gear = d.gear(self.data);
@@ -1573,8 +1506,8 @@ impl View<'_> {
         .with_children(|r| {
             // The deathmatch layout names the armor tier: `T3 · H3 T3 A1 L1`.
             let header = match d.armor_tier() {
-                Some(t) => format!("{} · {}", text::armor_pick(t), text::armor_pick_arcs(&halo.tiers)),
-                None => text::result_header(halo),
+                Some(t) => format!("{} · {}", text::armor_pick(t), text::armor_pick_arcs(&armor.tiers)),
+                None => text::result_header(&armor.tiers),
             };
             r.spawn(col_header(f, "RESULT", &header, TextRole::H2Small, 0.0));
             r.spawn(Node { margin: UiRect::top(px(8)), column_gap: px(4), ..default() }).with_children(|w| {

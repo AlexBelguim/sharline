@@ -141,12 +141,16 @@ pub fn clean_name(s: &str) -> String {
 pub fn default_presets(data: &GameData, agent: &str) -> Vec<Preset> {
     let d = &data.rules.default_loadout;
     let caps = data.armor.loadout_tier_caps;
-    let halo_of = |id: &str| data.armor.preset(id).map(HaloChoice::from_preset).unwrap_or_default().capped(caps);
+    // A former preset's arcs in whole tiers of HALO CORES (DIRECTION_LOG 41), within the caps.
+    let halo_of = |id: &str| {
+        HaloChoice::of_tiers(vetf_sim::data::legacy::tiers(id).unwrap_or_default(), &data.armor)
+            .capped(caps, &data.armor)
+    };
     let rifle = LoadoutChoice {
         weapon: d.primary.clone(),
         mags: d.mags.clone(),
         attachments: d.attachments.clone(),
-        halo: halo_of(&d.armor),
+        halo: HaloChoice::new(d.halo).capped(caps, &data.armor),
         agent: agent.into(),
         primary2: None,
         // The default sidearm with its default parts (as the Loadout screen opens and saves it).
@@ -186,10 +190,11 @@ mod tests {
         assert_eq!(p.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["RIFLE", "LONG", "MEDIC"]);
         assert_eq!(p[1].loadout.weapon, "vk50_warden");
         assert!(p[1].loadout.attachments.contains(&"optic_sniper".to_string()));
-        assert_eq!(p[2].loadout.halo.score(), 6, "Mender Medic: H1 T3 A1 L1");
+        assert_eq!(p[2].loadout.halo.score(&d.armor), 6, "MEDIC: H1 T3 A1 L1");
+        assert_eq!(p[2].loadout.halo.cores, vetf_sim::ZoneTable { head: 2, torso: 6, arms: 1, legs: 1 });
         for preset in &p {
             let c = &preset.loadout;
-            assert!(c.halo.within_caps(d.armor.loadout_tier_caps));
+            assert!(c.halo.within_caps(d.armor.loadout_tier_caps, &d.armor));
             // each is a valid pick in team deathmatch and free-for-all: RIFLE and LONG T2, MEDIC T3
             for mode in [vetf_net::MatchMode::Tdm, vetf_net::MatchMode::Ffa] {
                 let s = crate::loadout::summary(c, &d, mode);
@@ -268,14 +273,16 @@ mod tests {
     #[test]
     fn an_older_file_still_loads_and_opens_as_the_new_picks() {
         use crate::loadout::model::Draft;
-        use vetf_sim::data::{AmmoChoice, AmmoKind, Core};
+        use vetf_sim::data::{AmmoChoice, AmmoKind};
         let d = GameData::embedded();
         let mut f = LoadoutsFile::parse(OLD_FILE);
         f.repair(&d, "kestrel");
         assert_eq!(f.presets.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["RIFLE", "VOLT AP", "MEDIC"]);
         assert_eq!(f.active, 1);
         let volt = &f.presets[1].loadout;
-        assert_eq!((volt.mags.len(), volt.halo.core), (6, Core::Volt), "saved as built");
+        // the old Volt core's halo H1 T3 A1 L1 reads as whole tiers of cores (DIRECTION_LOG 41)
+        assert_eq!(volt.mags.len(), 6, "saved as built");
+        assert_eq!(volt.halo.cores, vetf_sim::ZoneTable { head: 2, torso: 6, arms: 1, legs: 1 });
         // ...but on the Mako with its default parts: the SK-9 Skink is out for now.
         assert_eq!(volt.weapon, "ar7_mako");
         assert_eq!(volt.attachments, d.rules.default_loadout.attachments);
@@ -286,7 +293,6 @@ mod tests {
             let budget = Some(d.rules.deathmatch(mode).gear_budget);
             let dr = Draft::from_choice(volt, &f.attachments, &d, kit.clone());
             assert_eq!(dr.mags, vec![ap2; 6], "{mode:?}: slot 1's AP II in all six");
-            assert_eq!(dr.halo.core, kit.unwrap().halo_core, "{mode:?}: the one halo");
             assert_eq!(dr.armor_tier(), Some(3), "{mode:?}: H1 T3 A1 L1 is T3");
             assert_eq!(dr.mag_type(&d).map(|m| m.id.as_str()), Some("mag_30"), "the Mako's standard magazine");
             assert_eq!(dr.weapon, "ar7_mako");

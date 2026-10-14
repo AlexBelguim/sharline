@@ -562,28 +562,6 @@ impl WeightClass {
     }
 }
 
-/// Halo core type: decides capacity, regen and the status effect.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-pub enum Core {
-    Bulwark,
-    Volt,
-    Mender,
-    Phase,
-}
-
-impl Core {
-    pub const ALL: [Core; 4] = [Core::Bulwark, Core::Volt, Core::Mender, Core::Phase];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Core::Bulwark => "BULWARK",
-            Core::Volt => "VOLT",
-            Core::Mender => "MENDER",
-            Core::Phase => "PHASE",
-        }
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct WeightEffects {
     #[serde(rename = "move")]
@@ -603,43 +581,70 @@ pub struct RegenSpec {
     pub rate_per_s: f32,
 }
 
+/// The halo (DIRECTION_LOG 41): one kind of halo, four body parts (HEAD, TORSO, ARMS, LEGS), each with core sockets.
+/// Every HALO CORE socketed in a part adds shield capacity to it, and every `cores_per_tier` cores raise its tier by one
+/// (tiers stay I-IV for penetration, the tier colours and the weight class). One regen rule for every halo.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArmorFile {
     pub zone_hp: ZoneTable<f32>,
     pub weight_effects: BTreeMap<WeightClass, WeightEffects>,
-    /// Capacity of one arc per core, indexed by tier 1..4.
-    pub capacity: BTreeMap<Core, Vec<f32>>,
-    /// Each arc's share of the core capacity.
+    /// Shield capacity of one arc at tier 1..4 (a part with whole tiers of cores); scaled per part by
+    /// `zone_capacity_share`. A core between tiers adds its share of the next step.
+    pub capacity: Vec<f32>,
+    /// Each arc's share of the capacity.
     pub zone_capacity_share: ZoneTable<f32>,
-    pub regen: BTreeMap<Core, RegenSpec>,
+    /// The one regen rule: any hit pauses regen on every arc, a broken arc pauses it longer.
+    pub regen: RegenSpec,
     pub weight_bands: Vec<(WeightClass, u32, u32)>,
-    /// Highest tier a loadout may put on each arc.
+    /// Highest tier a loadout (team deathmatch, free-for-all, the range) may put on each arc. In a looting match the
+    /// sockets are the only limit.
     pub loadout_tier_caps: ZoneTable<u8>,
-    pub status_effects: BTreeMap<Core, String>,
-    pub presets: Vec<ArmorPreset>,
-    /// One line per core for the Loadout screen's core cards.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub core_blurbs: BTreeMap<Core, String>,
+    /// Core sockets per body part.
+    pub sockets: ZoneTable<u8>,
+    /// Cores per tier, per body part: every this many cores raise the part's tier by one.
+    pub cores_per_tier: ZoneTable<u8>,
 }
 
-/// An armor: one core type, and a tier (0 = uncovered) per halo arc.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct ArmorPreset {
-    pub id: String,
-    pub name: String,
-    pub core: Option<Core>,
-    pub tiers: ZoneTable<u8>,
+/// The halo's sockets and cores per tier (`armor.ron`): how cores make tiers, in a small copyable form (the Loadout
+/// screen's draft keeps one).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub struct CoreRules {
+    pub sockets: ZoneTable<u8>,
+    pub cores_per_tier: ZoneTable<u8>,
 }
 
-/// A fully resolved armor (halo). The first fields serialise like a design `presets` record
-/// (`tier` = highest arc tier, `coverage` = arcs with a tier, `capacity` = all arcs together).
+impl CoreRules {
+    /// A part's tier from its cores: every `cores_per_tier` cores one tier, an odd core counting as the tier it starts
+    /// (1-2 cores of 2 a tier: T1; 3-4: T2), at most IV; no cores, no shield.
+    pub fn tier_of(&self, zone: Zone, cores: u8) -> u8 {
+        let per = self.cores_per_tier[zone].max(1);
+        cores.min(self.sockets[zone]).div_ceil(per).min(4)
+    }
+
+    pub fn tiers_of(&self, cores: &ZoneTable<u8>) -> ZoneTable<u8> {
+        cores.map(|z, c| self.tier_of(z, *c))
+    }
+
+    /// The cores a whole tier takes on a part.
+    pub fn cores_for_tier(&self, zone: Zone, tier: u8) -> u8 {
+        (tier.min(4) * self.cores_per_tier[zone].max(1)).min(self.sockets[zone])
+    }
+
+    pub fn cores_for_tiers(&self, tiers: &ZoneTable<u8>) -> ZoneTable<u8> {
+        tiers.map(|z, t| self.cores_for_tier(z, *t))
+    }
+}
+
+/// A fully resolved halo: its cores, tiers and shield per arc, its weight class and regen.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArmorStats {
+    /// `halo`, or `none` without a core.
     pub id: String,
     pub name: String,
-    pub core: Option<Core>,
+    /// The highest arc tier.
     pub tier: u8,
     pub coverage: Vec<Zone>,
+    pub cores: ZoneTable<u8>,
     pub tiers: ZoneTable<u8>,
     pub arc_capacity: ZoneTable<f32>,
     pub weight_class: WeightClass,
@@ -654,8 +659,6 @@ pub struct ArmorStats {
     pub regen_delay_after_break_s: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub regen_per_s: Option<f32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub status_effect: Option<String>,
 }
 
 impl ArmorStats {
@@ -689,30 +692,68 @@ impl ArmorFile {
         self.weight_effects[&wc]
     }
 
-    pub fn preset(&self, id: &str) -> Option<&ArmorPreset> {
-        self.presets.iter().find(|p| p.id == id)
+    /// The sockets and cores per tier ([`CoreRules`]).
+    pub fn core_rules(&self) -> CoreRules {
+        CoreRules { sockets: self.sockets, cores_per_tier: self.cores_per_tier }
     }
 
-    pub fn arc_capacity(&self, core: Core, tier: u8, zone: Zone) -> f32 {
-        if tier == 0 {
+    /// A part's tier from its cores ([`CoreRules::tier_of`]).
+    pub fn tier_of(&self, zone: Zone, cores: u8) -> u8 {
+        self.core_rules().tier_of(zone, cores)
+    }
+
+    /// Every part's tier.
+    pub fn tiers_of(&self, cores: &ZoneTable<u8>) -> ZoneTable<u8> {
+        self.core_rules().tiers_of(cores)
+    }
+
+    /// The cores a whole tier takes on a part (a loadout's tier pick, an old preset's arc).
+    pub fn cores_for_tier(&self, zone: Zone, tier: u8) -> u8 {
+        self.core_rules().cores_for_tier(zone, tier)
+    }
+
+    /// The cores whole tiers take, per part.
+    pub fn cores_for_tiers(&self, tiers: &ZoneTable<u8>) -> ZoneTable<u8> {
+        self.core_rules().cores_for_tiers(tiers)
+    }
+
+    /// An arc's shield capacity at whole tier `tier`.
+    pub fn arc_capacity(&self, tier: u8, zone: Zone) -> f32 {
+        if tier == 0 || self.capacity.is_empty() {
             return 0.0;
         }
-        let table = &self.capacity[&core];
-        table[(tier.min(4) as usize - 1).min(table.len() - 1)] * self.zone_capacity_share[zone]
+        self.capacity[(tier.min(4) as usize - 1).min(self.capacity.len() - 1)] * self.zone_capacity_share[zone]
     }
 
-    pub fn resolve(&self, preset: &ArmorPreset) -> ArmorStats {
-        let tiers = if preset.core.is_some() { preset.tiers } else { ZoneTable::default() };
+    /// An arc's shield capacity with `cores` socketed: every core adds its share; whole tiers give the tier's capacity,
+    /// a core between tiers half way to the next (with 2 cores a tier).
+    pub fn arc_capacity_cores(&self, cores: u8, zone: Zone) -> f32 {
+        let per = self.cores_per_tier[zone].max(1) as f32;
+        let steps = cores.min(self.sockets[zone]) as f32 / per;
+        let whole = steps.floor() as u8;
+        let frac = steps - whole as f32;
+        let at = |t: u8| if t == 0 { 0.0 } else { self.arc_capacity(t.min(4), zone) };
+        if whole >= 4 {
+            return at(4);
+        }
+        at(whole) + (at(whole + 1) - at(whole)) * frac
+    }
+
+    /// Resolve a halo from its cores per part (no caps applied).
+    pub fn resolve(&self, cores: &ZoneTable<u8>) -> ArmorStats {
+        let cores = cores.map(|z, c| (*c).min(self.sockets[z]));
+        let tiers = self.tiers_of(&cores);
         let score: u32 = tiers.iter().map(|(_, t)| *t as u32).sum();
         let wc = self.weight_class(score);
         let fx = self.effects(wc);
-        let arc_capacity = tiers.map(|z, t| preset.core.map_or(0.0, |c| self.arc_capacity(c, *t, z)));
-        let mut stats = ArmorStats {
-            id: preset.id.clone(),
-            name: preset.name.clone(),
-            core: preset.core,
+        let arc_capacity = cores.map(|z, c| self.arc_capacity_cores(*c, z));
+        let lit = score > 0;
+        ArmorStats {
+            id: if lit { "halo".into() } else { "none".into() },
+            name: if lit { "Halo".into() } else { "No halo".into() },
             tier: tiers.iter().map(|(_, t)| *t).max().unwrap_or(0),
             coverage: tiers.iter().filter(|(_, t)| **t > 0).map(|(z, _)| z).collect(),
+            cores,
             tiers,
             arc_capacity,
             weight_class: wc,
@@ -721,24 +762,68 @@ impl ArmorFile {
             energy_drain_per_min: fx.energy_per_min,
             gear_cost: score,
             capacity: arc_capacity.iter().map(|(_, c)| *c).sum(),
-            regen_delay_s: None,
-            regen_delay_after_break_s: None,
-            regen_per_s: None,
-            status_effect: None,
-        };
-        if let Some(core) = preset.core {
-            let regen = self.regen[&core];
-            stats.regen_delay_s = Some(regen.delay_s);
-            stats.regen_delay_after_break_s = Some(regen.delay_after_break_s);
-            stats.regen_per_s = Some(regen.rate_per_s);
-            stats.status_effect = self.status_effects.get(&core).cloned();
+            regen_delay_s: lit.then_some(self.regen.delay_s),
+            regen_delay_after_break_s: lit.then_some(self.regen.delay_after_break_s),
+            regen_per_s: lit.then_some(self.regen.rate_per_s),
         }
-        stats
     }
 
-    pub fn resolve_id(&self, id: &str) -> Option<ArmorStats> {
-        self.preset(id).map(|p| self.resolve(p))
+    /// The halo of whole tiers per part.
+    pub fn resolve_tiers(&self, tiers: &ZoneTable<u8>) -> ArmorStats {
+        self.resolve(&self.cores_for_tiers(tiers))
     }
+}
+
+/// The armor presets from before the halo cores (DIRECTION_LOG 41). The game has no presets any more: these turn an old
+/// preset id (a saved setting, `--armor`) into its arc tiers, and give tests of the damage model the halos they were
+/// written against (each with its former core's capacity table and regen).
+pub mod legacy {
+    use super::*;
+
+    /// An old preset's arc tiers (None: not one of them).
+    pub fn tiers(id: &str) -> Option<ZoneTable<u8>> {
+        let t = |h, t, a, l| ZoneTable { head: h, torso: t, arms: a, legs: l };
+        Some(match id {
+            "arm_none" => t(0, 0, 0, 0),
+            "arm_phase_runner" => t(0, 1, 0, 0),
+            "arm_phase_ghost" => t(4, 0, 0, 0),
+            "arm_mender_scout" => t(2, 2, 0, 0),
+            "arm_mender_medic" => t(1, 3, 1, 1),
+            "arm_volt_line" => t(0, 3, 3, 0),
+            "arm_bulwark_assault" => t(3, 3, 3, 0),
+            "arm_bulwark_jugg" => t(4, 4, 4, 4),
+            "arm_bulwark_vanguard" => t(2, 4, 2, 1),
+            _ => return None,
+        })
+    }
+
+    /// `id`'s halo as it was, with its former core's capacity and regen (an unknown id: no halo).
+    pub fn halo(d: &GameData, id: &str) -> ArmorStats {
+        with_tiers(d, id, tiers(id).unwrap_or_default())
+    }
+
+    /// Arc tiers `tiers` with `id`'s former core's capacity and regen.
+    pub fn with_tiers(d: &GameData, id: &str, tiers: ZoneTable<u8>) -> ArmorStats {
+        let (cap, regen) = match id.split('_').nth(1) {
+            Some("phase") => (PHASE, PHASE_REGEN),
+            Some("volt") => (VOLT, VOLT_REGEN),
+            Some("bulwark") => (BULWARK, BULWARK_REGEN),
+            _ => (MENDER, MENDER_REGEN),
+        };
+        let mut a = d.armor.clone();
+        a.capacity = cap.to_vec();
+        a.regen = regen;
+        a.resolve_tiers(&tiers)
+    }
+
+    const BULWARK: [f32; 4] = [65.0, 100.0, 130.0, 165.0];
+    const VOLT: [f32; 4] = [50.0, 75.0, 100.0, 125.0];
+    const MENDER: [f32; 4] = [40.0, 60.0, 80.0, 100.0];
+    const PHASE: [f32; 4] = [35.0, 55.0, 70.0, 90.0];
+    const BULWARK_REGEN: RegenSpec = RegenSpec { delay_s: 5.0, delay_after_break_s: 8.0, rate_per_s: 10.0 };
+    const VOLT_REGEN: RegenSpec = RegenSpec { delay_s: 4.0, delay_after_break_s: 7.0, rate_per_s: 15.0 };
+    const MENDER_REGEN: RegenSpec = RegenSpec { delay_s: 2.5, delay_after_break_s: 5.0, rate_per_s: 20.0 };
+    const PHASE_REGEN: RegenSpec = RegenSpec { delay_s: 3.5, delay_after_break_s: 6.0, rate_per_s: 15.0 };
 }
 
 // ---------------------------------------------------------------------------------------------- attachments
@@ -1243,8 +1328,6 @@ pub struct NoiseSpec {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CombatSpec {
     pub wounded: WoundedSpec,
-    pub bulwark_flinch_mult: f32,
-    pub volt_pulse: VoltPulseSpec,
     pub broken_arms: BrokenArmsSpec,
     pub broken_legs: BrokenLegsSpec,
     pub shot_validation: ShotValidationSpec,
@@ -1256,13 +1339,6 @@ pub struct WoundedSpec {
     pub tag_slow_s: f32,
     pub aim_punch_hp_deg: f32,
     pub aim_punch_shield_deg: f32,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct VoltPulseSpec {
-    pub radius_m: f32,
-    pub slow_frac: f32,
-    pub duration_s: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1533,8 +1609,6 @@ impl RulesFile {
 /// `gear_budget`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct DeathmatchLoadout {
-    /// The one halo: every player's halo has this core.
-    pub halo_core: Core,
     /// Magazines every loadout carries, all of the picked type and ammo (slot 1 starts in the gun).
     pub mags: u8,
     /// Armor tiers T1, T2, ... in order: each a fixed combination of per-arc tiers (no new armor), and its
@@ -1907,7 +1981,8 @@ pub struct LoadoutSpec {
     /// Magazines in slot order (at most six), each with its own ammo. Slot 1 starts in the gun.
     pub mags: Vec<AmmoChoice>,
     pub attachments: Vec<String>,
-    pub armor: String,
+    /// The halo's cores per body part (`armor.ron`: cores per tier per part).
+    pub halo: ZoneTable<u8>,
     /// The sidearm a new player carries (on its default parts), where the mode allows one.
     #[serde(default)]
     pub sidearm: Option<String>,
@@ -2305,16 +2380,14 @@ impl GameData {
                 return bad(format!("armor: missing weight_effects for {wc:?}"));
             }
         }
-        for core in Core::ALL {
-            let cap_ok = self.armor.capacity.get(&core).is_some_and(|c| c.len() == 4);
-            if !cap_ok || !self.armor.regen.contains_key(&core) {
-                return bad(format!("armor: need 4 capacities and a regen entry for {core:?}"));
-            }
+        if self.armor.capacity.len() != 4 || self.armor.capacity.windows(2).any(|p| p[1] < p[0]) {
+            return bad("armor: 4 capacities, one per tier, rising".into());
         }
-        for p in &self.armor.presets {
-            let any = p.tiers.iter().any(|(_, t)| *t > 0);
-            if p.core.is_some() != any || p.tiers.iter().any(|(_, t)| *t > 4) {
-                return bad(format!("{}: arc tiers must be 0-4, with a core exactly when any arc is covered", p.id));
+        // Every part reaches T4 with its sockets full, and a whole tier takes at least one core.
+        for z in crate::zone::Zone::ALL {
+            let per = self.armor.cores_per_tier[z];
+            if per == 0 || self.armor.sockets[z] != per * 4 {
+                return bad(format!("armor: {z:?} needs sockets = 4 x cores_per_tier (T4 with every socket full)"));
             }
         }
         for (class, c) in &self.ammo.classes {
@@ -2364,8 +2437,8 @@ impl GameData {
                 _ => return bad(format!("default loadout: {a} does not fit {}", l.primary)),
             }
         }
-        if self.armor.preset(&l.armor).is_none() {
-            return bad(format!("default loadout: unknown armor {}", l.armor));
+        if Zone::ALL.iter().any(|z| l.halo[*z] > self.armor.sockets[*z]) {
+            return bad("default loadout: more halo cores than a part has sockets".into());
         }
         if let Some(p) = self.rules.streaks.problem() {
             return bad(p);
@@ -2829,15 +2902,16 @@ mod tests {
     #[test]
     fn per_section_armor_resolves() {
         let d = GameData::embedded();
-        let v = d.armor.resolve_id("arm_bulwark_vanguard").unwrap();
+        let v = d.armor.resolve_tiers(&ZoneTable { head: 2, torso: 4, arms: 2, legs: 1 });
         assert_eq!(v.tiers.torso, 4);
-        assert_eq!(v.arc_capacity.torso, 165.0);
-        assert!((v.arc_capacity.head - 100.0 * 0.6).abs() < 1e-4);
-        assert!((v.arc_capacity.legs - 65.0 * 0.6).abs() < 1e-4);
+        assert_eq!(v.cores, ZoneTable { head: 4, torso: 8, arms: 2, legs: 1 });
+        assert_eq!(v.arc_capacity.torso, 100.0);
+        assert!((v.arc_capacity.head - 60.0 * 0.6).abs() < 1e-4);
+        assert!((v.arc_capacity.legs - 40.0 * 0.6).abs() < 1e-4);
         assert_eq!(v.gear_cost, 2 + 4 + 2 + 1);
         assert_eq!(v.weight_class, WeightClass::Heavy);
         assert_eq!(v.coverage, vec![Zone::Head, Zone::Torso, Zone::Arms, Zone::Legs]);
-        let none = d.armor.resolve_id("arm_none").unwrap();
+        let none = d.armor.resolve(&ZoneTable::splat(0));
         assert_eq!(none.weight_class, WeightClass::None);
         assert_eq!(none.capacity, 0.0);
     }
@@ -3075,7 +3149,6 @@ mod tests {
             [weight(0), weight(1), weight(2), weight(3)],
             [WeightClass::Light, WeightClass::Medium, WeightClass::Medium, WeightClass::Heavy]
         );
-        assert_eq!(k.halo_core, Core::Mender);
         assert_eq!(k.mags, 6, "everyone carries six magazines");
         for (i, c) in combos.iter().enumerate() {
             assert_eq!(k.tier_of(*c), Some(i as u8 + 1));

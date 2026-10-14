@@ -14,7 +14,6 @@
 //! so no client learns another player's shield unless it scanned them. Numbers in `frames.ron` `scan`.
 
 use crate::ZoneTable;
-use crate::combat::{HaloSpec, HaloState};
 use crate::data::WeightClass;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
@@ -217,16 +216,16 @@ pub struct ScanReadout {
     pub weight: WeightClass,
 }
 
-/// The readout of a target wearing `halo`, with `state` of it left, in `weight` class. The one place a scan reads a
-/// shield: the halo-core model (DIRECTION_LOG 41: cores per part) fills `cores` here when it lands.
-pub fn readout(halo: &HaloSpec, state: &HaloState, weight: WeightClass) -> ScanReadout {
+/// The readout of a target from its halo as the host has it ([`crate::player::Loadout::halo_readout`]: each body
+/// part's HALO CORES, tier, shield now and at full, and the weight class). The one place a scan reads a shield.
+pub fn readout(h: &crate::player::HaloReadout) -> ScanReadout {
     ScanReadout {
-        parts: halo.tiers.map(|z, t| {
-            let cap = halo.capacity[z];
-            let left = if cap > 0.0 { (state.shield[z] / cap).clamp(0.0, 1.0) } else { 0.0 };
-            ScanPart { tier: *t, cores: 0, left_pct: (left * 100.0).round() as u8 }
+        parts: h.tiers.map(|z, t| {
+            let cap = h.capacity[z];
+            let left = if cap > 0.0 { (h.shield[z] / cap).clamp(0.0, 1.0) } else { 0.0 };
+            ScanPart { tier: *t, cores: h.cores[z], left_pct: (left * 100.0).round() as u8 }
         }),
-        weight,
+        weight: h.weight,
     }
 }
 

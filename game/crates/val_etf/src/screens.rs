@@ -75,6 +75,9 @@ pub enum Screen {
     Comms(CommsTab),
     /// A gun range station's menu (`range::menu`): F at its console.
     Station,
+    /// The inventory in a looting match (`world_loot::screen`): the Inventory key, or F on a container. The match goes
+    /// on under it (the player can walk).
+    Inventory,
 }
 
 impl Screen {

@@ -184,9 +184,8 @@
     // of it, through at most pierce_m of solid in all along the line (a thin wall or a door; not a building). No
     // damage, and the halo keeps its shield: the pulse holds the halo's regen until the stun is over instead.
     // Strength: full within full_m, falling to edge_power at radius_m. The stun lasts min_s (edge) to max_s (full).
-    // While it lasts: the jetpack is jammed, the robot moves `slow` x strength slower (a Phase core, which resists
-    // slows, takes phase_slow_mult of that), its view sways up to sway_deg at about sway_hz, and its HUD is
-    // scrambled. The thrower and their teammates take team_power of the strength.
+    // While it lasts: the jetpack is jammed, the robot moves `slow` x strength slower, its view sways up to sway_deg at
+    // about sway_hz, and its HUD is scrambled. The thrower and their teammates take team_power of the strength.
     emp: (
         fuse_s: 1.8,
         radius_m: 8.0,
@@ -196,7 +195,6 @@
         min_s: 3.0,
         max_s: 5.0,
         slow: 0.35,
-        phase_slow_mult: 0.5,
         sway_deg: 2.5,
         sway_hz: 0.6,
         team_power: 0.5,

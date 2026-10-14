@@ -128,7 +128,7 @@ fn a_knife_kills_a_bare_head_and_two_take_a_bare_torso() {
     let spill = &d.weapons.spill_to_torso;
     let kit = &d.rules.deathmatch_loadout;
     let hit = |tier: u8, zone: crate::Zone, n: u32| {
-        let halo = crate::gear::HaloChoice::of_tier(kit, tier);
+        let halo = crate::gear::HaloChoice::of_tier(kit, tier, &d.armor);
         let spec = crate::combat::HaloSpec::from_armor(&d.armor.resolve_halo(&halo));
         let mut state = crate::combat::HaloState::full(&spec);
         let mut hp = crate::combat::Health::new(d.armor.zone_hp);

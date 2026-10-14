@@ -212,27 +212,8 @@ fn recoil_pattern_matches_design() {
     check("mako_recoil_pattern.json", to_value(&d.recoil_patterns["mako_recoil_pattern"]));
 }
 
-#[test]
-fn armor_matches_design() {
-    let d = GameData::embedded();
-    // The game has extra mixed-tier presets; compare the design's presets, by id, in design order.
-    let Some(design) = load_design("armors.slice.json") else {
-        return;
-    };
-    let presets: Vec<_> = design["presets"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|p| {
-            let id = p["id"].as_str().unwrap();
-            d.armor.resolve_id(id).unwrap_or_else(|| panic!("design preset {id} missing from armor.ron"))
-        })
-        .collect();
-    let mut game = to_value(&d.armor);
-    game["presets"] = to_value(&presets);
-    // The design stores regen as a map of objects and weight bands as [name, lo, hi] arrays, same as us.
-    check("armors.slice.json", game);
-}
+// The halo left the design slice's armor presets behind (DIRECTION_LOG 41: one kind of halo, HALO CORES per body part,
+// no core types, no presets): armor.ron is no longer checked against armors.slice.json.
 
 #[test]
 fn movement_matches_design() {

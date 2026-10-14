@@ -10,51 +10,26 @@
         Medium: (move: 0.95, accel: 0.95, fuel: 0.9, slide_boost: 2.6, mantle: 1.1, energy_per_min: 4.0, cells: 2),
         Heavy: (move: 0.88, accel: 0.85, fuel: 0.75, slide_boost: 2.0, mantle: 1.25, energy_per_min: 8.0, cells: 3),
     },
-    // Shield capacity of one arc per core, indexed by tier 1..4 (the design's halo capacity),
-    // scaled per zone by `zone_capacity_share`.
-    capacity: {
-        Bulwark: [65.0, 100.0, 130.0, 165.0],
-        Volt: [50.0, 75.0, 100.0, 125.0],
-        Mender: [40.0, 60.0, 80.0, 100.0],
-        Phase: [35.0, 55.0, 70.0, 90.0],
-    },
+    // The halo (DIRECTION_LOG 41): one kind of halo, no core types and no presets. Four body parts, HEAD, TORSO, ARMS and
+    // LEGS, each with core sockets; the HALO CORE is a loot item socketed in the inventory. Every core adds shield
+    // capacity to its part, and every `cores_per_tier` cores raise its tier by one: tiers stay I-IV for penetration,
+    // the tier colours and the weight class.
+    // - Head and torso: 8 sockets, 2 cores a tier: 1-2 cores T1, 3-4 T2, 5-6 T3, 7-8 T4. An odd core counts at the tier
+    //   it starts (3 cores: T2) and adds half of the step to the next tier's capacity (3 cores: half way from T1 to T2).
+    // - Arms and legs: 4 sockets, 1 core a tier: every core is a whole tier, T1-T4.
+    sockets: (head: 8, torso: 8, arms: 4, legs: 4),
+    cores_per_tier: (head: 2, torso: 2, arms: 1, legs: 1),
+    // Shield capacity of one arc at tier 1..4 (the former Mender core's, which team deathmatch was tuned with),
+    // scaled per arc by `zone_capacity_share`.
+    capacity: [40.0, 60.0, 80.0, 100.0],
     zone_capacity_share: (head: 0.6, torso: 1.0, arms: 0.6, legs: 0.6),
-    // Regen is per core; any hit pauses regen on every arc, a broken arc pauses it longer.
-    regen: {
-        Bulwark: (delay_s: 5.0, delay_after_break_s: 8.0, rate_per_s: 10.0),
-        Volt: (delay_s: 4.0, delay_after_break_s: 7.0, rate_per_s: 15.0),
-        Mender: (delay_s: 2.5, delay_after_break_s: 5.0, rate_per_s: 20.0),
-        Phase: (delay_s: 3.5, delay_after_break_s: 6.0, rate_per_s: 15.0),
-    },
-    // Protection score = sum of the arc tiers (with uniform tiers this is the design's tier x zones).
+    // One regen rule for every halo (the former Mender's): any hit pauses regen on every arc for delay_s, a broken arc
+    // pauses it for delay_after_break_s; then rate_per_s on every arc.
+    regen: (delay_s: 2.5, delay_after_break_s: 5.0, rate_per_s: 20.0),
+    // Protection score = sum of the four parts' tiers: Light 1-4, Medium 5-8, Heavy 9-16.
     weight_bands: [(Light, 1, 4), (Medium, 5, 8), (Heavy, 9, 16)],
-    // Highest tier a loadout may put on each arc. Higher leg protection is meant to be rare loot,
-    // so spraying legs stays a real option against heavily armored players.
+    // Highest tier a loadout may put on each arc (team deathmatch, free-for-all and the range keep these). Higher leg
+    // protection is meant to be rare loot, so spraying legs stays a real option. In a looting match (the battle royale,
+    // extraction) the sockets are the only limit: every part reaches T4.
     loadout_tier_caps: (head: 4, torso: 4, arms: 3, legs: 2),
-    status_effects: {
-        Bulwark: "flinch (aim punch) taken -50% while shield > 0",
-        Mender: "fast out-of-combat regen (see regen table)",
-        Volt: "on break: shock pulse r=4 m, enemies slowed 30% for 1.5 s",
-        Phase: "immune to slow effects (Volt pulse, tagging slow)",
-    },
-    presets: [
-        (id: "arm_none", name: "No halo", core: None, tiers: (head: 0, torso: 0, arms: 0, legs: 0)),
-        (id: "arm_phase_runner", name: "Phase Runner", core: Some(Phase), tiers: (head: 0, torso: 1, arms: 0, legs: 0)),
-        (id: "arm_phase_ghost", name: "Phase Ghost", core: Some(Phase), tiers: (head: 4, torso: 0, arms: 0, legs: 0)),
-        (id: "arm_mender_scout", name: "Mender Scout", core: Some(Mender), tiers: (head: 2, torso: 2, arms: 0, legs: 0)),
-        (id: "arm_volt_line", name: "Volt Line", core: Some(Volt), tiers: (head: 0, torso: 3, arms: 3, legs: 0)),
-        (id: "arm_bulwark_assault", name: "Bulwark Assault", core: Some(Bulwark), tiers: (head: 3, torso: 3, arms: 3, legs: 0)),
-        // Rare-loot leg arc (T4 legs is above the loadout cap).
-        (id: "arm_bulwark_jugg", name: "Bulwark Juggernaut", core: Some(Bulwark), tiers: (head: 4, torso: 4, arms: 4, legs: 4)),
-        // Mixed-tier examples enabled by per-section tiers.
-        (id: "arm_bulwark_vanguard", name: "Bulwark Vanguard", core: Some(Bulwark), tiers: (head: 2, torso: 4, arms: 2, legs: 1)),
-        (id: "arm_mender_medic", name: "Mender Medic", core: Some(Mender), tiers: (head: 1, torso: 3, arms: 1, legs: 1)),
-    ],
-    // One line per core on the Loadout screen's core cards (display copy).
-    core_blurbs: {
-        Bulwark: "Most shield, slow regen",
-        Mender: "Regens out of combat",
-        Volt: "Break = shock pulse",
-        Phase: "Immune to slow",
-    },
 )

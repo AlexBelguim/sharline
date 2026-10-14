@@ -169,7 +169,7 @@ pub(crate) fn run_scans(
             alive: !v.health.dead,
             link: sp.link,
             body: body_candidate(&data, id.0, mv),
-            readout: readout(&lo.0.halo, &v.halo, lo.0.weight),
+            readout: readout(&lo.0.halo_readout(&v.halo)),
         })
         .collect();
     let sight = |a: Vec3, b: Vec3| {
@@ -402,7 +402,7 @@ mod tests {
             alive: true,
             link: Entity::PLACEHOLDER,
             body: body_candidate(d, id, &mv),
-            readout: readout(&l.halo, &HaloState::full(&l.halo), vetf_sim::data::WeightClass::Medium),
+            readout: readout(&l.halo_readout(&HaloState::full(&l.halo))),
         }
     }
 

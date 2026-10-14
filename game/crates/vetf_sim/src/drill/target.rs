@@ -279,7 +279,7 @@ pub fn halo_of_tier(data: &GameData, tier: u8) -> HaloSpec {
     if tier == 0 {
         return HaloSpec::NONE;
     }
-    let choice = HaloChoice::of_tier(&data.rules.deathmatch_loadout, tier);
+    let choice = HaloChoice::of_tier(&data.rules.deathmatch_loadout, tier, &data.armor);
     HaloSpec::from_armor(&data.armor.resolve_halo(&choice))
 }
 

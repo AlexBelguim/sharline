@@ -3450,6 +3450,69 @@ The build is `assets/maps/extraction/src/dress.py` (with `dress_mats.py`), calle
   `sheet_<area>.jpg`, before and after for each area). Frame time on the highway, the maize's look and overdraw, the
   cards' mip-mapped alpha at range and the mud strip on the bank are for the playtest.
 
+## 94. The raid inventory, world loot, halo cores and the inventory screen (inventory rollout steps 2-3) (2026-10-14)
+DIRECTION_LOG 40 (finish the inventory for the battle royale test, then extraction), 41 (halo cores) and 42 (no halo
+over players). design/systems/INVENTORY.md sections 3-9 and 15. Protocol 38.
+- **Items and the raid inventory** (`vetf_sim::inventory`, `inventory.ron`): guns (on their parts, a magazine in
+  them), parts, magazines (ammo and rounds), loose rounds, healing items, throwables, HALO CORES, rigs, backpacks and
+  keys, each with a size in cells and a stack size. A player's `RaidInv`: the gear ports (PRIMARY, PRIMARY 2, SIDEARM,
+  RIG, BACKPACK), the halo's cores per body part, the rig's magazine pouches, MED and THROW sockets and pouch grid (the
+  frame's hip kit without a rig), the bay, the link pocket and the backpack's grid. Every move is an `InvOp` the host
+  runs with `RaidInv::apply` (move, split, quick move, drop, load and unload rounds, take all, unsocket cores, fit a
+  part, close), all or nothing; a refusal says why (`Refusal::label`).
+- **Part swaps:** a part or magazine dropped on a gun fits it (`InvOp::Fit`); the part it replaces goes to the cells
+  the new one came from (the container's, the backpack's), else the player's first free place (rig grid, backpack,
+  bay), else the ground. Outside a raid (no stash yet) GUN EDIT picks parts from the armory and swaps at once.
+- **World loot** (`world_loot`, the API in its module doc): `LootRules` switches looting on (`--loot` for any match)
+  and picks the loot spots' modes; loot spots in a map's placements name a `loot_boxes.ron` box type or a `loot.ron`
+  tier table; `SpawnLoot` lays loot from code (airdrops, rewards). Loose items (F picks up into the best place) and
+  containers (F opens; the items are searched one by one, `search_s` + `search_per_cell_s`) are replicated entities.
+- **Loot boxes** (`vetf_sim::loot::boxes`, `loot_boxes.ron`): a ticket bag per box type (the tickets are the most
+  items it can hold; a roll draws N without putting back); each ticket rolls the item type by weight, then the rarity
+  top-down (LEGENDARY, EPIC, RARE, UNCOMMON at the type's chances, raised or set by the ticket, else COMMON), then the
+  item in that pool, then the amount. `luck` (default 0) turns each chance p into 1 - (1 - p)^(1 + luck) (a "lucky
+  box" event is a note in the file). `boxes::odds_report` prints the effective odds (`cargo test -p vetf_sim
+  loot_box_odds -- --nocapture`).
+- **Anti-ESP:** a container is rolled on the host when it is first opened (seeded from the match seed and its id);
+  its items go only to the players who have it open (their `PlayerInventory`, replicated to its owner only); loose
+  items are replicated only to players within `loot_relevance_m`. The host's own player has everything (a listen
+  server's known limit).
+- **Halo cores** (DIRECTION_LOG 41; `armor.ron` `sockets`, `cores_per_tier`): one stackable 1×1 HALO CORE item. HEAD and
+  TORSO have 8 sockets at 2 cores a tier (an odd core counts at the tier it starts), ARMS and LEGS 4 at 1 core a
+  tier; all reach T4. Every core adds capacity; the weight class is the sum of the tiers. Drag a core stack onto a
+  body part to socket it, drag cores off to take them out; a dead player drops them. Loadouts pick cores (whole tiers
+  in team deathmatch, free-for-all and the range, capped there by `loadout_tier_caps` 4/4/3/2); a looting match is
+  limited by the sockets only. Old saved halos (a core type and tiers) read as whole tiers of cores. The core types,
+  pieces and merging are gone, with Volt and Phase's effects.
+- **No halo over players** (DIRECTION_LOG 42): the scan reads `Loadout::halo_readout(&HaloState)` (cores, tiers, shield,
+  capacity, weight class per player, from the replicated `PlayerLoadout` and `Vitals`).
+- **Heal names:** SEALANT, REPAIR PATCH, SHIELD PATCH, REPAIR KIT, SHIELD CELL (`items.ron` labels; the ids stay).
+- **In-raid use** (`vetf_sim::inventory::gear`, `world_loot::host::sync_gear`): the inventory is the life's gear. A
+  gear change derives the loadout (the worn guns on their parts, the halo from the cores, the heal ring from the MED
+  sockets, the throwable wheel from the THROW sockets; with no PRIMARY the first worn gun is the PRIMARY) and puts it
+  on in place: the gun in hand stays in hand, the shield stays within the new halo, nothing is refilled. Magazine
+  pouches 1-6 are the reload wheel's slots: a gun's slot k is pouch k when it holds a magazine that fits it. What the
+  weapon fires and reloads goes back into the magazine items; heals and throwables used come off their stacks.
+- **The inventory screen** (`world_loot::screen`, `Screen::Inventory`): the Inventory key (I; Settings > Controls)
+  toggles it and F on a container opens it. Left: the gear ports (each gun's magazine estimate) and the halo's body
+  parts with their sockets, tiers and the weight class; middle: the pouches (the ammo chip and estimate words, IN
+  PRIMARY under the loaded one), the MED and THROW sockets, the rig's pouch grid, the bay, the link pocket and the
+  backpack; right: the open container (its name and tier, the search, TAKE ALL, CLOSE). LMB drag (R turns), ALT+drag
+  splits, SHIFT+click quick-moves, RMB unloads a magazine or drops, dragging out of the panels drops. The target
+  lights teal where it goes, amber where it merges, swaps, loads or fits onto a gun, red where it cannot (the host's
+  rules run on a copy). A refusal flashes its reason. With it open the player can walk (the WALK pace) but not aim or
+  fire.
+- **No exact ammo counts:** magazines and loose rounds show estimate words everywhere on the screen.
+- Pinned by the `vetf_sim::inventory` tests (sizes, stacks, grids, ports, pouches, rigs, nesting and the link pocket,
+  containers searched only, splits and merges, loading, cores, part swaps on every path, the loadout from the
+  inventory, rounds, heals and throwables coming back), `loot::boxes` (ticket bags, the rarity cascade, luck, fallback,
+  reproducible rolls), the halo-core tests in `gear` and `data`, `world_loot::tests` (an app over UDP: nothing rolled
+  before an open, contents only to the opener, loose loot only near), `host` (the gear put on in place) and `screen`
+  (the highlight follows the host's rules; cores drag off one or all; estimates, never counts).
+- **Not yet:** timed actions (searching is timed; fitting a part, socketing a core and loading rounds are instant), the
+  NEARBY list, multi-select, double-click, the split popover, TIDY, the stash, free runs, extraction's raid flow,
+  `open_move_mult` (the WALK pace stands in), rigs and backpacks drawn on the body.
+
 ## 96. Item models and inventory icons: every item in the world, one icon look (2026-10-14)
 
 DIRECTION_LOG 41: every item that can lie in the world gets a small, stylized 3D model, and every item gets an

@@ -15,7 +15,8 @@ use std::collections::HashMap;
 use vetf_net::*;
 use vetf_sim::GameData;
 use vetf_sim::build_mode::LootSpot;
-use vetf_sim::inventory::raid::{Open, Rules};
+use vetf_sim::inventory::gear::{GearMap, GunView, gun_view, loadout_of, read_rounds, use_heal, use_throw};
+use vetf_sim::inventory::raid::{Open, Port, Rules};
 use vetf_sim::inventory::world::{
     Container, ContainerLook, LooseItem, LootSource, LootTarget, Search, SpotPlan, loot_target, pack, plan_spot,
     roll_source, spot_in_play, spread,
@@ -34,7 +35,7 @@ impl Plugin for HostLootPlugin {
             .add_systems(Update, receive_requests.run_if(is_hosting))
             .add_systems(
                 FixedUpdate,
-                (lay_out, run_players, relevance)
+                (lay_out, run_players, sync_gear, relevance)
                     .chain()
                     .after(crate::throwables::host_step)
                     .before(crate::interact::host_interact)
@@ -65,6 +66,32 @@ struct Carrier {
     refused: Option<(u32, Refusal)>,
     done: u32,
     dead: bool,
+    /// The gear changed: derive the life's loadout again ([`sync_gear`]).
+    dirty: bool,
+    /// The loadout the inventory last made (None: none yet): another loadout put on the player (a hello, the lobby, a
+    /// respawn) starts the inventory again from it.
+    seen: Option<vetf_sim::player::Loadout>,
+    /// How the last loadout maps to the inventory, and each gun port's view the weapon runs with.
+    map: GearMap,
+    views: [Option<GunView>; 3],
+}
+
+impl Carrier {
+    fn new(inv: RaidInv, entity: Entity, dead: bool) -> Self {
+        Self {
+            inv,
+            entity,
+            open: None,
+            search: Search::default(),
+            refused: None,
+            done: 0,
+            dead,
+            dirty: true,
+            seen: None,
+            map: GearMap::default(),
+            views: Default::default(),
+        }
+    }
 }
 
 /// The host's loot: what lies in the world, the containers, everyone's inventories, and the requests waiting.
@@ -457,14 +484,13 @@ fn run_players(
             None => {
                 let inv = RaidInv::from_loadout(&l.0, &rules_for(l), &mut loot.uids, link);
                 let entity = spawn_inventory(&mut commands, id.0, sp, &inv);
-                let c = Carrier { inv, entity, open: None, search: Search::default(), refused: None, done: 0, dead };
-                loot.carriers.insert(id.0, c);
+                loot.carriers.insert(id.0, Carrier::new(inv, entity, dead));
             }
             Some(c) if dead && !c.dead => {
                 // The wreck: everything but the link pocket stays where they fell.
                 c.dead = true;
                 c.open = None;
-                let items = c.inv.strip(&data.inventory);
+                let items = c.inv.strip(&data.inventory, &mut loot.uids);
                 if rules.wrecks && !items.is_empty() {
                     let grid = pack((data.inventory.wreck_cols, 1), items, data);
                     let name = format!("WRECK · {}", info.name.to_uppercase());
@@ -482,6 +508,8 @@ fn run_players(
                 inv.rev = c.inv.rev.wrapping_add(1);
                 c.inv = inv;
                 c.dead = false;
+                c.dirty = true;
+                c.seen = None;
             }
             Some(_) => {}
         }
@@ -517,6 +545,7 @@ fn run_players(
                     Ok(()) => {
                         inv.rev = inv.rev.wrapping_add(1);
                         c.inv = inv;
+                        c.dirty = true;
                         loot.take_loose(&mut commands, item_id);
                     }
                     Err(_) => c.refused = Some((0, Refusal::NoRoom)),
@@ -564,6 +593,7 @@ fn run_players(
         match result {
             Ok(out) => {
                 c.refused = None;
+                c.dirty |= out.gear;
                 dropped.extend(out.dropped.into_iter().map(|i| (pid, i)));
             }
             Err(r) => c.refused = Some((req.seq, r)),
@@ -611,6 +641,181 @@ fn run_players(
             if w.empty != empty {
                 w.empty = empty;
             }
+        }
+    }
+}
+
+type GearRow<'a> = (&'a PlayerId, &'a mut PlayerLoadout, &'a mut PlayerWeapon, &'a mut PlayerItems, &'a mut Vitals);
+
+/// The inventory is the gear (DIRECTION_LOG 40; INVENTORY.md sections 4 and 15): what the weapon fired and reloaded and
+/// the heals and throwables used come back into the items; a gear change (a port, a pouch, a socket, the halo's
+/// cores) derives the life's loadout again and puts it on in place (the guns' rounds from their magazines, the shield
+/// kept within the new capacity). Another loadout put on the player (a hello, the lobby, a respawn) starts the
+/// inventory again from it.
+#[allow(clippy::type_complexity)]
+fn sync_gear(
+    data: Res<Data>,
+    rules: Res<LootRules>,
+    matches: Query<&MatchState>,
+    mut players: Query<GearRow>,
+    mut loot: ResMut<HostLoot>,
+) {
+    if !rules.enabled {
+        return;
+    }
+    let data = &**data;
+    let link = data.inventory.link_pocket(0, 0);
+    let mode = matches.iter().next().map_or(MatchMode::Ffa, |m| m.mode);
+    let slots = data.rules.weapon_slots.get(mode);
+    let HostLoot { carriers, uids, .. } = &mut *loot;
+    for (id, mut lo, mut w, mut it, mut v) in &mut players {
+        let Some(c) = carriers.get_mut(&id.0) else { continue };
+        if v.health.dead || c.dead {
+            continue;
+        }
+        // Another loadout was put on: start again from it (the link pocket stays).
+        let rebuilt = c.seen.as_ref().is_some_and(|s| *s != lo.0);
+        if rebuilt {
+            let frame = data.frame(&lo.0.frame);
+            let r = Rules { data, frame, primary2: slots.primary2, sidearm: slots.sidearm };
+            let keep = std::mem::replace(&mut c.inv.link, vetf_sim::inventory::Grid::new(0, 0));
+            let mut inv = RaidInv::from_loadout(&lo.0, &r, uids, link);
+            if (keep.w, keep.h) == (inv.link.w, inv.link.h) {
+                inv.link = keep;
+            }
+            inv.rev = c.inv.rev.wrapping_add(1);
+            c.inv = inv;
+            c.dirty = true;
+            c.views = Default::default();
+        }
+        // What the weapon did comes back into the magazines.
+        if c.seen.is_some() && !rebuilt {
+            let mut moved = false;
+            let held = w.0.slot;
+            let mut states: Vec<(vetf_sim::weapon::WeaponSlot, Vec<u16>, u8)> =
+                vec![(held, w.0.rounds.clone(), w.0.loaded)];
+            states.extend(w.0.stowed.iter().map(|s| (s.slot, s.rounds.clone(), s.loaded)));
+            for (slot, rounds, loaded) in states {
+                let Some(port) = c.map.port_of(slot) else { continue };
+                let Some(view) = c.views[gun_index(port)].as_ref() else { continue };
+                let before = c.inv.loaded;
+                if read_rounds(&mut c.inv, port, view, &rounds, loaded) {
+                    moved |= c.inv.loaded != before;
+                }
+            }
+            c.dirty |= moved;
+            // Heals and throwables used come off their stacks.
+            let derived = &lo.0;
+            for (i, k) in derived.kit.iter().enumerate() {
+                let now = it.0.counts.get(i).copied().unwrap_or(k.count);
+                if now < k.count && use_heal(&mut c.inv, &c.map, i as u8, (k.count - now) as u16) {
+                    c.dirty = true;
+                }
+            }
+            for k in
+                vetf_sim::throwable::ThrowKind::ALL.into_iter().filter(|k| *k != vetf_sim::throwable::ThrowKind::Knife)
+            {
+                let (had, now) = (derived.throws.get(k), it.0.throw.left.get(k));
+                if now < had && use_throw(&mut c.inv, k, (had - now) as u16) {
+                    c.dirty = true;
+                }
+            }
+        }
+        if !c.dirty {
+            continue;
+        }
+        c.dirty = false;
+        let (l, map) = loadout_of(&c.inv, &lo.0, data);
+        let views = Port::GUNS.map(|p| gun_view(&c.inv, p, data));
+        put_on(data, &l, &map, &views, &mut w.0, &mut it.0, &mut v);
+        if lo.0 != l {
+            lo.0 = l.clone();
+        }
+        c.seen = Some(l);
+        c.map = map;
+        c.views = views;
+    }
+}
+
+fn gun_index(p: Port) -> usize {
+    Port::GUNS.iter().position(|g| *g == p).unwrap_or(0)
+}
+
+/// Put a derived loadout on a living player in place: each gun's rounds and loaded magazine from its view (the gun in
+/// hand stays in hand when it is still worn, else the PRIMARY comes out), the heal ring's counts, the throwables (the
+/// knives as they are), the shield within the new capacity.
+fn put_on(
+    data: &GameData,
+    l: &vetf_sim::player::Loadout,
+    map: &GearMap,
+    views: &[Option<GunView>; 3],
+    w: &mut vetf_sim::weapon::WeaponState,
+    it: &mut vetf_sim::items::ItemState,
+    v: &mut Vitals,
+) {
+    use vetf_sim::weapon::{StowedGun, WeaponState};
+    let view_of = |slot| map.port_of(slot).and_then(|p| views[gun_index(p)].as_ref());
+    let held = if l.gun(w.slot).is_some() { w.slot } else { vetf_sim::weapon::WeaponSlot::Primary };
+    let gun = l.gun(held).unwrap_or(&l.weapon);
+    let same = held == w.slot && w.rounds.len() == gun.mags.len();
+    if !same {
+        let fresh = WeaponState::new(data, gun);
+        *w = WeaponState {
+            shot_seq: w.shot_seq,
+            prev_buttons: w.prev_buttons,
+            sway_tick: w.sway_tick,
+            slot: held,
+            last_slot: held,
+            stowed: std::mem::take(&mut w.stowed),
+            ..fresh
+        };
+    }
+    match view_of(held) {
+        Some(view) => {
+            w.rounds = view.rounds.clone();
+            w.loaded = view.loaded;
+        }
+        // No gun at all: nothing to fire.
+        None => {
+            w.rounds = vec![0; gun.mags.len()];
+            w.loaded = 0;
+        }
+    }
+    let old = std::mem::take(&mut w.stowed);
+    w.stowed = l
+        .slots()
+        .filter(|s| *s != held)
+        .filter_map(|s| {
+            let view = view_of(s)?;
+            let prev = old.iter().find(|o| o.slot == s);
+            let gun = l.gun(s)?;
+            Some(StowedGun {
+                slot: s,
+                rounds: view.rounds.clone(),
+                loaded: view.loaded,
+                fire_mode: prev.map_or_else(
+                    || gun.spec(data).fire_modes.first().copied().unwrap_or(vetf_sim::data::FireMode::Semi),
+                    |p| p.fire_mode,
+                ),
+                laser_on: prev.is_none_or(|p| p.laser_on),
+            })
+        })
+        .collect();
+    // The heal ring and the throwables.
+    let counts: Vec<u8> = l.kit.iter().map(|k| k.count).collect();
+    if it.counts != counts {
+        if it.using.is_some_and(|u| it.counts.get(u.slot as usize) != counts.get(u.slot as usize)) {
+            it.using = None;
+        }
+        it.counts = counts;
+    }
+    let knives = it.throw.left.knife;
+    it.throw.left = vetf_sim::throwable::ThrowKit { knife: knives, ..l.throws };
+    // The shield: what it holds, within the new capacity.
+    for z in vetf_sim::Zone::ALL {
+        let cap = l.halo.capacity[z];
+        if v.halo.shield[z] > cap {
+            v.halo.shield[z] = cap;
         }
     }
 }
@@ -697,5 +902,69 @@ mod tests {
         assert!(relevant(item, Vec3::new(10.0, 0.0, 60.0), 80.0));
         assert!(!relevant(item, Vec3::new(10.0, 0.0, 100.0), 80.0));
         assert!(relevant(item, item, 0.0));
+    }
+
+    /// A gear change puts the derived loadout on in place: the gun in hand stays in hand, the weapon runs on the
+    /// pouches' magazines (their rounds, the loaded one), a gun put away keeps its own, the heal ring's counts follow
+    /// the MED sockets, the knives stay, and the shield stays within the new halo.
+    #[test]
+    fn the_inventory_is_put_on_in_place() {
+        use vetf_sim::combat::{HaloState, Health};
+        use vetf_sim::data::AmmoChoice;
+        use vetf_sim::inventory::{ItemKind, MagState, default_parts};
+        use vetf_sim::weapon::{WeaponSlot, WeaponState};
+        let d = GameData::embedded();
+        let r = Rules { data: &d, frame: d.frame("standard"), primary2: true, sidearm: true };
+        let mut uids = UidGen(1);
+        let base = vetf_sim::player::Loadout::default_for(&d, vetf_sim::data::Mode::Range);
+        let gun = |u: &mut UidGen, w: &str| {
+            Item::new(u.fresh(), ItemKind::Gun { weapon: w.into(), parts: default_parts(&d, w), mag: None })
+        };
+        let mag = |u: &mut UidGen, part: &str, n: u16| {
+            Item::new(u.fresh(), ItemKind::Mag(MagState { part: part.into(), ammo: AmmoChoice::STANDARD, rounds: n }))
+        };
+        let mut inv = RaidInv::new(&d.inventory, (1, 2));
+        let mako = gun(&mut uids, "ar7_mako");
+        inv.stow(mako, &r, &mut uids).unwrap();
+        let m30 = mag(&mut uids, "mag_30", 21);
+        inv.stow(m30, &r, &mut uids).unwrap();
+        inv.loaded[0] = Some(0);
+        inv.cores = vetf_sim::ZoneTable { head: 2, torso: 2, arms: 0, legs: 0 };
+        let (l, map) = loadout_of(&inv, &base, &d);
+        let views = Port::GUNS.map(|p| gun_view(&inv, p, &d));
+        let mut w = WeaponState::new(&d, &l.weapon);
+        let mut it = vetf_sim::items::ItemState { counts: vec![9; 4], ..Default::default() };
+        it.throw.left.knife = 2;
+        let mut v = Vitals {
+            health: Health::new(vetf_sim::ZoneTable::splat(100.0)),
+            halo: HaloState { shield: vetf_sim::ZoneTable::splat(500.0), regen_wait_s: 0.0 },
+            wounds: Default::default(),
+            respawn_s: 0.0,
+            protected_s: 0.0,
+            awaiting_respawn: false,
+        };
+        put_on(&d, &l, &map, &views, &mut w, &mut it, &mut v);
+        let pv = views[0].as_ref().unwrap();
+        assert_eq!((w.slot, &w.rounds, w.loaded), (WeaponSlot::Primary, &pv.rounds, pv.loaded));
+        assert_eq!(w.rounds[w.loaded as usize], 21, "the loaded magazine's rounds");
+        assert_eq!(it.counts, l.kit.iter().map(|k| k.count).collect::<Vec<_>>(), "the heal ring = the MED sockets");
+        assert_eq!(it.throw.left.knife, 2, "the knives stay");
+        for z in vetf_sim::Zone::ALL {
+            assert!(v.halo.shield[z] <= l.halo.capacity[z] + 1e-4, "{z:?} within the new halo");
+        }
+        assert_eq!(v.halo.shield.arms, 0.0, "no arms cores: no arms shield");
+        // a pistol and its magazine: the gun in hand stays the Mako, the pistol is put away with its own rounds
+        let wren = gun(&mut uids, "fp57_wren");
+        inv.stow(wren, &r, &mut uids).unwrap();
+        let w20 = mag(&mut uids, "wren_mag_20", 9);
+        inv.stow(w20, &r, &mut uids).unwrap();
+        let (l2, map2) = loadout_of(&inv, &base, &d);
+        let views2 = Port::GUNS.map(|p| gun_view(&inv, p, &d));
+        put_on(&d, &l2, &map2, &views2, &mut w, &mut it, &mut v);
+        assert_eq!(w.slot, WeaponSlot::Primary);
+        assert_eq!(w.rounds[w.loaded as usize], 21);
+        let side = w.stowed.iter().find(|s| s.slot == WeaponSlot::Sidearm).expect("the pistol is put away");
+        assert_eq!(side.rounds, views2[2].as_ref().unwrap().rounds);
+        assert!(side.rounds.contains(&9));
     }
 }

@@ -7,7 +7,7 @@
 //!   their teammates take `team_power` of it (0: none).
 //! - **The stun** ([`crate::player::Wounds::emp_s`], `emp_power`): lasts from `min_s` (at the edge) to `max_s` (at
 //!   full strength). While it lasts the jetpack is jammed (it cuts out and will not light), the robot moves slower by
-//!   `slow` times the strength (a Phase core, which resists slows, takes `phase_slow_mult` of that), its view sways by
+//!   `slow` times the strength, its view sways by
 //!   up to `sway_deg`, its halo's regen waits until the stun is over (the shield it has stays), and its HUD is
 //!   scrambled (the client's look). A stronger pulse on a stunned robot refreshes the stun; a weaker one never
 //!   shortens it. The host sets it; the owner predicts with the replicated copy, so both move alike.
@@ -35,8 +35,6 @@ pub struct EmpSpec {
     pub max_s: f32,
     /// While stunned the robot moves this share slower at full strength (in proportion below it).
     pub slow: f32,
-    /// A Phase core (resistance to slows, HALO_SHIELD_SPEC) takes this share of the slow.
-    pub phase_slow_mult: f32,
     /// The view sways up to this far (degrees, at full strength) at about this rate (Hz).
     pub sway_deg: f32,
     pub sway_hz: f32,
@@ -55,7 +53,6 @@ impl EmpSpec {
             self.min_s,
             self.max_s,
             self.slow,
-            self.phase_slow_mult,
             self.sway_deg,
             self.sway_hz,
             self.team_power,
@@ -66,9 +63,9 @@ impl EmpSpec {
         if self.fuse_s <= 0.0 || self.radius_m <= 0.0 || self.full_m > self.radius_m || self.max_s < self.min_s {
             return Err("throwables.ron emp: a fuse and a reach above 0, full_m within radius_m, max_s >= min_s".into());
         }
-        let shares = [self.edge_power, self.slow, self.phase_slow_mult, self.team_power];
+        let shares = [self.edge_power, self.slow, self.team_power];
         if shares.iter().any(|x| *x > 1.0) {
-            return Err("throwables.ron emp: edge_power, slow, phase_slow_mult and team_power within 0..1".into());
+            return Err("throwables.ron emp: edge_power, slow and team_power within 0..1".into());
         }
         Ok(())
     }

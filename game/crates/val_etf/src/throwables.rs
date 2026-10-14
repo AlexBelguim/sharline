@@ -31,7 +31,7 @@ use bevy::prelude::*;
 use lightyear::prelude::*;
 use std::collections::HashMap;
 use vetf_net::*;
-use vetf_sim::data::{Core, Ruleset};
+use vetf_sim::data::Ruleset;
 use vetf_sim::gas::{GasCells, GasCloud, corrode};
 use vetf_sim::grenade::{Body, blast_hit, reach};
 use vetf_sim::level::{Level, Team};
@@ -451,7 +451,7 @@ fn stab_player(
     let Vitals { health, halo, wounds, .. } = &mut *v;
     let out = blast_hit(zone, dmg, &c.data.weapons.spill_to_torso, &spec, halo, health);
     wounds.sync(health, &c.rules);
-    if out.to_hp > 0.0 && spec.core != Some(Core::Phase) {
+    if out.to_hp > 0.0 {
         wounds.tag_slow_s = c.data.combat.wounded.tag_slow_s;
     }
     sp.last_attacker = thrower;
@@ -580,7 +580,7 @@ fn blast_players(
         let Vitals { health, halo, wounds, .. } = &mut *v;
         let out = blast_hit(b.zone, dmg, &c.data.weapons.spill_to_torso, &spec, halo, health);
         wounds.sync(health, &c.rules);
-        if out.to_hp > 0.0 && !own && spec.core != Some(Core::Phase) {
+        if out.to_hp > 0.0 && !own {
             wounds.tag_slow_s = c.data.combat.wounded.tag_slow_s;
         }
         let killer = shooter.filter(|_| enemy);
@@ -1340,8 +1340,7 @@ mod tests {
         app.insert_resource(host);
         let base = vetf_sim::player::Loadout::default_for(&d, MatchMode::Tdm);
         let t2 = d.rules.deathmatch_loadout.armor_tier(2).unwrap().tiers;
-        let armor =
-            d.armor.resolve_halo(&vetf_sim::gear::HaloChoice { core: d.rules.deathmatch_loadout.halo_core, tiers: t2 });
+        let armor = d.armor.resolve_tiers(&t2);
         let haloed = vetf_sim::player::Loadout { halo: vetf_sim::combat::HaloSpec::from_armor(&armor), ..base.clone() };
         let bare = vetf_sim::player::Loadout { halo: vetf_sim::combat::HaloSpec::NONE, ..base };
         let mut spawn = |id: u64, l: vetf_sim::player::Loadout, x: f32| {
