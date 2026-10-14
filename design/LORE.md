@@ -37,5 +37,7 @@ A run where the player risks nothing of their own:
     frames) without making a free robot as good as a real frame.
 
 ## Notes
-- Players are fully mechanical robots (DIRECTION_LOG 24). Armour is the halo, equipment any frame wears.
+- Players are fully mechanical robots (DIRECTION_LOG 24). Armour is the halo, equipment any frame wears. It does not
+  show over a robot (DIRECTION_LOG 42): every frame reads an enemy's halo with its SCAN, and the shield lights up on
+  the part a shot hits.
 - Original lore only. Games and films mentioned in passing are mood, never sources.

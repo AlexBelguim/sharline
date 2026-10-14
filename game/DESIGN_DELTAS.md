@@ -3434,3 +3434,87 @@ The build is `assets/maps/extraction/src/dress.py` (with `dress_mats.py`), calle
 - **Not verified in play:** Blender review renders only (`assets/maps/extraction/renders/landfall/finish/`,
   `sheet_<area>.jpg`, before and after for each area). Frame time on the highway, the maize's look and overdraw, the
   cards' mip-mapped alpha at range and the mud strip on the bank are for the playtest.
+
+## 97. No halo above players: the SCAN, private shields, and REARVIEW without its mirror (2026-10-14)
+
+DIRECTION_LOG 42. The user: "should we remove the halo above the players and just give each player the hacking skill?
+with a cooldown that shows the shield of the player they are aiming at? ... only after keeping them around their
+crossair for a bit? this way it cant be use in fights, you still get the hit animation but can be use form longer
+range?", and for REARVIEW: "remove the rearview on that one frame it kinda weird to play with will give it a other
+vision skill, later".
+
+- **No halo above players**, in any mode, first or third person, remote players and bots alike: the arcs, their
+  rebuild on a new loadout and the placement on a body's `_SOCKET_Halo` are gone (`render.rs`, `render::rain`; the
+  bodies' halo socket is no longer read or required). The gun range's drill targets keep their armor ring: they are
+  targets, not players.
+- **The shield's hit flash and break stay**, moved onto the body: a shot of yours that a shield took lights a shell
+  over the hit part's hitbox (the arm or leg hit, on that frame's hitbox profile) in the part's tier colour; it swells
+  as it fades and sheds shards; the shot that breaks the part's shield shatters it with a ring (`render::hit_fx`,
+  `feel.ron` `halo`: `flash_s`, `shell_scale` 1.25, `shell_alpha` 0.45, `shell_glow` 2.5, `pulse_scale`, the shards
+  and the ring as before; `min_drop` and `flash_gain` are gone). It comes from the host's hit confirm, which now
+  carries the hit part's tier (`HitConfirm::tier`, 0 when no shield took any of it): you see it on your own hits
+  (bullets, pellets, knives, grenades, the claw, fire and gas on enemies, the range's targets). The shield tink's
+  pitch takes the same tier. Your own HUD's per-part shield readout is unchanged.
+- **The SCAN, on every frame** (`vetf_sim::scan`, `val_etf/src/frames/scan.rs`, its HUD `frames/scan_hud.rs`, the
+  numbers in `frames.ron` `scan`):
+  - Keep an enemy within **3 degrees** of the crosshair (`cone_deg`; a body's radius counts, so up close the body
+    itself is the target), in a real line of sight (the level's walls and doors, smoke), at any range and through any
+    scope, for **1 s** (`dwell_s`): the scan completes. Any of four points up the body (`body_points`: 0.2, 0.5, 0.75
+    and 0.94 of its height in its stance) in the cone and in sight will do; of several enemies, the one nearest the
+    crosshair.
+  - **Off the target the dwell runs back down** at 1.5 s of dwell a second (`decay_per_s`: a full ring empties in
+    2/3 s), and back on it goes on from there: a wobble costs a little. Another enemy is taken up only once the first
+    one's dwell has drained, so flicking between two never adds up to a scan. Dead, it drops.
+  - **Result:** for **5 s** (`show_s`) the scanner sees the target's shield per body part, head, torso, arms and legs:
+    the tier (pips in the tier colour), the cores (0 until the halo-core model lands: then `vetf_sim::scan::readout`
+    fills them) and the shield left (a percent, or BROKEN), and the weight class with its squares. It sits over the
+    target's head, beside the crosshair while they are off screen.
+  - **Cooldown: 10 s** (`cooldown_s`): no dwell meanwhile. The HUD: a ring of 24 dots round the crosshair fills with
+    the dwell (also through a scope: it sits over the scope picture), and a chip right of it says SCAN while a dwell
+    runs, `SCAN 7` while it cools down, SCAN READY for a moment when it is back.
+  - **Passive by default:** Settings > Gameplay > **SCAN: AUTO / HOLD KEY**. AUTO runs it whenever it is ready; HOLD
+    KEY only while the **Scan** key is held (Keybinds, N by default, rebindable). Never under a screen, paused or
+    dead.
+  - **Warning:** the scanned player sees **SCANNED** over the crosshair and a mark on a ring round it toward where the
+    scan came from, for 2.5 s (`warn_s`). **Whether a scan warns is data:** the skill's `warns: true`, and per frame
+    `scan_warns` (None: the skill's; `Some(false)`: a silent scan, for a frame or skill built round it later).
+  - **Server-authoritative:** the client only says whether its scan may run (`ScanArm`, when that changes). The host
+    runs every armed player's dwell each tick on its own positions (the cone, the line of sight, the decay, the
+    cooldown), and on completion sends the target's readout to the scanner alone (`ScanResult`) and the warning to
+    the target alone (`ScanWarn`); the scanner's HUD hears its progress in steps (`ScanProgress`: the dwell in 24ths,
+    the whole seconds of cooldown, sent when they move on). Bots can be scanned; they never scan.
+- **Shields stay private (the anti-cheat point):** no player's shield is on the wire any more. `PlayerLoadout` and
+  `Vitals` replicate through `PublicLoadout` / `PublicVitals`: everything but the halo (no tiers, capacity or core,
+  weight class or armor id, no shields left). Each joined player hears their own (`OwnShield`, host to owner, when it
+  changes: at once on a hit, a new regen wait or a new halo, every 3 ticks while it only regenerates), and their
+  client puts it back into its own loadout and vitals right after replication and before a rollback, so their HUD,
+  heal ring and prediction read the real thing. The host's own client reads the host's world. So a client learns
+  another player's shield only from its own scan of them, or the tier of a part it just hit.
+  - What read other players' halos follows: the **scoreboard**'s and the **lobby**'s halo chips show your own only (a
+    dash for others), and the **death screen** reads the killer's halo only from a scan of them still showing (else
+    NOT SCANNED).
+  - Not shown any more for others: a remote body's flinch now comes from health drops only (their shield drops are
+    not on the wire).
+- **REARVIEW loses its rear-view mirror:** the `RearView` passive, its camera, its HUD inset, Settings > HUD >
+  REAR-VIEW MIRROR and its key are gone (`frames/mirror.rs` deleted). The frame keeps its R6 model, its stats, its
+  hammerhead head and its name; its card says **VISION SKILL: LATER** (`frames.ron` `skill_note`, shown in place of
+  NO PASSIVE). The mirror's key slot is the Scan key's: a settings file with the old `RearView` binding loads it as
+  Scan (an unknown key would have failed the whole file), and the old HUD switch is ignored.
+- **Wire:** protocol **41** (renumbered on merge): `HitConfirm::tier`; `ScanArm`, `ScanProgress`, `ScanResult`,
+  `ScanWarn`; `PublicLoadout`, `PublicVitals`, `OwnShield`. Settings stay version 5 (`gameplay.scan` defaults to AUTO
+  from the data; `Scan` takes `RearView`'s place).
+- **Pinned by:** `vetf_sim` `scan_tests` (the numbers; the dwell adding up and completing, decaying off the target and
+  picking up again, a new target starting from nothing so flicking never scans, the cooldown, the cone at any range
+  and the body's radius, the line of sight, the readout), `frame_tests` (whether a scan warns is the frame's or the
+  skill's data; REARVIEW has no mirror and an old file naming it does not load; its VISION SKILL: LATER note),
+  `vetf_net` (the scan messages and the new confirm round-trip; the public loadout and vitals carry no halo and the
+  owner's shield puts it back whole), `frames::scan` (the host's tick scans an enemy in the cone and in sight and
+  never a teammate, a wall or a dead one; on a listen server the readout reaches the scanner alone, the warning the
+  target alone, nothing a bystander, and a silent scan warns nobody; AUTO / HOLD KEY; the owner hears their shield
+  when it changes), `frames::scan_hud` (the ring, the chip, the readout's lines, the SCANNED mark's direction),
+  `render` (no halo is spawned over players, whatever they wear), `render::hit_fx` (a shield hit flashes on the part
+  hit in its tier; the shell over the right hitbox), `render::rain`, `render::thermal`, `frames::picker`, `death`
+  (NOT SCANNED, or the scan's read), `settings` (the SCAN row; an old `RearView` binding and HUD switch load).
+- **Not verified in play:** everything on screen (the ring, the chip, the readout's placement, SCANNED and its mark,
+  the shell flash), the feel of 3 degrees and 1 s against moving targets over a real connection (the host's cone uses
+  its own positions, not the scanner's lag-compensated view), and the bandwidth of `OwnShield` while regenerating.

@@ -341,7 +341,7 @@ for the sun, ambient, fog, sky box and grade. Proposed starting values (phase 2 
 
 | Range | What makes it read |
 |---|---|
-| 0–50 m (lanes, arena, drills) | front light from the deck downlights and floods; the halo (tier colour, size = weight class); a thin **holo rim** on range targets; drill targets are self-lit holo spheres and plates |
+| 0–50 m (lanes, arena, drills) | front light from the deck downlights and floods; a range target's halo (tier colour; no halo shows over players, DIRECTION_LOG 42: their shield is read with the SCAN); a thin **holo rim** on range targets; drill targets are self-lit holo spheres and plates |
 | 50–150 m | a flood pool on each target line; graphite targets against **bright snow**; the planet-shine back rim; halos |
 | 150–300 m | flood pools, the snow, the plates' self-lit ring (red-orange, see 6.1); the dark blob shadow seats each target |
 | 400–500 m (tunnel) | bright targets in a lit, dark-walled frame: the most readable spot on the map; halos |
@@ -502,7 +502,7 @@ station's holo console says what to do and waits until it is done. Every step ca
 | # | Where | Teaches | Done when |
 |---|---|---|---|
 | 1 | Ready Room, spawn | look, walk, sprint, crouch; the loadout rack | the player reaches the holo ops table |
-| 2 | Ready Room, halo wall | **halos:** Light, Medium and Heavy mannequins; read the weight class from size and shape; tier colours | the player has looked at all three |
+| 2 | Ready Room, halo wall | **the SCAN** (DIRECTION_LOG 42: no halo shows over players): hold the crosshair on a Light, a Medium and a Heavy mannequin about a second each; the readout shows its shield per body part (tier colours, cores) and its weight class; the cooldown (the scan reads players today: mannequins and range targets need it added) | the player has scanned all three |
 | 3 | Deck, bay B1 | shoot a standing bot at 10 m, then 25 m; ADS; **the halo breaks before health**; a headshot | 3 kills |
 | 4 | Deck, bay B1 | **mag check** (T): the gun turns its magazine window and an estimate card shows. **There is no counter.** Reload when it reads low | one check, then one reload |
 | 5 | Deck, bay B1 | a strafing bot on the lane track; counter-strafe | 2 kills |
