@@ -3846,3 +3846,56 @@ No protocol change; nothing looks or plays differently.
   and a hosted game with a joined client: ticks, snapshots, who hosts), `render/executor.rs` (the schedules run on the
   frame's thread), `new_names.rs` (the gate), `settings/controls.rs` (the net graph switch with + CPU/GPU), `video.rs`,
   and `map_perf/tests.rs` (the default profile, the prepared merges, the switches).
+
+## 98. The SCAN switched off; the battle royale without magazines (2026-10-22)
+
+The user: "disable the player scanning for now", and "in the battle royal lets just skip magazines, just having the
+bullets should be fine with no packing magazines just having to reload after the amount of bullets shot in a magazine".
+
+- **The SCAN is off, in data** (`frames.ron` `scan.enabled: false`; `vetf_sim::scan::ScanSpec::enabled`, on when
+  omitted). Nothing scans: the host's `run_scans` returns at once (no progress, readout or SCANNED is sent), clients
+  never send `ScanArm`, the scan HUD layer (`frames/scan_hud.rs`: the dwell ring, the SCAN chip and its cooldown, the
+  readout, SCANNED) stays hidden, Settings > Keybinds hides the Scan key's row, and Settings > Gameplay greys the SCAN
+  row with "Switched off for now · a hit's shield flash shows the shield". The death screen's killer card says UNKNOWN
+  (not NOT SCANNED) for the killer's shield, and the loadout's OTHERS ALWAYS SEE line says "a hit flashes the halo".
+  The shield's hit flash and break are untouched: they are the only read of a shield now. Every SCAN number and all the
+  code stay; `enabled: true` brings it all back.
+- **The battle royale has no magazines** (`battle_royale.ron` `ammo: (loose_rounds: true, looted_gun_fill: (0.4,
+  0.7))`; extraction, TDM, FFA and the range keep magazines).
+  - **A gun holds its own magazine**: its default magazine (`weapons.ron` `mag_default`), so its capacity is the gun's.
+    The magazine lives in the gun item, wherever the gun goes (a port, a grid, the ground, a wreck).
+  - **Rounds are loose** in the inventory, stacked per calibre, ammo type and tier (`inventory.ron` `rounds_stack`).
+    The inventory has no magazine pouches (nothing goes in them; the screen shows none), rounds are never loaded into
+    or unloaded from a magazine, and no magazine fits a gun (`RaidInv::loose_rounds`, set from the host's
+    `LootRules::loose` when the inventory is made: `Rules::loose`).
+  - **The reload**: the weapon sees two slots (`WeaponLoadout::loose_rounds`): the gun's magazine (slot 0, always
+    loaded) and the loose rounds of its calibre the player carries (slot 1, of the magazine's ammo while there are any;
+    an empty magazine takes up whatever the gun can load). A reload (a tap; there is no reload radial) takes the gun's
+    usual tactical or empty reload time and tops the magazine up to its capacity from them (`weapon::loose_reload`);
+    with no rounds of its calibre there is no reload, and a full magazine takes none. Firing empties the gun's own
+    magazine. A tube (the Bison) still loads shell by shell, from the loose shells. The host writes the magazine back
+    into the gun, takes the rounds the reloads used from the stacks (the smallest first, the link pocket last) and puts
+    the loadout on again whenever the inventory's rounds change (`inventory::gear::read_loose`,
+    `world_loot::host::sync_gear`).
+  - **The drop**: one magazine's worth (`start.start_mags`, 2) is in the pistol, the rest are loose rounds of its
+    calibre. A bot's finds (`bots.finds` `gun_mags`) work the same way, so bots follow the same rule.
+  - **Loot**: the `br_*` tickets of `loot_boxes.ron` weigh no Magazine any more; that weight went to Ammo (the same
+    tickets, pulls and rarity chances; the odds table there is updated). As a safety net every item the host lays or
+    rolls in the match is loosened (`inventory::loose::loosen`): a magazine becomes loose rounds of its calibre, and a
+    gun with no magazine gets its own with `looted_gun_fill` (40-70 %) of its capacity in standard rounds, so a gun
+    picked up from the ground (or out of a box) can fire.
+  - **No exact counts**: the mag check still gives an estimate (MAG CHECK EXACT, the one exception, is unchanged); the
+    gun port and the rounds stacks on the inventory screen show estimates.
+- **Fixed on the way**: an inventory made from a loadout put a gun its frame cannot hold in its own slot into the bay.
+  The battle royale's pistol is the loadout's PRIMARY, and a two-handed frame holds pistols only as a SIDEARM, so every
+  drop started with its pistol in the bay. A gun now goes to another gun port that takes it before the bay
+  (`RaidInv::from_loadout`).
+- **Protocol 42** (`WeaponLoadout::loose_rounds`, `RaidInv::loose_rounds`).
+- **Pinned by** `vetf_sim` `inventory/loose_tests.rs` (the drop, the reload's rounds out of the inventory, no pouches or
+  loading, the loot swap, an empty magazine taking up another ammo), `weapon.rs` (the reload maths, a loose-rounds gun's
+  reloads), `val_etf` `world_loot/host.rs` (the weapon put on and read back), `royale/loot.rs` (the BR rules),
+  `client.rs` (no reload radial), `frames/scan.rs` (a switched-off scan runs nowhere), `death.rs` (UNKNOWN),
+  `loadout/text.rs` (the hit flash line).
+- **Open**: with no pouches, a rig in the battle royale gives only MED and THROW sockets (and a pouch grid on the
+  bigger ones), and a frame without one carries loose rounds only in its 4 × 1 bay; tune `inventory.ron` or the rigs
+  if that is too tight.

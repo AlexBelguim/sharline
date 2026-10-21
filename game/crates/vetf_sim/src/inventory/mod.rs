@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 
 pub mod gear;
+pub mod loose;
 pub mod raid;
 pub mod world;
 

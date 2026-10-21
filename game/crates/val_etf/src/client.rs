@@ -530,9 +530,9 @@ fn gather_input(
         control.throw_wheel.reset();
         control.toggles = Toggles::default();
     }
-    // The gun in hand (its magazines on the reload radial).
+    // The gun in hand (its magazines on the reload radial; none with loose rounds, DESIGN_DELTAS 98: no radial).
     let held = me.map(|(l, _, _, w)| w.map_or(&l.0.weapon, |w| l.0.held(&w.0)));
-    let mags = held.map_or(1, |g| g.mags.len());
+    let mags = held.map_or(1, |g| if g.loose_rounds { 0 } else { g.mags.len() });
     let kit: Vec<HealOption> = me.map(|(l, it, v, _)| heal_options(&data, &l.0, &it.0, v)).unwrap_or_default();
     // Screenshot and demo runs ignore the desktop's mouse: it must not turn the view.
     let mouse_delta = if cli.ignores_desktop_input() { Vec2::ZERO } else { motion.delta };
@@ -865,7 +865,8 @@ fn reload_input(
         && let Some(held) = &mut control.reload_held_s
     {
         *held += dt;
-        if *held >= hold_s && control.reload_radial.is_none() {
+        // No magazines to pick (loose rounds): a hold is a tap.
+        if *held >= hold_s && control.reload_radial.is_none() && mags > 0 {
             control.reload_radial = Some(Radial::new(mags, &tuning));
         }
     }
@@ -1530,6 +1531,24 @@ mod tests {
         }
         keys.release(KeyCode::KeyR);
         reload_input(c, kb, &bind_input(&keys, &mouse), Vec2::ZERO, 0.05, 6, ring(hold_s, pick))
+    }
+
+    /// A gun with loose rounds (no magazines, DESIGN_DELTAS 98) has no reload radial: a hold is a tap.
+    #[test]
+    fn no_magazines_no_radial() {
+        let kb = Settings::default().keybinds;
+        let (mut keys, mouse) = (ButtonInput::<KeyCode>::default(), ButtonInput::<MouseButton>::default());
+        let mut c = LocalControl::default();
+        keys.press(KeyCode::KeyR);
+        for _ in 0..12 {
+            reload_input(&mut c, &kb, &bind_input(&keys, &mouse), Vec2::ZERO, 0.05, 0, ring(0.2, RadialPick::Release));
+            keys.clear();
+            assert!(c.reload_radial.is_none(), "no ring to open");
+        }
+        keys.release(KeyCode::KeyR);
+        let tap =
+            reload_input(&mut c, &kb, &bind_input(&keys, &mouse), Vec2::ZERO, 0.05, 0, ring(0.2, RadialPick::Release));
+        assert!(tap && c.reload_pick == 0, "the release reloads");
     }
 
     #[test]

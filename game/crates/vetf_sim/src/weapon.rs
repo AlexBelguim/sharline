@@ -67,6 +67,12 @@ pub struct WeaponLoadout {
     /// `throwables.ron` `grenade.ugl.rounds`; 0 without one.
     #[serde(default)]
     pub ugl_rounds: u8,
+    /// Loose rounds, no magazines (the battle royale, DESIGN_DELTAS 98; `battle_royale.ron` `ammo`): the gun has one
+    /// magazine of its own (slot 0, always the loaded one) and slot 1 is the loose rounds of its calibre the player
+    /// carries. A reload tops the gun's magazine up from them ([`loose_reload`]) in the same reload time; with none,
+    /// there is no reload. The loadout builder (the raid inventory, `inventory::gear`) sets it; `resolve` never does.
+    #[serde(default)]
+    pub loose_rounds: bool,
 }
 
 /// Serializable copy of [`ModifierTotals`].
@@ -147,6 +153,7 @@ impl WeaponLoadout {
             laser,
             hip_spread_laser_off,
             ugl_rounds,
+            loose_rounds: false,
         })
     }
 
@@ -179,6 +186,19 @@ impl WeaponLoadout {
     pub fn ammo_gear_cost(&self) -> u32 {
         self.mags.iter().map(|m| m.gear_cost).sum()
     }
+}
+
+/// A reload with loose rounds (no magazines, [`WeaponLoadout::loose_rounds`]): the magazine in slot `mag` takes rounds
+/// from the loose ones in slot `from` up to `capacity`. Returns how many went in (0: it was full, or no rounds).
+pub fn loose_reload(rounds: &mut [u16], mag: u8, from: u8, capacity: u16) -> u16 {
+    let (m, f) = (mag as usize, from as usize);
+    if m == f || m >= rounds.len() || f >= rounds.len() {
+        return 0;
+    }
+    let n = capacity.saturating_sub(rounds[m]).min(rounds[f]);
+    rounds[m] += n;
+    rounds[f] -= n;
+    n
 }
 
 // ---------------------------------------------------------------------------------------------- mag estimate
@@ -487,9 +507,14 @@ impl WeaponState {
     pub fn new(data: &GameData, loadout: &WeaponLoadout) -> Self {
         let spec = loadout.spec(data);
         let hz = data.net.tick_hz;
+        // Loose rounds: the gun's own magazine full, the loose rounds unknown until the inventory says (none).
+        let mut rounds = vec![loadout.mag_capacity; loadout.mags.len()];
+        if loadout.loose_rounds {
+            rounds.iter_mut().skip(1).for_each(|r| *r = 0);
+        }
         Self {
             fire_mode: spec.fire_modes.first().copied().unwrap_or(FireMode::Semi),
-            rounds: vec![loadout.mag_capacity; loadout.mags.len()],
+            rounds,
             loaded: 0,
             action: WeaponAction::Equipping { left: secs_to_ticks(spec.equip_s, hz) },
             cooldown: 0,
@@ -732,8 +757,13 @@ impl WeaponState {
             WeaponAction::Reloading { left, slot, .. } => {
                 *left = left.saturating_sub(1);
                 if *left == 0 {
-                    // The old magazine goes back to its own slot, rounds and all.
-                    self.loaded = *slot;
+                    if loadout.loose_rounds {
+                        // Loose rounds: the gun's own magazine is topped up from them.
+                        loose_reload(&mut self.rounds, self.loaded, *slot, loadout.mag_capacity);
+                    } else {
+                        // The old magazine goes back to its own slot, rounds and all.
+                        self.loaded = *slot;
+                    }
                     self.action = WeaponAction::Ready;
                     ev.reload_finished = true;
                 }
@@ -823,6 +853,8 @@ impl WeaponState {
             0 => None,
             k => Some(k - 1).filter(|s| *s != self.loaded && self.slot_has_rounds(*s)),
         };
+        // Loose rounds: a full magazine takes nothing, so no reload (a radial pick included).
+        let target = target.filter(|_| !loadout.loose_rounds || self.mag() < loadout.mag_capacity);
         if let Some(slot) = target {
             let kind = if self.mag() == 0 { ReloadKind::Empty } else { ReloadKind::Tactical };
             let s = match kind {
@@ -1261,6 +1293,65 @@ mod tests {
         assert_eq!(run_reload(&d, &l, &mut s), ticks(&d, 2.1));
         assert_eq!((s.loaded, s.mag()), (1, 30), "a tap takes the next slot");
         assert_eq!(s.rounds[0], left, "the partial magazine goes back to slot 1");
+    }
+
+    /// The reload maths with loose rounds (DESIGN_DELTAS 98): the magazine takes what it lacks, never more than the
+    /// loose rounds hold, and nothing when full or with none left.
+    #[test]
+    fn a_loose_reload_tops_the_magazine_up_from_the_loose_rounds() {
+        let mut r = vec![7, 100];
+        assert_eq!(loose_reload(&mut r, 0, 1, 30), 23);
+        assert_eq!(r, vec![30, 77], "topped up to the capacity");
+        assert_eq!(loose_reload(&mut r, 0, 1, 30), 0, "full: nothing moves");
+        let mut r = vec![0, 12];
+        assert_eq!(loose_reload(&mut r, 0, 1, 30), 12);
+        assert_eq!(r, vec![12, 0], "the last loose rounds: a part-filled magazine");
+        assert_eq!(loose_reload(&mut r, 0, 1, 30), 0, "none left");
+        let mut r = vec![5];
+        assert_eq!(loose_reload(&mut r, 0, 1, 30), 0, "no loose slot");
+        assert_eq!(loose_reload(&mut [5, 9], 1, 1, 30), 0, "not from itself");
+    }
+
+    /// A gun with loose rounds: a tap of reload (empty or tactical, in the gun's usual reload times) tops its own
+    /// magazine up from the loose rounds and keeps it loaded; with no loose rounds there is no reload; firing empties
+    /// the gun's own magazine; a radial pick is a tap.
+    #[test]
+    fn a_loose_rounds_gun_reloads_from_the_loose_rounds() {
+        let d = GameData::embedded();
+        let mut l = WeaponLoadout::resolve(&d, "ar7_mako", &[AmmoChoice::STANDARD; 2], &[]).unwrap();
+        l.loose_rounds = true;
+        let cap = l.mag_capacity;
+        let mut s = WeaponState::new(&d, &l);
+        assert_eq!(s.rounds, vec![cap, 0], "a fresh gun: its magazine full, the loose rounds unknown (none)");
+        s.action = WeaponAction::Ready;
+        s.rounds = vec![cap, 40];
+        for _ in 0..ticks(&d, 0.83) {
+            s.step(&d, &l, &input(Buttons::FIRE), &still());
+        }
+        let left = s.mag();
+        assert!(left > 0 && left < cap && s.rounds[1] == 40, "firing empties the gun's own magazine");
+        s.step(&d, &l, &input(0), &still());
+        let ev = s.step(&d, &l, &input(Buttons::RELOAD), &still());
+        assert_eq!(ev.reload_started, Some(ReloadKind::Tactical));
+        assert_eq!(run_reload(&d, &l, &mut s), ticks(&d, d.weapon("ar7_mako").unwrap().reload_tactical_s));
+        assert_eq!((s.loaded, s.mag(), s.rounds[1]), (0, cap, 40 - (cap - left)), "topped up, still slot 0");
+        // Empty: the longer reload, then whatever is left.
+        s.rounds = vec![0, 4];
+        s.step(&d, &l, &input(0), &still());
+        let ev = s.step(&d, &l, &input(Buttons::RELOAD), &still());
+        assert_eq!(ev.reload_started, Some(ReloadKind::Empty));
+        assert_eq!(run_reload(&d, &l, &mut s), ticks(&d, d.weapon("ar7_mako").unwrap().reload_empty_s));
+        assert_eq!(s.rounds, vec![4, 0]);
+        // No loose rounds: no reload (a tap and a radial pick alike).
+        s.step(&d, &l, &input(0), &still());
+        assert_eq!(s.step(&d, &l, &input(Buttons::RELOAD), &still()).reload_started, None);
+        assert_eq!(s.step(&d, &l, &pick(2), &still()).reload_started, None);
+        // A full gun: no reload, a tap or a radial pick of the loose slot.
+        s.rounds = vec![cap, 50];
+        s.step(&d, &l, &input(0), &still());
+        assert_eq!(s.step(&d, &l, &input(Buttons::RELOAD), &still()).reload_started, None);
+        s.step(&d, &l, &input(0), &still());
+        assert_eq!(s.step(&d, &l, &pick(2), &still()).reload_started, None);
     }
 
     #[test]
