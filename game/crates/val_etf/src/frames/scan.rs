@@ -159,6 +159,10 @@ pub(crate) fn run_scans(
     mut warns: Query<&mut MessageSender<ScanWarn>>,
 ) {
     let Some(level) = level else { return };
+    // The skill is switched off (`frames.ron` `scan.enabled`): nothing scans, nobody hears anything.
+    if !data.frames.scan.enabled {
+        return;
+    }
     let live = matches.iter().next().is_none_or(|m| m.phase == MatchPhase::Live);
     let dt = data.tick_dt();
     let snapshot: Vec<Scanned> = players
@@ -311,15 +315,22 @@ fn reset_scan_hud(mut hud: ResMut<ScanHud>, mut own: ResMut<OwnShieldNow>) {
     own.0 = None;
 }
 
+/// Run condition: the SCAN skill is switched on (`frames.ron` `scan.enabled`; on when no data is loaded yet).
+pub fn scan_on(data: Option<Res<Data>>) -> bool {
+    data.is_none_or(|d| d.frames.scan.enabled)
+}
+
 /// Whether our scan may run now: alive, playing (no screen over the match, not paused, not in the build editor), and
 /// with SCAN: AUTO always, with SCAN: HOLD KEY while the Scan key is held.
 pub fn scan_armed(mode: ScanMode, key_held: bool, alive: bool, playing: bool) -> bool {
     alive && playing && (mode == ScanMode::Auto || key_held)
 }
 
-/// Tell the host when our scan may run or not ([`scan_armed`]), once each time it changes.
+/// Tell the host when our scan may run or not ([`scan_armed`]), once each time it changes. Never while the skill is
+/// switched off (`frames.ron` `scan.enabled`).
 #[allow(clippy::too_many_arguments)]
 fn arm_scan(
+    data: Res<Data>,
     mut devices: BindDevices,
     settings: Res<Settings>,
     screens: Res<Screens>,
@@ -329,6 +340,9 @@ fn arm_scan(
     mut senders: Query<&mut MessageSender<ScanArm>, With<Client>>,
     mut hud: ResMut<ScanHud>,
 ) {
+    if !data.frames.scan.enabled {
+        return;
+    }
     let alive = me.iter().next().is_some_and(|v| !v.health.dead);
     let playing = screens.is_empty() && !control.paused && !editor.is_some_and(|e| e.0);
     let held = settings.keybinds.pressed(Action::Scan, &devices.read());
@@ -481,6 +495,8 @@ mod tests {
         for warns in [true, false] {
             let (mut app, host, [target_link, bystander_link]) = listen_server();
             let mut d = GameData::embedded();
+            // The skill on (the shipped data has it off for now).
+            d.frames.scan.enabled = true;
             d.frames.scan.warns = warns;
             app.insert_resource(Data(Arc::new(d.clone())));
             app.insert_resource(CurrentLevel(Arc::new(Level::default())));
@@ -532,6 +548,56 @@ mod tests {
             assert_eq!(queued(&app, target_link), usize::from(warns), "the target: the warning alone, if it warns");
             assert_eq!(queued(&app, bystander_link), 0, "a player standing by hears nothing");
         }
+    }
+
+    /// With the skill switched off (`frames.ron` `scan.enabled: false`) the same scene completes no scan: the scanner
+    /// hears no progress and no readout, the target no SCANNED, a bystander nothing.
+    #[test]
+    fn a_switched_off_scan_runs_nowhere() {
+        use bevy::ecs::system::RunSystemOnce;
+        use std::sync::Arc;
+        use vetf_net::{PlayerId, PlayerInfo};
+        use vetf_sim::level::Level;
+        let (mut app, host, [target_link, bystander_link]) = listen_server();
+        let mut d = GameData::embedded();
+        d.frames.scan.enabled = false;
+        app.insert_resource(Data(Arc::new(d.clone())));
+        app.insert_resource(CurrentLevel(Arc::new(Level::default())));
+        let spawn = |app: &mut App, id: u64, team, link, peer, at: Vec3, armed: bool| {
+            let l = Loadout::default_for(&d, vetf_sim::data::Mode::Tdm);
+            let v = Vitals {
+                health: vetf_sim::combat::Health::new(d.armor.zone_hp),
+                halo: HaloState::full(&l.halo),
+                wounds: Default::default(),
+                respawn_s: 0.0,
+                protected_s: 0.0,
+                awaiting_respawn: false,
+            };
+            let look = PlayerLook { yaw: 0.0, pitch: -0.005 };
+            let track = ScanTrack { state: ScanState::default(), armed, sent: None };
+            let info = PlayerInfo { name: format!("P{id}"), team, bot: false };
+            let mv = PlayerMove(MoveState::spawn(at, 1.0));
+            let sp = ServerPlayer::new(link, peer);
+            app.world_mut().spawn((PlayerId(id), info, mv, look, PlayerLoadout(l), v, sp, track));
+        };
+        spawn(&mut app, 0, Some(Team::A), host, PeerId::Local(0), Vec3::ZERO, true);
+        spawn(&mut app, 7, Some(Team::B), target_link, PeerId::Netcode(7), Vec3::new(0.0, 0.0, -60.0), true);
+        spawn(&mut app, 8, Some(Team::A), bystander_link, PeerId::Netcode(8), Vec3::new(8.0, 0.0, 0.0), true);
+        let ticks = (d.frames.scan.dwell_s / d.tick_dt()).round() as u32 + 2;
+        for _ in 0..ticks * 3 {
+            app.world_mut().run_system_once(run_scans).unwrap();
+        }
+        app.update();
+        let world = app.world_mut();
+        let got = world.get_mut::<MessageReceiver<ScanResult>>(host).map_or(0, |mut r| r.receive().count());
+        let heard = world.get_mut::<MessageReceiver<ScanProgress>>(host).map_or(0, |mut r| r.receive().count());
+        assert_eq!((got, heard), (0, 0), "no readout, no ring");
+        assert_eq!(queued(&app, target_link), 0, "no SCANNED");
+        assert_eq!(queued(&app, bystander_link), 0);
+        // The shipped data has it off for now; the numbers stay for when it comes back.
+        let shipped = GameData::embedded();
+        assert!(!shipped.frames.scan.enabled, "frames.ron: scan.enabled false (DESIGN_DELTAS 98)");
+        assert!(shipped.frames.scan.dwell_s > 0.0 && shipped.frames.scan.cooldown_s > 0.0);
     }
 
     /// A joined player hears their own shield when it changes: at once on a hit, a new regen wait or a new halo, every

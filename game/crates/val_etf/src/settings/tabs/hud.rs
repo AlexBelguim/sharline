@@ -156,6 +156,7 @@ mod tests {
             ui: &ui,
             data: d,
             profile: &profile,
+            scan_on: true,
         };
         let mut world = World::new();
         let root = world.spawn(Node::default()).id();

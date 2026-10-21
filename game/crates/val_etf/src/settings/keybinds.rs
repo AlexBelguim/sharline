@@ -145,6 +145,13 @@ fn grid(cols: [f32; 3]) -> Vec<RepeatedGridTrack> {
 fn table(p: &mut ChildSpawnerCommands, k: &Kit, rows: &[Row], cols: [f32; 3]) {
     p.spawn(Node { flex_direction: FlexDirection::Column, flex_shrink: 0.0, ..default() }).with_children(|t| {
         for row in rows {
+            // The Scan key's row is hidden while the SCAN skill is switched off (`frames.ron` `scan.enabled`).
+            if let Row::Act(_, actions, _) = row
+                && !k.scan_on
+                && actions.contains(&Action::Scan)
+            {
+                continue;
+            }
             match row {
                 Row::Head => {
                     t.spawn(Node { display: Display::Grid, grid_template_columns: grid(cols), ..default() })

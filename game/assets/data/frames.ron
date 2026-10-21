@@ -42,7 +42,11 @@
     // SCANNED and where it came from for `warn_s`, if `warns` (a frame can say otherwise: `scan_warns`). The host runs
     // it and sends the readout to the scanner alone. `body_points`: the heights up a body (shares of its height) the
     // cone and the line of sight look for; any one in the cone and in sight will do.
+    // `enabled`: the skill is on. OFF FOR NOW (the user, 2026-10-21: "disable the player scanning for now";
+    // DESIGN_DELTAS 98): nothing scans, no ring, readout, cooldown or SCANNED on the HUD, no Scan key row, the SCAN
+    // setting greyed. A hit's shield flash is the only read of a shield. `true` brings it all back.
     scan: (
+        enabled: false,
         cone_deg: 3.0,
         dwell_s: 1.0,
         decay_per_s: 1.5,

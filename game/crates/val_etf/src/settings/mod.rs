@@ -264,6 +264,7 @@ fn rebuild_pane(
     fonts: Res<UiFonts>,
     images: Res<UiImages>,
     symbols: Res<SymbolFont>,
+    game: Option<Res<crate::config::Data>>,
     mut shown: Local<Option<Tab>>,
     mut commands: Commands,
 ) {
@@ -282,6 +283,7 @@ fn rebuild_pane(
         ui: &ui,
         data: &data,
         profile: &profile,
+        scan_on: game.is_none_or(|g| g.frames.scan.enabled),
     };
     commands.entity(pane).despawn_children().with_children(|p| tabs::build(p, &k, tab));
 }

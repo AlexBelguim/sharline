@@ -570,6 +570,8 @@ pub struct Kit<'a> {
     pub ui: &'a UiState,
     pub data: &'a SettingsData,
     pub profile: &'a PlayerProfile,
+    /// The SCAN skill is switched on (`frames.ron` `scan.enabled`): off, its setting is greyed and its key row hidden.
+    pub scan_on: bool,
 }
 
 pub fn dimc(c: Color, dim: bool) -> Color {

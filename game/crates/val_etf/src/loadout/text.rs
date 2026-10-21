@@ -436,14 +436,17 @@ fn title_case(s: &str) -> String {
     }
 }
 
-/// WHAT OTHERS SEE: (ALWAYS, ON HIT, ON SCAN). No halo is drawn above a player (DIRECTION_LOG 42): a SCAN reads it.
-pub fn what_others_see(ui: &LoadoutUiData, armor: &ArmorStats) -> [String; 3] {
+/// WHAT OTHERS SEE: (ALWAYS, ON HIT, ON SCAN). No halo is drawn above a player (DIRECTION_LOG 42): a SCAN reads it, or
+/// with the SCAN switched off (`scan_on` false, `frames.ron` `scan.enabled`) only a hit's flash shows it.
+pub fn what_others_see(ui: &LoadoutUiData, armor: &ArmorStats, scan_on: bool) -> [String; 3] {
     let Some((label, hi)) = tier_label(&armor.tiers) else {
         return ["Nothing: no shield".into(), "Hits go straight to health".into(), "No halo".into()];
     };
     let mixed = label.contains('–');
     let colour = ui.tier_colour_name(hi);
-    let always = "Nothing above you: a SCAN reads the halo".to_string();
+    let always =
+        if scan_on { "Nothing above you: a SCAN reads the halo" } else { "Nothing above you: a hit flashes the halo" }
+            .to_string();
     let arcs: Vec<String> = Zone::ALL.iter().filter(|z| armor.tiers[**z] > 0).map(|z| title_case(z.label())).collect();
     let on_hit = if mixed {
         format!("Lit arcs: {} · hex shards in tier colours · cracks", arcs.join(", "))
@@ -758,13 +761,14 @@ mod tests {
         let bands: Vec<String> = weight_band_labels(&d).into_iter().map(|(_, s)| s).collect();
         assert_eq!(bands, ["LIGHT ≤ 4", "MEDIUM 5–8", "HEAVY ≥ 9"]);
         let a = d.armor.resolve_halo(&t2);
-        let see = what_others_see(&ui, &a);
+        let see = what_others_see(&ui, &a, true);
         assert_eq!(see[0], "Nothing above you: a SCAN reads the halo");
         assert_eq!(see[1], "Lit arcs: Head, Torso, Arms · blue hex shards · cracks");
         assert_eq!(see[2], "T2, 10 cores, 132/132, Medium");
-        let m = what_others_see(&ui, &d.armor.resolve_halo(&mixed));
+        let m = what_others_see(&ui, &d.armor.resolve_halo(&mixed), true);
         assert!(m[1].contains("hex shards in tier colours"));
-        assert_eq!(what_others_see(&ui, &d.armor.resolve_halo(&none))[0], "Nothing: no shield");
+        assert_eq!(what_others_see(&ui, &d.armor.resolve_halo(&none), true)[0], "Nothing: no shield");
+        assert_eq!(what_others_see(&ui, &a, false)[0], "Nothing above you: a hit flashes the halo", "no SCAN");
     }
 
     #[test]
