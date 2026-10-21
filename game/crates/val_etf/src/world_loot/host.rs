@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use vetf_net::*;
 use vetf_sim::GameData;
 use vetf_sim::build_mode::LootSpot;
-use vetf_sim::inventory::gear::{GearMap, GunView, gun_view, loadout_of, read_rounds, use_heal, use_throw};
+use vetf_sim::inventory::gear::{GearMap, GunView, gun_view, loadout_of, read_loose, read_rounds, use_heal, use_throw};
 use vetf_sim::inventory::raid::{Open, Port, Rules};
 use vetf_sim::inventory::world::{
     Container, ContainerLook, LooseItem, LootSource, LootTarget, Search, SpotPlan, loot_target, pack, plan_spot,
@@ -64,7 +64,7 @@ fn starting_inv(
 ) -> RaidInv {
     match start {
         LootStart::Loadout => RaidInv::from_loadout(l, rules, uids, link),
-        LootStart::Empty => RaidInv::new(rules.inv(), link),
+        LootStart::Empty => RaidInv { loose_rounds: rules.loose, ..RaidInv::new(rules.inv(), link) },
     }
 }
 
@@ -128,6 +128,9 @@ pub struct HostLoot {
     /// Which client links see which loose item (by id).
     seen_by: HashMap<(u32, Entity), bool>,
     ticks: u32,
+    /// The match has no magazines ([`LootRules::loose`]): the looted guns' fill (and the data to loosen loot with).
+    /// Loot laid or rolled then has none.
+    no_mags: Option<((f32, f32), std::sync::Arc<GameData>)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -143,7 +146,10 @@ impl HostLoot {
     }
 
     /// Lay `item` loose at `pos` (on the floor). Its entity reaches only players near it ([`relevance`]).
-    pub fn lay_item(&mut self, commands: &mut Commands, item: Item, pos: Vec3, yaw: f32) -> u32 {
+    pub fn lay_item(&mut self, commands: &mut Commands, mut item: Item, pos: Vec3, yaw: f32) -> u32 {
+        if let Some((fill, data)) = &self.no_mags {
+            vetf_sim::inventory::loose::loosen_all([&mut item], data, *fill, self.seed);
+        }
         let id = self.id();
         let loose = LooseItem { id, item, pos, yaw };
         let e = commands
@@ -179,9 +185,14 @@ impl HostLoot {
     /// Player `player` opens container `cid`: the first opener rolls it (with their luck: none in the game yet), and
     /// from now on its contents go to this player's inventory view while it stays open.
     pub(crate) fn open_container(&mut self, data: &GameData, player: u64, cid: u32) {
-        let HostLoot { carriers, containers, uids, seed, .. } = self;
+        let HostLoot { carriers, containers, uids, seed, no_mags, .. } = self;
         if let Some(cont) = containers.iter_mut().find(|x| x.id == cid) {
             cont.open_roll(data, *seed, 0.0, uids);
+            // No magazines in this match: the roll's magazines become rounds, its guns come part-filled.
+            if let Some((fill, _)) = no_mags {
+                let items = cont.grid.items.iter_mut().map(|p| &mut p.item);
+                vetf_sim::inventory::loose::loosen_all(items, data, *fill, *seed);
+            }
         }
         if let Some(c) = carriers.get_mut(&player)
             && c.open != Some(cid)
@@ -283,6 +294,11 @@ fn lay_out(
         spawns.clear();
         return;
     };
+    // No magazines in this match (the battle royale): what is laid or rolled from now on has none.
+    let want = rules.loose.map(|l| l.gun_fill);
+    if loot.no_mags.as_ref().map(|(f, _)| *f) != want {
+        loot.no_mags = want.map(|f| (f, data.0.clone()));
+    }
     let key = (level.name.clone(), matches.iter().next().map(|m| m.phase), rules.enabled);
     if loot.key.as_ref() != Some(&key) {
         loot.clear(&mut commands);
@@ -481,6 +497,7 @@ fn run_players(
         frame: data.frame(&l.0.frame),
         primary2: slots.primary2,
         sidearm: slots.sidearm,
+        loose: rules.loose.is_some(),
     };
     let loot = &mut *loot;
     // Inventories: one per player, started from the life's loadout; a death leaves a wreck.
@@ -694,7 +711,8 @@ fn sync_gear(
         let rebuilt = rules.start == LootStart::Loadout && c.seen.as_ref().is_some_and(|s| *s != lo.0);
         if rebuilt {
             let frame = data.frame(&lo.0.frame);
-            let r = Rules { data, frame, primary2: slots.primary2, sidearm: slots.sidearm };
+            let r =
+                Rules { data, frame, primary2: slots.primary2, sidearm: slots.sidearm, loose: rules.loose.is_some() };
             let keep = std::mem::replace(&mut c.inv.link, vetf_sim::inventory::Grid::new(0, 0));
             let mut inv = RaidInv::from_loadout(&lo.0, &r, uids, link);
             if (keep.w, keep.h) == (inv.link.w, inv.link.h) {
@@ -716,6 +734,12 @@ fn sync_gear(
             states.extend(w.0.stowed.iter().map(|s| (s.slot, s.rounds.clone(), s.loaded)));
             for (slot, rounds, loaded) in states {
                 let Some(port) = c.map.port_of(slot) else { continue };
+                if c.inv.loose_rounds {
+                    // Loose rounds: the gun's magazine back into it, the rounds its reloads took out of the grids.
+                    let Some(view) = c.views[gun_index(port)].as_mut() else { continue };
+                    read_loose(&mut c.inv, port, view, &rounds, data);
+                    continue;
+                }
                 let Some(view) = c.views[gun_index(port)].as_ref() else { continue };
                 let before = c.inv.loaded;
                 if read_rounds(&mut c.inv, port, view, &rounds, loaded) {
@@ -723,6 +747,11 @@ fn sync_gear(
                 }
             }
             c.dirty |= moved;
+            // Loose rounds: rounds picked up, moved or dropped (or a magazine run dry, taking up another ammo) change
+            // what the guns can reload: put the loadout on again when a gun's view is no longer what the weapon has.
+            if c.inv.loose_rounds && !c.dirty {
+                c.dirty = Port::GUNS.map(|p| gun_view(&c.inv, p, data)) != c.views;
+            }
             // Heals and throwables used come off their stacks.
             let derived = &lo.0;
             for (i, k) in derived.kit.iter().enumerate() {
@@ -928,7 +957,7 @@ mod tests {
     #[test]
     fn a_life_starts_from_its_loadout_or_empty() {
         let d = GameData::embedded();
-        let r = Rules { data: &d, frame: d.frame("standard"), primary2: true, sidearm: true };
+        let r = Rules { data: &d, frame: d.frame("standard"), primary2: true, sidearm: true, loose: false };
         let l = vetf_sim::player::Loadout::default_for(&d, vetf_sim::data::Mode::Range);
         let full = starting_inv(LootStart::Loadout, &l, &r, &mut UidGen(1), (1, 2));
         assert!(full.port(Port::Primary).is_some());
@@ -944,6 +973,48 @@ mod tests {
         assert_eq!(derived.halo.capacity, vetf_sim::ZoneTable::splat(0.0), "no shield until cores are looted");
     }
 
+    /// No magazines (the battle royale, DESIGN_DELTAS 98): the drop's inventory is a loose-rounds one, and put on, the
+    /// weapon holds the gun's own magazine (loaded, full) and the loose rounds the inventory carries; firing and a
+    /// reload come back into the gun and the stacks. An empty start is a loose-rounds inventory too.
+    #[test]
+    fn without_magazines_the_weapon_reloads_from_the_inventory() {
+        use vetf_sim::combat::{HaloState, Health};
+        use vetf_sim::weapon::{WeaponState, loose_reload};
+        let d = GameData::embedded();
+        let r = Rules { data: &d, frame: d.frame("standard"), primary2: false, sidearm: true, loose: true };
+        let f = vetf_sim::royale::RoyaleFile::embedded();
+        let l = crate::royale::host::royale_loadout(&d, &f, None);
+        let mut inv = starting_inv(LootStart::Loadout, &l, &r, &mut UidGen(1), (1, 2));
+        assert!(inv.loose_rounds && inv.pouches.iter().all(Option::is_none));
+        assert!(starting_inv(LootStart::Empty, &l, &r, &mut UidGen(1), (1, 2)).loose_rounds);
+        let (derived, map) = loadout_of(&inv, &l, &d);
+        assert!(map.armed, "the drop's pistol is worn");
+        let mut views = Port::GUNS.map(|p| gun_view(&inv, p, &d));
+        let mut w = WeaponState::new(&d, &derived.weapon);
+        let mut it = vetf_sim::items::ItemState::default();
+        let mut v = Vitals {
+            health: Health::new(vetf_sim::ZoneTable::splat(100.0)),
+            halo: HaloState::full(&derived.halo),
+            wounds: Default::default(),
+            respawn_s: 0.0,
+            protected_s: 0.0,
+            awaiting_respawn: false,
+        };
+        put_on(&d, &derived, &map, &views, &mut w, &mut it, &mut v);
+        let cap = derived.weapon.mag_capacity;
+        let loose = cap * (f.start.start_mags as u16 - 1);
+        assert_eq!((w.rounds.clone(), w.loaded), (vec![cap, loose], 0), "a full pistol and the rest loose");
+        // Fire 7, reload: the stacks give what the magazine lacks.
+        w.rounds[0] -= 7;
+        loose_reload(&mut w.rounds, 0, 1, cap);
+        let port = map.port_of(w.slot).unwrap();
+        let view = views[gun_index(port)].as_mut().unwrap();
+        assert!(read_loose(&mut inv, port, view, &w.rounds, &d));
+        let fresh = gun_view(&inv, port, &d).unwrap();
+        assert_eq!(fresh.rounds, vec![cap, loose - 7], "the inventory agrees with the weapon");
+        assert_eq!(Some(&fresh), views[gun_index(port)].as_ref(), "nothing to put on again");
+    }
+
     /// A gear change puts the derived loadout on in place: the gun in hand stays in hand, the weapon runs on the
     /// pouches' magazines (their rounds, the loaded one), a gun put away keeps its own, the heal ring's counts follow
     /// the MED sockets, the knives stay, and the shield stays within the new halo.
@@ -954,7 +1025,7 @@ mod tests {
         use vetf_sim::inventory::{ItemKind, MagState, default_parts};
         use vetf_sim::weapon::{WeaponSlot, WeaponState};
         let d = GameData::embedded();
-        let r = Rules { data: &d, frame: d.frame("standard"), primary2: true, sidearm: true };
+        let r = Rules { data: &d, frame: d.frame("standard"), primary2: true, sidearm: true, loose: false };
         let mut uids = UidGen(1);
         let base = vetf_sim::player::Loadout::default_for(&d, vetf_sim::data::Mode::Range);
         let gun = |u: &mut UidGen, w: &str| {

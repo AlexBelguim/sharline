@@ -9,7 +9,7 @@ fn setup() -> (GameData, RaidInv, UidGen) {
 }
 
 fn rules(d: &GameData) -> Rules<'_> {
-    Rules { data: d, frame: d.frame("standard"), primary2: true, sidearm: true }
+    Rules { data: d, frame: d.frame("standard"), primary2: true, sidearm: true, loose: false }
 }
 
 fn gun(d: &GameData, uids: &mut UidGen, weapon: &str) -> Item {

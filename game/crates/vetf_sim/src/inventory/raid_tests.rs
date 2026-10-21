@@ -12,7 +12,7 @@ impl T {
     }
 
     fn rules(&self) -> Rules<'_> {
-        Rules { data: &self.d, frame: self.d.frame("standard"), primary2: true, sidearm: true }
+        Rules { data: &self.d, frame: self.d.frame("standard"), primary2: true, sidearm: true, loose: false }
     }
 
     fn inv(&self) -> RaidInv {
@@ -114,12 +114,12 @@ fn the_frame_and_the_mode_decide_the_gun_ports() {
     let w = wren.uid;
     let guns = [t.gun("ar7_mako"), t.gun("dm4_heron")];
     let mut c = t.inv();
-    let claw = Rules { data: &t.d, frame: t.d.frame("scrap_claw"), primary2: true, sidearm: true };
+    let claw = Rules { data: &t.d, frame: t.d.frame("scrap_claw"), primary2: true, sidearm: true, loose: false };
     c.stow(wren, &claw, &mut t.uids).unwrap();
     assert!(c.port(Port::Sidearm).is_none() && c.port(Port::Primary).is_none(), "SCRAP CLAW holds no guns");
     assert!(matches!(c.locate(w, None), Some(Place::Cell { .. })), "the pistol went to the bay");
     let mut d = t.inv();
-    let tdm = Rules { data: &t.d, frame: t.d.frame("standard"), primary2: false, sidearm: true };
+    let tdm = Rules { data: &t.d, frame: t.d.frame("standard"), primary2: false, sidearm: true, loose: false };
     for gun in guns {
         d.stow(gun, &tdm, &mut t.uids).ok();
     }
