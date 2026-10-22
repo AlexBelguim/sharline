@@ -87,9 +87,70 @@ fn gpu_headless(cli: Cli, size: UVec2) -> App {
         },
     );
     crate::add_game(&mut app, cli, vetf_sim::GameData::embedded());
+    let counts = DrawCounts::default();
+    app.insert_resource(counts.clone());
+    if let Some(render_app) = app.get_sub_app_mut(bevy::render::RenderApp) {
+        render_app.insert_resource(counts).add_systems(
+            bevy::render::Render,
+            count_draws
+                .after(bevy::render::RenderSystems::PrepareResourcesFlush)
+                .before(bevy::render::RenderSystems::Render)
+                .run_if(render_on),
+        );
+    }
     app.finish();
     app.cleanup();
     app
+}
+
+/// The render world's draws, last frame: per phase, the views it has and the draw calls they make (multidraw batch
+/// sets, other bins and unbatchable meshes, each one draw), and the sorted phase's items. Written by a render-world
+/// system, read by the profile.
+#[derive(Resource, Clone, Default)]
+struct DrawCounts(Arc<Mutex<String>>);
+
+fn count_binned<BPI: bevy::render::render_phase::BinnedPhaseItem>(
+    name: &str,
+    phases: &bevy::render::render_phase::ViewBinnedRenderPhases<BPI>,
+) -> String {
+    let (mut views, mut multi, mut bins, mut single) = (0, 0, 0, 0);
+    for phase in phases.0.values() {
+        views += 1;
+        multi += phase.multidrawable_meshes.len();
+        bins += phase.batchable_meshes.len();
+        single += phase.unbatchable_meshes.values().map(|u| u.entities.len()).sum::<usize>();
+    }
+    format!(
+        "{name}: {views} views, {multi} multidraws + {bins} bins + {single} single = {} draws",
+        multi + bins + single
+    )
+}
+
+fn count_draws(
+    counts: Res<DrawCounts>,
+    opaque: Res<bevy::render::render_phase::ViewBinnedRenderPhases<bevy::core_pipeline::core_3d::Opaque3d>>,
+    mask: Res<bevy::render::render_phase::ViewBinnedRenderPhases<bevy::core_pipeline::core_3d::AlphaMask3d>>,
+    prepass: Res<bevy::render::render_phase::ViewBinnedRenderPhases<bevy::core_pipeline::prepass::Opaque3dPrepass>>,
+    mask_prepass: Res<
+        bevy::render::render_phase::ViewBinnedRenderPhases<bevy::core_pipeline::prepass::AlphaMask3dPrepass>,
+    >,
+    shadow: Res<bevy::render::render_phase::ViewBinnedRenderPhases<bevy::pbr::Shadow>>,
+    transparent: Res<bevy::render::render_phase::ViewSortedRenderPhases<bevy::core_pipeline::core_3d::Transparent3d>>,
+) {
+    use bevy::render::render_phase::PhaseItem;
+    let sorted: usize = transparent.0.values().map(|p| p.items.len()).sum();
+    let sorted_draws: usize =
+        transparent.0.values().map(|p| p.items.values().filter(|i| !i.batch_range().is_empty()).count()).sum();
+    let line = [
+        count_binned("opaque", &opaque),
+        count_binned("alpha mask", &mask),
+        count_binned("prepass", &prepass),
+        count_binned("mask prepass", &mask_prepass),
+        count_binned("shadow", &shadow),
+        format!("transparent: {sorted} sorted items in {sorted_draws} draws"),
+    ]
+    .join("\n    ");
+    *counts.0.lock().unwrap_or_else(|e| e.into_inner()) = line;
 }
 
 /// What the views see now: the view camera's visible meshes, each sun cascade's, and every point and spot light's
@@ -212,6 +273,69 @@ fn mesh_census(world: &mut World) -> String {
     for (name, n) in roots.iter().take(30) {
         out.push_str(&format!("    {n:>7}  {name}\n"));
     }
+    let mut blend = world.query::<(
+        &MeshMaterial3d<StandardMaterial>,
+        Option<&bevy::gltf::GltfMaterialName>,
+        Option<&Name>,
+        &InheritedVisibility,
+        &GlobalTransform,
+    )>();
+    let blends: Vec<(String, Vec3)> = {
+        let materials = world.resource::<Assets<StandardMaterial>>();
+        blend
+            .iter(world)
+            .filter(|(m, ..)| {
+                materials.get(&m.0).is_some_and(|m| !matches!(m.alpha_mode, AlphaMode::Opaque | AlphaMode::Mask(_)))
+            })
+            .filter(|(.., v, _)| v.get())
+            .map(|(_, mat, name, _, t)| {
+                let n = mat.map(|m| m.0.clone()).or_else(|| name.map(|n| n.as_str().to_string())).unwrap_or_default();
+                (n.chars().take(40).collect(), t.translation())
+            })
+            .collect()
+    };
+    let mut by_material: BTreeMap<String, usize> = BTreeMap::new();
+    for (n, _) in &blends {
+        *by_material.entry(n.clone()).or_default() += 1;
+    }
+    let mut mats: Vec<_> = by_material.into_iter().collect();
+    mats.sort_by(|a, b| b.1.cmp(&a.1));
+    out.push_str(&format!("  see-through standard meshes (drawn one by one, sorted): {}\n", blends.len()));
+    for (name, n) in mats.iter().take(20) {
+        out.push_str(&format!("    {n:>6}  {name}\n"));
+    }
+    let mut points = world.query::<(Entity, &PointLight)>();
+    let lights: Vec<(Entity, f32, f32)> = points.iter(world).map(|(e, l)| (e, l.range, l.intensity)).collect();
+    let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN);
+    for (e, ..) in &lights {
+        if let Some(t) = world.get::<GlobalTransform>(*e) {
+            lo = lo.min(t.translation());
+            hi = hi.max(t.translation());
+        }
+    }
+    out.push_str(&format!("  point lights lie within {lo:.0} .. {hi:.0}\n"));
+    let mut by_owner: BTreeMap<String, (usize, f32, f32)> = BTreeMap::new();
+    for (e, range, intensity) in lights {
+        let mut name = String::from("-");
+        let mut at = e;
+        for _ in 0..4 {
+            if let Some(n) = world.get::<Name>(at) {
+                name = n.as_str().chars().take(40).collect();
+            }
+            let Some(parent) = world.get::<ChildOf>(at).map(|c| c.parent()) else { break };
+            at = parent;
+        }
+        let row = by_owner.entry(name).or_default();
+        row.0 += 1;
+        row.1 = row.1.max(range);
+        row.2 = row.2.max(intensity);
+    }
+    let mut owners: Vec<_> = by_owner.into_iter().collect();
+    owners.sort_by(|a, b| b.1.0.cmp(&a.1.0));
+    out.push_str("  point lights by owner (count, largest range, largest intensity):\n");
+    for (name, (n, range, intensity)) in owners.iter().take(15) {
+        out.push_str(&format!("    {n:>5}  {range:>6.1} m {intensity:>10.0}  {name}\n"));
+    }
     let mut points = world.query::<&PointLight>();
     let p: Vec<_> = points.iter(world).map(|l| l.shadow_maps_enabled).collect();
     let mut spots = world.query::<&SpotLight>();
@@ -237,6 +361,10 @@ struct Timed {
     meshes: usize,
     /// With `--features bevy/trace`: every system's time (both worlds, the render thread's too), summed.
     spans: std::collections::HashMap<String, (f64, u64)>,
+    /// The render world's draw calls per phase (last frame).
+    draws: String,
+    /// Mesh entities that moved, a frame (and the biggest groups by their topmost named ancestor).
+    moved: String,
 }
 
 fn pct(v: &[f64], p: f64) -> f64 {
@@ -264,6 +392,7 @@ impl Timed {
             self.counts.light_views,
             self.counts.light_meshes,
         );
+        out.push_str(&format!("  moved meshes a frame: {}\n  draws:\n    {}\n", self.moved, self.draws));
         if let Some(b) = &self.breakdown {
             out.push_str(&format!(
                 "  main {:.2} (ticks {:.2}, game {:.2}, net+input {:.2}, engine {:.2}, extract {:.2}, wait {:.2}) | \
@@ -286,7 +415,8 @@ impl Timed {
         if !self.spans.is_empty() {
             let top = env_num("VETF_RPROFILE_TOP", 60usize);
             let n = self.frames.max(1) as f64;
-            let mut rows: Vec<_> = self.spans.iter().filter(|(l, _)| l.starts_with("system")).collect();
+            let all = std::env::var_os("VETF_PROFILE_ALL_SPANS").is_some_and(|v| v != "0");
+            let mut rows: Vec<_> = self.spans.iter().filter(|(l, _)| all || l.starts_with("system")).collect();
             rows.sort_by(|a, b| b.1.0.total_cmp(&a.1.0));
             out.push_str("  systems (ms a frame, both worlds; with bevy/trace):\n");
             for (label, (total, runs)) in rows.into_iter().take(top) {
@@ -327,10 +457,20 @@ impl Timed {
 }
 
 /// Run `frames` frames with real time and the clocks on; the overlay's breakdown over them.
-fn time(app: &mut App, label: String, frames: usize) -> Timed {
+/// A camera path: where the fixed camera is (eye, target) `t` seconds into the timed frames.
+type Path = Box<dyn Fn(f32) -> (Vec3, Vec3)>;
+
+fn time(app: &mut App, label: String, frames: usize, path: Option<Path>) -> Timed {
+    let t_start = Instant::now();
+    let step = |app: &mut App| {
+        if let Some(path) = &path {
+            app.world_mut().resource_mut::<Cli>().camera = Some(path(t_start.elapsed().as_secs_f32()));
+        }
+        app.update();
+    };
     // Warm up: the views' visible lists and the render world's bins for this view.
     for _ in 0..60 {
-        app.update();
+        step(app);
     }
     let shared = app.world().resource::<StatsShared>().clone();
     let _ = take_breakdown(&mut app.world_mut().resource_mut::<MainSums>(), &shared);
@@ -339,16 +479,56 @@ fn time(app: &mut App, label: String, frames: usize) -> Timed {
     super::profile::TARGET.store(1, Ordering::Relaxed);
     for _ in 0..frames {
         let t0 = Instant::now();
-        app.update();
+        step(app);
         frame_ms.push(ms(t0.elapsed()));
     }
     super::profile::TARGET.store(0, Ordering::Relaxed);
     let spans = super::profile::take_spans(1);
     let breakdown = take_breakdown(&mut app.world_mut().resource_mut::<MainSums>(), &shared);
+    // What moves: mesh entities whose transform changed, a frame (each one is extracted and uploaded again).
+    let mut moved =
+        bevy::ecs::system::SystemState::<Query<Entity, (With<Mesh3d>, Changed<GlobalTransform>)>>::new(app.world_mut());
+    let mut moved_sum = 0;
+    let mut last: Vec<Entity> = Vec::new();
+    for _ in 0..30 {
+        step(app);
+        last = moved.get(app.world()).expect("the moved meshes' query").iter().collect();
+        moved_sum += last.len();
+    }
+    let mut movers: BTreeMap<String, usize> = BTreeMap::new();
+    for e in last {
+        let world = app.world();
+        let mut name = String::from("-");
+        let mut at = e;
+        for _ in 0..12 {
+            if let Some(n) = world.get::<Name>(at) {
+                name = n.as_str().chars().take(32).collect();
+            }
+            let Some(parent) = world.get::<ChildOf>(at).map(|c| c.parent()) else { break };
+            at = parent;
+        }
+        *movers.entry(name).or_default() += 1;
+    }
+    let mut movers: Vec<_> = movers.into_iter().collect();
+    movers.sort_by(|a, b| b.1.cmp(&a.1));
+    let movers: Vec<String> = movers.iter().take(8).map(|(n, c)| format!("{c} {n}")).collect();
+    let movers = movers.join(", ");
     let world = app.world_mut();
     let counts = view_counts(world);
+    let draws = world.resource::<DrawCounts>().0.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let meshes = world.query::<&Mesh3d>().iter(world).count();
-    Timed { label, frames, frame_ms, breakdown, counts, entities: world.entities().count_spawned(), meshes, spans }
+    Timed {
+        label,
+        frames,
+        frame_ms,
+        breakdown,
+        counts,
+        entities: world.entities().count_spawned(),
+        meshes,
+        spans,
+        draws,
+        moved: format!("{} ({movers})", moved_sum / 30),
+    }
 }
 
 /// Fixed eye-height cameras on `n` of the level's spawns spread over the list, each looking its spawn's way.
@@ -457,10 +637,27 @@ fn profile_map(spec: &str, size: UVec2, frames: usize, views: usize, out: Option
     }
     app.world().resource::<StatsShared>().set(true);
     app.insert_resource(TimeUpdateStrategy::Automatic);
-    let mut runs = vec![time(&mut app, format!("{map} player"), frames)];
-    for (i, (at, target)) in spawn_views(&app, views).into_iter().enumerate() {
+    let mut runs = vec![time(&mut app, format!("{map} player"), frames, None)];
+    let spawns = spawn_views(&app, views.max(1));
+    for (i, (at, target)) in spawns.iter().copied().take(views).enumerate() {
         app.world_mut().resource_mut::<Cli>().camera = Some((at, target));
-        runs.push(time(&mut app, format!("{map} spawn view {i} at {at:.0}"), frames));
+        runs.push(time(&mut app, format!("{map} spawn view {i} at {at:.0}"), frames, None));
+    }
+    // On the move, as in play: turning on the spot (90 degrees a second), then walking (6 m/s at eye height, a slow
+    // turn), from the first spawn view. The views' visible sets change every frame.
+    if let Some(&(at, target)) = spawns.first() {
+        let ahead = (target - at).with_y(0.0).normalize_or(Vec3::NEG_Z);
+        let turn = move |t: f32| {
+            let dir = Quat::from_rotation_y(t * std::f32::consts::FRAC_PI_2) * ahead;
+            (at, at + dir * 50.0 + Vec3::Y * -2.5)
+        };
+        runs.push(time(&mut app, format!("{map} turning at {at:.0}"), frames, Some(Box::new(turn))));
+        let walk = move |t: f32| {
+            let dir = Quat::from_rotation_y(t * 0.15) * ahead;
+            let eye = at + ahead * 6.0 * t;
+            (eye, eye + dir * 50.0 + Vec3::Y * -2.5)
+        };
+        runs.push(time(&mut app, format!("{map} walking from {at:.0}"), frames, Some(Box::new(walk))));
     }
     println!("RPROFILE {spec}: the battle royale's stage at the end: {:?}", royale_stage(&mut app));
     for r in &runs {

@@ -77,8 +77,11 @@ impl Visit for NameField {
 /// switched off, so it costs nothing.
 struct SpanTimes;
 
+/// `VETF_PROFILE_ALL_SPANS=1` takes every span (the render graph's passes, the encoders, the submit) too.
 fn wanted(meta: &Metadata<'_>) -> bool {
-    meta.is_span() && matches!(meta.name(), "system" | "schedule")
+    static ALL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let all = *ALL.get_or_init(|| std::env::var_os("VETF_PROFILE_ALL_SPANS").is_some_and(|v| v != "0"));
+    meta.is_span() && (all || matches!(meta.name(), "system" | "schedule"))
 }
 
 impl<S: Subscriber + for<'a> LookupSpan<'a>> Layer<S> for SpanTimes {
