@@ -1,4 +1,4 @@
-//! The render-world profile (DESIGN_DELTAS 98): what the headless CPU profile ([`super::profile`]) cannot see. The
+//! The render-world profile (DESIGN_DELTAS 99): what the headless CPU profile ([`super::profile`]) cannot see. The
 //! whole game hosts a map with the real GPU and Bevy's pipelined renderer, but no window: the view camera draws into
 //! an offscreen image of the window's size. Nothing is shown and no input is read. `#[ignore]`d: run on purpose, in
 //! release, with the machine otherwise quiet (it holds the GPU while it runs):
@@ -268,7 +268,7 @@ fn mesh_census(world: &mut World) -> String {
         out.push_str(&format!("    {k:<32} {n:>7} {r:>7} {c:>7} {v:>7}\n"));
     }
     let mut roots: Vec<_> = by_root.into_iter().collect();
-    roots.sort_by(|a, b| b.1.cmp(&a.1));
+    roots.sort_by_key(|r| std::cmp::Reverse(r.1));
     out.push_str("  the biggest groups by a named ancestor (up to 3 levels):\n");
     for (name, n) in roots.iter().take(30) {
         out.push_str(&format!("    {n:>7}  {name}\n"));
@@ -299,7 +299,7 @@ fn mesh_census(world: &mut World) -> String {
         *by_material.entry(n.clone()).or_default() += 1;
     }
     let mut mats: Vec<_> = by_material.into_iter().collect();
-    mats.sort_by(|a, b| b.1.cmp(&a.1));
+    mats.sort_by_key(|m| std::cmp::Reverse(m.1));
     out.push_str(&format!("  see-through standard meshes (drawn one by one, sorted): {}\n", blends.len()));
     for (name, n) in mats.iter().take(20) {
         out.push_str(&format!("    {n:>6}  {name}\n"));
@@ -331,7 +331,7 @@ fn mesh_census(world: &mut World) -> String {
         row.2 = row.2.max(intensity);
     }
     let mut owners: Vec<_> = by_owner.into_iter().collect();
-    owners.sort_by(|a, b| b.1.0.cmp(&a.1.0));
+    owners.sort_by_key(|o| std::cmp::Reverse(o.1.0));
     out.push_str("  point lights by owner (count, largest range, largest intensity):\n");
     for (name, (n, range, intensity)) in owners.iter().take(15) {
         out.push_str(&format!("    {n:>5}  {range:>6.1} m {intensity:>10.0}  {name}\n"));
@@ -510,7 +510,7 @@ fn time(app: &mut App, label: String, frames: usize, path: Option<Path>) -> Time
         *movers.entry(name).or_default() += 1;
     }
     let mut movers: Vec<_> = movers.into_iter().collect();
-    movers.sort_by(|a, b| b.1.cmp(&a.1));
+    movers.sort_by_key(|m| std::cmp::Reverse(m.1));
     let movers: Vec<String> = movers.iter().take(8).map(|(n, c)| format!("{c} {n}")).collect();
     let movers = movers.join(", ");
     let world = app.world_mut();
