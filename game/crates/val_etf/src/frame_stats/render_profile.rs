@@ -92,6 +92,10 @@ fn gpu_headless(cli: Cli, size: UVec2) -> App {
         },
     );
     crate::add_game(&mut app, cli, vetf_sim::GameData::embedded());
+    if std::env::var_os("VETF_RPROFILE_PASSES").is_some_and(|v| v != "0") {
+        // The GPU's time per render pass (Bevy's timestamps around each pass).
+        app.add_plugins(bevy::render::diagnostic::RenderDiagnosticsPlugin);
+    }
     let counts = DrawCounts::default();
     app.insert_resource(counts.clone());
     if let Some(render_app) = app.get_sub_app_mut(bevy::render::RenderApp) {
@@ -522,7 +526,18 @@ fn time(app: &mut App, label: String, frames: usize, path: Option<Path>) -> Time
     let movers = movers.join(", ");
     let world = app.world_mut();
     let counts = view_counts(world);
-    let draws = world.resource::<DrawCounts>().0.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let mut draws = world.resource::<DrawCounts>().0.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    if let Some(store) = world.get_resource::<bevy::diagnostic::DiagnosticsStore>() {
+        let mut passes: Vec<(String, f64)> = store
+            .iter()
+            .filter(|d| d.path().as_str().starts_with("render/") && d.path().as_str().ends_with("/elapsed_gpu"))
+            .filter_map(|d| Some((d.path().as_str().to_string(), d.average()?)))
+            .collect();
+        passes.sort_by(|a, b| b.1.total_cmp(&a.1));
+        for (path, ms) in passes.iter().take(16) {
+            draws.push_str(&format!("\n    gpu {ms:.3} ms  {path}"));
+        }
+    }
     let meshes = world.query::<&Mesh3d>().iter(world).count();
     Timed {
         label,
