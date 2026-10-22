@@ -3899,3 +3899,102 @@ bullets should be fine with no packing magazines just having to reload after the
 - **Open**: with no pouches, a rig in the battle royale gives only MED and THROW sockets (and a pouch grid on the
   bigger ones), and a frame without one carries loose rounds only in its 4 × 1 bay; tune `inventory.ron` or the rigs
   if that is too tight.
+
+## 99. Landfall Valley's battle royale: the render world measured, the merges on, the moving loot stilled (2026-10-22)
+
+The user: "did we merge the optimaztions? and move the messing to gpu? because still only 50fps?", on Landfall Valley in
+a battle royale (i9-14900KF, RTX 5080). Section 95's CPU pass was in; its kit merges for Landfall Valley and Old Haven
+and its GPU-only culling were prepared and off. Its headless profile has no render world, and the frame is not the
+main thread's: a render profile on the real GPU shows Landfall Valley's battle royale is bound by the render thread.
+Code: `frame_stats/render_profile.rs` (new), `frame_stats/profile.rs`, `showhome_ground.rs`, `showhome_kit.rs`,
+`world_loot/draw.rs`, `map_perf.rs`, `map_perf/tests.rs`, `extraction.rs` (the trees module is visible to the profile).
+Data: `map_perf.ron`. No protocol change.
+
+- **How it was measured** (`frame_stats/render_profile.rs`, `#[ignore]`, release; run on purpose, with the GPU free):
+  the whole game with Bevy's real renderer and pipelined render thread on the GPU, but no window: the view camera
+  draws into an offscreen 2560 x 1440 image. It hosts the battle royale on Landfall Valley (`extraction:br`, the
+  lobby's 7 bots), loads and settles with the simulation held, runs the pick and the drop, then times 300 frames of
+  the fight on real time per view: the host player standing where the pod landed, a fixed eye-height view on a spawn,
+  turning on the spot, walking. It reads the overlay's own '+ CPU/GPU' clocks and the GPU timestamps, counts each
+  view's and shadow cascade's visible meshes, the draw calls per render phase, the see-through meshes, the point
+  lights and the meshes that move each frame, and with `--features bevy/trace` ranks every system and span of both
+  worlds. No window, no input; the user's machine was otherwise quiet.
+- **What the frame is** (before, default HIGH preset with medium shadows, the player's view): main thread 5.6-6.0 ms
+  (the server 0.25, the game 0.8, Bevy's engine passes 3.8, extract 0.5), render thread 9.1-9.6 ms (prepare 4.3,
+  draw 4.8), GPU 3.4 ms: **CPU-BOUND (RENDER THREAD)**, 98-103 fps. A spawn view across the map: render 11.3 ms,
+  GPU 6.2 ms, 82-84 fps. With HIGH shadows (4 cascades, 4096) the spawn view is **GPU-BOUND** (GPU 12.8 ms, 76 fps).
+  - 125 000 mesh entities: 59 000 tree parts (each plant's LODs and impostor, each on its own visibility range),
+    52 800 placed-prop meshes (50 000 of them LOD meshes on their own ranges), 1 800 see-through meshes (glass
+    mostly), 541 point lights (the lamps, no shadows).
+  - The opaque passes are cheap in draw calls (83 multi-draws for 22 000 visible meshes: Bevy's bindless materials
+    and multi-draw indirect batch them); the see-through ones are not (700-1 050 sorted draws, one per pane of glass).
+  - The render thread's time is mostly Bevy's own per-frame upkeep: wgpu's command encoding (3.3 ms over 17
+    encoders), 424 buffer writes and 260 bind groups a frame (2 and 0.8 ms; every multi-draw batch set is uploaded
+    again each frame, per view and phase), the meshes that moved (re-extracted and re-uploaded), the visible lists.
+- **The ground blend's fast check on every map** (`showhome_ground.rs`). Section 95 left the maps that merge their kit
+  on the old per-frame extras parse, after its two-cores test saw merged props still showing their original images in
+  VIBRANT. That was the test: with the fast check its frames ran faster than the vibrant images loaded, and it measured
+  before they were in; it waits real time for them now, and passes with the fast check (6 of 6 in release, and in the
+  debug `cargo test`). With Landfall Valley's merge on, the old scan was 21.8 ms of main thread a frame
+  (GAME 21.8 -> 0.8 ms).
+- **Landfall Valley's and Old Haven's kit merges are on** (`map_perf.ron`). Landfall Valley: 3 854 kit meshes into 757
+  (its props' LOD meshes keep their own ranges and are left as they are; 50 072 of them), 118 787 drawn meshes ->
+  115 690, render thread 9.6 -> 9.1 ms in the player's view. Old Haven: 7 317 into 549, 9 815 drawn meshes -> 3 047.
+  The build editor (F8) refuses a map that merges, as it does the optimized core. `the_big_maps_merge_the_same_kit`
+  (`#[ignore]`, release) hosts both maps without and with the merge and checks they draw the same kit: the same
+  triangles by material name and values, part and shadow setting (and their area and centres), the same images by
+  path, shadow casters, parallax, see-through, foliage, lights and decals, and the doors' meshes left alone.
+- **A normal map's glTF strength survives the texture style** (`showhome_kit::rescale_swapped_normals`). That test
+  found a race that was not the merge's: the strength went onto whichever image was in when a material was first seen,
+  and the texture style's later swap (VIBRANT's copy, or back to the original) put the other image in unscaled, so a
+  wall's normal map was at its authored strength in one run and at full strength in the next. A swapped-in normal map
+  now gets the strength too; the look is the authored one every run.
+- **GPU-only culling stays off** (`gpu_culling`): measured, it made Landfall Valley slower: render thread 9.6 -> 11.5
+  ms, GPU 3.4 -> 4.3 ms (a mesh without a CPU frustum test goes to every shadow cascade; shadow draws 17 -> 106), for
+  0.3 ms of main thread.
+- **Loose loot** (`world_loot/draw.rs`):
+  - Every loose item had its own glow ring mesh and see-through material, and a fallback case its own mesh and
+    material: the same values, now one per category (and footprint), and one wreck. The same look; the render world
+    binds and batches them as one.
+  - Loose items turn and bob only where the view camera sees them do it: in its frustum (4 m round them, for their
+    glow and shadow) and nearer than 0.6 m would be 4 px across (by the view's height in pixels and its field of view,
+    so a scope reaches further; about 150 m at the hip on a 1440-pixel view). The pose is a function of the clock, so
+    an item coming into view or near enough already has it. The others moved every mesh of their models every frame:
+    2 200-2 700 meshes on Landfall Valley's battle royale, each extracted and uploaded again. Now 10-60.
+- **Before and after** (Landfall Valley, battle royale, 7 bots, 2560 x 1440, ms a frame; render thread and GPU in
+  brackets; each step on top of the one before):
+
+  | HIGH preset, medium shadows (the default) | the player's view | a spawn view across the map | walking | turning |
+  |---|---:|---:|---:|---:|
+  | before (as on main) | 9.7-10.3 (9.1-9.6, 3.4) | 11.9-12.2 (11.3-11.5, 6.2) | | |
+  | the fast ground check and the merge | 9.6 (9.1, 3.4) | 12.2 (11.5, 6.6) | 12.1 | 6.8 |
+  | loot shared, turning only in the frustum | 9.2 (8.6, 3.3) | 10.8 (10.2, 6.0) | 11.1 | 5.5 |
+  | loot turning only near enough to see | **8.4 (7.9, 3.4)** | **10.2 (9.7, 6.2)** | **10.5** | **5.3** |
+  | (GPU-only culling, measured and left off) | 12.1 (11.5, 4.3) | 13.9 (13.2, 10.1) | | |
+
+  With HIGH shadows (4 cascades, 4096): the player's view 10.8 -> 9.3 ms, the spawn view 13.2 (**GPU-BOUND**, GPU 12.8)
+  -> 11.5 ms (GPU 10.8), after the second step. From 98 to 119 fps where the player stands, 82 to 98 across the map.
+  The main thread went 5.6-6.0 -> 4.8-5.2 ms. The other maps, as they are now (render-bound too, and fast): Old Haven
+  3.0-3.2 ms (render 2.7-2.9), Showhome v3 4.1-4.5 ms, the fjord range 2.9-3.0 ms (its kit was built merged; the
+  runtime merge finds nothing more to merge).
+- **What the user should read in game** (Settings > Video > PERFORMANCE OVERLAY > + CPU/GPU; the lines are averaged
+  over a quarter second): the first line's MS is the frame. Below it, CPU MAIN, CPU RENDER and GPU are the three
+  workers that run side by side; whichever is nearest the frame's MS sets it, and the last word says which
+  (CPU-BOUND (MAIN THREAD), CPU-BOUND (RENDER THREAD), GPU-BOUND, or CAPPED by a frame limit or V-sync). At 50 fps the
+  frame is 20 ms: if CPU RENDER reads near 20, the render thread is it (its PREPARE and DRAW split it); if GPU reads
+  near 20, the resolution and SHADOWS are (try SHADOWS MEDIUM, or a lower resolution); if CPU MAIN does, its SERVER
+  (the bots and the match), GAME and ENGINE parts say where. The profile cannot see a window's present, the desktop's
+  other work, or more than 7 bots; the overlay does.
+- **Left as it is** (the look would change, or it is Bevy's own):
+  - Every pane of glass is its own sorted draw (700-1 050 in a Landfall Valley view; `M_V3_Glass` alone has 922
+    meshes): merging the panes of a cell would draw overlapping panes of one merge in a fixed order, not back to front.
+  - Bevy uploads every multi-draw batch set's buffers again each frame (424 buffer writes a frame) and makes 260 bind
+    groups a frame: fixed costs of its renderer that grow with materials, views and cascades.
+  - 59 000 tree parts and 50 000 prop LOD meshes keep their own entities: their LODs fade by each one's distance, so
+    merging them would move where a tree or a prop changes LOD.
+  - With HIGH shadows the far cascades draw thousands of alpha-masked tree cards; across the map that makes the GPU the
+    limit at 2560 x 1440 (and sooner at 4K).
+- **Pinned by** `world_loot/draw.rs` (`items_turn_only_in_view`), `map_perf/tests.rs` (the profile data: both merges
+  on, no GPU-only culling; `the_big_maps_merge_the_same_kit`, `#[ignore]`), the two-cores test (the fast ground check
+  on the merging maps), `showhome_kit.rs` (its tests still pass; the swap rule is checked by the big-maps test's
+  images by path).

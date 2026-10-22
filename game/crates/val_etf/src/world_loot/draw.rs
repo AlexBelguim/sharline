@@ -7,6 +7,7 @@
 use crate::AppState;
 use crate::config::Data;
 
+use bevy::camera::primitives::{Frustum, Sphere};
 use bevy::gltf::GltfMaterialName;
 use bevy::prelude::*;
 use lightyear::prelude::Controlled;
@@ -24,7 +25,9 @@ impl Plugin for DrawLootPlugin {
             (draw_items, dress_items, draw_containers, spin_items, loot_prompt.before(crate::interact::find_prompt))
                 .run_if(in_state(AppState::InGame)),
         )
-        .init_resource::<LootPrompt>();
+        .init_resource::<LootPrompt>()
+        .init_resource::<SharedLooks>()
+        .add_systems(OnExit(AppState::InGame), |mut shared: ResMut<SharedLooks>| *shared = SharedLooks::default());
     }
 }
 
@@ -58,6 +61,18 @@ fn pip_above(name: &str, suffix: &str, tier: u8) -> bool {
 /// A container's drawn look.
 #[derive(Component)]
 struct BoxLook(Entity);
+
+/// The meshes and materials loose items and wrecks of a kind share (DESIGN_DELTAS 99): one glow ring mesh, one ring
+/// material per category, one case per category and footprint, one wreck. Each item had its own mesh and material of
+/// the same values: the same look, but a battle royale's hundreds of see-through rings were each their own sorted draw
+/// with their own bind group.
+#[derive(Resource, Default)]
+struct SharedLooks {
+    ring: Option<Handle<Mesh>>,
+    glows: std::collections::HashMap<Category, Handle<StandardMaterial>>,
+    cases: std::collections::HashMap<(Category, u32, u32), (Handle<Mesh>, Handle<StandardMaterial>)>,
+    wreck: Option<[(Handle<Mesh>, Handle<StandardMaterial>); 2]>,
+}
 
 /// A category's colour (the glow ring under a loose item, the screen's item tiles).
 pub fn category_color(c: Category) -> Color {
@@ -123,22 +138,31 @@ fn draw_items(
     looks: Query<(Entity, &ItemLook)>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
+    mut shared: ResMut<SharedLooks>,
 ) {
     for (e, w) in &added {
         let l = &w.0;
-        let color = category_color(l.item.category());
+        let category = l.item.category();
+        let color = category_color(category);
         let base = l.pos + Vec3::Y * 0.22;
-        let ring = materials.add(StandardMaterial {
-            base_color: color.with_alpha(0.55),
-            emissive: LinearRgba::from(color) * 2.0,
-            alpha_mode: AlphaMode::Blend,
-            unlit: true,
-            ..default()
-        });
+        let ring = shared
+            .glows
+            .entry(category)
+            .or_insert_with(|| {
+                materials.add(StandardMaterial {
+                    base_color: color.with_alpha(0.55),
+                    emissive: LinearRgba::from(color) * 2.0,
+                    alpha_mode: AlphaMode::Blend,
+                    unlit: true,
+                    ..default()
+                })
+            })
+            .clone();
+        let ring_mesh = shared.ring.get_or_insert_with(|| meshes.add(Annulus::new(0.18, 0.24))).clone();
         commands.spawn((
             Name::new("Loot glow"),
             ItemLook { of: e, base: l.pos + Vec3::Y * 0.02, phase: -1.0 },
-            Mesh3d(meshes.add(Annulus::new(0.18, 0.24))),
+            Mesh3d(ring_mesh),
             MeshMaterial3d(ring),
             Transform::from_translation(l.pos + Vec3::Y * 0.02)
                 .with_rotation(Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2)),
@@ -190,17 +214,24 @@ fn draw_items(
             None => {
                 // A small case in the item's footprint (a tenth of a metre a cell), in its category's colour.
                 let (w, h) = l.item.size(&data.inventory, &data);
-                let size = Vec3::new(w as f32 * 0.1, 0.08 + 0.02 * h as f32, h as f32 * 0.1);
-                let mat = materials.add(StandardMaterial {
-                    base_color: color.mix(&Color::srgb(0.12, 0.13, 0.15), 0.55),
-                    emissive: LinearRgba::from(color) * 0.25,
-                    perceptual_roughness: 0.6,
-                    ..default()
-                });
+                let (mesh, mat) = shared
+                    .cases
+                    .entry((category, w as u32, h as u32))
+                    .or_insert_with(|| {
+                        let size = Vec3::new(w as f32 * 0.1, 0.08 + 0.02 * h as f32, h as f32 * 0.1);
+                        let mat = materials.add(StandardMaterial {
+                            base_color: color.mix(&Color::srgb(0.12, 0.13, 0.15), 0.55),
+                            emissive: LinearRgba::from(color) * 0.25,
+                            perceptual_roughness: 0.6,
+                            ..default()
+                        });
+                        (meshes.add(Cuboid::new(size.x, size.y, size.z)), mat)
+                    })
+                    .clone();
                 commands.spawn((
                     Name::new("Loot item"),
                     ItemLook { of: e, base, phase },
-                    Mesh3d(meshes.add(Cuboid::new(size.x, size.y, size.z))),
+                    Mesh3d(mesh),
                     MeshMaterial3d(mat),
                     place,
                     DespawnOnExit(AppState::InGame),
@@ -258,16 +289,66 @@ fn dress_items(
     }
 }
 
-/// Loose items turn slowly and bob, so they read as loot from afar.
-fn spin_items(time: Res<Time>, mut looks: Query<(&ItemLook, &mut Transform)>) {
+/// How far around a loose item the view must reach for it to turn (m): the item, its glow and its shadow.
+const SPIN_REACH_M: f32 = 4.0;
+/// A loose item's size for [`SPIN_MIN_PX`] (m): the larger items (a gun is longer, but thin).
+const SPIN_ITEM_M: f32 = 0.6;
+/// Smaller on screen than this (px across), an item's turn and bob cannot be seen.
+const SPIN_MIN_PX: f32 = 4.0;
+
+/// What a view camera sees of the loot: its frustum, its eye, and how far an item still shows its turn (by the
+/// view's height in pixels and its field of view, so a scope's zoom reaches further).
+struct SpinView<'a> {
+    frustum: &'a Frustum,
+    eye: Vec3,
+    reach_m: f32,
+}
+
+impl<'a> SpinView<'a> {
+    fn new(frustum: &'a Frustum, eye: Vec3, projection: &Projection, camera: &Camera) -> Self {
+        let reach_m = match (projection, camera.physical_viewport_size()) {
+            (Projection::Perspective(p), Some(size)) if p.fov > 0.0 => {
+                let focal_px = size.y as f32 * 0.5 / (p.fov * 0.5).tan();
+                SPIN_ITEM_M * focal_px / SPIN_MIN_PX
+            }
+            _ => f32::INFINITY,
+        };
+        SpinView { frustum, eye, reach_m }
+    }
+}
+
+/// Loose items turn slowly and bob, so they read as loot from afar: those the view camera can see turn
+/// (DESIGN_DELTAS 99): in its frustum (4 m round them for their glow and shadow) and near enough to be more than a
+/// few pixels across. The pose is a function of the clock, so an item coming into view (or near enough) takes its
+/// pose before it shows, as if it had turned all along. The others stay still: a battle royale lays out hundreds, and
+/// each one moving moved every mesh of its model every frame (2 200-2 700 meshes on Landfall Valley, each extracted
+/// and uploaded again, its shadows redrawn).
+fn spin_items(
+    time: Res<Time>,
+    views: Query<(&Frustum, &GlobalTransform, &Projection, &Camera), With<crate::render::ViewCamera>>,
+    mut looks: Query<(&ItemLook, &mut Transform)>,
+) {
     let t = time.elapsed_secs();
+    let views: Vec<SpinView> = views
+        .iter()
+        .map(|(f, at, projection, camera)| SpinView::new(f, at.translation(), projection, camera))
+        .collect();
     for (l, mut tf) in &mut looks {
-        if l.phase < 0.0 {
+        if l.phase < 0.0 || !spin_in_view(&views, l.base) {
             continue;
         }
         tf.translation = l.base + Vec3::Y * (0.04 * (t * 1.6 + l.phase).sin());
         tf.rotation = Quat::from_rotation_y(t * 0.6 + l.phase);
     }
+}
+
+/// Whether a view sees an item at `at` turn (no view at all: every item turns).
+fn spin_in_view(views: &[SpinView], at: Vec3) -> bool {
+    let sphere = Sphere { center: at.into(), radius: SPIN_REACH_M };
+    views.is_empty()
+        || views
+            .iter()
+            .any(|v| v.eye.distance(at) <= v.reach_m + SPIN_REACH_M && v.frustum.intersects_sphere(&sphere, true))
 }
 
 fn draw_containers(
@@ -278,6 +359,7 @@ fn draw_containers(
     looks: Query<(Entity, &BoxLook)>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
+    mut shared: ResMut<SharedLooks>,
 ) {
     for (e, c) in &added {
         let place = Transform::from_translation(c.pos).with_rotation(Quat::from_rotation_y(c.yaw));
@@ -285,16 +367,25 @@ fn draw_containers(
             (ContainerLook::Prop, _) => {}
             (ContainerLook::Wreck, _) | (_, None) => {
                 // A wreck: a dark heap with an orange stripe (no model yet).
-                let dark = materials.add(StandardMaterial {
-                    base_color: Color::srgb(0.10, 0.11, 0.12),
-                    perceptual_roughness: 0.8,
-                    ..default()
-                });
-                let stripe = materials.add(StandardMaterial {
-                    base_color: Color::srgb(0.95, 0.42, 0.08),
-                    emissive: LinearRgba::rgb(0.9, 0.3, 0.04),
-                    ..default()
-                });
+                let [(heap, dark), (band, stripe)] = shared
+                    .wreck
+                    .get_or_insert_with(|| {
+                        let dark = materials.add(StandardMaterial {
+                            base_color: Color::srgb(0.10, 0.11, 0.12),
+                            perceptual_roughness: 0.8,
+                            ..default()
+                        });
+                        let stripe = materials.add(StandardMaterial {
+                            base_color: Color::srgb(0.95, 0.42, 0.08),
+                            emissive: LinearRgba::rgb(0.9, 0.3, 0.04),
+                            ..default()
+                        });
+                        [
+                            (meshes.add(Cuboid::new(0.9, 0.35, 0.6)), dark),
+                            (meshes.add(Cuboid::new(0.92, 0.04, 0.62)), stripe),
+                        ]
+                    })
+                    .clone();
                 commands
                     .spawn((
                         Name::new("Wreck"),
@@ -304,16 +395,8 @@ fn draw_containers(
                         DespawnOnExit(AppState::InGame),
                     ))
                     .with_children(|p| {
-                        p.spawn((
-                            Mesh3d(meshes.add(Cuboid::new(0.9, 0.35, 0.6))),
-                            MeshMaterial3d(dark),
-                            Transform::from_xyz(0.0, 0.175, 0.0),
-                        ));
-                        p.spawn((
-                            Mesh3d(meshes.add(Cuboid::new(0.92, 0.04, 0.62))),
-                            MeshMaterial3d(stripe),
-                            Transform::from_xyz(0.0, 0.3, 0.0),
-                        ));
+                        p.spawn((Mesh3d(heap), MeshMaterial3d(dark), Transform::from_xyz(0.0, 0.175, 0.0)));
+                        p.spawn((Mesh3d(band), MeshMaterial3d(stripe), Transform::from_xyz(0.0, 0.3, 0.0)));
                     });
             }
             (ContainerLook::Crate, Some(prop)) => {
@@ -384,6 +467,33 @@ mod tests {
     use super::*;
     use vetf_sim::data::{AmmoChoice, AmmoKind, WeaponClass};
     use vetf_sim::throwable::ThrowKind;
+
+    /// Loose items turn where the view can see them (or their shadow, a few metres round), and stay still elsewhere;
+    /// with no view camera at all every item turns (DESIGN_DELTAS 99).
+    #[test]
+    fn items_turn_only_in_view() {
+        use bevy::camera::CameraProjection;
+        // At the origin, looking down -Z.
+        let hip = PerspectiveProjection { fov: 70f32.to_radians(), ..default() };
+        let frustum = hip.compute_frustum(&GlobalTransform::IDENTITY);
+        let view = |fov: f32| {
+            let focal = 1440.0 * 0.5 / (fov * 0.5).tan();
+            SpinView { frustum: &frustum, eye: Vec3::ZERO, reach_m: SPIN_ITEM_M * focal / SPIN_MIN_PX }
+        };
+        let views = [view(70f32.to_radians())];
+        assert!(spin_in_view(&views, Vec3::new(0.0, 0.0, -20.0)), "ahead");
+        assert!(!spin_in_view(&views, Vec3::new(0.0, 0.0, 20.0)), "behind");
+        assert!(spin_in_view(&views, Vec3::new(0.0, 0.0, SPIN_REACH_M - 0.5)), "just behind the eye: its shadow");
+        assert!(!spin_in_view(&views, Vec3::new(400.0, 0.0, -20.0)), "far to the side");
+        // At the hip on a 1440-pixel view, an item 0.6 m across is 4 px at about 150 m.
+        assert!((views[0].reach_m - 154.0).abs() < 2.0, "{}", views[0].reach_m);
+        assert!(spin_in_view(&views, Vec3::new(0.0, 0.0, -140.0)), "near enough");
+        assert!(!spin_in_view(&views, Vec3::new(0.0, 0.0, -400.0)), "a few pixels across: still");
+        // Through a scope (a narrower field of view) the same item turns: it fills more of the screen.
+        let scoped = [view(70f32.to_radians() / 8.0)];
+        assert!(spin_in_view(&scoped, Vec3::new(0.0, 0.0, -400.0)), "scoped");
+        assert!(spin_in_view(&[], Vec3::new(0.0, 0.0, 20.0)), "no view: everything turns");
+    }
 
     /// An ammo box shows as many pips as its tier: the ones past it are hidden.
     #[test]

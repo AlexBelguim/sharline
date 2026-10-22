@@ -21,11 +21,12 @@
 //! - **GPU culling only** (`gpu_culling`, off unless a profile turns it on): the kit's static meshes skip Bevy's CPU
 //!   frustum test ([`NoCpuCulling`]). Bevy culls every mesh on the GPU anyway (its GPU preprocessing, on by default
 //!   where compute shaders run), so the CPU's per-mesh test for every view and shadow cascade, and the render world's
-//!   per-frame visible lists for them, are then left out: the same meshes are drawn. Off by default until the render
-//!   thread and the GPU are measured with it (the overlay's '+ CPU/GPU'); `VETF_GPU_CULLING=on` tries it.
+//!   per-frame visible lists for them, are then left out: the same meshes are drawn. Off on every map: measured in
+//!   the renderer (DESIGN_DELTAS 99) it made Landfall Valley's render thread and GPU slower (every such mesh then goes
+//!   to every shadow cascade, to be culled there); `VETF_GPU_CULLING=on` tries it.
 //!
-//! A merge can be prepared and left off (`enabled: false`): Landfall Valley and Old Haven have one each (DESIGN_DELTAS
-//! 95). `VETF_MAP_MERGE=on` (or `off`) switches every prepared merge on (or off) for a run, to compare;
+//! A merge can be prepared and left off (`enabled: false`). Landfall Valley and Old Haven merge since DESIGN_DELTAS
+//! 99. `VETF_MAP_MERGE=on` (or `off`) switches every prepared merge on (or off) for a run, to compare;
 //! `VETF_SETTLED_SCANS=off` (or `on`) does the same for the settled scans of every map.
 //!
 //! [`census`] counts what a map spawns (meshes, triangles, shadow casters, lights, materials, textures, alpha,

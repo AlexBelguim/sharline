@@ -1,4 +1,4 @@
-//! The render-world profile (DESIGN_DELTAS 98): what the headless CPU profile ([`super::profile`]) cannot see. The
+//! The render-world profile (DESIGN_DELTAS 99): what the headless CPU profile ([`super::profile`]) cannot see. The
 //! whole game hosts a map with the real GPU and Bevy's pipelined renderer, but no window: the view camera draws into
 //! an offscreen image of the window's size. Nothing is shown and no input is read. `#[ignore]`d: run on purpose, in
 //! release, with the machine otherwise quiet (it holds the GPU while it runs):
@@ -7,19 +7,24 @@
 //! cargo test --release -p val_etf --bin val_etf frame_stats::render_profile -- --ignored --nocapture --test-threads 1
 //! ```
 //!
-//! For each map it loads and settles the map, then for each view (the host player's own, then fixed cameras at eye
-//! height on a few of the map's spawns, looking the spawn's way) times `VETF_RPROFILE_FRAMES` frames with real time:
-//! the frame (the main thread's update, which waits for the render thread's last frame before it extracts), and the
-//! overlay's '+ CPU/GPU' clocks (the main thread's phases and extract, the render thread's prepare and draw, the GPU's
-//! timestamps). With each view's numbers it counts what each view draws: the camera's visible meshes and each shadow
-//! cascade's (and each shadow-casting point light's faces).
+//! For each map it loads and settles the map (a battle royale, `extraction:br`, then runs its pick and drop and a few
+//! seconds of the fight), then for each view (the host player's own, fixed cameras at eye height on a few of the
+//! map's spawns looking the spawn's way, then turning on the spot and walking from the first) times
+//! `VETF_RPROFILE_FRAMES` frames with real time: the frame (the main thread's update, which waits for the render
+//! thread's last frame before it extracts), and the overlay's '+ CPU/GPU' clocks (the main thread's phases and
+//! extract, the render thread's prepare and draw, the GPU's timestamps). With each view's numbers it counts what the
+//! views draw (the camera's visible meshes, each shadow cascade's, each shadow-casting point light's faces), the draw
+//! calls per render phase, and the meshes that moved in a frame.
 //!
-//! Env: `VETF_RPROFILE_MAPS` (default `extraction,wervik_town,showhome_v3,fjord_range`), `VETF_RPROFILE_FRAMES`
+//! Env: `VETF_RPROFILE_MAPS` (default `extraction:br,wervik_town,showhome_v3,fjord_range`), `VETF_RPROFILE_FRAMES`
 //! (300), `VETF_RPROFILE_VIEWS` (spawn views per map, 2), `VETF_RPROFILE_SIZE` (`2560x1440`),
 //! `VETF_RPROFILE_SHADOWS` (`low`, `medium`, `high`: the SHADOWS setting; default the settings' default),
-//! `VETF_RPROFILE_OUT` (append one JSON line per view), `VETF_RPROFILE_CENSUS=1` (print what the map's mesh
-//! entities are, by kind). `VETF_MAP_MERGE` and `VETF_GPU_CULLING` switch the merges and the GPU culling as in the
-//! game.
+//! `VETF_RPROFILE_ULTRA=1` (TAA, high shadows, high bloom), `VETF_RPROFILE_BOTS` (the host's bots; 7 in a battle
+//! royale), `VETF_RPROFILE_OUT` (append one JSON line per view), `VETF_RPROFILE_CENSUS=1` (what the map's mesh
+//! entities are, by kind; the see-through meshes; the point lights), `VETF_RPROFILE_NOGPU=1` (no render world, for
+//! a quick check of the setup). `VETF_MAP_MERGE` and `VETF_GPU_CULLING` switch the merges and the GPU culling as in
+//! the game. With `--features bevy/trace` every system of both worlds is ranked (`VETF_RPROFILE_TOP`, 60), and
+//! `VETF_PROFILE_ALL_SPANS=1` ranks every span (the render passes, wgpu's encoders and submit).
 
 use super::*;
 use crate::AppState;
@@ -87,6 +92,10 @@ fn gpu_headless(cli: Cli, size: UVec2) -> App {
         },
     );
     crate::add_game(&mut app, cli, vetf_sim::GameData::embedded());
+    if std::env::var_os("VETF_RPROFILE_PASSES").is_some_and(|v| v != "0") {
+        // The GPU's time per render pass (Bevy's timestamps around each pass).
+        app.add_plugins(bevy::render::diagnostic::RenderDiagnosticsPlugin);
+    }
     let counts = DrawCounts::default();
     app.insert_resource(counts.clone());
     if let Some(render_app) = app.get_sub_app_mut(bevy::render::RenderApp) {
@@ -490,6 +499,8 @@ fn time(app: &mut App, label: String, frames: usize, path: Option<Path>) -> Time
         bevy::ecs::system::SystemState::<Query<Entity, (With<Mesh3d>, Changed<GlobalTransform>)>>::new(app.world_mut());
     let mut moved_sum = 0;
     let mut last: Vec<Entity> = Vec::new();
+    // The first read sees every mesh as changed (the state is new): read once before counting.
+    let _ = moved.get(app.world()).expect("the moved meshes' query").iter().count();
     for _ in 0..30 {
         step(app);
         last = moved.get(app.world()).expect("the moved meshes' query").iter().collect();
@@ -515,7 +526,18 @@ fn time(app: &mut App, label: String, frames: usize, path: Option<Path>) -> Time
     let movers = movers.join(", ");
     let world = app.world_mut();
     let counts = view_counts(world);
-    let draws = world.resource::<DrawCounts>().0.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let mut draws = world.resource::<DrawCounts>().0.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    if let Some(store) = world.get_resource::<bevy::diagnostic::DiagnosticsStore>() {
+        let mut passes: Vec<(String, f64)> = store
+            .iter()
+            .filter(|d| d.path().as_str().starts_with("render/") && d.path().as_str().ends_with("/elapsed_gpu"))
+            .filter_map(|d| Some((d.path().as_str().to_string(), d.average()?)))
+            .collect();
+        passes.sort_by(|a, b| b.1.total_cmp(&a.1));
+        for (path, ms) in passes.iter().take(16) {
+            draws.push_str(&format!("\n    gpu {ms:.3} ms  {path}"));
+        }
+    }
     let meshes = world.query::<&Mesh3d>().iter(world).count();
     Timed {
         label,
@@ -578,6 +600,13 @@ fn profile_map(spec: &str, size: UVec2, frames: usize, views: usize, out: Option
         if let Some(s) = shadows {
             app.world_mut().resource_mut::<crate::settings::Settings>().video.shadows = s;
         }
+    }
+    if std::env::var_os("VETF_RPROFILE_ULTRA").is_some_and(|v| v != "0") {
+        // The ULTRA preset's look (settings.ron): TAA, high shadows, high bloom.
+        let mut settings = app.world_mut().resource_mut::<crate::settings::Settings>();
+        settings.video.aa = crate::settings::Aa::Taa;
+        settings.video.shadows = crate::settings::Shadows::High;
+        settings.video.bloom = crate::settings::Bloom::High;
     }
     let t0 = Instant::now();
     let mut in_game = false;
