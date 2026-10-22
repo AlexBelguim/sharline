@@ -35,15 +35,15 @@
             drop_kit_lights: true,
             settled_scans: true,
         ),
-        // Landfall Valley and Old Haven (DESIGN_DELTAS 95): the same merge, prepared in 95. Landfall Valley's is on
-        // (DESIGN_DELTAS 99: its props' LOD meshes keep their own ranges, the rest of the kit merges); the build editor
-        // (F8) refuses a map that merges, as it does the optimized core. `enabled: false` (no rebuild: the data
-        // folder's copy is read at start) switches one off.
+        // Landfall Valley and Old Haven (DESIGN_DELTAS 95): the same merge, prepared in 95 and on since 99 (Landfall
+        // Valley's props keep their own LOD ranges and meshes; the rest of its kit merges). `the_big_maps_merge_the_same
+        // _kit` checks both draw the same kit as without it. The build editor (F8) refuses a map that merges, as it does
+        // the optimized core. `enabled: false` (no rebuild: the data folder's copy is read at start) switches one off.
         "extraction": (
             merge: Some((cell_m: 32.0, settle_frames: 30, timeout_s: 120.0)),
         ),
         "wervik_town": (
-            merge: Some((cell_m: 32.0, settle_frames: 30, timeout_s: 120.0, enabled: false)),
+            merge: Some((cell_m: 32.0, settle_frames: 30, timeout_s: 120.0)),
         ),
     },
 )

@@ -41,6 +41,7 @@ impl Plugin for ShowhomeKitPlugin {
                     prepare_sky,
                     attach_sky,
                     apply_normal_strengths,
+                    rescale_swapped_normals,
                     finish_kit_mips,
                     reuse_hedge_materials,
                     apply_kit_depth,
@@ -112,6 +113,11 @@ pub(crate) struct ImportedNormalStrength(pub(crate) f32);
 pub(crate) struct NormalStrengthState {
     processed: HashSet<AssetId<StandardMaterial>>,
     images: HashMap<(AssetId<Image>, u32), Handle<Image>>,
+    /// Each processed material's strength (bits) and the scaled image it was given, so a normal map the texture
+    /// style swaps in later gets the strength too ([`rescale_swapped_normals`]).
+    applied: HashMap<AssetId<StandardMaterial>, (u32, AssetId<Image>)>,
+    /// Materials whose swapped-in normal map was not in the main world yet.
+    retry: Vec<AssetId<StandardMaterial>>,
 }
 
 impl NormalStrengthState {
@@ -557,6 +563,7 @@ fn apply_normal_strengths(
             state.images.insert(key, handle.clone());
             handle
         };
+        state.applied.insert(material.0.id(), (strength.0.to_bits(), handle.id()));
         if let Some(mut material) = materials.get_mut(&material.0) {
             material.normal_map_texture = Some(handle);
         }
@@ -577,6 +584,58 @@ fn apply_normal_strengths(
                 counts.0, counts.1, counts.2
             );
         }
+    }
+}
+
+/// A normal map the texture style swaps into a material whose glTF strength was applied (VIBRANT's copy, or back to the
+/// original) gets that strength too (DESIGN_DELTAS 99). Before, the outcome raced: the strength went onto whichever
+/// image was in when the material was first seen, and a later swap put the other image in unscaled, so the same wall
+/// showed its normal map at the authored strength or at full strength from one run to the next.
+fn rescale_swapped_normals(
+    mut events: MessageReader<AssetEvent<StandardMaterial>>,
+    server: Res<AssetServer>,
+    mut state: ResMut<NormalStrengthState>,
+    mut images: ResMut<Assets<Image>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut mips: ResMut<KitMipState>,
+) {
+    let mut look: Vec<AssetId<StandardMaterial>> = std::mem::take(&mut state.retry);
+    look.extend(events.read().filter_map(|e| match e {
+        AssetEvent::Modified { id } if state.applied.contains_key(id) => Some(*id),
+        _ => None,
+    }));
+    let mut seen = HashSet::new();
+    for id in look {
+        if !seen.insert(id) {
+            continue;
+        }
+        let Some(&(bits, scaled)) = state.applied.get(&id) else { continue };
+        let Some(source) = materials.get(id).and_then(|m| m.normal_map_texture.clone()) else { continue };
+        if source.id() == scaled {
+            continue;
+        }
+        let key = (source.id(), bits);
+        let handle = if let Some(handle) = state.images.get(&key) {
+            handle.clone()
+        } else {
+            let Some(image) = images.get(&source) else {
+                // Still loading: next frame. Loaded but only in the render world: it stays as it is.
+                if !server.is_loaded_with_dependencies(source.id()) {
+                    state.retry.push(id);
+                }
+                continue;
+            };
+            let Some(image) = scale_normal_image(image, f32::from_bits(bits)) else { continue };
+            let handle = images.add(image);
+            state.images.insert(key, handle.clone());
+            handle
+        };
+        state.applied.insert(id, (bits, handle.id()));
+        if let Some(mut material) = materials.get_mut(id) {
+            material.normal_map_texture = Some(handle);
+        }
+        // The new image gets its mips like the first one.
+        mips.rescan();
     }
 }
 

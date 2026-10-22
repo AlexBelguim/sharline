@@ -9,7 +9,7 @@ use vetf_sim::maps::showhome_v3::{MAP_ID, OPTIMIZED_MAP_ID};
 
 /// The deployed `map_perf.ron` parses and matches the built-in copy; only the optimized core merges, and every other
 /// map (Showhome v3 itself first) is drawn as before with only the settled scans (DESIGN_DELTAS 95: on everywhere).
-/// Landfall Valley merges too (DESIGN_DELTAS 99); Old Haven has a merge prepared but switched off.
+/// Landfall Valley and Old Haven merge too (DESIGN_DELTAS 99).
 #[test]
 fn the_profile_parses_and_only_the_optimized_core_merges() {
     let text = std::fs::read_to_string(crate::config::assets_root().join("data/map_perf.ron")).unwrap();
@@ -28,9 +28,9 @@ fn the_profile_parses_and_only_the_optimized_core_merges() {
     // Measured in the renderer (DESIGN_DELTAS 99): GPU-only culling made Landfall Valley's render thread slower (every
     // kit mesh then goes to every shadow cascade), so no map has it.
     assert!(file.maps.values().all(|p| !p.gpu_culling), "GPU-only culling measured slower");
-    // Landfall Valley merges (DESIGN_DELTAS 99), Old Haven's is still to come: the same settings, nothing else
+    // Landfall Valley and Old Haven merge (DESIGN_DELTAS 99): the same settings, nothing else
     // changed; VETF_MAP_MERGE=on runs every prepared one (and off stops every one).
-    for (map, on) in [("extraction", true), ("wervik_town", false)] {
+    for (map, on) in [("extraction", true), ("wervik_town", true)] {
         let p = file.for_map(map);
         let m = p.merge.unwrap_or_else(|| panic!("{map} has a merge prepared"));
         assert_eq!((m.enabled, p.merges().is_some()), (on, on), "{map}");
@@ -291,6 +291,176 @@ fn the_optimized_core_draws_the_same_kit_with_fewer_of_everything() {
         assert!((area - area2).abs() <= 1e-4 * area.max(1.0), "ORIGINAL {key}: area");
     }
 
+    let _ = std::fs::remove_dir_all(&dir);
+    // SAFETY: as above.
+    unsafe { std::env::remove_var("VETF_CONFIG_DIR") };
+}
+
+/// A big map's kit has settled: every kit scene in, meshes, materials, the ground blend, normal strengths, parallax
+/// heights and texture-style images; on a map that merges, the merge (no lawn or hedge needed: not every map has them).
+fn big_kit_settled(app: &mut App) -> bool {
+    let world = app.world_mut();
+    let Ok(settle) = world.run_system_once(settle_system) else { return false };
+    let depth = world.resource::<crate::showhome_kit::KitDepthState>();
+    let restyle = world.resource::<crate::texture_style::Restyle>();
+    settle.ready() && depth.pending_heights() == 0 && depth.unshown_targets() == 0 && restyle.pending() == 0
+}
+
+/// The images the drawn standard materials sample, by path (images made at run time together), with how many
+/// drawn meshes use each.
+fn drawn_images(world: &mut World) -> BTreeMap<String, usize> {
+    let mut q = world.query::<(&MeshMaterial3d<StandardMaterial>, &InheritedVisibility, &Visibility)>();
+    let handles: Vec<Handle<StandardMaterial>> =
+        q.iter(world).filter(|(_, i, v)| i.get() && **v != Visibility::Hidden).map(|(m, ..)| m.0.clone()).collect();
+    let materials = world.resource::<Assets<StandardMaterial>>();
+    let mut out = BTreeMap::new();
+    for h in handles {
+        let Some(m) = materials.get(&h) else { continue };
+        for t in [
+            &m.base_color_texture,
+            &m.normal_map_texture,
+            &m.metallic_roughness_texture,
+            &m.occlusion_texture,
+            &m.emissive_texture,
+            &m.depth_map,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            let key = t.path().map_or_else(|| "(made at run time)".to_string(), |p| p.to_string());
+            *out.entry(key).or_default() += 1;
+        }
+    }
+    out
+}
+
+/// Mesh entities under a swinging or rolling door (the merge leaves them as they are), and how many of them merged.
+fn door_meshes(world: &mut World) -> (usize, usize) {
+    let mut leaves =
+        world.query_filtered::<Entity, Or<(With<crate::interact::DoorLeaf>, With<crate::interact::RollupLeaf>)>>();
+    let leaves: Vec<Entity> = leaves.iter(world).collect();
+    let mut meshes = world.query_filtered::<(Entity, Has<MergedKitMesh>), With<Mesh3d>>();
+    let all: Vec<(Entity, bool)> = meshes.iter(world).collect();
+    let mut n = (0, 0);
+    for (e, merged) in all {
+        let mut at = e;
+        let mut under = false;
+        while let Some(parent) = world.get::<ChildOf>(at).map(|c| c.parent()) {
+            if leaves.contains(&parent) {
+                under = true;
+                break;
+            }
+            at = parent;
+        }
+        if under {
+            n.0 += 1;
+            n.1 += merged as usize;
+        }
+    }
+    n
+}
+
+/// DESIGN_DELTAS 99: Landfall Valley's and Old Haven's kit merges draw exactly the kit they draw without it (the
+/// same triangles by material name and values, part and shadow setting, however split; the same shadow casters,
+/// parallax, textures, alpha, foliage, decals and lights) in fewer mesh entities, and leave the doors' meshes alone.
+/// `#[ignore]`d: it hosts each map twice (minutes in release).
+#[test]
+#[ignore = "hosts Landfall Valley and Old Haven twice each: run on purpose, in release"]
+fn the_big_maps_merge_the_same_kit() {
+    let _only_us = crate::user_config::TEST_CONFIG_DIR.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = std::env::temp_dir().join(format!("vetf_map_perf_big_{}", std::process::id()));
+    // SAFETY: tests that touch VETF_CONFIG_DIR hold TEST_CONFIG_DIR while they run.
+    unsafe { std::env::set_var("VETF_CONFIG_DIR", &dir) };
+    let maps: Vec<String> = std::env::var("VETF_BIG_MERGE_MAPS")
+        .unwrap_or_else(|_| "extraction,wervik_town".into())
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .collect();
+    for map in &maps {
+        let host = |on: bool| {
+            let cli = Cli { host: Some(map.clone()), live: true, port: Some(free_port()), ..Cli::default() };
+            let mut app = headless(cli);
+            {
+                let mut perf = app.world_mut().resource_mut::<MapPerfData>();
+                let profile = perf.maps.get_mut(map.as_str()).expect("the map has a profile");
+                profile.merge.as_mut().expect("a merge prepared").enabled = on;
+            }
+            assert!(run(&mut [&mut app], 3000, |a| state(a[0]) == AppState::InGame), "hosting {map} never got in game");
+            let ready = until(&mut app, 40_000, |a| {
+                (!on || a.world().resource::<KitMerge>().report().is_some()) && big_kit_settled(a)
+            });
+            assert!(ready, "{map} never settled (merge {on})");
+            let t0 = std::time::Instant::now();
+            let mut frames = 0;
+            while frames < 30 || t0.elapsed() < std::time::Duration::from_secs(4) {
+                app.update();
+                frames += 1;
+            }
+            assert!(big_kit_settled(&mut app), "{map} is still settled");
+            let census = census(app.world_mut());
+            let sum = kit_checksum(app.world_mut());
+            let doors = door_meshes(app.world_mut());
+            let images = drawn_images(app.world_mut());
+            let report = app.world().resource::<KitMerge>().report().cloned();
+            let ms = main_world_ms(&mut app, 300);
+            (census, sum, (doors, images), report, ms)
+        };
+        let (off, off_sum, (off_doors, off_images), _, off_ms) = host(false);
+        let (on, on_sum, (on_doors, on_images), report, on_ms) = host(true);
+        for (k, n) in &off_images {
+            if !on_images.contains_key(k) {
+                println!("{map}: an image drawn only without the merge: {k} ({n} meshes)");
+            }
+        }
+        for (k, n) in &on_images {
+            if !off_images.contains_key(k) {
+                println!("{map}: an image drawn only with the merge: {k} ({n} meshes)");
+            }
+        }
+        let report = report.expect("the merge ran");
+        let rows: Vec<(String, f64, f64)> =
+            off.rows().into_iter().zip(on.rows()).map(|((k, a), (_, b))| (k, a, b)).collect();
+        println!("{map} census without and with the merge (headless):\n{}", table(&rows));
+        println!("{map} merge: {report:?}");
+        println!("{map} main world per update (headless median, ms): {off_ms:.3} -> {on_ms:.3}");
+        println!("{map} door meshes (all, merged): {off_doors:?} -> {on_doors:?}");
+        assert!(!report.timed_out, "{map}: the kit settled before the merge");
+        assert!(report.members > report.merged, "{map}: {report:?}");
+        assert!(on.drawn_meshes < off.drawn_meshes, "{map}: fewer meshes drawn");
+        assert_eq!(on.triangles, off.triangles, "{map}: the same triangles drawn");
+        assert_eq!(on.shadow_caster_triangles, off.shadow_caster_triangles, "{map}: the same shadow casters");
+        assert_eq!(on.parallax_triangles, off.parallax_triangles, "{map}: the same parallax surfaces");
+        // The images by path (the scaled normal maps and depth maps made at run time are one per source and setting,
+        // shared by equal materials, so their count may differ; what they show is in the checksum below).
+        println!(
+            "{map} distinct images {} -> {}; meshes on images made at run time {:?} -> {:?}",
+            off.textures,
+            on.textures,
+            off_images.get("(made at run time)"),
+            on_images.get("(made at run time)")
+        );
+        assert_eq!(off_images.keys().collect::<Vec<_>>(), on_images.keys().collect::<Vec<_>>(), "{map}: images");
+        assert_eq!(
+            (on.alpha_blend, on.alpha_mask, on.lights, on.decals),
+            (off.alpha_blend, off.alpha_mask, off.lights, off.decals),
+            "{map}: see-through, lights, decals"
+        );
+        assert_eq!(
+            (on.hedge_cards, on.lawn_triangles, on.tuft_triangles, on.ground_meshes > 0),
+            (off.hedge_cards, off.lawn_triangles, off.tuft_triangles, off.ground_meshes > 0),
+            "{map}: the foliage and the ground"
+        );
+        assert_eq!((on_doors.0, on_doors.1), (off_doors.0, 0), "{map}: the doors' meshes stay their own");
+        assert_eq!(off_sum.keys().collect::<Vec<_>>(), on_sum.keys().collect::<Vec<_>>(), "{map}: the same materials");
+        for (key, (n, area, centre)) in &off_sum {
+            let (m, area2, centre2) = &on_sum[key];
+            assert_eq!(n, m, "{map} {key}: triangles");
+            assert!((area - area2).abs() <= 1e-4 * area.max(1.0), "{map} {key}: area {area} vs {area2}");
+            for k in 0..3 {
+                assert!((centre[k] - centre2[k]).abs() <= 1e-5 * (*n as f64).max(1.0) * 1000.0, "{map} {key}: centres");
+            }
+        }
+    }
     let _ = std::fs::remove_dir_all(&dir);
     // SAFETY: as above.
     unsafe { std::env::remove_var("VETF_CONFIG_DIR") };
