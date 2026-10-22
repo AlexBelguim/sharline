@@ -9,7 +9,7 @@ use vetf_sim::maps::showhome_v3::{MAP_ID, OPTIMIZED_MAP_ID};
 
 /// The deployed `map_perf.ron` parses and matches the built-in copy; only the optimized core merges, and every other
 /// map (Showhome v3 itself first) is drawn as before with only the settled scans (DESIGN_DELTAS 95: on everywhere).
-/// Landfall Valley and Old Haven have a merge prepared but switched off.
+/// Landfall Valley merges too (DESIGN_DELTAS 99); Old Haven has a merge prepared but switched off.
 #[test]
 fn the_profile_parses_and_only_the_optimized_core_merges() {
     let text = std::fs::read_to_string(crate::config::assets_root().join("data/map_perf.ron")).unwrap();
@@ -25,12 +25,15 @@ fn the_profile_parses_and_only_the_optimized_core_merges() {
         assert_eq!(file.for_map(map), &DEFAULT, "{map} is drawn as before");
     }
     assert!(DEFAULT.settled_scans && DEFAULT.merge.is_none() && !DEFAULT.drop_kit_lights && !DEFAULT.gpu_culling);
-    assert!(file.maps.values().all(|p| !p.gpu_culling), "GPU-only culling waits for a measurement in the renderer");
-    // Prepared, switched off: no merge, nothing else changed; VETF_MAP_MERGE=on runs them (and off stops every one).
-    for map in ["extraction", "wervik_town"] {
+    // Measured in the renderer (DESIGN_DELTAS 99): GPU-only culling made Landfall Valley's render thread slower (every
+    // kit mesh then goes to every shadow cascade), so no map has it.
+    assert!(file.maps.values().all(|p| !p.gpu_culling), "GPU-only culling measured slower");
+    // Landfall Valley merges (DESIGN_DELTAS 99), Old Haven's is still to come: the same settings, nothing else
+    // changed; VETF_MAP_MERGE=on runs every prepared one (and off stops every one).
+    for (map, on) in [("extraction", true), ("wervik_town", false)] {
         let p = file.for_map(map);
         let m = p.merge.unwrap_or_else(|| panic!("{map} has a merge prepared"));
-        assert!(!m.enabled && p.merges().is_none(), "{map}: switched off");
+        assert_eq!((m.enabled, p.merges().is_some()), (on, on), "{map}");
         assert!(m.cell_m >= 8.0 && m.settle_frames >= 10 && m.timeout_s > 10.0, "{map}: {m:?}");
         assert!(p.settled_scans && !p.drop_kit_lights, "{map}");
     }

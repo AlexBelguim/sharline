@@ -49,7 +49,7 @@ fn env_num<T: std::str::FromStr>(name: &str, default: T) -> T {
 // ---------------------------------------------------------------------------------------------- span times
 
 /// Which app's spans are being summed: 0 none, else the index of the app being updated.
-static TARGET: AtomicUsize = AtomicUsize::new(0);
+pub(super) static TARGET: AtomicUsize = AtomicUsize::new(0);
 /// Per app (index - 1): span label -> (total ms, runs).
 static SPANS: Mutex<Vec<HashMap<String, (f64, u64)>>> = Mutex::new(Vec::new());
 
@@ -77,8 +77,11 @@ impl Visit for NameField {
 /// switched off, so it costs nothing.
 struct SpanTimes;
 
+/// `VETF_PROFILE_ALL_SPANS=1` takes every span (the render graph's passes, the encoders, the submit) too.
 fn wanted(meta: &Metadata<'_>) -> bool {
-    meta.is_span() && matches!(meta.name(), "system" | "schedule")
+    static ALL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let all = *ALL.get_or_init(|| std::env::var_os("VETF_PROFILE_ALL_SPANS").is_some_and(|v| v != "0"));
+    meta.is_span() && (all || matches!(meta.name(), "system" | "schedule"))
 }
 
 impl<S: Subscriber + for<'a> LookupSpan<'a>> Layer<S> for SpanTimes {
@@ -126,12 +129,12 @@ impl<S: Subscriber + for<'a> LookupSpan<'a>> Layer<S> for SpanTimes {
     }
 }
 
-fn install_span_times() {
+pub(super) fn install_span_times() {
     let subscriber = bevy::log::tracing_subscriber::registry().with(SpanTimes);
     let _ = bevy::log::tracing::subscriber::set_global_default(subscriber);
 }
 
-fn take_spans(app: usize) -> HashMap<String, (f64, u64)> {
+pub(super) fn take_spans(app: usize) -> HashMap<String, (f64, u64)> {
     let mut all = SPANS.lock().unwrap_or_else(|e| e.into_inner());
     if all.len() < app { HashMap::new() } else { std::mem::take(&mut all[app - 1]) }
 }
@@ -288,7 +291,7 @@ fn kit_settled(app: &mut App) -> bool {
 
 /// Update until the maps have loaded: nothing new for `quiet` updates (meshes, images, materials) and a
 /// Showhome v3 kit settled, at least `min_s` real seconds. At most `max` updates.
-fn settle(apps: &mut [&mut App], quiet: usize, min_s: f64, max: usize) {
+pub(super) fn settle(apps: &mut [&mut App], quiet: usize, min_s: f64, max: usize) {
     let t0 = Instant::now();
     let mut last: Vec<[usize; 3]> = vec![[0; 3]; apps.len()];
     let mut still = 0;

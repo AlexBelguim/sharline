@@ -159,7 +159,7 @@ pub struct GroundBlendInstalled;
 /// glTF extras (JSON), and every kit mesh but the ground's was parsed again every frame: about 2 ms of a Showhome v3
 /// frame, 16.7 ms of a Landfall Valley one (DESIGN_DELTAS 95). Settled, every primitive is looked at once when the
 /// arrays are ready, then only a primitive that is new or got another material, and the ground ones still waiting for
-/// their material to load (not on a map that merges its kit: see below). No marker component on the others: that would
+/// their material to load. No marker component on the others: that would
 /// move most kit meshes to another archetype, and change the order other systems meet them in.
 #[derive(Default)]
 struct GroundScan {
@@ -454,11 +454,13 @@ fn install_ground_materials(
             array_set(arrays.set).colour_rows
         );
     }
-    // Not on a map that merges its kit (Showhome v3 (opt), the fjord range): there, without the old per-frame scan,
-    // some merged props of Showhome v3 (opt) kept their original images and colours in VIBRANT in the headless test.
-    // The cause is not found yet (DESIGN_DELTAS 95); those maps scan as before.
+    // On every map with the settled scans, those that merge their kit too (DESIGN_DELTAS 99). DESIGN_DELTAS 95 left
+    // the merging maps on the old per-frame scan: its two-cores test then saw some merged props of Showhome v3 (opt)
+    // still showing their original images in VIBRANT. That was the test, not the game: with the fast check its frames
+    // ran faster than the vibrant images loaded, and it measured before they were in. The test now waits real time
+    // for them, and passes with the fast check. The slow scan cost Landfall Valley 21 ms a frame with its merge on.
     let profile = crate::map_perf::profile(perf.as_deref(), current.as_deref());
-    let settled = profile.settled_scans && profile.merges().is_none();
+    let settled = profile.settled_scans;
     // Settled: once all, then the new ones and those still waiting (the old way: all, every frame).
     let look_at: Vec<Entity> = if !settled || !scan.swept {
         scan.swept = settled;

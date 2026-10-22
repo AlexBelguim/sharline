@@ -14,7 +14,7 @@
 //! background task, so distant ground and foliage do not shimmer.
 
 mod terrain;
-mod trees;
+pub(crate) mod trees;
 
 use crate::AppState;
 use crate::config::CurrentLevel;
