@@ -70,11 +70,24 @@
         ],
     ),
     // What every frame drops with: its frame's own body and the pistol picked on the Loadout screen (the default
-    // sidearm if it picked none), `start_mags` magazines of standard rounds, no halo, no healing items, no
-    // throwables. SCRAP CLAW is melee only: it drops with its claw.
+    // sidearm if it picked none), `start_mags` magazines' worth of standard rounds, no halo, no healing items, no
+    // throwables. SCRAP CLAW is melee only: it drops with its claw. With `ammo.loose_rounds` (below) one magazine's
+    // worth is in the pistol and the rest are loose rounds in the inventory.
     start: (
         sidearm: "fp57_wren",
         start_mags: 2,
+    ),
+    // Ammo (DESIGN_DELTAS 98; the user, 2026-10-21: "in the battle royal lets just skip magazines, just having the
+    // bullets should be fine"). With `loose_rounds` there are no magazines in the battle royale: each gun holds its own
+    // magazine (its default magazine's capacity, weapons.ron `mag_default`), rounds lie loose in the inventory stacked
+    // per calibre, and a reload (the gun's usual reload time) tops the gun up from them; with no rounds of its calibre
+    // there is no reload. The inventory has no magazine pouches. Loot never holds a magazine (a rolled magazine becomes
+    // loose rounds of its calibre), and a looted gun comes with `looted_gun_fill` (min, max) of its magazine in it.
+    // Bots follow the same rule (their finds' `gun_mags` are magazines' worth of loose rounds, one in the gun).
+    // The mag check still gives only an estimate. `loose_rounds: false` brings the magazines back.
+    ammo: (
+        loose_rounds: true,
+        looted_gun_fill: (0.4, 0.7),
     ),
     // The lobby: bots the BOTS stepper starts at, and its range. Bots take seats like players and give them up to
     // joiners.

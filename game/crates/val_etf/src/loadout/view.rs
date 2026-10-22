@@ -1483,7 +1483,7 @@ impl View<'_> {
         });
         self.result(p, &armor);
         // What others see (the HALO port shows the weight class): the always-on layer in one line.
-        let see = text::what_others_see(self.ui, &armor);
+        let see = text::what_others_see(self.ui, &armor, self.data.frames.scan.enabled);
         p.spawn((
             f.role(TextRole::Micro, format!("OTHERS ALWAYS SEE: {}", see[0].to_uppercase())),
             Node { margin: UiRect::top(px(8)), ..default() },

@@ -21,6 +21,11 @@ use serde::{Deserialize, Serialize};
 /// The SCAN skill's numbers (`frames.ron` `scan`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct ScanSpec {
+    /// The skill is on (DESIGN_DELTAS 98: off for now, `frames.ron` `scan.enabled: false`). Off, nothing scans: the
+    /// host never runs a scan, clients never arm one, and the HUD, the SCANNED warning, the Scan key's row and the SCAN
+    /// setting are hidden or greyed. The rest of the numbers stay, so it comes back with this one switch. Omitted: on.
+    #[serde(default = "on")]
+    pub enabled: bool,
     /// How far off the aim (deg) an enemy may be and still be scanned: the cone around the crosshair.
     pub cone_deg: f32,
     /// Seconds on the target that complete a scan.
@@ -38,6 +43,10 @@ pub struct ScanSpec {
     /// The heights on a body (shares of its height in its stance, feet up) the cone and the line of sight look for:
     /// any one in the cone and in sight is enough.
     pub body_points: [f32; 4],
+}
+
+fn on() -> bool {
+    true
 }
 
 impl ScanSpec {

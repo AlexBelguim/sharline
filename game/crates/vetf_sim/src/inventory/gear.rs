@@ -9,6 +9,9 @@
 //!   magazine has an empty slot loaded (an extra empty slot when every pouch holds a magazine for it).
 //! - **The rounds come back** ([`read_rounds`]): after the weapon fires and reloads, its rounds per slot and its loaded
 //!   slot are written into the magazine items (the mag check reads them as an estimate: no exact count anywhere).
+//! - **Loose rounds** (the battle royale, [`RaidInv::loose_rounds`]; DESIGN_DELTAS 98): a gun has two slots, its own
+//!   magazine (slot 0, always loaded) and the loose rounds of its calibre the player carries (slot 1). A reload tops the
+//!   magazine up from them; [`read_loose`] writes the magazine back into the gun and takes the rounds the reloads used.
 //! - With no gun in the PRIMARY port, the first gun worn (PRIMARY 2, then the SIDEARM) is the loadout's PRIMARY: the
 //!   simulation always has one. With no gun at all, the frame's PRIMARY with no rounds ([`GearMap::armed`] false).
 
@@ -70,6 +73,9 @@ fn view_mag_part(inv: &RaidInv, data: &GameData, spec: &WeaponSpec, pouch: &[Opt
 
 /// The gun in port `port` as the weapon sees it (None: no gun there).
 pub fn gun_view(inv: &RaidInv, port: Port, data: &GameData) -> Option<GunView> {
+    if inv.loose_rounds {
+        return loose_view(inv, port, data);
+    }
     let Some(ItemKind::Gun { weapon, parts, .. }) = inv.port(port).map(|i| &i.kind) else { return None };
     let spec = data.weapon(weapon)?;
     let g = Port::GUNS.iter().position(|p| *p == port)?;
@@ -126,6 +132,38 @@ pub fn gun_view(inv: &RaidInv, port: Port, data: &GameData) -> Option<GunView> {
     uids.truncate(loadout.mags.len());
     let loaded = loaded.min(loadout.mags.len().saturating_sub(1) as u8);
     Some(GunView { loadout, rounds, loaded, pouch, uids })
+}
+
+/// A worn gun with loose rounds ([`RaidInv::loose_rounds`]): slot 0 its own magazine (its default part's capacity), slot
+/// 1 the loose rounds of its calibre the player carries, of the magazine's ammo while there are any (else the first
+/// the gun can load: an empty magazine takes up what there is). Slot 0 is always loaded. `uids[0]` is the gun's.
+fn loose_view(inv: &RaidInv, port: Port, data: &GameData) -> Option<GunView> {
+    let gun = inv.port(port)?;
+    let ItemKind::Gun { weapon, parts, mag } = &gun.kind else { return None };
+    let spec = data.weapon(weapon)?;
+    let (in_mag, mag_ammo) = mag.as_ref().map_or((0, None), |m| (m.rounds, Some(m.ammo)));
+    let loads = |a: AmmoChoice| data.ammo_for(spec, a).is_some();
+    let reserve = super::loose::reserve_ammo(inv, spec.cls, mag_ammo, loads);
+    let loose_ammo = reserve.or(mag_ammo).unwrap_or(AmmoChoice::STANDARD);
+    let own_ammo = if in_mag > 0 { mag_ammo.unwrap_or(loose_ammo) } else { loose_ammo };
+    // Rounds of another ammo than the magazine's wait until it is empty.
+    let loose = if in_mag > 0 && Some(loose_ammo) != mag_ammo {
+        0
+    } else {
+        super::loose::count_rounds(inv, spec.cls, loose_ammo).min(u16::MAX as u32) as u16
+    };
+    let mut attachments = parts.clone();
+    attachments.push(spec.mag_default.clone());
+    let mut loadout = WeaponLoadout::resolve(data, weapon, &[own_ammo, loose_ammo], &attachments)?;
+    loadout.loose_rounds = true;
+    let cap = loadout.mag_capacity;
+    Some(GunView {
+        loadout,
+        rounds: vec![in_mag.min(cap), loose],
+        loaded: 0,
+        pouch: vec![None, None],
+        uids: vec![Some(gun.uid), None],
+    })
 }
 
 /// The life's loadout the inventory makes, from `base` (the frame and what the inventory does not hold: the knives).
@@ -232,6 +270,40 @@ pub fn read_rounds(inv: &mut RaidInv, port: Port, view: &GunView, rounds: &[u16]
         inv.loaded[g] = now;
         changed = true;
     }
+    if changed {
+        inv.rev = inv.rev.wrapping_add(1);
+    }
+    changed
+}
+
+/// [`read_rounds`] for a gun with loose rounds: its magazine's rounds (and ammo) back into the gun item, and the loose
+/// rounds its reloads used since `view` taken from the inventory (only those: rounds picked up meanwhile stay). `view`
+/// then holds what the weapon has, so the next call takes only what is used after this one. Nothing when the port no
+/// longer holds the same gun. Returns whether anything changed.
+pub fn read_loose(inv: &mut RaidInv, port: Port, view: &mut GunView, rounds: &[u16], data: &GameData) -> bool {
+    let (Some(&in_mag), Some(&loose)) = (rounds.first(), rounds.get(1)) else { return false };
+    let same_gun = inv.port(port).map(|i| i.uid) == view.uids.first().copied().flatten();
+    if !same_gun {
+        return false;
+    }
+    let ammo = view.loadout.mags.first().map_or(AmmoChoice::STANDARD, |a| a.choice);
+    let loose_ammo = view.loadout.mags.get(1).map_or(ammo, |a| a.choice);
+    let cls = view.loadout.spec(data).cls;
+    let mut changed = false;
+    if let Some(Item { kind: ItemKind::Gun { weapon, mag, .. }, .. }) = inv.ports[port.index()].as_mut() {
+        let part = mag.as_ref().map(|m| m.part.clone()).or_else(|| super::loose::own_mag_part(data, weapon));
+        let now = part.map(|part| MagState { part, ammo, rounds: in_mag });
+        if *mag != now && (in_mag > 0 || mag.as_ref().is_some_and(|m| m.rounds > 0)) {
+            *mag = now;
+            changed = true;
+        }
+    }
+    let used = view.rounds.get(1).copied().unwrap_or(0).saturating_sub(loose);
+    if used > 0 {
+        super::loose::take_rounds(inv, cls, loose_ammo, used as u32);
+        changed = true;
+    }
+    view.rounds = rounds.to_vec();
     if changed {
         inv.rev = inv.rev.wrapping_add(1);
     }

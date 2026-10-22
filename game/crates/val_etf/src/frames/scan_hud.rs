@@ -27,7 +27,13 @@ pub struct ScanHudPlugin;
 impl Plugin for ScanHudPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(OnEnter(AppState::InGame), spawn_scan_hud)
-            .add_systems(Update, (update_ring, update_readout, update_warning).run_if(in_state(AppState::InGame)));
+            // Switched off (`frames.ron` `scan.enabled`): the layer stays hidden as it was spawned.
+            .add_systems(
+                Update,
+                (update_ring, update_readout, update_warning)
+                    .run_if(in_state(AppState::InGame))
+                    .run_if(super::scan::scan_on),
+            );
     }
 }
 

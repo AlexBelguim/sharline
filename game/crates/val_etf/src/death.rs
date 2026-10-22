@@ -743,6 +743,8 @@ pub fn killer_lines(
             let (pips, word) = reads.read(&reads.health, if max > 0.0 { hp / max } else { 0.0 });
             let health = Some((pips, word.to_uppercase()));
             let halo = Some(match k.scan {
+                // The SCAN is switched off (`frames.ron` `scan.enabled`): nobody's shield can be read.
+                None if !game.frames.scan.enabled => (0, "UNKNOWN".into()),
                 None => (0, "NOT SCANNED".into()),
                 Some(r) if scan_tier(r) == 0 => (0, "NO HALO".into()),
                 Some(r) => {
@@ -1447,7 +1449,39 @@ mod tests {
     /// and halo as words; a fall has no killer; a killer who left is said so.
     #[test]
     fn the_killer_card_says_who_with_what_from_how_far() {
-        let game = GameData::embedded();
+        let mut game = GameData::embedded();
+        // The SCAN switched off (the shipped data for now): an unscanned killer's shield is unknown.
+        assert!(!game.frames.scan.enabled);
+        {
+            let (r, v) = (
+                data().reads.clone(),
+                Vitals {
+                    health: vetf_sim::combat::Health::new(game.armor.zone_hp),
+                    halo: vetf_sim::combat::HaloState::full(&vetf_sim::combat::HaloSpec::NONE),
+                    wounds: Default::default(),
+                    respawn_s: 0.0,
+                    protected_s: 0.0,
+                    awaiting_respawn: false,
+                },
+            );
+            let mut log = LifeLog::default();
+            log.took(&Hit {
+                shooter: 7,
+                victim: 1,
+                victim_life: 0,
+                weapon: "ar7_mako",
+                zone: Zone::Torso,
+                shield: 0.0,
+                health: 40.0,
+                range_m: 9.0,
+                from: Vec3::ZERO,
+                at_s: 1.0,
+            });
+            let recap = log.recap(Some(7), Some(Zone::Torso));
+            let k = killer_lines(&game, &r, Some(&recap), Some(KillerNow { name: "Rook", vitals: &v, scan: None }));
+            assert_eq!(k.halo, Some((0, "UNKNOWN".into())));
+        }
+        game.frames.scan.enabled = true;
         let reads = &data().reads;
         let mut log = LifeLog::default();
         log.took(&Hit {

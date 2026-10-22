@@ -21,8 +21,9 @@ small team deathmatch map. Multiplayer is host-and-join: the user hosts from ins
   range; off by default) shows a permanent exact ammo counter on the HUD and in the mag-check popup.
 - Armor is equipment any agent can wear: halo cores socketed into the head, torso, arms and legs (DIRECTION_LOG 41).
   Characters have no built-in armor tiers.
-- No halo is shown above players (DIRECTION_LOG 42). Players read an enemy's shield with the SCAN (hold the
-  crosshair on them for about a second; it has a cooldown) and from the shield flash when they hit.
+- No halo is shown above players (DIRECTION_LOG 42). Players read an enemy's shield from the shield flash when they
+  hit. The SCAN (hold the crosshair on them for about a second) is switched off for now (DIRECTION_LOG 45,
+  `frames.ron` `scan.enabled`).
 - Original designs only. Never copy assets, code or maps from other games.
 
 ## Engine and tech

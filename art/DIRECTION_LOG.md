@@ -648,3 +648,11 @@
     Downloads, staging and versions all go to the chosen folder; only the launcher stays in
     `%LOCALAPPDATA%\SHARDLINE\launcher`. **PLAY > This PC > MOVE…** moves an installed game later (it asks first and
     shows the size and the free space).
+
+45. **SCAN off for now; no magazines in the battle royale (2026-10-21).** The user: "disable the player scanning for
+    now". The SCAN is switched off in data (`frames.ron` `scan.enabled: false`): nothing scans, no ring, no SCANNED
+    warning, the setting is greyed. The code and numbers stay; the shield's hit flash is how players read a shield.
+    And: "in the battle royal lets just skip magazines, just having the bullets should be fine with no packing
+    magazines just having to reload after the amount of bullets shot in a magazine". In BR guns hold their own
+    magazine; loot carries loose rounds per calibre and a reload takes rounds from the inventory up to the gun's
+    capacity. Extraction, TDM, FFA and the range keep magazines.

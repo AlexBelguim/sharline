@@ -73,11 +73,28 @@ pub struct LootRules {
     pub wrecks: bool,
     /// What each life's inventory starts from (a battle royale: [`LootStart::Empty`]).
     pub start: LootStart,
+    /// No magazines, loose rounds (the battle royale: `battle_royale.ron` `ammo`; DESIGN_DELTAS 98): every inventory is a
+    /// loose-rounds one, and loot laid or rolled in the match has no magazines (a looted gun comes part-filled). None:
+    /// magazines, as in extraction.
+    pub loose: Option<LooseRounds>,
+}
+
+/// A match without magazines (DESIGN_DELTAS 98).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LooseRounds {
+    /// A looted gun's own magazine: (min, max) shares of its capacity, rolled per gun.
+    pub gun_fill: (f32, f32),
 }
 
 impl Default for LootRules {
     fn default() -> Self {
-        Self { enabled: false, spot_modes: vec!["extraction".into()], wrecks: true, start: LootStart::Loadout }
+        Self {
+            enabled: false,
+            spot_modes: vec!["extraction".into()],
+            wrecks: true,
+            start: LootStart::Loadout,
+            loose: None,
+        }
     }
 }
 

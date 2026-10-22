@@ -15,6 +15,8 @@
 //!   it), red where it cannot go; ALT+drag splits half a stack; SHIFT+click quick-moves; RMB unloads a magazine or
 //!   drops anything else; dragging out of the panels drops it. A core dragged off a body part comes out one at a time
 //!   (SHIFT: all). The host runs every move ([`vetf_net::InvRequest`]); a refusal flashes its reason.
+//! - **No magazines** (the battle royale, `RaidInv::loose_rounds`; DESIGN_DELTAS 98): no pouches in the middle column, a
+//!   gun port shows its gun's own magazine (its estimate), and rounds lie loose in the grids for the reloads.
 //!
 //! The screen only draws [`PlayerInventory`] (replicated to its owner only) and sends requests: the verdicts the
 //! highlight shows are the same rules run on a copy (`RaidInv::apply`).
@@ -264,6 +266,7 @@ fn rules_for<'a>(data: &'a GameData, frame: &str, mode: MatchMode) -> vetf_sim::
         frame: data.frame(frame),
         primary2: slots.primary2,
         sidearm: slots.sidearm,
+        loose: false,
     }
 }
 
@@ -602,8 +605,20 @@ fn build_body(
             p.spawn(label(fonts, LEFT_X + LEFT_W - 150.0, y + 20.0, format!("{} PARTS", parts.len()), 10.0, TEXT_MID));
             // The magazine in it: its pouch and its estimate (the gun port shows the estimate, never a count).
             let g = Port::GUNS.iter().position(|q| *q == port).unwrap_or(0);
+            let own = match item.map(|i| &i.kind) {
+                Some(ItemKind::Gun { mag, .. }) => mag.as_ref(),
+                _ => None,
+            };
             let words = match inv.loaded[g].and_then(|k| inv.pouches.get(k as usize).cloned().flatten().map(|i| (k, i)))
             {
+                // Loose rounds: the gun's own magazine (an estimate, never a count).
+                _ if inv.loose_rounds => match own {
+                    Some(m) => {
+                        let (ammo, _, est) = mag_words(data, m);
+                        format!("MAG · {ammo} · {est}")
+                    }
+                    None => "EMPTY".into(),
+                },
                 Some((k, Item { kind: ItemKind::Mag(m), .. })) => {
                     let (ammo, _, est) = mag_words(data, &m);
                     format!("MAG {} · {ammo} · {est}", k + 1)
@@ -678,9 +693,19 @@ fn build_body(
         _ => "HIP KIT".into(),
     };
     p.spawn(label(fonts, MID_X, TOP, format!("RIG · {rig_name}"), 13.0, TEXT_MID));
-    p.spawn(label(fonts, MID_X, TOP + 20.0, "MAG POUCHES · RELOAD WHEEL", 10.0, TEXT_LOW));
+    // Loose rounds (the battle royale): no magazines, so no pouches; reloads take the rounds from the grids.
+    let pouches: &[Option<Item>] = if inv.loose_rounds { &[] } else { &inv.pouches };
+    let heading = if inv.loose_rounds {
+        "NO MAGAZINES · RELOADS TAKE LOOSE ROUNDS FROM YOUR GRIDS"
+    } else {
+        "MAG POUCHES · RELOAD WHEEL"
+    };
+    p.spawn(label(fonts, MID_X, TOP + 20.0, heading, 10.0, TEXT_LOW));
     let mut y = TOP + 36.0;
-    for (k, s) in inv.pouches.iter().enumerate() {
+    if inv.loose_rounds {
+        y -= POUCH_H;
+    }
+    for (k, s) in pouches.iter().enumerate() {
         let x = MID_X + k as f32 * (POUCH_W + 8.0);
         b.slot(
             p,
@@ -1164,7 +1189,7 @@ mod tests {
     }
 
     fn rules(d: &GameData) -> Rules<'_> {
-        Rules { data: d, frame: d.frame("standard"), primary2: true, sidearm: true }
+        Rules { data: d, frame: d.frame("standard"), primary2: true, sidearm: true, loose: false }
     }
 
     fn drag_of(uid: Uid) -> Drag {

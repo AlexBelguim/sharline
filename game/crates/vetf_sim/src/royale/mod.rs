@@ -58,6 +58,25 @@ pub struct RoyaleFile {
     pub bots: bot::BotsSpec,
     /// Where the loot is (`loot`).
     pub loot: loot::LootPlan,
+    /// Magazines or loose rounds (DESIGN_DELTAS 98). Omitted: magazines, as in extraction.
+    #[serde(default)]
+    pub ammo: RoyaleAmmo,
+}
+
+/// Ammo in the battle royale (DESIGN_DELTAS 98; the user: "in the battle royal lets just skip magazines").
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct RoyaleAmmo {
+    /// No magazines: each gun holds its own magazine (its default one's capacity), rounds are loose in the inventory and
+    /// a reload takes them from there. Loot rolled in the match never holds a magazine.
+    pub loose_rounds: bool,
+    /// With loose rounds, a looted gun's own magazine holds this share of its capacity (min, max; rolled per gun).
+    pub looted_gun_fill: (f32, f32),
+}
+
+impl Default for RoyaleAmmo {
+    fn default() -> Self {
+        Self { loose_rounds: false, looted_gun_fill: (0.3, 0.6) }
+    }
 }
 
 /// The drop pod's fall (see [`landing::PodFall`]).
@@ -247,6 +266,10 @@ impl RoyaleFile {
         }
         if self.start.sidearm.trim().is_empty() || self.start.start_mags == 0 {
             return bad("start: a sidearm and at least one magazine");
+        }
+        let (lo, hi) = self.ammo.looted_gun_fill;
+        if !(lo.is_finite() && hi.is_finite() && (0.0..=1.0).contains(&lo) && (lo..=1.0).contains(&hi)) {
+            return bad("ammo: looted_gun_fill is (min, max), shares of a magazine within 0-1, min <= max");
         }
         if self.lobby.default_bots > self.lobby.max_bots {
             return bad("lobby: default_bots within max_bots");

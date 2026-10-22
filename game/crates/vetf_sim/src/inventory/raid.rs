@@ -25,6 +25,10 @@
 //! - **Stacks** merge when dropped on one another (the rest goes back where it came from); a move onto an occupied port
 //!   or socket swaps the two when the other can go back to the source.
 //! - **The open container** ([`GridRef::Container`]): only items the player has searched can be taken.
+//! - **Loose rounds** ([`RaidInv::loose_rounds`], the battle royale: DESIGN_DELTAS 98): no magazines. A gun keeps its
+//!   own magazine inside it (its default one: the capacity is the gun's), rounds lie loose in the grids, and a reload
+//!   takes them from there (`inventory::gear`). The pouches take nothing, and magazines are neither loaded, fitted nor
+//!   unloaded.
 
 use super::*;
 use crate::frame::FrameSpec;
@@ -130,6 +134,10 @@ pub struct RaidInv {
     pub link: Grid,
     /// The pouch whose magazine is in each gun port (PRIMARY, PRIMARY 2, SIDEARM).
     pub loaded: [Option<u8>; 3],
+    /// Loose rounds, no magazines (the battle royale; [`Rules::loose`] at the start): each gun holds its own magazine,
+    /// the pouches stay empty, and reloads take loose rounds from the grids.
+    #[serde(default)]
+    pub loose_rounds: bool,
 }
 
 /// What the host checks a move against: the data, the frame (which guns it holds where) and the weapon slots the mode
@@ -140,6 +148,9 @@ pub struct Rules<'a> {
     pub frame: &'a FrameSpec,
     pub primary2: bool,
     pub sidearm: bool,
+    /// The mode has no magazines: loose rounds (the battle royale, `battle_royale.ron` `ammo`). An inventory made under
+    /// these rules ([`RaidInv::from_loadout`], or the host's empty start) is a loose-rounds one.
+    pub loose: bool,
 }
 
 impl<'a> Rules<'a> {
@@ -253,6 +264,7 @@ impl RaidInv {
             bay: Grid::new(inv.bay.0, inv.bay.1),
             link: Grid::new(link.0, link.1),
             loaded: [None; 3],
+            loose_rounds: false,
         }
     }
 
@@ -425,6 +437,8 @@ impl RaidInv {
             (Place::Port(_), _) => false,
             (Place::Halo(_), ItemKind::Core) => true,
             (Place::Halo(_), _) => false,
+            // Loose rounds: no magazines, so no pouches.
+            (Place::Pouch(_), _) if self.loose_rounds => false,
             (Place::Pouch(_), ItemKind::Mag(_)) => true,
             (Place::Pouch(_), ItemKind::Rounds { class, .. }) => *class == WeaponClass::Shotgun,
             (Place::Pouch(_), _) => false,
@@ -491,6 +505,8 @@ impl RaidInv {
                             return Err((item, r));
                         }
                     }
+                    // Loose rounds: the gun keeps its own magazine in it.
+                    Port::Primary | Port::Primary2 | Port::Sidearm if self.loose_rounds => {}
                     Port::Primary | Port::Primary2 | Port::Sidearm => {
                         // Its magazine goes to a free pouch (loaded), else the first grid it fits.
                         if let ItemKind::Gun { mag, .. } = &mut item.kind
@@ -716,6 +732,10 @@ impl RaidInv {
         let seen = open.as_ref().map(|o| o.seen.to_vec()).unwrap_or_default();
         let gear_place = |p: Place| !matches!(p, Place::Cell { .. });
         let mut out = Outcome::default();
+        // Loose rounds: no magazine is loaded or unloaded by hand (the reload takes the rounds).
+        if self.loose_rounds && matches!(op, InvOp::Load { .. } | InvOp::Unload { .. }) {
+            return Err(Refusal::WrongPlace);
+        }
         match op {
             InvOp::Move { uid, to } | InvOp::Split { uid, to, .. } => {
                 let from = self.locate(uid, open.as_ref().map(|o| &*o.grid)).ok_or(Refusal::Gone)?;
@@ -921,6 +941,8 @@ impl RaidInv {
         };
         let id = match &item.kind {
             ItemKind::Part(id) => id.clone(),
+            // Loose rounds: a gun's magazine is its own.
+            ItemKind::Mag(_) if self.loose_rounds => return Err(Refusal::WrongPlace),
             ItemKind::Mag(m) => m.part.clone(),
             _ => return Err(Refusal::WrongPlace),
         };
@@ -1142,12 +1164,17 @@ impl RaidInv {
 
 impl RaidInv {
     /// The inventory a life starts with, from its loadout: each gun in its port (one the frame cannot hold there goes to
-    /// the bay) with its magazines in the pouches (each gun's first one loaded), the healing kit in the MED sockets, the
+    /// another gun port that takes it, else the bay) with its magazines in the pouches (each gun's first one loaded), the healing kit in the MED sockets, the
     /// throwables (but the knives, which stay the KNIFE's) in the THROW sockets and the halo's cores in its parts. What finds no
     /// pouch or socket goes to the bay; what does not fit there either is not carried.
+    ///
+    /// With loose rounds ([`Rules::loose`]) a gun keeps its first magazine's worth in its own (default) magazine and the
+    /// rest of its magazines come as loose rounds of its calibre (a magazine's capacity each, of that magazine's ammo),
+    /// in the grids.
     pub fn from_loadout(loadout: &crate::player::Loadout, rules: &Rules, uids: &mut UidGen, link: Size) -> RaidInv {
         let (data, inv) = (rules.data, rules.inv());
         let mut r = RaidInv::new(inv, link);
+        r.loose_rounds = rules.loose;
         let mut spare: Vec<Item> = Vec::new();
         let mut loaded: Vec<(Port, Item)> = Vec::new();
         let mut more: Vec<Item> = Vec::new();
@@ -1158,9 +1185,37 @@ impl RaidInv {
             let mag_part =
                 g.attachments.iter().find(|a| is_mag(a)).cloned().unwrap_or_else(|| spec.mag_default.clone());
             let parts: Vec<String> = g.attachments.iter().filter(|a| !is_mag(a)).cloned().collect();
-            let port = Port::of_slot(slot);
+            // Its own slot's port, else another gun port that takes it (the battle royale's pistol, the loadout's
+            // PRIMARY, goes in the SIDEARM port), else the bay.
+            let takes = |r: &RaidInv, p: Port| {
+                rules.carries(p)
+                    && p.weapon_slot().is_some_and(|s| rules.frame.fits(s, spec))
+                    && r.ports[p.index()].is_none()
+            };
+            let own = Port::of_slot(slot);
+            let wear = if takes(&r, own) { Some(own) } else { Port::GUNS.into_iter().find(|p| takes(&r, *p)) };
+            let port = wear.unwrap_or(own);
+            if rules.loose {
+                // The gun's own magazine (its default one, full of the first magazine's ammo); the rest loose.
+                let own = full_mag(data, &spec.mag_default, g.mags.first().map_or(AmmoChoice::STANDARD, |a| a.choice));
+                let gun = ItemKind::Gun { weapon: spec.id.clone(), parts, mag: Some(own.clone()) };
+                let gun = Item::new(uids.fresh(), gun);
+                if wear.is_some() {
+                    r.ports[port.index()] = Some(gun);
+                } else {
+                    spare.push(gun);
+                }
+                for a in g.mags.iter().skip(1) {
+                    let grant = Grant {
+                        item: ItemDef::Rounds(spec.cls, a.choice.kind, a.choice.tier),
+                        count: own.rounds as u32,
+                    };
+                    spare.extend(inv.grant_items(&grant, data, uids));
+                }
+                continue;
+            }
             let gun = Item::new(uids.fresh(), ItemKind::Gun { weapon: spec.id.clone(), parts, mag: None });
-            let worn = rules.carries(port) && rules.frame.fits(slot, spec) && r.ports[port.index()].is_none();
+            let worn = wear.is_some();
             if worn {
                 r.ports[port.index()] = Some(gun);
             } else {

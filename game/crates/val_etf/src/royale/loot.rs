@@ -6,7 +6,7 @@
 //! another mode) looting goes back to what the command line says.
 
 use super::royale;
-use crate::world_loot::{LootRules, SpawnLoot, SpawnWhat};
+use crate::world_loot::{LooseRounds, LootRules, SpawnLoot, SpawnWhat};
 use bevy::prelude::*;
 use std::sync::OnceLock;
 use vetf_sim::royale::loot::{Spot, SpotsFile};
@@ -33,9 +33,15 @@ pub fn spots() -> &'static [Spot] {
 
 /// The looting rules of a battle royale: loot from code (its spots), not the map's spots; wrecks on; each life's
 /// inventory starts from its loadout (the drop's: the frame and the pistol, nothing else), so a bot's finds (put on its
-/// loadout) land in its inventory too.
+/// loadout) land in its inventory too; no magazines, loose rounds (`battle_royale.ron` `ammo`, DESIGN_DELTAS 98).
 pub fn royale_rules() -> LootRules {
-    LootRules { enabled: true, spot_modes: vec!["br".into()], wrecks: true, ..default() }
+    rules_for(&royale().ammo)
+}
+
+/// [`royale_rules`] for these ammo rules.
+pub fn rules_for(ammo: &vetf_sim::royale::RoyaleAmmo) -> LootRules {
+    let loose = ammo.loose_rounds.then_some(LooseRounds { gun_fill: ammo.looted_gun_fill });
+    LootRules { enabled: true, spot_modes: vec!["br".into()], wrecks: true, loose, ..default() }
 }
 
 /// The loot to lay for the spots: one box of its type at each, keyed by its id.
@@ -95,5 +101,12 @@ mod tests {
         assert!(matches!(&out[0].what, SpawnWhat::Box(k) if *k == all[0].kind) && out[0].id == all[0].id);
         assert_eq!(royale_rules().spot_modes, vec!["br".to_string()]);
         assert!(royale_rules().enabled && royale_rules().wrecks);
+        // No magazines in the battle royale (DESIGN_DELTAS 98): the shipped data says so; extraction keeps them.
+        let ammo = vetf_sim::royale::RoyaleFile::embedded().ammo;
+        assert!(ammo.loose_rounds);
+        assert_eq!(rules_for(&ammo).loose, Some(LooseRounds { gun_fill: ammo.looted_gun_fill }));
+        let mags = vetf_sim::royale::RoyaleAmmo { loose_rounds: false, ..ammo };
+        assert_eq!(rules_for(&mags).loose, None);
+        assert_eq!(LootRules::default().loose, None, "extraction (and --loot) keep magazines");
     }
 }

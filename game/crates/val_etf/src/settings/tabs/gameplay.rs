@@ -38,6 +38,9 @@ const GAMEPLAY: &[Row] = &[
     ("SCAN", Some("Crosshair on an enemy ~1 s · HOLD KEY: while the Scan key is held"), Ctl::Seg(Ch::Scan, &[])),
 ];
 
+/// The SCAN row's note while the skill is switched off.
+pub const SCAN_OFF: &str = "Switched off for now · a hit's shield flash shows the shield";
+
 const RADIAL: &[Row] = &[
     ("RADIAL HOLD TIME", Some("Hold reload or heal this long to open the ring"), Ctl::Slider(Num::RadialHold)),
     ("RADIAL PICK", Some("Mag slot 1 is at the top, then clockwise"), Ctl::Seg(Ch::RadialPick, &[])),
@@ -72,7 +75,13 @@ pub fn build(p: &mut ChildSpawnerCommands, k: &Kit) {
 fn rows(c: &mut ChildSpawnerCommands, k: &Kit, rows: &[Row], more: bool) {
     for (i, (label, sub, ctl)) in rows.iter().enumerate() {
         let border = more || i + 1 < rows.len();
-        row(c, k, label, *sub, false, border, 50.0, |r| match *ctl {
+        // The SCAN skill switched off (`frames.ron` `scan.enabled`): its row greyed, with a note.
+        let off = !k.scan_on && matches!(ctl, Ctl::Seg(Ch::Scan, _));
+        let sub = if off { Some(SCAN_OFF) } else { *sub };
+        row(c, k, label, sub, off, border, 50.0, |r| match *ctl {
+            Ctl::Seg(ch, off_opts) if off => {
+                seg(r, k, ch, true, off_opts);
+            }
             Ctl::Field(kind, width) => {
                 field(r, k, kind, width, false, false);
             }
