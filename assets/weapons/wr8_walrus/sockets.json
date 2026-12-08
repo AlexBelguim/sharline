@@ -1,0 +1,98 @@
+{
+  "WALRUS_SOCKET_Optic": {
+    "location": [
+      0.0,
+      -0.072,
+      0.1255
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "WALRUS_SOCKET_Stock": {
+    "location": [
+      0.0,
+      0.058,
+      0.056
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "WALRUS_SOCKET_Mag": {
+    "location": [
+      0.0,
+      -0.2,
+      0.022
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "WALRUS_SOCKET_Under": {
+    "location": [
+      0.0,
+      -0.388,
+      -0.0225
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "WALRUS_SOCKET_Side_R": {
+    "location": [
+      -0.035,
+      -0.499,
+      0.07
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "WALRUS_SOCKET_Side_L": {
+    "location": [
+      0.035,
+      -0.499,
+      0.07
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "WALRUS_SOCKET_Muzzle": {
+    "location": [
+      0.0,
+      -0.6,
+      0.07
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "WALRUS_SOCKET_LeftHand": {
+    "location": [
+      0.0,
+      -0.388,
+      -0.0225
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  }
+}

@@ -161,12 +161,38 @@ pub struct GroundBlendInstalled;
 /// arrays are ready, then only a primitive that is new or got another material, and the ground ones still waiting for
 /// their material to load (not on a map that merges its kit: see below). No marker component on the others: that would
 /// move most kit meshes to another archetype, and change the order other systems meet them in.
+///
+/// A map that merges its kit still looks at every primitive every frame (see `install_ground_materials`), so there the
+/// answer is remembered instead (DESIGN_DELTAS 99): a primitive that is no ground surface is parsed once, and again
+/// only when its name or extras change. Nothing is done for such a primitive either way, so the frame is the same.
 #[derive(Default)]
 struct GroundScan {
     /// Every primitive was looked at since the arrays were ready (on this level).
     swept: bool,
     /// Ground primitives whose standard material has not loaded yet.
     waiting: Vec<Entity>,
+    /// Primitives found to be no ground surface (their name and extras as they were then).
+    rejected: bevy::ecs::entity::EntityHashSet,
+}
+
+impl GroundScan {
+    /// Whether a primitive is a ground surface (a blend contract in its extras, or a known name); a "no" is
+    /// remembered until [`GroundScan::forget`].
+    fn is_ground(&mut self, entity: Entity, name: &str, extras: Option<&GltfMaterialExtras>) -> bool {
+        if self.rejected.contains(&entity) {
+            return false;
+        }
+        let ground = contract(extras).is_some() || fallback(name).is_some();
+        if !ground {
+            self.rejected.insert(entity);
+        }
+        ground
+    }
+
+    /// A primitive's name or extras changed: look at it again.
+    fn forget(&mut self, entity: Entity) {
+        self.rejected.remove(&entity);
+    }
 }
 
 /// Load one packed array: `rows` layers stacked vertically, repeating, sRGB for colour; heights are R16Uint and live
@@ -424,10 +450,11 @@ fn install_ground_materials(
             Or<(Added<GltfMaterialName>, Changed<MeshMaterial3d<StandardMaterial>>)>,
         ),
     >,
-    (perf, current, mut scan): (
+    (perf, current, mut scan, renamed): (
         Option<Res<crate::map_perf::MapPerfData>>,
         Option<Res<CurrentLevel>>,
         Local<GroundScan>,
+        Query<Entity, Or<(Changed<GltfMaterialName>, Changed<GltfMaterialExtras>)>>,
     ),
 ) {
     if current.as_ref().is_none_or(|c| c.is_changed()) {
@@ -459,11 +486,15 @@ fn install_ground_materials(
     // The cause is not found yet (DESIGN_DELTAS 95); those maps scan as before.
     let profile = crate::map_perf::profile(perf.as_deref(), current.as_deref());
     let settled = profile.settled_scans && profile.merges().is_none();
-    // Settled: once all, then the new ones and those still waiting (the old way: all, every frame).
+    for entity in &renamed {
+        scan.forget(entity);
+    }
+    // Settled: once all, then the new ones and those still waiting (the old way: all, every frame; what is no ground
+    // surface is remembered, so only the ground primitives still without their material are parsed again).
     let look_at: Vec<Entity> = if !settled || !scan.swept {
         scan.swept = settled;
         scan.waiting.clear();
-        primitives.iter().map(|p| p.0).collect()
+        primitives.iter().filter(|p| scan.is_ground(p.0, &p.2.0, p.3)).map(|p| p.0).collect()
     } else {
         let mut v = std::mem::take(&mut scan.waiting);
         v.extend(fresh.iter());
@@ -567,6 +598,32 @@ mod tests {
             assert_eq!((g.relief.x, g.relief.y), (d.ground.steps_per_px, d.ground.min_px));
         }
         assert!(at(Preset::Medium).parallax.y < at(Preset::Ultra).parallax.y);
+    }
+
+    /// The scan remembers a primitive that is no ground surface (by its extras, or without any) until its name or
+    /// extras change; a ground surface (a contract, or a known name) is never remembered as none.
+    #[test]
+    fn the_scan_remembers_what_is_no_ground() {
+        let ground = GltfMaterialExtras {
+            value: r#"{"showhome_ground_blend": "{\"base_texture\":\"garden_soil\",\"base_repeat_m\":3.0,\"surface_class\":\"earth\"}"}"#.into(),
+        };
+        let other = GltfMaterialExtras { value: r#"{"height_source": "brick_height.png"}"#.into() };
+        let mut world = World::new();
+        let (a, b, c) = (world.spawn_empty().id(), world.spawn_empty().id(), world.spawn_empty().id());
+        let mut scan = GroundScan::default();
+        assert!(scan.is_ground(a, "M_Anything", Some(&ground)));
+        assert!(!scan.is_ground(b, "M_V3_Steel", Some(&other)));
+        assert!(!scan.is_ground(c, "M_V3_Steel", None));
+        assert!(!scan.rejected.contains(&a) && scan.rejected.contains(&b) && scan.rejected.contains(&c));
+        // remembered: the same answer without looking again, even if it were handed a contract
+        assert!(!scan.is_ground(b, "M_V3_Steel", Some(&ground)));
+        // its extras changed: looked at again
+        scan.forget(b);
+        assert!(scan.is_ground(b, "M_V3_Steel", Some(&ground)));
+        assert!(scan.is_ground(a, "M_Anything", Some(&ground)), "a ground surface is asked every time");
+        // a known ground name needs no contract
+        let d = world.spawn_empty().id();
+        assert!(scan.is_ground(d, "M_GND_Asphalt.001", None) && !scan.rejected.contains(&d));
     }
 
     /// The contract's tint wins over the glTF colour, which cannot exceed 1 (the far soil's is 1.15, 1.1, 1.05).

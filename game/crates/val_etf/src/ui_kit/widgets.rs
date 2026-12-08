@@ -1,14 +1,18 @@
 //! Reusable widgets of the hub mockups (the spec's "components" section). Each returns a bundle (with its
 //! children) to spawn; interaction colours come from [`Looks`](super::Looks). Geometry is in 1080p px.
+//!
+//! Ink and cel (DIRECTION_LOG 54, `design/ui/ink_cel/UI_STYLE.md` 4-5): panels, buttons and cards are ink boxes
+//! (`ink.rs`): flat fills, a 3 px ink line, a hard drop, 6 px corners. Their values come from `ui_theme.ron`.
 
-use super::cut::*;
 use super::icons::*;
+use super::ink::InkBox;
 use super::look::*;
 use super::text::*;
+use super::theme::{Surface, theme};
 use super::tokens::*;
 use bevy::prelude::*;
 use bevy::text::{EditableText, TextCursorStyle};
-use bevy::ui::{BoxShadow, ShadowStyle};
+use bevy::ui::{BoxShadow, ColorStop, InterpolationColorSpace, LinearGradient, ShadowStyle};
 
 pub(super) fn plugin(app: &mut App) {
     app.add_systems(Update, (pulse, kit_controls, kit_segments, sync_segments));
@@ -36,91 +40,73 @@ pub enum PanelKind {
     Modal,
 }
 
-/// A panel around `node` (its border, radius and colours are set here).
+impl PanelKind {
+    pub const ALL: [PanelKind; 8] = [
+        PanelKind::Base,
+        PanelKind::Hi,
+        PanelKind::Flyout,
+        PanelKind::Popover,
+        PanelKind::Result,
+        PanelKind::Killer,
+        PanelKind::Menu,
+        PanelKind::Modal,
+    ];
+}
+
+/// A panel kind's key in `ui_theme.ron`'s `panels`.
+pub const fn panel_key(kind: PanelKind) -> &'static str {
+    match kind {
+        PanelKind::Base => "base",
+        PanelKind::Hi => "hi",
+        PanelKind::Flyout => "flyout",
+        PanelKind::Popover => "popover",
+        PanelKind::Result => "result",
+        PanelKind::Killer => "killer",
+        PanelKind::Menu => "menu",
+        PanelKind::Modal => "modal",
+    }
+}
+
+/// A panel around `node`: an ink box on its surface (paper in menus, ink under a HUD's [`SurfaceScope`]), with the
+/// theme's line, drop and accent edge (the killer card's enemy edge, a modal's coral top). Its border and radius
+/// are set here; the surface is settled when it spawns (`ink.rs`).
+///
+/// [`SurfaceScope`]: super::SurfaceScope
 pub fn panel_of(kind: PanelKind, node: Node) -> impl Bundle {
-    let (bg, border) = panel_colors(kind);
-    let (top, left) = match kind {
-        PanelKind::Flyout | PanelKind::Popover | PanelKind::Result => (2.0, 1.0),
-        PanelKind::Killer => (1.0, 3.0),
-        PanelKind::Modal => (3.0, 1.0),
-        PanelKind::Base | PanelKind::Hi | PanelKind::Menu => (1.0, 1.0),
+    let b = InkBox::panel(panel_key(kind));
+    let surface = match b.surface {
+        super::theme::SurfaceSel::Ink => Surface::Ink,
+        _ => Surface::Paper,
     };
-    let shadow = match kind {
-        PanelKind::Popover => BoxShadow(vec![ShadowStyle {
-            color: K60,
-            x_offset: px(0),
-            y_offset: px(20),
-            spread_radius: px(0),
-            blur_radius: px(60),
-        }]),
-        PanelKind::Menu => BoxShadow(vec![ShadowStyle {
-            color: K60,
-            x_offset: px(0),
-            y_offset: px(12),
-            spread_radius: px(0),
-            blur_radius: px(40),
-        }]),
-        _ => BoxShadow(vec![]),
-    };
-    let radius = if kind == PanelKind::Modal { 0.0 } else { 2.0 };
-    // Night hangar: the screens' own panels have cut corners (`cut.rs`); popovers, menus and modals over other UI
-    // stay rectangular with their shadows.
-    let cut = match kind {
-        PanelKind::Base => Some(Cut::colors(CutSize::L, HANGAR_PANEL, HANGAR_STROKE)),
-        PanelKind::Hi => Some(Cut::colors(CutSize::L, HANGAR_PANEL_HI, HANGAR_STROKE)),
-        PanelKind::Flyout => {
-            Some(Cut::colors(CutSize::L, HANGAR_PANEL_HI, HANGAR_STROKE).with_accent(CutAccent::Top(TEAL, 2.0)))
-        }
-        PanelKind::Result => {
-            Some(Cut::colors(CutSize::L, HANGAR_PANEL, HANGAR_STROKE).with_accent(CutAccent::Top(TEXT_HI, 2.0)))
-        }
-        PanelKind::Killer => {
-            Some(Cut::colors(CutSize::L, HANGAR_PANEL_HI, HANGAR_STROKE).with_accent(CutAccent::Left(ENEMY, 3.0)))
-        }
-        PanelKind::Popover | PanelKind::Menu | PanelKind::Modal => None,
-    };
-    let (bg, border) = if cut.is_some() { (Color::NONE, BorderColor::all(Color::NONE)) } else { (bg, border) };
+    let (bg, border) = surface_colors(surface);
     (
-        Node {
-            border: UiRect { left: px(left), right: px(1), top: px(top), bottom: px(1) },
-            border_radius: BorderRadius::all(px(if cut.is_some() { 0.0 } else { radius })),
-            ..node
-        },
+        Node { border: UiRect::all(px(b.line)), border_radius: BorderRadius::all(px(b.radius)), ..node },
         BackgroundColor(bg),
         border,
-        shadow,
-        CutMaybe(cut),
+        BoxShadow(vec![]),
+        b,
     )
 }
 
-/// A [`Cut`] for the panel kinds that have one (inserted when the bundle spawns: `on_add`).
-#[derive(Component, Debug, Clone, Copy)]
-#[component(on_add = cut_maybe)]
-pub struct CutMaybe(pub Option<Cut>);
-
-fn cut_maybe(mut world: bevy::ecs::world::DeferredWorld, ctx: bevy::ecs::lifecycle::HookContext) {
-    let Some(cut) = world.get::<CutMaybe>(ctx.entity).and_then(|c| c.0) else { return };
-    world.commands().entity(ctx.entity).insert(cut);
+/// A surface's fill and line.
+pub fn surface_colors(surface: Surface) -> (Color, BorderColor) {
+    let t = theme();
+    let s = t.surface(surface);
+    (t.color(&s.fill), BorderColor::all(t.color(&s.line)))
 }
 
-/// A panel kind's fill and border colours.
+/// A panel kind's fill and border colours (on paper, or ink for the kinds that are always ink).
 pub fn panel_colors(kind: PanelKind) -> (Color, BorderColor) {
-    match kind {
-        PanelKind::Base => (PANEL, BorderColor::all(STROKE)),
-        PanelKind::Hi => (PANEL_HI, BorderColor::all(STROKE)),
-        PanelKind::Flyout => {
-            (PANEL_HI_OVER_ART, BorderColor { top: TEAL, ..BorderColor::all(PANEL_HI_OVER_ART_STROKE) })
+    let b = InkBox::panel(panel_key(kind));
+    let surface = if b.surface == super::theme::SurfaceSel::Ink { Surface::Ink } else { Surface::Paper };
+    let (bg, mut border) = surface_colors(surface);
+    if let Some((edge, c, _)) = b.accent {
+        match edge {
+            super::theme::Edge::Top => border.top = c,
+            super::theme::Edge::Left => border.left = c,
         }
-        PanelKind::Popover => (POPOVER_SURFACE, BorderColor { top: TEAL, ..BorderColor::all(POPOVER_STROKE) }),
-        PanelKind::Result => (PANEL, BorderColor { top: TEXT_HI, ..BorderColor::all(STROKE) }),
-        PanelKind::Killer => (PANEL_HI, BorderColor { left: ENEMY, ..BorderColor::all(STROKE) }),
-        // Over other UI: opaque fills, and their strokes mixed onto them (opaque too).
-        PanelKind::Menu => (MENU_SURFACE, BorderColor::all(stroke_on_fill(0xFFFFFF, 0.09, 0x141A22, 1.0, DARK_REF))),
-        PanelKind::Modal => (
-            MODAL_SURFACE,
-            BorderColor { top: ENEMY, ..BorderColor::all(stroke_on_fill(0xFFFFFF, 0.09, 0x11161D, 1.0, DARK_REF)) },
-        ),
     }
+    (bg, border)
 }
 
 /// `.panel` around `node`.
@@ -128,12 +114,19 @@ pub fn panel(node: Node) -> impl Bundle {
     panel_of(PanelKind::Base, node)
 }
 
-/// A `.panel` with another background.
+/// A panel with another background: a light opaque one is kept (a paper-coloured box with an ink line); a dark or
+/// see-through one (the old glass) becomes the panel's surface.
 pub fn panel_bg(node: Node, bg: Color) -> impl Bundle {
+    let mut b = InkBox::panel(panel_key(PanelKind::Base));
+    let keep = bg.alpha() >= 0.99 && super::theme::srgb_luma(bg) > 0.5;
+    b.fill = !keep;
+    let (paper, border) = surface_colors(Surface::Paper);
     (
-        Node { border: UiRect::all(px(1)), border_radius: BorderRadius::all(px(2)), ..node },
-        BackgroundColor(bg),
-        BorderColor::all(STROKE),
+        Node { border: UiRect::all(px(b.line)), border_radius: BorderRadius::all(px(b.radius)), ..node },
+        BackgroundColor(if keep { bg } else { paper }),
+        border,
+        BoxShadow(vec![]),
+        b,
     )
 }
 
@@ -158,29 +151,77 @@ pub fn art_cover(images: &UiImages, art: Art) -> impl Bundle {
     )
 }
 
-/// A card with cut corners (Night hangar: map, mode and frame cards): slate glass, a teal border when picked
+/// A card (map, mode and frame cards): paper, an ink line and a drop; picked, it lifts onto its hero drop
 /// ([`CARD`]). Give it [`Active`] (with its own value) to pick it.
 pub fn card_node(node: Node) -> impl Bundle {
-    (
-        Button,
-        Node { flex_direction: FlexDirection::Column, overflow: Overflow::clip(), ..node },
-        CARD,
-        Cut::looks(CutSize::M),
-    )
+    (Button, Node { flex_direction: FlexDirection::Column, overflow: Overflow::clip(), ..node }, CARD)
 }
 
-/// A small stencil index ("01") over a card's picture (the map cards' keyboard order).
+/// The index chip ("01") at the top left of a card's picture (the map cards' keyboard order): paper on a small ink
+/// block.
 pub fn stencil(fonts: &UiFonts, n: usize) -> impl Bundle {
+    let g = &theme().geometry;
     (
-        fonts.text(format!("{n:02}"), Face::Display, 700, 30.0, TEXT_HI, 0.02),
-        TextShadow { offset: Vec2::new(2.0, 2.0), color: black(0.85) },
-        Node { position_type: PositionType::Absolute, left: px(10), top: px(4), ..default() },
+        Node {
+            position_type: PositionType::Absolute,
+            left: px(8),
+            top: px(8),
+            padding: UiRect::axes(px(6), px(1)),
+            border_radius: BorderRadius::all(px(g.radius_small)),
+            ..default()
+        },
+        BackgroundColor(INK_COLOR),
         Pickable::IGNORE,
+        children![fonts.text(format!("{n:02}"), Face::Display, 700, 17.0, ON_INK, 0.06)],
     )
 }
 
-/// Screen top bar (Loadout / Settings 84 tall, Lobby 96): full width, 1 px bottom rule, padding 0 48.
+/// A small chip (a card's READY / NEW / COMING, a tag on a card): a 2 px ink line, 4 px corners.
+pub fn ink_chip(fonts: &UiFonts, label: &str, fill: Color, ink: Color) -> impl Bundle {
+    let g = &theme().geometry;
+    (
+        Node {
+            padding: UiRect::axes(px(7), px(1)),
+            border: UiRect::all(px(g.line_thin)),
+            border_radius: BorderRadius::all(px(g.radius_small)),
+            align_items: AlignItems::Center,
+            ..default()
+        },
+        BackgroundColor(fill),
+        BorderColor::all(INK_COLOR),
+        Pickable::IGNORE,
+        children![fonts.text(label.to_uppercase(), Face::Display, 700, 13.0, ink, 0.12)],
+    )
+}
+
+/// A card's tab head: its title on a small tab sitting on the card's top edge (UI_STYLE 4). An ink tab with paper
+/// text; `cta`: the screen's main card, a yellow tab with ink text.
+pub fn tab_head(fonts: &UiFonts, title: &str, cta: bool) -> impl Bundle {
+    let g = &theme().geometry;
+    let (fill, ink) = if cta { (CRANE, INK_COLOR) } else { (INK_COLOR, ON_INK) };
+    (
+        Node {
+            position_type: PositionType::Absolute,
+            left: px(18),
+            top: px(-g.tab_head_height / 2.0 - g.line),
+            height: px(g.tab_head_height),
+            padding: UiRect::horizontal(px(12)),
+            border: UiRect::all(px(g.line_thin)),
+            border_radius: BorderRadius::all(px(g.radius_small)),
+            align_items: AlignItems::Center,
+            ..default()
+        },
+        BackgroundColor(fill),
+        BorderColor::all(INK_COLOR),
+        Pickable::IGNORE,
+        children![fonts.text(title.to_uppercase(), Face::Display, 700, 15.0, ink, 0.14)],
+    )
+}
+
+/// Screen top bar (Loadout / Settings 84 tall, Lobby 96): an ink strip with the active tab's yellow rule under it,
+/// padding 0 48.
 pub fn top_bar(height: f32, gap: f32) -> impl Bundle {
+    let t = theme();
     (
         Node {
             position_type: PositionType::Absolute,
@@ -191,14 +232,16 @@ pub fn top_bar(height: f32, gap: f32) -> impl Bundle {
             padding: UiRect::horizontal(px(48)),
             column_gap: px(gap),
             align_items: AlignItems::Center,
-            border: UiRect::bottom(px(1)),
+            border: UiRect::bottom(px(t.page.top_rule_width)),
             ..default()
         },
-        BorderColor::all(STROKE),
+        BackgroundColor(t.color(&t.page.top_bar)),
+        BorderColor::all(t.color(&t.page.top_rule)),
+        super::ink::OnSurface(Surface::Ink),
     )
 }
 
-/// Screen bottom bar (Settings 80, Lobby 88): 1 px top rule, #05070A at .60.
+/// Screen bottom bar (Settings 80, Lobby 88): the hint bar, paper with an ink rule on top.
 pub fn bottom_bar(height: f32) -> impl Bundle {
     (
         Node {
@@ -210,11 +253,30 @@ pub fn bottom_bar(height: f32) -> impl Bundle {
             padding: UiRect::horizontal(px(48)),
             column_gap: px(12),
             align_items: AlignItems::Center,
-            border: UiRect::top(px(1)),
+            border: UiRect::top(px(theme().geometry.line)),
             ..default()
         },
-        BorderColor::all(STROKE),
-        BackgroundColor(BOTTOM_BAR),
+        BorderColor::all(INK_COLOR),
+        BackgroundColor(theme().color(&theme().page.bottom_bar)),
+    )
+}
+
+/// The box round a row of [`TOGGLE`] segments (34 px tall): paper with a thin ink line and small rounded corners,
+/// as wide as its segments. `margin` places it in its row.
+pub fn toggle_box(margin: UiRect) -> impl Bundle {
+    let g = &theme().geometry;
+    (
+        Node {
+            height: px(34.0 + 2.0 * g.line_thin),
+            border: UiRect::all(px(g.line_thin)),
+            border_radius: BorderRadius::all(px(g.radius_small)),
+            margin,
+            align_self: AlignSelf::Start,
+            overflow: Overflow::clip(),
+            ..default()
+        },
+        BackgroundColor(PAPER),
+        BorderColor::all(INK_COLOR),
     )
 }
 
@@ -223,17 +285,32 @@ pub fn spacer() -> impl Bundle {
     Node { flex_grow: 1.0, ..default() }
 }
 
-/// A radial-gradient page background (Loadout, Lobby, Settings), centred at `x`%, `y`%.
-pub fn page_background(x: f32, y: f32, stops: [(u32, f32); 3]) -> impl Bundle {
-    use bevy::ui::{ColorStop, InterpolationColorSpace, RadialGradient, RadialGradientShape, UiPosition};
-    let stops = stops.iter().map(|(c, at)| ColorStop::new(hex(*c), percent(*at))).collect();
+/// A menu page's backdrop (Loadout, Lobby, Settings, Friends): the flat sky in four hard steps, as the harbour's sky
+/// shader steps it (UI_STYLE 4). The old radial gradient's centre and stops are ignored.
+pub fn page_background(_x: f32, _y: f32, _stops: [(u32, f32); 3]) -> impl Bundle {
     (
         Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() },
-        BackgroundGradient::from(
-            RadialGradient::new(UiPosition::TOP_LEFT.at_percent(x, y), RadialGradientShape::FarthestCorner, stops)
-                .in_color_space(InterpolationColorSpace::Srgba),
-        ),
+        BackgroundColor(SKY),
+        BackgroundGradient::from(sky_bands()),
     )
+}
+
+/// The stepped sky: each band a flat colour from its start to the next band's (hard stops).
+pub fn sky_bands() -> LinearGradient {
+    let t = theme();
+    let bands: Vec<(Color, f32)> = t.page.bands.iter().map(|(c, at)| (t.color(c), *at)).collect();
+    LinearGradient::to_bottom(sky_stops(&bands)).in_color_space(InterpolationColorSpace::Srgba)
+}
+
+/// Hard stops for flat bands `(colour, start %)`: every band holds its colour from its start to the next start.
+pub fn sky_stops(bands: &[(Color, f32)]) -> Vec<ColorStop> {
+    let mut out = Vec::with_capacity(bands.len() * 2);
+    for (i, (c, at)) in bands.iter().enumerate() {
+        let end = bands.get(i + 1).map_or(100.0, |b| b.1);
+        out.push(ColorStop::new(*c, percent(*at)));
+        out.push(ColorStop::new(*c, percent(end)));
+    }
+    out
 }
 
 // ---------------------------------------------------------------------------------------------- buttons
@@ -294,22 +371,17 @@ pub fn button_node(size: BtnSize) -> Node {
         column_gap: px(10),
         align_items: AlignItems::Center,
         justify_content: JustifyContent::Center,
-        border: UiRect::all(px(1)),
+        border: UiRect::all(px(theme().geometry.line)),
+        border_radius: BorderRadius::all(px(theme().geometry.radius)),
         ..default()
     }
 }
 
-/// A `.btn` with a label, its corners cut (Night hangar). Add a marker component to it to react to presses.
+/// A `.btn` with a label: an ink box painted by its look. Add a marker component to it to react to presses.
 pub fn button(fonts: &UiFonts, label: &str, kind: BtnKind, size: BtnSize) -> impl Bundle {
     let (_, _, role) = size.geometry();
     let looks = kind.looks();
-    (
-        Button,
-        button_node(size),
-        looks,
-        Cut::looks(CutSize::S),
-        children![(fonts.role_color(role, label, looks.idle.ink), Ink)],
-    )
+    (Button, button_node(size), looks, children![(fonts.role_color(role, label, looks.idle.ink), Ink)])
 }
 
 /// A `.btn` with a trailing ghost key cap, like `BACK [ESC]`.
@@ -320,7 +392,6 @@ pub fn button_with_key(fonts: &UiFonts, label: &str, key: &str, kind: BtnKind, s
         Button,
         button_node(size),
         looks,
-        Cut::looks(CutSize::S),
         children![(fonts.role_color(role, label, looks.idle.ink), Ink), keycap(fonts, key, KeyStyle::Ghost, 20.0)],
     )
 }
@@ -329,9 +400,9 @@ pub fn button_with_key(fonts: &UiFonts, label: &str, key: &str, kind: BtnKind, s
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyStyle {
-    /// TEXT_HI fill, BG0 text.
+    /// A paper key: ink line, ink text, a drop under it so it looks pressable.
     Solid,
-    /// Transparent, 1 px STROKE_HI border, TEXT_HI text.
+    /// Inside a button: no fill, an ink line, the button's ink.
     Ghost,
 }
 
@@ -344,9 +415,22 @@ pub fn keycap(fonts: &UiFonts, key: &str, style: KeyStyle, height: f32) -> impl 
     } else {
         11.0
     };
-    let (bg, border, ink) = match style {
-        KeyStyle::Solid => (TEXT_HI, Color::NONE, BG0),
-        KeyStyle::Ghost => (Color::NONE, STROKE_HI, TEXT_HI),
+    let t = theme();
+    let k = &t.keycap;
+    let (bg, ink, drop) = match style {
+        KeyStyle::Solid => (t.color(&k.fill), t.color(&k.ink), k.drop),
+        KeyStyle::Ghost => (Color::NONE, t.color(&k.ink), 0.0),
+    };
+    let shadow = if drop > 0.0 {
+        vec![ShadowStyle {
+            color: t.color(&k.line),
+            x_offset: px(0),
+            y_offset: px(drop),
+            spread_radius: px(0),
+            blur_radius: px(0),
+        }]
+    } else {
+        vec![]
     };
     (
         Node {
@@ -355,13 +439,14 @@ pub fn keycap(fonts: &UiFonts, key: &str, style: KeyStyle, height: f32) -> impl 
             padding: UiRect::horizontal(px(6)),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
-            border: UiRect::all(px(if style == KeyStyle::Ghost { 1.0 } else { 0.0 })),
-            border_radius: BorderRadius::all(px(2)),
+            border: UiRect::all(px(t.geometry.line_thin)),
+            border_radius: BorderRadius::all(px(t.geometry.radius_small)),
             ..default()
         },
         BackgroundColor(bg),
-        BorderColor::all(border),
-        children![fonts.text(key.to_uppercase(), Face::Display, 700, size, ink, 0.04)],
+        BorderColor::all(t.color(&k.line)),
+        BoxShadow(shadow),
+        children![(fonts.text(key.to_uppercase(), Face::Display, 700, size, ink, 0.04), Ink)],
     )
 }
 
@@ -474,10 +559,11 @@ pub fn underline_tab(fonts: &UiFonts, label: &str) -> impl Bundle {
                     left: px(0),
                     right: px(0),
                     bottom: px(0),
-                    height: px(2),
+                    height: px(4),
                     ..default()
                 },
-                BackgroundColor(TEAL),
+                // the active tab: crane yellow (UI_STYLE 5)
+                BackgroundColor(CRANE),
                 Visibility::Hidden,
             ),
         ],
@@ -492,8 +578,8 @@ pub fn segment(fonts: &UiFonts, label: &str, looks: Looks, height: f32, fill: bo
             height: px(height),
             padding: UiRect::horizontal(px(14)),
             flex_grow: if fill { 1.0 } else { 0.0 },
-            margin: UiRect::left(px(if looks == TOGGLE { 0.0 } else { -1.0 })),
-            border: UiRect::all(px(if looks == TOGGLE { 0.0 } else { 1.0 })),
+            margin: UiRect::left(px(if looks == TOGGLE { 0.0 } else { -theme().geometry.line_thin })),
+            border: UiRect::all(px(if looks == TOGGLE { 0.0 } else { theme().geometry.line_thin })),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
             ..default()
@@ -516,30 +602,41 @@ pub struct SegOption(pub usize);
 
 // ---------------------------------------------------------------------------------------------- inputs
 
-/// A text field: `.input` (main menu, 56 tall, K45 fill, CODE_XL) or `.inp` (settings, 36 tall, K35).
+/// A text field: `.input` (main menu, 56 tall, CODE_XL) or `.inp` (settings, 36 tall). Ink and cel: a paper well
+/// with an ink line and ink text wherever it sits (the old dark `fill` is ignored unless it is light).
 pub fn text_input(fonts: &UiFonts, role: TextRole, height: f32, fill: Color, max_chars: usize) -> impl Bundle {
+    let g = &theme().geometry;
+    let fill = if fill.alpha() >= 0.99 && super::theme::srgb_luma(fill) > 0.5 { fill } else { PAPER_HI };
     (
         Node {
             height: px(height),
             padding: UiRect::horizontal(px(if height >= 44.0 { 16.0 } else { 10.0 })),
             align_items: AlignItems::Center,
-            border: UiRect::all(px(1)),
+            border: UiRect::all(px(g.line_thin)),
+            border_radius: BorderRadius::all(px(g.radius_small)),
             ..default()
         },
         BackgroundColor(fill),
-        BorderColor::all(STROKE_HI),
+        BorderColor::all(INK_COLOR),
         EditableText { allow_newlines: false, max_characters: Some(max_chars), ..default() },
         fonts.role_font(role),
-        TextColor(role.spec().color),
-        TextCursorStyle { color: TEAL, ..default() },
+        TextColor(ON_PAPER),
+        TextCursorStyle { color: INK_COLOR, ..default() },
     )
 }
 
 /// A stepper (152x40): − value +. Put [`StepperValue`] on it; the kit handles the buttons.
 pub fn stepper(fonts: &UiFonts, value: i32, min: i32, max: i32, step: i32) -> impl Bundle {
     (
-        Node { width: px(152), height: px(40), border: UiRect::all(px(1)), ..default() },
-        BorderColor::all(STROKE_HI),
+        Node {
+            width: px(152),
+            height: px(40),
+            border: UiRect::all(px(theme().geometry.line_thin)),
+            border_radius: BorderRadius::all(px(theme().geometry.radius_small)),
+            ..default()
+        },
+        BackgroundColor(PAPER),
+        BorderColor::all(INK_COLOR),
         StepperValue { value, min, max, step },
         children![
             (
@@ -585,27 +682,57 @@ pub struct StepperButton(pub i32);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct StepperText;
 
-/// A switch (46x24, radius 12): off W14 with a TEXT_MID knob, on ALLY with a READY_INK knob.
+/// A switch (46x24 pill): on ALLY, off PAPER_3, an ink line; a round paper knob with an ink line.
 pub fn switch(on: bool) -> impl Bundle {
+    let (track, knob, line) = switch_colors(on);
+    let g = &theme().geometry;
     (
         Button,
         Switch(on),
-        Node { width: px(46), height: px(24), border_radius: BorderRadius::all(px(12)), ..default() },
-        BackgroundColor(if on { ALLY } else { W14 }),
+        Node {
+            width: px(46),
+            height: px(24),
+            border: UiRect::all(px(g.line_thin)),
+            border_radius: BorderRadius::MAX,
+            ..default()
+        },
+        BackgroundColor(track),
+        BorderColor::all(line),
         children![(
             SwitchKnob,
             Node {
                 position_type: PositionType::Absolute,
-                left: px(if on { 25.0 } else { 3.0 }),
-                top: px(3),
+                left: px(switch_knob_left(on)),
+                top: px(1),
                 width: px(18),
                 height: px(18),
+                border: UiRect::all(px(g.line_thin)),
                 border_radius: BorderRadius::MAX,
                 ..default()
             },
-            BackgroundColor(if on { READY_INK } else { TEXT_MID }),
+            BackgroundColor(knob),
+            BorderColor::all(line),
         )],
     )
+}
+
+/// A switch's track, knob and line colours.
+pub fn switch_colors(on: bool) -> (Color, Color, Color) {
+    let t = theme();
+    let s = &t.switch;
+    (t.color(if on { &s.on } else { &s.off }), t.color(&s.knob), t.color(&s.line))
+}
+
+/// A slider's well, fill and line colours.
+pub fn slider_colors() -> (Color, Color, Color) {
+    let t = theme();
+    let s = &t.slider;
+    (t.color(&s.track), t.color(&s.fill), t.color(&s.line))
+}
+
+/// Where the knob sits inside the 46 px track (its 2 px line inside).
+pub fn switch_knob_left(on: bool) -> f32 {
+    if on { 23.0 } else { 1.0 }
 }
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -619,7 +746,11 @@ pub struct SwitchKnob;
 /// A tag on a card (`SELECTED`: BG0 on TEAL; `IN GUN`: BG0 on TEXT_HI).
 pub fn tag(fonts: &UiFonts, label: &str, bg: Color, xs: bool) -> impl Bundle {
     (
-        Node { padding: if xs { UiRect::axes(px(5), px(1)) } else { UiRect::axes(px(7), px(2)) }, ..default() },
+        Node {
+            padding: if xs { UiRect::axes(px(5), px(1)) } else { UiRect::axes(px(7), px(2)) },
+            border_radius: BorderRadius::all(px(theme().geometry.radius_small)),
+            ..default()
+        },
         BackgroundColor(bg),
         children![fonts.role(if xs { TextRole::TagXs } else { TextRole::Tag }, label)],
     )
@@ -801,11 +932,12 @@ pub fn kit_controls(
             continue;
         }
         s.0 = !s.0;
-        bg.0 = if s.0 { ALLY } else { W14 };
+        let (track, knob, _) = switch_colors(s.0);
+        bg.0 = track;
         for k in kids.iter() {
             if let Ok((mut node, mut kbg)) = knobs.get_mut(k) {
-                node.left = px(if s.0 { 25.0 } else { 3.0 });
-                kbg.0 = if s.0 { READY_INK } else { TEXT_MID };
+                node.left = px(switch_knob_left(s.0));
+                kbg.0 = knob;
             }
         }
     }
@@ -869,7 +1001,49 @@ mod tests {
         }
         let mut w = World::new();
         let e = w.spawn(panel_of(PanelKind::Popover, Node::default())).id();
-        assert_eq!(w.get::<BackgroundColor>(e).map(|c| c.0.alpha()), Some(1.0), "the spawned popover");
-        assert_eq!(w.get::<BorderColor>(e).map(|c| c.top), Some(TEAL));
+        assert_eq!(w.get::<BackgroundColor>(e).map(|c| c.0), Some(PAPER), "the spawned popover is paper");
+        assert_eq!(w.get::<BorderColor>(e).map(|c| c.top), Some(INK_COLOR));
+    }
+
+    /// A panel is an ink box: the theme's line and 6 px corners, and an accent edge where the theme gives one.
+    #[test]
+    fn panels_are_ink_boxes() {
+        let g = &theme().geometry;
+        let mut w = World::new();
+        let e = w.spawn(panel(Node::default())).id();
+        let node = w.get::<Node>(e).unwrap();
+        assert_eq!(node.border, UiRect::all(px(g.line)));
+        assert_eq!(node.border_radius, BorderRadius::all(px(g.radius)));
+        let b = w.get::<InkBox>(e).unwrap();
+        assert!(b.fill && b.lip && b.drop > 0.0);
+        let (_, killer) = panel_colors(PanelKind::Killer);
+        assert_eq!(killer.left, ENEMY, "the killer card's enemy edge");
+        let (bg, _) = panel_colors(PanelKind::Killer);
+        assert_eq!(bg, INK_2, "the killer card is an ink slab");
+    }
+
+    /// The sky steps hold each colour flat up to the next band (hard stops).
+    #[test]
+    fn sky_bands_are_hard_steps() {
+        let a = Color::srgb(1.0, 0.0, 0.0);
+        let b = Color::srgb(0.0, 1.0, 0.0);
+        let stops = sky_stops(&[(a, 0.0), (b, 40.0)]);
+        assert_eq!(stops.len(), 4);
+        assert_eq!((stops[0].color, stops[0].point), (a, percent(0)));
+        assert_eq!((stops[1].color, stops[1].point), (a, percent(40)), "a holds to b's start");
+        assert_eq!((stops[2].color, stops[2].point), (b, percent(40)), "then b at once");
+        assert_eq!((stops[3].color, stops[3].point), (b, percent(100)));
+        assert_eq!(theme().page.bands.len(), 4, "four steps, SKY to SKY_4");
+    }
+
+    #[test]
+    fn switch_knob_stays_inside_the_track() {
+        for on in [false, true] {
+            let left = switch_knob_left(on);
+            // 46 wide, a 2 px line each side: 42 inside; the knob is 18 wide (2 px of its line inside the track's).
+            assert!(left >= 0.0 && left + 18.0 <= 46.0 - 2.0 * theme().geometry.line_thin, "{on}");
+        }
+        assert_eq!(switch_colors(true).0, ALLY);
+        assert_eq!(switch_colors(false).0, PAPER_3);
     }
 }

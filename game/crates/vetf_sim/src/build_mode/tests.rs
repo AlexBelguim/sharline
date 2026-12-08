@@ -620,3 +620,315 @@ fn decals_are_editable_items_that_round_trip() {
     assert!(s.undo());
     assert!(s.document().item(&decal.id).is_some_and(|i| matches!(i, EditableItem::Decal(d) if d.size_m == [2., 4.])));
 }
+
+// ---- blockout pieces and the placements layer (DIRECTION_LOG 55, design/systems/BUILDER_MODE.md) ----
+
+fn piece(id: &str, shape: BlockoutShape, position: [f64; 3], dims: [f64; 3]) -> BlockoutPiece {
+    let mut p = BlockoutPiece::new(id, shape, position, dims);
+    if shape == BlockoutShape::Stairs {
+        p.steps = Some(6);
+    }
+    p
+}
+
+#[test]
+fn builder_data_ron_parses_and_names_real_phys() {
+    let data = BuilderData::parse(&fs::read_to_string(assets().join(data::FILE)).unwrap()).unwrap();
+    data.validate().unwrap();
+    assert!(data.has_paint(&data.default_paint));
+    for shape in BlockoutShape::ALL {
+        assert!(data.shape(shape).is_some(), "{shape:?} has defaults in builder.ron");
+    }
+    assert_eq!(data.paint("no such paint").name, data.default_paint);
+    assert!(data.check.is_error("floating"));
+    assert!(!data.check.is_error("sunk"));
+}
+
+#[test]
+fn blockout_round_trip_every_shape_and_strict_fields() {
+    let mut doc = Placements::empty("harbour_yard");
+    for (i, shape) in BlockoutShape::ALL.into_iter().enumerate() {
+        let mut p = piece(&format!("blk_{i}"), shape, [i as f64 * 5., 3., 0.], [2., 1.5, 1.2]);
+        p.yaw_deg = 15. * i as f64;
+        p.paint = "brick".into();
+        if shape == BlockoutShape::Cylinder {
+            p.sides = Some(8);
+        }
+        if i == 2 {
+            p.tilt_deg = Some([0., 5.]);
+            p.collides = false;
+            p.locked = true;
+        }
+        doc.blockouts.push(p);
+    }
+    let text = doc.to_ron().unwrap();
+    let back = Placements::from_ron(&text).unwrap();
+    assert_eq!(back, doc);
+    // The short form of the format doc, with lists and defaults.
+    let short = r#"(schema: 1, map_id: "harbour_yard", blockouts: [
+        (id: "a", shape: "box", position: [1.0, 2.0, 0.0], dimensions_m: [3.0, 1.0, 1.2]),
+        (id: "b", shape: "stairs", steps: 9, position: (4, 5, 0), dimensions_m: (3, 1.5, 1.8), yaw_deg: 90),
+    ])"#;
+    let d = Placements::from_ron(short).unwrap();
+    assert_eq!(d.blockouts[0].paint, "grey");
+    assert!(d.blockouts[0].collides && !d.blockouts[0].locked);
+    assert_eq!(d.blockouts[0].mode, "all");
+    assert_eq!(d.blockouts[1].steps, Some(9));
+    // Unknown fields and shapes are refused, and so are steps on the wrong shape.
+    assert!(Placements::from_ron(&short.replace("dimensions_m: [3.0", "colour: 1, dimensions_m: [3.0")).is_err());
+    assert!(Placements::from_ron(&short.replace("\"box\"", "\"sphere\"")).is_err());
+    assert!(Placements::from_ron(&short.replace("shape: \"box\"", "shape: \"box\", steps: 3")).is_err());
+    assert!(Placements::from_ron(&short.replace("steps: 9, ", "")).is_err(), "stairs need steps");
+    // An empty layer has no blockouts list (older files stay the same).
+    assert!(!Placements::empty("t").to_ron().unwrap().contains("blockouts"));
+}
+
+#[test]
+fn blockout_collision_transforms_with_yaw_tilt_origin_and_matches_solids() {
+    let data = BuilderData::embedded();
+    for shape in BlockoutShape::ALL {
+        let mut p = piece("p", shape, [12., -4., 1.5], [3., 2., 1.8]);
+        p.yaw_deg = 37.;
+        p.tilt_deg = Some([4., -6.]);
+        p.paint = "metal".into();
+        let origin = [10., -10., 0.5];
+        let e = blockout::export_piece(&p, origin, &data).unwrap();
+        assert_eq!(e.phys, "metal_heavy");
+        assert_eq!(e.collision.len(), e.solids.len());
+        let m = DMat4::from_cols_array(&e.transform_bevy);
+        // The pivot lands at (x - ox, z - oz, -(y - oy)) in Bevy.
+        assert!((m.transform_point3(DVec3::ZERO) - DVec3::new(2., 1., -6.)).length() < 1e-9, "{shape:?}");
+        for (solid, volume) in e.solids.iter().zip(&e.collision) {
+            assert_eq!(volume.planes.len(), solid.faces.len());
+            // every vertex on its volume, the centroid inside, a point past each face outside
+            let mut centroid = DVec3::ZERO;
+            for v in &solid.vertices {
+                let w = m.transform_point3(DVec3::from_array(*v));
+                assert!(volume.contains(w.to_array(), 1e-7), "{shape:?} vertex");
+                centroid += w;
+            }
+            centroid /= solid.vertices.len() as f64;
+            assert!(volume.contains(centroid.to_array(), 0.0), "{shape:?} centroid");
+            for plane in &volume.planes {
+                let n = DVec3::new(plane[0], plane[1], plane[2]);
+                assert!((n.length() - 1.).abs() < 1e-9);
+                let out = centroid + n * (plane[3] - n.dot(centroid) + 0.01);
+                assert!(!volume.contains(out.to_array(), 0.0), "{shape:?} past a face");
+            }
+        }
+    }
+    // Ramp height rises along local +X; stairs are one solid per step; a cylinder has its sides.
+    let ramp = piece("r", BlockoutShape::Ramp, [0.; 3], [4., 2., 2.]);
+    let r = blockout::export_piece(&ramp, [0.; 3], &data).unwrap();
+    assert!(r.collision[0].contains([1.9, 1.8, 0.], 1e-9) && !r.collision[0].contains([-1.9, 1.8, 0.], 1e-9));
+    let stairs = piece("s", BlockoutShape::Stairs, [0.; 3], [3., 1., 1.8]);
+    assert_eq!(blockout::export_piece(&stairs, [0.; 3], &data).unwrap().collision.len(), 6);
+    let mut cyl = piece("c", BlockoutShape::Cylinder, [0.; 3], [2., 2., 1.]);
+    assert_eq!(cyl.solids()[0].faces.len(), 14);
+    cyl.collides = false;
+    let c = blockout::export_piece(&cyl, [0.; 3], &data).unwrap();
+    assert!(c.collision.is_empty() && c.world_bounds_bevy.max[1] > 0.99, "a picture-only piece keeps its bounds");
+}
+
+#[test]
+fn blockouts_take_every_edit_and_proposal_like_other_items() {
+    let original = Placements::empty("harbour_yard");
+    let mut s = EditSession::new(original.clone()).unwrap();
+    let p = piece("blk_a", BlockoutShape::Box, [5., 5., 0.], [2., 2., 1.]);
+    s.apply(EditCommand::Add(EditableItem::Blockout(p))).unwrap();
+    s.transaction(&[
+        EditCommand::Move { id: "blk_a".into(), position: [8., 6., 0.] },
+        EditCommand::Rotate { id: "blk_a".into(), yaw_deg: 45., tilt_deg: Some([0., 3.]) },
+        EditCommand::Resize { id: "blk_a".into(), dimensions_m: [4., 1., 2.] },
+        EditCommand::Scale { id: "blk_a".into(), scale: 1.5 },
+    ])
+    .unwrap();
+    let b = &s.document().blockouts[0];
+    assert_eq!((b.position, b.yaw_deg, b.tilt_deg, b.dimensions_m), ([8., 6., 0.], 45., Some([0., 3.]), [6., 1.5, 3.]));
+    s.apply(EditCommand::Duplicate { id: "blk_a".into(), new_id: "blk_b".into(), offset: [3., 0., 0.] }).unwrap();
+    assert_eq!(s.document().blockouts[1].position, [11., 6., 0.]);
+    s.apply(EditCommand::SetLocked { id: "blk_a".into(), locked: true }).unwrap();
+    let locked = s.document().clone();
+    for c in [
+        EditCommand::Move { id: "blk_a".into(), position: [0.; 3] },
+        EditCommand::Resize { id: "blk_a".into(), dimensions_m: [1.; 3] },
+        EditCommand::Delete { id: "blk_a".into() },
+    ] {
+        assert!(matches!(s.apply(c), Err(BuildError::Locked(_))));
+        assert_eq!(s.document(), &locked);
+    }
+    assert!(s.apply(EditCommand::Resize { id: "blk_b".into(), dimensions_m: [0., 1., 1.] }).is_err());
+    assert!(s.apply(EditCommand::Scale { id: "blk_b".into(), scale: -1. }).is_err());
+    assert_eq!(s.document(), &locked);
+    while s.undo() {}
+    assert_eq!(s.document(), &original);
+
+    // proposals: added, changed, removed, each accepted or rejected by stable id
+    let mut current = Placements::empty("harbour_yard");
+    current.blockouts.push(piece("keep", BlockoutShape::Wall, [1., 1., 0.], [4., 0.3, 3.]));
+    current.blockouts.push(piece("move", BlockoutShape::Box, [2., 2., 0.], [1., 1., 1.]));
+    current.blockouts.push(piece("gone", BlockoutShape::Ramp, [3., 3., 0.], [4., 2., 1.]));
+    let mut proposal = current.clone();
+    proposal.blockouts.retain(|p| p.id != "gone");
+    proposal.blockouts[1].position = [9., 9., 0.];
+    proposal.blockouts[1].paint = "teal".into();
+    proposal.blockouts.push(piece("new", BlockoutShape::Stairs, [6., 6., 0.], [3., 1.5, 1.8]));
+    let changes = compare_proposal(&current, &proposal).unwrap();
+    let kinds: Vec<_> = changes.iter().map(|c| (c.id.as_str(), c.kind.clone())).collect();
+    assert!(kinds.contains(&("move", ProposalKind::Changed)));
+    assert!(kinds.contains(&("gone", ProposalKind::Removed)));
+    assert!(kinds.contains(&("new", ProposalKind::Added)));
+    assert_eq!(changes.len(), 3);
+    let mut s = EditSession::new(current.clone()).unwrap();
+    s.set_proposal(proposal.clone()).unwrap();
+    assert_eq!(s.document(), &current, "a proposal never applies until accepted");
+    s.accept("new").unwrap();
+    s.reject("gone").unwrap();
+    s.accept("move").unwrap();
+    let d = s.document();
+    assert!(d.blockouts.iter().any(|p| p.id == "new"));
+    assert!(d.blockouts.iter().any(|p| p.id == "gone"), "rejected removal keeps the piece");
+    assert_eq!(d.blockouts.iter().find(|p| p.id == "move").unwrap().paint, "teal");
+    // the layer helper accepts everything pending, but never edits a locked item
+    let mut locked_current = current.clone();
+    locked_current.blockouts[1].locked = true;
+    let mut locked_proposal = proposal.clone();
+    locked_proposal.blockouts[1].locked = true;
+    let all = layer::with_proposal_applied(&locked_current, &locked_proposal).unwrap();
+    assert!(all.blockouts.iter().all(|p| p.id != "gone"));
+    assert_eq!(all.blockouts.iter().find(|p| p.id == "move").unwrap().position, [2., 2., 0.]);
+}
+
+#[test]
+fn empty_layer_leaves_every_code_map_unchanged() {
+    let root = Temp::new();
+    let data = BuilderData::embedded();
+    for map in ["harbour_yard", "range", "showhome"] {
+        let paths = layer::layer_paths(&root.path, map).unwrap();
+        assert!(!paths.authored);
+        assert_eq!(paths.user, root.path.join("maps").join(map).join("placements.ron"));
+        assert_eq!(layer::load_user(&root.path, map).unwrap(), None, "no file: no layer");
+        let base = crate::maps::by_name(map).unwrap();
+        let mut level = crate::maps::by_name(map).unwrap();
+        let applied = layer::apply_to_level(&mut level, &Placements::empty(map), &data, &root.path).unwrap();
+        assert!(applied.brushes.is_empty() && applied.spawns == 0);
+        assert_eq!(level.world.brushes.len(), base.world.brushes.len());
+        assert_eq!(level.spawns.len(), base.spawns.len());
+    }
+    assert_eq!(layer::layer_paths(&root.path, "extraction"), None);
+    assert!(layer::layer_paths(&root.path, "../etc").is_none());
+    // Showhome v3 keeps its own file and takes the proposal beside it.
+    let v3 = layer::layer_paths(&assets(), "showhome_v3").unwrap();
+    assert!(v3.authored && v3.user.ends_with("showhome_v3/placements.editor.ron"));
+    assert!(v3.proposal.ends_with("showhome_v3/placements.proposal.ron"));
+    // A code-built map's layer must be in the map's frame.
+    let dir = root.path.join("maps/harbour_yard");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("placements.ron"), "(schema: 1, map_id: \"harbour_yard\", origin: [1.0, 0.0, 0.0])").unwrap();
+    assert!(layer::load_user(&root.path, "harbour_yard").is_err());
+}
+
+#[test]
+fn layer_adds_blockout_collision_and_spawns_to_a_code_level() {
+    let root = Temp::new();
+    let data = BuilderData::embedded();
+    let mut level = crate::maps::by_name("harbour_yard").unwrap();
+    let before = level.world.brushes.len();
+    let spawns = level.spawns.len();
+    let mut doc = Placements::empty("harbour_yard");
+    doc.blockouts.push(piece("blk_stairs", BlockoutShape::Stairs, [40., 30., 0.], [3., 1.5, 1.8]));
+    let mut ghost = piece("blk_picture", BlockoutShape::Box, [44., 30., 0.], [1., 1., 1.]);
+    ghost.collides = false;
+    doc.blockouts.push(ghost);
+    // a loot spot in the layer is kept for the host's loot (not collision)
+    let spot = r#"(schema: 1, map_id: "harbour_yard", loot_spots: [(id: "user_loot_1", position: [30.0, 20.0, 0.0], loot_table: "ground")])"#;
+    doc.loot_spots = Placements::from_ron(spot).unwrap().loot_spots;
+    let applied = layer::apply_to_level(&mut level, &doc, &data, &root.path).unwrap();
+    assert_eq!(applied.brushes, before..before + 6, "six steps collide, the picture-only piece does not");
+    assert_eq!(level.spawns.len(), spawns);
+    let mut added = crate::movement::collision::CollisionWorld::default();
+    for b in &level.world.brushes[applied.brushes.clone()] {
+        added.push(b.clone());
+    }
+    assert!(added.solid_at(glam::Vec3::new(41.4, 1.7, -30.)), "the top step at the high (+X) end");
+    assert!(!added.solid_at(glam::Vec3::new(38.6, 0.5, -30.)), "the low end's step is under 0.3 m");
+    assert!(!added.solid_at(glam::Vec3::new(44., 0.5, -30.)));
+    let text = doc.to_ron().unwrap();
+    assert_eq!(Placements::from_ron(&text).unwrap().loot_spots, doc.loot_spots);
+}
+
+fn check_with(user: Option<&Placements>, proposal: Option<&Placements>) -> check::CheckReport {
+    let root = Temp::new();
+    let dir = root.path.join("maps/harbour_yard");
+    fs::create_dir_all(&dir).unwrap();
+    if let Some(u) = user {
+        fs::write(dir.join(layer::USER_FILE), u.to_ron().unwrap()).unwrap();
+    }
+    if let Some(p) = proposal {
+        fs::write(dir.join(layer::PROPOSAL_FILE), p.to_ron().unwrap()).unwrap();
+    }
+    check::check_map(&root.path, "harbour_yard", true).unwrap()
+}
+
+#[test]
+fn builder_check_rules_flag_spawns_floating_buried_bounds_and_paint() {
+    let level = crate::maps::by_name("harbour_yard").unwrap();
+    let s = level.spawns[0].pos;
+    let spawn = [s.x as f64, -s.z as f64, s.y as f64];
+    // A clean layer: one box on open ground far from spawns.
+    let empty = check_with(None, None);
+    assert!(empty.ok && empty.diagnostics.is_empty(), "{:?}", empty.diagnostics);
+    assert!(!empty.user_file_exists && empty.proposal.is_none());
+
+    let mut doc = Placements::empty("harbour_yard");
+    // takes up a spawn
+    doc.blockouts.push(piece("on_spawn", BlockoutShape::Box, spawn, [2., 2., 2.]));
+    // floats 4 m up
+    doc.blockouts.push(piece("floater", BlockoutShape::Box, [spawn[0] + 8., spawn[1] + 8., spawn[2] + 4.], [1., 1., 1.]));
+    // far outside the map
+    doc.blockouts.push(piece("far", BlockoutShape::Box, [900., 900., 0.], [1., 1., 1.]));
+    // wholly under the ground
+    doc.blockouts.push(piece("buried", BlockoutShape::Box, [spawn[0] + 12., spawn[1], spawn[2] - 1.6], [1., 1., 1.]));
+    // a paint not in the palette
+    let mut odd = piece("odd_paint", BlockoutShape::Box, [spawn[0] + 16., spawn[1] + 16., spawn[2]], [1., 1., 1.]);
+    odd.paint = "plaid".into();
+    doc.blockouts.push(odd);
+    let report = check_with(None, Some(&doc));
+    assert_eq!(report.checked, "proposal");
+    let p = report.proposal.as_ref().unwrap();
+    assert_eq!((p.added, p.changed, p.removed, p.pending), (5, 0, 0, 5));
+    let has = |code: &str, id: &str| report.diagnostics.iter().any(|d| d.code == code && d.item_id.as_deref() == Some(id));
+    assert!(has("spawn_overlap", "on_spawn"), "{:#?}", report.diagnostics);
+    assert!(has("floating", "floater"));
+    assert!(has("outside_bounds", "far"));
+    assert!(has("buried", "buried"));
+    assert!(has("unknown_paint", "odd_paint"));
+    assert!(report.diagnostics.iter().all(|d| d.in_proposal), "every flagged piece is a pending change");
+    assert!(!report.ok && report.errors > 0);
+    // --saved: the user's file alone (none here) is clean
+    let root = Temp::new();
+    let dir = root.path.join("maps/harbour_yard");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join(layer::PROPOSAL_FILE), doc.to_ron().unwrap()).unwrap();
+    let saved = check::check_map(&root.path, "harbour_yard", false).unwrap();
+    assert!(saved.ok && saved.checked == "saved");
+
+    // closing in a spawn: four walls round it, each leaving room to stand
+    let mut walls = Placements::empty("harbour_yard");
+    for (i, (dx, dy, yaw)) in [(1.6, 0., 90.), (-1.6, 0., 90.), (0., 1.6, 0.), (0., -1.6, 0.)].into_iter().enumerate() {
+        let mut w = piece(&format!("wall_{i}"), BlockoutShape::Wall, [spawn[0] + dx, spawn[1] + dy, spawn[2]], [4., 0.3, 3.]);
+        w.yaw_deg = yaw;
+        walls.blockouts.push(w);
+    }
+    let closed = check_with(Some(&walls), None);
+    assert!(closed.diagnostics.iter().any(|d| d.code == "spawn_exit"), "{:#?}", closed.diagnostics);
+    assert!(closed.diagnostics.iter().all(|d| !d.in_proposal), "a saved layer is not a proposal");
+
+    // a broken proposal file is a diagnostic, not a crash
+    let root = Temp::new();
+    let dir = root.path.join("maps/harbour_yard");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join(layer::PROPOSAL_FILE), "(schema: 1, map_id: \"harbour_yard\", blockouts: [(id: 1)])").unwrap();
+    let broken = check::check_map(&root.path, "harbour_yard", true).unwrap();
+    assert!(broken.diagnostics.iter().any(|d| d.code == "invalid_document"));
+}

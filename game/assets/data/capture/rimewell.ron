@@ -1,0 +1,34 @@
+// RIMEWELL's standard shots for capture mode (design/systems/CAPTURE_MODE.md). Design frame: vetf_sim
+// maps/new_maps/rimewell (x east 0-960, y north 0-800, z up; the shelf at about 12, the sea ice at 0). Eyes stand at a
+// player's eye height (the ground + 1.7 m) unless they are on a building. States: whiteout = off | on (the storm's fog),
+// power = off | full (the station's lamps).
+(
+    shots: [
+        (name: "bird", bird: (yaw_deg: 10, pitch_deg: 50), note: "the whole station from the south, over the ridge"),
+        (name: "bird_top", bird: (yaw_deg: 0, pitch_deg: 85), note: "from straight above: the layout and the ground's dressing"),
+        (name: "derrick_road", eye: (462.0, 335.0, 13.9), look_at: (485.0, 440.0, 28.0), fov: 80,
+         note: "the traverse road at the drill pad, north to the derrick: the ruts"),
+        (name: "stilts", eye: (470.0, 468.0, 13.8), look_at: (380.0, 530.0, 17.0), fov: 80,
+         note: "the drill pad's north side, north-west to the modules on stilts"),
+        (name: "icebreaker", eye: (140.0, 720.0, 1.7), look_at: (300.0, 700.0, 9.0), fov: 80,
+         note: "the sea ice at S1: the frozen icebreaker, Lead B's thin ice"),
+        (name: "met_garden", eye: (332.0, 196.0, 13.9), look_at: (585.0, 140.0, 36.0), fov: 80,
+         note: "the Met Garden, east to the radome on its knoll"),
+        (name: "monkey_board", eye: (495.0, 432.0, 35.7), look_at: (420.0, 640.0, 8.0), fov: 80,
+         note: "from the derrick's monkey board north over the Stilts to the sea"),
+        (name: "east_drift", eye: (700.0, 690.0, 1.7), look_at: (660.0, 600.0, 9.0), fov: 80,
+         note: "the sea ice below the cliff: the east drift"),
+        (name: "lead_a", eye: (520.0, 682.0, 1.7), look_at: (620.0, 705.0, 0.0), fov: 80,
+         note: "along Lead A: the darker margin and the thin-ice panels"),
+        (name: "tower", eye: (738.5, 400.5, 19.6), look_at: (831.0, 515.0, 13.0), fov: 70,
+         note: "from the skiway tower's east window: the skiway and the plane"),
+        (name: "crevasses", eye: (262.0, 470.0, 13.9), look_at: (90.0, 460.0, 8.0), fov: 80,
+         note: "the crevasse field, west: lips, flags, the snow bridges"),
+        (name: "open_snow", eye: (700.0, 250.0, 13.4), look_at: (560.0, 280.0, 12.0), fov: 80,
+         note: "the open shelf east of the Cat Barn: sastrugi, wind bands, caches, stakes"),
+        (name: "cat_barn", eye: (610.0, 304.0, 14.0), look_at: (610.0, 345.0, 15.0), fov: 80,
+         note: "inside the Cat Barn"),
+        (name: "power_plant", eye: (292.0, 296.0, 13.9), look_at: (200.0, 330.0, 16.0), fov: 80,
+         note: "the Power Plant and the fuel farm"),
+    ],
+)

@@ -111,6 +111,7 @@ pub fn class_label(c: vetf_sim::data::WeaponClass) -> &'static str {
         Launcher => "40MM",
         Pistol => "PISTOL",
         HandCannon => ".50",
+        Energy => "CELL",
     }
 }
 
@@ -316,6 +317,8 @@ fn draw_containers(
                         ));
                     });
             }
+            // a container built from the kit: `cabinet` draws it
+            (ContainerLook::Crate, Some(prop)) if super::cabinet::art(prop).is_some() => {}
             (ContainerLook::Crate, Some(prop)) => {
                 let path = format!("props/containers/{prop}/{prop}.glb");
                 commands.spawn((
@@ -352,9 +355,27 @@ fn loot_prompt(
             return None;
         }
         let item_pts: Vec<(u32, Vec3)> = items.iter().map(|w| (w.0.id, w.0.pos)).collect();
-        let cont_pts: Vec<(u32, Vec3)> = containers.iter().map(|c| (c.id, c.pos)).collect();
+        let cabinet = |c: &WorldContainer| super::cabinet::cabinet_of(c).is_some();
+        let cont_pts: Vec<(u32, Vec3)> = containers.iter().filter(|c| !cabinet(c)).map(|c| (c.id, c.pos)).collect();
         let dir = vetf_sim::input::view_dir(control.yaw, control.pitch);
-        let (t, d) = loot_target(&data.interact, &item_pts, &cont_pts, mv.0.eye_pos(), dir)?;
+        let eye = mv.0.eye_pos();
+        // a cabinet's part (the same as the host's F)
+        let reach = data.interact.reach_m + vetf_sim::inventory::world::CONTAINER_REACH_EXTRA_M;
+        let cabs = containers
+            .iter()
+            .filter(|c| cabinet(c))
+            .filter_map(|c| Some((c.id, c.prop.as_deref()?, c.pos, c.yaw, c.parts_open)));
+        let part = super::cabinet::nearest_part(cabs, eye, dir, reach);
+        let plain = loot_target(&data.interact, &item_pts, &cont_pts, eye, dir);
+        if let Some((id, k, d)) = part
+            && plain.is_none_or(|p| d < p.1)
+        {
+            let c = containers.iter().find(|c| c.id == id)?;
+            let art = super::cabinet::cabinet_of(c)?;
+            let open = k < 32 && c.parts_open & (1 << k) != 0;
+            return Some((super::cabinet::prompt(art, &c.name, k, open, c.empty), d));
+        }
+        let (t, d) = plain?;
         prompt_text(t, &items, &containers, &data).map(|s| (s, d))
     })();
     if out.0 != want {

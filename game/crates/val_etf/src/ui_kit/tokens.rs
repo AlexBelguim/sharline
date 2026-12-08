@@ -1,4 +1,7 @@
-//! Colour tokens from `design/ui/mockups/_src/common.css` (`:root`) and the literals the pages repeat.
+//! Colour tokens. Section E is the ink-and-cel palette (`design/ui/ink_cel/UI_STYLE.md` 2, DIRECTION_LOG 54), the same
+//! values as `game/assets/data/ui_theme.ron` (a test keeps them equal; the kit's widgets read the theme). Sections A-D
+//! are the Night hangar names (`design/ui/mockups/_src/common.css`) that the screens still use: they now point at
+//! ink-and-cel colours, so a screen that has not been restyled yet already draws in the new palette.
 //! Alphas are the CSS floats, never rounded to a hex byte.
 
 use bevy::prelude::*;
@@ -171,71 +174,74 @@ pub const fn black(a: f32) -> Color {
     Color::srgba(0.0, 0.0, 0.0, a)
 }
 
-// --- A. CSS variables
+// --- A. CSS variables (re-pointed at ink and cel: dark surfaces are ink slabs)
 // surfaces
-pub const BG0: Color = hex(0x07090D);
-pub const BG1: Color = hex(0x0C1016);
-pub const BG2: Color = hex(0x121821);
-pub const PANEL: Color = hexa(0x090C11, 0.70);
-pub const PANEL_HI: Color = hexa(0x10151D, 0.82);
+pub const BG0: Color = hex(0x1B1B2F);
+pub const BG1: Color = hex(0x21233A);
+pub const BG2: Color = hex(0x272A42);
+pub const PANEL: Color = hexa(0x272A42, 0.88);
+pub const PANEL_HI: Color = hexa(0x272A42, 0.94);
 /// PANEL_HI over the main-menu art (the PLAY flyouts).
-pub const PANEL_HI_OVER_ART: Color = hexa_over(0x10151D, 0.82, ART_REF);
+pub const PANEL_HI_OVER_ART: Color = hexa_over(0x272A42, 0.94, ART_REF);
 /// The STROKE border of a PANEL_HI panel over the shaded menu art (the PLAY flyouts), see
 /// [`stroke_on_fill`].
-pub const PANEL_HI_OVER_ART_STROKE: Color = stroke_on_fill(0xFFFFFF, 0.09, 0x10151D, 0.82, DARK_REF);
-pub const PANEL_SOLID: Color = hex(0x10151C);
+pub const PANEL_HI_OVER_ART_STROKE: Color = stroke_on_fill(0xFFFFFF, 0.09, 0x272A42, 0.94, DARK_REF);
+pub const PANEL_SOLID: Color = hex(0x272A42);
 /// Popovers, panels and tooltips that sit over other UI are opaque (user, item B: the cards under the attachment
-/// list showed through PANEL_HI's .82): PANEL_HI's colour at full alpha.
-pub const POPOVER_SURFACE: Color = hex(0x10151D);
-/// A popover's STROKE border, mixed onto its opaque fill (opaque too).
-pub const POPOVER_STROKE: Color = stroke_on_fill(0xFFFFFF, 0.09, 0x10151D, 1.0, DARK_REF);
+/// list showed through PANEL_HI's .82). Ink and cel: paper.
+pub const POPOVER_SURFACE: Color = hex(0xF6F2E8);
+/// A popover's border: the ink line.
+pub const POPOVER_STROKE: Color = hex(0x1B1B2F);
 pub const STROKE: Color = white(0.09);
 pub const STROKE_MID: Color = white(0.16);
 pub const STROKE_HI: Color = white(0.32);
-// text
-pub const TEXT_HI: Color = hex(0xF3F0E9);
-pub const TEXT: Color = hex(0xD7D4CD);
-pub const TEXT_MID: Color = hex(0x9CA2AB);
-pub const TEXT_LOW: Color = hex(0x646B75);
+// text (drawn for ink; on paper the kit re-inks them, `ink.rs`)
+pub const TEXT_HI: Color = ON_INK;
+pub const TEXT: Color = hex(0xE2DED4);
+pub const TEXT_MID: Color = ON_INK_MID;
+pub const TEXT_LOW: Color = ON_INK_LOW;
 // art-bible palette
 pub const BONE: Color = hex(0xC4BFB5);
 pub const SAND: Color = hex(0xA29076);
 pub const IVORY: Color = hex(0xDAD6CB);
-pub const TEAL: Color = hex(0x00DACE);
-/// Night hangar (DIRECTION_LOG 29): the optic teal a little brighter (hover), deeper (pressed), its glass (a
-/// picked segment's fill), its light ink, and the cards' slate glass.
-pub const TEAL_HI: Color = hex(0x45F2E4);
-pub const TEAL_DEEP: Color = hex(0x00AFA6);
-pub const TEAL_GLASS: Color = hexa(0x00DACE, 0.16);
-pub const TEAL_INK: Color = hex(0x9FFFF4);
-pub const CARD_GLASS: Color = hexa(0x10161B, 0.92);
-pub const CARD_GLASS_HI: Color = hexa(0x16202A, 0.95);
-/// A cut panel's slate glass and stroke.
-pub const HANGAR_PANEL: Color = hexa(0x0E1318, 0.86);
-pub const HANGAR_PANEL_HI: Color = hexa(0x121A21, 0.90);
+/// The Night hangar's optic teal is no longer an accent (UI_STYLE 2): its uses point at the sky family, which reads
+/// on ink (and is re-inked to SKY_TEXT on paper).
+pub const TEAL: Color = SKY_3;
+/// Night hangar (DIRECTION_LOG 29): the accent a little brighter (hover), deeper (pressed), its glass (a picked
+/// segment's fill), its light ink, and the cards' glass. Ink and cel: the sky family and ink slabs.
+pub const TEAL_HI: Color = SKY_4;
+pub const TEAL_DEEP: Color = SKY;
+pub const TEAL_GLASS: Color = hexa(0x4284E0, 0.22);
+pub const TEAL_INK: Color = SKY_3;
+pub const CARD_GLASS: Color = hexa(0x272A42, 0.94);
+pub const CARD_GLASS_HI: Color = hexa(0x3B3F5C, 0.96);
+/// A cut panel's slate glass and stroke (the panels are ink boxes now).
+pub const HANGAR_PANEL: Color = hexa(0x272A42, 0.90);
+pub const HANGAR_PANEL_HI: Color = hexa(0x272A42, 0.94);
 pub const HANGAR_STROKE: Color = white(0.11);
-pub const CORAL: Color = hex(0xFF8C7A);
+pub const CORAL: Color = hex(0xE86C56);
 pub const ICE: Color = hex(0xB3EDFF);
-// halo tiers (index 0 = unlit)
-pub const TIERS: [Color; 5] = [hex(0x27272C), hex(0xEDF1F6), hex(0x59B3FF), hex(0xC46CFF), hex(0xFFCE50)];
-pub const UNLIT: Color = hex(0x27272C);
+// halo tiers (index 0 = unlit): white, blue, violet, gold; IV moved off crane yellow (CANON 62)
+pub const TIERS: [Color; 5] = [T0, T1, T2, T3, T4];
+pub const UNLIT: Color = T0;
 // teams are relative: ally is always you and your team
-pub const ALLY: Color = hex(0x52E5A5);
-pub const ENEMY: Color = hex(0xFF4D5A);
+pub const ALLY: Color = hex(0x3DDC97);
+pub const ENEMY: Color = hex(0xFF4F5E);
 // health states
-pub const HP_OK: Color = hex(0xE6E2D8);
-pub const HP_DMG: Color = hex(0xFFA23A);
-pub const HP_CRIT: Color = hex(0xFF3B4E);
-pub const HP_DEAD: Color = hex(0x15171B);
+pub const HP_OK: Color = hex(0xF6F2E8);
+pub const HP_DMG: Color = hex(0xF59A3A);
+pub const HP_CRIT: Color = hex(0xFF4F5E);
+pub const HP_DEAD: Color = HP_GONE;
 pub const BLEED: Color = hex(0xE0162E);
-pub const HEAL: Color = hex(0x9CF7C8);
+pub const HEAL: Color = hex(0x8EF0C0);
 // misc
-pub const WARN: Color = hex(0xFFA23A);
-pub const GOOD: Color = hex(0x52E5A5);
-pub const BAD: Color = hex(0xFF4D5A);
+pub const WARN: Color = HP_DMG;
+pub const GOOD: Color = ALLY;
+pub const BAD: Color = ENEMY;
 
 // --- B. semantic aliases
-pub const ACCENT_FOCUS: Color = TEAL;
+/// The keyboard / gamepad focus ring: crane yellow (ink and cel, IMPLEMENTATION_PLAN 1.4; the menu's ring too).
+pub const ACCENT_FOCUS: Color = CRANE;
 pub const SELECT_FILL: Color = TEXT_HI;
 pub const SELECT_INK: Color = BG0;
 pub const AMMO_STD: Color = BONE;
@@ -270,24 +276,78 @@ pub const K45: Color = black(0.45);
 pub const K50: Color = black(0.50);
 pub const K60: Color = black(0.60);
 pub const K85: Color = black(0.85);
-/// rgb(5,7,10): shades, scrims and bottom bars.
-pub const INK: u32 = 0x05070A;
+/// The ink (#1B1B2F) as a hex number: shades, scrims and bottom bars (were rgb(5,7,10)).
+pub const INK: u32 = 0x1B1B2F;
 pub const BOTTOM_BAR: Color = hexa(INK, 0.60);
 /// Over the live match.
-pub const SCOREBOARD_DIM: Color = scrim(0x040609, 0.62);
-/// Over whatever screen opened the modal.
-pub const MODAL_BACKDROP: Color = scrim(0x000000, 0.60);
+pub const SCOREBOARD_DIM: Color = scrim(INK, 0.74);
+/// Over whatever screen opened the modal (SCRIM_MODAL).
+pub const MODAL_BACKDROP: Color = scrim(INK, 0.60);
 
 // --- D. opaque specials
-pub const MENU_SURFACE: Color = hex(0x141A22);
-pub const MODAL_SURFACE: Color = hex(0x11161D);
-pub const READY_INK: Color = hex(0x06140D);
-pub const ALLY_BTN_INK: Color = hex(0x04140C);
-pub const DANGER_INK: Color = hex(0x1B0507);
-pub const ICON_CUT: Color = hex(0x0B0E13);
-pub const PREVIEW_BG: Color = hex(0x090B0E);
-pub const PRIMARY_PRESSED: Color = IVORY;
-pub const DANGER_SOLID_HOVER: Color = hex(0xFF6170);
+pub const MENU_SURFACE: Color = PAPER;
+pub const MODAL_SURFACE: Color = PAPER;
+pub const READY_INK: Color = INK_COLOR;
+pub const ALLY_BTN_INK: Color = INK_COLOR;
+pub const DANGER_INK: Color = INK_COLOR;
+pub const ICON_CUT: Color = hex(0x21233A);
+pub const PREVIEW_BG: Color = hex(0x21233A);
+pub const PRIMARY_PRESSED: Color = CRANE_DEEP;
+pub const DANGER_SOLID_HOVER: Color = hex(0xF0846F);
+
+// --- E. ink and cel (UI_STYLE 2; the same values as ui_theme.ron's palette)
+/// The world's ink line (`ink.ron`): outlines, drops, text on paper.
+pub const INK_COLOR: Color = hex(0x1B1B2F);
+pub const INK_2: Color = hex(0x272A42);
+pub const INK_3: Color = hex(0x3B3F5C);
+pub const INK_4: Color = hex(0x555A7A);
+pub const PAPER: Color = hex(0xF6F2E8);
+pub const PAPER_HI: Color = hex(0xFFFCF4);
+pub const PAPER_2: Color = hex(0xECE6D6);
+pub const PAPER_3: Color = hex(0xDCD4C0);
+pub const CONCRETE: Color = hex(0xBEBAAE);
+pub const ASPHALT: Color = hex(0x626878);
+pub const SLATE: Color = hex(0x76849C);
+pub const SKY: Color = hex(0x4284E0);
+pub const SKY_2: Color = hex(0x6E9FE6);
+pub const SKY_3: Color = hex(0x9DBFEC);
+pub const SKY_4: Color = hex(0xC8DBF2);
+pub const SKY_TEXT: Color = hex(0x2A5DAE);
+pub const SEA: Color = hex(0x2CA8B6);
+/// The one call-to-action colour (UI_STYLE 1.6).
+pub const CRANE: Color = hex(0xFAC02C);
+pub const CRANE_HI: Color = hex(0xFFD45E);
+pub const CRANE_DEEP: Color = hex(0xE3A512);
+pub const CORAL_HI: Color = hex(0xF0846F);
+pub const ORANGE: Color = hex(0xEE9834);
+pub const TEAL_PAINT: Color = hex(0x2C9C90);
+pub const WARN_TEXT: Color = hex(0x9A520A);
+pub const ALLY_HI: Color = hex(0x62E6AE);
+pub const ALLY_TEXT: Color = hex(0x0F7350);
+pub const ENEMY_LIGHT: Color = hex(0xFF6B78);
+pub const ENEMY_TEXT: Color = hex(0xC9303D);
+pub const HP_GONE: Color = hex(0x3B3F5C);
+pub const T0: Color = hex(0x3B3F5C);
+pub const T1: Color = hex(0xF4F6FA);
+pub const T2: Color = hex(0x4DA6FF);
+pub const T3: Color = hex(0xB572F5);
+pub const T4: Color = hex(0xFFE08A);
+pub const R_COMMON: Color = hex(0xAEB4C2);
+pub const R_UNCOMMON: Color = hex(0x62BE4B);
+pub const R_RARE: Color = hex(0x4DA6FF);
+pub const R_EPIC: Color = hex(0xB572F5);
+pub const R_LEGENDARY: Color = hex(0xFF9A2E);
+pub const ON_PAPER: Color = hex(0x1B1B2F);
+pub const ON_PAPER_MID: Color = hex(0x565B70);
+pub const ON_PAPER_LOW: Color = hex(0x676A7B);
+pub const ON_INK: Color = hex(0xF6F2E8);
+pub const ON_INK_MID: Color = hex(0xAEB2C6);
+/// Large or decorative text only (3.6:1 on INK_2).
+pub const ON_INK_LOW: Color = hex(0x7A7F99);
+/// Over the live match (inventory, ESC menu, death recap).
+pub const SCRIM_INK: Color = scrim(INK, 0.74);
+/// A confirm modal over a menu.
+pub const SCRIM_MODAL: Color = scrim(INK, 0.60);
 
 pub fn tier_color(tier: u8) -> Color {
     TIERS[tier.min(4) as usize]
@@ -337,9 +397,10 @@ mod tests {
     fn panels_over_the_art_blend_like_the_css() {
         let enc = |l: f64| if l <= 0.0031308 { l * 12.92 } else { 1.055 * l.powf(1.0 / 2.4) - 0.055 };
         let dec = |s: f64| if s <= 0.04045 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) };
-        let a = PANEL_HI_OVER_ART.alpha() as f64;
+        let over = hexa_over(0x10151D, 0.82, ART_REF);
+        let a = over.alpha() as f64;
         assert!(a > 0.82 && a < 0.97, "a dark fill must be more opaque over bright art: {a}");
-        let p = PANEL_HI_OVER_ART.to_srgba();
+        let p = over.to_srgba();
         let c = (0.2126 * p.red + 0.7152 * p.green + 0.0722 * p.blue) as f64;
         let bg = ART_REF as f64;
         let css = 0.82 * c + 0.18 * bg;
@@ -350,7 +411,7 @@ mod tests {
 
     #[test]
     fn borders_include_the_fill_css_draws_under_them() {
-        let c = PANEL_HI_OVER_ART_STROKE.to_srgba();
+        let c = stroke_on_fill(0xFFFFFF, 0.09, 0x10151D, 0.82, DARK_REF).to_srgba();
         // .09 white over rgba(16,21,29,.82): mostly opaque, a little lighter than the fill.
         assert!(c.alpha > 0.7 && c.alpha < 0.9, "{}", c.alpha);
         assert!(c.red > 16.0 / 255.0 && c.red < 0.25, "{}", c.red);
@@ -373,6 +434,7 @@ mod tests {
         assert_eq!(scrim_alpha(0.0), 0.0);
         assert_eq!(scrim_alpha(1.0), 1.0);
         assert_eq!(MODAL_BACKDROP.alpha(), scrim_alpha(0.60));
+        assert_eq!(SCRIM_INK.alpha(), scrim_alpha(0.74));
         let s = scrim_stops(&[(0.0, 0.96), (30.0, 0.88), (56.0, 0.35), (72.0, 0.0)], 2.0);
         assert_eq!(s.first().map(|x| x.0), Some(0.0));
         assert_eq!(s.last(), Some(&(72.0, 0.0)), "clear from 72 %");
@@ -383,12 +445,79 @@ mod tests {
 
     #[test]
     fn hex_tokens_match_the_css() {
-        let c = TEAL.to_srgba();
-        assert!(c.red.abs() < 1e-6 && (c.green - 218.0 / 255.0).abs() < 1e-6 && (c.blue - 206.0 / 255.0).abs() < 1e-6);
-        let p = PANEL.to_srgba();
+        let c = PAPER.to_srgba();
+        assert!((c.red - 246.0 / 255.0).abs() < 1e-6 && (c.green - 242.0 / 255.0).abs() < 1e-6);
+        let p = hexa(0x090C11, 0.70).to_srgba();
         assert!((p.alpha - 0.70).abs() < 1e-6 && (p.red - 9.0 / 255.0).abs() < 1e-6, "dark on dark is unchanged");
         assert_eq!(tier_color(9), TIERS[4]);
         assert_eq!(tier_color(0), UNLIT);
         assert!((fade(STROKE_HI, 0.35).alpha() - STROKE_HI.alpha() * 0.35).abs() < 1e-6);
+    }
+
+    /// The const tokens of section E are the theme's palette (the kit draws from the theme; screens use the consts).
+    #[test]
+    fn ink_and_cel_tokens_are_the_theme_palette() {
+        let t = super::super::theme::UiTheme::embedded();
+        let pairs = [
+            ("ink", INK_COLOR),
+            ("ink_2", INK_2),
+            ("ink_3", INK_3),
+            ("ink_4", INK_4),
+            ("paper", PAPER),
+            ("paper_hi", PAPER_HI),
+            ("paper_2", PAPER_2),
+            ("paper_3", PAPER_3),
+            ("concrete", CONCRETE),
+            ("asphalt", ASPHALT),
+            ("slate", SLATE),
+            ("sky", SKY),
+            ("sky_2", SKY_2),
+            ("sky_3", SKY_3),
+            ("sky_4", SKY_4),
+            ("sky_text", SKY_TEXT),
+            ("sea", SEA),
+            ("crane", CRANE),
+            ("crane_hi", CRANE_HI),
+            ("crane_deep", CRANE_DEEP),
+            ("coral", CORAL),
+            ("coral_hi", CORAL_HI),
+            ("orange", ORANGE),
+            ("teal_paint", TEAL_PAINT),
+            ("warn_text", WARN_TEXT),
+            ("ally", ALLY),
+            ("ally_hi", ALLY_HI),
+            ("ally_text", ALLY_TEXT),
+            ("enemy", ENEMY),
+            ("enemy_light", ENEMY_LIGHT),
+            ("enemy_text", ENEMY_TEXT),
+            ("hp_ok", HP_OK),
+            ("hp_dmg", HP_DMG),
+            ("hp_crit", HP_CRIT),
+            ("hp_gone", HP_GONE),
+            ("heal", HEAL),
+            ("t0", T0),
+            ("t1", T1),
+            ("t2", T2),
+            ("t3", T3),
+            ("t4", T4),
+            ("r_common", R_COMMON),
+            ("r_uncommon", R_UNCOMMON),
+            ("r_rare", R_RARE),
+            ("r_epic", R_EPIC),
+            ("r_legendary", R_LEGENDARY),
+            ("on_paper", ON_PAPER),
+            ("on_paper_mid", ON_PAPER_MID),
+            ("on_paper_low", ON_PAPER_LOW),
+            ("on_ink", ON_INK),
+            ("on_ink_body", TEXT),
+            ("on_ink_mid", ON_INK_MID),
+            ("on_ink_low", ON_INK_LOW),
+        ];
+        for (name, c) in pairs {
+            assert_eq!(t.try_color(name), Some(c), "{name}");
+        }
+        assert_eq!(t.palette.len(), pairs.len(), "every palette entry has its const");
+        assert_eq!(tier_color(4), T4);
+        assert_eq!(INK, 0x1B1B2F, "the scrims are ink");
     }
 }

@@ -221,8 +221,12 @@ the AR kills faster; the SMG is weak at range; aiming down sights is much faster
     one magazine refilled per kill, the TDM gear budget. All placeholders, like the TDM ones. Its ruleset has the
     same switches as team deathmatch (no bleeding, no broken limbs, whole-body items only), and it hands out the
     deathmatch healing kit.
-  - Spawns: any spawn of either side; among those within `spawn_slack_m` (6 m) of the farthest from living
-    enemies, one at random.
+  - Spawns (Harbour Yard playtest: "different spawns and check for line of site before spawning"): free-for-all has
+    its own points spread over the whole map (Harbour Yard's own 24; any other map: its spawns plus points found on
+    its walkable ground). Never a point a living enemy sees (eye to head and chest) or within 12 m of one while
+    another exists; of the rest, far from enemies and from where you died, one of the best four at random; if every
+    point is seen, the least-seen, farthest one. Team deathmatch keeps the team's farthest spawn but skips the ones
+    enemies see. All numbers: `rules.ron` `spawn_pick` (`vetf_sim::spawn_pick`).
   - The winner has the most kills; a tie goes to fewer deaths, then to whoever reached that score first.
 - No design JSON covers match rules, so the sync test has nothing to skip.
 
@@ -3899,3 +3903,168 @@ bullets should be fine with no packing magazines just having to reload after the
 - **Open**: with no pouches, a rig in the battle royale gives only MED and THROW sockets (and a pouch grid on the
   bigger ones), and a frame without one carries loose rounds only in its 4 × 1 bay; tune `inventory.ron` or the rigs
   if that is too tight.
+
+## 99. A flat, bright style test on Showhome v3; the big maps' kit merge switched on (2026-12-03)
+
+The user (DIRECTION_LOG 46): "it curretnly find a little o dark and somber wanted like a valorant style escape form
+tarkov but it getting like to real and dark", with two low-poly, flat-shaded references; then "yes, style test, and the
+lag is on the big maps". Code: `texture_style.rs`, `lighting.rs`, `showhome_kit.rs`, `settings/{model,tabs/video}.rs`,
+`map_perf.rs`. Data: `look.ron`, `lighting.ron`, `map_perf.ron`. Art: `tools/style_pass/flat.py`,
+`maps/showhome_v3/textures_flat/`, `maps/showhome/ground_arrays_flat/`. No protocol change. VIBRANT and ORIGINAL are
+unchanged, and stay the defaults.
+
+- **Settings > Video > TEXTURE STYLE > FLAT** (a third option). A texture with a flat copy shows it; everything else is
+  as VIBRANT.
+  - **The flat set** (`tools/style_pass/flat.py`, re-runnable; the sheet is `art/briefs/style_pass/flat/sheet.jpg`):
+    every image the Showhome v3 kit and the catalog props use from `maps/showhome_v3/textures`.
+    - A surface's colour texture becomes its mean colour, graded in OKLab: lighter (darks the most), more chroma, a
+      true grey takes a faint lavender. 16 px: one colour needs no texels.
+    - A texture with several colours (a prop atlas, a trim sheet, stripes) keeps its layout as a few flat colours.
+    - A cut-out keeps its alpha. ORM maps lose their baked occlusion and keep their mean roughness and metalness.
+    - The ground blend's albedo array has a flat copy too (one colour per layer, the same size).
+  - **`look.ron`**: a family's `flat` pairs (original folder, flat folder), and `flat_material_colours`: the kit's
+    untextured near-black materials (frames, plastics, rubber, cables: 71 names) as dark navy, so nothing is black.
+    Blackouts, screens and glass are left alone.
+  - **Normal maps are set aside, not swapped.** Almost every kit normal map is a private image by then (the glTF
+    normal strengths), with no path. When a material's colour goes flat its normal map is taken off and kept; when
+    its colour leaves the flat set it gets the same image back.
+  - **No parallax depth with FLAT** on the kit (`flat_depth`): there is nothing for it to move.
+  - **Not flat yet**: the ground keeps its normal maps and relief (its colours are flat); signs lose their lettering;
+    materials with a normal map and no colour texture keep it; maps other than the Showhome family have no flat set
+    (they show VIBRANT).
+- **Settings > Video > LIGHTING STYLE > BRIGHT** (a third option; `lighting.ron` `bright`, optional per map). The
+  default, Showhome v3 and Showhome v3 full have one: the sun a little higher and whiter (11 000 lx, 52 degrees), the
+  sky light doubled and blue-violet (460 -> 900, so shadows are light and coloured), interiors lighter (the
+  reference 900 -> 1250), the fog further out, post saturation 1.15 -> 1.3. Same tonemapper and exposure, so the
+  halos, tracers and smoke are lit as before. A map without a `bright` shows its VIBRANT (the fjord range stays its
+  night).
+- **BRIGHT has fill lights** (`lighting.ron` `fill`, `lighting.rs` `apply_fill_lights`; DIRECTION_LOG 47: "the inside
+  walls all looking flat fucsk with depth"). The sky light is the same on every face, and under a roof it is all there
+  is (`render/interior.rs`), so with flat colours every wall of a room was one shade and its corners could not be read.
+  BRIGHT adds two weak directional lights without shadows, from other sides than the sun: a cool one from the
+  north-west sky (700 lx, 30 degrees up) and a warm low one from the east (420 lx). Walls and roofs do not stop a
+  shadowless light, so faces that point different ways differ in shade indoors too (roughly: floor and north walls
+  the lightest, then east, west; south walls and ceilings take none). They exist only while a level's sun is up; the
+  shadow settings leave them alone (`video.rs`), and the smoke's lighting takes the brightest light as the sun
+  (`render/throw_fx.rs`: it took the first). VIBRANT and ORIGINAL have none. A basement is a little lighter with
+  BRIGHT for it.
+- **The big maps merge their kit** (`map_perf.ron`: Landfall Valley and Old Haven `enabled: true`; section 95 had
+  prepared both and left them off). Landfall Valley: 41 516 kit meshes into 3 523, so far fewer draws for every view
+  and shadow cascade.
+  - **Not measured in the renderer.** Section 95's numbers are headless (the main thread only): the render thread and
+    the GPU on these maps are for the user to read on the overlay ('+ CPU/GPU'), merged against `VETF_MAP_MERGE=off`.
+  - **The cost:** the build editor (F8) refuses a map that merges, as it does Showhome v3 (opt). `enabled: false`
+    puts a map back.
+  - **The ground scan remembers what is no ground** (`showhome_ground.rs` `GroundScan::rejected`). A map that merges
+    its kit keeps the old scan (section 95: every primitive, every frame, each one's extras parsed as JSON), which was
+    16.7 ms of a Landfall Valley frame before the settled scans. Switching the merge on would have brought that scan
+    back for every mesh left. Now a primitive that is no ground surface is parsed once, and again only when its name
+    or extras change; nothing was ever done for such a primitive, so the frame is the same. The ground primitives
+    still without their material are looked at every frame as before, which is the part the merged maps need.
+- **Pinned by** `texture_style.rs` (the paths in all three forms, the fall-backs, the deployed flat set, the flat
+  material colours, the normal map set aside and given back), `lighting.rs` (BRIGHT is lighter, falls back, is
+  validated), `showhome_kit.rs` (`flat_takes_no_depth`), `lighting.rs` again (the fills: only BRIGHT, from other sides, shadowless,
+  following the style and the level), `showhome_ground.rs` (`the_scan_remembers_what_is_no_ground`),
+  `map_perf/tests.rs` (the big maps merge; `enabled: false` and `VETF_MAP_MERGE` still switch).
+
+## 100. Battle royale: loot where it makes sense, a match that fits the lobby (2026-12-03)
+
+The user (DIRECTION_LOG 47): "the placement of the drops in the battle royal need to make sense, and make it so the
+battle royal is actualy fun and playble". The contract is `design/systems/BATTLE_ROYALE.md` (updated). Code:
+`vetf_sim` `royale/{loot,circle,mod}.rs`, `examples/make_br_loot.rs`; `val_etf` `royale/{host,loot}.rs`. Data:
+`battle_royale.ron` (`loot.placing`, `circle.fit`), `br_landfall_loot.ron` (regenerated). No protocol change.
+
+- **Loot placement** (`royale::loot::plan_spots`). Before: each place's boxes went on any fitting floor at a random
+  point within its radius, so most stood in the open around a place, facing any way. Now the generator collects
+  every fitting floor over its sample points with what stands there ([`Standing`]: Upstairs, Indoors, Against, Open;
+  `floors_at`, `roofed`, `beside`) and each box takes the best class it can:
+  - a container: indoors against a wall, upstairs against a wall, outdoors against something, then the rest; it
+    moves up to what it stands against (`wall_gap_m` off it) and turns its back to it;
+  - a prized container (`br_cache`, `br_weapon`): upstairs first, then the rooms;
+  - loose loot: under a roof, beside something, in the open;
+  - the scatter rules: outdoors only (the first run put all 24 road spots inside the water plant and the self-storage,
+    which stand on pad covers), beside something first.
+  - A floor up high with nothing over it is a roof top (or a truck, a tank) and is never used; a floor must go on level
+    half a pace each way (not a cabinet's top). Spots on floors over one another do not count as near.
+  - The ids keep the plan's order (they key the rolls), whichever box chose first.
+  - Result on Landfall Valley: 162 containers: 86 indoors, 19 upstairs, 57 against something, 0 in the open; 192 loose
+    spots: 106 under a roof, 83 beside something, 3 in the open. `make_br_loot` prints it, and per place.
+  - **Assumed, not seen in game:** a box's front is its local +Z (the art bible's front); if boxes face their walls,
+    `yaw_away_from` is the one line to turn.
+- **The start circle fits the lobby** (`royale::circle::fitted_start`, `CirclePlan::from_start`, `FitSpec`).
+  - Radius 140 m x sqrt(robots), at least 260 m, at most the whole map; around a random loot spot (a different part of
+    the map each match), its centre half a radius inside the area and not in the river.
+  - The host makes it when the match starts (`RoyaleHost::start`), so the pick screen shows it (it already drew the
+    start circle). Picks are kept inside it (`kept_pick`), unpicked robots land at random inside it, bots pick near its
+    loot.
+  - The plan leaves out the first phases whose radius is 85 % of the start's or more (`CirclePlan::first_phase`), always
+    keeping the last two; `CircleNow::phase` keeps the file's numbering.
+  - Only the spots inside the start circle and `loot_margin_m` (40 m) past it are laid (`royale::loot::spots_within`):
+    less to spawn and to replicate on a map that is already heavy.
+- **Not done** (the user has not said what else is wrong): bots still do not enter buildings, so most of the indoor
+  loot is the players'; the default lobby is still 7 bots; nothing about the guns, the loot odds or the circle's
+  damage changed.
+- **Pinned by** `vetf_sim` `royale/loot.rs` (floors and standings; the prized upstairs, containers against walls with
+  their backs to them, loose loot under the roof, never a roof top; a place without a building; the scatter outdoors;
+  the placing's numbers), `royale/circle.rs` (the fit by lobby size, its anchors, seeds and land; the later first
+  phase, the numbering, the nesting), `royale/map_tests.rs` (every regenerated spot stands on open floor of the real
+  map), `val_etf` `royale/loot.rs` (the spots a start circle reaches).
+
+## 101. FRONTLINE: the tug-of-war mode, in code before its map (2026-12-07)
+
+DIRECTION_LOG 50. The contract is `design/systems/FRONTLINE.md`; its "As built" section lists where the code differs
+from the proposal (the clock in `rules.ron`, the overtime rule, the posts held as team scores, no kill-feed line per
+capture, straight-line bots). Code: `vetf_sim::frontline`, `vetf_net::FrontlineState`, `val_etf::frontline`; protocol
+43. Data: `frontline.ron`, `rules.ron` `frontline`, `maps_frontline.ron`.
+
+- **Waiting on Harbour Front:** the mode is offered only where a map's card lists `frontline` and `frontline.ron` has a
+  chain for it; anywhere else `--mode frontline` logs an error and plays team deathmatch. The spawn rects and active
+  areas in `frontline.ron` are provisional until the map is built.
+- **Pinned by** `vetf_sim` `frontline/tests.rs` (the data validates; capture times; the front moves and locks;
+  contested, decay and draining; the last-post win; the clock and overtime; spawns inside the area facing the post;
+  catch-up points), `bot.rs` (a bot out of a fight walks to its goal), `vetf_net` `frontline.rs` (the state's size and
+  round trip), `val_etf` `frontline/{host,hud,mod}.rs` (spawn picks, the end, the link, the header and banners).
+
+## 102. Battle royale: the MAG EXTENDER, a magazine-size upgrade (2026-12-08)
+
+DIRECTION_LOG 53: with no magazines in the battle royale (section 98), the user said yes to "maybe magazine size
+upgrade". The contract is `design/systems/BR_MAG_UPGRADE.md`. Code: `vetf_sim` `inventory/{extender,gear,raid,world}.rs`,
+`royale/{extenders,mod}.rs`, `data.rs`; `val_etf` `royale/{loot,host,mod}.rs`. Data: `attachments.ron` (`mag_ext_1..3`,
+`extender_never`), `battle_royale.ron` (`extenders`), `inventory.ron` (`part_size`), `item_visuals.ron` (`pending`). No
+protocol change.
+
+- **The item**: MAG EXTENDER I, II, III (Uncommon, Rare, Epic): `attachments.ron` parts (`cat: mag`, `fits: []`,
+  `extender`: 0.25, 0.5, 0.75). The gun's own magazine holds that share of its default magazine more, rounded to whole
+  rounds (halves up), at least one (`inventory::extender::bonus_rounds`, `own_capacity`): a Mako 38 / 45 / 53, a Wren
+  25 / 30 / 35, a Warden 6 / 8 / 9. One cell. No model or icon yet (`item_visuals.ron` `pending`).
+- **On the gun, like a part**: the inventory's Fit move puts it on a gun (`RaidInv::fit`), one per gun, in the gun's
+  `parts`, so it goes wherever the gun goes (dropped, in a wreck, picked up). With an empty `fits` no loadout, no
+  deathmatch points and no `WeaponLoadout::resolve` see it; only the loose-rounds view does (`inventory::gear`
+  `loose_view` raises `mag_capacity`), so a reload fills to the new capacity from loose rounds and the mag check
+  estimates against it.
+- **No round lost or made**: a smaller one swapped in (or one taken off: `extender::swap(None)`, for a future detach move;
+  today a part comes off only when another replaces it) sends the rounds past the new capacity back as loose rounds of the
+  gun's calibre and ammo (merged into the stacks, else the ground); the old extender goes back like a replaced part.
+  `read_loose` now writes back what the weapon did since the last read on top of what the gun holds now (it wrote the
+  weapon's count), within the gun's capacity now, so a worn gun's swap is not undone by the weapon's older count, and a
+  reload's rounds past the capacity stay in the stacks. Without a swap it does what it did.
+- **Which guns**: all but those with heat (the Lanternfish) and `attachments.ron` `extender_never` (the Bullfrog's
+  cylinder, the Lanternfish). The claw holds no gun. Refused: "IT DOES NOT GO THERE".
+- **Where it lies** (`battle_royale.ron` `extenders`; `royale::extenders::ExtenderDrops::roll`, the match seed and the
+  spot's id): each spot laid has its box type's chance (WEAPON CASE 30 %, AMMO BOX 20 %, SUPPLY CRATE 10 %, HIGH-TIER
+  CASE 50 %, GROUND 2 %, GROUND with a gun 8 %, MEDICAL BOX none), then a 6 : 3 : 1 pick: about 33 over Landfall Valley.
+  A ground spot's lies beside its loot (a `SpawnLoot` of items); a container's waits (`royale::loot::PendingExtenders`)
+  until the world loot has laid the box, then goes in it unrolled (`Container::stock`) and comes out with the roll, with
+  a fresh id (`Container::open_roll` keeps items put in before the roll). Not through the `br_*` tickets: they roll no
+  magazines since section 98, and `loot_boxes.ron` is the container work's.
+- **No exact counts**: the names and blurbs are words; capacity reaches the HUD only as the mag check's estimate.
+- **Outside the battle royale** it never drops (only the battle royale lays it), and a magazine inventory refuses to fit
+  it.
+- **Not done**: bots get none (they draw `bots.finds` onto their loadout, which carries no part that fits no gun); the
+  inventory screen's estimate of a gun's magazine still reads the default capacity (`world_loot/screen.rs`, the container
+  work's file), so an extended gun near full reads FULL early; the extender draws nothing on the gun.
+- **Pinned by** `vetf_sim` `inventory/extender_tests.rs` (the capacity maths and tiers; which guns; no loadout sees it; a
+  swap's spill; Fit and swap in the inventory keep every round, to the ground when full; refused on the Lanternfish and
+  with magazines; the weapon's read-back after a swap; a stocked container's roll), `royale/extenders_tests.rs` (the odds
+  and the 6 : 3 : 1 pick; the checks), `val_etf` `royale/loot.rs` (the shipped spots' extenders; a waiting one goes into
+  its container).

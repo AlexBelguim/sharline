@@ -2,7 +2,8 @@
 //! Video, [`LightingStyle`]), the sun, the sky light (ambient), the distance fog, the sky and the view's grade, with a
 //! default for a map without its own entry. ORIGINAL is the look every map had before the lighting pass; VIBRANT the
 //! concept art's (a strong warm sun, deeper cool shadows that never go black, a clear blue sky, a light blue fog far
-//! out, a little more colour).
+//! out, a little more colour). BRIGHT (DIRECTION_LOG 46, a style test) is a lighter day with light, coloured shadows,
+//! for the maps that have one in the data; a map without shows its VIBRANT.
 //!
 //! [`apply_lighting`] puts the current map's lighting in the player's style on, every frame, writing only what differs,
 //! so switching the style shows at once and an unchanged look costs nothing:
@@ -113,6 +114,20 @@ pub struct GradeSpec {
     pub bloom: f32,
 }
 
+/// A fill light (DIRECTION_LOG 47): a weak directional light without shadows. The sky light is the same on every
+/// face, and indoors it is all there is, so with flat colours every wall of a room was one shade and its corners
+/// could not be read. Fills from other sides than the sun give faces that point different ways different shades,
+/// indoors too (they cast no shadows, so walls and roofs do not stop them).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct FillSpec {
+    /// Linear RGB.
+    pub color: (f32, f32, f32),
+    pub illuminance: f32,
+    /// Where it shines from: clockwise from north (design +Y), and above the horizon.
+    pub azimuth_deg: f32,
+    pub elevation_deg: f32,
+}
+
 /// One map's look in one style.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct MapLighting {
@@ -121,6 +136,9 @@ pub struct MapLighting {
     pub fog: FogSpec,
     pub sky: SkySpec,
     pub grade: GradeSpec,
+    /// Shadowless fill lights (none in ORIGINAL and VIBRANT).
+    #[serde(default)]
+    pub fill: Vec<FillSpec>,
 }
 
 /// One map's look in each style.
@@ -128,6 +146,9 @@ pub struct MapLighting {
 pub struct MapStyles {
     pub original: MapLighting,
     pub vibrant: MapLighting,
+    /// BRIGHT (DIRECTION_LOG 46, a style test): a map without one shows its VIBRANT.
+    #[serde(default)]
+    pub bright: Option<MapLighting>,
 }
 
 impl MapStyles {
@@ -135,6 +156,7 @@ impl MapStyles {
         match style {
             LightingStyle::Vibrant => &self.vibrant,
             LightingStyle::Original => &self.original,
+            LightingStyle::Bright => self.bright.as_ref().unwrap_or(&self.vibrant),
         }
     }
 }
@@ -154,7 +176,9 @@ impl Lighting {
         let l: Self = ron::from_str(text).map_err(|e| e.to_string())?;
         let all = std::iter::once(("default", &l.default)).chain(l.maps.iter().map(|(k, v)| (k.as_str(), v)));
         for (name, styles) in all {
-            for (style, m) in [("original", &styles.original), ("vibrant", &styles.vibrant)] {
+            let named = [("original", Some(&styles.original)), ("vibrant", Some(&styles.vibrant))];
+            let named = named.into_iter().chain([("bright", styles.bright.as_ref())]);
+            for (style, m) in named.filter_map(|(n, m)| Some((n, m?))) {
                 let (s, g) = (&m.sun, &m.grade);
                 let finite = [
                     s.illuminance,
@@ -166,11 +190,17 @@ impl Lighting {
                     g.post_saturation,
                     g.bloom,
                 ];
-                if !finite.iter().all(|v| v.is_finite() && *v >= 0.0)
+                let biases = [s.shadow_depth_bias, s.shadow_normal_bias];
+                if !finite.iter().chain(biases.iter().flatten()).all(|v| v.is_finite() && *v >= 0.0)
                     || !(m.fog.start_m >= 0.0 && m.fog.end_m > m.fog.start_m)
                     || !(-90.0..=90.0).contains(&s.elevation_deg)
                 {
                     return Err(format!("lighting.ron: {name} ({style}) has an invalid value"));
+                }
+                if m.fill.iter().any(|f| {
+                    !(f.illuminance.is_finite() && f.illuminance >= 0.0) || !(-90.0..=90.0).contains(&f.elevation_deg)
+                }) {
+                    return Err(format!("lighting.ron: {name} ({style}) has an invalid fill light"));
                 }
             }
         }
@@ -283,7 +313,60 @@ impl Plugin for LightingPlugin {
         })
         .insert_resource(lighting)
         .init_resource::<InteriorReference>()
-        .add_systems(Update, apply_lighting);
+        .add_systems(Update, (apply_lighting, apply_fill_lights));
+    }
+}
+
+/// A fill light of the current map's lighting: which one of its `fill` list.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FillLight(pub usize);
+
+/// A fill's light: no shadow maps and no contact shadows.
+pub fn fill_light(spec: &FillSpec) -> DirectionalLight {
+    DirectionalLight {
+        color: Color::linear_rgb(spec.color.0, spec.color.1, spec.color.2),
+        illuminance: spec.illuminance,
+        shadow_maps_enabled: false,
+        contact_shadows_enabled: false,
+        ..default()
+    }
+}
+
+/// Keeps the fill lights as the current map's lighting in the player's style lists them, while a level's sun is up
+/// (none in the menus): spawns the missing ones, updates the others, removes the rest.
+pub fn apply_fill_lights(
+    mut commands: Commands,
+    lighting: Res<Lighting>,
+    level: Option<Res<CurrentLevel>>,
+    settings: Option<Res<Settings>>,
+    suns: Query<(), With<LevelSun>>,
+    mut fills: Query<(Entity, &FillLight, &mut DirectionalLight, &mut Transform), Without<LevelSun>>,
+) {
+    let name = level.as_ref().map_or("", |l| l.name.as_str());
+    let want: &[FillSpec] =
+        if suns.is_empty() { &[] } else { &lighting.get(name, player_style(settings.as_deref())).fill };
+    let mut have = vec![false; want.len()];
+    for (entity, fill, mut light, mut t) in &mut fills {
+        match want.get(fill.0) {
+            Some(spec) if !have[fill.0] => {
+                have[fill.0] = true;
+                let wanted = fill_light(spec);
+                if light.color != wanted.color || light.illuminance != wanted.illuminance {
+                    light.color = wanted.color;
+                    light.illuminance = wanted.illuminance;
+                }
+                let place = sun_transform(spec.azimuth_deg, spec.elevation_deg);
+                if t.rotation != place.rotation {
+                    t.rotation = place.rotation;
+                }
+            }
+            _ => commands.entity(entity).despawn(),
+        }
+    }
+    for (i, spec) in want.iter().enumerate() {
+        if !have[i] {
+            commands.spawn((FillLight(i), fill_light(spec), sun_transform(spec.azimuth_deg, spec.elevation_deg)));
+        }
     }
 }
 
@@ -412,6 +495,137 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// BRIGHT (DIRECTION_LOG 46): the Showhome maps and the default have one, lighter than their VIBRANT (more sky
+    /// light, so lighter shadows; at least the sun) with its sky image deployed; a map without one shows its VIBRANT.
+    #[test]
+    fn bright_is_lighter_and_falls_back_to_vibrant() {
+        let l = Lighting::embedded();
+        let with = [
+            ("default", &l.default),
+            ("showhome_v3", &l.maps["showhome_v3"]),
+            ("showhome_full", &l.maps["showhome_full"]),
+        ];
+        for (name, styles) in with {
+            let b = styles.bright.as_ref().unwrap_or_else(|| panic!("{name} has a BRIGHT"));
+            assert_eq!(styles.style(LightingStyle::Bright), b);
+            assert!(b.ambient.brightness > styles.vibrant.ambient.brightness, "{name}: lighter shadows");
+            assert!(b.sun.illuminance >= styles.vibrant.sun.illuminance, "{name}");
+            assert!(b.ambient.interior_brightness >= styles.vibrant.ambient.interior_brightness, "{name}");
+            assert!(b.grade.post_saturation >= styles.vibrant.grade.post_saturation, "{name}");
+            assert_eq!(b.grade.exposure_ev100, styles.vibrant.grade.exposure_ev100, "{name}: the effects' exposure");
+            let image = b.sky.image.as_ref().unwrap_or_else(|| panic!("{name}: a sky image"));
+            assert!(crate::config::assets_root().join(image).is_file(), "{name}: {image}");
+        }
+        assert_eq!(l.get("showhome_v3_opt", LightingStyle::Bright), l.maps["showhome_v3"].bright.as_ref().unwrap());
+        assert_eq!(l.get("no_such_map", LightingStyle::Bright), l.default.bright.as_ref().unwrap());
+        // the night range has none: BRIGHT leaves it as VIBRANT
+        let fjord = &l.maps["fjord_range"];
+        assert!(fjord.bright.is_none());
+        assert_eq!(fjord.style(LightingStyle::Bright), &fjord.vibrant);
+        // a broken BRIGHT is refused like the others
+        let text = EMBEDDED.replacen(
+            "fog: (color: (0.72, 0.86, 1.0), intensity: 1.6, start_m: 220.0",
+            "fog: (color: (0.72, 0.86, 1.0), intensity: 1.6, start_m: 2200.0",
+            1,
+        );
+        assert_ne!(text, EMBEDDED);
+        assert!(Lighting::parse(&text).is_err(), "a fog that ends before it starts");
+        let mut s = crate::settings::embedded().defaults.clone();
+        s.video.lighting_style = LightingStyle::Bright;
+        assert_eq!(player_style(Some(&s)), LightingStyle::Bright);
+    }
+
+    /// BRIGHT has fill lights from other sides than the sun (so a room's walls differ in shade), far weaker than the
+    /// sun and without shadows; VIBRANT and ORIGINAL have none, so they look as before.
+    #[test]
+    fn bright_has_fill_lights_and_the_others_none() {
+        let l = Lighting::embedded();
+        for (name, styles) in l.maps.iter().map(|(k, v)| (k.as_str(), v)).chain([("default", &l.default)]) {
+            assert!(styles.original.fill.is_empty() && styles.vibrant.fill.is_empty(), "{name}");
+            let Some(b) = &styles.bright else { continue };
+            assert!(b.fill.len() >= 2, "{name}: fills from two sides");
+            let sun = sun_transform(b.sun.azimuth_deg, b.sun.elevation_deg).forward().as_vec3();
+            let ways: Vec<Vec3> =
+                b.fill.iter().map(|f| sun_transform(f.azimuth_deg, f.elevation_deg).forward().as_vec3()).collect();
+            for (f, way) in b.fill.iter().zip(&ways) {
+                assert!(f.illuminance > 0.0 && f.illuminance <= b.sun.illuminance * 0.15, "{name}: a fill, not a sun");
+                assert!(way.dot(sun) < 0.5, "{name}: from another side than the sun");
+                let light = fill_light(f);
+                assert!(!light.shadow_maps_enabled && !light.contact_shadows_enabled);
+            }
+            assert!(ways[0].dot(ways[1]) < 0.7, "{name}: the two fills come from different sides");
+        }
+        let broken = EMBEDDED.replacen(
+            "illuminance: 700.0, azimuth_deg: 330.0, elevation_deg: 30.0",
+            "illuminance: 700.0, azimuth_deg: 330.0, elevation_deg: 130.0",
+            1,
+        );
+        assert_ne!(broken, EMBEDDED);
+        assert!(Lighting::parse(&broken).is_err());
+    }
+
+    /// The fill lights follow the lighting: none without a level's sun, the style's while one is up, gone again with
+    /// a style that has none.
+    #[test]
+    fn fill_lights_follow_the_style() {
+        let mut app = App::new();
+        let mut settings = crate::settings::embedded().defaults.clone();
+        settings.video.lighting_style = LightingStyle::Bright;
+        app.insert_resource(Lighting::embedded()).insert_resource(settings).add_systems(Update, apply_fill_lights);
+        let count = |app: &mut App| app.world_mut().query::<&FillLight>().iter(app.world()).count();
+        app.update();
+        assert_eq!(count(&mut app), 0, "no level, no fills");
+        let light = DirectionalLight::default();
+        let sun = app.world_mut().spawn((crate::render::interior::level_sun(&light), light)).id();
+        app.update();
+        app.update();
+        let want = Lighting::embedded().default.bright.unwrap().fill.len();
+        assert_eq!(count(&mut app), want);
+        app.update();
+        assert_eq!(count(&mut app), want, "not spawned twice");
+        app.world_mut().resource_mut::<Settings>().video.lighting_style = LightingStyle::Vibrant;
+        app.update();
+        app.update();
+        assert_eq!(count(&mut app), 0, "VIBRANT has none");
+        app.world_mut().resource_mut::<Settings>().video.lighting_style = LightingStyle::Bright;
+        app.update();
+        app.update();
+        assert_eq!(count(&mut app), want);
+        app.world_mut().despawn(sun);
+        app.update();
+        app.update();
+        assert_eq!(count(&mut app), 0, "the level is gone");
+    }
+
+    /// Harbour Yard (the ink-and-cel map) has its own entry: the default's look in every style, value for value,
+    /// except a larger shadow depth bias than Bevy's (its cel material snaps the sun's shadow at the filter's middle,
+    /// so a surface shading itself by a little would show as crisp stripes), and the sun takes it.
+    #[test]
+    fn harbour_yard_has_the_default_look_with_more_shadow_bias() {
+        let l = Lighting::embedded();
+        let h = &l.maps[crate::harbour::MAP_ID];
+        assert_eq!(l.for_map(crate::harbour::MAP_ID), h);
+        assert!(h.bright.is_some(), "its own BRIGHT, so BRIGHT does not fall back to Bevy's bias");
+        for style in [LightingStyle::Original, LightingStyle::Vibrant, LightingStyle::Bright] {
+            let (m, d) = (h.style(style), l.default.style(style));
+            let bias = m.sun.shadow_depth_bias.expect("its own depth bias");
+            assert!(
+                bias > DirectionalLight::DEFAULT_SHADOW_DEPTH_BIAS && bias <= 0.1,
+                "{style:?}: more than Bevy's, never a hand's width"
+            );
+            assert_eq!(m.sun.shadow_normal_bias, None, "{style:?}: Bevy's normal bias");
+            let sun = SunSpec { shadow_depth_bias: d.sun.shadow_depth_bias, ..m.sun.clone() };
+            assert_eq!(MapLighting { sun, ..m.clone() }, *d, "{style:?}: otherwise the default's look");
+            let light = sun_light(&m.sun, look_dev(crate::harbour::MAP_ID));
+            assert_eq!(light.shadow_depth_bias, bias);
+            assert_eq!(light.shadow_normal_bias, DirectionalLight::DEFAULT_SHADOW_NORMAL_BIAS);
+        }
+        // a negative bias is refused
+        let text = EMBEDDED.replacen("shadow_depth_bias: Some(0.05)", "shadow_depth_bias: Some(-0.05)", 1);
+        assert_ne!(text, EMBEDDED);
+        assert!(Lighting::parse(&text).is_err());
     }
 
     #[test]

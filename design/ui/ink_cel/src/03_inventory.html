@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>03 Inventory</title>
+<link rel="stylesheet" href="ink.css">
+<style>
+.bg{background-image:url(img/spawn_a.jpg)}
+.scrim{position:absolute;inset:0;background:rgba(27,27,47,.74)}
+.top{position:absolute;left:0;right:0;top:0;height:76px;background:var(--ink);display:flex;align-items:flex-end;padding:0 32px;gap:28px;border-bottom:3px solid var(--ink)}
+.top .tabs{margin-bottom:0}
+.top .tab.on{height:56px}
+.raid{align-self:center;display:flex;gap:10px;align-items:center}
+.col3{position:absolute;top:112px;bottom:76px;padding:30px 18px 16px}
+.sub{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px}
+.sub .h3{font-size:18px}
+/* gear ports */
+.port{display:grid;grid-template-columns:96px 1fr;column-gap:12px;align-items:center;padding:8px;border:2px solid var(--ink);border-radius:6px;background:var(--paper-2);margin-bottom:8px}
+.port .well{height:64px;display:flex;align-items:center;justify-content:center;background:var(--paper)}
+.port .pn{font-family:var(--fd);font-weight:700;font-size:19px;letter-spacing:.06em;line-height:1}
+.port .pm{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+/* halo */
+.halo{display:grid;grid-template-columns:62px 30px 1fr auto;align-items:center;column-gap:10px;padding:6px 8px;border-radius:6px}
+.halo .zn{font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.14em;color:var(--on-paper-mid)}
+.sock{display:flex;gap:4px}
+.sock i{display:block;width:22px;height:24px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--ink)}
+.sock i b{display:block;margin:3px;height:18px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--paper-2);position:relative}
+.sock i b.f::after{content:'';position:absolute;left:6px;top:6px;width:4px;height:6px;background:var(--ink);border-radius:1px}
+.sock i.e{background:var(--concrete)}
+.halo .tier{width:30px;height:24px;font-size:15px}
+.tip.down::before{left:26px;top:-13px;border:10px solid transparent;border-bottom-color:var(--ink);border-top:0}
+.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.lg{height:64px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.1em}
+.halo{border:3px solid transparent}
+.halo.dz{border:3px dashed var(--ally);background:#E3F7EC}
+/* mags */
+.mags{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.mag{height:98px;border:2px solid var(--ink);border-radius:6px;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 2px 6px;position:relative}
+.mag .est{font-family:var(--fd);font-weight:700;font-size:13px;letter-spacing:.06em;text-align:center;line-height:1}
+.mag .k{position:absolute;left:4px;top:4px;font-family:var(--fd);font-weight:700;font-size:12px;color:var(--on-paper-low)}
+.mag.empty{border-style:dashed;background:transparent}
+.ring{display:flex;gap:8px}
+.rs{width:58px;height:58px;border:2px solid var(--ink);border-radius:50%;background:var(--paper);display:flex;align-items:center;justify-content:center;position:relative}
+.rs svg{width:38px;height:38px}
+.rs .n{position:absolute;right:-6px;bottom:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--ink);color:var(--paper);font-family:var(--fd);font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.rs.empty{border-style:dashed;background:transparent}
+/* grids */
+.g{position:relative}
+.g .c{position:absolute;width:60px;height:60px;background:var(--paper-2);border:2px solid var(--paper-3);border-radius:4px}
+.g .item{position:absolute}
+.g .item .q{font-size:14px}
+.tip.left::before{left:auto;right:-13px;border-right-color:transparent;border-left:10px solid var(--ink);border-right:0}
+.searchbar{height:16px;border:3px solid var(--ink);border-radius:5px;background:var(--paper-3);overflow:hidden}
+.searchbar i{display:block;height:100%;width:62%;background:repeating-linear-gradient(135deg,var(--sky) 0 8px,var(--sky-2) 8px 16px)}
+.foot{position:absolute;left:0;right:0;bottom:0;height:62px;background:var(--ink);display:flex;align-items:center;gap:28px;padding:0 32px}
+.foot .h{display:flex;align-items:center;gap:8px;font-family:var(--fd);font-weight:700;font-size:16px;letter-spacing:.12em;color:var(--paper)}
+</style></head>
+<body><div class="screen">
+<script src="icons.js"></script>
+<div class="bg"></div><div class="scrim"></div>
+
+<div class="top">
+  <div class="tabs">
+    <div class="tab on"><svg class="i" style="color:var(--ink)"><use href="#g-box"/></svg>INVENTORY</div>
+    <div class="tab">MAP</div>
+    <div class="tab">OBJECTIVES</div>
+  </div>
+  <div class="raid" style="margin-left:auto">
+    <div class="chip ink" style="border-color:var(--ink-4)">IN RAID · HARBOUR YARD</div>
+    <div class="chip y"><svg class="i" style="width:16px;height:16px;color:var(--paper)"><use href="#g-clock"/></svg>14:32</div>
+    <div class="chip" style="background:var(--sky-3)">WALKING · NO AIM</div>
+    <div class="btn s ink" style="margin-left:12px">CLOSE <span class="key">I</span></div>
+  </div>
+</div>
+
+<!-- left: the frame, its halo and its gear ports -->
+<div class="card col3" style="left:28px;width:560px">
+  <div class="tabhead">FRAME · R6 REARVIEW</div>
+  <div class="sub" style="margin-top:4px"><div class="h3">HALO</div><div class="row" style="gap:8px"><div class="lbl">WEIGHT</div><div class="chip ink">MEDIUM</div></div></div>
+  <div class="halo dz"><div class="zn" style="color:#14805A">HEAD</div><div class="tier" style="background:var(--t2)">II</div>
+    <div class="sock" id="s-head"></div><div class="micro" style="color:#14805A">DROP · +SHIELD</div></div>
+  <div class="halo"><div class="zn">TORSO</div><div class="tier" style="background:var(--t1)">I</div><div class="sock" id="s-torso"></div><div></div></div>
+  <div class="halo"><div class="zn">ARMS</div><div class="tier" style="background:var(--t3)">III</div><div class="sock" id="s-arms"></div><div></div></div>
+  <div class="halo"><div class="zn">LEGS</div><div class="tier" style="background:var(--paper-3);color:var(--on-paper-low)">–</div><div class="sock" id="s-legs"></div><div></div></div>
+  <div class="micro" style="margin:4px 8px 0">Head and torso: 2 cores a tier · arms and legs: 1 core a tier</div>
+
+  <div class="sub"><div class="h3">GEAR</div></div>
+  <div class="port"><div class="well"><svg viewBox="0 0 96 32" style="width:84px;height:30px;color:var(--slate)"><use href="#w-mako"/></svg></div>
+    <div><div class="row" style="justify-content:space-between"><div class="pn">AR-7 MAKO</div><div class="lbl">PRIMARY</div></div>
+      <div class="pm"><div class="chip">HOLO</div><div class="chip">ANGLED GRIP</div><div class="chip" style="background:var(--paper-3)">MAG · ABOUT HALF</div></div></div></div>
+  <div class="port"><div class="well"><svg viewBox="0 0 48 32" style="width:56px;height:38px;color:var(--slate)"><use href="#w-pistol"/></svg></div>
+    <div><div class="row" style="justify-content:space-between"><div class="pn">P-9 WASP</div><div class="lbl">SIDEARM</div></div>
+      <div class="pm"><div class="chip" style="background:var(--paper-3)">MAG · FULL</div></div></div></div>
+  <div class="row" style="gap:8px">
+    <div class="port grow" style="grid-template-columns:64px 1fr"><div class="well"><svg viewBox="0 0 48 48" style="width:46px;height:46px"><use href="#it-rig"/></svg></div>
+      <div><div class="pn" style="font-size:17px">FIELD RIG</div><div class="lbl" style="margin-top:4px">RIG</div></div></div>
+    <div class="port grow" style="grid-template-columns:64px 1fr"><div class="well"><svg viewBox="0 0 48 48" style="width:46px;height:46px"><use href="#it-pack"/></svg></div>
+      <div><div class="pn" style="font-size:17px">HAULER 40</div><div class="lbl" style="margin-top:4px">BACKPACK</div></div></div>
+  </div>
+
+  <div class="sub" style="margin-top:18px"><div class="h3">BODY</div><div class="micro">a repair kit fixes one part</div></div>
+  <div class="row" style="gap:22px;align-items:center">
+    <svg width="96" height="168" viewBox="0 0 96 200" style="flex:none">
+      <g stroke="#1B1B2F" stroke-width="3" stroke-linejoin="round">
+        <rect x="30" y="6" width="36" height="30" rx="8" fill="#F6F2E8"/><rect x="38" y="15" width="20" height="10" rx="3" fill="#1B1B2F"/>
+        <path d="M26 44h44l6 52H20z" fill="#F59A3A"/><path d="M8 46h14l-2 56H6z" fill="#FF4F5E"/><path d="M74 46h14l2 56H76z" fill="#FF4F5E"/>
+        <path d="M22 102h22l-2 90H22zM52 102h22v90H54z" fill="#F6F2E8"/></g></svg>
+    <div class="col" style="gap:10px">
+      <div class="row" style="gap:10px"><div class="chip" style="width:84px">HEAD</div><div class="lbl">OK</div></div>
+      <div class="row" style="gap:10px"><div class="chip" style="width:84px;background:var(--hp-dmg)">TORSO</div><div class="lbl">DAMAGED</div></div>
+      <div class="row" style="gap:10px"><div class="chip" style="width:84px;background:var(--hp-crit)">ARMS</div><div class="lbl" style="color:#C9303D">CRITICAL · SLOWER ADS</div></div>
+      <div class="row" style="gap:10px"><div class="chip" style="width:84px">LEGS</div><div class="lbl">OK</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- middle: what you carry -->
+<div class="card col3" style="left:612px;width:584px">
+  <div class="tabhead">ON YOU</div>
+  <div class="sub" style="margin-top:4px"><div class="h3">MAG POUCHES</div><div class="micro">the reload wheel · estimates only</div></div>
+  <div class="mags">
+    <div class="mag"><span class="k">1</span><svg viewBox="0 0 48 48" style="width:44px;height:52px"><use href="#it-mag"/></svg><div class="est">FULL</div></div>
+    <div class="mag"><span class="k">2</span><svg viewBox="0 0 48 48" style="width:44px;height:52px"><use href="#it-mag"/></svg><div class="est">FULL</div></div>
+    <div class="mag"><span class="k">3</span><svg viewBox="0 0 48 48" style="width:44px;height:52px"><use href="#it-mag"/></svg><div class="est">MORE THAN<br>HALF</div></div>
+    <div class="mag"><span class="k">4</span><svg viewBox="0 0 48 48" style="width:44px;height:52px"><use href="#it-mag"/></svg><div class="est" style="color:#B5651A">LOW</div></div>
+    <div class="mag" style="background:var(--paper-3)"><span class="k">5</span><svg viewBox="0 0 48 48" style="width:44px;height:52px;opacity:.5"><use href="#it-mag"/></svg><div class="est" style="color:var(--on-paper-low)">EMPTY</div></div>
+    <div class="mag empty"><span class="k">6</span><div></div><div class="est" style="color:var(--on-paper-low)">—</div></div>
+  </div>
+  <div class="row" style="gap:30px;margin-top:4px">
+    <div><div class="sub"><div class="h3">MED RING</div></div>
+      <div class="ring"><div class="rs"><svg viewBox="0 0 48 48"><use href="#it-repair"/></svg><span class="n">2</span></div><div class="rs"><svg viewBox="0 0 48 48"><use href="#it-cell"/></svg><span class="n">1</span></div><div class="rs empty"></div></div></div>
+    <div><div class="sub"><div class="h3">THROW RING</div></div>
+      <div class="ring"><div class="rs"><svg viewBox="0 0 48 48"><use href="#it-frag"/></svg><span class="n">1</span></div><div class="rs empty"></div><div class="rs empty"></div></div></div>
+  </div>
+  <div class="sub"><div class="h3">BACKPACK · HAULER 40</div><div class="micro">8 × 5</div></div>
+  <div class="g" id="pack" style="height:336px"></div>
+  <div class="sub" style="margin-top:6px"><div class="h3">LINK POCKET</div><div class="micro">comes home even if you don't</div></div>
+  <div class="g" id="pocket" style="height:64px"></div>
+</div>
+
+<!-- right: the open container -->
+<div class="card col3" style="left:1220px;width:672px">
+  <div class="tabhead y">REEFER BOX</div>
+  <div class="row" style="gap:10px;margin-top:4px"><div class="chip ink">TIER 2 BOX</div><div class="lbl">SEARCHING</div><div class="searchbar grow"><i></i></div></div>
+  <div class="g" id="box" style="margin-top:16px;height:404px"></div>
+  <div class="rule dash" style="margin:18px 0 14px"></div>
+  <div class="row" style="gap:12px"><div class="btn primary">TAKE ALL <span class="key">SPACE</span></div><div class="btn ghost">CLOSE <span class="key">F</span></div>
+    <div class="micro" style="margin-left:8px">unsearched cells are hidden<br>until the scan reaches them</div></div>
+  <div class="sub" style="margin-top:22px"><div class="h3">RARITY</div></div>
+  <div class="row" style="gap:6px;flex-wrap:wrap">
+    <div class="chip" style="background:var(--r-common)">COMMON</div><div class="chip" style="background:var(--r-uncommon)">UNCOMMON</div><div class="chip" style="background:var(--r-rare)">RARE</div><div class="chip" style="background:var(--r-epic)">EPIC</div><div class="chip" style="background:var(--r-legend)">LEGENDARY</div>
+  </div>
+  <div class="sub" style="margin-top:24px"><div class="h3">WHILE DRAGGING</div></div>
+  <div class="legend">
+    <div class="lg" style="border:3px dashed var(--ally);background:#E3F7EC;color:#14805A">FITS</div>
+    <div class="lg" style="border:3px dashed var(--crane-deep);background:#FFF4D6;color:#8A6200">MERGE · SWAP</div>
+    <div class="lg" style="border:3px dashed var(--coral);background:#FCE7E2;color:#B23A27">NO ROOM</div>
+  </div>
+</div>
+
+<!-- tooltip on the hovered core -->
+<div class="tip down" style="left:1236px;top:274px;width:380px;z-index:5">
+  <div class="band" style="background:var(--r-epic)"><div class="row" style="justify-content:space-between"><div class="h3">HALO CORE</div><div class="chip ink">EPIC</div></div></div>
+  <div class="body" style="color:var(--on-paper)">Drag onto a body part of your halo. Every core adds shield there; every 2 cores (head, torso) or 1 core (arms, legs) raise its tier.</div>
+  <div class="rule dash" style="margin:10px 0"></div>
+  <div class="row" style="justify-content:space-between"><div class="lbl">SIZE 1 × 1</div><div class="row" style="gap:6px"><span class="key">LMB</span><span class="lbl">DRAG</span><span class="key">⇧</span><span class="lbl">QUICK EQUIP</span></div></div>
+</div>
+
+<div class="foot">
+  <div class="h"><span class="key">LMB</span>DRAG</div><div class="h"><span class="key">R</span>ROTATE</div><div class="h"><span class="key">⇧</span><span class="key">LMB</span>QUICK MOVE</div><div class="h"><span class="key">CTRL</span><span class="key">LMB</span>DROP</div>
+  <div class="h" style="margin-left:auto;color:var(--on-ink-mid)">PARTS FIT IN 1 S BY DRAG · GUN EDIT OUTSIDE A RAID</div>
+</div>
+
+<script>
+function sockets(id, n, filled, tier){ const el=document.getElementById(id); const col={1:'var(--t1)',2:'var(--t2)',3:'var(--t3)',4:'var(--t4)'}[tier];
+  for(let i=0;i<n;i++){ el.insertAdjacentHTML('beforeend', i<filled?`<i><b class="f" style="background:${col}"></b></i>`:`<i class="e"><b></b></i>`); } }
+sockets('s-head',8,4,2); sockets('s-torso',8,3,1); sockets('s-arms',4,3,3); sockets('s-legs',4,0,1);
+const C=68;
+function grid(id, cols, rows, items){ const g=document.getElementById(id); g.style.width=(cols*C-4)+'px';
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) g.insertAdjacentHTML('beforeend',`<div class="c" style="left:${c*C}px;top:${r*C}px"></div>`);
+  for(const it of items){ const [x,y,w,h,ic,rar,q,nm,cls]=it;
+    g.insertAdjacentHTML('beforeend',`<div class="item r-${rar} ${cls||''}" style="left:${x*C}px;top:${y*C}px;width:${w*C-4}px;height:${h*C-4}px">`+
+      (ic?`<svg viewBox="0 0 48 48" style="width:${Math.min(w,h)*44}px;height:${Math.min(w,h)*44}px"><use href="#${ic}"/></svg>`:'')+
+      `<div class="rb"></div><div class="rc"></div>${q?`<div class="q">${q}</div>`:''}${nm?`<div class="nm">${nm}</div>`:''}</div>`); } }
+grid('pack',8,5,[
+  [0,0,2,2,'it-cable','uncommon','','CABLE'],[2,0,1,1,'it-scrap','common','×3'],[3,0,1,1,'it-scrap','common','×2'],[4,0,2,1,'it-rounds','common','~40','5.56'],
+  [6,0,1,2,'it-smoke','common'],[7,0,1,1,'it-fuse','rare'],[2,1,1,1,'it-board','rare'],[3,1,2,2,'it-repair','uncommon','','REPAIR KIT'],
+  [7,1,1,1,'it-ration','common'],[0,2,1,1,'it-cell','uncommon'],[5,2,1,1,'it-core2','rare'],[0,3,2,1,'it-rounds','common','<10','9MM'],
+]);
+grid('pocket',2,1,[[0,0,1,1,'it-drive','legend'],[1,0,1,1,'it-drive','legend']]);
+grid('box',9,6,[
+  [0,0,1,1,'it-core','epic','','','focus'],[1,0,2,1,'it-keycard','legend','','HARBOUR KEY'],[3,0,2,1,'it-rounds','common','~30','5.56'],
+  [5,0,1,1,'it-board','rare'],[6,0,2,2,'it-repair','uncommon','','REPAIR KIT'],[8,0,1,1,'it-scrap','common','×4'],
+  [0,1,1,1,'it-fuse','common'],[1,1,1,1,'it-ration','common'],[2,1,1,1,'it-cell','uncommon'],[3,1,1,2,'it-smoke','common'],[4,1,1,1,'it-scrap','common','×1'],[5,1,1,1,'it-frag','uncommon'],
+  [8,1,1,1,'it-knife','rare'],
+  [0,2,1,1,'','', '', '', 'unsearched'],[1,2,2,1,'','','','','unsearched'],[4,2,2,2,'','','','','unsearched'],[6,2,1,1,'','','','','unsearched'],[8,2,1,2,'','','','','unsearched'],
+  [0,3,2,2,'','','','','unsearched'],[2,4,1,1,'','','','','unsearched'],[6,4,2,1,'','','','','unsearched'],[3,5,1,1,'','','','','unsearched'],
+]);
+</script>
+</div></body></html>

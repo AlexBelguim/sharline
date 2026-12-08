@@ -7,6 +7,8 @@
 
 pub mod extraction;
 pub mod fjord_range;
+pub mod harbour_yard;
+pub mod new_maps;
 pub mod range;
 pub mod showhome;
 pub mod showhome_v3;
@@ -20,14 +22,30 @@ use crate::level::Level;
 use crate::movement::collision::{Brush, BrushKind, CollisionWorld, Look};
 use glam::Vec3;
 
-/// Builds a level by name: "showhome", "range" (The Yard) or "fjord_range", any case.
+/// Builds a level by name: "showhome", "range" (The Yard), "fjord_range" or "harbour_yard", any case.
 pub fn by_name(name: &str) -> Option<Level> {
     match name.trim().to_ascii_lowercase().as_str() {
         "showhome" => Some(showhome()),
         "range" => Some(range()),
         "fjord_range" => Some(fjord_range()),
-        _ => None,
+        harbour_yard::MAP_ID => Some(harbour_yard::harbour_yard()),
+        other => new_maps::by_name(other),
     }
+}
+
+/// A map's scripted movers at `tick` (`hz` ticks a second), if it has any (Harbour Yard's crane), with how far each
+/// moved since the tick before.
+pub fn scripted_at(name: &str, tick: u32, hz: f32) -> Option<(Vec<crate::movement::collision::Brush>, Vec<glam::Vec3>)> {
+    if name == harbour_yard::MAP_ID {
+        return Some(harbour_yard::crane::brushes_at(tick, hz));
+    }
+    new_maps::scripted_at(name, tick, hz)
+}
+
+/// A map's own free-for-all spawn points, spread over the whole map, if it has a list (Harbour Yard). A map without
+/// one gets a set derived from its spawns and its walkable ground ([`crate::spawn_pick::ffa_points`]).
+pub fn ffa_spawns(name: &str) -> Option<Vec<crate::level::SpawnPoint>> {
+    (name == harbour_yard::MAP_ID).then(harbour_yard::ffa_spawns)
 }
 
 /// THE gun range: the map the menus' GUN RANGE hosts (DIRECTION_LOG 36: the fjord range replaces The Yard, which

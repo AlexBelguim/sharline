@@ -37,6 +37,10 @@
         // HC-50 Mastiff's .50 hits arcs a little harder up to T3.
         pistol: (pen: (1.1, 1.05, 1.0, 1.0)),
         hand_cannon: (pen: (1.15, 1.1, 1.05, 1.0)),
+        // New guns (design/systems/NEW_GUNS.md): the LF-3 Lanternfish's beam is focused through rime glass, the glass
+        // halo cores grow from, so an arc drinks it: x2.6 on a T1 arc rising to x3.2 on a T4 (the fuller the halo, the
+        // harder it bites), while flesh takes the pulse as it is. Its leftover converts back by the same pen.
+        energy: (pen: (2.6, 2.8, 3.0, 3.2)),
     },
     types: {
         // The baseline round.
@@ -46,6 +50,8 @@
         ArmorPiercing: (
             label: "AP",
             blurb: "Armor-piercing. Shield breaker.",
+            // A beam's cell is not a cartridge (new guns): it loads standard cells only.
+            except: [energy],
             tiers: [
                 (pen_mult: 1.2, damage_mult: 1.02, gear_cost: 1),
                 (pen_mult: 1.5, damage_mult: 1.04, gear_cost: 2),
@@ -71,6 +77,7 @@
             label: "SHR",
             name: "SHRAPNEL",
             player_loadout: false,
+            except: [energy],
             tiers: [
                 (pen_mult: 0.7, damage_mult: 0.8, bypass_chance: 0.1, bleed: Some((hp_per_s: 1.5, max_stacks: 3, residual_hp_per_s: 0.1))),
                 (pen_mult: 0.7, damage_mult: 0.8, bypass_chance: 0.15, bleed: Some((hp_per_s: 2.0, max_stacks: 3, residual_hp_per_s: 0.1))),

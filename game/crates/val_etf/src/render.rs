@@ -10,6 +10,7 @@
 //! and frustrated shake are [`dry_fire`]'s. A covered space's dimmer light and fog are [`interior`]'s. Other players'
 //! bodies are Blender Studio's Rain, animated ([`rain`]); a capsule stands in where her model is missing.
 
+pub mod armor;
 mod bounty_reveal;
 mod camera_fx;
 pub mod claw;
@@ -17,9 +18,11 @@ pub mod dry_fire;
 pub mod executor;
 pub mod feel;
 pub mod fp_arms;
+pub mod frame_look;
 pub mod friend_foe;
 pub mod hit_fx;
 pub mod holster;
+pub mod ink;
 pub mod inspect;
 pub mod interior;
 mod laser_fx;
@@ -72,6 +75,9 @@ impl Plugin for RenderPlugin {
             .init_resource::<StepEye>()
             .add_message::<hit_fx::ShieldHit>()
             .add_plugins(friend_foe::FriendFoePlugin)
+            .add_plugins(ink::InkPlugin)
+            .add_plugins(crate::harbour::HarbourPlugin)
+            .add_plugins(crate::new_maps::NewMapsPlugin)
             .add_plugins(streak_aura::StreakAuraPlugin)
             .add_plugins(bounty_reveal::BountyRevealPlugin)
             .add_plugins(laser_fx::LaserPlugin)
@@ -81,6 +87,8 @@ impl Plugin for RenderPlugin {
             .add_plugins(status_fx::StatusFxPlugin)
             .add_plugins(interior::InteriorPlugin)
             .add_plugins(rain::RainPlugin)
+            .add_plugins(armor::ArmorPlugin)
+            .add_plugins(frame_look::FrameLookPlugin)
             .add_systems(Startup, setup_menu_camera)
             .add_systems(FixedPostUpdate, (record_ads, record_footing))
             .add_systems(
@@ -302,6 +310,10 @@ pub(crate) fn look_color(look: Look) -> (Color, f32) {
         Look::Snow => Color::srgb_u8(214, 226, 240),
         Look::Ice => Color::srgb_u8(150, 205, 228),
         Look::Rock => Color::srgb_u8(70, 78, 92),
+        Look::ContainerRed => Color::srgb_u8(196, 84, 64),
+        Look::ContainerBlue => Color::srgb_u8(58, 104, 160),
+        Look::ContainerTeal => Color::srgb_u8(54, 150, 140),
+        Look::ContainerOrange => Color::srgb_u8(226, 150, 54),
         Look::Invisible => Color::NONE,
     };
     let rough = match look {
@@ -317,6 +329,7 @@ fn spawn_level(
     level: Res<CurrentLevel>,
     lighting: Res<crate::lighting::Lighting>,
     settings: Option<Res<Settings>>,
+    layer: Option<Res<crate::build_layer::MapLayer>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
@@ -327,7 +340,8 @@ fn spawn_level(
     // The map's sun in the player's LIGHTING STYLE (lighting.ron; `lighting::apply_lighting` follows a change).
     let (sun, sun_place) = crate::lighting::map_sun(&lighting, &level.name, settings.as_deref());
     let showhome = crate::showhome_kit::is_showhome(&level);
-    if showhome {
+    // Harbour Yard's art kit (`harbour`) draws the map from the same layout; its brushes are collision only.
+    if showhome || crate::harbour::is_harbour(&level.name) || crate::new_maps::draws_own_art(&level.name) {
         // Showhome's real art scenes and sagging zipline are loaded by ShowhomeKitPlugin. The simulation
         // still uses these brushes for collision; drawing them too would obscure the kit with boxes.
         commands.spawn((interior::level_sun(&sun), sun, sun_place, DespawnOnExit(AppState::InGame)));
@@ -358,8 +372,10 @@ fn spawn_level(
             DespawnOnExit(AppState::InGame),
         ))
         .id();
-    for b in &level.world.brushes {
-        if b.look == Look::Invisible {
+    // The placements layer's pieces are drawn by `build_layer` in their own shapes, not as boxes here.
+    let layer_brushes = layer.filter(|l| l.level == level.name).map(|l| l.brushes.clone()).unwrap_or_default();
+    for (i, b) in level.world.brushes.iter().enumerate() {
+        if b.look == Look::Invisible || layer_brushes.contains(&i) {
             continue;
         }
         let center = (b.min + b.max) * 0.5;

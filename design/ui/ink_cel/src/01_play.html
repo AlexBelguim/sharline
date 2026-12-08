@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>01 Play</title>
+<link rel="stylesheet" href="ink.css">
+<style>
+.top{position:absolute;left:0;right:0;top:0;height:84px;background:var(--ink);display:flex;align-items:flex-end;padding:0 40px;gap:40px}
+.top::after{content:'';position:absolute;left:0;right:0;bottom:-6px;height:6px;background:var(--crane);border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);height:9px;bottom:-9px}
+.mark{align-self:center;font-family:var(--fd);font-weight:700;font-size:38px;letter-spacing:.16em;color:var(--paper);display:flex;align-items:center}
+.mark .sl{display:inline-block;width:14px;height:40px;background:var(--crane);transform:skewX(-20deg);margin:0 10px 0 6px;border:2px solid var(--paper)}
+.mark small{font-size:12px;letter-spacing:.2em;color:var(--on-ink-low);margin-left:14px;align-self:flex-end;margin-bottom:6px}
+.top .tabs{margin-bottom:-3px}
+.top .tab{height:48px}
+.top .tab.on{height:58px;border-bottom:none;position:relative;z-index:2}
+.me{margin-left:auto;align-self:center;display:flex;align-items:center;gap:14px}
+.avatar{width:52px;height:52px;border-radius:50%;background:var(--sky);border:3px solid var(--paper);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.face{width:30px;height:24px;background:var(--ink);border-radius:6px;position:relative}
+.face::before,.face::after{content:'';position:absolute;top:7px;width:6px;height:8px;border-radius:2px;background:var(--ally)}
+.face::before{left:6px}.face::after{right:6px}
+.me .nm{font-family:var(--fd);font-weight:700;font-size:22px;letter-spacing:.08em;color:var(--paper);line-height:1}
+.me .sub{font-family:var(--fd);font-weight:600;font-size:13px;letter-spacing:.14em;color:var(--on-ink-mid);margin-top:4px}
+.iconbtn{width:46px;height:46px;border:3px solid var(--ink-4);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--paper);background:var(--ink-2)}
+
+.sect{position:absolute;display:flex;align-items:center;gap:12px}
+.sect .h3{color:var(--ink)}
+.modes{position:absolute;left:48px;top:150px;display:flex;gap:14px}
+.mode{width:252px;height:74px;display:flex;align-items:center;gap:12px;padding:0 12px;position:relative}
+.mode .mi{width:38px;height:38px;border:3px solid var(--ink);border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--paper-2);flex:none}
+.mode .mi svg{width:24px;height:24px}
+.mode .mn{white-space:nowrap;font-family:var(--fd);font-weight:700;font-size:20px;letter-spacing:.08em;line-height:1}
+.mode .ms{font-family:var(--fd);font-weight:600;font-size:13px;letter-spacing:.12em;color:var(--on-paper-mid);margin-top:5px;text-transform:uppercase}
+.mode.on{background:var(--ink);color:var(--paper);transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink),inset 0 3px 0 var(--ink-3)}
+.mode.on .mi{background:var(--crane)} .mode.on .ms{color:var(--crane)}
+.mode.dis{background:repeating-linear-gradient(135deg,var(--paper-3) 0 6px,var(--paper-2) 6px 12px);box-shadow:none;color:var(--on-paper-low);border-color:var(--asphalt)}
+.mode .badge{position:absolute;top:-13px;right:10px}
+
+.maps{position:absolute;left:48px;top:300px;width:1340px;display:grid;grid-template-columns:repeat(5,252px);gap:24px 20px}
+.mcard{position:relative;height:214px;padding:0;overflow:visible}
+.mcard .thumb{height:142px;border-bottom:3px solid var(--ink);border-radius:3px 3px 0 0;overflow:hidden;background:var(--sky-3)}
+.mcard .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.mcard .cap{height:66px;padding:9px 12px 0;border-radius:0 0 3px 3px}
+.mcard .nm{font-family:var(--fd);font-weight:700;font-size:21px;letter-spacing:.08em;line-height:1;text-transform:uppercase}
+.mcard .ds{font-family:var(--fd);font-weight:600;font-size:13px;letter-spacing:.12em;color:var(--on-paper-mid);margin-top:6px;text-transform:uppercase}
+.mcard .idx{position:absolute;left:8px;top:8px;height:24px;padding:0 6px;background:var(--ink);color:var(--paper);border-radius:3px;font-family:var(--fd);font-weight:700;font-size:15px;display:flex;align-items:center}
+.mcard .badge{position:absolute;right:8px;top:8px}
+.mcard.wide{grid-column:span 2}
+.mcard.sel{transform:translate(-3px,-3px);box-shadow:7px 7px 0 var(--ink)}
+.mcard.sel .cap{background:var(--crane)} .mcard.sel .ds{color:var(--ink)}
+.mcard.hov{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.mcard.lock .thumb{position:relative}
+.mcard.lock .thumb::after{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(27,27,47,.35) 1.3px,transparent 1.7px);background-size:7px 7px}
+.mcard.lock .cap{background:repeating-linear-gradient(135deg,var(--paper-3) 0 6px,var(--paper-2) 6px 12px)}
+.mcard.lock .nm{color:var(--ink-3)}
+.mcard.camp .cap{background:var(--ink);color:var(--paper)} .mcard.camp .ds{color:var(--crane)}
+
+.party{position:absolute;left:48px;top:806px;width:650px;height:150px;padding:26px 22px 0}
+.slot{width:118px;height:94px;border:3px solid var(--ink);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--paper-2)}
+.slot .nm{font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.08em}
+.slot.empty{border-style:dashed;color:var(--on-paper-low);background:transparent}
+.last{position:absolute;left:738px;top:806px;width:650px;height:150px;padding:26px 22px 0}
+.stat .v{font-family:var(--fd);font-weight:700;font-size:34px;line-height:1}
+.stat .k{margin-top:4px}
+
+.detail{position:absolute;left:1424px;top:150px;width:448px;height:806px;padding:18px 18px 0}
+.detail .big{height:190px;border:3px solid var(--ink);border-radius:4px;overflow:hidden}
+.detail .big img{width:100%;height:100%;object-fit:cover;display:block}
+.kv{display:grid;grid-template-columns:150px 1fr;align-items:center;row-gap:12px;margin-top:14px;justify-items:start}
+.step{display:inline-flex;align-items:center;border:3px solid var(--ink);border-radius:6px;overflow:hidden;height:38px;background:var(--paper);box-shadow:3px 3px 0 var(--ink)}
+.step span{width:36px;text-align:center;font-family:var(--fd);font-weight:700;font-size:22px}
+.step b{min-width:64px;text-align:center;font-family:var(--fd);font-weight:700;font-size:20px;border-left:2px solid var(--ink);border-right:2px solid var(--ink);height:100%;display:flex;align-items:center;justify-content:center}
+.hints{position:absolute;left:48px;bottom:22px;display:flex;gap:26px;align-items:center}
+.hints .h{display:flex;align-items:center;gap:8px;font-family:var(--fd);font-weight:700;font-size:16px;letter-spacing:.12em;color:var(--ink)}
+.ver{position:absolute;right:48px;bottom:26px;font-family:var(--fd);font-weight:600;font-size:13px;letter-spacing:.16em;color:var(--ink);text-align:right}
+</style></head>
+<body><div class="screen sky">
+<script src="icons.js"></script>
+
+<!-- flat clouds and a harbour skyline (the menu's own art layer) -->
+<svg class="abs" style="left:0;top:0" width="1920" height="1080" viewBox="0 0 1920 1080">
+ <g stroke="#7A93C4" stroke-width="3" stroke-linejoin="round">
+  <path d="M380 250c10-26 50-30 62-8 16-16 52-10 54 14 26-2 34 30 10 36H376c-22-6-20-38 4-42z" fill="#fff"/>
+  <path d="M1640 1000c8-20 40-24 50-6 14-12 40-6 42 12 20 0 26 24 8 28h-104c-16-6-14-30 4-34z" fill="#fff" transform="translate(-600 -230)"/>
+ </g>
+ <g stroke="#1B1B2F" stroke-width="3" stroke-linejoin="round" opacity=".9">
+  <path d="M0 1080v-74h1920v74z" fill="#76849C"/>
+    <path d="M20 1006v-40h110v40zM130 1006v-28h120v28zM20 966v-28h80v28zM260 1006v-52h100v52z" fill="#CE523E"/>
+  <path d="M100 966v-28h90v28zM360 1006v-36h130v36z" fill="#386CB0"/>
+  <path d="M1760 1006v-44h120v44zM1700 1006v-26h60v26z" fill="#2C9C90"/>
+ </g>
+</svg>
+
+<div class="top">
+  <div class="mark">SHARD<span class="sl"></span>LINE<small>WORKING TITLE</small></div>
+  <div class="tabs">
+    <div class="tab on"><svg class="i" style="color:var(--ink)"><use href="#g-chev"/></svg>PLAY</div>
+    <div class="tab">INVENTORY</div>
+    <div class="tab hover">FRIENDS</div>
+    <div class="tab">HISTORY</div>
+    <div class="tab">SETTINGS</div>
+  </div>
+  <div class="me">
+    <div class="chip mint"><svg class="i" style="width:18px;height:18px;color:var(--ink)"><use href="#g-users"/></svg>3 ONLINE</div>
+    <div class="avatar"><div class="face"></div></div>
+    <div><div class="nm">KESTREL_YOU</div><div class="sub">R6 REARVIEW · LV 12</div></div>
+    <div class="iconbtn"><svg class="i" style="color:var(--paper)"><use href="#g-x"/></svg></div>
+  </div>
+</div>
+
+<div class="sect" style="left:48px;top:112px"><div class="h3">MODE</div><div class="micro" style="color:var(--ink)">Q / E</div></div>
+<div class="modes">
+  <div class="card mode on"><div class="mi"><svg><use href="#g-users"/></svg></div><div><div class="mn">TEAM DEATHMATCH</div><div class="ms">5 v 5 · first to 50</div></div></div>
+  <div class="card mode"><div class="mi"><svg style="color:var(--coral)"><use href="#g-skull"/></svg></div><div><div class="mn">FREE-FOR-ALL</div><div class="ms">2–10 · first to 25</div></div></div>
+  <div class="card mode"><div class="mi"><svg style="color:var(--sky)"><use href="#g-diamond"/></svg></div><div><div class="mn">FRONTLINE</div><div class="ms">Tug of war · 5 posts</div></div><div class="badge chip y">NEW</div></div>
+  <div class="card mode"><div class="mi"><svg style="color:var(--orange)"><use href="#g-box"/></svg></div><div><div class="mn">BATTLE ROYALE</div><div class="ms">Solo · 6 circles</div></div></div>
+  <div class="card mode dis"><div class="mi"><svg style="color:var(--concrete)"><use href="#g-lock"/></svg></div><div><div class="mn">EXTRACTION</div><div class="ms">16 frames · soon</div></div></div>
+</div>
+
+<div class="sect" style="left:48px;top:262px"><div class="h3">MAP</div>
+  <div class="micro" style="color:var(--ink)">8 maps · 2 ready</div></div>
+<div class="sect" style="left:1100px;top:256px;gap:8px">
+  <div class="chip ink">ALL</div><div class="chip">PVP</div><div class="chip">PVE</div><div class="chip">READY ONLY</div></div>
+
+<div class="maps">
+  <div class="card mcard wide camp"><div class="thumb"><img src="img/map_campaign.svg"></div>
+    <div class="cap"><div class="nm">CAMPAIGN · LANDFALL</div><div class="ds">PvE co-op 1–4 · act 1 of 3 · beam out alive</div></div>
+    <div class="idx">00</div><div class="badge chip y">PREVIEW</div></div>
+  <div class="card mcard sel"><div class="thumb"><img src="img/thumb_harbour_yard.jpg"></div>
+    <div class="cap"><div class="nm">HARBOUR YARD</div><div class="ds">Working port · TDM / FFA</div></div>
+    <div class="idx">01</div><div class="badge chip mint">READY</div></div>
+  <div class="card mcard hov"><div class="thumb"><img src="img/thumb_harbour_front.jpg"></div>
+    <div class="cap"><div class="nm">HARBOUR FRONT</div><div class="ds">Full port · frontline</div></div>
+    <div class="idx">02</div><div class="badge chip y">NEW</div></div>
+  <div class="card mcard lock"><div class="thumb"><img src="img/map_canyon_reactor.svg"></div>
+    <div class="cap"><div class="nm">REDWALL REACTOR</div><div class="ds">Canyon reactor</div></div>
+    <div class="idx">03</div><div class="badge chip ink"><svg class="i" style="width:14px;height:14px;color:var(--paper)"><use href="#g-lock"/></svg>COMING</div></div>
+  <div class="card mcard lock"><div class="thumb"><img src="img/map_tether_base.svg"></div>
+    <div class="cap"><div class="nm">TETHER ANCHOR</div><div class="ds">Space-elevator base</div></div>
+    <div class="idx">04</div><div class="badge chip ink"><svg class="i" style="width:14px;height:14px;color:var(--paper)"><use href="#g-lock"/></svg>COMING</div></div>
+  <div class="card mcard lock"><div class="thumb"><img src="img/map_wreck.svg"></div>
+    <div class="cap"><div class="nm">SHIPFALL</div><div class="ds">Crashed ship wreck</div></div>
+    <div class="idx">05</div><div class="badge chip ink"><svg class="i" style="width:14px;height:14px;color:var(--paper)"><use href="#g-lock"/></svg>COMING</div></div>
+  <div class="card mcard lock"><div class="thumb"><img src="img/map_ice_station.svg"></div>
+    <div class="cap"><div class="nm">RIME STATION</div><div class="ds">Ice station</div></div>
+    <div class="idx">06</div><div class="badge chip ink"><svg class="i" style="width:14px;height:14px;color:var(--paper)"><use href="#g-lock"/></svg>COMING</div></div>
+  <div class="card mcard lock"><div class="thumb"><img src="img/map_cruise_liner.svg"></div>
+    <div class="cap"><div class="nm">GRAND MERIDIAN</div><div class="ds">Cruise liner</div></div>
+    <div class="idx">07</div><div class="badge chip ink"><svg class="i" style="width:14px;height:14px;color:var(--paper)"><use href="#g-lock"/></svg>COMING</div></div>
+  <div class="card mcard lock"><div class="thumb"><img src="img/map_underwater.svg"></div>
+    <div class="cap"><div class="nm">DEEPWELL</div><div class="ds">Underwater city</div></div>
+    <div class="idx">08</div><div class="badge chip ink"><svg class="i" style="width:14px;height:14px;color:var(--paper)"><use href="#g-lock"/></svg>COMING</div></div>
+</div>
+
+<div class="card party">
+  <div class="tabhead">PARTY 2 / 4</div>
+  <div class="row" style="gap:14px">
+    <div class="slot"><div class="avatar" style="width:44px;height:44px;border-color:var(--ink)"><div class="face"></div></div><div class="nm">KESTREL_YOU</div></div>
+    <div class="slot"><div class="avatar" style="width:44px;height:44px;border-color:var(--ink);background:var(--coral)"><div class="face"></div></div><div class="nm">JUNO</div></div>
+    <div class="slot empty"><svg class="i" style="color:var(--on-paper-low)"><use href="#g-users"/></svg><div class="nm">INVITE</div></div>
+    <div class="slot empty"><svg class="i" style="color:var(--on-paper-low)"><use href="#g-users"/></svg><div class="nm">INVITE</div></div>
+    <div class="col" style="gap:10px;margin-left:8px">
+      <div class="btn s ink">INVITE <span class="key">P</span></div>
+      <div class="micro">Or share the<br>lobby code</div>
+    </div>
+  </div>
+</div>
+<div class="card last">
+  <div class="tabhead">LAST MATCH</div>
+  <div class="row" style="gap:34px;align-items:flex-start">
+    <div class="col"><div class="chip mint" style="align-self:flex-start">WIN · 50 – 41</div><div class="lbl" style="margin-top:10px">HARBOUR YARD · TDM</div><div class="micro" style="margin-top:4px">Today, 21:14</div></div>
+    <div class="stat"><div class="v">18</div><div class="lbl k">KILLS</div></div>
+    <div class="stat"><div class="v">6</div><div class="lbl k">ASSISTS</div></div>
+    <div class="stat"><div class="v">2.4</div><div class="lbl k">KDA</div></div>
+    <div class="stat"><div class="v" style="color:var(--crane-deep)">5</div><div class="lbl k">BEST STREAK</div></div>
+  </div>
+</div>
+
+<div class="card detail">
+  <div class="tabhead y">SELECTED · 01</div>
+  <div class="big" style="margin-top:10px"><img src="img/bird_se.jpg"></div>
+  <div class="row" style="margin-top:16px;gap:10px"><div class="h1" style="font-size:40px">HARBOUR YARD</div></div>
+  <div class="row" style="gap:8px;margin-top:10px"><div class="chip mint">READY</div><div class="chip">INK &amp; CEL</div><div class="chip">TDM · FFA</div><div class="chip">≤ 10</div></div>
+  <div class="body" style="margin-top:12px">A working container port. The yard crane moves a box between three stops, so the cover changes mid-match.</div>
+  <div class="rule dash" style="margin-top:16px"></div>
+  <div class="kv">
+    <div class="lbl">WHO CAN JOIN</div><div class="seg"><div class="on">CODE</div><div>LAN</div><div>IP</div></div>
+    <div class="lbl">SCORE LIMIT</div><div class="step"><span>–</span><b>50</b><span>+</span></div>
+    <div class="lbl">TIME LIMIT</div><div class="step"><span>–</span><b>10:00</b><span>+</span></div>
+    <div class="lbl">AMMO READOUT</div><div class="seg"><div class="on">ESTIMATE</div><div>EXACT</div></div>
+  </div>
+  <div class="col" style="position:absolute;left:18px;right:18px;bottom:24px;gap:12px">
+    <div class="btn l primary focus" style="width:100%">CREATE LOBBY <span class="key">ENTER</span></div>
+    <div class="row" style="gap:12px"><div class="btn grow">JOIN WITH CODE</div><div class="btn">GUN RANGE</div></div>
+  </div>
+</div>
+
+<div class="hints">
+  <div class="h"><span class="key">←</span><span class="key">→</span>SELECT</div>
+  <div class="h"><span class="key">ENTER</span>CONFIRM</div>
+  <div class="h"><span class="key">ESC</span>BACK</div>
+  <div class="h"><span class="key">TAB</span>NEXT SECTION</div>
+</div>
+<div class="ver" style="color:var(--paper)">V0.9.3 · BEVY 0.19<br>RELAY REACHABLE</div>
+<div class="caption" style="bottom:4px;left:auto;right:48px;display:none">01 PLAY</div>
+</div></body></html>

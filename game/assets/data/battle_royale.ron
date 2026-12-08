@@ -48,6 +48,15 @@
     // and the drop).
     circle: (
         start_margin_m: 10.0,
+        // The start circle fits the lobby (DIRECTION_LOG 47: a few robots on the whole map hardly meet). Its radius is
+        // `per_robot_radius_m` times the square root of the robots in the match, so each robot gets the same ground
+        // whatever the lobby: 2 robots 260 m (the least), 8 about 400 m, 16 560 m, 24 about 690 m; from 38 on it is
+        // the whole map again. It sits around some of the loot, in a different part of the map each match, and shows
+        // on the pick screen: picks, landings and bots keep inside it, and loot is laid inside it and `loot_margin_m`
+        // past it. The first phases whose circle is not clearly smaller than the start (their radius `skip_within` of
+        // it or more) are left out, so a small lobby's match is shorter too: 8 robots start at phase 2 (about 10
+        // minutes), 2 at phase 3 (about 8). `fit: None` puts the whole map back for every lobby.
+        fit: Some((per_robot_radius_m: 140.0, min_radius_m: 260.0, skip_within: 0.85, loot_margin_m: 40.0)),
         phases: [
             (wait_s: 150.0, shrink_s: 60.0, radius_m: 520.0, damage_per_s: 5.0),
             (wait_s: 100.0, shrink_s: 55.0, radius_m: 330.0, damage_per_s: 8.0),
@@ -88,6 +97,24 @@
     ammo: (
         loose_rounds: true,
         looted_gun_fill: (0.4, 0.7),
+    ),
+    // MAG EXTENDERS (DIRECTION_LOG 53; design/systems/BR_MAG_UPGRADE.md): the one way to make a gun hold more without
+    // magazines. The item is attachments.ron's `mag_ext_*` (a share of the gun's default magazine more); it fits onto a
+    // gun in the inventory like a part, one per gun. Each loot spot laid in a match holds one with its box type's
+    // `chance`: in a container it comes out with the contents, at a ground spot it lies with the ground loot. Which one
+    // is a weighted `pick` (60 % Uncommon, 30 % Rare, 10 % Epic). Rolled from the match's seed and the spot's id. On
+    // Landfall Valley's 354 spots this is about 33 over the whole map; a match fitted to its lobby lays only the spots
+    // of its start circle. Only the battle royale lays them (no other mode has an extender to find).
+    extenders: (
+        chance: {
+            "br_weapon": 0.30,
+            "br_ammo": 0.20,
+            "br_supply": 0.10,
+            "br_cache": 0.50,
+            "br_ground": 0.02,
+            "br_ground_gun": 0.08,
+        },
+        pick: [("mag_ext_1", 6), ("mag_ext_2", 3), ("mag_ext_3", 1)],
     ),
     // The lobby: bots the BOTS stepper starts at, and its range. Bots take seats like players and give them up to
     // joiners.
@@ -134,6 +161,28 @@
         ],
         min_spacing_m: 4.0,
         seed: 40,
+        // Where on a floor loot goes, so it lies where someone would have put it (DIRECTION_LOG 47: "the placement of
+        // the drops ... need to make sense"; it was any open floor at random). The generator looks at every floor it
+        // finds (the ground, a building's ground floor and its upper floors; never a roof top) and at what stands
+        // there:
+        // - containers stand against something, their back to it: indoors against a wall first, then upstairs, then
+        //   outdoors against a wall, a car or a crate; in the open only where a place has nothing else;
+        // - the `prized` containers take the upper floors first, then the rooms: the best loot is the hardest to reach;
+        // - loose loot (`ground`) lies under a roof first, then beside something, then in the open.
+        placing: (
+            ground: ["br_ground", "br_ground_gun"],
+            prized: ["br_cache", "br_weapon"],
+            // points tried per box of a place or a scatter rule
+            samples_per_box: 80,
+            // something solid this near beside a spot is what a container stands against, `wall_gap_m` off it
+            wall_reach_m: 1.5,
+            wall_gap_m: 0.5,
+            // under a roof: something over the spot within this height; upper floors are looked for this high
+            roof_m: 7.0,
+            upper_m: 11.0,
+            // two spots under a roof may be this near (rooms are small); any other pair keeps min_spacing_m
+            indoor_spacing_m: 2.2,
+        ),
     ),
     // The bots (vetf_sim/src/royale/bot.rs, nav.rs): their aim and trigger are bots.ron's; this is where they go.
     bots: (

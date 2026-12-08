@@ -1,5 +1,9 @@
-//! Shared UI kit for the hub screens and the HUD, after `design/ui/mockups/_src/common.css` and the hub
-//! UI spec: colour tokens, the Barlow fonts and type scale, interaction looks, icons and widgets.
+//! Shared UI kit for the hub screens and the HUD: colour tokens, the Barlow fonts and type scale, interaction looks,
+//! icons and widgets.
+//!
+//! Ink and cel (DIRECTION_LOG 54, `design/ui/ink_cel/`): the kit's look is data (`game/assets/data/ui_theme.ron`,
+//! [`theme`]): paper menus and an ink HUD, a 3 px ink line and a hard drop on every panel, button and card, 6 px
+//! corners, crane yellow as the one call to action. Build notes: `design/ui/ink_cel/BUILD_NOTES.md`.
 //!
 //! Mockup pixel values map 1:1 to `Val::Px`: `UiScale` follows the window, with 1920x1080 as the
 //! reference (the smaller of height / 1080 and width / 1920, so 4:3 and 16:10 windows never clip).
@@ -9,8 +13,10 @@
 
 mod cut;
 mod icons;
+mod ink;
 mod look;
 mod text;
+mod theme;
 mod tokens;
 mod widgets;
 
@@ -19,8 +25,12 @@ pub use cut::*;
 #[allow(unused_imports)]
 pub use icons::*;
 #[allow(unused_imports)]
+pub use ink::*;
+#[allow(unused_imports)]
 pub use look::*;
 pub use text::*;
+#[allow(unused_imports)]
+pub use theme::*;
 pub use tokens::*;
 pub use widgets::*;
 
@@ -35,12 +45,13 @@ pub struct UiKitPlugin;
 
 impl Plugin for UiKitPlugin {
     fn build(&self, app: &mut App) {
+        theme::init();
         app.add_systems(Startup, icons::load_images)
             .add_systems(Update, follow_window_scale)
             // After every system that sets text colours this frame (looks, screens).
             .add_systems(PostUpdate, text::thicken_dark_ink.before(bevy::ui::UiSystems::Prepare));
         look::plugin(app);
-        cut::plugin(app);
+        ink::plugin(app);
         widgets::plugin(app);
     }
 
@@ -73,6 +84,14 @@ pub fn abs(left: Option<f32>, right: Option<f32>, top: Option<f32>, bottom: Opti
         bottom: bottom.map_or(Val::Auto, Val::Px),
         ..default()
     }
+}
+
+/// The looks, the ink boxes and the text weight, without fonts or images (for tests that spawn kit widgets).
+#[cfg(test)]
+pub fn ink_test_plugin(app: &mut App) {
+    look::plugin(app);
+    ink::plugin(app);
+    app.add_systems(PostUpdate, text::thicken_dark_ink.before(bevy::ui::UiSystems::Prepare));
 }
 
 #[cfg(test)]

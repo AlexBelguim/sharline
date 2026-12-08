@@ -1,0 +1,266 @@
+// The ink-and-cel UI theme (design/ui/ink_cel/UI_STYLE.md, DIRECTION_LOG 48 and 54, CANON 10 H answers 61-67).
+//
+// Read by game/crates/val_etf/src/ui_kit/theme.rs at start-up (from this file, so it can be tuned without a rebuild;
+// the copy compiled into the binary is the fallback). Every colour, line, drop, radius and look of the shared kit is
+// here: the kit's widgets (panels, buttons, tabs, segments, chips, cards, keycaps, switches, sliders) take them from
+// this file, and so do most screens through the kit.
+//
+// Colours: "#RRGGBB" (sRGB, opaque), or the name of a palette entry. Sizes are px at 1080p.
+//
+// Rules the tests hold this file to (ui_kit/theme.rs):
+// - every text-on-fill pair below (palette text tokens, every look's text on its fill) is 4.5:1 or better;
+// - crane yellow (crane, crane_hi, crane_deep) is the one call-to-action colour: it shows only on looks marked
+//   `cta: true`, as the text of a selected look (`on.ink`: the active tab, a picked segment) and as the active tab's
+//   rule under the top bar. Nowhere else.
+// - tier IV gold sits well clear of crane yellow (CANON 62).
+(
+    palette: {
+        // ink and paper (surfaces and text)
+        "ink": "#1B1B2F",          // the world's ink line (ink.ron); outlines, drops, text on paper
+        "ink_2": "#272A42",        // HUD slab fill, top bars
+        "ink_3": "#3B3F5C",        // slab lip, empty segments, buttons on ink
+        "ink_4": "#555A7A",        // hover on ink, secondary lines on ink
+        "paper": "#F6F2E8",        // card fill, text on ink
+        "paper_hi": "#FFFCF4",     // hover on paper (one step lighter)
+        "paper_2": "#ECE6D6",      // wells, inset rows, pressed on paper
+        "paper_3": "#DCD4C0",      // paper lip, empty cells, rules
+        "concrete": "#BEBAAE",
+        "asphalt": "#626878",
+        "slate": "#76849C",
+        // sky and sea
+        "sky": "#4284E0",
+        "sky_2": "#6E9FE6",
+        "sky_3": "#9DBFEC",        // the old teal accent's stand-in on ink
+        "sky_4": "#C8DBF2",
+        "sky_text": "#2A5DAE",     // the accent as text on paper
+        "sea": "#2CA8B6",
+        // the call to action
+        "crane": "#FAC02C",
+        "crane_hi": "#FFD45E",
+        "crane_deep": "#E3A512",
+        // accents
+        "coral": "#E86C56",
+        "coral_hi": "#F0846F",
+        "orange": "#EE9834",
+        "teal_paint": "#2C9C90",   // item art only: no longer an accent
+        "warn_text": "#9A520A",    // orange as text on paper
+        // meaning
+        "ally": "#3DDC97",
+        "ally_hi": "#62E6AE",
+        "ally_text": "#0F7350",    // ally names on paper
+        "enemy": "#FF4F5E",
+        "enemy_light": "#FF6B78",  // enemy as text on ink
+        "enemy_text": "#C9303D",   // enemy as text on paper
+        "hp_ok": "#F6F2E8",
+        "hp_dmg": "#F59A3A",
+        "hp_crit": "#FF4F5E",
+        "hp_gone": "#3B3F5C",
+        "heal": "#8EF0C0",
+        // halo tiers (DIRECTION_LOG 5: white, blue, violet, gold; IV moved off crane yellow, CANON 62)
+        "t0": "#3B3F5C",
+        "t1": "#F4F6FA",
+        "t2": "#4DA6FF",
+        "t3": "#B572F5",
+        "t4": "#FFE08A",
+        // loot rarity
+        "r_common": "#AEB4C2",
+        "r_uncommon": "#62BE4B",
+        "r_rare": "#4DA6FF",
+        "r_epic": "#B572F5",
+        "r_legendary": "#FF9A2E",
+        // text
+        "on_paper": "#1B1B2F",
+        "on_paper_mid": "#565B70",
+        "on_paper_low": "#676A7B",
+        "on_ink": "#F6F2E8",
+        "on_ink_body": "#E2DED4",  // body copy on ink (the old TEXT)
+        "on_ink_mid": "#AEB2C6",
+        "on_ink_low": "#7A7F99",   // large or decorative text only (3.6:1)
+    },
+
+    geometry: (
+        line: 3.0,            // panels, buttons, cards
+        line_thin: 2.0,       // chips, cells, keycaps, segments
+        drop: 4.0,            // panels
+        drop_small: 3.0,      // buttons and HUD pieces
+        drop_hero: 6.0,       // a selected card, a tooltip, modals
+        radius: 6.0,          // panels and buttons
+        radius_small: 4.0,    // chips, cells, tab heads
+        lip_paper: 5.0,       // the paper shade band along the bottom inside
+        lip_ink: 3.0,         // the lit band along the top inside an ink slab
+        hover_lift: 1.0,      // hover: lift and one more px of drop
+        hover_drop_add: 1.0,
+        press_sink: 2.0,      // pressed: sink into the drop
+        press_drop: 1.0,
+        on_lift: 2.0,         // a selected card lifts onto its hero drop
+        tab_head_height: 28.0,
+    ),
+
+    // UI OUTLINE (Settings > HUD & ACCESSIBILITY): HEAVY is 4 px lines and deeper drops.
+    outline: (
+        standard: (line_add: 0.0, drop_add: 0.0),
+        heavy: (line_add: 1.0, drop_add: 2.0),
+    ),
+
+    // The two surfaces (CANON 61: paper menus, an ink HUD).
+    surfaces: (
+        paper: (fill: "paper", line: "ink", drop: "ink", lip: "paper_3", text: "on_paper", text_mid: "on_paper_mid", text_low: "on_paper_low"),
+        ink: (fill: "ink_2", line: "ink", drop: "ink", lip: "ink_3", text: "on_ink", text_mid: "on_ink_mid", text_low: "on_ink_low"),
+    ),
+
+    // HUD SURFACES (Settings > HUD & ACCESSIBILITY): SOLID or SEE-THROUGH slabs.
+    hud: (
+        solid_alpha: 1.0,
+        see_through_alpha: 0.85,
+    ),
+
+    // Over the live match (inventory, ESC menu, death recap) and over a menu (a confirm modal). The only
+    // translucent colours left in the kit.
+    scrims: (
+        ink: ("ink", 0.74),
+        modal: ("ink", 0.60),
+    ),
+
+    // The kit's panels (ui_kit::PanelKind). `Auto`: paper, or ink under a HUD (a SurfaceScope).
+    panels: {
+        "base": (surface: Auto, line: 3.0, drop: 4.0),
+        "hi": (surface: Auto, line: 3.0, drop: 4.0),
+        "flyout": (surface: Auto, line: 3.0, drop: 6.0),
+        "popover": (surface: Paper, line: 2.0, drop: 5.0),
+        "result": (surface: Auto, line: 3.0, drop: 4.0),
+        "killer": (surface: Ink, line: 3.0, drop: 4.0, accent: Some((edge: Left, color: "enemy", width: 8.0))),
+        "menu": (surface: Paper, line: 2.0, drop: 4.0),
+        "modal": (surface: Paper, line: 3.0, drop: 6.0, accent: Some((edge: Top, color: "coral", width: 8.0))),
+    },
+
+    // Interaction looks (ui_kit::LookId): fill, line and text per state. `boxed`: the element is an ink box (line,
+    // radius, drop; it lifts on hover and sinks when pressed). `cta`: the screen's one call to action.
+    looks: {
+        "btn": (boxed: true, line: 3.0, radius: 6.0, drop: 3.0,
+            idle: (bg: "paper", border: "ink", ink: "ink"),
+            hover: (bg: "paper_hi", border: "ink", ink: "ink"),
+            pressed: Some((bg: "paper_2", border: "ink", ink: "ink")),
+            on: (bg: "paper_2", border: "ink", ink: "ink"),
+            disabled: Some((bg: "paper_2", border: "on_paper_low", ink: "on_paper_low"))),
+        "btn_primary": (cta: true, boxed: true, line: 3.0, radius: 6.0, drop: 4.0,
+            idle: (bg: "crane", border: "ink", ink: "ink"),
+            hover: (bg: "crane_hi", border: "ink", ink: "ink"),
+            pressed: Some((bg: "crane_deep", border: "ink", ink: "ink")),
+            on: (bg: "crane_deep", border: "ink", ink: "ink"),
+            disabled: Some((bg: "paper_2", border: "on_paper_low", ink: "on_paper_low"))),
+        "btn_danger": (boxed: true, line: 3.0, radius: 6.0, drop: 3.0,
+            idle: (bg: "paper", border: "ink", ink: "enemy_text"),
+            hover: (bg: "coral", border: "ink", ink: "ink"),
+            pressed: Some((bg: "coral", border: "ink", ink: "ink")),
+            on: (bg: "coral", border: "ink", ink: "ink"),
+            disabled: Some((bg: "paper_2", border: "on_paper_low", ink: "on_paper_low"))),
+        "btn_danger_solid": (boxed: true, line: 3.0, radius: 6.0, drop: 3.0,
+            idle: (bg: "coral", border: "ink", ink: "ink"),
+            hover: (bg: "coral_hi", border: "ink", ink: "ink"),
+            pressed: Some((bg: "coral", border: "ink", ink: "ink")),
+            on: (bg: "coral_hi", border: "ink", ink: "ink"),
+            disabled: Some((bg: "paper_2", border: "on_paper_low", ink: "on_paper_low"))),
+        "btn_ally": (boxed: true, line: 3.0, radius: 6.0, drop: 3.0,
+            idle: (bg: "ally", border: "ink", ink: "ink"),
+            hover: (bg: "ally_hi", border: "ink", ink: "ink"),
+            pressed: Some((bg: "ally", border: "ink", ink: "ink")),
+            on: (bg: "ally", border: "ink", ink: "ink"),
+            disabled: Some((bg: "paper_2", border: "on_paper_low", ink: "on_paper_low"))),
+        "btn_ghost": (
+            idle: (bg: "none", border: "none", ink: "on_paper_mid"),
+            hover: (bg: "none", border: "none", ink: "on_paper"),
+            on: (bg: "none", border: "none", ink: "on_paper")),
+        "btn_on_ink": (boxed: true, line: 3.0, radius: 6.0, drop: 3.0,
+            idle: (bg: "ink_3", border: "ink", ink: "on_ink"),
+            hover: (bg: "ink_4", border: "ink", ink: "on_ink"),
+            pressed: Some((bg: "ink_2", border: "ink", ink: "on_ink")),
+            on: (bg: "ink_4", border: "ink", ink: "on_ink")),
+        // Selectable tiles (slot, mag, core and mode tiles): a selected tile turns ink with yellow text.
+        "tile": (boxed: true, line: 3.0, radius: 6.0, drop: 3.0, on_drop: Some(5.0),
+            idle: (bg: "paper", border: "ink", ink: "ink"),
+            hover: (bg: "paper_hi", border: "ink", ink: "ink"),
+            on: (bg: "ink_2", border: "ink", ink: "crane"),
+            disabled: Some((bg: "paper_2", border: "on_paper_low", ink: "on_paper_low"))),
+        // Segments: joined cells; the picked one is ink with yellow text.
+        "seg": (boxed: true, line: 2.0, radius: 4.0, drop: 0.0,
+            idle: (bg: "paper", border: "ink", ink: "on_paper_mid"),
+            hover: (bg: "paper_2", border: "ink", ink: "ink"),
+            on: (bg: "ink", border: "ink", ink: "crane"),
+            disabled: Some((bg: "paper_2", border: "paper_3", ink: "on_paper_low"))),
+        "toggle": (
+            idle: (bg: "none", border: "none", ink: "on_paper_mid"),
+            hover: (bg: "paper_2", border: "none", ink: "ink"),
+            on: (bg: "ink", border: "ink", ink: "crane")),
+        "chip": (boxed: true, line: 2.0, radius: 4.0, drop: 0.0,
+            idle: (bg: "paper", border: "ink", ink: "on_paper_mid"),
+            hover: (bg: "paper_2", border: "ink", ink: "ink"),
+            on: (bg: "ink", border: "ink", ink: "crane")),
+        "list_row": (boxed: true, line: 2.0, radius: 4.0, drop: 0.0,
+            idle: (bg: "paper", border: "paper_3", ink: "ink"),
+            hover: (bg: "paper_2", border: "paper_3", ink: "ink"),
+            on: (bg: "paper_2", border: "ink", ink: "ink")),
+        // Map, mode and frame cards: a picked card lifts onto its hero drop.
+        "card": (boxed: true, line: 3.0, radius: 6.0, drop: 4.0, on_drop: Some(7.0),
+            idle: (bg: "paper", border: "ink", ink: "ink"),
+            hover: (bg: "paper_hi", border: "ink", ink: "ink"),
+            on: (bg: "paper", border: "ink", ink: "ink")),
+        // Text-only rows (nav, text tabs). Drawn for ink; on paper the text-on-paper map darkens them.
+        "nav": (
+            idle: (bg: "none", border: "none", ink: "on_ink_mid"),
+            hover: (bg: "none", border: "none", ink: "on_ink"),
+            on: (bg: "none", border: "none", ink: "on_ink")),
+        "nav_quit": (
+            idle: (bg: "none", border: "none", ink: "on_ink_mid"),
+            hover: (bg: "none", border: "none", ink: "on_ink"),
+            on: (bg: "none", border: "none", ink: "on_ink")),
+        "nav_danger": (
+            idle: (bg: "none", border: "none", ink: "enemy_light"),
+            hover: (bg: "none", border: "none", ink: "enemy_light"),
+            on: (bg: "none", border: "none", ink: "enemy_light")),
+    },
+
+    // Text, fills and lines drawn for the old dark screens, when they sit on paper: the kit re-inks them so nothing
+    // pale is left on cream (UI_STYLE 1.6's transitional remap). Greys go by how light they are; colours by name.
+    on_paper: (
+        light_luma: 0.80,       // a grey at least this light becomes `text`
+        mid_luma: 0.60,         // ... at least this light: `text_mid`
+        low_luma: 0.35,         // ... at least this light: `text_low` (darker greys already read on paper)
+        grey_spread: 0.14,      // a colour whose channels differ by less than this is a grey
+        text: "on_paper",
+        text_mid: "on_paper_mid",
+        text_low: "on_paper_low",
+        colours: [
+            ("ally", "ally_text"),
+            ("ally_hi", "ally_text"),
+            ("enemy", "enemy_text"),
+            ("enemy_light", "enemy_text"),
+            ("sky_3", "sky_text"),
+            ("sky_4", "sky_text"),
+            ("hp_dmg", "warn_text"),
+            ("orange", "warn_text"),
+            ("heal", "ally_text"),
+            ("t1", "on_paper"),
+        ],
+        faint_fill: "paper_2",   // a faint white or dark fill (alpha under .5) becomes a well
+        faint_line: "paper_3",   // a faint white line becomes a paper rule
+        pale_line: "ink",        // a solid near-white line (the old selected outline) becomes ink
+    ),
+
+    // Menu pages: a flat sky in four steps (hard stops, top to bottom), an ink top bar with the active tab's rule.
+    page: (
+        bands: [("sky", 0.0), ("sky_2", 38.0), ("sky_3", 64.0), ("sky_4", 84.0)],
+        top_bar: "ink_2",
+        top_rule: "crane",
+        top_rule_width: 5.0,
+        bottom_bar: "paper",
+    ),
+
+    // Keycaps: a paper key with an ink line and a drop under it.
+    keycap: (fill: "paper", line: "ink", ink: "ink", drop: 2.0),
+
+    // The switch: on is ally, off is paper_3; the knob is paper with an ink line.
+    switch: (on: "ally", off: "paper_3", knob: "paper", line: "ink"),
+
+    // Sliders: a sky fill on a paper well.
+    slider: (track: "paper_2", fill: "sky", line: "ink"),
+)

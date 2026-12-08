@@ -16,6 +16,7 @@ use crate::throwable::ThrowKind;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 
+pub mod extender;
 pub mod gear;
 pub mod loose;
 pub mod raid;

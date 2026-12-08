@@ -279,6 +279,18 @@ pub struct TracerFeel {
     pub core: Ribbon,
     pub glow: Ribbon,
     pub smoke: Smoke,
+    /// The energy beam's pulses (the LF-3 Lanternfish, design/systems/NEW_GUNS.md).
+    pub beam: BeamFeel,
+}
+
+/// An energy beam's pulse (`ShotSignature::beam`): the whole length from muzzle to hit shows at once and fades out
+/// over `life_s`, a little longer than the gap between pulses, so a held trigger reads as one steady beam. No smoke.
+/// Where it lands it throws the impact system's beam sparks (`impacts.ron` `debris.beam`).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct BeamFeel {
+    pub life_s: f32,
+    pub core: Ribbon,
+    pub glow: Ribbon,
 }
 
 /// The LASER's beam and dot (`render::laser_fx`).

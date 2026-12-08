@@ -1,0 +1,135 @@
+// RIMEWELL (MAP_ID rimewell): the ice research station on the ice moon. design/maps/ice_station/MAP.md;
+// DIRECTION_LOG 52 (the name, rime glass, turrets that wake on station power and shoot everyone; no chill, no slower
+// open-sky extracts in a storm, no visible drop-pod trails). Read by vetf_sim::maps::new_maps::rimewell::data.
+// Design frame: x east, y north, z up, metres; origin at the map's south-west corner. Yaws are design degrees
+// (0 = facing east, counter-clockwise seen from above).
+(
+    // The raid's length (s): the whiteout tests check two or three storms fit in it.
+    raid_s: 1500,
+
+    // 7.1 The whiteout: a schedule drawn from the raid seed, the same for every player in a raid. Every length is
+    // whole seconds, drawn uniformly from (low, high).
+    whiteout: (
+        first_clear_s: (360, 480),
+        clear_s: (300, 420),
+        // The last part of CLEAR: the met mast's siren and WHITEOUT IN 60.
+        warning_s: 60,
+        build_up_s: 40,
+        whiteout_s: (75, 105),
+        clearing_s: 30,
+        // How far anyone sees: clear weather (the fog's far end), the full storm (fully opaque here), and where the
+        // storm's fog starts.
+        clear_visibility_m: 650.0,
+        storm_visibility_m: 35.0,
+        storm_fog_start_m: 8.0,
+        // The storm's fog: a bright, warm white (linear-ish factors), never grey.
+        fog_color: (0.96, 0.97, 1.0),
+        // Storm lamps, headlights, beacons and the extracts glow through to here; muzzle flashes to here.
+        glow_through_m: 90.0,
+        muzzle_glow_m: 80.0,
+        // Footstep noise radii in the storm (BUILD-UP scales toward it).
+        footstep_noise_mult: 0.6,
+        // DIRECTION_LOG 52 dropped slower open-sky extracts in a storm: 1.0 keeps the switch, off.
+        extract_time_mult: 1.0,
+        // Fog cheats: in BUILD-UP and WHITEOUT the host stops sending an enemy further than visibility + this,
+        // unless they fired within muzzle_glow_m in the last shot_reveal_s seconds.
+        net_cull_margin_m: 20.0,
+        shot_reveal_s: 2.0,
+        // Survey drones land and switch off in a whiteout.
+        drones_grounded: true,
+    ),
+
+    // 7.4 Station power: the breaker in the Power Plant's switch room. OFF or FULL; the raid starts OFF.
+    power: (
+        start: Off,
+        hold_s: 2.0,
+        cooldown_s: 45.0,
+        // FULL only after the generators spin up; X4 opens after a warm-up from then. Back to OFF is at once.
+        spin_up_s: 10.0,
+        x4_warm_up_s: 60.0,
+        horn_radius_m: 150.0,
+    ),
+
+    // The station turrets (PICKET): asleep until FULL power, then they shoot every frame and robot in their arc
+    // that is not station property (DIRECTION_LOG 52: everyone, you too).
+    turret: (arc_deg: 90.0, range_m: 40.0),
+
+    // 7.6 Thin ice over the leads: slush you wade out of, never lethal (DIRECTION_LOG 52 / CANON 52).
+    thin_ice: (
+        panel_m: 5.0,
+        break_radius_m: 3.0,
+        new_ice_break_radius_m: 5.0,
+        slush_depth_m: 1.2,
+        slush_speed_mps: 2.4,
+        refreeze_s: 120.0,
+        new_ice_s: 120.0,
+    ),
+
+    // What the extraction code reads later (MAP.md sections 8-11). Heights are the ground or deck the point stands on.
+    features: (
+        // 9. Drop-pod zones: Sea (S1-S3) and Land (S4-S6). The TDM / FFA spawns stand in them too.
+        insertion: [
+            (id: "S1", name: "Sea Ice West", side: Sea, rect: (5.0, 660.0, 25.0, 745.0), z: 0.0),
+            (id: "S2", name: "Sea Ice North", side: Sea, rect: (500.0, 775.0, 600.0, 795.0), z: 0.0),
+            (id: "S3", name: "Sea Ice East", side: Sea, rect: (880.0, 760.0, 950.0, 790.0), z: 0.0),
+            (id: "S4", name: "Ridge West", side: Land, rect: (40.0, 104.0, 140.0, 120.0), z: 12.0),
+            (id: "S5", name: "Ridge East", side: Land, rect: (700.0, 30.0, 790.0, 46.0), z: 30.0),
+            (id: "S6", name: "East Plain", side: Land, rect: (935.0, 330.0, 955.0, 470.0), z: 12.0),
+        ],
+        // 8. Extracts (beam stations, DIRECTION_LOG 43), standing radius 10 m.
+        extracts: [
+            (id: "X1", name: "Saddle Beacon", at: (300.0, 46.0, 22.0), radius_m: 10.0, kind: Always, for_side: Some(Sea)),
+            (id: "X2", name: "Ship's Mast", at: (342.0, 700.0, 9.0), radius_m: 6.0, kind: Always, for_side: Some(Land)),
+            (id: "X3", name: "Drill Floor", at: (472.0, 430.0, 16.0), radius_m: 8.0, kind: AfterCorePull, for_side: None),
+            (id: "X4", name: "Radar Dome", at: (585.0, 152.0, 32.0), radius_m: 8.0, kind: StationPower, for_side: None),
+            (id: "X5", name: "Sea Cave Relay", at: (568.0, 618.0, 0.0), radius_m: 8.0, kind: RelayFuse, for_side: None),
+        ],
+        // 10. KELVIN, the drill's maintenance walker (TRESTLE): spawn spots and the pad loop it walks.
+        boss: (
+            name: "KELVIN",
+            chance: 0.35,
+            spawns: [(at: (486.0, 420.0, 16.0), weight: 1.0)],
+            patrol: [(426.0, 380.0, 12.0), (580.0, 380.0, 12.0), (580.0, 462.0, 12.0), (426.0, 462.0, 12.0)],
+            leash: (420.0, 368.0, 585.0, 472.0),
+        ),
+        // 10. Machine groups: where each roams (CANON: HOUND, LOOKOUT).
+        machines: [
+            (kind: "hound", name: "plough dogs", count: 2, groups: 2, zone: (620.0, 200.0, 760.0, 590.0)),
+            (kind: "hound", name: "plough dogs (skiway)", count: 2, groups: 1, zone: (760.0, 140.0, 900.0, 590.0)),
+            (kind: "lookout", name: "survey drones", count: 1, groups: 1, zone: (30.0, 390.0, 235.0, 600.0)),
+            (kind: "lookout", name: "survey drones", count: 1, groups: 1, zone: (200.0, 640.0, 420.0, 790.0)),
+            (kind: "lookout", name: "survey drones", count: 1, groups: 1, zone: (620.0, 640.0, 950.0, 790.0)),
+        ],
+        // 10. The station turrets (PICKET): where each stands and the way its 90 degree arc faces.
+        turrets: [
+            (id: "T_stilts", at: (377.0, 552.0, 15.5), yaw_deg: 180.0),
+            (id: "T_drill_n", at: (472.0, 456.0, 12.0), yaw_deg: 90.0),
+            (id: "T_drill_s", at: (485.0, 386.0, 12.0), yaw_deg: 270.0),
+            (id: "T_hangar", at: (850.0, 285.0, 12.2), yaw_deg: 180.0),
+            (id: "T_barn_n", at: (604.0, 346.0, 12.2), yaw_deg: 90.0),
+        ],
+        // Container and loose-loot spots live in game/assets/maps/rimewell/loot.ron (design/systems/LOOT_SPAWNS.md).
+    ),
+    // The fill pass (BUILD_NOTES.md): cover on the main routes and furniture in the big halls, in the builder's
+    // blockout fields (design/systems/BUILDER_MODE.md): position is the bottom face's middle (design frame, z its
+    // bottom), dimensions_m [x, y, z]. RIMEWELL takes box and wall in quarter turns; the paint picks the drawing:
+    // white a snow drift, grey a rock, sheet an ice block, wood crates, metal a rack, dark a workbench, any other
+    // furniture. Drifts, rocks and ice reach a metre under their bottom (never floating on the swell).
+    fill: [
+        // ---- the drill house's hall (floor 16): crates, a pipe rack, a bench, lockers
+        (id: "fill_drill_rack", shape: "box", position: [470.0, 430.0, 16.0], dimensions_m: [12.0, 1.2, 1.4], paint: "metal"),
+        (id: "fill_drill_crates_1", shape: "box", position: [505.0, 420.0, 16.0], dimensions_m: [2.4, 2.4, 1.6], paint: "wood"),
+        (id: "fill_drill_crates_2", shape: "box", position: [462.0, 440.0, 16.0], dimensions_m: [2.4, 2.4, 1.2], paint: "wood"),
+        (id: "fill_drill_crates_3", shape: "box", position: [476.0, 410.0, 16.0], dimensions_m: [3.0, 2.0, 1.6], paint: "wood"),
+        (id: "fill_drill_crates_4", shape: "box", position: [500.0, 408.0, 16.0], dimensions_m: [2.0, 2.0, 1.2], paint: "wood"),
+        (id: "fill_drill_bench", shape: "box", position: [470.0, 396.0, 16.0], dimensions_m: [4.0, 1.0, 0.95], paint: "dark"),
+        (id: "fill_drill_shelves", shape: "box", position: [451.0, 440.0, 16.0], dimensions_m: [1.0, 6.0, 2.2], paint: "metal"),
+        (id: "fill_drill_lockers", shape: "box", position: [515.0, 446.0, 16.0], dimensions_m: [1.0, 3.0, 2.0], paint: "sage"),
+        // ---- the ship's hold (floor 1): crate stacks
+        (id: "fill_hold_crates_1", shape: "box", position: [310.0, 694.0, 1.0], dimensions_m: [3.0, 2.4, 1.8], paint: "wood"),
+        (id: "fill_hold_crates_2", shape: "box", position: [322.0, 700.0, 1.0], dimensions_m: [2.4, 2.4, 1.4], paint: "wood"),
+        (id: "fill_hold_crates_3", shape: "box", position: [338.0, 704.0, 1.0], dimensions_m: [3.0, 2.0, 1.6], paint: "wood"),
+        // ---- the Power Plant's hall: a crate stack
+        (id: "fill_pp_crates", shape: "box", position: [257.0, 324.0, 12.2], dimensions_m: [2.4, 2.0, 1.4], paint: "wood"),
+    ],
+)

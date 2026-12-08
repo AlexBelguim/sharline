@@ -1,0 +1,189 @@
+/* ==========================================================================
+   SHARD/LINE UI, "ink and cel" (DIRECTION_LOG 46-49): tokens and components for the mockups.
+   Reference canvas 1920 x 1080; every px is a 1080p px (Val::Px with the kit's UiScale).
+   The tokens mirror design/ui/ink_cel/UI_STYLE.md; the colours come from Harbour Yard's paints
+   (game/crates/val_etf/src/harbour/mod.rs) and the ink line of game/assets/data/ink.ron.
+   ========================================================================== */
+@font-face{font-family:'Barlow';src:url('../../../../game/assets/fonts/Barlow-Regular.ttf');font-weight:400}
+@font-face{font-family:'Barlow';src:url('../../../../game/assets/fonts/Barlow-Medium.ttf');font-weight:500}
+@font-face{font-family:'Barlow';src:url('../../../../game/assets/fonts/Barlow-SemiBold.ttf');font-weight:600}
+@font-face{font-family:'Barlow';src:url('../../../../game/assets/fonts/Barlow-Bold.ttf');font-weight:700}
+@font-face{font-family:'Barlow Condensed';src:url('../../../../game/assets/fonts/BarlowCondensed-Medium.ttf');font-weight:500}
+@font-face{font-family:'Barlow Condensed';src:url('../../../../game/assets/fonts/BarlowCondensed-SemiBold.ttf');font-weight:600}
+@font-face{font-family:'Barlow Condensed';src:url('../../../../game/assets/fonts/BarlowCondensed-Bold.ttf');font-weight:700}
+
+:root{
+  /* ink: the outline colour of the world (ink.ron 0.010,0.010,0.028 linear = #1B1B2F) and the dark UI */
+  --ink:#1B1B2F; --ink-2:#272A42; --ink-3:#3B3F5C; --ink-4:#555A7A;
+  /* paper: the light UI (harbour Render / LineWhite / cream box / apron) */
+  --paper:#F6F2E8; --paper-2:#ECE6D6; --paper-3:#DCD4C0; --concrete:#BEBAAE; --asphalt:#626878; --slate:#76849C;
+  /* sky and sea (harbour sky zenith steps, Water, Shoal) */
+  --sky:#4284E0; --sky-2:#6E9FE6; --sky-3:#9DBFEC; --sky-4:#C8DBF2; --sea:#2CA8B6; --shoal:#78CEC4;
+  /* accents (CraneYellow, SignTeal, SignCoral, box colours) */
+  --crane:#FAC02C; --crane-hi:#FFD45E; --crane-deep:#E3A512;
+  --teal:#2C9C90; --coral:#E86C56; --orange:#EE9834; --red:#CE523E; --blue:#386CB0; --green:#689C4A; --cream:#E8E2D2;
+  /* people: brighter than any map paint, so players and their UI pop */
+  --ally:#3DDC97; --enemy:#FF4F5E;
+  /* health */
+  --hp-ok:#F6F2E8; --hp-dmg:#F59A3A; --hp-crit:#FF4F5E; --hp-dead:#3B3F5C; --heal:#8EF0C0;
+  /* halo tiers (DIRECTION_LOG 5: T1 white, T2 blue, T3 violet, T4 gold); t0 = an empty socket */
+  --t0:#3B3F5C; --t1:#F4F6FA; --t2:#4DA6FF; --t3:#B572F5; --t4:#FFCE50;
+  /* loot rarity */
+  --r-common:#AEB4C2; --r-uncommon:#62BE4B; --r-rare:#4DA6FF; --r-epic:#B572F5; --r-legend:#FF9A2E;
+  /* text */
+  --on-ink:#F6F2E8; --on-ink-mid:#AEB2C6; --on-ink-low:#7A7F99;
+  --on-paper:#1B1B2F; --on-paper-mid:#565B70; --on-paper-low:#676A7B;
+  /* geometry */
+  --line:3px; --line-s:2px; --drop:4px; --rad:6px; --rad-s:4px;
+  --fd:'Barlow Condensed','Arial Narrow',sans-serif;
+  --fb:'Barlow','Segoe UI',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--sky)}
+body{font-family:var(--fb);color:var(--on-paper);-webkit-font-smoothing:antialiased}
+.screen{width:1920px;height:1080px;position:relative;overflow:hidden}
+.abs{position:absolute}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.row{display:flex;align-items:center}
+.col{display:flex;flex-direction:column}
+.grow{flex:1}
+.num{font-family:var(--fd);font-variant-numeric:tabular-nums}
+svg.i{width:24px;height:24px;flex:none;display:block}
+
+/* ---- type ---- */
+.d{font-family:var(--fd);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.h1{font-family:var(--fd);font-weight:700;font-size:44px;letter-spacing:.06em;text-transform:uppercase;line-height:1}
+.h2{font-family:var(--fd);font-weight:700;font-size:26px;letter-spacing:.08em;text-transform:uppercase;line-height:1}
+.h3{font-family:var(--fd);font-weight:700;font-size:20px;letter-spacing:.1em;text-transform:uppercase;line-height:1}
+.lbl{font-family:var(--fd);font-weight:600;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--on-paper-mid)}
+.micro{font-family:var(--fd);font-weight:600;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--on-paper-low)}
+.body{font-size:15px;line-height:1.45;color:var(--on-paper-mid)}
+.on-ink .lbl,.slab .lbl{color:var(--on-ink-mid)} .on-ink .micro,.slab .micro{color:var(--on-ink-low)}
+.on-ink .body,.slab .body{color:var(--on-ink-mid)}
+/* text that sits on the scene: a hard ink drop (Bevy TextShadow) */
+.drop{text-shadow:2px 2px 0 var(--ink)}
+/* inked display type (logo, stamps: baked as images in game) */
+.inked{color:var(--paper);text-shadow:
+  -3px -3px 0 var(--ink),3px -3px 0 var(--ink),-3px 3px 0 var(--ink),3px 3px 0 var(--ink),
+  0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink),6px 6px 0 var(--ink)}
+
+/* ---- surfaces ---- */
+/* paper card: the menus' surface */
+.card{background:var(--paper);border:var(--line) solid var(--ink);border-radius:var(--rad);
+  box-shadow:var(--drop) var(--drop) 0 var(--ink), inset 0 -5px 0 var(--paper-3);color:var(--on-paper)}
+/* ink slab: the HUD's and the overlays' surface */
+.slab{background:var(--ink-2);border:var(--line) solid var(--ink);border-radius:var(--rad);
+  box-shadow:var(--drop) var(--drop) 0 var(--ink), inset 0 3px 0 var(--ink-3);color:var(--on-ink)}
+.slab.flat,.card.flat{box-shadow:none}
+.slab.lip-none{box-shadow:var(--drop) var(--drop) 0 var(--ink)}
+/* a title tab that sits on a card's top edge */
+.tabhead{position:absolute;top:-19px;left:18px;height:34px;padding:0 14px;display:flex;align-items:center;gap:8px;
+  background:var(--ink);color:var(--paper);border-radius:var(--rad-s);font-family:var(--fd);font-weight:700;
+  font-size:17px;letter-spacing:.14em;text-transform:uppercase}
+.tabhead.y{background:var(--crane);color:var(--ink);border:var(--line) solid var(--ink)}
+.well{background:var(--paper-2);border:var(--line-s) solid var(--ink);border-radius:var(--rad-s)}
+.slab .well,.on-ink .well{background:var(--ink);border-color:var(--ink)}
+.rule{height:3px;background:var(--ink);border-radius:2px}
+.rule.dash{background:repeating-linear-gradient(90deg,var(--ink) 0 10px,transparent 10px 16px);height:2px}
+/* sky backdrop with flat steps, like the harbour sky shader */
+.sky{background:linear-gradient(180deg,var(--sky) 0 22%,var(--sky-2) 22% 44%,var(--sky-3) 44% 66%,var(--sky-4) 66% 100%)}
+.hatch{background:repeating-linear-gradient(135deg,var(--paper-3) 0 6px,var(--paper-2) 6px 12px)}
+.halftone{background-image:radial-gradient(var(--ink) 1.2px,transparent 1.6px);background-size:9px 9px}
+
+/* ---- buttons ---- */
+.btn{height:50px;padding:0 26px;display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  font-family:var(--fd);font-weight:700;font-size:21px;letter-spacing:.1em;text-transform:uppercase;
+  background:var(--paper);color:var(--ink);border:var(--line) solid var(--ink);border-radius:var(--rad);
+  box-shadow:3px 3px 0 var(--ink);white-space:nowrap}
+.btn.s{height:38px;padding:0 16px;font-size:16px}
+.btn.l{height:64px;padding:0 34px;font-size:28px;box-shadow:5px 5px 0 var(--ink)}
+.btn.primary{background:var(--crane)}
+.btn.danger{background:var(--coral)}
+.btn.ink{background:var(--ink-3);color:var(--paper)}
+.btn.ghost{background:transparent;box-shadow:none;border-color:var(--ink)}
+.on-ink .btn.ghost{border-color:var(--ink-4);color:var(--paper)}
+.btn.hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink);background:#fff}
+.btn.primary.hover{background:var(--crane-hi)}
+.btn.pressed{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.primary.pressed{background:var(--crane-deep)}
+.btn.disabled{background:repeating-linear-gradient(135deg,var(--paper-3) 0 6px,var(--paper-2) 6px 12px);
+  color:var(--on-paper-low);border-color:var(--on-paper-low);box-shadow:none}
+/* gamepad / keyboard focus: an inked crane ring (Bevy: two solid BoxShadow spreads) */
+.focus{box-shadow:3px 3px 0 var(--ink),0 0 0 4px var(--crane),0 0 0 7px var(--ink) !important}
+.key{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 7px;
+  background:var(--paper);color:var(--ink);border:var(--line-s) solid var(--ink);border-radius:var(--rad-s);
+  box-shadow:0 3px 0 var(--ink);font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.04em}
+.key.y{background:var(--crane)}
+.btn .key{height:26px;min-width:26px;box-shadow:0 2px 0 var(--ink)}
+
+/* ---- tabs and segments ---- */
+.tabs{display:flex;gap:6px;align-items:flex-end}
+.tab{height:46px;padding:0 20px;display:flex;align-items:center;gap:8px;font-family:var(--fd);font-weight:700;font-size:20px;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--on-ink-mid);border-radius:var(--rad) var(--rad) 0 0}
+.tab.hover{color:var(--paper);background:var(--ink-3)}
+.tab.on{background:var(--crane);color:var(--ink);border:var(--line) solid var(--ink);border-bottom:none;height:52px}
+.seg{display:inline-flex;border:var(--line) solid var(--ink);border-radius:var(--rad);overflow:hidden;background:var(--paper);box-shadow:3px 3px 0 var(--ink)}
+.seg>div{height:38px;padding:0 16px;display:flex;align-items:center;font-family:var(--fd);font-weight:700;font-size:16px;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--on-paper-mid);border-right:var(--line-s) solid var(--ink)}
+.seg>div:last-child{border-right:none}
+.seg>div.on{background:var(--ink);color:var(--crane)}
+.seg>div.dis{color:var(--on-paper-low);background:repeating-linear-gradient(135deg,var(--paper-3) 0 5px,var(--paper-2) 5px 10px)}
+.switch{width:62px;height:34px;border:var(--line) solid var(--ink);border-radius:17px;background:var(--paper-3);position:relative;box-shadow:2px 2px 0 var(--ink)}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--paper);border:var(--line-s) solid var(--ink)}
+.switch.on{background:var(--ally)} .switch.on::after{left:31px}
+.slider{position:relative;height:34px;display:flex;align-items:center}
+.slider .track{height:12px;flex:1;border:var(--line-s) solid var(--ink);border-radius:6px;background:var(--paper-2);overflow:hidden}
+.slider .fill{height:100%;background:var(--sky)}
+.slider .knob{position:absolute;top:3px;width:18px;height:28px;border:var(--line) solid var(--ink);border-radius:5px;background:var(--crane);box-shadow:2px 2px 0 var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border:var(--line-s) solid var(--ink);border-radius:var(--rad-s);
+  background:var(--paper);font-family:var(--fd);font-weight:700;font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.chip.ink{background:var(--ink);color:var(--paper)}
+.chip.y{background:var(--crane)} .chip.mint{background:var(--ally)} .chip.coral{background:var(--coral)} .chip.sky{background:var(--sky);color:var(--paper)}
+
+/* ---- tooltip ---- */
+.tip{position:absolute;width:340px;background:var(--paper);border:var(--line) solid var(--ink);border-radius:var(--rad);
+  box-shadow:5px 5px 0 var(--ink);padding:14px 16px 14px}
+.tip::before{content:'';position:absolute;left:-13px;top:24px;width:0;height:0;border:10px solid transparent;border-right-color:var(--ink);border-left:0}
+.tip .band{margin:-14px -16px 12px;padding:10px 16px;border-bottom:var(--line) solid var(--ink);border-radius:3px 3px 0 0}
+
+/* ---- item cards (inventory cells) ---- */
+.grid{display:grid;gap:4px}
+.cell{width:64px;height:64px;background:var(--ink);border-radius:3px;box-shadow:inset 0 0 0 1px var(--ink-3)}
+.item{position:relative;border:var(--line-s) solid var(--ink);border-radius:var(--rad-s);background:var(--paper);overflow:hidden;
+  display:flex;align-items:center;justify-content:center}
+.item svg{width:70%;height:70%}
+.item .rb{position:absolute;left:0;right:0;bottom:0;height:7px;border-top:var(--line-s) solid var(--ink)}
+.item .rc{position:absolute;right:0;top:0;width:0;height:0;border-style:solid;border-width:0 16px 16px 0}
+.item .q{position:absolute;left:5px;top:3px;font-family:var(--fd);font-weight:700;font-size:13px;letter-spacing:.04em;color:var(--ink)}
+.item .nm{position:absolute;left:5px;bottom:9px;font-family:var(--fd);font-weight:700;font-size:11px;letter-spacing:.08em;color:var(--ink);text-transform:uppercase}
+.r-common .rb{background:var(--r-common)} .r-common .rc{border-color:transparent var(--r-common) transparent transparent}
+.r-uncommon .rb{background:var(--r-uncommon)} .r-uncommon .rc{border-color:transparent var(--r-uncommon) transparent transparent}
+.r-rare .rb{background:var(--r-rare)} .r-rare .rc{border-color:transparent var(--r-rare) transparent transparent}
+.r-epic .rb{background:var(--r-epic)} .r-epic .rc{border-color:transparent var(--r-epic) transparent transparent}
+.r-legend .rb{background:var(--r-legend)} .r-legend .rc{border-color:transparent var(--r-legend) transparent transparent}
+.r-legend{background:#FFF3DF} .r-epic{background:#F4ECFD} .r-rare{background:#EAF3FF} .r-uncommon{background:#EEF7E8}
+.item.unsearched{background:repeating-linear-gradient(135deg,var(--ink-2) 0 6px,var(--ink-3) 6px 12px);border-color:var(--ink)}
+.item.unsearched::after{content:'?';font-family:var(--fd);font-weight:700;font-size:26px;color:var(--on-ink-low)}
+
+/* ---- per-zone vitals ---- */
+.zone{display:grid;grid-template-columns:62px 1fr;align-items:center;column-gap:10px}
+.zone .zn{font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.14em;color:var(--on-ink-mid)}
+.segs{display:flex;gap:3px}
+.segs i{display:block;height:14px;flex:1;background:var(--hp-ok);border:2px solid var(--ink);border-radius:2px}
+.segs i.dmg{background:var(--hp-dmg)} .segs i.crit{background:var(--hp-crit)} .segs i.gone{background:var(--ink-3);border-color:var(--ink)}
+.segs i.heal{background:var(--heal)}
+.shield{display:flex;gap:3px;margin-bottom:3px}
+.shield i{display:block;height:7px;flex:1;border:2px solid var(--ink);border-radius:2px;background:var(--t0)}
+.tier{display:inline-flex;align-items:center;justify-content:center;width:26px;height:20px;border:2px solid var(--ink);border-radius:3px;
+  font-family:var(--fd);font-weight:700;font-size:13px;color:var(--ink)}
+
+/* ---- markers ---- */
+.diamond{width:22px;height:22px;transform:rotate(45deg);border:var(--line) solid var(--ink);background:var(--crane);box-shadow:2px 2px 0 var(--ink)}
+.pin{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pin .tagline{display:flex;align-items:center;gap:6px;height:26px;padding:0 9px;background:var(--ink);color:var(--paper);border-radius:4px;
+  font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.pin .tagline b{color:var(--crane);font-weight:700}
+
+/* ---- mockup caption ---- */
+.caption{position:absolute;left:16px;bottom:10px;font-family:var(--fd);font-weight:600;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);opacity:.7}
+.caption.light{color:var(--paper)}

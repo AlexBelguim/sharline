@@ -1,0 +1,35 @@
+// HARBOUR YARD's trucks (DIRECTION_LOG 54): they drive in under the yellow crane, which loads and unloads them.
+// Read by vetf_sim::maps::harbour_yard::trucks (embedded: the host and every client build the same loop).
+// Design frame: x east, y north, z up, metres; seconds; metres a second.
+//
+// The lane runs one way: in off the public road through a gate in the south fence at gate_x.0, north up the yard's
+// south-west, east along the south corridor (crane::LANE_Y, between the warehouse and the yard) under the crane,
+// south at gate_x.1 and out onto the road. Each of the crane's truck jobs (crane::ROUND) gets one trip, timed so the
+// truck stands under the crane's stop from margin_s before the spreader starts down until margin_s after it is clear.
+// The tests (vetf_sim maps::harbour_yard::trucks) check that the trucks never meet each other, the yard, the crane's
+// legs or a spawn, and that each stands under the crane while the crane works it.
+(
+    trucks: (
+        cruise_mps: 6.0,
+        // through the corners and reversing (they never reverse here)
+        turn_mps: 3.0,
+        reverse_mps: 2.0,
+        // from standing to cruise (and from cruise to standing) in this long
+        ease_s: 2.0,
+        // the radius every corner of the route is rounded to
+        corner_m: 7.0,
+        // the horn and the amber beacon: this long before a stopped truck moves off
+        warn_s: 2.0,
+        // the rate a trip's drive is worked out at, once (steps a second)
+        sim_hz: 60.0,
+    ),
+    // the public road's eastbound lane (y) and where the trucks join and leave it (x), out of sight of the yard
+    road_y: -8.3,
+    road_x: (-70.0, 175.0),
+    // the gates in the south fence: the way in (west) and the way out (east), mirrored about the yard's axis
+    gate_x: (16.0, 89.0),
+    // a truck stands still under the crane this long before the spreader starts down to it and after it is clear
+    margin_s: 2.0,
+    // the cab colour of each trip, in the order of the crane's truck jobs (traffic.rs's cab colours)
+    cab_colours: [2, 5, 1, 6],
+)

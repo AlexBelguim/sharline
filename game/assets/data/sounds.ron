@@ -90,6 +90,36 @@
             files: ["weapons/bison_tail_1.ogg", "weapons/bison_tail_2.ogg", "weapons/bison_tail_3.ogg"],
             category: Weapons, volume: 0.65, pitch_jitter: 0.03, class: "gunshot",
         ),
+        // New guns (design/systems/NEW_GUNS.md; game/tools/make_new_gun_sounds.py). The WR-8 Walrus: the Bison's H3 shot
+        // and tail played 12 % lower and a little louder (a bigger, slower boom); it works the Bison's pump and shells.
+        "weapons/walrus_shot": (
+            files: ["weapons/walrus_shot_1.ogg", "weapons/walrus_shot_2.ogg", "weapons/walrus_shot_3.ogg"],
+            category: Weapons, volume: 0.7, pitch_jitter: 0.03, class: "gunshot",
+            far: Some((sound: "weapons/walrus_tail", from_m: 45.0, full_m: 130.0)),
+        ),
+        "weapons/walrus_tail": (
+            files: ["weapons/walrus_tail_1.ogg", "weapons/walrus_tail_2.ogg", "weapons/walrus_tail_3.ogg"],
+            category: Weapons, volume: 0.7, pitch_jitter: 0.03, class: "gunshot",
+        ),
+        // The LF-3 Lanternfish (synthesised placeholders until H3 picks): one beam pulse, 20 a second, so held fire runs
+        // together into a buzz; quieter than a gunshot (it is a beam, not a bang) and with a short distant layer.
+        "weapons/lanternfish_shot": (
+            files: ["weapons/lanternfish_shot_1.ogg", "weapons/lanternfish_shot_2.ogg", "weapons/lanternfish_shot_3.ogg"],
+            category: Weapons, volume: 0.32, pitch_jitter: 0.02, class: "gunshot",
+            far: Some((sound: "weapons/lanternfish_tail", from_m: 35.0, full_m: 100.0)),
+        ),
+        "weapons/lanternfish_tail": (
+            files: ["weapons/lanternfish_tail_1.ogg", "weapons/lanternfish_tail_2.ogg", "weapons/lanternfish_tail_3.ogg"],
+            category: Weapons, volume: 0.32, pitch_jitter: 0.02, class: "gunshot",
+        ),
+        // Its overheat (a falling whine over the vents' hiss) and the vent ending (a two-note "ready" chime); heard by
+        // others nearby too, so an overheated beam is a cue to push.
+        "weapons/lanternfish_overheat": (
+            files: ["weapons/lanternfish_overheat.ogg"], category: Weapons, volume: 0.6, class: "reload",
+        ),
+        "weapons/lanternfish_vent": (
+            files: ["weapons/lanternfish_vent.ogg"], category: Weapons, volume: 0.45, class: "reload",
+        ),
         // The Bison's pump (as loud as the Warden's bolt), worked at weapons.ron's pump.delay_s after the shot and
         // over before the next shot can go (sound.rs the_bolt_sound_ends_as_the_gun_can_fire_again). No pitch jitter.
         "weapons/bison_pump": (
@@ -394,6 +424,15 @@
         ),
         // The sidearms (weapon slots round): the art agent's H3 shots (the Mastiff 3 dB(A) over the Mako, the Wren 2.5
         // under) and a suppressed shot per calibre.
+        // New guns: the Walrus works the Bison's pump and shells (no suppressor fits it); the Lanternfish's beam overheats
+        // and vents (weapons.ron `heat`).
+        "wr8_walrus": (
+            shot: "weapons/walrus_shot", pump: Some("weapons/bison_pump"), shell: Some("weapons/bison_shell_insert"),
+        ),
+        "lf3_lanternfish": (
+            shot: "weapons/lanternfish_shot", overheat: Some("weapons/lanternfish_overheat"),
+            vented: Some("weapons/lanternfish_vent"),
+        ),
         "hc50_mastiff": (shot: "weapons/mastiff_shot", suppressed: Some("weapons/supp_50_shot")),
         "fp57_wren": (shot: "weapons/wren_shot", suppressed: Some("weapons/supp_57_shot")),
         // The LAUNCHERS GL-6: the UGL's thump.

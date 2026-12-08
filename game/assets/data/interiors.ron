@@ -852,5 +852,42 @@
                 fog_brightness: 0.8,
             )),
         ),
+        // Harbour Yard's warehouse (vetf_sim maps/harbour_yard.rs `SHED`, design frame, origin 0; the art is
+        // val_etf/src/harbour). It is lit by its ceiling lamps (data/harbour_art.ron `shed_lamps`) and by daylight
+        // through its open roller doors, its doors and windows, and the skylights: the art cuts holes in the roof under
+        // them, so `occlude_sun` is off (the art's own walls and roof cast the sun's shadow) and the sun falls in
+        // patches on the floor.
+        "harbour_yard": (
+            // The whole site's diagonal is about 125 m, so 120 m of shadow keeps the texels finer than the default
+            // 150 m; the wider second cascade at MEDIUM sharpens the crane rail's and the fences' shadows past 10 m.
+            sun_shadows: Some((max_distance_m: (120.0, 120.0, 120.0), first_cascade_far_m: (10.0, 14.0, 10.0))),
+            volumes: [
+                (
+                    name: "warehouse",
+                    min: (28.15, 4.15, 0.0),
+                    max: (76.85, 16.85, 7.0),
+                    blend_m: 3.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "west roller door", min: (27.8, 7.0, 0.0), max: (28.3, 14.0, 4.5)),
+                        (name: "east roller door", min: (76.7, 7.0, 0.0), max: (77.2, 14.0, 4.5)),
+                        (name: "yard door, west", min: (36.0, 16.7, 0.0), max: (39.0, 17.2, 3.0)),
+                        (name: "yard door, middle", min: (51.0, 16.7, 0.0), max: (54.0, 17.2, 3.0)),
+                        (name: "yard door, east", min: (66.0, 16.7, 0.0), max: (69.0, 17.2, 3.0)),
+                        (name: "back door, west", min: (36.0, 3.8, 0.0), max: (39.0, 4.3, 3.0)),
+                        (name: "back door, east", min: (66.0, 3.8, 0.0), max: (69.0, 4.3, 3.0)),
+                    ],
+                    // Warm and dimmer than the yard: the lamps' pools and the sun patches read against it. Tune
+                    // first if the shed reads too dark in play.
+                    ambient: 0.32,
+                    ambient_srgb: Some((1.0, 0.93, 0.84)),
+                    sun: 0.8,
+                    occlude_sun: false,
+                    fog_start_m: 150.0,
+                    fog_end_m: 700.0,
+                    fog_brightness: 0.7,
+                ),
+            ],
+        ),
     },
 )

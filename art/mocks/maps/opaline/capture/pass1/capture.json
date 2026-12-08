@@ -1,0 +1,306 @@
+{
+  "map": "opaline",
+  "source": "--capture-map opaline",
+  "started_at": 1796707378,
+  "finished_at": 1796707389,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:\\git\\val etf\\art/mocks/maps/opaline/capture/pass1",
+  "shots": [
+    {
+      "name": "bird",
+      "file": "bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the whole ship on her reef",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        98.831215,
+        -140.7796,
+        272.4533
+      ],
+      "look_at": [
+        172.0,
+        60.25,
+        17.5
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 50,
+      "secs": 0.8316286
+    },
+    {
+      "name": "bird_starboard",
+      "file": "bird_starboard.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "off her starboard quarter: the low side, the sea up her plating",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        60.0,
+        -90.0,
+        120.0
+      ],
+      "look_at": [
+        180.0,
+        60.0,
+        8.0
+      ],
+      "fov": 60.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8292449
+    },
+    {
+      "name": "lobby_dome",
+      "file": "lobby_dome.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the lobby, looking up the atrium into the Opal Dome, the glass lifts on its edges",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        150.0,
+        52.0,
+        4.1
+      ],
+      "look_at": [
+        158.0,
+        60.0,
+        26.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 30,
+      "secs": 0.8819091
+    },
+    {
+      "name": "theatre",
+      "file": "theatre.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the theatre from the back of the stalls: the stage, its lift and the flats",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        213.0,
+        60.0,
+        7.7
+      ],
+      "look_at": [
+        242.0,
+        60.0,
+        5.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 34,
+      "secs": 0.8114347
+    },
+    {
+      "name": "lido",
+      "file": "lido.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the lido deck forward over the main pool",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        186.0,
+        72.0,
+        27.7
+      ],
+      "look_at": [
+        240.0,
+        52.0,
+        30.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 48,
+      "secs": 0.8244048
+    },
+    {
+      "name": "bridge",
+      "file": "bridge.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the bridge out over the bow and the reef: the horizon leans by the list",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        263.5,
+        55.0,
+        24.3
+      ],
+      "look_at": [
+        320.0,
+        62.0,
+        21.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8371554
+    },
+    {
+      "name": "ecr",
+      "file": "ecr.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the engine control room and the power switchboard",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        130.0,
+        62.0,
+        -1.8
+      ],
+      "look_at": [
+        134.0,
+        75.0,
+        -2.5
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8303768
+    },
+    {
+      "name": "pontoon",
+      "file": "pontoon.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the starboard tender pontoon, looking up her side",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        154.0,
+        36.0,
+        4.1
+      ],
+      "look_at": [
+        170.0,
+        60.0,
+        12.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8293665
+    },
+    {
+      "name": "promenade",
+      "file": "promenade.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the starboard promenade forward, the lifeboats in their davits",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        110.0,
+        43.6,
+        7.7
+      ],
+      "look_at": [
+        200.0,
+        43.6,
+        7.5
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 48,
+      "secs": 0.8189034
+    },
+    {
+      "name": "overboard",
+      "file": "overboard.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "swimming off her starboard side",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        170.0,
+        30.0,
+        0.6
+      ],
+      "look_at": [
+        170.0,
+        60.0,
+        14.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 48,
+      "secs": 0.8154276
+    },
+    {
+      "name": "helipad",
+      "file": "helipad.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the helipad from the forward stair",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        268.0,
+        46.0,
+        14.7
+      ],
+      "look_at": [
+        285.0,
+        62.0,
+        13.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8297529
+    }
+  ],
+  "errors": []
+}

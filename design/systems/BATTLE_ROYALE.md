@@ -34,7 +34,19 @@ loot spots are `br_landfall_loot.ron`. Code: `vetf_sim::royale` (rules, tested),
 
 ## The circle
 
-Six phases, about 14 minutes at Normal (840 s) plus the pick and the drop: about 15 minutes in all.
+Six phases, about 14 minutes at Normal (840 s) plus the pick and the drop: about 15 minutes in all, **for a lobby that
+fills the map**. A smaller lobby plays a smaller, shorter match:
+
+- **The start circle fits the lobby** (`circle.fit`; DIRECTION_LOG 47: a few robots on the whole map hardly meet).
+  Its radius is 140 m times the square root of the robots in the match (bots count), so each robot gets the same
+  ground whatever the lobby: 2 robots 260 m (the least), 8 about 400 m, 16 560 m, 24 about 690 m; from 38 robots on it
+  is the whole map (860 m).
+- It sits around some of the loot, in **a different part of the map each match**, and shows on the pick screen. A
+  pick outside it moves to its edge; whoever picks nothing lands at a random spot inside it; bots land near its loot.
+- **The first phases that would not shrink it for real are left out** (a phase whose radius is 85 % of the start's or
+  more), always keeping the last two. The phases keep their numbers and damage: 8 robots start at phase 2 (about
+  10.5 minutes), 2 robots at phase 3 (about 8). The HUD then starts at "PHASE 2 / 6".
+- `fit: None` puts the whole map back for every lobby.
 
 | Phase | Wait | Shrink | Radius | Outside |
 |---|---|---|---|---|
@@ -74,10 +86,28 @@ Six phases, about 14 minutes at Normal (840 s) plus the pick and the drop: about
   heals' rarity so they never roll Common (gauze, SEALANT), and keep HALO CORE stacks small (mostly 1-2 cores: the
   bigger halos come off other robots). The real odds per pull are listed at the top of
   `loot_boxes.ron`.
+- **MAG EXTENDERS** (DIRECTION_LOG 53; `design/systems/BR_MAG_UPGRADE.md`): with no magazines, the one way to make a
+  gun hold more. Some boxes and ground spots hold one (`battle_royale.ron` `extenders`); it fits onto a gun in the
+  inventory like a part.
 - **Where** (`battle_royale.ron` `loot`, written into `br_landfall_loot.ron` by `make_br_loot`): around each of the
-  map's points of interest by kind (hot zone 41 each, sites 21, small places 10), on floors in and around their
-  buildings; and scattered on roads, in the woods and in the fields. Spots keep 4 m apart. A test checks that every
-  spot still stands on open floor (not in a car, a bale or a fence) whenever the map changes.
+  map's points of interest by kind (hot zone 41 each, sites 21, small places 10), and scattered on roads, in the
+  woods and in the fields. A test checks that every spot still stands on open floor (not in a car, a bale or a
+  fence) whenever the map changes.
+- **Loot lies where someone would have put it** (`loot.placing`; DIRECTION_LOG 47: it was any open floor at random).
+  The generator looks at every floor it finds (the ground, a building's ground floor and its upper floors; never a
+  roof top or the top of a cabinet or a car) and at what stands there:
+  - **Containers stand against something, their back to it**: indoors against a wall first, then upstairs, then
+    outdoors against a wall, a car or a crate; in the open only where a place has nothing else.
+  - **The prized containers** (HIGH-TIER CASE, WEAPON CASE) take the upper floors first, then the rooms: the best
+    loot is the hardest to reach.
+  - **Loose loot** lies under a roof first, then beside something, then in the open.
+  - **The scatter** (road stops, the woods, the fields) stays outdoors, beside something: a car, a shelter, a bale, a
+    trunk.
+  - Spots keep 4 m apart; two under a roof may be 2.2 m apart (rooms are small).
+  - On the map as it is (354 spots): of 162 containers, 86 stand indoors, 19 upstairs, 57 outdoors against
+    something, none in the open; of 192 loose spots, 106 lie under a roof, 83 beside something, 3 in the open. The
+    generator prints this, and per place.
+- **Only the loot a match can reach is laid**: the spots inside the start circle and 40 m past it (below).
 
 ## Bots
 

@@ -1,0 +1,64 @@
+// The builder mode's numbers (design/systems/BUILDER_MODE.md; DIRECTION_LOG 55): the blockout paint palette, the shapes
+// the hotbar offers and their starting sizes, the colours of a proposal's ghosts, and the headless check's rules
+// (`cargo run -p vetf_sim --example builder_check -- <map>`).
+(
+    // A blockout piece's `paint` is one of these names. `color` is sRGB 0..1, `phys` the material bullets meet
+    // (penetration.ron's ids: concrete, brick, wood_thick, metal_heavy, sheet_metal, plastic...).
+    paints: [
+        (name: "grey",     color: (0.62, 0.63, 0.65), roughness: 0.85, phys: "concrete"),
+        (name: "white",    color: (0.90, 0.89, 0.86), roughness: 0.85, phys: "concrete"),
+        (name: "dark",     color: (0.24, 0.25, 0.28), roughness: 0.80, phys: "concrete"),
+        (name: "concrete", color: (0.66, 0.65, 0.61), roughness: 0.90, phys: "concrete"),
+        (name: "brick",    color: (0.66, 0.38, 0.30), roughness: 0.90, phys: "brick"),
+        (name: "wood",     color: (0.62, 0.47, 0.32), roughness: 0.80, phys: "wood_thick"),
+        (name: "metal",    color: (0.42, 0.45, 0.50), roughness: 0.45, phys: "metal_heavy"),
+        (name: "sheet",    color: (0.55, 0.60, 0.62), roughness: 0.50, phys: "sheet_metal"),
+        (name: "sand",     color: (0.80, 0.71, 0.55), roughness: 0.95, phys: "sand"),
+        (name: "sage",     color: (0.57, 0.60, 0.45), roughness: 0.85, phys: "cladding"),
+        (name: "teal",     color: (0.00, 0.62, 0.56), roughness: 0.70, phys: "plastic"),
+        (name: "coral",    color: (0.93, 0.38, 0.32), roughness: 0.70, phys: "plastic"),
+        (name: "accent",   color: (0.95, 0.74, 0.22), roughness: 0.70, phys: "plastic"),
+    ],
+    default_paint: "grey",
+
+    // The hotbar's blockout palette, in this order. dimensions_m: local X width, Y depth, Z height.
+    shapes: [
+        (shape: "box",      dimensions_m: (2.0, 2.0, 1.2)),
+        (shape: "wall",     dimensions_m: (4.0, 0.3, 3.0)),
+        (shape: "ramp",     dimensions_m: (4.0, 2.0, 1.5)),
+        (shape: "stairs",   dimensions_m: (3.0, 1.5, 1.8), steps: 9),
+        (shape: "wedge",    dimensions_m: (3.0, 2.0, 1.2)),
+        (shape: "cylinder", dimensions_m: (1.2, 1.2, 1.8), sides: 12),
+    ],
+
+    // A proposal's ghosts: added green, changed yellow, removed red (RGBA).
+    ghost: (
+        added:   (0.20, 0.95, 0.35, 0.45),
+        changed: (1.00, 0.85, 0.15, 0.45),
+        removed: (1.00, 0.25, 0.20, 0.50),
+        inflate_m: 0.04,
+        marker_m: 0.7,
+    ),
+
+    check: (
+        player_half_m: (0.32, 0.9, 0.32),
+        float_tolerance_m: 0.15,
+        buried_tolerance_m: 0.5,
+        exit_distance_m: 3.0,
+        exit_directions: 8,
+        min_free_exits: 3,
+        exit_lift_m: 0.45,
+        bounds_margin_m: 2.0,
+        // A map whose collision reaches far past its play space (set dressing, a ship) gives its bounds here
+        // (design x0, y0, x1, y1).
+        bounds: {
+            "harbour_yard": (-5.0, -5.0, 110.0, 75.0),
+        },
+        // "error" (the check exits non-zero) or "warning". Not listed: error.
+        severity: {
+            "sunk": "warning",
+            "spawn_unsafe": "warning",
+            "unknown_paint": "error",
+        },
+    ),
+)

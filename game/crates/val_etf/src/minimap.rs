@@ -37,6 +37,13 @@ use vetf_sim::minimap::{MinimapBounds, MinimapData, Pings};
 // The objectives hook: a mode with objectives or zones fills `MinimapObjectives` with `Objective`s.
 #[allow(unused_imports)]
 pub use markers::{MinimapObjectives, Objective};
+/// The match as the markers see it this frame (your place and heading, objectives, extracts): the HUD's compass,
+/// tracker and pins read it too (`hud_pieces`), after [`MinimapSystems`].
+pub(crate) use view::Snap;
+
+/// The minimap's per-frame chain (it builds [`Snap`]).
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) struct MinimapSystems;
 
 pub struct MinimapPlugin;
 
@@ -63,6 +70,7 @@ impl Plugin for MinimapPlugin {
                     view::update_views,
                 )
                     .chain()
+                    .in_set(MinimapSystems)
                     .run_if(in_state(AppState::InGame)),
             );
     }

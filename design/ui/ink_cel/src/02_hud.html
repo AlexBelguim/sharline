@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>02 HUD</title>
+<link rel="stylesheet" href="ink.css">
+<style>
+.bg{background-image:url(img/hud_yard.jpg)}
+/* compass */
+.compass{position:absolute;left:600px;top:22px;width:720px;height:46px;overflow:hidden;padding:0}
+.compass .strip{position:absolute;inset:0}
+.compass .tk{position:absolute;bottom:6px;width:2px;background:var(--on-ink-low)}
+.compass .tk.mj{height:14px;background:var(--paper)} .compass .tk.mn{height:7px}
+.compass .lb{position:absolute;top:5px;transform:translateX(-50%);font-family:var(--fd);font-weight:700;font-size:16px;letter-spacing:.06em;color:var(--on-ink-mid)}
+.compass .lb.c{color:var(--paper);font-size:19px;top:3px}
+.compass .lb.n{color:var(--crane)}
+.hdg{position:absolute;left:931px;top:74px;width:58px;height:28px;background:var(--crane);border:3px solid var(--ink);border-radius:4px;
+  font-family:var(--fd);font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;box-shadow:2px 2px 0 var(--ink)}
+.hdg::before{content:'';position:absolute;top:-12px;left:20px;border:7px solid transparent;border-bottom:7px solid var(--ink);border-top:0}
+.cmk{position:absolute;top:70px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px}
+.cmk .d{font-size:14px;letter-spacing:.08em;color:var(--paper);background:var(--ink);padding:1px 6px;border-radius:3px}
+/* uplink countdown */
+.uplink{position:absolute;left:690px;top:122px;width:540px;height:112px;padding:14px 18px;display:flex;gap:16px;align-items:center}
+.beamring{width:76px;height:76px;border-radius:50%;border:3px solid var(--ink);background:conic-gradient(var(--sky) 0 70%,var(--ink-3) 70% 100%);display:flex;align-items:center;justify-content:center;flex:none}
+.beamring .in{width:52px;height:52px;border-radius:50%;background:var(--ink-2);border:3px solid var(--ink);display:flex;align-items:center;justify-content:center}
+.uplink .big{font-family:var(--fd);font-weight:700;font-size:44px;letter-spacing:.04em;line-height:1;color:var(--paper)}
+.uplink .big b{color:var(--crane)}
+/* minimap */
+.mini{position:absolute;left:28px;top:22px;width:300px;height:300px;padding:0;overflow:hidden}
+.miniinfo{position:absolute;left:28px;top:334px;width:300px;display:flex;justify-content:space-between;align-items:center}
+.squad{position:absolute;left:28px;top:376px;display:flex;flex-direction:column;gap:8px}
+.mate{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px 0 6px;background:var(--ink-2);border:3px solid var(--ink);border-radius:6px;box-shadow:3px 3px 0 var(--ink)}
+.mate .dot{width:20px;height:20px;border-radius:50%;background:var(--ally);border:2px solid var(--ink)}
+.mate .nm{font-family:var(--fd);font-weight:700;font-size:16px;letter-spacing:.08em;color:var(--ally);width:86px}
+.hpmini{width:90px;height:10px;border:2px solid var(--ink);border-radius:3px;background:var(--ink-3);overflow:hidden}
+.hpmini i{display:block;height:100%;background:var(--paper)}
+/* kill feed */
+.feed{position:absolute;right:28px;top:22px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.kf{display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;background:var(--ink-2);border:3px solid var(--ink);border-radius:6px;box-shadow:3px 3px 0 var(--ink);
+  font-family:var(--fd);font-weight:700;font-size:17px;letter-spacing:.06em}
+.kf .a{color:var(--ally)} .kf .e{color:var(--enemy)} .kf .p{color:var(--on-ink-mid)}
+.kf.me{background:var(--paper);} .kf.me .a{color:#14805A} .kf.me .e{color:#C9303D}
+.kf svg.w{width:72px;height:24px;color:var(--paper)} .kf.me svg.w{color:var(--ink)}
+/* objectives */
+.obj{position:absolute;right:28px;top:210px;width:400px;padding:26px 16px 14px}
+.oi{display:grid;grid-template-columns:30px 1fr auto;align-items:center;column-gap:10px;padding:7px 0}
+.ob{width:26px;height:26px;border:3px solid var(--ink);border-radius:5px;display:flex;align-items:center;justify-content:center;background:var(--ink-3)}
+.ob.done{background:var(--ally)} .ob.live{background:var(--crane)} .ob.opt{background:transparent;border-color:var(--on-ink-low);border-style:dashed}
+.ot{font-family:var(--fd);font-weight:700;font-size:18px;letter-spacing:.05em;color:var(--paper);line-height:1.1}
+.ot.done{color:var(--on-ink-low);text-decoration:line-through;text-decoration-thickness:2px}
+.os{font-family:var(--fd);font-weight:600;font-size:13px;letter-spacing:.12em;color:var(--on-ink-mid);text-transform:uppercase;margin-top:3px}
+.oc{font-family:var(--fd);font-weight:700;font-size:16px;color:var(--on-ink-mid)}
+/* vitals */
+.vitals{position:absolute;left:28px;bottom:28px;width:500px;height:236px;padding:16px 18px 14px 16px;display:flex;gap:16px}
+.vrow{display:grid;grid-template-columns:58px 30px 1fr;align-items:center;column-gap:8px;height:42px}
+.vrow .zn{font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.14em;color:var(--on-ink-mid)}
+.sh{height:9px;border:2px solid var(--ink);border-radius:3px;background:var(--ink-3);margin-bottom:4px;overflow:hidden;position:relative}
+.sh i{display:block;height:100%}
+.sh.broken{background:repeating-linear-gradient(90deg,var(--ink-3) 0 6px,var(--ink) 6px 9px)}
+.hp{display:flex;gap:3px}
+.hp i{display:block;width:26px;height:16px;border:2px solid var(--ink);border-radius:3px;background:var(--hp-ok)}
+.hp i.dmg{background:var(--hp-dmg)} .hp i.crit{background:var(--hp-crit)} .hp i.gone{background:var(--ink-3)}
+.status{position:absolute;left:28px;bottom:278px;display:flex;gap:10px}
+/* weapon */
+.weapon{position:absolute;right:28px;bottom:28px;width:420px;height:178px;padding:14px 16px}
+.gauge{height:20px;border:3px solid var(--ink);border-radius:5px;background:var(--ink-3);overflow:hidden;position:relative}
+.gauge i{position:absolute;left:0;top:0;bottom:0;width:58%;background:var(--paper)}
+.gauge i::after{content:'';position:absolute;right:-26px;top:0;bottom:0;width:52px;background:repeating-linear-gradient(90deg,var(--paper) 0 4px,transparent 4px 9px)}
+/* quick use */
+.quick{position:absolute;left:50%;transform:translateX(-50%);bottom:28px;display:flex;gap:12px;align-items:flex-end}
+.q{position:relative;width:68px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.q .box{width:64px;height:64px;background:var(--ink-2);border:3px solid var(--ink);border-radius:8px;box-shadow:3px 3px 0 var(--ink),inset 0 3px 0 var(--ink-3);display:flex;align-items:center;justify-content:center}
+.q .box svg{width:42px;height:42px}
+.q .n{position:absolute;right:-6px;top:-8px;min-width:24px;height:24px;border-radius:12px;background:var(--paper);border:2px solid var(--ink);font-family:var(--fd);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.q.dis .box{background:var(--ink);opacity:.75} .q.dis svg{opacity:.35}
+.jet{width:64px;height:10px;border:2px solid var(--ink);border-radius:3px;background:var(--ink-3);overflow:hidden}
+.jet i{display:block;height:100%;width:72%;background:var(--sky)}
+/* crosshair */
+.xh{position:absolute;left:960px;top:540px}
+.xh i{position:absolute;background:var(--paper);box-shadow:0 0 0 1.5px var(--ink)}
+/* world */
+.ring{position:absolute;left:330px;top:820px;width:1260px;height:300px;border-radius:50%;border:6px dashed var(--sky);box-shadow:0 0 0 3px rgba(27,27,47,.0)}
+.beams{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(157,191,236,.0) 0,rgba(157,191,236,.28) 6%,rgba(157,191,236,0) 14%,rgba(157,191,236,0) 86%,rgba(157,191,236,.28) 94%,rgba(157,191,236,0) 100%)}
+.drone{position:absolute;left:1250px;top:430px}
+.tagw{display:flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:4px;font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.08em}
+</style></head>
+<body><div class="screen">
+<script src="icons.js"></script>
+<div class="bg"></div>
+<div class="beams"></div>
+<div class="ring"></div>
+
+<!-- world: an optional objective marker over the stack -->
+<div class="abs pin" style="left:1000px;top:258px">
+  <div class="tagline">SAFE <b>38 M</b></div>
+  <div style="width:26px;height:26px;transform:rotate(45deg);border:3px solid var(--crane);background:var(--ink);box-shadow:0 0 0 3px var(--ink)"></div>
+  <div class="micro" style="color:var(--ink);background:var(--crane);padding:1px 6px;border-radius:3px;border:2px solid var(--ink)">OPTIONAL</div>
+</div>
+<!-- world: an ally name tag -->
+<div class="abs" style="left:520px;top:520px;display:flex;flex-direction:column;align-items:center;gap:4px">
+  <div class="tagw" style="background:var(--ally);color:var(--ink);border:2px solid var(--ink)">JUNO</div>
+  <svg width="16" height="10" viewBox="0 0 16 10"><path d="M1 1h14L8 9z" fill="#3DDC97" stroke="#1B1B2F" stroke-width="2" stroke-linejoin="round"/></svg>
+</div>
+<!-- world: a scrap drone being hit (the hit marker sits on the target) -->
+<svg class="drone" width="150" height="120" viewBox="0 0 150 120">
+  <g stroke="#1B1B2F" stroke-width="3.5" stroke-linejoin="round">
+    <path d="M20 40h30M100 40h30" /><ellipse cx="22" cy="36" rx="18" ry="5" fill="#BEBAAE"/><ellipse cx="128" cy="36" rx="18" ry="5" fill="#BEBAAE"/>
+    <path d="M40 46h70l8 26-18 20H50L32 72z" fill="#EE9834"/><path d="M40 46h70l4 12H36z" fill="#F5B568"/>
+    <circle cx="75" cy="72" r="12" fill="#1B1B2F"/><circle cx="75" cy="72" r="6" fill="#FF4F5E" stroke-width="0"/>
+    <path d="M60 92l-6 14M90 92l6 14" />
+  </g>
+  <g stroke="#1B1B2F" stroke-width="7" stroke-linecap="round"><path d="M57 54l-9-9M93 54l9-9M57 90l-9 9M93 90l9 9"/></g>
+  <g stroke="#F6F2E8" stroke-width="3.5" stroke-linecap="round"><path d="M57 54l-9-9M93 54l9-9M57 90l-9 9M93 90l9 9"/></g>
+</svg>
+
+<!-- crosshair: the default small cross -->
+<div class="xh"><i style="left:-11px;top:-1.5px;width:7px;height:3px"></i><i style="left:4px;top:-1.5px;width:7px;height:3px"></i><i style="left:-1.5px;top:-11px;width:3px;height:7px"></i><i style="left:-1.5px;top:4px;width:3px;height:7px"></i></div>
+
+<!-- minimap -->
+<div class="slab mini">
+<svg width="294" height="294" viewBox="0 0 294 294">
+  <rect width="294" height="294" fill="#2CA8B6"/>
+  <rect y="70" width="294" height="224" fill="#BEBAAE"/>
+  <path d="M0 70h294" stroke="#1B1B2F" stroke-width="3"/>
+  <rect y="190" width="294" height="40" fill="#626878"/><path d="M0 210h294" stroke="#F6F2E8" stroke-width="2" stroke-dasharray="10 8"/>
+  <g stroke="#1B1B2F" stroke-width="2">
+    <rect x="18" y="92" width="22" height="70" fill="#CE523E"/><rect x="44" y="92" width="22" height="70" fill="#386CB0"/><rect x="70" y="92" width="22" height="46" fill="#2C9C90"/>
+    <rect x="150" y="96" width="60" height="22" fill="#EE9834"/><rect x="150" y="122" width="60" height="22" fill="#2C9C90"/><rect x="214" y="96" width="22" height="60" fill="#F2C646"/>
+    <rect x="244" y="96" width="22" height="60" fill="#CE523E"/><rect x="110" y="148" width="74" height="26" fill="#386CB0"/>
+    <rect x="30" y="240" width="110" height="46" fill="#7A8296"/><rect x="160" y="240" width="110" height="46" fill="#7A8296"/>
+    <rect x="96" y="20" width="160" height="40" rx="6" fill="#2E4678"/>
+  </g>
+  <rect x="106" y="80" width="90" height="8" fill="#FAC02C" stroke="#1B1B2F" stroke-width="2"/>
+  <circle cx="130" cy="178" r="30" fill="rgba(110,159,230,.35)" stroke="#4284E0" stroke-width="3" stroke-dasharray="7 5"/>
+  <circle cx="214" cy="110" r="0"/>
+  <path d="M232 104l8 8-8 8-8-8z" fill="#1B1B2F" stroke="#FAC02C" stroke-width="2.5"/>
+  <circle cx="96" cy="176" r="7" fill="#3DDC97" stroke="#1B1B2F" stroke-width="2.5"/>
+  <path d="M130 162l10 26-10-6-10 6z" fill="#F6F2E8" stroke="#1B1B2F" stroke-width="2.5" stroke-linejoin="round"/>
+  <g font-family="Barlow Condensed" font-weight="700" font-size="15"><rect x="8" y="8" width="24" height="22" rx="3" fill="#1B1B2F"/><text x="14" y="25" fill="#FAC02C">N</text></g>
+</svg>
+</div>
+<div class="miniinfo">
+  <div class="chip ink">HARBOUR YARD · NORTH QUAY</div>
+  <div class="chip y"><svg class="i" style="width:16px;height:16px;color:var(--paper)"><use href="#g-clock"/></svg>14:32</div>
+</div>
+<div class="squad">
+  <div class="mate"><div class="dot"></div><div class="nm">JUNO</div><div class="hpmini"><i style="width:78%"></i></div></div>
+  <div class="mate"><div class="dot" style="background:var(--ink-3)"></div><div class="nm" style="color:var(--on-ink-low)">PIKE · DOWN</div><div class="hpmini"><i style="width:0"></i></div></div>
+</div>
+
+<!-- compass -->
+<div class="slab lip-none compass"><div class="strip" id="strip"></div></div>
+<div class="hdg">072</div>
+<div class="cmk" style="left:1098px"><svg class="i" style="width:20px;height:20px;color:var(--crane)"><use href="#g-diamond"/></svg><div class="d drop">38 M</div></div>
+<div class="cmk" style="left:822px"><svg class="i" style="width:20px;height:20px;color:var(--ally)"><use href="#g-ping"/></svg></div>
+
+<!-- uplink countdown -->
+<div class="slab uplink">
+  <div class="beamring"><div class="in"><svg class="i" style="width:30px;height:30px;color:var(--sky-3)"><use href="#g-beam"/></svg></div></div>
+  <div class="col grow">
+    <div class="lbl" style="color:var(--sky-3)">BEAM STATION · NORTH QUAY</div>
+    <div class="big">UPLINK IN <b>0:07</b></div>
+    <div class="micro" style="margin-top:4px;color:var(--on-ink-mid)">Stay inside the ring · frame, rig and pack go up</div>
+  </div>
+</div>
+
+<!-- kill feed -->
+<div class="feed">
+  <div class="kf me"><span class="a">KESTREL_YOU</span><svg class="w" viewBox="0 0 96 32"><use href="#w-mako"/></svg><span class="e">SCRAP DRONE</span></div>
+  <div class="kf"><span class="a">JUNO</span><span class="p">+</span><span class="a">KESTREL_YOU</span><svg class="i" style="width:20px;height:20px;color:var(--crane)"><use href="#g-head"/></svg><span class="e">HAULER UNIT</span></div>
+  <div class="kf"><span class="e">SENTRY</span><svg class="w" viewBox="0 0 96 32"><use href="#w-mako"/></svg><span class="a">PIKE</span></div>
+</div>
+
+<!-- objectives -->
+<div class="slab obj">
+  <div class="tabhead y">ACT 1 · COLD IRON</div>
+  <div class="oi"><div class="ob done"><svg class="i" style="width:18px;height:18px;color:var(--ink)"><use href="#g-check"/></svg></div><div><div class="ot done">Restore power to the quay crane</div></div><div></div></div>
+  <div class="oi"><div class="ob done"><svg class="i" style="width:18px;height:18px;color:var(--ink)"><use href="#g-check"/></svg></div><div><div class="ot done">Recover the manifest drives</div></div><div class="oc">3/3</div></div>
+  <div class="oi"><div class="ob live"><svg class="i" style="width:16px;height:16px;color:var(--ink)"><use href="#g-chev"/></svg></div><div><div class="ot">Beam out at North Quay</div><div class="os" style="color:var(--crane)">Uplink in progress</div></div><div></div></div>
+  <div class="rule dash" style="margin:6px 0;background:repeating-linear-gradient(90deg,var(--ink-4) 0 10px,transparent 10px 16px)"></div>
+  <div class="oi"><div class="ob opt"></div><div><div class="ot" style="color:var(--on-ink-mid)">Crack the harbourmaster's safe</div><div class="os">Optional · bonus salvage</div></div><div class="oc">38 M</div></div>
+</div>
+
+<!-- status chips -->
+<div class="status">
+  <div class="chip" style="background:var(--hp-dmg)"><svg class="i" style="width:16px;height:16px;color:var(--ink)"><use href="#g-warn"/></svg>ARMS CRITICAL</div>
+  <div class="chip ink" style="color:var(--heal)"><svg class="i" style="width:16px;height:16px;color:var(--heal)"><use href="#g-wrench"/></svg>REPAIR ARMS · 3 S</div>
+</div>
+
+<!-- vitals: per-zone shield (tier) over per-zone health (one block per 10) -->
+<div class="slab vitals">
+  <svg width="96" height="200" viewBox="0 0 96 200" style="flex:none">
+    <g stroke="#1B1B2F" stroke-width="3" stroke-linejoin="round">
+      <rect x="30" y="6" width="36" height="30" rx="8" fill="#F6F2E8"/><rect x="38" y="15" width="20" height="10" rx="3" fill="#1B1B2F"/>
+      <path d="M26 44h44l6 52H20z" fill="#F59A3A"/>
+      <path d="M8 46h14l-2 56H6z" fill="#FF4F5E"/><path d="M74 46h14l2 56H76z" fill="#FF4F5E"/>
+      <path d="M22 102h22l-2 90H22zM52 102h22v90H54z" fill="#F6F2E8"/>
+    </g>
+    <rect x="44" y="20" width="3" height="3" fill="#3DDC97"/><rect x="50" y="20" width="3" height="3" fill="#3DDC97"/>
+  </svg>
+  <div class="col grow" style="gap:2px">
+    <div class="row" style="justify-content:space-between;margin-bottom:4px">
+      <div class="lbl">HALO · MEDIUM</div>
+      <div class="row" style="gap:4px"><i style="width:12px;height:12px;background:var(--paper);border:2px solid var(--ink);display:block"></i><i style="width:12px;height:12px;background:var(--paper);border:2px solid var(--ink);display:block"></i><i style="width:12px;height:12px;background:var(--ink-3);border:2px solid var(--ink);display:block"></i></div>
+    </div>
+    <div class="vrow"><div class="zn">HEAD</div><div class="tier" style="background:var(--t1)">I</div>
+      <div><div class="sh" style="width:104px"><i style="width:50%;background:var(--t1)"></i></div><div class="hp"><i></i><i></i><i></i><i></i></div></div></div>
+    <div class="vrow"><div class="zn">TORSO</div><div class="tier" style="background:var(--t2)">II</div>
+      <div><div class="sh" style="width:232px"><i style="width:100%;background:var(--t2)"></i></div><div class="hp"><i></i><i></i><i></i><i></i><i></i><i class="dmg"></i><i class="gone"></i><i class="gone"></i></div></div></div>
+    <div class="vrow"><div class="zn" style="color:var(--hp-crit)">ARMS</div><div class="tier" style="background:var(--t3)">III</div>
+      <div><div class="sh broken" style="width:174px"></div><div class="hp"><i class="crit"></i><i class="crit"></i><i class="gone"></i><i class="gone"></i><i class="gone"></i><i class="gone"></i></div></div></div>
+    <div class="vrow"><div class="zn">LEGS</div><div class="tier" style="background:var(--ink-3);color:var(--on-ink-low)">–</div>
+      <div><div class="sh" style="width:203px;background:transparent;border-style:dashed;border-color:var(--ink-4)"></div><div class="hp"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+  </div>
+</div>
+
+<!-- quick use: the rig's rings -->
+<div class="quick">
+  <div class="q"><div class="box"><svg viewBox="0 0 48 48"><use href="#it-repair"/></svg></div><div class="n">2</div><span class="key">B</span></div>
+  <div class="q"><div class="box"><svg viewBox="0 0 48 48"><use href="#it-cell"/></svg></div><div class="n">1</div><span class="key">N</span></div>
+  <div class="q"><div class="box"><svg viewBox="0 0 48 48"><use href="#it-frag"/></svg></div><div class="n">1</div><span class="key">G</span></div>
+  <div class="q dis"><div class="box"><svg viewBox="0 0 48 48"><use href="#it-smoke"/></svg></div><div class="n">0</div><span class="key">4</span></div>
+  <div class="q"><div class="box" style="background:var(--ink-3)"><svg class="i" style="width:34px;height:34px;color:var(--sky-3)"><use href="#g-bolt"/></svg></div><div class="jet"><i></i></div><span class="key">SPACE</span></div>
+</div>
+
+<!-- weapon: no exact count, the last mag check's estimate -->
+<div class="slab weapon">
+  <div class="row" style="justify-content:space-between">
+    <div class="h2" style="color:var(--paper)">AR-7 MAKO</div>
+    <div class="row" style="gap:6px"><div class="chip">AUTO</div><div class="chip ink" style="border-color:var(--ink-4)">HOLO</div></div>
+  </div>
+  <div class="row" style="gap:16px;margin-top:8px">
+    <svg viewBox="0 0 96 32" style="width:180px;height:60px;color:var(--paper)"><use href="#w-mako"/></svg>
+    <div class="col grow" style="gap:6px">
+      <div class="row" style="justify-content:space-between"><div class="lbl">MAG</div><div class="micro">checked 6 s ago</div></div>
+      <div class="gauge"><i></i></div>
+      <div class="d" style="font-size:20px;color:var(--paper);letter-spacing:.08em">ABOUT HALF</div>
+    </div>
+  </div>
+  <div class="row" style="justify-content:space-between;margin-top:6px">
+    <div class="row" style="gap:6px"><div class="lbl">SPARE</div><div class="row" style="gap:5px"><svg width="16" height="26" viewBox="0 0 16 26"><path d="M2.5 2h10l1.5 21-3 1.5H4z" fill="#F6F2E8" stroke="#1B1B2F" stroke-width="2" stroke-linejoin="round"/><path d="M5.5 7h4v7h-4z" fill="#9DBFEC" stroke="#1B1B2F" stroke-width="1.5"/></svg><svg width="16" height="26" viewBox="0 0 16 26"><path d="M2.5 2h10l1.5 21-3 1.5H4z" fill="#F6F2E8" stroke="#1B1B2F" stroke-width="2" stroke-linejoin="round"/><path d="M5.5 7h4v7h-4z" fill="#9DBFEC" stroke="#1B1B2F" stroke-width="1.5"/></svg><svg width="16" height="26" viewBox="0 0 16 26"><path d="M2.5 2h10l1.5 21-3 1.5H4z" fill="#F6F2E8" stroke="#1B1B2F" stroke-width="2" stroke-linejoin="round"/><path d="M5.5 7h4v7h-4z" fill="#9DBFEC" stroke="#1B1B2F" stroke-width="1.5"/></svg></div></div>
+    <div class="row" style="gap:8px"><span class="key">T</span><span class="lbl">CHECK</span><span class="key">R</span><span class="lbl">RELOAD</span></div>
+  </div>
+</div>
+
+<script>
+// compass: 6 px per degree, heading 72 at the centre
+const strip = document.getElementById('strip'); const H = 72, PX = 6, W = 714;
+const names = {0:'N',45:'NE',90:'E',135:'SE',180:'S',225:'SW',270:'W',315:'NW'};
+for (let b = H - 62; b <= H + 62; b += 5) {
+  const x = W/2 + (b - H) * PX; const bb = (b + 360) % 360;
+  const t = document.createElement('div'); t.className = 'tk ' + (bb % 15 === 0 ? 'mj' : 'mn'); t.style.left = (x-1)+'px'; strip.appendChild(t);
+  if (bb % 15 === 0) { const l = document.createElement('div'); const n = names[bb];
+    l.className = 'lb' + (n ? ' c' : '') + (bb === 0 ? ' n' : ''); l.textContent = n || bb; l.style.left = x+'px'; strip.appendChild(l); }
+}
+</script>
+</div></body></html>

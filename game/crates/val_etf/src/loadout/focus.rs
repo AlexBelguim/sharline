@@ -207,8 +207,15 @@ pub fn place_ring(
 pub fn ring() -> impl Bundle {
     (
         FocusRing,
-        Node { position_type: PositionType::Absolute, border: UiRect::all(px(2)), ..default() },
+        // Ink and cel: a crane ring with an ink keyline outside it, rounded like the boxes it rings.
+        Node {
+            position_type: PositionType::Absolute,
+            border: UiRect::all(px(3)),
+            border_radius: BorderRadius::all(px(theme().geometry.radius + 4.0)),
+            ..default()
+        },
         BorderColor::all(ACCENT_FOCUS),
+        Outline::new(px(2), px(0), INK_COLOR),
         Visibility::Hidden,
     )
 }
@@ -251,8 +258,16 @@ mod tests {
         let right = &cols.cols[2];
         assert_eq!(
             right[0],
-            [Act::Weapon(0), Act::Weapon(1), Act::Weapon(4), Act::Weapon(5), Act::Weapon(6)],
-            "the primaries"
+            [
+                Act::Weapon(0),
+                Act::Weapon(1),
+                Act::Weapon(4),
+                Act::Weapon(5),
+                Act::Weapon(6),
+                Act::Weapon(9),
+                Act::Weapon(10)
+            ],
+            "the primaries (the new guns, NEW_GUNS.md, last)"
         );
         assert_eq!(right[1], (0..=4).map(Act::Armor).collect::<Vec<_>>(), "NO HALO and T1-T4");
         assert_eq!(right[2], [Act::Back, Act::Confirm]);

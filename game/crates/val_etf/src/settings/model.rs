@@ -13,7 +13,7 @@ pub const FILE: &str = "settings.ron";
 
 /// The settings file format this build writes (`version` in the file). A file from before versions reads as 0.
 /// Each version that moves a default has a step in [`Settings::migrate`].
-pub const SETTINGS_VERSION: u32 = 5;
+pub const SETTINGS_VERSION: u32 = 6;
 
 macro_rules! choice {
     ($(#[$m:meta])* $name:ident { $($var:ident = $label:literal),+ $(,)? }) => {
@@ -109,14 +109,35 @@ choice!(
 choice!(DamageFlash { Off = "OFF", Soft = "SOFT", Full = "FULL" });
 choice!(TextSize { S = "S", M = "M", L = "L" });
 choice!(
+    /// UI OUTLINE (DIRECTION_LOG 54, CANON 65): the ink line round every panel, button and card; HEAVY is 4 px with
+    /// deeper drops (`ui_kit::InkStyle`).
+    UiOutline { Standard = "STANDARD", Heavy = "HEAVY" }
+);
+choice!(
+    /// HUD SURFACES (DIRECTION_LOG 54, CANON 65): the HUD's ink slabs solid (they read best over bright maps) or a
+    /// little see-through (`ui_theme.ron` `hud.see_through_alpha`).
+    HudSurfaces { Solid = "SOLID", SeeThrough = "SEE-THROUGH" }
+);
+choice!(
     /// Map textures: the vibrant set (DIRECTION_LOG 31: saturated, clean, cartoon-leaning, as the Showhome and the
     /// concept art) or the originals, per map family as `game/assets/data/look.ron` sets them (`texture_style`).
-    TextureStyle { Vibrant = "VIBRANT", Original = "ORIGINAL" }
+    /// FLAT (DIRECTION_LOG 46, a style test): every texture with a flat copy shows it, one bright colour per surface;
+    /// everything else is as VIBRANT.
+    TextureStyle { Vibrant = "VIBRANT", Original = "ORIGINAL", Flat = "FLAT" }
 );
+
+impl TextureStyle {
+    /// Whether the vibrant set shows where there is one (VIBRANT, and FLAT under its flat copies).
+    pub fn vibrant(self) -> bool {
+        self != TextureStyle::Original
+    }
+}
 choice!(
     /// Map lighting (DIRECTION_LOG 32): the concept art's warm sun, deeper cool shadows, clear blue sky, light fog and
     /// a little more colour, or every map's look from before the lighting pass (`game/assets/data/lighting.ron`).
-    LightingStyle { Vibrant = "VIBRANT", Original = "ORIGINAL" }
+    /// BRIGHT (DIRECTION_LOG 46, a style test): a lighter, more colourful day with light, coloured shadows, on the
+    /// maps that have one; the others stay VIBRANT.
+    LightingStyle { Vibrant = "VIBRANT", Original = "ORIGINAL", Bright = "BRIGHT" }
 );
 
 impl KillFeed {
@@ -378,6 +399,10 @@ section!(HudSettings from defaults.hud {
     text_size: TextSize,
     /// Sprint and crouch.
     hold_toggle: HoldToggle,
+    /// UI OUTLINE: STANDARD or HEAVY ink lines.
+    ui_outline: UiOutline,
+    /// HUD SURFACES: SOLID or SEE-THROUGH slabs.
+    hud_surfaces: HudSurfaces,
 });
 
 section!(
@@ -813,8 +838,17 @@ impl Settings {
         if self.version < 5 {
             self.migrate_v5(defaults);
         }
+        if self.version < 6 {
+            self.migrate_v6(defaults);
+        }
         self.version = SETTINGS_VERSION;
         true
+    }
+
+    /// Version 6 (the ink outline style test): STYLIZED OUTLINES does something now and is off by default. Its old
+    /// default was ON while it did nothing, so every file holds ON; it takes the new default.
+    fn migrate_v6(&mut self, d: &Settings) {
+        self.video.outlines = d.video.outlines;
     }
 
     /// Version 5 (SCRAP CLAW's claw swipe): Melee does something now and gets a default key (5). A file where Melee is
@@ -1225,6 +1259,15 @@ mod tests {
         assert_eq!(s.keybinds.slot(Action::Scan, 0), Some(Binding::Key(KeyCode::KeyJ)), "the player's key");
         let saved = ron::ser::to_string_pretty(&s, ron::ser::PrettyConfig::default()).unwrap();
         assert!(!saved.contains("rear_view") && !saved.contains("RearView"), "{saved}");
+    }
+
+    /// Version 6: STYLIZED OUTLINES was ON in every file while it did nothing; the ink style test starts OFF.
+    #[test]
+    fn version_6_turns_the_unused_outline_switch_off() {
+        let (s, ran) = migrated("(version: 5, video: (outlines: true))");
+        assert!(ran && s.version == SETTINGS_VERSION);
+        assert!(!s.video.outlines);
+        assert!(!embedded().defaults.video.outlines, "a new player starts without ink");
     }
 
     /// A player who changed a value keeps it; only values still at the old default move.

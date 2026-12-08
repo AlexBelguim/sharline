@@ -1,0 +1,52 @@
+{
+  "_doc": "Flat palettes for the player frames (DIRECTION_LOG 52), read by make_flat.py. Each anchor: the baked colour it takes over (sRGB, from the k-means centres `analyse.py` prints), the flat colour it becomes (sRGB) and its role; anchors that share a flat colour are one colour (the baked shading and grime between them go). `lens`: the colour of whatever glows in the emissive map. `island_flat`: an island whose texels are this share one colour is all that colour. `minor`: a colour under this share of a mixed island goes to the island's main colour. A fourth entry \"keep\": that colour stays wherever it is, even on an island that is otherwise all one colour. `smooth`: the majority filter's width (texels at twice the output size). `blend`: sets of roles that count as one colour when deciding whether an island is all one colour (the baked brushing between two blues of one shell goes). The robot frames only: Rain (STANDARD) is a placeholder kept as she is (DIRECTION_LOG 20, 24). Not black anywhere: the darkest flat colour is a deep slate.",
+  "r6": {
+    "mesh": "R6_LOD0",
+    "arms_mesh": "R6_Arms",
+    "lens": [196, 255, 246],
+    "anchors": [
+      [[102, 114, 73], [132, 156, 84], "shell"],
+      [[92, 104, 64], [132, 156, 84], "shell"],
+      [[83, 93, 57], [132, 156, 84], "shell"],
+      [[72, 81, 50], [106, 128, 70], "panels"],
+      [[64, 65, 69], [102, 110, 124], "mechanics"],
+      [[41, 42, 46], [72, 78, 92], "joints"],
+      [[194, 187, 158], [238, 230, 200], "cream stripes"],
+      [[0, 173, 162], [34, 214, 196], "teal"]
+    ],
+    "blend": [["shell", "panels"]]
+  },
+  "c3": {
+    "mesh": "C3_LOD0",
+    "arms_mesh": "C3_Arms",
+    "lens": [255, 244, 206],
+    "anchors": [
+      [[79, 97, 110], [104, 134, 160], "shell"],
+      [[69, 85, 98], [104, 134, 160], "shell"],
+      [[60, 71, 82], [84, 108, 132], "panels"],
+      [[97, 98, 100], [142, 148, 158], "metal"],
+      [[43, 44, 48], [72, 76, 90], "joints"],
+      [[232, 168, 44], [250, 192, 40], "safety yellow"],
+      [[201, 146, 41], [250, 192, 40], "safety yellow"],
+      [[231, 226, 198], [250, 242, 210], "lamps"]
+    ],
+    "blend": [["shell", "panels"]]
+  },
+  "sc2": {
+    "mesh": "SC2_LOD0",
+    "arms_mesh": "SC2_Arms",
+    "lens": [255, 214, 120],
+    "anchors": [
+      [[140, 79, 46], [208, 108, 56], "rust"],
+      [[115, 68, 39], [208, 108, 56], "rust"],
+      [[91, 59, 38], [150, 94, 62], "brown"],
+      [[64, 49, 39], [118, 82, 62], "dark brown"],
+      [[32, 30, 29], [74, 72, 80], "joints"],
+      [[76, 108, 91], [84, 158, 134], "patina"],
+      [[60, 73, 60], [84, 158, 134], "patina"],
+      [[96, 85, 65], [170, 150, 112], "khaki"]
+    ],
+    "island_flat": 0.62,
+    "smooth": 9
+  }
+}

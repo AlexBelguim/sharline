@@ -6,8 +6,8 @@
 //! - **Roaming**: each bot's [`Roam`] picks its goal (into the circle; loot places; a wander) and walks the path; this
 //!   system turns it into the bot's input: the move, the view turned the way it walks (when it is not aiming), SPRINT
 //!   on long legs, JUMP when stuck.
-//! - **Fights**: with a target in sight it keeps about `fight_range_m` from it and strafes, changing side every
-//!   `strafe_s`, unless it stands outside the circle (then it walks in, shooting as it goes).
+//! - **Fights**: in a fight its legs are every mode's (`bots::drive_bots`: `bots.ron` `legs` and each skill's `footwork`, with wall and ledge
+//!   checks), unless it stands outside the circle (then it walks in, shooting as it goes).
 //! - **Loot**: at each loot place it takes `bots.finds` (bots never empty the players' boxes): a gun from `bots.ron`,
 //!   a halo tier (its cores), heals. Its loadout changes, so its inventory is rebuilt from it (`world_loot`'s
 //!   `sync_gear`): what it found is in its wreck when it falls.
@@ -22,6 +22,7 @@ use bevy::tasks::{AsyncComputeTaskPool, Task, futures::check_ready};
 use std::sync::Arc;
 use vetf_net::*;
 use vetf_sim::GameData;
+use vetf_sim::ai::mind::Act;
 use vetf_sim::input::Buttons;
 use vetf_sim::royale::bot::{BotFind, Roam};
 use vetf_sim::royale::nav::NavGrid;
@@ -94,16 +95,13 @@ fn build_nav(
 #[derive(Component)]
 pub struct RoyaleBot {
     pub roam: Roam,
-    /// Seconds until it changes strafe side, and the side (+1 right, -1 left).
-    strafe_s: f32,
-    side: f32,
     /// Loot places visited this life.
     visits: u32,
 }
 
 impl RoyaleBot {
     fn new(seed: u64) -> Self {
-        Self { roam: Roam::new(&royale().bots, seed), strafe_s: 0.0, side: 1.0, visits: 0 }
+        Self { roam: Roam::new(&royale().bots, seed), visits: 0 }
     }
 }
 
@@ -118,6 +116,7 @@ fn yaw_of(dir: Vec3) -> f32 {
 }
 
 /// Turn `from` toward `to` (radians) by at most `step`.
+#[cfg(test)]
 fn turn(from: f32, to: f32, step: f32) -> f32 {
     use std::f32::consts::{PI, TAU};
     let d = (to - from + PI).rem_euclid(TAU) - PI;
@@ -144,7 +143,6 @@ fn drive_royale_bots(
         &mut PlayerItems,
         &mut Vitals,
     )>,
-    others: Query<(&PlayerId, &PlayerMove), Without<Bot>>,
     mut commands: Commands,
 ) {
     let Some((m, s)) = matches.iter().next().filter(|(m, s)| m.mode.is_royale() && s.stage == RoyaleStage::Fight)
@@ -157,8 +155,6 @@ fn drive_royale_bots(
     let spec = &r.bots;
     let dt = data.tick_dt();
     let loot: Vec<Vec3> = super::loot::spots().iter().map(|s| s.pos()).collect();
-    let targets: Vec<(u64, Vec3)> = others.iter().map(|(id, mv)| (id.0, mv.0.pos)).collect();
-    let bot_spots: Vec<(u64, Vec3)> = bots.iter().map(|b| (b.1.0, b.2.0.pos)).collect();
     for (e, id, mv, mut bot, mut ctl, rb, seat, lo, w, it, v) in &mut bots {
         if v.health.dead || !seat.is_some_and(|s| s.entrant) {
             continue;
@@ -176,44 +172,21 @@ fn drive_royale_bots(
                 take_find(&data, &tuning.0, n, find, (lo, w, it, v));
             }
         }
-        let fighting =
-            bot.brain.target.and_then(|t| targets.iter().chain(&bot_spots).find(|(i, _)| *i == t).map(|(_, p)| *p));
+        // In a fight, or walking to cover or a new spot, its legs are already set (`drive_bots`).
+        let fighting = bot.brain.legs_on;
         let urgent = Roam::urgent(&s.circle, pos);
         let mut b = ctl.frame.buttons;
-        match fighting.filter(|_| !urgent) {
-            Some(at) => {
-                // Keep about the fight range, strafing.
-                rb.strafe_s -= dt;
-                if rb.strafe_s <= 0.0 {
-                    rb.strafe_s = spec.strafe_s;
-                    rb.side = -rb.side;
-                }
-                let to = Vec3::new(at.x - pos.x, 0.0, at.z - pos.z);
-                let dist = to.length();
-                let fwd = to.normalize_or_zero();
-                let side = Vec3::new(-fwd.z, 0.0, fwd.x) * rb.side;
-                let closer = if dist > spec.fight_range_m * 1.3 {
-                    1.0
-                } else if dist < spec.fight_range_m * 0.5 {
-                    -1.0
-                } else {
-                    0.0
-                };
-                let dir = (side + fwd * closer).normalize_or_zero();
-                ctl.frame.movement = view_move(ctl.frame.yaw, dir);
-            }
-            None => {
+        if !fighting || urgent {
+            ctl.frame.movement = view_move(ctl.frame.yaw, steer.dir);
+            // Looking round (no enemy, no sound to turn to): look the way it walks.
+            if bot.brain.act == Act::Look && steer.dir != Vec3::ZERO {
+                bot.brain.look_along(&tuning.0, yaw_of(steer.dir), dt);
+                (ctl.frame.yaw, ctl.frame.pitch) = bot.brain.view();
                 ctl.frame.movement = view_move(ctl.frame.yaw, steer.dir);
-                // Not aiming at anyone: look the way it walks.
-                if bot.brain.target.is_none() && steer.dir != Vec3::ZERO {
-                    let step = tuning.0.turn_deg_per_s.to_radians() * dt;
-                    bot.brain.yaw = turn(bot.brain.yaw, yaw_of(steer.dir), step);
-                    bot.brain.pitch = 0.0;
-                    ctl.frame.yaw = bot.brain.yaw;
-                    ctl.frame.pitch = 0.0;
-                    ctl.frame.movement = view_move(ctl.frame.yaw, steer.dir);
-                }
-                b.set(Buttons::SPRINT, steer.sprint && bot.brain.target.is_none());
+            }
+            b.set(Buttons::SPRINT, steer.sprint && bot.brain.target.is_none());
+            if !fighting {
+                b.set(Buttons::CROUCH, false);
             }
         }
         b.set(Buttons::JUMP, steer.jump);

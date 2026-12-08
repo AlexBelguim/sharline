@@ -1,0 +1,47 @@
+// The HUD's newer pieces (ink and cel, design/ui/ink_cel/IMPLEMENTATION_PLAN.md 4, mockup png/02_hud.png): the compass,
+// the objective tracker, the countdown slab and the world pins. Read by game/crates/val_etf/src/hud_pieces/. Sizes and
+// places are in the HUD's 1920 x 1080 canvas (px), inside its safe area; they scale with HUD SCALE like the rest.
+// Colours are the UI theme's (ui_theme.ron): ink slabs with an ink line, paper chips with ink text.
+//
+// What feeds them:
+// - the compass and the pins: the minimap's snapshot of the match (your heading and place, the mode's objectives,
+//   the extraction map's extracts);
+// - the tracker: a mode's steps (`HudTracker`), else the mode's objectives (FRONTLINE's posts) with their distance;
+// - the countdown: a mode's countdown (`HudCountdown`, the extraction's uplink). Nothing fills it yet, so it stays
+//   hidden until a mode does.
+(
+    compass: (
+        enabled: true,
+        top: 92.0,              // under the score box at the top centre
+        width: 640.0,
+        height: 46.0,
+        px_per_deg: 3.6,        // 640 px shows about 178 degrees
+        tick_every_deg: 5.0,
+        major_every_deg: 15.0,  // a longer tick with its bearing (the cardinals by name)
+        marker_size: 12.0,
+        distance_from_m: 8.0,   // markers closer than this show no distance
+    ),
+    tracker: (
+        enabled: true,
+        top: 236.0,             // under the kill feed at the top right
+        width: 400.0,
+        max_rows: 5,
+        title: "Objectives",
+    ),
+    countdown: (
+        enabled: true,
+        top: 196.0,             // under the compass and its marks
+        width: 560.0,
+        warn_below_s: 10.0,     // the clock turns the warning colour in its last seconds
+    ),
+    pins: (
+        enabled: true,
+        objectives: true,
+        extracts: true,
+        min_m: 6.0,             // closer than this a pin hides (you are on it)
+        max_m: 600.0,           // further than this a pin hides
+        size: 22.0,             // the diamond
+        lift_m: 2.2,            // a pin floats this far above its point
+        edge_px: 40.0,          // pins stay this far inside the screen edge
+    ),
+)

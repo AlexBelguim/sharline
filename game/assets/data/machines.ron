@@ -1,0 +1,139 @@
+// The Caretakers' machines (design/systems/ENEMIES.md part B; DIRECTION_LOG 52: HOUND and SKITTER come first).
+// Read by `vetf_sim::machines::MachinesFile`; the game reads this file when a match starts (tunable without a rebuild).
+//
+// Frames: a machine's own frame has x to its right (so its left legs are at negative x), y up and `f` forward (metres, from the point on the ground under
+// its middle). Part boxes are hit zones rigid to the body; `zone` is the hit zone a shot claim names for that part.
+// Plating is a tier I-IV like the halo's: a round's `pen` for that tier (ammo.ron) scales what reaches the part.
+(
+    // Share of a part's damage that also reaches the body (B1). The body at 0 destroys the machine.
+    core_share: 0.3,
+    // DIRECTION_LOG 52: machines attacking bot players was not chosen, so they hunt human players only.
+    attack_bots: false,
+    // Fair attacks (design/systems/AI_REWORK.md section 8): every attack follows a tell a player can see and hear, and no
+    // tell may be shorter than min_tell_s. Checked when this file loads: a HOUND's pod rising before a burst
+    // (ranged.windup_s) and its crouch before a lunge (melee.windup_s), a SKITTER's crouch before a leap
+    // (melee.windup_s) and its blinking before a latched discharge (melee.recover_s), the battery's whine (overload.fuse_s).
+    fair: (min_tell_s: 0.2),
+    // Who a machine hunts when more than one frame troubles it (a three-way fight): each hit it takes adds `hit` to its
+    // grudge against the shooter, grudges fade by decay_per_s, and it turns on an attacker whose grudge is switch_margin
+    // times its target's plus one hit (never in the middle of an attack). It also turns to a frame it sees closer than
+    // closer_frac of the distance to its target, when it holds no grudge against the target.
+    threat: (hit: 1.0, decay_per_s: 0.2, switch_margin: 1.5, closer_frac: 0.6),
+    // A pack works together: its HOUNDs circle opposite ways, and lunge one at a time (while one crouches or lunges,
+    // and for lunge_gap_s after, the others keep circling and shooting).
+    pack: (lunge_gap_s: 0.8),
+    // The Caretaker net (B1): a machine that engages tells others within `radius_m` after `delay_s`.
+    net: (radius_m: 60.0, delay_s: 1.0),
+    // A wreck stays this long before it is cleared.
+    wreck_s: 90.0,
+    // What players' noise carries to (metres, before a machine's `hearing` multiplier). Walking and crouching are silent.
+    noise: (shot_m: 60.0, suppressed_shot_m: 22.0, sprint_m: 18.0, run_m: 9.0, run_mps: 4.2, jet_m: 14.0, touch_m: 2.2),
+    // The detection meter: how fast it drains when nothing is seen, and what one heard noise adds.
+    meter: (decay_per_s: 0.35, noise_bump: 0.3),
+    hound: (
+        name: "HOUND",
+        body: (hp: 450.0, plating: 2, at: (0.0, 0.5, 0.0), half: (0.27, 0.18, 0.44)),
+        parts: [
+            (id: "head", name: "SENSOR HEAD", hp: 90.0, plating: 1, mult: 1.5, zone: head, at: (0.0, 0.58, 0.64), half: (0.15, 0.1, 0.15), effect: Blind, salvage: Some(("sensor_bar", 1))),
+            (id: "leg_fl", name: "FRONT LEFT LEG", hp: 120.0, plating: 1, mult: 1.0, zone: legs, at: (-0.25, 0.22, 0.38), half: (0.1, 0.24, 0.13), effect: Leg, salvage: Some(("servo_actuator", 1))),
+            (id: "leg_fr", name: "FRONT RIGHT LEG", hp: 120.0, plating: 1, mult: 1.0, zone: legs, at: (0.25, 0.22, 0.38), half: (0.1, 0.24, 0.13), effect: Leg, salvage: Some(("servo_actuator", 1))),
+            (id: "leg_hl", name: "HIND LEFT LEG", hp: 120.0, plating: 1, mult: 1.0, zone: legs, at: (-0.25, 0.22, -0.38), half: (0.1, 0.24, 0.13), effect: Leg, salvage: Some(("servo_actuator", 1))),
+            (id: "leg_hr", name: "HIND RIGHT LEG", hp: 120.0, plating: 1, mult: 1.0, zone: legs, at: (0.25, 0.22, -0.38), half: (0.1, 0.24, 0.13), effect: Leg, salvage: Some(("servo_actuator", 1))),
+            (id: "battery", name: "BATTERY HUMP", hp: 80.0, plating: 1, mult: 2.0, zone: arms, at: (0.0, 0.75, -0.22), half: (0.15, 0.08, 0.17), effect: Overload, salvage: Some(("power_cell", 1))),
+            (id: "pod", name: "SHOULDER POD", hp: 100.0, plating: 2, mult: 1.0, zone: arms, at: (0.0, 0.76, 0.2), half: (0.12, 0.08, 0.14), effect: Gun, salvage: None),
+        ],
+        senses: (cone_deg: 90.0, range_m: 45.0, hearing: 1.3, detect_s_at_20m: 0.6, eye_h: 0.6, lose_s: 1.6),
+        moves: (half: (0.3, 0.34, 0.3), walk_mps: 2.6, run_mps: 6.2, turn_deg_s: 300.0, step_up_m: 0.42, accel: 18.0),
+        // Seconds a Sniff lasts with nothing found, and a Hunt (search) before it gives up and patrols.
+        sniff_s: 8.0,
+        search_s: 18.0,
+        patrol_m: 14.0,
+        // At the end of a patrol leg it stands this long (s, rolled), its head sweeping.
+        patrol_pause_s: (2.0, 5.0),
+        // Attack: circles at 8-15 m in dashes, pod bursts, lunges inside 4 m.
+        circle_m: (8.0, 15.0),
+        dash_s: (0.6, 0.45),
+        ranged: Some((
+            windup_s: 0.5, rounds: 3, interval_s: 0.09, every_s: 1.2, damage: 14.0, spread_deg: 2.6,
+            blind_spread_deg: 9.0, range_m: 32.0, muzzle: (0.0, 0.86, 0.38),
+        )),
+        melee: (
+            windup_s: 0.45, trigger_m: 4.0, reach_m: 6.0, time_s: 0.34, hit_m: 1.1, damage: 45.0, zone: legs,
+            slow_s: 0.6, recover_s: 0.6, every_s: 2.4, regen_pause_s: 0.0, leap_h: 0.0,
+        ),
+        overload: Some((fuse_s: 2.5, radius_m: 4.0, damage: 60.0)),
+        // One leg gone: 60 % speed, no lunge; two: it drags itself and only fires.
+        limp_mult: 0.6,
+        drag_mult: 0.18,
+        flip_s: 0.0,
+        scrap: (2, 4),
+        extra: [],
+        anim: (
+            legs: [
+                // front left, front right, hind left, hind right: the same order as the leg parts (a trot: diagonal pairs)
+                (hip: (-0.22, 0.46, 0.36), phase: 0.0, knee: Forward),
+                (hip: (0.22, 0.46, 0.36), phase: 0.5, knee: Forward),
+                (hip: (-0.22, 0.46, -0.36), phase: 0.5, knee: Back),
+                (hip: (0.22, 0.46, -0.36), phase: 0.0, knee: Back),
+            ],
+            thigh_m: 0.27, shin_m: 0.27, stride_m: 0.55, steps_per_m: 1.25, lift_m: 0.14, duty: 0.55,
+            bob_m: 0.03, crouch_m: 0.16, body_h: 0.5,
+        ),
+    ),
+    skitter: (
+        name: "SKITTER",
+        body: (hp: 35.0, plating: 0, at: (0.0, 0.21, 0.0), half: (0.17, 0.12, 0.18)),
+        parts: [
+            // A leg hit flips it onto its back for a second; most of the shot still reaches the shell.
+            (id: "legs", name: "LEGS", hp: 9999.0, plating: 0, mult: 1.0, zone: legs, at: (0.0, 0.06, 0.0), half: (0.24, 0.06, 0.24), effect: Flip, salvage: None),
+        ],
+        senses: (cone_deg: 180.0, range_m: 25.0, hearing: 1.0, detect_s_at_20m: 0.45, eye_h: 0.3, lose_s: 1.2),
+        moves: (half: (0.16, 0.13, 0.16), walk_mps: 2.0, run_mps: 7.4, turn_deg_s: 720.0, step_up_m: 0.3, accel: 40.0),
+        sniff_s: 4.0,
+        search_s: 6.0,
+        patrol_m: 0.0,
+        // At the end of a patrol leg it stands this long (s, rolled), its head sweeping.
+        patrol_pause_s: (0.0, 0.0),
+        circle_m: (0.0, 0.0),
+        // Rush: bursts of running and short stops, zig-zagging.
+        dash_s: (0.55, 0.18),
+        ranged: None,
+        // Leap and latch, then discharge after the tell (the lamp blinks faster), and it is spent.
+        melee: (
+            windup_s: 0.22, trigger_m: 2.0, reach_m: 3.0, time_s: 0.32, hit_m: 1.0, damage: 25.0, zone: torso,
+            slow_s: 0.0, recover_s: 0.8, every_s: 0.0, regen_pause_s: 5.0, leap_h: 0.55,
+        ),
+        overload: None,
+        limp_mult: 1.0,
+        drag_mult: 1.0,
+        flip_s: 1.0,
+        scrap: (1, 1),
+        extra: [("spark_coil", 0.15)],
+        anim: (
+            legs: [
+                (hip: (0.13, 0.16, 0.12), phase: 0.0, knee: Out),
+                (hip: (-0.13, 0.16, 0.12), phase: 0.5, knee: Out),
+                (hip: (0.16, 0.16, 0.0), phase: 0.5, knee: Out),
+                (hip: (-0.16, 0.16, 0.0), phase: 0.0, knee: Out),
+                (hip: (0.13, 0.16, -0.12), phase: 0.0, knee: Out),
+                (hip: (-0.13, 0.16, -0.12), phase: 0.5, knee: Out),
+            ],
+            thigh_m: 0.13, shin_m: 0.15, stride_m: 0.22, steps_per_m: 3.5, lift_m: 0.07, duty: 0.5,
+            bob_m: 0.015, crouch_m: 0.06, body_h: 0.21,
+        ),
+    ),
+    // Groups the spawner puts down: a kind and how many (both inclusive), spaced this far apart.
+    groups: [
+        (id: "hound_pack", kind: Hound, count: (3, 3), spacing_m: 2.4),
+        (id: "skitter_swarm", kind: Skitter, count: (5, 8), spacing_m: 1.0),
+    ],
+    // The third side in TDM / FFA (the lobby's MACHINES setting, 0 = off): that many groups, taken in turn from
+    // `groups`, kept alive; a group that is wiped out comes back after `respawn_s`, as far from every player as the
+    // map's spawns allow and at least `min_player_m` from all of them.
+    third_side: (groups: ["hound_pack", "skitter_swarm"], respawn_s: 40.0, min_player_m: 25.0, first_s: 12.0),
+    // The test spawn on the gun range (the host only): F10 puts a HOUND pack, F11 a SKITTER swarm this far in front
+    // of you; Ctrl+F10 clears every machine.
+    test_spawn: (distance_m: 16.0, hound: "hound_pack", skitter: "skitter_swarm"),
+    // Machine snapshots: the host keeps this much of each machine's pose to check shots against.
+    history_s: 0.6,
+)

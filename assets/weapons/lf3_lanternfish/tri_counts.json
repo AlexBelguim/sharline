@@ -1,0 +1,32 @@
+{
+  "groups": {
+    "base": 10434,
+    "cell_std": 600,
+    "cell_hc": 856,
+    "stock_std": 1338,
+    "default_total": 12372,
+    "base_lod1": 4710
+  },
+  "objects": {
+    "LANTERN_Receiver": 964,
+    "LANTERN_Pips": 216,
+    "LANTERN_Shroud": 1160,
+    "LANTERN_Fins": 1608,
+    "LANTERN_Vents": 236,
+    "LANTERN_Coil": 268,
+    "LANTERN_LensHousing": 612,
+    "LANTERN_CageBars": 112,
+    "LANTERN_Lens": 76,
+    "LANTERN_Handguard": 684,
+    "LANTERN_RailUnder": 644,
+    "LANTERN_RailSide_R": 356,
+    "LANTERN_RailSide_L": 356,
+    "LANTERN_CellWell": 466,
+    "LANTERN_TriggerGuard": 292,
+    "LANTERN_Grip": 972,
+    "LANTERN_Trigger": 60,
+    "LANTERN_RailTop": 1028,
+    "LANTERN_Selector": 108,
+    "LANTERN_Pins": 216
+  }
+}

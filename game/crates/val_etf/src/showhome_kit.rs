@@ -1297,6 +1297,11 @@ fn depth_image(height: &Image) -> Option<Image> {
     Some(depth)
 }
 
+/// The kit's depth quality under a texture style: the preset's, and off with FLAT.
+fn flat_depth(q: DepthQuality, style: crate::settings::TextureStyle) -> DepthQuality {
+    if style == crate::settings::TextureStyle::Flat { DepthQuality { layers: 0.0, ..q } } else { q }
+}
+
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn apply_kit_depth(
     mut commands: Commands,
@@ -1329,7 +1334,8 @@ fn apply_kit_depth(
             target.shown = None;
         }
     }
-    let q = data.quality.of(quality.0);
+    // FLAT (DIRECTION_LOG 46): a surface of one colour has nothing for the parallax to move, so the depth is off.
+    let q = flat_depth(data.quality.of(quality.0), now);
     // Settled scans: every target shows this style and quality and no mesh is new, so nothing can change.
     if settled && imported.is_empty() && state.idle == Some((now, q)) {
         return;
@@ -1430,6 +1436,19 @@ fn apply_kit_depth(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// FLAT turns the kit's parallax depth off at every preset; the other styles keep the preset's.
+    #[test]
+    fn flat_takes_no_depth() {
+        use crate::settings::TextureStyle;
+        let q = DepthQuality { layers: 16.0, relief_steps: 4 };
+        assert!(q.on());
+        assert_eq!(flat_depth(q, TextureStyle::Vibrant), q);
+        assert_eq!(flat_depth(q, TextureStyle::Original), q);
+        let flat = flat_depth(q, TextureStyle::Flat);
+        assert!(!flat.on());
+        assert_eq!(flat.relief_steps, q.relief_steps);
+    }
 
     #[test]
     fn v3_normal_strength_preserves_source_and_reuses_private_images() {

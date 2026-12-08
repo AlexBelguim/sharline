@@ -28,7 +28,8 @@
 //! - **Loose rounds** ([`RaidInv::loose_rounds`], the battle royale: DESIGN_DELTAS 98): no magazines. A gun keeps its
 //!   own magazine inside it (its default one: the capacity is the gun's), rounds lie loose in the grids, and a reload
 //!   takes them from there (`inventory::gear`). The pouches take nothing, and magazines are neither loaded, fitted nor
-//!   unloaded.
+//!   unloaded. A MAG EXTENDER fits onto a gun only here (`inventory::extender`): one per gun, the old one back like a
+//!   replaced part, and the rounds past a smaller capacity back to loose rounds (else the ground).
 
 use super::*;
 use crate::frame::FrameSpec;
@@ -947,6 +948,32 @@ impl RaidInv {
             _ => return Err(Refusal::WrongPlace),
         };
         let spec = data.attachment(&id).ok_or(Refusal::WrongPlace)?;
+        // A MAG EXTENDER (design/systems/BR_MAG_UPGRADE.md): only with loose rounds, onto a gun that takes one.
+        if spec.extender.is_some() {
+            if !self.loose_rounds || !super::extender::takes(data, &weapon) {
+                return Err(Refusal::WrongPlace);
+            }
+            // The part item becomes the gun's part (its id in the gun's parts).
+            self.take(from, part, open.as_mut().map(|o| &mut *o.grid), inv)?;
+            let mut out = Outcome { gear: true, ..Default::default() };
+            out.container = matches!(from, Place::Cell { grid: GridRef::Container, .. });
+            let swap = {
+                let gun_item = self.gun_mut(gun_at, gun).ok_or(Refusal::Gone)?;
+                super::extender::swap(data, gun_item, Some(&id)).ok_or(Refusal::WrongPlace)?
+            };
+            if let Some(old) = swap.old {
+                let old = Item::new(uids.fresh(), ItemKind::Part(old));
+                self.replaced(old, from, rules, uids, open, &mut out);
+            }
+            // A smaller one: the rounds past the gun's new capacity back to loose rounds (else the ground).
+            for mut r in swap.spill {
+                r.uid = uids.fresh();
+                if let Err(back) = self.stow(r, rules, uids) {
+                    out.dropped.push(back);
+                }
+            }
+            return Ok(out);
+        }
         if !spec.fits.contains(&weapon) {
             return Err(Refusal::WrongPlace);
         }

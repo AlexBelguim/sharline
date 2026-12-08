@@ -70,7 +70,7 @@
     defaults: (
         // The settings file format (settings::SETTINGS_VERSION). A saved file of an older version is migrated
         // once on load: a value that still holds an old default moves to the new one (settings/model.rs).
-        version: 5,
+        version: 6,
         last_tab: MouseAim,
         gameplay: (
             // Moving forward sprints; hold Walk (Shift) to walk (user direction 2026-10-08).
@@ -190,7 +190,7 @@
             aa: Smaa,
             // The mockup's state: the HIGH preset with medium shadows (the micro reads 'HIGH · CUSTOM').
             shadows: Medium,
-            outlines: true,
+            outlines: false,
             bloom: Low,
             particles: High,
             contact_shadows: true,
@@ -236,6 +236,10 @@
             reduce_flashing: false,
             text_size: M,
             hold_toggle: Hold,
+            // The ink-and-cel UI (DIRECTION_LOG 54): the ink line round every panel (STANDARD 3 px or HEAVY 4 px) and
+            // the HUD's slabs (Solid, or SeeThrough at ui_theme.ron's see_through_alpha).
+            ui_outline: Standard,
+            hud_surfaces: Solid,
         ),
         // Each variable scope's last zoom (optic id: zoom), saved as the player scrolls and restored when they aim
         // with it again. None yet: a scope starts at its attachments.ron zoom_default.

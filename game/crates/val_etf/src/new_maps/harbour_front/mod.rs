@@ -1,0 +1,500 @@
+//! HARBOUR FRONT's art (design/maps/harbour_front/LAYOUT.md), in Harbour Yard's ink-and-cel kit: the yard through its
+//! own kit, the new sectors (street, depots, block, apron, ship) through [`pieces`], the port beyond through
+//! [`scenery`] (a copy of Harbour Yard's surroundings with the play space taken out), and the working port's moving
+//! parts (trucks, the block gantries, the quay cranes' spreaders and boxes) posed from the match tick like their
+//! collision (`vetf_sim::maps::new_maps::harbour_front::port`).
+//!
+//! The site is split into `CHUNK` m squares (one mesh per paint per square), so the view culls what it cannot see.
+
+pub mod pieces;
+pub mod scenery;
+#[cfg(test)]
+mod tests;
+
+use crate::AppState;
+use crate::config::CurrentLevel;
+use crate::harbour::cranes;
+use crate::harbour::kit::{self, Detail, Local};
+use crate::harbour::mesh::{ArtMesh, to_bevy};
+use crate::harbour::sky::SkyMaterial;
+use crate::harbour::water::WaterMaterial;
+use crate::harbour::{CelMaterial, CelUniform, HarbourArtData, Paint, material, traffic};
+use bevy::light::NotShadowCaster;
+use bevy::prelude::*;
+use std::collections::{BTreeMap, HashMap};
+use vetf_sim::maps::harbour_yard::{Piece, Role, crane};
+use vetf_sim::maps::new_maps::harbour_front::port::{self, BOX_H, BOX_L, BOX_W, Port, PortRole, Shape};
+
+pub use vetf_sim::maps::new_maps::harbour_front::MAP_ID;
+
+/// The site's chunks' size (m).
+pub const CHUNK: f32 = 64.0;
+
+pub struct Art;
+
+impl Plugin for Art {
+    fn build(&self, app: &mut App) {
+        // the cel, water and sky materials' plugins are Harbour Yard's (HarbourPlugin), as is the yard crane's
+        // animation (it moves every `YardPart`)
+        app.add_systems(OnEnter(AppState::InGame), spawn)
+            .add_systems(Update, animate.run_if(in_state(AppState::InGame)));
+    }
+}
+
+/// Whether this map draws its own art (then its collision brushes are not drawn as boxes).
+pub fn draws_own_art(name: &str) -> bool {
+    name == MAP_ID
+}
+
+// ---------------------------------------------------------------------------------------------- building
+
+/// The finished static art: the site by chunk and the port beyond.
+pub struct FrontMeshes {
+    pub chunks: BTreeMap<(i32, i32), ArtMesh>,
+    pub far: ArtMesh,
+}
+
+impl FrontMeshes {
+    /// The whole site in one mesh (the tests and the preview).
+    pub fn site(&self) -> ArtMesh {
+        let mut all = ArtMesh::default();
+        for c in self.chunks.values() {
+            all.append(c);
+        }
+        all
+    }
+}
+
+/// The chunk a design point lies in.
+pub fn chunk_of(x: f32, y: f32) -> (i32, i32) {
+    ((x / CHUNK).floor() as i32, (y / CHUNK).floor() as i32)
+}
+
+/// Builds the whole map's static art (pure: the tests run it).
+pub fn build_art() -> FrontMeshes {
+    let (_, art) = vetf_sim::maps::new_maps::harbour_front::build_art();
+    let mut site = ArtMesh::default();
+    pieces::build(&art, &mut site);
+    let mut far = ArtMesh::default();
+    scenery::build(&mut far);
+    FrontMeshes { chunks: split(site), far }
+}
+
+/// Cuts a mesh into chunks by each triangle's middle.
+fn split(m: ArtMesh) -> BTreeMap<(i32, i32), ArtMesh> {
+    let mut out: BTreeMap<(i32, i32), ArtMesh> = BTreeMap::new();
+    for (paint, part) in m.parts {
+        let mut maps: HashMap<(i32, i32), HashMap<u32, u32>> = HashMap::new();
+        for tri in part.indices.chunks_exact(3) {
+            let c = tri.iter().fold(Vec3::ZERO, |a, &i| a + Vec3::from_array(part.positions[i as usize])) / 3.0;
+            // the vertices are in Bevy's frame: design y is -z
+            let key = chunk_of(c.x, -c.z);
+            let dst = out.entry(key).or_default().parts.entry(paint).or_default();
+            let map = maps.entry(key).or_default();
+            for &i in tri {
+                let j = *map.entry(i).or_insert_with(|| {
+                    dst.positions.push(part.positions[i as usize]);
+                    dst.normals.push(part.normals[i as usize]);
+                    (dst.positions.len() - 1) as u32
+                });
+                dst.indices.push(j);
+            }
+        }
+    }
+    out
+}
+
+// ---------------------------------------------------------------------------------------------- the moving parts
+
+/// A part of the yard crane (`cranes::yard_parts`) here: it runs the crane's loop without trucks (`crane::classic`),
+/// as its collision does, so Harbour Yard's own animation (`cranes::YardPart`) leaves it alone.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FrontYardPart(pub usize);
+
+/// One of the working port's moving parts.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mover {
+    /// A truck slot's trailer.
+    Trailer(usize),
+    /// A truck slot's tractor in one cab colour (shown while that slot's truck has it).
+    Tractor { slot: usize, colour: u8 },
+    /// A box piece (`port::pieces` index) in one colour, shown while it holds a box of that colour.
+    Box { piece: usize, colour: u8 },
+    /// A crane piece that only moves (`port::pieces` index), its mesh built where it stands at the loop's start.
+    Rigid(usize),
+    /// A crane's hoist ropes ([`port::Crane::ALL`] index), scaled to length.
+    Ropes(usize),
+    /// A quay crane's trolley on its boom.
+    StsTrolley(usize),
+}
+
+/// The design-frame middle of a box piece's bottom, its heading and whether it is there.
+fn box_place(s: &Shape) -> Option<(Vec2, f32, f32)> {
+    match *s {
+        Shape::Aabb(a, b) => {
+            let yaw = if b.x - a.x < b.y - a.y { std::f32::consts::FRAC_PI_2 } else { 0.0 };
+            Some((Vec2::new(a.x + b.x, a.y + b.y) / 2.0, yaw, a.z))
+        }
+        Shape::Oriented { mid, yaw, z0, .. } => Some((mid, yaw, z0)),
+        Shape::Parked => None,
+    }
+}
+
+/// A 40 ft box about the middle of its bottom, along x.
+pub fn box_mesh(colour: u8) -> ArtMesh {
+    let mut m = ArtMesh::default();
+    let l =
+        Local::of(Vec3::new(-BOX_L / 2.0, -BOX_W / 2.0, 0.0), Vec3::new(BOX_L / 2.0, BOX_W / 2.0, BOX_H), Some(true));
+    kit::container(&mut m, &l, BOX_H, colour, Detail::Near);
+    m
+}
+
+/// A crane piece's art in its own box (design frame), through Harbour Yard's kit where it has the part.
+pub fn rigid_mesh(role: PortRole, a: Vec3, b: Vec3) -> ArtMesh {
+    let mut m = ArtMesh::default();
+    let yard = |m: &mut ArtMesh, role: Role, look| {
+        kit::piece(
+            m,
+            &Piece { role, look, min: to_bevy(a).min(to_bevy(b)), max: to_bevy(a).max(to_bevy(b)), ramp: None },
+        );
+    };
+    let look = vetf_sim::movement::collision::Look::Accent;
+    match role {
+        PortRole::GantryLeg => yard(&mut m, Role::CraneLeg, look),
+        PortRole::GantryBeam => yard(&mut m, Role::CraneBeam, look),
+        PortRole::GantryTrolley => yard(&mut m, Role::CraneTrolley, look),
+        PortRole::GantryCab => yard(&mut m, Role::CraneCab, vetf_sim::movement::collision::Look::Metal),
+        PortRole::Spreader => yard(&mut m, Role::Spreader, look),
+        PortRole::GantryBogie => bogie(&mut m, a, b),
+        _ => {}
+    }
+    m
+}
+
+/// A gantry's bogie under a leg: its frame, two wheels a side on the rail, buffers at its ends.
+fn bogie(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+    let h = b.z - a.z;
+    m.cuboid(Paint::CraneYellow, Vec3::new(a.x, a.y + 0.1, a.z + h * 0.45), Vec3::new(b.x, b.y - 0.1, b.z));
+    m.cuboid(
+        Paint::SteelDark,
+        Vec3::new(a.x + 0.15, a.y + 0.2, a.z + 0.1),
+        Vec3::new(b.x - 0.15, b.y - 0.2, a.z + h * 0.45),
+    );
+    let cx = (a.x + b.x) / 2.0;
+    let r = h * 0.3;
+    for y in [a.y + 0.2 + r, b.y - 0.2 - r] {
+        m.prism(Paint::Steel, Vec3::new(a.x + 0.05, y, a.z + r), Vec3::new(b.x - 0.05, y, a.z + r), r, 10);
+    }
+    for y in [a.y, b.y - 0.1] {
+        m.cuboid(Paint::Hazard, Vec3::new(cx - 0.3, y, a.z + h * 0.5), Vec3::new(cx + 0.3, y + 0.1, b.z - 0.1));
+    }
+}
+
+/// Hoist ropes one metre long downward from the origin (scaled to length), `half` apart each way.
+fn ropes_mesh(half: Vec2) -> ArtMesh {
+    let mut m = ArtMesh::default();
+    for (x, y) in [(-half.x, -half.y), (half.x, -half.y), (-half.x, half.y), (half.x, half.y)] {
+        m.cuboid(Paint::SteelDark, Vec3::new(x - 0.04, y - 0.04, -1.0), Vec3::new(x + 0.04, y + 0.04, 0.0));
+    }
+    m
+}
+
+/// A quay crane's trolley on its boom girders: frame, wheels, machinery house; origin the middle of the girders' top.
+fn sts_trolley_mesh() -> ArtMesh {
+    let mut m = ArtMesh::default();
+    m.cuboid(Paint::StsBlue, Vec3::new(-4.6, -2.2, 0.15), Vec3::new(4.6, 2.2, 1.2));
+    for x in [-4.0, 4.0] {
+        for y in [-1.5, 1.5] {
+            m.prism(Paint::Steel, Vec3::new(x - 0.35, y, 0.2), Vec3::new(x + 0.35, y, 0.2), 0.2, 8);
+        }
+    }
+    m.cuboid(Paint::CabWhite, Vec3::new(-2.2, -1.7, 1.2), Vec3::new(2.2, 1.7, 2.5));
+    m.cuboid(Paint::SteelDark, Vec3::new(-2.3, -1.8, 2.5), Vec3::new(2.3, 1.8, 2.65));
+    // the driver's cab hung under the east girder
+    m.cuboid(Paint::Steel, Vec3::new(4.0, -0.4, -1.0), Vec3::new(4.4, 0.4, 0.15));
+    m.cuboid(Paint::CabWhite, Vec3::new(4.2, -1.4, -3.4), Vec3::new(6.4, 1.4, -0.9));
+    m.cuboid(Paint::Glass, Vec3::new(4.4, -1.46, -2.8), Vec3::new(6.2, 1.46, -1.6));
+    m
+}
+
+/// Where each mover goes at master time `t`: its transform and whether it shows.
+pub fn place(port: &Port, t: f32, movers: &[Mover]) -> Vec<(Transform, bool)> {
+    let pose = port.pose(t);
+    let now = port::pieces(port, &pose);
+    let rest = port::pieces(port, &port.pose(0.0));
+    let hidden = (Transform::default(), false);
+    movers
+        .iter()
+        .map(|m| match *m {
+            Mover::Trailer(slot) => match &pose.trucks[slot] {
+                Some((_, tp, _)) => (traffic::placed(tp.trailer.0, tp.trailer.1, 0.0), true),
+                None => hidden,
+            },
+            Mover::Tractor { slot, colour } => match &pose.trucks[slot] {
+                Some((i, tp, _)) if port.placed[*i].colour == colour => {
+                    (traffic::placed(tp.tractor.0, tp.tractor.1, 0.0), true)
+                }
+                _ => hidden,
+            },
+            Mover::Box { piece, colour } => {
+                let held = box_colour(port, &pose, piece);
+                match (held, box_place(&now[piece].1)) {
+                    (Some(c), Some((p, yaw, z))) if c == colour => (traffic::placed(p, yaw, z), true),
+                    _ => hidden,
+                }
+            }
+            Mover::Rigid(piece) => match (now[piece].1.mid(), rest[piece].1.mid()) {
+                (Some(n), Some(r)) => (Transform::from_translation(to_bevy(n - r)), true),
+                _ => hidden,
+            },
+            Mover::Ropes(c) => {
+                let cp = pose.cranes[c];
+                let top_of_spreader = cp.hoist + port::gantry::SPREADER_H;
+                let (at, top) = match c {
+                    0 | 1 => (Vec2::new(cp.trolley, cp.drive), port::gantry::BEAMS.0),
+                    _ => (Vec2::new(port.data.sts_sites[c - 2].cx, cp.trolley), scenery::STS_BOOM.0),
+                };
+                let len = (top - top_of_spreader).max(0.05);
+                let tf = Transform::from_translation(to_bevy(Vec3::new(at.x, at.y, top)))
+                    .with_scale(Vec3::new(1.0, len, 1.0));
+                (tf, true)
+            }
+            Mover::StsTrolley(s) => {
+                let cp = pose.cranes[2 + s];
+                let cx = port.data.sts_sites[s].cx;
+                (Transform::from_translation(to_bevy(Vec3::new(cx, cp.trolley, scenery::STS_BOOM.1))), true)
+            }
+        })
+        .collect()
+}
+
+/// The colour of the box piece `piece` holds, if any.
+fn box_colour(port: &Port, pose: &port::PortPose, piece: usize) -> Option<u8> {
+    let truck_pieces = port.slots * port::TRUCK_PIECES;
+    if piece < truck_pieces {
+        return pose.trucks[piece / port::TRUCK_PIECES].as_ref().and_then(|t| t.2);
+    }
+    // the crane's pieces: hung box then spot box at the end of each crane's run
+    let (crane, k) = if piece < truck_pieces + 2 * port::GANTRY_PIECES {
+        let i = piece - truck_pieces;
+        (i / port::GANTRY_PIECES, port::GANTRY_PIECES - 1 - i % port::GANTRY_PIECES)
+    } else {
+        let i = piece - truck_pieces - 2 * port::GANTRY_PIECES;
+        (2 + i / port::STS_PIECES, port::STS_PIECES - 1 - i % port::STS_PIECES)
+    };
+    let c = pose.cranes[crane];
+    match k {
+        0 => c.spot,
+        1 => c.carry,
+        _ => None,
+    }
+}
+
+/// Every mover, with its mesh.
+pub fn movers(port: &Port) -> Vec<(Mover, ArtMesh)> {
+    let mut v = Vec::new();
+    let colours = 0..8u8;
+    for slot in 0..port.slots {
+        v.push((Mover::Trailer(slot), traffic::trailer_mesh(None)));
+        let used: Vec<u8> = port.placed.iter().filter(|p| p.slot == slot).map(|p| p.colour).collect();
+        for colour in colours.clone().filter(|c| used.contains(c)) {
+            v.push((Mover::Tractor { slot, colour }, traffic::tractor_mesh(colour)));
+        }
+    }
+    let rest = port::pieces(port, &port.pose(0.0));
+    for (i, (role, shape, _)) in rest.iter().enumerate() {
+        match role {
+            PortRole::TruckBox | PortRole::HungBox | PortRole::SpotBox => {
+                for colour in colours.clone() {
+                    v.push((Mover::Box { piece: i, colour }, box_mesh(colour)));
+                }
+            }
+            PortRole::Trailer | PortRole::Cab => {}
+            _ => {
+                if let Shape::Aabb(a, b) = *shape {
+                    v.push((Mover::Rigid(i), rigid_mesh(*role, a, b)));
+                }
+            }
+        }
+    }
+    for c in 0..4 {
+        let half = if c < 2 { Vec2::new(0.6, 2.4) } else { Vec2::new(2.4, 0.6) };
+        v.push((Mover::Ropes(c), ropes_mesh(half)));
+    }
+    for s in 0..2 {
+        v.push((Mover::StsTrolley(s), sts_trolley_mesh()));
+    }
+    v
+}
+
+// ---------------------------------------------------------------------------------------------- spawning
+
+fn spawn(
+    mut commands: Commands,
+    level: Res<CurrentLevel>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<CelMaterial>>,
+    (mut water_materials, mut sky_materials): (ResMut<Assets<WaterMaterial>>, ResMut<Assets<SkyMaterial>>),
+) {
+    if !draws_own_art(&level.name) {
+        return;
+    }
+    let data = HarbourArtData::load();
+    let cel = data.cel.uniform();
+    let art = build_art();
+    info!(
+        "harbour front art: {} triangles in {} chunks, {} beyond",
+        art.chunks.values().map(ArtMesh::triangles).sum::<usize>(),
+        art.chunks.len(),
+        art.far.triangles()
+    );
+    let root = commands
+        .spawn((
+            Name::new("Harbour Front art"),
+            Transform::default(),
+            Visibility::default(),
+            DespawnOnExit(AppState::InGame),
+        ))
+        .id();
+    let mut mats: HashMap<Paint, Handle<CelMaterial>> = HashMap::new();
+    let sea = water_materials.add(crate::harbour::water::material(&data.water, cel));
+    let mut groups: Vec<(String, ArtMesh, bool)> =
+        art.chunks.into_iter().map(|((x, y), m)| (format!("chunk {x},{y}"), m, true)).collect();
+    groups.push(("beyond".into(), art.far, false));
+    for (name, group, shadows) in groups {
+        for (paint, mesh) in group.into_meshes() {
+            let mesh = meshes.add(mesh);
+            if paint == Paint::Water {
+                commands.spawn((
+                    Name::new(format!("{name}: sea")),
+                    Mesh3d(mesh),
+                    MeshMaterial3d(sea.clone()),
+                    Transform::default(),
+                    NotShadowCaster,
+                    ChildOf(root),
+                ));
+                continue;
+            }
+            let m = mats.entry(paint).or_insert_with(|| materials.add(material(paint, cel))).clone();
+            let mut e = commands.spawn((
+                Name::new(format!("{name}: {paint:?}")),
+                Mesh3d(mesh),
+                MeshMaterial3d(m),
+                Transform::default(),
+                ChildOf(root),
+            ));
+            if !shadows
+                || matches!(paint, Paint::Skylight | Paint::GlassClear | Paint::GlassGlint)
+                || paint.emissive() != LinearRgba::BLACK
+            {
+                e.insert(NotShadowCaster);
+            }
+        }
+    }
+    crate::harbour::sky::spawn(&mut commands, &mut meshes, &mut sky_materials, &data.sky, root);
+    spawn_movers(&mut commands, &mut meshes, &mut materials, &mut mats, cel, root);
+}
+
+/// The yard crane's parts (Harbour Yard's plugin moves them) and the working port's, one entity per mover with a
+/// mesh per paint under it (meshes shared between movers that look the same).
+fn spawn_movers(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    materials: &mut Assets<CelMaterial>,
+    mats: &mut HashMap<Paint, Handle<CelMaterial>>,
+    cel: CelUniform,
+    root: Entity,
+) {
+    let mut mesh_of = |commands: &mut Commands,
+                       art: ArtMesh,
+                       parent: Entity,
+                       cache: Option<String>,
+                       made: &mut HashMap<String, Vec<(Paint, Handle<Mesh>)>>| {
+        let list = match cache.as_ref().and_then(|k| made.get(k)) {
+            Some(l) => l.clone(),
+            None => {
+                let l: Vec<(Paint, Handle<Mesh>)> =
+                    art.into_meshes().into_iter().map(|(p, m)| (p, meshes.add(m))).collect();
+                if let Some(k) = cache {
+                    made.insert(k, l.clone());
+                }
+                l
+            }
+        };
+        for (paint, mesh) in list {
+            let m = mats.entry(paint).or_insert_with(|| materials.add(material(paint, cel))).clone();
+            let mut e = commands.spawn((Mesh3d(mesh), MeshMaterial3d(m), ChildOf(parent)));
+            if paint.emissive() != LinearRgba::BLACK || matches!(paint, Paint::Glass | Paint::GlassClear) {
+                e.insert(NotShadowCaster);
+            }
+        }
+    };
+    let mut made: HashMap<String, Vec<(Paint, Handle<Mesh>)>> = HashMap::new();
+    let rest = crane::classic().pose(0.0);
+    for part in cranes::yard_parts() {
+        let parent = commands
+            .spawn((
+                Name::new(format!("Yard crane part {part}")),
+                FrontYardPart(part),
+                cranes::yard_place(part, &rest),
+                Visibility::default(),
+                ChildOf(root),
+            ))
+            .id();
+        mesh_of(commands, cranes::yard_part_mesh(part), parent, None, &mut made);
+    }
+    let port = port::port();
+    let list = movers(port);
+    let ms: Vec<Mover> = list.iter().map(|(m, _)| *m).collect();
+    let places = place(port, 0.0, &ms);
+    for ((mover, art), (tf, shown)) in list.into_iter().zip(places) {
+        let vis = if shown { Visibility::Inherited } else { Visibility::Hidden };
+        let parent = commands.spawn((Name::new(format!("{mover:?}")), mover, tf, vis, ChildOf(root))).id();
+        let key = match mover {
+            Mover::Trailer(_) => Some("trailer".to_string()),
+            Mover::Tractor { colour, .. } => Some(format!("tractor {colour}")),
+            Mover::Box { colour, .. } => Some(format!("box {colour}")),
+            Mover::Ropes(c) => Some(format!("ropes {}", c / 2)),
+            Mover::StsTrolley(_) => Some("sts trolley".to_string()),
+            Mover::Rigid(_) => None,
+        };
+        mesh_of(commands, art, parent, key, &mut made);
+    }
+}
+
+/// Moves the working port to where the match's tick has it (and its collision): the current tick plus the time since
+/// it, at the simulation's rate.
+pub fn animate(
+    level: Option<Res<CurrentLevel>>,
+    timeline: Option<Res<lightyear::prelude::LocalTimeline>>,
+    fixed: Res<Time<Fixed>>,
+    mut q: Query<(&Mover, &mut Transform, &mut Visibility)>,
+    mut yard: Query<(&FrontYardPart, &mut Transform), Without<Mover>>,
+) {
+    let (Some(level), Some(timeline)) = (level, timeline) else { return };
+    if !draws_own_art(&level.name) {
+        return;
+    }
+    let hz = (1.0 / fixed.timestep().as_secs_f32().max(1e-4)).round();
+    let classic = crane::classic();
+    let pose = classic.pose(classic.secs(timeline.tick().0, fixed.overstep_fraction(), hz));
+    for (p, mut tf) in &mut yard {
+        let want = cranes::yard_place(p.0, &pose);
+        if *tf != want {
+            *tf = want;
+        }
+    }
+    let port = port::port();
+    let t = port.secs(timeline.tick().0 as u32, fixed.overstep_fraction(), hz);
+    let ms: Vec<Mover> = q.iter().map(|(m, _, _)| *m).collect();
+    let places = place(port, t, &ms);
+    for ((_, mut tf, mut vis), (want, shown)) in q.iter_mut().zip(places) {
+        if *tf != want {
+            *tf = want;
+        }
+        let v = if shown { Visibility::Inherited } else { Visibility::Hidden };
+        if *vis != v {
+            *vis = v;
+        }
+    }
+}

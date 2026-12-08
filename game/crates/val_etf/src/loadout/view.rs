@@ -482,7 +482,7 @@ pub fn focus_rows(st: Res<LoadoutUi>, mut rows: Query<(&Act, &mut Active)>) {
 const CARD: Looks = Looks::new(
     Look::new(W03, white_on(0.16, 0.03), TEXT_MID),
     Look::new(W06, white_on(0.32, 0.06), TEXT_MID),
-    Look::new(hexa(0x00DACE, 0.08), TEAL, TEAL),
+    Look::new(hexa(0x4284E0, 0.14), TEAL, TEAL),
 );
 
 /// Weapon tabs.
@@ -918,7 +918,7 @@ impl View<'_> {
                     },
                     BackgroundColor(dot_bg),
                     BorderColor::all(dot_border),
-                    Outline::new(px(if selected { 5.0 } else { 0.0 }), px(0), hexa(0x00DACE, 0.25)),
+                    Outline::new(px(if selected { 5.0 } else { 0.0 }), px(0), hexa(0x4284E0, 0.35)),
                 ));
                 g.spawn((
                     Node {
@@ -1169,7 +1169,7 @@ impl View<'_> {
                     Looks::new(
                         Look::new(Color::NONE, Color::NONE, TEXT_LOW),
                         Look::new(W06, Color::NONE, TEXT_LOW),
-                        Look::new(hexa(0x00DACE, 0.08), Color::NONE, TEAL),
+                        Look::new(hexa(0x4284E0, 0.14), Color::NONE, TEAL),
                     ),
                     Active(on),
                 ));

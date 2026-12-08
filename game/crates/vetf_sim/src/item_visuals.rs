@@ -293,6 +293,7 @@ pub fn class_file(class: WeaponClass) -> &'static str {
         WeaponClass::Launcher => "launcher",
         WeaponClass::Pistol => "pistol",
         WeaponClass::HandCannon => "hand_cannon",
+        WeaponClass::Energy => "energy",
     }
 }
 

@@ -14,7 +14,7 @@ use vetf_sim::maps::extraction;
 use vetf_sim::minimap::MinimapBounds;
 use vetf_sim::royale::RoyaleFile;
 use vetf_sim::royale::landing::{cover_at, extraction_area, river_at};
-use vetf_sim::royale::loot::{SpotsFile, plan_spots};
+use vetf_sim::royale::loot::{SpotsFile, plan_spots, standing};
 
 const GENERATOR: &str = "cd game && cargo run -p vetf_sim --example make_br_loot --release";
 
@@ -56,6 +56,25 @@ fn main() -> ExitCode {
         *by_kind.entry(s.kind.as_str()).or_default() += 1;
     }
     println!("{} spots: {by_kind:?}", spots.len());
+    // Where they stand: containers and loose loot apart.
+    let mut by_standing = std::collections::BTreeMap::<(bool, String), usize>::new();
+    for s in &spots {
+        let loose = royale.loot.placing.ground.contains(&s.kind);
+        let st = standing(&map.level.world, &royale.loot.placing, s.pos());
+        *by_standing.entry((loose, format!("{st:?}"))).or_default() += 1;
+    }
+    for ((loose, st), n) in &by_standing {
+        println!("  {} {st}: {n}", if *loose { "loose loot" } else { "containers" });
+    }
+    // Per place: upstairs / indoors / against something / in the open.
+    let mut by_place = std::collections::BTreeMap::<&str, [usize; 4]>::new();
+    for s in &spots {
+        let st = standing(&map.level.world, &royale.loot.placing, s.pos());
+        by_place.entry(s.place.as_str()).or_default()[st as usize] += 1;
+    }
+    for (place, [up, indoors, against, open]) in &by_place {
+        println!("  {place}: {up} upstairs, {indoors} indoors, {against} against something, {open} in the open");
+    }
     let file = SpotsFile { map_id: extraction::MAP_ID.into(), generator: GENERATOR.into(), spots };
     let out = data.join(&royale.loot.spots_file);
     if let Err(e) = std::fs::write(&out, file.to_ron()) {

@@ -63,6 +63,8 @@ enum Item {
     Lobby,
     /// STOP HOSTING for the host, LEAVE MATCH for a client.
     Danger,
+    /// The host's LOOT BUILDER on a code-built map (`world_loot::builder`).
+    LootBuilder,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -191,8 +193,16 @@ fn title(m: Option<&MatchState>) -> String {
         Some(m) if m.mode == MatchMode::Ffa => {
             format!("FREE-FOR-ALL · {}", crate::showhome_v3::map_title(&m.map).to_uppercase())
         }
+        Some(m) if m.mode == MatchMode::Frontline => {
+            format!("FRONTLINE · {}", crate::showhome_v3::map_title(&m.map).to_uppercase())
+        }
         _ => "GUN RANGE · FREE PRACTICE".into(),
     }
+}
+
+/// Over the clock: the score limit, or in FRONTLINE (where the scores are the posts held) the aim.
+fn limit_line(m: &MatchState) -> String {
+    if m.mode.is_frontline() { "POSTS HELD".into() } else { format!("FIRST TO {}", m.score_limit) }
 }
 
 /// Your team's score and the other team's.
@@ -353,10 +363,12 @@ fn spawn_menu(
     images: Res<UiImages>,
     mut ui: ResMut<EscUi>,
     mut commands: Commands,
+    preview: Option<Res<crate::showhome_v3::CurrentV3Preview>>,
 ) {
     if screens.top() != Some(Screen::Esc) || roots.iter().any(|r| r.0 == Screen::Esc) {
         return;
     }
+    let preview_map = preview.is_some();
     let host = session.role == Role::Host;
     let range = matches.iter().next().is_none_or(|m| m.mode == MatchMode::Range);
     let mut rows = rows(host, range);
@@ -364,6 +376,13 @@ fn spawn_menu(
     let variant =
         matches.iter().next().filter(|m| m.mode.is_deathmatch()).map_or(Variant::Standard, |m| m.settings.variant);
     loadout_row_for(&mut rows, data.rules.loadout_screen(variant));
+    // the host's LOOT BUILDER, on a map without the props editor
+    if host && !preview_map {
+        let at = rows.iter().position(|r| r.group == Group::Danger).unwrap_or(rows.len());
+        let row =
+            RowSpec { item: Item::LootBuilder, label: "Loot builder", hint: "F8", group: Group::Host, enabled: true };
+        rows.insert(at, row);
+    }
     *ui = EscUi { rows, sel: Item::Resume };
     let depth = screens.iter().position(|s| *s == Screen::Esc).unwrap_or(0) as i32;
     let fonts = &*fonts;
@@ -465,7 +484,8 @@ fn menu_row(c: &mut ChildSpawnerCommands, fonts: &UiFonts, r: &RowSpec) {
         row.spawn((
             OnBar,
             Node { width: px(4), ..abs(Some(0.0), None, Some(14.0), Some(14.0)) },
-            BackgroundColor(if danger { ENEMY } else { TEXT_HI }),
+            // ink and cel: the selected row's bar is crane yellow, as the main menu's (danger rows keep red)
+            BackgroundColor(if danger { ENEMY } else { CRANE }),
             Visibility::Hidden,
         ));
         row.spawn((fonts.role_color(role, r.label, looks.idle.ink), Ink));
@@ -480,17 +500,15 @@ fn menu_row(c: &mut ChildSpawnerCommands, fonts: &UiFonts, r: &RowSpec) {
 
 /// The match card (top right): title, score and clock, then a key / value grid.
 fn info_card(r: &mut ChildSpawnerCommands, fonts: &UiFonts, host: bool, tdm: bool) {
-    r.spawn((
+    // Ink and cel: a paper card with an ink line and a drop (the kit re-inks its text for paper).
+    r.spawn(panel_of(
+        PanelKind::Hi,
         Node {
             width: px(560),
             flex_direction: FlexDirection::Column,
             padding: UiRect::axes(px(24), px(22)),
-            border: UiRect::all(px(1)),
-            border_radius: BorderRadius::all(px(2)),
             ..abs(None, Some(96.0), Some(150.0), None)
         },
-        BackgroundColor(PANEL_HI_OVER_ART),
-        BorderColor::all(PANEL_HI_OVER_ART_STROKE),
     ))
     .with_children(|card| {
         card.spawn((CardText::Title, fonts.role(TextRole::H2, "")));
@@ -637,6 +655,7 @@ fn menu_input(
     mut players: Query<(&mut PlayerNet, &mut Vitals, &mut Score), With<ServerPlayer>>,
     mut copy: MessageWriter<CopyInvite>,
     mut was_top: Local<bool>,
+    builder: Option<ResMut<crate::world_loot::builder::LootBuilder>>,
 ) {
     let top = screens.top() == Some(Screen::Esc);
     let live = top && *was_top;
@@ -683,6 +702,12 @@ fn menu_input(
         }
         Item::Danger if host => screens.push(Screen::Confirm(ConfirmKind::StopHosting)),
         Item::Danger => screens.push(Screen::Confirm(ConfirmKind::LeaveMatch)),
+        Item::LootBuilder => {
+            screens.pop();
+            if let Some(mut b) = builder {
+                b.request = true;
+            }
+        }
         Item::Players | Item::Lobby => {}
     }
 }
@@ -720,7 +745,7 @@ fn refresh_card(
     }
     let host = session.role == Role::Host;
     let m = matches.iter().next();
-    let tdm = m.is_some_and(|m| m.mode == MatchMode::Tdm);
+    let tdm = m.is_some_and(|m| m.mode.has_teams());
     let my_team = players.iter().find(|p| p.3).and_then(|p| p.1.team);
     let allies = players.iter().filter(|p| p.1.team == my_team).count();
     let host_name = players.iter().find(|p| p.0.0 == 0).map_or("The host".into(), |p| p.1.name.clone());
@@ -754,7 +779,7 @@ fn refresh_card(
             CardText::Title => title(m),
             CardText::Ally => ally.to_string(),
             CardText::Enemy => enemy.to_string(),
-            CardText::Limit => m.map_or(String::new(), |m| format!("FIRST TO {}", m.score_limit)),
+            CardText::Limit => m.map_or(String::new(), limit_line),
             CardText::Clock => clock_text.clone(),
             CardText::ClockUnit => if ended { "" } else { "LEFT" }.into(),
             CardText::Join => code.clone(),

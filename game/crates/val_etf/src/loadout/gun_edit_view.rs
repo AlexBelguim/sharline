@@ -32,7 +32,8 @@ pub fn spawn_root(commands: &mut Commands, z: i32) {
             crate::screens::ScreenRoot(crate::screens::Screen::GunEdit),
             GlobalZIndex(z),
             Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() },
-            BackgroundColor(BG0),
+            // ink and cel: the light sky under the page (text straight on the page is inked for it)
+            BackgroundColor(SKY_4),
             FocusPolicy::Block,
             Interaction::default(),
         ))

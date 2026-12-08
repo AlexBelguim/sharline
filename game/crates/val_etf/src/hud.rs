@@ -37,7 +37,7 @@ use vetf_sim::Zone;
 use vetf_sim::data::FireMode;
 use vetf_sim::level::Team;
 use vetf_sim::throwable::{ThrowHand, ThrowKind, ThrowKit, ThrowSpec, ThrowStyle};
-use vetf_sim::weapon::{MagCheckMode, MagEstimate, ReloadKind, WeaponAction, secs_to_ticks};
+use vetf_sim::weapon::{HeatLevel, MagCheckMode, MagEstimate, ReloadKind, WeaponAction, secs_to_ticks};
 
 pub struct HudPlugin;
 
@@ -280,6 +280,9 @@ fn spawn_hud(mut commands: Commands, data: Res<Data>, fonts: Res<UiFonts>) {
     let root = commands
         .spawn((
             HudRoot,
+            // Ink and cel (CANON 10 H): the HUD's panels are ink slabs (paper menus, ink HUD); SETTINGS > HUD
+            // SURFACES makes them see-through.
+            kit::SurfaceScope(kit::Surface::Ink),
             Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() },
             UiTransform::IDENTITY,
             Visibility::Inherited,
@@ -1164,6 +1167,13 @@ fn update_action(
                 Some((format!("{}  /  {name}", to.label()), Some(progress(left, total)), kit::TEXT_HI))
             }
             _ if v.health.dead => None,
+            // The energy beam's heat (design/systems/NEW_GUNS.md): a word, never a number, like the mag check.
+            // Overheated, the vent's time runs on the bar (time, not shots).
+            _ if w.0.venting() => {
+                let total = spec.heat.map_or(1, |h| secs_to_ticks(h.vent_s, hz).max(1));
+                Some(("OVERHEATED  /  VENTING".into(), Some(progress(w.0.vent, total)), kit::ENEMY))
+            }
+            _ if w.0.heat_level() == HeatLevel::Hot => Some(("HOT".into(), None, kit::WARN)),
             _ if *toast > 0.0 => {
                 let mode = match w.0.fire_mode {
                     FireMode::Auto => "AUTO",
@@ -1206,6 +1216,8 @@ fn score_header(mode: MatchMode, time_left_s: f32, score_limit: u32) -> (bool, S
         MatchMode::Ffa => (true, clock(), format!("FFA  /  FIRST TO {score_limit}")),
         // The battle royale's circle line and robots left are its own widget (`royale::hud`).
         MatchMode::Br => (false, "BATTLE ROYALE".into(), "LAST ROBOT STANDING".into()),
+        // FRONTLINE's posts held and its live post come from its front (`frontline::hud::header`) once it arrives.
+        MatchMode::Frontline => (true, clock(), "FRONTLINE".into()),
     }
 }
 
@@ -1244,12 +1256,20 @@ fn update_score(
     mut boxes: Query<(&ScoreBox, &mut Node, &mut BackgroundColor), Without<ScoreRoot>>,
     mut root: Query<&mut Node, (With<ScoreRoot>, Without<ScoreBox>)>,
     settings: Res<Settings>,
-    royale: Query<&RoyaleState>,
+    (royale, fronts): (Query<&RoyaleState>, Query<&FrontlineState>),
 ) {
     let Some(m) = matches.iter().next() else { return };
     // Scores are relative: your team on the left in the ally colour.
     let mine = me.iter().next().and_then(|i| i.team);
-    let (a, b) = if m.mode == MatchMode::Ffa {
+    // FRONTLINE: the posts each side holds, the clock (or OVERTIME) and the live post.
+    let front = fronts
+        .iter()
+        .next()
+        .filter(|_| m.mode.is_frontline())
+        .and_then(|f| crate::frontline::chain(&m.map).map(|c| crate::frontline::hud::header(&f.0, c, mine)));
+    let (a, b) = if let Some((ours, theirs, ..)) = &front {
+        (*ours, *theirs)
+    } else if m.mode == MatchMode::Ffa {
         ffa_scores(&scores.iter().map(|(s, me)| (s.kills, me)).collect::<Vec<_>>())
     } else if mine == Some(Team::B) {
         (m.score_b, m.score_a)
@@ -1264,12 +1284,13 @@ fn update_score(
         set_text(&mut t, b.to_string());
     }
     // The battle royale: the stage or the circle's line, and the robots left.
-    let (teams, title, subline) = match royale.iter().next().filter(|_| m.mode.is_royale()) {
-        Some(s) => {
+    let (teams, title, subline) = match (royale.iter().next().filter(|_| m.mode.is_royale()), front) {
+        (Some(s), _) => {
             let (title, sub) = crate::royale::hud::header_lines(s, crate::royale::royale().circle.phases.len());
             (false, title, sub)
         }
-        None => score_header(m.mode, m.time_left_s, m.score_limit),
+        (None, Some((_, _, title, sub))) => (true, title, sub),
+        (None, None) => score_header(m.mode, m.time_left_s, m.score_limit),
     };
     // A variant (SKYSHOT) leads the subline: "SKYSHOT  /  TDM  /  FIRST TO 50".
     let subline = match m.settings.variant {

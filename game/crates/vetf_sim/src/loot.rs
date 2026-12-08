@@ -17,6 +17,7 @@
 //! `game/assets/data/loot.ron`.
 
 pub mod boxes;
+pub mod spawns;
 
 use crate::build_mode::LootSpot;
 use crate::data::{AmmoChoice, AmmoKind, WeaponClass};

@@ -194,12 +194,14 @@ pub struct CameraFx {
     pub vignette: bool,
     /// BRIGHTNESS as an exposure offset in stops.
     pub exposure: f32,
+    /// STYLIZED OUTLINES: the ink pass (`render/ink.rs`) is on.
+    pub ink: bool,
 }
 
 impl CameraFx {
-    /// TAA and contact shadows read the depth prepass.
+    /// TAA, contact shadows and the ink outlines read the depth prepass.
     pub fn depth_prepass(&self) -> bool {
-        self.taa || self.contact_shadows
+        self.taa || self.contact_shadows || self.ink
     }
 
     /// TAA and motion blur read motion vectors.
@@ -228,6 +230,7 @@ pub fn camera_fx(v: &VideoSettings, brightness_ev: f32) -> CameraFx {
         contact_shadows: v.contact_shadows,
         motion_blur: v.motion_blur,
         vignette: v.vignette,
+        ink: v.outlines,
         exposure: brightness_stops(v.brightness, brightness_ev),
     }
 }
@@ -350,7 +353,11 @@ fn apply_shadows(
     interiors: Option<Res<InteriorData>>,
     level: Option<Res<CurrentLevel>>,
     map: Option<Res<DirectionalLightShadowMap>>,
-    mut lights: Query<(Entity, &mut DirectionalLight), Without<crate::loadout::StudioLight>>,
+    // not the fill lights either (`lighting.rs`): they cast no shadows of any kind
+    mut lights: Query<
+        (Entity, &mut DirectionalLight),
+        (Without<crate::loadout::StudioLight>, Without<crate::lighting::FillLight>),
+    >,
     mut applied: Local<Option<(Shadows, bool, String)>>,
     mut commands: Commands,
 ) {

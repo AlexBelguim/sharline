@@ -1,0 +1,68 @@
+//! PLUMB LINE: the foot of a space elevator on the planet's equator (design/maps/tether_base/MAP.md). The anchor in the
+//! middle, the climber car that docks on its timetable and rides up the Line, the Dispatch Tower, the Tension Hall,
+//! the yards, and Spindle below the Rim.
+//!
+//! - [`layout`]: the playable space and what the art draws.
+//! - [`climber`]: the signature system, the climber on its timetable (the car, the gates, the sledges), a pure
+//!   function of the tick that [`scripted_at`] poses as scripted movers.
+//! - [`features`]: drop zones, extracts, the boss, machines and switches, as data.
+//! - [`data`]: the map's numbers (`assets/data/new_maps/plumb_line.ron`).
+//!
+//! Container and loose-loot spots: `game/assets/maps/plumb_line/loot.ron`.
+
+pub mod climber;
+pub mod data;
+pub mod features;
+pub mod layout;
+
+#[cfg(test)]
+mod tests;
+
+use crate::level::Level;
+use crate::movement::collision::Brush;
+use glam::Vec3;
+
+pub const MAP_ID: &str = "plumb_line";
+/// The map's display name (CANON.md's recommendation; the user has not answered yet, so it lives only here).
+pub const NAME: &str = "PLUMB LINE";
+
+/// The ziplines (MAP.md 7.2): name, the two cable ends (design x, y, z). A rider hangs 2 m below the cable.
+/// Z1 from the tower's ops deck balcony down to the platform; Z3 from the platform's east edge down to the signal
+/// gantry; Z5 up from Spindle's lower terrace to the plateau by the Processional (the uphill line).
+pub const ZIPLINES: [(&str, (f32, f32, f32), (f32, f32, f32)); 3] = [
+    ("Z1", (348.0, 508.0, 32.4), (466.0, 508.0, 14.4)),
+    ("Z3", (536.0, 470.0, 14.4), (657.0, 470.0, 12.4)),
+    ("Z5", (430.0, 270.0, -11.6), (430.0, 333.0, 4.4)),
+];
+
+/// The floor height at a zipline end (design x, y): its pylon stands on it.
+pub fn ground_under(x: f32, y: f32) -> f32 {
+    use layout::*;
+    let inside = |r: &crate::maps::Rect| x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
+    if inside(&BALCONY) {
+        TOWER_LEVELS[5]
+    } else if inside(&GANTRY) {
+        GANTRY_Z
+    } else if inside(&CORE) {
+        PLATFORM_Z
+    } else if LOWER.iter().any(inside) {
+        LOWER_Z
+    } else {
+        0.0
+    }
+}
+
+/// The playable level.
+pub fn build() -> Option<Level> {
+    Some(layout::build().0)
+}
+
+/// The level and the art's view of it (`val_etf` draws from it).
+pub fn build_art() -> (Level, layout::PlumbArt) {
+    layout::build()
+}
+
+/// The map's scripted movers at `tick` (`hz` ticks a second): the climber car, the boarding gates and the sledges.
+pub fn scripted_at(tick: u32, hz: f32) -> Option<(Vec<Brush>, Vec<Vec3>)> {
+    Some(climber::brushes_at(tick, hz))
+}

@@ -62,6 +62,9 @@ pub enum WeaponClass {
     Pistol,
     /// A big-bore hand cannon (the HC-50 Mastiff).
     HandCannon,
+    /// An energy beam (the LF-3 Lanternfish, design/systems/NEW_GUNS.md): its pulses come from a cell, it builds
+    /// heat (`WeaponSpec::heat`), and its class pen makes halo arcs take far more than flesh.
+    Energy,
 }
 
 impl WeaponClass {
@@ -128,6 +131,26 @@ pub struct TubeSpec {
     pub shell_s: f32,
 }
 
+/// A beam's heat (the LF-3 Lanternfish, design/systems/NEW_GUNS.md): every shot (a beam pulse) adds
+/// `1 / shots_to_overheat`; the shot that fills it overheats the gun, which then vents for `vent_s` (no fire, the heat
+/// draining to nothing over the vent). Off the trigger the heat waits `cool_delay_s`, then falls `cool_per_s` (a full
+/// gun in `1 / cool_per_s` s). The player never sees a number: the gun's glow and sound give a coarse level
+/// ([`crate::weapon::HeatLevel`]), like the mag check's estimate.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct HeatSpec {
+    pub shots_to_overheat: u16,
+    pub cool_delay_s: f32,
+    pub cool_per_s: f32,
+    pub vent_s: f32,
+}
+
+impl HeatSpec {
+    /// Heat one shot adds (a full gun is 1).
+    pub fn per_shot(&self) -> f32 {
+        1.0 / self.shots_to_overheat.max(1) as f32
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WeaponSpec {
     pub id: String,
@@ -177,6 +200,9 @@ pub struct WeaponSpec {
     /// A tube magazine loaded shell by shell (round 5); none: magazines swap whole.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tube: Option<TubeSpec>,
+    /// A beam's heat (new guns: the LF-3 Lanternfish); none: the gun never overheats.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heat: Option<HeatSpec>,
     /// Out of the game for now (DIRECTION_LOG: the SMG is removed for now): no loadout screen, preset, bot or
     /// default offers it and the host refuses it, but its tuning stays so it can come back by clearing this.
     #[serde(default, skip_serializing_if = "is_false")]
@@ -184,6 +210,9 @@ pub struct WeaponSpec {
     /// The weapon slot it goes in: a main gun (the default) or a sidearm.
     #[serde(default)]
     pub slot: SlotKind,
+    /// How far its shot is heard (m; bots' hearing, ENEMIES A4). None: `bots.ron` `hearing.gun_default_m`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub noise_m: Option<f32>,
     /// Part slots this gun may leave empty besides `attachments.ron` `optional` (a pistol's optic: it aims down its
     /// iron sights).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -248,6 +277,9 @@ pub struct AmmoTypeSpec {
     /// Weapon classes that can load this type (empty = all).
     #[serde(default)]
     pub only: Vec<WeaponClass>,
+    /// Weapon classes that can never load it (new guns: an energy cell is not a cartridge, so no AP or Shrapnel).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub except: Vec<WeaponClass>,
     /// False for NPC-only rounds (Shrapnel is meant for bots and bosses in the extraction mode).
     #[serde(default = "yes")]
     pub player_loadout: bool,
@@ -257,6 +289,13 @@ pub struct AmmoTypeSpec {
 
 fn yes() -> bool {
     true
+}
+
+impl AmmoTypeSpec {
+    /// A gun of `class` can load this type (`only`, `except`).
+    pub fn loads(&self, class: WeaponClass) -> bool {
+        (self.only.is_empty() || self.only.contains(&class)) && !self.except.contains(&class)
+    }
 }
 
 /// Bleeding from fragments: per stack on the hit zone, until treated; treatment leaves a residual
@@ -376,7 +415,7 @@ impl AmmoFile {
     pub fn resolve(&self, class: WeaponClass, choice: AmmoChoice) -> Option<AmmoSpec> {
         let base = self.classes.get(&class)?;
         let ty = self.types.get(&choice.kind)?;
-        if !ty.only.is_empty() && !ty.only.contains(&class) {
+        if !ty.loads(class) {
             return None;
         }
         let tier = ty.tiers.get((choice.tier as usize).checked_sub(1)?)?;
@@ -905,6 +944,9 @@ pub struct AttachmentsFile {
     /// T1 rail grips): a saved loadout or preset with an old id opens with the new part.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub renamed: BTreeMap<String, String>,
+    /// Guns that take no MAG EXTENDER (besides every gun with heat): their magazine is no box to extend.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extender_never: Vec<String>,
 }
 
 impl AttachmentsFile {
@@ -991,6 +1033,11 @@ pub struct AttachmentSpec {
     pub tracer: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub loudness: Option<f32>,
+    /// A MAG EXTENDER (the battle royale's magazine-size upgrade; design/systems/BR_MAG_UPGRADE.md): the gun's own
+    /// magazine holds this share of its default magazine more (rounded, at least one round). It fits no gun in a
+    /// loadout (`fits` is empty): only a loose-rounds inventory fits it (`inventory::extender`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extender: Option<f32>,
     // Not `#[serde(flatten)]`: RON cannot deserialise flattened structs reliably.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ads_time: Option<f32>,
@@ -1068,6 +1115,7 @@ impl AttachmentSpec {
             flash: if self.suppressor { 0.0 } else { self.flash.unwrap_or(1.0) },
             tracer: self.tracer.unwrap_or(1.0),
             loudness: self.loudness.unwrap_or(1.0),
+            beam: false,
         }
     }
 }
@@ -1083,11 +1131,14 @@ pub struct ShotSignature {
     pub tracer: f32,
     /// The shot's volume.
     pub loudness: f32,
+    /// An energy beam's pulse (a gun with `heat`, NEW_GUNS.md): it draws as a beam from muzzle to hit, not a
+    /// flying streak, with a spark where it lands.
+    pub beam: bool,
 }
 
 impl Default for ShotSignature {
     fn default() -> Self {
-        Self { suppressed: false, flash: 1.0, tracer: 1.0, loudness: 1.0 }
+        Self { suppressed: false, flash: 1.0, tracer: 1.0, loudness: 1.0, beam: false }
     }
 }
 
@@ -1099,6 +1150,7 @@ impl ShotSignature {
             flash: a.flash * b.flash,
             tracer: a.tracer * b.tracer,
             loudness: a.loudness * b.loudness,
+            beam: a.beam || b.beam,
         })
     }
 }
@@ -1454,6 +1506,9 @@ pub struct RulesFile {
     /// The battle royale (DIRECTION_LOG 40): its seats and assists; no respawns, no score limit, no clock (the circle
     /// is its clock; `battle_royale.ron` has the rest).
     pub br: TdmRules,
+    /// FRONTLINE (DIRECTION_LOG 50): the tug of war's seats, respawn, protection, kill refill and throwables; no score
+    /// limit (the posts decide it; `frontline.ron` has the rest).
+    pub frontline: TdmRules,
     /// The loadout of team deathmatch and free-for-all (see [`RulesFile::fixed_loadout`]).
     pub deathmatch_loadout: DeathmatchLoadout,
     /// Kill streaks in team deathmatch and free-for-all (item 9c2, see [`crate::streak`]).
@@ -1474,6 +1529,10 @@ pub struct RulesFile {
     /// (see [`crate::minimap`]).
     #[serde(default)]
     pub minimap: crate::minimap::MinimapRules,
+    /// Where players (re)spawn in free-for-all and team deathmatch: the line-of-sight check, the distances and weights,
+    /// and how a map without its own free-for-all points gets them (see [`crate::spawn_pick`]).
+    #[serde(default)]
+    pub spawn_pick: crate::spawn_pick::SpawnPickRules,
 }
 
 /// The weapon slots a mode lets a loadout fill besides the PRIMARY.
@@ -1495,6 +1554,7 @@ pub struct WeaponSlotRules {
     pub extraction: SlotRule,
     /// The battle royale: what a frame finds goes in two main gun slots and the sidearm.
     pub br: SlotRule,
+    pub frontline: SlotRule,
     /// Magazines a sidearm carries (all with the loadout's ammo where the pistol can load it, else standard).
     pub sidearm_mags: u8,
     /// Magazines a second main gun carries (the same rule).
@@ -1508,6 +1568,7 @@ impl WeaponSlotRules {
             Mode::Ffa => self.ffa,
             Mode::Range => self.range,
             Mode::Br => self.br,
+            Mode::Frontline => self.frontline,
         }
     }
 }
@@ -1537,6 +1598,7 @@ pub struct Rulesets {
     pub ffa: Ruleset,
     pub range: Ruleset,
     pub br: Ruleset,
+    pub frontline: Ruleset,
 }
 
 impl Rulesets {
@@ -1546,6 +1608,7 @@ impl Rulesets {
             Mode::Ffa => self.ffa,
             Mode::Range => self.range,
             Mode::Br => self.br,
+            Mode::Frontline => self.frontline,
         }
     }
 }
@@ -1562,24 +1625,33 @@ pub enum Mode {
     /// Battle royale (DIRECTION_LOG 40): solo, a drop pod, loot, a closing circle; last robot standing wins, no
     /// respawns (`battle_royale.ron`, [`crate::royale`]).
     Br,
+    /// FRONTLINE (DIRECTION_LOG 50): two teams in a tug of war over a chain of posts, one live at a time; capturing it
+    /// pushes the front toward the other team's end (`frontline.ron`, [`crate::frontline`]).
+    Frontline,
 }
 
 impl Mode {
-    pub const ALL: [Mode; 4] = [Mode::Tdm, Mode::Ffa, Mode::Range, Mode::Br];
+    pub const ALL: [Mode; 5] = [Mode::Tdm, Mode::Ffa, Mode::Range, Mode::Br, Mode::Frontline];
 
-    /// Players are split into two teams (team deathmatch only).
+    /// Players are split into two teams (team deathmatch and FRONTLINE).
     pub fn has_teams(self) -> bool {
-        self == Mode::Tdm
+        matches!(self, Mode::Tdm | Mode::Frontline)
     }
 
-    /// A scored match with a clock, a score limit and a lobby (team deathmatch and free-for-all).
+    /// A scored match with a clock, a lobby, the deathmatch loadout priced in points, random agents, streaks and the
+    /// variants (team deathmatch, free-for-all and FRONTLINE; FRONTLINE's posts decide it, not a score limit).
     pub fn is_deathmatch(self) -> bool {
-        matches!(self, Mode::Tdm | Mode::Ffa)
+        matches!(self, Mode::Tdm | Mode::Ffa | Mode::Frontline)
     }
 
-    /// The match opens in a lobby the host starts (team deathmatch, free-for-all and the battle royale).
+    /// The match opens in a lobby the host starts (every mode but the gun range).
     pub fn has_lobby(self) -> bool {
-        matches!(self, Mode::Tdm | Mode::Ffa | Mode::Br)
+        matches!(self, Mode::Tdm | Mode::Ffa | Mode::Br | Mode::Frontline)
+    }
+
+    /// FRONTLINE, the tug of war over posts.
+    pub fn is_frontline(self) -> bool {
+        self == Mode::Frontline
     }
 
     /// The battle royale.
@@ -1589,7 +1661,7 @@ impl Mode {
 
     /// Kills, deaths and assists count on the scoreboard in a live match (not in the gun range).
     pub fn scores_kills(self) -> bool {
-        matches!(self, Mode::Tdm | Mode::Ffa | Mode::Br)
+        matches!(self, Mode::Tdm | Mode::Ffa | Mode::Br | Mode::Frontline)
     }
 }
 
@@ -1600,6 +1672,7 @@ impl RulesFile {
         match mode {
             Mode::Ffa => &self.ffa,
             Mode::Br => &self.br,
+            Mode::Frontline => &self.frontline,
             Mode::Tdm | Mode::Range => &self.tdm,
         }
     }
@@ -1616,6 +1689,7 @@ impl RulesFile {
             Mode::Ffa => self.ffa.throwables,
             Mode::Range => self.range_throwables,
             Mode::Br => self.br.throwables,
+            Mode::Frontline => self.frontline.throwables,
         }
     }
 
@@ -1626,7 +1700,7 @@ impl RulesFile {
         match mode {
             // The battle royale shapes the lobby's loadout the same way; its drop takes only the frame and the
             // pistol (`val_etf::royale::host::royale_loadout`).
-            Mode::Tdm | Mode::Ffa | Mode::Range | Mode::Br => Some(&self.deathmatch_loadout),
+            Mode::Tdm | Mode::Ffa | Mode::Range | Mode::Br | Mode::Frontline => Some(&self.deathmatch_loadout),
         }
     }
 }
@@ -1777,6 +1851,8 @@ impl TdmRules {
             variant: Variant::Standard,
             circle_speed: crate::royale::CircleSpeed::Normal,
             bots: 0,
+            bot_skill: crate::ai::BotSkill::Regular,
+            machines: 0,
         }
     }
 }
@@ -1911,6 +1987,13 @@ pub struct MatchSettings {
     /// The battle royale's BOTS: the host keeps this many bots in the lobby (seats allowing).
     #[serde(default)]
     pub bots: u8,
+    /// BOT SKILL (`bots.ron` `skills`): how well every bot in the match sees, hears and aims.
+    #[serde(default)]
+    pub bot_skill: crate::ai::BotSkill,
+    /// MACHINES (DIRECTION_LOG 52): how many groups of Caretaker machines roam a TDM / FFA match as a third side,
+    /// hunting both teams (`machines.ron` `third_side`). 0, the default, is off.
+    #[serde(default)]
+    pub machines: u8,
 }
 
 /// One lobby setting the host steps (`LobbyAction::SetSetting`). Values are in the stepper's units: points,
@@ -1925,10 +2008,12 @@ pub enum MatchSetting {
     GearBudget,
     /// The battle royale's bot count.
     Bots,
+    /// MACHINES: the Caretaker groups roaming a deathmatch as a third side (DIRECTION_LOG 52).
+    Machines,
 }
 
 impl MatchSetting {
-    pub const ALL: [MatchSetting; 7] = [
+    pub const ALL: [MatchSetting; 8] = [
         MatchSetting::ScoreLimit,
         MatchSetting::TimeLimitMin,
         MatchSetting::MaxPlayers,
@@ -1936,6 +2021,7 @@ impl MatchSetting {
         MatchSetting::KillRefillMags,
         MatchSetting::GearBudget,
         MatchSetting::Bots,
+        MatchSetting::Machines,
     ];
 
     /// The settings a mode's lobby offers: a deathmatch all but BOTS (it has ADD BOT), the battle royale MAX PLAYERS
@@ -1943,6 +2029,8 @@ impl MatchSetting {
     pub fn offered(self, mode: Mode) -> bool {
         match mode {
             Mode::Tdm | Mode::Ffa => self != MatchSetting::Bots,
+            // FRONTLINE: no score limit (the posts decide it); bots come with ADD BOT as in team deathmatch
+            Mode::Frontline => !matches!(self, MatchSetting::ScoreLimit | MatchSetting::Bots | MatchSetting::Machines),
             Mode::Br => matches!(self, MatchSetting::MaxPlayers | MatchSetting::Bots),
             Mode::Range => false,
         }
@@ -1958,6 +2046,11 @@ pub struct SettingRange {
 }
 
 impl SettingRange {
+    /// MACHINES' range when `rules.ron` names none.
+    pub fn machines() -> Self {
+        Self { min: 0, max: 4, step: 1 }
+    }
+
     pub fn clamp(&self, v: u32) -> u32 {
         v.clamp(self.min, self.max)
     }
@@ -1978,6 +2071,9 @@ pub struct LobbySettingRanges {
     pub gear_budget: SettingRange,
     /// The battle royale's BOTS (the most is also capped by the free seats).
     pub bots: SettingRange,
+    /// MACHINES: groups of machines in a deathmatch (0: off).
+    #[serde(default = "SettingRange::machines")]
+    pub machines: SettingRange,
 }
 
 impl LobbySettingRanges {
@@ -1990,6 +2086,7 @@ impl LobbySettingRanges {
             MatchSetting::KillRefillMags => Some(self.kill_refill_mags),
             MatchSetting::GearBudget => Some(self.gear_budget),
             MatchSetting::Bots => Some(self.bots),
+            MatchSetting::Machines => Some(self.machines),
             MatchSetting::MaxPlayers => None,
         }
     }
@@ -2366,6 +2463,16 @@ impl GameData {
             if w.tube.is_some_and(|t| !(t.shell_s > 0.0 && t.open_s >= 0.0)) {
                 return bad(format!("{}: a tube loads a shell in more than 0 s", w.id));
             }
+            // New guns: a beam's heat. It overheats after 2 to 100 shots (the fixed-point heat, weapon::HEAT_FULL, counts
+            // exactly that far), cools, and vents for a while.
+            if w.heat.is_some_and(|h| {
+                !((2..=100).contains(&h.shots_to_overheat)
+                    && h.cool_delay_s >= 0.0
+                    && h.cool_per_s > 0.0
+                    && h.vent_s > 0.0)
+            }) {
+                return bad(format!("{}: heat needs 2-100 shots to overheat, a cooling rate and a vent time", w.id));
+            }
             match self.attachment(&w.mag_default) {
                 Some(m) if m.cat == AttachmentCategory::Mag && m.capacity.is_some() => {}
                 _ => {
@@ -2422,6 +2529,24 @@ impl GameData {
             if a.default_for.iter().any(|w| !a.fits.contains(w)) {
                 return bad(format!("{}: a gun's default part must fit it", a.id));
             }
+            // A MAG EXTENDER (design/systems/BR_MAG_UPGRADE.md): a share of a magazine, on no loadout's gun.
+            if let Some(share) = a.extender
+                && !(share.is_finite()
+                    && share > 0.0
+                    && share <= 2.0
+                    && a.cat == AttachmentCategory::Mag
+                    && a.fits.is_empty()
+                    && a.default_for.is_empty()
+                    && a.capacity.is_none())
+            {
+                return bad(format!(
+                    "{}: a MAG EXTENDER is a mag part with a share in (0, 2], no fits, no defaults, no capacity",
+                    a.id
+                ));
+            }
+        }
+        if let Some(w) = self.attachments.extender_never.iter().find(|w| self.weapon(w).is_none()) {
+            return bad(format!("attachments extender_never: unknown weapon {w}"));
         }
         for (old, new) in &self.attachments.renamed {
             let live = self.attachments.attachments.iter().any(|a| &a.id == old);
@@ -2500,7 +2625,11 @@ impl GameData {
         if let Some(p) = self.rules.minimap.problem() {
             return bad(p);
         }
-        if let Some(p) = self.rules.lobby_settings.problem(&[("tdm", &self.rules.tdm), ("ffa", &self.rules.ffa)]) {
+        if let Some(p) = self.rules.lobby_settings.problem(&[
+            ("tdm", &self.rules.tdm),
+            ("ffa", &self.rules.ffa),
+            ("frontline", &self.rules.frontline),
+        ]) {
             return bad(p);
         }
         for (v, r) in &self.rules.variants {
@@ -2784,7 +2913,14 @@ mod tests {
     #[test]
     fn embedded_data_loads_and_validates() {
         let d = GameData::embedded();
-        assert_eq!(d.weapons.weapons.len(), 9);
+        assert_eq!(d.weapons.weapons.len(), 11);
+        // New guns (design/systems/NEW_GUNS.md): the LF-3 Lanternfish energy beam and the WR-8 Walrus pump shotgun.
+        let beam = d.weapon("lf3_lanternfish").expect("the Lanternfish");
+        assert_eq!((beam.cls, &beam.fire_modes[..], beam.hidden), (WeaponClass::Energy, &[FireMode::Auto][..], false));
+        assert!(beam.heat.is_some() && beam.pellets.is_none());
+        let walrus = d.weapon("wr8_walrus").expect("the Walrus");
+        assert_eq!((walrus.cls, &walrus.fire_modes[..]), (WeaponClass::Shotgun, &[FireMode::Pump][..]));
+        assert!(walrus.pump.is_some() && walrus.tube.is_some() && walrus.heat.is_none());
         assert!(d.weapon("ar7_mako").is_some());
         // Round 5: the HX-9 Hornet SMG and the DM-4 Heron marksman rifle.
         assert_eq!(d.weapon("hx9_hornet").map(|w| (w.cls, w.hidden)), Some((WeaponClass::Smg, false)));
@@ -2801,7 +2937,15 @@ mod tests {
         );
         assert_eq!(bison.pellets.map(|p| p.count), Some(8));
         assert!(bison.pump.is_some() && bison.tube.is_some() && bison.bolt_cycle_s.is_some());
-        assert!(d.weapons.weapons.iter().filter(|w| w.id != bison.id).all(|w| w.pellets.is_none() && w.tube.is_none()));
+        let pumps = [bison.id.as_str(), walrus.id.as_str()];
+        assert!(
+            d.weapons
+                .weapons
+                .iter()
+                .filter(|w| !pumps.contains(&w.id.as_str()))
+                .all(|w| w.pellets.is_none() && w.tube.is_none())
+        );
+        assert!(d.weapons.weapons.iter().filter(|w| w.id != beam.id).all(|w| w.heat.is_none()), "only the beam heats");
         // The LAUNCHERS gun: a grenade launcher no loadout offers.
         let gl = d.weapon("gl6_bullfrog").expect("the GL-6");
         assert_eq!((gl.cls, gl.ballistics, gl.hidden), (WeaponClass::Launcher, Ballistics::Grenade, true));
@@ -2924,8 +3068,8 @@ mod tests {
         }
         // Per gun: the Mako's tube T1-T3, light and precision, the Warden's folding, the Hornet's tube T1-T3, the
         // Heron's cheek riser, the Bison's tube T1-T3; the three rail grips on the Mako, the Hornet, the Heron and the
-        // Bison.
-        assert_eq!((stocks, grips), (13, 12), "stocks and grips per gun");
+        // Bison; new guns (NEW_GUNS.md): the Walrus's tube T1-T3 and the three rail grips on the Walrus and the Lanternfish.
+        assert_eq!((stocks, grips), (16, 18), "stocks and grips per gun");
         // Item B: other parts may RAISE recoil. The laser adds a little sweep, the thermal optic a little climb; a
         // part that raises either is never a stock or a grip, and the drum and the UGL stay recoil-neutral.
         let a = |id: &str| d.attachment(id).unwrap();
@@ -3091,13 +3235,21 @@ mod tests {
         // Round 5: the HX-9 Hornet takes the Skink's place in the loadout; the Skink stays hidden.
         assert_eq!(
             offered,
-            [(0, "ar7_mako"), (1, "vk50_warden"), (4, "hx9_hornet"), (5, "dm4_heron"), (6, "bk12_bison")],
+            [
+                (0, "ar7_mako"),
+                (1, "vk50_warden"),
+                (4, "hx9_hornet"),
+                (5, "dm4_heron"),
+                (6, "bk12_bison"),
+                (9, "lf3_lanternfish"),
+                (10, "wr8_walrus")
+            ],
             "indices of the full list"
         );
         // The sidearms (weapon slots round) go in their own slot, after them.
         let sidearms: Vec<(usize, &str)> = d.offered_for(SlotKind::Sidearm).map(|(i, w)| (i, w.id.as_str())).collect();
         assert_eq!(sidearms, [(7, "hc50_mastiff"), (8, "fp57_wren")]);
-        assert_eq!(d.offered_weapons().count(), 7);
+        assert_eq!(d.offered_weapons().count(), 9, "with the new guns' two primaries");
         assert_eq!(d.offered_weapon_or_default("fp57_wren"), "ar7_mako", "a sidearm is no primary");
         assert_eq!(d.offered_weapon_or_default("sk9_skink"), "ar7_mako");
         assert_eq!(d.offered_weapon_or_default("nope"), "ar7_mako");

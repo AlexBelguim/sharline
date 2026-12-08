@@ -21,9 +21,12 @@
 // the ground (tilted with it): a ragged char with glowing cracks and embers while it burns, cooling into a burnt
 // mark after (its own mesh, drawn before the flames).
 //
-// EMP (throwables round): a pulse sphere expanding to the stun's reach (a fresnel shell of electric blue-white with
-// crackling bands), lightning arcs flickering out from the blast and sparks thrown outward. Premultiplied, all added
-// light.
+// EMP (throwables round; "make the emp vfx good"): a stylized electric pulse in the cel-and-ink look. A dome shooting
+// out to the stun's reach (its rim in hard cel steps, a bright front band, field lines and crackle, an ink line on its
+// silhouette), a hard white-blue flash star, a shock ring running out over the ground (a hard front, a flat band, an
+// ink line ahead of it), lightning arcs lashing out in new directions, sparks thrown outward, and zaps lingering on
+// the ground. The same lane draws the static crawling over a stunned robot and over our own gun (crawls and pops).
+// Premultiplied: added light, only the ink lines have alpha.
 //
 // Gas (throwables round): toxic puff cards over the cells the gas fills (the smoke's puff, green-yellow, sized to stay
 // clear of the walls), each fading in as the spread reaches its cell, and motes drifting in it. Alpha blended.
@@ -91,6 +94,13 @@ struct ThrowFx {
 }
 
 @group(#{MATERIAL_BIND_GROUP}) @binding(100) var<uniform> fx: ThrowFx;
+
+// `p` turned by `a` radians about the vertical.
+fn rotate_y(p: vec3<f32>, a: f32) -> vec3<f32> {
+    let s = sin(a);
+    let c = cos(a);
+    return vec3<f32>(p.x * c - p.z * s, p.y, p.x * s + p.z * c);
+}
 
 fn rotate2(p: vec2<f32>, a: f32) -> vec2<f32> {
     let s = sin(a);
@@ -256,26 +266,82 @@ fn vertex(vertex: Vertex) -> VertexOutput {
         }
     } else if fx.state.x < 2.5 {
         // ------------------------------------------------------------------ EMP
-        // motion: x the reach (m), y an arc's width (m), z the sparks' speed (m/s), w a spark's size (m);
-        // shape: x the sparks' gravity, y their life (s).
+        // Lanes (throw_fx.rs `emp_uniform`, `static_uniform`): motion x the reach (m), y an arc's width (m), z the
+        // sparks' speed (m/s), w a spark's size (m); shape x the sparks' gravity, y their life (s), w the arcs'
+        // alpha; ambient x the ring's radius (m), y its width (m), z the flash's size (m), w the shell's cel steps;
+        // smoke x the crawl's strike rate (Hz), y the arcs', z a crawl's width (m), w its alpha; smoke2 x the shell's
+        // front, y the crawl's duty, z its hop round the axis (rad), w the shell's field lines; tint3 x a pop's glow,
+        // y its size (m), z its gravity. COLOR b the card's kind (throw_fx.rs `emp_kind`).
         let kind = data.b;
         let origin = (world_from_local * vec4<f32>(0.0, 0.0, 0.0, 1.0)).xyz;
         let reach = fx.motion.x * growth;
         uv_b = vec2<f32>(phase, kind);
-        if kind > 3.5 {
+        if kind > 6.5 {
+            // A crawl (static on a body, on a gun, on the ground) or a pop: at every strike it jumps within COLOR r
+            // metres of its place (and round the axis by COLOR g of the hop) and goes off along a new, up-ish
+            // direction (its NORMAL's length: a crawl's length, a pop's speed). It lights on `duty` of the strikes.
+            let pop = kind > 7.5;
+            let hz = fx.smoke.x * select(1.0, 0.5, pop) * mix(0.8, 1.25, phase);
+            let cycle = t * hz + phase * 5.3;
+            let n = floor(cycle);
+            let u = fract(cycle);
+            let on = select(0.0, 1.0, hash2(vec2<f32>(n, phase * 91.0)) < fx.smoke2.y);
+            let h = vec3<f32>(
+                hash2(vec2<f32>(n * 1.7 + 3.1, phase * 37.0)),
+                hash2(vec2<f32>(n * 2.3 + 7.7, phase * 53.0)),
+                hash2(vec2<f32>(n * 0.7 + 1.3, phase * 17.0)),
+            );
+            let g = vec3<f32>(
+                hash2(vec2<f32>(n * 3.1 + 0.4, phase * 23.0)),
+                hash2(vec2<f32>(n * 1.9 + 5.5, phase * 67.0)),
+                hash2(vec2<f32>(n * 2.9 + 2.2, phase * 41.0)),
+            );
+            let start = rotate_y(vertex.position, (g.x - 0.5) * fx.smoke2.z * data.g) + (h - 0.5) * 2.0 * data.r;
+            let d = normalize(vec3<f32>(g.y - 0.5, abs(g.z - 0.5) + 0.2, h.x - 0.5)) * length(vertex.normal);
+            let a = (world_from_local * vec4<f32>(start, 1.0)).xyz;
+            let dw = (world_from_local * vec4<f32>(d, 0.0)).xyz;
+            if pop {
+                // Thrown off along it, falling, burning out within its strike.
+                let dt_s = u / max(hz, 1e-3);
+                let p = a + dw * dt_s - vec3<f32>(0.0, 0.5 * fx.tint3.z * dt_s * dt_s, 0.0);
+                let s = fx.tint3.y * (1.0 - u) * on;
+                world = p + (cam_right * corner.x + cam_up * corner.y) * s * 2.0;
+                color = vec4<f32>(fx.tint2.rgb * fx.tint3.x * (1.0 - u) * on * fx.smoke.w, 0.0);
+            } else {
+                // A ribbon along it, turned to face the camera about its own length; it flares and dies within
+                // its strike.
+                let along = a + dw * corner.y;
+                let side = normalize(cross(dw + vec3<f32>(1e-5, 0.0, 0.0), cam - along));
+                world = along + side * corner.x * fx.smoke.z;
+                color = vec4<f32>(on * fx.smoke.w * (1.0 - 0.6 * u), 0.0, 0.0, 0.0);
+            }
+        } else if kind > 5.5 {
+            // The shock ring: a flat card on the ground under the blast (POSITION), as wide as its front now.
+            let centre = (world_from_local * vec4<f32>(vertex.position, 1.0)).xyz;
+            world = centre + vec3<f32>(corner.x, 0.0, corner.y) * (fx.ambient.x + fx.ambient.y);
+            color = vec4<f32>(0.0);
+        } else if kind > 4.5 {
+            // The flash star at the blast, facing the camera (no size once it is over: nothing drawn).
+            world = origin + (cam_right * corner.x + cam_up * corner.y) * fx.ambient.z * 0.5;
+            color = vec4<f32>(0.0);
+        } else if kind > 3.5 {
             // The shell: the unit sphere scaled to the pulse's reach now.
             world = origin + vertex.position * reach;
             nrm = normalize(vertex.normal);
             color = vec4<f32>(0.0, 0.0, 0.0, alpha);
         } else if kind > 0.5 {
             // An arc: a ribbon from the blast out along its direction (POSITION: the end, a share of the reach),
-            // turned to face the camera about its own length.
-            let end = vertex.position * fx.motion.x * mix(0.35, 1.0, growth);
+            // turned to face the camera about its own length. Every strike it lashes out in a new direction (turned
+            // about the vertical); 70% of strikes light.
+            let cycle = t * fx.smoke.y * mix(0.8, 1.2, phase) + phase * 3.0;
+            let n = floor(cycle);
+            let turn = hash2(vec2<f32>(n, phase * 71.0)) * TAU;
+            let on = select(0.0, 1.0, hash2(vec2<f32>(n * 1.3 + 2.0, phase * 29.0)) < 0.7);
+            let end = rotate_y(vertex.position, turn) * fx.motion.x * mix(0.35, 1.0, growth);
             let along = origin + end * corner.y;
             let side = normalize(cross(end + vec3<f32>(1e-4, 0.0, 0.0), cam - along));
             world = along + side * corner.x * fx.motion.y * (1.0 + 2.0 * corner.y);
-            let on = select(0.0, 1.0, fract(t * (7.0 + phase * 9.0) + phase) < 0.55);
-            color = vec4<f32>(on * alpha, 0.0, 0.0, 0.0);
+            color = vec4<f32>(on * fx.shape.w, 0.0, 0.0, 0.0);
         } else {
             // A spark: thrown out from the blast, falling, burning out over its life.
             let life = max(fx.shape.y, 0.05) * mix(0.6, 1.0, phase);
@@ -463,34 +529,79 @@ fn fragment(in: VertexOutput) -> FragmentOutput {
             a = in.color.a * p.y * (1.0 - 0.15 * r);
         }
     } else if fx.state.x > 1.5 {
-        // The EMP: all added light (premultiplied, alpha 0).
+        // The EMP: added light (premultiplied); only its ink lines have alpha (they darken what is behind).
         let phase = in.uv_b.x;
         let kind = in.uv_b.y;
         var c = vec3<f32>(0.0);
-        if kind > 3.5 {
-            // The shell: a fresnel rim with crackling bands running over it.
-            let n = normalize(in.world_normal);
-            let v = normalize(view.world_position.xyz - in.world_position.xyz);
-            let rim = pow(1.0 - abs(dot(n, v)), 3.0);
-            // Its front along the ground (the blast's height) burns brightest: a shock ring.
-            let band = exp(-abs(n.y) * 10.0);
-            let crackle = smoothstep(0.55, 0.85, fbm2(vec2<f32>(n.x * 3.0 + n.z * 2.0 + t * 2.5, n.y * 4.0 - t * 3.5)));
-            c = (fx.tint.rgb * (rim * 1.4 + band * 0.8) + fx.tint2.rgb * crackle * (0.45 + rim)) * fx.tint.a * in.color.a;
-        } else if kind > 0.5 {
-            // An arc: a jagged bright line along the ribbon, fading toward its ends.
+        var ink = 0.0;
+        if kind > 7.5 || kind < 0.5 {
+            // A spark (thrown or popping): a hard bright diamond with a hotter core, two flat cel steps.
+            let d = abs(q.x) + abs(q.y);
+            let body = 1.0 - smoothstep(0.55, 0.65, d);
+            let core = 1.0 - smoothstep(0.22, 0.3, d);
+            c = in.color.rgb * (body * 0.55 + core * 0.9);
+        } else if kind > 6.5 || kind < 1.5 {
+            // An arc or a crawl: a jagged hard line along the ribbon in a flat halo, fading toward its ends.
             let y = saturate(q.y);
             let jag = (fbm2(vec2<f32>(y * 7.0 + phase * 13.0, t * 24.0 + phase * 7.0)) - 0.5) * 1.1;
             let d = abs(q.x - jag);
-            let core = 1.0 - smoothstep(0.0, 0.2, d);
-            let halo = 1.0 - smoothstep(0.0, 1.0, d);
+            let core = 1.0 - smoothstep(0.12, 0.2, d);
+            let halo = (1.0 - smoothstep(0.42, 0.52, d)) * 0.3 + (1.0 - smoothstep(0.85, 1.0, d)) * 0.12;
             let ends = smoothstep(0.0, 0.08, y) * (1.0 - smoothstep(0.75, 1.0, y));
-            c = (fx.tint2.rgb * core * 2.0 + fx.tint.rgb * halo * halo * 0.6) * fx.tint2.a * ends * in.color.r;
+            c = (fx.tint2.rgb * core * 2.0 + fx.tint.rgb * halo) * fx.tint2.a * ends * in.color.r;
+        } else if kind > 5.5 {
+            // The shock ring: a hard white-hot front, a flat band behind it and a dim trail (cel steps), crackling
+            // along its length, a thin ink line just ahead of the front; nothing beyond.
+            let w = max(fx.ambient.y, 1e-3);
+            let r = length(q) * (fx.ambient.x + w);
+            let x = (fx.ambient.x - r) / w;
+            let px = max(fwidth(x), 1e-4);
+            let inside = smoothstep(-px, px, x);
+            let front = 1.0 - smoothstep(0.18 - px, 0.18 + px, x);
+            let mid = 1.0 - smoothstep(0.6 - px, 0.6 + px, x);
+            let tail = 1.0 - smoothstep(1.0, 1.5, x);
+            let level = 0.22 + 0.33 * mid + 0.45 * front;
+            let ang = atan2(q.y, q.x);
+            let k = smoothstep(0.35, 0.65, fbm2(vec2<f32>(ang * (fx.ambient.x + 1.0) * 1.3 + phase * 7.0, x * 2.0 - t * 7.0)));
+            let bright = fx.sun.a;
+            c = (fx.sun.rgb * level * mix(0.55, 1.35, k) + fx.tint2.rgb * front * 0.6) * bright * inside * tail;
+            let ahead = (1.0 - smoothstep(0.0, 2.0 * px + 0.04, -x)) * (1.0 - inside);
+            ink = fx.fade.y * ahead * saturate(bright);
+        } else if kind > 4.5 {
+            // The flash: a white-hot hard disc, a star of four long and four short rays, a soft glow round it.
+            let r = length(q);
+            let ang = atan2(q.y, q.x) + phase * TAU;
+            let rays = max(pow(abs(cos(ang * 2.0)), 40.0), 0.55 * pow(abs(cos(ang * 2.0 + TAU / 4.0)), 40.0));
+            let star = 1.0 - smoothstep(rays * 0.95 - 0.03, rays * 0.95 + 0.03, r);
+            let core = 1.0 - smoothstep(0.2, 0.24, r);
+            let glow = (1.0 - smoothstep(0.0, 1.0, r));
+            c = (mix(fx.sun_dir.rgb, vec3<f32>(1.0), core) * (core + star * 0.8) + fx.sun_dir.rgb * glow * glow * 0.3)
+                * fx.sun_dir.a;
         } else {
-            let g = 1.0 - smoothstep(0.15, 1.0, length(q));
-            c = in.color.rgb * g * g;
+            // The shell, cel shaded: a faint flat fill, its rim in hard steps, a bright front band at the blast's
+            // height, field lines running up it with pulses, crackle, and a thin ink line on its silhouette.
+            let n = normalize(in.world_normal);
+            let v = normalize(view.world_position.xyz - in.world_position.xyz);
+            let rim = 1.0 - abs(dot(n, v));
+            let bands = max(fx.ambient.w, 1.0);
+            let xr = pow(rim, 1.6) * bands;
+            let pw = max(fwidth(xr), 1e-4);
+            let stepped = (floor(xr) + smoothstep(0.5 - pw, 0.5 + pw, fract(xr))) / bands;
+            let band_w = max(fwidth(n.y), 1e-4);
+            let band = 1.0 - smoothstep(0.06 - band_w, 0.06 + band_w, abs(n.y));
+            // (Whole lines round: at atan2's seam the lines meet; there the width is capped so no seam shows.)
+            let m = abs(fract(atan2(n.z, n.x) / TAU * fx.smoke2.w) - 0.5) * 2.0;
+            let lw = clamp(fwidth(m), 1e-4, 0.2);
+            let line = smoothstep(0.92 - lw, 0.92 + lw, m) * smoothstep(0.55, 0.95, fract(n.y * 1.5 - t * 2.5 + phase));
+            let crackle = smoothstep(0.6, 0.68, fbm2(vec2<f32>(n.x * 3.0 + n.z * 2.0 + t * 2.5, n.y * 4.0 - t * 3.5)));
+            let a_now = in.color.a;
+            c = (fx.tint.rgb * (0.06 + stepped * 1.3 + band * fx.smoke2.x)
+                + fx.tint2.rgb * (crackle * (0.45 + rim) + line * 0.4)) * fx.tint.a * a_now;
+            let ink_w = max(fwidth(rim), 1e-4);
+            ink = fx.fade.x * smoothstep(0.985 - ink_w, 0.985 + ink_w, rim) * a_now;
         }
-        rgb = c;
-        a = 0.0;
+        rgb = c * (1.0 - ink);
+        a = ink;
     } else {
         // Premultiplied: rgb may glow past alpha (alpha 0: purely added light).
         let phase = in.uv_b.x;

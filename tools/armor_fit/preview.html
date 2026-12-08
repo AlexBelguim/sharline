@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Worn armor preview</title>
+<style>
+  html, body { margin: 0; background: #20242b; font-family: Segoe UI, Arial, sans-serif; }
+  #wrap { position: relative; width: 1600px; height: 960px; }
+  canvas { display: block; }
+  .label { position: absolute; color: #e8ecf2; font-size: 22px; font-weight: 700; letter-spacing: 2px; }
+  .sub { position: absolute; color: #9aa4b2; font-size: 14px; }
+  #status { position: absolute; left: 10px; bottom: 6px; color: #9aa4b2; font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="1600" height="960"></canvas><div id="status">loading</div></div>
+<script>
+// Worn armor (DIRECTION_LOG 51), offline: a frame's body as its GLB stands (the bind pose) with every tier's plates as
+// the game builds them (`val_etf` render/armor, exported by the `armor_preview` test). Cel bands and a screen-space ink
+// line like the game's, nothing more: a look at shape, size and colour, not a game screenshot.
+const q = new URLSearchParams(location.search);
+const MODEL = q.get('model') || 'r6';
+const PLATES = q.get('plates') || 'plates.json';
+const W = 1600, H = 960, COLS = 4, ROWS = 2, TOP = 40;
+const status = (s) => (document.getElementById('status').textContent = s);
+
+async function loadGlb(url) {
+  const buf = await (await fetch(url)).arrayBuffer();
+  const dv = new DataView(buf);
+  const jl = dv.getUint32(12, true);
+  const j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl)));
+  const bin = 20 + jl + 8;
+  const NC = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+  const acc = (i) => {
+    const a = j.accessors[i], bv = j.bufferViews[a.bufferView], n = NC[a.type];
+    const off = bin + (bv.byteOffset || 0) + (a.byteOffset || 0);
+    const T = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array, 5121: Uint8Array }[a.componentType];
+    const stride = bv.byteStride || n * T.BYTES_PER_ELEMENT;
+    const out = new T(a.count * n);
+    for (let k = 0; k < a.count; k++)
+      for (let c = 0; c < n; c++) {
+        const o = off + k * stride + c * T.BYTES_PER_ELEMENT;
+        out[k * n + c] = a.componentType === 5126 ? dv.getFloat32(o, true) : a.componentType === 5123 ? dv.getUint16(o, true) : a.componentType === 5125 ? dv.getUint32(o, true) : dv.getUint8(o);
+      }
+    return out;
+  };
+  const node = j.nodes.find((n) => n.mesh !== undefined && /LOD0/.test(n.name)) || j.nodes.find((n) => n.mesh !== undefined);
+  const prims = [];
+  for (const p of j.meshes[node.mesh].primitives) {
+    let image = null;
+    const mat = j.materials && j.materials[p.material];
+    const tex = mat && mat.pbrMetallicRoughness && mat.pbrMetallicRoughness.baseColorTexture;
+    if (tex) {
+      const img = j.images[j.textures[tex.index].source];
+      const bv = j.bufferViews[img.bufferView];
+      const blob = new Blob([new Uint8Array(buf, bin + (bv.byteOffset || 0), bv.byteLength)], { type: img.mimeType });
+      image = await createImageBitmap(blob, { imageOrientation: 'none' });
+    }
+    const f = mat && mat.pbrMetallicRoughness && mat.pbrMetallicRoughness.baseColorFactor;
+    prims.push({ pos: acc(p.attributes.POSITION), nrm: acc(p.attributes.NORMAL), uv: p.attributes.TEXCOORD_0 !== undefined ? acc(p.attributes.TEXCOORD_0) : null, idx: acc(p.indices), image, factor: f || [1, 1, 1, 1] });
+  }
+  return prims;
+}
+
+const gl = document.getElementById('c').getContext('webgl2', { antialias: false });
+gl.getExtension('EXT_color_buffer_float');
+
+function sh(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function prog(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+
+// The scene pass: colour, and the normal and depth the ink pass reads.
+const scene = prog(`#version 300 es
+layout(location=0) in vec3 pos; layout(location=1) in vec3 nrm; layout(location=2) in vec2 uv;
+uniform mat4 vp; out vec3 vN; out vec2 vUv; out float vZ;
+void main(){ vN = nrm; vUv = uv; vec4 c = vp * vec4(pos, 1.0); vZ = c.w; gl_Position = c; }`,
+`#version 300 es
+precision highp float;
+in vec3 vN; in vec2 vUv; in float vZ;
+uniform sampler2D tex; uniform int useTex; uniform vec3 color; uniform float glow;
+layout(location=0) out vec4 outC; layout(location=1) out vec4 outN;
+void main(){
+  vec3 n = normalize(vN);
+  vec3 sun = normalize(vec3(-0.45, 0.8, 0.55));
+  float d = max(dot(n, sun), 0.0);
+  float band = d > 0.6 ? 1.0 : d > 0.25 ? 0.78 : 0.58;      // three cel bands
+  vec3 albedo = useTex == 1 ? texture(tex, vUv).rgb * color : color;
+  vec3 lit = albedo * band * vec3(1.0, 0.97, 0.92) + albedo * 0.12 * vec3(0.8, 0.9, 1.1);
+  lit += color * glow;
+  outC = vec4(pow(lit, vec3(1.0/2.2)), 1.0);
+  outN = vec4(n * 0.5 + 0.5, vZ / 20.0);
+}`);
+
+// The ink pass: a line where the depth or the normal jumps.
+const ink = prog(`#version 300 es
+const vec2 P[3] = vec2[3](vec2(-1,-1), vec2(3,-1), vec2(-1,3));
+void main(){ gl_Position = vec4(P[gl_VertexID], 0, 1); }`,
+`#version 300 es
+precision highp float;
+uniform sampler2D colT; uniform sampler2D nT; uniform vec3 bg; out vec4 o;
+void main(){
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec4 c = texelFetch(nT, p, 0);
+  float e = 0.0;
+  for (int i = 0; i < 4; i++) {
+    ivec2 d = ivec2(i == 0 ? 1 : i == 1 ? -1 : 0, i == 2 ? 1 : i == 3 ? -1 : 0);
+    vec4 s = texelFetch(nT, p + d, 0);
+    float dz = abs((s.a == 0.0 ? 1.0 : s.a) - (c.a == 0.0 ? 1.0 : c.a)) * 20.0;
+    if (dz > 0.06) e = 1.0;
+    if (s.a > 0.0 && c.a > 0.0 && dot(s.xyz * 2.0 - 1.0, c.xyz * 2.0 - 1.0) < 0.8) e = 1.0;
+  }
+  vec3 col = c.a == 0.0 ? bg : texelFetch(colT, p, 0).rgb;
+  o = vec4(mix(col, vec3(0.06, 0.07, 0.09), e), 1.0);
+}`);
+
+function mesh(pos, nrm, idx, uv) {
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const buf = (data, loc, n) => {
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0);
+  };
+  buf(new Float32Array(pos), 0, 3);
+  buf(new Float32Array(nrm), 1, 3);
+  if (uv) buf(new Float32Array(uv), 2, 2);
+  else gl.disableVertexAttribArray(2);
+  const ib = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(idx), gl.STATIC_DRAW);
+  return { vao, count: idx.length };
+}
+
+function persp(fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+  return [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0];
+}
+function lookAt(e, t, u) {
+  const sub = (a, b) => a.map((v, i) => v - b[i]), nrm = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
+  const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+  const z = nrm(sub(e, t)), x = nrm(cr(u, z)), y = cr(z, x);
+  return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1];
+}
+function mul(a, b) {
+  const o = new Array(16).fill(0);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
+  return o;
+}
+
+(async () => {
+  try {
+    const [prims, plates] = await Promise.all([loadGlb(`/game/assets/characters/${MODEL}/${MODEL}.glb`), fetch(PLATES).then((r) => r.json())]);
+    status(`${MODEL}: ${prims.length} body parts, ${plates.tiers.length} tiers`);
+    const body = prims.map((p) => {
+      const m = mesh(p.pos, p.nrm, p.idx, p.uv);
+      if (p.image) {
+        m.tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, m.tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, p.image);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      }
+      m.factor = p.factor.slice(0, 3);
+      return m;
+    });
+    const tiers = plates.tiers.map((t) => ({ tier: t.tier, color: t.color, parts: t.parts.map((p) => ({ ...mesh(p.positions, p.normals, p.indices, null), accent: p.accent })) }));
+
+    // Off-screen targets: colour, normal + depth, and a depth buffer.
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    const target = (fmt, ifmt, type) => {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, W, H, 0, fmt, type, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      return t;
+    };
+    const colT = target(gl.RGBA, gl.RGBA8, gl.UNSIGNED_BYTE);
+    const nT = target(gl.RGBA, gl.RGBA16F, gl.HALF_FLOAT);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, colT, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, nT, 0);
+    const rb = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, W, H);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
+    gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.CULL_FACE);
+    gl.useProgram(scene);
+    const U = (n) => gl.getUniformLocation(scene, n);
+    const cw = W / COLS, ch = (H - TOP) / ROWS;
+    const wrap = document.getElementById('wrap');
+    const label = (cls, text, x, y) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; wrap.appendChild(d); return d; };
+    const roman = ['I', 'II', 'III', 'IV'];
+    for (let col = 0; col < COLS; col++) {
+      const t = tiers[col];
+      const l = label('label', `TIER ${roman[col]}`, col * cw + 16, 8);
+      l.style.color = `rgb(${t.color.map((v) => Math.round(255 * Math.pow(Math.min(v, 1), 1 / 2.2))).join(',')})`;
+      for (let row = 0; row < ROWS; row++) {
+        // front three-quarter view, then from behind
+        const yaw = row === 0 ? 0.55 : Math.PI + 0.55;
+        const dist = 4.6;
+        const eye = [Math.sin(yaw) * dist, 1.15, Math.cos(yaw) * dist];
+        const vp = mul(persp(0.42, cw / ch, 0.1, 20), lookAt(eye, [0, 0.9, 0], [0, 1, 0]));
+        gl.viewport(col * cw, (ROWS - 1 - row) * ch, cw, ch);
+        gl.uniformMatrix4fv(U('vp'), false, vp);
+        for (const m of body) {
+          gl.uniform1i(U('useTex'), m.tex ? 1 : 0);
+          if (m.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.uniform1i(U('tex'), 0); }
+          gl.uniform3fv(U('color'), m.factor);
+          gl.uniform1f(U('glow'), 0);
+          gl.bindVertexArray(m.vao);
+          gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
+        }
+        gl.uniform1i(U('useTex'), 0);
+        for (const p of t.parts) {
+          // the shell in its paint (sRGB to linear), the strip in the tier colour, glowing
+          gl.uniform3fv(U('color'), p.accent ? t.color.map((v) => Math.min(v, 1)) : plates.shell.map((v) => Math.pow(v, 2.2)));
+          gl.uniform1f(U('glow'), p.accent ? 0.6 : 0);
+          gl.bindVertexArray(p.vao);
+          gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_INT, 0);
+        }
+      }
+    }
+    label('sub', `${MODEL.toUpperCase()} — worn armor per tier (front, back). Bind pose; plates from render/armor.`, 16, H - 26);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, W, H);
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(ink);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, colT); gl.uniform1i(gl.getUniformLocation(ink, 'colT'), 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, nT); gl.uniform1i(gl.getUniformLocation(ink, 'nT'), 1);
+    gl.uniform3fv(gl.getUniformLocation(ink, 'bg'), [0.125, 0.141, 0.169]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    document.getElementById('status').style.display = 'none';
+    document.title = 'done';
+  } catch (e) {
+    status('error: ' + e.message);
+    console.error(e);
+  }
+})();
+</script>
+</body>
+</html>

@@ -39,6 +39,9 @@ pub struct Tracer {
     pub own: bool,
     /// Its brightness: 1, or a suppressor's dimmer streak (round 5, attachments.ron `tracer`).
     pub bright: f32,
+    /// An energy beam's pulse (the LF-3 Lanternfish, NEW_GUNS.md): its whole length shows at once and fades over
+    /// `TracerFeel::beam.life_s`, with no smoke.
+    pub beam: bool,
 }
 
 impl Tracer {
@@ -52,12 +55,18 @@ impl Tracer {
 
     /// How far the head has flown, and the tail behind it (metres from the muzzle).
     pub fn streak(&self, f: &TracerFeel) -> (f32, f32) {
+        if self.beam {
+            return if self.age < f.beam.life_s { (self.len(), 0.0) } else { (0.0, 0.0) };
+        }
         let head = (self.age * f.speed_mps).min(self.len());
         (head, (self.age * f.speed_mps - f.streak_m).clamp(0.0, head))
     }
 
     /// Still something to draw: the streak in flight, or its smoke fading.
     pub fn alive(&self, f: &TracerFeel) -> bool {
+        if self.beam {
+            return self.age < f.beam.life_s;
+        }
         let flown = self.len() / f.speed_mps.max(1.0);
         self.age < flown + (f.streak_m / f.speed_mps.max(1.0)).max(f.smoke.life_s)
     }
@@ -197,7 +206,7 @@ pub fn build(tracers: &[Tracer], f: &TracerFeel, view: &View, hdr: bool) -> Geom
 fn build_into(g: &mut Geometry, cuts: &mut Vec<f32>, tracers: &[Tracer], f: &TracerFeel, view: &View, hdr: bool) {
     g.clear();
     let color = |c: [f32; 4]| if hdr { c } else { fit_ldr(c) };
-    for t in tracers {
+    for t in tracers.iter().filter(|t| !t.beam) {
         let (dir, (head, _)) = (t.dir(), t.streak(f));
         let s = &f.smoke;
         // The smoke was left where the bullet passed: older (fainter, wider) toward the muzzle.
@@ -212,8 +221,16 @@ fn build_into(g: &mut Geometry, cuts: &mut Vec<f32>, tracers: &[Tracer], f: &Tra
             });
         }
     }
-    for ribbon in [&f.glow, &f.core] {
-        for t in tracers {
+    for (ribbon, beam) in [(&f.glow, &f.beam.glow), (&f.core, &f.beam.core)] {
+        // The beams first: a pulse's whole length, fading out over its life, a little brighter at the muzzle.
+        for t in tracers.iter().filter(|t| t.beam && t.alive(f)) {
+            let Ribbon { width_m, min_px, max_px, own, other } = *beam;
+            let c = color(if t.own { own } else { other });
+            let c = [c[0] * t.bright, c[1] * t.bright, c[2] * t.bright, c[3] * t.bright.min(1.0)];
+            let fade = 1.0 - t.age / f.beam.life_s.max(1e-3);
+            g.ribbon(cuts, view, t.from, t.to, |k| (width_m, min_px, max_px, mul_alpha(c, fade * (1.0 - 0.35 * k))));
+        }
+        for t in tracers.iter().filter(|t| !t.beam) {
             let (head, tail) = t.streak(f);
             if head <= tail {
                 continue;
@@ -327,8 +344,8 @@ pub(crate) fn draw_tracers(
     for t in &mut tracers.0 {
         t.age += dt;
     }
-    for (from, to, age, own, bright) in feedback.tracers.drain(..) {
-        tracers.0.push(Tracer { from, to, age, own, bright });
+    for (from, to, age, own, bright, beam) in feedback.tracers.drain(..) {
+        tracers.0.push(Tracer { from, to, age, own, bright, beam });
     }
     tracers.0.retain(|t| t.alive(f));
     let extra = tracers.0.len().saturating_sub(MAX_TRACERS);
@@ -358,7 +375,7 @@ mod tests {
     }
 
     fn shot(len: f32, age: f32, own: bool) -> Tracer {
-        Tracer { from: Vec3::ZERO, to: Vec3::NEG_Z * len, age, own, bright: 1.0 }
+        Tracer { from: Vec3::ZERO, to: Vec3::NEG_Z * len, age, own, bright: 1.0, beam: false }
     }
 
     /// The streak flies at the tracer speed, a streak's length long, and stops at the end; the smoke outlasts it.
@@ -397,6 +414,7 @@ mod tests {
             age: 0.12,
             own: false,
             bright: 1.0,
+            beam: false,
         };
         let g = build(&[t], &f, &view, true);
         assert!(!g.indices.is_empty() && g.indices.iter().all(|&i| (i as usize) < g.positions.len()));
@@ -502,6 +520,32 @@ mod tests {
         assert_eq!(bright.positions, faint.positions, "the same streak");
         let sum = |g: &Geometry| g.colors.iter().map(|c| (c[0] + c[1] + c[2]) * c[3]).sum::<f32>();
         assert!(sum(&faint) < sum(&bright) * 0.5, "dimmer: {} vs {}", sum(&faint), sum(&bright));
+    }
+
+    /// New guns (design/systems/NEW_GUNS.md): an energy beam's pulse shows its whole length at once, muzzle to hit,
+    /// brighter at the muzzle, leaves no smoke and is gone after the beam's life, longer than the 0.05 s between the
+    /// Lanternfish's pulses (so a held trigger is one steady beam).
+    #[test]
+    fn a_beam_pulse_shows_whole_and_fades() {
+        let f = feel();
+        let view = View::new(Vec3::new(5.0, 2.0, 0.0), 70f32.to_radians());
+        let t = Tracer { beam: true, ..shot(120.0, 0.0, false) };
+        assert_eq!(t.streak(&f), (120.0, 0.0), "the whole length at once");
+        let g = build(&[t], &f, &view, true);
+        let far = g.positions.iter().map(|p| -p[2]).fold(0.0, f32::max);
+        let near = g.positions.iter().map(|p| -p[2]).fold(f32::MAX, f32::min);
+        assert!(far > 119.9 && near < 0.1, "muzzle to hit: {near}..{far}");
+        // No smoke: the glow and the core, nothing else (smoke would be drawn first, with the smoke's colour).
+        assert!(g.colors.iter().all(|c| c[2] > c[0]), "only the beam's cold colours");
+        // Brighter at the muzzle end of the core.
+        let core = &g.colors[g.colors.len() / 2..];
+        assert!(core.first().unwrap()[3] > core.last().unwrap()[3]);
+        // It fades over its life and is gone after; the pulses overlap.
+        let later = build(&[Tracer { age: f.beam.life_s * 0.5, ..t }], &f, &view, true);
+        assert!(later.colors.iter().map(|c| c[3]).sum::<f32>() < g.colors.iter().map(|c| c[3]).sum::<f32>());
+        assert!(!Tracer { age: f.beam.life_s + 1e-3, ..t }.alive(&f));
+        let rpm = vetf_sim::GameData::embedded().weapon("lf3_lanternfish").unwrap().rpm;
+        assert!(f.beam.life_s > 60.0 / rpm, "one pulse still shows when the next comes");
     }
 
     /// A suppressor's tracer brightness (every suppressor dims it the same).

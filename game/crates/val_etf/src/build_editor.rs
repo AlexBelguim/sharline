@@ -1,5 +1,9 @@
-//! Solo in-game editor for the exported kit's editable layer.
-//! Fixed art and owned placements.ron remain untouched; explicit saves use placements.editor.ron.
+//! Solo in-game editor for a map's editable layer (DIRECTION_LOG 55, `design/systems/BUILDER_MODE.md`): any map but
+//! Landfall Valley. An authored map (Showhome v3, Wervik) edits its build-mode file (`placements.editor.ron`; its fixed
+//! art and owned placements.ron stay untouched); a code-built map (Harbour Yard, the new maps, the ranges) edits its
+//! layer `maps/<map>/placements.ron`, loaded over the map's own geometry (`build_layer`). The tabs: BUILD (this
+//! editor), LOOT (the loot builder, `world_loot::builder`) and PROPOSALS (an agent's `placements.proposal.ron`,
+//! accepted or rejected item by item).
 use crate::build_gizmo::{Drag, GizmoMode};
 use crate::build_hotbar::{Hotbar, Slot, new_item, slot_from_item};
 use crate::{
@@ -19,9 +23,11 @@ use std::{collections::HashMap, path::PathBuf, sync::Arc};
 use vetf_net::{PlayerId, PlayerInfo, PlayerItems, PlayerLook, PlayerMove};
 use vetf_sim::build_mode::collision::{ConvexVolume, instantiate_props};
 use vetf_sim::build_mode::{
-    self as bm, EditCommand, EditSession, EditableItem, EditorOptions, Placements, PropCatalog, PropInstance,
+    self as bm, BuilderData, EditCommand, EditSession, EditableItem, EditorOptions, Placements, PropCatalog,
+    PropInstance, ProposalChange, layer,
 };
-use vetf_sim::maps::showhome_v3::{CorePreview, editor_path, load_with_placements, promote_fixed_foliage};
+use vetf_sim::level::Level;
+use vetf_sim::maps::showhome_v3::{CorePreview, load_with_placements, promote_fixed_foliage};
 
 #[derive(Resource, Default)]
 pub struct EditorActive(pub bool);
@@ -41,6 +47,37 @@ pub enum PlaceTool {
     Loot,
     /// A decal or a ground-paint brush (`decals/decals.ron`).
     Decal(String),
+    /// A blockout piece (DIRECTION_LOG 55): its shape (`box`, `ramp`...), paint and, for stairs or a cylinder, its
+    /// steps or sides.
+    Blockout { shape: String, paint: String, count: Option<u32> },
+}
+
+/// The builder's tabs (DIRECTION_LOG 55): BUILD (this editor), LOOT (the loot builder) and PROPOSALS (an agent's
+/// proposal, with its ghosts in the scene). F6 or the tab bar switches.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum BuilderTab {
+    #[default]
+    Build,
+    Loot,
+    Proposals,
+}
+
+impl BuilderTab {
+    pub const ALL: [BuilderTab; 3] = [BuilderTab::Build, BuilderTab::Loot, BuilderTab::Proposals];
+    pub fn label(self) -> &'static str {
+        match self {
+            BuilderTab::Build => "BUILD",
+            BuilderTab::Loot => "LOOT",
+            BuilderTab::Proposals => "PROPOSALS",
+        }
+    }
+    pub fn next(self) -> Self {
+        match self {
+            BuilderTab::Build => BuilderTab::Loot,
+            BuilderTab::Loot => BuilderTab::Proposals,
+            BuilderTab::Proposals => BuilderTab::Build,
+        }
+    }
 }
 #[derive(Message, Clone, Debug)]
 pub enum EditorAction {
@@ -86,6 +123,26 @@ pub enum EditorAction {
     OpenNote,
     SendNote(String),
     GotoNote(usize),
+    /// The tabs: BUILD, LOOT, PROPOSALS (F6 steps through them).
+    SwitchTab(BuilderTab),
+    /// PROPOSALS: accept or reject the change of an id (`None`: every pending one), read the proposal file again,
+    /// fly to an item.
+    AcceptProposal(Option<String>),
+    RejectProposal(Option<String>),
+    ReloadProposal,
+    GotoItem(String),
+    /// A blockout piece: step its paint through the palette (P / Shift+P), switch its collision, step its steps or
+    /// sides.
+    Paint(i32),
+    ToggleCollides,
+    Count(i32),
+}
+
+/// What a rebuild of the edited map gives: an authored map's whole snapshot, or a code-built map's level with the
+/// edited layer in it.
+enum Rebuilt {
+    Authored(CorePreview),
+    Layer(Level, crate::build_layer::MapLayer),
 }
 
 /// A value the inspector lets you type: the position on each axis, the yaw, the scale.
@@ -156,6 +213,18 @@ pub struct EditorState {
     pub note: Option<String>,
     pub notes: Vec<crate::build_notes::NoteEntry>,
     pub hide_ui: bool,
+    /// The palette, the shapes' sizes and the ghost colours (`builder.ron`).
+    pub builder: BuilderData,
+    /// The mode an authored map shows (items of other modes are hidden); `None`: every item (a code-built map).
+    pub asset_mode: Option<String>,
+    /// The open tab, and one asked for (the tab bar, F6: `switch_tabs` takes it).
+    pub tab: BuilderTab,
+    pub want_tab: Option<BuilderTab>,
+    /// The map is an authored one (its own build-mode file), not a layer over code-built geometry.
+    authored: bool,
+    play_bounds: Option<[f64; 4]>,
+    proposal_path: PathBuf,
+    proposal_note: Option<String>,
     session: Option<EditSession>,
     map: String,
     path: PathBuf,
@@ -169,7 +238,7 @@ pub struct EditorState {
     auto: bool,
     version: u64,
     physics_version: u64,
-    pending: Option<(u64, Task<Result<CorePreview, String>>)>,
+    pending: Option<(u64, Task<Result<Rebuilt, String>>)>,
     rendered: HashMap<String, PropInstance>,
     shapes: HashMap<(String, bool), Vec<ConvexVolume>>,
     last_save: f32,
@@ -207,6 +276,14 @@ impl Default for EditorState {
             note: None,
             notes: Vec::new(),
             hide_ui: false,
+            builder: BuilderData::embedded(),
+            asset_mode: None,
+            tab: BuilderTab::Build,
+            want_tab: None,
+            authored: false,
+            play_bounds: None,
+            proposal_path: PathBuf::new(),
+            proposal_note: None,
             session: None,
             map: String::new(),
             path: PathBuf::new(),
@@ -264,6 +341,42 @@ impl EditorState {
     /// The map being edited.
     pub fn map_name(&self) -> &str {
         &self.map
+    }
+    /// The proposal's changes against the working copy (pending, and rejected ones with their resolution).
+    pub fn proposal_changes(&self) -> Vec<ProposalChange> {
+        self.session.as_ref().and_then(|s| s.proposals().ok()).unwrap_or_default()
+    }
+    /// The proposal file (relative to the game folder), or why there is none.
+    pub fn proposal_file(&self) -> String {
+        match &self.proposal_note {
+            Some(note) => note.clone(),
+            None => crate::build_layer::shown_path(&self.proposal_path),
+        }
+    }
+    /// Whether the session has a proposal loaded.
+    pub fn has_proposal(&self) -> bool {
+        self.proposal_note.is_none() && self.proposal_path.is_file()
+    }
+    /// Read the proposal file into the session (none: no proposal).
+    fn load_proposal(&mut self) {
+        self.proposal_note = None;
+        let Some(session) = self.session.as_mut() else { return };
+        match layer::load_file(&self.proposal_path, self.authored) {
+            Ok(Some(p)) => {
+                if let Err(e) = session.set_proposal(p) {
+                    self.proposal_note = Some(format!("{} does not apply: {e}", self.proposal_path.display()));
+                }
+            }
+            Ok(None) => {
+                session.clear_proposal();
+                self.proposal_note = Some(format!(
+                    "No proposal: {} is not there",
+                    crate::build_layer::shown_path(&self.proposal_path)
+                ))
+            }
+            Err(e) => self.proposal_note = Some(format!("The proposal does not load: {e}")),
+        }
+        self.ui_revision += 1;
     }
     /// The editor's working file, relative to the game folder (never an absolute path).
     pub fn relative_path(&self) -> String {
@@ -353,15 +466,19 @@ impl Plugin for BuildEditorPlugin {
                 .before(crate::build_editor_ui::EditorUiSystems::Refresh)
                 .after(crate::screens::EscSystems::Read)
                 .before(crate::screens::EscSystems::Back)
-                .run_if(in_state(AppState::InGame)),
+                .run_if(in_state(AppState::InGame))
+                // the loot builder borrows the editor's mode (`world_loot::builder`)
+                .run_if(crate::world_loot::builder::props_editor),
         );
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn toggle_editor(
     keys: Res<ButtonInput<KeyCode>>,
     net: Res<Session>,
     preview: Option<Res<CurrentV3Preview>>,
+    level: Option<Res<CurrentLevel>>,
     players: Query<&PlayerId, With<PlayerInfo>>,
     cams: Query<&Transform, With<ViewCamera>>,
     mut a: ResMut<EditorActive>,
@@ -374,12 +491,23 @@ fn toggle_editor(
         s.status = "Editor requires a solo hosted session".into();
         return;
     }
-    if a.0 || !(keys.just_pressed(KeyCode::F8) || s.auto) {
+    // F8 opens BUILD on a map drawn from its kit (Showhome v3, Wervik, the fjord range); on a code-built map it opens
+    // the loot builder (the LOOT tab, `world_loot::builder`), and BUILD is a tab away (F6).
+    let f8 = keys.just_pressed(KeyCode::F8) && preview.is_some();
+    if a.0 || !(f8 || s.auto) {
         return;
     }
-    let Some(p) = preview else { return };
+    let Some(level) = level else { return };
+    let map = level.0.name.clone();
+    let root = crate::config::assets_root();
+    let Some(paths) = layer::layer_paths(root, &map) else {
+        s.auto = false;
+        s.status = "This map has its own placements; the builder does not edit it".into();
+        return;
+    };
+    let authored = paths.authored;
     // A map with merged meshes (map_perf) no longer has its props one by one: edit the original map instead.
-    if perf.as_deref().is_some_and(|d| d.for_map(&p.0.level.name).merges().is_some()) {
+    if authored && perf.as_deref().is_some_and(|d| d.for_map(&map).merges().is_some()) {
         s.auto = false;
         s.status = "This is the optimized map (merged meshes): edit Showhome v3 instead".into();
         return;
@@ -387,43 +515,68 @@ fn toggle_editor(
     let Some(cam) = cams.iter().next() else { return };
     if net.role != Role::Host || players.iter().any(|p| p.0 != 0) {
         s.auto = false;
-        s.status = "Open a solo Showhome v3 session to edit".into();
+        s.status = "Open a solo session to build".into();
         return;
     }
-    if s.session.is_none() || s.map != p.0.level.name {
-        s.map = p.0.level.name.clone();
-        s.path = editor_file(&s.map);
-        let (mut doc, hash) = match load_editor_document(&s.path, &p.0.placements) {
+    if s.session.is_none() || s.map != map {
+        let fallback = match (authored, preview.as_deref()) {
+            (true, Some(p)) => p.0.placements.clone(),
+            (true, None) => return,
+            (false, _) => Placements::empty(paths.map.clone()),
+        };
+        let (mut doc, hash) = match load_editor_document(&paths.user, &fallback) {
             Ok(v) => v,
             Err(e) => {
+                s.auto = false;
                 s.status = e;
                 return;
             }
         };
-        if doc.origin != p.0.origin {
-            s.status = "Editor document has a different map origin".into();
-            return;
-        }
-        if let Err(e) = promote_fixed_foliage(&mut doc, &p.0.fixed_foliage) {
-            s.status = e.to_string();
-            return;
-        }
-        s.saved_hash = hash;
-        s.catalog = Some(p.0.catalog.clone());
-        s.decals = crate::build_decals::DecalCatalog::load();
-        s.options = EditorOptions::load(&crate::config::assets_root().join("data/build_mode.ron")).unwrap_or_default();
-        s.view = std::fs::read_to_string(crate::config::assets_root().join("data/build_mode.ron"))
-            .ok()
-            .and_then(|t| ron::from_str(&t).ok())
-            .unwrap_or_default();
-        s.session = EditSession::new(doc).ok();
-        s.rendered =
-            p.0.placements
+        if authored && let Some(p) = preview.as_deref() {
+            if doc.origin != p.0.origin {
+                s.status = "Editor document has a different map origin".into();
+                return;
+            }
+            if let Err(e) = promote_fixed_foliage(&mut doc, &p.0.fixed_foliage) {
+                s.status = e.to_string();
+                return;
+            }
+            s.catalog = Some(p.0.catalog.clone());
+            s.asset_mode = Some(p.0.asset_mode.clone());
+            s.play_bounds = Some(p.0.play_bounds_design);
+            s.rendered = p
+                .0
+                .placements
                 .instances
                 .iter()
                 .filter(|r| r.mode == "all" || r.mode == p.0.asset_mode)
                 .map(|r| (r.id.clone(), r.clone()))
                 .collect();
+        } else {
+            if doc.origin != [0.0; 3] {
+                s.auto = false;
+                s.status = format!("{} must use the map's frame (origin [0, 0, 0])", paths.user.display());
+                return;
+            }
+            s.catalog = PropCatalog::load(&root.join("props/catalog.json")).ok();
+            s.asset_mode = None;
+            s.play_bounds = None;
+            s.rendered = HashMap::new();
+        }
+        s.map = map.clone();
+        s.authored = authored;
+        s.path = paths.user.clone();
+        s.proposal_path = paths.proposal.clone();
+        s.saved_hash = hash;
+        s.decals = crate::build_decals::DecalCatalog::load();
+        s.builder = BuilderData::load(root);
+        s.options = EditorOptions::load(&root.join("data/build_mode.ron")).unwrap_or_default();
+        s.view = std::fs::read_to_string(root.join("data/build_mode.ron"))
+            .ok()
+            .and_then(|t| ron::from_str(&t).ok())
+            .unwrap_or_default();
+        s.session = EditSession::new(doc).ok();
+        s.load_proposal();
         s.version += 1;
         s.physics_version = 0;
     }
@@ -431,17 +584,88 @@ fn toggle_editor(
         s.hotbar = Hotbar::load();
         s.hotbar_loaded = true;
     }
+    // The blockout palette on the bar (its empty slots).
+    let data = s.builder.clone();
+    crate::build_hotbar::add_blockouts(&mut s.hotbar, &data);
     s.fly = *cam;
     let (yaw, pitch, _) = cam.rotation.to_euler(EulerRot::YXZ);
     s.yaw = yaw;
     s.pitch = pitch;
     s.auto = false;
+    if s.tab == BuilderTab::Loot {
+        s.tab = BuilderTab::Build;
+    }
     s.last_save = time.elapsed_secs();
     s.ui_revision += 1;
-    s.status = "RMB + WASD fly · 1-9 / wheel hotbar · TAB browse · MMB copy · F8 play".into();
+    s.status = "RMB + WASD fly · 1-9 / wheel hotbar · TAB browse · MMB copy · F6 tabs · F8 play".into();
     s.just_entered = true;
     a.0 = true;
     control.mouse_block = true;
+}
+
+/// The tabs (DIRECTION_LOG 55): F6 or the tab bar moves between BUILD (this editor), LOOT (the loot builder) and
+/// PROPOSALS (this editor with the proposal panel and its ghosts). Runs whichever of the two is open.
+pub fn switch_tabs(
+    keys: Res<ButtonInput<KeyCode>>,
+    level: Option<Res<CurrentLevel>>,
+    layer: Option<Res<crate::build_layer::MapLayer>>,
+    mut a: ResMut<EditorActive>,
+    mut s: ResMut<EditorState>,
+    mut loot: ResMut<crate::world_loot::builder::LootBuilder>,
+    mut roots: Query<&mut Node, With<crate::build_editor_ui::EditorUiRoot>>,
+) {
+    if loot.active {
+        // The editor's panels stay away while the loot builder has the screen.
+        for mut n in &mut roots {
+            if n.display != Display::None {
+                n.display = Display::None;
+            }
+        }
+    }
+    let open = if loot.active {
+        Some(BuilderTab::Loot)
+    } else if a.0 {
+        Some(s.tab)
+    } else {
+        None
+    };
+    let Some(current) = open else {
+        s.want_tab = None;
+        return;
+    };
+    let mut want = s.want_tab.take();
+    if keys.just_pressed(KeyCode::F6) {
+        let mut next = current.next();
+        // An authored map keeps its loot points in its placements (LOOT SPOT on the BUILD tab).
+        let authored = layer.as_deref().is_some_and(|l| l.authored && level.as_ref().is_some_and(|v| v.0.name == l.level));
+        if next == BuilderTab::Loot && authored {
+            next = next.next();
+        }
+        want = Some(next);
+    }
+    let Some(t) = want.filter(|t| *t != current) else { return };
+    match (current, t) {
+        (BuilderTab::Loot, _) => {
+            loot.leave = true;
+            s.tab = t;
+            s.auto = true;
+        }
+        (_, BuilderTab::Loot) => {
+            let authored = layer.as_deref().is_some_and(|l| l.authored);
+            if authored {
+                s.status = "This map's loot points are in its placements: LOOT SPOT (BROWSE, MARKERS)".into();
+                s.ui_revision += 1;
+                return;
+            }
+            a.0 = false;
+            s.tab = BuilderTab::Loot;
+            loot.request = true;
+        }
+        _ => {
+            s.tab = t;
+            s.ui_revision += 1;
+        }
+    }
 }
 
 fn load_editor_document(path: &std::path::Path, fallback: &Placements) -> Result<(Placements, Option<String>), String> {
@@ -727,6 +951,15 @@ fn apply_actions(
                     let w = s.decals.get(id).map_or(1.5, |d| d.size_m);
                     fresh.dims = Some([w, w, 1.0]);
                 }
+                if let PlaceTool::Blockout { shape, paint, .. } = t
+                    && let Ok(shape) = bm::BlockoutShape::try_from(shape.clone())
+                {
+                    // builder.ron's size and steps or sides, in the tile's paint
+                    fresh = crate::build_hotbar::blockout_slot(shape, &s.builder);
+                    if let PlaceTool::Blockout { paint: p, .. } = &mut fresh.tool {
+                        *p = paint.clone();
+                    }
+                }
                 s.hotbar.assign(*i, keep.unwrap_or(fresh));
                 s.follow_slot();
                 s.status = format!("Slot {} · {}", i + 1, crate::build_hotbar::tool_label(t));
@@ -811,7 +1044,7 @@ fn apply_actions(
                     Field::Yaw => crate::build_gizmo::yaw_of(&item).map(|_| EditCommand::Rotate {
                         id,
                         yaw_deg: v.rem_euclid(360.0),
-                        tilt_deg: if let EditableItem::Prop(p) = &item { p.tilt_deg } else { None },
+                        tilt_deg: tilt_of(&item),
                     }),
                     Field::Scale => matches!(item, EditableItem::Prop(_))
                         .then(|| EditCommand::Scale { id, scale: v.clamp(s.options.min_scale, s.options.max_scale) }),
@@ -837,6 +1070,50 @@ fn apply_actions(
                 save(&mut s);
                 s.last_save = time.elapsed_secs()
             }
+            EditorAction::SwitchTab(t) => s.want_tab = Some(*t),
+            EditorAction::ReloadProposal => {
+                s.load_proposal();
+                s.version += 1;
+                s.status = s.proposal_file();
+            }
+            EditorAction::AcceptProposal(id) | EditorAction::RejectProposal(id) => {
+                let accept = matches!(action, EditorAction::AcceptProposal(_));
+                let ids: Vec<String> = match id {
+                    Some(id) => vec![id.clone()],
+                    None => {
+                        s.proposal_changes().into_iter().filter(|c| c.resolution.is_none()).map(|c| c.id).collect()
+                    }
+                };
+                let mut done = 0;
+                let mut last_error = None;
+                for id in &ids {
+                    let Some(session) = s.session.as_mut() else { break };
+                    let r = if accept { session.accept(id) } else { session.reject(id) };
+                    match r {
+                        Ok(()) => done += 1,
+                        Err(e) => last_error = Some(e.to_string()),
+                    }
+                }
+                if done > 0 {
+                    s.changed();
+                }
+                let verb = if accept { "accepted" } else { "rejected" };
+                s.status = match last_error {
+                    Some(e) => format!("{done} of {} {verb}; {e}", ids.len()),
+                    None => format!("{done} {verb} · Ctrl+S saves the layer"),
+                };
+            }
+            EditorAction::GotoItem(id) => {
+                let found = s.proposal_changes().into_iter().find(|c| &c.id == id);
+                let Some(item) = found.and_then(|c| c.proposed.or(c.current)) else { continue };
+                let origin = s.document().map_or([0.0; 3], |d| d.origin);
+                let at = Vec3::from_array(bm::collision::design_to_bevy(item.position(), origin).map(|v| v as f32));
+                // above it to the south-east, looking down at it
+                s.fly = Transform::from_translation(at + Vec3::new(6.0, 7.0, 6.0)).looking_at(at, Vec3::Y);
+                let (yaw, pitch, _) = s.fly.rotation.to_euler(EulerRot::YXZ);
+                (s.yaw, s.pitch) = (yaw, pitch);
+                s.selected = s.document().and_then(|d| d.item(id)).map(|_| id.clone());
+            }
             EditorAction::Reload => match Placements::load(&s.path) {
                 Ok(d) => {
                     s.session = EditSession::new(d).ok();
@@ -844,6 +1121,7 @@ fn apply_actions(
                     s.selected = None;
                     s.changed();
                     s.dirty = false;
+                    s.load_proposal();
                     s.status = "Reloaded saved working copy".into()
                 }
                 Err(e) => s.status = e.to_string(),
@@ -890,10 +1168,9 @@ fn apply_actions(
                 }
                 let Some(world) = level.as_ref() else { continue };
                 let feet = s.fly.translation - Vec3::Y * 1.6;
-                if let Some(p) = preview.as_ref() {
-                    let x = feet.x as f64 + p.0.origin[0];
-                    let y = -feet.z as f64 + p.0.origin[1];
-                    let b = p.0.play_bounds_design;
+                if let (Some(b), Some(origin)) = (s.play_bounds, s.document().map(|d| d.origin)) {
+                    let x = feet.x as f64 + origin[0];
+                    let y = -feet.z as f64 + origin[1];
                     if x <= b[0] || x >= b[2] || y <= b[1] || y >= b[3] {
                         s.status = "Fly inside the play bounds before playing".into();
                         continue;
@@ -961,25 +1238,29 @@ fn apply_actions(
                             EditableItem::Foliage(p) => p.yaw_deg,
                             EditableItem::Spawn(p) => p.yaw_deg,
                             EditableItem::Extract(p) => p.yaw_deg,
+                            EditableItem::Blockout(p) => p.yaw_deg,
                             _ => {
                                 s.status = "This marker has no rotation".into();
                                 continue;
                             }
                         };
-                        Some(EditCommand::Rotate {
-                            id: id.clone(),
-                            yaw_deg: yaw + delta,
-                            tilt_deg: if let EditableItem::Prop(p) = &item { p.tilt_deg } else { None },
-                        })
+                        Some(EditCommand::Rotate { id: id.clone(), yaw_deg: yaw + delta, tilt_deg: tilt_of(&item) })
                     }
                     EditorAction::Scale(delta) => {
                         let scale =
                             if let EditableItem::Prop(p) = &item { (p.scale + delta).clamp(0.8, 1.25) } else { *delta };
+                        if matches!(item, EditableItem::Blockout(_)) && !(0.2..=5.0).contains(&scale) {
+                            continue;
+                        }
                         Some(EditCommand::Scale { id: id.clone(), scale })
                     }
                     EditorAction::Resize(axis, delta) => {
-                        if let EditableItem::Foliage(p) = &item {
-                            let mut dims = p.dimensions_m;
+                        let sized = match &item {
+                            EditableItem::Foliage(p) => Some(p.dimensions_m),
+                            EditableItem::Blockout(p) => Some(p.dimensions_m),
+                            _ => None,
+                        };
+                        if let Some(mut dims) = sized {
                             if *axis < 3 {
                                 dims[*axis] = (dims[*axis] + delta).max(0.1)
                             }
@@ -998,10 +1279,24 @@ fn apply_actions(
                         let top = Vec3::from_array(bm::collision::design_to_bevy(start, origin).map(|x| x as f32))
                             + Vec3::Y * 0.1;
                         let mut support = vetf_sim::movement::collision::CollisionWorld::default();
-                        if let Some(preview) = preview.as_ref() {
-                            for v in &preview.0.volumes {
-                                if v.extras.get("instance_id").and_then(|x| x.as_str()) != Some(&id) && v.walkable {
-                                    support.push(vetf_sim::maps::showhome_v3::brush(v));
+                        let own = |v: &ConvexVolume| {
+                            ["instance_id", "editable_id"]
+                                .iter()
+                                .any(|k| v.extras.get(*k).and_then(|x| x.as_str()) == Some(id.as_str()))
+                        };
+                        match (s.authored, preview.as_ref()) {
+                            (true, Some(preview)) => {
+                                for v in &preview.0.volumes {
+                                    if !own(v) && v.walkable {
+                                        support.push(vetf_sim::maps::showhome_v3::brush(v));
+                                    }
+                                }
+                            }
+                            // A code-built map: its level as it is (the ray starts inside the item's own pieces, and
+                            // a ray skips the volumes it starts in).
+                            _ => {
+                                if let Some(world) = level.as_ref() {
+                                    support = world.world.clone();
                                 }
                             }
                         }
@@ -1014,6 +1309,37 @@ fn apply_actions(
                             EditCommand::Move { id: id.clone(), position: pos }
                         })
                     }
+                    EditorAction::Paint(step) => match &item {
+                        EditableItem::Blockout(b) => {
+                            let names: Vec<String> = s.builder.paints.iter().map(|p| p.name.clone()).collect();
+                            let at = names.iter().position(|n| *n == b.paint).unwrap_or(0) as i32;
+                            let next = names[(at + step).rem_euclid(names.len().max(1) as i32) as usize].clone();
+                            s.status = format!("Paint {next} · P / Shift+P");
+                            let piece = bm::BlockoutPiece { paint: next, ..b.clone() };
+                            Some(EditCommand::Replace(EditableItem::Blockout(piece)))
+                        }
+                        _ => None,
+                    },
+                    EditorAction::ToggleCollides => match &item {
+                        EditableItem::Blockout(b) => {
+                            let piece = bm::BlockoutPiece { collides: !b.collides, ..b.clone() };
+                            Some(EditCommand::Replace(EditableItem::Blockout(piece)))
+                        }
+                        _ => None,
+                    },
+                    EditorAction::Count(step) => match &item {
+                        EditableItem::Blockout(b) if b.shape == bm::BlockoutShape::Stairs => {
+                            let n = (b.steps.unwrap_or(9) as i32 + step).clamp(2, 64) as u32;
+                            let piece = bm::BlockoutPiece { steps: Some(n), ..b.clone() };
+                            Some(EditCommand::Replace(EditableItem::Blockout(piece)))
+                        }
+                        EditableItem::Blockout(b) if b.shape == bm::BlockoutShape::Cylinder => {
+                            let n = (b.sides.unwrap_or(bm::blockout::DEFAULT_SIDES) as i32 + step).clamp(3, 64) as u32;
+                            let piece = bm::BlockoutPiece { sides: Some(n), ..b.clone() };
+                            Some(EditCommand::Replace(EditableItem::Blockout(piece)))
+                        }
+                        _ => None,
+                    },
                     _ => None,
                 };
                 if let Some(c) = command {

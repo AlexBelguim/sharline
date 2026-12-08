@@ -1,0 +1,262 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1060" viewBox="0 0 2000 1060" font-family="Segoe UI, Arial, sans-serif">
+<rect width="2000" height="1060" fill="#f6f4ee"/>
+<defs><pattern id="earth" width="12" height="12" patternUnits="userSpaceOnUse">
+<rect width="12" height="12" fill="#c99a66"/><circle cx="3" cy="4" r="1.2" fill="#a97a4c"/><circle cx="9" cy="9" r="1" fill="#a97a4c"/></pattern>
+<pattern id="rock" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#9b958c"/>
+<path d="M0 5 L7 2 L14 6 M3 14 L6 8 L12 11" stroke="#7d776e" fill="none"/></pattern>
+<pattern id="glass" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#a6ddd5"/>
+<path d="M0 7 L6 4 L14 9" stroke="#6bb8b0" stroke-width="1" fill="none"/></pattern>
+<marker id="arrk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M0 0 L10 5 L0 10 z" fill="#1d1f29"/></marker>
+<marker id="arrp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0 L10 5 L0 10 z" fill="#7a3fc4"/></marker></defs>
+<text x="40.0" y="38.0" font-size="26" font-weight="bold" fill="#1d1f29" text-anchor="start" style="">HULLFALL (working name) · sections, true scale (no vertical exaggeration)</text>
+<text x="40.0" y="62.0" font-size="12" font-weight="normal" fill="#444" text-anchor="start" style="">Status: a proposal. Heights in metres above the forest floor (0). Tilts are drawn at their real angles. Movement limits from movement.ron: walkable up to 46°, slides speed up downhill past 11.4° (slide friction 3.75 against gravity 19 × sin θ), mantle 2.2 m, jet rise 4.65 m (Heavy) to 5.65 m (Light), free fall 7 m.</text>
+<rect x="70" y="140" width="1822.8000000000002" height="313.6" fill="#dceefa"/>
+<text x="70.0" y="110.0" font-size="19" font-weight="bold" fill="#1d1f29" text-anchor="start" style="">A-A  along the impact scar: Hold Fore, the Furrow, the Bow, the gorge</text>
+<text x="70.0" y="130.0" font-size="12" font-weight="normal" fill="#444" text-anchor="start" style="">s = metres along the scar (its first touch is s 0, off the left edge). Looking north-west. The Bow at start (solid), after settles 1 and 2 (dotted) and after settle 3 at 20:00 (dashed violet).</text>
+<line x1="70" y1="453.6" x2="1892.8000000000002" y2="453.6" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="457.6" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">-16</text>
+<line x1="70" y1="434.0" x2="1892.8000000000002" y2="434.0" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="438.0" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">-12</text>
+<line x1="70" y1="414.4" x2="1892.8000000000002" y2="414.4" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="418.4" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">-8</text>
+<line x1="70" y1="394.8" x2="1892.8000000000002" y2="394.8" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="398.8" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">-4</text>
+<line x1="70" y1="375.2" x2="1892.8000000000002" y2="375.2" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.6"/>
+<text x="64.0" y="379.2" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">0</text>
+<line x1="70" y1="355.6" x2="1892.8000000000002" y2="355.6" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="359.6" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+4</text>
+<line x1="70" y1="336.0" x2="1892.8000000000002" y2="336.0" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="340.0" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+8</text>
+<line x1="70" y1="316.4" x2="1892.8000000000002" y2="316.4" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="320.4" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+12</text>
+<line x1="70" y1="296.8" x2="1892.8000000000002" y2="296.8" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="300.8" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+16</text>
+<line x1="70" y1="277.2" x2="1892.8000000000002" y2="277.2" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="281.2" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+20</text>
+<line x1="70" y1="257.6" x2="1892.8000000000002" y2="257.6" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="261.6" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+24</text>
+<line x1="70" y1="238.0" x2="1892.8000000000002" y2="238.0" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="242.0" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+28</text>
+<line x1="70" y1="218.4" x2="1892.8000000000002" y2="218.4" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="222.4" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+32</text>
+<line x1="70" y1="198.8" x2="1892.8000000000002" y2="198.8" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="202.8" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+36</text>
+<line x1="70" y1="179.2" x2="1892.8000000000002" y2="179.2" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="183.2" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+40</text>
+<line x1="70" y1="159.6" x2="1892.8000000000002" y2="159.6" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="163.6" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+44</text>
+<line x1="70" y1="140.0" x2="1892.8000000000002" y2="140.0" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="144.0" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+48</text>
+<polygon points="70.0,394.8 579.6,394.8 638.4,404.6 1197.0,404.6 1393.0,397.2 1589.0,387.5 1613.5,385.0 1623.3,434.0 1638.0,436.5 1765.4,436.5 1780.1,434.0 1787.5,375.2 1892.8,375.2 1892.8,453.6 70.0,453.6" fill="url(#earth)" stroke="#8a5f35" stroke-width="1.5"/>
+<polygon points="1613.5,385.0 1623.3,434.0 1638.0,436.5 1638.0,453.6 1613.5,453.6" fill="url(#rock)"/>
+<polygon points="1765.4,436.5 1780.1,434.0 1787.5,375.2 1804.6,375.2 1804.6,453.6 1765.4,453.6" fill="url(#rock)"/>
+<polygon points="1638.0,436.5 1765.4,436.5 1765.4,432.0 1638.0,432.0" fill="#2ca8b6"/>
+<text x="1701.7" y="448.7" font-size="10" font-weight="normal" fill="#1c6a72" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;" font-style="italic">Silt River (wade; gravel bed −12.5)</text>
+<polygon points="1677.2,436.5 1682.1,414.4 1721.3,414.4 1726.2,436.5" fill="#7d776e" stroke="#1d1f29" stroke-width="1.5"/>
+<polyline points="1721.3,414.4 1736.0,404.6 1750.7,394.8 1765.4,385.0 1782.6,375.2" fill="none" stroke="#1d1f29" stroke-width="2" stroke-dasharray="4 2"/>
+<text x="1701.7" y="406.1" font-size="10" font-weight="bold" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">ANVIL −8</text>
+<text x="1834.0" y="389.9" font-size="10" font-weight="normal" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;" font-style="italic">recovery crew's stair</text>
+<text x="1843.8" y="364.4" font-size="11" font-weight="bold" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">WEST BANK 0</text>
+<polygon points="163.1,399.7 579.6,399.7 579.6,316.4 511.0,316.4 481.6,301.7 432.6,316.4 163.1,316.4" fill="#efeee6" stroke="#1d1f29" stroke-width="2.5"/>
+<polyline points="172.9,385.0 569.8,385.0" fill="none" stroke="#2e4678" stroke-width="2"/>
+<text x="187.6" y="382.1" font-size="10" font-weight="normal" fill="#1d1f29" text-anchor="start" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">tank top −2</text>
+<polyline points="172.9,355.6 569.8,355.6" fill="none" stroke="#2e4678" stroke-width="2"/>
+<text x="187.6" y="352.7" font-size="10" font-weight="normal" fill="#1d1f29" text-anchor="start" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">mezzanine +4</text>
+<polyline points="172.9,336.0 569.8,336.0" fill="none" stroke="#2e4678" stroke-width="2"/>
+<text x="187.6" y="333.1" font-size="10" font-weight="normal" fill="#1d1f29" text-anchor="start" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">catwalk +8</text>
+<text x="373.8" y="372.3" font-size="12" font-weight="bold" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">HOLD FORE · top deck +12 (split open)</text>
+<polyline points="177.8,304.1 569.8,304.1" fill="none" stroke="#c97a00" stroke-width="3"/>
+<polygon points="378.7,333.1 408.1,333.1 408.1,321.3 378.7,321.3" fill="#ee9834" stroke="#1d1f29" stroke-width="1.5"/>
+<polyline points="393.4,321.3 393.4,304.1" fill="none" stroke="#1d1f29" stroke-width="1"/>
+<text x="462.0" y="294.4" font-size="10" font-weight="normal" fill="#9a5c00" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">MV2 trolley rail +14.5, pod clears the mezzanine by 4.6 m</text>
+<polygon points="70.0,394.8 94.5,394.8 94.5,296.8 70.0,296.8" fill="#efeee6" stroke="#1d1f29" stroke-width="2"/>
+<polyline points="94.5,350.7 163.1,355.6" fill="none" stroke="#ffd23f" stroke-width="5"/>
+<polyline points="94.5,296.8 128.8,279.6 163.1,316.4" fill="none" stroke="#7a3fc4" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrp)"/>
+<text x="128.8" y="267.4" font-size="10" font-weight="bold" fill="#7a3fc4" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">jet 14 m, drop 4</text>
+<text x="128.8" y="369.3" font-size="10" font-weight="bold" fill="#7a5a00" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">SW3 ramp</text>
+<text x="72.5" y="290.9" font-size="9" font-weight="bold" fill="#1d1f29" text-anchor="start" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">AFT +16</text>
+<polygon points="1198.5,311.8 1623.2,386.7 1635.4,373.9 1623.7,327.1 1590.2,291.3 1524.4,269.8 1215.5,215.3" fill="#efeee6" stroke="#1d1f29" stroke-width="2.5"/>
+<polyline points="1205.9,298.2 1606.4,368.8" fill="none" stroke="#2e4678" stroke-width="2"/>
+<text x="1288.5" y="309.3" font-size="10" font-weight="normal" fill="#1d1f29" text-anchor="start" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">keel walk</text>
+<polyline points="1211.0,269.2 1582.6,334.8" fill="none" stroke="#2e4678" stroke-width="2"/>
+<text x="1293.6" y="280.3" font-size="10" font-weight="normal" fill="#1d1f29" text-anchor="start" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">crew deck</text>
+<polyline points="1496.0,289.6 1549.1,299.0" fill="none" stroke="#2e4678" stroke-width="2"/>
+<text x="1530.6" y="290.8" font-size="10" font-weight="bold" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">bridge</text>
+<polyline points="1559.1,298.3 1588.1,303.4" fill="none" stroke="#4a7fb0" stroke-width="5"/>
+<circle cx="1505.3" cy="312.1" r="9" fill="#2fbf71" stroke="#fff" stroke-width="2"/>
+<text x="1505.3" y="316.1" font-size="9" font-weight="bold" fill="#fff" text-anchor="middle" style="">E4</text>
+<polygon points="1217.8,315.2 1241.9,319.5 1258.9,223.0 1234.8,218.7" fill="#ee9834" stroke="#1d1f29" stroke-width="1"/>
+<text x="1409.8" y="242.1" font-size="12" font-weight="bold" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">THE BOW · stage 0: pitch 10°</text>
+<polyline points="1001.0,404.6 1198.5,311.8" fill="none" stroke="#3e4250" stroke-width="6"/>
+<text x="1040.2" y="375.2" font-size="10" font-weight="normal" fill="#1d1f29" text-anchor="end" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;" font-style="italic">keel spar 26°</text>
+<circle cx="1632.8" cy="388.4" r="3.5" fill="#1d1f29"/>
+<polygon points="1223.6,287.8 1642.0,392.1 1655.1,380.2 1646.7,332.7 1615.8,294.7 1551.6,268.6 1247.3,192.7" fill="none" stroke="#8a7fa0" stroke-width="1.4" stroke-dasharray="2 4"/>
+<circle cx="1651.5" cy="394.5" r="3.5" fill="#7a3fc4"/>
+<polygon points="1250.0,266.9 1660.1,400.1 1674.0,389.2 1669.0,341.2 1640.8,301.1 1578.5,270.6 1280.3,173.7" fill="none" stroke="#8a7fa0" stroke-width="1.4" stroke-dasharray="2 4"/>
+<circle cx="1669.4" cy="403.2" r="3.5" fill="#7a3fc4"/>
+<polygon points="1277.3,249.2 1677.1,410.7 1691.7,400.7 1690.0,352.5 1664.7,310.6 1604.8,275.8 1314.0,158.3" fill="none" stroke="#7a3fc4" stroke-width="2.2" stroke-dasharray="7 5"/>
+<text x="1275.4" y="159.6" font-size="11" font-weight="bold" fill="#7a3fc4" text-anchor="end" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">stage 3 (20:00): pitch 22°, stern end +25.7</text>
+<circle cx="1686.2" cy="414.4" r="3.5" fill="#7a3fc4"/>
+<text x="1530.2" y="426.7" font-size="10" font-weight="normal" fill="#7a3fc4" text-anchor="end" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">nose tip: −2.7 → −3.9 → −5.7 → −8.0</text>
+<polyline points="1535.1,424.2 1638.0,404.6" fill="none" stroke="#7a3fc4" stroke-width="1.5" marker-end="url(#arrp)"/>
+<circle cx="1613.5" cy="385.0" r="5" fill="#ffd23f" stroke="#1d1f29" stroke-width="1.5"/>
+<text x="1589.0" y="399.7" font-size="10" font-weight="normal" fill="#1d1f29" text-anchor="end" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">rim lip (pivot)</text>
+<polyline points="991.2,404.6 1005.9,257.6 1020.6,404.6" fill="none" stroke="#c97a00" stroke-width="2.5"/>
+<polyline points="995.1,385.0 1016.7,375.2" fill="none" stroke="#c97a00" stroke-width="1"/>
+<polyline points="997.1,365.4 1014.7,355.6" fill="none" stroke="#c97a00" stroke-width="1"/>
+<polyline points="999.0,345.8 1012.8,336.0" fill="none" stroke="#c97a00" stroke-width="1"/>
+<polyline points="1001.0,326.2 1010.8,316.4" fill="none" stroke="#c97a00" stroke-width="1"/>
+<polyline points="1003.0,306.6 1008.8,296.8" fill="none" stroke="#c97a00" stroke-width="1"/>
+<polyline points="1004.9,287.0 1006.9,277.2" fill="none" stroke="#c97a00" stroke-width="1"/>
+<polyline points="1006.9,267.4 1004.9,257.6" fill="none" stroke="#c97a00" stroke-width="1"/>
+<polyline points="1005.9,257.6 1197.0,250.2 1393.0,228.2" fill="none" stroke="none"/>
+<polyline points="1005.9,257.6 1892.8,345.8" fill="none" stroke="#1d1f29" stroke-width="1.6" stroke-dasharray="1 4" stroke-linecap="round" marker-end="url(#arrk)"/>
+<text x="1005.9" y="247.8" font-size="10" font-weight="bold" fill="#9a5c00" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">derrick +24</text>
+<text x="1834.0" y="328.6" font-size="10" font-weight="bold" fill="#1d1f29" text-anchor="end" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">Z2 (171 m, to the west bank)</text>
+<text x="888.3" y="400.7" font-size="11" font-weight="bold" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">THE FURROW −6</text>
+<text x="373.8" y="416.9" font-size="10" font-weight="normal" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;" font-style="italic">scar floor −4</text>
+<rect x="70" y="140" width="1822.8000000000002" height="313.6" fill="none" stroke="#1d1f29" stroke-width="2"/>
+<text x="70.0" y="481.6" font-size="12" font-weight="bold" fill="#1d1f29" text-anchor="start" style="">Stage</text>
+<text x="140.0" y="481.6" font-size="12" font-weight="bold" fill="#1d1f29" text-anchor="start" style="">Raid clock</text>
+<text x="240.0" y="481.6" font-size="12" font-weight="bold" fill="#1d1f29" text-anchor="start" style="">Pitch</text>
+<text x="310.0" y="481.6" font-size="12" font-weight="bold" fill="#1d1f29" text-anchor="start" style="">Nose tip (z)</text>
+<text x="420.0" y="481.6" font-size="12" font-weight="bold" fill="#1d1f29" text-anchor="start" style="">Stern end (z)</text>
+<text x="530.0" y="481.6" font-size="12" font-weight="bold" fill="#1d1f29" text-anchor="start" style="">Slide on the decks</text>
+<text x="760.0" y="481.6" font-size="12" font-weight="bold" fill="#1d1f29" text-anchor="start" style="">Getting across the gorge at the nose</text>
+<text x="70.0" y="499.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">0</text>
+<text x="140.0" y="499.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">start</text>
+<text x="240.0" y="499.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">10°</text>
+<text x="310.0" y="499.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">−2.7</text>
+<text x="420.0" y="499.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">+12.9</text>
+<text x="530.0" y="499.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">fades (below 11.4°)</text>
+<text x="760.0" y="499.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">west only: jet-hop 13 m down 5.3 m onto the Anvil</text>
+<text x="70.0" y="517.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">1</text>
+<text x="140.0" y="517.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">07:00</text>
+<text x="240.0" y="517.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">14°</text>
+<text x="310.0" y="517.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">−3.9</text>
+<text x="420.0" y="517.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">+17.8</text>
+<text x="530.0" y="517.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">+0.8 m/s² downhill</text>
+<text x="760.0" y="517.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">west only: sprint-jump 5 m down 4.1 m</text>
+<text x="70.0" y="535.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">2</text>
+<text x="140.0" y="535.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">14:00</text>
+<text x="240.0" y="535.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">18°</text>
+<text x="310.0" y="535.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">−5.7</text>
+<text x="420.0" y="535.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">+22.1</text>
+<text x="530.0" y="535.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">+2.1 m/s²: a chute</text>
+<text x="760.0" y="535.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">both ways: hop down 2.3 m, or jump and mantle up</text>
+<text x="70.0" y="553.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">3</text>
+<text x="140.0" y="553.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">20:00</text>
+<text x="240.0" y="553.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">22°</text>
+<text x="310.0" y="553.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">−8.0</text>
+<text x="420.0" y="553.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">+25.7</text>
+<text x="530.0" y="553.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">+3.4 m/s²: 13 m/s cap in 1 s</text>
+<text x="760.0" y="553.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">both ways on foot: the nose rests on the Anvil</text>
+<text x="1310.0" y="481.6" font-size="12" font-weight="bold" fill="#1d1f29" text-anchor="start" style="">What else each settle does</text>
+<text x="1310.0" y="499.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· 20 s warning: groans, dust, lights flicker red</text>
+<text x="1310.0" y="517.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· the hull slides 4 m in 6 s; anyone inside rides it</text>
+<text x="1310.0" y="535.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· stern-end entry over the keel spar: walk, mantle, jet, then gone</text>
+<text x="1310.0" y="553.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· two bulkheads jam shut, one jams open (stage 2)</text>
+<text x="1310.0" y="571.6" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· E4 Bow Crew Pad switches off at stage 3</text>
+<rect x="70" y="700" width="1793.9999999999998" height="193.2" fill="#dceefa"/>
+<text x="70.0" y="670.0" font-size="19" font-weight="bold" fill="#1d1f29" text-anchor="start" style="">B-B  across the scar at Hold Fore (s 391), from the Recovery Camp (left, north-west) to the Lantern (right)</text>
+<text x="70.0" y="690.0" font-size="12" font-weight="normal" fill="#444" text-anchor="start" style="">t = metres across the scar, positive to the south-east. Hold Fore is rolled 18° to the south-east: its low side is dug 5 m into the floor.</text>
+<line x1="70" y1="893.2" x2="1863.9999999999998" y2="893.2" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="897.2" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">-16</text>
+<line x1="70" y1="874.8" x2="1863.9999999999998" y2="874.8" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="878.8" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">-12</text>
+<line x1="70" y1="856.4" x2="1863.9999999999998" y2="856.4" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="860.4" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">-8</text>
+<line x1="70" y1="838.0" x2="1863.9999999999998" y2="838.0" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="842.0" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">-4</text>
+<line x1="70" y1="819.6" x2="1863.9999999999998" y2="819.6" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.6"/>
+<text x="64.0" y="823.6" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">0</text>
+<line x1="70" y1="801.2" x2="1863.9999999999998" y2="801.2" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="805.2" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+4</text>
+<line x1="70" y1="782.8" x2="1863.9999999999998" y2="782.8" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="786.8" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+8</text>
+<line x1="70" y1="764.4" x2="1863.9999999999998" y2="764.4" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="768.4" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+12</text>
+<line x1="70" y1="746.0" x2="1863.9999999999998" y2="746.0" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="750.0" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+16</text>
+<line x1="70" y1="727.6" x2="1863.9999999999998" y2="727.6" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="731.6" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+20</text>
+<line x1="70" y1="709.2" x2="1863.9999999999998" y2="709.2" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6"/>
+<text x="64.0" y="713.2" font-size="10" font-weight="normal" fill="#555" text-anchor="end" style="">+24</text>
+<polygon points="70.0,815.0 277.0,815.0 461.0,817.8 645.0,819.6 792.2,817.3 838.2,805.8 884.2,838.0 1141.8,838.0 1187.8,805.8 1206.2,805.8 1243.0,819.6 1394.8,819.6 1404.0,812.7 1473.0,847.2 1657.0,847.2 1726.0,812.7 1758.2,819.6 1864.0,819.6 1864.0,893.2 70.0,893.2" fill="url(#earth)" stroke="#8a5f35" stroke-width="1.5"/>
+<polygon points="1404.0,812.7 1473.0,847.2 1657.0,847.2 1726.0,812.7 1707.6,812.7 1647.8,842.6 1482.2,842.6 1422.4,812.7" fill="url(#glass)" stroke="#4e9e98" stroke-width="1.5"/>
+<polyline points="116.0,819.6 116.0,796.6" fill="none" stroke="#78593f" stroke-width="4"/>
+<circle cx="116.0" cy="778.2" r="20.2" fill="#5d9e64" stroke="#1d1f29" stroke-width="1.5"/>
+<polyline points="507.0,819.6 507.0,796.6" fill="none" stroke="#78593f" stroke-width="4"/>
+<circle cx="507.0" cy="778.2" r="20.2" fill="#5d9e64" stroke="#1d1f29" stroke-width="1.5"/>
+<polyline points="589.8,819.6 589.8,796.6" fill="none" stroke="#78593f" stroke-width="4"/>
+<circle cx="589.8" cy="778.2" r="20.2" fill="#5d9e64" stroke="#1d1f29" stroke-width="1.5"/>
+<polyline points="691.0,819.6 691.0,796.6" fill="none" stroke="#78593f" stroke-width="4"/>
+<circle cx="691.0" cy="778.2" r="20.2" fill="#5d9e64" stroke="#1d1f29" stroke-width="1.5"/>
+<polyline points="746.2,819.6 746.2,796.6" fill="none" stroke="#78593f" stroke-width="4"/>
+<circle cx="746.2" cy="778.2" r="20.2" fill="#5d9e64" stroke="#1d1f29" stroke-width="1.5"/>
+<polyline points="1289.0,819.6 1289.0,796.6" fill="none" stroke="#78593f" stroke-width="4"/>
+<circle cx="1289.0" cy="778.2" r="20.2" fill="#5d9e64" stroke="#1d1f29" stroke-width="1.5"/>
+<polyline points="1335.0,819.6 1335.0,796.6" fill="none" stroke="#78593f" stroke-width="4"/>
+<circle cx="1335.0" cy="778.2" r="20.2" fill="#5d9e64" stroke="#1d1f29" stroke-width="1.5"/>
+<polyline points="1371.8,819.6 1371.8,796.6" fill="none" stroke="#78593f" stroke-width="4"/>
+<circle cx="1371.8" cy="778.2" r="20.2" fill="#5d9e64" stroke="#1d1f29" stroke-width="1.5"/>
+<polyline points="1785.8,819.6 1785.8,796.6" fill="none" stroke="#78593f" stroke-width="4"/>
+<circle cx="1785.8" cy="778.2" r="20.2" fill="#5d9e64" stroke="#1d1f29" stroke-width="1.5"/>
+<polyline points="1831.8,819.6 1831.8,796.6" fill="none" stroke="#78593f" stroke-width="4"/>
+<circle cx="1831.8" cy="778.2" r="20.2" fill="#5d9e64" stroke="#1d1f29" stroke-width="1.5"/>
+<polyline points="783.0,819.6 783.0,787.4" fill="none" stroke="#6e625b" stroke-width="4"/>
+<polyline points="1224.6,819.6 1224.6,787.4" fill="none" stroke="#6e625b" stroke-width="4"/>
+<polygon points="267.8,815.0 295.4,815.0 295.4,801.7 267.8,801.7" fill="#5a6b8c" stroke="#1d1f29" stroke-width="1.5"/>
+<polygon points="267.8,801.7 295.4,801.7 295.4,788.3 267.8,788.3" fill="#5a6b8c" stroke="#1d1f29" stroke-width="1.5"/>
+<polyline points="341.4,815.0 341.4,775.4" fill="none" stroke="#1d1f29" stroke-width="2"/>
+<polygon points="332.2,777.3 350.6,777.3 350.6,771.8 332.2,771.8" fill="#ffd45c" stroke="#1d1f29"/>
+<text x="313.8" y="743.7" font-size="12" font-weight="bold" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">RECOVERY CAMP</text>
+<text x="313.8" y="754.3" font-size="10" font-weight="normal" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;" font-style="italic">cabins 2 high (+5.8), light tower</text>
+<text x="838.2" y="798.4" font-size="10" font-weight="normal" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">berm +3</text>
+<text x="1187.8" y="798.4" font-size="10" font-weight="normal" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">berm +3</text>
+<text x="727.8" y="851.8" font-size="10" font-weight="normal" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;" font-style="italic">scar floor −4 · its walls 35°, walkable</text>
+<polygon points="943.8,819.3 1075.0,861.9 1100.6,783.1 1061.2,770.4 1049.6,776.3 1014.7,764.9 1008.7,753.3 969.4,740.5" fill="#efeee6" stroke="#1d1f29" stroke-width="2.5"/>
+<polyline points="952.4,807.5 1074.9,847.3" fill="none" stroke="#2e4678" stroke-width="2"/>
+<polyline points="961.0,781.3 1083.4,821.1" fill="none" stroke="#2e4678" stroke-width="2"/>
+<polyline points="966.6,763.8 1001.6,775.2" fill="none" stroke="#2e4678" stroke-width="2"/>
+<polygon points="1057.2,812.6 1079.1,819.7 1082.5,809.2 1060.6,802.1" fill="#ee9834" stroke="#1d1f29" stroke-width="1"/>
+<polygon points="1053.0,840.2 1072.7,846.6 1076.1,836.1 1056.5,829.7" fill="#ee9834" stroke="#1d1f29" stroke-width="1"/>
+<polyline points="971.4,778.9 1063.3,808.7" fill="none" stroke="#7a3fc4" stroke-width="2" marker-end="url(#arrp)"/>
+<text x="1017.1" y="787.0" font-size="10" font-weight="bold" fill="#7a3fc4" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">slide 18°: speeds up</text>
+<text x="985.4" y="729.9" font-size="12" font-weight="bold" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">HOLD FORE (rolled 18°)</text>
+<text x="985.8" y="764.2" font-size="9" font-weight="normal" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">catwalk</text>
+<text x="975.4" y="811.2" font-size="9" font-weight="normal" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">tank top</text>
+<text x="1095.8" y="874.8" font-size="10" font-weight="normal" fill="#1d1f29" text-anchor="start" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;" font-style="italic">pods slid to the low side</text>
+<polygon points="888.8,838.0 921.0,838.0 921.0,824.2 888.8,824.2" fill="#f2a91d" stroke="#1d1f29" stroke-width="2"/>
+<polygon points="888.8,824.2 902.6,824.2 902.6,815.0 888.8,815.0" fill="#f2a91d" stroke="#1d1f29" stroke-width="1.5"/>
+<text x="902.6" y="808.1" font-size="10" font-weight="bold" fill="#9a5c00" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">MV3 crawler</text>
+<polygon points="1105.0,838.0 1114.2,838.0 1114.2,828.8 1105.0,828.8" fill="#ffd23f" stroke="#1d1f29" stroke-width="1.5"/>
+<text x="1114.2" y="848.6" font-size="10" font-weight="bold" fill="#7a5a00" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">SW1b junction</text>
+<polygon points="1617.8,793.8 1615.7,791.5 1612.4,789.9 1607.9,789.1 1602.4,789.2 1595.9,790.0 1588.7,791.6 1580.9,794.0 1572.7,797.0 1564.3,800.7 1555.9,804.8 1547.8,809.4 1540.1,814.4 1532.9,819.4 1526.6,824.6 1521.3,829.7 1517.0,834.6 1513.8,839.2 1512.0,843.3 1511.4,847.0 1512.2,850.0 1514.3,852.3 1517.6,853.9 1522.1,854.7 1527.6,854.6 1534.1,853.8 1541.3,852.2 1549.1,849.8 1557.3,846.8 1565.7,843.1 1574.1,839.0 1582.2,834.4 1589.9,829.4 1597.1,824.4 1603.4,819.2 1608.7,814.1 1613.0,809.2 1616.2,804.6 1618.0,800.5 1618.6,796.8" fill="#f4f7f2" stroke="#1d1f29" stroke-width="2.5"/>
+<polyline points="1528.4,841.3 1601.6,802.5" fill="none" stroke="#7fe8bd" stroke-width="5"/>
+<text x="1565.0" y="760.7" font-size="12" font-weight="bold" fill="#1f6e54" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">THE LANTERN (tip +10)</text>
+<text x="1565.0" y="863.3" font-size="10" font-weight="normal" fill="#1f6e54" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;" font-style="italic">glass crater floor −6 · E3 beam ring r 12</text>
+<polyline points="1509.8,845.4 1620.2,845.4" fill="none" stroke="#2fbf71" stroke-width="5"/>
+<text x="1555.8" y="803.0" font-size="9" font-weight="bold" fill="#1d1f29" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">vault</text>
+<polyline points="973.7,741.9 1473.0,842.6" fill="none" stroke="#c0182d" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="1399.4" y="746.0" font-size="10" font-weight="bold" fill="#c0182d" text-anchor="middle" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;">high deck sees the crater floor (≈110 m)</text>
+<rect x="70" y="700" width="1793.9999999999998" height="193.2" fill="none" stroke="#1d1f29" stroke-width="2"/>
+<text x="70.0" y="927.2" font-size="14" font-weight="bold" fill="#1d1f29" text-anchor="start" style="">HEIGHT LAYERS (m)</text>
+<text x="70.0" y="947.2" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· river bed −12.5 · gorge floor −12</text>
+<text x="70.0" y="964.2" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· Anvil top −8</text>
+<text x="70.0" y="981.2" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· Lantern crater floor −6</text>
+<text x="70.0" y="998.2" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· Furrow floor −6</text>
+<text x="70.0" y="1015.2" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· scar floor −4</text>
+<text x="70.0" y="1032.2" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· forest floor 0 · berms +3</text>
+<text x="690.0" y="947.2" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· Hold Fore: tank top −2, mezz +4, catwalk +8, top +12 (±4.6 across)</text>
+<text x="690.0" y="964.2" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· Hold Aft: −1, +5, +10, top +16 (±2.1)</text>
+<text x="690.0" y="981.2" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· spine ramp +5 → +4 · jet gap +16 → +12</text>
+<text x="690.0" y="998.2" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· Tail: decks 0, +7, +14, roof +28 · bells Ø 12</text>
+<text x="1310.0" y="947.2" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· Bow: keel walk, crew deck (E4 ≈ +11), bridge (≈ +14)</text>
+<text x="1310.0" y="964.2" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· Bow stern end +12.9 → +25.7</text>
+<text x="1310.0" y="981.2" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· Lantern tip +10</text>
+<text x="1310.0" y="998.2" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· ridge crest +24 · Lookout +40 · Mast base +26</text>
+<text x="1310.0" y="1015.2" font-size="12" font-weight="normal" fill="#1d1f29" text-anchor="start" style="">· ceiling clip +60</text>
+</svg>

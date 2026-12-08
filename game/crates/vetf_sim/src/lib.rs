@@ -3,6 +3,7 @@
 //! Everything here is plain Rust (no Bevy) so it can be unit-tested quickly and run identically on the
 //! host and on predicting clients. Numbers come from `game/assets/data/*.ron` via [`data::GameData`].
 
+pub mod ai;
 pub mod bot;
 pub mod build_mode;
 pub mod claw;
@@ -11,6 +12,7 @@ pub mod data;
 pub mod drill;
 pub mod emp;
 pub mod frame;
+pub mod frontline;
 pub mod gas;
 pub mod gear;
 pub mod grenade;
@@ -22,6 +24,7 @@ pub mod item_visuals;
 pub mod items;
 pub mod level;
 pub mod loot;
+pub mod machines;
 pub mod maps;
 pub mod minimap;
 pub mod movement;
@@ -31,6 +34,7 @@ pub mod recoil;
 pub mod rng;
 pub mod royale;
 pub mod scan;
+pub mod spawn_pick;
 pub mod streak;
 pub mod throwable;
 pub mod weapon;

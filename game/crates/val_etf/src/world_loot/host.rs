@@ -14,12 +14,12 @@ use lightyear::prelude::*;
 use std::collections::HashMap;
 use vetf_net::*;
 use vetf_sim::GameData;
-use vetf_sim::build_mode::LootSpot;
+use vetf_sim::build_mode::{LootGroup, LootSpot};
 use vetf_sim::inventory::gear::{GearMap, GunView, gun_view, loadout_of, read_loose, read_rounds, use_heal, use_throw};
 use vetf_sim::inventory::raid::{Open, Port, Rules};
 use vetf_sim::inventory::world::{
-    Container, ContainerLook, LooseItem, LootSource, LootTarget, Search, SpotPlan, loot_target, pack, plan_spot,
-    roll_source, spot_in_play, spread,
+    Container, ContainerLook, LooseItem, LootSource, LootTarget, Search, SpotPlan, cabinet_sources, loot_target, pack,
+    plan_spot, roll_source, space_key, spot_in_play, spread,
 };
 use vetf_sim::inventory::{Grid, InvOp, Item, RaidInv, Refusal, Uid, UidGen};
 use vetf_sim::loot::LootFile;
@@ -133,6 +133,13 @@ pub struct HostLoot {
     no_mags: Option<((f32, f32), std::sync::Arc<GameData>)>,
 }
 
+/// What a player's F reaches: loot, or a cabinet's part (cabinet id, part).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Hit {
+    Loot(LootTarget),
+    Part(u32, usize),
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Thing {
     Item(u32),
@@ -202,6 +209,64 @@ impl HostLoot {
         }
     }
 
+    /// Put a cabinet in the world (a container built from the kit, [`super::cabinet`]): `c` is its first compartment
+    /// and what everyone sees; each further compartment is a container of its own that only its openers see. The
+    /// box's tickets are dealt among them now (each empty at `empty_chance`, one always holding them), and each is
+    /// rolled when first opened.
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_cabinet(
+        &mut self,
+        commands: &mut Commands,
+        data: &GameData,
+        art: &super::cabinet::Art,
+        mut c: Container,
+        source: LootSource,
+        key: &str,
+        empty_chance: f32,
+    ) -> u32 {
+        let parts = super::cabinet::part_spaces(data, art);
+        let n = parts.iter().map(|s| *s as usize + 1).max().unwrap_or(1);
+        let mut sources = cabinet_sources(data, &source, self.seed, key, n, empty_chance).into_iter();
+        let (name, look, pos, yaw, size, tier) = (c.name.clone(), c.look, c.pos, c.yaw, (c.grid.w, c.grid.h), c.tier);
+        c.pending = sources.next().flatten().map(|s| (s, key.to_string()));
+        c.parts = parts.clone();
+        c.open_parts = 0;
+        let id = self.add_container(commands, c);
+        let mut spaces = vec![id];
+        for (i, src) in sources.enumerate().map(|(i, s)| (i + 1, s)) {
+            let space_name = super::cabinet::space_name(art, &parts, &name, i as u8);
+            let mut s = Container::new(self.id(), space_name, look, pos, yaw, Grid::new(size.0, size.1));
+            s.tier = tier;
+            s.part_of = Some(id);
+            s.pending = src.map(|x| (x, space_key(key, i)));
+            spaces.push(s.id);
+            self.containers.push(s);
+        }
+        if let Some(p) = self.containers.iter_mut().find(|x| x.id == id) {
+            p.spaces = spaces;
+        }
+        id
+    }
+
+    /// Player `player` works part `k` of cabinet `cid` (F): a shut part opens, and with it the compartment behind it
+    /// for them (rolled if nobody has opened it yet); an open part shuts, whoever opened it, and a compartment left
+    /// with no part open closes for everyone looking into it.
+    pub(crate) fn work_part(&mut self, data: &GameData, player: u64, cid: u32, k: usize) {
+        let Some(c) = self.containers.iter_mut().find(|x| x.id == cid) else { return };
+        let open = !c.part_open(k);
+        let Some(space) = c.set_part(k, open) else { return };
+        let space_id = c.spaces.get(space as usize).copied().unwrap_or(cid);
+        let still = c.space_open(space);
+        if open {
+            self.open_container(data, player, space_id);
+        } else if !still {
+            for carrier in self.carriers.values_mut().filter(|x| x.open == Some(space_id)) {
+                carrier.open = None;
+                carrier.search = Search::default();
+            }
+        }
+    }
+
     fn take_loose(&mut self, commands: &mut Commands, id: u32) -> Option<LooseItem> {
         let i = self.loose.iter().position(|l| l.id == id)?;
         if let Some(e) = self.entities.remove(&Thing::Item(id)) {
@@ -233,6 +298,11 @@ impl HostLoot {
     }
 }
 
+/// A cabinet (its parts' state everyone sees), not one of its further compartments.
+fn is_cabinet(c: &Container) -> bool {
+    !c.parts.is_empty() && c.part_of.is_none()
+}
+
 /// A container as everyone sees it.
 fn info(c: &Container) -> WorldContainer {
     WorldContainer {
@@ -244,6 +314,7 @@ fn info(c: &Container) -> WorldContainer {
         pos: c.pos,
         yaw: c.yaw,
         empty: c.pending.is_none() && c.grid.items.is_empty(),
+        parts_open: c.open_parts,
     }
 }
 
@@ -262,15 +333,29 @@ fn receive_requests(
     }
 }
 
-/// The level's loot spots, their frame's origin and the map's prop instance ids (the extraction map's today).
-fn level_spots(
-    level: &str,
-    extraction: Option<&crate::extraction::CurrentExtraction>,
-) -> Option<(Vec<LootSpot>, [f64; 3], Vec<String>)> {
-    let map = extraction.filter(|_| crate::extraction::is_extraction(level))?;
-    let p = &map.0.placements;
-    let props = p.instances.iter().map(|i| i.id.clone()).collect();
-    Some((p.loot_spots.clone(), p.origin, props))
+/// A level's loot spots: the spots and groups, their frame's origin and the map's prop instance ids.
+struct LevelSpots {
+    spots: Vec<LootSpot>,
+    groups: Vec<LootGroup>,
+    origin: [f64; 3],
+    props: Vec<String>,
+}
+
+/// The level's loot spots: the extraction map's placements, or a code-built map's `maps/<id>/loot.ron`
+/// (design/systems/LOOT_SPAWNS.md).
+fn level_spots(level: &str, extraction: Option<&crate::extraction::CurrentExtraction>) -> Option<LevelSpots> {
+    if let Some(map) = extraction.filter(|_| crate::extraction::is_extraction(level)) {
+        let p = &map.0.placements;
+        let props = p.instances.iter().map(|i| i.id.clone()).collect();
+        return Some(LevelSpots {
+            spots: p.loot_spots.clone(),
+            groups: p.loot_groups.clone(),
+            origin: p.origin,
+            props,
+        });
+    }
+    let p = super::spawn_file::load(level)?;
+    Some(LevelSpots { spots: p.loot_spots, groups: p.loot_groups, origin: p.origin, props: Vec::new() })
 }
 
 /// A point dropped onto the floor (or whatever is under it).
@@ -306,10 +391,10 @@ fn lay_out(
         loot.raids = loot.raids.wrapping_add(1);
         loot.seed = match_seed(loot.raids);
         if rules.enabled
-            && let Some((spots, origin, props)) = level_spots(&level.name, extraction.as_deref())
+            && let Some(at) = level_spots(&level.name, extraction.as_deref())
         {
             let modes: Vec<&str> = rules.spot_modes.iter().map(String::as_str).collect();
-            let n = lay_spots(&data, &level, &spots, origin, &props, &modes, &mut loot, &mut commands);
+            let n = lay_spots(&data, &level, &at, &modes, &mut loot, &mut commands);
             info!(
                 "loot: {} containers and {} loose items from {n} spots (seed {})",
                 loot.containers.len(),
@@ -333,45 +418,64 @@ fn match_seed(n: u64) -> u64 {
     now ^ n.wrapping_mul(0x9E37_79B9_7F4A_7C15)
 }
 
-/// Plan every spot in play and lay it: containers (not rolled yet) and ground loot. Returns how many spots were in
-/// play.
-#[allow(clippy::too_many_arguments)]
+/// A spot's yaw (radians): its `yaw_deg` (0 = its front to the east, 90 = north), else one from its id.
+pub fn spot_yaw(spot: &LootSpot) -> f32 {
+    match spot.yaw_deg {
+        Some(d) => (d as f32).to_radians(),
+        None => (spot.id.len() as f32 * 1.37).rem_euclid(std::f32::consts::TAU),
+    }
+}
+
+/// Roll the level's spots for the match ([`vetf_sim::loot::spawns::roll_spots`]), plan each that is there and lay
+/// it: containers and cabinets (not rolled yet) and ground loot. Returns how many spots were in play.
 fn lay_spots(
     data: &GameData,
     level: &vetf_sim::level::Level,
-    spots: &[LootSpot],
-    origin: [f64; 3],
-    props: &[String],
+    at: &LevelSpots,
     modes: &[&str],
     loot: &mut HostLoot,
     commands: &mut Commands,
 ) -> usize {
-    let mut n = 0;
-    for spot in spots.iter().filter(|s| spot_in_play(s, modes)) {
-        n += 1;
-        let at = vetf_sim::build_mode::collision::design_to_bevy(spot.position, origin);
-        let at = Vec3::new(at[0] as f32, at[1] as f32, at[2] as f32);
-        let yaw = (spot.id.len() as f32 * 1.37).rem_euclid(std::f32::consts::TAU);
+    let n = at.spots.iter().filter(|s| spot_in_play(s, modes)).count();
+    let laid = vetf_sim::loot::spawns::roll_spots(&at.spots, &at.groups, modes, loot.seed);
+    for spot in &laid {
+        let p = vetf_sim::build_mode::collision::design_to_bevy(spot.position, at.origin);
+        let p = Vec3::new(p[0] as f32, p[1] as f32, p[2] as f32);
+        let yaw = spot_yaw(spot);
         match plan_spot(data, spot, loot.seed, &mut loot.uids) {
             SpotPlan::Nothing => {}
             SpotPlan::Container { name, grid, tier, prop, source } => {
-                let placed = spot.container_id.as_ref().is_some_and(|id| props.contains(id));
+                let placed = spot.container_id.as_ref().is_some_and(|id| at.props.contains(id));
                 let (look, pos, prop) = if placed {
-                    (ContainerLook::Prop, at, None)
+                    (ContainerLook::Prop, p, None)
                 } else {
-                    (ContainerLook::Crate, on_floor(level, at), prop)
+                    (ContainerLook::Crate, on_floor(level, p), prop)
                 };
                 let mut c = Container::new(0, name, look, pos, yaw, Grid::new(grid.0, grid.1));
                 c.tier = tier;
-                c.prop = prop;
-                c.pending = Some((source, spot.id.clone()));
-                loot.add_container(commands, c);
+                c.prop = prop.clone();
+                match prop.as_deref().and_then(super::cabinet::art) {
+                    Some(art) => {
+                        let empty = spot.part_empty_chance.map_or(data.boxes.cabinets.part_empty_chance, |e| e as f32);
+                        loot.add_cabinet(commands, data, art, c, source, &spot.id, empty);
+                    }
+                    None => {
+                        c.pending = Some((source, spot.id.clone()));
+                        loot.add_container(commands, c);
+                    }
+                }
             }
-            SpotPlan::Ground { items } => lay_loose(level, loot, commands, items, at, yaw),
+            SpotPlan::Ground { items } => {
+                let r = spot.spread_m.map_or(LOOSE_SPREAD_M, |r| r as f32);
+                lay_loose(level, loot, commands, items, p, yaw, r);
+            }
         }
     }
     n
 }
+
+/// How far loose loot spreads round its point unless its spot says.
+const LOOSE_SPREAD_M: f32 = 0.5;
 
 fn lay_loose(
     level: &vetf_sim::level::Level,
@@ -380,8 +484,9 @@ fn lay_loose(
     items: Vec<Item>,
     at: Vec3,
     yaw: f32,
+    radius: f32,
 ) {
-    let pts = spread(at, items.len(), 0.5);
+    let pts = spread(at, items.len(), radius);
     for (i, (item, p)) in items.into_iter().zip(pts).enumerate() {
         loot.lay_item(commands, item, on_floor(level, p), yaw + i as f32 * 0.9);
     }
@@ -408,7 +513,7 @@ fn spawn(data: &GameData, level: &vetf_sim::level::Level, s: &SpawnLoot, loot: &
             match bt.kind {
                 vetf_sim::loot::boxes::BoxKind::Ground => {
                     let items = roll_source(data, &source, loot.seed, &key, 0.0, &mut loot.uids);
-                    lay_loose(level, loot, commands, items, s.at, s.yaw);
+                    lay_loose(level, loot, commands, items, s.at, s.yaw, LOOSE_SPREAD_M);
                 }
                 vetf_sim::loot::boxes::BoxKind::Container => {
                     let mut c = Container::new(
@@ -420,8 +525,16 @@ fn spawn(data: &GameData, level: &vetf_sim::level::Level, s: &SpawnLoot, loot: &
                         Grid::new(bt.grid.0, bt.grid.1),
                     );
                     c.prop = (!bt.prop.is_empty()).then(|| bt.prop.clone());
-                    c.pending = Some((source, key));
-                    loot.add_container(commands, c);
+                    match super::cabinet::art(&bt.prop) {
+                        Some(art) => {
+                            let empty = data.boxes.cabinets.part_empty_chance;
+                            loot.add_cabinet(commands, data, art, c, source, &key, empty);
+                        }
+                        None => {
+                            c.pending = Some((source, key));
+                            loot.add_container(commands, c);
+                        }
+                    }
                 }
             }
         }
@@ -435,7 +548,7 @@ fn spawn(data: &GameData, level: &vetf_sim::level::Level, s: &SpawnLoot, loot: &
                 Some(kind) => container(loot, commands, kind, Some(source), Vec::new()),
                 None => {
                     let items = roll_source(data, &source, loot.seed, &key, 0.0, &mut loot.uids);
-                    lay_loose(level, loot, commands, items, s.at, s.yaw);
+                    lay_loose(level, loot, commands, items, s.at, s.yaw, LOOSE_SPREAD_M);
                 }
             }
         }
@@ -443,7 +556,7 @@ fn spawn(data: &GameData, level: &vetf_sim::level::Level, s: &SpawnLoot, loot: &
             let items = loot.renumber(items.clone());
             match kind {
                 Some(kind) => container(loot, commands, kind, None, items),
-                None => lay_loose(level, loot, commands, items, s.at, s.yaw),
+                None => lay_loose(level, loot, commands, items, s.at, s.yaw, LOOSE_SPREAD_M),
             }
         }
     }
@@ -552,7 +665,16 @@ fn run_players(
     }
     // F: the nearest of the loot and the doors and pick-ups wins.
     let item_pts: Vec<(u32, Vec3)> = loot.loose.iter().map(|l| (l.id, l.pos)).collect();
-    let cont_pts: Vec<(u32, Vec3)> = loot.containers.iter().map(|c| (c.id, c.pos)).collect();
+    // (a cabinet's parts are aimed at one by one; its further compartments are not in the world)
+    let cont_pts: Vec<(u32, Vec3)> =
+        loot.containers.iter().filter(|c| c.parts.is_empty() && c.part_of.is_none()).map(|c| (c.id, c.pos)).collect();
+    let cabinets: Vec<(u32, String, Vec3, f32, u32)> = loot
+        .containers
+        .iter()
+        .filter(|c| is_cabinet(c))
+        .filter_map(|c| Some((c.id, c.prop.clone()?, c.pos, c.yaw, c.open_parts)))
+        .collect();
+    let cabinet_reach = data.interact.reach_m + vetf_sim::inventory::world::CONTAINER_REACH_EXTRA_M;
     let all_doors: Vec<LevelDoor> = doors.iter().copied().collect();
     let mut pressed: Vec<Entity> = Vec::new();
     for p in presses.read() {
@@ -562,7 +684,15 @@ fn run_players(
         }
         pressed.push(e);
         let (eye, dir) = (mv.0.eye_pos(), vetf_sim::input::view_dir(look.yaw, look.pitch));
-        let Some((t, d)) = loot_target(&data.interact, &item_pts, &cont_pts, eye, dir) else { continue };
+        let plain = loot_target(&data.interact, &item_pts, &cont_pts, eye, dir).map(|(t, d)| (Hit::Loot(t), d));
+        let cabs = cabinets.iter().map(|(id, prop, pos, yaw, open)| (*id, prop.as_str(), *pos, *yaw, *open));
+        let part = super::cabinet::nearest_part(cabs, eye, dir, cabinet_reach).map(|(id, k, d)| (Hit::Part(id, k), d));
+        let Some((t, d)) = (match (plain, part) {
+            (Some(a), Some(b)) => Some(if b.1 < a.1 { b } else { a }),
+            (a, b) => a.or(b),
+        }) else {
+            continue;
+        };
         let other = crate::interact::door_or_pickup_reach(data, &level, &all_doors, &pickups.items, items, eye, dir);
         if other.is_some_and(|o| o < d) {
             continue;
@@ -570,7 +700,8 @@ fn run_players(
         claims.0.push(e);
         let rules = rules_for(l);
         match t {
-            LootTarget::Item(item_id) => {
+            Hit::Part(cid, k) => loot.work_part(data, id.0, cid, k),
+            Hit::Loot(LootTarget::Item(item_id)) => {
                 let Some(l) = loot.loose.iter().find(|x| x.id == item_id).cloned() else { continue };
                 let Some(c) = loot.carriers.get_mut(&id.0) else { continue };
                 let mut inv = c.inv.clone();
@@ -584,7 +715,7 @@ fn run_players(
                     Err(_) => c.refused = Some((0, Refusal::NoRoom)),
                 }
             }
-            LootTarget::Container(cid) => loot.open_container(data, id.0, cid),
+            Hit::Loot(LootTarget::Container(cid)) => loot.open_container(data, id.0, cid),
         }
     }
     // The requests, in the order they came in.
@@ -666,13 +797,23 @@ fn run_players(
             pi.done = c.done;
         }
     }
+    // (a cabinet is empty once every compartment is)
+    let bare: HashMap<u32, bool> =
+        loot.containers.iter().map(|c| (c.id, c.pending.is_none() && c.grid.items.is_empty())).collect();
     for c in &loot.containers {
         if let Some(e) = loot.entities.get(&Thing::Container(c.id))
             && let Ok(mut w) = containers_q.get_mut(*e)
         {
-            let empty = c.pending.is_none() && c.grid.items.is_empty();
+            let empty = if c.spaces.is_empty() {
+                bare.get(&c.id).copied().unwrap_or(true)
+            } else {
+                c.spaces.iter().all(|s| bare.get(s).copied().unwrap_or(true))
+            };
             if w.empty != empty {
                 w.empty = empty;
+            }
+            if w.parts_open != c.open_parts {
+                w.parts_open = c.open_parts;
             }
         }
     }
@@ -870,9 +1011,12 @@ fn put_on(
 
 /// The view of container `c` for its opener `player`.
 fn view_of(c: &Container, carrier: &Carrier, player: u64) -> ContainerView {
+    // a cabinet's first compartment is named for its part, as the others are
+    let art = c.prop.as_deref().and_then(super::cabinet::art).filter(|_| is_cabinet(c));
+    let name = art.map_or_else(|| c.name.clone(), |a| super::cabinet::space_name(a, &c.parts, &c.name, 0));
     ContainerView {
         id: c.id,
-        name: c.name.clone(),
+        name,
         tier: c.tier,
         look: c.look,
         grid: c.grid.clone(),

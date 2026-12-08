@@ -200,6 +200,11 @@ pub fn load_with_placements(
     let prop_foliage = prop_foliage(assets_root, &catalog, &p, Some(mode))?;
     let editable = export_foliage(&p, Some(mode))?;
     volumes.extend(editable.iter().map(|f| f.collision.clone()));
+    // Blockout pieces (DIRECTION_LOG 55): their convex solids, painted from builder.ron's palette.
+    let builder = crate::build_mode::BuilderData::load(assets_root);
+    for piece in crate::build_mode::blockout::export_blockouts(&p, &builder, Some(mode))? {
+        volumes.extend(piece.collision);
+    }
     let mut fixed_document = Placements::empty(id);
     fixed_document.origin = p.origin;
     fixed_document.foliage_volumes = fixed.clone();

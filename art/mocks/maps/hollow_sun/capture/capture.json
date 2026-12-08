@@ -1,0 +1,380 @@
+{
+  "map": "hollow_sun",
+  "source": "--capture-map hollow_sun",
+  "started_at": 1796706821,
+  "finished_at": 1796706837,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:/git/val etf/art/mocks/maps/hollow_sun/capture",
+  "shots": [
+    {
+      "name": "bird",
+      "file": "bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the gorge, the dam and both mesas from the south, above",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        650.0,
+        -294.2583,
+        1158.8961
+      ],
+      "look_at": [
+        650.0,
+        485.0,
+        46.0
+      ],
+      "fov": 50.0,
+      "frames": 49,
+      "secs": 0.8167086
+    },
+    {
+      "name": "bird_reactor",
+      "file": "bird_reactor.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the dam, the Turbine Hall and the abutment with the Core Hall from the south-east, above",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        820.0,
+        520.0,
+        230.0
+      ],
+      "look_at": [
+        560.0,
+        720.0,
+        30.0
+      ],
+      "fov": 60.0,
+      "frames": 49,
+      "secs": 0.8303518
+    },
+    {
+      "name": "floor_ford",
+      "file": "floor_ford.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the canyon floor at the Ford, north to the dam: the strata on both walls from the floor",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        630.0,
+        626.0,
+        2.6
+      ],
+      "look_at": [
+        552.0,
+        740.0,
+        30.0
+      ],
+      "fov": 75.0,
+      "frames": 48,
+      "secs": 0.8282851
+    },
+    {
+      "name": "wall_sentinels",
+      "file": "wall_sentinels.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "a wall from the floor: the east wall and the Shelf above it, past the south Sentinel",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        640.0,
+        560.0,
+        2.5
+      ],
+      "look_at": [
+        760.0,
+        600.0,
+        45.0
+      ],
+      "fov": 75.0,
+      "frames": 49,
+      "secs": 0.8281152
+    },
+    {
+      "name": "swallow_row",
+      "file": "swallow_row.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "Swallow Row on the west ledge, south along the gorge",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        548.0,
+        640.0,
+        43.7
+      ],
+      "look_at": [
+        600.0,
+        470.0,
+        40.0
+      ],
+      "fov": 75.0,
+      "frames": 49,
+      "secs": 0.8293033
+    },
+    {
+      "name": "shelf",
+      "file": "shelf.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Shelf (east ledge), north to the dam",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        800.0,
+        520.0,
+        41.7
+      ],
+      "look_at": [
+        650.0,
+        700.0,
+        50.0
+      ],
+      "fov": 75.0,
+      "frames": 49,
+      "secs": 0.8278668
+    },
+    {
+      "name": "dam_crest",
+      "file": "dam_crest.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "along the dam crest, east, the gantry and the reservoir",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        470.0,
+        726.0,
+        61.7
+      ],
+      "look_at": [
+        640.0,
+        728.0,
+        62.0
+      ],
+      "fov": 75.0,
+      "frames": 49,
+      "secs": 0.8277983
+    },
+    {
+      "name": "core_hall",
+      "file": "core_hall.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Core Hall from its control gallery",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        705.0,
+        742.0,
+        41.7
+      ],
+      "look_at": [
+        745.0,
+        712.0,
+        32.0
+      ],
+      "fov": 80.0,
+      "frames": 49,
+      "secs": 0.8270108
+    },
+    {
+      "name": "turbine_hall",
+      "file": "turbine_hall.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the Turbine Hall, east",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        510.0,
+        676.0,
+        3.7
+      ],
+      "look_at": [
+        595.0,
+        694.0,
+        4.0
+      ],
+      "fov": 80.0,
+      "frames": 48,
+      "secs": 0.8305833
+    },
+    {
+      "name": "anvil",
+      "file": "anvil.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Anvil from the Neck",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        640.0,
+        505.0,
+        43.7
+      ],
+      "look_at": [
+        690.0,
+        420.0,
+        56.0
+      ],
+      "fov": 75.0,
+      "frames": 49,
+      "secs": 0.8293042
+    },
+    {
+      "name": "west_rim",
+      "file": "west_rim.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the gorge from the West Rim, east: every bed from the rim to the river",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        512.0,
+        566.0,
+        87.7
+      ],
+      "look_at": [
+        760.0,
+        500.0,
+        10.0
+      ],
+      "fov": 75.0,
+      "frames": 49,
+      "secs": 0.830175
+    },
+    {
+      "name": "tram",
+      "file": "tram.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Gorge Tram's crossing from Tram West",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        596.0,
+        556.0,
+        45.7
+      ],
+      "look_at": [
+        780.0,
+        556.0,
+        40.0
+      ],
+      "fov": 75.0,
+      "frames": 49,
+      "secs": 0.8292797
+    },
+    {
+      "name": "canyon_mouth",
+      "file": "canyon_mouth.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the south: the canyon mouth from the floor by the Bone Bar",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        560.0,
+        245.0,
+        1.1
+      ],
+      "look_at": [
+        440.0,
+        0.0,
+        20.0
+      ],
+      "fov": 75.0,
+      "frames": 49,
+      "secs": 0.8263801
+    },
+    {
+      "name": "corkscrew",
+      "file": "corkscrew.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Corkscrew slot from its floor",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        856.0,
+        485.0,
+        11.7
+      ],
+      "look_at": [
+        905.0,
+        484.0,
+        28.0
+      ],
+      "fov": 75.0,
+      "frames": 49,
+      "secs": 0.8268583
+    },
+    {
+      "name": "vent_crest",
+      "file": "vent_crest.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the crest gantry and its two stop-log gates (rack or slot by the vent phase), and the dam face",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        600.0,
+        712.0,
+        74.0
+      ],
+      "look_at": [
+        540.0,
+        742.0,
+        58.0
+      ],
+      "fov": 70.0,
+      "frames": 49,
+      "secs": 0.8267887
+    }
+  ],
+  "errors": []
+}

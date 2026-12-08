@@ -69,6 +69,16 @@
             pitch_deg: 1.00, yaw_deg: 0.35, roll_deg: 0.90, back_m: 0.020, settle_hz: 5.0,
             gun_back_m: 0.060, gun_pitch_deg: 4.5, gun_settle_hz: 4.5,
         ),
+        // New guns (design/systems/NEW_GUNS.md): the WR-8 Walrus a bigger, slower shove than the Bison (it has 1.6 s to
+        // settle); the LF-3 Lanternfish's beam only hums in the hands, a faint shimmer per pulse.
+        "wr8_walrus": (
+            pitch_deg: 1.40, yaw_deg: 0.45, roll_deg: 1.20, back_m: 0.028, settle_hz: 4.0,
+            gun_back_m: 0.075, gun_pitch_deg: 6.0, gun_settle_hz: 3.6,
+        ),
+        "lf3_lanternfish": (
+            pitch_deg: 0.03, yaw_deg: 0.02, roll_deg: 0.03, back_m: 0.001, settle_hz: 16.0,
+            gun_back_m: 0.003, gun_pitch_deg: 0.2, gun_settle_hz: 18.0,
+        ),
         // The sidearms (weapon slots round): the HC-50 Mastiff a hard jolt that snaps up and settles before its next
         // shot (0.4 s); the FP-57 Wren a light, quick tap.
         "hc50_mastiff": (
@@ -187,6 +197,14 @@
         // The trail fades over `life_s` after the bullet passed and widens by `grow_m`; own shots leave none in the
         // first `skip_own_m` (it would hang in front of the gun).
         smoke: (life_s: 0.45, width_m: 0.025, grow_m: 0.12, min_px: 1.5, max_px: 6.0, color: (0.92, 0.92, 0.9, 0.15), skip_own_m: 2.5),
+        // The LF-3 Lanternfish's energy beam (design/systems/NEW_GUNS.md): each pulse shows its whole length from the
+        // muzzle to the hit at once and fades over `life_s`, longer than the 0.05 s between pulses, so a held trigger
+        // is one steady cyan-white beam (it gives the shooter away; no smoke). Brighter at the muzzle end.
+        beam: (
+            life_s: 0.08,
+            core: (width_m: 0.018, min_px: 2.0, max_px: 4.0, own: (1.4, 3.6, 4.4, 1.0), other: (1.6, 3.8, 4.8, 1.0)),
+            glow: (width_m: 0.09, min_px: 6.0, max_px: 14.0, own: (0.15, 0.6, 0.9, 0.35), other: (0.2, 0.75, 1.0, 0.5)),
+        ),
     ),
     // Every shot's muzzle flash (round 5, src/render/muzzle_flash.rs): a hot star at the muzzle that shrinks away
     // over `life_s`, with a short light. Scaled by the gun's parts (attachments.ron `flash`): none behind a

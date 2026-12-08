@@ -1,0 +1,328 @@
+// LANTERN REEF (design/maps/deep_city/MAP.md): every gameplay number of the map. Read by
+// `vetf_sim::maps::new_maps::lantern_reef::data` (embedded with include_str!; tunable here).
+// Units: metres, seconds, m/s. Positions are the design frame: x east, y north, z up, from the map's south-west corner.
+(
+    // The map card's name (one place, so a rename is one edit).
+    name: "LANTERN REEF",
+    // The sea's surface (z). Everything outside a dry room and below it is water.
+    sea_z: 40.0,
+
+    // ---------------------------------------------------------------------------------------- water (the seabed rules)
+    // Depth is the water's surface minus a frame's feet. Below `waist_m` it is dry; from `waist_m` to `deep_m` a frame
+    // wades (slowed, no slide); from `deep_m` it is under water and walks the seabed: slow, floaty jumps, no jetpack,
+    // no slide, a slow terminal speed and no fall damage (MAP.md 6, CANON 44). LANTERN REEF's frames are sealed for the
+    // sea, so deep water does not short them here (`deep_shorts_hp_per_s: 0`); other maps may set it.
+    water: (
+        waist_m: 0.6,
+        deep_m: 1.3,
+        waist: (speed_mult: 0.75, slide: false),
+        deep: (speed_mult: 0.6, gravity_mult: 0.4, jetpack: false, slide: false, terminal_mps: 5.0, fall_damage: false,
+               deep_shorts_hp_per_s: 0.0),
+        // The Commons pond's surface (its floor is 1 m under the park's), and the flooded Dry Dock's.
+        pond_z: 3.8,
+        dry_dock_z: 15.0,
+        // Bullets lose this share of their damage a metre in water and stop after `bullet_stop_m` of it.
+        bullet_loss_per_m: 0.015,
+        bullet_stop_m: 60.0,
+    ),
+
+    // ---------------------------------------------------------------------------------------- M1 the Glass Lift (X1)
+    // A 100 s loop from `opens_at_s`: `board_s` with the gate open at the island, `up_s` up, `top_s` at the buoy, `down_s`
+    // down. Before `opens_at_s` it waits at the island with its gate shut.
+    lift: (opens_at_s: 180.0, board_s: 30.0, up_s: 30.0, top_s: 10.0, down_s: 30.0, z_bottom: 6.0, z_top: 42.0,
+           cage_top_z: 16.0, capacity: 4),
+
+    // ---------------------------------------------------------------------------------------- M2 the Mule (X2)
+    // Each docking: `surface_s` rising up the moon pool's well, `docked_s` alongside, `dive_s` down. The hold's hatch
+    // shuts `hatch_shuts_before_s` before the dive. Between dockings it is away (not in the map).
+    mule: (docks_at_s: [360.0, 720.0, 1080.0, 1440.0], surface_s: 12.0, docked_s: 75.0, hatch_shuts_before_s: 5.0,
+           dive_s: 10.0, deck_z: 4.3, well_floor_z: -14.0, capacity: 4),
+
+    // ---------------------------------------------------------------------------------------- M4 the Ballast flood
+    // A loop of `period_s`: dry, filling, flooded, draining. The node stair doors are shut while the water moves; the
+    // four sea gates are open only while it is flooded. `phase_s` shifts the loop (the raid seed's offset goes here
+    // once the seed reaches the scripted movers: a coordinator request).
+    flood: (period_s: 300.0, dry_s: 180.0, fill_s: 25.0, full_s: 70.0, drain_s: 25.0, floor_z: -4.5, full_z: -0.5,
+            phase_s: 0.0),
+
+    // ---------------------------------------------------------------------------------------- M5 the Greenhouse carousels
+    // Six racks of `trays` trays, a lap every `lap_s`; neighbours turn opposite ways (`alternate`).
+    carousels: (lap_s: 42.0, trays: 8, alternate: true),
+
+    // ---------------------------------------------------------------------------------------- M13 the breach (DL 52)
+    // One of three sites, drawn from the raid seed: `scripted_window_s` is when the scripted breach may come. Then
+    // `warn_s` of creaking and strobes, the burst (a jet knocks players back for `jet_s`), the street floods to
+    // `water_z` above its floor in `fill_s`, and its seal doors shut `seal_after_s` after the burst. A patch rig fitted at
+    // the hole (`patch_s` of work) drains it in `drain_s`, the seals open and the salvage pops. Unpatched, the street
+    // stays flooded; its seals open again `unpatched_reopen_s` after they shut (the city's air holds the water at the
+    // doors, like a wet porch: Claude's call, one number). Weak panels break early from `panel_hp` of damage
+    // (explosives count `explosive_mult` times).
+    breach: (
+        sites: ["pipe_road", "greenhouse_west", "bubbles_lane"],
+        scripted_window_s: (540.0, 900.0),
+        warn_s: 10.0,
+        fill_s: 20.0,
+        water_z: 1.4,
+        seal_after_s: 25.0,
+        seal_close_s: 1.5,
+        unpatched_reopen_s: 90.0,
+        panel_hp: 900.0,
+        explosive_mult: 2.0,
+        jet_s: 1.5,
+        jet_len_m: 9.0,
+        jet_half_width_m: 1.6,
+        jet_push_mps: 9.0,
+        eels_pvp: 3,
+        eels_pve: (4, 6),
+        // PvE: the second pulse of eels comes this long after the first.
+        pve_second_pulse_s: 20.0,
+        patch_s: 12.0,
+        drain_s: 40.0,
+        stays_flooded_if_unpatched: true,
+    ),
+
+    // ---------------------------------------------------------------------------------------- the raid
+    raid: (
+        length_s: 1500.0,
+        // Pods sink onto the seabed: six zones, three a side (north spawns' far extracts are in the south and back).
+        insertions: [
+            (id: "S1", name: "Kelp North", side: "north", rect: (12.0, 372.0, 52.0, 428.0)),
+            (id: "S2", name: "Reef Crest", side: "north", rect: (305.0, 456.0, 365.0, 472.0)),
+            (id: "S3", name: "Wreck Shelf", side: "north", rect: (556.0, 282.0, 576.0, 336.0)),
+            (id: "S4", name: "Kelp South", side: "south", rect: (12.0, 28.0, 52.0, 92.0)),
+            (id: "S5", name: "Sand Flats", side: "south", rect: (215.0, 8.0, 275.0, 28.0)),
+            (id: "S6", name: "Vent Field", side: "south", rect: (550.0, 100.0, 576.0, 160.0)),
+        ],
+        // Extract kinds: Ride (the volume moves with a mover), Timed (a mover's schedule), Drain (the dry dock's
+        // switch), NoPack (no backpack, single use each), Always. `for_side`: "all", "north" or "south".
+        extracts: [
+            (id: "X1", name: "Glass Lift", kind: Ride, at: (300.0, 240.0, 6.0), radius: 2.1, for_side: "all", secs: 30.0, capacity: 4),
+            (id: "X2", name: "The Mule", kind: Timed, at: (300.0, 85.0, 4.3), radius: 4.0, for_side: "all", secs: 0.0, capacity: 4),
+            (id: "X3", name: "Dry Dock", kind: Drain, at: (175.0, 86.0, 0.0), radius: 6.0, for_side: "north", secs: 10.0, capacity: 0),
+            (id: "X4", name: "Capsule Bay", kind: NoPack, at: (543.0, 345.0, 4.0), radius: 6.0, for_side: "south", secs: 12.0, capacity: 1),
+            (id: "X5", name: "North Bell", kind: Always, at: (150.0, 462.0, 8.0), radius: 2.4, for_side: "south", secs: 12.0, capacity: 2),
+            (id: "X6", name: "South Bell", kind: Always, at: (430.0, 22.0, 0.0), radius: 2.4, for_side: "north", secs: 12.0, capacity: 2),
+        ],
+        // UNDERTOW (in PvP raids too, DL 52): its lairs with their weights, when it wakes, and its patrol loop.
+        boss: (
+            chance: 0.35,
+            wakes_s: 180.0,
+            lairs: [(id: "A", at: (256.2, 283.8, -6.5), weight: 0.6), (id: "B", at: (152.0, 92.0, 0.0), weight: 0.4)],
+            patrol: [(256.2, 283.8, -6.5), (238.0, 240.0, -4.5), (256.2, 196.2, -4.5), (300.0, 178.0, 4.0), (300.0, 103.0, 4.0),
+                     (280.0, 86.0, 4.0), (200.0, 86.0, 4.0), (175.0, 86.0, 0.0), (160.0, 74.0, 0.0), (160.0, 58.0, 0.0),
+                     (205.0, 118.0, 0.0), (215.0, 128.0, 0.0), (240.0, 170.0, 0.0), (256.2, 196.2, -4.5), (238.0, 240.0, -4.5)],
+            hears_m: 40.0,
+        ),
+        // KEEL's machines. The map doc's names on the roster: RATTER = HOUND, LIMPET = PICKET on a rail,
+        // BULKHEAD = PLOW, SKATE = a later aquatic drone. Only HOUND and SKITTER are built: the rest wait.
+        machines: [
+            (id: "E1", at: (283.0, 222.0, 4.0), radius: 10.0, units: [("HOUND", 2)]),
+            (id: "E2", at: (150.0, 318.0, 4.0), radius: 10.0, units: [("HOUND", 3), ("PICKET", 1)]),
+            (id: "E3", at: (318.0, 418.0, 6.0), radius: 8.0, units: [("PLOW", 1), ("HOUND", 2), ("PICKET", 2)]),
+            (id: "E4", at: (462.0, 342.0, 4.0), radius: 8.0, units: [("HOUND", 2)]),
+            (id: "E5", at: (482.0, 140.0, 4.0), radius: 8.0, units: [("PLOW", 1), ("HOUND", 2), ("PICKET", 1)]),
+            (id: "E6", at: (276.0, 96.0, 4.0), radius: 6.0, units: [("HOUND", 2), ("PICKET", 1)]),
+            (id: "E7", at: (70.0, 250.0, 0.0), radius: 15.0, units: [("SKATE", 2)]),
+            (id: "E8", at: (345.0, 124.0, 0.0), radius: 15.0, units: [("SKATE", 2)]),
+            (id: "E9", at: (528.0, 268.0, 0.0), radius: 12.0, units: [("SKATE", 2)]),
+        ],
+    ),
+    // The fill pass: cover, furniture and interiors as the builder's blockout pieces (design/systems/BUILDER_MODE.md:
+    // id, shape, position = the middle of the bottom face, dimensions_m = local X width, Y depth, Z height, yaw_deg
+    // counter-clockwise, paint from builder.ron's palette, collides). Built by `lantern_reef::fill` into the collision
+    // and drawn by the art; a later move into the builder's layer is a copy.
+    pieces: [
+        // THE COMMONS: a counter and a back shelf in each of the Arcade's 24 shops
+        (id: "cm_shop01_counter", shape: "box", position: [345.51, 251.09, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 101.25, paint: "wood"),
+        (id: "cm_shop01_shelf", shape: "box", position: [348.74, 247.66, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 101.25, paint: "white"),
+        (id: "cm_shop02_counter", shape: "box", position: [342.47, 259.76, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 112.50, paint: "wood"),
+        (id: "cm_shop02_shelf", shape: "box", position: [346.31, 257.02, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 112.50, paint: "white"),
+        (id: "cm_shop03_counter", shape: "box", position: [337.80, 267.66, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 123.75, paint: "wood"),
+        (id: "cm_shop03_shelf", shape: "box", position: [342.10, 265.73, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 123.75, paint: "white"),
+        (id: "cm_shop05_counter", shape: "box", position: [324.34, 280.02, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 146.25, paint: "wood"),
+        (id: "cm_shop05_shelf", shape: "box", position: [329.05, 279.88, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 146.25, paint: "white"),
+        (id: "cm_shop06_counter", shape: "box", position: [316.06, 284.00, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 157.50, paint: "wood"),
+        (id: "cm_shop06_shelf", shape: "box", position: [320.71, 284.78, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 157.50, paint: "white"),
+        (id: "cm_shop07_counter", shape: "box", position: [307.17, 286.29, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 168.75, paint: "wood"),
+        (id: "cm_shop07_shelf", shape: "box", position: [311.58, 287.96, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 168.75, paint: "white"),
+        (id: "cm_shop09_counter", shape: "box", position: [288.91, 285.51, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 191.25, paint: "wood"),
+        (id: "cm_shop09_shelf", shape: "box", position: [292.34, 288.74, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 191.25, paint: "white"),
+        (id: "cm_shop10_counter", shape: "box", position: [280.24, 282.47, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 202.50, paint: "wood"),
+        (id: "cm_shop10_shelf", shape: "box", position: [282.98, 286.31, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 202.50, paint: "white"),
+        (id: "cm_shop11_counter", shape: "box", position: [272.34, 277.80, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 213.75, paint: "wood"),
+        (id: "cm_shop11_shelf", shape: "box", position: [274.27, 282.10, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 213.75, paint: "white"),
+        (id: "cm_shop13_counter", shape: "box", position: [259.98, 264.34, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 236.25, paint: "wood"),
+        (id: "cm_shop13_shelf", shape: "box", position: [260.12, 269.05, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 236.25, paint: "white"),
+        (id: "cm_shop14_counter", shape: "box", position: [256.00, 256.06, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 247.50, paint: "wood"),
+        (id: "cm_shop14_shelf", shape: "box", position: [255.22, 260.71, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 247.50, paint: "white"),
+        (id: "cm_shop15_counter", shape: "box", position: [253.71, 247.17, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 258.75, paint: "wood"),
+        (id: "cm_shop15_shelf", shape: "box", position: [252.04, 251.58, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 258.75, paint: "white"),
+        (id: "cm_shop17_counter", shape: "box", position: [254.49, 228.91, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 281.25, paint: "wood"),
+        (id: "cm_shop17_shelf", shape: "box", position: [251.26, 232.34, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 281.25, paint: "white"),
+        (id: "cm_shop18_counter", shape: "box", position: [257.53, 220.24, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 292.50, paint: "wood"),
+        (id: "cm_shop18_shelf", shape: "box", position: [253.69, 222.98, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 292.50, paint: "white"),
+        (id: "cm_shop19_counter", shape: "box", position: [262.20, 212.34, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 303.75, paint: "wood"),
+        (id: "cm_shop19_shelf", shape: "box", position: [257.90, 214.27, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 303.75, paint: "white"),
+        (id: "cm_shop21_counter", shape: "box", position: [275.66, 199.98, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 326.25, paint: "wood"),
+        (id: "cm_shop21_shelf", shape: "box", position: [270.95, 200.12, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 326.25, paint: "white"),
+        (id: "cm_shop22_counter", shape: "box", position: [283.94, 196.00, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 337.50, paint: "wood"),
+        (id: "cm_shop22_shelf", shape: "box", position: [279.29, 195.22, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 337.50, paint: "white"),
+        (id: "cm_shop23_counter", shape: "box", position: [292.83, 193.71, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 348.75, paint: "wood"),
+        (id: "cm_shop23_shelf", shape: "box", position: [288.42, 192.04, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 348.75, paint: "white"),
+        (id: "cm_shop25_counter", shape: "box", position: [311.09, 194.49, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 11.25, paint: "wood"),
+        (id: "cm_shop25_shelf", shape: "box", position: [307.66, 191.26, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 11.25, paint: "white"),
+        (id: "cm_shop26_counter", shape: "box", position: [319.76, 197.53, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 22.50, paint: "wood"),
+        (id: "cm_shop26_shelf", shape: "box", position: [317.02, 193.69, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 22.50, paint: "white"),
+        (id: "cm_shop27_counter", shape: "box", position: [327.66, 202.20, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 33.75, paint: "wood"),
+        (id: "cm_shop27_shelf", shape: "box", position: [325.73, 197.90, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 33.75, paint: "white"),
+        (id: "cm_shop29_counter", shape: "box", position: [340.02, 215.66, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 56.25, paint: "wood"),
+        (id: "cm_shop29_shelf", shape: "box", position: [339.88, 210.95, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 56.25, paint: "white"),
+        (id: "cm_shop30_counter", shape: "box", position: [344.00, 223.94, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 67.50, paint: "wood"),
+        (id: "cm_shop30_shelf", shape: "box", position: [344.78, 219.29, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 67.50, paint: "white"),
+        (id: "cm_shop31_counter", shape: "box", position: [346.29, 232.83, 4.00], dimensions_m: [2.20, 0.70, 1.05], yaw_deg: 78.75, paint: "wood"),
+        (id: "cm_shop31_shelf", shape: "box", position: [347.96, 228.42, 4.00], dimensions_m: [2.40, 0.50, 2.00], yaw_deg: 78.75, paint: "white"),
+        // the park: four kiosks on the diagonals, terrace walls, trees, the cafe's tables
+        (id: "cm_kiosk_0", shape: "box", position: [318.38, 258.38, 4.00], dimensions_m: [2.40, 2.40, 2.60], yaw_deg: 45.00, paint: "teal"),
+        (id: "cm_terrace_0_0", shape: "wall", position: [324.94, 256.67, 4.00], dimensions_m: [4.00, 0.40, 0.90], yaw_deg: 123.75, paint: "concrete"),
+        (id: "cm_terrace_0_1", shape: "wall", position: [316.67, 264.94, 4.00], dimensions_m: [4.00, 0.40, 0.90], yaw_deg: 146.25, paint: "concrete"),
+        (id: "cm_kiosk_1", shape: "box", position: [281.62, 258.38, 4.00], dimensions_m: [2.40, 2.40, 2.60], yaw_deg: 135.00, paint: "teal"),
+        (id: "cm_terrace_1_0", shape: "wall", position: [283.33, 264.94, 4.00], dimensions_m: [4.00, 0.40, 0.90], yaw_deg: 213.75, paint: "concrete"),
+        (id: "cm_terrace_1_1", shape: "wall", position: [275.06, 256.67, 4.00], dimensions_m: [4.00, 0.40, 0.90], yaw_deg: 236.25, paint: "concrete"),
+        (id: "cm_kiosk_2", shape: "box", position: [281.62, 221.62, 4.00], dimensions_m: [2.40, 2.40, 2.60], yaw_deg: 225.00, paint: "teal"),
+        (id: "cm_terrace_2_0", shape: "wall", position: [275.06, 223.33, 4.00], dimensions_m: [4.00, 0.40, 0.90], yaw_deg: 303.75, paint: "concrete"),
+        (id: "cm_terrace_2_1", shape: "wall", position: [283.33, 215.06, 4.00], dimensions_m: [4.00, 0.40, 0.90], yaw_deg: 326.25, paint: "concrete"),
+        (id: "cm_kiosk_3", shape: "box", position: [318.38, 221.62, 4.00], dimensions_m: [2.40, 2.40, 2.60], yaw_deg: 315.00, paint: "teal"),
+        (id: "cm_terrace_3_0", shape: "wall", position: [316.67, 215.06, 4.00], dimensions_m: [4.00, 0.40, 0.90], yaw_deg: 33.75, paint: "concrete"),
+        (id: "cm_terrace_3_1", shape: "wall", position: [324.94, 223.33, 4.00], dimensions_m: [4.00, 0.40, 0.90], yaw_deg: 56.25, paint: "concrete"),
+        (id: "cm_tree_0_trunk", shape: "cylinder", position: [323.54, 244.68, 4.00], dimensions_m: [0.70, 0.70, 5.00], yaw_deg: 0.00, paint: "wood", sides: 8),
+        (id: "cm_tree_0_crown", shape: "cylinder", position: [323.54, 244.68, 9.00], dimensions_m: [4.50, 4.50, 3.00], yaw_deg: 22.50, paint: "sage", sides: 8),
+        (id: "cm_tree_1_trunk", shape: "cylinder", position: [313.33, 259.96, 4.00], dimensions_m: [0.70, 0.70, 5.00], yaw_deg: 0.00, paint: "wood", sides: 8),
+        (id: "cm_tree_1_crown", shape: "cylinder", position: [313.33, 259.96, 9.00], dimensions_m: [4.50, 4.50, 3.00], yaw_deg: 22.50, paint: "sage", sides: 8),
+        (id: "cm_tree_2_trunk", shape: "cylinder", position: [295.32, 263.54, 4.00], dimensions_m: [0.70, 0.70, 5.00], yaw_deg: 0.00, paint: "wood", sides: 8),
+        (id: "cm_tree_2_crown", shape: "cylinder", position: [295.32, 263.54, 9.00], dimensions_m: [4.50, 4.50, 3.00], yaw_deg: 22.50, paint: "sage", sides: 8),
+        (id: "cm_tree_3_trunk", shape: "cylinder", position: [280.04, 253.33, 4.00], dimensions_m: [0.70, 0.70, 5.00], yaw_deg: 0.00, paint: "wood", sides: 8),
+        (id: "cm_tree_3_crown", shape: "cylinder", position: [280.04, 253.33, 9.00], dimensions_m: [4.50, 4.50, 3.00], yaw_deg: 22.50, paint: "sage", sides: 8),
+        (id: "cm_tree_4_trunk", shape: "cylinder", position: [276.46, 235.32, 4.00], dimensions_m: [0.70, 0.70, 5.00], yaw_deg: 0.00, paint: "wood", sides: 8),
+        (id: "cm_tree_4_crown", shape: "cylinder", position: [276.46, 235.32, 9.00], dimensions_m: [4.50, 4.50, 3.00], yaw_deg: 22.50, paint: "sage", sides: 8),
+        (id: "cm_tree_5_trunk", shape: "cylinder", position: [286.67, 220.04, 4.00], dimensions_m: [0.70, 0.70, 5.00], yaw_deg: 0.00, paint: "wood", sides: 8),
+        (id: "cm_tree_5_crown", shape: "cylinder", position: [286.67, 220.04, 9.00], dimensions_m: [4.50, 4.50, 3.00], yaw_deg: 22.50, paint: "sage", sides: 8),
+        (id: "cm_tree_6_trunk", shape: "cylinder", position: [304.68, 216.46, 4.00], dimensions_m: [0.70, 0.70, 5.00], yaw_deg: 0.00, paint: "wood", sides: 8),
+        (id: "cm_tree_6_crown", shape: "cylinder", position: [304.68, 216.46, 9.00], dimensions_m: [4.50, 4.50, 3.00], yaw_deg: 22.50, paint: "sage", sides: 8),
+        (id: "cm_tree_7_trunk", shape: "cylinder", position: [319.96, 226.67, 4.00], dimensions_m: [0.70, 0.70, 5.00], yaw_deg: 0.00, paint: "wood", sides: 8),
+        (id: "cm_tree_7_crown", shape: "cylinder", position: [319.96, 226.67, 9.00], dimensions_m: [4.50, 4.50, 3.00], yaw_deg: 22.50, paint: "sage", sides: 8),
+        (id: "cm_cafe_table_0", shape: "cylinder", position: [279.87, 269.85, 4.00], dimensions_m: [1.00, 1.00, 0.75], yaw_deg: 0.00, paint: "white", sides: 10),
+        (id: "cm_cafe_table_1", shape: "cylinder", position: [276.86, 267.58, 4.00], dimensions_m: [1.00, 1.00, 0.75], yaw_deg: 0.00, paint: "white", sides: 10),
+        (id: "cm_cafe_table_2", shape: "cylinder", position: [274.10, 265.01, 4.00], dimensions_m: [1.00, 1.00, 0.75], yaw_deg: 0.00, paint: "white", sides: 10),
+        (id: "cm_cafe_table_3", shape: "cylinder", position: [279.84, 266.75, 4.00], dimensions_m: [1.00, 1.00, 0.75], yaw_deg: 0.00, paint: "white", sides: 10),
+        (id: "cm_cafe_table_4", shape: "cylinder", position: [277.15, 264.50, 4.00], dimensions_m: [1.00, 1.00, 0.75], yaw_deg: 0.00, paint: "white", sides: 10),
+        // THE TUBES: crate stacks at the sides every 20 m or so
+        (id: "s_tube_crate_0", shape: "box", position: [301.90, 160.00, 4.00], dimensions_m: [1.20, 1.20, 1.10], yaw_deg: 270.00, paint: "wood"),
+        (id: "s_tube_crate_1", shape: "box", position: [298.10, 140.00, 4.00], dimensions_m: [1.20, 1.20, 1.10], yaw_deg: 270.00, paint: "wood"),
+        (id: "s_tube_crate_2", shape: "box", position: [301.90, 120.00, 4.00], dimensions_m: [1.20, 1.20, 1.10], yaw_deg: 270.00, paint: "wood"),
+        (id: "n_tube_crate_0", shape: "box", position: [298.10, 325.00, 4.00], dimensions_m: [1.20, 1.20, 1.10], yaw_deg: 90.00, paint: "wood"),
+        (id: "n_tube_crate_1", shape: "box", position: [301.90, 347.00, 4.00], dimensions_m: [1.20, 1.20, 1.10], yaw_deg: 90.00, paint: "wood"),
+        (id: "n_tube_crate_2", shape: "box", position: [298.10, 369.00, 4.00], dimensions_m: [1.20, 1.20, 1.10], yaw_deg: 90.00, paint: "wood"),
+        (id: "e_tube_crate_0", shape: "box", position: [374.80, 255.49, 4.00], dimensions_m: [1.20, 1.20, 1.10], yaw_deg: 45.00, paint: "wood"),
+        (id: "e_tube_crate_1", shape: "box", position: [391.63, 266.94, 4.00], dimensions_m: [1.20, 1.20, 1.10], yaw_deg: 45.00, paint: "wood"),
+        (id: "e_tube_crate_2", shape: "box", position: [401.67, 282.36, 4.00], dimensions_m: [1.20, 1.20, 1.10], yaw_deg: 45.00, paint: "wood"),
+        (id: "w_tube_crate_0", shape: "box", position: [220.99, 250.69, 4.00], dimensions_m: [1.20, 1.20, 1.10], yaw_deg: 142.43, paint: "wood"),
+        (id: "w_tube_crate_1", shape: "box", position: [205.87, 267.11, 4.00], dimensions_m: [1.20, 1.20, 1.10], yaw_deg: 142.43, paint: "wood"),
+        (id: "pipe_gallery_crate_0", shape: "box", position: [358.00, 91.00, 4.00], dimensions_m: [1.20, 0.90, 1.00], yaw_deg: 0.00, paint: "wood"),
+        (id: "pipe_gallery_crate_1", shape: "box", position: [392.00, 89.00, 4.00], dimensions_m: [1.20, 0.90, 1.00], yaw_deg: 0.00, paint: "wood"),
+        (id: "hangar_link_crate_0", shape: "box", position: [245.00, 85.00, 4.00], dimensions_m: [1.20, 0.90, 1.00], yaw_deg: 180.00, paint: "wood"),
+        (id: "hangar_link_crate_1", shape: "box", position: [222.00, 87.00, 4.00], dimensions_m: [1.20, 0.90, 1.00], yaw_deg: 180.00, paint: "wood"),
+        (id: "reef_gallery_crate_0", shape: "box", position: [350.00, 411.40, 4.00], dimensions_m: [1.20, 1.00, 1.10], yaw_deg: 0.00, paint: "wood"),
+        (id: "reef_gallery_crate_1", shape: "box", position: [370.00, 408.60, 4.00], dimensions_m: [1.20, 1.00, 1.10], yaw_deg: 0.00, paint: "wood"),
+        // THE UNDERCROFT: crates along the ring's outer wall
+        (id: "uc_crate_0", shape: "box", position: [357.10, 266.62, -4.50], dimensions_m: [1.40, 1.20, 1.20], yaw_deg: 115.00, paint: "wood"),
+        (id: "uc_crate_1", shape: "box", position: [326.62, 297.10, -4.50], dimensions_m: [1.40, 1.20, 1.20], yaw_deg: 155.00, paint: "wood"),
+        (id: "uc_crate_2", shape: "box", position: [240.80, 261.55, -4.50], dimensions_m: [1.40, 1.20, 1.20], yaw_deg: 250.00, paint: "wood"),
+        (id: "uc_crate_3", shape: "box", position: [240.80, 218.45, -4.50], dimensions_m: [1.40, 1.20, 1.20], yaw_deg: 290.00, paint: "wood"),
+        (id: "uc_crate_4", shape: "box", position: [278.45, 180.80, -4.50], dimensions_m: [1.40, 1.20, 1.20], yaw_deg: 340.00, paint: "wood"),
+        (id: "uc_crate_5", shape: "box", position: [321.55, 180.80, -4.50], dimensions_m: [1.40, 1.20, 1.20], yaw_deg: 20.00, paint: "wood"),
+        (id: "uc_crate_6", shape: "box", position: [357.10, 213.38, -4.50], dimensions_m: [1.40, 1.20, 1.20], yaw_deg: 65.00, paint: "wood"),
+        // THE WET DOCK: cargo on the quays
+        (id: "wd_cargo_0", shape: "box", position: [272.00, 97.00, 4.00], dimensions_m: [1.60, 1.60, 1.40], yaw_deg: 0.00, paint: "wood"),
+        (id: "wd_cargo_1", shape: "box", position: [286.00, 97.50, 4.00], dimensions_m: [2.40, 1.20, 1.20], yaw_deg: 0.00, paint: "accent"),
+        (id: "wd_cargo_2", shape: "box", position: [268.00, 72.00, 4.00], dimensions_m: [1.60, 1.60, 1.40], yaw_deg: 0.00, paint: "wood"),
+        // THE ARCHIVE: lab benches
+        (id: "ar_bench_0", shape: "box", position: [271.00, 399.00, 6.00], dimensions_m: [4.00, 0.90, 0.95], yaw_deg: 0.00, paint: "white"),
+        (id: "ar_bench_1", shape: "box", position: [277.00, 399.00, 6.00], dimensions_m: [4.00, 0.90, 0.95], yaw_deg: 0.00, paint: "white"),
+        (id: "ar_bench_2", shape: "box", position: [269.00, 416.00, 6.00], dimensions_m: [4.00, 0.90, 0.95], yaw_deg: 0.00, paint: "white"),
+        (id: "ar_bench_3", shape: "box", position: [275.00, 416.00, 6.00], dimensions_m: [4.00, 0.90, 0.95], yaw_deg: 0.00, paint: "white"),
+        (id: "ar_bench_4", shape: "box", position: [330.00, 399.50, 6.00], dimensions_m: [4.00, 0.90, 0.95], yaw_deg: 0.00, paint: "white"),
+        (id: "ar_bench_5", shape: "box", position: [328.00, 416.00, 6.00], dimensions_m: [4.00, 0.90, 0.95], yaw_deg: 0.00, paint: "white"),
+        // THE VENTWORKS: pumps, pipe runs, the desal gallery's membrane racks, a crate
+        (id: "vw_pump_0", shape: "box", position: [430.00, 95.00, 4.00], dimensions_m: [2.50, 2.00, 1.60], yaw_deg: 0.00, paint: "metal"),
+        (id: "vw_pump_1", shape: "box", position: [486.00, 110.00, 4.00], dimensions_m: [2.50, 2.00, 1.60], yaw_deg: 0.00, paint: "metal"),
+        (id: "vw_pipe_w", shape: "box", position: [447.50, 100.00, 4.00], dimensions_m: [15.00, 0.80, 0.90], yaw_deg: 0.00, paint: "metal"),
+        (id: "vw_pipe_e", shape: "box", position: [472.00, 100.00, 4.00], dimensions_m: [12.00, 0.80, 0.90], yaw_deg: 0.00, paint: "metal"),
+        (id: "vw_membrane_0", shape: "box", position: [452.00, 144.00, 4.00], dimensions_m: [10.00, 1.20, 2.60], yaw_deg: 0.00, paint: "sheet"),
+        (id: "vw_membrane_1", shape: "box", position: [470.00, 144.00, 4.00], dimensions_m: [10.00, 1.20, 2.60], yaw_deg: 0.00, paint: "sheet"),
+        (id: "vw_membrane_2", shape: "box", position: [488.00, 144.00, 4.00], dimensions_m: [10.00, 1.20, 2.60], yaw_deg: 0.00, paint: "sheet"),
+        (id: "vw_crate", shape: "box", position: [440.00, 140.00, 4.00], dimensions_m: [1.40, 1.40, 1.20], yaw_deg: 0.00, paint: "wood"),
+        // THE BUBBLES: homes (kitchen islands, sofas, beds, partitions), the Snug's bar in B1
+        (id: "bb_b1_bar", shape: "box", position: [421.22, 307.28, 4.00], dimensions_m: [4.00, 0.80, 1.10], yaw_deg: 172.50, paint: "wood"),
+        (id: "bb_b1_kitchen", shape: "box", position: [428.65, 301.58, 4.00], dimensions_m: [2.40, 1.00, 1.00], yaw_deg: 112.50, paint: "white"),
+        (id: "bb_b1_sofa", shape: "box", position: [416.92, 305.45, 4.00], dimensions_m: [2.20, 0.90, 0.80], yaw_deg: 202.50, paint: "teal"),
+        (id: "bb_b2_kitchen", shape: "box", position: [443.47, 335.90, 4.00], dimensions_m: [2.40, 1.00, 1.00], yaw_deg: 217.50, paint: "white"),
+        (id: "bb_b2_sofa", shape: "box", position: [441.13, 332.85, 4.00], dimensions_m: [2.20, 0.90, 0.80], yaw_deg: 247.50, paint: "teal"),
+        (id: "bb_b2_bed", shape: "box", position: [456.57, 331.13, 4.00], dimensions_m: [2.00, 1.40, 0.60], yaw_deg: 97.50, paint: "coral"),
+        (id: "bb_b2_partition", shape: "wall", position: [452.53, 324.10, 4.00], dimensions_m: [3.60, 0.20, 2.60], yaw_deg: 37.50, paint: "white"),
+        (id: "bb_b3_kitchen", shape: "box", position: [483.85, 297.03, 4.00], dimensions_m: [2.40, 1.00, 1.00], yaw_deg: 97.50, paint: "white"),
+        (id: "bb_b3_sofa", shape: "box", position: [479.03, 303.32, 4.00], dimensions_m: [2.20, 0.90, 0.80], yaw_deg: 157.50, paint: "teal"),
+        (id: "bb_b3_bed", shape: "box", position: [475.11, 302.76, 4.00], dimensions_m: [2.00, 1.40, 0.60], yaw_deg: 187.50, paint: "coral"),
+        (id: "bb_b3_partition", shape: "wall", position: [471.18, 302.28, 4.00], dimensions_m: [3.60, 0.20, 2.60], yaw_deg: 217.50, paint: "white"),
+        (id: "bb_b4_kitchen", shape: "box", position: [493.38, 354.97, 4.00], dimensions_m: [2.40, 1.00, 1.00], yaw_deg: 97.50, paint: "white"),
+        (id: "bb_b4_sofa", shape: "box", position: [491.90, 358.53, 4.00], dimensions_m: [2.20, 0.90, 0.80], yaw_deg: 127.50, paint: "teal"),
+        (id: "bb_b4_bed", shape: "box", position: [489.31, 361.98, 4.00], dimensions_m: [2.00, 1.40, 0.60], yaw_deg: 157.50, paint: "coral"),
+        (id: "bb_b4_partition", shape: "wall", position: [485.03, 361.38, 4.00], dimensions_m: [3.60, 0.20, 2.60], yaw_deg: 187.50, paint: "white"),
+        (id: "bb_b5_kitchen", shape: "box", position: [453.32, 375.03, 4.00], dimensions_m: [2.40, 1.00, 1.00], yaw_deg: 112.50, paint: "white"),
+        (id: "bb_b5_sofa", shape: "box", position: [450.15, 377.41, 4.00], dimensions_m: [2.20, 0.90, 0.80], yaw_deg: 142.50, paint: "teal"),
+        (id: "bb_b5_bed", shape: "box", position: [446.89, 378.76, 4.00], dimensions_m: [2.00, 1.40, 0.60], yaw_deg: 172.50, paint: "coral"),
+        (id: "bb_b5_partition", shape: "wall", position: [439.24, 371.11, 4.00], dimensions_m: [3.60, 0.20, 2.60], yaw_deg: 277.50, paint: "white"),
+        (id: "bb_b6_kitchen", shape: "box", position: [521.99, 327.05, 4.00], dimensions_m: [2.40, 1.00, 1.00], yaw_deg: 97.50, paint: "white"),
+        (id: "bb_b6_sofa", shape: "box", position: [515.05, 333.99, 4.00], dimensions_m: [2.20, 0.90, 0.80], yaw_deg: 172.50, paint: "teal"),
+        (id: "bb_b6_bed", shape: "box", position: [506.01, 327.05, 4.00], dimensions_m: [2.00, 1.40, 0.60], yaw_deg: 262.50, paint: "coral"),
+        // THE SEABED: rocks and dropped cargo along the open routes (cover every 25 m or so)
+        (id: "sb_rock_00", shape: "cylinder", position: [240.00, 45.00, -0.30], dimensions_m: [3.20, 2.56, 2.30], yaw_deg: 0.00, paint: "dark", sides: 7),
+        (id: "sb_rock_01", shape: "cylinder", position: [200.00, 30.00, -0.30], dimensions_m: [3.00, 2.40, 2.10], yaw_deg: 23.00, paint: "dark", sides: 7),
+        (id: "sb_rock_02", shape: "cylinder", position: [150.00, 45.00, -0.30], dimensions_m: [3.60, 2.88, 2.50], yaw_deg: 46.00, paint: "dark", sides: 7),
+        (id: "sb_rock_03", shape: "cylinder", position: [110.00, 28.00, -0.30], dimensions_m: [3.00, 2.40, 2.10], yaw_deg: 69.00, paint: "dark", sides: 7),
+        (id: "sb_rock_04", shape: "cylinder", position: [330.00, 40.00, -0.30], dimensions_m: [3.40, 2.72, 2.30], yaw_deg: 92.00, paint: "dark", sides: 7),
+        (id: "sb_rock_05", shape: "cylinder", position: [370.00, 55.00, -0.30], dimensions_m: [3.00, 2.40, 2.10], yaw_deg: 115.00, paint: "dark", sides: 7),
+        (id: "sb_rock_06", shape: "cylinder", position: [400.00, 40.00, -0.30], dimensions_m: [3.20, 2.56, 2.50], yaw_deg: 138.00, paint: "dark", sides: 7),
+        (id: "sb_rock_07", shape: "cylinder", position: [470.00, 30.00, -0.30], dimensions_m: [3.60, 2.88, 2.30], yaw_deg: 161.00, paint: "dark", sides: 7),
+        (id: "sb_rock_08", shape: "cylinder", position: [510.00, 45.00, -0.30], dimensions_m: [3.00, 2.40, 2.10], yaw_deg: 184.00, paint: "dark", sides: 7),
+        (id: "sb_rock_09", shape: "cylinder", position: [530.00, 62.00, -0.30], dimensions_m: [3.40, 2.72, 2.50], yaw_deg: 207.00, paint: "dark", sides: 7),
+        (id: "sb_rock_10", shape: "cylinder", position: [360.00, 18.00, -0.30], dimensions_m: [2.80, 2.24, 1.90], yaw_deg: 230.00, paint: "dark", sides: 7),
+        (id: "sb_rock_11", shape: "cylinder", position: [250.00, 58.00, -0.30], dimensions_m: [2.60, 2.08, 1.90], yaw_deg: 253.00, paint: "dark", sides: 7),
+        (id: "sb_rock_12", shape: "cylinder", position: [512.00, 160.00, -0.30], dimensions_m: [3.40, 2.72, 2.70], yaw_deg: 276.00, paint: "dark", sides: 7),
+        (id: "sb_rock_13", shape: "cylinder", position: [535.00, 200.00, -0.30], dimensions_m: [3.00, 2.40, 2.30], yaw_deg: 299.00, paint: "dark", sides: 7),
+        (id: "sb_rock_14", shape: "cylinder", position: [522.00, 290.00, -0.30], dimensions_m: [3.20, 2.56, 2.50], yaw_deg: 322.00, paint: "dark", sides: 7),
+        (id: "sb_rock_15", shape: "cylinder", position: [540.00, 380.00, -0.30], dimensions_m: [3.40, 2.72, 2.50], yaw_deg: 345.00, paint: "dark", sides: 7),
+        (id: "sb_rock_16", shape: "cylinder", position: [500.00, 400.00, -0.30], dimensions_m: [3.00, 2.40, 2.30], yaw_deg: 8.00, paint: "dark", sides: 7),
+        (id: "sb_rock_17", shape: "cylinder", position: [383.00, 274.00, -0.30], dimensions_m: [3.00, 2.40, 2.10], yaw_deg: 31.00, paint: "dark", sides: 7),
+        (id: "sb_rock_18", shape: "cylinder", position: [334.00, 323.00, -0.30], dimensions_m: [3.00, 2.40, 2.10], yaw_deg: 54.00, paint: "dark", sides: 7),
+        (id: "sb_rock_19", shape: "cylinder", position: [266.00, 323.00, -0.30], dimensions_m: [3.00, 2.40, 2.10], yaw_deg: 77.00, paint: "dark", sides: 7),
+        (id: "sb_rock_20", shape: "cylinder", position: [217.00, 274.00, -0.30], dimensions_m: [3.00, 2.40, 2.10], yaw_deg: 100.00, paint: "dark", sides: 7),
+        (id: "sb_rock_21", shape: "cylinder", position: [217.00, 206.00, -0.30], dimensions_m: [3.00, 2.40, 2.10], yaw_deg: 123.00, paint: "dark", sides: 7),
+        (id: "sb_rock_22", shape: "cylinder", position: [266.00, 157.00, -0.30], dimensions_m: [3.00, 2.40, 2.10], yaw_deg: 146.00, paint: "dark", sides: 7),
+        (id: "sb_rock_23", shape: "cylinder", position: [334.00, 157.00, -0.30], dimensions_m: [3.00, 2.40, 2.10], yaw_deg: 169.00, paint: "dark", sides: 7),
+        (id: "sb_rock_24", shape: "cylinder", position: [383.00, 206.00, -0.30], dimensions_m: [3.00, 2.40, 2.10], yaw_deg: 192.00, paint: "dark", sides: 7),
+        (id: "sb_rock_25", shape: "cylinder", position: [380.00, 110.00, -0.30], dimensions_m: [3.20, 2.56, 2.30], yaw_deg: 215.00, paint: "dark", sides: 7),
+        (id: "sb_rock_26", shape: "cylinder", position: [250.00, 112.00, -0.30], dimensions_m: [3.00, 2.40, 2.30], yaw_deg: 238.00, paint: "dark", sides: 7),
+        (id: "sb_rock_27", shape: "cylinder", position: [75.00, 120.00, -0.30], dimensions_m: [3.40, 2.72, 2.70], yaw_deg: 261.00, paint: "dark", sides: 7),
+        (id: "sb_rock_28", shape: "cylinder", position: [92.00, 240.00, -0.30], dimensions_m: [3.00, 2.40, 2.30], yaw_deg: 284.00, paint: "dark", sides: 7),
+        (id: "sb_rock_29", shape: "cylinder", position: [70.00, 290.00, -0.30], dimensions_m: [3.20, 2.56, 2.50], yaw_deg: 307.00, paint: "dark", sides: 7),
+        (id: "sb_rock_30", shape: "cylinder", position: [60.00, 345.00, -0.30], dimensions_m: [3.00, 2.40, 2.30], yaw_deg: 330.00, paint: "dark", sides: 7),
+        (id: "sb_rock_31", shape: "cylinder", position: [95.00, 400.00, -0.30], dimensions_m: [3.20, 2.56, 2.30], yaw_deg: 353.00, paint: "dark", sides: 7),
+        (id: "sb_rock_32", shape: "cylinder", position: [360.00, 380.00, -0.30], dimensions_m: [3.00, 2.40, 2.30], yaw_deg: 16.00, paint: "dark", sides: 7),
+        (id: "sb_rock_33", shape: "cylinder", position: [170.00, 380.00, -0.30], dimensions_m: [3.00, 2.40, 2.10], yaw_deg: 39.00, paint: "dark", sides: 7),
+        (id: "sb_rock_34", shape: "cylinder", position: [300.00, 425.00, -0.30], dimensions_m: [3.00, 2.40, 2.10], yaw_deg: 62.00, paint: "dark", sides: 7),
+        (id: "sb_cargo_0", shape: "box", position: [285.00, 30.00, 0.00], dimensions_m: [2.40, 1.20, 1.20], yaw_deg: 20.00, paint: "accent"),
+        (id: "sb_cargo_1", shape: "box", position: [420.00, 60.00, 0.00], dimensions_m: [2.40, 1.20, 1.20], yaw_deg: 345.00, paint: "accent"),
+        (id: "sb_cargo_2", shape: "box", position: [160.00, 160.00, 0.00], dimensions_m: [2.40, 1.20, 1.20], yaw_deg: 40.00, paint: "accent"),
+        (id: "sb_cargo_3", shape: "box", position: [520.00, 240.00, 0.00], dimensions_m: [2.40, 1.20, 1.20], yaw_deg: 10.00, paint: "accent"),
+    ],
+)

@@ -65,15 +65,22 @@ pub struct MapSpec {
     pub requires: Option<String>,
     #[serde(default)]
     pub blurb: String,
+    /// Retired: no card in the console or the host menu, but the id still resolves (`map`, `available`) and
+    /// `--host <id>` still loads it. Its files stay. Undo by removing the flag.
+    #[serde(default)]
+    pub retired: bool,
 }
 
 #[derive(Resource, Debug, Clone, PartialEq)]
 pub struct MapRegistry {
     pub bodies: Vec<BodySpec>,
     pub modes: Vec<ModeSpec>,
+    /// The maps with a card (retired ones are in `retired`).
     pub maps: Vec<MapSpec>,
     /// Per map: its `requires` is met (or it has none).
     available: Vec<bool>,
+    /// Retired maps, with whether their `requires` is met.
+    pub retired: Vec<(MapSpec, bool)>,
 }
 
 /// Append `items`, an item whose id is already there replacing it in place.
@@ -95,8 +102,15 @@ impl MapRegistry {
             merge(&mut modes, f.modes, |m: &ModeSpec| &m.id);
             merge(&mut maps, f.maps, |m: &MapSpec| &m.id);
         }
-        let available = maps.iter().map(|m: &MapSpec| m.requires.as_deref().is_none_or(&exists)).collect();
-        Self { bodies, modes, maps, available }
+        let (retired, maps): (Vec<MapSpec>, Vec<MapSpec>) = maps.into_iter().partition(|m: &MapSpec| m.retired);
+        let met = |m: &MapSpec| m.requires.as_deref().is_none_or(&exists);
+        let available = maps.iter().map(met).collect();
+        let retired = retired.into_iter().map(|m| {
+            let ok = met(&m);
+            (m, ok)
+        });
+        let retired = retired.collect();
+        Self { bodies, modes, maps, available, retired }
     }
 
     #[cfg(test)]
@@ -153,8 +167,12 @@ impl MapRegistry {
         self.modes.iter().find(|m| m.id.eq_ignore_ascii_case(id))
     }
 
+    /// A map by id, retired ones included.
     pub fn map(&self, id: &str) -> Option<&MapSpec> {
-        self.maps.iter().find(|m| m.id.eq_ignore_ascii_case(id))
+        self.maps
+            .iter()
+            .find(|m| m.id.eq_ignore_ascii_case(id))
+            .or_else(|| self.retired.iter().map(|(m, _)| m).find(|m| m.id.eq_ignore_ascii_case(id)))
     }
 
     /// The maps on a body, in file order.
@@ -168,9 +186,17 @@ impl MapRegistry {
         map.modes.iter().filter_map(|id| self.mode(id)).collect()
     }
 
-    /// The map can be hosted now (its `requires` asset is there).
-    pub fn available(&self, map: &str) -> bool {
+    /// The map has a card (not retired) and can be hosted now: the menus' default when a saved map is gone.
+    pub fn has_card(&self, map: &str) -> bool {
         self.maps.iter().position(|m| m.id.eq_ignore_ascii_case(map)).is_some_and(|i| self.available[i])
+    }
+
+    /// The map can be hosted now (its `requires` asset is there), retired maps included.
+    pub fn available(&self, map: &str) -> bool {
+        match self.maps.iter().position(|m| m.id.eq_ignore_ascii_case(map)) {
+            Some(i) => self.available[i],
+            None => self.retired.iter().any(|(m, ok)| *ok && m.id.eq_ignore_ascii_case(map)),
+        }
     }
 
     /// The mode to show for `map` after a pick: `current` if the map supports it, else the map's first.
@@ -257,8 +283,14 @@ mod tests {
         let on = |body: &str| r.maps_on(body).map(|m| m.id.as_str()).collect::<Vec<_>>();
         // DIRECTION_LOG 38: one version per map; LANDFALL VALLEY and OLD HAVEN on the planet, MODEL ROW and both
         // Showhome v3 builds (the user compares their FPS) on the ocean moon
-        assert_eq!(on("planet"), ["extraction", "wervik_town"]);
-        assert_eq!(on("ocean_moon"), ["showhome", "showhome_v3", "showhome_v3_opt"]);
+        // OLD HAVEN is retired for now (DIRECTION_LOG 56): no card, but its id still resolves
+        assert_eq!(on("planet"), ["extraction"]);
+        assert!(r.map("wervik_town").is_some_and(|m| m.retired), "Old Haven is retired, not gone");
+        // MODEL ROW and the Showhome v3 copy retired too (DIRECTION_LOG 56)
+        assert_eq!(on("ocean_moon"), ["showhome_v3", "harbour_yard"]);
+        for gone in ["showhome", "showhome_v3_opt"] {
+            assert!(r.map(gone).is_some_and(|m| m.retired) && !r.has_card(gone), "{gone} is retired");
+        }
         // the gun range is the fjord range on the ice moon (DIRECTION_LOG 36); The Yard left the range moon
         assert_eq!(on("ice_moon"), ["fjord_range"]);
         assert!(on("range_moon").is_empty());

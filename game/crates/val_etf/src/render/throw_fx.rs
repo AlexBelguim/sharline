@@ -57,7 +57,7 @@ use bevy::shader::ShaderRef;
 use lightyear::prelude::Controlled;
 use serde::Deserialize;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
-use vetf_net::PlayerId;
+use vetf_net::{PlayerId, Vitals};
 use vetf_sim::gas::{Cell as GasCell, cell_centre};
 use vetf_sim::item_visuals::ItemVisuals;
 use vetf_sim::level::Team;
@@ -74,7 +74,17 @@ impl Plugin for ThrowFxPlugin {
             .add_systems(Startup, setup_assets)
             .add_systems(
                 Update,
-                (sync_clouds, sync_fires, sync_grenades, sync_held_grenade, sync_blasts, sync_emps, sync_gases)
+                (
+                    sync_clouds,
+                    sync_fires,
+                    sync_grenades,
+                    sync_held_grenade,
+                    sync_blasts,
+                    sync_emps,
+                    sync_robot_static,
+                    sync_hand_static,
+                    sync_gases,
+                )
                     .after(crate::throwables::ThrowViewSystems)
                     .run_if(in_state(AppState::InGame)),
             );
@@ -103,32 +113,71 @@ pub struct ThrowFxData {
     pub gas: GasLook,
 }
 
-/// The EMP's pulse (`throwable_fx.ron` `emp`): a shell expanding to the stun's reach (`throwables.ron` `emp.radius_m`)
-/// over `expand_s` and fading out by `life_s`; lightning arcs flickering out from the blast; sparks thrown outward.
+/// The EMP's pulse (`throwable_fx.ron` `emp`): a cel-banded shell shooting out to the stun's reach (`throwables.ron`
+/// `emp.radius_m`), a hard white-blue flash and a point light, a shock ring on the ground running out to the reach,
+/// lightning arcs re-striking from the blast, sparks thrown outward, and zaps lingering on the ground after it. The
+/// static on a stunned robot is [`StaticLook`].
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct EmpLook {
+    /// The shell grows to the reach over `expand_s` and fades by `shell_s`: its colour and glow, its rim's cel steps,
+    /// its front band's brightness and how many field lines run up it.
     pub expand_s: f32,
-    pub life_s: f32,
-    /// The shell's colour and glow; the arcs' (hotter) colour and glow.
+    pub shell_s: f32,
     pub shell_tint: (f32, f32, f32),
     pub shell_glow: f32,
+    pub shell_bands: f32,
+    pub shell_front: f32,
+    pub shell_lines: f32,
+    /// How dark the ink line on its silhouette is (0 none).
+    pub shell_ink: f32,
+    /// The flash: a star this big across at its peak, gone after `flash_s`; and a point light (no shadows) of this
+    /// colour and lumens, over this range, gone after `light_s`.
+    pub flash_s: f32,
+    pub flash_size_m: f32,
+    pub flash_tint: (f32, f32, f32),
+    pub flash_glow: f32,
+    pub light_color: (f32, f32, f32),
+    pub light_lumens: f32,
+    pub light_range_m: f32,
+    pub light_s: f32,
+    /// The shock ring on the ground: its front reaches the reach after `ring_s`, then it fades over `ring_fade_s`;
+    /// a band this wide, in this colour and glow; the ground is looked for within `ring_drop_m` under the blast and
+    /// the ring drawn `ring_lift_m` over it.
+    pub ring_s: f32,
+    pub ring_fade_s: f32,
+    pub ring_width_m: f32,
+    pub ring_tint: (f32, f32, f32),
+    pub ring_glow: f32,
+    pub ring_drop_m: f32,
+    pub ring_lift_m: f32,
+    /// How dark the ink line just ahead of its front is (0 none).
+    pub ring_ink: f32,
+    /// The arcs' (hotter) colour and glow; arcs per VIDEO preset and their width (m); how often each strikes anew
+    /// (Hz) and how long they strike (s).
     pub arc_tint: (f32, f32, f32),
     pub arc_glow: f32,
-    /// Arcs per VIDEO preset and their width (m); sparks per preset, their speed (m/s), size (m), gravity, life (s)
-    /// and glow.
     pub arcs: [usize; 4],
     pub arc_width_m: f32,
+    pub arc_strike_hz: f32,
+    pub arc_s: f32,
+    /// Sparks per preset, their speed (m/s), size (m), gravity, life (s) and glow.
     pub sparks: [usize; 4],
     pub spark_speed: f32,
     pub spark_size: f32,
     pub spark_gravity: f32,
     pub spark_life_s: f32,
     pub spark_glow: f32,
-    /// The flash: a point light (no shadows) of this colour and lumens, over this range, gone after `light_s`.
-    pub light_color: (f32, f32, f32),
-    pub light_lumens: f32,
-    pub light_range_m: f32,
-    pub light_s: f32,
+    /// The zaps lingering on the ground in the reach: per preset, their length and width (m), how often each strikes
+    /// anew (Hz), the share of strikes that light, and when the last is gone (s).
+    pub zaps: [usize; 4],
+    pub zap_len_m: f32,
+    pub zap_width_m: f32,
+    pub zap_hz: f32,
+    pub zap_duty: f32,
+    pub zap_s: f32,
+    /// The static on a stunned robot.
+    #[serde(rename = "static")]
+    pub robot: StaticLook,
 }
 
 impl EmpLook {
@@ -137,15 +186,103 @@ impl EmpLook {
         ease_out(age_s / self.expand_s.max(1e-3))
     }
 
-    /// Its fade (1 bright .. 0 gone).
+    /// The shell's fade (1 bright .. 0 gone).
     pub fn alpha(&self, age_s: f32) -> f32 {
-        (1.0 - age_s / self.life_s.max(1e-3)).clamp(0.0, 1.0).powf(1.5)
+        (1.0 - age_s / self.shell_s.max(1e-3)).clamp(0.0, 1.0).powf(1.5)
     }
 
     /// The flash's lumens.
     pub fn light(&self, age_s: f32) -> f32 {
         let k = (1.0 - age_s / self.light_s.max(1e-3)).clamp(0.0, 1.0);
         self.light_lumens * k * k
+    }
+
+    /// The flash star: its size (m) and brightness (its glow at the peak) `age_s` after the blast. It pops to full
+    /// size in the first fifth of `flash_s` and shrinks and dims away over the rest.
+    pub fn flash(&self, age_s: f32) -> (f32, f32) {
+        let s = self.flash_s.max(1e-3);
+        if age_s >= s {
+            return (0.0, 0.0);
+        }
+        let k = age_s / s;
+        let size = if k < 0.2 { 0.6 + 2.0 * k } else { 1.0 - 0.5 * (k - 0.2) / 0.8 };
+        let bright = if k < 0.2 { 1.0 } else { (1.0 - (k - 0.2) / 0.8).powi(2) };
+        (self.flash_size_m * size, self.flash_glow * bright)
+    }
+
+    /// The shock ring: its front's distance from the blast (m, of `reach`) and its brightness (0..1).
+    pub fn ring(&self, reach: f32, age_s: f32) -> (f32, f32) {
+        let r = reach * ease_out(age_s / self.ring_s.max(1e-3));
+        let fade = 1.0 - ((age_s - self.ring_s) / self.ring_fade_s.max(1e-3)).clamp(0.0, 1.0);
+        (r, fade * fade)
+    }
+
+    /// The arcs' brightness (0..1): full at first, gone by `arc_s`.
+    pub fn arc_alpha(&self, age_s: f32) -> f32 {
+        (1.0 - age_s / self.arc_s.max(1e-3)).clamp(0.0, 1.0).sqrt()
+    }
+
+    /// The zaps' brightness (0..1): they hold, then fade over the last half of `zap_s`.
+    pub fn zap_alpha(&self, age_s: f32) -> f32 {
+        let half = self.zap_s * 0.5;
+        (1.0 - (age_s - half) / half.max(1e-3)).clamp(0.0, 1.0)
+    }
+
+    /// The pulse's look is over by then (s).
+    pub fn life_s(&self) -> f32 {
+        [self.shell_s, self.flash_s, self.light_s, self.ring_s + self.ring_fade_s, self.arc_s, self.spark_life_s, self.zap_s]
+            .into_iter()
+            .fold(0.0, f32::max)
+    }
+}
+
+/// The static crawling over a stunned robot and its gear (`throwable_fx.ron` `emp.static`), and over our own gun in
+/// first person (`hand_*`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct StaticLook {
+    /// Arcs and sparks per VIDEO preset.
+    pub arcs: [usize; 4],
+    pub sparks: [usize; 4],
+    /// The body: a cylinder this round and tall from the feet; this share of the arcs around the gun hand (player
+    /// space).
+    pub radius_m: f32,
+    pub height_m: f32,
+    pub gear_share: f32,
+    pub gear_at: (f32, f32, f32),
+    /// An arc's length and width (m); each jumps to a new place this often (Hz), and this share of jumps light.
+    pub arc_len_m: f32,
+    pub arc_width_m: f32,
+    pub strike_hz: f32,
+    pub duty: f32,
+    /// The sparks' speed (m/s), size (m) and gravity.
+    pub spark_speed: f32,
+    pub spark_size: f32,
+    pub spark_gravity: f32,
+    /// The arcs' colour and glow, the sparks' glow.
+    pub tint: (f32, f32, f32),
+    pub glow: f32,
+    pub spark_glow: f32,
+    /// A weak stun crackles at least this much (0..1); it fades out over the stun's last `fade_s`.
+    pub min_alpha: f32,
+    pub fade_s: f32,
+    /// On our own gun: so many arcs and sparks within `hand_spread_m` of `hand_center` (view space, `hand_depth_m`
+    /// ahead), at `hand_scale` of the body's sizes and speeds.
+    pub hand_arcs: usize,
+    pub hand_sparks: usize,
+    pub hand_center: (f32, f32),
+    pub hand_depth_m: f32,
+    pub hand_spread_m: f32,
+    pub hand_scale: f32,
+}
+
+impl StaticLook {
+    /// How bright the static is (0..1) on a robot stunned at `power` with `left_s` of it to go: as strong as the
+    /// stun but at least `min_alpha`, fading out over the last `fade_s`; none without a stun.
+    pub fn alpha(&self, power: f32, left_s: f32) -> f32 {
+        if left_s <= 0.0 || power <= 0.0 {
+            return 0.0;
+        }
+        power.clamp(self.min_alpha, 1.0) * (left_s / self.fade_s.max(1e-3)).min(1.0)
     }
 }
 
@@ -1141,7 +1278,8 @@ fn scene_light(
     ambient: Option<&GlobalAmbientLight>,
     exposure: f32,
 ) -> SceneLight {
-    let sun = suns.iter().next();
+    // the brightest light is the sun (a map's lighting may add weak fill lights: `lighting.rs`)
+    let sun = suns.iter().max_by(|a, b| a.0.illuminance.total_cmp(&b.0.illuminance));
     SceneLight {
         to_sun: sun.map(|(_, t)| t.back().as_vec3()),
         sun: sun.map_or(Vec3::ZERO, |(l, _)| {
@@ -1816,21 +1954,82 @@ fn sync_blasts(
 
 // ---------------------------------------------------------------------------------------------- the EMP and the gas
 
-/// An EMP pulse's uniform `age_s` after the blast: its shell grows to `radius_m` (the stun's reach) and fades.
+/// The EMP lane's card kinds (COLOR b; the shader's EMP branch reads them).
+pub mod emp_kind {
+    /// A spark thrown out from the blast (NORMAL unused; POSITION its unit direction).
+    pub const SPARK: f32 = 0.0;
+    /// A lightning arc from the blast out (POSITION its end, a share of the reach).
+    pub const ARC: f32 = 1.0;
+    /// The dome (the unit sphere).
+    pub const SHELL: f32 = 4.0;
+    /// The flash star at the blast.
+    pub const FLASH: f32 = 5.0;
+    /// The shock ring on the ground (POSITION the ground under the blast, metres).
+    pub const RING: f32 = 6.0;
+    /// A short arc crawling from POSITION (metres) along a new direction NORMAL-length long at every strike, jumping
+    /// within COLOR r metres of its place (and round the body's axis by COLOR g of the hop).
+    pub const CRAWL: f32 = 7.0;
+    /// A spark popping off POSITION at NORMAL-length metres a second, again and again, jumping like a crawl.
+    pub const POP: f32 = 8.0;
+}
+
+/// An EMP pulse's uniform `age_s` after the blast, for a stun reaching `radius_m`. Lanes (throwables.wgsl, EMP):
+/// state (2, the shell's growth, its alpha, age), motion (reach, arc width, spark speed, spark size), shape (spark
+/// gravity, spark life, spark glow, the arcs' alpha), tint the shell, tint2 the arcs, sun_dir the flash (rgb, its
+/// brightness), sun the ring (rgb, its brightness), ambient (the ring's radius, its width, the flash's size, the
+/// shell's cel steps), smoke (crawl strike rate, the arcs' strike rate, crawl width, crawl alpha), smoke2 (the
+/// shell's front, crawl duty, crawl hop, the shell's field lines), tint3 (pop glow, pop size, pop gravity), fade (the
+/// shell's ink, the ring's ink; z stays 0: no soft depth, the ring lies on the ground).
 pub fn emp_uniform(look: &EmpLook, radius_m: f32, age_s: f32) -> FxUniform {
+    let (flash_m, flash) = look.flash(age_s);
+    let (ring_m, ring) = look.ring(radius_m, age_s);
     FxUniform {
         state: Vec4::new(2.0, look.growth(age_s), look.alpha(age_s), age_s),
         motion: Vec4::new(radius_m, look.arc_width_m, look.spark_speed, look.spark_size),
-        shape: Vec4::new(look.spark_gravity, look.spark_life_s, look.spark_glow, 0.0),
+        shape: Vec4::new(look.spark_gravity, look.spark_life_s, look.spark_glow, look.arc_alpha(age_s)),
         tint: rgb(look.shell_tint).extend(look.shell_glow),
         tint2: rgb(look.arc_tint).extend(look.arc_glow),
+        sun_dir: rgb(look.flash_tint).extend(flash),
+        sun: rgb(look.ring_tint).extend(look.ring_glow * ring),
+        ambient: Vec4::new(ring_m, look.ring_width_m, flash_m, look.shell_bands.max(1.0)),
+        smoke: Vec4::new(look.zap_hz, look.arc_strike_hz, look.zap_width_m, look.zap_alpha(age_s)),
+        smoke2: Vec4::new(look.shell_front, look.zap_duty, 0.0, look.shell_lines),
+        tint3: Vec4::new(look.spark_glow, look.spark_size, look.spark_gravity, 0.0),
+        fade: Vec4::new(look.shell_ink, look.ring_ink, 0.0, 0.0),
         ..default()
     }
 }
 
-/// An EMP pulse's arcs and sparks (mesh space: the blast at the origin): each arc a ribbon out along a direction (more
-/// of them upward and across than down), a share of the reach long; each spark a direction it is thrown along.
-pub fn emp_cards(look: &EmpLook, q: usize, seed: u64) -> Cards {
+/// The static on a stunned robot (or, at `scale` of its sizes with no hop round an axis, on our own gun), `alpha`
+/// bright, `t` seconds into its crackle. The EMP lane's crawl and pop lanes (see [`emp_uniform`]).
+pub fn static_uniform(look: &StaticLook, alpha: f32, t: f32, scale: f32) -> FxUniform {
+    let tint = rgb(look.tint).extend(look.glow);
+    FxUniform {
+        state: Vec4::new(2.0, 0.0, 0.0, t),
+        tint,
+        tint2: tint,
+        smoke: Vec4::new(look.strike_hz, 0.0, look.arc_width_m * scale, alpha),
+        smoke2: Vec4::new(0.0, look.duty, TAU, 0.0),
+        tint3: Vec4::new(look.spark_glow, look.spark_size * scale, look.spark_gravity * scale, 0.0),
+        ..default()
+    }
+}
+
+/// The corners of an arc ribbon: across -1..1, along 0 (its start) to 1 (its end).
+const ARC_CORNERS: [Vec2; 4] = [Vec2::new(-1.0, 0.0), Vec2::new(1.0, 0.0), Vec2::new(1.0, 1.0), Vec2::new(-1.0, 1.0)];
+
+/// An EMP pulse's cards (mesh space: the blast at the origin). Arcs: ribbons out along a direction (more of them
+/// upward and across than down), a share of the reach long; sparks: a direction each is thrown along; the flash
+/// star; the shock ring on the ground under the blast (`ground(xz)`: the ground's height over the blast there, or
+/// `None` with nothing under it: no ring); and zaps scattered on the ground within `reach_m`, each with a spark.
+pub fn emp_cards(
+    look: &EmpLook,
+    reach_m: f32,
+    q: usize,
+    seed: u64,
+    ground: impl Fn(Vec2) -> Option<f32>,
+) -> Cards {
+    use emp_kind::*;
     let q = q.min(3);
     let mut rng = SplitMix::from_parts(&[seed, 0x0045_4d50]);
     let mut out = Cards::default();
@@ -1842,12 +2041,77 @@ pub fn emp_cards(look: &EmpLook, q: usize, seed: u64) -> Cards {
     };
     for _ in 0..look.arcs[q] {
         let d = dir(&mut rng, -0.25) * (0.5 + 0.5 * rng.next_f32());
-        let corners = [Vec2::new(-1.0, 0.0), Vec2::new(1.0, 0.0), Vec2::new(1.0, 1.0), Vec2::new(-1.0, 1.0)];
-        out.push(d, Vec3::Y, corners, [0.0, 0.0, 1.0, rng.next_f32()]);
+        out.push(d, Vec3::Y, ARC_CORNERS, [0.0, 0.0, ARC, rng.next_f32()]);
     }
     for _ in 0..look.sparks[q] {
         let d = dir(&mut rng, -0.1);
-        out.push(d, Vec3::Y, square(0.5), [0.0, 0.0, 0.0, rng.next_f32()]);
+        out.push(d, Vec3::Y, square(0.5), [0.0, 0.0, SPARK, rng.next_f32()]);
+    }
+    out.push(Vec3::ZERO, Vec3::Y, square(1.0), [0.0, 0.0, FLASH, rng.next_f32()]);
+    if let Some(dy) = ground(Vec2::ZERO) {
+        out.push(Vec3::Y * (dy + look.ring_lift_m), Vec3::Y, square(1.0), [0.0, 0.0, RING, rng.next_f32()]);
+    }
+    for _ in 0..look.zaps[q] {
+        let r = reach_m * 0.9 * rng.next_f32().sqrt();
+        let a = rng.next_f32() * TAU;
+        let (phase, pop_phase) = (rng.next_f32(), rng.next_f32());
+        let xz = Vec2::new(r * a.cos(), r * a.sin());
+        let Some(dy) = ground(xz) else { continue };
+        let p = Vec3::new(xz.x, dy + look.ring_lift_m, xz.y);
+        let hop = look.zap_len_m * 0.5;
+        out.push(p, Vec3::Y * look.zap_len_m, ARC_CORNERS, [hop, 0.0, CRAWL, phase]);
+        out.push(p, Vec3::Y * look.spark_speed * 0.3, square(0.5), [hop, 0.0, POP, pop_phase]);
+    }
+    out
+}
+
+/// The static on a stunned robot (player space, the feet at the origin): arcs crawling over its body (a cylinder,
+/// hopping round it) and `gear_share` of them around the gun hand (staying there), and sparks popping off the body.
+pub fn static_cards(look: &StaticLook, q: usize, seed: u64) -> Cards {
+    use emp_kind::*;
+    let q = q.min(3);
+    let mut rng = SplitMix::from_parts(&[seed, 0x0053_5443]);
+    let mut out = Cards::default();
+    let n = look.arcs[q];
+    let on_body = |rng: &mut SplitMix| {
+        let a = rng.next_f32() * TAU;
+        let y = look.height_m * (0.08 + 0.9 * rng.next_f32());
+        Vec3::new(look.radius_m * a.cos(), y, look.radius_m * a.sin())
+    };
+    for i in 0..n {
+        let gear = (i as f32 + 0.5) / n.max(1) as f32 <= look.gear_share;
+        let (p, color) = if gear {
+            let (x, y, z) = look.gear_at;
+            (Vec3::new(x, y, z), [look.arc_len_m * 0.5, 0.0, CRAWL, rng.next_f32()])
+        } else {
+            (on_body(&mut rng), [look.height_m * 0.2, 1.0, CRAWL, rng.next_f32()])
+        };
+        out.push(p, Vec3::Y * look.arc_len_m, ARC_CORNERS, color);
+    }
+    for _ in 0..look.sparks[q] {
+        let p = on_body(&mut rng);
+        out.push(p, Vec3::Y * look.spark_speed, square(0.5), [look.height_m * 0.2, 1.0, POP, rng.next_f32()]);
+    }
+    out
+}
+
+/// The static on our own gun (view space around the hand: the mesh sits at `hand_center`, `hand_depth_m` ahead):
+/// `hand_arcs` arcs and `hand_sparks` sparks within `hand_spread_m`, at `hand_scale` of the body's sizes.
+pub fn hand_static_cards(look: &StaticLook, seed: u64) -> Cards {
+    use emp_kind::*;
+    let mut rng = SplitMix::from_parts(&[seed, 0x0048_414e]);
+    let mut out = Cards::default();
+    let s = look.hand_spread_m;
+    let near = |rng: &mut SplitMix| {
+        Vec3::new((rng.next_f32() - 0.5) * s, (rng.next_f32() - 0.5) * s, (rng.next_f32() - 0.5) * s * 0.5)
+    };
+    for _ in 0..look.hand_arcs {
+        let p = near(&mut rng);
+        out.push(p, Vec3::Y * look.arc_len_m * look.hand_scale, ARC_CORNERS, [s * 0.5, 0.0, CRAWL, rng.next_f32()]);
+    }
+    for _ in 0..look.hand_sparks {
+        let p = near(&mut rng);
+        out.push(p, Vec3::Y * look.spark_speed * look.hand_scale, square(0.5), [s * 0.5, 0.0, POP, rng.next_f32()]);
     }
     out
 }
@@ -1856,7 +2120,7 @@ pub fn emp_cards(look: &EmpLook, q: usize, seed: u64) -> Cards {
 pub fn emp_shell_mesh() -> Mesh {
     let mut m = Sphere::new(1.0).mesh().uv(32, 16);
     let n = m.count_vertices();
-    m.insert_attribute(Mesh::ATTRIBUTE_COLOR, vec![[0.0f32, 0.0, 4.0, 0.0]; n]);
+    m.insert_attribute(Mesh::ATTRIBUTE_COLOR, vec![[0.0f32, 0.0, emp_kind::SHELL, 0.0]; n]);
     m.insert_attribute(Mesh::ATTRIBUTE_UV_1, vec![[0.0f32, 0.0]; n]);
     m
 }
@@ -2019,6 +2283,7 @@ fn sync_emps(
     data: Res<Data>,
     fx: Res<ThrowFxData>,
     view: Res<ThrowView>,
+    level: Option<Res<CurrentLevel>>,
     settings: Option<Res<Settings>>,
     emps: Query<(Entity, &EmpFx)>,
     mut lights: Query<&mut PointLight>,
@@ -2026,13 +2291,14 @@ fn sync_emps(
     mut materials: ResMut<Assets<ThrowFxMaterial>>,
 ) {
     let look = &fx.emp;
+    let life = look.life_s();
     let reach = data.throwables.emp.radius_m;
     for (e, f) in &emps {
-        if !view.emps.iter().any(|v| v.id == f.id && v.age_s < look.life_s) {
+        if !view.emps.iter().any(|v| v.id == f.id && v.age_s < life) {
             commands.entity(e).despawn();
         }
     }
-    for v in view.emps.iter().filter(|v| v.age_s < look.life_s) {
+    for v in view.emps.iter().filter(|v| v.age_s < life) {
         let params = emp_uniform(look, reach, v.age_s);
         match emps.iter().find(|(_, f)| f.id == v.id) {
             Some((_, f)) => {
@@ -2047,7 +2313,10 @@ fn sync_emps(
             }
             None => {
                 let seed = v.id.owner ^ ((v.id.seq as u64) << 48) ^ 0x0e3b;
-                let cards = emp_cards(look, preset_index(settings.as_deref()), seed);
+                // The ring and the zaps lie on the ground under the blast (none over a drop).
+                let ground =
+                    |xz: Vec2| level.as_ref().and_then(|l| ground_under(&l.world, v.at, xz, 1.0, look.ring_drop_m));
+                let cards = emp_cards(look, reach, preset_index(settings.as_deref()), seed, ground);
                 let n = cards.count();
                 let card_mesh = meshes.add(cards.into_mesh(card_indices(0..n)));
                 let shell_mesh = meshes.add(emp_shell_mesh());
@@ -2093,6 +2362,111 @@ fn sync_emps(
                 commands.entity(root).insert(EmpFx { id: v.id, materials: [shell_mat, card_mat], light });
             }
         }
+    }
+}
+
+/// Static crawling over a stunned robot (under its visual root: it follows the body and hides with it).
+#[derive(Component)]
+struct RobotStatic(Handle<ThrowFxMaterial>);
+
+/// Static crawling over our own gun while we are stunned (under the view camera).
+#[derive(Component)]
+struct HandStatic(Handle<ThrowFxMaterial>);
+
+/// One crackle of static: its card mesh, in its own material (it carries the stun's strength).
+fn static_bundle(
+    cards: Cards,
+    params: FxUniform,
+    meshes: &mut Assets<Mesh>,
+    materials: &mut Assets<ThrowFxMaterial>,
+) -> (Handle<ThrowFxMaterial>, impl Bundle) {
+    let n = cards.count();
+    let mesh = meshes.add(cards.into_mesh(card_indices(0..n)));
+    let material =
+        materials.add(ThrowFxMaterial { base: base_material(AlphaMode::Premultiplied), extension: ThrowFxExt { params } });
+    let bundle = (Mesh3d(mesh), MeshMaterial3d(material.clone()), NotShadowCaster, NotShadowReceiver, NoFrustumCulling);
+    (material, bundle)
+}
+
+/// Static on every stunned robot others see (its replicated stun, `Wounds::emp_s` / `emp_power`): on while the stun
+/// lasts, as strong as it, gone when it is over or the robot is down. Our own body is not drawn: we get
+/// [`sync_hand_static`] instead.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+fn sync_robot_static(
+    mut commands: Commands,
+    fx: Res<ThrowFxData>,
+    time: Res<Time>,
+    settings: Option<Res<Settings>>,
+    players: Query<(Entity, &Vitals, Option<&Children>), (With<super::PlayerVisual>, Without<Controlled>)>,
+    statics: Query<&RobotStatic>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ThrowFxMaterial>>,
+) {
+    let look = &fx.emp.robot;
+    let t = time.elapsed_secs();
+    for (e, v, children) in &players {
+        let alpha = if v.health.dead { 0.0 } else { look.alpha(v.wounds.emp_power, v.wounds.emp_s) };
+        let lit = children.into_iter().flatten().copied().find(|c| statics.contains(*c));
+        let params = static_uniform(look, alpha, t, 1.0);
+        match (alpha > 0.0, lit) {
+            (true, Some(c)) => {
+                if let Ok(s) = statics.get(c)
+                    && let Some(mut m) = materials.get_mut(&s.0)
+                {
+                    m.extension.params = params;
+                }
+            }
+            (true, None) => {
+                let cards = static_cards(look, preset_index(settings.as_deref()), e.to_bits());
+                let (material, bundle) = static_bundle(cards, params, &mut meshes, &mut materials);
+                commands.spawn((Name::new("EMP static"), RobotStatic(material), bundle, Transform::default(), ChildOf(e)));
+            }
+            (false, Some(c)) => commands.entity(c).despawn(),
+            _ => {}
+        }
+    }
+}
+
+/// Static on our own gun while we are stunned (first person; our body is not drawn).
+#[allow(clippy::too_many_arguments)]
+fn sync_hand_static(
+    mut commands: Commands,
+    fx: Res<ThrowFxData>,
+    time: Res<Time>,
+    me: Query<&Vitals, With<Controlled>>,
+    camera: Query<Entity, With<ViewCamera>>,
+    own: Query<(Entity, &HandStatic)>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ThrowFxMaterial>>,
+) {
+    let look = &fx.emp.robot;
+    let alpha = me
+        .iter()
+        .next()
+        .filter(|v| !v.health.dead)
+        .map_or(0.0, |v| look.alpha(v.wounds.emp_power, v.wounds.emp_s));
+    let mut params = static_uniform(look, alpha, time.elapsed_secs(), look.hand_scale);
+    // Around the hand, it never hops round an axis.
+    params.smoke2.z = 0.0;
+    match (alpha > 0.0, own.iter().next(), camera.iter().next()) {
+        (true, Some((_, s)), _) => {
+            if let Some(mut m) = materials.get_mut(&s.0) {
+                m.extension.params = params;
+            }
+        }
+        (true, None, Some(cam)) => {
+            let (material, bundle) = static_bundle(hand_static_cards(look, 0x4a4d), params, &mut meshes, &mut materials);
+            let (x, y) = look.hand_center;
+            commands.spawn((
+                Name::new("EMP static (own gun)"),
+                HandStatic(material),
+                bundle,
+                Transform::from_xyz(x, y, -look.hand_depth_m),
+                ChildOf(cam),
+            ));
+        }
+        (false, Some((e, _)), _) => commands.entity(e).despawn(),
+        _ => {}
     }
 }
 
@@ -2597,35 +2971,213 @@ mod tests {
         assert_eq!(u.smoke2, Vec4::new(s.rim_dark, s.self_shadow, s.under_shade, s.edge_noise));
     }
 
-    /// The EMP's pulse (throwables round): its shell grows to the stun's reach (so the look shows how far it got) and
-    /// fades out within the time the view keeps a pulse; its flash dies; the arcs reach out from the blast within the
-    /// reach, the sparks are thrown every way; as many as the preset asks for; the shell mesh carries the shader's
-    /// attributes.
+    /// The EMP's pulse (throwables round, "make the emp vfx good"): its shell grows to the stun's reach (so the look
+    /// shows how far it got) and fades; the shock ring's front runs out to the same reach and fades; the flash pops
+    /// and is gone; all of it, the lingering zaps too, over within the time the view keeps a pulse. The cards: the
+    /// arcs reach out from the blast within the reach, the sparks are thrown every way, as many as the preset asks
+    /// for; one flash; a ring on the ground when there is ground under the blast and none over a drop; the zaps lie
+    /// on the ground within the reach. The shell mesh carries the shader's attributes.
     #[test]
     fn the_emp_pulse_grows_to_its_reach_and_fades() {
         let (fx, g) = data();
         let e = &fx.emp;
-        assert!(e.life_s < crate::throwables::EMP_KEEP_S, "the view keeps a pulse long enough");
+        let reach = g.throwables.emp.radius_m;
+        assert!(e.life_s() < crate::throwables::EMP_KEEP_S, "the view keeps a pulse long enough");
         assert_eq!(e.growth(0.0), 0.0);
         assert_eq!(e.growth(e.expand_s), 1.0);
         assert_eq!(e.alpha(0.0), 1.0);
-        assert_eq!(e.alpha(e.life_s), 0.0);
+        assert_eq!(e.alpha(e.shell_s), 0.0);
         assert_eq!(e.light(e.light_s), 0.0);
-        let u = emp_uniform(e, g.throwables.emp.radius_m, 0.1);
-        assert_eq!((u.state.x, u.motion.x), (2.0, g.throwables.emp.radius_m), "the EMP lanes, the stun's reach");
+        // The ring: out to the reach exactly, bright at first, gone once faded.
+        assert_eq!(e.ring(reach, 0.0), (0.0, 1.0));
+        assert!((e.ring(reach, e.ring_s).0 - reach).abs() < 1e-4 && e.ring(reach, e.ring_s).1 == 1.0);
+        assert!((e.ring(reach, 5.0).0 - reach).abs() < 1e-4, "never past the reach");
+        assert!(e.ring(reach, e.ring_s + e.ring_fade_s).1 < 1e-6, "faded out");
+        // The flash: full size and brightness at its peak, gone after flash_s; short (under a quarter second).
+        let (size, bright) = e.flash(e.flash_s * 0.2);
+        assert!((size - e.flash_size_m).abs() < 1e-4 && (bright - e.flash_glow).abs() < 1e-4);
+        assert_eq!(e.flash(e.flash_s), (0.0, 0.0));
+        assert!(e.flash_s < 0.25);
+        assert_eq!(e.arc_alpha(0.0), 1.0);
+        assert_eq!(e.arc_alpha(e.arc_s), 0.0);
+        assert_eq!(e.zap_alpha(0.0), 1.0);
+        assert_eq!(e.zap_alpha(e.zap_s), 0.0);
+        let u = emp_uniform(e, reach, 0.1);
+        assert_eq!((u.state.x, u.motion.x), (2.0, reach), "the EMP lanes, the stun's reach");
+        assert_eq!(u.fade.z, 0.0, "no soft depth: the ring lies on the ground");
+        let kind = |c: &Cards, i: usize| c.colors[i * 4][2];
+        let count = |c: &Cards, k: f32| (0..c.count()).filter(|i| kind(c, *i) == k).count();
+        let flat = |_: Vec2| Some(-0.05);
         for q in 0..4 {
-            let c = emp_cards(e, q, 9);
-            assert_eq!(c.count(), e.arcs[q] + e.sparks[q]);
+            let c = emp_cards(e, reach, q, 9, flat);
+            assert_eq!(count(&c, emp_kind::ARC), e.arcs[q]);
+            assert_eq!(count(&c, emp_kind::SPARK), e.sparks[q]);
+            assert_eq!(count(&c, emp_kind::FLASH), 1);
+            assert_eq!(count(&c, emp_kind::RING), 1);
+            assert_eq!(count(&c, emp_kind::CRAWL), e.zaps[q]);
+            assert_eq!(count(&c, emp_kind::POP), e.zaps[q]);
             for (i, p) in c.centres.iter().enumerate() {
-                assert!(p.length() <= 1.0 + 1e-4, "{p}");
-                if c.colors[i * 4][2] == 1.0 {
+                let k = kind(&c, i);
+                if k == emp_kind::ARC || k == emp_kind::SPARK {
+                    assert!(p.length() <= 1.0 + 1e-4, "{p}");
+                }
+                if k == emp_kind::ARC {
                     assert!(p.length() >= 0.5 - 1e-4, "an arc reaches out: {p}");
                     assert_eq!((c.uv0[i * 4][1], c.uv0[i * 4 + 2][1]), (0.0, 1.0), "from the blast out");
                 }
+                if k == emp_kind::RING || k == emp_kind::CRAWL {
+                    assert!((p.y - (-0.05 + e.ring_lift_m)).abs() < 1e-5, "on the ground: {p}");
+                    assert!(p.xz().length() <= reach, "within the reach: {p}");
+                }
             }
         }
+        let over_a_drop = emp_cards(e, reach, 2, 9, |_| None);
+        assert_eq!(count(&over_a_drop, emp_kind::RING) + count(&over_a_drop, emp_kind::CRAWL), 0, "no ground");
         let shell = emp_shell_mesh();
         assert!(shell.attribute(Mesh::ATTRIBUTE_COLOR).is_some() && shell.attribute(Mesh::ATTRIBUTE_UV_1).is_some());
+    }
+
+    /// The static on a stunned robot: none without a stun, as strong as the stun (at least `min_alpha`), fading out
+    /// over its last `fade_s`. Its arcs lie on the body (within its cylinder, from the feet up to its height) or
+    /// around the gun hand (the gear share), its sparks on the body, as many as the preset asks for; our own gun's
+    /// static stays within its spread of the hand. Deterministic.
+    #[test]
+    fn the_static_crawls_over_a_stunned_robot_and_its_gear() {
+        let (fx, _) = data();
+        let s = &fx.emp.robot;
+        assert_eq!(s.alpha(1.0, 0.0), 0.0);
+        assert_eq!(s.alpha(0.0, 3.0), 0.0);
+        assert_eq!(s.alpha(1.0, 3.0), 1.0);
+        assert_eq!(s.alpha(0.1, 3.0), s.min_alpha, "a weak stun still crackles");
+        assert!((s.alpha(1.0, s.fade_s * 0.5) - 0.5).abs() < 1e-5, "fading out");
+        let (gx, gy, gz) = s.gear_at;
+        let gear = Vec3::new(gx, gy, gz);
+        for q in 0..4 {
+            let c = static_cards(s, q, 7);
+            assert_eq!(c.centres, static_cards(s, q, 7).centres, "deterministic");
+            let crawls: Vec<usize> = (0..c.count()).filter(|i| c.colors[i * 4][2] == emp_kind::CRAWL).collect();
+            assert_eq!(crawls.len(), s.arcs[q]);
+            assert_eq!(c.count() - crawls.len(), s.sparks[q]);
+            let mut on_gear = 0;
+            for (i, p) in c.centres.iter().enumerate() {
+                if p.distance(gear) < 1e-5 {
+                    on_gear += 1;
+                    assert_eq!(c.colors[i * 4][1], 0.0, "gear static stays on the gun");
+                } else {
+                    assert!((p.xz().length() - s.radius_m).abs() < 1e-4, "on the body: {p}");
+                    assert!(p.y > 0.0 && p.y <= s.height_m, "{p}");
+                }
+            }
+            assert!(on_gear >= 1 && on_gear < s.arcs[q], "some on the gun, most on the body ({on_gear})");
+        }
+        let h = hand_static_cards(s, 3);
+        assert_eq!(h.count(), s.hand_arcs + s.hand_sparks);
+        assert!(h.centres.iter().all(|p| p.length() <= s.hand_spread_m), "around the hand");
+        let u = static_uniform(s, 0.8, 1.0, s.hand_scale);
+        assert_eq!((u.state.x, u.smoke.w), (2.0, 0.8), "the EMP lane, as strong as the stun");
+        assert!((u.smoke.z - s.arc_width_m * s.hand_scale).abs() < 1e-6, "scaled to the hand");
+    }
+
+    /// throwables.wgsl compiles and validates (naga, as Bevy builds it, with every vertex attribute on): the smoke,
+    /// fire, EMP (its dome, flash, ring, arcs, static) and gas lanes. Bevy's PBR imports are stood in for by stubs
+    /// with the same names and shapes.
+    #[test]
+    fn the_throwables_shader_compiles() {
+        use naga_oil::compose::{
+            ComposableModuleDescriptor, Composer, NagaModuleDescriptor, ShaderDefValue, ShaderLanguage, ShaderType,
+        };
+        let stubs = [
+            (
+                "mesh_functions.wgsl",
+                "#define_import_path bevy_pbr::mesh_functions
+                fn get_world_from_local(instance_index: u32) -> mat4x4<f32> {
+                    return mat4x4<f32>(vec4<f32>(1.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 1.0, 0.0, 0.0),
+                        vec4<f32>(0.0, 0.0, 1.0, 0.0), vec4<f32>(f32(instance_index), 0.0, 0.0, 1.0));
+                }",
+            ),
+            (
+                "mesh_view_bindings.wgsl",
+                "#define_import_path bevy_pbr::mesh_view_bindings
+                struct View { world_from_view: mat4x4<f32>, world_position: vec3<f32> };
+                @group(0) @binding(0) var<uniform> view: View;",
+            ),
+            (
+                "view_transformations.wgsl",
+                "#define_import_path bevy_pbr::view_transformations
+                fn position_world_to_clip(p: vec3<f32>) -> vec4<f32> { return vec4<f32>(p, 1.0); }
+                fn depth_ndc_to_view_z(z: f32) -> f32 { return -z; }",
+            ),
+            (
+                "forward_io.wgsl",
+                "#define_import_path bevy_pbr::forward_io
+                struct Vertex {
+                    @builtin(instance_index) instance_index: u32,
+                    @location(0) position: vec3<f32>,
+                    @location(1) normal: vec3<f32>,
+                    @location(2) uv: vec2<f32>,
+                    @location(3) uv_b: vec2<f32>,
+                    @location(5) color: vec4<f32>,
+                };
+                struct VertexOutput {
+                    @builtin(position) position: vec4<f32>,
+                    @location(0) world_position: vec4<f32>,
+                    @location(1) world_normal: vec3<f32>,
+                    @location(2) uv: vec2<f32>,
+                    @location(3) uv_b: vec2<f32>,
+                    @location(5) color: vec4<f32>,
+                    @location(6) @interpolate(flat) instance_index: u32,
+                };
+                struct FragmentOutput { @location(0) color: vec4<f32> };",
+            ),
+            (
+                "pbr_types.wgsl",
+                "#define_import_path bevy_pbr::pbr_types
+                const STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT: u32 = 256u;
+                struct StandardMaterial { flags: u32 };
+                struct PbrInput { material: StandardMaterial, world_position: vec4<f32>, frag_coord: vec4<f32> };
+                fn pbr_input_new() -> PbrInput {
+                    return PbrInput(StandardMaterial(0u), vec4<f32>(0.0), vec4<f32>(0.0));
+                }",
+            ),
+            (
+                "pbr_functions.wgsl",
+                "#define_import_path bevy_pbr::pbr_functions
+                #import bevy_pbr::pbr_types::PbrInput
+                fn main_pass_post_lighting_processing(pbr_input: PbrInput, c: vec4<f32>) -> vec4<f32> { return c; }",
+            ),
+        ];
+        let mut composer = Composer::default();
+        for (path, source) in stubs {
+            let added = composer.add_composable_module(ComposableModuleDescriptor {
+                source,
+                file_path: path,
+                language: ShaderLanguage::Wgsl,
+                ..Default::default()
+            });
+            if let Err(e) = added {
+                panic!("{path}: {}", e.emit_to_string(&composer));
+            }
+        }
+        let source = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/shaders/throwables.wgsl"))
+            .expect("throwables.wgsl");
+        let defs = ["VERTEX_UVS_A", "VERTEX_UVS_B", "VERTEX_COLORS", "VERTEX_OUTPUT_INSTANCE_INDEX"]
+            .into_iter()
+            .map(|d| (d.to_string(), ShaderDefValue::Bool(true)))
+            .chain([("MATERIAL_BIND_GROUP".to_string(), ShaderDefValue::UInt(2))])
+            .collect();
+        let module = composer
+            .make_naga_module(NagaModuleDescriptor {
+                source: &source,
+                file_path: "shaders/throwables.wgsl",
+                shader_type: ShaderType::Wgsl,
+                shader_defs: defs,
+                ..Default::default()
+            })
+            .unwrap_or_else(|e| panic!("{}", e.emit_to_string(&composer)));
+        let mut v = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all());
+        v.validate(&module).unwrap_or_else(|e| panic!("{e:?}"));
+        assert!(module.entry_points.iter().any(|e| e.name == "vertex"));
+        assert!(module.entry_points.iter().any(|e| e.name == "fragment"));
     }
 
     /// The gas's puffs (throwables round): in a room they fill the cloud with no big gaps, each small enough to stay

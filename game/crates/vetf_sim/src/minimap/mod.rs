@@ -312,14 +312,19 @@ pub enum Profile {
     Extraction,
     /// The battle royale (on any map, the extraction map included: no extracts, its own zoom).
     Br,
+    /// FRONTLINE (DIRECTION_LOG 50): team deathmatch's information, its posts instead of fixed spawn areas, a wider zoom.
+    Frontline,
 }
 
 impl Profile {
-    pub const ALL: [Profile; 5] = [Profile::Tdm, Profile::Ffa, Profile::Range, Profile::Extraction, Profile::Br];
+    pub const ALL: [Profile; 6] =
+        [Profile::Tdm, Profile::Ffa, Profile::Range, Profile::Extraction, Profile::Br, Profile::Frontline];
 
     pub fn of(mode: Mode, map: &str) -> Profile {
-        if mode == Mode::Br {
-            return Profile::Br;
+        match mode {
+            Mode::Br => return Profile::Br,
+            Mode::Frontline => return Profile::Frontline,
+            _ => {}
         }
         if crate::maps::extraction::is_extraction(map) {
             return Profile::Extraction;
@@ -329,6 +334,7 @@ impl Profile {
             Mode::Ffa => Profile::Ffa,
             Mode::Range => Profile::Range,
             Mode::Br => Profile::Br,
+            Mode::Frontline => Profile::Frontline,
         }
     }
 }
@@ -368,6 +374,9 @@ pub struct MinimapRules {
     /// The battle royale: no extracts, no teammates (solo), close gunfire pings.
     #[serde(default = "MinimapRules::default_br")]
     pub br: ProfileRules,
+    /// FRONTLINE: as team deathmatch, but the spawn areas move with the front (the posts show instead).
+    #[serde(default = "MinimapRules::default_frontline")]
+    pub frontline: ProfileRules,
 }
 
 impl Default for MinimapRules {
@@ -397,6 +406,7 @@ impl Default for MinimapRules {
                 ..deathmatch
             },
             br: Self::default_br(),
+            frontline: Self::default_frontline(),
         }
     }
 }
@@ -417,6 +427,21 @@ impl MinimapRules {
         }
     }
 
+    /// FRONTLINE's shipped rules (the same as `rules.ron`).
+    pub fn default_frontline() -> ProfileRules {
+        ProfileRules {
+            minimap: true,
+            host_setting: false,
+            gunfire_pings: true,
+            ping_radius_m: 50.0,
+            ping_s: 2.0,
+            teammates: true,
+            extracts: false,
+            spawn_zones: false,
+            bounty: true,
+        }
+    }
+
     pub fn get(&self, p: Profile) -> &ProfileRules {
         match p {
             Profile::Tdm => &self.tdm,
@@ -424,6 +449,7 @@ impl MinimapRules {
             Profile::Range => &self.range,
             Profile::Extraction => &self.extraction,
             Profile::Br => &self.br,
+            Profile::Frontline => &self.frontline,
         }
     }
 
@@ -576,6 +602,9 @@ pub struct Zoom {
     /// The battle royale (a big map, but fights are close: tighter than the raid's).
     #[serde(default = "Zoom::default_br")]
     pub br: f32,
+    /// FRONTLINE: a long map, its active area two or three sectors wide.
+    #[serde(default = "Zoom::default_frontline")]
+    pub frontline: f32,
 }
 
 impl Zoom {
@@ -586,11 +615,16 @@ impl Zoom {
             Profile::Range => self.range,
             Profile::Extraction => self.extraction,
             Profile::Br => self.br,
+            Profile::Frontline => self.frontline,
         }
     }
 
     fn default_br() -> f32 {
         180.0
+    }
+
+    fn default_frontline() -> f32 {
+        110.0
     }
 }
 

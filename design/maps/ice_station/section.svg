@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="960" viewBox="0 0 2000 960" font-family="Segoe UI, Arial, sans-serif">
+<defs>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+  <rect width="8" height="8" fill="#b9a6e8" fill-opacity="0.55"/><line x1="0" y1="0" x2="0" y2="8" stroke="#6a4fc0" stroke-width="2.4"/></pattern>
+<pattern id="rock" width="14" height="14" patternUnits="userSpaceOnUse">
+  <rect width="14" height="14" fill="#a89cae"/><path d="M0 14 L7 7 L14 14" fill="none" stroke="#8d8095" stroke-width="1.4"/></pattern>
+<pattern id="seaice" width="40" height="40" patternUnits="userSpaceOnUse">
+  <rect width="40" height="40" fill="#d6ecf6"/><path d="M5 12 l10 -3 M24 30 l9 2" stroke="#bcdcec" stroke-width="2"/></pattern>
+<marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10 z" fill="#e2660f"/></marker>
+<marker id="arrR" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10 z" fill="#c0213a"/></marker>
+</defs>
+<rect width="2000" height="960" fill="#ffffff"/>
+<text x="80.0" y="40.0" font-size="28" fill="#1d2433" font-weight="bold" text-anchor="start">RIMEWELL: section south to north along x 485 (through the drill)</text>
+<text x="80.0" y="70.0" font-size="16" fill="#46506a" font-weight="normal" text-anchor="start">Horizontal 2.15 px/m, vertical 7.5 px/m (vertical exaggeration 3.5x). Things off the cut line are drawn lighter and marked 'projected'.</text>
+<rect x="80.0" y="105.0" width="1720.0" height="420.0" fill="#dff1fb"/>
+<polygon points="875.5,825.0 1800.0,825.0 1800.0,540.0 1370.0,540.0 1370.0,705.0 940.0,705.0" fill="#1f4f8a" stroke="#1f4f8a" stroke-width="0" />
+<polygon points="80.0,195.0 133.8,225.0 187.5,315.0 230.5,375.0 273.5,420.0 316.5,555.0 467.0,630.0 617.5,720.0 789.5,795.0 875.5,825.0 80.0,825.0" fill="#a89cae" stroke="#1d2433" stroke-width="1.5" />
+<polygon points="273.5,420.0 316.5,431.2 725.0,435.0 875.5,435.0 983.0,431.2 1337.8,435.0 1370.0,435.0 1370.0,705.0 940.0,705.0 875.5,825.0 789.5,795.0 617.5,720.0 467.0,630.0 316.5,555.0" fill="#cfe7f5" stroke="#1d2433" stroke-width="1.5" />
+<polyline points="273.5,420.0 316.5,431.2 725.0,435.0 875.5,435.0 983.0,431.2 1337.8,435.0 1370.0,435.0" fill="none" stroke="#ffffff" stroke-width="5" />
+<polyline points="273.5,420.0 316.5,431.2 725.0,435.0 875.5,435.0 983.0,431.2 1337.8,435.0 1370.0,435.0" fill="none" stroke="#1d2433" stroke-width="1.2" />
+<polygon points="1370.0,525.0 1800.0,525.0 1800.0,540.0 1370.0,540.0" fill="#d6ecf6" stroke="#1d2433" stroke-width="1.2" />
+<text x="1378.6" y="420.0" font-size="14" fill="#2d4f86" font-weight="bold" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ice cliff 12 m</text>
+<polygon points="1026.0,510.0 1370.0,525.0 1370.0,472.5 1284.0,461.2 1155.0,457.5 1026.0,465.0" fill="#7b5bc7" stroke="#1d2433" stroke-width="1.5" fill-opacity="0.35"/>
+<text x="1198.0" y="492.8" font-size="15" fill="#3c2a86" font-weight="bold" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ICE CAVES: floor z 2, roof z 8-9</text>
+<text x="1378.6" y="502.5" font-size="13" fill="#0f6b3f" font-weight="bold" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">sea cave mouth: X5</text>
+<ellipse cx="1004.5" cy="487.5" rx="16" ry="22" fill="#7b5bc7" fill-opacity="0.5" stroke="#1d2433"/>
+<text x="991.6" y="536.2" font-size="12" fill="#3c2a86" font-weight="normal" text-anchor="end" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">west branch to the crevasses</text>
+<polygon points="789.5,487.5 957.2,487.5 957.2,465.0 789.5,465.0" fill="#9aa3b5" stroke="#1d2433" stroke-width="1" fill-opacity="0.6" stroke-dasharray="4 3"/>
+<text x="873.4" y="453.0" font-size="12" fill="#3a4660" font-weight="normal" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">utilidor (projected) z 5-8</text>
+<polygon points="1017.4,405.0 1038.9,405.0 1038.9,660.0 1017.4,660.0" fill="#2a3550" stroke="#1d2433" stroke-width="1.2" />
+<polygon points="940.0,660.0 1090.5,660.0 1090.5,585.0 1058.2,570.0 983.0,570.0 940.0,592.5" fill="#7b5bc7" stroke="#1d2433" stroke-width="1.5" fill-opacity="0.45"/>
+<polygon points="993.8,660.0 1041.0,660.0 1041.0,705.0 993.8,705.0" fill="#1f4f8a" stroke="#1d2433" stroke-width="1.2" />
+<text x="933.5" y="618.8" font-size="15" fill="#3c2a86" font-weight="bold" text-anchor="end" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">BRINE HALL z -18 (boss arena)</text>
+<circle cx="961.5" cy="641.2" r="9" fill="#c0213a" stroke="#1d2433"/>
+<text x="961.5" y="645.0" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">B</text>
+<text x="1051.8" y="757.5" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="start">the well: open ocean below, a fall here kills</text>
+<polygon points="1020.6,495.0 1035.7,495.0 1035.7,472.5 1020.6,472.5" fill="#d23c9a" stroke="#1d2433" stroke-width="1.2" />
+<text x="1008.8" y="562.5" font-size="13" fill="#a12a77" font-weight="bold" text-anchor="end" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">M2 man-rider lift: z 16 to -18, 54 s cycle</text>
+<polyline points="1099.1,510.0 1137.8,540.0 1099.1,570.0 1137.8,600.0 1099.1,630.0 1090.5,660.0" fill="none" stroke="#6a4fc0" stroke-width="3" stroke-dasharray="6 4" />
+<text x="1146.4" y="592.5" font-size="12" fill="#3c2a86" font-weight="normal" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Corkscrew ramp (projected)</text>
+<polygon points="983.0,435.0 1094.8,435.0 1094.8,405.0 983.0,405.0" fill="#9a8a78" stroke="#1d2433" stroke-width="1.2" />
+<polygon points="929.2,405.0 1051.8,405.0 1051.8,345.0 929.2,345.0" fill="#f0b43a" stroke="#1d2433" stroke-width="1.6" />
+<polygon points="1013.1,405.0 1043.2,405.0 1034.6,165.0 1021.7,165.0" fill="#e8553a" stroke="#1d2433" stroke-width="1.6" fill-opacity="0.85"/>
+<polyline points="1016.1,375.0 1040.2,345.0" fill="none" stroke="#1d2433" stroke-width="1" />
+<polyline points="1017.0,345.0 1039.3,315.0" fill="none" stroke="#1d2433" stroke-width="1" />
+<polyline points="1017.8,315.0 1038.5,285.0" fill="none" stroke="#1d2433" stroke-width="1" />
+<polyline points="1018.7,285.0 1037.6,255.0" fill="none" stroke="#1d2433" stroke-width="1" />
+<polyline points="1019.5,255.0 1036.8,225.0" fill="none" stroke="#1d2433" stroke-width="1" />
+<polyline points="1020.4,225.0 1035.9,195.0" fill="none" stroke="#1d2433" stroke-width="1" />
+<polyline points="1021.3,195.0 1035.0,165.0" fill="none" stroke="#1d2433" stroke-width="1" />
+<polyline points="1006.6,270.0 1049.7,270.0" fill="none" stroke="#1d2433" stroke-width="3" />
+<text x="1051.8" y="266.2" font-size="13" fill="#1d2433" font-weight="bold" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">monkey board z 34 (Z2 start)</text>
+<text x="1051.8" y="161.2" font-size="13" fill="#0f6b3f" font-weight="bold" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">crown z 48: the beam uplink of X3</text>
+<text x="922.8" y="382.5" font-size="13" fill="#1d2433" font-weight="bold" text-anchor="end" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">drill house: floor z 16, roof z 24</text>
+<circle cx="1058.2" cy="412.5" r="12" fill="#ffffff" stroke="#9fb4c8" stroke-width="1.2"/>
+<circle cx="1073.3" cy="396.0" r="16" fill="#ffffff" stroke="#9fb4c8" stroke-width="1.2"/>
+<circle cx="1090.5" cy="379.5" r="20" fill="#ffffff" stroke="#9fb4c8" stroke-width="1.2"/>
+<text x="1103.4" y="322.5" font-size="12" fill="#5b6b80" font-weight="normal" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">brine pit steam (vents block sight)</text>
+<polyline points="1109.8,435.0 1109.8,408.8" fill="none" stroke="#5d6880" stroke-width="2" />
+<polyline points="1122.8,435.0 1122.8,408.8" fill="none" stroke="#5d6880" stroke-width="2" />
+<polygon points="1107.7,408.8 1124.9,408.8 1124.9,382.5 1107.7,382.5" fill="#e8553a" stroke="#1d2433" stroke-width="1.2" fill-opacity="0.55"/>
+<polyline points="1260.3,435.0 1260.3,408.8" fill="none" stroke="#5d6880" stroke-width="2" />
+<polyline points="1273.2,435.0 1273.2,408.8" fill="none" stroke="#5d6880" stroke-width="2" />
+<polygon points="1258.2,408.8 1275.4,408.8 1275.4,382.5 1258.2,382.5" fill="#e8553a" stroke="#1d2433" stroke-width="1.2" fill-opacity="0.55"/>
+<polyline points="1124.9,397.5 1258.2,397.5" fill="none" stroke="#5f6b80" stroke-width="6" stroke-opacity="0.6"/>
+<text x="1191.5" y="367.5" font-size="13" fill="#1d2433" font-weight="bold" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">THE STILTS (projected): floors z 15.5, roofs z 19</text>
+<polygon points="230.5,427.5 284.2,375.0 327.2,300.0 370.2,285.0 413.2,300.0 467.0,375.0 510.0,427.5 510.0,435.0 230.5,435.0" fill="#a89cae" stroke="#6b5f73" stroke-width="1.2" fill-opacity="0.55"/>
+<path d="M350.9 285.0 A19.3 120.0 0 0 1 389.6 285.0 Z" fill="#fbf6ea" fill-opacity="0.8" stroke="#1d2433" stroke-width="1.4"/>
+<text x="370.2" y="142.5" font-size="13" fill="#1d2433" font-weight="bold" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">RADAR DOME (projected from x 585)</text>
+<text x="370.2" y="157.5" font-size="12" fill="#0f6b3f" font-weight="bold" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">floor z 32, top z 48  X4</text>
+<text x="97.2" y="172.5" font-size="13" fill="#4b3f52" font-weight="bold" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">nunatak ridge z 44</text>
+<polyline points="542.2,435.0 542.2,210.0" fill="none" stroke="#5d6880" stroke-width="2.5" />
+<text x="548.7" y="225.0" font-size="12" fill="#3a4660" font-weight="normal" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">met mast 30 m (projected)</text>
+<polygon points="578.8,408.8 587.4,412.5 578.8,416.2" fill="#d22f27"/>
+<polyline points="578.8,435.0 578.8,408.8" fill="none" stroke="#1d2433" stroke-width="1.2" />
+<polygon points="1331.3,408.8 1339.9,412.5 1331.3,416.2" fill="#d22f27"/>
+<polyline points="1331.3,435.0 1331.3,408.8" fill="none" stroke="#1d2433" stroke-width="1.2" />
+<text x="578.8" y="397.5" font-size="12" fill="#a24a08" font-weight="bold" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">traverse road</text>
+<text x="1331.3" y="397.5" font-size="12" fill="#a24a08" font-weight="bold" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">traverse road</text>
+<polygon points="1559.2,555.0 1610.8,555.0 1615.1,457.5 1554.9,457.5" fill="#c8382e" stroke="#1d2433" stroke-width="1.6" fill-opacity="0.85"/>
+<polygon points="1563.5,457.5 1602.2,457.5 1602.2,360.0 1563.5,360.0" fill="#f3efe6" stroke="#1d2433" stroke-width="1.2" fill-opacity="0.85"/>
+<polyline points="1585.0,360.0 1585.0,300.0" fill="none" stroke="#1d2433" stroke-width="2.4" />
+<text x="1585.0" y="288.8" font-size="13" fill="#1d2433" font-weight="bold" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">THE SHIP (projected): deck z 9, bridge z 19, mast z 30</text>
+<text x="1617.2" y="442.5" font-size="12" fill="#0f6b3f" font-weight="bold" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">X2 foremast</text>
+<polyline points="1361.4,375.0 1572.1,450.0" fill="none" stroke="#12907f" stroke-width="2.6" />
+<text x="1456.0" y="386.2" font-size="13" fill="#0c6d60" font-weight="bold" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Z3</text>
+<polygon points="1505.5,525.0 1516.2,498.8 1527.0,525.0" fill="#a9cde0" stroke="#1d2433" stroke-width="1" />
+<polygon points="1703.2,525.0 1714.0,498.8 1724.8,525.0" fill="#a9cde0" stroke="#1d2433" stroke-width="1" />
+<text x="1714.0" y="487.5" font-size="12" fill="#38607c" font-weight="normal" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">pressure ridge</text>
+<text x="1660.2" y="534.0" font-size="12" fill="#38607c" font-weight="normal" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">sea ice 2 m on the ocean</text>
+<rect x="1580.7" y="523.0" width="10.8" height="4" fill="#1fb3d6"/>
+<line x1="80.0" y1="825.0" x2="1800.0" y2="825.0" stroke="#7a86a0" stroke-opacity="0.18"/>
+<text x="72.0" y="829.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="end">z -40</text>
+<line x1="80.0" y1="750.0" x2="1800.0" y2="750.0" stroke="#7a86a0" stroke-opacity="0.18"/>
+<text x="72.0" y="754.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="end">z -30</text>
+<line x1="80.0" y1="675.0" x2="1800.0" y2="675.0" stroke="#7a86a0" stroke-opacity="0.18"/>
+<text x="72.0" y="679.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="end">z -20</text>
+<line x1="80.0" y1="600.0" x2="1800.0" y2="600.0" stroke="#7a86a0" stroke-opacity="0.18"/>
+<text x="72.0" y="604.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="end">z -10</text>
+<line x1="80.0" y1="525.0" x2="1800.0" y2="525.0" stroke="#7a86a0" stroke-opacity="0.18"/>
+<text x="72.0" y="529.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="end">z 0</text>
+<line x1="80.0" y1="450.0" x2="1800.0" y2="450.0" stroke="#7a86a0" stroke-opacity="0.18"/>
+<text x="72.0" y="454.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="end">z 10</text>
+<line x1="80.0" y1="375.0" x2="1800.0" y2="375.0" stroke="#7a86a0" stroke-opacity="0.18"/>
+<text x="72.0" y="379.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="end">z 20</text>
+<line x1="80.0" y1="300.0" x2="1800.0" y2="300.0" stroke="#7a86a0" stroke-opacity="0.18"/>
+<text x="72.0" y="304.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="end">z 30</text>
+<line x1="80.0" y1="225.0" x2="1800.0" y2="225.0" stroke="#7a86a0" stroke-opacity="0.18"/>
+<text x="72.0" y="229.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="end">z 40</text>
+<line x1="80.0" y1="150.0" x2="1800.0" y2="150.0" stroke="#7a86a0" stroke-opacity="0.18"/>
+<text x="72.0" y="154.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="end">z 50</text>
+<line x1="80.0" y1="75.0" x2="1800.0" y2="75.0" stroke="#7a86a0" stroke-opacity="0.18"/>
+<text x="72.0" y="79.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="end">z 60</text>
+<text x="80.0" y="845.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="middle">y 0</text>
+<text x="295.0" y="845.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="middle">y 100</text>
+<text x="510.0" y="845.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="middle">y 200</text>
+<text x="725.0" y="845.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="middle">y 300</text>
+<text x="940.0" y="845.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="middle">y 400</text>
+<text x="1155.0" y="845.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="middle">y 500</text>
+<text x="1370.0" y="845.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="middle">y 600</text>
+<text x="1585.0" y="845.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="middle">y 700</text>
+<text x="1800.0" y="845.0" font-size="12" fill="#7a86a0" font-weight="normal" text-anchor="middle">y 800</text>
+<text x="80.0" y="871.0" font-size="15" fill="#1d2433" font-weight="bold" text-anchor="start">SOUTH (ridge)</text>
+<text x="1800.0" y="871.0" font-size="15" fill="#1d2433" font-weight="bold" text-anchor="end">NORTH (sea ice)</text>
+<rect x="80.0" y="896.0" width="24" height="16" fill="#dff1fb" stroke="#1d2433"/>
+<text x="112.0" y="909.0" font-size="14" fill="#1d2433" font-weight="normal" text-anchor="start">sky</text>
+<rect x="370.0" y="896.0" width="24" height="16" fill="#cfe7f5" stroke="#1d2433"/>
+<text x="402.0" y="909.0" font-size="14" fill="#1d2433" font-weight="normal" text-anchor="start">shelf ice</text>
+<rect x="660.0" y="896.0" width="24" height="16" fill="#a89cae" stroke="#1d2433"/>
+<text x="692.0" y="909.0" font-size="14" fill="#1d2433" font-weight="normal" text-anchor="start">bedrock / ridge</text>
+<rect x="950.0" y="896.0" width="24" height="16" fill="#7b5bc7" stroke="#1d2433"/>
+<text x="982.0" y="909.0" font-size="14" fill="#1d2433" font-weight="normal" text-anchor="start">caves and halls</text>
+<rect x="1240.0" y="896.0" width="24" height="16" fill="#1f4f8a" stroke="#1d2433"/>
+<text x="1272.0" y="909.0" font-size="14" fill="#1d2433" font-weight="normal" text-anchor="start">ocean under the ice</text>
+<rect x="1530.0" y="896.0" width="24" height="16" fill="#e8553a" stroke="#1d2433"/>
+<text x="1562.0" y="909.0" font-size="14" fill="#1d2433" font-weight="normal" text-anchor="start">station structures</text>
+</svg>

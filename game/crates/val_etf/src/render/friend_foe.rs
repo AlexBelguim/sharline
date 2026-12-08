@@ -159,7 +159,8 @@ pub fn sight_points(feet: Vec3, stance: Stance, heights: &[f32]) -> Vec<Vec3> {
 
 // ---------------------------------------------------------------------------------------------- the glow
 
-/// Every player body's material: a StandardMaterial with the ally rim (strength 0 for everyone but teammates).
+/// Every player body's material: a StandardMaterial with the ally rim (strength 0 for everyone but teammates) and the
+/// cel bands of the frames' flat look (`frame_look`).
 pub type BodyMaterial = ExtendedMaterial<StandardMaterial, AllyRim>;
 
 /// The shader's `Rim` uniform (see ally_rim.wgsl).
@@ -191,6 +192,9 @@ impl RimUniform {
 pub struct AllyRim {
     #[uniform(100)]
     pub rim: RimUniform,
+    /// The cel bands of the frames' flat look (`frame_look`; strength 0 = plain lighting, the ORIGINAL style).
+    #[uniform(101)]
+    pub cel: crate::harbour::CelUniform,
 }
 
 impl MaterialExtension for AllyRim {
@@ -666,6 +670,7 @@ mod tests {
         let shader = crate::config::assets_root().join(SHADER);
         let wgsl = std::fs::read_to_string(&shader).unwrap_or_else(|e| panic!("{}: {e}", shader.display()));
         assert!(wgsl.contains("@binding(100) var<uniform> rim: Rim"), "the shader reads the uniform at 100");
+        assert!(wgsl.contains("@binding(101) var<uniform> cel: Cel"), "the shader reads the cel bands at 101");
     }
 
     /// Markers fade with distance: full close by, the data's floor far away, gone past the hide distance.

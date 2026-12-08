@@ -1,0 +1,98 @@
+{
+  "LANTERN_SOCKET_Optic": {
+    "location": [
+      0.0,
+      -0.0665,
+      0.1065
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "LANTERN_SOCKET_Stock": {
+    "location": [
+      0.0,
+      0.062,
+      0.054
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "LANTERN_SOCKET_Mag": {
+    "location": [
+      0.0,
+      -0.094,
+      -0.016
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "LANTERN_SOCKET_Under": {
+    "location": [
+      0.0,
+      -0.3825,
+      -0.0035
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "LANTERN_SOCKET_Side_R": {
+    "location": [
+      -0.0315,
+      -0.467,
+      0.023
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "LANTERN_SOCKET_Side_L": {
+    "location": [
+      0.0315,
+      -0.467,
+      0.023
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "LANTERN_SOCKET_Muzzle": {
+    "location": [
+      0.0,
+      -0.66,
+      0.058
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "LANTERN_SOCKET_LeftHand": {
+    "location": [
+      0.0,
+      -0.3825,
+      -0.0035
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  }
+}

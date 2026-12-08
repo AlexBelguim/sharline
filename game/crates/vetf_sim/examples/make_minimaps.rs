@@ -34,13 +34,14 @@ const GENERATOR: &str = "cd game && cargo run -p vetf_sim --example make_minimap
 const MAX_PX: u32 = 4096;
 
 /// Every map the host can pick (`val_etf` `menu/host.rs` `MAPS`), with its pixels per metre and border.
-const MAPS: [(&str, f32, f32); 6] = [
+const MAPS: [(&str, f32, f32); 7] = [
     ("showhome", 6.0, 8.0),
     ("showhome_v3", 6.0, 24.0),
     ("showhome_full", 4.0, 20.0),
     ("extraction", 1.5, 40.0),
     ("range", 4.0, 10.0),
     ("fjord_range", 3.0, 10.0),
+    ("harbour_yard", 6.0, 10.0),
 ];
 
 fn main() -> ExitCode {

@@ -17,6 +17,7 @@ impl Plugin for SharedPlugin {
             .add_observer(mark_controlled)
             .add_systems(Update, sync_variant_data)
             .add_systems(FixedUpdate, simulate_predicted.in_set(SimSystems::Simulate))
+            .add_systems(FixedUpdate, pose_scripted_movers.before(SimSystems::Simulate))
             .configure_sets(FixedUpdate, (SimSystems::Simulate, SimSystems::Resolve).chain());
     }
 }
@@ -61,6 +62,14 @@ pub fn sync_variant_data(matches: Query<&vetf_net::MatchState>, mut data: ResMut
         info!("variant {}: movement data follows", want.label());
         data.0 = std::sync::Arc::new(data.0.with_variant(want));
     }
+}
+
+/// Poses the map's scripted movers (Harbour Yard's crane) for this tick before anyone moves, on the host and on
+/// every client, replays included: they are a pure function of the tick, so everyone collides with the same thing.
+fn pose_scripted_movers(level: Option<Res<CurrentLevel>>, timeline: Option<Res<LocalTimeline>>, time: Res<Time<Fixed>>) {
+    let (Some(level), Some(timeline)) = (level, timeline) else { return };
+    let hz = (1.0 / time.timestep().as_secs_f32().max(1e-4)).round();
+    level.pose_scripted(timeline.tick().0, hz);
 }
 
 /// The local player's entity gets the input marker, so lightyear sends its inputs.

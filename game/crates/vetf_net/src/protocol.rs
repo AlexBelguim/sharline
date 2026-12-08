@@ -21,7 +21,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 42;
+pub const PROTOCOL_VERSION: u64 = 44;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -85,8 +85,8 @@ pub struct PlayerWeapon(pub WeaponState);
 #[derive(Component, Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 pub struct PlayerItems(pub ItemState);
 
-/// Gun, ammo, attachments and halo for the current life. On the wire without the halo ([`PublicLoadout`]): only its
-/// owner hears theirs ([`OwnShield`], DIRECTION_LOG 42).
+/// Gun, ammo, attachments and halo for the current life. On the wire with only the halo's tiers ([`PublicLoadout`],
+/// worn as armor plates, DIRECTION_LOG 51): only its owner hears the rest ([`OwnShield`], DIRECTION_LOG 42).
 #[derive(Component, Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct PlayerLoadout(pub Loadout);
 
@@ -199,6 +199,9 @@ pub struct WorldContainer {
     pub yaw: f32,
     /// Opened and emptied (a container nobody has opened is never empty: it is not rolled yet).
     pub empty: bool,
+    /// A container with moving parts (its prop a CONTAINERS id, DIRECTION_LOG 53): which parts stand open, bit k for
+    /// part k. The host decides; every client swings, slides or swaps each part toward it.
+    pub parts_open: u32,
 }
 
 /// One of the level's doors (`Level::doors[index]`), as the host runs it: where it is and where it is going. One
@@ -290,6 +293,7 @@ impl MatchState {
             MatchSetting::KillRefillMags => self.settings.kill_refill_mags as u32,
             MatchSetting::GearBudget => self.settings.gear_budget,
             MatchSetting::Bots => self.settings.bots as u32,
+            MatchSetting::Machines => self.settings.machines as u32,
         }
     }
 }
@@ -320,6 +324,8 @@ pub enum LobbyAction {
     SetVariant(vetf_sim::data::Variant),
     /// The host's CIRCLE SPEED (the battle royale).
     SetCircleSpeed(vetf_sim::royale::CircleSpeed),
+    /// The host's BOT SKILL (every mode with bots; ENEMIES A5): RECRUIT, REGULAR, VETERAN or ELITE.
+    SetBotSkill(vetf_sim::ai::BotSkill),
 }
 
 // ---------------------------------------------------------------------------------------------- input
@@ -617,6 +623,10 @@ pub enum DeathCause {
     Claw,
     /// Caught outside the battle royale's circle (DIRECTION_LOG 40): whoever hurt them last keeps the kill.
     Circle,
+    /// The link failed outside FRONTLINE's active area (DIRECTION_LOG 50), like the circle.
+    LinkLost,
+    /// A machine (DIRECTION_LOG 52): a HOUND's rounds or lunge, a SKITTER's discharge, a battery's burst.
+    Machine,
 }
 
 impl DeathCause {
@@ -638,6 +648,8 @@ impl DeathCause {
             DeathCause::Gas => "GAS",
             DeathCause::Claw => "CLAW",
             DeathCause::Circle => "CIRCLE",
+            DeathCause::LinkLost => "LINK LOST",
+            DeathCause::Machine => "MACHINE",
         }
     }
 }
@@ -746,16 +758,18 @@ pub enum ThrowNews {
 
 // ---------------------------------------------------------------------------------------------- shields stay private
 
-/// [`PlayerLoadout`] as it goes on the wire, to everyone: without the halo (no cores, tiers or capacity, no weight
-/// class, no armor id). No halo shows over players (DIRECTION_LOG 42) and a client learns another player's shield only
-/// by scanning them ([`ScanResult`]); the owner hears their own ([`OwnShield`]). The host's own client reads the
-/// host's world, never the wire.
+/// [`PlayerLoadout`] as it goes on the wire, to everyone: the halo's tiers per part and nothing more of it (no cores,
+/// capacity or regen, no weight class, no armor id). The tiers are worn on the body as armor plates everyone sees
+/// (DIRECTION_LOG 51, `val_etf` `render/armor.rs`); how much shield is left stays private (no halo shows over players,
+/// DIRECTION_LOG 42): the owner hears their own ([`OwnShield`]). The host's own client reads the host's world, never
+/// the wire.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct PublicLoadout(pub Loadout);
 
 impl From<PlayerLoadout> for PublicLoadout {
     fn from(l: PlayerLoadout) -> Self {
-        PublicLoadout(Loadout { halo: HaloSpec::NONE, weight: WeightClass::None, armor_id: String::new(), ..l.0 })
+        let halo = HaloSpec { tiers: l.0.halo.tiers, ..HaloSpec::NONE };
+        PublicLoadout(Loadout { halo, weight: WeightClass::None, armor_id: String::new(), ..l.0 })
     }
 }
 
@@ -947,6 +961,7 @@ impl Plugin for ProtocolPlugin {
         app.component::<WorldContainer>().replicate();
         app.component::<crate::royale::RoyaleState>().replicate();
         app.component::<crate::royale::RoyaleSeat>().replicate();
+        app.component::<crate::frontline::FrontlineState>().replicate();
 
         app.add_channel::<ReliableChannel>(ChannelSettings {
             mode: ChannelMode::OrderedReliable(ReliableSettings::default()),
@@ -989,6 +1004,10 @@ impl Plugin for ProtocolPlugin {
         app.register_message::<ScanWarn>().add_direction(NetworkDirection::ServerToClient);
         app.register_message::<OwnShield>().add_direction(NetworkDirection::ServerToClient);
         app.register_message::<crate::royale::LandingPick>().add_direction(NetworkDirection::ClientToServer);
+        // The machines (DIRECTION_LOG 52: HOUND and SKITTER), their components and news: `machines.rs`.
+        crate::machines::register(app);
+        // What bots say (AI_REWORK 6): `bots.rs`.
+        crate::bots::register(app);
     }
 }
 
@@ -1213,6 +1232,8 @@ mod tests {
             LobbyAction::SetVariant(vetf_sim::data::Variant::Launchers),
             LobbyAction::SetMagCheck(MagCheckMode::Estimate),
             LobbyAction::SetSnapshotHz(120),
+            LobbyAction::SetBotSkill(vetf_sim::ai::BotSkill::Recruit),
+            LobbyAction::SetBotSkill(vetf_sim::ai::BotSkill::Elite),
         ] {
             roundtrip(&action);
         }
@@ -1255,14 +1276,18 @@ mod tests {
                 variant: vetf_sim::data::Variant::Skyshot,
                 circle_speed: vetf_sim::royale::CircleSpeed::Fast,
                 bots: 5,
+                bot_skill: vetf_sim::ai::BotSkill::Veteran,
+                machines: 3,
             },
             ..base.clone()
         };
         let bytes = roundtrip(&edited);
         let back: MatchState = postcard::from_bytes(&bytes).unwrap();
         let read = MatchSetting::ALL.map(|s| back.setting(s));
-        assert_eq!(read, [40, 15, 6, 7, 2, 12, 5], "score, minutes, players, seconds, magazines, points, bots");
+        assert_eq!(read, [40, 15, 6, 7, 2, 12, 5, 3], "score, minutes, players, seconds, magazines, points, bots, machines");
         assert_eq!(back.settings.circle_speed, vetf_sim::royale::CircleSpeed::Fast);
+        assert_eq!(back.settings.bot_skill, vetf_sim::ai::BotSkill::Veteran);
+        assert_eq!(base.settings.bot_skill, vetf_sim::ai::BotSkill::Regular, "REGULAR unless the host picks another");
         assert_ne!(bytes, roundtrip(&base));
         assert_eq!(MatchState { mode: MatchMode::Range, ..edited }.gear_budget(), None, "the range has no points");
         for s in MatchSetting::ALL {
@@ -1417,9 +1442,38 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 42,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37,              the inventory and world loot (PlayerInventory, WorldItem, WorldContainer, InvRequest) 38,              no halo above players: the shield flash's tier (HitConfirm::tier), and the SCAN (ScanArm, ScanProgress,              ScanResult, ScanWarn), no shields on the wire (PublicLoadout, PublicVitals, OwnShield) 39,              halo cores and in-raid gear (HaloSpec::cores, no core type; HaloChoice cores; InvOp Unsocket / Fit;              Port without HALO; RaidInv::cores; LootItem::Core) 40,              the battle royale (Mode::Br, RoyaleState, RoyaleSeat, LandingPick, DeathCause::Circle,              MatchSettings circle_speed / bots, MatchSetting::Bots, LobbyAction::SetCircleSpeed) 41,              no magazines in the battle royale: loose rounds (WeaponLoadout::loose_rounds, RaidInv::loose_rounds) 42"
+            PROTOCOL_VERSION, 44,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37,              the inventory and world loot (PlayerInventory, WorldItem, WorldContainer, InvRequest) 38,              no halo above players: the shield flash's tier (HitConfirm::tier), and the SCAN (ScanArm, ScanProgress,              ScanResult, ScanWarn), no shields on the wire (PublicLoadout, PublicVitals, OwnShield) 39,              halo cores and in-raid gear (HaloSpec::cores, no core type; HaloChoice cores; InvOp Unsocket / Fit;              Port without HALO; RaidInv::cores; LootItem::Core) 40,              the battle royale (Mode::Br, RoyaleState, RoyaleSeat, LandingPick, DeathCause::Circle,              MatchSettings circle_speed / bots, MatchSetting::Bots, LobbyAction::SetCircleSpeed) 41,              no magazines in the battle royale: loose rounds (WeaponLoadout::loose_rounds, RaidInv::loose_rounds) 42,              FRONTLINE (Mode::Frontline, FrontlineState, DeathCause::LinkLost) 43,              BOT SKILL (MatchSettings::bot_skill, LobbyAction::SetBotSkill) and the machines (MatchSettings::machines,              MatchSetting::Machines, DeathCause::Machine) 44;              44 also carries the containers' moving parts (WorldContainer::parts_open), shipped in the same              build, and what bots say (bots::BotCallout, server to clients in earshot)"
         );
+    }
+
+    /// A container with moving parts (DIRECTION_LOG 53) survives the wire with every part's state, and its parts cost
+    /// next to nothing: a few bytes in a container's one replicated component, sent when a part opens or shuts.
+    #[test]
+    fn the_containers_parts_roundtrip_and_are_small() {
+        use vetf_sim::inventory::world::ContainerLook;
+        let locker = |parts_open| WorldContainer {
+            id: 41,
+            name: "LOCKER".into(),
+            tier: None,
+            look: ContainerLook::Crate,
+            prop: Some("filing_cabinet".into()),
+            pos: Vec3::new(30.0, 3.3, -4.7),
+            yaw: 1.57,
+            empty: false,
+            parts_open,
+        };
+        let shut = roundtrip(&locker(0)).len();
+        let mut widest = 0;
+        for open in [0b1, 0b1010, 0xFFFF_FFFF, 1 << 31] {
+            let n = roundtrip(&locker(open)).len();
+            widest = widest.max(n);
+        }
+        assert!(widest - shut <= 4, "the parts' state is a varint: {shut} shut, {widest} at most");
+        assert!(widest < 64, "a container is small on the wire: {widest} bytes");
+        // a map's worth of containers (a hundred), every part of every one moved once a second, at 10 players
+        let per_s = 100.0 * widest as f64 * 10.0;
+        assert!(per_s * 8.0 / 1e6 < 0.5, "{per_s} B/s");
     }
 
     /// The inventory and the world's loot (DIRECTION_LOG 40): a player's inventory with a container open, a loose item, a
@@ -1467,6 +1521,7 @@ mod tests {
             pos: Vec3::ONE,
             yaw: 1.0,
             empty: false,
+            parts_open: 0,
         });
         let cell = Place::Cell { grid: GridRef::Container, x: 2, y: 1, rotated: true };
         for op in [
@@ -1487,9 +1542,9 @@ mod tests {
         }
     }
 
-    /// No player's shield is on the wire (DIRECTION_LOG 42): a loadout and vitals go out without the halo (tiers,
-    /// capacity, cores, weight class, armor id, shields left), the rest intact; the owner's own comes in [`OwnShield`]
-    /// and goes back in whole.
+    /// No player's shield is on the wire (DIRECTION_LOG 42): a loadout and vitals go out without the halo (capacity,
+    /// cores, weight class, armor id, shields left) but with its tiers, which everyone sees worn as armor plates
+    /// (DIRECTION_LOG 51); the rest intact. The owner's own comes in [`OwnShield`] and goes back in whole.
     #[test]
     fn shields_stay_off_the_wire_but_reach_their_owner() {
         use vetf_sim::ZoneTable;
@@ -1513,8 +1568,13 @@ mod tests {
         let public = PublicLoadout::from(PlayerLoadout(loadout.clone()));
         let back: PublicLoadout = postcard::from_bytes(&roundtrip(&public)).unwrap();
         let seen = PlayerLoadout::from(back).0;
-        assert_eq!((seen.halo, seen.weight, seen.armor_id.as_str()), (HaloSpec::NONE, WeightClass::None, ""));
+        // The tiers are worn on the body for all to see (DIRECTION_LOG 51); nothing else of the halo goes out.
+        let tiers_only = HaloSpec { tiers: loadout.halo.tiers, ..HaloSpec::NONE };
+        assert_eq!((seen.halo, seen.weight, seen.armor_id.as_str()), (tiers_only, WeightClass::None, ""));
+        assert_eq!(seen.halo.tiers, ZoneTable { head: 4, torso: 3, arms: 2, legs: 1 }, "everyone sees the tiers");
         assert_eq!(seen.halo.cores, ZoneTable::splat(0), "nobody else learns the cores");
+        assert_eq!(seen.halo.capacity, ZoneTable::splat(0.0), "or the capacity");
+        assert!(seen.halo.regen.is_none(), "or the regen");
         assert_eq!((&seen.weapon, &seen.kit, &seen.frame), (&loadout.weapon, &loadout.kit, &loadout.frame), "the rest");
         let pv: PublicVitals = postcard::from_bytes(&roundtrip(&PublicVitals::from(vitals))).unwrap();
         let seen_v = Vitals::from(pv);

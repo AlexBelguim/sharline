@@ -654,12 +654,12 @@ pub(crate) fn demo_hit_fx(
             let lens = super::viewmodel_lens(fov, settings.mouse.viewmodel_fov);
             let at = vetf_sim::input::view_rotation(control.yaw, control.pitch);
             let from = eye + at * super::own_tracer_start(&rig, ads, lens);
-            feedback.tracers.push((from, mv.0.pos + Vec3::Y * 1.3, 0.0, true, 1.0));
+            feedback.tracers.push((from, mv.0.pos + Vec3::Y * 1.3, 0.0, true, 1.0, false));
         } else {
             let past = (eye - theirs).normalize_or(Vec3::X);
             let side = past.cross(Vec3::Y).normalize_or(Vec3::X) * 0.8;
             // Long, so one is always in flight: a screenshot catches a streak.
-            feedback.tracers.push((theirs, eye + side + past * 60.0, 0.0, false, 1.0));
+            feedback.tracers.push((theirs, eye + side + past * 60.0, 0.0, false, 1.0, false));
         }
     }
     if t < clock.hit_at {

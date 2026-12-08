@@ -9,6 +9,11 @@
 // `material_colours` (optional): with VIBRANT, these glTF materials (by name) take this base colour factor (linear
 // RGB, it multiplies their texture), for surfaces whose colour is a factor over a shared neutral texture; ORIGINAL
 // gives them back their own.
+//
+// FLAT (DIRECTION_LOG 46, a style test): `flat` pairs are (original folder, flat folder). With TEXTURE STYLE FLAT a
+// texture shows its flat copy when it has one (one bright colour per surface, flat normals, no baked occlusion: made
+// by tools/style_pass/flat.py), whatever `texture_style` says, and is as VIBRANT otherwise. `flat_material_colours`
+// (optional) are base colour factors for FLAT only, by glTF material name; they come before `material_colours`.
 (
     families: [
         (
@@ -61,6 +66,84 @@
             name: "worksite",
             texture_style: Vibrant,
             folders: [("maps/showhome_v3/textures", "maps/showhome_v3/textures_vibrant")],
+            // FLAT covers every image the Showhome v3 kit and the catalog props use from this folder (the core too)
+            flat: [("maps/showhome_v3/textures", "maps/showhome_v3/textures_flat")],
+            // FLAT only: the kit's and the props' untextured near-black materials (frames, plastics, rubber, cables)
+            // as dark navy, so nothing is black (printed by `tools/style_pass/flat.py --darks`; blackouts, screens
+            // and glass are left alone)
+            flat_material_colours: {
+                "M_Anthracite": (0.084, 0.093, 0.168),
+                "M_BoxDark": (0.119, 0.071, 0.036),
+                "M_Cable": (0.067, 0.075, 0.141),
+                "M_EXT_BlackPlastic": (0.067, 0.075, 0.141),
+                "M_EXT_ClosedDoor_closed_home_cedar": (0.238, 0.105, 0.045),
+                "M_EXT_ClosedDoor_closed_home_clay": (0.080, 0.089, 0.161),
+                "M_EXT_ClosedDoor_closed_home_sage": (0.073, 0.175, 0.124),
+                "M_EXT_EnamelBlack": (0.067, 0.075, 0.141),
+                "M_EXT_FloorPlate": (0.069, 0.123, 0.187),
+                "M_EXT_LiftPanel": (0.089, 0.099, 0.176),
+                "M_EXT_ParapetCoping": (0.146, 0.160, 0.263),
+                "M_EXT_PaverBed": (0.122, 0.074, 0.037),
+                "M_EXT_PlantGraphite": (0.067, 0.075, 0.141),
+                "M_EXT_PourJoint": (0.067, 0.075, 0.141),
+                "M_EXT_Puddle": (0.036, 0.095, 0.129),
+                "M_EXT_PumpHose": (0.075, 0.083, 0.152),
+                "M_EXT_RampSignBlank": (0.054, 0.117, 0.289),
+                "M_EXT_RebarRust": (0.244, 0.096, 0.037),
+                "M_EXT_TyreRubber": (0.067, 0.075, 0.141),
+                "M_EXT_WindowFrame": (0.070, 0.078, 0.145),
+                "M_Rubber": (0.067, 0.075, 0.141),
+                "M_SteelDark": (0.116, 0.128, 0.218),
+                "M_Stencil": (0.082, 0.091, 0.165),
+                "M_TrimDark": (0.067, 0.075, 0.141),
+                "M_V3_BagBinding": (0.148, 0.162, 0.266),
+                "M_V3_BagLining": (0.082, 0.091, 0.164),
+                "M_V3_BeaconPole": (0.103, 0.113, 0.197),
+                "M_V3_BinBagBlack": (0.067, 0.075, 0.141),
+                "M_V3_BinBagGrey": (0.163, 0.178, 0.289),
+                "M_V3_BinGrey": (0.134, 0.147, 0.245),
+                "M_V3_BlackIron": (0.067, 0.075, 0.141),
+                "M_V3_BlackPlinth": (0.067, 0.075, 0.141),
+                "M_V3_BlackSteelFrame": (0.067, 0.075, 0.141),
+                "M_V3_BlockCore": (0.177, 0.193, 0.309),
+                "M_V3_Cable": (0.067, 0.075, 0.141),
+                "M_V3_CaseFoam": (0.084, 0.093, 0.167),
+                "M_V3_CastIron": (0.067, 0.075, 0.141),
+                "M_V3_ClosureTapeDark": (0.067, 0.075, 0.141),
+                "M_V3_Cord": (0.067, 0.075, 0.141),
+                "M_V3_Dark": (0.078, 0.087, 0.158),
+                "M_V3_DarkLining": (0.082, 0.091, 0.165),
+                "M_V3_DarkPlastic": (0.070, 0.078, 0.145),
+                "M_V3_DarkPlinth": (0.067, 0.075, 0.141),
+                "M_V3_ExtensionGraphite": (0.078, 0.087, 0.158),
+                "M_V3_GL_Rubber": (0.067, 0.075, 0.141),
+                "M_V3_Graphite": (0.071, 0.079, 0.146),
+                "M_V3_GrilleGrey": (0.146, 0.160, 0.263),
+                "M_V3_HotTubPillow": (0.087, 0.097, 0.173),
+                "M_V3_HotTubPlinth": (0.073, 0.081, 0.149),
+                "M_V3_LanternBlack": (0.067, 0.075, 0.141),
+                "M_V3_OvenEnamel": (0.055, 0.080, 0.141),
+                "M_V3_ParkingCable": (0.067, 0.075, 0.141),
+                "M_V3_PipeInsulation": (0.067, 0.075, 0.141),
+                "M_V3_RampBulkhead": (0.177, 0.193, 0.309),
+                "M_V3_RangeBlack": (0.067, 0.075, 0.141),
+                "M_V3_RoadTriangleInner": (0.116, 0.128, 0.218),
+                "M_V3_RoofFelt": (0.154, 0.169, 0.276),
+                "M_V3_RoofMoss": (0.135, 0.217, 0.022),
+                "M_V3_RottenFruit": (0.193, 0.111, 0.038),
+                "M_V3_Rubber": (0.067, 0.075, 0.141),
+                "M_V3_SeedTray": (0.067, 0.075, 0.141),
+                "M_V3_Silage": (0.169, 0.140, 0.027),
+                "M_V3_SilageWrapBlack": (0.067, 0.075, 0.141),
+                "M_V3_SilageWrapBlackRidge": (0.070, 0.079, 0.146),
+                "M_V3_SinkGraphite": (0.067, 0.075, 0.141),
+                "M_V3_TrimBlack": (0.075, 0.083, 0.152),
+                "M_V3_TvBezel": (0.067, 0.075, 0.141),
+                "M_V3_Tyre": (0.067, 0.075, 0.141),
+                "M_V3_TyreMark": (0.177, 0.193, 0.309),
+                "M_V3_UnitDark": (0.067, 0.075, 0.141),
+                "M_V3_UtilityWire": (0.067, 0.075, 0.141),
+            },
             // the worksite in the concept palette: warm sand frames, safety-yellow guardrails, teal scaffold, cool-tinted
             // fence frames, coloured material stacks and bins (review 2026-10-13)
             material_colours: {
@@ -78,6 +161,14 @@
                 "M_V3_InsulationWrap": (1.0, 0.55, 0.06),
                 "M_V3_InsulationFibre": (1.0, 0.72, 0.62),
             },
+        ),
+        (
+            // the ground blend's albedo array (the Showhome maps' roads, paving, lawns and soil): FLAT only, one
+            // colour per layer; VIBRANT and ORIGINAL both show the array as it is
+            name: "showhome_ground",
+            texture_style: Vibrant,
+            folders: [],
+            flat: [("maps/showhome/ground_arrays", "maps/showhome/ground_arrays_flat")],
         ),
     ],
 )

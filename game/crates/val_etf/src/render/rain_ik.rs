@@ -936,7 +936,7 @@ mod tests {
                 let want_kind = match part.map(|p| p.id.as_str()) {
                     Some(id) if id.starts_with("grip_") => "vertical",
                     Some(id) if id.starts_with("ugl") => "ugl",
-                    _ if gun.prefix == "BISON" => "pump",
+                    _ if matches!(gun.prefix.as_str(), "BISON" | "WALRUS") => "pump",
                     _ if sidearm => "pistol_cup",
                     _ => "handguard",
                 };
@@ -944,8 +944,8 @@ mod tests {
                 let left = g.left_node.unwrap_or_else(|| panic!("{label}: a support socket"));
                 let name = world.get::<Name>(left).unwrap().as_str().to_string();
                 assert_eq!(name, part_left.unwrap_or(format!("{}_SOCKET_LeftHand", gun.prefix)), "{label}");
-                if gun.prefix == "BISON" {
-                    let pump = nodes["BISON_Pump"];
+                if matches!(gun.prefix.as_str(), "BISON" | "WALRUS") {
+                    let pump = nodes[&format!("{}_Pump", gun.prefix)];
                     let rides =
                         world.run_system_once(move |p: Query<&ChildOf>| p.iter_ancestors(left).any(|a| a == pump));
                     assert!(rides.unwrap(), "{label}: the support rides the pump");

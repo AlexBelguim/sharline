@@ -274,6 +274,8 @@ pub fn gear_budget(data: &GameData, mode: Mode) -> Option<u32> {
     match mode {
         Mode::Tdm => Some(data.rules.tdm.gear_budget),
         Mode::Ffa => Some(data.rules.ffa.gear_budget),
+        // FRONTLINE's base budget; the pushed-back team's catch-up points come on top (`frontline::FrontState::catch_up`)
+        Mode::Frontline => Some(data.rules.frontline.gear_budget),
         Mode::Range | Mode::Br => None,
     }
 }
@@ -482,6 +484,11 @@ mod tests {
                     .collect();
                 let cost = |armor, ammo, mag: &str| kit_cost(&d, kit, w, armor, ammo, &[mag.to_string()]).total();
                 let best = rounds.iter().map(|c| d.ammo_for(w, *c).unwrap().gear_cost).max().unwrap();
+                // A beam's cell loads standard cells only (new guns, NEW_GUNS.md): nothing to trade off.
+                if w.cls == crate::data::WeaponClass::Energy {
+                    assert_eq!(best, 0, "{}: standard cells only", w.id);
+                    continue;
+                }
                 assert_eq!(best, 4, "{}: tier III is the best round", w.id);
                 for mag in &mags {
                     for round in &rounds {

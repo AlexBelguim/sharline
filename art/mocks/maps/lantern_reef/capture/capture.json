@@ -1,0 +1,260 @@
+{
+  "map": "lantern_reef",
+  "source": "--capture-map lantern_reef",
+  "started_at": 1796706692,
+  "finished_at": 1796706703,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:\\git\\val etf\\art/mocks/maps/lantern_reef/capture",
+  "shots": [
+    {
+      "name": "bird",
+      "file": "bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the whole reef from above the sea",
+      "tick": 13800,
+      "states": {},
+      "eye": [
+        42.956696,
+        -466.2207,
+        1088.5165
+      ],
+      "look_at": [
+        300.0,
+        240.0,
+        15.200001
+      ],
+      "fov": 50.0,
+      "frames": 50,
+      "secs": 0.8336723
+    },
+    {
+      "name": "south_sand",
+      "file": "south_sand.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "team B's view out of the south insertion zone: the sand, the Wet Dock and the domes behind",
+      "tick": 13800,
+      "states": {},
+      "eye": [
+        250.0,
+        30.0,
+        1.7
+      ],
+      "look_at": [
+        300.0,
+        150.0,
+        8.0
+      ],
+      "fov": 80.0,
+      "frames": 48,
+      "secs": 0.8172079
+    },
+    {
+      "name": "commons_park",
+      "file": "commons_park.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Commons from the south passage: the pond, a bridge, the island and the Glass Lift",
+      "tick": 13800,
+      "states": {},
+      "eye": [
+        300.0,
+        214.0,
+        5.7
+      ],
+      "look_at": [
+        300.0,
+        240.0,
+        9.0
+      ],
+      "fov": 80.0,
+      "frames": 49,
+      "secs": 0.8274976
+    },
+    {
+      "name": "promenade",
+      "file": "promenade.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "down from the promenade at z 12 over the arcade's roofs to the pond, under the stepped glass",
+      "tick": 13800,
+      "states": {},
+      "eye": [
+        300.0,
+        195.0,
+        13.7
+      ],
+      "look_at": [
+        300.0,
+        240.0,
+        8.0
+      ],
+      "fov": 80.0,
+      "frames": 49,
+      "secs": 0.8296652
+    },
+    {
+      "name": "s_spoke",
+      "file": "s_spoke.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the S spoke toward the S node and the Commons",
+      "tick": 13800,
+      "states": {},
+      "eye": [
+        300.0,
+        150.0,
+        5.7
+      ],
+      "look_at": [
+        300.0,
+        200.0,
+        5.5
+      ],
+      "fov": 75.0,
+      "frames": 49,
+      "secs": 0.8301582
+    },
+    {
+      "name": "greenhouse",
+      "file": "greenhouse.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Greenhouse: the carousel racks and the gantry at z 14",
+      "tick": 13800,
+      "states": {},
+      "eye": [
+        146.0,
+        288.0,
+        5.7
+      ],
+      "look_at": [
+        172.0,
+        310.0,
+        10.0
+      ],
+      "fov": 80.0,
+      "frames": 49,
+      "secs": 0.8264459
+    },
+    {
+      "name": "wet_dock",
+      "file": "wet_dock.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Wet Dock from its workshop corner: the moon pool, the quay, the mezzanine",
+      "tick": 13800,
+      "states": {},
+      "eye": [
+        336.0,
+        98.0,
+        5.7
+      ],
+      "look_at": [
+        300.0,
+        84.0,
+        4.0
+      ],
+      "fov": 80.0,
+      "frames": 49,
+      "secs": 0.8280369
+    },
+    {
+      "name": "pipe_gallery",
+      "file": "pipe_gallery.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Pipe Gallery, a breach site: its seal doors at x 346 and 414, the weak panels at x 370-377",
+      "tick": 13800,
+      "states": {},
+      "eye": [
+        338.0,
+        90.0,
+        5.7
+      ],
+      "look_at": [
+        420.0,
+        90.0,
+        5.0
+      ],
+      "fov": 75.0,
+      "frames": 49,
+      "secs": 0.8286212
+    },
+    {
+      "name": "ring",
+      "file": "ring.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Ballast Ring under the sand (floor -4.5), toward the north-east sea gate's passage",
+      "tick": 13800,
+      "states": {},
+      "eye": [
+        358.3,
+        261.2,
+        -2.8
+      ],
+      "look_at": [
+        350.8,
+        275.6,
+        -3.0
+      ],
+      "fov": 80.0,
+      "frames": 49,
+      "secs": 0.8277514
+    },
+    {
+      "name": "wreck",
+      "file": "wreck.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the wreck Kittiwake on the east sand, its open hold",
+      "tick": 13800,
+      "states": {},
+      "eye": [
+        505.0,
+        215.0,
+        3.0
+      ],
+      "look_at": [
+        548.0,
+        248.0,
+        4.0
+      ],
+      "fov": 75.0,
+      "frames": 49,
+      "secs": 0.8274748
+    }
+  ],
+  "errors": []
+}

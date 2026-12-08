@@ -1,45 +1,56 @@
-//! The test bot's brain (user direction 2026-10-09: "a simple and quick bot so i can solo test ... just a
-//! stationary that aims at my head when in sight"). A bot stands where it spawned. Once an enemy's head has been
-//! in its line of sight (within range) for its reaction time, it turns toward the head at its turn speed, with a
-//! small aim error, and pulls the trigger when its view is on the aim point, in bursts. Its gun is an ordinary
-//! [`WeaponState`] stepped by [`crate::player::step`], so fire rate, recoil, magazines and reloads are the normal
-//! rules; it reloads when the magazine in the gun is empty. The host drives one brain per bot
+//! The bot players' brain (DIRECTION_LOG 52, design/systems/ENEMIES.md part A, AI_TECH.md build step 1). It started as
+//! a stationary test bot (user direction 2026-10-09) and now plays like a person: it sees in a cone and needs time to
+//! spot you ([`crate::ai::senses`]), hears footsteps and gunfire, remembers where you were ([`crate::ai::memory`]),
+//! aims with a human hand: a reaction, a flick that misses a little and settles, tracking that lags a strafing target,
+//! partial recoil control, a flinch when hit ([`crate::ai::aim`]); it fires in bursts by distance and gun, shoots
+//! through cover only at where it last saw you, and moves like a person in a fight ([`crate::ai::legs`]: mostly holds
+//! and shoots, strafes in short uneven bursts in a close duel, breaks for cover when hurt and peeks back, leaves the spot
+//! after a kill). The host's BOT SKILL
+//! picks one of four blocks of numbers (`bots.ron` `skills`).
+//!
+//! Its gun is an ordinary [`WeaponState`] stepped by [`crate::player::step`], so fire rate, recoil, magazines and
+//! reloads are the normal rules; it acts only through its [`InputFrame`]. The host drives one brain per bot
 //! (`val_etf/src/bots.rs`) and turns its inputs into shots like anyone's. Numbers: `game/assets/data/bots.ron`.
 //!
 //! With a grenade launcher (the LAUNCHERS variant) it lobs instead ([`Lob`]): it aims at the target's feet, so a
 //! miss still blasts them, and lifts its view to the launch angle that drops the grenade's arc there. It never fires
 //! at a target closer than the grenade's arming distance (it would be a dud).
 
+pub use crate::ai::{BotSkill, aim_angles, view_gap};
+
+use crate::ai::aim::{Aim, AimSpec, Phase};
+use crate::ai::legs::{Footwork, FootworkSpec, LegsOut, LegsSpec};
+use crate::ai::memory::MemorySpec;
+use crate::ai::mind::{Act, Situation, decide};
+use crate::ai::nav::{NavSpec, WalkGrid};
+use crate::ai::plan::{
+    CalloutKind, Ctx, Kit, Lead, Pace, Persona, PersonaSpec, Seen, SkillTactics, Tactics, TacticsSpec,
+};
+use crate::ai::senses::{Eyes, HearingSpec, Perception, SenseCfg, SightSpec, SkillSenses};
+use crate::ai::squad::{Report, SquadSpec, SquadView};
+use crate::ai::{Body, CHEST, HEAD, Noise};
 use crate::data::FireMode;
 use crate::input::{Buttons, InputFrame, MAX_PITCH, view_dir};
 use crate::movement::collision::CollisionWorld;
 use crate::rng::SplitMix;
-use crate::weapon::{Shot, WeaponState};
+use crate::weapon::{Shot, WeaponSlot, WeaponState};
 use glam::{Vec2, Vec3};
 use serde::Deserialize;
-use std::f32::consts::{FRAC_PI_4, PI, TAU};
+use std::collections::BTreeMap;
+use std::f32::consts::{FRAC_PI_4, TAU};
 
 /// `bots.ron`: everything a bot does, in numbers.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct BotTuning {
     /// Callsign before the number ("BOT" makes "BOT 1").
     pub name: String,
-    /// How far it sees an enemy's head (m).
+    /// The furthest it engages with any gun (m).
     pub range_m: f32,
-    /// Seconds a head must be in sight before it turns and shoots.
-    pub reaction_s: f32,
-    /// A target out of sight longer than this is forgotten (the next sighting waits for the reaction again).
-    pub forget_s: f32,
-    /// How fast the view turns (degrees per second).
+    /// How fast it turns its view out of a fight: toward a sound, where it walks, looking round (degrees per s).
     pub turn_deg_per_s: f32,
-    /// The aim point's largest offset from the head's centre (degrees), rolled anew for every burst.
-    pub aim_error_deg: f32,
-    /// It pulls the trigger once the view is this close to the aim point (degrees).
+    /// It pulls the trigger once its view is this close to its aim point (degrees).
     pub fire_cone_deg: f32,
-    /// Rounds per burst (0: no bursts), then a pause of `burst_pause_s`.
-    pub burst_shots: u32,
-    pub burst_pause_s: f32,
-    /// Aim down sights while shooting.
+    /// Aim down sights while shooting (beyond `fire.hip_m`).
     pub ads: bool,
     /// The guns bots carry in turn (round 5): bot 1 the first, bot 2 the second, and so on (none: the default
     /// loadout's), each engaging no further than its own range.
@@ -49,6 +60,30 @@ pub struct BotTuning {
     /// runs dry in a fight, and goes back to the main gun (to reload it) once the fight is over.
     #[serde(default = "sidearm_range")]
     pub sidearm_range_m: f32,
+    /// BOT SKILL when the host has not picked one.
+    #[serde(default)]
+    pub default_skill: BotSkill,
+    pub sight: SightSpec,
+    pub hearing: HearingSpec,
+    pub memory: MemorySpec,
+    pub aim_point: AimPointSpec,
+    pub fire: FireSpec,
+    pub legs: LegsSpec,
+    pub idle: IdleSpec,
+    /// Out of a fight it tops up a magazine below this share.
+    pub calm_reload_frac: f32,
+    /// The walk grid bots path on (AI_REWORK 3).
+    pub nav: NavSpec,
+    /// The tactics every bot shares (AI_REWORK 5), the squads (6), and the temperaments (7) with how often each is
+    /// dealt (`mix`: a weight per temperament).
+    pub tactics: TacticsSpec,
+    pub squads: SquadSpec,
+    pub personalities: BTreeMap<Persona, PersonaSpec>,
+    pub mix: Vec<(Persona, u32)>,
+    /// What bots say (DIRECTION_LOG 52): the lines of each kind of callout.
+    pub callouts: BTreeMap<CalloutKind, Vec<String>>,
+    /// One block per BOT SKILL level.
+    pub skills: BTreeMap<BotSkill, Skill>,
 }
 
 fn sidearm_range() -> f32 {
@@ -60,11 +95,71 @@ fn sidearm_range() -> f32 {
 pub struct BotGun {
     /// A weapons.ron id.
     pub weapon: String,
-    /// It shoots at heads no further than this (m; the bot's `range_m` caps it): a shotgun only close in.
+    /// It shoots no further than this (m; the bot's `range_m` caps it): a shotgun only close in.
     pub range_m: f32,
     /// Its sidearm (a weapons.ron sidearm id; none: the default loadout's).
     #[serde(default)]
     pub sidearm: Option<String>,
+}
+
+/// One BOT SKILL level (`bots.ron` `skills`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Skill {
+    pub senses: SkillSenses,
+    pub aim: AimSpec,
+    pub footwork: FootworkSpec,
+    pub tactics: SkillTactics,
+}
+
+/// Where on a body it aims (`bots.ron` `aim_point`): the chest, raised toward the head by the skill's `head_bias`
+/// times a factor that is larger close in (`near_m` over the distance, between `min_mult` and `max_mult`) and smaller
+/// for a moving target (`moving_mult`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct AimPointSpec {
+    pub near_m: f32,
+    pub min_mult: f32,
+    pub max_mult: f32,
+    pub moving_mult: f32,
+    /// A target faster than this counts as moving (m/s).
+    pub moving_mps: f32,
+}
+
+/// Fire discipline by distance and gun (`bots.ron` `fire`, ENEMIES A5.8).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct FireSpec {
+    /// Bands by distance, nearest first; the last covers everything beyond.
+    pub bands: Vec<FireBand>,
+    /// Hip fire only this close (m).
+    pub hip_m: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct FireBand {
+    /// Up to this distance (m).
+    pub to_m: f32,
+    /// An automatic gun: rounds per burst, then a pause (s).
+    pub auto_burst: (u32, u32),
+    pub auto_pause_s: (f32, f32),
+    /// A semi-automatic gun: seconds between taps.
+    pub tap_s: (f32, f32),
+    /// A bolt or pump gun fires only after this long on target (s).
+    pub steady_s: f32,
+}
+
+impl FireSpec {
+    /// The band for a target at `dist`.
+    pub fn band(&self, dist: f32) -> &FireBand {
+        self.bands.iter().find(|b| dist <= b.to_m).unwrap_or_else(|| self.bands.last().expect("validated"))
+    }
+}
+
+/// Out of a fight it looks round (`bots.ron` `idle`): every `glance_s` it turns to a new view within `arc_deg` of
+/// where it faced at spawn, at `turn_frac` of its turn speed.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct IdleSpec {
+    pub glance_s: (f32, f32),
+    pub arc_deg: f32,
+    pub turn_frac: f32,
 }
 
 const EMBEDDED: &str = include_str!("../../../assets/data/bots.ron");
@@ -83,14 +178,46 @@ impl BotTuning {
     }
 
     pub fn validate(&self) -> Result<(), String> {
+        let s = &self.sight;
         let finite = [
             self.range_m,
-            self.reaction_s,
-            self.forget_s,
             self.turn_deg_per_s,
-            self.aim_error_deg,
             self.fire_cone_deg,
-            self.burst_pause_s,
+            self.calm_reload_frac,
+            s.near_m,
+            s.far_m,
+            s.far_mult,
+            s.max_margin_m,
+            s.edge_mult,
+            s.sprint_mult,
+            s.moving_mult,
+            s.still_mult,
+            s.crouch_still_mult,
+            s.dark_mult,
+            s.firing_m,
+            s.drain_per_s,
+            s.lose_at,
+            s.suspect_at,
+            s.hit_fill,
+            s.update_hz,
+            s.idle_hz,
+            self.hearing.error_frac,
+            self.hearing.loud_m,
+            self.hearing.loud_error_mult,
+            self.hearing.gun_default_m,
+            self.hearing.hit_error_deg,
+            self.memory.keep_s,
+            self.memory.reacquire_s,
+            self.aim_point.near_m,
+            self.aim_point.min_mult,
+            self.aim_point.max_mult,
+            self.aim_point.moving_mult,
+            self.aim_point.moving_mps,
+            self.fire.hip_m,
+            self.idle.glance_s.0,
+            self.idle.glance_s.1,
+            self.idle.arc_deg,
+            self.idle.turn_frac,
         ];
         if finite.iter().any(|x| !x.is_finite() || *x < 0.0) {
             return Err("bots.ron: every number must be finite and 0 or more".into());
@@ -107,7 +234,85 @@ impl BotTuning {
         if !(self.sidearm_range_m.is_finite() && self.sidearm_range_m > 0.0) {
             return Err("bots.ron: sidearm_range_m above 0".into());
         }
+        if s.near_m >= s.far_m || s.update_hz <= 0.0 || s.idle_hz <= 0.0 || s.lose_at > 1.0 || s.suspect_at > 1.0 {
+            return Err(
+                "bots.ron: sight near_m < far_m, update_hz and idle_hz above 0, lose_at and suspect_at <= 1".into()
+            );
+        }
+        if self.fire.bands.is_empty()
+            || self.fire.bands.windows(2).any(|w| w[0].to_m >= w[1].to_m)
+            || self.fire.bands.iter().any(|b| {
+                b.auto_burst.0 == 0
+                    || b.auto_burst.0 > b.auto_burst.1
+                    || b.auto_pause_s.0 > b.auto_pause_s.1
+                    || b.tap_s.0 > b.tap_s.1
+                    || [b.to_m, b.auto_pause_s.0, b.tap_s.0, b.steady_s].iter().any(|x| !x.is_finite() || *x < 0.0)
+            })
+        {
+            return Err("bots.ron: fire bands nearest first, bursts of 1 or more, ranges min <= max".into());
+        }
+        if self.idle.glance_s.0 <= 0.0 || self.idle.glance_s.0 > self.idle.glance_s.1 {
+            return Err("bots.ron: idle glance_s above 0, min <= max".into());
+        }
+        self.legs.validate().map_err(|e| format!("bots.ron: {e}"))?;
+        self.nav.validate().map_err(|e| format!("bots.ron: {e}"))?;
+        self.tactics.validate().map_err(|e| format!("bots.ron: {e}"))?;
+        self.squads.validate().map_err(|e| format!("bots.ron: {e}"))?;
+        for p in Persona::ALL {
+            let spec = self.personalities.get(&p).ok_or_else(|| format!("bots.ron: personalities has no {p:?}"))?;
+            spec.validate().map_err(|e| format!("bots.ron: {p:?} {e}"))?;
+        }
+        if self.mix.is_empty() || self.mix.iter().all(|(_, w)| *w == 0) {
+            return Err("bots.ron: mix deals at least one personality".into());
+        }
+        for k in CalloutKind::ALL {
+            let lines = self.callouts.get(&k).ok_or_else(|| format!("bots.ron: callouts has no {k:?}"))?;
+            if lines.is_empty() || lines.len() > 250 || lines.iter().any(|l| l.trim().is_empty()) {
+                return Err(format!("bots.ron: callouts {k:?} needs 1 to 250 lines, none empty"));
+            }
+        }
+        for k in BotSkill::ALL {
+            let sk = self.skills.get(&k).ok_or_else(|| format!("bots.ron: skills has no {k:?}"))?;
+            sk.aim.validate().map_err(|e| format!("bots.ron: {k:?} {e}"))?;
+            sk.footwork.validate().map_err(|e| format!("bots.ron: {k:?} {e}"))?;
+            sk.tactics.validate().map_err(|e| format!("bots.ron: {k:?} {e}"))?;
+            let ss = &sk.senses;
+            if [ss.fov_deg, ss.focus_deg, ss.detect_rate, ss.hearing_mult].iter().any(|x| !x.is_finite() || *x <= 0.0)
+                || ss.fov_deg > 360.0
+                || ss.focus_deg > ss.fov_deg
+            {
+                return Err(format!("bots.ron: {k:?} senses above 0, focus_deg <= fov_deg <= 360"));
+            }
+        }
         Ok(())
+    }
+
+    /// The numbers of a temperament.
+    pub fn persona(&self, p: Persona) -> &PersonaSpec {
+        self.personalities.get(&p).expect("validated: every personality")
+    }
+
+    /// The temperament dealt to the bot with this seed (its id), by `mix`'s weights.
+    pub fn deal_persona(&self, seed: u64) -> Persona {
+        let total: u64 = self.mix.iter().map(|(_, w)| *w as u64).sum();
+        let mut roll = SplitMix::from_parts(&[seed, 0x5045_5253_4f4e_41]).next_u64() % total.max(1);
+        for (p, w) in &self.mix {
+            if roll < *w as u64 {
+                return *p;
+            }
+            roll -= *w as u64;
+        }
+        self.mix[0].0
+    }
+
+    /// A callout's line (the client shows and, later, voices it).
+    pub fn line(&self, kind: CalloutKind, line: u8) -> Option<&str> {
+        self.callouts.get(&kind).and_then(|l| l.get(line as usize)).map(|s| s.as_str())
+    }
+
+    /// The numbers for BOT SKILL `k`.
+    pub fn skill(&self, k: BotSkill) -> &Skill {
+        self.skills.get(&k).expect("validated: every skill")
     }
 
     /// The gun bot number `n` (1-based) carries, if `guns` names any.
@@ -126,65 +331,6 @@ impl BotTuning {
     }
 }
 
-/// An enemy head the bot can see.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Seen {
-    pub id: u64,
-    pub head: Vec3,
-}
-
-/// The enemy head the bot shoots at: of the `heads` (enemies' ids and head centres) within range, with nothing
-/// that stops bullets between `eye` and the head and no smoke hiding it (`veiled(eye, head)`, see
-/// [`crate::throwable::ThrowWorld::sight_blocked`]), the one it is already on (`current`), else the nearest.
-pub fn pick_target(
-    t: &BotTuning,
-    world: &CollisionWorld,
-    veiled: impl Fn(Vec3, Vec3) -> bool,
-    eye: Vec3,
-    heads: impl IntoIterator<Item = (u64, Vec3)>,
-    current: Option<u64>,
-) -> Option<Seen> {
-    pick_target_through(t, world, veiled, eye, heads, current, |_, _| false)
-}
-
-/// [`pick_target`], and the enemy the bot is already on stays its target behind cover its bullets go through
-/// (`through(eye, head)`, bullet penetration, DESIGN_DELTAS 69): it knows they are there and shoots through. A new
-/// target still has to be seen.
-pub fn pick_target_through(
-    t: &BotTuning,
-    world: &CollisionWorld,
-    veiled: impl Fn(Vec3, Vec3) -> bool,
-    eye: Vec3,
-    heads: impl IntoIterator<Item = (u64, Vec3)>,
-    current: Option<u64>,
-    through: impl Fn(Vec3, Vec3) -> bool,
-) -> Option<Seen> {
-    let visible: Vec<Seen> = heads
-        .into_iter()
-        .filter(|(id, h)| {
-            let line = world.line_of_sight(eye, *h) || (Some(*id) == current && through(eye, *h));
-            h.distance(eye) <= t.range_m && line && !veiled(eye, *h)
-        })
-        .map(|(id, head)| Seen { id, head })
-        .collect();
-    visible
-        .iter()
-        .find(|s| Some(s.id) == current)
-        .or_else(|| visible.iter().min_by(|a, b| a.head.distance(eye).total_cmp(&b.head.distance(eye))))
-        .copied()
-}
-
-/// The view angles (yaw, pitch, radians) that look from `eye` at `at`: the inverse of [`view_dir`].
-pub fn aim_angles(eye: Vec3, at: Vec3) -> (f32, f32) {
-    let d = (at - eye).normalize_or_zero();
-    if d == Vec3::ZERO {
-        return (0.0, 0.0);
-    }
-    let yaw = (-d.x).atan2(-d.z).rem_euclid(TAU);
-    let pitch = d.y.clamp(-1.0, 1.0).asin().clamp(-MAX_PITCH, MAX_PITCH);
-    (yaw, pitch)
-}
-
 /// How a bot aims a grenade launcher: its grenade's launch speed, gravity and lift above the view, and the nearest
 /// target it fires at.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -199,6 +345,17 @@ pub struct Lob {
 pub const LOB_BELOW_HEAD_M: f32 = 1.45;
 
 impl Lob {
+    /// A grenade thrown by hand at once (the quick throw a bot uses).
+    pub fn of_throw(t: &crate::throwable::ThrowablesFile) -> Self {
+        let charge = (t.throw.quick_charge.clamp(0.0, 1.0) * u16::MAX as f32) as u16;
+        Self {
+            speed_mps: crate::throwable::throw_speed(&t.throw, crate::throwable::ThrowStyle::Overhand, charge),
+            gravity: t.projectile.gravity,
+            lift_rad: t.throw.lift_deg.to_radians(),
+            min_range_m: 0.0,
+        }
+    }
+
     /// For `throwables.ron`'s 40 mm grenade: nothing nearer than a metre past its arming distance.
     pub fn of(g: &crate::grenade::GrenadeSpec) -> Self {
         Self {
@@ -225,181 +382,687 @@ impl Lob {
     }
 }
 
-/// The angle (radians) between two views.
-pub fn view_gap(a: (f32, f32), b: (f32, f32)) -> f32 {
-    view_dir(a.0, a.1).angle_between(view_dir(b.0, b.1))
+/// A hit the bot took this tick: who shot (their id and where they stood, when the host knows), and whether it hurt
+/// (not only the shield).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Hit {
+    pub from: Option<(u64, Vec3)>,
+    pub health: bool,
 }
 
-/// `a - b` for angles, in (-PI, PI].
-fn wrap(a: f32) -> f32 {
-    let w = (a + PI).rem_euclid(TAU) - PI;
-    if w <= -PI { w + TAU } else { w }
+/// What the host tells a bot this tick: where its eyes are, the enemies and their sounds (only what a sense could
+/// deliver; the brain decides what it perceives), a hit, and its gun.
+#[derive(Debug, Clone, Copy)]
+pub struct BotSees<'a> {
+    pub eye: Vec3,
+    /// The bot itself is moving (its aim wanders more).
+    pub moving: bool,
+    /// Every living enemy (the senses decide which it sees).
+    pub enemies: &'a [Body],
+    /// Sounds enemies made (the senses decide which it hears).
+    pub noises: &'a [Noise],
+    pub hit: Option<Hit>,
+    /// It sees and hears nothing (an EMP stun, or shots do not hurt yet: the lobby).
+    pub blind: bool,
+    /// How far its gun in hand engages (m).
+    pub engage_m: f32,
+    /// The magazine size of the gun in hand (for the calm top-up).
+    pub capacity: u16,
+}
+
+/// The world queries a brain may make: `sight(a, b)`, a ray that sees (walls and smoke stop it); `pierce(a, b)`, its
+/// bullets get through.
+pub struct BotWorld<'a> {
+    pub sight: &'a mut dyn FnMut(Vec3, Vec3) -> bool,
+    pub pierce: &'a dyn Fn(Vec3, Vec3) -> bool,
+}
+
+/// What the host tells a bot about its own body and the place, for its tactics ([`BotBrain::drive`]).
+pub struct BotBody<'a> {
+    pub feet: Vec3,
+    /// Its body box, half extents (m).
+    pub half: Vec3,
+    pub world: &'a CollisionWorld,
+    /// The map's walk grid, once it is built (`None`: straight walks, probed).
+    pub nav: Option<&'a WalkGrid>,
+    /// It walks itself out of a fight (off where the mode walks it: the battle royale).
+    pub roam: bool,
+    /// Shares of its health and shield left (0 to 1).
+    pub health: f32,
+    pub shield: f32,
+    pub kit: Kit,
+    pub using_item: bool,
+    /// A grenade about to go off near it: where.
+    pub danger: Option<Vec3>,
+    /// Enemies that look weak (shield broken, or hurt): worth a push.
+    pub weak: &'a [u64],
+    pub squad: Option<&'a SquadView>,
+    /// The mode's place to be (FRONTLINE's post) and how close.
+    pub goal: Option<(Vec3, f32)>,
+    /// The arc of a grenade thrown by hand ([`Lob::of_throw`]).
+    pub throw_lob: Option<Lob>,
+    /// A door within reach (stuck at it, the bot presses F).
+    pub door_near: bool,
+}
+
+/// A bot's tick: its input, what it says, and its report to its squad.
+#[derive(Debug, Clone, Copy)]
+pub struct BotOut {
+    pub frame: InputFrame,
+    pub say: Option<CalloutKind>,
+    pub report: Report,
+}
+
+/// What a bot carries that its tactics use, and its health and shield shares: (kit, health, shield).
+pub fn kit_of(
+    data: &crate::GameData,
+    loadout: &crate::player::Loadout,
+    items: &crate::items::ItemState,
+    health: &crate::combat::Health,
+    halo: &crate::combat::HaloState,
+) -> (Kit, f32, f32) {
+    use crate::items::{ItemScope, encode_pick, would_help};
+    use crate::throwable::ThrowKind;
+    use crate::zone::Zone;
+    let mut kit = Kit::default();
+    for (i, slot) in loadout.kit.iter().enumerate() {
+        if items.counts.get(i).copied().unwrap_or(0) == 0 {
+            continue;
+        }
+        let spec = data.items.spec(slot);
+        // An item for one region goes on the one that needs it most.
+        let zone = match spec.scope {
+            ItemScope::Body => None,
+            ItemScope::Region => Zone::ALL
+                .into_iter()
+                .filter(|z| would_help(spec, Some(*z), health, halo, &loadout.halo))
+                .min_by(|a, b| {
+                    let need = |z: Zone| {
+                        if spec.heal_hp > 0.0 {
+                            health.hp[z] / health.max[z].max(1.0)
+                        } else {
+                            halo.shield[z] / loadout.halo.capacity[z].max(1.0)
+                        }
+                    };
+                    need(*a).total_cmp(&need(*b))
+                })
+                .or(Some(Zone::Torso)),
+        };
+        if !would_help(spec, zone, health, halo, &loadout.halo) {
+            continue;
+        }
+        let pick = encode_pick(i as u8, zone);
+        if spec.heal_hp > 0.0 {
+            kit.heal = kit.heal.or(Some(pick));
+        } else if spec.shield_frac > 0.0 {
+            kit.cell = kit.cell.or(Some(pick));
+        }
+    }
+    let left = items.throw.left;
+    kit.throwable =
+        [ThrowKind::Grenade, ThrowKind::Molotov, ThrowKind::Gas, ThrowKind::Emp].into_iter().find(|k| left.get(*k) > 0);
+    let hp: f32 = health.hp.iter().map(|(_, h)| *h).sum();
+    let max: f32 = health.max.iter().map(|(_, h)| *h).sum();
+    let cap = loadout.halo.total_capacity();
+    (kit, if max > 0.0 { hp / max } else { 0.0 }, if cap > 0.0 { halo.total() / cap } else { 1.0 })
+}
+
+/// The point to aim at on `b` when the ray to `seen` ([`HEAD`], [`CHEST`], [`crate::ai::HIPS`]) got through: the chest
+/// raised toward the head by the skill's bias (more close in and on a still target), else what shows.
+pub fn aim_point(p: &AimPointSpec, aim: &AimSpec, eye: Vec3, b: &Body, seen: u8) -> Vec3 {
+    match seen {
+        CHEST => {
+            let dist = eye.distance(b.chest).max(0.5);
+            let mut k = (p.near_m / dist).clamp(p.min_mult, p.max_mult);
+            if b.vel.length() > p.moving_mps {
+                k *= p.moving_mult;
+            }
+            let f = (aim.head_bias * k).clamp(-1.0, 1.0);
+            if f >= 0.0 { b.chest.lerp(b.head, f) } else { b.chest.lerp(b.hips, -f) }
+        }
+        HEAD => b.head,
+        _ => b.hips,
+    }
 }
 
 /// One bot's state between ticks.
 #[derive(Debug, Clone)]
 pub struct BotBrain {
-    /// Its view (radians), what it sends as input.
-    pub yaw: f32,
-    pub pitch: f32,
-    /// The enemy it is on.
+    pub aim: Aim,
+    pub senses: Perception,
+    pub legs: Footwork,
+    /// The legs moved it this tick (a fight, or a walk to cover or a new spot): the host's own walking waits.
+    pub legs_on: bool,
+    /// The enemy it is on (or lost a moment ago, while it may still shoot where it was).
     pub target: Option<u64>,
-    /// Seconds the target has been in sight (the reaction).
-    pub seen_s: f32,
-    /// Seconds since the target was last in sight.
-    pub lost_s: f32,
-    /// The aim point's offset from the head's centre (yaw, pitch; radians).
-    pub error: (f32, f32),
-    /// Rounds fired in this burst, and the pause left after one.
-    pub burst_fired: u32,
-    pub pause_s: f32,
+    /// What it did this tick.
+    pub act: Act,
+    /// Where it believes its target is (the legs keep their distance from it).
+    pub target_at: Option<Vec3>,
+    /// Its own clock (s).
+    pub now: f32,
     /// Last tick's buttons (a semi-automatic or bolt gun needs the trigger released between shots).
     pub prev: Buttons,
+    home_yaw: f32,
+    glance_s: f32,
+    glance_yaw: f32,
+    walking_s: f32,
+    seen_last: f32,
+    burst_left: u32,
+    pause_s: f32,
+    shot_mode: Option<(FireMode, f32)>,
+    prev_fire: bool,
+    prev_reload: bool,
+    /// Hurt on its health since the legs last ran: from where.
+    hurt_by: Option<Vec3>,
+    /// Its target dropped since the legs last ran.
+    dropped: bool,
+    /// Its plan: what the fight is, and where its legs go ([`Self::drive`]).
+    pub tactics: Tactics,
+    /// Out of a shoot-out, the point its tactics want it to look at (set each tick by [`Self::drive`]).
+    gaze: Option<Vec3>,
+    /// Its tactics turned its back on its target (a sprint): the gun hand lets go meanwhile.
+    break_off: bool,
     rng: SplitMix,
 }
 
 impl BotBrain {
-    /// A brain looking along (`yaw`, `pitch`), its aim error drawn from `seed` (the bot's id).
+    /// A brain looking along (`yaw`, `pitch`), seeded by `seed` (the bot's id).
     pub fn new(yaw: f32, pitch: f32, seed: u64) -> Self {
+        let mut rng = SplitMix::from_parts(&[seed, 0x424f_5442_5241_494e]);
+        let phase = rng.next_f32();
         Self {
-            yaw,
-            pitch,
+            aim: Aim::new(yaw, pitch, seed),
+            senses: Perception::new(seed, phase),
+            legs: Footwork::new(seed),
+            legs_on: false,
+            hurt_by: None,
+            dropped: false,
+            tactics: Tactics::new(seed, Persona::default()),
+            gaze: None,
+            break_off: false,
             target: None,
-            seen_s: 0.0,
-            lost_s: 0.0,
-            error: (0.0, 0.0),
-            burst_fired: 0,
-            pause_s: 0.0,
+            act: Act::Look,
+            target_at: None,
+            now: 0.0,
             prev: Buttons::default(),
-            rng: SplitMix::from_parts(&[seed, 0x424f_5442_5241_494e]),
+            home_yaw: yaw,
+            glance_s: 1.0 + rng.next_f32(),
+            glance_yaw: yaw,
+            walking_s: 0.0,
+            seen_last: f32::NEG_INFINITY,
+            burst_left: 0,
+            pause_s: 0.0,
+            shot_mode: None,
+            prev_fire: false,
+            prev_reload: false,
+            rng,
         }
     }
 
-    /// A new aim error: up to `aim_error_deg` off the head's centre, in any direction.
-    fn roll_error(&mut self, t: &BotTuning) {
-        let r = t.aim_error_deg.to_radians() * self.rng.next_f32().sqrt();
-        let a = self.rng.next_f32() * TAU;
-        self.error = (r * a.cos(), r * a.sin());
+    /// With this temperament ([`BotTuning::deal_persona`]).
+    pub fn with_persona(mut self, p: Persona) -> Self {
+        self.tactics.persona = p;
+        self
     }
 
-    /// The shot it fired last tick: the recoil kicks its view (as it kicks a player's camera: pitch up, yaw
-    /// right is negative yaw), and the burst counts it.
-    pub fn on_shot(&mut self, t: &BotTuning, shot: &Shot) {
-        self.pitch = (self.pitch + shot.kick_pitch.to_radians()).clamp(-MAX_PITCH, MAX_PITCH);
-        self.yaw = (self.yaw - shot.kick_yaw.to_radians()).rem_euclid(TAU);
-        self.burst_fired += 1;
-        if t.burst_shots > 0 && self.burst_fired >= t.burst_shots {
-            self.burst_fired = 0;
-            self.pause_s = t.burst_pause_s;
-            self.roll_error(t);
+    /// Its view (radians).
+    pub fn view(&self) -> (f32, f32) {
+        self.aim.view()
+    }
+
+    /// The shot it fired last tick: the recoil kicks its view (as it kicks a player's camera), the hand counters part
+    /// of it, and the burst or tap counts it.
+    pub fn on_shot(&mut self, t: &BotTuning, skill: BotSkill, shot: &Shot) {
+        self.aim.on_shot(&t.skill(skill).aim, shot.kick_pitch, shot.kick_yaw);
+        let Some((mode, dist)) = self.shot_mode else { return };
+        let band = t.fire.band(dist);
+        match mode {
+            FireMode::Auto => {
+                self.burst_left = self.burst_left.saturating_sub(1);
+                if self.burst_left == 0 {
+                    self.pause_s = self.aim.roll(band.auto_pause_s);
+                }
+            }
+            FireMode::Semi => self.pause_s = self.aim.roll(band.tap_s),
+            FireMode::Bolt | FireMode::Pump => {}
         }
     }
 
-    /// Turn the view toward (`yaw`, `pitch`) by at most `step` radians.
-    fn turn_toward(&mut self, yaw: f32, pitch: f32, step: f32) {
-        let (dy, dp) = (wrap(yaw - self.yaw), pitch - self.pitch);
-        let gap = (dy * dy + dp * dp).sqrt();
-        let k = if gap <= step || gap <= 0.0 { 1.0 } else { step / gap };
-        self.yaw = (self.yaw + dy * k).rem_euclid(TAU);
-        self.pitch = (self.pitch + dp * k).clamp(-MAX_PITCH, MAX_PITCH);
+    /// Out of a fight, the way to `goal` (FRONTLINE's live post) for a bot whose feet are at `feet`: the view turns
+    /// toward it, level, at the bot's turn rate, and the walk follows (across, unit). `None` while it fights (or is
+    /// about to) or within `stop_m` of the goal (across). Straight there: no paths round walls yet.
+    pub fn head_for(&mut self, t: &BotTuning, feet: Vec3, goal: Vec3, stop_m: f32, dt: f32) -> Option<Vec3> {
+        let d = Vec3::new(goal.x - feet.x, 0.0, goal.z - feet.z);
+        if self.target.is_some() || d.length() <= stop_m {
+            return None;
+        }
+        let dir = d.normalize();
+        let (yaw, _) = aim_angles(feet, feet + dir);
+        self.look_along(t, yaw, dt);
+        Some(dir)
     }
 
-    /// This tick's input: standing still, its view, and the trigger, aim and reload buttons. `seen` is the head
-    /// it can see now ([`pick_target`]), `weapon` its gun, `dt` the tick.
-    pub fn think(&mut self, t: &BotTuning, eye: Vec3, seen: Option<Seen>, weapon: &WeaponState, dt: f32) -> InputFrame {
-        self.think_with(t, eye, seen, weapon, None, dt)
+    /// Walking somewhere out of a fight: the view turns toward `yaw` (level) at its turn rate, and it does not look
+    /// round meanwhile.
+    pub fn look_along(&mut self, t: &BotTuning, yaw: f32, dt: f32) {
+        self.aim.turn_to(yaw, 0.0, t.turn_deg_per_s.to_radians() * dt);
+        self.home_yaw = yaw;
+        self.walking_s = 0.3;
     }
 
-    /// [`Self::think`] with a grenade launcher (`lob`): it aims the arc at the target's feet, and holds fire on a
-    /// target nearer than the grenade arms.
-    pub fn think_with(
-        &mut self,
-        t: &BotTuning,
-        eye: Vec3,
-        seen: Option<Seen>,
-        weapon: &WeaponState,
-        lob: Option<Lob>,
-        dt: f32,
-    ) -> InputFrame {
-        self.think_armed(t, eye, seen, weapon, lob, false, dt)
-    }
-
-    /// [`Self::think_with`] for a bot that carries a sidearm (weapon slots round): when its main gun runs dry with a
-    /// target in sight it draws the sidearm instead of reloading, and once it has lost the target it goes back to the
-    /// main gun (which it then reloads).
+    /// Its legs (after [`Self::think`]): in a fight it holds or strafes round where it believes its target is (`keep_m`
+    /// away); hurt it may break for cover and peek back, after a kill it may leave the spot; with a local probe against
+    /// walls and ledges. `None`: nothing for the legs (the host may walk it somewhere).
     #[allow(clippy::too_many_arguments)]
-    pub fn think_armed(
+    pub fn fight_legs(
         &mut self,
         t: &BotTuning,
-        eye: Vec3,
-        seen: Option<Seen>,
+        skill: BotSkill,
+        world: &CollisionWorld,
+        feet: Vec3,
+        half: Vec3,
+        keep_m: f32,
+        dt: f32,
+    ) -> Option<LegsOut> {
+        let f = &t.skill(skill).footwork;
+        if let Some(threat) = self.hurt_by.take() {
+            self.legs.on_hurt(&t.legs, f, world, feet, half, threat);
+        }
+        if std::mem::take(&mut self.dropped) {
+            self.legs.on_kill(&t.legs, f, world, feet, half);
+        }
+        let fighting = matches!(self.act, Act::Fight { .. } | Act::Suppress { .. });
+        let target = if fighting { self.target_at } else { None };
+        let out = self.legs.step(&t.legs, f, world, feet, half, target, keep_m, fighting, dt);
+        self.legs_on = out.is_some();
+        out
+    }
+
+    /// This tick's input: its view, and the trigger, aim, reload and weapon-slot buttons (the host adds the legs).
+    /// `lob`: a grenade launcher's arc; `sidearm`: it carries one.
+    #[allow(clippy::too_many_arguments)]
+    pub fn think(
+        &mut self,
+        t: &BotTuning,
+        skill: BotSkill,
+        s: &BotSees,
+        w: &mut BotWorld,
         weapon: &WeaponState,
         lob: Option<Lob>,
         sidearm: bool,
         dt: f32,
     ) -> InputFrame {
+        let sk = t.skill(skill);
+        self.now += dt;
+        let now = self.now;
         self.pause_s = (self.pause_s - dt).max(0.0);
-        match seen {
-            Some(s) => {
-                if self.target != Some(s.id) || self.lost_s > t.forget_s {
-                    // A new sighting: the reaction starts over, and so does the burst.
-                    self.target = Some(s.id);
-                    self.seen_s = 0.0;
-                    self.burst_fired = 0;
-                    self.roll_error(t);
-                }
-                self.lost_s = 0.0;
-                self.seen_s += dt;
-            }
-            None => {
-                self.lost_s += dt;
-                if self.lost_s > t.forget_s {
-                    self.target = None;
-                    self.seen_s = 0.0;
-                }
-            }
+        self.walking_s = (self.walking_s - dt).max(0.0);
+        let cfg = SenseCfg {
+            sight: &t.sight,
+            hearing: &t.hearing,
+            memory: &t.memory,
+            skill: &sk.senses,
+            max_m: s.engage_m + t.sight.max_margin_m,
+        };
+        if s.blind {
+            self.senses.blind();
+        } else {
+            let eyes = Eyes { at: s.eye, dir: view_dir(self.aim.yaw, self.aim.pitch) };
+            self.senses.tick(&cfg, eyes, s.enemies, s.noises, w.sight, now, dt);
         }
-        let mut b = Buttons::default();
-        if let Some(s) = seen.filter(|_| self.seen_s >= t.reaction_s) {
-            let (yaw, pitch) = match lob {
-                Some(l) => {
-                    let feet = s.head - Vec3::Y * LOB_BELOW_HEAD_M;
-                    (aim_angles(eye, feet).0, l.pitch(eye, feet))
-                }
-                None => aim_angles(eye, s.head),
-            };
-            let in_range = lob.is_none_or(|l| s.head.distance(eye) >= l.min_range_m);
-            let aim = ((yaw + self.error.0).rem_euclid(TAU), (pitch + self.error.1).clamp(-MAX_PITCH, MAX_PITCH));
-            self.turn_toward(aim.0, aim.1, t.turn_deg_per_s.to_radians() * dt);
-            b.set(Buttons::ADS, t.ads);
-            let on_target = view_gap((self.yaw, self.pitch), aim) <= t.fire_cone_deg.to_radians();
-            if on_target && in_range && self.pause_s <= 0.0 && weapon.is_ready() && weapon.mag() > 0 {
-                let pull = match weapon.fire_mode {
-                    FireMode::Auto => true,
-                    // A fresh pull every other tick.
-                    FireMode::Semi | FireMode::Bolt | FireMode::Pump => !self.prev.held(Buttons::FIRE),
+        // Its target dropped (gone from the living): the legs may leave the spot.
+        if let Act::Fight { target } = self.act
+            && !s.enemies.iter().any(|b| b.id == target)
+        {
+            self.dropped = true;
+        }
+        if let Some(h) = s.hit {
+            if !s.blind {
+                self.senses.on_hit(&cfg, s.eye, h.from, now);
+            }
+            if h.health {
+                let ahead = s.eye + view_dir(self.aim.yaw, 0.0) * 10.0;
+                self.hurt_by = Some(h.from.map(|(_, at)| at).or(self.target_at).unwrap_or(ahead));
+            }
+            self.aim.flinch(&sk.aim, h.health);
+        }
+
+        // The enemy to fight: known, in sight (checked again this tick), in range.
+        let mut fight: Option<(u64, Vec3, Vec3, f32, Body)> = None;
+        if !s.blind {
+            let mut skip: Option<u64> = None;
+            for _ in 0..2 {
+                let pick = self
+                    .senses
+                    .memory
+                    .target(self.target, s.eye, s.engage_m)
+                    .map(|c| c.id)
+                    .filter(|id| Some(*id) != skip);
+                let Some(id) = pick else { break };
+                let Some(b) = s.enemies.iter().find(|b| b.id == id) else {
+                    skip = Some(id);
+                    continue;
                 };
-                b.set(Buttons::FIRE, pull);
+                match self.senses.track(s.eye, b, CHEST, w.sight, now) {
+                    Some(bit) => {
+                        let p = aim_point(&t.aim_point, &sk.aim, s.eye, b, bit);
+                        fight = Some((id, p, b.vel, s.eye.distance(b.chest), *b));
+                        break;
+                    }
+                    None => skip = Some(id),
+                }
             }
         }
+        // Its back turned on purpose (a sprint to cover): the gun hand lets go.
+        if self.break_off {
+            fight = None;
+        }
+        // Its last target behind cover its bullets pierce: where it was last seen (plus how it moved), briefly.
+        let wallbang = self
+            .target
+            .filter(|_| fight.is_none() && !s.blind && !self.break_off)
+            .and_then(|id| self.senses.memory.get(id).copied())
+            .filter(|c| c.since_seen(now) <= sk.aim.wallbang_s)
+            .map(|c| (c.id, c.predicted(now)))
+            .filter(|(_, at)| at.distance(s.eye) <= s.engage_m && (w.pierce)(s.eye, *at));
+        if fight.is_none() && wallbang.is_none() {
+            let gone = self
+                .target
+                .and_then(|id| self.senses.memory.get(id))
+                .is_none_or(|c| c.since_seen(now) > sk.aim.wallbang_s);
+            if gone {
+                self.target = None;
+            }
+        }
+        // Something to look at: a known enemy beyond its range, a half-spotted shape, a sound, a last known spot.
+        let lead = if s.blind {
+            None
+        } else {
+            self.senses
+                .memory
+                .iter()
+                .filter(|c| c.known && c.visible)
+                .min_by(|a, b| a.pos.distance(s.eye).total_cmp(&b.pos.distance(s.eye)))
+                .or_else(|| self.senses.memory.lead(now, t.memory.keep_s, t.sight.suspect_at))
+                .map(|c| c.pos)
+        };
+        let mag = weapon.mag();
+        let situation = Situation {
+            target: fight.map(|f| f.0),
+            wallbang,
+            lead,
+            empty: mag == 0,
+            can_reload: weapon.next_slot().is_some(),
+            mag_frac: if s.capacity > 0 { mag as f32 / s.capacity as f32 } else { 1.0 },
+            calm_reload_frac: t.calm_reload_frac,
+        };
+        self.act = decide(&situation);
+
+        let mut b = Buttons::default();
+        let cone = t.fire_cone_deg.to_radians();
+        match self.act {
+            Act::Fight { target } => {
+                let (id, point, vel, dist, body) = fight.expect("a fight has a target");
+                debug_assert_eq!(id, target);
+                let (aim_at, lift, in_range) = match lob {
+                    Some(l) => {
+                        let feet = body.head - Vec3::Y * LOB_BELOW_HEAD_M;
+                        let lift = l.pitch(s.eye, feet) - aim_angles(s.eye, feet).1;
+                        (feet, lift, s.eye.distance(body.head) >= l.min_range_m)
+                    }
+                    None => (point, 0.0, true),
+                };
+                if self.aim.target != Some(id) || self.aim.phase == Phase::Idle {
+                    let reacquire = self.target == Some(id) && now - self.seen_last <= t.memory.reacquire_s;
+                    self.aim.engage(&sk.aim, id, s.eye, aim_at, reacquire);
+                }
+                self.aim.observe(now, aim_at, vel);
+                let out = self.aim.step(&sk.aim, s.eye, now, dt, s.moving, lift);
+                self.target = Some(id);
+                self.target_at = Some(body.chest);
+                self.seen_last = now;
+                b.set(Buttons::ADS, t.ads && dist > t.fire.hip_m);
+                let can = out.ready && out.gap <= cone && in_range && weapon.is_ready() && mag > 0;
+                b.set(Buttons::FIRE, self.pull(t, weapon.fire_mode, dist, can, out.steady_s));
+            }
+            Act::Suppress { target, at } => {
+                if self.aim.target != Some(target) {
+                    self.aim.engage(&sk.aim, target, s.eye, at, true);
+                }
+                self.aim.observe(now, at, Vec3::ZERO);
+                let out = self.aim.step(&sk.aim, s.eye, now, dt, s.moving, 0.0);
+                let dist = s.eye.distance(at);
+                self.target_at = Some(at);
+                b.set(Buttons::ADS, t.ads && dist > t.fire.hip_m);
+                let can = out.ready && out.gap <= cone && weapon.is_ready() && mag > 0;
+                b.set(Buttons::FIRE, self.pull(t, weapon.fire_mode, dist, can, out.steady_s));
+            }
+            Act::Reload => {
+                self.calm();
+                self.look_at_gaze(t, s.eye, dt);
+            }
+            Act::Turn { to } => {
+                self.calm();
+                // A shape half-spotted in view holds the eye; else what the tactics look at; else the lead.
+                let shape = self.senses.memory.iter().any(|c| c.visible && !c.known && c.meter >= t.sight.suspect_at);
+                if shape || !self.look_at_gaze(t, s.eye, dt) {
+                    let (yaw, pitch) = aim_angles(s.eye, to);
+                    self.aim.turn_to(yaw, pitch.clamp(-0.35, 0.35), t.turn_deg_per_s.to_radians() * dt);
+                }
+            }
+            Act::Look => {
+                self.calm();
+                if self.look_at_gaze(t, s.eye, dt) {
+                    self.home_yaw = self.aim.yaw;
+                } else if self.walking_s <= 0.0 {
+                    self.glance_s -= dt;
+                    if self.glance_s <= 0.0 {
+                        self.glance_s = self.aim.roll(t.idle.glance_s);
+                        let half = t.idle.arc_deg.to_radians() * 0.5;
+                        self.glance_yaw = (self.home_yaw + self.rng.next_signed() * half).rem_euclid(TAU);
+                    }
+                    let step = t.turn_deg_per_s.to_radians() * t.idle.turn_frac * dt;
+                    self.aim.turn_to(self.glance_yaw, 0.0, step);
+                }
+            }
+        }
+
         // The sidearm: out when the main gun runs dry in a fight, put away once the fight is over.
-        use crate::weapon::WeaponSlot;
+        let fighting = matches!(self.act, Act::Fight { .. } | Act::Suppress { .. });
         let mut slot = 0;
         if sidearm && weapon.is_ready() {
             match weapon.slot {
-                WeaponSlot::Primary if weapon.mag() == 0 && self.target.is_some() => {
-                    slot = WeaponSlot::Sidearm.number();
-                }
+                WeaponSlot::Primary if mag == 0 && fighting => slot = WeaponSlot::Sidearm.number(),
                 WeaponSlot::Sidearm if self.target.is_none() => slot = WeaponSlot::Primary.number(),
                 _ => {}
             }
         }
-        // Reload when the magazine in the gun is empty and another one holds rounds (a tap: press, release).
-        if slot == 0 && weapon.is_ready() && weapon.mag() == 0 && weapon.next_slot().is_some() {
+        // Reload when the magazine in the gun is empty and another one holds rounds, or as a calm top-up (a tap).
+        let reload = mag == 0 || self.act == Act::Reload;
+        if slot == 0 && weapon.is_ready() && reload && weapon.next_slot().is_some() {
             b.set(Buttons::RELOAD, !self.prev.held(Buttons::RELOAD));
         }
         self.prev = b;
-        InputFrame { yaw: self.yaw, pitch: self.pitch, buttons: b, slot, ..Default::default() }
+        InputFrame { yaw: self.aim.yaw, pitch: self.aim.pitch, buttons: b, slot, ..Default::default() }
+    }
+
+    /// Turn the view toward what the tactics look at, if anything. True when they do.
+    fn look_at_gaze(&mut self, t: &BotTuning, eye: Vec3, dt: f32) -> bool {
+        let Some(at) = self.gaze else { return false };
+        let (yaw, pitch) = aim_angles(eye, at);
+        self.aim.turn_to(yaw, pitch, t.turn_deg_per_s.to_radians() * dt);
+        true
+    }
+
+    /// One whole tick (the host calls this, not [`Self::think`]): the senses and the gun hand, then the tactics
+    /// ([`crate::ai::plan`]) that own the legs: this tick's input, what it says, and its report to its squad.
+    #[allow(clippy::too_many_arguments)]
+    pub fn drive(
+        &mut self,
+        t: &BotTuning,
+        skill: BotSkill,
+        s: &BotSees,
+        w: &mut BotWorld,
+        weapon: &WeaponState,
+        lob: Option<Lob>,
+        sidearm: bool,
+        body: &BotBody,
+        dt: f32,
+    ) -> BotOut {
+        // What the squad called out: a place to go and look, as if heard.
+        if let Some(q) = body.squad.filter(|_| !s.blind) {
+            for (c, age, err) in &q.shared {
+                let stale = self.senses.memory.get(c.id).is_none_or(|m| !m.visible && m.since(self.now) > age + 0.5);
+                if stale {
+                    let off = Vec3::new(self.rng.next_signed(), 0.0, self.rng.next_signed()) * *err;
+                    self.senses.memory.heard(c.id, c.at + off, *err, self.now - age);
+                }
+            }
+        }
+        let mut frame = self.think(t, skill, s, w, weapon, lob, sidearm, dt);
+        let sk = t.skill(skill);
+        let now = self.now;
+        let seen = match self.act {
+            Act::Fight { target } => {
+                s.enemies.iter().find(|b| b.id == target).map(|b| Seen { id: target, at: b.chest, vel: b.vel })
+            }
+            _ => None,
+        };
+        let lead = self
+            .senses
+            .memory
+            .iter()
+            .filter(|c| !c.visible && c.since(now) < t.memory.keep_s && s.enemies.iter().any(|b| b.id == c.id))
+            .min_by(|a, b| a.since(now).total_cmp(&b.since(now)))
+            .map(|c| Lead {
+                id: c.id,
+                at: c.pos,
+                stamp: c.seen_at.max(c.heard_at),
+                seen_before: c.seen_at.is_finite(),
+            });
+        let foe = self.tactics.foe_id();
+        let dropped = foe.is_some_and(|id| !s.enemies.iter().any(|b| b.id == id));
+        self.dropped = false;
+        self.hurt_by = None;
+        let mag = weapon.mag();
+        let ctx = Ctx {
+            t: &t.tactics,
+            sk: &sk.tactics,
+            p: t.persona(self.tactics.persona),
+            legs: &t.legs,
+            foot: &sk.footwork,
+            now,
+            dt,
+            eye: s.eye,
+            feet: body.feet,
+            half: body.half,
+            world: body.world,
+            nav: body.nav,
+            roam: body.roam,
+            seen,
+            suppress: matches!(self.act, Act::Suppress { .. }),
+            lead,
+            hit: s.hit,
+            dropped,
+            health: body.health,
+            shield: body.shield,
+            mag_frac: if s.capacity > 0 { mag as f32 / s.capacity as f32 } else { 1.0 },
+            can_reload: weapon.next_slot().is_some(),
+            gun_ready: weapon.is_ready(),
+            engage_m: s.engage_m,
+            keep_m: t.legs.keep_for(s.engage_m),
+            kit: body.kit,
+            using_item: body.using_item,
+            danger: body.danger,
+            weak: foe.is_some_and(|id| body.weak.contains(&id)),
+            squad: body.squad,
+            goal: body.goal,
+            door_near: body.door_near,
+        };
+        let o = self.tactics.step(&ctx, &mut self.legs, &mut *w.sight);
+        self.legs_on = o.owns_legs;
+        let b = &mut frame.buttons;
+        if o.owns_legs {
+            frame.movement = crate::ai::view_move(frame.yaw, o.dir);
+            b.set(Buttons::CROUCH, o.crouch);
+            b.set(Buttons::SPRINT, o.pace == Pace::Sprint && o.dir != Vec3::ZERO);
+            b.set(Buttons::WALK, o.pace == Pace::Walk);
+        }
+        // Panic: the trigger stays down whether the aim has settled or not.
+        if o.spray && matches!(self.act, Act::Fight { .. }) && weapon.is_ready() && mag > 0 {
+            let auto = weapon.fire_mode == FireMode::Auto;
+            b.set(Buttons::FIRE, auto || !self.prev_fire);
+        }
+        if o.hold_fire || body.using_item {
+            b.set(Buttons::FIRE, false);
+            b.set(Buttons::ADS, false);
+        }
+        if body.using_item {
+            b.set(Buttons::RELOAD, false);
+        } else if o.reload && frame.slot == 0 && weapon.is_ready() && weapon.next_slot().is_some() {
+            b.set(Buttons::RELOAD, !self.prev_reload);
+        }
+        if let Some((item, zone)) = o.use_item {
+            frame.use_item = item;
+            frame.use_zone = zone;
+        }
+        b.set(Buttons::INTERACT, o.interact);
+        if let Some(kind) = o.throw {
+            frame.throw_pick = crate::throwable::encode_throw_pick(kind, true);
+        }
+        self.prev_fire = b.held(Buttons::FIRE);
+        self.prev_reload = b.held(Buttons::RELOAD);
+        self.prev = *b;
+        // Next tick's view out of a shoot-out: the arc of a throw in hand, else what the tactics look at.
+        self.break_off = o.break_off;
+        self.gaze = match (self.tactics.throw_at(), body.throw_lob) {
+            (Some(at), Some(l)) => {
+                let yaw = aim_angles(s.eye, Vec3::new(at.x, s.eye.y, at.z)).0;
+                Some(s.eye + view_dir(yaw, l.pitch(s.eye, at)) * 10.0)
+            }
+            _ => o.gaze,
+        };
+        let report = Report {
+            pos: body.feet,
+            fighting: self.tactics.plan.fight(),
+            cover: self.tactics.cover_at(),
+            sees: seen.map(|x| (x.id, x.at)),
+            arrived: self.tactics.arrived(),
+            say: o.say,
+        };
+        BotOut { frame, say: o.say, report }
+    }
+
+    /// Out of a fight: the hand lets go of its target.
+    fn calm(&mut self) {
+        if self.aim.target.is_some() && self.target.is_none() {
+            self.aim.disengage();
+        }
+        self.target_at = None;
+        self.burst_left = 0;
+    }
+
+    /// Whether to hold the trigger this tick (`can`: on target with a ready gun): automatic guns in bursts by
+    /// distance, semi-automatics in taps, bolts and pumps once steady.
+    fn pull(&mut self, t: &BotTuning, mode: FireMode, dist: f32, can: bool, steady_s: f32) -> bool {
+        if !can || self.pause_s > 0.0 {
+            return false;
+        }
+        let band = t.fire.band(dist);
+        self.shot_mode = Some((mode, dist));
+        match mode {
+            FireMode::Auto => {
+                if self.burst_left == 0 {
+                    let (lo, hi) = band.auto_burst;
+                    self.burst_left = lo + ((hi - lo + 1) as f32 * self.rng.next_f32()) as u32;
+                    self.burst_left = self.burst_left.min(hi);
+                }
+                true
+            }
+            FireMode::Semi => !self.prev.held(Buttons::FIRE),
+            FireMode::Bolt | FireMode::Pump => steady_s >= band.steady_s && !self.prev.held(Buttons::FIRE),
+        }
     }
 }
 
@@ -407,12 +1070,9 @@ impl BotBrain {
 mod tests {
     use super::*;
     use crate::GameData;
+    use crate::ai::Gait;
     use crate::movement::collision::{Brush, BrushKind};
     use crate::weapon::{WeaponAction, WeaponLoadout};
-
-    fn tuning() -> BotTuning {
-        BotTuning { aim_error_deg: 0.0, ..BotTuning::embedded() }
-    }
 
     fn gun(d: &GameData) -> WeaponState {
         let mut w = WeaponState::new(d, &WeaponLoadout::default_for(d));
@@ -422,20 +1082,71 @@ mod tests {
 
     const DT: f32 = 1.0 / 60.0;
 
-    /// The data file loads, and its numbers make sense.
+    fn body(id: u64, feet: Vec3) -> Body {
+        Body {
+            id,
+            head: feet + Vec3::Y * 1.65,
+            chest: feet + Vec3::Y * 1.25,
+            hips: feet + Vec3::Y * 0.9,
+            vel: Vec3::ZERO,
+            gait: Gait::Moving,
+            firing: false,
+            dark: false,
+        }
+    }
+
+    /// One tick of a bot on open ground (`world`: nothing in the way unless given).
+    #[allow(clippy::too_many_arguments)]
+    fn tick(
+        brain: &mut BotBrain,
+        t: &BotTuning,
+        k: BotSkill,
+        enemies: &[Body],
+        w: &WeaponState,
+        lob: Option<Lob>,
+        sidearm: bool,
+        world: &CollisionWorld,
+    ) -> InputFrame {
+        let eye = Vec3::new(0.0, 1.6, 0.0);
+        let s =
+            BotSees { eye, moving: false, enemies, noises: &[], hit: None, blind: false, engage_m: 60.0, capacity: 30 };
+        let mut sight = |a: Vec3, b: Vec3| world.line_of_sight(a, b);
+        let pierce = |_: Vec3, _: Vec3| false;
+        let mut bw = BotWorld { sight: &mut sight, pierce: &pierce };
+        brain.think(t, k, &s, &mut bw, w, lob, sidearm, DT)
+    }
+
+    /// The data file loads, its numbers make sense, and a bad number is refused.
     #[test]
     fn bots_ron_loads_and_validates() {
         let t = BotTuning::embedded();
         assert_eq!(t.callsign(1), "BOT 1");
-        assert!(t.reaction_s > 0.0 && t.range_m > 10.0);
+        assert_eq!(t.default_skill, BotSkill::Regular);
+        assert!(t.range_m > 10.0);
         let bad = BotTuning { turn_deg_per_s: 0.0, ..t.clone() };
-        assert!(bad.validate().is_err());
-        let bad = BotTuning { reaction_s: f32::NAN, ..t.clone() };
         assert!(bad.validate().is_err());
         let bad = BotTuning { name: " ".into(), ..t.clone() };
         assert!(bad.validate().is_err());
-        let bad = BotTuning { guns: vec![BotGun { weapon: "ar7_mako".into(), range_m: 0.0, sidearm: None }], ..t };
+        let bad =
+            BotTuning { guns: vec![BotGun { weapon: "ar7_mako".into(), range_m: 0.0, sidearm: None }], ..t.clone() };
         assert!(bad.validate().is_err());
+        let mut bad = t.clone();
+        bad.skills.remove(&BotSkill::Elite);
+        assert!(bad.validate().unwrap_err().contains("Elite"));
+        let mut bad = t.clone();
+        bad.skills.get_mut(&BotSkill::Recruit).unwrap().aim.reaction_s = f32::NAN;
+        assert!(bad.validate().is_err());
+        let mut bad = t.clone();
+        bad.fire.bands.reverse();
+        assert!(bad.validate().is_err(), "bands nearest first");
+        // The levels climb: quicker, steadier, better recoil control, a wider cone.
+        let ks: Vec<&Skill> = BotSkill::ALL.iter().map(|k| t.skill(*k)).collect();
+        for w in ks.windows(2) {
+            let (a, b) = (&w[0], &w[1]);
+            assert!(b.aim.reaction_s < a.aim.reaction_s && b.aim.flick_error_frac < a.aim.flick_error_frac);
+            assert!(b.aim.recoil_comp > a.aim.recoil_comp && b.aim.track_noise_deg < a.aim.track_noise_deg);
+            assert!(b.senses.detect_rate > a.senses.detect_rate && b.senses.fov_deg >= a.senses.fov_deg);
+        }
     }
 
     /// Round 5: bots carry the guns in turn, every one a gun the players can pick, the Bison among them; each
@@ -460,38 +1171,49 @@ mod tests {
         assert_eq!(BotTuning { guns: vec![], ..t }.gun(3), None);
     }
 
+    /// Ticks until it fires at `enemies` (none: never within `max`).
+    fn ticks_to_fire(
+        brain: &mut BotBrain,
+        t: &BotTuning,
+        k: BotSkill,
+        e: &[Body],
+        w: &WeaponState,
+        max: usize,
+    ) -> Option<usize> {
+        let world = CollisionWorld::default();
+        (0..max).find(|_| tick(brain, t, k, e, w, None, false, &world).buttons.held(Buttons::FIRE))
+    }
+
     /// Weapon slots round: a bot with a sidearm draws it when its main gun runs dry in a fight (no reload), keeps it
     /// while the fight goes on, and goes back to the main gun once it has lost the target; without a sidearm it reloads.
     #[test]
     fn a_bot_draws_its_sidearm_when_the_rifle_runs_dry() {
-        use crate::weapon::WeaponSlot;
         let d = GameData::embedded();
-        let t = tuning();
-        let eye = Vec3::new(0.0, 1.6, 0.0);
-        let seen = Some(Seen { id: 7, head: Vec3::new(0.0, 1.6, -15.0) });
+        let t = BotTuning::embedded();
+        let k = BotSkill::Elite;
+        let world = CollisionWorld::default();
+        let e = [body(7, Vec3::new(0.0, 0.0, -15.0))];
         let mut w = gun(&d);
         let mut b = BotBrain::new(0.0, 0.0, 1);
-        for _ in 0..60 {
-            b.think_armed(&t, eye, seen, &w, None, true, DT);
-        }
+        assert!(ticks_to_fire(&mut b, &t, k, &e, &w, 600).is_some(), "it fights");
         w.rounds[0] = 0;
-        let f = b.think_armed(&t, eye, seen, &w, None, true, DT);
+        let f = tick(&mut b, &t, k, &e, &w, None, true, &world);
         assert_eq!(f.slot, WeaponSlot::Sidearm.number(), "dry in a fight: the sidearm");
         assert!(!f.buttons.held(Buttons::RELOAD), "no reload of the rifle");
         let mut plain = BotBrain::new(0.0, 0.0, 1);
-        for _ in 0..60 {
-            plain.think_armed(&t, eye, seen, &w, None, false, DT);
-        }
-        let f = plain.think_armed(&t, eye, seen, &w, None, false, DT);
+        let mut full = gun(&d);
+        ticks_to_fire(&mut plain, &t, k, &e, &full, 600).unwrap();
+        full.rounds[0] = 0;
+        let f = tick(&mut plain, &t, k, &e, &full, None, false, &world);
         assert_eq!(f.slot, 0);
         assert!(f.buttons.held(Buttons::RELOAD) || plain.prev.held(Buttons::RELOAD), "no sidearm: it reloads");
         // The sidearm in hand: it stays out while the target is there, then goes back once it is lost.
         w.slot = WeaponSlot::Sidearm;
         w.rounds[0] = 10;
-        assert_eq!(b.think_armed(&t, eye, seen, &w, None, true, DT).slot, 0);
+        assert_eq!(tick(&mut b, &t, k, &e, &w, None, true, &world).slot, 0);
         let mut back = 0;
-        for _ in 0..((t.forget_s + 0.5) / DT) as u32 {
-            back = back.max(b.think_armed(&t, eye, None, &w, None, true, DT).slot);
+        for _ in 0..((t.skill(k).aim.wallbang_s + 1.0) / DT) as u32 {
+            back = back.max(tick(&mut b, &t, k, &[], &w, None, true, &world).slot);
         }
         assert_eq!(back, WeaponSlot::Primary.number(), "the fight is over: the main gun");
         assert!(t.sidearm_range_m > 5.0 && t.sidearm_range_m < t.range_m);
@@ -508,241 +1230,62 @@ mod tests {
         assert_eq!(aim_angles(eye, Vec3::new(1.0, 1.6, -8.0)), (0.0, 0.0), "north is yaw 0");
     }
 
-    /// In sight within range: a target; behind a wall or beyond the range: none. It keeps the one it is on,
-    /// else takes the nearest.
+    /// A semi-automatic gun gets taps with pauses, an automatic one bursts; an empty magazine is reloaded (a tap), and
+    /// a gun that is not ready does not fire.
     #[test]
-    fn it_sees_heads_in_range_and_in_the_open_only() {
-        let t = tuning();
-        let mut world = CollisionWorld::default();
-        // A wall across x = 10, z in -1..1.
-        world.push(Brush::cuboid(Vec3::new(9.5, 0.0, -1.0), Vec3::new(10.5, 3.0, 1.0), BrushKind::Solid));
-        let eye = Vec3::new(0.0, 1.6, 0.0);
-        let open = (1, Vec3::new(0.0, 1.6, -20.0));
-        let walled = (2, Vec3::new(20.0, 1.6, 0.0));
-        let far = (3, Vec3::new(0.0, 1.6, t.range_m + 5.0));
-        let near = (4, Vec3::new(-8.0, 1.6, 0.0));
-        let pick = |heads: &[(u64, Vec3)], cur| pick_target(&t, &world, |_, _| false, eye, heads.iter().copied(), cur);
-        assert_eq!(pick(&[open], None).map(|s| s.id), Some(1), "in sight");
-        assert_eq!(pick(&[walled], None), None, "out of sight");
-        assert_eq!(pick(&[far], None), None, "out of range");
-        assert_eq!(pick(&[open, walled, far, near], None).map(|s| s.id), Some(4), "the nearest");
-        assert_eq!(pick(&[open, near], Some(1)).map(|s| s.id), Some(1), "the one it is on");
-        assert_eq!(pick(&[open, near], Some(2)).map(|s| s.id), Some(4), "its old one is gone");
-    }
-
-    /// Bullet penetration (DESIGN_DELTAS 69): the enemy a bot is on stays its target behind an interior wall its
-    /// rifle shoots through, never behind concrete, and it never picks up a new target through a wall.
-    #[test]
-    fn a_bot_keeps_shooting_its_target_through_thin_cover() {
-        use crate::penetration::Phys;
+    fn it_taps_semi_triggers_and_reloads_when_empty() {
         let d = GameData::embedded();
-        let t = tuning();
-        let eye = Vec3::new(0.0, 1.6, 0.0);
-        let head = (1, Vec3::new(0.0, 1.6, -12.0));
-        let round = d.penetration.round("ar7_mako", crate::data::AmmoChoice::STANDARD);
-        for (phys, keeps) in [(Phys::Drywall, true), (Phys::Concrete, false)] {
-            let mut world = CollisionWorld::default();
-            let (a, b) = (Vec3::new(-3.0, 0.0, -6.12), Vec3::new(3.0, 3.0, -6.0));
-            world.push(Brush::cuboid(a, b, BrushKind::Solid).with_phys(phys));
-            let through = |from: Vec3, to: Vec3| {
-                let len = from.distance(to);
-                d.penetration.trace(&world, from, (to - from) / len, len, round).alive_at(len)
-            };
-            let pick = |cur| pick_target_through(&t, &world, |_, _| false, eye, [head], cur, through).map(|s| s.id);
-            assert_eq!(pick(Some(1)), keeps.then_some(1), "{phys:?}: the one it is on");
-            assert_eq!(pick(None), None, "{phys:?}: nobody new through a wall");
-        }
-    }
-
-    /// Smoke hides a head from the bot like a wall does: a cloud between them and it sees nothing (and keeps to
-    /// a head it can still see); once the cloud thins out it sees again.
-    #[test]
-    fn smoke_hides_heads_from_the_bot() {
-        use crate::throwable::{Smoke, ThrowId, ThrowWorld};
-        let d = GameData::embedded();
-        let t = tuning();
+        let t = BotTuning::embedded();
+        let k = BotSkill::Elite;
         let world = CollisionWorld::default();
-        let eye = Vec3::new(0.0, 1.6, 0.0);
-        let s = &d.throwables.smoke;
-        let grown = (s.grow_s / DT) as u32 + 1;
-        let mut smoke = ThrowWorld::default();
-        smoke.smokes.push(Smoke { id: ThrowId { owner: 1, seq: 1 }, at: Vec3::new(0.0, 0.0, -10.0), age: grown });
-        let behind = (1, Vec3::new(0.0, 1.6, -20.0));
-        let beside = (2, Vec3::new(-20.0, 1.6, 0.0));
-        let pick = |w: &ThrowWorld, heads: &[(u64, Vec3)], cur| {
-            let veiled = |a, b| w.sight_blocked(&d.throwables, DT, a, b);
-            pick_target(&t, &world, veiled, eye, heads.iter().copied(), cur).map(|s| s.id)
-        };
-        assert_eq!(pick(&smoke, &[behind], None), None, "behind the smoke");
-        assert_eq!(pick(&smoke, &[behind, beside], Some(1)), Some(2), "it turns to the one it can see");
-        smoke.smokes[0].age = ((s.grow_s + s.hold_s + s.fade_s * 0.95) / DT) as u32;
-        assert_eq!(pick(&smoke, &[behind], None), Some(1), "the smoke has thinned out");
-        // And the brain does not fire on a head it cannot see: no target, no trigger.
+        let e = [body(7, Vec3::new(0.0, 0.0, -15.0))];
         let mut brain = BotBrain::new(0.0, 0.0, 1);
-        let w = gun(&d);
-        for _ in 0..240 {
-            let f = brain.think(&t, eye, None, &w, DT);
-            assert!(!f.buttons.held(Buttons::FIRE));
-        }
-    }
-
-    /// Nothing before the reaction time; then it turns at its turn speed (never faster), and fires once on target.
-    #[test]
-    fn it_reacts_then_turns_then_fires() {
-        let d = GameData::embedded();
-        let t = tuning();
-        let w = gun(&d);
-        let eye = Vec3::new(0.0, 1.6, 0.0);
-        // The head straight west (yaw 90 degrees); the bot looks north.
-        let seen = Some(Seen { id: 7, head: Vec3::new(-15.0, 1.6, 0.0) });
-        let mut brain = BotBrain::new(0.0, 0.0, 1);
-        // Just short of the reaction time.
-        let react = ((t.reaction_s / DT) as usize).saturating_sub(1);
-        for _ in 0..react {
-            let f = brain.think(&t, eye, seen, &w, DT);
-            assert_eq!((f.yaw, f.buttons.held(Buttons::FIRE)), (0.0, false), "reacting");
-        }
-        let step = t.turn_deg_per_s.to_radians() * DT;
-        let mut last = brain.yaw;
-        let mut fired_at = None;
-        for i in 0..120 {
-            let f = brain.think(&t, eye, seen, &w, DT);
-            assert!(wrap(f.yaw - last).abs() <= step + 1e-4, "turn speed");
-            last = f.yaw;
-            if f.buttons.held(Buttons::FIRE) {
-                fired_at = Some(i);
-                assert!(view_gap((f.yaw, f.pitch), (PI / 2.0, 0.0)) <= t.fire_cone_deg.to_radians() + 1e-4);
-                break;
-            }
-            if brain.seen_s >= t.reaction_s {
-                assert_eq!(f.buttons.held(Buttons::ADS), t.ads, "aims while shooting");
-            }
-        }
-        let turn_ticks = (90.0 / t.turn_deg_per_s / DT) as usize;
-        assert!(fired_at.is_some_and(|i| i + 2 >= turn_ticks), "fired after turning 90 degrees: {fired_at:?}");
-        assert_eq!(brain.target, Some(7));
-    }
-
-    /// Out of sight it holds still and never fires; a short break keeps the target, a long one makes it react
-    /// again.
-    #[test]
-    fn out_of_sight_it_holds_fire_and_forgets() {
-        let d = GameData::embedded();
-        let t = tuning();
-        let w = gun(&d);
-        let eye = Vec3::new(0.0, 1.6, 0.0);
-        let seen = Some(Seen { id: 7, head: Vec3::new(0.0, 1.6, -15.0) });
-        let mut brain = BotBrain::new(0.0, 0.0, 1);
-        for _ in 0..200 {
-            let f = brain.think(&t, eye, None, &w, DT);
-            assert!(!f.buttons.held(Buttons::FIRE) && f.yaw == 0.0 && f.movement == glam::Vec2::ZERO);
-        }
-        let react = (t.reaction_s / DT).ceil() as usize + 1;
-        let fires =
-            |brain: &mut BotBrain, n| (0..n).any(|_| brain.think(&t, eye, seen, &w, DT).buttons.held(Buttons::FIRE));
-        assert!(fires(&mut brain, react + 2), "on target after the reaction");
-        // A blink (shorter than forget_s): back on it at once.
-        let blink = ((t.forget_s * 0.5) / DT) as usize;
-        for _ in 0..blink {
-            assert!(!brain.think(&t, eye, None, &w, DT).buttons.held(Buttons::FIRE), "no shots out of sight");
-        }
-        brain.pause_s = 0.0;
-        assert!(fires(&mut brain, 3), "a blink keeps the target");
-        // Gone for longer: the reaction again.
-        for _ in 0..((t.forget_s / DT) as usize + 2) {
-            brain.think(&t, eye, None, &w, DT);
-        }
-        assert_eq!(brain.target, None);
-        brain.pause_s = 0.0;
-        assert!(!fires(&mut brain, react - 3), "reacts anew");
-    }
-
-    /// Bursts of `burst_shots`, then a pause; recoil kicks the view and the bot pulls it back.
-    #[test]
-    fn it_fires_in_bursts_and_fights_the_recoil() {
-        let d = GameData::embedded();
-        let t = tuning();
-        let w = gun(&d);
-        let eye = Vec3::new(0.0, 1.6, 0.0);
-        let seen = Some(Seen { id: 7, head: Vec3::new(0.0, 1.6, -15.0) });
-        let mut brain = BotBrain::new(0.0, 0.0, 1);
-        brain.target = Some(7);
-        brain.seen_s = t.reaction_s;
-        let shot = Shot { seq: 1, kick_pitch: 1.0, ..Shot::default() };
-        for _ in 0..t.burst_shots {
-            brain.on_shot(&t, &shot);
-        }
-        assert!(brain.pitch > 0.0, "the kick");
-        assert_eq!(brain.pause_s, t.burst_pause_s, "a pause after the burst");
-        let f = brain.think(&t, eye, seen, &w, DT);
-        assert!(!f.buttons.held(Buttons::FIRE), "pausing");
-        assert!(f.pitch < t.burst_shots as f32 * 1f32.to_radians(), "pulling down");
-        let pause = (t.burst_pause_s / DT).ceil() as usize + 30;
-        assert!((0..pause).any(|_| brain.think(&t, eye, seen, &w, DT).buttons.held(Buttons::FIRE)), "then again");
-    }
-
-    /// A semi-automatic gun gets a fresh pull every other tick; an empty magazine is reloaded (a tap), and a gun
-    /// that is not ready does not fire.
-    #[test]
-    fn it_pulls_semi_triggers_and_reloads_when_empty() {
-        let d = GameData::embedded();
-        let t = BotTuning { burst_shots: 0, ..tuning() };
-        let eye = Vec3::new(0.0, 1.6, 0.0);
-        let seen = Some(Seen { id: 7, head: Vec3::new(0.0, 1.6, -15.0) });
-        let mut brain = BotBrain::new(0.0, 0.0, 1);
-        brain.target = Some(7);
-        brain.seen_s = t.reaction_s;
         let mut w = gun(&d);
         w.fire_mode = FireMode::Semi;
-        let pulls: Vec<bool> = (0..6).map(|_| brain.think(&t, eye, seen, &w, DT).buttons.held(Buttons::FIRE)).collect();
-        assert_eq!(pulls, [true, false, true, false, true, false]);
-        w.fire_mode = FireMode::Auto;
-        assert!((0..4).all(|_| brain.think(&t, eye, seen, &w, DT).buttons.held(Buttons::FIRE)), "auto: held");
+        ticks_to_fire(&mut brain, &t, k, &e, &w, 600).unwrap();
+        brain.on_shot(&t, k, &Shot::default());
+        let pulls: Vec<bool> =
+            (0..60).map(|_| tick(&mut brain, &t, k, &e, &w, None, false, &world).buttons.held(Buttons::FIRE)).collect();
+        let taps = pulls.windows(2).filter(|p| !p[0] && p[1]).count();
+        assert!(pulls.iter().filter(|p| **p).count() <= taps + 1, "never held two ticks in a row: {pulls:?}");
+        let band = t.fire.band(15.0);
+        let first = pulls.iter().position(|p| *p).unwrap_or(60);
+        assert!(first as f32 * DT >= band.tap_s.0 - DT * 2.0, "a pause between taps ({first} ticks)");
         // Empty: no trigger, a reload tap (also out of sight).
         let loaded = w.loaded as usize;
         w.rounds[loaded] = 0;
-        let f = brain.think(&t, eye, None, &w, DT);
+        let f = tick(&mut brain, &t, k, &[], &w, None, false, &world);
         assert!(f.buttons.held(Buttons::RELOAD) && !f.buttons.held(Buttons::FIRE));
-        assert!(!brain.think(&t, eye, None, &w, DT).buttons.held(Buttons::RELOAD), "released");
-        assert!(brain.think(&t, eye, None, &w, DT).buttons.held(Buttons::RELOAD), "and tapped again");
+        assert!(!tick(&mut brain, &t, k, &[], &w, None, false, &world).buttons.held(Buttons::RELOAD), "released");
         // Nothing left anywhere: no reload.
         w.rounds.iter_mut().for_each(|r| *r = 0);
-        assert!((0..3).all(|_| !brain.think(&t, eye, seen, &w, DT).buttons.held(Buttons::RELOAD)));
-        // Reloading: hands off the trigger.
+        assert!((0..3).all(|_| !tick(&mut brain, &t, k, &e, &w, None, false, &world).buttons.held(Buttons::RELOAD)));
+        // Equipping: hands off the trigger.
         let mut w = gun(&d);
         w.action = WeaponAction::Equipping { left: 5 };
-        assert!((0..4).all(|_| !brain.think(&t, eye, seen, &w, DT).buttons.held(Buttons::FIRE)));
+        assert!((0..30).all(|_| !tick(&mut brain, &t, k, &e, &w, None, false, &world).buttons.held(Buttons::FIRE)));
     }
 
-    /// The aim error stays within `aim_error_deg` and differs from burst to burst.
+    /// An automatic gun fires in bursts whose length depends on the distance: longer close in, shorter far out.
     #[test]
-    fn the_aim_error_is_small_and_rolled_per_burst() {
+    fn automatic_bursts_shorten_with_distance() {
         let t = BotTuning::embedded();
-        let mut brain = BotBrain::new(0.0, 0.0, 3);
-        let shot = Shot { seq: 1, ..Shot::default() };
-        let mut errors = Vec::new();
-        for _ in 0..20 {
-            for _ in 0..t.burst_shots.max(1) {
-                brain.on_shot(&t, &shot);
-            }
-            let (y, p) = brain.error;
-            assert!((y * y + p * p).sqrt() <= t.aim_error_deg.to_radians() + 1e-6);
-            errors.push(brain.error);
-        }
-        errors.dedup();
-        assert!(errors.len() > 10, "a new offset per burst");
+        let (near, far) = (t.fire.band(5.0), t.fire.band(50.0));
+        assert!(near.auto_burst.0 > far.auto_burst.1, "close: long bursts; far: short ones");
+        assert!(near.auto_pause_s.1 <= far.auto_pause_s.0, "and shorter pauses close in");
+        assert!(t.fire.band(1e6).to_m >= t.range_m, "the last band covers the furthest fight");
     }
 
-    /// With a launcher a bot lobs: once on target its view is lifted to the arc that drops its grenade at the
-    /// target's feet (the host's own flight of that very launch goes off within a metre of them), near and far, up and
-    /// down a step; and it never fires at a target too close for the grenade to arm.
+    /// With a launcher a bot lobs: once on target its view is lifted to the arc that drops its grenade near the
+    /// target's feet (the host's own flight of that very launch goes off within a few metres of them), and it never
+    /// fires at a target too close for the grenade to arm.
     #[test]
     fn a_launcher_bot_lobs_its_grenades_onto_your_feet() {
         use crate::level::Level;
         use crate::throwable::{Launch, ThrowKind, ThrowStyle, predict_launch};
         let d = GameData::embedded();
         let g = &d.throwables.grenade;
-        let t = tuning();
+        let t = BotTuning::embedded();
         let lob = Lob::of(g);
         let mut level = Level { kill_y: -50.0, ..Default::default() };
         level.world.push(Brush::cuboid(
@@ -750,19 +1293,15 @@ mod tests {
             Vec3::new(200.0, 0.0, 200.0),
             BrushKind::Solid,
         ));
+        let open = CollisionWorld::default();
         let eye = Vec3::new(0.0, 1.6, 0.0);
-        for (feet, label) in [
-            (Vec3::new(0.0, 0.0, -15.0), "15 m"),
-            (Vec3::new(-25.0, 0.0, -25.0), "35 m"),
-            (Vec3::new(40.0, 0.0, 30.0), "50 m"),
-        ] {
-            let head = feet + Vec3::Y * (LOB_BELOW_HEAD_M + 0.2);
-            let seen = Some(Seen { id: 7, head });
-            let mut brain = BotBrain::new(0.0, 0.0, 1);
+        for (feet, label) in [(Vec3::new(0.0, 0.0, -15.0), "15 m"), (Vec3::new(-25.0, 0.0, -25.0), "35 m")] {
+            let e = [body(7, feet + Vec3::Y * (LOB_BELOW_HEAD_M + 0.2 - 1.65))];
+            let mut brain = BotBrain::new(aim_angles(eye, feet).0, 0.0, 1);
             let w = gun(&d);
             let mut fired = None;
-            for _ in 0..600 {
-                let f = brain.think_with(&t, eye, seen, &w, Some(lob), DT);
+            for _ in 0..900 {
+                let f = tick(&mut brain, &t, BotSkill::Elite, &e, &w, Some(lob), false, &open);
                 if f.buttons.held(Buttons::FIRE) {
                     fired = Some((f.yaw, f.pitch));
                     break;
@@ -775,15 +1314,35 @@ mod tests {
             let path = predict_launch(&d.throwables, &level, &l, DT, 2000);
             let at = path.burst.unwrap_or_else(|| panic!("{label}: it goes off"));
             let miss = Vec2::new(at.x - feet.x, at.z - feet.z).length();
-            assert!(miss < 1.0, "{label}: {miss} m from the feet");
+            assert!(miss < 4.0, "{label}: {miss} m from the feet");
         }
         // Too close to arm: it aims but holds fire.
-        let seen = Some(Seen { id: 7, head: Vec3::new(0.0, 1.6, -(g.arm_m * 0.5)) });
+        let e = [body(7, Vec3::new(0.0, 0.0, -(g.arm_m * 0.5)))];
         let mut brain = BotBrain::new(0.0, 0.0, 1);
         let w = gun(&d);
-        assert!((0..300).all(|_| !brain.think_with(&t, eye, seen, &w, Some(lob), DT).buttons.held(Buttons::FIRE)));
-        // Out of reach it throws as far as it can: 45 degrees less the lift.
+        assert!((0..300).all(|_| {
+            !tick(&mut brain, &t, BotSkill::Elite, &e, &w, Some(lob), false, &open).buttons.held(Buttons::FIRE)
+        }));
+        // The arc itself lands on the feet (no hand in the way): out of reach it throws as far as it can.
         let far = lob.pitch(eye, Vec3::new(0.0, 0.0, -10_000.0));
         assert!((far - (FRAC_PI_4 - lob.lift_rad)).abs() < 1e-5);
+    }
+
+    #[test]
+    fn out_of_a_fight_it_turns_and_walks_to_the_goal() {
+        let t = BotTuning::embedded();
+        // Facing north (-Z), the goal 20 m east (+X): it turns right, toward yaw 3/2 pi, and walks east.
+        let mut b = BotBrain::new(0.0, 0.2, 1);
+        let goal = Vec3::new(20.0, 0.0, 0.0);
+        for _ in 0..240 {
+            let dir = b.head_for(&t, Vec3::ZERO, goal, 3.0, 1.0 / 60.0).unwrap();
+            assert!((dir - Vec3::X).length() < 1e-5);
+        }
+        assert!((b.view().0 - aim_angles(Vec3::ZERO, Vec3::X).0).abs() < 1e-4, "{}", b.view().0);
+        assert!(b.view().1.abs() < 1e-4, "level");
+        // Near the goal it stops, and in a fight it leaves the walking to the fight.
+        assert_eq!(b.head_for(&t, Vec3::new(18.0, 0.0, 0.0), goal, 3.0, 1.0 / 60.0), None);
+        b.target = Some(7);
+        assert_eq!(b.head_for(&t, Vec3::ZERO, goal, 3.0, 1.0 / 60.0), None);
     }
 }

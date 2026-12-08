@@ -1,0 +1,48 @@
+// Harbour Front's standard shots for capture mode (design/systems/CAPTURE_MODE.md). Design frame: x east, y north,
+// z up, metres, in Harbour Yard's frame (vetf_sim maps/new_maps/harbour_front/layout.rs). Eyes at 1.7 m stand where a
+// player's eye would. Tick 25200 is 210 s into the port's 480 s loop at 120 Hz: a truck under the south gantry.
+(
+    shots: [
+        (
+            name: "gantry_over_truck",
+            eye: (100.0, 2.0, 9.0),
+            look_at: (126.0, 22.0, 5.0),
+            fov: 70,
+            tick: 25200,
+            note: "a yellow gantry lowering onto a truck in the block's transfer lane",
+        ),
+        (
+            name: "street_gate",
+            // on the north lane's kerb, a little above eye height: from the south lane the traffic island fills the
+            // bottom of the frame
+            eye: (24.0, -2.6, 2.4),
+            look_at: (130.0, -5.0, 2.0),
+            fov: 75,
+            tick: 25200,
+            note: "the street at the port gate (P2), looking east",
+        ),
+        (
+            name: "depot_court",
+            eye: (52.5, -21.0, 1.7),
+            look_at: (52.5, -46.0, 3.0),
+            fov: 75,
+            note: "the depot court (P1), looking south",
+        ),
+        (
+            name: "apron",
+            eye: (122.0, 53.0, 1.7),
+            look_at: (210.0, 56.0, 8.0),
+            fov: 75,
+            tick: 25200,
+            note: "the apron under the quay cranes",
+        ),
+        (
+            name: "walkway",
+            eye: (154.5, 47.0, 15.3),
+            look_at: (175.0, 47.5, 14.5),
+            fov: 75,
+            note: "on the west quay crane's land walkway (12-13.6 m), looking east along it",
+        ),
+        (
+            name: "ship_from_apron",
+            e

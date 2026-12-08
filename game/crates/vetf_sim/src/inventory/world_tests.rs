@@ -3,15 +3,10 @@ use crate::data::AmmoKind;
 
 fn spot(id: &str, table: &str, tier: &str, container: Option<&str>) -> LootSpot {
     LootSpot {
-        id: id.into(),
-        position: [0.0, 0.0, 0.0],
-        loot_table: table.into(),
         tier: Some(tier.into()),
-        spawn_chance: 1.0,
         max_count: 3,
         container_id: container.map(String::from),
-        mode: "all".into(),
-        locked: false,
+        ..LootSpot::new(id, [0.0, 0.0, 0.0], table)
     }
 }
 

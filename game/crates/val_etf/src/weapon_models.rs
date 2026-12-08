@@ -34,7 +34,7 @@ use vetf_net::*;
 use vetf_sim::GameData;
 use vetf_sim::data::{AttachmentCategory, WeaponClass};
 use vetf_sim::input::Buttons;
-use vetf_sim::weapon::{ADS_AIMED, MagEstimate, ReloadKind, WeaponAction, WeaponLoadout, WeaponState};
+use vetf_sim::weapon::{ADS_AIMED, HeatLevel, MagEstimate, ReloadKind, WeaponAction, WeaponLoadout, WeaponState};
 
 pub struct WeaponModelsPlugin;
 
@@ -46,7 +46,7 @@ impl Plugin for WeaponModelsPlugin {
             .add_systems(Update, read_layouts)
             .add_systems(
                 Update,
-                (drive_projectors, drive_mag_windows, drive_moving_nodes).run_if(in_state(AppState::InGame)),
+                (drive_projectors, drive_mag_windows, drive_moving_nodes, drive_heat_glow).run_if(in_state(AppState::InGame)),
             )
             .add_systems(OnEnter(AppState::InGame), spawn_scope_overlay)
             .add_systems(Update, update_scope_overlay.run_if(in_state(AppState::InGame)));
@@ -65,6 +65,32 @@ pub struct ModelData {
     /// Parts of modelled guns that have no model yet (waiting on the art side): the gun shows without them.
     #[serde(default)]
     pub no_model: Vec<String>,
+    /// How an energy gun's glowing parts ([`GunRow::glow`]) light up with its heat.
+    pub heat_glow: HeatGlowLook,
+}
+
+/// An energy gun's glow by its heat (the LF-3 Lanternfish, design/systems/NEW_GUNS.md): the parts' emissive is
+/// `color` times the level's strength (linear; above 1 the bloom catches it). The heat reads as one of four looks,
+/// never a number, like the mag check's estimate.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct HeatGlowLook {
+    pub color: [f32; 3],
+    pub cool: f32,
+    pub warm: f32,
+    pub hot: f32,
+    pub venting: f32,
+}
+
+impl HeatGlowLook {
+    pub fn emissive(&self, level: HeatLevel) -> LinearRgba {
+        let k = match level {
+            HeatLevel::Cool => self.cool,
+            HeatLevel::Warm => self.warm,
+            HeatLevel::Hot => self.hot,
+            HeatLevel::Venting => self.venting,
+        };
+        LinearRgba::rgb(self.color[0] * k, self.color[1] * k, self.color[2] * k)
+    }
 }
 
 /// What a magazine window shows for each mag check estimate: a share of a full magazine (see [`window_rounds`]).
@@ -152,6 +178,9 @@ pub struct GunRow {
     /// The base model's moving nodes.
     #[serde(default)]
     pub moving: Vec<MovingNode>,
+    /// Nodes (`<prefix>_<node>`) whose meshes glow with the gun's heat ([`ModelData::heat_glow`]; an energy gun's).
+    #[serde(default)]
+    pub glow: Vec<String>,
 }
 
 /// When a moving node moves (`weapon_models.ron` guns.moving).
@@ -171,6 +200,8 @@ pub enum MoveWhen {
     Cycle,
     /// A hammer (the Mastiff's): cocked, except for `hold_s` after a shot drops it.
     Cocked,
+    /// An energy gun's vent hood (the Lanternfish): open while it vents after an overheat.
+    Vent,
 }
 
 /// What a moving node reads from its holder's gun besides its state: where in the fire cycle the pump is worked
@@ -224,6 +255,7 @@ impl MovingNode {
             MoveWhen::Shell => matches!(w.action, WeaponAction::Reloading { kind: ReloadKind::Shell, .. }),
             MoveWhen::Cycle => w.mag() == 0 || just_fired(w, self.hold_s, clock.tick_hz),
             MoveWhen::Cocked => !just_fired(w, self.hold_s, clock.tick_hz),
+            MoveWhen::Vent => w.venting(),
         };
         if on { 1.0 } else { 0.0 }
     }
@@ -852,6 +884,50 @@ fn drive_moving_nodes(
     }
 }
 
+/// A glowing mesh of an energy gun (`GunRow::glow`): its own copy of the material, made the first time it is lit,
+/// and the heat look it shows.
+#[derive(Component)]
+pub struct HeatGlow {
+    first_person: bool,
+    material: Option<Handle<StandardMaterial>>,
+    shown: Option<HeatLevel>,
+}
+
+/// Lights the energy guns' coils and lenses with their holder's heat: ours from our predicted weapon, everyone
+/// else's from their replicated one (dull when cool, bright when hot, blazing while it vents).
+#[allow(clippy::type_complexity)]
+fn drive_heat_glow(
+    models: Res<WeaponModels>,
+    me: Query<&PlayerWeapon, With<Controlled>>,
+    weapons: Query<&PlayerWeapon>,
+    parents: Query<&ChildOf>,
+    mut glows: Query<(Entity, &mut HeatGlow, &mut MeshMaterial3d<StandardMaterial>)>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    for (e, mut g, mut mesh) in &mut glows {
+        let weapon =
+            if g.first_person { me.iter().next() } else { parents.iter_ancestors(e).find_map(|a| weapons.get(a).ok()) };
+        let level = weapon.map_or(HeatLevel::Cool, |w| w.0.heat_level());
+        if g.shown == Some(level) {
+            continue;
+        }
+        let handle = match &g.material {
+            Some(h) => h.clone(),
+            None => {
+                let Some(m) = materials.get(&mesh.0).cloned() else { continue };
+                let h = materials.add(m);
+                mesh.0 = h.clone();
+                g.material = Some(h.clone());
+                h
+            }
+        };
+        if let Some(mut m) = materials.get_mut(&handle) {
+            m.emissive = models.data.heat_glow.emissive(level);
+            g.shown = Some(level);
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------------------------- loading
 
 struct ModelFile {
@@ -995,6 +1071,7 @@ impl WeaponModels {
             .collect();
         let moving: Vec<(String, MovingNode)> =
             gun.moving.iter().map(|m| (format!("{}_{}", gun.prefix, m.node), m.clone())).collect();
+        let glow: Vec<String> = gun.glow.iter().map(|n| format!("{}_{n}", gun.prefix)).collect();
         let snap = move |ready: On<WorldInstanceReady>,
                          mut commands: Commands,
                          tree: Query<&Children>,
@@ -1012,6 +1089,12 @@ impl WeaponModels {
                 for (_, spec) in moving.iter().filter(|(n, _)| n == name.as_str()) {
                     let rest = places.get(node).copied().unwrap_or_default();
                     commands.entity(node).insert(MovingPart { spec: spec.clone(), rest, at: 0.0, first_person });
+                }
+                // An energy gun's coil and lens glow with its heat (`drive_heat_glow`).
+                if glow.iter().any(|g| g == name.as_str()) {
+                    for mesh in tree.iter_descendants(node).filter(|m| meshes.contains(*m)) {
+                        commands.entity(mesh).insert(HeatGlow { first_person, material: None, shown: None });
+                    }
                 }
                 for (socket, scene, d) in parts.iter().filter(|(s, ..)| s == name.as_str()) {
                     pending += 1;
@@ -1691,7 +1774,11 @@ mod tests {
             assert!(when.contains(&MoveWhen::Trigger), "{}", gun.weapon);
             // A pistol's slide cycles on each shot and holds open on empty (weapon slots round).
             let holds = when.contains(&MoveWhen::HoldOpen) || when.contains(&MoveWhen::Cycle);
-            assert_eq!(holds, !pump, "{}", gun.weapon);
+            // An energy gun has no bolt: its vent hood opens while it vents instead (new guns, NEW_GUNS.md).
+            let heat = lo.spec(&d).heat.is_some();
+            assert_eq!(holds, !pump && !heat, "{}", gun.weapon);
+            assert_eq!(when.contains(&MoveWhen::Vent), heat, "{}", gun.weapon);
+            assert_eq!(!gun.glow.is_empty(), heat, "{}: only an energy gun glows with heat", gun.weapon);
             assert_eq!(when.contains(&MoveWhen::Pump) && when.contains(&MoveWhen::Shell), pump, "{}", gun.weapon);
             let mut w = WeaponState::new(&d, &lo);
             let is = |n: &MovingNode, when: MoveWhen| (n.when == when) as u8 as f32;
@@ -1723,6 +1810,10 @@ mod tests {
                 }
                 w.since_shot = u16::MAX;
                 w.shot_seq = 0;
+                // The vent hood opens while the gun vents, and only then.
+                w.vent = 3;
+                assert_eq!(n.target(&w, clock), is(n, MoveWhen::Vent) + cocked, "{} {}: venting", gun.weapon, n.node);
+                w.vent = 0;
                 if let Some(mark) = clock.pump_mark {
                     // The pump goes back as the simulation works it, stays back for hold_s, then goes forward.
                     let hold = vetf_sim::weapon::secs_to_ticks(n.hold_s, clock.tick_hz).max(1);
@@ -1752,8 +1843,8 @@ mod tests {
                 eprintln!("{} not checked out (Git LFS); skipped", gun.base);
                 continue;
             };
-            for n in &gun.moving {
-                let name = format!("{}_{}", gun.prefix, n.node);
+            for n in gun.moving.iter().map(|n| &n.node).chain(&gun.glow) {
+                let name = format!("{}_{}", gun.prefix, n);
                 assert!(nodes.iter().any(|x| x.name == name), "{}: {name} is in the export", gun.weapon);
             }
         }

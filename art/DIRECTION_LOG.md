@@ -656,3 +656,180 @@
     magazines just having to reload after the amount of bullets shot in a magazine". In BR guns hold their own
     magazine; loot carries loose rounds per calibre and a reload takes rounds from the inventory up to the gun's
     capacity. Extraction, TDM, FFA and the range keep magazines.
+
+46. **A flat, bright style test; the big maps' lag (2026-12-03).** The user, with two screenshots of a low-poly,
+    flat-shaded, candy-coloured game: "what do you think of the asset style is to complicated to keep building? should
+    we switch to something more like these images? like it curretnly find a little o dark and somber wanted like a
+    valorant style escape form tarkov but it getting like to real and dark". Then: "yes, style test, and the lag is on
+    the big maps".
+    - **A style test, not a switch yet.** On Showhome v3 only, as a third option next to VIBRANT and ORIGINAL, so it is
+      judged in game and nothing is deleted: TEXTURE STYLE **FLAT** (one bright colour per surface, no surface detail,
+      no black) and LIGHTING STYLE **BRIGHT** (a lighter day, light coloured shadows).
+    - **What is taken from the references:** flat colour instead of detailed textures, big simple shapes, bright
+      sky-lit scenes, coloured shadows, a saturated palette. **What is not:** their candy saturation everywhere (the
+      environment must stay calmer than the players) and their toy proportions. The references are another game's
+      art: principles only, nothing copied. The geometry, the guns and the frames stay as they are.
+    - **If the user likes it,** the next steps are theirs to call: the other maps, the palette in `STYLE_GUIDE.md`, and
+      whether new assets are built flat from the start (no texture, normal or height maps).
+    - **Lag:** it is on the big maps (Landfall Valley, Old Haven), not on Showhome.
+
+47. **After the style test: no more TRELLIS art, finish the battle royale (2026-12-03).** The user, after seeing FLAT
+    and BRIGHT on Showhome v3: "so that map was already mostly fine", "should we now make the cars and other terlis
+    asset into this style and maybe fix some of the placements of the asset inside the houses", "finish up the battle
+    royal map so it isnt as empty we no longer use terlis art", "the inside walls all looking flat fucsk with depth and
+    the placement of the drops in the battle royal need to make sense, and make it so the battle royal is actualy fun
+    and playble".
+    - **Showhome v3 is mostly fine as it is.** The flat set changes little there; it stays a switch.
+    - **No more TRELLIS art** (this ends item 11's "placeholders"): every image-to-3D asset in the game is to be
+      rebuilt in the flat style. In the catalog that is all 38 vehicles, the backpack and the duffel bag.
+    - **Flat interior walls must still read in depth.** With flat colours the walls of a room were one shade.
+      Faces that point different ways must differ in shade, indoors too.
+    - **House interiors:** some prop placements inside the houses are wrong and are to be fixed.
+    - **Landfall Valley (the battle royale map) is too empty** and is to be finished.
+    - **Battle royale:** where loot lies has to make sense (it is scattered at random around each place now), and the
+      mode has to be fun and playable.
+
+48. **Harbour Yard, the first map finished in ink and cel (2026-12-07).** The user picked the "ink and cel" style and
+    the harbour theme for a TDM/FFA map about twice Showhome's size: "only finish wiht the new ink and cel style first",
+    and it "should be fully worked out in this style, fully done so the map would be the first piece of fully done
+    progress". A VIBRANT / ORIGINAL (textured) version of the same map is set aside for later.
+    - **The yard crane works in play.** "i wanted to crane in the playing field to move and, actually move some
+      contairs to make the playing area more interesting". Its trolley runs along the beams and moves a 20 ft box
+      between two spots north of the tower and back, so that cover changes during a match. The legs and beams stay
+      put: they are the high ground. It runs on the match's tick, so every player collides with the same box.
+    - **The warehouse is to make sense as a building:** its mezzanines are storage decks in the back corners, clear of
+      the roller doors, and its stairs are open steel stairs with no solid sides ("stairs like that dont normaly have
+      walls right?"). Windows have glass; doors look like real doors.
+
+49. **Harbour Yard round 4: a working port, and a bigger map proposed (2026-12-07).** The user, with screenshots of
+    lines fighting on the ground, the mezzanine trim and a door's hinges: "these lines flicker over each other",
+    "should the tracks not be real models?", "i meant for the yellow crane to move also by itself left and right", "the
+    boat maybe needs to look a bit better and something is floating overthere", "the blue crane wheel are in the wrong
+    direction", "the forklift look good maybe do the same for the trucks", and "make the whole layout work for a real
+    harbor like trucks should be able to be loaded byt the yellow crane right?", "i want trucks to drive and be loaded
+    unloaded drive off like it should feel like an active automatic harbour".
+    - **No flicker:** paints that lie on others are layered (lifted a few millimetres and depth-biased), and a test
+      checks the whole map for faces of one layer sharing a plane.
+    - **Crane rails are models,** not paint: a base plate, a web and a head, clipped down, for the yard crane and the
+      quay cranes. The quay cranes' bogies roll along their rails.
+    - **The yard crane drives east-west** between three stops, each with its own 20 ft box that it shifts north-south.
+      Players standing on it ride it. It is still a function of the match's tick (nothing is sent).
+    - **The quay cranes load and unload trucks.** Each has two trucks that come round the terminal on their own loops:
+      one takes a box off the ship and drives off with it, the other brings one to load aboard. More trucks drive the
+      public road. The trucks are detailed like the forklift, tractor and trailer bending at the fifth wheel. All
+      scenery: no collision, not networked.
+    - **The ship looks more like a ship:** a curved, flared bow with a raked stem and a forecastle, a cut stern,
+      railings, anchors, draft marks, a radar mast and a funnel with exhausts. Its fenders, which hung in the air between
+      the quay and the hull, now float between them, chained to the quay.
+    - **For now, Harbour Yard's own crane loads no trucks:** a truck would need a road through the play space. In the
+      bigger map it would. This was Claude's call, not yet the user's.
+    - **A bigger map for a moving-front mode is proposed, not decided:** "make an extend version of the map that would
+      also include the boat and the yellow crane areas and the street and the 2 other depos", "made for a seige like
+      gamemode our how ever the starwars battlefrond gamemode is called where you captor a point then move on to the
+      next and the battle field keep moving". The proposals are `design/maps/harbour_front/LAYOUT.md` (Harbour Front)
+      and `design/systems/FRONTLINE.md`. The user still has to choose the mode and answer the open questions there.
+
+50. **FRONTLINE is a tug of war (2026-12-07).** Asked to choose between a two-way tug of war and a one-way attack and
+    defend (ASSAULT) for the moving-front mode on the bigger harbour map, the user picked "Tug of war". So FRONTLINE is
+    the tug of war of `design/systems/FRONTLINE.md`: one live post at a time in a chain of five, neutral when it opens;
+    capturing it pushes the front one post toward the other team's end, and the front moves both ways. ASSAULT is not
+    built.
+    - **Claude's calls, not yet the user's,** on the other open questions, so the build can start (each is one data
+      value or a small change later): 5v5 (today's cap of 10); trucks push and never hurt; a fresh deathmatch loadout
+      each life, with a gear point of catch-up for the pushed-back team; the link weakens and hurts outside the active
+      area; one 15-minute match from the middle, no halves.
+
+51. **Worn armor: the halo's parts show on the body as plates (2026-12-07).** The user: "can we now make wearable armor
+    work". Asked how much worn armor should tell other players, they picked **parts and tier**; and they agreed to
+    plates built in code on the bones, one set for every frame.
+    - **What shows:** each halo part with cores wears stylized plates in the ink-and-cel look. HEAD: a crown, then the
+      nape, ear guards, a crest. TORSO: a chest plate, then the back, flanks, a collar. ARMS: forearm guards, then
+      pauldrons, biceps, elbow cops. LEGS: shin guards, then thighs, knees, hip plates. A higher tier adds plates and
+      makes them bigger and thicker, and a strip on each plate glows in the tier colour (I white, II blue, III violet,
+      IV gold). `game/assets/data/armor_look.ron` holds the numbers; `val_etf` `render/armor.rs` builds them.
+    - **Everyone reads tiers again,** from the body this time. This changes item 42's privacy: each part's tier now goes
+      on the wire with the loadout (the scoreboard and lobby show other players' tiers again too). Cores, capacity and
+      how much shield is left stay private; the hit flash still shows the shield breaking.
+    - **One set fits every frame:** the plates ride the UE5 mannequin bones and are sized from each body's measured
+      shape (`tools/armor_fit/fit.mjs`), so item 24's worry ("bolt-on plates would need modelling per frame") does not
+      apply. A new frame needs one measured line in `armor_look.ron`. The hover frame is still hidden and wears Rain;
+      its legs' plates go on its thruster when it is modelled.
+    - **First person:** your own body is not drawn, so no helmet in your view; your arms show their forearm guards.
+
+52. **New maps, machines and bots: the first answers (2026-12-07).** After the design run, the user answered the first
+    question form:
+    - **Player frames:** re-colour all four to flat palette colours on the cel material, so they match the ink-and-cel maps.
+      No new models.
+    - **New guns:** an energy beam rifle and a pump shotgun. The LMG, battle rifle and machine pistol are not wanted now.
+    - **Bots:** start the bot upgrade now (`design/systems/ENEMIES.md` part A, `AI_TECH.md` build step 1).
+    - **Machines:** HOUND (the quadruped) and SKITTER (the swarm) are built first. Machines appear in extraction raids
+      and PvE **and as a third side in TDM/FFA**. Their sensor light shows their state, intact parts drop as salvage,
+      and bots make audible callouts. Machines attacking bot players was not chosen.
+    - **The ice station is RIMEWELL.** It keeps the lore that halo cores are grown from "rime glass" in deep ice, and
+      station power wakes turrets that shoot everyone. It drops chill, slower open-sky extracts in a storm and visible
+      drop-pod trails.
+    - **The underwater city is LANTERN REEF.** Some glass panels crack (not all glass is bulletproof). The boss UNDERTOW
+      also appears in PvP raids. The surface buoy stays scenery, players can't seal pressure doors, and there are no
+      tattling mowers.
+      - The user's idea: "maybe a breach point in the underwater city that floods a street or area and spawns those
+        robot eels as a wave or raid objective."
+    - **Players:** keep the cap at 10.
+    - Still open: committing the uncommitted work (the user skipped the question, so nothing is committed).
+53. **Lootable containers: every door, lid and drawer opens and closes (2026-12-08).** The user approved the 35
+    containers (`design/systems/CONTAINERS.md`, `harbour/containers.rs`) with one change, in their words: "could we
+    make it so every level in the cashcard can be opend and closed same for the cash card and maybe some of those with
+    double doors, and can be closed again? all containers so people who take some extra time are more sneaky".
+    - **Every moving part opens and closes on its own:** each drawer of the cash cart, filing cabinet and similar, each
+      leaf of a double door, and every lid and hatch. Any player can close it again, so a careful looter can hide that
+      a container was searched. The open state is per part, decided on the host and replicated. A container shows
+      open only while a part is open, which replaces "show open once someone has opened it".
+    - **Loot profiles:** add the new ticket profiles `parts`, `frame` and `explosive`.
+    - **Glow:** `LinkGlow`, `CoreGlow` and `GrowLight` are emissive.
+    - **Put the containers in the game now.**
+    - **Loot spawn points (the user's request):** each map gets spawn points, with chances for both the amount and the
+      type of containers. For example, how many cabinets there are, and some cabinet drawers being empty. Loose loot on
+      shelves and desks gets spawn points too. Spawn points can be placed in a builder mode in the game, or by Claude.
+    - **Battle royale magazines:** the user noted that the BR still uses no magazines, only loose ammo (DIRECTION_LOG
+      45), and suggested "maybe magazine size upgrade". **Decided: yes, add it** (2026-12-08): a BR item that raises a gun's capacity, with no exact counts shown.
+54. **Playtest round: the UI, Harbour Front and trucks under the yellow crane (2026-12-08).** After playing the build
+    with the machines, new guns and bots, the user noted: the UI isn't restyled yet; the extended harbour isn't there;
+    "the smarter bots ... still feel like bots with constantly strafing"; "for free for all it should have different
+    spawns and check for line of site before spawning"; shadow flicker on the crane rail, the quay edge and the fence;
+    and no trucks driving in under the yellow crane. The user then chose:
+    - **Build the ink-and-cel UI now** (`design/ui/ink_cel/`), following its implementation plan, with CANON's
+      recommended answers to its open questions (paper menus, ink HUD, crane yellow as the only call to action,
+      rounded 6 px corners) until form 2 says otherwise.
+    - **Build Harbour Front as proposed** (`design/maps/harbour_front/LAYOUT.md`, for FRONTLINE, DIRECTION_LOG 50),
+      with its open questions on the recommendations.
+    - **Trucks drive in under the yellow crane in Harbour Yard too,** not only in Harbour Front. This reverses
+      Claude's call in DIRECTION_LOG 49: a truck lane now runs through the play space, so the yard crane loads and
+      unloads real trucks. They push players and never hurt them.
+    - Being fixed: bot movement (less constant strafing), FFA spawns (their own set, never in an enemy's line of
+      sight), and the shadow flicker.
+
+55. **Faster map work: a build queue, layouts in data, one builder mode for people and agents (2026-12-08).** Map
+    agents spent about 75% of their time waiting on builds: seven builds at once filled the 32 GB of RAM, and every
+    layout tweak meant a rebuild, because the new maps' shapes were Rust code. The user chose:
+    - **Builds queue,** two at a time (`tools/build_queue.mjs`), instead of all running at once.
+    - **Map layouts move into data** (`assets/data/new_maps/<map>.ron`), so layout tweaks reload in the capture server
+      without a build.
+    - **One builder mode for human and agent builders, started now:** the Showhome v3 build mode
+      (`vetf_sim::build_mode`, `build_editor.rs`) opens on every map, gains blockout pieces (box, ramp, stairs, wall)
+      with paint, takes the loot builder in as a tab, and agents propose changes that the user accepts or rejects
+      per item in the editor, with a picture of each proposal from the capture server.
+    - After this batch: the faster linker and dynamic linking, and splitting the maps out of the big crate.
+56. **Map line-up: Old Haven retired, a capital city designed, older maps to restyle (2026-12-08).** The user: "retire
+    old haven for now". OLD HAVEN (`wervik_town`) keeps its files and its id (`--host wervik_town` still loads it) but
+    has no card in the console or HOST GAME (`retired: true` in `maps.ron` and `maps_wervik.ron`; remove it to bring
+    the map back). The user also asked for a **futuristic capital city centre**: "with skyscrapers etc, futuristic of
+    course, not every level or building enterable, a bit like streets in escape from tarkov". It is being designed now
+    (`design/maps/capital_city/`) and built after this batch with the builder. After this batch, Landfall Valley and
+    the showroom (Showhome v3) get restyled to the new look. The user then retired **Model Row** (`showhome`) and the
+    **Showhome v3 copy** (`showhome_v3_opt`) the same way: "retire model row and the showhome copy too". The default
+    host map is now Harbour Yard.
+57. **Trading, crafting and contracts with no wiki (2026-12-08).** The user asked for a trading and crafting mechanic,
+    "so we have some more barter items or crafting items we could find in raid", and for active missions to show "in
+    the inventory and their markers on the minimap so it isn't like other extraction shooters where you need the wiki
+    on the other screen". Being designed first (`design/systems/ECONOMY.md`): traders and barter, crafting in the ship's
+    workshop, new barter and crafting items, contracts with a CONTRACTS tab in the inventory, item tooltips that list
+    every use of an item, and objective markers on the minimap and big map. It is built after the user's answers.

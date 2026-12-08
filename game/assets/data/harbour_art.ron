@@ -1,0 +1,73 @@
+// HARBOUR YARD's art (val_etf/src/harbour/mod.rs): the cel shading of its ink-and-cel look (assets/shaders/cel.wgsl),
+// the warehouse's lamps, the sea (assets/shaders/harbour_water.wgsl) and the sky (assets/shaders/harbour_sky.wgsl).
+// Visual only: read when a match starts. Colours are sRGB unless it says otherwise.
+(
+    // The cel material lights a surface as usual, then snaps the light it got to bands of equal steps of light, so a
+    // face is one flat tone and its shadow side a band or two darker.
+    cel: (
+        // One band's width in stops (1.0 = each band twice as bright as the one below; smaller = more bands).
+        band_stops: 0.85,
+        // How soft a band's edge is, as a share of a band (0 = a hard step; a little keeps the steps from aliasing).
+        softness: 0.07,
+        // 0 = plain lighting, 1 = fully banded.
+        strength: 1.0,
+        // Lifts the darkest light a little toward the band above (0 = none): shadow sides stay readable.
+        shadow_lift: 0.25,
+        // The light's colour by how lit a face is: `warm` in full sun, `cool` from `shade_stops` stops below it down
+        // (the painted look: warm lights, blue shadows). `sun_light` is full sun's light on a face square to it, in
+        // the shader's units (lit colour over albedo: about 3 to 4 in the daylight styles). Each tint is a factor
+        // near 1 per channel.
+        warm: (1.06, 1.0, 0.9),
+        cool: (0.84, 0.92, 1.16),
+        sun_light: 3.2,
+        shade_stops: 1.7,
+        // Faces turned up a little lighter, faces turned down a little darker (0 = off).
+        hemisphere: 0.14,
+        // Walls and sides darken toward the ground they stand on, within `contact_m` of it, by up to `contact`.
+        contact: 0.3,
+        contact_m: 1.2,
+    ),
+    // The warehouse's ceiling lamps (point lights, no shadows): the light on the floor below one (lux at `at_m`
+    // metres, as the fjord range's lamps give it), how far it reaches, its colour (linear RGB).
+    shed_lamps: (lux: 1400.0, at_m: 5.8, range_m: 14.0, color: (1.0, 0.86, 0.66)),
+    // The sea: a see-through surface that reads the depth behind it (Settings > VIDEO > STYLIZED OUTLINES turns on
+    // the depth it needs; without it the sea is plain deep water with ripples).
+    water: (
+        // Deep water, and the colour it takes over anything close below (the quay's foot, a hull, a shoal).
+        deep: (22, 112, 150),
+        shallow: (70, 196, 186),
+        // Metres of water over which shallow turns deep.
+        shallow_m: 2.6,
+        // How opaque the water is at its edge and where it is deep (1 = opaque).
+        clear: 0.5,
+        opaque: 1.0,
+        // The foam line where the water meets anything (its width in metres of depth), and its colour.
+        foam: (236, 246, 248),
+        foam_m: 0.55,
+        // The ripple lines drifting on it: their colour, size (metres), drift speed and line width (a share of a
+        // line's spacing).
+        ripple: (128, 214, 214),
+        ripple_m: 7.0,
+        ripple_speed: 0.06,
+        ripple_width: 0.045,
+    ),
+    // The sky: a painted dome round the view. Its horizon is the fog's colour (lighting.ron), so the sea runs into it
+    // without a seam; overhead it turns to `zenith` in soft steps.
+    sky: (
+        zenith: (66, 132, 224),
+        // How many flat steps the gradient has (0 = smooth).
+        steps: 4.0,
+        // The sun: its disc's and its halo's size in degrees, and how bright (on the horizon colour).
+        sun_deg: 1.4,
+        halo_deg: 7.0,
+        sun_brightness: 6.0,
+        // Flat cel clouds: lit and shaded colours, their outline, how much of the sky they cover (0 to 1), their
+        // size and their drift (per second).
+        cloud: (255, 255, 255),
+        cloud_shade: (196, 210, 238),
+        cloud_rim: (120, 140, 186),
+        cloud_cover: 0.42,
+        cloud_scale: 1.0,
+        cloud_drift: 0.004,
+    ),
+)

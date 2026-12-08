@@ -1,0 +1,57 @@
+// Harbour Yard's standard shots for capture mode (design/systems/CAPTURE_MODE.md). Design frame: x east, y north,
+// z up, metres, origin at the site's south-west corner (vetf_sim maps/harbour_yard.rs). Eyes at 1.7 m stand where a
+// player's eye would. The first three are the shadow-flicker spots of DIRECTION_LOG 54.
+(
+    shots: [
+        (
+            name: "crane_rail",
+            eye: (31.0, 19.4, 1.7),
+            look_at: (64.0, 20.8, 0.0),
+            fov: 70,
+            note: "along the yard crane's south rail (y 20.8) toward the crane: the rail's shadow flicker",
+        ),
+        (
+            name: "quay_edge",
+            eye: (25.5, 59.6, 1.7),
+            look_at: (12.0, 61.9, 0.2),
+            fov: 70,
+            note: "the quay edge and its bollards (x 22, 14, 6) from the quay, the sea beyond: the edge's shadow flicker",
+        ),
+        (
+            name: "fence_road",
+            eye: (22.0, 4.5, 4.5),
+            look_at: (6.0, -5.0, 0.0),
+            fov: 75,
+            note: "the south fence, its shadow and the public road behind it, from a container top (the fence hides the road at eye height): the fence's shadow flicker",
+        ),
+        (
+            name: "trucks_crane",
+            // from above the truck lane's west turn, east along the lane (y 18.8) between the warehouse and the yard,
+            // at the moment the crane sets the west box on a truck under its cantilever (DIRECTION_LOG 54)
+            eye: (20.0, 21.0, 7.5),
+            look_at: (44.0, 18.8, 3.0),
+            fov: 70,
+            tick: 8700,
+            note: "the loading place: a truck under the yellow crane's cantilever at its west stop, the crane setting a box on it",
+        ),
+        (
+            name: "warehouse",
+            eye: (35.2, 10.5, 1.7),
+            look_at: (70.0, 10.5, 1.4),
+            fov: 80,
+            note: "inside the warehouse, east along the aisle between the racks, under the skylights and lamps",
+        ),
+        (
+            name: "bird",
+            // The site and the road only: framing the whole level would take in the ship and the dressing far out.
+            bird: (yaw_deg: 20, pitch_deg: 50, bounds: ((0.0, -12.0, 0.0), (105.0, 72.0, 12.0))),
+            note: "the whole yard from the south-south-west, above",
+        ),
+        (
+            name: "top",
+            ortho: 130,
+            look_at: (52.5, 30.0, 0.0),
+            note: "the layout from straight above, north up, no perspective or fog: the site and the road",
+        ),
+    ],
+)

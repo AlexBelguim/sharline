@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>06 Components</title>
+<link rel="stylesheet" href="ink.css">
+<style>
+.top{position:absolute;left:0;right:0;top:0;height:64px;background:var(--ink);display:flex;align-items:center;padding:0 32px;gap:16px}
+.mark{font-family:var(--fd);font-weight:700;font-size:28px;letter-spacing:.16em;color:var(--paper);display:flex;align-items:center}
+.mark .sl{display:inline-block;width:10px;height:30px;background:var(--crane);transform:skewX(-20deg);margin:0 8px 0 4px;border:2px solid var(--paper)}
+.sec{position:absolute;padding:28px 18px 14px}
+.bgrid{display:grid;grid-template-columns:86px repeat(5,1fr);gap:12px 10px;align-items:center}
+.bgrid .btn{height:42px;padding:0 10px;font-size:16px;width:100%}
+.ctl{display:grid;grid-template-columns:120px 1fr;row-gap:14px;align-items:center}
+.ts{display:flex;align-items:baseline;gap:14px;border-bottom:2px dashed var(--paper-3);padding:5px 0}
+.ts .k{width:110px;flex:none}
+.items{display:flex;gap:10px;align-items:flex-end}
+.items .item{width:76px;height:76px}
+.hud{position:absolute;left:1272px;top:96px;width:616px;height:956px;border:3px solid var(--ink);border-radius:6px;overflow:hidden;box-shadow:4px 4px 0 var(--ink)}
+.hud .bgimg{position:absolute;inset:0;background:url(img/hud_apron.jpg) center/cover}
+.hl{position:absolute;left:16px;font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.14em;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:4px;padding:2px 8px}
+.kf{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 10px;background:var(--ink-2);border:3px solid var(--ink);border-radius:6px;box-shadow:3px 3px 0 var(--ink);
+  font-family:var(--fd);font-weight:700;font-size:16px;letter-spacing:.06em}
+.kf .a{color:var(--ally)} .kf .e{color:var(--enemy)} .kf .p{color:var(--on-ink-mid)}
+.kf.me{background:var(--paper)} .kf.me .a{color:#14805A} .kf.me .e{color:#C9303D}
+.kf svg.w{width:58px;height:20px;color:var(--paper)} .kf.me svg.w{color:var(--ink)}
+.hm{display:flex;flex-direction:column;align-items:center;gap:6px}
+.hm .micro{color:var(--paper);background:var(--ink);padding:1px 6px;border-radius:3px}
+.ext{display:flex;align-items:center;gap:12px;padding:8px 14px;height:56px}
+.ext .t{font-family:var(--fd);font-weight:700;font-size:22px;letter-spacing:.06em;color:var(--paper)}
+.ext .t b{color:var(--crane)}
+.vz{display:grid;grid-template-columns:110px 1fr;align-items:center;column-gap:10px;height:36px}
+.vz .tier{height:26px;font-size:15px}
+.hp{display:flex;gap:3px}
+.hp i{display:block;width:32px;height:20px;border:2px solid var(--ink);border-radius:3px;background:var(--hp-ok)}
+.hp i.dmg{background:var(--hp-dmg)} .hp i.crit{background:var(--hp-crit)} .hp i.gone{background:var(--ink-3)} .hp i.heal{background:var(--heal)}
+.sh{height:12px;border:2px solid var(--ink);border-radius:3px;background:var(--ink-3);overflow:hidden;width:180px}
+.sh i{display:block;height:100%}
+.icons{display:grid;grid-template-columns:repeat(9,1fr);gap:10px}
+.icons div{height:48px;border:2px solid var(--ink);border-radius:5px;background:var(--paper-2);display:flex;align-items:center;justify-content:center}
+.icons svg{width:28px;height:28px}
+.sock i{display:inline-block;width:22px;height:24px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--ink);margin-right:3px}
+.sock i b{display:block;margin:3px;height:18px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+</style></head>
+<body><div class="screen sky">
+<script src="icons.js"></script>
+<div class="top"><div class="mark">SHARD<span class="sl"></span>LINE</div><div class="h3" style="color:var(--crane)">UI KIT · INK &amp; CEL</div>
+  <div class="micro" style="color:var(--on-ink-low);margin-left:auto">design/ui/ink_cel/UI_STYLE.md · tokens in ink.css</div></div>
+
+<!-- buttons -->
+<div class="card sec" style="left:32px;top:96px;width:610px;height:372px">
+  <div class="tabhead">BUTTONS · STATES</div>
+  <div class="bgrid" style="margin-top:6px">
+    <div></div><div class="micro">IDLE</div><div class="micro">HOVER</div><div class="micro">PRESSED</div><div class="micro">FOCUS</div><div class="micro">DISABLED</div>
+    <div class="lbl">PRIMARY</div><div class="btn primary">PLAY</div><div class="btn primary hover">PLAY</div><div class="btn primary pressed">PLAY</div><div class="btn primary focus">PLAY</div><div class="btn primary disabled">PLAY</div>
+    <div class="lbl">SECOND</div><div class="btn">BACK</div><div class="btn hover">BACK</div><div class="btn pressed">BACK</div><div class="btn focus">BACK</div><div class="btn disabled">BACK</div>
+    <div class="lbl">DANGER</div><div class="btn danger">LEAVE</div><div class="btn danger hover" style="background:#F08672">LEAVE</div><div class="btn danger pressed" style="background:#D45A44">LEAVE</div><div class="btn danger focus">LEAVE</div><div class="btn danger disabled">LEAVE</div>
+    <div class="lbl">ON INK</div>
+    <div style="grid-column:span 5;background:var(--ink);border-radius:6px;padding:10px;display:grid;grid-template-columns:repeat(5,1fr);gap:10px">
+      <div class="btn ink">INVITE</div><div class="btn ink" style="background:var(--ink-4);transform:translate(-1px,-1px)">INVITE</div><div class="btn ink pressed">INVITE</div><div class="btn ink focus">INVITE</div><div class="btn ink" style="background:var(--ink-2);color:var(--on-ink-low);border-color:var(--ink-3);box-shadow:none">INVITE</div></div>
+  </div>
+  <div class="micro" style="margin-top:14px">hover lifts 1 px · pressed sinks into its drop · focus = crane ring inked twice · disabled = hatch, no drop</div>
+</div>
+
+<!-- controls -->
+<div class="card sec" style="left:32px;top:498px;width:610px;height:262px">
+  <div class="tabhead">CONTROLS</div>
+  <div class="ctl" style="margin-top:6px">
+    <div class="lbl">TABS</div><div style="background:var(--ink);border-radius:6px;padding:8px 8px 0;display:flex;gap:4px;align-items:flex-end"><div class="tab on" style="height:42px;font-size:17px">PLAY</div><div class="tab hover" style="height:38px;font-size:17px">INVENTORY</div><div class="tab" style="height:38px;font-size:17px">FRIENDS</div></div>
+    <div class="lbl">SEGMENT</div><div><div class="seg"><div class="on">ROTATE</div><div>NORTH UP</div><div class="dis">LATER</div></div></div>
+    <div class="lbl">SWITCH · SLIDER</div><div class="row" style="gap:14px"><div class="switch on"></div><div class="switch"></div><div class="slider grow"><div class="track"><div class="fill" style="width:62%"></div></div><div class="knob" style="left:calc(62% - 9px)"></div></div></div>
+    <div class="lbl">KEYS · CHIPS</div><div class="row" style="gap:8px"><span class="key">F</span><span class="key">ESC</span><span class="key y">ENTER</span><div class="chip mint">READY</div><div class="chip y">NEW</div><div class="chip coral">LOST</div><div class="chip ink">LOCKED</div></div>
+  </div>
+</div>
+
+<!-- type -->
+<div class="card sec" style="left:32px;top:790px;width:610px;height:262px">
+  <div class="tabhead">TYPE · BARLOW (OFL, IN REPO)</div>
+  <div class="ts" style="margin-top:4px"><div class="micro k">DISPLAY 44</div><div class="h1" style="font-size:40px">HARBOUR YARD</div></div>
+  <div class="ts"><div class="micro k">TITLE 26</div><div class="h2">THE RAID</div></div>
+  <div class="ts"><div class="micro k">LABEL 14</div><div class="lbl" style="color:var(--ink)">CONTAINERS SEARCHED</div></div>
+  <div class="ts"><div class="micro k">BODY 15</div><div class="body" style="color:var(--ink)">Drag onto a body part of your halo.</div></div>
+  <div class="ts" style="border:none"><div class="micro k">NUMBERS</div><div class="num" style="font-weight:700;font-size:30px">0:07 · 1,240 · 3/3</div></div>
+</div>
+
+<!-- items -->
+<div class="card sec" style="left:672px;top:96px;width:570px;height:292px">
+  <div class="tabhead y">ITEMS · RARITY</div>
+  <div class="items" style="margin-top:6px">
+    <div class="col" style="gap:6px;align-items:center"><div class="item r-common"><svg viewBox="0 0 48 48"><use href="#it-scrap"/></svg><div class="rb"></div><div class="rc"></div><div class="q">×4</div></div><div class="micro">COMMON</div></div>
+    <div class="col" style="gap:6px;align-items:center"><div class="item r-uncommon"><svg viewBox="0 0 48 48"><use href="#it-repair"/></svg><div class="rb"></div><div class="rc"></div></div><div class="micro">UNCOMMON</div></div>
+    <div class="col" style="gap:6px;align-items:center"><div class="item r-rare"><svg viewBox="0 0 48 48"><use href="#it-board"/></svg><div class="rb"></div><div class="rc"></div></div><div class="micro">RARE</div></div>
+    <div class="col" style="gap:6px;align-items:center"><div class="item r-epic"><svg viewBox="0 0 48 48"><use href="#it-core"/></svg><div class="rb"></div><div class="rc"></div></div><div class="micro">EPIC</div></div>
+    <div class="col" style="gap:6px;align-items:center"><div class="item r-legend"><svg viewBox="0 0 48 48"><use href="#it-drive"/></svg><div class="rb"></div><div class="rc"></div></div><div class="micro">LEGENDARY</div></div>
+    <div class="col" style="gap:6px;align-items:center"><div class="item unsearched"></div><div class="micro">UNSEARCHED</div></div>
+  </div>
+  <div class="micro" style="margin-top:12px">rarity = a bottom band, a corner flag and a tinted card · never colour alone: the flag's shape stays for colour-blind players</div>
+  <div class="row" style="gap:10px;margin-top:12px">
+    <div class="item r-epic focus" style="width:76px;height:76px"><svg viewBox="0 0 48 48"><use href="#it-core"/></svg><div class="rb"></div><div class="rc"></div></div>
+    <div class="col" style="gap:6px"><div class="lbl">HOVER / FOCUS</div><div class="micro">the item lifts into the crane ring, its tooltip opens on the free side</div></div>
+  </div>
+</div>
+
+<!-- halo and health -->
+<div class="slab sec" style="left:672px;top:418px;width:570px;height:342px">
+  <div class="tabhead y">HALO · HEALTH PER ZONE</div>
+  <div class="vz" style="margin-top:6px"><div class="lbl">TIERS</div><div class="row" style="gap:8px"><div class="tier" style="background:var(--t1);width:34px">I</div><div class="tier" style="background:var(--t2);width:34px">II</div><div class="tier" style="background:var(--t3);width:34px">III</div><div class="tier" style="background:var(--t4);width:34px">IV</div><div class="tier" style="background:var(--ink-3);color:var(--on-ink-low);width:34px">–</div>
+    <div class="sock" style="margin-left:14px"><i><b style="background:var(--t2)"></b></i><i><b style="background:var(--t2)"></b></i><i><b style="background:var(--ink-3)"></b></i></div></div></div>
+  <div class="vz"><div class="lbl">SHIELD</div><div class="row" style="gap:10px"><div class="sh" style="width:90px"><i style="width:100%;background:var(--t2)"></i></div><div class="sh" style="width:90px"><i style="width:45%;background:var(--t2)"></i></div><div class="sh" style="width:90px;background:repeating-linear-gradient(90deg,var(--ink-3) 0 6px,var(--ink) 6px 9px)"></div><div class="sh" style="width:90px;background:transparent;border-style:dashed;border-color:var(--ink-4)"></div></div></div>
+  <div class="vz" style="height:18px"><div></div><div class="row micro" style="gap:10px"><span style="width:90px">FULL</span><span style="width:90px">HIT</span><span style="width:90px">BROKEN</span><span style="width:90px">NO CORES</span></div></div>
+  <div class="vz"><div class="lbl">OK</div><div class="hp"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  <div class="vz"><div class="lbl">DAMAGED</div><div class="hp"><i></i><i></i><i></i><i class="dmg"></i><i class="gone"></i><i class="gone"></i></div></div>
+  <div class="vz"><div class="lbl" style="color:var(--hp-crit)">CRITICAL</div><div class="hp"><i class="crit"></i><i class="gone"></i><i class="gone"></i><i class="gone"></i><i class="gone"></i><i class="gone"></i></div></div>
+  <div class="vz"><div class="lbl" style="color:var(--heal)">REPAIRING</div><div class="hp"><i></i><i></i><i class="heal"></i><i class="heal"></i><i class="gone"></i><i class="gone"></i></div></div>
+  <div class="micro" style="margin-top:6px">one block per 10 HP, so a zone's length is its health · orange trails recent damage</div>
+</div>
+
+<!-- icons -->
+<div class="card sec" style="left:672px;top:790px;width:570px;height:262px">
+  <div class="tabhead">ICONS · GLYPHS AND ITEM ART</div>
+  <div class="icons" style="margin-top:6px" id="icons"></div>
+  <div class="micro" style="margin-top:12px">glyphs: one flat colour on a 2 px ink keyline · items: flat fills, 2.5 px ink, one lit band</div>
+</div>
+
+<!-- over the scene -->
+<div class="hud"><div class="bgimg"></div>
+  <div class="hl" style="top:14px">OVER THE SCENE</div>
+  <!-- compass -->
+  <div class="slab lip-none abs" style="left:28px;top:52px;width:556px;height:42px;padding:0;overflow:hidden" id="cmp"></div>
+  <div class="abs" style="left:281px;top:98px;width:54px;height:26px;background:var(--crane);border:3px solid var(--ink);border-radius:4px;font-family:var(--fd);font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center">072</div>
+  <!-- hit markers -->
+  <div class="hl" style="top:146px">HIT MARKERS · ON THE TARGET</div>
+  <div class="abs row" style="left:24px;top:184px;gap:30px" id="hits"></div>
+  <!-- kill feed -->
+  <div class="hl" style="top:292px">KILL FEED</div>
+  <div class="abs col" style="left:24px;top:330px;gap:8px;align-items:flex-start">
+    <div class="kf me"><span class="a">YOU</span><svg class="w" viewBox="0 0 96 32"><use href="#w-mako"/></svg><span class="e">VESPER</span></div>
+    <div class="kf"><span class="a">JUNO</span><span class="p">+</span><span class="a">YOU</span><svg class="i" style="width:18px;height:18px;color:var(--crane)"><use href="#g-head"/></svg><span class="e">ROOK</span></div>
+    <div class="kf"><span class="e">ROOK</span><svg class="w" viewBox="0 0 96 32"><use href="#w-pistol"/></svg><span class="a">PIKE</span></div>
+    <div class="kf" style="background:var(--crane);"><span style="color:var(--ink)">JUNO IS ON A 5 STREAK</span><svg class="i" style="width:18px;height:18px;color:var(--paper)"><use href="#g-star"/></svg></div>
+  </div>
+  <!-- extract -->
+  <div class="hl" style="top:520px">EXTRACT · UPLINK STATES</div>
+  <div class="abs col" style="left:24px;top:558px;gap:10px;width:568px">
+    <div class="slab ext"><svg class="i" style="width:28px;height:28px;color:var(--on-ink-low)"><use href="#g-beam"/></svg><div class="t">NORTH QUAY OPENS IN <b>2:10</b></div></div>
+    <div class="slab ext"><svg class="i" style="width:28px;height:28px;color:var(--sky-3)"><use href="#g-beam"/></svg><div class="t">UPLINK IN <b>0:07</b></div><div class="grow" style="height:14px;border:3px solid var(--ink);border-radius:4px;background:var(--ink-3);overflow:hidden"><i style="display:block;height:100%;width:70%;background:var(--sky)"></i></div></div>
+    <div class="slab ext" style="background:var(--coral)"><svg class="i" style="width:28px;height:28px;color:var(--paper)"><use href="#g-warn"/></svg><div class="t" style="color:var(--ink)">UPLINK PAUSED · LEFT THE RING</div></div>
+  </div>
+  <!-- objective markers -->
+  <div class="hl" style="top:768px">OBJECTIVE MARKERS</div>
+  <div class="abs row" style="left:24px;top:812px;gap:22px;align-items:flex-end">
+    <div class="pin"><div class="tagline">DRIVES <b>84 M</b></div><div class="diamond"></div><div class="micro" style="color:var(--paper);background:var(--ink);padding:1px 5px;border-radius:3px">MAIN</div></div>
+    <div class="pin"><div class="tagline">SAFE <b>38 M</b></div><div style="width:22px;height:22px;transform:rotate(45deg);border:3px solid var(--crane);background:var(--ink);box-shadow:0 0 0 3px var(--ink)"></div><div class="micro" style="color:var(--paper);background:var(--ink);padding:1px 5px;border-radius:3px">OPTIONAL</div></div>
+    <div class="pin"><div class="tagline" style="background:var(--ally);color:var(--ink)">DONE</div><div style="width:26px;height:26px;border-radius:50%;background:var(--ally);border:3px solid var(--ink);display:flex;align-items:center;justify-content:center"><svg class="i" style="width:16px;height:16px;color:var(--ink)"><use href="#g-check"/></svg></div><div class="micro" style="opacity:0">.</div></div>
+    <div class="pin"><div class="tagline" style="background:var(--sky)">BEAM <b style="color:var(--paper)">212 M</b></div><svg class="i" style="width:30px;height:30px;color:var(--sky)"><use href="#g-beam"/></svg><div class="micro" style="color:var(--paper);background:var(--ink);padding:1px 5px;border-radius:3px">EXTRACT</div></div>
+    <div class="pin"><div class="tagline" style="background:var(--coral);color:var(--ink)">DANGER</div><svg class="i" style="width:28px;height:28px;color:var(--coral)"><use href="#g-warn"/></svg><div class="micro" style="opacity:0">.</div></div>
+  </div>
+</div>
+
+<script>
+const ic=['g-beam','g-diamond','g-check','g-lock','g-skull','g-head','g-ping','g-warn','g-gear','g-users','g-clock','g-shield','g-wrench','g-grenade','g-bolt','g-map','g-box','g-star'];
+const cols=['var(--sky)','var(--crane)','var(--ally)','var(--concrete)','var(--coral)','var(--crane)','var(--ally)','var(--crane)','var(--slate)','var(--sky-2)','var(--paper)','var(--t2)','var(--coral)','var(--green)','var(--crane)','var(--shoal)','var(--orange)','var(--crane)'];
+const el=document.getElementById('icons'); ic.forEach((id,i)=>el.insertAdjacentHTML('beforeend',`<div><svg style="color:${cols[i]}"><use href="#${id}"/></svg></div>`));
+['it-core','it-repair','it-cell','it-frag','it-rounds','it-drive','it-keycard','it-rig','it-pack'].forEach(id=>el.insertAdjacentHTML('beforeend',`<div style="background:var(--paper)"><svg viewBox="0 0 48 48" style="width:40px;height:40px"><use href="#${id}"/></svg></div>`));
+// compass
+const c=document.getElementById('cmp'); const H=72,PX=4.4,W=550; const nm={0:'N',45:'NE',90:'E',135:'SE',180:'S'};
+for(let b=H-62;b<=H+62;b+=5){const x=W/2+(b-H)*PX, bb=(b+360)%360; const mj=bb%15===0;
+ c.insertAdjacentHTML('beforeend',`<div style="position:absolute;left:${x-1}px;bottom:5px;width:2px;height:${mj?13:6}px;background:${mj?'var(--paper)':'var(--on-ink-low)'}"></div>`);
+ if(mj) c.insertAdjacentHTML('beforeend',`<div style="position:absolute;left:${x}px;top:3px;transform:translateX(-50%);font-family:var(--fd);font-weight:700;font-size:${nm[bb]?18:14}px;color:${nm[bb]?'var(--paper)':'var(--on-ink-mid)'}">${nm[bb]||bb}</div>`);}
+c.insertAdjacentHTML('beforeend',`<svg class="i" style="position:absolute;left:${W/2+23*PX-9}px;top:22px;width:18px;height:18px;color:var(--crane)"><use href="#g-diamond"/></svg><svg class="i" style="position:absolute;left:${W/2-32*PX-9}px;top:22px;width:18px;height:18px;color:var(--sky-3)"><use href="#g-beam"/></svg>`);
+// hit markers
+const tick=(col,w)=>`<g stroke="#1B1B2F" stroke-width="${w+4}" stroke-linecap="round"><path d="M18 18l-8-8M42 18l8-8M18 42l-8 8M42 42l8 8"/></g><g stroke="${col}" stroke-width="${w}" stroke-linecap="round"><path d="M18 18l-8-8M42 18l8-8M18 42l-8 8M42 42l8 8"/></g>`;
+const hits=[['BODY',tick('#F6F2E8',3.5)],['HEAD',tick('#FAC02C',4.5)],['SHIELD T2',tick('#4DA6FF',3.5)+'<path d="M30 22l8 8-8 8-8-8z" fill="#4DA6FF" stroke="#1B1B2F" stroke-width="2.5"/>'],
+ ['SHIELD BREAK','<g stroke="#1B1B2F" stroke-width="2.5" stroke-linejoin="round"><path d="M10 14l8 2-2 7z" fill="#4DA6FF"/><path d="M48 12l-3 9-6-5z" fill="#4DA6FF"/><path d="M12 46l7-6 2 8z" fill="#4DA6FF"/><path d="M47 46l-9-3 6-6z" fill="#4DA6FF"/><path d="M30 6l4 7h-8z" fill="#9CCBFF"/></g>'+tick('#F6F2E8',3.5)],
+ ['KILL','<circle cx="30" cy="30" r="17" fill="none" stroke="#1B1B2F" stroke-width="8"/><circle cx="30" cy="30" r="17" fill="none" stroke="#FF4F5E" stroke-width="4"/>'+tick('#FF4F5E',4.5)]];
+const h=document.getElementById('hits'); hits.forEach(([n,s])=>h.insertAdjacentHTML('beforeend',`<div class="hm"><svg width="60" height="60" viewBox="0 0 60 60">${s}</svg><div class="micro">${n}</div></div>`));
+</script>
+</div></body></html>

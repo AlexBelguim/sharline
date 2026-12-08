@@ -59,7 +59,8 @@ pub struct PlayPick {
 impl PlayPick {
     /// The pick for HOST GAME's map and mode (`--host`, `--mode`, or the defaults).
     pub fn from_host(reg: &MapRegistry, host: &HostSettings) -> Self {
-        let map = reg.map(&host.map).or(reg.maps.first());
+        // a retired map (DIRECTION_LOG 56) has no card: open on the first map instead
+        let map = reg.maps.iter().find(|m| m.id.eq_ignore_ascii_case(&host.map)).or(reg.maps.first());
         let mode = map
             .and_then(|m| reg.modes_for(m).into_iter().find(|s| s.mode == host.mode && s.variant == Variant::Standard))
             .or_else(|| map.and_then(|m| reg.modes_for(m).first().copied()));
@@ -649,6 +650,10 @@ pub(super) fn refresh(
                     vetf_net::MatchMode::Tdm => super::copy::create_help(data.rules.tdm.score_limit),
                     vetf_net::MatchMode::Range => "The range: friends can join while you shoot.".to_string(),
                     vetf_net::MatchMode::Br => super::copy::br_create_help(),
+                    vetf_net::MatchMode::Frontline => {
+                        "Frontline: take the live post to push the front toward their end; take their last post to win."
+                            .to_string()
+                    }
                 };
                 format!("{line} Up to {seats} players.")
             }
@@ -783,7 +788,7 @@ mod tests {
     fn picks_follow_the_registry() {
         let (reg, mut host) = setup();
         let mut pick = PlayPick::from_host(&reg, &host);
-        assert_eq!((pick.body.as_str(), pick.map.as_str(), pick.mode.as_str()), ("ocean_moon", "showhome", "tdm"));
+        assert_eq!((pick.body.as_str(), pick.map.as_str(), pick.mode.as_str()), ("ocean_moon", "harbour_yard", "tdm"));
         pick.pick_mode(&reg, "ffa");
         // The gun range is the fjord range on the ice moon (DIRECTION_LOG 36).
         pick.pick_body(&reg, "ice_moon");
@@ -807,18 +812,16 @@ mod tests {
         assert!(pick.map.is_empty() && !pick.launchable(&reg), "nothing on the range moon now");
     }
 
-    /// The planet's first map is LANDFALL VALLEY (`extraction`); OLD HAVEN (`wervik_town`) shows but cannot be
-    /// hosted until its files are in. WERVIK (TEST) is not offered (DIRECTION_LOG 38).
+    /// The planet's first map is LANDFALL VALLEY (`extraction`). OLD HAVEN (`wervik_town`) is retired for now
+    /// (DIRECTION_LOG 56) and WERVIK (TEST) is not offered (DIRECTION_LOG 38): neither has a card.
     #[test]
-    fn the_old_haven_slot_waits_for_its_files() {
+    fn the_planet_offers_landfall_valley_only() {
         let (reg, _) = setup();
         let mut pick = PlayPick::from_host(&reg, &setup().1);
         pick.pick_body(&reg, "planet");
         assert_eq!(pick.map, "extraction");
         assert!(reg.maps_on("planet").all(|m| m.id != "wervik"), "no Wervik test card");
-        pick.pick_map(&reg, "wervik_town");
-        assert_eq!(pick.map, "wervik_town");
-        assert_eq!(pick.launchable(&reg), reg.available("wervik_town"));
+        assert!(reg.maps_on("planet").all(|m| m.id != "wervik_town"), "no Old Haven card");
     }
 
     #[test]

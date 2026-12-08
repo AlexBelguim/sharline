@@ -225,8 +225,12 @@
         light_s: 0.3,
     ),
     // What the EMP and the corrosive gas do to our own view (render/status_fx.rs). EMP stun: static noise over the
-    // screen (emp_static opaque at full strength), emp_bars glitch bars tearing across it (emp_bar_alpha), changing
-    // emp_flicker_hz times a second, all as strong as the stun. In gas: a sickly tint (linear RGB, gas_tint_alpha),
+    // screen (emp_static opaque at full strength), emp_bars glitch bars tearing across it (emp_bar_alpha, in the
+    // emp_bar_tints by turn), changing emp_flicker_hz times a second, SYSTEMS JAMMED in emp_text_tint, all as strong
+    // as the stun and fading out over its last emp_fade_s. The moment a pulse hits us (or a stronger one refreshes the
+    // stun): a blue-white flash over the screen (emp_flash_tint, emp_flash_alpha at full strength, gone in
+    // emp_flash_s). While stunned, the screen's edges crackle with electric streaks (emp_edge_tint, emp_edge_alpha at
+    // full strength, flickering with the static). In gas: a sickly tint (linear RGB, gas_tint_alpha),
     // grime over the screen (gas_grime_alpha) and a blur past gas_focus_m (a lens of gas_f_stops: smaller is
     // blurrier), easing in over gas_in_s and out over gas_out_s. DIRECTION_LOG 32 ("the gas ... should not be used as
     // a smoke"): you know you are in it, but you can still see a target through it, so the grime is lighter (0.35, was
@@ -236,7 +240,15 @@
         emp_static: 0.35,
         emp_bars: 7,
         emp_bar_alpha: 0.55,
+        emp_bar_tints: [(0.2, 0.95, 1.0), (1.0, 0.25, 0.85), (0.9, 0.95, 1.0)],
         emp_flicker_hz: 18.0,
+        emp_fade_s: 0.5,
+        emp_text_tint: (0.55, 0.9, 1.0),
+        emp_flash_tint: (0.8, 0.94, 1.0),
+        emp_flash_alpha: 0.6,
+        emp_flash_s: 0.3,
+        emp_edge_tint: (0.45, 0.85, 1.0),
+        emp_edge_alpha: 0.75,
         gas_tint: (0.42, 0.55, 0.06),
         gas_tint_alpha: 0.24,
         gas_grime_alpha: 0.35,
@@ -245,29 +257,105 @@
         gas_in_s: 0.35,
         gas_out_s: 0.8,
     ),
-    // The EMP's pulse in the world (throwables round): a shell of electric blue-white expanding to the stun's reach
-    // (throwables.ron emp.radius_m: you see how far it got) over expand_s, crackling, fading out by life_s; lightning
-    // arcs (arcs per preset, arc_width_m wide) flickering out from the blast; sparks thrown outward and falling. A
-    // blue-white flash (a point light without shadows) dies over light_s. All added light.
+    // The EMP's pulse in the world (render/throw_fx.rs, the shader's EMP lane; "make the emp vfx good"): a stylized
+    // electric pulse in the cel-and-ink look, all added light. Times are seconds from the blast, sizes metres.
+    // Everything after the flash must be over within throwables.rs EMP_KEEP_S (3 s).
     emp: (
+        // The dome: a shell of electric blue-white that shoots out to the stun's real reach (throwables.ron
+        // emp.radius_m: you see exactly how far it got) over expand_s and fades by shell_s. Cel shaded: its rim in
+        // shell_bands hard steps, a faint flat fill inside, a bright front band where it meets the blast's height
+        // (shell_front), field lines running up it (shell_lines of them) and crackle, and a thin dark ink line on its
+        // silhouette (shell_ink: how dark, 0 none).
         expand_s: 0.28,
-        life_s: 1.1,
+        shell_s: 1.0,
         shell_tint: (0.35, 0.7, 1.0),
         shell_glow: 2.2,
+        shell_bands: 3.0,
+        shell_front: 1.2,
+        shell_lines: 9.0,
+        shell_ink: 0.45,
+        // The flash: a hard-edged white-blue star at the blast (flash_size_m across at its peak), popping in and
+        // gone in flash_s; and a point light (no shadows) of light_color and light_lumens over light_range_m, dying
+        // over light_s.
+        flash_s: 0.16,
+        flash_size_m: 2.6,
+        flash_tint: (0.85, 0.96, 1.0),
+        flash_glow: 14.0,
+        light_color: (0.55, 0.8, 1.0),
+        light_lumens: 180000.0,
+        light_range_m: 12.0,
+        light_s: 0.35,
+        // The shock ring on the ground under the blast (found within ring_drop_m below it; in the air with nothing
+        // under it: no ring): a band ring_width_m wide whose hard front runs out to the reach over ring_s (a little
+        // behind the dome) and fades over ring_fade_s, crackling along its length, a thin dark ink line just ahead of
+        // its front (ring_ink: how dark, 0 none). Drawn ring_lift_m over the ground.
+        ring_s: 0.34,
+        ring_fade_s: 0.55,
+        ring_width_m: 0.7,
+        ring_tint: (0.4, 0.8, 1.0),
+        ring_glow: 3.5,
+        ring_drop_m: 3.0,
+        ring_lift_m: 0.04,
+        ring_ink: 0.5,
+        // Lightning arcs (per VIDEO preset, arc_width_m wide) from the blast out toward the front: each strikes in a
+        // new direction arc_strike_hz times a second, lit 70% of strikes, striking for arc_s.
         arc_tint: (0.85, 0.95, 1.0),
         arc_glow: 5.0,
         arcs: (6, 8, 10, 14),
         arc_width_m: 0.12,
+        arc_strike_hz: 14.0,
+        arc_s: 0.65,
+        // Sparks (per preset) thrown outward and falling, burning out over spark_life_s.
         sparks: (16, 24, 32, 44),
         spark_speed: 7.0,
         spark_size: 0.035,
         spark_gravity: 9.0,
         spark_life_s: 0.7,
         spark_glow: 8.0,
-        light_color: (0.55, 0.8, 1.0),
-        light_lumens: 180000.0,
-        light_range_m: 12.0,
-        light_s: 0.35,
+        // Lingering static on the ground in the reach after the pulse: zaps (per preset) zap_len_m long scattered
+        // over the reach, each re-striking zap_hz times a second (lit zap_duty of them), each with a spark popping
+        // off it, fading out by zap_s.
+        zaps: (6, 8, 12, 16),
+        zap_len_m: 0.55,
+        zap_width_m: 0.05,
+        zap_hz: 6.0,
+        zap_duty: 0.45,
+        zap_s: 2.4,
+        // Static on a stunned robot (others see it on the body and the gun; render/throw_fx.rs `sync_robot_static`)
+        // while the stun lasts, as strong as the stun (at least min_alpha) and fading out over its last fade_s:
+        // short arcs (per preset, arc_len_m long, arc_width_m wide) crawling over a cylinder radius_m round and
+        // height_m tall from the feet, gear_share of them around the gun hand (gear_at, player space: right, up,
+        // ahead is -Z), each jumping to a new place strike_hz times a second (lit `duty` of them); sparks (per
+        // preset) popping off at spark_speed and falling at spark_gravity.
+        static: (
+            arcs: (4, 5, 7, 9),
+            sparks: (4, 6, 8, 12),
+            radius_m: 0.32,
+            height_m: 1.75,
+            gear_share: 0.35,
+            gear_at: (0.22, 1.35, -0.35),
+            arc_len_m: 0.32,
+            arc_width_m: 0.035,
+            strike_hz: 9.0,
+            duty: 0.5,
+            spark_speed: 1.6,
+            spark_size: 0.018,
+            spark_gravity: 6.0,
+            tint: (0.7, 0.9, 1.0),
+            glow: 4.5,
+            spark_glow: 7.0,
+            min_alpha: 0.45,
+            fade_s: 0.6,
+            // On our own gun in first person (view space under the camera: metres right and up of the view axis at
+            // depth_m ahead): `arcs` short arcs and `sparks` sparks crawling within spread_m of hand_center, scaled
+            // down (hand_scale of the body's lengths, widths and speeds).
+            hand_arcs: 3,
+            hand_sparks: 4,
+            hand_center: (0.17, -0.2),
+            hand_depth_m: 0.45,
+            hand_spread_m: 0.09,
+            hand_scale: 0.22,
+        ),
     ),
     // The corrosive gas in the world (throwables round): the smoke's puff in a toxic green-yellow over the cells the
     // gas fills, each as big as its cell's room allows (so it stays clear of the walls) within card_size, the biggest

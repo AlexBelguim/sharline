@@ -13,6 +13,7 @@
 //! on the row); Esc, the CLOSE key cap or a click on the backdrop closes it. Focus has two zones, the nav
 //! and the open modal: Up / Down move in the nav, Tab / Up / Down move inside the modal. Text fields get the keyboard through Bevy's `InputFocus` (see `field.rs`).
 
+mod coming;
 pub(crate) mod copy;
 pub(crate) mod field;
 mod host;
@@ -31,7 +32,6 @@ use crate::user_config::{PlayerProfile, RecentServers};
 use bevy::input_focus::{FocusCause, InputFocus};
 use bevy::prelude::*;
 use bevy::text::{EditableText, FontFeatureTag, LetterSpacing};
-use bevy::ui::{ColorStop, InterpolationColorSpace, LinearGradient};
 use field::{FieldEditor, FieldId, FieldSpec};
 use vetf_net::LoadoutChoice;
 
@@ -402,11 +402,11 @@ fn spawn_menu(
             MenuRoot,
             DespawnOnExit(AppState::MainMenu),
             Node { width: percent(100), height: percent(100), overflow: Overflow::clip(), ..default() },
-            BackgroundColor(BG0),
+            // Ink and cel: a light page (the flat sky), so the kit inks the text that sits on it.
+            BackgroundColor(SKY_4),
         ))
         .with_children(|r| {
             backdrop(r, &images);
-            r.spawn(shade());
             logo(r, &fonts);
             nav(r, &fonts);
             player_card(r, &ctx, &session);
@@ -443,7 +443,8 @@ fn spawn_menu(
                     overflow: Overflow::clip(),
                     ..abs(Some(0.0), None, Some(0.0), None)
                 },
-                BackgroundColor(BG0),
+                // a light page, like the menu
+                BackgroundColor(SKY_4),
             ))
             .with_children(|p| host::spawn_page(p, &ctx, &host, &session, &state));
             // The key hints stay readable over the backdrop.
@@ -471,27 +472,47 @@ pub(crate) struct Ctx<'a> {
     pub mode: &'a host::HostMode,
 }
 
-/// The Night hangar backdrop (DIRECTION_LOG 29), full-bleed: just the menu over it, no robot and no frame plate.
-fn backdrop(r: &mut ChildSpawnerCommands, images: &UiImages) {
-    r.spawn(art_cover(images, Art::MenuHangar));
+/// The ink-and-cel backdrop (DIRECTION_LOG 54, mockup 01): the flat sky in four steps, as the harbour's sky shader
+/// steps it, with a strip of flat harbour boxes along the bottom. (The Night hangar art and its dark shades are gone.)
+fn backdrop(r: &mut ChildSpawnerCommands, _images: &UiImages) {
+    r.spawn(page_background(0.0, 0.0, [(0, 0.0), (0, 0.0), (0, 0.0)]));
+    r.spawn(skyline());
 }
 
-/// The shade stops of the mockup's CSS (position %, alpha of rgb(5,7,10)): left to right, bottom to top.
-const SHADE_X: [(f32, f32); 4] = [(0.0, 0.96), (30.0, 0.88), (56.0, 0.35), (72.0, 0.0)];
-const SHADE_Y: [(f32, f32); 2] = [(0.0, 0.85), (26.0, 0.0)];
+/// Flat container stacks along the bottom edge (x %, width px, height px, paint): the harbour's box paints.
+const SKYLINE: [(f32, f32, f32, Color); 7] = [
+    (0.0, 150.0, 70.0, CORAL),
+    (6.5, 120.0, 46.0, CORAL),
+    (13.0, 150.0, 80.0, SKY),
+    (74.0, 110.0, 54.0, TEAL_PAINT),
+    (80.0, 170.0, 96.0, TEAL_PAINT),
+    (88.5, 130.0, 60.0, ORANGE),
+    (95.0, 120.0, 40.0, SLATE),
+];
 
-/// The two shades over the art: dark on the left for the nav and flyout, dark at the bottom for the card
-/// and hints.
-fn shade() -> impl Bundle {
-    // A dark shade over the art: the kit converts the CSS alphas (resampled, so the curve holds between stops).
-    let stops = |s: &[(f32, f32)]| {
-        scrim_stops(s, 2.0).into_iter().map(|(t, a)| ColorStop::new(hexa_exact(INK, a), percent(t))).collect()
-    };
-    let horizontal = LinearGradient::to_right(stops(&SHADE_X)).in_color_space(InterpolationColorSpace::Srgba);
-    let bottom = LinearGradient::to_top(stops(&SHADE_Y)).in_color_space(InterpolationColorSpace::Srgba);
+fn skyline() -> impl Bundle {
+    let boxes: Vec<_> = SKYLINE
+        .iter()
+        .map(|(x, w, h, c)| {
+            (
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: percent(*x),
+                    bottom: px(0),
+                    width: px(*w),
+                    height: px(*h),
+                    border: UiRect::all(px(3)),
+                    ..default()
+                },
+                BackgroundColor(*c),
+                BorderColor::all(INK_COLOR),
+            )
+        })
+        .collect();
     (
         Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() },
-        BackgroundGradient(vec![horizontal.into(), bottom.into()]),
+        Pickable::IGNORE,
+        Children::spawn(SpawnIter(boxes.into_iter())),
     )
 }
 
@@ -506,24 +527,27 @@ fn logo(r: &mut ChildSpawnerCommands, fonts: &UiFonts) {
             role.spec().line,
         )
     };
-    r.spawn(Node { flex_direction: FlexDirection::Column, ..abs(Some(96.0), None, Some(72.0), None) }).with_children(
-        |l| {
-            l.spawn(fonts.role(role, "SHARD")).with_children(|w| {
-                w.spawn(span("/", TEAL));
-                w.spawn(span("LINE", TEXT_HI));
-            });
-            l.spawn(Node {
-                margin: UiRect::top(px(6)),
-                column_gap: px(10),
-                align_items: AlignItems::Center,
-                ..default()
-            })
+    // Ink and cel (mockup 01): the wordmark in paper on an ink slab, the slash in sky.
+    r.spawn(panel_of(
+        PanelKind::Base,
+        Node {
+            flex_direction: FlexDirection::Column,
+            padding: UiRect::axes(px(28), px(16)),
+            ..abs(Some(72.0), None, Some(56.0), None)
+        },
+    ))
+    .insert(SurfaceScope(Surface::Ink))
+    .with_children(|l| {
+        l.spawn(fonts.role_color(role, "SHARD", ON_INK)).with_children(|w| {
+            w.spawn(span("/", SKY_3));
+            w.spawn(span("LINE", ON_INK));
+        });
+        l.spawn(Node { margin: UiRect::top(px(6)), column_gap: px(10), align_items: AlignItems::Center, ..default() })
             .with_children(|t| {
-                t.spawn((Node { width: px(40), height: px(2), ..default() }, BackgroundColor(TEAL)));
+                t.spawn((Node { width: px(40), height: px(3), ..default() }, BackgroundColor(SKY_3)));
                 t.spawn(fonts.lbl(copy::tagline()));
             });
-        },
-    );
+    });
 }
 
 /// A main-nav row: its stencil number (QUIT has none), the label, the micro label right, the teal bar while on.
@@ -552,10 +576,11 @@ fn nav_item(fonts: &UiFonts, n: Option<usize>, label: &str, right: &str, item: N
                     left: px(0),
                     top: px(12),
                     bottom: px(12),
-                    width: px(4),
+                    width: px(6),
                     ..default()
                 },
-                BackgroundColor(TEAL),
+                // the active row: crane yellow, the screen's one call to action
+                BackgroundColor(CRANE),
                 Visibility::Hidden,
             ),
             (fonts.text(number, Face::Display, 700, 20.0, TEAL, 0.04), Node { width: px(26), ..default() }),
@@ -1076,8 +1101,8 @@ fn nav_visuals(
     }
     for (d, mut bg, mut border, mut node) in &mut diamonds {
         let on = d.0 == state.sub;
-        bg.0 = if on { TEXT_HI } else { Color::NONE };
-        *border = BorderColor::all(if on { TEXT_HI } else { TEXT_LOW });
+        bg.0 = if on { INK_COLOR } else { Color::NONE };
+        *border = BorderColor::all(if on { INK_COLOR } else { ON_PAPER_MID });
         // The mockup's hollow diamond is a ::before pseudo-element, which the page's `* { box-sizing:
         // border-box }` does not reach: 10 px plus its 1 px border, so it is 12 px and its label sits 2 px
         // further right.
@@ -1103,7 +1128,8 @@ fn ring_visuals(state: Res<MenuState>, mut rings: Query<(&FocusRing, &mut Outlin
         return;
     }
     for (r, mut o) in &mut rings {
-        let want = if state.focus_visible && state.focus == r.0 { TEAL } else { Color::NONE };
+        // the gamepad / keyboard focus ring is crane yellow (UI_STYLE 8)
+        let want = if state.focus_visible && state.focus == r.0 { CRANE } else { Color::NONE };
         if o.color != want {
             o.color = want;
         }

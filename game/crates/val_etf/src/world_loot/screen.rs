@@ -413,6 +413,28 @@ fn boxed(x: f32, y: f32, w: f32, h: f32, fill: Color, line: Color) -> impl Bundl
     (n, BackgroundColor(fill), BorderColor::all(line), Pickable::IGNORE)
 }
 
+/// An ink-and-cel box at (x, y): `fill` with an ink line, rounded corners and a hard ink drop (`drop` px). The screen
+/// is an in-raid one, so its panels are ink slabs (the HUD's surface) and its buttons paper or crane.
+fn slab(x: f32, y: f32, w: f32, h: f32, fill: Color, drop: f32) -> impl Bundle {
+    let g = &theme().geometry;
+    let mut n = at(x, y, w, h);
+    n.border = UiRect::all(px(g.line));
+    n.border_radius = BorderRadius::all(px(g.radius));
+    (
+        n,
+        BackgroundColor(fill),
+        BorderColor::all(INK_COLOR),
+        bevy::ui::BoxShadow(vec![bevy::ui::ShadowStyle {
+            color: INK_COLOR,
+            x_offset: px(drop),
+            y_offset: px(drop),
+            spread_radius: px(0),
+            blur_radius: px(0),
+        }]),
+        Pickable::IGNORE,
+    )
+}
+
 fn label(fonts: &UiFonts, x: f32, y: f32, s: impl Into<String>, size: f32, color: Color) -> impl Bundle {
     let mut n = abs(Some(x), None, Some(y), None);
     n.overflow = Overflow::clip();
@@ -587,7 +609,7 @@ fn build_body(
     let fonts = b.fonts;
     // ---- the panels (a drop over a panel's empty space is no move; outside every panel it drops)
     for (x, w) in [(LEFT_X, LEFT_W), (MID_X, MID_W), (RIGHT_X, RIGHT_W)] {
-        p.spawn(boxed(x - 12.0, TOP - 8.0, w + 24.0, BOTTOM - TOP + 8.0, hexa(0x0B0F15, 0.78), HANGAR_STROKE));
+        p.spawn(slab(x - 12.0, TOP - 8.0, w + 24.0, BOTTOM - TOP + 8.0, INK_2, theme().geometry.drop));
     }
     p.spawn(label(fonts, LEFT_X, 22.0, "INVENTORY", 30.0, TEXT_HI));
     p.spawn(label(fonts, LEFT_X + 200.0, 34.0, "IN RAID", 14.0, TEAL));
@@ -785,11 +807,12 @@ fn build_body(
             let gy = TOP + 50.0;
             b.grid(p, RIGHT_X, gy, &o.grid, GridRef::Container, Some(&o.seen), false);
             let by = gy + o.grid.h as f32 * C + 14.0;
-            p.spawn(boxed(RIGHT_X, by, 150.0, 36.0, translucent(TEAL, 0.14), TEAL));
-            p.spawn(label(fonts, RIGHT_X + 34.0, by + 9.0, "TAKE ALL", 14.0, TEAL_INK));
+            // TAKE ALL is the screen's call to action: crane yellow with ink text; CLOSE is a paper button.
+            p.spawn(slab(RIGHT_X, by, 150.0, 36.0, CRANE, theme().geometry.drop_small));
+            p.spawn(label(fonts, RIGHT_X + 34.0, by + 8.0, "TAKE ALL", 15.0, INK_COLOR));
             b.region(RIGHT_X, by, 150.0, 36.0, Spot::TakeAll);
-            p.spawn(boxed(RIGHT_X + 162.0, by, 120.0, 36.0, W05, STROKE_MID));
-            p.spawn(label(fonts, RIGHT_X + 196.0, by + 9.0, "CLOSE", 14.0, TEXT));
+            p.spawn(slab(RIGHT_X + 162.0, by, 120.0, 36.0, PAPER, theme().geometry.drop_small));
+            p.spawn(label(fonts, RIGHT_X + 196.0, by + 8.0, "CLOSE", 15.0, INK_COLOR));
             b.region(RIGHT_X + 162.0, by, 120.0, 36.0, Spot::CloseBox);
         }
         None => {
@@ -856,7 +879,8 @@ fn build(
                     align_items: AlignItems::Center,
                     ..default()
                 },
-                BackgroundColor(black(0.55)),
+                // ink and cel: an ink scrim over the match
+                BackgroundColor(INK_COLOR.with_alpha(0.6)),
                 Pickable::IGNORE,
             ))
             .with_children(|r| {

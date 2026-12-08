@@ -75,6 +75,11 @@ pub enum Look {
     Rock,
     /// Not drawn (player clips, invisible bounds).
     Invisible,
+    /// Shipping containers (Harbour Yard): steel, they stop bullets like vehicles.
+    ContainerRed,
+    ContainerBlue,
+    ContainerTeal,
+    ContainerOrange,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -248,6 +253,18 @@ pub struct CollisionWorld {
     /// The doors' brushes in their current poses ([`Self::set_movers`]).
     #[serde(skip)]
     movers: Movers,
+    /// Brushes a map moves on the match clock (Harbour Yard's crane, [`Self::set_scripted`]), apart from the doors
+    /// so neither replaces the other.
+    #[serde(skip)]
+    scripted: Movers,
+    /// How far each scripted brush moved over the last tick (Bevy frame), in the same order: what a player standing
+    /// on one rides with ([`Self::carry`]).
+    #[serde(skip)]
+    scripted_moved: std::sync::Arc<std::sync::RwLock<Vec<Vec3>>>,
+    /// The loot containers standing in the match (DIRECTION_LOG 53, [`Self::set_props`]): laid each match, apart from
+    /// the doors and the machinery.
+    #[serde(skip)]
+    props: Movers,
 }
 
 impl PartialEq for CollisionWorld {
@@ -273,6 +290,111 @@ impl CollisionWorld {
     pub fn set_movers(&self, brushes: Vec<Brush>) {
         if let Ok(mut m) = self.movers.0.write() {
             *m = brushes;
+        }
+    }
+
+    /// Put the scripted moving brushes (a map's machinery, posed from the tick) in place of the last ones, with how
+    /// far each moved over the last tick (empty: none moved).
+    pub fn set_scripted(&self, brushes: Vec<Brush>, moved: Vec<Vec3>) {
+        if let Ok(mut m) = self.scripted.0.write() {
+            *m = brushes;
+        }
+        if let Ok(mut m) = self.scripted_moved.write() {
+            *m = moved;
+        }
+    }
+
+    /// Put the match's loot containers' brushes (their shut bodies) in place of the last ones.
+    pub fn set_props(&self, brushes: Vec<Brush>) {
+        if let Ok(mut m) = self.props.0.write() {
+            *m = brushes;
+        }
+    }
+
+    /// The loot containers' brushes as they are now.
+    pub fn props(&self) -> Vec<Brush> {
+        self.props.0.read().map(|m| m.clone()).unwrap_or_default()
+    }
+
+    /// How far whatever a player stands on moved over the last tick, if it is a scripted mover that moved: the
+    /// player whose feet are at `feet` (box `half` extents) stands on the moving brush whose top is at their feet
+    /// (or just above them: it rose this tick) under the middle of their box. The highest such top wins.
+    pub fn carry(&self, feet: Vec3, half: Vec3) -> Option<Vec3> {
+        let moved = self.scripted_moved.read().ok()?;
+        let brushes = self.scripted.0.read().ok()?;
+        let mut best: Option<(f32, Vec3)> = None;
+        for (b, d) in brushes.iter().zip(moved.iter()) {
+            if d.length_squared() < 1e-12 || !b.blocks_players() {
+                continue;
+            }
+            let over = feet.x + half.x > b.min.x && feet.x - half.x < b.max.x && feet.z + half.z > b.min.z && feet.z - half.z < b.max.z;
+            let top = b.max.y;
+            let on = feet.y > top - d.y.max(0.0) - 0.06 && feet.y < top + 0.08;
+            if over && on && best.is_none_or(|(t, _)| top > t) {
+                best = Some((top, *d));
+            }
+        }
+        best.map(|(_, d)| d)
+    }
+
+    /// A moving piece of the map running into a player (a truck's cab, a gantry's leg, a spreader coming down): the
+    /// move that gets their box (`half` extents, centred at `c`) out of every scripted brush that moved into it over
+    /// the last tick. It shoves them ahead of the piece, the way it moves; if that is blocked (a wall behind them),
+    /// out sideways through the piece's nearest side instead. It only moves them, never hurts them. `None` when no
+    /// moving brush is in the box, or no free spot is found within `reach` (the shortest push-out takes over then).
+    pub fn mover_push(&self, c: Vec3, half: Vec3, reach: f32) -> Option<Vec3> {
+        let moved = self.scripted_moved.read().ok()?;
+        let brushes = self.scripted.0.read().ok()?;
+        let depth = |p: &Plane, c: Vec3| c.dot(p.normal) - (p.dist + half.dot(p.normal.abs()));
+        let inside = |b: &Brush, c: Vec3| {
+            let (lo, hi) = (c - half, c + half);
+            b.blocks_players() && !b.max.cmplt(lo).any() && !b.min.cmpgt(hi).any() && b.planes.iter().all(|p| depth(p, c) <= 0.0)
+        };
+        let mut total = Vec3::ZERO;
+        // a box can be in two moving pieces at once (a trailer and the box on it): out of each in turn
+        for _ in 0..3 {
+            let p = c + total;
+            let Some((b, d)) = brushes.iter().zip(moved.iter()).find(|(b, d)| d.length_squared() > 1e-12 && inside(b, p)) else {
+                break;
+            };
+            let mut options: Vec<Vec3> = Vec::new();
+            let dir = d.normalize_or_zero();
+            // ahead of it: the nearest face it leaves through, going its way
+            let ahead = b
+                .planes
+                .iter()
+                .filter(|q| q.normal.dot(dir) > 1e-4)
+                .map(|q| -depth(q, p) / q.normal.dot(dir))
+                .fold(f32::MAX, f32::min);
+            if ahead < f32::MAX && dir.y > -0.5 {
+                options.push(dir * (ahead + SKIN * 2.0));
+            }
+            // its sides (never up through what is above, never down into the floor)
+            let mut sides: Vec<Vec3> =
+                b.planes.iter().filter(|q| q.normal.y.abs() < 0.5).map(|q| q.normal * (-depth(q, p) + SKIN * 2.0)).collect();
+            sides.sort_by(|a, b| a.length_squared().total_cmp(&b.length_squared()));
+            options.extend(sides);
+            let pick = options.into_iter().find(|o| o.length() <= reach && !inside(b, p + *o) && self.box_free(p + *o, half))?;
+            total += pick;
+        }
+        (total.length_squared() > 0.0).then_some(total)
+    }
+
+    /// The scripted moving brushes as they are now.
+    pub fn scripted(&self) -> Vec<Brush> {
+        self.scripted.0.read().map(|m| m.clone()).unwrap_or_default()
+    }
+
+    /// Every moving brush (the doors, then the scripted ones, then the loot containers), numbered from 0.
+    fn each_mover(&self, mut f: impl FnMut(usize, &Brush)) {
+        let mut k = 0;
+        for m in [&self.movers, &self.scripted, &self.props] {
+            if let Ok(v) = m.0.read() {
+                for b in v.iter() {
+                    f(k, b);
+                    k += 1;
+                }
+            }
         }
     }
 
@@ -379,10 +501,8 @@ impl CollisionWorld {
             ),
             None => self.brushes.iter().enumerate().for_each(|(i, b)| test(i, b, &mut found)),
         }
-        if let Ok(movers) = self.movers.0.read() {
-            let n = self.brushes.len();
-            movers.iter().enumerate().for_each(|(k, b)| test(n + k, b, &mut found));
-        }
+        let n = self.brushes.len();
+        self.each_mover(|k, b| test(n + k, b, &mut found));
         let bound = found.bound;
         let mut spans: Vec<(Span, usize)> =
             found.spans.into_iter().filter(|(s, _)| s.enter <= bound && s.enter < limit).collect();
@@ -466,9 +586,7 @@ impl CollisionWorld {
             Some(grid) => grid.visit(c, c, &mut out, |_| 1.0, |i, out| test(&self.brushes[i], out)),
             None => self.brushes.iter().for_each(|b| test(b, &mut out)),
         }
-        if let Ok(movers) = self.movers.0.read() {
-            movers.iter().for_each(|b| test(b, &mut out));
-        }
+        self.each_mover(|_, b| test(b, &mut out));
         if let Some(t) = &self.terrain {
             t.face_pushes(c, half, &mut out);
         }
@@ -488,11 +606,7 @@ impl CollisionWorld {
             Some(grid) => grid.visit(start, end, &mut best, |t| t.fraction, |i, best| test(&self.brushes[i], best)),
             None => self.brushes.iter().for_each(|b| test(b, &mut best)),
         }
-        if let Ok(movers) = self.movers.0.read()
-            && !movers.is_empty()
-        {
-            movers.iter().for_each(|b| test(b, &mut best));
-        }
+        self.each_mover(|_, b| test(b, &mut best));
         if let Some(t) = &self.terrain {
             t.clip_trace(start, end, half, &mut best);
         }

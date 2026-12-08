@@ -1,0 +1,164 @@
+{
+  "map": "harbour_yard",
+  "source": "--capture-map harbour_yard",
+  "started_at": 1796703203,
+  "finished_at": 1796703210,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:\\git\\val etf\\art/mocks/capture/harbour_yard",
+  "shots": [
+    {
+      "name": "crane_rail",
+      "file": "crane_rail.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "along the yard crane's south rail (y 20.8) toward the crane: the rail's shadow flicker",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        31.0,
+        19.4,
+        1.7
+      ],
+      "look_at": [
+        64.0,
+        20.8,
+        0.0
+      ],
+      "fov": 70.0,
+      "frames": 49,
+      "secs": 0.8171604
+    },
+    {
+      "name": "quay_edge",
+      "file": "quay_edge.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the quay edge and its bollards (x 22, 14, 6) from the quay, the sea beyond: the edge's shadow flicker",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        25.5,
+        59.6,
+        1.7
+      ],
+      "look_at": [
+        12.0,
+        61.9,
+        0.2
+      ],
+      "fov": 70.0,
+      "frames": 49,
+      "secs": 0.8254294
+    },
+    {
+      "name": "fence_road",
+      "file": "fence_road.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the south fence, its shadow and the public road behind it, from a container top (the fence hides the road at eye height): the fence's shadow flicker",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        22.0,
+        4.5,
+        4.5
+      ],
+      "look_at": [
+        6.0,
+        -5.0,
+        0.0
+      ],
+      "fov": 75.0,
+      "frames": 49,
+      "secs": 0.8251925
+    },
+    {
+      "name": "trucks_crane",
+      "file": "trucks_crane.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the yard crane over the middle stack from the south-west, where trucks drive in under it",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        33.0,
+        17.0,
+        6.0
+      ],
+      "look_at": [
+        52.5,
+        34.0,
+        3.0
+      ],
+      "fov": 75.0,
+      "frames": 49,
+      "secs": 0.826952
+    },
+    {
+      "name": "warehouse",
+      "file": "warehouse.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the warehouse, east along the aisle between the racks, under the skylights and lamps",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        35.2,
+        10.5,
+        1.7
+      ],
+      "look_at": [
+        70.0,
+        10.5,
+        1.4
+      ],
+      "fov": 80.0,
+      "frames": 49,
+      "secs": 0.8242165
+    },
+    {
+      "name": "bird",
+      "file": "bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the whole yard from the south-south-west, above",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        -8.913731,
+        -138.73285,
+        219.99335
+      ],
+      "look_at": [
+        52.5,
+        30.0,
+        6.0
+      ],
+      "fov": 50.0,
+      "frames": 49,
+      "secs": 0.8263216
+    }
+  ],
+  "errors": []
+}

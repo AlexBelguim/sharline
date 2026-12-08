@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>04 Extracted</title>
+<link rel="stylesheet" href="ink.css">
+<style>
+.beam{position:absolute;left:150px;top:0;width:300px;height:1000px;
+  background:linear-gradient(90deg,rgba(246,242,232,0) 0,rgba(246,242,232,.35) 12%,rgba(246,242,232,.35) 22%,rgba(246,242,232,.75) 22%,rgba(246,242,232,.75) 78%,rgba(246,242,232,.35) 78%,rgba(246,242,232,.35) 88%,rgba(246,242,232,0) 100%)}
+.shard{position:absolute;width:14px;height:14px;background:var(--paper);border:2px solid var(--ink);transform:rotate(45deg)}
+.stamp{position:absolute;left:56px;top:70px;transform:rotate(-4deg);transform-origin:left center}
+.stamp .tape{position:absolute;left:-14px;top:30px;width:560px;height:62px;background:var(--crane);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.stamp .word{position:relative;font-family:var(--fd);font-weight:700;font-size:104px;letter-spacing:.05em;line-height:1}
+.sq{display:grid;grid-template-columns:44px 1fr auto;align-items:center;column-gap:12px;padding:10px 0;border-bottom:2px dashed var(--paper-3)}
+.sq:last-child{border-bottom:none}
+.av{width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center}
+.face{width:24px;height:18px;background:var(--ink);border-radius:5px;position:relative}
+.face::before,.face::after{content:'';position:absolute;top:5px;width:5px;height:7px;border-radius:2px;background:var(--ally)}
+.face::before{left:4px}.face::after{right:4px}
+.g{position:relative}
+.g .item{position:absolute}
+.kv{display:grid;grid-template-columns:1fr auto;row-gap:9px;align-items:baseline}
+.kv .v{font-family:var(--fd);font-weight:700;font-size:26px;line-height:1;text-align:right}
+.xp{height:30px;border:3px solid var(--ink);border-radius:6px;background:var(--paper-3);display:flex;overflow:hidden}
+.xp i{display:block;height:100%}
+.tl{position:relative;height:96px;margin-top:6px}
+.tl .line{position:absolute;left:10px;right:10px;top:30px;height:6px;background:var(--ink);border-radius:3px}
+.tl .ev{position:absolute;top:16px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px}
+.tl .dot{width:34px;height:34px;border-radius:50%;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;background:var(--paper)}
+.tl .t{font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.08em;text-align:center;line-height:1.1;white-space:nowrap}
+.tl .t span{display:block;font-weight:600;font-size:12px;color:var(--on-paper-mid);letter-spacing:.12em;margin-top:2px}
+</style></head>
+<body><div class="screen sky">
+<script src="icons.js"></script>
+
+<!-- the beam the frame goes up in -->
+<div class="beam"></div>
+<div class="shard" style="left:236px;top:640px"></div><div class="shard" style="left:356px;top:600px;width:10px;height:10px"></div>
+<div class="shard" style="left:300px;top:590px;width:9px;height:9px"></div><div class="shard" style="left:392px;top:690px;width:12px;height:12px"></div><div class="shard" style="left:200px;top:720px;width:8px;height:8px"></div>
+<svg class="abs" style="left:0;top:680px" width="1920" height="400" viewBox="0 -100 1920 400">
+  <g stroke="#1B1B2F" stroke-width="3" stroke-linejoin="round">
+    <path d="M0 170h1920v130H0z" fill="#BEBAAE"/><path d="M0 170h1920" />
+    <ellipse cx="300" cy="190" rx="170" ry="30" fill="#626878"/><ellipse cx="300" cy="186" rx="140" ry="22" fill="#9DBFEC"/>
+    <path d="M110 190v-60h22v60M468 190v-60h22v60" fill="#FAC02C"/><path d="M104 130h34M462 130h34" stroke-width="5"/>
+    <g opacity=".9" transform="translate(300 160) scale(1.45) translate(-300 -160)">
+      <rect x="276" y="40" width="48" height="40" rx="10" fill="#F6F2E8"/><rect x="286" y="52" width="28" height="14" rx="4" fill="#1B1B2F"/>
+      <path d="M268 90h64l8 70h-80z" fill="#386CB0"/><path d="M248 92h18l-4 64h-16zM334 92h18l2 64h-16z" fill="#F6F2E8"/>
+      <path d="M274 160h22v26h-22zM304 160h22v26h-22z" fill="rgba(246,242,232,.45)" stroke-dasharray="5 4"/>
+    </g>
+  </g>
+  <g transform="translate(300 160) scale(1.45) translate(-300 -160)"><rect x="292" y="56" width="5" height="6" fill="#3DDC97"/><rect x="303" y="56" width="5" height="6" fill="#3DDC97"/></g>
+</svg>
+
+<div class="stamp"><div class="tape"></div><div class="word inked">EXTRACTED</div></div>
+<div class="abs row" style="left:60px;top:236px;gap:8px">
+  <div class="chip ink"><svg class="i" style="width:16px;height:16px;color:var(--sky-3)"><use href="#g-beam"/></svg>BEAM STATION · NORTH QUAY</div>
+  <div class="chip">18:42 IN RAID</div>
+</div>
+
+<div class="card abs" style="left:48px;top:330px;width:520px;padding:26px 18px 8px">
+  <div class="tabhead">SQUAD</div>
+  <div class="sq"><div class="av" style="background:var(--sky)"><div class="face"></div></div><div><div class="h3">KESTREL_YOU</div><div class="micro" style="margin-top:4px">R6 Rearview · whole frame home</div></div><div class="chip mint">EXTRACTED</div></div>
+  <div class="sq"><div class="av" style="background:var(--coral)"><div class="face"></div></div><div><div class="h3">JUNO</div><div class="micro" style="margin-top:4px">C3 Workframe · whole frame home</div></div><div class="chip mint">EXTRACTED</div></div>
+  <div class="sq"><div class="av" style="background:var(--ink-3)"><div class="face" style="opacity:.5"></div></div><div><div class="h3" style="color:var(--on-paper-mid)">PIKE</div><div class="micro" style="margin-top:4px">Link pocket came home · frame lost</div></div><div class="chip coral">LINK LOST</div></div>
+</div>
+
+<!-- loot -->
+<div class="card abs" style="left:640px;top:112px;width:690px;height:462px;padding:28px 20px 0">
+  <div class="tabhead y">BROUGHT HOME</div>
+  <div class="row" style="justify-content:space-between;margin-top:2px"><div class="lbl">14 items · 2 new</div><div class="row" style="gap:8px"><div class="lbl">SALVAGE</div><div class="h2">1,240</div></div></div>
+  <div class="g" id="loot" style="margin-top:14px;height:276px"></div>
+  <div class="rule dash" style="margin:14px 0 12px"></div>
+  <div class="row" style="gap:10px"><div class="chip" style="background:var(--r-legend)">NEW · HARBOUR KEY</div><div class="chip" style="background:var(--r-epic)">NEW · HALO CORE ×2</div><div class="micro">→ sent to your stash</div></div>
+</div>
+
+<!-- raid stats -->
+<div class="card abs" style="left:1360px;top:112px;width:512px;height:462px;padding:28px 22px 0">
+  <div class="tabhead">THE RAID</div>
+  <div class="kv" style="margin-top:6px">
+    <div class="lbl">OBJECTIVES</div><div class="v">3 / 3</div>
+    <div class="lbl">OPTIONAL</div><div class="v" style="color:var(--on-paper-low)">0 / 1</div>
+    <div class="lbl">SCRAP DRONES</div><div class="v">7</div>
+    <div class="lbl">HAULER UNITS</div><div class="v">1</div>
+    <div class="lbl">DAMAGE DEALT</div><div class="v">1,420</div>
+    <div class="lbl">DAMAGE TAKEN · HALO TOOK</div><div class="v">380 · <span style="color:#2F7FD6">210</span></div>
+    <div class="lbl">CONTAINERS SEARCHED</div><div class="v">6</div>
+    <div class="lbl">DISTANCE</div><div class="v">1.2 KM</div>
+  </div>
+  <div class="rule dash" style="margin:16px 0 12px"></div>
+  <div class="row" style="justify-content:space-between"><div class="lbl">FRAME ON RETURN</div><div class="lbl">REPAIR 120</div></div>
+  <div class="row" style="gap:6px;margin-top:8px"><div class="chip">HEAD</div><div class="chip" style="background:var(--hp-dmg)">TORSO</div><div class="chip" style="background:var(--hp-crit)">ARMS</div><div class="chip">LEGS</div></div>
+</div>
+
+<!-- progress -->
+<div class="card abs" style="left:640px;top:606px;width:1232px;height:150px;padding:28px 22px 0">
+  <div class="tabhead">PROGRESS</div>
+  <div class="row" style="gap:36px;align-items:flex-start">
+    <div class="col grow" style="gap:8px">
+      <div class="row" style="justify-content:space-between"><div class="h3">FRAME R6 · LV 12 → 13</div><div class="lbl">+860 XP</div></div>
+      <div class="xp"><i style="width:44%;background:var(--sky)"></i><i style="width:38%;background:var(--crane);border-left:3px solid var(--ink)"></i></div>
+      <div class="micro">level up: a second paint for the rear camera</div>
+    </div>
+    <div class="col" style="width:420px;gap:8px">
+      <div class="row" style="justify-content:space-between"><div class="h3">CAMPAIGN · ACT 1</div><div class="lbl">OP 3 OF 7</div></div>
+      <div class="row" style="gap:5px" id="ops"></div>
+      <div class="micro">link pocket grows to 2 × 3 after 3 more extracts</div>
+    </div>
+  </div>
+</div>
+
+<!-- timeline -->
+<div class="card abs" style="left:640px;top:788px;width:1232px;height:150px;padding:26px 30px 0">
+  <div class="tabhead">TIMELINE</div>
+  <div class="tl"><div class="line"></div>
+    <div class="ev" style="left:2%"><div class="dot" style="background:var(--sky)"><svg class="i" style="width:18px;height:18px;color:var(--paper)"><use href="#g-arrow"/></svg></div><div class="t">DROP POD<span>00:00</span></div></div>
+    <div class="ev" style="left:22%"><div class="dot"><svg class="i" style="width:18px;height:18px;color:var(--orange)"><use href="#g-box"/></svg></div><div class="t">REEFER BOX<span>03:12</span></div></div>
+    <div class="ev" style="left:41%"><div class="dot" style="background:var(--coral)"><svg class="i" style="width:18px;height:18px;color:var(--paper)"><use href="#g-skull"/></svg></div><div class="t">FIGHT · 4 DRONES<span>07:40</span></div></div>
+    <div class="ev" style="left:60%"><div class="dot" style="background:var(--ally)"><svg class="i" style="width:18px;height:18px;color:var(--ink)"><use href="#g-check"/></svg></div><div class="t">CRANE POWERED<span>09:55</span></div></div>
+    <div class="ev" style="left:79%"><div class="dot" style="background:var(--ally)"><svg class="i" style="width:18px;height:18px;color:var(--ink)"><use href="#g-check"/></svg></div><div class="t">DRIVES 3 / 3<span>12:05</span></div></div>
+    <div class="ev" style="left:97%"><div class="dot" style="background:var(--crane)"><svg class="i" style="width:18px;height:18px;color:var(--ink)"><use href="#g-beam"/></svg></div><div class="t">UPLINK<span>18:42</span></div></div>
+  </div>
+</div>
+
+<div class="abs row" style="right:48px;bottom:44px;gap:14px">
+  <div class="btn">VIEW STASH</div>
+  <div class="btn">BACK TO SHIP</div>
+  <div class="btn l primary focus">CONTINUE <span class="key">ENTER</span></div>
+</div>
+
+<script>
+const C=68; const g=document.getElementById('loot'); g.style.width=(9*C-4)+'px';
+const items=[[0,0,2,1,'it-keycard','legend','','HARBOUR KEY'],[2,0,1,1,'it-core','epic'],[3,0,1,1,'it-core','epic'],[4,0,1,1,'it-drive','legend'],[5,0,1,1,'it-drive','legend'],[6,0,1,1,'it-drive','legend'],
+ [7,0,2,2,'it-cable','uncommon','','CABLE'],[0,1,1,1,'it-board','rare'],[1,1,1,1,'it-fuse','rare'],[2,1,2,2,'it-repair','uncommon','','REPAIR KIT'],[4,1,2,1,'it-rounds','common','~40','5.56'],[6,1,1,1,'it-scrap','common','×6'],
+ [0,2,1,1,'it-knife','rare'],[1,2,1,1,'it-cell','uncommon'],[4,2,1,1,'it-ration','common'],[5,2,1,1,'it-frag','uncommon'],[6,2,1,1,'it-scrap','common','×3'],[7,2,1,1,'it-smoke','common'],[8,2,1,1,'it-fuse','common']];
+for(const [x,y,w,h,ic,rar,q,nm] of items){ g.insertAdjacentHTML('beforeend',`<div class="item r-${rar}" style="left:${x*C}px;top:${y*C+ (y*24)}px;width:${w*C-4}px;height:${h*C-4 + (h-1)*24}px"><svg viewBox="0 0 48 48" style="width:${Math.min(w,h)*44}px;height:${Math.min(w,h)*44}px"><use href="#${ic}"/></svg><div class="rb"></div><div class="rc"></div>${q?`<div class="q">${q}</div>`:''}${nm?`<div class="nm">${nm}</div>`:''}</div>`); }
+const ops=document.getElementById('ops'); for(let i=0;i<7;i++){ ops.insertAdjacentHTML('beforeend',`<div style="flex:1;height:30px;border:3px solid var(--ink);border-radius:5px;background:${i<2?'var(--ally)':i==2?'var(--crane)':'var(--paper-3)'}"></div>`); }
+</script>
+</div></body></html>

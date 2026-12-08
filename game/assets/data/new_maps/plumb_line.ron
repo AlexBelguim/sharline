@@ -1,0 +1,123 @@
+// PLUMB LINE (map id `plumb_line`, design/maps/tether_base/MAP.md): the map's gameplay numbers. The layout's
+// geometry is code (vetf_sim maps/new_maps/plumb_line/layout.rs); everything that times or moves is here.
+// Units: seconds, metres, metres a second. "T" is a departure: T-90 is 90 s before it.
+(
+    // The timetable (MAP.md 5): one cycle every `period_s`; the first departure at `first_departure_s` after the
+    // session's tick 0 (DIRECTION_LOG-free proposal: 10:00, 20:00, 30:00 of a 35-minute raid). A departure at tick 0
+    // is a cycle too: the match opens with an empty car leaving.
+    timetable: (
+        period_s: 600.0,
+        first_departure_s: 600.0,
+        departures: 3,
+        raid_s: 2100.0,
+    ),
+    // M1, the climber car. Deck heights are design z (the platform is +12). Each curve is (seconds from the
+    // departure, deck height); a monotone cubic runs through the points, so the car never sinks while it climbs.
+    climber: (
+        dock_z: 12.0,
+        lock_z: 400.0,
+        // Out of sight: where the car comes down from, and where it goes after the lock.
+        gone_z: 1500.0,
+        descent: [(-180.0, 1500.0), (-120.0, 400.0), (-100.0, 90.0), (-90.0, 12.0)],
+        // MAP.md 9.1: +24 at T+8, +70 at T+20, +200 at T+35, the lock at +400 at T+50.
+        ascent: [(0.0, 12.0), (8.0, 24.0), (20.0, 70.0), (35.0, 200.0), (50.0, 400.0)],
+        // Express (the Lamp House powered at departure): the lock at T+32. Capped below MAP.md's 25 m/s: a rider is
+        // lifted one tick at a time and the controller steps up at most `step_height` (0.35 m) a tick, so at 60 Hz the
+        // car may climb no faster than about 19 m/s (the tests check every tick at 60 and 120 Hz).
+        ascent_express: [(0.0, 12.0), (6.0, 21.0), (12.0, 62.0), (20.0, 190.0), (32.0, 400.0)],
+        // After the lock the car climbs on out of sight; its collision goes this long after the lock, so whoever the
+        // beam did not take (a mode without extraction) falls. The car eases off the lock (4 m in the first 3 s, while
+        // it can still be stood on) and then climbs away fast.
+        release_s: 1.0,
+        after_lock: [(0.0, 400.0), (3.0, 404.0), (30.0, 1500.0)],
+        // The four boarding gates (MAP.md 5): open from T-75, closed at T-5; a leaf slides `gate_slide_s`.
+        gates: (open_s: -75.0, close_s: -5.0, slide_s: 2.0),
+        // The car (MAP.md 8 M1): a 16 m square two-deck cage. Waist panels round the deck (a balance knob), the roof
+        // reached by an inside stair, the drive block in the middle as hard cover. Two CARGO PODs ride the deck and
+        // open only after departure.
+        car: (
+            half_w: 8.0,
+            floor_t: 0.6,
+            roof_z: 4.5,
+            roof_t: 0.3,
+            panel_h: 1.1,
+            gap_w: 3.0,
+            drive_half: 2.0,
+            drive_top: 6.0,
+            rail_h: 1.0,
+        ),
+        pods_open_from_s: 0.0,
+        // The late ways on (MAP.md 7.3): the deck passes the collar gallery (+24) at about T+8.
+        leap_until_s: 8.0,
+    ),
+    // M2, the counterweight sledges in the Tension Hall: north over T-90..T-60 as the car docks, back south over
+    // T..T+40 as it leaves.
+    sledges: (
+        travel_m: 18.0,
+        up: (-90.0, -60.0),
+        down: (0.0, 40.0),
+    ),
+    // The switches that change the timetable (MAP.md 8, I1 and I2). Host-authoritative events; the movers are a pure
+    // function of the tick and the switch log.
+    switches: (
+        // I1 lamp power: hold to throw, and after a cooldown it can be thrown back.
+        lamp_hold_s: 4.0,
+        lamp_cooldown_s: 60.0,
+        // I2 the slack lever: once a cycle, only while the car is docked (window), delays that departure.
+        slack_hold_s: 3.0,
+        slack_window: (-90.0, -10.0),
+        slack_delay_s: 45.0,
+        // I3 the dispatch console.
+        console_hold_s: 6.0,
+        release_stores_hold_s: 20.0,
+    ),
+    // Extracts (MAP.md 9): countdowns.
+    extracts: (
+        lamp_house_s: 15.0,
+        freight_gate_s: 20.0,
+        balloon_s: 12.0,
+        balloon_open_s: 120.0,
+        clinic_s: 25.0,
+        clinic_open_chance: 0.5,
+    ),
+    // The boss (MAP.md 10.4).
+    dispatcher: (
+        chance: 0.4,
+        tower_spawn_chance: 0.6,
+        to_platform_s: -120.0,
+        fires_on_car_until_s: 20.0,
+        back_to_tower_s: 60.0,
+        chase_m: 60.0,
+    ),
+    // The machine groups (MAP.md 10.3; their spawn points are in features.rs): the chance each spawns in a raid.
+    machines: [
+        (id: "E1", members: "3 hounds", chance: 1.0),
+        (id: "E2", members: "2 hounds, 1 spotter drone", chance: 0.7),
+        (id: "E3", members: "3 hounds", chance: 0.8),
+        (id: "E4", members: "2 hounds", chance: 0.6),
+        (id: "E5", members: "2 gun drones", chance: 1.0),
+        (id: "E6", members: "1 heavy walker", chance: 0.5),
+        (id: "E7", members: "2 sentries, 2 drones (0.7)", chance: 1.0),
+        (id: "E8", members: "2 linemen", chance: 1.0),
+    ],
+    // The art (val_etf new_maps/plumb_line; visual only, the sim ignores it). The sky dome (harbour_sky.wgsl): a deep
+    // equatorial zenith over a dusty horizon (the horizon is the fog's colour, lighting.ron), a few high flat clouds.
+    art: (
+        sky: (
+            zenith: (44, 98, 186),
+            steps: 5.0,
+            sun_deg: 1.2,
+            halo_deg: 6.0,
+            sun_brightness: 6.0,
+            cloud: (255, 255, 255),
+            cloud_shade: (214, 216, 232),
+            cloud_rim: (132, 140, 178),
+            cloud_cover: 0.2,
+            cloud_scale: 1.4,
+            cloud_drift: 0.003,
+        ),
+        // The Line (MAP.md 14): orange and white aviation bands every `band_m` up to `bands_to_m`, red lamps every
+        // `lamp_every_m`, then a hairline up to `top_m` (it ignores the fog, so it reads from every corner).
+        line: (top_m: 2200.0, bands_to_m: 300.0, band_m: 8.0, lamp_every_m: 50.0),
+    ),
+)

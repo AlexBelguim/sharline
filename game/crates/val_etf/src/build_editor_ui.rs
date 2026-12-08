@@ -62,8 +62,10 @@ enum UiAction {
 }
 
 pub fn plugin(app: &mut App) {
-    app.add_systems(Update, (dispatch, tile_digits).in_set(EditorUiSystems::Input))
-        .add_systems(Update, refresh.in_set(EditorUiSystems::Refresh).after(EditorUiSystems::Input));
+    // (not while the loot builder borrows the editor's mode: `world_loot::builder`)
+    let props = crate::world_loot::builder::props_editor;
+    app.add_systems(Update, (dispatch, tile_digits).in_set(EditorUiSystems::Input).run_if(props))
+        .add_systems(Update, refresh.in_set(EditorUiSystems::Refresh).after(EditorUiSystems::Input).run_if(props));
 }
 
 fn action(choice: &UiAction, state: Option<&EditorState>) -> EditorAction {

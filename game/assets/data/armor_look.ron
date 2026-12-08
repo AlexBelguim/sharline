@@ -1,0 +1,70 @@
+// Worn armor (DIRECTION_LOG 51): the halo's four parts drawn ON the body as plates, so a player's gear reads at a
+// glance. Each part's tier (its HALO CORES, armor.ron) picks the plates it wears and how big they are; a strip on every
+// plate glows in the tier's colour (art/HALO_SHIELD_SPEC.md: I white, II blue, III violet, IV gold). The plates are
+// built in code (`val_etf` `render/armor.rs`) in the cel-and-ink look and ride the UE5 mannequin bones, so one set fits
+// every frame; `fits` sizes them to each frame's body.
+//
+// Every length is in metres.
+(
+    // The plate's colour (sRGB 0..1): a mid gunmetal, lighter than the darkest robot paint so the ink outlines it.
+    shell: (0.34, 0.37, 0.41),
+    // The tier strip: the tier's colour times `accent_glow` as light (it reads in shade and at range), over a base of
+    // the same colour.
+    accent_glow: 1.6,
+    // Clearance between a plate and the body under it.
+    gap: 0.010,
+    // Per tier (I to IV): `size` scales a plate's coverage (how far it reaches along a limb and round it), `thick` is
+    // the plate's thickness and `accent` the strip's width. Bigger tiers cover more, so heavy gear reads from afar.
+    tiers: [
+        (size: 0.70, thick: 0.012, accent: 0.012),
+        (size: 0.82, thick: 0.016, accent: 0.014),
+        (size: 0.94, thick: 0.020, accent: 0.016),
+        (size: 1.06, thick: 0.024, accent: 0.019),
+    ],
+    // The tier each plate comes on at (it stays on above it). HEAD: crown (a cap over the top), nape (the back of the
+    // head), ears (side guards), crest (a fin over the crown). TORSO: chest, back, flanks, collar. ARMS (both):
+    // forearm guards, pauldrons (shoulders), biceps, couters (elbow cops). LEGS (both): shins, thighs, knees, tassets
+    // (the hips' outer plates).
+    unlock: {
+        Crown: 1, Nape: 2, Ears: 3, Crest: 4,
+        Chest: 1, Back: 2, Flanks: 3, Collar: 4,
+        Forearm: 1, Pauldron: 2, Bicep: 3, Couter: 4,
+        Shin: 1, Thigh: 2, Knee: 3, Tasset: 4,
+    },
+    // The body round the bones the plates sit on, per body model (frames.ron `model`), in its bind pose. Measured from
+    // each GLB by `node tools/armor_fit/fit.mjs rain r6 c3 sc2` (percentiles, so an antenna does not size a plate):
+    // - head (from the head bone): half width, top, front and back;
+    // - torso (from spine_03): half width, front and back at the chest, top (toward the neck), bottom (toward the hips);
+    // - per side (l, r) and limb: `out`, how far the limb reaches from its bone toward the plate's face (arms: the
+    //   outside, up in the T-pose; legs: the front), and `side`, its half width across.
+    // `nudge` (optional, per part: right, up, front) moves a part's plates by hand where the measure misses. A model
+    // with no fit here wears `default_fit`'s.
+    default_fit: "rain",
+    fits: {
+        "rain": (
+            head: (half_w: 0.118, top: 0.248, front: 0.144, back: 0.103),
+            torso: (half_w: 0.118, front: 0.093, back: 0.091, top: 0.176, bottom: 0.246),
+            l: (upperarm: (out: 0.041, side: 0.041), lowerarm: (out: 0.032, side: 0.031), thigh: (out: 0.091, side: 0.083), calf: (out: 0.023, side: 0.064)),
+            r: (upperarm: (out: 0.041, side: 0.041), lowerarm: (out: 0.032, side: 0.031), thigh: (out: 0.091, side: 0.083), calf: (out: 0.023, side: 0.064)),
+        ),
+        "r6": (
+            head: (half_w: 0.216, top: 0.245, front: 0.130, back: 0.149),
+            torso: (half_w: 0.220, front: 0.131, back: 0.215, top: 0.261, bottom: 0.310),
+            l: (upperarm: (out: 0.058, side: 0.057), lowerarm: (out: 0.096, side: 0.074), thigh: (out: 0.122, side: 0.093), calf: (out: 0.125, side: 0.094)),
+            r: (upperarm: (out: 0.058, side: 0.057), lowerarm: (out: 0.096, side: 0.074), thigh: (out: 0.122, side: 0.093), calf: (out: 0.125, side: 0.094)),
+        ),
+        "c3": (
+            head: (half_w: 0.151, top: 0.242, front: 0.129, back: 0.112),
+            torso: (half_w: 0.157, front: 0.116, back: 0.248, top: 0.221, bottom: 0.310),
+            l: (upperarm: (out: 0.056, side: 0.043), lowerarm: (out: 0.078, side: 0.067), thigh: (out: 0.102, side: 0.082), calf: (out: 0.101, side: 0.085)),
+            r: (upperarm: (out: 0.056, side: 0.043), lowerarm: (out: 0.078, side: 0.067), thigh: (out: 0.102, side: 0.082), calf: (out: 0.101, side: 0.085)),
+        ),
+        // SCRAP CLAW: the left arm is the claw (a big forearm), the right a thin rod.
+        "sc2": (
+            head: (half_w: 0.116, top: 0.261, front: 0.111, back: 0.094),
+            torso: (half_w: 0.180, front: 0.119, back: 0.157, top: 0.229, bottom: 0.289),
+            l: (upperarm: (out: 0.074, side: 0.073), lowerarm: (out: 0.067, side: 0.063), thigh: (out: 0.055, side: 0.040), calf: (out: 0.056, side: 0.060)),
+            r: (upperarm: (out: 0.037, side: 0.038), lowerarm: (out: 0.034, side: 0.032), thigh: (out: 0.055, side: 0.040), calf: (out: 0.056, side: 0.060)),
+        ),
+    },
+)

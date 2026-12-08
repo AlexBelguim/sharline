@@ -1,0 +1,290 @@
+// OPALINE: the grounded cruise liner's systems and extraction features (design/maps/cruise_liner/MAP.md, sections
+// 7-9; names from design/systems/CANON.md). Ship frame: x east (stern 40, bow 304), y north (centreline 60, starboard
+// = south = the low side), z up, metres; z 0 is sea level on the centreline at the raid's start.
+// Embedded by vetf_sim::maps::new_maps::opaline::data. The layout (decks, rooms, stairs) is code; every number that
+// plays (clocks, speeds, the list, the power switch, extract rules) is here.
+(
+    // 7.1 the list: list = start + base (grows along the curve, at pumps_rate_mult while the power is on PUMPS)
+    // + add_deg per lurch passed. It resets every raid (CANON 55).
+    list: (
+        start_deg: 3.0,
+        base_add_deg: 3.5,
+        curve_pow: 1.3,
+        raid_s: 1500.0,
+        lurches: [
+            (at_s: 480.0, add_deg: 0.5, over_s: 1.5, push_mps: 2.0, push_s: 0.5),
+            (at_s: 900.0, add_deg: 0.5, over_s: 1.5, push_mps: 2.0, push_s: 0.5),
+            (at_s: 1260.0, add_deg: 0.5, over_s: 1.5, push_mps: 2.0, push_s: 0.5),
+        ],
+        pumps_rate_mult: 0.5,
+        // what a frame feels (for the movement hookup, BUILD_NOTES "Requests"): run speed toward the low side
+        // scaled by 1 + frac * list_deg (and 1 - toward the high side), air drift south at accel * list_deg m/s2
+        drift: (speed_frac_per_deg: 0.0125, air_accel_per_deg: 0.16),
+    ),
+    // The tide rises rise_m over the raid. The sea in the ship frame is the plane z = tide + (pivot_y - y) * tan(list).
+    tide: (rise_m: 1.0, pivot_y: 60.0),
+    // Overboard (CANON 45: you climb back at the port landings). The sea round the hull is a swim floor depth_m below
+    // the surface (head above water) out to band_m from the hull; past it the map's bounds.
+    sea: (swim_depth_m: 1.3, band_m: 12.0),
+    // 7.3 the power switch in the ECR: hold to throw, cooldown, what each position powers.
+    power: (
+        start: Hotel,
+        throw_s: 6.0,
+        cooldown_s: 45.0,
+        pump_mps: 0.004,
+        modes: [
+            (mode: Hotel, hotel_clock: true, lights: Full, pumps: false, turrets_armed: true, helipad_warm_s: 60.0, funnel_uplink: false),
+            (mode: Pumps, hotel_clock: false, lights: Emergency, pumps: true, turrets_armed: true, helipad_warm_s: 60.0, funnel_uplink: false),
+            (mode: Beam, hotel_clock: false, lights: Emergency, pumps: false, turrets_armed: false, helipad_warm_s: 20.0, funnel_uplink: true),
+        ],
+    ),
+    // 7.4 the glass lifts, on the HOTEL clock: up from L2 stopping dwell_s at each stop, end_dwell_s at the top,
+    // express down, end_dwell_s at L2. Each car is offset along the loop.
+    lifts: (
+        mps: 2.4,
+        dwell_s: 5.0,
+        end_dwell_s: 8.0,
+        stops: [2.4, 6.0, 9.5, 13.0, 22.6, 26.0],
+        cars: [
+            (id: "N1", x: 151.0, north: true, offset_s: 0.0),
+            (id: "N2", x: 164.0, north: true, offset_s: 15.0),
+            (id: "S1", x: 151.0, north: false, offset_s: 30.0),
+            (id: "S2", x: 164.0, north: false, offset_s: 45.0),
+        ],
+    ),
+    // 7.5 the theatre's show, on the HOTEL clock: the stage lift sinks to the trap room and rises for the finale, the
+    // four fly flats fly in one by one.
+    theatre: (
+        first_s: 90.0,
+        period_s: 300.0,
+        show_s: 100.0,
+        flat_step_s: 20.0,
+        flat_fly_s: 4.0,
+        lift_low_z: -0.4,
+        lift_high_z: 6.4,
+        lift_mps: 0.8,
+        lift_low_hold_s: 30.0,
+        lift_high_at_s: 70.0,
+        lift_high_hold_s: 12.0,
+    ),
+    // 7.8 the big props that slide at each lurch (floor z, size x/y/z, centre from/to): where they stand after each
+    // lurch, as a share of the way.
+    sliding_props: [
+        (id: "piano", slide_s: 5.0, z: 2.4, size: (2.0, 1.5, 1.1), from: (162.0, 61.0), to: (162.0, 55.0), after_lurch: [0.5, 1.0, 1.0]),
+        (id: "loungers_a", slide_s: 4.0, z: 26.0, size: (2.2, 2.0, 0.6), from: (133.0, 75.5), to: (133.0, 67.0), after_lurch: [0.4, 0.75, 1.0]),
+        (id: "loungers_b", slide_s: 4.0, z: 26.0, size: (2.2, 2.0, 0.6), from: (193.0, 75.5), to: (193.0, 62.0), after_lurch: [0.35, 0.7, 1.0]),
+        (id: "drinks_cart", slide_s: 7.0, z: 26.0, size: (1.0, 1.0, 1.0), from: (218.0, 66.0), to: (218.0, 48.0), after_lurch: [1.0, 1.0, 1.0]),
+    ],
+    // 7.6 the lifeboats (extract X2): the davits' x on each side, how many work per side each raid.
+    lifeboats: (
+        slots_x: [92.0, 106.0, 120.0, 186.0, 200.0, 214.0],
+        working_per_side: (2, 3),
+        hold_s: 5.0, to_rail_s: 10.0, board_s: 25.0, to_sea_s: 20.0, run_out_s: 25.0,
+        seats: 4,
+        high_side_jam_deg: 5.0,
+    ),
+    // 7.7 the tender (extract X3), a pure timetable; it lands starboard while the pontoon is dry, else port.
+    tender: (first_arrive_s: 150.0, period_s: 300.0, dwell_s: 45.0, run_out_s: 20.0, seats: 8, starboard_awash_z: 2.3, pontoon_y: 42.0),
+    // 7.9 the casino vault: opens on the HOTEL clock.
+    vault: (opens_at_s: [420.0, 1020.0], open_s: 90.0, bell_s: 10.0),
+
+    // ------------------------------------------------------------------ extraction features (section 8-11)
+    // Insertion: drop-pod zones, two pods each (P1-P6), on open decks only. (x, y, z) are the pods' feet.
+    insertion: [
+        (id: "P1", name: "Stern terrace", pods: [(41.5, 52.0, 6.0), (41.5, 68.0, 6.0)]),
+        (id: "P2", name: "Aft sun deck", pods: [(64.0, 47.0, 26.0), (78.0, 73.0, 26.0)]),
+        (id: "P3", name: "Forward sun deck", pods: [(228.0, 50.0, 29.5), (248.0, 70.0, 29.5)]),
+        (id: "P4", name: "Port promenade aft", pods: [(70.0, 76.0, 6.0), (84.0, 76.0, 6.0)]),
+        (id: "P5", name: "Starboard promenade forward", pods: [(222.0, 44.0, 6.0), (240.0, 44.0, 6.0)]),
+        (id: "P6", name: "Forepeak", pods: [(294.0, 57.0, 6.0), (294.0, 63.0, 6.0)]),
+    ],
+    // Extracts (rules.ron kinds; the conditions are the extraction code's to enforce).
+    extracts: [
+        (id: "X1", name: "Helipad beam", kind: "powered", at: (282.0, 60.0, 13.0), radius_m: 2.0, seconds: 5.0, needs: "console; warm-up by power mode"),
+        (id: "X2", name: "Lifeboat", kind: "conditional", at: (106.0, 44.8, 6.0), radius_m: 2.5, seconds: 85.0, needs: "a working boat; port side below high_side_jam_deg"),
+        (id: "X3", name: "Tender", kind: "timed", at: (154.0, 38.5, 2.4), radius_m: 4.0, seconds: 20.0, needs: "aboard when it casts off (tender timetable)"),
+        (id: "X4", name: "Funnel uplink", kind: "key", at: (104.0, 60.0, 37.0), radius_m: 1.5, seconds: 4.0, needs: "Receiver Coil and power on BEAM"),
+    ],
+    // The boss THE COMMODORE (CANON: 35 %): spawn choices and the Captain's Rounds (stops held hold_s each).
+    boss: (
+        id: "commodore",
+        chance: 0.35,
+        spawns: [(at: (263.0, 60.0, 22.6), weight: 0.7), (at: (246.5, 62.0, 3.4), weight: 0.3)],
+        patrol: [(263.0, 60.0, 22.6), (282.0, 66.0, 13.0), (241.0, 52.0, 3.4), (211.0, 60.0, 6.0), (158.0, 66.0, 2.4), (164.0, 71.6, 22.6)],
+        hold_s: 30.0,
+        loop_s: 360.0,
+    ),
+    // Machine groups (CANON: HOUND, LOOKOUT, PICKET): home and patrol zones (x0, y0, x1, y1, floor z).
+    machines: [
+        (id: "R1", kind: "hound", count: 3, home: (113.0, 56.0, -3.5), zone: (104.0, 53.0, 248.0, 61.0, -3.5)),
+        (id: "R2", kind: "hound", count: 3, home: (186.0, 50.2, 13.0), zone: (50.0, 47.0, 268.0, 73.0, 13.0)),
+        (id: "R3", kind: "hound", count: 3, home: (128.0, 50.0, 2.4), zone: (112.0, 43.0, 204.0, 77.0, 2.4)),
+        (id: "G1", kind: "lookout", count: 2, home: (214.0, 50.0, 28.0), zone: (104.0, 44.0, 222.0, 76.0, 32.0)),
+        (id: "G2", kind: "lookout", count: 2, home: (157.0, 60.0, 18.0), zone: (141.0, 50.0, 174.0, 70.0, 16.0)),
+        (id: "T1", kind: "picket", count: 6, home: (158.0, 73.0, 2.4), zone: (140.0, 40.0, 290.0, 80.0, 0.0)),
+    ],
+    // The turrets' own spots (PICKET), armed on HOTEL and PUMPS.
+    turrets: [(258.0, 38.0, 22.6), (258.0, 82.0, 22.6), (274.5, 53.5, 13.0), (274.5, 66.5, 13.0), (158.0, 71.6, 3.6), (200.0, 71.5, 6.0)],
+    // Container and loose-loot spots: game/assets/maps/opaline/loot.ron (design/systems/LOOT_SPAWNS.md).
+    // ------------------------------------------------------------------ the fill (cover and furniture)
+    // The builder's blockout format (design/systems/BUILDER_MODE.md): ground-centre pivot in the design frame, sizes
+    // [X, Y, Z], a quarter turn at most; boxes, walls and cylinders (a cylinder collides as its box). Generated, then
+    // hand-tuned. The art draws each by its id (slots, table, seats, planter, pump, pipe...) and its paint.
+    fill: [
+        // the casino (L3): slot rows, card tables, the bar, the cage counter
+        (id: "casino_slots_1", shape: "box", position: [189.5, 51.5, 6.0], dimensions_m: [6.0, 0.9, 1.6], paint: "accent"),
+        (id: "casino_slots_2", shape: "box", position: [189.5, 56.5, 6.0], dimensions_m: [6.0, 0.9, 1.6], paint: "accent"),
+        (id: "casino_slots_3", shape: "box", position: [197.5, 56.5, 6.0], dimensions_m: [6.0, 0.9, 1.6], paint: "accent"),
+        (id: "casino_slots_4", shape: "box", position: [197.5, 51.5, 6.0], dimensions_m: [6.0, 0.9, 1.6], paint: "accent"),
+        (id: "casino_table_1", shape: "box", position: [187.5, 62.5, 6.0], dimensions_m: [2.4, 1.4, 1.0], paint: "sage"),
+        (id: "casino_table_2", shape: "box", position: [192.5, 62.5, 6.0], dimensions_m: [2.4, 1.4, 1.0], paint: "sage"),
+        (id: "casino_table_3", shape: "box", position: [187.5, 67.5, 6.0], dimensions_m: [2.4, 1.4, 1.0], paint: "sage"),
+        (id: "casino_table_4", shape: "box", position: [192.5, 67.5, 6.0], dimensions_m: [2.4, 1.4, 1.0], paint: "sage"),
+        (id: "casino_bar", shape: "box", position: [196.5, 62.0, 6.0], dimensions_m: [1.2, 5.0, 1.2], paint: "wood"),
+        (id: "casino_cage_counter", shape: "box", position: [199.25, 66.2, 6.0], dimensions_m: [4.5, 0.6, 1.2], paint: "metal"),
+        (id: "casino_cage_side", shape: "box", position: [197.3, 68.9, 6.0], dimensions_m: [0.4, 4.8, 1.2], paint: "metal"),
+        // the card room (L4): card tables and its bar
+        (id: "cardroom_table_1", shape: "box", position: [188.0, 56.0, 9.5], dimensions_m: [2.4, 1.4, 1.0], paint: "sage"),
+        (id: "cardroom_table_2", shape: "box", position: [194.0, 56.0, 9.5], dimensions_m: [2.4, 1.4, 1.0], paint: "sage"),
+        (id: "cardroom_table_3", shape: "box", position: [188.0, 64.0, 9.5], dimensions_m: [2.4, 1.4, 1.0], paint: "sage"),
+        (id: "cardroom_table_4", shape: "box", position: [194.0, 64.0, 9.5], dimensions_m: [2.4, 1.4, 1.0], paint: "sage"),
+        (id: "cardroom_bar", shape: "box", position: [199.5, 60.0, 9.5], dimensions_m: [1.0, 4.0, 1.1], paint: "wood"),
+        // the theatre: seat rows on the stalls and in the circle
+        (id: "theatre_seats_s1", shape: "box", position: [215.0, 53.0, 5.44], dimensions_m: [0.6, 8.8, 1.018], paint: "coral"),
+        (id: "theatre_seats_n1", shape: "box", position: [215.0, 67.0, 5.44], dimensions_m: [0.6, 8.8, 1.018], paint: "coral"),
+        (id: "theatre_seats_s2", shape: "box", position: [218.0, 53.0, 4.949], dimensions_m: [0.6, 8.8, 1.018], paint: "coral"),
+        (id: "theatre_seats_n2", shape: "box", position: [218.0, 67.0, 4.949], dimensions_m: [0.6, 8.8, 1.018], paint: "coral"),
+        (id: "theatre_seats_s3", shape: "box", position: [221.0, 53.0, 4.458], dimensions_m: [0.6, 8.8, 1.018], paint: "coral"),
+        (id: "theatre_seats_n3", shape: "box", position: [221.0, 67.0, 4.458], dimensions_m: [0.6, 8.8, 1.018], paint: "coral"),
+        (id: "theatre_seats_s4", shape: "box", position: [224.0, 53.0, 3.967], dimensions_m: [0.6, 8.8, 1.018], paint: "coral"),
+        (id: "theatre_seats_n4", shape: "box", position: [224.0, 67.0, 3.967], dimensions_m: [0.6, 8.8, 1.018], paint: "coral"),
+        (id: "theatre_seats_s5", shape: "box", position: [227.0, 53.0, 3.476], dimensions_m: [0.6, 8.8, 1.018], paint: "coral"),
+        (id: "theatre_seats_n5", shape: "box", position: [227.0, 67.0, 3.476], dimensions_m: [0.6, 8.8, 1.018], paint: "coral"),
+        (id: "theatre_seats_s6", shape: "box", position: [230.0, 53.0, 2.985], dimensions_m: [0.6, 8.8, 1.018], paint: "coral"),
+        (id: "theatre_seats_n6", shape: "box", position: [230.0, 67.0, 2.985], dimensions_m: [0.6, 8.8, 1.018], paint: "coral"),
+        (id: "circle_seats_s1", shape: "box", position: [213.5, 53.0, 9.5], dimensions_m: [0.6, 8.8, 0.9], paint: "coral"),
+        (id: "circle_seats_n1", shape: "box", position: [213.5, 67.0, 9.5], dimensions_m: [0.6, 8.8, 0.9], paint: "coral"),
+        (id: "circle_seats_s2", shape: "box", position: [216.5, 53.0, 9.5], dimensions_m: [0.6, 8.8, 0.9], paint: "coral"),
+        (id: "circle_seats_n2", shape: "box", position: [216.5, 67.0, 9.5], dimensions_m: [0.6, 8.8, 0.9], paint: "coral"),
+        (id: "circle_seats_s3", shape: "box", position: [219.5, 53.0, 9.5], dimensions_m: [0.6, 8.8, 0.9], paint: "coral"),
+        (id: "circle_seats_n3", shape: "box", position: [219.5, 67.0, 9.5], dimensions_m: [0.6, 8.8, 0.9], paint: "coral"),
+        // the ECR (L1): a second console bank, a desk, a pump, pipe stacks
+        (id: "ecr_console_2", shape: "box", position: [135.5, 71.0, -3.5], dimensions_m: [1.2, 4.0, 1.1], paint: "metal"),
+        (id: "ecr_desk", shape: "box", position: [130.5, 71.0, -3.5], dimensions_m: [1.6, 0.8, 0.8], paint: "dark"),
+        (id: "ecr_pump", shape: "cylinder", position: [138.4, 68.5, -3.5], dimensions_m: [1.4, 1.4, 1.3], sides: 10, paint: "teal"),
+        (id: "ecr_pipe_1", shape: "cylinder", position: [139.3, 64.8, -3.5], dimensions_m: [0.6, 0.6, 3.0], sides: 8, paint: "metal"),
+        (id: "ecr_pipe_2", shape: "cylinder", position: [139.3, 72.2, -3.5], dimensions_m: [0.6, 0.6, 3.0], sides: 8, paint: "metal"),
+        (id: "ecr_pipe_3", shape: "cylinder", position: [127.0, 60.0, -3.5], dimensions_m: [0.6, 0.6, 3.0], sides: 8, paint: "metal"),
+        // engine room B (L0): pumps, pipe manifolds, a spares crate
+        (id: "engine_pump_1", shape: "cylinder", position: [109.0, 47.0, -7.0], dimensions_m: [1.6, 1.6, 1.6], sides: 10, paint: "teal"),
+        (id: "engine_pump_2", shape: "cylinder", position: [109.0, 73.5, -7.0], dimensions_m: [1.6, 1.6, 1.6], sides: 10, paint: "teal"),
+        (id: "engine_manifold_1", shape: "box", position: [118.5, 54.0, -7.0], dimensions_m: [8.0, 0.8, 1.2], paint: "metal"),
+        (id: "engine_manifold_2", shape: "box", position: [118.5, 66.0, -7.0], dimensions_m: [8.0, 0.8, 1.2], paint: "metal"),
+        (id: "engine_crate", shape: "box", position: [120.0, 60.6, -7.0], dimensions_m: [1.2, 1.2, 1.2], paint: "wood"),
+        // the dining room (L3): round tables and serving stations
+        (id: "dining_table_1", shape: "cylinder", position: [51.0, 53.0, 6.0], dimensions_m: [1.8, 1.8, 0.95], sides: 12, paint: "white"),
+        (id: "dining_table_2", shape: "cylinder", position: [51.0, 59.0, 6.0], dimensions_m: [1.8, 1.8, 0.95], sides: 12, paint: "white"),
+        (id: "dining_table_3", shape: "cylinder", position: [51.0, 65.0, 6.0], dimensions_m: [1.8, 1.8, 0.95], sides: 12, paint: "white"),
+        (id: "dining_table_4", shape: "cylinder", position: [51.0, 70.5, 6.0], dimensions_m: [1.8, 1.8, 0.95], sides: 12, paint: "white"),
+        (id: "dining_table_5", shape: "cylinder", position: [57.0, 53.0, 6.0], dimensions_m: [1.8, 1.8, 0.95], sides: 12, paint: "white"),
+        (id: "dining_table_6", shape: "cylinder", position: [57.0, 67.0, 6.0], dimensions_m: [1.8, 1.8, 0.95], sides: 12, paint: "white"),
+        (id: "dining_table_7", shape: "cylinder", position: [78.0, 53.0, 6.0], dimensions_m: [1.8, 1.8, 0.95], sides: 12, paint: "white"),
+        (id: "dining_table_8", shape: "cylinder", position: [78.0, 67.0, 6.0], dimensions_m: [1.8, 1.8, 0.95], sides: 12, paint: "white"),
+        (id: "dining_table_9", shape: "cylinder", position: [84.0, 53.0, 6.0], dimensions_m: [1.8, 1.8, 0.95], sides: 12, paint: "white"),
+        (id: "dining_table_10", shape: "cylinder", position: [84.0, 60.0, 6.0], dimensions_m: [1.8, 1.8, 0.95], sides: 12, paint: "white"),
+        (id: "dining_table_11", shape: "cylinder", position: [84.0, 67.0, 6.0], dimensions_m: [1.8, 1.8, 0.95], sides: 12, paint: "white"),
+        (id: "dining_table_12", shape: "cylinder", position: [90.0, 53.0, 6.0], dimensions_m: [1.8, 1.8, 0.95], sides: 12, paint: "white"),
+        (id: "dining_table_13", shape: "cylinder", position: [90.0, 60.0, 6.0], dimensions_m: [1.8, 1.8, 0.95], sides: 12, paint: "white"),
+        (id: "dining_table_14", shape: "cylinder", position: [95.0, 53.0, 6.0], dimensions_m: [1.8, 1.8, 0.95], sides: 12, paint: "white"),
+        (id: "dining_table_15", shape: "cylinder", position: [95.0, 67.0, 6.0], dimensions_m: [1.8, 1.8, 0.95], sides: 12, paint: "white"),
+        (id: "dining_station_1", shape: "box", position: [58.5, 60.0, 6.0], dimensions_m: [3.0, 1.0, 1.1], paint: "wood"),
+        (id: "dining_station_2", shape: "box", position: [79.0, 60.0, 6.0], dimensions_m: [3.0, 1.0, 1.1], paint: "wood"),
+        // the Arcade (L3): display islands and shop counters
+        (id: "arcade_island_1", shape: "box", position: [118.0, 55.0, 6.0], dimensions_m: [3.0, 1.4, 1.2], paint: "teal"),
+        (id: "arcade_island_2", shape: "box", position: [118.0, 65.0, 6.0], dimensions_m: [3.0, 1.4, 1.2], paint: "teal"),
+        (id: "arcade_island_3", shape: "box", position: [131.0, 55.0, 6.0], dimensions_m: [3.0, 1.4, 1.2], paint: "teal"),
+        (id: "arcade_island_4", shape: "box", position: [131.0, 65.0, 6.0], dimensions_m: [3.0, 1.4, 1.2], paint: "teal"),
+        (id: "arcade_counter_1", shape: "box", position: [121.0, 48.0, 6.0], dimensions_m: [4.0, 0.7, 1.1], paint: "wood"),
+        (id: "arcade_counter_2", shape: "box", position: [121.0, 72.0, 6.0], dimensions_m: [4.0, 0.7, 1.1], paint: "wood"),
+        (id: "arcade_counter_3", shape: "box", position: [103.0, 52.0, 6.0], dimensions_m: [0.8, 3.0, 1.1], paint: "wood"),
+        // the Grand Lobby (L2): pillars, planters, a luggage pile
+        (id: "lobby_pillar_1", shape: "cylinder", position: [140.0, 49.0, 2.4], dimensions_m: [0.9, 0.9, 3.2], sides: 12, paint: "white"),
+        (id: "lobby_pillar_2", shape: "cylinder", position: [140.0, 71.0, 2.4], dimensions_m: [0.9, 0.9, 3.2], sides: 12, paint: "white"),
+        (id: "lobby_pillar_3", shape: "cylinder", position: [175.0, 53.0, 2.4], dimensions_m: [0.9, 0.9, 3.2], sides: 12, paint: "white"),
+        (id: "lobby_pillar_4", shape: "cylinder", position: [175.0, 67.0, 2.4], dimensions_m: [0.9, 0.9, 3.2], sides: 12, paint: "white"),
+        (id: "lobby_planter_1", shape: "box", position: [157.0, 48.0, 2.4], dimensions_m: [2.4, 0.8, 0.9], paint: "sage"),
+        (id: "lobby_planter_2", shape: "box", position: [157.0, 66.0, 2.4], dimensions_m: [2.4, 0.8, 0.9], paint: "sage"),
+        (id: "lobby_luggage", shape: "box", position: [168.5, 64.0, 2.4], dimensions_m: [1.6, 1.0, 1.2], paint: "coral"),
+        // the medical centre and the photo gallery (L2)
+        (id: "medical_desk", shape: "box", position: [131.0, 60.0, 2.4], dimensions_m: [0.8, 4.0, 1.1], paint: "white"),
+        (id: "medical_screen_1", shape: "box", position: [118.5, 72.0, 2.4], dimensions_m: [0.2, 2.5, 1.8], paint: "teal"),
+        (id: "medical_screen_2", shape: "box", position: [123.5, 72.0, 2.4], dimensions_m: [0.2, 2.5, 1.8], paint: "teal"),
+        (id: "gallery_plinth_1", shape: "box", position: [185.5, 66.0, 2.4], dimensions_m: [1.0, 1.0, 1.2], paint: "white"),
+        (id: "gallery_plinth_2", shape: "box", position: [192.0, 50.0, 2.4], dimensions_m: [1.0, 1.0, 1.2], paint: "white"),
+        (id: "gallery_plinth_3", shape: "box", position: [192.0, 70.0, 2.4], dimensions_m: [1.0, 1.0, 1.2], paint: "white"),
+        (id: "gallery_plinth_4", shape: "box", position: [200.0, 58.0, 2.4], dimensions_m: [1.0, 1.0, 1.2], paint: "white"),
+        (id: "gallery_bench", shape: "box", position: [192.0, 60.0, 2.4], dimensions_m: [0.6, 2.4, 0.5], paint: "wood"),
+        // the promenades (L3): life-jacket lockers
+        (id: "promenade_locker_s64", shape: "box", position: [64.0, 45.35, 6.0], dimensions_m: [1.6, 0.7, 1.2], paint: "accent"),
+        (id: "promenade_locker_n64", shape: "box", position: [64.0, 74.65, 6.0], dimensions_m: [1.6, 0.7, 1.2], paint: "accent"),
+        (id: "promenade_locker_s77", shape: "box", position: [77.0, 45.35, 6.0], dimensions_m: [1.6, 0.7, 1.2], paint: "accent"),
+        (id: "promenade_locker_n77", shape: "box", position: [77.0, 74.65, 6.0], dimensions_m: [1.6, 0.7, 1.2], paint: "accent"),
+        (id: "promenade_locker_s134", shape: "box", position: [134.0, 45.35, 6.0], dimensions_m: [1.6, 0.7, 1.2], paint: "accent"),
+        (id: "promenade_locker_n134", shape: "box", position: [134.0, 74.65, 6.0], dimensions_m: [1.6, 0.7, 1.2], paint: "accent"),
+        (id: "promenade_locker_s180", shape: "box", position: [180.0, 45.35, 6.0], dimensions_m: [1.6, 0.7, 1.2], paint: "accent"),
+        (id: "promenade_locker_n180", shape: "box", position: [180.0, 74.65, 6.0], dimensions_m: [1.6, 0.7, 1.2], paint: "accent"),
+        (id: "promenade_locker_s228", shape: "box", position: [228.0, 45.35, 6.0], dimensions_m: [1.6, 0.7, 1.2], paint: "accent"),
+        (id: "promenade_locker_n228", shape: "box", position: [228.0, 74.65, 6.0], dimensions_m: [1.6, 0.7, 1.2], paint: "accent"),
+        (id: "promenade_locker_s248", shape: "box", position: [248.0, 45.35, 6.0], dimensions_m: [1.6, 0.7, 1.2], paint: "accent"),
+        (id: "promenade_locker_n248", shape: "box", position: [248.0, 74.65, 6.0], dimensions_m: [1.6, 0.7, 1.2], paint: "accent"),
+        // the cabin deck (L5): housekeeping carts
+        (id: "cabin_cart_1", shape: "box", position: [82.0, 51.0, 13.0], dimensions_m: [1.2, 0.6, 1.1], paint: "white"),
+        (id: "cabin_cart_2", shape: "box", position: [196.0, 51.0, 13.0], dimensions_m: [1.2, 0.6, 1.1], paint: "white"),
+        (id: "cabin_cart_3", shape: "box", position: [236.0, 49.5, 13.0], dimensions_m: [1.2, 0.6, 1.1], paint: "white"),
+        (id: "cabin_cart_4", shape: "box", position: [85.0, 70.5, 13.0], dimensions_m: [1.2, 0.6, 1.1], paint: "white"),
+        (id: "cabin_cart_5", shape: "box", position: [128.0, 70.5, 13.0], dimensions_m: [1.2, 0.6, 1.1], paint: "white"),
+        (id: "cabin_cart_6", shape: "box", position: [240.0, 70.5, 13.0], dimensions_m: [1.2, 0.6, 1.1], paint: "white"),
+        // the bridge (L8): chart tables
+        (id: "bridge_chart_1", shape: "box", position: [262.5, 52.5, 22.6], dimensions_m: [2.0, 1.2, 1.0], paint: "wood"),
+        (id: "bridge_chart_2", shape: "box", position: [262.5, 67.5, 22.6], dimensions_m: [2.0, 1.2, 1.0], paint: "wood"),
+        // the pool deck (L9): planters, cabanas, loungers, the lifeguard tower; the aft sun deck
+        (id: "pool_planter_1", shape: "box", position: [108.0, 47.0, 26.0], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        (id: "pool_planter_2", shape: "box", position: [108.0, 73.0, 26.0], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        (id: "pool_planter_3", shape: "box", position: [126.0, 70.0, 26.0], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        (id: "pool_planter_4", shape: "box", position: [140.0, 46.0, 26.0], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        (id: "pool_planter_5", shape: "box", position: [140.0, 74.0, 26.0], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        (id: "pool_planter_6", shape: "box", position: [176.0, 49.0, 26.0], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        (id: "pool_planter_7", shape: "box", position: [176.0, 71.0, 26.0], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        (id: "pool_planter_8", shape: "box", position: [181.0, 62.0, 26.0], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        (id: "pool_planter_9", shape: "box", position: [206.0, 47.5, 26.0], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        (id: "pool_planter_10", shape: "box", position: [206.0, 72.0, 26.0], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        (id: "pool_planter_11", shape: "box", position: [198.0, 66.0, 26.0], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        (id: "pool_planter_12", shape: "box", position: [68.5, 49.0, 26.0], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        (id: "pool_planter_13", shape: "box", position: [68.5, 71.5, 26.0], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        (id: "pool_planter_14", shape: "box", position: [81.5, 60.0, 26.0], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        (id: "pool_cabana_1", shape: "box", position: [186.0, 74.0, 26.0], dimensions_m: [3.0, 3.0, 2.4], paint: "white"),
+        (id: "pool_cabana_2", shape: "box", position: [200.0, 74.0, 26.0], dimensions_m: [3.0, 3.0, 2.4], paint: "white"),
+        (id: "pool_lounger_1", shape: "box", position: [187.0, 58.5, 26.0], dimensions_m: [0.8, 2.0, 0.5], paint: "white"),
+        (id: "pool_lounger_2", shape: "box", position: [189.0, 58.5, 26.0], dimensions_m: [0.8, 2.0, 0.5], paint: "white"),
+        (id: "pool_lounger_3", shape: "box", position: [197.0, 58.5, 26.0], dimensions_m: [0.8, 2.0, 0.5], paint: "white"),
+        (id: "pool_lounger_4", shape: "box", position: [199.0, 58.5, 26.0], dimensions_m: [0.8, 2.0, 0.5], paint: "white"),
+        (id: "pool_lifeguard", shape: "box", position: [179.0, 52.0, 26.0], dimensions_m: [1.6, 1.6, 2.2], paint: "coral"),
+        // the forward sun deck (L10): planters
+        (id: "sundeck_planter_1", shape: "box", position: [236.0, 52.0, 29.5], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        (id: "sundeck_planter_2", shape: "box", position: [244.0, 62.0, 29.5], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        (id: "sundeck_planter_3", shape: "box", position: [230.0, 70.0, 29.5], dimensions_m: [1.4, 1.4, 1.3], paint: "sage"),
+        // the crew decks (L1): the crew bar's and the mess's tables, crates along the spine
+        (id: "crew_bar_table_1", shape: "cylinder", position: [147.0, 63.0, -3.5], dimensions_m: [1.6, 1.6, 0.9], sides: 10, paint: "wood"),
+        (id: "crew_bar_table_2", shape: "cylinder", position: [153.0, 66.0, -3.5], dimensions_m: [1.6, 1.6, 0.9], sides: 10, paint: "wood"),
+        (id: "crew_bar_table_3", shape: "cylinder", position: [160.0, 62.0, -3.5], dimensions_m: [1.6, 1.6, 0.9], sides: 10, paint: "wood"),
+        (id: "crew_bar_table_4", shape: "cylinder", position: [166.0, 67.0, -3.5], dimensions_m: [1.6, 1.6, 0.9], sides: 10, paint: "wood"),
+        (id: "crew_bar_table_5", shape: "cylinder", position: [172.0, 62.0, -3.5], dimensions_m: [1.6, 1.6, 0.9], sides: 10, paint: "wood"),
+        (id: "crew_mess_table_1", shape: "box", position: [213.0, 64.0, -3.5], dimensions_m: [2.4, 1.0, 0.9], paint: "wood"),
+        (id: "crew_mess_table_2", shape: "box", position: [213.0, 70.0, -3.5], dimensions_m: [2.4, 1.0, 0.9], paint: "wood"),
+        (id: "crew_mess_table_3", shape: "box", position: [219.0, 64.0, -3.5], dimensions_m: [2.4, 1.0, 0.9], paint: "wood"),
+        (id: "crew_mess_table_4", shape: "box", position: [219.0, 70.0, -3.5], dimensions_m: [2.4, 1.0, 0.9], paint: "wood"),
+        (id: "spine_crate_1", shape: "box", position: [163.0, 54.1, -3.5], dimensions_m: [1.2, 1.2, 1.0], paint: "wood"),
+        (id: "spine_crate_2", shape: "box", position: [195.0, 55.6, -3.5], dimensions_m: [1.2, 1.2, 1.0], paint: "wood"),
+        (id: "spine_crate_3", shape: "box", position: [240.0, 56.9, -3.5], dimensions_m: [1.2, 1.2, 1.0], paint: "wood"),
+    ],
+)

@@ -1,0 +1,100 @@
+// LANTERN REEF's standard shots for capture mode (design/systems/CAPTURE_MODE.md). Design frame: x east, y north,
+// z up, metres, from the site's south-west corner (vetf_sim maps/new_maps/lantern_reef/layout.rs). The city's floor is
+// at z 4, so an eye in a tube or a dome is at 5.7; on the seabed at 1.7. States: `breach` (off | pipe_road |
+// greenhouse_west | bubbles_lane) and `breach_s` (seconds after the burst, default 30), e.g.
+// `--capture-map lantern_reef --shots pipe_gallery --state breach=pipe_road`.
+(
+    shots: [
+        (
+            name: "bird",
+            bird: (yaw_deg: 20, pitch_deg: 55, margin: 1.05, bounds: ((0.0, 0.0, -16.0), (578.0, 480.0, 46.0))),
+            states: { "sea": "off" },
+            note: "the whole reef from above, the sea's surface hidden (the glass is see-through)",
+        ),
+        (
+            name: "bird_city",
+            bird: (yaw_deg: 30, pitch_deg: 45, margin: 1.0, bounds: ((200.0, 60.0, -5.0), (440.0, 430.0, 31.0))),
+            states: { "sea": "off" },
+            note: "the city from above: the Commons' lantern, the spokes, the nodes, the Wet Dock and the Archive",
+        ),
+        (
+            name: "south_sand",
+            eye: (250.0, 30.0, 1.7),
+            look_at: (300.0, 150.0, 8.0),
+            fov: 80,
+            note: "team B's view out of the south insertion zone: the sand, the Wet Dock and the domes behind",
+        ),
+        (
+            name: "commons_park",
+            eye: (300.0, 214.0, 5.7),
+            look_at: (300.0, 240.0, 9.0),
+            fov: 80,
+            note: "the Commons from the south passage: the pond, a bridge, the island and the Glass Lift",
+        ),
+        (
+            name: "promenade",
+            eye: (300.0, 197.6, 14.2),
+            look_at: (300.0, 240.0, 6.0),
+            fov: 80,
+            note: "down from the promenade at z 12 over the arcade's roofs to the pond, under the stepped glass",
+        ),
+        (
+            name: "s_spoke",
+            eye: (300.0, 150.0, 5.7),
+            look_at: (300.0, 200.0, 5.5),
+            fov: 75,
+            note: "inside the S spoke toward the S node and the Commons",
+        ),
+        (
+            name: "greenhouse",
+            eye: (146.0, 288.0, 5.7),
+            look_at: (172.0, 310.0, 10.0),
+            fov: 80,
+            note: "the Greenhouse: the carousel racks and the gantry at z 14",
+        ),
+        (
+            name: "wet_dock",
+            eye: (336.0, 98.0, 5.7),
+            look_at: (300.0, 84.0, 4.0),
+            fov: 80,
+            note: "the Wet Dock from its workshop corner: the moon pool, the quay, the mezzanine",
+        ),
+        (
+            name: "pipe_gallery",
+            eye: (342.0, 90.0, 5.7),
+            look_at: (420.0, 90.0, 5.0),
+            fov: 75,
+            note: "the Pipe Gallery, a breach site, quiet: its seal doors at x 346 and 414 open, the weak panels at x 370-377",
+        ),
+        (
+            name: "pipe_gallery_breached",
+            eye: (342.0, 90.0, 5.7),
+            look_at: (420.0, 90.0, 5.0),
+            fov: 75,
+            states: { "breach": "pipe_road", "breach_s": "15" },
+            note: "the same, 15 s after the Pipe Road breach's burst: the street filling, the weak panels gone",
+        ),
+        (
+            name: "pipe_gallery_sealed",
+            eye: (350.0, 90.0, 5.9),
+            look_at: (420.0, 90.0, 5.0),
+            fov: 75,
+            states: { "breach": "pipe_road", "breach_s": "40" },
+            note: "40 s after the burst, from inside the sealed street: flooded chest deep, the hole open, the far seal down",
+        ),
+        (
+            name: "ring",
+            eye: (358.3, 261.2, -2.8),
+            look_at: (350.8, 275.6, -3.0),
+            fov: 80,
+            note: "the Ballast Ring under the sand (floor -4.5), toward the north-east sea gate's passage",
+        ),
+        (
+            name: "wreck",
+            eye: (520.0, 222.0, 4.0),
+            look_at: (550.0, 252.0, 3.0),
+            fov: 75,
+            note: "the wreck Kittiwake on the east sand, its open hold",
+        ),
+    ],
+)

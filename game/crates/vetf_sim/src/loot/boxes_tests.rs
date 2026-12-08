@@ -41,6 +41,7 @@ fn file(pulls: (u8, u8)) -> BoxFile {
                 bag: vec![("plain".into(), 4), ("good".into(), 2)],
             },
         )]),
+        ..Default::default()
     }
 }
 
@@ -221,4 +222,44 @@ fn loot_box_odds_report() {
         assert!((shares - 1.0).abs() < 1e-9, "{id}: {shares}");
     }
     println!("{}", d.boxes.odds_report(0.0));
+}
+
+/// A container with compartments (DIRECTION_LOG 53) deals every ticket its box draws among them: none lost, none made
+/// up, from the seed alone; a compartment is empty at the chance given, and at least one always holds the tickets.
+#[test]
+fn compartments_share_the_boxs_tickets() {
+    let f = file((3, 6));
+    let mut empties = 0;
+    let n = 4000;
+    for i in 0..n {
+        let id = format!("cab_{i}");
+        let dealt = f.deal("duffel", 9, &id, 4, 0.3);
+        assert_eq!(dealt.len(), 4);
+        assert_eq!(dealt, f.deal("duffel", 9, &id, 4, 0.3), "the same seed deals the same");
+        let mut all: Vec<&str> = dealt.iter().flatten().map(String::as_str).collect();
+        let mut drawn = f.draw("duffel", 9, &id);
+        all.sort();
+        drawn.sort();
+        assert_eq!(all, drawn, "every drawn ticket goes to one compartment");
+        assert!(dealt.iter().any(|d| !d.is_empty()));
+        empties += dealt.iter().filter(|d| d.is_empty()).count();
+    }
+    // three to six tickets over the full compartments: an empty one is (nearly always) one that rolled empty
+    let share = empties as f64 / (4 * n) as f64;
+    assert!((0.25..0.36).contains(&share), "{share}");
+    // one compartment never rolls empty, whatever the chance
+    assert!((0..200).all(|i| !f.deal("duffel", 1, &format!("x{i}"), 1, 1.0)[0].is_empty()));
+}
+
+/// Loose loot's own count draws that many tickets, from as many fresh bags as it takes; without one, the box's pulls.
+#[test]
+fn a_count_draws_that_many_tickets() {
+    let f = file((1, 2));
+    for i in 0..300 {
+        let id = format!("shelf_{i}");
+        let n = f.draw_count("duffel", 3, &id, Some((2, 9))).len();
+        assert!((2..=9).contains(&n), "{n}");
+        assert_eq!(f.draw_count("duffel", 3, &id, None), f.draw("duffel", 3, &id));
+    }
+    assert!(f.draw_count("nothing", 3, "a", Some((1, 2))).is_empty());
 }

@@ -38,7 +38,7 @@
         spawn_protection_s: 1.5,  // placeholder, like team deathmatch
         max_players: 8,           // 8 at most on Showhome
         kill_refill_mags: 1,      // like team deathmatch: every kill refills one magazine
-        spawn_slack_m: 6.0,       // spawn at random among the points within 6 m of the farthest from enemies
+        spawn_slack_m: 6.0,       // no longer used for free-for-all spawns: spawn_pick below picks them
         assist_min_damage: 40.0,  // like team deathmatch; anyone but the killer and the victim can assist
         assist_window_s: 10.0,
         throwables: (smoke: 10, molotov: 10, knife: 2, emp: 5, gas: 5),  // like team deathmatch (10 each for testing; 2 knives)
@@ -60,6 +60,25 @@
         assist_min_damage: 40.0,
         assist_window_s: 10.0,
         throwables: (smoke: 0, molotov: 0),
+    ),
+    // FRONTLINE (DIRECTION_LOG 50; frontline.ron has the posts, the capture meter, the active area and each map's
+    // chain). Two teams in a tug of war: the posts decide the match, so score_limit is not used (kills do not score
+    // points; it only has to sit inside the lobby's range). time_limit_s is the match clock (15 minutes, then an
+    // overtime). Respawn 6 s, longer than team deathmatch's 4 s, so a won fight in the zone lasts long enough to capture.
+    // Fewer throwables than team deathmatch's test amounts: smoke is the tool for crossing to a post. The team the front
+    // has been pushed toward gets catch-up gear points on top of gear_budget (frontline.ron `catch_up`).
+    frontline: (
+        gear_budget: 8,
+        score_limit: 50,
+        time_limit_s: 900.0,
+        respawn_s: 6.0,
+        auto_respawn_s: 10.0,
+        spawn_protection_s: 1.5,
+        max_players: 10,          // 5 v 5: today's netcode cap (net.ron max_remote_clients 9 plus the host)
+        kill_refill_mags: 1,
+        assist_min_damage: 40.0,
+        assist_window_s: 10.0,
+        throwables: (smoke: 2, molotov: 1, knife: 1, emp: 1, gas: 1),
     ),
     // Kill streaks in team deathmatch and free-for-all (user direction, item 9c2). A streak is a player's kills
     // in a row within one life: every kill that scores (an enemy, in a live match) adds one, dying resets it,
@@ -154,7 +173,7 @@
         // weight_effects) for these points.
         no_halo_points: 0,
         // Each gun's standard magazine (mag_30, mag_5, skink_mag_40) is free.
-        mag_points: {"mag_45": 1, "mag_8": 1, "skink_mag_60": 1, "mag_drum60": 2, "hornet_mag_45": 1, "heron_mag_20": 1, "bison_tube_8": 1,
+        mag_points: {"mag_45": 1, "mag_8": 1, "skink_mag_60": 1, "mag_drum60": 2, "hornet_mag_45": 1, "heron_mag_20": 1, "bison_tube_8": 1, "walrus_tube_7": 1, "lantern_cell_hc": 1,
             "mastiff_mag_9": 1, "wren_mag_30": 1},
         // Optics are free except the variable 1-3x (item 8d: the extra, dearer one next to the free fixed 3x).
         optic_points: {"optic_1_3x": 1},
@@ -178,6 +197,8 @@
         // The battle royale (DIRECTION_LOG 41): no bleeding; broken parts and the part-by-part heals stay (REPAIR
         // PATCH repairs one part, SHIELD PATCH one arc, REPAIR KIT every part, SHIELD CELL the whole shield).
         br: (bleeding: false, injuries: true, regional_items: true),
+        // FRONTLINE plays by team deathmatch's switches.
+        frontline: (bleeding: false, injuries: false, regional_items: false),
     ),
     default_loadout: (
         primary: "ar7_mako",
@@ -207,6 +228,7 @@
         range: (primary2: true, sidearm: true),
         extraction: (primary2: true, sidearm: true),
         br: (primary2: true, sidearm: true),
+        frontline: (primary2: false, sidearm: true),
         sidearm_mags: 3,
         primary2_mags: 4,
     ),
@@ -233,6 +255,29 @@
         // circle (now and next) shows on the minimap and the full map in every case.
         br: (minimap: true, host_setting: false, gunfire_pings: true, ping_radius_m: 60, ping_s: 2.0,
              teammates: false, extracts: false, spawn_zones: false, bounty: false),
+        // FRONTLINE: team deathmatch's, without fixed spawn areas (they move with the front; the posts show instead).
+        frontline: (minimap: true, host_setting: false, gunfire_pings: true, ping_radius_m: 50, ping_s: 2.0,
+                    teammates: true, extracts: false, spawn_zones: false, bounty: true),
+    ),
+    // Where players (re)spawn (playtest on Harbour Yard: "for free for all it should have different spawns and check for
+    // line of site before spawning"). The host picks; bots go the same way. Free-for-all draws from its own points spread
+    // over the whole map (the map's own list, Harbour Yard; else every spawn of the map plus points found on its walkable
+    // ground, `derive`); team deathmatch keeps to the team's spawns. A point a living enemy sees (a line from the
+    // enemy's eye to the point at each of los.sample_heights_m: head, chest) or nearer to one than min_enemy_m is never
+    // picked while a point that is neither exists; if none is, the point the fewest see, then the farthest. The rest
+    // are scored: enemy_weight per metre to the nearest enemy (up to enemy_far_m), plus death_weight per metre from
+    // where you died (up to death_far_m), and the roll picks among the pick_among best. Placeholders until playtests.
+    spawn_pick: (
+        ffa: (min_enemy_m: 12.0, enemy_weight: 1.0, enemy_far_m: 40.0, death_weight: 0.5, death_far_m: 30.0, pick_among: 4),
+        // Team deathmatch: the team spawn farthest from enemies, as before, now never one they can see.
+        tdm: (min_enemy_m: 8.0, enemy_weight: 1.0, enemy_far_m: 1000.0, death_weight: 0.0, death_far_m: 0.0, pick_among: 1),
+        los: (sample_heights_m: [1.6, 1.1], max_m: 0.0),  // max_m 0: an enemy sees at any distance
+        // A map without its own free-for-all points: its spawns, plus up to extra_max points on a grid_m grid around
+        // them (margin_m beyond them; a big map gets a coarser grid, at most max_columns), on flat ground within
+        // height_band_m of the spawns' heights (no roofs or container tops), with room to step clear_m out on
+        // open_sides of four sides, each at least min_gap_m from every other point.
+        derive: (grid_m: 3.0, max_columns: 6000, margin_m: 15.0, height_band_m: 1.0, clear_m: 1.5, open_sides: 3,
+                 extra_max: 16, min_gap_m: 8.0),
     ),
     // The match settings the host edits in a team deathmatch or free-for-all lobby (item C): each stepper's
     // range and step, in the stepper's units. A lobby opens with its mode's values above (tdm / ffa), and a mode
@@ -247,6 +292,8 @@
         gear_budget: (min: 2, max: 20, step: 1),
         // The battle royale's BOTS (also capped by the free seats).
         bots: (min: 0, max: 23, step: 1),
+        // MACHINES (DIRECTION_LOG 52): groups of Caretaker machines hunting both sides in TDM / FFA; 0 is off.
+        machines: (min: 0, max: 4, step: 1),
     ),
     // Deathmatch variants: the host picks one in the lobby next to the mode (TDM or FFA); Standard changes nothing.
     // Each field left out changes nothing either: gravity_mult, air_accel_mult and move_speed_mult 1.0, the loaded

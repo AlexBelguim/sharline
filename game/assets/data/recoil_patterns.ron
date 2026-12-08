@@ -144,4 +144,41 @@
             (after_shot: 10, pitch: 1.9, yaw: -0.2),
         ],
     ),
+    "lanternfish_recoil_pattern": (
+        // New guns, the LF-3 Lanternfish (design/systems/NEW_GUNS.md): a beam has no kick to speak of, only a slow drift
+        // as the lens heats. A gentle climb (0.14 deg a pulse easing to 0.065, 1.2 deg over the first 12 pulses) and
+        // then a slow sway, right, back across and right again (never 0.16 deg off the column, no net drift), looped
+        // from pulse 13: 2.0 deg in all over the 28 pulses before it overheats (1.4 deg aimed). The skill is tracking.
+        loop_from_index: 12,
+        kicks: [
+            (after_shot: 1, pitch: 0.14, yaw: 0.0),
+            (after_shot: 2, pitch: 0.14, yaw: 0.0),
+            (after_shot: 3, pitch: 0.13, yaw: 0.0),
+            (after_shot: 4, pitch: 0.12, yaw: 0.0),
+            (after_shot: 5, pitch: 0.11, yaw: 0.0),
+            (after_shot: 6, pitch: 0.1, yaw: 0.0),
+            (after_shot: 7, pitch: 0.09, yaw: 0.0),
+            (after_shot: 8, pitch: 0.085, yaw: 0.0),
+            (after_shot: 9, pitch: 0.08, yaw: 0.0),
+            (after_shot: 10, pitch: 0.075, yaw: 0.0),
+            (after_shot: 11, pitch: 0.07, yaw: 0.0),
+            (after_shot: 12, pitch: 0.065, yaw: 0.0),
+            (after_shot: 13, pitch: 0.05, yaw: 0.059),
+            (after_shot: 14, pitch: 0.05, yaw: 0.05),
+            (after_shot: 15, pitch: 0.05, yaw: 0.033),
+            (after_shot: 16, pitch: 0.05, yaw: 0.012),
+            (after_shot: 17, pitch: 0.05, yaw: -0.012),
+            (after_shot: 18, pitch: 0.05, yaw: -0.033),
+            (after_shot: 19, pitch: 0.05, yaw: -0.05),
+            (after_shot: 20, pitch: 0.05, yaw: -0.059),
+            (after_shot: 21, pitch: 0.05, yaw: -0.059),
+            (after_shot: 22, pitch: 0.05, yaw: -0.05),
+            (after_shot: 23, pitch: 0.05, yaw: -0.033),
+            (after_shot: 24, pitch: 0.05, yaw: -0.012),
+            (after_shot: 25, pitch: 0.05, yaw: 0.012),
+            (after_shot: 26, pitch: 0.05, yaw: 0.033),
+            (after_shot: 27, pitch: 0.05, yaw: 0.05),
+            (after_shot: 28, pitch: 0.05, yaw: 0.059),
+        ],
+    ),
 }

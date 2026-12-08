@@ -533,7 +533,11 @@ fn spawn_root(
     let vignette = BackgroundGradient::from(RadialGradient::new(
         UiPosition::CENTER,
         RadialGradientShape::FarthestCorner,
-        vec![ColorStop::new(black(0.0), percent(35)), ColorStop::new(black(0.7), percent(100))],
+        // ink and cel: an ink vignette, not black
+        vec![
+            ColorStop::new(INK_COLOR.with_alpha(0.0), percent(35)),
+            ColorStop::new(INK_COLOR.with_alpha(0.74), percent(100)),
+        ],
     ));
     commands
         .spawn((
@@ -550,7 +554,20 @@ fn spawn_root(
                 ..abs(Some(l.margin_x), None, Some(l.title_top), None)
             })
             .with_children(|t| {
-                t.spawn(fonts.text("ELIMINATED", Face::Display, 700, 20.0, ENEMY, 0.24));
+                // ink and cel: the word on a red slab with an ink line (mockup 04's title slab, in the enemy red)
+                t.spawn((
+                    Node {
+                        align_self: AlignSelf::Start,
+                        padding: UiRect::axes(px(12), px(2)),
+                        border: UiRect::all(px(theme().geometry.line)),
+                        border_radius: BorderRadius::all(px(theme().geometry.radius_small)),
+                        margin: UiRect::bottom(px(6)),
+                        ..default()
+                    },
+                    BackgroundColor(ENEMY),
+                    BorderColor::all(INK_COLOR),
+                    children![fonts.text("ELIMINATED", Face::Display, 700, 24.0, INK_COLOR, 0.2)],
+                ));
                 t.spawn((Field::Title, fonts.role(TextRole::DeathName, "")));
                 t.spawn((
                     Field::Sub,
@@ -640,12 +657,13 @@ fn respawn_bar(r: &mut ChildSpawnerCommands, fonts: &UiFonts, l: &LayoutSpec, ac
                     height: px(96),
                     align_items: AlignItems::Center,
                     justify_content: JustifyContent::Center,
-                    border: UiRect::all(px(4)),
+                    border: UiRect::all(px(theme().geometry.line + 1.0)),
                     border_radius: BorderRadius::all(percent(50)),
                     ..default()
                 },
-                BorderColor::all(W15),
-                BackgroundColor(PANEL),
+                // a paper dial with an ink line (the kit inks the count for paper)
+                BorderColor::all(INK_COLOR),
+                BackgroundColor(PAPER),
             ))
             .with_children(|ring| {
                 ring.spawn((Field::Countdown, fonts.role(TextRole::ScoreXl, "")));
@@ -653,15 +671,26 @@ fn respawn_bar(r: &mut ChildSpawnerCommands, fonts: &UiFonts, l: &LayoutSpec, ac
             b.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(8), ..default() }).with_children(|c| {
                 c.spawn((Field::RespawnTitle, fonts.role(TextRole::RespawnTitle, "")));
                 // The timer as a bar under the title.
-                c.spawn((Node { width: px(360), height: px(4), ..default() }, BackgroundColor(W10))).with_children(
-                    |bar| {
-                        bar.spawn((
-                            TimerFill,
-                            Node { width: percent(0), height: percent(100), ..default() },
-                            BackgroundColor(TEXT_HI),
-                        ));
+                // a paper well with an ink line, filling sky blue (the settings sliders' look)
+                c.spawn((
+                    Node {
+                        width: px(360),
+                        height: px(10),
+                        border: UiRect::all(px(theme().geometry.line_thin)),
+                        border_radius: BorderRadius::all(px(theme().geometry.radius_small)),
+                        overflow: Overflow::clip(),
+                        ..default()
                     },
-                );
+                    BackgroundColor(PAPER),
+                    BorderColor::all(INK_COLOR),
+                ))
+                .with_children(|bar| {
+                    bar.spawn((
+                        TimerFill,
+                        Node { width: percent(0), height: percent(100), ..default() },
+                        BackgroundColor(SKY),
+                    ));
+                });
                 c.spawn((Field::RespawnNote, fonts.role(TextRole::Micro, "")));
                 c.spawn(Node { column_gap: px(10), margin: UiRect::top(px(4)), ..default() }).with_children(|a| {
                     a.spawn((DeathBtn::Loadout, button_with_key(fonts, "Inventory", "L", BtnKind::Normal, BtnSize::M)));

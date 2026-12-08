@@ -1,0 +1,13 @@
+// FRONTLINE in the map registry (maps.ron's schema; read after it, game/crates/val_etf/src/hub/maps.rs).
+//
+// FRONTLINE (DIRECTION_LOG 50; design/systems/FRONTLINE.md) is a tug of war over a chain of posts. It is offered only
+// on maps whose card lists "frontline" and that have a chain of posts in frontline.ron (Harbour Front,
+// design/maps/harbour_front/LAYOUT.md); its card is the map's own, added with the map.
+(
+    modes: [
+        (
+            id: "frontline", name: "Frontline", short: "FRONT", mode: Frontline, variant: Standard, lobby: true,
+            blurb: "Two teams, one live post at a time. Take it to push the front toward their end; take their last post to win.",
+        ),
+    ],
+)

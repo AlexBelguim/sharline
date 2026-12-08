@@ -28,7 +28,7 @@ use crate::ui_kit::{self as kit, *};
 use crate::user_config::{self, PlayerProfile};
 use bevy::input_focus::InputFocus;
 use bevy::prelude::*;
-use bevy::ui::{ColorStop, InterpolationColorSpace, LinearGradient};
+use bevy::ui::{BoxShadow, ShadowStyle};
 use controls::{Field, Kit, Live, UiState};
 use keybinds::Listening;
 
@@ -92,7 +92,20 @@ impl Plugin for SettingsScreenPlugin {
                     save_soon,
                 )
                     .chain(),
-            );
+            )
+            // UI OUTLINE and HUD SURFACES restyle every ink box at once (`ui_kit::InkStyle`).
+            .add_systems(Update, sync_ink_style);
+    }
+}
+
+/// The ink-and-cel UI settings into the kit.
+fn sync_ink_style(settings: Res<Settings>, mut style: ResMut<InkStyle>) {
+    let want = InkStyle {
+        heavy: settings.hud.ui_outline == UiOutline::Heavy,
+        see_through: settings.hud.hud_surfaces == HudSurfaces::SeeThrough,
+    };
+    if *style != want {
+        *style = want;
     }
 }
 
@@ -171,67 +184,48 @@ fn spawn_screen(
         ))
         .with_children(|r| {
             r.spawn(page_background(60.0, 30.0, [(0x141B25, 0.0), (0x090C11, 60.0), (0x06080B, 100.0)]));
-            // Top bar: title, the save hint, BACK [ESC].
-            r.spawn((
-                Node {
-                    height: px(84),
-                    align_items: AlignItems::Center,
-                    padding: UiRect::horizontal(px(48)),
-                    column_gap: px(24),
-                    border: UiRect::bottom(px(1)),
-                    ..abs(Some(0.0), Some(0.0), Some(0.0), None)
-                },
-                BorderColor::all(STROKE),
-            ))
-            .with_children(|t| {
+            // Top bar (ink and cel, mockup 05): an ink strip with the yellow rule; title, the save hint, BACK [ESC].
+            r.spawn(top_bar(84.0, 24.0)).with_children(|t| {
                 t.spawn(fonts.role(TextRole::ScreenTitle, "Settings"));
                 t.spawn(Node { flex_grow: 1.0, ..default() });
                 t.spawn((Live::TopHint, fonts.text("", Face::Display, 600, 14.0, TEXT_MID, 0.14)));
                 t.spawn((SettingsBtn::Back, button_with_key(fonts, "Back", "Esc", BtnKind::Normal, BtnSize::M)));
             });
-            // Tab rail.
-            r.spawn(Node {
-                width: px(260),
+            // Tab rail: a paper card of 56 px rows; the open tab is a yellow block with an ink line and a drop.
+            r.spawn(panel(Node {
+                width: px(276),
                 flex_direction: FlexDirection::Column,
+                padding: UiRect::all(px(12)),
+                row_gap: px(6),
                 ..abs(Some(48.0), None, Some(112.0), None)
-            })
+            }))
             .with_children(|rail| {
                 for t in Tab::ALL {
                     rail.spawn((
                         RailTab(t),
                         Button,
                         Node {
-                            height: px(52),
+                            height: px(RAIL_ROW_H),
                             align_items: AlignItems::Center,
-                            padding: UiRect::left(px(18)),
-                            border: UiRect::left(px(3)),
+                            padding: UiRect::left(px(16)),
+                            border: UiRect::all(px(theme().geometry.line)),
+                            border_radius: BorderRadius::all(px(theme().geometry.radius)),
                             ..default()
                         },
                         BorderColor::all(Color::NONE),
                         BackgroundColor(Color::NONE),
-                        children![fonts.role_color(TextRole::RailTab, t.label(), TEXT_MID)],
+                        BoxShadow(vec![]),
+                        children![fonts.role_color(TextRole::RailTab, t.label(), ON_PAPER_MID)],
                     ));
                 }
             });
             // The tab's columns.
-            r.spawn((Pane, Node { column_gap: px(24), ..abs(Some(340.0), Some(48.0), Some(112.0), Some(104.0)) }));
-            // Bottom bar: Q E TABS · R RESET TAB, RESET ALL, DONE.
-            r.spawn((
-                Node {
-                    height: px(80),
-                    align_items: AlignItems::Center,
-                    padding: UiRect::horizontal(px(48)),
-                    column_gap: px(12),
-                    border: UiRect::top(px(1)),
-                    ..abs(Some(0.0), Some(0.0), None, Some(0.0))
-                },
-                BorderColor::all(STROKE),
-                BackgroundColor(BOTTOM_BAR),
-            ))
-            .with_children(|b| {
+            r.spawn((Pane, Node { column_gap: px(24), ..abs(Some(348.0), Some(48.0), Some(112.0), Some(104.0)) }));
+            // Bottom bar: the paper hint bar. Q E TABS · R RESET TAB, RESET ALL, DONE.
+            r.spawn(bottom_bar(80.0)).with_children(|b| {
                 b.spawn(Node { column_gap: px(7), align_items: AlignItems::Center, ..default() }).with_children(|h| {
-                    h.spawn(keycap(fonts, "Q", KeyStyle::Ghost, 22.0));
-                    h.spawn(keycap(fonts, "E", KeyStyle::Ghost, 22.0));
+                    h.spawn(keycap(fonts, "Q", KeyStyle::Solid, 22.0));
+                    h.spawn(keycap(fonts, "E", KeyStyle::Solid, 22.0));
                     h.spawn(fonts.role(TextRole::Hint, "Tabs"));
                 });
                 b.spawn(Node {
@@ -241,7 +235,7 @@ fn spawn_screen(
                     ..default()
                 })
                 .with_children(|h| {
-                    h.spawn(keycap(fonts, "R", KeyStyle::Ghost, 22.0));
+                    h.spawn(keycap(fonts, "R", KeyStyle::Solid, 22.0));
                     h.spawn(fonts.role(TextRole::Hint, "Reset tab"));
                 });
                 b.spawn(Node { flex_grow: 1.0, ..default() });
@@ -288,39 +282,51 @@ fn rebuild_pane(
     commands.entity(pane).despawn_children().with_children(|p| tabs::build(p, &k, tab));
 }
 
+/// A tab rail row's height (UI_STYLE 5: 56 px rows).
+const RAIL_ROW_H: f32 = 56.0;
+
+/// A rail row's fill, line, drop and text: the open tab is the screen's yellow block (the active tab, UI_STYLE 5),
+/// a hovered row a paper well.
+fn rail_look(on: bool, hovered: bool) -> (Color, Color, f32, Color) {
+    let drop = theme().geometry.drop_small;
+    if on {
+        (CRANE, INK_COLOR, drop, INK_COLOR)
+    } else if hovered {
+        (PAPER_2, Color::NONE, 0.0, INK_COLOR)
+    } else {
+        (Color::NONE, Color::NONE, 0.0, ON_PAPER_MID)
+    }
+}
+
 fn rail_visuals(
     screens: Res<Screens>,
-    mut tabs: Query<(&RailTab, &Interaction, &mut BorderColor, &mut BackgroundGradient, &Children)>,
-    added: Query<(), Added<RailTab>>,
+    mut tabs: Query<(&RailTab, &Interaction, &mut BorderColor, &mut BackgroundColor, &mut BoxShadow, &Children)>,
     mut texts: Query<&mut TextColor>,
-    mut missing: Query<(Entity, &RailTab), Without<BackgroundGradient>>,
-    mut commands: Commands,
 ) {
-    // The selected tab's fade (90deg, white .07 to 0) is a gradient component, added once.
-    for (e, _) in &mut missing {
-        commands.entity(e).insert(BackgroundGradient::default());
-    }
     let Some(current) = top_tab(&screens).map(Tab::from_screen) else { return };
-    let _ = &added;
-    for (t, i, mut border, mut grad, kids) in &mut tabs {
+    for (t, i, mut border, mut bg, mut shadow, kids) in &mut tabs {
         let on = t.0 == current;
-        *border = BorderColor { left: if on { TEXT_HI } else { Color::NONE }, ..BorderColor::all(Color::NONE) };
-        let want = if on {
-            BackgroundGradient::from(LinearGradient {
-                angle: LinearGradient::TO_RIGHT,
-                stops: vec![
-                    ColorStop::new(kit::white(0.07), percent(0)),
-                    ColorStop::new(kit::white(0.0), percent(100)),
-                ],
-                color_space: InterpolationColorSpace::Srgba,
-            })
-        } else {
-            BackgroundGradient::default()
-        };
-        if *grad != want {
-            *grad = want;
+        let (fill, line, drop, ink) = rail_look(on, *i != Interaction::None);
+        if bg.0 != fill {
+            bg.0 = fill;
         }
-        let ink = if on || *i != Interaction::None { TEXT_HI } else { TEXT_MID };
+        if border.top != line {
+            *border = BorderColor::all(line);
+        }
+        let want = if drop > 0.0 {
+            vec![ShadowStyle {
+                color: INK_COLOR,
+                x_offset: px(drop),
+                y_offset: px(drop),
+                spread_radius: px(0),
+                blur_radius: px(0),
+            }]
+        } else {
+            vec![]
+        };
+        if shadow.0 != want {
+            shadow.0 = want;
+        }
         for c in kids.iter() {
             if let Ok(mut col) = texts.get_mut(c)
                 && col.0 != ink

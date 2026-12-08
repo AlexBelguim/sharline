@@ -168,7 +168,9 @@ impl WeaponLoadout {
 
     /// How this gun's shots show and sound to everyone, from its parts (a suppressor, a heavy compensator).
     pub fn signature(&self, data: &GameData) -> ShotSignature {
-        ShotSignature::of(self.attachments.iter().filter_map(|id| data.attachment(id)))
+        let parts = ShotSignature::of(self.attachments.iter().filter_map(|id| data.attachment(id)));
+        // A gun with heat shoots a beam (the LF-3 Lanternfish): it draws as one.
+        ShotSignature { beam: self.spec(data).heat.is_some(), ..parts }
     }
 
     /// Resolve the default loadout from rules.ron.
@@ -422,6 +424,54 @@ pub struct WeaponState {
     /// The other guns' state while they are put away (a slot drawn for the first time this life starts full).
     #[serde(default)]
     pub stowed: Vec<StowedGun>,
+    /// A beam's heat in fixed point, 0 (cold) to [`HEAT_FULL`] (overheated) (weapons.ron `heat`; new guns: the LF-3
+    /// Lanternfish). Internal like the rounds: the player reads a [`HeatLevel`] off the gun's glow and sound, never this
+    /// number. Replicated so everyone sees the gun glow. An integer, not an f32: one byte on the wire for every gun
+    /// with no heat (a varint 0; the upload estimate, net.ron `player_bytes`), and exact for prediction.
+    #[serde(default)]
+    pub heat: u16,
+    /// Ticks left of a forced vent after an overheat: the beam cannot fire until it is over.
+    #[serde(default)]
+    pub vent: u16,
+}
+
+/// A full heat bar in [`WeaponState::heat`]'s fixed point. A shot adds `HEAT_FULL / shots_to_overheat` rounded up, so
+/// exactly the `shots_to_overheat`th fills it (data validation keeps that at 100 shots or fewer).
+pub const HEAT_FULL: u16 = 10_000;
+
+/// How hot a beam reads (the gun's glow, its sound, the HUD's one word): a coarse level, never the heat itself, as the
+/// mag check gives an estimate and not a count (CLAUDE.md: no exact counters).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum HeatLevel {
+    Cool,
+    Warm,
+    Hot,
+    /// Overheated: venting, no fire until it is over.
+    Venting,
+}
+
+impl HeatLevel {
+    /// Heat from which the gun reads warm, and hot.
+    pub const WARM_FROM: f32 = 0.35;
+    pub const HOT_FROM: f32 = 0.7;
+
+    pub fn of(heat: f32, venting: bool) -> Self {
+        match heat {
+            _ if venting => Self::Venting,
+            h if h >= Self::HOT_FROM => Self::Hot,
+            h if h >= Self::WARM_FROM => Self::Warm,
+            _ => Self::Cool,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Cool => "COOL",
+            Self::Warm => "WARM",
+            Self::Hot => "HOT",
+            Self::Venting => "OVERHEATED",
+        }
+    }
 }
 
 /// Movement facts the weapon needs this tick.
@@ -479,6 +529,12 @@ pub struct WeaponEvents {
     pub pumped: bool,
     /// A shell went into the tube (round 5: a shell-by-shell reload).
     pub shell_loaded: bool,
+    /// The beam's shot filled its heat: it vents now (new guns: the Lanternfish's overheat sound and vents).
+    pub overheated: bool,
+    /// The vent is over: the beam can fire again.
+    pub vented: bool,
+    /// The trigger was pulled on a venting beam (its locked-out buzz).
+    pub vent_blocked: bool,
     /// The gun started going away for the one in this slot (weapon slots).
     pub holster_started: Option<WeaponSlot>,
     /// The gun is put away: the player's step swaps in the one in this slot now ([`WeaponState::draw`]).
@@ -532,6 +588,8 @@ impl WeaponState {
             slot: WeaponSlot::Primary,
             last_slot: WeaponSlot::Primary,
             stowed: Vec::new(),
+            heat: 0,
+            vent: 0,
         }
     }
 
@@ -616,6 +674,21 @@ impl WeaponState {
         self.action == WeaponAction::Ready
     }
 
+    /// The beam is venting after an overheat (no fire).
+    pub fn venting(&self) -> bool {
+        self.vent > 0
+    }
+
+    /// How hot the gun reads ([`HeatLevel`]); a gun with no heat is always cool.
+    pub fn heat_level(&self) -> HeatLevel {
+        HeatLevel::of(self.heat_frac(), self.venting())
+    }
+
+    /// The beam's heat, 0 (cold) to 1 (overheated).
+    pub fn heat_frac(&self) -> f32 {
+        f32::from(self.heat) / f32::from(HEAT_FULL)
+    }
+
     /// The gun is down (sprint, mantle or an item in hand) or still coming up: the viewmodel's sprint pose.
     pub fn lowered(&self) -> bool {
         self.sprint_lock > 0
@@ -678,6 +751,22 @@ impl WeaponState {
         }
         self.since_shot = self.since_shot.saturating_add(1);
         self.sway_tick = self.sway_tick.wrapping_add(1);
+        // A beam's heat: a vent drains it to nothing over `vent_s`; otherwise it falls `cool_per_s` once the trigger
+        // has been off `cool_delay_s`. Whatever the gun is doing (a reload, a swap away does not stop it cooling).
+        if let Some(h) = spec.heat {
+            if self.vent > 0 {
+                let vent = secs_to_ticks(h.vent_s, hz).max(1);
+                self.heat = self.heat.saturating_sub(HEAT_FULL.div_ceil(vent));
+                self.vent -= 1;
+                if self.vent == 0 {
+                    self.heat = 0;
+                    ev.vented = true;
+                }
+            } else if self.since_shot as f32 * dt >= h.cool_delay_s {
+                let cool = (h.cool_per_s * f32::from(HEAT_FULL) * dt).round() as u16;
+                self.heat = self.heat.saturating_sub(cool.max(1));
+            }
+        }
         if let Some(card) = &mut self.card {
             card.left = card.left.saturating_sub(1);
             if card.left == 0 && !b.held(Buttons::MAG_CHECK) {
@@ -899,12 +988,25 @@ impl WeaponState {
             }
             return ev;
         }
+        // A venting beam does not fire: the trigger only buzzes (holding it through the vent fires as it ends).
+        if self.venting() {
+            ev.vent_blocked = b.pressed(prev, Buttons::FIRE);
+            return ev;
+        }
         let spread_deg = self.spread_deg(data, spec, loadout, env);
         *self.mag_mut() -= 1;
         self.cooldown = fire_interval_ticks(spec, hz, self.ads >= ADS_AIMED);
         self.burst = self.pattern_pos(spec, hz).saturating_add(1);
         self.since_shot = 0;
         self.shot_seq = self.shot_seq.wrapping_add(1);
+        // The pulse heats the beam; the one that fills it overheats it (it still fires) and the vent starts.
+        if let Some(h) = spec.heat {
+            self.heat = (self.heat + HEAT_FULL.div_ceil(h.shots_to_overheat.max(1))).min(HEAT_FULL);
+            if self.heat >= HEAT_FULL {
+                self.vent = secs_to_ticks(h.vent_s, hz).max(1);
+                ev.overheated = true;
+            }
+        }
         // Sustained fire blooms only while moving, by how much the player moves: standing still, the fixed pattern
         // is the whole story.
         let bloom_add = sp.bloom_per_shot_hip * move_level(spec, env);
@@ -2882,5 +2984,161 @@ mod tests {
         let (_, mako, _) = setup("ar7_mako");
         assert_eq!(pellet_pattern(&d, &mako, 0), None);
         assert_eq!(shot_dirs(&d, &mako, 0, base, 77), vec![base]);
+    }
+
+    /// New guns (design/systems/NEW_GUNS.md): the LF-3 Lanternfish holds its 1200 RPM pulses (one every 0.05 s, whole
+    /// ticks at 60 and 120 Hz) until the 28th, which still fires and overheats it. Then it vents for `vent_s`: no
+    /// pulse while FIRE is held, a buzz on a fresh pull, and the heat drains to nothing; the tick the vent ends it fires
+    /// again, cool.
+    #[test]
+    fn the_lanternfish_overheats_on_its_28th_pulse_and_vents() {
+        for hz in [60, 120] {
+            let mut d = GameData::embedded();
+            d.net.tick_hz = hz;
+            let l = WeaponLoadout::resolve(&d, "lf3_lanternfish", &[AmmoChoice::STANDARD; 4], &[]).unwrap();
+            let mut s = WeaponState::new(&d, &l);
+            s.action = WeaponAction::Ready;
+            let (spec, h) = (l.spec(&d), l.spec(&d).heat.unwrap());
+            let gap = fire_interval_ticks(spec, hz, true);
+            assert_eq!(gap as f32 / hz as f32, 0.05, "{hz} Hz: a pulse every 0.05 s");
+            assert_eq!(gap, fire_interval_ticks(spec, hz, false), "aiming does not slow the beam");
+            assert_eq!(h.shots_to_overheat, 28);
+            let (mut shots, mut over) = (vec![], None);
+            for t in 0..400u32 {
+                let ev = s.step(&d, &l, &input(Buttons::FIRE), &still());
+                if ev.shot.is_some() {
+                    shots.push(t);
+                    assert!(s.heat > 0 && s.heat <= HEAT_FULL);
+                }
+                if ev.overheated {
+                    over = Some(t);
+                    break;
+                }
+            }
+            assert_eq!(shots.len(), 28, "{hz} Hz: the 28th pulse overheats it");
+            assert_eq!(over, shots.last().copied(), "the overheating pulse still fires");
+            assert!(shots.windows(2).all(|w| w[1] - w[0] == gap as u32), "{hz} Hz: steady pulses, no cooling between");
+            assert!(s.venting() && s.heat == HEAT_FULL && s.heat_level() == HeatLevel::Venting);
+            let vent = ticks(&d, h.vent_s) as u32;
+            let mut vented = None;
+            for t in 1..=vent + 1 {
+                // FIRE held through the vent, let go for one tick halfway through (the next tick is a fresh pull).
+                let bits = if t == vent / 2 { 0 } else { Buttons::FIRE };
+                let ev = s.step(&d, &l, &input(bits), &still());
+                if ev.vented {
+                    vented = Some(t);
+                    // Cool when the vent ends: the pulse that goes off on the same tick is the first heat again.
+                    assert!(ev.shot.is_some(), "{hz} Hz: FIRE held through the vent fires as it ends");
+                    assert!((s.heat_frac() - h.per_shot()).abs() < 1e-3 && !s.venting(), "{hz} Hz: {}", s.heat);
+                    break;
+                }
+                assert!(ev.shot.is_none(), "{hz} Hz: no pulse while venting (tick {t})");
+                assert_eq!(ev.vent_blocked, t == vent / 2 + 1, "{hz} Hz: a fresh pull buzzes (tick {t})");
+            }
+            assert_eq!(vented, Some(vent), "{hz} Hz: the vent lasts vent_s");
+            assert_eq!(s.mag(), l.mag_capacity - 29, "28 before the vent, one as it ends");
+        }
+    }
+
+    /// The beam cools only once the trigger has been off `cool_delay_s`, then at `cool_per_s`; between the pulses of a
+    /// held trigger it never cools. Its look is one of four words, never the number.
+    #[test]
+    fn the_beam_cools_after_a_pause_and_reads_as_a_word() {
+        for hz in [60, 120] {
+            let mut d = GameData::embedded();
+            d.net.tick_hz = hz;
+            let l = WeaponLoadout::resolve(&d, "lf3_lanternfish", &[AmmoChoice::STANDARD; 4], &[]).unwrap();
+            let mut s = WeaponState::new(&d, &l);
+            s.action = WeaponAction::Ready;
+            let h = l.spec(&d).heat.unwrap();
+            assert_eq!(s.heat_level(), HeatLevel::Cool);
+            let mut n = 0;
+            while n < 14 {
+                n += s.step(&d, &l, &input(Buttons::FIRE), &still()).shot.is_some() as usize;
+            }
+            let hot = s.heat_frac();
+            assert!((hot - 0.5).abs() < 0.01, "{hz} Hz: 14 of 28 pulses is half: {hot}");
+            assert_eq!(s.heat_level(), HeatLevel::Warm);
+            // Off the trigger: it holds its heat until the delay, then falls at cool_per_s.
+            let delay = ticks(&d, h.cool_delay_s);
+            for _ in 1..delay {
+                s.step(&d, &l, &input(0), &still());
+            }
+            assert_eq!(s.heat_frac(), hot, "{hz} Hz: no cooling before the delay");
+            let fall = ticks(&d, 0.5);
+            for _ in 0..=fall {
+                s.step(&d, &l, &input(0), &still());
+            }
+            let cooled = hot - s.heat_frac();
+            assert!((cooled - h.cool_per_s * (fall + 1) as f32 / hz as f32).abs() < 0.02, "{hz} Hz: {cooled}");
+            for _ in 0..ticks(&d, 2.0) {
+                s.step(&d, &l, &input(0), &still());
+            }
+            assert_eq!((s.heat, s.heat_level()), (0, HeatLevel::Cool), "cold again");
+        }
+        assert_eq!(HeatLevel::of(0.2, false), HeatLevel::Cool);
+        assert_eq!(HeatLevel::of(0.5, false), HeatLevel::Warm);
+        assert_eq!(HeatLevel::of(0.8, false), HeatLevel::Hot);
+        assert_eq!(HeatLevel::of(0.1, true), HeatLevel::Venting);
+        // A gun with no heat never heats.
+        let (d, l, mut s) = setup("ar7_mako");
+        fire_n(&d, &l, &mut s, 20);
+        assert_eq!((s.heat, s.heat_level()), (0, HeatLevel::Cool));
+    }
+
+    /// The WR-8 Walrus pumps like the Bison but slower: one shot every 1.6 s whatever the trigger does, the pump worked
+    /// 0.4 s after each shot, to the tick at 60 and 120 Hz; its 5-shell tube loads shell by shell, slower than the
+    /// Bison's (the gate 0.4 s, then 0.55 s a shell).
+    #[test]
+    fn the_walrus_pumps_slower_than_the_bison() {
+        for hz in [60, 120] {
+            let mut d = GameData::embedded();
+            d.net.tick_hz = hz;
+            let l = WeaponLoadout::resolve(&d, "wr8_walrus", &[AmmoChoice::STANDARD; 4], &[]).unwrap();
+            let bison = WeaponLoadout::resolve(&d, "bk12_bison", &[AmmoChoice::STANDARD; 4], &[]).unwrap();
+            let mut s = WeaponState::new(&d, &l);
+            s.action = WeaponAction::Ready;
+            assert_eq!((s.fire_mode, l.mag_capacity), (FireMode::Pump, 5));
+            let spec = l.spec(&d);
+            let cycle = fire_interval_ticks(spec, hz, false);
+            assert_eq!(cycle as f32 / hz as f32, 1.6, "{hz} Hz");
+            assert!(cycle > fire_interval_ticks(bison.spec(&d), hz, false), "slower than the Bison");
+            let delay = secs_to_ticks(spec.pump.unwrap().delay_s, hz) as u32;
+            assert_eq!(delay as f32 / hz as f32, 0.4);
+            let (mut shots, mut pumps) = (vec![], vec![]);
+            for t in 0..(cycle as u32 * 6) {
+                let bits = if t % 2 == 0 { Buttons::FIRE } else { 0 };
+                let ev = s.step(&d, &l, &input(bits), &still());
+                if ev.shot.is_some() {
+                    shots.push(t);
+                }
+                if ev.pumped {
+                    pumps.push(t);
+                }
+            }
+            assert_eq!(shots.len(), 5, "{hz} Hz: the tube empties");
+            assert!(shots.windows(2).all(|w| w[1] - w[0] == cycle as u32), "{hz} Hz: {shots:?}");
+            assert_eq!(pumps, shots.iter().map(|t| t + delay).collect::<Vec<_>>(), "{hz} Hz: one pump per shot");
+            // Shell by shell, from empty.
+            let tube = spec.tube.unwrap();
+            let m = l.mods.reload;
+            for _ in 0..cycle {
+                s.step(&d, &l, &input(0), &still());
+            }
+            assert_eq!(s.step(&d, &l, &input(Buttons::RELOAD), &still()).reload_started, Some(ReloadKind::Shell));
+            let mut loaded = vec![];
+            for t in 1..4000u16 {
+                let ev = s.step(&d, &l, &input(0), &still());
+                if ev.shell_loaded {
+                    loaded.push(t);
+                }
+                if ev.reload_finished {
+                    break;
+                }
+            }
+            let (first, each) = (ticks(&d, (tube.open_s + tube.shell_s) * m), ticks(&d, tube.shell_s * m));
+            assert_eq!(loaded, (0..5).map(|i| first + i * each).collect::<Vec<_>>(), "{hz} Hz: a shell at a time");
+            assert_eq!(s.mag(), 5);
+        }
     }
 }

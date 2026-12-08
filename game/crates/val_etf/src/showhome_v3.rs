@@ -117,23 +117,53 @@ fn sun_options(
 }
 
 pub fn load(name: &str, commands: &mut Commands) -> Result<vetf_sim::level::Level, String> {
+    load_with(name, commands, crate::build_layer::LayerChoice::Saved)
+}
+
+/// [`load`] with a choice of placements layer (DIRECTION_LOG 55, `design/systems/BUILDER_MODE.md`): the user's saved
+/// layer, or (capture) that layer with its proposal's pending changes accepted, whose ghosts then show
+/// ([`crate::build_layer::ProposalView`]). Every map takes its layer here, so the host, the clients and capture read
+/// the same files.
+pub fn load_with(
+    name: &str,
+    commands: &mut Commands,
+    choice: crate::build_layer::LayerChoice,
+) -> Result<vetf_sim::level::Level, String> {
+    use crate::build_layer::{LayerChoice, MapLayer, ProposalView, apply_code_layer};
     if crate::extraction::is_extraction(name) {
         // The extraction map loads Showhome v3 into its Showhome slot and inserts the preview itself.
+        commands.insert_resource(MapLayer::default());
         return crate::extraction::load(commands);
     }
     commands.remove_resource::<crate::extraction::CurrentExtraction>();
-    if is_v3(name) || is_wervik(name) || is_fjord(name) {
+    let mut view: Option<ProposalView> = None;
+    let mut level = if is_v3(name) || is_wervik(name) || is_fjord(name) {
         let root = crate::config::assets_root();
-        let preview = Arc::new(
+        let load = |overlay: Option<&vetf_sim::build_mode::Placements>| {
             if let Some(m) = vetf_sim::maps::wervik::by_name(name) {
-                m.load(root)
+                m.load_with_placements(root, overlay)
             } else if is_fjord(name) {
                 vetf_sim::maps::fjord_range::preview(root)
             } else {
-                vetf_sim::maps::showhome_v3::load_with_placements(root, name, None)
+                vetf_sim::maps::showhome_v3::load_with_placements(root, name, overlay)
             }
-            .map_err(|e| e.to_string())?,
-        );
+            .map_err(|e| e.to_string())
+        };
+        let mut preview = load(None)?;
+        // An authored map with its proposal accepted (capture): reloaded over the document it would become.
+        if choice == LayerChoice::ProposalApplied
+            && !is_fjord(name)
+            && let Some(paths) = vetf_sim::build_mode::layer::layer_paths(root, name)
+            && let Ok(Some(proposal)) = vetf_sim::build_mode::layer::load_file(&paths.proposal, true)
+        {
+            let current = preview.placements.clone();
+            let file = crate::build_layer::shown_path(&paths.proposal);
+            let applied =
+                vetf_sim::build_mode::layer::with_proposal_applied(&current, &proposal).map_err(|e| e.to_string())?;
+            view = Some(ProposalView::of(&current, &proposal, file)?);
+            preview = load(Some(&applied))?;
+        }
+        let preview = Arc::new(preview);
         info!(
             "Authored map {name}: {} instances, {} convex volumes, {} distributed safe spawns; read {}",
             preview.placements.instances.len(),
@@ -144,11 +174,29 @@ pub fn load(name: &str, commands: &mut Commands) -> Result<vetf_sim::level::Leve
         let level = preview.level.clone();
         let scales = normal_scales(&preview)?;
         commands.insert_resource(CurrentV3Preview(preview, scales));
-        Ok(level)
+        level
     } else {
         commands.remove_resource::<CurrentV3Preview>();
-        Ok(crate::config::level_by_name(name))
-    }
+        crate::config::level_by_name(name)
+    };
+    // A code-built map's layer (the fjord range's too): with no file the map is as its code builds it; a file that
+    // does not load is left out (said in the log), the map still loads.
+    let layer = match apply_code_layer(name, &mut level, choice) {
+        Ok((layer, code_view)) => {
+            view = view.or(code_view);
+            layer
+        }
+        Err(e) => {
+            error!("{name}: the placements layer does not load ({e}); the map loads without it");
+            MapLayer { level: level.name.clone(), ..default() }
+        }
+    };
+    commands.insert_resource(layer);
+    let pinned = choice == LayerChoice::ProposalApplied;
+    let mut view = view.unwrap_or_default();
+    (view.show, view.pinned, view.rev) = (pinned, pinned, view.rev + 1);
+    commands.insert_resource(view);
+    Ok(level)
 }
 
 #[cfg(test)]

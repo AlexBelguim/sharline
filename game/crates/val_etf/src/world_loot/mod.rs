@@ -16,8 +16,11 @@
 //!     (rolled when first opened), else loose items.
 //!   - A container whose `container_id` names a prop instance the map places is drawn by the map; any other gets the box
 //!     type's prop (a tier table's: a metal crate), drawn by the game on the floor under the point.
-//!   - Every spot is laid out again (a fresh match seed) whenever the level or the match phase changes. Today the spots
-//!     are read from the extraction map's (Landfall Valley's) placements.
+//!   - Every spot is laid out again (a fresh match seed) whenever the level or the match phase changes. The spots are
+//!     the extraction map's (Landfall Valley's) placements, or a code-built map's `maps/<id>/loot.ron`; they are rolled
+//!     first ([`vetf_sim::loot::spawns`]: groups, `choices`, `yaw_deg`, `count`, design/systems/LOOT_SPAWNS.md).
+//!   - A box whose prop is a CONTAINERS id is a **cabinet** ([`cabinet`]): its moving parts open and shut on their own,
+//!     and each compartment is its own container, rolled when first opened.
 //! - **From code** (an airdrop, a reward): write a [`SpawnLoot`] message on the host.
 //! - **Anti-ESP:** a container's contents exist only once someone opens it, and go only to the players who have it open
 //!   (their [`vetf_net::PlayerInventory`]); loose loot is replicated only to players within `inventory.ron`
@@ -30,15 +33,21 @@
 //! # Modules
 //! - [`host`]: the host's loot, containers, inventories, F, the requests, the relevance and the wrecks.
 //! - [`draw`]: the loose items and the game's loot boxes drawn on every client, and the F prompt.
+//! - [`cabinet`]: the containers built from the kit, their moving parts, their collision and which part F reaches.
+//! - [`spawn_file`] and [`builder`]: a code-built map's spawn points (`maps/<id>/loot.ron`) and the LOOT BUILDER
+//!   that places them (F8).
 //! - [`screen`]: the inventory screen.
 
 use bevy::prelude::*;
 use vetf_sim::inventory::Item;
 use vetf_sim::loot::Tier;
 
+pub mod builder;
+pub mod cabinet;
 pub mod draw;
 pub mod host;
 pub mod screen;
+pub mod spawn_file;
 #[cfg(test)]
 mod tests;
 
@@ -46,7 +55,13 @@ pub struct WorldLootPlugin;
 
 impl Plugin for WorldLootPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins((host::HostLootPlugin, draw::DrawLootPlugin, screen::InventoryScreenPlugin));
+        app.add_plugins((
+            host::HostLootPlugin,
+            draw::DrawLootPlugin,
+            cabinet::CabinetPlugin,
+            builder::LootBuilderPlugin,
+            screen::InventoryScreenPlugin,
+        ));
     }
 }
 

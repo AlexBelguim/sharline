@@ -15,6 +15,8 @@
         // The sidearms (weapon slots round).
         pistol: "PISTOL",
         hand_cannon: "HAND CANNON",
+        // New guns (design/systems/NEW_GUNS.md): the LF-3 Lanternfish.
+        energy: "ENERGY BEAM",
     },
     fire_mode_labels: { auto: "AUTO", semi: "SEMI", bolt: "BOLT", pump: "PUMP" },
     // Stat bars: the value at an empty bar and at a full one (worst, best).
@@ -108,6 +110,30 @@
                 (slot: under, x: 470.0, y: 250.0, side: below),
                 (slot: side, x: 560.0, y: 196.0, side: above, model_side: Some(right)),
                 (slot: muzzle, x: 690.0, y: 196.0, side: right, model_side: Some(below)),
+            ],
+        ),
+        // New guns (design/systems/NEW_GUNS.md): their 3D models show; no render or silhouette yet, so the Warden's and
+        // the Mako's silhouettes stand in while a model loads. The hotspots sit where their parts are.
+        "lf3_lanternfish": (
+            image: "", icon: "warden", alpha: 0.35, rect: (150.0, 140.0, 590.0, 149.0),
+            hotspots: [
+                (slot: optic, x: 380.0, y: 150.0, side: above),
+                (slot: stock, x: 180.0, y: 205.0, side: below, model_side: Some(left)),
+                (slot: mag, x: 340.0, y: 250.0, side: below),
+                (slot: under, x: 540.0, y: 255.0, side: right, model_side: Some(below)),
+                (slot: side, x: 500.0, y: 190.0, side: above),
+                (slot: muzzle, x: 720.0, y: 196.0, side: above, model_side: Some(right)),
+            ],
+        ),
+        "wr8_walrus": (
+            image: "", icon: "mako", alpha: 0.35, rect: (200.0, 146.0, 470.0, 139.0),
+            hotspots: [
+                (slot: optic, x: 400.0, y: 150.0, side: above),
+                (slot: stock, x: 220.0, y: 205.0, side: left, model_side: Some(above)),
+                (slot: mag, x: 500.0, y: 236.0, side: below, model_side: Some(left)),
+                (slot: under, x: 460.0, y: 250.0, side: below),
+                (slot: side, x: 540.0, y: 196.0, side: above, model_side: Some(right)),
+                (slot: muzzle, x: 660.0, y: 196.0, side: right, model_side: Some(below)),
             ],
         ),
         // The sidearms (weapon slots round, the SIDEARM slot's tabs): their 3D models show. No render or silhouette yet

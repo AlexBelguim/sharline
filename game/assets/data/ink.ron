@@ -1,0 +1,23 @@
+// INK OUTLINES (Settings > VIDEO, a style test; val_etf/src/render/ink.rs, assets/shaders/ink.wgsl).
+// Dark lines where the depth bends (silhouettes, creases) and, close to the camera, where the colour jumps, like the
+// ink-and-cel mocks in art/mocks/vibes. Visual only: read once at start (no rebuild needed to tune, a restart is).
+(
+    // The line colour, linear RGB: a dark navy, never black (DIRECTION_LOG 46), and how strongly it covers.
+    colour: (0.010, 0.010, 0.028),
+    strength: 0.92,
+    // Line width in pixels at 1080p (scaled with the resolution).
+    width_px: 1.5,
+    // A depth edge starts at this relative bend and is full at the second (lower: more creases get lines).
+    depth_edge: (0.012, 0.035),
+    // Colour edges: start / full at this colour difference, their strength, and the distances (m) over which they
+    // fade out (full before the first, gone past the second).
+    colour_edge: (0.16, 0.32),
+    colour_strength: 0.55,
+    colour_fade_m: (20.0, 55.0),
+    // All lines fade from the first distance to the second (m), down to `far_strength` (0 = no lines far away).
+    fade_m: (30.0, 140.0),
+    far_strength: 0.3,
+    // The first-person gun and arms (closer than this, m) get thinner lines (a share of `width_px`).
+    viewmodel_m: 1.2,
+    viewmodel_width: 0.7,
+)
