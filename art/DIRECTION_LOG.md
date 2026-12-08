@@ -915,3 +915,16 @@
       later by players; unlimited bases, each one steeper to get; mining a planet's minerals after clearing a site;
       procedurally generated clean-up missions; a building that runs several mind copies at once to bring back random
       parts. Whether the base builder is 3D or a 2D management view is open.
+62. **The base builder's shape (2026-12-08).** The user: "the basebuilding can be like galaxy life with turrets etc but I
+    would also like not build time gate kept but recourse not really a build limit per kinda building some buildings
+    that interact and need to be in a certain range of each other the main building says how big the era is some
+    building have drones moving things around and we should have camps to train troops to defend and the later raid
+    other basses ... or instead of drones we need to place some kind of roads".
+    - Like Galaxy Life, with turrets and other defences. Building is gated by **resources only**: no build timers, and
+      no hard limit per kind of building.
+    - Some buildings work together and must stand **within range** of each other.
+    - The **main building sets the base's area**; upgrading it grows what can be built on.
+    - **Logistics, open:** drones that carry things between buildings, or roads the player places. FLEET.md asks it as a
+      question with a recommendation.
+    - **Troop camps** train troops that defend the base, and later raid other bases (PvE first, PvP later).
+    - Design: `design/systems/FLEET.md` (being written).
