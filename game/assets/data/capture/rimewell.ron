@@ -45,4 +45,23 @@
         (name: "power_plant", eye: (292.0, 296.0, 14.1), look_at: (200.0, 330.0, 16.0), fov: 80,
          note: "the Power Plant and the fuel farm"),
     ],
+    // The show-off fly-through (DIRECTION_LOG 60; art/mocks/maps/rimewell/flythrough.mp4).
+    flythrough: (
+        fov: 72,
+        fog: Scale(2.5),
+        note: "from high over the south down past the radome on its knoll, west over the Power Plant to the crevasse field, east along it to the Stilts and round the derrick, out over the cliff to the frozen icebreaker, along the sea ice, to the skiway's plane and out to a high view of the station",
+        keys: [
+            (eye: (470.0, 40.0, 140.0), look_at: (480.0, 420.0, 10.0), at: 0, note: "high over the south, the station ahead"),
+            (eye: (592.0, 195.0, 62.0), look_at: (585.0, 140.0, 30.0), at: 8, note: "down over the radome on its knoll"),
+            (eye: (340.0, 240.0, 40.0), look_at: (200.0, 330.0, 16.0), at: 15, note: "west over the Met Garden to the Power Plant"),
+            (eye: (240.0, 430.0, 28.0), look_at: (100.0, 470.0, 8.0), at: 21, note: "low over the crevasse field"),
+            (eye: (300.0, 520.0, 24.0), look_at: (390.0, 530.0, 17.0), at: 27, note: "east along the crevasses to the Stilts"),
+            (eye: (430.0, 485.0, 32.0), look_at: (490.0, 430.0, 30.0), at: 33, note: "round the derrick over the drill house"),
+            (eye: (380.0, 640.0, 26.0), look_at: (300.0, 700.0, 8.0), at: 39, note: "out over the cliff to the frozen icebreaker"),
+            (eye: (430.0, 690.0, 7.0), look_at: (620.0, 705.0, 2.0), at: 45, note: "low east along the sea ice and Lead A"),
+            (eye: (610.0, 700.0, 30.0), look_at: (760.0, 580.0, 15.0), at: 50, note: "rising over the sea ice toward the cliff"),
+            (eye: (760.0, 560.0, 32.0), look_at: (831.0, 515.0, 14.0), at: 55, note: "up the cliff to the skiway and the ski plane"),
+            (eye: (950.0, 760.0, 170.0), look_at: (480.0, 420.0, 10.0), at: 64, note: "a high view back over the station"),
+        ],
+    ),
 )

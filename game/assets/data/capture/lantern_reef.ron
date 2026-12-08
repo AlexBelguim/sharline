@@ -238,4 +238,26 @@
             note: "the N spoke: crates for cover, the Archive's south door",
         ),
     ],
+    // The show-off fly-through (DIRECTION_LOG 60; art/mocks/maps/lantern_reef/flythrough.mp4). The camera stays in the
+    // sea and looks into the glass; the sea's surface is hidden so the opening and the end can see the whole reef.
+    flythrough: (
+        tick: 42240,
+        fov: 72,
+        states: { "sea": "off" },
+        fog: Scale(3.0),
+        note: "from above the reef down to the south sand and the Wet Dock, along the Pipe Gallery, over the Commons' glass, round the Greenhouse to the Archive, east past the Bubbles to the wreck Kittiwake and out to a high view of the city",
+        keys: [
+            (eye: (250.0, -40.0, 90.0), look_at: (300.0, 200.0, 5.0), at: 0, note: "high over the south, the city ahead"),
+            (eye: (240.0, 18.0, 9.0), look_at: (330.0, 40.0, 8.0), at: 7, note: "down to the south sand along the Wet Dock"),
+            (eye: (365.0, 40.0, 9.0), look_at: (390.0, 90.0, 6.0), at: 13, note: "along the Pipe Gallery's tube"),
+            (eye: (420.0, 140.0, 25.0), look_at: (330.0, 230.0, 10.0), at: 19, note: "turning north-west to the Commons"),
+            (eye: (365.0, 195.0, 32.0), look_at: (300.0, 245.0, 8.0), at: 25, note: "over the Commons' glass, the park and the Glass Lift"),
+            (eye: (240.0, 200.0, 32.0), look_at: (300.0, 245.0, 8.0), at: 30, note: "round the Commons' south side"),
+            (eye: (220.0, 270.0, 22.0), look_at: (165.0, 305.0, 8.0), at: 36, note: "west to the Greenhouse"),
+            (eye: (240.0, 370.0, 20.0), look_at: (300.0, 400.0, 10.0), at: 42, note: "round to the Archive"),
+            (eye: (400.0, 360.0, 16.0), look_at: (470.0, 320.0, 5.0), at: 48, note: "east past the Bubbles"),
+            (eye: (480.0, 215.0, 22.0), look_at: (545.0, 250.0, 2.0), at: 54, note: "the wreck Kittiwake on the east sand"),
+            (eye: (600.0, 520.0, 100.0), look_at: (300.0, 240.0, 5.0), at: 62, note: "a high view back over the city"),
+        ],
+    ),
 )

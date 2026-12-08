@@ -158,4 +158,27 @@
             note: "the Furrow and the cover on its flat sides, from straight above",
         ),
     ],
+    // The show-off fly-through (DIRECTION_LOG 60; art/mocks/maps/hullfall/flythrough.mp4). It starts 11 s before the
+    // first settle (420 s), so the Bow tips while the camera is on it.
+    flythrough: (
+        tick: 49080,
+        fov: 72,
+        fog: Scale(3.0),
+        note: "from high over the gorge down to the Bow as it settles, along the Furrow and over the open holds, round the Lantern's crater, up the Ember Field to the Tail, and out to a high view back down the scar",
+        keys: [
+            (eye: (150.0, 80.0, 160.0), look_at: (520.0, 420.0, 0.0), at: 0, note: "high over the south-west, the whole scar ahead"),
+            (eye: (250.0, 230.0, 80.0), look_at: (370.0, 300.0, 5.0), at: 7, note: "down over the gorge toward the Bow"),
+            (eye: (300.0, 360.0, 36.0), look_at: (372.0, 302.0, 2.0), at: 14, note: "the Bow from the north-west as it settles"),
+            (eye: (395.0, 385.0, 34.0), look_at: (480.0, 390.0, 0.0), at: 19, note: "over the trees north of the Bow's stern"),
+            (eye: (460.0, 364.0, 16.0), look_at: (560.0, 431.0, 0.0), at: 23, note: "into the Furrow, the derrick and Hold Fore ahead"),
+            (eye: (505.0, 393.0, 30.0), look_at: (590.0, 450.0, 0.0), at: 27, note: "over Hold Fore's broken end"),
+            (eye: (600.0, 440.0, 34.0), look_at: (640.0, 470.0, -2.0), at: 31, note: "over the Spine Gap, down into Hold Aft's open bays"),
+            (eye: (590.0, 375.0, 40.0), look_at: (613.0, 322.0, -4.0), at: 36, note: "round to the Lantern in its glass crater"),
+            (eye: (660.0, 335.0, 30.0), look_at: (613.0, 322.0, -2.0), at: 41, note: "past the Lantern's east side"),
+            (eye: (690.0, 430.0, 44.0), look_at: (720.0, 540.0, 0.0), at: 46, note: "back over the trees to the scar"),
+            (eye: (679.3, 511.4, 10.0), look_at: (816.0, 603.0, 14.0), at: 51, note: "low up the Ember Field to the Tail"),
+            (eye: (755.0, 530.0, 68.0), look_at: (840.0, 630.0, 20.0), at: 57, note: "up past the Tail's flank and roof"),
+            (eye: (960.0, 760.0, 170.0), look_at: (560.0, 420.0, 0.0), at: 66, note: "a high view back down the whole scar"),
+        ],
+    ),
 )

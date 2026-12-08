@@ -165,4 +165,26 @@
         (name: "top", ortho: 1600, look_at: (500.0, 440.0, 0.0), tick: 64800,
          note: "the playable area (1000 x 880 m) from straight above, north up, no perspective or fog"),
     ],
+    // The show-off fly-through (DIRECTION_LOG 60; art/mocks/maps/plumb_line/flythrough.mp4). It starts 30 s before the
+    // climber's first departure (600 s): the car leaves the anchor while the camera comes up the Processional.
+    flythrough: (
+        tick: 68400,
+        fov: 72,
+        fog: Scale(3.0),
+        note: "from high over the south down into Spindle's street, up over the Rim and along the Processional to the anchor as the climber leaves, up the Line after it, over the skybridge and the tower, north-east to the power plant and out to a high view with the Line",
+        keys: [
+            (eye: (450.0, 20.0, 180.0), look_at: (500.0, 470.0, 80.0), at: 0, note: "high over the south, the anchor and the Line ahead"),
+            (eye: (200.0, 120.0, 15.0), look_at: (260.0, 160.0, -10.0), at: 7, note: "down onto Spindle on its lower terrace"),
+            (eye: (235.0, 159.0, -5.0), look_at: (320.0, 159.0, -8.0), at: 12, note: "east along Spindle's main street"),
+            (eye: (292.0, 159.0, 2.0), look_at: (380.0, 200.0, 10.0), at: 16, note: "up out of the street"),
+            (eye: (360.0, 205.0, 26.0), look_at: (500.0, 330.0, 8.0), at: 21, note: "up over the Rim toward the Processional"),
+            (eye: (500.0, 300.0, 8.0), look_at: (500.0, 460.0, 22.0), at: 25, note: "up the Processional to the anchor"),
+            (eye: (470.0, 415.0, 25.0), look_at: (500.0, 470.0, 50.0), at: 30, note: "the platform as the climber leaves"),
+            (eye: (425.0, 425.0, 48.0), look_at: (500.0, 470.0, 45.0), at: 36, note: "rising with the car up the Line"),
+            (eye: (390.0, 470.0, 40.0), look_at: (326.0, 513.0, 28.0), at: 42, note: "over the skybridge to the tower's ops deck"),
+            (eye: (520.0, 640.0, 40.0), look_at: (780.0, 712.0, 10.0), at: 48, note: "north-east over the Tension Hall to the power plant"),
+            (eye: (700.0, 700.0, 30.0), look_at: (800.0, 720.0, 15.0), at: 54, note: "past the power plant and the Lamp House"),
+            (eye: (900.0, 850.0, 220.0), look_at: (500.0, 470.0, 80.0), at: 63, note: "a high view back over the whole site, the Line rising"),
+        ],
+    ),
 )
