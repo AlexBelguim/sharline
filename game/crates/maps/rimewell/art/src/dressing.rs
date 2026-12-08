@@ -16,8 +16,8 @@ use super::{Tone, paint_for};
 use crate::harbour::Paint;
 use crate::harbour::mesh::{ArtMesh, hash01};
 use bevy::math::{Vec2, Vec3};
-use vetf_sim::level::Level;
 use vetf_map_rimewell::{ground as g, ice};
+use vetf_sim::level::Level;
 use vetf_sim::movement::collision::Heightfield;
 
 /// The most a low piece rises over the ground round it (m): below a crouching player's knee.

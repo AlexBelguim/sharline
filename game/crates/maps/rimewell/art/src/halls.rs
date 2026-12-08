@@ -8,8 +8,8 @@
 use crate::harbour::Paint;
 use crate::harbour::mesh::{ArtMesh, hash01};
 use bevy::math::{Vec2, Vec3};
-use vetf_sim::level::Level;
 use vetf_map_rimewell::layout::{self, ArtOpening, Bldg};
+use vetf_sim::level::Level;
 
 /// One hall: its building, its inside (x0, y0, x1, y1), its floor and the trusses' underside, its dado's paint.
 struct Hall {

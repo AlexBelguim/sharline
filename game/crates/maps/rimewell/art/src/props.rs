@@ -358,11 +358,11 @@ pub fn drum(m: &mut ArtMesh, a: Vec3, b: Vec3, paint: Paint) {
     m.cuboid(
         Paint::WoodDark,
         Vec3::new(c.x - half, c.y - half, ground - 0.1),
-        Vec3::new(c.x + half, c.y + half, ground + 0.06),
+        Vec3::new(c.x + half, c.y + half, ground + 0.045),
     );
     m.cuboid(
         Paint::Wood,
-        Vec3::new(c.x - half, c.y - half, ground + 0.06),
+        Vec3::new(c.x - half, c.y - half, ground + 0.045),
         Vec3::new(c.x + half, c.y + half, ground + 0.12),
     );
     let z0 = ground + 0.12;

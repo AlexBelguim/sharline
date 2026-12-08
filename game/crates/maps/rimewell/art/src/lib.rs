@@ -25,7 +25,6 @@ pub mod station;
 pub mod surface;
 pub mod wreck;
 
-use vetf_art::AppState;
 use crate::capture::states::{CaptureStatesAppExt, MapState, MapStates, StateKey};
 use crate::config::CurrentLevel;
 use crate::harbour::mesh::ArtMesh;
@@ -34,6 +33,7 @@ use bevy::light::NotShadowCaster;
 use bevy::pbr::ExtendedMaterial;
 use bevy::prelude::*;
 use std::collections::HashMap;
+use vetf_art::AppState;
 
 pub use vetf_map_rimewell::MAP_ID;
 
@@ -351,11 +351,15 @@ mod tests {
         bad.extend(all.fighting_faces(1000));
         bad.sort();
         bad.dedup();
+        // one example of each pair of paints
+        let mut seen = std::collections::HashSet::new();
+        let examples: Vec<String> =
+            bad.iter().filter(|b| seen.insert(b.split(" at ").next().unwrap_or("").to_string())).cloned().collect();
         assert!(
             bad.is_empty(),
             "{} fights, e.g.:\n{}",
             bad.len(),
-            bad.iter().take(12).cloned().collect::<Vec<_>>().join("\n")
+            examples.iter().take(30).cloned().collect::<Vec<_>>().join("\n")
         );
     }
 

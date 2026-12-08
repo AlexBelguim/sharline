@@ -13,10 +13,10 @@ use super::paint_for;
 use crate::harbour::Paint;
 use crate::harbour::mesh::{ArtMesh, hash01};
 use bevy::math::{Vec2, Vec3};
-use vetf_sim::level::Level;
 use vetf_map_rimewell::data::Data;
 use vetf_map_rimewell::layout;
 use vetf_map_rimewell::{ground as g, ice};
+use vetf_sim::level::Level;
 
 /// Smooth value noise in -1..1, `scale` metres to a lattice step.
 pub fn noise(x: f32, y: f32, scale: f32, salt: u32) -> f32 {
@@ -363,7 +363,8 @@ fn blue_ice(d: &mut Dressing, gr: &Ground, road: &[Vec2]) {
         };
         let bx = (cx - rx - 4.0, cy - ry - 4.0, cx + rx + 4.0, cy + ry + 4.0);
         let off_road = |c: Vec2| dist(road, c) > road_half(c) + 0.5 && g::surface(c.x, c.y, 0.0) != g::Surface::Throat;
-        fill(&mut d.decals, gr, Paint::BlueIce, bx, LIFT, &sd, &off_road);
+        // (a few millimetres under the road's bed, where the two meet)
+        fill(&mut d.decals, gr, Paint::BlueIce, bx, LIFT - 0.004, &sd, &off_road);
         // the rim: snow scoured into a pale lip round it
         let rim = move |x: f32, y: f32| {
             let s = sd(x, y);

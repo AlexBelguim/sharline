@@ -15,9 +15,9 @@ use crate::harbour::kit::Local;
 use crate::harbour::mesh::{ArtMesh, design_box, hash01};
 use bevy::math::{Vec2, Vec3};
 use std::collections::HashMap;
-use vetf_sim::level::Level;
 use vetf_map_rimewell::ground as g;
 use vetf_map_rimewell::layout::{self, ArtOpening, Bldg, OpeningKind, RimeArt, Role};
+use vetf_sim::level::Level;
 
 /// What the kit knows about the buildings: their roofs' and floors' boxes (design frame) and each building's wall
 /// base and eaves.
@@ -172,7 +172,8 @@ fn style(bl: Bldg) -> Style {
 pub fn wall(ctx: &Ctx, m: &mut ArtMesh, bl: Bldg, a: Vec3, b: Vec3) {
     let st = style(bl);
     let Some(out) = ctx.outward(bl, a, b) else {
-        m.cuboid(st.body, a, b);
+        // a partition: its top a hair under the piece's (a roof running over it never shares its plane)
+        m.cuboid(st.body, a, Vec3::new(b.x, b.y, b.z - 0.004));
         return;
     };
     let along_x = out.y.abs() > 0.5;
@@ -200,7 +201,8 @@ pub fn wall(ctx: &Ctx, m: &mut ArtMesh, bl: Bldg, a: Vec3, b: Vec3) {
         && a.z < pt
     {
         let (t0, t1) = proud(0.03);
-        l.cuboid(m, p, 0.0, t0, a.z, len, t1, b.z.min(pt));
+        // its foot a hair over the floor (a partition's foot stands in the same plane)
+        l.cuboid(m, p, 0.0, t0, a.z + 0.002, len, t1, b.z.min(pt));
     }
     if let (Some((p, _)), Some(bz)) = (st.band, band_low)
         && b.z > bz
@@ -209,10 +211,11 @@ pub fn wall(ctx: &Ctx, m: &mut ArtMesh, bl: Bldg, a: Vec3, b: Vec3) {
         l.cuboid(m, p, 0.0, t0, bz.max(a.z), len, t1, b.z);
     }
     if let Some((rp, pitch, w, pr)) = st.rib {
-        let (r0, r1) = (core0, core1);
+        let (r0, r1) = (core0 + 0.003, core1);
         if r1 - r0 > 0.3 && len > w + 0.1 {
             let n = (len / pitch).floor().max(1.0) as usize;
-            let (t0, t1) = face(0.0, pr);
+            // (a hair off the face: their backs never share a plane with a stair or a deck against the wall)
+            let (t0, t1) = face(0.002, pr);
             for i in 0..n {
                 let s = len * (i as f32 + 0.5) / n as f32;
                 l.cuboid(m, rp, s - w / 2.0, t0, r0, s + w / 2.0, t1, r1);
@@ -294,7 +297,7 @@ pub fn opening(ctx: &Ctx, m: &mut ArtMesh, o: &ArtOpening) {
             }
             if z1 - z0 > 1.6 {
                 let zt = z1 - (z1 - z0) * 0.3;
-                l.cuboid(m, fp, lip, tm - 0.04, zt - 0.03, len - lip, tm + 0.04, zt + 0.03);
+                l.cuboid(m, fp, lip - 0.01, tm - 0.04, zt - 0.03, len - lip + 0.01, tm + 0.04, zt + 0.03);
             }
             let pane = len / panes as f32;
             for k in 0..panes {
@@ -386,7 +389,7 @@ pub fn opening(ctx: &Ctx, m: &mut ArtMesh, o: &ArtOpening) {
                     l.cuboid(m, paint, s0, r0, z, s1, r1, z + 0.3);
                 }
             }
-            let (d0, d1) = if out_high { (wid, wid + 0.55) } else { (-0.55, 0.0) };
+            let (d0, d1) = if out_high { (wid + 0.06, wid + 0.55) } else { (-0.55, -0.06) };
             l.cuboid(m, Paint::RollerDoor, -0.2, d0, z1, len + 0.2, d1, z1 + 0.6);
             let (e0, e1) = (d0.min(d1) - 0.01, d0.max(d1) + 0.01);
             l.cuboid(m, Paint::SteelDark, -0.22, e0, z1 + 0.6, len + 0.22, e1, z1 + 0.66);
@@ -441,7 +444,8 @@ fn breach(m: &mut ArtMesh, a: Vec3, b: Vec3) {
 /// A flat roof slab: the roof's paint, a coping round its outer edges (not where another piece of the same roof
 /// carries on), a snow cap inside the coping.
 pub fn flat_roof(ctx: &Ctx, m: &mut ArtMesh, bl: Bldg, paint: Paint, a: Vec3, b: Vec3, coping: Paint) {
-    let cap = 0.12;
+    // (a few millimetres over 0.12: the cap's foot never lies level with a wall top the roof runs over)
+    let cap = 0.123;
     let h = b.z - a.z;
     if h <= cap * 1.2 {
         m.cuboid(paint_for(Tone::SnowCrest), a, b);

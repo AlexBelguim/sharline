@@ -156,17 +156,17 @@ fn fuselage(m: &mut ArtMesh) {
     m.cuboid(
         orange(),
         Vec3::new(DOOR.0 - 0.1, MID_Y - HW - 0.04, IN_FLOOR),
-        Vec3::new(DOOR.0, MID_Y - HW + 0.02, DOOR.2 + 0.1),
+        Vec3::new(DOOR.0, MID_Y - HW - 0.002, DOOR.2 + 0.1),
     );
     m.cuboid(
         orange(),
         Vec3::new(DOOR.1, MID_Y - HW - 0.04, IN_FLOOR),
-        Vec3::new(DOOR.1 + 0.1, MID_Y - HW + 0.02, DOOR.2 + 0.1),
+        Vec3::new(DOOR.1 + 0.1, MID_Y - HW - 0.002, DOOR.2 + 0.1),
     );
     m.cuboid(
         orange(),
         Vec3::new(DOOR.0 - 0.1, MID_Y - HW - 0.04, DOOR.2),
-        Vec3::new(DOOR.1 + 0.1, MID_Y - HW + 0.02, DOOR.2 + 0.1),
+        Vec3::new(DOOR.1 + 0.1, MID_Y - HW - 0.002, DOOR.2 + 0.1),
     );
     m.cuboid(
         silver(),
@@ -280,8 +280,8 @@ fn fuselage(m: &mut ArtMesh) {
         x += 2.2;
     }
     for side in [-1.0f32, 1.0] {
-        let y = MID_Y + side * HW;
-        let y2 = MID_Y + side * (HW + 0.012);
+        let y = MID_Y + side * (HW + 0.004);
+        let y2 = MID_Y + side * (HW + 0.016);
         for (z0, z1) in [(14.9, 15.12), (15.2, 15.26)] {
             for (xa, xb) in [(X0 + 0.2, DOOR.0 - 0.15), (DOOR.1 + 0.15, X1)] {
                 if side > 0.0 && xa > X0 + 1.0 {

@@ -10,10 +10,10 @@ use super::{Tone, paint_for};
 use crate::harbour::Paint;
 use crate::harbour::mesh::{ArtMesh, box_corners, design_box, hash01, to_design};
 use bevy::math::Vec3;
-use vetf_sim::level::Level;
 use vetf_map_rimewell::data::Data;
 use vetf_map_rimewell::ground as g;
 use vetf_map_rimewell::layout::{self, Bldg, Piece, RimeArt, Role};
+use vetf_sim::level::Level;
 use vetf_sim::movement::collision::Look;
 
 /// How thick the snow caps on roofs are (drawn inside the roof's box).
@@ -702,7 +702,7 @@ fn pipe_rack(m: &mut ArtMesh, a: Vec3, b: Vec3) {
             l.cuboid(m, Paint::SteelDark, s - 0.08, t - 0.08, a.z, s + 0.08, t + 0.08, b.z - 0.36);
         }
         l.cuboid(m, Paint::SteelDark, s - 0.07, 0.0, b.z - 0.46, s + 0.07, wid, b.z - 0.36);
-        l.cuboid(m, Paint::SteelDark, s - 0.07, 0.0, a.z + 0.9, s + 0.07, wid, a.z + 1.0);
+        l.cuboid(m, Paint::SteelDark, s - 0.07, 0.0, a.z + 0.6, s + 0.07, wid, a.z + 0.7);
     }
     // the pipes: three on the top beam, two on the lower, painted by what they carry
     let paints = [Paint::Box(6), Paint::Trim, Paint::HullRed, Paint::Steel, Paint::Box(5)];
@@ -710,13 +710,13 @@ fn pipe_rack(m: &mut ArtMesh, a: Vec3, b: Vec3) {
         (wid * 0.22, b.z - 0.36 + 0.18, 0.18),
         (wid * 0.52, b.z - 0.36 + 0.13, 0.13),
         (wid * 0.78, b.z - 0.36 + 0.18, 0.18),
-        (wid * 0.3, a.z + 1.0 + 0.13, 0.13),
-        (wid * 0.7, a.z + 1.0 + 0.13, 0.13),
+        (wid * 0.3, a.z + 0.7 + 0.13, 0.13),
+        (wid * 0.7, a.z + 0.7 + 0.13, 0.13),
     ]
     .into_iter()
     .enumerate()
     {
-        m.prism(paints[k], l.p(0.0, t, z), l.p(len, t, z), r, 8);
+        m.prism(paints[k], l.p(0.02, t, z), l.p(len - 0.02, t, z), r, 8);
     }
 }
 
