@@ -899,3 +899,19 @@
     - **Finish completely:** every "request for the coordinator" in the five maps' BUILD_NOTES gets built (movers,
       switches and doors, extraction, loot, interiors, water in movement, weather and effects, lobby cards, the sky
       dome, the `plumb_line` → `skyfoot` rename).
+61. **Free runs scrap into frame parts; upgrade-gated extracts; the fleet idea (2026-12-08).** The user: "Yes scrap them
+    into frame parts", answering LORE.md's open question and the coordinator's offer of extracts that need a frame upgrade.
+    - **Free runs:** a scrap robot that extracts comes home **in part**: its loot beams up as usual and the robot is broken
+      down into a few **frame parts** for the frame constructor (LORE.md's proposal, now decided).
+    - **Frame upgrades and upgrade-gated extracts:** frame upgrades are built at the frame constructor from frame parts and
+      fitted to a frame. Some extracts need one (a deep seal, a heat shield, a tether clamp, ice spikes, a pry jaw: one per
+      map to start). Rules: every player always has an ordinary way out (an upgrade extract is quicker, safer or closer,
+      never the only one); a carried upgrade is visible on the frame; an upgrade costs a choice (a slot). The extraction
+      system gets a "needs upgrade" condition. Design: `design/systems/FRAME_UPGRADES.md`.
+    - **The fleet (user ideas, not decided; the coordinator's proposals wait for the user):** the ship folds space around
+      and inside itself (the lore's FTL, and an inside bigger than the outside: upgrades add rooms without changing the
+      clean, monolithic outside); several linked ships or bases as a small base builder; when the player is away a base
+      lands on a planet (or, with an upgrade, stays in space later on) and can be raided there by humanoids or robots,
+      later by players; unlimited bases, each one steeper to get; mining a planet's minerals after clearing a site;
+      procedurally generated clean-up missions; a building that runs several mind copies at once to bring back random
+      parts. Whether the base builder is 3D or a 2D management view is open.
