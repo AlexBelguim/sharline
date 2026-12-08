@@ -52,9 +52,9 @@
         note: "from high over the south down past the radome on its knoll, west over the Power Plant to the crevasse field, east along it to the Stilts and round the derrick, out over the cliff to the frozen icebreaker, along the sea ice, to the skiway's plane and out to a high view of the station",
         keys: [
             (eye: (470.0, 40.0, 140.0), look_at: (480.0, 420.0, 10.0), at: 0, note: "high over the south, the station ahead"),
-            (eye: (592.0, 195.0, 62.0), look_at: (585.0, 140.0, 30.0), at: 8, note: "down over the radome on its knoll"),
+            (eye: (650.0, 220.0, 60.0), look_at: (585.0, 140.0, 34.0), at: 8, note: "down over the radome on its knoll"),
             (eye: (340.0, 240.0, 40.0), look_at: (200.0, 330.0, 16.0), at: 15, note: "west over the Met Garden to the Power Plant"),
-            (eye: (240.0, 430.0, 28.0), look_at: (100.0, 470.0, 8.0), at: 21, note: "low over the crevasse field"),
+            (eye: (285.0, 440.0, 30.0), look_at: (100.0, 470.0, 8.0), at: 21, note: "low over the crevasse field"),
             (eye: (300.0, 520.0, 24.0), look_at: (390.0, 530.0, 17.0), at: 27, note: "east along the crevasses to the Stilts"),
             (eye: (430.0, 485.0, 32.0), look_at: (490.0, 430.0, 30.0), at: 33, note: "round the derrick over the drill house"),
             (eye: (380.0, 640.0, 26.0), look_at: (300.0, 700.0, 8.0), at: 39, note: "out over the cliff to the frozen icebreaker"),
