@@ -92,6 +92,16 @@ impl HostPickups {
             .id();
         self.entities.insert(item.id, e);
     }
+
+    /// Lay key `k` (a `loot.ron` key's index) at `pos` (the raid's key items: `crate::raid`).
+    pub(crate) fn lay_key(&mut self, commands: &mut Commands, k: u8, pos: Vec3, yaw: f32) {
+        self.lay(commands, PickupKind::Key(k), pos, yaw);
+    }
+
+    /// How many times the pick-ups were laid out afresh (a new map or phase).
+    pub(crate) fn generation(&self) -> u64 {
+        self.raids
+    }
 }
 
 /// The raid's keys on the extraction map: where the level's loot spots' containers hold one (`loot.ron`), each laid

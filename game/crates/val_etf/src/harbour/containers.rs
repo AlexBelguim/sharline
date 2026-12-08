@@ -43,17 +43,17 @@ pub enum Group {
 }
 
 impl Group {
-    /// The maps a map's own set is for (empty: every map).
+    /// The maps a map's own set is for (empty: every map): the design's name and the code-built map's id.
     pub fn maps(self) -> &'static [&'static str] {
         match self {
             Group::General => &[],
             Group::Port => &["harbour_yard", "harbour_front"],
-            Group::Canyon => &["canyon_reactor"],
-            Group::Tether => &["tether_base"],
-            Group::Wreck => &["colony_wreck"],
-            Group::Ice => &["ice_station"],
-            Group::Cruise => &["cruise_liner"],
-            Group::Deep => &["deep_city"],
+            Group::Canyon => &["canyon_reactor", "hollow_sun"],
+            Group::Tether => &["tether_base", "plumb_line"],
+            Group::Wreck => &["colony_wreck", "hullfall"],
+            Group::Ice => &["ice_station", "rimewell"],
+            Group::Cruise => &["cruise_liner", "opaline"],
+            Group::Deep => &["deep_city", "lantern_reef"],
         }
     }
 }
@@ -2868,6 +2868,27 @@ mod tests {
         for g in [Group::Port, Group::Canyon, Group::Tether, Group::Wreck, Group::Ice, Group::Cruise, Group::Deep] {
             assert_eq!(count(g), 3, "{g:?}");
             assert!(!g.maps().is_empty());
+        }
+        // each code-built map is named with its set (the loot roll picks the map's own containers by it)
+        for (g, id) in [
+            (Group::Canyon, "hollow_sun"),
+            (Group::Tether, "plumb_line"),
+            (Group::Wreck, "hullfall"),
+            (Group::Ice, "rimewell"),
+            (Group::Cruise, "opaline"),
+            (Group::Deep, "lantern_reef"),
+        ] {
+            assert!(g.maps().contains(&id), "{g:?}: {id}");
+        }
+    }
+
+    /// SKYFOOT's floor tests stand its containers on the floor with the sizes it keeps (the sim cannot see this
+    /// catalogue): they are this catalogue's.
+    #[test]
+    fn skyfoot_container_sizes_match_the_catalogue() {
+        for (id, size) in vetf_sim::maps::new_maps::plumb_line::features::CONTAINER_SIZES {
+            let c = by_id(id).unwrap_or_else(|| panic!("{id} is in the catalogue"));
+            assert_eq!(c.size, size, "{id}");
         }
     }
 

@@ -149,6 +149,8 @@ pub(super) struct Inputs<'w, 's> {
     data: Res<'w, Data>,
     level: Option<Res<'w, CurrentLevel>>,
     extraction: Option<Res<'w, CurrentExtraction>>,
+    /// An extraction raid on a code-built map (`crate::raid`): its extracts, and the extraction's rules.
+    raid: Option<Res<'w, crate::raid::RaidView>>,
     control: Option<Res<'w, LocalControl>>,
     objectives: Res<'w, MinimapObjectives>,
     matches: Query<'w, 's, &'static MatchState>,
@@ -180,13 +182,15 @@ pub(super) fn track_pings(
     matches: Query<&MatchState>,
     me: Query<(&PlayerId, &PlayerInfo, &PlayerMove), With<Controlled>>,
     players: Query<(&PlayerId, &PlayerInfo)>,
+    raid: Option<Res<crate::raid::RaidView>>,
 ) {
     let shots = std::mem::take(&mut feedback.gunfire);
     let (Some(m), Some(level)) = (matches.iter().next(), level) else {
         state.pings.clear();
         return;
     };
-    let rules = *data.rules.minimap.get(Profile::of(m.mode, &level.name));
+    let raid = raid.is_some_and(|r| r.active);
+    let rules = *data.rules.minimap.get(raid_profile(m.mode, &level.name, raid));
     if let Some((my_id, my_info, my_move)) = me.iter().next() {
         for shot in shots {
             let theirs = players.iter().find(|(id, _)| id.0 == shot.shooter).and_then(|(_, i)| i.team);
@@ -199,6 +203,11 @@ pub(super) fn track_pings(
     state.pings.tick(time.delta_secs(), rules.ping_s);
 }
 
+/// The minimap's profile: an extraction raid on a code-built map (`crate::raid`) plays by the extraction's rules.
+fn raid_profile(mode: vetf_net::MatchMode, map: &str, raid: bool) -> Profile {
+    if raid { Profile::Extraction } else { Profile::of(mode, map) }
+}
+
 /// The match as the markers need it.
 pub(super) fn build_snapshot(
     inputs: &Inputs,
@@ -206,7 +215,8 @@ pub(super) fn build_snapshot(
 ) -> Option<(Profile, ProfileRules, Snapshot, Vec<ExtractInfo>, String)> {
     let level = inputs.level.as_ref()?;
     let m = inputs.matches.iter().next()?;
-    let profile = Profile::of(m.mode, &level.name);
+    let raid = inputs.raid.as_deref().filter(|r| r.active);
+    let profile = raid_profile(m.mode, &level.name, raid.is_some());
     let rules = *inputs.data.rules.minimap.get(profile);
     let yaw = inputs.control.as_ref().map(|c| c.yaw);
     let me = match inputs.me.iter().next() {
@@ -232,7 +242,21 @@ pub(super) fn build_snapshot(
         .collect();
     let mut extracts = Vec::new();
     let mut info = Vec::new();
-    if let Some(x) = inputs.extraction.as_ref().filter(|_| vetf_sim::maps::extraction::is_extraction(&level.name)) {
+    if let Some(r) = raid {
+        for x in &r.marks {
+            extracts.push(ExtractMark { name: x.name.clone(), at: x.at, open: x.open });
+            info.push(ExtractInfo {
+                name: x.name.to_uppercase(),
+                kind: x.kind.clone(),
+                condition: x.condition.clone(),
+                open: x.open,
+                distance_m: me.map(|me| Vec2::new(me.pos.x - x.at.x, me.pos.z - x.at.z).length()),
+            });
+        }
+        info.sort_by(|a, b| a.distance_m.unwrap_or(0.0).total_cmp(&b.distance_m.unwrap_or(0.0)));
+    } else if let Some(x) =
+        inputs.extraction.as_ref().filter(|_| vetf_sim::maps::extraction::is_extraction(&level.name))
+    {
         let p = &x.0.placements;
         for e in p.extracts.iter().filter(|e| e.mode == "all" || e.mode == "extraction") {
             let b = vetf_sim::build_mode::collision::design_to_bevy(e.position, p.origin);

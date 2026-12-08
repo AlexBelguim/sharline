@@ -50,6 +50,7 @@ mod net;
 mod new_names;
 mod perf_probe;
 mod radial;
+mod raid;
 mod range;
 mod render;
 mod royale;
@@ -219,6 +220,8 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     app.add_plugins(royale::RoyalePlugin);
     // FRONTLINE (DIRECTION_LOG 50): the tug of war over posts, its HUD.
     app.add_plugins(frontline::FrontlinePlugin);
+    // Extraction raids on the code-built maps (DIRECTION_LOG 58-61): spawns, extracts, switches, key items.
+    app.add_plugins(raid::RaidPlugin);
     // The HUD's newer pieces (ink and cel): the compass, the objective tracker, the countdown slab, the world pins.
     app.add_plugins(hud_pieces::HudPiecesPlugin);
     // Smoke grenades and molotovs: each client's view of them (the host's side runs in the server's chain).

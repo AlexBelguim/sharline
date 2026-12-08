@@ -35,7 +35,8 @@ impl Plugin for HostLootPlugin {
             .add_systems(Update, receive_requests.run_if(is_hosting))
             .add_systems(
                 FixedUpdate,
-                (lay_out, run_players, sync_gear, relevance)
+                // (the containers on movers move before F reaches for them: `crate::raid`)
+                (lay_out, crate::raid::carry_containers, run_players, sync_gear, relevance)
                     .chain()
                     .after(crate::throwables::host_step)
                     .before(crate::interact::host_interact)
@@ -131,6 +132,11 @@ pub struct HostLoot {
     /// The match has no magazines ([`LootRules::loose`]): the looted guns' fill (and the data to loosen loot with).
     /// Loot laid or rolled then has none.
     no_mags: Option<((f32, f32), std::sync::Arc<GameData>)>,
+    /// The loot spot each laid container (or cabinet) came from, by container id: the raid moves the ones on movers
+    /// (`crate::raid`, `vetf_sim::raid::riders`).
+    pub spot_of: HashMap<u32, String>,
+    /// Containers F may not open now (a mover's pods before the car leaves: `crate::raid`).
+    pub locked: std::collections::HashSet<u32>,
 }
 
 /// What a player's F reaches: loot, or a cabinet's part (cabinet id, part).
@@ -284,11 +290,36 @@ impl HostLoot {
         items
     }
 
+    /// How many times the level's loot was laid out: a new layout has new containers.
+    pub fn generation(&self) -> u64 {
+        self.raids
+    }
+
+    /// Move container `cid` (and a cabinet's further compartments) to `pos`, where everyone sees it.
+    pub fn move_container(&mut self, cid: u32, pos: Vec3, shown: &mut Query<&mut WorldContainer>) {
+        let Some(c) = self.containers.iter_mut().find(|c| c.id == cid) else { return };
+        if c.pos == pos {
+            return;
+        }
+        c.pos = pos;
+        let spaces = c.spaces.clone();
+        for s in self.containers.iter_mut().filter(|c| spaces.contains(&c.id)) {
+            s.pos = pos;
+        }
+        if let Some(e) = self.entities.get(&Thing::Container(cid))
+            && let Ok(mut w) = shown.get_mut(*e)
+        {
+            w.pos = pos;
+        }
+    }
+
     fn clear(&mut self, commands: &mut Commands) {
         for e in self.entities.values() {
             commands.entity(*e).try_despawn();
         }
         self.entities.clear();
+        self.spot_of.clear();
+        self.locked.clear();
         self.containers.clear();
         self.loose.clear();
         self.seen_by.clear();
@@ -355,7 +386,10 @@ fn level_spots(level: &str, extraction: Option<&crate::extraction::CurrentExtrac
         });
     }
     let p = super::spawn_file::load(level)?;
-    Some(LevelSpots { spots: p.loot_spots, groups: p.loot_groups, origin: p.origin, props: Vec::new() })
+    // (with the spots the map's movers carry: SKYFOOT's climber pods)
+    let mut spots = p.loot_spots;
+    spots.extend(vetf_sim::raid::riders::extra_spots(level));
+    Some(LevelSpots { spots, groups: p.loot_groups, origin: p.origin, props: Vec::new() })
 }
 
 /// A point dropped onto the floor (or whatever is under it).
@@ -457,11 +491,13 @@ fn lay_spots(
                 match prop.as_deref().and_then(super::cabinet::art) {
                     Some(art) => {
                         let empty = spot.part_empty_chance.map_or(data.boxes.cabinets.part_empty_chance, |e| e as f32);
-                        loot.add_cabinet(commands, data, art, c, source, &spot.id, empty);
+                        let cid = loot.add_cabinet(commands, data, art, c, source, &spot.id, empty);
+                        loot.spot_of.insert(cid, spot.id.clone());
                     }
                     None => {
                         c.pending = Some((source, spot.id.clone()));
-                        loot.add_container(commands, c);
+                        let cid = loot.add_container(commands, c);
+                        loot.spot_of.insert(cid, spot.id.clone());
                     }
                 }
             }
@@ -590,6 +626,7 @@ fn run_players(
     mut claims: ResMut<LootClaims>,
     mut loot: ResMut<HostLoot>,
     mut commands: Commands,
+    raid_out: Option<Res<crate::raid::RaidOut>>,
 ) {
     claims.0.clear();
     let Some(level) = level.filter(|_| rules.enabled) else {
@@ -633,11 +670,12 @@ fn run_players(
                 loot.carriers.insert(id.0, Carrier::new(inv, entity, dead));
             }
             Some(c) if dead && !c.dead => {
-                // The wreck: everything but the link pocket stays where they fell.
+                // The wreck: everything but the link pocket stays where they fell. (A player who extracted took
+                // their kit out: no wreck.)
                 c.dead = true;
                 c.open = None;
                 let items = c.inv.strip(&data.inventory, &mut loot.uids);
-                if rules.wrecks && !items.is_empty() {
+                if rules.wrecks && !items.is_empty() && !raid_out.as_ref().is_some_and(|o| o.0.contains(&id.0)) {
                     let grid = pack((data.inventory.wreck_cols, 1), items, data);
                     let name = format!("WRECK · {}", info.name.to_uppercase());
                     let at = on_floor(&level, mv.0.pos + Vec3::Y * 0.3);
@@ -666,12 +704,16 @@ fn run_players(
     // F: the nearest of the loot and the doors and pick-ups wins.
     let item_pts: Vec<(u32, Vec3)> = loot.loose.iter().map(|l| (l.id, l.pos)).collect();
     // (a cabinet's parts are aimed at one by one; its further compartments are not in the world)
-    let cont_pts: Vec<(u32, Vec3)> =
-        loot.containers.iter().filter(|c| c.parts.is_empty() && c.part_of.is_none()).map(|c| (c.id, c.pos)).collect();
+    let cont_pts: Vec<(u32, Vec3)> = loot
+        .containers
+        .iter()
+        .filter(|c| c.parts.is_empty() && c.part_of.is_none() && !loot.locked.contains(&c.id))
+        .map(|c| (c.id, c.pos))
+        .collect();
     let cabinets: Vec<(u32, String, Vec3, f32, u32)> = loot
         .containers
         .iter()
-        .filter(|c| is_cabinet(c))
+        .filter(|c| is_cabinet(c) && !loot.locked.contains(&c.id))
         .filter_map(|c| Some((c.id, c.prop.clone()?, c.pos, c.yaw, c.open_parts)))
         .collect();
     let cabinet_reach = data.interact.reach_m + vetf_sim::inventory::world::CONTAINER_REACH_EXTRA_M;
