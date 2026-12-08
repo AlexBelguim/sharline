@@ -13,6 +13,7 @@ pub mod frontline;
 pub mod join_code;
 pub mod machines;
 pub mod protocol;
+pub mod raid;
 pub mod recap;
 pub mod royale;
 
