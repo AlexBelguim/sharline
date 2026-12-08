@@ -55,8 +55,8 @@ pub const WATER_Z: f32 = -2.5;
 /// The cradle's centre: the climber docks here and the Line rises from it (MAP.md 6.1).
 pub const CRADLE: (f32, f32) = (500.0, 470.0);
 /// The skirt (a ring building 0..8 round the core), the core under the platform, their levels.
-pub(crate) const SKIRT: Rect = Rect::new(440.0, 410.0, 560.0, 530.0);
-pub(crate) const CORE: Rect = Rect::new(460.0, 430.0, 540.0, 510.0);
+pub const SKIRT: Rect = Rect::new(440.0, 410.0, 560.0, 530.0);
+pub const CORE: Rect = Rect::new(460.0, 430.0, 540.0, 510.0);
 pub const TERRACE_Z: f32 = 8.0;
 pub const PLATFORM_Z: f32 = 12.0;
 const SKIRT_T: f32 = 1.0;
@@ -85,21 +85,21 @@ pub const GALLERY_HOLE: f32 = 8.5;
 /// The gallery's leap gaps in its inner rail (west and east, MAP.md 7.3 J2).
 const LEAP_GAP: f32 = 1.5;
 /// The stairs from the platform up to the gallery (sloped steel slabs).
-pub(crate) const GALLERY_STAIRS: [(Rect, Dir); 2] =
+pub const GALLERY_STAIRS: [(Rect, Dir); 2] =
     [(Rect::new(466.0, 478.0, 485.0, 481.0), Dir::East), (Rect::new(515.0, 459.0, 534.0, 462.0), Dir::West)];
 /// The winch drums on the terrace's corners (octagons, Ø 8 m, 6 m tall: the platform sentries stand on them).
 pub const DRUMS: [(f32, f32); 4] = [(450.0, 420.0), (550.0, 420.0), (550.0, 520.0), (450.0, 520.0)];
 pub const DRUM_R: f32 = 4.0;
 pub const DRUM_TOP: f32 = 14.0;
 /// The ramps from the ground up to the terrace: (landing, ramp, the way the ramp rises).
-pub(crate) const SKIRT_RAMPS: [(Rect, Rect, Dir); 4] = [
+pub const SKIRT_RAMPS: [(Rect, Rect, Dir); 4] = [
     (Rect::new(510.0, 530.5, 516.0, 536.5), Rect::new(516.0, 530.5, 540.0, 536.5), Dir::West),
     (Rect::new(470.0, 403.5, 476.0, 409.5), Rect::new(446.0, 403.5, 470.0, 409.5), Dir::East),
     (Rect::new(560.5, 476.0, 566.5, 482.0), Rect::new(560.5, 482.0, 566.5, 506.0), Dir::South),
     (Rect::new(433.5, 458.0, 439.5, 464.0), Rect::new(433.5, 434.0, 439.5, 458.0), Dir::North),
 ];
 /// The stairs from the terrace up to the platform (solid wedges against the core).
-pub(crate) const TERRACE_STAIRS: [(Rect, Dir); 4] = [
+pub const TERRACE_STAIRS: [(Rect, Dir); 4] = [
     (Rect::new(516.0, 423.0, 519.0, 430.0), Dir::North),
     (Rect::new(481.0, 510.0, 484.0, 517.0), Dir::South),
     (Rect::new(453.0, 481.0, 460.0, 484.0), Dir::East),
@@ -153,8 +153,8 @@ pub(crate) const BALCONY: Rect = Rect::new(345.2, 504.5, 349.0, 511.5);
 
 // ---------------------------------------------------------------------------------------------- the processional
 /// The Processional from the Visitor Centre to the anchor's south portal (MAP.md 6.9), and the First Splice on it.
-pub(crate) const PROCESSIONAL: Rect = Rect::new(486.0, 290.0, 514.0, 403.5);
-pub(crate) const SPLICE: (Rect, Rect, f32) =
+pub const PROCESSIONAL: Rect = Rect::new(486.0, 290.0, 514.0, 403.5);
+pub const SPLICE: (Rect, Rect, f32) =
     (Rect::new(496.0, 346.0, 504.0, 354.0), Rect::new(498.0, 348.0, 502.0, 352.0), 7.2);
 /// The Visitor Centre (two floors and a walkable roof) and its viewing terrace over the Rim.
 pub(crate) const VISITOR: Rect = Rect::new(490.0, 225.0, 580.0, 290.0);
@@ -234,6 +234,85 @@ pub enum Thing {
     Desk,
     Shelf,
     Counter,
+    /// A massing Spindle block's balcony slab (its railing is scenery), roof units: an air-conditioning unit, a water
+    /// tank on its stand and the stair's head house ([`spindle_extras`]).
+    Balcony,
+    RoofUnit,
+    RoofTank,
+    HeadHouse,
+}
+
+/// A massing Spindle block's facade (the art dresses each kind its own way; [`spindle_extras`] puts its solid parts).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Facade {
+    /// Flats: punched windows with shutters, balconies on the long faces.
+    Flats,
+    /// Shops under flats: a shop front with an awning and a sign on the ground floor.
+    Shops,
+    /// Offices and the school: ribbon windows round every storey.
+    Offices,
+    /// A depot: roller doors on the ground floor, a strip of high windows.
+    Depot,
+}
+
+/// A massing Spindle block's facade, picked from its south-west corner (design metres).
+pub fn spindle_facade(x0: f32, y0: f32, h: f32) -> Facade {
+    let k = ((x0 * 0.37 + y0 * 0.61).sin() * 4375.85).fract().abs();
+    if h < 8.0 {
+        if k < 0.5 { Facade::Depot } else { Facade::Shops }
+    } else if k < 0.4 {
+        Facade::Flats
+    } else if k < 0.72 {
+        Facade::Shops
+    } else {
+        Facade::Offices
+    }
+}
+
+/// A Spindle storey's height (m).
+pub const SPINDLE_STOREY: f32 = 3.5;
+
+/// A massing Spindle block's solid extras: the roof's parapet, its units, and the balconies on its long faces (each
+/// with its role and box, design frame).
+pub fn spindle_extras(x0: f32, y0: f32, x1: f32, y1: f32, h: f32, colour: u8) -> Vec<(Role, [f32; 6])> {
+    let z1 = LOWER_Z + h;
+    let mut v = Vec::new();
+    // the parapet round the roof (0.6 high, 0.25 thick), its corners on the south and north runs
+    let (p, ph) = (0.25, 0.6);
+    let par = Role::Parapet(Style::Spindle(colour));
+    v.push((par, [x0, y0, z1, x1, y0 + p, z1 + ph]));
+    v.push((par, [x0, y1 - p, z1, x1, y1, z1 + ph]));
+    v.push((par, [x0, y0 + p, z1, x0 + p, y1 - p, z1 + ph]));
+    v.push((par, [x1 - p, y0 + p, z1, x1, y1 - p, z1 + ph]));
+    let hash = |s: u32| ((x0 * 12.9898 + y0 * 78.233 + s as f32 * 37.719).sin() * 43758.547).fract().abs();
+    let facade = spindle_facade(x0, y0, h);
+    // the roof's units (clear of the parapet by a metre)
+    let (w, d) = (x1 - x0, y1 - y0);
+    let hx = x0 + 1.5 + hash(1) * (w * 0.35);
+    v.push((Role::Thing(Thing::HeadHouse), [hx, y1 - 1.0 - 3.2, z1, hx + 2.6, y1 - 1.0, z1 + 2.6]));
+    // (an air handler: the art's `hvac` prop, 2.4 x 1.3 x 1.45)
+    let ax = x1 - 1.4 - 2.4 - hash(2) * (w * 0.3);
+    v.push((Role::Thing(Thing::RoofUnit), [ax, y0 + 1.3, z1, ax + 2.4, y0 + 2.6, z1 + 1.45]));
+    if hash(3) < 0.6 {
+        let ax = x0 + 1.4 + hash(4) * (w * 0.25);
+        v.push((Role::Thing(Thing::RoofUnit), [ax, y0 + 1.3, z1, ax + 2.4, y0 + 2.6, z1 + 1.45]));
+    }
+    if matches!(facade, Facade::Flats | Facade::Shops) && h > 8.0 {
+        let tx = x1 - 1.2 - 2.2;
+        v.push((Role::Thing(Thing::RoofTank), [tx, y1 - 1.2 - 2.2 - d * 0.1, z1, tx + 2.2, y1 - 1.2 - d * 0.1, z1 + 3.0]));
+    }
+    // balconies: on the flats' long (south and north) faces, two a storey above the ground floor
+    if facade == Facade::Flats {
+        let storeys = (h / SPINDLE_STOREY).round() as i32;
+        for k in 1..storeys {
+            let z = LOWER_Z + SPINDLE_STOREY * k as f32;
+            for (s0, s1) in [(x0 + 2.0, x0 + 5.4), (x1 - 5.4, x1 - 2.0)] {
+                v.push((Role::Thing(Thing::Balcony), [s0, y0 - 1.1, z - 0.18, s1, y0, z]));
+                v.push((Role::Thing(Thing::Balcony), [s0, y1, z - 0.18, s1, y1 + 1.1, z]));
+            }
+        }
+    }
+    v
 }
 
 /// What a drawn brush is, for the art kit.
@@ -1125,6 +1204,11 @@ pub(crate) fn spindle_blocks() -> Vec<(Rect, f32, u8)> {
     v
 }
 
+/// Whether design (x, y) lies in one of Spindle's blocks (massing or enterable).
+pub fn in_spindle_block(x: f32, y: f32) -> bool {
+    spindle_blocks().iter().any(|(r, _, _)| x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1)
+}
+
 /// The crew camp's cabins (MAP.md 6.10): 6 x 3.3 x 2.9 site cabins in rows.
 pub(crate) fn cabins() -> Vec<Rect> {
     let mut v = vec![];
@@ -1146,7 +1230,7 @@ const CLINIC_STAIR: Rect = Rect::new(324.5, 166.5, 327.5, 177.0);
 /// (3 cm short of the clinic's wall, so its face and the clinic's window glass never share a plane.)
 const CLINIC_LANDING: Rect = Rect::new(324.5, 177.0, 327.97, 180.0);
 /// The Lamp House's outside stair up its south face to the disc (+16, extract X2).
-const LAMP_STAIR: Rect = Rect::new(826.0, 690.0, 829.0, 708.0);
+pub const LAMP_STAIR: Rect = Rect::new(826.0, 690.0, 829.0, 708.0);
 
 /// The furniture that loose loot lies on (`loot.ron`'s `shelf` and `desk` spots): what it is, its footprint, its floor.
 pub(crate) fn furniture() -> Vec<(Thing, Rect, f32)> {
@@ -1200,6 +1284,10 @@ fn rim_and_massing(k: &mut Kit) {
     for (r, h, colour) in spindle_blocks() {
         if massing(&r) {
             k.solid(Role::Block(Style::Spindle(colour)), r, LOWER_Z, LOWER_Z + h, L::Wall);
+            for (role, [a, b, z0, c, d, z1]) in spindle_extras(r.x0, r.y0, r.x1, r.y1, h, colour) {
+                let look = if matches!(role, Role::Parapet(_)) { L::Wall } else { L::Prop };
+                k.solid(role, Rect::new(a, b, c, d), z0, z1, look);
+            }
         }
     }
     for r in cabins() {

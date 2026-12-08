@@ -18,7 +18,12 @@ use vetf_art::{capture, config, harbour, lighting, render};
 pub mod dressing;
 pub mod far;
 pub mod ground;
+pub mod halls;
 pub mod kit;
+pub mod props;
+pub mod station;
+pub mod surface;
+pub mod wreck;
 
 use vetf_art::AppState;
 use crate::capture::states::{CaptureStatesAppExt, MapState, MapStates, StateKey};
@@ -116,11 +121,9 @@ pub fn draws_own_art(name: &str) -> bool {
 /// The depth bias between two [`Paint::layer`]s. Copied from `harbour/mod.rs` (`DEPTH_BIAS_STEP`, private there).
 const DEPTH_BIAS_STEP: f32 = 500.0;
 
-/// The cel material for `paint`, in RIMEWELL's colours ([`rime_srgb`]). Copied from `harbour/mod.rs` `material`
-/// (private there).
+/// The cel material for `paint`. Copied from `harbour/mod.rs` `material` (private there).
 fn material(paint: Paint, cel: CelUniform) -> CelMaterial {
-    let [r, g, b] = rime_srgb(paint);
-    let colour = Color::srgb_u8(r, g, b);
+    let colour = paint.color();
     let (base_color, alpha_mode) = match paint {
         Paint::GlassClear => (colour.with_alpha(0.22), AlphaMode::Blend),
         Paint::GlassGlint => (colour.with_alpha(0.55), AlphaMode::Blend),
@@ -175,57 +178,32 @@ pub enum Tone {
     Lamp,
 }
 
-/// The paint standing in for `tone` (the nearest of Harbour Yard's: BUILD_NOTES.md asks for the real ones).
+/// The paint of `tone`: MAP.md 14's palette, RIMEWELL's own paints in the shared palette (cold snow, the station's
+/// colours), Harbour Yard's where one fits.
 pub fn paint_for(tone: Tone) -> Paint {
     match tone {
-        Tone::Snow => Paint::Render,
-        Tone::SnowCrest => Paint::Trim,
-        Tone::Packed => Paint::Concrete,
-        Tone::Rock => Paint::ShellTrim,
-        Tone::SeaIce => Paint::Wrap,
-        Tone::BlueIce => Paint::CoreGlow,
+        Tone::Snow => Paint::Snow,
+        Tone::SnowCrest => Paint::SnowCrest,
+        Tone::Packed => Paint::SnowPacked,
+        Tone::Rock => Paint::Slate,
+        Tone::SeaIce => Paint::SeaIce,
+        Tone::BlueIce => Paint::BlueIce,
         Tone::IceFace => Paint::Ice,
-        Tone::Brine => Paint::Wood,
-        Tone::Throat => Paint::StsBlue,
-        Tone::ThroatDeep => Paint::HullBlue,
-        Tone::Module => Paint::Box(0),
-        Tone::Derrick => Paint::ForkliftBody,
-        Tone::PowerBlue => Paint::Door,
-        Tone::BarnGreen => Paint::LeafDark,
-        Tone::Radome => Paint::CabWhite,
-        Tone::RadomeBand => Paint::SignCoral,
+        Tone::Brine => Paint::Brine,
+        Tone::Throat => Paint::Throat,
+        Tone::ThroatDeep => Paint::ThroatDeep,
+        Tone::Module => Paint::ModuleRed,
+        Tone::Derrick => Paint::DerrickYellow,
+        Tone::PowerBlue => Paint::PowerBlue,
+        Tone::BarnGreen => Paint::BarnGreen,
+        Tone::Radome => Paint::Radome,
+        Tone::RadomeBand => Paint::RadomeBand,
         Tone::ShipHull => Paint::HullRed,
         Tone::ShipWhite => Paint::ShipWhite,
-        Tone::PlaneSilver => Paint::Wrap,
-        Tone::PlaneOrange => Paint::Funnel,
+        Tone::PlaneSilver => Paint::PlaneSilver,
+        Tone::PlaneOrange => Paint::PlaneOrange,
         Tone::Beacon => Paint::TailRed,
         Tone::Lamp => Paint::Lamp,
-    }
-}
-
-/// The colour (sRGB) RIMEWELL draws `paint` in. Harbour Yard's snow-like paints are warm (cream, lilac, tan): on this
-/// map they are the snow and the ice, so they take cold colours here (picture feedback, 2026-12-08: the snow read as
-/// sand). Fresh snow a blue-white, wind-packed crust grey-blue, the sastrugi's lee pale ice-blue, the tracks and ruts
-/// darker blue-grey, the rock slate. Every other paint keeps Harbour Yard's colour.
-pub fn rime_srgb(paint: Paint) -> [u8; 3] {
-    match paint {
-        // Tone::Snow: the open snow
-        Paint::Render => [226, 236, 248],
-        // Tone::SnowCrest: fresh crests, snow caps, bright bands
-        Paint::Trim => [244, 248, 255],
-        // wind-packed crust bands
-        Paint::QuayCap => [190, 206, 228],
-        // the sastrugi's lee faces
-        Paint::Shell => [200, 220, 242],
-        // Tone::Packed: the packed roads and pads
-        Paint::Concrete => [166, 180, 202],
-        // the road's ruts
-        Paint::Rock => [128, 144, 170],
-        // Tone::Rock: slate
-        Paint::ShellTrim => [96, 106, 128],
-        // Tone::SeaIce
-        Paint::Wrap => [210, 226, 244],
-        _ => paint.srgb(),
     }
 }
 
@@ -548,10 +526,10 @@ mod tests {
     fn the_palette_is_never_black_and_the_blue_ice_is_not_the_players_teal() {
         for t in [Tone::Snow, Tone::Rock, Tone::BlueIce, Tone::Throat, Tone::ThroatDeep, Tone::Module, Tone::BarnGreen]
         {
-            let [r, g, b] = rime_srgb(paint_for(t));
+            let [r, g, b] = paint_for(t).srgb();
             assert!(r.max(g).max(b) >= 40, "{t:?}");
         }
-        let [r, g, b] = rime_srgb(paint_for(Tone::BlueIce));
+        let [r, g, b] = paint_for(Tone::BlueIce).srgb();
         assert!(b > g && g > r, "blue ice reads blue, not teal");
     }
 
@@ -560,11 +538,11 @@ mod tests {
     #[test]
     fn the_snow_is_cold() {
         let ground = [Tone::Snow, Tone::SnowCrest, Tone::Packed, Tone::Rock, Tone::SeaIce].map(paint_for);
-        for p in ground.into_iter().chain([Paint::QuayCap, Paint::Shell, Paint::Rock]) {
-            let [r, g, b] = rime_srgb(p);
+        for p in ground.into_iter().chain([Paint::SnowCrust, Paint::SnowShade, Paint::SnowRut]) {
+            let [r, g, b] = p.srgb();
             assert!(b > r + 10 && b >= g, "{p:?} is {r} {g} {b}: warm");
         }
-        let [r, g, b] = rime_srgb(paint_for(Tone::Snow));
+        let [r, g, b] = paint_for(Tone::Snow).srgb();
         assert!(r.min(g).min(b) >= 215, "the open snow is near white: {r} {g} {b}");
         let art = vetf_map_rimewell::data::Data::embedded().art;
         assert!(art.cel_warm.2 >= art.cel_warm.0 && art.cel_cool.2 > art.cel_cool.0, "{art:?}");
@@ -594,7 +572,7 @@ mod tests {
                 bin.extend(p.indices.iter().flat_map(|i| i.to_le_bytes()));
                 let e = paint.emissive();
                 parts.push(serde_json::json!({
-                    "paint": format!("{paint:?}"), "rgb": rime_srgb(paint), "rough": paint.roughness(),
+                    "paint": format!("{paint:?}"), "rgb": paint.srgb(), "rough": paint.roughness(),
                     "emissive": e.red > 0.0, "far": far, "pos": vo, "nrm": no, "idx": io, "verts": vn,
                     "count": p.indices.len(),
                 }));

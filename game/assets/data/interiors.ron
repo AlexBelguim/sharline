@@ -637,10 +637,132 @@
             sun_shadows: Some((max_distance_m: (150.0, 220.0, 220.0), first_cascade_far_m: (10.0, 10.0, 10.0))),
         ),
         // Hollow Sun (design/maps/canyon_reactor, BUILD_NOTES request 10): a ~1.8 km canyon with long rim-to-rim sight
-        // lines, so the sun's shadows reach further. The Core Hall, Turbine Hall and tunnel volumes (request 11) are
-        // still to come.
+        // lines, so the sun's shadows reach further. The halls and tunnels under the rock (request 11): warm sodium
+        // light inside (their lamps are hollow_sun.ron `art.hall_lamps`), daylight only through their doors and windows.
         "hollow_sun": (
             sun_shadows: Some((max_distance_m: (300.0, 450.0, 600.0), first_cascade_far_m: (20.0, 25.0, 30.0))),
+            volumes: [
+                (
+                    name: "Turbine Hall",
+                    min: (504.0, 672.0, 2.0),
+                    max: (600.0, 700.0, 20.0),
+                    blend_m: 4.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "yard door west", min: (516.0, 671.5, 2.0), max: (522.0, 672.6, 6.5)),
+                        (name: "yard door east", min: (580.0, 671.5, 2.0), max: (586.0, 672.6, 6.5)),
+                        (name: "window west", min: (536.0, 671.5, 5.0), max: (540.0, 672.6, 7.0)),
+                        (name: "window east", min: (568.0, 671.5, 5.0), max: (572.0, 672.6, 7.0)),
+                        (name: "Riser door", min: (599.4, 676.0, 2.0), max: (600.5, 682.0, 4.6)),
+                    ],
+                    ambient: 0.32,
+                    ambient_srgb: Some((1.0, 0.8, 0.58)),
+                    sun: 0.7,
+                    fog_start_m: 120.0,
+                    fog_end_m: 600.0,
+                    fog_brightness: 0.55,
+                ),
+                (
+                    name: "Coolant Galleries",
+                    min: (508.0, 675.0, -6.0),
+                    max: (594.0, 697.0, 0.0),
+                    blend_m: 2.5,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "west stair", min: (510.0, 678.0, -6.0), max: (522.0, 681.0, 0.2)),
+                        (name: "east stair", min: (580.0, 690.0, -6.0), max: (592.0, 693.6, 0.2)),
+                    ],
+                    ambient: 0.18,
+                    ambient_srgb: Some((0.9, 0.86, 0.8)),
+                    sun: 0.3,
+                    fog_start_m: 60.0,
+                    fog_end_m: 300.0,
+                    fog_brightness: 0.4,
+                ),
+                (
+                    name: "Core Hall",
+                    min: (700.0, 688.0, 30.0),
+                    max: (756.0, 744.0, 55.0),
+                    blend_m: 4.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "Core Portal tunnel", min: (699.5, 692.0, 30.0), max: (700.5, 698.0, 34.5)),
+                        (name: "crest tunnel", min: (699.5, 716.0, 40.0), max: (700.5, 722.0, 44.0)),
+                        (name: "Cask Vault door", min: (755.5, 714.5, 30.0), max: (756.5, 717.5, 33.0)),
+                    ],
+                    ambient: 0.3,
+                    ambient_srgb: Some((1.0, 0.82, 0.62)),
+                    sun: 0.6,
+                    fog_start_m: 120.0,
+                    fog_end_m: 600.0,
+                    fog_brightness: 0.5,
+                ),
+                (
+                    name: "Cask Vault",
+                    min: (756.0, 708.0, 30.0),
+                    max: (770.0, 724.0, 34.5),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    openings: [(name: "vault door", min: (755.5, 714.5, 30.0), max: (756.5, 717.5, 33.0))],
+                    ambient: 0.2,
+                    ambient_srgb: Some((1.0, 0.82, 0.62)),
+                    sun: 0.3,
+                    fog_start_m: 60.0,
+                    fog_end_m: 300.0,
+                    fog_brightness: 0.4,
+                ),
+                (
+                    name: "crest tunnel",
+                    min: (658.0, 716.0, 40.0),
+                    max: (700.0, 722.0, 64.0),
+                    blend_m: 6.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "terrace mouth", min: (657.5, 716.0, 58.0), max: (658.5, 722.0, 64.0)),
+                        (name: "gallery mouth", min: (699.5, 716.0, 40.0), max: (700.5, 722.0, 44.0)),
+                    ],
+                    ambient: 0.24,
+                    ambient_srgb: Some((1.0, 0.84, 0.66)),
+                    sun: 0.4,
+                    fog_start_m: 80.0,
+                    fog_end_m: 400.0,
+                    fog_brightness: 0.45,
+                ),
+                (
+                    name: "Core Portal tunnel",
+                    min: (658.0, 692.0, 30.0),
+                    max: (700.0, 698.0, 43.5),
+                    blend_m: 6.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "portal mouth", min: (657.5, 692.0, 37.0), max: (658.5, 698.0, 43.5)),
+                        (name: "hall mouth", min: (699.5, 692.0, 30.0), max: (700.5, 698.0, 34.5)),
+                    ],
+                    ambient: 0.24,
+                    ambient_srgb: Some((1.0, 0.84, 0.66)),
+                    sun: 0.4,
+                    fog_start_m: 80.0,
+                    fog_end_m: 400.0,
+                    fog_brightness: 0.45,
+                ),
+                (
+                    name: "intake tunnel",
+                    min: (646.0, 708.0, 30.0),
+                    max: (700.0, 712.0, 34.0),
+                    blend_m: 4.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "shaft end", min: (645.5, 708.0, 30.0), max: (646.5, 712.0, 34.0)),
+                        (name: "hall end", min: (699.5, 708.0, 30.0), max: (700.5, 712.0, 34.0)),
+                    ],
+                    ambient: 0.16,
+                    ambient_srgb: Some((0.86, 0.9, 1.0)),
+                    sun: 0.2,
+                    fog_start_m: 50.0,
+                    fog_end_m: 250.0,
+                    fog_brightness: 0.35,
+                ),
+            ],
         ),
         // SKYFOOT (plumb_line): written by art/mocks/maps/plumb_line/gen/gen_fill.py, a proposal for interiors.ron
         "plumb_line": (
@@ -1741,6 +1863,101 @@
                     fog_start_m: 150.0,
                     fog_end_m: 700.0,
                     fog_brightness: 0.7,
+                ),
+            ],
+        ),
+        // RIMEWELL's two big halls (vetf_sim maps/new_maps/rimewell/layout.rs `CAT_BARN`, `DRILL_HOUSE`; design frame,
+        // origin 0; the art is val_etf/src/new_maps/rimewell). Each box runs inside the 0.4 m walls from the floor to
+        // the roof slab; the roller doors, doors and the high windows are its openings, so the snow's glare comes in
+        // through them and the halls' work lamps (rimewell.ron `art.hall_lamps`) light the floors. No skylights: the
+        // shell keeps the sun out but at the openings.
+        "rimewell": (
+            volumes: [
+                (
+                    name: "Cat Barn",
+                    min: (575.2, 300.2, 12.2),
+                    max: (644.8, 349.8, 22.0),
+                    blend_m: 3.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "north roller door", min: (600.0, 349.7, 12.2), max: (620.0, 350.3, 19.2)),
+                        (name: "south roller door", min: (600.0, 299.7, 12.2), max: (620.0, 300.3, 19.2)),
+                        (name: "west door", min: (574.7, 323.0, 12.2), max: (575.3, 326.0, 15.2)),
+                        (name: "east door", min: (644.7, 323.0, 12.2), max: (645.3, 326.0, 15.2)),
+                        (name: "west windows, south", min: (574.7, 305.0, 19.0), max: (575.3, 318.0, 20.8), blend_m: Some(1.5)),
+                        (name: "west windows, north", min: (574.7, 331.0, 19.0), max: (575.3, 345.0, 20.8), blend_m: Some(1.5)),
+                        (name: "east windows, south", min: (644.7, 305.0, 19.0), max: (645.3, 318.0, 20.8), blend_m: Some(1.5)),
+                        (name: "east windows, north", min: (644.7, 331.0, 19.0), max: (645.3, 345.0, 20.8), blend_m: Some(1.5)),
+                    ],
+                    // A cold steel shed: dimmer than the snow outside, a little blue from the glare through the
+                    // doors; the work lamps' warm pools read against it. Tune first if it reads too dark in play.
+                    ambient: 0.3,
+                    ambient_srgb: Some((0.93, 0.96, 1.0)),
+                    sun: 0.7,
+                    occlude_sun: true,
+                    fog_start_m: 150.0,
+                    fog_end_m: 700.0,
+                    fog_brightness: 0.7,
+                ),
+                (
+                    name: "drill hall",
+                    min: (450.2, 395.2, 16.0),
+                    max: (519.8, 451.8, 24.0),
+                    blend_m: 3.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "north door", min: (464.5, 451.7, 16.0), max: (468.5, 452.3, 19.0)),
+                        (name: "south door", min: (483.0, 394.7, 16.0), max: (487.0, 395.3, 19.0)),
+                        (name: "west door", min: (449.7, 420.0, 16.0), max: (450.3, 424.0, 19.0)),
+                        (name: "east roller door", min: (519.7, 404.0, 16.0), max: (520.3, 418.0, 21.0)),
+                        (name: "west windows, south", min: (449.7, 400.0, 18.0), max: (450.3, 408.0, 20.0), blend_m: Some(1.5)),
+                        (name: "west windows, north", min: (449.7, 432.0, 18.0), max: (450.3, 444.0, 20.0), blend_m: Some(1.5)),
+                        (name: "east windows", min: (519.7, 428.0, 18.5), max: (520.3, 440.0, 20.5), blend_m: Some(1.5)),
+                        (name: "south windows", min: (495.0, 394.7, 18.5), max: (510.0, 395.3, 20.5), blend_m: Some(1.5)),
+                        (name: "north windows", min: (495.0, 451.7, 18.5), max: (512.0, 452.3, 20.5), blend_m: Some(1.5)),
+                        (name: "the derrick's hole in the roof", min: (479.0, 434.0, 23.7), max: (491.0, 446.0, 24.7), blend_m: Some(2.0)),
+                    ],
+                    // The same cold hall light as the barn, a touch darker (fewer, smaller doors).
+                    ambient: 0.28,
+                    ambient_srgb: Some((0.93, 0.96, 1.0)),
+                    sun: 0.7,
+                    occlude_sun: true,
+                    fog_start_m: 150.0,
+                    fog_end_m: 700.0,
+                    fog_brightness: 0.7,
+                ),
+            ],
+        ),
+        // HULLFALL's Tail (vetf_sim maps/new_maps/hullfall/hulls.rs `TAIL_S`; the art is val_etf/src/new_maps/hullfall):
+        // the one hull section with a roof over all its decks. The box is in the scar's frame (origin its first touch
+        // `layout::S0`, x along the scar toward the south-west, y across it to the north-west's left: the hull's s
+        // and t), from the tank top to under the roof on the low side (the Tail is rolled 6 degrees). It is lit by its
+        // red emergency strips and the wall lamps, and by the sky through the broken fore end, the side holes and the
+        // two holes in the roof. The Holds and the Bow are open to the sky (no volume).
+        "hullfall": (
+            volumes: [
+                (
+                    name: "the Tail",
+                    frame: Some((origin: (870.0, 640.0), yaw_deg: 214.0)),
+                    min: (30.6, -21.5, -3.0),
+                    max: (104.6, 21.5, 25.4),
+                    blend_m: 5.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "the broken fore end", min: (103.5, -16.5, -3.0), max: (106.0, 16.5, 20.0), blend_m: Some(8.0)),
+                        (name: "side hole, north-west", min: (60.0, -23.0, -3.0), max: (68.0, -21.0, 4.0)),
+                        (name: "side hole, south-east", min: (60.0, 21.0, -3.0), max: (68.0, 23.0, 4.0)),
+                        (name: "roof hole, aft", min: (79.5, 17.5, 24.0), max: (87.0, 21.5, 28.0)),
+                        (name: "roof hole, middle", min: (48.0, -8.0, 24.0), max: (58.0, 4.0, 30.0)),
+                    ],
+                    // Dim and a little warm: the red strips and the lamps read against it. Tune first if the decks
+                    // read too dark in play.
+                    ambient: 0.28,
+                    ambient_srgb: Some((1.0, 0.9, 0.86)),
+                    sun: 0.6,
+                    fog_start_m: 150.0,
+                    fog_end_m: 600.0,
+                    fog_brightness: 0.6,
                 ),
             ],
         ),

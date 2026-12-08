@@ -62,7 +62,8 @@ pub fn build(m: &mut ArtMesh) {
         }
     }
     // more of Spindle, beyond the site's south-west corner
-    let colours = [Paint::SignCoral, Paint::Shoal, Paint::Sand, Paint::StsBlue];
+    // (in the town's own soft colours, as on the site)
+    let colours = super::town::SPINDLE;
     for i in 0..6 {
         for j in 0..12 {
             let (x, y) = (-170.0 + 28.0 * i as f32, -200.0 + 28.0 * j as f32);
@@ -89,7 +90,8 @@ pub fn build(m: &mut ArtMesh) {
         let x = -700.0 + hash01(k as f32, 1.0, 31) * 2400.0;
         let y = -700.0 + hash01(k as f32, 2.0, 37) * 2300.0;
         let inside = x > x0 - 15.0 && x < x1 + 15.0 && y > y0 - 15.0 && y < y1 + 15.0;
-        if inside || water(x, y) || (x > 375.0 && x < 1605.0 && y > 830.0 && y < 1305.0) {
+        let on_mesa = MESAS.iter().any(|&(mx, my, r, _, n)| (x - mx).hypot(y - my) < mesa_reach(r, n) + 10.0);
+        if inside || on_mesa || water(x, y) || (x > 375.0 && x < 1605.0 && y > 830.0 && y < 1305.0) {
             continue;
         }
         let z = if lower(x, y) { LOWER_Z } else { 0.0 };
@@ -104,26 +106,107 @@ pub fn build(m: &mut ArtMesh) {
         m.frustum(crown, Vec3::new(x, y, z + trunk), Vec3::new(x, y, z + trunk + 1.4 * s), 3.2 * s, 4.2 * s, 7);
         n += 1;
     }
-    // the mesas on the skyline: banded flat-topped rocks
-    for (x, y, r, h) in [
-        (-900.0, 300.0, 220.0, 90.0),
-        (-1200.0, 1150.0, 260.0, 130.0),
-        (350.0, 1950.0, 200.0, 110.0),
-        (1450.0, 1750.0, 240.0, 80.0),
-        (2050.0, 650.0, 260.0, 140.0),
-        (1900.0, -450.0, 200.0, 100.0),
-        (700.0, -1150.0, 230.0, 120.0),
-        (-650.0, -950.0, 210.0, 90.0),
-    ] {
+}
+
+/// The mesas and buttes on the skyline, drawn without fog in the haze's own paints (see [`skyline`]).
+/// (centre x, y, radius, height, sides): near enough that from anywhere on the site they stand whole inside the sky
+/// dome (2,400 m round the camera: `the_mesas_stand_inside_the_dome`), clear of the far reservoir.
+pub const MESAS: [(f32, f32, f32, f32, u32); 12] = [
+    (-850.0, 250.0, 210.0, 95.0, 11),
+    (-700.0, 1000.0, 220.0, 125.0, 12),
+    (-260.0, 1520.0, 120.0, 150.0, 8),
+    (300.0, 1720.0, 200.0, 110.0, 11),
+    (1250.0, 1500.0, 100.0, 120.0, 8),
+    (1900.0, 600.0, 220.0, 135.0, 12),
+    (1820.0, 180.0, 110.0, 160.0, 8),
+    (1600.0, -380.0, 190.0, 100.0, 11),
+    (900.0, -900.0, 220.0, 120.0, 11),
+    (300.0, -1000.0, 100.0, 140.0, 8),
+    (-420.0, -560.0, 180.0, 90.0, 11),
+    (-900.0, -100.0, 90.0, 130.0, 8),
+];
+
+/// How far a mesa's foot reaches from its centre at most (the talus's spread and the rings' jitter).
+pub fn mesa_reach(r: f32, sides: u32) -> f32 {
+    r * if sides <= 8 { 1.5 } else { 1.35 } * 1.18
+}
+
+/// A ring of `n` points round (x, y) at radius `r` (jittered per mesa, the same jitter on every ring so the cliffs
+/// stand straight), at height `z`.
+fn ring(x: f32, y: f32, r: f32, n: u32, z: f32, seed: f32) -> Vec<Vec3> {
+    (0..n)
+        .map(|i| {
+            let t = i as f32 / n as f32 * std::f32::consts::TAU;
+            let k = 0.78 + 0.4 * hash01(seed, i as f32, 53);
+            Vec3::new(x + r * k * t.cos(), y + r * k * t.sin(), z)
+        })
+        .collect()
+}
+
+/// The sides between two rings of the same count (bottom, top), each facing out.
+fn loft(m: &mut ArtMesh, paint: Paint, lo: &[Vec3], hi: &[Vec3], c: Vec3) {
+    for i in 0..lo.len() {
+        let j = (i + 1) % lo.len();
+        let mid = (lo[i] + lo[j] + hi[i] + hi[j]) * 0.25;
+        let e = lo[j] - lo[i];
+        let up = hi[i] - lo[i];
+        let mut n = e.cross(up).normalize_or_zero();
+        if n.dot(mid - Vec3::new(c.x, c.y, mid.z)) < 0.0 {
+            n = -n;
+        }
+        m.poly(paint, &[lo[i], lo[j], hi[j], hi[i]], n);
+    }
+}
+
+/// The skyline: each mesa a talus skirt, three cliff bands of the strata (red, sand, cream, as on the Rim) and a
+/// flat cap, in the haze-tinted paints; buttes (the narrow ones) the same, steeper. Fogless (`mod.rs`): drawn in fog
+/// they sat past the fog's end and came out as flat fog-coloured ghosts; here their colours are the haze's.
+pub fn skyline(m: &mut ArtMesh) {
+    for (x, y, r, h, n) in MESAS {
         let base = if lower(x, y) { LOWER_Z } else { 0.0 };
-        let mut z = base;
-        let bands = [Paint::RoofTerracotta, Paint::Wood, Paint::HouseCream, Paint::RoofTerracotta, Paint::Sand];
-        for (i, paint) in bands.into_iter().enumerate() {
-            let z1 = base + h * (i + 1) as f32 / bands.len() as f32;
-            let r0 = r * (1.0 - 0.06 * i as f32);
-            let r1 = r * (1.0 - 0.06 * (i + 1) as f32);
-            m.frustum(paint, Vec3::new(x, y, z), Vec3::new(x, y, z1), r0, r1, 9);
-            z = z1;
+        let seed = x * 0.37 + y * 0.11;
+        let c = Vec3::new(x, y, base);
+        let butte = n <= 8;
+        let talus = if butte { 0.25 } else { 0.32 };
+        let levels = [
+            (0.0, if butte { 1.5 } else { 1.35 }, Paint::HazeSand),
+            (talus, 1.0, Paint::HazeRed),
+            (talus + (1.0 - talus) * 0.38, 0.985, Paint::HazeSand),
+            (talus + (1.0 - talus) * 0.58, 0.97, Paint::HazeRed),
+            (talus + (1.0 - talus) * 0.86, 0.96, Paint::HazeCream),
+            (1.0, 0.95, Paint::HazeCream),
+        ];
+        let rings: Vec<Vec<Vec3>> = levels.iter().map(|&(k, s, _)| ring(x, y, r * s, n, base + h * k, seed)).collect();
+        for i in 0..levels.len() - 1 {
+            loft(m, levels[i].2, &rings[i], &rings[i + 1], c);
+        }
+        // the cap, fanned from its middle (the jittered ring is not convex)
+        let top = rings.last().unwrap();
+        let mid = Vec3::new(x, y, top[0].z);
+        for i in 0..top.len() {
+            m.poly(Paint::HazeSand, &[mid, top[i], top[(i + 1) % top.len()]], Vec3::Z);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// From every corner of the site each mesa stands whole inside the sky dome, off the far reservoir, and far enough
+    /// out to read as the skyline.
+    #[test]
+    fn the_mesas_stand_inside_the_dome() {
+        let (x0, y0, x1, y1) = SITE_BOUNDS;
+        for (x, y, r, _, n) in MESAS {
+            let reach = mesa_reach(r, n);
+            for (cx, cy) in [(x0, y0), (x1, y0), (x0, y1), (x1, y1)] {
+                let d = (x - cx).hypot(y - cy);
+                assert!(d + reach < crate::harbour::sky::RADIUS - 40.0, "mesa at ({x}, {y}) from ({cx}, {cy})");
+                assert!(d - reach > 300.0, "mesa at ({x}, {y}) too near ({cx}, {cy})");
+            }
+            let (wx, wy) = (x.clamp(380.0, 1600.0), y.clamp(838.0, 1300.0));
+            assert!((x - wx).hypot(y - wy) > reach, "mesa at ({x}, {y}) stands in the reservoir");
         }
     }
 }

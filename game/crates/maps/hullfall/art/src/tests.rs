@@ -89,6 +89,20 @@ fn the_triangle_budget_holds() {
     assert!(total <= 3_000_000, "{total}");
 }
 
+/// Prints the triangle counts against the budget (`cargo test -p val_etf --bin val_etf hullfall_budget -- --ignored
+/// --nocapture`).
+#[test]
+#[ignore = "prints the budget"]
+fn print_hullfall_budget() {
+    let a = art();
+    let g: Vec<usize> = a.ground.iter().map(|c| c.mesh.triangles()).collect();
+    let s: Vec<((i32, i32), usize)> = a.site.iter().map(|(k, m)| (*k, m.triangles())).collect();
+    println!("ground: {} total, {} max a chunk", g.iter().sum::<usize>(), g.iter().max().unwrap_or(&0));
+    println!("site: {} total, max {:?}", s.iter().map(|x| x.1).sum::<usize>(), s.iter().max_by_key(|x| x.1));
+    println!("bow: {} + doors {} + pad {}", a.bow.triangles(), a.bow_doors.triangles(), a.pad_live.triangles());
+    println!("far: {}", a.far.triangles());
+}
+
 #[test]
 fn the_ground_covers_the_map_and_matches_the_collision() {
     let a = art();

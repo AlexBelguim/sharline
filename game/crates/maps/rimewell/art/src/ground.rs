@@ -140,6 +140,9 @@ fn cell_tone(x: f32, y: f32, h: [f32; 4], size: f32) -> Tone {
     }
     match g::surface(x, y, slope) {
         g::Surface::Snow => Tone::Snow,
+        // the traverse road and the blue ice are drawn smooth over plain snow (`surface`): their 2 m cells would be stairs
+        g::Surface::Packed if g::along(&g::ROAD, x, y).0 <= g::ROAD_W * 0.5 + 0.5 && !on_pad(x, y) => Tone::Snow,
+        g::Surface::BlueIce if y <= cy => Tone::Snow,
         g::Surface::Packed => Tone::Packed,
         g::Surface::Rock => Tone::Rock,
         g::Surface::SeaIce => Tone::SeaIce,
@@ -151,6 +154,11 @@ fn cell_tone(x: f32, y: f32, h: [f32; 4], size: f32) -> Tone {
         }
         g::Surface::Throat => Tone::Throat,
     }
+}
+
+/// Whether `(x, y)` is on one of the pads (drawn packed, square, as laid).
+fn on_pad(x: f32, y: f32) -> bool {
+    g::PADS.iter().any(|&((x0, y0, x1, y1), _, _)| x >= x0 && x <= x1 && y >= y0 && y <= y1)
 }
 
 /// The ground's samples, its cells' tones and which cells are drawn finer.

@@ -457,6 +457,63 @@
                 ],
             )),
         ),
+        // SKYFOOT (plumb_line, design/maps/tether_base/MAP.md 14): a high desert morning. The sun in the east at 45
+        // degrees (the Line's shadow falls west across the plateau toward Spindle), warm white; a blue sky light so the
+        // shade stays cool and readable; a dusty sand-coloured fog from 300 m to 1,100 m, so the far side of the site
+        // softens and the mesas (drawn without fog in the haze's own paints, far.rs) sit in it. Every style the same
+        // morning; only BRIGHT has fills (lighting::tests::bright_has_fill_lights_and_the_others_none), from the west
+        // and the south, away from the sun.
+        "plumb_line": (
+            original: (
+                sun: (
+                    color: (1.0, 0.88, 0.72),
+                    illuminance: 10500.0,
+                    azimuth_deg: 90.0,
+                    elevation_deg: 45.0,
+                    shadows: true,
+                    shadow_depth_bias: Some(0.05),
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.64, 0.74, 1.0), brightness: 560.0, interior_brightness: 900.0),
+                fog: (color: (0.9, 0.81, 0.68), intensity: 1.15, start_m: 300.0, end_m: 1100.0),
+                sky: (brightness: 1700.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.72, 0.84, 0.95)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.1, bloom: 1.0),
+            ),
+            vibrant: (
+                sun: (
+                    color: (1.0, 0.88, 0.72),
+                    illuminance: 10500.0,
+                    azimuth_deg: 90.0,
+                    elevation_deg: 45.0,
+                    shadows: true,
+                    shadow_depth_bias: Some(0.05),
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.64, 0.74, 1.0), brightness: 560.0, interior_brightness: 900.0),
+                fog: (color: (0.9, 0.81, 0.68), intensity: 1.15, start_m: 300.0, end_m: 1100.0),
+                sky: (brightness: 1700.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.72, 0.84, 0.95)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.12, bloom: 1.0),
+            ),
+            bright: Some((
+                sun: (
+                    color: (1.0, 0.91, 0.76),
+                    illuminance: 11000.0,
+                    azimuth_deg: 90.0,
+                    elevation_deg: 47.0,
+                    shadows: true,
+                    shadow_depth_bias: Some(0.05),
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.68, 0.76, 1.0), brightness: 820.0, interior_brightness: 1150.0),
+                fog: (color: (0.92, 0.85, 0.74), intensity: 1.15, start_m: 340.0, end_m: 1200.0),
+                sky: (brightness: 1900.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.72, 0.84, 0.95)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.2, bloom: 1.0),
+                fill: [
+                    (color: (0.72, 0.8, 1.0), illuminance: 600.0, azimuth_deg: 280.0, elevation_deg: 30.0),
+                    (color: (1.0, 0.86, 0.7), illuminance: 380.0, azimuth_deg: 180.0, elevation_deg: 14.0),
+                ],
+            )),
+        ),
         // LANTERN REEF (lantern_reef, design/maps/deep_city/MAP.md 9): under the sea, bright aqua and never dark. The sun
         // high and soft from above, a blue-green sky light that lifts the shadows, and the fog as the water: clear to
         // about 15 m, gone by 110 m (the map doc asks 75 m; a little further so the reef wall behind the city shows as a
@@ -513,6 +570,62 @@
                 ],
             )),
         ),
+        // HOLLOW SUN (hollow_sun, design/maps/canyon_reactor, BUILD_NOTES requests 2 and 12): a desert canyon at late
+        // morning. A high hard sun from the south-south-west (205 / 44: the gorge's floor lit, its east walls in shade),
+        // warm; a cool blue sky light so the shade on the walls reads violet-blue, never black; a pale hazy sky; a dusty
+        // buff fog from 700 m to 2.6 km, so the far rim fades but the bird views keep the map (the first captures were
+        // fogged past 250 m). Every style the same day; only BRIGHT has fills (lighting::tests).
+        "hollow_sun": (
+            original: (
+                sun: (
+                    color: (1.0, 0.86, 0.68),
+                    illuminance: 11000.0,
+                    azimuth_deg: 205.0,
+                    elevation_deg: 44.0,
+                    shadows: true,
+                    shadow_depth_bias: Some(0.05),
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.62, 0.72, 1.0), brightness: 560.0, interior_brightness: 900.0),
+                fog: (color: (0.9, 0.8, 0.66), intensity: 1.15, start_m: 700.0, end_m: 2600.0),
+                sky: (brightness: 1700.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.75, 0.88, 0.95)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.1, bloom: 1.0),
+            ),
+            vibrant: (
+                sun: (
+                    color: (1.0, 0.86, 0.68),
+                    illuminance: 11000.0,
+                    azimuth_deg: 205.0,
+                    elevation_deg: 44.0,
+                    shadows: true,
+                    shadow_depth_bias: Some(0.05),
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.62, 0.72, 1.0), brightness: 560.0, interior_brightness: 900.0),
+                fog: (color: (0.9, 0.8, 0.66), intensity: 1.15, start_m: 700.0, end_m: 2600.0),
+                sky: (brightness: 1700.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.75, 0.88, 0.95)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.12, bloom: 1.0),
+            ),
+            bright: Some((
+                sun: (
+                    color: (1.0, 0.9, 0.74),
+                    illuminance: 11500.0,
+                    azimuth_deg: 205.0,
+                    elevation_deg: 46.0,
+                    shadows: true,
+                    shadow_depth_bias: Some(0.05),
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.66, 0.74, 1.0), brightness: 820.0, interior_brightness: 1150.0),
+                fog: (color: (0.92, 0.84, 0.72), intensity: 1.15, start_m: 800.0, end_m: 2800.0),
+                sky: (brightness: 1900.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.75, 0.88, 0.96)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.2, bloom: 1.0),
+                fill: [
+                    (color: (0.72, 0.8, 1.0), illuminance: 600.0, azimuth_deg: 330.0, elevation_deg: 30.0),
+                    (color: (1.0, 0.86, 0.7), illuminance: 380.0, azimuth_deg: 80.0, elevation_deg: 14.0),
+                ],
+            )),
+        ),
         // RIMEWELL (rimewell, design/maps/ice_station/MAP.md 14): a cold polar day. A low sun from the south-south-west
         // (MAP.md asks 18 degrees; 26 keeps the open snow in the lit band), nearly white so the snow reads as snow and
         // never as sand (picture feedback, 2026-12-08), a strong blue sky light so the shadows are blue, the fog a pale
@@ -548,6 +661,62 @@
                 sky: (brightness: 1600.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.36, 0.56, 0.92)),
                 grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.1, bloom: 1.0),
             ),
+        ),
+        // HULLFALL (hullfall, design/maps/colony_wreck/MAP.md 14, BUILD_NOTES request 3): a late afternoon in the pine
+        // forest. A low warm sun from the west-south-west (22 degrees: long shadows of the hulls down the scar, the
+        // pines' crowns lit gold), a cool blue sky light so the shade reads blue and never black, a warm hazy fog from
+        // 200 m to 700 m (the far hills and the Bow from the Tail go soft). Every style the same afternoon; only BRIGHT
+        // has fills (lighting::tests::bright_has_fill_lights_and_the_others_none).
+        "hullfall": (
+            original: (
+                sun: (
+                    color: (1.0, 0.8, 0.6),
+                    illuminance: 9500.0,
+                    azimuth_deg: 248.0,
+                    elevation_deg: 22.0,
+                    shadows: true,
+                    shadow_depth_bias: Some(0.05),
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.62, 0.72, 1.0), brightness: 600.0, interior_brightness: 900.0),
+                fog: (color: (0.86, 0.8, 0.72), intensity: 1.2, start_m: 200.0, end_m: 700.0),
+                sky: (brightness: 1500.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.6, 0.72, 0.9)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.1, bloom: 1.0),
+            ),
+            vibrant: (
+                sun: (
+                    color: (1.0, 0.8, 0.6),
+                    illuminance: 9500.0,
+                    azimuth_deg: 248.0,
+                    elevation_deg: 22.0,
+                    shadows: true,
+                    shadow_depth_bias: Some(0.05),
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.62, 0.72, 1.0), brightness: 600.0, interior_brightness: 900.0),
+                fog: (color: (0.86, 0.8, 0.72), intensity: 1.2, start_m: 200.0, end_m: 700.0),
+                sky: (brightness: 1500.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.6, 0.72, 0.9)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.15, bloom: 1.0),
+            ),
+            bright: Some((
+                sun: (
+                    color: (1.0, 0.86, 0.7),
+                    illuminance: 10500.0,
+                    azimuth_deg: 248.0,
+                    elevation_deg: 26.0,
+                    shadows: true,
+                    shadow_depth_bias: Some(0.05),
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.66, 0.74, 1.0), brightness: 850.0, interior_brightness: 1150.0),
+                fog: (color: (0.88, 0.84, 0.78), intensity: 1.2, start_m: 260.0, end_m: 850.0),
+                sky: (brightness: 1800.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.6, 0.74, 0.92)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.2, bloom: 1.0),
+                fill: [
+                    (color: (0.72, 0.8, 1.0), illuminance: 650.0, azimuth_deg: 60.0, elevation_deg: 30.0),
+                    (color: (1.0, 0.86, 0.7), illuminance: 380.0, azimuth_deg: 150.0, elevation_deg: 14.0),
+                ],
+            )),
         ),
     },
 )

@@ -1,7 +1,13 @@
 //! HULLFALL's ground, drawn from the very height field the collision uses (`hullfall::terrain::field`), in 100 m
-//! chunks so the far ones are culled. Each cell takes the paint of what it is (forest floor, scar earth, ash, gravel,
-//! river bed, crater glass, rock where it is too steep to stand on, the tracks), and flat runs of cells of one paint are
-//! merged into big quads, so the 800 000 cells come down to a budget.
+//! chunks so the far ones are culled.
+//!
+//! What the ground is (forest floor, meadow, the scar's torn earth and its strata, the ploughed Furrow, ash, scorch,
+//! gravel, the river bed, crater glass and its cracks, rock where it is too steep to stand on, the roads and their
+//! tyre tracks) is a set of regions, each a smooth field that is negative inside ([`fields`]), taken in priority
+//! order. Every grid point gets its region's paint; where a cell's corners differ, its two triangles (split as the
+//! collision splits them) are cut along each field's zero line, interpolated along the edges, so the boundaries run
+//! smooth rather than in 1 m steps, and two cells sharing an edge cut it at the same point. Runs of cells of one
+//! paint lying on one plane are merged into big quads, so the 800 000 cells come down to a budget.
 
 use crate::harbour::Paint;
 use crate::harbour::mesh::ArtMesh;
@@ -21,7 +27,7 @@ pub const FLAT_TOL: f32 = 0.03;
 /// The tolerance for a paint's ground.
 pub fn tol(paint: Paint) -> f32 {
     match paint {
-        Paint::Grass => FOREST_TOL,
+        Paint::Grass | Paint::ForestFloor | Paint::MeadowDry => FOREST_TOL,
         Paint::Rock | Paint::Apron => 0.08,
         _ => FLAT_TOL,
     }
@@ -34,68 +40,181 @@ pub struct Chunk {
     pub mesh: ArtMesh,
 }
 
-/// What the ground is at design point `p` (a cell's middle), its height `h` and its slope (degrees).
-pub fn paint_at(p: Vec2, h: f32, slope_deg: f32, river: &[Vec2], roads: &[(&'static str, Vec<Vec2>)]) -> Paint {
-    let (d, _) = river_dist(river, p);
-    if d < RIVER_HW - 0.5 {
-        return Paint::Shoal;
-    }
-    if slope_deg > 46.0 {
-        return Paint::Rock;
-    }
-    if d < GORGE_RIM_HW && h < GORGE_FLOOR_Z + 0.4 {
-        return Paint::Apron;
-    }
-    let r = p.distance(crater());
-    if r < CRATER_FLOOR_R + 0.5 && h < CRATER_FLOOR_Z + 0.3 {
-        return Paint::Shoal;
-    }
-    if r < CRATER_RIM_R + 1.0 {
-        return Paint::Cardboard;
-    }
-    let (s, t) = st(p);
-    let in_scar = s > -8.0 && s < 662.0 && t.abs() < scar_w(s.clamp(0.0, 650.0)) - 0.5;
-    if in_scar {
-        if s > FURROW.0 && s < FURROW.1 + 40.0 {
-            return Paint::CladdingRib;
-        }
-        if s > EMBER.0 && s < EMBER.1 {
-            return Paint::Apron;
-        }
-        return Paint::Cardboard;
-    }
-    if s > 95.0 && s < 260.0 && t.abs() < scar_w(s.clamp(0.0, 650.0)) + 45.0 {
-        return Paint::Apron;
-    }
-    if roads.iter().any(|(_, pts)| polyline_dist(pts, p) < ROAD_HW) {
-        return Paint::Sand;
-    }
-    Paint::Grass
+/// A smooth 0..1 noise over the map (a few crossed waves: steady, cheap, no grid).
+pub fn noise(p: Vec2, scale: f32, salt: f32) -> f32 {
+    let (x, y) = (p.x / scale + salt * 1.7, p.y / scale - salt * 2.3);
+    let a = (x * 1.0 + 1.3 * (y * 0.71).sin()).sin();
+    let b = (y * 1.13 + 1.1 * (x * 0.63 + salt).sin()).sin();
+    let c = ((x + y) * 0.57 + 0.9 * (x * 1.7 - y * 0.4).sin()).sin();
+    (0.5 + 0.2 * a + 0.18 * b + 0.12 * c).clamp(0.0, 1.0)
 }
 
-/// The paints of every cell (row-major from the south).
-fn cell_paints(f: &Heightfield) -> Vec<Paint> {
-    let (river, roads) = (river(), roads());
-    let (nx, ny) = (f.nx - 1, f.ny - 1);
-    let mut out = Vec::with_capacity(nx * ny);
+/// The regions' paints, in priority order (the last, grass, holds everywhere).
+pub const PAINTS: [Paint; 21] = [
+    Paint::Shoal,       // 0 the river bed
+    Paint::Rock,        // 1 too steep to stand on
+    Paint::Apron,       // 2 the gorge's gravel floor
+    Paint::GlassCrack,  // 3 cracks in the crater glass
+    Paint::CraterGlass, // 4 the crater's glass floor
+    Paint::ScarEarth,   // 5 the crater bowl's fresh earth
+    Paint::Scorch,      // 6 the scorched ring round the crater's rim
+    Paint::Sand,        // 7 the scar's end lips and the roads (below)
+    Paint::Ash,         // 8 the Ember Field's floor
+    Paint::FurrowEarth, // 9 the Furrow's ploughed lines, the scar walls' lower stratum
+    Paint::Topsoil,     // 10 the scar walls' topsoil band, the berms' turned earth, tyre tracks
+    Paint::ScarEarth,   // 11 the scar's floor and walls
+    Paint::Scorch,      // 12 burnt patches in the Ember Field's woods
+    Paint::Ash,         // 13 the burnt woods by the Ember Field
+    Paint::MeadowDry,   // 14 singed grass round the burn
+    Paint::Topsoil,     // 15 tyre tracks in the roads
+    Paint::Sand,        // 16 the roads
+    Paint::Apron,       // 17 the camp's gravel yard
+    Paint::MeadowDry,   // 18 dry meadow patches
+    Paint::ForestFloor, // 19 the forest floor under the pines
+    Paint::Grass,       // 20 grass
+];
+const N: usize = PAINTS.len();
+
+/// What the fields need besides the point.
+pub struct Env {
+    river: Vec<Vec2>,
+    roads: Vec<Vec<Vec2>>,
+    crater: Vec2,
+}
+
+impl Env {
+    pub fn new() -> Env {
+        Env { river: river(), roads: roads().into_iter().map(|(_, p)| p).collect(), crater: crater() }
+    }
+}
+
+impl Default for Env {
+    fn default() -> Self {
+        Env::new()
+    }
+}
+
+/// Every region's field at a grid point (`h` its height, `slope` its steepness in degrees): negative inside.
+pub fn fields(e: &Env, p: Vec2, h: f32, slope: f32) -> [f32; N] {
+    let mut f = [1.0f32; N];
+    let n1 = noise(p, 9.0, 0.3);
+    let n2 = noise(p, 31.0, 1.1);
+    let (d, _) = river_dist(&e.river, p);
+    f[0] = d - (RIVER_HW - 0.5);
+    f[1] = 44.0 - slope;
+    f[2] = (d - GORGE_RIM_HW).max(h - (GORGE_FLOOR_Z + 0.4));
+    // the crater: glass on the floor with radial cracks, fresh earth up the bowl, a scorched ring over the rim
+    let c = p - e.crater;
+    let r = c.length();
+    let glass = (r - (CRATER_FLOOR_R + 2.5 + 2.0 * n1)).max(h - (CRATER_FLOOR_Z + 1.6));
+    f[4] = glass;
+    let ang = c.y.atan2(c.x);
+    let mut crack = f32::INFINITY;
+    for k in 0..9 {
+        let a = k as f32 * 0.698 + 0.31 * (k as f32 * 2.1).sin() + 0.12 * (r * 0.21 + k as f32).sin();
+        let mut da = (ang - a).rem_euclid(std::f32::consts::TAU);
+        if da > std::f32::consts::PI {
+            da -= std::f32::consts::TAU;
+        }
+        crack = crack.min(r * da.abs().min(1.0));
+    }
+    f[3] = glass.max(crack - (0.25 + 0.012 * r)).max(4.5 - r);
+    f[5] = r - (CRATER_RIM_R - 2.0 + 3.0 * n1);
+    f[6] = r - (CRATER_RIM_R + 5.0 + 5.0 * n2 + 2.0 * n1);
+    // the scar
+    let (s, t) = st(p);
+    let in_s = s > -40.0 && s < 670.0;
+    if in_s {
+        let sc = s.clamp(0.0, 650.0);
+        let (w, fw) = (scar_w(sc), scar_floor_hw(sc));
+        let tt = if s < 0.0 {
+            (t * t + (s * 3.0) * (s * 3.0)).sqrt()
+        } else if s > 650.0 {
+            (t * t + ((s - 650.0) * 3.0).powi(2)).sqrt()
+        } else {
+            t.abs()
+        };
+        let fs = tt - (w - 0.3);
+        // the wall's place, 0 at the floor's edge, 1 at the crest
+        let q = ((tt - fw) / (w - fw).max(1.0)) + 0.06 * (n1 - 0.5);
+        let ember = (EMBER.0 - s + 6.0 * n1).max(s - EMBER.1 + 6.0 * n1);
+        let furrow = (FURROW.0 - s + 8.0 * n1).max(s - (FURROW.1 + 30.0) + 8.0 * n1);
+        // the furrow's ploughed lines along the scar, on its floor only
+        let lines = 0.25 - (t * std::f32::consts::TAU / 3.4 + 0.6 * (s / 23.0).sin()).cos();
+        f[8] = fs.max(ember).max(q - 0.05);
+        f[9] = fs.max((furrow.max(lines).max(q)).min((0.32 - q).max(q - 0.5)));
+        // the topsoil band at the top of the walls, and the earth thrown out over the berms beyond them
+        f[10] = fs.max(0.84 - q).min((tt - (w + 2.5 + 4.0 * n1)).max(25.0 - s).max(-fs));
+        f[11] = fs;
+        // the burnt woods either side of the Ember Field
+        let side = tt - (w + 22.0 + 14.0 * n2);
+        let along = (95.0 - s + 10.0 * n1).max(s - 262.0 + 10.0 * n1);
+        f[13] = side.max(along);
+        f[12] = f[13].max(0.58 - noise(p, 7.0, 2.7));
+        f[14] = (tt - (w + 40.0 + 16.0 * n2)).max((80.0 - s + 12.0 * n1).max(s - 280.0 + 12.0 * n1));
+    }
+    // the roads, their tracks
+    let rd = e.roads.iter().map(|pts| polyline_dist(pts, p)).fold(f32::INFINITY, f32::min);
+    let edge = rd - (ROAD_HW + 0.35 * (n1 - 0.5));
+    f[16] = edge;
+    f[15] = edge.max((rd - 1.05).abs() - 0.22);
+    // the scar's lips at its two ends: sand thrown up round the first touch and under the Bow
+    if in_s {
+        let lip = |s0: f32| (p - q(s0, 0.0)).length() - (14.0 + 6.0 * n1);
+        f[7] = lip(-18.0).min(lip(668.0)).max(-f[11]);
+    }
+    // the camp's gravel yard
+    f[17] = p.distance(CAMP) - (30.0 + 8.0 * n1);
+    // meadow and forest floor
+    f[18] = 0.64 - n2 + 0.08 * (n1 - 0.5);
+    f[19] = n2 - 0.36 + 0.08 * (n1 - 0.5);
+    f[20] = -1.0;
+    f
+}
+
+/// The region a grid point is in.
+fn class(fs: &[f32; N]) -> u8 {
+    fs.iter().position(|&v| v < 0.0).unwrap_or(N - 1) as u8
+}
+
+/// The ground's paint at a design point (the minimap and the tests read it).
+pub fn paint_at(p: Vec2) -> Paint {
+    let f = field();
+    let h = f.height_at(Vec3::new(p.x, 0.0, -p.y)).unwrap_or(0.0);
+    PAINTS[class(&fields(&Env::new(), p, h, 0.0)) as usize]
+}
+
+/// The field values at every grid point, and each point's region.
+struct Grid {
+    nx: usize,
+    vals: Vec<[f32; N]>,
+    class: Vec<u8>,
+}
+
+fn grid(f: &Heightfield) -> Grid {
+    let e = Env::new();
+    let (nx, ny) = (f.nx, f.ny);
+    let mut vals = Vec::with_capacity(nx * ny);
     for j in 0..ny {
         for i in 0..nx {
-            let (h00, h10, h01, h11) = (f.sample(i, j), f.sample(i + 1, j), f.sample(i, j + 1), f.sample(i + 1, j + 1));
-            let h = (h00 + h10 + h01 + h11) * 0.25;
-            // the steeper of the cell's two triangles
-            let g0 = Vec2::new(h10 - h00, h11 - h10).length() / f.cell;
-            let g1 = Vec2::new(h11 - h01, h01 - h00).length() / f.cell;
-            let slope = g0.max(g1).atan().to_degrees();
-            let p = Vec2::new(f.origin[0] + (i as f32 + 0.5) * f.cell, f.origin[1] + (j as f32 + 0.5) * f.cell);
-            out.push(paint_at(p, h, slope, &river, &roads));
+            let h = f.sample(i, j);
+            // the slope from the neighbours
+            let hx = f.sample((i + 1).min(nx - 1), j) - f.sample(i.saturating_sub(1), j);
+            let hy = f.sample(i, (j + 1).min(ny - 1)) - f.sample(i, j.saturating_sub(1));
+            let dx = ((i + 1).min(nx - 1) - i.saturating_sub(1)) as f32 * f.cell;
+            let dy = ((j + 1).min(ny - 1) - j.saturating_sub(1)) as f32 * f.cell;
+            let slope = Vec2::new(hx / dx, hy / dy).length().atan().to_degrees();
+            let p = Vec2::new(f.origin[0] + i as f32 * f.cell, f.origin[1] + j as f32 * f.cell);
+            vals.push(fields(&e, p, h, slope));
         }
     }
-    out
+    let class = vals.iter().map(class).collect();
+    Grid { nx, vals, class }
 }
 
-/// A run of cells drawn as one piece.
+/// A run of cells drawn as one piece (`paint` none: a cell whose corners differ, cut along the boundaries).
 struct Block {
-    paint: Paint,
+    paint: Option<Paint>,
     i0: usize,
     j0: usize,
     i1: usize,
@@ -104,7 +223,7 @@ struct Block {
 
 struct Ctx<'a> {
     f: &'a Heightfield,
-    paints: &'a [Paint],
+    g: &'a Grid,
 }
 
 impl Ctx<'_> {
@@ -116,15 +235,22 @@ impl Ctx<'_> {
         )
     }
 
+    /// The cell's paint if its four corners share one region.
+    fn cell(&self, i: usize, j: usize) -> Option<Paint> {
+        let nx = self.g.nx;
+        let c = self.g.class[j * nx + i];
+        let same = [(i + 1, j), (i, j + 1), (i + 1, j + 1)].iter().all(|&(a, b)| self.g.class[b * nx + a] == c);
+        same.then_some(PAINTS[c as usize])
+    }
+
     /// Whether the cells `i0..i1` x `j0..j1` share one paint and lie on the plane through the block's corners.
     fn flat(&self, i0: usize, j0: usize, i1: usize, j1: usize) -> Option<Paint> {
-        let nx = self.f.nx - 1;
-        let paint = self.paints[j0 * nx + i0];
+        let paint = self.cell(i0, j0)?;
         let (a, b, c) = (self.f.sample(i0, j0), self.f.sample(i1, j0), self.f.sample(i0, j1));
         let (di, dj) = ((i1 - i0) as f32, (j1 - j0) as f32);
         for j in j0..=j1 {
             for i in i0..=i1 {
-                if i < i1 && j < j1 && self.paints[j * nx + i] != paint {
+                if i < i1 && j < j1 && self.cell(i, j) != Some(paint) {
                     return None;
                 }
                 let want = a + (b - a) * (i - i0) as f32 / di + (c - a) * (j - j0) as f32 / dj;
@@ -139,11 +265,11 @@ impl Ctx<'_> {
     /// Splits the block into flat runs (merged where flat, else halved along the longer side down to single cells).
     fn split(&self, out: &mut Vec<Block>, i0: usize, j0: usize, i1: usize, j1: usize) {
         if i1 - i0 == 1 && j1 - j0 == 1 {
-            out.push(Block { paint: self.paints[j0 * (self.f.nx - 1) + i0], i0, j0, i1, j1 });
+            out.push(Block { paint: self.cell(i0, j0), i0, j0, i1, j1 });
             return;
         }
         if let Some(paint) = self.flat(i0, j0, i1, j1) {
-            out.push(Block { paint, i0, j0, i1, j1 });
+            out.push(Block { paint: Some(paint), i0, j0, i1, j1 });
             return;
         }
         if i1 - i0 >= j1 - j0 {
@@ -159,9 +285,13 @@ impl Ctx<'_> {
 
     /// Draws a block. Its border carries every grid point where another block (in this chunk or the next) has a
     /// corner, so neighbours meet at exactly the same vertices: no T-junctions, no cracks. With no such point it is
-    /// two triangles; with some, a fan from its middle round them all.
+    /// two triangles; with some, a fan from its middle round them all. A mixed cell is cut along its boundaries.
     fn draw(&self, m: &mut ArtMesh, b: &Block, corners: &HashSet<(usize, usize)>) {
         let (i0, j0, i1, j1) = (b.i0, b.j0, b.i1, b.j1);
+        let Some(paint) = b.paint else {
+            self.cut_cell(m, i0, j0);
+            return;
+        };
         let mut ring = Vec::with_capacity(8);
         let mut keep = |i: usize, j: usize, corner: bool| {
             if corner || corners.contains(&(i, j)) {
@@ -181,7 +311,7 @@ impl Ctx<'_> {
             keep(i0, j, j == j1);
         }
         if ring.len() == 4 {
-            self.quad(m, b.paint, i0, j0, i1, j1);
+            self.quad(m, paint, i0, j0, i1, j1);
             return;
         }
         // a corner whose two sides carry no other point: a fan from it covers the block in the fewest triangles
@@ -195,7 +325,7 @@ impl Ctx<'_> {
                 let t = [ring[c], ring[(c + k) % n], ring[(c + k + 1) % n]];
                 let nrm = (t[1] - t[0]).cross(t[2] - t[0]);
                 if nrm.length_squared() > 1e-12 {
-                    m.poly(b.paint, &t, nrm);
+                    m.poly(paint, &t, nrm);
                 }
             }
             return;
@@ -207,7 +337,7 @@ impl Ctx<'_> {
             let t = [c, ring[k], ring[(k + 1) % ring.len()]];
             let n = (t[1] - t[0]).cross(t[2] - t[0]);
             if n.length_squared() > 1e-12 {
-                m.poly(b.paint, &t, n);
+                m.poly(paint, &t, n);
             }
         }
     }
@@ -222,13 +352,80 @@ impl Ctx<'_> {
             }
         }
     }
+
+    /// A cell whose corners lie in different regions: each of its two triangles cut along the regions' zero lines in
+    /// priority order (each line interpolated along the edges, so a neighbour cuts the shared edge at the same point).
+    fn cut_cell(&self, m: &mut ArtMesh, i: usize, j: usize) {
+        let nx = self.g.nx;
+        let v = |a: usize, b: usize| (self.point(a, b), self.g.vals[b * nx + a]);
+        let (c00, c10, c01, c11) = (v(i, j), v(i + 1, j), v(i, j + 1), v(i + 1, j + 1));
+        for tri in [[c00, c10, c11], [c00, c11, c01]] {
+            let mut poly: Vec<(Vec3, [f32; N])> = tri.to_vec();
+            for k in 0..N {
+                if poly.len() < 3 {
+                    break;
+                }
+                let inside = poly.iter().filter(|p| p.1[k] < 0.0).count();
+                if inside == 0 {
+                    continue;
+                }
+                if inside == poly.len() || k == N - 1 {
+                    emit(m, PAINTS[k], &poly);
+                    poly.clear();
+                    break;
+                }
+                let (a, b) = clip(&poly, k);
+                emit(m, PAINTS[k], &a);
+                poly = b;
+            }
+        }
+    }
+}
+
+/// A convex polygon cut by field `k`'s zero line: the part inside (negative), the part outside.
+#[allow(clippy::type_complexity)]
+fn clip(poly: &[(Vec3, [f32; N])], k: usize) -> (Vec<(Vec3, [f32; N])>, Vec<(Vec3, [f32; N])>) {
+    let (mut inside, mut outside) = (Vec::new(), Vec::new());
+    for idx in 0..poly.len() {
+        let (a, b) = (&poly[idx], &poly[(idx + 1) % poly.len()]);
+        let (fa, fb) = (a.1[k], b.1[k]);
+        if fa < 0.0 {
+            inside.push(*a);
+        } else {
+            outside.push(*a);
+        }
+        if (fa < 0.0) != (fb < 0.0) {
+            let t = fa / (fa - fb);
+            let mut vals = [0.0; N];
+            for (n, v) in vals.iter_mut().enumerate() {
+                *v = a.1[n] + (b.1[n] - a.1[n]) * t;
+            }
+            // exactly on the line: neither side may count it inside the next field by rounding
+            vals[k] = 0.0;
+            let p = (a.0 + (b.0 - a.0) * t, vals);
+            inside.push(p);
+            outside.push(p);
+        }
+    }
+    (inside, outside)
+}
+
+/// A convex polygon as a fan of triangles facing up.
+fn emit(m: &mut ArtMesh, paint: Paint, poly: &[(Vec3, [f32; N])]) {
+    for k in 1..poly.len().saturating_sub(1) {
+        let t = [poly[0].0, poly[k].0, poly[k + 1].0];
+        let n = (t[1] - t[0]).cross(t[2] - t[0]);
+        if n.length_squared() > 1e-10 {
+            m.poly(paint, &t, if n.z < 0.0 { -n } else { n });
+        }
+    }
 }
 
 /// The ground in chunks.
 pub fn build() -> Vec<Chunk> {
     let f = field();
-    let paints = cell_paints(&f);
-    let ctx = Ctx { f: &f, paints: &paints };
+    let g = grid(&f);
+    let ctx = Ctx { f: &f, g: &g };
     let (nx, ny) = (f.nx - 1, f.ny - 1);
     // every chunk's runs first, so each run knows where all the others have corners
     let mut chunks = Vec::new();

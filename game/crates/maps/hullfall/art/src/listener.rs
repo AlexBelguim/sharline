@@ -47,14 +47,14 @@ pub fn art(m: &mut ArtMesh) {
         draw(m, Paint::ShellTrim, &f, &Shape::Prism { x0: x, x1: x + RIB_LEN, r: r + 0.2, sides: 8 });
     }
     for x in RINGS {
-        draw(m, Paint::CoreGlow, &f, &Shape::Prism { x0: x, x1: x + 0.25, r: r + 0.06, sides: 8 });
+        draw(m, Paint::RelayTeal, &f, &Shape::Prism { x0: x, x1: x + 0.25, r: r + 0.06, sides: 8 });
     }
     // seams along four of its faces, and ceramic panels between them on the other four
     for k in 0..8 {
         let g = f.rolled(45.0 * k as f32);
         if k % 2 == 0 {
             let lo = Vec3::new(1.0, -0.12, r - 0.05);
-            draw(m, Paint::CoreGlow, &g, &Shape::Box { lo, hi: Vec3::new(23.6, 0.12, r + 0.05) });
+            draw(m, Paint::RelayTeal, &g, &Shape::Box { lo, hi: Vec3::new(23.6, 0.12, r + 0.05) });
         } else {
             for (x0, x1) in [(3.8, 7.3), (8.3, 11.8), (12.8, 23.6)] {
                 let lo = Vec3::new(x0, -1.1, r - 0.05);
@@ -66,16 +66,16 @@ pub fn art(m: &mut ArtMesh) {
     for k in 0..3 {
         let fin = f.rolled(120.0 * k as f32 + 30.0);
         let lo = Vec3::new(16.2, -0.34, r + 3.95);
-        draw(m, Paint::CoreGlow, &fin, &Shape::Box { lo, hi: Vec3::new(22.8, 0.34, r + 4.12) });
+        draw(m, Paint::RelayTeal, &fin, &Shape::Box { lo, hi: Vec3::new(22.8, 0.34, r + 4.12) });
     }
     // the crown: a ceramic tip, a dish facing the sky, an antenna with a light at its end
     let at = |x: f32| f.p(Vec3::new(x, 0.0, 0.0));
     let end = LISTENER_LEN;
     m.frustum(Paint::ShellTrim, at(end - 0.1), at(end + 2.2), r * 0.85, 1.0, 8);
-    m.frustum(Paint::ShipWhite, at(end + 2.0), at(end + 3.0), 0.8, 3.4, 12);
-    m.frustum(Paint::CoreGlow, at(end + 2.9), at(end + 3.5), 0.7, 0.25, 8);
+    m.frustum(Paint::Pearl, at(end + 2.0), at(end + 3.0), 0.8, 3.4, 12);
+    m.frustum(Paint::RelayTeal, at(end + 2.9), at(end + 3.5), 0.7, 0.25, 8);
     m.frustum(Paint::Steel, at(end + 3.0), at(end + 8.0), 0.16, 0.06, 6);
-    m.frustum(Paint::CoreGlow, at(end + 7.9), at(end + 8.5), 0.35, 0.1, 6);
+    m.frustum(Paint::RelayTeal, at(end + 7.9), at(end + 8.5), 0.35, 0.1, 6);
     // cables from its low flanks down into the glass pond, each running on across the floor
     let c = crater();
     for (deg, x, out) in
@@ -113,7 +113,7 @@ pub fn art(m: &mut ArtMesh) {
             let t = [mid, pts[i], pts[(i + 1) % n]];
             let nrm = (t[1] - t[0]).cross(t[2] - t[0]);
             if nrm.length_squared() > 1e-10 {
-                m.poly(Paint::Asphalt, &t, nrm);
+                m.poly(Paint::Scorch, &t, nrm);
             }
         }
     }

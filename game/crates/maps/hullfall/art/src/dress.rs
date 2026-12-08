@@ -1,0 +1,200 @@
+//! Building blocks for HULLFALL's dressing. Everything on the wreck lies in rolled and pitched frames, so the dressing
+//! is built in a solid's own frame, axis-aligned there (as if its local coordinates were design coordinates, so the
+//! harbour kit's shapes and props work unchanged), and then baked into the map's mesh by that frame ([`bake`]).
+//!
+//! [`Face`] is one face of a local box, with the shapes laid on it (plates, strips, rings) measured out of it, so
+//! nothing laid on a face shares its plane.
+
+use crate::harbour::Paint;
+use crate::harbour::kit::merge;
+use crate::harbour::mesh::{ArtMesh, hash01, to_bevy, to_design};
+use bevy::math::Vec3;
+use vetf_map_hullfall::geom::{Frame, Shape};
+
+/// Adds `w`, built in `f`'s local coordinates, to `m` where `f` puts it.
+pub fn bake(m: &mut ArtMesh, mut w: ArtMesh, f: &Frame) {
+    if *f != Frame::WORLD {
+        for p in w.parts.values_mut() {
+            for v in &mut p.positions {
+                *v = to_bevy(f.p(to_design(Vec3::from_array(*v)))).to_array();
+            }
+            for n in &mut p.normals {
+                *n = to_bevy(f.dir(to_design(Vec3::from_array(*n)))).to_array();
+            }
+        }
+    }
+    merge(m, w);
+}
+
+/// Whether two frames are the same.
+pub fn same_frame(a: &Frame, b: &Frame) -> bool {
+    (a.o - b.o).length() < 1e-3 && (a.u - b.u).length() < 1e-4 && (a.v - b.v).length() < 1e-4
+}
+
+/// A box's local bounds (`None` for other shapes).
+pub fn box_of(s: &Shape) -> Option<(Vec3, Vec3)> {
+    match *s {
+        Shape::Box { lo, hi } => Some((lo, hi)),
+        _ => None,
+    }
+}
+
+/// A 0..1 value from a few numbers (steady from build to build).
+pub fn h3(a: f32, b: f32, salt: u32) -> f32 {
+    hash01(a, b, salt)
+}
+
+/// A convex polygon `pts` (in order round, in a plane whose normal is `n`) made solid from `t0` to `t1` along `n`.
+pub fn plate(w: &mut ArtMesh, paint: Paint, pts: &[Vec3], n: Vec3, t0: f32, t1: f32) {
+    if pts.len() < 3 {
+        return;
+    }
+    let n = n.normalize();
+    let a: Vec<Vec3> = pts.iter().map(|p| *p + n * t0).collect();
+    let b: Vec<Vec3> = pts.iter().map(|p| *p + n * t1).collect();
+    w.poly(paint, &a, -n);
+    w.poly(paint, &b, n);
+    let c = pts.iter().copied().sum::<Vec3>() / pts.len() as f32;
+    for i in 0..pts.len() {
+        let j = (i + 1) % pts.len();
+        let side = (pts[j] - pts[i]).cross(n).normalize_or_zero();
+        let side = if side.dot((pts[i] + pts[j]) * 0.5 - c) < 0.0 { -side } else { side };
+        w.poly(paint, &[a[i], a[j], b[j], b[i]], side);
+    }
+}
+
+/// A cable or hose sagging from `a` to `b` by `droop` at its middle, `segs` straight pieces of width `wd`.
+pub fn cable(w: &mut ArtMesh, paint: Paint, a: Vec3, b: Vec3, droop: f32, wd: f32, segs: usize) {
+    let at = |k: f32| a + (b - a) * k - Vec3::Z * droop * 4.0 * k * (1.0 - k);
+    for i in 0..segs {
+        let (k0, k1) = (i as f32 / segs as f32, (i + 1) as f32 / segs as f32);
+        w.bar(paint, at(k0), at(k1), wd);
+    }
+}
+
+/// One face of a local box: its normal along axis `k` (0 x, 1 y, 2 z) with `sign`, its plane, and its two in-face axes
+/// `u` and `v` with their extent.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Face {
+    pub k: usize,
+    pub sign: f32,
+    pub plane: f32,
+    pub u: usize,
+    pub v: usize,
+    pub u0: f32,
+    pub u1: f32,
+    pub v0: f32,
+    pub v1: f32,
+}
+
+impl Face {
+    /// The face of the box `lo..hi` facing `sign` along axis `k`. For walls (k 0 or 1) `v` is z; on a floor or roof
+    /// (k = 2) `u` is x and `v` is y.
+    pub fn of(lo: Vec3, hi: Vec3, k: usize, sign: f32) -> Face {
+        let (u, v) = match k {
+            0 => (1, 2),
+            1 => (0, 2),
+            _ => (0, 1),
+        };
+        let plane = if sign > 0.0 { hi[k] } else { lo[k] };
+        Face { k, sign, plane, u, v, u0: lo[u], u1: hi[u], v0: lo[v], v1: hi[v] }
+    }
+
+    /// The local point at `(u, v)`, `d` out of the face.
+    pub fn p(&self, u: f32, v: f32, d: f32) -> Vec3 {
+        let mut p = Vec3::ZERO;
+        p[self.k] = self.plane + self.sign * d;
+        p[self.u] = u;
+        p[self.v] = v;
+        p
+    }
+
+    /// The outward normal.
+    pub fn n(&self) -> Vec3 {
+        let mut n = Vec3::ZERO;
+        n[self.k] = self.sign;
+        n
+    }
+
+    /// The unit direction of `u` (and of `v`).
+    pub fn du(&self) -> Vec3 {
+        let mut d = Vec3::ZERO;
+        d[self.u] = 1.0;
+        d
+    }
+
+    pub fn dv(&self) -> Vec3 {
+        let mut d = Vec3::ZERO;
+        d[self.v] = 1.0;
+        d
+    }
+
+    /// A box laid on the face: `u0..u1` x `v0..v1`, from `d0` to `d1` out of it.
+    pub fn bx(&self, w: &mut ArtMesh, paint: Paint, u0: f32, v0: f32, u1: f32, v1: f32, d0: f32, d1: f32) {
+        let (a, b) = (self.p(u0, v0, d0), self.p(u1, v1, d1));
+        w.cuboid(paint, a.min(b), a.max(b));
+    }
+
+    /// A round boss (a porthole's ring, a bolt, a dish) at `(u, v)`: `r` across, from `d0` to `d1` out of the face.
+    pub fn disc(&self, w: &mut ArtMesh, paint: Paint, u: f32, v: f32, r: f32, d0: f32, d1: f32, sides: u32) {
+        w.prism(paint, self.p(u, v, d0), self.p(u, v, d1), r, sides);
+    }
+
+    /// Whether the face covers `(u, v)` with `m` to spare.
+    pub fn covers(&self, u: f32, v: f32, m: f32) -> bool {
+        u >= self.u0 + m && u <= self.u1 - m && v >= self.v0 + m && v <= self.v1 - m
+    }
+}
+
+/// A flat triangle of torn plate on face `f`: its base from `a` to `b` (in-face (u, v)), its tip at `tip`, `t0..t1`
+/// out of the face.
+pub fn tooth(w: &mut ArtMesh, paint: Paint, f: &Face, a: (f32, f32), b: (f32, f32), tip: (f32, f32), t0: f32, t1: f32) {
+    let pts = [f.p(a.0, a.1, 0.0), f.p(b.0, b.1, 0.0), f.p(tip.0, tip.1, 0.0)];
+    plate(w, paint, &pts, f.n(), t0, t1);
+}
+
+/// A small pixel font (3 x 5) for hull markings: each glyph as five rows of three bits, the top row first.
+pub fn glyph(c: char) -> [u8; 5] {
+    match c {
+        'H' => [0b101, 0b101, 0b111, 0b101, 0b101],
+        'V' => [0b101, 0b101, 0b101, 0b101, 0b010],
+        'A' => [0b010, 0b101, 0b111, 0b101, 0b101],
+        'F' => [0b111, 0b100, 0b110, 0b100, 0b100],
+        'T' => [0b111, 0b010, 0b010, 0b010, 0b010],
+        'B' => [0b110, 0b101, 0b110, 0b101, 0b110],
+        'R' => [0b110, 0b101, 0b110, 0b101, 0b101],
+        'K' => [0b101, 0b101, 0b110, 0b101, 0b101],
+        '-' => [0b000, 0b000, 0b111, 0b000, 0b000],
+        '0' => [0b111, 0b101, 0b101, 0b101, 0b111],
+        '1' => [0b010, 0b110, 0b010, 0b010, 0b111],
+        '2' => [0b111, 0b001, 0b111, 0b100, 0b111],
+        '3' => [0b111, 0b001, 0b011, 0b001, 0b111],
+        '4' => [0b101, 0b101, 0b111, 0b001, 0b001],
+        '7' => [0b111, 0b001, 0b010, 0b010, 0b010],
+        _ => [0; 5],
+    }
+}
+
+/// Text in [`glyph`]s on face `f`, starting at `(u, v)` (its bottom left), pixels `px` big, `d0..d1` out of the face.
+/// `dir` is +1 when the text reads along +u seen from outside the face, else -1. Pixels that would leave the face are
+/// left out.
+pub fn text(w: &mut ArtMesh, paint: Paint, f: &Face, s: &str, u: f32, v: f32, px: f32, dir: f32, d0: f32, d1: f32) {
+    for (i, c) in s.chars().enumerate() {
+        let g = glyph(c);
+        let cu = u + dir * i as f32 * 4.0 * px;
+        for (row, bits) in g.iter().enumerate() {
+            for col in 0..3 {
+                if bits & (0b100 >> col) == 0 {
+                    continue;
+                }
+                let pu = cu + dir * col as f32 * px;
+                let pv = v + (4 - row) as f32 * px;
+                let (ua, ub) = if dir > 0.0 { (pu, pu + px) } else { (pu - px, pu) };
+                if ua < f.u0 || ub > f.u1 || pv < f.v0 || pv + px > f.v1 {
+                    continue;
+                }
+                f.bx(w, paint, ua, pv, ub, pv + px, d0, d1);
+            }
+        }
+    }
+}

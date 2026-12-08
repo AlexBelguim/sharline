@@ -1,0 +1,348 @@
+//! HULLFALL's forest and the small things on the ground (MAP.md 14): the trees in stands of three kinds (pines,
+//! tall spruces, pale broadleaves), each drawn round its collision trunk so the trunk never shows through its crown;
+//! the burnt snags of the Ember Field's woods; ferns, bushes, stumps, fallen logs and mossy stones under the trees;
+//! the scar's debris (stones, clods, torn plate) and the Ember Field's fires and smoke; glass shards round the
+//! crater's floor. Nothing here has collision: all of it is low (under half a metre where a player walks) or stands
+//! round a trunk that does.
+
+use super::ground::{Env, PAINTS, fields, noise};
+use crate::harbour::Paint;
+use crate::harbour::mesh::{ArtMesh, hash01};
+use bevy::math::{Vec2, Vec3};
+use vetf_map_hullfall::layout::*;
+use vetf_map_hullfall::places::{BURNT_TRUNK, TRUNK, Tree};
+use vetf_map_hullfall::terrain::ground;
+
+/// The tree kinds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Pine,
+    Spruce,
+    Broadleaf,
+}
+
+/// A tree's kind: by its stand (a slow noise over the map), a few strays of the others among them.
+pub fn kind_of(t: &Tree) -> Kind {
+    let n = noise(t.at.truncate(), 70.0, 4.2);
+    let stray = hash01(t.at.x, t.at.y, 503);
+    let k = if stray < 0.12 { (n + 0.4).fract() } else { n };
+    if k < 0.4 {
+        Kind::Spruce
+    } else if k < 0.68 {
+        Kind::Pine
+    } else {
+        Kind::Broadleaf
+    }
+}
+
+/// A live tree: its trunk (round the collision box: wide enough that the box's corners stay inside) and its crown,
+/// which covers the trunk's top.
+pub fn tree(m: &mut ArtMesh, t: &Tree) {
+    let at = t.at;
+    // a few centimetres up or down by place, so two crowns that overlap never share a plane
+    let lift = Vec3::Z * 0.06 * ((at.x * 0.37 + at.y * 0.71).fract() - 0.5);
+    let at = at + lift;
+    let s = t.seed;
+    let top = TRUNK.1;
+    match kind_of(t) {
+        Kind::Pine => {
+            let k = 1.0 + 0.25 * s;
+            let paint = if s > 0.55 { Paint::Pine } else { Paint::PineLight };
+            m.frustum(Paint::Trunk, at - Vec3::Z * 0.4, at + Vec3::Z * 3.4 * k, 0.5, 0.42, 7);
+            m.frustum(paint, at + Vec3::Z * 3.0 * k, at + Vec3::Z * 8.6 * k, 2.7 * k, 1.1 * k, 7);
+            m.frustum(paint, at + Vec3::Z * 7.2 * k, at + Vec3::Z * (top + 2.0) * k, 2.0 * k, 0.05, 7);
+        }
+        Kind::Spruce => {
+            let k = 1.0 + 0.3 * s;
+            let paint = if s > 0.5 { Paint::LeafDark } else { Paint::Pine };
+            m.frustum(Paint::Trunk, at - Vec3::Z * 0.4, at + Vec3::Z * 2.6 * k, 0.5, 0.44, 7);
+            m.frustum(paint, at + Vec3::Z * 2.2 * k, at + Vec3::Z * 6.8 * k, 2.3 * k, 0.8 * k, 8);
+            m.frustum(paint, at + Vec3::Z * 5.6 * k, at + Vec3::Z * 10.4 * k, 1.9 * k, 0.6 * k, 8);
+            m.frustum(paint, at + Vec3::Z * 9.2 * k, at + Vec3::Z * 15.5 * k, 1.5 * k, 0.03, 8);
+        }
+        Kind::Broadleaf => {
+            let k = 1.0 + 0.2 * s;
+            let (main, lump) = if s > 0.5 { (Paint::LeafLight, Paint::Leaf) } else { (Paint::Leaf, Paint::LeafLight) };
+            m.frustum(Paint::Bark, at - Vec3::Z * 0.4, at + Vec3::Z * 5.2, 0.5, 0.42, 7);
+            // two branches into the crown
+            for a in [0.6f32, 3.4] {
+                let d = Vec3::new(a.cos(), a.sin(), 0.0);
+                m.bar(Paint::Bark, at + Vec3::Z * 4.2, at + Vec3::Z * 6.4 + d * 1.2, 0.2);
+            }
+            m.frustum(main, at + Vec3::Z * 4.6 * k, at + Vec3::Z * 8.6 * k, 1.8 * k, 3.4 * k, 8);
+            m.frustum(main, at + Vec3::Z * 8.6 * k, at + Vec3::Z * (top + 2.6) * k, 3.4 * k, 0.9 * k, 8);
+            let a = s * std::f32::consts::TAU;
+            let off = Vec3::new(a.cos(), a.sin(), 0.0) * 1.8 * k;
+            m.frustum(lump, at + off + Vec3::Z * 6.0 * k, at + off + Vec3::Z * 8.4 * k, 1.2 * k, 2.2 * k, 7);
+            m.frustum(lump, at + off + Vec3::Z * 8.4 * k, at + off + Vec3::Z * 10.6 * k, 2.2 * k, 0.6 * k, 7);
+        }
+    }
+}
+
+/// A burnt snag round its collision trunk: charred and tapering, its top broken into spikes, a few branch stubs;
+/// some keep a charred stump of crown.
+pub fn snag(m: &mut ArtMesh, t: &Tree) {
+    let at = t.at;
+    let s = t.seed;
+    let h = BURNT_TRUNK.1;
+    // the box is 0.44 wide: an octagon of 0.36 keeps its corners inside up to the top
+    m.frustum(Paint::BurntTrunk, at - Vec3::Z * 0.4, at + Vec3::Z * (h + 0.3), 0.5, 0.36, 8);
+    for k in 0..3 {
+        let a = std::f32::consts::TAU * (k as f32 / 3.0 + s);
+        let d = Vec3::new(a.cos(), a.sin(), 0.0);
+        let base = at + Vec3::Z * (h + 0.2) + d * 0.18;
+        let up = 0.6 + 1.0 * hash01(s, k as f32, 511);
+        m.frustum(Paint::BurntTrunk, base, base + Vec3::Z * up + d * 0.15, 0.16, 0.0, 4);
+    }
+    for k in 0..3 {
+        let a = std::f32::consts::TAU * (k as f32 * 0.37 + s * 2.0);
+        let d = Vec3::new(a.cos(), a.sin(), 0.0);
+        let z = 3.0 + 1.3 * k as f32;
+        m.bar(Paint::BurntTrunk, at + Vec3::Z * z, at + Vec3::Z * (z + 0.5) + d * (0.8 + 0.5 * s), 0.1);
+    }
+    // the char at its foot
+    m.frustum(Paint::Scorch, at - Vec3::Z * 0.3, at + Vec3::Z * 1.1, 0.56, 0.5, 8);
+    if s > 0.62 {
+        m.frustum(Paint::Scorch, at + Vec3::Z * 4.2, at + Vec3::Z * 6.4, 1.2, 0.3, 6);
+    }
+}
+
+/// Whether the ground at `p` is woodland a fern or a stone may stand on.
+fn woodland(e: &Env, p: Vec2) -> bool {
+    let h = ground(p.x, p.y);
+    let f = fields(e, p, h, 0.0);
+    let class = f.iter().position(|&v| v < 0.0).unwrap_or(PAINTS.len() - 1);
+    matches!(PAINTS[class], Paint::Grass | Paint::ForestFloor | Paint::MeadowDry)
+}
+
+fn on_ground(p: Vec2) -> Vec3 {
+    p.extend(ground(p.x, p.y))
+}
+
+/// A fern: five fronds fanned out of the ground.
+fn fern(m: &mut ArtMesh, c: Vec3, r: f32, paint: Paint, seed: f32) {
+    for k in 0..5 {
+        let a = std::f32::consts::TAU * (k as f32 / 5.0 + seed);
+        let d = Vec3::new(a.cos(), a.sin(), 0.0);
+        let side = Vec3::new(-d.y, d.x, 0.0) * 0.13 * r;
+        let base = c + Vec3::Z * 0.05;
+        let mid = c + d * 0.55 * r + Vec3::Z * 0.45 * r;
+        let tip = c + d * 1.05 * r + Vec3::Z * 0.2 * r;
+        for (p0, p1) in [(base, mid), (mid, tip)] {
+            let n = (p1 - p0).cross(side).normalize_or_zero();
+            let n = if n.z < 0.0 { -n } else { n };
+            m.poly(paint, &[p0 - side, p0 + side, p1 + side * 0.6, p1 - side * 0.6], n);
+            m.poly(paint, &[p1 - side * 0.6, p1 + side * 0.6, p0 + side, p0 - side], -n);
+        }
+    }
+}
+
+/// A low bush: two stacked frusta.
+fn bush(m: &mut ArtMesh, c: Vec3, r: f32, paint: Paint) {
+    m.frustum(paint, c - Vec3::Z * 0.1, c + Vec3::Z * 0.45 * r, 0.7 * r, r, 6);
+    m.frustum(paint, c + Vec3::Z * 0.45 * r, c + Vec3::Z * 0.95 * r, r, 0.3 * r, 6);
+}
+
+/// A mossy stone.
+fn stone(m: &mut ArtMesh, c: Vec3, r: f32, moss: bool) {
+    m.frustum(Paint::Rock, c - Vec3::Z * 0.15, c + Vec3::Z * 0.35 * r, r, 0.75 * r, 6);
+    m.frustum(
+        if moss { Paint::OliveDark } else { Paint::Rock },
+        c + Vec3::Z * 0.35 * r,
+        c + Vec3::Z * 0.6 * r,
+        0.75 * r,
+        0.3 * r,
+        6,
+    );
+}
+
+/// A stump: cut flat, its rings on top.
+fn stump(m: &mut ArtMesh, c: Vec3, r: f32) {
+    m.frustum(Paint::Trunk, c - Vec3::Z * 0.2, c + Vec3::Z * 0.45, r * 1.25, r, 7);
+    m.frustum(Paint::Wood, c + Vec3::Z * 0.45, c + Vec3::Z * 0.48, r * 0.92, r * 0.85, 7);
+}
+
+/// A fallen log from `a` to `b` on the ground, its ends cut.
+fn log(m: &mut ArtMesh, a: Vec2, b: Vec2, r: f32, paint: Paint) {
+    let (pa, pb) = (on_ground(a) + Vec3::Z * (r * 0.7), on_ground(b) + Vec3::Z * (r * 0.7));
+    m.frustum(paint, pa, pb, r, r * 0.8, 7);
+    let d = (pb - pa).normalize_or_zero();
+    m.frustum(Paint::Wood, pa - d * 0.02, pa + d * 0.01, r * 0.85, r * 0.85, 7);
+    m.frustum(Paint::Wood, pb - d * 0.01, pb + d * 0.02, r * 0.68, r * 0.68, 7);
+}
+
+/// The undergrowth round the trees (each thing filed under the tree it stands by: returns (where, what)).
+pub fn undergrowth(trees: &[Tree]) -> Vec<(Vec3, ArtMesh)> {
+    let e = Env::new();
+    let mut out = Vec::new();
+    for t in trees {
+        if t.burnt {
+            continue;
+        }
+        let mut m = ArtMesh::default();
+        let r = |salt: u32| hash01(t.at.x, t.at.y, salt);
+        let place = |salt: u32, d0: f32, d1: f32| {
+            let a = r(salt) * std::f32::consts::TAU;
+            let d = d0 + (d1 - d0) * r(salt + 1);
+            t.at.truncate() + Vec2::new(a.cos(), a.sin()) * d
+        };
+        let roll = r(601);
+        if roll < 0.5 {
+            let p = place(611, 1.4, 3.2);
+            if woodland(&e, p) {
+                let paint = if r(613) < 0.5 { Paint::PineLight } else { Paint::LeafLight };
+                fern(&mut m, on_ground(p), 0.7 + 0.5 * r(615), paint, r(617));
+            }
+        }
+        if roll > 0.35 && roll < 0.62 {
+            let p = place(621, 2.0, 3.8);
+            if woodland(&e, p) {
+                let paint = if r(623) < 0.5 { Paint::LeafDark } else { Paint::Leaf };
+                bush(&mut m, on_ground(p), 0.6 + 0.5 * r(625), paint);
+            }
+        }
+        if roll > 0.9 {
+            let p = place(631, 3.0, 4.2);
+            if woodland(&e, p) {
+                stump(&mut m, on_ground(p), 0.32 + 0.15 * r(633));
+            }
+        }
+        if (0.62..0.7).contains(&roll) {
+            let p = place(641, 1.8, 3.6);
+            if woodland(&e, p) {
+                stone(&mut m, on_ground(p), 0.4 + 0.4 * r(643), r(645) < 0.6);
+            }
+        }
+        if (0.7..0.74).contains(&roll) {
+            // a fallen log beside the tree, along a direction away from it
+            let a = place(651, 2.0, 2.4);
+            let dir = (a - t.at.truncate()).normalize_or_zero().perp();
+            let b = a + dir * (3.5 + 2.5 * r(653));
+            if woodland(&e, a) && woodland(&e, b) {
+                log(&mut m, a, b, 0.28 + 0.1 * r(655), Paint::Trunk);
+            }
+        }
+        if m.triangles() > 0 {
+            out.push((t.at, m));
+        }
+    }
+    out
+}
+
+/// Whether a scar point is clear of the hull sections and the Bow (their own art and aprons are there).
+fn off_hulls(s: f32, t: f32) -> bool {
+    [TAIL, AFT, FORE, BOW].iter().all(|&(s0, s1, t0, t1)| s < s0 - 6.0 || s > s1 + 6.0 || t < t0 - 6.0 || t > t1 + 6.0)
+}
+
+/// The scar's floor debris: stones, clods of earth, shards of hull plate half buried; the Ember Field's fires with
+/// their smoke. (where, what) per piece.
+pub fn scar_debris() -> Vec<(Vec3, ArtMesh)> {
+    let mut out = Vec::new();
+    let step = 6.0;
+    let mut s = 5.0_f32;
+    while s < 655.0 {
+        let hw = scar_floor_hw(s.clamp(0.0, 650.0));
+        let mut t = -hw + 1.0;
+        while t < hw - 1.0 {
+            let (js, jt) = (hash01(s, t, 701), hash01(t, s, 703));
+            let (ss, tt) = (s + (js - 0.5) * step, t + (jt - 0.5) * step);
+            if off_hulls(ss, tt) && tt.abs() < hw - 0.8 {
+                let c = q(ss, tt);
+                let at = on_ground(c);
+                let roll = hash01(ss, tt, 707);
+                let mut m = ArtMesh::default();
+                if roll < 0.35 {
+                    stone(&mut m, at, 0.25 + 0.35 * hash01(ss, tt, 709), false);
+                } else if roll < 0.6 {
+                    let paint = if hash01(ss, tt, 711) < 0.5 { Paint::Topsoil } else { Paint::FurrowEarth };
+                    let r = 0.3 + 0.3 * hash01(ss, tt, 713);
+                    m.frustum(paint, at - Vec3::Z * 0.1, at + Vec3::Z * 0.3 * r, r, 0.4 * r, 5);
+                } else if roll < 0.8 {
+                    shard(&mut m, at, ss, tt);
+                }
+                if m.triangles() > 0 {
+                    out.push((at, m));
+                }
+            }
+            t += step;
+        }
+        s += step;
+    }
+    // the Ember Field's fires: smouldering wreckage, flames, a smoke plume over each
+    for (k, &(fs, ft)) in
+        [(128.0, -9.0), (152.0, 12.0), (171.0, -4.0), (196.0, 15.0), (214.0, -13.0), (236.0, 6.0)].iter().enumerate()
+    {
+        let at = on_ground(q(fs, ft));
+        let mut m = ArtMesh::default();
+        fire(&mut m, at, k as u32);
+        out.push((at, m));
+    }
+    out
+}
+
+/// A shard of hull plate half buried, tilted.
+fn shard(m: &mut ArtMesh, at: Vec3, s: f32, t: f32) {
+    let a = hash01(s, t, 721) * std::f32::consts::TAU;
+    let d = Vec3::new(a.cos(), a.sin(), 0.0);
+    let side = Vec3::new(-d.y, d.x, 0.0);
+    let (len, h) = (0.8 + 0.8 * hash01(s, t, 723), 0.25 + 0.2 * hash01(s, t, 725));
+    let paint = [Paint::CabWhite, Paint::HullSoot, Paint::HullScorch][(hash01(t, s, 727) * 3.0) as usize % 3];
+    let pts = [
+        at - d * len * 0.5 - Vec3::Z * 0.15,
+        at + d * len * 0.5 - Vec3::Z * 0.15,
+        at + d * len * 0.2 + Vec3::Z * h,
+        at - d * len * 0.3 + Vec3::Z * h * 0.8,
+    ];
+    super::dress::plate(m, paint, &pts, side, -0.03, 0.03);
+}
+
+/// A fire: charred wreckage, a flame of two cones, a plume of smoke puffs.
+fn fire(m: &mut ArtMesh, at: Vec3, k: u32) {
+    let r = |salt: u32| hash01(at.x, at.y, salt + k);
+    for i in 0..3 {
+        let a = std::f32::consts::TAU * (i as f32 / 3.0 + r(731));
+        let d = Vec3::new(a.cos(), a.sin(), 0.0);
+        m.bar(Paint::BurntTrunk, at - d * 1.0 + Vec3::Z * 0.1, at + d * 0.9 + Vec3::Z * 0.35, 0.22);
+    }
+    m.frustum(Paint::HullScorch, at - Vec3::Z * 0.1, at + Vec3::Z * 0.25, 1.3, 1.0, 8);
+    m.frustum(Paint::Flame, at + Vec3::Z * 0.2, at + Vec3::Z * 1.9, 0.75, 0.0, 6);
+    m.frustum(Paint::FireCore, at + Vec3::Z * 0.2, at + Vec3::Z * 1.1, 0.45, 0.0, 6);
+    for (dx, h) in [(0.5, 1.2), (-0.4, 0.9)] {
+        let p = at + Vec3::new(dx, 0.2 * dx, 0.2);
+        m.frustum(Paint::Flame, p, p + Vec3::Z * h, 0.3, 0.0, 5);
+    }
+    // the smoke: puffs rising and drifting with the wind, the lower ones shaded
+    let drift = Vec3::new(0.8, 0.35, 0.0);
+    for i in 0..6 {
+        let z = 3.0 + 2.6 * i as f32;
+        let rr = 0.9 + 0.45 * i as f32;
+        let c = at + drift * (i as f32 * i as f32 * 0.25) + Vec3::Z * z;
+        let paint = if i < 2 { Paint::SmokeShade } else { Paint::Smoke };
+        m.frustum(paint, c - Vec3::Z * rr * 0.6, c, rr * 0.6, rr, 7);
+        m.frustum(paint, c, c + Vec3::Z * rr * 0.7, rr, rr * 0.35, 7);
+    }
+}
+
+/// Glass shards standing round the crater's floor.
+pub fn crater_shards() -> Vec<(Vec3, ArtMesh)> {
+    let c = crater();
+    let mut m = ArtMesh::default();
+    for k in 0..34 {
+        let a = std::f32::consts::TAU * (k as f32 / 34.0 + 0.3 * hash01(k as f32, 1.0, 741));
+        let rr = CRATER_FLOOR_R - 3.0 + 7.0 * hash01(k as f32, 2.0, 743);
+        let p = c + Vec2::new(a.cos(), a.sin()) * rr;
+        let at = on_ground(p);
+        let lean = Vec3::new(a.cos(), a.sin(), 0.0) * (0.25 + 0.3 * hash01(k as f32, 3.0, 745));
+        let h = 0.4 + 0.45 * hash01(k as f32, 4.0, 747);
+        let paint = if k % 3 == 0 { Paint::GlassCrack } else { Paint::CraterGlass };
+        m.frustum(
+            paint,
+            at - Vec3::Z * 0.2,
+            at + Vec3::Z * h + lean * h,
+            0.28 + 0.2 * hash01(k as f32, 5.0, 749),
+            0.0,
+            4,
+        );
+    }
+    vec![(c.extend(CRATER_FLOOR_Z), m)]
+}

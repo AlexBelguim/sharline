@@ -2,6 +2,10 @@
 //! you stand on and shoot at), the frames in its doors and windows, and the props that have no collision of their own
 //! (zipline cables and masts, hand lines and their storm lamps, traverse and skiway flags, the turrets' mounts).
 
+use super::halls;
+use super::props;
+use super::station::{self, Ctx};
+use super::wreck;
 use super::{Tone, paint_for};
 use crate::harbour::Paint;
 use crate::harbour::mesh::{ArtMesh, box_corners, design_box, hash01, to_design};
@@ -9,7 +13,7 @@ use bevy::math::Vec3;
 use vetf_sim::level::Level;
 use vetf_map_rimewell::data::Data;
 use vetf_map_rimewell::ground as g;
-use vetf_map_rimewell::layout::{self, ArtOpening, Bldg, OpeningKind, Piece, RimeArt, Role};
+use vetf_map_rimewell::layout::{self, Bldg, Piece, RimeArt, Role};
 use vetf_sim::movement::collision::Look;
 
 /// How thick the snow caps on roofs are (drawn inside the roof's box).
@@ -17,12 +21,20 @@ const CAP: f32 = 0.12;
 
 /// Builds the station: every piece, every opening's frame, and the props.
 pub fn build(art: &RimeArt, level: &Level, m: &mut ArtMesh) {
+    let ctx = Ctx::new(art);
     for p in &art.pieces {
-        piece(m, p);
+        piece(&ctx, m, p);
     }
     for o in &art.openings {
-        opening(m, o);
+        // the plane's door and ramp are cut in its own skin (`wreck`)
+        if o.bldg != Bldg::Plane {
+            station::opening(&ctx, m, o);
+        }
     }
+    wreck::plane(m);
+    interiors(level, m);
+    halls::build(m, level, &art.openings);
+    station::services(&ctx, m, level);
     ziplines(m, level);
     hand_lines(m);
     flags(m);
@@ -30,6 +42,52 @@ pub fn build(art: &RimeArt, level: &Level, m: &mut ArtMesh) {
     hall_lamps(m);
     barn_pit(m);
     hold_dressing(m);
+}
+
+/// The halls' surfaces at Harbour Yard's warehouse depth: trusses and pilasters under the Cat Barn's, the drill
+/// hall's and the hangar's roofs, lane and bay lines on their floors, frames and deck beams in the ship's hold.
+fn interiors(level: &Level, m: &mut ArtMesh) {
+    let (bx0, by0, bx1, by1) = layout::cat_barn_plan();
+    station::hall_trusses(level, m, (bx0, by0, bx1, by1), layout::BARN_TOP, layout::BARN_FLOOR, &[], None);
+    let fz = layout::BARN_FLOOR;
+    // the barn's train lane (the clear middle between the roller doors) and the snowcats' bays
+    station::floor_lines(
+        m,
+        &[
+            (599.6, by0 + 0.5, 599.75, by1 - 0.5),
+            (620.25, by0 + 0.5, 620.4, by1 - 0.5),
+            (581.5, 314.5, 591.5, 314.65),
+            (581.5, 320.85, 591.5, 321.0),
+            (628.5, 314.5, 638.5, 314.65),
+            (628.5, 320.85, 638.5, 321.0),
+        ],
+        fz,
+    );
+    station::hall_trusses(
+        level,
+        m,
+        (450.0, 395.0, 520.0, 452.0),
+        layout::DRILL_ROOF.0,
+        layout::DRILL_FLOOR,
+        &[(478.0, 492.0)],
+        None,
+    );
+    station::floor_lines(m, &[(470.0, 396.0, 470.15, 451.0), (476.0, 396.0, 476.15, 433.0)], layout::DRILL_FLOOR);
+    station::hall_trusses(
+        level,
+        m,
+        (830.0, 262.0, 885.0, 304.0),
+        layout::HANGAR_EAVES,
+        layout::BARN_FLOOR,
+        &[],
+        Some(24.0),
+    );
+    station::floor_lines(
+        m,
+        &[(832.0, 282.9, 883.0, 283.1), (838.0, 268.0, 838.15, 298.0), (878.0, 268.0, 878.15, 298.0)],
+        layout::BARN_FLOOR,
+    );
+    station::hold_frames(m);
 }
 
 /// Where the work lamps hang (design frame, the lamp's underside) and the floor under each: the Cat Barn's four by
@@ -225,25 +283,6 @@ fn barn_pit(m: &mut ArtMesh) {
     quad(m, kerb, (x1 - k, y0 + k), (x1, y1 - k), z);
 }
 
-/// A slatted wind fence along its box's long side: posts every 2.5 m, four orange boards with gaps between.
-fn wind_fence(m: &mut ArtMesh, a: Vec3, b: Vec3) {
-    let along_x = b.x - a.x >= b.y - a.y;
-    let (l0, l1) = if along_x { (a.x, b.x) } else { (a.y, b.y) };
-    let (c0, c1) = if along_x { (a.y, b.y) } else { (a.x, b.x) };
-    let mid = (c0 + c1) / 2.0;
-    let pt = |l: f32, c: f32, z: f32| if along_x { Vec3::new(l, c, z) } else { Vec3::new(c, l, z) };
-    let n = ((l1 - l0) / 2.5).ceil().max(1.0) as usize;
-    for i in 0..=n {
-        let l = (l0 + 0.06 + (l1 - l0 - 0.12) * i as f32 / n as f32).clamp(l0 + 0.06, l1 - 0.06);
-        m.cuboid(Paint::SteelDark, pt(l - 0.06, c0, a.z - 0.3), pt(l + 0.06, c1, b.z));
-    }
-    let h = b.z - a.z;
-    for (f0, f1) in [(0.12, 0.3), (0.38, 0.56), (0.64, 0.82), (0.88, 0.98)] {
-        let (z0, z1) = (a.z + h * f0, a.z + h * f1);
-        m.cuboid(paint_for(Tone::PlaneOrange), pt(l0 + 0.03, mid - 0.04, z0), pt(l1 - 0.03, mid + 0.04, z1));
-    }
-}
-
 /// A steel rack along its box's long side: end posts and two shelves, `fill` drawing what sits on each shelf.
 fn rack_frame(m: &mut ArtMesh, a: Vec3, b: Vec3, mut fill: impl FnMut(&mut ArtMesh, Vec3, Vec3)) {
     let along_x = b.x - a.x >= b.y - a.y;
@@ -268,6 +307,28 @@ fn rack_frame(m: &mut ArtMesh, a: Vec3, b: Vec3, mut fill: impl FnMut(&mut ArtMe
         let (lo, hi) = (Vec3::new(a.x + 0.01, a.y + 0.01, z), Vec3::new(b.x - 0.01, b.y - 0.01, z + 0.06));
         m.cuboid(Paint::Steel, lo, hi);
         fill(m, lo.with_z(z + 0.06), Vec3::new(hi.x, hi.y, (z + h * 0.5 - 0.15).min(b.z - 0.02)));
+    }
+}
+
+/// Cartons and boxes along a shelf (`a`..`b` is the space over it).
+fn shelf_goods(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+    let along_x = b.x - a.x >= b.y - a.y;
+    let (l0, l1) = if along_x { (a.x, b.x) } else { (a.y, b.y) };
+    let mut l = l0 + 0.1;
+    let mut k = 0;
+    while l < l1 - 0.5 {
+        let w = 0.45 + 0.35 * hash01(l, a.z, 51);
+        let h = (b.z - a.z) * (0.55 + 0.4 * hash01(l, a.z, 52));
+        let e = (l + w).min(l1 - 0.1);
+        let paint = [Paint::Cardboard, Paint::Cardboard, Paint::RackBlue, Paint::Box(4)][k % 4];
+        let (lo, hi) = if along_x {
+            (Vec3::new(l, a.y + 0.08, a.z), Vec3::new(e, b.y - 0.08, a.z + h))
+        } else {
+            (Vec3::new(a.x + 0.08, l, a.z), Vec3::new(b.x - 0.08, e, a.z + h))
+        };
+        m.cuboid(paint, lo, hi);
+        l = e + 0.08;
+        k += 1;
     }
 }
 
@@ -308,13 +369,13 @@ fn tracks(m: &mut ArtMesh, a: Vec3, b: Vec3) {
 
 /// A Cat Barn wall: deep green, with a light lining 2 cm proud of its inner face (so the hall reads light inside): one
 /// face toward the room, stopping at the hall's inner corners, so it meets no other face.
-fn barn_wall(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+fn barn_wall(ctx: &Ctx, m: &mut ArtMesh, a: Vec3, b: Vec3) {
     const LINING: f32 = 0.02;
     let (x0, y0, x1, y1) = layout::cat_barn_plan();
     let half = 0.2;
     let (ix0, iy0, ix1, iy1) = (x0 + half, y0 + half, x1 - half, y1 - half);
     let (cx, cy) = ((x0 + x1) / 2.0, (y0 + y1) / 2.0);
-    m.cuboid(wall_paint(Bldg::CatBarn), a, b);
+    station::wall(ctx, m, Bldg::CatBarn, a, b);
     let lining = Paint::CabWhite;
     let mid = (a + b) / 2.0;
     if b.x - a.x < b.y - a.y {
@@ -334,25 +395,6 @@ fn barn_wall(m: &mut ArtMesh, a: Vec3, b: Vec3) {
         let (y, n) = if mid.y < cy { (b.y + LINING, Vec3::Y) } else { (a.y - LINING, -Vec3::Y) };
         let q = [Vec3::new(l0, y, a.z), Vec3::new(l1, y, a.z), Vec3::new(l1, y, b.z), Vec3::new(l0, y, b.z)];
         m.poly(lining, &q, n);
-    }
-}
-
-fn wall_paint(b: Bldg) -> Paint {
-    match b {
-        Bldg::DrillHouse | Bldg::Doghouse => paint_for(Tone::Derrick),
-        Bldg::Module => paint_for(Tone::Module),
-        Bldg::Tube => Paint::Steel,
-        Bldg::PowerHall => paint_for(Tone::PowerBlue),
-        Bldg::CatBarn => paint_for(Tone::BarnGreen),
-        Bldg::MetHut => Paint::Box(3),
-        Bldg::BalloonShed => Paint::Cladding,
-        Bldg::Dome => paint_for(Tone::Radome),
-        Bldg::Tower => Paint::Box(7),
-        Bldg::Hangar => Paint::Steel,
-        Bldg::Plane => paint_for(Tone::PlaneSilver),
-        Bldg::Superstructure | Bldg::Bridge => paint_for(Tone::ShipWhite),
-        Bldg::Hull => paint_for(Tone::ShipHull),
-        Bldg::Platform => Paint::Concrete,
     }
 }
 
@@ -393,34 +435,6 @@ fn look_paint(look: Look) -> Paint {
     }
 }
 
-/// A box whose top face is pulled in by `inset` on every side (blocks and boulders: a chunky bevel, never outside
-/// the collision box).
-fn tapered(m: &mut ArtMesh, paint: Paint, a: Vec3, b: Vec3, inset: f32) {
-    let c = box_corners(a, b);
-    let k = inset.min((b.x - a.x) * 0.3).min((b.y - a.y) * 0.3);
-    let t = |p: Vec3, sx: f32, sy: f32| Vec3::new(p.x + sx * k, p.y + sy * k, p.z);
-    m.hexa(
-        paint,
-        [c[0], c[1], c[2], c[3], t(c[4], 1.0, 1.0), t(c[5], -1.0, 1.0), t(c[6], -1.0, -1.0), t(c[7], 1.0, -1.0)],
-    );
-}
-
-/// A rounded snow mound along the box's long axis (drifts and berms).
-fn mound(m: &mut ArtMesh, paint: Paint, a: Vec3, b: Vec3) {
-    let along_x = b.x - a.x >= b.y - a.y;
-    let (w, c) = if along_x { (b.y - a.y, (a.y + b.y) / 2.0) } else { (b.x - a.x, (a.x + b.x) / 2.0) };
-    let h = w / 2.0;
-    let profile = [
-        (-h, a.z),
-        (h, a.z),
-        (h * 0.8, b.z - (b.z - a.z) * 0.35),
-        (h * 0.35, b.z),
-        (-h * 0.35, b.z),
-        (-h * 0.8, b.z - (b.z - a.z) * 0.35),
-    ];
-    if along_x { m.extrude(paint, &profile, true, c, a.x, b.x) } else { m.extrude(paint, &profile, false, c, a.y, b.y) }
-}
-
 /// A slab with a snow cap: the roof's paint below, the cap's top `CAP` in snow.
 fn capped(m: &mut ArtMesh, paint: Paint, a: Vec3, b: Vec3) {
     if b.z - a.z <= CAP * 1.5 {
@@ -432,10 +446,21 @@ fn capped(m: &mut ArtMesh, paint: Paint, a: Vec3, b: Vec3) {
 }
 
 /// One brush, modelled in its box.
-pub fn piece(m: &mut ArtMesh, p: &Piece) {
+pub fn piece(ctx: &Ctx, m: &mut ArtMesh, p: &Piece) {
     let (a, b) = design_box(p.min, p.max);
     if let Some(rise) = p.ramp {
         let rise = to_design(rise);
+        match p.role {
+            Role::Stair(Bldg::Plane) => {
+                // the cargo ramp: a steel plate with cross treads
+                m.wedge(Paint::Steel, a, b, rise);
+                return;
+            }
+            Role::Stair(_) if p.look == Look::Concrete => return station::concrete_stair(m, a, b, rise),
+            Role::Stair(_) => return station::steel_stair(m, a, b, rise),
+            Role::Roof(Bldg::Hangar) => return station::hangar_roof(m, a, b, rise),
+            _ => {}
+        }
         let paint = match p.role {
             Role::Roof(bl) => roof_paint(bl),
             Role::Wing => paint_for(Tone::PlaneSilver),
@@ -448,27 +473,53 @@ pub fn piece(m: &mut ArtMesh, p: &Piece) {
     let size = b - a;
     let mid = (a + b) / 2.0;
     match p.role {
-        Role::Wall(Bldg::CatBarn) => barn_wall(m, a, b),
-        Role::Wall(bl) => m.cuboid(wall_paint(bl), a, b),
+        // the plane is drawn whole (`wreck`)
+        Role::Wall(Bldg::Plane)
+        | Role::Roof(Bldg::Plane)
+        | Role::Wing
+        | Role::Engine
+        | Role::Nose
+        | Role::TailCone
+        | Role::Fin => {}
+        Role::Wall(Bldg::CatBarn) => barn_wall(ctx, m, a, b),
+        Role::Wall(bl) => station::wall(ctx, m, bl, a, b),
         Role::Roof(Bldg::CatBarn) => {
             // a light ceiling under the roof
             m.cuboid(Paint::CabWhite, a, Vec3::new(b.x, b.y, a.z + 0.04));
-            capped(m, roof_paint(Bldg::CatBarn), Vec3::new(a.x, a.y, a.z + 0.04), b);
+            station::flat_roof(
+                ctx,
+                m,
+                Bldg::CatBarn,
+                roof_paint(Bldg::CatBarn),
+                Vec3::new(a.x, a.y, a.z + 0.04),
+                b,
+                Paint::Trim,
+            );
+            station::roof_kit(m, Bldg::CatBarn, a, b);
         }
         Role::Roof(bl) => match bl {
             // the decks people walk on stay bare
             Bldg::Hull | Bldg::Superstructure | Bldg::Plane => m.cuboid(roof_paint(bl), a, b),
-            _ => capped(m, roof_paint(bl), a, b),
+            _ => {
+                station::flat_roof(ctx, m, bl, roof_paint(bl), a, b, Paint::Trim);
+                station::roof_kit(m, bl, a, b);
+            }
         },
         // the ship's hold: its floor's top in deck grey (the hull's red below, outside)
         Role::Floor(Bldg::Hull) if (b.z - layout::HOLD_FLOOR).abs() < 0.01 => {
             m.cuboid(paint_for(Tone::ShipHull), a, Vec3::new(b.x, b.y, b.z - 0.05));
             m.cuboid(Paint::Deck, Vec3::new(a.x, a.y, b.z - 0.05), b);
         }
+        Role::Floor(bl @ (Bldg::Module | Bldg::Tube | Bldg::Tower)) => {
+            // a steel-framed floor on its girders, its top in the floor's paint
+            m.cuboid(Paint::SteelDark, a, Vec3::new(b.x, b.y, b.z - 0.05));
+            m.cuboid(floor_paint(bl, p.look), Vec3::new(a.x, a.y, b.z - 0.05), b);
+            station::floor_girders(m, a, b);
+        }
         Role::Floor(bl) => m.cuboid(floor_paint(bl, p.look), a, b),
         Role::Stair(_) => m.cuboid(Paint::Steel, a, b),
         Role::Landing(Bldg::Platform) => m.cuboid(Paint::Concrete, a, b),
-        Role::Landing(_) => m.cuboid(Paint::Steel, a, b),
+        Role::Landing(_) => station::landing(m, a, b),
         Role::DrillBase => m.cuboid(Paint::Concrete, a, b),
         Role::DerrickLeg => m.cuboid(paint_for(Tone::Derrick), a, b),
         Role::Crown => {
@@ -489,8 +540,13 @@ pub fn piece(m: &mut ArtMesh, p: &Piece) {
             );
         }
         Role::WellCap | Role::Console => m.cuboid(Paint::SteelDark, a, b),
-        Role::PipeRack | Role::Catwalk | Role::Stilt => m.cuboid(Paint::Steel, a, b),
-        Role::Berm | Role::Drift => mound(m, paint_for(Tone::Snow), a, b),
+        Role::Stilt => station::stilt(ctx, m, a, b),
+        Role::PipeRack => pipe_rack(m, a, b),
+        Role::Catwalk => {
+            m.cuboid(Paint::Deck, Vec3::new(a.x, a.y, b.z - 0.06), b);
+            m.cuboid(Paint::SteelDark, a, Vec3::new(b.x, b.y, b.z - 0.06));
+        }
+        Role::Berm | Role::Drift => props::drift(m, a, b),
         Role::Generator => {
             m.cuboid(Paint::Olive, a, Vec3::new(b.x, b.y, b.z - 0.5));
             m.cuboid(Paint::OliveDark, Vec3::new(a.x, a.y, b.z - 0.5), b);
@@ -518,17 +574,16 @@ pub fn piece(m: &mut ArtMesh, p: &Piece) {
             );
         }
         Role::Tank(false) => {}
-        Role::Snowcat => snowcat(m, a, b),
+        Role::Snowcat => props::snowcat(m, a, b),
         Role::Workbench => {
             m.cuboid(Paint::SteelDark, a, Vec3::new(b.x, b.y, b.z - 0.08));
             m.cuboid(Paint::Wood, Vec3::new(a.x, a.y, b.z - 0.08), b);
         }
-        Role::Pallets => {
-            m.cuboid(Paint::Wood, a, Vec3::new(b.x, b.y, a.z + 0.15));
-            m.cuboid(Paint::Cardboard, Vec3::new(a.x, a.y, a.z + 0.15), b);
-        }
-        Role::Rack => m.cuboid(Paint::RackBlue, a, b),
-        Role::WindFence => wind_fence(m, a, b),
+        Role::Pallets => props::crates(m, a, b),
+        // a long thin rack out on the snow is a snow fence; indoors, shelving with goods on it
+        Role::Rack if size.x.min(size.y) < 0.6 && size.x.max(size.y) > 5.0 => props::snow_fence(m, a, b),
+        Role::Rack => rack_frame(m, a, b, shelf_goods),
+        Role::WindFence => props::snow_fence(m, a, b),
         Role::TyreRack => rack_frame(m, a, b, tyres),
         Role::TrackRack => rack_frame(m, a, b, tracks),
         Role::Column => m.cuboid(Paint::SteelDark, a, b),
@@ -541,14 +596,15 @@ pub fn piece(m: &mut ArtMesh, p: &Piece) {
             // by its size: the fill pass's cargo containers, huts and fuel drums, else furniture
             let (long, short) = (size.x.max(size.y), size.x.min(size.y));
             if long >= 5.0 && size.z >= 2.3 {
-                capped(m, Paint::Box((hash01(a.x, a.y, 11) * 8.0) as u8), a, b);
+                // a calm set: red, blue, grey-blue, orange, cream (no teal or green next to the players')
+                let colour = [0u8, 1, 7, 3, 4][(hash01(a.x, a.y, 11) * 5.0) as usize % 5];
+                props::drifted_container(m, a, b, colour);
             } else if long >= 3.5 && size.z >= 2.3 {
-                capped(m, Paint::Cladding, a, b);
+                props::hut(m, a, b);
             } else if long <= 1.6 && size.z <= 1.4 {
                 let c = (a + b) / 2.0;
-                let paint = [paint_for(Tone::PlaneOrange), Paint::HullRed, Paint::RackBlue]
-                    [(hash01(a.x, a.y, 12) * 3.0) as usize % 3];
-                m.prism(paint, Vec3::new(c.x, c.y, a.z), Vec3::new(c.x, c.y, b.z), short / 2.0, 10);
+                let _ = short;
+                props::drum(m, a, b, props::drum_paint(bevy::math::Vec2::new(c.x, c.y)));
             } else {
                 m.cuboid(Paint::WoodDark, a, b);
             }
@@ -609,28 +665,6 @@ pub fn piece(m: &mut ArtMesh, p: &Piece) {
                 [(-size.y / 2.0, a.z), (size.y / 2.0, a.z), (size.y / 2.0 - 0.3, b.z), (-size.y / 2.0 + 0.3, b.z)];
             m.extrude(Paint::OliveDark, &profile, true, mid.y, a.x, b.x);
         }
-        Role::Wing => {
-            // the orange tip on the free end
-            let tip = 2.0f32.min(size.y * 0.3);
-            m.cuboid(paint_for(Tone::PlaneSilver), a, Vec3::new(b.x, b.y - tip, b.z));
-            m.cuboid(paint_for(Tone::PlaneOrange), Vec3::new(a.x, b.y - tip, a.z), b);
-        }
-        Role::Engine => {
-            let r = size.y.min(size.z) / 2.0;
-            m.prism(Paint::SteelDark, Vec3::new(a.x, mid.y, mid.z), Vec3::new(b.x, mid.y, mid.z), r, 12);
-        }
-        Role::Nose => {
-            // narrowing toward the east, its windscreen dark
-            let c = box_corners(a, b);
-            let k = size.y * 0.25;
-            let tz = size.z * 0.3;
-            let top =
-                [c[4], Vec3::new(c[5].x, c[5].y + k, c[5].z - tz), Vec3::new(c[6].x, c[6].y - k, c[6].z - tz), c[7]];
-            let low = [c[0], Vec3::new(c[1].x, c[1].y + k, c[1].z), Vec3::new(c[2].x, c[2].y - k, c[2].z), c[3]];
-            m.hexa(paint_for(Tone::PlaneSilver), [low[0], low[1], low[2], low[3], top[0], top[1], top[2], top[3]]);
-        }
-        Role::TailCone => m.cuboid(paint_for(Tone::PlaneSilver), a, b),
-        Role::Fin => m.cuboid(paint_for(Tone::PlaneOrange), a, b),
         Role::HatchCover => capped(m, Paint::Box(7), a, b),
         Role::Bulwark => m.cuboid(paint_for(Tone::ShipHull), a, b),
         Role::Bow => {
@@ -648,13 +682,41 @@ pub fn piece(m: &mut ArtMesh, p: &Piece) {
                 0.3,
             );
         }
-        Role::IceBlock => {
-            let j = 0.25 + 0.35 * hash01(a.x, a.y, 3);
-            tapered(m, paint_for(Tone::IceFace), a, b, j);
-        }
-        Role::Boulder => tapered(m, paint_for(Tone::Rock), a, b, 0.4 + 0.3 * hash01(a.x, a.y, 5)),
+        Role::IceBlock => props::ice_block(m, a, b),
+        Role::Boulder => props::boulder(m, a, b),
         #[allow(unreachable_patterns)]
         _ => m.cuboid(look_paint(p.look), a, b),
+    }
+}
+
+/// The pad's pipe rack in its box: posts and crossbeams, a bundle of pipes along it (waist cover, as solid as its
+/// box).
+fn pipe_rack(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+    let along_x = b.x - a.x >= b.y - a.y;
+    let l = crate::harbour::kit::Local::flat(a, b, Some(along_x));
+    let (len, wid) = (l.len, l.wid);
+    let n = (len / 4.0).ceil().max(1.0) as usize;
+    for k in 0..=n {
+        let s = (len * k as f32 / n as f32).clamp(0.08, len - 0.08);
+        for t in [0.08, wid - 0.08] {
+            l.cuboid(m, Paint::SteelDark, s - 0.08, t - 0.08, a.z, s + 0.08, t + 0.08, b.z - 0.36);
+        }
+        l.cuboid(m, Paint::SteelDark, s - 0.07, 0.0, b.z - 0.46, s + 0.07, wid, b.z - 0.36);
+        l.cuboid(m, Paint::SteelDark, s - 0.07, 0.0, a.z + 0.9, s + 0.07, wid, a.z + 1.0);
+    }
+    // the pipes: three on the top beam, two on the lower, painted by what they carry
+    let paints = [Paint::Box(6), Paint::Trim, Paint::HullRed, Paint::Steel, Paint::Box(5)];
+    for (k, (t, z, r)) in [
+        (wid * 0.22, b.z - 0.36 + 0.18, 0.18),
+        (wid * 0.52, b.z - 0.36 + 0.13, 0.13),
+        (wid * 0.78, b.z - 0.36 + 0.18, 0.18),
+        (wid * 0.3, a.z + 1.0 + 0.13, 0.13),
+        (wid * 0.7, a.z + 1.0 + 0.13, 0.13),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        m.prism(paints[k], l.p(0.0, t, z), l.p(len, t, z), r, 8);
     }
 }
 
@@ -691,55 +753,6 @@ fn radome(m: &mut ArtMesh, a: Vec3, b: Vec3) {
         let paint = if i == 1 { paint_for(Tone::RadomeBand) } else { paint_for(Tone::Radome) };
         m.frustum(paint, Vec3::new(c.x, c.y, prev.0), Vec3::new(c.x, c.y, z), prev.1, rr.max(0.0), 20);
         prev = (z, rr);
-    }
-}
-
-fn snowcat(m: &mut ArtMesh, a: Vec3, b: Vec3) {
-    let along_x = b.x - a.x >= b.y - a.y;
-    let tw = 0.7;
-    let red = Paint::Box(0);
-    if along_x {
-        m.cuboid(Paint::SteelDark, a, Vec3::new(b.x, a.y + tw, a.z + 1.0));
-        m.cuboid(Paint::SteelDark, Vec3::new(a.x, b.y - tw, a.z), Vec3::new(b.x, b.y, a.z + 1.0));
-        m.cuboid(red, Vec3::new(a.x, a.y + tw, a.z + 0.4), Vec3::new(b.x, b.y - tw, a.z + 1.8));
-        m.cuboid(red, Vec3::new(a.x + (b.x - a.x) * 0.45, a.y + tw, a.z + 1.8), Vec3::new(b.x, b.y - tw, b.z));
-    } else {
-        m.cuboid(Paint::SteelDark, a, Vec3::new(a.x + tw, b.y, a.z + 1.0));
-        m.cuboid(Paint::SteelDark, Vec3::new(b.x - tw, a.y, a.z), Vec3::new(b.x, b.y, a.z + 1.0));
-        m.cuboid(red, Vec3::new(a.x + tw, a.y, a.z + 0.4), Vec3::new(b.x - tw, b.y, a.z + 1.8));
-        m.cuboid(red, Vec3::new(a.x + tw, a.y + (b.y - a.y) * 0.45, a.z + 1.8), Vec3::new(b.x - tw, b.y, b.z));
-    }
-}
-
-/// A door's or window's frame in its hole (and a window's glass).
-pub fn opening(m: &mut ArtMesh, o: &ArtOpening) {
-    let (a, b) = design_box(o.min, o.max);
-    let wall_along_y = b.x - a.x < b.y - a.y;
-    let f = 0.08;
-    let out = 0.03;
-    // the frame's bars, as boxes in the wall's own axes: `s` along the wall, `t` across it
-    let (s0, s1, t0, t1) =
-        if wall_along_y { (a.y, b.y, a.x - out, b.x + out) } else { (a.x, b.x, a.y - out, b.y + out) };
-    let bx = |s0: f32, s1: f32, z0: f32, z1: f32, t0: f32, t1: f32| {
-        if wall_along_y {
-            (Vec3::new(t0, s0, z0), Vec3::new(t1, s1, z1))
-        } else {
-            (Vec3::new(s0, t0, z0), Vec3::new(s1, t1, z1))
-        }
-    };
-    let frame = Paint::WindowFrame;
-    let mut bar = |s0: f32, s1: f32, z0: f32, z1: f32| {
-        let (p, q) = bx(s0, s1, z0, z1, t0, t1);
-        m.cuboid(frame, p, q);
-    };
-    bar(s0, s0 + f, a.z, b.z);
-    bar(s1 - f, s1, a.z, b.z);
-    bar(s0 + f, s1 - f, b.z - f, b.z);
-    if o.kind == OpeningKind::Window {
-        bar(s0 + f, s1 - f, a.z, a.z + f);
-        let tm = if wall_along_y { (a.x + b.x) / 2.0 } else { (a.y + b.y) / 2.0 };
-        let (p, q) = bx(s0 + f, s1 - f, a.z + f, b.z - f, tm - 0.02, tm + 0.02);
-        m.cuboid(Paint::GlassClear, p, q);
     }
 }
 
@@ -794,7 +807,7 @@ fn hand_lines(m: &mut ArtMesh) {
     }
 }
 
-/// Red flags along the traverse road and the skiway.
+/// Red flags along the skiway (the traverse road's flag line is drawn with its bed: `surface`).
 fn flags(m: &mut ArtMesh) {
     let flag = |m: &mut ArtMesh, x: f32, y: f32| {
         let z = g::height(x, y);
@@ -805,22 +818,6 @@ fn flags(m: &mut ArtMesh) {
             Vec3::new(x + 0.6, y + 0.01, z + 2.35),
         );
     };
-    let road = &g::ROAD;
-    for w in road.windows(2) {
-        let ((x0, y0), (x1, y1)) = (w[0], w[1]);
-        let len = (x1 - x0).hypot(y1 - y0);
-        let (nx, ny) = (-(y1 - y0) / len, (x1 - x0) / len);
-        let n = (len / 30.0).floor() as usize;
-        for i in 0..n {
-            let t = (i as f32 + 0.5) / n as f32;
-            let (x, y) = (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
-            let side = if i % 2 == 0 { 1.0 } else { -1.0 };
-            let (fx, fy) = (x + nx * (g::ROAD_W / 2.0 + 1.5) * side, y + ny * (g::ROAD_W / 2.0 + 1.5) * side);
-            if g::crevasse_depth(fx, fy).is_none() {
-                flag(m, fx, fy);
-            }
-        }
-    }
     let mut y = 150.0;
     while y < 630.0 {
         flag(m, 757.0, y);

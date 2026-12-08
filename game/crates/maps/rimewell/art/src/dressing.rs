@@ -17,7 +17,6 @@ use crate::harbour::Paint;
 use crate::harbour::mesh::{ArtMesh, hash01};
 use bevy::math::{Vec2, Vec3};
 use vetf_sim::level::Level;
-use vetf_map_rimewell::data::Data;
 use vetf_map_rimewell::{ground as g, ice};
 use vetf_sim::movement::collision::Heightfield;
 
@@ -96,7 +95,7 @@ impl Default for Ground {
 }
 
 /// Open ground at `(x, y)`, `margin` metres clear of every feature: the surface it is (snow or sea ice), if any.
-fn open(gr: &Ground, x: f32, y: f32, margin: f32) -> Option<g::Surface> {
+pub(super) fn open(gr: &Ground, x: f32, y: f32, margin: f32) -> Option<g::Surface> {
     let (bx0, by0, bx1, by1) = g::BOUNDS;
     if x < bx0 + 3.0 || x > bx1 - 3.0 || y < by0 + 3.0 || y > by1 - 3.0 {
         return None;
@@ -141,12 +140,12 @@ fn open(gr: &Ground, x: f32, y: f32, margin: f32) -> Option<g::Surface> {
 
 /// Whether a box from `z0` to `z1` over the footprint (centre, half extents in design x and y) is clear of the
 /// collision's brushes.
-fn clear(level: &Level, c: Vec2, half: Vec2, z0: f32, z1: f32) -> bool {
+pub(super) fn clear(level: &Level, c: Vec2, half: Vec2, z0: f32, z1: f32) -> bool {
     let centre = Vec3::new(c.x, (z0 + z1) / 2.0, -c.y);
     level.world.box_free(centre, Vec3::new(half.x, (z1 - z0) / 2.0, half.y))
 }
 
-fn tri(m: &mut ArtMesh, paint: Paint, a: Vec3, b: Vec3, c: Vec3) {
+pub(super) fn tri(m: &mut ArtMesh, paint: Paint, a: Vec3, b: Vec3, c: Vec3) {
     let n = (b - a).cross(c - a);
     if n.length_squared() < 1e-10 {
         return;
@@ -202,7 +201,7 @@ pub fn build(level: &Level) -> Dressing {
     };
     bands(&mut d, &gr);
     ruts(&mut d, &gr, level);
-    leads(&mut d, &gr);
+    super::surface::build(&mut d, &gr, level);
     sastrugi(&mut d, &gr, level);
     crevasses(&mut d, &gr, level);
     caches(&mut d, &gr, level);
@@ -231,7 +230,7 @@ fn bands(d: &mut Dressing, gr: &Ground) {
                 // depth-biased paints (layer 1), so a band never fights the ground it lies on
                 g::Surface::SeaIce => paint_for(Tone::SnowCrest),
                 _ if hash01(x, y, 17) < 0.3 => paint_for(Tone::SnowCrest),
-                _ => Paint::QuayCap,
+                _ => Paint::SnowCrust,
             };
             let n = (len / 3.0).ceil() as usize;
             let section = |k: usize| {
@@ -258,36 +257,15 @@ fn bands(d: &mut Dressing, gr: &Ground) {
     }
 }
 
-/// The train's ruts: two dark strips along the traverse road and the knoll road.
+/// The train's ruts up the knoll road (the traverse road's are drawn with its bed: `surface`).
 fn ruts(d: &mut Dressing, gr: &Ground, level: &Level) {
     const HALF: f32 = 0.3;
-    const STEP: f32 = 2.0;
-    let paint = Paint::Rock;
+    let paint = Paint::SnowRut;
     let on_road = |gr: &Ground, v: Vec2| {
         gr.slope(v.x, v.y) < 20.0
             && g::crevasse_depth(v.x, v.y).is_none()
             && clear(level, v, Vec2::splat(0.05), gr.z(v.x, v.y) + 0.1, gr.z(v.x, v.y) + 1.0)
     };
-    for w in g::ROAD.windows(2) {
-        let (a, b) = (Vec2::from(w[0]), Vec2::from(w[1]));
-        let len = a.distance(b);
-        let dir = (b - a) / len;
-        let n = dir.perp();
-        let steps = (len / STEP).ceil() as usize;
-        for side in [-1.4, 1.4] {
-            for k in 0..steps {
-                let (t0, t1) = (k as f32 * len / steps as f32, (k + 1) as f32 * len / steps as f32);
-                let (p0, p1) = (a + dir * t0 + n * side, a + dir * t1 + n * side);
-                // wobble a little, as tracks do
-                let wob = |p: Vec2| p + n * (hash01(p.x.round(), p.y.round(), 21) - 0.5) * 0.12;
-                let q = [wob(p0) - n * HALF, wob(p1) - n * HALF, wob(p1) + n * HALF, wob(p0) + n * HALF];
-                if q.iter().all(|v| on_road(gr, *v)) {
-                    drape(&mut d.decals, gr, paint, q, LIFT);
-                    d.counts.rut_m += t1 - t0;
-                }
-            }
-        }
-    }
     // the knoll road: a spiral terrace, the ruts a metre either side of its middle
     let steps = 240;
     for k in 0..steps {
@@ -308,28 +286,6 @@ fn ruts(d: &mut Dressing, gr: &Ground, level: &Level) {
                 drape(&mut d.decals, gr, paint, q, LIFT);
                 d.counts.rut_m += Vec2::new(x0, y0).distance(Vec2::new(x1, y1));
             }
-        }
-    }
-}
-
-/// The leads: a darker blue-grey margin of refrozen ice round every thin-ice panel, the panels darker still, with a
-/// crack showing the margin between them. The panels are drawn whole; when the game breaks them (a request for the
-/// coordinator) these become per-panel pieces.
-fn leads(d: &mut Dressing, gr: &Ground) {
-    let data = Data::embedded().thin_ice;
-    let flat = |v: Vec2| (gr.z(v.x, v.y) - g::SEA_ICE).abs() < 0.01;
-    for p in ice::panels(&data) {
-        let c = Vec2::new(p.x, p.y);
-        let square = |h: f32| [c + Vec2::new(-h, -h), c + Vec2::new(h, -h), c + Vec2::new(h, h), c + Vec2::new(-h, h)];
-        let margin = square(p.half + 3.0);
-        if margin.iter().all(|v| flat(*v)) {
-            let z = g::SEA_ICE + LIFT * 0.5;
-            d.decals.poly(Paint::Steel, &margin.map(|v| v.extend(z)), Vec3::Z);
-        }
-        let panel = square(p.half - 0.25);
-        if panel.iter().all(|v| flat(*v)) {
-            d.decals.poly(Paint::Roof, &panel.map(|v| v.extend(g::SEA_ICE + LIFT)), Vec3::Z);
-            d.counts.panels += 1;
         }
     }
 }
@@ -355,7 +311,8 @@ fn sastrugi(d: &mut Dressing, gr: &Ground, level: &Level) {
     for gy in 0..(800.0 / GRID) as i32 + 1 {
         for gx in 0..(960.0 / GRID) as i32 + 1 {
             let (x, y) = (gx as f32 * GRID + GRID / 2.0, gy as f32 * GRID + GRID / 2.0);
-            if hash01(x, y, 31) > 0.55 {
+            // fields, not an even scatter: only where the wind scours (a broad noise), and not every cell there
+            if super::surface::noise(x, y, 120.0, 35) < 0.05 || hash01(x, y, 31) > 0.7 {
                 continue;
             }
             let c = Vec2::new(x + (hash01(x, y, 32) - 0.5) * 14.0, y + (hash01(x, y, 33) - 0.5) * 14.0);
@@ -392,7 +349,7 @@ fn sastrugi(d: &mut Dressing, gr: &Ground, level: &Level) {
                 let (ma, mb) = (a.extend(base), b.extend(base));
                 let (ca, cb) = (top(ta), top(tb));
                 open_hexa(&mut d.low, paint_for(Tone::Snow), [f0, f1, mb, ma, c0, c1, cb, ca]);
-                open_hexa(&mut d.low, Paint::Shell, [ma, mb, f2, f3, ca, cb, c2, c3]);
+                open_hexa(&mut d.low, Paint::SnowShade, [ma, mb, f2, f3, ca, cb, c2, c3]);
                 d.counts.sastrugi += 1;
             }
         }
@@ -526,77 +483,154 @@ fn point_along(line: &[(f32, f32)], s: f32) -> Option<(Vec2, Vec2)> {
     None
 }
 
-/// Half-buried crates and drums with snow on their tops, and lone survey stakes with orange tops.
+/// The open snow's work sites, few and far apart so each reads on its own: a flagged fuel cache (drums of one colour
+/// sunk in a drift), a survey line (stakes in a row, a pennant line strung between them), an instrument mast on its
+/// guys with a half-buried logger box. Nothing here is cover: the drums and boxes show under [`MAX_RISE`], the
+/// stakes, poles and guys are a pole's width.
 fn caches(d: &mut Dressing, gr: &Ground, level: &Level) {
-    const GRID: f32 = 38.0;
-    let bodies = [Paint::WoodDark, Paint::Box(2), Paint::Box(5), Paint::RackBlue];
-    let drums = [paint_for(Tone::PlaneOrange), Paint::HullRed, Paint::RackBlue, Paint::Olive];
+    const GRID: f32 = 96.0;
     let crest = paint_for(Tone::SnowCrest);
+    let drums = [paint_for(Tone::PlaneOrange), Paint::Box(0), Paint::Box(1), Paint::Box(7)];
     for gy in 0..(800.0 / GRID) as i32 + 1 {
         for gx in 0..(960.0 / GRID) as i32 + 1 {
             let (x, y) = (gx as f32 * GRID + GRID / 2.0, gy as f32 * GRID + GRID / 2.0);
             let pick = hash01(x, y, 61);
-            let c = Vec2::new(x + (hash01(x, y, 62) - 0.5) * 24.0, y + (hash01(x, y, 63) - 0.5) * 24.0);
-            if pick < 0.22 {
-                // a small cache: one to three pieces
-                if open(gr, c.x, c.y, 2.0).is_none() {
-                    continue;
+            let c = Vec2::new(x + (hash01(x, y, 62) - 0.5) * 50.0, y + (hash01(x, y, 63) - 0.5) * 50.0);
+            if open(gr, c.x, c.y, 4.0).is_none() {
+                continue;
+            }
+            let yaw = (WIND_DEG + 90.0).to_radians() + (hash01(x, y, 66) - 0.5) * 0.6;
+            let (u, v) = (Vec2::from_angle(yaw), Vec2::from_angle(yaw).perp());
+            if pick < 0.4 {
+                // a fuel cache: two rows of drums sunk in the snow, one colour, a flag pole at its upwind end
+                let paint = drums[(hash01(x, y, 64) * 4.0) as usize % 4];
+                let (cols, rows) = (2 + (hash01(x, y, 65) * 3.0) as usize, 2);
+                let mut any = false;
+                for i in 0..cols {
+                    for j in 0..rows {
+                        let p = c + u * (i as f32 - (cols - 1) as f32 / 2.0) * 0.72 + v * (j as f32 - 0.5) * 0.72;
+                        let z = gr.z(p.x, p.y);
+                        if open(gr, p.x, p.y, 1.0).is_none() || !clear(level, p, Vec2::splat(0.6), z + 0.5, z + 2.2) {
+                            continue;
+                        }
+                        let low = gr.max_near(p.x, p.y, 0.8);
+                        let top = low + 0.26 + 0.08 * hash01(p.x, p.y, 67);
+                        d.low.prism(paint, p.extend(z - 0.4), p.extend(top), 0.29, 12);
+                        d.low.prism(Paint::SteelDark, p.extend(top - 0.12), p.extend(top - 0.1), 0.3, 12);
+                        d.low.prism(crest, p.extend(top), p.extend(top + 0.05), 0.25, 12);
+                        d.counts.crates += 1;
+                        any = true;
+                    }
                 }
-                let n = 1 + (hash01(x, y, 64) * 3.0) as usize;
-                let mut placed: Vec<Vec2> = Vec::new();
+                if any {
+                    let f = c - u * ((cols as f32) * 0.36 + 0.9);
+                    pole(d, gr, level, f, 2.6, Some(paint_for(Tone::Beacon)));
+                }
+            } else if pick < 0.72 {
+                // a survey line: stakes every 6 m along the wind's cross, a pennant line strung between their tops
+                let n = 5 + (hash01(x, y, 68) * 4.0) as usize;
+                let mut prev: Option<Vec3> = None;
                 for i in 0..n {
-                    let s = 70 + i as u32 * 5;
-                    let p = c + Vec2::new(hash01(x, y, s) - 0.5, hash01(x, y, s + 1) - 0.5) * 3.5;
-                    // apart, so no two pieces share a face
-                    if placed.iter().any(|q| q.distance(p) < 1.6) {
+                    let p = c + u * (i as f32 - (n - 1) as f32 / 2.0) * 6.0;
+                    let Some(top) = pole(d, gr, level, p, 1.4, None) else {
+                        prev = None;
                         continue;
+                    };
+                    // the line only where nothing stands under it
+                    let strung = |a: Vec3, b: Vec3| {
+                        (1..12).all(|k| {
+                            let q = a.lerp(b, k as f32 / 12.0);
+                            clear(level, q.truncate(), Vec2::splat(0.15), q.z - 0.35, q.z + 0.05)
+                        })
+                    };
+                    if let Some(a) = prev.filter(|a| strung(*a, top - Vec3::Z * 0.08)) {
+                        let b = top - Vec3::Z * 0.08;
+                        d.markers.bar(Paint::SteelDark, a, b, 0.012);
+                        let len = a.distance(b);
+                        let k = (len / 1.2) as usize;
+                        for s in 1..k {
+                            let q = a.lerp(b, s as f32 / k as f32)
+                                - Vec3::Z * 0.04 * (1.0 - (2.0 * s as f32 / k as f32 - 1.0).powi(2));
+                            let paint = if s % 2 == 0 { paint_for(Tone::PlaneOrange) } else { Paint::Box(5) };
+                            let dir = (b - a).normalize();
+                            let tri = [q - dir * 0.09, q + dir * 0.09, q - Vec3::Z * 0.2];
+                            let n = dir.cross(Vec3::Z).normalize();
+                            d.markers.poly(paint, &tri, n);
+                            d.markers.poly(paint, &[tri[1], tri[0], tri[2]], -n);
+                        }
                     }
-                    placed.push(p);
-                    let z = gr.z(p.x, p.y);
-                    if open(gr, p.x, p.y, 1.0).is_none() || !clear(level, p, Vec2::splat(1.0), z + 0.6, z + 2.2) {
-                        continue;
-                    }
-                    let low = gr.max_near(p.x, p.y, 0.8);
-                    let vis = 0.22 + 0.12 * hash01(x, y, s + 2);
-                    let foot = z - 0.35 - 0.03 * i as f32;
-                    let colour = (hash01(x, y, s + 3) * 4.0) as usize % 4;
-                    if hash01(x, y, s + 4) < 0.6 {
-                        let half = Vec2::splat(0.45 + 0.2 * hash01(x, y, s + 5));
-                        let yaw = hash01(x, y, s + 6) * std::f32::consts::TAU;
-                        let top = low + vis;
-                        block(&mut d.low, bodies[colour], p, half, yaw, foot, top, 0.0);
-                        block(&mut d.low, crest, p, half - Vec2::splat(0.05), yaw, top, top + 0.07, 0.04);
-                    } else {
-                        let top = low + vis;
-                        d.low.prism(drums[colour], p.extend(foot), p.extend(top), 0.3, 10);
-                        d.low.prism(crest, p.extend(top), p.extend(top + 0.06), 0.26, 10);
-                    }
-                    d.counts.crates += 1;
+                    prev = Some(top - Vec3::Z * 0.08);
                 }
-            } else if pick < 0.6 {
-                // a survey stake, or (one in three) a tall marker pole with a flag: the open snow's vertical breakup
+            } else if pick < 0.88 {
+                // an instrument mast: a thin three-legged lattice on its guys, a logger box sunk by its foot
                 let z = gr.z(c.x, c.y);
-                let tall = hash01(x, y, 65) < 0.35;
-                let top = if tall { 2.8 } else { 1.3 };
-                if open(gr, c.x, c.y, 0.0).is_none() || !clear(level, c, Vec2::splat(0.6), z + 0.1, z + top + 0.3) {
+                let h = 7.0 + 3.0 * hash01(x, y, 69);
+                if !clear(level, c, Vec2::splat(h * 0.5), z + 0.1, z + h + 0.9) {
                     continue;
                 }
-                d.markers.cuboid(
-                    Paint::Bark,
-                    Vec3::new(c.x - 0.025, c.y - 0.025, z - 0.3),
-                    Vec3::new(c.x + 0.025, c.y + 0.025, z + top),
-                );
-                d.markers.cuboid(
-                    paint_for(Tone::PlaneOrange),
-                    Vec3::new(c.x - 0.035, c.y - 0.035, z + top - 0.25),
-                    Vec3::new(c.x + 0.035, c.y + 0.035, z + top + 0.02),
-                );
-                if tall {
-                    d.markers.cuboid(
-                        paint_for(Tone::Beacon),
-                        Vec3::new(c.x + 0.025, c.y - 0.01, z + top - 0.6),
-                        Vec3::new(c.x + 0.5, c.y + 0.01, z + top - 0.3),
+                let legs: Vec<Vec3> = (0..3)
+                    .map(|k| (c + Vec2::from_angle(k as f32 * std::f32::consts::TAU / 3.0 + yaw) * 0.16).extend(0.0))
+                    .collect();
+                for l in &legs {
+                    d.markers.bar(
+                        Paint::Steel,
+                        l.with_z(z - 0.2),
+                        (c.extend(0.0) + (*l - c.extend(0.0)) * 0.6).with_z(z + h),
+                        0.035,
                     );
+                }
+                let rungs = (h / 0.9) as usize;
+                for r in 1..rungs {
+                    let zr = z + r as f32 * 0.9;
+                    let shrink = 1.0 - 0.4 * (zr - z) / h;
+                    for k in 0..3 {
+                        let (a, b) = (legs[k], legs[(k + 1) % 3]);
+                        let at = |p: Vec3| (c.extend(0.0) + (p - c.extend(0.0)) * shrink).with_z(zr);
+                        d.markers.bar(Paint::Steel, at(a), at(b), 0.018);
+                    }
+                }
+                // the instruments: a cup anemometer's cross and a vane at the top, a beacon
+                let top = c.extend(z + h);
+                d.markers.bar(Paint::SteelDark, top, top + Vec3::Z * 0.6, 0.03);
+                d.markers.bar(
+                    Paint::SteelDark,
+                    top + Vec3::new(-0.35, 0.0, 0.5),
+                    top + Vec3::new(0.35, 0.0, 0.5),
+                    0.02,
+                );
+                d.markers.bar(
+                    Paint::SteelDark,
+                    top + Vec3::new(0.0, -0.35, 0.5),
+                    top + Vec3::new(0.0, 0.35, 0.5),
+                    0.02,
+                );
+                d.markers.prism(paint_for(Tone::Beacon), top + Vec3::Z * 0.6, top + Vec3::Z * 0.72, 0.05, 6);
+                // the guys: three, out to anchors in the snow
+                for k in 0..3 {
+                    let dir = Vec2::from_angle(k as f32 * std::f32::consts::TAU / 3.0 + yaw + 0.5);
+                    let anchor = c + dir * (h * 0.45);
+                    let za = gr.z(anchor.x, anchor.y);
+                    d.markers.bar(
+                        Paint::SteelDark,
+                        (c + dir * 0.1).extend(z + h * 0.8),
+                        anchor.extend(za + 0.05),
+                        0.01,
+                    );
+                    d.markers.cuboid(
+                        Paint::SteelDark,
+                        (anchor - Vec2::splat(0.05)).extend(za - 0.1),
+                        (anchor + Vec2::splat(0.05)).extend(za + 0.12),
+                    );
+                }
+                // the logger box, half sunk, its lid in snow
+                let b = c + v * 1.6;
+                let zb = gr.z(b.x, b.y);
+                if open(gr, b.x, b.y, 1.0).is_some() && clear(level, b, Vec2::splat(0.6), zb + 0.5, zb + 2.0) {
+                    let low = gr.max_near(b.x, b.y, 0.8);
+                    let top = low + 0.3;
+                    block(&mut d.low, paint_for(Tone::PlaneOrange), b, Vec2::new(0.4, 0.28), yaw, zb - 0.3, top, 0.0);
+                    block(&mut d.low, crest, b, Vec2::new(0.36, 0.24), yaw, top, top + 0.05, 0.03);
+                    d.counts.crates += 1;
                 }
                 d.counts.stakes += 1;
             }
@@ -604,10 +638,39 @@ fn caches(d: &mut Dressing, gr: &Ground, level: &Level) {
     }
 }
 
+/// A bamboo pole at `p`, `top` metres tall, an orange cap, and a flag if given: its top (`None` where it would stand
+/// in something).
+fn pole(d: &mut Dressing, gr: &Ground, level: &Level, p: Vec2, top: f32, flag: Option<Paint>) -> Option<Vec3> {
+    let z = gr.z(p.x, p.y);
+    if open(gr, p.x, p.y, 0.0).is_none() || !clear(level, p, Vec2::splat(0.6), z + 0.1, z + top + 0.3) {
+        return None;
+    }
+    d.markers.cuboid(
+        Paint::Bark,
+        Vec3::new(p.x - 0.025, p.y - 0.025, z - 0.3),
+        Vec3::new(p.x + 0.025, p.y + 0.025, z + top),
+    );
+    d.markers.cuboid(
+        paint_for(Tone::PlaneOrange),
+        Vec3::new(p.x - 0.035, p.y - 0.035, z + top - 0.22),
+        Vec3::new(p.x + 0.035, p.y + 0.035, z + top + 0.02),
+    );
+    if let Some(paint) = flag {
+        d.markers.cuboid(
+            paint,
+            Vec3::new(p.x + 0.025, p.y - 0.01, z + top - 0.6),
+            Vec3::new(p.x + 0.55, p.y + 0.01, z + top - 0.28),
+        );
+    }
+    d.counts.stakes += 1;
+    Some(Vec3::new(p.x, p.y, z + top))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::harbour::mesh::to_design;
+    use vetf_map_rimewell::data::Data;
 
     fn dressing() -> (Dressing, Level) {
         let (level, _) = vetf_map_rimewell::build_art();
@@ -627,13 +690,13 @@ mod tests {
         eprintln!("{c:?}");
         let road: f32 = g::ROAD.windows(2).map(|w| Vec2::from(w[0]).distance(Vec2::from(w[1]))).sum();
         assert!(c.bands >= 60, "{c:?}");
-        assert!(c.sastrugi >= 600, "{c:?}");
+        assert!(c.sastrugi >= 300, "{c:?}");
         assert!(c.rut_m >= road * 2.0 * 0.85, "ruts {} of {}", c.rut_m, road * 2.0);
         let panels = ice::panels(&Data::embedded().thin_ice).len();
         // all but the few on the west drift's foot
         assert!(c.panels as f32 >= panels as f32 * 0.95, "{} of {panels} thin-ice panels drawn", c.panels);
         assert!(c.lips >= 80 && c.crevasse_flags >= 20, "{c:?}");
-        assert!(c.crates >= 15 && c.stakes >= 30, "{c:?}");
+        assert!(c.crates >= 30 && c.stakes >= 60, "{c:?}");
     }
 
     /// Nothing without collision looks like cover: every low piece stays under [`MAX_RISE`] over the ground round it.

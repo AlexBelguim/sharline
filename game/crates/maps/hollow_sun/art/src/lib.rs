@@ -12,6 +12,10 @@
 #[allow(unused_imports)]
 use vetf_art::{capture, config, harbour, lighting, render};
 
+pub mod dam;
+pub mod dress;
+pub mod fill;
+pub mod halls;
 pub mod kit;
 pub mod rock;
 
@@ -95,9 +99,22 @@ pub fn build_art() -> HollowMeshes {
     let (_, pieces) = layout::build_art();
     let mut site = ArtMesh::default();
     let mut rock_pieces = ColMesh::default();
-    kit::draw(&pieces, &mut site, &mut rock_pieces);
+    // the dam's own pieces in pours (`dam`), the fill's and the haul trucks as what they are (`fill`), the rest
+    // dressed by role
+    let mut skip: Vec<bool> = pieces.iter().map(|p| p.role == layout::Role::Dam && p.paint.is_none()).collect();
+    for (p, _) in pieces.iter().zip(&skip).filter(|(_, s)| **s) {
+        dam::piece(&mut site, &p.prism);
+    }
+    dam::dressing(&mut site);
+    halls::dressing(&mut site);
+    let (mut plants, mut boulders) = (ColMesh::default(), ColMesh::default());
+    fill::draw(&pieces, &mut skip, &mut fill::FillOut { m: &mut site, plants: &mut plants, rocks: &mut boulders });
+    fill::haul_trucks(&pieces, &mut skip, &mut site);
+    kit::draw_with(&pieces, &skip, &mut site, &mut rock_pieces);
     let mut rock: Vec<ColMesh> = rock::ground_chunks().into_iter().map(|(_, m)| m).collect();
     rock.push(rock_pieces);
+    rock.push(plants);
+    rock.push(boulders);
     let mut water = ArtMesh::default();
     for poly in rock::water_polys() {
         water.poly(Paint::Water, &poly, Vec3::Z);
@@ -259,6 +276,12 @@ mod tests {
     #[test]
     fn triangle_budget() {
         let art = build_art();
+        println!(
+            "site {}, rock chunks {:?}, beyond {}",
+            art.site.triangles(),
+            art.rock.iter().map(ColMesh::triangles).collect::<Vec<_>>(),
+            art.far.triangles()
+        );
         for (i, c) in art.rock.iter().enumerate() {
             assert!(c.triangles() < 120_000, "rock chunk {i}: {} triangles", c.triangles());
         }

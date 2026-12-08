@@ -1330,8 +1330,12 @@ for ei, e in enumerate(EDGES):
                 print(f"no cover for {e[0]}->{e[1]} at ({x:.0f}, {y:.0f})")
             s += 5.0
 
-# the open desert (the coordinator's review): outcrops, dunes, a dry wash, pylons, wrecked haulers, fence runs and
-# scrub on a jittered 18 m grid (a piece every 20-30 m once the routes and buildings are left clear) over the open plateau, clear of the routes, the spawns and everything built
+# the open desert (the coordinator's review; grouped after the art review of 2026-12-08). What stands within reach of
+# a main route stays where the first pass's jittered 18 m grid put it (it may be that route's cover: the cover rule,
+# tests.rs); the rest of the open plateau is dressed in readable clusters with bare ground between them: rock
+# outcrops with boulders round them and scrub in their lee (the wind comes from the east), dune fields, wrecked
+# haulers by a fence, scrub patches, and pylon lines striding across. Everything stays clear of the routes, the
+# spawns and what is built, as before.
 DESERT = [(20.0, 420.0, 265.0, 680.0), (180.0, 730.0, 720.0, 835.0), (860.0, 30.0, 995.0, 230.0),
           (880.0, 230.0, 995.0, 760.0), (560.0, 20.0, 860.0, 140.0), (640.0, 300.0, 690.0, 440.0)]
 DRESS = [
@@ -1346,7 +1350,43 @@ DRESS = [
     ("flatrack", "box", (6.06, 2.44, 2.9), "accent", True, None),
     ("scrub_agave", "box", (1.6, 1.6, 1.2), "sage", False, None),
 ]
+KIND = {k[0]: k for k in DRESS}
+COVER_LEGS = [leg for e in EDGES if e[3] for leg in legs(e)]
+
+
+def near_route(r, reach=14.0):
+    """Whether any part of the rect lies within `reach` of a main route (where a piece may be cover)."""
+    cx, cy = (r[0] + r[2]) / 2, (r[1] + r[3]) / 2
+    half = math.hypot(r[2] - r[0], r[3] - r[1]) / 2
+    return any(seg_dist(cx, cy, a, b) - half < reach for a, b in COVER_LEGS)
+
+
+def hsh(x, y, salt):
+    return (math.sin(x * 12.9898 + y * 78.233 + salt * 37.719) * 43758.5453) % 1.0
+
+
 n_dress = 0
+
+
+def dress(kind, x, y, scale=1.0, yaw=0.0, tag="", pad=2.0):
+    """A desert piece of `kind` (its size times `scale`) at (x, y) if it fits; `tag` goes into its id."""
+    global n_dress
+    _, shape, (dx, dy, dz), paint, coll, sides = KIND[kind]
+    dx, dy, dz = round(dx * scale, 2), round(dy * scale, 2), round(dz * scale, 2)
+    r = aabb(x, y, dx, dy, yaw)
+    if in_open(x, y) or any(ground_z(px, py) != 0.0 for px, py in ((r[0], r[1]), (r[2], r[3]), (r[0], r[3]),
+                                                                    (r[2], r[1]), (x, y))):
+        return False
+    if not (2 < r[0] and r[2] < 998 and 2 < r[1] and r[3] < 834):
+        return False
+    if not free((*r, 0.0, dz), pad) or not clear_of_routes(r, 3.0):
+        return False
+    n_dress += 1
+    piece(f"desert_{n_dress}_{tag}{kind}", shape, x, y, 0.0, dx, dy, dz, paint, yaw=yaw, sides=sides, collides=coll)
+    return True
+
+
+# what the first pass put within reach of a route stays
 for (dx0, dy0, dx1, dy1) in DESERT:
     gx = dx0 + 6.0
     while gx < dx1 - 6.0:
@@ -1362,17 +1402,89 @@ for (dx0, dy0, dx1, dy1) in DESERT:
             kind, shape, (dx, dy, dz), paint, coll, sides = DRESS[k]
             yaw = round(h2 * 180.0 / 15.0) * 15.0
             r = aabb(x, y, dx, dy, yaw)
-            if ground_z(r[0], r[1]) != 0.0 or ground_z(r[2], r[3]) != 0.0 or ground_z(r[0], r[3]) != 0.0 or \
-                    ground_z(r[2], r[1]) != 0.0 or not (2 < r[0] and r[2] < 998 and 2 < r[1] and r[3] < 878):
+            if not near_route(r):
                 continue
-            if not free((*r, 0.0, dz), 2.0) or not clear_of_routes(r, 3.0):
+            # (a lone pylon by a route becomes a boulder, still cover there; the pylons stand in lines now)
+            if kind == "pylon" and dress("small_rock", x, y, 0.75, yaw):
                 continue
-            n_dress += 1
-            piece(f"desert_{n_dress}_{kind}", shape, x, y, 0.0, dx, dy, dz, paint, yaw=yaw, sides=sides, collides=coll)
-            if kind == "pylon":
+            if dress(kind, x, y, yaw=yaw) and kind == "pylon":
                 n_dress += 1
                 piece(f"desert_{n_dress}_pylon_arm", "box", x, y, 11.6, 5.0, 0.35, 0.35, "metal", yaw=yaw)
         gx += 18.0
+n_kept = n_dress
+
+# the pylon lines: (from, to, spacing)
+PYLON_LINES = [((32.0, 452.0), (252.0, 668.0), 44.0), ((196.0, 812.0), (708.0, 800.0), 52.0),
+               ((968.0, 246.0), (948.0, 746.0), 50.0), ((574.0, 118.0), (848.0, 34.0), 46.0)]
+for li, ((ax, ay), (bx, by), step) in enumerate(PYLON_LINES):
+    L = math.hypot(bx - ax, by - ay)
+    ux, uy = (bx - ax) / L, (by - ay) / L
+    yaw = (round(math.degrees(math.atan2(uy, ux)) / 15.0) * 15.0 + 90.0) % 180.0
+    s = 0.0
+    while s <= L + 1e-3:
+        x, y = ax + ux * s, ay + uy * s
+        s += step
+        for nudge in (0.0, 6.0, -6.0, 12.0, -12.0):
+            px, py = x + ux * nudge, y + uy * nudge
+            if dress("pylon", px, py, yaw=yaw, tag=f"line{li}_", pad=1.0):
+                n_dress_arm = n_dress + 1
+                piece(f"desert_{n_dress_arm}_line{li}_pylon_arm", "box", px, py, 11.6, 5.0, 0.35, 0.35, "metal", yaw=yaw)
+                n_dress = n_dress_arm
+                break
+
+# the clusters, one per jittered 56 m cell (a fifth of the cells left bare)
+for ri, (dx0, dy0, dx1, dy1) in enumerate(DESERT):
+    gx = dx0 + 20.0
+    while gx < dx1 - 10.0:
+        gy = dy0 + 20.0
+        while gy < dy1 - 10.0:
+            t, u, v = hsh(gx, gy, 1), hsh(gx, gy, 2), hsh(gx, gy, 3)
+            cx, cy = gx + (u - 0.5) * 24.0, gy + (v - 0.5) * 24.0
+            gy += 56.0
+            if t < 0.34:
+                # an outcrop: a big rock, boulders round it, scrub in its lee (west)
+                big = 0.9 + 0.6 * u
+                if not dress("outcrop_rock", cx, cy, big, round(v * 12) * 15.0 % 180.0):
+                    continue
+                for i in range(2 + int(v * 3)):
+                    a = (i * 2.4 + u * 6.0)
+                    d = 4.5 * big + 2.5 * hsh(cx, cy, 10 + i)
+                    dress("small_rock", cx + d * math.cos(a), cy + d * math.sin(a), 0.6 + 0.4 * hsh(cx, cy, 20 + i),
+                          round(hsh(cx, cy, 30 + i) * 12) * 15.0 % 180.0, pad=0.6)
+                for i in range(2 + int(u * 3)):
+                    a = math.pi + (hsh(cx, cy, 40 + i) - 0.5) * 1.6
+                    d = 6.0 * big + 3.0 * hsh(cx, cy, 50 + i)
+                    dress("scrub_bush_round" if i % 2 == 0 else "scrub_agave", cx + d * math.cos(a), cy + d * math.sin(a),
+                          0.7 + 0.5 * hsh(cx, cy, 60 + i), pad=0.4)
+            elif t < 0.52:
+                # a dune field: dunes in a staggered row across the wind, agave at their feet
+                n = 2 + int(u * 3)
+                for i in range(n):
+                    y = cy + (i - (n - 1) / 2) * (8.0 + 3.0 * v)
+                    x = cx + (4.0 if i % 2 else -4.0) * (0.5 + u)
+                    dress("dune", x, y, 0.8 + 0.5 * hsh(cx, cy, 70 + i), round((hsh(cx, cy, 80 + i) - 0.5) * 2) * 15.0 % 180.0,
+                          pad=1.0)
+                dress("scrub_agave", cx - 9.0, cy + 2.0, 0.9, pad=0.4)
+            elif t < 0.62:
+                # a wreck: a dead hauler and its flatrack side by side, a fence run along them
+                yaw = round(u * 12) * 15.0 % 180.0
+                a = math.radians(yaw)
+                px, py = -math.sin(a), math.cos(a)
+                if not dress("hauler_terminal_tractor", cx, cy, 1.0, yaw):
+                    continue
+                dress("flatrack", cx + px * 4.0 + math.cos(a) * 2.0, cy + py * 4.0 + math.sin(a) * 2.0, 1.0,
+                      (yaw + 15.0) % 180.0, pad=1.0)
+                dress("fence", cx - px * 5.5, cy - py * 5.5, 1.0, yaw, pad=1.0)
+                dress("scrub_bush_round", cx + math.cos(a) * 7.0, cy + math.sin(a) * 7.0, 0.8, pad=0.4)
+            elif t < 0.8:
+                # a scrub patch round a lone boulder
+                dress("small_rock", cx, cy, 0.7 + 0.3 * u, round(v * 12) * 15.0 % 180.0)
+                for i in range(4 + int(v * 4)):
+                    a = hsh(cx, cy, 90 + i) * math.tau
+                    d = 3.0 + 6.0 * hsh(cx, cy, 100 + i)
+                    dress("scrub_agave" if hsh(cx, cy, 110 + i) < 0.45 else "scrub_bush_round", cx + d * math.cos(a),
+                          cy + d * math.sin(a), 0.6 + 0.6 * hsh(cx, cy, 120 + i), pad=0.3)
+        gx += 56.0
 # a dry wash west of the camp: a line of low boulders along the old stream bed
 for i in range(9):
     x, y = 40.0 + i * 11.0, 690.0 + 6.0 * math.sin(i * 0.9)

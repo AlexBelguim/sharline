@@ -12,7 +12,8 @@ use vetf_map_hullfall::kit::{Piece, Role};
 /// A role's paint (`None`: not drawn).
 pub fn paint(role: Role) -> Option<Paint> {
     Some(match role {
-        Role::Hull | Role::Plate | Role::Dish => Paint::CabWhite,
+        Role::Hull | Role::Plate => Paint::CabWhite,
+        Role::Dish => Paint::ShipWhite,
         Role::Deck => Paint::Deck,
         Role::Rib | Role::Catwalk | Role::Stair | Role::Spar => Paint::Steel,
         Role::Machinery | Role::Bell => Paint::SteelDark,
@@ -21,8 +22,8 @@ pub fn paint(role: Role) -> Option<Paint> {
         Role::Pod => Paint::Box(3),
         Role::Pad => Paint::SignTeal,
         Role::Mullion => Paint::WindowFrame,
-        Role::Listener => Paint::ShipWhite,
-        Role::Glass => Paint::Shoal,
+        Role::Listener => Paint::Pearl,
+        Role::Glass => Paint::CraterGlass,
         Role::Rock => Paint::Rock,
         Role::Scaffold | Role::Lattice | Role::Vehicle => Paint::CraneYellow,
         Role::BridgeDeck | Role::Timber => Paint::Wood,
@@ -31,7 +32,7 @@ pub fn paint(role: Role) -> Option<Paint> {
         Role::Roof => Paint::Roof,
         Role::Concrete => Paint::Concrete,
         Role::Logs | Role::Trunk => Paint::Trunk,
-        Role::BurntTrunk => Paint::SteelDark,
+        Role::BurntTrunk => Paint::BurntTrunk,
         Role::Scrub => Paint::LeafDark,
         Role::Fence => Paint::Fence,
         Role::Clip => return None,

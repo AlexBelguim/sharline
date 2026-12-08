@@ -190,6 +190,24 @@ pub enum Paint {
     HazeRed,
     HazeSand,
     HazeCream,
+    // LANTERN REEF's own (design/maps/deep_city/MAP.md 14; `new_maps/lantern_reef`)
+    /// The seabed's cream sand, its darker patches and the ripples' light crests.
+    ReefSand,
+    ReefSandShade,
+    ReefRipple,
+    /// Kelp and its lighter tips.
+    Kelp,
+    KelpTip,
+    /// Coral: pink, orange, violet and sun yellow.
+    CoralPink,
+    CoralOrange,
+    CoralViolet,
+    CoralYellow,
+    /// Aqua sea glass (portholes, floats, bubbles' rims).
+    SeaGlass,
+    /// Barnacles and pale growth on old surfaces; the wreck's rusted plating.
+    Barnacle,
+    HullRust,
     // RIMEWELL's own (design/maps/ice_station/MAP.md 14; `new_maps/rimewell`)
     /// Open snow, fresh crests and caps, the wind-packed crust, snow in its own shade (the sastrugi's lee).
     Snow,
@@ -227,6 +245,36 @@ pub enum Paint {
     PlaneOrange,
     /// Soot by the stacks and exhausts.
     Soot,
+    // HULLFALL's own (design/maps/colony_wreck/MAP.md 14; `new_maps/hullfall`)
+    /// The hull's plate seams, its sooted and its scorched plating, and the ash about the burns.
+    HullSeam,
+    HullSoot,
+    HullScorch,
+    Ash,
+    /// The scar's torn earth, the ploughed furrow, the topsoil under the grass and the forest floor.
+    ScarEarth,
+    FurrowEarth,
+    Topsoil,
+    ForestFloor,
+    /// Dry meadow grass and scorched ground.
+    MeadowDry,
+    Scorch,
+    /// The pines' needles (dark and light) and a burnt trunk.
+    Pine,
+    PineLight,
+    BurntTrunk,
+    /// The Listener's crater glass and the cracks in it.
+    CraterGlass,
+    GlassCrack,
+    /// The Listener's pearl shell, the relay's mint light and the hulls' emergency red.
+    Pearl,
+    RelayTeal,
+    EmergencyRed,
+    /// Fires and their smoke.
+    FireCore,
+    Flame,
+    Smoke,
+    SmokeShade,
     /// A paint a map defines in its own crate ([`PaintDef`]): adding one edits only that map.
     Own(&'static PaintDef),
 }
@@ -409,6 +457,19 @@ impl Paint {
             HazeRed => [204, 160, 136],
             HazeSand => [218, 192, 160],
             HazeCream => [230, 220, 204],
+            // LANTERN REEF
+            ReefSand => [242, 221, 176],
+            ReefSandShade => [226, 200, 150],
+            ReefRipple => [250, 238, 204],
+            Kelp => [111, 166, 90],
+            KelpTip => [169, 212, 126],
+            CoralPink => [255, 138, 122],
+            CoralOrange => [255, 138, 91],
+            CoralViolet => [156, 123, 234],
+            CoralYellow => [255, 210, 90],
+            SeaGlass => [143, 227, 224],
+            Barnacle => [216, 208, 186],
+            HullRust => [150, 74, 54],
             // RIMEWELL: cold snow (picture feedback 2026-12-08: the warm cream read as sand)
             Snow => [226, 236, 248],
             SnowCrest => [244, 248, 255],
@@ -438,6 +499,29 @@ impl Paint {
             PlaneSilver => [207, 214, 223],
             PlaneOrange => [240, 138, 36],
             Soot => [91, 96, 112],
+            // HULLFALL
+            HullSeam => [126, 132, 146],
+            HullSoot => [180, 172, 162],
+            HullScorch => [112, 92, 84],
+            Ash => [196, 190, 180],
+            ScarEarth => [206, 156, 100],
+            FurrowEarth => [178, 126, 82],
+            Topsoil => [126, 94, 68],
+            ForestFloor => [90, 140, 80],
+            MeadowDry => [150, 178, 96],
+            Scorch => [96, 84, 78],
+            Pine => [52, 110, 82],
+            PineLight => [84, 144, 92],
+            BurntTrunk => [96, 82, 76],
+            CraterGlass => [166, 221, 213],
+            GlassCrack => [107, 184, 176],
+            Pearl => [244, 247, 242],
+            RelayTeal => [127, 232, 189],
+            EmergencyRed => [232, 70, 60],
+            FireCore => [255, 214, 92],
+            Flame => [246, 130, 48],
+            Smoke => [214, 208, 204],
+            SmokeShade => [156, 150, 152],
         }
     }
 
@@ -463,8 +547,16 @@ impl Paint {
     pub fn layer(self) -> u8 {
         use Paint::*;
         match self {
+            // LANTERN REEF: the sand's patches and ripples lie on the sand
+            ReefSandShade => 1,
+            ReefRipple => 2,
             BoxGroove(_) | Joint | AsphaltPatch | QuayCap | Rock | Sand | WoodDark | RackOrange | SteelDark | Trim
             | CladdingRib => 1,
+            // RIMEWELL: what lies on the snow, and the buildings' ribs and seams
+            SnowCrest | SnowCrust | SnowPacked | BlueIce | BrineRust | ModuleSeam | DerrickRib | PowerRib
+            | BarnRib | RadomeBand | Soot => 1,
+            SnowRut | BlueIceDeep => 2,
+            IceCrack => 3,
             BoxFrame(_) | Hazard | FencePost | SpawnA | SpawnB | Rail | WindowFrame | SignTeal | SignCoral | CraneYellow
             | Rubber | Glass | GlassClear | Lamp | TailRed => 2,
             LineWhite | LineYellow | GlassGlint => 3,
@@ -481,6 +573,10 @@ impl Paint {
             Paint::Skylight => LinearRgba::rgb(1.4, 1.6, 1.8),
             // the containers' lights (DIRECTION_LOG 53): a frame's link cell, a fuel cask's rods, a grow lamp
             Paint::LinkGlow | Paint::CoreGlow | Paint::GrowLight => LinearRgba::from(self.color()) * 3.0,
+            // HULLFALL's lit paints: the relay's mint, the hulls' emergency red, the fires
+            Paint::RelayTeal | Paint::EmergencyRed => LinearRgba::from(self.color()) * 3.0,
+            Paint::FireCore => LinearRgba::from(self.color()) * 4.0,
+            Paint::Flame => LinearRgba::from(self.color()) * 2.5,
             Paint::Own(d) if d.glow > 0.0 => LinearRgba::from(self.color()) * d.glow,
             _ => LinearRgba::BLACK,
         }
@@ -957,7 +1053,9 @@ mod tests {
             ForkliftBody, Render, SignTeal, SignCoral, Lamp, Water, Shoal, Fence, FencePost, HullBlue, HullRed,
             ShipWhite, Funnel, StsBlue, Grass, Sand, Rock, HouseCream, RoofTerracotta, RoofTeal, Leaf, Trunk, TailRed,
             LeafDark, LeafLight, Blossom, Bark, Inside, Foam, Olive, OliveDark, Shell, ShellTrim, LinkGlow, CoreGlow,
-            Cash, Brass, Ice, Mahogany, GrowLight,
+            Cash, Brass, Ice, Mahogany, GrowLight, HullSeam, HullSoot, HullScorch, Ash, ScarEarth, FurrowEarth, Topsoil,
+            ForestFloor, MeadowDry, Scorch, Pine, PineLight, BurntTrunk, CraterGlass, GlassCrack, Pearl, RelayTeal,
+            EmergencyRed, FireCore, Flame, Smoke, SmokeShade,
         ];
         for p in all.into_iter().chain((0..8).flat_map(|i| [Box(i), BoxFrame(i), BoxGroove(i)])) {
             let [r, g, b] = p.srgb();

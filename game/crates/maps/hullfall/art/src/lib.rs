@@ -14,14 +14,19 @@
 #[allow(unused_imports)]
 use vetf_art::{capture, config, harbour, lighting, render};
 
+pub mod dress;
 pub mod far;
+pub mod forest;
 pub mod ground;
+pub mod hull;
 pub mod kit;
 pub mod listener;
+pub mod sites;
 
 use vetf_art::AppState;
 use crate::capture::states::{CaptureStatesAppExt, MapState, MapStates, StateKey};
 use crate::config::CurrentLevel;
+use crate::harbour::kit::merge;
 use crate::harbour::mesh::{ArtMesh, to_bevy};
 use crate::harbour::{CelMaterial, HarbourArtData, Paint, material, sky};
 use bevy::light::NotShadowCaster;
@@ -102,34 +107,58 @@ fn chunk_of(p: Vec3) -> (i32, i32) {
     ((p.x / CHUNK_M).floor().clamp(0.0, 9.0) as i32, (p.y / CHUNK_M).floor().clamp(0.0, 7.0) as i32)
 }
 
-/// A pine's crown: two stacked cones round the trunk, sized by its seed.
-pub fn crown(m: &mut ArtMesh, at: Vec3, seed: f32) {
-    let k = 0.85 + 0.3 * seed;
-    // a few centimetres up or down by place, so two crowns that overlap never share a plane
-    let at = at + Vec3::Z * 0.06 * ((at.x * 0.37 + at.y * 0.71).fract() - 0.5);
-    let paint = if seed > 0.55 { Paint::LeafDark } else { Paint::Leaf };
-    m.frustum(paint, at + Vec3::Z * 3.0 * k, at + Vec3::Z * 8.6 * k, 2.7 * k, 1.1 * k, 7);
-    m.frustum(paint, at + Vec3::Z * 7.2 * k, at + Vec3::Z * 13.0 * k, 2.0 * k, 0.05, 7);
-}
-
 /// Builds the whole map's art (pure: the tests run it).
 pub fn build_art() -> HullMeshes {
     let mut site: BTreeMap<(i32, i32), ArtMesh> = BTreeMap::new();
-    for p in sim::static_pieces() {
-        if kit::paint(p.role).is_none() {
+    let pieces = sim::static_pieces();
+    // the hull sections' pieces are dressed together ([`hull`]), each filed by its own middle
+    let secs = hull::sections();
+    let mut in_sec: Vec<Vec<&sim::kit::Piece>> = vec![Vec::new(); secs.len()];
+    // the fill's pieces are dressed from the fill's own data ([`sites::fill_art`]); the forest's trunks by [`forest`]
+    let fill_data = &sim::data::HullfallData::get().fill;
+    let fills = sites::FillIndex::new(fill_data);
+    let mut others: Vec<&sim::kit::Piece> = Vec::new();
+    for p in pieces.iter() {
+        if kit::paint(p.role).is_none() || matches!(p.role, Role::Trunk | Role::BurntTrunk) {
             continue;
         }
-        let faces = kit::faces(&p.frame, &p.shape);
-        let n = faces.iter().map(|f| f.0.len()).sum::<usize>().max(1) as f32;
-        let mid = faces.iter().flat_map(|f| f.0.iter()).copied().sum::<Vec3>() / n;
-        let m = site.entry(chunk_of(mid)).or_default();
-        kit::solid(m, p);
-        kit::details(m, p);
-    }
-    for t in sim::trees() {
-        if !t.burnt {
-            crown(site.entry(chunk_of(t.at)).or_default(), t.at, t.seed);
+        if let Some(i) = secs.iter().position(|s| dress::same_frame(&s.frame, &p.frame)) {
+            in_sec[i].push(p);
+            continue;
         }
+        if fills.contains(p) {
+            continue;
+        }
+        others.push(p);
+    }
+    let mut file = |at: Vec3, m: ArtMesh| merge(site.entry(chunk_of(at)).or_default(), m);
+    for (s, ps) in secs.iter().zip(&in_sec) {
+        for (at, m) in hull::section(s, ps) {
+            file(at, m);
+        }
+    }
+    for (f, ps) in sites::by_frame(&others) {
+        for (at, m) in sites::place(&f, &ps) {
+            file(at, m);
+        }
+    }
+    for fp in fill_data {
+        if let Some((at, m)) = sites::fill_art(fp) {
+            file(at, m);
+        }
+    }
+    let trees = sim::trees();
+    for t in trees.iter() {
+        let mut m = ArtMesh::default();
+        if t.burnt {
+            forest::snag(&mut m, t);
+        } else {
+            forest::tree(&mut m, t);
+        }
+        file(t.at, m);
+    }
+    for (at, m) in forest::undergrowth(&trees).into_iter().chain(forest::scar_debris()).chain(forest::crater_shards()) {
+        file(at, m);
     }
     let c = sim::layout::crater();
     listener::art(site.entry(chunk_of(c.extend(0.0))).or_default());
@@ -137,14 +166,22 @@ pub fn build_art() -> HullMeshes {
     ground::water(&mut water);
     // the Bow, in its own frame
     let (mut body, mut pad_live, mut pad_dead) = (ArtMesh::default(), ArtMesh::default(), ArtMesh::default());
-    for p in bow::pieces() {
+    let bow_pieces = bow::pieces();
+    let bs = hull::bow_sec();
+    let mut dressed = Vec::new();
+    for p in bow_pieces.iter() {
         if p.role == Role::Pad {
             kit::draw(&mut pad_live, Paint::SignTeal, &p.frame, &p.shape);
             kit::draw(&mut pad_dead, Paint::SteelDark, &p.frame, &p.shape);
+        } else if kit::paint(p.role).is_some() && dress::same_frame(&bs.frame, &p.frame) {
+            dressed.push(p);
         } else {
             kit::solid(&mut body, p);
             kit::details(&mut body, p);
         }
+    }
+    for (_, m) in hull::section(&bs, &dressed) {
+        merge(&mut body, m);
     }
     let mut bow_doors = ArtMesh::default();
     for (name, _, _) in bow::BULKHEADS {

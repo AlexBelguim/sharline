@@ -10,9 +10,13 @@
 #[allow(unused_imports)]
 use vetf_art::{capture, config, harbour, lighting, render};
 
+pub mod base;
+pub mod desert;
 pub mod far;
+pub mod halls;
 pub mod kit;
 pub mod line;
+pub mod town;
 
 use vetf_art::AppState;
 use crate::config::CurrentLevel;
@@ -87,6 +91,8 @@ pub struct PlumbMeshes {
     pub line_near: ArtMesh,
     pub line_far: ArtMesh,
     pub far: ArtMesh,
+    /// The mesas on the skyline (drawn without fog: `far::skyline`).
+    pub skyline: ArtMesh,
 }
 
 impl PlumbMeshes {
@@ -105,9 +111,28 @@ pub fn chunk_of(x: f32, y: f32) -> (i32, i32) {
     ((x / CHUNK).floor() as i32, (y / CHUNK).floor() as i32)
 }
 
+/// Moves every triangle of `m` into the chunk its middle lies in.
+fn split_into_chunks(chunks: &mut BTreeMap<(i32, i32), ArtMesh>, m: ArtMesh) {
+    use crate::harbour::mesh::to_design;
+    for (paint, part) in m.parts {
+        for t in part.indices.chunks(3) {
+            let p = [t[0], t[1], t[2]].map(|i| Vec3::from_array(part.positions[i as usize]));
+            let c = to_design((p[0] + p[1] + p[2]) / 3.0);
+            let dst = chunks.entry(chunk_of(c.x, c.y)).or_default().parts.entry(paint).or_default();
+            let base = dst.positions.len() as u32;
+            for (k, &i) in t.iter().enumerate() {
+                dst.positions.push(part.positions[i as usize]);
+                dst.normals.push(part.normals[i as usize]);
+                dst.indices.push(base + k as u32);
+            }
+        }
+    }
+}
+
 /// Builds the whole map's art (pure: the tests run it).
 pub fn build_art(data: &ArtData) -> PlumbMeshes {
     use crate::harbour::mesh::design_box;
+    use vetf_map_plumb_line::layout::LOWER_Z;
     let (_, art) = vetf_map_plumb_line::build_art();
     let mut chunks: BTreeMap<(i32, i32), ArtMesh> = BTreeMap::new();
     for p in &art.pieces {
@@ -127,12 +152,68 @@ pub fn build_art(data: &ArtData) -> PlumbMeshes {
     for p in &art.fill {
         kit::fill_piece(chunks.entry(chunk_of(p.position[0] as f32, p.position[1] as f32)).or_default(), p);
     }
+    // the open desert's paint, stones, tracks and wires round the fill's desert clusters, on the bare ochre only
+    let earth_rects: Vec<(f32, f32, f32, f32)> = art
+        .pieces
+        .iter()
+        .filter(|p| {
+            p.role == vetf_map_plumb_line::layout::Role::Ground
+                && p.look == vetf_sim::movement::collision::Look::Ground
+        })
+        .map(|p| {
+            let (a, b) = design_box(p.min, p.max);
+            (a.x, a.y, b.x, b.y)
+        })
+        .collect();
+    let earth = |x: f32, y: f32| earth_rects.iter().any(|&(x0, y0, x1, y1)| x >= x0 && x <= x1 && y >= y0 && y <= y1);
+    let mut desert = ArtMesh::default();
+    desert::dress(&mut desert, &art.fill, &earth);
+    split_into_chunks(&mut chunks, desert);
+    // the enterable buildings' outsides dressed (frames, sills, canopies, awnings, trims), each in its own chunk
+    let buildings = town::fill_buildings(&art.fill);
+    for b in &buildings {
+        let c = (b.lo + b.hi) * 0.5;
+        let m = chunks.entry(chunk_of(c.x, c.y)).or_default();
+        if halls::is_hall(&b.id) {
+            let mut hall = ArtMesh::default();
+            halls::dress_hall(&mut hall, b);
+            split_into_chunks(&mut chunks, hall);
+        } else {
+            town::dress_building(m, b);
+        }
+    }
+    // Spindle's streets round every block, massing or enterable, in the chunk of the block they run round
+    let mut blocks: Vec<(f32, f32, f32, f32)> = art
+        .pieces
+        .iter()
+        .filter(|p| matches!(p.role, vetf_map_plumb_line::layout::Role::Block(
+            vetf_map_plumb_line::layout::Style::Spindle(_))))
+        .map(|p| {
+            let (a, b) = design_box(p.min, p.max);
+            (a.x, a.y, b.x, b.y)
+        })
+        .collect();
+    blocks.extend(buildings.iter().filter(|b| b.id.starts_with("sp_")).map(|b| (b.lo.x, b.lo.y, b.hi.x, b.hi.y)));
+    blocks.sort_by(|p, q| p.0.total_cmp(&q.0).then(p.1.total_cmp(&q.1)));
+    let solids: Vec<(Vec3, Vec3)> = art.fill.iter().filter(|p| p.collides).filter_map(town::piece_box).collect();
+    let clear = |x0: f32, y0: f32, x1: f32, y1: f32| {
+        !solids.iter().any(|(a, b)| a.x < x1 && b.x > x0 && a.y < y1 && b.y > y0 && b.z > LOWER_Z + 0.05 && a.z < LOWER_Z + 3.0)
+    };
+    let mut streets = ArtMesh::default();
+    town::streets(&mut streets, &blocks, &clear);
+    split_into_chunks(&mut chunks, streets);
+    // the tether base's lattice, cables, lamps and paving
+    let mut base = ArtMesh::default();
+    base::dress(&mut base);
+    split_into_chunks(&mut chunks, base);
     let (cx, cy) = vetf_map_plumb_line::layout::CRADLE;
     kit::markings(chunks.entry(chunk_of(cx, cy)).or_default());
     let (near, far_line) = line::ribbon(&data.line);
     let mut far = ArtMesh::default();
     far::build(&mut far);
-    PlumbMeshes { chunks, line_near: near, line_far: far_line, far }
+    let mut skyline = ArtMesh::default();
+    far::skyline(&mut skyline);
+    PlumbMeshes { chunks, line_near: near, line_far: far_line, far, skyline }
 }
 
 // ---------------------------------------------------------------------------------------------- spawning
@@ -186,6 +267,7 @@ fn spawn(
     groups.push(("the Line".into(), art.line_near, true, true));
     groups.push(("the Line, high".into(), art.line_far, false, true));
     groups.push(("beyond".into(), art.far, false, false));
+    groups.push(("the skyline".into(), art.skyline, false, true));
     for (name, group, shadows, fogless) in groups {
         for (paint, mesh) in group.into_meshes() {
             let mesh = meshes.add(mesh);
@@ -315,6 +397,7 @@ mod tests {
         let mut all = art.site();
         all.append(&art.line_near);
         all.append(&art.far);
+        all.append(&art.skyline);
         let mut bad = all.fighting_faces(40);
         let d = PlumbData::embedded();
         let mut movers = line::car_mesh(d);
@@ -335,7 +418,7 @@ mod tests {
         }
         let total: usize = art.chunks.values().map(ArtMesh::triangles).sum();
         assert!(total < 2_000_000, "{total} triangles in the site");
-        assert!(art.far.triangles() < 400_000, "{} beyond", art.far.triangles());
+        assert!(art.far.triangles() + art.skyline.triangles() < 400_000, "{} beyond", art.far.triangles());
         assert!(art.chunks.len() >= 20, "{} chunks", art.chunks.len());
     }
 
@@ -430,6 +513,7 @@ mod tests {
             (false, true, art.line_near),
             (true, true, art.line_far),
             (true, false, art.far),
+            (true, true, art.skyline),
             (false, false, moving),
         ];
         for (far, line, group) in groups {

@@ -2,8 +2,8 @@
 //! and shoot at), the openings' frames and glass, the octagons (winch drums, cooling stacks, the Lamp House) and the
 //! paint on the ground. Thin trim (rails' bars, frames, treads, strata) may stand a few centimetres proud.
 //!
-//! The palette is MAP.md 14's, matched to the nearest existing [`Paint`] (BUILD_NOTES.md asks for the map's own:
-//! plateau ochre, Line blue, signal orange, the Rim's strata).
+//! The palette is MAP.md 14's: the map's own paints (ochre earth, Line blue, signal orange, the Rim's strata,
+//! Spindle's soft walls) and the shared ones.
 
 use crate::harbour::Paint;
 use crate::harbour::kit::Local;
@@ -19,12 +19,12 @@ use vetf_sim::movement::collision::Look;
 // ---------------------------------------------------------------------------------------------- the palette
 
 /// The plateau's ochre earth (MAP.md `#C99A5B`).
-pub const EARTH: Paint = Paint::Cardboard;
+pub const EARTH: Paint = Paint::Ochre;
 /// Authority concrete, warm white.
 pub const AUTHORITY: Paint = Paint::Render;
 /// Signal orange and Line blue.
-pub const SIGNAL: Paint = Paint::RackOrange;
-pub const LINE_BLUE: Paint = Paint::Door;
+pub const SIGNAL: Paint = Paint::SignalOrange;
+pub const LINE_BLUE: Paint = Paint::LineBlue;
 /// The ribbon's silver white.
 pub const RIBBON: Paint = Paint::Wrap;
 
@@ -36,7 +36,7 @@ pub fn wall_paint(s: Style) -> Paint {
         Style::Tower => AUTHORITY,
         Style::Visitor => Paint::HouseCream,
         Style::Bridge => Paint::Steel,
-        Style::Spindle(c) => [Paint::SignCoral, Paint::Shoal, Paint::Sand, Paint::StsBlue][c as usize % 4],
+        Style::Spindle(c) => super::town::SPINDLE[c as usize % 4],
         Style::Hangar => Paint::StsBlue,
         Style::Turbine => Paint::Concrete,
         Style::Camp => Paint::Cladding,
@@ -132,15 +132,14 @@ fn top(m: &mut ArtMesh, paint: Paint, a: Vec3, b: Vec3) {
     );
 }
 
-/// The Rim: banded rock (terracotta, sand and cream strata) with a sand lip.
+/// The Rim: banded rock (terracotta, sand and cream strata) with an ochre lip.
 fn rim_wall(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     let along_x = b.x - a.x >= b.y - a.y;
-    m.cuboid(Paint::Rock, a, Vec3::new(b.x, b.y, b.z - 0.4));
-    m.cuboid(Paint::Sand, Vec3::new(a.x, a.y, b.z - 0.4), b);
+    m.cuboid(Paint::StrataSand, a, Vec3::new(b.x, b.y, b.z - 0.4));
+    m.cuboid(EARTH, Vec3::new(a.x, a.y, b.z - 0.4), b);
     // the strata, proud of both long faces (sunk as far into the rock, so their backs share no plane with what
     // stands against the face: the rim ramps)
-    let bands =
-        [(Paint::RoofTerracotta, 0.12), (Paint::Wood, 0.36), (Paint::HouseCream, 0.62), (Paint::RoofTerracotta, 0.82)];
+    let bands = [(Paint::StrataRed, 0.12), (Paint::OchreShade, 0.36), (Paint::StrataCream, 0.62), (Paint::StrataRed, 0.82)];
     let h = b.z - a.z;
     // (and a centimetre short of the rock's ends, which other rock may abut)
     let (d, e) = (0.04, 0.01);
@@ -180,7 +179,9 @@ fn block(m: &mut ArtMesh, a: Vec3, b: Vec3, s: Style) {
     } else {
         m.cuboid(paint, a, b);
     }
-    if matches!(s, Style::Spindle(_) | Style::Camp | Style::Hangar | Style::Turbine) {
+    if let Style::Spindle(c) = s {
+        super::town::massing_block(m, a, b, c);
+    } else if matches!(s, Style::Camp | Style::Hangar | Style::Turbine) {
         window_bands(m, a, b, if s == Style::Hangar { 9.0 } else { 3.5 });
     }
 }
@@ -526,6 +527,64 @@ fn thing(m: &mut ArtMesh, t: Thing, a: Vec3, b: Vec3) {
             m.cuboid(Paint::HouseCream, a, Vec3::new(b.x, b.y, b.z - 0.06));
             m.cuboid(Paint::Wood, Vec3::new(a.x, a.y, b.z - 0.06), b);
         }
+        Thing::Balcony => balcony(m, a, b),
+        Thing::RoofUnit => place(m, prop_mesh("hvac"), a, b),
+        Thing::RoofTank => {
+            // a round tank on a steel stand, a ladder up its side
+            let r = (b.x - a.x).min(b.y - a.y) * 0.5;
+            let top = a.z + 0.9;
+            for (x, y) in [(a.x + 0.15, a.y + 0.15), (b.x - 0.25, a.y + 0.15), (b.x - 0.25, b.y - 0.25), (a.x + 0.15, b.y - 0.25)] {
+                m.cuboid(Paint::SteelDark, Vec3::new(x, y, a.z), Vec3::new(x + 0.1, y + 0.1, top));
+            }
+            m.cuboid(Paint::SteelDark, Vec3::new(a.x + 0.1, a.y + 0.1, top - 0.1), Vec3::new(b.x - 0.1, b.y - 0.1, top));
+            m.prism(Paint::CabWhite, Vec3::new(c.x, c.y, top), Vec3::new(c.x, c.y, b.z - 0.35), r * 0.95, 12);
+            m.frustum(Paint::Steel, Vec3::new(c.x, c.y, b.z - 0.35), Vec3::new(c.x, c.y, b.z), r * 0.95, 0.25, 12);
+            m.prism(LINE_BLUE, Vec3::new(c.x, c.y, top + 0.6), Vec3::new(c.x, c.y, top + 0.85), r * 0.97, 12);
+        }
+        Thing::HeadHouse => {
+            // the stair's housing: walls, a door on its south face, a roof slab with a lip
+            let w = super::town::SPINDLE[((a.x * 0.1) as usize) % 4];
+            m.cuboid(w, a, Vec3::new(b.x, b.y, b.z - 0.2));
+            m.cuboid(Paint::Roof, Vec3::new(a.x - 0.0, a.y, b.z - 0.2), b);
+            let f = super::town::FaceFrame { face: super::town::Face::S, out: a.y };
+            f.cuboid(m, Paint::Door, c.x - 0.45, c.x + 0.45, 0.0, 0.05, a.z, a.z + 2.05);
+            f.cuboid(m, Paint::WindowFrame, c.x - 0.55, c.x - 0.45, 0.0, 0.07, a.z, a.z + 2.15);
+            f.cuboid(m, Paint::WindowFrame, c.x + 0.45, c.x + 0.55, 0.0, 0.07, a.z, a.z + 2.15);
+            f.cuboid(m, Paint::WindowFrame, c.x - 0.45, c.x + 0.45, 0.0, 0.07, a.z + 2.05, a.z + 2.15);
+            f.cuboid(m, Paint::Trim, a.x - 0.05, b.x + 0.05, 0.0, 0.08, b.z - 0.28, b.z - 0.08);
+        }
+    }
+}
+
+/// A catalog prop's mesh (or nothing).
+fn prop_mesh(id: &str) -> ArtMesh {
+    crate::harbour::props::CATALOG.iter().find(|p| p.id == id).map(crate::harbour::props::mesh).unwrap_or_default()
+}
+
+/// A balcony: its slab (the box), a steel railing round its three open sides standing on it, a planter.
+fn balcony(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+    m.cuboid(Paint::Concrete, a, Vec3::new(b.x, b.y, b.z - 0.04));
+    m.cuboid(Paint::Trim, Vec3::new(a.x, a.y, b.z - 0.04), b);
+    // which long side is the wall's: the one nearer a block's (the balconies stand 1.1 m out)
+    let along_x = b.x - a.x >= b.y - a.y;
+    let (h, w) = (0.95, 0.05);
+    let top = b.z + h;
+    if along_x {
+        // the open long side is away from the wall: the balcony's y side that is not flush with a block face
+        let cx = (a.x + b.x) / 2.0;
+        let out_y = if vetf_map_plumb_line::layout::in_spindle_block(cx, a.y - 0.5) { b.y - w } else { a.y };
+        m.cuboid(Paint::SteelDark, Vec3::new(a.x, out_y, top - w), Vec3::new(b.x, out_y + w, top));
+        for x in [a.x, b.x - w] {
+            m.cuboid(Paint::SteelDark, Vec3::new(x, a.y, b.z), Vec3::new(x + w, b.y, b.z + 0.04));
+            m.cuboid(Paint::SteelDark, Vec3::new(x, a.y, top - w), Vec3::new(x + w, b.y, top));
+        }
+        let mut x = a.x;
+        while x <= b.x - w + 1e-3 {
+            m.cuboid(Paint::SteelDark, Vec3::new(x, out_y, b.z), Vec3::new(x + w, out_y + w, top - w));
+            x += (b.x - a.x - w) / ((b.x - a.x) / 0.5).round().max(1.0);
+        }
+        // a glass panel low along the open side
+        m.cuboid(Paint::GlassClear, Vec3::new(a.x + w, out_y + 0.015, b.z + 0.1), Vec3::new(b.x - w, out_y + 0.035, b.z + 0.65));
     }
 }
 
@@ -691,12 +750,29 @@ pub fn builder_paint(name: &str) -> Paint {
         "metal" => Paint::Steel,
         "sheet" => Paint::Cladding,
         "sand" => Paint::Sand,
-        "sage" => Paint::Shoal,
+        "sage" => Paint::Sage,
         "teal" => Paint::RoofTeal,
         "coral" => Paint::SignCoral,
         "accent" => SIGNAL,
         _ => Paint::Concrete,
     }
+}
+
+/// A fill piece's paint: Spindle's walls in the town's soft colours, the rest the builder paint's nearest.
+pub fn fill_paint(p: &BlockoutPiece) -> Paint {
+    if p.id.starts_with("pl_desert_") && p.id.ends_with("_dune") {
+        return Paint::DuneSand;
+    }
+    if p.id.starts_with("pl_sp_") && p.id.contains("_wall_") {
+        return match p.paint.as_str() {
+            "coral" => Paint::SpindleCoral,
+            "sage" => Paint::SpindleMint,
+            "sand" => Paint::SpindleButter,
+            "teal" => Paint::SpindleSky,
+            _ => builder_paint(&p.paint),
+        };
+    }
+    builder_paint(&p.paint)
 }
 
 /// The catalog prop a fill piece stands for: its id ends in the prop's id (`pl_cov_12_jersey_barrier`).
@@ -726,6 +802,11 @@ pub fn fill_piece(m: &mut ArtMesh, p: &BlockoutPiece) {
         let pivot = Vec3::new((lo.x + hi.x) / 2.0, (lo.y + hi.y) / 2.0, 0.0);
         let rot = mx.to_scale_rotation_translation().1;
         let mut w = w;
+        // the desert's rocks in the Rim's strata, their moss gone to dry scrub
+        if let Some(rock) = super::desert::rock_paint(&p.id, p.position[0] as f32, p.position[1] as f32) {
+            super::desert::repaint(&mut w, Paint::Rock, rock);
+            super::desert::repaint(&mut w, Paint::LeafDark, Paint::Sage);
+        }
         for part in w.parts.values_mut() {
             for (v, n) in part.positions.iter_mut().zip(part.normals.iter_mut()) {
                 let d = (to_design(Vec3::from_array(*v)) - pivot) * scale;
@@ -737,7 +818,7 @@ pub fn fill_piece(m: &mut ArtMesh, p: &BlockoutPiece) {
         crate::harbour::kit::merge(m, w);
         return;
     }
-    let paint = builder_paint(&p.paint);
+    let paint = fill_paint(p);
     for solid in p.solids() {
         let pts: Vec<Vec3> = solid
             .vertices

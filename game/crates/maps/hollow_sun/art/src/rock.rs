@@ -219,12 +219,15 @@ pub fn rock_colour(b: usize, talus: bool) -> [u8; 3] {
     if talus { mix(col, [226.0, 196.0, 160.0], 0.45) } else { col }
 }
 
-/// Desert varnish on a cliff: faint dark streaks in columns about 3 m wide, about one in seven, each hanging its own
-/// length down from its bed's top. The streak's length at `c`, if its column has one.
-fn varnish(c: Vec3) -> Option<f32> {
-    let col_id = ((c.x + c.y * 0.7) / 3.0).floor();
+/// Desert varnish on a cliff: faint dark streaks in columns about 4 m wide, about one in seven, each hanging its own
+/// length down from its bed's top. The streak's length in column `col`, if it has one.
+fn varnish(col: i32) -> Option<f32> {
+    let col_id = col as f32;
     (hash01(col_id, 0.0, 7) < 0.15).then(|| 2.0 + 10.0 * hash01(col_id, 1.0, 9))
 }
+
+/// The varnish columns' width (metres of x + 0.7 y).
+const VARNISH_W: f32 = 5.0;
 
 /// Flat ground's colour by its level: the river's gravel, the floor's sand and gravel, the ledges' dust, the mesas.
 pub fn ground_colour(x: f32, y: f32, z: f32) -> [u8; 3] {
@@ -235,7 +238,23 @@ pub fn ground_colour(x: f32, y: f32, z: f32) -> [u8; 3] {
         z if z < 58.0 => [222, 196, 156],
         _ => [226, 184, 134],
     };
-    let _ = (x, y);
+    // the sand in patches: broad drifts a shade paler, hollows of a darker, redder dust (three flat tones, not a
+    // ramp, so they read as cel patches; low frequencies only, metres across, so they never flicker per quad)
+    let inside = (0.0..=terrain::SIZE.0).contains(&x) && (0.0..=terrain::SIZE.1).contains(&y);
+    let col = if inside && z >= MESA_Z {
+        let v = 0.5 * (x * 0.021 + y * 0.013).sin()
+            + 0.3 * (x * 0.047 - y * 0.039 + 1.3).sin()
+            + 0.2 * (-x * 0.083 + y * 0.071 + 0.4).sin();
+        if v > 0.42 {
+            mix(col, [240.0, 214.0, 170.0], 0.45)
+        } else if v < -0.42 {
+            mix(col, [196.0, 140.0, 100.0], 0.35)
+        } else {
+            col
+        }
+    } else {
+        col
+    };
     // the mesas' sand in one tone at every level (a tone step at 75 drew pale rings round the bowls from above)
     scale(col, depth_tone(if z >= MESA_Z { 80.0 } else { z }))
 }
@@ -300,15 +319,32 @@ pub fn strata_face_shaded(m: &mut ColMesh, pts: &[Vec3], normal: Vec3, shade: Ve
             continue;
         }
         let col = rock_colour(b, talus);
-        let c = piece.iter().copied().sum::<Vec3>() / piece.len() as f32;
-        // the varnish ends on a level line (cut there), not along the faces' edges
-        match varnish(c) {
-            Some(len) if steep > VARNISH_DEG && hi.is_finite() => {
-                let foot = (hi - len).max(lo);
-                m.poly_shaded(&clip_band(&piece, lo, foot), n, s, col);
-                m.poly_shaded(&clip_band(&piece, foot, hi), n, s, scale(col, [0.82, 0.78, 0.80]));
+        if !(steep > VARNISH_DEG && hi.is_finite()) {
+            m.poly_shaded(&piece, n, s, col);
+            continue;
+        }
+        // the varnish: cut on its columns' own lines (not along the faces' edges, which left ragged barcode
+        // streaks), and it ends on a level line
+        let q = |p: Vec3| p.x + p.y * 0.7;
+        let (qlo, qhi) = piece.iter().fold((f32::MAX, f32::MIN), |(a, b), p| (a.min(q(*p)), b.max(q(*p))));
+        let (k0, k1) = ((qlo / VARNISH_W).floor() as i32, (qhi / VARNISH_W).ceil() as i32);
+        for k in k0..k1 {
+            let part = if k1 - k0 == 1 {
+                piece.clone()
+            } else {
+                super::dam::clip(&piece, q, k as f32 * VARNISH_W, (k + 1) as f32 * VARNISH_W)
+            };
+            if part.len() < 3 {
+                continue;
             }
-            _ => m.poly_shaded(&piece, n, s, col),
+            match varnish(k) {
+                Some(len) => {
+                    let foot = (hi - len).max(lo);
+                    m.poly_shaded(&clip_band(&part, lo, foot), n, s, col);
+                    m.poly_shaded(&clip_band(&part, foot, hi), n, s, scale(col, [0.86, 0.82, 0.85]));
+                }
+                None => m.poly_shaded(&part, n, s, col),
+            }
         }
     }
 }
