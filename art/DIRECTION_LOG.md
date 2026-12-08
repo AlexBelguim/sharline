@@ -969,3 +969,15 @@
       included.
     - **Kit thumbnails and a contact sheet** in the progress report, made whenever a piece lands: yes.
     - **Seeds:** rerolled per rule only, no REROLL ALL.
+65. **Breakable glass, tough glass, and a material per part (2026-12-09).** The user: "Should we add pen value and
+    distance to props and wall different decals for bullet hits. And. Like for wood. And glass pannels different
+    destroyed stage?" Penetration by material and thickness (DESIGN_DELTAS 69) and per-material bullet holes
+    (impacts.ron, wood along the grain) already exist; the user chose:
+    - **Glass:** one hit shatters a pane. The shards fall and the frame is open to see, shoot and vault through. The
+      host decides it and every player sees the same.
+    - **Tough glass** (LANTERN REEF's pressure windows, station viewports): it cracks and takes holes but never falls
+      out, and stops most bullets (CANON: not all of the reef's glass is bulletproof).
+    - **Also:** see-through holes in thin materials, exit holes on doors, bullet holes for the new maps' materials (hull
+      plate, rock, coral, fabric, plastic...). Every MAP_KIT piece carries a material per part (a cabin's walls wood,
+      its windows glass, its roof sheet metal), not one per piece.
+    - Built now by one agent, alongside the map passes.
