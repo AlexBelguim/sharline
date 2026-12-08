@@ -928,3 +928,19 @@
       question with a recommendation.
     - **Troop camps** train troops that defend the base, and later raid other bases (PvE first, PvP later).
     - Design: `design/systems/FLEET.md` (being written).
+63. **Maps as data: a kit in code, maps in data, pictures without builds (2026-12-08).** The user asked for the map code
+    split into crates (being done), then: "Can we make it so the pictures doesn't need the full rebuild or why dont we
+    build the build modes that each agent per map could use? This would be the best way to build maps right?" and, on
+    the coordinator's plan, "Yes do that pls, would this also let people then build their own maps without coding
+    skills?"
+    - **The kit:** the detailed pieces the art passes draw in code (facades with windows, hull plates, cabins, rocks,
+      trees, drifts, coral, kelp...) become kit pieces in the shared art library, picked by id with settings (size,
+      window rows, paint, damage). New kinds of piece are the only thing that needs a build.
+    - **Maps are data:** layout and dressing live in each map's data files (the builder's layer: `placements.ron`,
+      the maps' `fill`), live-reloaded; agents edit data and get pictures in seconds from the shared capture server.
+    - **Order:** the crate split first; then the four art passes resume and commit their work while one agent builds
+      this pipeline alongside them; after that, map work is data plus pictures.
+    - **Map making without code (the user's wish):** the same builder (F8) places and sets the same kit pieces, so
+      the user, and later players, can build maps with no code. Still to come for a full map maker: a new-map flow,
+      terrain tools, spawns, extracts and loot as builder markers (partly there), lighting presets, the builder's
+      checks before play, and sharing a map as files.
