@@ -51,6 +51,34 @@ pub struct Report {
     pub out: String,
     pub shots: Vec<ShotReport>,
     pub errors: Vec<String>,
+    /// The job's fly-through, if it rendered one.
+    pub flythrough: Option<FlyReport>,
+}
+
+/// A fly-through's frames.
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct FlyReport {
+    pub name: String,
+    pub ok: bool,
+    pub error: Option<String>,
+    /// The frame folder, the frames' pattern in it, how many were written of how many.
+    pub dir: String,
+    pub pattern: String,
+    pub frames: u32,
+    pub written: u32,
+    pub fps: f32,
+    pub seconds: f32,
+    /// The MP4 `tools/flythrough_encode.mjs` writes from the frames.
+    pub video: String,
+    pub tick_from: u32,
+    pub tick_to: u32,
+    pub note: String,
+    /// Where the eye comes too close to, or goes into, walls and terrain.
+    pub clip_warnings: Vec<String>,
+    /// Steps that had to wait for a shader or an asset, the longest wait, and the whole render (s).
+    pub waited_steps: u32,
+    pub longest_wait_s: f32,
+    pub render_s: f32,
 }
 
 pub fn unix_now() -> u64 {
@@ -110,6 +138,37 @@ impl Report {
                 view,
                 note.replace('|', "/"),
             );
+        }
+        if let Some(f) = &self.flythrough {
+            s += &format!(
+                "\n## Fly-through {}\n\n- result: **{}**{}\n- frames: {} of {} at {} fps ({:.1} s), `{}` in `{}`\n\
+                 - video (after `node tools/flythrough_encode.mjs`): `{}`\n- ticks {} to {}\n\
+                 - steps that waited for a shader or an asset: {} (longest {:.1} s); render {:.0} s\n",
+                f.name,
+                if f.ok { "ok" } else { "FAILED" },
+                f.error.as_ref().map(|e| format!(": {e}")).unwrap_or_default(),
+                f.written,
+                f.frames,
+                f.fps,
+                f.seconds,
+                f.pattern,
+                f.dir,
+                f.video,
+                f.tick_from,
+                f.tick_to,
+                f.waited_steps,
+                f.longest_wait_s,
+                f.render_s,
+            );
+            if !f.note.is_empty() {
+                s += &format!("- {}\n", f.note);
+            }
+            if !f.clip_warnings.is_empty() {
+                s += "\n**The eye near or in geometry:**\n\n";
+                for w in &f.clip_warnings {
+                    s += &format!("- {w}\n");
+                }
+            }
         }
         s
     }

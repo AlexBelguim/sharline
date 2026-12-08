@@ -29,4 +29,42 @@
     serve: (poll_s: 0.25, idle_exit_s: 1800),
     // the `dev-reload` data watcher: how often it scans data/ (s), and how long a file must hold still to count (s)
     reload: (poll_s: 0.4, debounce_s: 0.3),
+    // fly-throughs (`--capture-map <map> --flythrough`, a map's `flythrough: (..)`): a camera path rendered frame by
+    // frame into `frames`, then encoded to `video` by tools/flythrough_encode.mjs
+    flythrough: (
+        fps: 30,
+        size: (1920, 1080),
+        // a key's horizontal field of view when it gives none (degrees)
+        fov: 75,
+        // with `seconds`: the speed-up at the start and the slow-down at the end (s)
+        ease_s: 3.0,
+        // how much the look target's travel counts next to the eye's: a key that only turns the camera takes time
+        look_weight: 0.25,
+        // arc-length samples per segment between two keys (for an even speed)
+        samples: 256,
+        // each step: frames rendered at its pose before its picture is taken (the render runs a frame behind), and
+        // frames in a row with no asset loading and no pipeline compiling; a step that never gets there fails (s)
+        hold_frames: 3,
+        quiet_frames: 2,
+        frame_timeout_s: 60,
+        // PNG writer threads and how many pictures may wait for them
+        writers: 6,
+        queue: 24,
+        // the frames (outside the repository) and the video ({map}: the map id, {name}: the fly-through's name)
+        frames: "C:/vetf-target/cap/frames/{map}",
+        video: "art/mocks/maps/{map}/{name}.mp4",
+        // the eye is checked along the path: inside geometry, through a wall, or nearer than this to it (m)
+        clearance_m: 0.3,
+        // the MP4: H.264 (the first encoder that works), yuv420p, faststart; aimed at target_mb, kept in min..max
+        encode: (
+            ffmpeg: "C:/ffmpeg/ffmpeg.exe",
+            codecs: ["h264_nvenc", "libx264"],
+            target_mb: 30,
+            min_mb: 15,
+            max_mb: 40,
+            maxrate_x: 1.6,
+            bufsize_s: 2.0,
+            keyframe_s: 2.0,
+        ),
+    ),
 )

@@ -471,6 +471,203 @@ fn a_shots_fog_is_put_off_or_further_away() {
     assert_eq!(flat_share(&[]), None);
 }
 
+fn map_fly() -> job::Flythrough {
+    job::parse_ron(
+        r#"(
+            seconds: 40,
+            states: { "road_trucks": "off" },
+            tick: 600,
+            keys: [
+                (eye: (0, 0, 40), look_at: (50, 50, 0), note: "high"),
+                (eye: (30, 20, 10), look_at: (50, 50, 2), fov: 60),
+                (eye: (60, 40, 2), look_at: (80, 60, 2)),
+            ],
+        )"#,
+    )
+    .unwrap()
+}
+
+fn fly_plan(text: &str) -> Result<job::Plan, String> {
+    let job = Job::parse(text)?;
+    job::plan_with(&job, &settings(), std_shots(), Some(&map_fly()), 120.0, &registry(), known, Path::new("C:/repo"))
+}
+
+#[test]
+fn a_flythrough_parses_from_a_job_and_a_maps_file() {
+    // a job's own fly-through, keyed by seconds
+    let job = Job::parse(
+        r#"(map: "harbour_yard", flythrough: (
+            name: "quay_run", fps: 24, size: (1280, 720), fog: Scale(3), lighting: "bright",
+            keys: [
+                (eye: (0, 0, 30), look_at: (10, 10, 0), at: 0),
+                (eye: (20, 0, 10), look_at: (30, 10, 0), at: 8.5, fov: 55),
+            ],
+        ))"#,
+    )
+    .unwrap();
+    let f = job.flythrough.as_ref().unwrap();
+    assert_eq!((f.fps, f.size, f.fog), (Some(24.0), Some((1280, 720)), Some(job::Fog::Scale(3.0))));
+    assert_eq!(f.keys[1].at, Some(8.5));
+    assert_eq!(f.keys[1].fov, Some(55.0));
+    let p =
+        job::plan_with(&job, &settings(), std_shots(), None, 120.0, &registry(), known, Path::new("C:/repo")).unwrap();
+    assert!(p.shots.is_empty(), "a fly-through job takes no standard shots unless asked");
+    assert_eq!(p.size, (1280, 720));
+    let fly = p.fly.as_ref().unwrap();
+    assert_eq!((fly.name.as_str(), fly.fps, fly.path.seconds()), ("quay_run", 24.0, 8.5));
+    assert_eq!(fly.frames(), (8.5f32 * 24.0).round() as u32 + 1);
+    assert_eq!(fly.dir, Path::new("C:/vetf-target/cap/frames/harbour_yard"), "frames outside the repository");
+    assert_eq!(fly.video, Path::new("C:/repo/art/mocks/maps/harbour_yard/quay_run.mp4"));
+    assert_eq!(p.out, fly.dir, "the sidecar goes with the frames, not over the map's pictures");
+    assert_eq!(fly.frame_file(7), "quay_run_00007.png");
+    assert_eq!(fly.pattern(), "quay_run_%05d.png");
+
+    // `flythrough: ()` takes the map's; what the job says goes over it
+    let p = fly_plan(r#"(map: "harbour_yard", flythrough: (), tick: 0)"#).unwrap();
+    let fly = p.fly.as_ref().unwrap();
+    assert_eq!((fly.name.as_str(), fly.fps, fly.tick), ("flythrough", settings().flythrough.fps, 600));
+    assert_eq!(p.size, settings().flythrough.size);
+    assert_eq!(fly.states.get("road_trucks").map(String::as_str), Some("off"));
+    assert_eq!(fly.path.keys()[1].fov, 60.0);
+    assert_eq!(fly.path.keys()[0].fov, settings().flythrough.fov);
+    assert_eq!(fly.tick_at(2.0, 120.0), 840, "the tick runs on with the video");
+    let p = fly_plan(
+        r#"(map: "harbour_yard", tick: 50, size: (640, 360), states: { "road_trucks": "on" },
+            flythrough: (fps: 60, seconds: 20), shots: [(name: "x", eye: (1, 1, 2), yaw_deg: 0)])"#,
+    )
+    .unwrap();
+    let fly = p.fly.as_ref().unwrap();
+    assert_eq!((fly.fps, fly.path.seconds(), fly.tick, p.size), (60.0, 20.0, 50, (640, 360)));
+    assert_eq!(fly.states.get("road_trucks").map(String::as_str), Some("on"), "the job's states win");
+    assert_eq!(p.shots.len(), 1, "shots first, then the fly-through");
+    assert_eq!(p.out, Path::new("C:/repo/art/mocks/capture/harbour_yard"), "with shots the sidecar is with them");
+
+    // stills along the path instead of the video
+    let p = fly_plan(r#"(map: "harbour_yard", flythrough: (samples: 5, stills: [12.5]))"#).unwrap();
+    assert!(p.fly.is_none(), "stills, no video");
+    let names: Vec<&str> = p.shots.iter().map(|s| s.shot.name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "flythrough_t012_5",
+            "flythrough_t000_0",
+            "flythrough_t010_0",
+            "flythrough_t020_0",
+            "flythrough_t030_0",
+            "flythrough_t040_0"
+        ]
+    );
+    assert_eq!(p.shots[1].shot.eye, Some((0.0, 0.0, 40.0)));
+    assert_eq!(p.shots[3].tick, 600 + 20 * 120);
+    assert_eq!(p.out, Path::new("C:/vetf-target/cap/frames/harbour_yard/stills"));
+
+    // a map's file with a fly-through parses
+    let m: MapShots = job::parse_ron(
+        r#"(shots: [(name: "b", bird: ())], flythrough: (seconds: 10, keys: [
+            (eye: (0, 0, 9), look_at: (1, 1, 0)), (eye: (5, 0, 9), look_at: (6, 1, 0))]))"#,
+    )
+    .unwrap();
+    assert_eq!(m.flythrough.unwrap().keys.len(), 2);
+}
+
+#[test]
+fn wrong_flythroughs_are_refused_before_anything_renders() {
+    for (job, why) in [
+        (r#"(map: "rimewell", flythrough: ())"#, "a map with no fly-through"),
+        (r#"(map: "harbour_yard", flythrough: (fps: 0))"#, "fps"),
+        (r#"(map: "harbour_yard", flythrough: (name: "Big Run"))"#, "a name is a file name"),
+        (r#"(map: "harbour_yard", flythrough: (states: { "road_trucks": "maybe" }))"#, "a state value"),
+        (r#"(map: "harbour_yard", flythrough: (stills: [99]))"#, "a still past the end"),
+        (r#"(map: "harbour_yard", flythrough: (keys: [(eye: (0, 0, 9), look_at: (1, 1, 0))], seconds: 9))"#, "one key"),
+        (
+            r#"(map: "harbour_yard", flythrough: (keys: [(eye: (0, 0, 9), look_at: (1, 1, 0), at: 0),
+                (eye: (5, 0, 9), look_at: (1, 1, 0))]))"#,
+            "some keys timed",
+        ),
+        (r#"(map: "harbour_yard", flythrough: (bogus: 1))"#, "a misspelt field"),
+    ] {
+        let planned = if job.contains("rimewell") {
+            Job::parse(job).and_then(|j| {
+                job::plan_with(&j, &settings(), None, None, 120.0, &registry(), known, Path::new("C:/repo"))
+            })
+        } else {
+            fly_plan(job)
+        };
+        assert!(planned.is_err(), "{why}: {job}");
+    }
+}
+
+#[test]
+fn the_command_line_asks_for_the_maps_flythrough() {
+    let args = |s: &str| s.split_whitespace().map(String::from).collect::<Vec<_>>();
+    let Ok(Mode::Once { job, .. }) = parse_args(&args("--capture-map hullfall --flythrough --size 960x540")) else {
+        panic!("--flythrough parses")
+    };
+    assert_eq!(job.flythrough, Some(job::Flythrough::default()));
+    assert_eq!(job.size, Some((960, 540)));
+    let Ok(Mode::Once { job, .. }) = parse_args(&args("--capture-map hullfall --flythrough-samples 5")) else {
+        panic!()
+    };
+    assert_eq!(job.flythrough.unwrap().samples, Some(5));
+    let Ok(Mode::Once { job, .. }) = parse_args(&args("--capture-map hullfall --flythrough-at 0,12.5,30")) else {
+        panic!()
+    };
+    assert_eq!(job.flythrough.unwrap().stills, Some(vec![0.0, 12.5, 30.0]));
+    assert!(parse_args(&args("--capture-map hullfall --flythrough-at soon")).is_err());
+    assert!(parse_args(&args("--capture job.ron --flythrough")).is_err(), "a job file has everything");
+}
+
+#[test]
+fn every_maps_flythrough_plans() {
+    let s = settings();
+    assert!(s.flythrough.fps == 30.0 && s.flythrough.size == (1920, 1080));
+    assert!(s.flythrough.encode.min_mb <= s.flythrough.encode.target_mb);
+    let dir = crate::config::assets_root().join("data/capture");
+    for entry in std::fs::read_dir(&dir).unwrap() {
+        let path = entry.unwrap().path();
+        let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else { continue };
+        if path.extension().is_none_or(|e| e != "ron") || stem == "settings" {
+            continue;
+        }
+        let file = MapShots::load_all(stem).unwrap().unwrap();
+        let Some(f) = &file.flythrough else { continue };
+        let job = Job { map: stem.into(), flythrough: Some(Default::default()), ..Default::default() };
+        // the map's own states are checked when the game runs; here only the path and its numbers
+        let p = job::plan_with(
+            &job,
+            &s,
+            Some(file.shots.clone()),
+            Some(f),
+            120.0,
+            &CaptureStates::default(),
+            |_| true,
+            Path::new("C:/repo"),
+        );
+        let p = match p {
+            Ok(p) => p,
+            // a map's states are registered by the game (not in this registry): plan without them
+            Err(e) if e.contains("has no state") => {
+                let bare = job::Flythrough { states: Default::default(), ..f.clone() };
+                job::plan_with(
+                    &job,
+                    &s,
+                    None,
+                    Some(&bare),
+                    120.0,
+                    &CaptureStates::default(),
+                    |_| true,
+                    Path::new("C:/repo"),
+                )
+                .unwrap_or_else(|e| panic!("{stem}: {e}"))
+            }
+            Err(e) => panic!("data/capture/{stem}.ron: {e}"),
+        };
+        let fly = p.fly.unwrap();
+        let secs = fly.path.seconds();
+        assert!((45.0..=75.0).contains(&secs), "{stem}: the show-off path is {secs:.1} s (45..75)");
+    }
+}
+
 /// Renders Harbour Yard's bird view for real (needs a GPU; run by hand with `--ignored`).
 #[test]
 #[ignore]

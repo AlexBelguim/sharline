@@ -7,6 +7,7 @@
 //! layout code). Directions: `yaw_deg` is a compass bearing (0 north, 90 east), `pitch_deg` is up from level (a
 //! negative pitch looks down). `fov` is the horizontal field of view in degrees.
 
+use super::flypath::{FlyPath, PathKey, PathRules};
 use super::states::CaptureStates;
 use crate::settings::{LightingStyle, Preset, Shadows};
 use serde::Deserialize;
@@ -92,6 +93,57 @@ pub struct ReloadSettings {
     pub debounce_s: f32,
 }
 
+/// How a fly-through's MP4 is made from its frames (`tools/flythrough_encode.mjs` reads these from the frame
+/// folder's `flythrough.json`).
+#[derive(Debug, Clone, PartialEq, Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct EncodeSettings {
+    pub ffmpeg: String,
+    /// H.264 encoders to try in order (the first that works).
+    pub codecs: Vec<String>,
+    /// The size to aim at (MB), and the range a video must land in (else it is encoded again at a corrected rate).
+    pub target_mb: f32,
+    pub min_mb: f32,
+    pub max_mb: f32,
+    /// The peak rate over the average, and the rate buffer in seconds of the average.
+    pub maxrate_x: f32,
+    pub bufsize_s: f32,
+    /// A key frame at least every this many seconds (seeking on a phone).
+    pub keyframe_s: f32,
+}
+
+/// `settings.ron` `flythrough`: how fly-throughs are rendered unless one says otherwise.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FlySettings {
+    pub fps: f32,
+    pub size: (u32, u32),
+    /// A key's horizontal field of view when it gives none (degrees).
+    pub fov: f32,
+    /// With even timing: how long the speed-up and the slow-down take (s).
+    pub ease_s: f32,
+    /// How much the look target's travel counts next to the eye's (a pure turn still takes time).
+    pub look_weight: f32,
+    /// Arc-length samples per segment between two keys.
+    pub samples: u32,
+    /// Frames rendered at each step's pose before its picture is taken (render latency, shadow cascades), and frames
+    /// in a row with no asset loading and no pipeline compiling before it may be.
+    pub hold_frames: u32,
+    pub quiet_frames: u32,
+    /// A step that never gets quiet fails the video after this long (s).
+    pub frame_timeout_s: f32,
+    /// PNG writer threads, and how many pictures may wait for them.
+    pub writers: u32,
+    pub queue: u32,
+    /// Where the frames go (`{map}`: the map id; outside the repository), and the video (relative to the repository
+    /// root). `{name}` is the fly-through's name.
+    pub frames: String,
+    pub video: String,
+    /// The eye is checked for walls and terrain along the path: how far it must stay from them (m).
+    pub clearance_m: f32,
+    pub encode: EncodeSettings,
+}
+
 /// `game/assets/data/capture/settings.ron`.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -119,12 +171,27 @@ pub struct CaptureSettings {
     pub save_timeout_s: f32,
     pub serve: ServeSettings,
     pub reload: ReloadSettings,
+    pub flythrough: FlySettings,
 }
 
 impl CaptureSettings {
     pub fn parse(text: &str) -> Result<Self, String> {
         let s: Self = parse_ron(text)?;
-        let ok = s.size.0 >= 16
+        let f = &s.flythrough;
+        let fly_ok = (1.0..=240.0).contains(&f.fps)
+            && f.size.0 >= 16
+            && f.size.1 >= 16
+            && (10.0..=150.0).contains(&f.fov)
+            && f.samples >= 4
+            && f.writers >= 1
+            && f.queue >= 1
+            && f.encode.min_mb <= f.encode.target_mb
+            && f.encode.target_mb <= f.encode.max_mb
+            && [f.ease_s, f.look_weight, f.frame_timeout_s, f.clearance_m, f.encode.maxrate_x, f.encode.bufsize_s]
+                .iter()
+                .all(|v| v.is_finite() && *v >= 0.0);
+        let ok = fly_ok
+            && s.size.0 >= 16
             && s.size.1 >= 16
             && (10.0..=150.0).contains(&s.fov)
             && (10.0..=150.0).contains(&s.bird.fov)
@@ -219,11 +286,105 @@ pub struct Shot {
     pub note: String,
 }
 
+/// One key of a fly-through: where the eye is, what it looks at, maybe its field of view and its time.
+#[derive(Debug, Clone, PartialEq, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct FlyKey {
+    pub eye: (f32, f32, f32),
+    pub look_at: (f32, f32, f32),
+    /// Horizontal field of view (degrees; default: the fly-through's, else `settings.ron` `flythrough.fov`).
+    #[serde(default)]
+    pub fov: Option<f32>,
+    /// When the camera is here (s from the start). Every key or none; none: `seconds` spreads them by distance.
+    #[serde(default)]
+    pub at: Option<f32>,
+    /// What this key shows (for the reader of the file).
+    #[serde(default)]
+    pub note: String,
+}
+
+/// A fly-through: a camera path rendered frame by frame (then encoded to an MP4 by `tools/flythrough_encode.mjs`).
+/// In a map's capture file it is the map's show-off path; in a job, `flythrough: ()` takes the map's and anything set
+/// in it is put over the map's (keys replace the map's keys).
+#[derive(Debug, Clone, PartialEq, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct Flythrough {
+    /// The frames' and the video's name (`<name>_00000.png`; default `flythrough`).
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub fps: Option<f32>,
+    /// The whole path's length (s) when the keys carry no `at`.
+    #[serde(default)]
+    pub seconds: Option<f32>,
+    /// With `seconds`: how long the start's speed-up and the end's slow-down take.
+    #[serde(default)]
+    pub ease_s: Option<f32>,
+    #[serde(default)]
+    pub size: Option<(u32, u32)>,
+    /// Every key's field of view unless it gives its own.
+    #[serde(default)]
+    pub fov: Option<f32>,
+    #[serde(default)]
+    pub fog: Option<Fog>,
+    #[serde(default)]
+    pub lighting: Option<String>,
+    /// The sim tick at the first frame; it runs on with the video (tick = start + t x the net tick rate).
+    #[serde(default)]
+    pub tick: Option<u32>,
+    #[serde(default)]
+    pub states: BTreeMap<String, String>,
+    #[serde(default)]
+    pub keys: Vec<FlyKey>,
+    /// The frame folder (default `settings.ron` `flythrough.frames`) and the video (`flythrough.video`).
+    #[serde(default)]
+    pub frames: Option<String>,
+    #[serde(default)]
+    pub video: Option<String>,
+    /// Instead of the video: this many stills spread evenly along the path, ends included (to check the framing).
+    #[serde(default)]
+    pub samples: Option<u32>,
+    /// Instead of the video: stills at these seconds.
+    #[serde(default)]
+    pub stills: Option<Vec<f32>>,
+    #[serde(default)]
+    pub note: String,
+}
+
+impl Flythrough {
+    /// `self` over `base`: every field `self` sets wins; its keys replace the base's when it has any.
+    pub fn over(&self, base: &Flythrough) -> Flythrough {
+        let mut states = base.states.clone();
+        states.extend(self.states.clone());
+        Flythrough {
+            name: self.name.clone().or_else(|| base.name.clone()),
+            fps: self.fps.or(base.fps),
+            seconds: if self.keys.is_empty() { self.seconds.or(base.seconds) } else { self.seconds },
+            ease_s: self.ease_s.or(base.ease_s),
+            size: self.size.or(base.size),
+            fov: self.fov.or(base.fov),
+            fog: self.fog.or(base.fog),
+            lighting: self.lighting.clone().or_else(|| base.lighting.clone()),
+            tick: self.tick.or(base.tick),
+            states,
+            keys: if self.keys.is_empty() { base.keys.clone() } else { self.keys.clone() },
+            frames: self.frames.clone().or_else(|| base.frames.clone()),
+            video: self.video.clone().or_else(|| base.video.clone()),
+            samples: self.samples.or(base.samples),
+            stills: self.stills.clone().or_else(|| base.stills.clone()),
+            note: if self.note.is_empty() { base.note.clone() } else { self.note.clone() },
+        }
+    }
+}
+
 /// A map's standard shots: `game/assets/data/capture/<map>.ron`.
 #[derive(Debug, Clone, PartialEq, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 pub struct MapShots {
     pub shots: Vec<Shot>,
+    /// The map's show-off fly-through (`--capture-map <map> --flythrough`).
+    #[serde(default)]
+    pub flythrough: Option<Flythrough>,
 }
 
 impl MapShots {
@@ -232,15 +393,19 @@ impl MapShots {
         format!("data/capture/{map}.ron")
     }
 
-    /// The map's standard shots from its file; `Ok(None)` when it has none.
-    pub fn load(map: &str) -> Result<Option<Vec<Shot>>, String> {
+    /// The map's file, parsed; `Ok(None)` when it has none.
+    pub fn load_all(map: &str) -> Result<Option<MapShots>, String> {
         let path = crate::config::assets_root().join(Self::file(map));
         match std::fs::read_to_string(&path) {
-            Ok(text) => {
-                parse_ron::<MapShots>(&text).map(|m| Some(m.shots)).map_err(|e| format!("{}: {e}", path.display()))
-            }
+            Ok(text) => parse_ron::<MapShots>(&text).map(Some).map_err(|e| format!("{}: {e}", path.display())),
             Err(_) => Ok(None),
         }
+    }
+
+    /// The map's standard shots from its file; `Ok(None)` when it has none.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn load(map: &str) -> Result<Option<Vec<Shot>>, String> {
+        Self::load_all(map).map(|m| m.map(|m| m.shots))
     }
 
     /// What a map without a file gets: one bird's-eye view.
@@ -298,6 +463,10 @@ pub struct Job {
     /// highlighted like the in-game ghosts, and the PROPOSALS panel over the picture.
     #[serde(default)]
     pub builder: Option<BuilderView>,
+    /// A fly-through after the shots: `flythrough: ()` is the map's own (its capture file's), anything set in it
+    /// goes over the map's. The job's `size`, `tick`, `fog` and `lighting` go over the fly-through's.
+    #[serde(default)]
+    pub flythrough: Option<Flythrough>,
 }
 
 /// `builder: (proposal: true, panel: true)` in a job.
@@ -348,6 +517,51 @@ pub struct Plan {
     pub reload: Option<bool>,
     pub rerun_on_change: bool,
     pub builder: Option<BuilderView>,
+    /// The fly-through to render after the shots (none: no video, or its stills are among the shots).
+    pub fly: Option<PlannedFly>,
+    /// A fly-through rendered as stills: its path, for the clearance check when the level is in.
+    pub fly_stills: Option<PlannedFly>,
+}
+
+/// A checked fly-through.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlannedFly {
+    pub name: String,
+    pub path: FlyPath,
+    pub fps: f32,
+    /// The tick at the first frame (it runs on at `hz` ticks a second of video).
+    pub tick: u32,
+    pub states: BTreeMap<String, String>,
+    pub fog: Option<Fog>,
+    /// The frame folder and the video the encoder writes.
+    pub dir: PathBuf,
+    pub video: PathBuf,
+    pub note: String,
+}
+
+impl PlannedFly {
+    pub fn frames(&self) -> u32 {
+        self.path.frame_count(self.fps)
+    }
+
+    pub fn time(&self, k: u32) -> f32 {
+        self.path.frame_time(k, self.fps)
+    }
+
+    /// The sim tick `t` seconds in.
+    pub fn tick_at(&self, t: f32, hz: f32) -> u32 {
+        self.tick.saturating_add((t.max(0.0) * hz).round() as u32)
+    }
+
+    /// Frame `k`'s file name.
+    pub fn frame_file(&self, k: u32) -> String {
+        format!("{}_{k:05}.png", self.name)
+    }
+
+    /// The frames' file pattern for ffmpeg.
+    pub fn pattern(&self) -> String {
+        format!("{}_%05d.png", self.name)
+    }
 }
 
 impl Plan {
@@ -417,7 +631,11 @@ pub fn check_view(s: &Shot) -> Result<(), String> {
         f.check().map_err(|e| format!("shot {n}: {e}"))?;
     }
     if let Some(f) = &s.focus {
-        if s.eye.is_some() || s.bird.is_some() || s.ortho.is_some() || s.look_at.is_some() || s.yaw_deg.is_some()
+        if s.eye.is_some()
+            || s.bird.is_some()
+            || s.ortho.is_some()
+            || s.look_at.is_some()
+            || s.yaw_deg.is_some()
             || s.pitch_deg.is_some()
         {
             return Err(format!(
@@ -494,10 +712,96 @@ pub fn check_view(s: &Shot) -> Result<(), String> {
 /// Check a job and resolve its shots. `standard` is the map's standard shots (`None`: the map has no file, so the
 /// bird's-eye fallback); `known_map` says whether the game can load a map id; relative `out` folders are taken
 /// from `repo_root`.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn plan(
     job: &Job,
     settings: &CaptureSettings,
     standard: Option<Vec<Shot>>,
+    states: &CaptureStates,
+    known_map: impl Fn(&str) -> bool,
+    repo_root: &Path,
+) -> Result<Plan, String> {
+    plan_with(job, settings, standard, None, 120.0, states, known_map, repo_root)
+}
+
+/// A path relative to the repository root, or absolute; `{map}` and `{name}` filled in.
+fn place(template: &str, map: &str, name: &str, repo_root: &Path) -> PathBuf {
+    let p = PathBuf::from(template.replace("{map}", map).replace("{name}", name));
+    if p.is_absolute() { p } else { repo_root.join(p) }
+}
+
+/// Check a job's fly-through (`job.flythrough` over the map's `map_fly`).
+fn plan_fly(
+    job: &Job,
+    map: &str,
+    settings: &CaptureSettings,
+    map_fly: Option<&Flythrough>,
+    states: &CaptureStates,
+    repo_root: &Path,
+) -> Result<Option<(PlannedFly, Flythrough)>, String> {
+    let Some(jf) = &job.flythrough else { return Ok(None) };
+    let fs = &settings.flythrough;
+    let f = jf.over(&map_fly.cloned().unwrap_or_default());
+    if f.keys.is_empty() {
+        return Err(format!(
+            "{map} has no fly-through (add `flythrough: (..)` to data/capture/{map}.ron, or give the job's keys)"
+        ));
+    }
+    let name = f.name.clone().unwrap_or_else(|| "flythrough".into());
+    if !valid_name(&name) {
+        return Err(format!("fly-through name \"{name}\": use lowercase letters, digits, _ and -"));
+    }
+    let fps = f.fps.unwrap_or(fs.fps);
+    if !(1.0..=240.0).contains(&fps) {
+        return Err(format!("fly-through fps {fps} is outside 1..240"));
+    }
+    let fov = f.fov.unwrap_or(fs.fov);
+    let keys: Vec<PathKey> = f
+        .keys
+        .iter()
+        .map(|k| PathKey {
+            eye: bevy::math::Vec3::new(k.eye.0, k.eye.1, k.eye.2),
+            look: bevy::math::Vec3::new(k.look_at.0, k.look_at.1, k.look_at.2),
+            fov: k.fov.unwrap_or(fov),
+            at: k.at,
+        })
+        .collect();
+    let rules = PathRules {
+        seconds: f.seconds,
+        ease_s: f.ease_s.unwrap_or(fs.ease_s),
+        look_weight: fs.look_weight,
+        samples: fs.samples as usize,
+    };
+    let path = FlyPath::new(&keys, rules).map_err(|e| format!("fly-through {name}: {e}"))?;
+    let mut st = f.states.clone();
+    st.extend(job.states.clone());
+    states.check(map, &st).map_err(|e| format!("fly-through {name}: {e}"))?;
+    let fog = job.fog.or(f.fog);
+    if let Some(fog) = fog {
+        fog.check()?;
+    }
+    let fly = PlannedFly {
+        tick: if job.tick != 0 { job.tick } else { f.tick.unwrap_or(0) },
+        states: st,
+        fog,
+        dir: place(f.frames.as_deref().unwrap_or(&fs.frames), map, &name, repo_root),
+        video: place(f.video.as_deref().unwrap_or(&fs.video), map, &name, repo_root),
+        note: f.note.clone(),
+        name,
+        path,
+        fps,
+    };
+    Ok(Some((fly, f)))
+}
+
+/// [`plan`] with the map's fly-through (`map_fly`) and the sim's tick rate (`hz`, for a fly-through's stills).
+#[allow(clippy::too_many_arguments)]
+pub fn plan_with(
+    job: &Job,
+    settings: &CaptureSettings,
+    standard: Option<Vec<Shot>>,
+    map_fly: Option<&Flythrough>,
+    hz: f32,
     states: &CaptureStates,
     known_map: impl Fn(&str) -> bool,
     repo_root: &Path,
@@ -509,21 +813,63 @@ pub fn plan(
     if !known_map(&map) {
         return Err(format!("unknown map \"{}\" (known: {})", job.map, super::map_list().join(", ")));
     }
-    let size = job.size.unwrap_or(settings.size);
+    let fly = plan_fly(job, &map, settings, map_fly, states, repo_root)?;
+    let size =
+        job.size.or(fly.as_ref().map(|(_, f)| f.size.unwrap_or(settings.flythrough.size))).unwrap_or(settings.size);
     if !(16..=8192).contains(&size.0) || !(16..=8192).contains(&size.1) {
         return Err(format!("size {}x{} is outside 16..8192 pixels", size.0, size.1));
     }
     if let Some(f) = job.fog {
         f.check()?;
     }
-    let lighting = job.lighting.as_deref().map(lighting_style).transpose()?;
+    let fly_lighting = fly.as_ref().and_then(|(_, f)| f.lighting.clone());
+    let lighting = job.lighting.clone().or(fly_lighting).as_deref().map(lighting_style).transpose()?;
     let quality = job.quality.as_deref().map(preset).transpose()?;
     let shadow = job.shadows.as_deref().map(shadows).transpose()?;
+
+    // A fly-through's stills (`samples` or `stills`) are shots along its path instead of the video.
+    let mut stills: Vec<Shot> = Vec::new();
+    let fly = match fly {
+        Some((p, f)) if f.samples.is_some() || f.stills.is_some() => {
+            let secs = p.path.seconds();
+            let mut times: Vec<f32> = f.stills.clone().unwrap_or_default();
+            if let Some(n) = f.samples {
+                let n = n.max(2);
+                times.extend((0..n).map(|i| secs * i as f32 / (n - 1) as f32));
+            }
+            for t in times {
+                if !(t.is_finite() && (0.0..=secs + 1e-3).contains(&t)) {
+                    return Err(format!("fly-through {}: a still at {t} s is outside 0..{secs:.1} s", p.name));
+                }
+                let pose = p.path.at(t);
+                let tenths = (t * 10.0).round() as u32;
+                let name = format!("{}_t{:03}_{}", p.name, tenths / 10, tenths % 10);
+                if stills.iter().any(|s| s.name == name) {
+                    continue;
+                }
+                stills.push(Shot {
+                    name,
+                    eye: Some(pose.eye.into()),
+                    look_at: Some(pose.look.into()),
+                    fov: Some(pose.fov),
+                    fog: p.fog,
+                    tick: Some(p.tick_at(t, hz)),
+                    states: p.states.clone(),
+                    note: format!("{:.1} s into the fly-through {}", t, p.name),
+                    ..Default::default()
+                });
+            }
+            // the stills go next to the frames unless the job says where
+            Some((p, true))
+        }
+        Some((p, _)) => Some((p, false)),
+        None => None,
+    };
 
     let standard = standard.unwrap_or_else(MapShots::fallback);
     let want: Vec<String> = match &job.standard {
         Some(names) => names.iter().map(|n| n.trim().to_ascii_lowercase()).collect(),
-        None if job.shots.is_empty() => vec!["all".into()],
+        None if job.shots.is_empty() && fly.is_none() => vec!["all".into()],
         None => Vec::new(),
     };
     let mut picked: Vec<(Shot, bool)> = Vec::new();
@@ -539,7 +885,9 @@ pub fn plan(
         }
     }
     picked.extend(job.shots.iter().cloned().map(|s| (s, false)));
-    if picked.is_empty() {
+    let own_shots = !picked.is_empty();
+    picked.extend(stills.into_iter().map(|s| (s, false)));
+    if picked.is_empty() && fly.is_none() {
         return Err("the job has no shots".into());
     }
 
@@ -574,9 +922,14 @@ pub fn plan(
         shots.push(Planned { tick: shot.tick.unwrap_or(job.tick), states: st, fov, standard: std, fog, shot });
     }
 
-    let out = job.out.clone().unwrap_or_else(|| settings.out.clone()).replace("{map}", &map);
-    let out = PathBuf::from(out);
-    let out = if out.is_absolute() { out } else { repo_root.join(out) };
+    // A fly-through job with no shots of its own keeps its sidecar (and its stills) with the frames, away from the
+    // map's standard pictures.
+    let out = match (&job.out, &fly) {
+        (Some(o), _) => place(o, &map, "", repo_root),
+        (None, Some((p, true))) if !own_shots => p.dir.join("stills"),
+        (None, Some((p, false))) if !own_shots => p.dir.clone(),
+        _ => place(&settings.out, &map, "", repo_root),
+    };
     Ok(Plan {
         map,
         out,
@@ -588,5 +941,7 @@ pub fn plan(
         reload: job.reload,
         rerun_on_change: job.rerun_on_change,
         builder: job.builder.clone(),
+        fly_stills: fly.as_ref().and_then(|(p, stills)| stills.then(|| p.clone())),
+        fly: fly.and_then(|(p, stills)| (!stills).then_some(p)),
     })
 }

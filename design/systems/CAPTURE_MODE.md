@@ -56,7 +56,8 @@ node F:/git/host-agent/tools/with-slot.mjs --gpu-light --label "capture harbour_
 
 Flags for `--capture-map <map>`: `--shots a,b` (some standard shots; default all), `--tick N`, `--state key=value`
 (repeat it), `--lighting vibrant|original|bright`, `--quality low|medium|high|ultra`, `--shadows low|medium|high`,
-`--fog off|3` (every shot's fog: off, or its distances times 3), `--size 1600x900`, `--out DIR`.
+`--fog off|3` (every shot's fog: off, or its distances times 3), `--size 1600x900`, `--out DIR`, `--flythrough`,
+`--flythrough-samples N`, `--flythrough-at 0,12.5` (the map's fly-through: below).
 
 Or a job file (anything a job can say):
 
@@ -137,6 +138,69 @@ the change's box fills about a third of the picture's height (`fill: 0.2` in the
 it reach nearly all of the box past everything that stops a bullet (walls, roofs, containers). The change gets a
 bright outline in that shot. Without `id` it frames the first pending change; an id with no pending change logs a
 warning and takes a bird's-eye view instead.
+
+## Fly-throughs (DIRECTION_LOG 60)
+
+A fly-through is a camera path rendered frame by frame and encoded to an MP4 that plays on a phone. Every map's
+capture file can hold its show-off path, `flythrough: (..)` next to `shots`:
+
+```ron
+(
+    shots: [ /* .. */ ],
+    flythrough: (
+        seconds: 60,               // the whole path; or give every key an `at` (s) instead
+        tick: 27000,               // the sim tick at the first frame; it runs on with the video (+ t x net.ron's rate)
+        states: { "vent": "quiet" },   // the map's states, as for shots (the tick still runs the movers that follow it)
+        fog: Scale(2.5),           // over the map's fog for the whole video (Off, Scale(m)); default the map's
+        fov: 70,                   // every key's field of view unless it gives its own
+        note: "what the path shows",
+        keys: [
+            (eye: (700, 300, 160), look_at: (600, 600, 40), note: "high over the south, the gorge ahead"),
+            (eye: (620, 520, 30), look_at: (600, 700, 20), fov: 60),
+            (eye: (560, 700, 70), look_at: (560, 760, 60)),
+            // a key with the same eye and another look_at turns the camera on the spot (it takes time too)
+        ],
+    ),
+)
+```
+
+The camera flies a centripetal Catmull-Rom spline through the keys' eyes, spaced by arc length so its speed is even,
+with a smooth speed-up over the first `ease_s` seconds and a slow-down over the last (`settings.ron` `flythrough.ease_s`,
+or `ease_s` in the fly-through). The point looked at and the field of view follow their own splines and reach each key
+together with the eye; a turn on the spot counts `look_weight` of the target's travel, so it takes time instead of
+snapping round. With an `at` on every key (the first 0) the camera is at each key at that second, the speed changing
+smoothly between them and at rest at both ends. Positions are design frame, as for shots.
+
+Rendering:
+
+```
+# check the framing first: N stills spread along the path (or --flythrough-at 0,12.5,30), into <frames>/stills
+node F:/git/host-agent/tools/with-slot.mjs --gpu-light --label "flythrough hullfall" -- \
+  C:/vetf-target/cap/debug/val_etf.exe --capture-map hullfall --flythrough-samples 5
+# the frames: C:/vetf-target/cap/frames/<map>/flythrough_00000.png .. and flythrough.json (for the encoder)
+node F:/git/host-agent/tools/with-slot.mjs --gpu-light --label "flythrough hullfall" -- \
+  C:/vetf-target/cap/debug/val_etf.exe --capture-map hullfall --flythrough
+# the MP4: art/mocks/maps/<map>/flythrough.mp4 (Git LFS); the frames are deleted after a good encode
+node F:/git/host-agent/tools/with-slot.mjs --gpu-light --label "flythrough encode" -- \
+  node tools/flythrough_encode.mjs hullfall
+```
+
+- The first frame waits for a steady frame like a shot (the settle and quiet rules). After that each step holds its pose
+  `hold_frames` frames and needs `quiet_frames` frames in a row with no asset loading and no pipeline compiling before
+  its picture is taken, so no frame is written while a shader compiles; a step that never gets there fails the video
+  after `frame_timeout_s`. The game's clock runs on the video's time (1/fps a frame, whatever the render speed), so
+  water, effects and every mover that follows the clock or the tick move at their real speed in the video.
+- Before rendering, the path is checked against the map's collision: the sidecar (and the log) lists every stretch
+  where the eye is inside geometry, passes through a wall or the ground between two frames, or comes nearer than
+  `clearance_m` to it. Map edges and the sky dome are not checked: look at the stills.
+- A job can carry one too: `flythrough: ()` is the map's, and fields set in it go over the map's (`keys` replace
+  them); the job's `size`, `fog`, `lighting`, a `tick` other than 0 and its `states` go over the fly-through's.
+  `samples: N` or `stills: [s, ..]` in it render stills instead of the video. A fly-through job with no shots keeps
+  its sidecar with its frames. Frames: 1920x1080 at 30 fps unless set (`settings.ron` `flythrough`).
+- The encoder (`tools/flythrough_encode.mjs`, numbers from `settings.ron` `flythrough.encode`, written into the
+  manifest): H.264 with `h264_nvenc` (falling back to two-pass `libx264`), yuv420p, BT.709, `+faststart`, a key frame
+  every 2 s, at a bit rate aimed at `target_mb` (30 MB); a video outside 15-40 MB is encoded once more at a corrected
+  rate. `--keep` keeps the frames.
 
 ## What you get
 

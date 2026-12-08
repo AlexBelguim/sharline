@@ -3,8 +3,9 @@
 //! steady" signals ([`track_quiet`], [`count_pipelines`]): no asset finished loading, no render pipeline waiting to
 //! compile and the entity count steady, for `quiet_frames` frames in a row.
 
+use super::fly::{self, FlyOut, Manifest, Writers};
 use super::job::{self, CaptureSettings, Job, MapShots, Plan};
-use super::report::{Report, ShotReport, unix_now};
+use super::report::{FlyReport, Report, ShotReport, unix_now};
 use super::states::{CaptureStates, MapState};
 use super::view::{self, Bounds, View};
 use super::{known_map, serve};
@@ -50,6 +51,8 @@ pub struct Active {
     pub started_at: u64,
     pub shots: Vec<ShotReport>,
     pub errors: Vec<String>,
+    /// The fly-through's report, once it has rendered (or failed).
+    pub fly: Option<FlyReport>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -74,6 +77,23 @@ pub enum Phase {
         since: f64,
         placed: f64,
         frames: u32,
+    },
+    /// The camera is on the fly-through's first frame, waiting for a steady frame (the shots' rules).
+    FlySettle {
+        since: f64,
+        frames: u32,
+    },
+    /// Fly-through frame `k`: `held` frames rendered at its pose so far (0: not placed yet), since when (wall clock:
+    /// the game's clock runs on the video's time here).
+    Fly {
+        k: u32,
+        held: u32,
+        since: std::time::Instant,
+    },
+    /// Every frame asked for: waiting for the last pictures to come back and be written (`written` at `since`).
+    FlyDrain {
+        since: std::time::Instant,
+        written: u32,
     },
     Done,
 }
@@ -188,7 +208,9 @@ pub fn drive(world: &mut World) {
             let (quiet, reason) = (world.resource::<Quiet>().frames, world.resource::<Quiet>().reason);
             if in_game && level_in && camera && t - since >= min && quiet >= quiet_need {
                 info!("capture: {map} is in ({:.1} s)", t - since);
-                begin_shot(world, 0, t);
+                check_still_path(world);
+                let no_shots = world.resource::<Session>().job.as_ref().is_some_and(|a| a.plan.shots.is_empty());
+                if no_shots { begin_fly(world, t) } else { begin_shot(world, 0, t) }
             } else if t - since > timeout {
                 let why = if !in_game || !level_in {
                     "the level never went in".to_string()
@@ -230,8 +252,261 @@ pub fn drive(world: &mut World) {
                 _ => world.resource_mut::<Session>().phase = Phase::Grab { i, since, placed, frames: frames + 1 },
             }
         }
+        Phase::FlySettle { since, frames } => fly_settle(world, since, frames + 1, t),
+        Phase::Fly { k, held, since } => fly_step(world, k, held, since),
+        Phase::FlyDrain { since, written } => fly_drain(world, since, written, t),
         Phase::Done => {}
     }
+}
+
+/// Stills along a fly-through: log where its path comes too close to geometry (the video's sidecar lists it too).
+fn check_still_path(world: &World) {
+    let Some(f) = world.resource::<Session>().job.as_ref().and_then(|a| a.plan.fly_stills.clone()) else { return };
+    let Some(level) = world.get_resource::<CurrentLevel>() else { return };
+    let warnings = fly::clearance(&level.0.world, &f, world.resource::<Session>().settings.flythrough.clearance_m);
+    if warnings.is_empty() {
+        info!("capture: fly-through {}: the path keeps clear of walls and terrain", f.name);
+    }
+    for w in warnings {
+        warn!("capture: fly-through {}: {w}", f.name);
+    }
+}
+
+/// The job's plan and its fly-through.
+fn fly_plan(world: &World) -> Option<(Plan, job::PlannedFly)> {
+    let plan = world.resource::<Session>().job.as_ref()?.plan.clone();
+    let fly = plan.fly.clone()?;
+    Some((plan, fly))
+}
+
+/// Start the fly-through: its folder, the clearance check, the camera on the first frame, then the steady wait.
+fn begin_fly(world: &mut World, t: f64) {
+    let Some((plan, f)) = fly_plan(world) else {
+        finish_job(world, t);
+        return;
+    };
+    let mut out = FlyOut::default();
+    if let Err(e) = fly::prepare_dir(&f) {
+        out.error = Some(e);
+        world.insert_resource(out);
+        finish_fly(world, t);
+        return;
+    }
+    let clearance_m = world.resource::<Session>().settings.flythrough.clearance_m;
+    if let Some(level) = world.get_resource::<CurrentLevel>() {
+        out.clip_warnings = fly::clearance(&level.0.world, &f, clearance_m);
+    }
+    for w in &out.clip_warnings {
+        warn!("capture: fly-through {}: {w}", f.name);
+    }
+    world.insert_resource(out);
+    info!(
+        "capture: fly-through {} ({} frames at {} fps, {:.1} s) into {}",
+        f.name,
+        f.frames(),
+        f.fps,
+        f.path.seconds(),
+        f.dir.display()
+    );
+    place_fly(world, &plan, &f, 0);
+    world.resource_mut::<Quiet>().frames = 0;
+    world.resource_mut::<Session>().phase = Phase::FlySettle { since: t, frames: 0 };
+}
+
+/// Put the camera, the tick and the states on frame `k`'s pose.
+fn place_fly(world: &mut World, plan: &Plan, f: &job::PlannedFly, k: u32) {
+    let t = f.time(k);
+    let pose = f.path.at(t);
+    let aspect = plan.size.0 as f32 / plan.size.1.max(1) as f32;
+    world.resource_mut::<ActiveView>().0 = Some(fly::pose_view(&pose, aspect));
+    world.resource_mut::<ActiveFog>().fog = f.fog;
+    let hz = world.resource::<Session>().hz;
+    world.resource_mut::<ActiveState>().0 =
+        Some(MapState { map: plan.map.clone(), tick: f.tick_at(t, hz), hz, states: f.states.clone() });
+}
+
+/// The game's clock for the next frame: the video's time `secs` after the first frame (plus `nudge` microseconds,
+/// so a frame held on one pose never has a zero time step).
+fn set_video_time(world: &mut World, secs: f32, nudge: u32) {
+    let Some(base) = world.resource::<FlyOut>().base else { return };
+    let at = base
+        + std::time::Duration::from_secs_f64(secs as f64)
+        + std::time::Duration::from_micros(nudge.min(1000) as u64);
+    world.insert_resource(bevy::time::TimeUpdateStrategy::ManualInstant(at));
+}
+
+/// The first frame waits for a steady frame like a shot; then the writers start and the clock follows the video.
+fn fly_settle(world: &mut World, since: f64, frames: u32, t: f64) {
+    let s = &world.resource::<Session>().settings;
+    let (need_frames, need_s, quiet_need, timeout) =
+        (s.settle_frames, s.settle_s as f64, s.quiet_frames, s.shot_timeout_s as f64);
+    let (writers, queue) = (s.flythrough.writers, s.flythrough.queue);
+    let (quiet, reason) = (world.resource::<Quiet>().frames, world.resource::<Quiet>().reason);
+    if frames >= need_frames && t - since >= need_s && quiet >= quiet_need {
+        let Some((_, f)) = fly_plan(world) else { return };
+        {
+            let mut out = world.resource_mut::<FlyOut>();
+            out.writers = Some(Writers::start(&f, writers, queue));
+            out.started = Some(std::time::Instant::now());
+            out.base = Some(bevy::platform::time::Instant::now());
+        }
+        set_video_time(world, 0.0, 0);
+        grab_fly(world, 0);
+        next_fly_frame(world, &f, 0);
+    } else if t - since > timeout {
+        world.resource_mut::<FlyOut>().error =
+            Some(format!("the first frame never got steady in {timeout:.0} s (last: {reason})"));
+        finish_fly(world, t);
+    } else {
+        world.resource_mut::<Session>().phase = Phase::FlySettle { since, frames };
+    }
+}
+
+/// After frame `k` is asked for: the next frame, or the wait for the last pictures.
+fn next_fly_frame(world: &mut World, f: &job::PlannedFly, k: u32) {
+    let now = std::time::Instant::now();
+    world.resource_mut::<Session>().phase = if k + 1 < f.frames() {
+        Phase::Fly { k: k + 1, held: 0, since: now }
+    } else {
+        Phase::FlyDrain { since: now, written: 0 }
+    };
+}
+
+/// One step of the fly-through: place frame `k`'s pose, hold it `hold_frames` frames with nothing loading or
+/// compiling, then ask for its picture.
+fn fly_step(world: &mut World, k: u32, held: u32, since: std::time::Instant) {
+    let Some((plan, f)) = fly_plan(world) else { return };
+    if held == 0 {
+        place_fly(world, &plan, &f, k);
+        set_video_time(world, f.time(k), 0);
+        world.resource_mut::<Session>().phase = Phase::Fly { k, held: 1, since };
+        return;
+    }
+    let s = &world.resource::<Session>().settings.flythrough;
+    let (need_held, need_quiet, timeout) = (s.hold_frames.max(1), s.quiet_frames, s.frame_timeout_s);
+    let (quiet, reason) = (world.resource::<Quiet>().frames, world.resource::<Quiet>().reason);
+    if held >= need_held && quiet >= need_quiet {
+        if held > need_held {
+            let wait = since.elapsed().as_secs_f32();
+            let mut out = world.resource_mut::<FlyOut>();
+            out.waited_steps += 1;
+            out.longest_wait_s = out.longest_wait_s.max(wait);
+        }
+        grab_fly(world, k);
+        next_fly_frame(world, &f, k);
+        if k % 300 == 0 {
+            info!("capture: fly-through {}: frame {k} of {}", f.name, f.frames());
+        }
+    } else if since.elapsed().as_secs_f32() > timeout {
+        world.resource_mut::<FlyOut>().error =
+            Some(format!("frame {k} ({:.2} s) never got quiet in {timeout:.0} s (last: {reason})", f.time(k)));
+        world.resource_mut::<Session>().phase = Phase::FlyDrain { since: std::time::Instant::now(), written: 0 };
+    } else {
+        set_video_time(world, f.time(k), held);
+        world.resource_mut::<Session>().phase = Phase::Fly { k, held: held + 1, since };
+    }
+}
+
+/// Ask for frame `k`'s picture: it comes back to the writers.
+fn grab_fly(world: &mut World, k: u32) {
+    let Some((handle, _)) = world.resource::<CaptureTarget>().0.clone() else { return };
+    if let Some(w) = world.resource_mut::<FlyOut>().writers.as_mut() {
+        w.asked += 1;
+    }
+    world.spawn(Screenshot::image(handle)).observe(move |ev: On<ScreenshotCaptured>, out: Res<FlyOut>| {
+        if let Some(w) = &out.writers {
+            w.send(k, ev.image.clone());
+        }
+    });
+}
+
+/// Wait for every picture asked for to come back and be written (as long as they keep coming).
+fn fly_drain(world: &mut World, since: std::time::Instant, written: u32, t: f64) {
+    let (drained, now_written) =
+        world.resource::<FlyOut>().writers.as_ref().map_or((true, 0), |w| (w.drained(), w.written()));
+    let patience = world.resource::<Session>().settings.save_timeout_s;
+    if drained {
+        finish_fly(world, t);
+    } else if now_written != written {
+        world.resource_mut::<Session>().phase =
+            Phase::FlyDrain { since: std::time::Instant::now(), written: now_written };
+    } else if since.elapsed().as_secs_f32() > patience {
+        let missing = world.resource::<FlyOut>().writers.as_ref().map_or(0, |w| w.asked - w.received().min(w.asked));
+        let mut out = world.resource_mut::<FlyOut>();
+        if out.error.is_none() {
+            out.error = Some(format!("{missing} pictures never came back from the GPU"));
+        }
+        finish_fly(world, t);
+    }
+}
+
+/// The fly-through is over: the clock back to the wall's, the writers closed, its report (and on success the
+/// encoder's `flythrough.json`), then the job's end.
+fn finish_fly(world: &mut World, t: f64) {
+    world.insert_resource(bevy::time::TimeUpdateStrategy::Automatic);
+    let Some((plan, f)) = fly_plan(world) else {
+        finish_job(world, t);
+        return;
+    };
+    let (hz, encode) = {
+        let s = world.resource::<Session>();
+        (s.hz, s.settings.flythrough.encode.clone())
+    };
+    let mut out = std::mem::take(&mut *world.resource_mut::<FlyOut>());
+    let (written, mut errors) = match out.writers.take() {
+        Some(w) => {
+            let n = w.written();
+            (n, w.finish())
+        }
+        None => (0, Vec::new()),
+    };
+    let frames = f.frames();
+    if out.error.is_none() && written < frames && errors.is_empty() {
+        out.error = Some(format!("{written} of {frames} frames written"));
+    }
+    if out.error.is_none() && !errors.is_empty() {
+        out.error = Some(format!("{} frames failed to write, the first: {}", errors.len(), errors.remove(0)));
+    }
+    let manifest = Manifest::of(&plan, &f, hz, &encode, &out.clip_warnings);
+    if out.error.is_none()
+        && let Err(e) = manifest.write(&f)
+    {
+        out.error = Some(e);
+    }
+    let ok = out.error.is_none();
+    if ok {
+        info!(
+            "capture: fly-through {}: {frames} frames in {}; encode them with `node tools/flythrough_encode.mjs {}`",
+            f.name,
+            f.dir.display(),
+            fly::manifest_path(&f).display()
+        );
+    } else {
+        error!("capture: fly-through {} failed: {}", f.name, out.error.as_deref().unwrap_or(""));
+    }
+    let report = FlyReport {
+        name: f.name.clone(),
+        ok,
+        error: out.error.clone(),
+        dir: f.dir.display().to_string(),
+        pattern: f.pattern(),
+        frames,
+        written,
+        fps: f.fps,
+        seconds: manifest.seconds,
+        video: f.video.display().to_string(),
+        tick_from: manifest.tick_from,
+        tick_to: manifest.tick_to,
+        note: f.note.clone(),
+        clip_warnings: out.clip_warnings.clone(),
+        waited_steps: out.waited_steps,
+        longest_wait_s: out.longest_wait_s,
+        render_s: out.started.map_or(0.0, |s| s.elapsed().as_secs_f32()),
+    };
+    if let Some(a) = world.resource_mut::<Session>().job.as_mut() {
+        a.fly = Some(report);
+    }
+    finish_job(world, t);
 }
 
 /// A data change asked for the level again (dev reload): the next job (or re-run) builds it afresh.
@@ -313,6 +588,8 @@ fn start_job(world: &mut World, active: Active, t: f64) {
         let v = resolve_view(world, &plan, 0, p);
         world.resource_mut::<ActiveView>().0 = Some(v);
         world.resource_mut::<ActiveFog>().fog = p.fog;
+    } else if let Some(f) = &plan.fly {
+        place_fly(world, &plan, f, 0);
     }
     world.resource_mut::<Quiet>().frames = 0;
     world.resource_mut::<Session>().phase = Phase::Load { since: t };
@@ -558,8 +835,11 @@ fn fail_rest(world: &mut World, from: usize, why: &str) {
 
 fn next_shot(world: &mut World, i: usize, t: f64) {
     let n = world.resource::<Session>().job.as_ref().map_or(0, |a| a.plan.shots.len());
+    let fly = world.resource::<Session>().job.as_ref().is_some_and(|a| a.plan.fly.is_some());
     if i + 1 < n {
         begin_shot(world, i + 1, t);
+    } else if fly {
+        begin_fly(world, t);
     } else {
         finish_job(world, t);
     }
@@ -567,8 +847,20 @@ fn next_shot(world: &mut World, i: usize, t: f64) {
 
 /// Write the sidecar (and a serve job's result), then exit (one job) or wait for the next (server).
 fn finish_job(world: &mut World, t: f64) {
-    let Some(a) = world.resource_mut::<Session>().job.take() else { return };
-    let ok = a.errors.is_empty() && a.shots.iter().all(|s| s.ok) && !a.shots.is_empty();
+    let Some(mut a) = world.resource_mut::<Session>().job.take() else { return };
+    if let (Some(f), None) = (&a.plan.fly, &a.fly) {
+        a.fly = Some(FlyReport {
+            name: f.name.clone(),
+            error: Some("not rendered (the level did not load)".into()),
+            dir: f.dir.display().to_string(),
+            frames: f.frames(),
+            ..default()
+        });
+    }
+    let ok = a.errors.is_empty()
+        && a.shots.iter().all(|s| s.ok)
+        && (!a.shots.is_empty() || a.fly.is_some())
+        && a.fly.as_ref().is_none_or(|f| f.ok);
     let mut report = Report {
         map: a.plan.map.clone(),
         source: a.source.clone(),
@@ -584,6 +876,7 @@ fn finish_job(world: &mut World, t: f64) {
         out: a.plan.out.display().to_string(),
         shots: a.shots,
         errors: a.errors,
+        flythrough: a.fly,
     };
     if let Err(e) = report.write(&a.plan.out) {
         error!("capture: cannot write the sidecar: {e}");
@@ -713,8 +1006,16 @@ fn start_from_job(world: &mut World, job: Job, source: String, stem: Option<Stri
     let planned = plan_job(world, &job);
     match planned {
         Ok(plan) => {
-            let active =
-                Active { plan, source, stem, run, started_at: unix_now(), shots: Vec::new(), errors: Vec::new() };
+            let active = Active {
+                plan,
+                source,
+                stem,
+                run,
+                started_at: unix_now(),
+                shots: Vec::new(),
+                errors: Vec::new(),
+                fly: None,
+            };
             start_job(world, active, t);
         }
         Err(e) => {
@@ -729,9 +1030,13 @@ fn start_from_job(world: &mut World, job: Job, source: String, stem: Option<Stri
 pub fn plan_job(world: &World, job: &Job) -> Result<Plan, String> {
     let s = world.resource::<Session>();
     let map = job.map.trim().to_ascii_lowercase();
-    let standard = if known_map(&map) { MapShots::load(&map)? } else { None };
+    let file = if known_map(&map) { MapShots::load_all(&map)? } else { None };
+    let (standard, map_fly) = match file {
+        Some(f) => (Some(f.shots), f.flythrough),
+        None => (None, None),
+    };
     let states = world.get_resource::<CaptureStates>().cloned().unwrap_or_default();
-    job::plan(job, &s.settings, standard, &states, known_map, &s.repo_root)
+    job::plan_with(job, &s.settings, standard, map_fly.as_ref(), s.hz, &states, known_map, &s.repo_root)
 }
 
 /// Hold the simulation clock at the shot's tick (after the fixed steps, before `Update` draws from it).
@@ -900,7 +1205,7 @@ pub fn track_quiet(
     let assets = loaded(&mut images) + loaded(&mut meshes) + loaded(&mut materials) + loaded(&mut gltfs);
     let shader_changes = shaders.read().count();
     let waiting = watch.0.load(Ordering::Relaxed);
-    let busy_phase = matches!(session.phase, Phase::Load { .. } | Phase::Settle { .. });
+    let busy_phase = matches!(session.phase, Phase::Load { .. } | Phase::Settle { .. } | Phase::FlySettle { .. });
     let count = if busy_phase { entities.count_spawned() } else { quiet.entities };
     let tol = session.settings.entity_tolerance;
     let moved = (count as f32 - quiet.entities as f32).abs() > tol * quiet.entities.max(1) as f32;

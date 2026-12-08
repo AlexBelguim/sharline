@@ -6,6 +6,8 @@
 //! val_etf --capture <job.ron>                       one job, then exit
 //! val_etf --capture-map <map> [--shots a,b] [--tick N] [--state key=value].. [--lighting L] [--quality Q]
 //!                             [--shadows S] [--fog off|M] [--size WxH] [--out DIR]   the map's standard shots
+//!                             [--flythrough] [--flythrough-samples N] [--flythrough-at 0,12.5]
+//!                                                   the map's fly-through: its frames, or stills along it
 //! val_etf --capture-serve <folder>                  stay open and take jobs dropped into the folder
 //! ```
 //!
@@ -17,6 +19,8 @@
 //! Exit codes: 0 every picture written; 2 the job is wrong (unknown map, state, shot or value; nothing rendered);
 //! 3 a picture failed (see the sidecar); 4 the sidecar could not be written.
 
+pub mod fly;
+pub mod flypath;
 pub mod harbour_yard;
 pub mod job;
 pub mod report;
@@ -102,6 +106,27 @@ pub fn parse_args(args: &[String]) -> Result<Mode, String> {
             "--size" => {
                 let v = val()?;
                 job.size = Some(parse_size(&v).ok_or_else(|| format!("--size {v}: write WxH, e.g. 1600x900"))?);
+                flags = true;
+            }
+            "--flythrough" => {
+                job.flythrough.get_or_insert_default();
+                flags = true;
+            }
+            "--flythrough-samples" => {
+                let v = val()?;
+                let n = v.parse().map_err(|_| format!("--flythrough-samples {v}: a whole number"))?;
+                job.flythrough.get_or_insert_default().samples = Some(n);
+                flags = true;
+            }
+            "--flythrough-at" => {
+                let v = val()?;
+                let times = v
+                    .split(',')
+                    .map(|s| {
+                        s.trim().parse::<f32>().map_err(|_| format!("--flythrough-at {v}: seconds, e.g. 0,12.5,30"))
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                job.flythrough.get_or_insert_default().stills = Some(times);
                 flags = true;
             }
             other => return Err(format!("unknown capture argument {other}")),
@@ -269,6 +294,7 @@ pub fn main(args: &[String]) -> AppExit {
                     started_at: report::unix_now(),
                     shots: Vec::new(),
                     errors: Vec::new(),
+                    fly: None,
                 };
                 app.world_mut().resource_mut::<Session>().queued = Some(active);
             }
@@ -301,6 +327,7 @@ impl Plugin for CapturePlugin {
             .init_resource::<run::Inbox>()
             .init_resource::<run::RerunWanted>()
             .init_resource::<run::ActiveFog>()
+            .init_resource::<fly::FlyOut>()
             .add_capture_states(harbour_yard::states())
             .add_systems(Startup, run::prepare)
             .add_systems(First, run::fog_back)
