@@ -55,8 +55,8 @@ pub struct Kits {
 impl Kits {
     pub fn get(&self, mode: Mode) -> &[KitEntry] {
         match mode {
-            // Free-for-all hands out the deathmatch kit.
-            Mode::Tdm | Mode::Ffa => &self.tdm,
+            // Free-for-all and FRONTLINE hand out the deathmatch kit.
+            Mode::Tdm | Mode::Ffa | Mode::Frontline => &self.tdm,
             Mode::Range => &self.range,
             Mode::Br => &self.br,
         }

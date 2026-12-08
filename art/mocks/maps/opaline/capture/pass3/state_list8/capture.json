@@ -1,0 +1,104 @@
+{
+  "map": "opaline",
+  "source": "--capture-map opaline",
+  "started_at": 1796714188,
+  "finished_at": 1796714192,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:\\git\\val etf\\art/mocks/maps/opaline/capture/pass3/state_list8",
+  "shots": [
+    {
+      "name": "bird_starboard",
+      "file": "bird_starboard.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "off her starboard quarter: the low side, the sea up her plating",
+      "tick": 0,
+      "states": {
+        "list_deg": "8"
+      },
+      "eye": [
+        60.0,
+        -90.0,
+        120.0
+      ],
+      "look_at": [
+        180.0,
+        60.0,
+        8.0
+      ],
+      "fov": 60.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8171934
+    },
+    {
+      "name": "bridge",
+      "file": "bridge.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the bridge out over the consoles, the bow and the reef: the horizon leans by the list",
+      "tick": 0,
+      "states": {
+        "list_deg": "8"
+      },
+      "eye": [
+        265.0,
+        60.0,
+        24.4
+      ],
+      "look_at": [
+        310.0,
+        60.0,
+        17.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8265556
+    },
+    {
+      "name": "poi_pool_deck",
+      "file": "poi_pool_deck.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the pool deck forward of the Opal Dome: planters, loungers, cabanas, the lifeguard tower",
+      "tick": 0,
+      "states": {
+        "list_deg": "8"
+      },
+      "eye": [
+        174.5,
+        52.0,
+        27.6
+      ],
+      "look_at": [
+        208.0,
+        66.0,
+        26.6
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8260077
+    }
+  ],
+  "errors": []
+}

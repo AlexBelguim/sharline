@@ -150,6 +150,11 @@ impl WervikMap {
         // Every prop is in every mode (the maps have no extraction layer yet).
         volumes.extend(instantiate_props(assets_root, &catalog, &p, Some("tdm"))?);
         let prop_foliage = crate::build_mode::foliage::prop_foliage(assets_root, &catalog, &p, Some("tdm"))?;
+        // Blockout pieces (DIRECTION_LOG 55), painted from builder.ron's palette.
+        let builder = crate::build_mode::BuilderData::load(assets_root);
+        for piece in crate::build_mode::blockout::export_blockouts(&p, &builder, Some("tdm"))? {
+            volumes.extend(piece.collision);
+        }
         let mut world = CollisionWorld::default();
         for v in &volumes {
             world.push(brush(v));

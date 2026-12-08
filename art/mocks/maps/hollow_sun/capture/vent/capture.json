@@ -1,0 +1,244 @@
+{
+  "map": "hollow_sun",
+  "source": "C:/Users/alexw/AppData/Local/Temp/claude/s/037412368932/scratchpad/maps/hollow_sun/cap/vent.ron",
+  "started_at": 1796724611,
+  "finished_at": 1796724619,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:\\git\\val etf\\art/mocks/maps/hollow_sun/capture/vent",
+  "shots": [
+    {
+      "name": "crest_quiet",
+      "file": "crest_quiet.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {
+        "vent": "quiet"
+      },
+      "eye": [
+        600.0,
+        712.0,
+        74.0
+      ],
+      "look_at": [
+        540.0,
+        742.0,
+        58.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 94,
+      "secs": 0.789797
+    },
+    {
+      "name": "crest_warning",
+      "file": "crest_warning.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {
+        "vent": "warning"
+      },
+      "eye": [
+        600.0,
+        712.0,
+        74.0
+      ],
+      "look_at": [
+        540.0,
+        742.0,
+        58.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7917252
+    },
+    {
+      "name": "crest_venting",
+      "file": "crest_venting.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {
+        "vent": "venting"
+      },
+      "eye": [
+        600.0,
+        712.0,
+        74.0
+      ],
+      "look_at": [
+        540.0,
+        742.0,
+        58.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7919808
+    },
+    {
+      "name": "crest_flood",
+      "file": "crest_flood.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {
+        "vent": "flood"
+      },
+      "eye": [
+        600.0,
+        712.0,
+        74.0
+      ],
+      "look_at": [
+        540.0,
+        742.0,
+        58.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7913849
+    },
+    {
+      "name": "crest_dry",
+      "file": "crest_dry.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {
+        "vent": "dry"
+      },
+      "eye": [
+        600.0,
+        712.0,
+        74.0
+      ],
+      "look_at": [
+        540.0,
+        742.0,
+        58.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7908521
+    },
+    {
+      "name": "crest_refill",
+      "file": "crest_refill.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {
+        "vent": "refill"
+      },
+      "eye": [
+        600.0,
+        712.0,
+        74.0
+      ],
+      "look_at": [
+        540.0,
+        742.0,
+        58.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7914593
+    },
+    {
+      "name": "outfall_quiet",
+      "file": "outfall_quiet.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {
+        "vent": "quiet"
+      },
+      "eye": [
+        690.0,
+        640.0,
+        14.0
+      ],
+      "look_at": [
+        720.0,
+        686.0,
+        30.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7906458
+    },
+    {
+      "name": "outfall_venting",
+      "file": "outfall_venting.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {
+        "vent": "venting"
+      },
+      "eye": [
+        690.0,
+        640.0,
+        14.0
+      ],
+      "look_at": [
+        720.0,
+        686.0,
+        30.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7911064
+    }
+  ],
+  "errors": []
+}

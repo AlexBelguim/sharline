@@ -1,0 +1,208 @@
+//! `game/assets/data/new_maps/plumb_line.ron`: SKYFOOT's gameplay numbers (timetable, climber, sledges, switches,
+//! extracts, the boss). Embedded at build time, so the host and every client run the same timetable.
+
+use crate::build_mode::blockout::BlockoutPiece;
+use crate::build_mode::{ExtractMarker, SpawnMarker};
+use serde::Deserialize;
+
+const EMBEDDED: &str = include_str!("../../../../../../assets/data/new_maps/plumb_line.ron");
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct PlumbData {
+    pub timetable: Timetable,
+    pub climber: Climber,
+    pub sledges: Sledges,
+    pub switches: Switches,
+    pub extracts: Extracts,
+    pub dispatcher: Dispatcher,
+    pub machines: Vec<MachineChance>,
+    /// The fill pass: enterable buildings, furniture and cover as builder blockout pieces, the raid's markers and the
+    /// nav graph the tests walk.
+    #[serde(default)]
+    pub fill: Fill,
+}
+
+/// The fill pass (BUILD_NOTES.md), in the builder's own formats (`design/systems/BUILDER_MODE.md`).
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct Fill {
+    /// Massing the fill replaces with enterable buildings (design x0, y0, x1, y1): a block whose middle lies in one
+    /// is not built.
+    #[serde(default)]
+    pub hollow: Vec<(f32, f32, f32, f32)>,
+    /// Blockout pieces: walls, floors, stairs, furniture, cover (ground-centre pivots, design metres).
+    #[serde(default)]
+    pub pieces: Vec<BlockoutPiece>,
+    /// The extraction raid's drop pods (MAP.md 10.1), grouped by drop zone.
+    #[serde(default)]
+    pub spawns: Vec<SpawnMarker>,
+    /// The extraction raid's extracts (MAP.md 9).
+    #[serde(default)]
+    pub extracts: Vec<ExtractMarker>,
+    /// Each furnished building's key light, one a storey (the art's point lights; the sim ignores them).
+    #[serde(default)]
+    pub lights: Vec<FillLight>,
+    #[serde(default)]
+    pub nav: Nav,
+}
+
+/// A room's key light: where (design frame), its colour (0-1), its strength (lux at 3 m) and its reach (m).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct FillLight {
+    pub at: (f32, f32, f32),
+    pub colour: (f32, f32, f32),
+    pub lux: f32,
+    pub range: f32,
+}
+
+impl Fill {
+    /// Whether a block centred at (x, y) gives way to the fill.
+    pub fn is_hollow(&self, x: f32, y: f32) -> bool {
+        self.hollow.iter().any(|&(x0, y0, x1, y1)| x >= x0 && x <= x1 && y >= y0 && y <= y1)
+    }
+}
+
+/// The routes the tests walk with the real controller: spawns, extracts and the hubs between them.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct Nav {
+    pub nodes: Vec<NavNode>,
+    /// Open on purpose (drop zones, team spawn areas, the Processional): the cover rule skips them.
+    #[serde(default)]
+    pub open: Vec<(f32, f32, f32, f32)>,
+    pub edges: Vec<NavEdge>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct NavNode {
+    pub id: String,
+    /// Design x, y and the floor's height.
+    pub at: (f32, f32, f32),
+    /// "spawn", "extract" or "" (a hub or a building's point).
+    #[serde(default)]
+    pub kind: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct NavEdge {
+    pub from: String,
+    pub to: String,
+    /// Design x, y points between them.
+    #[serde(default)]
+    pub via: Vec<(f32, f32)>,
+    /// A main route out of doors: cover at least every ~25 m along it.
+    #[serde(default)]
+    pub cover: bool,
+}
+
+/// A machine group's members and spawn chance (its spawn point is in `features::MACHINES`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct MachineChance {
+    pub id: String,
+    pub members: String,
+    pub chance: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Timetable {
+    pub period_s: f32,
+    pub first_departure_s: f32,
+    /// Departures in an extraction raid (the raid's own clock; the map's movers keep cycling past them).
+    pub departures: u32,
+    pub raid_s: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Climber {
+    pub dock_z: f32,
+    pub lock_z: f32,
+    pub gone_z: f32,
+    /// (seconds from the departure, deck height): coming down, to the dock.
+    pub descent: Vec<(f32, f32)>,
+    pub ascent: Vec<(f32, f32)>,
+    pub ascent_express: Vec<(f32, f32)>,
+    pub release_s: f32,
+    /// (seconds after the lock, deck height): on out of sight.
+    pub after_lock: Vec<(f32, f32)>,
+    pub gates: Gates,
+    pub car: Car,
+    pub pods_open_from_s: f32,
+    pub leap_until_s: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Gates {
+    pub open_s: f32,
+    pub close_s: f32,
+    pub slide_s: f32,
+}
+
+/// The car's shape (metres; heights above its deck).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Car {
+    pub half_w: f32,
+    pub floor_t: f32,
+    pub roof_z: f32,
+    pub roof_t: f32,
+    pub panel_h: f32,
+    pub gap_w: f32,
+    pub drive_half: f32,
+    pub drive_top: f32,
+    pub rail_h: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Sledges {
+    pub travel_m: f32,
+    pub up: (f32, f32),
+    pub down: (f32, f32),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Switches {
+    pub lamp_hold_s: f32,
+    pub lamp_cooldown_s: f32,
+    pub slack_hold_s: f32,
+    pub slack_window: (f32, f32),
+    pub slack_delay_s: f32,
+    pub console_hold_s: f32,
+    pub release_stores_hold_s: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Extracts {
+    pub lamp_house_s: f32,
+    pub freight_gate_s: f32,
+    pub balloon_s: f32,
+    pub balloon_open_s: f32,
+    pub clinic_s: f32,
+    pub clinic_open_chance: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Dispatcher {
+    /// The chance he spawns in a PvP extraction raid (about a third).
+    pub chance: f32,
+    /// Raid seconds at which a lured Dispatcher (a boss lure used at the raid's start) spawns at
+    /// `features::BOSS_LATE_SPAWN`, before the second departure's boarding window.
+    pub lure_spawn_s: f32,
+    /// Whether he boards the climber in a PvP raid: never (a ride is player against player); the campaign finale
+    /// sends him aboard on its own.
+    pub boards_car_in_raids: bool,
+    pub tower_spawn_chance: f32,
+    pub to_platform_s: f32,
+    pub fires_on_car_until_s: f32,
+    pub back_to_tower_s: f32,
+    pub chase_m: f32,
+}
+
+impl PlumbData {
+    /// The built-in copy (the sim's movers always use it: every peer must agree).
+    pub fn embedded() -> &'static PlumbData {
+        static DATA: std::sync::OnceLock<PlumbData> = std::sync::OnceLock::new();
+        DATA.get_or_init(|| Self::parse(EMBEDDED).expect("assets/data/new_maps/plumb_line.ron is valid"))
+    }
+
+    /// Parse the file (as the builder reads its documents: an `Option` field takes a bare value, `steps: 14`).
+    pub fn parse(text: &str) -> Result<PlumbData, ron::error::SpannedError> {
+        ron::Options::default().with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME).from_str(text)
+    }
+}

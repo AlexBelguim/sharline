@@ -117,7 +117,13 @@ impl Phys {
             Look::Hedge => Phys::FoliageDense,
             Look::Fence => Phys::WoodThin,
             Look::Water => Phys::Water,
-            Look::Vehicle | Look::Metal | Look::Target => Phys::MetalHeavy,
+            Look::Vehicle
+            | Look::Metal
+            | Look::Target
+            | Look::ContainerRed
+            | Look::ContainerBlue
+            | Look::ContainerTeal
+            | Look::ContainerOrange => Phys::MetalHeavy,
             Look::Ground => Phys::Soil,
             Look::Snow => Phys::Snow,
             Look::Gravel => Phys::Gravel,

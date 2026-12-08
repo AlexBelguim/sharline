@@ -218,6 +218,7 @@
                 (item: Weapon("fp57_wren"), tier: L2, weight: 3),
                 (item: Weapon("hx9_hornet"), tier: L3, weight: 3),
                 (item: Weapon("bk12_bison"), tier: L3, weight: 3),
+                (item: Weapon("wr8_walrus"), tier: L3, weight: 2),
                 (item: Weapon("ar7_mako"), tier: L3, weight: 2),
                 (item: Part("hornet_mag_45"), tier: L3, weight: 2),
                 (item: Part("mag_45"), tier: L3, weight: 2),
@@ -255,6 +256,10 @@
                 (item: Weapon("ar7_mako"), tier: L3, weight: 3),
                 (item: Weapon("dm4_heron"), tier: L4, weight: 2),
                 (item: Weapon("vk50_warden"), tier: L4, weight: 1),
+                // New guns: the colony's beam rifle and its cells.
+                (item: Weapon("lf3_lanternfish"), tier: L4, weight: 2),
+                (item: Ammo(energy, Standard, 1), tier: L4, weight: 2, count: (30, 60)),
+                (item: Part("lantern_cell_hc"), tier: L4, weight: 1),
                 (item: Ammo(assault_rifle, ArmorPiercing, 3), tier: L4, weight: 3, count: (20, 40)),
                 (item: Ammo(dmr, ArmorPiercing, 2), tier: L4, weight: 2, count: (10, 20)),
                 (item: Ammo(bolt_sniper, ArmorPiercing, 2), tier: L4, weight: 1, count: (5, 10)),

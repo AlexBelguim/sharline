@@ -27,13 +27,33 @@ pub struct UiFonts {
     /// Barlow 400, 500, 600, 700.
     body: [Handle<Font>; 4],
     body_italic: Handle<Font>,
-    /// Barlow Condensed 500, 600, 700.
-    display: [Handle<Font>; 3],
+    /// Barlow Condensed 500, 600, 700, 800, 900. 800 (ExtraBold) and 900 (Black) are read from
+    /// `game/assets/fonts/` when they are there (ink and cel's titles and stamps, CANON 10 H); until then they are 700.
+    display: [Handle<Font>; 5],
+}
+
+/// The heavy display weights, by file: read from the fonts folder if present (OFL, the same family as the rest).
+pub const HEAVY_DISPLAY: [&str; 2] = ["BarlowCondensed-ExtraBold.ttf", "BarlowCondensed-Black.ttf"];
+
+/// Index into the display files for `weight` (500..900).
+pub fn display_index(weight: u16) -> usize {
+    ((weight.clamp(500, 900) - 500) / 100) as usize
 }
 
 impl UiFonts {
     pub(super) fn load(fonts: &mut Assets<Font>) -> Self {
         let mut add = |bytes: &[u8]| fonts.add(Font::from_bytes(bytes.to_vec()));
+        let bold = add(font_bytes!("BarlowCondensed-Bold.ttf"));
+        let dir = crate::config::assets_root().join("fonts");
+        let mut heavy = HEAVY_DISPLAY.map(|f| match std::fs::read(dir.join(f)) {
+            Ok(bytes) => Some(bytes),
+            Err(_) => None,
+        });
+        let mut heavy_or_bold = |i: usize| match heavy[i].take() {
+            Some(bytes) => add(&bytes),
+            None => bold.clone(),
+        };
+        let (extra, black) = (heavy_or_bold(0), heavy_or_bold(1));
         Self {
             body: [
                 add(font_bytes!("Barlow-Regular.ttf")),
@@ -45,16 +65,18 @@ impl UiFonts {
             display: [
                 add(font_bytes!("BarlowCondensed-Medium.ttf")),
                 add(font_bytes!("BarlowCondensed-SemiBold.ttf")),
-                add(font_bytes!("BarlowCondensed-Bold.ttf")),
+                bold,
+                extra,
+                black,
             ],
         }
     }
 
-    /// The file closest to `weight` (400..700) in `face`.
+    /// The file closest to `weight` in `face` (body 400..700, display 500..900).
     pub fn handle(&self, face: Face, weight: u16) -> Handle<Font> {
         match face {
             Face::Body => self.body[((weight.clamp(400, 700) - 400) / 100) as usize].clone(),
-            Face::Display => self.display[((weight.clamp(500, 700) - 500) / 100) as usize].clone(),
+            Face::Display => self.display[display_index(weight)].clone(),
         }
     }
 
@@ -333,12 +355,14 @@ impl TextRole {
         use TextRole::*;
         match self {
             Wordmark => d(700, 84.0, 0.14, true, TEXT_HI).lh(80.0),
-            DeathName => d(700, 72.0, 0.08, true, TEXT_HI).lh(72.0),
+            // ink and cel: the stamp weight (900 once the file is there, else 700)
+            DeathName => d(900, 72.0, 0.08, true, TEXT_HI).lh(72.0),
             Downed => d(700, 64.0, 0.16, true, FLESH_TEXT).lh(64.0),
             AgentXl => d(700, 56.0, 0.16, true, TEXT_HI).lh(56.0),
             ScoreXl => d(700, 56.0, 0.0, false, TEXT_HI).lh(56.0).tnum(),
             NavXl => d(700, 44.0, 0.10, true, TEXT_MID),
-            ScreenTitle => d(700, 40.0, 0.14, true, TEXT_HI),
+            // ink and cel: the hero weight (800 once the file is there, else 700)
+            ScreenTitle => d(800, 40.0, 0.14, true, TEXT_HI),
             NavL => d(700, 36.0, 0.10, true, TEXT_MID),
             AgentL => d(700, 34.0, 0.12, true, TEXT_HI).lh(34.0),
             SbTitle => d(700, 34.0, 0.08, true, TEXT_HI),
@@ -439,6 +463,14 @@ impl TextRole {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Display weights pick their file: 500..900 one to a hundred, out-of-range weights clamp.
+    #[test]
+    fn display_weights_pick_their_file() {
+        assert_eq!([400, 500, 600, 700, 800, 900, 950].map(display_index), [0, 0, 1, 2, 3, 4, 4]);
+        assert_eq!(TextRole::ScreenTitle.spec().weight, 800, "titles in the hero weight");
+        assert_eq!(TextRole::DeathName.spec().weight, 900, "ELIMINATED's name in the stamp weight");
+    }
 
     #[test]
     fn em_spacing_converts_to_px() {

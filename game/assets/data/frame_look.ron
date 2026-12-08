@@ -1,0 +1,22 @@
+// The player frames' flat look (val_etf/src/render/frame_look.rs, DIRECTION_LOG 52): the robot frame bodies and their
+// first-person arms in a few flat palette colours (`characters/<model>/<model>_flat.png` and `<model>_arms_flat.png`,
+// made by `tools/frames_flat/make_flat.py` from `tools/frames_flat/palettes.json`), lit in the cel bands of the
+// ink-and-cel maps. Visual only: read at start.
+(
+    // The body models that have a flat look (their `characters/<model>/` files). Any other (Rain, STANDARD's body:
+    // a placeholder kept as she is, DIRECTION_LOG 20 and 24) always shows its baked textures.
+    models: ["r6", "c3", "sc2"],
+    // The TEXTURE STYLE settings (Settings > VIDEO) that show the frames flat. The others show the baked textures
+    // with plain lighting, as before (ORIGINAL keeps the old look one click away).
+    flat_styles: [Vibrant, Flat],
+    // The flat paint: no metal; this roughness (0 = mirror, 1 = chalk) and reflectance (the shine at a glance).
+    roughness: 0.62,
+    reflectance: 0.3,
+    // The glow (visors, screens, the rear camera's ring) in the flat look, times the model's own.
+    glow: 1.0,
+    // The cel bands are harbour_art.ron's `cel` (the maps' own), with these changes: how strongly the light is
+    // banded (0 = plain lighting, 1 = fully banded), and how far the darkest bands are lifted toward the next one up
+    // (keeps a frame in shadow readable, and never black).
+    band_strength: 1.0,
+    shadow_lift: 0.35,
+)

@@ -162,6 +162,7 @@
             (text: "ATT_grip_", kind: "vertical"),
             (text: "ugl", kind: "ugl"),
             (text: "BISON_", kind: "pump"),
+            (text: "WALRUS_", kind: "pump"),
             (text: "MASTIFF_", kind: "pistol_cup"),
             (text: "WREN_", kind: "pistol_cup"),
         ],

@@ -1,0 +1,208 @@
+// SKETCH for game/assets/data/economy/contracts.ron (design/systems/ECONOMY.md 6). Not loaded by the game.
+// Every number is a PLACEHOLDER. Places and points are ids in game/assets/maps/<map>/places.ron (ECONOMY.md 6.1); the
+// data check refuses an unknown one. `where` is the player's line (ECONOMY.md 3.5): only place names the big map labels.
+//
+// Objective kinds (vetf_sim::objectives, shared with the campaign, ECONOMY.md 6.2):
+//   Visit(place | point, for_s)            exact marker          counts at once, survives death
+//   Use(point)                              exact marker          the map's interactable completes it
+//   Place(point, item | found kind, hold_s) exact marker          the item is used up
+//   Find(item, candidates: [spot ids])      area / EXACT pips     the contract item is placed at one candidate
+//   Collect(kind | tag, n)                  LIKELY HERE areas     FOUND items carried out, counted at extract
+//   ExtractWith(items, at: [extracts])      the extracts ringed   on extract only
+//   Kill(tag, n, zone, cond)                the zone              machines and the Unlinked only, never players
+//   Survive(zone, s | event)                the zone              alive inside it
+//   HandIn(item, n)                         none                  FOUND only, at the trader, out of a raid
+// Markers default from the kind; `marker` overrides (Exact, Area(margin_m), Likely, Zone, None).
+(
+    contracts: [
+        // ================================================================ Landfall Valley (map id `extraction`)
+        (
+            id: "pell_first_light", giver: "pell", title: "FIRST LIGHT", needs: [], maps: ["extraction"], ordered: true,
+            brief: [
+                "Right, shardling. First drop on Hesper. Nothing clever.",
+                "Walk the water plant, throw the substation breaker, and come home through the gate it opens.",
+            ],
+            objectives: [
+                (kind: Visit(place: "wtp_control"), text: "Visit the Water Treatment Plant's control building",
+                 where: "Landfall Valley, the Water Treatment Plant: the control building beside the clarifier tanks."),
+                (kind: Use(point: "substation_breaker"), text: "Throw the Substation breaker",
+                 where: "The Substation's control hut. The gate at X4 opens 60 seconds after."),
+                (kind: ExtractWith(items: [], at: ["x4_substation_gate"]), text: "Extract at X4 Substation Gate",
+                 where: "X4, the Substation Gate, on the west bank."),
+            ],
+            rewards: (marks: 400, unlock: ["pell_stocking"], recipes_open: ["repair_bay"]),
+        ),
+        (
+            id: "pell_stocking", giver: "pell", title: "STOCKING THE BAY", needs: [Done("pell_first_light")], maps: [Any],
+            brief: ["The workshop needs a bench, and a bench needs bolts.", "Bring me what you find, not what you buy."],
+            objectives: [
+                (kind: HandIn(item: "fastener_tin", n: 4), text: "Hand in 4 FASTENER TIN (found)"),
+                (kind: HandIn(item: "spring_set", n: 2), text: "Hand in 2 SPRING SET (found)"),
+            ],
+            rewards: (marks: 300, build: [("bench", 1)], introduce: ["tang", "hasp"]),
+        ),
+        (
+            id: "tang_shop_floor", giver: "tang", title: "SHOP FLOOR", needs: [Standing("tang", 1)], maps: ["extraction"], ordered: true,
+            brief: ["My last frame left a test barrel on the Worksite. Its link burst. The barrel didn't.", "Bring it out whole."],
+            items: [(id: "test_barrel", name: "TEST BARREL", size: (3, 1), icon: "barrel",
+                     flavour: "A Ferrule barrel blank, stamped with a test number. Too long for any pocket.")],
+            objectives: [
+                (kind: Find(item: "test_barrel", candidates: ["ex_site_lockbox", "ex_site_office_cab_2", "ex_yard_gangbox_1"]),
+                 text: "Find TANG's TEST BARREL", place: "worksite_office",
+                 where: "The Worksite's site office compound: the site manager's lockbox, the office filing cabinets, or the gang box in the material yard."),
+                (kind: ExtractWith(items: ["test_barrel"], at: []), text: "Extract with it"),
+            ],
+            rewards: (marks: 900, standing: ("tang", 200), offers_open: ["tang_mag30"]),
+        ),
+        (
+            id: "hasp_open_house", giver: "hasp", title: "OPEN HOUSE", needs: [Standing("hasp", 1)], maps: ["extraction"],
+            brief: ["Those show homes. Nobody ever lived in them, did they? HASP thinks that's sad.", "Give one a family."],
+            objectives: [
+                (kind: Visit(place: "showhome_sage_upstairs"), text: "Visit the show home Sage, upstairs",
+                 where: "Showhome, the show home Sage: the upstairs landing."),
+                (kind: Place(point: "showhome_clay_mantel", found: "family_print", hold_s: 2.0), text: "Place a FAMILY PRINT on Clay's mantel",
+                 where: "Showhome, the show home Clay: the living room mantel."),
+                (kind: ExtractWith(items: [], at: []), text: "Extract from Landfall Valley"),
+            ],
+            rewards: (marks: 500, standing: ("hasp", 200), offers_open: ["hasp_daypack"]),
+        ),
+        // ================================================================ HOLLOW SUN
+        (
+            id: "tang_black_start", giver: "tang", title: "BLACK START", needs: [Done("tang_shop_floor")], maps: ["hollow_sun"], ordered: true,
+            brief: ["The Uplink on the West Mesa is dark. Power it. Beam out through it.", "I want to know it still locks."],
+            objectives: [
+                (kind: Use(point: "black_start_breaker"), text: "Throw the BLACK START breaker",
+                 where: "HOLLOW SUN, the Control gallery above the Core Hall. Hold for 10 seconds. It wakes the PICKETs at the Core Portal."),
+                (kind: ExtractWith(items: [], at: ["x1_uplink"]), text: "Extract at X1 Uplink while it is powered",
+                 where: "X1, the Uplink on the West Mesa. It charges for 60 seconds once the power is on."),
+            ],
+            rewards: (marks: 1200, standing: ("tang", 250), offers_open: ["tang_556_ap1"]),
+        ),
+        (
+            id: "factor_cask_count", giver: "factor", title: "CASK COUNT", needs: [Standing("factor", 1)], maps: ["hollow_sun"],
+            brief: ["House Tallage holds an interest in the Hollow Sun plant's fuel.", "Bring me the cask tally, and two coolant cells for our trouble."],
+            items: [(id: "cask_tally", name: "CASK TALLY", size: (1, 1), icon: "plate", flavour: "A steel plate of punched numbers. Every cask counted.")],
+            objectives: [
+                (kind: Find(item: "cask_tally", candidates: ["hs_cask_vault_cask_a", "hs_cask_vault_cask_b"]), text: "Find the CASK TALLY",
+                 place: "cask_vault", marker: Area(margin_m: 8.0),
+                 where: "HOLLOW SUN, the Cask Vault under the Core Hall, in a FUEL CASK. The vault opens by itself in the dry window after a vent (about 10 to 100 seconds after the steam stops), or with a CASK VAULT KEY."),
+                (kind: ExtractWith(items: ["cask_tally"], at: []), text: "Extract with it"),
+                (kind: HandIn(item: "coolant_cell", n: 2), text: "Hand in 2 COOLANT CELL (found)"),
+            ],
+            rewards: (marks: 2400, items: [(Core, 3)], standing: ("factor", 300)),
+        ),
+        // ================================================================ RIMEWELL
+        (
+            id: "tang_cold_hands", giver: "tang", title: "COLD HANDS", needs: [Done("tang_black_start")], maps: ["rimewell"],
+            brief: ["Caretaker hounds on Calve wear a sensor I can use.", "Shoot the body, not the head. A cracked lens is scrap."],
+            objectives: [
+                (kind: Kill(tag: "hound", n: 3, zone: "shelf_east"), text: "Destroy 3 HOUNDs on the shelf",
+                 where: "RIMEWELL's shelf, between the Cat Barn and the Power Plant. Plough dogs patrol the Traverse Road."),
+                (kind: ExtractWith(items: ["sensor_head"], n: 1, at: []), text: "Extract with a SENSOR HEAD",
+                 where: "Taken clean from a HOUND: its head comes off whole only if you don't shoot it."),
+            ],
+            rewards: (marks: 1500, standing: ("tang", 300), offers_open: ["tang_thermal"]),
+        ),
+        (
+            id: "pell_core_pull", giver: "pell", title: "CORE PULL", needs: [Done("pell_stocking")], maps: ["rimewell"], ordered: true,
+            brief: ["Rimewell grew crystal. We could too, with the right tank.", "Pull a core, hold the floor, and ride the drill's beam home."],
+            objectives: [
+                (kind: Use(point: "drill_console"), text: "Start a core pull at the drill console",
+                 where: "RIMEWELL, the Drill: the console in the drill house. It can be pulled from minute 5."),
+                (kind: Survive(zone: "drill_floor", s: 150.0), text: "Stay on the drill floor until X3 opens",
+                 where: "The drill floor, inside the derrick's ring. X3 opens 150 seconds after the pull."),
+                (kind: ExtractWith(items: [], at: ["x3_drill_floor"]), text: "Extract at X3 Drill Floor"),
+            ],
+            rewards: (marks: 600, items: [(Econ("rime_shard"), 4), (Econ("schematic:grow_tank_schematic"), 1)]),
+        ),
+        (
+            id: "hasp_below_the_line", giver: "hasp", title: "BELOW THE LINE", needs: [Done("hasp_open_house")], maps: ["rimewell"],
+            brief: ["The Rimewell crew went down their well. HASP heard them say it: below the line, safe.", "Leave them a tag. So they know someone came."],
+            items: [(id: "crew_roster", name: "CREW ROSTER", size: (1, 1), icon: "manifest",
+                     flavour: "The station crew's last duty sheet. Eight names; the night shift is ticked off.")],
+            objectives: [
+                (kind: Find(item: "crew_roster", candidates: ["rw_lab_locker_2", "rw_bunk_desk", "rw_mess_notice_box"]),
+                 text: "Find the CREW ROSTER", place: "the_stilts",
+                 where: "RIMEWELL, the Stilts: the Lab's lockers, the bunk room's desk, or the mess's notice box."),
+                (kind: Place(point: "brine_well_rail", found: "crew_tag", hold_s: 2.0), text: "Place a CREW TAG on the well's rail",
+                 where: "RIMEWELL, the Brine Hall, under the Drill. It is the keeper's hall: KELVIN may be home."),
+                (kind: ExtractWith(items: ["crew_roster"], at: []), text: "Extract with the roster"),
+            ],
+            rewards: (marks: 700, standing: ("hasp", 300), offers_open: ["hasp_relay_fuse"]),
+        ),
+        // ================================================================ HULLFALL
+        (
+            id: "factor_salvage_rights", giver: "factor", title: "SALVAGE RIGHTS", needs: [Done("factor_cask_count")], maps: ["hullfall"],
+            brief: ["The fallen hauler is unclaimed. Tallage will claim it.", "Three stakes. The Tail, the bridge, the crater."],
+            given: [(id: "claim_stake", name: "CLAIM STAKE", size: (1, 1), count: 3, icon: "stake",
+                     flavour: "A Tallage seal on a spike. It beeps once when it bites.")],
+            objectives: [
+                (kind: Place(point: "tail_cell_bay", item: "claim_stake", hold_s: 3.0), text: "Stake the Tail",
+                 where: "HULLFALL, the Tail: the cell bay in the engine section."),
+                (kind: Place(point: "bow_bridge", item: "claim_stake", hold_s: 3.0), text: "Stake the Bow's bridge",
+                 where: "The Bow, up the keel walk: the bridge. The Bow tilts at 07:00, 14:00 and 20:00."),
+                (kind: Place(point: "listener_rim", item: "claim_stake", hold_s: 3.0), text: "Stake the Listener's crater",
+                 where: "The rim of the Listener's crater, north of the holds."),
+                (kind: ExtractWith(items: [], at: []), text: "Extract from HULLFALL"),
+            ],
+            rewards: (marks: 3000, standing: ("factor", 350)),
+        ),
+        (
+            id: "hasp_crew_tags", giver: "hasp", title: "CREW TAGS", needs: [Done("hasp_below_the_line")], maps: [Any],
+            brief: ["Eight names. HASP wants eight names. Then the hauler's crew are remembered."],
+            objectives: [
+                (kind: HandIn(item: "crew_tag", n: 8), text: "Hand in 8 CREW TAG (found)", marker: Likely),
+            ],
+            rewards: (marks: 800, standing: ("hasp", 400), offers_open: ["hasp_fuel_cell"]),
+        ),
+        // ================================================================ OPALINE
+        (
+            id: "factor_house_wins", giver: "factor", title: "THE HOUSE ALWAYS WINS", needs: [Done("factor_salvage_rights"), Standing("factor", 3)],
+            maps: ["opaline"],
+            brief: ["The Opaline's casino kept a count ledger. Debts are debts, whoever owed them.", "And bring the house's chips. Forty."],
+            items: [(id: "count_ledger", name: "COUNT LEDGER", size: (1, 2), icon: "ledger", flavour: "Green cloth binding. The last night's page is blank.")],
+            objectives: [
+                (kind: Find(item: "count_ledger", candidates: ["op_cage_vault_1", "op_cage_vault_2", "op_cage_vault_3"]), text: "Find the COUNT LEDGER",
+                 place: "cage_vault",
+                 where: "OPALINE, the Casino: the Cage Vault behind the cashier. It opens at 7:00 and 17:00 for 90 seconds, or with the Master Key (the Commodore carries it)."),
+                (kind: ExtractWith(items: ["count_ledger"], at: ["x3_tender"]), text: "Extract with it on the Tender",
+                 where: "X3, the Tender, at the stern platforms. It leaves at 2:30, 7:30, 12:30, 17:30 and 22:30."),
+                (kind: HandIn(item: "casino_chips", n: 40), text: "Hand in 40 CASINO CHIPS (found)"),
+            ],
+            rewards: (marks: 5000, items: [(Econ("chronometer"), 1)], standing: ("factor", 500)),
+        ),
+        // ================================================================ LANTERN REEF
+        (
+            id: "hasp_the_leak", giver: "hasp", title: "THE LEAK", needs: [Done("hasp_crew_tags")], maps: ["lantern_reef"],
+            brief: ["There's a voice under the reef that runs the city. It doesn't like frames.", "It might like one that fixes its leak."],
+            objectives: [
+                (kind: Survive(event: "breach", zone: Any(["breach_pipe_road", "breach_greenhouse_west", "breach_bubbles_lower"])),
+                 text: "Live through the Breach's wave",
+                 where: "LANTERN REEF: the Breach floods one of three streets once a raid, between 9:00 and 15:00 (the Pipe Road, the Greenhouse west aisle, or the Bubbles' lower lane). All three show until it creaks; then the live one lights up."),
+                (kind: Use(point: "patch_rig_rack"), text: "Take the patch rig",
+                 where: "The Wet Dock's workshop, beside the moon pool."),
+                (kind: Use(point: "breach_hole"), text: "Patch the Breach (12 s)"),
+                (kind: ExtractWith(items: [], at: []), text: "Extract from LANTERN REEF"),
+            ],
+            rewards: (marks: 1000, standing: ("hasp", 400), unlock_trader: "keel"),
+        ),
+        // ================================================================ PLUMB LINE
+        (
+            id: "tang_dead_timetable", giver: "tang", title: "DEAD TIMETABLE", needs: [Done("tang_cold_hands"), Standing("tang", 3)],
+            maps: ["plumb_line"], ordered: true,
+            brief: ["Car Six fell with its recorder running. I want the card, and I want the manifest it was carrying."],
+            items: [(id: "recorder_card", name: "RECORDER CARD", size: (1, 1), icon: "card", flavour: "Scorched at one corner. Readable.")],
+            objectives: [
+                (kind: Use(point: "dispatch_console"), text: "Print the MANIFEST at the dispatch console",
+                 where: "PLUMB LINE, the Dispatch Tower's ops deck. The Dispatcher keeps his post there."),
+                (kind: Find(item: "recorder_card", candidates: ["pl_car_recorder"]), text: "Find the RECORDER CARD", place: "the_drop",
+                 where: "The Drop, in Car Six's wreck: the CAR RECORDER."),
+                (kind: ExtractWith(items: ["recorder_card"], at: ["x1_climber"]), text: "Extract on the climber",
+                 where: "X1, the climber at the Anchor. It departs at 10:00, 20:00 and 30:00."),
+            ],
+            rewards: (marks: 3500, standing: ("tang", 500), offers_open: ["tang_warden"]),
+        ),
+    ],
+    // PELL's SHIP'S ERRAND (ECONOMY.md 6.5): one generated a day.
+    errand: (per_day: 1, pick_from: [Material, Salvage], prefer_tracked: true, n: (3, 6), marks_per_value: 1.4),
+)

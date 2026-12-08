@@ -12,12 +12,15 @@ mod build_editor;
 mod build_editor_ui;
 mod build_gizmo;
 mod build_hotbar;
+mod build_layer;
 mod build_notes;
+mod capture;
 mod client;
 mod config;
 mod crossfade;
 mod death;
 mod demo_mode;
+mod dev_reload;
 mod esc_menu;
 mod extraction;
 mod first_run;
@@ -25,8 +28,12 @@ mod fjord;
 mod foliage;
 mod frame_stats;
 mod frames;
+mod frontline;
+mod harbour;
+mod new_maps;
 mod hub;
 mod hud;
+mod hud_pieces;
 mod impacts;
 mod interact;
 mod invite;
@@ -34,6 +41,7 @@ mod iroh_transport;
 mod lighting;
 mod loadout;
 mod lobby;
+mod machines;
 mod map_materials;
 mod map_perf;
 mod menu;
@@ -112,6 +120,11 @@ fn big_stack_task_pools(env_threads: Option<&str>) {
 }
 
 fn main() -> AppExit {
+    // Capture mode (pictures of a map for agents, hidden and silent): its own start-up (`capture.rs`).
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if capture::requested(&args) {
+        return capture::main(&args);
+    }
     let cli = Cli::parse();
     let data = config::load_game_data();
 
@@ -204,6 +217,10 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     app.add_plugins(bots::BotsPlugin);
     // The battle royale (DIRECTION_LOG 40): the drop, the circle, its HUD.
     app.add_plugins(royale::RoyalePlugin);
+    // FRONTLINE (DIRECTION_LOG 50): the tug of war over posts, its HUD.
+    app.add_plugins(frontline::FrontlinePlugin);
+    // The HUD's newer pieces (ink and cel): the compass, the objective tracker, the countdown slab, the world pins.
+    app.add_plugins(hud_pieces::HudPiecesPlugin);
     // Smoke grenades and molotovs: each client's view of them (the host's side runs in the server's chain).
     app.add_plugins(throwables::ThrowablesPlugin);
     // F to interact: doors and pick-ups (the host decides; every client draws them and the prompt).
@@ -212,6 +229,8 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     app.add_plugins(world_loot::WorldLootPlugin);
     // The gun range's modes: stations, drills and target bots, the grenade yard, the holo boards (DIRECTION_LOG 35).
     app.add_plugins(range::RangePlugin);
+    // The Caretakers' machines (DIRECTION_LOG 52): HOUND and SKITTER, run by the host, drawn by everyone.
+    app.add_plugins(machines::MachinesPlugin);
     // Frames (the body a player picks): the host's ultimates, the Ultimate key, the HUD meter.
     app.add_plugins(frames::FramesPlugin);
     // Showhome's hedges and lawn grass (after the map materials it reads).
@@ -265,6 +284,8 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     app.add_systems(Startup, || info!("assets from {}", config::assets_root().display()));
     // First launch on this machine: ask for a callsign over the main menu.
     app.add_plugins(first_run::FirstRunPlugin);
+    // Data files opted into live reload; the watcher and F5 only with the `dev-reload` feature (dev_reload.rs).
+    app.add_plugins(dev_reload::DevReloadPlugin);
 }
 
 #[cfg(test)]

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>05 Settings</title>
+<link rel="stylesheet" href="ink.css">
+<style>
+.top{position:absolute;left:0;right:0;top:0;height:84px;background:var(--ink);display:flex;align-items:center;padding:0 48px;gap:18px}
+.top::after{content:'';position:absolute;left:0;right:0;bottom:-9px;height:9px;background:var(--crane);border-top:3px solid var(--ink);border-bottom:3px solid var(--ink)}
+.rail{position:absolute;left:48px;top:130px;width:316px;padding:14px 12px}
+.rt{height:56px;display:flex;align-items:center;gap:12px;padding:0 14px;border-radius:6px;font-family:var(--fd);font-weight:700;font-size:20px;letter-spacing:.1em;color:var(--on-paper-mid);margin-bottom:4px;border:3px solid transparent}
+.rt svg{width:24px;height:24px;color:var(--concrete)}
+.rt.hover{background:var(--paper-2);color:var(--ink)}
+.rt.on{background:var(--crane);color:var(--ink);border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)} .rt.on svg{color:var(--paper)}
+.search{margin-top:14px;height:46px;border:3px solid var(--ink);border-radius:6px;background:var(--paper-2);display:flex;align-items:center;padding:0 12px;gap:10px;font-family:var(--fd);font-weight:600;font-size:17px;letter-spacing:.08em;color:var(--on-paper-low)}
+.main{position:absolute;left:396px;top:130px;width:850px;height:848px;padding:22px 26px 0}
+.sr{display:grid;grid-template-columns:290px 1fr;align-items:center;min-height:58px;padding:7px 12px;border-bottom:2px dashed var(--paper-3);border-radius:4px;position:relative}
+.sr .nm{font-family:var(--fd);font-weight:700;font-size:19px;letter-spacing:.08em;text-transform:uppercase}
+.sr .nt{font-size:13px;color:var(--on-paper-mid);margin-top:2px}
+.sr.focusrow{background:var(--paper-2);border-bottom-color:transparent}
+.sr.focusrow::before{content:'';position:absolute;left:-14px;top:8px;bottom:8px;width:6px;background:var(--crane);border:2px solid var(--ink);border-radius:3px}
+.sh2{display:flex;align-items:center;gap:12px;margin:18px 0 6px}
+.sw{width:44px;height:30px;border:3px solid var(--ink);border-radius:5px}
+.preview{position:absolute;left:1278px;top:130px;width:594px;height:848px;padding:24px 18px 0}
+.pv{border:3px solid var(--ink);border-radius:4px;overflow:hidden;position:relative}
+.pv img{display:block}
+.foot{position:absolute;left:0;right:0;bottom:0;height:78px;display:flex;align-items:center;gap:26px;padding:0 48px}
+.foot .h{display:flex;align-items:center;gap:8px;font-family:var(--fd);font-weight:700;font-size:16px;letter-spacing:.12em;color:var(--ink)}
+.tip.down::before{left:40px;top:-13px;border:10px solid transparent;border-bottom-color:var(--ink);border-top:0}
+</style></head>
+<body><div class="screen sky">
+<script src="icons.js"></script>
+
+<div class="top">
+  <svg class="i" style="width:34px;height:34px;color:var(--crane)"><use href="#g-gear"/></svg>
+  <div class="h1" style="color:var(--paper);font-size:40px">SETTINGS</div>
+  <div class="micro" style="color:var(--on-ink-low);margin-left:16px">over the main menu · saved as you go</div>
+  <div class="row" style="margin-left:auto;gap:12px"><div class="chip mint">SAVED</div><div class="btn s ink">BACK <span class="key">ESC</span></div></div>
+</div>
+
+<div class="card rail">
+  <div class="rt"><svg><use href="#g-users"/></svg>GAMEPLAY</div>
+  <div class="rt"><svg><use href="#g-head"/></svg>MOUSE &amp; AIM</div>
+  <div class="rt hover"><svg><use href="#g-box"/></svg>KEYBINDS</div>
+  <div class="rt"><svg><use href="#g-star"/></svg>VIDEO</div>
+  <div class="rt"><svg><use href="#g-bolt"/></svg>AUDIO</div>
+  <div class="rt on"><svg><use href="#g-map"/></svg>HUD &amp; ACCESS</div>
+  <div class="search"><svg class="i" style="width:20px;height:20px;color:var(--on-paper-low)"><use href="#g-ping"/></svg>SEARCH SETTINGS</div>
+  <div class="micro" style="margin:14px 4px 0;line-height:1.6"><span class="key" style="height:22px;min-width:22px;font-size:12px">Q</span> <span class="key" style="height:22px;min-width:22px;font-size:12px">E</span> or the bumpers switch tabs</div>
+</div>
+
+<div class="card main">
+  <div class="tabhead y">HUD &amp; ACCESSIBILITY</div>
+  <div class="sh2"><div class="h3">HUD</div><div class="rule grow" style="height:2px;background:var(--paper-3)"></div></div>
+  <div class="sr"><div><div class="nm">HUD SCALE</div></div>
+    <div class="row" style="gap:16px"><div class="slider grow"><div class="track"><div class="fill" style="width:50%"></div></div><div class="knob" style="left:calc(50% - 9px)"></div></div><div class="h3" style="width:60px;text-align:right">100%</div></div></div>
+  <div class="sr"><div><div class="nm">SAFE AREA</div><div class="nt">Pushes the HUD in from the screen edge</div></div>
+    <div class="row" style="gap:16px"><div class="slider grow"><div class="track"><div class="fill" style="width:20%"></div></div><div class="knob" style="left:calc(20% - 9px)"></div></div><div class="h3" style="width:60px;text-align:right">2%</div></div></div>
+  <div class="sr"><div><div class="nm">MINIMAP</div><div class="nt">Full map on the Map key either way</div></div>
+    <div class="row" style="gap:16px"><div class="switch on"></div><div class="seg"><div class="on">ROTATE</div><div>NORTH UP</div></div></div></div>
+  <div class="sr"><div><div class="nm">KILL FEED LINES</div></div><div><div class="seg"><div>3</div><div class="on">5</div><div>8</div></div></div></div>
+  <div class="sr"><div><div class="nm">HEALTH NUMBERS</div><div class="nt">Blocks only, or blocks and numbers</div></div><div><div class="seg"><div class="on">BLOCKS</div><div>+ NUMBERS</div></div></div></div>
+  <div class="sr"><div><div class="nm">AMMO READOUT</div><div class="nt">Gun range only · in matches the host sets it</div></div><div><div class="seg"><div class="on">ESTIMATE</div><div>EXACT</div></div></div></div>
+
+  <div class="sh2"><div class="h3">COLOUR &amp; COMFORT</div><div class="rule grow" style="height:2px;background:var(--paper-3)"></div></div>
+  <div class="sr"><div><div class="nm">TEAM COLOURS</div><div class="nt">Ally is always you and your team</div></div>
+    <div class="row" style="gap:12px"><div class="sw" style="background:var(--ally)"></div><div class="sw" style="background:var(--enemy)"></div>
+      <div class="seg"><div class="on">DEFAULT</div><div>DEUTAN</div><div>PROTAN</div><div>TRITAN</div></div></div></div>
+  <div class="sr focusrow"><div><div class="nm">UI OUTLINE</div><div class="nt">The ink line round every panel</div></div>
+    <div><div class="seg focus"><div class="on">STANDARD</div><div>HEAVY</div></div></div></div>
+  <div class="sr"><div><div class="nm">HUD SURFACES</div><div class="nt">Solid slabs read best over bright maps</div></div><div><div class="seg"><div class="on">SOLID</div><div>SEE-THROUGH</div></div></div></div>
+  <div class="sr"><div><div class="nm">DAMAGE FLASH</div></div><div class="row" style="gap:16px"><div class="seg"><div>OFF</div><div class="on">EDGE</div><div>FULL</div></div></div></div>
+  <div class="sr"><div><div class="nm">REDUCE FLASHING</div></div><div><div class="switch"></div></div></div>
+  <div class="sr" style="border-bottom:none"><div><div class="nm" style="color:var(--on-paper-low)">TEXT SIZE</div><div class="nt">Coming later</div></div><div><div class="seg"><div class="dis">S</div><div class="dis">M</div><div class="dis">L</div></div></div></div>
+</div>
+
+<div class="tip" style="left:968px;top:650px;width:296px;z-index:4">
+  <div class="row" style="gap:8px;margin-bottom:6px"><div class="chip ink">HEAVY</div><div class="h3">THICKER INK</div></div>
+  <div class="body" style="color:var(--on-paper)">4 px outlines and deeper drops on every panel and marker. For small screens, TVs and couch play.</div>
+</div>
+
+<div class="card preview">
+  <div class="tabhead">LIVE PREVIEW</div>
+  <div class="pv" style="height:316px;margin-top:6px"><img src="../png/02_hud.png" style="width:552px;height:310px"></div>
+  <div class="row" style="justify-content:space-between;margin:14px 0 8px"><div class="h3">VITALS</div><div class="micro">at 100 % · blocks only</div></div>
+  <div class="pv" style="height:226px"><img src="../png/02_hud.png" style="width:1920px;height:1080px;margin-left:-14px;margin-top:-812px"></div>
+  <div class="row" style="justify-content:space-between;margin:14px 0 8px"><div class="h3">TEAM COLOURS</div><div class="micro">default</div></div>
+  <div class="row" style="gap:10px">
+    <div class="slab flat" style="padding:8px 12px;font-family:var(--fd);font-weight:700;font-size:18px;letter-spacing:.06em"><span style="color:var(--ally)">JUNO</span> <span style="color:var(--on-ink-mid)">+</span> <span style="color:var(--ally)">YOU</span>  <span style="color:var(--enemy)">VESPER</span></div>
+    <div class="chip mint" style="height:38px;font-size:16px">ALLY TAG</div><div class="chip" style="height:38px;font-size:16px;background:var(--enemy)">ENEMY</div>
+  </div>
+  <div class="row" style="justify-content:space-between;margin:18px 0 10px"><div class="h3">MARKERS</div><div class="micro">objective · extract · ping</div></div>
+  <div class="row" style="gap:26px;align-items:flex-end;background:var(--sky-3);border:3px solid var(--ink);border-radius:4px;padding:12px 16px">
+    <div class="pin"><div class="tagline">DRIVES <b>84 M</b></div><div class="diamond"></div></div>
+    <div class="pin"><div class="tagline" style="background:var(--sky)">BEAM <b style="color:var(--paper)">212 M</b></div><svg class="i" style="width:30px;height:30px;color:var(--sky)"><use href="#g-beam"/></svg></div>
+    <div class="pin"><div class="tagline" style="background:var(--ally);color:var(--ink)">JUNO · LOOK</div><svg class="i" style="width:28px;height:28px;color:var(--ally)"><use href="#g-ping"/></svg></div>
+  </div>
+</div>
+
+<div class="foot">
+  <div class="h"><span class="key">↑</span><span class="key">↓</span>MOVE</div><div class="h"><span class="key">←</span><span class="key">→</span>CHANGE</div><div class="h"><span class="key">Q</span><span class="key">E</span>TAB</div>
+  <div class="row" style="margin-left:auto;gap:14px"><div class="btn ghost">RESET TAB</div><div class="btn primary">DONE <span class="key">ESC</span></div></div>
+</div>
+</div></body></html>

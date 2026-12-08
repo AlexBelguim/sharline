@@ -36,8 +36,8 @@ pub(super) fn plugin(app: &mut App) {
 pub(crate) struct HostMode(pub String);
 
 fn init_host_mode(mut commands: Commands, reg: Res<MapRegistry>, mut host: ResMut<HostSettings>) {
-    // A map that cannot be hosted (unknown, or INCOMING) gives way to the first that can.
-    if !reg.available(&host.map)
+    // A map that cannot be hosted (unknown, INCOMING or retired) gives way to the first that can.
+    if !reg.has_card(&host.map)
         && let Some(m) = reg.maps.iter().find(|m| reg.available(&m.id))
     {
         host.map.clone_from(&m.id);
@@ -149,26 +149,19 @@ pub(super) struct MapToggle;
 #[derive(Component)]
 pub(super) struct ModeRowFor(String);
 
-/// A map card's size (Night hangar, DIRECTION_LOG 29): four to a row, the thumbnail inset so its corner clears the
-/// card's cut.
+/// A map card's size: four to a row, the thumbnail inset on the paper card, the caption under it (ink and cel,
+/// mockup 01).
 const CARD_W: f32 = 278.0;
 const CARD_H: f32 = 232.0;
 const CARD_PAD: f32 = 8.0;
 const MODE_CARD_H: f32 = 132.0;
 
-/// A small chip on a card (a mode, a tag).
-fn card_chip(fonts: &UiFonts, label: &str, bg: Color, ink: Color) -> impl Bundle {
-    (
-        Node { padding: UiRect::axes(px(6), px(2)), ..default() },
-        BackgroundColor(bg),
-        children![fonts.text(label.to_uppercase(), Face::Display, 700, 12.0, ink, 0.08)],
-    )
-}
-
-/// One map card: its stencil number and thumbnail (INCOMING over it while its files are not there, its tag in the
-/// corner), its name and player count, its modes and its planet.
+/// One map card (ink and cel, mockup 01): its stencil number and thumbnail in an ink frame (an INCOMING chip while
+/// its files are not there, its tag chip in the corner, its planet chip low on the picture), then a caption with its
+/// name, player count and mode chips that turns crane yellow while the card is picked.
 fn map_card(t: &mut ChildSpawnerCommands, ctx: &Ctx, i: usize, m: &MapSpec, picked: bool) {
     let fonts = ctx.fonts;
+    let g = &theme().geometry;
     let available = ctx.reg.available(&m.id);
     let thumb_w = CARD_W - 2.0 * CARD_PAD;
     let players = ctx.reg.max_players(ctx.data, m, MatchMode::Tdm).max(m.max_players.min(16));
@@ -190,45 +183,57 @@ fn map_card(t: &mut ChildSpawnerCommands, ctx: &Ctx, i: usize, m: &MapSpec, pick
                 height: px(thumb_w * 9.0 / 16.0),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
+                border: UiRect::all(px(g.line_thin)),
+                border_radius: BorderRadius::all(px(g.radius_small)),
                 ..default()
             },
-            BackgroundColor(K45),
+            // the placeholder until the picture loads
+            BackgroundColor(PAPER_3),
+            BorderColor::all(INK_COLOR),
         ))
         .with_children(|img| {
             img.spawn(stencil(fonts, i + 1));
             // The map's planet, low on the picture.
-            img.spawn((
-                fonts.text(body.to_uppercase(), Face::Display, 700, 12.0, TEXT_HI, 0.12),
-                TextShadow { offset: Vec2::new(1.0, 1.0), color: black(0.9) },
-                TextLayout::no_wrap(),
-                Node { position_type: PositionType::Absolute, left: px(10), bottom: px(6), ..default() },
-                Pickable::IGNORE,
-            ));
+            img.spawn((abs(Some(8.0), None, None, Some(6.0)), children![ink_chip(fonts, &body, INK_COLOR, ON_INK)]));
             if !available {
-                img.spawn((
-                    Node { padding: UiRect::axes(px(10), px(4)), ..default() },
-                    BackgroundColor(black(0.78)),
-                    children![fonts.text("INCOMING", Face::Display, 700, 18.0, TEXT_HI, 0.2)],
-                ));
+                img.spawn(ink_chip(fonts, "Incoming", INK_COLOR, ON_INK));
             } else if let Some(tag) = &m.tag {
-                img.spawn((
-                    Node { padding: UiRect::axes(px(6), px(2)), ..abs(None, Some(6.0), Some(6.0), None) },
-                    BackgroundColor(TEAL),
-                    children![fonts.text(tag.to_uppercase(), Face::Display, 700, 13.0, BG0, 0.08)],
-                ));
+                img.spawn((abs(None, Some(6.0), Some(6.0), None), children![ink_chip(fonts, tag, ALLY, INK_COLOR)]));
             }
         });
-        c.spawn(Node { margin: UiRect::top(px(8)), align_items: AlignItems::Center, ..default() }).with_children(|r| {
-            r.spawn((fonts.text(m.name.to_uppercase(), Face::Display, 700, 22.0, TEXT_HI, 0.03), Ink));
-            r.spawn(spacer());
-            r.spawn(fonts.text(format!("2-{players}"), Face::Display, 600, 15.0, TEXT_MID, 0.04));
-        });
-        c.spawn(Node { margin: UiRect::top(px(5)), column_gap: px(4), align_items: AlignItems::Center, ..default() })
+        // The caption: clear at rest (the paper card), crane yellow while picked (`OnFill`), out to the card's edges.
+        c.spawn((
+            Node {
+                flex_grow: 1.0,
+                flex_direction: FlexDirection::Column,
+                margin: UiRect { left: px(-CARD_PAD), right: px(-CARD_PAD), bottom: px(-CARD_PAD), top: px(8) },
+                padding: UiRect::axes(px(CARD_PAD + 2.0), px(6)),
+                border: UiRect::top(px(g.line_thin)),
+                border_radius: BorderRadius::bottom(px((g.radius - g.line).max(0.0))),
+                ..default()
+            },
+            BackgroundColor(if picked { CRANE } else { Color::NONE }),
+            BorderColor::all(INK_COLOR),
+            OnFill { on: CRANE, off: Color::NONE },
+        ))
+        .with_children(|cap| {
+            cap.spawn(Node { align_items: AlignItems::Center, ..default() }).with_children(|r| {
+                r.spawn((fonts.text(m.name.to_uppercase(), Face::Display, 700, 22.0, INK_COLOR, 0.03), Ink));
+                r.spawn(spacer());
+                r.spawn(fonts.text(format!("2-{players}"), Face::Display, 600, 15.0, ON_PAPER_MID, 0.04));
+            });
+            cap.spawn(Node {
+                margin: UiRect::top(px(5)),
+                column_gap: px(4),
+                align_items: AlignItems::Center,
+                ..default()
+            })
             .with_children(|r| {
                 for mode in ctx.reg.modes_for(m) {
-                    r.spawn(card_chip(fonts, &mode.short, W10, TEXT));
+                    r.spawn(ink_chip(fonts, &mode.short, PAPER, INK_COLOR));
                 }
             });
+        });
     });
 }
 
@@ -256,19 +261,25 @@ fn mode_cards(
     for (i, m) in map_modes(reg, map).iter().enumerate() {
         let on = m.id.eq_ignore_ascii_case(picked);
         t.spawn((
-            card_node(Node {
+            // A mode is a tile (mockup 01): paper, picked it turns ink with crane text. (Not `card_node`: that
+            // brings the card look, and an entity has one `Looks`.)
+            Button,
+            Node {
                 width: px(CARD_W),
                 height: px(MODE_CARD_H),
                 padding: UiRect::axes(px(16), px(14)),
+                flex_direction: FlexDirection::Column,
+                overflow: Overflow::clip(),
                 ..default()
-            }),
+            },
+            TILE,
             Active(on),
             SegOption(i),
             FocusTarget(Focus::Host(HostItem::Mode)),
         ))
         .with_children(|c| {
             c.spawn(Node { column_gap: px(12), align_items: AlignItems::Center, ..default() }).with_children(|r| {
-                r.spawn(icon(images, mode_icon(&m.id), 34.0, TEAL));
+                r.spawn((icon(images, mode_icon(&m.id), 34.0, INK_COLOR), Ink));
                 r.spawn((fonts.text(m.name.to_uppercase(), Face::Display, 700, 23.0, TEXT_HI, 0.03), Ink));
             });
             c.spawn((fonts.role(TextRole::Help, m.blurb.clone()), Node { margin: UiRect::top(px(10)), ..default() }));
@@ -375,8 +386,9 @@ fn port_char(c: char) -> bool {
     c.is_ascii_digit()
 }
 
-/// `.input.sm`: 44 tall, K45 fill, STROKE_HI border, 8 px below its grid row's top (as in the CSS).
+/// `.input.sm`: 44 tall, a paper well with an ink line (ink and cel), 8 px below its grid row's top.
 fn input_box(width: Option<f32>) -> impl Bundle {
+    let g = &theme().geometry;
     (
         Node {
             width: width.map_or(Val::Auto, px),
@@ -384,14 +396,15 @@ fn input_box(width: Option<f32>) -> impl Bundle {
             height: px(44),
             margin: UiRect::top(px(8)),
             padding: UiRect::horizontal(px(16)),
-            border: UiRect::all(px(1)),
+            border: UiRect::all(px(g.line_thin)),
+            border_radius: BorderRadius::all(px(g.radius_small)),
             align_items: AlignItems::Center,
             overflow: Overflow::clip(),
             ..default()
         },
-        BackgroundColor(K45),
+        BackgroundColor(PAPER_HI),
         // The visuals system keeps this border (red when invalid).
-        BorderColor::all(STROKE_HI),
+        BorderColor::all(INK_COLOR),
     )
 }
 
@@ -408,11 +421,12 @@ pub(super) fn spawn_page(
     state: &MenuState,
 ) {
     let fonts = ctx.fonts;
-    r.spawn(art_cover(ctx.images, Art::HangarBlur));
+    // Ink and cel: the stepped sky (as the menu's backdrop) instead of the blurred hangar.
+    r.spawn(page_background(0.0, 0.0, [(0, 0.0), (0, 0.0), (0, 0.0)]));
     // Top bar: the title and BACK [ESC] (the same close as Esc).
     r.spawn(top_bar(84.0, 24.0)).with_children(|t| {
         t.spawn(fonts.role(TextRole::ScreenTitle, "Host game"));
-        t.spawn(fonts.role_color(TextRole::NavSmall, "Play / host game", TEAL));
+        t.spawn(fonts.role_color(TextRole::NavSmall, "Play / host game", SKY_4));
         t.spawn(spacer());
         t.spawn((button_with_key(fonts, "Back", "Esc", BtnKind::Normal, BtnSize::M), Click(MenuAction::CloseModal)));
     });
@@ -436,14 +450,20 @@ fn spawn_maps(r: &mut ChildSpawnerCommands, ctx: &Ctx, host: &HostSettings) {
     let fonts = ctx.fonts;
     let reg = ctx.reg;
     let incoming = reg.maps.iter().filter(|m| !reg.available(&m.id)).count();
-    let count = match incoming {
+    let coming = super::coming::still_coming(super::coming::coming(), reg);
+    let mut count = match incoming {
         0 => format!("{} maps", reg.maps.len()),
         n => format!("{} maps · {n} incoming", reg.maps.len()),
     };
+    if !coming.is_empty() {
+        count.push_str(&format!(" · {} coming", coming.len()));
+    }
+    let row_w = CARD_W * 4.0 + 16.0 * 3.0;
     r.spawn(panel_of(
         PanelKind::Base,
         Node {
-            width: px(CARD_W * 4.0 + 16.0 * 3.0 + 56.0 + 4.0),
+            // the cards' row, the padding and the panel's line at its heaviest (UI OUTLINE: HEAVY)
+            width: px(row_w + 56.0 + 2.0 * (theme().geometry.line + theme().outline(true).line_add) + 2.0),
             flex_direction: FlexDirection::Column,
             padding: UiRect::axes(px(28), px(24)),
             ..default()
@@ -473,6 +493,16 @@ fn spawn_maps(r: &mut ChildSpawnerCommands, ctx: &Ctx, host: &HostSettings) {
                 map_card(t, ctx, i, m, m.id.eq_ignore_ascii_case(&host.map));
             }
         });
+        // CANON 3's maps that are being built: a strip of COMING tiles (not pickable) until each is registered.
+        if !coming.is_empty() {
+            let w = super::coming::tile_w(row_w, coming.len());
+            p.spawn(Node { column_gap: px(super::coming::TILE_GAP), margin: UiRect::top(px(14)), ..default() })
+                .with_children(|t| {
+                    for c in &coming {
+                        super::coming::coming_card(t, ctx, c, w);
+                    }
+                });
+        }
         p.spawn(Node { align_items: AlignItems::Center, margin: UiRect::top(px(22)), ..default() }).with_children(
             |h| {
                 h.spawn(fonts.lbl("Mode"));
@@ -550,14 +580,7 @@ fn spawn_form(r: &mut ChildSpawnerCommands, ctx: &Ctx, host: &HostSettings, sess
             SegValue(access),
             FocusRing(Focus::Host(HostItem::Access)),
             ring(),
-            Node {
-                height: px(36),
-                border: UiRect::all(px(1)),
-                margin: UiRect::top(px(8)),
-                align_self: AlignSelf::Start,
-                ..default()
-            },
-            BorderColor::all(STROKE_HI),
+            toggle_box(UiRect::top(px(8))),
         ))
         .with_children(|t| {
             for (i, (a, label)) in ACCESS.iter().enumerate() {
@@ -609,14 +632,7 @@ fn spawn_form(r: &mut ChildSpawnerCommands, ctx: &Ctx, host: &HostSettings, sess
                 SegValue(rate_index(options, value)),
                 FocusRing(Focus::Host(item)),
                 ring(),
-                Node {
-                    height: px(36),
-                    border: UiRect::all(px(1)),
-                    margin: UiRect::top(px(8)),
-                    align_self: AlignSelf::Start,
-                    ..default()
-                },
-                BorderColor::all(STROKE_HI),
+                toggle_box(UiRect::top(px(8))),
             ));
             if item == HostItem::TickRate {
                 toggle.insert(TickToggle);
@@ -711,6 +727,7 @@ fn max_help(data: &vetf_sim::GameData, mode: MatchMode, cap: u32) -> String {
     match mode {
         MatchMode::Ffa => copy::ffa_max_players_help(cap),
         MatchMode::Br => copy::br_max_players_help(cap),
+        MatchMode::Frontline => copy::max_players_help(cap, data.rules.frontline.max_players),
         _ => copy::max_players_help(cap, data.rules.tdm.max_players),
     }
 }
@@ -719,6 +736,7 @@ fn create_help(data: &vetf_sim::GameData, mode: MatchMode) -> String {
     match mode {
         MatchMode::Ffa => copy::ffa_create_help(data.rules.ffa.score_limit),
         MatchMode::Br => copy::br_create_help(),
+        MatchMode::Frontline => copy::frontline_create_help((data.rules.frontline.time_limit_s / 60.0).round() as u32),
         _ => copy::create_help(data.rules.tdm.score_limit),
     }
 }
@@ -1148,7 +1166,7 @@ fn visuals(
             continue;
         }
         port_ok = parse_host_port(&f.value).is_some();
-        let want = BorderColor::all(if port_ok { STROKE_HI } else { BAD });
+        let want = BorderColor::all(if port_ok { INK_COLOR } else { BAD });
         if *border != want {
             *border = want;
         }
@@ -1257,8 +1275,12 @@ mod tests {
     fn host_game_lists_the_registry_maps() {
         let reg = reg();
         let ids: Vec<&str> = reg.maps.iter().map(|m| m.id.as_str()).collect();
-        for id in ["showhome", "showhome_v3", "showhome_v3_opt", "extraction", "fjord_range"] {
+        for id in ["showhome_v3", "harbour_yard", "extraction", "fjord_range"] {
             assert!(ids.contains(&id), "{id} is a card");
+        }
+        // retired maps have no card (DIRECTION_LOG 56)
+        for id in ["showhome", "showhome_v3_opt", "wervik_town"] {
+            assert!(!ids.contains(&id), "{id} is retired");
         }
         assert!(!ids.contains(&"range"), "the fjord range replaced The Yard (DIRECTION_LOG 36)");
         // one version per map (DIRECTION_LOG 38): the full suburb lives on inside Landfall Valley, the Wervik test
@@ -1267,7 +1289,7 @@ mod tests {
             assert!(!ids.contains(&id), "{id} has no card");
         }
         assert_eq!(map_index(&reg, "showhome_v3"), ids.iter().position(|i| *i == "showhome_v3").unwrap());
-        let from = map_index(&reg, "showhome");
+        let from = map_index(&reg, "showhome_v3");
         let next = step_map(&reg, from, 1);
         assert!(next != from && reg.available(&reg.maps[next].id), "the next map that can be hosted");
         assert_eq!(step_map(&reg, reg.maps.len() - 1, 1), reg.maps.len() - 1, "no wrap");
@@ -1372,18 +1394,19 @@ mod tests {
         assert!(sent.iter().any(range), "{sent:?}");
     }
 
-    /// OLD HAVEN (`wervik_town`, the real Wervik centre, phase B; DIRECTION_LOG 38) is in the registry too: its own
-    /// card on the planet (maps_wervik.ron fills maps.ron's slot), TDM and FFA, hostable once staged, and its id
-    /// loads the town.
+    /// OLD HAVEN (`wervik_town`, the real Wervik centre, phase B; DIRECTION_LOG 38) stays in the registry, retired
+    /// (DIRECTION_LOG 56): maps_wervik.ron fills maps.ron's slot, TDM and FFA, hostable once staged by `--host
+    /// wervik_town`, and its id loads the town; it has no card.
     #[test]
-    fn host_game_offers_old_haven() {
+    fn old_haven_is_retired_but_still_loads() {
         let registry = crate::hub::maps::MapRegistry::load();
         let m = registry.map("wervik_town").expect("wervik_town is registered");
         assert_eq!((m.name.as_str(), m.body.as_str()), ("Old Haven", "planet"));
         assert_eq!(m.modes, ["tdm", "ffa"]);
         assert!(crate::config::assets_root().join(&m.thumbnail).is_file(), "{}", m.thumbnail);
         assert!(registry.available("wervik_town"), "the staged town is there");
-        assert_eq!(registry.maps.iter().filter(|x| x.id.eq_ignore_ascii_case("wervik_town")).count(), 1);
+        // retired for now (DIRECTION_LOG 56): no card in HOST GAME, but the id still resolves and loads
+        assert!(m.retired && registry.maps.iter().all(|x| !x.id.eq_ignore_ascii_case("wervik_town")));
         assert_eq!(vetf_sim::maps::wervik::by_name(&m.id), Some(vetf_sim::maps::wervik::TOWN));
         assert_eq!(crate::showhome_v3::map_title("wervik_town"), "Old Haven (WIP)");
         assert!(crate::showhome_v3::is_wervik("wervik_town"), "drawn with the Wervik kit and ground arrays");

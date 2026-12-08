@@ -66,6 +66,10 @@
         "5.56mm": (power: 11.0),
         ".50": (power: 14.0),
         ".338": (power: 20.0),
+        // New guns: the Walrus's magnum shells push a little harder than the Bison's; the Lanternfish's beam scatters
+        // in anything solid (a thin board at most).
+        "12g magnum": (power: 4.5),
+        "cell": (power: 2.0),
     },
     // Every gun that fires bullets; the GL-6's 40 mm grenades are throwables, not bullets.
     guns: {
@@ -77,6 +81,8 @@
         "bk12_bison": "12g",
         "hc50_mastiff": ".50",
         "fp57_wren": "5.7mm",
+        "lf3_lanternfish": "cell",
+        "wr8_walrus": "12g magnum",
     },
     // Per ammo type, one entry per tier (as many as ammo.ron gives it). Omitted fields: 1.
     ammo: {

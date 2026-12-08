@@ -1,0 +1,583 @@
+//! The art kit's mesh builder: flat-shaded shapes in the design frame (x = east, y = north, z = up, metres),
+//! collected per paint and turned into one Bevy mesh per paint (a handful of draw calls for the whole map).
+//!
+//! Every face gets its own vertices and its own normal, so the cel shading bands each face on its own and the ink
+//! pass finds a crease on every edge. A face is wound from the outward normal it is given (or, for closed solids,
+//! from the solid's centre), so no shape can come out inside out.
+
+use super::Paint;
+use bevy::asset::RenderAssetUsages;
+use bevy::mesh::{Indices, PrimitiveTopology};
+use bevy::prelude::*;
+use std::collections::BTreeMap;
+
+/// Design frame to Bevy: (x, y, z) -> (x, z, -y). A rotation, so it keeps the winding.
+pub fn to_bevy(p: Vec3) -> Vec3 {
+    Vec3::new(p.x, p.z, -p.y)
+}
+
+/// Bevy to the design frame.
+pub fn to_design(p: Vec3) -> Vec3 {
+    Vec3::new(p.x, -p.z, p.y)
+}
+
+/// A Bevy-space box as its design-frame min and max corners.
+pub fn design_box(min: Vec3, max: Vec3) -> (Vec3, Vec3) {
+    let (a, b) = (to_design(min), to_design(max));
+    (a.min(b), a.max(b))
+}
+
+#[derive(Default, Debug, Clone)]
+pub struct Part {
+    pub positions: Vec<[f32; 3]>,
+    pub normals: Vec<[f32; 3]>,
+    pub indices: Vec<u32>,
+}
+
+/// Shapes collected per paint.
+#[derive(Default, Debug, Clone)]
+pub struct ArtMesh {
+    pub parts: BTreeMap<Paint, Part>,
+}
+
+impl ArtMesh {
+    /// A flat polygon (convex, its corners in order either way round) facing `normal`.
+    pub fn poly(&mut self, paint: Paint, corners: &[Vec3], normal: Vec3) {
+        if corners.len() < 3 {
+            return;
+        }
+        let n = normal.normalize_or_zero();
+        let mut pts: Vec<Vec3> = corners.to_vec();
+        // the polygon's own normal (Newell's method) decides the winding
+        let mut own = Vec3::ZERO;
+        for i in 0..pts.len() {
+            let (a, b) = (pts[i], pts[(i + 1) % pts.len()]);
+            own += Vec3::new((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y));
+        }
+        if own.length_squared() < 1e-12 {
+            return;
+        }
+        if own.dot(n) < 0.0 {
+            pts.reverse();
+        }
+        let part = self.parts.entry(paint).or_default();
+        let base = part.positions.len() as u32;
+        let nb = to_bevy(n).to_array();
+        for p in &pts {
+            part.positions.push(to_bevy(*p).to_array());
+            part.normals.push(nb);
+        }
+        for i in 1..pts.len() as u32 - 1 {
+            part.indices.extend_from_slice(&[base, base + i, base + i + 1]);
+        }
+    }
+
+    /// A closed solid from its faces' corner lists: each face faces away from the solid's centre.
+    fn solid(&mut self, paint: Paint, faces: &[Vec<Vec3>]) {
+        let all: Vec<Vec3> = faces.iter().flatten().copied().collect();
+        let centre = all.iter().copied().sum::<Vec3>() / all.len().max(1) as f32;
+        for f in faces {
+            if f.len() < 3 {
+                continue;
+            }
+            let mid = f.iter().copied().sum::<Vec3>() / f.len() as f32;
+            let n = (f[1] - f[0]).cross(f[2] - f[0]).normalize_or_zero();
+            let n = if n.dot(mid - centre) < 0.0 { -n } else { n };
+            self.poly(paint, f, n);
+        }
+    }
+
+    /// An axis-aligned box (design frame). Empty boxes add nothing. A box of a paint drawn over others (a
+    /// [`Paint::layer`] above 0: rails, plates, coping, trim) longer than [`TILE_M`] has its faces cut into tiles of at
+    /// most that, so its depth bias stays a hair's width at any distance (see [`TILE_M`]).
+    pub fn cuboid(&mut self, paint: Paint, min: Vec3, max: Vec3) {
+        let (a, b) = (min.min(max), min.max(max));
+        let size = b - a;
+        if size.min_element() < 1e-4 {
+            return;
+        }
+        if paint.layer() == 0 || size.max_element() <= TILE_M {
+            self.hexa(paint, box_corners(a, b));
+            return;
+        }
+        let n = (size / TILE_M).ceil().max(Vec3::ONE).as_uvec3();
+        // the cut along an axis: exactly the box's own faces at both ends, so the tiles of two faces meet at its edges
+        let at =
+            |axis: usize, i: u32| if i >= n[axis] { b[axis] } else { a[axis] + size[axis] * i as f32 / n[axis] as f32 };
+        for axis in 0..3 {
+            let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
+            for (side, w) in [(-1.0, a[axis]), (1.0, b[axis])] {
+                let mut normal = Vec3::ZERO;
+                normal[axis] = side;
+                let corner = |i: u32, j: u32| {
+                    let mut p = Vec3::ZERO;
+                    p[axis] = w;
+                    p[u] = at(u, i);
+                    p[v] = at(v, j);
+                    p
+                };
+                for i in 0..n[u] {
+                    for j in 0..n[v] {
+                        self.poly(
+                            paint,
+                            &[corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1)],
+                            normal,
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    /// A box from its 8 corners: bottom four then top four, both in the same order round.
+    pub fn hexa(&mut self, paint: Paint, c: [Vec3; 8]) {
+        let faces = [
+            vec![c[0], c[1], c[2], c[3]],
+            vec![c[4], c[5], c[6], c[7]],
+            vec![c[0], c[1], c[5], c[4]],
+            vec![c[1], c[2], c[6], c[5]],
+            vec![c[2], c[3], c[7], c[6]],
+            vec![c[3], c[0], c[4], c[7]],
+        ];
+        self.solid(paint, &faces);
+    }
+
+    /// A square-section bar of width `w` from `p0` to `p1` (braces, rails, ropes).
+    pub fn bar(&mut self, paint: Paint, p0: Vec3, p1: Vec3, w: f32) {
+        let d = p1 - p0;
+        if d.length() < 1e-4 {
+            return;
+        }
+        let dir = d.normalize();
+        let side = if dir.cross(Vec3::Z).length() < 1e-3 { Vec3::X } else { dir.cross(Vec3::Z).normalize() };
+        let up = side.cross(dir).normalize();
+        let (s, u) = (side * w * 0.5, up * w * 0.5);
+        let ring = |p: Vec3| [p - s - u, p + s - u, p + s + u, p - s + u];
+        let (r0, r1) = (ring(p0), ring(p1));
+        self.hexa(paint, [r0[0], r0[1], r0[2], r0[3], r1[0], r1[1], r1[2], r1[3]]);
+    }
+
+    /// A prism of `sides` sides round the axis `c0`-`c1`, radius `r` (posts, wheels, drums, bollards).
+    pub fn prism(&mut self, paint: Paint, c0: Vec3, c1: Vec3, r: f32, sides: u32) {
+        self.frustum(paint, c0, c1, r, r, sides);
+    }
+
+    /// A prism that narrows from radius `r0` at `c0` to `r1` at `c1` (cones, hills, lighthouses, trees).
+    pub fn frustum(&mut self, paint: Paint, c0: Vec3, c1: Vec3, r0: f32, r1: f32, sides: u32) {
+        let d = c1 - c0;
+        if d.length() < 1e-4 || sides < 3 {
+            return;
+        }
+        let dir = d.normalize();
+        let a = if dir.cross(Vec3::Z).length() < 1e-3 { Vec3::X } else { dir.cross(Vec3::Z).normalize() };
+        let b = dir.cross(a).normalize();
+        let pt = |c: Vec3, r: f32, i: u32| {
+            let t = i as f32 / sides as f32 * std::f32::consts::TAU + std::f32::consts::PI / sides as f32;
+            c + (a * t.cos() + b * t.sin()) * r
+        };
+        let bottom: Vec<Vec3> = (0..sides).map(|i| pt(c0, r0, i)).collect();
+        let top: Vec<Vec3> = (0..sides).map(|i| pt(c1, r1.max(1e-3), i)).collect();
+        if r0 > 1e-3 {
+            self.poly(paint, &bottom, -dir);
+        }
+        if r1 > 1e-3 {
+            self.poly(paint, &top, dir);
+        }
+        for i in 0..sides as usize {
+            let j = (i + 1) % sides as usize;
+            // the side's outward normal: across the axis, tilted by the taper
+            let mid = (bottom[i] + bottom[j]) * 0.5 - c0;
+            let across = (mid - dir * mid.dot(dir)).normalize_or_zero();
+            let slope = (r0 - r1) / d.length();
+            let n = (across + dir * slope).normalize_or_zero();
+            if r1 > 1e-3 {
+                self.poly(paint, &[bottom[i], bottom[j], top[j], top[i]], n);
+            } else {
+                self.poly(paint, &[bottom[i], bottom[j], c1], n);
+            }
+        }
+    }
+
+    /// A convex profile (`(across, z)` pairs, in order round) extruded along x (`along_x`) or y from `s0` to `s1`;
+    /// `across` is measured from `c` (the other horizontal axis).
+    pub fn extrude(&mut self, paint: Paint, profile: &[(f32, f32)], along_x: bool, c: f32, s0: f32, s1: f32) {
+        let at = |s: f32, (a, z): (f32, f32)| if along_x { Vec3::new(s, c + a, z) } else { Vec3::new(c + a, s, z) };
+        let mut faces = vec![
+            profile.iter().map(|&p| at(s0, p)).collect::<Vec<_>>(),
+            profile.iter().map(|&p| at(s1, p)).collect::<Vec<_>>(),
+        ];
+        for i in 0..profile.len() {
+            let j = (i + 1) % profile.len();
+            faces.push(vec![at(s0, profile[i]), at(s0, profile[j]), at(s1, profile[j]), at(s1, profile[i])]);
+        }
+        self.solid(paint, &faces);
+    }
+
+    /// A wedge over the box `min..max` whose top rises toward `rise` (a unit design-frame axis: ±x or ±y).
+    pub fn wedge(&mut self, paint: Paint, min: Vec3, max: Vec3, rise: Vec3) {
+        let (a, b) = (min.min(max), min.max(max));
+        let c = box_corners(a, b);
+        // the top corners on the low side drop to the bottom
+        let mut top = [c[4], c[5], c[6], c[7]];
+        for t in &mut top {
+            let low = if rise.x > 0.5 {
+                t.x < a.x + 1e-4
+            } else if rise.x < -0.5 {
+                t.x > b.x - 1e-4
+            } else if rise.y > 0.5 {
+                t.y < a.y + 1e-4
+            } else {
+                t.y > b.y - 1e-4
+            };
+            if low {
+                t.z = a.z;
+            }
+        }
+        let faces = [
+            vec![c[0], c[1], c[2], c[3]],
+            vec![top[0], top[1], top[2], top[3]],
+            vec![c[0], c[1], top[1], top[0]],
+            vec![c[1], c[2], top[2], top[1]],
+            vec![c[2], c[3], top[3], top[2]],
+            vec![c[3], c[0], top[0], top[3]],
+        ];
+        // a side whose top fell flat is a triangle: drop the repeated corner
+        let faces: Vec<Vec<Vec3>> = faces
+            .iter()
+            .map(|f| {
+                let mut g: Vec<Vec3> = Vec::new();
+                for p in f {
+                    if g.iter().all(|q| q.distance(*p) > 1e-4) {
+                        g.push(*p);
+                    }
+                }
+                g
+            })
+            .collect();
+        self.solid(paint, &faces);
+    }
+
+    /// A flat mark on the ground (paint lines, bays, joints) just above `z`: marks of a higher [`Paint::layer`] lie
+    /// higher, so crossing marks never share a plane. A long mark is laid in pieces of at most [`TILE_M`] (see there).
+    pub fn mark(&mut self, paint: Paint, x0: f32, y0: f32, x1: f32, y1: f32, z: f32) {
+        let z = z + mark_lift(paint);
+        let (x0, x1, y0, y1) = (x0.min(x1), x0.max(x1), y0.min(y1), y0.max(y1));
+        let (nx, ny) = (((x1 - x0) / TILE_M).ceil().max(1.0) as u32, ((y1 - y0) / TILE_M).ceil().max(1.0) as u32);
+        let xs = |i: u32| if i >= nx { x1 } else { x0 + (x1 - x0) * i as f32 / nx as f32 };
+        let ys = |j: u32| if j >= ny { y1 } else { y0 + (y1 - y0) * j as f32 / ny as f32 };
+        for i in 0..nx {
+            for j in 0..ny {
+                let (a0, a1, b0, b1) = (xs(i), xs(i + 1), ys(j), ys(j + 1));
+                let corners = [Vec3::new(a0, b0, z), Vec3::new(a1, b0, z), Vec3::new(a1, b1, z), Vec3::new(a0, b1, z)];
+                self.poly(paint, &corners, Vec3::Z);
+            }
+        }
+    }
+
+    /// A rectangle outline of line width `w` on the ground.
+    pub fn outline(&mut self, paint: Paint, x0: f32, y0: f32, x1: f32, y1: f32, w: f32, z: f32) {
+        self.mark(paint, x0, y0, x1, y0 + w, z);
+        self.mark(paint, x0, y1 - w, x1, y1, z);
+        self.mark(paint, x0, y0 + w, x0 + w, y1 - w, z);
+        self.mark(paint, x1 - w, y0 + w, x1, y1 - w, z);
+    }
+
+    /// The design-frame bounds of everything added so far.
+    #[cfg(test)]
+    pub fn bounds(&self) -> Option<(Vec3, Vec3)> {
+        let mut it = self.parts.values().flat_map(|p| p.positions.iter()).map(|p| to_design(Vec3::from_array(*p)));
+        let first = it.next()?;
+        Some(it.fold((first, first), |(a, b), p| (a.min(p), b.max(p))))
+    }
+
+    /// Adds `other`'s faces to this mesh.
+    pub fn append(&mut self, other: &ArtMesh) {
+        for (&paint, p) in &other.parts {
+            let part = self.parts.entry(paint).or_default();
+            let base = part.positions.len() as u32;
+            part.positions.extend_from_slice(&p.positions);
+            part.normals.extend_from_slice(&p.normals);
+            part.indices.extend(p.indices.iter().map(|i| i + base));
+        }
+    }
+
+    pub fn triangles(&self) -> usize {
+        self.parts.values().map(|p| p.indices.len() / 3).sum()
+    }
+
+    /// Faces of different paints of the same [`Paint::layer`] lying in the same plane, facing the same way and
+    /// overlapping: the depth test cannot pick between them, so they flicker (z-fighting). Each as "paint a / paint b at (x, y, z)", design
+    /// frame; at most `limit`.
+    #[cfg(test)]
+    pub fn fighting_faces(&self, limit: usize) -> Vec<String> {
+        use std::collections::HashMap;
+        struct Tri {
+            paint: Paint,
+            p: [Vec3; 3],
+            n: Vec3,
+            lo: Vec3,
+            hi: Vec3,
+        }
+        let mut tris = Vec::new();
+        for (&paint, part) in &self.parts {
+            for t in part.indices.chunks(3) {
+                let p = [t[0], t[1], t[2]].map(|i| to_design(Vec3::from_array(part.positions[i as usize])));
+                let n = (p[1] - p[0]).cross(p[2] - p[0]);
+                if n.length() < 2e-6 {
+                    continue;
+                }
+                let n = n.normalize();
+                tris.push(Tri { paint, p, n, lo: p[0].min(p[1]).min(p[2]), hi: p[0].max(p[1]).max(p[2]) });
+            }
+        }
+        // planes: the normal to a fiftieth and the offset to a millimetre (a neighbour's offset is checked too)
+        let key = |t: &Tri| {
+            let q = (t.n * 50.0).round();
+            (q.x as i32, q.y as i32, q.z as i32, (t.n.dot(t.p[0]) * 1000.0).round() as i64)
+        };
+        let mut planes: HashMap<(i32, i32, i32, i64), Vec<usize>> = HashMap::new();
+        for (i, t) in tris.iter().enumerate() {
+            planes.entry(key(t)).or_default().push(i);
+        }
+        // the overlap of two coplanar triangles: clip one by the other in the plane's two main axes
+        let area = |a: &Tri, b: &Tri| -> f32 {
+            let drop = a.n.abs().max_position();
+            let flat = |v: Vec3| match drop {
+                0 => Vec2::new(v.y, v.z),
+                1 => Vec2::new(v.x, v.z),
+                _ => Vec2::new(v.x, v.y),
+            };
+            let mut poly: Vec<Vec2> = a.p.iter().map(|v| flat(*v)).collect();
+            let mut clip: Vec<Vec2> = b.p.iter().map(|v| flat(*v)).collect();
+            let signed = |q: &[Vec2]| (0..q.len()).map(|i| q[i].perp_dot(q[(i + 1) % q.len()])).sum::<f32>() / 2.0;
+            if signed(&clip) < 0.0 {
+                clip.reverse();
+            }
+            for i in 0..3 {
+                let (e0, e1) = (clip[i], clip[(i + 1) % 3]);
+                let inside = |v: Vec2| (e1 - e0).perp_dot(v - e0) > 1e-5;
+                let mut out = Vec::new();
+                for k in 0..poly.len() {
+                    let (s, e) = (poly[k], poly[(k + 1) % poly.len()]);
+                    let cut = |s: Vec2, e: Vec2| {
+                        let (ds, de) = ((e1 - e0).perp_dot(s - e0), (e1 - e0).perp_dot(e - e0));
+                        s + (e - s) * (ds / (ds - de))
+                    };
+                    match (inside(s), inside(e)) {
+                        (true, true) => out.push(e),
+                        (true, false) => out.push(cut(s, e)),
+                        (false, true) => {
+                            out.push(cut(s, e));
+                            out.push(e);
+                        }
+                        _ => {}
+                    }
+                }
+                poly = out;
+                if poly.len() < 3 {
+                    return 0.0;
+                }
+            }
+            signed(&poly).abs()
+        };
+        let mut found = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for (k, ids) in &planes {
+            for dk in [0, 1] {
+                let Some(other) = planes.get(&(k.0, k.1, k.2, k.3 + dk)) else { continue };
+                // a coarse grid in the plane, so a big flat floor is not every triangle against every other
+                let mut grid: HashMap<(i32, i32, i32), Vec<usize>> = HashMap::new();
+                let cell = |v: Vec3| (v / 4.0).floor().as_ivec3();
+                for &j in other {
+                    let (a, b) = (cell(tris[j].lo), cell(tris[j].hi));
+                    for x in a.x..=b.x {
+                        for y in a.y..=b.y {
+                            for z in a.z..=b.z {
+                                grid.entry((x, y, z)).or_default().push(j);
+                            }
+                        }
+                    }
+                }
+                for &i in ids {
+                    let a = &tris[i];
+                    let (c0, c1) = (cell(a.lo), cell(a.hi));
+                    for x in c0.x..=c1.x {
+                        for y in c0.y..=c1.y {
+                            for z in c0.z..=c1.z {
+                                let Some(js) = grid.get(&(x, y, z)) else { continue };
+                                for &j in js {
+                                    let b = &tris[j];
+                                    if i == j
+                                        || a.paint.layer() != b.paint.layer()
+                                        || a.paint == b.paint
+                                        || a.n.dot(b.n) < 0.999
+                                    {
+                                        continue;
+                                    }
+                                    if (a.n.dot(a.p[0]) - b.n.dot(b.p[0])).abs() > 1e-3 {
+                                        continue;
+                                    }
+                                    if (a.lo - b.hi).max_element() > 1e-3 || (b.lo - a.hi).max_element() > 1e-3 {
+                                        continue;
+                                    }
+                                    let pair =
+                                        (a.paint.min(b.paint), a.paint.max(b.paint), (a.lo * 2.0).round().as_ivec3());
+                                    // a sliver thinner than a millimetre is two faces meeting at an edge, give or take rounding
+                                    let long = |t: &Tri| {
+                                        (0..3).map(|k| t.p[k].distance(t.p[(k + 1) % 3])).fold(0.0f32, f32::max)
+                                    };
+                                    let floor = (1e-3 * long(a).min(long(b))).max(2e-4);
+                                    if seen.contains(&pair) || area(a, b) < floor {
+                                        continue;
+                                    }
+                                    seen.insert(pair);
+                                    found.push(format!(
+                                        "{:?} / {:?} at {:.2} ({:.3}..{:.3} / {:.3}..{:.3})",
+                                        a.paint,
+                                        b.paint,
+                                        (a.lo + a.hi) / 2.0,
+                                        a.lo,
+                                        a.hi,
+                                        b.lo,
+                                        b.hi
+                                    ));
+                                    if found.len() >= limit {
+                                        return found;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        found
+    }
+
+    /// One Bevy mesh per paint.
+    pub fn into_meshes(self) -> Vec<(Paint, Mesh)> {
+        self.parts
+            .into_iter()
+            .filter(|(_, p)| !p.indices.is_empty())
+            .map(|(paint, p)| {
+                let uvs = vec![[0.0f32, 0.0]; p.positions.len()];
+                let mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
+                    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, p.positions)
+                    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, p.normals)
+                    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs)
+                    .with_inserted_indices(Indices::U32(p.indices));
+                (paint, mesh)
+            })
+            .collect()
+    }
+}
+
+/// How far above the surface a mark of `paint` lies: a few millimetres, a step more per [`Paint::layer`], so a mark
+/// never shares a plane with the ground or a crossing mark (the reverse-Z float depth tells 2 mm apart at 300 m by
+/// a factor of fifty) and anything standing on the ground (a truck's tyre) covers it.
+pub fn mark_lift(paint: Paint) -> f32 {
+    0.003 + 0.002 * paint.layer() as f32
+}
+
+/// The longest piece of a mark, or of a box's face, in a paint drawn over others (metres). The depth bias that settles
+/// a tie between two paints in one plane (harbour/mod.rs `material`) is a constant one, which the GPU counts in steps
+/// of the triangle's NEAREST depth: on one long triangle (a 445 m road line seen from 12 m) the steps it counts at
+/// its far end are those of 12 m, and the bias there grew to tens of centimetres, so the lines were drawn over the
+/// trucks driving on them (playtest 2026-12). Cut into pieces this short, a piece's nearest point is never much
+/// nearer than the rest of it, and the bias stays a fraction of a millimetre out to the map's far side
+/// (`the_paint_bias_stays_a_hairs_width`).
+pub const TILE_M: f32 = 8.0;
+
+/// A box's corners: bottom four round, then the top four the same way.
+pub fn box_corners(a: Vec3, b: Vec3) -> [Vec3; 8] {
+    [
+        Vec3::new(a.x, a.y, a.z),
+        Vec3::new(b.x, a.y, a.z),
+        Vec3::new(b.x, b.y, a.z),
+        Vec3::new(a.x, b.y, a.z),
+        Vec3::new(a.x, a.y, b.z),
+        Vec3::new(b.x, a.y, b.z),
+        Vec3::new(b.x, b.y, b.z),
+        Vec3::new(a.x, b.y, b.z),
+    ]
+}
+
+/// A deterministic 0..1 value from a position and a salt (colour picks, small variations).
+pub fn hash01(x: f32, y: f32, salt: u32) -> f32 {
+    let mut h = (x * 7.31).to_bits() ^ (y * 3.17).to_bits().rotate_left(13) ^ salt.wrapping_mul(0x9E37_79B9);
+    h ^= h >> 16;
+    h = h.wrapping_mul(0x7FEB_352D);
+    h ^= h >> 15;
+    h = h.wrapping_mul(0x846C_A68B);
+    h ^= h >> 16;
+    (h & 0xFF_FFFF) as f32 / 16_777_216.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every triangle of a closed solid winds counter-clockwise seen from outside (Bevy's front faces).
+    fn assert_outward(m: &ArtMesh, centre: Vec3) {
+        for p in m.parts.values() {
+            for t in p.indices.chunks(3) {
+                let [a, b, c] = [t[0], t[1], t[2]].map(|i| Vec3::from_array(p.positions[i as usize]));
+                let n = (b - a).cross(c - a);
+                let mid = (a + b + c) / 3.0;
+                assert!(n.dot(mid - to_bevy(centre)) > -1e-6, "a face winds inward at {mid}");
+                let stored = Vec3::from_array(p.normals[t[0] as usize]);
+                assert!(stored.dot(n.normalize()) > 0.99, "the stored normal matches the winding");
+            }
+        }
+    }
+
+    #[test]
+    fn boxes_bars_prisms_and_wedges_face_outward() {
+        let mut m = ArtMesh::default();
+        m.cuboid(Paint::Steel, Vec3::new(1.0, 2.0, 0.0), Vec3::new(3.0, 5.0, 2.0));
+        assert_eq!(m.triangles(), 12);
+        assert_outward(&m, Vec3::new(2.0, 3.5, 1.0));
+        let mut m = ArtMesh::default();
+        m.bar(Paint::Steel, Vec3::new(0.0, 0.0, 0.0), Vec3::new(2.0, 1.0, 3.0), 0.2);
+        assert_outward(&m, Vec3::new(1.0, 0.5, 1.5));
+        let mut m = ArtMesh::default();
+        m.prism(Paint::Steel, Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 1.0), 0.3, 8);
+        assert_outward(&m, Vec3::new(0.0, 0.0, 0.5));
+        let mut m = ArtMesh::default();
+        m.prism(Paint::Steel, Vec3::new(-1.0, 0.0, 0.5), Vec3::new(1.0, 0.0, 0.5), 0.4, 10);
+        assert_outward(&m, Vec3::new(0.0, 0.0, 0.5));
+        for rise in [Vec3::X, -Vec3::X, Vec3::Y, -Vec3::Y] {
+            let mut m = ArtMesh::default();
+            m.wedge(Paint::Steel, Vec3::ZERO, Vec3::new(4.0, 2.0, 1.0), rise);
+            assert_eq!(m.triangles(), 8, "two quads, a slope and two triangles");
+            // a wedge's centroid is inside it
+            let c = Vec3::new(2.0, 1.0, 0.33) + rise * 0.5;
+            assert_outward(&m, c);
+            let (_, hi) = m.bounds().unwrap();
+            assert!((hi.z - 1.0).abs() < 1e-5);
+        }
+        let mut m = ArtMesh::default();
+        m.extrude(Paint::Concrete, &[(-0.3, 0.0), (0.3, 0.0), (0.1, 0.9), (-0.1, 0.9)], true, 5.0, 0.0, 4.0);
+        assert_outward(&m, Vec3::new(2.0, 5.0, 0.4));
+    }
+
+    #[test]
+    fn the_frame_conversion_round_trips() {
+        let p = Vec3::new(1.0, 2.0, 3.0);
+        assert_eq!(to_bevy(p), Vec3::new(1.0, 3.0, -2.0));
+        assert_eq!(to_design(to_bevy(p)), p);
+        let (a, b) = design_box(Vec3::new(0.0, 0.0, -5.0), Vec3::new(1.0, 2.0, -3.0));
+        assert_eq!((a, b), (Vec3::new(0.0, 3.0, 0.0), Vec3::new(1.0, 5.0, 2.0)));
+    }
+
+    #[test]
+    fn marks_face_up_and_the_hash_is_steady() {
+        let mut m = ArtMesh::default();
+        m.mark(Paint::LineWhite, 0.0, 0.0, 2.0, 0.1, 0.0);
+        let p = &m.parts[&Paint::LineWhite];
+        assert!(p.normals.iter().all(|n| (Vec3::from_array(*n) - Vec3::Y).length() < 1e-6));
+        assert_eq!(hash01(3.0, 4.0, 1), hash01(3.0, 4.0, 1));
+        assert_ne!(hash01(3.0, 4.0, 1), hash01(3.0, 4.0, 2));
+        assert!((0.0..1.0).contains(&hash01(-7.5, 12.25, 9)));
+    }
+}

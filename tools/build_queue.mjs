@@ -1,0 +1,74 @@
+#!/usr/bin/env node
+/**
+ * Build queue: lets at most VETF_BUILD_SLOTS (default 2) cargo builds or test runs go at once on this PC.
+ * Each one holds a lock file in C:/vetf-target/queue while it runs; the others wait their turn.
+ *
+ *   node tools/build_queue.mjs --label "hullfall build" -- <command> [args...]
+ *
+ * Wrap the whole host-agent command with it, so the job shows on the agent's page only once it builds:
+ *   node tools/build_queue.mjs --label "x" -- node F:/git/host-agent/tools/with-slot.mjs --cpu --label "x" -- cargo build ...
+ *
+ * Why: each val_etf rustc takes 3 GB or more, and this PC has 32 GB; seven builds at once page to disk
+ * and every one of them crawls. The exit code is the command's. A lock whose process is gone is freed.
+ */
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+
+const args = process.argv.slice(2);
+const sep = args.indexOf("--");
+if (sep < 0 || sep === args.length - 1) {
+  console.error('usage: node tools/build_queue.mjs [--label "..."] -- <command> [args...]');
+  process.exit(2);
+}
+const opts = args.slice(0, sep);
+const cmd = args.slice(sep + 1);
+const li = opts.indexOf("--label");
+const label = li >= 0 ? opts[li + 1] : cmd.join(" ").slice(0, 80);
+const slots = Math.max(1, Number(process.env.VETF_BUILD_SLOTS) || 2);
+const dir = process.env.VETF_BUILD_QUEUE || "C:/vetf-target/queue";
+fs.mkdirSync(dir, { recursive: true });
+
+function alive(pid) {
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; }
+}
+
+/** Try every slot once; returns the lock path taken, or null. */
+function tryTake() {
+  for (let i = 0; i < slots; i++) {
+    const p = path.join(dir, `slot-${i}.lock`);
+    try {
+      fs.writeFileSync(p, JSON.stringify({ pid: process.pid, label, since: new Date().toISOString() }), { flag: "wx" });
+      return p;
+    } catch (e) {
+      if (e.code !== "EEXIST") throw e;
+      try {
+        const held = JSON.parse(fs.readFileSync(p, "utf8"));
+        if (!alive(held.pid)) fs.rmSync(p, { force: true }); // stale: its process is gone; taken next round
+      } catch { /* being written or removed right now */ }
+    }
+  }
+  return null;
+}
+
+function holders() {
+  return fs.readdirSync(dir).filter((f) => f.endsWith(".lock")).map((f) => {
+    try { return JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")).label; } catch { return "?"; }
+  });
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let lock = tryTake();
+if (!lock) {
+  console.error(`[build_queue] ${slots} builds already running (${holders().join("; ")}); "${label}" waits its turn`);
+  const start = Date.now();
+  while (!(lock = tryTake())) await sleep(3000 + Math.random() * 2000);
+  console.error(`[build_queue] "${label}" starts after ${Math.round((Date.now() - start) / 1000)} s in the queue`);
+}
+
+const release = () => { try { fs.rmSync(lock, { force: true }); } catch {} };
+process.on("exit", release);
+const child = spawn(cmd[0], cmd.slice(1), { stdio: "inherit", shell: false, windowsHide: true });
+for (const sig of ["SIGINT", "SIGTERM", "SIGBREAK"]) process.on(sig, () => { child.kill(sig); });
+child.on("error", (e) => { console.error(`[build_queue] could not start ${cmd[0]}: ${e.message}`); release(); process.exit(127); });
+child.on("exit", (code, signal) => { release(); process.exit(code ?? (signal ? 1 : 0)); });

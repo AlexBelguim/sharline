@@ -1,0 +1,136 @@
+// HARBOUR FRONT's loot spawn points (design/systems/LOOT_SPAWNS.md; DIRECTION_LOG 53). Design frame: metres, x east,
+// y north, z up from Harbour Yard's south-west corner (the yard keeps its coordinates). Harbour Yard's own spots come
+// first (ids hf_ for hy_), then the new sectors'. Rolled once a match when the match loots (`--loot`). Edit in the
+// game's LOOT BUILDER (F8) or here. Nothing stands in a truck lane or under a crane's path.
+(
+    schema: 1,
+    map_id: "harbour_front",
+    loot_spots: [
+        // ==== HARBOUR YARD (P3), as in its own file
+        // ---- the west (team A) half
+        // the mezzanine: one or two of its three spots get a locker, a filing cabinet or a tool chest
+        (id: "hf_mezz_1_w", position: [29.0, 4.85, 3.3], yaw_deg: 90.0, loot_table: "", choices: {"locker": 3.0, "filing_cabinet": 3.0, "gang_box": 1.0}, group: "hf_mezz_w", part_empty_chance: 0.35),
+        (id: "hf_mezz_2_w", position: [30.6, 4.85, 3.3], yaw_deg: 90.0, loot_table: "", choices: {"locker": 3.0, "filing_cabinet": 3.0, "gang_box": 1.0}, group: "hf_mezz_w", part_empty_chance: 0.35),
+        (id: "hf_mezz_3_w", position: [32.2, 4.85, 3.3], yaw_deg: 90.0, loot_table: "", choices: {"locker": 2.0, "filing_cabinet": 2.0, "reefer_locker": 2.0}, group: "hf_mezz_w", part_empty_chance: 0.35),
+        // odds and ends on the mezzanine's deck
+        (id: "hf_mezz_deck_w", position: [33.2, 5.8, 3.3], loot_table: "shelf", spawn_chance: 0.6, count: (1, 2), spread_m: 0.3),
+        // the warehouse: by the north wall, against the south wall
+        (id: "hf_shed_n_w", position: [31.0, 16.05, 0.0], yaw_deg: 270.0, loot_table: "", choices: {"locker": 2.0, "filing_cabinet": 2.0, "cooler": 1.0, "none": 1.0}),
+        (id: "hf_shed_s_w", position: [47.5, 5.2, 0.0], yaw_deg: 90.0, loot_table: "", spawn_chance: 0.8, choices: {"gang_box": 3.0, "supply_crate": 2.0, "ewaste_cage": 1.0}),
+        // on top of the racks (a jetpack's reach)
+        (id: "hf_rack_top_w", position: [41.0, 8.0, 3.4], loot_table: "shelf", spawn_chance: 0.5, count: (1, 1), spread_m: 0.2),
+        // the flank alley behind the warehouse: a bag someone left
+        (id: "hf_alley_w", position: [31.0, 2.0, 0.0], yaw_deg: 0.0, loot_table: "", choices: {"duffel": 2.0, "backpack": 2.0, "none": 2.0}),
+        // the south yard, against the long stack
+        (id: "hf_yard_s_w", position: [21.0, 21.45, 0.0], yaw_deg: 270.0, loot_table: "", choices: {"supply_crate": 3.0, "ammo_box": 2.0, "weapon_case": 1.0}),
+        // the container yard's alleys: one or two of three get the port's own containers
+        (id: "hf_yard_1_w", position: [19.0, 31.2, 0.0], yaw_deg: 90.0, loot_table: "", choices: {"stores_drum": 3.0, "reefer_locker": 2.0, "customs_crate": 1.0}, group: "hf_yard_w"),
+        (id: "hf_yard_2_w", position: [33.3, 33.0, 0.0], yaw_deg: 180.0, loot_table: "", choices: {"customs_crate": 2.0, "reefer_locker": 2.0, "stores_drum": 2.0}, group: "hf_yard_w"),
+        (id: "hf_yard_3_w", position: [27.0, 43.3, 0.0], yaw_deg: 270.0, loot_table: "", choices: {"reefer_locker": 2.0, "supply_crate": 2.0, "customs_crate": 1.0}, group: "hf_yard_w"),
+        // the quay, behind the 20 ft box
+        (id: "hf_quay_w", position: [41.0, 59.15, 0.0], yaw_deg: 90.0, loot_table: "", choices: {"stores_drum": 2.0, "supply_crate": 2.0, "customs_crate": 1.0, "none": 1.0}),
+        // the forklift's pallet load
+        (id: "hf_forks_w", position: [14.7, 56.0, 1.35], loot_table: "shelf", count: (1, 2), spread_m: 0.3),
+        // the gatehouse: a cabinet on its back wall, a box in the corner
+        (id: "hf_gate_cab_w", position: [4.0, 57.1, 0.0], yaw_deg: 270.0, loot_table: "", choices: {"filing_cabinet": 3.0, "locker": 2.0}, part_empty_chance: 0.3),
+        (id: "hf_gate_box_w", position: [3.2, 53.2, 0.0], yaw_deg: 0.0, loot_table: "", choices: {"ammo_box": 3.0, "med_case": 2.0, "cooler": 1.0}),
+        // ---- the east (team B) half
+        // the mezzanine: one or two of its three spots get a locker, a filing cabinet or a tool chest
+        (id: "hf_mezz_1_e", position: [76.0, 4.85, 3.3], yaw_deg: 90.0, loot_table: "", choices: {"locker": 3.0, "filing_cabinet": 3.0, "gang_box": 1.0}, group: "hf_mezz_e", part_empty_chance: 0.35),
+        (id: "hf_mezz_2_e", position: [74.4, 4.85, 3.3], yaw_deg: 90.0, loot_table: "", choices: {"locker": 3.0, "filing_cabinet": 3.0, "gang_box": 1.0}, group: "hf_mezz_e", part_empty_chance: 0.35),
+        (id: "hf_mezz_3_e", position: [72.8, 4.85, 3.3], yaw_deg: 90.0, loot_table: "", choices: {"locker": 2.0, "filing_cabinet": 2.0, "reefer_locker": 2.0}, group: "hf_mezz_e", part_empty_chance: 0.35),
+        // odds and ends on the mezzanine's deck
+        (id: "hf_mezz_deck_e", position: [71.8, 5.8, 3.3], loot_table: "shelf", spawn_chance: 0.6, count: (1, 2), spread_m: 0.3),
+        // the warehouse: by the north wall, against the south wall
+        (id: "hf_shed_n_e", position: [74.0, 16.05, 0.0], yaw_deg: 270.0, loot_table: "", choices: {"locker": 2.0, "filing_cabinet": 2.0, "cooler": 1.0, "none": 1.0}),
+        (id: "hf_shed_s_e", position: [57.5, 5.2, 0.0], yaw_deg: 90.0, loot_table: "", spawn_chance: 0.8, choices: {"gang_box": 3.0, "supply_crate": 2.0, "ewaste_cage": 1.0}),
+        // on top of the racks (a jetpack's reach)
+        (id: "hf_rack_top_e", position: [64.0, 8.0, 3.4], loot_table: "shelf", spawn_chance: 0.5, count: (1, 1), spread_m: 0.2),
+        // the flank alley behind the warehouse: a bag someone left
+        (id: "hf_alley_e", position: [74.0, 2.0, 0.0], yaw_deg: 180.0, loot_table: "", choices: {"duffel": 2.0, "backpack": 2.0, "none": 2.0}),
+        // the south yard, against the long stack
+        (id: "hf_yard_s_e", position: [84.0, 21.45, 0.0], yaw_deg: 270.0, loot_table: "", choices: {"supply_crate": 3.0, "ammo_box": 2.0, "weapon_case": 1.0}),
+        // the container yard's alleys: one or two of three get the port's own containers
+        (id: "hf_yard_1_e", position: [86.0, 31.2, 0.0], yaw_deg: 90.0, loot_table: "", choices: {"stores_drum": 3.0, "reefer_locker": 2.0, "customs_crate": 1.0}, group: "hf_yard_e"),
+        (id: "hf_yard_2_e", position: [71.7, 33.0, 0.0], yaw_deg: 0.0, loot_table: "", choices: {"customs_crate": 2.0, "reefer_locker": 2.0, "stores_drum": 2.0}, group: "hf_yard_e"),
+        (id: "hf_yard_3_e", position: [78.0, 43.3, 0.0], yaw_deg: 270.0, loot_table: "", choices: {"reefer_locker": 2.0, "supply_crate": 2.0, "customs_crate": 1.0}, group: "hf_yard_e"),
+        // the quay, behind the 20 ft box
+        (id: "hf_quay_e", position: [64.0, 59.15, 0.0], yaw_deg: 90.0, loot_table: "", choices: {"stores_drum": 2.0, "supply_crate": 2.0, "customs_crate": 1.0, "none": 1.0}),
+        // the forklift's pallet load
+        (id: "hf_forks_e", position: [90.3, 56.0, 1.35], loot_table: "shelf", count: (1, 2), spread_m: 0.3),
+        // the gatehouse: a cabinet on its back wall, a box in the corner
+        (id: "hf_gate_cab_e", position: [101.0, 57.1, 0.0], yaw_deg: 270.0, loot_table: "", choices: {"filing_cabinet": 3.0, "locker": 2.0}, part_empty_chance: 0.3),
+        (id: "hf_gate_box_e", position: [101.8, 53.2, 0.0], yaw_deg: 180.0, loot_table: "", choices: {"ammo_box": 3.0, "med_case": 2.0, "cooler": 1.0}),
+        // the middle: loose loot on the crate pile, and a case on the step under the crane (one end or the other)
+        (id: "hf_crates_m", position: [52.5, 10.5, 1.5], loot_table: "shelf", count: (1, 2), spread_m: 0.5),
+        (id: "hf_step_w", position: [50.3, 32.7, 2.6], yaw_deg: 270.0, loot_table: "", choices: {"weapon_case": 3.0, "ammo_box": 2.0, "med_case": 1.0}, group: "hf_step"),
+        (id: "hf_step_e", position: [54.7, 32.7, 2.6], yaw_deg: 270.0, loot_table: "", choices: {"weapon_case": 3.0, "ammo_box": 2.0, "med_case": 1.0}, group: "hf_step"),
+        // ==== THE STREET (P2)
+        // the jet booth's roof, and a box by the north booth under the canopy
+        (id: "hf_booth_e", position: [61.9, -6.0, 2.6], loot_table: "shelf", spawn_chance: 0.5, count: (1, 1), spread_m: 0.3),
+        (id: "hf_gate_n", position: [54.2, -0.6, 0.0], yaw_deg: 270.0, loot_table: "", choices: {"ammo_box": 3.0, "supply_crate": 2.0, "none": 1.0}),
+        // the canopy's roof: the sector's high ground pays
+        (id: "hf_canopy", position: [52.5, -6.0, 6.0], yaw_deg: 0.0, loot_table: "", choices: {"weapon_case": 2.0, "ammo_box": 2.0, "med_case": 1.0}),
+        // the bus shelters and the parked trailers
+        (id: "hf_shelter_w", position: [20.0, -12.6, 0.0], yaw_deg: 90.0, loot_table: "", choices: {"duffel": 2.0, "backpack": 2.0, "none": 2.0}, group: "hf_street"),
+        (id: "hf_shelter_e", position: [85.0, -12.6, 0.0], yaw_deg: 90.0, loot_table: "", choices: {"duffel": 2.0, "backpack": 2.0, "none": 2.0}, group: "hf_street"),
+        (id: "hf_trailer_w", position: [22.75, -15.35, 1.44], loot_table: "shelf", count: (1, 2), spread_m: 0.5, group: "hf_street"),
+        (id: "hf_trailer_e", position: [82.25, -15.35, 1.44], loot_table: "shelf", count: (1, 2), spread_m: 0.5, group: "hf_street"),
+        // ==== THE DEPOTS (P1)
+        // the storage decks: one or two of three spots on each
+        (id: "hf_store_1_w", position: [9.0, -46.8, 3.3], yaw_deg: 90.0, loot_table: "", choices: {"locker": 3.0, "filing_cabinet": 2.0, "gang_box": 2.0}, group: "hf_store_w", part_empty_chance: 0.3),
+        (id: "hf_store_2_w", position: [12.5, -46.8, 3.3], yaw_deg: 90.0, loot_table: "", choices: {"supply_crate": 3.0, "ewaste_cage": 1.0, "gang_box": 2.0}, group: "hf_store_w", part_empty_chance: 0.3),
+        (id: "hf_store_3_w", position: [17.0, -44.0, 3.3], yaw_deg: 180.0, loot_table: "", choices: {"weapon_case": 2.0, "ammo_box": 2.0, "reefer_locker": 1.0}, group: "hf_store_w", part_empty_chance: 0.3),
+        (id: "hf_store_1_e", position: [96.0, -46.8, 3.3], yaw_deg: 90.0, loot_table: "", choices: {"locker": 3.0, "filing_cabinet": 2.0, "gang_box": 2.0}, group: "hf_store_e", part_empty_chance: 0.3),
+        (id: "hf_store_2_e", position: [92.5, -46.8, 3.3], yaw_deg: 90.0, loot_table: "", choices: {"supply_crate": 3.0, "ewaste_cage": 1.0, "gang_box": 2.0}, group: "hf_store_e", part_empty_chance: 0.3),
+        (id: "hf_store_3_e", position: [88.0, -44.0, 3.3], yaw_deg: 0.0, loot_table: "", choices: {"weapon_case": 2.0, "ammo_box": 2.0, "reefer_locker": 1.0}, group: "hf_store_e", part_empty_chance: 0.3),
+        // the racks' tops and the shed floors by the dock doors
+        (id: "hf_rack_w", position: [26.0, -30.5, 3.4], loot_table: "shelf", spawn_chance: 0.5, count: (1, 2), spread_m: 0.4),
+        (id: "hf_rack_e", position: [79.0, -30.5, 3.4], loot_table: "shelf", spawn_chance: 0.5, count: (1, 2), spread_m: 0.4),
+        (id: "hf_dock_w", position: [42.5, -28.0, 0.0], yaw_deg: 180.0, loot_table: "", choices: {"customs_crate": 3.0, "stores_drum": 2.0, "supply_crate": 2.0}),
+        (id: "hf_dock_e", position: [62.5, -28.0, 0.0], yaw_deg: 0.0, loot_table: "", choices: {"customs_crate": 3.0, "stores_drum": 2.0, "supply_crate": 2.0}),
+        // the court, against its south wall (one end or the other)
+        (id: "hf_court_w", position: [47.0, -47.2, 0.0], yaw_deg: 90.0, loot_table: "", choices: {"weapon_case": 2.0, "med_case": 2.0, "ammo_box": 2.0}, group: "hf_court"),
+        (id: "hf_court_e", position: [58.0, -47.2, 0.0], yaw_deg: 90.0, loot_table: "", choices: {"weapon_case": 2.0, "med_case": 2.0, "ammo_box": 2.0}, group: "hf_court"),
+        // ==== THE BLOCK (P4)
+        // the stacks' alleys and the fence lane
+        (id: "hf_block_1", position: [125.5, 9.0, 0.0], yaw_deg: 0.0, loot_table: "", choices: {"stores_drum": 3.0, "reefer_locker": 2.0, "customs_crate": 2.0}, group: "hf_block"),
+        (id: "hf_block_2", position: [133.5, 35.0, 0.0], yaw_deg: 180.0, loot_table: "", choices: {"customs_crate": 2.0, "reefer_locker": 2.0, "supply_crate": 2.0}, group: "hf_block"),
+        (id: "hf_block_3", position: [143.3, 22.0, 0.0], yaw_deg: 180.0, loot_table: "", choices: {"supply_crate": 2.0, "ammo_box": 2.0, "stores_drum": 1.0}, group: "hf_block"),
+        (id: "hf_lane", position: [106.5, 14.0, 0.0], yaw_deg: 0.0, loot_table: "", choices: {"duffel": 2.0, "backpack": 2.0, "none": 2.0}),
+        // on a four-high stack: the way up to the beams pays
+        (id: "hf_stack_top", position: [136.2, 9.1, 10.4], loot_table: "shelf", count: (1, 2), spread_m: 0.4),
+        // ==== THE APRON
+        (id: "hf_cover_1", position: [184.5, 46.5, 1.5], loot_table: "shelf", spawn_chance: 0.6, count: (1, 1), spread_m: 0.4),
+        (id: "hf_cover_2", position: [184.5, 59.3, 1.5], loot_table: "shelf", spawn_chance: 0.6, count: (1, 1), spread_m: 0.4),
+        (id: "hf_screen", position: [112.0, 60.2, 0.0], yaw_deg: 270.0, loot_table: "", choices: {"supply_crate": 2.0, "ammo_box": 2.0, "med_case": 1.0}),
+        // the quay cranes' sill beams
+        (id: "hf_sts_w", position: [161.6, 59.5, 13.6], yaw_deg: 0.0, loot_table: "", choices: {"weapon_case": 2.0, "ammo_box": 2.0, "none": 1.0}, group: "hf_sts"),
+        (id: "hf_sts_e", position: [214.4, 59.5, 13.6], yaw_deg: 0.0, loot_table: "", choices: {"weapon_case": 2.0, "ammo_box": 2.0, "none": 1.0}, group: "hf_sts"),
+        // ==== THE SHIP (P5)
+        // the accommodation's decks
+        (id: "hf_accom_1", position: [138.3, 76.0, 14.8], yaw_deg: 180.0, loot_table: "", choices: {"locker": 2.0, "med_case": 2.0, "cooler": 1.0}, group: "hf_accom"),
+        (id: "hf_accom_2", position: [138.3, 75.0, 17.6], yaw_deg: 180.0, loot_table: "", choices: {"weapon_case": 2.0, "ammo_box": 2.0}, group: "hf_accom"),
+        (id: "hf_corridor", position: [132.0, 80.0, 12.0], loot_table: "shelf", spawn_chance: 0.5, count: (1, 1), spread_m: 0.3),
+        // the well and the walkways between the bays
+        (id: "hf_well", position: [178.5, 82.0, 12.7], yaw_deg: 0.0, loot_table: "", choices: {"customs_crate": 2.0, "reefer_locker": 2.0, "stores_drum": 1.0}),
+        (id: "hf_walk_1", position: [168.2, 73.0, 12.0], loot_table: "shelf", spawn_chance: 0.5, count: (1, 1), spread_m: 0.2),
+        (id: "hf_walk_2", position: [194.6, 86.0, 12.0], loot_table: "shelf", spawn_chance: 0.5, count: (1, 1), spread_m: 0.2),
+        // the forecastle
+        (id: "hf_bow", position: [246.0, 80.0, 14.4], yaw_deg: 180.0, loot_table: "", choices: {"stores_drum": 2.0, "supply_crate": 2.0, "gang_box": 1.0}),
+    ],
+    loot_groups: [
+        (id: "hf_mezz_w", min: 1, max: 2),
+        (id: "hf_yard_w", min: 1, max: 2),
+        (id: "hf_mezz_e", min: 1, max: 2),
+        (id: "hf_yard_e", min: 1, max: 2),
+        (id: "hf_step", min: 1, max: 1),
+        (id: "hf_street", min: 1, max: 2),
+        (id: "hf_store_w", min: 1, max: 2),
+        (id: "hf_store_e", min: 1, max: 2),
+        (id: "hf_court", min: 1, max: 1),
+        (id: "hf_block", min: 1, max: 2),
+        (id: "hf_sts", min: 1, max: 1),
+        (id: "hf_accom", min: 1, max: 1),
+    ],
+)

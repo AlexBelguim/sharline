@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>01 Contracts tab</title>
+<link rel="stylesheet" href="../../../ui/ink_cel/src/ink.css">
+<link rel="stylesheet" href="eco.css">
+<style>
+.lc{display:grid;grid-template-columns:42px 1fr 30px;column-gap:10px;align-items:center;padding:8px 10px;border:2px solid var(--ink);border-radius:6px;background:var(--paper-2);margin-bottom:7px;position:relative}
+.lc .gl{width:38px;height:38px}
+.lc .tt{font-family:var(--fd);font-weight:700;font-size:20px;letter-spacing:.06em;line-height:1}
+.lc .mc{display:flex;gap:5px;margin-top:5px;align-items:center}
+.lc .mc .chip{height:20px;font-size:11px;padding:0 6px}
+.lc .bar{margin-top:6px;height:9px}
+.lc .pinb{width:28px;height:28px;border:2px solid var(--ink);border-radius:5px;display:flex;align-items:center;justify-content:center;background:var(--paper)}
+.lc .pinb.on{background:var(--crane)}
+.lc.sel{background:#FFF4D6;border:3px solid var(--ink);box-shadow:0 0 0 3px var(--crane),0 0 0 6px var(--ink)}
+.lc.empty{background:transparent;border-style:dashed;height:44px;display:flex;justify-content:center;color:var(--on-paper-low)}
+.lc.lock{background:transparent;border-style:dashed;opacity:.75}
+.lc .dot{position:absolute;right:-6px;top:-6px;width:16px;height:16px;border-radius:50%;background:var(--coral);border:2px solid var(--ink)}
+.brief{font-size:17px;line-height:1.5;color:var(--on-paper);font-style:italic;padding:12px 16px;border-left:5px solid var(--slate);background:var(--paper-2);border-radius:0 6px 6px 0}
+.thumb{position:relative;border:3px solid var(--ink);border-radius:6px;overflow:hidden;height:372px}
+.thumb svg{display:block}
+.rw{display:grid;grid-template-columns:44px 1fr auto;column-gap:12px;align-items:center;padding:8px 0;border-bottom:2px dashed var(--paper-3)}
+.rw .v{font-family:var(--fd);font-weight:700;font-size:20px;letter-spacing:.04em}
+.needrow{display:grid;grid-template-columns:64px 1fr auto;column-gap:12px;align-items:center;margin-bottom:10px}
+.hv{font-family:var(--fd);font-weight:700;font-size:24px;letter-spacing:.02em}
+.hv small{font-size:15px;color:var(--on-paper-mid)}
+</style></head>
+<body><div class="screen">
+<script src="../../../ui/ink_cel/src/icons.js"></script>
+<script src="icons_eco.js"></script>
+<script src="rimewell.js"></script>
+<script src="eco.js"></script>
+<div class="bg ship"></div><div class="scrim"></div>
+
+<div class="top">
+  <div class="tabs">
+    <div class="tab">INVENTORY</div>
+    <div class="tab on"><svg class="i" style="color:var(--ink)"><use href="#g-diamond"/></svg>CONTRACTS</div>
+    <div class="tab">TRADERS</div><div class="tab">WORKSHOP</div><div class="tab">PRESETS</div><div class="tab">FRAME</div>
+  </div>
+  <div class="right">
+    <div class="chip ink" style="border-color:var(--ink-4)">THE SMALL HOURS · OUT OF RAID</div>
+    <div class="chip y"><svg class="i" style="width:16px;height:16px"><use href="#g-mk"/></svg>14 820 MK</div>
+    <div class="btn s ink" style="margin-left:12px">CLOSE <span class="key">I</span></div>
+  </div>
+</div>
+
+<!-- left: the list -->
+<div class="card col3" style="left:28px;width:470px">
+  <div class="tabhead">CONTRACTS</div>
+  <div class="sub" style="margin-top:4px"><div class="h3">ACTIVE</div><div class="micro">4 of 5 slots · 2 pinned</div></div>
+  <div class="lc sel"><svg class="gl" viewBox="0 0 24 24" style="color:var(--slate)"><use href="#t-tang"/></svg>
+    <div><div class="tt">COLD HANDS</div><div class="mc"><span class="lbl">TANG</span><span class="chip" style="background:var(--sky-4)">RIMEWELL</span></div><div class="bar"><i style="width:50%"></i></div></div>
+    <div class="pinb on"><svg class="i" style="width:16px;height:16px"><use href="#g-pin"/></svg></div></div>
+  <div class="lc"><svg class="gl" viewBox="0 0 24 24" style="color:var(--sky-3)"><use href="#t-pell"/></svg>
+    <div><div class="tt">CORE PULL</div><div class="mc"><span class="lbl">PELL</span><span class="chip" style="background:var(--sky-4)">RIMEWELL</span></div><div class="bar"><i style="width:0%"></i></div></div>
+    <div class="pinb on"><svg class="i" style="width:16px;height:16px"><use href="#g-pin"/></svg></div></div>
+  <div class="lc"><svg class="gl" viewBox="0 0 24 24" style="color:var(--coral)"><use href="#t-hasp"/></svg>
+    <div><div class="tt">BELOW THE LINE</div><div class="mc"><span class="lbl">HASP</span><span class="chip" style="background:var(--sky-4)">RIMEWELL</span></div><div class="bar"><i style="width:0%"></i></div></div>
+    <div class="pinb"><svg class="i" style="width:16px;height:16px;color:var(--on-paper-low)"><use href="#g-pin"/></svg></div></div>
+  <div class="lc"><svg class="gl" viewBox="0 0 24 24" style="color:var(--crane)"><use href="#t-factor"/></svg>
+    <div><div class="tt">CASK COUNT</div><div class="mc"><span class="lbl">THE FACTOR</span><span class="chip" style="background:var(--sky-4)">HOLLOW SUN</span><span class="chip y">HAND IN READY</span></div><div class="bar"><i style="width:66%"></i></div></div>
+    <div class="pinb"><svg class="i" style="width:16px;height:16px;color:var(--on-paper-low)"><use href="#g-pin"/></svg></div><div class="dot"></div></div>
+  <div class="lc empty"><span class="lbl">EMPTY SLOT · TAKE ONE BELOW</span></div>
+
+  <div class="sub" style="margin-top:16px"><div class="h3">AVAILABLE</div><div class="micro">from your traders</div></div>
+  <div class="lc"><svg class="gl" viewBox="0 0 24 24" style="color:var(--sky-3)"><use href="#t-pell"/></svg>
+    <div><div class="tt">SHIP'S ERRAND</div><div class="mc"><span class="lbl">PELL · DAILY</span><span class="chip">ANY MAP</span><span class="chip" style="background:var(--paper-3)">3 COPPER SPOOL</span></div></div><div></div></div>
+  <div class="lc lock"><svg class="gl" viewBox="0 0 24 24" style="color:var(--crane)"><use href="#t-factor"/></svg>
+    <div><div class="tt" style="color:var(--on-paper-mid)">SALVAGE RIGHTS</div><div class="mc"><span class="chip" style="background:var(--sky-4)">HULLFALL</span><span class="micro">AFTER CASK COUNT</span></div></div>
+    <svg class="i" style="width:20px;height:20px;color:var(--on-paper-low)"><use href="#g-lock"/></svg></div>
+  <div class="lc lock"><svg class="gl" viewBox="0 0 24 24" style="color:var(--slate)"><use href="#t-tang"/></svg>
+    <div><div class="tt" style="color:var(--on-paper-mid)">DEAD TIMETABLE</div><div class="mc"><span class="chip" style="background:var(--sky-4)">PLUMB LINE</span><span class="micro">AFTER COLD HANDS · TANG III</span></div></div>
+    <svg class="i" style="width:20px;height:20px;color:var(--on-paper-low)"><use href="#g-lock"/></svg></div>
+
+  <div class="sub" style="margin-top:16px"><div class="h3">DONE · 6</div><svg class="i" style="width:18px;height:18px;color:var(--on-paper-mid);transform:rotate(90deg)"><use href="#g-chev"/></svg></div>
+  <div class="micro">FIRST LIGHT · STOCKING THE BAY · SHOP FLOOR · OPEN HOUSE · BLACK START · …</div>
+</div>
+
+<!-- middle: the contract -->
+<div class="card col3" style="left:522px;width:840px">
+  <div class="tabhead y">TANG · COLD HANDS</div>
+  <div class="row" style="gap:16px;margin-top:6px">
+    <div style="width:64px;height:64px;border:3px solid var(--ink);border-radius:8px;background:var(--ink-2);display:flex;align-items:center;justify-content:center;flex:none"><svg viewBox="0 0 24 24" style="width:46px;height:46px;color:var(--slate)"><use href="#t-tang"/></svg></div>
+    <div class="grow"><div class="h1" style="font-size:40px">COLD HANDS</div>
+      <div class="row" style="gap:8px;margin-top:6px"><div class="lbl">TANG · THE SPARK GAP · HOUSE FERRULE</div><div class="chip" style="background:var(--sky-4)">RIMEWELL</div><div class="chip ink">ANY ORDER</div></div></div>
+  </div>
+  <div class="brief" style="margin-top:16px">"Caretaker hounds on Calve wear a sensor I can use. Shoot the body, not the head. A cracked lens is scrap."</div>
+
+  <div class="sub" style="margin-top:16px"><div class="h3">OBJECTIVES</div><div class="micro">what you do counts even if you die after · what you carry counts on extract</div></div>
+  <div class="obj live">
+    <div class="box live"><svg class="i" style="width:16px;height:16px"><use href="#g-chev"/></svg></div>
+    <div><div class="t">Destroy 3 HOUNDs on the shelf</div>
+      <div class="w">On RIMEWELL's shelf, between the Cat Barn and the Power Plant. Plough dogs patrol the Traverse Road.</div>
+      <div class="mapchip"><svg class="i" style="width:14px;height:14px"><use href="#g-map"/></svg>RIMEWELL · THE SHELF · ZONE</div></div>
+    <div class="n">2 / 3</div>
+  </div>
+  <div class="obj" style="margin-top:6px">
+    <div class="box"></div>
+    <div><div class="t">Extract with a SENSOR HEAD</div>
+      <div class="w">Taken clean from a HOUND: its head comes off whole only if you don't shoot it. Any extract.</div>
+      <div class="mapchip"><svg class="i" style="width:14px;height:14px"><use href="#g-map"/></svg>RIMEWELL · ANY EXTRACT</div></div>
+    <div class="n">0 / 1</div>
+  </div>
+
+  <div class="sub" style="margin-top:14px"><div class="h3">ON THE MAP</div><div class="row" style="gap:8px"><div class="micro">your markers: EXACT</div><div class="btn s">OPEN MAP <span class="key">M</span></div></div></div>
+  <div class="thumb"><svg id="thumb" width="788" height="366" viewBox="110 180 800 372" preserveAspectRatio="xMidYMid slice"></svg></div>
+</div>
+
+<!-- right: needs and pays -->
+<div class="card col3" style="left:1386px;width:506px">
+  <div class="tabhead">NEEDS AND PAYS</div>
+  <div class="sub" style="margin-top:4px"><div class="h3">NEEDS</div><div class="micro">hover a tile for its uses</div></div>
+  <div class="needrow"><div class="g" id="n1" style="height:64px"></div>
+    <div><div class="d" style="font-size:19px">SENSOR HEAD</div><div class="micro">SALVAGE · FROM A HOUND, HEAD INTACT</div><div class="micro" style="color:#8A6200">FOUND NOT NEEDED · ANY WILL DO</div></div>
+    <div class="hv">0<small> / 1</small></div></div>
+  <div class="rule dash" style="margin:6px 0 12px"></div>
+  <div class="micro" style="margin-bottom:8px">IN THE STASH</div>
+  <div class="row" style="gap:10px"><div class="g" id="n2" style="height:64px"></div><div class="body" style="font-size:14px">One SENSOR HEAD in the stash, from a LOOKOUT. It counts only if you <b>extract with it</b>: take it into the raid, or bring a new one out.</div></div>
+
+  <div class="sub" style="margin-top:18px"><div class="h3">REWARDS</div><div class="micro">paid on the post-raid card</div></div>
+  <div class="rw"><svg class="i" style="width:34px;height:34px"><use href="#g-mk"/></svg><div class="lbl" style="color:var(--ink)">MARKS</div><div class="v">1 500 MK</div></div>
+  <div class="rw"><svg class="i" viewBox="0 0 24 24" style="width:34px;height:34px;color:var(--slate)"><use href="#t-tang"/></svg><div class="lbl" style="color:var(--ink)">STANDING</div><div class="row" style="gap:10px"><div class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><div class="v">+300</div></div></div>
+  <div class="rw" style="border-bottom:none"><svg class="i" style="width:34px;height:34px;color:var(--ink)"><use href="#g-lock"/></svg><div><div class="lbl" style="color:var(--ink)">OPENS</div><div class="body" style="font-size:14px">TANG's THERMAL OPTIC barter (TANG IV)</div></div><div></div></div>
+
+  <div class="row" style="gap:10px;margin-top:18px;flex-wrap:wrap">
+    <div class="btn primary"><svg class="i" style="width:18px;height:18px"><use href="#g-pin"/></svg>PINNED</div>
+    <div class="btn">TRACK ITEMS</div>
+    <div class="btn danger s" style="height:50px">ABANDON</div>
+  </div>
+  <div class="micro" style="margin-top:10px">ABANDON: −25 TANG STANDING · TAKE IT AGAIN AFTER THE RESTOCK</div>
+</div>
+
+<div class="foot">
+  <div class="h"><span class="key">LMB</span>OPEN</div><div class="h"><span class="key">P</span>PIN</div><div class="h"><span class="key">T</span>TRACK ITEMS</div><div class="h"><span class="key">M</span>MAP</div>
+  <div class="h" style="margin-left:auto;color:var(--on-ink-mid)">IN A RAID THIS TAB IS READ-ONLY · THIS MAP'S OBJECTIVES FIRST</div>
+</div>
+
+<script>
+let m = RW.base({ fs: 15 });
+m += RW.zone(RW.SHELF);
+m += RW.tag(480, 480, 'KILL ZONE · HOUNDS 2 / 3', { fs: 15 });
+for (const id of ['x1', 'x2', 'x3', 'x4', 'x5']) m += RW.extract(id, false);
+document.getElementById('thumb').innerHTML = m;
+grid('n1', 1, 1, [[0, 0, 1, 1, 'e-sensor', 'rare', '', '', { need: 'NEED 1' }]]);
+grid('n2', 1, 1, [[0, 0, 1, 1, 'e-sensor', 'rare', '', '', {}]]);
+</script>
+</div></body></html>

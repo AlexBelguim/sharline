@@ -20,6 +20,8 @@
             id: "ar7_mako",
             name: "AR-7 Mako",
             cls: assault_rifle,
+            // How far its shot is heard (m; bots' hearing).
+            noise_m: Some(120.0),
             ballistics: hitscan,
             // 4 torso hits through the default Mender Scout halo (60 shield + 120 HP) out to ~38 m, 3 on a bare
             // torso out to ~75 m (a hit does 40 or more). Gentle falloff (playtest round 4): full to 35 m, 42 at
@@ -89,6 +91,8 @@
             id: "vk50_warden",
             name: "VK-50 Warden",
             cls: bolt_sniper,
+            // How far its shot is heard (m; bots' hearing).
+            noise_m: Some(220.0),
             ballistics: hitscan,
             damage: 160.0,
             falloff: [(0.0, 160.0), (60.0, 160.0), (120.0, 150.0), (150.0, 140.0)],
@@ -158,6 +162,8 @@
             name: "SK-9 Skink",
             hidden: true,
             cls: smg,
+            // How far its shot is heard (m; bots' hearing).
+            noise_m: Some(90.0),
             ballistics: hitscan,
             // Gun tuning (playtest round 1): it must out-kill the harder Mako up close and fade fast past it.
             // 5 torso hits through a Mender Scout to 10 m (Mako: 4 at 720 rpm, so 0.20 s against 0.25 s), then
@@ -224,6 +230,8 @@
             name: "GL-6 Bullfrog",
             hidden: true,
             cls: launcher,
+            // How far its shot is heard (m; bots' hearing).
+            noise_m: Some(90.0),
             ballistics: grenade,
             damage: 0.0,
             falloff: [(0.0, 0.0)],
@@ -276,6 +284,8 @@
             id: "hx9_hornet",
             name: "HX-9 Hornet",
             cls: smg,
+            // How far its shot is heard (m; bots' hearing).
+            noise_m: Some(90.0),
             ballistics: hitscan,
             // It wins up close: 5 torso hits through a Mender Scout (0.20 s at 1200 rpm; the Mako 4 in 0.25 s), 4 on a
             // bare torso (0.15 s). Then a steep drop: 18 at 26 m, 12 from 40 m (the Mako's 46 holds to 35 m).
@@ -340,6 +350,8 @@
             id: "dm4_heron",
             name: "DM-4 Heron",
             cls: dmr,
+            // How far its shot is heard (m; bots' hearing).
+            noise_m: Some(140.0),
             ballistics: hitscan,
             // 62 to 35 m, 52 at 80 m, 46 from 120 m: two bare-torso hits (120 HP) to about 40 m, three past it; three
             // through a Mender Scout. Head x1.6: one hit kills a bare head at any range and through a T3 head arc,
@@ -405,6 +417,8 @@
             id: "bk12_bison",
             name: "BK-12 Bison",
             cls: shotgun,
+            // How far its shot is heard (m; bots' hearing).
+            noise_m: Some(100.0),
             ballistics: hitscan,
             // Per pellet: 25 to 8 m, 14 at 13 m, 8 at 18 m, 5 from 26 m. Point blank all eight land: 200, a kill
             // through a T2 halo. Aimed at a bare torso (tests/balance.rs): one shot kills every time to 6 m and about
@@ -473,6 +487,8 @@
             slot: sidearm,
             optional_parts: [optic],
             cls: hand_cannon,
+            // How far its shot is heard (m; bots' hearing).
+            noise_m: Some(90.0),
             ballistics: hitscan,
             damage: 78.0,
             falloff: [(0.0, 78.0), (20.0, 78.0), (40.0, 60.0), (60.0, 48.0)],
@@ -527,6 +543,8 @@
             slot: sidearm,
             optional_parts: [optic],
             cls: pistol,
+            // How far its shot is heard (m; bots' hearing).
+            noise_m: Some(70.0),
             ballistics: hitscan,
             damage: 28.0,
             falloff: [(0.0, 28.0), (15.0, 28.0), (30.0, 20.0), (45.0, 16.0)],
@@ -570,6 +588,140 @@
                 kick_yaw_deg: 0.25,
                 recover_frac: 0.75,
                 recover_s: 0.12,
+            ),
+        ),
+        // New guns (DIRECTION_LOG 52, design/systems/NEW_GUNS.md: roles, numbers, time to kill per halo tier).
+        //
+        // LF-3 Lanternfish: the colony's own beam rifle, a prototype that focuses its beam through a rime-glass lens
+        // (the glass halo cores grow from). A continuous beam: holding the trigger fires 20 pulses a second, each a
+        // hitscan hit; the beam builds heat (`heat`) and overheats after 1.4 s of beam, then vents 1.6 s. Its class
+        // (`energy`, ammo.ron) makes a halo arc take x2.6 to x3.2 a pulse while flesh takes x1: the halo barely slows
+        // it, and on a bare frame it is the slowest primary. Its "rounds" are the cell's charge (lantern_cell_std: 60
+        // pulses, 3 s of beam), read like any magazine: a mag check estimate, never a count.
+        (
+            id: "lf3_lanternfish",
+            name: "LF-3 Lanternfish",
+            cls: energy,
+            // How far its shot is heard (m; bots' hearing).
+            noise_m: Some(100.0),
+            ballistics: hitscan,
+            // 19 a pulse to 40 m, 16 at 80 m, 13 from 120 m. A bare torso: 7 pulses (0.30 s); through any torso arc
+            // T1-T4 (x2.6-x3.2 on the shield): 8 pulses (0.35 s). Light does not tumble: no head bonus (a beam is
+            // tracked, not tapped).
+            damage: 19.0,
+            falloff: [(0.0, 19.0), (40.0, 19.0), (80.0, 16.0), (120.0, 13.0)],
+            min_damage: 13.0,
+            max_range_m: 150.0,
+            zone_mult: (head: 1.0, torso: 1.0, arms: 0.8, legs: 0.85),
+            // 20 pulses a second (0.05 s: whole ticks at 60 and 120 Hz), the same aimed.
+            rpm: 1200.0,
+            ads_rpm_mult: 1.0,
+            fire_modes: [auto],
+            mag_default: "lantern_cell_std",
+            // A cell swap: pull the spent cell, seat the next, the lens spins up.
+            reload_tactical_s: 2.0,
+            reload_empty_s: 2.4,
+            reload_fast_drop_s: 1.6,
+            mag_check_s: 0.9,
+            equip_s: 0.8,
+            holster_s: 0.45,
+            ads_s: 0.2,
+            sprint_to_fire_s: 0.16,
+            move_mult_held: 0.96,
+            // A beam is steady: the Hornet's moving cones, and only a little bloom from the beam itself.
+            spread_deg: (
+                move_threshold_frac: 0.1,
+                crouch_mult: 0.85,
+                walk_hip: 1.0,
+                move_full_hip: 2.2,
+                sprint_hip: 2.6,
+                air: 3.6,
+                slide: 2.6,
+                zipline: 2.6,
+                jetpack: 2.6,
+                ads_move_mult: 0.05,
+                bloom_max_ads: 0.03,
+                bloom_per_shot_hip: 0.03,
+                bloom_max_hip: 0.9,
+                bloom_decay_delay_s: 0.15,
+                bloom_decay_deg_per_s: 3.0,
+            ),
+            recoil: (
+                pattern: "lanternfish_recoil_pattern",
+                ads_mult: 0.7,
+                hip_mult: 1.0,
+                crouch_mult: 0.9,
+                // Rewinds after the pulse interval (0.05 s), back at pulse 1 after 0.3 s.
+                reset_after_s: 0.3,
+                recover_frac: 0.5,
+                recover_delay_s: 0.15,
+                recover_deg_per_s: 12.0,
+                // A small shimmer per pulse (the smallest punch any pattern gun has), back before the next.
+                view_punch_visual_deg: 0.3,
+                view_punch_return_s: 0.04,
+            ),
+            // 28 pulses (1.4 s of beam) overheat it; then a 1.6 s vent with no fire. Off the trigger for 0.25 s it
+            // cools: a full gun in 1.25 s.
+            heat: Some((shots_to_overheat: 28, cool_delay_s: 0.25, cool_per_s: 0.8, vent_s: 1.6)),
+        ),
+        // WR-8 Walrus: a heavy pump next to the BK-12 Bison, slower and harder-hitting. Seven heavy pellets (12-gauge
+        // magnum, the Bison's loose shells) in a tight 1.6 deg cone, a long 1.6 s pump, a five-shell tube loaded shell by
+        // shell. Point blank all seven land: 224, a kill through any torso arc (T4: 220); the tight cone keeps most
+        // pellets on a torso to about 12 m, where the Bison's spread has thinned out.
+        (
+            id: "wr8_walrus",
+            name: "WR-8 Walrus",
+            cls: shotgun,
+            // How far its shot is heard (m; bots' hearing).
+            noise_m: Some(100.0),
+            ballistics: hitscan,
+            // Per pellet: 32 to 12 m, 22 at 18 m, 13 at 26 m, 8 from 35 m.
+            damage: 32.0,
+            falloff: [(0.0, 32.0), (12.0, 32.0), (18.0, 22.0), (26.0, 13.0), (35.0, 8.0)],
+            min_damage: 8.0,
+            max_range_m: 100.0,
+            zone_mult: (head: 1.25, torso: 1.0, arms: 0.8, legs: 0.85),
+            // The pump sets the pace: a shot every 1.6 s (`bolt_cycle_s`); rpm is only its label.
+            rpm: 37.5,
+            ads_rpm_mult: 1.0,
+            bolt_cycle_s: Some(1.6),
+            fire_modes: [pump],
+            mag_default: "walrus_tube_5",
+            // A full tube from empty (the gate, then five shells: `tube` below); shown on the Loadout screen.
+            reload_tactical_s: 3.15,
+            reload_empty_s: 3.15,
+            reload_fast_drop_s: 3.15,
+            mag_check_s: 1.0,
+            equip_s: 0.85,
+            holster_s: 0.5,
+            ads_s: 0.2,
+            sprint_to_fire_s: 0.15,
+            move_mult_held: 0.96,
+            // The Bison's cones on the move (the pellets' cone comes on top). One shot per pump: no bloom.
+            spread_deg: (
+                move_threshold_frac: 0.1,
+                crouch_mult: 0.85,
+                walk_hip: 1.0,
+                move_full_hip: 2.0,
+                sprint_hip: 2.5,
+                air: 3.0,
+                slide: 2.5,
+                zipline: 2.5,
+                jetpack: 2.5,
+                ads_move_mult: 0.3,
+            ),
+            // Seven pellets in a 1.6 deg cone (half-angle): 0.34 m across at 12 m.
+            pellets: Some((count: 7, cone_deg: 1.6)),
+            // The pump is worked 0.4 s after the shot.
+            pump: Some((delay_s: 0.4)),
+            // The gate opens (0.4 s), then a fat shell every 0.55 s.
+            tube: Some((open_s: 0.4, shell_s: 0.55)),
+            // One huge kick per shot, the same every time: 6 deg up and 0.5 deg right, most of it back in 0.6 s.
+            recoil: (
+                kick_pitch_deg: 6.0,
+                kick_yaw_deg: 0.5,
+                recover_frac: 0.75,
+                recover_s: 0.6,
             ),
         ),
     ],

@@ -2,8 +2,14 @@
 //! Coordinates in saved documents are design world metres; collision adapters use
 //! Bevy `(x,z,-y)` relative to the document origin. No client UI or handshake is wired here.
 
+pub mod blockout;
+pub mod check;
 pub mod collision;
+pub mod data;
 pub mod foliage;
+pub mod layer;
+pub use blockout::{BlockoutPiece, BlockoutShape};
+pub use data::{BuilderData, FrameRules};
 pub use foliage::{FoliageKind, FoliageVolume};
 
 use serde::{Deserialize, Serialize};
@@ -218,6 +224,59 @@ pub struct LootSpot {
     pub mode: String,
     #[serde(default)]
     pub locked: bool,
+    /// The way a container's front faces, degrees (0 east, 90 north, counter-clockwise from above); none: from its id,
+    /// as before (design/systems/LOOT_SPAWNS.md, like every field below).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yaw_deg: Option<f64>,
+    /// What stands here, picked by weight each match: containers (by CONTAINERS id) or box types, `"none"` for nothing.
+    /// Empty: `loot_table`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub choices: BTreeMap<String, f64>,
+    /// A `loot_groups` id: the group decides whether the spot is there (its `spawn_chance` then weights the pick).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
+    /// The chance each compartment of its container is empty this match (none: `loot_boxes.ron`'s default).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub part_empty_chance: Option<f64>,
+    /// Loose loot: how many items lie here, (min, max) inclusive (none: the box type's own pulls).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count: Option<(u32, u32)>,
+    /// Loose loot: how far round the point the items lie, metres (none: 0.5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spread_m: Option<f64>,
+}
+
+impl LootSpot {
+    /// A spot of `loot_table` at `position` with every other field at its default.
+    pub fn new(id: impl Into<String>, position: [f64; 3], loot_table: impl Into<String>) -> Self {
+        LootSpot {
+            id: id.into(),
+            position,
+            loot_table: loot_table.into(),
+            tier: None,
+            spawn_chance: 1.0,
+            max_count: 1,
+            container_id: None,
+            mode: all_mode(),
+            locked: false,
+            yaw_deg: None,
+            choices: BTreeMap::new(),
+            group: None,
+            part_empty_chance: None,
+            count: None,
+            spread_m: None,
+        }
+    }
+}
+
+/// A group of loot spots (`loot_groups`): each match it picks a count from `min..=max` (capped at its members in play)
+/// and that many of its spots, weighted by their `spawn_chance`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LootGroup {
+    pub id: String,
+    pub min: u32,
+    pub max: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -257,12 +316,18 @@ pub struct Placements {
     pub extracts: Vec<ExtractMarker>,
     #[serde(default)]
     pub loot_spots: Vec<LootSpot>,
+    /// Groups of loot spots ([`LootGroup`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub loot_groups: Vec<LootGroup>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub foliage_volumes: Vec<FoliageVolume>,
     /// Decals and ground paint (the builder's DECALS and GROUND tabs): textures projected onto the surface they
     /// lie on (`game/assets/decals/decals.ron`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub decals: Vec<DecalInstance>,
+    /// Blockout pieces (DIRECTION_LOG 55, [`BlockoutPiece`]): painted boxes, ramps, stairs, walls, cylinders, wedges.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub blockouts: Vec<BlockoutPiece>,
     /// Explicit editor migration: this foliage layer replaces authored fixed
     /// foliage collision/preview volumes, while preserving all other kit data.
     #[serde(default, skip_serializing_if = "is_false")]
@@ -286,8 +351,10 @@ impl Placements {
             spawns: vec![],
             extracts: vec![],
             loot_spots: vec![],
+            loot_groups: vec![],
             foliage_volumes: vec![],
             decals: vec![],
+            blockouts: vec![],
             replaced_fixed_foliage: false,
             suggested_spawn_regions: vec![],
             proposal_resolutions: BTreeMap::new(),
@@ -361,6 +428,7 @@ impl Placements {
                     if !p.spawn_chance.is_finite() || !(0.0..=1.).contains(&p.spawn_chance) || p.max_count == 0 {
                         return Err(BuildError::Invalid(format!("Loot {} has invalid chance/count", p.id)));
                     }
+                    self.validate_loot_extras(p)?;
                     if let Some(id) = &p.container_id
                         && !self.instances.iter().any(|x| &x.id == id && x.lootable)
                     {
@@ -372,7 +440,40 @@ impl Placements {
                 }
                 EditableItem::Foliage(p) => p.validate()?,
                 EditableItem::Decal(p) => p.validate()?,
+                EditableItem::Blockout(p) => p.validate()?,
             }
+        }
+        let mut groups = BTreeSet::new();
+        for g in &self.loot_groups {
+            if g.id.is_empty() || !groups.insert(g.id.as_str()) || g.min > g.max || g.max == 0 {
+                return Err(BuildError::Invalid(format!("Loot group {} needs a unique id and 1 <= max, min <= max", g.id)));
+            }
+        }
+        Ok(())
+    }
+    /// The loot spot fields of DIRECTION_LOG 53: odds in 0..1, weights finite and not negative, a count range, a group
+    /// that exists.
+    fn validate_loot_extras(&self, p: &LootSpot) -> Result<(), BuildError> {
+        let bad = |what: &str| Err(BuildError::Invalid(format!("Loot {} has an invalid {what}", p.id)));
+        if p.yaw_deg.is_some_and(|y| !y.is_finite()) {
+            return bad("yaw_deg");
+        }
+        if p.choices.iter().any(|(k, w)| k.is_empty() || !w.is_finite() || *w < 0.0) {
+            return bad("choices weight");
+        }
+        if p.part_empty_chance.is_some_and(|c| !c.is_finite() || !(0.0..=1.0).contains(&c)) {
+            return bad("part_empty_chance");
+        }
+        if p.count.is_some_and(|(a, b)| a > b || b == 0) {
+            return bad("count (min, max)");
+        }
+        if p.spread_m.is_some_and(|r| !r.is_finite() || r < 0.0) {
+            return bad("spread_m");
+        }
+        if let Some(g) = &p.group
+            && !self.loot_groups.iter().any(|x| &x.id == g)
+        {
+            return bad(&format!("group {g} (no such loot_groups entry)"));
         }
         Ok(())
     }
@@ -387,6 +488,7 @@ impl Placements {
             .chain(self.loot_spots.iter().cloned().map(EditableItem::Loot))
             .chain(self.foliage_volumes.iter().cloned().map(EditableItem::Foliage))
             .chain(self.decals.iter().cloned().map(EditableItem::Decal))
+            .chain(self.blockouts.iter().cloned().map(EditableItem::Blockout))
             .collect()
     }
     pub fn item(&self, id: &str) -> Option<EditableItem> {
@@ -400,6 +502,7 @@ impl Placements {
         self.loot_spots.retain(|p| p.id != id);
         self.foliage_volumes.retain(|p| p.id != id);
         self.decals.retain(|p| p.id != id);
+        self.blockouts.retain(|p| p.id != id);
     }
     fn insert(&mut self, item: EditableItem) {
         match item {
@@ -410,6 +513,7 @@ impl Placements {
             EditableItem::Loot(p) => self.loot_spots.push(p),
             EditableItem::Foliage(p) => self.foliage_volumes.push(p),
             EditableItem::Decal(p) => self.decals.push(p),
+            EditableItem::Blockout(p) => self.blockouts.push(p),
         }
     }
     fn replace(&mut self, item: EditableItem) {
@@ -423,6 +527,7 @@ impl Placements {
             EditableItem::Loot(p) => replace_record(&mut self.loot_spots, &id, p, |p| &p.id),
             EditableItem::Foliage(p) => replace_record(&mut self.foliage_volumes, &id, p, |p| &p.id),
             EditableItem::Decal(p) => replace_record(&mut self.decals, &id, p, |p| &p.id),
+            EditableItem::Blockout(p) => replace_record(&mut self.blockouts, &id, p, |p| &p.id),
         }
     }
 }
@@ -457,6 +562,7 @@ pub enum EditableItem {
     Loot(LootSpot),
     Foliage(FoliageVolume),
     Decal(DecalInstance),
+    Blockout(BlockoutPiece),
 }
 impl EditableItem {
     pub fn id(&self) -> &str {
@@ -468,6 +574,7 @@ impl EditableItem {
             Self::Loot(p) => &p.id,
             Self::Foliage(p) => &p.id,
             Self::Decal(p) => &p.id,
+            Self::Blockout(p) => &p.id,
         }
     }
     pub fn locked(&self) -> bool {
@@ -479,6 +586,7 @@ impl EditableItem {
             Self::Loot(p) => p.locked,
             Self::Foliage(p) => p.locked,
             Self::Decal(p) => p.locked,
+            Self::Blockout(p) => p.locked,
         }
     }
     pub fn position(&self) -> [f64; 3] {
@@ -490,6 +598,7 @@ impl EditableItem {
             Self::Loot(p) => p.position,
             Self::Foliage(p) => p.position,
             Self::Decal(p) => p.position,
+            Self::Blockout(p) => p.position,
         }
     }
     fn set_id(&mut self, id: String) {
@@ -501,6 +610,7 @@ impl EditableItem {
             Self::Loot(p) => p.id = id,
             Self::Foliage(p) => p.id = id,
             Self::Decal(p) => p.id = id,
+            Self::Blockout(p) => p.id = id,
         }
     }
     fn set_locked(&mut self, locked: bool) {
@@ -512,6 +622,7 @@ impl EditableItem {
             Self::Loot(p) => p.locked = locked,
             Self::Foliage(p) => p.locked = locked,
             Self::Decal(p) => p.locked = locked,
+            Self::Blockout(p) => p.locked = locked,
         }
     }
     fn move_to(&mut self, position: [f64; 3]) {
@@ -529,6 +640,7 @@ impl EditableItem {
             Self::Loot(p) => p.position = position,
             Self::Foliage(p) => p.position = position,
             Self::Decal(p) => p.position = position,
+            Self::Blockout(p) => p.position = position,
         }
     }
 }
@@ -615,6 +727,14 @@ pub enum EditCommand {
         new_id: String,
         offset: [f64; 3],
     },
+    /// Put `item` in place of the item of its id (a loot spot's chances, its choices): every field at once.
+    Replace(EditableItem),
+    /// Add a loot group, or change the one of its id.
+    SetLootGroup(LootGroup),
+    /// Remove a loot group; its spots leave it.
+    RemoveLootGroup {
+        id: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -683,6 +803,14 @@ impl EditSession {
         self.commit(next);
         Ok(())
     }
+    /// Drop the proposal (its file went away); an undoable step like setting it.
+    pub fn clear_proposal(&mut self) {
+        if self.state.proposal.is_some() {
+            let mut next = self.state.clone();
+            next.proposal = None;
+            self.commit(next);
+        }
+    }
     pub fn proposals(&self) -> Result<Vec<ProposalChange>, BuildError> {
         if let Some(p) = &self.state.proposal { compare_proposal(&self.state.document, p) } else { Ok(vec![]) }
     }
@@ -747,12 +875,40 @@ impl EditSession {
     }
 }
 fn apply_command(doc: &mut Placements, command: &EditCommand) -> Result<(), BuildError> {
-    if let EditCommand::Add(p) = command {
-        if doc.item(p.id()).is_some() {
-            return Err(BuildError::Invalid(format!("Duplicate id {}", p.id())));
+    match command {
+        EditCommand::Add(p) => {
+            if doc.item(p.id()).is_some() {
+                return Err(BuildError::Invalid(format!("Duplicate id {}", p.id())));
+            }
+            doc.insert(p.clone());
+            return Ok(());
         }
-        doc.insert(p.clone());
-        return Ok(());
+        EditCommand::Replace(p) => {
+            let old = doc.item(p.id()).ok_or_else(|| BuildError::Missing(p.id().into()))?;
+            if old.locked() {
+                return Err(BuildError::Locked(p.id().into()));
+            }
+            if std::mem::discriminant(&old) != std::mem::discriminant(p) {
+                return Err(BuildError::Invalid(format!("{} cannot change its kind", p.id())));
+            }
+            doc.replace(p.clone());
+            return Ok(());
+        }
+        EditCommand::SetLootGroup(g) => {
+            replace_record(&mut doc.loot_groups, &g.id.clone(), g.clone(), |g| &g.id);
+            return Ok(());
+        }
+        EditCommand::RemoveLootGroup { id } => {
+            if !doc.loot_groups.iter().any(|g| &g.id == id) {
+                return Err(BuildError::Missing(id.clone()));
+            }
+            doc.loot_groups.retain(|g| &g.id != id);
+            for s in doc.loot_spots.iter_mut().filter(|s| s.group.as_ref() == Some(id)) {
+                s.group = None;
+            }
+            return Ok(());
+        }
+        _ => {}
     }
     let id = match command {
         EditCommand::Delete { id }
@@ -763,7 +919,10 @@ fn apply_command(doc: &mut Placements, command: &EditCommand) -> Result<(), Buil
         | EditCommand::SetLocked { id, .. }
         | EditCommand::SetLootable { id, .. }
         | EditCommand::Duplicate { id, .. } => id,
-        EditCommand::Add(_) => unreachable!(),
+        EditCommand::Add(_)
+        | EditCommand::Replace(_)
+        | EditCommand::SetLootGroup(_)
+        | EditCommand::RemoveLootGroup { .. } => unreachable!(),
     };
     let mut item = doc.item(id).ok_or_else(|| BuildError::Missing(id.clone()))?;
     if item.locked() && !matches!(command, EditCommand::SetLocked { .. }) {
@@ -783,6 +942,11 @@ fn apply_command(doc: &mut Placements, command: &EditCommand) -> Result<(), Buil
             EditableItem::Spawn(p) => p.yaw_deg = *yaw_deg,
             EditableItem::Extract(p) => p.yaw_deg = *yaw_deg,
             EditableItem::Decal(p) => p.yaw_deg = *yaw_deg,
+            EditableItem::Blockout(p) => {
+                p.yaw_deg = *yaw_deg;
+                p.tilt_deg = *tilt_deg;
+            }
+            EditableItem::Loot(p) => p.yaw_deg = Some(*yaw_deg),
             EditableItem::Foliage(p) => {
                 if tilt_deg.is_some() {
                     return Err(BuildError::Invalid("Foliage volumes stay upright; rotate yaw only".into()));
@@ -792,7 +956,7 @@ fn apply_command(doc: &mut Placements, command: &EditCommand) -> Result<(), Buil
             _ => return Err(BuildError::Invalid("This marker has no rotation".into())),
         },
         EditCommand::Scale { scale, .. } => {
-            if matches!(&item, EditableItem::Foliage(_) | EditableItem::Decal(_)) {
+            if matches!(&item, EditableItem::Foliage(_) | EditableItem::Decal(_) | EditableItem::Blockout(_)) {
                 if !scale.is_finite() || *scale <= 0.0 {
                     return Err(BuildError::Invalid("Foliage scale factor must be positive and finite".into()));
                 }
@@ -819,11 +983,14 @@ fn apply_command(doc: &mut Placements, command: &EditCommand) -> Result<(), Buil
                 }
                 EditableItem::Foliage(p) => p.dimensions_m = p.dimensions_m.map(|v| v * scale),
                 EditableItem::Decal(p) => p.size_m = p.size_m.map(|v| v * scale),
+                EditableItem::Blockout(p) => p.dimensions_m = p.dimensions_m.map(|v| v * scale),
                 _ => return Err(BuildError::Invalid("This marker has no scale".into())),
             }
         }
         EditCommand::Resize { dimensions_m, .. } => {
             if let EditableItem::Foliage(p) = &mut item {
+                p.dimensions_m = *dimensions_m;
+            } else if let EditableItem::Blockout(p) = &mut item {
                 p.dimensions_m = *dimensions_m;
             } else if let EditableItem::Decal(p) = &mut item {
                 // A decal's width and length (the third value is unused).
@@ -850,7 +1017,10 @@ fn apply_command(doc: &mut Placements, command: &EditCommand) -> Result<(), Buil
             doc.insert(item);
             return Ok(());
         }
-        EditCommand::Add(_) => unreachable!(),
+        EditCommand::Add(_)
+        | EditCommand::Replace(_)
+        | EditCommand::SetLootGroup(_)
+        | EditCommand::RemoveLootGroup { .. } => unreachable!(),
     }
     doc.replace(item);
     Ok(())

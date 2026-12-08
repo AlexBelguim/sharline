@@ -1,0 +1,119 @@
+// SKETCH for game/assets/data/economy/workshop.ron (design/systems/ECONOMY.md 5). Not loaded by the game.
+// Every number is a PLACEHOLDER. Times are ship time (the PC clock), in minutes. One craft runs per module, queue of 3.
+// An input names an item (`item`) or a tag (`any`); `n` is the count. Outputs use the inventory's ItemDef names.
+// `learn`: Level (the module's level teaches it), Standing(trader, level), Schematic(spot) (a SCHEMATIC found in a raid,
+// READ in the stash), Contract(id) (a contract's reward).
+(
+    queue: 3,
+    modules: {
+        "repair_bay": (name: "REPAIR BAY", glyph: "g-cross", levels: [
+            (level: 1, start: true),
+            (level: 2, cost: [(item: "hull_putty", n: 2), (item: "control_board", n: 1)], marks: 1200, build_min: 30),
+            (level: 3, cost: [(item: "hound_battery", n: 1), (item: "coolant_cell", n: 2)], marks: 4000, build_min: 120),
+        ]),
+        "bench": (name: "BENCH", glyph: "g-wrench", levels: [
+            (level: 1, by_contract: "pell_stocking"),
+            (level: 2, cost: [(item: "fastener_tin", n: 6), (item: "control_board", n: 2)], marks: 1500, build_min: 45),
+            (level: 3, cost: [(item: "hound_servo", n: 2), (item: "lens_blank", n: 1), (item: "print_head", n: 1)], marks: 5000, build_min: 180),
+        ]),
+        "press": (name: "PRESS", glyph: "g-press", levels: [
+            (level: 1, cost: [(item: "scrap_plate", n: 4), (item: "fastener_tin", n: 2)], marks: 600, build_min: 20),
+            (level: 2, cost: [(item: "skitter_legs", n: 4), (item: "propellant_tub", n: 2)], marks: 2500, build_min: 60),
+            (level: 3, cost: [(item: "penetrator_rods", n: 2), (item: "picket_barrel", n: 1)], marks: 6000, build_min: 180),
+        ]),
+        "grow_tank": (name: "GROW TANK", glyph: "g-crystal", levels: [
+            (level: 1, needs_schematic: "grow_tank_schematic",   // contract 8's reward
+             cost: [(item: "coolant_cell", n: 2), (item: "rime_shard", n: 2)], marks: 2000, build_min: 60),
+            (level: 2, cost: [(item: "coil_fragment", n: 1), (item: "copper_spool", n: 4)], marks: 6000, build_min: 240),
+            (level: 3, cost: [(item: "coil_fragment", n: 1), (item: "link_capacitor", n: 1), (item: "sensor_head", n: 2)], marks: 12000, build_min: 480),
+        ]),
+        "fabricator": (name: "FABRICATOR", glyph: "g-print", levels: [
+            (level: 1, cost: [(item: "print_head", n: 1), (item: "polymer_pellets", n: 10)], marks: 1500, build_min: 45),
+            (level: 2, cost: [(item: "control_board", n: 2), (item: "battery_pack", n: 2)], marks: 4000, build_min: 120),
+            (level: 3, cost: [(item: "print_head", n: 1), (item: "hound_servo", n: 2)], marks: 9000, build_min: 240),
+        ]),
+        "racks": (name: "RACKS", glyph: "g-box", levels: [
+            (level: 1, cost: [(item: "fastener_tin", n: 10), (item: "scrap_plate", n: 10)], marks: 1000, build_min: 30, stash_rows: 10),
+            (level: 2, cost: [(item: "hound_servo", n: 4)], marks: 3000, build_min: 90, stash_rows: 10),
+        ]),
+        "uplink": (name: "UPLINK", glyph: "g-beam", levels: [
+            (level: 1, cost: [(item: "copper_spool", n: 3), (item: "control_board", n: 2)], marks: 2000, build_min: 60, contract_slots: 6),
+            (level: 2, cost: [(item: "coil_fragment", n: 1), (item: "gold_contacts", n: 2)], marks: 7000, build_min: 240, contract_slots: 7, errands: 2),
+        ]),
+        // The frame constructor (LORE.md): free-run salvage, later. Shown as LATER on the screen.
+        "constructor": (name: "FRAME CONSTRUCTOR", glyph: "g-frame", levels: [], later: true),
+    },
+    recipes: [
+        // ---- REPAIR BAY
+        (id: "sealant_x4", module: "repair_bay", level: 1, in: [(item: "hull_putty", n: 1)], out: Heal("gauze"), count: 4, min: 10),
+        (id: "repair_patch_x2", module: "repair_bay", level: 1, in: [(item: "hull_putty", n: 1), (item: "fastener_tin", n: 1)],
+         out: Heal("field_dressing"), count: 2, min: 20),
+        (id: "shield_patch_x2", module: "repair_bay", level: 2, in: [(item: "rime_shard", n: 1), (item: "copper_spool", n: 1)],
+         out: Heal("arc_patch"), count: 2, min: 40),
+        (id: "repair_kit", module: "repair_bay", level: 2,
+         in: [(heal: "field_dressing", n: 2), (item: "control_board", n: 1), (item: "solder_reel", n: 1)], out: Heal("trauma_kit"), min: 60),
+        (id: "shield_cell", module: "repair_bay", level: 3, in: [(item: "hound_battery", n: 1), (item: "link_capacitor", n: 1)],
+         out: Heal("halo_cell"), min: 120),
+        // ---- BENCH
+        (id: "bench_mag30", module: "bench", level: 1, in: [(item: "spring_set", n: 2), (item: "polymer_pellets", n: 2)], out: Mag("mag_30"), min: 20),
+        (id: "bench_wren_mag", module: "bench", level: 1, in: [(item: "spring_set", n: 1), (item: "polymer_pellets", n: 1)], out: Mag("wren_mag_20"), min: 10),
+        (id: "bench_grip_t1", module: "bench", level: 1, in: [(item: "polymer_pellets", n: 2), (item: "fastener_tin", n: 1)], out: Part("grip_t1"), min: 15),
+        (id: "bench_comp556", module: "bench", level: 2, in: [(item: "scrap_plate", n: 3), (item: "fastener_tin", n: 1)], out: Part("comp_556_t1"), min: 30),
+        (id: "bench_flashlight", module: "bench", level: 2, in: [(item: "lookout_lamp", n: 1), (item: "battery_pack", n: 1)], out: Part("flashlight"), min: 25),
+        (id: "bench_laser", module: "bench", level: 2, in: [(item: "lens_blank", n: 1), (item: "battery_pack", n: 1)], out: Part("laser"), min: 40),
+        (id: "bench_holo", module: "bench", level: 3, in: [(item: "lens_blank", n: 1), (any: electrical, n: 1)], out: Part("optic_holo"), min: 90),
+        (id: "bench_supp556", module: "bench", level: 3, learn: Standing("tang", 3),
+         in: [(item: "picket_barrel", n: 1), (item: "fastener_tin", n: 2), (item: "hull_putty", n: 1)], out: Part("supp_556"), min: 120),
+        // ---- PRESS
+        (id: "press_556_std", module: "press", level: 1, in: [(item: "propellant_tub", n: 1), (item: "scrap_plate", n: 4)],
+         out: Rounds(assault_rifle, Standard, 1), count: 60, min: 20),
+        (id: "press_9mm_std", module: "press", level: 1, in: [(item: "propellant_tub", n: 1), (item: "scrap_plate", n: 2)],
+         out: Rounds(pistol, Standard, 1), count: 50, min: 15),
+        (id: "press_556_ap1", module: "press", level: 2, in: [(item: "propellant_tub", n: 1), (item: "skitter_legs", n: 2)],
+         out: Rounds(assault_rifle, ArmorPiercing, 1), count: 40, min: 40),
+        (id: "press_556_ap2", module: "press", level: 3, in: [(item: "propellant_tub", n: 1), (item: "penetrator_rods", n: 1)],
+         out: Rounds(assault_rifle, ArmorPiercing, 2), count: 40, min: 60),
+        (id: "press_556_ap3", module: "press", level: 3, learn: Schematic("pl_pod_works_office"),
+         in: [(item: "propellant_tub", n: 2), (item: "penetrator_rods", n: 2), (item: "rime_shard", n: 1)],
+         out: Rounds(assault_rifle, ArmorPiercing, 3), count: 30, min: 120),
+        (id: "press_lure_flare", module: "press", level: 1, in: [(item: "propellant_tub", n: 1), (item: "scrap_plate", n: 2)],
+         out: Lure("marine_signal_flare"), min: 15),                                   // boss lure, ECONOMY.md 2.7
+        // ---- GROW TANK
+        (id: "grow_core", module: "grow_tank", level: 1, in: [(item: "rime_shard", n: 3)], out: Core, count: 1, min: 180),
+        (id: "grow_relay_fuse", module: "grow_tank", level: 1,
+         in: [(item: "copper_spool", n: 1), (item: "rime_shard", n: 1), (item: "fastener_tin", n: 1)], out: Key("relay_fuse"), min: 45),
+        (id: "grow_core_x2", module: "grow_tank", level: 2, in: [(item: "rime_shard", n: 4), (item: "coolant_cell", n: 1)], out: Core, count: 2, min: 180),
+        (id: "grow_receiver_coil", module: "grow_tank", level: 3, in: [(item: "coil_fragment", n: 2), (item: "rime_shard", n: 4)],
+         out: Key("receiver_coil"), min: 360),
+        // ---- FABRICATOR
+        (id: "fab_smoke_x2", module: "fabricator", level: 1, in: [(item: "polymer_pellets", n: 2), (item: "propellant_tub", n: 1)],
+         out: Throw(Smoke), count: 2, min: 20),
+        (id: "fab_frag_x2", module: "fabricator", level: 2,
+         in: [(item: "propellant_tub", n: 1), (item: "scrap_plate", n: 3), (item: "fastener_tin", n: 1)], out: Throw(Grenade), count: 2, min: 30),
+        (id: "fab_emp", module: "fabricator", level: 2, in: [(item: "skitter_spark", n: 2), (item: "battery_pack", n: 1)], out: Throw(Emp), min: 45),
+        (id: "fab_fuel_cell", module: "fabricator", level: 2, in: [(item: "battery_pack", n: 1), (item: "coolant_cell", n: 1)], out: Key("fuel_cell"), min: 60),
+        (id: "fab_line_cell", module: "fabricator", level: 2, in: [(item: "hound_battery", n: 1), (item: "copper_spool", n: 1)], out: Key("line_cell"), min: 60),
+        (id: "fab_patrol_rig", module: "fabricator", level: 3,
+         in: [(item: "polymer_pellets", n: 8), (item: "fastener_tin", n: 2), (item: "hound_servo", n: 1)], out: Rig("rig_patrol"), min: 120),
+        (id: "fab_field_pack", module: "fabricator", level: 3, learn: Schematic("ex_wtp_server_room"),
+         in: [(item: "polymer_pellets", n: 10), (item: "hound_servo", n: 1), (item: "fastener_tin", n: 3)], out: Bag("bag_field"), min: 180),
+        // boss lures (ECONOMY.md 2.7, DIRECTION_LOG 58): cheap inputs, short crafts
+        (id: "fab_lure_kelvin", module: "fabricator", level: 1, in: [(item: "control_board", n: 1), (item: "polymer_pellets", n: 2)],
+         out: Lure("drill_work_order"), min: 20),
+        (id: "fab_lure_dispatcher", module: "fabricator", level: 1, in: [(item: "cargo_manifest", n: 1), (item: "solder_reel", n: 1)],
+         out: Lure("special_timetable"), min: 20),
+        (id: "fab_lure_castaway", module: "fabricator", level: 1, in: [(item: "battery_pack", n: 1), (item: "copper_spool", n: 1)],
+         out: Lure("house_distress_beacon"), min: 30),
+        (id: "fab_lure_bailiff", module: "fabricator", level: 1, in: [(item: "data_drive", n: 1), (item: "pocket_slate", n: 1)],
+         out: Lure("curfew_writ"), min: 30),
+        // A door key (loot.ron keys; never a map or boss key) is copied: the key comes back with a PRINTED KEY (3 uses).
+        (id: "fab_key_copy", module: "fabricator", level: 3, in: [(door_key: true, n: 1, returned: true), (item: "polymer_pellets", n: 2)],
+         out: PrintedKey(uses: 3), min: 30),
+    ],
+    // Where SCHEMATICS lie (one fixed loot spot each, every raid, `always` in the map's loot.ron).
+    schematics: {
+        "grow_tank_schematic": Contract("pell_core_pull"),
+        "pl_pod_works_office": Spot(map: "plumb_line", place: "pod_works", spot: "pl_pod_office_desk"),
+        "ex_wtp_server_room": Spot(map: "extraction", place: "wtp_server_room", spot: "ex_wtp_server_rack"),
+    },
+)

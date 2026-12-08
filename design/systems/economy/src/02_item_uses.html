@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>02 Item uses: the tooltip, NEED flags, FOUND</title>
+<link rel="stylesheet" href="../../../ui/ink_cel/src/ink.css">
+<link rel="stylesheet" href="eco.css">
+<style>
+.fl{display:grid;grid-template-columns:22px 1fr auto;column-gap:10px;align-items:center;height:38px;padding:0 10px;border-radius:5px;margin-bottom:4px;border:2px solid transparent}
+.fl .sw{width:18px;height:18px;border:2px solid var(--ink);border-radius:3px}
+.fl .t{font-family:var(--fd);font-weight:700;font-size:18px;letter-spacing:.08em}
+.fl .c{font-family:var(--fd);font-weight:700;font-size:16px;color:var(--on-paper-mid)}
+.fl.on{background:var(--ink);color:var(--paper);border-color:var(--ink)} .fl.on .c{color:var(--crane)}
+.tip.big{width:520px;padding:14px 18px 14px;z-index:5}
+.tip .blk{margin-top:10px}
+.tip .bh{display:flex;align-items:center;gap:8px;font-family:var(--fd);font-weight:700;font-size:14px;letter-spacing:.16em;color:var(--on-paper-mid);margin-bottom:4px}
+.tip .bh::after{content:'';flex:1;height:2px;background:repeating-linear-gradient(90deg,var(--paper-3) 0 6px,transparent 6px 10px)}
+.ul{display:grid;grid-template-columns:22px 1fr auto;column-gap:8px;align-items:center;padding:3px 0;font-size:14.5px;line-height:1.3}
+.ul svg{width:20px;height:20px}
+.ul b{font-family:var(--fd);font-weight:700;letter-spacing:.06em;font-size:15.5px}
+.ul .r{font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.04em}
+.ul.dim{opacity:.5}
+.needed{margin:10px -18px 0;padding:8px 18px;background:var(--crane);border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);display:flex;align-items:center;justify-content:space-between}
+.searchbar{height:16px;border:3px solid var(--ink);border-radius:5px;background:var(--paper-3);overflow:hidden}
+.searchbar i{display:block;height:100%;width:70%;background:repeating-linear-gradient(135deg,var(--sky) 0 8px,var(--sky-2) 8px 16px)}
+.lgd{display:grid;grid-template-columns:72px 1fr;column-gap:14px;align-items:center;margin-bottom:10px}
+.lgd .demo{position:relative;width:64px;height:64px}
+</style></head>
+<body><div class="screen">
+<script src="../../../ui/ink_cel/src/icons.js"></script>
+<script src="icons_eco.js"></script>
+<script src="eco.js"></script>
+<div class="bg ship"></div><div class="scrim"></div>
+
+<div class="top">
+  <div class="tabs">
+    <div class="tab on"><svg class="i" style="color:var(--ink)"><use href="#g-box"/></svg>INVENTORY</div>
+    <div class="tab">CONTRACTS</div><div class="tab">TRADERS</div><div class="tab">WORKSHOP</div><div class="tab">PRESETS</div><div class="tab">FRAME</div>
+  </div>
+  <div class="right">
+    <div class="chip ink" style="border-color:var(--ink-4)">THE SMALL HOURS · OUT OF RAID</div>
+    <div class="chip y"><svg class="i" style="width:16px;height:16px"><use href="#g-mk"/></svg>14 820 MK</div>
+    <div class="btn s ink" style="margin-left:12px">CLOSE <span class="key">I</span></div>
+  </div>
+</div>
+
+<!-- filter -->
+<div class="card col3" style="left:28px;width:270px">
+  <div class="tabhead">FILTER</div>
+  <div class="seg" style="margin-top:6px"><div>ALL</div><div>GEAR</div><div class="on">LOOT</div></div>
+  <div class="sub" style="margin-top:18px"><div class="h3">LOOT</div></div>
+  <div class="fl on"><div class="sw" style="background:var(--paper)"></div><div class="t">ALL LOOT</div><div class="c">31</div></div>
+  <div class="fl"><div class="sw cat-mat"></div><div class="t">MATERIALS</div><div class="c">12</div></div>
+  <div class="fl"><div class="sw cat-sal"></div><div class="t">SALVAGE</div><div class="c">5</div></div>
+  <div class="fl"><div class="sw cat-rime"></div><div class="t">RIME</div><div class="c">3</div></div>
+  <div class="fl"><div class="sw cat-val"></div><div class="t">VALUABLES</div><div class="c">3</div></div>
+  <div class="fl"><div class="sw cat-keep"></div><div class="t">KEEPSAKES</div><div class="c">5</div></div>
+  <div class="fl"><div class="sw cat-rec"></div><div class="t">RECORDS</div><div class="c">3</div></div>
+  <div class="sub" style="margin-top:18px"><div class="h3">SHOW</div></div>
+  <div class="row" style="gap:10px;margin-bottom:10px"><div class="switch on"></div><div class="lbl" style="color:var(--ink)">NEEDED FIRST</div></div>
+  <div class="row" style="gap:10px;margin-bottom:10px"><div class="switch"></div><div class="lbl" style="color:var(--ink)">ONLY NEEDED</div></div>
+  <div class="row" style="gap:10px"><div class="switch"></div><div class="lbl" style="color:var(--ink)">ONLY FOUND</div></div>
+  <div class="sub" style="margin-top:18px"><div class="h3">TAGS</div></div>
+  <div class="row" style="gap:6px;flex-wrap:wrap"><div class="chip">METAL</div><div class="chip">ELECTRICAL</div><div class="chip y">FUEL</div><div class="chip">CHEMICAL</div><div class="chip">OPTICAL</div><div class="chip">CRYSTAL</div><div class="chip">POLYMER</div><div class="chip">MACHINE</div></div>
+  <div class="micro" style="margin-top:10px">A recipe that asks for "ANY FUEL" takes any item with the tag.</div>
+</div>
+
+<!-- stash -->
+<div class="card col3" style="left:322px;width:712px">
+  <div class="tabhead">STASH · LOOT</div>
+  <div class="row" style="justify-content:space-between;margin-top:4px"><div class="h3" style="font-size:18px">RACKS 1 · 10 × 60</div><div class="row" style="gap:8px"><div class="lbl">SORT</div><div class="chip ink">NEEDED · CATEGORY</div></div></div>
+  <div class="g" id="stash" style="margin-top:14px"></div>
+</div>
+
+<!-- the tooltip of the hovered COOLANT CELL -->
+<div class="tip big" style="left:624px;top:206px">
+  <div class="band" style="background:var(--r-uncommon)">
+    <div class="row" style="justify-content:space-between"><div class="h2">COOLANT CELL</div><div class="chip ink">UNCOMMON</div></div>
+    <div class="row" style="gap:8px;margin-top:6px"><div class="chip cat-mat">MATERIAL</div><div class="lbl" style="color:var(--ink)">COUNTS AS: CHEMICAL, FUEL</div></div>
+  </div>
+  <div class="row" style="gap:8px"><div style="width:12px;height:12px;background:var(--ink);transform:rotate(45deg);margin:0 4px"></div><div class="lbl" style="color:var(--ink)">FOUND · HOLLOW SUN, THE CORE HALL · YESTERDAY</div></div>
+  <div class="needed"><div class="d" style="font-size:20px">NEED 1 MORE</div><div class="lbl" style="color:var(--ink)">YOU HAVE 2 · FOUND 1</div></div>
+
+  <div class="blk"><div class="bh">USES</div>
+    <div class="ul"><svg viewBox="0 0 24 24" style="color:var(--crane)"><use href="#t-factor"/></svg><div><b>CONTRACT · CASK COUNT</b> · the FACTOR · hand in 2 (FOUND)</div><div class="r">1 / 2</div></div>
+    <div class="ul"><svg class="i" style="color:var(--ink)"><use href="#g-cross"/></svg><div><b>WORKSHOP · REPAIR BAY 3</b> · needs 2</div><div class="r">2 / 2</div></div>
+    <div class="ul dim"><svg class="i" style="color:var(--ink)"><use href="#g-crystal"/></svg><div><b>WORKSHOP · GROW TANK 1</b> · needs 2 · SCHEMATIC: CORE PULL</div><div class="r">LOCKED</div></div>
+    <div class="ul"><svg class="i" style="color:var(--ink)"><use href="#g-print"/></svg><div><b>CRAFT · FUEL CELL</b> ← this + BATTERY PACK · FABRICATOR 2 · 1 h</div><div class="r"></div></div>
+    <div class="ul dim"><svg class="i" style="color:var(--ink)"><use href="#g-crystal"/></svg><div><b>CRAFT · 2 HALO CORES</b> ← 4 RIME SHARD + this · GROW TANK 2 · 3 h</div><div class="r"></div></div>
+    <div class="ul"><svg viewBox="0 0 24 24" style="color:var(--slate)"><use href="#t-keel"/></svg><div><b>BARTER · none yet</b> · KEEL wants it once you meet KEEL</div><div class="r"></div></div>
+  </div>
+  <div class="blk"><div class="bh">SELL TODAY</div>
+    <div class="row" style="gap:16px"><div class="ul" style="grid-template-columns:22px auto"><svg viewBox="0 0 24 24" style="color:var(--crane)"><use href="#t-factor"/></svg><div><b>THE FACTOR 180 MK</b></div></div>
+      <div class="ul" style="grid-template-columns:22px auto"><svg viewBox="0 0 24 24" style="color:var(--slate)"><use href="#t-tang"/></svg><div>TANG 150</div></div>
+      <div class="ul" style="grid-template-columns:22px auto"><svg viewBox="0 0 24 24" style="color:var(--sky-3)"><use href="#t-pell"/></svg><div>PELL 90</div></div></div>
+  </div>
+  <div class="blk"><div class="bh">FOUND IN</div>
+    <div class="ul" style="grid-template-columns:22px 1fr"><svg class="i" style="color:var(--ink)"><use href="#g-map"/></svg><div><b>HOLLOW SUN</b> · coolant racks: most often the Core Hall, then the Turbine Hall and the Galleries</div></div>
+    <div class="ul" style="grid-template-columns:22px 1fr"><svg class="i" style="color:var(--ink)"><use href="#g-box"/></svg><div><b>ANY MAP</b> · reefer lockers, now and then</div></div>
+    <div class="ul" style="grid-template-columns:22px 1fr"><svg class="i" style="color:var(--on-paper-low)"><use href="#g-x"/></svg><div style="color:var(--on-paper-mid)">SOLD BY: nobody · CRAFTED: no</div></div>
+  </div>
+  <div class="rule dash" style="margin:10px 0 8px"></div>
+  <div class="body" style="font-style:italic">Blue gel in a steel jacket, cold through a frame's glove.</div>
+  <div class="row" style="gap:8px;margin-top:10px"><span class="key">ALT</span><span class="lbl">ALL USES + MAP</span><span class="key">RMB</span><span class="lbl">TRACK</span></div>
+</div>
+
+<!-- right: in a raid, the same flags on a container -->
+<div class="card col3" style="left:1180px;width:712px">
+  <div class="tabhead y">IN A RAID · REEFER LOCKER</div>
+  <div class="row" style="gap:10px;margin-top:4px"><div class="chip y">2 NEEDED</div><div class="lbl">SEARCHING</div><div class="searchbar grow"><i></i></div></div>
+  <div class="g" id="box" style="margin-top:14px"></div>
+  <div class="micro" style="margin-top:8px">Flags show as soon as the search reaches a cell · the NEARBY list and wrecks show them too</div>
+
+  <div class="rule dash" style="margin:18px 0 16px"></div>
+  <div class="sub" style="margin-top:0"><div class="h3">THE MARKS ON A TILE</div><div class="micro">SETTINGS · NEED FLAGS: CONTRACTS AND UPGRADES</div></div>
+  <div class="lgd"><div class="g" id="l1" style="height:64px"></div><div class="body" style="font-size:14px"><b>NEED 3</b> · an active contract or the workshop upgrade you TRACK wants it. The count is what is still missing, and it goes away when met.</div></div>
+  <div class="lgd"><div class="g" id="l2" style="height:64px"></div><div class="body" style="font-size:14px"><b>WANT</b> · you tracked it yourself, or starred a recipe or barter that takes it.</div></div>
+  <div class="lgd"><div class="g" id="l3" style="height:64px"></div><div class="body" style="font-size:14px"><b>FOUND ONLY</b> · a hand-in wants a found one, and this one was bought or crafted.</div></div>
+  <div class="lgd"><div class="g" id="l4" style="height:64px"></div><div class="body" style="font-size:14px"><b>◆ FOUND</b> · picked up in a raid and brought home. Only hand-ins care. Merging a found stack into an unfound one loses the mark.</div></div>
+</div>
+
+<div class="foot">
+  <div class="h"><span class="key">LMB</span>DRAG</div><div class="h"><span class="key">ALT</span>ALL USES</div><div class="h"><span class="key">RMB</span>TRACK · SELL · HAND IN</div>
+  <div class="h" style="margin-left:auto;color:var(--on-ink-mid)">EVERY USE OF EVERY ITEM IS ON ITS TOOLTIP · NO WIKI</div>
+</div>
+
+<script>
+grid('stash', 10, 9, [
+  [0, 0, 1, 1, 'e-fastener', 'common', '×3', '', { need: 'NEED 3', found: true }],
+  [1, 0, 1, 1, 'it-board', 'uncommon', '×1', '', { need: 'NEED 1', found: true }],
+  [2, 0, 1, 1, 'e-tag', 'common', '×5', '', { need: 'NEED 1', found: true }],
+  [3, 0, 1, 2, 'e-coolant', 'uncommon', '', '', { need: 'NEED 1', found: true, cls: 'focus' }],
+  [4, 0, 1, 2, 'e-coolant', 'uncommon', '', '', { need: 'FOUND ONLY' }],
+  [5, 0, 1, 1, 'e-sensor', 'rare', '', '', { need: 'NEED 1' }],
+  [6, 0, 1, 1, 'e-spool', 'uncommon', '×2', '', { want: 'WANT', found: true }],
+  [7, 0, 1, 1, 'e-rime', 'rare', '×3', '', { found: true }],
+  [8, 0, 1, 2, 'e-coil', 'epic', '', '', { found: true }],
+  [9, 0, 1, 1, 'e-cap', 'rare', '', '', { found: true }],
+  [0, 1, 1, 1, 'e-spring', 'common', '×4', '', { found: true }],
+  [1, 1, 1, 1, 'e-polymer', 'common', '×8'],
+  [2, 1, 1, 1, 'e-putty', 'common', '×2', '', { found: true }],
+  [5, 1, 1, 1, 'e-lens', 'rare', '', '', { found: true }],
+  [6, 1, 1, 1, 'e-propellant', 'uncommon', '×1'],
+  [7, 1, 1, 1, 'e-gold', 'rare', '×2', '', { found: true }],
+  [9, 1, 1, 1, 'e-printhead', 'epic', '', '', { found: true }],
+  [0, 2, 2, 1, 'e-servo', 'uncommon', '', 'HOUND SERVO', { found: true }],
+  [2, 2, 2, 1, 'e-barrel', 'rare', '', 'PICKET BARREL', { found: true }],
+  [4, 2, 1, 2, 'e-battery', 'uncommon', '', '', { found: true }],
+  [5, 2, 1, 1, 'e-legs', 'common', '×4', '', { found: true }],
+  [6, 2, 1, 1, 'e-photo', 'common', '×2', '', { found: true }],
+  [7, 2, 1, 1, 'e-crab', 'uncommon', '', '', { found: true }],
+  [8, 2, 1, 1, 'e-musicbox', 'rare', '', '', { found: true }],
+  [9, 2, 1, 1, 'e-diary', 'uncommon', '', '', { found: true }],
+  [0, 3, 1, 1, 'e-chips', 'common', '×12', '', { found: true }],
+  [1, 3, 1, 1, 'e-medal', 'rare', '', '', { found: true }],
+  [2, 3, 1, 1, 'e-seedtin', 'rare', '', '', { want: 'WANT', found: true }],
+  [3, 3, 1, 1, 'e-manifest', 'common', '', '', { found: true }],
+  [5, 3, 1, 1, 'it-drive', 'uncommon', '', '', { found: true }],
+  [6, 3, 1, 1, 'e-card', 'epic', '', 'SCHEM.', { found: true }],
+  [0, 4, 4, 2, '', 'common', '', 'AR-7 MAKO', { dim: true }], [4, 4, 2, 2, 'it-rig', 'uncommon', '', '', { dim: true }],
+  [6, 4, 2, 2, 'it-pack', 'rare', '', '', { dim: true }], [8, 4, 1, 1, 'it-repair', 'uncommon', '', '', { dim: true }],
+  [9, 4, 1, 1, 'it-core', 'epic', '', '', { dim: true }], [8, 5, 1, 1, 'it-mag', 'common', '', '', { dim: true }],
+  [0, 6, 1, 2, 'it-smoke', 'common', '', '', { dim: true }], [1, 6, 2, 1, 'it-rounds', 'common', '~60', '', { dim: true }],
+]);
+grid('box', 10, 4, [
+  [0, 0, 1, 2, 'e-coolant', 'uncommon', '', '', { need: 'NEED 1' }],
+  [1, 0, 1, 1, 'e-fastener', 'common', '×2', '', { need: 'NEED 3' }],
+  [2, 0, 1, 1, 'it-ration', 'common'], [3, 0, 2, 1, 'it-rounds', 'common', '~30', '5.56'],
+  [5, 0, 1, 1, 'e-putty', 'common', '×1'], [6, 0, 1, 1, 'e-tag', 'common', '×1', '', { want: 'WANT' }],
+  [7, 0, 1, 1, 'it-cell', 'uncommon'], [8, 0, 2, 1, '', '', '', '', { cls: 'unsearched' }],
+  [1, 1, 2, 1, '', '', '', '', { cls: 'unsearched' }], [3, 1, 1, 1, 'it-scrap', 'common', '×2'],
+  [4, 1, 1, 2, '', '', '', '', { cls: 'unsearched' }], [6, 1, 2, 2, '', '', '', '', { cls: 'unsearched' }], [9, 1, 1, 1, '', '', '', '', { cls: 'unsearched' }],
+  [0, 2, 1, 1, '', '', '', '', { cls: 'unsearched' }], [1, 3, 2, 1, '', '', '', '', { cls: 'unsearched' }], [8, 3, 1, 1, '', '', '', '', { cls: 'unsearched' }],
+]);
+grid('l1', 1, 1, [[0, 0, 1, 1, 'e-fastener', 'common', '×3', '', { need: 'NEED 3', found: true }]]);
+grid('l2', 1, 1, [[0, 0, 1, 1, 'e-spool', 'uncommon', '×2', '', { want: 'WANT', found: true }]]);
+grid('l3', 1, 1, [[0, 0, 1, 1, 'e-fastener', 'common', '×2', '', { need: 'FOUND ONLY' }]]);
+grid('l4', 1, 1, [[0, 0, 1, 1, 'e-rime', 'rare', '×3', '', { found: true }]]);
+// the gun placeholder: draw the kit's rifle in the dimmed 4x2 tile
+document.querySelectorAll('#stash .item')[31].insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 96 32" style="width:220px;height:74px;color:var(--slate)"><use href="#w-mako"/></svg>');
+</script>
+</div></body></html>

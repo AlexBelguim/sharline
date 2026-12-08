@@ -1,0 +1,124 @@
+{
+  "map": "harbour_yard",
+  "source": "C:/Users/alexw/AppData/Local/Temp/claude/s/037412368932/scratchpad/builder_job.ron",
+  "started_at": 1796717933,
+  "finished_at": 1796717939,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:\\git\\val etf\\art/mocks/builder",
+  "shots": [
+    {
+      "name": "proposal_highlight",
+      "file": "proposal_highlight.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the added stairs (green), framed and outlined by the focus shot",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        49.030296,
+        20.377966,
+        8.546468
+      ],
+      "look_at": [
+        60.5,
+        27.0,
+        0.8999999
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 76,
+      "secs": 0.7934996
+    },
+    {
+      "name": "proposal_changed",
+      "file": "proposal_changed.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the changed cover box (yellow: where it would go)",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        45.30867,
+        18.616032,
+        7.3942213
+      ],
+      "look_at": [
+        55.5,
+        24.5,
+        0.59999996
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 61,
+      "secs": 0.7960441
+    },
+    {
+      "name": "proposal_removed",
+      "file": "proposal_removed.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the ramp the proposal removes (red)",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        50.787094,
+        25.794174,
+        10.225272
+      ],
+      "look_at": [
+        65.0,
+        34.0,
+        0.75
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 76,
+      "secs": 0.7922892
+    },
+    {
+      "name": "proposal_bird",
+      "file": "proposal_bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "all three changes from above",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        49.84689,
+        3.8520336,
+        39.719963
+      ],
+      "look_at": [
+        59.0,
+        29.0,
+        1.5
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 91,
+      "secs": 0.7940891
+    }
+  ],
+  "errors": []
+}

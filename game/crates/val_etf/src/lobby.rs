@@ -15,6 +15,7 @@ use crate::invite::{CopyInvite, InviteCopied, JoinInfo};
 use crate::net::{NetRequest, Role, Session};
 use crate::screens::{EscPress, EscSystems, Screen, ScreenRoot, Screens, screen_on_top};
 use crate::ui_kit::*;
+use crate::ui_kit::{bottom_bar as kit_bottom_bar, top_bar as kit_top_bar};
 use bevy::prelude::*;
 use lightyear::prelude::client::Client;
 use lightyear::prelude::{Controlled, MessageSender};
@@ -39,6 +40,7 @@ impl Plugin for LobbyPlugin {
                 mag_check_toggle,
                 variant_toggle,
                 circle_speed_toggle,
+                bot_skill_toggle,
                 snapshot_toggle,
                 setting_steppers.after(kit_controls),
                 rows_follow_mode,
@@ -101,6 +103,10 @@ struct VariantToggle;
 #[derive(Component)]
 struct CircleSpeedToggle;
 
+/// The host's BOT SKILL control (every mode; ENEMIES A5).
+#[derive(Component)]
+struct BotSkillToggle;
+
 /// A control row of the match settings that only some modes have (the deathmatches' VARIANT, the battle royale's
 /// CIRCLE SPEED).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -129,7 +135,7 @@ struct SnapshotToggle;
 struct SettingStepper(MatchSetting);
 
 /// The host's steppers, in the panel's order (two to a row), with their labels.
-const STEPPERS: [(MatchSetting, &str); 7] = [
+const STEPPERS: [(MatchSetting, &str); 8] = [
     (MatchSetting::ScoreLimit, "Score limit"),
     (MatchSetting::TimeLimitMin, "Time · min"),
     (MatchSetting::MaxPlayers, "Max players"),
@@ -137,6 +143,7 @@ const STEPPERS: [(MatchSetting, &str); 7] = [
     (MatchSetting::KillRefillMags, "Kill refill"),
     (MatchSetting::GearBudget, "Points"),
     (MatchSetting::Bots, "Bots"),
+    (MatchSetting::Machines, "Machines"),
 ];
 
 /// CIRCLE SPEED's options, in the toggle's order.
@@ -144,6 +151,14 @@ const CIRCLE_SPEEDS: [(vetf_sim::royale::CircleSpeed, &str); 3] = [
     (vetf_sim::royale::CircleSpeed::Slow, "Slow"),
     (vetf_sim::royale::CircleSpeed::Normal, "Normal"),
     (vetf_sim::royale::CircleSpeed::Fast, "Fast"),
+];
+
+/// BOT SKILL's options, in the toggle's order.
+const BOT_SKILLS: [(vetf_sim::ai::BotSkill, &str); 4] = [
+    (vetf_sim::ai::BotSkill::Recruit, "Recruit"),
+    (vetf_sim::ai::BotSkill::Regular, "Regular"),
+    (vetf_sim::ai::BotSkill::Veteran, "Veteran"),
+    (vetf_sim::ai::BotSkill::Elite, "Elite"),
 ];
 
 /// A stepper's value and limits for the match `m` (the steppers' units: whole minutes and seconds). MAX PLAYERS
@@ -204,15 +219,19 @@ fn mag_check_row(mode: MagCheckMode) -> String {
 }
 
 /// The modes the host can switch the lobby between, in the toggle's order.
-const MODES: [(MatchMode, &str); 3] =
-    [(MatchMode::Tdm, "Team deathmatch"), (MatchMode::Ffa, "Free-for-all"), (MatchMode::Br, "Battle royale")];
+const MODES: [(MatchMode, &str); 4] = [
+    (MatchMode::Tdm, "Team deathmatch"),
+    (MatchMode::Ffa, "Free-for-all"),
+    (MatchMode::Br, "Battle royale"),
+    (MatchMode::Frontline, "Frontline"),
+];
 
 /// A mode the lobby's MODE toggle offers on `map`: the ones its `maps.ron` entry lists (a map the registry does not
 /// know: the deathmatches).
 fn mode_on_map(reg: Option<&crate::hub::maps::MapRegistry>, map: &str, mode: MatchMode) -> bool {
     match reg.and_then(|r| r.map(map).map(|m| (r, m))) {
         Some((r, m)) => m.modes.iter().any(|id| r.mode(id).is_some_and(|s| s.mode == mode)),
-        None => mode.is_deathmatch(),
+        None => mode.is_deathmatch() && !mode.is_frontline(),
     }
 }
 
@@ -223,6 +242,7 @@ pub fn mode_title(mode: MatchMode) -> &'static str {
         MatchMode::Ffa => "FREE-FOR-ALL",
         MatchMode::Range => "GUN RANGE",
         MatchMode::Br => "BATTLE ROYALE",
+        MatchMode::Frontline => "FRONTLINE",
     }
 }
 
@@ -261,7 +281,7 @@ fn spawn_root(
     screens: Res<Screens>,
     roots: Query<&ScreenRoot>,
     session: Res<Session>,
-    (fonts, images): (Res<UiFonts>, Res<UiImages>),
+    (fonts, _images): (Res<UiFonts>, Res<UiImages>),
     data: Res<Data>,
     mut commands: Commands,
 ) {
@@ -276,11 +296,12 @@ fn spawn_root(
             ScreenRoot(Screen::Lobby),
             GlobalZIndex(100 + depth * 10),
             Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() },
-            BackgroundColor(BG0),
+            // Ink and cel: the light sky under everything (text straight on the page is inked for it).
+            BackgroundColor(SKY_4),
         ))
         .with_children(|r| {
-            // Night hangar (DIRECTION_LOG 29): the blurred hangar behind the lobby.
-            r.spawn(art_cover(&images, Art::HangarBlur));
+            // Ink and cel (DIRECTION_LOG 54): the stepped sky behind the lobby.
+            r.spawn(page_background(0.0, 0.0, [(0, 0.0), (0, 0.0), (0, 0.0)]));
             top_bar(r, fonts);
             // Teams: two columns, your team's colour is ALLY wherever it sits.
             r.spawn(Node {
@@ -308,19 +329,7 @@ fn spawn_root(
                 p.spawn(fonts.role(TextRole::Subtitle, "Match settings"));
                 if host {
                     // Only the host changes the mode; everyone sees it in the rows below.
-                    p.spawn((
-                        ModeToggle,
-                        SegValue(0),
-                        Node {
-                            height: px(36),
-                            border: UiRect::all(px(1)),
-                            align_self: AlignSelf::Start,
-                            margin: UiRect::vertical(px(4)),
-                            ..default()
-                        },
-                        BorderColor::all(STROKE_HI),
-                    ))
-                    .with_children(|t| {
+                    p.spawn((ModeToggle, SegValue(0), toggle_box(UiRect::vertical(px(4))))).with_children(|t| {
                         for (i, (_, label)) in MODES.iter().enumerate() {
                             t.spawn((segment(fonts, label, TOGGLE, 34.0, false), SegOption(i)));
                         }
@@ -329,14 +338,19 @@ fn spawn_root(
                     p.spawn(Node { align_items: AlignItems::Center, column_gap: px(14), ..default() }).with_children(
                         |row| {
                             row.spawn(fonts.role(TextRole::RowLabel, "Mag check"));
-                            row.spawn((
-                                MagCheckToggle,
-                                SegValue(0),
-                                Node { height: px(36), border: UiRect::all(px(1)), ..default() },
-                                BorderColor::all(STROKE_HI),
-                            ))
-                            .with_children(|t| {
+                            row.spawn((MagCheckToggle, SegValue(0), toggle_box(UiRect::ZERO))).with_children(|t| {
                                 for (i, (_, label)) in MAG_CHECKS.iter().enumerate() {
+                                    t.spawn((segment(fonts, label, TOGGLE, 34.0, false), SegOption(i)));
+                                }
+                            });
+                        },
+                    );
+                    // BOT SKILL (every mode): how well the bots spot, react, aim and track (REGULAR by default).
+                    p.spawn(Node { align_items: AlignItems::Center, column_gap: px(14), ..default() }).with_children(
+                        |row| {
+                            row.spawn(fonts.role(TextRole::RowLabel, "Bot skill"));
+                            row.spawn((BotSkillToggle, SegValue(1), toggle_box(UiRect::ZERO))).with_children(|t| {
+                                for (i, (_, label)) in BOT_SKILLS.iter().enumerate() {
                                     t.spawn((segment(fonts, label, TOGGLE, 34.0, false), SegOption(i)));
                                 }
                             });
@@ -349,13 +363,7 @@ fn spawn_root(
                     ))
                     .with_children(|row| {
                         row.spawn(fonts.role(TextRole::RowLabel, "Circle speed"));
-                        row.spawn((
-                            CircleSpeedToggle,
-                            SegValue(1),
-                            Node { height: px(36), border: UiRect::all(px(1)), ..default() },
-                            BorderColor::all(STROKE_HI),
-                        ))
-                        .with_children(|t| {
+                        row.spawn((CircleSpeedToggle, SegValue(1), toggle_box(UiRect::ZERO))).with_children(|t| {
                             for (i, (_, label)) in CIRCLE_SPEEDS.iter().enumerate() {
                                 t.spawn((segment(fonts, label, TOGGLE, 34.0, false), SegOption(i)));
                             }
@@ -369,13 +377,7 @@ fn spawn_root(
                     ))
                     .with_children(|row| {
                         row.spawn(fonts.role(TextRole::RowLabel, "Variant"));
-                        row.spawn((
-                            VariantToggle,
-                            SegValue(0),
-                            Node { height: px(36), border: UiRect::all(px(1)), ..default() },
-                            BorderColor::all(STROKE_HI),
-                        ))
-                        .with_children(|t| {
+                        row.spawn((VariantToggle, SegValue(0), toggle_box(UiRect::ZERO))).with_children(|t| {
                             for (i, (_, label)) in VARIANTS.iter().enumerate() {
                                 t.spawn((segment(fonts, label, TOGGLE, 34.0, false), SegOption(i)));
                             }
@@ -409,13 +411,7 @@ fn spawn_root(
                     p.spawn(Node { align_items: AlignItems::Center, column_gap: px(14), ..default() }).with_children(
                         |row| {
                             row.spawn(fonts.role(TextRole::RowLabel, "Snapshots"));
-                            row.spawn((
-                                SnapshotToggle,
-                                SegValue(0),
-                                Node { height: px(36), border: UiRect::all(px(1)), ..default() },
-                                BorderColor::all(STROKE_HI),
-                            ))
-                            .with_children(|t| {
+                            row.spawn((SnapshotToggle, SegValue(0), toggle_box(UiRect::ZERO))).with_children(|t| {
                                 for (i, hz) in data.net.snapshot_rates.iter().enumerate() {
                                     let label = crate::menu::copy::hz_label(*hz);
                                     t.spawn((segment(fonts, &label, TOGGLE, 34.0, false), SegOption(i)));
@@ -427,14 +423,18 @@ fn spawn_root(
                 p.spawn((SettingsBox, Node { flex_direction: FlexDirection::Column, row_gap: px(8), ..default() }));
             });
             // The map's card beside the connection (its thumbnail and name: `map_card`).
+            // `panel_bg` carries the Node (with its border and radius), so the card's layout goes in through it: a
+            // second Node in the same bundle panics.
             r.spawn((
                 LobbyMapCard(String::new()),
-                Node {
-                    width: px(300),
-                    flex_direction: FlexDirection::Column,
-                    ..abs(Some(928.0), None, None, Some(112.0))
-                },
-                Cut::colors(CutSize::M, CARD_GLASS, HANGAR_STROKE),
+                panel_bg(
+                    Node {
+                        width: px(300),
+                        flex_direction: FlexDirection::Column,
+                        ..abs(Some(928.0), None, None, Some(112.0))
+                    },
+                    PAPER,
+                ),
             ));
             r.spawn(panel_of(
                 PanelKind::Base,
@@ -458,18 +458,8 @@ fn spawn_root(
 }
 
 fn top_bar(r: &mut ChildSpawnerCommands, fonts: &UiFonts) {
-    r.spawn((
-        Node {
-            height: px(96),
-            align_items: AlignItems::Center,
-            padding: UiRect::horizontal(px(48)),
-            column_gap: px(32),
-            border: UiRect::bottom(px(1)),
-            ..abs(Some(0.0), Some(0.0), Some(0.0), None)
-        },
-        BorderColor::all(STROKE),
-    ))
-    .with_children(|t| {
+    // Ink and cel: the ink top bar with the crane rule.
+    r.spawn(kit_top_bar(96.0, 32.0)).with_children(|t| {
         t.spawn(fonts.role(TextRole::ScreenTitle, "Lobby"));
         t.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(4), ..default() }).with_children(|c| {
             c.spawn((LobbyName, fonts.role(TextRole::LobbyName, "")));
@@ -479,19 +469,8 @@ fn top_bar(r: &mut ChildSpawnerCommands, fonts: &UiFonts) {
 }
 
 fn bottom_bar(r: &mut ChildSpawnerCommands, fonts: &UiFonts, host: bool) {
-    r.spawn((
-        Node {
-            height: px(88),
-            align_items: AlignItems::Center,
-            column_gap: px(12),
-            padding: UiRect::horizontal(px(48)),
-            border: UiRect::top(px(1)),
-            ..abs(Some(0.0), Some(0.0), None, Some(0.0))
-        },
-        BorderColor::all(STROKE),
-        BackgroundColor(BOTTOM_BAR),
-    ))
-    .with_children(|b| {
+    // Ink and cel: the paper bar with an ink rule on top.
+    r.spawn(kit_bottom_bar(88.0)).with_children(|b| {
         b.spawn((LobbyBtn::Leave, button(fonts, "Leave", BtnKind::Danger, BtnSize::M)));
         b.spawn(Node { flex_grow: 1.0, ..default() });
         b.spawn((LobbyBtn::Loadout, button(fonts, "Inventory", BtnKind::Normal, BtnSize::M)));
@@ -725,6 +704,43 @@ fn circle_speed_toggle(
         return;
     }
     let want = CIRCLE_SPEEDS.iter().position(|(s, _)| *s == m.settings.circle_speed).unwrap_or(1);
+    for mut v in &mut groups {
+        if v.0 != want {
+            v.0 = want;
+        }
+    }
+}
+
+/// The host's BOT SKILL toggle: a click asks the host to change it; the toggle then follows the match (like CIRCLE
+/// SPEED).
+#[allow(clippy::type_complexity)]
+fn bot_skill_toggle(
+    presses: Query<(&Interaction, &SegOption, &ChildOf), Changed<Interaction>>,
+    toggles: Query<(), With<BotSkillToggle>>,
+    screens: Res<Screens>,
+    time: Res<Time>,
+    mut asked: Local<f32>,
+    mut groups: Query<&mut SegValue, With<BotSkillToggle>>,
+    matches: Query<&MatchState>,
+    mut senders: Query<&mut MessageSender<LobbyAction>, With<Client>>,
+) {
+    if screens.top() == Some(Screen::Lobby) {
+        for (i, opt, parent) in &presses {
+            if *i != Interaction::Pressed || !toggles.contains(parent.parent()) {
+                continue;
+            }
+            let Some((skill, _)) = BOT_SKILLS.get(opt.0) else { continue };
+            *asked = time.elapsed_secs();
+            for mut s in &mut senders {
+                s.send::<ReliableChannel>(LobbyAction::SetBotSkill(*skill));
+            }
+        }
+    }
+    let Some(m) = matches.iter().next() else { return };
+    if time.elapsed_secs() - *asked < 1.0 {
+        return;
+    }
+    let want = BOT_SKILLS.iter().position(|(s, _)| *s == m.settings.bot_skill).unwrap_or(1);
     for mut v in &mut groups {
         if v.0 != want {
             v.0 = want;
@@ -1088,7 +1104,7 @@ fn refresh(
     let host = session.role == Role::Host;
     // The host steps these above (the steppers show them); everyone else reads them here, live.
     let stepped =
-        |row: &str| host && ["Score limit", "Time limit", "Players", "Respawn", "Kill refill", "Bots"].contains(&row);
+        |row: &str| host && ["Score limit", "Time limit", "Players", "Respawn", "Kill refill", "Bots", "Bot skill"].contains(&row);
     let rows: Vec<(&str, String)> = if m.mode.is_royale() {
         royale_rows(&data, m, bots, upload_mbit)
     } else {
@@ -1113,6 +1129,7 @@ fn refresh(
             ("Loadout", loadout),
             ("Agents", if m.mode.is_deathmatch() { "RANDOM AT THE START" } else { "YOUR PICK" }.to_string()),
             ("Variant", variant_row(&data, m.settings.variant)),
+            ("Bot skill", m.settings.bot_skill.label().to_string()),
             ("Mag check", mag_check_row(m.mag_check)),
             ("Tick rate", format!("{} HZ", m.tick_hz)),
             ("Snapshots", crate::menu::copy::snapshot_row(m.snapshot_hz as u32, upload_mbit)),
@@ -1125,10 +1142,10 @@ fn refresh(
                     Node {
                         justify_content: JustifyContent::SpaceBetween,
                         padding: UiRect::vertical(px(6)),
-                        border: UiRect::bottom(px(1)),
+                        border: UiRect::bottom(px(theme().geometry.line_thin)),
                         ..default()
                     },
-                    BorderColor::all(STROKE),
+                    BorderColor::all(PAPER_3),
                 ))
                 .with_children(|row| {
                     row.spawn(fonts.role(TextRole::RowLabel, *k));
@@ -1166,6 +1183,7 @@ fn royale_rows(
         ("Mode", mode_title(m.mode).to_string()),
         ("Players", format!("{} · SOLO · LAST ROBOT STANDING", m.max_players)),
         ("Bots", format!("{bots} (WANTED {})", m.settings.bots)),
+        ("Bot skill", m.settings.bot_skill.label().to_string()),
         (
             "Circle",
             format!("{} · {} PHASES · ABOUT {minutes} MIN", royale.circle.label(speed), royale.circle.phases.len()),
@@ -1188,38 +1206,44 @@ fn refill_row(mags: u8) -> String {
     }
 }
 
+/// A list header's plate (ink and cel): an ink slab, so the team colours stay bright on it.
+fn header_plate() -> impl Bundle {
+    let g = &theme().geometry;
+    (
+        Node {
+            flex_direction: FlexDirection::Column,
+            margin: UiRect::bottom(px(6)),
+            padding: UiRect { left: px(14), right: px(14), top: px(8), bottom: px(10) },
+            border: UiRect::all(px(g.line)),
+            border_radius: BorderRadius::all(px(g.radius)),
+            ..default()
+        },
+        BackgroundColor(INK_2),
+        BorderColor::all(INK_COLOR),
+    )
+}
+
 fn team_header(c: &mut ChildSpawnerCommands, fonts: &UiFonts, team: Team, ally: bool, n: usize, per_team: usize) {
     let color = if ally { ALLY } else { ENEMY };
     let name = match team {
         Team::A => "Team A",
         Team::B => "Team B",
     };
-    c.spawn(Node { flex_direction: FlexDirection::Column, margin: UiRect::bottom(px(6)), ..default() }).with_children(
-        |h| {
-            h.spawn(Node {
-                justify_content: JustifyContent::SpaceBetween,
-                align_items: AlignItems::FlexEnd,
-                ..default()
-            })
+    c.spawn(header_plate()).with_children(|h| {
+        h.spawn(Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::FlexEnd, ..default() })
             .with_children(|r| {
                 r.spawn(fonts.role_color(TextRole::TeamName, name, color));
                 r.spawn(fonts.role(TextRole::Hint, format!("{n}/{per_team}")));
             });
-            h.spawn((Node { height: px(3), margin: UiRect::top(px(8)), ..default() }, BackgroundColor(color)));
-        },
-    );
+        h.spawn((Node { height: px(3), margin: UiRect::top(px(8)), ..default() }, BackgroundColor(color)));
+    });
 }
 
 /// Free-for-all's list header over both columns: the title and seat count on the left, an empty header on
 /// the right so the rows line up; the rule in the enemy colour (everyone else is one).
 fn ffa_header(c: &mut ChildSpawnerCommands, fonts: &UiFonts, first: bool, n: usize, seats: usize) {
-    c.spawn(Node { flex_direction: FlexDirection::Column, margin: UiRect::bottom(px(6)), ..default() }).with_children(
-        |h| {
-            h.spawn(Node {
-                justify_content: JustifyContent::SpaceBetween,
-                align_items: AlignItems::FlexEnd,
-                ..default()
-            })
+    c.spawn(header_plate()).with_children(|h| {
+        h.spawn(Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::FlexEnd, ..default() })
             .with_children(|r| {
                 let (title, count) = if first {
                     ("Free-for-all".to_string(), format!("{n}/{seats}"))
@@ -1229,9 +1253,8 @@ fn ffa_header(c: &mut ChildSpawnerCommands, fonts: &UiFonts, first: bool, n: usi
                 r.spawn(fonts.role_color(TextRole::TeamName, title, TEXT_HI));
                 r.spawn(fonts.role(TextRole::Hint, count));
             });
-            h.spawn((Node { height: px(3), margin: UiRect::top(px(8)), ..default() }, BackgroundColor(ENEMY)));
-        },
-    );
+        h.spawn((Node { height: px(3), margin: UiRect::top(px(8)), ..default() }, BackgroundColor(ENEMY)));
+    });
 }
 
 fn seat_row(
@@ -1241,7 +1264,12 @@ fn seat_row(
     portraits: &crate::frames::FramePortraits,
     s: &Seat,
 ) {
-    let bg = if s.me { hexa(0x52E5A5, 0.16) } else { white(0.035) };
+    // Ink and cel: a paper row with an ink line; yours has a thick ally-green edge on the left.
+    let g = &theme().geometry;
+    let mut border = UiRect::all(px(g.line_thin));
+    if s.me {
+        border.left = px(8.0);
+    }
     c.spawn((
         Node {
             height: px(64),
@@ -1249,9 +1277,12 @@ fn seat_row(
             padding: UiRect::horizontal(px(14)),
             column_gap: px(14),
             align_items: AlignItems::Center,
+            border,
+            border_radius: BorderRadius::all(px(g.radius_small)),
             ..default()
         },
-        BackgroundColor(bg),
+        BackgroundColor(PAPER),
+        BorderColor { left: if s.me { ALLY } else { INK_COLOR }, ..BorderColor::all(INK_COLOR) },
     ))
     .with_children(|row| {
         // The frame's portrait (Night hangar, DIRECTION_LOG 29).
@@ -1262,10 +1293,10 @@ fn seat_row(
         row.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(4), flex_grow: 1.0, ..default() })
             .with_children(|n| {
                 n.spawn(Node { column_gap: px(8), align_items: AlignItems::Center, ..default() }).with_children(|t| {
-                    t.spawn(fonts.text(s.name.clone(), Face::Display, 700, 20.0, TEXT_HI, 0.04));
-                    let tag = |x: &str| fonts.text(x.to_string(), Face::Display, 600, 12.0, TEXT_MID, 0.14);
+                    t.spawn(fonts.text(s.name.clone(), Face::Display, 700, 20.0, INK_COLOR, 0.04));
+                    let tag = |x: &str| fonts.text(x.to_string(), Face::Display, 600, 12.0, ON_PAPER_MID, 0.14);
                     if s.host {
-                        t.spawn(icon(images, Icon::Crown, 14.0, hex(0xFFCE50)));
+                        t.spawn(icon(images, Icon::Crown, 14.0, ORANGE));
                         t.spawn(tag("HOST"));
                     }
                     if s.me {
@@ -1286,19 +1317,13 @@ fn seat_row(
                 }
             });
         let ping = if s.bot { "BOT".to_string() } else { format!("{} MS", s.ping_ms) };
-        row.spawn(fonts.text(ping, Face::Display, 600, 15.0, TEXT_MID, 0.06));
-        let (label, color) = if s.ready { ("READY", ALLY) } else { ("NOT READY", TEXT_LOW) };
+        row.spawn(fonts.text(ping, Face::Display, 600, 15.0, ON_PAPER_MID, 0.06));
+        // READY: an ally-green chip with ink text; not ready: a paper chip.
+        let (label, fill, ink) =
+            if s.ready { ("Ready", ALLY, INK_COLOR) } else { ("Not ready", PAPER_2, ON_PAPER_MID) };
         row.spawn((
-            Node {
-                width: px(110),
-                height: px(28),
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
-                border: UiRect::all(px(1)),
-                ..default()
-            },
-            BorderColor::all(color),
-            children![fonts.text(label, Face::Display, 700, 13.0, color, 0.14)],
+            Node { width: px(110), justify_content: JustifyContent::Center, ..default() },
+            children![ink_chip(fonts, label, fill, ink)],
         ));
     });
 }
@@ -1328,15 +1353,24 @@ fn map_card(
         commands.entity(e).despawn_related::<Children>();
         commands.entity(e).with_children(|c| {
             let mut pic = c.spawn((
-                Node { width: px(284), height: px(160), margin: UiRect::all(px(8)), ..default() },
-                BackgroundColor(K45),
+                Node {
+                    width: px(278),
+                    height: px(156),
+                    margin: UiRect::all(px(8)),
+                    border: UiRect::all(px(theme().geometry.line_thin)),
+                    border_radius: BorderRadius::all(px(theme().geometry.radius_small)),
+                    ..default()
+                },
+                // the placeholder until the picture loads, in an ink frame
+                BackgroundColor(PAPER_3),
+                BorderColor::all(INK_COLOR),
             ));
             if let Some(t) = thumb {
                 pic.insert(ImageNode::new(t));
             }
             c.spawn(Node { padding: UiRect { left: px(12), right: px(12), top: px(0), bottom: px(12) }, ..default() })
                 .with_children(|r| {
-                    r.spawn(fonts.text(name.to_uppercase(), Face::Display, 700, 22.0, TEXT_HI, 0.03));
+                    r.spawn(fonts.text(name.to_uppercase(), Face::Display, 700, 22.0, INK_COLOR, 0.03));
                 });
         });
     }
@@ -1349,11 +1383,14 @@ fn open_slot(c: &mut ChildSpawnerCommands, fonts: &UiFonts) {
             margin: UiRect::top(px(6)),
             padding: UiRect::horizontal(px(14)),
             align_items: AlignItems::Center,
-            border: UiRect::all(px(1)),
+            border: UiRect::all(px(theme().geometry.line_thin)),
+            border_radius: BorderRadius::all(px(theme().geometry.radius_small)),
             ..default()
         },
-        BorderColor::all(STROKE),
-        children![fonts.role(TextRole::Hint, "Open slot")],
+        // an empty seat: see-through paper, a soft ink line
+        BackgroundColor(PAPER.with_alpha(0.55)),
+        BorderColor::all(INK_COLOR.with_alpha(0.45)),
+        children![fonts.role_color(TextRole::Hint, "Open slot", ON_PAPER_MID)],
     ));
 }
 

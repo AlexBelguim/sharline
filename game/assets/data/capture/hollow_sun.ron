@@ -1,0 +1,163 @@
+// HOLLOW SUN's standard shots for capture mode (design/systems/CAPTURE_MODE.md). Design frame: x east, y north, z up,
+// metres, origin at the map's south-west corner (vetf_sim maps/new_maps/hollow_sun). Eyes 1.7 m over a floor stand
+// where a player's eye would. The map's state: `vent` (quiet, warning, venting, flood, dry, refill), the vent clock's
+// phase around the first vent (the doors, the grille and the crest gantry's gates); without it the movers follow the
+// tick.
+(
+    shots: [
+        (
+            name: "bird",
+            // (an eye, not a framed bird view: framing the whole gorge puts the camera past the map's fog)
+            eye: (700.0, 470.0, 210.0),
+            look_at: (600.0, 660.0, 0.0),
+            fov: 85,
+            fog: Off,
+            note: "the gorge north to the dam, from above the Anvil",
+        ),
+        (
+            name: "top",
+            // (the playable area is 1200 x 1000 m: at 16:9 a picture 1800 m wide is 1012 m tall, so all of it shows,
+            // with the land beyond at the sides)
+            ortho: 1800.0,
+            look_at: (600.0, 500.0, 0.0),
+            note: "the whole map from straight above, north up, no perspective or fog: the gorge, both mesas, their places",
+        ),
+        (
+            name: "bird_west",
+            eye: (120.0, 300.0, 160.0),
+            look_at: (300.0, 560.0, 80.0),
+            fov: 75,
+            fog: Off,
+            note: "the West Mesa from the south-west: the pumping station, the pylons, the Mirror Field, the outcrops",
+        ),
+        (
+            name: "bird_east",
+            eye: (1180.0, 380.0, 170.0),
+            look_at: (980.0, 680.0, 90.0),
+            fov: 75,
+            fog: Off,
+            note: "the East and Signal Mesas from the south-east: the convoy, the village, the substation's pylons",
+        ),
+        (
+            name: "bird_reactor",
+            eye: (700.0, 610.0, 150.0),
+            look_at: (575.0, 715.0, 25.0),
+            fov: 60,
+            note: "the dam, the Turbine Hall and the abutment with the Core Hall from the south-east, above",
+        ),
+        (
+            name: "floor_ford",
+            eye: (630.0, 626.0, 2.6),
+            look_at: (552.0, 740.0, 30.0),
+            fov: 75,
+            note: "the canyon floor at the Ford, north to the dam: the strata on both walls from the floor",
+        ),
+        (
+            name: "wall_sentinels",
+            eye: (640.0, 560.0, 2.5),
+            look_at: (760.0, 600.0, 45.0),
+            fov: 75,
+            note: "a wall from the floor: the east wall and the Shelf above it, past the south Sentinel",
+        ),
+        (
+            name: "swallow_row",
+            eye: (548.0, 640.0, 43.7),
+            look_at: (600.0, 470.0, 40.0),
+            fov: 75,
+            note: "Swallow Row on the west ledge, south along the gorge",
+        ),
+        (
+            name: "shelf",
+            eye: (800.0, 520.0, 41.7),
+            look_at: (650.0, 700.0, 50.0),
+            fov: 75,
+            note: "the Shelf (east ledge), north to the dam",
+        ),
+        (
+            name: "dam_crest",
+            eye: (470.0, 726.0, 61.7),
+            look_at: (640.0, 728.0, 62.0),
+            fov: 75,
+            note: "along the dam crest, east, the gantry and the reservoir",
+        ),
+        (
+            name: "core_hall",
+            eye: (752.0, 694.0, 31.6),
+            look_at: (712.0, 730.0, 36.0),
+            fov: 80,
+            note: "the Core Hall from its floor's south-east corner: the fusion ring and the control gallery behind it",
+        ),
+        (
+            name: "turbine_hall",
+            eye: (510.0, 676.0, 3.7),
+            look_at: (595.0, 694.0, 4.0),
+            fov: 80,
+            note: "inside the Turbine Hall, east",
+        ),
+        (
+            name: "anvil",
+            eye: (640.0, 505.0, 43.7),
+            look_at: (690.0, 420.0, 56.0),
+            fov: 75,
+            note: "the Anvil from the Neck",
+        ),
+        (
+            name: "west_rim",
+            eye: (527.0, 566.0, 87.7),
+            look_at: (700.0, 520.0, 15.0),
+            fov: 75,
+            note: "the gorge from the West Rim, east: every bed from the rim to the river",
+        ),
+        (
+            name: "tram",
+            eye: (596.0, 556.0, 45.7),
+            look_at: (780.0, 556.0, 40.0),
+            fov: 75,
+            note: "the Gorge Tram's crossing from Tram West",
+        ),
+        (
+            name: "canyon_mouth",
+            eye: (560.0, 245.0, 1.1),
+            look_at: (440.0, 0.0, 20.0),
+            fov: 75,
+            note: "the south: the canyon mouth from the floor by the Bone Bar",
+        ),
+        (
+            name: "corkscrew",
+            // (up the slot from its foot: the path climbing, the fill lamps and the lit rim above)
+            eye: (868.0, 491.0, 12.9),
+            look_at: (900.0, 487.5, 25.0),
+            fov: 75,
+            note: "the Corkscrew slot from its foot, up the path",
+        ),
+        (
+            name: "vent_crest",
+            eye: (600.0, 712.0, 74.0),
+            look_at: (540.0, 742.0, 58.0),
+            fov: 70,
+            note: "the crest gantry and its two stop-log gates (rack or slot by the vent phase), and the dam face",
+        ),
+        (
+            name: "haul_truck",
+            eye: (660.0, 674.0, 41.7),
+            look_at: (675.2, 662.1, 41.5),
+            fov: 75,
+            note: "a haul truck at its portal stop on the Shelf (DIRECTION_LOG 58; it stands until the mover lands)",
+        ),
+        (
+            name: "bird_shelf",
+            eye: (640.0, 600.0, 95.0),
+            look_at: (800.0, 470.0, 40.0),
+            fov: 70,
+            fog: Off,
+            note: "the Shelf from above, south: the haul road and its three truck stops (portal, Haul Camp, terminal)",
+        ),
+        (
+            name: "purge_console",
+            eye: (705.0, 723.0, 41.7),
+            look_at: (711.0, 729.5, 41.0),
+            fov: 70,
+            note: "the PURGE button on the control gallery's middle console, the Core Hall beyond the glass",
+        ),
+    ],
+)

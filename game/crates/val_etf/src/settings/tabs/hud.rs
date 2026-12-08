@@ -55,6 +55,9 @@ pub fn build(p: &mut ChildSpawnerCommands, k: &Kit) {
             slider_row(c, k, "SCREEN SHAKE", None, Num::ScreenShake, &[]);
             seg_row(c, k, "DAMAGE FLASH", Some("Red / hex edge flash when hit"), Ch::DamageFlash, false, true);
             row(c, k, "REDUCE FLASHING", None, false, true, 50.0, |r| switch(r, k, Tg::ReduceFlashing, false));
+            // The ink-and-cel UI (DIRECTION_LOG 54): the ink line's weight and the HUD's slabs.
+            seg_row(c, k, "UI OUTLINE", Some("The ink line round every panel"), Ch::UiOutline, false, true);
+            seg_row(c, k, "HUD SURFACES", Some("Solid slabs read best over bright maps"), Ch::HudSurfaces, false, true);
             seg_row(c, k, "TEXT SIZE", None, Ch::TextSize, LATER, true);
             // ADS has its own HOLD / TOGGLE on the Mouse & Aim tab.
             seg_row(c, k, "HOLD / TOGGLE", Some("Sprint, crouch, health panel"), Ch::HoldToggle, false, false);
@@ -219,6 +222,8 @@ mod tests {
                 field(Num::ScreenShake),
                 Seg(Ch::DamageFlash, false),
                 Switch(Tg::ReduceFlashing),
+                Seg(Ch::UiOutline, false),
+                Seg(Ch::HudSurfaces, false),
                 Seg(Ch::TextSize, LATER),
                 Seg(Ch::HoldToggle, false),
             ]

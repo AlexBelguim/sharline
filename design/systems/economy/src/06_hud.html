@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>06 HUD: pinned contracts</title>
+<link rel="stylesheet" href="../../../ui/ink_cel/src/ink.css">
+<link rel="stylesheet" href="eco.css">
+<style>
+.compass{position:absolute;left:600px;top:22px;width:720px;height:46px;overflow:hidden;padding:0}
+.compass .strip{position:absolute;inset:0}
+.compass .tk{position:absolute;bottom:6px;width:2px;background:var(--on-ink-low)}
+.compass .tk.mj{height:14px;background:var(--paper)} .compass .tk.mn{height:7px}
+.compass .lb{position:absolute;top:5px;transform:translateX(-50%);font-family:var(--fd);font-weight:700;font-size:16px;letter-spacing:.06em;color:var(--on-ink-mid)}
+.compass .lb.c{color:var(--paper);font-size:19px;top:3px}
+.hdg{position:absolute;left:931px;top:74px;width:58px;height:28px;background:var(--paper);border:3px solid var(--ink);border-radius:4px;
+  font-family:var(--fd);font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;box-shadow:2px 2px 0 var(--ink)}
+.bracket{position:absolute;top:24px;height:40px;border:3px solid var(--crane);border-top:none;border-bottom:none;border-radius:2px;background:rgba(250,192,44,.12)}
+.cmk{position:absolute;top:70px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px}
+.cmk .d{font-size:14px;letter-spacing:.08em;color:var(--paper);background:var(--ink);padding:1px 6px;border-radius:3px}
+.mini{position:absolute;left:28px;top:22px;width:300px;height:300px;padding:0;overflow:hidden}
+.miniinfo{position:absolute;left:28px;top:334px;width:300px;display:flex;justify-content:space-between;align-items:center}
+/* the tracker */
+.trk{position:absolute;right:28px;top:22px;width:430px;display:flex;flex-direction:column;gap:26px}
+.blk{position:relative;padding:26px 14px 10px}
+.blk .tabhead{background:var(--paper);color:var(--ink);border:3px solid var(--ink)}
+.blk .tabhead svg{width:20px;height:20px}
+.oi{display:grid;grid-template-columns:30px 1fr auto;align-items:center;column-gap:10px;padding:6px 0}
+.ob{width:26px;height:26px;border:3px solid var(--ink);border-radius:5px;display:flex;align-items:center;justify-content:center;background:var(--ink-3)}
+.ob.done{background:var(--ally)} .ob.live{background:var(--crane)}
+.ot{font-family:var(--fd);font-weight:700;font-size:18px;letter-spacing:.05em;color:var(--paper);line-height:1.1}
+.ot.done{color:var(--on-ink-low);text-decoration:line-through;text-decoration-thickness:2px}
+.os{font-family:var(--fd);font-weight:600;font-size:13px;letter-spacing:.12em;color:var(--on-ink-mid);text-transform:uppercase;margin-top:3px}
+.oc{font-family:var(--fd);font-weight:700;font-size:17px;color:var(--paper);letter-spacing:.04em;text-align:right}
+.oc.m{color:var(--on-ink-mid)}
+.fade{opacity:.5}
+/* toast */
+.toast{position:absolute;left:50%;transform:translateX(-50%);top:126px;display:flex;align-items:center;gap:12px;height:54px;padding:0 18px 0 10px}
+.toast .ic{width:38px;height:38px;border-radius:6px;background:var(--crane);border:3px solid var(--ink);display:flex;align-items:center;justify-content:center}
+.toast .big{font-family:var(--fd);font-weight:700;font-size:26px;letter-spacing:.08em;color:var(--paper)}
+.toast .big b{color:var(--crane)}
+/* salvage prompt */
+.salv{position:absolute;left:640px;top:610px;width:430px;padding:12px 14px}
+.weapon{position:absolute;right:28px;bottom:28px;width:420px;height:150px;padding:14px 16px}
+.gauge{height:20px;border:3px solid var(--ink);border-radius:5px;background:var(--ink-3);overflow:hidden;position:relative}
+.gauge i{position:absolute;left:0;top:0;bottom:0;width:58%;background:var(--paper)}
+.vit{position:absolute;left:28px;bottom:28px;width:330px;padding:12px 14px}
+.vrow{display:grid;grid-template-columns:58px 1fr;align-items:center;column-gap:8px;height:26px}
+.vrow .zn{font-family:var(--fd);font-weight:700;font-size:14px;letter-spacing:.14em;color:var(--on-ink-mid)}
+.hp{display:flex;gap:3px} .hp i{display:block;width:22px;height:14px;border:2px solid var(--ink);border-radius:3px;background:var(--hp-ok)} .hp i.dmg{background:var(--hp-dmg)} .hp i.gone{background:var(--ink-3)}
+.xh{position:absolute;left:960px;top:540px}
+.xh i{position:absolute;background:var(--paper);box-shadow:0 0 0 1.5px var(--ink)}
+.note{position:absolute;padding:8px 12px;max-width:300px;font-size:13.5px;line-height:1.35}
+.note b{font-family:var(--fd);letter-spacing:.08em}
+.lead{position:absolute;height:3px;background:var(--crane);box-shadow:0 0 0 1.5px var(--ink);transform-origin:0 50%}
+</style></head>
+<body><div class="screen">
+<script src="../../../ui/ink_cel/src/icons.js"></script>
+<script src="icons_eco.js"></script>
+<script src="rimewell.js"></script>
+<script src="eco.js"></script>
+
+<!-- the scene: RIMEWELL's shelf, looking north-east at the Stilts and the Drill -->
+<svg class="abs" style="left:0;top:0" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <g stroke="#1B1B2F" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <rect width="1920" height="200" fill="#4284E0" stroke="none"/><rect y="200" width="1920" height="140" fill="#6E9FE6" stroke="none"/>
+    <rect y="340" width="1920" height="100" fill="#9DBFEC" stroke="none"/><rect y="440" width="1920" height="120" fill="#C8DBF2" stroke="none"/>
+    <path d="M-10 540L120 470L220 500L330 430L440 488L520 470L600 500L700 540H-10Z" fill="#9AA0B0"/>
+    <path d="M330 430L290 468L320 462L352 476L372 456Z" fill="#F6F2E8"/><path d="M120 470L90 490L130 486L150 494Z" fill="#F6F2E8"/>
+    <path d="M1380 540L1500 456L1600 496L1720 420L1830 486L1930 470V540Z" fill="#9AA0B0"/><path d="M1720 420L1680 456L1716 452L1746 466L1760 446Z" fill="#F6F2E8"/>
+    <path d="M-10 540H1930V1090H-10Z" fill="#F6F2E8"/>
+    <path d="M-10 600C300 580 600 610 900 596S1500 580 1930 604V700C1500 680 1200 700 900 690S300 680 -10 700Z" fill="#ECE6D6" stroke="none"/>
+    <path d="M-10 860C400 830 800 870 1100 850S1600 840 1930 870V1090H-10Z" fill="#ECE6D6" stroke="none"/>
+    <!-- the Traverse Road -->
+    <path d="M1040 548L1090 548L1440 1090H760Z" fill="#BEBAAE"/><path d="M1065 556L1100 1090" stroke="#F6F2E8" stroke-width="5" stroke-dasharray="26 30"/>
+    <!-- the Stilts -->
+    <g><path d="M760 548v-30M790 548v-30M836 548v-30M868 548v-30M900 548v-30" stroke-width="5"/>
+      <rect x="746" y="470" width="64" height="48" fill="#E86C56"/><rect x="814" y="462" width="72" height="56" fill="#EE9834"/><rect x="890" y="480" width="40" height="38" fill="#386CB0"/>
+      <rect x="760" y="484" width="16" height="12" fill="#9DBFEC"/><rect x="784" y="484" width="16" height="12" fill="#9DBFEC"/><rect x="828" y="478" width="18" height="14" fill="#9DBFEC"/><rect x="856" y="478" width="18" height="14" fill="#9DBFEC"/></g>
+    <!-- the Drill: derrick and drill house -->
+    <g><path d="M1110 552L1150 300L1190 552Z" fill="#FAC02C"/><path d="M1120 500h60M1128 450h44M1136 400h28M1143 350h14M1120 500L1172 450M1128 450L1166 400M1136 400L1160 350" stroke-width="3"/>
+      <rect x="1176" y="494" width="96" height="58" fill="#626878"/><rect x="1190" y="508" width="26" height="18" fill="#9DBFEC"/><path d="M1176 494l48-20 48 20" fill="#76849C"/></g>
+    <!-- the Cat Barn -->
+    <g><rect x="1520" y="560" width="200" height="96" fill="#CE523E"/><path d="M1510 566l110-50 110 50z" fill="#E86C56"/><rect x="1590" y="600" width="60" height="56" fill="#3B3F5C"/></g>
+    <!-- a HOUND wreck in the snow (the one that just counted) -->
+    <g transform="translate(420 770)">
+      <path d="M-40 130L-90 160M10 130L-10 175M140 130L170 168M190 118L240 150" stroke-width="9"/>
+      <path d="M-60 40L180 30L230 90L200 136H-30L-70 96Z" fill="#EE9834"/><path d="M-60 40L180 30L196 52H-50Z" fill="#F5B568"/>
+      <path d="M180 30l56-20 24 40-34 30z" fill="#BEBAAE"/><circle cx="232" cy="46" r="11" fill="#1B1B2F"/><circle cx="232" cy="46" r="5" fill="#4DA6FF" stroke="none"/>
+      <path d="M40 60l16 30M90 54l-10 34" stroke-width="3"/>
+    </g>
+  </g>
+</svg>
+
+<!-- world pin over the Drill: the pinned CORE PULL's zone -->
+<div class="abs pin" style="left:1086px;top:206px">
+  <div class="tagline"><svg class="i" style="width:16px;height:16px;color:var(--sky-3)"><use href="#t-pell"/></svg>DRILL FLOOR <b>190 M</b></div>
+  <svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="13" fill="rgba(250,192,44,.25)" stroke="#1B1B2F" stroke-width="5"/><circle cx="17" cy="17" r="13" fill="none" stroke="#FAC02C" stroke-width="3" stroke-dasharray="4 5"/></svg>
+  <div class="micro" style="color:var(--ink);background:var(--crane);padding:1px 6px;border-radius:3px;border:2px solid var(--ink)">ZONE · HOLD 1:50 MORE</div>
+</div>
+
+<!-- the HOUND's salvage prompt: NEED flags in the world -->
+<div class="slab salv">
+  <div class="row" style="justify-content:space-between"><div class="row" style="gap:8px"><span class="key y">F</span><div class="h3" style="color:var(--paper)">SALVAGE · HOUND</div></div><div class="chip y">1 NEEDED</div></div>
+  <div class="g dark" id="wreck" style="margin-top:12px;height:64px"></div>
+  <div class="micro" style="margin-top:8px;color:var(--on-ink-mid)">THE HEAD CAME OFF WHOLE · YOU DIDN'T SHOOT IT</div>
+</div>
+
+<div class="xh"><i style="left:-11px;top:-1.5px;width:7px;height:3px"></i><i style="left:4px;top:-1.5px;width:7px;height:3px"></i><i style="left:-1.5px;top:-11px;width:3px;height:7px"></i><i style="left:-1.5px;top:4px;width:3px;height:7px"></i></div>
+
+<!-- minimap -->
+<div class="slab mini"><svg id="mini" width="294" height="294" viewBox="290 260 430 430"></svg></div>
+<div class="miniinfo">
+  <div class="chip ink">RIMEWELL · THE SHELF</div>
+  <div class="chip y"><svg class="i" style="width:16px;height:16px;color:var(--paper)"><use href="#g-clock"/></svg>18:05</div>
+</div>
+
+<!-- compass: heading 40; CORE PULL's zone is a bracket, X3 (named) a ringed tag -->
+<div class="slab lip-none compass"><div class="strip" id="strip"></div></div>
+<div class="bracket" style="left:950px;width:162px"></div>
+<div class="hdg">040</div>
+<div class="cmk" style="left:1032px"><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9" fill="none" stroke="#FAC02C" stroke-width="3"/><rect x="5" y="7" width="12" height="8" rx="2" fill="#3DDC97" stroke="#1B1B2F" stroke-width="1.5"/></svg><div class="d drop">X3 240 M</div></div>
+
+<!-- toast -->
+<div class="slab toast">
+  <div class="ic"><svg class="i" style="width:24px;height:24px;color:var(--slate)"><use href="#t-tang"/></svg></div>
+  <div class="big">COLD HANDS · HOUND <b>2 / 3</b></div>
+</div>
+
+<!-- the tracker: the two pinned contracts, this map's objectives only -->
+<div class="trk">
+  <div class="slab blk">
+    <div class="tabhead"><svg viewBox="0 0 24 24" style="color:var(--slate)"><use href="#t-tang"/></svg>TANG · COLD HANDS</div>
+    <div class="oi"><div class="ob live"><svg class="i" style="width:16px;height:16px;color:var(--ink)"><use href="#g-chev"/></svg></div>
+      <div><div class="ot">Destroy 3 HOUNDs on the shelf</div><div class="os" style="color:var(--crane)">IN AREA</div></div><div class="oc">2 / 3</div></div>
+    <div class="oi"><div class="ob"></div>
+      <div><div class="ot">Extract with a SENSOR HEAD</div><div class="os">ANY EXTRACT</div></div><div class="oc">0 / 1</div></div>
+  </div>
+  <div class="slab blk">
+    <div class="tabhead"><svg viewBox="0 0 24 24" style="color:var(--sky-3)"><use href="#t-pell"/></svg>PELL · CORE PULL</div>
+    <div class="oi fade"><div class="ob done"><svg class="i" style="width:18px;height:18px;color:var(--ink)"><use href="#g-check"/></svg></div>
+      <div><div class="ot done">Start a core pull at the drill console</div></div><div></div></div>
+    <div class="oi"><div class="ob live"><svg class="i" style="width:16px;height:16px;color:var(--ink)"><use href="#g-chev"/></svg></div>
+      <div><div class="ot">Stay on the drill floor until X3 opens</div><div class="os">ZONE · 190 M</div></div><div class="oc">0:40<br><span class="micro" style="color:var(--on-ink-mid)">OF 2:30</span></div></div>
+    <div class="oi"><div class="ob"></div>
+      <div><div class="ot">Extract at X3 Drill Floor</div><div class="os">OPENS AFTER THE HOLD</div></div><div class="oc m">240 M</div></div>
+    <div class="rule dash" style="margin:6px 0;background:repeating-linear-gradient(90deg,var(--ink-4) 0 10px,transparent 10px 16px)"></div>
+    <div class="oi" style="opacity:.75"><div class="ob" style="background:transparent;border-color:var(--ink-4);border-style:dashed"></div>
+      <div><div class="ot" style="color:var(--on-ink-mid);font-size:16px">JUNO · BELOW THE LINE</div><div class="os">SQUAD · SHARED · FIND IN THE STILTS</div></div><div class="oc m">AREA</div></div>
+  </div>
+</div>
+
+<div class="slab vit">
+  <div class="lbl" style="margin-bottom:6px">HALO · MEDIUM</div>
+  <div class="vrow"><div class="zn">HEAD</div><div class="hp"><i></i><i></i><i></i><i></i></div></div>
+  <div class="vrow"><div class="zn">TORSO</div><div class="hp"><i></i><i></i><i></i><i></i><i></i><i class="dmg"></i><i class="gone"></i></div></div>
+  <div class="vrow"><div class="zn">ARMS</div><div class="hp"><i></i><i></i><i></i><i></i><i></i></div></div>
+  <div class="vrow"><div class="zn">LEGS</div><div class="hp"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</div>
+<div class="slab weapon">
+  <div class="row" style="justify-content:space-between"><div class="h2" style="color:var(--paper)">DM-4 HERON</div><div class="chip">SEMI</div></div>
+  <div class="row" style="justify-content:space-between;margin-top:12px"><div class="lbl">MAG</div><div class="micro">checked 9 s ago</div></div>
+  <div class="gauge" style="margin-top:6px"><i></i></div>
+  <div class="d" style="font-size:20px;color:var(--paper);letter-spacing:.08em;margin-top:6px">ABOUT HALF</div>
+</div>
+
+<!-- design notes (not in game) -->
+<div class="card note" style="left:360px;top:120px"><b>MINIMAP</b> · the KILL zone you are in (dashed), CORE PULL's drill floor ring and X3's crane ring, the Stilts' FIND area from the squad's shared contract (lighter). No enemy is ever drawn.</div>
+<div class="card note" style="left:1150px;top:420px;max-width:300px"><b>TRACKER</b> · 2 pinned contracts, only this map's lines. Distances for places, IN AREA for zones, counts and holds. Done lines fade after 5 s.</div>
+
+<script>
+// minimap: north up, centred on you
+let m = RW.base({ fs: 13 });
+m += RW.likely('M176 432H306V540H176Z');
+m += RW.zone(RW.SHELF);
+m += RW.zone({ c: [646, 352], r: 46 });
+m += RW.diamond(684, 376, 'done', .8);
+m += `<g opacity=".55">${RW.area(548, 252, 58)}</g>`;
+for (const id of ['x1', 'x2', 'x4', 'x5']) m += RW.extract(id, false, .8);
+m += RW.extract('x3', true, .8);
+m += RW.me(500, 470, 40, 1.1);
+m += `<g font-family="Barlow Condensed" font-weight="700" font-size="15"><rect x="298" y="268" width="30" height="28" rx="3" fill="#1B1B2F"/><text x="306" y="289" font-size="20" fill="#FAC02C">N</text></g>`;
+document.getElementById('mini').innerHTML = m;
+
+grid('wreck', 3, 1, [
+  [0, 0, 1, 1, 'e-sensor', 'rare', '', '', { need: 'NEED 1' }],
+  [1, 0, 2, 1, 'e-servo', 'uncommon', '', 'HOUND SERVO', { want: 'WANT' }],
+], 68);
+
+// compass tape: 6 px per degree, heading 40
+const strip = document.getElementById('strip'); const H = 40, PX = 6, W = 714;
+const names = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+for (let b = Math.floor((H - 62) / 5) * 5; b <= H + 62; b += 5) {
+  const x = W / 2 + (b - H) * PX; const bb = (b + 360) % 360;
+  const t = document.createElement('div'); t.className = 'tk ' + (bb % 15 === 0 ? 'mj' : 'mn'); t.style.left = (x - 1) + 'px'; strip.appendChild(t);
+  if (bb % 15 === 0) { const l = document.createElement('div'); const n = names[bb];
+    l.className = 'lb' + (n ? ' c' : ''); l.textContent = n || bb; l.style.left = x + 'px'; strip.appendChild(l); }
+}
+</script>
+</div></body></html>

@@ -51,6 +51,9 @@
             launcher: (model: "models/items/ammo/ammo_launcher.glb", cells: (1, 1)),
             pistol: (model: "models/items/ammo/ammo_pistol.glb", cells: (1, 1)),
             hand_cannon: (model: "models/items/ammo/ammo_hand_cannon.glb", cells: (1, 1)),
+            // New guns: the Lanternfish's loose cell charge. No box of its own yet (art to do): it rides the pistol box;
+            // its icon is a placeholder pair of cells (ui/items/rounds/energy_standard_1.png).
+            energy: (model: "models/items/ammo/ammo_pistol.glb", cells: (1, 1)),
         },
         band_material: "M_Item_AmmoBand",
         pip_suffix: "_Pip_",
@@ -151,5 +154,19 @@
         "part:skink_mag_40",
         "part:gl6_cylinder",
         "part:skink_mag_60",
+        // New guns (design/systems/NEW_GUNS.md): models in models/weapons/lanternfish and walrus; inventory icons to do
+        // (tools/inventory_icons.py).
+        "gun:lf3_lanternfish",
+        "gun:wr8_walrus",
+        "part:lantern_cell_std",
+        "part:lantern_cell_hc",
+        "part:lantern_stock_std",
+        "part:walrus_tube_5",
+        "part:walrus_tube_7",
+        "part:walrus_stock_std",
+        // The battle royale's MAG EXTENDERS (design/systems/BR_MAG_UPGRADE.md): a model and an icon to do.
+        "part:mag_ext_1",
+        "part:mag_ext_2",
+        "part:mag_ext_3",
     ],
 )

@@ -297,7 +297,7 @@ impl Cli {
                          \x20       [--esc-at S,S,..] [--allow-input] [--hub]\n\
                          \n\
                          --bots N (host) adds N test bots once the game is up (ADD BOT in the lobby does the same):\n\
-                         \x20 they stand still and shoot at your head when they see you (game/assets/data/bots.ron).\n\
+                         \x20 they patrol in squads, take cover, search and call out (game/assets/data/bots.ron).\n\
                          --name overrides the name saved from the main menu (EDIT NAME) for this run.\n\
                          --hub makes the 3D ship hub the menu for this run (hub.ron `enabled`; off by default).\n\
                          --loot switches looting on for the match: loot boxes and loose loot from the map's loot spots\n\
@@ -377,12 +377,13 @@ impl Cli {
     }
 }
 
-/// Parse `--mode`: `tdm` (team deathmatch) or `ffa` (free-for-all).
+/// Parse `--mode`: `tdm` (team deathmatch), `ffa` (free-for-all), `br` (battle royale) or `frontline`.
 pub fn parse_mode(s: &str) -> Option<vetf_net::MatchMode> {
     match s.trim().to_ascii_lowercase().replace(['-', '_', ' '], "").as_str() {
         "tdm" | "team" | "teamdeathmatch" => Some(vetf_net::MatchMode::Tdm),
         "ffa" | "freeforall" | "dm" | "deathmatch" => Some(vetf_net::MatchMode::Ffa),
         "br" | "battleroyale" | "royale" => Some(vetf_net::MatchMode::Br),
+        "frontline" | "front" => Some(vetf_net::MatchMode::Frontline),
         _ => None,
     }
 }
@@ -496,6 +497,7 @@ mod tests {
         assert_eq!(parse_mode("TDM"), Some(MatchMode::Tdm));
         assert_eq!(parse_mode("range"), None, "the range is a map (--host range), not a mode");
         assert_eq!(parse_mode("ctf"), None);
+        assert_eq!(parse_mode("Frontline"), Some(MatchMode::Frontline));
         assert_eq!(Cli::default().mode, None);
     }
 

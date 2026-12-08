@@ -24,6 +24,7 @@ use vetf_sim::items::{self, ItemState};
 use vetf_sim::level::{Level, SpawnPoint, Team};
 use vetf_sim::movement::MoveState;
 use vetf_sim::player::{self, Loadout, Wounds};
+use vetf_sim::spawn_pick;
 use vetf_sim::streak;
 use vetf_sim::weapon::{
     MAX_MAGS, WeaponLoadout, WeaponSlot, WeaponState, pellet_pattern, shot_direction, shot_dirs, shot_seed,
@@ -269,7 +270,17 @@ const INTERMISSION_S: f32 = 8.0;
 /// The mode a game on `map` plays: a gun range (The Yard, the fjord range) is always the range, whatever HOST GAME's
 /// mode says.
 pub fn mode_for_map(map: &str, mode: MatchMode) -> MatchMode {
-    if vetf_sim::maps::is_gun_range(map) { MatchMode::Range } else { mode }
+    if vetf_sim::maps::is_gun_range(map) {
+        return MatchMode::Range;
+    }
+    // FRONTLINE needs the map's chain of posts (`frontline.ron`); anywhere else it would never end.
+    if mode.is_frontline() && !crate::frontline::playable_on(map) {
+        error!(
+            "FRONTLINE cannot be played on {map}: frontline.ron has no chain of posts for it (it is made for harbour_front); playing team deathmatch instead"
+        );
+        return MatchMode::Tdm;
+    }
+    mode
 }
 
 /// The match entity. A deathmatch (team or free-for-all) starts in the lobby unless `lobby` is false
@@ -534,8 +545,7 @@ pub(crate) fn spawn_roll(player: u64, deaths: u64, tick: u64) -> f32 {
     vetf_sim::rng::SplitMix::from_parts(&[player, deaths, tick, 0x0053_5041_574e]).next_f32()
 }
 
-/// Where a player (re)spawns: free-for-all picks from every spawn (see [`pick_ffa_spawn`]); otherwise the
-/// team's spawn farthest from living enemies.
+/// Where a player joins (no death yet): [`spawn_from`] with nowhere died.
 pub(crate) fn spawn_for(
     data: &GameData,
     level: &Level,
@@ -544,11 +554,40 @@ pub(crate) fn spawn_for(
     enemies: &[Vec3],
     roll: f32,
 ) -> SpawnPoint {
+    spawn_from(data, level, mode, team, enemies, None, roll)
+}
+
+/// Where a player (re)spawns (`enemies`: the feet of the living enemies; `died_at`: where they died). Free-for-all
+/// draws from the map's free-for-all points and team deathmatch from the team's spawns, never one a living enemy sees
+/// or stands close to while another exists (`vetf_sim::spawn_pick`, `rules.ron` `spawn_pick`). The battle royale's
+/// lobby keeps [`pick_ffa_spawn`]; the range picks the farthest spawn.
+pub(crate) fn spawn_from(
+    data: &GameData,
+    level: &Level,
+    mode: MatchMode,
+    team: Option<Team>,
+    enemies: &[Vec3],
+    died_at: Option<Vec3>,
+    roll: f32,
+) -> SpawnPoint {
+    let rules = &data.rules.spawn_pick;
+    let q = spawn_pick::SpawnQuery { enemies, eye_m: data.movement.eye_height.stand, died_at, roll };
+    let origin = SpawnPoint { pos: Vec3::new(0.0, 0.5, 0.0), yaw: 0.0, team };
     match mode {
-        MatchMode::Ffa | MatchMode::Br => {
-            pick_ffa_spawn(level, enemies, data.rules.deathmatch(mode).spawn_slack_m, roll)
+        MatchMode::Ffa => {
+            let cap = &data.movement.capsule;
+            let half = Vec3::new(cap.radius, cap.height_stand * 0.5, cap.radius);
+            let points = spawn_pick::ffa_points(level, &rules.derive, half);
+            spawn_pick::choose(&level.world, &points, &q, &rules.ffa, &rules.los).unwrap_or(origin)
         }
-        MatchMode::Tdm | MatchMode::Range => pick_spawn(level, team, enemies),
+        MatchMode::Br => pick_ffa_spawn(level, enemies, data.rules.deathmatch(mode).spawn_slack_m, roll),
+        // FRONTLINE's spawns move with the front (`frontline::host::FrontSpawns`, taken first by `respawn_players`);
+        // the level's own team spawns are where players join.
+        MatchMode::Tdm | MatchMode::Frontline => {
+            let points: Vec<SpawnPoint> = level.spawns_for(team).copied().collect();
+            spawn_pick::choose(&level.world, &points, &q, &rules.tdm, &rules.los).unwrap_or(origin)
+        }
+        MatchMode::Range => pick_spawn(level, team, enemies),
     }
 }
 
@@ -1091,6 +1130,12 @@ fn receive_lobby_actions(
                         m.settings.circle_speed = speed;
                     }
                 }
+                LobbyAction::SetBotSkill(skill) => {
+                    if from_host && m.settings.bot_skill != skill {
+                        info!("the host sets the bot skill to {}", skill.label());
+                        m.settings.bot_skill = skill;
+                    }
+                }
                 LobbyAction::SetMagCheck(mag_check) => {
                     if lobby_mag_check_change(&m, mag_check, from_host) {
                         info!("the host sets MAG CHECK to {}", mag_check.label());
@@ -1186,6 +1231,7 @@ fn apply_setting(m: &mut MatchState, setting: MatchSetting, value: u32) {
         MatchSetting::KillRefillMags => m.settings.kill_refill_mags = value.min(u8::MAX as u32) as u8,
         MatchSetting::GearBudget => m.settings.gear_budget = value,
         MatchSetting::Bots => m.settings.bots = value.min(u8::MAX as u32) as u8,
+        MatchSetting::Machines => m.settings.machines = value.min(u8::MAX as u32) as u8,
     }
 }
 
@@ -1591,7 +1637,7 @@ pub(crate) fn simulate_authoritative(
             // Our own client never receives the shot fx sent to the clients, so the host draws other players'
             // tracers and bullet holes here (its own shots go through `LocalShot` like everyone's).
             if !s.local {
-                feedback.tracers.push((s.origin, end, 0.0, false, s.sig.tracer));
+                feedback.tracers.push((s.origin, end, 0.0, false, s.sig.tracer, s.sig.beam));
                 if i == 0 {
                     feedback.flashes.push(MuzzleFlash::of_other(s.origin, end, s.sig.flash));
                     feedback.gunfire.push(vetf_sim::minimap::Gunshot {
@@ -1602,7 +1648,11 @@ pub(crate) fn simulate_authoritative(
                 }
                 feedback.bullet_paths.push((s.origin, end));
                 // In and out of every surface it went through, and where it stopped.
-                feedback.impacts.extend(crate::client::shot_marks(&data, &level.world, s.origin, end).0);
+                feedback.mark_shot(crate::client::shot_marks(&data, &level.world, s.origin, end).0, s.sig.beam);
+                if s.sig.beam && impact.is_none() && end.distance(s.origin) < s.range - 0.5 {
+                    // An energy beam crackles on the body it hit (NEW_GUNS.md).
+                    feedback.beam_sparks.push((end, -dir));
+                }
                 // One crack per shot: the first pellet's (it flies near the middle).
                 if i == 0 {
                     let heard =
@@ -1985,7 +2035,8 @@ fn score_kill(m: &mut MatchState, killer: Option<Team>, victim: Option<Team>) ->
     if !m.mode.scores_kills() || m.phase != MatchPhase::Live || !hostile(killer, victim) {
         return false;
     }
-    match killer.filter(|_| m.has_teams()) {
+    // FRONTLINE: the posts decide the match, kills only clear the zone (and still count on the scoreboard).
+    match killer.filter(|_| m.has_teams() && !m.mode.is_frontline()) {
         Some(Team::A) => m.score_a += 1,
         Some(Team::B) => m.score_b += 1,
         None => {}
@@ -3330,6 +3381,7 @@ pub(crate) fn respawn_players(
         &mut ServerPlayer,
     )>,
     matches: Query<&MatchState>,
+    front: Option<Res<crate::frontline::host::FrontSpawns>>,
 ) {
     let Some(level) = level else { return };
     let mode = match_mode(&matches);
@@ -3361,6 +3413,8 @@ pub(crate) fn respawn_players(
         if let Some(l) = variant_for(&data, variant, mode, &sp) {
             lo.0 = l;
         } else {
+            // FRONTLINE: the team the front has been pushed toward gets catch-up points.
+            let budget = budget.map(|b| b + front.as_ref().map_or(0, |f| f.bonus(info.team)));
             match sp.choice.as_ref().map(|c| loadout_within(&data, c, mode, budget)) {
                 Some(Ok(l)) => lo.0 = l,
                 Some(Err(_)) => {}
@@ -3368,7 +3422,13 @@ pub(crate) fn respawn_players(
             }
         }
         let enemies: Vec<Vec3> = living.iter().filter(|(t, _)| hostile(info.team, *t)).map(|(_, p)| *p).collect();
-        let spawn = spawn_for(&data, &level, mode, info.team, &enemies, spawn_roll(id.0, score.deaths as u64, tick));
+        let roll = spawn_roll(id.0, score.deaths as u64, tick);
+        let spawn = front
+            .as_ref()
+            .and_then(|f| f.pick(info.team, &enemies, roll))
+            .filter(|_| mode.is_frontline())
+            // `mv` still holds where they died (it is reset below).
+            .unwrap_or_else(|| spawn_from(&data, &level, mode, info.team, &enemies, Some(mv.0.pos), roll));
         // Players spawning on the same tick (the start of a match) keep away from each other too.
         if mode == MatchMode::Ffa {
             living.push((info.team, spawn.pos));
@@ -3441,6 +3501,7 @@ fn run_match(
     mut matches: Query<&mut MatchState>,
     mut players: Query<(&PlayerId, &mut PlayerNet, &mut Vitals, &mut Score, &ServerPlayer)>,
     mut intermission: Local<f32>,
+    fronts: Query<&FrontlineState>,
 ) {
     if editor.is_some_and(|e| e.0) {
         return;
@@ -3454,12 +3515,23 @@ fn run_match(
         // The clock waits for the host's START MATCH.
         MatchPhase::Lobby => {}
         MatchPhase::Live => {
-            m.time_left_s = (m.time_left_s - dt).max(0.0);
-            let standings: Vec<Standing> = players
-                .iter()
-                .map(|(id, _, _, s, sp)| Standing { id: id.0, kills: s.kills, deaths: s.deaths, kill_seq: sp.kill_seq })
-                .collect();
-            if let Some(end) = match_result(&m, &standings) {
+            // FRONTLINE's clock and end are the front's (`frontline::host::front_flow` keeps `time_left_s`).
+            let end = if m.mode.is_frontline() {
+                fronts.iter().next().and_then(|f| f.0.end).map(crate::frontline::host::end_phase)
+            } else {
+                m.time_left_s = (m.time_left_s - dt).max(0.0);
+                let standings: Vec<Standing> = players
+                    .iter()
+                    .map(|(id, _, _, s, sp)| Standing {
+                        id: id.0,
+                        kills: s.kills,
+                        deaths: s.deaths,
+                        kill_seq: sp.kill_seq,
+                    })
+                    .collect();
+                match_result(&m, &standings)
+            };
+            if let Some(end) = end {
                 m.phase = end;
                 *intermission = INTERMISSION_S;
                 info!("match over: {end:?}, {}-{}", m.score_a, m.score_b);
@@ -3586,19 +3658,56 @@ mod tests {
     #[test]
     fn free_for_all_spawns_come_from_the_rules_and_rolls_repeat() {
         let d = GameData::embedded();
-        let level = vetf_sim::maps::showhome();
-        let enemy = [level.spawns[0].pos];
-        for i in 0..8 {
+        let eye = Vec3::Y * d.movement.eye_height.stand;
+        let level = vetf_sim::maps::harbour_yard::harbour_yard();
+        let ffa = vetf_sim::maps::harbour_yard::ffa_spawns();
+        // An enemy in the west yard, another on the east quay; the player died in the alley behind the warehouse.
+        let enemies = [ffa[6].pos, ffa[15].pos];
+        let died = ffa[2].pos;
+        let mut picked = std::collections::BTreeSet::new();
+        for i in 0..16 {
             let roll = spawn_roll(7, i, 1200);
             assert_eq!(roll, spawn_roll(7, i, 1200), "deterministic");
             assert!((0.0..1.0).contains(&roll));
-            let s = spawn_for(&d, &level, MatchMode::Ffa, None, &enemy, roll);
-            let far = level.spawns.iter().map(|p| p.pos.distance(enemy[0])).fold(0.0, f32::max);
-            assert!(s.pos.distance(enemy[0]) >= far - d.rules.ffa.spawn_slack_m - 1e-3);
+            let s = spawn_from(&d, &level, MatchMode::Ffa, None, &enemies, Some(died), roll);
+            assert_eq!(s, spawn_from(&d, &level, MatchMode::Ffa, None, &enemies, Some(died), roll), "the same pick");
+            assert!(ffa.contains(&s), "Harbour Yard's own free-for-all points: {s:?}");
+            for e in enemies {
+                assert!(s.pos.distance(e) >= d.rules.spawn_pick.ffa.min_enemy_m, "{s:?} is by {e}");
+                for h in &d.rules.spawn_pick.los.sample_heights_m {
+                    assert!(!level.world.line_of_sight(e + eye, s.pos + Vec3::Y * *h), "{s:?} is in sight of {e}");
+                }
+            }
+            picked.insert(ffa.iter().position(|p| *p == s).unwrap());
         }
-        // Team deathmatch keeps to the team's side.
-        let s = spawn_for(&d, &level, MatchMode::Tdm, Some(Team::B), &enemy, 0.0);
+        assert!(picked.len() > 1, "not always the same point: {picked:?}");
+        // Team deathmatch keeps to the team's side, and joins (spawn_for) work the same way.
+        let showhome = vetf_sim::maps::showhome();
+        let enemy = [showhome.spawns[0].pos];
+        let s = spawn_for(&d, &showhome, MatchMode::Tdm, Some(Team::B), &enemy, 0.0);
         assert_eq!(s.team, Some(Team::B));
+        let s = spawn_for(&d, &level, MatchMode::Tdm, Some(Team::A), &[], 0.5);
+        assert_eq!(s.team, Some(Team::A));
+    }
+
+    #[test]
+    fn team_deathmatch_never_spawns_in_an_enemys_sight_when_it_can_help_it() {
+        use vetf_sim::movement::collision::{Brush, BrushKind};
+        let d = GameData::embedded();
+        let mut level = Level::default();
+        level.world.push(Brush::cuboid(Vec3::new(-50.0, -1.0, -50.0), Vec3::new(50.0, 0.0, 50.0), BrushKind::Solid));
+        // Team A's two spawns; an enemy east of them is 40 m from the first and 44.7 m from the second.
+        let near = SpawnPoint { pos: Vec3::new(0.0, 0.0, -10.0), yaw: 0.0, team: Some(Team::A) };
+        let far = SpawnPoint { pos: Vec3::new(0.0, 0.0, 10.0), yaw: 0.0, team: Some(Team::A) };
+        level.spawns = vec![near, far];
+        let enemy = [Vec3::new(40.0, 0.0, -10.0)];
+        // In the open both are seen: the farthest, as before.
+        assert_eq!(spawn_for(&d, &level, MatchMode::Tdm, Some(Team::A), &enemy, 0.0), far);
+        // A wall hides the nearer one only: it wins over the farther one in plain sight.
+        level.world.push(Brush::cuboid(Vec3::new(2.0, 0.0, -15.0), Vec3::new(3.0, 4.0, -5.0), BrushKind::Solid));
+        assert!(!level.world.line_of_sight(enemy[0] + Vec3::Y * 1.6, near.pos + Vec3::Y * 1.6));
+        assert_eq!(spawn_for(&d, &level, MatchMode::Tdm, Some(Team::A), &enemy, 0.0), near);
+        assert_eq!(spawn_for(&d, &level, MatchMode::Frontline, Some(Team::A), &enemy, 0.7), near);
     }
 
     #[test]
@@ -4458,6 +4567,12 @@ mod bot_tests {
         level
     }
 
+    /// The arena is open, so in free-for-all the host sees every point and a bot spawns in the farthest corner
+    /// (`spawn_pick`'s fallback). Tests that need the bot at a set distance stand it on the arena's spawn.
+    fn stand_on_the_arena_spawn(app: &mut App, bot: Entity) {
+        app.world_mut().get_mut::<PlayerMove>(bot).unwrap().0.pos = Vec3::ZERO;
+    }
+
     /// A host's world: lightyear's plugins and a started server (no links), the data, the arena, a match, and
     /// the host's tick in order: bot requests, bot brains, the simulation, the shot check, deaths, respawns.
     fn host(mode: MatchMode, phase: MatchPhase, max_players: u32) -> App {
@@ -4497,7 +4612,7 @@ mod bot_tests {
         app.insert_resource(CurrentLevel(Arc::new(arena())));
         app.init_resource::<PendingClaims>().init_resource::<crate::client::Feedback>();
         app.init_resource::<BotRequests>().init_resource::<LocalTimeline>();
-        app.insert_resource(Tuning(BotTuning { aim_error_deg: 0.0, ..BotTuning::embedded() }));
+        app.insert_resource(Tuning(BotTuning::embedded()));
         app.add_systems(
             Update,
             (
@@ -4875,6 +4990,7 @@ mod bot_tests {
         request(&mut app, BotRequest::Add, 1);
         tick(&mut app);
         let bot = bots(&mut app)[0].0;
+        stand_on_the_arena_spawn(&mut app, bot);
         for _ in 0..(d.rules.ffa.spawn_protection_s / d.tick_dt()) as u32 + 2 {
             tick(&mut app);
         }
@@ -4995,6 +5111,9 @@ mod bot_tests {
         let mut app = host(MatchMode::Ffa, MatchPhase::Live, 8);
         let me = host_player(&mut app, Vec3::new(0.0, 0.0, -15.0), None);
         request(&mut app, BotRequest::Add, 1);
+        tick(&mut app);
+        let bot = bots(&mut app)[0].0;
+        stand_on_the_arena_spawn(&mut app, bot);
         let full = *app.world().get::<Vitals>(me).unwrap();
         let mut hurt = false;
         for _ in 0..1800 {
@@ -5006,7 +5125,6 @@ mod bot_tests {
             }
         }
         assert!(hurt, "the bot's shots did damage");
-        let bot = bots(&mut app)[0].0;
         let v = *app.world().get::<Vitals>(me).unwrap();
         assert!(v.health.dead, "the bot killed the host");
         assert_eq!(app.world().get::<Score>(bot).unwrap().kills, 1, "kill credit");
@@ -5058,6 +5176,9 @@ mod bot_tests {
         app.world_mut().resource_mut::<Tuning>().0.guns = vec![bison()];
         let me = host_player(&mut app, Vec3::new(0.0, 0.0, -25.0), None);
         request(&mut app, BotRequest::Add, 1);
+        tick(&mut app);
+        let bot = bots(&mut app)[0].0;
+        stand_on_the_arena_spawn(&mut app, bot);
         for _ in 0..600 {
             tick(&mut app);
         }
@@ -5071,6 +5192,9 @@ mod bot_tests {
         app.world_mut().resource_mut::<Tuning>().0.guns = vec![bison()];
         let me = host_player(&mut app, Vec3::new(0.0, 0.0, -6.0), None);
         request(&mut app, BotRequest::Add, 1);
+        tick(&mut app);
+        let bot = bots(&mut app)[0].0;
+        stand_on_the_arena_spawn(&mut app, bot);
         for _ in 0..1800 {
             tick(&mut app);
             if app.world().get::<Vitals>(me).unwrap().health.dead {

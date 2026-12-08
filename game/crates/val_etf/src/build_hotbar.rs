@@ -6,7 +6,7 @@
 use crate::build_editor::PlaceTool;
 use serde::{Deserialize, Serialize};
 use vetf_sim::build_mode::{
-    DecalInstance, EditableItem, ExtractMarker, ExtractParameters, FoliageKind, FoliageVolume, LootSpot, PlayerClip,
+    BlockoutPiece, BlockoutShape, DecalInstance, EditableItem, ExtractMarker, ExtractParameters, FoliageKind, FoliageVolume, LootSpot, PlayerClip,
     PropCatalog, PropInstance, SpawnMarker,
 };
 
@@ -57,6 +57,7 @@ pub fn tool_label(t: &PlaceTool) -> String {
         PlaceTool::Extract => "EXTRACT".into(),
         PlaceTool::Loot => "LOOT SPOT".into(),
         PlaceTool::Decal(id) => id.trim_start_matches("g_").replace('_', " "),
+        PlaceTool::Blockout { shape, paint, .. } => format!("{} {}", shape.to_uppercase(), paint.to_uppercase()),
     }
 }
 
@@ -160,6 +161,11 @@ pub fn slot_from_item(item: &EditableItem) -> Slot {
             lootable: false,
             dims: Some([d.size_m[0], d.size_m[1], d.opacity]),
         },
+        EditableItem::Blockout(b) => Slot {
+            yaw_deg: b.yaw_deg,
+            dims: Some(b.dimensions_m),
+            ..Slot::of(blockout_tool(b.shape, &b.paint, b.steps.or(b.sides)))
+        },
     }
 }
 
@@ -241,18 +247,48 @@ pub fn new_item(slot: &Slot, id: String, point: [f64; 3], min_scale: f64, max_sc
                 locked: false,
             })
         }
-        PlaceTool::Loot => EditableItem::Loot(LootSpot {
-            id,
-            position: point,
-            loot_table: "residential_common".into(),
-            tier: None,
-            spawn_chance: 1.,
-            max_count: 1,
-            container_id: None,
-            mode: "all".into(),
-            locked: false,
-        }),
+        PlaceTool::Loot => EditableItem::Loot(LootSpot::new(id, point, "residential_common")),
+        PlaceTool::Blockout { shape, paint, count } => {
+            let shape = BlockoutShape::try_from(shape.clone()).ok()?;
+            let mut b = BlockoutPiece::new(id, shape, point, slot.dims.unwrap_or([2.0, 2.0, 1.2]));
+            b.yaw_deg = slot.yaw_deg;
+            b.paint = paint.clone();
+            match shape {
+                BlockoutShape::Stairs => b.steps = Some(count.unwrap_or(9).clamp(2, 64)),
+                BlockoutShape::Cylinder => b.sides = count.map(|n| n.clamp(3, 64)),
+                _ => {}
+            }
+            EditableItem::Blockout(b)
+        }
     })
+}
+
+/// The tool that places a blockout piece of `shape` in `paint` (`count`: a staircase's steps or a cylinder's sides).
+pub fn blockout_tool(shape: BlockoutShape, paint: &str, count: Option<u32>) -> PlaceTool {
+    PlaceTool::Blockout { shape: shape.as_str().into(), paint: paint.into(), count }
+}
+
+/// The blockout palette on the bar (DIRECTION_LOG 55): every shape not on it yet goes into an empty slot, in the
+/// shapes' order, with `builder.ron`'s default size, so a fresh bar has them at hand.
+pub fn add_blockouts(h: &mut Hotbar, data: &vetf_sim::build_mode::BuilderData) {
+    for shape in BlockoutShape::ALL {
+        let on_bar = h.slots.iter().flatten().any(|s| matches!(&s.tool, PlaceTool::Blockout { shape: n, .. } if n == shape.as_str()));
+        if on_bar {
+            continue;
+        }
+        let Some(i) = h.slots.iter().position(Option::is_none) else { return };
+        h.slots[i] = Some(blockout_slot(shape, data));
+    }
+}
+
+/// A slot of `shape` with `builder.ron`'s default size, step or side count, and paint.
+pub fn blockout_slot(shape: BlockoutShape, data: &vetf_sim::build_mode::BuilderData) -> Slot {
+    let d = data.shape(shape);
+    let count = d.and_then(|d| if shape == BlockoutShape::Stairs { d.steps } else { d.sides });
+    Slot {
+        dims: d.map(|d| [d.dimensions_m.0, d.dimensions_m.1, d.dimensions_m.2]),
+        ..Slot::of(blockout_tool(shape, &data.default_paint, count))
+    }
 }
 
 /// The browser's tabs: ALL, then the catalog's categories in order, then FOLIAGE and MARKERS.
@@ -266,7 +302,7 @@ fn prop_tabs(cat: Option<&PropCatalog>) -> Vec<String> {
     let mut cats: Vec<String> = cat.map(|c| c.props.iter().map(|p| p.category.clone()).collect()).unwrap_or_default();
     cats.sort();
     cats.dedup();
-    let mut t = vec![all_tab()];
+    let mut t = vec![all_tab(), "blockout".to_string()];
     t.extend(cats);
     t.extend(["foliage".to_string(), "markers".to_string()]);
     t
@@ -300,6 +336,15 @@ pub fn tiles(
                 label: d.name.to_lowercase(),
                 thumb: Some(crate::build_decals::texture_path(&d.id)),
             });
+        }
+        return out;
+    }
+    if tab == "blockout" {
+        for shape in BlockoutShape::ALL {
+            let label = shape.as_str().to_string();
+            if matches(&label) {
+                out.push(Tile { tool: blockout_tool(shape, "grey", None), label, thumb: None });
+            }
         }
         return out;
     }
@@ -419,6 +464,35 @@ mod tests {
     }
 
     #[test]
+    fn blockout_slots_place_pieces_and_copy_back() {
+        let data = vetf_sim::build_mode::BuilderData::embedded();
+        let mut h = Hotbar::default();
+        add_blockouts(&mut h, &data);
+        let shapes: Vec<_> =
+            h.slots.iter().flatten().filter(|s| matches!(s.tool, PlaceTool::Blockout { .. })).cloned().collect();
+        assert_eq!(shapes.len(), 6, "the palette fills the empty slots");
+        assert_eq!(h.slots[0].as_ref().map(|s| s.tool.clone()), Some(PlaceTool::Hedge), "kept what was there");
+        add_blockouts(&mut h, &data);
+        assert_eq!(h.slots.iter().flatten().count(), 8, "no second copy");
+        let stairs = shapes.iter().find(|s| matches!(&s.tool, PlaceTool::Blockout { shape, .. } if shape == "stairs")).unwrap();
+        let Some(EditableItem::Blockout(b)) = new_item(stairs, "b1".into(), [3., 4., 0.], 0.8, 1.25) else {
+            panic!("a blockout")
+        };
+        assert_eq!((b.steps, b.paint.as_str(), b.position), (Some(9), "grey", [3., 4., 0.]));
+        assert_eq!(b.dimensions_m, [3., 1.5, 1.8]);
+        b.validate().unwrap();
+        let mut painted = b.clone();
+        painted.paint = "teal".into();
+        painted.yaw_deg = 30.;
+        let copied = slot_from_item(&EditableItem::Blockout(painted.clone()));
+        let Some(EditableItem::Blockout(again)) = new_item(&copied, "b2".into(), [0.; 3], 0.8, 1.25) else { panic!() };
+        assert_eq!((again.paint, again.yaw_deg, again.steps, again.dimensions_m), ("teal".into(), 30., Some(9), b.dimensions_m));
+        // The bar's file keeps them.
+        let back: Hotbar = ron::from_str(&ron::to_string(&h).unwrap()).unwrap();
+        assert_eq!(back.slots, h.slots);
+    }
+
+    #[test]
     fn a_dragged_row_places_one_per_grid_step() {
         assert!(!row_step_due([0., 0., 0.], [0.2, 0., 0.], 0.25));
         assert!(row_step_due([0., 0., 0.], [0.25, 0., 5.], 0.25), "height does not count");
@@ -471,6 +545,8 @@ mod tests {
         );
         assert!(tiles(Some(&cat), &none, "fences", "gate").iter().all(|t| t.label.contains("gate")));
         assert_eq!(tiles(Some(&cat), &none, "markers", "").len(), 6);
+        assert_eq!(tabs[1], "blockout");
+        assert_eq!(tiles(Some(&cat), &none, "blockout", "").len(), 6, "the six blockout shapes");
         assert_eq!(tiles(Some(&cat), &none, "foliage", "bush").len(), 1);
         let decals: crate::build_decals::DecalCatalog = ron::from_str(
             r#"(decals: [(id: "oil_stain", name: "OIL STAIN", kind: "decal", size_m: 1.6), (id: "g_mud", name: "MUD", kind: "ground", phys: Some("dirt"), size_m: 3.0)])"#,

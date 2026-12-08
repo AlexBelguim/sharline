@@ -6,7 +6,8 @@
 //! the team with fewer players), plays `rules.ron`'s default loadout with `bots.ron`'s gun for it (the guns in turn,
 //! each engaging only within its own range: the Bison close in), spawns, dies and respawns like anyone
 //! (it presses RESPAWN as soon as it may), and shows in the lobby, the kill feed, the scoreboard and the death
-//! screen. Its brain (`vetf_sim::bot`) stands it still and shoots at an enemy's head it can see; its shots go
+//! screen. Its brain (`vetf_sim::bot`, senses, memory and aim in `vetf_sim::ai`: ENEMIES part A) spots, hears, remembers
+//! and aims like a person at the match's BOT SKILL, and moves like one in a fight; its shots go
 //! through `server::simulate_authoritative` and, as a claim the host makes for it, through the same shot check
 //! and damage as everyone's (`server::resolve_claims`). Numbers: `game/assets/data/bots.ron`.
 //!
@@ -22,25 +23,40 @@ use crate::server::{
 use crate::shared::SimSystems;
 use bevy::prelude::*;
 use lightyear::prelude::*;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use vetf_net::bots::BotCallout;
 use vetf_net::*;
-use vetf_sim::Zone;
-use vetf_sim::bot::{BotBrain, BotTuning, Lob, pick_target_through};
-use vetf_sim::hitbox::{Pose, zone_center};
+use vetf_sim::ai::nav::WalkGrid;
+use vetf_sim::ai::squad::{Member, Squads};
+use vetf_sim::ai::{Body, Gait, Noise, move_noise};
+use vetf_sim::bot::{BotBody, BotBrain, BotSees, BotTuning, BotWorld, Hit, Lob, kit_of};
+use vetf_sim::data::WeightClass;
+use vetf_sim::hitbox::Pose;
 use vetf_sim::input::InputFrame;
 use vetf_sim::level::Team;
+use vetf_sim::movement::MoveMode;
 use vetf_sim::weapon::Shot;
+
+mod voice;
 
 pub struct BotsPlugin;
 
 impl Plugin for BotsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<BotRequests>()
+            .init_resource::<BotSaid>()
             .insert_resource(Tuning(load_tuning()))
             .add_systems(Update, (cli_bots, apply_bot_requests).chain().run_if(is_hosting))
             .add_systems(
                 FixedUpdate,
-                drive_bots.in_set(SimSystems::Simulate).before(simulate_authoritative).run_if(is_hosting),
+                (drive_bots, send_callouts)
+                    .chain()
+                    .in_set(SimSystems::Simulate)
+                    .before(simulate_authoritative)
+                    .run_if(is_hosting),
             );
+        voice::build(app);
     }
 }
 
@@ -282,7 +298,12 @@ pub(crate) fn apply_bot_requests(
                 sp.choice = bot_choice(&data, &tuning.0, n);
                 commands.entity(e).insert((
                     new_player(&data, m.mode, id, PlayerInfo { name, team, bot: true }, spawn, sp),
-                    Bot { n, added, brain: BotBrain::new(spawn.yaw, 0.0, id), fresh: true },
+                    Bot {
+                        n,
+                        added,
+                        brain: BotBrain::new(spawn.yaw, 0.0, id).with_persona(tuning.0.deal_persona(id)),
+                        fresh: true,
+                    },
                     BotControl::default(),
                     Replicate::to_clients(NetworkTarget::All),
                     // Nobody predicts a bot: everyone sees it like another player.
@@ -305,9 +326,120 @@ pub(crate) fn apply_bot_requests(
     }
 }
 
-/// Each tick before the players move: every bot's input from its brain. A living bot looks for an enemy head
-/// in sight (only while shots hurt: not in the lobby or once the match is over) and turns and fires at it; a
-/// dead one presses RESPAWN (the host still waits for the timer). Bots are always READY.
+/// What the host keeps between ticks for the bots' senses: who was in the air (a landing is heard), the landings still
+/// ringing, and each bot's health and shield last tick (a drop is a hit it feels).
+#[derive(Default)]
+pub(crate) struct BotEars {
+    airborne: HashMap<u64, bool>,
+    landings: Vec<(f32, Noise)>,
+    felt: HashMap<u64, (f32, f32)>,
+}
+
+/// What bots said this tick, and where: [`send_callouts`] passes each line to the players in earshot.
+#[derive(Resource, Default)]
+pub struct BotSaid(pub Vec<(Vec3, BotCallout)>);
+
+/// The bots' shared knowledge of the place: the map's walk grid (built on a worker thread when the level or its loot
+/// containers change; until it is there bots walk straight lines, probed) and the squads.
+pub(crate) struct BotField {
+    /// The level the grid is for (its address) and how many container brushes stood in it.
+    level: usize,
+    props: usize,
+    grid: Option<Arc<WalkGrid>>,
+    building: Option<(usize, Arc<Mutex<Option<WalkGrid>>>)>,
+    squads: Squads,
+    /// Seconds until the containers are counted again.
+    check_s: f32,
+}
+
+impl Default for BotField {
+    fn default() -> Self {
+        Self { level: 0, props: 0, grid: None, building: None, squads: Squads::new(0x0b07), check_s: 0.0 }
+    }
+}
+
+impl BotField {
+    /// Keep the walk grid in step with the level: take a finished build, start one when the level changed or its
+    /// containers did (the old grid serves meanwhile).
+    fn keep(&mut self, level: &Arc<vetf_sim::level::Level>, t: &BotTuning, seeds: &[Vec3], dt: f32) {
+        let key = Arc::as_ptr(level) as usize;
+        if self.level != key {
+            *self = Self { level: key, props: usize::MAX, ..Default::default() };
+        }
+        let done = self
+            .building
+            .as_ref()
+            .and_then(|(props, slot)| slot.try_lock().ok().and_then(|mut d| d.take()).map(|grid| (*props, grid)));
+        if let Some((props, grid)) = done {
+            info!("bots: walk grid ready, {} cells", grid.len());
+            self.grid = Some(Arc::new(grid));
+            self.props = props;
+            self.building = None;
+        }
+        self.check_s -= dt;
+        if self.building.is_some() || self.check_s > 0.0 {
+            return;
+        }
+        self.check_s = 2.0;
+        let props = level.world.props();
+        if self.grid.is_some() && props.len() == self.props {
+            return;
+        }
+        let slot = Arc::new(Mutex::new(None));
+        self.building = Some((props.len(), slot.clone()));
+        let (level, spec) = (level.clone(), t.nav);
+        let mut seeds: Vec<Vec3> = seeds.to_vec();
+        let built = std::thread::Builder::new().name("bot walk grid".into()).spawn(move || {
+            // The level without its doors and machinery (bots open doors; the crane moves), with the containers.
+            let mut world = vetf_sim::movement::collision::CollisionWorld::default();
+            world.brushes = level.world.brushes.clone();
+            world.brushes.extend(props);
+            world.terrain = level.world.terrain.clone();
+            world.build_index();
+            seeds.extend(level.spawns.iter().map(|s| s.pos));
+            let grid = WalkGrid::build(&world, &seeds, &spec, level.kill_y);
+            if let Ok(mut out) = slot.lock() {
+                *out = Some(grid);
+            }
+        });
+        if built.is_err() {
+            self.building = None;
+        }
+    }
+}
+
+/// Each line a bot spoke goes to the players within `bots.ron` `squads.shout_m` of it (never to bots).
+fn send_callouts(
+    mut said: ResMut<BotSaid>,
+    tuning: Res<Tuning>,
+    players: Query<(&PlayerMove, &ServerPlayer), Without<Bot>>,
+    mut senders: Query<&mut MessageSender<BotCallout>>,
+) {
+    let reach = tuning.0.squads.shout_m;
+    for (at, line) in said.0.drain(..) {
+        for (mv, sp) in &players {
+            if mv.0.pos.distance(at) <= reach
+                && let Ok(mut s) = senders.get_mut(sp.link)
+            {
+                s.send::<FxChannel>(line);
+            }
+        }
+    }
+}
+
+/// How long a one-tick sound (a shot, a landing) and a muzzle flash stay there for the senses, which look and listen
+/// a few times a second (`bots.ron` `sight.idle_hz`), not every tick.
+fn event_hold_s(t: &BotTuning) -> f32 {
+    1.0 / t.sight.idle_hz.max(0.1)
+}
+
+/// Each tick before the players move: every bot's input from its brain (`vetf_sim::bot`, `vetf_sim::ai`). The host
+/// gathers what the senses get: every living player's body (head, chest, hips, gait, a muzzle that just fired), the
+/// sounds (footsteps by `movement.ron` `noise_radius_m`, gunshots by `weapons.ron` `noise_m`, landings), and the hits a
+/// bot takes. A living bot looks, listens, remembers, aims like a person and moves like one in a fight (only while shots hurt:
+/// not in the lobby or once the match is over); a dead one presses RESPAWN (the host still waits for the timer). Bots
+/// are always READY. Their skill is the match's BOT SKILL.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub(crate) fn drive_bots(
     data: Res<Data>,
     tuning: Res<Tuning>,
@@ -325,28 +457,120 @@ pub(crate) fn drive_bots(
         &mut BotControl,
         &mut ServerPlayer,
         &mut PlayerNet,
+        Option<&PlayerItems>,
     )>,
-    others: Query<(&PlayerId, &PlayerInfo, &PlayerMove, &PlayerLook, &Vitals, Option<&PlayerLoadout>)>,
+    others: Query<(
+        Entity,
+        &PlayerId,
+        &PlayerInfo,
+        &PlayerMove,
+        &PlayerLook,
+        &Vitals,
+        Option<&PlayerLoadout>,
+        Option<&PlayerWeapon>,
+    )>,
     throws: Option<Res<crate::throwables::HostThrows>>,
+    fronts: Query<&FrontlineState>,
+    mut ears: Local<BotEars>,
+    mut field: Local<BotField>,
+    mut said: Option<ResMut<BotSaid>>,
 ) {
     let Some(level) = level else { return };
     let t = &tuning.0;
-    let armed = matches.iter().next().is_none_or(|m| takes_damage(m.phase));
-    let heads: Vec<(u64, Option<Team>, Vec3)> = others
-        .iter()
-        .filter(|(.., v, _)| !v.health.dead)
-        .filter_map(|(id, info, mv, look, _, lo)| {
-            // Their frame's body: a smaller frame's head sits lower.
-            let body = lo.map_or(0, |l| l.0.body(&data));
-            let pose = Pose::new(mv.0.pos, look.yaw, mv.0.stance).with_body(body);
-            zone_center(&data, &pose, Zone::Head).map(|h| (id.0, info.team, h))
-        })
-        .collect();
+    let m = matches.iter().next();
+    let armed = m.is_none_or(|m| takes_damage(m.phase));
+    let skill = m.map_or(t.default_skill, |m| m.settings.bot_skill);
+    // FRONTLINE: out of a fight they make for the live post (its middle half).
+    let post = m
+        .filter(|m| m.mode.is_frontline() && m.phase == MatchPhase::Live)
+        .and_then(|m| crate::frontline::chain(&m.map))
+        .zip(fronts.iter().next())
+        .map(|(map, s)| {
+            let p = &map.posts[s.0.live()];
+            (p.centre(), p.radius * 0.5)
+        });
     let dt = data.tick_dt();
-    for (id, info, mv, look, weapon, loadout, v, mut bot, mut ctl, mut sp, mut net) in &mut bots {
+    let hold = event_hold_s(t);
+    let speed = &data.movement.speed;
+    // Every living player: their body, and the sounds they make this tick.
+    let mut bodies: Vec<(Option<Team>, Body)> = Vec::new();
+    let mut noises: Vec<Noise> = Vec::new();
+    let mut eyes_of: HashMap<Entity, (u64, Vec3)> = HashMap::new();
+    ears.landings.retain_mut(|(left, _)| {
+        *left -= dt;
+        *left > 0.0
+    });
+    for (e, id, info, mv, look, v, lo, w) in &others {
+        let air = matches!(mv.0.mode, MoveMode::Air);
+        let was_air = ears.airborne.insert(id.0, air && !v.health.dead).unwrap_or(false);
+        if v.health.dead {
+            continue;
+        }
+        eyes_of.insert(e, (id.0, mv.0.eye_pos()));
+        // Their frame's body: a smaller frame's head sits lower.
+        let body = lo.map_or(0, |l| l.0.body(&data));
+        let pose = Pose::new(mv.0.pos, look.yaw, mv.0.stance).with_body(body);
+        let mut b = Body::of_pose(&data, id.0, &pose, mv.0.vel, Gait::of(&mv.0, speed.jog));
+        let heavy = lo.is_some_and(|l| l.0.weight == WeightClass::Heavy);
+        let steps = move_noise(&data.movement.noise_radius_m, &mv.0, speed.walk, speed.jog, heavy);
+        if steps > 0.0 {
+            noises.push(Noise { from: id.0, at: mv.0.pos, radius_m: steps });
+        }
+        if was_air && !air {
+            let r =
+                data.movement.noise_radius_m.land * if heavy { data.movement.noise_radius_m.heavy_mult } else { 1.0 };
+            ears.landings.push((hold, Noise { from: id.0, at: mv.0.pos, radius_m: r }));
+        }
+        // A shot in the last moment: the muzzle shows and the bang carries (`weapons.ron` `noise_m`).
+        if let (Some(w), Some(lo)) = (w, lo)
+            && w.0.since_shot != u16::MAX
+            && w.0.since_shot as f32 * dt <= hold
+        {
+            b.firing = true;
+            let spec = lo.0.held(&w.0).spec(&data);
+            let r = spec.noise_m.unwrap_or(t.hearing.gun_default_m);
+            noises.push(Noise { from: id.0, at: mv.0.eye_pos(), radius_m: r });
+        }
+        bodies.push((info.team, b));
+    }
+    noises.extend(ears.landings.iter().map(|(_, n)| *n));
+    let half =
+        Vec3::new(data.movement.capsule.radius, data.movement.capsule.height_stand * 0.5, data.movement.capsule.radius);
+    // The walk grid and the squads (not in the battle royale, whose bots the mode walks and whose map is its own).
+    let roam = !m.is_some_and(|m| m.mode.is_royale());
+    let alive: Vec<Member> = bots
+        .iter()
+        .filter(|b| !b.6.health.dead)
+        .map(|b| Member { id: b.0.0, team: b.1.team, pos: b.2.0.pos })
+        .collect();
+    if roam && !alive.is_empty() {
+        let seeds: Vec<Vec3> = alive.iter().map(|a| a.pos).collect();
+        field.keep(&level.0, t, &seeds, dt);
+    }
+    let field = &mut *field;
+    let nav = field.grid.as_deref().filter(|_| roam);
+    field.squads.sync(&t.squads, &alive);
+    field.squads.tick(&t.squads, nav, dt);
+    // Who looks weak (a broken shield, or under half their health): worth a push.
+    let weak: Vec<u64> = others
+        .iter()
+        .filter(|o| !o.5.health.dead)
+        .filter(|o| {
+            let (hp, max) = (
+                o.5.health.hp.iter().map(|(_, h)| *h).sum::<f32>(),
+                o.5.health.max.iter().map(|(_, h)| *h).sum::<f32>(),
+            );
+            o.5.halo.total() <= 0.0 || hp < max * 0.5
+        })
+        .map(|o| o.1.0)
+        .collect();
+    let throw_lob = Lob::of_throw(&data.throwables);
+    for (id, info, mv, look, weapon, loadout, v, mut bot, mut ctl, mut sp, mut net, items) in &mut bots {
         if !net.ready {
             net.ready = true;
         }
+        let felt = (v.health.hp.iter().map(|(_, h)| *h).sum::<f32>(), v.halo.total());
+        let before = ears.felt.insert(id.0, felt);
         if v.health.dead {
             sp.respawn_asked = true;
             bot.fresh = true;
@@ -355,54 +579,114 @@ pub(crate) fn drive_bots(
         }
         if bot.fresh {
             bot.fresh = false;
-            bot.brain = BotBrain::new(look.yaw, look.pitch, id.0);
+            let persona = bot.brain.tactics.persona;
+            bot.brain = BotBrain::new(look.yaw, look.pitch, id.0).with_persona(persona);
             ctl.last_shot = None;
         }
         if let Some(shot) = ctl.last_shot.take() {
-            bot.brain.on_shot(t, &shot);
+            bot.brain.on_shot(t, skill, &shot);
         }
+        // A hit it felt since last tick: on its health (a flinch) or its shield (a smaller one), from its attacker.
+        let hit = before.filter(|(hp, sh)| felt.0 < hp - 0.01 || felt.1 < sh - 0.01).map(|(hp, _)| Hit {
+            from: sp.last_attacker.and_then(|a| eyes_of.get(&a).copied()).filter(|(from, _)| *from != id.0),
+            health: felt.0 < hp - 0.01,
+        });
         let eye = mv.0.eye_pos();
         // It engages no further than its gun's range (`bots.ron` `guns`: the Bison only close in).
         let gun = loadout.0.held(&weapon.0);
+        let spec = gun.spec(&data);
         // A sidearm in hand engages at its own range (weapon slots round).
-        let engage = if gun.spec(&data).is_sidearm() {
-            t.sidearm_range_m.min(t.range_m)
-        } else {
-            t.engage_m(&gun.spec(&data).id)
+        let engage =
+            if spec.is_sidearm() { t.sidearm_range_m.min(t.range_m) } else { t.engage_m(&spec.id).min(t.range_m) };
+        let enemies: Vec<Body> =
+            bodies.iter().filter(|(team, b)| b.id != id.0 && hostile(info.team, *team)).map(|(_, b)| *b).collect();
+        let heard: Vec<Noise> = noises
+            .iter()
+            .filter(|n| n.from != id.0 && bodies.iter().any(|(team, b)| b.id == n.from && hostile(info.team, *team)))
+            .copied()
+            .collect();
+        // Smoke hides bodies from bots as walls do; an EMP stun scrambles their senses (they see and hear nobody).
+        let mut sight = |a: Vec3, b: Vec3| {
+            level.world.line_of_sight(a, b)
+                && !throws.as_ref().is_some_and(|w| w.sight_blocked(&data.throwables, dt, a, b))
         };
-        let close;
-        let t = if engage < t.range_m {
-            close = BotTuning { range_m: engage, ..t.clone() };
-            &close
-        } else {
-            t
-        };
-        let enemies =
-            heads.iter().filter(|(e, team, _)| *e != id.0 && hostile(info.team, *team)).map(|(e, _, h)| (*e, *h));
-        // Smoke hides heads from bots as walls do; an EMP stun scrambles their targeting (they see nobody).
-        let veiled = |a, b| throws.as_ref().is_some_and(|w| w.sight_blocked(&data.throwables, dt, a, b));
-        // The enemy it is on, it keeps shooting through cover its bullets go through (bullet penetration).
-        let round = data.round(gun.spec(&data), gun.ammo(weapon.0.loaded));
-        let through = |a: Vec3, b: Vec3| {
+        // Its last target, it keeps shooting through cover its bullets go through (bullet penetration), briefly.
+        let round = data.round(spec, gun.ammo(weapon.0.loaded));
+        let pierce = |a: Vec3, b: Vec3| {
             let len = a.distance(b);
             len > 0.0 && data.penetration.trace(&level.world, a, (b - a) / len, len, round).alive_at(len)
         };
-        let current = bot.brain.target;
-        let seen = if armed && !v.wounds.jammed() {
-            pick_target_through(t, &level.world, veiled, eye, enemies, current, through)
-        } else {
-            None
+        let sees = BotSees {
+            eye,
+            moving: mv.0.horizontal_speed() > 0.5,
+            enemies: &enemies,
+            noises: &heard,
+            hit,
+            blind: !armed || v.wounds.jammed(),
+            engage_m: engage,
+            capacity: gun.mag_capacity,
         };
         // With a grenade launcher (LAUNCHERS) it lobs: the arc onto the target's feet.
-        let lob = (gun.spec(&data).ballistics == vetf_sim::data::Ballistics::Grenade)
-            .then(|| Lob::of(&data.throwables.grenade));
+        let lob = (spec.ballistics == vetf_sim::data::Ballistics::Grenade).then(|| Lob::of(&data.throwables.grenade));
         let sidearm = loadout.0.sidearm.is_some();
-        ctl.frame = bot.brain.think_armed(t, eye, seen, &weapon.0, lob, sidearm, dt);
+        // Its body and the place, for its tactics: what it carries, a grenade about to go off near it, its squad.
+        let (kit, health, shield) = match items {
+            Some(it) => kit_of(&data, &loadout.0, &it.0, &v.health, &v.halo),
+            None => (Default::default(), 1.0, 1.0),
+        };
+        let danger = throws.as_ref().and_then(|w| {
+            w.world
+                .projectiles
+                .iter()
+                .filter(|p| {
+                    !matches!(p.kind, vetf_sim::throwable::ThrowKind::Smoke | vetf_sim::throwable::ThrowKind::Knife)
+                })
+                .filter(|p| p.resting || p.vel.length() < 4.0)
+                .map(|p| p.pos)
+                .find(|p| {
+                    p.distance(mv.0.pos) <= t.tactics.dodge_m && level.world.line_of_sight(eye, *p + Vec3::Y * 0.2)
+                })
+        });
+        let view = field.squads.view(&t.squads, id.0);
+        let body = BotBody {
+            feet: mv.0.pos,
+            half,
+            world: &level.world,
+            nav,
+            roam,
+            health,
+            shield,
+            kit,
+            using_item: items.is_some_and(|it| it.0.using.is_some()),
+            danger,
+            weak: &weak,
+            squad: view.as_ref(),
+            // FRONTLINE: the live post is where to be.
+            goal: post,
+            throw_lob: Some(throw_lob),
+            door_near: level.doors.iter().any(|d| d.pivot.distance(mv.0.pos) < 2.5),
+        };
+        let mut world = BotWorld { sight: &mut sight, pierce: &pierce };
+        // The whole brain: senses and gun hand, then its tactics, which own the legs (patrol, cover, peek, push, fall
+        // back, search: `vetf_sim::ai::plan`). In the battle royale the mode walks it out of a fight.
+        let out = bot.brain.drive(t, skill, &sees, &mut world, &weapon.0, lob, sidearm, &body, dt);
+        ctl.frame = out.frame;
+        if let Some(line) = field.squads.report(&t.squads, &t.callouts, id.0, &out.report)
+            && let Some(said) = said.as_mut()
+        {
+            said.0.push((mv.0.pos, BotCallout::of(line)));
+        }
         // In gas it walks out (the nearest way out of the cloud), still turning and shooting as it goes.
         let mid = mv.0.pos + Vec3::Y * crate::throwables::GAS_BODY_Y_M;
         if let Some(out) = throws.as_ref().and_then(|w| gas_way_out(&w.world, &data.throwables, dt, mid)) {
             ctl.frame.movement = view_move(ctl.frame.yaw, out);
         }
+    }
+    // Players who left: nothing kept for them.
+    if ears.airborne.len() > 4 * (bodies.len() + 8) {
+        let live: Vec<u64> = others.iter().map(|o| o.1.0).collect();
+        ears.airborne.retain(|k, _| live.contains(k));
+        ears.felt.retain(|k, _| live.contains(k));
     }
 }
 

@@ -13,6 +13,7 @@
 
 pub mod bot;
 pub mod circle;
+pub mod extenders;
 pub mod landing;
 pub mod loot;
 pub mod nav;
@@ -61,6 +62,9 @@ pub struct RoyaleFile {
     /// Magazines or loose rounds (DESIGN_DELTAS 98). Omitted: magazines, as in extraction.
     #[serde(default)]
     pub ammo: RoyaleAmmo,
+    /// Where the MAG EXTENDERS lie (design/systems/BR_MAG_UPGRADE.md; `extenders`). Omitted: none.
+    #[serde(default)]
+    pub extenders: extenders::ExtenderDrops,
 }
 
 /// Ammo in the battle royale (DESIGN_DELTAS 98; the user: "in the battle royal lets just skip magazines").
@@ -135,9 +139,27 @@ pub struct SpeedSpec {
     pub time_mult: f32,
 }
 
+/// The start circle fitted to the lobby (DIRECTION_LOG 47: "make it so the battle royal is actualy fun and playble"):
+/// a few robots on the whole map hardly meet. See [`circle::fitted_start`].
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct FitSpec {
+    /// The start circle's radius is this times the square root of the robots in the match (each robot gets the
+    /// same ground whatever the lobby), no less than `min_radius_m` and no more than the whole map.
+    pub per_robot_radius_m: f32,
+    pub min_radius_m: f32,
+    /// The first phases whose circle is not clearly smaller than the start (their radius at least this share of
+    /// it) are left out: the match starts at the first phase that shrinks it for real.
+    pub skip_within: f32,
+    /// Loot is laid inside the start circle and this far past it.
+    pub loot_margin_m: f32,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CircleSpec {
     pub start_margin_m: f32,
+    /// None: the start circle is always the whole map.
+    #[serde(default)]
+    pub fit: Option<FitSpec>,
     pub phases: Vec<PhaseSpec>,
     /// The damage skips the halo (it goes straight to the torso's health).
     pub bypass_halo: bool,
@@ -245,6 +267,16 @@ impl RoyaleFile {
         if !non_neg(c.start_margin_m) || !pos(c.tick_s) {
             return bad("circle: start_margin_m 0 or more, tick_s above 0");
         }
+        if let Some(f) = c.fit
+            && !(pos(f.per_robot_radius_m)
+                && pos(f.min_radius_m)
+                && f.skip_within.is_finite()
+                && f.skip_within > 0.0
+                && f.skip_within <= 1.0
+                && non_neg(f.loot_margin_m))
+        {
+            return bad("circle.fit: radii above 0, skip_within in (0, 1], loot_margin_m 0 or more");
+        }
         for (i, p) in c.phases.iter().enumerate() {
             if !(non_neg(p.wait_s) && pos(p.shrink_s) && non_neg(p.radius_m) && non_neg(p.damage_per_s)) {
                 return bad("circle: every phase needs wait_s >= 0, shrink_s > 0, radius_m >= 0, damage_per_s >= 0");
@@ -278,6 +310,7 @@ impl RoyaleFile {
             return bad("end_s above 0");
         }
         self.bots.validate()?;
+        self.extenders.validate().map_err(|e| format!("battle_royale.ron: {e}"))?;
         self.loot.validate()
     }
 
@@ -300,6 +333,6 @@ impl RoyaleFile {
                 return Err(format!("battle_royale.ron: bots.finds halo_tier {} is past the armor tiers", f.halo_tier));
             }
         }
-        Ok(())
+        self.extenders.validate_with(data)
     }
 }

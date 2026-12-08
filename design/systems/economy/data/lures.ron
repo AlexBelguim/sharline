@@ -1,0 +1,35 @@
+// SKETCH for game/assets/data/economy/lures.ron (design/systems/ECONOMY.md 2.7, DIRECTION_LOG 58). Not loaded by the game.
+// Every number is a PLACEHOLDER. The director (ENEMIES.md C10) reads it; offers are in traders.ron, recipes in workshop.ron.
+// A lure is a GEAR item (tag `lure`, 1x1, no stack). Used in its windows, it guarantees its map's boss at a late time,
+// out of every frame's sight. Without one, the boss rolls its ENEMIES.md C1 chance at raid start, as today.
+(
+    defaults: (
+        use_after_deploy_s: 60.0,     // from the user's own deploy (or CALL AT DEPLOY: the moment the frame lands)
+        raid_open_s: 300.0,           // and only while the raid clock is under this (no calling into a dying raid)
+        hold_s: 2.0,                  // hold F to use
+        spawn_window: (0.40, 0.75),   // arrival time T, a fraction of the raid's length, drawn uniformly once
+        lure_min_player_m: 120.0,     // no frame within this of the spawn point...
+        out_of_sight: true,           // ...and in no frame's sight (the reinforce rule's line-of-sight test)
+        retry_s: 10.0,                // no point passes: try again every retry_s...
+        give_up_s: 120.0,             // ...then use the boss's hidden entry (always out of sight)
+        one_boss_per_raid: true,      // more lures in one raid bring one boss; every lure is used up
+        same_toast_if_present: true,  // a lure never tells whether the boss was already there
+    ),
+    lures: [
+        (item: "drill_work_order", name: "DRILL WORK ORDER", map: "rimewell", boss: "kelvin", value: 650,
+         hidden_entry: "rw_shaft_lift", tell: "shaft_klaxon",
+         flavour: "A punched maintenance card. Post it, and the walker comes to do the job."),
+        (item: "special_timetable", name: "SPECIAL TIMETABLE", map: "plumb_line", boss: "dispatcher", value: 700,
+         hidden_entry: "pl_next_boarding_car", tell: "boarding_bell", arrive: NextBoardingAfterT,
+         flavour: "One more service, in the Line's own format. The Dispatcher keeps every timetable."),
+        (item: "house_distress_beacon", name: "HOUSE DISTRESS BEACON", map: "hullfall", boss: "castaway", value: 700,
+         hidden_entry: "hf_relay_rack", tell: None,
+         flavour: "A House-band call for help. Something on the wreck still listens for its own kind."),
+        (item: "marine_signal_flare", name: "MARINE SIGNAL FLARE", map: "opaline", boss: "commodore", value: 600,
+         hidden_entry: "op_crew_deck_bulkhead", tell: None, use_fx: Flare,   // a flare is seen by anyone who looks up
+         flavour: "A red deck flare. Fired off the side, it tells the ship there are passengers to see to."),
+        (item: "curfew_writ", name: "CURFEW WRIT", map: "charter_cross", boss: "bailiff", value: 800,
+         hidden_entry: "cx_watch_house_garage", tell: None,
+         flavour: "A writ for breaking the curfew, in your own name. The Bailiff serves its writs in person."),
+    ],
+)

@@ -1,0 +1,228 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1180" viewBox="0 0 2000 1180"><defs></defs><rect width="2000" height="1180" fill="#FBF6EC"/>
+<text x="40.0" y="40.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" >THE CANYON REACTOR: sections (proposal v0.1). Heights to scale; the vertical is drawn about 2.3x (A-A') and 1.6x (B-B') the horizontal.</text>
+<rect x="110" y="100.0" width="1590" height="468.0" fill="#CFEAF4"/>
+<text x="110.0" y="84.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" >A-A'  West Mesa > Overlook > Dam Crest (looking downstream) > Core Hall > Signal Mesa</text>
+<rect x="1710" y="172.0" width="12" height="72.0" fill="#F3DDB6" stroke="#1E1612"/>
+<text x="1728.0" y="213.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" >MESA TOPS 78-97 m</text>
+<text x="1728.0" y="229.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="start" >snipers, the Uplink, the hoodoos</text>
+<rect x="1710" y="355.6" width="12" height="39.6" fill="#E6AE76" stroke="#1E1612"/>
+<text x="1728.0" y="380.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" >LEDGES 36-47 m</text>
+<text x="1728.0" y="396.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="start" >Swallow Row, the Shelf, the trams</text>
+<rect x="1710" y="492.4" width="12" height="54.0" fill="#EFE0C2" stroke="#1E1612"/>
+<text x="1728.0" y="524.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" >CANYON FLOOR -6 to 9 m</text>
+<text x="1728.0" y="540.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="start" >slots, galleries, close fights</text>
+<line x1="102" y1="524.8" x2="110" y2="524.8" stroke="#1E1612"/>
+<text x="98.0" y="528.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >0</text>
+<line x1="110" y1="524.8" x2="1700" y2="524.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="488.8" x2="110" y2="488.8" stroke="#1E1612"/>
+<text x="98.0" y="492.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >10</text>
+<line x1="110" y1="488.8" x2="1700" y2="488.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="452.8" x2="110" y2="452.8" stroke="#1E1612"/>
+<text x="98.0" y="456.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >20</text>
+<line x1="110" y1="452.8" x2="1700" y2="452.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="416.8" x2="110" y2="416.8" stroke="#1E1612"/>
+<text x="98.0" y="420.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >30</text>
+<line x1="110" y1="416.8" x2="1700" y2="416.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="380.8" x2="110" y2="380.8" stroke="#1E1612"/>
+<text x="98.0" y="384.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >40</text>
+<line x1="110" y1="380.8" x2="1700" y2="380.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="344.8" x2="110" y2="344.8" stroke="#1E1612"/>
+<text x="98.0" y="348.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >50</text>
+<line x1="110" y1="344.8" x2="1700" y2="344.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="308.8" x2="110" y2="308.8" stroke="#1E1612"/>
+<text x="98.0" y="312.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >60</text>
+<line x1="110" y1="308.8" x2="1700" y2="308.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="272.8" x2="110" y2="272.8" stroke="#1E1612"/>
+<text x="98.0" y="276.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >70</text>
+<line x1="110" y1="272.8" x2="1700" y2="272.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="236.8" x2="110" y2="236.8" stroke="#1E1612"/>
+<text x="98.0" y="240.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >80</text>
+<line x1="110" y1="236.8" x2="1700" y2="236.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="200.8" x2="110" y2="200.8" stroke="#1E1612"/>
+<text x="98.0" y="204.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >90</text>
+<line x1="110" y1="200.8" x2="1700" y2="200.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="164.8" x2="110" y2="164.8" stroke="#1E1612"/>
+<text x="98.0" y="168.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >100</text>
+<line x1="110" y1="164.8" x2="1700" y2="164.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="128.8" x2="110" y2="128.8" stroke="#1E1612"/>
+<text x="98.0" y="132.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >110</text>
+<line x1="110" y1="128.8" x2="1700" y2="128.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<text x="70.0" y="110.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" >z (m)</text>
+<path d="M110.0,215.2 L475.7,215.2 L587.0,215.2 L761.9,215.2 L785.8,301.6 L819.1,308.8 L844.6,308.8 L844.6,316.0 L1114.9,316.0 L1114.9,308.8 L1143.5,305.2 L1159.4,200.8 L1223.0,193.6 L1541.0,193.6 L1700.0,193.6 L1700.0,568.0 L110.0,568.0 Z" fill="#C8704A" stroke="#1E1612" stroke-width="2.6"/>
+<clipPath id="cl7070"><path d="M110.0,215.2 L475.7,215.2 L587.0,215.2 L761.9,215.2 L785.8,301.6 L819.1,308.8 L844.6,308.8 L844.6,316.0 L1114.9,316.0 L1114.9,308.8 L1143.5,305.2 L1159.4,200.8 L1223.0,193.6 L1541.0,193.6 L1700.0,193.6 L1700.0,568.0 L110.0,568.0 Z"/></clipPath>
+<rect x="110" y="251.2" width="1590" height="21.6" fill="#D98A5C" clip-path="url(#cl7070)"/>
+<clipPath id="cl7050"><path d="M110.0,215.2 L475.7,215.2 L587.0,215.2 L761.9,215.2 L785.8,301.6 L819.1,308.8 L844.6,308.8 L844.6,316.0 L1114.9,316.0 L1114.9,308.8 L1143.5,305.2 L1159.4,200.8 L1223.0,193.6 L1541.0,193.6 L1700.0,193.6 L1700.0,568.0 L110.0,568.0 Z"/></clipPath>
+<rect x="110" y="323.2" width="1590" height="21.6" fill="#B9603E" clip-path="url(#cl7050)"/>
+<clipPath id="cl7025"><path d="M110.0,215.2 L475.7,215.2 L587.0,215.2 L761.9,215.2 L785.8,301.6 L819.1,308.8 L844.6,308.8 L844.6,316.0 L1114.9,316.0 L1114.9,308.8 L1143.5,305.2 L1159.4,200.8 L1223.0,193.6 L1541.0,193.6 L1700.0,193.6 L1700.0,568.0 L110.0,568.0 Z"/></clipPath>
+<rect x="110" y="413.2" width="1590" height="21.6" fill="#D07A50" clip-path="url(#cl7025)"/>
+<clipPath id="cl708"><path d="M110.0,215.2 L475.7,215.2 L587.0,215.2 L761.9,215.2 L785.8,301.6 L819.1,308.8 L844.6,308.8 L844.6,316.0 L1114.9,316.0 L1114.9,308.8 L1143.5,305.2 L1159.4,200.8 L1223.0,193.6 L1541.0,193.6 L1700.0,193.6 L1700.0,568.0 L110.0,568.0 Z"/></clipPath>
+<rect x="110" y="474.4" width="1590" height="21.6" fill="#A94F33" clip-path="url(#cl708)"/>
+<rect x="844.6" y="308.8" width="270.3" height="216.0" fill="#F3F2EC" stroke="#1E1612" stroke-width="2.4"/>
+<line x1="857.3" y1="344.8" x2="1102.2" y2="344.8" stroke="#1E1612" stroke-width="1.6" stroke-dasharray="8 4"/>
+<text x="1105.3" y="340.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >face catwalk z 50</text>
+<line x1="857.3" y1="380.8" x2="1102.2" y2="380.8" stroke="#1E1612" stroke-width="1.6" stroke-dasharray="8 4"/>
+<text x="1105.3" y="376.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >face catwalk z 40</text>
+<line x1="857.3" y1="424.0" x2="1102.2" y2="424.0" stroke="#1E1612" stroke-width="1.6" stroke-dasharray="8 4"/>
+<text x="1105.3" y="420.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >face catwalk z 28</text>
+<rect x="913.0" y="452.8" width="147.9" height="64.8" fill="#D6DCE0" stroke="#1E1612" stroke-width="2.2"/>
+<text x="986.1" y="485.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">TURBINE HALL z 2-20 (L3)</text>
+<rect x="913.0" y="524.8" width="147.9" height="21.6" fill="#BFEAF2" stroke="#1E1612" stroke-width="2"/>
+<rect x="913.0" y="540.6" width="147.9" height="5.8" fill="#18B6C9" fill-opacity="0.6"/>
+<text x="986.1" y="535.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">COOLANT GALLERIES z -6..0: flood to z -4.4..+0.6 each vent</text>
+<text x="968.6" y="236.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">DAM CREST z 60, gantry M2</text>
+<path d="M936.8,308.8 L936.8,258.4 L1000.4,258.4 L1000.4,308.8" fill="none" stroke="#E2B33C" stroke-width="5"/>
+<ellipse cx="1223.0" cy="373.6" rx="70.0" ry="46.8" fill="#FFF1C2" stroke="#1E1612" stroke-width="2.4"/>
+<ellipse cx="1223.0" cy="380.8" rx="44.5" ry="18.0" fill="none" stroke="#18B6C9" stroke-width="6"/>
+<line x1="1178.5" y1="416.8" x2="1267.5" y2="416.8" stroke="#1E1612" stroke-width="3"/>
+<line x1="1184.8" y1="380.8" x2="1203.9" y2="380.8" stroke="#1E1612" stroke-width="3"/>
+<text x="1223.0" y="445.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">CORE HALL z 30-55 (L4)</text>
+<text x="1223.0" y="460.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">control gallery z 40</text>
+<path d="M1118.1,312.4 L1184.8,380.8" stroke="#1E1612" stroke-width="3" stroke-dasharray="7 4"/>
+<text x="1127.6" y="287.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">crest tunnel</text>
+<path d="M1064.0,514.0 L1127.6,514.0 L1127.6,416.8 L1178.5,416.8" fill="none" stroke="#1E1612" stroke-width="3" stroke-dasharray="3 4"/>
+<text x="1137.1" y="481.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">the Riser (stairs)</text>
+<path d="M1114.9,337.6 Q1146.7,395.2 1191.2,398.8" fill="none" stroke="#18B6C9" stroke-width="4" stroke-dasharray="9 5"/>
+<text x="1289.8" y="308.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#0E7F8E" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">intake tunnel (M7): from the reservoir,</text>
+<text x="1289.8" y="322.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#0E7F8E" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">dry for 90 s after each vent</text>
+<rect x="542.5" y="121.6" width="25.4" height="93.6" fill="#F7F3EA" stroke="#1E1612" stroke-width="2.2"/>
+<ellipse cx="555.2" cy="128.8" rx="50.9" ry="9" fill="#DFF7FB" stroke="#1E1612" stroke-width="2"/>
+<rect x="548.8" y="100.0" width="12.7" height="21.6" fill="#7FE6F2" fill-opacity="0.8"/>
+<text x="555.2" y="164.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">UPLINK</text>
+<text x="435.9" y="190.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">beam pad z 86 (X1)</text>
+<path d="M634.7,215.2 q4,-22 14,-24 l0,24 z" fill="#A0522D"/>
+<text x="647.4" y="179.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">berm</text>
+<line x1="634.7" y1="215.2" x2="634.7" y2="164.8" stroke="#1E1612" stroke-width="3"/>
+<line x1="706.2" y1="215.2" x2="706.2" y2="164.8" stroke="#1E1612" stroke-width="3"/>
+<line x1="777.8" y1="305.2" x2="777.8" y2="254.8" stroke="#1E1612" stroke-width="3"/>
+<line x1="828.7" y1="305.2" x2="828.7" y2="254.8" stroke="#1E1612" stroke-width="3"/>
+<path d="M634.7,164.8 L706.2,164.8 L777.8,164.8 L828.7,254.8 L905.0,294.4" fill="none" stroke="#F2B705" stroke-width="3" stroke-dasharray="10 5"/>
+<text x="714.2" y="150.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" fill="#9A7400" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">power line (M6)</text>
+<text x="714.2" y="330.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Overlook z 60</text>
+<path d="M1278.7,186.4 L976.6,301.6" stroke="#7A3FD0" stroke-width="3" stroke-dasharray="9 5"/>
+<text x="1318.4" y="164.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">SIGNAL MESA z 92 (Comms Array)</text>
+<text x="1127.6" y="222.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#7A3FD0" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Z3</text>
+<text x="300.8" y="164.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">WEST MESA z 86</text>
+<circle cx="949.5" cy="438.4" r="19.8" fill="#FFFFFF" fill-opacity="0.6" stroke="#9FB7C0" stroke-width="1.2"/>
+<circle cx="936.8" cy="409.6" r="24.2" fill="#FFFFFF" fill-opacity="0.6" stroke="#9FB7C0" stroke-width="1.2"/>
+<circle cx="952.7" cy="377.2" r="26.4" fill="#FFFFFF" fill-opacity="0.6" stroke="#9FB7C0" stroke-width="1.2"/>
+<circle cx="933.6" cy="352.0" r="22.0" fill="#FFFFFF" fill-opacity="0.6" stroke="#9FB7C0" stroke-width="1.2"/>
+<text x="860.5" y="398.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" fill="#3F6773" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">vent steam (M1)</text>
+<line x1="110.0" y1="568.0" x2="110.0" y2="574.0" stroke="#1E1612"/>
+<text x="110.0" y="587.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >0 m</text>
+<line x1="269.0" y1="568.0" x2="269.0" y2="574.0" stroke="#1E1612"/>
+<text x="269.0" y="587.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >100 m</text>
+<line x1="428.0" y1="568.0" x2="428.0" y2="574.0" stroke="#1E1612"/>
+<text x="428.0" y="587.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >200 m</text>
+<line x1="587.0" y1="568.0" x2="587.0" y2="574.0" stroke="#1E1612"/>
+<text x="587.0" y="587.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >300 m</text>
+<line x1="746.0" y1="568.0" x2="746.0" y2="574.0" stroke="#1E1612"/>
+<text x="746.0" y="587.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >400 m</text>
+<line x1="905.0" y1="568.0" x2="905.0" y2="574.0" stroke="#1E1612"/>
+<text x="905.0" y="587.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >500 m</text>
+<line x1="1064.0" y1="568.0" x2="1064.0" y2="574.0" stroke="#1E1612"/>
+<text x="1064.0" y="587.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >600 m</text>
+<line x1="1223.0" y1="568.0" x2="1223.0" y2="574.0" stroke="#1E1612"/>
+<text x="1223.0" y="587.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >700 m</text>
+<line x1="1382.0" y1="568.0" x2="1382.0" y2="574.0" stroke="#1E1612"/>
+<text x="1382.0" y="587.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >800 m</text>
+<line x1="1541.0" y1="568.0" x2="1541.0" y2="574.0" stroke="#1E1612"/>
+<text x="1541.0" y="587.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >900 m</text>
+<line x1="1700.0" y1="568.0" x2="1700.0" y2="574.0" stroke="#1E1612"/>
+<text x="1700.0" y="587.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >1000 m</text>
+<rect x="110" y="100.0" width="1590" height="468.0" fill="none" stroke="#1E1612" stroke-width="2"/>
+<rect x="110" y="650.0" width="1590" height="468.0" fill="#CFEAF4"/>
+<text x="110.0" y="634.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" >B-B'  West Mesa > the Neck > the Anvil > river > Cliff Lift and the Shelf > East Mesa (at y = 420)</text>
+<rect x="1710" y="722.0" width="12" height="72.0" fill="#F3DDB6" stroke="#1E1612"/>
+<text x="1728.0" y="763.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" >MESA TOPS 78-97 m</text>
+<text x="1728.0" y="779.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="start" >snipers, the Uplink, the hoodoos</text>
+<rect x="1710" y="905.6" width="12" height="39.6" fill="#E6AE76" stroke="#1E1612"/>
+<text x="1728.0" y="930.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" >LEDGES 36-47 m</text>
+<text x="1728.0" y="946.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="start" >Swallow Row, the Shelf, the trams</text>
+<rect x="1710" y="1042.4" width="12" height="54.0" fill="#EFE0C2" stroke="#1E1612"/>
+<text x="1728.0" y="1074.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" >CANYON FLOOR -6 to 9 m</text>
+<text x="1728.0" y="1090.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="start" >slots, galleries, close fights</text>
+<line x1="102" y1="1074.8" x2="110" y2="1074.8" stroke="#1E1612"/>
+<text x="98.0" y="1078.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >0</text>
+<line x1="110" y1="1074.8" x2="1700" y2="1074.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="1038.8" x2="110" y2="1038.8" stroke="#1E1612"/>
+<text x="98.0" y="1042.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >10</text>
+<line x1="110" y1="1038.8" x2="1700" y2="1038.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="1002.8" x2="110" y2="1002.8" stroke="#1E1612"/>
+<text x="98.0" y="1006.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >20</text>
+<line x1="110" y1="1002.8" x2="1700" y2="1002.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="966.8" x2="110" y2="966.8" stroke="#1E1612"/>
+<text x="98.0" y="970.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >30</text>
+<line x1="110" y1="966.8" x2="1700" y2="966.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="930.8" x2="110" y2="930.8" stroke="#1E1612"/>
+<text x="98.0" y="934.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >40</text>
+<line x1="110" y1="930.8" x2="1700" y2="930.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="894.8" x2="110" y2="894.8" stroke="#1E1612"/>
+<text x="98.0" y="898.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >50</text>
+<line x1="110" y1="894.8" x2="1700" y2="894.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="858.8" x2="110" y2="858.8" stroke="#1E1612"/>
+<text x="98.0" y="862.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >60</text>
+<line x1="110" y1="858.8" x2="1700" y2="858.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="822.8" x2="110" y2="822.8" stroke="#1E1612"/>
+<text x="98.0" y="826.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >70</text>
+<line x1="110" y1="822.8" x2="1700" y2="822.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="786.8" x2="110" y2="786.8" stroke="#1E1612"/>
+<text x="98.0" y="790.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >80</text>
+<line x1="110" y1="786.8" x2="1700" y2="786.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="750.8" x2="110" y2="750.8" stroke="#1E1612"/>
+<text x="98.0" y="754.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >90</text>
+<line x1="110" y1="750.8" x2="1700" y2="750.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="714.8" x2="110" y2="714.8" stroke="#1E1612"/>
+<text x="98.0" y="718.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >100</text>
+<line x1="110" y1="714.8" x2="1700" y2="714.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<line x1="102" y1="678.8" x2="110" y2="678.8" stroke="#1E1612"/>
+<text x="98.0" y="682.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="end" >110</text>
+<line x1="110" y1="678.8" x2="1700" y2="678.8" stroke="#FFFFFF" stroke-opacity="0.55"/>
+<text x="70.0" y="660.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" >z (m)</text>
+<path d="M110.0,765.2 L595.8,765.2 L657.7,765.2 L675.3,927.2 L710.7,930.8 L706.2,873.2 L728.3,873.2 L843.2,873.2 L852.0,1071.2 L942.5,1071.2 L942.5,1080.2 L1006.6,1080.2 L1015.4,1071.2 L1064.0,1071.2 L1143.5,930.8 L1161.2,930.8 L1231.8,779.6 L1700.0,779.6 L1700.0,1118.0 L110.0,1118.0 Z" fill="#C8704A" stroke="#1E1612" stroke-width="2.6"/>
+<clipPath id="cl62070"><path d="M110.0,765.2 L595.8,765.2 L657.7,765.2 L675.3,927.2 L710.7,930.8 L706.2,873.2 L728.3,873.2 L843.2,873.2 L852.0,1071.2 L942.5,1071.2 L942.5,1080.2 L1006.6,1080.2 L1015.4,1071.2 L1064.0,1071.2 L1143.5,930.8 L1161.2,930.8 L1231.8,779.6 L1700.0,779.6 L1700.0,1118.0 L110.0,1118.0 Z"/></clipPath>
+<rect x="110" y="801.2" width="1590" height="21.6" fill="#D98A5C" clip-path="url(#cl62070)"/>
+<clipPath id="cl62050"><path d="M110.0,765.2 L595.8,765.2 L657.7,765.2 L675.3,927.2 L710.7,930.8 L706.2,873.2 L728.3,873.2 L843.2,873.2 L852.0,1071.2 L942.5,1071.2 L942.5,1080.2 L1006.6,1080.2 L1015.4,1071.2 L1064.0,1071.2 L1143.5,930.8 L1161.2,930.8 L1231.8,779.6 L1700.0,779.6 L1700.0,1118.0 L110.0,1118.0 Z"/></clipPath>
+<rect x="110" y="873.2" width="1590" height="21.6" fill="#B9603E" clip-path="url(#cl62050)"/>
+<clipPath id="cl62025"><path d="M110.0,765.2 L595.8,765.2 L657.7,765.2 L675.3,927.2 L710.7,930.8 L706.2,873.2 L728.3,873.2 L843.2,873.2 L852.0,1071.2 L942.5,1071.2 L942.5,1080.2 L1006.6,1080.2 L1015.4,1071.2 L1064.0,1071.2 L1143.5,930.8 L1161.2,930.8 L1231.8,779.6 L1700.0,779.6 L1700.0,1118.0 L110.0,1118.0 Z"/></clipPath>
+<rect x="110" y="963.2" width="1590" height="21.6" fill="#D07A50" clip-path="url(#cl62025)"/>
+<clipPath id="cl6208"><path d="M110.0,765.2 L595.8,765.2 L657.7,765.2 L675.3,927.2 L710.7,930.8 L706.2,873.2 L728.3,873.2 L843.2,873.2 L852.0,1071.2 L942.5,1071.2 L942.5,1080.2 L1006.6,1080.2 L1015.4,1071.2 L1064.0,1071.2 L1143.5,930.8 L1161.2,930.8 L1231.8,779.6 L1700.0,779.6 L1700.0,1118.0 L110.0,1118.0 Z"/></clipPath>
+<rect x="110" y="1024.4" width="1590" height="21.6" fill="#A94F33" clip-path="url(#cl6208)"/>
+<rect x="942.5" y="1078.4" width="64.0" height="10.8" fill="#4DB6CB"/>
+<rect x="942.5" y="1075.5" width="64.0" height="2.9" fill="#18B6C9" fill-opacity="0.5"/>
+<text x="973.5" y="1096.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">river (+0.8 m in a vent)</text>
+<rect x="763.7" y="848.0" width="35.3" height="25.2" fill="#F7F3EA" stroke="#1E1612" stroke-width="2"/>
+<text x="781.3" y="815.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">ANVIL LOOKOUT z 56</text>
+<text x="684.2" y="952.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">The Neck z 40</text>
+<line x1="1064.0" y1="1071.2" x2="1231.8" y2="779.6" stroke="#1E1612" stroke-width="7"/>
+<line x1="1064.0" y1="1071.2" x2="1231.8" y2="779.6" stroke="#1E9E55" stroke-width="3"/>
+<rect x="1092.7" y="995.6" width="20" height="18" fill="#E23D2E" stroke="#1E1612" stroke-width="2" transform="rotate(-36 1103.8 1010.0)"/>
+<rect x="1223.0" y="743.6" width="44.2" height="36.0" fill="#F7F3EA" stroke="#1E1612" stroke-width="2"/>
+<text x="1324.6" y="729.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">LIFT HEAD: beam pad (X2)</text>
+<text x="1187.7" y="966.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">CLIFF LIFT cage (M4)</text>
+<text x="1165.6" y="909.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">THE SHELF z 40</text>
+<rect x="1147.9" y="916.4" width="13.2" height="14.4" fill="#F7F3EA" stroke="#1E1612"/>
+<path d="M816.7,866.0 L1147.9,923.6" stroke="#7A3FD0" stroke-width="3" stroke-dasharray="9 5"/>
+<text x="971.3" y="880.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#7A3FD0" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Z2</text>
+<line x1="684.2" y1="858.8" x2="1214.2" y2="858.8" stroke="#B3122E" stroke-width="1.6" stroke-dasharray="1 5"/>
+<text x="1236.2" y="851.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#B3122E" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">drone loop z 55-70</text>
+<text x="198.3" y="743.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">WEST MESA z 86</text>
+<text x="1368.8" y="758.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">EAST MESA z 82</text>
+<text x="896.2" y="1053.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Anvil foot</text>
+<text x="136.5" y="1002.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" font-style="normal" fill="#1E1612" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Falls over 7 m hurt the legs (12 HP a metre; legs have 85): every layer change is a stair, ladder, lift, zipline or scree chute.</text>
+<line x1="154.2" y1="1118.0" x2="154.2" y2="1124.0" stroke="#1E1612"/>
+<text x="154.2" y="1137.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >400 m</text>
+<line x1="375.0" y1="1118.0" x2="375.0" y2="1124.0" stroke="#1E1612"/>
+<text x="375.0" y="1137.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >500 m</text>
+<line x1="595.8" y1="1118.0" x2="595.8" y2="1124.0" stroke="#1E1612"/>
+<text x="595.8" y="1137.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >600 m</text>
+<line x1="816.7" y1="1118.0" x2="816.7" y2="1124.0" stroke="#1E1612"/>
+<text x="816.7" y="1137.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >700 m</text>
+<line x1="1037.5" y1="1118.0" x2="1037.5" y2="1124.0" stroke="#1E1612"/>
+<text x="1037.5" y="1137.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >800 m</text>
+<line x1="1258.3" y1="1118.0" x2="1258.3" y2="1124.0" stroke="#1E1612"/>
+<text x="1258.3" y="1137.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >900 m</text>
+<line x1="1479.2" y1="1118.0" x2="1479.2" y2="1124.0" stroke="#1E1612"/>
+<text x="1479.2" y="1137.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >1000 m</text>
+<line x1="1700.0" y1="1118.0" x2="1700.0" y2="1124.0" stroke="#1E1612"/>
+<text x="1700.0" y="1137.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1612" text-anchor="middle" >1100 m</text>
+<rect x="110" y="650.0" width="1590" height="468.0" fill="none" stroke="#1E1612" stroke-width="2"/></svg>

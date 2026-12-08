@@ -1,0 +1,566 @@
+{
+  "map": "rimewell",
+  "source": "--capture-map rimewell",
+  "started_at": 1796735368,
+  "finished_at": 1796735387,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:/git/val etf/art/mocks/maps/rimewell/capture",
+  "shots": [
+    {
+      "name": "bird",
+      "file": "bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the whole station from the south, over the ridge",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        297.62085,
+        -589.73096,
+        1269.727
+      ],
+      "look_at": [
+        479.25,
+        440.33902,
+        23.2
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 94,
+      "secs": 0.7904272
+    },
+    {
+      "name": "top",
+      "file": "top.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the playable area (960 x 800 m) from straight above: the layout, the fill and the ground's dressing",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        480.0,
+        400.0,
+        67.5
+      ],
+      "look_at": [
+        480.0,
+        400.0,
+        -1.1
+      ],
+      "fov": 80.0,
+      "ortho_m": 980.0,
+      "fog": "off",
+      "frames": 92,
+      "secs": 0.7915658
+    },
+    {
+      "name": "top_station",
+      "file": "top_station.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the station's middle from straight above: the drill pad, the Stilts, the barn, the crevasse field's edge",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        480.0,
+        420.0,
+        67.5
+      ],
+      "look_at": [
+        480.0,
+        420.0,
+        -1.1
+      ],
+      "fov": 80.0,
+      "ortho_m": 420.0,
+      "fog": "off",
+      "frames": 92,
+      "secs": 0.789217
+    },
+    {
+      "name": "drill_road",
+      "file": "drill_road.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the traverse road south of the drill pad, north to the drill house and the derrick: ruts, route cover",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        462.0,
+        335.0,
+        13.14
+      ],
+      "look_at": [
+        485.0,
+        440.0,
+        24.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7888745
+    },
+    {
+      "name": "drill_hall",
+      "file": "drill_hall.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the drill house's hall: the draw-works, the well cap, crates, the rack, the lamps",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        455.0,
+        425.0,
+        17.6
+      ],
+      "look_at": [
+        505.0,
+        430.0,
+        17.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7895476
+    },
+    {
+      "name": "stilts",
+      "file": "stilts.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the drill pad's north side, north-west to the modules on stilts",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        470.0,
+        468.0,
+        13.6
+      ],
+      "look_at": [
+        380.0,
+        530.0,
+        17.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7898182
+    },
+    {
+      "name": "icebreaker",
+      "file": "icebreaker.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the sea ice at S1: the frozen icebreaker, Lead B's thin ice, ice blocks",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        140.0,
+        720.0,
+        1.6
+      ],
+      "look_at": [
+        300.0,
+        700.0,
+        9.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7905387
+    },
+    {
+      "name": "ship_hold",
+      "file": "ship_hold.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the icebreaker's hold: crate stacks, the hatch stair",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        303.5,
+        691.5,
+        2.6
+      ],
+      "look_at": [
+        340.0,
+        707.0,
+        2.6
+      ],
+      "fov": 85.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7891289
+    },
+    {
+      "name": "met_garden",
+      "file": "met_garden.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Met Garden, east to the radome on its knoll",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        332.0,
+        196.0,
+        13.6
+      ],
+      "look_at": [
+        585.0,
+        140.0,
+        36.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7902806
+    },
+    {
+      "name": "knoll_foot",
+      "file": "knoll_foot.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Radar Knoll from its foot on the road",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        640.0,
+        170.0,
+        12.72
+      ],
+      "look_at": [
+        585.0,
+        135.0,
+        30.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7898943
+    },
+    {
+      "name": "monkey_board",
+      "file": "monkey_board.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "from the derrick's monkey board north over the Stilts to the sea",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        495.0,
+        432.0,
+        35.6
+      ],
+      "look_at": [
+        420.0,
+        640.0,
+        8.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7900626
+    },
+    {
+      "name": "east_drift",
+      "file": "east_drift.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the sea ice below the cliff: the east drift, ice blocks",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        700.0,
+        690.0,
+        1.6
+      ],
+      "look_at": [
+        660.0,
+        600.0,
+        9.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7894825
+    },
+    {
+      "name": "lead_a",
+      "file": "lead_a.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "along Lead A: the darker margin and the thin-ice panels",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        520.0,
+        682.0,
+        1.6
+      ],
+      "look_at": [
+        620.0,
+        705.0,
+        0.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7899698
+    },
+    {
+      "name": "tower",
+      "file": "tower.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "from the skiway tower's east window: the skiway and the plane",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        738.4,
+        400.5,
+        19.4
+      ],
+      "look_at": [
+        831.0,
+        515.0,
+        13.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7905914
+    },
+    {
+      "name": "plane",
+      "file": "plane.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the ski plane on its pad, from the skiway",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        790.0,
+        500.0,
+        13.6
+      ],
+      "look_at": [
+        831.0,
+        515.0,
+        14.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7905924
+    },
+    {
+      "name": "hangar",
+      "file": "hangar.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the hangar: the tug, the spare engine, the wing section, tool carts, drums, the lamps",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        838.0,
+        296.0,
+        13.8
+      ],
+      "look_at": [
+        875.0,
+        272.0,
+        13.4
+      ],
+      "fov": 85.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7899169
+    },
+    {
+      "name": "crevasses",
+      "file": "crevasses.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the crevasse field, west: lips, flags, the snow bridges, drifts between",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        262.0,
+        470.0,
+        14.0
+      ],
+      "look_at": [
+        90.0,
+        460.0,
+        8.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7903974
+    },
+    {
+      "name": "open_snow",
+      "file": "open_snow.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the open shelf east of the Cat Barn: sastrugi, wind bands, the fill's cover",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        700.0,
+        250.0,
+        13.24
+      ],
+      "look_at": [
+        560.0,
+        280.0,
+        12.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7897315
+    },
+    {
+      "name": "cat_barn",
+      "file": "cat_barn.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the Cat Barn from the south door: the snowcat over the service pit, the east bay, the track rack, the work lamps",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        606.0,
+        302.5,
+        13.8
+      ],
+      "look_at": [
+        632.0,
+        338.0,
+        15.4
+      ],
+      "fov": 85.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7897973
+    },
+    {
+      "name": "cat_barn_loft",
+      "file": "cat_barn_loft.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the Cat Barn from the north: the mezzanine and its stair, the west bay's snowcat, the tyre rack",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        618.0,
+        345.0,
+        13.8
+      ],
+      "look_at": [
+        585.0,
+        308.0,
+        16.0
+      ],
+      "fov": 85.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7887556
+    },
+    {
+      "name": "power_plant",
+      "file": "power_plant.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Power Plant and the fuel farm",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        292.0,
+        296.0,
+        14.1
+      ],
+      "look_at": [
+        200.0,
+        330.0,
+        16.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7899241
+    }
+  ],
+  "errors": []
+}

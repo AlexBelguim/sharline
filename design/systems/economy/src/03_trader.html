@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>03 Trader: TANG's barters</title>
+<link rel="stylesheet" href="../../../ui/ink_cel/src/ink.css">
+<link rel="stylesheet" href="eco.css">
+<style>
+.tr{display:grid;grid-template-columns:48px 1fr;column-gap:12px;align-items:center;padding:10px 12px;border:2px solid var(--ink);border-radius:6px;background:var(--paper-2);margin-bottom:9px;position:relative}
+.tr .gl{width:44px;height:44px;border-radius:8px;background:var(--ink-2);border:2px solid var(--ink);display:flex;align-items:center;justify-content:center}
+.tr .gl svg{width:32px;height:32px}
+.tr .nm{font-family:var(--fd);font-weight:700;font-size:21px;letter-spacing:.06em;line-height:1}
+.tr .meta{display:flex;align-items:center;gap:8px;margin-top:6px}
+.tr.sel{background:#FFF4D6;border:3px solid var(--ink);box-shadow:0 0 0 3px var(--crane),0 0 0 6px var(--ink)}
+.tr.lock{background:transparent;border-style:dashed;opacity:.7}
+.tr .dot{position:absolute;right:-6px;top:-6px;width:16px;height:16px;border-radius:50%;background:var(--coral);border:2px solid var(--ink)}
+.subtabs{display:flex;gap:6px;border-bottom:3px solid var(--ink);margin-top:16px}
+.subtabs div{height:40px;padding:0 18px;display:flex;align-items:center;font-family:var(--fd);font-weight:700;font-size:18px;letter-spacing:.12em;color:var(--on-paper-mid);border-radius:6px 6px 0 0}
+.subtabs div.on{background:var(--ink);color:var(--crane)}
+.offers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.of{border:2px solid var(--ink);border-radius:6px;background:var(--paper);padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;position:relative;height:318px}
+.of .art{height:84px;border:2px solid var(--ink);border-radius:5px;display:flex;align-items:center;justify-content:center;position:relative}
+.of .nm{font-family:var(--fd);font-weight:700;font-size:20px;letter-spacing:.06em;line-height:1}
+.of .ins{display:flex;gap:8px}
+.of .in{display:flex;flex-direction:column;align-items:center;gap:3px}
+.of .in .t{width:56px;height:56px;border:2px solid var(--ink);border-radius:4px;background:var(--paper-2);display:flex;align-items:center;justify-content:center;position:relative}
+.of .in .t svg{width:40px;height:40px}
+.of .in .hn{font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.04em}
+.ok{color:#14805A} .no{color:#C9303D}
+.of .in .t.short{border-color:var(--coral);background:#FCE7E2}
+.of .act{margin-top:auto}
+.of.ready{box-shadow:0 0 0 3px var(--crane),0 0 0 6px var(--ink)}
+.of.locked{background:repeating-linear-gradient(135deg,var(--paper-2) 0 8px,var(--paper) 8px 16px)}
+.of.locked .art,.of.locked .ins{opacity:.45}
+.why{font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.1em;height:38px;display:flex;align-items:center;justify-content:center;border:2px dashed var(--ink-4);border-radius:5px;color:var(--on-paper-mid)}
+.why.red{border-color:var(--coral);color:#B23A27}
+.item.take{box-shadow:0 0 0 3px var(--crane),0 0 0 5px var(--ink);z-index:3}
+.warn{display:flex;gap:8px;align-items:center;background:#FCE7E2;border:2px solid var(--coral);border-radius:5px;padding:5px 8px;font-size:13px;line-height:1.25}
+</style></head>
+<body><div class="screen">
+<script src="../../../ui/ink_cel/src/icons.js"></script>
+<script src="icons_eco.js"></script>
+<script src="eco.js"></script>
+<div class="bg ship"></div><div class="scrim"></div>
+
+<div class="top">
+  <div class="tabs">
+    <div class="tab">INVENTORY</div><div class="tab">CONTRACTS</div>
+    <div class="tab on"><svg class="i" style="color:var(--ink)"><use href="#g-mk"/></svg>TRADERS</div>
+    <div class="tab">WORKSHOP</div><div class="tab">PRESETS</div><div class="tab">FRAME</div>
+  </div>
+  <div class="right">
+    <div class="chip ink" style="border-color:var(--ink-4)">THE SMALL HOURS · OUT OF RAID</div>
+    <div class="chip y"><svg class="i" style="width:16px;height:16px"><use href="#g-mk"/></svg>14 820 MK</div>
+    <div class="btn s ink" style="margin-left:12px">CLOSE <span class="key">I</span></div>
+  </div>
+</div>
+
+<!-- the traders -->
+<div class="card col3" style="left:28px;width:330px">
+  <div class="tabhead">TRADERS</div>
+  <div class="tr" style="margin-top:4px"><div class="gl"><svg viewBox="0 0 24 24" style="color:var(--sky-3)"><use href="#t-pell"/></svg></div>
+    <div><div class="nm">PELL</div><div class="meta"><span class="lbl">SHIP'S STORES</span><span class="chip mint" style="height:20px;font-size:11px">ALWAYS OPEN</span></div></div></div>
+  <div class="tr sel"><div class="gl"><svg viewBox="0 0 24 24" style="color:var(--slate)"><use href="#t-tang"/></svg></div>
+    <div><div class="nm">TANG</div><div class="meta"><div class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><span class="lbl">RESTOCK 0:41</span></div></div></div>
+  <div class="tr"><div class="gl"><svg viewBox="0 0 24 24" style="color:var(--coral)"><use href="#t-hasp"/></svg></div>
+    <div><div class="nm">HASP</div><div class="meta"><div class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></div><span class="lbl">RESTOCK 0:41</span></div></div></div>
+  <div class="tr"><div class="gl"><svg viewBox="0 0 24 24" style="color:var(--crane)"><use href="#t-factor"/></svg></div>
+    <div><div class="nm">THE FACTOR</div><div class="meta"><div class="pips"><i class="on"></i><i></i><i></i><i></i></div><span class="lbl">HAND IN READY</span></div></div><div class="dot"></div></div>
+  <div class="tr lock"><div class="gl" style="background:var(--ink-3)"><svg viewBox="0 0 24 24" style="color:var(--on-ink-low)"><use href="#t-keel"/></svg></div>
+    <div><div class="nm" style="color:var(--on-paper-mid)">???</div><div class="meta"><svg class="i" style="width:16px;height:16px;color:var(--on-paper-low)"><use href="#g-lock"/></svg><span class="micro">LANTERN REEF · NOT YET MET</span></div></div></div>
+  <div class="rule dash" style="margin:16px 0 12px"></div>
+  <div class="micro" style="line-height:1.5">Traders talk over the line from orbit or the open bands. Stock refills every 60 minutes. Selling the same thing again pays a little less each time, until the restock.</div>
+</div>
+
+<!-- TANG -->
+<div class="card col3" style="left:382px;width:880px">
+  <div class="tabhead y">TANG · THE SPARK GAP</div>
+  <div class="row" style="gap:16px;margin-top:6px">
+    <div style="width:72px;height:72px;border:3px solid var(--ink);border-radius:8px;background:var(--ink-2);display:flex;align-items:center;justify-content:center;flex:none"><svg viewBox="0 0 24 24" style="width:52px;height:52px;color:var(--slate)"><use href="#t-tang"/></svg></div>
+    <div class="grow"><div class="row" style="gap:12px"><div class="h1" style="font-size:40px">TANG</div><div class="lbl">HOUSE FERRULE · A SMITH HOUSE</div></div>
+      <div class="body" style="font-style:italic;margin-top:4px;color:var(--on-paper)">"State the job. Don't waste the metal."</div></div>
+    <div style="width:250px"><div class="row" style="justify-content:space-between"><div class="row" style="gap:8px"><div class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><div class="d" style="font-size:17px">III · TRUSTED</div></div></div>
+      <div class="bar" style="margin-top:8px"><i style="width:20%"></i></div><div class="micro" style="margin-top:4px">1 120 / 2 000 · IV ALSO NEEDS DEAD TIMETABLE</div></div>
+  </div>
+  <div class="subtabs"><div>BUY</div><div class="on">BARTER</div><div>SELL</div><div>CONTRACTS · 1</div><div style="margin-left:auto;color:var(--on-paper-mid)">RESTOCK IN 0:41</div></div>
+
+  <div class="offers">
+    <div class="of ready">
+      <div class="art r-rare"><svg viewBox="0 0 96 32" style="width:200px;height:66px;color:var(--slate)"><use href="#w-mako"/></svg><div class="rb" style="position:absolute;left:0;right:0;bottom:0;height:7px;border-top:2px solid var(--ink);background:var(--r-rare)"></div></div>
+      <div class="row" style="justify-content:space-between"><div class="nm">DM-4 HERON</div><div class="chip" style="height:22px;font-size:12px">1 LEFT</div></div>
+      <div class="ins">
+        <div class="in"><div class="t"><svg viewBox="0 0 48 48"><use href="#e-servo"/></svg></div><div class="hn ok">2 / 2</div></div>
+        <div class="in"><div class="t"><svg viewBox="0 0 48 48"><use href="#e-sensor"/></svg></div><div class="hn ok">2 / 1</div></div>
+        <div class="in"><div class="t"><svg viewBox="0 0 48 48"><use href="#e-spring"/></svg></div><div class="hn ok">4 / 3</div></div>
+      </div>
+      <div class="warn"><svg class="i" style="width:18px;height:18px;color:#B23A27"><use href="#g-warn"/></svg><div>Takes your <b>unfound</b> SENSOR HEAD and keeps the other for COLD HANDS.</div></div>
+      <div class="act"><div class="btn primary" style="width:100%">TRADE <span class="key">SPACE</span></div></div>
+    </div>
+    <div class="of">
+      <div class="art r-rare"><svg viewBox="0 0 48 48" style="width:70px;height:70px"><use href="#e-lens"/></svg><div style="position:absolute;left:0;right:0;bottom:0;height:7px;border-top:2px solid var(--ink);background:var(--r-rare)"></div></div>
+      <div class="row" style="justify-content:space-between"><div class="nm">3× OPTIC</div><div class="chip" style="height:22px;font-size:12px">1 LEFT</div></div>
+      <div class="ins">
+        <div class="in"><div class="t"><svg viewBox="0 0 48 48"><use href="#e-lens"/></svg></div><div class="hn ok">1 / 1</div></div>
+        <div class="in"><div class="t"><svg viewBox="0 0 48 48"><use href="#it-board"/></svg></div><div class="hn ok">1 / 1</div></div>
+        <div class="in"><div class="t"><svg viewBox="0 0 48 48"><use href="#e-gold"/></svg></div><div class="hn ok">2 / 1</div></div>
+      </div>
+      <div class="warn" style="background:#FFF4D6;border-color:var(--crane-deep)"><svg class="i" style="width:18px;height:18px"><use href="#g-warn"/></svg><div>The CONTROL BOARD is your last one, and BENCH 2 (tracked) needs 2.</div></div>
+      <div class="act"><div class="btn" style="width:100%">TRADE</div></div>
+    </div>
+    <div class="of">
+      <div class="art r-epic"><svg viewBox="0 0 120 40" style="width:170px;height:56px"><g stroke="#1B1B2F" stroke-width="3" stroke-linejoin="round"><rect x="6" y="10" width="96" height="20" rx="9" fill="#555A7A"/><rect x="100" y="14" width="14" height="12" rx="3" fill="#76849C"/><path d="M26 12v16M46 12v16M66 12v16" stroke-width="2"/></g></svg><div style="position:absolute;left:0;right:0;bottom:0;height:7px;border-top:2px solid var(--ink);background:var(--r-epic)"></div></div>
+      <div class="row" style="justify-content:space-between"><div class="nm">5.56 SUPPRESSOR</div><div class="chip" style="height:22px;font-size:12px">1 LEFT</div></div>
+      <div class="ins">
+        <div class="in"><div class="t"><svg viewBox="0 0 48 48"><use href="#e-barrel"/></svg></div><div class="hn ok">1 / 1</div></div>
+        <div class="in"><div class="t"><svg viewBox="0 0 48 48"><use href="#e-fastener"/></svg></div><div class="hn ok">3 / 2</div></div>
+        <div class="in"><div class="t" style="background:var(--crane)"><svg class="i" style="width:30px;height:30px"><use href="#g-mk"/></svg></div><div class="hn">600 MK</div></div>
+      </div>
+      <div class="micro" style="line-height:1.4">TANG III teaches it at your BENCH 3 too</div>
+      <div class="act"><div class="btn" style="width:100%">TRADE</div></div>
+    </div>
+    <div class="of">
+      <div class="art r-epic"><svg viewBox="0 0 48 48" style="width:70px;height:70px"><use href="#it-rounds"/></svg><div style="position:absolute;left:0;right:0;bottom:0;height:7px;border-top:2px solid var(--ink);background:var(--r-epic)"></div></div>
+      <div class="row" style="justify-content:space-between"><div class="nm">5.56 AP II · 40</div><div class="chip" style="height:22px;font-size:12px">2 LEFT</div></div>
+      <div class="ins">
+        <div class="in"><div class="t short"><svg viewBox="0 0 48 48"><g stroke="#1B1B2F" stroke-width="2.5" stroke-linejoin="round"><rect x="10" y="8" width="8" height="32" rx="2" fill="#76849C"/><rect x="20" y="8" width="8" height="32" rx="2" fill="#9AA0B0"/><rect x="30" y="8" width="8" height="32" rx="2" fill="#76849C"/><path d="M10 14h28" stroke-width="2"/></g></svg></div><div class="hn no">0 / 1</div></div>
+        <div class="in"><div class="t"><svg viewBox="0 0 48 48"><use href="#e-propellant"/></svg></div><div class="hn ok">1 / 1</div></div>
+      </div>
+      <div class="micro" style="line-height:1.4">PENETRATOR RODS: HOLLOW SUN blasting boxes · PLUMB LINE tether kits</div>
+      <div class="act"><div class="why red">NEED 1 PENETRATOR RODS</div></div>
+    </div>
+    <div class="of locked">
+      <div class="art r-legend"><svg viewBox="0 0 96 32" style="width:200px;height:66px;color:var(--ink-3)"><use href="#w-mako"/></svg><div style="position:absolute;left:0;right:0;bottom:0;height:7px;border-top:2px solid var(--ink);background:var(--r-legend)"></div></div>
+      <div class="nm">VK-50 WARDEN</div>
+      <div class="ins">
+        <div class="in"><div class="t"><svg viewBox="0 0 48 48"><use href="#e-barrel"/></svg></div><div class="hn">1 / 1</div></div>
+        <div class="in"><div class="t"><svg viewBox="0 0 48 48"><use href="#e-sensor"/></svg></div><div class="hn">2 / 2</div></div>
+        <div class="in"><div class="t"><svg viewBox="0 0 48 48"><use href="#e-coil"/></svg></div><div class="hn">1 / 1</div></div>
+      </div>
+      <div class="act"><div class="why"><svg class="i" style="width:16px;height:16px;margin-right:6px"><use href="#g-lock"/></svg>TANG IV · DEAD TIMETABLE</div></div>
+    </div>
+    <div class="of locked">
+      <div class="art r-legend"><svg viewBox="0 0 48 48" style="width:70px;height:70px"><use href="#e-lens"/></svg><div style="position:absolute;left:0;right:0;bottom:0;height:7px;border-top:2px solid var(--ink);background:var(--r-legend)"></div></div>
+      <div class="nm">THERMAL OPTIC</div>
+      <div class="ins">
+        <div class="in"><div class="t"><svg viewBox="0 0 48 48"><use href="#e-sensor"/></svg></div><div class="hn">2 / 2</div></div>
+        <div class="in"><div class="t"><svg viewBox="0 0 48 48"><use href="#e-lens"/></svg></div><div class="hn">1 / 1</div></div>
+        <div class="in"><div class="t"><svg viewBox="0 0 48 48"><use href="#e-battery"/></svg></div><div class="hn">0 / 1</div></div>
+      </div>
+      <div class="act"><div class="why"><svg class="i" style="width:16px;height:16px;margin-right:6px"><use href="#g-lock"/></svg>TANG IV · COLD HANDS</div></div>
+    </div>
+  </div>
+  <div class="row" style="gap:12px;margin-top:14px">
+    <div class="lbl" style="color:var(--ink)">BUY BACK</div><div class="chip">HOUND SERVO · 175 MK</div><div class="chip">SPRING SET ×2 · 50 MK</div><div class="micro">until the restock, at the price you got</div>
+  </div>
+</div>
+
+<!-- the stash -->
+<div class="card col3" style="left:1286px;width:606px">
+  <div class="tabhead">STASH · LOOT</div>
+  <div class="row" style="justify-content:space-between;margin-top:4px"><div class="lbl" style="color:var(--ink)">HERON WILL TAKE THE RINGED ITEMS</div><div class="micro">FOUND ONES LAST</div></div>
+  <div class="g" id="stash" style="margin-top:12px"></div>
+  <div class="rule dash" style="margin:14px 0 10px"></div>
+  <div class="micro" style="line-height:1.5">Hover an input tile for its tooltip (every use, where it is found). Drag stash items onto SELL to sell; NEED items ask first.</div>
+</div>
+
+<div class="foot">
+  <div class="h"><span class="key">LMB</span>SELECT OFFER</div><div class="h"><span class="key">SPACE</span>TRADE</div><div class="h"><span class="key">⇧</span><span class="key">LMB</span>SELL FROM STASH</div>
+  <div class="h" style="margin-left:auto;color:var(--on-ink-mid)">THE BEST GEAR IS BARTER ONLY · FOUND ITEMS ARE THE KEY</div>
+</div>
+
+<script>
+grid('stash', 8, 9, [
+  [0, 0, 2, 1, 'e-servo', 'uncommon', '', 'HOUND SERVO', { found: true, cls: 'take' }],
+  [2, 0, 2, 1, 'e-servo', 'uncommon', '', 'HOUND SERVO', { found: true, cls: 'take' }],
+  [4, 0, 1, 1, 'e-sensor', 'rare', '', '', { cls: 'take' }],
+  [5, 0, 1, 1, 'e-sensor', 'rare', '', '', { need: 'NEED 1', found: true }],
+  [6, 0, 1, 1, 'e-spring', 'common', '×4', '', { found: true, cls: 'take' }],
+  [7, 0, 1, 1, 'e-fastener', 'common', '×3', '', { need: 'NEED 3', found: true }],
+  [0, 1, 1, 1, 'it-board', 'uncommon', '×1', '', { need: 'NEED 1', found: true }],
+  [1, 1, 1, 1, 'e-lens', 'rare', '', '', { found: true }],
+  [2, 1, 1, 1, 'e-gold', 'rare', '×2', '', { found: true }],
+  [3, 1, 2, 1, 'e-barrel', 'rare', '', 'PICKET BARREL', { found: true }],
+  [5, 1, 1, 1, 'e-propellant', 'uncommon', '×1'],
+  [6, 1, 1, 2, 'e-coil', 'epic', '', '', { found: true }],
+  [7, 1, 1, 1, 'e-rime', 'rare', '×3', '', { found: true }],
+  [0, 2, 1, 2, 'e-coolant', 'uncommon', '', '', { need: 'NEED 1', found: true }],
+  [1, 2, 1, 2, 'e-battery', 'uncommon', '', '', { found: true }],
+  [2, 2, 1, 1, 'e-tag', 'common', '×5', '', { need: 'NEED 1', found: true }],
+  [3, 2, 1, 1, 'e-photo', 'common', '×2', '', { found: true }],
+  [4, 2, 1, 1, 'e-chips', 'common', '×12', '', { found: true }],
+  [5, 2, 1, 1, 'e-polymer', 'common', '×8'],
+  [7, 2, 1, 1, 'e-medal', 'rare', '', '', { found: true }],
+  [2, 3, 1, 1, 'e-crab', 'uncommon', '', '', { found: true }], [3, 3, 1, 1, 'e-diary', 'uncommon', '', '', { found: true }],
+  [4, 3, 1, 1, 'e-musicbox', 'rare', '', '', { found: true }], [5, 3, 1, 1, 'e-putty', 'common', '×2', '', { found: true }],
+  [0, 4, 1, 1, 'e-manifest', 'common', '', '', { found: true }], [1, 4, 1, 1, 'e-cap', 'rare', '', '', { found: true }],
+  [2, 4, 1, 1, 'e-printhead', 'epic', '', '', { found: true }], [3, 4, 1, 1, 'e-legs', 'common', '×4', '', { found: true }],
+]);
+</script>
+</div></body></html>

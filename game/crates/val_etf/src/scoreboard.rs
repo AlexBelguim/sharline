@@ -192,12 +192,14 @@ fn rebuild(
 }
 
 fn head(b: &mut ChildSpawnerCommands, fonts: &UiFonts, m: Option<&MatchState>, my_team: Option<Team>, host: &str) {
-    let tdm = m.is_some_and(|m| m.mode == MatchMode::Tdm);
+    let tdm = m.is_some_and(|m| m.mode.has_teams());
+    let front = m.is_some_and(|m| m.mode.is_frontline());
     let map = m.map_or(String::new(), |m| crate::showhome_v3::map_title(&m.map).to_uppercase());
     let (title, title_color) = match m.map(|m| m.phase) {
         Some(MatchPhase::Ended { winner: Some(w), .. }) if Some(w) == my_team => ("VICTORY", ALLY),
         Some(MatchPhase::Ended { winner: Some(_), .. }) => ("DEFEAT", ENEMY),
         Some(MatchPhase::Ended { winner: None, .. }) => ("DRAW", TEXT_HI),
+        _ if front => ("FRONTLINE", TEXT_HI),
         _ if tdm => ("TEAM DEATHMATCH", TEXT_HI),
         _ => ("GUN RANGE", TEXT_HI),
     };
@@ -206,7 +208,7 @@ fn head(b: &mut ChildSpawnerCommands, fonts: &UiFonts, m: Option<&MatchState>, m
         parts.push(v.label().to_string());
     }
     if let Some(m) = m.filter(|_| tdm) {
-        parts.push(format!("FIRST TO {}", m.score_limit));
+        parts.push(if front { "POSTS HELD".into() } else { format!("FIRST TO {}", m.score_limit) });
         let s = m.time_left_s.max(0.0).ceil() as u32;
         parts.push(format!("{:02}:{:02} LEFT", s / 60, s % 60));
     } else {

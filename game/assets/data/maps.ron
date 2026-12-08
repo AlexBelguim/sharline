@@ -83,12 +83,16 @@
             id: "wervik_town", name: "Old Haven", body: "planet", thumbnail: "ui/maps/wervik.jpg",
             modes: ["tdm", "ffa"], max_players: 16, tag: Some("WIP"), requires: Some("maps/wervik_town"),
             blurb: "The colony's first town.",
+            // Retired for now (DIRECTION_LOG 56): no card; `--host wervik_town` still loads it.
+            retired: true,
         ),
         // MODEL ROW: the original (v2) Showhome map, renamed (DIRECTION_LOG 38).
         (
             id: "showhome", name: "Model Row", body: "ocean_moon", thumbnail: "ui/maps/showhome.jpg",
             modes: ["tdm", "ffa", "skyshot", "launchers"], max_players: 10,
             blurb: "The colony's first show street: a half-built row of 3D-printed homes.",
+            // Retired (DIRECTION_LOG 56): no card; `--host showhome` still loads it.
+            retired: true,
         ),
         (
             id: "showhome_v3", name: "Showhome v3", body: "ocean_moon", thumbnail: "ui/maps/showhome_v3.jpg",
@@ -102,6 +106,16 @@
             thumbnail: "ui/maps/showhome_v3.jpg", modes: ["tdm", "ffa", "skyshot", "launchers"], max_players: 10,
             tag: Some("OPTIMIZED"),
             blurb: "Showhome v3 as it looks, drawn in fewer draw calls. Compare its FPS with Showhome v3.",
+            // Retired (DIRECTION_LOG 56): no card; `--host showhome_v3_opt` still loads it.
+            retired: true,
+        ),
+        // HARBOUR YARD: a code-built blockout (vetf_sim::maps::harbour_yard; design/maps/harbour_yard/LAYOUT.md), about
+        // twice Showhome v3's play space, for fast deathmatch: container lanes, a gantry crane over the middle, a
+        // warehouse on the south flank and the quay on the north.
+        (
+            id: "harbour_yard", name: "Harbour Yard", body: "ocean_moon", thumbnail: "ui/maps/harbour_yard.jpg",
+            modes: ["tdm", "ffa", "skyshot", "launchers"], max_players: 12, tag: Some("NEW"),
+            blurb: "The colony's container port: lanes of stacked containers, a gantry crane over the middle, a warehouse and the quay.",
         ),
         // `showhome_full` (the whole rebuilt suburb) has no card of its own (DIRECTION_LOG 38: one version per map): it
         // lives on inside Landfall Valley as its hot zone. `--host showhome_full` still loads it on its own.

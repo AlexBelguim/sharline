@@ -134,7 +134,8 @@ pub fn gun_view(inv: &RaidInv, port: Port, data: &GameData) -> Option<GunView> {
     Some(GunView { loadout, rounds, loaded, pouch, uids })
 }
 
-/// A worn gun with loose rounds ([`RaidInv::loose_rounds`]): slot 0 its own magazine (its default part's capacity), slot
+/// A worn gun with loose rounds ([`RaidInv::loose_rounds`]): slot 0 its own magazine (its default part's capacity, plus
+/// its MAG EXTENDER's rounds: [`super::extender::own_capacity`]), slot
 /// 1 the loose rounds of its calibre the player carries, of the magazine's ammo while there are any (else the first
 /// the gun can load: an empty magazine takes up what there is). Slot 0 is always loaded. `uids[0]` is the gun's.
 fn loose_view(inv: &RaidInv, port: Port, data: &GameData) -> Option<GunView> {
@@ -156,6 +157,8 @@ fn loose_view(inv: &RaidInv, port: Port, data: &GameData) -> Option<GunView> {
     attachments.push(spec.mag_default.clone());
     let mut loadout = WeaponLoadout::resolve(data, weapon, &[own_ammo, loose_ammo], &attachments)?;
     loadout.loose_rounds = true;
+    // A MAG EXTENDER on the gun holds more (`inventory::extender`; the resolve never sees it: it fits no loadout).
+    loadout.mag_capacity = loadout.mag_capacity.saturating_add(super::extender::extra_rounds(data, spec, parts));
     let cap = loadout.mag_capacity;
     Some(GunView {
         loadout,
@@ -280,6 +283,11 @@ pub fn read_rounds(inv: &mut RaidInv, port: Port, view: &GunView, rounds: &[u16]
 /// rounds its reloads used since `view` taken from the inventory (only those: rounds picked up meanwhile stay). `view`
 /// then holds what the weapon has, so the next call takes only what is used after this one. Nothing when the port no
 /// longer holds the same gun. Returns whether anything changed.
+///
+/// The magazine takes what the weapon did since `view` (fired: fewer; reloaded: more) on top of what the gun holds now,
+/// within its capacity now: a MAG EXTENDER swapped for a smaller one since (`inventory::extender`) has already sent the
+/// rounds past the new capacity back to loose rounds, so the weapon's older count must not put them back in. Rounds a
+/// reload would put in past the capacity stay in the stacks.
 pub fn read_loose(inv: &mut RaidInv, port: Port, view: &mut GunView, rounds: &[u16], data: &GameData) -> bool {
     let (Some(&in_mag), Some(&loose)) = (rounds.first(), rounds.get(1)) else { return false };
     let same_gun = inv.port(port).map(|i| i.uid) == view.uids.first().copied().flatten();
@@ -290,15 +298,22 @@ pub fn read_loose(inv: &mut RaidInv, port: Port, view: &mut GunView, rounds: &[u
     let loose_ammo = view.loadout.mags.get(1).map_or(ammo, |a| a.choice);
     let cls = view.loadout.spec(data).cls;
     let mut changed = false;
-    if let Some(Item { kind: ItemKind::Gun { weapon, mag, .. }, .. }) = inv.ports[port.index()].as_mut() {
+    let mut used = view.rounds.get(1).copied().unwrap_or(0).saturating_sub(loose);
+    if let Some(Item { kind: ItemKind::Gun { weapon, parts, mag }, .. }) = inv.ports[port.index()].as_mut() {
+        let had = mag.as_ref().map_or(0, |m| m.rounds) as i32;
+        let since = in_mag as i32 - view.rounds.first().copied().unwrap_or(0) as i32;
+        let cap = super::extender::own_capacity(data, weapon, parts) as i32;
+        let want = (had + since).max(0);
+        let rounds_now = want.min(cap.max(had)) as u16;
+        // Rounds a reload took past the capacity: left in the stacks.
+        used = used.saturating_sub((want - rounds_now as i32).max(0) as u16);
         let part = mag.as_ref().map(|m| m.part.clone()).or_else(|| super::loose::own_mag_part(data, weapon));
-        let now = part.map(|part| MagState { part, ammo, rounds: in_mag });
-        if *mag != now && (in_mag > 0 || mag.as_ref().is_some_and(|m| m.rounds > 0)) {
+        let now = part.map(|part| MagState { part, ammo, rounds: rounds_now });
+        if *mag != now && (rounds_now > 0 || mag.as_ref().is_some_and(|m| m.rounds > 0)) {
             *mag = now;
             changed = true;
         }
     }
-    let used = view.rounds.get(1).copied().unwrap_or(0).saturating_sub(loose);
     if used > 0 {
         super::loose::take_rounds(inv, cls, loose_ammo, used as u32);
         changed = true;

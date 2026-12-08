@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>04 Workshop</title>
+<link rel="stylesheet" href="../../../ui/ink_cel/src/ink.css">
+<link rel="stylesheet" href="eco.css">
+<style>
+.md{display:grid;grid-template-columns:48px 1fr;column-gap:12px;align-items:center;padding:9px 12px;border:2px solid var(--ink);border-radius:6px;background:var(--paper-2);margin-bottom:8px;position:relative}
+.md .gl{width:44px;height:44px;border-radius:8px;background:var(--ink-2);border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;color:var(--crane)}
+.md .gl svg{width:28px;height:28px}
+.md .nm{font-family:var(--fd);font-weight:700;font-size:20px;letter-spacing:.06em;line-height:1}
+.md .st{display:flex;align-items:center;gap:8px;margin-top:5px}
+.md .lv{display:flex;gap:3px} .md .lv i{width:16px;height:8px;border:2px solid var(--ink);border-radius:2px;background:var(--paper-3)} .md .lv i.on{background:var(--ally)}
+.md.sel{background:#FFF4D6;border:3px solid var(--ink);box-shadow:0 0 0 3px var(--crane),0 0 0 6px var(--ink)}
+.md.off{background:transparent;border-style:dashed;opacity:.75}
+.md .mini{height:8px;margin-top:6px}
+.run{display:grid;grid-template-columns:76px 1fr 220px;column-gap:16px;align-items:center;padding:12px;border:3px solid var(--ink);border-radius:6px;background:var(--ink-2);color:var(--paper)}
+.q{display:flex;gap:10px;margin-top:10px}
+.qs{flex:1;height:64px;border:2px dashed var(--ink-4);border-radius:6px;display:flex;align-items:center;gap:10px;padding:0 10px}
+.qs.full{border:2px solid var(--ink);background:var(--paper-2)}
+.rc{display:grid;grid-template-columns:64px 230px 1fr 64px 128px;column-gap:14px;align-items:center;padding:8px 10px;border-bottom:2px dashed var(--paper-3)}
+.rc .nm{font-family:var(--fd);font-weight:700;font-size:18px;letter-spacing:.06em;line-height:1.05}
+.rc .ins{display:flex;gap:8px}
+.rc .in{display:flex;align-items:center;gap:5px}
+.rc .in .t{width:42px;height:42px;border:2px solid var(--ink);border-radius:4px;background:var(--paper-2);display:flex;align-items:center;justify-content:center}
+.rc .in .t svg{width:32px;height:32px}
+.rc .in .t.short{border-color:var(--coral);background:#FCE7E2}
+.rc .in .hn{font-family:var(--fd);font-weight:700;font-size:15px}
+.rc .tm{font-family:var(--fd);font-weight:700;font-size:16px;color:var(--on-paper-mid)}
+.rc.dim{opacity:.45}
+.ok{color:#14805A} .no{color:#C9303D}
+.why{font-family:var(--fd);font-weight:700;font-size:13px;letter-spacing:.06em;height:38px;display:flex;align-items:center;justify-content:center;text-align:center;border:2px dashed var(--ink-4);border-radius:5px;color:var(--on-paper-mid);line-height:1.05;padding:0 4px}
+.why.red{border-color:var(--coral);color:#B23A27}
+.lure{display:inline-flex;align-items:center;height:18px;padding:0 5px;border-radius:3px;background:var(--ink);color:var(--crane);font-family:var(--fd);font-weight:700;font-size:11px;letter-spacing:.1em;margin-top:4px}
+.cost{display:grid;grid-template-columns:52px 1fr auto;column-gap:12px;align-items:center;padding:6px 0}
+.cost .t{width:52px;height:52px;border:2px solid var(--ink);border-radius:4px;background:var(--paper-2);display:flex;align-items:center;justify-content:center;position:relative}
+.cost .t svg{width:38px;height:38px}
+.cost .hv{font-family:var(--fd);font-weight:700;font-size:22px}
+.jb{display:grid;grid-template-columns:34px 1fr auto;column-gap:10px;align-items:center;padding:7px 0;border-bottom:2px dashed var(--paper-3)}
+</style></head>
+<body><div class="screen">
+<script src="../../../ui/ink_cel/src/icons.js"></script>
+<script src="icons_eco.js"></script>
+<div class="bg ship"></div><div class="scrim"></div>
+
+<div class="top">
+  <div class="tabs">
+    <div class="tab">INVENTORY</div><div class="tab">CONTRACTS</div><div class="tab">TRADERS</div>
+    <div class="tab on"><svg class="i" style="color:var(--ink)"><use href="#g-wrench"/></svg>WORKSHOP</div>
+    <div class="tab">PRESETS</div><div class="tab">FRAME</div>
+  </div>
+  <div class="right">
+    <div class="chip ink" style="border-color:var(--ink-4)">THE SMALL HOURS · SHIP TIME 21:46</div>
+    <div class="chip y"><svg class="i" style="width:16px;height:16px"><use href="#g-mk"/></svg>14 820 MK</div>
+    <div class="btn s ink" style="margin-left:12px">CLOSE <span class="key">I</span></div>
+  </div>
+</div>
+
+<!-- modules -->
+<div class="card col3" style="left:28px;width:400px">
+  <div class="tabhead">THE WORKSHOP</div>
+  <div id="mods" style="margin-top:4px"></div>
+</div>
+
+<!-- the FABRICATOR -->
+<div class="card col3" style="left:452px;width:900px">
+  <div class="tabhead y">FABRICATOR · LEVEL 1</div>
+  <div class="row" style="gap:16px;margin-top:6px">
+    <div style="width:64px;height:64px;border:3px solid var(--ink);border-radius:8px;background:var(--ink-2);display:flex;align-items:center;justify-content:center;flex:none;color:var(--crane)"><svg class="i" style="width:40px;height:40px"><use href="#g-print"/></svg></div>
+    <div class="grow"><div class="h1" style="font-size:38px">FABRICATOR</div>
+      <div class="body" style="font-style:italic;color:var(--on-paper)">PELL: "It prints what the colony printed. Mind the fumes; I have no nose, but you'll want one."</div></div>
+  </div>
+
+  <div class="sub" style="margin-top:14px"><div class="h3">NOW</div><div class="micro">one craft at a time · a queue of 3 · ship time, while you play or are away</div></div>
+  <div class="run">
+    <div style="width:72px;height:72px;border:2px solid var(--ink);border-radius:6px;background:#EAF3FF;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 48 48" style="width:54px;height:54px"><use href="#e-card"/></svg></div>
+    <div><div class="d" style="font-size:22px;color:var(--paper)">DRILL WORK ORDER</div><div class="lure">BOSS LURE · RIMEWELL · KELVIN</div>
+      <div class="bar" style="margin-top:8px;background:var(--ink-3)"><i style="width:60%"></i></div></div>
+    <div style="text-align:right"><div class="d" style="font-size:30px;color:var(--crane)">0:08</div><div class="micro" style="color:var(--on-ink-mid)">LEFT · THEN INTO INCOMING</div></div>
+  </div>
+  <div class="q">
+    <div class="qs full"><svg viewBox="0 0 48 48" style="width:40px;height:40px"><use href="#it-smoke"/></svg><div><div class="d" style="font-size:16px">SMOKE ×2</div><div class="micro">NEXT · 20 MIN</div></div></div>
+    <div class="qs"><span class="micro">EMPTY · QUEUE A RECIPE</span></div>
+    <div class="qs"><span class="micro">EMPTY · QUEUE A RECIPE</span></div>
+  </div>
+
+  <div class="sub" style="margin-top:16px"><div class="h3">RECIPES</div><div class="micro">inputs: have / need · hover any tile for its uses</div></div>
+  <div id="recipes"></div>
+</div>
+
+<!-- right: the tracked upgrade and all crafts -->
+<div class="card col3" style="left:1376px;width:516px">
+  <div class="tabhead">NEXT LEVEL</div>
+  <div class="row" style="justify-content:space-between;margin-top:4px"><div class="h2">FABRICATOR 2</div><div class="row" style="gap:8px"><div class="lbl" style="color:var(--ink)">TRACK</div><div class="switch on"></div></div></div>
+  <div class="micro" style="margin-top:4px;color:#8A6200">TRACKED: ITS INPUTS GET NEED FLAGS IN YOUR STASH AND IN RAIDS</div>
+  <div class="cost"><div class="t"><svg viewBox="0 0 48 48"><use href="#it-board"/></svg></div><div><div class="d" style="font-size:17px">CONTROL BOARD</div><div class="micro">1 IS IN THE RUNNING CRAFT</div></div><div class="hv no">0 / 2</div></div>
+  <div class="cost"><div class="t"><svg viewBox="0 0 48 48"><use href="#e-battery"/></svg></div><div><div class="d" style="font-size:17px">BATTERY PACK</div><div class="micro">LIKELY: LANDFALL'S HIGHWAY CARS</div></div><div class="hv no">1 / 2</div></div>
+  <div class="cost"><div class="t" style="background:var(--crane)"><svg class="i" style="width:30px;height:30px"><use href="#g-mk"/></svg></div><div><div class="d" style="font-size:17px">4 000 MK</div><div class="micro">BUILD TIME 2 H</div></div><div class="hv ok">✓</div></div>
+  <div class="body" style="font-size:14px;margin-top:6px"><b>Opens:</b> FRAG and EMP crafts, the FUEL CELL map key, and the DAYPACK at PELL's stores.</div>
+  <div class="btn disabled" style="width:100%;margin-top:12px">BUILD · NEEDS 3 MORE</div>
+
+  <div class="sub" style="margin-top:22px"><div class="h3">ALL CRAFTS</div><div class="micro">by module</div></div>
+  <div class="jb"><svg class="i" style="width:26px;height:26px;color:var(--ink)"><use href="#g-cross"/></svg><div><div class="d" style="font-size:16px">REPAIR BAY · SEALANT ×4</div><div class="micro">DONE · IN INCOMING</div></div><div class="btn s primary">COLLECT</div></div>
+  <div class="jb"><svg class="i" style="width:26px;height:26px;color:var(--ink)"><use href="#g-press"/></svg><div><div class="d" style="font-size:16px">PRESS · MARINE SIGNAL FLARE</div><div class="lure" style="margin-top:2px">BOSS LURE · OPALINE</div></div><div class="d" style="font-size:18px">0:11</div></div>
+  <div class="jb"><svg class="i" style="width:26px;height:26px;color:var(--ink)"><use href="#g-print"/></svg><div><div class="d" style="font-size:16px">FABRICATOR · DRILL WORK ORDER</div><div class="micro">+1 QUEUED</div></div><div class="d" style="font-size:18px">0:08</div></div>
+  <div class="jb" style="border:none"><svg class="i" style="width:26px;height:26px;color:var(--on-paper-low)"><use href="#g-wrench"/></svg><div><div class="d" style="font-size:16px;color:var(--on-paper-mid)">BENCH · IDLE</div><div class="micro">BENCH 2 TRACKED · NEEDS 3 FASTENER TIN</div></div><div></div></div>
+</div>
+
+<div class="foot">
+  <div class="h"><span class="key">LMB</span>CRAFT / QUEUE</div><div class="h"><span class="key">T</span>TRACK UPGRADE</div><div class="h"><span class="key">X</span>CANCEL (INPUTS BACK)</div>
+  <div class="h" style="margin-left:auto;color:var(--on-ink-mid)">CRAFTING FILLS GAPS IN A KIT · THE BEST THINGS STILL COME FROM RAIDS</div>
+</div>
+
+<script>
+const mods = [
+  ['g-cross', 'REPAIR BAY', 2, 3, 'DONE · COLLECT', 100],
+  ['g-wrench', 'BENCH', 1, 3, 'IDLE · LEVEL 2 TRACKED', 0],
+  ['g-press', 'PRESS', 1, 3, 'FLARE · 0:11', 45],
+  ['g-print', 'FABRICATOR', 1, 3, 'WORK ORDER · 0:08', 60, 'sel'],
+  ['g-crystal', 'GROW TANK', 0, 3, 'NEEDS ITS SCHEMATIC · CORE PULL', -1, 'off'],
+  ['g-rack', 'RACKS', 1, 2, 'STASH 10 × 60 · +10 ROWS NEXT', -1],
+  ['g-beam', 'UPLINK', 0, 2, 'NOT BUILT · +1 CONTRACT SLOT', -1, 'off'],
+  ['g-frame', 'FRAME CONSTRUCTOR', 0, 0, 'LATER', -1, 'off'],
+];
+document.getElementById('mods').innerHTML = mods.map(([g, n, l, m, st, p, c]) =>
+  `<div class="md ${c || ''}"><div class="gl"><svg class="i"><use href="#${g}"/></svg></div><div>` +
+  `<div class="row" style="justify-content:space-between"><div class="nm">${n}</div><div class="lv">${Array.from({ length: m }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div></div>` +
+  `<div class="st"><span class="micro" style="color:${p === 100 ? '#14805A' : 'var(--on-paper-mid)'}">${st}</span></div>` +
+  (p >= 0 ? `<div class="bar mini"><i style="width:${p}%"></i></div>` : '') + `</div></div>`).join('');
+
+const beacon = `<svg viewBox="0 0 48 48"><g stroke="#1B1B2F" stroke-width="2.5" stroke-linejoin="round"><rect x="14" y="16" width="20" height="26" rx="3" fill="#E86C56"/><path d="M24 16V6" /><circle cx="24" cy="6" r="3" fill="#FAC02C"/><path d="M14 10a12 12 0 0 1 20 0" fill="none"/><rect x="18" y="22" width="12" height="8" rx="2" fill="#9DBFEC"/></g></svg>`;
+const T = (ic, hv, nd, short) => `<div class="in"><div class="t ${short ? 'short' : ''}">${ic.startsWith('<') ? ic : `<svg viewBox="0 0 48 48"><use href="#${ic}"/></svg>`}</div><div class="hn ${short ? 'no' : 'ok'}">${hv}/${nd}</div></div>`;
+const R = (out, name, lure, ins, tm, act, dim) =>
+  `<div class="rc ${dim ? 'dim' : ''}"><div style="width:60px;height:60px;border:2px solid var(--ink);border-radius:5px;background:var(--paper);display:flex;align-items:center;justify-content:center">${out.startsWith('<') ? out.replace('viewBox="0 0 48 48"', 'viewBox="0 0 48 48" style="width:46px;height:46px"') : `<svg viewBox="0 0 48 48" style="width:46px;height:46px"><use href="#${out}"/></svg>`}</div>` +
+  `<div><div class="nm">${name}</div>${lure ? `<div class="lure">${lure}</div>` : ''}</div><div class="ins">${ins}</div><div class="tm">${tm}</div><div>${act}</div></div>`;
+const B = (t, cls) => cls === 'btn' ? `<div class="btn s ${t === 'CRAFT' ? 'primary' : ''}" style="width:100%">${t}</div>` : `<div class="why ${cls || ''}">${t}</div>`;
+document.getElementById('recipes').innerHTML = [
+  R('it-smoke', 'SMOKE ×2', '', T('e-polymer', 8, 2) + T('e-propellant', 1, 1), '20 M', B('QUEUED', '')),
+  R('e-card', 'DRILL WORK ORDER', 'LURE · RIMEWELL · KELVIN', T('it-board', 0, 1) + T('e-polymer', 6, 2), '20 M', B('RUNNING', '')),
+  R(beacon, 'HOUSE DISTRESS BEACON', 'LURE · HULLFALL · THE CASTAWAY', T('e-battery', 1, 1) + T('e-spool', 2, 1), '30 M', B('QUEUE', 'btn')),
+  R('e-manifest', 'SPECIAL TIMETABLE', 'LURE · PLUMB LINE · THE DISPATCHER', T('e-manifest', 1, 1) + T('e-spool', 0, 1, true), '20 M', B('NEED 1 SOLDER REEL', 'red')),
+  R('e-ledger', 'CURFEW WRIT', 'LURE · CHARTER CROSS · THE BAILIFF', T('it-drive', 1, 1) + T('e-chips', 0, 1, true), '30 M', B('NEED 1 POCKET SLATE', 'red')),
+  R('it-frag', 'FRAG ×2', '', T('e-propellant', 1, 1) + T('it-scrap', 6, 3) + T('e-fastener', 3, 1), '30 M', B('FABRICATOR 2', ''), true),
+].join('');
+</script>
+</div></body></html>

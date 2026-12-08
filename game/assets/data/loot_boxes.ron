@@ -169,34 +169,115 @@
         ),
         "br_ground_gun": (types: {Weapon: 1}),
         "br_ground_ammo": (types: {Ammo: 1}),
+        // The containers' own (design/systems/CONTAINERS.md, DIRECTION_LOG 53): weapon parts, the frames' kit, and
+        // explosives.
+        "parts": (types: {Attachment: 4, Gear: 1, Core: 1, Ammo: 1}),
+        "frame": (
+            types: {Core: 3, Gear: 1, Meds: 1},
+            raise: (epic: 0.10, rare: 0.15),
+            set: {Meds: (legendary: 0.04, epic: 0.15, rare: 1.0, uncommon: 1.0)},
+        ),
+        "explosive": (types: {Throwable: 3, Ammo: 1}, raise: (rare: 0.15)),
+        // Loose loot on a shelf or a desk (design/systems/LOOT_SPAWNS.md): odds and ends; papers-and-pockets loot.
+        "shelf": (types: {Ammo: 3, Meds: 3, Magazine: 1, Attachment: 1, Throwable: 1}),
+        "desk": (types: {Meds: 3, Ammo: 2, Attachment: 1, Core: 1}),
     },
     boxes: {
-        "crate": (name: "SUPPLY CRATE", prop: "metal_crate", grid: (5, 4), pulls: (2, 5), bag: [("plain", 5), ("good", 1)]),
-        "duffel": (name: "DUFFEL BAG", prop: "duffel_bag", grid: (6, 3), pulls: (2, 5), bag: [("plain", 4), ("good", 2)]),
+        // `prop` names a procedural container (CONTAINERS.md, harbour/containers.rs): the game draws it, its parts
+        // open and shut, and its compartments share its tickets (`cabinets` below).
+        "crate": (name: "SUPPLY CRATE", prop: "supply_crate", grid: (5, 4), pulls: (2, 5), bag: [("plain", 5), ("good", 1)]),
+        "duffel": (name: "DUFFEL BAG", prop: "duffel", grid: (6, 3), pulls: (2, 5), bag: [("plain", 4), ("good", 2)]),
         "ammo_box": (name: "AMMO BOX", prop: "ammo_box", grid: (3, 3), pulls: (2, 4), bag: [("ammo", 3), ("ammo_good", 1)]),
-        "medical_box": (name: "MEDICAL BOX", prop: "cool_box", grid: (4, 3), pulls: (2, 4), bag: [("meds", 4), ("meds_good", 1)]),
+        "medical_box": (name: "MEDICAL BOX", prop: "med_case", grid: (4, 3), pulls: (2, 4), bag: [("meds", 4), ("meds_good", 1)]),
         "weapon_case": (name: "WEAPON CASE", prop: "weapon_case", grid: (6, 3), pulls: (2, 4), bag: [("weapon", 3), ("weapon_good", 1)]),
-        "secure_box": (name: "SECURE BOX", prop: "floor_safe", grid: (3, 3), pulls: (2, 3), bag: [("secure", 3)]),
+        "secure_box": (name: "SECURE BOX", prop: "secure_safe", grid: (3, 3), pulls: (2, 3), bag: [("secure", 3)]),
         // Loot on the floor at a spawn place.
         "ground": (name: "GROUND", kind: Ground, pulls: (1, 2), bag: [("ground", 2)]),
         // The battle royale's boxes (battle_royale.ron `loot` places them on Landfall Valley; br_landfall_loot.ron).
-        "br_supply": (name: "SUPPLY CRATE", prop: "metal_crate", grid: (5, 4), pulls: (2, 4), bag: [("br_plain", 5), ("br_good", 1)]),
+        "br_supply": (name: "SUPPLY CRATE", prop: "supply_crate", grid: (5, 4), pulls: (2, 4), bag: [("br_plain", 5), ("br_good", 1)]),
         "br_weapon": (name: "WEAPON CASE", prop: "weapon_case", grid: (6, 3), pulls: (2, 3), bag: [("br_weapon", 3), ("br_weapon_good", 1)]),
-        "br_medical": (name: "MEDICAL BOX", prop: "cool_box", grid: (4, 3), pulls: (2, 3), bag: [("br_meds", 3), ("br_meds_good", 1)]),
+        "br_medical": (name: "MEDICAL BOX", prop: "med_case", grid: (4, 3), pulls: (2, 3), bag: [("br_meds", 3), ("br_meds_good", 1)]),
         "br_ammo": (name: "AMMO BOX", prop: "ammo_box", grid: (3, 3), pulls: (2, 4), bag: [("br_ammo", 3), ("br_ammo_good", 1)]),
         // The rare high-tier case: two at each hot zone, one at each site.
-        "br_cache": (name: "HIGH-TIER CASE", prop: "weapon_crate", grid: (7, 4), pulls: (2, 3), bag: [("br_cache", 3)]),
+        "br_cache": (name: "HIGH-TIER CASE", prop: "drop_cache", grid: (7, 4), pulls: (2, 3), bag: [("br_cache", 3)]),
         // Loose on the floor: odds and ends; or a gun with some rounds.
         "br_ground": (name: "GROUND", kind: Ground, pulls: (1, 2), bag: [("br_ground", 2)]),
         "br_ground_gun": (name: "GROUND", kind: Ground, pulls: (2, 2), bag: [("br_ground_gun", 1), ("br_ground_ammo", 1)]),
+        // Every container by its CONTAINERS id (a loot spot's `choices` name these), with CONTAINERS.md's bag. Those
+        // that stand in for a box above share its bag.
+        "supply_crate": (name: "SUPPLY CRATE", prop: "supply_crate", grid: (5, 4), pulls: (2, 5), bag: [("plain", 5), ("good", 1)]),
+        "med_case": (name: "MEDICAL CASE", prop: "med_case", grid: (4, 3), pulls: (2, 4), bag: [("meds", 4), ("meds_good", 1)]),
+        "secure_safe": (name: "SECURE SAFE", prop: "secure_safe", grid: (3, 3), pulls: (2, 3), bag: [("secure", 3)]),
+        "gang_box": (name: "TOOL CHEST", prop: "gang_box", grid: (5, 3), pulls: (2, 4), bag: [("plain", 2), ("parts", 2)]),
+        "frame_canister": (name: "FRAME CACHE", prop: "frame_canister", grid: (4, 4), pulls: (2, 3), bag: [("frame", 2), ("good", 1)]),
+        "drop_cache": (name: "HIGH-TIER CASE", prop: "drop_cache", grid: (7, 4), pulls: (2, 3), bag: [("secure", 3)]),
+        "filing_cabinet": (name: "FILING CABINET", prop: "filing_cabinet", grid: (4, 4), pulls: (2, 3), bag: [("plain", 3)]),
+        "locker": (name: "LOCKER", prop: "locker", grid: (4, 5), pulls: (2, 4), bag: [("plain", 3), ("good", 1)]),
+        "cooler": (name: "COOLER", prop: "cooler", grid: (4, 3), pulls: (2, 3), bag: [("meds", 2), ("plain", 1)]),
+        "ewaste_cage": (name: "E-WASTE CAGE", prop: "ewaste_cage", grid: (6, 4), pulls: (2, 4), bag: [("parts", 3), ("plain", 1)]),
+        "backpack": (name: "DROPPED PACK", prop: "backpack", grid: (5, 4), pulls: (2, 4), bag: [("plain", 3), ("good", 1)]),
+        // Harbour Yard and Harbour Front
+        "reefer_locker": (name: "PARTS LOCKER", prop: "reefer_locker", grid: (4, 5), pulls: (2, 4), bag: [("parts", 2), ("plain", 2)]),
+        "customs_crate": (name: "SEIZED CARGO", prop: "customs_crate", grid: (6, 4), pulls: (2, 4), bag: [("weapon", 2), ("good", 2)]),
+        "stores_drum": (name: "SHIP'S STORES", prop: "stores_drum", grid: (3, 4), pulls: (2, 4), bag: [("ammo", 2), ("meds", 1), ("plain", 1)]),
+        // Canyon Reactor
+        "fuel_cask": (name: "REACTOR CASK", prop: "fuel_cask", grid: (4, 4), pulls: (2, 3), bag: [("frame", 2), ("secure", 1)]),
+        "survey_case": (name: "SURVEY CASE", prop: "survey_case", grid: (5, 3), pulls: (2, 3), bag: [("parts", 1), ("meds", 1), ("plain", 1)]),
+        "blasting_box": (name: "BLASTING BOX", prop: "blasting_box", grid: (4, 3), pulls: (2, 4), bag: [("explosive", 3), ("ammo", 1)]),
+        // Tether Base
+        "climber_pod": (name: "CARGO POD", prop: "climber_pod", grid: (6, 5), pulls: (2, 5), bag: [("plain", 4), ("good", 2)]),
+        "tether_kit": (name: "MAINTENANCE KIT", prop: "tether_kit", grid: (5, 3), pulls: (2, 3), bag: [("parts", 2), ("plain", 1)]),
+        "cell_locker": (name: "CELL LOCKER", prop: "cell_locker", grid: (4, 4), pulls: (2, 3), bag: [("meds_good", 2), ("frame", 1)]),
+        // Colony Wreck
+        "cargo_pod": (name: "CARGO POD", prop: "cargo_pod", grid: (6, 5), pulls: (2, 5), bag: [("plain", 4), ("good", 1), ("weapon", 1)]),
+        "capsule_locker": (name: "SURVIVAL LOCKER", prop: "capsule_locker", grid: (4, 5), pulls: (2, 4), bag: [("meds", 2), ("plain", 1), ("explosive", 1)]),
+        "seed_vault": (name: "SEED VAULT", prop: "seed_vault", grid: (3, 3), pulls: (1, 2), bag: [("secure", 2)]),
+        // Ice Station
+        "core_freezer": (name: "SAMPLE FREEZER", prop: "core_freezer", grid: (5, 3), pulls: (2, 3), bag: [("meds", 2), ("plain", 1)]),
+        "sled_crate": (name: "SLED CRATE", prop: "sled_crate", grid: (6, 4), pulls: (2, 5), bag: [("plain", 4), ("good", 1)]),
+        "expedition_box": (name: "DEPOT BOX", prop: "expedition_box", grid: (4, 3), pulls: (2, 3), bag: [("plain", 2), ("meds", 1)]),
+        // Cruise Liner
+        "pursers_safe": (name: "PURSER'S SAFE", prop: "pursers_safe", grid: (4, 3), pulls: (2, 3), bag: [("secure", 3)]),
+        "luggage_trolley": (name: "LUGGAGE", prop: "luggage_trolley", grid: (6, 4), pulls: (2, 5), bag: [("plain", 4), ("good", 1)]),
+        "cash_cart": (name: "CASH CART", prop: "cash_cart", grid: (4, 4), pulls: (2, 3), bag: [("good", 2), ("secure", 1)]),
+        // Deep City
+        "pressure_canister": (name: "SEALED CANISTER", prop: "pressure_canister", grid: (3, 4), pulls: (2, 3), bag: [("good", 1), ("meds_good", 1), ("plain", 1)]),
+        "hydro_bin": (name: "HYDROPONICS BIN", prop: "hydro_bin", grid: (4, 3), pulls: (2, 3), bag: [("meds", 2), ("plain", 1)]),
+        "dive_locker": (name: "DIVE LOCKER", prop: "dive_locker", grid: (4, 5), pulls: (2, 3), bag: [("plain", 2), ("good", 1)]),
+        // Loose loot on a shelf or a desk (a spot's `count` overrides the pulls).
+        "shelf": (name: "SHELF", kind: Ground, pulls: (1, 2), bag: [("shelf", 2)]),
+        "desk": (name: "DESK", kind: Ground, pulls: (1, 2), bag: [("desk", 2)]),
     },
+    // The containers' moving parts (DIRECTION_LOG 53; harbour/containers.rs builds them): how long a part takes to
+    // open and to shut (s), the chance each compartment is empty this match (a spot's `part_empty_chance` overrides it;
+    // one compartment always holds the box's tickets), and each container's parts in order with the compartment each
+    // opens. A container not listed has one part on one compartment.
+    cabinets: (
+        open_s: 0.45,
+        close_s: 0.35,
+        part_empty_chance: 0.25,
+        parts: {
+            // four drawers, top first, each its own compartment
+            "filing_cabinet": [0, 1, 2, 3],
+            "cash_cart": [0, 1, 2],
+            // the left and right doors, a divider between
+            "locker": [0, 1],
+            // two doors on one space
+            "reefer_locker": [0, 0],
+            "climber_pod": [0, 0],
+            // the front and back lids
+            "tether_kit": [0, 0],
+        },
+    ),
     // The items, by type and rarity.
     pools: {
         Weapon: {
             Common: [(item: Weapon("fp57_wren"), weight: 3)],
             Uncommon: [(item: Weapon("hx9_hornet"), weight: 3), (item: Weapon("hc50_mastiff"), weight: 2)],
-            Rare: [(item: Weapon("ar7_mako"), weight: 4), (item: Weapon("bk12_bison"), weight: 2)],
-            Epic: [(item: Weapon("dm4_heron"), weight: 3), (item: Weapon("vk50_warden"), weight: 2)],
+            Rare: [(item: Weapon("ar7_mako"), weight: 4), (item: Weapon("bk12_bison"), weight: 2), (item: Weapon("wr8_walrus"), weight: 2)],
+            // New guns (design/systems/NEW_GUNS.md): the WR-8 Walrus next to the Bison, the LF-3 Lanternfish with the
+            // marksman guns (the box odds are unchanged: only these pools grew).
+            Epic: [(item: Weapon("dm4_heron"), weight: 3), (item: Weapon("vk50_warden"), weight: 2), (item: Weapon("lf3_lanternfish"), weight: 2)],
         },
         Ammo: {
             Common: [
@@ -210,6 +291,8 @@
                 (item: Ammo(dmr, Standard, 1), weight: 3, count: (10, 30)),
                 (item: Ammo(assault_rifle, Standard, 1), weight: 2, count: (45, 60)),
                 (item: Ammo(pistol, ArmorPiercing, 1), weight: 2, count: (15, 30)),
+                // The Lanternfish's cell charge (beam pulses: 20 a second).
+                (item: Ammo(energy, Standard, 1), weight: 2, count: (30, 60)),
             ],
             Rare: [
                 (item: Ammo(bolt_sniper, Standard, 1), weight: 3, count: (5, 15)),
@@ -224,9 +307,10 @@
                 (item: Part("hornet_mag_30"), weight: 3),
                 (item: Part("mag_30"), weight: 3),
             ],
-            Uncommon: [(item: Part("mastiff_mag_7"), weight: 2), (item: Part("heron_mag_10"), weight: 2)],
-            Rare: [(item: Part("mag_45"), weight: 2), (item: Part("hornet_mag_45"), weight: 2), (item: Part("mag_5"), weight: 2)],
-            Epic: [(item: Part("heron_mag_20"), weight: 1)],
+            Uncommon: [(item: Part("mastiff_mag_7"), weight: 2), (item: Part("heron_mag_10"), weight: 2), (item: Part("walrus_tube_5"), weight: 1)],
+            Rare: [(item: Part("mag_45"), weight: 2), (item: Part("hornet_mag_45"), weight: 2), (item: Part("mag_5"), weight: 2),
+                (item: Part("lantern_cell_std"), weight: 1), (item: Part("walrus_tube_7"), weight: 1)],
+            Epic: [(item: Part("heron_mag_20"), weight: 1), (item: Part("lantern_cell_hc"), weight: 1)],
             Legendary: [(item: Part("mag_drum60"), weight: 1)],
         },
         Meds: {

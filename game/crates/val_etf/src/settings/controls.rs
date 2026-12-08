@@ -85,6 +85,10 @@ pub enum Ch {
     DamageFlash,
     TextSize,
     HoldToggle,
+    /// UI OUTLINE: STANDARD or HEAVY.
+    UiOutline,
+    /// HUD SURFACES: SOLID or SEE-THROUGH.
+    HudSurfaces,
 }
 
 /// An on/off value (switches).
@@ -327,6 +331,8 @@ pub fn get_choice(s: &Settings, ui: &UiState, d: &SettingsData, c: Ch) -> usize 
         Ch::DamageFlash => h.damage_flash.index(),
         Ch::TextSize => h.text_size.index(),
         Ch::HoldToggle => h.hold_toggle.index(),
+        Ch::UiOutline => h.ui_outline.index(),
+        Ch::HudSurfaces => h.hud_surfaces.index(),
     }
 }
 
@@ -384,6 +390,8 @@ pub fn set_choice(s: &mut Settings, ui: &mut UiState, d: &SettingsData, c: Ch, i
         Ch::DamageFlash => h.damage_flash = DamageFlash::from_index(i),
         Ch::TextSize => h.text_size = TextSize::from_index(i),
         Ch::HoldToggle => h.hold_toggle = HoldToggle::from_index(i),
+        Ch::UiOutline => h.ui_outline = UiOutline::from_index(i),
+        Ch::HudSurfaces => h.hud_surfaces = HudSurfaces::from_index(i),
     }
 }
 
@@ -439,6 +447,8 @@ pub fn choice_labels(ui: &UiState, d: &SettingsData, c: Ch, s: &Settings) -> Vec
         Ch::EnemyOutline => l(EnemyOutline::LABELS),
         Ch::DamageFlash => l(DamageFlash::LABELS),
         Ch::TextSize => l(TextSize::LABELS),
+        Ch::UiOutline => l(UiOutline::LABELS),
+        Ch::HudSurfaces => l(HudSurfaces::LABELS),
     }
 }
 
@@ -762,50 +772,74 @@ pub fn slider(p: &mut ChildSpawnerCommands, k: &Kit, n: Num, width: Option<f32>,
     let mut fill = Entity::PLACEHOLDER;
     let mut thumb = Entity::PLACEHOLDER;
     hit.with_children(|h| {
-        h.spawn((Node { width: percent(100), height: px(4), ..default() }, BackgroundColor(dimc(kit::W14, dim))))
-            .with_children(|t| {
-                fill = t
-                    .spawn((
-                        Node {
-                            position_type: PositionType::Absolute,
-                            left: px(0),
-                            top: px(0),
-                            bottom: px(0),
-                            width: percent(frac * 100.0),
-                            ..default()
-                        },
-                        BackgroundColor(dimc(kit::TEXT_HI, dim)),
-                    ))
-                    .id();
-                thumb = t
-                    .spawn((
-                        Node {
-                            position_type: PositionType::Absolute,
-                            left: percent(frac * 100.0),
-                            top: px(-6),
-                            width: px(16),
-                            height: px(16),
-                            margin: UiRect::left(px(-8)),
-                            ..default()
-                        },
-                        BackgroundColor(dimc(kit::TEXT_HI, dim)),
-                        UiTransform::from_rotation(Rot2::degrees(45.0)),
-                    ))
-                    .id();
-                for (v, label) in ticks {
-                    t.spawn((
-                        text_as(k.fonts, TextRole::Tick, *label, dimc(kit::TEXT_LOW, dim)),
-                        TextLayout::no_wrap(),
-                        Node {
-                            position_type: PositionType::Absolute,
-                            top: px(10),
-                            left: percent(r.frac(*v) * 100.0),
-                            ..default()
-                        },
-                        UiTransform::from_translation(Val2::percent(-50.0, 0.0)),
-                    ));
-                }
-            });
+        // Ink and cel (UI_STYLE 5): a 12 px paper well with an ink line, a sky fill, a paper block knob on an ink
+        // drop (paper, not yellow: crane yellow stays the one call to action).
+        let (well, sky, line) = kit::slider_colors();
+        let g = &kit::theme().geometry;
+        h.spawn((
+            Node {
+                width: percent(100),
+                height: px(12),
+                border: UiRect::all(px(g.line_thin)),
+                border_radius: BorderRadius::all(px(6)),
+                ..default()
+            },
+            BackgroundColor(dimc(well, dim)),
+            BorderColor::all(dimc(line, dim)),
+        ))
+        .with_children(|t| {
+            fill = t
+                .spawn((
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: px(0),
+                        top: px(0),
+                        bottom: px(0),
+                        width: percent(frac * 100.0),
+                        border_radius: BorderRadius::all(px(4)),
+                        ..default()
+                    },
+                    BackgroundColor(dimc(sky, dim)),
+                ))
+                .id();
+            thumb = t
+                .spawn((
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: percent(frac * 100.0),
+                        top: px(-8),
+                        width: px(14),
+                        height: px(24),
+                        margin: UiRect::left(px(-7)),
+                        border: UiRect::all(px(g.line_thin)),
+                        border_radius: BorderRadius::all(px(g.radius_small)),
+                        ..default()
+                    },
+                    BackgroundColor(dimc(kit::PAPER, dim)),
+                    BorderColor::all(dimc(line, dim)),
+                    bevy::ui::BoxShadow(vec![bevy::ui::ShadowStyle {
+                        color: dimc(line, dim),
+                        x_offset: px(2),
+                        y_offset: px(2),
+                        spread_radius: px(0),
+                        blur_radius: px(0),
+                    }]),
+                ))
+                .id();
+            for (v, label) in ticks {
+                t.spawn((
+                    text_as(k.fonts, TextRole::Tick, *label, dimc(kit::TEXT_LOW, dim)),
+                    TextLayout::no_wrap(),
+                    Node {
+                        position_type: PositionType::Absolute,
+                        top: px(14),
+                        left: percent(r.frac(*v) * 100.0),
+                        ..default()
+                    },
+                    UiTransform::from_translation(Val2::percent(-50.0, 0.0)),
+                ));
+            }
+        });
     });
     p.commands().entity(hit_id).insert(SliderBind { num: n, fill, thumb });
 }
@@ -821,11 +855,16 @@ pub fn field(p: &mut ChildSpawnerCommands, k: &Kit, kind: FieldKind, width: f32,
     }
     let text = field_text(kind, k.s, k.ui, k.data, k.profile);
     let pad_v = ((h - 2.0 - size * 1.2) / 2.0).max(0.0);
+    // Ink and cel: a paper well with an ink line and ink text (the field is its own text, so the kit's re-inking
+    // of text on paper does not reach it).
+    let g = &kit::theme().geometry;
+    let pad_v = (pad_v - (g.line_thin - 1.0)).max(0.0);
     let node = Node {
         width: px(width),
         height: px(h),
         padding: UiRect { left: px(10), right: px(10), top: px(pad_v), bottom: px(pad_v) },
-        border: UiRect::all(px(1)),
+        border: UiRect::all(px(g.line_thin)),
+        border_radius: BorderRadius::all(px(g.radius_small)),
         flex_shrink: 0.0,
         overflow: Overflow::clip(),
         ..default()
@@ -834,14 +873,9 @@ pub fn field(p: &mut ChildSpawnerCommands, k: &Kit, kind: FieldKind, width: f32,
         return p
             .spawn((
                 node,
-                BackgroundColor(dimc(kit::K35, true)),
-                BorderColor::all(dimc(kit::STROKE_HI, true)),
-                children![(
-                    Text::new(text),
-                    font,
-                    TextColor(dimc(kit::TEXT_HI, true)),
-                    LineHeight::RelativeToFont(1.2)
-                )],
+                BackgroundColor(kit::PAPER_2),
+                BorderColor::all(kit::PAPER_3),
+                children![(Text::new(text), font, TextColor(kit::ON_PAPER_LOW), LineHeight::RelativeToFont(1.2))],
             ))
             .id();
     }
@@ -860,14 +894,14 @@ pub fn field(p: &mut ChildSpawnerCommands, k: &Kit, kind: FieldKind, width: f32,
     editable.cursor_width = 2.0 / size;
     p.spawn((
         node,
-        BackgroundColor(kit::K35),
-        BorderColor::all(kit::STROKE_HI),
+        BackgroundColor(kit::PAPER_HI),
+        BorderColor::all(kit::INK_COLOR),
         editable,
         filter,
         font,
-        TextColor(kit::TEXT_HI),
+        TextColor(kit::ON_PAPER),
         LineHeight::RelativeToFont(1.2),
-        TextCursorStyle { color: kit::TEAL, selection_color: kit::TEAL.with_alpha(0.35), ..default() },
+        TextCursorStyle { color: kit::INK_COLOR, selection_color: kit::SKY_3, ..default() },
         SelectAllOnFocus,
         Interaction::default(),
         Field { kind, invalid: false, big },
@@ -1015,11 +1049,13 @@ pub fn sync_controls(
         let on = get_toggle(&settings, b.0);
         if sw.0 != on || bg.is_added() || dim {
             sw.0 = on;
-            bg.0 = dimc(if on { kit::ALLY } else { kit::W14 }, dim);
+            // ink and cel: the kit's switch colours (on ALLY, off PAPER_3, a paper knob)
+            let (track, knob, _) = kit::switch_colors(on);
+            bg.0 = dimc(track, dim);
             for k in kids.iter() {
                 if let Ok((mut node, mut kbg)) = knobs.get_mut(k) {
-                    node.left = px(if on { 25.0 } else { 3.0 });
-                    kbg.0 = dimc(if on { kit::READY_INK } else { kit::TEXT_MID }, dim);
+                    node.left = px(kit::switch_knob_left(on));
+                    kbg.0 = dimc(knob, dim);
                 }
             }
         }
@@ -1209,11 +1245,11 @@ pub fn field_input(
         }
         let flash = f.kind == FieldKind::Num(Num::Cm) && ui.flash > 0.0;
         let color = if f.invalid {
-            kit::WARN
+            kit::CORAL
         } else if still_editing || flash {
-            kit::TEXT_HI
+            kit::SKY
         } else {
-            kit::STROKE_HI
+            kit::INK_COLOR
         };
         if border.top != color {
             *border = BorderColor::all(color);

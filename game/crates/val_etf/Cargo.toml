@@ -30,3 +30,9 @@ naga = { version = "29.0.4", features = ["wgsl-in"] }
 naga_oil = { version = "0.22", default-features = false, features = ["test_shader"] }
 # Sound checks in tests (`sound`): decodes the OGG files (the same decoder Bevy's audio plays them with).
 lewton = "0.10.2"
+
+[features]
+# Live reload for development and capture sessions (design/systems/CAPTURE_MODE.md): Bevy's asset file watcher
+# (shaders, textures, models reload when their files change) and the data-file watcher with F5 (`dev_reload`).
+# Off by default: normal builds do not change.
+dev-reload = ["bevy/file_watcher"]

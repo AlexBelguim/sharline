@@ -57,7 +57,8 @@ pub fn spawn_root(commands: &mut Commands, z: i32, simple: bool) {
             crate::screens::ScreenRoot(crate::screens::Screen::Loadout),
             GlobalZIndex(z),
             Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() },
-            BackgroundColor(BG0),
+            // ink and cel: the light sky under the page (text straight on the page is inked for it)
+            BackgroundColor(SKY_4),
             FocusPolicy::Block,
             Interaction::default(),
         ))
@@ -216,7 +217,7 @@ pub fn throw_label(k: ThrowKind) -> &'static str {
 const PORT: Looks = Looks::new(
     Look::new(hexa(0x090D11, 0.84), white_on(0.16, 0.06), TEXT_HI),
     Look::new(hexa(0x0E141A, 0.92), white_on(0.32, 0.10), TEXT_HI),
-    Look::new(hexa(0x00DACE, 0.08), TEAL, TEXT_HI),
+    Look::new(hexa(0x4284E0, 0.14), TEAL, TEXT_HI),
 );
 
 /// The ports' and sockets' small labels (`PRIMARY`, `HALO`).
@@ -251,8 +252,8 @@ impl View<'_> {
                     bevy::ui::UiPosition::CENTER,
                     bevy::ui::RadialGradientShape::FarthestSide,
                     vec![
-                        bevy::ui::ColorStop::new(hexa(0x00DACE, 0.22), percent(0)),
-                        bevy::ui::ColorStop::new(hexa(0x00DACE, 0.0), percent(100)),
+                        bevy::ui::ColorStop::new(hexa(0x4284E0, 0.22), percent(0)),
+                        bevy::ui::ColorStop::new(hexa(0x4284E0, 0.0), percent(100)),
                     ],
                 )),
                 Pickable::IGNORE,

@@ -1,0 +1,117 @@
+// RIMEWELL's container and loose-loot spots (design/systems/LOOT_SPAWNS.md; design/maps/ice_station/MAP.md 11).
+// Design frame, metres: x east, y north, z up. A container's position is the floor under its footprint's middle;
+// yaw_deg is the way its front faces (0 = east, counter-clockwise). The map's own three: core_freezer (rime-glass
+// cores), sled_crate, expedition_box (survival caches). Checked by vetf_sim maps::new_maps::rimewell tests.
+(
+    schema: 1,
+    map_id: "rimewell",
+    loot_spots: [
+        // ---- the Drill (L4 core): the core store along the east wall, two to four freezers each raid
+        (id: "rw_core_1", position: [519.3, 426.0, 16.0], yaw_deg: 180, loot_table: "", choices: {"core_freezer": 1}, group: "rw_core_store", part_empty_chance: 0.2),
+        (id: "rw_core_2", position: [519.3, 429.5, 16.0], yaw_deg: 180, loot_table: "", choices: {"core_freezer": 1}, group: "rw_core_store", part_empty_chance: 0.2),
+        (id: "rw_core_3", position: [519.3, 433.0, 16.0], yaw_deg: 180, loot_table: "", choices: {"core_freezer": 1}, group: "rw_core_store", part_empty_chance: 0.2),
+        (id: "rw_core_4", position: [519.3, 436.5, 16.0], yaw_deg: 180, loot_table: "", choices: {"core_freezer": 1}, group: "rw_core_store", part_empty_chance: 0.2),
+        // the driller's cab (the doghouse): the secure safe
+        (id: "rw_doghouse_safe", position: [453.0, 400.5, 16.0], yaw_deg: 0, loot_table: "", choices: {"secure_safe": 3, "none": 1}),
+        (id: "rw_drill_case", position: [506.0, 399.0, 16.0], yaw_deg: 90, loot_table: "", choices: {"weapon_case": 2, "gang_box": 1}),
+        (id: "rw_drill_gang", position: [512.0, 450.8, 16.0], yaw_deg: 270, loot_table: "", choices: {"gang_box": 2, "supply_crate": 1, "none": 1}),
+        (id: "rw_drill_ammo", position: [457.0, 450.9, 16.0], yaw_deg: 270, loot_table: "", choices: {"ammo_box": 1}),
+        (id: "rw_drawworks_top", position: [498.0, 441.0, 18.5], loot_table: "shelf", count: (1, 2), spread_m: 0.25),
+        (id: "rw_pad_ground", position: [470.0, 466.0, 12.0], loot_table: "ground", count: (1, 2)),
+        // ---- the Stilts (L3): lockers in the dorms (two or three of four in each)
+        (id: "rw_dorm_a_1", position: [343.0, 548.7, 15.5], yaw_deg: 90, loot_table: "", choices: {"locker": 3, "duffel": 1}, group: "rw_dorm_a", part_empty_chance: 0.3),
+        (id: "rw_dorm_a_2", position: [346.0, 548.7, 15.5], yaw_deg: 90, loot_table: "", choices: {"locker": 3, "duffel": 1}, group: "rw_dorm_a", part_empty_chance: 0.3),
+        (id: "rw_dorm_a_3", position: [357.0, 548.7, 15.5], yaw_deg: 90, loot_table: "", choices: {"locker": 3, "duffel": 1}, group: "rw_dorm_a", part_empty_chance: 0.3),
+        (id: "rw_dorm_a_4", position: [360.0, 548.7, 15.5], yaw_deg: 90, loot_table: "", choices: {"locker": 3, "duffel": 1}, group: "rw_dorm_a", part_empty_chance: 0.3),
+        (id: "rw_dorm_b_1", position: [393.0, 548.7, 15.5], yaw_deg: 90, loot_table: "", choices: {"locker": 3, "duffel": 1}, group: "rw_dorm_b", part_empty_chance: 0.3),
+        (id: "rw_dorm_b_2", position: [396.0, 548.7, 15.5], yaw_deg: 90, loot_table: "", choices: {"locker": 3, "duffel": 1}, group: "rw_dorm_b", part_empty_chance: 0.3),
+        (id: "rw_dorm_b_3", position: [407.0, 548.7, 15.5], yaw_deg: 90, loot_table: "", choices: {"locker": 3, "duffel": 1}, group: "rw_dorm_b", part_empty_chance: 0.3),
+        (id: "rw_dorm_b_4", position: [410.0, 548.7, 15.5], yaw_deg: 90, loot_table: "", choices: {"locker": 3, "duffel": 1}, group: "rw_dorm_b", part_empty_chance: 0.3),
+        (id: "rw_bunk_a", position: [345.0, 555.3, 17.1], loot_table: "shelf", count: (1, 2), spread_m: 0.2),
+        (id: "rw_bunk_b", position: [409.0, 555.3, 17.1], loot_table: "shelf", count: (1, 2), spread_m: 0.2),
+        (id: "rw_dorm_floor", position: [352.0, 551.5, 15.5], yaw_deg: 0, loot_table: "", choices: {"duffel": 2, "backpack": 1, "none": 2}),
+        // the Med bay: medical cases and a specimen freezer
+        (id: "rw_med_1", position: [343.0, 485.6, 15.5], yaw_deg: 270, loot_table: "", choices: {"med_case": 1}),
+        (id: "rw_med_2", position: [360.0, 485.6, 15.5], yaw_deg: 270, loot_table: "", choices: {"med_case": 2, "none": 1}),
+        (id: "rw_med_freezer", position: [356.0, 478.5, 15.5], yaw_deg: 90, loot_table: "", choices: {"core_freezer": 1}, part_empty_chance: 0.4),
+        // Comms: the weapon case and the filing cabinets (one or two)
+        (id: "rw_comms_case", position: [411.0, 484.8, 15.5], yaw_deg: 270, loot_table: "", choices: {"weapon_case": 1}),
+        (id: "rw_comms_files_1", position: [393.0, 485.3, 15.5], yaw_deg: 270, loot_table: "", choices: {"filing_cabinet": 1}, group: "rw_comms_files", part_empty_chance: 0.5),
+        (id: "rw_comms_files_2", position: [396.0, 485.3, 15.5], yaw_deg: 270, loot_table: "", choices: {"filing_cabinet": 1}, group: "rw_comms_files", part_empty_chance: 0.5),
+        (id: "rw_comms_desk", position: [395.0, 478.8, 17.1], loot_table: "desk", count: (1, 2), spread_m: 0.2),
+        // the Lab: a core freezer and the benches
+        (id: "rw_lab_freezer", position: [428.6, 520.0, 15.5], yaw_deg: 0, loot_table: "", choices: {"core_freezer": 1}, part_empty_chance: 0.3),
+        (id: "rw_lab_bench_1", position: [435.3, 511.0, 17.1], loot_table: "shelf", count: (1, 2), spread_m: 0.2),
+        (id: "rw_lab_bench_2", position: [435.3, 524.0, 17.1], loot_table: "shelf", count: (1, 2), spread_m: 0.2),
+        // the Mess: a cooler, the tables
+        (id: "rw_mess_cooler", position: [324.0, 507.0, 15.5], yaw_deg: 180, loot_table: "", choices: {"cooler": 2, "none": 1}),
+        (id: "rw_mess_table_1", position: [321.0, 512.0, 16.3], loot_table: "desk", count: (1, 2), spread_m: 0.25),
+        (id: "rw_mess_table_2", position: [321.0, 522.0, 16.3], loot_table: "desk", count: (1, 2), spread_m: 0.25),
+        (id: "rw_undercroft", position: [380.0, 517.0, 12.0], loot_table: "ground", count: (1, 2)),
+        // ---- the Power Plant (L2)
+        (id: "rw_pp_gang", position: [264.0, 340.8, 12.2], yaw_deg: 270, loot_table: "", choices: {"gang_box": 2, "ewaste_cage": 1}),
+        (id: "rw_pp_switch_crate", position: [229.0, 322.0, 12.2], yaw_deg: 90, loot_table: "", choices: {"supply_crate": 2, "none": 1}),
+        (id: "rw_pp_ammo", position: [247.0, 321.0, 12.2], yaw_deg: 90, loot_table: "", choices: {"ammo_box": 1}),
+        (id: "rw_pp_generator", position: [243.0, 332.0, 15.2], loot_table: "shelf", count: (1, 1), spread_m: 0.25),
+        (id: "rw_farm_cache", position: [195.0, 315.0, 12.0], yaw_deg: 0, loot_table: "", choices: {"expedition_box": 1}),
+        // ---- the Cat Barn (L2)
+        (id: "rw_barn_sled_1", position: [590.0, 310.0, 12.2], yaw_deg: 90, loot_table: "", choices: {"sled_crate": 1}),
+        (id: "rw_barn_sled_2", position: [632.0, 310.0, 12.2], yaw_deg: 90, loot_table: "", choices: {"sled_crate": 2, "none": 1}),
+        (id: "rw_barn_gang", position: [628.0, 344.5, 12.2], yaw_deg: 270, loot_table: "", choices: {"gang_box": 1}),
+        (id: "rw_barn_ammo", position: [580.5, 312.0, 12.2], yaw_deg: 0, loot_table: "", choices: {"ammo_box": 2, "none": 1}),
+        (id: "rw_barn_bench", position: [629.0, 346.6, 13.15], loot_table: "desk", count: (1, 2), spread_m: 0.25),
+        // ---- the Met Garden, the road's caches and the crevasses (L1)
+        (id: "rw_met_med", position: [318.0, 227.3, 12.2], yaw_deg: 270, loot_table: "", choices: {"med_case": 1}),
+        (id: "rw_cache_met", position: [330.0, 226.0, 12.0], yaw_deg: 270, loot_table: "", choices: {"expedition_box": 1}),
+        (id: "rw_cache_road_s", position: [560.0, 226.0, 12.0], yaw_deg: 90, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
+        (id: "rw_cache_road_w", position: [292.0, 470.0, 12.0], yaw_deg: 0, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
+        (id: "rw_cache_road_e", position: [690.0, 520.0, 12.0], yaw_deg: 180, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
+        (id: "rw_cache_cliff", position: [736.0, 590.0, 12.0], yaw_deg: 270, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
+        (id: "rw_cache_crevasse", position: [125.0, 433.0, 6.0], yaw_deg: 0, loot_table: "", choices: {"expedition_box": 1}),
+        // ---- the Radar Knoll (L3)
+        (id: "rw_dome_case", position: [580.0, 130.0, 32.2], yaw_deg: 0, loot_table: "", choices: {"weapon_case": 1}),
+        (id: "rw_dome_ammo", position: [591.0, 129.5, 32.2], yaw_deg: 180, loot_table: "", choices: {"ammo_box": 1}),
+        (id: "rw_knoll_cache", position: [575.0, 152.0, 32.0], yaw_deg: 270, loot_table: "", choices: {"expedition_box": 1}),
+        // ---- the skiway tower, the hangar, the plane (L1-L3)
+        (id: "rw_tower_cooler", position: [737.5, 402.5, 17.8], yaw_deg: 180, loot_table: "", choices: {"cooler": 1, "none": 1}),
+        (id: "rw_hangar_sled", position: [870.0, 270.0, 12.2], yaw_deg: 90, loot_table: "", choices: {"sled_crate": 1}),
+        (id: "rw_hangar_crate", position: [880.0, 300.0, 12.2], yaw_deg: 270, loot_table: "", choices: {"supply_crate": 2, "duffel": 1}),
+        (id: "rw_plane_sled_1", position: [822.0, 515.5, 12.6], yaw_deg: 0, loot_table: "", choices: {"sled_crate": 1}),
+        (id: "rw_plane_sled_2", position: [836.0, 515.5, 12.6], yaw_deg: 0, loot_table: "", choices: {"sled_crate": 2, "supply_crate": 1}),
+        (id: "rw_plane_case", position: [844.5, 516.6, 12.6], yaw_deg: 270, loot_table: "", choices: {"weapon_case": 1}),
+        // ---- the Ship (L3): the hold (two or three of its crates), the cabins (two to four lockers), the armoury
+        (id: "rw_hold_1", position: [305.0, 700.0, 1.0], yaw_deg: 0, loot_table: "", choices: {"supply_crate": 3, "stores_drum": 1}, group: "rw_hold"),
+        (id: "rw_hold_2", position: [312.0, 708.0, 1.0], yaw_deg: 270, loot_table: "", choices: {"supply_crate": 3, "stores_drum": 1}, group: "rw_hold"),
+        (id: "rw_hold_3", position: [330.0, 708.0, 1.0], yaw_deg: 270, loot_table: "", choices: {"supply_crate": 3, "sled_crate": 1}, group: "rw_hold"),
+        (id: "rw_hold_4", position: [344.0, 706.0, 1.0], yaw_deg: 180, loot_table: "", choices: {"supply_crate": 3, "sled_crate": 1}, group: "rw_hold"),
+        (id: "rw_deck_sled", position: [325.0, 709.5, 9.0], yaw_deg: 270, loot_table: "", choices: {"sled_crate": 1}),
+        (id: "rw_cabin_1", position: [250.9, 695.0, 14.2], yaw_deg: 0, loot_table: "", choices: {"locker": 3, "duffel": 1}, group: "rw_cabins", part_empty_chance: 0.35),
+        (id: "rw_cabin_2", position: [250.9, 700.0, 14.2], yaw_deg: 0, loot_table: "", choices: {"locker": 3, "duffel": 1}, group: "rw_cabins", part_empty_chance: 0.35),
+        (id: "rw_cabin_3", position: [250.9, 705.0, 14.2], yaw_deg: 0, loot_table: "", choices: {"locker": 3, "duffel": 1}, group: "rw_cabins", part_empty_chance: 0.35),
+        (id: "rw_cabin_4", position: [262.0, 708.3, 14.2], yaw_deg: 270, loot_table: "", choices: {"locker": 3, "duffel": 1}, group: "rw_cabins", part_empty_chance: 0.35),
+        (id: "rw_cabin_5", position: [266.0, 708.3, 14.2], yaw_deg: 270, loot_table: "", choices: {"locker": 3, "duffel": 1}, group: "rw_cabins", part_empty_chance: 0.35),
+        (id: "rw_cabin_6", position: [262.0, 691.7, 14.2], yaw_deg: 90, loot_table: "", choices: {"locker": 3, "duffel": 1}, group: "rw_cabins", part_empty_chance: 0.35),
+        (id: "rw_armoury", position: [262.0, 692.0, 9.0], yaw_deg: 90, loot_table: "", choices: {"weapon_case": 1}),
+        (id: "rw_ship_med", position: [270.0, 708.2, 9.0], yaw_deg: 270, loot_table: "", choices: {"med_case": 1}),
+        (id: "rw_bridge_files", position: [255.0, 705.0, 19.4], yaw_deg: 0, loot_table: "", choices: {"filing_cabinet": 1}, part_empty_chance: 0.5),
+        (id: "rw_sea_ground", position: [400.0, 700.0, 0.0], loot_table: "ground", count: (1, 2)),
+        // ---- loose loot along the routes between the places (the fill pass): four to seven of these each raid
+        (id: "rw_route_skiway_s", position: [780.0, 200.0, 12.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_skiway_n", position: [780.0, 560.0, 12.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_tower", position: [744.0, 393.0, 12.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_met", position: [350.0, 200.0, 12.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_barn", position: [650.0, 296.0, 12.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_pp", position: [270.0, 290.0, 12.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_sea_w", position: [200.0, 760.0, 0.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_sea_e", position: [860.0, 700.0, 0.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+    ],
+    loot_groups: [
+        (id: "rw_core_store", min: 2, max: 4),
+        (id: "rw_dorm_a", min: 2, max: 3),
+        (id: "rw_dorm_b", min: 2, max: 3),
+        (id: "rw_comms_files", min: 1, max: 2),
+        (id: "rw_hold", min: 2, max: 3),
+        (id: "rw_cabins", min: 2, max: 4),
+        (id: "rw_routes", min: 4, max: 7),
+    ],
+)

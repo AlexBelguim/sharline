@@ -29,7 +29,7 @@ use vetf_sim::level::Level;
 use vetf_sim::movement::MoveState;
 use vetf_sim::player::Loadout;
 use vetf_sim::rng::SplitMix;
-use vetf_sim::royale::circle::{Area, start_circle};
+use vetf_sim::royale::circle::{Area, Circle, fitted_start};
 use vetf_sim::royale::landing::{Pick, extraction_area, landing_at, place_pods, river_at, step_out};
 use vetf_sim::royale::standings::{Entrant, Outcome, Roster};
 use vetf_sim::royale::{CircleNow, CirclePlan, RoyaleFile};
@@ -59,6 +59,9 @@ pub(crate) struct RoyaleHost {
     /// The match's circles (from the landing on).
     pub plan: Option<CirclePlan>,
     pub area: Option<Area>,
+    /// The match's start circle, fitted to the robots in it (`battle_royale.ron` `circle.fit`): the picks, the
+    /// landings and the loot keep to it.
+    pub start: Option<Circle>,
     /// The match's seed (the landings and the circles).
     pub seed: u64,
     /// Seconds of circle damage gathered toward the next pulse.
@@ -132,15 +135,30 @@ pub(crate) fn royale_loadout(data: &GameData, file: &RoyaleFile, choice: Option<
         .with_frame(body.to_string())
 }
 
-/// A bot's landing pick: near a random loot spot (a few metres off it), else a random spot of the area.
-fn bot_pick(area: &Area, margin: f32, seed: u64, id: u64, spots: &[vetf_sim::royale::loot::Spot]) -> Vec2 {
+/// A bot's landing pick: near a random loot spot of the start circle (a few metres off it), else a random spot of it;
+/// always inside the area and the start circle.
+fn bot_pick(area: &Area, start: &Circle, margin: f32, seed: u64, id: u64, spots: &[Vec2]) -> Vec2 {
     let mut rng = SplitMix::from_parts(&[seed, id, 0x0042_4f54_5049_434b]);
-    if !spots.is_empty() {
-        let s = &spots[(rng.next_u64() % spots.len() as u64) as usize];
-        let off = Vec2::new(rng.next_signed(), rng.next_signed()) * royale().bots.land_near_loot_m;
-        return area.inset(margin).clamp(Vec2::new(s.at[0], s.at[2]) + off);
-    }
-    area.inset(margin).random(&mut rng)
+    let at = if spots.is_empty() {
+        random_in(start, &mut rng)
+    } else {
+        let s = spots[(rng.next_u64() % spots.len() as u64) as usize];
+        s + Vec2::new(rng.next_signed(), rng.next_signed()) * royale().bots.land_near_loot_m
+    };
+    start.clamp(area.inset(margin).clamp(at), margin)
+}
+
+/// A uniform random point of a circle.
+fn random_in(c: &Circle, rng: &mut SplitMix) -> Vec2 {
+    let d = c.radius * rng.next_f32().sqrt();
+    let turn = rng.next_f32() * std::f32::consts::TAU;
+    c.centre + Vec2::new(turn.cos(), turn.sin()) * d
+}
+
+/// A landing pick as the host keeps it: inside the area and inside the match's start circle.
+pub(crate) fn kept_pick(area: &Area, start: Option<&Circle>, margin: f32, at: Vec2) -> Vec2 {
+    let at = area.clamp(at);
+    start.map_or(at, |c| area.clamp(c.clamp(at, margin)))
 }
 
 /// Landing picks from the clients, kept while the pick runs (the last one counts).
@@ -158,7 +176,8 @@ fn receive_picks(
                 continue;
             }
             if let Some((id, _)) = players.iter().find(|(_, sp)| sp.link == link) {
-                host.picks.insert(id.0, area.clamp(pick.at));
+                let at = kept_pick(&area, host.start.as_ref(), royale().landing.edge_margin_m, pick.at);
+                host.picks.insert(id.0, at);
             }
         }
     }
@@ -254,10 +273,11 @@ pub(crate) fn host_flow(
     mut matches: Query<(Entity, &mut MatchState, Option<&mut RoyaleState>)>,
     mut players: Query<FlowPlayer>,
     mut commands: Commands,
-    (cli, mut loot_rules, mut loot_out): (
+    (cli, mut loot_rules, mut loot_out, mut extenders): (
         Res<crate::config::Cli>,
         ResMut<crate::world_loot::LootRules>,
         MessageWriter<crate::world_loot::SpawnLoot>,
+        ResMut<super::loot::PendingExtenders>,
     ),
 ) {
     let Some(level) = level else { return };
@@ -330,6 +350,15 @@ pub(crate) fn host_flow(
         host.plan = None;
         host.pulse_s = 0.0;
         host.over_s = 0.0;
+        // The start circle fits the lobby: a few robots start in one part of the map, around some of its loot.
+        let all_spots: Vec<Vec2> = super::loot::spots().iter().map(|s| Vec2::new(s.at[0], s.at[2])).collect();
+        let dry = |c: Vec2| {
+            let y = level.world.terrain.as_ref().and_then(|t| t.height_at(Vec3::new(c.x, 0.0, c.y))).unwrap_or(0.0);
+            !extraction.as_ref().is_some_and(|x| river_at(&x.0, Vec3::new(c.x, y, c.y)))
+        };
+        let start = fitted_start(&area, &r.circle, players.iter().count(), host.seed, &all_spots, &dry);
+        host.start = Some(start);
+        let near_spots: Vec<Vec2> = all_spots.iter().copied().filter(|p| start.contains(*p)).collect();
         let mut entrants = Vec::new();
         for (e, id, info, _, mut v, .., seat) in &mut players {
             entrants.push(Entrant::new(id.0, info.name.clone(), info.bot));
@@ -344,7 +373,7 @@ pub(crate) fn host_flow(
                 }
             }
             if info.bot {
-                let at = bot_pick(&area, r.landing.edge_margin_m, host.seed, id.0, super::loot::spots());
+                let at = bot_pick(&area, &start, r.landing.edge_margin_m, host.seed, id.0, &near_spots);
                 host.picks.insert(id.0, at);
             }
         }
@@ -355,12 +384,15 @@ pub(crate) fn host_flow(
             stage: RoyaleStage::Pick,
             stage_left_s: r.pick_s,
             fight_s: 0.0,
-            circle: CircleNow { now: start_circle(&area, r.circle.start_margin_m), ..default() },
+            circle: CircleNow { now: start, ..default() },
             alive: n,
             entrants: n,
             winner: None,
         };
-        info!("battle royale: {n} robots pick their landing ({} s)", r.pick_s);
+        info!(
+            "battle royale: {n} robots pick their landing ({} s); the start circle is {:.0} m round {:.0}, {:.0}",
+            r.pick_s, start.radius, start.centre.x, start.centre.y
+        );
     }
     m.time_left_s = (m.time_left_s - dt).max(0.0);
     host.last_clock = m.time_left_s;
@@ -381,8 +413,18 @@ pub(crate) fn host_flow(
             let rules = r.landing;
             let land = |q: Vec2| landing_at(&level.world, &water, &rules, q);
             let roster = &host.roster;
-            let mut picks: Vec<Pick> =
-                roster.standing().map(|e| Pick { id: e.id, at: host.picks.get(&e.id).copied() }).collect();
+            // Whoever picked nothing lands at a random spot of the start circle.
+            let start = host.start;
+            let unpicked = |id: u64| {
+                start.map(|c| {
+                    let mut rng = SplitMix::from_parts(&[host.seed, id, 0x0000_4e4f_5049_434b]);
+                    kept_pick(&area, Some(&c), rules.edge_margin_m, random_in(&c, &mut rng))
+                })
+            };
+            let mut picks: Vec<Pick> = roster
+                .standing()
+                .map(|e| Pick { id: e.id, at: host.picks.get(&e.id).copied().or_else(|| unpicked(e.id)) })
+                .collect();
             // Players first (their picks are theirs), then the bots.
             picks.sort_by_key(|p| (roster.get(p.id).is_some_and(|e| e.bot), p.id));
             let placed = place_pods(&picks, &area, &rules, host.seed, &land);
@@ -427,12 +469,22 @@ pub(crate) fn host_flow(
                 sp.respawn_asked = false;
             }
             let land_ok = |c: Vec2| !water(Vec3::new(c.x, ground(c).unwrap_or(0.0), c.y));
-            let plan =
-                CirclePlan::new(&r.circle, &area, r.circle.time_mult(m.settings.circle_speed), host.seed, &land_ok);
+            let speed = r.circle.time_mult(m.settings.circle_speed);
+            let plan = match host.start {
+                Some(start) => CirclePlan::from_start(&r.circle, &area, start, speed, host.seed, &land_ok),
+                None => CirclePlan::new(&r.circle, &area, speed, host.seed, &land_ok),
+            };
             state.circle = plan.at(0.0);
+            // The loot: on for the fight, every spot of the start circle (and a little past it) laid out.
+            let reach =
+                r.circle.fit.map(|f| Circle::new(plan.circles[0].centre, plan.circles[0].radius + f.loot_margin_m));
             host.plan = Some(plan);
-            // The loot: on for the fight, every spot laid out.
-            super::loot::start(&mut loot_rules, &mut loot_out);
+            super::loot::start(
+                &mut loot_rules,
+                &mut loot_out,
+                reach.as_ref(),
+                (data.0.as_ref(), host.seed, &mut extenders),
+            );
             state.stage = RoyaleStage::Fight;
             state.stage_left_s = 0.0;
             state.fight_s = 0.0;
@@ -521,6 +573,7 @@ mod tests {
             .insert_resource(CurrentLevel(std::sync::Arc::new(level)))
             .insert_resource(crate::config::Cli::default())
             .init_resource::<crate::world_loot::LootRules>()
+            .init_resource::<super::super::loot::PendingExtenders>()
             .init_resource::<LocalTimeline>()
             .init_resource::<RoyaleHost>()
             .add_systems(Update, (circle_damage, host_flow).chain());
@@ -669,6 +722,7 @@ mod tests {
                 radius_m: 5.0,
                 damage_per_s: 25.0,
             }],
+            first_phase: 0,
         };
         app.world_mut().resource_mut::<RoyaleHost>().plan = Some(plan);
         app.world_mut().get_mut::<PlayerMove>(robots[1]).unwrap().0.pos = at + Vec3::new(50.0, 0.0, 0.0);

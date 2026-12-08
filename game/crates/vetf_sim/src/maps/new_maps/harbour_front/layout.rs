@@ -1,0 +1,694 @@
+//! HARBOUR FRONT's static layout (design/maps/harbour_front/LAYOUT.md): Harbour Yard as it is, with its bounds
+//! opened into four fence gates, plus the street and the port gate, the two depots and their court, the yard block
+//! with its rails, the apron under the two quay cranes and the container ship. Design frame (x east, y north, z up),
+//! metres, converted once per brush like the other maps.
+//!
+//! Every drawn brush is tagged with what it is ([`FrontRole`]) for the art (`val_etf` `new_maps::harbour_front`),
+//! which draws each piece inside its own collision box, as Harbour Yard's kit does. The yard's own pieces come
+//! with Harbour Yard's tags ([`FrontArt::yard`]).
+//!
+//! Copied from `maps::harbour_yard` (private there): the tagging builder (`Kit`) and the stair's sloped slab
+//! (`stair`, which also takes a floor height here).
+
+use crate::level::{Level, SpawnPoint};
+use crate::maps::harbour_yard::{self, ArtOpening, HarbourArt, OpeningKind};
+use crate::maps::{Builder, Dir, FloorPlan, Opening, Rect, box_walls};
+use crate::movement::collision::{Brush, BrushKind, Look as L, Plane};
+use glam::Vec3;
+
+/// The map's bounds and its ceiling clip.
+pub(crate) const BOUNDS: Rect = Rect::new(-15.0, -60.0, 256.0, 97.0);
+pub const CEILING: f32 = 28.0;
+/// The ground slabs' underside, and where a fall kills (the water).
+const BOTTOM: f32 = -2.0;
+pub const KILL_Z: f32 = -8.0;
+pub const AXIS: f32 = harbour_yard::AXIS;
+/// Harbour Yard's site (unchanged) and its quay edge, which runs on along the apron.
+pub(crate) const YARD: Rect = Rect::new(0.0, 0.0, 105.0, 62.0);
+pub const QUAY_EDGE: f32 = 62.0;
+/// The low clip along the apron's quay edge (the yard's runs to its ceiling): high enough to stop a walk or a jump into
+/// the gap, low enough to jet from a quay crane's sill beam to the deck over it.
+const QUAY_CLIP_H: f32 = 3.0;
+
+// ---------------------------------------------------------------------------------------------- the sectors
+/// The street (kerbs, pavements, verge) and the port gate's canopy over both lanes.
+pub(crate) const STREET: Rect = Rect::new(-15.0, -18.0, 165.0, 0.0);
+pub const KERBS: (f32, f32) = (-10.5, -1.5);
+pub const VERGE_Y: f32 = -12.0;
+pub(crate) const CANOPY: Rect = Rect::new(45.0, -12.0, 60.0, 0.0);
+pub const CANOPY_Z: (f32, f32) = (5.7, 6.0);
+const CANOPY_COLUMNS: [Rect; 4] = [
+    Rect::new(45.2, -11.9, 45.8, -11.3),
+    Rect::new(59.2, -11.9, 59.8, -11.3),
+    Rect::new(45.2, -0.8, 45.8, -0.2),
+    Rect::new(59.2, -0.8, 59.8, -0.2),
+];
+/// The kerb islands between the lanes (open on the axis for the depot truck; the west one stands clear of the depot
+/// truck's turn out of the court), the booth on the east one (from its roof a jet reaches the canopy), and the booths
+/// on the pavements under the canopy.
+const ISLANDS: [Rect; 2] = [Rect::new(22.0, -6.6, 32.0, -5.4), Rect::new(57.0, -6.6, 67.0, -5.4)];
+const ISLAND_H: f32 = 0.2;
+const JET_BOOTHS: [Rect; 1] = [Rect::new(60.4, -6.6, 63.4, -5.4)];
+const GATE_BOOTHS: [Rect; 2] = [Rect::new(47.0, -12.0, 50.0, -10.8), Rect::new(55.0, -1.2, 58.0, 0.0)];
+pub const BOOTH_H: f32 = 2.6;
+/// Jersey barriers along the north pavement, bus shelters and parked trailers on the verge.
+const STREET_BARRIERS: [Rect; 4] = [
+    Rect::new(-12.0, -1.3, -8.0, -0.7),
+    Rect::new(1.0, -1.3, 5.0, -0.7),
+    Rect::new(24.0, -1.3, 28.0, -0.7),
+    Rect::new(77.0, -1.3, 81.0, -0.7),
+];
+const BARRIER_H: f32 = 0.9;
+const SHELTERS: [f32; 2] = [20.0, 85.0];
+const SHELTER: (f32, f32) = (2.4, 2.6);
+const PARKED: [Rect; 2] = [Rect::new(16.5, -16.6, 29.0, -14.1), Rect::new(76.0, -16.6, 88.5, -14.1)];
+pub const TRAILER_DECK: f32 = 1.44;
+
+/// The depots: the west shed and its mirror, their walls, roof and the court between them.
+pub(crate) const DEPOT_W: Rect = Rect::new(7.0, -48.0, 45.0, -18.0);
+pub const DEPOT_H: f32 = 9.0;
+const WALL_T: f32 = 0.3;
+const ROOF_T: f32 = 0.4;
+const COURT_WALL: (Rect, f32) = (Rect::new(45.15, -48.15, 59.85, -47.85), 3.0);
+pub const VERGE_SOUTH: f32 = -48.0;
+/// West depot's roller doors (street side, x spans), dock doors (court side, y spans) and back door (x span).
+const ROLLERS_W: [(f32, f32); 4] = [(9.5, 14.3), (17.5, 22.3), (29.7, 34.5), (37.7, 42.5)];
+const ROLLER_H: f32 = 4.6;
+const DOCKS: [(f32, f32); 3] = [(-27.0, -23.0), (-34.0, -30.0), (-41.0, -37.0)];
+const DOCK_H: f32 = 4.4;
+const BACK_DOOR_W: (f32, f32) = (25.0, 26.5);
+const DOOR_H: f32 = 2.4;
+/// West depot's storage deck, its stair (rising south onto it), posts, rails and racks.
+const STORE_DECK_W: Rect = Rect::new(7.15, -47.85, 19.0, -39.0);
+const STORE_Z: (f32, f32) = (3.0, 3.3);
+const STORE_STAIR_W: Rect = Rect::new(13.0, -39.0, 14.4, -33.0);
+const STORE_POSTS_W: [Rect; 3] =
+    [Rect::new(18.78, -39.22, 19.0, -39.0), Rect::new(18.78, -44.0, 19.0, -43.78), Rect::new(9.0, -39.22, 9.22, -39.0)];
+const STORE_RAILS_W: [Rect; 3] =
+    [Rect::new(7.15, -39.1, 13.0, -39.0), Rect::new(14.4, -39.1, 19.0, -39.0), Rect::new(18.9, -47.85, 19.0, -39.1)];
+const RACKS_W: [Rect; 2] = [Rect::new(16.0, -31.0, 36.0, -30.0), Rect::new(16.0, -25.0, 36.0, -24.0)];
+const RACK_H: f32 = 3.4;
+const STAIR_SLAB: f32 = 0.35;
+
+/// The yard block: its stack columns (x of each column's west side), bays (y of each bay's south end) and heights in
+/// boxes per column and bay. The middle bay is open west of x 127 (the gantries' buffer spot and post P4).
+pub(crate) const BLOCK: Rect = Rect::new(105.0, 0.0, 165.0, 44.0);
+pub const STACK_COLS: [f32; 6] = [119.0, 121.5, 127.0, 129.5, 135.0, 137.5];
+pub const STACK_BAYS: [f32; 3] = [3.0, 16.0, 29.0];
+pub const STACK_HIGH: [[u8; 3]; 6] = [[1, 0, 2], [2, 0, 3], [3, 1, 2], [2, 2, 4], [4, 3, 1], [3, 4, 4]];
+/// The block's south fence (x spans, the gaps let the trucks in and out) and the gantries' rails (x).
+const BLOCK_FENCE: (f32, f32) = (120.0, 144.0);
+pub const GANTRY_RAILS: [f32; 2] = [112.0, 142.0];
+pub(crate) const EAST_ROAD: Rect = Rect::new(144.0, 0.0, 165.0, 44.0);
+
+/// The apron: the screen stack at its west end, the quay cranes (middles, leg spacing, rails, leg size, sill beams)
+/// and their stair towers (x of each tower's west side), the hatch covers set down on it.
+pub(crate) const APRON: Rect = Rect::new(105.0, 44.0, 256.0, 62.0);
+pub(crate) const SCREEN_STACK: (Rect, u8) = (Rect::new(108.0, 47.0, 110.44, 59.19), 4);
+/// The boxes the art needs (x0, y0, x1, y1): `Rect` is the crate's own.
+pub const CANOPY_BOX: [f32; 4] = [CANOPY.x0, CANOPY.y0, CANOPY.x1, CANOPY.y1];
+pub const BLOCK_BOX: [f32; 4] = [BLOCK.x0, BLOCK.y0, BLOCK.x1, BLOCK.y1];
+pub const HULL_BOX: [f32; 4] = [HULL.x0, HULL.y0, HULL.x1, HULL.y1];
+pub const STS_X: [f32; 2] = [161.6, 214.4];
+pub const STS_HALF_SPAN: f32 = 9.0;
+pub const STS_RAILS: (f32, f32) = (47.0, 59.5);
+pub const STS_LEG: f32 = 1.6;
+pub const STS_SILL: (f32, f32) = (12.0, 13.6);
+/// Half the sill beams' width (a walkway round the legs) and the bogies under the legs: half their length along the
+/// rail, half their width, their height.
+pub const STS_WALK: f32 = 1.6;
+pub const STS_BOGIE: (f32, f32, f32) = (2.4, 0.55, 2.2);
+/// A tower: five flights of `FLIGHT` rise over `FLIGHT_RUN`, switching back between two strips south of the land
+/// rail, with landings at its ends; its top joins the land sill beam.
+const FLIGHT: f32 = 2.72;
+const FLIGHT_RUN: f32 = 3.6;
+const LANDING: f32 = 1.2;
+const TOWER_Y: (f32, f32, f32) = (44.1, 45.15, 46.2);
+const APRON_COVERS: [Rect; 3] =
+    [Rect::new(178.0, 44.4, 191.0, 48.6), Rect::new(128.0, 44.4, 141.0, 48.6), Rect::new(178.0, 57.2, 191.0, 61.4)];
+const COVER_H: f32 = 1.5;
+const BOLLARD_BEAT: (f32, f32, f32) = (110.0, 8.0, 226.0);
+
+/// The ship: hull, deck, hatch covers per bay (middles), the deck stacks per bay and row (rows across y, boxes along
+/// x, heights in boxes on the covers), the forecastle, the accommodation block and its decks, the gangway.
+pub(crate) const HULL: Rect = Rect::new(125.0, 65.0, 255.0, 95.0);
+pub const DECK_Z: f32 = 12.0;
+pub const BAY_X: [f32; 6] = [148.4, 161.6, 174.8, 188.0, 201.2, 214.4];
+pub const BAY_HALF: f32 = 6.1;
+pub const COVER_Y: (f32, f32) = (66.8, 92.2);
+pub const COVER_Z: f32 = 12.7;
+pub const ROW_Y0: f32 = 67.0;
+pub const ROW_PITCH: f32 = 2.5;
+pub const ROWS: usize = 10;
+pub const DECK_STACKS: [[u8; ROWS]; 6] = [
+    [2, 3, 1, 0, 2, 2, 0, 3, 2, 1],
+    // the west quay crane's cell is row 4
+    [1, 2, 3, 2, 0, 2, 3, 0, 2, 3],
+    // P5's well: rows 4 to 6
+    [3, 2, 2, 3, 0, 0, 0, 2, 3, 2],
+    [2, 0, 3, 2, 2, 3, 1, 0, 2, 3],
+    [1, 3, 2, 0, 3, 2, 3, 2, 0, 2],
+    // the east quay crane's cell is row 5
+    [2, 2, 0, 3, 2, 0, 2, 3, 1, 0],
+];
+pub(crate) const FORECASTLE: (Rect, f32) = (Rect::new(226.0, 65.0, 255.0, 95.0), 14.4);
+const FORECASTLE_STAIRS: [Rect; 2] = [Rect::new(221.5, 70.0, 226.0, 72.0), Rect::new(221.5, 88.0, 226.0, 90.0)];
+pub(crate) const ACCOM: Rect = Rect::new(127.0, 70.0, 137.0, 90.0);
+pub const ACCOM_TOP: f32 = 21.0;
+const CORRIDOR: (f32, f32, f32) = (79.0, 81.0, 14.6);
+const ACCOM_DECKS: [(Rect, f32); 2] =
+    [(Rect::new(137.0, 70.0, 139.6, 90.0), 14.8), (Rect::new(137.0, 70.0, 139.6, 85.0), 17.6)];
+const DECK_SLAB: f32 = 0.3;
+const ACCOM_STAIRS: [(Rect, f32, f32, Dir); 3] = [
+    (Rect::new(137.2, 66.4, 139.4, 70.0), 12.0, 14.8, Dir::North),
+    (Rect::new(137.2, 90.0, 139.4, 93.6), 12.0, 14.8, Dir::South),
+    (Rect::new(137.2, 85.0, 139.4, 88.6), 14.8, 17.6, Dir::South),
+];
+pub(crate) const GANGWAY: (Rect, f32, f32) = (Rect::new(135.0, 63.4, 155.0, 64.6), 0.0, DECK_Z);
+const GANGWAY_FOOT: Rect = Rect::new(131.0, 62.6, 135.0, 64.6);
+const GANGWAY_TOP: Rect = Rect::new(155.0, 63.4, 158.5, 65.0);
+const RAIL_H: f32 = 0.9;
+
+// ---------------------------------------------------------------------------------------------- what the art draws
+/// What a drawn brush of the new sectors is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum FrontRole {
+    /// The ground: its look says asphalt, paving, gravel, concrete or a shed's floor.
+    Ground,
+    Island,
+    Booth,
+    Canopy,
+    CanopyColumn,
+    Barrier,
+    ShelterWall,
+    ShelterRoof,
+    ParkedTrailer,
+    DepotWall,
+    DepotRoof,
+    CourtWall,
+    StoreDeck,
+    StoreRail,
+    StorePost,
+    Stair,
+    Rack,
+    /// A stack of containers (each `BOX_H` high), lying along x or y.
+    Stack {
+        along_x: bool,
+    },
+    QuayWall,
+    Bollard,
+    HatchCover,
+    StsLeg,
+    StsBogie,
+    StsBeam,
+    Landing,
+    Hull,
+    ShipCover,
+    Forecastle,
+    Accommodation,
+    AccomDeck,
+    Gangway,
+}
+
+/// One drawn brush: what it is, its look and its Bevy-space box (a ramp rises toward `ramp`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FrontPiece {
+    pub role: FrontRole,
+    pub look: L,
+    pub min: Vec3,
+    pub max: Vec3,
+    pub ramp: Option<Vec3>,
+}
+
+/// The art's view of the map: Harbour Yard's pieces and openings as its kit draws them, the new sectors' pieces and
+/// openings, and the clips the art shows: fences (chain link, see-through) and the ship's rails.
+#[derive(Debug, Clone, Default)]
+pub struct FrontArt {
+    pub yard: HarbourArt,
+    pub pieces: Vec<FrontPiece>,
+    pub openings: Vec<ArtOpening>,
+    pub fences: Vec<(Vec3, Vec3)>,
+    pub rails: Vec<(Vec3, Vec3)>,
+}
+
+/// The builder plus the art's record of what each new brush is (Harbour Yard's `Kit`, copied: it is private there).
+struct Kit {
+    b: Builder,
+    art: FrontArt,
+}
+
+impl Kit {
+    /// Run `f` and tag every drawn brush it added with `role`.
+    fn with(&mut self, role: FrontRole, f: impl FnOnce(&mut Builder)) {
+        let from = self.b.world.brushes.len();
+        f(&mut self.b);
+        for br in &self.b.world.brushes[from..] {
+            if matches!(br.kind, BrushKind::Solid | BrushKind::SolidNonWalkable) && br.look != L::Invisible {
+                self.art.pieces.push(FrontPiece { role, look: br.look, min: br.min, max: br.max, ramp: br.ramp });
+            }
+        }
+    }
+
+    fn solid(&mut self, role: FrontRole, r: Rect, z0: f32, z1: f32, look: L) {
+        self.with(role, |b| b.solid(r, z0, z1, look));
+    }
+
+    fn opening(&mut self, kind: OpeningKind, o: &Opening, t: f32) {
+        let (min, max) = o.line.rect(o.a0, o.a1, t).bevy_box(o.z0, o.z1);
+        self.art.openings.push(ArtOpening { kind, min, max });
+    }
+
+    fn clip(&mut self, r: Rect, z0: f32, z1: f32) {
+        self.b.clip(r, z0, z1);
+    }
+
+    /// A fence: a clip the art draws as chain link.
+    fn fence(&mut self, r: Rect) {
+        self.b.clip(r, BOTTOM, CEILING);
+        self.art.fences.push(r.bevy_box(0.0, CEILING));
+    }
+
+    /// A rail the art draws (the ship's and the gangway's): a clip `z0..z1`.
+    fn rail(&mut self, r: Rect, z0: f32, z1: f32) {
+        self.b.clip(r, z0, z1);
+        self.art.rails.push(r.bevy_box(z0, z1));
+    }
+}
+
+/// An open stair's collision: the ramp over `r` from `z0` up to `top` toward `rise`, cut off [`STAIR_SLAB`] under its
+/// slope, so it is a sloped slab with head room under its top end (Harbour Yard's `stair_slab`, with a floor height).
+fn stair(b: &mut Builder, r: Rect, z0: f32, top: f32, rise: Dir) {
+    let (min, max) = r.bevy_box(z0, top);
+    let mut br = Brush::ramp(min, max, rise.bevy(), BrushKind::Solid).with_look(L::Metal);
+    let slope = *br.planes.last().expect("a ramp has its slope plane");
+    br.planes.push(Plane { normal: -slope.normal, dist: -(slope.dist - STAIR_SLAB * slope.normal.y) });
+    b.world.push(br);
+}
+
+fn mirror(r: Rect) -> Rect {
+    r.mirror_x(AXIS)
+}
+
+// ---------------------------------------------------------------------------------------------- the ground
+fn ground(k: &mut Kit) {
+    let mut south = FloorPlan::new(Rect::new(0.0, -60.0, 105.0, STREET.y0), L::Concrete);
+    south.patch(Rect::new(0.0, -60.0, 105.0, VERGE_SOUTH), L::Gravel);
+    south.patch(DEPOT_W, L::Floor);
+    south.patch(mirror(DEPOT_W), L::Floor);
+    let mut street = FloorPlan::new(STREET, L::Asphalt);
+    street.patch(Rect::new(STREET.x0, STREET.y0, STREET.x1, VERGE_Y), L::Gravel);
+    street.patch(Rect::new(STREET.x0, VERGE_Y, STREET.x1, KERBS.0), L::Paving);
+    street.patch(Rect::new(STREET.x0, KERBS.1, STREET.x1, STREET.y1), L::Paving);
+    let mut block = FloorPlan::new(BLOCK, L::Concrete);
+    block.patch(EAST_ROAD, L::Asphalt);
+    block.patch(Rect::new(112.6, BLOCK.y0, 117.6, BLOCK.y1), L::Asphalt);
+    let apron = FloorPlan::new(APRON, L::Concrete);
+    for plan in [&south, &street, &block, &apron] {
+        for &(r, look) in plan.pieces() {
+            k.solid(FrontRole::Ground, r, BOTTOM, 0.0, look);
+        }
+    }
+    // the quay wall on along the apron (the yard's own stops at its site)
+    k.solid(
+        FrontRole::QuayWall,
+        Rect::new(YARD.x1, QUAY_EDGE, APRON.x1, QUAY_EDGE + 0.6),
+        BOTTOM - 1.0,
+        0.0,
+        L::Concrete,
+    );
+}
+
+// ---------------------------------------------------------------------------------------------- the street
+fn street(k: &mut Kit) {
+    k.solid(FrontRole::Canopy, CANOPY, CANOPY_Z.0, CANOPY_Z.1, L::Roof);
+    for r in CANOPY_COLUMNS {
+        k.solid(FrontRole::CanopyColumn, r, 0.0, CANOPY_Z.0, L::Metal);
+    }
+    for r in ISLANDS {
+        k.solid(FrontRole::Island, r, 0.0, ISLAND_H, L::Concrete);
+    }
+    for r in JET_BOOTHS {
+        k.solid(FrontRole::Booth, r, ISLAND_H, BOOTH_H, L::Wall);
+    }
+    for r in GATE_BOOTHS {
+        k.solid(FrontRole::Booth, r, 0.0, BOOTH_H, L::Wall);
+    }
+    for r in STREET_BARRIERS {
+        k.solid(FrontRole::Barrier, r, 0.0, BARRIER_H, L::Concrete);
+    }
+    for x in SHELTERS {
+        k.solid(FrontRole::ShelterWall, Rect::new(x - 2.0, -13.1, x + 2.0, -12.9), 0.0, SHELTER.0, L::Glass);
+        k.solid(FrontRole::ShelterRoof, Rect::new(x - 2.0, -13.4, x + 2.0, -12.0), SHELTER.0, SHELTER.1, L::Roof);
+    }
+    for r in PARKED {
+        k.solid(FrontRole::ParkedTrailer, r, 0.0, TRAILER_DECK, L::Vehicle);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- the depots
+fn depot(k: &mut Kit, flip: bool) {
+    let f = |r: Rect| if flip { mirror(r) } else { r };
+    let shed = f(DEPOT_W);
+    let court_x = if flip { shed.x0 } else { shed.x1 };
+    let mut openings = Vec::new();
+    for &(a0, a1) in &ROLLERS_W {
+        let o = Opening::y(shed.y1, a0, a1, 0.0, ROLLER_H);
+        let o = if flip { o.mirror_x(AXIS) } else { o };
+        k.opening(OpeningKind::Roller, &o, WALL_T);
+        openings.push(o);
+    }
+    for &(a0, a1) in &DOCKS {
+        let o = Opening::x(court_x, a0, a1, 0.0, DOCK_H);
+        k.opening(OpeningKind::Roller, &o, WALL_T);
+        openings.push(o);
+    }
+    let back = Opening::y(shed.y0, BACK_DOOR_W.0, BACK_DOOR_W.1, 0.0, DOOR_H);
+    let back = if flip { back.mirror_x(AXIS) } else { back };
+    k.opening(OpeningKind::Door, &back, WALL_T);
+    openings.push(back);
+    for w in box_walls(shed, 0.0, DEPOT_H, WALL_T, L::CladSage) {
+        k.with(FrontRole::DepotWall, |b| b.wall(&w, &openings));
+    }
+    k.solid(FrontRole::DepotRoof, shed.grow(WALL_T / 2.0 + 0.4), DEPOT_H, DEPOT_H + ROOF_T, L::Roof);
+    // no one stands on the roof (it is a sawtooth in the art)
+    k.clip(shed.grow(WALL_T / 2.0 + 0.4), DEPOT_H + ROOF_T, CEILING);
+    k.solid(FrontRole::StoreDeck, f(STORE_DECK_W), STORE_Z.0, STORE_Z.1, L::Metal);
+    for r in STORE_POSTS_W {
+        k.solid(FrontRole::StorePost, f(r), 0.0, STORE_Z.0, L::Metal);
+    }
+    for r in STORE_RAILS_W {
+        k.solid(FrontRole::StoreRail, f(r), STORE_Z.1, STORE_Z.1 + 1.0, L::Metal);
+    }
+    k.with(FrontRole::Stair, |b| stair(b, f(STORE_STAIR_W), 0.0, STORE_Z.1, Dir::South));
+    for r in RACKS_W {
+        k.solid(FrontRole::Rack, f(r), 0.0, RACK_H, L::Metal);
+    }
+}
+
+fn depots(k: &mut Kit) {
+    depot(k, false);
+    depot(k, true);
+    k.solid(FrontRole::CourtWall, COURT_WALL.0, 0.0, COURT_WALL.1, L::Concrete);
+}
+
+// ---------------------------------------------------------------------------------------------- the block
+/// Each static stack in the block: its footprint and height in boxes.
+pub(crate) fn block_stacks() -> Vec<(Rect, u8)> {
+    let mut v = Vec::new();
+    for (c, &x) in STACK_COLS.iter().enumerate() {
+        for (b, &y) in STACK_BAYS.iter().enumerate() {
+            let h = STACK_HIGH[c][b];
+            if h > 0 {
+                v.push((Rect::new(x, y, x + super::port::BOX_W, y + super::port::BOX_L), h));
+            }
+        }
+    }
+    v
+}
+
+fn block(k: &mut Kit) {
+    let h = super::port::BOX_H;
+    for (r, n) in block_stacks() {
+        let look = [L::ContainerRed, L::ContainerBlue, L::ContainerTeal, L::ContainerOrange]
+            [(r.x0 as usize + r.y0 as usize) % 4];
+        k.solid(FrontRole::Stack { along_x: false }, r, 0.0, h * n as f32, look);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- the apron
+/// A quay crane's legs (up through the clip: the art's legs run on to the boom), the bogies under them on the rails,
+/// and its sill beams, as wide as a walkway round the legs: (role, footprint, z0, z1) each. The land beam runs on west
+/// to its stair tower's top.
+pub(crate) fn sts_frame(cx: f32) -> Vec<(FrontRole, Rect, f32, f32)> {
+    let (h, l, w) = (STS_HALF_SPAN, STS_LEG / 2.0, STS_WALK);
+    let (land, sea) = STS_RAILS;
+    let mut v = Vec::new();
+    for x in [cx - h, cx + h] {
+        for y in [land, sea] {
+            v.push((FrontRole::StsLeg, Rect::new(x - l, y - l, x + l, y + l), 0.0, CEILING));
+            for (x0, x1) in [(x - STS_BOGIE.0, x - l), (x + l, x + STS_BOGIE.0)] {
+                v.push((FrontRole::StsBogie, Rect::new(x0, y - STS_BOGIE.1, x1, y + STS_BOGIE.1), 0.0, STS_BOGIE.2));
+            }
+        }
+    }
+    let tower_top = tower_x(cx) + LANDING + FLIGHT_RUN;
+    let beam = |r: Rect| -> Vec<Rect> {
+        [cx - h, cx + h].iter().fold(vec![r], |acc, &x| {
+            acc.iter()
+                .flat_map(|q| q.subtract(&leg_hole(x, land)).into_iter().flat_map(|q| q.subtract(&leg_hole(x, sea))))
+                .collect()
+        })
+    };
+    let mut beams = beam(Rect::new(tower_top, land - w, cx + h + w, land + w));
+    beams.extend(beam(Rect::new(cx - h - w, sea - w, cx + h + w, sea + w)));
+    for x in [cx - h, cx + h] {
+        beams.extend(beam(Rect::new(x - w, land + w, x + w, sea - w)));
+    }
+    for r in beams {
+        v.push((FrontRole::StsBeam, r, STS_SILL.0, STS_SILL.1));
+    }
+    v
+}
+
+/// A leg's footprint, cut out of the beams round it (they meet it, they do not run through it).
+fn leg_hole(x: f32, y: f32) -> Rect {
+    let l = STS_LEG / 2.0;
+    Rect::new(x - l, y - l, x + l, y + l)
+}
+
+/// The west side of a quay crane's stair tower: just west of its south-west leg.
+pub fn tower_x(cx: f32) -> f32 {
+    cx - STS_HALF_SPAN - STS_LEG / 2.0 - 2.0 * LANDING - FLIGHT_RUN
+}
+
+/// A stair tower's flights (footprint, low z, high z, the way it rises) and landings (footprint, top z).
+#[allow(clippy::type_complexity)]
+pub(crate) fn tower(cx: f32) -> (Vec<(Rect, f32, f32, Dir)>, Vec<(Rect, f32)>) {
+    let x0 = tower_x(cx);
+    let (ya, ym, yb) = TOWER_Y;
+    let (run0, run1) = (x0 + LANDING, x0 + LANDING + FLIGHT_RUN);
+    let mut flights = Vec::new();
+    let mut landings = Vec::new();
+    let n = (STS_SILL.1 / FLIGHT).round() as usize;
+    for k in 0..n {
+        let (z0, z1) = (FLIGHT * k as f32, FLIGHT * (k + 1) as f32);
+        if k % 2 == 0 {
+            flights.push((Rect::new(run0, ya, run1, ym), z0, z1, Dir::East));
+            let y1 = if k + 1 == n { yb.min(STS_RAILS.0 - STS_WALK) } else { yb };
+            landings.push((Rect::new(run1, ya, run1 + LANDING, y1), z1));
+        } else {
+            flights.push((Rect::new(run0, ym, run1, yb), z0, z1, Dir::West));
+            landings.push((Rect::new(x0, ya, run0, yb), z1));
+        }
+    }
+    (flights, landings)
+}
+
+fn apron(k: &mut Kit) {
+    let (r, n) = SCREEN_STACK;
+    k.solid(FrontRole::Stack { along_x: false }, r, 0.0, super::port::BOX_H * n as f32, L::ContainerTeal);
+    for cx in STS_X {
+        for (role, r, z0, z1) in sts_frame(cx) {
+            k.solid(role, r, z0, z1, L::Accent);
+        }
+        let (flights, landings) = tower(cx);
+        for (r, z0, z1, rise) in flights {
+            k.with(FrontRole::Stair, |b| stair(b, r, z0, z1, rise));
+        }
+        for (r, z) in landings {
+            k.solid(FrontRole::Landing, r, z - DECK_SLAB, z, L::Metal);
+        }
+    }
+    for r in APRON_COVERS {
+        k.solid(FrontRole::HatchCover, r, 0.0, COVER_H, L::Metal);
+    }
+    let (x0, beat, x1) = BOLLARD_BEAT;
+    let mut x = x0;
+    while x <= x1 {
+        let r = Rect::new(x - 0.3, QUAY_EDGE - 1.2, x + 0.3, QUAY_EDGE - 0.6);
+        let clear = !APRON_COVERS.iter().any(|c| c.overlaps(&r.grow(0.3))) && !GANGWAY_FOOT.grow(1.5).overlaps(&r);
+        if clear {
+            k.solid(FrontRole::Bollard, r, 0.0, 0.6, L::Metal);
+        }
+        x += beat;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- the ship
+/// The middle (y) of deck row `r`.
+pub fn row_y(r: usize) -> f32 {
+    ROW_Y0 + ROW_PITCH * r as f32 + super::port::BOX_W / 2.0
+}
+
+/// Each deck stack: its footprint and height in boxes.
+pub(crate) fn deck_stacks() -> Vec<(Rect, u8)> {
+    let (hl, hw) = (super::port::BOX_L / 2.0, super::port::BOX_W / 2.0);
+    let mut v = Vec::new();
+    for (b, &cx) in BAY_X.iter().enumerate() {
+        for r in 0..ROWS {
+            let n = DECK_STACKS[b][r];
+            if n > 0 {
+                let y = row_y(r);
+                v.push((Rect::new(cx - hl, y - hw, cx + hl, y + hw), n));
+            }
+        }
+    }
+    v
+}
+
+fn ship(k: &mut Kit) {
+    k.solid(FrontRole::Hull, HULL, BOTTOM - 1.0, DECK_Z, L::Metal);
+    for cx in BAY_X {
+        k.solid(
+            FrontRole::ShipCover,
+            Rect::new(cx - BAY_HALF, COVER_Y.0, cx + BAY_HALF, COVER_Y.1),
+            DECK_Z,
+            COVER_Z,
+            L::Metal,
+        );
+    }
+    let h = super::port::BOX_H;
+    for (i, (r, n)) in deck_stacks().into_iter().enumerate() {
+        let look = [L::ContainerBlue, L::ContainerRed, L::ContainerOrange, L::ContainerTeal][i % 4];
+        k.solid(FrontRole::Stack { along_x: true }, r, COVER_Z, COVER_Z + h * n as f32, look);
+    }
+    let (fc, ftop) = FORECASTLE;
+    k.solid(FrontRole::Forecastle, fc, DECK_Z, ftop, L::Metal);
+    for r in FORECASTLE_STAIRS {
+        k.with(FrontRole::Stair, |b| stair(b, r, DECK_Z, ftop, Dir::East));
+    }
+    // the accommodation block: solid but a corridor through it at deck level, its open decks and outside stairs
+    let (cy0, cy1, cz) = CORRIDOR;
+    let a = ACCOM;
+    k.solid(FrontRole::Accommodation, Rect::new(a.x0, a.y0, a.x1, cy0), DECK_Z, ACCOM_TOP, L::Wall);
+    k.solid(FrontRole::Accommodation, Rect::new(a.x0, cy1, a.x1, a.y1), DECK_Z, ACCOM_TOP, L::Wall);
+    k.solid(FrontRole::Accommodation, Rect::new(a.x0, cy0, a.x1, cy1), cz, ACCOM_TOP, L::Wall);
+    for (r, top) in ACCOM_DECKS {
+        k.solid(FrontRole::AccomDeck, r, top - DECK_SLAB, top, L::Metal);
+    }
+    for (r, z0, z1, rise) in ACCOM_STAIRS {
+        k.with(FrontRole::Stair, |b| stair(b, r, z0, z1, rise));
+    }
+    // nothing stands on its roof (the bridge and the funnel are above the clip)
+    k.clip(Rect::new(a.x0, a.y0, ACCOM_DECKS[0].0.x1, a.y1), ACCOM_TOP, CEILING);
+    // the gangway in the gap: its foot on the quay, the stair along the hull, its head at the deck's edge
+    let (g, z0, z1) = GANGWAY;
+    k.solid(FrontRole::Landing, GANGWAY_FOOT, -DECK_SLAB, 0.0, L::Metal);
+    k.with(FrontRole::Gangway, |b| stair(b, g, z0, z1, Dir::East));
+    k.solid(FrontRole::Landing, GANGWAY_TOP, DECK_Z - DECK_SLAB, DECK_Z, L::Metal);
+    // its rail over the gap and the foot's open side
+    k.rail(Rect::new(g.x0, QUAY_EDGE + 0.6, GANGWAY_TOP.x1, g.y0), BOTTOM - 1.0, DECK_Z + 1.2);
+    k.rail(
+        Rect::new(GANGWAY_FOOT.x0 - 0.3, QUAY_EDGE + 0.6, GANGWAY_FOOT.x0, GANGWAY_FOOT.y1),
+        BOTTOM - 1.0,
+        QUAY_CLIP_H,
+    );
+    // the deck's rails: round the hull, open at the gangway's head; higher along the forecastle
+    let hl = HULL;
+    let fx = FORECASTLE.0.x0;
+    let fz = FORECASTLE.1 + RAIL_H;
+    for (x0, x1, z1) in [(hl.x0, g.x1, DECK_Z + RAIL_H), (GANGWAY_TOP.x1, fx, DECK_Z + RAIL_H), (fx, hl.x1, fz)] {
+        k.rail(Rect::new(x0, hl.y0 - 0.3, x1, hl.y0), DECK_Z, z1);
+    }
+    for (x0, x1, z1) in [(hl.x0, fx, DECK_Z + RAIL_H), (fx, hl.x1, fz)] {
+        k.rail(Rect::new(x0, hl.y1, x1, hl.y1 + 0.3), DECK_Z, z1);
+    }
+    k.rail(Rect::new(hl.x0 - 0.3, hl.y0 - 0.3, hl.x0, hl.y1 + 0.3), DECK_Z, DECK_Z + RAIL_H);
+    k.rail(Rect::new(hl.x1, hl.y0 - 0.3, hl.x1 + 0.3, hl.y1 + 0.3), DECK_Z, fz);
+}
+
+// ---------------------------------------------------------------------------------------------- bounds
+/// Harbour Yard's fence gates: south (x spans) and east (y spans).
+pub const YARD_GATES_S: [(f32, f32); 2] = [(8.0, 14.0), (91.0, 97.0)];
+pub const YARD_GATES_E: [(f32, f32); 2] = [(22.0, 28.0), (50.0, 56.0)];
+
+fn spans(from: f32, to: f32, gaps: &[(f32, f32)]) -> Vec<(f32, f32)> {
+    let mut v = Vec::new();
+    let mut at = from;
+    for &(a, b) in gaps {
+        if a > at {
+            v.push((at, a));
+        }
+        at = at.max(b);
+    }
+    if to > at {
+        v.push((at, to));
+    }
+    v
+}
+
+fn bounds(k: &mut Kit) {
+    let t = 1.0;
+    // the yard's fence with its four gates, and the block's south fence (trucks pass its gaps)
+    for (a, b) in spans(YARD.x0, YARD.x1, &YARD_GATES_S) {
+        k.fence(Rect::new(a, -0.3, b, 0.0));
+    }
+    for (a, b) in spans(YARD.y0, QUAY_EDGE, &YARD_GATES_E) {
+        k.fence(Rect::new(YARD.x1, a, YARD.x1 + 0.3, b));
+    }
+    k.fence(Rect::new(BLOCK_FENCE.0, -0.3, BLOCK_FENCE.1, 0.0));
+    // the perimeter: the street's ends (trucks come in and go off through them), round the depots, the yard's west
+    // side, the block's east side, round the apron and the water
+    for r in [
+        Rect::new(STREET.x0 - t, STREET.y0, STREET.x0, STREET.y1),
+        Rect::new(STREET.x1, STREET.y0, STREET.x1 + t, BLOCK.y1),
+        Rect::new(STREET.x0, STREET.y0 - t, YARD.x0, STREET.y0),
+        Rect::new(YARD.x1, STREET.y0 - t, STREET.x1, STREET.y0),
+        Rect::new(STREET.x0, STREET.y1, YARD.x0, STREET.y1 + t),
+        Rect::new(YARD.x0 - t, BOUNDS.y0, YARD.x0, STREET.y0),
+        Rect::new(YARD.x1, BOUNDS.y0, YARD.x1 + t, STREET.y0),
+        Rect::new(YARD.x0, BOUNDS.y0 - t, YARD.x1, BOUNDS.y0),
+        Rect::new(YARD.x0 - t, YARD.y0, YARD.x0, QUAY_EDGE + 0.6),
+        Rect::new(STREET.x1, BLOCK.y1 - t, APRON.x1, BLOCK.y1),
+        Rect::new(APRON.x1, BLOCK.y1 - t, APRON.x1 + t, BOUNDS.y1),
+    ] {
+        k.fence(r);
+    }
+    // the water's west end and the far side: no fence, but no way out
+    k.clip(Rect::new(YARD.x1 - t, QUAY_EDGE, YARD.x1, BOUNDS.y1), BOTTOM - 1.0, CEILING);
+    k.clip(Rect::new(YARD.x1 - t, BOUNDS.y1 - t, APRON.x1 + t, BOUNDS.y1), BOTTOM - 1.0, CEILING);
+    // the yard's quay clip stops at its old ceiling: on up to the new one
+    k.clip(Rect::new(YARD.x0, QUAY_EDGE, YARD.x1, QUAY_EDGE + 0.6), harbour_yard::dims::CEILING, CEILING);
+    // the apron's low quay clip, open at the gangway's foot
+    for (a, b) in spans(YARD.x1, APRON.x1, &[(GANGWAY_FOOT.x0, GANGWAY_FOOT.x1)]) {
+        k.clip(Rect::new(a, QUAY_EDGE, b, QUAY_EDGE + 0.6), 0.0, QUAY_CLIP_H);
+    }
+    k.clip(Rect::new(BOUNDS.x0 - t, BOUNDS.y0 - t, BOUNDS.x1 + t, BOUNDS.y1 + t), CEILING, CEILING + 1.0);
+}
+
+/// Whether a brush of Harbour Yard is one of its own bounds (its fence clips and its ceiling), which this map
+/// replaces with its own. Its quay clip stays.
+fn yard_bound(b: &Brush) -> bool {
+    let (x0, x1) = (b.min.x, b.max.x);
+    let (y0, y1) = (-b.max.z, -b.min.z);
+    b.kind == BrushKind::PlayerClip
+        && (x1 <= YARD.x0 + 1e-3
+            || x0 >= YARD.x1 - 1e-3
+            || y1 <= YARD.y0 + 1e-3
+            || y0 >= harbour_yard::dims::SITE.3 - 1e-3
+            || b.min.y >= harbour_yard::dims::CEILING - 1e-3)
+}
+
+/// HARBOUR FRONT's static level (no movers posed yet) and what its art draws. The team spawns are Harbour Yard's
+/// (team deathmatch plays the yard); FRONTLINE takes its spawns from `frontline.ron`.
+pub fn build() -> (Level, FrontArt) {
+    let (yard, yard_art) = harbour_yard::harbour_yard_art();
+    let mut k = Kit { b: Builder::default(), art: FrontArt { yard: yard_art, ..Default::default() } };
+    for br in yard.world.brushes {
+        if !yard_bound(&br) {
+            k.b.world.push(br);
+        }
+    }
+    ground(&mut k);
+    street(&mut k);
+    depots(&mut k);
+    block(&mut k);
+    apron(&mut k);
+    ship(&mut k);
+    bounds(&mut k);
+    let Kit { b, art } = k;
+    let mut world = b.finish();
+    world.build_index();
+    let spawns: Vec<SpawnPoint> = yard.spawns;
+    (Level { name: super::MAP_ID.into(), world, ziplines: vec![], spawns, kill_y: KILL_Z, doors: vec![] }, art)
+}

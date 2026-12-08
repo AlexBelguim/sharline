@@ -1,0 +1,15 @@
+// HOST GAME's COMING cards (the PLAY grid, design/ui/ink_cel/png/01_play.png): the maps of design/systems/CANON.md 3
+// that are being built and are not in the map registry yet. A card goes away by itself once a map with one of its
+// `ids` is registered (maps.ron or a maps_*.ron), so the map's own card takes its place.
+//
+// Names are CANON's card names (the UI mockup's working names are retired). The picture is a flat placeholder: the
+// sky and ground paints below, until the map has a thumbnail. Read by game/crates/val_etf/src/menu/coming.rs.
+[
+    (ids: ["harbour_front"], name: "Harbour Front", line: "Full port · Frontline", sky: "#6E9FE6", ground: "#BEBAAE"),
+    (ids: ["canyon_reactor", "hollow_sun"], name: "HOLLOW SUN", line: "Canyon reactor", sky: "#EE9834", ground: "#C2553F"),
+    (ids: ["ice_station", "rimewell"], name: "RIMEWELL", line: "Ice station", sky: "#C8DBF2", ground: "#F4F6FA"),
+    (ids: ["colony_wreck", "hullfall"], name: "HULLFALL", line: "Crashed ship wreck", sky: "#9DBFEC", ground: "#D9B77A"),
+    (ids: ["cruise_liner", "opaline"], name: "OPALINE", line: "Cruise liner", sky: "#6E9FE6", ground: "#2CA8B6"),
+    (ids: ["deep_city", "lantern_reef"], name: "LANTERN REEF", line: "Underwater city", sky: "#2CA8B6", ground: "#2C9C90"),
+    (ids: ["tether_base", "plumb_line"], name: "PLUMB LINE", line: "Space-elevator base", sky: "#4284E0", ground: "#76849C"),
+]

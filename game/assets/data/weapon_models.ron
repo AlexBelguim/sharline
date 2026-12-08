@@ -15,6 +15,10 @@
     // the gun's magazine is read as the mag check's estimate, and the window shows this share of a full magazine for
     // it (kept within the estimate's own range, so the window never disagrees with the card). Rounds fired between
     // two estimate steps change nothing in the window. Only your own first-person gun's window is driven.
+    // An energy gun's glowing parts (a gun row's `glow` nodes: the LF-3 Lanternfish's coil and crystal lens,
+    // design/systems/NEW_GUNS.md) light up with its heat: emissive `color` times the level's strength. Four looks,
+    // never a number (like the mag check): dull when cool, bright when hot, blazing while it vents.
+    heat_glow: (color: (0.36, 0.92, 0.84), cool: 0.15, warm: 0.8, hot: 2.4, venting: 5.0),
     mag_window: (
         empty: 0.0,
         almost_empty: 0.1,
@@ -106,6 +110,37 @@
                 (node: "Bolt", when: hold_open, slide: (0.0, 0.0, -0.075), move_s: 0.05),
             ],
         ),
+        // New guns (design/systems/NEW_GUNS.md, assets/weapons/new_guns_NOTES.md). The WR-8 Walrus works like the Bison:
+        // its pump and bolt come back by the export's 0.10 m stroke, its loading gate opens 32 deg for shells. The LF-3
+        // Lanternfish has no bolt: its vent hood lifts the export's 0.016 m while it vents after an overheat, and its
+        // coil and lens glow with its heat (`heat_glow` above). Poses are the Bison's and the Heron's until tuned.
+        (
+            weapon: "wr8_walrus",
+            prefix: "WALRUS",
+            base: "models/weapons/walrus/walrus_base.glb",
+            hip: (pos: (0.16, -0.205, -0.32), yaw: 4.0, pitch: 2.0, roll: -5.0),
+            no_optic_eye: (height: 0.07, behind: 0.16),
+            hand: (0.2, 1.28, -0.24),
+            moving: [
+                (node: "Trigger", when: trigger, axis: (1.0, 0.0, 0.0), turn_deg: 12.0, move_s: 0.04),
+                (node: "Pump", when: pump, slide: (0.0, 0.0, -0.10), move_s: 0.1, hold_s: 0.14),
+                (node: "Bolt", when: pump, slide: (0.0, 0.0, -0.10), move_s: 0.1, hold_s: 0.14),
+                (node: "LoadingGate", when: shell, axis: (1.0, 0.0, 0.0), turn_deg: 32.0, move_s: 0.08),
+            ],
+        ),
+        (
+            weapon: "lf3_lanternfish",
+            prefix: "LANTERN",
+            base: "models/weapons/lanternfish/lanternfish_base.glb",
+            hip: (pos: (0.16, -0.215, -0.3), yaw: 2.5, pitch: 1.5, roll: -5.0),
+            no_optic_eye: (height: 0.07, behind: 0.16),
+            hand: (0.2, 1.28, -0.22),
+            moving: [
+                (node: "Trigger", when: trigger, axis: (1.0, 0.0, 0.0), turn_deg: 10.0, move_s: 0.04),
+                (node: "Vents", when: vent, slide: (0.0, 0.016, 0.0), move_s: 0.12),
+            ],
+            glow: ["Coil", "Lens"],
+        ),
         // The sidearms (weapon slots round; assets/weapons/round5/NOTES.md "Sidearms"): held lower and closer than the
         // rifles, aimed down their low iron sights (the eye 0.30 m behind the optic plate and 7.2 mm over it) or a
         // pistol dot on the slide plate (the Optic socket rides the slide). No stock: Rain's left hand cups the right
@@ -178,6 +213,8 @@
         (id: "bison_stock_std", file: "models/weapons/stocks/ATT_stock_tube_t2.glb", socket: "Stock"),
         (id: "heron_stock_std", file: "models/weapons/heron/HERON_stock_std.glb", socket: "Stock"),
         (id: "heron_stock_cheek", file: "models/weapons/heron/HERON_stock_cheek.glb", socket: "Stock"),
+        (id: "walrus_stock_std", file: "models/weapons/walrus/WALRUS_stock_std.glb", socket: "Stock"),
+        (id: "lantern_stock_std", file: "models/weapons/lanternfish/LANTERN_stock_std.glb", socket: "Stock"),
         // magazines
         (id: "mag_30", file: "models/weapons/mako/MAKO_mag_30.glb", socket: "Mag"),
         (id: "mag_45", file: "models/weapons/mako/MAKO_mag_45.glb", socket: "Mag"),
@@ -191,6 +228,12 @@
         // The Bison's tube is its magazine part: one shell node per round in the window (the front ones go first).
         (id: "bison_tube_6", file: "models/weapons/bison/BISON_tube_6.glb", socket: "Mag"),
         (id: "bison_tube_8", file: "models/weapons/bison/BISON_tube_8.glb", socket: "Mag"),
+        // New guns: the Walrus's tubes (a shell per round, as the Bison's) and the Lanternfish's power cells, whose 8
+        // glowing charge segments show the mag check's estimate like a magazine window (`_Stack_NN`, min_rounds).
+        (id: "walrus_tube_5", file: "models/weapons/walrus/WALRUS_tube_5.glb", socket: "Mag"),
+        (id: "walrus_tube_7", file: "models/weapons/walrus/WALRUS_tube_7.glb", socket: "Mag"),
+        (id: "lantern_cell_std", file: "models/weapons/lanternfish/LANTERN_cell_std.glb", socket: "Mag"),
+        (id: "lantern_cell_hc", file: "models/weapons/lanternfish/LANTERN_cell_hc.glb", socket: "Mag"),
         // The sidearms' magazines (raked with their grips).
         (id: "mastiff_mag_7", file: "models/weapons/mastiff/MASTIFF_mag_7.glb", socket: "Mag"),
         (id: "mastiff_mag_9", file: "models/weapons/mastiff/MASTIFF_mag_9.glb", socket: "Mag"),

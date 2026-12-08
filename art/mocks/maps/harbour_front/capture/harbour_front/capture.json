@@ -1,0 +1,228 @@
+{
+  "map": "harbour_front",
+  "source": "C:/Users/alexw/AppData/Local/Temp/claude/s/037412368932/scratchpad/maps/harbour_front/capture/hf.ron",
+  "started_at": 1796718069,
+  "finished_at": 1796718078,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:\\git\\val etf\\art/mocks/maps/harbour_front/capture/harbour_front",
+  "shots": [
+    {
+      "name": "gantry_over_truck",
+      "file": "gantry_over_truck.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "a yellow gantry lowering onto a truck in the block's transfer lane",
+      "tick": 25200,
+      "states": {},
+      "eye": [
+        100.0,
+        2.0,
+        9.0
+      ],
+      "look_at": [
+        126.0,
+        22.0,
+        5.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 94,
+      "secs": 0.7899188
+    },
+    {
+      "name": "street_gate",
+      "file": "street_gate.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the street at the port gate (P2), looking east",
+      "tick": 25200,
+      "states": {},
+      "eye": [
+        24.0,
+        -2.6,
+        2.4
+      ],
+      "look_at": [
+        130.0,
+        -5.0,
+        2.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.7851165
+    },
+    {
+      "name": "depot_court",
+      "file": "depot_court.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the depot court (P1), looking south",
+      "tick": 25200,
+      "states": {},
+      "eye": [
+        52.5,
+        -21.0,
+        1.7
+      ],
+      "look_at": [
+        52.5,
+        -46.0,
+        3.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 36,
+      "secs": 0.8607827
+    },
+    {
+      "name": "apron",
+      "file": "apron.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the apron under the quay cranes",
+      "tick": 25200,
+      "states": {},
+      "eye": [
+        122.0,
+        53.0,
+        1.7
+      ],
+      "look_at": [
+        210.0,
+        56.0,
+        8.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 35,
+      "secs": 0.876674
+    },
+    {
+      "name": "walkway",
+      "file": "walkway.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "on the west quay crane's land walkway (12-13.6 m), looking east along it",
+      "tick": 25200,
+      "states": {},
+      "eye": [
+        154.5,
+        47.0,
+        15.3
+      ],
+      "look_at": [
+        175.0,
+        47.5,
+        14.5
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 39,
+      "secs": 0.8266786
+    },
+    {
+      "name": "ship_from_apron",
+      "file": "ship_from_apron.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the ship seen from the apron",
+      "tick": 25200,
+      "states": {},
+      "eye": [
+        142.0,
+        46.5,
+        1.7
+      ],
+      "look_at": [
+        178.0,
+        78.0,
+        13.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 45,
+      "secs": 0.8546276
+    },
+    {
+      "name": "bird",
+      "file": "bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the whole map from the south-south-west, above",
+      "tick": 25200,
+      "states": {},
+      "eye": [
+        18.580048,
+        -261.52277,
+        365.13544
+      ],
+      "look_at": [
+        120.5,
+        18.5,
+        10.0
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 42,
+      "secs": 0.8789156
+    },
+    {
+      "name": "top",
+      "file": "top.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the whole map from straight above, north up, no perspective or fog",
+      "tick": 25200,
+      "states": {},
+      "eye": [
+        120.5,
+        17.5,
+        48.0
+      ],
+      "look_at": [
+        120.5,
+        17.5,
+        -3.0
+      ],
+      "fov": 80.0,
+      "ortho_m": 289.33334,
+      "fog": "off",
+      "frames": 62,
+      "secs": 0.8234462
+    }
+  ],
+  "errors": []
+}

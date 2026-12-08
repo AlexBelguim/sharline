@@ -1,0 +1,98 @@
+// HARBOUR FRONT (design/maps/harbour_front/LAYOUT.md, DIRECTION_LOG 49, 50, 54): the working port's numbers.
+// Read by vetf_sim::maps::new_maps::harbour_front::data (embedded: the host and every client build the same loop).
+// Design frame: x east, y north, z up, metres; seconds; metres a second.
+//
+// Everything runs on one master loop of port_run.trips x port_run.spacing_s seconds, a pure function of the match's
+// tick. The tests (vetf_sim maps::new_maps::harbour_front) check that no two trucks ever meet, that no truck drives
+// into the map, that each crane is over its truck when the truck stands under it, and that the loop comes round.
+(
+    trucks: (
+        cruise_mps: 6.0,
+        // through the corners of a route, and reversing
+        turn_mps: 3.0,
+        reverse_mps: 2.0,
+        // from standing to cruise (and from cruise to standing) in this long
+        ease_s: 2.0,
+        // the radius every corner of a route is rounded to
+        corner_m: 7.0,
+        // the horn and the amber beacon: this long before a stopped truck moves off
+        warn_s: 2.0,
+        // the rate a trip's drive is worked out at, once (steps a second)
+        sim_hz: 60.0,
+    ),
+    // The port run: in at the street's west end, the gate, north up the east road, east along the apron under both
+    // quay cranes, round the turn past the east crane, back west along the apron's north lane, south down the block's
+    // transfer lane under a yard gantry, and off east along the street. The way in (x 158) is east of the way out
+    // (x 116), so they never cross; the westbound lane is the depot trucks' alone.
+    port_run: (
+        trips: 12,
+        spacing_s: 40.0,
+        // when the first trip sets off in the loop
+        offset_s: 0.0,
+        // which yard gantry (0 the south one, 1 the north one) serves each trip, in the trips' order: each gantry gets
+        // an even number of trips, so its box comes round (the tests check it)
+        gantry_of_trip: [0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1],
+        // the route of the truck's lead axle, corner to corner (the corners are rounded)
+        route: [
+            (-45.0, -8.3), (158.0, -8.3), (158.0, 51.0), (227.0, 51.0), (240.0, 46.5), (251.0, 53.0), (240.0, 59.5),
+            (227.0, 55.0), (116.0, 55.0), (116.0, -8.3), (185.0, -8.3),
+        ],
+        // where the trailer's middle stands at each stop, in order, and for how long; a Gantry stop's y is the
+        // gantry's job_y
+        stops: [
+            (what: Gate, at: (52.5, -8.3), secs: 8.0),
+            (what: StsWest, at: (161.6, 51.0), secs: 25.0),
+            (what: StsEast, at: (214.4, 51.0), secs: 25.0),
+            (what: Gantry, at: (116.0, 0.0), secs: 14.0),
+        ],
+    ),
+    // The depot run: in at the street's east end, west past the depot court, reverses into the court (the dock),
+    // stands, pulls out and drives off at the west end. Each leg after the first starts where the truck stands.
+    depot_run: (
+        trips: 4,
+        // set so the depot trucks cross the east road and the transfer lane's mouth between the port trucks, and
+        // reverse across the port trucks' lane (y -8.3) into the court between two of them (28 to 34 all work)
+        offset_s: 31.0,
+        legs: [
+            (reverse: false, route: [(185.0, -3.7), (16.0, -3.7)], end_s: 1.0),
+            (reverse: true, route: [(52.5, -3.7), (52.5, -42.5)], end_s: 30.0),
+            (reverse: false, route: [(52.5, -3.7), (-45.0, -3.7)], end_s: 0.0),
+        ],
+    ),
+    // The yard gantries in the block (rails at x 112 and x 142) and the quay cranes' spreaders. Paces are a start-up
+    // time plus metres a second. high_m: the spreader's underside when it runs (a hung box clears a truck's box and
+    // heads); margin_s: how long after a truck stops the spreader starts down, and before it moves off that it is up.
+    gantry: (
+        drive: (3.0, 2.0),
+        trolley: (1.5, 1.6),
+        hoist: (1.0, 2.0),
+        latch_s: 1.0,
+        high_m: 9.5,
+        margin_s: 2.0,
+        // idle longer than this and it drives back to its rest spot
+        rest_after_s: 30.0,
+    ),
+    // rest_y: where it waits; job_y: where it works (the truck stops under it); lane_x: the transfer lane;
+    // buffer_x / buffer_z: its own box's place (x of its middle, the floor it stands on)
+    gantry_sites: (
+        // the south one works bay 1 (its own box on the ground in column 0) and rests there, clear of the trucks'
+        // turn into the street; the north one works bay 2 (its box on column 0's two-high stack) and rests over it
+        (rest_y: 22.095, job_y: 22.095, lane_x: 116.0, buffer_x: 120.22, buffer_z: 0.0),
+        (rest_y: 36.0, job_y: 35.095, lane_x: 116.0, buffer_x: 120.22, buffer_z: 5.2),
+    ),
+    sts: (
+        drive: (0.0, 1.0),
+        trolley: (2.5, 7.0),
+        hoist: (1.5, 8.0),
+        latch_s: 1.2,
+        high_m: 24.0,
+        margin_s: 2.0,
+        rest_after_s: 30.0,
+    ),
+    // cx: the crane's middle (x); lane_y: the truck lane it works; cell_y / cell_z: its cell aboard (a row of the
+    // ship's bay left empty, the box standing on the hatch cover)
+    sts_sites: (
+        (cx: 161.6, lane_y: 51.0, cell_y: 78.22, cell_z: 12.7),
+        (cx: 214.4, lane_y: 51.0, cell_y: 80.72, cell_z: 12.7),
+    ),
+)

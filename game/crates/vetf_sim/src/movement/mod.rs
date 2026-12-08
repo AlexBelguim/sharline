@@ -291,6 +291,20 @@ fn unstick(world: &CollisionWorld, m: &MovementSpec, st: &mut MoveState) {
     }
 }
 
+/// A moving piece of the map (a truck, a crane's spreader) that ran into the player this tick shoves them out of
+/// its way, ahead of it or aside ([`CollisionWorld::mover_push`]), in their own stance; whatever they were moving
+/// into it they no longer move into. It never hurts them.
+fn mover_push(world: &CollisionWorld, m: &MovementSpec, st: &mut MoveState) {
+    let half = half_extents(m, st.stance);
+    if let Some(push) = world.mover_push(center(st.pos, half) + Vec3::Y * SKIN, half, half.length() * 2.0) {
+        st.pos += push;
+        let n = Vec3::new(push.x, 0.0, push.z).normalize_or_zero();
+        if st.vel.dot(n) < 0.0 {
+            st.vel -= n * st.vel.dot(n);
+        }
+    }
+}
+
 /// The eye's height above the feet at `pos`, held down so the eye (a box `eye_height.clearance` around it) is
 /// never inside anything: above the body's box (the eye easing down toward a slide's height while the head
 /// is already under a garage roller) it goes no higher than the open space over the box allows.
@@ -495,7 +509,19 @@ pub fn step(
         }
     }
 
+    // Standing on a moving piece of the map (Harbour Yard's crane): ride along with it, sideways, before anything
+    // else (rising with it is the unstick below: it lifts the player out of what came up under them).
+    if matches!(st.mode, MoveMode::Ground | MoveMode::Slide)
+        && let Some(d) = world.carry(st.pos, half_extents(m, st.stance))
+    {
+        let flat = Vec3::new(d.x, 0.0, d.z);
+        if flat.length_squared() > 1e-10 && dt > 0.0 {
+            let (p, _, _) = slide_move(world, st.pos, flat / dt, half_extents(m, st.stance), m.ground.step_height, dt);
+            st.pos = p;
+        }
+    }
     if matches!(st.mode, MoveMode::Ground | MoveMode::Slide | MoveMode::Air | MoveMode::Jetpack) {
+        mover_push(world, m, st);
         unstick(world, m, st);
     }
 

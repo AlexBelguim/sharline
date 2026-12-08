@@ -14,6 +14,8 @@
             modes: ["tdm", "ffa"], max_players: 16, tag: Some("WIP"),
             requires: Some("maps/wervik_town/map_manifest.json"),
             blurb: "The colony's first town: Town Hall Square, Church Square and Market Square, the belfry, the quay and the Border Bridge.",
+            // Retired for now (DIRECTION_LOG 56): no card; `--host wervik_town` still loads it.
+            retired: true,
         ),
     ],
 )

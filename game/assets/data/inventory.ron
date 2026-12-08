@@ -18,6 +18,8 @@
         "vk50_warden": (6, 2),
         "dm4_heron": (5, 2),
         "bk12_bison": (5, 2),
+        "lf3_lanternfish": (5, 2),
+        "wr8_walrus": (4, 2),
         "hx9_hornet": (3, 2),
         "hc50_mastiff": (2, 2),
         "fp57_wren": (2, 1),
@@ -50,7 +52,14 @@
         "wren_mag_20": (1, 1),
         "bison_tube_6": (2, 1),
         "bison_tube_8": (2, 1),
+        "walrus_tube_5": (2, 1),
+        "walrus_tube_7": (2, 1),
+        "lantern_cell_std": (1, 1),
         "gl6_cylinder": (2, 1),
+        // The battle royale's MAG EXTENDERS (design/systems/BR_MAG_UPGRADE.md): small, one cell.
+        "mag_ext_1": (1, 1),
+        "mag_ext_2": (1, 1),
+        "mag_ext_3": (1, 1),
     },
     rounds_stack: {
         smg: 60,
@@ -63,6 +72,8 @@
         launcher: 6,
         pistol: 50,
         hand_cannon: 24,
+        // The Lanternfish's cell charge (pulses): three cells' worth a stack.
+        energy: 180,
     },
     heals: {
         "gauze": (size: (1, 1), stack: 4),

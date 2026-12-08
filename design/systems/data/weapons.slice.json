@@ -163,6 +163,173 @@
         "glint_min_range_m": 25,
         "glint_cone_deg": 15
       }
+    },
+    {
+      "id": "lf3_lanternfish",
+      "name": "LF-3 Lanternfish",
+      "cls": "energy",
+      "ballistics": "hitscan",
+      "note": "New guns (DIRECTION_LOG 52, design/systems/NEW_GUNS.md): a continuous beam, 20 pulses a second, strong on halo arcs (energy class pen x2.6-x3.2), weak on bare frames; heat instead of a magazine's limit.",
+      "damage": 19,
+      "falloff": [
+        [
+          0,
+          19
+        ],
+        [
+          40,
+          19
+        ],
+        [
+          80,
+          16
+        ],
+        [
+          120,
+          13
+        ]
+      ],
+      "min_damage": 13,
+      "max_range_m": 150,
+      "zone_mult": {
+        "head": 1.0,
+        "torso": 1.0,
+        "arms": 0.8,
+        "legs": 0.85
+      },
+      "rpm": 1200,
+      "ads_rpm_mult": 1.0,
+      "fire_modes": [
+        "auto"
+      ],
+      "mag_default": "lantern_cell_std",
+      "reload_tactical_s": 2.0,
+      "reload_empty_s": 2.4,
+      "reload_fast_drop_s": 1.6,
+      "mag_check_s": 0.9,
+      "equip_s": 0.8,
+      "holster_s": 0.45,
+      "ads_s": 0.2,
+      "sprint_to_fire_s": 0.16,
+      "move_mult_held": 0.96,
+      "spread_deg": {
+        "move_threshold_frac": 0.1,
+        "crouch_mult": 0.85,
+        "walk_hip": 1.0,
+        "move_full_hip": 2.2,
+        "sprint_hip": 2.6,
+        "air": 3.6,
+        "slide": 2.6,
+        "zipline": 2.6,
+        "jetpack": 2.6,
+        "ads_move_mult": 0.05,
+        "bloom_max_ads": 0.03,
+        "bloom_per_shot_hip": 0.03,
+        "bloom_max_hip": 0.9,
+        "bloom_decay_delay_s": 0.15,
+        "bloom_decay_deg_per_s": 3.0
+      },
+      "recoil": {
+        "pattern": "lanternfish_recoil_pattern.json",
+        "ads_mult": 0.7,
+        "hip_mult": 1.0,
+        "crouch_mult": 0.9,
+        "reset_after_s": 0.3,
+        "recover_frac": 0.5,
+        "recover_delay_s": 0.15,
+        "recover_deg_per_s": 12.0,
+        "view_punch_visual_deg": 0.3,
+        "view_punch_return_s": 0.04
+      },
+      "heat": {
+        "shots_to_overheat": 28,
+        "cool_delay_s": 0.25,
+        "cool_per_s": 0.8,
+        "vent_s": 1.6
+      }
+    },
+    {
+      "id": "wr8_walrus",
+      "name": "WR-8 Walrus",
+      "cls": "shotgun",
+      "ballistics": "hitscan",
+      "note": "New guns (DIRECTION_LOG 52, design/systems/NEW_GUNS.md): a heavy pump, slower and harder-hitting than the BK-12 Bison; 7 pellets in a tight cone, 5-shell tube loaded shell by shell.",
+      "damage": 32,
+      "falloff": [
+        [
+          0,
+          32
+        ],
+        [
+          12,
+          32
+        ],
+        [
+          18,
+          22
+        ],
+        [
+          26,
+          13
+        ],
+        [
+          35,
+          8
+        ]
+      ],
+      "min_damage": 8,
+      "max_range_m": 100,
+      "zone_mult": {
+        "head": 1.25,
+        "torso": 1.0,
+        "arms": 0.8,
+        "legs": 0.85
+      },
+      "rpm": 37.5,
+      "ads_rpm_mult": 1.0,
+      "bolt_cycle_s": 1.6,
+      "fire_modes": [
+        "pump"
+      ],
+      "mag_default": "walrus_tube_5",
+      "reload_tactical_s": 3.15,
+      "reload_empty_s": 3.15,
+      "reload_fast_drop_s": 3.15,
+      "mag_check_s": 1.0,
+      "equip_s": 0.85,
+      "holster_s": 0.5,
+      "ads_s": 0.2,
+      "sprint_to_fire_s": 0.15,
+      "move_mult_held": 0.96,
+      "spread_deg": {
+        "move_threshold_frac": 0.1,
+        "crouch_mult": 0.85,
+        "walk_hip": 1.0,
+        "move_full_hip": 2.0,
+        "sprint_hip": 2.5,
+        "air": 3.0,
+        "slide": 2.5,
+        "zipline": 2.5,
+        "jetpack": 2.5,
+        "ads_move_mult": 0.3
+      },
+      "pellets": {
+        "count": 7,
+        "cone_deg": 1.6
+      },
+      "pump": {
+        "delay_s": 0.4
+      },
+      "tube": {
+        "open_s": 0.4,
+        "shell_s": 0.55
+      },
+      "recoil": {
+        "kick_pitch_deg": 6.0,
+        "kick_yaw_deg": 0.5,
+        "recover_frac": 0.75,
+        "recover_s": 0.6
+      }
     }
   ],
   "spill_to_torso": {

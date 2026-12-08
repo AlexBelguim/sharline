@@ -19,7 +19,7 @@
 //   texture-style paths, the decals). Pure waste removal: the same look.
 // - `gpu_culling` (default off): the kit's static meshes skip Bevy's CPU frustum test and are culled on the GPU only
 //   (Bevy already culls them there too). The same meshes are drawn; off until measured in the renderer.
-// - A merge with `enabled: false` is prepared but not run. `VETF_MAP_MERGE=on` (or `off`) switches every prepared
+// - A merge with `enabled: false` is prepared but not run (none now). `VETF_MAP_MERGE=on` (or `off`) switches every prepared
 //   merge on (or off) for one run, to compare.
 (
     maps: {
@@ -35,14 +35,15 @@
             drop_kit_lights: true,
             settled_scans: true,
         ),
-        // Landfall Valley and Old Haven (DESIGN_DELTAS 95): the same merge, prepared and switched off while the user
-        // compares Showhome v3 against v3 (opt). `enabled: true` here (no rebuild: the data folder's copy is read at
-        // start) turns one on; the build editor (F8) then refuses that map, as it does the optimized core.
+        // Landfall Valley and Old Haven (DESIGN_DELTAS 95, 99): the same merge, switched on 2026-12-03 (the user: "the
+        // lag is on the big maps"). Landfall Valley: 41 516 kit meshes into 3 523. While it is on, the build editor
+        // (F8) refuses that map, as it does the optimized core: `enabled: false` here (no rebuild: the data folder's
+        // copy is read at start) puts a map back as it was, and `VETF_MAP_MERGE=off` does it for one run.
         "extraction": (
-            merge: Some((cell_m: 32.0, settle_frames: 30, timeout_s: 120.0, enabled: false)),
+            merge: Some((cell_m: 32.0, settle_frames: 30, timeout_s: 120.0, enabled: true)),
         ),
         "wervik_town": (
-            merge: Some((cell_m: 32.0, settle_frames: 30, timeout_s: 120.0, enabled: false)),
+            merge: Some((cell_m: 32.0, settle_frames: 30, timeout_s: 120.0, enabled: true)),
         ),
     },
 )

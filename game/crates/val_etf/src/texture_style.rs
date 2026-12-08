@@ -14,6 +14,14 @@
 //! - **Material colours.** Where a surface's colour is a glTF base colour factor over a shared neutral texture (the
 //!   worksite's frames, guardrails, scaffold, fences, material stacks), a family's `material_colours` give those
 //!   materials (by glTF name) their VIBRANT factor; ORIGINAL gives them back their own.
+//! - **FLAT** (DIRECTION_LOG 46, a style test). A family's `flat` pairs name a third folder per original folder: one
+//!   bright, flat colour per surface, flat normals, no baked occlusion (`tools/style_pass/flat.py`). With FLAT a
+//!   texture shows its flat copy when it has one, and is as VIBRANT otherwise; `flat_material_colours` come before
+//!   `material_colours`. The kit's parallax depth is off with it (`showhome_kit::apply_kit_depth`).
+//!   Normal maps have no flat copy: most are private images by then (the kit's normal strengths,
+//!   `showhome_kit::apply_normal_strengths`), which have no path to swap. A material whose colour goes flat has its
+//!   normal map set aside instead (the geometry carries the form), and gets the very same image back when its colour
+//!   leaves the flat set.
 
 use crate::extraction::MipJobs;
 use crate::foliage::FoliageMaterial;
@@ -59,6 +67,24 @@ pub struct LookFamily {
     /// Base colour factors (linear RGB) some glTF materials take with VIBRANT, by material name.
     #[serde(default)]
     pub material_colours: BTreeMap<String, (f32, f32, f32)>,
+    /// (original folder, flat folder): the FLAT copies (DIRECTION_LOG 46, `tools/style_pass/flat.py`), whatever
+    /// `texture_style` says.
+    #[serde(default)]
+    pub flat: Vec<(String, String)>,
+    /// Base colour factors (linear RGB) some glTF materials take with FLAT, by material name (before
+    /// `material_colours`).
+    #[serde(default)]
+    pub flat_material_colours: BTreeMap<String, (f32, f32, f32)>,
+}
+
+/// A texture's path in each set it can have a copy in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Forms {
+    pub original: String,
+    /// `None`: the texture's folder has no vibrant folder.
+    pub vibrant: Option<String>,
+    /// `None`: the texture's folder has no flat folder.
+    pub flat: Option<String>,
 }
 
 /// A glTF material name without the `.001`-style suffix a duplicate gets in Blender.
@@ -97,37 +123,61 @@ impl LookData {
         }
     }
 
-    /// The family a path belongs to, and the path's original and vibrant forms (whichever form it is in).
-    pub fn forms(&self, path: &str) -> Option<(&LookFamily, String, String)> {
+    /// The family a path belongs to, and the path's forms (whichever form it is in: original, vibrant or flat).
+    pub fn forms(&self, path: &str) -> Option<(&LookFamily, Forms)> {
         let path = normalize(path);
         self.families.iter().find_map(|f| {
-            f.folders.iter().find_map(|(orig, vib)| {
-                let rest = below(&path, vib).or_else(|| below(&path, orig))?;
-                Some((f, format!("{orig}/{rest}"), format!("{vib}/{rest}")))
-            })
+            // the original folder the path is under (in any of its forms), and the rest of the path below it
+            let from = |pairs: &[(String, String)]| {
+                pairs.iter().find_map(|(orig, copy)| {
+                    below(&path, copy).or_else(|| below(&path, orig)).map(|rest| (orig.clone(), rest.to_owned()))
+                })
+            };
+            let (orig, rest) = from(&f.folders).or_else(|| from(&f.flat))?;
+            let copy = |pairs: &[(String, String)]| {
+                pairs.iter().find(|(o, _)| *o == orig).map(|(_, copy)| format!("{copy}/{rest}"))
+            };
+            Some((f, Forms { original: format!("{orig}/{rest}"), vibrant: copy(&f.folders), flat: copy(&f.flat) }))
         })
     }
 
-    /// The base colour a named glTF material takes under the player's style: its family's vibrant colour with
-    /// VIBRANT (when the family is Vibrant), `None` for its own.
+    /// Whether a path is a flat copy (in a family's flat folder).
+    pub fn is_flat(&self, path: &str) -> bool {
+        let path = normalize(path);
+        self.families.iter().any(|f| f.flat.iter().any(|(_, flat)| below(&path, flat).is_some()))
+    }
+
+    /// The base colour a named glTF material takes under the player's style: with FLAT its family's flat colour;
+    /// else, with VIBRANT or FLAT, its family's vibrant colour (when the family is Vibrant); `None` for its own.
     pub fn material_colour(&self, name: &str, style: TextureStyle) -> Option<Color> {
-        if style != TextureStyle::Vibrant {
+        if !style.vibrant() {
             return None;
         }
         let name = base_name(name);
-        self.families
-            .iter()
-            .filter(|f| f.texture_style == TextureStyle::Vibrant)
-            .find_map(|f| f.material_colours.get(name))
-            .map(|&(r, g, b)| Color::linear_rgb(r, g, b))
+        let flat = (style == TextureStyle::Flat)
+            .then(|| self.families.iter().find_map(|f| f.flat_material_colours.get(name)))
+            .flatten();
+        flat.or_else(|| {
+            self.families
+                .iter()
+                .filter(|f| f.texture_style == TextureStyle::Vibrant)
+                .find_map(|f| f.material_colours.get(name))
+        })
+        .map(|&(r, g, b)| Color::linear_rgb(r, g, b))
     }
 
-    /// The path to show for `path` under the player's style: its vibrant copy when the style and the family are
-    /// Vibrant and the copy `exists`, else its original. `None` for a path in no family (left as it is).
-    pub fn styled(&self, path: &str, style: TextureStyle, exists: impl FnOnce(&str) -> bool) -> Option<String> {
-        let (family, original, vibrant) = self.forms(path)?;
-        let want_vibrant = style == TextureStyle::Vibrant && family.texture_style == TextureStyle::Vibrant;
-        Some(if want_vibrant && exists(&vibrant) { vibrant } else { original })
+    /// The path to show for `path` under the player's style: with FLAT its flat copy when that `exists`; else, with
+    /// VIBRANT or FLAT, its vibrant copy when the family is Vibrant and the copy `exists`; else its original. `None`
+    /// for a path in no family (left as it is).
+    pub fn styled(&self, path: &str, style: TextureStyle, mut exists: impl FnMut(&str) -> bool) -> Option<String> {
+        let (family, forms) = self.forms(path)?;
+        if style == TextureStyle::Flat
+            && let Some(flat) = forms.flat.filter(|p| exists(p))
+        {
+            return Some(flat);
+        }
+        let want_vibrant = style.vibrant() && family.texture_style == TextureStyle::Vibrant;
+        Some(forms.vibrant.filter(|p| want_vibrant && exists(p)).unwrap_or(forms.original))
     }
 }
 
@@ -225,6 +275,8 @@ pub(crate) struct Restyle {
     style: Option<TextureStyle>,
     exists: HashMap<String, bool>,
     pending: Vec<Pending>,
+    /// The normal maps set aside while their material's colour is flat (FLAT), to give back as they were.
+    flat_normals: HashMap<AssetId<StandardMaterial>, Handle<Image>>,
 }
 
 impl Restyle {
@@ -232,6 +284,24 @@ impl Restyle {
     #[cfg(test)]
     pub(crate) fn pending(&self) -> usize {
         self.pending.len()
+    }
+}
+
+/// A material's colour texture has just become `path`: with a flat copy its normal map is set aside (once; a flat
+/// surface has no relief), with anything else the one set aside comes back.
+fn flat_normal(
+    look: &LookData,
+    stash: &mut HashMap<AssetId<StandardMaterial>, Handle<Image>>,
+    id: AssetId<StandardMaterial>,
+    material: &mut StandardMaterial,
+    path: &str,
+) {
+    if look.is_flat(path) {
+        if let Some(normal) = material.normal_map_texture.take() {
+            stash.entry(id).or_insert(normal);
+        }
+    } else if let Some(normal) = stash.remove(&id) {
+        material.normal_map_texture = Some(normal);
     }
 }
 
@@ -270,7 +340,7 @@ fn restyle_materials(
         state.pending.clear();
         check = standards.ids().map(Target::Standard).chain(foliage.ids().map(Target::Foliage)).collect();
     }
-    let Restyle { exists: cache, pending, .. } = &mut *state;
+    let Restyle { exists: cache, pending, flat_normals, .. } = &mut *state;
     let mut seen = HashSet::new();
     for target in check {
         if !seen.insert(target) {
@@ -310,6 +380,9 @@ fn restyle_materials(
             Target::Standard(id) => {
                 if let Some(mut m) = standards.get_mut(id) {
                     p.slot.set(&mut m, p.image.clone());
+                    if p.slot == Slot::Base {
+                        flat_normal(&look, flat_normals, id, &mut m, &path);
+                    }
                     if let Some(mips) = mips.as_deref_mut().filter(|j| j.materials.iter().any(|h| h.id() == id)) {
                         mips.want(&p.image, cutoff);
                     }
@@ -398,15 +471,124 @@ mod tests {
         let text = std::fs::read_to_string(crate::config::assets_root().join("data/look.ron")).unwrap();
         let file: LookData = ron::from_str(&text).unwrap();
         let names: Vec<_> = file.families.iter().map(|f| f.name.as_str()).collect();
-        assert_eq!(names, ["wervik", "extraction", "worksite"]);
+        assert_eq!(names, ["wervik", "extraction", "worksite", "showhome_ground"]);
         assert_eq!(look().families.len(), file.families.len());
         for f in &file.families {
-            assert!(!f.folders.is_empty(), "{}", f.name);
-            for (orig, vib) in &f.folders {
-                assert_ne!(orig, vib);
+            assert!(!f.folders.is_empty() || !f.flat.is_empty(), "{}", f.name);
+            for (orig, copy) in f.folders.iter().chain(&f.flat) {
+                assert_ne!(orig, copy);
                 assert!(crate::config::assets_root().join(orig).is_dir(), "{orig}");
             }
         }
+    }
+
+    /// The flat set is deployed (`tools/style_pass/flat.py`): every flat file is a copy of an original under the same
+    /// name; the ground's albedo array keeps its size (its layers line up), the others may be any size.
+    #[test]
+    fn every_flat_file_has_an_original() {
+        let root = crate::config::assets_root();
+        let mut count = 0;
+        for f in &look().families {
+            for (orig, flat) in &f.flat {
+                let dir = std::fs::read_dir(root.join(flat)).unwrap_or_else(|e| panic!("{flat} is deployed: {e}"));
+                for entry in dir.flatten() {
+                    let name = entry.file_name().to_string_lossy().into_owned();
+                    let original = root.join(orig).join(&name);
+                    assert!(original.is_file(), "{flat}/{name} has no original {orig}/{name}");
+                    if name == "albedo_array.png" {
+                        assert_eq!(png_size(&entry.path()), png_size(&original), "{flat}/{name}");
+                    }
+                    count += 1;
+                }
+            }
+        }
+        assert!(count > 200, "the flat set is deployed ({count} files)");
+    }
+
+    /// FLAT shows a texture's flat copy when there is one, from any of its forms, and is as VIBRANT without one;
+    /// VIBRANT and ORIGINAL take a flat path back.
+    #[test]
+    fn flat_maps_the_paths() {
+        let l = look();
+        let yes = |_: &str| true;
+        let o = "maps/showhome_v3/textures/d0d805ead64aa1c666760f1c.png";
+        let v = "maps/showhome_v3/textures_vibrant/d0d805ead64aa1c666760f1c.png";
+        let f = "maps/showhome_v3/textures_flat/d0d805ead64aa1c666760f1c.png";
+        for from in [o, v, f] {
+            assert_eq!(l.styled(from, TextureStyle::Flat, yes).as_deref(), Some(f), "{from}");
+            assert_eq!(l.styled(from, TextureStyle::Vibrant, yes).as_deref(), Some(v), "{from}");
+            assert_eq!(l.styled(from, TextureStyle::Original, yes).as_deref(), Some(o), "{from}");
+        }
+        let (family, forms) = l.forms(f).unwrap();
+        assert_eq!(family.name, "worksite");
+        assert_eq!(forms, Forms { original: o.into(), vibrant: Some(v.into()), flat: Some(f.into()) });
+        // no flat copy: the vibrant one; neither: the original
+        assert_eq!(l.styled(o, TextureStyle::Flat, |p| !p.contains("_flat")).as_deref(), Some(v));
+        assert_eq!(l.styled(f, TextureStyle::Flat, |_| false).as_deref(), Some(o));
+        // a family without a flat folder is as VIBRANT under FLAT
+        let w = "maps/wervik/textures/wv_roof_slate.png";
+        assert_eq!(
+            l.styled(w, TextureStyle::Flat, yes).as_deref(),
+            Some("maps/wervik/textures_vibrant/wv_roof_slate.png")
+        );
+        // the ground array has a flat copy and no vibrant one
+        let g = "maps/showhome/ground_arrays/albedo_array.png";
+        let gf = "maps/showhome/ground_arrays_flat/albedo_array.png";
+        assert_eq!(l.styled(g, TextureStyle::Flat, yes).as_deref(), Some(gf));
+        assert_eq!(l.styled(gf, TextureStyle::Vibrant, yes).as_deref(), Some(g));
+        assert_eq!(l.styled(gf, TextureStyle::Original, yes).as_deref(), Some(g));
+        // with the real files: the Showhome core's concrete (no vibrant copy) has a flat one
+        let mut cache = HashMap::new();
+        assert_eq!(styled_path(&l, TextureStyle::Flat, &mut cache, o).as_deref(), Some(f));
+        assert_eq!(styled_path(&l, TextureStyle::Flat, &mut cache, g).as_deref(), Some(gf));
+        assert!(TextureStyle::Flat.vibrant() && TextureStyle::Vibrant.vibrant() && !TextureStyle::Original.vibrant());
+    }
+
+    /// A material whose colour goes flat has its normal map set aside, and gets that very image back when its colour
+    /// leaves the flat set (the kit's private, strength-scaled normals have no path to swap back from).
+    #[test]
+    fn a_flat_colour_sets_the_normal_map_aside() {
+        let l = look();
+        let mut images = Assets::<Image>::default();
+        let normal = images.add(Image::default());
+        let mut m = StandardMaterial { normal_map_texture: Some(normal.clone()), ..default() };
+        let id = AssetId::<StandardMaterial>::default();
+        let mut stash = HashMap::new();
+        let flat = "maps/showhome_v3/textures_flat/d0d805ead64aa1c666760f1c.png";
+        let original = "maps/showhome_v3/textures/d0d805ead64aa1c666760f1c.png";
+        assert!(
+            l.is_flat(flat) && !l.is_flat(original) && l.is_flat("maps/showhome/ground_arrays_flat/albedo_array.png")
+        );
+        assert!(!l.is_flat("maps/showhome_v3/textures_vibrant/x.png") && !l.is_flat("maps/showhome_v3/textures_flat"));
+        flat_normal(&l, &mut stash, id, &mut m, flat);
+        assert!(m.normal_map_texture.is_none() && stash.len() == 1);
+        // flat again (another swap): nothing to set aside, the first one is kept
+        flat_normal(&l, &mut stash, id, &mut m, flat);
+        assert!(m.normal_map_texture.is_none() && stash.len() == 1);
+        flat_normal(&l, &mut stash, id, &mut m, original);
+        assert_eq!(m.normal_map_texture.as_ref(), Some(&normal));
+        assert!(stash.is_empty());
+        // a material that was never flat keeps its normal map
+        flat_normal(&l, &mut stash, id, &mut m, "maps/showhome_v3/textures_vibrant/x.png");
+        assert_eq!(m.normal_map_texture.as_ref(), Some(&normal));
+    }
+
+    /// FLAT's own material colours come before the vibrant ones; a material without either keeps the vibrant rule.
+    #[test]
+    fn flat_material_colours_come_first() {
+        let mut l = look();
+        let vibrant = l.material_colour("M_V3_ExtensionTimber", TextureStyle::Vibrant);
+        assert_eq!(l.material_colour("M_V3_ExtensionTimber", TextureStyle::Flat), vibrant, "as VIBRANT without one");
+        l.families[0].flat_material_colours.insert("M_V3_ExtensionTimber".into(), (0.1, 0.2, 0.3));
+        l.families[0].flat_material_colours.insert("M_SH_Paint".into(), (0.9, 0.8, 0.7));
+        assert_eq!(
+            l.material_colour("M_V3_ExtensionTimber.001", TextureStyle::Flat),
+            Some(Color::linear_rgb(0.1, 0.2, 0.3))
+        );
+        assert_eq!(l.material_colour("M_V3_ExtensionTimber", TextureStyle::Vibrant), vibrant);
+        assert_eq!(l.material_colour("M_SH_Paint", TextureStyle::Flat), Some(Color::linear_rgb(0.9, 0.8, 0.7)));
+        assert_eq!(l.material_colour("M_SH_Paint", TextureStyle::Vibrant), None);
+        assert_eq!(l.material_colour("M_SH_Paint", TextureStyle::Original), None);
     }
 
     /// The (width, height) of a PNG, from its header.
@@ -462,10 +644,11 @@ mod tests {
             l.styled(arr, TextureStyle::Vibrant, yes).as_deref(),
             Some("maps/wervik/ground_arrays_vibrant/albedo_array.png")
         );
-        let (family, orig, vib) = l.forms("maps/extraction/textures_vibrant/meadow_normal.png").unwrap();
+        let (family, forms) = l.forms("maps/extraction/textures_vibrant/meadow_normal.png").unwrap();
         assert_eq!(family.name, "extraction");
-        assert_eq!(orig, "maps/extraction/textures/meadow_normal.png");
-        assert_eq!(vib, "maps/extraction/textures_vibrant/meadow_normal.png");
+        assert_eq!(forms.original, "maps/extraction/textures/meadow_normal.png");
+        assert_eq!(forms.vibrant.as_deref(), Some("maps/extraction/textures_vibrant/meadow_normal.png"));
+        assert_eq!(forms.flat, None);
         // a texture of no family is left alone; a folder name is not a prefix match
         assert_eq!(l.styled("maps/showhome/textures/v2/asphalt.png", TextureStyle::Vibrant, yes), None);
         assert_eq!(l.styled("maps/wervik/textures_old/x.png", TextureStyle::Vibrant, yes), None);

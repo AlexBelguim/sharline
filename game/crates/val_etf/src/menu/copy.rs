@@ -207,6 +207,11 @@ pub fn ffa_create_help(score_limit: u32) -> String {
     format!("Opens a Free-for-all lobby · first to {score_limit} kills.")
 }
 
+/// CREATE LOBBY's help in FRONTLINE.
+pub fn frontline_create_help(minutes: u32) -> String {
+    format!("Opens a Frontline lobby · push the front, take their last post · {minutes} min.")
+}
+
 /// A map's mode and name for RECENT: "TDM · Model Row", "FFA · Landfall Valley (WIP)", "Gun range"; just
 /// "Model Row" when the entry does not know its mode (files from older builds). Names are `map_title`'s; an id it
 /// does not know is shown capitalised.
@@ -226,6 +231,7 @@ pub fn mode_map_label(map: &str, mode: Option<vetf_net::MatchMode>) -> String {
     match mode {
         Some(MatchMode::Ffa) => format!("FFA · {name}"),
         Some(MatchMode::Br) => format!("BR · {name}"),
+        Some(MatchMode::Frontline) => format!("FRONT · {name}"),
         Some(_) => format!("TDM · {name}"),
         None => name,
     }

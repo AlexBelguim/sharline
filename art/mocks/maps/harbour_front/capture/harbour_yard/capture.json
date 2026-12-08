@@ -1,0 +1,150 @@
+{
+  "map": "harbour_yard",
+  "source": "C:/Users/alexw/AppData/Local/Temp/claude/s/037412368932/scratchpad/maps/harbour_front/capture/hy_trucks.ron",
+  "started_at": 1796712400,
+  "finished_at": 1796712406,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:\\git\\val etf\\art/mocks/maps/harbour_front/capture/harbour_yard",
+  "shots": [
+    {
+      "name": "lane_west_loading",
+      "file": "lane_west_loading.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the crane at its west stop setting the teal box on a truck under its cantilever",
+      "tick": 8700,
+      "states": {},
+      "eye": [
+        20.0,
+        21.0,
+        7.5
+      ],
+      "look_at": [
+        44.0,
+        18.7,
+        3.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.816965
+    },
+    {
+      "name": "lane_from_the_yard",
+      "file": "lane_from_the_yard.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "a player's eye from the yard's south-west alley: the truck under the crane, the box coming down",
+      "tick": 8580,
+      "states": {},
+      "eye": [
+        37.5,
+        24.0,
+        1.7
+      ],
+      "look_at": [
+        43.5,
+        18.8,
+        3.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8252129
+    },
+    {
+      "name": "lane_east_unloading",
+      "file": "lane_east_unloading.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the crane at its east stop lifting the blue box off a truck",
+      "tick": 36700,
+      "states": {},
+      "eye": [
+        82.0,
+        22.0,
+        6.5
+      ],
+      "look_at": [
+        64.5,
+        18.7,
+        3.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8253518
+    },
+    {
+      "name": "lane_in_the_corridor",
+      "file": "lane_in_the_corridor.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "standing in the lane as a truck stands at the east stop",
+      "tick": 15720,
+      "states": {},
+      "eye": [
+        27.0,
+        18.2,
+        1.7
+      ],
+      "look_at": [
+        52.0,
+        18.9,
+        2.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8244615
+    },
+    {
+      "name": "lane_bird",
+      "file": "lane_bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the lane from above the yard: the crane at its west stop over a truck, the corridor, the gates",
+      "tick": 8700,
+      "states": {},
+      "eye": [
+        40.0,
+        40.0,
+        40.0
+      ],
+      "look_at": [
+        52.5,
+        17.0,
+        0.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8258644
+    }
+  ],
+  "errors": []
+}

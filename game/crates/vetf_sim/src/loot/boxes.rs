@@ -19,6 +19,10 @@
 //! - **Effective odds** ([`BoxFile::odds`]): only the top step's chance is its true share; each step below is conditional
 //!   on the ones above missing. [`BoxFile::odds_report`] prints every box's real odds per type and rarity, for tuning.
 //! - **Seeds:** everything comes from the match seed and the box's id, so a match is reproducible.
+//! - **Containers with compartments** (DIRECTION_LOG 53, [`Cabinets`]): a container whose parts open several spaces (a
+//!   filing cabinet's drawers) deals the tickets its box draws among them ([`BoxFile::deal`]): each compartment is empty
+//!   at the spot's `part_empty_chance` (or `cabinets.part_empty_chance`), the rest share the tickets in turn, and at
+//!   least one always holds them. Each compartment rolls its own tickets when a player first opens it.
 
 use super::{LootItem, Rolled};
 use crate::data::AttachmentCategory;
@@ -239,6 +243,41 @@ pub struct BoxFile {
     /// Ticket profiles by name.
     pub tickets: BTreeMap<String, Ticket>,
     pub boxes: BTreeMap<String, BoxType>,
+    /// The procedural containers' parts and compartments, and how long a part takes to move.
+    pub cabinets: Cabinets,
+}
+
+/// The procedural containers' moving parts (DIRECTION_LOG 53; design/systems/LOOT_SPAWNS.md): how long a part takes to
+/// open and to shut, how often a compartment is empty, and each container's parts (`loot_boxes.ron` `cabinets`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Cabinets {
+    /// Seconds a part takes to open (a lid swung up, a drawer pulled out) and to shut.
+    pub open_s: f32,
+    pub close_s: f32,
+    /// The chance a compartment is empty this match unless its spot says (at least one always holds the box's tickets).
+    pub part_empty_chance: f32,
+    /// Each container's parts in order (by its CONTAINERS id): the compartment each one opens, 0 first. A container
+    /// not listed has one part on one compartment.
+    pub parts: BTreeMap<String, Vec<u8>>,
+}
+
+impl Default for Cabinets {
+    fn default() -> Self {
+        Cabinets { open_s: 0.45, close_s: 0.35, part_empty_chance: 0.25, parts: BTreeMap::new() }
+    }
+}
+
+impl Cabinets {
+    /// Container `id`'s parts: the compartment each one opens.
+    pub fn part_spaces(&self, id: &str) -> Vec<u8> {
+        self.parts.get(id).filter(|p| !p.is_empty()).cloned().unwrap_or_else(|| vec![0])
+    }
+
+    /// How many compartments container `id` has.
+    pub fn spaces(&self, id: &str) -> usize {
+        self.part_spaces(id).iter().copied().max().unwrap_or(0) as usize + 1
+    }
 }
 
 /// One item type's line of a box's odds: its share of the pulls, and each rarity's share within it (Legendary first).
@@ -346,6 +385,39 @@ impl BoxFile {
         bag
     }
 
+    /// The tickets a box of `kind` draws as [`BoxFile::draw`], or, with a `count` range, that many (from as many fresh
+    /// bags as it takes): loose loot's own count.
+    pub fn draw_count(&self, kind: &str, seed: u64, box_id: &str, count: Option<(u32, u32)>) -> Vec<&str> {
+        let Some((lo, hi)) = count else { return self.draw(kind, seed, box_id) };
+        let Some(bt) = self.boxes.get(kind).filter(|b| b.bag_size() > 0) else { return Vec::new() };
+        let mut rng = SplitMix::from_parts(&[seed, hash(box_id), 0xC0C7]);
+        let n = (lo as u64 + below(&mut rng, hi.saturating_sub(lo) as u64 + 1)).min(64) as usize;
+        let mut out = Vec::with_capacity(n);
+        while out.len() < n {
+            out.extend(bt.fresh_bag(&mut rng));
+        }
+        out.truncate(n);
+        out
+    }
+
+    /// The tickets a box of `kind` draws ([`BoxFile::draw`]) dealt among its `spaces` compartments: each compartment is
+    /// empty at `empty_chance`, the others take the tickets in turn, and at least one always holds them. Per
+    /// compartment, its tickets.
+    pub fn deal(&self, kind: &str, seed: u64, box_id: &str, spaces: usize, empty_chance: f32) -> Vec<Vec<String>> {
+        let spaces = spaces.max(1);
+        let mut rng = SplitMix::from_parts(&[seed, hash(box_id), 0xDEA1]);
+        let mut full: Vec<usize> = (0..spaces).filter(|_| unit(&mut rng) >= empty_chance as f64).collect();
+        if full.is_empty() {
+            full.push(below(&mut rng, spaces as u64) as usize);
+        }
+        let mut out = vec![Vec::new(); spaces];
+        let start = below(&mut rng, full.len() as u64) as usize;
+        for (i, t) in self.draw(kind, seed, box_id).into_iter().enumerate() {
+            out[full[(start + i) % full.len()]].push(t.to_string());
+        }
+        out
+    }
+
     /// Roll a box of `kind` (its id `box_id`, the match's `seed`, the opener's `luck`): its tickets, each rolled to an
     /// item.
     pub fn roll(&self, kind: &str, seed: u64, box_id: &str, luck: f32) -> Vec<Pull> {
@@ -445,6 +517,16 @@ impl BoxFile {
             }
             if data.loot.table(id).is_some() {
                 return Err(format!("loot_boxes.ron {id}: also a loot.ron table id (a spot names one or the other)"));
+            }
+        }
+        let c = &self.cabinets;
+        if !(c.open_s > 0.0 && c.close_s > 0.0 && (0.0..=1.0).contains(&c.part_empty_chance)) {
+            return Err("loot_boxes.ron cabinets: open_s and close_s above 0, part_empty_chance in 0..1".into());
+        }
+        for (id, parts) in &c.parts {
+            let spaces = parts.iter().copied().max().map_or(0, |m| m as usize + 1);
+            if parts.is_empty() || parts.len() > 32 || (0..spaces).any(|s| !parts.contains(&(s as u8))) {
+                return Err(format!("loot_boxes.ron cabinets {id}: 1 to 32 parts, compartments counted from 0"));
             }
         }
         for (k, pool) in &self.pools {

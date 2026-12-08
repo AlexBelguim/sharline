@@ -1,0 +1,202 @@
+{
+  "map": "harbour_yard",
+  "source": "--capture-map harbour_yard",
+  "started_at": 1796715494,
+  "finished_at": 1796715502,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:\\git\\val etf\\art/mocks/capture/harbour_yard",
+  "shots": [
+    {
+      "name": "crane_rail",
+      "file": "crane_rail.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "along the yard crane's south rail (y 20.8) toward the crane: the rail's shadow flicker",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        31.0,
+        19.4,
+        1.7
+      ],
+      "look_at": [
+        64.0,
+        20.8,
+        0.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 94,
+      "secs": 0.7899758
+    },
+    {
+      "name": "quay_edge",
+      "file": "quay_edge.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the quay edge and its bollards (x 22, 14, 6) from the quay, the sea beyond: the edge's shadow flicker",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        25.5,
+        59.6,
+        1.7
+      ],
+      "look_at": [
+        12.0,
+        61.9,
+        0.2
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7907092
+    },
+    {
+      "name": "fence_road",
+      "file": "fence_road.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the south fence, its shadow and the public road behind it, from a container top (the fence hides the road at eye height): the fence's shadow flicker",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        22.0,
+        4.5,
+        4.5
+      ],
+      "look_at": [
+        6.0,
+        -5.0,
+        0.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7903298
+    },
+    {
+      "name": "trucks_crane",
+      "file": "trucks_crane.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the loading place: a truck under the yellow crane's cantilever at its west stop, the crane setting a box on it",
+      "tick": 8700,
+      "states": {},
+      "eye": [
+        20.0,
+        21.0,
+        7.5
+      ],
+      "look_at": [
+        44.0,
+        18.8,
+        3.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.7837537
+    },
+    {
+      "name": "warehouse",
+      "file": "warehouse.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the warehouse, east along the aisle between the racks, under the skylights and lamps",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        35.2,
+        10.5,
+        1.7
+      ],
+      "look_at": [
+        70.0,
+        10.5,
+        1.4
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7897863
+    },
+    {
+      "name": "bird",
+      "file": "bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the whole yard from the south-south-west, above",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        3.288803,
+        -105.20665,
+        177.47417
+      ],
+      "look_at": [
+        52.5,
+        30.0,
+        6.0
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 92,
+      "secs": 0.7920589
+    },
+    {
+      "name": "top",
+      "file": "top.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the layout from straight above, north up, no perspective or fog: the site and the road",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        52.5,
+        30.0,
+        27.8
+      ],
+      "look_at": [
+        52.5,
+        30.0,
+        -3.0
+      ],
+      "fov": 80.0,
+      "ortho_m": 130.0,
+      "fog": "off",
+      "frames": 91,
+      "secs": 0.7842562
+    }
+  ],
+  "errors": []
+}

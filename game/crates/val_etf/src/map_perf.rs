@@ -24,8 +24,8 @@
 //!   per-frame visible lists for them, are then left out: the same meshes are drawn. Off by default until the render
 //!   thread and the GPU are measured with it (the overlay's '+ CPU/GPU'); `VETF_GPU_CULLING=on` tries it.
 //!
-//! A merge can be prepared and left off (`enabled: false`): Landfall Valley and Old Haven have one each (DESIGN_DELTAS
-//! 95). `VETF_MAP_MERGE=on` (or `off`) switches every prepared merge on (or off) for a run, to compare;
+//! A merge can be prepared and left off (`enabled: false`): Landfall Valley and Old Haven had theirs so (DESIGN_DELTAS
+//! 95) until DESIGN_DELTAS 99 switched them on. `VETF_MAP_MERGE=on` (or `off`) switches every merge on (or off) for a run;
 //! `VETF_SETTLED_SCANS=off` (or `on`) does the same for the settled scans of every map.
 //!
 //! [`census`] counts what a map spawns (meshes, triangles, shadow casters, lights, materials, textures, alpha,

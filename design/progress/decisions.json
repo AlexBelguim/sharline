@@ -1,0 +1,312 @@
+{
+ "decided": [
+  {
+   "when": "07 Dec",
+   "text": "Harbour Front (the extended harbour) uses the FRONTLINE tug-of-war mode: 5v5, trucks push and never hurt, one 15-minute match from the middle (DIRECTION_LOG 50)."
+  },
+  {
+   "when": "07 Dec",
+   "text": "55 harbour props and trees are modelled in the ink-and-cel style (harbour/props.rs); their tests pass."
+  },
+  {
+   "when": "07 Dec",
+   "text": "No new player models: the four frames keep their shapes. Recommended: swap their baked textures for flat palette colours and the cel shader (not started)."
+  },
+  {
+   "when": "07 Dec",
+   "text": "Floors stay flat colour; big areas get modelled detail (joints, patches, drains, markings, stains) instead of textures."
+  },
+  {
+   "when": "07 Dec",
+   "text": "Six new maps get a full design each: canyon reactor, tether base, crashed ship wreck, ice station, cruise liner, underwater city."
+  },
+  {
+   "when": "07 Dec",
+   "text": "Design first, code after: the campaign, enemy AI, robots, bosses and the new UI are designed and shown to you before code is written."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The old lore can be changed (your words); the campaign gets a second pass that may rewrite it."
+  },
+  {
+   "when": "07 Dec",
+   "text": "All enemy, boss and map designs are original; Arc Raiders, Tarkov and Boston Dynamics are mood only."
+  },
+  {
+   "when": "07 Dec",
+   "text": "Player frames get re-coloured to flat colours with the cel shader (DIRECTION_LOG 52)."
+  },
+  {
+   "when": "07 Dec",
+   "text": "New guns: an energy beam rifle and a pump shotgun."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The bot upgrade starts now. The first machines are HOUND and SKITTER. Machines appear in extraction and PvE and as a third side in TDM/FFA. They have sensor lights and salvage drops, and bots make callouts."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The ice station is RIMEWELL, with rime-glass halo cores and turrets that shoot everyone. The underwater city is LANTERN REEF: some glass cracks, UNDERTOW appears in PvP, and a flooding breach wave brings eels. The player cap stays at 10."
+  },
+  {
+   "when": "08 Dec",
+   "text": "Containers approved (DIRECTION_LOG 53). Every drawer, lid and door opens and closes on its own and can be closed again (sneaky looting). New loot profiles parts, frame and explosive; glow paints are emissive; they go into the game now. Loot spawn points with chances for container type and amount, empty drawers, and loose loot on shelves and desks, placeable in an in-game builder mode."
+  },
+  {
+   "when": "08 Dec",
+   "text": "Battle royale: add a magazine-size upgrade item (DIRECTION_LOG 53). An agent is designing and building it in the BR's own code."
+  },
+  {
+   "when": "08 Dec",
+   "text": "DIRECTION_LOG 54: build the ink-and-cel UI now; build Harbour Front as proposed; trucks drive in under the yellow crane in Harbour Yard too (they push and never hurt)."
+  },
+  {
+   "when": "08 Dec",
+   "text": "Builds queue two at a time (tools/build_queue.mjs); map layouts move into data so tweaks reload in the capture server without a build (DIRECTION_LOG 55)."
+  },
+  {
+   "when": "08 Dec",
+   "text": "One builder mode for people and agents, on every map: blockout pieces with paint, the loot builder as a tab, agent proposals you accept or reject per item (DIRECTION_LOG 55)."
+  },
+  {
+   "when": "08 Dec",
+   "text": "Old Haven, Model Row and the Showhome v3 copy are retired: no card, files kept, still loadable by id. Default host map: Harbour Yard (DIRECTION_LOG 56)."
+  },
+  {
+   "when": "08 Dec",
+   "text": "A futuristic capital city map (Tarkov-Streets-like, original) is being designed; Landfall Valley and Showhome v3 get restyled after this batch (DIRECTION_LOG 56)."
+  },
+  {
+   "when": "08 Dec",
+   "text": "Trading, crafting and contracts with no wiki: CONTRACTS tab, item uses in tooltips, objective markers on the minimap; designed first (DIRECTION_LOG 57)."
+  },
+  {
+   "when": "08 Dec",
+   "text": "The new maps get a fill pass (loot, extracts, cover, furnished interiors) so they work as extraction raid maps."
+  },
+  {
+   "when": "08 Dec",
+   "text": "After this batch: the faster linker and dynamic linking, and splitting the maps out of the big crate."
+  }
+ ],
+ "open": [
+  "Form 2: the 67 naming and canon questions in design/systems/CANON.md section 10 (the agents use its recommendations until then).",
+  "The capital city design's questions (name, modes, size, how many enterable buildings, day or night): in design/maps/capital_city/MAP.md section 15 when it lands.",
+  "The economy design's questions (money or barter only, how many traders, how exact the markers are, contract items on death): in design/systems/ECONOMY.md when it lands.",
+  "Commit and push? Nothing from this batch is in git; val etf also has 734 unpushed commits on main (backup risk).",
+  "Disk leftovers: ml-scanner (98 GB), acm-gpu localscene (19 GB), ACM vision-llm-funscript/video, scenetest recordings (38.7 GB), StabilityMatrix Images (34 GB), D:/F: h3-models, the hyperflow and lms LoRAs: keep or delete?",
+  "Campaign: the story spine, fixed ending or a choice, gear risk, and the first slice."
+ ],
+ "sessions": [
+  {
+   "name": "Six new maps",
+   "state": "layout into data, then the fill pass (loot, extracts, cover, interiors); pictures through the capture server"
+  },
+  {
+   "name": "Harbour Front + trucks under the yellow crane",
+   "state": "part 2: truck lane and loading place under the crane"
+  },
+  {
+   "name": "Builder mode for every map",
+   "state": "file format done (design/systems/BUILDER_MODE.md); the in-game layer, editor and proposals next"
+  },
+  {
+   "name": "Ink-and-cel UI",
+   "state": "steps 1-3 done; step 4 (busy screens) and step 5 (compass, objective tracker, pins) running"
+  },
+  {
+   "name": "Capture mode",
+   "state": "done; adding a fog override and a top-down view for big maps"
+  },
+  {
+   "name": "AI rework",
+   "state": "done: patrols, squads, cover, search, callouts; machines with fair tells. Ready to playtest"
+  },
+  {
+   "name": "Containers and loot spawns",
+   "state": "done: every drawer and door opens; loot builder (F8). Ready to playtest"
+  },
+  {
+   "name": "Capital city design",
+   "state": "design pass running"
+  },
+  {
+   "name": "Trading, crafting and contracts design",
+   "state": "design pass running"
+  }
+ ],
+ "log": [
+  {
+   "when": "07 Dec",
+   "text": "Ten agents started: six map designs, campaign and lore, enemies and AI, UI mockups, container models."
+  },
+  {
+   "when": "07 Dec",
+   "text": "First plans in: the tether base (working name PLUMB LINE: a 1000 x 880 m highland base, the climber departs every 10 minutes, a boss called THE DISPATCHER), the ice station and the underwater city. The UI mockups are being rendered."
+  },
+  {
+   "when": "07 Dec",
+   "text": "First UI mockup in: the PLAY screen in ink and cel. It has chunky outlined cards, a mode row (TDM, FFA, FRONTLINE, BR, EXTRACTION), map cards for all 8 maps with illustrated art (the names are the UI agent's placeholders: Redwall Reactor, Tether Anchor, Shipfall, Rime Station, Grand Meridian, Deepwell), a CAMPAIGN card, a party panel and a create-lobby side panel. The campaign doc has started."
+  },
+  {
+   "when": "07 Dec",
+   "text": "Two more plans in. HULLFALL, the crashed hauler: a 1000 x 800 m forest with a 600 m impact scar. The wreck's bow slides and tips three times a match, the hold trolley carries cargo pods, a salvage crawler can be ridden, and fuel fires cycle. TIDEGLASS, the underwater city: 600 x 480 m of glass domes on spokes around a hub dome with a park, an Undercroft that floods every 5 minutes, sea gates that only open when flooded, a Glass Lift extract and the Mule sub."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The HUD mockup is in. It shows per-zone health with halo tiers, ARMS CRITICAL with a repair prompt, and the magazine as 'ABOUT HALF' with the time since the last check (no exact ammo count, as the rule says). Also an UPLINK countdown at a beam station, a campaign objective tracker (Act 1 'Cold Iron'), an optional objective marker in the world, squad bars, a compass, a minimap, a kill feed with machine enemies, and a drone enemy. The campaign doc and lore bible are being written."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The inventory mockup is in. It has the frame panel with halo cores per body part, gear with attachment chips, and mag pouches that show estimates only. A backpack grid, a link pocket ('comes home even if you don't'), and an open Reefer Box with a search scan that reveals cells, plus rarity colours. Items have rarity corner tabs and tooltips."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The canyon plan is in: HOLLOW SUN, a 1200 x 1000 m winding red gorge with the reactor dam at its head. Coolant vents every 6 minutes. There's a gorge tram with 2 cabins, a cliff lift, an overland tram on a timetable, and haul trucks on the cliff road. The mesa Uplink only extracts once someone powers it from the reactor. The boss is THE KEEPER, in the reactor's Core Hall (40 % a raid). The enemy concept prompts are written."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The EXTRACTED results screen mockup is in. It has the squad (one frame lost, LINK LOST: only its link pocket came home), what came home with salvage and new items, raid stats, which body parts need repair, frame level and campaign act progress, and a raid timeline from the drop pod through 'crane powered' to the uplink. The canyon side section is drawn too."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The cruise liner plan is in: OPALINE REEF, the MS Opaline grounded on a reef, 264 m long, with 7 decks drawn. It lists from 3 to 8 degrees over a 25-minute raid and floods from the bow. It has slides and a zipline off the pool deck, glass lifts in the atrium, a casino vault that opens at set times, and lifeboats that jam as the list grows. Watertight doors close from the bridge. Extracts: the helipad beam, the lifeboats, the tender and the funnel uplink. The boss is THE COMMODORE (bridge or theatre). The ice station doc (MAP.md) is done; its agent is finishing."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The ice station plan is in: RIMEWELL, 960 x 800 m on an ice shelf. It has an icebreaker frozen into the sea ice, a slewed ski plane, a drill over the Brine Hall where the boss KELVIN waits, ice caves under the shelf, and crevasse jumps. A snowcat train loops the traverse road and you can ride it. Thin ice breaks under explosions, a serac falls once a match, and a map-wide WHITEOUT comes every 7-9 minutes. The settings mockup is in, and the underwater city doc is done."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The ice station agent is DONE (RIMEWELL). Its best ideas: a fair whiteout computed the same on every machine (the host also stops sending far-off enemies, so hacking the fog away shows nothing); hand lines with storm lamps that become the storm's roads; a radar console that sees through the storm but pings loudly; a core pull at the drill that brings the boss up and opens a 150 s extract; a rideable snowcat train. It asks 12 questions, among them the name, whether to use 'chill' in the storm, and new lore (halo cores grown from 'rime glass' in deep ice)."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The underwater city agent is DONE (TIDEGLASS, on the ocean moon). Its best ideas: dry and normal speed inside, slow and floaty with no jetpack outside, with 'wet porches' instead of airlocks; bulletproof glass, so you can see enemies but not shoot them; extracts that follow the 'beams can't go through water' lore (a surface lift every 100 s, the supply sub every 6 min, diving bells, a dock that must be pumped dry, one-seat capsules with no backpack); a city on a clock (an Undercroft that floods every 3 minutes, a vault door that opens in windows, steam vents, rotating farm racks); and the boss UNDERTOW, which floods the room it fights in. It asks 8 questions."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The enemies agent is DONE. Today's bots stand still in TDM/FFA, only notice heads, aim at heads with near-perfect recoil control, have no hearing and never go indoors. Its plan: a human aim model with 4 skill levels (a BOT SKILL lobby setting), senses (a view cone, a detection meter, hearing, memory), cover and peeking, push and retreat decisions, and squad play. There are 9 original machines (HOUND, the quadruped dog; SKITTER; LOOKOUT; PICKET; TRESTLE; PLOW; LONGSIGHT; CRADLE; LAMPREY) run by the colony's AI CAIRN, and 8 bosses (STEVEDORE, ROADCREW, KILN, ASCENDER, SHEPHERD, RIME, PURSER, UNDERTOW). The first build step is a one-week bot upgrade. Boss names don't match across the docs yet, and I'll reconcile them at the end."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The tether base agent is DONE (PLUMB LINE). Its best ideas: the climber ride, where you board or leap on, ride 50 s under fire, and loot two cargo pods that open on the way up; one timetable that runs the whole map (departures at 10/20/30 min, with clocks around the map); a fallen ribbon draped over the worker town as a rooftop road and a 90 m slide; a power switch that speeds up the ride but beams a light at the car; and THE DISPATCHER boss, who walks to the platform before every departure. The lore hook: the climbers' beam-tracking gear is where every beam station comes from. It suggests the tether as the campaign finale. It asks 10 questions."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The crashed ship agent is DONE (HULLFALL). A colony bulk hauler, the Long Patience, lies broken in four pieces along a 650 m scar through a pine valley. Its best ideas: a lore twist where the hauler carried 'the Lantern', a link relay from an earlier expedition of the players' own civilisation, and every beam station on the planet is a copy of it; a bow that settles three times a raid (sliding 4 m and tipping 4 degrees each time); tilted floors designed around 11.4 degrees, where slides neither speed up nor fade; waking the Lantern for a once-a-raid extract that draws the whole map in; and a rideable salvage crawler. It asks 9 questions."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The cruise liner agent is DONE (OPALINE REEF). Its key ideas: one number drives the raid (the list grows from 3 to 8 degrees as the tide rises); the world tilts around a level ship, so collision stays simple; a HOTEL / PUMPS / BEAM power switch that baits the boss; hold-open watertight doors that the robot dogs can't open; and a hotel that keeps running (glass lifts, a theatre show every 5 minutes, a casino vault). It asks 10 questions. You answered the first question form, and the answers are in DIRECTION_LOG 52."
+  },
+  {
+   "when": "07 Dec",
+   "text": "Your answers are recorded (DIRECTION_LOG 52), and the breach wave is added to LANTERN REEF's design (M13: a street floods, eels come through, patch it or leave it flooded). Four code sessions started: the bot upgrade, HOUND and SKITTER, flat-colour frames, and the two new guns. The EMP effect session is done."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The UI agent is DONE. It made a style guide, 6 mockups (play, HUD, inventory, extracted, settings, a components sheet) and an implementation plan. The plan restyles the shared ui_kit first, so most screens change at once without clashing with other sessions; the busy files (HUD, lobby, loadout) come later. The palette is ink #1B1B2F, paper #F6F2E8, sky #4284E0, crane yellow #FAC02C as the only action colour, coral, teal, ally green and enemy red. Menus are warm paper cards, and the HUD is dark ink slabs that read over bright maps. Its placeholder map names will be swapped for the chosen ones (RIMEWELL, LANTERN REEF and the rest). It asks 9 questions."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The campaign agent is DONE: 8 chapters and 22 co-op missions (1-4 players). The recommended story is 'The Quiet Charter': the colony didn't die, it hid under the ocean moon's sea where no beam reaches, because the player's own people (the Housefleets) brought its ancestors here and will come back to 'recover' their minds. The colony's caretaker AI, CAIRN, runs the empty surface as a decoy and sends its machines against anything that arrives by link. The helpful radio voice SPARE turns out to be the player's own copy. The finale rides the tether's climber to the top and asks you to choose: SILENCE or RECOVER. There's a data-driven objective catalogue (reach, hold, carry, escort, ride, defend a station, uplink) and three kinds of mover. The first slice is mission 1-1 NIGHT SHIFT on Harbour Yard: hack the yard crane, carry the manifest, and hold the beam pad. It asks 17 questions. The lore rewrite pass and the boss-name reconcile run once the canyon agent finishes."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The canyon agent is DONE (HOLLOW SUN). Its best ideas: a 6-minute vent clock that swaps routes (it shuts the Ford and the adit but opens a dry intake tunnel and the vault for 90 s, with a lamp board on the dam that shows the clock); BLACK START, a breaker that powers the Uplink extract but wakes the turrets and calls the boss; rides as extracts (a cliff lift with a loud bell, an overland tram on a timetable); and the gorge tram, whose roof you can ride. A finding for the whole game: a jet hop reaches about 14 m, not 20-28 m, and fall damage counts from the top of the jump. Next, the campaign agent rewrites the lore freely, writes CANON.md (one name per map, boss and faction) and merges every open question into one list."
+  },
+  {
+   "when": "07 Dec",
+   "text": "First previews from the new-guns session. LANTERNFISH, the energy beam rifle: a bone-white body with a top rail, a teal glow strip that shows the charge, a caged teal crystal at the muzzle and a skeleton stock. WALRUS, the pump shotgun: a red receiver and stock, a black barrel shroud with vent holes and a square muzzle brake, a brass pump grip and a top rail. Both are built in the same ink-and-cel style as the props. These are offline mesh renders, not in-game shots; the guns aren't playable yet."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The frames session shows a before-and-after: RAIN and SCRAP CLAW (plus C3 and R6 turnarounds). The grime and rust are gone; the colours are now flat and brighter (cleaner denim, clean teal and copper panels on the robot), so they match the cel props and maps. The models themselves are unchanged."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The campaign agent's second pass is DONE. The story is now 'The Quiet World': the player's own House planted the colony to harvest minds through the rime-glass beam network. The colonists escaped through that network to Lowhaven under the ocean moon's sea. CAIRN keeps the surface running because Lowhaven depends on it. SPARE is the player's own left-behind copy. The finale is at the Crown, with a choice of SILENCE or RECOVER. design/systems/CANON.md holds one name for every map, boss and machine. The proposed bosses are RIMEWELL: KELVIN, PLUMB LINE: THE DISPATCHER, HULLFALL: THE CASTAWAY, OPALINE: THE COMMODORE, HOLLOW SUN: KILN and LANTERN REEF: UNDERTOW. The name clashes are settled: HULLFALL's relay becomes 'the Listener', the liner's dome 'the Opal Dome', and the liner map OPALINE. All 67 open questions are merged into one list, which goes to you as form 2."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The containers agent's sheets are in. There are 14 general containers for every map: supply crate, ammo box, medical case, weapon case, secure safe, tool chest, duffel bag, frame-parts canister, orbital drop cache, filing cabinet, locker, cooler, e-waste cage and dropped backpack. There are 21 map-specific ones, 3 per map: the reefer parts locker, customs crate and stores drum (Harbour); the fuel-rod cask, survey case and blasting magazine (HOLLOW SUN); the climber cargo pod, maintenance kit and cell locker (PLUMB LINE); the cargo bay pod, escape capsule locker and colony seed vault (HULLFALL); the ice-core freezer, sled crate and expedition box (RIMEWELL); the purser's safe, luggage trolley and casino cash cart (OPALINE); and the pressure-sealed canister, hydroponics bin and dive locker (LANTERN REEF). Each is shown closed and open, and most are 250-1,500 triangles. The agent is still finishing: the sheet labels use the old map names, and the luggage trolley's open state looks almost the same as its closed one."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The user pointed out that RAIN is still a placeholder: Blender Studio's Rain, kept unedited (DL 20), with robot frames replacing her (DL 24). The frames session is taking her flat recolour back out and re-rendering the sheets with the three robot frames only (C3, R6, SC2). It's also flattening the leftover brushed streaks on C3's panels."
+  },
+  {
+   "when": "07 Dec",
+   "text": "Code sessions report: worn armor DONE. New guns are in the game with their tests green. The bot upgrade and machines share the network protocol bump (44). The frames session is removing Rain from the recolour. Drive F: is full (0 GB), so builds are blocked; waiting for the user's OK to clear the 20 GB incremental build cache."
+  },
+  {
+   "when": "07 Dec",
+   "text": "Form 2 (67 questions from CANON.md) has been sent; waiting for the answers."
+  },
+  {
+   "when": "07 Dec",
+   "text": "With the user's OK, deleted game/target/debug/incremental. F: now has 19.7 GB free (a few files that a running build held were left). The blocked sessions can build again."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The new guns are DONE. The LF-3 Lanternfish energy beam rifle and the WR-8 Walrus pump shotgun build cleanly and their tests pass. The one failing test in the workspace belongs to the machines session. Ready for the user to playtest once everything is together."
+  },
+  {
+   "when": "07 Dec",
+   "text": "Machine previews are in. HOUND is a four-legged robot dog: light grey body, copper sensor pod with an antenna, a teal sensor light at the head, 1,056 triangles. The sheet shows its 'pod up' burst tell, its crouched lunge tell, and a version with the head and a leg shot off (parts break off and drop as salvage). SKITTER is a small spiked crawler with six legs, 624 triangles. It crouches before it leaps, and its teal eye shows when it does. These are offline renders; the machines session is still running its build and tests."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The containers agent is DONE. 35 containers (14 general and 3 per map), each closed and open, all tests passing, at 244-2,204 triangles per state. The frames' civilisation is drawn in pale lilac with a violet glow (frame-parts canister, drop cache). CONTAINERS.md proposes a grid and rarity for each container, plus three new loot profiles (parts, frame, explosive). It isn't in the game yet: drawing them in the world, showing a box opened once it's been looted, and pointing loot_boxes.ron at them all wait for the user's go-ahead."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The frame sheets are redone with the robots only (R6, C3, SC2); Rain is back to her placeholder look. A new sheet, frames_with_armor.png, shows the armor session's worn plates on the flat frames: grey slabs with a blue tier II stripe or an orange tier IV stripe on the head, chest, arms and legs. The chest plate is a plain box that stands out from the body; it may want a shaped plate later."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The guns session fixed the network size test without raising the limit. Gun heat is now a small whole number instead of a decimal, so a cold gun costs 1 byte and a moving player's update is about 119 bytes, under the 120 limit. All network and simulation tests pass. The gun changes can share protocol version 44 with the bots and machines if they're committed together; if they land in separate commits, the second one needs 45."
+  },
+  {
+   "when": "07 Dec",
+   "text": "The frames are DONE: R6, C3 and SC2 draw in flat colours with cel bands in the game, C3's streaks are flattened, and Rain draws as before. val_etf builds with 1055 tests passing. Not playtested."
+  },
+  {
+   "when": "08 Dec",
+   "text": "Machines are DONE: HOUND and SKITTER are in the game and driven by data. The host runs their AI, hits, network calls and reactions to EMP, grenades and fire; clients draw their procedural legs and warning poses. They can be spawned with test keys on the gun range, and a MACHINES lobby setting adds them as a third side in TDM/FFA. All workspace tests pass. Every code session has now finished; nothing is committed and nothing is playtested."
+  },
+  {
+   "when": "08 Dec",
+   "text": "The user asked for one agent per new map, so six build agents are running in parallel: HOLLOW SUN, PLUMB LINE, HULLFALL, RIMEWELL, OPALINE and LANTERN REEF. Each owns its own module (stubs are already wired into the map registry and the renderer, so no shared files get edited) and builds in order: layout with collision and spawns, then ink-and-cel art like Harbour Yard, then the map's signature system (vent clock, climber, Bow settling, whiteout and power, the list, the breach). Names follow CANON's recommendations until form 2 is answered. Offline previews go to art/mocks/maps/<id>/. Nothing is committed. Shared brief: design/maps/BUILD_BRIEF.md."
+  },
+  {
+   "when": "08 Dec",
+   "text": "User playtest feedback on the current build: the UI isn't restyled yet (only designed so far); the extended harbour map isn't there (Harbour Front is still a proposal); the bots still strafe all the time; FFA needs its own spawns with a line-of-sight check; shadow flicker on the crane rail, the quay edge and the fence; no trucks under the yellow crane (DIRECTION_LOG 49 left that for the bigger map). Started: an FFA spawn agent, a Harbour shadow-fix agent, and the bot session is reworking its strafing."
+  },
+  {
+   "when": "08 Dec",
+   "text": "Started the UI build and the Harbour Front build (with trucks under the yellow cranes, also added to Harbour Yard later). The bot session got the second round of feedback: bots stand nearly still, then wiggle left and right when shot. The user asked about a movement penalty when shot: combat.ron already slows a player by 25 % for 0.4 s on health hits (none on shield hits)."
+  },
+  {
+   "when": "08 Dec",
+   "text": "At the user's suggestion, all AI moves to one dedicated agent on Fable 5.2 at high effort. Bots get scav-like behaviour: loose patrols, investigating sounds, committing to cover, pushes and retreats, flanks, callouts, short strafes only in duels. Machines get ARC-style behaviour: sensor-light states, patrols and sweeps, a clear tell before every attack, damage per part. Mood references only; everything stays original. The old bot session writes a handover note and stops."
+  },
+  {
+   "when": "08 Dec",
+   "text": "More playtest feedback: road and lane lines draw over the moving trucks (added to the shadow-fix agent's task). The user wants clear colour gradients in HOLLOW SUN's rock: its agent will do horizontal strata bands, cooler and darker toward the floor, desert-varnish streaks and scree slopes. The old bot session handed over (BOT_HANDOVER.md), and the AI agent owns the bots now."
+  },
+  {
+   "when": "08 Dec",
+   "text": "Disk cleanup: C: from 55 to about 349 GB free, F: from about 9 to 259 GB free."
+  },
+  {
+   "when": "08 Dec",
+   "text": "Capture mode in: the first real in-game pictures of Harbour Yard, Opaline, Hollow Sun and Lantern Reef."
+  },
+  {
+   "when": "08 Dec",
+   "text": "Map agents spent about 75% of their time waiting on builds; the queue and the layout move are the fix."
+  }
+ ]
+}

@@ -7,9 +7,9 @@ use crate::settings::{LightingStyle, Settings, TextureStyle};
 use bevy::ecs::system::RunSystemOnce;
 use vetf_sim::maps::showhome_v3::{MAP_ID, OPTIMIZED_MAP_ID};
 
-/// The deployed `map_perf.ron` parses and matches the built-in copy; only the optimized core merges, and every other
-/// map (Showhome v3 itself first) is drawn as before with only the settled scans (DESIGN_DELTAS 95: on everywhere).
-/// Landfall Valley and Old Haven have a merge prepared but switched off.
+/// The deployed `map_perf.ron` parses and matches the built-in copy; the optimized core merges, and Showhome v3 itself
+/// and every unlisted map are drawn as before with only the settled scans (DESIGN_DELTAS 95: on everywhere).
+/// Landfall Valley and Old Haven merge too (DESIGN_DELTAS 99: switched on; `enabled: false` puts one back).
 #[test]
 fn the_profile_parses_and_only_the_optimized_core_merges() {
     let text = std::fs::read_to_string(crate::config::assets_root().join("data/map_perf.ron")).unwrap();
@@ -26,15 +26,20 @@ fn the_profile_parses_and_only_the_optimized_core_merges() {
     }
     assert!(DEFAULT.settled_scans && DEFAULT.merge.is_none() && !DEFAULT.drop_kit_lights && !DEFAULT.gpu_culling);
     assert!(file.maps.values().all(|p| !p.gpu_culling), "GPU-only culling waits for a measurement in the renderer");
-    // Prepared, switched off: no merge, nothing else changed; VETF_MAP_MERGE=on runs them (and off stops every one).
+    // The big maps: merged, nothing else changed (their kit lights stay); a merge with `enabled: false` is prepared and
+    // not run; VETF_MAP_MERGE=on runs every prepared one (and off stops every one).
     for map in ["extraction", "wervik_town"] {
         let p = file.for_map(map);
-        let m = p.merge.unwrap_or_else(|| panic!("{map} has a merge prepared"));
-        assert!(!m.enabled && p.merges().is_none(), "{map}: switched off");
+        let m = p.merge.unwrap_or_else(|| panic!("{map} has a merge"));
+        assert!(m.enabled && p.merges().is_some(), "{map}: switched on");
         assert!(m.cell_m >= 8.0 && m.settle_frames >= 10 && m.timeout_s > 10.0, "{map}: {m:?}");
         assert!(p.settled_scans && !p.drop_kit_lights, "{map}");
     }
     let mut forced = file.clone();
+    for map in ["extraction", "wervik_town"] {
+        forced.maps.get_mut(map).unwrap().merge.as_mut().unwrap().enabled = false;
+        assert!(forced.for_map(map).merges().is_none(), "{map}: prepared, not run");
+    }
     forced.force_merges(Some(" ON "));
     assert!(forced.for_map("extraction").merges().is_some() && forced.for_map("wervik_town").merges().is_some());
     forced.force_merges(Some("off"));
@@ -61,13 +66,13 @@ fn the_profile_parses_and_only_the_optimized_core_merges() {
     assert!(!off.for_map("x").settled_scans, "a profile can still turn the scans off");
 }
 
-/// HOST GAME offers the optimized core right after Showhome v3, with its thumbnail and modes; its lighting (both
-/// LIGHTING STYLEs), interiors, sun shadow reach and minimap are the core's.
+/// The optimized core is retired from the menus (DIRECTION_LOG 56) but still registered and hostable by id, with the
+/// core's thumbnail and modes; its lighting (both LIGHTING STYLEs), interiors, sun shadow reach and minimap are the
+/// core's.
 #[test]
-fn the_optimized_core_sits_next_to_the_core_and_shares_its_look_data() {
+fn the_optimized_core_shares_the_cores_look_data() {
     let reg = crate::hub::maps::MapRegistry::load();
-    let at = |id: &str| reg.maps.iter().position(|m| m.id == id).unwrap();
-    assert_eq!(at(OPTIMIZED_MAP_ID), at(MAP_ID) + 1, "next to it");
+    assert!(reg.map(OPTIMIZED_MAP_ID).is_some_and(|m| m.retired) && !reg.has_card(OPTIMIZED_MAP_ID));
     let (core, opt) = (reg.map(MAP_ID).unwrap(), reg.map(OPTIMIZED_MAP_ID).unwrap());
     assert_eq!(
         (&opt.thumbnail, &opt.modes, opt.max_players, &opt.body),

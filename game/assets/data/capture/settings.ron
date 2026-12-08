@@ -1,0 +1,32 @@
+// Capture mode (`val_etf --capture`, design/systems/CAPTURE_MODE.md): how pictures are taken, and the live-reload
+// watcher's timing. A map's standard shots are in data/capture/<map>.ron.
+(
+    // the picture's size (pixels) when a job does not give one
+    size: (1600, 900),
+    // horizontal field of view (degrees) of a shot that does not give one
+    fov: 80,
+    // the bird's-eye view's defaults: its field of view, compass bearing it looks along (0 north, 90 east), how far
+    // it looks down (degrees), how much room it leaves round the map (also an `ortho: 0` view's), and its fog unless
+    // the shot or job gives one: Off, or Scale(m) (the fog's distances times m). From a big map's height the map's own
+    // fog swallows everything, so a bird view has none by default.
+    bird: (fov: 50, yaw_deg: 20, pitch_deg: 50, margin: 1.05, fog: Off),
+    // where pictures go when a job does not say (relative to the repository root)
+    out: "art/mocks/capture/{map}",
+    // after the level is in: at least this long before the first shot (s)
+    min_load_s: 2.0,
+    // after the camera moves: at least this many frames and this long (TAA history, shadow cascades, LOD fades)
+    settle_frames: 12,
+    settle_s: 0.75,
+    // then this many frames in a row with no asset loading, no pipeline compiling and the entity count steady
+    quiet_frames: 20,
+    // steady: the entity count moved by at most this share from one frame to the next
+    entity_tolerance: 0.002,
+    // give up (s): a level that never finishes loading, a shot that never gets steady, a picture that never comes back
+    load_timeout_s: 180,
+    shot_timeout_s: 90,
+    save_timeout_s: 20,
+    // --capture-serve: how often the folder is looked at (s), and how long without a job before it closes (s; 0 never)
+    serve: (poll_s: 0.25, idle_exit_s: 1800),
+    // the `dev-reload` data watcher: how often it scans data/ (s), and how long a file must hold still to count (s)
+    reload: (poll_s: 0.4, debounce_s: 0.3),
+)

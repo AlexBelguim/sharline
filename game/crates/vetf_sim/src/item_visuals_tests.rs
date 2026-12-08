@@ -48,7 +48,7 @@ fn rounds_variants(data: &GameData) -> Vec<(WeaponClass, AmmoKind, u8)> {
     let mut out = Vec::new();
     for class in data.ammo.classes.keys() {
         for (kind, spec) in &data.ammo.types {
-            if !spec.only.is_empty() && !spec.only.contains(class) {
+            if !spec.loads(*class) {
                 continue;
             }
             for tier in 1..=spec.tiers.len() as u8 {

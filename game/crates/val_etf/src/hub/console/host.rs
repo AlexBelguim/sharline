@@ -756,8 +756,14 @@ mod tests {
         for gone in ["wervik", "wervik_test", "showhome_full"] {
             assert!(registry.map(gone).is_none(), "{gone} has no card");
         }
-        for kept in ["extraction", "showhome", "showhome_v3", "showhome_v3_opt", "wervik_town", "fjord_range"] {
-            assert!(registry.map(kept).is_some(), "{kept} keeps its card");
+        for kept in ["extraction", "showhome_v3", "harbour_yard", "fjord_range"] {
+            assert!(registry.maps.iter().any(|m| m.id == kept), "{kept} keeps its card");
+        }
+        // OLD HAVEN, MODEL ROW and the Showhome v3 copy are retired (DIRECTION_LOG 56): no card, but their ids
+        // still resolve and load
+        for retired in ["wervik_town", "showhome", "showhome_v3_opt"] {
+            assert!(registry.maps.iter().all(|m| m.id != retired), "{retired} has no card");
+            assert!(registry.map(retired).is_some_and(|m| m.retired), "{retired} still resolves");
         }
         let name = |id: &str| registry.map(id).unwrap().name.clone();
         assert_eq!(name("extraction"), "Landfall Valley");

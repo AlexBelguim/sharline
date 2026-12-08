@@ -99,6 +99,7 @@ pub fn yaw_of(item: &EditableItem) -> Option<f64> {
         EditableItem::Spawn(p) => Some(p.yaw_deg),
         EditableItem::Extract(p) => Some(p.yaw_deg),
         EditableItem::Decal(p) => Some(p.yaw_deg),
+        EditableItem::Blockout(p) => Some(p.yaw_deg),
         _ => None,
     }
 }
@@ -134,7 +135,11 @@ pub fn drag_commands(
         if turn_deg != 0.0
             && let Some(yaw) = yaw_of(item)
         {
-            let tilt = if let EditableItem::Prop(p) = item { p.tilt_deg } else { None };
+            let tilt = match item {
+                EditableItem::Prop(p) => p.tilt_deg,
+                EditableItem::Blockout(p) => p.tilt_deg,
+                _ => None,
+            };
             out.push(EditCommand::Rotate {
                 id: id.clone(),
                 yaw_deg: (yaw + turn_deg).rem_euclid(360.0),
@@ -146,8 +151,12 @@ pub fn drag_commands(
         {
             out.push(EditCommand::Scale { id: id.clone(), scale: (p.scale * scale_mult).clamp(min_scale, max_scale) });
         }
-        if let (Some((axis, by)), EditableItem::Foliage(f)) = (resize, item) {
-            let mut dims = f.dimensions_m;
+        let sized = match item {
+            EditableItem::Foliage(f) => Some(f.dimensions_m),
+            EditableItem::Blockout(b) => Some(b.dimensions_m),
+            _ => None,
+        };
+        if let (Some((axis, by)), Some(mut dims)) = (resize, sized) {
             dims[axis] = (dims[axis] + by).max(0.1);
             out.push(EditCommand::Resize { id, dimensions_m: dims });
         }
@@ -187,6 +196,7 @@ pub fn moved_copy(item: &EditableItem, id: &str, to: [f64; 3]) -> EditableItem {
         EditableItem::Extract(p) => (p.id, p.position, p.locked) = (id.into(), to, false),
         EditableItem::Loot(p) => (p.id, p.position, p.locked) = (id.into(), to, false),
         EditableItem::Decal(p) => (p.id, p.position, p.locked) = (id.into(), to, false),
+        EditableItem::Blockout(p) => (p.id, p.position, p.locked) = (id.into(), to, false),
         EditableItem::Clip(p) => {
             (p.id, p.locked) = (id.into(), false);
             for (k, dk) in d.iter().enumerate() {
@@ -231,7 +241,8 @@ pub fn gizmo_system(
     let len = handle_len(cam_t.translation(), pivot);
     let yaw = items.first().and_then(yaw_of).unwrap_or(0.0);
     let local = s.gizmo_local;
-    let foliage = items.iter().all(|i| matches!(i, EditableItem::Foliage(_)));
+    // hedges and blockout pieces have a handle per axis (their width, depth and height)
+    let foliage = items.iter().all(|i| matches!(i, EditableItem::Foliage(_) | EditableItem::Blockout(_)));
     let to_screen = |p: Vec3| cam.world_to_viewport(cam_t, p).ok();
     // Draw.
     match s.gizmo {

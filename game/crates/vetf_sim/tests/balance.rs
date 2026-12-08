@@ -688,3 +688,110 @@ fn the_bison_is_lethal_close_and_poor_past_15_m() {
     assert!(slug25 > 3.0 * at(25.0).1, "25 m: slug {slug25}, pellets {}", at(25.0).1);
     assert_eq!(bison_shot(&d, &slug, 1.0, 5.0).0, 0.0, "a slug alone does not kill a bare torso");
 }
+
+// New guns (design/systems/NEW_GUNS.md): the LF-3 Lanternfish energy beam and the WR-8 Walrus heavy pump.
+const LANTERN: &str = "lf3_lanternfish";
+const WALRUS: &str = "wr8_walrus";
+
+/// A halo with only a torso arc of tier `t` (0: bare): torso shield 40 / 60 / 80 / 100.
+fn torso_tier(d: &GameData, t: u8) -> ArmorStats {
+    let tiers = ZoneTable { head: 0, torso: t, arms: 0, legs: 0 };
+    d.armor.resolve_halo(&vetf_sim::gear::HaloChoice::of_tiers(tiers, &d.armor))
+}
+
+/// The beam's TTK is flat across the halo tiers (NEW_GUNS.md "TTK per halo tier"): 7 pulses (0.30 s) on a bare torso,
+/// 8 (0.35 s) through T1 to T4 up to 40 m, because a halo arc drinks x2.6-x3.2 of every pulse. So it is the best primary
+/// into T3 and T4 (faster than the Mako, up close and at 60 m) and the worst into a bare frame, and it has no head
+/// bonus.
+#[test]
+fn the_lanternfish_is_flat_across_the_halo_tiers() {
+    let d = GameData::embedded();
+    let beam = |t: u8, r: f32| ttk(&d, LANTERN, &torso_tier(&d, t), ALL_TORSO, r, true);
+    let mako = |t: u8, r: f32| ttk(&d, MAKO, &torso_tier(&d, t), ALL_TORSO, r, true);
+    let want = [(7, 0.30), (8, 0.35), (8, 0.35), (8, 0.35), (8, 0.35)];
+    for (t, (n, s)) in want.into_iter().enumerate() {
+        let got = beam(t as u8, 15.0);
+        assert!(got.0 == n && (got.1 - s).abs() < 1e-4, "T{t}: {got:?}, want {n} in {s} s");
+    }
+    // A T4 arc costs the beam two pulses (19 x 3.2 = 60.8 a pulse into a 100 arc).
+    assert_eq!(beam(4, 15.0).0 - beam(0, 15.0).0, 1, "{:?}", beam(4, 15.0));
+    for t in [3, 4] {
+        assert!(beam(t, 15.0).1 < mako(t, 15.0).1, "T{t} close: beam {:?} vs Mako {:?}", beam(t, 15.0), mako(t, 15.0));
+        assert!(beam(t, 60.0).1 <= mako(t, 60.0).1, "T{t} 60 m: beam {:?} vs Mako {:?}", beam(t, 60.0), mako(t, 60.0));
+    }
+    // At 60 m it ties the Mako into T3 (0.40 s) and beats it into T4 (0.40 s against 0.50 s).
+    assert!(beam(4, 60.0).1 < mako(4, 60.0).1);
+    assert!(beam(0, 15.0).1 > mako(0, 15.0).1, "bare: the Mako wins");
+    for gun in ["hx9_hornet", "dm4_heron"] {
+        let other = ttk(&d, gun, &torso_tier(&d, 0), ALL_TORSO, 15.0, true);
+        assert!(beam(0, 15.0).1 > other.1, "bare: the {gun} wins ({other:?})");
+    }
+    // Flat: within one pulse from T1 to T4 at every range it is meant for.
+    for r in [15.0, 60.0, 100.0] {
+        assert!(beam(4, r).0 - beam(1, r).0 <= 1, "{r} m: T1 {:?}, T4 {:?}", beam(1, r), beam(4, r));
+    }
+    // No head bonus: a head pulse is a torso pulse.
+    let w = d.weapon(LANTERN).unwrap();
+    assert_eq!((w.zone_mult.head, w.zone_mult.torso), (1.0, 1.0));
+    // Standard cells only: AP and Shrapnel do not load into a cell.
+    assert!(d.ammo.resolve(WeaponClass::Energy, AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 1 }).is_none());
+    assert!(d.ammo.resolve(WeaponClass::Energy, AmmoChoice::STANDARD).is_some());
+}
+
+/// One aimed shot of a pellet gun at the middle of a standing target's torso `range` m away, over 256 shots (each its
+/// own pellet pattern), into `armor`: the share that kill and the mean damage to HP (as `bison_shot`, any gun).
+fn pattern_shot(d: &GameData, weapon: &str, armor: &ArmorStats, range: f32) -> (f32, f32) {
+    let w = d.weapon(weapon).unwrap();
+    let ammo = std(d, w.cls);
+    let p = w.pellets.unwrap();
+    let torso = d.hitboxes.boxes.iter().find(|b| b.zone == Zone::Torso).unwrap();
+    let eye = Vec3::Y * d.movement.eye_height.stand;
+    let target = Pose::new(Vec3::new(0.0, 0.0, -range), 0.0, Stance::Stand);
+    let aim = (target.pos + Vec3::new(torso.center.0, torso.center.1, torso.center.2) - eye).normalize();
+    let spec = HaloSpec::from_armor(armor);
+    let (mut kills, mut dealt) = (0, 0.0);
+    const N: u32 = 256;
+    for seq in 0..N {
+        let dirs = vetf_sim::weapon::pellet_dirs(aim, p.cone_deg, p.count, shot_seed(5, seq));
+        let landed: Vec<PelletLanded> = dirs
+            .iter()
+            .filter_map(|dir| hitbox::raycast(d, &target, eye, *dir, 200.0))
+            .map(|(zone, range_m)| PelletLanded::open(zone, range_m, NEVER))
+            .collect();
+        let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
+        let r = resolve_pellets(w, &ammo, &landed, &d.weapons.spill_to_torso, &spec, &mut halo, &mut hp);
+        kills += r.killed as u32;
+        dealt += r.to_hp;
+    }
+    (kills as f32 / N as f32, dealt / N as f32)
+}
+
+/// The Walrus hits harder and carries further than the Bison (NEW_GUNS.md "TTK per halo tier"): every pellet on a
+/// torso point blank is 224, through a full T4 torso (100 + 120) where the Bison's 200 stops at T3; at 15 m its
+/// pellets still make 189, one shot through T2. Its tight cone keeps them on a body where the Bison's spread: aimed at a
+/// bare torso it kills (almost) every time to 10 m and still deals more than twice the Bison's damage at 15 m.
+#[test]
+fn the_walrus_hits_harder_and_carries_further_than_the_bison() {
+    let d = GameData::embedded();
+    let all_pellets = |gun: &str, t: u8, range: f32| {
+        let w = d.weapon(gun).unwrap();
+        let spec = HaloSpec::from_armor(&torso_tier(&d, t));
+        let landed = vec![PelletLanded::open(Zone::Torso, range, NEVER); w.pellets.unwrap().count as usize];
+        let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
+        resolve_pellets(w, &std(&d, w.cls), &landed, &d.weapons.spill_to_torso, &spec, &mut halo, &mut hp).killed
+    };
+    assert!(all_pellets(WALRUS, 4, 3.0), "the Walrus kills through T4 point blank");
+    assert!(all_pellets(BISON, 3, 3.0) && !all_pellets(BISON, 4, 3.0), "the Bison stops at T3");
+    assert!(all_pellets(WALRUS, 2, 15.0) && !all_pellets(WALRUS, 3, 15.0), "15 m: one shot through T2, not T3");
+    assert!(!all_pellets(BISON, 0, 15.0), "15 m: the Bison needs two");
+    let bare = torso_tier(&d, 0);
+    for r in [4.0, 8.0, 10.0] {
+        let k = pattern_shot(&d, WALRUS, &bare, r).0;
+        assert!(k >= 0.9, "{r} m: the Walrus kills {k}");
+    }
+    let (walrus15, bison15) = (pattern_shot(&d, WALRUS, &bare, 15.0).1, pattern_shot(&d, BISON, &bare, 15.0).1);
+    assert!(walrus15 > 2.0 * bison15, "15 m: Walrus {walrus15} vs Bison {bison15}");
+    // Slower: a 1.6 s pump against the Bison's 1.2 s, one shell fewer.
+    let (w, b) = (d.weapon(WALRUS).unwrap(), d.weapon(BISON).unwrap());
+    assert!(w.bolt_cycle_s.unwrap() > b.bolt_cycle_s.unwrap() && w.pellets.unwrap().cone_deg < b.pellets.unwrap().cone_deg);
+}

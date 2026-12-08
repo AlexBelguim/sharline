@@ -1,0 +1,878 @@
+{
+  "map": "hollow_sun",
+  "source": "C:/Users/alexw/AppData/Local/Temp/claude/s/037412368932/scratchpad/maps/hollow_sun/cap/pois.ron",
+  "started_at": 1796725821,
+  "finished_at": 1796725849,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:\\git\\val etf\\art/mocks/maps/hollow_sun/capture/fill",
+  "shots": [
+    {
+      "name": "staff_village",
+      "file": "staff_village.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        1000.0,
+        643.0,
+        93.6
+      ],
+      "look_at": [
+        1012.0,
+        690.0,
+        94.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 94,
+      "secs": 0.7905547
+    },
+    {
+      "name": "village_house_inside",
+      "file": "village_house_inside.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        989.5,
+        653.0,
+        93.8
+      ],
+      "look_at": [
+        980.5,
+        657.5,
+        93.2
+      ],
+      "fov": 85.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.7849186
+    },
+    {
+      "name": "comms_array",
+      "file": "comms_array.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        850.0,
+        778.0,
+        93.6
+      ],
+      "look_at": [
+        885.0,
+        800.0,
+        96.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7919742
+    },
+    {
+      "name": "comms_hut_inside",
+      "file": "comms_hut_inside.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        895.0,
+        808.5,
+        93.8
+      ],
+      "look_at": [
+        905.5,
+        810.5,
+        93.4
+      ],
+      "fov": 85.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7912779
+    },
+    {
+      "name": "ranger_post",
+      "file": "ranger_post.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        1070.0,
+        372.0,
+        83.6
+      ],
+      "look_at": [
+        1090.0,
+        390.0,
+        84.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7917974
+    },
+    {
+      "name": "tram_tower",
+      "file": "tram_tower.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        912.0,
+        314.0,
+        83.6
+      ],
+      "look_at": [
+        930.0,
+        330.0,
+        90.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.791512
+    },
+    {
+      "name": "hoodoo_garden",
+      "file": "hoodoo_garden.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        995.0,
+        205.0,
+        83.6
+      ],
+      "look_at": [
+        1050.0,
+        160.0,
+        86.41
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7902842
+    },
+    {
+      "name": "quarry",
+      "file": "quarry.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        676.0,
+        72.0,
+        75.6
+      ],
+      "look_at": [
+        706.0,
+        106.0,
+        77.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7905955
+    },
+    {
+      "name": "windmill_ranch",
+      "file": "windmill_ranch.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        206.0,
+        180.0,
+        79.6
+      ],
+      "look_at": [
+        240.0,
+        145.0,
+        81.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7906985
+    },
+    {
+      "name": "ranch_barn_inside",
+      "file": "ranch_barn_inside.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        241.5,
+        136.0,
+        79.8
+      ],
+      "look_at": [
+        249.0,
+        146.0,
+        80.7
+      ],
+      "fov": 85.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7911833
+    },
+    {
+      "name": "boathouse",
+      "file": "boathouse.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        420.0,
+        880.0,
+        57.6
+      ],
+      "look_at": [
+        400.0,
+        905.0,
+        58.51
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7919467
+    },
+    {
+      "name": "mirror_field",
+      "file": "mirror_field.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        140.0,
+        490.0,
+        87.6
+      ],
+      "look_at": [
+        200.0,
+        525.0,
+        87.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7915027
+    },
+    {
+      "name": "uplink",
+      "file": "uplink.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        318.0,
+        660.0,
+        87.6
+      ],
+      "look_at": [
+        282.0,
+        700.0,
+        94.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7918719
+    },
+    {
+      "name": "swallow_row",
+      "file": "swallow_row.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        497.0,
+        662.0,
+        43.6
+      ],
+      "look_at": [
+        540.0,
+        600.0,
+        43.5
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7916053
+    },
+    {
+      "name": "row_home_inside",
+      "file": "row_home_inside.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        503.6,
+        640.8,
+        43.6
+      ],
+      "look_at": [
+        498.0,
+        643.5,
+        43.0
+      ],
+      "fov": 85.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7912036
+    },
+    {
+      "name": "overlook_inside",
+      "file": "overlook_inside.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        454.0,
+        714.0,
+        61.6
+      ],
+      "look_at": [
+        440.0,
+        724.5,
+        61.0
+      ],
+      "fov": 85.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.7859828
+    },
+    {
+      "name": "dam_crest_eye",
+      "file": "dam_crest_eye.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        470.0,
+        728.0,
+        61.6
+      ],
+      "look_at": [
+        600.0,
+        742.0,
+        61.6
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7921726
+    },
+    {
+      "name": "shelf_eye",
+      "file": "shelf_eye.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        800.0,
+        520.0,
+        41.6
+      ],
+      "look_at": [
+        845.0,
+        445.0,
+        41.5
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7907546
+    },
+    {
+      "name": "haul_camp",
+      "file": "haul_camp.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        830.0,
+        470.0,
+        41.6
+      ],
+      "look_at": [
+        852.0,
+        440.0,
+        41.5
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.783876
+    },
+    {
+      "name": "terminal",
+      "file": "terminal.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        818.0,
+        360.0,
+        41.6
+      ],
+      "look_at": [
+        840.0,
+        342.0,
+        41.5
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7918001
+    },
+    {
+      "name": "strand_ford",
+      "file": "strand_ford.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        585.0,
+        640.0,
+        -0.21
+      ],
+      "look_at": [
+        640.0,
+        600.0,
+        -0.48
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7920786
+    },
+    {
+      "name": "bone_bar",
+      "file": "bone_bar.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        620.0,
+        330.0,
+        15.52
+      ],
+      "look_at": [
+        660.0,
+        290.0,
+        1.28
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7911613
+    },
+    {
+      "name": "floor_east_bank",
+      "file": "floor_east_bank.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        780.0,
+        300.0,
+        2.3
+      ],
+      "look_at": [
+        760.0,
+        380.0,
+        -0.6
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7920382
+    },
+    {
+      "name": "signal_mesa_path",
+      "file": "signal_mesa_path.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        1150.0,
+        760.0,
+        93.6
+      ],
+      "look_at": [
+        1040.0,
+        690.0,
+        93.5
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7910774
+    },
+    {
+      "name": "pump_station",
+      "file": "pump_station.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        300.0,
+        420.0,
+        87.6
+      ],
+      "look_at": [
+        332.0,
+        446.0,
+        88.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.7840328
+    },
+    {
+      "name": "pump_hall_inside",
+      "file": "pump_hall_inside.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        336.0,
+        441.0,
+        87.8
+      ],
+      "look_at": [
+        325.0,
+        446.0,
+        87.2
+      ],
+      "fov": 85.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7911141
+    },
+    {
+      "name": "pipeline",
+      "file": "pipeline.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        322.0,
+        598.0,
+        87.6
+      ],
+      "look_at": [
+        352.0,
+        650.0,
+        87.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.7835575
+    },
+    {
+      "name": "pylons_west",
+      "file": "pylons_west.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        360.0,
+        470.0,
+        87.6
+      ],
+      "look_at": [
+        410.0,
+        600.0,
+        98.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7916875
+    },
+    {
+      "name": "substation",
+      "file": "substation.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        1048.0,
+        902.0,
+        93.6
+      ],
+      "look_at": [
+        1080.0,
+        928.0,
+        94.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7919845
+    },
+    {
+      "name": "stalled_convoy",
+      "file": "stalled_convoy.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        1018.0,
+        572.0,
+        90.44
+      ],
+      "look_at": [
+        1080.0,
+        600.0,
+        92.29
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7915001
+    },
+    {
+      "name": "plane_wreck",
+      "file": "plane_wreck.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        98.0,
+        838.0,
+        87.6
+      ],
+      "look_at": [
+        120.0,
+        860.0,
+        87.5
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.7844507
+    },
+    {
+      "name": "outcrop_west",
+      "file": "outcrop_west.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        66.0,
+        398.0,
+        85.16
+      ],
+      "look_at": [
+        90.0,
+        420.0,
+        88.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.7844423
+    },
+    {
+      "name": "corkscrew_bowl",
+      "file": "corkscrew_bowl.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        1108.0,
+        470.0,
+        79.82
+      ],
+      "look_at": [
+        1140.0,
+        500.0,
+        80.9
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7915648
+    }
+  ],
+  "errors": []
+}

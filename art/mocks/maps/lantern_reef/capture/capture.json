@@ -1,0 +1,892 @@
+{
+  "map": "lantern_reef",
+  "source": "--capture-map lantern_reef",
+  "started_at": 1796720618,
+  "finished_at": 1796720646,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:\\git\\val etf\\art/mocks/maps/lantern_reef/capture",
+  "shots": [
+    {
+      "name": "plan",
+      "file": "plan.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the whole map from straight above, north up, no perspective or fog, the sea's surface hidden",
+      "tick": 0,
+      "states": {
+        "sea": "off"
+      },
+      "eye": [
+        300.0,
+        240.0,
+        66.4
+      ],
+      "look_at": [
+        300.0,
+        240.0,
+        -16.0
+      ],
+      "fov": 80.0,
+      "ortho_m": 895.99994,
+      "fog": "off",
+      "frames": 94,
+      "secs": 0.7909812
+    },
+    {
+      "name": "plan_city",
+      "file": "plan_city.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the city from straight above",
+      "tick": 0,
+      "states": {
+        "sea": "off"
+      },
+      "eye": [
+        330.0,
+        250.0,
+        66.4
+      ],
+      "look_at": [
+        330.0,
+        250.0,
+        -16.0
+      ],
+      "fov": 80.0,
+      "ortho_m": 260.0,
+      "fog": "off",
+      "frames": 92,
+      "secs": 0.7905253
+    },
+    {
+      "name": "bird",
+      "file": "bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the whole reef from above, the sea's surface hidden (the glass is see-through)",
+      "tick": 0,
+      "states": {
+        "sea": "off"
+      },
+      "eye": [
+        34.858154,
+        -458.24902,
+        1076.2012
+      ],
+      "look_at": [
+        289.0,
+        240.0,
+        15.0
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 92,
+      "secs": 0.7905241
+    },
+    {
+      "name": "bird_city",
+      "file": "bird_city.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the city from above: the Commons' lantern, the spokes, the nodes, the Wet Dock and the Archive",
+      "tick": 0,
+      "states": {
+        "sea": "off"
+      },
+      "eye": [
+        42.400482,
+        -235.81644,
+        568.19904
+      ],
+      "look_at": [
+        320.0,
+        245.0,
+        13.0
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 92,
+      "secs": 0.7903104
+    },
+    {
+      "name": "south_sand",
+      "file": "south_sand.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "team B's view out of the south insertion zone: the sand, the Wet Dock and the domes behind",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        250.0,
+        30.0,
+        1.7
+      ],
+      "look_at": [
+        300.0,
+        150.0,
+        8.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7917761
+    },
+    {
+      "name": "commons_park",
+      "file": "commons_park.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Commons from the south passage: the pond, a bridge, the island and the Glass Lift",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        300.0,
+        214.0,
+        5.7
+      ],
+      "look_at": [
+        300.0,
+        240.0,
+        9.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7910881
+    },
+    {
+      "name": "promenade",
+      "file": "promenade.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "down from the promenade at z 12 over the arcade's roofs to the pond, under the stepped glass",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        300.0,
+        197.6,
+        14.2
+      ],
+      "look_at": [
+        300.0,
+        240.0,
+        6.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7901631
+    },
+    {
+      "name": "s_spoke",
+      "file": "s_spoke.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the S spoke toward the S node and the Commons",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        300.0,
+        150.0,
+        5.7
+      ],
+      "look_at": [
+        300.0,
+        200.0,
+        5.5
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7900054
+    },
+    {
+      "name": "greenhouse",
+      "file": "greenhouse.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Greenhouse: the carousel racks and the gantry at z 14",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        146.0,
+        288.0,
+        5.7
+      ],
+      "look_at": [
+        172.0,
+        310.0,
+        10.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.789606
+    },
+    {
+      "name": "wet_dock",
+      "file": "wet_dock.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Wet Dock from its workshop corner: the moon pool, the quay, the mezzanine",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        336.0,
+        98.0,
+        5.7
+      ],
+      "look_at": [
+        300.0,
+        84.0,
+        4.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7897319
+    },
+    {
+      "name": "pipe_gallery",
+      "file": "pipe_gallery.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Pipe Gallery, a breach site, quiet: its seal doors at x 346 and 414 open, the weak panels at x 370-377",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        342.0,
+        90.0,
+        5.7
+      ],
+      "look_at": [
+        420.0,
+        90.0,
+        5.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7903508
+    },
+    {
+      "name": "pipe_gallery_breached",
+      "file": "pipe_gallery_breached.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the same, 15 s after the Pipe Road breach's burst: the street filling, the weak panels gone",
+      "tick": 0,
+      "states": {
+        "breach": "pipe_road",
+        "breach_s": "15"
+      },
+      "eye": [
+        342.0,
+        90.0,
+        5.7
+      ],
+      "look_at": [
+        420.0,
+        90.0,
+        5.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7911114
+    },
+    {
+      "name": "pipe_gallery_sealed",
+      "file": "pipe_gallery_sealed.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "40 s after the burst, from inside the sealed street: flooded chest deep, the hole open, the far seal down",
+      "tick": 0,
+      "states": {
+        "breach": "pipe_road",
+        "breach_s": "40"
+      },
+      "eye": [
+        350.0,
+        90.0,
+        5.9
+      ],
+      "look_at": [
+        420.0,
+        90.0,
+        5.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7908755
+    },
+    {
+      "name": "ring",
+      "file": "ring.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Ballast Ring under the sand (floor -4.5), toward the north-east sea gate's passage",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        358.3,
+        261.2,
+        -2.8
+      ],
+      "look_at": [
+        350.8,
+        275.6,
+        -3.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7911238
+    },
+    {
+      "name": "wreck",
+      "file": "wreck.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the wreck Kittiwake on the east sand, its open hold",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        520.0,
+        222.0,
+        4.0
+      ],
+      "look_at": [
+        550.0,
+        252.0,
+        3.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.7829306
+    },
+    {
+      "name": "poi_commons_park",
+      "file": "poi_commons_park.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Commons' park at eye height: trees, kiosks, the terrace walls, the café",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        276.7,
+        216.7,
+        5.7
+      ],
+      "look_at": [
+        269.0,
+        251.3,
+        5.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7906267
+    },
+    {
+      "name": "poi_commons_arcade",
+      "file": "poi_commons_arcade.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "along the Commons' arcade, south-east: the shop fronts under the promenade",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        319.0,
+        207.1,
+        5.7
+      ],
+      "look_at": [
+        337.6,
+        226.3,
+        5.2
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7910072
+    },
+    {
+      "name": "poi_wet_dock",
+      "file": "poi_wet_dock.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Wet Dock's quay at eye height: cargo, the lockers, the workshop counter",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        268.0,
+        98.0,
+        5.7
+      ],
+      "look_at": [
+        300.0,
+        86.0,
+        4.5
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7903651
+    },
+    {
+      "name": "poi_dry_dock",
+      "file": "poi_dry_dock.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Dry Dock from the pump room's door: the Pelican on its cradles, crates, racks",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        184.5,
+        86.0,
+        9.7
+      ],
+      "look_at": [
+        145.0,
+        86.0,
+        4.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7897504
+    },
+    {
+      "name": "poi_greenhouse",
+      "file": "poi_greenhouse.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Greenhouse's west aisle: the bins, the racks and their frames",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        140.0,
+        300.0,
+        5.7
+      ],
+      "look_at": [
+        175.0,
+        300.0,
+        6.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7913508
+    },
+    {
+      "name": "poi_archive",
+      "file": "poi_archive.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Archive's hall down its south strip: the counter, display cases, cabinets, benches, the shelves",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        332.0,
+        396.0,
+        7.7
+      ],
+      "look_at": [
+        268.0,
+        398.0,
+        7.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7905881
+    },
+    {
+      "name": "poi_vault",
+      "file": "poi_vault.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the seed vault down its aisle under the bridge: the seed racks, the cold chests, the safe",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        300.0,
+        404.6,
+        1.7
+      ],
+      "look_at": [
+        300.0,
+        421.0,
+        0.8
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7905137
+    },
+    {
+      "name": "poi_ventworks",
+      "file": "poi_ventworks.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Ventworks: the pumps, the pipes, the membrane racks, the cages",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        423.0,
+        92.0,
+        5.7
+      ],
+      "look_at": [
+        480.0,
+        120.0,
+        6.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7901873
+    },
+    {
+      "name": "poi_pipe_gallery",
+      "file": "poi_pipe_gallery.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Pipe Gallery at eye height: the crates along it, the seal doors",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        348.0,
+        90.0,
+        5.7
+      ],
+      "look_at": [
+        390.0,
+        90.0,
+        6.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7910881
+    },
+    {
+      "name": "poi_bubbles",
+      "file": "poi_bubbles.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the bubble lane from B1 toward B3: the domes' furniture",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        418.0,
+        296.0,
+        5.7
+      ],
+      "look_at": [
+        476.0,
+        296.0,
+        5.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7891573
+    },
+    {
+      "name": "poi_capsule_bay",
+      "file": "poi_capsule_bay.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Capsule Bay from B6's door",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        509.0,
+        330.0,
+        5.7
+      ],
+      "look_at": [
+        543.0,
+        345.0,
+        5.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7899694
+    },
+    {
+      "name": "poi_undercroft",
+      "file": "poi_undercroft.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Ballast Ring under the sand, along its curve: a crate at the outer wall",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        253.93,
+        198.51,
+        -2.7
+      ],
+      "look_at": [
+        266.6,
+        186.6,
+        -3.8
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7906892
+    },
+    {
+      "name": "poi_pump_hall",
+      "file": "poi_pump_hall.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Pump Hall, a boss lair: the safe",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        262.0,
+        278.0,
+        -4.7
+      ],
+      "look_at": [
+        252.0,
+        288.0,
+        -5.5
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7907919
+    },
+    {
+      "name": "poi_wreck",
+      "file": "poi_wreck.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the wreck's hold at eye height: the pods and cases",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        530.0,
+        238.0,
+        2.0
+      ],
+      "look_at": [
+        548.0,
+        250.0,
+        1.5
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.789561
+    },
+    {
+      "name": "poi_north_bell",
+      "file": "poi_north_bell.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Crown's west end and the North Bell (X5)",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        165.0,
+        458.0,
+        9.7
+      ],
+      "look_at": [
+        150.0,
+        462.0,
+        9.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7901668
+    },
+    {
+      "name": "poi_south_sand",
+      "file": "poi_south_sand.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the south sand at eye height: the outer field's cover, the Wet Dock",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        230.0,
+        30.0,
+        1.7
+      ],
+      "look_at": [
+        300.0,
+        70.0,
+        3.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.790379
+    },
+    {
+      "name": "poi_west_sand",
+      "file": "poi_west_sand.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the west kelp sand: rocks for cover",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        100.0,
+        100.0,
+        1.7
+      ],
+      "look_at": [
+        150.0,
+        200.0,
+        2.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7902975
+    },
+    {
+      "name": "poi_n_tube",
+      "file": "poi_n_tube.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the N spoke: crates for cover, the Archive's south door",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        300.0,
+        330.0,
+        5.7
+      ],
+      "look_at": [
+        300.0,
+        375.0,
+        6.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7907648
+    }
+  ],
+  "errors": []
+}

@@ -318,6 +318,21 @@ pub(super) fn attach_widget(
             ChildOf(column),
         ))
         .id();
+    // Ink and cel: an ink frame over the picture's edge (a child, so it hides with the map; no fill, no pick).
+    let g = &kit::theme().geometry;
+    commands.spawn((
+        Node {
+            position_type: PositionType::Absolute,
+            width: percent(100),
+            height: percent(100),
+            border: UiRect::all(px(g.line)),
+            border_radius: BorderRadius::all(px(g.radius_small)),
+            ..default()
+        },
+        BorderColor::all(kit::INK_COLOR),
+        Pickable::IGNORE,
+        ChildOf(widget),
+    ));
     commands.spawn((
         MarkerLayer(ViewKind::Mini),
         Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() },
@@ -679,6 +694,7 @@ pub(super) fn update_views(
             Profile::Range => "GUN RANGE",
             Profile::Extraction => "EXTRACTION",
             Profile::Br => "BATTLE ROYALE",
+            Profile::Frontline => "FRONTLINE",
         };
         for (mut text, title, sub) in &mut ui.titles {
             let want = if title {

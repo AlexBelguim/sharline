@@ -697,8 +697,8 @@ pub struct EmpView {
     pub age_s: f32,
 }
 
-/// An EMP pulse's look is over by then (s).
-pub const EMP_KEEP_S: f32 = 1.5;
+/// An EMP pulse's look is over by then (s): its zaps linger on the ground after the pulse (`throwable_fx.ron` `emp`).
+pub const EMP_KEEP_S: f32 = 3.0;
 
 /// A gas cloud (its cells as the host filled them) and the thrower's team.
 #[derive(Debug, Clone, PartialEq)]

@@ -15,3 +15,6 @@
 game/assets/maps/**/*.png filter=lfs diff=lfs merge=lfs -text
 assets/maps/wervik/**/*.png filter=lfs diff=lfs merge=lfs -text
 assets/maps/wervik/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+# Map captures and mock sheets: hundreds of MB of pictures, kept in LFS like the map textures
+art/mocks/**/*.png filter=lfs diff=lfs merge=lfs -text
+art/mocks/**/*.jpg filter=lfs diff=lfs merge=lfs -text

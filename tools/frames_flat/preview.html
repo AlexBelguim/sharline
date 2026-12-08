@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Frames flat preview</title>
+<style>html,body{margin:0;background:#15161c}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// The player frames before and after their flat palette (DIRECTION_LOG 52), offline: each body's GLB in its bind pose,
+// BEFORE with its baked textures (PBR as the game drew it), AFTER with `<id>_flat.png` on the cel shading of
+// `game/assets/shaders/cel.wgsl` (light snapped to bands, warm sun, cool shade; the glow added after the bands) and the
+// screen-space ink line. Not a game screenshot: a look at colour and how the bands read. Driven by preview.mjs.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const q = new URLSearchParams(location.search);
+const MODELS = (q.get('models') || 'r6,c3,sc2').split(',');
+const NAMES = { rain: 'RAIN (STANDARD)', r6: 'R6 (REARVIEW)', c3: 'C3 (WORKFRAME)', sc2: 'SC2 (SCRAP CLAW)' };
+const CW = 520, CH = 600, HEAD = 46, LEFT = 120;
+const VIEWS = [['FRONT', 0], ['3/4', 35], ['SIDE', 90], ['3/4 BACK', 150], ['BACK', 180], ['CLOSE 3/4', 30, true], ['CLOSE BACK', 205, true]];
+const CEL = { bands: [0.85, 0.07, 1.0, 0.25], warm: [1.06, 1.0, 0.9, 1.25], cool: [0.84, 0.92, 1.16, 1.7], hemi: 0.14 };
+
+const gl = document.createElement('canvas');
+const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: false, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(CW, CH, false);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.15;
+const scene = new THREE.Scene();
+const sky = new THREE.Color().setRGB(0.56, 0.76, 1.0, THREE.SRGBColorSpace);
+scene.background = sky;
+const camera = new THREE.PerspectiveCamera(26, CW / CH, 0.1, 50);
+const az = 200 * Math.PI / 180, el = 50 * Math.PI / 180;
+const toSun = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el) * -1);
+const sun = new THREE.DirectionalLight(new THREE.Color(1.0, 0.9, 0.74), 3.2);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+const sc = sun.shadow.camera; sc.left = sc.bottom = -1.5; sc.right = sc.top = 1.5; sc.near = 0.5; sc.far = 12;
+scene.add(sun, sun.target);
+scene.add(new THREE.HemisphereLight(new THREE.Color(0.72, 0.78, 1.0), new THREE.Color(0.45, 0.42, 0.40), 1.25));
+const floorMat = new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(0.75, 0.73, 0.68, THREE.SRGBColorSpace) });
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1.1, 48), floorMat);
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+function celify(m) {
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uCel = { value: new THREE.Vector4(...CEL.bands) };
+    s.uniforms.uWarm = { value: new THREE.Vector4(...CEL.warm) };
+    s.uniforms.uCool = { value: new THREE.Vector4(...CEL.cool) };
+    s.uniforms.uHemi = { value: CEL.hemi };
+    s.vertexShader = 'varying vec3 vWN;\n' + s.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\n vWN = normalize(mat3(modelMatrix) * objectNormal);');
+    s.fragmentShader = 'uniform vec4 uCel, uWarm, uCool; uniform float uHemi; varying vec3 vWN;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `
+      { vec3 lit = outgoingLight - totalEmissiveRadiance;
+        float al = max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+        float light = max(dot(lit, vec3(0.2126, 0.7152, 0.0722)) / al, 1e-6);
+        float sb = log2(light) / uCel.x; float ib = floor(sb); float fb = sb - ib; float w = max(uCel.y, 1e-3);
+        float qb = ib + smoothstep(0.5 - w, 0.5 + w, fb);
+        qb += uCel.w * clamp(-qb, 0.0, 1.0) * 0.25;
+        float banded = exp2(qb * uCel.x);
+        float under = clamp(-log2(max(banded, 1e-6) / uWarm.w) / uCool.w, 0.0, 1.0);
+        vec3 tint = mix(uWarm.rgb, uCool.rgb, under);
+        float hemi = 1.0 + uHemi * 0.5 * normalize(vWN).y;
+        outgoingLight = lit * mix(1.0, banded / light, uCel.z) * tint * hemi + totalEmissiveRadiance; }
+      #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'cel';
+}
+
+const rt = new THREE.WebGLRenderTarget(CW, CH, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(CW, CH), samples: 0 });
+const post = new THREE.ShaderMaterial({
+  uniforms: { tC: { value: rt.texture }, tD: { value: rt.depthTexture }, px: { value: new THREE.Vector2(1 / CW, 1 / CH) },
+    near: { value: 0.1 }, far: { value: 50 } },
+  vertexShader: 'varying vec2 v; void main(){v=uv; gl_Position=vec4(position.xy,0.0,1.0);}',
+  fragmentShader: `
+  uniform sampler2D tC, tD; uniform vec2 px; uniform float near, far; varying vec2 v;
+  float lin(vec2 u){ float d = texture2D(tD, u).x * 2.0 - 1.0; return 2.0 * near * far / (far + near - d * (far - near)); }
+  vec3 col(vec2 u){ vec3 c = texture2D(tC, u).rgb; return c / (1.0 + c); }
+  void main(){
+    vec3 src = texture2D(tC, v).rgb;
+    float d = lin(v); vec2 s = px * 1.2;
+    float l = lin(v - vec2(s.x, 0.0)), r = lin(v + vec2(s.x, 0.0)), u = lin(v + vec2(0.0, s.y)), b = lin(v - vec2(0.0, s.y));
+    float e = (abs(near / l + near / r - 2.0 * near / d) + abs(near / u + near / b - 2.0 * near / d)) / max(near / d, 1e-6);
+    e = smoothstep(0.012, 0.035, e);
+    vec3 c0 = col(v), cl = col(v - vec2(s.x, 0.0)), cu = col(v + vec2(0.0, s.y));
+    float ce = smoothstep(0.16, 0.32, length(c0 - cl) + length(c0 - cu)) * 0.55;
+    e = max(e, ce) * 0.92;
+    gl_FragColor = vec4(mix(src, vec3(0.010, 0.010, 0.028), e), 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }` });
+post.toneMapped = true;
+const quad = new THREE.Scene(); quad.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
+const qcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+const loader = new GLTFLoader(), tl = new THREE.TextureLoader();
+async function load(id) {
+  const g = await loader.loadAsync(`/game/assets/characters/${id}/${id}.glb`);
+  const flat = await tl.loadAsync(`/game/assets/characters/${id}/${id}_flat.png?${Date.now()}`);
+  flat.flipY = false; flat.colorSpace = THREE.SRGBColorSpace;
+  const meshes = [];
+  g.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    // LOD=1 in the URL shows the far mesh instead (it shares the flat texture)
+    if (/LOD1/.test(o.name) !== (q.get('lod') === '1') && /LOD/.test(o.name)) { o.visible = false; return; }
+    o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
+    const orig = o.material;
+    const f = new THREE.MeshStandardMaterial({ map: flat, roughness: 0.6, metalness: 0.0,
+      emissive: orig.emissive.clone(), emissiveMap: orig.emissiveMap, emissiveIntensity: orig.emissiveIntensity, side: orig.side });
+    celify(f);
+    meshes.push({ o, orig, flat: f });
+  });
+  return { root: g.scene, meshes };
+}
+
+function shoot(m, look, deg, close) {
+  for (const x of m.meshes) x.o.material = look === 'flat' ? x.flat : x.orig;
+  const a = deg * Math.PI / 180, centre = new THREE.Vector3(0, close ? 1.3 : 0.88, 0), dist = close ? 2.0 : 5.0;
+  camera.position.set(Math.sin(a) * dist, close ? 1.55 : 1.2, Math.cos(a) * dist);
+  camera.lookAt(centre); camera.near = close ? 0.8 : 2.5; camera.far = close ? 4 : 9; camera.updateProjectionMatrix();
+  post.uniforms.near.value = camera.near; post.uniforms.far.value = camera.far;
+  sun.target.position.copy(centre); sun.position.copy(centre).addScaledVector(toSun, 5);
+  renderer.setRenderTarget(rt); renderer.setClearColor(sky); renderer.clear(); renderer.render(scene, camera);
+  renderer.setRenderTarget(null); renderer.render(quad, qcam);
+  return gl;
+}
+
+function sheet(title, rows, cols) {
+  const c = document.createElement('canvas');
+  c.width = LEFT + cols.length * CW; c.height = HEAD + rows.length * CH;
+  const x = c.getContext('2d');
+  x.fillStyle = '#1d2027'; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = '#f2f4f8'; x.font = 'bold 22px Segoe UI, Arial'; x.fillText(title, 14, 31);
+  return { c, x };
+}
+
+function label(x, t, px, py) {
+  x.font = 'bold 16px Segoe UI, Arial';
+  x.fillStyle = 'rgba(20, 22, 30, 0.82)'; x.fillRect(px - 6, py - 17, x.measureText(t).width + 12, 24);
+  x.fillStyle = '#f2f4f8'; x.fillText(t, px, py);
+}
+
+async function save(name, canvas) {
+  await fetch(`/save?name=${encodeURIComponent(name)}`, { method: 'POST', body: canvas.toDataURL('image/png') });
+}
+
+const LOD = q.get('lod') === '1' ? '_lod1' : '';
+const models = {};
+for (const id of MODELS) models[id] = await load(id);
+// worn armor (DIRECTION_LOG 51) on the flat frames, when the plates are exported (preview.mjs PLATES_DIR)
+async function plates(id) {
+  const r = await fetch(`/plates/${id}.json`);
+  if (!r.ok) return null;
+  const doc = await r.json();
+  const shell = new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(...doc.shell, THREE.SRGBColorSpace), roughness: 0.55 });
+  celify(shell);
+  const host = models[id].meshes[0].o;
+  return doc.tiers.map((t) => {
+    const g = new THREE.Group();
+    const col = new THREE.Color().setRGB(...t.color, THREE.SRGBColorSpace);
+    const accent = new THREE.MeshStandardMaterial({ color: col.clone().multiplyScalar(0.25), emissive: col, emissiveIntensity: 1.6, roughness: 0.55 });
+    celify(accent);
+    for (const p of t.parts) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p.positions), 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(p.normals), 3));
+      geo.setIndex(p.indices);
+      const m = new THREE.Mesh(geo, p.accent ? accent : shell);
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
+    }
+    g.visible = false;
+    host.parent.add(g);
+    g.position.copy(host.position); g.quaternion.copy(host.quaternion); g.scale.copy(host.scale);
+    return { tier: t.tier, g };
+  });
+}
+const armor = {};
+for (const id of MODELS) armor[id] = await plates(id);
+// one sheet per frame: BEFORE and AFTER, five views each
+for (const id of MODELS) {
+  const m = models[id]; scene.add(m.root);
+  const { c, x } = sheet(`${NAMES[id] || id}: before (baked textures) and after (flat palette, cel bands, ink)`, [0, 1], VIEWS);
+  ['orig', 'flat'].forEach((look, r) => {
+    VIEWS.forEach(([label_, deg, close], k) => {
+      x.drawImage(shoot(m, look, deg, close), LEFT + k * CW, HEAD + r * CH);
+      if (r === 0) label(x, label_, LEFT + k * CW + 10, HEAD + 22);
+    });
+    x.save(); x.translate(70, HEAD + r * CH + CH / 2); x.rotate(-Math.PI / 2);
+    x.fillStyle = '#f2f4f8'; x.font = 'bold 20px Segoe UI, Arial'; x.textAlign = 'center';
+    x.fillText(look === 'orig' ? 'BEFORE' : 'AFTER', 0, 0); x.restore();
+  });
+  scene.remove(m.root);
+  await save(`${id}_turnaround${LOD}.png`, c);
+}
+// the four together, three-quarter front and back
+{
+  const cols = MODELS.map((id) => [NAMES[id] || id, 0]);
+  const { c, x } = sheet('Player frames: before (top) and after (bottom), three-quarter front and back', [0, 1, 2, 3], cols);
+  MODELS.forEach((id, k) => {
+    const m = models[id]; scene.add(m.root);
+    [['orig', 35], ['orig', 210], ['flat', 35], ['flat', 210]].forEach(([look, deg], r) => {
+      x.drawImage(shoot(m, look, deg), LEFT + k * CW, HEAD + r * CH);
+    });
+    label(x, NAMES[id] || id, LEFT + k * CW + 10, HEAD + 22);
+    scene.remove(m.root);
+  });
+  ['BEFORE', 'BEFORE', 'AFTER', 'AFTER'].forEach((t, r) => {
+    x.save(); x.translate(70, HEAD + r * CH + CH / 2); x.rotate(-Math.PI / 2);
+    x.fillStyle = '#f2f4f8'; x.font = 'bold 20px Segoe UI, Arial'; x.textAlign = 'center'; x.fillText(t, 0, 0); x.restore();
+  });
+  await save(`frames_before_after${LOD}.png`, c);
+}
+if (MODELS.some((id) => armor[id])) {
+  const rows = [['TIER II', 1, 35], ['TIER IV', 3, 35], ['TIER IV, BACK', 3, 210]];
+  const { c, x } = sheet('Worn armor on the flat frames (plates from val_etf render/armor, cel and ink): tier II and IV', rows, MODELS);
+  MODELS.forEach((id, k) => {
+    const m = models[id], a = armor[id]; scene.add(m.root);
+    rows.forEach(([, tier, deg], r) => {
+      if (a) a.forEach((t, i) => (t.g.visible = i === tier));
+      x.drawImage(shoot(m, 'flat', deg), LEFT + k * CW, HEAD + r * CH);
+    });
+    if (a) a.forEach((t) => (t.g.visible = false));
+    label(x, NAMES[id] || id, LEFT + k * CW + 10, HEAD + 22);
+    scene.remove(m.root);
+  });
+  rows.forEach(([t], r) => {
+    x.save(); x.translate(70, HEAD + r * CH + CH / 2); x.rotate(-Math.PI / 2);
+    x.fillStyle = '#f2f4f8'; x.font = 'bold 20px Segoe UI, Arial'; x.textAlign = 'center'; x.fillText(t, 0, 0); x.restore();
+  });
+  await save('frames_with_armor.png', c);
+}
+await fetch('/done', { method: 'POST' });
+</script></body></html>

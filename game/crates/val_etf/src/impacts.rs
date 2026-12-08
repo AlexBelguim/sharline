@@ -150,6 +150,23 @@ pub struct DebrisTuning {
     pub spark_streak_s: f32,
     pub spark_width_m: f32,
     pub spark_color: (f32, f32, f32),
+    /// An energy beam's pulse where it lands (the LF-3 Lanternfish, design/systems/NEW_GUNS.md): no hole, a crackle
+    /// of cold sparks like the EMP grenade's.
+    pub beam: BeamSparks,
+}
+
+/// The beam's sparks: `count` per pulse, flung back off the surface or body within `spread` (1: a half sphere),
+/// short and fast, in the beam's colour (linear HDR), with a few `flicker` jumps along their path (the EMP's
+/// jagged arcs).
+#[derive(Debug, Clone, Deserialize)]
+pub struct BeamSparks {
+    pub count: u32,
+    pub spread: f32,
+    pub life_s: (f32, f32),
+    pub speed: (f32, f32),
+    pub width_m: f32,
+    pub color: (f32, f32, f32),
+    pub flicker: f32,
 }
 
 /// `game/assets/data/impacts.ron`.
@@ -820,6 +837,10 @@ fn spawn_marks(
     mut marks: ResMut<Marks>,
     mut debris: ResMut<Debris>,
 ) {
+    // An energy beam's pulses: sparks, no marks (whatever PARTICLES says: they show where the beam lands).
+    for (point, n) in std::mem::take(&mut feedback.beam_sparks) {
+        debris.zap(&data.debris, point, n);
+    }
     if feedback.impacts.is_empty() {
         return;
     }
@@ -1035,6 +1056,38 @@ impl Debris {
                     color: LinearRgba::rgb(0.82, 0.84, 0.86).with_alpha(d.puff_alpha * 0.9),
                     normal: dir,
                     spin: rng.next_f32() * TAU,
+                },
+            );
+        }
+    }
+
+    /// An energy beam's pulse landing at `point` (facing `n`, back along the beam): a crackle of the beam's sparks,
+    /// flung off it and jittering sideways like the EMP grenade's arcs.
+    pub fn zap(&mut self, d: &DebrisTuning, point: Vec3, n: Vec3) {
+        let b = &d.beam;
+        let n = n.normalize_or(Vec3::Y);
+        self.shots += 1;
+        let mut rng = SplitMix::from_parts(&[self.shots, point.x.to_bits() as u64, point.z.to_bits() as u64]);
+        let range = |r: &mut SplitMix, (lo, hi): (f32, f32)| lo + (hi - lo) * r.next_f32();
+        let t0 = n.any_orthonormal_vector();
+        let b0 = n.cross(t0);
+        let color = LinearRgba::rgb(b.color.0, b.color.1, b.color.2);
+        for _ in 0..b.count {
+            let a = rng.next_f32() * TAU;
+            let side = (t0 * a.cos() + b0 * a.sin()) * b.spread * (0.3 + 0.7 * rng.next_f32());
+            let jump = (t0 * (rng.next_f32() - 0.5) + b0 * (rng.next_f32() - 0.5)) * b.flicker;
+            self.push(
+                d.max,
+                Piece {
+                    kind: PieceKind::Spark,
+                    pos: point + n * 0.02 + jump * 0.05,
+                    vel: (n + side).normalize() * range(&mut rng, b.speed) + jump,
+                    age_s: 0.0,
+                    life_s: range(&mut rng, b.life_s),
+                    size: (b.width_m, b.width_m),
+                    color,
+                    normal: n,
+                    spin: 0.0,
                 },
             );
         }

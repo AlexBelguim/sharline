@@ -1,0 +1,35 @@
+{
+  "groups": {
+    "base": 10606,
+    "tube_5": 1996,
+    "tube_7": 2588,
+    "stock_std": 1938,
+    "default_total": 14540,
+    "base_lod1": 4830
+  },
+  "objects": {
+    "WALRUS_Receiver": 592,
+    "WALRUS_Belly": 212,
+    "WALRUS_TriggerGuard": 124,
+    "WALRUS_Grip": 596,
+    "WALRUS_GripCap": 44,
+    "WALRUS_Trigger": 68,
+    "WALRUS_Barrel": 380,
+    "WALRUS_Shroud": 2442,
+    "WALRUS_Collar": 140,
+    "WALRUS_Brake": 1476,
+    "WALRUS_Band": 308,
+    "WALRUS_RailSide_R": 356,
+    "WALRUS_RailSide_L": 356,
+    "WALRUS_RailTop": 1028,
+    "WALRUS_Pump": 760,
+    "WALRUS_PumpBand": 308,
+    "WALRUS_RailPump": 500,
+    "WALRUS_ActionBars": 88,
+    "WALRUS_Bolt": 144,
+    "WALRUS_LoadingGate": 92,
+    "WALRUS_ActionRelease": 44,
+    "WALRUS_TangSafety": 44,
+    "WALRUS_Pins": 504
+  }
+}

@@ -92,7 +92,8 @@ impl HostSettings {
     pub fn new(data: &GameData, cli_port: Option<u16>) -> Self {
         Self {
             lobby_name: String::new(),
-            map: "showhome".into(),
+            // HARBOUR YARD: the default since Model Row retired (DIRECTION_LOG 56)
+            map: "harbour_yard".into(),
             access: JoinAccess::JoinCode,
             max_players: max_players_cap(data),
             mode: vetf_net::MatchMode::Tdm,
@@ -270,7 +271,7 @@ pub enum NetRequest {
 
 fn auto_start(cli: Res<Cli>, mut requests: MessageWriter<NetRequest>) {
     if let Some(map) = &cli.host {
-        let map = if map.is_empty() { "showhome".into() } else { map.clone() };
+        let map = if map.is_empty() { "harbour_yard".into() } else { map.clone() };
         requests.write(NetRequest::Host { map, lobby: !cli.live });
     } else if let Some(address) = &cli.join {
         requests.write(NetRequest::Join { address: address.clone() });

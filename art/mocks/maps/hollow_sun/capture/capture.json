@@ -1,0 +1,566 @@
+{
+  "map": "hollow_sun",
+  "source": "--capture-map hollow_sun",
+  "started_at": 1796725800,
+  "finished_at": 1796725819,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:\\git\\val etf\\art/mocks/maps/hollow_sun/capture",
+  "shots": [
+    {
+      "name": "bird",
+      "file": "bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the gorge north to the dam, from above the Anvil",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        700.0,
+        470.0,
+        210.0
+      ],
+      "look_at": [
+        600.0,
+        660.0,
+        0.0
+      ],
+      "fov": 85.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 94,
+      "secs": 0.7897046
+    },
+    {
+      "name": "top",
+      "file": "top.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the whole map from straight above, north up, no perspective or fog: the gorge, both mesas, their places",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        600.0,
+        500.0,
+        148.0
+      ],
+      "look_at": [
+        600.0,
+        500.0,
+        -8.0
+      ],
+      "fov": 80.0,
+      "ortho_m": 1800.0,
+      "fog": "off",
+      "frames": 92,
+      "secs": 0.7917639
+    },
+    {
+      "name": "bird_west",
+      "file": "bird_west.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the West Mesa from the south-west: the pumping station, the pylons, the Mirror Field, the outcrops",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        120.0,
+        300.0,
+        160.0
+      ],
+      "look_at": [
+        300.0,
+        560.0,
+        80.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 92,
+      "secs": 0.7906024
+    },
+    {
+      "name": "bird_east",
+      "file": "bird_east.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the East and Signal Mesas from the south-east: the convoy, the village, the substation's pylons",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        1180.0,
+        380.0,
+        170.0
+      ],
+      "look_at": [
+        980.0,
+        680.0,
+        90.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 92,
+      "secs": 0.7910799
+    },
+    {
+      "name": "bird_reactor",
+      "file": "bird_reactor.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the dam, the Turbine Hall and the abutment with the Core Hall from the south-east, above",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        700.0,
+        610.0,
+        150.0
+      ],
+      "look_at": [
+        575.0,
+        715.0,
+        25.0
+      ],
+      "fov": 60.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7917809
+    },
+    {
+      "name": "floor_ford",
+      "file": "floor_ford.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the canyon floor at the Ford, north to the dam: the strata on both walls from the floor",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        630.0,
+        626.0,
+        2.6
+      ],
+      "look_at": [
+        552.0,
+        740.0,
+        30.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7918677
+    },
+    {
+      "name": "wall_sentinels",
+      "file": "wall_sentinels.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "a wall from the floor: the east wall and the Shelf above it, past the south Sentinel",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        640.0,
+        560.0,
+        2.5
+      ],
+      "look_at": [
+        760.0,
+        600.0,
+        45.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7911826
+    },
+    {
+      "name": "swallow_row",
+      "file": "swallow_row.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "Swallow Row on the west ledge, south along the gorge",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        548.0,
+        640.0,
+        43.7
+      ],
+      "look_at": [
+        600.0,
+        470.0,
+        40.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7913513
+    },
+    {
+      "name": "shelf",
+      "file": "shelf.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Shelf (east ledge), north to the dam",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        800.0,
+        520.0,
+        41.7
+      ],
+      "look_at": [
+        650.0,
+        700.0,
+        50.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.790726
+    },
+    {
+      "name": "dam_crest",
+      "file": "dam_crest.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "along the dam crest, east, the gantry and the reservoir",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        470.0,
+        726.0,
+        61.7
+      ],
+      "look_at": [
+        640.0,
+        728.0,
+        62.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7907544
+    },
+    {
+      "name": "core_hall",
+      "file": "core_hall.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Core Hall from its floor's south-east corner: the fusion ring and the control gallery behind it",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        752.0,
+        694.0,
+        31.6
+      ],
+      "look_at": [
+        712.0,
+        730.0,
+        36.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.7841722
+    },
+    {
+      "name": "turbine_hall",
+      "file": "turbine_hall.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the Turbine Hall, east",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        510.0,
+        676.0,
+        3.7
+      ],
+      "look_at": [
+        595.0,
+        694.0,
+        4.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.7835581
+    },
+    {
+      "name": "anvil",
+      "file": "anvil.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Anvil from the Neck",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        640.0,
+        505.0,
+        43.7
+      ],
+      "look_at": [
+        690.0,
+        420.0,
+        56.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7904629
+    },
+    {
+      "name": "west_rim",
+      "file": "west_rim.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the gorge from the West Rim, east: every bed from the rim to the river",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        527.0,
+        566.0,
+        87.7
+      ],
+      "look_at": [
+        700.0,
+        520.0,
+        15.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7906864
+    },
+    {
+      "name": "tram",
+      "file": "tram.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Gorge Tram's crossing from Tram West",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        596.0,
+        556.0,
+        45.7
+      ],
+      "look_at": [
+        780.0,
+        556.0,
+        40.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7907662
+    },
+    {
+      "name": "canyon_mouth",
+      "file": "canyon_mouth.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the south: the canyon mouth from the floor by the Bone Bar",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        560.0,
+        245.0,
+        1.1
+      ],
+      "look_at": [
+        440.0,
+        0.0,
+        20.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7908933
+    },
+    {
+      "name": "corkscrew",
+      "file": "corkscrew.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Corkscrew slot from its foot, up the path",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        868.0,
+        491.0,
+        12.9
+      ],
+      "look_at": [
+        900.0,
+        487.5,
+        25.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7912049
+    },
+    {
+      "name": "vent_crest",
+      "file": "vent_crest.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the crest gantry and its two stop-log gates (rack or slot by the vent phase), and the dam face",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        600.0,
+        712.0,
+        74.0
+      ],
+      "look_at": [
+        540.0,
+        742.0,
+        58.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7920592
+    },
+    {
+      "name": "haul_truck",
+      "file": "haul_truck.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "a haul truck at its portal stop on the Shelf (DIRECTION_LOG 58; it stands until the mover lands)",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        660.0,
+        674.0,
+        41.7
+      ],
+      "look_at": [
+        675.2,
+        662.1,
+        41.5
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7909014
+    },
+    {
+      "name": "bird_shelf",
+      "file": "bird_shelf.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Shelf from above, south: the haul road and its three truck stops (portal, Haul Camp, terminal)",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        640.0,
+        600.0,
+        95.0
+      ],
+      "look_at": [
+        800.0,
+        470.0,
+        40.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 92,
+      "secs": 0.7919249
+    },
+    {
+      "name": "purge_console",
+      "file": "purge_console.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the PURGE button on the control gallery's middle console, the Core Hall beyond the glass",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        705.0,
+        723.0,
+        41.7
+      ],
+      "look_at": [
+        711.0,
+        729.5,
+        41.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7918184
+    }
+  ],
+  "errors": []
+}

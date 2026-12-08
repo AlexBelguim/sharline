@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>05 Big map: contract markers</title>
+<link rel="stylesheet" href="../../../ui/ink_cel/src/ink.css">
+<link rel="stylesheet" href="eco.css">
+<style>
+.mapcard{position:absolute;left:28px;top:104px;width:1080px;height:900px;padding:8px}
+.mapcard svg.map{display:block;width:1058px;height:882px;border-radius:3px}
+.inset{position:absolute;left:30px;top:26px;width:300px;padding:0;overflow:hidden}
+.inset .hd{height:30px;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--ink);color:var(--paper);font-family:var(--fd);font-weight:700;font-size:14px;letter-spacing:.12em}
+.side{position:absolute;left:1134px;top:104px;width:758px}
+.side .card{position:relative}
+.ct{display:grid;grid-template-columns:40px 1fr auto;column-gap:12px;align-items:center;padding:7px 12px 8px;border:2px solid var(--ink);border-radius:6px;background:var(--paper-2);margin-bottom:6px}
+.ct .gl{width:36px;height:36px}
+.ct .tt{font-family:var(--fd);font-weight:700;font-size:21px;letter-spacing:.06em;line-height:1}
+.ct .ln{display:grid;grid-template-columns:28px 1fr auto;column-gap:8px;align-items:center;margin-top:7px}
+.ct .ln .s{font-size:14px;color:var(--on-paper)} .ct .ln .c{font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.06em}
+.ct .ln.done .s{text-decoration:line-through;color:var(--on-paper-low)}
+.ct.off{background:transparent;border-style:dashed;opacity:.7}
+.eye{display:flex;gap:6px;align-items:center}
+.eye .btnx{width:34px;height:34px;border:2px solid var(--ink);border-radius:5px;background:var(--paper);display:flex;align-items:center;justify-content:center;box-shadow:2px 2px 0 var(--ink)}
+.eye .btnx.on{background:var(--crane)}
+.mkr{width:26px;height:26px}
+.keyg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 14px}
+.keyg .k{display:grid;grid-template-columns:40px 1fr;column-gap:10px;align-items:center}
+.keyg .k .t{font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.08em;line-height:1.05}
+.keyg .k .m{font-size:12.5px;color:var(--on-paper-mid);line-height:1.25}
+</style></head>
+<body><div class="screen">
+<script src="../../../ui/ink_cel/src/icons.js"></script>
+<script src="icons_eco.js"></script>
+<script src="rimewell.js"></script>
+<div class="bg"></div><div class="scrim"></div>
+
+<div class="top">
+  <div class="tabs">
+    <div class="tab">INVENTORY</div>
+    <div class="tab">CONTRACTS</div>
+    <div class="tab on"><svg class="i" style="color:var(--ink)"><use href="#g-map"/></svg>MAP</div>
+  </div>
+  <div class="right">
+    <div class="chip ink" style="border-color:var(--ink-4)">IN RAID · RIMEWELL</div>
+    <div class="chip y"><svg class="i" style="width:16px;height:16px;color:var(--paper)"><use href="#g-clock"/></svg>18:05</div>
+    <div class="btn s ink" style="margin-left:12px">CLOSE <span class="key">M</span></div>
+  </div>
+</div>
+
+<div class="card mapcard">
+  <svg class="map" id="map" viewBox="0 0 960 800"></svg>
+  <!-- EXACT setting, close up: the FIND candidates get pips within 35 m -->
+  <div class="slab inset">
+    <div class="hd"><svg class="i" style="width:16px;height:16px;color:var(--crane)"><use href="#g-eye"/></svg>UP CLOSE · PIPS WITHIN 35 M</div>
+    <svg id="inset" viewBox="490 196 150 100" style="display:block;width:294px;height:196px"></svg>
+  </div>
+</div>
+
+<div class="side">
+  <div class="card" style="padding:30px 18px 14px">
+    <div class="tabhead">CONTRACTS ON THIS MAP</div>
+    <div class="sub" style="margin-top:2px"><div class="h3">PINNED · IN THE TRACKER</div><div class="micro">2 of 2</div></div>
+
+    <div class="ct">
+      <svg class="gl" viewBox="0 0 24 24" style="color:var(--slate)"><use href="#t-tang"/></svg>
+      <div><div class="tt">COLD HANDS <span class="lbl" style="margin-left:6px">TANG</span></div>
+        <div class="ln"><span id="k-zone1"></span><span class="s">Destroy 3 HOUNDs on the shelf</span><span class="c">2 / 3</span></div>
+        <div class="ln"><span id="k-ext1"></span><span class="s">Extract with a SENSOR HEAD · any extract</span><span class="c">0 / 1</span></div></div>
+      <div class="eye"><div class="btnx on"><svg class="i" style="width:20px;height:20px;color:var(--ink)"><use href="#g-eye"/></svg></div><div class="btnx on"><svg class="i" style="width:18px;height:18px;color:var(--ink)"><use href="#g-pin"/></svg></div></div>
+    </div>
+    <div class="ct">
+      <svg class="gl" viewBox="0 0 24 24" style="color:var(--sky-3)"><use href="#t-pell"/></svg>
+      <div><div class="tt">CORE PULL <span class="lbl" style="margin-left:6px">PELL</span></div>
+        <div class="ln done"><span id="k-done2"></span><span class="s">Start a core pull at the drill console</span><span class="c">✓</span></div>
+        <div class="ln"><span id="k-zone2"></span><span class="s">Stay on the drill floor until X3 opens</span><span class="c">0:40 / 2:30</span></div>
+        <div class="ln"><span id="k-ext2"></span><span class="s">Extract at X3 Drill Floor</span><span class="c"></span></div></div>
+      <div class="eye"><div class="btnx on"><svg class="i" style="width:20px;height:20px;color:var(--ink)"><use href="#g-eye"/></svg></div><div class="btnx on"><svg class="i" style="width:18px;height:18px;color:var(--ink)"><use href="#g-pin"/></svg></div></div>
+    </div>
+
+    <div class="sub"><div class="h3">ALSO ON THIS MAP</div><div class="micro">not pinned · markers on</div></div>
+    <div class="ct">
+      <svg class="gl" viewBox="0 0 24 24" style="color:var(--coral)"><use href="#t-hasp"/></svg>
+      <div><div class="tt">BELOW THE LINE <span class="lbl" style="margin-left:6px">HASP</span></div>
+        <div class="ln"><span id="k-area3"></span><span class="s">Find the CREW ROSTER in the Stilts</span><span class="c">AREA</span></div>
+        <div class="ln"><span id="k-dia3"></span><span class="s">Place a CREW TAG on the Brine Hall well's rail</span><span class="c">0 / 1</span></div></div>
+      <div class="eye"><div class="btnx on"><svg class="i" style="width:20px;height:20px;color:var(--ink)"><use href="#g-eye"/></svg></div><div class="btnx"><svg class="i" style="width:18px;height:18px;color:var(--on-paper-low)"><use href="#g-pin"/></svg></div></div>
+    </div>
+    <div class="ct">
+      <svg class="gl" viewBox="0 0 24 24" style="color:var(--sky-3)"><use href="#t-pell"/></svg>
+      <div><div class="tt">SHIP'S ERRAND <span class="lbl" style="margin-left:6px">PELL · DAILY</span></div>
+        <div class="ln"><span id="k-lik4"></span><span class="s">Bring out 3 COPPER SPOOL (found) · likely here</span><span class="c">1 / 3</span></div></div>
+      <div class="eye"><div class="btnx on"><svg class="i" style="width:20px;height:20px;color:var(--ink)"><use href="#g-eye"/></svg></div><div class="btnx"><svg class="i" style="width:18px;height:18px;color:var(--on-paper-low)"><use href="#g-pin"/></svg></div></div>
+    </div>
+    <div class="ct off">
+      <svg class="gl" viewBox="0 0 24 24" style="color:var(--crane)"><use href="#t-factor"/></svg>
+      <div><div class="tt" style="color:var(--on-paper-mid)">CASK COUNT <span class="lbl" style="margin-left:6px">THE FACTOR</span></div>
+        <div class="micro" style="margin-top:6px">NOT ON THIS MAP · HOLLOW SUN</div></div><div></div>
+    </div>
+
+    <div class="row" style="gap:18px;margin-top:12px;flex-wrap:wrap">
+      <div class="row" style="gap:8px"><div class="switch on"></div><div class="lbl" style="color:var(--ink)">LIKELY HERE</div></div>
+      <div class="row" style="gap:8px"><div class="switch on"></div><div class="lbl" style="color:var(--ink)">SQUAD'S CONTRACTS</div></div>
+      <div class="row" style="gap:8px;margin-left:auto"><div class="lbl" style="color:var(--ink)">MARKERS</div><div class="seg"><div>AREA</div><div class="on">EXACT</div></div></div>
+    </div>
+    <div class="micro" style="margin-top:8px;text-align:right">HUD &amp; ACCESSIBILITY · CONTRACT MARKERS · EXACT BY DEFAULT · the host can cap it to AREA ONLY</div>
+  </div>
+
+  <div class="card" style="padding:26px 16px 12px;margin-top:28px">
+    <div class="tabhead">KEY</div>
+    <div class="keyg" id="key"></div>
+  </div>
+</div>
+
+<div class="foot">
+  <div class="h"><span class="key">LMB</span>PLACE A PING</div><div class="h"><span class="key">WHEEL</span>ZOOM</div><div class="h"><span class="key">1</span><span class="key">2</span>EYE ON / OFF</div>
+  <div class="h" style="margin-left:auto;color:var(--on-ink-mid)">MARKERS COME FROM YOUR CONTRACTS AND THE MAP · NO ENEMY IS EVER MARKED</div>
+</div>
+
+<script>
+const sv = (id, w, h, inner, vb) => `<svg viewBox="${vb || `0 0 ${w} ${h}`}" width="${w}" height="${h}">${inner}</svg>`;
+let m = RW.base();
+// SHIP'S ERRAND: COLLECT copper spools -> LIKELY HERE (the top three places from where_found)
+m += RW.likely('M176 432H306V540H176Z');
+m += RW.likely('M112 578C140 570 196 580 200 610S180 652 140 650S104 610 112 578Z');
+m += RW.likely('M822 462H912V524H822Z');
+m += RW.tag(196, 418, 'LIKELY · COPPER SPOOL', { bg: '#FAC02C', fg: '#1B1B2F', stroke: true, fs: 12 });
+m += RW.tag(880, 450, 'LIKELY · COPPER SPOOL', { bg: '#FAC02C', fg: '#1B1B2F', stroke: true, fs: 12 });
+// COLD HANDS: KILL zone (its edge is the rule)
+m += RW.zone(RW.SHELF);
+m += RW.tag(470, 545, 'KILL ZONE · HOUNDS 2 / 3', { fs: 14 });
+// CORE PULL: console done, the drill floor zone, X3 ringed
+m += RW.zone({ c: [646, 352], r: 46 });
+m += RW.diamond(684, 376, 'done');
+m += RW.tag(704, 376, 'DONE', { bg: '#555A7A', fs: 11, left: true, w: 40 });
+m += RW.tag(800, 392, 'DRILL FLOOR · 0:40 / 2:30', { fs: 12 });
+// BELOW THE LINE: FIND area round the Stilts (not centred on the roster), PLACE at the well (below)
+m += RW.area(548, 252, 58);
+m += RW.tag(470, 316, 'FIND · CREW ROSTER', { fs: 13 });
+m += RW.diamond(628, 384, 'live');
+m += RW.tag(526, 384, 'WELL · BRINE HALL, BELOW', { fs: 11 });
+// extracts: only CORE PULL names one (X3); COLD HANDS takes any extract, so no rings for it
+for (const id of ['x1', 'x2', 'x4', 'x5']) m += RW.extract(id, false);
+m += RW.extract('x3', true);
+// you
+m += RW.me(500, 470, 20, 1.2);
+// compass and scale
+m += `<g transform="translate(920 112)"><circle r="22" fill="#F6F2E8" stroke="#1B1B2F" stroke-width="3"/><path d="M0 -15l7 15h-14z" fill="#FAC02C" stroke="#1B1B2F" stroke-width="2"/><text y="14" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="13">N</text></g>`;
+m += `<g transform="translate(790 770)"><rect x="-6" y="-16" width="160" height="30" rx="4" fill="#F6F2E8" stroke="#1B1B2F" stroke-width="2"/><path d="M4 2h100" stroke="#1B1B2F" stroke-width="5"/><path d="M4 2h50" stroke="#F6F2E8" stroke-width="2"/><text x="112" y="7" font-family="Barlow Condensed" font-weight="700" font-size="14">100 M</text></g>`;
+document.getElementById('map').innerHTML = m;
+
+// inset: EXACT, within 35 m of the Stilts: three candidate pips, one searched (grey)
+let s = RW.base({ names: false }) + RW.area(548, 252, 58);
+const pip = (x, y, gone) => `<circle cx="${x}" cy="${y}" r="6" fill="#1B1B2F"/><circle cx="${x}" cy="${y}" r="4" fill="${gone ? '#76849C' : '#FAC02C'}"/>`;
+s += pip(534, 236, false) + pip(574, 232, true) + pip(556, 266, false) + RW.me(520, 282, -30, .7);
+s += `<text x="582" y="226" font-family="Barlow Condensed" font-weight="700" font-size="7" fill="#1B1B2F" stroke="#F6F2E8" stroke-width="2" paint-order="stroke">SEARCHED · EMPTY</text>`;
+document.getElementById('inset').innerHTML = s;
+
+// legend markers
+const kx = `<circle cx="24" cy="20" r="15" fill="none" stroke="#FAC02C" stroke-width="4"/><circle cx="24" cy="20" r="17.5" fill="none" stroke="#1B1B2F" stroke-width="1.5"/><rect x="13" y="12" width="22" height="16" rx="3" fill="#3DDC97" stroke="#1B1B2F" stroke-width="2"/><text x="24" y="25" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="12">X3</text>`;
+const KEYS = {
+  'k-zone1': RW.zone([[4, 6], [44, 6], [44, 34], [4, 34]]), 'k-ext1': '', 'k-done2': RW.diamond(24, 20, 'done', .8),
+  'k-zone2': RW.zone({ c: [24, 20], r: 15 }), 'k-ext2': kx,
+  'k-area3': RW.area(24, 20, 14), 'k-dia3': RW.diamond(24, 20, 'live', .8), 'k-lik4': RW.likely('M4 6H44V34H4Z'),
+};
+const D = RW.base({ names: false }).split('</defs>')[0] + '</defs>';
+for (const [id, inner] of Object.entries(KEYS)) {
+  const el = document.getElementById(id); if (!el) continue;
+  el.outerHTML = inner ? `<svg viewBox="0 0 48 40" class="mkr">${D}${inner}</svg>` : `<span class="micro" style="text-align:center">ANY</span>`;
+}
+
+const key = [
+  [RW.diamond(24, 22, 'live', 1), 'EXACT PLACE', 'Visit, use, place. Pin and distance.'],
+  [RW.area(24, 22, 17), 'FIND AREA', 'Every spot it can be in. EXACT adds pips near.'],
+  [RW.zone({ c: [24, 22], r: 17 }), 'ZONE', 'Kill, survive: only inside counts.'],
+  [RW.likely('M4 6H44V38H4Z'), 'LIKELY HERE', 'Its top three places, from loot data.'],
+  [RW.diamond(24, 22, 'done', 1), 'DONE', 'Grey, ticked; fades on the minimap.'],
+  [kx, 'QUALIFIES', 'Named by a contract. Any: no rings.'],
+];
+document.getElementById('key').innerHTML = key.map(([g, t, d]) =>
+  `<div class="k"><svg viewBox="0 0 48 44" style="width:44px;height:40px">${D}${g}</svg><div><div class="t">${t}</div><div class="m">${d}</div></div></div>`).join('');
+</script>
+</div></body></html>

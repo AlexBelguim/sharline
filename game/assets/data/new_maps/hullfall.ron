@@ -1,0 +1,421 @@
+// HULLFALL's numbers (design/maps/colony_wreck/MAP.md sections 7, 8 and 10). Times are seconds of raid clock;
+// positions are design metres (x east, y north). The layout's geometry is in code
+// (game/crates/vetf_sim/src/maps/new_maps/hullfall/); everything a playtest would tune is here.
+(
+    // A raid's length. The raid clock is the match tick over the tick rate, taken modulo this (the coordinator's
+    // hookup should pass the tick since the raid started).
+    raid_s: 1500.0,
+
+    // MV1, the Settle: the Bow slides along its keel and tips about the rim lip three times a raid.
+    settle: (
+        times_s: [420.0, 840.0, 1200.0],
+        // the groan, the dust and the flickering lights come this long before each settle
+        warn_s: 20.0,
+        // each settle takes this long, eased in and out
+        move_s: 6.0,
+        // the Bow's pitch, nose down, at stages 0 to 3
+        pitch_deg: [10.0, 14.0, 18.0, 22.0],
+        // how far it slides along its keel toward the gorge at each settle
+        slide_m: 4.0,
+        // the lip it pivots on: metres along the scar and its height
+        pivot_s: 645.0,
+        pivot_z: -2.0,
+        // the crew pad (E4) works below this stage
+        pad_off_stage: 3,
+        // from this stage the bulkheads named in jam_shut are jammed shut and those in jam_open jammed open
+        jam_stage: 2,
+        jam_shut: ["crew_1", "crew_2"],
+        jam_open: ["bridge"],
+        // while it moves, players on its decks ride it: the decks are sampled into cells this big (m)
+        carry_cell_m: 2.0,
+    ),
+
+    // Extracts (MAP.md section 10). Every one is a beam station.
+    extracts: [
+        (id: "E1", name: "Logging Landing", at: (58.0, 198.0), radius_m: 10.0, countdown_s: 8.0, kind: Always,
+         for_side: Some(East)),
+        (id: "E2", name: "Ridge Mast", at: (700.0, 762.0), radius_m: 8.0, countdown_s: 8.0,
+         kind: Item(item: "fuel_cell", warm_up_s: 45.0, open_s: 240.0), for_side: None),
+        // the relay of the players' own people, woken once a raid (SW1); leaving through it counts as one extract
+        // (DIRECTION_LOG 58)
+        (id: "E3", name: "The Listener", at: (612.5, 321.6), radius_m: 12.0, countdown_s: 8.0,
+         kind: Event(spin_up_s: 60.0, open_s: 90.0, uses: 1), for_side: None),
+        (id: "E4", name: "Bow Crew Pad", at: (0.0, 0.0), radius_m: 3.0, countdown_s: 12.0,
+         kind: CrewPad(no_backpack: true), for_side: None),
+        (id: "E5", name: "Supply Dish", at: (976.0, 118.0), radius_m: 10.0, countdown_s: 8.0, kind: Always,
+         for_side: Some(West)),
+    ],
+
+    // Drop-pod zones (section 8.1): rect x0, y0, x1, y1; three pods each; `sixteen` = only in 16-player raids.
+    insertions: [
+        (id: "S1", name: "North-West Woods", side: West, rect: (2.0, 600.0, 16.0, 700.0), sixteen: false),
+        (id: "S2", name: "Gorge West", side: West, rect: (2.0, 330.0, 16.0, 430.0), sixteen: false),
+        (id: "S3", name: "South-West Pines", side: West, rect: (250.0, 2.0, 350.0, 16.0), sixteen: false),
+        (id: "S4", name: "North-East Woods", side: East, rect: (850.0, 784.0, 950.0, 798.0), sixteen: false),
+        (id: "S5", name: "East Edge", side: East, rect: (984.0, 250.0, 998.0, 350.0), sixteen: false),
+        (id: "S6", name: "South-East Woods", side: East, rect: (760.0, 2.0, 860.0, 16.0), sixteen: false),
+        (id: "S7", name: "Far South-West", side: West, rect: (2.0, 40.0, 16.0, 120.0), sixteen: true),
+        (id: "S8", name: "Ridge Top", side: East, rect: (500.0, 784.0, 600.0, 798.0), sixteen: true),
+    ],
+
+    // The boss (section 8.4): THE CASTAWAY.
+    boss: (
+        name: "THE CASTAWAY",
+        chance: 0.35,
+        lairs: [("crater", 0.5), ("bridge", 0.3), ("drive_room", 0.2)],
+        guards: ["hollow_shotgun", "hollow_dmr", "reflagged_hound", "reflagged_hound"],
+        lair_rest_s: 120.0,
+    ),
+
+    // Machine groups (section 8.3; class names from CANON: HOUND, PICKET, TRESTLE). Chance a raid.
+    machines: [
+        (id: "ember_pack", kind: "hound", count: 3, chance: 1.0, radius_m: 40.0),
+        (id: "ember_drones", kind: "drone", count: 2, chance: 1.0, radius_m: 60.0),
+        (id: "tail_walker", kind: "trestle", count: 1, chance: 0.8, radius_m: 15.0),
+        (id: "tail_dogs", kind: "hound", count: 2, chance: 0.8, radius_m: 15.0),
+        (id: "aft_turret", kind: "picket", count: 1, chance: 1.0, radius_m: 0.0),
+        (id: "fore_turret", kind: "picket", count: 1, chance: 1.0, radius_m: 0.0),
+        (id: "hold_pair", kind: "hound", count: 2, chance: 0.7, radius_m: 25.0),
+        (id: "bow_pair", kind: "hound", count: 2, chance: 0.6, radius_m: 20.0),
+        (id: "camp_walker", kind: "trestle", count: 1, chance: 1.0, radius_m: 10.0),
+        (id: "camp_turret", kind: "picket", count: 1, chance: 1.0, radius_m: 0.0),
+        (id: "north_patrol", kind: "hound", count: 2, chance: 0.5, radius_m: 80.0),
+        (id: "south_patrol", kind: "hound", count: 2, chance: 0.5, radius_m: 80.0),
+    ],
+
+    // AI players at the start (section 8.2).
+    ai_starts: [(540.0, 592.0), (898.0, 438.0), (490.0, 140.0), (118.0, 528.0), (742.0, 204.0)],
+    ai_waves_s: [360.0, 840.0],
+    ai_wave_size: 3,
+
+    // Cover and clutter (the fill pass): builder blockout pieces (design/systems/BUILDER_MODE.md), written by the
+    // build agent's generator so that no main-route point is more than 12.5 m from cover; free to edit.
+    fill: [
+        (id: "hf_fill_listener_01", shape: "box", position: [607.0, 306.1, -6.35], dimensions_m: [2.4, 0.9, 2.35], yaw_deg: 0, paint: "dark"),  // rack
+        (id: "hf_fill_listener_02", shape: "box", position: [618.0, 306.1, -6.35], dimensions_m: [2.4, 0.9, 2.35], yaw_deg: 0, paint: "dark"),  // rack
+        (id: "hf_fill_listener_03", shape: "box", position: [603.0, 309.6, -6.35], dimensions_m: [2.4, 0.9, 2.35], yaw_deg: 40, paint: "dark"),  // rack
+        (id: "hf_fill_listener_04", shape: "box", position: [624.4, 311.0, -6.35], dimensions_m: [2.4, 0.9, 2.35], yaw_deg: -40, paint: "dark"),  // rack
+        (id: "hf_fill_listener_05", shape: "box", position: [621.9, 306.0, -6.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -10, paint: "wood"),  // crates
+        (id: "hf_fill_listener_06", shape: "box", position: [594.4, 317.7, -6.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 20, paint: "wood"),  // crates
+        (id: "hf_fill_listener_07", shape: "box", position: [628.5, 317.6, -6.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 70, paint: "wood"),  // crates
+        (id: "hf_fill_listener_08", shape: "box", position: [598.5, 329.6, -6.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 30, paint: "wood"),  // crates
+        (id: "hf_fill_listener_09", shape: "box", position: [625.8, 332.3, -6.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -20, paint: "wood"),  // crates
+        (id: "hf_fill_scar_01", shape: "wall", position: [772.4, 559.4, -4.35], dimensions_m: [4.5, 0.4, 2.55], yaw_deg: 59, tilt_deg: [-5.2, 0.0], paint: "white"),  // plate
+        (id: "hf_fill_scar_02", shape: "box", position: [758.9, 564.6, -4.35], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 108, tilt_deg: [-5.2, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_scar_03", shape: "box", position: [741.4, 566.9, -4.35], dimensions_m: [6.0, 2.4, 2.95], yaw_deg: 113, paint: "coral"),  // pod
+        (id: "hf_fill_scar_04", shape: "box", position: [731.4, 564.5, -4.35], dimensions_m: [2.6, 2.2, 1.65], yaw_deg: 178, tilt_deg: [-2.6, 0.0], paint: "dark"),  // jumble
+        (id: "hf_fill_scar_05", shape: "wall", position: [740.1, 535.9, -4.35], dimensions_m: [3.2, 0.4, 1.65], yaw_deg: 144, tilt_deg: [1.0, 0.0], paint: "white"),  // plate_low
+        (id: "hf_fill_scar_06", shape: "box", position: [691.9, 537.0, -4.35], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 21, tilt_deg: [4.1, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_scar_07", shape: "wall", position: [694.8, 507.3, -4.35], dimensions_m: [4.5, 0.4, 2.55], yaw_deg: 150, tilt_deg: [4.2, 0.0], paint: "white"),  // plate
+        (id: "hf_fill_scar_08", shape: "box", position: [483.4, 400.0, -6.35], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 31, tilt_deg: [-1.2, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_scar_09", shape: "box", position: [506.5, 375.9, -6.35], dimensions_m: [6.0, 2.4, 2.95], yaw_deg: 15, paint: "coral"),  // pod
+        (id: "hf_fill_scar_10", shape: "box", position: [493.3, 372.3, -6.35], dimensions_m: [2.6, 2.2, 1.65], yaw_deg: 177, tilt_deg: [-1.6, 0.0], paint: "dark"),  // jumble
+        (id: "hf_fill_scar_11", shape: "wall", position: [491.4, 362.6, -6.35], dimensions_m: [3.2, 0.4, 1.65], yaw_deg: 2, tilt_deg: [-5.3, 0.0], paint: "white"),  // plate_low
+        (id: "hf_fill_scar_12", shape: "box", position: [480.1, 370.4, -6.35], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 92, tilt_deg: [-3.7, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_scar_13", shape: "wall", position: [460.4, 382.3, -6.35], dimensions_m: [4.5, 0.4, 2.55], yaw_deg: 164, tilt_deg: [-6.8, 0.0], paint: "white"),  // plate
+        (id: "hf_fill_scar_14", shape: "box", position: [477.8, 357.8, -6.35], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 72, tilt_deg: [0.8, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_scar_15", shape: "box", position: [466.9, 368.5, -6.35], dimensions_m: [6.0, 2.4, 2.95], yaw_deg: 155, paint: "coral"),  // pod
+        (id: "hf_fill_scar_16", shape: "box", position: [448.8, 374.8, -6.35], dimensions_m: [2.6, 2.2, 1.65], yaw_deg: 82, tilt_deg: [-3.3, 0.0], paint: "dark"),  // jumble
+        (id: "hf_fill_scar_17", shape: "wall", position: [433.5, 326.8, -6.35], dimensions_m: [3.2, 0.4, 1.65], yaw_deg: 173, tilt_deg: [-4.5, 0.0], paint: "white"),  // plate_low
+        (id: "hf_fill_scar_18", shape: "box", position: [407.3, 347.4, -6.35], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 114, tilt_deg: [5.9, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_01", shape: "box", position: [993.8, 470.3, 0.14], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -159, tilt_deg: [1.4, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_02", shape: "box", position: [987.6, 452.9, -0.34], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -159, paint: "wood"),  // logs
+        (id: "hf_fill_road_03", shape: "box", position: [975.7, 450.5, -0.52], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -159, paint: "accent"),  // car
+        (id: "hf_fill_road_04", shape: "box", position: [964.5, 446.2, -0.48], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -159, tilt_deg: [-2.4, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_05", shape: "box", position: [953.3, 442.0, -0.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -159, paint: "wood"),  // crates
+        (id: "hf_fill_road_06", shape: "box", position: [942.0, 437.7, -0.35], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -159, tilt_deg: [5.7, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_07", shape: "box", position: [931.5, 431.6, -0.35], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -159, paint: "wood"),  // logs
+        (id: "hf_fill_road_08", shape: "box", position: [919.6, 429.1, -0.35], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -159, paint: "accent"),  // car
+        (id: "hf_fill_road_09", shape: "box", position: [908.4, 424.9, -0.35], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -159, tilt_deg: [-3.3, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_10", shape: "box", position: [897.1, 437.4, -0.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 103, paint: "wood"),  // crates
+        (id: "hf_fill_road_11", shape: "box", position: [894.4, 449.1, -0.35], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 103, tilt_deg: [-0.3, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_12", shape: "box", position: [885.6, 477.8, -0.36], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: 103, paint: "wood"),  // logs
+        (id: "hf_fill_road_13", shape: "box", position: [885.5, 487.1, -0.37], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: 103, paint: "accent"),  // car
+        (id: "hf_fill_road_14", shape: "box", position: [882.8, 498.8, -0.33], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 103, tilt_deg: [1.7, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_15", shape: "box", position: [878.5, 522.4, 0.03], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 66, paint: "wood"),  // crates
+        (id: "hf_fill_road_16", shape: "box", position: [883.3, 533.4, 0.25], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 66, tilt_deg: [-1.4, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_17", shape: "box", position: [885.1, 542.4, 0.08], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: 66, paint: "wood"),  // logs
+        (id: "hf_fill_road_18", shape: "box", position: [891.7, 552.6, -0.28], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: 66, paint: "accent"),  // car
+        (id: "hf_fill_road_19", shape: "box", position: [896.6, 563.6, -0.86], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 66, tilt_deg: [-1.1, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_20", shape: "box", position: [901.4, 574.6, -1.30], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 66, paint: "wood"),  // crates
+        (id: "hf_fill_road_21", shape: "box", position: [906.2, 585.6, -1.43], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 66, tilt_deg: [4.5, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_22", shape: "box", position: [908.0, 594.7, -1.43], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: 66, paint: "wood"),  // logs
+        (id: "hf_fill_road_23", shape: "box", position: [915.8, 607.6, -1.23], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: 66, paint: "accent"),  // car
+        (id: "hf_fill_road_24", shape: "box", position: [920.6, 618.6, -0.88], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 66, tilt_deg: [-0.3, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_25", shape: "box", position: [922.1, 628.2, -0.34], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 113, paint: "wood"),  // crates
+        (id: "hf_fill_road_26", shape: "box", position: [619.6, 631.7, -0.87], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -156, tilt_deg: [0.4, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_27", shape: "box", position: [609.5, 625.0, -1.21], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -156, paint: "wood"),  // logs
+        (id: "hf_fill_road_28", shape: "box", position: [595.0, 620.6, -0.68], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -156, paint: "accent"),  // car
+        (id: "hf_fill_road_29", shape: "box", position: [584.1, 615.7, -0.35], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -156, tilt_deg: [0.6, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_30", shape: "box", position: [573.2, 610.8, -0.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -156, paint: "wood"),  // crates
+        (id: "hf_fill_road_31", shape: "box", position: [503.1, 587.9, -0.35], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -165, tilt_deg: [1.7, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_32", shape: "box", position: [495.0, 583.6, -0.35], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -165, paint: "wood"),  // logs
+        (id: "hf_fill_road_33", shape: "box", position: [482.9, 582.5, -0.33], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -165, paint: "accent"),  // car
+        (id: "hf_fill_road_34", shape: "box", position: [471.3, 579.4, 0.06], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -165, tilt_deg: [-4.6, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_35", shape: "box", position: [459.7, 576.3, 0.31], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -165, paint: "wood"),  // crates
+        (id: "hf_fill_road_36", shape: "box", position: [448.1, 573.2, 0.37], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -165, tilt_deg: [5.1, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_37", shape: "box", position: [437.0, 568.2, 0.15], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -165, paint: "wood"),  // logs
+        (id: "hf_fill_road_38", shape: "box", position: [424.9, 567.1, -0.06], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -165, paint: "accent"),  // car
+        (id: "hf_fill_road_39", shape: "box", position: [409.9, 568.2, -0.39], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 167, tilt_deg: [-4.8, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_40", shape: "box", position: [398.2, 570.9, -0.48], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 167, paint: "wood"),  // crates
+        (id: "hf_fill_road_41", shape: "box", position: [386.5, 573.7, -0.82], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 167, tilt_deg: [-2.9, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_42", shape: "box", position: [374.4, 574.4, -1.02], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: 167, paint: "wood"),  // logs
+        (id: "hf_fill_road_43", shape: "box", position: [363.1, 579.1, -1.12], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: 167, paint: "accent"),  // car
+        (id: "hf_fill_road_44", shape: "box", position: [354.4, 581.2, -1.28], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 167, tilt_deg: [-1.2, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_45", shape: "box", position: [342.7, 583.9, -1.36], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 167, paint: "wood"),  // crates
+        (id: "hf_fill_road_46", shape: "box", position: [331.0, 586.6, -1.44], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 167, tilt_deg: [-1.2, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_47", shape: "box", position: [322.5, 603.0, -1.46], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: 167, paint: "wood"),  // logs
+        (id: "hf_fill_road_48", shape: "box", position: [307.6, 592.1, -1.46], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: 167, paint: "accent"),  // car
+        (id: "hf_fill_road_49", shape: "box", position: [293.0, 595.2, -1.31], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 169, tilt_deg: [-4.0, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_50", shape: "box", position: [281.2, 597.5, -0.80], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 169, paint: "wood"),  // crates
+        (id: "hf_fill_road_51", shape: "box", position: [269.4, 599.8, -0.42], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 169, tilt_deg: [-1.3, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_52", shape: "box", position: [888.0, 394.0, -0.35], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -127, paint: "wood"),  // logs
+        (id: "hf_fill_road_53", shape: "box", position: [879.2, 385.6, -0.39], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -127, paint: "accent"),  // car
+        (id: "hf_fill_road_54", shape: "box", position: [872.0, 376.0, -0.91], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -127, tilt_deg: [1.3, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_55", shape: "box", position: [863.0, 364.0, -1.00], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -127, paint: "wood"),  // crates
+        (id: "hf_fill_road_56", shape: "box", position: [855.8, 354.4, -0.64], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -127, tilt_deg: [-1.5, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_57", shape: "box", position: [850.2, 343.6, -0.19], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -127, paint: "wood"),  // logs
+        (id: "hf_fill_road_58", shape: "box", position: [839.6, 332.8, 0.20], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -127, paint: "accent"),  // car
+        (id: "hf_fill_road_59", shape: "box", position: [834.5, 326.1, -0.07], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -131, tilt_deg: [3.5, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_60", shape: "box", position: [826.7, 317.0, -0.43], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -131, paint: "wood"),  // crates
+        (id: "hf_fill_road_61", shape: "box", position: [818.8, 307.9, -0.80], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -131, tilt_deg: [-5.7, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_62", shape: "box", position: [812.5, 297.6, -1.06], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -131, paint: "wood"),  // logs
+        (id: "hf_fill_road_63", shape: "box", position: [801.1, 287.5, -1.07], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -131, paint: "accent"),  // car
+        (id: "hf_fill_road_64", shape: "box", position: [793.3, 278.5, -0.96], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -131, tilt_deg: [-2.1, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_65", shape: "box", position: [785.4, 269.4, -0.71], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -131, paint: "wood"),  // crates
+        (id: "hf_fill_road_66", shape: "box", position: [777.5, 260.3, -0.64], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -131, tilt_deg: [-2.1, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_67", shape: "box", position: [771.2, 250.0, -0.95], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -131, paint: "wood"),  // logs
+        (id: "hf_fill_road_68", shape: "box", position: [761.8, 242.2, -1.22], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -131, paint: "accent"),  // car
+        (id: "hf_fill_road_69", shape: "box", position: [753.9, 233.2, -1.34], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -131, tilt_deg: [-3.1, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_70", shape: "box", position: [742.4, 223.9, -1.28], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -153, paint: "wood"),  // crates
+        (id: "hf_fill_road_71", shape: "box", position: [731.7, 218.4, -1.03], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -153, tilt_deg: [1.4, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_72", shape: "box", position: [719.3, 209.8, -0.68], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -153, paint: "wood"),  // logs
+        (id: "hf_fill_road_73", shape: "box", position: [707.7, 206.1, -0.44], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -153, paint: "accent"),  // car
+        (id: "hf_fill_road_74", shape: "box", position: [694.4, 199.2, 0.05], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -153, tilt_deg: [-4.8, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_75", shape: "box", position: [683.7, 193.7, 0.17], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -153, paint: "wood"),  // crates
+        (id: "hf_fill_road_76", shape: "box", position: [673.0, 188.2, -0.24], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -153, tilt_deg: [-0.4, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_77", shape: "box", position: [650.6, 192.5, -0.43], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -153, paint: "wood"),  // logs
+        (id: "hf_fill_road_78", shape: "box", position: [646.4, 174.5, -1.16], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -153, paint: "accent"),  // car
+        (id: "hf_fill_road_79", shape: "box", position: [633.0, 167.7, -1.21], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -153, tilt_deg: [0.2, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_80", shape: "box", position: [622.4, 162.2, -1.11], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -153, paint: "wood"),  // crates
+        (id: "hf_fill_road_81", shape: "box", position: [611.7, 156.7, -0.96], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -153, tilt_deg: [-2.4, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_82", shape: "box", position: [604.2, 151.5, -0.76], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -165, paint: "wood"),  // logs
+        (id: "hf_fill_road_83", shape: "box", position: [592.1, 150.3, -0.49], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -165, paint: "accent"),  // car
+        (id: "hf_fill_road_84", shape: "box", position: [583.4, 148.0, -0.29], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -165, tilt_deg: [-2.1, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_85", shape: "box", position: [571.8, 144.9, -0.17], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -165, paint: "wood"),  // crates
+        (id: "hf_fill_road_86", shape: "box", position: [560.2, 141.8, -0.20], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -165, tilt_deg: [0.2, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_87", shape: "box", position: [546.2, 136.0, -0.32], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -165, paint: "wood"),  // logs
+        (id: "hf_fill_road_88", shape: "box", position: [534.1, 134.9, -0.37], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -165, paint: "accent"),  // car
+        (id: "hf_fill_road_89", shape: "box", position: [522.5, 131.8, -0.35], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -165, tilt_deg: [-1.4, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_90", shape: "box", position: [463.4, 115.9, -0.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -165, paint: "wood"),  // crates
+        (id: "hf_fill_road_91", shape: "box", position: [451.9, 112.7, -0.35], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -165, tilt_deg: [0.2, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_92", shape: "box", position: [383.9, 109.8, -0.47], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: 160, paint: "wood"),  // logs
+        (id: "hf_fill_road_93", shape: "box", position: [370.5, 116.8, -0.87], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: 160, paint: "accent"),  // car
+        (id: "hf_fill_road_94", shape: "box", position: [359.2, 120.9, -1.14], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 160, tilt_deg: [-3.5, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_95", shape: "box", position: [348.0, 125.0, -1.53], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 160, paint: "wood"),  // crates
+        (id: "hf_fill_road_96", shape: "box", position: [336.7, 129.2, -1.63], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 160, tilt_deg: [1.0, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_97", shape: "box", position: [325.8, 147.1, -1.40], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: 168, paint: "wood"),  // logs
+        (id: "hf_fill_road_98", shape: "box", position: [311.1, 135.9, -1.55], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: 168, paint: "accent"),  // car
+        (id: "hf_fill_road_99", shape: "box", position: [299.4, 138.4, -1.44], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 168, tilt_deg: [1.8, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_100", shape: "box", position: [287.7, 140.9, -1.27], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 168, paint: "wood"),  // crates
+        (id: "hf_fill_road_101", shape: "box", position: [273.0, 144.0, -1.01], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 168, tilt_deg: [4.4, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_102", shape: "box", position: [260.8, 144.6, -0.86], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: 168, paint: "wood"),  // logs
+        (id: "hf_fill_road_103", shape: "box", position: [249.5, 149.0, -0.66], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: 168, paint: "accent"),  // car
+        (id: "hf_fill_road_104", shape: "box", position: [237.8, 151.5, -0.48], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 168, tilt_deg: [1.9, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_105", shape: "box", position: [220.2, 155.3, -0.16], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 168, paint: "wood"),  // crates
+        (id: "hf_fill_road_106", shape: "box", position: [208.5, 157.8, -0.07], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 168, tilt_deg: [4.0, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_107", shape: "box", position: [196.3, 158.3, 0.16], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: 168, paint: "wood"),  // logs
+        (id: "hf_fill_road_108", shape: "box", position: [185.0, 162.8, 0.17], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: 168, paint: "accent"),  // car
+        (id: "hf_fill_road_109", shape: "box", position: [172.8, 165.5, 0.16], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 167, tilt_deg: [-4.2, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_110", shape: "box", position: [161.1, 168.2, 0.27], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 167, paint: "wood"),  // crates
+        (id: "hf_fill_road_111", shape: "box", position: [149.4, 170.9, 0.22], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 167, tilt_deg: [5.1, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_112", shape: "box", position: [140.2, 170.9, 0.18], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: 167, paint: "wood"),  // logs
+        (id: "hf_fill_road_113", shape: "box", position: [129.0, 175.6, 0.08], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: 167, paint: "accent"),  // car
+        (id: "hf_fill_road_114", shape: "box", position: [117.3, 178.2, -0.13], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 167, tilt_deg: [-5.7, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_115", shape: "box", position: [105.6, 180.9, -0.27], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 167, paint: "wood"),  // crates
+        (id: "hf_fill_road_116", shape: "box", position: [70.5, 189.0, -0.35], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 167, tilt_deg: [3.0, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_117", shape: "box", position: [216.8, 587.2, -0.35], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -151, paint: "wood"),  // logs
+        (id: "hf_fill_road_118", shape: "box", position: [205.3, 583.2, -0.18], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -151, paint: "accent"),  // car
+        (id: "hf_fill_road_119", shape: "box", position: [194.8, 577.5, -0.02], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -151, tilt_deg: [-5.1, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_120", shape: "box", position: [184.2, 571.8, -0.36], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -151, paint: "wood"),  // crates
+        (id: "hf_fill_road_121", shape: "box", position: [173.7, 566.0, -0.69], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -151, tilt_deg: [3.6, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_122", shape: "box", position: [164.1, 558.6, -0.79], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -151, paint: "wood"),  // logs
+        (id: "hf_fill_road_123", shape: "box", position: [152.8, 553.9, -0.69], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -129, paint: "accent"),  // car
+        (id: "hf_fill_road_124", shape: "box", position: [141.6, 539.9, -0.46], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -129, tilt_deg: [4.5, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_125", shape: "box", position: [134.1, 530.5, -0.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -129, paint: "wood"),  // crates
+        (id: "hf_fill_road_126", shape: "box", position: [120.4, 501.2, -0.36], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -101, tilt_deg: [-2.9, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_127", shape: "box", position: [120.0, 489.0, -0.79], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -101, paint: "wood"),  // logs
+        (id: "hf_fill_road_128", shape: "box", position: [115.6, 477.6, -0.93], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -101, paint: "accent"),  // car
+        (id: "hf_fill_road_129", shape: "box", position: [113.3, 465.9, -0.86], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -101, tilt_deg: [-0.6, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_130", shape: "box", position: [110.9, 454.1, -0.59], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -101, paint: "wood"),  // crates
+        (id: "hf_fill_road_131", shape: "box", position: [108.6, 442.3, -0.28], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -101, tilt_deg: [-4.8, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_132", shape: "box", position: [108.2, 430.2, 0.00], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -101, paint: "wood"),  // logs
+        (id: "hf_fill_road_133", shape: "box", position: [103.3, 415.9, -0.14], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -101, paint: "accent"),  // car
+        (id: "hf_fill_road_134", shape: "box", position: [100.9, 404.1, -0.61], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -101, tilt_deg: [1.3, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_135", shape: "box", position: [98.6, 392.3, -0.96], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -101, paint: "wood"),  // crates
+        (id: "hf_fill_road_136", shape: "box", position: [96.2, 380.6, -1.21], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -101, tilt_deg: [-0.7, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_137", shape: "box", position: [95.9, 366.8, -1.21], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -99, paint: "wood"),  // logs
+        (id: "hf_fill_road_138", shape: "box", position: [92.0, 355.3, -1.05], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -99, paint: "accent"),  // car
+        (id: "hf_fill_road_139", shape: "box", position: [90.0, 343.5, -0.72], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -99, tilt_deg: [0.7, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_140", shape: "box", position: [87.5, 328.7, -0.21], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -99, paint: "wood"),  // crates
+        (id: "hf_fill_road_141", shape: "box", position: [85.6, 316.9, -0.06], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -99, tilt_deg: [-2.0, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_142", shape: "box", position: [85.6, 304.7, -0.17], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -99, paint: "wood"),  // logs
+        (id: "hf_fill_road_143", shape: "box", position: [81.6, 293.2, -0.37], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -99, paint: "accent"),  // car
+        (id: "hf_fill_road_144", shape: "box", position: [81.1, 278.1, -0.45], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -99, tilt_deg: [-2.1, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_145", shape: "box", position: [77.2, 266.6, -0.42], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -99, paint: "wood"),  // crates
+        (id: "hf_fill_road_146", shape: "box", position: [74.8, 253.0, -0.23], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -101, tilt_deg: [-3.5, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_147", shape: "box", position: [74.4, 240.8, -0.19], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -101, paint: "wood"),  // logs
+        (id: "hf_fill_road_148", shape: "box", position: [70.2, 229.4, -0.35], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -101, paint: "accent"),  // car
+        (id: "hf_fill_road_149", shape: "box", position: [604.5, 268.6, -0.86], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -90, tilt_deg: [2.9, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_150", shape: "box", position: [618.1, 265.2, -0.59], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -31, paint: "wood"),  // crates
+        (id: "hf_fill_road_151", shape: "box", position: [628.5, 259.1, 0.00], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -31, tilt_deg: [-2.4, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_152", shape: "box", position: [639.8, 254.8, 0.13], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -31, paint: "wood"),  // logs
+        (id: "hf_fill_road_153", shape: "box", position: [646.6, 248.5, 0.22], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: -31, paint: "accent"),  // car
+        (id: "hf_fill_road_154", shape: "box", position: [656.9, 242.4, 0.14], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -31, tilt_deg: [-0.8, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_155", shape: "box", position: [667.2, 236.3, 0.03], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: -31, paint: "wood"),  // crates
+        (id: "hf_fill_road_156", shape: "box", position: [680.2, 228.7, -0.13], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: -31, tilt_deg: [-1.4, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_road_157", shape: "box", position: [694.1, 222.8, -0.52], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: -31, paint: "wood"),  // logs
+        (id: "hf_fill_camp_01", shape: "box", position: [509.1, 603.2, -0.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 114, paint: "wood"),  // crates
+        (id: "hf_fill_camp_02", shape: "cylinder", position: [520.0, 576.0, -0.35], dimensions_m: [1.8, 1.8, 1.55], yaw_deg: 42, sides: 10, paint: "wood"),  // reel
+        (id: "hf_fill_camp_03", shape: "wall", position: [532.0, 572.0, -0.35], dimensions_m: [3.0, 0.6, 1.45], yaw_deg: 67, paint: "concrete"),  // barrier
+        (id: "hf_fill_camp_04", shape: "box", position: [548.0, 572.0, -0.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 103, paint: "wood"),  // crates
+        (id: "hf_fill_pinewatch_01", shape: "box", position: [857.0, 430.0, -0.35], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: 4, paint: "accent"),  // car
+        (id: "hf_fill_pinewatch_02", shape: "box", position: [861.0, 442.0, -0.35], dimensions_m: [3.0, 1.2, 1.65], yaw_deg: 94, paint: "wood"),  // woodpile
+        (id: "hf_fill_pinewatch_03", shape: "box", position: [865.0, 454.0, -0.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 77, paint: "wood"),  // crates
+        (id: "hf_fill_pinewatch_04", shape: "box", position: [905.0, 382.0, -0.35], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: 65, paint: "accent"),  // car
+        (id: "hf_fill_pinewatch_05", shape: "box", position: [905.0, 458.0, -0.35], dimensions_m: [3.0, 1.2, 1.65], yaw_deg: 121, paint: "wood"),  // woodpile
+        (id: "hf_fill_pinewatch_06", shape: "box", position: [909.0, 442.0, -0.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 46, paint: "wood"),  // crates
+        (id: "hf_fill_pinewatch_07", shape: "box", position: [917.0, 386.0, -0.35], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: 29, paint: "accent"),  // car
+        (id: "hf_fill_pinewatch_08", shape: "box", position: [921.0, 398.0, -0.35], dimensions_m: [3.0, 1.2, 1.65], yaw_deg: 66, paint: "wood"),  // woodpile
+        (id: "hf_fill_pinewatch_09", shape: "box", position: [933.0, 394.0, -0.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 162, paint: "wood"),  // crates
+        (id: "hf_fill_pinewatch_10", shape: "box", position: [945.0, 454.0, -0.35], dimensions_m: [4.4, 1.9, 1.85], yaw_deg: 17, paint: "accent"),  // car
+        (id: "hf_fill_sawmill_01", shape: "box", position: [459.0, 129.0, -0.35], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: 61, paint: "wood"),  // logs
+        (id: "hf_fill_sawmill_02", shape: "box", position: [475.0, 109.0, -0.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 165, paint: "wood"),  // crates
+        (id: "hf_fill_sawmill_03", shape: "box", position: [487.0, 113.0, -0.35], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: 46, paint: "wood"),  // logs
+        (id: "hf_fill_sawmill_04", shape: "box", position: [499.0, 109.0, -0.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 64, paint: "wood"),  // crates
+        (id: "hf_fill_sawmill_05", shape: "box", position: [507.0, 121.0, -0.35], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: 78, paint: "wood"),  // logs
+        (id: "hf_fill_landing_01", shape: "box", position: [36.0, 188.0, -0.35], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: 119, paint: "wood"),  // logs
+        (id: "hf_fill_landing_02", shape: "box", position: [44.3, 195.4, -0.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 127, paint: "wood"),  // crates
+        (id: "hf_fill_landing_03", shape: "box", position: [50.9, 211.4, -0.35], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: 69, paint: "wood"),  // logs
+        (id: "hf_fill_landing_04", shape: "box", position: [60.0, 176.0, -0.35], dimensions_m: [1.6, 1.6, 1.85], yaw_deg: 60, paint: "wood"),  // crates
+        (id: "hf_fill_landing_05", shape: "box", position: [80.0, 204.0, -0.35], dimensions_m: [5.0, 2.0, 1.65], yaw_deg: 62, paint: "wood"),  // logs
+        (id: "hf_fill_meadow_01", shape: "box", position: [522.5, 321.6, -0.32], dimensions_m: [3.8, 3.2, 2.55], yaw_deg: 111, tilt_deg: [-4.6, 0.0], paint: "grey"),  // boulder
+        (id: "hf_fill_meadow_02", shape: "cylinder", position: [522.5, 346.6, -0.41], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 35, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_03", shape: "box", position: [528.6, 350.7, -0.53], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 114, tilt_deg: [2.0, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_meadow_04", shape: "wall", position: [532.5, 296.6, -0.04], dimensions_m: [3.8, 0.4, 1.85], yaw_deg: 169, tilt_deg: [-11.7, 0.0], paint: "white"),  // debris
+        (id: "hf_fill_meadow_05", shape: "cylinder", position: [532.5, 306.6, -0.22], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 157, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_06", shape: "box", position: [537.5, 281.6, -0.26], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 66, tilt_deg: [3.7, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_meadow_07", shape: "wedge", position: [542.5, 301.6, -0.35], dimensions_m: [3.4, 2.6, 2.25], yaw_deg: 30, paint: "coral"),  // tent
+        (id: "hf_fill_meadow_08", shape: "cylinder", position: [542.5, 351.6, -0.61], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 140, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_09", shape: "box", position: [547.5, 276.6, -0.09], dimensions_m: [3.8, 3.2, 2.55], yaw_deg: 49, tilt_deg: [-6.1, 0.0], paint: "grey"),  // boulder
+        (id: "hf_fill_meadow_10", shape: "cylinder", position: [547.5, 286.6, -0.07], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 67, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_11", shape: "box", position: [552.5, 256.6, -0.47], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 72, tilt_deg: [1.8, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_meadow_12", shape: "wall", position: [552.5, 316.6, -0.56], dimensions_m: [3.8, 0.4, 1.85], yaw_deg: 11, tilt_deg: [12.5, 0.0], paint: "white"),  // debris
+        (id: "hf_fill_meadow_13", shape: "cylinder", position: [552.5, 326.6, -0.68], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 79, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_14", shape: "box", position: [552.5, 346.6, -0.66], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 138, tilt_deg: [-0.7, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_meadow_15", shape: "wedge", position: [552.5, 356.6, -0.53], dimensions_m: [3.4, 2.6, 2.25], yaw_deg: 115, paint: "coral"),  // tent
+        (id: "hf_fill_meadow_16", shape: "cylinder", position: [556.1, 371.8, -0.28], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 31, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_17", shape: "box", position: [557.5, 246.6, -0.66], dimensions_m: [3.8, 3.2, 2.55], yaw_deg: 133, tilt_deg: [-6.1, 0.0], paint: "grey"),  // boulder
+        (id: "hf_fill_meadow_18", shape: "cylinder", position: [557.5, 286.6, -0.20], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 90, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_19", shape: "box", position: [557.5, 336.6, -0.66], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 20, tilt_deg: [1.2, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_meadow_20", shape: "wall", position: [562.5, 306.6, -0.41], dimensions_m: [3.8, 0.4, 1.85], yaw_deg: 166, tilt_deg: [-4.9, 0.0], paint: "white"),  // debris
+        (id: "hf_fill_meadow_21", shape: "cylinder", position: [562.5, 346.6, -0.51], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 99, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_22", shape: "box", position: [562.5, 356.6, -0.51], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 38, tilt_deg: [2.9, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_meadow_23", shape: "wedge", position: [567.5, 276.6, -0.12], dimensions_m: [3.4, 2.6, 2.25], yaw_deg: 106, paint: "coral"),  // tent
+        (id: "hf_fill_meadow_24", shape: "cylinder", position: [566.4, 334.4, -0.41], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 46, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_25", shape: "box", position: [572.5, 286.6, -0.35], dimensions_m: [3.8, 3.2, 2.55], yaw_deg: 85, tilt_deg: [7.5, 0.0], paint: "grey"),  // boulder
+        (id: "hf_fill_meadow_26", shape: "cylinder", position: [572.5, 381.6, -0.29], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 93, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_27", shape: "box", position: [577.5, 266.6, -0.06], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 6, tilt_deg: [1.4, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_meadow_28", shape: "wall", position: [577.5, 356.6, -0.37], dimensions_m: [3.8, 0.4, 1.85], yaw_deg: 90, tilt_deg: [-0.5, 0.0], paint: "white"),  // debris
+        (id: "hf_fill_meadow_29", shape: "cylinder", position: [583.5, 391.8, -0.43], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 2, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_30", shape: "box", position: [582.5, 281.6, -0.35], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 32, tilt_deg: [3.1, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_meadow_31", shape: "wedge", position: [587.5, 266.6, -0.20], dimensions_m: [3.4, 2.6, 2.25], yaw_deg: 80, paint: "coral"),  // tent
+        (id: "hf_fill_meadow_32", shape: "cylinder", position: [595.0, 401.6, -0.71], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 5, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_33", shape: "box", position: [592.5, 241.6, 0.35], dimensions_m: [3.8, 3.2, 2.55], yaw_deg: 111, tilt_deg: [-4.6, 0.0], paint: "grey"),  // boulder
+        (id: "hf_fill_meadow_34", shape: "cylinder", position: [597.5, 231.6, 0.22], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 47, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_35", shape: "box", position: [597.5, 251.6, 0.62], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 139, tilt_deg: [1.6, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_meadow_36", shape: "wall", position: [597.5, 276.6, -0.35], dimensions_m: [3.8, 0.4, 1.85], yaw_deg: 78, tilt_deg: [-1.4, 0.0], paint: "white"),  // debris
+        (id: "hf_fill_meadow_37", shape: "cylinder", position: [597.5, 386.6, -0.76], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 121, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_38", shape: "box", position: [604.3, 369.0, -0.38], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 124, tilt_deg: [2.3, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_meadow_39", shape: "wedge", position: [607.5, 246.6, 0.78], dimensions_m: [3.4, 2.6, 2.25], yaw_deg: 74, paint: "coral"),  // tent
+        (id: "hf_fill_meadow_40", shape: "cylinder", position: [612.5, 376.6, -0.68], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 12, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_41", shape: "box", position: [622.5, 246.6, 0.67], dimensions_m: [3.8, 3.2, 2.55], yaw_deg: 77, tilt_deg: [-6.5, 0.0], paint: "grey"),  // boulder
+        (id: "hf_fill_meadow_42", shape: "cylinder", position: [624.4, 274.2, -0.35], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 13, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_43", shape: "box", position: [623.6, 369.4, -0.66], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 129, tilt_deg: [0.5, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_meadow_44", shape: "wall", position: [622.5, 411.6, -1.19], dimensions_m: [3.8, 0.4, 1.85], yaw_deg: 177, tilt_deg: [8.5, 0.0], paint: "white"),  // debris
+        (id: "hf_fill_meadow_45", shape: "cylinder", position: [630.7, 244.2, 0.66], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 129, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_46", shape: "box", position: [632.5, 411.6, -1.22], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 28, tilt_deg: [-5.8, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_meadow_47", shape: "wedge", position: [640.4, 282.2, -0.35], dimensions_m: [3.4, 2.6, 2.25], yaw_deg: 31, paint: "coral"),  // tent
+        (id: "hf_fill_meadow_48", shape: "cylinder", position: [637.5, 396.6, -1.47], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 30, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_49", shape: "box", position: [642.5, 236.6, 0.63], dimensions_m: [3.8, 3.2, 2.55], yaw_deg: 54, tilt_deg: [-6.3, 0.0], paint: "grey"),  // boulder
+        (id: "hf_fill_meadow_50", shape: "cylinder", position: [645.5, 357.1, -0.45], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 122, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_51", shape: "box", position: [647.5, 276.6, -0.36], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 84, tilt_deg: [1.7, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_meadow_52", shape: "wall", position: [647.5, 381.6, -1.49], dimensions_m: [3.8, 0.4, 1.85], yaw_deg: 58, tilt_deg: [8.5, 0.0], paint: "white"),  // debris
+        (id: "hf_fill_meadow_53", shape: "cylinder", position: [647.5, 396.6, -1.47], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 155, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_54", shape: "box", position: [647.5, 406.6, -1.24], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 113, tilt_deg: [5.5, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_meadow_55", shape: "wedge", position: [652.5, 266.6, -0.32], dimensions_m: [3.4, 2.6, 2.25], yaw_deg: 163, paint: "coral"),  // tent
+        (id: "hf_fill_meadow_56", shape: "cylinder", position: [652.5, 346.6, -0.44], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 41, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_57", shape: "box", position: [657.5, 276.6, -0.37], dimensions_m: [3.8, 3.2, 2.55], yaw_deg: 58, tilt_deg: [4.4, 0.0], paint: "grey"),  // boulder
+        (id: "hf_fill_meadow_58", shape: "cylinder", position: [657.5, 296.6, -0.35], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 149, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_59", shape: "box", position: [660.1, 313.1, -0.35], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 94, tilt_deg: [1.0, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_meadow_60", shape: "wall", position: [660.2, 332.8, -0.35], dimensions_m: [3.8, 0.4, 1.85], yaw_deg: 71, tilt_deg: [13.6, 0.0], paint: "white"),  // debris
+        (id: "hf_fill_meadow_61", shape: "cylinder", position: [657.5, 371.6, -1.43], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 149, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_62", shape: "box", position: [657.5, 381.6, -1.49], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 107, tilt_deg: [5.7, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_meadow_63", shape: "wedge", position: [662.5, 261.6, -0.37], dimensions_m: [3.4, 2.6, 2.25], yaw_deg: 24, paint: "coral"),  // tent
+        (id: "hf_fill_meadow_64", shape: "cylinder", position: [662.5, 351.6, -0.92], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 55, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_65", shape: "box", position: [667.5, 251.6, -0.31], dimensions_m: [3.8, 3.2, 2.55], yaw_deg: 107, tilt_deg: [4.0, 0.0], paint: "grey"),  // boulder
+        (id: "hf_fill_meadow_66", shape: "cylinder", position: [667.5, 271.6, -0.40], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 174, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_67", shape: "box", position: [677.5, 316.6, -0.20], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 97, tilt_deg: [0.1, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_meadow_68", shape: "wall", position: [677.5, 371.6, -1.36], dimensions_m: [3.8, 0.4, 1.85], yaw_deg: 145, tilt_deg: [-13.7, 0.0], paint: "white"),  // debris
+        (id: "hf_fill_meadow_69", shape: "cylinder", position: [682.5, 286.6, -0.22], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 128, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_70", shape: "box", position: [682.5, 326.6, -0.31], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 134, tilt_deg: [5.7, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_meadow_71", shape: "wedge", position: [682.5, 336.6, -0.57], dimensions_m: [3.4, 2.6, 2.25], yaw_deg: 25, paint: "coral"),  // tent
+        (id: "hf_fill_meadow_72", shape: "cylinder", position: [687.5, 311.6, 0.06], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 145, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_73", shape: "box", position: [687.5, 371.6, -1.20], dimensions_m: [3.8, 3.2, 2.55], yaw_deg: 110, tilt_deg: [2.4, 0.0], paint: "grey"),  // boulder
+        (id: "hf_fill_meadow_74", shape: "cylinder", position: [692.5, 301.6, 0.06], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 111, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_meadow_75", shape: "box", position: [692.5, 336.6, -0.71], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 180, tilt_deg: [2.3, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_meadow_76", shape: "wall", position: [697.5, 346.6, -0.91], dimensions_m: [3.8, 0.4, 1.85], yaw_deg: 169, tilt_deg: [-10.2, 0.0], paint: "white"),  // debris
+        (id: "hf_fill_meadow_77", shape: "cylinder", position: [702.5, 306.6, 0.05], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 51, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_rim_01", shape: "cylinder", position: [568.5, 313.6, -0.37], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 150, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_rim_02", shape: "box", position: [568.5, 325.6, -0.38], dimensions_m: [3.8, 3.2, 2.55], yaw_deg: 25, tilt_deg: [-4.6, 0.0], paint: "grey"),  // boulder
+        (id: "hf_fill_rim_03", shape: "wall", position: [572.5, 301.6, -0.35], dimensions_m: [3.8, 0.4, 1.85], yaw_deg: 130, tilt_deg: [-2.6, 0.0], paint: "white"),  // debris
+        (id: "hf_fill_rim_04", shape: "cylinder", position: [572.5, 341.6, -0.37], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 149, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_rim_05", shape: "box", position: [576.5, 293.6, -0.35], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 162, tilt_deg: [3.0, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_rim_06", shape: "cylinder", position: [570.9, 307.5, -0.35], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 140, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_rim_07", shape: "box", position: [579.3, 348.3, -0.35], dimensions_m: [3.8, 3.2, 2.55], yaw_deg: 138, tilt_deg: [-2.5, 0.0], paint: "grey"),  // boulder
+        (id: "hf_fill_rim_08", shape: "wall", position: [584.5, 289.6, -0.35], dimensions_m: [3.8, 0.4, 1.85], yaw_deg: 35, tilt_deg: [0.6, 0.0], paint: "white"),  // debris
+        (id: "hf_fill_rim_09", shape: "cylinder", position: [586.2, 355.1, -0.35], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 59, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_rim_10", shape: "box", position: [590.6, 283.3, -0.35], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 149, tilt_deg: [-1.2, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_rim_11", shape: "cylinder", position: [592.5, 361.6, -0.35], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 162, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_rim_12", shape: "box", position: [601.7, 363.5, -0.35], dimensions_m: [3.8, 3.2, 2.55], yaw_deg: 144, tilt_deg: [6.4, 0.0], paint: "grey"),  // boulder
+        (id: "hf_fill_rim_13", shape: "wall", position: [607.6, 363.5, -0.35], dimensions_m: [3.8, 0.4, 1.85], yaw_deg: 100, tilt_deg: [-3.4, 0.0], paint: "white"),  // debris
+        (id: "hf_fill_rim_14", shape: "cylinder", position: [618.5, 363.2, -0.36], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 162, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_rim_15", shape: "box", position: [629.4, 280.3, -0.35], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 38, tilt_deg: [1.6, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_rim_16", shape: "cylinder", position: [622.4, 279.9, -0.35], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 112, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_rim_17", shape: "box", position: [627.6, 362.8, -0.40], dimensions_m: [3.8, 3.2, 2.55], yaw_deg: 163, tilt_deg: [-4.9, 0.0], paint: "grey"),  // boulder
+        (id: "hf_fill_rim_18", shape: "wall", position: [637.2, 357.3, -0.35], dimensions_m: [3.8, 0.4, 1.85], yaw_deg: 120, tilt_deg: [-10.0, 0.0], paint: "white"),  // debris
+        (id: "hf_fill_rim_19", shape: "cylinder", position: [635.6, 286.8, -0.35], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 140, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_rim_20", shape: "box", position: [643.0, 291.9, -0.36], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 161, tilt_deg: [-1.2, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_rim_21", shape: "cylinder", position: [646.2, 347.4, -0.38], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 112, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_rim_22", shape: "box", position: [650.3, 303.1, -0.35], dimensions_m: [3.8, 3.2, 2.55], yaw_deg: 1, tilt_deg: [2.3, 0.0], paint: "grey"),  // boulder
+        (id: "hf_fill_rim_23", shape: "wall", position: [653.5, 321.1, -0.16], dimensions_m: [3.8, 0.4, 1.85], yaw_deg: 126, tilt_deg: [-13.5, 0.0], paint: "white"),  // debris
+        (id: "hf_fill_rim_24", shape: "cylinder", position: [653.6, 332.8, -0.35], dimensions_m: [2.4, 2.4, 1.35], yaw_deg: 173, sides: 10, paint: "sage"),  // scrub
+        (id: "hf_fill_furrow_01", shape: "wall", position: [481.2, 440.3, -0.30], dimensions_m: [4.5, 0.4, 2.55], yaw_deg: 129, tilt_deg: [3.7, 0.0], paint: "white"),  // plate
+        (id: "hf_fill_furrow_02", shape: "box", position: [538.6, 360.7, -0.39], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 71, tilt_deg: [4.6, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_furrow_03", shape: "box", position: [458.1, 424.5, -0.30], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 78, tilt_deg: [-2.6, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_furrow_04", shape: "box", position: [475.1, 396.4, -6.35], dimensions_m: [2.6, 2.2, 1.65], yaw_deg: 11, tilt_deg: [-3.0, 0.0], paint: "dark"),  // jumble
+        (id: "hf_fill_furrow_05", shape: "wall", position: [509.8, 339.8, -0.32], dimensions_m: [4.5, 0.4, 2.55], yaw_deg: 60, tilt_deg: [5.8, 0.0], paint: "white"),  // plate
+        (id: "hf_fill_furrow_06", shape: "box", position: [463.9, 389.0, -6.35], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 97, tilt_deg: [-1.8, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_furrow_07", shape: "box", position: [434.7, 405.3, -0.67], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 125, tilt_deg: [-1.9, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_furrow_08", shape: "box", position: [469.4, 348.4, -6.35], dimensions_m: [2.6, 2.2, 1.65], yaw_deg: 75, tilt_deg: [-1.6, 0.0], paint: "dark"),  // jumble
+        (id: "hf_fill_furrow_09", shape: "wall", position: [422.0, 399.3, -0.68], dimensions_m: [4.5, 0.4, 2.55], yaw_deg: 56, tilt_deg: [-0.5, 0.0], paint: "white"),  // plate
+        (id: "hf_fill_furrow_10", shape: "box", position: [418.4, 392.6, -0.48], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 21, tilt_deg: [-2.0, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_furrow_11", shape: "box", position: [454.3, 341.5, -6.35], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 108, tilt_deg: [-0.4, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_furrow_12", shape: "box", position: [472.2, 315.5, -0.23], dimensions_m: [2.6, 2.2, 1.65], yaw_deg: 31, tilt_deg: [-3.9, 0.0], paint: "dark"),  // jumble
+        (id: "hf_fill_furrow_13", shape: "wall", position: [459.9, 309.1, -0.37], dimensions_m: [4.5, 0.4, 2.55], yaw_deg: 52, tilt_deg: [-5.8, 0.0], paint: "white"),  // plate
+        (id: "hf_fill_furrow_14", shape: "box", position: [405.6, 387.9, -0.40], dimensions_m: [3.2, 2.6, 2.05], yaw_deg: 62, tilt_deg: [0.9, 0.0], paint: "grey"),  // rock
+        (id: "hf_fill_furrow_15", shape: "box", position: [386.9, 373.5, -0.37], dimensions_m: [7.0, 0.9, 1.35], yaw_deg: 109, tilt_deg: [-0.3, 0.0], paint: "wood"),  // trunk
+        (id: "hf_fill_furrow_16", shape: "box", position: [422.7, 320.1, -6.35], dimensions_m: [2.6, 2.2, 1.65], yaw_deg: 47, tilt_deg: [-1.2, 0.0], paint: "dark"),  // jumble
+        (id: "hf_fill_furrow_17", shape: "wall", position: [434.9, 292.3, -0.76], dimensions_m: [4.5, 0.4, 2.55], yaw_deg: 109, tilt_deg: [2.6, 0.0], paint: "white"),  // plate
+    ],
+)

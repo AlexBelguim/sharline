@@ -211,6 +211,12 @@ pub struct WeaponSounds {
     /// far as a gunshot and has no distant tail.
     #[serde(default)]
     pub suppressed: Option<String>,
+    /// A beam overheating (new guns: the Lanternfish's `heat`): the vents open, no fire until it is over.
+    #[serde(default)]
+    pub overheat: Option<String>,
+    /// The vent is over: the beam is ready again.
+    #[serde(default)]
+    pub vented: Option<String>,
     /// The shot's volume from the gun's parts (a T3 compensator's louder shot): never in the data, set by
     /// [`WeaponSounds::worn`].
     #[serde(skip, default = "unit")]
@@ -1457,6 +1463,8 @@ fn play_delayed(time: Res<Time>, mut delayed: ResMut<Delayed>, mut sfx: Sfx) {
 #[derive(Component, Default)]
 struct Heard {
     alive: bool,
+    /// Their beam was venting (new guns: its overheat and ready cues on the change).
+    venting: bool,
     mode: MoveMode,
     air_s: f32,
     /// Footstep clock: a step on each whole phase.
@@ -1644,6 +1652,17 @@ fn player_sounds(
             {
                 sfx.play(Play::new(shell).at(body));
             }
+            // Their beam overheated, or its vent ended (new guns).
+            let venting = w.0.venting();
+            let heat_cue = match (venting, h.venting) {
+                (true, false) => ws.overheat.as_deref(),
+                (false, true) => ws.vented.as_deref(),
+                _ => None,
+            };
+            if let Some(id) = heat_cue {
+                sfx.play(Play::new(id).at(body).follow(follow));
+            }
+            h.venting = venting;
             let using = items.is_some_and(|i| i.0.using.is_some());
             let busy = using || m.mode == MoveMode::Mantle;
             if h.dry.remote(TriggerTick::of(&w.0), w.0.shot_seq != h.shot_seq, busy) {
@@ -1770,6 +1789,15 @@ fn local_one_shots(
     }
     if let (true, Some(shell)) = (wev.shell_loaded, &ws.shell) {
         sfx.play(Play::new(shell));
+    }
+    // A beam's heat (new guns): it overheats and vents, then it is ready again; a pull while it vents only clicks.
+    for (on, id) in [(wev.overheated, &ws.overheat), (wev.vented, &ws.vented)] {
+        if let (true, Some(id)) = (on, id) {
+            sfx.play(Play::new(id));
+        }
+    }
+    if wev.vent_blocked {
+        sfx.play(Play::new(cue::DRY_FIRE));
     }
     if let Some(fired) = wev.shot {
         shot(sfx, ws, None, None, 0.0, pump_s, delayed);
@@ -2472,7 +2500,8 @@ mod tests {
                 ws.action = WeaponAction::Ready;
                 let mut dry = DryFire::default();
                 let (mut shots, mut clicks) = (0, 0);
-                for _ in 0..(lo.mag_capacity as usize * 10 + 120) {
+                // Long enough for a beam's vents too (it overheats twice in a cell, new guns).
+                for _ in 0..(lo.mag_capacity as usize * 10 + 120 + 1200) {
                     let b = InputFrame { buttons: Buttons(Buttons::FIRE), ..Default::default() };
                     let ev = ws.step(d, &lo, &b, env);
                     shots += ev.shot.is_some() as u16;

@@ -445,7 +445,10 @@ impl ScreenCtx {
         let dead = in_match && death.is_some_and(|d| d.dead);
         let ctx = Self::for_mode(data, in_match, m.map(|m| m.mode));
         // The points this match allows: the host's lobby setting (`rules.ron`'s over the menu).
-        let budget = m.map_or(ctx.budget, |m| m.gear_budget());
+        // FRONTLINE: plus the catch-up points of a team the front has been pushed toward (the host adds the same).
+        let budget = m.map_or(ctx.budget, |m| {
+            m.gear_budget().map(|b| if m.mode.is_frontline() { b + crate::frontline::local_catch_up() } else { b })
+        });
         let variant = m.filter(|m| m.mode.is_deathmatch()).map(|m| m.settings.variant).filter(|v| {
             data.rules.variant(*v).and_then(|r| r.fixed_loadout.as_ref()).is_some_and(|l| !l.choose.is_empty())
         });

@@ -1,0 +1,76 @@
+{
+  "map": "rimewell",
+  "source": "--capture-map rimewell",
+  "started_at": 1796735401,
+  "finished_at": 1796735405,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:/git/val etf/art/mocks/maps/rimewell/capture/whiteout_on",
+  "shots": [
+    {
+      "name": "bird",
+      "file": "bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the whole station from the south, over the ridge",
+      "tick": 0,
+      "states": {
+        "whiteout": "on"
+      },
+      "eye": [
+        297.62085,
+        -589.73096,
+        1269.727
+      ],
+      "look_at": [
+        479.25,
+        440.33902,
+        23.2
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 94,
+      "secs": 0.7906271
+    },
+    {
+      "name": "drill_road",
+      "file": "drill_road.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the traverse road south of the drill pad, north to the drill house and the derrick: ruts, route cover",
+      "tick": 0,
+      "states": {
+        "whiteout": "on"
+      },
+      "eye": [
+        462.0,
+        335.0,
+        13.14
+      ],
+      "look_at": [
+        485.0,
+        440.0,
+        24.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.7849328
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,76 @@
+{
+  "map": "rimewell",
+  "source": "--capture-map rimewell",
+  "started_at": 1796736612,
+  "finished_at": 1796736616,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:/git/val etf/art/mocks/maps/rimewell/capture/power_full",
+  "shots": [
+    {
+      "name": "cat_barn",
+      "file": "cat_barn.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the Cat Barn from the south door: the snowcat over the service pit, the east bay, the track rack, the work lamps",
+      "tick": 0,
+      "states": {
+        "power": "full"
+      },
+      "eye": [
+        604.0,
+        302.0,
+        14.6
+      ],
+      "look_at": [
+        632.0,
+        338.0,
+        16.4
+      ],
+      "fov": 72.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 94,
+      "secs": 0.7910869
+    },
+    {
+      "name": "hangar",
+      "file": "hangar.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the hangar: the tug, the spare engine, the wing section, tool carts, drums, the lamps",
+      "tick": 0,
+      "states": {
+        "power": "full"
+      },
+      "eye": [
+        838.0,
+        296.0,
+        13.8
+      ],
+      "look_at": [
+        875.0,
+        272.0,
+        13.4
+      ],
+      "fov": 85.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7896019
+    }
+  ],
+  "errors": []
+}

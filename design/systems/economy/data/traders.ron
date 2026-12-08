@@ -1,0 +1,126 @@
+// SKETCH for game/assets/data/economy/traders.ron (design/systems/ECONOMY.md 4). Not loaded by the game.
+// Every number is a PLACEHOLDER. Prices in marks (mk). An offer is a BUY (marks) or a BARTER (items, maybe marks too).
+// `stock` is per restock (`economy.ron` restock_min: 60); `None` is unlimited. `standing` is the level the offer needs.
+// Inputs name an item id, or a tag with ANY ("any electrical"), and can ask for FOUND (contracts only use that).
+(
+    standing_levels: [
+        (level: 1, name: "NEW", points: 0),
+        (level: 2, name: "KNOWN", points: 300),
+        (level: 3, name: "TRUSTED", points: 900),
+        (level: 4, name: "INNER", points: 2000, needs_contract: true),   // the trader's last contract too
+    ],
+    trade_points: (per_mk: 0.002, cap_per_restock: 40),
+    abandon_points: 25,
+    drift: (per_unit: 0.08, floor: 0.5),
+    traders: {
+        "pell": (
+            name: "PELL", where: "THE SMALL HOURS · SHIP'S STORES", glyph: "pell_mark", standing: false,
+            buys: (default: 0.30),   // the reclaim floor: anything
+            lines: (hello: "Stores are open, shardling. Mind the ration crates.", sell: "I'll melt it down for the hull."),
+            offers: [
+                (id: "pell_wren", buy: Gun("fp57_wren"), price: 450, stock: None),
+                (id: "pell_hornet", buy: Gun("hx9_hornet"), price: 1300, stock: None),
+                (id: "pell_wren_mag", buy: Mag("wren_mag_20"), price: 120, stock: None),
+                (id: "pell_hornet_mag", buy: Mag("hornet_mag_30"), price: 160, stock: None),
+                (id: "pell_9mm", buy: Rounds(pistol, Standard, 1), count: 50, price: 120, stock: None),
+                (id: "pell_57", buy: Rounds(smg, Standard, 1), count: 60, price: 140, stock: None),
+                (id: "pell_sealant", buy: Heal("gauze"), count: 2, price: 60, stock: None),
+                (id: "pell_patch", buy: Heal("field_dressing"), price: 220, stock: None),
+                (id: "pell_smoke", buy: Throw(Smoke), price: 120, stock: None),
+                (id: "pell_satchel", buy: Bag("bag_satchel"), price: 500, stock: None),
+                (id: "pell_sling", buy: Rig("rig_sling"), price: 450, stock: None),
+                // FABRICATOR 2 adds the DAYPACK to PELL's stores.
+                (id: "pell_daypack", buy: Bag("bag_daypack"), price: 1400, stock: None, needs_module: ("fabricator", 2)),
+            ],
+        ),
+        "tang": (
+            name: "TANG", where: "THE SPARK GAP · HOUSE FERRULE", glyph: "ferrule", standing: true,
+            buys: (default: 0.25, cats: {Guns: 0.5, Parts: 0.5, Mags: 0.5, Rounds: 0.5, Material: 0.5, Salvage: 0.5}),
+            lines: (hello: "State the job. Don't waste the metal.", trade: "Good stock. Clean cut."),
+            offers: [
+                (id: "tang_mako", buy: Gun("ar7_mako"), price: 2900, stock: Some(2), standing: 1),
+                (id: "tang_mag30", buy: Mag("mag_30"), price: 260, stock: Some(6), standing: 1, needs_contract: "tang_shop_floor"),
+                (id: "tang_556", buy: Rounds(assault_rifle, Standard, 1), count: 60, price: 200, stock: Some(8), standing: 1),
+                (id: "tang_reddot", buy: Part("optic_reddot"), price: 700, stock: Some(2), standing: 1),
+                (id: "tang_556_ap1", buy: Rounds(assault_rifle, ArmorPiercing, 1), count: 60, price: 540, stock: Some(4), standing: 2,
+                 needs_contract: "tang_black_start"),
+                (id: "tang_heron", barter: [(item: "hound_servo", n: 2), (item: "sensor_head", n: 1), (item: "spring_set", n: 3)],
+                 get: Gun("dm4_heron"), stock: Some(1), standing: 2),
+                (id: "tang_3x", barter: [(item: "lens_blank", n: 1), (item: "control_board", n: 1), (item: "gold_contacts", n: 1)],
+                 get: Part("optic_3x"), stock: Some(1), standing: 3),
+                (id: "tang_supp556", barter: [(item: "picket_barrel", n: 1), (item: "fastener_tin", n: 2)], marks: 600,
+                 get: Part("supp_556"), stock: Some(1), standing: 3),
+                (id: "tang_556_ap2", barter: [(item: "penetrator_rods", n: 1), (item: "propellant_tub", n: 1)],
+                 get: Rounds(assault_rifle, ArmorPiercing, 2), count: 40, stock: Some(2), standing: 3),
+                (id: "tang_warden", barter: [(item: "picket_barrel", n: 1), (item: "sensor_head", n: 2), (item: "coil_fragment", n: 1)],
+                 get: Gun("vk50_warden"), stock: Some(1), standing: 4, needs_contract: "tang_dead_timetable"),
+                (id: "tang_thermal", barter: [(item: "sensor_head", n: 2), (item: "lens_blank", n: 1), (item: "hound_battery", n: 1)],
+                 get: Part("optic_thermal"), stock: Some(1), standing: 4, needs_contract: "tang_cold_hands"),
+                // boss lures (ECONOMY.md 2.7, DIRECTION_LOG 58): cheap on purpose
+                (id: "tang_lure_kelvin", buy: Lure("drill_work_order"), price: 650, stock: Some(3), standing: 2),
+                (id: "tang_lure_dispatcher", buy: Lure("special_timetable"), price: 700, stock: Some(3), standing: 2),
+            ],
+            teaches: [("bench_supp556", 3)],   // recipes learned at a standing
+        ),
+        "hasp": (
+            name: "HASP", where: "LISLE PORT · THE OPEN BAND", glyph: "hasp", standing: true,
+            buys: (default: 0.40, cats: {Keepsake: 0.70, Valuable: 0.55}),
+            lines: (hello: "Oh! A visitor. HASP remembers you. Probably.", trade: "That one had a name on it. Lovely."),
+            offers: [
+                (id: "hasp_satchel", buy: Bag("bag_satchel"), price: 450, stock: Some(3), standing: 1),
+                (id: "hasp_patrol", buy: Rig("rig_patrol"), price: 1800, stock: Some(1), standing: 1),
+                (id: "hasp_frag", buy: Throw(Grenade), price: 380, stock: Some(4), standing: 1),
+                (id: "hasp_daypack", barter: [(item: "family_print", n: 3), (item: "windup_crab", n: 1)],
+                 get: Bag("bag_daypack"), stock: Some(2), standing: 1, needs_contract: "hasp_open_house"),
+                (id: "hasp_relay_fuse", barter: [(item: "crew_tag", n: 2), (item: "pocket_slate", n: 1)],
+                 get: Key("relay_fuse"), stock: Some(2), standing: 2, needs_contract: "hasp_below_the_line"),
+                (id: "hasp_fuel_cell", barter: [(item: "battery_pack", n: 1), (item: "crew_tag", n: 3)],
+                 get: Key("fuel_cell"), stock: Some(2), standing: 2, needs_contract: "hasp_crew_tags"),
+                (id: "hasp_line_cell", buy: Key("line_cell"), price: 2200, stock: Some(1), standing: 3),
+                (id: "hasp_citadel", barter: [(item: "music_box", n: 1), (item: "charter_medal", n: 1)],
+                 get: Key("citadel_key"), stock: Some(1), standing: 3),
+                (id: "hasp_field", barter: [(item: "pocket_diary", n: 4), (item: "school_badge", n: 2)], marks: 800,
+                 get: Bag("bag_field"), stock: Some(1), standing: 3),
+                (id: "hasp_assault", barter: [(item: "jewellers_tray", n: 1), (item: "music_box", n: 1)],
+                 get: Rig("rig_assault"), stock: Some(1), standing: 4),
+                // boss lures (ECONOMY.md 2.7)
+                (id: "hasp_lure_commodore", buy: Lure("marine_signal_flare"), price: 600, stock: Some(3), standing: 1),
+                (id: "hasp_lure_castaway", buy: Lure("house_distress_beacon"), price: 700, stock: Some(3), standing: 2),
+            ],
+        ),
+        "factor": (
+            name: "THE FACTOR", where: "THE QUITTANCE · HOUSE TALLAGE", glyph: "tallage_seal", standing: true,
+            appears: AfterContracts(3),
+            buys: (default: 0.60, cats: {Valuable: 0.75, Record: 0.75}),
+            lines: (hello: "Terms are terms. What have you brought?", trade: "Entered. Thank you for your custom."),
+            offers: [
+                (id: "factor_core", buy: Core, price: 950, stock: Some(4), standing: 1),
+                (id: "factor_kit", buy: Heal("trauma_kit"), price: 1100, stock: Some(2), standing: 1),
+                (id: "factor_cell", buy: Heal("halo_cell"), price: 1500, stock: Some(2), standing: 2),
+                (id: "factor_ap2", buy: Rounds(assault_rifle, ArmorPiercing, 2), count: 40, price: 1400, stock: Some(2), standing: 2),
+                (id: "factor_cores4", barter: [(item: "seed_tin", n: 1), (item: "data_drive", n: 1)], get: Core, count: 4,
+                 stock: Some(1), standing: 3),
+                (id: "factor_cells2", barter: [(item: "coil_fragment", n: 1)], get: Heal("halo_cell"), count: 2,
+                 stock: Some(1), standing: 4),
+                (id: "factor_hauler", barter: [(item: "rime_seed", n: 1)], get: Bag("bag_hauler"), stock: Some(1), standing: 4),
+                // boss lure (ECONOMY.md 2.7): Tallage writes writs
+                (id: "factor_lure_bailiff", buy: Lure("curfew_writ"), price: 800, stock: Some(3), standing: 2),
+            ],
+        ),
+        "keel": (
+            name: "KEEL", where: "LANTERN REEF · CITY SERVICES", glyph: "keel", standing: true,
+            appears: AfterContract("hasp_the_leak"),   // or the campaign flag "cairn_ally" (CAMPAIGN.md 6-2)
+            buys: (default: 0.0, cats: {Salvage: 0.80}),   // it refuses anything but its machines' parts
+            lines: (hello: "City services. Please state your request.", trade: "Thank you for returning city property."),
+            offers: [
+                (id: "keel_cores2", barter: [(item: "hound_servo", n: 2)], get: Core, count: 2, stock: Some(3), standing: 1),
+                (id: "keel_patch", buy: Heal("arc_patch"), count: 2, price: 600, stock: Some(4), standing: 1),
+                (id: "keel_kit", barter: [(item: "lamprey_coil", n: 1)], get: Heal("trauma_kit"), stock: Some(3), standing: 2),
+                (id: "keel_seeds", buy: Econ("seed_tin"), price: 1200, stock: Some(2), standing: 2),
+                (id: "keel_shards", barter: [(item: "hound_battery", n: 1)], get: Econ("rime_shard"), count: 3, stock: Some(2), standing: 3),
+                (id: "keel_hauler", barter: [(item: "picket_barrel", n: 2), (item: "hound_battery", n: 1)], get: Bag("bag_hauler"),
+                 stock: Some(1), standing: 4),
+            ],
+        ),
+    },
+)

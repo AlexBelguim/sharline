@@ -35,6 +35,7 @@ impl Plugin for RoyalePlugin {
     fn build(&self, app: &mut App) {
         host::build(app);
         bots::build(app);
+        loot::build(app);
         hud::build(app);
         map::build(app);
         wall::build(app);

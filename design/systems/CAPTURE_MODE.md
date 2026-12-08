@@ -1,0 +1,248 @@
+# Capture mode and live reload (for agents)
+
+Approved by the user on 2026-12-08: agents may launch the game **in capture mode, for pictures only**. No playing, no
+live checks, no fps measurement. Capture mode renders real pictures of a map with the game's own renderer (the cel
+shader, `lighting.ron`, `interiors.ron`, shadows, fog, water, the map's moving parts and states), so you can check
+your art and send pictures to the user before they playtest. The three.js previews of `design/maps/BUILD_BRIEF.md`
+miss all of that.
+
+Code: `game/crates/val_etf/src/capture.rs` and `capture/`, `game/crates/val_etf/src/dev_reload.rs` and `dev_reload/`.
+Data: `game/assets/data/capture/settings.ron` (how pictures are taken) and `game/assets/data/capture/<map>.ron` (a
+map's standard shots).
+
+## What a capture run does (and does not do)
+
+- No window ever appears and nothing takes the focus: the game's window is created hidden and never shown, and the
+  view renders into an offscreen image. (Checked on 2026-12-08 by polling the process's windows through a run: the
+  game window was never visible and the process never had the foreground. The one window Windows counts as
+  "visible" is winit's 13x13 message helper, which is layered, transparent, no-activate and a tool window: nothing
+  is drawn, no taskbar entry.) No sound (the master volume is 0). No HUD, menus or prompts in the pictures (every
+  UI root is hidden; no ammo counter can show). The mouse is never grabbed (the match stays paused).
+- It reads and writes none of the player's files: its config folder is a scratch one (`%TEMP%\vetf_capture\config`),
+  so the user's settings, profile and friends are untouched. No friends service, no game port, no server, no
+  players, no bots: the level is loaded straight into the match state the way hosting loads it.
+- Settings are a new player's (`assets/data/settings.ron` defaults) unless the job sets `lighting`, `quality` or
+  `shadows`.
+- Before each picture it waits until the frame is steady: the level has been in for `min_load_s`, the camera has
+  been on the shot for `settle_frames` and `settle_s`, and then for `quiet_frames` frames in a row no asset finished
+  loading, no render pipeline (shader) was waiting to compile and the entity count held. So no half-loaded frame and
+  no shader-compile frame. A shot that never gets steady fails after `shot_timeout_s` (the sidecar says why).
+- Exit codes: **0** every picture written; **2** the job is wrong (unknown map, state, shot name or value; nothing
+  rendered, the message says what is wrong); **3** a picture failed (see the sidecar); **4** the sidecar could not be
+  written.
+
+## Running a capture
+
+Build once (your own target folder, heavy CPU through the host agent). The `dev-reload` feature is only needed for
+live reload; plain capture works in any build:
+
+```
+CARGO_TARGET_DIR=C:/vetf-target/cap node tools/build_queue.mjs --label "capture build" -- \
+  node F:/git/host-agent/tools/with-slot.mjs --cpu --label "capture build" -- \
+  cargo build -p val_etf --features dev-reload
+```
+
+Every cargo build, test or check goes through the build queue (`tools/build_queue.mjs`, run from the repository
+root): at most two run on this PC at once, because more fill the RAM and page to disk. "[build_queue] ... waits its
+turn" is normal, not a hang: don't stop or retry it. Run one cargo command at a time. Capture runs themselves don't
+go through the queue.
+
+Run it through the GPU slot. A map's standard shots:
+
+```
+node F:/git/host-agent/tools/with-slot.mjs --gpu-light --label "capture harbour_yard" -- \
+  C:/vetf-target/cap/debug/val_etf.exe --capture-map harbour_yard
+```
+
+Flags for `--capture-map <map>`: `--shots a,b` (some standard shots; default all), `--tick N`, `--state key=value`
+(repeat it), `--lighting vibrant|original|bright`, `--quality low|medium|high|ultra`, `--shadows low|medium|high`,
+`--fog off|3` (every shot's fog: off, or its distances times 3), `--size 1600x900`, `--out DIR`.
+
+Or a job file (anything a job can say):
+
+```
+C:/vetf-target/cap/debug/val_etf.exe --capture path/to/job.ron
+```
+
+```ron
+// A capture job. Positions: design frame (x east, y north, z up, metres; the frame of design/maps/ and of the
+// map's layout code). Bevy is (x, z, -y); you never need it here.
+(
+    map: "harbour_yard",
+    out: "art/mocks/capture/harbour_yard",   // relative to the repository root; default art/mocks/capture/<map>
+    size: (1600, 900),                       // default: capture/settings.ron
+    tick: 600,                               // the sim tick the moving parts are shown at (net.ron's rate)
+    lighting: "vibrant",                     // LIGHTING STYLE: vibrant | original | bright (default: a new player's)
+    quality: "high",                         // low | medium | high | ultra (default: a new player's settings)
+    shadows: "high",                         // low | medium | high, over the preset
+    states: { "road_trucks": "off" },        // the map's registered states (below)
+    fog: Scale(2.0),                         // every shot's fog over the map's: Off, or Scale(m) (distances times m)
+    standard: ["quay_edge", "bird"],         // standard shots: ["all"], some names or []; default: all of them
+                                             // when `shots` is empty, else none
+    shots: [
+        // an eye and a point to look at
+        (name: "quay_low", eye: (25.5, 59.6, 1.7), look_at: (12.0, 61.9, 0.2), fov: 70,
+         note: "what this picture is for (goes into the sidecar)"),
+        // an eye and a compass bearing (0 north, 90 east) and a pitch (up from level; negative looks down)
+        (name: "gate_north", eye: (6.0, 40.0, 1.7), yaw_deg: 0, pitch_deg: -5),
+        // the whole map from above: looking along yaw_deg, pitch_deg down, framed with margin to spare (no fog
+        // unless the shot or the job gives one)
+        (name: "high", bird: (yaw_deg: 200, pitch_deg: 60, margin: 1.1)),
+        // a bird view with the map's fog pushed out four times as far, for a bit of air
+        (name: "high_air", bird: (yaw_deg: 200, pitch_deg: 60), fog: Scale(4)),
+        // straight down, no perspective, no fog: the whole map (ortho: 0) or a width in metres round look_at
+        (name: "top", ortho: 0),
+        (name: "top_docks", ortho: 120, look_at: (40.0, 50.0, 0.0), yaw_deg: 90),   // east at the top
+        // a shot can set its own tick and states (over the job's)
+        (name: "crane_later", eye: (33.0, 17.0, 6.0), look_at: (52.5, 34.0, 3.0), tick: 1800,
+         states: { "road_trucks": "on" }),
+    ],
+)
+```
+
+Shot rules: `name` is the file name (`<name>.png`; lowercase letters, digits, `_`, `-`). A shot has either `eye` with
+`look_at`, or `eye` with `yaw_deg` (and maybe `pitch_deg`), or `bird`. `fov` is the horizontal field of view in
+degrees (default 80; 50 for a bird view). A bird view looks at the middle of a box and backs off until all eight
+corners are in the picture (`margin` 1.0: touching the edge). The box is the map's drawn collision (clip brushes
+left out), which takes in far-off set dressing (Harbour Yard's ship and outer warehouses); give
+`bounds: ((x0, y0, z0), (x1, y1, z1))` (design frame) for the playable area. A map without a shots file gets one
+standard shot, `bird`.
+
+**Overviews of big maps: `ortho` and `fog`.** From high up or far away the map's distance fog swallows everything
+and the picture comes out as one flat fog colour. Two remedies, both data in the shot (or the job):
+
+- `ortho: <width_m>` instead of `eye` or `bird`: straight down with no perspective and no fog, the picture
+  `width_m` metres wide, centred on `look_at` (x, y) or the map's middle, with the bearing `yaw_deg` at the top
+  (default 0: north up, east right). `ortho: 0` fits the whole map (its drawn collision, with the bird `margin`).
+  An ortho shot takes no `eye`, `bird`, `pitch_deg` or `fov`. This is the layout picture for any map, however big.
+- `fog: Off` or `fog: Scale(m)` on a shot (or on the job, or `--fog off|m` on the command line, for every shot
+  that has none): no distance fog, or the map's fog with its distances times `m` (`Scale(4)`: it starts four times
+  as far away; the colour stays). Precedence: the shot's `fog`; an ortho shot has none; then the job's; then a bird
+  view's default, `bird.fog` in `capture/settings.ron`, which is `Off`. Other shots keep the map's own fog.
+
+The override touches only the picture: it is put on the camera after the game's fog systems (the lighting, the
+interiors' fog blend) and taken off before the next frame, so they go on from the map's fog. No fog makes a bird
+view's sky and far set dressing crisper than in play; use `Scale(m)` for a picture that keeps some air.
+
+**The builder's proposal view: `builder`.** `builder: (proposal: true)` in a job loads the map with the pending
+changes of `game/assets/maps/<map>/placements.proposal.ron` applied and shows them as the in-game ghosts (added
+green, changed yellow, removed red); `panel: true` also draws the PROPOSALS panel (top right) over the picture.
+`base: "<path>"` (relative to the repo root, or absolute) stands in for the user's `placements.ron` as the layer the
+proposal is compared with, without touching that file. See `design/systems/BUILDER_MODE.md`.
+
+**A picture of one proposed change: `focus`.** In a `builder: (proposal: true)` job, a shot with
+`focus: (id: "<item id>")` (no `eye`, `bird`, `ortho`, `look_at`, `yaw_deg` or `pitch_deg`) places its own camera:
+the change's box fills about a third of the picture's height (`fill: 0.2` in the focus, or `builder.ron`
+`frame.fill`), and the camera tries pitches, distances and compass headings (`builder.ron` `frame`) until rays from
+it reach nearly all of the box past everything that stops a bullet (walls, roofs, containers). The change gets a
+bright outline in that shot. Without `id` it frames the first pending change; an id with no pending change logs a
+warning and takes a bird's-eye view instead.
+
+## What you get
+
+In the out folder: `<shot>.png` for every shot, plus `capture.json` and `capture.md` listing the map, the tick and
+states of each shot, where its eye was and what it looked at (design frame), the field of view (or the ortho
+width), the fog override, how long it waited, and any error or warning. A picture that is 97% or more one flat
+colour is flagged (fog swallowed the view, or nothing drew). **Look at the pictures yourself** (open the PNGs)
+before you send them on.
+
+## Standard shots for your map
+
+Add `game/assets/data/capture/<map_id>.ron`:
+
+```ron
+(
+    shots: [
+        (name: "spawn_a", eye: (6.0, 35.0, 1.7), look_at: (40.0, 35.0, 1.5), note: "team A's view out of spawn"),
+        (name: "bird", bird: (yaw_deg: 20, pitch_deg: 50)),
+        (name: "top", ortho: 0, note: "the layout from straight above"),
+    ],
+)
+```
+
+Harbour Yard's (`capture/harbour_yard.ron`) is the example: the crane rail, the quay edge by a bollard, the fence by
+the road (the three shadow-flicker spots of DIRECTION_LOG 54), the yard crane where trucks drive in under it, the
+warehouse inside, a bird view and a `top` ortho view. Then "all standard shots of rimewell in state X" is
+`--capture-map rimewell --state whiteout=on`.
+
+## Your map's own states
+
+The tick is handled for every map: capture holds the simulation clock (lightyear's `LocalTimeline`) at the job's
+tick, so moving parts that follow the tick (`vetf_sim::maps::scripted_at`) are where that tick has them. Parts that
+follow the frame clock (`Time`) and anything else (weather, power, a vent's phase, a list angle) need a registration
+in your map's module (`val_etf/src/new_maps/<map>/`), one call in your plugin's `build`:
+
+```rust
+use crate::capture::states::{CaptureStatesAppExt, MapState, MapStates, StateKey};
+
+app.add_capture_states(MapStates {
+    map: MAP_ID,
+    keys: &[
+        StateKey { key: "whiteout", values: &["off", "on"], about: "the storm's white-out" },
+        StateKey { key: "vent_phase", values: &[], about: "seconds into the vent cycle (any number)" },
+    ],
+    apply: |world: &mut World, state: &MapState| {
+        // state.get("whiteout"), state.tick, state.secs() (= tick / hz)
+        // set a resource your systems read, move or hide entities, override what your Update systems did
+    },
+});
+```
+
+A job naming a state your map has not registered, or a value not in `values` (empty `values`: any value), is
+refused before anything renders. `apply` runs every frame of the capture in `PostUpdate`, before transforms
+propagate, so it runs after your `Update` systems and can override them; keep it cheap and write only what differs.
+Harbour Yard's registration (`capture/harbour_yard.rs`) is the worked example: it puts the yard crane, the quay
+cranes and the road trucks where the tick has them, and has a `road_trucks: on|off` state.
+
+## Live reload (`dev-reload` feature)
+
+Off by default; normal builds do not change. Build with `--features dev-reload` to get:
+
+- **Shaders, textures, models**: Bevy's asset file watcher (`bevy/file_watcher`). Edit `game/assets/shaders/*.wgsl`
+  and the materials using it recompile.
+- **Data files**: a watcher scans `game/assets/data/**/*.ron` (every `reload.poll_s`, a change counts once the file
+  holds still for `reload.debounce_s`) and sends `DataFileChanged(path)`; **F5** sends it for every opted-in file.
+- Opted in now (`dev_reload/picture_data.rs`): `data/lighting.ron` (the lighting resource is replaced: shows at
+  once), `data/interiors.ron`, `data/harbour_art.ron` (cel materials take the new numbers at once) and everything
+  under `data/new_maps/`, plus the builder's layer files (`maps/<map>/placements.ron`, `placements.proposal.ron`,
+  `placements.editor.ron`) and `data/builder.ron`. Files read when the level is spawned rebuild the level in a capture session; in a played
+  match they show from the next match (gameplay data is never swapped mid-match).
+- Not yet: `data/ui_theme.ron` is read once into a global (`ui_kit::theme`); it needs a reload hook there first.
+
+Opting your own data in is one line in your plugin (paths relative to `game/assets`, a folder ends in `/`):
+
+```rust
+use crate::dev_reload::DataReloadAppExt;
+
+app.reload_resource_on_change("data/new_maps/rimewell.ron", RimewellArt::load); // replace a resource
+app.on_data_change("data/new_maps/rimewell.ron", |world| { /* update materials... */ });
+app.respawn_level_on_change("data/new_maps/rimewell.ron");                      // rebuild the level (capture)
+```
+
+## The capture server (change a file, get a picture in seconds)
+
+```
+node F:/git/host-agent/tools/with-slot.mjs --gpu-light --label "capture server" -- \
+  C:/vetf-target/cap/debug/val_etf.exe --capture-serve C:/Users/<you>/AppData/Local/Temp/vetf_capture_jobs
+```
+
+(Use your scratchpad or temp folder; run it in the background.) It stays open, invisible and silent, and takes jobs
+dropped into the folder as `<name>.ron` files, oldest first:
+
+- A taken job moves to `done/<name>.ron`; when its pictures are written, `done/<name>.result.json` appears (the same
+  report as `capture.json`; poll for it). `status.json` says `idle` or `working` and on which job.
+- Every job re-reads the opted-in data files and rebuilds the level first (`reload: false` in a job skips that, for a
+  quick second angle on an unchanged level). So: edit a data file, drop the job again, get the new picture.
+- With `rerun_on_change: true` in a job (and the `dev-reload` build), the server takes that job again by itself
+  whenever a data file or a shader changes; `done/<name>.result.json` is rewritten with `run` counting up.
+- **Only one server runs on the machine** (it holds a lock in `%TEMP%\vetf_capture\`; a second one exits with code
+  2 and names the folder the first one serves).
+- **Stop it** when you are done (it holds GPU memory and the GPU slot): put a file named `stop` in the folder. It
+  also stops by itself after `serve.idle_exit_s` (30 min) without a job. Killing the process is safe too.
+
+## Limits
+
+- Pictures only: no players, bots, machines or loot are in them (nobody hosts a match). Doors stand as the level
+  builds them.
+- The game has no time of day; `lighting` picks the LIGHTING STYLE (`vibrant`, `original`, `bright`).
+- Parts driven by the frame clock show at `tick / hz` seconds only if the map registers them (Harbour Yard does).

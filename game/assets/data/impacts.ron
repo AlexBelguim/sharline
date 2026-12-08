@@ -241,5 +241,9 @@
         spark_width_m: 0.014,
         // Linear HDR colour (bloom picks it up).
         spark_color: (6.0, 2.4, 0.6),
+        // The LF-3 Lanternfish's beam (design/systems/NEW_GUNS.md) leaves no hole: each pulse (20 a second) throws
+        // `count` cold blue-white sparks off what it hits, a wall or a body, flung back within `spread` and jumping
+        // sideways by up to `flicker` m/s (the EMP grenade's jagged arcs, its electric blue).
+        beam: (count: 4, spread: 0.9, life_s: (0.05, 0.14), speed: (2.5, 6.0), width_m: 0.012, color: (1.6, 4.2, 6.0), flicker: 3.5),
     ),
 )

@@ -8,11 +8,15 @@
 //! Register [`ProtocolPlugin`] after lightyear's client/server plugin groups and before spawning any
 //! client or server entity, in the same order on every build (lightyear checks a protocol hash).
 
+pub mod bots;
+pub mod frontline;
 pub mod join_code;
+pub mod machines;
 pub mod protocol;
 pub mod recap;
 pub mod royale;
 
+pub use frontline::FrontlineState;
 pub use join_code::JoinCode;
 pub use protocol::*;
 pub use recap::{DamageLine, Encounter, Hit, KillMark, LifeLog, LifeRecap};

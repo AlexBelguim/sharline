@@ -1,0 +1,48 @@
+// RIMEWELL's standard shots for capture mode (design/systems/CAPTURE_MODE.md). Design frame: vetf_sim
+// maps/new_maps/rimewell (x east 0-960, y north 0-800, z up; the shelf at about 12, the sea ice at 0). Eyes stand at
+// 1.6 m over the ground or floor under them unless they are on a building. States: whiteout = off | on (the storm's
+// fog), power = off | full (the station's lamps).
+(
+    shots: [
+        (name: "bird", bird: (yaw_deg: 10, pitch_deg: 50), fog: Off, note: "the whole station from the south, over the ridge"),
+        (name: "top", ortho: 980, look_at: (480.0, 400.0, 0.0), note: "the playable area (960 x 800 m) from straight above: the layout, the fill and the ground's dressing"),
+        (name: "top_station", ortho: 420, look_at: (480.0, 420.0, 0.0), note: "the station's middle from straight above: the drill pad, the Stilts, the barn, the crevasse field's edge"),
+        // ---- the places, at eye height
+        (name: "drill_road", eye: (462.0, 335.0, 13.14), look_at: (485.0, 440.0, 24.0), fov: 80,
+         note: "the traverse road south of the drill pad, north to the drill house and the derrick: ruts, route cover"),
+        (name: "drill_hall", eye: (455.0, 425.0, 17.6), look_at: (505.0, 430.0, 17.0), fov: 80,
+         note: "inside the drill house's hall: the draw-works, the well cap, crates, the rack, the lamps"),
+        (name: "stilts", eye: (470.0, 468.0, 13.6), look_at: (380.0, 530.0, 17.0), fov: 80,
+         note: "the drill pad's north side, north-west to the modules on stilts"),
+        (name: "icebreaker", eye: (140.0, 720.0, 1.6), look_at: (300.0, 700.0, 9.0), fov: 80,
+         note: "the sea ice at S1: the frozen icebreaker, Lead B's thin ice, ice blocks"),
+        (name: "ship_hold", eye: (303.5, 691.5, 2.6), look_at: (340.0, 707.0, 2.6), fov: 85,
+         note: "inside the icebreaker's hold: crate stacks, the hatch stair"),
+        (name: "met_garden", eye: (332.0, 196.0, 13.6), look_at: (585.0, 140.0, 36.0), fov: 80,
+         note: "the Met Garden, east to the radome on its knoll"),
+        (name: "knoll_foot", eye: (640.0, 170.0, 12.72), look_at: (585.0, 135.0, 30.0), fov: 80,
+         note: "the Radar Knoll from its foot on the road"),
+        (name: "monkey_board", eye: (495.0, 432.0, 35.6), look_at: (420.0, 640.0, 8.0), fov: 80,
+         note: "from the derrick's monkey board north over the Stilts to the sea"),
+        (name: "east_drift", eye: (700.0, 690.0, 1.6), look_at: (660.0, 600.0, 9.0), fov: 80,
+         note: "the sea ice below the cliff: the east drift, ice blocks"),
+        (name: "lead_a", eye: (520.0, 682.0, 1.6), look_at: (620.0, 705.0, 0.0), fov: 80,
+         note: "along Lead A: the darker margin and the thin-ice panels"),
+        (name: "tower", eye: (738.4, 400.5, 19.4), look_at: (831.0, 515.0, 13.0), fov: 70,
+         note: "from the skiway tower's east window: the skiway and the plane"),
+        (name: "plane", eye: (790.0, 500.0, 13.6), look_at: (831.0, 515.0, 14.0), fov: 80,
+         note: "the ski plane on its pad, from the skiway"),
+        (name: "hangar", eye: (838.0, 296.0, 13.8), look_at: (875.0, 272.0, 13.4), fov: 85,
+         note: "inside the hangar: the tug, the spare engine, the wing section, tool carts, drums, the lamps"),
+        (name: "crevasses", eye: (262.0, 470.0, 14.0), look_at: (90.0, 460.0, 8.0), fov: 80,
+         note: "the crevasse field, west: lips, flags, the snow bridges, drifts between"),
+        (name: "open_snow", eye: (700.0, 250.0, 13.24), look_at: (560.0, 280.0, 12.0), fov: 80,
+         note: "the open shelf east of the Cat Barn: sastrugi, wind bands, the fill's cover"),
+        (name: "cat_barn", eye: (604.0, 302.0, 14.6), look_at: (632.0, 338.0, 16.4), fov: 72,
+         note: "inside the Cat Barn from the south door: the snowcat over the service pit, the east bay, the track rack, the work lamps"),
+        (name: "cat_barn_loft", eye: (618.0, 345.0, 13.8), look_at: (585.0, 308.0, 16.0), fov: 85,
+         note: "inside the Cat Barn from the north: the mezzanine and its stair, the west bay's snowcat, the tyre rack"),
+        (name: "power_plant", eye: (292.0, 296.0, 14.1), look_at: (200.0, 330.0, 16.0), fov: 80,
+         note: "the Power Plant and the fuel farm"),
+    ],
+)

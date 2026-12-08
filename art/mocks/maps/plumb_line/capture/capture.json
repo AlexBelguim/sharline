@@ -1,0 +1,540 @@
+{
+  "map": "plumb_line",
+  "source": "--capture-map plumb_line",
+  "started_at": 1796728044,
+  "finished_at": 1796728064,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:/git/val etf/art/mocks/maps/plumb_line/capture",
+  "shots": [
+    {
+      "name": "bird",
+      "file": "bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the whole map from 700 m up south of it (50 degrees down), the car docked, no fog",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        500.0,
+        -200.0,
+        700.0
+      ],
+      "look_at": [
+        500.0,
+        380.0,
+        0.0
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 94,
+      "secs": 0.7893159
+    },
+    {
+      "name": "top",
+      "file": "top.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the playable area (1000 x 880 m) from straight above, north up, no perspective or fog",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        500.0,
+        440.0,
+        80.0
+      ],
+      "look_at": [
+        500.0,
+        440.0,
+        -16.0
+      ],
+      "fov": 80.0,
+      "ortho_m": 1600.0,
+      "fog": "off",
+      "frames": 91,
+      "secs": 0.7844443
+    },
+    {
+      "name": "fill_spindle_market",
+      "file": "fill_spindle_market.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "Spindle's market square: the stalls under their awnings, the bus shelter, the blocks round it",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        259.0,
+        163.0,
+        -12.4
+      ],
+      "look_at": [
+        260.0,
+        200.0,
+        -12.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7903898
+    },
+    {
+      "name": "fill_spindle_street",
+      "file": "fill_spindle_street.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "Spindle's main street west: vans parked along it, the blocks' doors and windows",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        300.0,
+        159.0,
+        -12.4
+      ],
+      "look_at": [
+        200.0,
+        159.0,
+        -11.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7896354
+    },
+    {
+      "name": "fill_spindle_hostel",
+      "file": "fill_spindle_hostel.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the hostel's ground floor: its stair, shelves and crates",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        224.5,
+        177.5,
+        -12.4
+      ],
+      "look_at": [
+        210.0,
+        170.0,
+        -12.6
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7891542
+    },
+    {
+      "name": "fill_podworks_floor",
+      "file": "fill_podworks_floor.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Pod Works hangar's floor from its west door: the jigs, crates, the half-built car",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        698.0,
+        210.0,
+        1.6
+      ],
+      "look_at": [
+        800.0,
+        210.0,
+        5.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7905264
+    },
+    {
+      "name": "fill_podworks_car",
+      "file": "fill_podworks_car.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the half-built car on its stands, its stair up",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        752.0,
+        196.0,
+        1.6
+      ],
+      "look_at": [
+        780.0,
+        210.0,
+        5.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7890876
+    },
+    {
+      "name": "fill_podworks_gallery",
+      "file": "fill_podworks_gallery.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "from the hangar's north gallery down onto the floor",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        720.0,
+        267.0,
+        11.6
+      ],
+      "look_at": [
+        790.0,
+        200.0,
+        1.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7909029
+    },
+    {
+      "name": "fill_turbine_hall",
+      "file": "fill_turbine_hall.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the turbine hall from its west door: the turbines, the gallery, the cell racks",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        706.0,
+        681.0,
+        1.7
+      ],
+      "look_at": [
+        775.0,
+        664.0,
+        4.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7912237
+    },
+    {
+      "name": "fill_transformer_yard",
+      "file": "fill_transformer_yard.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the transformer yard south of the hall, over its fence (eye 4 m up): the substations",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        773.5,
+        629.0,
+        1.7
+      ],
+      "look_at": [
+        725.0,
+        622.0,
+        1.2
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.7833734
+    },
+    {
+      "name": "fill_camp_dorm",
+      "file": "fill_camp_dorm.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the east dorm's ground floor: bunks, lockers, its stair",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        213.0,
+        714.0,
+        1.6
+      ],
+      "look_at": [
+        240.0,
+        714.0,
+        1.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7906096
+    },
+    {
+      "name": "fill_camp_canteen",
+      "file": "fill_camp_canteen.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the canteen: tables, the counter",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        168.0,
+        692.0,
+        1.6
+      ],
+      "look_at": [
+        203.0,
+        692.0,
+        1.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7909167
+    },
+    {
+      "name": "fill_weather_station",
+      "file": "fill_weather_station.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the weather station on its bluff: the station, the mast, the radar",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        152.0,
+        795.0,
+        11.6
+      ],
+      "look_at": [
+        130.0,
+        770.0,
+        16.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7901353
+    },
+    {
+      "name": "fill_balloon_shed",
+      "file": "fill_balloon_shed.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the balloon shed at X4, its open east side, the tethered balloon over it",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        108.0,
+        820.0,
+        1.7
+      ],
+      "look_at": [
+        89.0,
+        822.0,
+        2.2
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.790062
+    },
+    {
+      "name": "fill_the_drop",
+      "file": "fill_the_drop.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Drop: Car Six among the ribbon's folds, the burst pods",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        62.0,
+        92.0,
+        -12.4
+      ],
+      "look_at": [
+        96.0,
+        107.0,
+        -11.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7917532
+    },
+    {
+      "name": "fill_freight_gate",
+      "file": "fill_freight_gate.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Freight Gate: the booth, the booms, the relay pad",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        930.0,
+        112.0,
+        1.6
+      ],
+      "look_at": [
+        952.0,
+        78.0,
+        2.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7910537
+    },
+    {
+      "name": "fill_transfer_shed",
+      "file": "fill_transfer_shed.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the yards' transfer shed, its upper floor and stair",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        828.0,
+        467.0,
+        1.6
+      ],
+      "look_at": [
+        875.0,
+        467.0,
+        4.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7909128
+    },
+    {
+      "name": "fill_route_west",
+      "file": "fill_route_west.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "cover on the west route to the anchor (H_W to the west gate)",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        232.0,
+        520.0,
+        1.6
+      ],
+      "look_at": [
+        300.0,
+        470.0,
+        1.5
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.791418
+    },
+    {
+      "name": "fill_route_east",
+      "file": "fill_route_east.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "cover on the east route south to the Pod Works",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        648.0,
+        310.0,
+        1.6
+      ],
+      "look_at": [
+        900.0,
+        300.0,
+        1.5
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7907142
+    },
+    {
+      "name": "fill_route_north",
+      "file": "fill_route_north.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "cover on the north shore route",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        300.0,
+        755.0,
+        1.6
+      ],
+      "look_at": [
+        560.0,
+        760.0,
+        1.5
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.790834
+    }
+  ],
+  "errors": []
+}

@@ -1,34 +1,26 @@
-// The test bot (user direction 2026-10-09: "a simple and quick bot so i can solo test ... just a stationary that
-// aims at my head when in sight"). The host adds bots from the lobby (ADD BOT / REMOVE BOT) or with
-// `--bots N`; each one takes a seat, plays the default deathmatch loadout (with its gun from `guns` below), stands
-// where it spawned and shoots at an enemy's head it can see. Its gun follows the normal rules (fire rate, recoil, magazines, reloads), and
-// its hits go through the host's normal shot check and damage. Engine-free brain: vetf_sim/src/bot.rs.
+// The bot players (DIRECTION_LOG 52: "make the ai players act more like real enemies... the bots should be great to
+// play against"; design/systems/ENEMIES.md part A, AI_TECH.md build step 1). The host adds bots from the lobby
+// (ADD BOT / REMOVE BOT) or with `--bots N` and picks their BOT SKILL in the lobby (or `--bot-skill elite`). Each one
+// takes a seat, plays the default deathmatch loadout with its gun from `guns` below, sees in a cone and needs time to
+// spot you, hears footsteps and gunfire, remembers where you were, aims like a hand on a mouse, and strafes in a fight.
+// Its gun follows the normal rules (fire rate, recoil, magazines, reloads), and its hits go through the host's normal
+// shot check and damage. Engine-free brain: vetf_sim/src/bot.rs and vetf_sim/src/ai/.
 //
 // Units: seconds, metres, degrees.
 (
     // Callsign: "BOT 1", "BOT 2", ...
     name: "BOT",
-    // It sees enemy heads up to this far away (with nothing that stops bullets in between).
+    // The furthest it engages with any gun (each gun below has its own range under this).
     range_m: 60.0,
-    // Seconds an enemy's head must be in sight before it starts turning and shooting.
-    reaction_s: 0.45,
-    // A target out of sight for longer than this is forgotten: the next sighting waits for the reaction again.
-    forget_s: 1.0,
-    // How fast it turns its view (also how it pulls the gun back down against the recoil).
+    // How fast it turns its view out of a fight: toward a sound, where it walks, looking round.
     turn_deg_per_s: 240.0,
-    // Its aim point lands up to this far (degrees, any direction) off the head's centre; a new offset is rolled
-    // for every burst.
-    aim_error_deg: 0.6,
     // It pulls the trigger once its view is within this angle of its aim point.
     fire_cone_deg: 1.5,
-    // Rounds per burst, then a pause (0 rounds: no bursts, it keeps firing).
-    burst_shots: 5,
-    burst_pause_s: 0.6,
-    // Aim down sights while shooting.
+    // Aim down sights while shooting (beyond fire.hip_m).
     ads: true,
     // The guns bots carry in turn (round 5): BOT 1 the first, BOT 2 the second, and so on, each on its default parts
     // and the default loadout's halo and ammo (a variant's own gun, SKYSHOT or LAUNCHERS, still wins). Each shoots
-    // only at heads within its `range_m` (never past `range_m` above): the Bison close in, the Hornet at SMG range.
+    // only within its `range_m` (never past `range_m` above): the Bison close in, the Hornet at SMG range.
     // A bot carries the default loadout's sidearm (the FP-57 Wren) unless its gun names one (`sidearm`): it draws it
     // when its main gun runs dry in a fight and engages with it no further than `sidearm_range_m`, then goes back to
     // the main gun to reload once the fight is over (weapon slots round).
@@ -40,4 +32,385 @@
         (weapon: "vk50_warden", range_m: 60.0, sidearm: Some("hc50_mastiff")),
     ],
     sidearm_range_m: 25.0,
+
+    // BOT SKILL when the host has not picked one (the lobby's default).
+    default_skill: Regular,
+
+    // Sight (ENEMIES A4), shared by every skill. A detection meter per enemy fills from 0 to 1; the bot reacts when it
+    // is full. Its speed is the skill's `detect_rate` times: the share of the body in sight (head, chest, hips: a third
+    // each), the distance (full within near_m, far_mult at far_m and beyond, nothing past the gun's range plus
+    // max_margin_m), the gait, the place in the view cone (1 in the focus, edge_mult at the edge, nothing outside) and
+    // darkness. A muzzle firing in view within firing_m fills it at once. Out of sight it drains at drain_per_s; a known
+    // enemy whose meter falls under lose_at is only a memory. A meter at suspect_at or more turns the bot's head.
+    sight: (
+        near_m: 10.0,
+        far_m: 80.0,
+        far_mult: 0.25,
+        max_margin_m: 15.0,
+        edge_mult: 0.35,
+        sprint_mult: 1.6,
+        moving_mult: 1.0,
+        still_mult: 0.6,
+        crouch_still_mult: 0.4,
+        dark_mult: 0.6,
+        firing_m: 40.0,
+        drain_per_s: 0.35,
+        lose_at: 0.4,
+        suspect_at: 0.35,
+        // Being hit fills the shooter's meter by this.
+        hit_fill: 0.5,
+        // Looks per second with someone in the view cone, and without (staggered between bots).
+        update_hz: 10.0,
+        idle_hz: 2.0,
+    ),
+    // Hearing: footsteps from movement.ron noise_radius_m (walking and crouching are silent), gunshots from each gun's
+    // weapons.ron noise_m (gun_default_m for a gun without one), landings. Times the skill's hearing_mult. A heard spot
+    // is off by up to error_frac of the distance (times loud_error_mult for sounds carrying loud_m or more). A hit
+    // taken gives the shooter's direction within hit_error_deg.
+    hearing: (
+        error_frac: 0.15,
+        loud_m: 100.0,
+        loud_error_mult: 0.6,
+        gun_default_m: 110.0,
+        hit_error_deg: 20.0,
+    ),
+    // Memory: an enemy neither seen nor heard for keep_s is forgotten; one seen again within reacquire_s needs no new
+    // reaction (a blink keeps the target).
+    memory: (
+        keep_s: 10.0,
+        reacquire_s: 0.8,
+    ),
+    // Where on the body it aims: the chest, raised toward the head by the skill's head_bias times near_m / distance
+    // (between min_mult and max_mult), times moving_mult for a target faster than moving_mps; a head_bias below 0 aims
+    // that far down toward the hips instead (a loose hand leaves room for its recoil climb). Only the head showing: the
+    // head; only the hips: the hips.
+    aim_point: (
+        near_m: 25.0,
+        min_mult: 0.4,
+        max_mult: 1.0,
+        moving_mult: 0.6,
+        moving_mps: 1.0,
+    ),
+    // Fire discipline by distance (ENEMIES A5.8): automatic guns fire bursts of auto_burst rounds with auto_pause_s
+    // between (close in: long bursts and a quick re-aim); semi-automatics tap every tap_s; bolts and pumps wait steady_s
+    // on target. Hip fire only within hip_m.
+    fire: (
+        hip_m: 6.0,
+        bands: [
+            (to_m: 12.0, auto_burst: (6, 10), auto_pause_s: (0.08, 0.15), tap_s: (0.12, 0.2), steady_s: 0.0),
+            (to_m: 35.0, auto_burst: (3, 6), auto_pause_s: (0.15, 0.3), tap_s: (0.25, 0.4), steady_s: 0.1),
+            (to_m: 1000.0, auto_burst: (2, 3), auto_pause_s: (0.3, 0.5), tap_s: (0.4, 0.6), steady_s: 0.35),
+        ],
+    ),
+    // Legs, in every mode (how each skill moves: skills.*.footwork). Shared: keep about keep_m from the target (a
+    // shorter gun: keep_gun_frac of its range), backing off under close_frac of that and closing in past far_frac. Cover:
+    // the nearest spot it can walk to where its attacker cannot see its chest, looked for in cover_dirs directions at the
+    // two cover_m distances. A walk to cover, a peek or a new spot gives up after walk_timeout_s or within arrive_m.
+    // Before each step it probes probe_m ahead: a wall, or no ground within max_drop_m (a step up to step_up_m is fine),
+    // turns a strafe round and ends a walk.
+    legs: (
+        keep_m: 18.0,
+        keep_gun_frac: 0.6,
+        close_frac: 0.5,
+        far_frac: 1.3,
+        probe_m: 0.8,
+        step_up_m: 0.35,
+        max_drop_m: 0.8,
+        cover_dirs: 12,
+        cover_m: (2.5, 5.0),
+        walk_timeout_s: 3.0,
+        arrive_m: 0.4,
+    ),
+    // Out of a fight it looks round: every glance_s a new view within arc_deg of where it faced at spawn, turning at
+    // turn_frac of turn_deg_per_s.
+    idle: (
+        glance_s: (2.0, 5.0),
+        arc_deg: 70.0,
+        turn_frac: 0.5,
+    ),
+    // Out of a fight it tops up a magazine below this share.
+    calm_reload_frac: 0.35,
+
+    // The walk grid (design/systems/AI_REWORK.md section 3): where bots can walk, found from the map's spawns with the
+    // movement code's own sweeps. Cells of cell_m; a link between two cells needs ground within step_up_m up (plus what
+    // max_slope_deg climbs over the step) or max_drop_m down, room for body_half (half extents x, y, z) and a clear
+    // sweep. The fill stops at max_cells (and max_reach_m from the nearest spawn; 0: no limit). A path search opens at
+    // most path_budget cells.
+    nav: (
+        cell_m: 0.5,
+        body_half: (0.32, 0.9, 0.32),
+        step_up_m: 0.35,
+        max_slope_deg: 46.0,
+        max_drop_m: 1.0,
+        max_cells: 300000,
+        max_reach_m: 0.0,
+        path_budget: 30000,
+    ),
+    // Tactics (AI_REWORK section 5; user playtest 2026-12-08: "they almost dont move and just start running left and
+    // right when getting shot at"). A bot follows one plan at a time and keeps it for commit_s unless it is hurt, its
+    // target drops or leaves its sight, or a grenade lands near. Each choice scores what is possible (scores below)
+    // times its personality, each score times 1 +- noise.
+    //   Out of a fight: patrol legs of patrol_m, a stop of pause_s at the end (crouched at crouch_pause_chance, as if
+    //     rummaging); it looks lookahead_m along its path and every glance_s glance_deg aside for glance_hold_s.
+    //     Squadmates stop spacing_m apart. A leg gives up after leg_timeout_s; under stuck_m in stuck_s is stuck.
+    //   A sound: it reacts after notice_s (times the skill's notice_mult); within investigate_max_m it goes to look,
+    //     walking silently the last careful_m, looks round for look_s and checks hiding places; or it crouches and
+    //     watches toward it for watch_s.
+    //   A fight: stand and shoot (the skill's footwork: short strafe bursts only close in), or cover within
+    //     cover_radius_m of walking (found with at most cover_rays sight rays, cover_apart_m from a squadmate's,
+    //     cover_min_threat_m from the threat; stand_h and crouch_h: a chest's height standing and crouched), sprinting
+    //     there with its back turned when the walk is over sprint_m; in cover it reloads under reload_frac of a
+    //     magazine, heals under heal_health, recharges under shield_low, waits cover_wait_s, peeks for peek_s (a peek
+    //     that shows nobody for peek_blind_s ends), and after `peeks` peeks moves on. Under retreat_health it may fall
+    //     back as far as retreat_radius_m. Or it pushes: sprints to where its target was, slowing push_stop_m short.
+    //     A flanker goes round at flank_m.
+    //   Target out of sight for lost_s: it pushes after it or holds the angle for hold_angle_s, then searches up to
+    //     search_spots hiding places within search_radius_m for search_s, and gives up.
+    //   Hurt within panic_m it may panic for panic_s (the skill's chance): backpedal, trigger down.
+    //   A grenade within dodge_m: it runs for dodge_s.
+    //   A throw at a target in cover: between throw_m, when the target has been out of sight for throw_after_s (min,
+    //     max), no more often than throw_cooldown_s; the view takes throw_aim_s to come up.
+    tactics: (
+        patrol_m: (25.0, 70.0),
+        pause_s: (1.5, 5.0),
+        crouch_pause_chance: 0.3,
+        arrive_m: 1.2,
+        spacing_m: 3.0,
+        lookahead_m: 6.0,
+        glance_s: (2.5, 6.0),
+        glance_deg: 55.0,
+        glance_hold_s: 0.7,
+        repath_s: 1.2,
+        repath_goal_m: 2.5,
+        stuck_s: 1.2,
+        stuck_m: 0.4,
+        leg_timeout_s: 40.0,
+        notice_s: (0.35, 1.0),
+        investigate_max_m: 70.0,
+        careful_m: 12.0,
+        look_s: (2.0, 4.0),
+        watch_s: (4.0, 9.0),
+        lost_s: 1.2,
+        commit_s: (1.5, 3.5),
+        sprint_m: 4.0,
+        cover_radius_m: 14.0,
+        retreat_radius_m: 26.0,
+        cover_rays: 160,
+        cover_apart_m: 2.5,
+        cover_min_threat_m: 5.0,
+        stand_h: 1.2,
+        crouch_h: 0.75,
+        // A spot is cover when the threat sees it neither there nor cover_margin_m to either side (a body is wider
+        // than a point); the bot stops within cover_arrive_m of it; it steps out to shoot at the nearest place within
+        // cover_peek_m from which the threat's spot shows.
+        cover_margin_m: 0.45,
+        cover_arrive_m: 0.25,
+        cover_peek_m: 1.5,
+        // In cover and its target sees it for this long: the spot is struck off and it chooses again.
+        cover_exposed_s: 0.6,
+        cover_wait_s: (0.7, 2.2),
+        peek_s: (1.5, 3.5),
+        peek_blind_s: 1.2,
+        peeks: (2, 3),
+        hold_angle_s: (2.0, 5.0),
+        push_stop_m: 9.0,
+        flank_m: (10.0, 18.0),
+        flank_min_m: 6.0,
+        search_s: (10.0, 18.0),
+        search_spots: 4,
+        search_radius_m: 16.0,
+        retreat_health: 0.45,
+        heal_health: 0.7,
+        shield_low: 0.3,
+        reload_frac: 0.35,
+        panic_m: 12.0,
+        panic_s: (0.8, 1.6),
+        dodge_m: 7.0,
+        dodge_s: 1.6,
+        throw_m: (8.0, 28.0),
+        throw_after_s: (1.0, 6.0),
+        throw_cooldown_s: (8.0, 16.0),
+        throw_aim_s: 0.45,
+        // "Contact!" only after this long without one.
+        spot_quiet_s: 6.0,
+        noise: 0.25,
+        // stand: stand and shoot (times stand_close inside the skill's duel_m). cover: fight from cover (times
+        // cover_far when the walk to it is the whole search radius, less so nearer; + cover_hit when just hit on its health, + cover_hurt per share of health lost, + cover_reload on a low magazine, + cover_shield on a low shield). push: close in
+        // (times push_weak on a weakened target, push_far beyond the gun's range, + push_numbers per squadmate in the
+        // fight; times its own health). flank: the squad's flanker goes round. retreat: added to cover as its health
+        // falls under retreat_health. wait: hold the angle on a lost target (against push). investigate / watch: a
+        // sound.
+        scores: (
+            stand: 1.0, stand_close: 1.3,
+            cover: 0.9, cover_far: 0.35, cover_hit: 0.6, cover_hurt: 2.5, cover_reload: 1.0, cover_shield: 0.8,
+            push: 0.5, push_weak: 2.5, push_far: 3.0, push_numbers: 0.3,
+            flank: 1.6,
+            retreat: 2.0,
+            wait: 0.8,
+            investigate: 1.0, investigate_seen: 1.5, watch: 0.5,
+        ),
+    ),
+    // Squads (AI_REWORK section 6): a team's bots go about in fireteams of `size` (free-for-all bots alone). A squad
+    // walks legs of leg_m together (at most leg_timeout_s each; the next regroup_s after half arrived), at hunt_chance
+    // to where the team last knew of an enemy (within hunt_memory_s). An enemy one of them sees is known to the others
+    // share_delay_s later (the callout), as a spot off by up to share_error_m, for contact_s. With a contact the one
+    // who saw it pins, the farthest goes round, the rest support, for role_s. One voice at a time: voice_s between
+    // lines, the same kind of line no sooner than repeat_s; a line carries shout_m.
+    squads: (
+        size: 3,
+        leg_m: (25.0, 60.0),
+        leg_timeout_s: 45.0,
+        regroup_s: (2.0, 6.0),
+        hunt_chance: 0.6,
+        hunt_memory_s: 40.0,
+        share_delay_s: 0.7,
+        contact_s: 8.0,
+        share_error_m: 3.0,
+        role_s: (6.0, 12.0),
+        voice_s: 1.4,
+        repeat_s: 5.0,
+        shout_m: 40.0,
+    ),
+    // Personalities (AI_REWORK section 7): what each multiplies (1: neutral). hold, cover, push, flank, retreat: the
+    // fight scores. investigate, watch: a sound. quiet: the chance a patrol leg is walked (silent) and not jogged.
+    // pause: stops and waits in cover, times this. throws: the skill's throw chance, times this. `mix` deals them by
+    // weight (per bot, from its number).
+    personalities: {
+        Cautious: (hold: 1.0, cover: 1.5, push: 0.6, flank: 0.7, retreat: 1.4, investigate: 0.8, watch: 1.2, quiet: 0.35, pause: 1.2, throws: 1.2),
+        Aggressive: (hold: 1.0, cover: 0.7, push: 1.8, flank: 1.5, retreat: 0.6, investigate: 1.6, watch: 0.4, quiet: 0.05, pause: 0.6, throws: 1.0),
+        Rat: (hold: 0.8, cover: 1.4, push: 0.4, flank: 1.0, retreat: 1.2, investigate: 0.5, watch: 2.0, quiet: 0.85, pause: 1.8, throws: 0.6),
+    },
+    mix: [(Cautious, 3), (Aggressive, 3), (Rat, 2)],
+    // What bots say (DIRECTION_LOG 52), so a player can read them: each kind's lines (one is picked). Players in
+    // earshot (squads.shout_m) get the line; the voices are the audio session's.
+    callouts: {
+        Spotted: ["Contact!", "Got eyes on one!", "Hostile, right there!", "There! I see one!"],
+        Heard: ["Heard something.", "Movement. Going to look.", "Something's over there.", "Quiet. Listen."],
+        Reloading: ["Reloading!", "Swapping mags!", "Dry, cover me!"],
+        Hurt: ["I'm hit!", "Taking damage!", "Hull's breached, backing off!"],
+        Pushing: ["Pushing!", "Moving up!", "Going in!"],
+        Flanking: ["Going around!", "Taking the side!", "I'll cut them off!"],
+        Grenade: ["Grenade!", "Get clear!", "Move, move!"],
+        Throwing: ["Throwing!", "Flushing them out!", "Heads down!"],
+        Lost: ["Lost them.", "They slipped off.", "No visual."],
+        Down: ["One down!", "Target scrapped!", "That one's done."],
+        Healing: ["Patching up!", "Need a second!", "Fixing myself, hold on!"],
+    },
+
+    // BOT SKILL (ENEMIES A5 "Skill levels"). senses: the view cone and its focus (full degrees), the meter's speed for a
+    // whole body walking in the focus within near_m (per s; at 20 m that is about 0.8 / 0.6 / 0.45 / 0.35 s to spot),
+    // hearing radii times hearing_mult. aim:
+    //   reaction_s +- reaction_spread_s (rolled per sighting) + off_angle_s_per_45 for each 45 degrees off its view
+    //     + busy_s when switching from another target;
+    //   a flick at up to max_turn_deg_s (accelerating and braking at turn_accel_deg_s2) that lands off by up to
+    //     flick_error_frac of the angle travelled, closing over settle_s; first shot after confirm_s;
+    //   tracking where the target was perception_lag_s ago, led by lead_frac of its velocity, with a smooth wander of
+    //     track_noise_deg (+ noise_per_rad_s per rad/s of the target crossing its view, + self_move_noise_deg while it
+    //     moves itself) drifting with time constant noise_tau_s;
+    //   recoil: it counters recoil_comp of each kick after recoil_comp_lag_s, the rest climbs and fades over
+    //     recoil_reset_s after the burst;
+    //   head_bias: how far from the chest toward the head it aims, -1 (hips) to 1 (head) (see aim_point);
+    //   a hit kicks its view flinch_deg (shield_flinch_frac of that on the shield) and multiplies the wander by
+    //     flinch_noise_mult for flinch_s;
+    //   through cover its bullets pierce it keeps firing at the last seen point for at most wallbang_s.
+    // footwork (how it moves in a fight; user playtest 2026-12-08: "constantly strafing" read as a bot):
+    //   it mostly holds: still (beyond duel_m crouched at crouch_hold_chance) for hold_s, aiming;
+    //   when a hold or burst ends it picks the next: a strafe burst at burst_chance within duel_m, at far_burst_chance
+    //     beyond; a burst lasts burst_s, half the time the way it last went; inside it, after flip_s (rolled, mostly
+    //     short) it changes direction at flip_chance, else carries on, so changes come at uneven moments;
+    //   shooting at a target beyond stop_to_shoot_m it stands still (a burst ends);
+    //   hurt on its health it breaks for cover at hurt_cover_chance, waits there crouched for cover_s, then peeks back
+    //     out the way it came until it is shooting again;
+    //   when its target drops it moves to a new spot reposition_m away at kill_move_chance.
+    //   (hurt_cover_chance, cover_s, kill_move_chance and reposition_m were the first footwork's own cover; the tactics
+    //   above decide cover now, and these serve only where a map has no walk grid yet.)
+    // tactics (per skill): hurt close in it panics at panic_chance; hurt on its health it reacts with its legs at
+    //   react_chance (else it stands and shoots back); a search starts at the wrong end at wrong_side_chance; it throws
+    //   at throw_chance when a throw is possible; it reacts to a sound after notice_s times notice_mult.
+    skills: {
+        Recruit: (
+            senses: (fov_deg: 100.0, focus_deg: 36.0, detect_rate: 1.40, hearing_mult: 0.7),
+            aim: (
+                reaction_s: 0.55, reaction_spread_s: 0.15, off_angle_s_per_45: 0.15, busy_s: 0.25,
+                max_turn_deg_s: 300.0, turn_accel_deg_s2: 2500.0,
+                flick_error_frac: 0.25, settle_s: 0.45, confirm_s: 0.12,
+                perception_lag_s: 0.18, lead_frac: 0.2,
+                track_noise_deg: 1.1, noise_per_rad_s: 2.0, self_move_noise_deg: 0.8, noise_tau_s: 0.35,
+                recoil_comp: 0.6, recoil_comp_lag_s: 0.08, recoil_reset_s: 0.30,
+                head_bias: -0.8,
+                flinch_deg: 3.0, flinch_s: 0.6, flinch_noise_mult: 2.5, shield_flinch_frac: 0.5,
+                wallbang_s: 0.5,
+            ),
+            footwork: (
+                duel_m: 10.0, burst_chance: 0.25, far_burst_chance: 0.0, burst_s: (0.5, 1.0),
+                flip_s: (0.3, 1.2), flip_chance: 0.45, hold_s: (0.9, 2.4), crouch_hold_chance: 0.1,
+                stop_to_shoot_m: 15.0, hurt_cover_chance: 0.2, cover_s: (1.2, 2.8), kill_move_chance: 0.25,
+                reposition_m: (3.0, 6.0),
+            ),
+            tactics: (panic_chance: 0.35, react_chance: 0.55, wrong_side_chance: 0.5, throw_chance: 0.25, notice_mult: 1.5),
+        ),
+        Regular: (
+            senses: (fov_deg: 110.0, focus_deg: 40.0, detect_rate: 1.87, hearing_mult: 0.9),
+            aim: (
+                reaction_s: 0.40, reaction_spread_s: 0.10, off_angle_s_per_45: 0.12, busy_s: 0.20,
+                max_turn_deg_s: 450.0, turn_accel_deg_s2: 4000.0,
+                flick_error_frac: 0.18, settle_s: 0.32, confirm_s: 0.09,
+                perception_lag_s: 0.14, lead_frac: 0.35,
+                track_noise_deg: 0.75, noise_per_rad_s: 2.2, self_move_noise_deg: 0.6, noise_tau_s: 0.35,
+                recoil_comp: 0.75, recoil_comp_lag_s: 0.06, recoil_reset_s: 0.25,
+                head_bias: -0.25,
+                flinch_deg: 2.5, flinch_s: 0.5, flinch_noise_mult: 2.0, shield_flinch_frac: 0.5,
+                wallbang_s: 0.8,
+            ),
+            footwork: (
+                duel_m: 12.0, burst_chance: 0.4, far_burst_chance: 0.05, burst_s: (0.5, 1.3),
+                flip_s: (0.25, 1.0), flip_chance: 0.55, hold_s: (0.8, 2.0), crouch_hold_chance: 0.25,
+                stop_to_shoot_m: 15.0, hurt_cover_chance: 0.45, cover_s: (0.9, 2.2), kill_move_chance: 0.5,
+                reposition_m: (3.0, 8.0),
+            ),
+            tactics: (panic_chance: 0.2, react_chance: 0.8, wrong_side_chance: 0.35, throw_chance: 0.45, notice_mult: 1.0),
+        ),
+        Veteran: (
+            senses: (fov_deg: 120.0, focus_deg: 44.0, detect_rate: 2.49, hearing_mult: 1.0),
+            aim: (
+                reaction_s: 0.30, reaction_spread_s: 0.07, off_angle_s_per_45: 0.08, busy_s: 0.15,
+                max_turn_deg_s: 600.0, turn_accel_deg_s2: 5500.0,
+                flick_error_frac: 0.12, settle_s: 0.22, confirm_s: 0.07,
+                perception_lag_s: 0.12, lead_frac: 0.45,
+                track_noise_deg: 0.55, noise_per_rad_s: 2.6, self_move_noise_deg: 0.45, noise_tau_s: 0.35,
+                recoil_comp: 0.85, recoil_comp_lag_s: 0.05, recoil_reset_s: 0.22,
+                head_bias: 0.25,
+                flinch_deg: 1.8, flinch_s: 0.4, flinch_noise_mult: 1.7, shield_flinch_frac: 0.5,
+                wallbang_s: 0.8,
+            ),
+            footwork: (
+                duel_m: 14.0, burst_chance: 0.42, far_burst_chance: 0.08, burst_s: (0.6, 1.5),
+                flip_s: (0.2, 0.9), flip_chance: 0.6, hold_s: (0.7, 1.8), crouch_hold_chance: 0.35,
+                stop_to_shoot_m: 15.0, hurt_cover_chance: 0.65, cover_s: (0.8, 1.8), kill_move_chance: 0.7,
+                reposition_m: (4.0, 9.0),
+            ),
+            tactics: (panic_chance: 0.08, react_chance: 0.92, wrong_side_chance: 0.2, throw_chance: 0.6, notice_mult: 0.8),
+        ),
+        Elite: (
+            senses: (fov_deg: 120.0, focus_deg: 48.0, detect_rate: 3.20, hearing_mult: 1.1),
+            aim: (
+                reaction_s: 0.22, reaction_spread_s: 0.05, off_angle_s_per_45: 0.05, busy_s: 0.10,
+                max_turn_deg_s: 720.0, turn_accel_deg_s2: 7000.0,
+                flick_error_frac: 0.08, settle_s: 0.15, confirm_s: 0.05,
+                perception_lag_s: 0.1, lead_frac: 0.6,
+                track_noise_deg: 0.38, noise_per_rad_s: 2.6, self_move_noise_deg: 0.3, noise_tau_s: 0.35,
+                recoil_comp: 0.92, recoil_comp_lag_s: 0.04, recoil_reset_s: 0.20,
+                head_bias: 0.45,
+                flinch_deg: 1.2, flinch_s: 0.3, flinch_noise_mult: 1.4, shield_flinch_frac: 0.5,
+                wallbang_s: 0.8,
+            ),
+            footwork: (
+                duel_m: 15.0, burst_chance: 0.45, far_burst_chance: 0.1, burst_s: (0.6, 1.6),
+                flip_s: (0.18, 0.8), flip_chance: 0.65, hold_s: (0.6, 1.6), crouch_hold_chance: 0.4,
+                stop_to_shoot_m: 16.0, hurt_cover_chance: 0.75, cover_s: (0.6, 1.5), kill_move_chance: 0.8,
+                reposition_m: (4.0, 10.0),
+            ),
+            tactics: (panic_chance: 0.02, react_chance: 1.0, wrong_side_chance: 0.1, throw_chance: 0.75, notice_mult: 0.6),
+        ),
+    },
 )

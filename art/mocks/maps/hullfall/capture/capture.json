@@ -1,0 +1,132 @@
+{
+  "map": "hullfall",
+  "source": "--capture-map hullfall",
+  "started_at": 1796723442,
+  "finished_at": 1796723447,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:/git/val etf/art/mocks/maps/hullfall/capture",
+  "shots": [
+    {
+      "name": "bow_settle_0",
+      "file": "bow_settle_0.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Bow from the north-west at the raid's start (pitch 10)",
+      "tick": 600,
+      "states": {
+        "settle": "0"
+      },
+      "eye": [
+        300.0,
+        395.0,
+        34.0
+      ],
+      "look_at": [
+        368.4,
+        301.8,
+        0.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 94,
+      "secs": 0.7889013
+    },
+    {
+      "name": "bow_settle_1",
+      "file": "bow_settle_1.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Bow after the first settle (pitch 14, 4 m down its keel)",
+      "tick": 51840,
+      "states": {
+        "settle": "1"
+      },
+      "eye": [
+        300.0,
+        395.0,
+        34.0
+      ],
+      "look_at": [
+        368.4,
+        301.8,
+        0.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7911711
+    },
+    {
+      "name": "bow_settle_2",
+      "file": "bow_settle_2.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Bow after the second settle (pitch 18; crew doors jammed)",
+      "tick": 102240,
+      "states": {
+        "settle": "2"
+      },
+      "eye": [
+        300.0,
+        395.0,
+        34.0
+      ],
+      "look_at": [
+        368.4,
+        301.8,
+        0.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7898034
+    },
+    {
+      "name": "bow_settle_3",
+      "file": "bow_settle_3.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Bow after the third settle (pitch 22; the crew pad dead)",
+      "tick": 145440,
+      "states": {
+        "settle": "3"
+      },
+      "eye": [
+        300.0,
+        395.0,
+        34.0
+      ],
+      "look_at": [
+        368.4,
+        301.8,
+        0.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7897707
+    }
+  ],
+  "errors": []
+}

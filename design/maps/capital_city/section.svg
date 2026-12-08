@@ -1,0 +1,283 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1060" viewBox="0 0 2000 1060"><defs><pattern id="sealedS" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+      <rect width="9" height="9" fill="#5F6779"/><line x1="0" y1="0" x2="0" y2="9" stroke="#8890A2" stroke-width="2.4"/>
+      </pattern></defs><rect width="2000" height="1060" fill="#FBF6EC"/>
+<text x="40.0" y="40.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="start" >CHARTER CROSS: sections (proposal v0.2). Heights to scale; the vertical is drawn about 2.4x (A-A') and 2.8x (B-B') the horizontal. Towers are cut off at the frame.</text>
+<rect x="110" y="98.0" width="1590" height="330.0" fill="#D3ECF5"/>
+<text x="110.0" y="80.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="start" >A-A'  south > north along the Assembly axis (x = 480): river, Exchange, square (metro below), Hall (Treasury below), Gardens, the Saltmarket, the Cut</text>
+<path d="M110.0,368.0 L156.6,368.0 L156.6,348.0 L194.8,348.0 L194.8,338.0 L1640.6,338.0 L1640.6,378.0 L1700.0,378.0 L1700.0,428.0 L110.0,428.0 Z" fill="#B7AC9A" stroke="#1E1A24" stroke-width="2.4"/>
+<line x1="103" y1="413.0" x2="110" y2="413.0" stroke="#1E1A24"/>
+<text x="99.0" y="417.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >-15</text>
+<line x1="103" y1="388.0" x2="110" y2="388.0" stroke="#1E1A24"/>
+<text x="99.0" y="392.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >-10</text>
+<line x1="103" y1="363.0" x2="110" y2="363.0" stroke="#1E1A24"/>
+<text x="99.0" y="367.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >-5</text>
+<line x1="103" y1="338.0" x2="110" y2="338.0" stroke="#1E1A24"/>
+<text x="99.0" y="342.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >0</text>
+<line x1="103" y1="313.0" x2="110" y2="313.0" stroke="#1E1A24"/>
+<text x="99.0" y="317.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >5</text>
+<line x1="103" y1="288.0" x2="110" y2="288.0" stroke="#1E1A24"/>
+<text x="99.0" y="292.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >10</text>
+<line x1="103" y1="263.0" x2="110" y2="263.0" stroke="#1E1A24"/>
+<text x="99.0" y="267.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >15</text>
+<line x1="103" y1="238.0" x2="110" y2="238.0" stroke="#1E1A24"/>
+<text x="99.0" y="242.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >20</text>
+<line x1="103" y1="213.0" x2="110" y2="213.0" stroke="#1E1A24"/>
+<text x="99.0" y="217.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >25</text>
+<line x1="103" y1="188.0" x2="110" y2="188.0" stroke="#1E1A24"/>
+<text x="99.0" y="192.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >30</text>
+<line x1="103" y1="163.0" x2="110" y2="163.0" stroke="#1E1A24"/>
+<text x="99.0" y="167.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >35</text>
+<line x1="103" y1="138.0" x2="110" y2="138.0" stroke="#1E1A24"/>
+<text x="99.0" y="142.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >40</text>
+<line x1="103" y1="113.0" x2="110" y2="113.0" stroke="#1E1A24"/>
+<text x="99.0" y="117.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >45</text>
+<text x="66.0" y="103.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="start" >z (m)</text>
+<rect x="110.0" y="368.0" width="46.6" height="20.0" fill="#4DB6CB"/>
+<text x="133.3" y="398.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">river</text>
+<text x="175.7" y="368.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Embankment</text>
+<rect x="563.7" y="343.0" width="279.8" height="30.0" fill="#EAF8FB" stroke="#0E7F8E" stroke-width="2.2" stroke-dasharray="6 4"/>
+<text x="703.6" y="362.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" fill="#0E7F8E" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">METRO CONCOURSE z -7</text>
+<rect x="640.0" y="374.0" width="80.6" height="29.0" fill="#CFF1F6" stroke="#0E7F8E" stroke-width="2.2" stroke-dasharray="6 4"/>
+<rect x="665.4" y="398.0" width="29.7" height="5.0" fill="#FFFFFF" stroke="#1E1A24"/>
+<rect x="695.1" y="385.5" width="17.0" height="17.0" fill="#E23D2E" stroke="#1E1A24" stroke-width="1.6"/>
+<text x="680.3" y="415.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" fill="#0E7F8E" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">platform z -13, train (M3)</text>
+<rect x="949.5" y="343.0" width="76.3" height="25.0" fill="#FFF1B0" stroke="#D7263D" stroke-width="2.2" stroke-dasharray="6 4"/>
+<text x="987.7" y="359.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" fill="#D7263D" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">TREASURY z -6 (M6)</text>
+<rect x="461.9" y="228.0" width="152.6" height="110.0" fill="#FFF1C2" stroke="#1E1A24" stroke-width="2.2" />
+<line x1="461.9" y1="298.0" x2="614.6" y2="298.0" stroke="#1E1A24" stroke-width="1.4"/>
+<text x="538.2" y="220.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">THE EXCHANGE</text>
+<text x="538.2" y="244.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">hall, gallery z 8, X1</text>
+<path d="M470.4,228.0 Q538.2,183.0 606.1,228.0" fill="#DFF3F7" stroke="#1E1A24" stroke-width="2"/>
+<text x="538.2" y="173.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">glass vault, roof catwalk z 22 (Z2)</text>
+<text x="538.2" y="213.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">THE EXCHANGE</text>
+<rect x="614.6" y="305.0" width="21.2" height="4.0" fill="#E9E1CC" stroke="#1E1A24"/>
+<rect x="743.9" y="320.5" width="29.7" height="17.5" fill="#D8C7A6" stroke="#1E1A24" stroke-width="2"/>
+<rect x="752.4" y="268.0" width="12.7" height="52.5" fill="#EEE8DC" stroke="#1E1A24" stroke-width="2"/>
+<text x="758.7" y="258.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Charter Stone 14 m</text>
+<text x="830.8" y="333.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">ASSEMBLY SQUARE</text>
+<rect x="919.8" y="268.0" width="135.7" height="70.0" fill="#FFF1C2" stroke="#1E1A24" stroke-width="2.2" />
+<line x1="919.8" y1="308.0" x2="1055.5" y2="308.0" stroke="#1E1A24" stroke-width="1.4"/>
+<path d="M932.6,268.0 A55.1,80.0 0 0 1 1042.8,268.0 Z" fill="#F7E7B4" stroke="#1E1A24" stroke-width="2.2"/>
+<text x="987.7" y="173.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">ASSEMBLY HALL, dome to z 30</text>
+<text x="987.7" y="298.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">chamber, gallery z 6</text>
+<path d="M966.5,338.0 L953.8,368.0" stroke="#D7263D" stroke-width="3" stroke-dasharray="4 3"/>
+<rect x="1106.4" y="331.0" width="38.2" height="7.0" fill="#7FAE68" stroke="#1E1A24"/>
+<rect x="1161.5" y="331.0" width="38.2" height="7.0" fill="#7FAE68" stroke="#1E1A24"/>
+<rect x="1216.6" y="331.0" width="38.2" height="7.0" fill="#7FAE68" stroke="#1E1A24"/>
+<text x="1187.0" y="318.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">ASSEMBLY GARDENS</text>
+<text x="1670.3" y="393.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">the Cut</text>
+<rect x="1331.1" y="293.0" width="101.8" height="45.0" fill="#F2D7A6" fill-opacity="0.6" stroke="#8890A2" stroke-width="1.4" stroke-dasharray="5 3"/>
+<text x="1382.0" y="283.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#5E6678" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Saltmarket rows beyond</text>
+<rect x="1492.2" y="293.0" width="101.8" height="45.0" fill="#F2D7A6" fill-opacity="0.6" stroke="#8890A2" stroke-width="1.4" stroke-dasharray="5 3"/>
+<rect x="1445.6" y="324.0" width="10.6" height="14.0" fill="#E8B83A" stroke="#1E1A24"/>
+<rect x="1462.6" y="324.0" width="10.6" height="14.0" fill="#E8B83A" stroke="#1E1A24"/>
+<rect x="1479.5" y="324.0" width="10.6" height="14.0" fill="#E8B83A" stroke="#1E1A24"/>
+<text x="1462.6" y="268.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" font-style="normal" fill="#D7263D" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">THE SALTMARKET</text>
+<text x="1462.6" y="315.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">stalls</text>
+<text x="1543.1" y="278.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#5E6678" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Salt Hall beyond</text>
+<rect x="241.4" y="198.0" width="178.1" height="140.0" fill="#D9DCE3" stroke="#8890A2" stroke-width="1.4" stroke-dasharray="5 3"/>
+<text x="330.5" y="188.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#5E6678" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Charter Registry beyond (28 m)</text>
+<text x="328.4" y="355.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Assembly Avenue</text>
+<text x="442.8" y="355.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Mercer St</text>
+<text x="1074.6" y="355.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Halden St</text>
+<text x="1303.6" y="355.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Kiln St</text>
+<text x="1382.0" y="355.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Assembly Walk</text>
+<text x="1621.6" y="355.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Cut Rd</text>
+<line x1="110" y1="138.0" x2="1700" y2="138.0" stroke="#D7263D" stroke-width="2.2" stroke-dasharray="12 6"/>
+<text x="118.0" y="132.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" font-style="normal" fill="#D7263D" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">player ceiling z 40: nothing above is reachable</text>
+<line x1="110.0" y1="428.0" x2="110.0" y2="434.0" stroke="#1E1A24"/>
+<text x="110.0" y="447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >0</text>
+<line x1="216.0" y1="428.0" x2="216.0" y2="434.0" stroke="#1E1A24"/>
+<text x="216.0" y="447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >50</text>
+<line x1="322.0" y1="428.0" x2="322.0" y2="434.0" stroke="#1E1A24"/>
+<text x="322.0" y="447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >100</text>
+<line x1="428.0" y1="428.0" x2="428.0" y2="434.0" stroke="#1E1A24"/>
+<text x="428.0" y="447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >150</text>
+<line x1="534.0" y1="428.0" x2="534.0" y2="434.0" stroke="#1E1A24"/>
+<text x="534.0" y="447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >200</text>
+<line x1="640.0" y1="428.0" x2="640.0" y2="434.0" stroke="#1E1A24"/>
+<text x="640.0" y="447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >250</text>
+<line x1="746.0" y1="428.0" x2="746.0" y2="434.0" stroke="#1E1A24"/>
+<text x="746.0" y="447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >300</text>
+<line x1="852.0" y1="428.0" x2="852.0" y2="434.0" stroke="#1E1A24"/>
+<text x="852.0" y="447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >350</text>
+<line x1="958.0" y1="428.0" x2="958.0" y2="434.0" stroke="#1E1A24"/>
+<text x="958.0" y="447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >400</text>
+<line x1="1064.0" y1="428.0" x2="1064.0" y2="434.0" stroke="#1E1A24"/>
+<text x="1064.0" y="447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >450</text>
+<line x1="1170.0" y1="428.0" x2="1170.0" y2="434.0" stroke="#1E1A24"/>
+<text x="1170.0" y="447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >500</text>
+<line x1="1276.0" y1="428.0" x2="1276.0" y2="434.0" stroke="#1E1A24"/>
+<text x="1276.0" y="447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >550</text>
+<line x1="1382.0" y1="428.0" x2="1382.0" y2="434.0" stroke="#1E1A24"/>
+<text x="1382.0" y="447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >600</text>
+<line x1="1488.0" y1="428.0" x2="1488.0" y2="434.0" stroke="#1E1A24"/>
+<text x="1488.0" y="447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >650</text>
+<line x1="1594.0" y1="428.0" x2="1594.0" y2="434.0" stroke="#1E1A24"/>
+<text x="1594.0" y="447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >700</text>
+<line x1="1700.0" y1="428.0" x2="1700.0" y2="434.0" stroke="#1E1A24"/>
+<text x="1700.0" y="447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >750</text>
+<rect x="110" y="98.0" width="1590" height="330.0" fill="none" stroke="#1E1A24" stroke-width="2"/>
+<rect x="1710" y="218.0" width="12" height="50.0" fill="#D6E3F0" stroke="#1E1A24"/>
+<text x="1728.0" y="245.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="start" >ROOFS 14-24 m</text>
+<text x="1728.0" y="261.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="start" >podiums, the Skyway, zips</text>
+<rect x="1710" y="293.0" width="12" height="45.0" fill="#F2D7A6" stroke="#1E1A24"/>
+<text x="1728.0" y="317.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="start" >STREET 0-9 m</text>
+<text x="1728.0" y="333.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="start" >shops, lobbies, the Queue</text>
+<rect x="1710" y="358.0" width="12" height="45.0" fill="#BFE9F0" stroke="#1E1A24"/>
+<text x="1728.0" y="382.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="start" >UNDER -4 to -13 m</text>
+<text x="1728.0" y="398.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="start" >metro, Treasury, tunnels</text>
+<rect x="110" y="574.0" width="1590" height="330.0" fill="#D3ECF5"/>
+<text x="110.0" y="556.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="start" >B-B'  west > east at y = 410: Cooper Yards, car park, Row Shops, Lattice Tower, Assembly Hall (Treasury below), Larkspur Hotel, the Overline, Coal Tower, Ring Road garage</text>
+<path d="M110.0,814.0 L1700.0,814.0 L1700.0,904.0 L110.0,904.0 Z" fill="#B7AC9A" stroke="#1E1A24" stroke-width="2.4"/>
+<line x1="103" y1="889.0" x2="110" y2="889.0" stroke="#1E1A24"/>
+<text x="99.0" y="893.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >-15</text>
+<line x1="103" y1="864.0" x2="110" y2="864.0" stroke="#1E1A24"/>
+<text x="99.0" y="868.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >-10</text>
+<line x1="103" y1="839.0" x2="110" y2="839.0" stroke="#1E1A24"/>
+<text x="99.0" y="843.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >-5</text>
+<line x1="103" y1="814.0" x2="110" y2="814.0" stroke="#1E1A24"/>
+<text x="99.0" y="818.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >0</text>
+<line x1="103" y1="789.0" x2="110" y2="789.0" stroke="#1E1A24"/>
+<text x="99.0" y="793.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >5</text>
+<line x1="103" y1="764.0" x2="110" y2="764.0" stroke="#1E1A24"/>
+<text x="99.0" y="768.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >10</text>
+<line x1="103" y1="739.0" x2="110" y2="739.0" stroke="#1E1A24"/>
+<text x="99.0" y="743.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >15</text>
+<line x1="103" y1="714.0" x2="110" y2="714.0" stroke="#1E1A24"/>
+<text x="99.0" y="718.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >20</text>
+<line x1="103" y1="689.0" x2="110" y2="689.0" stroke="#1E1A24"/>
+<text x="99.0" y="693.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >25</text>
+<line x1="103" y1="664.0" x2="110" y2="664.0" stroke="#1E1A24"/>
+<text x="99.0" y="668.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >30</text>
+<line x1="103" y1="639.0" x2="110" y2="639.0" stroke="#1E1A24"/>
+<text x="99.0" y="643.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >35</text>
+<line x1="103" y1="614.0" x2="110" y2="614.0" stroke="#1E1A24"/>
+<text x="99.0" y="618.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >40</text>
+<line x1="103" y1="589.0" x2="110" y2="589.0" stroke="#1E1A24"/>
+<text x="99.0" y="593.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" >45</text>
+<text x="66.0" y="579.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="start" >z (m)</text>
+<rect x="134.7" y="734.0" width="77.7" height="80.0" fill="#F2D7A6" stroke="#1E1A24" stroke-width="2.2" />
+<line x1="134.7" y1="791.5" x2="212.5" y2="791.5" stroke="#1E1A24" stroke-width="1.4"/>
+<rect x="134.7" y="734.0" width="77.7" height="57.5" fill="#B8BECB" fill-opacity="0.55" stroke="#1E1A24" stroke-width="1.4"/>
+<rect x="230.1" y="734.0" width="81.3" height="80.0" fill="#F2D7A6" stroke="#1E1A24" stroke-width="2.2" />
+<line x1="230.1" y1="791.5" x2="311.4" y2="791.5" stroke="#1E1A24" stroke-width="1.4"/>
+<rect x="230.1" y="734.0" width="81.3" height="57.5" fill="#B8BECB" fill-opacity="0.55" stroke="#1E1A24" stroke-width="1.4"/>
+<text x="124.1" y="709.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">COOPER YARDS: tenements, flats above 4.5 boarded</text>
+<text x="221.3" y="826.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Cooper Ln</text>
+<text x="330.8" y="826.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Cooper St</text>
+<rect x="1565.7" y="754.0" width="91.9" height="60.0" fill="#B8BECB" stroke="#1E1A24" stroke-width="2.2" />
+<text x="1611.7" y="746.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Ring Rd garage</text>
+<text x="1611.7" y="770.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">sealed</text>
+<rect x="1664.7" y="764.0" width="35.3" height="50.0" fill="#C9C2B2" stroke="#1E1A24" stroke-width="2.2" />
+<text x="1698.2" y="749.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="end" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Ring Rd</text>
+<text x="145.3" y="859.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Falls over 7 m hurt the legs (12 HP a metre, legs 85): every roof has a stair, a lift, a ramp, a zipline or a cradle; podium roofs have 1.1 m parapets.</text>
+<rect x="346.7" y="744.0" width="134.3" height="70.0" fill="#E2E2E2" stroke="#1E1A24" stroke-width="2.2" stroke-dasharray="7 4"/>
+<line x1="346.7" y1="796.5" x2="481.0" y2="796.5" stroke="#1E1A24" stroke-width="1.4"/>
+<line x1="346.7" y1="779.0" x2="481.0" y2="779.0" stroke="#1E1A24" stroke-width="1.4"/>
+<line x1="346.7" y1="761.5" x2="481.0" y2="761.5" stroke="#1E1A24" stroke-width="1.4"/>
+<text x="413.9" y="736.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">CAR PARK</text>
+<text x="413.9" y="760.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">decks, roof z 14</text>
+<rect x="516.3" y="769.0" width="70.7" height="45.0" fill="#F2D7A6" stroke="#1E1A24" stroke-width="2.2" />
+<line x1="516.3" y1="791.5" x2="587.0" y2="791.5" stroke="#1E1A24" stroke-width="1.4"/>
+<text x="551.7" y="761.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">ROW SHOPS</text>
+<rect x="604.7" y="724.0" width="204.9" height="90.0" fill="#FBF8F0" stroke="#1E1A24" stroke-width="3" />
+<line x1="604.7" y1="784.0" x2="809.6" y2="784.0" stroke="#1E1A24" stroke-width="1.4"/>
+<line x1="604.7" y1="764.0" x2="809.6" y2="764.0" stroke="#1E1A24" stroke-width="1.4"/>
+<line x1="604.7" y1="744.0" x2="809.6" y2="744.0" stroke="#1E1A24" stroke-width="1.4"/>
+<text x="618.8" y="802.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">lobby atrium</text>
+<text x="618.8" y="736.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">floor 4 z 14</text>
+<rect x="636.5" y="574.0" width="137.8" height="150.0" fill="url(#sealedS)" stroke="#1E1A24" stroke-width="2.2"/>
+<text x="705.4" y="594.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" font-style="normal" fill="#FFFFFF" text-anchor="middle" >LATTICE TOWER</text>
+<text x="705.4" y="610.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#FFFFFF" text-anchor="middle" >to 190 m, sealed</text>
+<text x="707.1" y="716.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">podium roof z 18</text>
+<rect x="811.4" y="764.0" width="8.8" height="11.0" fill="#E23D2E" stroke="#1E1A24" stroke-width="1.6"/>
+<line x1="815.8" y1="724.0" x2="815.8" y2="814.0" stroke="#1E1A24" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="818.4" y="684.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">cradle M5</text>
+<rect x="837.9" y="744.0" width="240.3" height="70.0" fill="#FFF1C2" stroke="#1E1A24" stroke-width="2.2" />
+<line x1="837.9" y1="784.0" x2="1078.1" y2="784.0" stroke="#1E1A24" stroke-width="1.4"/>
+<path d="M912.1,744.0 A45.9,80.0 0 0 1 1003.9,744.0 Z" fill="#F7E7B4" stroke="#1E1A24" stroke-width="2.2"/>
+<text x="958.0" y="649.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">ASSEMBLY HALL (dome z 30)</text>
+<text x="869.7" y="736.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">roof terrace z 14</text>
+<rect x="908.5" y="819.0" width="98.9" height="25.0" fill="#FFF1B0" stroke="#D7263D" stroke-width="2.2" stroke-dasharray="6 4"/>
+<text x="958.0" y="835.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" fill="#D7263D" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">TREASURY z -6</text>
+<path d="M1092.3,814.0 L1064.0,829.0 L1007.5,844.0" fill="none" stroke="#D7263D" stroke-width="3" stroke-dasharray="4 3"/>
+<text x="1092.3" y="859.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="bold" font-style="normal" fill="#D7263D" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">dock ramp (curfew)</text>
+<rect x="809.6" y="729.0" width="28.3" height="15.0" fill="#7FC8F0" stroke="#1E1A24" stroke-width="1.8"/>
+<text x="823.7" y="721.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" fill="#1C6FA8" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">SB1</text>
+<rect x="1078.1" y="726.5" width="31.8" height="15.0" fill="#7FC8F0" stroke="#1E1A24" stroke-width="1.8"/>
+<text x="1094.0" y="719.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" fill="#1C6FA8" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">SB2</text>
+<rect x="1109.9" y="739.0" width="194.3" height="75.0" fill="#FBF8F0" stroke="#1E1A24" stroke-width="3" />
+<line x1="1109.9" y1="789.0" x2="1304.3" y2="789.0" stroke="#1E1A24" stroke-width="1.4"/>
+<line x1="1109.9" y1="764.0" x2="1304.3" y2="764.0" stroke="#1E1A24" stroke-width="1.4"/>
+<text x="1120.5" y="802.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">lobby</text>
+<text x="1120.5" y="777.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">mezzanine z 5</text>
+<text x="1120.5" y="752.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">ballroom z 10</text>
+<rect x="1141.7" y="574.0" width="120.1" height="165.0" fill="url(#sealedS)" stroke="#1E1A24" stroke-width="2.2"/>
+<text x="1201.8" y="594.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" font-style="normal" fill="#FFFFFF" text-anchor="middle" >LARKSPUR</text>
+<text x="1201.8" y="610.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#FFFFFF" text-anchor="middle" >to 160 m, sealed</text>
+<text x="1205.3" y="731.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">pool terrace z 15, Skyport X2</text>
+<rect x="1316.6" y="752.0" width="21.2" height="8.0" fill="#D2D5DB" stroke="#1E1A24" stroke-width="1.8"/>
+<rect x="1325.5" y="760.0" width="3.5" height="54.0" fill="#D2D5DB" stroke="#1E1A24"/>
+<rect x="1318.4" y="734.0" width="17.7" height="18.0" fill="#E23D2E" stroke="#1E1A24" stroke-width="1.6"/>
+<text x="1327.2" y="724.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Overline z 12 (M2)</text>
+<rect x="1360.8" y="739.0" width="159.0" height="75.0" fill="#A9B0BF" stroke="#1E1A24" stroke-width="2.2" />
+<rect x="1389.1" y="574.0" width="106.0" height="165.0" fill="url(#sealedS)" stroke="#1E1A24" stroke-width="2.2"/>
+<text x="1442.1" y="594.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" font-style="normal" fill="#FFFFFF" text-anchor="middle" >COAL TOWER</text>
+<text x="1442.1" y="610.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#FFFFFF" text-anchor="middle" >to 180 m, sealed</text>
+<text x="502.2" y="826.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">West Row</text>
+<text x="592.3" y="826.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Lamp Alley</text>
+<text x="823.7" y="826.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Hall Ln W</text>
+<text x="1092.3" y="826.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Hall Ln E</text>
+<text x="1327.2" y="826.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Rail St</text>
+<text x="1544.5" y="826.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">Ring Ln</text>
+<line x1="110" y1="614.0" x2="1700" y2="614.0" stroke="#D7263D" stroke-width="2.2" stroke-dasharray="12 6"/>
+<text x="118.0" y="608.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" font-style="normal" fill="#D7263D" text-anchor="start" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke">player ceiling z 40: nothing above is reachable</text>
+<line x1="110.0" y1="904.0" x2="110.0" y2="910.0" stroke="#1E1A24"/>
+<text x="110.0" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >0</text>
+<line x1="198.3" y1="904.0" x2="198.3" y2="910.0" stroke="#1E1A24"/>
+<text x="198.3" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >50</text>
+<line x1="286.7" y1="904.0" x2="286.7" y2="910.0" stroke="#1E1A24"/>
+<text x="286.7" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >100</text>
+<line x1="375.0" y1="904.0" x2="375.0" y2="910.0" stroke="#1E1A24"/>
+<text x="375.0" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >150</text>
+<line x1="463.3" y1="904.0" x2="463.3" y2="910.0" stroke="#1E1A24"/>
+<text x="463.3" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >200</text>
+<line x1="551.7" y1="904.0" x2="551.7" y2="910.0" stroke="#1E1A24"/>
+<text x="551.7" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >250</text>
+<line x1="640.0" y1="904.0" x2="640.0" y2="910.0" stroke="#1E1A24"/>
+<text x="640.0" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >300</text>
+<line x1="728.3" y1="904.0" x2="728.3" y2="910.0" stroke="#1E1A24"/>
+<text x="728.3" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >350</text>
+<line x1="816.7" y1="904.0" x2="816.7" y2="910.0" stroke="#1E1A24"/>
+<text x="816.7" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >400</text>
+<line x1="905.0" y1="904.0" x2="905.0" y2="910.0" stroke="#1E1A24"/>
+<text x="905.0" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >450</text>
+<line x1="993.3" y1="904.0" x2="993.3" y2="910.0" stroke="#1E1A24"/>
+<text x="993.3" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >500</text>
+<line x1="1081.7" y1="904.0" x2="1081.7" y2="910.0" stroke="#1E1A24"/>
+<text x="1081.7" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >550</text>
+<line x1="1170.0" y1="904.0" x2="1170.0" y2="910.0" stroke="#1E1A24"/>
+<text x="1170.0" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >600</text>
+<line x1="1258.3" y1="904.0" x2="1258.3" y2="910.0" stroke="#1E1A24"/>
+<text x="1258.3" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >650</text>
+<line x1="1346.7" y1="904.0" x2="1346.7" y2="910.0" stroke="#1E1A24"/>
+<text x="1346.7" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >700</text>
+<line x1="1435.0" y1="904.0" x2="1435.0" y2="910.0" stroke="#1E1A24"/>
+<text x="1435.0" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >750</text>
+<line x1="1523.3" y1="904.0" x2="1523.3" y2="910.0" stroke="#1E1A24"/>
+<text x="1523.3" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >800</text>
+<line x1="1611.7" y1="904.0" x2="1611.7" y2="910.0" stroke="#1E1A24"/>
+<text x="1611.7" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >850</text>
+<line x1="1700.0" y1="904.0" x2="1700.0" y2="910.0" stroke="#1E1A24"/>
+<text x="1700.0" y="923.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="middle" >900</text>
+<rect x="110" y="574.0" width="1590" height="330.0" fill="none" stroke="#1E1A24" stroke-width="2"/>
+<rect x="1710" y="694.0" width="12" height="50.0" fill="#D6E3F0" stroke="#1E1A24"/>
+<text x="1728.0" y="721.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="start" >ROOFS 14-24 m</text>
+<text x="1728.0" y="737.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="start" >podiums, the Skyway, zips</text>
+<rect x="1710" y="769.0" width="12" height="45.0" fill="#F2D7A6" stroke="#1E1A24"/>
+<text x="1728.0" y="793.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="start" >STREET 0-9 m</text>
+<text x="1728.0" y="809.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="start" >shops, lobbies, the Queue</text>
+<rect x="1710" y="834.0" width="12" height="45.0" fill="#BFE9F0" stroke="#1E1A24"/>
+<text x="1728.0" y="858.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" fill="#1E1A24" text-anchor="start" >UNDER -4 to -13 m</text>
+<text x="1728.0" y="874.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" font-style="normal" fill="#1E1A24" text-anchor="start" >metro, Treasury, tunnels</text></svg>

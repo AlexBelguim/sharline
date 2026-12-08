@@ -1,10 +1,10 @@
 //! Builder chrome only. Buttons send EditorAction; the controller owns documents and world changes.
-use crate::build_editor::{DIGITS, EditorAction, EditorActive, EditorState, Field, PlaceTool};
+use crate::build_editor::{BuilderTab, DIGITS, EditorAction, EditorActive, EditorState, Field, PlaceTool};
 use crate::build_gizmo::GizmoMode;
 use crate::build_hotbar::{self as hotbar, SLOTS};
 use crate::ui_kit::{self as kit, BtnKind, BtnSize, Face, UiFonts};
 use bevy::prelude::*;
-use vetf_sim::build_mode::EditableItem;
+use vetf_sim::build_mode::{EditableItem, ProposalChange, ProposalKind};
 
 /// Browser tiles per page (6 columns x 4 rows).
 pub(crate) const PAGE_SIZE: usize = 24;
@@ -59,11 +59,23 @@ enum UiAction {
     Paste,
     Note,
     GotoNote(usize),
+    /// The builder's tabs, and the PROPOSALS panel's buttons.
+    BuilderTab(BuilderTab),
+    Accept(Option<String>),
+    Reject(Option<String>),
+    ReloadProposal,
+    Goto(String),
+    /// A blockout piece: its paint, its collision, its steps or sides.
+    Paint(i32),
+    Collides,
+    Count(i32),
 }
 
 pub fn plugin(app: &mut App) {
-    app.add_systems(Update, (dispatch, tile_digits).in_set(EditorUiSystems::Input))
-        .add_systems(Update, refresh.in_set(EditorUiSystems::Refresh).after(EditorUiSystems::Input));
+    // (not while the loot builder borrows the editor's mode: `world_loot::builder`)
+    let props = crate::world_loot::builder::props_editor;
+    app.add_systems(Update, (dispatch, tile_digits).in_set(EditorUiSystems::Input).run_if(props))
+        .add_systems(Update, refresh.in_set(EditorUiSystems::Refresh).after(EditorUiSystems::Input).run_if(props));
 }
 
 fn action(choice: &UiAction, state: Option<&EditorState>) -> EditorAction {
@@ -114,6 +126,14 @@ fn action(choice: &UiAction, state: Option<&EditorState>) -> EditorAction {
         UiAction::Paste => EditorAction::Paste,
         UiAction::Note => EditorAction::OpenNote,
         UiAction::GotoNote(i) => EditorAction::GotoNote(*i),
+        UiAction::BuilderTab(t) => EditorAction::SwitchTab(*t),
+        UiAction::Accept(id) => EditorAction::AcceptProposal(id.clone()),
+        UiAction::Reject(id) => EditorAction::RejectProposal(id.clone()),
+        UiAction::ReloadProposal => EditorAction::ReloadProposal,
+        UiAction::Goto(id) => EditorAction::GotoItem(id.clone()),
+        UiAction::Paint(step) => EditorAction::Paint(*step),
+        UiAction::Collides => EditorAction::ToggleCollides,
+        UiAction::Count(step) => EditorAction::Count(*step),
     }
 }
 
@@ -388,7 +408,7 @@ fn notes_panel(commands: &mut Commands, fonts: &UiFonts, root: Entity, state: &E
     let p = panel(
         commands,
         root,
-        Node { width: px(330), flex_direction: FlexDirection::Column, ..kit::abs(Some(12.), None, Some(86.), None) },
+        Node { width: px(330), flex_direction: FlexDirection::Column, ..kit::abs(Some(12.), None, Some(132.), None) },
     );
     text(commands, fonts, p, "NOTES TO CLAUDE", 17., kit::TEAL);
     for (i, n) in state.notes.iter().enumerate() {
@@ -528,8 +548,41 @@ fn inspector(commands: &mut Commands, fonts: &UiFonts, parent: Entity, state: &E
             false,
             false,
         ),
+        EditableItem::Blockout(p) => (
+            format!(
+                "BLOCKOUT / {}\nPAINT {} / {}{}\nMODE {}",
+                p.shape.as_str().to_uppercase(),
+                p.paint,
+                if p.collides { "SOLID" } else { "PICTURE ONLY" },
+                match (p.steps, p.sides) {
+                    (Some(n), _) => format!(" / {n} STEPS"),
+                    (_, Some(n)) => format!(" / {n} SIDES"),
+                    _ => String::new(),
+                },
+                p.mode
+            ),
+            Some(p.yaw_deg),
+            None,
+            Some(p.dimensions_m),
+            true,
+            false,
+        ),
     };
     text(commands, fonts, parent, details, 14., kit::TEXT_MID);
+    if let EditableItem::Blockout(b) = &item {
+        let line = row(commands, parent);
+        button(commands, fonts, line, "PAINT ◀", UiAction::Paint(-1), BtnKind::Normal, !locked);
+        button(commands, fonts, line, "PAINT ▶ · P", UiAction::Paint(1), BtnKind::Normal, !locked);
+        let solid = if b.collides { "SOLID ON" } else { "SOLID OFF" };
+        button(commands, fonts, line, solid, UiAction::Collides, BtnKind::Normal, !locked);
+        if b.steps.is_some() || b.shape == vetf_sim::build_mode::BlockoutShape::Cylinder {
+            let line = row(commands, parent);
+            let what = if b.steps.is_some() { "STEPS" } else { "SIDES" };
+            text(commands, fonts, line, what, 15., kit::TEXT);
+            button(commands, fonts, line, "−", UiAction::Count(-1), BtnKind::Normal, !locked);
+            button(commands, fonts, line, "+", UiAction::Count(1), BtnKind::Normal, !locked);
+        }
+    }
     text(
         commands,
         fonts,
@@ -584,6 +637,100 @@ fn inspector(commands: &mut Commands, fonts: &UiFonts, parent: Entity, state: &E
     button(commands, fonts, line, "DELETE", UiAction::Delete, BtnKind::Danger, !locked);
     if can_loot {
         button(commands, fonts, parent, "TOGGLE LOOTABLE", UiAction::Loot, BtnKind::Normal, !locked);
+    }
+}
+
+/// The PROPOSALS panel (DIRECTION_LOG 55): an agent's proposal against the layer, change by change (added green,
+/// changed yellow, removed red, like their ghosts in the scene), each with ACCEPT / REJECT (`buttons`: off over a
+/// capture picture), and ACCEPT ALL / REJECT ALL.
+pub(crate) fn proposals_panel(
+    commands: &mut Commands,
+    fonts: &UiFonts,
+    parent: Entity,
+    file: &str,
+    changes: &[ProposalChange],
+    buttons: bool,
+) {
+    const ROWS: usize = 12;
+    text(commands, fonts, parent, "PROPOSALS", 21., kit::TEAL);
+    text(commands, fonts, parent, file, 12., kit::TEXT_LOW);
+    let pending: Vec<&ProposalChange> = changes.iter().filter(|c| c.resolution.is_none()).collect();
+    let count = |k: ProposalKind| pending.iter().filter(|c| c.kind == k).count();
+    text(
+        commands,
+        fonts,
+        parent,
+        format!(
+            "{} PENDING · {} ADDED · {} CHANGED · {} REMOVED",
+            pending.len(),
+            count(ProposalKind::Added),
+            count(ProposalKind::Changed),
+            count(ProposalKind::Removed)
+        ),
+        14.,
+        kit::TEXT_HI,
+    );
+    if buttons {
+        let line = row(commands, parent);
+        let any = !pending.is_empty();
+        button(commands, fonts, line, "ACCEPT ALL", UiAction::Accept(None), BtnKind::Primary, any);
+        button(commands, fonts, line, "REJECT ALL", UiAction::Reject(None), BtnKind::Danger, any);
+        button(commands, fonts, line, "RELOAD", UiAction::ReloadProposal, BtnKind::Normal, true);
+    }
+    let colour = |k: &ProposalKind| match k {
+        ProposalKind::Added => Color::srgb(0.35, 0.9, 0.45),
+        ProposalKind::Changed => Color::srgb(1.0, 0.85, 0.25),
+        ProposalKind::Removed => Color::srgb(1.0, 0.4, 0.35),
+    };
+    for c in pending.iter().take(ROWS) {
+        let item = c.proposed.as_ref().or(c.current.as_ref());
+        let what = item.map_or(String::new(), describe);
+        let kind = match c.kind {
+            ProposalKind::Added => "ADDED",
+            ProposalKind::Changed => "CHANGED",
+            ProposalKind::Removed => "REMOVED",
+        };
+        text(commands, fonts, parent, format!("{kind} · {} · {what}", c.id), 13., colour(&c.kind));
+        if buttons {
+            let line = row(commands, parent);
+            button(commands, fonts, line, "ACCEPT", UiAction::Accept(Some(c.id.clone())), BtnKind::Normal, true);
+            button(commands, fonts, line, "REJECT", UiAction::Reject(Some(c.id.clone())), BtnKind::Normal, true);
+            button(commands, fonts, line, "GO TO", UiAction::Goto(c.id.clone()), BtnKind::Normal, true);
+        }
+    }
+    if pending.len() > ROWS {
+        let more = format!("+ {} more (ACCEPT ALL / REJECT ALL)", pending.len() - ROWS);
+        text(commands, fonts, parent, more, 13., kit::TEXT_MID);
+    }
+    let rejected = changes.len() - pending.len();
+    if rejected > 0 {
+        text(commands, fonts, parent, format!("{rejected} rejected earlier (kept out)"), 12., kit::TEXT_LOW);
+    }
+    if buttons && !pending.is_empty() {
+        text(commands, fonts, parent, "Accepted changes go into the layer; Ctrl+S saves it", 12., kit::TEXT_LOW);
+    }
+}
+
+/// One line about an item for the PROPOSALS panel.
+fn describe(item: &EditableItem) -> String {
+    let p = item.position();
+    let at = format!("at {:.1}, {:.1}, {:.1}", p[0], p[1], p[2]);
+    match item {
+        EditableItem::Blockout(b) => format!(
+            "{} {:.1}x{:.1}x{:.1} m {} {at}",
+            b.shape.as_str(),
+            b.dimensions_m[0],
+            b.dimensions_m[1],
+            b.dimensions_m[2],
+            b.paint
+        ),
+        EditableItem::Prop(r) => format!("prop {} {at}", r.prop_id),
+        EditableItem::Foliage(f) => format!("{} {at}", f.kind.as_str()),
+        EditableItem::Clip(_) => format!("player clip {at}"),
+        EditableItem::Spawn(m) => format!("spawn {} {at}", m.team.as_deref().unwrap_or("FFA")),
+        EditableItem::Extract(e) => format!("extract {} {at}", e.name),
+        EditableItem::Loot(l) => format!("loot {} {at}", l.loot_table),
+        EditableItem::Decal(d) => format!("decal {} {at}", d.decal_id),
     }
 }
 
@@ -657,6 +804,30 @@ fn refresh(
         let enabled = have || matches!(choice, UiAction::Play);
         button(&mut commands, &fonts, toolbar, label, choice, kind, enabled);
     }
+    // The builder's tabs (F6): BUILD, LOOT (the loot builder), PROPOSALS.
+    let tabs = panel(
+        &mut commands,
+        root,
+        Node {
+            height: px(44),
+            padding: UiRect::horizontal(px(10)),
+            flex_direction: FlexDirection::Row,
+            align_items: AlignItems::Center,
+            column_gap: px(6),
+            ..kit::abs(Some(12.), None, Some(80.), None)
+        },
+    );
+    for t in BuilderTab::ALL {
+        let kind = if state.tab == t { BtnKind::Primary } else { BtnKind::Normal };
+        let label = if t == BuilderTab::Proposals {
+            let n = state.proposal_changes().iter().filter(|c| c.resolution.is_none()).count();
+            format!("{} {n}", t.label())
+        } else {
+            t.label().to_string()
+        };
+        button(&mut commands, &fonts, tabs, &label, UiAction::BuilderTab(t), kind, true);
+    }
+    text(&mut commands, &fonts, tabs, "F6", 13., kit::TEXT_LOW);
     hotbar_bar(&mut commands, &fonts, &server, root, &state);
     notes_panel(&mut commands, &fonts, root, &state);
     if let Some(text) = &state.note {
@@ -674,7 +845,11 @@ fn refresh(
             ..kit::abs(None, Some(12.), Some(86.), Some(64.))
         },
     );
-    inspector(&mut commands, &fonts, right, &state);
+    if state.tab == BuilderTab::Proposals {
+        proposals_panel(&mut commands, &fonts, right, &state.proposal_file(), &state.proposal_changes(), true);
+    } else {
+        inspector(&mut commands, &fonts, right, &state);
+    }
     let footer = panel(
         &mut commands,
         root,

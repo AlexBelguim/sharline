@@ -176,9 +176,9 @@ pub struct Feedback {
     pub streak_banner: Option<crate::streaks::Banner>,
     /// Your own streak reward toast, while it shows.
     pub streak_toast: Option<crate::streaks::Toast>,
-    /// New tracers: (from, to, seconds since the shot, own shot, brightness: 1, or a suppressor's dimmer);
-    /// `render::tracer_fx` flies them.
-    pub tracers: Vec<(Vec3, Vec3, f32, bool, f32)>,
+    /// New tracers: (from, to, seconds since the shot, own shot, brightness: 1, or a suppressor's dimmer, an energy
+    /// beam's pulse); `render::tracer_fx` flies them (a beam shows whole at once).
+    pub tracers: Vec<(Vec3, Vec3, f32, bool, f32, bool)>,
     /// New muzzle flashes (round 5); `render::muzzle_flash` shows them.
     pub flashes: Vec<crate::render::muzzle_flash::MuzzleFlash>,
     /// New bullet impacts on the level (point, surface normal); `impacts` turns them into marks and debris.
@@ -193,6 +193,17 @@ pub struct Feedback {
     /// Bullets SCRAP CLAW's raised guard blocked (where, and where the shot came from); `frames::claw_fx` throws
     /// sparks off the claw and rings it.
     pub guard_sparks: Vec<(Vec3, Vec3)>,
+    /// Where an energy beam's pulses landed (point, facing back along the beam; NEW_GUNS.md): `impacts` throws its
+    /// EMP-like sparks there instead of a bullet hole.
+    pub beam_sparks: Vec<(Vec3, Vec3)>,
+}
+
+impl Feedback {
+    /// A shot's marks on the level (in and out of every surface, where it stopped): bullet holes, or for an energy
+    /// beam its sparks (a beam burns no holes).
+    pub fn mark_shot(&mut self, marks: Vec<(Vec3, Vec3)>, beam: bool) {
+        if beam { self.beam_sparks.extend(marks) } else { self.impacts.extend(marks) }
+    }
 }
 
 /// One kill feed line: "KILLER + HELPER +N > VICTIM", or for a death no player caused,
@@ -972,7 +983,7 @@ fn fire_claims(
     mut senders: Query<&mut MessageSender<ShotClaim>, With<Client>>,
     mut control: ResMut<LocalControl>,
     mut feedback: ResMut<Feedback>,
-    (my_id, targets): (Query<&PlayerId, With<Controlled>>, Query<&DrillTarget>),
+    (my_id, targets, machines): (Query<&PlayerId, With<Controlled>>, Query<&DrillTarget>, crate::machines::shots::MachineShots),
 ) {
     let Some(level) = level else { return };
     let Some((loadout, my_info, weapon)) = me.iter().next() else { return };
@@ -1054,18 +1065,26 @@ fn fire_claims(
                     best = Some((t.id, zone, at, Pose::new(pose.pos, pose.yaw, vetf_sim::movement::Stance::Stand)));
                 }
             }
+            // The Caretakers' machines (DIRECTION_LOG 52, `machines::shots`): the same, with the machine's id.
+            if let Some(m) = machines.ray(s.origin, dir, best.map_or(world_t, |b| b.2)) {
+                best = Some(m);
+            }
             debug!(
                 "local shot {} spread {:.2} hit {:?} (world at {world_t:.1} m)",
                 s.shot.seq, s.shot.spread_deg, best
             );
             // The tracer ends on the body, else on the face where the bullet stopped (its hole), else at its range.
             let end_t = best.map_or_else(|| flight.stop.map_or(range, |(d, _)| d), |b| b.2);
-            feedback.tracers.push((start, s.origin + dir * end_t, 0.0, true, sig.tracer));
+            feedback.tracers.push((start, s.origin + dir * end_t, 0.0, true, sig.tracer, sig.beam));
             // From the eye: the line you look along is the one cleared through smoke.
             feedback.bullet_paths.push((s.origin, s.origin + dir * end_t));
             // A hole in and out of every surface it went through, and where it stopped.
             let (marks, _) = shot_marks(&data, &level.world, s.origin, s.origin + dir * end_t);
-            feedback.impacts.extend(marks);
+            feedback.mark_shot(marks, sig.beam);
+            if let (true, Some(b)) = (sig.beam, best) {
+                // A beam crackles on the body it hits too.
+                feedback.beam_sparks.push((s.origin + dir * b.2, -dir));
+            }
             if let Some((victim, zone, t, pose)) = best {
                 hits.push((i as u8, victim, zone, s.origin + dir * t, pose));
             }
@@ -1074,7 +1093,7 @@ fn fire_claims(
             // Where on them it hit (the first pellet), for the hit marker once the host confirms it.
             let pose = hits.iter().find(|h| h.1 == claim.victim).map(|h| h.4).expect("a hit for each claim");
             // A range target's marker stays where the shot landed (the confirm's point); a player's rides on them.
-            if !vetf_sim::drill::is_target_id(claim.victim) {
+            if !vetf_sim::drill::is_target_id(claim.victim) && !vetf_sim::machines::is_machine_id(claim.victim) {
                 feedback.claims.push(ClaimedHit::new(s.shot.seq, claim.victim, claim.hit.point, pose.pos, pose.yaw));
             }
             for mut sender in &mut senders {
@@ -1222,10 +1241,10 @@ fn receive_feedback(
     for mut rx in &mut fx {
         for s in rx.receive() {
             // How the shooter's gun shows (round 5): a suppressor hides the flash and dims the tracer.
-            let sig =
-                loadouts.iter().find(|(id, ..)| id.0 == s.shooter).map_or_else(ShotSignature::default, |(_, lo, w)| {
-                    w.map_or(&lo.0.weapon, |w| lo.0.held(&w.0)).signature(&data)
-                });
+            let gun = loadouts.iter().find(|(id, ..)| id.0 == s.shooter).map(|(_, lo, w)| w.map_or(&lo.0.weapon, |w| lo.0.held(&w.0)));
+            let sig = gun.map_or_else(ShotSignature::default, |g| g.signature(&data));
+            // How far the gun reaches (an energy beam ending short of it, not on a wall, ended on a body).
+            let reach = gun.map_or(f32::MAX, |g| g.spec(&data).max_range_m);
             feedback.flashes.push(MuzzleFlash::of_other(s.origin, s.end, sig.flash));
             feedback.gunfire.push(vetf_sim::minimap::Gunshot {
                 shooter: s.shooter,
@@ -1234,15 +1253,19 @@ fn receive_feedback(
             });
             // A shotgun shot's pellets each draw their tracer and hole; one crack per shot (the first pellet's).
             for (i, end) in std::iter::once(s.end).chain(s.pellets.iter().copied()).enumerate() {
-                feedback.tracers.push((s.origin, end, 0.0, false, sig.tracer));
+                feedback.tracers.push((s.origin, end, 0.0, false, sig.tracer, sig.beam));
                 feedback.bullet_paths.push((s.origin, end));
                 // The host sends where the shot ended; the holes it left on the way (in and out of every surface it
                 // went through, and where it stopped) follow from the level.
                 let mut impact = false;
                 if let Some(level) = &level {
                     let (marks, stopped) = shot_marks(&data, &level.world, s.origin, end);
-                    feedback.impacts.extend(marks);
+                    feedback.mark_shot(marks, sig.beam);
                     impact = stopped;
+                }
+                if sig.beam && !impact && end.distance(s.origin) < reach - 0.5 {
+                    // A beam that ended short of its range and not on a wall ended on a body: it crackles there.
+                    feedback.beam_sparks.push((end, (s.origin - end).normalize_or_zero()));
                 }
                 if i == 0 {
                     let heard = crate::sound::HeardBullet { shooter: s.shooter, from: s.origin, to: end, impact };

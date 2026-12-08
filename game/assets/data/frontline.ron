@@ -1,0 +1,79 @@
+// FRONTLINE (design/systems/FRONTLINE.md, DIRECTION_LOG 50): the tug of war over one live post in a chain. Shared
+// match rules (gear budget, respawn, spawn protection, players, kill refill, throwables) live in rules.ron
+// `frontline`, as for the other modes. Positions are in the design frame (x east, y north, z up), metres.
+(
+    // The longest overtime after the match clock (the clock is rules.ron `frontline.time_limit_s`, 15 minutes, which
+    // the host's TIME LIMIT changes).
+    overtime_max_s: 180.0,
+    capture: (
+        // One player in the zone takes the meter from 0 to full in this long.
+        full_s: 20.0,
+        // Speed-ups for 1, 2, 3+ players in the zone (20 s, 15 s, 12 s from 0 to full).
+        rate_by_players: (1.0, 1.333, 1.667),
+        // The meter falls back toward 0 this long after the last player left the zone, this many points a second
+        // (it runs -100 for team B to +100 for team A).
+        decay_delay_s: 5.0,
+        decay_per_s: 4.0,
+        // The zone: a cylinder of the post's radius from its floor up this high (beams above it do not count).
+        zone_height_m: 4.0,
+        // A new live post cannot be captured for this long.
+        lock_s: 15.0,
+    ),
+    // Everyone in the zone when it is captured: every halo core's shield full, and magazines refilled.
+    rewards: (capture_full_shield: true, capture_refill_mags: 1),
+    // The team the front has been pushed toward gets this many more gear points for each post it is behind the middle.
+    catch_up: (gear_points_per_post: 1, max_gear_points: 2),
+    // Outside the active area the link weakens: a warning for warn_s, then damage_per_s, dealt every tick_s.
+    active_area: (warn_s: 3.0, damage_per_s: 25.0, tick_s: 0.5),
+    maps: {
+        // HARBOUR FRONT (design/maps/harbour_front/LAYOUT.md, the map's session: vetf_sim maps::new_maps::harbour_front).
+        // Team A's end is the depots (P1), team B's the ship (P5). The spawn rects keep off every truck lane and crane
+        // path, and no spawn sees its live post (the map's tests check both).
+        "harbour_front": (
+            start: 2,
+            posts: [
+                (id: "depots", name: "THE DEPOTS", at: (52.5, -36.0, 0.0), radius: 7.0),
+                (id: "gate", name: "THE GATE", at: (52.5, -6.0, 0.0), radius: 7.0),
+                (id: "yard", name: "THE YARD", at: (52.5, 43.0, 0.0), radius: 6.0),
+                (id: "block", name: "THE BLOCK", at: (121.0, 22.0, 0.0), radius: 6.0),
+                (id: "ship", name: "THE SHIP", at: (175.0, 80.0, 12.7), radius: 7.0),
+            ],
+            // One entry per live post, in the posts' order: where each team spawns while it is live (rects x0, y0,
+            // x1, y1 and the floor's z) and the active area (rects x0, y0, x1, y1).
+            fronts: [
+                // P1 THE DEPOTS: A on the verge behind the sheds, B on the street's verges at both ends.
+                (
+                    a: [(10.0, -58.0, 40.0, -52.0, 0.0), (65.0, -58.0, 95.0, -52.0, 0.0)],
+                    b: [(-12.0, -17.0, -2.0, -13.0, 0.0), (107.0, -17.0, 117.0, -13.0, 0.0)],
+                    area: [(0.0, -60.0, 105.0, -18.0), (-15.0, -18.0, 120.0, 0.0)],
+                ),
+                // P2 THE GATE: A on the verge behind the sheds (inside them the dock and roller doors line up on the
+                // gate); B in Harbour Yard's east strip.
+                (
+                    a: [(10.0, -58.0, 40.0, -52.0, 0.0), (65.0, -58.0, 95.0, -52.0, 0.0)],
+                    b: [(96.0, 34.0, 102.0, 46.0, 0.0)],
+                    area: [(0.0, -60.0, 105.0, -18.0), (-15.0, -18.0, 120.0, 0.0), (0.0, 0.0, 105.0, 62.0)],
+                ),
+                // P3 THE YARD (the start): Harbour Yard's team deathmatch strips, less the gap in the screen stacks at
+                // y 35 to 40 that looks onto the post.
+                (
+                    a: [(5.0, 22.0, 7.0, 34.0, 0.0), (5.0, 41.0, 7.0, 47.0, 0.0)],
+                    b: [(98.0, 22.0, 100.0, 34.0, 0.0), (98.0, 41.0, 100.0, 47.0, 0.0)],
+                    area: [(0.0, 0.0, 105.0, 62.0)],
+                ),
+                // P4 THE BLOCK: A in the warehouse's west aisle, B on the apron's quay side by the west quay crane.
+                (
+                    a: [(36.0, 10.0, 46.0, 11.0, 0.0)],
+                    b: [(140.0, 57.5, 150.0, 58.0, 0.0)],
+                    area: [(0.0, 0.0, 105.0, 62.0), (105.0, 0.0, 165.0, 44.0), (105.0, 44.0, 175.0, 62.0)],
+                ),
+                // P5 THE SHIP: A in the fence lane behind the screen stack, B on the forecastle.
+                (
+                    a: [(106.2, 47.5, 107.4, 58.5, 0.0)],
+                    b: [(236.0, 72.0, 240.0, 88.0, 14.4)],
+                    area: [(105.0, 0.0, 165.0, 44.0), (105.0, 44.0, 256.0, 62.0), (104.0, 62.0, 256.0, 97.0)],
+                ),
+            ],
+        ),
+    },
+)

@@ -15,6 +15,10 @@
 //! - **Items from rolls** ([`items_of`]): rounds and other stackables in full stacks, guns on their default parts with
 //!   no magazine, magazines part-filled (`inventory.ron` `mag_fill`), rigs and backpacks empty. Keys are left out: the
 //!   key pick-ups lay them (`crate::loot::LootFile::keys_in`).
+//! - **Containers with moving parts** (DIRECTION_LOG 53): a procedural container (a loot box whose prop is a
+//!   CONTAINERS id) has parts that open and shut on their own ([`Container::parts`], [`Container::open_parts`]) and
+//!   one or more compartments, each its own container ([`Container::spaces`], [`Container::part_of`]) with its own
+//!   tickets ([`cabinet_sources`]), rolled when a player first opens it.
 //! - **Searching** ([`Container::step_search`]): the first time a player opens a container its items show one by one,
 //!   in reading order, each after `search_s` plus `search_per_cell_s` a cell (scaled by the frame's pry speed:
 //!   [`crate::frame::search_time_s`]). Searching is per player; taking is for everyone.
@@ -45,6 +49,8 @@ pub enum LootSource {
     Table { table: String, tier: Tier },
     /// A `loot_boxes.ron` rarity box type.
     Box { kind: String },
+    /// Tickets already drawn (a compartment's share of its container's, or loose loot's own count).
+    Tickets { tickets: Vec<String> },
 }
 
 /// A container as the host has it: where it is, what it holds and who has searched what.
@@ -65,6 +71,19 @@ pub struct Container {
     pub seen: Vec<(u64, Vec<Uid>)>,
     /// Not rolled yet: what it will hold, and its seed's key (the loot spot's id).
     pub pending: Option<(LootSource, String)>,
+    /// A container with moving parts: the compartment each part opens (empty: an ordinary container, opened by F on
+    /// it). The world draws it from its prop (a CONTAINERS id).
+    #[serde(default)]
+    pub parts: Vec<u8>,
+    /// Which parts stand open (bit k: part k).
+    #[serde(default)]
+    pub open_parts: u32,
+    /// Its compartments' container ids, its own first (it holds the first compartment's items itself).
+    #[serde(default)]
+    pub spaces: Vec<u32>,
+    /// A compartment past the first: the container it belongs to (the world sees only that one).
+    #[serde(default)]
+    pub part_of: Option<u32>,
 }
 
 /// A player's search in progress: the item being searched and how far (seconds).
@@ -78,16 +97,65 @@ pub struct Search {
 
 impl Container {
     pub fn new(id: u32, name: impl Into<String>, look: ContainerLook, pos: Vec3, yaw: f32, grid: Grid) -> Self {
-        Self { id, name: name.into(), tier: None, look, prop: None, pos, yaw, grid, seen: Vec::new(), pending: None }
+        Self {
+            id,
+            name: name.into(),
+            tier: None,
+            look,
+            prop: None,
+            pos,
+            yaw,
+            grid,
+            seen: Vec::new(),
+            pending: None,
+            parts: Vec::new(),
+            open_parts: 0,
+            spaces: Vec::new(),
+            part_of: None,
+        }
+    }
+
+    /// Whether part `k` stands open.
+    pub fn part_open(&self, k: usize) -> bool {
+        k < 32 && self.open_parts & (1 << k) != 0
+    }
+
+    /// Open or shut part `k` (any player may do either). The compartment it opens, by index.
+    pub fn set_part(&mut self, k: usize, open: bool) -> Option<u8> {
+        let space = *self.parts.get(k)?;
+        if open {
+            self.open_parts |= 1 << k;
+        } else {
+            self.open_parts &= !(1 << k);
+        }
+        Some(space)
+    }
+
+    /// Whether compartment `space` is open: some part of it stands open (a container with no parts: always).
+    pub fn space_open(&self, space: u8) -> bool {
+        self.parts.is_empty() || self.parts.iter().enumerate().any(|(k, s)| *s == space && self.part_open(k))
     }
 
     /// Roll it now if nobody has opened it yet (the first opener does, with their `luck`): its items from its source,
-    /// packed into its grid, from the match's `seed` and its key. Nothing for a container already rolled.
+    /// packed into its grid, from the match's `seed` and its key. Nothing for a container already rolled. Items a mode
+    /// put in before the roll (the battle royale's MAG EXTENDERS: [`Container::stock`]) stay, first, with fresh ids.
     pub fn open_roll(&mut self, data: &GameData, seed: u64, luck: f32, uids: &mut UidGen) {
         let Some((source, key)) = self.pending.take() else { return };
-        let items = roll_source(data, &source, seed, &key, luck, uids);
+        let mut items: Vec<Item> =
+            std::mem::take(&mut self.grid.items).into_iter().map(|p| Item { uid: uids.fresh(), ..p.item }).collect();
+        items.extend(roll_source(data, &source, seed, &key, luck, uids));
         let size = (self.grid.w.max(1), self.grid.h.max(1));
         self.grid = pack(size, items, data);
+    }
+
+    /// Put `item` in a container nobody has opened yet, to come out with its roll (it gets its id then). False (and
+    /// nothing done) once it has been rolled.
+    pub fn stock(&mut self, item: Item) -> bool {
+        if self.pending.is_none() {
+            return false;
+        }
+        self.grid.items.push(Placed { x: 0, y: 0, rotated: false, item });
+        true
     }
 
     /// The items `player` has searched.
@@ -227,8 +295,39 @@ pub fn roll_source(
             None => Vec::new(),
         },
         LootSource::Box { kind } => data.boxes.roll(kind, seed, key, luck).into_iter().map(|p| p.rolled).collect(),
+        LootSource::Tickets { tickets } => {
+            tickets.iter().filter_map(|t| data.boxes.roll_ticket(t, luck, &mut rng)).map(|p| p.rolled).collect()
+        }
     };
     items_of(&rolled, data, uids, &mut rng)
+}
+
+/// What each compartment of a container with `spaces` compartments holds until it is opened (None: nothing): a box
+/// deals its tickets among them ([`crate::loot::boxes::BoxFile::deal`]), each empty at `empty_chance`; any other
+/// source goes whole to the first.
+pub fn cabinet_sources(
+    data: &GameData,
+    source: &LootSource,
+    seed: u64,
+    key: &str,
+    spaces: usize,
+    empty_chance: f32,
+) -> Vec<Option<LootSource>> {
+    let spaces = spaces.max(1);
+    match source {
+        LootSource::Box { kind } => data
+            .boxes
+            .deal(kind, seed, key, spaces, empty_chance)
+            .into_iter()
+            .map(|tickets| (!tickets.is_empty()).then_some(LootSource::Tickets { tickets }))
+            .collect(),
+        _ => (0..spaces).map(|i| (i == 0).then(|| source.clone())).collect(),
+    }
+}
+
+/// A compartment's key for its roll: the container's, and its index past the first.
+pub fn space_key(key: &str, space: usize) -> String {
+    if space == 0 { key.to_string() } else { format!("{key}#{space}") }
 }
 
 /// What a loot spot becomes this match: nothing (its `spawn_chance` failed, or it names no table or box), a container
@@ -255,6 +354,12 @@ pub fn plan_spot(data: &GameData, spot: &LootSpot, seed: u64, uids: &mut UidGen)
     if let Some(bt) = data.boxes.boxes.get(&spot.loot_table) {
         let source = LootSource::Box { kind: spot.loot_table.clone() };
         return match bt.kind {
+            // Loose loot with its own count: that many tickets, every item kept.
+            crate::loot::boxes::BoxKind::Ground if spot.count.is_some() => {
+                let tickets = data.boxes.draw_count(&spot.loot_table, seed, &spot.id, spot.count);
+                let source = LootSource::Tickets { tickets: tickets.into_iter().map(String::from).collect() };
+                SpotPlan::Ground { items: roll_source(data, &source, seed, &spot.id, 0.0, uids) }
+            }
             crate::loot::boxes::BoxKind::Ground => ground(roll_source(data, &source, seed, &spot.id, 0.0, uids)),
             crate::loot::boxes::BoxKind::Container => SpotPlan::Container {
                 name: bt.name.clone(),

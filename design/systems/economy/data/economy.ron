@@ -1,0 +1,31 @@
+// SKETCH for game/assets/data/economy/economy.ron (design/systems/ECONOMY.md 4, 3.4, 6). Not loaded by the game.
+// Every number is a PLACEHOLDER.
+(
+    currency: (name: "MARKS", short: "mk"),
+    restock_min: 60,                  // every trader, real time (the PC clock)
+    contracts: (slots: 5, pins: 2, share_radius_m: 50.0, abandon_points: 25, retake_after_restock: true),
+    found: (handins_only: true, merge_loses_found: true),
+    markers: (
+        default: Exact,               // the player's setting: Area | Exact (EXACT by default, DIRECTION_LOG 59)
+        host_cap: PlayersChoose,      // the lobby's: PlayersChoose | AreaOnly
+        area_margin_m: 12.0,          // a FIND ring: the candidates' circle plus this, never centred on the true one
+        pip_reveal_m: 35.0,           // EXACT: candidate pips appear within this
+        likely_places: 3,             // LIKELY HERE: the top places for a COLLECT item
+        done_fade_s: 5.0,
+    ),
+    need_flags: ContractsAndUpgrades, // | AlsoTracked | Off
+    paid_extracts: {"extraction/x3_sluice_boat": 400},
+    // The base value of every item that is not in economy/items.ron (guns, parts, mags, rounds per unit, heals, cores,
+    // gear). Sketch: a few rows.
+    values: {
+        Gun("fp57_wren"): 400, Gun("hx9_hornet"): 1200, Gun("ar7_mako"): 2600, Gun("dm4_heron"): 4200, Gun("vk50_warden"): 7800,
+        Mag("mag_30"): 240, Mag("mag_45"): 520, Mag("mag_drum60"): 2200,
+        Part("optic_reddot"): 600, Part("optic_holo"): 1100, Part("optic_3x"): 2400, Part("optic_thermal"): 6500,
+        Part("supp_556"): 3000, Part("grip_t1"): 180,
+        Rounds(assault_rifle, Standard, 1): 3, Rounds(assault_rifle, ArmorPiercing, 1): 8, Rounds(assault_rifle, ArmorPiercing, 2): 22,
+        Heal("gauze"): 30, Heal("field_dressing"): 200, Heal("arc_patch"): 260, Heal("trauma_kit"): 950, Heal("halo_cell"): 1300,
+        Core: 800,
+        Rig("rig_sling"): 400, Rig("rig_patrol"): 1600, Rig("rig_assault"): 3600,
+        Bag("bag_satchel"): 450, Bag("bag_daypack"): 1300, Bag("bag_field"): 3000, Bag("bag_hauler"): 6000,
+    },
+)

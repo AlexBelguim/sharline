@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="880" viewBox="0 0 2000 880" font-family="Segoe UI, Arial, sans-serif">
+<defs>
+<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FE3E0"/><stop offset="0.55" stop-color="#47B5C9"/><stop offset="1" stop-color="#2C86AE"/></linearGradient>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ED3F7"/><stop offset="1" stop-color="#E6F6FF"/></linearGradient>
+<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFBE0" stop-opacity="0.65"/><stop offset="1" stop-color="#FFFBE0" stop-opacity="0"/></linearGradient>
+<pattern id="sand" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#EBD8A8"/><circle cx="4" cy="5" r="1.4" fill="#C9B07A"/><circle cx="12" cy="12" r="1.2" fill="#C9B07A"/></pattern>
+</defs>
+<rect width="2000" height="880" fill="#FBFAF6"/>
+<text x="40.0" y="44.0" font-size="26" font-weight="bold" fill="#1d2433" text-anchor="start" >TIDEGLASS: north-south section along x = 300, seabed to surface (the North Bell projected from x 150)</text>
+<text x="40.0" y="74.0" font-size="16" font-weight="normal" fill="#444" text-anchor="start" >South on the left, north on the right. Horizontal 3.7 px/m, vertical 9.5 px/m (heights drawn x 2.6). z 0 = the sand on the shelf; sea surface z 40.</text>
+<rect x="90.0" y="128.0" width="1776.0" height="152.0" fill="url(#sky)"/>
+<rect x="90.0" y="280.0" width="1776.0" height="494.0" fill="url(#sea)"/>
+<polygon points="238.0,280.0 282.4,280.0 404.5,698.0 330.5,698.0" fill="url(#beam)"/>
+<polygon points="571.0,280.0 615.4,280.0 737.5,698.0 663.5,698.0" fill="url(#beam)"/>
+<polygon points="867.0,280.0 911.4,280.0 1033.5,698.0 959.5,698.0" fill="url(#beam)"/>
+<polygon points="1311.0,280.0 1355.4,280.0 1477.5,698.0 1403.5,698.0" fill="url(#beam)"/>
+<polygon points="1644.0,280.0 1688.4,280.0 1810.5,698.0 1736.5,698.0" fill="url(#beam)"/>
+<polyline points="90.0,280.0 101.1,277.7 112.2,276.0 123.3,275.3 134.4,275.7 145.5,277.2 156.6,279.3 167.7,281.7 178.8,283.6 189.9,284.6 201.0,284.6 212.1,283.4 223.2,281.3 234.3,279.0 245.4,276.9 256.5,275.5 267.6,275.3 278.7,276.2 289.8,278.0 300.9,280.4 312.0,282.6 323.1,284.2 334.2,284.7 345.3,284.2 356.4,282.5 367.5,280.3 378.6,278.0 389.7,276.2 400.8,275.3 411.9,275.6 423.0,276.9 434.1,279.0 445.2,281.4 456.3,283.4 467.4,284.6 478.5,284.6 489.6,283.6 500.7,281.6 511.8,279.3 522.9,277.1 534.0,275.7 545.1,275.3 556.2,276.0 567.3,277.8 578.4,280.0 589.5,282.3 600.6,284.0 611.7,284.7 622.8,284.3 633.9,282.8 645.0,280.6 656.1,278.3 667.2,276.4 678.3,275.3 689.4,275.5 700.5,276.7 711.6,278.7 722.7,281.1 733.8,283.2 744.9,284.5 756.0,284.7 767.1,283.8 778.2,281.9 789.3,279.6 800.4,277.4 811.5,275.8 822.6,275.3 833.7,275.9 844.8,277.5 855.9,279.7 867.0,282.0 878.1,283.8 889.2,284.7 900.3,284.4 911.4,283.1 922.5,280.9 933.6,278.6 944.7,276.6 955.8,275.4 966.9,275.4 978.0,276.5 989.1,278.4 1000.2,280.8 1011.3,282.9 1022.4,284.4 1033.5,284.7 1044.6,284.0 1055.7,282.2 1066.8,279.9 1077.9,277.6 1089.0,276.0 1100.1,275.3 1111.2,275.7 1122.3,277.2 1133.4,279.4 1144.5,281.7 1155.6,283.6 1166.7,284.7 1177.8,284.5 1188.9,283.3 1200.0,281.2 1211.1,278.9 1222.2,276.8 1233.3,275.5 1244.4,275.3 1255.5,276.3 1266.6,278.1 1277.7,280.4 1288.8,282.7 1299.9,284.2 1311.0,284.7 1322.1,284.1 1333.2,282.5 1344.3,280.2 1355.4,277.9 1366.5,276.1 1377.6,275.3 1388.7,275.6 1399.8,277.0 1410.9,279.1 1422.0,281.4 1433.1,283.4 1444.2,284.6 1455.3,284.6 1466.4,283.5 1477.5,281.5 1488.6,279.2 1499.7,277.1 1510.8,275.6 1521.9,275.3 1533.0,276.1 1544.1,277.8 1555.2,280.1 1566.3,282.4 1577.4,284.1 1588.5,284.7 1599.6,284.3 1610.7,282.7 1621.8,280.5 1632.9,278.2 1644.0,276.3 1655.1,275.3 1666.2,275.5 1677.3,276.7 1688.4,278.8 1699.5,281.1 1710.6,283.2 1721.7,284.5 1732.8,284.7 1743.9,283.7 1755.0,281.8 1766.1,279.5 1777.2,277.3 1788.3,275.8 1799.4,275.3 1810.5,275.9 1821.6,277.6 1832.7,279.8 1843.8,282.1 1854.9,283.9 1866.0,284.7" fill="none" stroke="#1C6E8C" stroke-width="3"/>
+<text x="304.6" y="267.7" font-size="15" font-weight="bold" fill="white" text-anchor="start" stroke="white" stroke-width="5" stroke-linejoin="round">SEA SURFACE z 40</text><text x="304.6" y="267.7" font-size="15" font-weight="bold" fill="#0d4f6a" text-anchor="start" >SEA SURFACE z 40</text>
+<polygon points="90.0,793.0 90.0,736.0 471.1,736.0 482.2,660.0 719.0,660.0 941.0,650.5 1200.0,650.5 1422.0,645.8 1533.0,631.5 1540.4,631.5 1681.0,603.0 1736.5,565.0 1792.0,517.5 1829.0,489.0 1866.0,489.0 1866.0,793.0" fill="url(#sand)" stroke="#8a6f45" stroke-width="2.5"/>
+<line x1="90.0" y1="660.0" x2="482.2" y2="660.0" stroke="#8a6f45" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="215.8" y="707.5" font-size="13" font-weight="bold" fill="white" text-anchor="middle" stroke="white" stroke-width="5" stroke-linejoin="round">the cut runs down the sub channel (z -8)</text><text x="215.8" y="707.5" font-size="13" font-weight="bold" fill="#0d4f6a" text-anchor="middle" >the cut runs down the sub channel (z -8)</text>
+<text x="215.8" y="680.9" font-size="12" font-weight="normal" fill="white" text-anchor="middle" stroke="white" stroke-width="5" stroke-linejoin="round">sand flats either side: z 0 (dashed)</text><text x="215.8" y="680.9" font-size="12" font-weight="normal" fill="#0d4f6a" text-anchor="middle" >sand flats either side: z 0 (dashed)</text>
+<ellipse cx="1718.0" cy="584.0" rx="11.100000000000001" ry="14.25" fill="#F29A8A" stroke="#333" stroke-width="1.5"/>
+<ellipse cx="1762.4" cy="541.2" rx="14.8" ry="19.0" fill="#E9A2E0" stroke="#333" stroke-width="1.5"/>
+<ellipse cx="1814.2" cy="484.2" rx="11.100000000000001" ry="14.25" fill="#FFD27A" stroke="#333" stroke-width="1.5"/>
+<ellipse cx="1843.8" cy="479.5" rx="9.620000000000001" ry="12.35" fill="#F29A8A" stroke="#333" stroke-width="1.5"/>
+<text x="1762.4" y="631.5" font-size="14" font-weight="bold" fill="white" text-anchor="middle" stroke="white" stroke-width="5" stroke-linejoin="round">REEF CREST (rises to z 18)</text><text x="1762.4" y="631.5" font-size="14" font-weight="bold" fill="#a4423a" text-anchor="middle" >REEF CREST (rises to z 18)</text>
+<rect x="337.9" y="470.0" width="133.2" height="152.0" fill="#E9E4D8" stroke="#333" stroke-width="3" />
+<rect x="337.9" y="622.0" width="133.2" height="114.0" fill="#5FB0CF" stroke="none" stroke-width="0" opacity="0.7"/>
+<rect x="337.9" y="622.0" width="44.4" height="9.5" fill="#9C8F7A" stroke="#333" stroke-width="2" />
+<rect x="426.7" y="622.0" width="44.4" height="9.5" fill="#9C8F7A" stroke="#333" stroke-width="2" />
+<rect x="337.9" y="570.7" width="22.2" height="3.8" fill="#666" stroke="#333" stroke-width="2" />
+<polygon points="371.2,625.8 382.3,606.8 426.7,606.8 441.5,625.8 434.1,650.5 378.6,650.5" fill="#FFD24A" stroke="#222" stroke-width="2.5"/>
+<rect x="397.1" y="587.8" width="14.8" height="19.0" fill="#FFD24A" stroke="#222" stroke-width="2" />
+<line x1="349.0" y1="498.5" x2="460.0" y2="498.5" stroke="#E0A800" stroke-width="6"/>
+<text x="404.5" y="449.1" font-size="14" font-weight="bold" fill="white" text-anchor="middle" stroke="white" stroke-width="5" stroke-linejoin="round">WET DOCK (M2 the Mule, M3 crane)</text><text x="404.5" y="449.1" font-size="14" font-weight="bold" fill="#5a4636" text-anchor="middle" >WET DOCK (M2 the Mule, M3 crane)</text>
+<text x="404.5" y="560.2" font-size="13" font-weight="bold" fill="white" text-anchor="middle" stroke="white" stroke-width="5" stroke-linejoin="round">X2</text><text x="404.5" y="560.2" font-size="13" font-weight="bold" fill="#1f6b2e" text-anchor="middle" >X2</text>
+<rect x="471.1" y="579.2" width="321.9" height="42.8" fill="#CDEFF5" stroke="#1C6E8C" stroke-width="2.5" />
+<rect x="497.0" y="622.0" width="3.7" height="35.1" fill="#9C8F7A" stroke="#333" stroke-width="1" />
+<rect x="548.8" y="622.0" width="3.7" height="35.1" fill="#9C8F7A" stroke="#333" stroke-width="1" />
+<rect x="600.6" y="622.0" width="3.7" height="35.1" fill="#9C8F7A" stroke="#333" stroke-width="1" />
+<rect x="652.4" y="622.0" width="3.7" height="35.1" fill="#9C8F7A" stroke="#333" stroke-width="1" />
+<rect x="704.2" y="622.0" width="3.7" height="35.1" fill="#9C8F7A" stroke="#333" stroke-width="1" />
+<rect x="756.0" y="622.0" width="3.7" height="35.1" fill="#9C8F7A" stroke="#333" stroke-width="1" />
+<text x="630.2" y="565.0" font-size="13" font-weight="bold" fill="white" text-anchor="middle" stroke="white" stroke-width="5" stroke-linejoin="round">S spoke (glass tube on stilts)</text><text x="630.2" y="565.0" font-size="13" font-weight="bold" fill="#1C6E8C" text-anchor="middle" >S spoke (glass tube on stilts)</text>
+<rect x="722.7" y="565.0" width="51.8" height="57.0" fill="#E8F7FA" stroke="#1C6E8C" stroke-width="2" />
+<rect x="739.4" y="636.2" width="18.5" height="42.8" fill="#CFC2EE" stroke="#5B3FA8" stroke-width="2.5" />
+<rect x="739.4" y="646.7" width="18.5" height="32.3" fill="#5FB0CF" stroke="none" stroke-width="0" opacity="0.6"/>
+<line x1="759.7" y1="622.0" x2="752.3" y2="674.2" stroke="#5B3FA8" stroke-width="3"/>
+<rect x="1198.2" y="636.2" width="18.5" height="42.8" fill="#CFC2EE" stroke="#5B3FA8" stroke-width="2.5" />
+<rect x="1198.2" y="646.7" width="18.5" height="32.3" fill="#5FB0CF" stroke="none" stroke-width="0" opacity="0.6"/>
+<line x1="1218.5" y1="622.0" x2="1211.1" y2="674.2" stroke="#5B3FA8" stroke-width="3"/>
+<text x="748.6" y="703.7" font-size="13" font-weight="bold" fill="white" text-anchor="middle" stroke="white" stroke-width="5" stroke-linejoin="round">UNDERCROFT z -2 (floods)</text><text x="748.6" y="703.7" font-size="13" font-weight="bold" fill="#4a2f94" text-anchor="middle" >UNDERCROFT z -2 (floods)</text>
+<text x="1207.4" y="703.7" font-size="13" font-weight="bold" fill="white" text-anchor="middle" stroke="white" stroke-width="5" stroke-linejoin="round">UNDERCROFT</text><text x="1207.4" y="703.7" font-size="13" font-weight="bold" fill="#4a2f94" text-anchor="middle" >UNDERCROFT</text>
+<rect x="793.0" y="622.0" width="370.0" height="38.0" fill="#D8D2C4" stroke="#333" stroke-width="2.5" />
+<polygon points="793.0,622.0 793.0,622.0 796.7,608.9 800.4,596.4 804.1,584.7 807.8,573.5 811.5,562.9 815.2,552.8 818.9,543.2 822.6,534.0 826.3,525.2 830.0,516.7 833.7,508.7 837.4,501.0 841.1,493.6 844.8,486.5 848.5,479.7 852.2,473.2 855.9,467.0 859.6,461.0 863.3,455.3 867.0,449.8 870.7,444.6 874.4,439.6 878.1,434.8 881.8,430.2 885.5,425.8 889.2,421.7 892.9,417.7 896.6,413.9 900.3,410.4 904.0,407.0 907.7,403.8 911.4,400.8 915.1,397.9 918.8,395.3 922.5,392.8 926.2,390.4 929.9,388.3 933.6,386.3 937.3,384.5 941.0,382.8 944.7,381.3 948.4,380.0 952.1,378.8 955.8,377.8 959.5,376.9 963.2,376.2 966.9,375.7 970.6,375.3 974.3,375.1 978.0,375.0 981.7,375.1 985.4,375.3 989.1,375.7 992.8,376.2 996.5,376.9 1000.2,377.8 1003.9,378.8 1007.6,380.0 1011.3,381.3 1015.0,382.8 1018.7,384.5 1022.4,386.3 1026.1,388.3 1029.8,390.4 1033.5,392.8 1037.2,395.3 1040.9,397.9 1044.6,400.8 1048.3,403.8 1052.0,407.0 1055.7,410.4 1059.4,413.9 1063.1,417.7 1066.8,421.7 1070.5,425.8 1074.2,430.2 1077.9,434.8 1081.6,439.6 1085.3,444.6 1089.0,449.8 1092.7,455.3 1096.4,461.0 1100.1,467.0 1103.8,473.2 1107.5,479.7 1111.2,486.5 1114.9,493.6 1118.6,501.0 1122.3,508.7 1126.0,516.7 1129.7,525.2 1133.4,534.0 1137.1,543.2 1140.8,552.8 1144.5,562.9 1148.2,573.5 1151.9,584.7 1155.6,596.4 1159.3,608.9 1163.0,622.0 1163.0,622.0" fill="#E6F7FA" fill-opacity="0.75" stroke="#1C6E8C" stroke-width="3.5"/>
+<line x1="830.0" y1="622.0" x2="830.0" y2="516.7" stroke="#9fd6e2" stroke-width="1"/>
+<line x1="874.4" y1="622.0" x2="874.4" y2="439.6" stroke="#9fd6e2" stroke-width="1"/>
+<line x1="918.8" y1="622.0" x2="918.8" y2="395.3" stroke="#9fd6e2" stroke-width="1"/>
+<line x1="963.2" y1="622.0" x2="963.2" y2="376.2" stroke="#9fd6e2" stroke-width="1"/>
+<line x1="1007.6" y1="622.0" x2="1007.6" y2="380.0" stroke="#9fd6e2" stroke-width="1"/>
+<line x1="1052.0" y1="622.0" x2="1052.0" y2="407.0" stroke="#9fd6e2" stroke-width="1"/>
+<line x1="1096.4" y1="622.0" x2="1096.4" y2="461.0" stroke="#9fd6e2" stroke-width="1"/>
+<line x1="1140.8" y1="622.0" x2="1140.8" y2="552.8" stroke="#9fd6e2" stroke-width="1"/>
+<rect x="793.0" y="546.0" width="25.9" height="3.8" fill="#555" stroke="#333" stroke-width="2" />
+<rect x="1137.1" y="546.0" width="25.9" height="3.8" fill="#555" stroke="#333" stroke-width="2" />
+<rect x="793.0" y="549.8" width="25.9" height="72.2" fill="#F3E6C9" stroke="#8a6f45" stroke-width="1.5" />
+<rect x="1137.1" y="549.8" width="25.9" height="72.2" fill="#F3E6C9" stroke="#8a6f45" stroke-width="1.5" />
+<rect x="846.7" y="464.3" width="14.8" height="5.7" fill="#ffffff" stroke="#333" stroke-width="1.5" />
+<rect x="1094.6" y="464.3" width="14.8" height="5.7" fill="#ffffff" stroke="#333" stroke-width="1.5" />
+<text x="842.2" y="451.0" font-size="12" font-weight="bold" fill="white" text-anchor="end" stroke="white" stroke-width="5" stroke-linejoin="round">Crown Walk z 20 (outside)</text><text x="842.2" y="451.0" font-size="12" font-weight="bold" fill="#333" text-anchor="end" >Crown Walk z 20 (outside)</text>
+<rect x="904.0" y="622.0" width="148.0" height="7.6" fill="#7EC4E0" stroke="none" stroke-width="0" />
+<rect x="948.4" y="603.0" width="59.2" height="19.0" fill="#F6E7B0" stroke="#333" stroke-width="2" />
+<line x1="848.5" y1="622.0" x2="848.5" y2="555.5" stroke="#7a5a3a" stroke-width="3"/>
+<ellipse cx="848.5" cy="555.5" rx="11.100000000000001" ry="19.0" fill="#8CCB6E" stroke="#2f6b35" stroke-width="2"/>
+<line x1="881.8" y1="622.0" x2="881.8" y2="565.0" stroke="#7a5a3a" stroke-width="3"/>
+<ellipse cx="881.8" cy="565.0" rx="11.100000000000001" ry="19.0" fill="#8CCB6E" stroke="#2f6b35" stroke-width="2"/>
+<line x1="1081.6" y1="622.0" x2="1081.6" y2="550.8" stroke="#7a5a3a" stroke-width="3"/>
+<ellipse cx="1081.6" cy="550.8" rx="11.100000000000001" ry="19.0" fill="#8CCB6E" stroke="#2f6b35" stroke-width="2"/>
+<line x1="1114.9" y1="622.0" x2="1114.9" y2="565.0" stroke="#7a5a3a" stroke-width="3"/>
+<ellipse cx="1114.9" cy="565.0" rx="11.100000000000001" ry="19.0" fill="#8CCB6E" stroke="#2f6b35" stroke-width="2"/>
+<line x1="818.9" y1="546.0" x2="948.4" y2="593.5" stroke="#2B8A3E" stroke-width="2.5" stroke-dasharray="3 4"/>
+<line x1="1137.1" y1="546.0" x2="1007.6" y2="593.5" stroke="#2B8A3E" stroke-width="2.5" stroke-dasharray="3 4"/>
+<rect x="968.8" y="508.0" width="18.5" height="95.0" fill="none" stroke="#D6336C" stroke-width="2.5" stroke-dasharray="4 3"/>
+<rect x="968.8" y="375.0" width="18.5" height="133.0" fill="#D5F1F6" stroke="#1C6E8C" stroke-width="2.5" />
+<rect x="968.8" y="280.0" width="18.5" height="95.0" fill="#D5F1F6" stroke="#1C6E8C" stroke-width="2.5" />
+<rect x="965.1" y="546.0" width="25.9" height="28.5" fill="#FFD24A" stroke="#222" stroke-width="2" />
+<polygon points="933.6,280.0 1022.4,280.0 1011.3,237.2 944.7,237.2" fill="#FF8A5B" stroke="#222" stroke-width="2.5"/>
+<rect x="963.2" y="208.8" width="29.6" height="28.5" fill="#ffffff" stroke="#222" stroke-width="2" />
+<line x1="978.0" y1="208.8" x2="978.0" y2="147.0" stroke="#222" stroke-width="3"/>
+<circle cx="978.0" cy="144.1" r="7" fill="#2F9E44" stroke="#222" stroke-width="2"/>
+<text x="1029.8" y="185.0" font-size="14" font-weight="bold" fill="white" text-anchor="start" stroke="white" stroke-width="5" stroke-linejoin="round">BUOY STATION + beam receiver (scenery; X1 locks here)</text><text x="1029.8" y="185.0" font-size="14" font-weight="bold" fill="#1f6b2e" text-anchor="start" >BUOY STATION + beam receiver (scenery; X1 locks here)</text>
+<text x="1000.2" y="527.0" font-size="13" font-weight="bold" fill="white" text-anchor="start" stroke="white" stroke-width="5" stroke-linejoin="round">M1 open cage z 6-16: riders can be shot (8 s)</text><text x="1000.2" y="527.0" font-size="13" font-weight="bold" fill="#A61E4D" text-anchor="start" >M1 open cage z 6-16: riders can be shot (8 s)</text>
+<text x="1000.2" y="432.0" font-size="13" font-weight="bold" fill="white" text-anchor="start" stroke="white" stroke-width="5" stroke-linejoin="round">glass sleeve z 16-30: safe</text><text x="1000.2" y="432.0" font-size="13" font-weight="bold" fill="#1C6E8C" text-anchor="start" >glass sleeve z 16-30: safe</text>
+<text x="1000.2" y="327.5" font-size="13" font-weight="bold" fill="white" text-anchor="start" stroke="white" stroke-width="5" stroke-linejoin="round">sea tube z 30-40</text><text x="1000.2" y="327.5" font-size="13" font-weight="bold" fill="#1C6E8C" text-anchor="start" >sea tube z 30-40</text>
+<text x="972.0" y="354.1" font-size="13" font-weight="bold" fill="white" text-anchor="middle" stroke="white" stroke-width="5" stroke-linejoin="round"></text><text x="972.0" y="354.1" font-size="13" font-weight="bold" fill="#1d2433" text-anchor="middle" ></text>
+<text x="911.4" y="408.2" font-size="17" font-weight="bold" fill="white" text-anchor="middle" stroke="white" stroke-width="5" stroke-linejoin="round">THE COMMONS</text><text x="911.4" y="408.2" font-size="17" font-weight="bold" fill="#7a5a00" text-anchor="middle" >THE COMMONS</text>
+<text x="911.4" y="432.0" font-size="12" font-weight="normal" fill="white" text-anchor="middle" stroke="white" stroke-width="5" stroke-linejoin="round">floor z 4, apex z 30</text><text x="911.4" y="432.0" font-size="12" font-weight="normal" fill="#555" text-anchor="middle" >floor z 4, apex z 30</text>
+<polygon points="1163.0,622.0 1540.4,603.0 1540.4,560.2 1163.0,579.2" fill="#CDEFF5" stroke="#1C6E8C" stroke-width="2.5"/>
+<rect x="1200.0" y="620.1" width="3.7" height="30.4" fill="#9C8F7A" stroke="#333" stroke-width="1" />
+<rect x="1251.8" y="617.5" width="3.7" height="33.0" fill="#9C8F7A" stroke="#333" stroke-width="1" />
+<rect x="1303.6" y="614.9" width="3.7" height="35.6" fill="#9C8F7A" stroke="#333" stroke-width="1" />
+<rect x="1355.4" y="612.3" width="3.7" height="38.2" fill="#9C8F7A" stroke="#333" stroke-width="1" />
+<rect x="1407.2" y="609.7" width="3.7" height="40.8" fill="#9C8F7A" stroke="#333" stroke-width="1" />
+<rect x="1459.0" y="607.1" width="3.7" height="33.9" fill="#9C8F7A" stroke="#333" stroke-width="1" />
+<rect x="1510.8" y="604.5" width="3.7" height="29.9" fill="#9C8F7A" stroke="#333" stroke-width="1" />
+<rect x="1181.5" y="565.0" width="51.8" height="57.0" fill="#E8F7FA" stroke="#1C6E8C" stroke-width="2" />
+<text x="1366.5" y="541.2" font-size="13" font-weight="bold" fill="white" text-anchor="middle" stroke="white" stroke-width="5" stroke-linejoin="round">N spoke</text><text x="1366.5" y="541.2" font-size="13" font-weight="bold" fill="#1C6E8C" text-anchor="middle" >N spoke</text>
+<rect x="1540.4" y="508.0" width="133.2" height="95.0" fill="#E6E1F2" stroke="#333" stroke-width="3" />
+<rect x="1562.6" y="603.0" width="88.8" height="57.0" fill="#D2C9EC" stroke="#6a55b5" stroke-width="2.5" />
+<rect x="1562.6" y="612.5" width="7.4" height="47.5" fill="#343A40" stroke="#333" stroke-width="1" />
+<text x="1607.0" y="489.0" font-size="15" font-weight="bold" fill="white" text-anchor="middle" stroke="white" stroke-width="5" stroke-linejoin="round">THE ARCHIVE z 6</text><text x="1607.0" y="489.0" font-size="15" font-weight="bold" fill="#4a2f94" text-anchor="middle" >THE ARCHIVE z 6</text>
+<text x="1607.0" y="635.3" font-size="12" font-weight="bold" fill="white" text-anchor="middle" stroke="white" stroke-width="5" stroke-linejoin="round">vault z 0 (M6)</text><text x="1607.0" y="635.3" font-size="12" font-weight="bold" fill="#4a2f94" text-anchor="middle" >vault z 0 (M6)</text>
+<path d="M1784.6 489.0 L1786.5 451.0 Q1799.4 427.2 1812.4 451.0 L1814.2 489.0 Z" fill="#FFD24A" stroke="#222" stroke-width="2.5"/>
+<rect x="1795.7" y="261.0" width="7.4" height="175.8" fill="#ffffff" stroke="#222" stroke-width="2" />
+<circle cx="1799.4" cy="251.5" r="7" fill="#2F9E44" stroke="#222" stroke-width="2"/>
+<text x="1777.2" y="365.5" font-size="13" font-weight="bold" fill="white" text-anchor="end" stroke="white" stroke-width="5" stroke-linejoin="round">X5 NORTH BELL</text><text x="1777.2" y="365.5" font-size="13" font-weight="bold" fill="#1f6b2e" text-anchor="end" >X5 NORTH BELL</text>
+<text x="1777.2" y="382.6" font-size="11" font-weight="normal" fill="white" text-anchor="end" stroke="white" stroke-width="5" stroke-linejoin="round">dry snorkel tube: the beam goes down it</text><text x="1777.2" y="382.6" font-size="11" font-weight="normal" fill="#1f6b2e" text-anchor="end" >dry snorkel tube: the beam goes down it</text>
+<path d="M156.6 660.0 L158.4 622.0 Q171.4 598.2 184.4 622.0 L186.2 660.0 Z" fill="#FFD24A" stroke="#222" stroke-width="2.5"/>
+<rect x="167.7" y="261.0" width="7.4" height="346.8" fill="#ffffff" stroke="#222" stroke-width="2" />
+<circle cx="171.4" cy="251.5" r="7" fill="#2F9E44" stroke="#222" stroke-width="2"/>
+<text x="193.6" y="546.0" font-size="13" font-weight="bold" fill="white" text-anchor="start" stroke="white" stroke-width="5" stroke-linejoin="round">X6 SOUTH BELL (from x 430)</text><text x="193.6" y="546.0" font-size="13" font-weight="bold" fill="#1f6b2e" text-anchor="start" >X6 SOUTH BELL (from x 430)</text>
+<rect x="254.5" y="643.9" width="5" height="16.1" fill="#1971C2"/>
+<text x="264.5" y="656.0" font-size="11" font-weight="normal" fill="white" text-anchor="start" stroke="white" stroke-width="5" stroke-linejoin="round">frame 1.7 m</text><text x="264.5" y="656.0" font-size="11" font-weight="normal" fill="#1d2433" text-anchor="start" >frame 1.7 m</text>
+<path d="M520.6 332.5 h12 v16 l-6 9 l-6 -9 z" fill="#ADB5BD" stroke="#222" stroke-width="2"/>
+<circle cx="523.6" cy="324.5" r="3" fill="none" stroke="#fff" stroke-width="2"/>
+<circle cx="529.6" cy="308.5" r="4" fill="none" stroke="#fff" stroke-width="2"/>
+<circle cx="523.6" cy="292.5" r="5" fill="none" stroke="#fff" stroke-width="2"/>
+<circle cx="529.6" cy="276.5" r="6" fill="none" stroke="#fff" stroke-width="2"/>
+<circle cx="523.6" cy="260.5" r="7" fill="none" stroke="#fff" stroke-width="2"/>
+<text x="538.6" y="350.5" font-size="12" font-weight="normal" fill="white" text-anchor="start" stroke="white" stroke-width="5" stroke-linejoin="round">drop pod sinks, about 4 s</text><text x="538.6" y="350.5" font-size="12" font-weight="normal" fill="#1d2433" text-anchor="start" >drop pod sinks, about 4 s</text>
+<line x1="84.0" y1="774.0" x2="90.0" y2="774.0" stroke="#555"/>
+<text x="80.0" y="778.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z -12</text>
+<line x1="84.0" y1="736.0" x2="90.0" y2="736.0" stroke="#555"/>
+<text x="80.0" y="740.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z -8</text>
+<line x1="84.0" y1="698.0" x2="90.0" y2="698.0" stroke="#555"/>
+<text x="80.0" y="702.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z -4</text>
+<line x1="84.0" y1="660.0" x2="90.0" y2="660.0" stroke="#555"/>
+<text x="80.0" y="664.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z 0</text>
+<line x1="84.0" y1="622.0" x2="90.0" y2="622.0" stroke="#555"/>
+<text x="80.0" y="626.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z 4</text>
+<line x1="84.0" y1="584.0" x2="90.0" y2="584.0" stroke="#555"/>
+<text x="80.0" y="588.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z 8</text>
+<line x1="84.0" y1="546.0" x2="90.0" y2="546.0" stroke="#555"/>
+<text x="80.0" y="550.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z 12</text>
+<line x1="84.0" y1="508.0" x2="90.0" y2="508.0" stroke="#555"/>
+<text x="80.0" y="512.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z 16</text>
+<line x1="84.0" y1="470.0" x2="90.0" y2="470.0" stroke="#555"/>
+<text x="80.0" y="474.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z 20</text>
+<line x1="84.0" y1="432.0" x2="90.0" y2="432.0" stroke="#555"/>
+<text x="80.0" y="436.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z 24</text>
+<line x1="84.0" y1="394.0" x2="90.0" y2="394.0" stroke="#555"/>
+<text x="80.0" y="398.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z 28</text>
+<line x1="84.0" y1="356.0" x2="90.0" y2="356.0" stroke="#555"/>
+<text x="80.0" y="360.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z 32</text>
+<line x1="84.0" y1="318.0" x2="90.0" y2="318.0" stroke="#555"/>
+<text x="80.0" y="322.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z 36</text>
+<line x1="84.0" y1="280.0" x2="90.0" y2="280.0" stroke="#555"/>
+<text x="80.0" y="284.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z 40</text>
+<line x1="84.0" y1="242.0" x2="90.0" y2="242.0" stroke="#555"/>
+<text x="80.0" y="246.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z 44</text>
+<line x1="84.0" y1="204.0" x2="90.0" y2="204.0" stroke="#555"/>
+<text x="80.0" y="208.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z 48</text>
+<line x1="84.0" y1="166.0" x2="90.0" y2="166.0" stroke="#555"/>
+<text x="80.0" y="170.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z 52</text>
+<line x1="84.0" y1="128.0" x2="90.0" y2="128.0" stroke="#555"/>
+<text x="80.0" y="132.0" font-size="12" font-weight="normal" fill="#555" text-anchor="end" >z 56</text>
+<text x="90.0" y="813.0" font-size="12" font-weight="normal" fill="#555" text-anchor="middle" >y 0</text>
+<text x="238.0" y="813.0" font-size="12" font-weight="normal" fill="#555" text-anchor="middle" >y 40</text>
+<text x="386.0" y="813.0" font-size="12" font-weight="normal" fill="#555" text-anchor="middle" >y 80</text>
+<text x="534.0" y="813.0" font-size="12" font-weight="normal" fill="#555" text-anchor="middle" >y 120</text>
+<text x="682.0" y="813.0" font-size="12" font-weight="normal" fill="#555" text-anchor="middle" >y 160</text>
+<text x="830.0" y="813.0" font-size="12" font-weight="normal" fill="#555" text-anchor="middle" >y 200</text>
+<text x="978.0" y="813.0" font-size="12" font-weight="normal" fill="#555" text-anchor="middle" >y 240</text>
+<text x="1126.0" y="813.0" font-size="12" font-weight="normal" fill="#555" text-anchor="middle" >y 280</text>
+<text x="1274.0" y="813.0" font-size="12" font-weight="normal" fill="#555" text-anchor="middle" >y 320</text>
+<text x="1422.0" y="813.0" font-size="12" font-weight="normal" fill="#555" text-anchor="middle" >y 360</text>
+<text x="1570.0" y="813.0" font-size="12" font-weight="normal" fill="#555" text-anchor="middle" >y 400</text>
+<text x="1718.0" y="813.0" font-size="12" font-weight="normal" fill="#555" text-anchor="middle" >y 440</text>
+<text x="1866.0" y="813.0" font-size="12" font-weight="normal" fill="#555" text-anchor="middle" >y 480</text>
+<text x="90.0" y="837.0" font-size="15" font-weight="bold" fill="#1d2433" text-anchor="start" >SOUTH (sand flats)</text>
+<text x="1866.0" y="837.0" font-size="15" font-weight="bold" fill="#1d2433" text-anchor="end" >NORTH (reef crest)</text>
+<text x="1000.0" y="865.0" font-size="15" font-weight="normal" fill="#555" text-anchor="middle" >Ceiling clip outside: z 30. Underwater: no jetpack, jumps reach 2.5 m, fog fades the view from 20 m to 75 m.</text>
+</svg>
