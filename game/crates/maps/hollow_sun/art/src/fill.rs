@@ -15,12 +15,12 @@ use crate::harbour::mesh::{ArtMesh, hash01};
 use bevy::prelude::*;
 use std::collections::BTreeMap;
 use std::f32::consts::TAU;
-use vetf_sim::build_mode::{BlockoutPiece, BlockoutShape};
 use vetf_map_hollow_sun::data::HollowSunData;
 use vetf_map_hollow_sun::geo::Prism;
 use vetf_map_hollow_sun::layout::{Piece, Role};
 use vetf_map_hollow_sun::places::fill_prisms;
 use vetf_map_hollow_sun::terrain;
+use vetf_sim::build_mode::{BlockoutPiece, BlockoutShape};
 
 /// What the fill draws into: the site's paints, the plants and gravel (vertex coloured), the boulders (vertex
 /// coloured, in the beds' colours).
@@ -942,12 +942,12 @@ fn boat(m: &mut ArtMesh, f: &Foot, paint: Paint) {
         paint,
         [
             fr.p(bow, wid * 0.2, z0),
-            fr.p(len - 0.05, wid * 0.5, z0 + 0.3),
-            fr.p(len - 0.05, wid * 0.5, z0 + 0.3),
+            fr.p(len - 0.05, wid * 0.47, z0 + 0.3),
+            fr.p(len - 0.05, wid * 0.53, z0 + 0.3),
             fr.p(bow, wid * 0.8, z0),
             fr.p(bow, 0.0, z1 - 0.12),
-            fr.p(len, wid * 0.5, z1 - 0.12),
-            fr.p(len, wid * 0.5, z1 - 0.12),
+            fr.p(len, wid * 0.47, z1 - 0.12),
+            fr.p(len, wid * 0.53, z1 - 0.12),
             fr.p(bow, wid, z1 - 0.12),
         ],
     );

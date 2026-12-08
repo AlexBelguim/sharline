@@ -337,9 +337,9 @@ fn crest(m: &mut ArtMesh) {
     let y = a.y;
     for ry in [y - 4.0, y + 4.0] {
         m.mark(Paint::Rail, a.x + 1.0, ry - 0.12, b.x - 1.0, ry + 0.12, z);
-        // the rail's clips every 3 m (under the rail, showing either side)
-        let mut x = a.x + 1.5;
-        while x < b.x - 1.0 {
+        // the rail's clips every 3 m (under the rail, showing either side; clear of the next segments' kerbs)
+        let mut x = a.x + 3.0;
+        while x < b.x - 2.5 {
             m.mark(Paint::SteelDark, x - 0.06, ry - 0.22, x + 0.06, ry + 0.22, z);
             x += 3.0;
         }
@@ -421,17 +421,49 @@ fn spillway(m: &mut ArtMesh) {
 }
 
 /// The six vent stacks on the middle face (vent.rs `STEAM_STACKS`) and the lamp board over them.
+/// Where a steam stack on the dam face sits on the face (along it, down it), or `None` for the two in the turbine yard.
+fn on_face(face: &Face, (x, y, z): (f32, f32, f32)) -> Option<(f32, f32)> {
+    let c = Vec2::new(x, y);
+    let s = (c - face.e0).dot(face.dir);
+    let d = (CREST_Z - z) / FACE_SLOPE;
+    let off = ((c - face.e0).dot(face.down) - d).abs() > 2.0 || d < 0.0 || s < 0.0 || s > face.len;
+    (!off).then_some((s, d))
+}
+
+/// Where each steam stack's jet leaves (design, in `STEAM_STACKS`' order): the nozzle's mouth on the dam face, or the
+/// sim's foot for the two in the turbine yard.
+pub fn steam_mouths() -> Vec<Vec3> {
+    use vetf_map_hollow_sun::vent::STEAM_STACKS;
+    let face = Face::of(1);
+    STEAM_STACKS
+        .iter()
+        .map(|&st| match on_face(&face, st) {
+            Some((s, d)) => face.p(s, d, 0.35) + face.n * 1.45 + Vec3::Z * 1.8,
+            None => Vec3::new(st.0, st.1, st.2 + 1.8),
+        })
+        .collect()
+}
+
+/// The lamp board's three lamps (red, amber, green): each lamp's face centre and the way it faces.
+pub fn board_lamps() -> [(Vec3, Vec3); 3] {
+    let face = Face::of(1);
+    let (s, d) = (face.len / 2.0, 5.0);
+    [0, 1, 2].map(|k| (face.p(s, d - 1.6 + k as f32 * 1.6, 0.3) + face.n * 0.12, face.n))
+}
+
 fn stacks_and_board(m: &mut ArtMesh) {
     use vetf_map_hollow_sun::vent::STEAM_STACKS;
     let face = Face::of(1);
-    for &(x, y, z) in STEAM_STACKS.iter() {
-        let c = Vec2::new(x, y);
-        let s = (c - face.e0).dot(face.dir);
-        let d = (CREST_Z - z) / FACE_SLOPE;
-        // on the dam face only (the two in the turbine yard are the yard's)
-        if ((c - face.e0).dot(face.down) - d).abs() > 2.0 || d < 0.0 || s < 0.0 || s > face.len {
+    for &st in STEAM_STACKS.iter() {
+        // the two in the turbine yard: a vent pipe out of the ground with a banded cowl
+        let Some((s, d)) = on_face(&face, st) else {
+            let c = Vec2::new(st.0, st.1);
+            let g = vetf_map_hollow_sun::terrain::height(c).min(st.2) - 0.5;
+            m.prism(Paint::SteelDark, c.extend(g), c.extend(st.2 + 0.9), 0.75, 12);
+            m.prism(Paint::Hazard, c.extend(st.2 + 0.9), c.extend(st.2 + 1.15), 0.82, 12);
+            m.frustum(Paint::Steel, c.extend(st.2 + 1.15), c.extend(st.2 + 1.8), 0.82, 0.62, 12);
             continue;
-        }
+        };
         // a collar on the face, the outlet's elbow, and the nozzle pointing up the face
         face.slab(m, Paint::SteelDark, (s - 1.4, s + 1.4), (d - 1.4, d + 1.4), (-0.1, 0.35));
         let foot = face.p(s, d, 0.35);

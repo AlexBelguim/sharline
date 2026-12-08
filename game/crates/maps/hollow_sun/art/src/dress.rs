@@ -250,9 +250,10 @@ pub fn opening(m: &mut ArtMesh, o: &Opening, out: Option<f32>) {
         if let Some(sign) = out {
             // a small canopy and its lamp outside
             let (c0, c1) = if sign > 0.0 { (wid, wid + 0.7) } else { (-0.7, 0.0) };
-            f.obox(m, Paint::SteelDark, -0.25, c0, z1 + 0.3, len + 0.25, c1, z1 + 0.4);
+            // (its top a little under the eaves' band, which a door's head 0.4 under it would put it in)
+            f.obox(m, Paint::SteelDark, -0.25, c0, z1 + 0.28, len + 0.25, c1, z1 + 0.37);
             let (h0, h1) = if sign > 0.0 { (wid + 0.2, wid + 0.45) } else { (-0.45, -0.2) };
-            f.obox(m, Paint::Lamp, len / 2.0 - 0.18, h0, z1 + 0.25, len / 2.0 + 0.18, h1, z1 + 0.3);
+            f.obox(m, Paint::Lamp, len / 2.0 - 0.18, h0, z1 + 0.23, len / 2.0 + 0.18, h1, z1 + 0.28);
         }
         return;
     }
@@ -319,12 +320,16 @@ pub fn wall(m: &mut ArtMesh, w: &WallBox, look: WallLook, base: f32, top: f32) {
         f.obox(m, look.core, 0.0, 0.035, core_z0, len, wid - 0.035, core_z1);
     }
     if core_z0 > za + 1e-4 {
-        f.obox(m, Paint::Plinth, 0.0, -0.03, za, len, wid + 0.03, core_z0);
+        // (its ends a hair short of the wall's: where a stair or a fitting meets the wall's end, the plinth's proud
+        // end would lie in its face)
+        // (its foot a hair over the floor, where a stair's or a door frame's foot lies)
+        f.obox(m, Paint::Plinth, 0.003, -0.03, za + 0.004, len - 0.003, wid + 0.03, core_z0);
     }
     if let Some(rib) = look.rib
         && len > 0.5
     {
-        let (r0, r1) = (core_z0, core_z1);
+        // (the ribs' ends a hair inside the core's, so their tops and feet never lie in its)
+        let (r0, r1) = (core_z0 + 0.005, core_z1 - 0.01);
         if r1 - r0 > 0.3 {
             let n = (len / 0.8).floor().max(1.0) as usize;
             for i in 0..n {
@@ -580,13 +585,19 @@ pub fn planks(m: &mut ArtMesh, f: &Frame, z0: f32, z1: f32) {
 pub fn glass(m: &mut ArtMesh, f: &Frame, z0: f32, z1: f32) {
     let (len, wid) = (f.len, f.wid);
     let mid = wid / 2.0;
-    f.obox(m, Paint::GlassClear, 0.01, mid - 0.012, z0 + 0.1, len - 0.01, mid + 0.012, z1 - 0.06);
+    // (its edges sunk in the rails, so none of its faces lies in a rail's or a post's plane)
     f.obox(m, Paint::WindowFrame, 0.0, 0.0, z0, len, wid, z0 + 0.1);
     f.obox(m, Paint::WindowFrame, 0.0, 0.0, z1 - 0.06, len, wid, z1);
     let n = (len / 1.5).ceil().max(1.0) as usize;
+    let post = |k: usize| (len * k as f32 / n as f32).clamp(0.03, len - 0.03);
     for k in 0..=n {
-        let s = (len * k as f32 / n as f32).clamp(0.03, len - 0.03);
+        let s = post(k);
         f.obox(m, Paint::WindowFrame, s - 0.03, 0.0, z0 + 0.1, s + 0.03, wid, z1 - 0.06);
+        // a pane per bay, its edges sunk in the posts and the rails (so none of its faces lies in a rail's or a
+        // post's plane, and a long screen's tiles never cut the panes and the rails at the same place)
+        if k < n {
+            f.obox(m, Paint::GlassClear, s + 0.02, mid - 0.012, z0 + 0.05, post(k + 1) - 0.02, mid + 0.012, z1 - 0.03);
+        }
     }
 }
 
@@ -614,7 +625,8 @@ pub fn housing(m: &mut ArtMesh, f: &Frame, z0: f32, z1: f32, body: Paint) {
             }
         }
         // hazard stripes on both ends' feet
-        for (s0, s1) in [(0.02, 0.045), (len - 0.045, len - 0.02)] {
+        // (standing proud of the skirt's ends, so no stripe face lies in or near the body's)
+        for (s0, s1) in [(-0.03, 0.0), (len, len + 0.03)] {
             let k = (wid / 0.3).floor().max(1.0) as usize;
             for i in 0..k {
                 if i % 2 == 0 {
@@ -682,15 +694,25 @@ pub fn car(m: &mut ArtMesh, f: &Frame, z0: f32, z1: f32, body: Paint) {
     let (len, wid) = (f.len, f.wid);
     let h = z1 - z0;
     let r = 0.33f32.min(h * 0.25);
-    for s in [len * 0.18, len * 0.8] {
-        for (t0, t1) in [(0.02, 0.24), (wid - 0.24, wid - 0.02)] {
+    let wheels = [len * 0.18, len * 0.8];
+    for s in wheels {
+        // (in arches: no face of the body lies over a tyre's, whose small faces far from the origin have rough normals)
+        for (t0, t1) in [(-0.02, 0.2), (wid - 0.2, wid + 0.02)] {
             f.drum(m, Paint::Rubber, s, z0 + r, t0, t1, r, 10);
-            let (h0, h1) = if t0 < wid / 2.0 { (t0 - 0.01, t0 + 0.02) } else { (t1 - 0.02, t1 + 0.01) };
+            let (h0, h1) = if t0 < wid / 2.0 { (t0 - 0.04, t0 + 0.02) } else { (t1 - 0.02, t1 + 0.04) };
             f.drum(m, Paint::Steel, s, z0 + r, h0, h1, r * 0.6, 8);
         }
     }
     let belt = z0 + (h * 0.55).max(0.75);
-    f.obox(m, body, 0.02, 0.07, z0 + r * 0.6, len - 0.02, wid - 0.07, belt);
+    // the body over the wheels, and under it between and beyond the arches
+    let arch = z0 + 2.0 * r + 0.03;
+    f.obox(m, body, 0.02, 0.1, arch, len - 0.02, wid - 0.1, belt);
+    let gap = r + 0.08;
+    for (a, b) in [(0.02, wheels[0] - gap), (wheels[0] + gap, wheels[1] - gap), (wheels[1] + gap, len - 0.02)] {
+        if b > a + 0.05 {
+            f.obox(m, body, a, 0.1, z0 + r * 0.6, b, wid - 0.1, arch);
+        }
+    }
     // the cabin, narrower, its glass round it and its roof
     let (c0, c1) = (len * 0.25, len * 0.68);
     let roof = z1;

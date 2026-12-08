@@ -5,7 +5,8 @@
 //!   land beyond the bounds, the river and the reservoir;
 //! - [`kit`]: every built piece drawn exactly as its prism, painted by its role;
 //! - the movers (doors, gates, the gantry, the tram cabins, the lift's cage) drawn once and moved every frame to
-//!   where the sim's pure pose puts them at the match's tick.
+//!   where the sim's pure pose puts them at the match's tick;
+//! - [`vent_fx`]: the vent clock's steam, surge, flood, river rise and lamp board, posed at the same tick.
 
 // The game's modules under the paths this map's art was written with (it was `val_etf::new_maps::hollow_sun`; the kit
 // and these types are `vetf_art`'s now, which the game re-exports where they were).
@@ -18,8 +19,8 @@ pub mod fill;
 pub mod halls;
 pub mod kit;
 pub mod rock;
+pub mod vent_fx;
 
-use vetf_art::AppState;
 use crate::capture::states::{CaptureStatesAppExt, MapState, MapStates, StateKey};
 use crate::config::CurrentLevel;
 use crate::harbour::mesh::ArtMesh;
@@ -28,6 +29,7 @@ use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use rock::ColMesh;
 use std::collections::HashMap;
+use vetf_art::AppState;
 use vetf_map_hollow_sun::{layout, movers};
 
 pub use vetf_map_hollow_sun::MAP_ID;
@@ -37,7 +39,7 @@ pub struct Art;
 impl Plugin for Art {
     fn build(&self, app: &mut App) {
         app.add_systems(OnEnter(AppState::InGame), spawn_art)
-            .add_systems(Update, animate_movers.run_if(in_state(AppState::InGame)));
+            .add_systems(Update, (animate_movers, animate_vent).run_if(in_state(AppState::InGame)));
         app.add_capture_states(MapStates {
             map: MAP_ID,
             keys: &[StateKey {
@@ -68,6 +70,7 @@ pub fn vent_phase_secs(phase: &str) -> Option<f32> {
 /// Capture: the movers at the vent phase's time (over `animate_movers`, which follows the tick).
 fn capture_vent(world: &mut World, state: &MapState) {
     let Some(t) = state.get("vent").and_then(vent_phase_secs) else { return };
+    world.insert_resource(vent_fx::VentFxAt(t));
     let all = movers::movers();
     let mut parts = world.query::<(&HollowMover, &mut Transform)>();
     for (m, mut tf) in parts.iter_mut(world) {
@@ -90,8 +93,10 @@ pub struct HollowMeshes {
     pub site: ArtMesh,
     pub rock: Vec<ColMesh>,
     pub far: ColMesh,
+    /// The reservoir (the river is the vent's: [`vent_fx`]).
     pub water: ArtMesh,
     pub movers: Vec<ArtMesh>,
+    pub fx: vent_fx::FxMeshes,
 }
 
 /// Builds the whole map's art (pure: the tests run it).
@@ -116,7 +121,7 @@ pub fn build_art() -> HollowMeshes {
     rock.push(plants);
     rock.push(boulders);
     let mut water = ArtMesh::default();
-    for poly in rock::water_polys() {
+    for poly in rock::reservoir_polys() {
         water.poly(Paint::Water, &poly, Vec3::Z);
     }
     let movers = movers::movers()
@@ -128,7 +133,7 @@ pub fn build_art() -> HollowMeshes {
             a
         })
         .collect();
-    HollowMeshes { site, rock, far: rock::far_ground(), water, movers }
+    HollowMeshes { site, rock, far: rock::far_ground(), water, movers, fx: vent_fx::build() }
 }
 
 /// A mover's mesh: which mover it is.
@@ -218,6 +223,35 @@ fn spawn_art(
             commands.spawn((Mesh3d(meshes.add(mesh)), MeshMaterial3d(m), Transform::default(), ChildOf(mover)));
         }
     }
+    // the vent clock's parts: hidden or at rest until `animate_vent` poses them
+    let fx = art.fx;
+    let mut part =
+        |commands: &mut Commands, name: String, part: vent_fx::VentPart, at: Vec3, art: ArtMesh, wet: bool| {
+            let e = commands
+                .spawn((Name::new(name), part, Transform::from_translation(at), Visibility::Hidden, ChildOf(root)))
+                .id();
+            for (paint, mesh) in art.into_meshes() {
+                let mesh = Mesh3d(meshes.add(mesh));
+                if wet {
+                    commands.spawn((mesh, MeshMaterial3d(sea.clone()), NotShadowCaster, ChildOf(e)));
+                } else {
+                    let m = mats.entry(paint).or_insert_with(|| materials.add(material(paint, cel))).clone();
+                    commands.spawn((mesh, MeshMaterial3d(m), NotShadowCaster, ChildOf(e)));
+                }
+            }
+        };
+    for (i, (mouth, plume)) in fx.steam.into_iter().enumerate() {
+        part(&mut commands, format!("Steam {i}"), vent_fx::VentPart::Steam(i), rock::to_bevy(mouth), plume, false);
+    }
+    part(&mut commands, "Surge".into(), vent_fx::VentPart::Surge, Vec3::ZERO, fx.surge, false);
+    for (k, foam) in fx.foam.into_iter().enumerate() {
+        part(&mut commands, format!("Surge foam {k}"), vent_fx::VentPart::Foam(k == 1), Vec3::ZERO, foam, false);
+    }
+    part(&mut commands, "Gallery flood".into(), vent_fx::VentPart::Gallery, Vec3::ZERO, fx.gallery, true);
+    part(&mut commands, "River".into(), vent_fx::VentPart::River, Vec3::ZERO, fx.river, true);
+    for (lamp, m) in fx.lamps {
+        part(&mut commands, format!("Lamp {lamp:?}"), vent_fx::VentPart::Lamp(lamp), Vec3::ZERO, m, false);
+    }
     sky::spawn(&mut commands, &mut meshes, &mut sky_materials, &data.sky, root);
     // the lamps in the halls under the rock (hollow_sun.ron `art.hall_lamps`)
     for set in &vetf_map_hollow_sun::data::HollowSunData::get().art.hall_lamps {
@@ -244,6 +278,27 @@ fn rock_material(cel: crate::harbour::CelUniform) -> CelMaterial {
     let mut m = material(Paint::Render, cel);
     m.base.base_color = Color::WHITE;
     m
+}
+
+/// Poses the vent clock's parts at the match's tick, or at a capture's chosen vent phase.
+fn animate_vent(
+    timeline: Option<Res<lightyear::prelude::LocalTimeline>>,
+    fixed: Res<Time<Fixed>>,
+    at: Option<Res<vent_fx::VentFxAt>>,
+    mut parts: Query<(&vent_fx::VentPart, &mut Transform, &mut Visibility)>,
+) {
+    if parts.is_empty() {
+        return;
+    }
+    let t = match (at, timeline) {
+        (Some(at), _) => at.0,
+        (None, Some(timeline)) => {
+            let hz = (1.0 / fixed.timestep().as_secs_f32().max(1e-4)).round();
+            (timeline.tick().0 as f32 + fixed.overstep_fraction()) / hz
+        }
+        (None, None) => 0.0,
+    };
+    vent_fx::pose(t, &mut parts);
 }
 
 /// Moves every mover to where the sim poses it now (the match's tick, between fixed ticks by the overstep).
@@ -290,11 +345,52 @@ mod tests {
         assert!(art.far.triangles() < 250_000, "beyond: {}", art.far.triangles());
     }
 
+    /// The fights among `mesh`'s faces, checked tile by tile with each 16 m tile moved to the origin (a face's plane
+    /// offset is measured from the origin: a hand-sized face a kilometre out has a normal rough enough in f32 to put
+    /// its offset a few centimetres off, which matched faces 5 cm apart; moving by a multiple of 16 m is exact). A
+    /// face is checked in every tile its box touches. Each fight as "tile (design origin): fight".
+    fn fights_by_tile(mesh: &ArtMesh, limit: usize) -> Vec<String> {
+        use crate::harbour::mesh::{Part, to_design};
+        const TILE: f32 = 16.0;
+        let mut tiles: std::collections::BTreeMap<(i32, i32, i32), ArtMesh> = Default::default();
+        for (paint, part) in &mesh.parts {
+            for t in part.indices.chunks(3) {
+                let p = [0, 1, 2].map(|k| Vec3::from_array(part.positions[t[k] as usize]));
+                let (lo, hi) = ((p[0].min(p[1]).min(p[2]) / TILE).floor(), (p[0].max(p[1]).max(p[2]) / TILE).floor());
+                for x in lo.x as i32..=hi.x as i32 {
+                    for y in lo.y as i32..=hi.y as i32 {
+                        for z in lo.z as i32..=hi.z as i32 {
+                            let origin = Vec3::new(x as f32, y as f32, z as f32) * TILE;
+                            let out: &mut Part = tiles.entry((x, y, z)).or_default().parts.entry(*paint).or_default();
+                            let base = out.positions.len() as u32;
+                            for k in 0..3 {
+                                out.positions.push((p[k] - origin).to_array());
+                                out.normals.push(part.normals[t[k] as usize]);
+                            }
+                            out.indices.extend([base, base + 1, base + 2]);
+                        }
+                    }
+                }
+            }
+        }
+        let mut found = Vec::new();
+        for ((x, y, z), tile) in &tiles {
+            let origin = to_design(Vec3::new(*x as f32, *y as f32, *z as f32) * TILE);
+            for f in tile.fighting_faces(limit) {
+                found.push(format!("tile {origin}: {f}"));
+            }
+            if found.len() >= limit {
+                break;
+            }
+        }
+        found
+    }
+
     /// No two paints fight for the same pixels in the built pieces, or in a mover against them.
     #[test]
     fn no_faces_flicker() {
         let art = build_art();
-        let bad = art.site.fighting_faces(50);
+        let bad = fights_by_tile(&art.site, 50);
         assert!(bad.is_empty(), "{} fighting faces: {:#?}", bad.len(), bad);
     }
 
@@ -426,7 +522,9 @@ mod tests {
             }
             moving.append(&m);
         }
-        for (far, group) in [(false, art.site), (false, moving), (true, art.water)] {
+        let mut water = art.water;
+        water.append(&art.fx.river);
+        for (far, group) in [(false, art.site), (false, moving), (true, water)] {
             for (paint, p) in group.parts {
                 let (vo, vn) = (bin.len(), p.positions.len());
                 f32s(&mut bin, &p.positions);

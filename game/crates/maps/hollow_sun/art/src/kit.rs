@@ -266,9 +266,10 @@ pub fn draw_with(pieces: &[Piece], skip: &[bool], m: &mut ArtMesh, rock: &mut Co
             }
             let w = (f.len * 0.3).min(3.0);
             let s = f.len * 0.7;
-            if clear(s - w / 2.0, s + w / 2.0, *z0 - 0.75, *z0 - 0.2) {
+            // (its foot a hair over the wall's stripe's, which lies 0.75 under the eaves)
+            if clear(s - w / 2.0, s + w / 2.0, *z0 - 0.73, *z0 - 0.2) {
                 let paint = [Paint::SignTeal, Paint::SignCoral, Paint::Door][(hash01(seed, 2.0, 9) * 3.0) as usize % 3];
-                dress::sign_board(m, f, s, face, -1.0, *z0 - 0.75, w, paint);
+                dress::sign_board(m, f, s, face, -1.0, *z0 - 0.73, w, paint);
             }
         }
     }
@@ -430,6 +431,16 @@ pub fn fit_prop(m: &mut ArtMesh, id: &str, f: &Frame, z0: f32, z1: f32) {
                 t.swap(1, 2);
             }
         }
+        // the catalogue's meshes have a few faces of no area (a corner pinched to a point): left out
+        let at = |i: u32| Vec3::from_array(part.positions[i as usize]);
+        let kept: Vec<u32> = part
+            .indices
+            .chunks(3)
+            .filter(|t| (at(t[1]) - at(t[0])).cross(at(t[2]) - at(t[0])).length() > 2e-6)
+            .flatten()
+            .copied()
+            .collect();
+        part.indices = kept;
     }
     crate::harbour::kit::merge(m, w);
 }

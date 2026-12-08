@@ -319,7 +319,10 @@ pub fn strata_face_shaded(m: &mut ColMesh, pts: &[Vec3], normal: Vec3, shade: Ve
             continue;
         }
         let col = rock_colour(b, talus);
-        if !(steep > VARNISH_DEG && hi.is_finite()) {
+        // (none on the land beyond the map: a far, flat-lit wall, where its cuts would only cost triangles)
+        let c = piece.iter().copied().sum::<Vec3>() / piece.len() as f32;
+        let inside = (0.0..=terrain::SIZE.0).contains(&c.x) && (0.0..=terrain::SIZE.1).contains(&c.y);
+        if !(steep > VARNISH_DEG && hi.is_finite() && inside) {
             m.poly_shaded(&piece, n, s, col);
             continue;
         }
@@ -714,6 +717,13 @@ pub fn far_height(x: f32, y: f32) -> f32 {
 /// The river (from the tailrace south, at its water's height, over its banks' feet) and the reservoir (55), as flat
 /// polygons for the water material.
 pub fn water_polys() -> Vec<Vec<Vec3>> {
+    let mut out = river_polys();
+    out.extend(reservoir_polys());
+    out
+}
+
+/// The river from the tailrace south, on past the map (the part the vent clock raises).
+pub fn river_polys() -> Vec<Vec<Vec3>> {
     let mut out = Vec::new();
     let half = terrain::RIVER_HALF + 1.0;
     let start = gorge_pos(Vec2::new(560.0, terrain::TAILRACE_Y)).u;
@@ -738,7 +748,12 @@ pub fn water_polys() -> Vec<Vec<Vec3>> {
         (far + side).extend(z - 20.0),
         (far - side).extend(z - 20.0),
     ]);
-    // the reservoir: its polygon (fanned from its middle) and the lake beyond the map's north edge
+    out
+}
+
+/// The reservoir: its polygon (fanned from its middle) and the lake beyond the map's north edge.
+pub fn reservoir_polys() -> Vec<Vec<Vec3>> {
+    let mut out = Vec::new();
     let c = RESERVOIR.iter().copied().sum::<Vec2>() / RESERVOIR.len() as f32;
     for i in 0..RESERVOIR.len() {
         let (a, b) = (RESERVOIR[i], RESERVOIR[(i + 1) % RESERVOIR.len()]);

@@ -53,7 +53,8 @@ fn turbine_hall(m: &mut ArtMesh) {
     // the trusses, every 10 m, each over a pilaster on the south wall
     let mut x = x0 + 5.0;
     while x < x1 - 2.0 {
-        truss(m, x, yi0, yi1, roof - 2.0, roof - 0.02);
+        // (its end a hand short of the north wall's roof trim, whose face lies at the wall)
+        truss(m, x, yi0, yi1 - 0.04, roof - 2.0, roof - 0.02);
         // the pilaster: an H column's flange a hand proud of the wall, from the floor (or a hole's head) to the roof
         let foot = south_holes.iter().find(|h| x > h.0 - 0.5 && x < h.1 + 0.5).map_or(f, |h| h.2 + 0.4);
         m.cuboid(Paint::SteelDark, Vec3::new(x - 0.22, yi0, foot), Vec3::new(x + 0.22, yi0 + 0.12, roof - 0.02));
