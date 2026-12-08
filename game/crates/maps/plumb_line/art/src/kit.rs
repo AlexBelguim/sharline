@@ -5,15 +5,15 @@
 //! The palette is MAP.md 14's: the map's own paints (ochre earth, Line blue, signal orange, the Rim's strata,
 //! Spindle's soft walls) and the shared ones.
 
-use crate::harbour::Paint;
 use crate::harbour::kit::Local;
 use crate::harbour::mesh::{ArtMesh, design_box, hash01, to_bevy, to_design};
+use crate::harbour::{Paint, PaintDef};
 use bevy::math::Vec3;
-use vetf_sim::build_mode::blockout::BlockoutPiece;
 use vetf_map_plumb_line::layout::{
     ArtOpening, CRADLE, FENCE_HALF, GATE_W, OctaKind, Octagon, OpeningKind, PLATFORM_Z, POD_H, POD_W, Piece, PlumbArt,
     Role, Style, Thing,
 };
+use vetf_sim::build_mode::blockout::BlockoutPiece;
 use vetf_sim::movement::collision::Look;
 
 // ---------------------------------------------------------------------------------------------- the palette
@@ -23,7 +23,9 @@ pub const EARTH: Paint = Paint::Ochre;
 /// Authority concrete, warm white.
 pub const AUTHORITY: Paint = Paint::Render;
 /// Signal orange and Line blue.
-pub const SIGNAL: Paint = Paint::SignalOrange;
+/// (The map's own: the shared signal orange's colour on layer 1, so the orange trim lies on what it marks.)
+pub const SIGNAL: Paint =
+    Paint::Own(&PaintDef { name: "skyfoot.signal", srgb: [240, 138, 36], layer: 1, ..PaintDef::BASE });
 pub const LINE_BLUE: Paint = Paint::LineBlue;
 /// The ribbon's silver white.
 pub const RIBBON: Paint = Paint::Wrap;
@@ -139,7 +141,8 @@ fn rim_wall(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     m.cuboid(EARTH, Vec3::new(a.x, a.y, b.z - 0.4), b);
     // the strata, proud of both long faces (sunk as far into the rock, so their backs share no plane with what
     // stands against the face: the rim ramps)
-    let bands = [(Paint::StrataRed, 0.12), (Paint::OchreShade, 0.36), (Paint::StrataCream, 0.62), (Paint::StrataRed, 0.82)];
+    let bands =
+        [(Paint::StrataRed, 0.12), (Paint::OchreShade, 0.36), (Paint::StrataCream, 0.62), (Paint::StrataRed, 0.82)];
     let h = b.z - a.z;
     // (and a centimetre short of the rock's ends, which other rock may abut)
     let (d, e) = (0.04, 0.01);
@@ -533,13 +536,19 @@ fn thing(m: &mut ArtMesh, t: Thing, a: Vec3, b: Vec3) {
             // a round tank on a steel stand, a ladder up its side
             let r = (b.x - a.x).min(b.y - a.y) * 0.5;
             let top = a.z + 0.9;
-            for (x, y) in [(a.x + 0.15, a.y + 0.15), (b.x - 0.25, a.y + 0.15), (b.x - 0.25, b.y - 0.25), (a.x + 0.15, b.y - 0.25)] {
+            for (x, y) in
+                [(a.x + 0.15, a.y + 0.15), (b.x - 0.25, a.y + 0.15), (b.x - 0.25, b.y - 0.25), (a.x + 0.15, b.y - 0.25)]
+            {
                 m.cuboid(Paint::SteelDark, Vec3::new(x, y, a.z), Vec3::new(x + 0.1, y + 0.1, top));
             }
-            m.cuboid(Paint::SteelDark, Vec3::new(a.x + 0.1, a.y + 0.1, top - 0.1), Vec3::new(b.x - 0.1, b.y - 0.1, top));
+            m.cuboid(
+                Paint::SteelDark,
+                Vec3::new(a.x + 0.1, a.y + 0.1, top - 0.1),
+                Vec3::new(b.x - 0.1, b.y - 0.1, top),
+            );
             m.prism(Paint::CabWhite, Vec3::new(c.x, c.y, top), Vec3::new(c.x, c.y, b.z - 0.35), r * 0.95, 12);
             m.frustum(Paint::Steel, Vec3::new(c.x, c.y, b.z - 0.35), Vec3::new(c.x, c.y, b.z), r * 0.95, 0.25, 12);
-            m.prism(LINE_BLUE, Vec3::new(c.x, c.y, top + 0.6), Vec3::new(c.x, c.y, top + 0.85), r * 0.97, 12);
+            m.prism(LINE_BLUE, Vec3::new(c.x, c.y, top + 0.6), Vec3::new(c.x, c.y, top + 0.85), r * 0.95 + 0.04, 12);
         }
         Thing::HeadHouse => {
             // the stair's housing: walls, a door on its south face, a roof slab with a lip
@@ -567,7 +576,8 @@ fn balcony(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     m.cuboid(Paint::Trim, Vec3::new(a.x, a.y, b.z - 0.04), b);
     // which long side is the wall's: the one nearer a block's (the balconies stand 1.1 m out)
     let along_x = b.x - a.x >= b.y - a.y;
-    let (h, w) = (0.95, 0.05);
+    // the top rail's underside (0.92) stays clear of the window sills' (0.9) where the side rails meet the wall
+    let (h, w) = (0.97, 0.05);
     let top = b.z + h;
     if along_x {
         // the open long side is away from the wall: the balcony's y side that is not flush with a block face
@@ -584,7 +594,11 @@ fn balcony(m: &mut ArtMesh, a: Vec3, b: Vec3) {
             x += (b.x - a.x - w) / ((b.x - a.x) / 0.5).round().max(1.0);
         }
         // a glass panel low along the open side
-        m.cuboid(Paint::GlassClear, Vec3::new(a.x + w, out_y + 0.015, b.z + 0.1), Vec3::new(b.x - w, out_y + 0.035, b.z + 0.65));
+        m.cuboid(
+            Paint::GlassClear,
+            Vec3::new(a.x + w, out_y + 0.015, b.z + 0.1),
+            Vec3::new(b.x - w, out_y + 0.035, b.z + 0.65),
+        );
     }
 }
 

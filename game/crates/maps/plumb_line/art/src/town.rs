@@ -15,8 +15,8 @@ use crate::harbour::Paint;
 use crate::harbour::mesh::{ArtMesh, hash01, to_bevy, to_design};
 use bevy::math::{Quat, Vec3};
 use std::collections::BTreeMap;
-use vetf_sim::build_mode::blockout::BlockoutPiece;
 use vetf_map_plumb_line::layout::{Facade, LOWER_Z, SPINDLE_STOREY, spindle_facade};
+use vetf_sim::build_mode::blockout::BlockoutPiece;
 
 // ---------------------------------------------------------------------------------------------- a face's frame
 
@@ -227,15 +227,17 @@ fn roller(m: &mut ArtMesh, f: &FaceFrame, s0: f32, s1: f32, z0: f32, z1: f32, sh
     f.cuboid(m, Paint::SteelDark, s0 - 0.22, s1 + 0.22, 0.0, 0.57, z1 + 0.6, z1 + 0.66);
     if shut {
         // a door rolled down (a massing block's): its slats
-        f.cuboid(m, Paint::RollerDoor, s0, s1, 0.0, 0.04, z0, z1);
+        // it hangs in front of the block's plinth
+        f.cuboid(m, Paint::RollerDoor, s0, s1, 0.045, 0.065, z0, z1);
         let mut z = z0 + 0.3;
         while z < z1 - 0.1 {
-            f.cuboid(m, Paint::Steel, s0 + 0.02, s1 - 0.02, 0.04, 0.06, z, z + 0.05);
+            f.cuboid(m, Paint::Steel, s0 + 0.02, s1 - 0.02, 0.065, 0.085, z, z + 0.05);
             z += 0.32;
         }
     }
     for (a, b) in [(s0 - 0.16, s0), (s1, s1 + 0.16)] {
-        f.cuboid(m, Paint::SteelDark, a, b, 0.0, 0.12, z0 + 1.2, z1);
+        // (up into the head box: their tops clear the string course level with the door's head)
+        f.cuboid(m, Paint::SteelDark, a, b, 0.0, 0.12, z0 + 1.19, z1 + 0.012);
         for k in 0..4 {
             let z = z0 + k as f32 * 0.3;
             let paint = if k % 2 == 0 { Paint::LineYellow } else { Paint::Hazard };
@@ -303,7 +305,8 @@ pub fn massing_block(m: &mut ArtMesh, a: Vec3, b: Vec3, colour: u8) {
         let long = face.along_x();
         let len = s1 - s0;
         // the plinth, the cornice under the parapet, corner pilasters
-        f.cuboid(m, Paint::Plinth, s0, s1, 0.0, 0.04, a.z, a.z + 0.5);
+        // sunk a little below grade so its underside clears the rails and shoes standing on the same ground
+        f.cuboid(m, Paint::Plinth, s0, s1, 0.0, 0.04, a.z - 0.013, a.z + 0.5);
         f.cuboid(m, Paint::Trim, s0 - 0.08, s1 + 0.08, 0.0, 0.14, b.z - 0.32, b.z - 0.04);
         f.cuboid(m, Paint::Trim, s0 - 0.08, s1 + 0.08, 0.0, 0.08, b.z - 0.5, b.z - 0.32);
         for (p, q) in [(s0, s0 + 0.35), (s1 - 0.35, s1)] {
@@ -362,8 +365,8 @@ pub fn massing_block(m: &mut ArtMesh, a: Vec3, b: Vec3, colour: u8) {
         // a downpipe from the cornice at one end of the long faces
         if long {
             let s = s0 + 0.62;
-            m.bar(Paint::Steel, f.p(s, 0.1, a.z + 0.1), f.p(s, 0.1, b.z - 0.5), 0.1);
-            f.cuboid(m, Paint::Steel, s - 0.12, s + 0.12, 0.0, 0.22, a.z, a.z + 0.15);
+            m.bar(Paint::Steel, f.p(s, 0.083, a.z + 0.1), f.p(s, 0.083, b.z - 0.5), 0.1);
+            f.cuboid(m, Paint::Steel, s - 0.12, s + 0.12, 0.0, 0.22, a.z - 0.021, a.z + 0.15);
         }
     }
 }
@@ -667,7 +670,7 @@ pub fn dress_building(m: &mut ArtMesh, b: &FillBuilding) {
         let (r0, r1) = if f.face.along_x() { (side.s0, side.s1) } else { (side.s0 - side.t, side.s1 + side.t) };
         if let Some(p) = d.plinth {
             for (a, bb) in spans(r0, r1, &floor_cuts, 0.12) {
-                f.cuboid(m, p, a, bb, 0.0, 0.04, side.z0, side.z0 + 0.45);
+                f.cuboid(m, p, a, bb, 0.0, 0.04, side.z0 - 0.013, side.z0 + 0.45);
             }
         }
         // the coping on the wall's top (both faces and over it), where no gap is cut
@@ -736,8 +739,8 @@ pub fn dress_building(m: &mut ArtMesh, b: &FillBuilding) {
                 if side.holes.iter().any(|h| s > h.s0 - 0.4 && s < h.s1 + 0.4) {
                     continue;
                 }
-                m.bar(Paint::Steel, f.p(s, 0.1, side.z0 + 0.1), f.p(s, 0.1, side.z1 - 0.05), 0.1);
-                f.cuboid(m, Paint::Steel, s - 0.12, s + 0.12, 0.0, 0.22, side.z0, side.z0 + 0.15);
+                m.bar(Paint::Steel, f.p(s, 0.083, side.z0 + 0.1), f.p(s, 0.083, side.z1 - 0.05), 0.1);
+                f.cuboid(m, Paint::Steel, s - 0.12, s + 0.12, 0.0, 0.22, side.z0 - 0.021, side.z0 + 0.15);
             }
         }
     }

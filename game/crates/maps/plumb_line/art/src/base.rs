@@ -14,11 +14,11 @@ use crate::harbour::Paint;
 use crate::harbour::mesh::{ArtMesh, mark_lift};
 use bevy::math::Vec3;
 use std::f32::consts::{FRAC_PI_4, FRAC_PI_8};
-use vetf_sim::maps::Rect;
 use vetf_map_plumb_line::layout::{
     CEILING, COLLAR_HALF, COLLAR_LEG, CORE, CRADLE, DRUM_R, DRUMS, GALLERY_HOLE, GALLERY_STAIRS, GALLERY_Z, LAMP_HOUSE,
     PLATFORM_Z, PROCESSIONAL, SKIRT, SKIRT_RAMPS, SPLICE, TERRACE_Z,
 };
+use vetf_sim::maps::Rect;
 
 /// Everything here, into `m` (the caller splits it into the site's chunks).
 pub fn dress(m: &mut ArtMesh) {
@@ -265,7 +265,8 @@ fn skirt(m: &mut ArtMesh) {
             // the plinth, round the portal
             for (p0, p1) in [(s0, s1.min(c - 4.0)), (s0.max(c + 4.0), s1)] {
                 if p1 - p0 > 0.05 {
-                    bx(m, Paint::Plinth, p0, p1, 0.1, 0.0, 0.6);
+                    // its foot a little below grade, under the rails that stand against it
+                    bx(m, Paint::Plinth, p0, p1, 0.1, -0.013, 0.6);
                 }
             }
         }
@@ -345,7 +346,7 @@ fn lamp_house(m: &mut ArtMesh) {
     let cornice = top - 0.4;
     for i in 0..8 {
         for (s0, s1) in [(-w + 0.1, -w + 0.9), (w - 0.9, w - 0.1)] {
-            lamp_box(m, Paint::Concrete, i, s0, s1, 0.0, 0.3, base, cornice - 0.4);
+            lamp_box(m, Paint::Concrete, i, s0, s1, 0.0, 0.3, base - 0.013, cornice - 0.4);
         }
         // the window band: sill, glass, mullions, head
         let (g0, g1) = (-w + 1.6, w - 1.6);

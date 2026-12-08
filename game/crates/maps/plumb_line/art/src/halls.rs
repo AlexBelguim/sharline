@@ -201,7 +201,16 @@ fn walls(m: &mut ArtMesh, h: &Hall, side: &Side) {
                 f.cuboid(m, Paint::WindowFrame, o.s1 - 0.02, o.s1 + w, 0.0, 0.08, o.z0, o.z1 + w);
                 f.cuboid(m, Paint::WindowFrame, o.s0 + 0.02, o.s1 - 0.02, 0.0, 0.08, o.z1 - 0.02, o.z1 + w);
                 f.cuboid(m, Paint::SteelDark, o.s0 - 0.5, o.s1 + 0.5, 0.0, 1.0, o.z1 + 0.35, o.z1 + 0.47);
-                f.cuboid(m, Paint::Lamp, (o.s0 + o.s1) / 2.0 - 0.2, (o.s0 + o.s1) / 2.0 + 0.2, 0.4, 0.6, o.z1 + 0.3, o.z1 + 0.35);
+                f.cuboid(
+                    m,
+                    Paint::Lamp,
+                    (o.s0 + o.s1) / 2.0 - 0.2,
+                    (o.s0 + o.s1) / 2.0 + 0.2,
+                    0.4,
+                    0.6,
+                    o.z1 + 0.3,
+                    o.z1 + 0.35,
+                );
             }
             _ => {}
         }
@@ -289,7 +298,7 @@ fn roof(m: &mut ArtMesh, h: &Hall, b: &FillBuilding, lo: Vec3, hi: Vec3) {
             if bb - a < 3.0 {
                 continue;
             }
-            m.cuboid(Paint::Steel, Vec3::new(a, ym - 0.9, z), Vec3::new(bb, ym + 0.9, z + 0.9));
+            m.cuboid(Paint::Steel, Vec3::new(a, ym - 0.9, z - 0.02), Vec3::new(bb, ym + 0.9, z + 0.9));
             m.cuboid(Paint::Roof, Vec3::new(a - 0.15, ym - 1.1, z + 0.9), Vec3::new(bb + 0.15, ym + 1.1, z + 1.05));
             let mut s = a + 0.3;
             while s < bb - 0.3 {
@@ -301,15 +310,12 @@ fn roof(m: &mut ArtMesh, h: &Hall, b: &FillBuilding, lo: Vec3, hi: Vec3) {
         }
         // air handlers near the east end, and a guard rail round the edge with posts every 2.4 m
         for (k, y) in [ym - 14.0, ym + 12.0, ym + 30.0].into_iter().enumerate() {
-            super::town::put(m, "hvac", Vec3::new(x1 - 8.0 - 6.0 * k as f32, y, z), 0.0);
+            // (their skids a little into the roof, clear of the skylights' curbs)
+            super::town::put(m, "hvac", Vec3::new(x1 - 8.0 - 6.0 * k as f32, y, z - 0.015), 0.0);
         }
         let (e0, e1) = (Vec3::new(x0 + 0.3, y0 + 0.3, z), Vec3::new(x1 - 0.3, y1 - 0.3, z));
-        let corners = [
-            Vec3::new(e0.x, e0.y, z),
-            Vec3::new(e1.x, e0.y, z),
-            Vec3::new(e1.x, e1.y, z),
-            Vec3::new(e0.x, e1.y, z),
-        ];
+        let corners =
+            [Vec3::new(e0.x, e0.y, z), Vec3::new(e1.x, e0.y, z), Vec3::new(e1.x, e1.y, z), Vec3::new(e0.x, e1.y, z)];
         for i in 0..4 {
             let (p, q) = (corners[i], corners[(i + 1) % 4]);
             m.bar(SIGNAL, p + Vec3::Z * 1.1, q + Vec3::Z * 1.1, 0.06);
@@ -325,8 +331,12 @@ fn roof(m: &mut ArtMesh, h: &Hall, b: &FillBuilding, lo: Vec3, hi: Vec3) {
         let mut x = x0 + 6.0;
         while x < x1 - 6.0 {
             if !lights.iter().any(|&(a, bb)| x > a - 1.0 && x < bb + 1.0) {
-                m.cuboid(Paint::Steel, Vec3::new(x - 0.4, ym - 0.4, z), Vec3::new(x + 0.4, ym + 0.4, z + 0.3));
-                m.cuboid(Paint::SteelDark, Vec3::new(x - 0.5, ym - 0.5, z + 0.3), Vec3::new(x + 0.5, ym + 0.5, z + 0.38));
+                m.cuboid(Paint::Steel, Vec3::new(x - 0.4, ym - 0.4, z - 0.02), Vec3::new(x + 0.4, ym + 0.4, z + 0.3));
+                m.cuboid(
+                    Paint::SteelDark,
+                    Vec3::new(x - 0.5, ym - 0.5, z + 0.3),
+                    Vec3::new(x + 0.5, ym + 0.5, z + 0.38),
+                );
             }
             x += 9.0;
         }
@@ -383,7 +393,11 @@ fn inside(m: &mut ArtMesh, h: &Hall, b: &FillBuilding, top: f32) {
                 let mut s = a + 1.0;
                 while s < bb - 0.5 {
                     let (ya, yc) = (wall_in, wall_in + inward.y * 1.05);
-                    m.cuboid(Paint::SteelDark, Vec3::new(s - 0.05, ya.min(yc), 4.65), Vec3::new(s + 0.05, ya.max(yc), 4.73));
+                    m.cuboid(
+                        Paint::SteelDark,
+                        Vec3::new(s - 0.05, ya.min(yc), 4.65),
+                        Vec3::new(s + 0.05, ya.max(yc), 4.73),
+                    );
                     s += 4.0;
                 }
             }

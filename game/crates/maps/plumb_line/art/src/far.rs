@@ -101,7 +101,7 @@ pub fn build(m: &mut ArtMesh) {
         }
         let s = 0.7 + hash01(x, y, 41) * 0.8;
         let trunk = 3.5 * s;
-        m.bar(Paint::Trunk, Vec3::new(x, y, z), Vec3::new(x, y, z + trunk + 0.3), 0.35 * s);
+        m.bar(Paint::Trunk, Vec3::new(x, y, z - 0.05), Vec3::new(x, y, z + trunk + 0.3), 0.35 * s);
         let crown = if hash01(x, y, 43) < 0.5 { Paint::Olive } else { Paint::LeafDark };
         m.frustum(crown, Vec3::new(x, y, z + trunk), Vec3::new(x, y, z + trunk + 1.4 * s), 3.2 * s, 4.2 * s, 7);
         n += 1;
