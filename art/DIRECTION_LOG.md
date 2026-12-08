@@ -886,3 +886,16 @@
       market; the contract rules and the 14 contracts; the workshop; no economy outside extraction), except that
       **contract markers default to EXACT** (AREA stays a setting, and the host can still cap them to AREA ONLY). A
       boss lure tells others only through the world. Build order: the stash and first extraction raid, then E1-E5.
+60. **Lantern Reef's deep water slows and hurts; fly-throughs, then finish the maps (2026-12-08).** The user: "Deep
+    latern should slow you down and dm over time" and "finish completely and maybe for each first give me a video fly
+    through showing off the maps".
+    - **Deep water on LANTERN REEF:** it keeps its slow (speed x 0.6, floaty jumps, no jetpack or slide) and now also
+      damages over time. Since the whole outside is deep water, the coordinator's numbers keep a crossing between domes
+      a cost, not a death: the frame's seal holds for `deep_seal_s: 8` s, then the short does `deep_shorts_hp_per_s: 3`
+      to health; `deep_seal_recover_s: 4` s in dry air (or out of deep water) fills the seal again. All three are data in
+      `new_maps/lantern_reef.ron` `water.deep`, tunable after playtests. The HUD shows the seal as a bar, never a number.
+    - **Fly-throughs:** capture mode gets a fly-through (a camera path rendered to frames, then an MP4); every new map
+      gets one before its hookups. Videos go in `art/mocks/maps/<map>/flythrough.mp4` (Git LFS).
+    - **Finish completely:** every "request for the coordinator" in the five maps' BUILD_NOTES gets built (movers,
+      switches and doors, extraction, loot, interiors, water in movement, weather and effects, lobby cards, the sky
+      dome, the `plumb_line` → `skyfoot` rename).
