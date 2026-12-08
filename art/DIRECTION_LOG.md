@@ -944,3 +944,28 @@
       the user, and later players, can build maps with no code. Still to come for a full map maker: a new-map flow,
       terrain tools, spawns, extracts and loot as builder markers (partly there), lighting presets, the builder's
       checks before play, and sharing a map as files.
+64. **MAP_KIT answers: agents build, the user comments, players build their own (2026-12-09).** The user answered
+    MAP_KIT.md's 12 questions:
+    - **Who edits maps:** the agents build each map fully, in full detail; the user does not edit maps but
+      gives **comments**, as **pins in the map** (a spot, a note and a picture; the map's agent gets the pin and
+      replies when done). So a map has one base layer, the agents' (no separate user layer). "Will not happen at the
+      same time agent builds fully in full detail and players can build their own maps later and I will only give
+      comments."
+    - **Agent edits:** agents change a map's base layer freely until the user marks it `released`; after that every
+      change is a proposal the user accepts or rejects.
+    - **Kit requests:** the user approves **every** kit request (new pieces, new tools, and new settings, merges and
+      fallbacks too). A map never waits: it uses a stand-in meanwhile.
+    - **Players:** they get the builder at release, limited: hosted and solo matches, TDM, FFA and range maps first, no
+      extraction loot or contract progress on player-made maps. A player can **send a map to the user as a request to
+      add it** to the game.
+    - **A map workshop:** players upload maps and download others'; when someone hosts a custom map, everyone joining
+      gets a warning and a way to download it. Where it is hosted (Steam Workshop or an own server) is decided later;
+      the in-game side (the warning and the download on join) is designed now.
+    - **Terrain tools:** later (phase 7). Terrain stays numbers in the map's data until then.
+    - **Scatter rules:** live, with PIN for single pieces and BAKE to freeze a whole rule.
+    - **The five maps** move fully onto the kit, zone by zone, before and after pictures matching.
+    - **The old glTF props** (the Showhome kit) stay off the ink-and-cel maps.
+    - **Fake cover** (decoration that looks like cover but stops nothing) is an **error for everyone**, player-made maps
+      included.
+    - **Kit thumbnails and a contact sheet** in the progress report, made whenever a piece lands: yes.
+    - **Seeds:** rerolled per rule only, no REROLL ALL.

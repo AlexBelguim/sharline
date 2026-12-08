@@ -851,6 +851,11 @@ passes finish; phase 3 needs RIMEWELL's pass committed; phase 5 needs each map's
 
 ## 9. Questions for the user
 
+**Answered 2026-12-09: DIRECTION_LOG 64.** Where an answer differs from the recommendation below, the log wins: one
+base layer (the agents'), the user comments with pins in the map; the user approves every kit request; players can
+send maps to the user and share them through a workshop (host decided later); fake cover is an error for everyone.
+The rest follow the recommendations.
+
 1. **One file per map, or a base layer plus your layer?** Recommended: `dressing.ron` (the map's own, agents write
    it) plus your `placements.ron` on top, where your edits always win. One file would mean you approve every rock.
 2. **May agents write a map's base layer without asking while it is being built?** Recommended: yes, until you mark
