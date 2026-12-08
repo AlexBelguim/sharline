@@ -1,17 +1,17 @@
 # OPALINE: build notes
 
-The map is OPALINE (MAP_ID `opaline`, display name `NAME` in `vetf_sim::maps::new_maps::opaline`), the grounded cruise
+The map is OPALINE (MAP_ID `opaline`, display name `NAME` in `vetf_map_opaline`), the grounded cruise
 liner from `MAP.md`, with CANON's names (OPALINE, the Opal Dome). Built by the map agent per `design/maps/BUILD_BRIEF.md`.
 
 ## Files
 
 | What | Where |
 |---|---|
-| Layout and collision, movers, the list and the power switch, the raid markers, tests | `game/crates/vetf_sim/src/maps/new_maps/opaline.rs` and `opaline/` (`layout.rs`, `movers.rs`, `ship.rs`, `data.rs`, `raid.rs`, `tests.rs`) |
+| Layout and collision, movers, the list and the power switch, the raid markers, tests | `game/crates/maps/opaline/sim/` (`src/lib.rs` and its modules) (`layout.rs`, `movers.rs`, `ship.rs`, `data.rs`, `raid.rs`, `tests.rs`) |
 | Every number that plays, and the fill (cover and furniture, builder blockout format) | `game/assets/data/new_maps/opaline.ron` |
 | Capture mode's standard shots | `game/assets/data/capture/opaline.ron` (added at the coordinator's request) |
 | Container and loose-loot spots (Placements doc) | `game/assets/maps/opaline/loot.ron` |
-| Art (ink and cel) | `game/crates/val_etf/src/new_maps/opaline/` (`mod.rs`, `kit.rs`, `far.rs`) |
+| Art (ink and cel) | `game/crates/maps/opaline/art/src/` (`lib.rs`, `kit.rs`, `far.rs`) |
 | Pictures | `art/mocks/maps/opaline/` |
 
 ## Step 1: layout and collision (vetf_sim)

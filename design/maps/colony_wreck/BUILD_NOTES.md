@@ -1,6 +1,6 @@
 # HULLFALL: build notes
 
-Map id `hullfall`, display name `HULLFALL` (one const each: `vetf_sim::maps::new_maps::hullfall::{MAP_ID, TITLE}`).
+Map id `hullfall`, display name `HULLFALL` (one const each: `vetf_map_hullfall::{MAP_ID, TITLE}`).
 The relay is **the Listener** (CANON.md, DIRECTION_LOG 58), not the Lantern; its key is the LISTENER KEY. The
 wreck is a colony hauler carrying a relay of the players' own people; the raid boss is THE CASTAWAY (THE SHEPHERD is
 campaign-only). The Bow settles at 07:00, 14:00 and 20:00 of the raid clock (420, 840, 1200 s), and leaving by the
@@ -9,7 +9,7 @@ and `src/layout.py`, following `design/maps/BUILD_BRIEF.md`.
 
 ## Files
 
-- `game/crates/vetf_sim/src/maps/new_maps/hullfall.rs` and `hullfall/`:
+- `game/crates/maps/hullfall/sim/` (`src/lib.rs` and its modules):
   - `layout.rs`: the numbers: the scar's (s, t) frame, the scar's widths and floor, the gorge, the crater, the places, the
     roads;
   - `geom.rs`: oriented convex solids (frames rolled and pitched, boxes, wedges, stair slabs) and their brushes, with the
@@ -26,7 +26,7 @@ and `src/layout.py`, following `design/maps/BUILD_BRIEF.md`.
   - `data.rs` + `game/assets/data/new_maps/hullfall.ron`: every tunable number (the Settle's clock and poses, extract
     rules, drop zones, boss, machines);
   - `tests.rs`.
-- `game/crates/val_etf/src/new_maps/hullfall/`: the art.
+- `game/crates/maps/hullfall/art/src/`: the art.
 - `game/assets/maps/hullfall/loot.ron`: container and loose-loot spots (LOOT_SPAWNS.md format).
 - `art/mocks/maps/hullfall/`: the pictures.
 
@@ -71,7 +71,7 @@ coloured by role, the trees, the spawns, ziplines Z1-Z4 and extracts E1-E5; the 
 
 ### Step 2: art (ink and cel)
 
-`game/crates/val_etf/src/new_maps/hullfall/`:
+`game/crates/maps/hullfall/art/src/`:
 
 - `kit.rs`: each solid's paint by its role and its faces drawn exactly from its collision planes (what you see is
   what you stand on), plus the Funnel's band.

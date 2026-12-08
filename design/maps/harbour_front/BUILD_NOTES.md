@@ -1,14 +1,14 @@
 # Harbour Front: build notes
 
 The map's session writes here: running notes, the report, and requests for the coordinator (files this session may
-not edit). Layout: `LAYOUT.md`. Code: `game/crates/vetf_sim/src/maps/new_maps/harbour_front*` (layout, collision,
-port), `game/crates/val_etf/src/new_maps/harbour_front/` (art). Data: `game/assets/data/new_maps/harbour_front.ron`
+not edit). Layout: `LAYOUT.md`. Code: `game/crates/maps/harbour_front/sim/` (layout, collision,
+port), `game/crates/maps/harbour_front/art/src/` (art). Data: `game/assets/data/new_maps/harbour_front.ron`
 (the port's numbers), the `harbour_front` entry of `game/assets/data/frontline.ron`, and
 `game/assets/maps/harbour_front/loot.ron`.
 
 ## What is built
 
-### 1. Layout and collision (`vetf_sim::maps::new_maps::harbour_front::layout`)
+### 1. Layout and collision (`vetf_map_harbour_front::layout`)
 
 - Harbour Yard as it is (its brushes, without its own outer bounds), plus five new sectors, in the yard's frame (the yard
   keeps its coordinates):
@@ -36,7 +36,7 @@ port), `game/crates/val_etf/src/new_maps/harbour_front/` (art). Data: `game/asse
   - TDM: Harbour Yard's.
   - FFA: `harbour_front::ffa_spawns()` (Harbour Yard's for now; see the requests).
 
-### 2. Art (`val_etf::new_maps::harbour_front`)
+### 2. Art (`vetf_map_harbour_front_art`)
 
 - `pieces.rs` draws every new piece in its own collision box. Pieces the Harbour kit already draws go through it:
   stacks, racks, stairs, the storage decks and rails, barriers, bollards and the quay wall. The new pieces are drawn
@@ -59,7 +59,7 @@ port), `game/crates/val_etf/src/new_maps/harbour_front/` (art). Data: `game/asse
     trolleys and ropes.
   - `draws_own_art("harbour_front")` is true.
 
-### 3. The working port (`vetf_sim::maps::new_maps::harbour_front::port`)
+### 3. The working port (`vetf_map_harbour_front::port`)
 
 - **Trucks.** Two routes, numbers in `harbour_front.ron`:
   - **The port run:** in from the street's west end eastbound on the south lane (y -8.3), a stop at the gate (x

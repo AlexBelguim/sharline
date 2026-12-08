@@ -20,19 +20,20 @@ so keep names in one place (MAP_ID, one display-name const) so a rename is one e
   maps) and 41-45. DIRECTION_LOG overrides everything.
 - Your map's `MAP.md`, `plan.png` and `section.png`, plus `design/systems/CANON.md` (names, your map's boss and machines)
   and `design/systems/CONTAINERS.md` (your map's three containers, already modelled in
-  `game/crates/val_etf/src/harbour/containers.rs`).
+  `game/crates/vetf_art/src/harbour/containers.rs`).
 - Harbour Yard is the worked example of a finished map, so copy its structure:
   - layout and collision: `game/crates/vetf_sim/src/maps/harbour_yard.rs` (brushes carry a `Role`, a `HarbourArt`
     list of pieces for the art, scripted movers in `crane`);
-  - art: `game/crates/val_etf/src/harbour/` (`mesh::ArtMesh`, `Paint`, `kit`, `props`, `sky`, `water`,
+  - art: `game/crates/vetf_art/src/harbour/` (`mesh::ArtMesh`, `Paint`, `kit`, `props`, `sky`, `water`,
     `surroundings`, the cel material);
   - shared helpers in `game/crates/vetf_sim/src/maps/mod.rs` (`Builder`, `Rect`, `WallDef`, `Opening`, `FloorPlan`,
     `design()`, and `test_util` for spawn and walk tests).
 
 ## Files you own (only these)
-- `game/crates/vetf_sim/src/maps/new_maps/<id>.rs`. You may turn it into `<id>.rs` plus a `<id>/` folder of
-  submodules.
-- `game/crates/val_etf/src/new_maps/<id>/` (the folder; `mod.rs` is already a stub).
+- `game/crates/maps/<id>/sim/` (the crate `vetf_map_<id>`: the map's simulation, `src/lib.rs` plus submodules).
+- `game/crates/maps/<id>/art/` (the crate `vetf_map_<id>_art`: the map's art plugin, `src/lib.rs` plus submodules).
+  Each map is its own two crates so it builds and tests on its own, and several maps can be worked on at once
+  (game/DESIGN_DELTAS.md, "Crate layout").
 - `game/assets/data/new_maps/<id>.ron` (create it) for your map's numbers: timers, vent clocks, mover speeds,
   extract rules. Embed it from your own module (`include_str!`). Every gameplay number lives in data.
 - `art/mocks/maps/<id>/` for your preview pictures.
@@ -40,24 +41,28 @@ so keep names in one place (MAP_ID, one display-name const) so a rename is one e
 - A scratch folder of your own under `C:\Users\alexw\AppData\Local\Temp\claude\s\037412368932\scratchpad\maps\<id>\`.
 
 The stubs are already wired in, so you never need to touch the shared files:
-- `vetf_sim::maps::by_name` falls through to `new_maps::by_name`, which calls your `build()`. Return `Some(level)`
-  once it builds; the level's `name` must be your MAP_ID.
-- `vetf_sim::maps::scripted_at` calls your `scripted_at(tick, hz)` for movers.
+- Your sim crate's `DEF` (a `vetf_sim::maps::registry::MapDef`) is registered by `vetf_maps::register()`;
+  `vetf_sim::maps::by_name` then calls your `build()`. Return `Some(level)` once it builds; the level's `name` must be
+  your MAP_ID. Your crate's own tests call `crate::register()` before building by name.
+- `vetf_sim::maps::scripted_at` calls your `scripted_at` for movers (through the same `MapDef`, as do the raid plan,
+  the movers that carry containers and the map's environment hooks).
 - `val_etf` adds your `Art` plugin. Make your `draws_own_art(name)` return `name == MAP_ID` once your art draws the
   map, so the grey collision boxes aren't drawn under it.
+- A new paint colour is yours to add: `Paint::Own(&PaintDef { name: "<id>.<paint>", srgb: [..], ..PaintDef::BASE })`
+  in your art crate (`vetf_art::harbour::PaintDef`), no shared file edited.
 
-**Do not edit anything else.** That includes `maps/mod.rs`, `new_maps/mod.rs` (both crates), `harbour/`, `render.rs`,
+**Do not edit anything else.** That includes `maps/mod.rs`, `vetf_maps`, `new_maps/mod.rs`, `vetf_art` (`harbour/`), `render.rs`,
 `main.rs`, `maps.ron`, `Paint`, shaders, other maps and other agents' files. Five other agents are editing next to
 you, and earlier sessions' work in the tree is uncommitted.
 - Use anything that is already `pub` in `harbour/` and `maps/mod.rs`. If you need something private, copy it into
   your own folder with a comment saying where it came from.
-- If you need a new paint colour, a shared helper made public, a lobby card or anything else outside your files,
-  write it under "Requests for the coordinator" in your BUILD_NOTES.md. The coordinator adds those at the end. Until
-  then, use the nearest existing `Paint`.
+- If you need a shared helper made public, a lobby card or anything else outside your files, write it under
+  "Requests for the coordinator" in your BUILD_NOTES.md. The coordinator adds those at the end. (A paint colour you
+  add yourself, with `Paint::Own`.)
 
 ## What to build, in this order
 Finish each step to a loadable, test-green state before starting the next, and log it in BUILD_NOTES.md.
-1. **Layout and collision (vetf_sim).** The playable space from MAP.md: ground and terrain, buildings with doors and
+1. **Layout and collision (your sim crate).** The playable space from MAP.md: ground and terrain, buildings with doors and
    windows, the main routes, cover, layer changes (ramps, ladders, lifts, ziplines; per CANON's recommendation, every
    layer change needs one), map bounds, and team spawns for TDM/FFA (at least 10 per side). Put the extraction
    features in as data the extraction code can read later: insertion points, extracts, the boss's spawn and patrol
@@ -70,7 +75,7 @@ Finish each step to a loadable, test-green state before starting the next, and l
    - every layer change can be climbed;
    - no spawn is inside a brush;
    - the map fits its stated size.
-2. **Art (val_etf), in ink and cel like Harbour Yard.**
+2. **Art (your art crate), in ink and cel like Harbour Yard.**
    - A kit that models each brush role in exactly its box, so what you see is what you stand on.
    - The map's own props, and its sky, water or atmosphere.
    - Surroundings beyond the playable bounds that sell the place.
@@ -108,10 +113,16 @@ Save these to `art/mocks/maps/<id>/`:
 
 ## Rules
 - **Heavy CPU work goes through the host agent:**
-  `node F:/git/host-agent/tools/with-slot.mjs --cpu --label "<map> build" -- cargo test -p vetf_sim new_maps::<id>`
+  `node F:/git/host-agent/tools/with-slot.mjs --cpu --label "<map> build" -- cargo test -p vetf_map_<id>`
   The same applies to `cargo check` and `cargo build`. Six agents share one `game/target`, so expect waits for the
   build lock.
-  - Prefer `cargo test -p vetf_sim <your tests>` and `cargo check -p val_etf --tests`.
+  - Prefer `cargo test -p vetf_map_<id>` (the sim) and `cargo test -p vetf_map_<id>_art` (the art): neither builds
+    the game. `cargo build -p val_etf` when you want the game to pick up your change.
+  - The slow tests (a walk over the whole map, every extract from every spawn: a minute or more each) are ignored
+    unless asked for: `cargo test -p vetf_map_<id> --features slow-tests` (every map:
+    `cargo test --workspace --features vetf_maps/slow-tests`). Mark a new slow test of yours the same way:
+    `#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_<id> --features slow-tests")]`.
+    Run them before you report a step done.
   - Run the full workspace tests only at the end.
   - If another agent's half-finished edit breaks the build, wait and retry; never edit their files.
 - `cargo fmt` only on your own files (`rustfmt <file>`), never `cargo fmt --all`.

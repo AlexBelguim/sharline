@@ -5,7 +5,7 @@ The design is MAP.md beside this file; where the build differs from it, it says 
 
 ## Files
 
-- `game/crates/vetf_sim/src/maps/new_maps/hollow_sun.rs` and `hollow_sun/`: the sim side.
+- `game/crates/maps/hollow_sun/sim/` (`src/lib.rs` and its modules): the sim side.
   - `data.rs`: the map's numbers, `game/assets/data/new_maps/hollow_sun.ron` (embedded with `include_str!`).
   - `geo.rs`: the river's centreline (layout.py's points, smoothed), gorge coordinates (u along, offset across),
     convex prisms and sloped planes.
@@ -24,7 +24,7 @@ The design is MAP.md beside this file; where the build differs from it, it says 
     cage. `brushes_at(tick, hz)` is what `scripted_at` returns.
   - `raid.rs`: the extraction layer on the level: drop-pod points, `extract_open`, KILN's patrol by vent phase.
   - `tests.rs`: the level's tests (below).
-- `game/crates/val_etf/src/new_maps/hollow_sun/`: the art (`mod.rs` plugin and tests, `rock.rs` strata, `kit.rs`).
+- `game/crates/maps/hollow_sun/art/src/`: the art (`lib.rs` plugin and tests, `rock.rs` strata, `kit.rs`).
 - `game/assets/data/new_maps/hollow_sun.ron`: every gameplay number of the map.
 - `game/assets/maps/hollow_sun/loot.ron`: the loot spots (Placements, LOOT_SPAWNS.md format).
 - `art/mocks/maps/hollow_sun/`: the pictures.
