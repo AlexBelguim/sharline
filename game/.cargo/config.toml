@@ -1,0 +1,4 @@
+# Dev builds link with rust-lld (it ships with the toolchain): the game's binary links in a fraction of link.exe's
+# time, which is most of a one-crate rebuild. game/DESIGN_DELTAS.md 105.
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld.exe"
