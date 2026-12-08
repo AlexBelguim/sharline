@@ -6,8 +6,8 @@
 use crate::harbour::Paint;
 use crate::harbour::mesh::{ArtMesh, hash01};
 use bevy::math::Vec3;
-use vetf_sim::maps::new_maps::opaline::layout::{BOUNDS, CL, X_AFT, X_FWD};
-use vetf_sim::maps::new_maps::opaline::movers::sea_rects;
+use vetf_maps::opaline::layout::{BOUNDS, CL, X_AFT, X_FWD};
+use vetf_maps::opaline::movers::sea_rects;
 
 /// How far the sea runs from the ship's middle (m).
 pub const SEA_R: f32 = 1600.0;

@@ -4,8 +4,8 @@
 use crate::harbour::Paint;
 use crate::harbour::mesh::ArtMesh;
 use bevy::math::{Vec2, Vec3};
-use vetf_sim::maps::new_maps::hullfall::layout::AREA;
-use vetf_sim::maps::new_maps::hullfall::terrain::ground;
+use vetf_maps::hullfall::layout::AREA;
+use vetf_maps::hullfall::terrain::ground;
 
 /// The rings' distances out from the bounds (m) and their paints (the band inside each ring).
 const RINGS: [f32; 4] = [0.0, 40.0, 160.0, 480.0];

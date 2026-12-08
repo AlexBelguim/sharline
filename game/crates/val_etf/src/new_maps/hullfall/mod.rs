@@ -1,10 +1,10 @@
 //! HULLFALL's art in the ink-and-cel kit (design/maps/colony_wreck/MAP.md 14).
 //!
-//! The map is code-built (`vetf_sim::maps::new_maps::hullfall`) and every solid carries a role, so the kit ([`kit`])
+//! The map is code-built (`vetf_maps::hullfall`) and every solid carries a role, so the kit ([`kit`])
 //! draws each solid in exactly its shape: what you see is what you stand on. The ground ([`ground`]) is drawn from the
 //! height field the collision uses, in 100 m chunks; the static solids are chunked the same way, so far ones are
 //! culled. The Bow is one moving entity drawn in its own frame: each frame it is put where the collision's posed Bow
-//! is ([`vetf_sim::maps::new_maps::hullfall::bow::frame_of`]), so the art never needs the tick; its jammed doors and its
+//! is ([`vetf_maps::hullfall::bow::frame_of`]), so the art never needs the tick; its jammed doors and its
 //! crew pad's light follow the same brushes. Beyond the bounds, [`far`] closes the view with pine hills.
 //!
 //! The paints are Harbour Yard's ([`Paint`]); MAP.md 14.2's colours wait for the coordinator (BUILD_NOTES.md).
@@ -22,11 +22,11 @@ use crate::harbour::{CelMaterial, HarbourArtData, Paint, material, sky};
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use std::collections::{BTreeMap, HashMap};
-use vetf_sim::maps::new_maps::hullfall::geom::Frame;
-use vetf_sim::maps::new_maps::hullfall::kit::Role;
-use vetf_sim::maps::new_maps::hullfall::{self as sim, bow};
+use vetf_maps::hullfall::geom::Frame;
+use vetf_maps::hullfall::kit::Role;
+use vetf_maps::hullfall::{self as sim, bow};
 
-pub use vetf_sim::maps::new_maps::hullfall::MAP_ID;
+pub use vetf_maps::hullfall::MAP_ID;
 
 pub struct Art;
 

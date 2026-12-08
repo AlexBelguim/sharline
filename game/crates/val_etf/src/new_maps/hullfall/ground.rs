@@ -7,8 +7,8 @@ use crate::harbour::Paint;
 use crate::harbour::mesh::ArtMesh;
 use bevy::math::{Vec2, Vec3};
 use std::collections::HashSet;
-use vetf_sim::maps::new_maps::hullfall::layout::*;
-use vetf_sim::maps::new_maps::hullfall::terrain::field;
+use vetf_maps::hullfall::layout::*;
+use vetf_maps::hullfall::terrain::field;
 use vetf_sim::movement::collision::Heightfield;
 
 /// A chunk's size (cells, = metres).

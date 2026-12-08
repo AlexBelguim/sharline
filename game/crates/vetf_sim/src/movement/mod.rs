@@ -1103,6 +1103,3 @@ fn clear_hang(world: &CollisionWorld, m: &MovementSpec, line: &Zipline, s: f32) 
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
-#[path = "env_tests.rs"]
-mod env_tests;

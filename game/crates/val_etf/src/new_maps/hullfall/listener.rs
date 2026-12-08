@@ -7,10 +7,10 @@
 use crate::harbour::Paint;
 use crate::harbour::mesh::ArtMesh;
 use bevy::math::{Vec2, Vec3};
-use vetf_sim::maps::new_maps::hullfall::geom::{Frame, Shape};
-use vetf_sim::maps::new_maps::hullfall::hulls::{LISTENER_LEN, LISTENER_R, listener_frame};
-use vetf_sim::maps::new_maps::hullfall::layout::{CRATER_FLOOR_Z, crater};
-use vetf_sim::maps::new_maps::hullfall::terrain::field;
+use vetf_maps::hullfall::geom::{Frame, Shape};
+use vetf_maps::hullfall::hulls::{LISTENER_LEN, LISTENER_R, listener_frame};
+use vetf_maps::hullfall::layout::{CRATER_FLOOR_Z, crater};
+use vetf_maps::hullfall::terrain::field;
 
 use super::kit::draw;
 

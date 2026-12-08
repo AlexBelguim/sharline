@@ -4,7 +4,7 @@
 use super::*;
 use crate::harbour::mesh::to_design;
 use std::sync::OnceLock;
-use vetf_sim::maps::new_maps::hullfall::terrain::field;
+use vetf_maps::hullfall::terrain::field;
 
 fn art() -> &'static HullMeshes {
     static A: OnceLock<HullMeshes> = OnceLock::new();
@@ -194,10 +194,10 @@ fn the_bow_art_goes_where_the_collision_is() {
 
 /// The preview's views: (name, eye, target, bird), design frame. Player views stand 1.7 m over a floor.
 fn views() -> Vec<serde_json::Value> {
-    use vetf_sim::maps::new_maps::hullfall::hulls::AFT_S;
-    use vetf_sim::maps::new_maps::hullfall::layout::*;
-    use vetf_sim::maps::new_maps::hullfall::places;
-    use vetf_sim::maps::new_maps::hullfall::terrain::ground;
+    use vetf_maps::hullfall::hulls::AFT_S;
+    use vetf_maps::hullfall::layout::*;
+    use vetf_maps::hullfall::places;
+    use vetf_maps::hullfall::terrain::ground;
     let eye = 1.7;
     let on = |p: Vec2| p.extend(ground(p.x, p.y) + eye);
     let bow0 = bow::frame(bow::stage_pose(0));

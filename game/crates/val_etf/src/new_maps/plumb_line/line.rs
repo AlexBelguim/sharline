@@ -1,16 +1,16 @@
 //! The Line and the climber's moving parts: the ribbon from the pit up into the sky (orange and white bands near the
 //! ground, red lamps, a hairline above), the car (built at deck 0 and lifted to its deck each frame), the four boarding
 //! gates' leaves and the four counterweight sledges, posed from the match tick exactly as the sim poses their collision
-//! ([`vetf_sim::maps::new_maps::plumb_line::climber`]).
+//! ([`vetf_maps::plumb_line::climber`]).
 
 use super::kit::{self, LINE_BLUE, RIBBON, SIGNAL};
 use crate::harbour::Paint;
 use crate::harbour::containers;
 use crate::harbour::mesh::ArtMesh;
 use bevy::prelude::*;
-use vetf_sim::maps::new_maps::plumb_line::climber::{self, MoverPiece, Part, State, SwitchLog};
-use vetf_sim::maps::new_maps::plumb_line::data::PlumbData;
-use vetf_sim::maps::new_maps::plumb_line::layout::{CRADLE, RIBBON_TOP};
+use vetf_maps::plumb_line::climber::{self, MoverPiece, Part, State, SwitchLog};
+use vetf_maps::plumb_line::data::PlumbData;
+use vetf_maps::plumb_line::layout::{CRADLE, RIBBON_TOP};
 
 /// `plumb_line.rs` `art.line`: how the ribbon is drawn.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
@@ -176,7 +176,7 @@ impl Mover {
         let design = match self {
             Mover::Car => Vec3::new(0.0, 0.0, s.deck_z),
             Mover::Gate(i) => {
-                let slide = s.gates_open.clamp(0.0, 1.0) * (vetf_sim::maps::new_maps::plumb_line::layout::GATE_W + 0.4);
+                let slide = s.gates_open.clamp(0.0, 1.0) * (vetf_maps::plumb_line::layout::GATE_W + 0.4);
                 match i {
                     0 => Vec3::new(slide, 0.0, 0.0),
                     1 => Vec3::new(0.0, slide, 0.0),

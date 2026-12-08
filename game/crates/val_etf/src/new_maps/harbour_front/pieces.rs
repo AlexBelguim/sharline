@@ -9,7 +9,7 @@ use crate::harbour::mesh::{ArtMesh, design_box};
 use crate::harbour::traffic;
 use bevy::math::{Vec2, Vec3};
 use vetf_sim::maps::harbour_yard::{ArtOpening, OpeningKind, Piece, Role, dims};
-use vetf_sim::maps::new_maps::harbour_front::layout::{self, FrontArt, FrontPiece, FrontRole};
+use vetf_maps::harbour_front::layout::{self, FrontArt, FrontPiece, FrontRole};
 use vetf_sim::movement::collision::Look;
 
 /// Everything static: Harbour Yard through its kit, the new sectors, their openings, fences and rails.

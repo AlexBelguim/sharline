@@ -1,5 +1,5 @@
 //! OPALINE's art in the ink-and-cel kit (design/maps/cruise_liner/MAP.md), built like Harbour Yard's: the map is
-//! code-built (`vetf_sim::maps::new_maps::opaline`) and every collision brush carries a role that [`kit`] models in
+//! code-built (`vetf_maps::opaline`) and every collision brush carries a role that [`kit`] models in
 //! exactly its box. Round the ship [`far`] builds the sea, the reef, the atoll and the gas giant.
 //!
 //! **The list.** The collision ship stays level (BUILD_NOTES.md says why), so the art tilts the *world* instead: the
@@ -25,13 +25,13 @@ use crate::harbour::{CelMaterial, CelUniform, HarbourArtData, Paint, material};
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use std::collections::{BTreeMap, HashMap};
-use vetf_sim::maps::new_maps::opaline::data::{Lights, OpalineData};
-use vetf_sim::maps::new_maps::opaline::layout::{self, OpalineArt, Zone};
-use vetf_sim::maps::new_maps::opaline::movers::{self, Part, Pose};
-use vetf_sim::maps::new_maps::opaline::ship::{self, PowerLog};
+use vetf_maps::opaline::data::{Lights, OpalineData};
+use vetf_maps::opaline::layout::{self, OpalineArt, Zone};
+use vetf_maps::opaline::movers::{self, Part, Pose};
+use vetf_maps::opaline::ship::{self, PowerLog};
 use vetf_sim::movement::collision::Brush;
 
-pub use vetf_sim::maps::new_maps::opaline::MAP_ID;
+pub use vetf_maps::opaline::MAP_ID;
 
 /// The ship's chunks' size (m).
 pub const CHUNK: f32 = 48.0;
@@ -56,7 +56,7 @@ impl Plugin for Art {
                 StateKey { key: "list_deg", values: &[], about: "the list to show (degrees), over the raid clock's" },
             ],
             apply: |world: &mut World, state: &MapState| {
-                use vetf_sim::maps::new_maps::opaline::data::PowerMode;
+                use vetf_maps::opaline::data::PowerMode;
                 let mode = match state.get("power") {
                     Some("pumps") => PowerMode::Pumps,
                     Some("beam") => PowerMode::Beam,
@@ -142,7 +142,7 @@ pub fn rest_pose() -> Pose {
 
 /// Builds the whole map's art (pure: the tests run it).
 pub fn build_art() -> OpalineMeshes {
-    let (_, art) = vetf_sim::maps::new_maps::opaline::opaline_art();
+    let (_, art) = vetf_maps::opaline::opaline_art();
     build_from(&art)
 }
 
@@ -358,7 +358,7 @@ fn spawn(
     }
     let harbour = HarbourArtData::load();
     let cel = harbour.cel.uniform();
-    let (_, plan) = vetf_sim::maps::new_maps::opaline::opaline_art();
+    let (_, plan) = vetf_maps::opaline::opaline_art();
     let art = build_from(&plan);
     info!(
         "opaline art: {} triangles in {} chunks, {} in the movers, {} beyond",
@@ -507,7 +507,7 @@ fn animate(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vetf_sim::maps::new_maps::opaline::layout::Role;
+    use vetf_maps::opaline::layout::Role;
 
     #[test]
     fn it_only_draws_opaline() {
@@ -574,7 +574,7 @@ mod tests {
     /// stand on.
     #[test]
     fn every_drawn_piece_is_drawn_in_its_box() {
-        let (_, art) = vetf_sim::maps::new_maps::opaline::opaline_art();
+        let (_, art) = vetf_maps::opaline::opaline_art();
         let look = kit::Lookup::new(&art);
         for p in &art.pieces {
             let mut m = ArtMesh::default();
@@ -647,7 +647,7 @@ mod tests {
         )
         .unwrap();
         let file = vetf_sim::build_mode::Placements::from_ron(&text).expect("loot.ron");
-        let level = vetf_sim::maps::new_maps::opaline::build().unwrap();
+        let level = vetf_maps::opaline::build().unwrap();
         let mut bad = Vec::new();
         for s in &file.loot_spots {
             let [x, y, z] = s.position.map(|v| v as f32);
@@ -672,7 +672,7 @@ mod tests {
 
     #[test]
     fn the_lamps_hang_in_rooms() {
-        let (_, art) = vetf_sim::maps::new_maps::opaline::opaline_art();
+        let (_, art) = vetf_maps::opaline::opaline_art();
         let spots = lamp_spots(&art);
         assert!(spots.len() >= 8, "{} lamps", spots.len());
         let look = kit::Lookup::new(&art);

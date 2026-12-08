@@ -4,9 +4,9 @@
 use crate::harbour::Paint;
 use crate::harbour::mesh::ArtMesh;
 use bevy::prelude::*;
-use vetf_sim::maps::new_maps::lantern_reef::geom::{Prism, ngon};
-use vetf_sim::maps::new_maps::lantern_reef::layout::{self, seabed_z};
-use vetf_sim::maps::new_maps::lantern_reef::{Dist, Role, movers};
+use vetf_maps::lantern_reef::geom::{Prism, ngon};
+use vetf_maps::lantern_reef::layout::{self, seabed_z};
+use vetf_maps::lantern_reef::{Dist, Role, movers};
 
 /// A piece's paint (the nearest of the shared palette; new ones are a coordinator request).
 pub fn paint(role: Role, dist: Dist) -> Paint {
@@ -81,7 +81,7 @@ pub fn builder_paint(name: &str) -> Paint {
 }
 
 /// A built piece's paint: its builder paint, or by role and district.
-pub fn piece_paint(p: &vetf_sim::maps::new_maps::lantern_reef::Piece) -> Paint {
+pub fn piece_paint(p: &vetf_maps::lantern_reef::Piece) -> Paint {
     p.paint.as_deref().map_or_else(|| paint(p.role, p.dist), builder_paint)
 }
 
@@ -203,7 +203,7 @@ fn coral(m: &mut ArtMesh, base: Vec3, r: f32, seed: f32, paint: Paint) {
 /// The snorkel bells' dressing (the bell itself is the sim's ring of panels): a domed cap, bands and portholes, a
 /// snorkel pipe up to a float near the surface, guy lines to anchor blocks.
 fn bells(m: &mut ArtMesh) {
-    let sea = vetf_sim::maps::new_maps::lantern_reef::data::ReefData::get().sea_z;
+    let sea = vetf_maps::lantern_reef::data::ReefData::get().sea_z;
     for (i, &(x, y, z)) in layout::BELLS.iter().enumerate() {
         let c = Vec3::new(x, y, z);
         let r = layout::BELL_R + 0.3;
@@ -414,7 +414,7 @@ const DEEP: f32 = -14.0;
 /// The sea's surface over the map (seen from below) and the land beyond the bounds: the sand running out, the
 /// drop-off in the east, the reef's crest in the north.
 pub fn beyond(m: &mut ArtMesh) {
-    let sea = vetf_sim::maps::new_maps::lantern_reef::data::ReefData::get().sea_z;
+    let sea = vetf_maps::lantern_reef::data::ReefData::get().sea_z;
     let (x0, y0, x1, y1) = (-400.0, -400.0, 1000.0, 880.0);
     m.poly(
         Paint::Water,

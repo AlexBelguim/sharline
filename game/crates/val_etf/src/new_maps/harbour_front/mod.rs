@@ -2,7 +2,7 @@
 //! own kit, the new sectors (street, depots, block, apron, ship) through [`pieces`], the port beyond through
 //! [`scenery`] (a copy of Harbour Yard's surroundings with the play space taken out), and the working port's moving
 //! parts (trucks, the block gantries, the quay cranes' spreaders and boxes) posed from the match tick like their
-//! collision (`vetf_sim::maps::new_maps::harbour_front::port`).
+//! collision (`vetf_maps::harbour_front::port`).
 //!
 //! The site is split into `CHUNK` m squares (one mesh per paint per square), so the view culls what it cannot see.
 
@@ -23,9 +23,9 @@ use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 use vetf_sim::maps::harbour_yard::{Piece, Role, crane};
-use vetf_sim::maps::new_maps::harbour_front::port::{self, BOX_H, BOX_L, BOX_W, Port, PortRole, Shape};
+use vetf_maps::harbour_front::port::{self, BOX_H, BOX_L, BOX_W, Port, PortRole, Shape};
 
-pub use vetf_sim::maps::new_maps::harbour_front::MAP_ID;
+pub use vetf_maps::harbour_front::MAP_ID;
 
 /// The site's chunks' size (m).
 pub const CHUNK: f32 = 64.0;
@@ -72,7 +72,7 @@ pub fn chunk_of(x: f32, y: f32) -> (i32, i32) {
 
 /// Builds the whole map's static art (pure: the tests run it).
 pub fn build_art() -> FrontMeshes {
-    let (_, art) = vetf_sim::maps::new_maps::harbour_front::build_art();
+    let (_, art) = vetf_maps::harbour_front::build_art();
     let mut site = ArtMesh::default();
     pieces::build(&art, &mut site);
     let mut far = ArtMesh::default();

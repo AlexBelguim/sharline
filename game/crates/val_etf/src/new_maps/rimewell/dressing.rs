@@ -17,8 +17,8 @@ use crate::harbour::Paint;
 use crate::harbour::mesh::{ArtMesh, hash01};
 use bevy::math::{Vec2, Vec3};
 use vetf_sim::level::Level;
-use vetf_sim::maps::new_maps::rimewell::data::Data;
-use vetf_sim::maps::new_maps::rimewell::{ground as g, ice};
+use vetf_maps::rimewell::data::Data;
+use vetf_maps::rimewell::{ground as g, ice};
 use vetf_sim::movement::collision::Heightfield;
 
 /// The most a low piece rises over the ground round it (m): below a crouching player's knee.
@@ -610,7 +610,7 @@ mod tests {
     use crate::harbour::mesh::to_design;
 
     fn dressing() -> (Dressing, Level) {
-        let (level, _) = vetf_sim::maps::new_maps::rimewell::build_art();
+        let (level, _) = vetf_maps::rimewell::build_art();
         (build(&level), level)
     }
 

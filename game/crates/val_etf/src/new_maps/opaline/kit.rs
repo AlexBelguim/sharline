@@ -9,7 +9,7 @@ use crate::harbour::mesh::{ArtMesh, design_box};
 use bevy::math::Vec3;
 use std::collections::HashMap;
 use vetf_sim::build_mode::{BlockoutPiece, BlockoutShape};
-use vetf_sim::maps::new_maps::opaline::layout::{
+use vetf_maps::opaline::layout::{
     ArtOpening, OpalineArt, OpeningKind, PAD_C, PAD_R, Piece, Role, Room, Z_L3, Z_L9, Zone,
 };
 use vetf_sim::movement::collision::Look;
@@ -734,7 +734,7 @@ pub fn opening(m: &mut ArtMesh, o: &ArtOpening) {
 /// The helipad's markings: a yellow ring near its rim and a white H.
 pub fn helipad_marks(m: &mut ArtMesh) {
     let (cx, cy) = PAD_C;
-    let z = vetf_sim::maps::new_maps::opaline::layout::Z_PAD;
+    let z = vetf_maps::opaline::layout::Z_PAD;
     let r = PAD_R - 1.4;
     let n = 36;
     for k in 0..n {

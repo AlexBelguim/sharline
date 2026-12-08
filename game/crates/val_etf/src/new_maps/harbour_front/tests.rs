@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::harbour::mesh::to_design;
-use vetf_sim::maps::new_maps::harbour_front::port::{Shape, pieces};
+use vetf_maps::harbour_front::port::{Shape, pieces};
 
 #[test]
 fn it_draws_its_own_art_and_only_its_own() {

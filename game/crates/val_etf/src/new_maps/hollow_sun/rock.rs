@@ -16,8 +16,8 @@
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
-use vetf_sim::maps::new_maps::hollow_sun::geo::{gorge_point, gorge_pos, smoothstep};
-use vetf_sim::maps::new_maps::hollow_sun::terrain::{self, CELL, HOLES, NX, NY, RESERVOIR};
+use vetf_maps::hollow_sun::geo::{gorge_point, gorge_pos, smoothstep};
+use vetf_maps::hollow_sun::terrain::{self, CELL, HOLES, NX, NY, RESERVOIR};
 
 /// Design frame to Bevy.
 pub fn to_bevy(p: Vec3) -> Vec3 {

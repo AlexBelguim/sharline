@@ -6,7 +6,7 @@ use super::kit::EARTH;
 use crate::harbour::Paint;
 use crate::harbour::mesh::{ArtMesh, hash01};
 use bevy::math::Vec3;
-use vetf_sim::maps::new_maps::plumb_line::layout::{LOWER_Z, SITE_BOUNDS, WATER_Z};
+use vetf_maps::plumb_line::layout::{LOWER_Z, SITE_BOUNDS, WATER_Z};
 
 /// How far the far ground runs out from the site: past the sky dome (2400 m round the camera) from anywhere on it,
 /// so the ground never ends inside the view.

@@ -1,5 +1,5 @@
 //! RIMEWELL's ground, drawn from the same samples as the collision's height field
-//! (`vetf_sim::maps::new_maps::rimewell::ground`), in 64 m chunks.
+//! (`vetf_maps::rimewell::ground`), in 64 m chunks.
 //!
 //! Most of the shelf is a gentle swell and the pads and the sea ice are flat, so a 2 m quad everywhere would be most
 //! of the triangle budget for nothing. Each chunk is a quadtree: a block is drawn whole when every sample in it lies
@@ -18,7 +18,7 @@
 use super::{Tone, paint_for};
 use crate::harbour::mesh::ArtMesh;
 use bevy::math::Vec3;
-use vetf_sim::maps::new_maps::rimewell::ground as g;
+use vetf_maps::rimewell::ground as g;
 
 /// Cells along a chunk's side (64 m).
 pub const CHUNK_CELLS: usize = 32;

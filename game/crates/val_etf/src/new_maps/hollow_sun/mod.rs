@@ -1,6 +1,6 @@
 //! HOLLOW SUN's art in the ink-and-cel kit (design/maps/canyon_reactor/MAP.md, section 12).
 //!
-//! Code-built from the same layout as the collision (`vetf_sim::maps::new_maps::hollow_sun`):
+//! Code-built from the same layout as the collision (`vetf_maps::hollow_sun`):
 //! - [`rock`]: the ground in strata (beds of flat colour through every wall, the depth tone, varnish and talus), the
 //!   land beyond the bounds, the river and the reservoir;
 //! - [`kit`]: every built piece drawn exactly as its prism, painted by its role;
@@ -19,9 +19,9 @@ use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use rock::ColMesh;
 use std::collections::HashMap;
-use vetf_sim::maps::new_maps::hollow_sun::{layout, movers};
+use vetf_maps::hollow_sun::{layout, movers};
 
-pub use vetf_sim::maps::new_maps::hollow_sun::MAP_ID;
+pub use vetf_maps::hollow_sun::MAP_ID;
 
 pub struct Art;
 
@@ -43,7 +43,7 @@ impl Plugin for Art {
 
 /// The time into the raid (seconds) a capture shows for a vent phase: around the first vent.
 pub fn vent_phase_secs(phase: &str) -> Option<f32> {
-    let v = &vetf_sim::maps::new_maps::hollow_sun::data::HollowSunData::get().vent;
+    let v = &vetf_maps::hollow_sun::data::HollowSunData::get().vent;
     let at = v.first_at_s;
     Some(match phase {
         "quiet" => at - v.warning_s - 60.0,
@@ -198,7 +198,7 @@ fn spawn_art(
     }
     sky::spawn(&mut commands, &mut meshes, &mut sky_materials, &data.sky, root);
     // the lamps in the halls under the rock (hollow_sun.ron `art.hall_lamps`)
-    for set in &vetf_sim::maps::new_maps::hollow_sun::data::HollowSunData::get().art.hall_lamps {
+    for set in &vetf_maps::hollow_sun::data::HollowSunData::get().art.hall_lamps {
         let (r, g, b) = set.color;
         for &(x, y, z) in &set.spots {
             commands.spawn((
@@ -307,8 +307,8 @@ mod tests {
     /// the true ground there is level mesa (the 2 m grid's fixed split had notched the lip every quad: saw teeth).
     #[test]
     fn the_rims_are_smooth() {
-        use vetf_sim::maps::new_maps::hollow_sun::geo::{along, gorge_point};
-        use vetf_sim::maps::new_maps::hollow_sun::terrain::{self, RIM_E, RIM_W};
+        use vetf_maps::hollow_sun::geo::{along, gorge_point};
+        use vetf_maps::hollow_sun::terrain::{self, RIM_E, RIM_W};
         for (side, rims, sign) in [("west", &RIM_W, -1.0f32), ("east", &RIM_E, 1.0)] {
             let mut prev: Option<(Vec2, f32, f32)> = None;
             let (mut pairs, mut bad) = (0, Vec::new());

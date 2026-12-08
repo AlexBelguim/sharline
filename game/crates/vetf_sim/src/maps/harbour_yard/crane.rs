@@ -13,7 +13,7 @@
 //! Harbour Front embeds the yard without its truck lane: it runs the [`CLASSIC`] loop (`classic_*`).
 
 use super::{AXIS, BOX_H, BOX_W, CRANE_LEG, CRANE_TOP, CRANE_X, CRANE_Y, L, Rect, Role, TWENTY};
-use crate::maps::new_maps::harbour_front::port::truck::DECK;
+use crate::maps::truck_route::truck::DECK;
 use crate::movement::collision::{Brush, BrushKind};
 use glam::Vec3;
 use std::sync::OnceLock;

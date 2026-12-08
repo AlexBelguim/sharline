@@ -7,9 +7,9 @@ use crate::harbour::Paint;
 use crate::harbour::mesh::{ArtMesh, box_corners, design_box, hash01, to_design};
 use bevy::math::Vec3;
 use vetf_sim::level::Level;
-use vetf_sim::maps::new_maps::rimewell::data::Data;
-use vetf_sim::maps::new_maps::rimewell::ground as g;
-use vetf_sim::maps::new_maps::rimewell::layout::{self, ArtOpening, Bldg, OpeningKind, Piece, RimeArt, Role};
+use vetf_maps::rimewell::data::Data;
+use vetf_maps::rimewell::ground as g;
+use vetf_maps::rimewell::layout::{self, ArtOpening, Bldg, OpeningKind, Piece, RimeArt, Role};
 use vetf_sim::movement::collision::Look;
 
 /// How thick the snow caps on roofs are (drawn inside the roof's box).

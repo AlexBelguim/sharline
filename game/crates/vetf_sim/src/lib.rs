@@ -43,5 +43,8 @@ pub mod throwable;
 pub mod weapon;
 pub mod zone;
 
+// The crate under its own name, so code written for a map crate (`vetf_sim::...`) builds here too.
+extern crate self as vetf_sim;
+
 pub use data::GameData;
 pub use zone::{Zone, ZoneSet, ZoneTable};

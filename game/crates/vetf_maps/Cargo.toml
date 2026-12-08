@@ -1,0 +1,21 @@
+[package]
+name = "vetf_maps"
+description = "Every map crate (game/crates/maps/<map>/sim) registered with vetf_sim's map registry, and the tests and tools that need all of them."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+vetf_sim.workspace = true
+vetf_map_harbour_front.workspace = true
+vetf_map_hollow_sun.workspace = true
+vetf_map_plumb_line.workspace = true
+vetf_map_hullfall.workspace = true
+vetf_map_rimewell.workspace = true
+vetf_map_opaline.workspace = true
+vetf_map_lantern_reef.workspace = true
+glam.workspace = true
+
+[dev-dependencies]
+ron.workspace = true

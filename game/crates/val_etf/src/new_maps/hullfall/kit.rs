@@ -6,8 +6,8 @@
 use crate::harbour::Paint;
 use crate::harbour::mesh::ArtMesh;
 use bevy::math::Vec3;
-use vetf_sim::maps::new_maps::hullfall::geom::{Frame, Shape, Solid};
-use vetf_sim::maps::new_maps::hullfall::kit::{Piece, Role};
+use vetf_maps::hullfall::geom::{Frame, Shape, Solid};
+use vetf_maps::hullfall::kit::{Piece, Role};
 
 /// A role's paint (`None`: not drawn).
 pub fn paint(role: Role) -> Option<Paint> {

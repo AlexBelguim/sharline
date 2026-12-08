@@ -1,5 +1,5 @@
 //! SKYFOOT's art in the ink-and-cel kit (design/maps/tether_base/MAP.md 14), built like Harbour Yard's: the map is
-//! code-built (`vetf_sim::maps::new_maps::plumb_line`) and every collision brush carries a role that [`kit`] models in
+//! code-built (`vetf_maps::plumb_line`) and every collision brush carries a role that [`kit`] models in
 //! exactly its box. Around the site [`far`] builds the plateau, the escarpment, the reservoir and the mesas; [`line`]
 //! draws the Line rising into the sky and the climber's moving parts, posed from the match tick like their collision.
 //!
@@ -20,7 +20,7 @@ use bevy::prelude::*;
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap};
 
-pub use vetf_sim::maps::new_maps::plumb_line::MAP_ID;
+pub use vetf_maps::plumb_line::MAP_ID;
 
 /// The site's chunks' size (m).
 pub const CHUNK: f32 = 100.0;
@@ -103,7 +103,7 @@ pub fn chunk_of(x: f32, y: f32) -> (i32, i32) {
 /// Builds the whole map's art (pure: the tests run it).
 pub fn build_art(data: &ArtData) -> PlumbMeshes {
     use crate::harbour::mesh::design_box;
-    let (_, art) = vetf_sim::maps::new_maps::plumb_line::build_art();
+    let (_, art) = vetf_maps::plumb_line::build_art();
     let mut chunks: BTreeMap<(i32, i32), ArtMesh> = BTreeMap::new();
     for p in &art.pieces {
         let (a, b) = design_box(p.min, p.max);
@@ -122,7 +122,7 @@ pub fn build_art(data: &ArtData) -> PlumbMeshes {
     for p in &art.fill {
         kit::fill_piece(chunks.entry(chunk_of(p.position[0] as f32, p.position[1] as f32)).or_default(), p);
     }
-    let (cx, cy) = vetf_sim::maps::new_maps::plumb_line::layout::CRADLE;
+    let (cx, cy) = vetf_maps::plumb_line::layout::CRADLE;
     kit::markings(chunks.entry(chunk_of(cx, cy)).or_default());
     let (near, far_line) = line::ribbon(&data.line);
     let mut far = ArtMesh::default();
@@ -212,7 +212,7 @@ fn spawn(
         }
     }
     // the climber's moving parts, each one entity per paint under a mover
-    let d = vetf_sim::maps::new_maps::plumb_line::data::PlumbData::embedded();
+    let d = vetf_maps::plumb_line::data::PlumbData::embedded();
     let mut movers: Vec<(line::Mover, ArtMesh)> = vec![(line::Mover::Car, line::car_mesh(d))];
     for i in 0..4u8 {
         movers.push((line::Mover::Gate(i), line::gate_mesh(i)));
@@ -255,8 +255,8 @@ fn spawn(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vetf_sim::maps::new_maps::plumb_line::climber::{self, Part, State, SwitchLog};
-    use vetf_sim::maps::new_maps::plumb_line::data::PlumbData;
+    use vetf_maps::plumb_line::climber::{self, Part, State, SwitchLog};
+    use vetf_maps::plumb_line::data::PlumbData;
 
     #[test]
     fn the_art_data_parses() {
@@ -268,7 +268,7 @@ mod tests {
     /// Every fill piece draws inside its own box (a prop fitted to it; trim may stand a few centimetres proud).
     #[test]
     fn every_fill_piece_is_drawn_in_its_box() {
-        let (_, art) = vetf_sim::maps::new_maps::plumb_line::build_art();
+        let (_, art) = vetf_maps::plumb_line::build_art();
         assert!(art.fill.len() > 1000);
         let mut props = 0;
         for p in &art.fill {
@@ -338,8 +338,8 @@ mod tests {
     fn every_drawn_piece_is_drawn_in_its_box() {
         // the kit stays inside each solid piece's box (trim may stand a few centimetres proud)
         use crate::harbour::mesh::design_box;
-        use vetf_sim::maps::new_maps::plumb_line::layout::Role;
-        let (_, art) = vetf_sim::maps::new_maps::plumb_line::build_art();
+        use vetf_maps::plumb_line::layout::Role;
+        let (_, art) = vetf_maps::plumb_line::build_art();
         for p in &art.pieces {
             if matches!(p.role, Role::InOctagon | Role::Water) {
                 continue;

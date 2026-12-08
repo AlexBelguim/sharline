@@ -8,7 +8,7 @@
 use super::{Tone, paint_for};
 use crate::harbour::mesh::{ArtMesh, hash01};
 use bevy::math::Vec3;
-use vetf_sim::maps::new_maps::rimewell::ground as g;
+use vetf_maps::rimewell::ground as g;
 
 /// How far out each ring of the skirt lies from the drawn ground's edge (m).
 const RINGS: [f32; 4] = [0.0, 30.0, 200.0, 1400.0];

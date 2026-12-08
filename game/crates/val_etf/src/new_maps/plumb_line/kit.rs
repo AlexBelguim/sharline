@@ -10,7 +10,7 @@ use crate::harbour::kit::Local;
 use crate::harbour::mesh::{ArtMesh, design_box, hash01, to_bevy, to_design};
 use bevy::math::Vec3;
 use vetf_sim::build_mode::blockout::BlockoutPiece;
-use vetf_sim::maps::new_maps::plumb_line::layout::{
+use vetf_maps::plumb_line::layout::{
     ArtOpening, CRADLE, FENCE_HALF, GATE_W, OctaKind, Octagon, OpeningKind, PLATFORM_Z, POD_H, POD_W, Piece, PlumbArt,
     Role, Style, Thing,
 };

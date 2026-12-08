@@ -121,6 +121,8 @@ fn big_stack_task_pools(env_threads: Option<&str>) {
 }
 
 fn main() -> AppExit {
+    // The maps in their own crates (`vetf_maps`), registered with the simulation before anything builds a map.
+    vetf_maps::register();
     // Capture mode (pictures of a map for agents, hidden and silent): its own start-up (`capture.rs`).
     let args: Vec<String> = std::env::args().skip(1).collect();
     if capture::requested(&args) {

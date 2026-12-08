@@ -1,0 +1,13 @@
+[package]
+name = "vetf_map_hullfall"
+description = "HULLFALL's simulation: the level, its movers, environment and raid (registered with vetf_sim's map registry)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+vetf_sim.workspace = true
+glam.workspace = true
+serde.workspace = true
+ron.workspace = true

@@ -13,7 +13,7 @@ use bevy::prelude::*;
 use std::collections::HashMap;
 use vetf_sim::maps::harbour_yard::crane::{self, LANE_Y, SPOTS, STOPS};
 use vetf_sim::maps::harbour_yard::trucks::{self, YardTrucks};
-use vetf_sim::maps::new_maps::harbour_front::port::truck;
+use vetf_sim::maps::truck_route::truck;
 
 pub struct YardTrucksArt;
 

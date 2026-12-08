@@ -109,7 +109,7 @@ pub fn level_by_name(name: &str) -> Level {
     if let Some(m) = vetf_sim::maps::wervik::by_name(name) {
         return m.load(assets_root()).unwrap_or_else(|e| panic!("{} is deployed: {e}", m.title)).level;
     }
-    vetf_sim::maps::by_name(name).unwrap_or_else(|| {
+    vetf_maps::by_name(name).unwrap_or_else(|| {
         warn!("unknown map {name}; using Showhome");
         vetf_sim::maps::showhome()
     })

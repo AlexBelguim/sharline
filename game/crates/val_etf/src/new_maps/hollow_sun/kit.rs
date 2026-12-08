@@ -6,9 +6,9 @@ use super::rock::{ColMesh, ground_colour, strata_face, tidy};
 use crate::harbour::Paint;
 use crate::harbour::mesh::ArtMesh;
 use bevy::prelude::*;
-use vetf_sim::maps::new_maps::hollow_sun::geo::Prism;
-use vetf_sim::maps::new_maps::hollow_sun::layout::{Piece, Role};
-use vetf_sim::maps::new_maps::hollow_sun::terrain;
+use vetf_maps::hollow_sun::geo::Prism;
+use vetf_maps::hollow_sun::layout::{Piece, Role};
+use vetf_maps::hollow_sun::terrain;
 
 /// The paint a role is drawn in (rock is drawn in strata instead).
 pub fn paint(role: Role) -> Option<Paint> {

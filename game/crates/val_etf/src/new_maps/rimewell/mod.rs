@@ -1,6 +1,6 @@
 //! RIMEWELL's art in the ink-and-cel kit (design/maps/ice_station/MAP.md 14; DIRECTION_LOG 48 and 52).
 //!
-//! Built like Harbour Yard's: the map is code-built (`vetf_sim::maps::new_maps::rimewell`) and every collision brush
+//! Built like Harbour Yard's: the map is code-built (`vetf_maps::rimewell`) and every collision brush
 //! carries a role, so the kit ([`kit`]) models each role in exactly its box: what you see is what you stand on. The
 //! ground ([`ground`]) is drawn from the same height field the collision uses, in chunks. Beyond the bounds,
 //! [`far`] builds the ridge's back, the icefall, the frozen sea and the planet over the horizon. [`dressing`] keeps the
@@ -25,7 +25,7 @@ use bevy::pbr::ExtendedMaterial;
 use bevy::prelude::*;
 use std::collections::HashMap;
 
-pub use vetf_sim::maps::new_maps::rimewell::MAP_ID;
+pub use vetf_maps::rimewell::MAP_ID;
 
 pub struct Art;
 
@@ -74,7 +74,7 @@ pub struct LampMaterials {
 /// darkens or lights the station's lamps. Unset keys change nothing.
 fn capture_states(world: &mut World, state: &MapState) {
     if state.get("whiteout") == Some("on") {
-        let w = vetf_sim::maps::new_maps::rimewell::data::Data::embedded().whiteout;
+        let w = vetf_maps::rimewell::data::Data::embedded().whiteout;
         let (r, g, b) = w.fog_color;
         let mut q = world.query::<&mut DistanceFog>();
         for mut f in q.iter_mut(world) {
@@ -237,7 +237,7 @@ pub struct RimeMeshes {
 
 /// Builds the whole map's art (pure: the tests run it).
 pub fn build_art() -> RimeMeshes {
-    let (level, art) = vetf_sim::maps::new_maps::rimewell::build_art();
+    let (level, art) = vetf_maps::rimewell::build_art();
     let chunks = ground::build();
     let mut site = ArtMesh::default();
     kit::build(&art, &level, &mut site);
@@ -260,7 +260,7 @@ fn spawn_rimewell(
         return;
     }
     let data = HarbourArtData::load();
-    let own = vetf_sim::maps::new_maps::rimewell::data::Data::embedded().art;
+    let own = vetf_maps::rimewell::data::Data::embedded().art;
     // the cel light's tints on this map: cold, so the snow never reads warm
     let mut cel = data.cel.uniform();
     let tint = |c: (f32, f32, f32)| Vec3::new(c.0, c.1, c.2).clamp(Vec3::splat(0.5), Vec3::splat(1.5));
@@ -418,20 +418,20 @@ mod tests {
         }
         assert!(lo.x <= 0.0 && lo.y <= 0.0 && hi.x >= 960.0 && hi.y >= 800.0, "{lo} {hi}");
         // every drawn vertex lies on the collision's ground (within the simplifier's tolerance)
-        let hf = vetf_sim::maps::new_maps::rimewell::ground::field();
+        let hf = vetf_maps::rimewell::ground::field();
         for c in art.chunks.iter().step_by(7) {
             for p in c.mesh.parts.values() {
                 for v in p.positions.iter().step_by(5) {
                     let d = to_design(Vec3::from_array(*v));
                     // the knoll's cone is drawn finer than the collision (the_knoll_is_drawn_smooth)
-                    let (kx, ky) = vetf_sim::maps::new_maps::rimewell::ground::KNOLL;
+                    let (kx, ky) = vetf_maps::rimewell::ground::KNOLL;
                     if (d.x - kx).hypot(d.y - ky) <= ground::FINE_R + 2.0 {
                         continue;
                     }
                     // on the field's far edge the lookup has no cell: the designed height is the sample there
                     let g = hf
                         .height_at(Vec3::new(d.x, 0.0, -d.y))
-                        .unwrap_or_else(|| vetf_sim::maps::new_maps::rimewell::ground::height(d.x, d.y));
+                        .unwrap_or_else(|| vetf_maps::rimewell::ground::height(d.x, d.y));
                     assert!((d.z - g).abs() < 0.06, "the ground drawn at {d} is {} off", d.z - g);
                 }
             }
@@ -444,7 +444,7 @@ mod tests {
     /// the cone (the road's cut and bank included) it stays within 0.5 m.
     #[test]
     fn the_knoll_is_drawn_smooth() {
-        use vetf_sim::maps::new_maps::rimewell::ground as g;
+        use vetf_maps::rimewell::ground as g;
         let grid = ground::grid();
         let (kx, ky) = g::KNOLL;
         let smooth_here = |x: f32, y: f32| {
@@ -515,7 +515,7 @@ mod tests {
         )
         .unwrap();
         let file = vetf_sim::build_mode::Placements::from_ron(&text).expect("loot.ron");
-        let level = vetf_sim::maps::new_maps::rimewell::build().unwrap();
+        let level = vetf_maps::rimewell::build().unwrap();
         let mut bad = Vec::new();
         for s in &file.loot_spots {
             let [x, y, z] = s.position.map(|v| v as f32);
@@ -561,7 +561,7 @@ mod tests {
         }
         let [r, g, b] = rime_srgb(paint_for(Tone::Snow));
         assert!(r.min(g).min(b) >= 215, "the open snow is near white: {r} {g} {b}");
-        let art = vetf_sim::maps::new_maps::rimewell::data::Data::embedded().art;
+        let art = vetf_maps::rimewell::data::Data::embedded().art;
         assert!(art.cel_warm.2 >= art.cel_warm.0 && art.cel_cool.2 > art.cel_cool.0, "{art:?}");
     }
 
@@ -596,7 +596,7 @@ mod tests {
             }
         }
         let mut u = HarbourArtData::embedded().cel.uniform();
-        let own = vetf_sim::maps::new_maps::rimewell::data::Data::embedded().art;
+        let own = vetf_maps::rimewell::data::Data::embedded().art;
         u.warm = Vec3::new(own.cel_warm.0, own.cel_warm.1, own.cel_warm.2).extend(u.warm.w);
         u.cool = Vec3::new(own.cel_cool.0, own.cel_cool.1, own.cel_cool.2).extend(u.cool.w);
         let v = |v: Vec4| v.to_array();

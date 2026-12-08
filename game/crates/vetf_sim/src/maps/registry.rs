@@ -1,0 +1,90 @@
+//! The map registry: the maps that live in their own crates (`game/crates/maps/<map>/sim`, the new maps) tell the
+//! simulation what they are here, so `vetf_sim` never names them. Each map crate has a [`MapDef`] (its id and its
+//! functions: build the level, its movers, its environment, its raid) and a `register()` that hands it to
+//! [`register`]; `vetf_maps::register()` registers every one of them, and the game calls it first thing.
+//!
+//! [`crate::maps::by_name`], [`crate::maps::scripted_at`], [`crate::maps::env_hooks`], [`crate::raid::plan_for`] and
+//! [`crate::raid::riders`] look a map up here when it is not one of `vetf_sim`'s own (Showhome, the ranges, Harbour
+//! Yard). An unregistered map is unknown: `by_name` gives `None` and its hooks are neutral.
+
+use crate::build_mode::LootSpot;
+use crate::level::Level;
+use crate::map_env::EnvHooks;
+use crate::movement::collision::Brush;
+use crate::raid::RaidPlan;
+use crate::raid::riders::Mover;
+use crate::raid_clock::RaidTime;
+use glam::Vec3;
+use std::sync::RwLock;
+
+/// What a map crate tells the simulation. Start from [`MapDef::NONE`] and fill in what the map has:
+///
+/// ```ignore
+/// pub static DEF: MapDef = MapDef { id: MAP_ID, build, scripted_at, ..MapDef::NONE };
+/// ```
+#[derive(Debug, Clone, Copy)]
+pub struct MapDef {
+    /// The map's id (lower case), as `by_name` and the match state name it.
+    pub id: &'static str,
+    /// Builds the playable level (`None`: not built yet).
+    pub build: fn() -> Option<Level>,
+    /// Its scripted movers at a raid moment, with how far each moved since the tick before (`None`: no movers).
+    pub scripted_at: fn(&RaidTime) -> Option<(Vec<Brush>, Vec<Vec3>)>,
+    /// Its environment hooks ([`crate::map_env`]).
+    pub env_hooks: fn() -> EnvHooks,
+    /// Its raid plan before raid.ron, if it is an extraction map ([`crate::raid::maps`]).
+    pub raid_plan: Option<fn(&Level) -> RaidPlan>,
+    /// What a loot spot rides, by spot id ([`crate::raid::riders`]).
+    pub mover_of: fn(&str) -> Option<Mover>,
+    /// Spots its movers carry that its loot.ron does not list.
+    pub extra_spots: fn() -> Vec<LootSpot>,
+}
+
+fn no_level() -> Option<Level> {
+    None
+}
+
+fn no_movers(_: &RaidTime) -> Option<(Vec<Brush>, Vec<Vec3>)> {
+    None
+}
+
+fn no_mover(_: &str) -> Option<Mover> {
+    None
+}
+
+impl MapDef {
+    /// A map with nothing: no level, no movers, a neutral environment, no raid.
+    pub const NONE: MapDef = MapDef {
+        id: "",
+        build: no_level,
+        scripted_at: no_movers,
+        env_hooks: EnvHooks::default,
+        raid_plan: None,
+        mover_of: no_mover,
+        extra_spots: Vec::new,
+    };
+}
+
+static MAPS: RwLock<Vec<&'static MapDef>> = RwLock::new(Vec::new());
+
+/// Registers a map (again is a no-op: the first registration of an id stays). Maps are listed in the order they were
+/// registered.
+pub fn register(def: &'static MapDef) {
+    if MAPS.read().unwrap_or_else(|e| e.into_inner()).iter().any(|m| m.id == def.id) {
+        return;
+    }
+    let mut maps = MAPS.write().unwrap_or_else(|e| e.into_inner());
+    if !maps.iter().any(|m| m.id == def.id) {
+        maps.push(def);
+    }
+}
+
+/// The registered map with this id (exactly; ids are lower case).
+pub fn get(id: &str) -> Option<&'static MapDef> {
+    MAPS.read().unwrap_or_else(|e| e.into_inner()).iter().find(|m| m.id == id).copied()
+}
+
+/// Every registered map's id, in the order they were registered.
+pub fn ids() -> Vec<&'static str> {
+    MAPS.read().unwrap_or_else(|e| e.into_inner()).iter().map(|m| m.id).collect()
+}

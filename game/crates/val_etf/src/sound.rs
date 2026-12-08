@@ -2194,7 +2194,7 @@ mod tests {
         assert_eq!(d.weapon("vk50_warden").bolt.as_deref(), Some("weapons/bolt_cycle"));
         assert_eq!(d.weapon("nope").shot, "weapons/mako_shot", "a gun without a row uses the default");
         for map in ["showhome", "range"] {
-            assert!(vetf_sim::maps::by_name(map).is_some(), "{map} is a map");
+            assert!(vetf_maps::by_name(map).is_some(), "{map} is a map");
             assert!(d.ambience.contains_key(map), "{map} has ambience");
         }
         // Loops loop, own and hit sounds are not spatial, other players' gunshots are and have a far variant.

@@ -1,6 +1,6 @@
 //! LANTERN REEF's art in the ink-and-cel kit (design/maps/deep_city/MAP.md).
 //!
-//! Code-built from the same pieces as the collision (`vetf_sim::maps::new_maps::lantern_reef`):
+//! Code-built from the same pieces as the collision (`vetf_maps::lantern_reef`):
 //! - [`kit`]: every built piece drawn exactly as its prism, painted by its role and district; the seabed's props and
 //!   the land beyond the bounds; the sea's surface overhead;
 //! - the movers (the Glass Lift, the Mule, the carousels' trays, the Undercroft's doors and sea gates, the breach's
@@ -26,11 +26,11 @@ use crate::harbour::{CelMaterial, HarbourArtData, Paint, material};
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use std::collections::HashMap;
-use vetf_sim::maps::new_maps::lantern_reef::breach::{self, Schedule};
-use vetf_sim::maps::new_maps::lantern_reef::water::{Surface, flood_z};
-use vetf_sim::maps::new_maps::lantern_reef::{self as reef, data::ReefData, movers};
+use vetf_maps::lantern_reef::breach::{self, Schedule};
+use vetf_maps::lantern_reef::water::{Surface, flood_z};
+use vetf_maps::lantern_reef::{self as reef, data::ReefData, movers};
 
-pub use vetf_sim::maps::new_maps::lantern_reef::MAP_ID;
+pub use vetf_maps::lantern_reef::MAP_ID;
 
 pub struct Art;
 
