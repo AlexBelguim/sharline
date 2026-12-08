@@ -1,0 +1,103 @@
+// Extraction raids on the code-built maps (vetf_sim::raid; design/systems/ECONOMY.md, the maps' BUILD_NOTES): what the
+// maps' own data (assets/data/new_maps/<map>.ron) leaves out of their extracts' rules, the switches a player holds F
+// on, and the key items a raid lays out. A map's adapter (vetf_sim raid/maps.rs) builds its plan from its own data
+// first; an entry here overrides or adds to it. Every value is a PLACEHOLDER to tune in playtests.
+//
+// - `extracts`: by the map's extract id. `kind` replaces the rule the adapter derived; `uses` (0: unlimited),
+//   `capacity` (how many count down at once; 0: any), `stand_s`, `no_backpack`, `recharge_s` (shut this long after a
+//   use) override the map's numbers. `requires_upgrade: Some("deep_seal")`: only a frame with that upgrade leaves there
+//   (DIRECTION_LOG 61, design/systems/FRAME_UPGRADES.md); none is set yet, and every map keeps ordinary extracts.
+//   Kinds: Always, OncePerRaid, NoBackpack, PowerGated, Ride, Timed(windows: [(from_s, to_s)]) (no windows: the map's
+//   mover timetable), WaterGated, DeadAfter, Switch(switch, delay_s, open_s) (open_s None: while the switch is on),
+//   Item(item, warm_up_s, open_s, each) (each: every player brings their own, used up), Seeded(chance).
+// - `switches`: (id, name, prompt, at: design (x, y, z) of the floor, radius_m, hold_s, kind: Toggle | Button,
+//   start_on, cooldown_s, max_presses (0: unlimited), not_before_s, needs_item, uses_item, after: (switch, within_s)).
+//   A map's own switches (SKYFOOT's lamp power and slack lever, HOLLOW SUN's BLACK START and PURGE, RIMEWELL's
+//   breaker) come from its data; `prompts` gives their HUD words.
+// - `keys`: key items (loot.ron `keys`) laid on one of `spots` (the map's loot.ron spot ids, picked by the raid's
+//   seed) with `chance` a raid.
+(
+    // An extract's volume when the map gives only a radius: this far below and above its point (m).
+    below_m: 1.5,
+    above_m: 3.5,
+    // The stand time of an extract whose map gives none (s).
+    stand_s: 8.0,
+    // The HUD's words: the countdown slab while a player stands in an extract, and the line once their raid is over.
+    hud: (
+        title: "EXTRACTING IN",
+        line: "STAY INSIDE THE BEAM",
+        ride_title: "LEAVING IN",
+        ride_line: "STAY ABOARD",
+        full: "EXTRACT FULL: WAIT",
+        out: "EXTRACTED",
+        out_line: "YOUR RAID IS OVER: WATCHING",
+        // the switch's hold bar: "HOLD F: THROW THE BREAKER"
+        hold: "HOLD",
+        // an extract that needs a frame upgrade this frame lacks: "NEEDS DEEP SEAL" (FRAME_UPGRADES.md section 6)
+        needs: "NEEDS",
+    ),
+    maps: {
+        // LANTERN REEF (design/maps/deep_city, BUILD_NOTES request 7): X1 rides the Glass Lift's car, X2 the Mule's hold
+        // while docked, X3 the Dry Dock once drained (M10, the pump room's lever: 60 s draining, 180 s live, 45 s
+        // refilling, then 120 s before it can be pulled again), X4 the capsules (no backpack, three, once each), X5/X6 the
+        // bells.
+        "lantern_reef": (
+            switches: [
+                (id: "lr_drain", name: "DRAIN LEVER", prompt: "Pull the drain lever", at: (192.75, 86.0, 8.0),
+                 radius_m: 2.5, hold_s: 2.0, kind: Button, cooldown_s: 405.0),
+            ],
+            extracts: {
+                "X3": (kind: Switch(switch: "lr_drain", delay_s: 60.0, open_s: Some(180.0))),
+                "X4": (uses: 3),
+            },
+        ),
+        // HULLFALL (colony_wreck, request 6): E1/E5 always (their side's), E2 takes a FUEL CELL (hullfall.ron), E3 the
+        // Listener woken by SW1b (60 s spin-up, 90 s, once a raid: SW1a and SW1b's panels are the map agent's to place:
+        // add them here as "hf_sw1a" and "hf_sw1b" with `after: ("hf_sw1a", 240.0)`), E4 the Bow's crew pad (no
+        // backpack, dead after the third settle).
+        "hullfall": (
+            keys: [
+                (key: "fuel_cell", spots: ["hf_tail_cells_1", "hf_tail_cells_2", "hf_tail_cells_3", "hf_tail_cells_4"]),
+            ],
+        ),
+        // HOLLOW SUN (canyon_reactor, requests 6, 15, 7, 18): the four kinds answered by raid::extract_open; BLACK START
+        // and PURGE from hollow_sun.ron (the gallery's consoles).
+        "hollow_sun": (
+            prompts: {"hs_black_start": "Throw BLACK START", "hs_purge": "Press PURGE"},
+            // PURGE's hold (hollow_sun.ron gives BLACK START's)
+            holds: {"hs_purge": 1.0},
+            keys: [
+                (key: "cask_vault_key", spots: ["gallery_safe"], chance: 0.05),
+            ],
+        ),
+        // SKYFOOT (tether_base, plumb_line.ron `fill.spawns` / `fill.extracts`): X1 the climber (a ride: aboard when it
+        // reaches the lock), X2 the Lamp House while I1 is on (two at a time), X3 one at a time, X4 a LINE CELL then
+        // 120 s for anyone, X5 in about half the raids.
+        "plumb_line": (
+            prompts: {"I1": "Throw the lamp power", "I2": "Pull the slack lever"},
+            // the kinds and times come from plumb_line.ron (`extracts`); the markers' conditions name these limits
+            extracts: {
+                "X2": (capacity: 2),
+                "X3": (capacity: 1),
+                "X5": (capacity: 1),
+            },
+            keys: [
+                (key: "line_cell", spots: ["pl_platform_cell_1", "pl_platform_cell_2", "pl_platform_cell_3",
+                    "pl_platform_cell_4", "pl_platform_cell_5", "pl_platform_cell_6", "pl_hall_cells", "pl_yard_cells",
+                    "pl_plant_cells"]),
+            ],
+        ),
+        // RIMEWELL (ice_station, request 9): X1/X2 always (their side's), X3 after each core pull (the pull's switch,
+        // "rw_core_pull", is the map agent's to place: hold 3 s, two a raid, 360 s apart, from 300 s; the hoist 90 s,
+        // then X3 open 150 s), X4 on FULL station power after its warm-up (the breaker), X5 a RELAY FUSE each.
+        "rimewell": (
+            prompts: {"rw_breaker": "Throw the station breaker"},
+            extracts: {
+                "X3": (kind: Switch(switch: "rw_core_pull", delay_s: 90.0, open_s: Some(150.0))),
+            },
+            keys: [
+                (key: "relay_fuse", spots: ["rw_comms_case"]),
+            ],
+        ),
+    },
+)

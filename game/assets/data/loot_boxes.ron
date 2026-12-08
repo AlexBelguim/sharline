@@ -178,6 +178,12 @@
             set: {Meds: (legendary: 0.04, epic: 0.15, rare: 1.0, uncommon: 1.0)},
         ),
         "explosive": (types: {Throwable: 3, Ammo: 1}, raise: (rare: 0.15)),
+        // HOLLOW SUN's (design/maps/canyon_reactor/MAP.md 9.2): the Cask Vault's casks, the survey cases, and the
+        // flotsam the vent leaves on the Strand and the Bone Bar.
+        "cask": (types: {Weapon: 2, Core: 2, Attachment: 1}, raise: (legendary: 0.08, epic: 0.30, rare: 0.25, uncommon: 0.20)),
+        "survey": (types: {Attachment: 3, Ammo: 2, Weapon: 1, Throwable: 1}),
+        "survey_good": (types: {Attachment: 2, Weapon: 1}, raise: (legendary: 0.04, epic: 0.12, rare: 0.20)),
+        "flotsam": (types: {Ammo: 3, Meds: 2, Core: 1, Attachment: 1, Throwable: 1}),
         // Loose loot on a shelf or a desk (design/systems/LOOT_SPAWNS.md): odds and ends; papers-and-pockets loot.
         "shelf": (types: {Ammo: 3, Meds: 3, Magazine: 1, Attachment: 1, Throwable: 1}),
         "desk": (types: {Meds: 3, Ammo: 2, Attachment: 1, Core: 1}),
@@ -221,8 +227,8 @@
         "customs_crate": (name: "SEIZED CARGO", prop: "customs_crate", grid: (6, 4), pulls: (2, 4), bag: [("weapon", 2), ("good", 2)]),
         "stores_drum": (name: "SHIP'S STORES", prop: "stores_drum", grid: (3, 4), pulls: (2, 4), bag: [("ammo", 2), ("meds", 1), ("plain", 1)]),
         // Canyon Reactor
-        "fuel_cask": (name: "REACTOR CASK", prop: "fuel_cask", grid: (4, 4), pulls: (2, 3), bag: [("frame", 2), ("secure", 1)]),
-        "survey_case": (name: "SURVEY CASE", prop: "survey_case", grid: (5, 3), pulls: (2, 3), bag: [("parts", 1), ("meds", 1), ("plain", 1)]),
+        "fuel_cask": (name: "REACTOR CASK", prop: "fuel_cask", grid: (4, 4), pulls: (2, 3), bag: [("secure", 2), ("cask", 1)]),
+        "survey_case": (name: "SURVEY CASE", prop: "survey_case", grid: (5, 3), pulls: (1, 3), bag: [("survey", 3), ("survey_good", 1)]),
         "blasting_box": (name: "BLASTING BOX", prop: "blasting_box", grid: (4, 3), pulls: (2, 4), bag: [("explosive", 3), ("ammo", 1)]),
         // Tether Base
         "climber_pod": (name: "CARGO POD", prop: "climber_pod", grid: (6, 5), pulls: (2, 5), bag: [("plain", 4), ("good", 2)]),
@@ -247,6 +253,8 @@
         // Loose loot on a shelf or a desk (a spot's `count` overrides the pulls).
         "shelf": (name: "SHELF", kind: Ground, pulls: (1, 2), bag: [("shelf", 2)]),
         "desk": (name: "DESK", kind: Ground, pulls: (1, 2), bag: [("desk", 2)]),
+        // HOLLOW SUN's flotsam: ground loot the vent leaves on the Strand and the Bone Bar (MAP.md 9.2).
+        "flotsam": (name: "FLOTSAM", kind: Ground, pulls: (1, 2), bag: [("flotsam", 2)]),
     },
     // The containers' moving parts (DIRECTION_LOG 53; harbour/containers.rs builds them): how long a part takes to
     // open and to shut (s), the chance each compartment is empty this match (a spot's `part_empty_chance` overrides it;

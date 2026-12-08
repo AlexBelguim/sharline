@@ -456,92 +456,21 @@ fn every_feature_stands_on_a_floor() {
 
 // ---------------------------------------------------------------------------------------------- loot spots
 
-/// `game/assets/maps/plumb_line/loot.ron` as LOOT_SPAWNS.md has it. Read with its own types until the build mode's
-/// `Placements` gains the new fields (`yaw_deg`, `choices`, `group`, ...; BUILD_NOTES.md).
+/// `game/assets/maps/plumb_line/loot.ron` as LOOT_SPAWNS.md has it, read with the build mode's shared types.
 mod loot {
-    use serde::Deserialize;
-    use std::collections::BTreeMap;
-
-    #[derive(Debug, Deserialize)]
-    #[serde(deny_unknown_fields)]
-    pub struct Doc {
-        pub schema: u32,
-        pub map_id: String,
-        #[serde(default)]
-        pub origin: Option<Vec<f64>>,
-        pub loot_spots: Vec<Spot>,
-        #[serde(default)]
-        pub loot_groups: Vec<Group>,
-    }
-
-    #[derive(Debug, Deserialize)]
-    #[serde(deny_unknown_fields)]
-    pub struct Spot {
-        pub id: String,
-        /// `[x, y, z]` (a RON list: ron reads a Rust array as a tuple, so a Vec it is; the test checks three).
-        pub position: Vec<f32>,
-        #[serde(default)]
-        pub yaw_deg: Option<f32>,
-        pub loot_table: String,
-        #[serde(default)]
-        pub choices: Option<BTreeMap<String, f32>>,
-        #[serde(default)]
-        pub spawn_chance: Option<f32>,
-        #[serde(default)]
-        pub group: Option<String>,
-        #[serde(default)]
-        pub part_empty_chance: Option<f32>,
-        #[serde(default)]
-        pub count: Option<(u32, u32)>,
-        #[serde(default)]
-        pub spread_m: Option<f32>,
-        #[serde(default)]
-        pub mode: Option<String>,
-    }
-
-    #[derive(Debug, Deserialize)]
-    #[serde(deny_unknown_fields)]
-    pub struct Group {
-        pub id: String,
-        pub min: u32,
-        pub max: u32,
-    }
+    use crate::build_mode::Placements;
 
     pub const TEXT: &str = include_str!("../../../../../../assets/maps/plumb_line/loot.ron");
 
-    pub fn doc() -> Doc {
-        ron::Options::default()
-            .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME)
-            .from_str(TEXT)
-            .expect("loot.ron parses")
+    pub fn doc() -> Placements {
+        Placements::from_ron(TEXT).expect("loot.ron parses")
     }
-
-    /// The containers this map uses: CONTAINERS.md id, (length along its front, width, height). Copied from
-    /// `val_etf` `harbour/containers.rs` (the sim crate cannot see it); a test there could check they agree.
-    pub const SIZES: [(&str, (f32, f32, f32)); 17] = [
-        ("supply_crate", (1.0, 1.2, 1.55)),
-        ("ammo_box", (0.55, 0.8, 0.85)),
-        ("med_case", (0.56, 0.66, 0.6)),
-        ("weapon_case", (0.62, 1.3, 0.6)),
-        ("secure_safe", (1.4, 0.8, 1.0)),
-        ("gang_box", (0.9, 1.3, 1.45)),
-        ("duffel", (0.55, 1.0, 0.45)),
-        ("filing_cabinet", (1.15, 0.52, 1.36)),
-        ("locker", (0.98, 0.86, 1.92)),
-        ("cooler", (0.62, 0.95, 1.0)),
-        ("ewaste_cage", (1.65, 1.25, 1.78)),
-        ("backpack", (0.8, 0.56, 0.38)),
-        ("frame_canister", (1.05, 1.2, 1.3)),
-        ("drop_cache", (1.45, 1.3, 1.9)),
-        ("climber_pod", (1.65, 1.15, 1.65)),
-        ("tether_kit", (0.95, 1.35, 0.95)),
-        ("cell_locker", (0.85, 1.2, 1.45)),
-    ];
 
     pub const LOOSE: [&str; 3] = ["shelf", "desk", "ground"];
 
+    /// A container's size (`features::CONTAINER_SIZES`, as val_etf's `harbour/containers.rs` has it).
     pub fn size(id: &str) -> Option<(f32, f32, f32)> {
-        SIZES.iter().find(|(i, _)| *i == id).map(|(_, s)| *s)
+        super::features::CONTAINER_SIZES.iter().find(|(i, _)| *i == id).map(|(_, s)| *s)
     }
 }
 
@@ -549,13 +478,12 @@ mod loot {
 fn loot_spots_are_well_formed() {
     let doc = loot::doc();
     assert_eq!((doc.schema, doc.map_id.as_str()), (1, MAP_ID));
-    assert!(doc.origin.as_deref().is_none_or(|o| o == [0.0; 3]));
+    assert_eq!(doc.origin, [0.0; 3]);
     let mut ids = std::collections::BTreeSet::new();
     for s in &doc.loot_spots {
         assert!(ids.insert(s.id.as_str()), "{} twice", s.id);
         assert!(s.id.starts_with("pl_"), "{}: ids start with the map's prefix", s.id);
-        assert_eq!(s.position.len(), 3, "{}: position is [x, y, z]", s.id);
-        match &s.choices {
+        match (!s.choices.is_empty()).then_some(&s.choices) {
             Some(c) => {
                 assert!(s.loot_table.is_empty(), "{}: choices and a table", s.id);
                 assert!(!c.is_empty() && c.values().all(|w| *w > 0.0), "{}", s.id);
@@ -574,14 +502,14 @@ fn loot_spots_are_well_formed() {
         if let Some(g) = &s.group {
             assert!(doc.loot_groups.iter().any(|x| &x.id == g), "{}: no group {g}", s.id);
         }
-        for p in [s.spawn_chance, s.part_empty_chance].into_iter().flatten() {
+        for p in [Some(s.spawn_chance), s.part_empty_chance].into_iter().flatten() {
             assert!((0.0..=1.0).contains(&p), "{}", s.id);
         }
         if let Some((a, b)) = s.count {
             assert!(a <= b && b <= 4, "{}", s.id);
         }
         assert!(s.spread_m.is_none_or(|r| r > 0.0 && r <= 1.0));
-        assert!(s.mode.as_deref().is_none_or(|m| ["all", "extraction", "br", "tdm"].contains(&m)), "{}", s.id);
+        assert!(["all", "extraction", "br", "tdm"].contains(&s.mode.as_str()), "{}", s.id);
     }
     for g in &doc.loot_groups {
         let n = doc.loot_spots.iter().filter(|s| s.group.as_deref() == Some(g.id.as_str())).count() as u32;
@@ -589,7 +517,7 @@ fn loot_spots_are_well_formed() {
     }
     // the map's own three containers are all used
     for own in ["climber_pod", "tether_kit", "cell_locker"] {
-        assert!(doc.loot_spots.iter().any(|s| s.choices.as_ref().is_some_and(|c| c.contains_key(own))), "{own} unused");
+        assert!(doc.loot_spots.iter().any(|s| s.choices.contains_key(own)), "{own} unused");
     }
     // (the fill pass: loot in every POI and building, MAP.md 11's table)
     assert!(doc.loot_spots.len() >= 300, "{} spots", doc.loot_spots.len());
@@ -602,7 +530,7 @@ fn every_loot_spot_sits_on_a_floor_and_inside_nothing() {
     let doc = loot::doc();
     let mut bad = vec![];
     for s in &doc.loot_spots {
-        let [x, y, z] = s.position[..] else { panic!("{}: position is [x, y, z]", s.id) };
+        let [x, y, z] = s.position.map(|v| v as f32);
         match floor_at(l, x, y, z) {
             None => {
                 bad.push(format!("{} at {:?}: nothing under it", s.id, s.position));
@@ -614,10 +542,8 @@ fn every_loot_spot_sits_on_a_floor_and_inside_nothing() {
             }
             _ => {}
         }
-        let container = s
-            .choices
-            .as_ref()
-            .map(|c| c.keys().filter(|k| *k != "none").filter_map(|k| loot::size(k)).collect::<Vec<_>>());
+        let container = (!s.choices.is_empty())
+            .then(|| s.choices.keys().filter(|k| *k != "none").filter_map(|k| loot::size(k)).collect::<Vec<_>>());
         match container {
             Some(sizes) => {
                 let yaw = s.yaw_deg.unwrap_or(0.0).rem_euclid(360.0);
@@ -1202,7 +1128,7 @@ fn every_loot_spot_has_standing_room_next_to_it() {
     let l = level();
     let mut bad = vec![];
     for s in &loot::doc().loot_spots {
-        let [x, y, z] = s.position[..] else { panic!("{}", s.id) };
+        let [x, y, z] = s.position.map(|v| v as f32);
         let room = (0..16).any(|k| {
             let a = k as f32 * std::f32::consts::TAU / 16.0;
             [0.9f32, 1.5, 2.2].iter().any(|&r| {

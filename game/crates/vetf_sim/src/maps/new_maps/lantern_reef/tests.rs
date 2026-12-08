@@ -375,49 +375,12 @@ fn deep_water_slows_a_frame_and_kills_its_jetpack() {
     let _ = HALF;
 }
 
-/// A loot spot as LOOT_SPAWNS.md has it (the build-mode type does not read the new fields yet).
-#[derive(Debug, serde::Deserialize)]
-struct Spot {
-    id: String,
-    position: Vec<f32>,
-    #[serde(default)]
-    yaw_deg: Option<f32>,
-    loot_table: String,
-    #[serde(default)]
-    choices: Option<std::collections::BTreeMap<String, f32>>,
-    #[serde(default)]
-    group: Option<String>,
-    #[serde(default)]
-    part_empty_chance: Option<f32>,
-    #[serde(default)]
-    spawn_chance: Option<f32>,
-    #[serde(default)]
-    count: Option<(u32, u32)>,
-    #[serde(default)]
-    spread_m: Option<f32>,
-}
-
-#[derive(Debug, serde::Deserialize)]
-struct Group {
-    id: String,
-    min: u32,
-    max: u32,
-}
-
-#[derive(Debug, serde::Deserialize)]
-struct LootDoc {
-    schema: u32,
-    map_id: String,
-    loot_spots: Vec<Spot>,
-    loot_groups: Vec<Group>,
-}
-
 #[test]
 fn every_loot_spot_is_on_a_floor_and_inside_nothing() {
-    let doc: LootDoc = ron::Options::default()
-        .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME)
-        .from_str(include_str!("../../../../../../assets/maps/lantern_reef/loot.ron"))
-        .expect("loot.ron parses");
+    // read with the build mode's shared types (LOOT_SPAWNS.md's fields)
+    let doc =
+        crate::build_mode::Placements::from_ron(include_str!("../../../../../../assets/maps/lantern_reef/loot.ron"))
+            .expect("loot.ron parses");
     assert_eq!((doc.schema, doc.map_id.as_str()), (1, MAP_ID));
     let l = level();
     let mut ids = std::collections::BTreeSet::new();
@@ -427,21 +390,20 @@ fn every_loot_spot_is_on_a_floor_and_inside_nothing() {
     }
     for s in &doc.loot_spots {
         assert!(ids.insert(s.id.clone()), "{}: ids are unique", s.id);
-        assert_eq!(s.position.len(), 3, "{}", s.id);
-        let (x, y, z) = (s.position[0], s.position[1], s.position[2]);
-        let loose = s.choices.is_none();
+        let [x, y, z] = s.position.map(|v| v as f32);
+        let loose = s.choices.is_empty();
         if loose {
             assert!(["shelf", "desk", "ground"].contains(&s.loot_table.as_str()), "{}", s.id);
             assert!(s.count.is_some() && s.spread_m.is_some());
         } else {
-            let ch = s.choices.as_ref().unwrap();
+            let ch = &s.choices;
             assert!(s.loot_table.is_empty() && s.yaw_deg.is_some(), "{}", s.id);
             assert!(ch.values().all(|w| *w > 0.0));
             if let Some(g) = &s.group {
                 assert!(doc.loot_groups.iter().any(|x| &x.id == g), "{}: group {g}", s.id);
             }
         }
-        for c in [s.part_empty_chance, s.spawn_chance].into_iter().flatten() {
+        for c in [s.part_empty_chance, Some(s.spawn_chance)].into_iter().flatten() {
             assert!((0.0..=1.0).contains(&c));
         }
         // a floor under it (walkable, within a few centimetres) and room for a container above

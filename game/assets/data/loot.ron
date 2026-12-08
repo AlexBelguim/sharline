@@ -20,6 +20,15 @@
         (id: "key_storage_r3e05", label: "UNIT R3-E05 KEY", door: "storage_R3E05"),
         (id: "key_storage_r4w18", label: "UNIT R4-W18 KEY", door: "storage_R4W18"),
         (id: "key_storage_h1_lock", label: "BLOCK UNIT 2-14 KEY", door: "storage_H1_lock"),
+        // The code-built maps' key items (vetf_sim::raid; raid.ron lays them on loot spots each raid). `door` is what
+        // each one opens or feeds: an extract, a switch, a locked room.
+        (id: "fuel_cell", label: "FUEL CELL", door: "hullfall_E2_ridge_mast"),
+        (id: "listener_key", label: "LISTENER KEY", door: "hullfall_listener_vault"),
+        (id: "cask_vault_key", label: "CASK VAULT KEY", door: "hollow_sun_cask_vault"),
+        (id: "line_cell", label: "LINE CELL", door: "plumb_line_X4_balloon"),
+        (id: "dispatch_key", label: "DISPATCH KEY", door: "plumb_line_I4_spool_room"),
+        (id: "relay_fuse", label: "RELAY FUSE", door: "rimewell_X5_sea_cave_relay"),
+        (id: "well_key", label: "WELL KEY", door: "rimewell_sample_vault"),
     ],
     // How many picks a container makes, (min, max) by its spot's tier.
     rolls: (l1: (1, 2), l2: (1, 3), l3: (2, 3), l4: (2, 4)),

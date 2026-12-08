@@ -82,7 +82,7 @@ pub(crate) fn design_yaw(deg: f32) -> f32 {
 
 /// Plan rectangle in the design frame, `x0 < x1`, `y0 < y1`.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct Rect {
+pub struct Rect {
     pub x0: f32,
     pub y0: f32,
     pub x1: f32,
@@ -138,7 +138,7 @@ impl Rect {
 
 /// Design-frame compass direction (for ramps: the way the top surface rises).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Dir {
+pub enum Dir {
     North,
     South,
     East,
@@ -300,7 +300,8 @@ impl Builder {
     }
 
     /// A wall with every matching opening cut out: full-height pieces between openings, a sill below and a
-    /// lintel above each one. The ends are extended by `t / 2` so walls meeting at a corner close it.
+    /// lintel above each one. The ends are extended by `t / 2` so walls meeting at a corner close it. Openings that
+    /// overlap along the wall (a door under a window on the floor above) are cut by [`Self::wall_stacked`].
     pub fn wall(&mut self, w: &WallDef, openings: &[Opening]) {
         let (a0, a1) = (w.a0 - w.t / 2.0, w.a1 + w.t / 2.0);
         let mut holes: Vec<Opening> = openings
@@ -315,6 +316,9 @@ impl Builder {
             })
             .collect();
         holes.sort_by(|p, q| p.a0.total_cmp(&q.a0));
+        if holes.windows(2).any(|h| h[1].a0 < h[0].a1 - EPS) {
+            return self.wall_stacked(w, &holes);
+        }
         let mut at = a0;
         for h in holes {
             self.solid(w.line.rect(at, h.a0, w.t), w.z0, w.z1, w.look);
@@ -323,6 +327,59 @@ impl Builder {
             at = at.max(h.a1);
         }
         self.solid(w.line.rect(at, a1, w.t), w.z0, w.z1, w.look);
+    }
+
+    /// A wall whose openings overlap along it (stand over each other): the wall is split at every opening's ends,
+    /// and each slice is solid between the openings it crosses; neighbouring slices with the same solid spans are
+    /// merged. (SKYFOOT's `cut_wall`, shared: cutting such openings one after another would leave the part under an
+    /// upper opening solid all the way down and shut the door beneath it.) `holes` are already clipped to the wall.
+    fn wall_stacked(&mut self, w: &WallDef, holes: &[Opening]) {
+        let (a0, a1) = (w.a0 - w.t / 2.0, w.a1 + w.t / 2.0);
+        let mut cuts: Vec<f32> = [a0, a1].into_iter().chain(holes.iter().flat_map(|h| [h.a0, h.a1])).collect();
+        cuts.sort_by(f32::total_cmp);
+        cuts.dedup_by(|x, y| (*x - *y).abs() < 1e-4);
+        // each slice's solid spans (z0, z1)
+        let solids = |s: f32, e: f32| -> Vec<(f32, f32)> {
+            let mid = (s + e) / 2.0;
+            let mut gaps: Vec<(f32, f32)> =
+                holes.iter().filter(|h| h.a0 <= mid && h.a1 >= mid).map(|h| (h.z0, h.z1)).collect();
+            gaps.sort_by(|p, q| p.0.total_cmp(&q.0));
+            let mut out = vec![];
+            let mut z = w.z0;
+            for (g0, g1) in gaps {
+                if g0 > z + 1e-4 {
+                    out.push((z, g0));
+                }
+                z = z.max(g1);
+            }
+            if w.z1 > z + 1e-4 {
+                out.push((z, w.z1));
+            }
+            out
+        };
+        let mut run: Option<(f32, f32, Vec<(f32, f32)>)> = None;
+        let flush = |b: &mut Self, run: Option<(f32, f32, Vec<(f32, f32)>)>| {
+            if let Some((rs, re, sp)) = run {
+                for (z0, z1) in sp {
+                    b.solid(w.line.rect(rs, re, w.t), z0, z1, w.look);
+                }
+            }
+        };
+        for pair in cuts.windows(2) {
+            let (s, e) = (pair[0], pair[1]);
+            if e - s < 1e-4 {
+                continue;
+            }
+            let spans = solids(s, e);
+            match &mut run {
+                Some((_, end, sp)) if *sp == spans && (*end - s).abs() < 1e-4 => *end = e,
+                _ => {
+                    flush(self, run.take());
+                    run = Some((s, e, spans));
+                }
+            }
+        }
+        flush(self, run);
     }
 
     pub fn finish(self) -> CollisionWorld {
@@ -488,6 +545,24 @@ pub(crate) mod test_util {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A door under a window on the floor above (openings overlapping along the wall): the door stays open, the wall
+    /// between them is solid, and a wall without stacked openings is cut as before (a sill and a lintel each).
+    #[test]
+    fn a_wall_with_stacked_openings_keeps_the_lower_one_open() {
+        let w = WallDef::seg(0.0, 0.0, 10.0, 0.0, 0.0, 8.0, 0.3);
+        let mut b = Builder::default();
+        b.wall(&w, &[Opening::y(0.0, 3.0, 5.0, 0.0, 2.2), Opening::y(0.0, 2.5, 6.0, 4.0, 5.5)]);
+        let world = b.finish();
+        let free = |x: f32, z: f32| world.box_free(design(x, 0.0, z), Vec3::splat(0.1));
+        assert!(free(4.0, 1.0), "the door is open");
+        assert!(free(4.0, 4.7) && free(5.7, 4.7), "the window is open");
+        assert!(!free(4.0, 3.0) && !free(5.7, 1.0) && !free(1.0, 1.0), "the wall between and beside them is solid");
+        let mut b = Builder::default();
+        b.wall(&w, &[Opening::y(0.0, 3.0, 5.0, 0.0, 2.2), Opening::y(0.0, 7.0, 8.0, 1.0, 2.0)]);
+        // left of the door, the door's lintel, between, the window's sill and lintel, right of the window
+        assert_eq!(b.finish().brushes.len(), 6);
+    }
 
     #[test]
     fn by_name_is_case_insensitive() {

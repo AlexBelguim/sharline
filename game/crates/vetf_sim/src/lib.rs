@@ -31,6 +31,7 @@ pub mod minimap;
 pub mod movement;
 pub mod penetration;
 pub mod player;
+pub mod raid;
 pub mod raid_clock;
 pub mod recoil;
 pub mod rng;

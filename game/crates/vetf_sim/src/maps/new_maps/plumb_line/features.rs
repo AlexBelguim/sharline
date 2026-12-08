@@ -181,6 +181,29 @@ pub fn sentry_posts() -> [Spot; 4] {
     super::layout::DRUMS.map(|(x, y)| at(x, y, super::layout::DRUM_TOP, 0.0))
 }
 
+/// The containers this map's loot.ron uses: CONTAINERS.md id, (length along its front, width, height), for the
+/// tests that stand them on the floor. `val_etf`'s `harbour/containers.rs` is the source; a test there checks they
+/// agree.
+pub const CONTAINER_SIZES: [(&str, (f32, f32, f32)); 17] = [
+    ("supply_crate", (1.0, 1.2, 1.55)),
+    ("ammo_box", (0.55, 0.8, 0.85)),
+    ("med_case", (0.56, 0.66, 0.6)),
+    ("weapon_case", (0.62, 1.3, 0.6)),
+    ("secure_safe", (1.4, 0.8, 1.0)),
+    ("gang_box", (0.9, 1.3, 1.45)),
+    ("duffel", (0.55, 1.0, 0.45)),
+    ("filing_cabinet", (1.15, 0.52, 1.36)),
+    ("locker", (0.98, 0.86, 1.92)),
+    ("cooler", (0.62, 0.95, 1.0)),
+    ("ewaste_cage", (1.65, 1.25, 1.78)),
+    ("backpack", (0.8, 0.56, 0.38)),
+    ("frame_canister", (1.05, 1.2, 1.3)),
+    ("drop_cache", (1.45, 1.3, 1.9)),
+    ("climber_pod", (1.65, 1.15, 1.65)),
+    ("tether_kit", (0.95, 1.35, 0.95)),
+    ("cell_locker", (0.85, 1.2, 1.45)),
+];
+
 /// A switch (MAP.md 8): where its F prompt is (the floor in front of it) and what it does.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Switch {
