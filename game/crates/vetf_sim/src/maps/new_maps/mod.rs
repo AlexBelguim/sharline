@@ -11,6 +11,7 @@ pub mod lantern_reef;
 
 use crate::level::Level;
 use crate::movement::collision::Brush;
+use crate::raid_clock::RaidTime;
 use glam::Vec3;
 
 /// Every new map's id, in the order of CANON.md.
@@ -30,16 +31,17 @@ pub fn by_name(id: &str) -> Option<Level> {
     }
 }
 
-/// A new map's scripted movers at `tick`, if it has any, with how far each moved since the tick before.
-pub fn scripted_at(id: &str, tick: u32, hz: f32) -> Option<(Vec<Brush>, Vec<Vec3>)> {
+/// A new map's scripted movers at `raid` (ticks since the raid started, the rate and the raid's seed:
+/// [`crate::raid_clock`]), if it has any, with how far each moved since the tick before.
+pub fn scripted_at(id: &str, raid: &RaidTime) -> Option<(Vec<Brush>, Vec<Vec3>)> {
     match id {
-        harbour_front::MAP_ID => harbour_front::scripted_at(tick, hz),
-        hollow_sun::MAP_ID => hollow_sun::scripted_at(tick, hz),
-        plumb_line::MAP_ID => plumb_line::scripted_at(tick, hz),
-        hullfall::MAP_ID => hullfall::scripted_at(tick, hz),
-        rimewell::MAP_ID => rimewell::scripted_at(tick, hz),
-        opaline::MAP_ID => opaline::scripted_at(tick, hz),
-        lantern_reef::MAP_ID => lantern_reef::scripted_at(tick, hz),
+        harbour_front::MAP_ID => harbour_front::scripted_at(raid),
+        hollow_sun::MAP_ID => hollow_sun::scripted_at(raid),
+        plumb_line::MAP_ID => plumb_line::scripted_at(raid),
+        hullfall::MAP_ID => hullfall::scripted_at(raid),
+        rimewell::MAP_ID => rimewell::scripted_at(raid),
+        opaline::MAP_ID => opaline::scripted_at(raid),
+        lantern_reef::MAP_ID => lantern_reef::scripted_at(raid),
         _ => None,
     }
 }

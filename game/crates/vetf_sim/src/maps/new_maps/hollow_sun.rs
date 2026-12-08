@@ -36,9 +36,9 @@ pub fn build() -> Option<Level> {
     Some(layout::level())
 }
 
-/// The map's scripted movers at `tick` (`hz` ticks a second; tick 0 = the raid's start): the vent clock's doors and
-/// gates, the gantry's gates, the Gorge Tram's cabins and the Cliff Lift's cage, with how far each moved since the
-/// tick before (riders are carried).
-pub fn scripted_at(tick: u32, hz: f32) -> Option<(Vec<Brush>, Vec<Vec3>)> {
-    Some(movers::brushes_at(tick, hz))
+/// The map's scripted movers at `raid` (ticks since the raid started, the rate: `crate::raid_clock`): the vent clock's
+/// doors and gates, the gantry's gates, the Gorge Tram's cabins and the Cliff Lift's cage, with how far each moved since
+/// the tick before (riders are carried).
+pub fn scripted_at(raid: &crate::raid_clock::RaidTime) -> Option<(Vec<Brush>, Vec<Vec3>)> {
+    Some(movers::brushes_at(raid.tick, raid.hz))
 }

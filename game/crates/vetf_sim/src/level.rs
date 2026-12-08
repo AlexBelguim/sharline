@@ -60,13 +60,29 @@ pub struct Level {
 }
 
 impl Level {
-    /// Put the map's scripted movers (machinery that runs on the match clock: Harbour Yard's crane) where they are at
-    /// `tick` (`hz` ticks a second). Host and clients call it every fixed tick before the simulation, so collision is
-    /// a pure function of the tick and needs no replication. Maps without any: nothing.
+    /// Put the map's scripted movers where they are at `tick` (`hz` ticks a second) of a raid that started on the
+    /// level's tick 0 with seed 0 ([`Self::pose_raid`] with the default [`crate::raid_clock::RaidClock`]): tests and
+    /// tools.
     pub fn pose_scripted(&self, tick: u32, hz: f32) {
-        if let Some((brushes, moved)) = crate::maps::scripted_at(&self.name, tick, hz) {
+        self.pose_raid(crate::raid_clock::RaidClock::default().at(tick, hz));
+    }
+
+    /// Put the map's scripted movers (machinery that runs on the raid clock: Harbour Yard's crane, HULLFALL's Bow) where
+    /// they are at `raid` (the match's [`crate::raid_clock::RaidClock`] at the current tick). Host and clients call it
+    /// every fixed tick before the simulation, replays included, so collision is a pure function of the tick and the
+    /// replicated clock and needs no replication of its own. It also stamps the moment on the world
+    /// ([`crate::movement::collision::CollisionWorld::raid_time`]), which the map's environment hooks read. Maps
+    /// without movers: only the stamp.
+    pub fn pose_raid(&self, raid: crate::raid_clock::RaidTime) {
+        self.world.set_raid_time(raid);
+        if let Some((brushes, moved)) = crate::maps::scripted_at(&self.name, &raid) {
             self.world.set_scripted(brushes, moved);
         }
+    }
+
+    /// The raid moment the level was last posed at ([`Self::pose_raid`]).
+    pub fn raid_time(&self) -> crate::raid_clock::RaidTime {
+        self.world.raid_time()
     }
 
     /// Put every door's collision where `states` (one per door, in order) says it is. A door without a state stays

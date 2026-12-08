@@ -35,7 +35,8 @@ pub fn opaline_art() -> (Level, layout::OpalineArt) {
     layout::build()
 }
 
-/// The map's scripted movers at `tick` (`hz` ticks a second), with how far each moved since the tick before.
-pub fn scripted_at(tick: u32, hz: f32) -> Option<(Vec<Brush>, Vec<Vec3>)> {
-    Some(movers::brushes_at(tick, hz))
+/// The map's scripted movers at `raid` (ticks since the raid started, the rate: `crate::raid_clock`), with how far each
+/// moved since the tick before.
+pub fn scripted_at(raid: &crate::raid_clock::RaidTime) -> Option<(Vec<Brush>, Vec<Vec3>)> {
+    Some(movers::brushes_at(raid.tick, raid.hz))
 }

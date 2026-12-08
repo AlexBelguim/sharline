@@ -21,7 +21,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 44;
+pub const PROTOCOL_VERSION: u64 = 45;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -271,6 +271,14 @@ pub struct MatchState {
     /// kill refill and the loadout points (the mode's `rules.ron` values until the host changes them).
     pub settings: MatchSettings,
 }
+
+/// The raid clock ([`vetf_sim::raid_clock`]): when the running match (the raid) started and its seed. On the match
+/// entity beside [`MatchState`], replicated with it (late joiners get it with the match). The host stamps it when the
+/// match goes live (`server.rs` `stamp_raid_clock`); host and clients pose the map's scripted movers and evaluate its
+/// environment at [`vetf_sim::raid_clock::RaidClock::at`] the current tick (`shared.rs`). Default: a raid that started
+/// on tick 0 (the behaviour before the clock).
+#[derive(Component, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct MatchClock(pub vetf_sim::raid_clock::RaidClock);
 
 impl MatchState {
     /// Players are split into two teams (team deathmatch).
@@ -950,6 +958,7 @@ impl Plugin for ProtocolPlugin {
         app.component::<PlayerAgent>().replicate();
         app.component::<PlayerAbility>().replicate();
         app.component::<MatchState>().replicate();
+        app.component::<MatchClock>().replicate();
         app.component::<PlayerKey>().replicate();
         app.component::<WorldPickup>().replicate();
         app.component::<LevelDoor>().replicate();
@@ -1024,6 +1033,14 @@ mod tests {
         let back: T = postcard::from_bytes(&bytes).unwrap();
         assert_eq!(&back, v);
         bytes
+    }
+
+    /// The raid clock goes over the wire as it is: late joiners pose the map as everyone else.
+    #[test]
+    fn the_raid_clock_survives_the_wire() {
+        for c in [MatchClock::default(), MatchClock(vetf_sim::raid_clock::RaidClock::start(123_456, 0xfeed))] {
+            roundtrip(&c);
+        }
     }
 
     /// The round trip above catches what RON lets through: an optional field skipped when empty decodes in

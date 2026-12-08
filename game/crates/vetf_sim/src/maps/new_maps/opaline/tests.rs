@@ -107,7 +107,7 @@ fn it_builds_by_its_id_and_name() {
     let l = crate::maps::by_name("OPALINE").expect("by_name builds it");
     assert_eq!(l.name, MAP_ID);
     assert_eq!(NAME, "OPALINE");
-    assert!(crate::maps::scripted_at(MAP_ID, 600, 60.0).is_some());
+    assert!(crate::maps::scripted_at(MAP_ID, &crate::raid_clock::RaidTime::new(600, 60.0)).is_some());
 }
 
 #[test]

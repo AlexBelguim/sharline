@@ -104,6 +104,6 @@ pub fn spawns() -> Vec<SpawnPoint> {
 }
 
 /// The map's scripted movers. None in this pass (the train, the lift, the dish and the serac come later).
-pub fn scripted_at(_tick: u32, _hz: f32) -> Option<(Vec<Brush>, Vec<Vec3>)> {
+pub fn scripted_at(_raid: &crate::raid_clock::RaidTime) -> Option<(Vec<Brush>, Vec<Vec3>)> {
     None
 }

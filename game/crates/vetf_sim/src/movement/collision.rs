@@ -265,6 +265,10 @@ pub struct CollisionWorld {
     /// the doors and the machinery.
     #[serde(skip)]
     props: Movers,
+    /// The raid moment the level was last posed at (`Level::pose_raid`), shared by every clone like the movers: what
+    /// the map's environment (water, steam, bullets in water) is evaluated at.
+    #[serde(skip)]
+    raid: std::sync::Arc<std::sync::RwLock<crate::raid_clock::RaidTime>>,
 }
 
 impl PartialEq for CollisionWorld {
@@ -302,6 +306,18 @@ impl CollisionWorld {
         if let Ok(mut m) = self.scripted_moved.write() {
             *m = moved;
         }
+    }
+
+    /// Stamp the raid moment the world is posed at (`Level::pose_raid` does, every tick before the simulation).
+    pub fn set_raid_time(&self, raid: crate::raid_clock::RaidTime) {
+        if let Ok(mut r) = self.raid.write() {
+            *r = raid;
+        }
+    }
+
+    /// The raid moment the world was last posed at (the raid's start at 60 Hz before any pose).
+    pub fn raid_time(&self) -> crate::raid_clock::RaidTime {
+        self.raid.read().map(|r| *r).unwrap_or_default()
     }
 
     /// Put the match's loot containers' brushes (their shut bodies) in place of the last ones.

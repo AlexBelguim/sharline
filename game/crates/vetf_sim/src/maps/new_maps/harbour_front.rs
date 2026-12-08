@@ -56,7 +56,7 @@ pub fn movers_at(tick: u32, hz: f32) -> (Vec<Brush>, Vec<Vec3>) {
     (brushes, moved)
 }
 
-/// The map's scripted movers at `tick` (`hz` ticks a second).
-pub fn scripted_at(tick: u32, hz: f32) -> Option<(Vec<Brush>, Vec<Vec3>)> {
-    Some(movers_at(tick, hz))
+/// The map's scripted movers at `raid` (ticks since the raid started, the rate: `crate::raid_clock`).
+pub fn scripted_at(raid: &crate::raid_clock::RaidTime) -> Option<(Vec<Brush>, Vec<Vec3>)> {
+    Some(movers_at(raid.tick, raid.hz))
 }

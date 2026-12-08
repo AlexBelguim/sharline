@@ -82,7 +82,8 @@ pub fn build() -> Option<Level> {
     Some(level)
 }
 
-/// The map's scripted movers at `tick` (`hz` ticks a second): the Bow (MV1, the Settle).
-pub fn scripted_at(tick: u32, hz: f32) -> Option<(Vec<Brush>, Vec<Vec3>)> {
-    Some(bow::brushes_at(tick, hz))
+/// The map's scripted movers at `raid` (ticks since the raid started, the rate: `crate::raid_clock`): the Bow (MV1,
+/// the Settle), so its settles land at the RON's times after the raid's start.
+pub fn scripted_at(raid: &crate::raid_clock::RaidTime) -> Option<(Vec<Brush>, Vec<Vec3>)> {
+    Some(bow::brushes_at(raid.tick, raid.hz))
 }

@@ -65,11 +65,19 @@ pub fn sync_variant_data(matches: Query<&vetf_net::MatchState>, mut data: ResMut
 }
 
 /// Poses the map's scripted movers (Harbour Yard's crane) for this tick before anyone moves, on the host and on
-/// every client, replays included: they are a pure function of the tick, so everyone collides with the same thing.
-fn pose_scripted_movers(level: Option<Res<CurrentLevel>>, timeline: Option<Res<LocalTimeline>>, time: Res<Time<Fixed>>) {
+/// every client, replays included: they are a pure function of the tick and the replicated raid clock
+/// ([`vetf_net::MatchClock`]: the raid's start tick and seed), so everyone collides with the same thing. It also stamps
+/// the raid moment the map's environment (water, steam) is evaluated at. No match yet: a raid from tick 0.
+fn pose_scripted_movers(
+    level: Option<Res<CurrentLevel>>,
+    timeline: Option<Res<LocalTimeline>>,
+    time: Res<Time<Fixed>>,
+    clocks: Query<&vetf_net::MatchClock>,
+) {
     let (Some(level), Some(timeline)) = (level, timeline) else { return };
     let hz = (1.0 / time.timestep().as_secs_f32().max(1e-4)).round();
-    level.pose_scripted(timeline.tick().0, hz);
+    let clock = clocks.iter().next().map(|c| c.0).unwrap_or_default();
+    level.pose_raid(clock.at(timeline.tick().0, hz));
 }
 
 /// The local player's entity gets the input marker, so lightyear sends its inputs.

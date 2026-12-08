@@ -33,13 +33,16 @@ pub fn by_name(name: &str) -> Option<Level> {
     }
 }
 
-/// A map's scripted movers at `tick` (`hz` ticks a second), if it has any (Harbour Yard's crane), with how far each
-/// moved since the tick before.
-pub fn scripted_at(name: &str, tick: u32, hz: f32) -> Option<(Vec<crate::movement::collision::Brush>, Vec<glam::Vec3>)> {
+/// A map's scripted movers at `raid` (the raid-relative tick, its rate and seed: [`crate::raid_clock`]), if it has any
+/// (Harbour Yard's crane), with how far each moved since the tick before.
+pub fn scripted_at(
+    name: &str,
+    raid: &crate::raid_clock::RaidTime,
+) -> Option<(Vec<crate::movement::collision::Brush>, Vec<glam::Vec3>)> {
     if name == harbour_yard::MAP_ID {
-        return Some(harbour_yard::crane::brushes_at(tick, hz));
+        return Some(harbour_yard::crane::brushes_at(raid.tick, raid.hz));
     }
-    new_maps::scripted_at(name, tick, hz)
+    new_maps::scripted_at(name, raid)
 }
 
 /// A map's own free-for-all spawn points, spread over the whole map, if it has a list (Harbour Yard). A map without

@@ -686,7 +686,7 @@ fn the_timetable_is_a_pure_function_of_the_tick() {
         let (b, m) = climber::brushes_at(tick, 60.0);
         assert_eq!((b.len(), m.len()), (n, n));
     }
-    assert!(super::scripted_at(0, 60.0).is_some());
+    assert!(super::scripted_at(&crate::raid_clock::RaidTime::new(0, 60.0)).is_some());
 }
 
 #[test]

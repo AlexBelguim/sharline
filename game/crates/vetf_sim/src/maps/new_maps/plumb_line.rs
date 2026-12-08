@@ -62,7 +62,8 @@ pub fn build_art() -> (Level, layout::PlumbArt) {
     layout::build()
 }
 
-/// The map's scripted movers at `tick` (`hz` ticks a second): the climber car, the boarding gates and the sledges.
-pub fn scripted_at(tick: u32, hz: f32) -> Option<(Vec<Brush>, Vec<Vec3>)> {
-    Some(climber::brushes_at(tick, hz))
+/// The map's scripted movers at `raid` (ticks since the raid started, the rate: `crate::raid_clock`): the climber car,
+/// the boarding gates and the sledges. A match that should open with the car docked poses at `raid.ahead(lead_s)`.
+pub fn scripted_at(raid: &crate::raid_clock::RaidTime) -> Option<(Vec<Brush>, Vec<Vec3>)> {
+    Some(climber::brushes_at(raid.tick, raid.hz))
 }

@@ -112,7 +112,7 @@ fn is_truck(r: PortRole) -> bool {
 fn it_builds_with_the_yard_inside_and_its_movers() {
     let l = build().expect("builds");
     assert_eq!(l.name, MAP_ID);
-    let (brushes, moved) = scripted_at(600, 60.0).expect("movers");
+    let (brushes, moved) = scripted_at(&crate::raid_clock::RaidTime::new(600, 60.0)).expect("movers");
     assert_eq!(brushes.len(), harbour_yard::crane::PIECES + port::port().brush_count());
     assert_eq!(brushes.len(), moved.len());
     // the yard's bounds gave way to the gates: a box walks from the yard through its east gate into the block
@@ -687,8 +687,8 @@ fn no_spawn_is_ever_in_a_truck_or_crane_path() {
 
 #[test]
 fn movers_are_a_pure_function_of_the_tick() {
-    let a = scripted_at(12_345, 60.0).unwrap();
-    let b = scripted_at(12_345, 60.0).unwrap();
+    let a = scripted_at(&crate::raid_clock::RaidTime::new(12_345, 60.0)).unwrap();
+    let b = scripted_at(&crate::raid_clock::RaidTime::new(12_345, 60.0)).unwrap();
     assert_eq!(a.0, b.0);
     assert_eq!(a.1, b.1);
     // and the loop comes round to the tick

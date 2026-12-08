@@ -80,6 +80,7 @@ impl Plugin for ServerPlugin {
                     respawn_players,
                     run_match,
                     deal_agents,
+                    stamp_raid_clock,
                 )
                     .chain()
                     .in_set(SimSystems::Resolve)
@@ -317,6 +318,8 @@ pub fn spawn_match(
             snapshot_hz: data.net.snapshot_hz_for(tick_hz, snapshot_hz) as u16,
             settings: crate::royale::mode_settings(data, mode),
         },
+        // The raid clock: stamped when the match goes live (`stamp_raid_clock`); replicated with the match.
+        vetf_net::MatchClock::default(),
         Replicate::to_clients(NetworkTarget::All),
         // A session that ends must not leave its mode and rules to the next one.
         DespawnOnEnter(crate::AppState::MainMenu),
@@ -3297,6 +3300,57 @@ mod system_tests {
     /// Team deathmatch and free-for-all deal every player an agent when the match goes live, keep it for the
     /// match (a late joiner gets one too), take them back in the lobby and deal afresh on a restart; the
     /// gun range deals none.
+    /// The raid clock is stamped when the match goes live and again on a restart, and holds while the match runs.
+    #[test]
+    fn the_raid_clock_is_stamped_when_the_raid_starts() {
+        let clock = |app: &mut App| {
+            let mut q = app.world_mut().query::<&vetf_net::MatchClock>();
+            q.iter(app.world()).next().copied()
+        };
+        let set_match = |app: &mut App, f: &dyn Fn(&mut MatchState)| {
+            let mut q = app.world_mut().query::<&mut MatchState>();
+            f(&mut q.single_mut(app.world_mut()).unwrap());
+        };
+        let mut app = world(MatchMode::Tdm, MatchPhase::Lobby);
+        app.init_resource::<LocalTimeline>();
+        app.add_systems(Update, stamp_raid_clock);
+        app.world_mut().resource_mut::<LocalTimeline>().apply_delta(500);
+        app.update();
+        assert_eq!(clock(&mut app), None, "nothing in the lobby");
+        app.world_mut().resource_mut::<LocalTimeline>().apply_delta(100);
+        set_match(&mut app, &|m| m.phase = MatchPhase::Live);
+        app.update();
+        let first = clock(&mut app).expect("stamped at the start").0;
+        assert_eq!(first.start_tick, 600);
+        // the match runs: the clock holds
+        app.world_mut().resource_mut::<LocalTimeline>().apply_delta(300);
+        set_match(&mut app, &|m| m.time_left_s -= 5.0);
+        app.update();
+        assert_eq!(clock(&mut app).unwrap().0, first);
+        // RESTART MATCH while live: the time jumps back up, a new raid with a new seed
+        app.world_mut().resource_mut::<LocalTimeline>().apply_delta(100);
+        set_match(&mut app, &|m| m.time_left_s += 5.0);
+        app.update();
+        let second = clock(&mut app).unwrap().0;
+        assert_eq!(second.start_tick, 1000);
+        assert_ne!(second.seed, first.seed);
+        // the end screen, then the next match
+        set_match(&mut app, &|m| m.phase = MatchPhase::Ended { winner: None, player: None });
+        app.update();
+        assert_eq!(clock(&mut app).unwrap().0, second, "kept on the end board");
+        app.world_mut().resource_mut::<LocalTimeline>().apply_delta(50);
+        set_match(&mut app, &|m| m.phase = MatchPhase::Live);
+        app.update();
+        assert_eq!(clock(&mut app).unwrap().0.start_tick, 1050);
+        // the gun range is live from its first tick
+        let mut range = world(MatchMode::Range, MatchPhase::Live);
+        range.init_resource::<LocalTimeline>();
+        range.add_systems(Update, stamp_raid_clock);
+        range.world_mut().resource_mut::<LocalTimeline>().apply_delta(42);
+        range.update();
+        assert_eq!(clock(&mut range).unwrap().0.start_tick, 42);
+    }
+
     #[test]
     fn agents_are_dealt_for_the_match() {
         let agent = |app: &App, e: Entity| app.world().get::<PlayerAgent>(e).unwrap().0.clone();
@@ -3554,6 +3608,48 @@ fn run_match(
 pub fn deal_agent(pool: &[String], seed: u64, player: u64) -> Option<&String> {
     let roll = vetf_sim::rng::SplitMix::from_parts(&[seed, player, 0x4147_454e_5453]).next_f32();
     pool.get(((roll * pool.len() as f32) as usize).min(pool.len().saturating_sub(1)))
+}
+
+/// What [`stamp_raid_clock`] remembers: the match's phase and clock on the tick before.
+#[derive(Default)]
+struct RaidStamp {
+    phase: Option<MatchPhase>,
+    clock: f32,
+}
+
+/// Whether the match starts a new raid this tick: it went live (the lobby's START, the end screen's next match, the
+/// gun range's first tick) or it was restarted while live (the clock jumped back up: the ESC menu's RESTART MATCH).
+fn raid_starts(was: Option<MatchPhase>, was_clock: f32, m: &MatchState) -> bool {
+    m.phase == MatchPhase::Live && (was != Some(MatchPhase::Live) || m.time_left_s > was_clock + 0.5)
+}
+
+/// The raid clock ([`vetf_net::MatchClock`], `vetf_sim::raid_clock`): when a raid starts the host stamps its start tick
+/// and a fresh seed on the match entity, which replicates it, so the map's movers and schedules count from the raid's
+/// start on the host and on every client, late joiners included.
+fn stamp_raid_clock(
+    timeline: Res<LocalTimeline>,
+    mut matches: Query<(Entity, &MatchState, Option<&mut vetf_net::MatchClock>)>,
+    mut last: Local<RaidStamp>,
+    mut commands: Commands,
+) {
+    let Some((e, m, clock)) = matches.iter_mut().next() else {
+        *last = RaidStamp::default();
+        return;
+    };
+    if raid_starts(last.phase, last.clock, m) {
+        let entropy = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos() as u64);
+        let stamped = vetf_net::MatchClock(vetf_sim::raid_clock::RaidClock::start(timeline.tick().0, entropy));
+        info!("the raid starts on tick {} (seed {:x})", stamped.0.start_tick, stamped.0.seed);
+        match clock {
+            Some(mut c) => *c = stamped,
+            None => {
+                commands.entity(e).insert(stamped);
+            }
+        }
+    }
+    *last = RaidStamp { phase: Some(m.phase), clock: m.time_left_s };
 }
 
 /// What [`deal_agents`] remembers: the running match's seed (the tick it went live) and its clock.

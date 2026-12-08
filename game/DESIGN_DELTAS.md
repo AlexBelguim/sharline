@@ -4068,3 +4068,38 @@ protocol change.
   with magazines; the weapon's read-back after a swap; a stocked container's roll), `royale/extenders_tests.rs` (the odds
   and the 6 : 3 : 1 pick; the checks), `val_etf` `royale/loot.rs` (the shipped spots' extenders; a waiting one goes into
   its container).
+
+## 103. The raid clock: movers and schedules count from the raid's start, with a seed (2026-12-08)
+
+- **Why** (BUILD_NOTES requests: HULLFALL 1, HOLLOW SUN 5, LANTERN REEF 6, SKYFOOT's match-start offset): every map's
+  scripted movers and schedules (`scripted_at`) counted from the level's tick 0, which runs through the lobby, so a
+  raid started from the lobby found HULLFALL's Bow already settled and HOLLOW SUN's vents off their RON times. Nothing
+  carried a per-raid seed.
+- **The API** (`vetf_sim::raid_clock`):
+  - `RaidClock { start_tick: u32, seed: u64 }`: when the raid started and its seed. `RaidClock::start(tick, entropy)`
+    draws the seed; `clock.at(tick, hz) -> RaidTime`. The default (0, 0) is the old behaviour.
+  - `RaidTime { tick, hz, seed }`: one moment of a raid, `tick` counted from its start (0 before it, so in the lobby the
+    movers wait at the raid's start). `seconds()` is "seconds into the raid", what the maps' schedules count in;
+    `prev()` the tick before (for "moved since"); `ahead(lead_s)` the same raid further on (SKYFOOT: a match that opens
+    with the car docked poses its climber at `raid.ahead(its_lead_s)`, a number for its own RON); `new(tick, hz)` and
+    `with_seed` for tests and tools.
+  - `maps::scripted_at(name, &RaidTime)` and every map's `scripted_at(&RaidTime)` take it (they took `tick, hz`);
+    `Level::pose_raid(RaidTime)` poses them and stamps the moment on the collision world
+    (`CollisionWorld::raid_time()`, `Level::raid_time()`), which the map environment hooks read (section 104).
+    `Level::pose_scripted(tick, hz)` stays for tests and tools: a raid from tick 0, seed 0.
+- **The wire**: `vetf_net::MatchClock(RaidClock)`, a component on the match entity beside `MatchState`, replicated with
+  it (late joiners get it with the match). Protocol 45.
+- **The host** (`server.rs` `stamp_raid_clock`, in the Resolve chain after `deal_agents`): stamps a new clock (the tick
+  and a seed from the tick and the wall clock) when the match goes live (the lobby's START, the next match after the end
+  screen, the gun range's first tick) or is restarted while live (its clock jumps back up, as `deal_agents` and
+  FRONTLINE read a restart). `spawn_match` puts a default clock on the match. Any mode that goes live gets one,
+  including a future extraction mode, as long as it uses `MatchPhase::Live`.
+- **Everyone** (`shared.rs` `pose_scripted_movers`, before the simulation, replays included): poses the level at
+  `MatchClock.at(tick, hz)` (the default clock without a match).
+- **Per map, still open** (the per-map sessions): LANTERN REEF's flood phase and breach schedule from the seed
+  (`breach::set_schedule(Some(Schedule::from_seed(raid.seed)))`), HOLLOW SUN's PURGE presses in its schedule, SKYFOOT's
+  docked-start lead. Their `scripted_at` already get the seed.
+- **Pinned by** `vetf_sim` `raid_clock` tests (a late start poses every map's movers as a raid from tick 0 does at the
+  same raid time, in the lobby they wait at the start; HULLFALL's first settle and HOLLOW SUN's first vent land at the
+  RON's times after a late start), `vetf_net` `the_raid_clock_survives_the_wire`, `val_etf` `server`
+  `the_raid_clock_is_stamped_when_the_raid_starts`.
