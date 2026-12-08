@@ -165,6 +165,68 @@ pub enum Paint {
     Mahogany,
     /// Hydroponics' pink grow light.
     GrowLight,
+    // SKYFOOT's own (design/maps/tether_base/MAP.md 14)
+    /// The plateau's ochre earth, its shade (worn tracks, the far plain) and the drifts' paler sand.
+    Ochre,
+    OchreShade,
+    DuneSand,
+    /// The Authority's Line blue and signal orange.
+    LineBlue,
+    SignalOrange,
+    /// The Rim's rock strata: terracotta, sand and cream.
+    StrataRed,
+    StrataSand,
+    StrataCream,
+    /// The power plant's teal (pipes and roofs).
+    PlantTeal,
+    /// Spindle's soft walls: coral, mint, butter and sky.
+    SpindleCoral,
+    SpindleMint,
+    SpindleButter,
+    SpindleSky,
+    /// Dry scrub.
+    Sage,
+    /// The skyline's mesas seen through the dust (drawn without fog, tinted toward the horizon): their strata.
+    HazeRed,
+    HazeSand,
+    HazeCream,
+    // RIMEWELL's own (design/maps/ice_station/MAP.md 14; `new_maps/rimewell`)
+    /// Open snow, fresh crests and caps, the wind-packed crust, snow in its own shade (the sastrugi's lee).
+    Snow,
+    SnowCrest,
+    SnowCrust,
+    SnowShade,
+    /// The packed road and pads, and the tracks and ruts in them.
+    SnowPacked,
+    SnowRut,
+    /// Sea ice; blue glare ice, its deeper middle and its cracks.
+    SeaIce,
+    BlueIce,
+    BlueIceDeep,
+    IceCrack,
+    /// Brine-stained snow by the drill: ochre and rust.
+    Brine,
+    BrineRust,
+    /// Slate rock (the ridge, the knoll).
+    Slate,
+    /// A crevasse's throat: blue at the lip, navy at the floor.
+    Throat,
+    ThroatDeep,
+    /// The station's buildings: each colour and the darker one of its ribs and seams.
+    ModuleRed,
+    ModuleSeam,
+    DerrickYellow,
+    DerrickRib,
+    PowerBlue,
+    PowerRib,
+    BarnGreen,
+    BarnRib,
+    Radome,
+    RadomeBand,
+    PlaneSilver,
+    PlaneOrange,
+    /// Soot by the stacks and exhausts.
+    Soot,
 }
 
 /// The container colours (sRGB): red, blue, teal, orange, cream, green, yellow, grey-blue.
@@ -266,6 +328,52 @@ impl Paint {
             Ice => [206, 232, 246],
             Mahogany => [138, 78, 60],
             GrowLight => [240, 120, 226],
+            Ochre => [201, 154, 91],
+            OchreShade => [169, 120, 90],
+            DuneSand => [222, 186, 128],
+            LineBlue => [47, 111, 181],
+            SignalOrange => [240, 138, 36],
+            StrataRed => [184, 100, 62],
+            StrataSand => [217, 178, 122],
+            StrataCream => [234, 220, 192],
+            PlantTeal => [47, 163, 154],
+            SpindleCoral => [229, 140, 115],
+            SpindleMint => [140, 207, 180],
+            SpindleButter => [240, 210, 122],
+            SpindleSky => [141, 184, 224],
+            Sage => [163, 176, 122],
+            HazeRed => [204, 160, 136],
+            HazeSand => [218, 192, 160],
+            HazeCream => [230, 220, 204],
+            // RIMEWELL: cold snow (picture feedback 2026-12-08: the warm cream read as sand)
+            Snow => [226, 236, 248],
+            SnowCrest => [244, 248, 255],
+            SnowCrust => [196, 211, 232],
+            SnowShade => [200, 220, 242],
+            SnowPacked => [176, 189, 210],
+            SnowRut => [136, 151, 178],
+            SeaIce => [210, 226, 244],
+            BlueIce => [143, 211, 236],
+            BlueIceDeep => [98, 172, 222],
+            IceCrack => [62, 112, 170],
+            Brine => [201, 138, 75],
+            BrineRust => [168, 90, 50],
+            Slate => [96, 106, 128],
+            Throat => [95, 168, 224],
+            ThroatDeep => [36, 68, 110],
+            ModuleRed => [232, 85, 58],
+            ModuleSeam => [192, 64, 46],
+            DerrickYellow => [242, 179, 58],
+            DerrickRib => [212, 148, 38],
+            PowerBlue => [95, 143, 207],
+            PowerRib => [70, 114, 176],
+            BarnGreen => [62, 143, 122],
+            BarnRib => [44, 110, 94],
+            Radome => [251, 246, 234],
+            RadomeBand => [232, 106, 80],
+            PlaneSilver => [207, 214, 223],
+            PlaneOrange => [240, 138, 36],
+            Soot => [91, 96, 112],
         }
     }
 
