@@ -246,6 +246,7 @@ fn stands_at(p: Vec3, tol: f32) -> Result<f32, String> {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_hollow_sun --features slow-tests")]
 fn every_raid_point_stands_on_walkable_ground() {
     let _posed = posing();
     let l = level();
@@ -291,6 +292,7 @@ fn every_zipline_rides_and_lands() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_hollow_sun --features slow-tests")]
 fn the_riser_climbs_from_the_turbine_hall_to_the_portal_yard() {
     let mut pts = vec![(560.0, 679.0), (596.0, 679.0), (603.0, 679.0), (604.0, 669.0)];
     pts.extend(stair_points([607.0, 668.0, 612.0, 686.0], 1.0, 40.0, true, true, false));
@@ -300,6 +302,7 @@ fn the_riser_climbs_from_the_turbine_hall_to_the_portal_yard() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_hollow_sun --features slow-tests")]
 fn the_portal_runs_from_the_yard_into_the_core_hall() {
     let st = follow(
         "portal",
@@ -311,6 +314,7 @@ fn the_portal_runs_from_the_yard_into_the_core_hall() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_hollow_sun --features slow-tests")]
 fn the_crest_tunnel_reaches_the_control_gallery_and_its_stair_the_floor() {
     let st = follow(
         "crest tunnel",
@@ -334,6 +338,7 @@ fn the_crest_tunnel_reaches_the_control_gallery_and_its_stair_the_floor() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_hollow_sun --features slow-tests")]
 fn the_intake_shaft_and_tunnel_open_in_the_dry_window() {
     let mut pts = vec![(640.0, 721.0), (635.5, 719.5), (635.5, 717.0)];
     pts.extend(stair_points([634.0, 706.0, 639.0, 718.0], 30.0, 60.0, true, true, true));
@@ -344,6 +349,7 @@ fn the_intake_shaft_and_tunnel_open_in_the_dry_window() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_hollow_sun --features slow-tests")]
 fn the_crest_stair_climbs_to_signal_edge() {
     let mut pts = vec![(645.0, 723.25)];
     pts.extend(stair_points([646.5, 722.0, 657.5, 727.0], 60.0, 92.0, false, true, false));
@@ -353,6 +359,7 @@ fn the_crest_stair_climbs_to_signal_edge() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_hollow_sun --features slow-tests")]
 fn the_galleries_run_between_their_stairs() {
     let pts = [
         (524.0, 679.5),
@@ -368,6 +375,7 @@ fn the_galleries_run_between_their_stairs() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_hollow_sun --features slow-tests")]
 fn the_dam_crest_runs_end_to_end() {
     let st = follow(
         "crest",
@@ -379,6 +387,7 @@ fn the_dam_crest_runs_end_to_end() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_hollow_sun --features slow-tests")]
 fn the_mesa_road_and_the_abutment_stair_join_the_west_mesa_to_swallow_row() {
     let st = follow(
         "mesa road",
@@ -414,6 +423,7 @@ const CONTAINERS: [(&str, [f32; 3]); 17] = [
 /// its z), and has room for the largest thing it can hold: the container's box, turned to its yaw, clear of every
 /// brush (the movers posed as at 200 s, when the Cask Vault is shut: the vault's trolleys still count).
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_hollow_sun --features slow-tests")]
 fn every_loot_spot_sits_on_walkable_ground_and_none_is_inside_a_brush() {
     let doc =
         crate::build_mode::Placements::from_ron(include_str!("../../../../../assets/maps/hollow_sun/loot.ron"))
@@ -470,6 +480,7 @@ fn every_loot_spot_sits_on_walkable_ground_and_none_is_inside_a_brush() {
 /// Anvil Steps, the Talus Run, the Ranch Trail, the Quarry Ramp, the Mesa Road, the slots) is walked by the real
 /// controller from end to end, down and back up.
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_hollow_sun --features slow-tests")]
 fn every_cut_connector_walks_both_ways() {
     let names = [
         "chimney",
@@ -594,6 +605,7 @@ fn no_main_route_runs_open_longer_than_its_limit() {
 /// every extract (MAP.md 7: the Uplink's pad, the Cliff Lift's foot and its head, the Overland Terminal's platform,
 /// the Drain Adit), with the doors as between vents.
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_hollow_sun --features slow-tests")]
 fn every_extract_is_reached_on_foot_from_every_spawn() {
     use crate::ai::nav::{NavSpec, WalkGrid};
     let _posed = posing();

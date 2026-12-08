@@ -19,3 +19,15 @@ glam.workspace = true
 
 [dev-dependencies]
 ron.workspace = true
+
+[features]
+# Every map crate's slow tests: `cargo test --workspace --features vetf_maps/slow-tests`.
+slow-tests = [
+  "vetf_map_harbour_front/slow-tests",
+  "vetf_map_hollow_sun/slow-tests",
+  "vetf_map_hullfall/slow-tests",
+  "vetf_map_lantern_reef/slow-tests",
+  "vetf_map_opaline/slow-tests",
+  "vetf_map_plumb_line/slow-tests",
+  "vetf_map_rimewell/slow-tests",
+]

@@ -15,3 +15,8 @@ ron.workspace = true
 [dev-dependencies]
 # The plan picture test (`tests.rs`) writes PNG (the version Bevy already uses).
 png = "0.18"
+
+[features]
+# The slow map tests (walks over the whole map, every extract from every spawn; a minute or more each) run only
+# with this: `cargo test -p vetf_map_rimewell --features slow-tests` (all maps: `--features vetf_maps/slow-tests`).
+slow-tests = []

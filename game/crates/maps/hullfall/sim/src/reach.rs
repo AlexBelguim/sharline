@@ -121,6 +121,7 @@ fn reached(map: &HashMap<(i32, i32), Vec<f32>>, p: Vec3, r: f32) -> bool {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_hullfall --features slow-tests")]
 fn every_extract_can_be_reached_from_every_spawn() {
     let l = build().expect("hullfall builds");
     let spawns: Vec<Vec3> = raid::spawns().iter().map(|s| design(s.pos)).collect();

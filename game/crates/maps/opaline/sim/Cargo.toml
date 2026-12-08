@@ -11,3 +11,8 @@ vetf_sim.workspace = true
 glam.workspace = true
 serde.workspace = true
 ron.workspace = true
+
+[features]
+# The slow map tests (walks over the whole map, every extract from every spawn; a minute or more each) run only
+# with this: `cargo test -p vetf_map_opaline --features slow-tests` (all maps: `--features vetf_maps/slow-tests`).
+slow-tests = []

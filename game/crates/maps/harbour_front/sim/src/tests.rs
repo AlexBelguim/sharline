@@ -752,6 +752,7 @@ fn a_moving_box_shoves_a_pinned_player_aside() {
 
 /// On the real map: a player standing in the east-bound lane as trucks come by is never inside a truck.
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_harbour_front --features slow-tests")]
 fn players_in_a_truck_lane_are_pushed_never_trapped() {
     let l = build().unwrap();
     let data = GameData::embedded();

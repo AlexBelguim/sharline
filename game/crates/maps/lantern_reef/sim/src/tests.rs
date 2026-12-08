@@ -469,6 +469,7 @@ fn walk_to(l: &Level, a: Vec3, b: Vec3, tol: f32) -> Result<Vec3, String> {
 /// link walked with the real controller. Falls are one way. The Glass Lift (X1) and the Mule (X2) count as
 /// reached at their doors (the car and the boat are movers).
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_lantern_reef --features slow-tests")]
 fn every_extract_can_be_reached_from_every_spawn() {
     let l = level();
     let p = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);

@@ -1031,6 +1031,7 @@ fn walk_edge(nav: &super::data::Nav, e: &super::data::NavEdge, back: bool) -> Op
 /// edge of the nav graph is walked both ways (stairs down as well as up), then every spawn must reach every extract
 /// on the edges that walked.
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow: cargo test -p vetf_map_plumb_line --features slow-tests")]
 fn every_extract_is_reached_from_every_spawn() {
     let nav = &d().fill.nav;
     let mut fails = vec![];
