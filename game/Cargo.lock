@@ -10148,6 +10148,15 @@ dependencies = [
  "serde_json",
  "tokio",
  "vetf_account",
+ "vetf_art",
+ "vetf_map_harbour_front_art",
+ "vetf_map_hollow_sun_art",
+ "vetf_map_hullfall_art",
+ "vetf_map_lantern_reef_art",
+ "vetf_map_opaline_art",
+ "vetf_map_plumb_line_art",
+ "vetf_map_rimewell_art",
+ "vetf_maps",
  "vetf_net",
  "vetf_sim",
  "wgpu 29.0.4",
@@ -10239,6 +10248,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "vetf_art"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "lightyear",
+ "naga 29.0.4",
+ "naga_oil",
+ "ron",
+ "serde",
+ "serde_json",
+ "vetf_sim",
+]
+
+[[package]]
 name = "vetf_launcher"
 version = "1.2.0"
 dependencies = [
@@ -10254,6 +10277,191 @@ dependencies = [
  "vetf_account",
  "windows",
  "zip",
+]
+
+[[package]]
+name = "vetf_map_harbour_front"
+version = "0.1.0"
+dependencies = [
+ "glam 0.32.1",
+ "ron",
+ "serde",
+ "vetf_sim",
+]
+
+[[package]]
+name = "vetf_map_harbour_front_art"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "lightyear",
+ "ron",
+ "serde",
+ "serde_json",
+ "vetf_art",
+ "vetf_map_harbour_front",
+ "vetf_sim",
+]
+
+[[package]]
+name = "vetf_map_hollow_sun"
+version = "0.1.0"
+dependencies = [
+ "glam 0.32.1",
+ "ron",
+ "serde",
+ "vetf_sim",
+]
+
+[[package]]
+name = "vetf_map_hollow_sun_art"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "lightyear",
+ "ron",
+ "serde",
+ "serde_json",
+ "vetf_art",
+ "vetf_map_hollow_sun",
+ "vetf_sim",
+]
+
+[[package]]
+name = "vetf_map_hullfall"
+version = "0.1.0"
+dependencies = [
+ "glam 0.32.1",
+ "ron",
+ "serde",
+ "vetf_sim",
+]
+
+[[package]]
+name = "vetf_map_hullfall_art"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "lightyear",
+ "ron",
+ "serde",
+ "serde_json",
+ "vetf_art",
+ "vetf_map_hullfall",
+ "vetf_sim",
+]
+
+[[package]]
+name = "vetf_map_lantern_reef"
+version = "0.1.0"
+dependencies = [
+ "glam 0.32.1",
+ "ron",
+ "serde",
+ "vetf_sim",
+]
+
+[[package]]
+name = "vetf_map_lantern_reef_art"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "lightyear",
+ "ron",
+ "serde",
+ "serde_json",
+ "vetf_art",
+ "vetf_map_lantern_reef",
+ "vetf_sim",
+]
+
+[[package]]
+name = "vetf_map_opaline"
+version = "0.1.0"
+dependencies = [
+ "glam 0.32.1",
+ "ron",
+ "serde",
+ "vetf_sim",
+]
+
+[[package]]
+name = "vetf_map_opaline_art"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "lightyear",
+ "ron",
+ "serde",
+ "serde_json",
+ "vetf_art",
+ "vetf_map_opaline",
+ "vetf_sim",
+]
+
+[[package]]
+name = "vetf_map_plumb_line"
+version = "0.1.0"
+dependencies = [
+ "glam 0.32.1",
+ "ron",
+ "serde",
+ "vetf_sim",
+]
+
+[[package]]
+name = "vetf_map_plumb_line_art"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "lightyear",
+ "ron",
+ "serde",
+ "serde_json",
+ "vetf_art",
+ "vetf_map_plumb_line",
+ "vetf_sim",
+]
+
+[[package]]
+name = "vetf_map_rimewell"
+version = "0.1.0"
+dependencies = [
+ "glam 0.32.1",
+ "png",
+ "ron",
+ "serde",
+ "vetf_sim",
+]
+
+[[package]]
+name = "vetf_map_rimewell_art"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "lightyear",
+ "ron",
+ "serde",
+ "serde_json",
+ "vetf_art",
+ "vetf_map_rimewell",
+ "vetf_sim",
+]
+
+[[package]]
+name = "vetf_maps"
+version = "0.1.0"
+dependencies = [
+ "glam 0.32.1",
+ "ron",
+ "vetf_map_harbour_front",
+ "vetf_map_hollow_sun",
+ "vetf_map_hullfall",
+ "vetf_map_lantern_reef",
+ "vetf_map_opaline",
+ "vetf_map_plumb_line",
+ "vetf_map_rimewell",
+ "vetf_sim",
 ]
 
 [[package]]

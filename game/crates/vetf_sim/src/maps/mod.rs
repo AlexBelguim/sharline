@@ -8,8 +8,9 @@
 pub mod extraction;
 pub mod fjord_range;
 pub mod harbour_yard;
-pub mod new_maps;
+pub mod truck_route;
 pub mod range;
+pub mod registry;
 pub mod showhome;
 pub mod showhome_v3;
 pub mod wervik;
@@ -22,19 +23,20 @@ use crate::level::Level;
 use crate::movement::collision::{Brush, BrushKind, CollisionWorld, Look};
 use glam::Vec3;
 
-/// Builds a level by name: "showhome", "range" (The Yard), "fjord_range" or "harbour_yard", any case.
+/// Builds a level by name, any case: "showhome", "range" (The Yard), "fjord_range", "harbour_yard", or a map a crate
+/// registered ([`registry`]: the new maps, `vetf_maps::register`).
 pub fn by_name(name: &str) -> Option<Level> {
     match name.trim().to_ascii_lowercase().as_str() {
         "showhome" => Some(showhome()),
         "range" => Some(range()),
         "fjord_range" => Some(fjord_range()),
         harbour_yard::MAP_ID => Some(harbour_yard::harbour_yard()),
-        other => new_maps::by_name(other),
+        other => registry::get(other).and_then(|m| (m.build)()),
     }
 }
 
 /// A map's scripted movers at `raid` (the raid-relative tick, its rate and seed: [`crate::raid_clock`]), if it has any
-/// (Harbour Yard's crane), with how far each moved since the tick before.
+/// (Harbour Yard's crane, a registered map's), with how far each moved since the tick before.
 pub fn scripted_at(
     name: &str,
     raid: &crate::raid_clock::RaidTime,
@@ -42,13 +44,14 @@ pub fn scripted_at(
     if name == harbour_yard::MAP_ID {
         return Some(harbour_yard::crane::brushes_at(raid.tick, raid.hz));
     }
-    new_maps::scripted_at(name, raid)
+    registry::get(name).and_then(|m| (m.scripted_at)(raid))
 }
 
 /// A map's environment hooks (its water, currents, steam, seal and bullets in water: [`crate::map_env`]), installed on
-/// the level's collision world by `Level::pose_raid` every tick. Maps without any: neutral (all `None`).
+/// the level's collision world by `Level::pose_raid` every tick. Maps without any (and unregistered ones): neutral (all
+/// `None`).
 pub fn env_hooks(name: &str) -> crate::map_env::EnvHooks {
-    new_maps::env_hooks(name)
+    registry::get(name).map_or_else(crate::map_env::EnvHooks::default, |m| (m.env_hooks)())
 }
 
 /// A map's own free-for-all spawn points, spread over the whole map, if it has a list (Harbour Yard). A map without
@@ -70,13 +73,13 @@ pub fn is_gun_range(name: &str) -> bool {
 const EPS: f32 = 1e-4;
 
 /// A design-frame point in Bevy coordinates.
-pub(crate) fn design(x: f32, y: f32, z: f32) -> Vec3 {
+pub fn design(x: f32, y: f32, z: f32) -> Vec3 {
     Vec3::new(x, z, -y)
 }
 
 /// Design yaw (degrees, 0 = facing east, counter-clockwise seen from above) to the sim's yaw (radians,
 /// 0 = facing north / -Z, increasing to the left). Both turn the same way, so it is a 90 degree shift.
-pub(crate) fn design_yaw(deg: f32) -> f32 {
+pub fn design_yaw(deg: f32) -> f32 {
     (deg - 90.0).to_radians()
 }
 
@@ -166,7 +169,7 @@ impl Dir {
 
 /// The centre line a wall or opening sits on.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) enum Line {
+pub enum Line {
     /// Constant `x = c`; the wall runs north-south and `a` measures y (layout `wall='x'`).
     X(f32),
     /// Constant `y = c`; the wall runs east-west and `a` measures x (layout `wall='y'`).
@@ -174,7 +177,7 @@ pub(crate) enum Line {
 }
 
 impl Line {
-    fn same(self, o: Line) -> bool {
+    pub fn same(self, o: Line) -> bool {
         match (self, o) {
             (Line::X(a), Line::X(b)) | (Line::Y(a), Line::Y(b)) => (a - b).abs() < 1e-3,
             _ => false,
@@ -182,7 +185,7 @@ impl Line {
     }
 
     /// Footprint of the wall piece from `a0` to `a1` along this line, `t` thick (centred on the line).
-    fn rect(self, a0: f32, a1: f32, t: f32) -> Rect {
+    pub fn rect(self, a0: f32, a1: f32, t: f32) -> Rect {
         match self {
             Line::X(c) => Rect::new(c - t / 2.0, a0, c + t / 2.0, a1),
             Line::Y(c) => Rect::new(a0, c - t / 2.0, a1, c + t / 2.0),
@@ -192,7 +195,7 @@ impl Line {
 
 /// A straight wall of thickness `t` centred on `line`, from `a0` to `a1` along it, heights `z0..z1`.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct WallDef {
+pub struct WallDef {
     pub line: Line,
     pub a0: f32,
     pub a1: f32,
@@ -229,7 +232,7 @@ impl WallDef {
 }
 
 /// The four walls around a building footprint (centred on its edges), all `z0..z1`.
-pub(crate) fn box_walls(r: Rect, z0: f32, z1: f32, t: f32, look: Look) -> [WallDef; 4] {
+pub fn box_walls(r: Rect, z0: f32, z1: f32, t: f32, look: Look) -> [WallDef; 4] {
     [
         WallDef::seg(r.x0, r.y0, r.x1, r.y0, z0, z1, t).look(look),
         WallDef::seg(r.x0, r.y1, r.x1, r.y1, z0, z1, t).look(look),
@@ -240,7 +243,7 @@ pub(crate) fn box_walls(r: Rect, z0: f32, z1: f32, t: f32, look: Look) -> [WallD
 
 /// A door / window / shutter: removes `a0..a1` x `z0..z1` (sill to head) from any wall on the same line.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct Opening {
+pub struct Opening {
     pub line: Line,
     pub a0: f32,
     pub a1: f32,
@@ -271,8 +274,8 @@ impl Opening {
 
 /// Collects brushes in design coordinates.
 #[derive(Debug, Default)]
-pub(crate) struct Builder {
-    world: CollisionWorld,
+pub struct Builder {
+    pub world: CollisionWorld,
 }
 
 impl Builder {
@@ -390,7 +393,7 @@ impl Builder {
 /// The ground as flush slab pieces. Each patch (spawn-zone tint, room floor) cuts its footprint out of what is
 /// already there, so the walkable surface stays one flat plane with no lips and no overlapping faces.
 #[derive(Debug, Clone)]
-pub(crate) struct FloorPlan {
+pub struct FloorPlan {
     pieces: Vec<(Rect, Look)>,
 }
 
@@ -415,8 +418,9 @@ impl FloorPlan {
     }
 }
 
-#[cfg(test)]
-pub(crate) mod test_util {
+/// Helpers for the maps' tests (here and in the map crates): spawns, traces, the real controller.
+#[doc(hidden)]
+pub mod test_util {
     use crate::data::GameData;
     use crate::input::{Buttons, InputFrame};
     use crate::level::Level;

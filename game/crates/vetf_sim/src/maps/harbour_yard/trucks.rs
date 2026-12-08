@@ -14,8 +14,8 @@
 
 use super::crane::{self, LANE_Y, LOOKS, STOPS, TruckJob};
 use super::{BOX_H, BOX_W, L, TWENTY};
-use crate::maps::new_maps::harbour_front::data::{StopKind, TruckPace};
-use crate::maps::new_maps::harbour_front::port::{Shape, Trip, TruckPose, drive_route, truck};
+use crate::maps::truck_route::{StopKind, TruckPace};
+use crate::maps::truck_route::{Shape, Trip, TruckPose, drive_route, truck};
 use crate::movement::collision::Brush;
 use glam::{Vec2, Vec3};
 use serde::Deserialize;

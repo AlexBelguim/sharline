@@ -9,7 +9,7 @@ until the coordinator renames them.
 
 ## Files
 
-- Simulation: `game/crates/vetf_sim/src/maps/new_maps/plumb_line.rs` and `plumb_line/`:
+- Simulation: `game/crates/maps/plumb_line/sim/` (`src/lib.rs` and its modules):
   - `layout`: the playable space;
   - `climber`: the signature system;
   - `features`: drop zones, extracts, the boss, machines and switches, as data;
@@ -21,7 +21,7 @@ until the coordinator renames them.
     It also has an `art` section for the sky and the Line.
   - `game/assets/maps/plumb_line/loot.ron` holds 140 container and loose-loot spots and 13 groups, in the
     LOOT_SPAWNS.md format.
-- Art: `game/crates/val_etf/src/new_maps/plumb_line/`:
+- Art: `game/crates/maps/plumb_line/art/src/`:
   - `mod.rs`: the plugin, chunks, materials, movers and tests;
   - `kit.rs`: each brush role modelled in its box;
   - `line.rs`: the Line, the car, gates and sledges, and their animation;

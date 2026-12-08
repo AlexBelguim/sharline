@@ -1,0 +1,17 @@
+[package]
+name = "vetf_map_rimewell_art"
+description = "RIMEWELL's art: the Bevy plugin that draws the map from its simulation crate's layout."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+vetf_sim.workspace = true
+vetf_map_rimewell.workspace = true
+vetf_art.workspace = true
+bevy = { workspace = true, features = ["default", "jpeg", "system_clipboard"] }
+lightyear.workspace = true
+serde.workspace = true
+ron.workspace = true
+serde_json.workspace = true

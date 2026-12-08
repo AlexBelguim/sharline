@@ -5,11 +5,11 @@ The build of LANTERN REEF (MAP_ID `lantern_reef`; old name TIDEGLASS) from MAP.m
 
 ## Files
 
-- Simulation: `game/crates/vetf_sim/src/maps/new_maps/lantern_reef.rs` and `lantern_reef/` (`layout`, `geom`, `data`,
+- Simulation: `game/crates/maps/lantern_reef/sim/` (`src/lib.rs` and its modules) (`layout`, `geom`, `data`,
   `city`, `seabed`, `movers`, `breach`, `water`, `raid`, `tests`).
 - Data: `game/assets/data/new_maps/lantern_reef.ron` (every gameplay number); `game/assets/maps/lantern_reef/loot.ron`
   (the container and loose-loot spots, LOOT_SPAWNS.md format).
-- Art: `game/crates/val_etf/src/new_maps/lantern_reef/` (`mod.rs`, `kit.rs`).
+- Art: `game/crates/maps/lantern_reef/art/src/` (`lib.rs`, `kit.rs`).
 - Pictures: `art/mocks/maps/lantern_reef/`.
 
 ## Step 1: layout and collision
@@ -64,7 +64,7 @@ water) are already in `lantern_reef.ron`.
 
 ## Step 2: art (ink-and-cel)
 
-`val_etf/src/new_maps/lantern_reef/`: `draws_own_art(name)` is `name == MAP_ID`, so the collision boxes are not drawn.
+`game/crates/maps/lantern_reef/art/src/`: `draws_own_art(name)` is `name == MAP_ID`, so the collision boxes are not drawn.
 
 - **The kit is the collision**: the sim's `Kit` records every static brush as a `Piece` (role, district, prism) and
   `kit::prism` draws exactly that prism (top, sides, the bottom unless it sits on the sand; a wedge's thin edge gets no

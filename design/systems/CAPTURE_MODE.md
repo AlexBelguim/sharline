@@ -6,7 +6,9 @@ shader, `lighting.ron`, `interiors.ron`, shadows, fog, water, the map's moving p
 your art and send pictures to the user before they playtest. The three.js previews of `design/maps/BUILD_BRIEF.md`
 miss all of that.
 
-Code: `game/crates/val_etf/src/capture.rs` and `capture/`, `game/crates/val_etf/src/dev_reload.rs` and `dev_reload/`.
+Code: `game/crates/val_etf/src/capture.rs` and `capture/`, `game/crates/val_etf/src/dev_reload.rs` and `dev_reload/`;
+the map states' registry is `game/crates/vetf_art/src/capture/states.rs` (re-exported as `val_etf`'s `capture::states`,
+so a map's art crate registers its states without the game).
 Data: `game/assets/data/capture/settings.ron` (how pictures are taken) and `game/assets/data/capture/<map>.ron` (a
 map's standard shots).
 
@@ -234,7 +236,7 @@ warehouse inside, a bird view and a `top` ortho view. Then "all standard shots o
 The tick is handled for every map: capture holds the simulation clock (lightyear's `LocalTimeline`) at the job's
 tick, so moving parts that follow the tick (`vetf_sim::maps::scripted_at`) are where that tick has them. Parts that
 follow the frame clock (`Time`) and anything else (weather, power, a vent's phase, a list angle) need a registration
-in your map's module (`val_etf/src/new_maps/<map>/`), one call in your plugin's `build`:
+in your map's art crate (`game/crates/maps/<map>/art/`), one call in your plugin's `build`:
 
 ```rust
 use crate::capture::states::{CaptureStatesAppExt, MapState, MapStates, StateKey};

@@ -1,12 +1,13 @@
-//! The six new maps' art. Each map is one folder that one build agent owns; this file only adds their plugins.
+//! The new maps' art. Each map is its own crate (`game/crates/maps/<map>/art`, `vetf_map_<map>_art`) that one
+//! build agent owns; this file only adds their plugins.
 
-pub mod harbour_front;
-pub mod hollow_sun;
-pub mod plumb_line;
-pub mod hullfall;
-pub mod rimewell;
-pub mod opaline;
-pub mod lantern_reef;
+pub use vetf_map_harbour_front_art as harbour_front;
+pub use vetf_map_hollow_sun_art as hollow_sun;
+pub use vetf_map_plumb_line_art as plumb_line;
+pub use vetf_map_hullfall_art as hullfall;
+pub use vetf_map_rimewell_art as rimewell;
+pub use vetf_map_opaline_art as opaline;
+pub use vetf_map_lantern_reef_art as lantern_reef;
 
 use bevy::prelude::*;
 

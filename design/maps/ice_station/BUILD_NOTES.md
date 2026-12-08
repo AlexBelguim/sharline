@@ -1,7 +1,7 @@
 # RIMEWELL: build notes
 
 The build agent's running notes and final report (design/maps/BUILD_BRIEF.md). MAP_ID `rimewell`, display name
-`RIMEWELL` (one const each in `vetf_sim::maps::new_maps::rimewell`). DIRECTION_LOG 52 applies: rime glass grows the
+`RIMEWELL` (one const each in `vetf_map_rimewell`). DIRECTION_LOG 52 applies: rime glass grows the
 halo cores, station power wakes turrets that shoot everyone; no chill, no slower open-sky extracts in a storm, no
 visible drop-pod trails.
 
@@ -9,7 +9,7 @@ visible drop-pod trails.
 
 | File | What |
 |---|---|
-| `game/crates/vetf_sim/src/maps/new_maps/rimewell.rs` | `build()`, `build_art()`, spawns, ziplines, bounds |
+| `game/crates/maps/rimewell/sim/src/lib.rs` | `build()`, `build_art()`, spawns, ziplines, bounds |
 | `.../rimewell/ground.rs` | the height field: shelf, 12 m ice cliff, sea ice, ridge and saddle, knoll and its road, crevasses, pads; surfaces |
 | `.../rimewell/layout.rs` | every building and cover piece as brushes tagged with a `Role` for the art |
 | `.../rimewell/weather.rs` | the whiteout: a pure schedule from the raid seed |
@@ -19,7 +19,7 @@ visible drop-pod trails.
 | `.../rimewell/tests.rs` | 36 tests plus the ignored blockout exporter (`export_rimewell_blockout`) |
 | `game/assets/data/new_maps/rimewell.ron` | every number: whiteout, power, turret, thin ice, insertion, extracts, KELVIN, machines, turret spots; `art` (the cel tints, the hall lamps); `fill` (about 1,770 builder pieces) |
 | `game/assets/maps/rimewell/loot.ron` | container and loose-loot spots (LOOT_SPAWNS.md format) |
-| `game/crates/val_etf/src/new_maps/rimewell/` | the art (step 2): `ground.rs`, `kit.rs`, `far.rs`, `dressing.rs`, `mod.rs` (plugin, capture states) |
+| `game/crates/maps/rimewell/art/src/` | the art (step 2): `ground.rs`, `kit.rs`, `far.rs`, `dressing.rs`, `lib.rs` (plugin, capture states) |
 | `game/assets/data/capture/rimewell.ron` | capture mode's standard shots |
 | `art/mocks/maps/rimewell/` | blockout.png, bird.png, views.png (offline previews); `capture/` (in-game pictures and `contact_sheet.png`) |
 | `game/assets/data/lighting.ron` | the `rimewell` entry only (the one edit outside the map's own files) |
@@ -58,7 +58,7 @@ Blockout picture: `art/mocks/maps/rimewell/blockout.png` (from the ignored test 
 
 ## Step 2: art (done, tests green)
 
-`game/crates/val_etf/src/new_maps/rimewell/`, Harbour Yard's kit and cel material (copied where private):
+`game/crates/maps/rimewell/art/src/`, Harbour Yard's kit and cel material (copied where private):
 - `ground.rs`: the ground drawn from the collision's own samples in 64 m chunks. Each chunk is a quadtree that merges
   blocks lying within 4 cm of their samples and of one surface, down to the collision's 2 m cells. A block's edges
   carry its finer neighbours' vertices (it is drawn as a fan), so no T-junction cracks. Surfaces: snow, packed road and

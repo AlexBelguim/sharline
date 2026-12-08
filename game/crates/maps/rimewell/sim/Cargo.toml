@@ -1,0 +1,22 @@
+[package]
+name = "vetf_map_rimewell"
+description = "RIMEWELL's simulation: the level, its movers, environment and raid (registered with vetf_sim's map registry)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+vetf_sim.workspace = true
+glam.workspace = true
+serde.workspace = true
+ron.workspace = true
+
+[dev-dependencies]
+# The plan picture test (`tests.rs`) writes PNG (the version Bevy already uses).
+png = "0.18"
+
+[features]
+# The slow map tests (walks over the whole map, every extract from every spawn; a minute or more each) run only
+# with this: `cargo test -p vetf_map_rimewell --features slow-tests` (all maps: `--features vetf_maps/slow-tests`).
+slow-tests = []

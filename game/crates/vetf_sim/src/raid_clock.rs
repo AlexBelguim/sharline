@@ -120,52 +120,6 @@ mod tests {
         assert_eq!(RaidClock::default().at(1234, 60.0), RaidTime::new(1234, 60.0));
     }
 
-    /// A raid that starts late (the lobby ran first) poses every map's movers as one that started on the level's tick
-    /// 0 does at the same raid time: the schedules (HULLFALL's settles, HOLLOW SUN's vents, the lifts and trams) land at
-    /// their RON's times after the raid's start, not after the level's.
-    #[test]
-    fn a_late_start_moves_every_schedule_with_it() {
-        let hz = 60.0;
-        let start = 7_777;
-        let clock = RaidClock::started(start, 42);
-        let mut ids: Vec<&str> = crate::maps::new_maps::IDS.to_vec();
-        ids.push(crate::maps::harbour_yard::MAP_ID);
-        for id in ids {
-            for secs in [0.0, 1.0 / hz, 5.0, 61.5, 245.0, 400.0] {
-                let k = (secs * hz) as u32;
-                let late = crate::maps::scripted_at(id, &clock.at(start + k, hz));
-                let fresh = crate::maps::scripted_at(id, &RaidTime::new(k, hz).with_seed(42));
-                assert_eq!(late, fresh, "{id} at {secs} s into the raid");
-            }
-            // before the raid starts (the lobby) the movers wait at the raid's start
-            assert_eq!(
-                crate::maps::scripted_at(id, &clock.at(start / 2, hz)),
-                crate::maps::scripted_at(id, &RaidTime::new(0, hz).with_seed(42)),
-                "{id} in the lobby"
-            );
-        }
-        // HULLFALL's first settle lands at the RON's time after the raid's start, not after the level's tick 0
-        use crate::maps::new_maps::hullfall::{bow, data::HullfallData};
-        let s = &HullfallData::get().settle;
-        let done = s.times_s[0] + s.move_s + 1.0;
-        let at = |t: RaidTime| bow::settle_at(bow::raid_time(t.tick, t.hz)).stage;
-        assert_eq!(at(clock.at(start + (done * hz) as u32, hz)), 1, "settled once {done} s into the raid");
-        assert_eq!(at(clock.at(start + ((s.times_s[0] - 1.0) * hz) as u32, hz)), 0, "not before its time");
-        // a raid that starts as late as the first settle's end: its Bow is upright at its start, not settled
-        let late = RaidClock::started((done * hz) as u32, 0);
-        assert_eq!(at(late.at(late.start_tick, hz)), 0);
-        assert_eq!(at(RaidTime::new(late.start_tick, hz)), 1, "the level's clock would have it settled");
-        let fresh = crate::maps::scripted_at("hullfall", &late.at(late.start_tick, hz));
-        let unshifted = crate::maps::scripted_at("hullfall", &RaidTime::new(late.start_tick, hz));
-        assert_ne!(fresh, unshifted, "the start tick matters");
-        // HOLLOW SUN's first vent: the gallery doors shut `first_at_s` into the raid
-        use crate::maps::new_maps::hollow_sun::{data::HollowSunData, vent};
-        let first = HollowSunData::get().vent.first_at_s;
-        let doors = |t: RaidTime| vent::VentState::at(&vent::Schedule::default(), t.seconds()).gallery_doors();
-        assert_eq!(doors(clock.at(start + ((first + 30.0) * hz) as u32, hz)), 1.0);
-        assert_eq!(doors(clock.at(start + ((first - 100.0) * hz) as u32, hz)), 0.0);
-    }
-
     #[test]
     fn every_raid_gets_its_own_seed() {
         let a = RaidClock::start(500, 1);

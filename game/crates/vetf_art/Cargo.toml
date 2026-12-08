@@ -1,0 +1,20 @@
+[package]
+name = "vetf_art"
+description = "The maps' shared art: the harbour kit (meshes, paints, the cel material, props, sky, water), and the few game types the maps' art plugins use."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+vetf_sim.workspace = true
+bevy = { workspace = true, features = ["default", "jpeg", "system_clipboard"] }
+serde.workspace = true
+ron.workspace = true
+lightyear.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# Shader checks in tests (the cel, sky and water shaders): the same naga and naga_oil Bevy compiles its shaders with.
+naga = { version = "29.0.4", features = ["wgsl-in"] }
+naga_oil = { version = "0.22", default-features = false, features = ["test_shader"] }

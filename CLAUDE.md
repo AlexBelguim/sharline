@@ -28,6 +28,10 @@ small team deathmatch map. Multiplayer is host-and-join: the user hosts from ins
 
 ## Engine and tech
 - **Rust + Bevy**, code-first with no editor. Game code lives in `game/` (a Cargo workspace).
+- Crates: `vetf_sim` (the deterministic sim), `vetf_net`, `val_etf` (the game binary), `vetf_art` (the shared art
+  kit), and each new map as two crates, `game/crates/maps/<map>/sim` and `.../art` (`vetf_map_<map>`,
+  `vetf_map_<map>_art`), registered through `vetf_maps` and the game's `new_maps`. Map work builds and tests with
+  `-p vetf_map_<map>` or `-p vetf_map_<map>_art` (game/DESIGN_DELTAS.md 105, "Crate layout").
 - Assets are exported from Blender as glTF (`.glb`, Z-up in Blender, Y-up in glTF). Weapons attach through
   named socket nodes (`*_SOCKET_*`). Characters use UE5 mannequin bone names.
 - Netcode: a listen server, where the host is server and player at once. The design doc names the chosen

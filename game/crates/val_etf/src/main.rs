@@ -29,7 +29,7 @@ mod foliage;
 mod frame_stats;
 mod frames;
 mod frontline;
-mod harbour;
+use vetf_art::harbour;
 mod new_maps;
 mod hub;
 mod hud;
@@ -80,14 +80,8 @@ use bevy::window::{PresentMode, WindowResolution};
 use config::Cli;
 use std::time::Duration;
 
-#[derive(States, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum AppState {
-    #[default]
-    MainMenu,
-    /// Waiting for the netcode handshake (joining) or for our player to appear.
-    Connecting,
-    InGame,
-}
+/// The app's state (menus, joining, in a match): `vetf_art`'s, which the maps' art plugins use too.
+pub use vetf_art::AppState;
 
 /// The stack each IO and async-compute thread gets (bytes).
 const TASK_THREAD_STACK: usize = 64 << 20;
@@ -121,6 +115,8 @@ fn big_stack_task_pools(env_threads: Option<&str>) {
 }
 
 fn main() -> AppExit {
+    // The maps in their own crates (`vetf_maps`), registered with the simulation before anything builds a map.
+    vetf_maps::register();
     // Capture mode (pictures of a map for agents, hidden and silent): its own start-up (`capture.rs`).
     let args: Vec<String> = std::env::args().skip(1).collect();
     if capture::requested(&args) {

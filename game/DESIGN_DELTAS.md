@@ -4158,3 +4158,37 @@ protocol change.
   no fall damage under water, no slide / sprint / jetpack, the current's push, the deck that rises and slides, the whole
   path through `player::step` on LANTERN REEF's sea), `vetf_net` `the_seal_and_a_hazard_death_survive_the_wire`,
   `val_etf` `hud_pieces::seal` tests.
+
+## 105. Crate layout: each map in its own crates (2026-12-08)
+
+Not a gameplay change: where the code lives, so map work builds and tests fast and several maps can be worked on at
+once (a map edit used to rebuild all of `val_etf`, or `vetf_sim` and everything above it, and its tests needed the
+whole game's test binary).
+
+- **`vetf_sim`** keeps the rules and the older maps (Showhome, Range, Fjord Range, Extraction, Wervik, Harbour Yard).
+  It never names the new maps: `vetf_sim::maps::registry` holds a `MapDef` per map (`build`, `scripted_at`,
+  `env_hooks`, `raid_plan`, `mover_of`, `extra_spots`), and `by_name`, `scripted_at`, `env_hooks`, the raid's plans
+  and riders look the map up there. The trucks' route maths both Harbour maps drive is `vetf_sim::maps::truck_route`.
+- **`game/crates/maps/<map>/sim`** (`vetf_map_<map>`): a map's simulation (what was
+  `vetf_sim/src/maps/new_maps/<map>.rs` and `<map>/`; the old `<map>.rs` is the crate's `lib.rs`), its raid adapter
+  (`raid_plan.rs`, from `vetf_sim::raid::maps`), its `DEF` and `register()`. Its tests register their own map.
+- **`vetf_maps`**: registers every map crate (`register()`, which the game calls first in `main`), `IDS`, `by_name`,
+  and the tests that need several real maps (the raid on the five extraction maps, the raid clock's late start).
+- **`vetf_art`**: the shared art kit out of `val_etf`: `harbour` (mesh, `Paint`, the cel material, kit, props, sky,
+  water, containers, cranes, traffic) and the few game types the maps' art uses (`AppState`, `CurrentLevel`,
+  `assets_root`, `ViewCamera`, the interior light's set and `LevelSun`, the lighting data, capture mode's map
+  states). `val_etf` re-exports each where it was. The art reads the LIGHTING STYLE from `StyleChoice`, which
+  `val_etf` keeps in step with the settings.
+- **`game/crates/maps/<map>/art`** (`vetf_map_<map>_art`): a map's art plugin (what was `val_etf/src/new_maps/<map>/`;
+  `mod.rs` is the crate's `lib.rs`). `val_etf`'s `new_maps` adds the plugins.
+- **A map's own paints**: `Paint::Own(&PaintDef { name: "<map>.<paint>", srgb, ..PaintDef::BASE })` in the map's art
+  crate (roughness, layer, glow and alpha as fields), so a new colour edits only that map. Two paints are one material
+  when their names match. The existing paints are unchanged.
+- **Linking**: `game/.cargo/config.toml` links with `rust-lld.exe` (shipped with the toolchain) instead of `link.exe`:
+  a one-map rebuild of the game went from about 16-18 s to 14 s and a map art crate's test build from 4 s to 2 s.
+  The profiles are unchanged.
+- **Data and asset paths are unchanged** (`game/assets/data/new_maps/<map>.ron`, `game/assets/maps/<map>/`).
+- Map work: `cargo test -p vetf_map_<map>` (the sim) and `cargo test -p vetf_map_<map>_art` (the art), neither of
+  which builds the game. The slow map tests (walks over the whole map, every extract from every spawn) are ignored
+  unless the map crate's `slow-tests` feature is on: `--features slow-tests` on one map, or
+  `cargo test --workspace --features vetf_maps/slow-tests` for every map.

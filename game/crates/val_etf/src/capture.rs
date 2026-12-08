@@ -26,7 +26,7 @@ pub mod job;
 pub mod report;
 pub mod run;
 pub mod serve;
-pub mod states;
+pub use vetf_art::capture::states;
 pub mod view;
 
 #[cfg(test)]
@@ -166,7 +166,7 @@ pub fn map_list() -> Vec<String> {
             .iter()
             .map(|s| s.to_string())
             .collect();
-    v.extend(vetf_sim::maps::new_maps::IDS.iter().map(|s| s.to_string()));
+    v.extend(vetf_maps::IDS.iter().map(|s| s.to_string()));
     v
 }
 
@@ -176,7 +176,7 @@ pub fn known_map(name: &str) -> bool {
     crate::extraction::is_extraction(&n)
         || crate::showhome_v3::is_v3(&n)
         || vetf_sim::maps::wervik::by_name(&n).is_some()
-        || vetf_sim::maps::by_name(&n).is_some()
+        || vetf_maps::by_name(&n).is_some()
 }
 
 /// The repository root (above `game/assets`), where relative out folders start.
