@@ -2882,16 +2882,6 @@ mod tests {
         }
     }
 
-    /// SKYFOOT's floor tests stand its containers on the floor with the sizes it keeps (the sim cannot see this
-    /// catalogue): they are this catalogue's.
-    #[test]
-    fn skyfoot_container_sizes_match_the_catalogue() {
-        for (id, size) in vetf_maps::plumb_line::features::CONTAINER_SIZES {
-            let c = by_id(id).unwrap_or_else(|| panic!("{id} is in the catalogue"));
-            assert_eq!(c.size, size, "{id}");
-        }
-    }
-
     /// Writes both states of every container for the browser preview's contact sheet (`containers.bin` and
     /// `containers.json` in the folder `HARBOUR_PREVIEW` names), closed then open for each.
     #[test]

@@ -282,8 +282,7 @@ impl ArtMesh {
         self.mark(paint, x1 - w, y0 + w, x1, y1 - w, z);
     }
 
-    /// The design-frame bounds of everything added so far.
-    #[cfg(test)]
+    /// The design-frame bounds of everything added so far (the maps' art tests check theirs with it).
     pub fn bounds(&self) -> Option<(Vec3, Vec3)> {
         let mut it = self.parts.values().flat_map(|p| p.positions.iter()).map(|p| to_design(Vec3::from_array(*p)));
         let first = it.next()?;
@@ -307,8 +306,7 @@ impl ArtMesh {
 
     /// Faces of different paints of the same [`Paint::layer`] lying in the same plane, facing the same way and
     /// overlapping: the depth test cannot pick between them, so they flicker (z-fighting). Each as "paint a / paint b at (x, y, z)", design
-    /// frame; at most `limit`.
-    #[cfg(test)]
+    /// frame; at most `limit`. (The maps' art tests run it on theirs.)
     pub fn fighting_faces(&self, limit: usize) -> Vec<String> {
         use std::collections::HashMap;
         struct Tri {

@@ -449,4 +449,14 @@ mod tests {
         std::fs::write(dir.join("plumb.bin"), bin).unwrap();
         std::fs::write(dir.join("plumb.json"), index.to_string()).unwrap();
     }
+
+    /// SKYFOOT's floor tests stand its containers on the floor with the sizes it keeps (the sim cannot see this
+    /// catalogue): they are this catalogue's (`harbour::containers`).
+    #[test]
+    fn skyfoot_container_sizes_match_the_catalogue() {
+        for (id, size) in vetf_maps::plumb_line::features::CONTAINER_SIZES {
+            let c = crate::harbour::containers::by_id(id).unwrap_or_else(|| panic!("{id} is in the catalogue"));
+            assert_eq!(c.size, size, "{id}");
+        }
+    }
 }

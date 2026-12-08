@@ -283,7 +283,7 @@ pub fn bollard(m: &mut ArtMesh, c: Vec3, z: f32) {
 
 // ---------------------------------------------------------------------------------------------- the crane
 
-fn crane_leg(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+pub fn crane_leg(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     // the crane's girders run north-south, so it travels east-west: the bogie rolls along x, on the rails
     let l = Local::flat(a, b, Some(true));
     let (len, wid) = (l.len, l.wid);
@@ -317,7 +317,7 @@ fn crane_leg(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     m.bar(Paint::CraneYellow, Vec3::new(cx, cy, 7.2), Vec3::new(cx + toward_x * 3.0, cy, top - 0.3), 0.34);
 }
 
-fn crane_beam(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+pub fn crane_beam(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     let l = Local::flat(a, b, None);
     let (len, wid, h) = (l.len, l.wid, b.z - a.z);
     let z = a.z;
@@ -357,7 +357,7 @@ fn crane_beam(m: &mut ArtMesh, a: Vec3, b: Vec3) {
 
 /// The trolley beam that runs along the crane's beams: its girder, a walkway on top, an end truck with wheels
 /// riding each beam, and the hoist under its middle (two drums the ropes come off, in a frame, a motor between).
-fn crane_trolley(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+pub fn crane_trolley(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     let l = Local::flat(a, b, Some(true));
     let (len, wid, h) = (l.len, l.wid, b.z - a.z);
     l.cuboid(m, Paint::CraneYellow, 0.0, 0.05, a.z + 0.1, len, wid - 0.05, a.z + h);
@@ -390,7 +390,7 @@ fn crane_trolley(m: &mut ArtMesh, a: Vec3, b: Vec3) {
 
 /// The yard crane's spreader in its box (its frame; the headblock rises above it to where the ropes hang it from):
 /// a yellow frame with hazard-striped ends, twistlock castings at the corners, a guide arm at each corner.
-fn spreader(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+pub fn spreader(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     let l = Local::flat(a, b, Some(true));
     let (len, wid) = (l.len, l.wid);
     let (z0, z1) = (a.z, b.z);
@@ -425,7 +425,7 @@ fn spreader(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     }
 }
 
-fn crane_cab(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+pub fn crane_cab(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     let l = Local::flat(a, b, None);
     let (len, wid) = (l.len, l.wid);
     let (z0, z1) = (a.z, b.z);
@@ -526,7 +526,7 @@ fn wall(m: &mut ArtMesh, a: Vec3, b: Vec3, centre: Vec2, style: WallStyle) {
 
 /// A frame round a hole in a wall; doors get their leaf opened flat against the outside, windows a sill, roller
 /// doors their drum and guide rails.
-fn opening(m: &mut ArtMesh, o: &ArtOpening) {
+pub fn opening(m: &mut ArtMesh, o: &ArtOpening) {
     let (a, b) = design_box(o.min, o.max);
     let along_x = b.x - a.x >= b.y - a.y;
     let l = Local::flat(a, b, Some(along_x));
@@ -647,7 +647,7 @@ fn opening(m: &mut ArtMesh, o: &ArtOpening) {
 
 // ---------------------------------------------------------------------------------------------- the warehouse
 
-fn shed_roof(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+pub fn shed_roof(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     let (z0, z1) = (a.z, b.z);
     // The slab, with a hole under each skylight strip: the glazing casts no shadow (`Paint::Skylight`), so the sun
     // falls through in patches on the floor and the racks inside. The collision roof stays whole.
@@ -739,7 +739,7 @@ fn shed_interior(m: &mut ArtMesh) {
 }
 
 /// The gatehouses' roofs: a slab with a white fascia.
-fn flat_roof(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+pub fn flat_roof(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     m.cuboid(Paint::Roof, Vec3::new(a.x + 0.06, a.y + 0.06, a.z), Vec3::new(b.x - 0.06, b.y - 0.06, b.z));
     let f = 0.06;
     m.cuboid(Paint::Trim, Vec3::new(a.x, a.y, a.z), Vec3::new(b.x, a.y + f, b.z + 0.05));
@@ -758,7 +758,7 @@ fn flat_roof(m: &mut ArtMesh, a: Vec3, b: Vec3) {
 
 /// The storage deck in a back corner of the warehouse: chequer plate on joists, a yellow channel along its open
 /// edges, an angle along the walls it is bolted to. Its posts are their own pieces (`mezz_post`).
-fn mezzanine(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+pub fn mezzanine(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     let west = a.x < dims::AXIS;
     m.cuboid(Paint::Deck, Vec3::new(a.x, a.y, b.z - 0.06), b);
     // the open edges: the front (north) and the side facing into the shed
@@ -784,7 +784,7 @@ fn mezzanine(m: &mut ArtMesh, a: Vec3, b: Vec3) {
 }
 
 /// A steel post under the deck's front edge: safety yellow with hazard bands at its foot, a base plate and a cap.
-fn mezz_post(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+pub fn mezz_post(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     let c = (a + b) * 0.5;
     let r = ((b.x - a.x).min(b.y - a.y) / 2.0 - 0.03).max(0.04);
     let at = |z0: f32, z1: f32, r: f32| (Vec3::new(c.x - r, c.y - r, z0), Vec3::new(c.x + r, c.y + r, z1));
@@ -804,7 +804,7 @@ fn mezz_post(m: &mut ArtMesh, a: Vec3, b: Vec3) {
 }
 
 /// A rail in its thin box: posts, a top rail, a knee rail and a kick plate, all inside it.
-fn rail(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+pub fn rail(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     let l = Local::flat(a, b, None);
     let (len, wid, h) = (l.len, l.wid, b.z - a.z);
     let t = wid / 2.0;
@@ -821,7 +821,7 @@ fn rail(m: &mut ArtMesh, a: Vec3, b: Vec3) {
 /// An open steel stair in its slab's box: two yellow channel stringers on the slope, grating treads with yellow
 /// nosings and open risers between them, hand rails on both sides. Nothing fills in under it: the collision is a
 /// sloped slab too, so there is head room under its top end.
-fn stair(m: &mut ArtMesh, a: Vec3, b: Vec3, rise: Option<Vec3>) {
+pub fn stair(m: &mut ArtMesh, a: Vec3, b: Vec3, rise: Option<Vec3>) {
     let rise = rise.unwrap_or(Vec3::X);
     let along_x = rise.x.abs() > 0.5;
     let mut l = Local::flat(a, b, Some(along_x));
@@ -876,7 +876,7 @@ pub fn merge(m: &mut ArtMesh, w: ArtMesh) {
 }
 
 /// A pallet rack filled with goods, as solid as its collision box.
-fn rack(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+pub fn rack(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     let l = Local::flat(a, b, None);
     let (len, wid, h) = (l.len, l.wid, b.z - a.z);
     let bays = (len / 2.5).round().max(1.0) as usize;
@@ -949,7 +949,7 @@ fn rack(m: &mut ArtMesh, a: Vec3, b: Vec3) {
 }
 
 /// Wooden crates filling the pile's box.
-fn crates(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+pub fn crates(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     let l = Local::flat(a, b, None);
     let (len, wid, h) = (l.len, l.wid, b.z - a.z);
     let n = (len / 2.0).round().max(1.0) as usize;
@@ -961,7 +961,7 @@ fn crates(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     }
 }
 
-fn crate_box(m: &mut ArtMesh, l: &Local, s0: f32, t0: f32, z0: f32, s1: f32, t1: f32, z1: f32) {
+pub fn crate_box(m: &mut ArtMesh, l: &Local, s0: f32, t0: f32, z0: f32, s1: f32, t1: f32, z1: f32) {
     let e = 0.09;
     l.cuboid(m, Paint::Wood, s0 + 0.03, t0 + 0.03, z0, s1 - 0.03, t1 - 0.03, z1 - 0.02);
     // battens along every edge and round the middle
@@ -982,7 +982,7 @@ fn crate_box(m: &mut ArtMesh, l: &Local, s0: f32, t0: f32, z0: f32, s1: f32, t1:
 
 // ---------------------------------------------------------------------------------------------- the props
 
-fn loading_ramp(m: &mut ArtMesh, a: Vec3, b: Vec3, rise: Option<Vec3>) {
+pub fn loading_ramp(m: &mut ArtMesh, a: Vec3, b: Vec3, rise: Option<Vec3>) {
     let rise = rise.unwrap_or(Vec3::Y);
     m.wedge(Paint::Steel, Vec3::new(a.x + 0.12, a.y, a.z), Vec3::new(b.x - 0.12, b.y, b.z - 0.02), rise);
     for (x0, x1) in [(a.x, a.x + 0.12), (b.x - 0.12, b.x)] {
@@ -1011,7 +1011,7 @@ fn loading_ramp(m: &mut ArtMesh, a: Vec3, b: Vec3, rise: Option<Vec3>) {
 /// counterweight at the back, the body with the engine hood under the seat, a foot well and the cowl with its
 /// steering wheel and levers, an overhead guard on four posts, and the mast with its lift cylinder, chains, carriage,
 /// load backrest and the forks' shanks (their blades run on in the load's box).
-fn forklift(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+pub fn forklift(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     let mut l = Local::flat(a, b, Some(true));
     l.flip = a.x > dims::AXIS;
     let (len, wid) = (l.len, l.wid);
@@ -1130,7 +1130,7 @@ const FORK_TS: [f32; 2] = [-0.32, 0.32];
 const FORK_Z: (f32, f32) = (0.2, 0.26);
 
 /// The forks' blades in front of a forklift and the pallet load on them: a pallet of stretch-wrapped cartons.
-fn fork_load(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+pub fn fork_load(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     let mut l = Local::flat(a, b, Some(true));
     l.flip = a.x > dims::AXIS;
     let (len, wid, top) = (l.len, l.wid, b.z);
@@ -1172,7 +1172,7 @@ fn fork_load(m: &mut ArtMesh, a: Vec3, b: Vec3) {
 }
 
 /// A jersey barrier: the profile run along its length, in two cast sections.
-fn barrier(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+pub fn barrier(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     let l = Local::of(a, b, None);
     let (len, wid, h) = (l.len, l.wid, b.z - a.z);
     let half = wid / 2.0;
@@ -1217,7 +1217,7 @@ fn barrier(m: &mut ArtMesh, a: Vec3, b: Vec3) {
 }
 
 /// Goods on a pallet: cartons or a wrapped load, as tall as the box.
-fn pallets(m: &mut ArtMesh, a: Vec3, b: Vec3) {
+pub fn pallets(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     let l = Local::flat(a, b, None);
     let (len, wid, h) = (l.len, l.wid, b.z - a.z);
     let z = a.z;

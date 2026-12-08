@@ -554,7 +554,7 @@ pub fn paint_bias_m(steps: f32, nearest_m: f32, at_m: f32) -> f32 {
     at_m * share
 }
 
-pub(crate) fn material(paint: Paint, cel: CelUniform) -> CelMaterial {
+pub fn material(paint: Paint, cel: CelUniform) -> CelMaterial {
     // window glass is see-through: the windows are holes in the collision, so whatever is behind must show
     let (base_color, alpha_mode) = match paint {
         Paint::GlassClear => (paint.color().with_alpha(0.22), AlphaMode::Blend),

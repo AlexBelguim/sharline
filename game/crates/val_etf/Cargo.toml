@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 vetf_sim.workspace = true
 vetf_maps.workspace = true
+vetf_art.workspace = true
 vetf_net.workspace = true
 vetf_account.workspace = true
 bevy ={ workspace = true, features = ["default", "jpeg", "system_clipboard"] }

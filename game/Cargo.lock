@@ -10148,6 +10148,7 @@ dependencies = [
  "serde_json",
  "tokio",
  "vetf_account",
+ "vetf_art",
  "vetf_maps",
  "vetf_net",
  "vetf_sim",
@@ -10237,6 +10238,20 @@ dependencies = [
  "serde_json",
  "tokio",
  "url",
+]
+
+[[package]]
+name = "vetf_art"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "lightyear",
+ "naga 29.0.4",
+ "naga_oil",
+ "ron",
+ "serde",
+ "serde_json",
+ "vetf_sim",
 ]
 
 [[package]]

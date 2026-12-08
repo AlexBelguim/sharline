@@ -132,13 +132,8 @@ impl TextureStyle {
         self != TextureStyle::Original
     }
 }
-choice!(
-    /// Map lighting (DIRECTION_LOG 32): the concept art's warm sun, deeper cool shadows, clear blue sky, light fog and
-    /// a little more colour, or every map's look from before the lighting pass (`game/assets/data/lighting.ron`).
-    /// BRIGHT (DIRECTION_LOG 46, a style test): a lighter, more colourful day with light, coloured shadows, on the
-    /// maps that have one; the others stay VIBRANT.
-    LightingStyle { Vibrant = "VIBRANT", Original = "ORIGINAL", Bright = "BRIGHT" }
-);
+/// Map lighting (DIRECTION_LOG 32): `vetf_art`'s, beside the lighting data the maps' art reads.
+pub use vetf_art::lighting::LightingStyle;
 
 impl KillFeed {
     pub fn lines(self) -> usize {

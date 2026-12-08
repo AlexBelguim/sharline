@@ -26,7 +26,7 @@ pub mod job;
 pub mod report;
 pub mod run;
 pub mod serve;
-pub mod states;
+pub use vetf_art::capture::states;
 pub mod view;
 
 #[cfg(test)]

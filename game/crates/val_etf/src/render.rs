@@ -77,6 +77,7 @@ impl Plugin for RenderPlugin {
             .add_plugins(friend_foe::FriendFoePlugin)
             .add_plugins(ink::InkPlugin)
             .add_plugins(crate::harbour::HarbourPlugin)
+            .add_systems(First, crate::lighting::sync_style_choice)
             .add_plugins(crate::new_maps::NewMapsPlugin)
             .add_plugins(streak_aura::StreakAuraPlugin)
             .add_plugins(bounty_reveal::BountyRevealPlugin)
@@ -141,9 +142,8 @@ pub fn vfov_of(projection: &Projection) -> f32 {
 #[derive(Component)]
 pub(crate) struct MenuCamera;
 
-/// The first-person camera.
-#[derive(Component)]
-pub struct ViewCamera;
+/// The first-person camera (`vetf_art`'s marker: the maps' art follows it).
+pub use vetf_art::render::ViewCamera;
 
 /// Where the view camera is placed each frame: what decides it this frame runs before (the battle royale's camera).
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]

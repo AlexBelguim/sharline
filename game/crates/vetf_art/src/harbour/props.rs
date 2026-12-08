@@ -116,7 +116,7 @@ pub const CATALOG: &[Prop] = &[
 // ---------------------------------------------------------------------------------------------- shared pieces
 
 /// A tyre across `t0..t1` at `s`, radius `r`, with its rim and hub on the outer face (the side away from `mid`).
-fn tyre(m: &mut ArtMesh, l: &Local, s: f32, r: f32, t0: f32, t1: f32, mid: f32) {
+pub fn tyre(m: &mut ArtMesh, l: &Local, s: f32, r: f32, t0: f32, t1: f32, mid: f32) {
     l.drum(m, Paint::Rubber, s, r, t0, t1, r, 12);
     let (h0, h1) = if t0 < mid { (t0 - 0.01, t0 + 0.03) } else { (t1 - 0.03, t1 + 0.01) };
     l.drum(m, Paint::Steel, s, r, h0, h1, r * 0.56, 10);
@@ -124,7 +124,7 @@ fn tyre(m: &mut ArtMesh, l: &Local, s: f32, r: f32, t0: f32, t1: f32, mid: f32) 
 }
 
 /// A pair of tyres either side of a body of width `wid`, at `s`.
-fn axle(m: &mut ArtMesh, l: &Local, s: f32, r: f32, tw: f32) {
+pub fn axle(m: &mut ArtMesh, l: &Local, s: f32, r: f32, tw: f32) {
     let wid = l.wid;
     tyre(m, l, s, r, 0.02, 0.02 + tw, wid / 2.0);
     tyre(m, l, s, r, wid - 0.02 - tw, wid - 0.02, wid / 2.0);
@@ -132,7 +132,7 @@ fn axle(m: &mut ArtMesh, l: &Local, s: f32, r: f32, tw: f32) {
 
 /// A low-poly, faceted ellipsoid: `rings` bands of `seg` facets, each vertex nudged by up to `jitter` of the radius
 /// (crowns, bushes, tarps, rocks).
-fn blob(m: &mut ArtMesh, paint: Paint, c: Vec3, r: Vec3, seg: usize, rings: usize, jitter: f32, salt: u32) {
+pub fn blob(m: &mut ArtMesh, paint: Paint, c: Vec3, r: Vec3, seg: usize, rings: usize, jitter: f32, salt: u32) {
     let v = |i: usize, j: usize| {
         // i: 0 = bottom pole .. rings = top pole
         let lat = -std::f32::consts::FRAC_PI_2 + std::f32::consts::PI * i as f32 / rings as f32;
@@ -157,13 +157,13 @@ fn blob(m: &mut ArtMesh, paint: Paint, c: Vec3, r: Vec3, seg: usize, rings: usiz
 }
 
 /// A rotating beacon on a small base at `p`.
-fn beacon(m: &mut ArtMesh, p: Vec3) {
+pub fn beacon(m: &mut ArtMesh, p: Vec3) {
     m.prism(Paint::SteelDark, p, p + Vec3::Z * 0.04, 0.08, 8);
     m.prism(Paint::RackOrange, p + Vec3::Z * 0.04, p + Vec3::Z * 0.16, 0.06, 8);
 }
 
 /// A railing along `a`-`b` (local s, t at the base height `z`): posts every metre or so, a top rail and a knee rail.
-fn railing(m: &mut ArtMesh, l: &Local, paint: Paint, a: (f32, f32), b: (f32, f32), z: f32, h: f32) {
+pub fn railing(m: &mut ArtMesh, l: &Local, paint: Paint, a: (f32, f32), b: (f32, f32), z: f32, h: f32) {
     let len = ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt();
     let n = (len / 1.0).ceil().max(1.0) as usize;
     for k in 0..=n {
@@ -642,7 +642,7 @@ fn reefer(m: &mut ArtMesh, l: &Local, h: f32) {
 
 /// A ring of `seg` short bars round `c` in the plane of `a` and `b` (unit vectors), radius `rr`, the bar `w` thick
 /// (life rings, coiled hoses and cables).
-fn torus(m: &mut ArtMesh, paint: Paint, c: Vec3, a: Vec3, b: Vec3, rr: f32, w: f32, seg: usize) {
+pub fn torus(m: &mut ArtMesh, paint: Paint, c: Vec3, a: Vec3, b: Vec3, rr: f32, w: f32, seg: usize) {
     let at = |i: usize| {
         let ang = std::f32::consts::TAU * i as f32 / seg as f32;
         c + (a * ang.cos() + b * ang.sin()) * rr
@@ -1137,7 +1137,7 @@ fn planter(m: &mut ArtMesh, l: &Local, h: f32) {
 // ---------------------------------------------------------------------------------------------- industrial
 
 /// One pallet with its bottom at `z`: bottom boards, three rows of blocks, the top deck boards.
-fn pallet(m: &mut ArtMesh, l: &Local, s0: f32, t0: f32, z: f32, wood: Paint) {
+pub fn pallet(m: &mut ArtMesh, l: &Local, s0: f32, t0: f32, z: f32, wood: Paint) {
     let (len, wid) = (1.2, 1.0);
     let dark = Paint::WoodDark;
     for t in [0.0, wid / 2.0 - 0.07, wid - 0.14] {
@@ -1163,7 +1163,7 @@ fn pallets(m: &mut ArtMesh, l: &Local, _h: f32) {
 
 /// A wooden crate in the box `s0..s1`, `t0..t1`, `z0..z1`: planked sides, darker battens round its edges, a
 /// diagonal brace on the long faces and a stencilled plate.
-fn crate_box(m: &mut ArtMesh, l: &Local, s0: f32, t0: f32, z0: f32, s1: f32, t1: f32, z1: f32) {
+pub fn crate_box(m: &mut ArtMesh, l: &Local, s0: f32, t0: f32, z0: f32, s1: f32, t1: f32, z1: f32) {
     let d = 0.015;
     let dark = Paint::WoodDark;
     l.cuboid(m, Paint::Wood, s0, t0, z0, s1, t1, z1);
@@ -1617,7 +1617,7 @@ fn toilet(m: &mut ArtMesh, l: &Local, h: f32) {
 // ---------------------------------------------------------------------------------------------- nature
 
 /// A trunk from `a` to `b` tapering from `r0` to `r1`, in bark segments.
-fn trunk(m: &mut ArtMesh, a: Vec3, b: Vec3, r0: f32, r1: f32, paint: Paint) {
+pub fn trunk(m: &mut ArtMesh, a: Vec3, b: Vec3, r0: f32, r1: f32, paint: Paint) {
     m.frustum(paint, a, b, r0, r1, 7);
 }
 

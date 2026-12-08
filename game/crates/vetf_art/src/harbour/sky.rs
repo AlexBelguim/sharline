@@ -8,10 +8,9 @@
 //! fog colour and sun direction, so the LIGHTING STYLE switch still changes it.
 
 use crate::config::CurrentLevel;
-use crate::lighting::{Lighting, player_style};
+use crate::lighting::{Lighting, StyleChoice, player_style};
 use crate::render::ViewCamera;
 use crate::render::interior::LevelSun;
-use crate::settings::Settings;
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::visibility::NoFrustumCulling;
 use bevy::light::{NotShadowCaster, NotShadowReceiver};
@@ -162,7 +161,7 @@ pub fn spawn(
 pub fn follow_view(
     lighting: Res<Lighting>,
     level: Option<Res<CurrentLevel>>,
-    settings: Option<Res<Settings>>,
+    style: Option<Res<StyleChoice>>,
     cameras: Query<&GlobalTransform, With<ViewCamera>>,
     suns: Query<&GlobalTransform, With<LevelSun>>,
     mut skies: Query<(&HarbourSky, &mut Transform, &MeshMaterial3d<SkyMaterial>)>,
@@ -170,7 +169,7 @@ pub fn follow_view(
 ) {
     let Some(cam) = cameras.iter().next() else { return };
     let name = level.as_ref().map_or("", |l| l.name.as_str());
-    let fog = &lighting.get(name, player_style(settings.as_deref())).fog;
+    let fog = &lighting.get(name, player_style(style.as_deref())).fog;
     let c = Color::srgb(fog.color.0, fog.color.1, fog.color.2).to_linear();
     let fog_rgb = Vec3::new(c.red, c.green, c.blue) * fog.intensity;
     let toward_sun = suns.iter().next().map_or(Vec3::new(0.0, 0.8, 0.6), |t| -t.forward().as_vec3());

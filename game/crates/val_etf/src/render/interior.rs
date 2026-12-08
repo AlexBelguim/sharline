@@ -65,22 +65,13 @@ impl Plugin for InteriorPlugin {
     }
 }
 
-/// The interior light's systems (`PostUpdate`, after transform propagation). Another writer of the camera's fog
-/// or the global ambient that runs in `PostUpdate` goes `.before(InteriorSystems)`.
-#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
-pub struct InteriorSystems;
+/// The interior light's system set, the level's sun and a map's key in `interiors.ron`: `vetf_art`'s (the maps' art
+/// orders against the set, follows the sun and looks lighting up by the key).
+pub use vetf_art::render::interior::{InteriorSystems, LevelSun, map_key};
 
 /// The render layer of the sun occluders: no camera draws it, and only the level's sun ([`level_sun`]) sees it, so
 /// what is on it casts the sun's shadow and is never seen (0 is the world's layer; 7, 26, 27 and 28 are taken).
 pub const SUN_OCCLUDER_LAYER: usize = 29;
-
-/// The level's sun and its outdoor brightness. While the view camera is inside an interior volume, the light's
-/// `illuminance` is this scaled by the volume's `sun`; outdoors it is this. A system that changes the sun's
-/// brightness (a time of day) writes this field.
-#[derive(Component, Debug, Clone, Copy, PartialEq)]
-pub struct LevelSun {
-    pub outdoor_lux: f32,
-}
 
 /// What a level's sun is spawned with besides its light: its outdoor brightness (the light's own) and the render
 /// layers that let it see the sun occluders (the world's layer 0 and [`SUN_OCCLUDER_LAYER`]; a light lights a view
@@ -281,14 +272,6 @@ impl InteriorData {
             self.collect(&map_key(other), seen, out);
         }
     }
-}
-
-/// The key a map's level name goes by in `interiors.ron`: the canonical id for a Showhome v3 or Wervik map (whichever
-/// of its names was picked), else the name in lower case.
-pub fn map_key(level: &str) -> String {
-    vetf_sim::maps::showhome_v3::canonical_id(level)
-        .or_else(|| vetf_sim::maps::wervik::by_name(level).map(|m| m.id))
-        .map_or_else(|| level.trim().to_ascii_lowercase(), str::to_owned)
 }
 
 impl LayoutRooms {
