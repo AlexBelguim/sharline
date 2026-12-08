@@ -178,7 +178,7 @@
             (eye: (235.0, 159.0, -5.0), look_at: (320.0, 159.0, -8.0), at: 12, note: "east along Spindle's main street"),
             (eye: (292.0, 159.0, 2.0), look_at: (380.0, 200.0, 10.0), at: 16, note: "up out of the street"),
             (eye: (360.0, 205.0, 26.0), look_at: (500.0, 330.0, 8.0), at: 21, note: "up over the Rim toward the Processional"),
-            (eye: (500.0, 300.0, 8.0), look_at: (500.0, 460.0, 22.0), at: 25, note: "up the Processional to the anchor"),
+            (eye: (500.0, 255.0, 18.0), look_at: (500.0, 460.0, 24.0), at: 25, note: "up the Processional to the anchor"),
             (eye: (470.0, 415.0, 25.0), look_at: (500.0, 470.0, 50.0), at: 30, note: "the platform as the climber leaves"),
             (eye: (425.0, 425.0, 48.0), look_at: (500.0, 470.0, 45.0), at: 36, note: "rising with the car up the Line"),
             (eye: (390.0, 470.0, 40.0), look_at: (326.0, 513.0, 28.0), at: 42, note: "over the skybridge to the tower's ops deck"),
