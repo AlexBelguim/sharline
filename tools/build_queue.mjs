@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Build queue: lets at most VETF_BUILD_SLOTS (default 2) cargo builds or test runs go at once on this PC.
+ * Build queue: lets two cargo builds or test runs go at once on this PC, and up to four while the RAM has room.
  * Each one holds a lock file in C:/vetf-target/queue while it runs; the others wait their turn.
  *
  *   node tools/build_queue.mjs --label "hullfall build" -- <command> [args...]
@@ -13,6 +13,7 @@
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 const args = process.argv.slice(2);
@@ -25,9 +26,15 @@ const opts = args.slice(0, sep);
 const cmd = args.slice(sep + 1);
 const li = opts.indexOf("--label");
 const label = li >= 0 ? opts[li + 1] : cmd.join(" ").slice(0, 80);
-const slots = Math.max(1, Number(process.env.VETF_BUILD_SLOTS) || 2);
+// Up to VETF_BUILD_SLOTS (default 4) at once, but only the first VETF_BUILD_BASE_SLOTS (default 2) are always
+// open: a slot past them is taken only while at least VETF_BUILD_MIN_FREE_GB (default 6) of RAM is free, so a
+// third or fourth build never pushes the PC into paging.
+const slots = Math.max(1, Number(process.env.VETF_BUILD_SLOTS) || 4);
+const baseSlots = Math.min(slots, Math.max(1, Number(process.env.VETF_BUILD_BASE_SLOTS) || 2));
+const minFreeGb = Number(process.env.VETF_BUILD_MIN_FREE_GB) || 6;
 const dir = process.env.VETF_BUILD_QUEUE || "C:/vetf-target/queue";
 fs.mkdirSync(dir, { recursive: true });
+const freeGb = () => os.freemem() / 1024 ** 3;
 
 function alive(pid) {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; }
@@ -36,6 +43,7 @@ function alive(pid) {
 /** Try every slot once; returns the lock path taken, or null. */
 function tryTake() {
   for (let i = 0; i < slots; i++) {
+    if (i >= baseSlots && freeGb() < minFreeGb) break; // extra slots only while the RAM has room
     const p = path.join(dir, `slot-${i}.lock`);
     try {
       fs.writeFileSync(p, JSON.stringify({ pid: process.pid, label, since: new Date().toISOString() }), { flag: "wx" });
@@ -60,7 +68,7 @@ function holders() {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let lock = tryTake();
 if (!lock) {
-  console.error(`[build_queue] ${slots} builds already running (${holders().join("; ")}); "${label}" waits its turn`);
+  console.error(`[build_queue] ${holders().length} builds already running (${freeGb().toFixed(1)} GB RAM free) (${holders().join("; ")}); "${label}" waits its turn`);
   const start = Date.now();
   while (!(lock = tryTake())) await sleep(3000 + Math.random() * 2000);
   console.error(`[build_queue] "${label}" starts after ${Math.round((Date.now() - start) / 1000)} s in the queue`);
