@@ -227,6 +227,69 @@ pub enum Paint {
     PlaneOrange,
     /// Soot by the stacks and exhausts.
     Soot,
+    /// A paint a map defines in its own crate ([`PaintDef`]): adding one edits only that map.
+    Own(&'static PaintDef),
+}
+
+
+/// A paint a map defines in its own crate, so adding one edits only that map (not this enum, which every map's art
+/// and the game build on): `Paint::Own(&MY_PAINT)`, with a name unique across the maps (`"<map>.<paint>"`), for
+/// example
+///
+/// ```ignore
+/// use vetf_art::harbour::{Paint, PaintDef};
+/// /// HULLFALL's moss on the hull plates.
+/// pub const MOSS: Paint = Paint::Own(&PaintDef { name: "hullfall.moss", srgb: [96, 132, 78], ..PaintDef::BASE });
+/// assert_eq!(MOSS.srgb(), [96, 132, 78]);
+/// ```
+///
+/// Two paints are the same paint (one material) when their names are; they sort after every paint of the enum, by
+/// name.
+#[derive(Debug, Clone, Copy)]
+pub struct PaintDef {
+    pub name: &'static str,
+    /// sRGB colour (never near black: the ink is the darkest thing on screen).
+    pub srgb: [u8; 3],
+    /// Perceptual roughness ([`Paint::roughness`]).
+    pub roughness: f32,
+    /// Which paint wins where two lie in the same plane ([`Paint::layer`]).
+    pub layer: u8,
+    /// Light it gives off, as a multiple of its colour (0: none; the containers' lights are 3).
+    pub glow: f32,
+    /// Opacity: 1 is opaque; below 1 it is see-through (blended), as the window glass.
+    pub alpha: f32,
+}
+
+impl PaintDef {
+    /// A plain surface: the cel look's roughness, layer 0, no light, opaque.
+    pub const BASE: PaintDef =
+        PaintDef { name: "", srgb: [128, 128, 128], roughness: 0.9, layer: 0, glow: 0.0, alpha: 1.0 };
+}
+
+impl PartialEq for PaintDef {
+    fn eq(&self, other: &Self) -> bool {
+        self.name == other.name
+    }
+}
+
+impl Eq for PaintDef {}
+
+impl std::hash::Hash for PaintDef {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.name.hash(state);
+    }
+}
+
+impl PartialOrd for PaintDef {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for PaintDef {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.name.cmp(other.name)
+    }
 }
 
 /// The container colours (sRGB): red, blue, teal, orange, cream, green, yellow, grey-blue.
@@ -258,6 +321,7 @@ impl Paint {
             Joint => [76, 80, 94],
             Rail => [92, 96, 108],
             Box(i) => BOX_COLOURS[i as usize % BOX_COLOURS.len()],
+            Own(d) => d.srgb,
             BoxFrame(i) => dim(BOX_COLOURS[i as usize % BOX_COLOURS.len()], 0.74),
             BoxGroove(i) => dim(BOX_COLOURS[i as usize % BOX_COLOURS.len()], 0.82),
             Steel => [150, 158, 170],
@@ -388,6 +452,7 @@ impl Paint {
             Paint::Water => 0.18,
             Paint::Glass | Paint::Skylight => 0.3,
             Paint::Steel | Paint::SteelDark | Paint::Rail => 0.6,
+            Paint::Own(d) => d.roughness,
             _ => 0.9,
         }
     }
@@ -403,6 +468,7 @@ impl Paint {
             BoxFrame(_) | Hazard | FencePost | SpawnA | SpawnB | Rail | WindowFrame | SignTeal | SignCoral | CraneYellow
             | Rubber | Glass | GlassClear | Lamp | TailRed => 2,
             LineWhite | LineYellow | GlassGlint => 3,
+            Own(d) => d.layer,
             _ => 0,
         }
     }
@@ -415,6 +481,7 @@ impl Paint {
             Paint::Skylight => LinearRgba::rgb(1.4, 1.6, 1.8),
             // the containers' lights (DIRECTION_LOG 53): a frame's link cell, a fuel cask's rods, a grow lamp
             Paint::LinkGlow | Paint::CoreGlow | Paint::GrowLight => LinearRgba::from(self.color()) * 3.0,
+            Paint::Own(d) if d.glow > 0.0 => LinearRgba::from(self.color()) * d.glow,
             _ => LinearRgba::BLACK,
         }
     }
@@ -559,6 +626,7 @@ pub fn material(paint: Paint, cel: CelUniform) -> CelMaterial {
     let (base_color, alpha_mode) = match paint {
         Paint::GlassClear => (paint.color().with_alpha(0.22), AlphaMode::Blend),
         Paint::GlassGlint => (paint.color().with_alpha(0.55), AlphaMode::Blend),
+        Paint::Own(d) if d.alpha < 1.0 => (paint.color().with_alpha(d.alpha), AlphaMode::Blend),
         _ => (paint.color(), AlphaMode::Opaque),
     };
     ExtendedMaterial {
@@ -672,6 +740,27 @@ fn spawn_harbour(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A map's own paint carries its numbers into the material, and is one paint by name.
+    #[test]
+    fn a_maps_own_paint_is_its_numbers() {
+        const MOSS: PaintDef = PaintDef { name: "test.moss", srgb: [96, 132, 78], ..PaintDef::BASE };
+        const LAMP: PaintDef = PaintDef { name: "test.lamp", srgb: [250, 220, 160], layer: 2, glow: 3.0, ..PaintDef::BASE };
+        const PANE: PaintDef = PaintDef { name: "test.pane", srgb: [180, 220, 230], roughness: 0.3, alpha: 0.4, ..PaintDef::BASE };
+        let (moss, lamp, pane) = (Paint::Own(&MOSS), Paint::Own(&LAMP), Paint::Own(&PANE));
+        assert_eq!(moss.srgb(), [96, 132, 78]);
+        assert_eq!((moss.roughness(), moss.layer(), moss.emissive()), (0.9, 0, LinearRgba::BLACK));
+        assert_eq!(lamp.layer(), 2);
+        assert_eq!(lamp.emissive(), LinearRgba::from(lamp.color()) * 3.0);
+        let cel = HarbourArtData::embedded().cel.uniform();
+        let m = material(pane, cel);
+        assert_eq!((m.base.alpha_mode, m.base.perceptual_roughness), (AlphaMode::Blend, 0.3));
+        assert_eq!(material(moss, cel).base.alpha_mode, AlphaMode::Opaque);
+        // the same name is the same paint (one material); paints of the enum sort first
+        const AGAIN: PaintDef = PaintDef { srgb: [1, 2, 3], ..MOSS };
+        assert_eq!(Paint::Own(&AGAIN), moss);
+        assert!(Paint::Soot < moss && lamp < moss);
+    }
 
     #[test]
     fn the_cel_data_parses_and_clamps() {
