@@ -7,6 +7,7 @@ members = [
   "crates/maps/*/sim",
   "crates/vetf_maps",
   "crates/vetf_art",
+  "crates/maps/*/art",
   "crates/vetf_net",
   "crates/val_etf",
   "crates/vetf_launcher",
@@ -19,6 +20,7 @@ default-members = [
   "crates/maps/*/sim",
   "crates/vetf_maps",
   "crates/vetf_art",
+  "crates/maps/*/art",
   "crates/vetf_net",
   "crates/val_etf",
   "crates/vetf_account",
@@ -36,6 +38,13 @@ vetf_net = { path = "crates/vetf_net" }
 vetf_account = { path = "crates/vetf_account" }
 vetf_maps = { path = "crates/vetf_maps" }
 vetf_art = { path = "crates/vetf_art" }
+vetf_map_harbour_front_art = { path = "crates/maps/harbour_front/art" }
+vetf_map_hollow_sun_art = { path = "crates/maps/hollow_sun/art" }
+vetf_map_hullfall_art = { path = "crates/maps/hullfall/art" }
+vetf_map_lantern_reef_art = { path = "crates/maps/lantern_reef/art" }
+vetf_map_opaline_art = { path = "crates/maps/opaline/art" }
+vetf_map_plumb_line_art = { path = "crates/maps/plumb_line/art" }
+vetf_map_rimewell_art = { path = "crates/maps/rimewell/art" }
 vetf_map_harbour_front = { path = "crates/maps/harbour_front/sim" }
 vetf_map_hollow_sun = { path = "crates/maps/hollow_sun/sim" }
 vetf_map_hullfall = { path = "crates/maps/hullfall/sim" }

@@ -10,6 +10,13 @@ publish.workspace = true
 vetf_sim.workspace = true
 vetf_maps.workspace = true
 vetf_art.workspace = true
+vetf_map_harbour_front_art.workspace = true
+vetf_map_hollow_sun_art.workspace = true
+vetf_map_plumb_line_art.workspace = true
+vetf_map_hullfall_art.workspace = true
+vetf_map_rimewell_art.workspace = true
+vetf_map_opaline_art.workspace = true
+vetf_map_lantern_reef_art.workspace = true
 vetf_net.workspace = true
 vetf_account.workspace = true
 bevy ={ workspace = true, features = ["default", "jpeg", "system_clipboard"] }
