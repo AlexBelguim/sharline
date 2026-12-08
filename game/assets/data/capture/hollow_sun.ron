@@ -174,7 +174,7 @@
             (eye: (795.0, 395.0, 34.0), look_at: (745.0, 535.0, 20.0), at: 20, note: "round the bend, the Anvil on the left"),
             (eye: (742.0, 520.0, 62.0), look_at: (580.0, 720.0, 40.0), at: 27, note: "up over the Gorge Tram, the dam ahead"),
             (eye: (650.0, 632.0, 52.0), look_at: (560.0, 720.0, 45.0), at: 34, note: "over the Sentinels to the dam as it vents"),
-            (eye: (612.0, 668.0, 40.0), look_at: (555.0, 735.0, 55.0), at: 40, note: "up the dam face past the Turbine Hall"),
+            (eye: (625.0, 652.0, 64.0), look_at: (550.0, 740.0, 66.0), at: 40, note: "up the dam face past the Turbine Hall"),
             (eye: (560.0, 718.0, 95.0), look_at: (540.0, 900.0, 70.0), at: 46, note: "over the crest gantry, the reservoir"),
             (eye: (660.0, 830.0, 95.0), look_at: (560.0, 730.0, 70.0), at: 52, note: "round over the water to the gates and the crest"),
             (eye: (860.0, 800.0, 190.0), look_at: (650.0, 450.0, 20.0), at: 61, note: "a high view down the whole gorge"),

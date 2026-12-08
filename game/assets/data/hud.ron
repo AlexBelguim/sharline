@@ -8,7 +8,9 @@
 //   the extraction map's extracts);
 // - the tracker: a mode's steps (`HudTracker`), else the mode's objectives (FRONTLINE's posts) with their distance;
 // - the countdown: a mode's countdown (`HudCountdown`, the extraction's uplink). Nothing fills it yet, so it stays
-//   hidden until a mode does.
+//   hidden until a mode does;
+// - the seal bar: your frame's seal while the map's environment drains it (LANTERN REEF's deep water, DIRECTION_LOG
+//   60): a bar with no number, only while the seal is not full; spent, the well turns the warning colour.
 (
     compass: (
         enabled: true,
@@ -43,5 +45,12 @@
         size: 22.0,             // the diamond
         lift_m: 2.2,            // a pin floats this far above its point
         edge_px: 40.0,          // pins stay this far inside the screen edge
+    ),
+    seal: (
+        enabled: true,
+        top: 640.0,             // under the crosshair, clear of the hit markers
+        width: 220.0,
+        bar_height: 8.0,
+        label: "Seal",
     ),
 )

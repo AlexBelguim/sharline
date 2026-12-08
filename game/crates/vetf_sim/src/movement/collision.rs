@@ -265,10 +265,10 @@ pub struct CollisionWorld {
     /// the doors and the machinery.
     #[serde(skip)]
     props: Movers,
-    /// The raid moment the level was last posed at (`Level::pose_raid`), shared by every clone like the movers: what
-    /// the map's environment (water, steam, bullets in water) is evaluated at.
+    /// The raid moment the level was last posed at (`Level::pose_raid`) and the map's environment hooks, shared by
+    /// every clone like the movers: what the map's environment (water, steam, bullets in water) is evaluated at.
     #[serde(skip)]
-    raid: std::sync::Arc<std::sync::RwLock<crate::raid_clock::RaidTime>>,
+    env: std::sync::Arc<std::sync::RwLock<crate::map_env::EnvStamp>>,
 }
 
 impl PartialEq for CollisionWorld {
@@ -310,14 +310,44 @@ impl CollisionWorld {
 
     /// Stamp the raid moment the world is posed at (`Level::pose_raid` does, every tick before the simulation).
     pub fn set_raid_time(&self, raid: crate::raid_clock::RaidTime) {
-        if let Ok(mut r) = self.raid.write() {
-            *r = raid;
+        if let Ok(mut r) = self.env.write() {
+            r.raid = raid;
         }
     }
 
     /// The raid moment the world was last posed at (the raid's start at 60 Hz before any pose).
     pub fn raid_time(&self) -> crate::raid_clock::RaidTime {
-        self.raid.read().map(|r| *r).unwrap_or_default()
+        self.env_stamp().raid
+    }
+
+    /// Install the map's environment hooks (`crate::maps::env_hooks`; `Level::pose_raid` does).
+    pub fn set_env_hooks(&self, hooks: crate::map_env::EnvHooks) {
+        if let Ok(mut r) = self.env.write() {
+            r.hooks = hooks;
+        }
+    }
+
+    /// The raid moment and the map's hooks as last stamped.
+    pub fn env_stamp(&self) -> crate::map_env::EnvStamp {
+        self.env.read().map(|r| *r).unwrap_or_default()
+    }
+
+    /// The map's environment at a player's feet (Bevy frame) at the stamped raid moment ([`crate::map_env`]); neutral
+    /// on a map without hooks or before any pose.
+    pub fn env_at(&self, feet: Vec3) -> crate::map_env::MapEnv {
+        let s = self.env_stamp();
+        s.hooks.env_at(feet, &s.raid)
+    }
+
+    /// The map's seal rules, if it has any ([`crate::map_env::SealSpec`]).
+    pub fn seal_spec(&self) -> Option<crate::map_env::SealSpec> {
+        self.env_stamp().hooks.seal
+    }
+
+    /// The water along a bullet's ray from `origin` along `dir` (unit), `len` metres, at the stamped raid moment.
+    pub fn water_along(&self, origin: Vec3, dir: Vec3, len: f32) -> Option<crate::map_env::WaterRay> {
+        let s = self.env_stamp();
+        s.hooks.water(origin, dir, len, &s.raid)
     }
 
     /// Put the match's loot containers' brushes (their shut bodies) in place of the last ones.

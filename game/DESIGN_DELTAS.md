@@ -4103,3 +4103,58 @@ protocol change.
   same raid time, in the lobby they wait at the start; HULLFALL's first settle and HOLLOW SUN's first vent land at the
   RON's times after a late start), `vetf_net` `the_raid_clock_survives_the_wire`, `val_etf` `server`
   `the_raid_clock_is_stamped_when_the_raid_starts`.
+
+## 104. The map environment: water, currents, steam and a frame's seal in movement, damage and bullets (2026-12-08)
+
+- **Why** (BUILD_NOTES requests: LANTERN REEF 2 and 3, HOLLOW SUN 4; DIRECTION_LOG 58 "deep water shorts a frame" and
+  60 "deep water slows and hurts"): the maps had pure functions for their water and hazards that nothing applied.
+- **The API** (`vetf_sim::map_env`): a map answers through `EnvHooks` (by id: `maps::env_hooks(name)`; all `None` is a
+  neutral map):
+  - `at(feet: Vec3 (Bevy), &RaidTime) -> MapEnv`: a `MoveEffect` (`speed_mult`, `gravity_mult`, `terminal_mps`,
+    `no_jetpack`, `no_slide`, `no_sprint`, `fall_damage`, `push` m/s), `shield_first_hp_s`, `health_only_hp_s` and
+    `exposed` (the spot drains the frame's seal).
+  - `seal: Option<SealSpec { seal_s, recover_s, hp_per_s }>`: the seal holds `seal_s` of exposure, then the short does
+    `hp_per_s` to health only; out of exposure it refills from empty in `recover_s`.
+  - `water_along(origin, dir, len, &RaidTime) -> Option<WaterRay { spans, rules: BulletWater { loss_per_m, stop_m } }>`;
+    `map_env::sample_water` builds the spans from a point test.
+  - Helpers: `map_env::tick(env, seal, &mut spent_s, dt) -> HazardHurt` (the seal and the tick's damage),
+    `map_env::apply_hurt` (the host: shield first into the torso arc, as the battle royale's circle, the rest and the
+    health-only part to torso health; shield taken delays its regen), `WaterRay::effect(end)`.
+- **Where it runs** (host and client prediction alike): `Level::pose_raid` stamps the raid moment and the map's hooks
+  on the collision world (`CollisionWorld::env_at`, `seal_spec`, `water_along`). `player::step` reads `MapEnv` at the
+  feet, folds its `MoveEffect` into `MoveModifiers` (`with_env`: speed and no-jetpack into the old fields, the rest in
+  the new `MoveModifiers::env`), advances the seal and reports `PlayerEvents::hazard`; the host applies it after fall
+  damage (`server.rs`; a death is the new `DeathCause::Hazard`, "HAZARD" in the feed). Protocol 46.
+- **The controller** (`movement`): `gravity_mult` scales gravity in the air and against the jetpack (floaty jumps);
+  `terminal_mps` caps the sink (a fast fall entering the water is slowed at once); `no_slide` refuses a slide and ends
+  one; `no_sprint`; `fall_damage: false` gives no landing damage and resets the fall's peak each tick (a fall through
+  water counts only from where the water ended); `push` moves the player on top of their own movement (on the ground
+  its level part, in the air all of it; walls stop it).
+- **The seal** is `MoveState::seal_spent_s` (seconds used; 0 = full): sim state, predicted and replicated with the move
+  (so its owner has it; others get it too, it is no secret like the halo), in `approx_eq` at 0.05 s. A respawn resets it.
+  The HUD shows it as a bar with no number, only while it is not full (`hud_pieces/seal.rs`, `hud.ron` `seal`); spent,
+  the well turns the warning colour.
+- **Bullets in water** (`PenetrationFile::trace`, so the host's claim check, the client's shots and the bots' sight
+  lines alike): after the solids, the map's water along the flight takes `loss_per_m` a metre of water off the damage and
+  stops the bullet after `stop_m` of it (no face, no hole: it peters out; surfaces past it are dropped).
+- **Wired**:
+  - LANTERN REEF (`lantern_reef::env_hooks`): `water::effect_at` in movement (wading, the seabed rules: x0.6, gravity
+    x0.4, terminal 5 m/s, no jetpack or slide, no fall damage); deep water is exposure; `lantern_reef.ron` `water.deep`
+    now has `deep_seal_s: 8.0`, `deep_seal_recover_s: 4.0`, `deep_shorts_hp_per_s: 3.0` (it was 0); bullets in water
+    from `water::surface_at` sampled every 0.5 m (`bullet_loss_per_m` 1.5 %, `bullet_stop_m` 60 m).
+  - HOLLOW SUN (`hollow_sun::env_hooks`): `vent::hazard_at` with the plain vent schedule: deeper than `wade_depth_m`:
+    `wade_speed_mult` (new in `hollow_sun.ron` `gallery_flood`, 0.5), no sprint, slide or jet; the current as the push;
+    `hp_s` shield first.
+- **Not done here** (per-map sessions or others): HOLLOW SUN's PURGE presses in the schedule its hooks and movers read
+  (both use `Schedule::default()`), its steam blocking sight; LANTERN REEF's breach schedule from the raid seed (its
+  hooks already read `breach::schedule()`), the breach jet's push; other maps' water (RIMEWELL's slush, SKYFOOT's gusts)
+  add a `env_hooks()` and an arm in `new_maps::env_hooks`.
+- **The carrier** (HULLFALL request 7): a player on a scripted mover takes its rise or drop first (when the moved box
+  fits), then its level move; the deck that rises and slides at once no longer leaves them behind. The unstick's
+  push-out now keeps the tallest stance up to theirs that fits, not always the slide's low stance.
+- **Pinned by** `vetf_sim` `map_env_tests.rs` (the seal: 8 s free, then 3 hp/s to health, refilled in 4 s; per-second
+  damage; shield first and health only; bullets losing damage and stopping in water; sampling; a shot through LANTERN
+  REEF's sea; HOLLOW SUN's hazards reaching the controller), `movement/env_tests.rs` (slow, floaty jump, terminal speed,
+  no fall damage under water, no slide / sprint / jetpack, the current's push, the deck that rises and slides, the whole
+  path through `player::step` on LANTERN REEF's sea), `vetf_net` `the_seal_and_a_hazard_death_survive_the_wire`,
+  `val_etf` `hud_pieces::seal` tests.

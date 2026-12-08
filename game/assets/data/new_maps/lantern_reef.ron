@@ -10,14 +10,16 @@
     // ---------------------------------------------------------------------------------------- water (the seabed rules)
     // Depth is the water's surface minus a frame's feet. Below `waist_m` it is dry; from `waist_m` to `deep_m` a frame
     // wades (slowed, no slide); from `deep_m` it is under water and walks the seabed: slow, floaty jumps, no jetpack,
-    // no slide, a slow terminal speed and no fall damage (MAP.md 6, CANON 44). LANTERN REEF's frames are sealed for the
-    // sea, so deep water does not short them here (`deep_shorts_hp_per_s: 0`); other maps may set it.
+    // no slide, a slow terminal speed and no fall damage (MAP.md 6, CANON 44). Deep water also wears the frame's seal
+    // (DIRECTION_LOG 60): it holds `deep_seal_s` seconds under water, then the short does `deep_shorts_hp_per_s` to
+    // health (never the shield); out of deep water the seal refills from empty in `deep_seal_recover_s`. The HUD shows
+    // the seal as a bar. Read by `vetf_sim::map_env` through `lantern_reef::env_hooks`.
     water: (
         waist_m: 0.6,
         deep_m: 1.3,
         waist: (speed_mult: 0.75, slide: false),
         deep: (speed_mult: 0.6, gravity_mult: 0.4, jetpack: false, slide: false, terminal_mps: 5.0, fall_damage: false,
-               deep_shorts_hp_per_s: 0.0),
+               deep_seal_s: 8.0, deep_seal_recover_s: 4.0, deep_shorts_hp_per_s: 3.0),
         // The Commons pond's surface (its floor is 1 m under the park's), and the flooded Dry Dock's.
         pond_z: 3.8,
         dry_dock_z: 15.0,

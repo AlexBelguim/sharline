@@ -133,7 +133,8 @@ pub struct Effect {
     /// The fastest a frame sinks (m/s), if the water caps it.
     pub terminal_mps: Option<f32>,
     pub fall_damage: bool,
-    /// Damage a second to the frame's systems (0 here: LANTERN REEF's frames are sealed).
+    /// Damage a second to the frame's health once its seal is spent (`water.deep`; the seal itself is
+    /// `crate::map_env`'s, through `super::env_hooks`).
     pub shorts_hp_per_s: f32,
 }
 

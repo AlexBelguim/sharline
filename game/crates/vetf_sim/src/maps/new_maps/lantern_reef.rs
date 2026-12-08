@@ -260,6 +260,64 @@ pub fn build_art() -> (Level, ReefArt) {
     (build().expect("lantern reef builds"), built().art.clone())
 }
 
+/// How finely a bullet's ray is sampled for water (metres): the precision of where it enters and leaves, not a rule.
+const BULLET_WATER_STEP_M: f32 = 0.5;
+
+/// The map's environment hooks ([`crate::map_env`]; BUILD_NOTES requests 2 and 3, DIRECTION_LOG 60): the water at a
+/// player's feet in movement (wading, the seabed rules), deep water wearing the seal (`water.deep`'s `deep_seal_s`,
+/// `deep_seal_recover_s`, `deep_shorts_hp_per_s`), and bullets in water (`water.bullet_loss_per_m`, `bullet_stop_m`).
+pub fn env_hooks() -> crate::map_env::EnvHooks {
+    let w = &data::ReefData::get().water;
+    crate::map_env::EnvHooks {
+        at: Some(environment_at),
+        seal: Some(crate::map_env::SealSpec {
+            seal_s: w.deep.deep_seal_s,
+            recover_s: w.deep.deep_seal_recover_s,
+            hp_per_s: w.deep.deep_shorts_hp_per_s,
+        }),
+        water_along: Some(water_along),
+    }
+}
+
+/// The water's effect ([`water::effect_at`]) at feet `feet` (Bevy frame) as the controller and the seal take it.
+pub fn environment_at(feet: Vec3, raid: &crate::raid_clock::RaidTime) -> crate::map_env::MapEnv {
+    let e = water::effect_at(water::design(feet), raid.seconds(), breach::schedule().as_ref());
+    crate::map_env::MapEnv {
+        movement: crate::map_env::MoveEffect {
+            speed_mult: e.speed_mult,
+            gravity_mult: e.gravity_mult,
+            terminal_mps: e.terminal_mps,
+            no_jetpack: e.no_jetpack,
+            no_slide: e.no_slide,
+            no_sprint: false,
+            fall_damage: e.fall_damage,
+            push: Vec3::ZERO,
+        },
+        exposed: e.depth == water::Depth::Under,
+        ..crate::map_env::MapEnv::NONE
+    }
+}
+
+/// The water along a bullet's ray (Bevy frame): where it is under a water line ([`water::surface_at`]).
+pub fn water_along(
+    origin: Vec3,
+    dir: Vec3,
+    len: f32,
+    raid: &crate::raid_clock::RaidTime,
+) -> Option<crate::map_env::WaterRay> {
+    let w = &data::ReefData::get().water;
+    let (t, schedule, cells) = (raid.seconds(), breach::schedule(), cells());
+    let wet = |p: Vec3| {
+        let d = water::design(p);
+        d.z < water::surface_at(cells, d, t, schedule.as_ref())
+    };
+    let spans = crate::map_env::sample_water(origin, dir, len, BULLET_WATER_STEP_M, w.bullet_stop_m, wet);
+    (!spans.is_empty()).then(|| crate::map_env::WaterRay {
+        spans,
+        rules: crate::map_env::BulletWater { loss_per_m: w.bullet_loss_per_m, stop_m: w.bullet_stop_m },
+    })
+}
+
 /// The water cells (dry rooms and their water lines): see [`water`].
 pub fn cells() -> &'static [water::Cell] {
     &built().cells

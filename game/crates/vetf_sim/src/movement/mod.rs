@@ -79,6 +79,9 @@ pub struct MoveState {
     pub jump_released_in_air: bool,
     pub sprinting: bool,
     pub prev_buttons: Buttons,
+    /// Seconds of the frame's seal the map's environment has used up (0 = full; [`crate::map_env`]: LANTERN REEF's
+    /// deep water). Advanced by `crate::player::step`, predicted and replicated with the move; the HUD's seal bar.
+    pub seal_spent_s: f32,
 }
 
 impl MoveState {
@@ -102,6 +105,7 @@ impl MoveState {
             jump_released_in_air: false,
             sprinting: false,
             prev_buttons: Buttons::default(),
+            seal_spent_s: 0.0,
         }
     }
 
@@ -120,6 +124,7 @@ impl MoveState {
             && self.pos.distance_squared(o.pos) < 0.01 * 0.01
             && self.vel.distance_squared(o.vel) < 0.05 * 0.05
             && (self.fuel - o.fuel).abs() < 0.02
+            && (self.seal_spent_s - o.seal_spent_s).abs() < 0.05
     }
 }
 
@@ -137,6 +142,10 @@ pub struct MoveModifiers {
     pub legs_broken: bool,
     /// The jetpack is jammed (an EMP stun, [`crate::emp`]): it will not light, and a lit one cuts out.
     pub no_jetpack: bool,
+    /// The map's environment at the feet this tick ([`crate::map_env::MoveEffect`]: water, a current, steam): gravity,
+    /// the terminal sink speed, no slide or sprint, fall damage, a push. Its speed and its no-jetpack are folded into
+    /// `speed_mult` and `no_jetpack` by [`MoveModifiers::with_env`].
+    pub env: crate::map_env::MoveEffect,
 }
 
 impl MoveModifiers {
@@ -148,7 +157,17 @@ impl MoveModifiers {
             gear_mult: 1.0,
             legs_broken: false,
             no_jetpack: false,
+            env: crate::map_env::MoveEffect::NONE,
         }
+    }
+
+    /// With the map's environment applied: its speed multiplies `speed_mult` (not `gear_mult`: the slide threshold
+    /// stays the loadout's), its no-jetpack joins the EMP's, and the rest is read by the controller from `env`.
+    pub fn with_env(mut self, e: &crate::map_env::MoveEffect) -> Self {
+        self.speed_mult *= e.speed_mult;
+        self.no_jetpack |= e.no_jetpack;
+        self.env = *e;
+        self
     }
 
     pub fn max_fuel(&self, m: &MovementSpec) -> f32 {
@@ -283,7 +302,9 @@ fn unstick(world: &CollisionWorld, m: &MovementSpec, st: &mut MoveState) {
     let half = half_extents(m, Stance::Slide);
     if let Some(push) = world.push_out(center(st.pos, half) + Vec3::Y * SKIN, half, m.ground.step_height) {
         st.pos += push;
-        st.stance = Stance::Slide;
+        // Out of it: the tallest stance up to the one they had that fits there (not always the low one: a rising floor
+        // that pushes a standing player out leaves them standing).
+        st.stance = settle_stance(world, m, st.pos, st.stance);
         // Whatever it was moving into, it no longer moves into it.
         if st.vel.dot(push) < 0.0 {
             st.vel -= push.normalize_or_zero() * st.vel.dot(push.normalize_or_zero());
@@ -464,6 +485,10 @@ pub fn step(
     let prev = st.prev_buttons;
     st.prev_buttons = b;
     let mut ev = MoveEvents::default();
+    // No fall damage here (under water): a fall through it does not count once out of it either.
+    if !mods.env.fall_damage {
+        st.peak_y = st.pos.y;
+    }
 
     let (fwd, right) = yaw_basis(input.yaw);
     let mv = input.movement.clamp_length_max(1.0);
@@ -514,6 +539,19 @@ pub fn step(
     if matches!(st.mode, MoveMode::Ground | MoveMode::Slide)
         && let Some(d) = world.carry(st.pos, half_extents(m, st.stance))
     {
+        // Its rise first: a deck that came up under the feet this tick (it rose and slid at once) lifts them onto its
+        // top before its level move. A level move from inside it went nowhere, so they lagged it, and the unstick then
+        // lifted them out in the low stance (HULLFALL's BUILD_NOTES, request 7). Only within a step (the carry's
+        // `moved.y` is no guide: HULLFALL's carrier cells put their column's height there); beyond, the unstick.
+        if !fits(world, m, st.pos, st.stance) {
+            let step = m.ground.step_height;
+            if let Some((y, _)) = probe_ground(world, m, st.pos + Vec3::Y * step, st.stance, step)
+                && y > st.pos.y
+                && fits(world, m, Vec3::new(st.pos.x, y, st.pos.z), st.stance)
+            {
+                st.pos.y = y;
+            }
+        }
         let flat = Vec3::new(d.x, 0.0, d.z);
         if flat.length_squared() > 1e-10 && dt > 0.0 {
             let (p, _, _) = slide_move(world, st.pos, flat / dt, half_extents(m, st.stance), m.ground.step_height, dt);
@@ -531,6 +569,18 @@ pub fn step(
         MoveMode::Air | MoveMode::Jetpack => step_air(data, level, st, b, prev, input, wish, mods, dt, &mut ev),
         MoveMode::Mantle => step_mantle(data, world, st, dt),
         MoveMode::Zipline => step_zipline(data, level, st, b, prev, mods, dt, &mut ev),
+    }
+
+    // The environment's push (a current, a steam jet) carries the player on top of their own movement: on the ground
+    // its level part, in the air all of it. Walls stop it as they stop a step.
+    let push = match st.mode {
+        MoveMode::Ground | MoveMode::Slide => horizontal(mods.env.push),
+        MoveMode::Air | MoveMode::Jetpack => mods.env.push,
+        MoveMode::Mantle | MoveMode::Zipline => Vec3::ZERO,
+    };
+    if push.length_squared() > 1e-8 && dt > 0.0 {
+        let (p, _, _) = slide_move(world, st.pos, push, half_extents(m, st.stance), m.ground.step_height, dt);
+        st.pos = p;
     }
 
     // Eye height eases toward the stance height.
@@ -578,6 +628,7 @@ fn step_ground(
     // Target speed. Aiming or firing never stops a sprint.
     let sprint_ok = b.held(Buttons::SPRINT)
         && !mods.legs_broken
+        && !mods.env.no_sprint
         && st.stance == Stance::Stand
         && mv.y > 0.0
         && mv.x.atan2(mv.y).abs() <= m.speed.sprint_max_angle_deg.to_radians() + 1e-4;
@@ -633,7 +684,7 @@ fn can_slide(m: &MovementSpec, st: &MoveState, fwd: Vec3, mods: &MoveModifiers) 
     let speed = vh.length();
     let cone = m.slide.entry_max_angle_deg.to_radians().cos();
     let min = slide_entry_speed(m, mods);
-    !mods.legs_broken && speed >= min && vh.dot(fwd) >= speed * cone - 1e-4
+    !mods.legs_broken && !mods.env.no_slide && speed >= min && vh.dot(fwd) >= speed * cone - 1e-4
 }
 
 /// The speed a slide needs for this player: `slide.min_entry_speed` scaled by the halo weight and the gear.
@@ -730,7 +781,7 @@ fn step_slide(
     }
 
     // End of the slide.
-    if new_speed < m.slide.end_speed || !b.held(Buttons::CROUCH) || mods.legs_broken {
+    if new_speed < m.slide.end_speed || !b.held(Buttons::CROUCH) || mods.legs_broken || mods.env.no_slide {
         st.mode = MoveMode::Ground;
         let want = if b.held(Buttons::CROUCH) { Stance::Crouch } else { Stance::Stand };
         st.stance = settle_stance(world, m, st.pos, want);
@@ -805,17 +856,20 @@ fn step_air(
         st.mode = MoveMode::Air;
     }
 
+    // The environment's gravity (floaty under water) and its terminal sink speed.
+    let gravity = m.air.gravity * mods.env.gravity_mult;
+    let terminal = mods.env.terminal_mps.map_or(m.air.terminal_speed, |t| t.min(m.air.terminal_speed));
     if st.mode == MoveMode::Jetpack {
         st.fuel = (st.fuel - dt).max(0.0);
         st.fuel_regen_wait = m.jetpack.regen_delay_s;
         let (lo, hi) = m.jetpack.fade_band(mods.weight);
         let rise = st.pos.y - st.takeoff_y;
         let fade = 1.0 - ((rise - lo) / (hi - lo).max(1e-3)).clamp(0.0, 1.0);
-        let net = m.jetpack.thrust * fade - m.air.gravity;
+        let net = m.jetpack.thrust * fade - gravity;
         let cap = m.jetpack.climb_cap;
         st.vel.y = if st.vel.y >= cap {
             // Above the climb cap (after the kick): thrust holds, gravity slows it back to the cap.
-            (st.vel.y - m.air.gravity * dt).max(cap.min(st.vel.y + net * dt))
+            (st.vel.y - gravity * dt).max(cap.min(st.vel.y + net * dt))
         } else if net > 0.0 {
             (st.vel.y + net * dt).min(cap)
         } else {
@@ -824,7 +878,7 @@ fn step_air(
         let cap_h = m.jetpack.horizontal_cap * mods.fx.move_mult;
         st.vel = air_accel(st.vel, wish, cap_h, m.jetpack.air_accel, cap_h, horizontal(st.vel).length().max(cap_h), dt);
     } else {
-        st.vel.y = (st.vel.y - m.air.gravity * dt).max(-m.air.terminal_speed);
+        st.vel.y = (st.vel.y - gravity * dt).max(-terminal);
         st.vel = air_accel(
             st.vel,
             wish,
@@ -848,7 +902,7 @@ fn step_air(
     {
         st.pos.y = y;
         let drop = st.peak_y - y;
-        if drop > m.fall_damage.free_drop_m {
+        if drop > m.fall_damage.free_drop_m && mods.env.fall_damage {
             ev.fall_damage = (drop - m.fall_damage.free_drop_m) * m.fall_damage.legs_hp_per_m;
         }
         ev.landed = true;
@@ -1048,3 +1102,7 @@ fn clear_hang(world: &CollisionWorld, m: &MovementSpec, line: &Zipline, s: f32) 
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+#[path = "env_tests.rs"]
+mod env_tests;

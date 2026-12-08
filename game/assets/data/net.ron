@@ -27,7 +27,8 @@
     // wire sizes of those components (vetf_net tests). Above `warn_mbit` the lobby warns the host.
     upload: (
         packet_overhead_bytes: 64,
-        player_bytes: 120,
+        // 124: the moving state grew by the deep-water seal (DESIGN_DELTAS 104).
+        player_bytes: 124,
         warn_mbit: 5.0,
     ),
 )

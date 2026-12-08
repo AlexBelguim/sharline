@@ -3,7 +3,9 @@
 //! - **the compass** (`compass.rs`): a heading tape at the top centre with the objectives and extracts on it;
 //! - **the objective tracker** (`tracker.rs`): the mode's steps, or its objectives with their distance, top right;
 //! - **the countdown slab** (`countdown.rs`): a mode's countdown (the extraction's uplink), top centre;
-//! - **world pins** (`pins.rs`): the objectives and extracts marked where they are, with their distance.
+//! - **world pins** (`pins.rs`): the objectives and extracts marked where they are, with their distance;
+//! - **the seal bar** (`seal.rs`, DIRECTION_LOG 60): your frame's seal while the map's environment drains it (LANTERN
+//!   REEF's deep water), a bar with no number, shown only while it is not full.
 //!
 //! Every number is in `game/assets/data/hud.ron`. They read the minimap's snapshot of the match ([`Snap`]: your place
 //! and heading, the mode's objectives, the extraction map's extracts), so they show nothing an enemy-free minimap
@@ -15,6 +17,7 @@
 mod compass;
 mod countdown;
 mod pins;
+mod seal;
 mod tracker;
 
 use crate::AppState;
@@ -72,6 +75,15 @@ pub struct PinsData {
     pub edge_px: f32,
 }
 
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+pub struct SealData {
+    pub enabled: bool,
+    pub top: f32,
+    pub width: f32,
+    pub bar_height: f32,
+    pub label: String,
+}
+
 /// `game/assets/data/hud.ron`.
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct HudData {
@@ -79,6 +91,7 @@ pub struct HudData {
     pub tracker: TrackerData,
     pub countdown: CountdownData,
     pub pins: PinsData,
+    pub seal: SealData,
 }
 
 impl HudData {
@@ -90,7 +103,9 @@ impl HudData {
             || c.major_every_deg < c.tick_every_deg
             || c.width <= 0.0
             || d.pins.max_m <= d.pins.min_m
-            || d.tracker.max_rows == 0;
+            || d.tracker.max_rows == 0
+            || d.seal.width <= 0.0
+            || d.seal.bar_height <= 0.0;
         if bad {
             return Err(
                 "hud.ron: compass sizes and steps must be positive, pins max_m above min_m, max_rows > 0".into()
@@ -137,10 +152,12 @@ impl Plugin for HudPiecesPlugin {
                 tracker::attach,
                 countdown::attach,
                 pins::attach,
+                seal::attach,
                 compass::update,
                 tracker::update,
                 countdown::update,
                 pins::update,
+                seal::update,
             )
                 .chain()
                 .after(MinimapSystems)
@@ -221,10 +238,12 @@ mod tests {
                 tracker::attach,
                 countdown::attach,
                 pins::attach,
+                seal::attach,
                 compass::update,
                 tracker::update,
                 countdown::update,
                 pins::update,
+                seal::update,
             )
                 .chain(),
         );

@@ -13,6 +13,7 @@ fn flat_level() -> Level {
 
 fn mods(d: &GameData, wc: WeightClass) -> MoveModifiers {
     MoveModifiers {
+        env: crate::map_env::MoveEffect::NONE,
         weight: wc,
         fx: d.armor.effects(wc),
         speed_mult: 1.0,

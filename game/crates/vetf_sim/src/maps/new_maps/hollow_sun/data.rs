@@ -32,6 +32,8 @@ pub struct Flood {
     pub rise: Window,
     pub fall: Window,
     pub wade_depth_m: f32,
+    /// Speed while wading deeper than `wade_depth_m` (in any of the map's water: `super::env_hooks`).
+    pub wade_speed_mult: f32,
     pub head_hp_s: f32,
 }
 

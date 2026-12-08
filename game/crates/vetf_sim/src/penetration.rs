@@ -339,8 +339,26 @@ impl PenetrationFile {
     }
 
     /// A bullet's flight from `origin` along `dir` (unit), at most `max` metres: what it went through, where it
-    /// ended and the damage it kept. Deterministic: the host re-traces a claim with exactly this.
+    /// ended and the damage it kept. Deterministic: the host re-traces a claim with exactly this. Then the map's water
+    /// along the flight (`CollisionWorld::water_along`, [`crate::map_env::WaterRay`]): the bullet loses its share a
+    /// metre of water and stops after the map's limit of it (no face: it peters out).
     pub fn trace(&self, world: &CollisionWorld, origin: Vec3, dir: Vec3, max: f32, round: Round) -> PenTrace {
+        let mut out = self.trace_solid(world, origin, dir, max, round);
+        if let Some(water) = world.water_along(origin, dir, out.end) {
+            let (stop, left) = water.effect(out.end);
+            if let Some(at) = stop {
+                out.end = at;
+                out.stop = None;
+                out.through.retain(|c| c.enter < at);
+                out.damage = out.through.iter().map(|c| c.damage).product();
+            }
+            out.damage *= left;
+        }
+        out
+    }
+
+    /// [`Self::trace`] through the level's solids alone.
+    fn trace_solid(&self, world: &CollisionWorld, origin: Vec3, dir: Vec3, max: f32, round: Round) -> PenTrace {
         let (spans, ground) = world.bullet_spans(origin, dir, max, |p| self.material(p).stops);
         let mut out = PenTrace { end: ground.map_or(max, |g| g.0), stop: ground, through: Vec::new(), damage: 1.0 };
         let mut power = round.power;

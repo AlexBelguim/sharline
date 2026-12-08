@@ -36,6 +36,11 @@ pub struct Deep {
     pub slide: bool,
     pub terminal_mps: f32,
     pub fall_damage: bool,
+    /// Seconds a frame's seal holds under water (DIRECTION_LOG 60).
+    pub deep_seal_s: f32,
+    /// Seconds out of deep water to refill an empty seal.
+    pub deep_seal_recover_s: f32,
+    /// Damage a second to health once the seal is spent.
     pub deep_shorts_hp_per_s: f32,
 }
 

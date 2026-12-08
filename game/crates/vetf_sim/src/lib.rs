@@ -25,6 +25,7 @@ pub mod items;
 pub mod level;
 pub mod loot;
 pub mod machines;
+pub mod map_env;
 pub mod maps;
 pub mod minimap;
 pub mod movement;

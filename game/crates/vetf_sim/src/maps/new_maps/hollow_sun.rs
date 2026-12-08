@@ -28,6 +28,33 @@ use crate::movement::collision::Brush;
 use glam::Vec3;
 
 pub const MAP_ID: &str = "hollow_sun";
+
+/// The map's environment hooks ([`crate::map_env`]; BUILD_NOTES request 4): the vent clock's hazards
+/// ([`vent::hazard_at`]) in movement and damage.
+pub fn env_hooks() -> crate::map_env::EnvHooks {
+    crate::map_env::EnvHooks { at: Some(environment_at), ..Default::default() }
+}
+
+/// The vent clock's hazards at feet `feet` (Bevy frame): water deeper than `wade_depth_m` slows (`wade_speed_mult`)
+/// and takes sprint, slide and jet; a current pushes; `hp_s` (water over the head, the surge, a steam jet's core, the
+/// refill) hurts shield first. The PURGE presses are not in the schedule yet (the movers use the plain clock too).
+pub fn environment_at(feet: Vec3, raid: &crate::raid_clock::RaidTime) -> crate::map_env::MapEnv {
+    let h = vent::hazard_at(&vent::Schedule::default(), raid.seconds(), Vec3::new(feet.x, -feet.z, feet.y));
+    let f = &data::HollowSunData::get().vent.gallery_flood;
+    let wading = h.water_depth > f.wade_depth_m;
+    crate::map_env::MapEnv {
+        movement: crate::map_env::MoveEffect {
+            speed_mult: if wading { f.wade_speed_mult } else { 1.0 },
+            no_sprint: wading,
+            no_slide: wading,
+            no_jetpack: wading,
+            push: Vec3::new(h.current.x, 0.0, -h.current.y),
+            ..crate::map_env::MoveEffect::NONE
+        },
+        shield_first_hp_s: h.hp_s,
+        ..crate::map_env::MapEnv::NONE
+    }
+}
 /// The name on the map card (CANON.md).
 pub const NAME: &str = "HOLLOW SUN";
 

@@ -75,6 +75,7 @@ impl Level {
     /// without movers: only the stamp.
     pub fn pose_raid(&self, raid: crate::raid_clock::RaidTime) {
         self.world.set_raid_time(raid);
+        self.world.set_env_hooks(crate::maps::env_hooks(&self.name));
         if let Some((brushes, moved)) = crate::maps::scripted_at(&self.name, &raid) {
             self.world.set_scripted(brushes, moved);
         }

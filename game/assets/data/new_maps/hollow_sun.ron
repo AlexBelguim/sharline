@@ -18,9 +18,10 @@
         steam: (on: (0.0, 20.0), core_hp_s: 10.0),
         // the blast doors between the galleries and the Riser
         gallery_doors_closed: (0.0, 70.0),
-        // the galleries fill from low_z to high_z, hold, and drain; over the waist: half speed, no sprint, slide or
-        // jet (wade_depth_m); over the head: head_hp_s
-        gallery_flood: (low_z: -6.0, high_z: 0.6, rise: (5.0, 20.0), fall: (50.0, 65.0), wade_depth_m: 0.9, head_hp_s: 15.0),
+        // the galleries fill from low_z to high_z, hold, and drain; over the waist (wade_depth_m, any of the map's
+        // water): wade_speed_mult, no sprint, slide or jet; over the head: head_hp_s
+        gallery_flood: (low_z: -6.0, high_z: 0.6, rise: (5.0, 20.0), fall: (50.0, 65.0), wade_depth_m: 0.9,
+                        wade_speed_mult: 0.5, head_hp_s: 15.0),
         // a wave down the Outfall Slot: a current downhill, debris damage; the grille at its head stays shut meanwhile
         surge: (on: (5.0, 45.0), depth_m: 1.2, current_mps: 4.0, hp_s: 8.0),
         outfall_grille_closed: (0.0, 48.0),

@@ -31,6 +31,16 @@ pub fn by_name(id: &str) -> Option<Level> {
     }
 }
 
+/// A new map's environment hooks ([`crate::map_env`]): LANTERN REEF's water and seal, HOLLOW SUN's vent hazards. A map
+/// adds an arm here when it has a `env_hooks()`; the rest are neutral.
+pub fn env_hooks(id: &str) -> crate::map_env::EnvHooks {
+    match id {
+        lantern_reef::MAP_ID => lantern_reef::env_hooks(),
+        hollow_sun::MAP_ID => hollow_sun::env_hooks(),
+        _ => crate::map_env::EnvHooks::default(),
+    }
+}
+
 /// A new map's scripted movers at `raid` (ticks since the raid started, the rate and the raid's seed:
 /// [`crate::raid_clock`]), if it has any, with how far each moved since the tick before.
 pub fn scripted_at(id: &str, raid: &RaidTime) -> Option<(Vec<Brush>, Vec<Vec3>)> {

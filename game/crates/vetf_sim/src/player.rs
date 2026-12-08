@@ -235,6 +235,9 @@ pub struct PlayerEvents {
     pub claw: crate::claw::ClawEvents,
     /// SCRAP CLAW's energy: the speed burst started, the guard rose or dropped.
     pub abilities: crate::claw::AbilityEvents,
+    /// What the map's environment did to them this tick ([`crate::map_env`]: steam, a surge, the seal's short): the host
+    /// applies it ([`crate::map_env::apply_hurt`]).
+    pub hazard: crate::map_env::HazardHurt,
 }
 
 /// What the player's 40 mm grenades did this tick.
@@ -304,6 +307,7 @@ pub fn move_modifiers(
         gear_mult: gear,
         legs_broken,
         no_jetpack: wounds.jammed(),
+        env: crate::map_env::MoveEffect::NONE,
     }
 }
 
@@ -361,7 +365,10 @@ pub fn step(
         gun_input.reload_slot = 0;
         gun_input.slot = 0;
     }
-    let mods = move_modifiers(data, loadout, ws, items, wounds);
+    // The map's environment at the feet (water, a current, steam: `crate::map_env`), at the raid moment the level was
+    // posed at: into the controller, and its damage and the seal below.
+    let env_here = level.world.env_at(ms.pos);
+    let mods = move_modifiers(data, loadout, ws, items, wounds).with_env(&env_here.movement);
     let interact_press = input.buttons.pressed(ws.prev_buttons, crate::input::Buttons::INTERACT);
     let movement = movement::step(data, level, ms, &input, &mods, dt);
     let mut env = weapon_env(data, ms, wounds);
@@ -501,7 +508,8 @@ pub fn step(
         }
         None => Default::default(),
     };
-    PlayerEvents { movement, weapon, items: item_ev, throw, grenade, interact, claw, abilities }
+    let hazard = crate::map_env::tick(&env_here, level.world.seal_spec().as_ref(), &mut ms.seal_spent_s, dt);
+    PlayerEvents { movement, weapon, items: item_ev, throw, grenade, interact, claw, abilities, hazard }
 }
 
 #[cfg(test)]

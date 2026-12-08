@@ -144,6 +144,7 @@ fn a_player_sprints_across_rolling_ground() {
     let mut level = Level { name: "terrain".into(), kill_y: -50.0, ..Default::default() };
     level.world = world(hf.clone());
     let m = MoveModifiers {
+        env: crate::map_env::MoveEffect::NONE,
         weight: WeightClass::None,
         fx: d.armor.effects(WeightClass::None),
         speed_mult: 1.0,

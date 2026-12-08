@@ -1530,6 +1530,22 @@ pub(crate) fn simulate_authoritative(
                 });
             }
         }
+        // The map's environment (`vetf_sim::map_env`: steam, a surge, water over the head, the seal's short in deep
+        // water): shield first or health only, as the tick reported it.
+        if ev.hazard.any() {
+            let Vitals { health, halo, wounds, .. } = &mut *vitals;
+            let spill = &data.weapons.spill_to_torso;
+            let hp = vetf_sim::map_env::apply_hurt(ev.hazard, &loadout.0.halo, halo, health, spill);
+            wounds.sync(health, &rules);
+            if hp.died {
+                deaths.write(PlayerDied {
+                    victim: entity,
+                    killer: None,
+                    zone: Some(Zone::Torso),
+                    cause: DeathCause::Hazard,
+                });
+            }
+        }
         if mv.0.pos.y < level.kill_y {
             vitals.health.dead = true;
             deaths.write(PlayerDied { victim: entity, killer: None, zone: None, cause: DeathCause::OutOfBounds });

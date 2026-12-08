@@ -45,6 +45,12 @@ pub fn scripted_at(
     new_maps::scripted_at(name, raid)
 }
 
+/// A map's environment hooks (its water, currents, steam, seal and bullets in water: [`crate::map_env`]), installed on
+/// the level's collision world by `Level::pose_raid` every tick. Maps without any: neutral (all `None`).
+pub fn env_hooks(name: &str) -> crate::map_env::EnvHooks {
+    new_maps::env_hooks(name)
+}
+
 /// A map's own free-for-all spawn points, spread over the whole map, if it has a list (Harbour Yard). A map without
 /// one gets a set derived from its spawns and its walkable ground ([`crate::spawn_pick::ffa_points`]).
 pub fn ffa_spawns(name: &str) -> Option<Vec<crate::level::SpawnPoint>> {
