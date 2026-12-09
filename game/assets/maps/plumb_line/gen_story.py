@@ -643,6 +643,27 @@ def yards():
 
 
 # ------------------------------------------------------------------------------------------------ 8 the Rim's lifts
+# the Rim's fallen blocks: (id, x, y, size, yaw), in groups under the face (the west run's talus is the biggest)
+RIM_BLOCKS = [
+    ("w0", 26.0, 384.5, 3.6, 2.6, 2.2, 20.0), ("w1", 30.5, 387.5, 2.0, 1.5, 1.2, 70.0),
+    ("w2", 22.5, 388.0, 1.4, 1.1, 0.9, 140.0),
+    ("w3", 72.0, 383.5, 4.6, 3.2, 2.8, 345.0), ("w4", 77.5, 386.0, 2.4, 1.8, 1.4, 40.0),
+    ("w5", 68.0, 387.5, 1.6, 1.2, 1.0, 95.0),
+    ("w6", 108.0, 386.0, 2.8, 2.0, 1.6, 10.0), ("w7", 112.0, 388.5, 1.5, 1.2, 0.9, 60.0),
+    ("w8", 192.0, 385.5, 3.8, 2.8, 2.4, 30.0), ("w9", 197.0, 388.5, 2.0, 1.6, 1.2, 320.0),
+    ("w10", 187.5, 389.0, 1.3, 1.0, 0.8, 10.0),
+    ("w11", 268.0, 386.5, 3.0, 2.2, 1.8, 55.0), ("w12", 273.0, 389.5, 1.6, 1.3, 1.0, 5.0),
+    ("p0", 450.5, 262.0, 2.6, 2.0, 1.6, 80.0), ("p1", 452.5, 258.5, 1.5, 1.2, 0.9, 20.0),
+    ("p2", 450.0, 232.0, 3.2, 2.4, 2.0, 100.0), ("p3", 452.0, 228.0, 1.8, 1.4, 1.1, 30.0),
+    ("s0", 486.0, 187.0, 3.4, 2.6, 2.2, 340.0), ("s1", 490.5, 189.5, 1.8, 1.4, 1.1, 50.0),
+    ("s2", 508.0, 188.0, 2.4, 1.8, 1.5, 15.0),
+    ("b0", 507.0, 141.0, 2.2, 1.7, 1.3, 35.0), ("b1", 509.5, 137.5, 1.4, 1.1, 0.9, 110.0),
+    ("b2", 518.0, 96.0, 2.0, 1.5, 1.2, 330.0),
+    ("t0", 318.0, 325.5, 1.5, 1.2, 0.9, 25.0), ("t1", 344.5, 326.0, 1.2, 1.0, 0.8, 70.0),
+    ("t2", 386.0, 326.0, 1.4, 1.1, 0.9, 345.0),
+]
+
+
 def rim():
     d = Doc("story_rim", "the Rim's two lifts and the memorial (STORY_LAYOUT 4 no. 18, 8). The tracks, the Shift "
             "Incline's car (a mover) and the Camp Hoist's stuck car are the map's own; this is what stands round them.")
@@ -662,6 +683,12 @@ def rim():
     d.note("N7, the rim hide: an Unlinked marksman's tarp behind the pushed-down rim fence, over the depot's yard and "
            "the street x 226-236 (the chair and the tin of casings are R12's, left out)")
     d.piece("rim_hide_tarp", "tent", 240.0, 408.0, (2.4, 2.0, 1.4), 180.0, settings={"kind": "tarp", "paint": "olive"})
+    d.note("the Rim's fallen blocks (DIRECTION_LOG 74): what has come off the face lies at the talus's foot, the big "
+           "blocks out on the flat where they rolled, the small ones on the slope; a few at the toe of the Rim Road's "
+           "bank, small ones behind Spindle's back street")
+    for id, x, y, sx, sy, sz, yaw in RIM_BLOCKS:
+        # (each sunk a fifth into the scree: on the slope its downhill edge would hang in the air otherwise)
+        d.piece("rim_block_" + id, "rock_bare", x, y, (sx, sy, sz), yaw, z=-0.2 * sz)
     d.write()
 
 
