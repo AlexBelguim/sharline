@@ -203,6 +203,39 @@ impl Brush {
     pub fn blocks_throwables(&self) -> bool {
         self.blocks_bullets()
     }
+
+    /// Its thinnest side: the outward normal of the face whose opposite face is nearest, and the thickness between
+    /// them (a box's or a prism's walls come in such pairs). A brush without opposite faces: its box's thinnest axis.
+    pub fn thin_side(&self) -> (Vec3, f32) {
+        let mut best: Option<(Vec3, f32)> = None;
+        for (i, p) in self.planes.iter().enumerate() {
+            for q in &self.planes[i + 1..] {
+                if p.normal.dot(q.normal) < -0.999 {
+                    let t = p.dist + q.dist;
+                    if best.is_none_or(|b| t < b.1) {
+                        best = Some((p.normal, t));
+                    }
+                }
+            }
+        }
+        best.unwrap_or_else(|| {
+            let s = self.max - self.min;
+            if s.x <= s.y && s.x <= s.z {
+                (Vec3::X, s.x)
+            } else if s.y <= s.z {
+                (Vec3::Y, s.y)
+            } else {
+                (Vec3::Z, s.z)
+            }
+        })
+    }
+
+    /// Whether it is a pane one hit shatters (DESIGN_DELTAS 106, breakable glass): plain glass (never tough glass,
+    /// [`Phys::GlassTough`]) that stops bullets and stands upright, its thin side facing sideways. Glass lying flat or
+    /// steeply sloped (a glass floor or walkway, a skylight, a step) never breaks: a player may stand on it.
+    pub fn breakable_pane(&self) -> bool {
+        self.blocks_bullets() && self.material() == Phys::Glass && self.thin_side().0.y.abs() < 0.5
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -232,6 +265,38 @@ pub struct Span {
     pub enter_normal: Vec3,
     pub exit_normal: Vec3,
     pub phys: Phys,
+    /// The static brush it is (its index in [`CollisionWorld::brushes`], a pane's id); `None` for a moving one.
+    pub brush: Option<u32>,
+}
+
+/// Which of the level's glass panes are broken (DESIGN_DELTAS 106, breakable glass), and on which tick each broke: one
+/// entry per static brush once the first breaks ([`NOT_BROKEN`] for the rest), empty while none is. A broken pane is
+/// gone for players, sight, throwables and bullets ([`CollisionWorld::break_pane`]). Unlike the movers it is not shared
+/// by clones of the world: a clone takes a copy (a map's cached level never sees a match's broken panes, and tests on a
+/// shared level do not see each other's); the host and its own client share one level behind an `Arc` anyway.
+#[derive(Debug, Default)]
+pub struct Panes(std::sync::RwLock<Vec<u32>>);
+
+/// [`Panes`]' entry for a brush that is not broken.
+pub const NOT_BROKEN: u32 = u32::MAX;
+
+/// "Now" for [`CollisionWorld::bullet_spans_as_of`]: every broken pane is gone.
+pub const NOW: u32 = u32::MAX;
+
+impl Clone for Panes {
+    fn clone(&self) -> Self {
+        Panes(std::sync::RwLock::new(self.0.read().map(|v| v.clone()).unwrap_or_default()))
+    }
+}
+
+/// A read of [`Panes`] for one trace.
+struct PaneView<'a>(Option<std::sync::RwLockReadGuard<'a, Vec<u32>>>);
+
+impl PaneView<'_> {
+    /// Whether static brush `i` is a pane that broke before tick `as_of` (gone for a trace as of then).
+    fn gone(&self, i: usize, as_of: u32) -> bool {
+        self.0.as_ref().and_then(|v| v.get(i)).is_some_and(|&at| at != NOT_BROKEN && at < as_of)
+    }
 }
 
 /// The brushes of a map that move (its doors, `crate::interact`): few, checked by every trace next to the static ones,
@@ -269,6 +334,9 @@ pub struct CollisionWorld {
     /// every clone like the movers: what the map's environment (water, steam, bullets in water) is evaluated at.
     #[serde(skip)]
     env: std::sync::Arc<std::sync::RwLock<crate::map_env::EnvStamp>>,
+    /// The broken glass panes ([`Self::break_pane`]).
+    #[serde(skip)]
+    panes: Panes,
 }
 
 impl PartialEq for CollisionWorld {
@@ -357,6 +425,78 @@ impl CollisionWorld {
         }
     }
 
+    /// Whether static brush `i` (a pane's id) is a pane one hit shatters ([`Brush::breakable_pane`]).
+    pub fn breakable(&self, i: usize) -> bool {
+        self.brushes.get(i).is_some_and(Brush::breakable_pane)
+    }
+
+    /// Shatter pane `i` (its static brush index) on `tick`: from then on it is gone for players, sight, throwables
+    /// and bullets, except for a bullet traced as of an earlier tick ([`Self::bullet_spans_as_of`]: the host's re-trace
+    /// of a claim fired before it broke, the shot that broke it included). True if it broke now; false if it is not a
+    /// breakable pane or was broken already (its first tick stays).
+    pub fn break_pane(&self, i: usize, tick: u32) -> bool {
+        if !self.breakable(i) {
+            return false;
+        }
+        let Ok(mut v) = self.panes.0.write() else { return false };
+        if v.is_empty() {
+            *v = vec![NOT_BROKEN; self.brushes.len()];
+        }
+        match v.get_mut(i) {
+            Some(at) if *at == NOT_BROKEN => {
+                *at = tick.min(NOT_BROKEN - 1);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// A fingerprint of static brush `i` (its box to the centimetre), sent with a broken pane's id so a client whose
+    /// level differs from the host's (another build, a stale layer) leaves a pane alone rather than break another
+    /// brush. 0 for no such brush.
+    pub fn pane_print(&self, i: usize) -> u32 {
+        let Some(b) = self.brushes.get(i) else { return 0 };
+        let mut h: u32 = 0x811c_9dc5;
+        for v in b.min.to_array().into_iter().chain(b.max.to_array()) {
+            for byte in ((v * 100.0).round() as i32).to_le_bytes() {
+                h = (h ^ byte as u32).wrapping_mul(0x0100_0193);
+            }
+        }
+        h.max(1)
+    }
+
+    /// Whether pane `i` is broken.
+    pub fn pane_broken(&self, i: usize) -> bool {
+        self.panes.0.read().is_ok_and(|v| v.get(i).is_some_and(|&at| at != NOT_BROKEN))
+    }
+
+    /// Every broken pane and the tick it broke, by id.
+    pub fn broken_panes(&self) -> Vec<(u32, u32)> {
+        let Ok(v) = self.panes.0.read() else { return Vec::new() };
+        v.iter().enumerate().filter(|(_, at)| **at != NOT_BROKEN).map(|(i, at)| (i as u32, *at)).collect()
+    }
+
+    /// Put pane `i` back.
+    pub fn mend_pane(&self, i: usize) {
+        if let Ok(mut v) = self.panes.0.write()
+            && let Some(at) = v.get_mut(i)
+        {
+            *at = NOT_BROKEN;
+        }
+    }
+
+    /// Put every pane back (a new match).
+    pub fn mend_panes(&self) {
+        if let Ok(mut v) = self.panes.0.write() {
+            v.clear();
+        }
+    }
+
+    /// The broken panes for one trace: nothing to look up while none is broken.
+    fn pane_view(&self) -> PaneView<'_> {
+        PaneView(self.panes.0.read().ok().filter(|v| !v.is_empty()))
+    }
+
     /// The loot containers' brushes as they are now.
     pub fn props(&self) -> Vec<Brush> {
         self.props.0.read().map(|m| m.clone()).unwrap_or_default()
@@ -373,7 +513,10 @@ impl CollisionWorld {
             if d.length_squared() < 1e-12 || !b.blocks_players() {
                 continue;
             }
-            let over = feet.x + half.x > b.min.x && feet.x - half.x < b.max.x && feet.z + half.z > b.min.z && feet.z - half.z < b.max.z;
+            let over = feet.x + half.x > b.min.x
+                && feet.x - half.x < b.max.x
+                && feet.z + half.z > b.min.z
+                && feet.z - half.z < b.max.z;
             let top = b.max.y;
             let on = feet.y > top - d.y.max(0.0) - 0.06 && feet.y < top + 0.08;
             if over && on && best.is_none_or(|(t, _)| top > t) {
@@ -394,13 +537,18 @@ impl CollisionWorld {
         let depth = |p: &Plane, c: Vec3| c.dot(p.normal) - (p.dist + half.dot(p.normal.abs()));
         let inside = |b: &Brush, c: Vec3| {
             let (lo, hi) = (c - half, c + half);
-            b.blocks_players() && !b.max.cmplt(lo).any() && !b.min.cmpgt(hi).any() && b.planes.iter().all(|p| depth(p, c) <= 0.0)
+            b.blocks_players()
+                && !b.max.cmplt(lo).any()
+                && !b.min.cmpgt(hi).any()
+                && b.planes.iter().all(|p| depth(p, c) <= 0.0)
         };
         let mut total = Vec3::ZERO;
         // a box can be in two moving pieces at once (a trailer and the box on it): out of each in turn
         for _ in 0..3 {
             let p = c + total;
-            let Some((b, d)) = brushes.iter().zip(moved.iter()).find(|(b, d)| d.length_squared() > 1e-12 && inside(b, p)) else {
+            let Some((b, d)) =
+                brushes.iter().zip(moved.iter()).find(|(b, d)| d.length_squared() > 1e-12 && inside(b, p))
+            else {
                 break;
             };
             let mut options: Vec<Vec3> = Vec::new();
@@ -416,11 +564,17 @@ impl CollisionWorld {
                 options.push(dir * (ahead + SKIN * 2.0));
             }
             // its sides (never up through what is above, never down into the floor)
-            let mut sides: Vec<Vec3> =
-                b.planes.iter().filter(|q| q.normal.y.abs() < 0.5).map(|q| q.normal * (-depth(q, p) + SKIN * 2.0)).collect();
+            let mut sides: Vec<Vec3> = b
+                .planes
+                .iter()
+                .filter(|q| q.normal.y.abs() < 0.5)
+                .map(|q| q.normal * (-depth(q, p) + SKIN * 2.0))
+                .collect();
             sides.sort_by(|a, b| a.length_squared().total_cmp(&b.length_squared()));
             options.extend(sides);
-            let pick = options.into_iter().find(|o| o.length() <= reach && !inside(b, p + *o) && self.box_free(p + *o, half))?;
+            let pick = options
+                .into_iter()
+                .find(|o| o.length() <= reach && !inside(b, p + *o) && self.box_free(p + *o, half))?;
             total += pick;
         }
         (total.length_squared() > 0.0).then_some(total)
@@ -505,6 +659,20 @@ impl CollisionWorld {
         max: f32,
         stops: impl Fn(Phys) -> bool,
     ) -> (Vec<Span>, Option<(f32, Vec3)>) {
+        self.bullet_spans_as_of(origin, dir, max, stops, NOW)
+    }
+
+    /// [`Self::bullet_spans`] as the level stood at tick `as_of`: a pane that broke on or after it is still there
+    /// ([`NOW`]: every broken pane is gone).
+    pub fn bullet_spans_as_of(
+        &self,
+        origin: Vec3,
+        dir: Vec3,
+        max: f32,
+        stops: impl Fn(Phys) -> bool,
+        as_of: u32,
+    ) -> (Vec<Span>, Option<(f32, Vec3)>) {
+        let panes = self.pane_view();
         let mut limit = max;
         let mut ground = None;
         if let Some(t) = &self.terrain {
@@ -522,8 +690,9 @@ impl CollisionWorld {
             bound: f32,
         }
         let mut found = Found { spans: Vec::new(), bound: limit };
+        let n = self.brushes.len();
         let test = |i: usize, b: &Brush, found: &mut Found| {
-            if !b.blocks_bullets() {
+            if !b.blocks_bullets() || panes.gone(i, as_of) {
                 return;
             }
             let Some((enter, exit, enter_normal, exit_normal)) = b.ray_span(origin, dir) else { return };
@@ -534,7 +703,8 @@ impl CollisionWorld {
             if stops(phys) {
                 found.bound = found.bound.min(enter);
             }
-            found.spans.push((Span { enter, exit: exit.min(limit), enter_normal, exit_normal, phys }, i));
+            let brush = (i < n).then_some(i as u32);
+            found.spans.push((Span { enter, exit: exit.min(limit), enter_normal, exit_normal, phys, brush }, i));
         };
         let end = origin + dir * limit;
         match self.grid(Vec3::ZERO) {
@@ -547,7 +717,6 @@ impl CollisionWorld {
             ),
             None => self.brushes.iter().enumerate().for_each(|(i, b)| test(i, b, &mut found)),
         }
-        let n = self.brushes.len();
         self.each_mover(|k, b| test(n + k, b, &mut found));
         let bound = found.bound;
         let mut spans: Vec<(Span, usize)> =
@@ -559,14 +728,15 @@ impl CollisionWorld {
     /// Whether `p` lies strictly inside the AABB of a brush `keep` accepts. Uses the grid on large maps (the
     /// foliage builder asks this for every leaf card).
     pub fn any_aabb_contains(&self, p: Vec3, keep: impl Fn(&Brush) -> bool) -> bool {
-        let hit = |b: &Brush| keep(b) && p.cmpgt(b.min).all() && p.cmplt(b.max).all();
+        let panes = self.pane_view();
+        let hit = |i: usize, b: &Brush| !panes.gone(i, NOW) && keep(b) && p.cmpgt(b.min).all() && p.cmplt(b.max).all();
         match self.grid(Vec3::ZERO) {
             Some(grid) => {
                 let mut found = false;
-                grid.visit(p, p, &mut found, |_| 1.0, |i, found| *found |= hit(&self.brushes[i]));
+                grid.visit(p, p, &mut found, |_| 1.0, |i, found| *found |= hit(i, &self.brushes[i]));
                 found
             }
-            None => self.brushes.iter().any(hit),
+            None => self.brushes.iter().enumerate().any(|(i, b)| hit(i, b)),
         }
     }
 
@@ -617,8 +787,12 @@ impl CollisionWorld {
     fn face_pushes(&self, c: Vec3, half: Vec3) -> Vec<Vec3> {
         let mut out = Vec::new();
         let (lo, hi) = (c - half, c + half);
-        let test = |b: &Brush, out: &mut Vec<Vec3>| {
+        let panes = self.pane_view();
+        let test = |i: Option<usize>, b: &Brush, out: &mut Vec<Vec3>| {
             if !b.blocks_players() || b.max.cmplt(lo).any() || b.min.cmpgt(hi).any() {
+                return;
+            }
+            if i.is_some_and(|i| panes.gone(i, NOW)) {
                 return;
             }
             // The same expanded planes as the trace: inside means behind (or on) every one of them.
@@ -629,10 +803,10 @@ impl CollisionWorld {
             out.extend(b.planes.iter().map(|p| p.normal * (-depth(p) + SKIN * 2.0)));
         };
         match self.grid(half) {
-            Some(grid) => grid.visit(c, c, &mut out, |_| 1.0, |i, out| test(&self.brushes[i], out)),
-            None => self.brushes.iter().for_each(|b| test(b, &mut out)),
+            Some(grid) => grid.visit(c, c, &mut out, |_| 1.0, |i, out| test(Some(i), &self.brushes[i], out)),
+            None => self.brushes.iter().enumerate().for_each(|(i, b)| test(Some(i), b, &mut out)),
         }
-        self.each_mover(|_, b| test(b, &mut out));
+        self.each_mover(|_, b| test(None, b, &mut out));
         if let Some(t) = &self.terrain {
             t.face_pushes(c, half, &mut out);
         }
@@ -643,16 +817,19 @@ impl CollisionWorld {
         let mut best = Trace { fraction: 1.0, end, normal: Vec3::ZERO, start_solid: false, walkable: true };
         let lo = start.min(end) - half - Vec3::splat(SKIN);
         let hi = start.max(end) + half + Vec3::splat(SKIN);
-        let test = |b: &Brush, best: &mut Trace| {
-            if keep(b) && !b.max.cmplt(lo).any() && !b.min.cmpgt(hi).any() {
+        let panes = self.pane_view();
+        let test = |i: Option<usize>, b: &Brush, best: &mut Trace| {
+            if keep(b) && !b.max.cmplt(lo).any() && !b.min.cmpgt(hi).any() && !i.is_some_and(|i| panes.gone(i, NOW)) {
                 clip_to_brush(b, start, end, half, best);
             }
         };
         match self.grid(half) {
-            Some(grid) => grid.visit(start, end, &mut best, |t| t.fraction, |i, best| test(&self.brushes[i], best)),
-            None => self.brushes.iter().for_each(|b| test(b, &mut best)),
+            Some(grid) => {
+                grid.visit(start, end, &mut best, |t| t.fraction, |i, best| test(Some(i), &self.brushes[i], best))
+            }
+            None => self.brushes.iter().enumerate().for_each(|(i, b)| test(Some(i), b, &mut best)),
         }
-        self.each_mover(|_, b| test(b, &mut best));
+        self.each_mover(|_, b| test(None, b, &mut best));
         if let Some(t) = &self.terrain {
             t.clip_trace(start, end, half, &mut best);
         }

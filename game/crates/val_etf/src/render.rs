@@ -384,12 +384,13 @@ fn spawn_level(
             None => Mesh::from(Cuboid::from_size(b.max - b.min)),
         };
         let material = mat(b.look, &mut materials);
-        commands.spawn((
-            Mesh3d(meshes.add(mesh)),
-            MeshMaterial3d(material),
-            Transform::from_translation(center),
-            ChildOf(root),
-        ));
+        let e = commands
+            .spawn((Mesh3d(meshes.add(mesh)), MeshMaterial3d(material), Transform::from_translation(center), ChildOf(root)))
+            .id();
+        // a pane that can break hides while it is broken (`glass.rs`)
+        if level.world.breakable(i) {
+            commands.entity(e).insert(crate::glass::LevelBrush(i as u32));
+        }
     }
     // Zipline cables.
     let cable = materials.add(StandardMaterial { base_color: Color::srgb(0.1, 0.1, 0.12), ..default() });

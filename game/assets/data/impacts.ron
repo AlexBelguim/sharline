@@ -246,4 +246,25 @@
         // sideways by up to `flicker` m/s (the EMP grenade's jagged arcs, its electric blue).
         beam: (count: 4, spread: 0.9, life_s: (0.05, 0.14), speed: (2.5, 6.0), width_m: 0.012, color: (1.6, 4.2, 6.0), flicker: 3.5),
     ),
+    // A glass pane shattering (breakable glass, val_etf/src/glass.rs, DESIGN_DELTAS 106): shards over the whole pane,
+    // `per_m2` of them (at least / at most `count`), flung along the shot at `speed` (up to `burst_speed` more within
+    // `burst_m` of where it struck, `spread` sideways), tumbling, lying where they land and fading at the end. The
+    // ring is the bullet impact cue at this volume and pitch until sounds.ron names a glass cue (`bullets.glass`).
+    shatter: (
+        per_m2: 16.0,
+        count: (10, 90),
+        size_m: (0.03, 0.11),
+        life_s: (1.4, 2.6),
+        fade_s: 0.5,
+        speed: (0.3, 1.4),
+        burst_m: 0.7,
+        burst_speed: 2.6,
+        spread: 0.7,
+        spin: (3.0, 14.0),
+        color: (206, 232, 242),
+        alpha: 0.6,
+        max: 600,
+        volume: 1.0,
+        pitch: 1.45,
+    ),
 )

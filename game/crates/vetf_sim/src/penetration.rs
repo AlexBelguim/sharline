@@ -262,6 +262,9 @@ pub struct PenTrace {
     pub through: Vec<Crossing>,
     /// The damage left after them all (1 = nothing lost).
     pub damage: f32,
+    /// The static brushes it struck (went into or stopped on the face of) and how far along the ray it reached each:
+    /// the panes it shatters (DESIGN_DELTAS 106) are those its flight reached before it ended on a body.
+    pub struck: Vec<(u32, f32)>,
 }
 
 impl PenTrace {
@@ -343,13 +346,29 @@ impl PenetrationFile {
     /// along the flight (`CollisionWorld::water_along`, [`crate::map_env::WaterRay`]): the bullet loses its share a
     /// metre of water and stops after the map's limit of it (no face: it peters out).
     pub fn trace(&self, world: &CollisionWorld, origin: Vec3, dir: Vec3, max: f32, round: Round) -> PenTrace {
-        let mut out = self.trace_solid(world, origin, dir, max, round);
+        self.trace_as_of(world, origin, dir, max, round, crate::movement::collision::NOW)
+    }
+
+    /// [`Self::trace`] through the level as it stood at tick `as_of`: a glass pane that broke on or after it is still
+    /// there and costs what glass costs (the host's re-trace of a shot fired on `as_of`, the one that broke it included:
+    /// DESIGN_DELTAS 106).
+    pub fn trace_as_of(
+        &self,
+        world: &CollisionWorld,
+        origin: Vec3,
+        dir: Vec3,
+        max: f32,
+        round: Round,
+        as_of: u32,
+    ) -> PenTrace {
+        let mut out = self.trace_solid(world, origin, dir, max, round, as_of);
         if let Some(water) = world.water_along(origin, dir, out.end) {
             let (stop, left) = water.effect(out.end);
             if let Some(at) = stop {
                 out.end = at;
                 out.stop = None;
                 out.through.retain(|c| c.enter < at);
+                out.struck.retain(|s| s.1 < at);
                 out.damage = out.through.iter().map(|c| c.damage).product();
             }
             out.damage *= left;
@@ -358,12 +377,33 @@ impl PenetrationFile {
     }
 
     /// [`Self::trace`] through the level's solids alone.
-    fn trace_solid(&self, world: &CollisionWorld, origin: Vec3, dir: Vec3, max: f32, round: Round) -> PenTrace {
-        let (spans, ground) = world.bullet_spans(origin, dir, max, |p| self.material(p).stops);
-        let mut out = PenTrace { end: ground.map_or(max, |g| g.0), stop: ground, through: Vec::new(), damage: 1.0 };
+    fn trace_solid(
+        &self,
+        world: &CollisionWorld,
+        origin: Vec3,
+        dir: Vec3,
+        max: f32,
+        round: Round,
+        as_of: u32,
+    ) -> PenTrace {
+        let (spans, ground) = world.bullet_spans_as_of(origin, dir, max, |p| self.material(p).stops, as_of);
+        let mut out = PenTrace {
+            end: ground.map_or(max, |g| g.0),
+            stop: ground,
+            through: Vec::new(),
+            damage: 1.0,
+            struck: Vec::new(),
+        };
         let mut power = round.power;
         for (k, run) in runs(&spans, self.join_gap_m).into_iter().enumerate() {
             let members = &spans[run.members.clone()];
+            // What it reaches of this surface: the pieces entered before where it ends inside (or at the face).
+            let struck = |out: &mut PenTrace| {
+                let reach = out.end.min(run.end);
+                out.struck.extend(
+                    members.iter().filter(|s| s.enter <= reach + 1e-4).filter_map(|s| Some((s.brush?, s.enter))),
+                );
+            };
             let face = Some((run.start, run.enter_normal));
             let stop = |end: f32, out: &mut PenTrace| {
                 out.end = end;
@@ -371,11 +411,13 @@ impl PenetrationFile {
             };
             if k >= self.max_surfaces as usize {
                 stop(run.start, &mut out);
+                struck(&mut out);
                 return out;
             }
             let surface = members.iter().map(|s| self.material(s.phys).surface).fold(0.0, f32::max);
             if power < surface {
                 stop(run.start, &mut out);
+                struck(&mut out);
                 return out;
             }
             power -= surface;
@@ -396,11 +438,13 @@ impl PenetrationFile {
                 let Some((phys, m)) = here else { continue };
                 if m.stops {
                     stop(a, &mut out);
+                    struck(&mut out);
                     return out;
                 }
                 let cost = m.per_m * (b - a);
                 if cost > power {
                     stop(a + power / m.per_m, &mut out);
+                    struck(&mut out);
                     return out;
                 }
                 power -= cost;
@@ -409,6 +453,7 @@ impl PenetrationFile {
                     hardest = Some((phys, m));
                 }
             }
+            struck(&mut out);
             let damage = (1.0 - loss * round.loss).clamp(0.0, 1.0);
             out.damage *= damage;
             out.through.push(Crossing {
@@ -510,3 +555,7 @@ impl PenetrationFile {
 #[cfg(test)]
 #[path = "penetration_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "glass_tests.rs"]
+mod glass_tests;

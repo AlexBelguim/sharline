@@ -43,6 +43,7 @@ impl Plugin for ServerPlugin {
             .add_message::<crate::throwables::KnifeSlashed>()
             .add_message::<crate::frames::swipe::ClawSwiped>()
             .add_message::<crate::interact::InteractPressed>()
+            .add_message::<crate::glass::PaneBroke>()
             .init_resource::<crate::interact::HostPickups>()
             .init_resource::<crate::throwables::HostThrows>()
             .add_observer(on_new_link)
@@ -1429,11 +1430,12 @@ pub(crate) fn simulate_authoritative(
     mut feedback: ResMut<crate::client::Feedback>,
     mut claims: ResMut<PendingClaims>,
     infos: Query<&PlayerInfo>,
-    (mut launches, mut interacts, mut slashes, mut swipes): (
+    (mut launches, mut interacts, mut slashes, mut swipes, mut panes): (
         MessageWriter<crate::throwables::ThrowLaunched>,
         MessageWriter<crate::interact::InteractPressed>,
         MessageWriter<crate::throwables::KnifeSlashed>,
         MessageWriter<crate::frames::swipe::ClawSwiped>,
+        MessageWriter<crate::glass::PaneBroke>,
     ),
 ) {
     if editor.is_some_and(|e| e.0) {
@@ -1630,7 +1632,8 @@ pub(crate) fn simulate_authoritative(
         let mut ends = Vec::with_capacity(s.dirs.len());
         let mut bot_lines = Vec::new();
         for (i, &dir) in s.dirs.iter().enumerate() {
-            let flight = data.penetration.trace(&level.world, s.origin, dir, s.range, s.round);
+            // As the level stands this tick: a pane another shot broke this tick still costs glass's share.
+            let flight = data.penetration.trace_as_of(&level.world, s.origin, dir, s.range, s.round, tick);
             // Where it stopped: its hole's face (`world_hit`), and how far it got into what stopped it.
             let world_hit = flight.stop;
             let body = (s.local || s.bot).then(|| body_on(dir)).flatten();
@@ -1653,6 +1656,16 @@ pub(crate) fn simulate_authoritative(
                     .map(|point| point.distance(s.origin))
             };
             let (end, impact) = shot_end(s.origin, dir, s.range, world_hit, body_t);
+            // Breakable glass (DESIGN_DELTAS 106): every pane its flight reached before it ended shatters now. It flew on
+            // through them at glass's cost; the claims' re-trace (as of this tick) still sees them.
+            let reached = end.distance(s.origin) + 1e-3;
+            for &(pane, at) in flight.struck.iter().filter(|p| p.1 <= reached) {
+                if level.world.break_pane(pane as usize, tick) {
+                    let print = level.world.pane_print(pane as usize);
+                    let at = s.origin + dir * at;
+                    panes.write(crate::glass::PaneBroke(vetf_net::BrokenPane { pane, print, tick, at, dir }));
+                }
+            }
             // Our own client never receives the shot fx sent to the clients, so the host draws other players'
             // tracers and bullet holes here (its own shots go through `LocalShot` like everyone's).
             if !s.local {
@@ -4700,7 +4713,7 @@ mod bot_tests {
         app.add_message::<FeedOut>().add_message::<StreakOut>();
         app.add_message::<crate::throwables::ThrowLaunched>().init_resource::<crate::throwables::HostThrows>();
         app.add_message::<crate::throwables::KnifeSlashed>().add_message::<crate::interact::InteractPressed>();
-        app.add_message::<crate::frames::swipe::ClawSwiped>();
+        app.add_message::<crate::frames::swipe::ClawSwiped>().add_message::<crate::glass::PaneBroke>();
         app.init_resource::<crate::interact::HostPickups>();
         let d = GameData::embedded();
         let rules = d.rules.deathmatch(mode);

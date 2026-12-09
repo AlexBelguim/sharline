@@ -374,7 +374,7 @@ fn check_hit(
     data: &GameData,
     world: &CollisionWorld,
     (origin, dir, view_tick): (Vec3, Vec3, f32),
-    round: crate::penetration::Round,
+    (round, fired): (crate::penetration::Round, u32),
     zone: Zone,
     point: Vec3,
     victim: &(impl Rewind + ?Sized),
@@ -400,7 +400,9 @@ fn check_hit(
     if !boxes.iter().any(|b| b.zone == zone && b.contains(point, inflate)) {
         return Verdict::Rejected(Reject::Hitbox);
     }
-    let flight = data.penetration.trace(world, origin, dir, along, round);
+    // The level as it stood when the shot was fired: a pane it (or another shot that tick) broke still costs glass's
+    // share (DESIGN_DELTAS 106).
+    let flight = data.penetration.trace_as_of(world, origin, dir, along, round, fired);
     if !flight.alive_at(along - data.penetration.claim_slack_m) {
         return Verdict::Rejected(Reject::Blocked);
     }
@@ -428,7 +430,7 @@ pub fn validate_claim(
         Err(why) => return Verdict::Rejected(why),
     };
     let ray = (claim.origin, dir, claim.view_tick);
-    check_hit(data, world, ray, shot.round, claim.zone, claim.point, victim, server_tick, max_range_m)
+    check_hit(data, world, ray, (shot.round, shot.tick), claim.zone, claim.point, victim, server_tick, max_range_m)
 }
 
 /// Check a shotgun claim pellet by pellet (round 5): the claim's direction is the shot's own (before the pellets'
@@ -464,7 +466,7 @@ pub fn validate_pellets(
                         data,
                         world,
                         (claim.origin, pd, claim.view_tick),
-                        shot.round,
+                        (shot.round, shot.tick),
                         p.zone,
                         p.point,
                         victim,

@@ -21,7 +21,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 47;
+pub const PROTOCOL_VERSION: u64 = 48;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -210,6 +210,26 @@ pub struct WorldContainer {
 pub struct LevelDoor {
     pub index: u16,
     pub state: DoorState,
+}
+
+/// The level's broken glass panes (DESIGN_DELTAS 106, breakable glass), as the host decided them: one replicated entity
+/// per match, holding every pane broken so far, so a player who joins late gets them all. The host clears it for a new
+/// match. Every client takes each pane's solid out of its collision and hides its glass; one that breaks while the
+/// client is in the match also shatters (its shards fall).
+#[derive(Component, Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+pub struct BrokenPanes(pub Vec<BrokenPane>);
+
+/// One broken pane: its id (the index of its static brush in the level's collision, which host and clients build alike;
+/// a MAP_KIT part that is glass is its own solid, so its own brush and id), its brush's fingerprint
+/// (`CollisionWorld::pane_print`: a client whose level differs leaves it alone), the host tick it broke on, and the
+/// shot that broke it (where it struck and its direction: the shards fly that way).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct BrokenPane {
+    pub pane: u32,
+    pub print: u32,
+    pub tick: u32,
+    pub at: Vec3,
+    pub dir: Vec3,
 }
 
 /// One range station of the map (`range_stations.ron`, DIRECTION_LOG 35) as the host runs it: who runs it, the setup,
@@ -966,6 +986,7 @@ impl Plugin for ProtocolPlugin {
         app.component::<PlayerKey>().replicate();
         app.component::<WorldPickup>().replicate();
         app.component::<LevelDoor>().replicate();
+        app.component::<BrokenPanes>().replicate();
         app.component::<ShipPose>().replicate();
         app.component::<RangeStation>().replicate();
         app.component::<DrillTarget>().replicate();
@@ -1321,7 +1342,11 @@ mod tests {
         let bytes = roundtrip(&edited);
         let back: MatchState = postcard::from_bytes(&bytes).unwrap();
         let read = MatchSetting::ALL.map(|s| back.setting(s));
-        assert_eq!(read, [40, 15, 6, 7, 2, 12, 5, 3], "score, minutes, players, seconds, magazines, points, bots, machines");
+        assert_eq!(
+            read,
+            [40, 15, 6, 7, 2, 12, 5, 3],
+            "score, minutes, players, seconds, magazines, points, bots, machines"
+        );
         assert_eq!(back.settings.circle_speed, vetf_sim::royale::CircleSpeed::Fast);
         assert_eq!(back.settings.bot_skill, vetf_sim::ai::BotSkill::Veteran);
         assert_eq!(base.settings.bot_skill, vetf_sim::ai::BotSkill::Regular, "REGULAR unless the host picks another");
@@ -1479,8 +1504,8 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 47,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37,              the inventory and world loot (PlayerInventory, WorldItem, WorldContainer, InvRequest) 38,              no halo above players: the shield flash's tier (HitConfirm::tier), and the SCAN (ScanArm, ScanProgress,              ScanResult, ScanWarn), no shields on the wire (PublicLoadout, PublicVitals, OwnShield) 39,              halo cores and in-raid gear (HaloSpec::cores, no core type; HaloChoice cores; InvOp Unsocket / Fit;              Port without HALO; RaidInv::cores; LootItem::Core) 40,              the battle royale (Mode::Br, RoyaleState, RoyaleSeat, LandingPick, DeathCause::Circle,              MatchSettings circle_speed / bots, MatchSetting::Bots, LobbyAction::SetCircleSpeed) 41,              no magazines in the battle royale: loose rounds (WeaponLoadout::loose_rounds, RaidInv::loose_rounds) 42,              FRONTLINE (Mode::Frontline, FrontlineState, DeathCause::LinkLost) 43,              BOT SKILL (MatchSettings::bot_skill, LobbyAction::SetBotSkill) and the machines (MatchSettings::machines,              MatchSetting::Machines, DeathCause::Machine) 44;              44 also carries the containers' moving parts (WorldContainer::parts_open), shipped in the same              build, and what bots say (bots::BotCallout, server to clients in earshot);              45 the raid clock (MatchClock), 46 the map environment (DeathCause::Hazard, MoveState::seal_spent_s),              47 extraction raids (raid::RaidState, RaidSeat, FrameUpgrades)"
+            PROTOCOL_VERSION, 48,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37,              the inventory and world loot (PlayerInventory, WorldItem, WorldContainer, InvRequest) 38,              no halo above players: the shield flash's tier (HitConfirm::tier), and the SCAN (ScanArm, ScanProgress,              ScanResult, ScanWarn), no shields on the wire (PublicLoadout, PublicVitals, OwnShield) 39,              halo cores and in-raid gear (HaloSpec::cores, no core type; HaloChoice cores; InvOp Unsocket / Fit;              Port without HALO; RaidInv::cores; LootItem::Core) 40,              the battle royale (Mode::Br, RoyaleState, RoyaleSeat, LandingPick, DeathCause::Circle,              MatchSettings circle_speed / bots, MatchSetting::Bots, LobbyAction::SetCircleSpeed) 41,              no magazines in the battle royale: loose rounds (WeaponLoadout::loose_rounds, RaidInv::loose_rounds) 42,              FRONTLINE (Mode::Frontline, FrontlineState, DeathCause::LinkLost) 43,              BOT SKILL (MatchSettings::bot_skill, LobbyAction::SetBotSkill) and the machines (MatchSettings::machines,              MatchSetting::Machines, DeathCause::Machine) 44;              44 also carries the containers' moving parts (WorldContainer::parts_open), shipped in the same              build, and what bots say (bots::BotCallout, server to clients in earshot);              45 the raid clock (MatchClock), 46 the map environment (DeathCause::Hazard, MoveState::seal_spent_s),              47 extraction raids (raid::RaidState, RaidSeat, FrameUpgrades),              48 breakable glass (BrokenPanes)"
         );
     }
 
@@ -2048,6 +2073,19 @@ mod tests {
         roundtrip(&PlayerItems(held.clone()));
         assert!(held.holds_key(3) && !held.holds_key(1));
         roundtrip(&LevelDoor { index: 0, state: DoorState { angle_deg: 50.0, target_deg: 100.0 } });
+        // Breakable glass (DESIGN_DELTAS 106): none broken yet, then two panes with the shots that broke them.
+        roundtrip(&BrokenPanes::default());
+        let pane = BrokenPane {
+            pane: 1207,
+            print: 0x9e37_79b9,
+            tick: 48_211,
+            at: Vec3::new(12.5, 1.4, -3.02),
+            dir: Vec3::NEG_Z,
+        };
+        roundtrip(&BrokenPanes(vec![
+            pane,
+            BrokenPane { pane: 3, tick: 48_300, dir: Vec3::new(0.6, -0.1, 0.79), ..pane },
+        ]));
         let id = ThrowId { owner: 0x5eed_0003, seq: 9 };
         roundtrip(&ThrowNews::KnifeHit { id, victim: 77, at: Vec3::new(1.0, 1.5, -6.0) });
         roundtrip(&ThrowNews::Burst { id, kind: ThrowKind::Knife, at: Vec3::new(1.0, 0.0, -6.5), team: None });

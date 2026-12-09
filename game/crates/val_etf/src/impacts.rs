@@ -193,6 +193,8 @@ pub struct ImpactData {
     pub tints: HashMap<Look, (u8, u8, u8)>,
     pub far: FarLook,
     pub debris: DebrisTuning,
+    /// How a glass pane shatters (breakable glass, `glass.rs`).
+    pub shatter: crate::glass::ShatterLook,
 }
 
 /// How marks read from afar: from mip `from_mip` on, every smaller mip of the core albedo is darker and more

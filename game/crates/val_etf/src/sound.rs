@@ -90,13 +90,23 @@ impl Plugin for SoundPlugin {
             .init_resource::<Delayed>()
             .init_resource::<PcmCache>()
             .add_message::<FeedbackSound>()
+            .add_message::<crate::glass::GlassShattered>()
             .add_message::<DryPull>()
             .add_systems(Startup, (load_sounds, setup_mix))
             .add_systems(
                 Update,
                 (
                     (apply_mix, decode_sounds),
-                    (player_sounds, bullet_sounds, feedback_sounds, ui_sounds, preview_volume, ambience, play_delayed),
+                    (
+                        player_sounds,
+                        bullet_sounds,
+                        glass_sounds,
+                        feedback_sounds,
+                        ui_sounds,
+                        preview_volume,
+                        ambience,
+                        play_delayed,
+                    ),
                 )
                     .chain(),
             )
@@ -179,6 +189,9 @@ pub struct BulletSounds {
     pub crack_radius_m: f32,
     /// A bullet stopping on the level near you.
     pub impact: String,
+    /// A glass pane shattering (DESIGN_DELTAS 106). None yet: the impact plays in its place, pitched up.
+    #[serde(default)]
+    pub glass: Option<String>,
     /// A crack or an impact plays at least this much under the shot it came from (dB), unless it is within
     /// `next_to_you_m` of you.
     pub below_shot_db: f32,
@@ -1863,6 +1876,16 @@ fn bullet_sounds(
         for (id, at, volume) in cues {
             sfx.play(Play::new(&id).at(Some(at)).volume(volume));
         }
+    }
+}
+
+/// A pane shattering (breakable glass, `glass.rs`): its own cue once `sounds.ron` has one (`bullets.glass`), till then
+/// the bullet impact at the shatter's volume and pitch (`impacts.ron` `shatter`).
+fn glass_sounds(mut sfx: Sfx, mut rings: MessageReader<crate::glass::GlassShattered>) {
+    for r in rings.read() {
+        let b = &sfx.data().bullets;
+        let id = b.glass.clone().unwrap_or_else(|| b.impact.clone());
+        sfx.play(Play::new(&id).at(Some(r.at)).volume(r.volume).pitch(r.pitch));
     }
 }
 
