@@ -25,6 +25,122 @@ const INSET: f32 = 0.012;
 
 // ---- chain-link fence (KR-004 `state`, KR-009 `turnstile`)
 
+/// KR-025: a gate between `span.0` and `span.1`: two heavy posts; two framed leaves swung toward +t, or one
+/// leaf on a ground rail that slides toward -s behind the fence.
+fn fence_gate(m: &mut ArtMesh, ctx: &KitCtx, l: &Local, kind: &str, span: (f32, f32), open: f32) {
+    use chain_link_m::*;
+    let [_, wid, h] = ctx.size;
+    let (t, (g0, g1)) = (wid / 2.0, span);
+    for s in [g0, g1] {
+        l.cuboid(m, STEEL_DARK, s - GATE_POST, t - GATE_POST, -0.05, s + GATE_POST, t + GATE_POST, h + 0.12);
+        l.cuboid(
+            m,
+            GALV,
+            s - GATE_POST - 0.015,
+            t - GATE_POST - 0.015,
+            h + 0.12,
+            s + GATE_POST + 0.015,
+            t + GATE_POST + 0.015,
+            h + 0.15,
+        );
+        l.cuboid(
+            m,
+            Paint::Hazard,
+            s - GATE_POST - 0.008,
+            t - GATE_POST - 0.008,
+            0.0,
+            s + GATE_POST + 0.008,
+            t + GATE_POST + 0.008,
+            0.5,
+        );
+    }
+    // a leaf from `from` along `dir` (in s, t), `long`: its tube frame, a mid rail, a brace, its mesh
+    let leaf = |m: &mut ArtMesh, from: (f32, f32), dir: (f32, f32), long: f32| {
+        let at = |u: f32, z: f32| (from.0 + dir.0 * u, from.1 + dir.1 * u, z);
+        let (z0, z1) = (0.14, h - 0.06);
+        for z in [z0, z1] {
+            l.bar(m, GALV, at(0.0, z), at(long, z), 0.05);
+        }
+        let stiles = (long / 1.6).ceil().max(1.0) as u32;
+        for k in 0..=stiles {
+            let u = long * k as f32 / stiles as f32;
+            l.bar(m, GALV, at(u, z0), at(u, z1), 0.05);
+        }
+        l.bar(m, GALV, at(0.03, (z0 + z1) / 2.0), at(long - 0.03, (z0 + z1) / 2.0), 0.03);
+        l.bar(m, STEEL_DARK, at(0.04, z0 + 0.04), at(long - 0.04, z1 - 0.04), 0.03);
+        let p = |u: f32, z: f32| {
+            let (s, t, z) = at(u, z);
+            l.p(s, t, z)
+        };
+        wire_mesh(m, [p(0.04, z0 + 0.03), p(long - 0.04, z0 + 0.03), p(long - 0.04, z1 - 0.03), p(0.04, z1 - 0.03)]);
+    };
+    let shut = open < 0.04;
+    if kind == "slide" {
+        let (gm, tl) = (g1 - g0, t + SLIDE_T);
+        let s0 = g0 - open * gm - 0.15;
+        leaf(m, (s0, tl), (1.0, 0.0), gm + 0.3);
+        // its ground rail, the wheels under it, a guide post with rollers behind the fence, a catch post
+        l.cuboid(m, STEEL_DARK, g0 - gm - 0.3, tl - 0.03, 0.0, g1 + 0.3, tl + 0.03, 0.03);
+        for u in [0.3, gm] {
+            m.prism(STEEL_DARK, l.p(s0 + u, tl - 0.018, 0.075), l.p(s0 + u, tl + 0.018, 0.075), 0.06, 8);
+        }
+        let guide = g0 - 0.5;
+        l.cuboid(m, STEEL_DARK, guide - 0.05, tl + 0.07, -0.05, guide + 0.05, tl + 0.17, h + 0.2);
+        l.bar(m, STEEL_DARK, (guide, tl + 0.12, h + 0.16), (guide, tl - 0.08, h + 0.16), 0.05);
+        for dt in [-0.055, 0.055] {
+            m.prism(GALV, l.p(guide, tl + dt, h - 0.04), l.p(guide, tl + dt, h + 0.13), 0.022, 6);
+        }
+        l.cuboid(m, STEEL_DARK, g1 + 0.19, tl - 0.05, -0.05, g1 + 0.27, tl + 0.05, h * 0.6);
+        l.cuboid(m, GALV, g1 + 0.15, tl - 0.07, h * 0.45, g1 + 0.19, tl + 0.07, h * 0.55);
+        if shut && ctx.settings.flag("chained") {
+            chain(m, l, (g1 - 0.02, tl, h * 0.5), (g1 + 0.2, tl, h * 0.5));
+        }
+    } else {
+        let (long, a) = ((g1 - g0) / 2.0 - 0.1, open * GATE_SWING);
+        for (hinge, sign) in [(g0, 1.0f32), (g1, -1.0)] {
+            let dir = (sign * a.cos(), a.sin());
+            let from = (hinge + dir.0 * 0.09, t + dir.1 * 0.09);
+            leaf(m, from, dir, long);
+            // two hinges, a drop bolt at the leaf's free end
+            for z in [0.4, h - 0.35] {
+                m.prism(
+                    STEEL_DARK,
+                    l.p(hinge + sign * 0.075, t + 0.02, z - 0.06),
+                    l.p(hinge + sign * 0.075, t + 0.02, z + 0.06),
+                    0.028,
+                    6,
+                );
+            }
+            let (es, et) = (from.0 + dir.0 * (long - 0.1), from.1 + dir.1 * (long - 0.1));
+            l.bar(m, STEEL_DARK, (es, et + 0.045, if shut { 0.0 } else { 0.1 }), (es, et + 0.045, 0.65), 0.025);
+        }
+        if shut {
+            let c = (g0 + g1) / 2.0;
+            l.cuboid(m, STEEL_DARK, c - 0.14, t - 0.045, h * 0.5 - 0.04, c + 0.14, t - 0.03, h * 0.5 + 0.04);
+            if ctx.settings.flag("chained") {
+                chain(m, l, (c - 0.12, t - 0.05, h * 0.5 + 0.12), (c + 0.12, t - 0.05, h * 0.5 + 0.12));
+            }
+        }
+    }
+}
+
+/// A chain looped between two points, sagging, with a padlock in its middle.
+fn chain(m: &mut ArtMesh, l: &Local, a: (f32, f32, f32), b: (f32, f32, f32)) {
+    let at = |u: f32| {
+        (
+            a.0 + (b.0 - a.0) * u,
+            a.1 + (b.1 - a.1) * u - 0.03,
+            a.2 + (b.2 - a.2) * u - 0.22 * (1.0 - (2.0 * u - 1.0).powi(2)),
+        )
+    };
+    for k in 0..6 {
+        let (p, q) = (at(k as f32 / 6.0), at((k + 1) as f32 / 6.0));
+        l.bar(m, if k % 2 == 0 { STEEL } else { STEEL_DARK }, p, q, 0.03);
+    }
+    let c = at(0.5);
+    l.cuboid(m, BOOM_RED, c.0 - 0.045, c.1 - 0.05, c.2 - 0.13, c.0 + 0.045, c.1 - 0.015, c.2 - 0.03);
+}
+
 fn fence_chain_link(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     use chain_link_m::*;
     let m = &mut out.mesh;
@@ -32,9 +148,56 @@ fn fence_chain_link(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let t = wid / 2.0;
     let state = ctx.settings.text("state");
     let turnstile = ctx.settings.flag("turnstile") && state == "standing" && len > TURNSTILE + 1.0;
-    // the runs of mesh: one, or one each side of the turnstile
+    // the runs of mesh: one, or one each side of the turnstile or the gate
     let (g0, g1) = (len / 2.0 - TURNSTILE / 2.0, len / 2.0 + TURNSTILE / 2.0);
-    let runs: Vec<(f32, f32)> = if turnstile { vec![(0.0, g0), (g1, len)] } else { vec![(0.0, len)] };
+    let gate = gate(ctx);
+    let runs: Vec<(f32, f32)> = match gate {
+        Some((_, a, b, _)) => vec![(0.0, a), (b, len)],
+        None if turnstile => vec![(0.0, g0), (g1, len)],
+        None => vec![(0.0, len)],
+    };
+    if let Some((kind, a, b, open)) = gate {
+        fence_gate(m, ctx, l, kind, (a, b), open);
+    }
+    if let Some((a, b)) = buried(ctx) {
+        // a drift of sand over the fence's foot: a ridge along it, highest in its middle
+        let n = ((b - a) / 1.5).ceil().max(2.0) as u32;
+        let at = |k: u32| {
+            let u = k as f32 / n as f32;
+            let rise = (u * std::f32::consts::PI).sin().powf(0.6);
+            (a + (b - a) * u, 0.04 + h * DRIFT_H * rise, 0.35 + DRIFT_OUT * (0.35 + 0.65 * rise))
+        };
+        for k in 0..n {
+            let ((sa, ha, wa), (sb, hb, wb)) = (at(k), at(k + 1));
+            // the lee side (+t) is steeper and in shade
+            m.hexa(
+                SAND,
+                [
+                    l.p(sa, t - wa, -0.05),
+                    l.p(sb, t - wb, -0.05),
+                    l.p(sb, t + 0.1, -0.05),
+                    l.p(sa, t + 0.1, -0.05),
+                    l.p(sa, t - 0.02, ha),
+                    l.p(sb, t - 0.02, hb),
+                    l.p(sb, t + 0.1, hb),
+                    l.p(sa, t + 0.1, ha),
+                ],
+            );
+            m.hexa(
+                SAND_SHADE,
+                [
+                    l.p(sa, t + 0.1, -0.05),
+                    l.p(sb, t + 0.1, -0.05),
+                    l.p(sb, t + wb * 0.7, -0.05),
+                    l.p(sa, t + wa * 0.7, -0.05),
+                    l.p(sa, t + 0.1, ha),
+                    l.p(sb, t + 0.1, hb),
+                    l.p(sb, t + 0.14, hb - 0.03),
+                    l.p(sa, t + 0.14, ha - 0.03),
+                ],
+            );
+        }
+    }
     for (s0, s1) in runs {
         let n = ((s1 - s0) / 3.0).ceil().max(1.0) as usize;
         match state {

@@ -733,8 +733,57 @@ fn boat(m: &mut ArtMesh, ctx: &KitCtx, l: &Local, chocks: bool) {
 
 // ---- scrap heap
 
+/// KR-026: a crushed row of brick and render rubble: a core of mounds, stubs of wall still in courses, slabs of
+/// render, bricks, beams and bars.
+fn masonry_heap(m: &mut ArtMesh, ctx: &KitCtx, l: &Local) {
+    let [len, wid, h] = ctx.size;
+    let ct = wid / 2.0;
+    let mounds = (len / 1.8).round().max(2.0) as u32;
+    let r0 = (wid * 0.46).min(len / mounds as f32 * 0.8);
+    for k in 0..mounds {
+        let r = |salt: u32| rnd(k, salt + 40, ctx.seed);
+        let s = len * (k as f32 + 0.5) / mounds as f32;
+        let top = h * (0.4 + 0.42 * r(1));
+        let paint = [BRICK_DARK, GRAVEL_DARK, BRICK_DARK, CONCRETE][k as usize % 4];
+        m.frustum(paint, l.p(s, ct, -0.05), l.p(s + (r(2) - 0.5) * 0.4, ct + (r(3) - 0.5) * 0.5, top), r0, r0 * 0.3, 7);
+        if k % 3 == 1 {
+            // a stub of wall still standing in the row: courses, a render face, a broken top
+            let (a, b, z) = (s - 0.7, s + 0.5, (h * (0.75 + 0.2 * r(4))).min(h - 0.06));
+            let tw = ct + (r(5) - 0.5) * wid * 0.3;
+            l.cuboid(m, BRICK, a, tw - 0.12, 0.0, b, tw + 0.12, z * 0.8);
+            l.cuboid(m, BRICK, a, tw - 0.12, z * 0.8, a + (b - a) * 0.55, tw + 0.12, z);
+            l.cuboid(m, RENDER, a + 0.06, tw - 0.14, 0.2, b - 0.2, tw - 0.118, z * 0.7);
+            for c in 1..5 {
+                let zc = z * 0.8 * c as f32 / 5.0;
+                l.cuboid(m, BRICK_DARK, a + 0.01, tw + 0.119, zc - 0.012, b - 0.01, tw + 0.124, zc + 0.012);
+            }
+            l.bar(m, RUST, (a + 0.2, tw, z - 0.05), (a + 0.35, tw + 0.1, (z + 0.3).min(h - 0.02)), 0.022);
+        }
+    }
+    let count = (len * wid * 2.5).clamp(14.0, 64.0) as u32;
+    for i in 0..count {
+        let r = |salt: u32| rnd(i, salt, ctx.seed);
+        let (s, off) = (0.3 + (len - 0.6) * r(1), (r(2) - 0.5) * 2.0);
+        let c = Vec3::new(s, ct + off * (wid / 2.0 - 0.4), 0.1 + (1.0 - off.abs()) * h * 0.5 * (0.4 + 0.6 * r(3)));
+        let (yaw, pitch) = (r(4) * 3.1, (r(5) - 0.5) * 0.9);
+        match (r(7) * 6.0) as u32 {
+            // a slab of render, a lump of brickwork, loose bricks, a beam, a bar
+            0 => loose_box(m, l, RENDER, c, Vec3::new(0.42, 0.3, 0.035), yaw, pitch),
+            1 | 2 => {
+                loose_box(m, l, if i % 2 == 0 { BRICK } else { BRICK_DARK }, c, Vec3::new(0.3, 0.2, 0.14), yaw, pitch)
+            }
+            3 => loose_box(m, l, BRICK, c, Vec3::new(0.11, 0.055, 0.035), yaw, pitch),
+            4 => loose_box(m, l, WOOD_DARK, c, Vec3::new(0.75, 0.06, 0.08), yaw, pitch * 0.5),
+            _ => loose_box(m, l, CONCRETE, c, Vec3::new(0.26, 0.22, 0.09), yaw, pitch),
+        }
+    }
+}
+
 fn scrap_heap(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let m = &mut out.mesh;
+    if ctx.settings.text("kind") == "masonry" {
+        return masonry_heap(m, ctx, l);
+    }
     let [len, wid, h] = ctx.size;
     let (cs, ct) = (len / 2.0, wid / 2.0);
     // a core, so nothing is seen through the heap

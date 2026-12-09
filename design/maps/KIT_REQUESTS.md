@@ -251,7 +251,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (2):** RIM (mast-climber mast), HUL (the Anvil hoist, a builder's hoist). **Also named by:** SKY (`camp_hoist`, a map-only set piece, KR-084).
 - **Blocks a build:** no.
 - **Fallback:** `mast_lattice` (+ `gallery`).
-- **Status:** approved 2026-12-09 (batch 3): `art/mocks/kit/requests/batch_3/hoist_mast.png`, `hoist_mast_v2.png` (9 m, `landing_side: e`, no cage). A draft in `game/assets/data/kit/works.ron`; the platform is drawn at the mast's foot, its lifting is the map's mover code (`mover` id). Raised to the props' standard (rack rungs, base frame, hazard collars, ties, cable bin, control box, toe boards, drop bars, the drive on the cage): picture `art/mocks/kit/requests/batch_7/hoist_mast.png`, awaiting the user.
+- **Status:** approved 2026-12-09 (batch 3): `art/mocks/kit/requests/batch_3/hoist_mast.png`, `hoist_mast_v2.png` (9 m, `landing_side: e`, no cage). A draft in `game/assets/data/kit/works.ron`; the platform is drawn at the mast's foot, its lifting is the map's mover code (`mover` id). Raised to the props' standard (rack rungs, base frame, hazard collars, ties, cable bin, control box, toe boards, drop bars, the drive on the cage): picture `art/mocks/kit/requests/batch_7/hoist_mast.png`, approved 2026-12-09; the wall ties stay.
 
 ### KR-016: `windsock`
 - **Kind:** new piece
@@ -444,7 +444,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** OPA (KR-opaline-03). **Also named by:** CHARTER CROSS, HUL.
 - **Blocks a build:** no.
 - **Fallback:** `scrap_heap`.
-- **Status:** picture ready (batch 7): `art/mocks/kit/requests/batch_7/contact.png`; furniture_heap.png, _v2, _v3. A draft.
+- **Status:** approved 2026-12-09 (batch 7): `art/mocks/kit/requests/batch_7/contact.png`; furniture_heap.png, _v2, _v3. With the change in: the chairs lie on their sides and backs, none upright.
 
 ### KR-037: `shade_sail`
 - **Kind:** new piece
@@ -463,7 +463,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** OPA (KR-opaline-11). **Also named by:** HUL, HAR.
 - **Blocks a build:** no.
 - **Fallback:** `cable_sag`.
-- **Status:** picture ready (batch 7): `art/mocks/kit/requests/batch_7/contact.png`; cargo_net.png, _v2. A draft.
+- **Status:** approved 2026-12-09 (batch 7): `art/mocks/kit/requests/batch_7/contact.png`; cargo_net.png, _v2.
 
 ### KR-039: `way_bell` (an open-bottom air shelter)
 - **Kind:** new piece
@@ -499,7 +499,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** OPA (KR-opaline-05). **Also named by:** HUL.
 - **Blocks a build:** no.
 - **Fallback:** `lifeboat` as it is.
-- **Status:** picture ready (batch 7): `art/mocks/kit/requests/batch_7/contact.png`; lifeboat.png (stowed), _v2 (at_rail), _v3 (one_fall). A draft.
+- **Status:** approved 2026-12-09 (batch 7): `art/mocks/kit/requests/batch_7/contact.png`; lifeboat.png (stowed), _v2 (at_rail), _v3 (one_fall).
 
 ### KR-043: `hatch_cover`
 - **Kind:** new piece
@@ -679,7 +679,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** HUL. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** plain `fence_chain_link`.
-- **Status:** picture ready (batch 7): `art/mocks/kit/requests/batch_7/contact.png`; fence_chain_link.png. A draft.
+- **Status:** approved 2026-12-09 (batch 7): `art/mocks/kit/requests/batch_7/contact.png`; fence_chain_link.png.
 
 ### KR-063: `fence_post_rail` settings `wire`, `h` (a deer fence)
 - **Kind:** new setting on an existing piece
@@ -752,7 +752,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** LAN. **Also named by:** HUL.
 - **Blocks a build:** no.
 - **Fallback:** `tent`.
-- **Status:** picture ready (batch 7): `art/mocks/kit/requests/batch_7/contact.png`; lift_bag.png, _v2 (staked), _v3 (flat). A draft.
+- **Status:** approved 2026-12-09 (batch 7): `art/mocks/kit/requests/batch_7/contact.png`; lift_bag.png, _v2 (staked), _v3 (flat). The anchor and tether stay without collision.
 
 ### KR-071: `coral_table`
 - **Kind:** new piece

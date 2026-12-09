@@ -27,19 +27,19 @@ fn rnd(i: u32, salt: u32, seed: u32) -> f32 {
 }
 
 /// A thing's own frame in the footprint: where its foot's middle is (s, t, z) and how it is turned.
-struct Pose<'a> {
-    l: &'a Local,
-    c: Vec3,
-    q: Quat,
+pub(super) struct Pose<'a> {
+    pub(super) l: &'a Local,
+    pub(super) c: Vec3,
+    pub(super) q: Quat,
 }
 
 impl Pose<'_> {
-    fn p(&self, v: Vec3) -> Vec3 {
+    pub(super) fn p(&self, v: Vec3) -> Vec3 {
         let w = self.c + self.q * v;
         self.l.p(w.x, w.y, w.z)
     }
 
-    fn bx(&self, m: &mut ArtMesh, paint: Paint, lo: (f32, f32, f32), hi: (f32, f32, f32)) {
+    pub(super) fn bx(&self, m: &mut ArtMesh, paint: Paint, lo: (f32, f32, f32), hi: (f32, f32, f32)) {
         let at = |x: f32, y: f32, z: f32| self.p(Vec3::new(x, y, z));
         m.hexa(
             paint,
@@ -56,7 +56,20 @@ impl Pose<'_> {
         );
     }
 
-    fn bar(&self, m: &mut ArtMesh, paint: Paint, a: (f32, f32, f32), b: (f32, f32, f32), w: f32) {
+    /// A round bar between two points of this frame.
+    pub(super) fn rod(
+        &self,
+        m: &mut ArtMesh,
+        paint: Paint,
+        a: (f32, f32, f32),
+        b: (f32, f32, f32),
+        r: f32,
+        sides: u32,
+    ) {
+        m.prism(paint, self.p(Vec3::new(a.0, a.1, a.2)), self.p(Vec3::new(b.0, b.1, b.2)), r, sides);
+    }
+
+    pub(super) fn bar(&self, m: &mut ArtMesh, paint: Paint, a: (f32, f32, f32), b: (f32, f32, f32), w: f32) {
         m.bar(paint, self.p(Vec3::new(a.0, a.1, a.2)), self.p(Vec3::new(b.0, b.1, b.2)), w);
     }
 
@@ -141,7 +154,9 @@ fn furniture_heap(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         let z = 0.03 + 0.004 * i as f32 + room * rise * (0.25 + 0.75 * u) * 0.85;
         // how it lies: upright, on its side, on its back, or thrown over, never quite square
         let yaw = r(4) * TAU;
-        let (roll, pitch) = match (r(5) * 5.0) as u32 {
+        // a chair never stands: it lies on its side, its back, or thrown over
+        let lie = if which == 0 { 1 + (r(5) * 3.0) as u32 % 3 } else { (r(5) * 5.0) as u32 };
+        let (roll, pitch) = match lie {
             0 => (0.08 + 0.2 * r(6), 0.06 + 0.15 * r(7)),
             1 => (PI / 2.0 + 0.3 * (r(6) - 0.5), 0.1 + 0.2 * r(7)),
             2 => (0.1 * (r(6) - 0.5) + 0.05, -PI / 2.0 + 0.4 * r(7)),

@@ -35,6 +35,9 @@ pub static SOLIDS: &[(&str, SolidsFn)] = &[
     ("cargo_sledge", cargo_sledge),
     ("tent", tent),
     ("scrap_heap", scrap_heap),
+    ("wall_precast", wall_precast),
+    ("rail_track", rail_track),
+    ("rail_wagon", rail_wagon),
     ("lifeboat", lifeboat),
     ("furniture_heap", furniture_heap),
     ("lift_bag", lift_bag),
@@ -194,15 +197,93 @@ fn fence_drift_board(ctx: &KitCtx) -> Vec<PartSolid> {
 /// The chain-link fence's measures, shared with its art: the turnstile's side, and how far a leaning span leans
 /// from upright (radians).
 pub mod chain_link_m {
+    use super::KitCtx;
     pub const TURNSTILE: f32 = 1.2;
     pub const LEAN: f32 = 0.95;
+    /// A gate (KR-025): how far a swing leaf turns when fully open (rad), a slide leaf's offset behind the fence
+    /// line (toward +t), a gate post's half side.
+    pub const GATE_SWING: f32 = 1.45;
+    pub const SLIDE_T: f32 = 0.09;
+    pub const GATE_POST: f32 = 0.07;
+    /// How high a drift of sand stands against the fence (KR-025 `buried_m`), as a share of the fence's height,
+    /// and how far it reaches out each side.
+    pub const DRIFT_H: f32 = 0.55;
+    pub const DRIFT_OUT: f32 = 1.7;
+
+    /// A standing span's gate: its kind (`swing` or `slide`), where it starts and ends along the span, how far it
+    /// is open (0..1). None when the span has no gate, is not standing, has a turnstile, or is too short for it.
+    pub fn gate<'a>(ctx: &'a KitCtx) -> Option<(&'a str, f32, f32, f32)> {
+        let kind = ctx.settings.text("gate");
+        let (len, gm) = (ctx.size[0], ctx.settings.num("gate_m"));
+        let turnstile = ctx.settings.flag("turnstile") && len > TURNSTILE + 1.0;
+        if kind == "none" || ctx.settings.text("state") != "standing" || turnstile || len < gm + 1.0 {
+            return None;
+        }
+        let g0 = (len * ctx.settings.num("gate_at") - gm / 2.0).clamp(0.5, len - gm - 0.5);
+        Some((kind, g0, g0 + gm, ctx.settings.num("gate_open").clamp(0.0, 1.0)))
+    }
+
+    /// The buried stretch of a span (KR-025): where it starts and ends along it. None with `buried_m` 0.
+    pub fn buried(ctx: &KitCtx) -> Option<(f32, f32)> {
+        let (len, bm) = (ctx.size[0], ctx.settings.num("buried_m").min(ctx.size[0]));
+        if bm < 0.5 {
+            return None;
+        }
+        let s0 = (len * ctx.settings.num("buried_at") - bm / 2.0).clamp(0.0, len - bm);
+        Some((s0, s0 + bm))
+    }
 }
 
-/// Parts: 0 the mesh, 1 the turnstile. A flat span has no solid (it is walked over); a leaning one a low box.
+/// Parts: 0 the mesh (a gate's leaves too), 1 the turnstile, 2 a gate's posts, 3 a sand drift. A flat span has no
+/// solid (it is walked over); a leaning one a low box. A swing gate's leaves are stepped boxes along where they
+/// stand; a slide gate's leaf a thin box behind the fence.
 fn fence_chain_link(ctx: &KitCtx) -> Vec<PartSolid> {
     use chain_link_m::*;
     let [l, w, h] = ctx.size;
-    match ctx.settings.text("state") {
+    let mut drift = Vec::new();
+    if let Some((s0, s1)) = buried(ctx) {
+        let (top, e) = (h * DRIFT_H, (s1 - s0) * 0.18);
+        drift.push(cuboid(ctx, 3, [s0, w / 2.0 - DRIFT_OUT * 0.75, 0.0], [s1, w / 2.0 + DRIFT_OUT * 0.75, top * 0.35]));
+        drift.push(cuboid(
+            ctx,
+            3,
+            [s0 + e, w / 2.0 - DRIFT_OUT * 0.3, top * 0.35],
+            [s1 - e, w / 2.0 + DRIFT_OUT * 0.3, top * 0.8],
+        ));
+    }
+    if let Some((kind, g0, g1, open)) = gate(ctx) {
+        let mut out = vec![cuboid(ctx, 0, [0.0, 0.0, 0.0], [g0, w, h]), cuboid(ctx, 0, [g1, 0.0, 0.0], [l, w, h])];
+        for s in [g0, g1] {
+            out.push(cuboid(
+                ctx,
+                2,
+                [s - GATE_POST, w / 2.0 - GATE_POST, 0.0],
+                [s + GATE_POST, w / 2.0 + GATE_POST, h],
+            ));
+        }
+        if kind == "slide" {
+            let d = open * (g1 - g0);
+            out.push(cuboid(
+                ctx,
+                0,
+                [g0 - d - 0.15, w / 2.0 + SLIDE_T - 0.04, 0.0],
+                [g1 - d + 0.15, w / 2.0 + SLIDE_T + 0.04, h],
+            ));
+        } else {
+            let (leaf, a) = ((g1 - g0) / 2.0, open * GATE_SWING);
+            for (hinge, sign) in [(g0, 1.0f32), (g1, -1.0)] {
+                for k in 0..4 {
+                    let (u0, u1) = (leaf * k as f32 / 4.0, leaf * (k + 1) as f32 / 4.0);
+                    let (sa, sb) = (hinge + sign * u0 * a.cos(), hinge + sign * u1 * a.cos());
+                    let (ta, tb) = (w / 2.0 + u0 * a.sin(), w / 2.0 + u1 * a.sin());
+                    out.push(cuboid(ctx, 0, [sa.min(sb) - 0.03, ta - 0.03, 0.0], [sa.max(sb) + 0.03, tb + 0.03, h]));
+                }
+            }
+        }
+        out.extend(drift);
+        return out;
+    }
+    let mut out = match ctx.settings.text("state") {
         "flat" => Vec::new(),
         "leaning" => vec![cuboid(ctx, 0, [0.0, w / 2.0, 0.0], [l, w / 2.0 + h * LEAN.sin(), h * LEAN.cos()])],
         _ if ctx.settings.flag("turnstile") && l > TURNSTILE + 1.0 => {
@@ -214,7 +295,9 @@ fn fence_chain_link(ctx: &KitCtx) -> Vec<PartSolid> {
             ]
         }
         _ => vec![PartSolid { part: 0, solid: box_solid(ctx.size) }],
-    }
+    };
+    out.extend(drift);
+    out
 }
 
 /// The fallen tree's measures, shared with its art: the trunk's radius at its foot and the root plate's thickness.
@@ -444,9 +527,11 @@ fn tent(ctx: &KitCtx) -> Vec<PartSolid> {
 /// Parts: 0 the heap: a low box and a smaller one on it.
 fn scrap_heap(ctx: &KitCtx) -> Vec<PartSolid> {
     let [l, w, h] = ctx.size;
+    // part 1: the heap as masonry rubble (KR-026)
+    let part = (ctx.settings.text("kind") == "masonry") as usize;
     vec![
-        cuboid(ctx, 0, [0.0, 0.0, 0.0], [l, w, h * 0.5]),
-        cuboid(ctx, 0, [l * 0.2, w * 0.2, h * 0.5], [l * 0.8, w * 0.8, h * 0.85]),
+        cuboid(ctx, part, [0.0, 0.0, 0.0], [l, w, h * 0.5]),
+        cuboid(ctx, part, [l * 0.2, w * 0.2, h * 0.5], [l * 0.8, w * 0.8, h * 0.85]),
     ]
 }
 
@@ -676,6 +761,102 @@ fn lift_bag(ctx: &KitCtx) -> Vec<PartSolid> {
         "flat" => vec![cuboid(ctx, 0, [l * 0.05, w * 0.05, 0.0], [l * 0.95, w * 0.95, BAG_FLAT * 0.7])],
         "staked" => vec![cuboid(ctx, 0, [l * 0.12, w * 0.12, 0.0], [l * 0.88, w * 0.88, h * BAG_STAKED])],
         _ => vec![cuboid(ctx, 0, [l * 0.12, w * 0.12, h * (BAG_FLOAT + 0.1)], [l * 0.88, w * 0.88, h])],
+    }
+}
+
+/// The precast wall's measures, shared with its art: a post's side, a panel's thickness, how high a broken
+/// panel's stub and rubble collide.
+pub mod wall_m {
+    pub const POST: f32 = 0.3;
+    pub const PANEL_T: f32 = 0.14;
+    pub const STUB: f32 = 0.45;
+
+    /// How many panels a wall `len` long has, at about `panel_m` each.
+    pub fn panels(len: f32, panel_m: f32) -> u32 {
+        (len / panel_m.max(1.0)).round().max(1.0) as u32
+    }
+
+    /// The broken panels, `a..b` of `n`: those a breach `m` long touches, centred at the share `at` of the wall.
+    pub fn breach(len: f32, n: u32, at: f32, m: f32) -> Option<(u32, u32)> {
+        if m <= 0.0 {
+            return None;
+        }
+        let (pitch, c) = (len / n as f32, len * at.clamp(0.0, 1.0));
+        let a = (((c - m / 2.0) / pitch).floor().max(0.0) as u32).min(n - 1);
+        let b = (((c + m / 2.0) / pitch).ceil().max(0.0) as u32).clamp(a + 1, n);
+        Some((a, b))
+    }
+}
+
+/// Parts: 0 the wall. Whole panels stand to the piece's height; a breach's broken panels are a low stub.
+fn wall_precast(ctx: &KitCtx) -> Vec<PartSolid> {
+    use wall_m::*;
+    let [l, w, h] = ctx.size;
+    let n = panels(l, ctx.settings.num("panel_m"));
+    let Some((a, b)) = breach(l, n, ctx.settings.num("breach_at"), ctx.settings.num("breach_m")) else {
+        return whole_box(ctx);
+    };
+    let (s0, s1) = (l * a as f32 / n as f32, l * b as f32 / n as f32);
+    let mut out = vec![cuboid(ctx, 0, [s0, 0.0, 0.0], [s1, w, STUB])];
+    if a > 0 {
+        out.push(cuboid(ctx, 0, [0.0, 0.0, 0.0], [s0, w, h]));
+    }
+    if b < n {
+        out.push(cuboid(ctx, 0, [s1, 0.0, 0.0], [l, w, h]));
+    }
+    out
+}
+
+/// The rail set's measures, shared with its art: the ballast bed's height, a rail's height over it, a wagon
+/// wheel's radius, a wagon's deck height over the rail, how far a wagon rolls over when fully derailed (rad), a
+/// muck car's tub foot over the rail, where a buffer stop's block starts (a share of its length).
+pub mod rail_m {
+    pub const BED: f32 = 0.16;
+    pub const RAIL: f32 = 0.15;
+    pub const WHEEL: f32 = 0.42;
+    pub const DECK: f32 = 1.15;
+    pub const TIP: f32 = 1.2;
+    pub const MUCK_DECK: f32 = 0.44;
+    pub const STOP_BLOCK: f32 = 0.6;
+
+    pub fn gauge(kind: &str) -> f32 {
+        if kind == "narrow" { 0.75 } else { 1.435 }
+    }
+
+    /// A wagon's own frame for `derailed` d (0..1): its shift along t, its foot's height, its roll about s (rad).
+    /// On the rails it stands on the rail's top; off them it lies beside the track, dug in a little.
+    pub fn wagon_frame(d: f32) -> (f32, f32, f32) {
+        (-0.3 * d, (BED + RAIL) * (1.0 - d) - 0.12 * d, TIP * d)
+    }
+}
+
+/// Parts: 0 the ballast bed (a low step; the rails and sleepers on it do not collide).
+fn rail_track(ctx: &KitCtx) -> Vec<PartSolid> {
+    let [l, w, _] = ctx.size;
+    vec![cuboid(ctx, 0, [0.0, 0.28, 0.0], [l, w - 0.28, rail_m::BED])]
+}
+
+/// Parts: 0 the underframe with its bogies, 1 the body over the deck (a ballast box, a pod, a muck car's tub),
+/// 2 a flat's plank deck. Each is the box round where that part stands, also when the wagon lies derailed.
+fn rail_wagon(ctx: &KitCtx) -> Vec<PartSolid> {
+    use rail_m::*;
+    let [l, w, h] = ctx.size;
+    let kind = ctx.settings.text("kind");
+    let (dt, z0, a) = wagon_frame(ctx.settings.num("derailed").clamp(0.0, 1.0));
+    // the box round the wagon's slice t0..t1, z0..z1 once it is rolled by `a` about its -t foot
+    let rolled = |part: usize, t0: f32, t1: f32, lo: f32, hi: f32| {
+        let (c, s) = (a.cos(), a.sin());
+        let pts = [(t0, lo), (t1, lo), (t1, hi), (t0, hi)].map(|(t, z)| (t * c - z * s, t * s + z * c));
+        let (ta, tb) =
+            (pts.iter().map(|p| p.0).fold(f32::MAX, f32::min), pts.iter().map(|p| p.0).fold(f32::MIN, f32::max));
+        let (za, zb) =
+            (pts.iter().map(|p| p.1).fold(f32::MAX, f32::min), pts.iter().map(|p| p.1).fold(f32::MIN, f32::max));
+        cuboid(ctx, part, [0.0, ta + dt, (za + z0).max(0.0)], [l, tb + dt, zb + z0])
+    };
+    match kind {
+        "muck" => vec![rolled(0, w * 0.15, w * 0.85, 0.0, MUCK_DECK), rolled(1, 0.0, w, MUCK_DECK, h)],
+        "flat" => vec![rolled(0, 0.0, w, 0.0, DECK - 0.13), rolled(2, 0.0, w, DECK - 0.13, DECK)],
+        _ => vec![rolled(0, 0.0, w, 0.0, DECK), rolled(1, w * 0.08, w * 0.92, DECK, h)],
     }
 }
 
