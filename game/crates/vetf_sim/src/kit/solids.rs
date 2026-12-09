@@ -39,6 +39,9 @@ pub static SOLIDS: &[(&str, SolidsFn)] = &[
     ("aircraft_tug", aircraft_tug),
     ("air_drop_pallet", air_drop_pallet),
     ("truck", truck),
+    ("scanner_arch", scanner_arch),
+    ("notice_board", notice_board),
+    ("boot_brush_rack", boot_brush_rack),
     ("ropeway_tower", ropeway_tower),
     ("plant_vehicle", plant_vehicle),
     ("tree_snag", tree_snag),
@@ -599,6 +602,45 @@ fn truck(ctx: &KitCtx) -> Vec<PartSolid> {
         }
     }
     out
+}
+
+/// The gate pieces' measures, shared with their art (`vetf_art::kit::gate`): the scanner arch's columns' width
+/// and its lintel's depth, the notice board's foot and half thickness, the boot-brush rack's brushes' height.
+pub mod gate_m {
+    pub const ARCH_COL: f32 = 0.22;
+    pub const ARCH_LINTEL: f32 = 0.26;
+    pub const BOARD_Z0: f32 = 0.85;
+    pub const BOARD_HALF: f32 = 0.025;
+    pub const BRUSH_BASE: f32 = 0.3;
+}
+
+/// Parts: 0 the frame (two columns and the lintel); a player walks through between them.
+fn scanner_arch(ctx: &KitCtx) -> Vec<PartSolid> {
+    use gate_m::*;
+    let [l, w, h] = ctx.size;
+    vec![
+        cuboid(ctx, 0, [0.0, 0.0, 0.0], [ARCH_COL, w, h]),
+        cuboid(ctx, 0, [l - ARCH_COL, 0.0, 0.0], [l, w, h]),
+        cuboid(ctx, 0, [ARCH_COL, 0.0, h - ARCH_LINTEL], [l - ARCH_COL, w, h]),
+    ]
+}
+
+/// Parts: 0 the board and its two legs.
+fn notice_board(ctx: &KitCtx) -> Vec<PartSolid> {
+    use gate_m::*;
+    let [l, w, h] = ctx.size;
+    let ct = w / 2.0;
+    vec![
+        cuboid(ctx, 0, [0.14, ct - BOARD_HALF - 0.02, BOARD_Z0], [l - 0.14, ct + BOARD_HALF + 0.02, h - 0.14]),
+        cuboid(ctx, 0, [0.07, ct - 0.05, 0.0], [0.17, ct + 0.05, h - 0.1]),
+        cuboid(ctx, 0, [l - 0.17, ct - 0.05, 0.0], [l - 0.07, ct + 0.05, h - 0.1]),
+    ]
+}
+
+/// Parts: 0 the tray with its brushes, as one low box.
+fn boot_brush_rack(ctx: &KitCtx) -> Vec<PartSolid> {
+    let [l, w, _] = ctx.size;
+    vec![cuboid(ctx, 0, [0.0, 0.0, 0.0], [l, w, gate_m::BRUSH_BASE + 0.12])]
 }
 
 /// The woods pieces' measures, shared with their art (`vetf_art::kit::woods`).

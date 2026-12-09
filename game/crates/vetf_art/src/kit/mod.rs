@@ -15,6 +15,7 @@ pub mod site;
 pub mod snowfield;
 pub mod field;
 pub mod trucks;
+pub mod gate;
 mod detail;
 pub mod woods;
 pub mod works;
@@ -85,6 +86,7 @@ pub fn shared() -> Vec<KitArt> {
     all.extend(works::pieces());
     all.extend(field::pieces());
     all.extend(trucks::pieces());
+    all.extend(gate::pieces());
     all.extend(woods::pieces());
     all
 }
