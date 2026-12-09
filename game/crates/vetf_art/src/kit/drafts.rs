@@ -649,15 +649,15 @@ fn brine_hummock(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let seed = ctx.seed;
     let paint = move |salt: u32| {
         move |band: usize, i: usize| {
-            // the stain runs down from the crown: more of it low on the mound
-            let low = [1.0, 0.8, 0.5, 0.25, 0.0][band.min(4)];
-            let v = rnd(seed ^ salt, (band * 16 + i) as u32);
-            if v < stain * low * 0.55 {
-                BRINE_DARK
-            } else if v < stain * (0.35 + 0.65 * low) {
-                BRINE
-            } else {
+            // a streak runs down a side of the mound from where the brine came out, darker at its foot
+            let v = rnd(seed ^ salt, i as u32);
+            let from = (rnd(seed ^ salt, 40 + i as u32) * 3.0) as usize;
+            if v >= stain * 0.75 || band > 3 - from.min(3) {
                 ICE
+            } else if band == 0 {
+                BRINE_DARK
+            } else {
+                BRINE
             }
         }
     };
@@ -673,14 +673,15 @@ fn fence_drift_board(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     use drift_board_m::*;
     let m = &mut out.mesh;
     let [len, wid, h] = ctx.size;
+    // the boards stand at the box's +t side; `y(d)` is `d` in front of their back face, toward the bank
+    let y = |d: f32| wid - d;
     let bays = (len / 2.0).round().max(1.0) as u32;
     let bay = (len - 0.14) / bays as f32;
-    // posts, a little into the ground; the boards on their -t face, sunk into them
+    // posts, a little into the ground, with a strut behind; the boards on their front face, sunk into them
     for i in 0..=bays {
         let s = i as f32 * bay;
-        l.cuboid(m, WOOD_DARK, s, 0.1, -0.05, s + 0.14, 0.24, h);
-        // a strut down the +t side
-        l.bar(m, WOOD_DARK, (s + 0.07, 0.2, h * 0.62), (s + 0.07, BOARDS.max(0.3) + h * 0.22, 0.02), 0.07);
+        l.cuboid(m, WOOD_DARK, s, y(0.2), -0.05, s + 0.14, y(0.06), h);
+        l.bar(m, WOOD_DARK, (s + 0.07, y(0.1), h * 0.5), (s + 0.07, y(0.0) - 0.03, 0.02), 0.06);
     }
     let rows = ((h - 0.2) / 0.24).floor().max(1.0) as u32;
     let pitch = (h - 0.2) / rows as f32;
@@ -694,21 +695,21 @@ fn fence_drift_board(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             }
             let z0 = 0.14 + r as f32 * pitch;
             let paint = if rnd(ctx.seed, b * 97 + r) < 0.3 { WOOD_PALE } else { WOOD };
-            l.cuboid(m, paint, s0, 0.07, z0, s1, 0.12, z0 + pitch - 0.035);
+            l.cuboid(m, paint, s0, y(0.24), z0, s1, y(0.18), z0 + pitch - 0.035);
         }
     }
-    // the bank: highest against the boards, running out to the box's far side
+    // the bank: highest against the boards, running out to the box's -t side
     let crest = ctx.settings.num("bank") * h * BANK_UP;
     if crest > 0.1 && wid > BOARDS + 0.2 {
         let n = (len / 1.5).ceil() as u32;
         let hs: Vec<f32> = (0..=n).map(|i| crest * (0.78 + 0.22 * rnd(ctx.seed, 200 + i))).collect();
+        let (t0, tm, t1) = (y(0.26), y(0.26) * 0.6, 0.0);
+        let up = Vec3::new(0.0, -0.3, 1.0);
         for i in 0..n as usize {
             let (s0, s1) = (len * i as f32 / n as f32, len * (i + 1) as f32 / n as f32);
-            let (t0, tm, t1) = (0.25, 0.25 + (wid - 0.25) * 0.4, wid);
             let a = [l.p(s0, t0, hs[i]), l.p(s1, t0, hs[i + 1])];
-            let b = [l.p(s0, tm, hs[i] * 0.6), l.p(s1, tm, hs[i + 1] * 0.6)];
+            let b = [l.p(s0, tm, hs[i] * 0.55), l.p(s1, tm, hs[i + 1] * 0.55)];
             let c = [l.p(s0, t1, -0.02), l.p(s1, t1, -0.02)];
-            let up = Vec3::new(0.0, 0.3, 1.0);
             for tri in [[a[0], a[1], b[1]], [a[0], b[1], b[0]]] {
                 m.poly(SNOW, &tri, up);
             }
@@ -718,8 +719,7 @@ fn fence_drift_board(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         }
         // its two ends
         for (s, hh, nrm) in [(0.0, hs[0], -Vec3::X), (len, hs[n as usize], Vec3::X)] {
-            let (t0, tm, t1) = (0.25, 0.25 + (wid - 0.25) * 0.4, wid);
-            m.poly(SNOW_SHADE, &[l.p(s, t0, -0.02), l.p(s, t0, hh), l.p(s, tm, hh * 0.6), l.p(s, t1, -0.02)], nrm);
+            m.poly(SNOW_SHADE, &[l.p(s, t0, -0.02), l.p(s, t0, hh), l.p(s, tm, hh * 0.55), l.p(s, t1, -0.02)], nrm);
         }
     }
 }

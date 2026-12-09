@@ -147,14 +147,16 @@ pub mod drift_board_m {
     pub const BANK_UP: f32 = 0.75;
 }
 
-/// Parts: 0 the boards, 1 the snow bank (a box half as high as the bank's crest: the crest is thin).
+/// Parts: 0 the boards (at the box's +t side), 1 the snow bank in front of them (a box half as high as the bank's
+/// crest: the crest is thin).
 fn fence_drift_board(ctx: &KitCtx) -> Vec<PartSolid> {
     use drift_board_m::*;
     let [l, w, h] = ctx.size;
-    let mut out = vec![cuboid(ctx, 0, [0.0, 0.0, 0.0], [l, BOARDS.min(w), h])];
+    let boards = BOARDS.min(w);
+    let mut out = vec![cuboid(ctx, 0, [0.0, w - boards, 0.0], [l, w, h])];
     let bank = ctx.settings.num("bank") * h * BANK_UP * 0.5;
     if bank > 0.15 && w > BOARDS + 0.2 {
-        out.push(cuboid(ctx, 1, [0.0, BOARDS, 0.0], [l, BOARDS + (w - BOARDS) * 0.6, bank]));
+        out.push(cuboid(ctx, 1, [0.0, (w - boards) * 0.4, 0.0], [l, w - boards, bank]));
     }
     out
 }

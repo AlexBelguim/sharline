@@ -69,7 +69,7 @@
          settings: [(key: "stain", kind: Num(default: 0.6, min: 0.0, max: 1.0), about: "how much of it is rust-stained")],
          collision: Box, parts: [(name: "ice", phys: "ice")], budget_tris: 420),
         (id: "fence_drift_board", name: "Drift-board fence", group: "lines", draft: true,
-         about: "KR-050. A straight run of fence with solid drift boards (at t = 0) and a snow bank on its +t side. Blocks views; bullets go through the boards as thin wood.",
+         about: "KR-050. A straight run of fence with solid drift boards (at the +t side) and a snow bank in front of them, toward -t. Blocks views; bullets go through the boards as thin wood.",
          size: (default: (6.0, 1.6, 2.2), min: (2.0, 0.4, 1.4), max: (100.0, 3.0, 2.8)),
          settings: [
             (key: "bank", kind: Num(default: 0.6, min: 0.0, max: 1.0), about: "how high the snow lies against it"),
