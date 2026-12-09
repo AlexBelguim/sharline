@@ -1,5 +1,5 @@
-//! A cliff along a line: its broken lip and its exact collision. Generic: nothing of any one map is in here, so
-//! another map can lift this file out as it is (the art's half is `ground.rs` in the art crate).
+//! A cliff along a line: its broken lip and its exact collision, for any map (the art's half is `vetf_art`'s
+//! `terrain`: the ground mesher and the cliff's face). First built for SKYFOOT's Rim (DIRECTION_LOG 74).
 //!
 //! Give the cliff's top edge as a control line with the rock on its LEFT (design metres, x east, y north), and a
 //! displacement along it. [`Lip::new`] walks each run of the control line every `step_m`, moves the edge out (toward

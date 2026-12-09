@@ -8,12 +8,12 @@
 // The game's modules under the paths this map's art was written with (it was `val_etf::new_maps::plumb_line`; the kit
 // and these types are `vetf_art`'s now, which the game re-exports where they were).
 #[allow(unused_imports)]
+use vetf_art::terrain as ground;
 use vetf_art::{capture, config, harbour, lighting, render};
 
 pub mod base;
 pub mod desert;
 pub mod far;
-pub mod ground;
 pub mod halls;
 pub mod incline;
 pub mod kit;

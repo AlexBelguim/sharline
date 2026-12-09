@@ -7,7 +7,7 @@
 //! Road crosses the wash on a culvert, a 1.5 m hump in the road.
 //!
 //! The Rim is in the field's regions too ([`rim`]): its lip is a broken line of bays and spurs
-//! ([`super::cliff::Lip`]), its face is the rock strip's prisms behind that line (the level's brushes), and the field
+//! ([`crate::maps::cliff::Lip`]), its face is the rock strip's prisms behind that line (the level's brushes), and the field
 //! is the ground on both sides of it: the plateau behind, and in front the lower terrace with a talus apron heaped
 //! against the face. The Rim Road is graded into the field ([`super::data::Grade`]): a bench up the face on a fill
 //! bank. Each lift's track lies on a scree rib.
@@ -20,9 +20,9 @@
 //! [`height`] is the designed surface; [`field`] samples it into the collision height field, and the art meshes the
 //! same samples, so what is drawn is what is stood on.
 
-use super::cliff::{self, Lip};
 use super::data::{PlumbData, Terrain};
 use super::layout::LOWER_Z;
+use crate::maps::cliff::{self, Lip};
 use crate::movement::collision::Heightfield;
 use glam::Vec2;
 use std::sync::OnceLock;

@@ -1,5 +1,6 @@
-//! A ground mesher for height-field ground, and a cliff's face. Generic: nothing of any one map is in here, so
-//! another map can lift this file out as it is (the collision's half is `cliff.rs` in the sim crate).
+//! A ground mesher for height-field ground, and a cliff's face, for any map (the collision's half is `vetf_sim`'s
+//! `maps::cliff`). First built for SKYFOOT's terrain (DIRECTION_LOG 74); `vetf_map_plumb_line_art`'s `relief` is a
+//! worked example.
 //!
 //! [`mesh`] draws a grid of height samples (the collision's own samples, so what is drawn is what is stood on):
 //!

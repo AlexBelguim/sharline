@@ -14,6 +14,7 @@ pub mod harbour;
 pub mod kit;
 pub mod lighting;
 pub mod render;
+pub mod terrain;
 
 pub mod capture {
     //! Capture mode's map states (design/systems/CAPTURE_MODE.md): `val_etf`'s `capture` re-exports [`states`].

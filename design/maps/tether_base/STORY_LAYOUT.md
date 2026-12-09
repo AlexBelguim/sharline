@@ -796,7 +796,8 @@ whereever train chances happen their are weird traingle artifacts". What changed
   spurs every 4 m, every corner rounded; it is held straight where something is built on it (the hoist's head, the
   rim hide, J1's landing, the incline, the chute and the memorial). The rock is drawn in seven beds that dip and
   waver. The collision is the lip's own line: upright prisms behind every segment, 11 m deep, over the height field's
-  holes. `plumb_line.ron` `terrain.rim`; `sim/src/cliff.rs`, `terrain.rs`; `art/src/relief.rs`, `ground.rs`.
+  holes. `plumb_line.ron` `terrain.rim`; `sim/src/terrain.rs`, `art/src/relief.rs`; the shared lip and
+  mesher are `vetf_sim` `maps::cliff` and `vetf_art` `terrain`.
 - **Talus** lies against the face, by station: 5 to 7 m on the open west run, 2.5 to 3 m behind Spindle's streets,
   none where the Rim Road runs. Its slope is 31 degrees; its foot is rounded. Fallen blocks (`rock_bare` boulders,
   `dressing/story_rim.ron`) lie at its foot.
