@@ -887,15 +887,11 @@ pub fn services(ctx: &Ctx, m: &mut ArtMesh, level: &Level) {
         let z = g::height(x, y);
         level.world.box_free(Vec3::new(x, z + 0.2 + h / 2.0, -y), Vec3::new(0.4, h / 2.0, 0.4))
             && g::crevasse_depth(x, y).is_none()
-            && g::along(&g::ROAD, x, y).0 > g::ROAD_W / 2.0 + 1.0
+            && g::off_road(&vetf_map_rimewell::data::Data::shared().terrain, x, y) > 1.0
     };
     // the power line
-    let routes: [&[(f32, f32)]; 4] = [
-        &[(272.0, 349.0), (300.0, 366.0), (360.0, 386.0), (424.0, 398.0), (444.0, 401.0)],
-        &[(440.0, 456.0), (444.0, 470.0)],
-        &[(526.0, 436.0), (548.0, 404.0), (568.0, 376.0), (585.0, 356.0)],
-        &[(330.0, 236.0), (304.0, 288.0), (268.0, 316.0)],
-    ];
+    // (the story layout's lines are kit `pole_line` pieces in the dressing; none is drawn here any more)
+    let routes: [&[(f32, f32)]; 0] = [];
     for route in routes {
         let mut poles: Vec<Vec3> = Vec::new();
         for w in route.windows(2) {

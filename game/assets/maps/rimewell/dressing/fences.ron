@@ -1,0 +1,13 @@
+// RIMEWELL's dressing: the Glass Yard's perimeter (STORY_LAYOUT 6: the fence, its two gates and its two towers).
+(
+    schema: 2,
+    map_id: "rimewell",
+    pieces: [
+        // N6, the north tower at the yard's north-east corner: it watches the Assay Gate and the fan
+        (id: "yard_tower_n", kit: "watchtower", position: [584.0, 472.0, 0.0], dimensions_m: [3.0, 3.0, 8.6],
+         yaw_deg: 110.0, on_ground: true, locked: true),
+        // N7, the south tower at the south-west corner: it watches the spine and the Crew Gate's side
+        (id: "yard_tower_s", kit: "watchtower", position: [421.0, 372.0, 0.0], dimensions_m: [3.0, 3.0, 8.6],
+         yaw_deg: 162.0, on_ground: true, locked: true),
+    ],
+)

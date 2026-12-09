@@ -141,7 +141,11 @@ fn cell_tone(x: f32, y: f32, h: [f32; 4], size: f32) -> Tone {
     match g::surface(x, y, slope) {
         g::Surface::Snow => Tone::Snow,
         // the traverse road and the blue ice are drawn smooth over plain snow (`surface`): their 2 m cells would be stairs
-        g::Surface::Packed if g::along(&g::ROAD, x, y).0 <= g::ROAD_W * 0.5 + 0.5 && !on_pad(x, y) => Tone::Snow,
+        g::Surface::Packed
+            if g::off_road(&vetf_map_rimewell::data::Data::shared().terrain, x, y) <= 0.5 && !on_pad(x, y) =>
+        {
+            Tone::Snow
+        }
         g::Surface::BlueIce if y <= cy => Tone::Snow,
         g::Surface::Packed => Tone::Packed,
         g::Surface::Rock => Tone::Rock,

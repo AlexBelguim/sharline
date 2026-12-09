@@ -60,13 +60,14 @@
         (id: "rw_barn_gang", position: [628.0, 344.5, 12.2], yaw_deg: 270, loot_table: "", choices: {"gang_box": 1}),
         (id: "rw_barn_ammo", position: [580.5, 312.0, 12.2], yaw_deg: 0, loot_table: "", choices: {"ammo_box": 2, "none": 1}),
         (id: "rw_barn_bench", position: [629.0, 346.6, 13.15], loot_table: "desk", count: (1, 2), spread_m: 0.25),
-        // ---- the Met Garden, the road's caches and the crevasses (L1)
+        // ---- the Met Garden, the caches (STORY_LAYOUT 11.5: fuel cache F-3, the rescue cache, snow pit 7, the winch
+        // head; they were along the old loop) and the crevasses (L1)
         (id: "rw_met_med", position: [318.0, 227.3, 12.2], yaw_deg: 270, loot_table: "", choices: {"med_case": 1}),
         (id: "rw_cache_met", position: [330.0, 226.0, 12.0], yaw_deg: 270, loot_table: "", choices: {"expedition_box": 1}),
-        (id: "rw_cache_road_s", position: [560.0, 226.0, 12.0], yaw_deg: 90, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
-        (id: "rw_cache_road_w", position: [292.0, 470.0, 12.0], yaw_deg: 0, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
-        (id: "rw_cache_road_e", position: [690.0, 520.0, 12.0], yaw_deg: 180, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
-        (id: "rw_cache_cliff", position: [736.0, 590.0, 12.0], yaw_deg: 270, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
+        (id: "rw_cache_road_s", position: [316.0, 152.0, 11.36], yaw_deg: 90, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
+        (id: "rw_cache_road_w", position: [245.5, 403.0, 12.88], yaw_deg: 0, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
+        (id: "rw_cache_road_e", position: [692.0, 198.0, 11.09], yaw_deg: 180, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
+        (id: "rw_cache_cliff", position: [568.0, 586.0, 12.35], yaw_deg: 270, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
         (id: "rw_cache_crevasse", position: [125.0, 433.0, 6.0], yaw_deg: 0, loot_table: "", choices: {"expedition_box": 1}),
         // ---- the Radar Knoll (L3)
         (id: "rw_dome_case", position: [580.0, 130.0, 32.2], yaw_deg: 0, loot_table: "", choices: {"weapon_case": 1}),
@@ -95,15 +96,17 @@
         (id: "rw_ship_med", position: [270.0, 708.2, 9.0], yaw_deg: 270, loot_table: "", choices: {"med_case": 1}),
         (id: "rw_bridge_files", position: [255.0, 705.0, 19.4], yaw_deg: 0, loot_table: "", choices: {"filing_cabinet": 1}, part_empty_chance: 0.5),
         (id: "rw_sea_ground", position: [400.0, 700.0, 0.0], loot_table: "ground", count: (1, 2)),
-        // ---- loose loot along the routes between the places (the fill pass): four to seven of these each raid
-        (id: "rw_route_skiway_s", position: [780.0, 200.0, 12.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
-        (id: "rw_route_skiway_n", position: [780.0, 560.0, 12.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
-        (id: "rw_route_tower", position: [744.0, 393.0, 12.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
-        (id: "rw_route_met", position: [350.0, 200.0, 12.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
-        (id: "rw_route_barn", position: [650.0, 296.0, 12.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
-        (id: "rw_route_pp", position: [270.0, 290.0, 12.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
-        (id: "rw_route_sea_w", position: [200.0, 760.0, 0.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
-        (id: "rw_route_sea_e", position: [860.0, 700.0, 0.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        // ---- loose loot at the small places (STORY_LAYOUT 11.5; they were along the routes): four to seven each raid:
+        // the threshold hut, the groomer, the recovery tug, the drone, the stranded snowcat, the seismic hut, the
+        // sledges at Lead B, the relay buoy
+        (id: "rw_route_skiway_s", position: [750.0, 128.0, 11.65], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_skiway_n", position: [782.0, 630.0, 0.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_tower", position: [895.0, 420.0, 11.57], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_met", position: [470.0, 190.0, 13.05], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_barn", position: [580.0, 240.0, 11.79], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_pp", position: [75.0, 235.0, 11.56], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_sea_w", position: [152.0, 654.0, 0.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_sea_e", position: [862.0, 705.0, 0.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
     ],
     loot_groups: [
         (id: "rw_core_store", min: 2, max: 4),

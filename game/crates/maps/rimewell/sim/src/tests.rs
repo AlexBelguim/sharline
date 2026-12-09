@@ -5,7 +5,6 @@ use super::layout::{self, Role};
 use super::power::{PowerLog, Target, X4, turret_engages};
 use super::weather::{self, Phase};
 use super::*;
-use vetf_sim::data::GameData;
 use crate::input::Buttons;
 use crate::maps::design_yaw;
 use crate::maps::test_util::{
@@ -14,6 +13,7 @@ use crate::maps::test_util::{
 use crate::movement::{MoveMode, MoveState};
 use glam::Vec2;
 use std::sync::OnceLock;
+use vetf_sim::data::GameData;
 
 fn level() -> &'static Level {
     static L: OnceLock<Level> = OnceLock::new();
@@ -138,17 +138,19 @@ fn the_map_has_its_places() {
 // ---------------------------------------------------------------------------------------------- routes
 
 #[test]
-fn route_sea_ice_up_the_east_drift_into_the_drill_house() {
-    let start = feet(512.5, 785.0, 0.0);
+fn route_sea_ice_up_the_cut_into_the_drill_house() {
+    // the pier's head, up the Cut between its banks and its walls, through the Shore Gate, along the Ship Road and
+    // the worn path to the yard, up the drill house's north stair
     let end = follow(
-        "east drift",
-        start,
+        "the Cut",
+        feet(300.0, 676.0, 0.0),
         &[
-            (665.0, 720.0),
-            (665.0, 650.0),
-            (665.0, 590.0),
-            (612.0, 532.0),
-            (525.0, 470.0),
+            (288.0, 646.0),
+            (284.0, 602.0),
+            (285.0, 578.0),
+            (296.0, 566.0),
+            (300.0, 470.0),
+            (440.0, 462.0),
             (466.5, 462.0),
             (466.5, 448.0),
         ],
@@ -158,11 +160,74 @@ fn route_sea_ice_up_the_east_drift_into_the_drill_house() {
 }
 
 #[test]
-fn route_down_the_west_drift_and_back() {
-    let end = follow("west drift down", feet(143.0, 570.0, ground::height(143.0, 570.0)), &[(143.0, 660.0)], 0);
+fn the_cut_is_a_road_grade_all_the_way() {
+    // 12 m over 65 m: no step a snowcat could not take, and the trench's floor is below the shelf at the rim
+    let t = Data::embedded().terrain;
+    let cut = t.ways.iter().find(|w| w.id == "cut").expect("the Cut");
+    let mut last = f32::NAN;
+    let mut s = 0.0;
+    let (_, _, len) = ground::along(&cut.line, 0.0, 0.0);
+    while s <= len {
+        let (mut left, mut at) = (s, cut.line[0]);
+        for w in cut.line.windows(2) {
+            let l = ((w[1].0 - w[0].0).powi(2) + (w[1].1 - w[0].1).powi(2)).sqrt();
+            if left <= l {
+                at = (w[0].0 + (w[1].0 - w[0].0) * left / l, w[0].1 + (w[1].1 - w[0].1) * left / l);
+                break;
+            }
+            left -= l;
+        }
+        let h = ground::height(at.0, at.1);
+        if !last.is_nan() {
+            assert!((h - last).abs() < 0.9, "a step of {:.2} m at {at:?}", h - last);
+        }
+        last = h;
+        s += 2.0;
+    }
+    assert!(last.abs() < 0.5, "the Cut ends on the sea ice: {last}");
+    let at_rim = ground::height(284.0, 598.0);
+    assert!((6.0..10.0).contains(&at_rim), "the trench at the rim: {at_rim}");
+}
+
+#[test]
+fn route_up_the_gully_from_the_sea_ice() {
+    // the crevasse's floor runs out through the cliff: from the sea ice in to the 6 m floor
+    let end = follow("the Gully", feet(131.0, 646.0, 0.0), &[(131.0, 604.0), (130.0, 588.0), (127.5, 556.0)], 0);
+    assert!((z(&end) - ground::CREVASSE_FLOOR).abs() < 0.6, "{}", end.pos);
+}
+
+#[test]
+fn the_east_slump_is_down_at_a_run_and_up_by_three_jets() {
+    let t = Data::embedded().terrain;
+    let x = (t.slump.x0 + t.slump.x1) / 2.0;
+    let rim = ground::rim_y(&t, x);
+    // down at a run: off the rim over the blocks to the sea ice
+    let end =
+        follow("the slump down", feet(x, rim - 8.0, ground::height(x, rim - 8.0)), &[(x, rim + 34.0)], Buttons::SPRINT);
     assert!(z(&end).abs() < 0.05, "{}", end.pos);
-    let end = follow("west drift up", end.pos, &[(143.0, 575.0)], Buttons::SPRINT);
-    assert!(z(&end) > 10.5, "{}", end.pos);
+    // up: no walking it (each block is a wall), three jets
+    let south = design_yaw(270.0);
+    let run: f32 = t.slump.steps.iter().map(|s| s.1).sum();
+    let s1 = jet_climb(feet(x, rim + run + 2.5, 0.0), south, 2.5);
+    assert!((z(&s1) - t.slump.steps[1].0).abs() < 0.3, "onto the first block: {}", s1.pos);
+    let s2 = jet_climb(s1.pos, south, 3.0);
+    assert!((z(&s2) - t.slump.steps[0].0).abs() < 0.3, "onto the second block: {}", s2.pos);
+    let s3 = jet_climb(s2.pos, south, 3.0);
+    assert!(z(&s3) > 11.0, "onto the shelf: {}", s3.pos);
+}
+
+#[test]
+fn the_drift_ramps_are_gone_and_the_cliff_stands_between_the_ways() {
+    // where the West and East Drift ramps were, the cliff is a cliff again (the East Drift is the slump's blocks)
+    for (x, y) in [(150.0, 615.0), (200.0, 612.0), (640.0, 612.0), (690.0, 615.0), (450.0, 612.0)] {
+        assert!(ground::height(x, y) < 0.5, "({x}, {y}) is {}", ground::height(x, y));
+    }
+    // the rim's lip: 1.5 m of cornice at the edge, none at the lift's apron
+    let t = Data::embedded().terrain;
+    let lip =
+        ground::height(450.0, ground::rim_y(&t, 450.0) - 2.0) - ground::height(450.0, ground::rim_y(&t, 450.0) - 14.0);
+    assert!((1.0..2.0).contains(&lip), "the lip at x 450: {lip}");
+    assert!((ground::height(353.0, 580.0) - ground::SHELF).abs() < 0.01);
 }
 
 #[test]
@@ -383,7 +448,7 @@ fn the_wing_is_a_ramp_onto_the_fuselage() {
 #[test]
 fn every_zipline_rides_and_lands_on_its_deck() {
     let l = level();
-    let lands = [22.4, layout::MODULE_ROOF.1, layout::DECK];
+    let lands = [layout::Z1_DECK, layout::MODULE_ROOF.1, layout::DECK];
     for (i, &(a, b)) in ZIPLINES.iter().enumerate() {
         let from = feet(a.0, a.1, a.2 - 2.8);
         let g = surface_below(l, from + Vec3::Y * 0.5);
@@ -406,7 +471,7 @@ fn the_features_stand_where_their_data_says() {
     let d = Data::embedded();
     let f = &d.features;
     assert_eq!(f.insertion.len(), 6);
-    assert_eq!(f.extracts.len(), 5);
+    assert_eq!(f.extracts.len(), 6);
     for x in &f.extracts {
         let g = surface_below(l, feet(x.at.0, x.at.1, x.at.2 + 2.0));
         assert!((g - x.at.2).abs() < 0.25, "{} at {:?}: ground {g}", x.id, x.at);
@@ -417,6 +482,8 @@ fn the_features_stand_where_their_data_says() {
         let (x0, y0, x1, y1) = f.boss.leash;
         assert!(p.0 >= x0 && p.0 <= x1 && p.1 >= y0 && p.1 <= y1, "{p:?} is off its leash");
     }
+    // the turrets stand on what the dressing holds too (the yard's two watchtowers)
+    let l = super::story_tests::dressed();
     for t in &f.turrets {
         let g = surface_below(l, feet(t.at.0, t.at.1, t.at.2 + 1.5));
         assert!((g - t.at.2).abs() < 0.25, "{} at {:?}: ground {g}", t.id, t.at);
@@ -431,7 +498,8 @@ fn every_loot_spot_sits_on_a_surface_and_none_is_inside_a_brush() {
     // the build-mode document (design/systems/LOOT_SPAWNS.md): it validates ids, groups and choices itself
     let file = crate::build_mode::Placements::from_ron(text).expect("loot.ron parses and validates");
     assert_eq!(file.map_id, MAP_ID);
-    let l = level();
+    // with the dressing: a spot may sit on a kit piece (a sledge's deck), and none inside one
+    let l = super::story_tests::dressed();
     let ours = ["core_freezer", "sled_crate", "expedition_box"];
     let mut seen = std::collections::HashSet::new();
     for s in &file.loot_spots {
@@ -859,123 +927,6 @@ fn the_fill_is_well_formed_and_stands_on_something() {
     );
 }
 
-/// The open snow and the sea ice have chest-high cover (picture feedback, 2026-12-08: every 15-25 m): from nearly every
-/// open spot a fill piece standing at least 0.6 m over the snow is within 15 m (so no gap between two is much over
-/// 25-30 m). The skiway (MAP.md's open strip), the knoll, the crevasse field's throats, the drill pad and the
-/// station's yards (the buildings are the cover there) are left out.
-#[test]
-fn the_open_snow_has_cover_every_25_m() {
-    let d = Data::embedded();
-    let cover: Vec<Vec2> = d
-        .fill
-        .iter()
-        .filter(|p| {
-            let g = ground::height(p.position[0], p.position[1]);
-            p.position[2] + p.dimensions_m[2] >= g + 0.6
-        })
-        .map(|p| Vec2::new(p.position[0], p.position[1]))
-        .collect();
-    let (mut open, mut covered, mut worst) = (0, 0, (0.0f32, 0.0, 0.0));
-    let mut y = 124.0;
-    while y < 790.0 {
-        let mut x = 14.0;
-        while x < 946.0 {
-            let (px, py) = (x, y);
-            x += 8.0;
-            let cy = ground::cliff_y(px);
-            let shelf = py < cy - 12.0;
-            let sea = py > cy + 16.0;
-            if !(shelf || sea)
-                || (753.0..807.0).contains(&px)
-                || Vec2::new(px, py).distance(Vec2::new(585.0, 135.0)) < 56.0
-            {
-                continue;
-            }
-            // the drill pad (the TDM arena, DIRECTION_LOG 58) stays as the layout has it
-            if (415.0..590.0).contains(&px) && (362.0..478.0).contains(&py) {
-                continue;
-            }
-            let g = ground::height(px, py);
-            if shelf && (g - ground::SHELF).abs() > 1.5 {
-                continue;
-            }
-            // near the station's walls and big props (anything over the fill's 3.4 m): they are the cover there
-            if !level().world.box_free(design(px, py, g + 3.8), Vec3::new(12.0, 0.2, 12.0)) {
-                continue;
-            }
-            open += 1;
-            let near = cover.iter().map(|c| c.distance(Vec2::new(px, py))).fold(f32::INFINITY, f32::min);
-            if near <= 15.0 {
-                covered += 1;
-            } else if near > worst.0 {
-                worst = (near, px, py);
-            }
-        }
-        y += 8.0;
-    }
-    let share = covered as f32 / open as f32;
-    eprintln!("open snow: {covered} of {open} spots have cover within 15 m ({share:.3}); worst {worst:?}");
-    assert!(open > 2000, "{open}");
-    assert!(share >= 0.9, "only {share:.3} of the open snow has cover within 15 m; worst {worst:?}");
-}
-
-/// The main routes (MAP.md 6: the traverse road and the hand lines) have cover: no stretch longer than 25 m without
-/// something at least crouch high (1 m over the ground) within 8 m, except across the skiway, MAP.md's open strip.
-#[test]
-fn the_main_routes_have_cover() {
-    let (_, art) = build_art();
-    let cover: Vec<(Vec2, Vec2)> = art
-        .pieces
-        .iter()
-        .filter_map(|p| {
-            let (lo, hi) = (Vec2::new(p.min.x, -p.max.z), Vec2::new(p.max.x, -p.min.z));
-            let mid = (lo + hi) / 2.0;
-            let g = ground::height(mid.x, mid.y);
-            (p.max.y >= g + 1.0 && p.min.y <= g + 0.5).then_some((lo, hi))
-        })
-        .collect();
-    let covered = |v: Vec2| {
-        if (757.0..=803.0).contains(&v.x) && (130.0..=640.0).contains(&v.y) {
-            return true;
-        }
-        cover.iter().any(|(lo, hi)| (v - v.clamp(*lo, *hi)).length() <= 8.0)
-    };
-    let mut routes: Vec<(String, &[(f32, f32)])> = vec![("the traverse road".into(), &ground::ROAD[..])];
-    for (i, l) in layout::HAND_LINES.iter().enumerate() {
-        routes.push((format!("hand line {}", i + 1), l));
-    }
-    let mut gaps = Vec::new();
-    for (name, line) in &routes {
-        let mut run: Option<(Vec2, f32)> = None;
-        let mut walked = 0.0;
-        for w in line.windows(2) {
-            let (a, b) = (Vec2::from(w[0]), Vec2::from(w[1]));
-            let len = a.distance(b);
-            let n = len.ceil() as usize;
-            for k in 0..=n {
-                let v = a + (b - a) * (k as f32 / n as f32);
-                let s = walked + len * k as f32 / n as f32;
-                if covered(v) {
-                    if let Some((start, s0)) = run.take() {
-                        if s - s0 > 25.0 {
-                            gaps.push(format!("{name}: {:.0} m open from {start} to {v}", s - s0));
-                        }
-                    }
-                } else if run.is_none() {
-                    run = Some((v, s));
-                }
-            }
-            walked += len;
-        }
-        if let Some((start, s0)) = run {
-            if walked - s0 > 25.0 {
-                gaps.push(format!("{name}: {:.0} m open from {start} to its end", walked - s0));
-            }
-        }
-    }
-    assert!(gaps.is_empty(), "{} open stretches:\n{}", gaps.len(), gaps.join("\n"));
-}
-
 /// Every extract can be reached on foot from every insertion: a flood over the ground (1 m steps, no steeper than
 /// 45 degrees, a player's box free at every step). X2 (the ship's mast) and X3 (the drill floor) stand on decks: the
 /// flood reaches the foot of their stairs (the gangway and the drill house's north stair), and the routes above walk
@@ -1044,7 +995,7 @@ fn every_extract_is_reachable_from_every_spawn() {
         let (x0, y0, x1, y1) = s.rect;
         let from = nearest((x0 + x1) / 2.0, (y0 + y1) / 2.0, 6.0).unwrap_or_else(|| panic!("{}: no ground", s.id));
         let seen = flood(from);
-        for e in &d.features.extracts {
+        for e in d.features.extracts.iter().filter(|e| e.requires_upgrade.is_none()) {
             let (gx, gy, r) = goal(&e.id, e.at, e.radius_m);
             let ok = (0..nx * ny).any(|k| {
                 seen[k] && {

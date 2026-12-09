@@ -42,6 +42,7 @@ fn rimewell_plan() -> RaidPlan {
             K::StationPower => ExtractKind::PowerGated,
             K::RelayFuse => ExtractKind::Item { item: "relay_fuse".into(), warm_up_s: 0.0, open_s: 0.0, each: true },
         };
+        x.requires_upgrade = e.requires_upgrade.clone();
         p.extracts.push(x);
     }
     let b = super::layout::BREAKER;

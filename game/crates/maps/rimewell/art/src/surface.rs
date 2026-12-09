@@ -118,15 +118,13 @@ fn dist(line: &[Vec2], p: Vec2) -> f32 {
     best
 }
 
-/// The traverse road's centre line, its corners rounded (radius up to 14 m), closed (it is a loop).
-pub fn road_line() -> Vec<Vec2> {
-    let pts: Vec<Vec2> = g::ROAD.iter().map(|&p| Vec2::from(p)).collect();
-    // the loop's points without the repeated last one
-    let n = pts.len() - 1;
-    let mut out = Vec::new();
-    for k in 0..=n {
-        let p = pts[k % n];
-        let (prev, next) = (pts[(k + n - 1) % n], pts[(k + 1) % n]);
+/// A road's centre line with its corners rounded (radius up to 14 m).
+fn rounded(pts: &[Vec2]) -> Vec<Vec2> {
+    let n = pts.len();
+    let mut out = vec![pts[0]];
+    for k in 1..n - 1 {
+        let p = pts[k];
+        let (prev, next) = (pts[k - 1], pts[k + 1]);
         let (d0, d1) = ((p - prev).normalize(), (next - p).normalize());
         let turn = d0.angle_to(d1);
         let r = 14.0f32.min(0.4 * p.distance(prev).min(p.distance(next)) / (turn.abs() / 2.0).tan().max(1e-3));
@@ -151,7 +149,37 @@ pub fn road_line() -> Vec<Vec2> {
             out.push(c + Vec2::from_angle(a0 + da * s as f32 / steps as f32) * r);
         }
     }
+    out.push(pts[n - 1]);
     out
+}
+
+/// The story layout's roads (`rimewell.ron` `terrain.roads`): the ones in use (ploughed, with windrows and flags) and
+/// the drifted tracks (faint tracks only; their flag lines are kit pieces).
+pub struct Roads {
+    /// Each road in use: its rounded centre line and half its width.
+    pub used: Vec<(Vec<Vec2>, f32)>,
+    pub drifted: Vec<Vec<Vec2>>,
+}
+
+impl Roads {
+    pub fn new() -> Self {
+        let mut r = Roads { used: Vec::new(), drifted: Vec::new() };
+        for road in g::roads() {
+            let pts: Vec<Vec2> = road.line.iter().map(|&p| Vec2::from(p)).collect();
+            if road.in_use {
+                r.used.push((rounded(&pts), road.width_m / 2.0));
+            } else {
+                r.drifted.push(rounded(&pts));
+            }
+        }
+        r
+    }
+
+    /// How far `p` is outside the nearest road in use's ragged edge (negative: on the road).
+    pub fn sd(&self, p: Vec2) -> f32 {
+        let ragged = 0.35 * noise(p.x, p.y, 9.0, 301);
+        self.used.iter().map(|(l, half)| dist(l, p) - half).fold(f32::INFINITY, f32::min) - ragged
+    }
 }
 
 /// Points every `step` metres along a polyline, with the direction there.
@@ -183,44 +211,39 @@ fn on_ground(gr: &Ground, level: &Level, v: Vec2) -> bool {
         && clear(level, v, Vec2::splat(0.05), z + 0.1, z + 1.0)
 }
 
-/// The road's half width at `p` (a little ragged).
-fn road_half(p: Vec2) -> f32 {
-    g::ROAD_W / 2.0 + 0.35 * noise(p.x, p.y, 9.0, 301)
-}
-
 /// Builds every worked surface into the dressing.
 pub fn build(d: &mut Dressing, gr: &Ground, level: &Level) {
-    let road = road_line();
-    road_bed(d, gr, level, &road);
-    windrows(d, gr, level, &road);
-    flag_line(d, gr, level, &road);
-    blue_ice(d, gr, &road);
+    let road = &Roads::new();
+    road_bed(d, gr, level, road);
+    windrows(d, gr, level, road);
+    flag_line(d, gr, level, road);
+    blue_ice(d, gr, road);
+    fan(d, gr, level, road);
     brine(d, gr);
     leads(d, gr);
-    footpaths(d, gr, level, &road);
-    tracks(d, gr, level, &road);
+    footpaths(d, gr, level, road);
+    tracks(d, gr, level, road);
     skiway(d, gr, level);
 }
 
 // ---------------------------------------------------------------------------------------------- the road
 
 /// The packed bed and the train's two ruts (a darker band and a cleated strip down each).
-fn road_bed(d: &mut Dressing, gr: &Ground, level: &Level, road: &[Vec2]) {
-    let raw: Vec<Vec2> = g::ROAD.iter().map(|&p| Vec2::from(p)).collect();
+fn road_bed(d: &mut Dressing, gr: &Ground, level: &Level, road: &Roads) {
+    let t = &vetf_map_rimewell::data::Data::shared().terrain;
     let f = |x: f32, y: f32| {
-        let p = Vec2::new(x, y);
-        // the rounded line only near the road (the raw one is cheaper to reject with)
-        if dist(&raw, p) > g::ROAD_W + 6.0 {
+        // the rounded lines only near a road (the raw ones are cheaper to reject with)
+        if g::off_road(t, x, y) > 8.0 {
             return 10.0;
         }
-        dist(road, p) - road_half(p)
+        road.sd(Vec2::new(x, y))
     };
     let keep = |c: Vec2| on_ground(gr, level, c);
-    fill(&mut d.decals, gr, Paint::SnowPacked, (200.0, 160.0, 720.0, 620.0), LIFT, &f, &keep);
+    fill(&mut d.decals, gr, Paint::SnowPacked, (250.0, 320.0, 770.0, 660.0), LIFT, &f, &keep);
     // the ruts: the snowcats' tracks a metre and a half either side of the middle, wobbling a little
     const HALF: f32 = 0.42;
-    for side in [-1.45f32, 1.45] {
-        let st = stations(road, 1.0);
+    for (line, side) in road.used.iter().flat_map(|(l, _)| [(l, -1.45f32), (l, 1.45)]) {
+        let st = stations(line, 1.0);
         let mut prev: Option<[Vec2; 2]> = None;
         for (k, &(p, dir)) in st.iter().enumerate() {
             let n = dir.perp();
@@ -243,9 +266,9 @@ fn road_bed(d: &mut Dressing, gr: &Ground, level: &Level, road: &[Vec2]) {
 }
 
 /// The plough's windrows: a low, broken bank of snow along both edges of the road.
-fn windrows(d: &mut Dressing, gr: &Ground, level: &Level, road: &[Vec2]) {
-    let st = stations(road, 2.0);
-    for side in [-1.0f32, 1.0] {
+fn windrows(d: &mut Dressing, gr: &Ground, level: &Level, road: &Roads) {
+    for (line, half, side) in road.used.iter().flat_map(|(l, h)| [(l, *h, -1.0f32), (l, *h, 1.0)]) {
+        let st = stations(line, 2.0);
         // each section's outline (inner foot, crest, outer foot) and how high it may stand
         let mut run: Vec<([Vec3; 5], f32)> = Vec::new();
         let flush = |run: &mut Vec<([Vec3; 5], f32)>, m: &mut ArtMesh| {
@@ -272,13 +295,16 @@ fn windrows(d: &mut Dressing, gr: &Ground, level: &Level, road: &[Vec2]) {
         };
         for &(p, dir) in &st {
             let n = dir.perp() * side;
-            let e = road_half(p) + 0.1;
+            let e = half + 0.35 * noise(p.x, p.y, 9.0, 301) + 0.1;
             let foot_in = p + n * (e - 0.1);
             let crest = p + n * (e + 0.55);
             let foot_out = p + n * (e + 1.5);
             let z = gr.z(crest.x, crest.y);
             let gap = noise(p.x, p.y, 30.0, 321 + (side > 0.0) as u32) < -0.45;
             let ok = !gap
+                // not across another road's bed (the junctions stay open)
+                && road.sd(foot_in) > -0.3
+                && road.sd(crest) > 0.3
                 && [foot_in, crest, foot_out].iter().all(|v| on_ground(gr, level, *v) && beside_road(gr, *v))
                 && clear(level, crest, Vec2::splat(1.4), z + 0.3, z + 2.0);
             if !ok {
@@ -319,10 +345,15 @@ fn beside_road(gr: &Ground, v: Vec2) -> bool {
 }
 
 /// The flag line: a bamboo pole with a red flag every 30 m, alternating sides (MAP.md 7.2).
-fn flag_line(d: &mut Dressing, gr: &Ground, level: &Level, road: &[Vec2]) {
-    for (k, &(p, dir)) in stations(road, 30.0).iter().enumerate() {
+fn flag_line(d: &mut Dressing, gr: &Ground, level: &Level, road: &Roads) {
+    let all: Vec<(Vec2, Vec2, f32)> =
+        road.used.iter().flat_map(|(l, h)| stations(l, 30.0).into_iter().map(|(p, dir)| (p, dir, *h))).collect();
+    for (k, &(p, dir, half)) in all.iter().enumerate() {
         let side = if k % 2 == 0 { 1.0 } else { -1.0 };
-        let v = p + dir.perp() * side * (road_half(p) + 2.4);
+        let v = p + dir.perp() * side * (half + 2.4);
+        if road.sd(v) < 1.5 {
+            continue;
+        }
         let z = gr.z(v.x, v.y);
         if !on_ground(gr, level, v) || !clear(level, v, Vec2::splat(0.6), z + 0.1, z + 2.4) {
             continue;
@@ -352,8 +383,9 @@ fn flag_line(d: &mut Dressing, gr: &Ground, level: &Level, road: &[Vec2]) {
 // ---------------------------------------------------------------------------------------------- ice
 
 /// The blue-ice fields: glare ice with a deeper blue middle, a wind-scoured snow rim and a web of cracks.
-fn blue_ice(d: &mut Dressing, gr: &Ground, road: &[Vec2]) {
-    for (e, &(cx, cy, rx, ry)) in g::BLUE_ICE.iter().enumerate() {
+fn blue_ice(d: &mut Dressing, gr: &Ground, road: &Roads) {
+    let ponds = vetf_map_rimewell::data::Data::shared().terrain.blue_ice.clone();
+    for (e, &(cx, cy, rx, ry)) in ponds.iter().enumerate() {
         let salt = 400 + e as u32 * 10;
         let r = rx.min(ry);
         // a signed distance, roughly, from the ellipse's edge (negative inside), the edge a little lobed
@@ -362,7 +394,7 @@ fn blue_ice(d: &mut Dressing, gr: &Ground, road: &[Vec2]) {
             (k - 1.0) * r - 0.9 * noise(x, y, 7.0, salt)
         };
         let bx = (cx - rx - 4.0, cy - ry - 4.0, cx + rx + 4.0, cy + ry + 4.0);
-        let off_road = |c: Vec2| dist(road, c) > road_half(c) + 0.5 && g::surface(c.x, c.y, 0.0) != g::Surface::Throat;
+        let off_road = |c: Vec2| road.sd(c) > 0.5 && g::surface(c.x, c.y, 0.0) != g::Surface::Throat;
         // (a few millimetres under the road's bed, where the two meet)
         fill(&mut d.decals, gr, Paint::BlueIce, bx, LIFT - 0.004, &sd, &off_road);
         // the rim: snow scoured into a pale lip round it
@@ -418,6 +450,37 @@ fn blue_ice(d: &mut Dressing, gr: &Ground, road: &[Vec2]) {
             }
         }
     }
+}
+
+/// The blowout fan (STORY_LAYOUT 6: the Glass Yard's fan): brine sprayed downwind from the well and frozen to glare
+/// ice, rust-stained near the yard, fading to clear ice at the rim.
+fn fan(d: &mut Dressing, gr: &Ground, level: &Level, road: &Roads) {
+    let poly: Vec<(f32, f32)> = Data::shared().terrain.fan.clone();
+    if poly.len() < 3 {
+        return;
+    }
+    let pts: Vec<Vec2> = poly.iter().map(|&p| Vec2::from(p)).chain([Vec2::from(poly[0])]).collect();
+    let (mut bx, mut top) = ((f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY), f32::INFINITY);
+    for p in &pts {
+        bx = (bx.0.min(p.x - 4.0), bx.1.min(p.y - 4.0), bx.2.max(p.x + 4.0), bx.3.max(p.y + 4.0));
+        top = top.min(p.y);
+    }
+    let len = bx.3 - top;
+    let poly2 = poly.clone();
+    let sd = &move |x: f32, y: f32| {
+        let e = dist(&pts, Vec2::new(x, y));
+        (if g::in_outline(&poly2, x, y) { -e } else { e }) - 1.2 * noise(x, y, 8.0, 451)
+    };
+    let keep = |c: Vec2| on_ground(gr, level, c) && road.sd(c) > 0.5 && c.y < g::cliff_y(c.x) - 1.0;
+    fill(&mut d.decals, gr, Paint::BlueIce, bx, LIFT - 0.004, sd, &keep);
+    // the stain: lobes of rust near the well, thinning down the wind
+    let stain = move |x: f32, y: f32| {
+        let k = ((y - top) / len).clamp(0.0, 1.0);
+        sd(x, y).max(-3.0) + 3.4 + 5.0 * k - 3.5 * noise(x, y, 11.0, 453).max(-0.3)
+    };
+    fill(&mut d.decals, gr, Paint::BrineRust, bx, LIFT + 0.008, &stain, &keep);
+    let deep = move |x: f32, y: f32| sd(x, y) + 9.0 - 6.0 * noise(x, y, 16.0, 455).max(-0.4);
+    fill(&mut d.decals, gr, Paint::BlueIceDeep, bx, LIFT + 0.004, &deep, &keep);
 }
 
 /// The brine pits: a refrozen skin over the slush, rust-dark where it is thin, cracked, a frost rim round the edge.
@@ -526,7 +589,7 @@ fn leads(d: &mut Dressing, gr: &Ground) {
 // ---------------------------------------------------------------------------------------------- paths and tracks
 
 /// Footpaths trodden along the hand lines over the open snow.
-fn footpaths(d: &mut Dressing, gr: &Ground, level: &Level, road: &[Vec2]) {
+fn footpaths(d: &mut Dressing, gr: &Ground, level: &Level, road: &Roads) {
     for (k, line) in layout::HAND_LINES.iter().enumerate() {
         let line: Vec<Vec2> = line.iter().map(|&p| Vec2::from(p)).collect();
         let salt = 700 + k as u32;
@@ -535,7 +598,7 @@ fn footpaths(d: &mut Dressing, gr: &Ground, level: &Level, road: &[Vec2]) {
             // a little off the line (people walk beside the rope), narrowing and widening
             let d0 = dist(&line, p - Vec2::new(0.9, 0.6));
             let path = d0 - 0.75 - 0.3 * noise(x, y, 5.0, salt);
-            path.max(-(dist(road, p) - road_half(p) - 0.6))
+            path.max(-(road.sd(p) - 0.6))
         };
         let keep = |c: Vec2| g::surface(c.x, c.y, gr.slope(c.x, c.y)) == g::Surface::Snow && on_ground(gr, level, c);
         let (mut x0, mut y0, mut x1, mut y1) = (f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY);
@@ -546,29 +609,18 @@ fn footpaths(d: &mut Dressing, gr: &Ground, level: &Level, road: &[Vec2]) {
     }
 }
 
-/// The snowcats' tracks off the road: the barn to the hangar, the plane to the road, the fuel farm's spur, a loop out
-/// onto the east plain.
-pub const TRACKS: [&[(f32, f32)]; 4] = [
-    &[(652.0, 334.0), (700.0, 330.0), (760.0, 312.0), (822.0, 292.0)],
-    &[(798.0, 506.0), (760.0, 512.0), (722.0, 516.0), (694.0, 520.0)],
-    &[(254.0, 300.0), (232.0, 318.0), (220.0, 342.0)],
-    &[(694.0, 430.0), (760.0, 420.0), (860.0, 400.0), (930.0, 380.0)],
-];
-
-fn tracks(d: &mut Dressing, gr: &Ground, level: &Level, road: &[Vec2]) {
-    for (k, line) in TRACKS.iter().enumerate() {
-        let pts: Vec<Vec2> = line.iter().map(|&p| Vec2::from(p)).collect();
+/// The snowcats' old tracks along the drifted roads (`terrain.roads` not in use): two faint lines of crust.
+fn tracks(d: &mut Dressing, gr: &Ground, level: &Level, road: &Roads) {
+    for (k, pts) in road.drifted.iter().enumerate() {
         for side in [-1.3f32, 1.3] {
-            let st = stations(&pts, 1.0);
+            let st = stations(pts, 1.0);
             let mut prev: Option<[Vec2; 2]> = None;
             for (i, &(p, dir)) in st.iter().enumerate() {
                 let n = dir.perp();
                 let c = p + n * (side + 0.4 * noise(p.x, p.y, 40.0, 800 + k as u32));
                 let pair = [c - n * 0.38, c + n * 0.38];
                 let ok = pair.iter().all(|v| {
-                    on_ground(gr, level, *v)
-                        && dist(road, *v) > road_half(*v) + 1.6
-                        && g::surface(v.x, v.y, 0.0) != g::Surface::BlueIce
+                    on_ground(gr, level, *v) && road.sd(*v) > 1.6 && g::surface(v.x, v.y, 0.0) != g::Surface::BlueIce
                 });
                 if let (Some(q), true) = (prev, ok)
                     && i % 2 == 0

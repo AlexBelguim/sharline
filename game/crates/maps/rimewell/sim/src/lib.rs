@@ -28,11 +28,13 @@ pub mod power;
 pub mod weather;
 
 #[cfg(test)]
+mod story_tests;
+#[cfg(test)]
 mod tests;
 
-use crate::maps::design;
 use crate::level::{Level, SpawnPoint, Team, Zipline};
 use crate::maps::Rect;
+use crate::maps::design;
 use crate::movement::collision::{Brush, TerrainRef};
 use glam::Vec3;
 use std::sync::Arc;
@@ -46,10 +48,10 @@ pub const KILL_Y: f32 = -30.0;
 /// The clip ceiling (MAP.md 4: the derrick's crown is at 48).
 pub const CEILING: f32 = 60.0;
 
-/// The ziplines (MAP.md 6): Z1 the knoll's top to the Cat Barn's roof, Z2 the monkey board to the Lab's roof, Z3
+/// The ziplines (MAP.md 6): Z1 the radar's supply ropeway, the knoll's top to its mast in the Cat Barn's yard, Z2 the monkey board to the Lab's roof, Z3
 /// the cliff-top mast to the ship's foredeck. Each cable is 2.8 m over the deck a rider leaves from or lands on.
 pub const ZIPLINES: [((f32, f32, f32), (f32, f32, f32)); 3] = [
-    ((594.0, 150.0, 34.8), (606.0, 312.0, 25.2)),
+    ((594.0, 150.0, 34.8), (600.0, 282.0, 20.0)),
     ((495.0, 433.0, 36.8), (432.0, 515.0, 22.1)),
     ((330.0, 588.0, 18.8), (332.0, 698.0, 11.8)),
 ];

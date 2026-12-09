@@ -721,10 +721,6 @@ fn radar(k: &mut Kit) {
 }
 
 fn skiway(k: &mut Kit) {
-    // drifts across the strip (crouch cover)
-    for y in [258.0, 468.0] {
-        k.solid(Role::Drift, Rect::new(760.0, y, 800.0, y + 4.0), SHELF - 0.6, SHELF + 1.2, L::Snow);
-    }
     // the tower: a cab on four legs, a stair to its door
     let cab = Rect::new(731.0, 396.0, 739.0, 404.0);
     let fz = 17.8;
@@ -921,8 +917,24 @@ fn ship(k: &mut Kit) {
 pub(crate) const Z3_PLATFORM: Rect = Rect::new(325.0, 584.0, 335.0, 590.0);
 pub const Z3_DECK: f32 = 16.0;
 
-/// The two ice-step climbs at the cliff's foot (x spans): blocks at 4 m and 8 m, then a 4 m jet to the shelf.
-pub const ICE_STEPS: [(f32, f32); 2] = [(226.0, 234.0), (838.0, 846.0)];
+/// The Berg Steps, the ice-step climb at the cliff's foot in the east (an x span): blocks at 4 m and 8 m, then a 4 m
+/// jet to the shelf. (The west steps went with the story layout: they stood 50 m from the Cut.)
+pub const ICE_STEPS: [(f32, f32); 1] = [(838.0, 846.0)];
+
+/// The ropeway's lower mast in the Cat Barn's south yard (Z1, the radar's supply ropeway): its platform and deck.
+pub(crate) const Z1_PLATFORM: Rect = Rect::new(597.0, 279.0, 603.0, 297.0);
+pub const Z1_DECK: f32 = 17.2;
+
+/// The met mast's observers' platform (N5): a deck at 9 m round the mast, a storm wall on its windward side.
+pub(crate) const MET_PLATFORM: Rect = Rect::new(322.5, 210.5, 326.5, 216.5);
+pub const MET_PLATFORM_Z: f32 = 21.0;
+
+/// The Cliff Relay's ledge under the rim (X6): reached by ICE SPIKES only.
+pub(crate) const X6_LEDGE: Rect = Rect::new(696.0, 597.0, 704.0, 601.2);
+pub const X6_LEDGE_Z: f32 = 6.0;
+
+/// Where the pressure ridges stay open: in front of the ways down the cliff (x spans).
+const RIDGE_GAPS: [(f32, f32); 5] = [(118.0, 142.0), (270.0, 300.0), (340.0, 366.0), (646.0, 690.0), (838.0, 846.0)];
 
 /// The last shelf sample row at or south of the cliff over `x0..x1` (the cliff's face starts there).
 pub fn cliff_row(x0: f32, x1: f32) -> f32 {
@@ -942,22 +954,6 @@ pub const PRESSURE_RIDGES: [&[(f32, f32)]; 4] = [
     &[(20.0, 765.0), (120.0, 750.0), (220.0, 770.0), (300.0, 752.0)],
     &[(640.0, 760.0), (720.0, 745.0), (800.0, 762.0)],
     &[(405.0, 740.0), (420.0, 790.0)],
-];
-
-/// Snow drifts on the shelf: low cover on the open snow between the places.
-const SHELF_DRIFTS: [(f32, f32, bool); 12] = [
-    (350.0, 400.0, true),
-    (300.0, 420.0, false),
-    (400.0, 360.0, true),
-    (660.0, 280.0, true),
-    (380.0, 260.0, true),
-    (500.0, 300.0, true),
-    (520.0, 520.0, false),
-    (600.0, 520.0, true),
-    (470.0, 560.0, true),
-    (272.0, 560.0, false),
-    (450.0, 250.0, true),
-    (700.0, 240.0, false),
 ];
 
 fn hash(x: f32, y: f32, salt: u32) -> f32 {
@@ -1000,7 +996,7 @@ fn open_ground(k: &mut Kit) {
                 (line[seg].0 + (line[seg + 1].0 - line[seg].0) * t, line[seg].1 + (line[seg + 1].1 - line[seg].1) * t);
             s += 1.0;
             // gaps: every fourth block, and clear runs in front of the drifts, the ice steps and the ship
-            let clear = ground::DRIFTS.iter().chain(ICE_STEPS.iter()).any(|&(x0, x1)| x > x0 - 10.0 && x < x1 + 10.0)
+            let clear = RIDGE_GAPS.iter().any(|&(x0, x1)| x > x0 - 10.0 && x < x1 + 10.0)
                 || (x > HULL.x0 - 12.0 && x < 392.0 && y > HULL.y0 - 12.0 && y < HULL.y1 + 12.0);
             if i % 4 == 3 || clear || y < ground::cliff_y(x) + 3.0 {
                 continue;
@@ -1012,16 +1008,45 @@ fn open_ground(k: &mut Kit) {
         }
         let _ = s;
     }
-    for &(x, y, along_x) in &SHELF_DRIFTS {
-        let r = if along_x {
-            Rect::new(x - 4.0, y - 1.25, x + 4.0, y + 1.25)
-        } else {
-            Rect::new(x - 1.25, y - 4.0, x + 1.25, y + 4.0)
-        };
-        let g = ground::height(x, y);
-        k.solid(Role::Drift, r, g - 1.6, g + 1.2, L::Snow);
+    // the Pier Lift's bay: sheet-piled walls either side of the 8 m shaft and at its back, flush with the apron
+    let (bx0, by0, bx1, _) = Data::shared().terrain.lift_bay;
+    let rim = cliff_row(bx0, bx1) + ground::CELL;
+    for r in [
+        Rect::new(bx0 - 2.0, by0 - 2.0, bx0 + 1.0, rim),
+        Rect::new(bx1 - 1.0, by0 - 2.0, bx1 + 2.0, rim),
+        Rect::new(bx0 + 1.0, by0 - 2.0, bx1 - 1.0, by0),
+    ] {
+        k.solid(Role::Landing(Bldg::Platform), r, -0.5, SHELF, L::Concrete);
     }
-    // boulders along the ridge's foot
+    // the ropeway's lower mast (Z1): a steel platform on the mast's foot in the Cat Barn's yard, a stair up its west
+    let z1 = Z1_PLATFORM;
+    k.solid(Role::Landing(Bldg::Platform), z1, SHELF - 0.6, Z1_DECK, L::Concrete);
+    k.ramp(
+        Role::Stair(Bldg::Platform),
+        Rect::new(z1.x0 - 6.0, z1.y0 + 1.0, z1.x0, z1.y0 + 3.5),
+        SHELF - 0.4,
+        Z1_DECK,
+        Dir::East,
+        L::Metal,
+    );
+    // the met mast's platform (N5): the deck, its storm wall on the south and east (the windward sides), a stair on
+    // its north side
+    let mp = MET_PLATFORM;
+    let mz = MET_PLATFORM_Z;
+    k.solid(Role::Catwalk, mp, mz - 0.3, mz, L::Metal);
+    k.solid(Role::Railing, Rect::new(mp.x0, mp.y0, mp.x1, mp.y0 + 0.2), mz, mz + 2.0, L::Metal);
+    k.solid(Role::Railing, Rect::new(mp.x1 - 0.2, mp.y0, mp.x1, mp.y1), mz, mz + 2.0, L::Metal);
+    k.ramp(
+        Role::Stair(Bldg::MetHut),
+        Rect::new(mp.x0 - 9.0, mp.y1 - 1.6, mp.x0, mp.y1),
+        SHELF - 0.4,
+        mz,
+        Dir::East,
+        L::Metal,
+    );
+    // the Cliff Relay's ledge (X6), an ice shelf on the cliff's face
+    k.solid(Role::IceBlock, X6_LEDGE, X6_LEDGE_Z - 1.2, X6_LEDGE_Z, L::Ice);
+    // boulders along the ridge's foot (natural: they were there before the station)
     for &(x, y) in &[(170.0, 108.0), (210.0, 100.0), (420.0, 105.0), (520.0, 95.0), (660.0, 92.0), (860.0, 100.0)] {
         let g = ground::height(x, y);
         let (hx, hy) = (1.5 + hash(x, y, 4), 1.2 + hash(x, y, 5));
@@ -1082,10 +1107,10 @@ fn fill(k: &mut Kit) {
 
 /// The hand lines with storm lamps between the buildings (MAP.md 6): the storm's roads. Art only (posts and rope).
 pub const HAND_LINES: [&[(f32, f32)]; 6] = [
-    &[(440.0, 515.0), (470.0, 470.0), (478.0, 460.0)],
-    &[(522.0, 430.0), (570.0, 360.0), (580.0, 353.0)],
-    &[(440.0, 405.0), (300.0, 360.0), (270.0, 345.0)],
-    &[(648.0, 330.0), (722.0, 398.0)],
-    &[(330.0, 232.0), (300.0, 290.0), (262.0, 318.0)],
-    &[(380.0, 566.0), (330.0, 578.0)],
+    &[(436.0, 510.0), (428.0, 470.0), (416.0, 455.0)], // the Stilts to the Crew Gate
+    &[(592.0, 380.0), (600.0, 362.0), (604.0, 352.0)], // the Assay Gate to the Cat Barn
+    &[(318.0, 500.0), (300.0, 500.0)],                 // the Stilts to the Ship Road
+    &[(647.0, 340.0), (700.0, 350.0), (728.0, 394.0)], // the Cat Barn to the Air Gate and the tower
+    &[(325.0, 235.0), (296.0, 290.0), (272.0, 320.0)], // the Met Garden to the Power Plant
+    &[(380.0, 562.0), (345.0, 570.0), (331.0, 577.0)], // the Stilts to the Z3 mast
 ];
