@@ -252,6 +252,38 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             l.cuboid(m, body, 0.02, 0.09, 0.78, 0.09, wid - 0.09, PICKUP_SILL - 0.03);
             axle(m, l, 0.9, PICKUP_R, wid);
             axle(m, l, len - 0.95, PICKUP_R, wid);
+            // the bed: a dark liner, caps on its walls, the tailgate's handle and seams
+            l.cuboid(m, STEEL_DARK, 0.1, 0.1, 0.795, c0 - 0.01, wid - 0.1, 0.81);
+            for (a, b) in [(0.012, 0.098), (wid - 0.098, wid - 0.012)] {
+                l.cuboid(m, STEEL_DARK, 0.008, a, PICKUP_SILL - 0.025, c0 + 0.01, b, PICKUP_SILL + 0.005);
+            }
+            l.cuboid(m, STEEL_DARK, 0.012, 0.05, PICKUP_SILL - 0.035, 0.1, wid - 0.05, PICKUP_SILL - 0.004);
+            plate_s(m, l, STEEL, 0.02, -1.0, (ct - 0.1, ct + 0.1), (0.98, 1.02), 0.035);
+            for t in [0.14, wid - 0.14] {
+                plate_s(m, l, STEEL_DARK, 0.02, -1.0, (t - 0.01, t + 0.01), (0.8, PICKUP_SILL - 0.06), 0.024);
+            }
+            // a roll bar behind the cab with two lamps, braced back to the bed's walls
+            let rb = c0 - 0.14;
+            for t in [0.07, wid - 0.07] {
+                l.bar(m, STEEL_DARK, (rb, t, PICKUP_SILL - 0.01), (rb, t, h - 0.06), 0.06);
+                l.bar(m, STEEL_DARK, (rb, t, h - 0.25), (rb - 0.55, t, PICKUP_SILL), 0.045);
+            }
+            l.bar(m, STEEL_DARK, (rb, 0.07, h - 0.06), (rb, wid - 0.07, h - 0.06), 0.06);
+            for t in [ct - 0.4, ct + 0.24] {
+                l.cuboid(m, STEEL_DARK, rb - 0.04, t, h - 0.02, rb + 0.05, t + 0.16, h + 0.12);
+                l.cuboid(m, LAMP, rb + 0.046, t + 0.02, h, rb + 0.062, t + 0.14, h + 0.1);
+            }
+            // side steps, a tow hitch, mud flaps, a fuel cap, an aerial
+            for (a, b) in [(-0.1, 0.02), (wid - 0.02, wid + 0.1)] {
+                l.cuboid(m, STEEL_DARK, c0 + 0.1, a, 0.33, c1 - 0.1, b, 0.38);
+            }
+            l.bar(m, STEEL_DARK, (-0.17, ct, 0.36), (-0.02, ct, 0.36), 0.06);
+            m.prism(STEEL, l.p(-0.14, ct, 0.38), l.p(-0.14, ct, 0.47), 0.035, 6);
+            for (a, b) in [(0.01, 0.26), (wid - 0.26, wid - 0.01)] {
+                l.cuboid(m, Paint::Rubber, 0.44, a, 0.12, 0.47, b, 0.42);
+            }
+            plate_t(m, l, STEEL_DARK, 0.0, -1.0, (c0 - 0.5, c0 - 0.38), (0.6, 0.72), 0.006);
+            l.bar(m, STEEL_DARK, (c1 - 0.1, 0.12, h - 0.02), (c1 - 0.32, 0.12, h + 0.6), 0.015);
             front(m, 0.7);
         }
         _ => {
@@ -345,6 +377,14 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                 if be > 5.2 {
                     // a fuel tank under the deck, mud flaps behind the back wheels
                     m.prism(STEEL, l.p(be - 2.3, 0.3, 0.55), l.p(be - 1.1, 0.3, 0.55), 0.24, 8);
+                    for s in [be - 2.05, be - 1.4] {
+                        m.prism(STEEL_DARK, l.p(s, 0.3, 0.55), l.p(s + 0.07, 0.3, 0.55), 0.255, 8);
+                    }
+                    m.prism(STEEL_DARK, l.p(be - 1.7, 0.3, 0.76), l.p(be - 1.7, 0.3, 0.83), 0.06, 6);
+                    // a tool locker on the other side: its lid's seam and a handle
+                    l.cuboid(m, STEEL_DARK, be - 2.2, wid - 0.52, 0.34, be - 1.2, wid - 0.04, 0.78);
+                    plate_t(m, l, STEEL, wid - 0.04, 1.0, (be - 2.16, be - 1.24), (0.38, 0.74), 0.008);
+                    plate_t(m, l, STEEL_DARK, wid - 0.032, 1.0, (be - 1.8, be - 1.6), (0.62, 0.66), 0.03);
                     for (t0, t1) in [(0.0, 0.3), (wid - 0.3, wid)] {
                         l.cuboid(m, Paint::Rubber, 0.62, t0, 0.2, 0.66, t1, 0.78);
                     }
@@ -368,6 +408,40 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                     for s in [be - 0.5, 1.2] {
                         l.cuboid(m, STEEL_DARK, s, 0.5, 0.9, s + 0.15, wid - 0.5, 1.5);
                     }
+                    // the drum's ring gear and two more hoops; its blades' lines round the barrel
+                    m.prism(STEEL_DARK, at(0.03), at(0.07), 0.7 + (r0 - 0.7) * 0.32 + 0.04, 10);
+                    for u in [0.26, 0.62] {
+                        m.prism(CAB_TRIM, at(u), at(u + 0.025), r0 + 0.012, 10);
+                    }
+                    // the hopper over the drum's mouth, its platform, a ladder up to it on the -t side
+                    m.frustum(STEEL_DARK, l.p(0.34, ct, b.z + 0.78), l.p(0.56, ct, b.z + 0.3), 0.42, 0.2, 8);
+                    m.prism(STEEL, l.p(0.335, ct, b.z + 0.78), l.p(0.32, ct, b.z + 0.84), 0.45, 8);
+                    for t in [ct - 0.5, ct + 0.5] {
+                        l.bar(m, STEEL_DARK, (0.14, t, DECK - 0.02), (0.6, t, b.z - 0.1), 0.08);
+                        l.bar(m, STEEL_DARK, (0.6, t, b.z - 0.1), (0.5, t * 0.6 + ct * 0.4, b.z + 0.5), 0.06);
+                    }
+                    l.cuboid(m, STEEL, 0.05, 0.08, b.z - 0.26, 0.62, ct - 0.52, b.z - 0.21);
+                    for t in [0.14, 0.5] {
+                        l.bar(m, GALV, (0.09, t, 0.45), (0.09, t, b.z + 0.55), 0.035);
+                    }
+                    let rungs = ((b.z - 0.5) / 0.3).round().max(3.0) as u32;
+                    for k in 0..rungs {
+                        let z = 0.6 + (b.z - 0.9) * k as f32 / (rungs - 1) as f32;
+                        l.bar(m, GALV, (0.09, 0.14, z), (0.09, 0.5, z), 0.028);
+                    }
+                    l.bar(m, GALV, (0.09, 0.14, b.z + 0.55), (0.6, 0.14, b.z + 0.55), 0.03);
+                    // the chute's lip and its swing ram, a water tank and mud guards over the back wheels
+                    l.bar(m, Paint::Hazard, (0.02, ct, 1.345), (-0.12, ct, 1.235), 0.32);
+                    ram(m, l, (0.3, ct, DECK + 0.02), (0.25, ct, 1.36), 0.08);
+                    m.prism(SOCK_WHITE, l.p(be - 0.16, 0.5, 1.2), l.p(be - 0.16, wid - 0.5, 1.2), 0.2, 8);
+                    for t in [0.75, wid - 0.75] {
+                        m.prism(STEEL_DARK, l.p(be - 0.16, t - 0.03, 1.2), l.p(be - 0.16, t + 0.03, 1.2), 0.212, 8);
+                    }
+                    let g1 = if len > 7.0 { 3.17 } else { 1.92 };
+                    for (a, b) in [(-0.03, 0.29), (wid - 0.29, wid + 0.03)] {
+                        l.cuboid(m, STEEL_DARK, 0.68, a, 1.03, g1, b, 1.07);
+                        l.cuboid(m, STEEL_DARK, g1 - 0.04, a + 0.005, 0.8, g1 - 0.005, b - 0.005, 1.035);
+                    }
                 }
                 "bucket" => {
                     l.cuboid(m, body, 0.0, 0.0, 0.8, be, wid, LOCKER);
@@ -387,6 +461,51 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                     let tip = (1.8 + reach * ang.cos(), ct, LOCKER + 0.4 + reach * ang.sin());
                     l.bar(m, SOCK_WHITE, foot, tip, 0.28);
                     l.cuboid(m, PUMP, tip.0 - 0.45, ct - 0.4, tip.2 - 0.1, tip.0 + 0.45, ct + 0.4, tip.2 + 1.0);
+                    // the boom's knuckle, its lift ram, a hazard sleeve near its tip; the bucket's rim and bands
+                    m.prism(STEEL_DARK, l.p(1.8, ct - 0.22, LOCKER + 0.4), l.p(1.8, ct + 0.22, LOCKER + 0.4), 0.21, 8);
+                    let on = |u: f32, d: f32| (foot.0 + (tip.0 - foot.0) * u, ct, foot.2 + (tip.2 - foot.2) * u + d);
+                    ram(m, l, (2.45, ct, LOCKER + 0.08), on(0.36, -0.15), 0.13);
+                    l.bar(m, Paint::Hazard, on(0.8, 0.0), on(0.87, 0.0), 0.3);
+                    l.bar(m, STEEL_DARK, on(0.5, 0.0), on(0.52, 0.0), 0.31);
+                    l.cuboid(
+                        m,
+                        STEEL_DARK,
+                        tip.0 - 0.47,
+                        ct - 0.42,
+                        tip.2 + 0.9,
+                        tip.0 + 0.47,
+                        ct + 0.42,
+                        tip.2 + 1.02,
+                    );
+                    for (t, sg) in [(ct - 0.4, -1.0), (ct + 0.4, 1.0)] {
+                        hazard_t(m, l, t, sg, (tip.0 - 0.4, tip.0 + 0.4), (tip.2 + 0.02, tip.2 + 0.2), 5);
+                    }
+                    l.cuboid(m, STEEL_DARK, tip.0 + 0.44, ct - 0.14, tip.2 + 0.5, tip.0 + 0.53, ct + 0.14, tip.2 + 0.8);
+                    // four outriggers with hazard feet; a tread deck; a ladder racked on the +t side
+                    for s0 in [0.3, be - 0.6] {
+                        for (a, b) in [(-0.07, 0.05), (wid - 0.05, wid + 0.07)] {
+                            l.cuboid(m, STEEL_DARK, s0, a, 0.45, s0 + 0.18, b, 1.5);
+                            l.cuboid(m, Paint::Hazard, s0 - 0.06, a - 0.05, 0.3, s0 + 0.24, b + 0.05, 0.37);
+                            l.cuboid(m, GALV, s0 + 0.05, a + 0.035, 0.36, s0 + 0.13, b - 0.035, 0.46);
+                        }
+                    }
+                    l.cuboid(m, STEEL_DARK, 0.08, 0.08, LOCKER - 0.01, be - 0.08, wid - 0.08, LOCKER + 0.012);
+                    for t in [wid - 0.55, wid - 0.22] {
+                        l.bar(m, GALV, (2.7, t, LOCKER + 0.2), (be - 0.3, t, LOCKER + 0.2), 0.04);
+                    }
+                    let rungs = (((be - 3.0) / 0.32).round().max(2.0)) as u32;
+                    for k in 0..=rungs {
+                        let s = 2.8 + (be - 3.2) * k as f32 / rungs as f32;
+                        l.bar(m, GALV, (s, wid - 0.55, LOCKER + 0.2), (s, wid - 0.22, LOCKER + 0.2), 0.03);
+                    }
+                    for s in [3.0, be - 0.6] {
+                        l.cuboid(m, STEEL_DARK, s, wid - 0.6, LOCKER + 0.01, s + 0.06, wid - 0.17, LOCKER + 0.175);
+                    }
+                    // the back lockers' doors and handles
+                    plate_s(m, l, STEEL_DARK, 0.0, -1.0, (ct - 0.012, ct + 0.012), (0.86, LOCKER - 0.06), 0.006);
+                    for t in [ct - 0.26, ct + 0.1] {
+                        plate_s(m, l, STEEL, 0.0, -1.0, (t, t + 0.16), (1.24, 1.28), 0.03);
+                    }
                 }
                 _ => {
                     // flat or log: the deck and a headboard; a log truck's bunks with their stakes
@@ -426,7 +545,23 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                             l.cuboid(m, STEEL_DARK, s, 0.0, 0.9, s + 0.2, wid, BUNK);
                             for t0 in [0.0, wid - 0.1] {
                                 l.cuboid(m, STEEL_DARK, s + 0.04, t0 + 0.005, 1.0, s + 0.16, t0 + 0.095, h);
+                                // a yellow cap on each stake, a gusset down to the bunk
+                                l.cuboid(
+                                    m,
+                                    Paint::LineYellow,
+                                    s + 0.03,
+                                    t0 - 0.006,
+                                    h - 0.22,
+                                    s + 0.17,
+                                    t0 + 0.106,
+                                    h + 0.01,
+                                );
+                                let (out, inn) = if t0 < 0.05 { (0.1, 0.45) } else { (wid - 0.1, wid - 0.45) };
+                                l.bar(m, STEEL_DARK, (s + 0.1, inn, BUNK - 0.03), (s + 0.1, out, BUNK + 0.42), 0.05);
                             }
+                            // the bunk's turntable plate and its pin
+                            l.cuboid(m, STEEL, s - 0.12, ct - 0.35, 0.93, s + 0.32, ct + 0.35, 0.99);
+                            m.prism(STEEL, l.p(s + 0.1, ct, BUNK - 0.01), l.p(s + 0.1, ct, BUNK + 0.05), 0.07, 6);
                         }
                     }
                 }
