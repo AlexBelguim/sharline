@@ -38,13 +38,15 @@ pub const LOWER_Z: f32 = -14.0;
 pub(crate) const LOWER: [Rect; 3] =
     [Rect::new(0.0, 0.0, 300.0, 400.0), Rect::new(300.0, 0.0, 460.0, 330.0), Rect::new(460.0, 0.0, 540.0, 200.0)];
 /// The Rim's walls (2 m thick, on the plateau side of each edge of the lower terrace), from the terrace's slab to 0.
-pub(crate) const RIM: [Rect; 6] = [
+/// (The east run is broken where the Rim Road's top comes out on the plateau, [`RIM_ROAD_TOP`].)
+pub(crate) const RIM: [Rect; 7] = [
     Rect::new(0.0, 400.0, 302.0, 402.0),
     Rect::new(300.0, 330.0, 302.0, 400.0),
     Rect::new(302.0, 330.0, 462.0, 332.0),
     Rect::new(460.0, 200.0, 462.0, 330.0),
     Rect::new(462.0, 200.0, 542.0, 202.0),
-    Rect::new(540.0, 0.0, 542.0, 200.0),
+    Rect::new(540.0, 0.0, 542.0, 160.0),
+    Rect::new(540.0, 170.0, 542.0, 200.0),
 ];
 /// The cooling reservoir along the north edge, its bank, and its surface.
 pub(crate) const RESERVOIR: Rect = Rect::new(380.0, 838.0, 1000.0, 880.0);
@@ -299,7 +301,10 @@ pub fn spindle_extras(x0: f32, y0: f32, x1: f32, y1: f32, h: f32, colour: u8) ->
     }
     if matches!(facade, Facade::Flats | Facade::Shops) && h > 8.0 {
         let tx = x1 - 1.2 - 2.2;
-        v.push((Role::Thing(Thing::RoofTank), [tx, y1 - 1.2 - 2.2 - d * 0.1, z1, tx + 2.2, y1 - 1.2 - d * 0.1, z1 + 3.0]));
+        v.push((
+            Role::Thing(Thing::RoofTank),
+            [tx, y1 - 1.2 - 2.2 - d * 0.1, z1, tx + 2.2, y1 - 1.2 - d * 0.1, z1 + 3.0],
+        ));
     }
     // balconies: on the flats' long (south and north) faces, two a storey above the ground floor
     if facade == Facade::Flats {
@@ -570,6 +575,13 @@ fn ground(k: &mut Kit) {
     for r in LOWER.iter().chain(&RIM).chain([&BANK, &RESERVOIR, &HALL.grow(HALL_T / 2.0), &cuts[0], &cuts[1]]) {
         g.cut(*r);
     }
+    // the ground's relief (`terrain`): the height field is the ground in its regions, so the slabs stop there
+    let terrain = &super::data::PlumbData::embedded().terrain;
+    let region = |r: &super::data::TerrainRegion| Rect::new(r.rect.0, r.rect.1, r.rect.2, r.rect.3);
+    for r in terrain.regions.iter().filter(|r| r.z > LOWER_Z + 1.0) {
+        g.cut(region(r));
+    }
+    g.cut(RIM_ROAD_TOP);
     for &(r, look) in g.pieces() {
         k.solid(Role::Ground, r, -SLAB, 0.0, look);
     }
@@ -584,12 +596,22 @@ fn ground(k: &mut Kit) {
     for r in hollow.iter().filter(|r| below(r)) {
         lower.patch(*r, L::Concrete);
     }
+    for r in terrain.regions.iter().filter(|r| r.z <= LOWER_Z + 1.0) {
+        lower.cut(region(r));
+    }
     for &(r, look) in lower.pieces() {
         k.solid(Role::Lower, r, LOWER_Z - SLAB, LOWER_Z, look);
     }
     for r in RIM {
         k.solid(Role::RimWall, r, LOWER_Z - SLAB, 0.0, L::Rock);
     }
+    // the bank over the West Road's culvert, beside and over its pipe (the culvert's headwalls are a kit piece)
+    for (x0, y0, x1, y1, z0, z1) in super::terrain::culvert_banks() {
+        k.solid(Role::Ground, Rect::new(x0, y0, x1, y1), z0, z1, L::Gravel);
+    }
+    // the Rim Road: a shelf up the Rim's east foot, and its top where it comes out on the plateau
+    k.ramp(Role::Ramp, RIM_ROAD, LOWER_Z, 0.0, Dir::North, L::Asphalt);
+    k.solid(Role::RimWall, RIM_ROAD_TOP, LOWER_Z, 0.0, L::Rock);
     k.solid(Role::Bank, BANK, WATER_Z - 3.5, 0.0, L::Concrete);
     k.solid(Role::Water, RESERVOIR, WATER_Z - 3.5, WATER_Z, L::Water);
     k.b.clip(BANK, 0.0, CEILING);
@@ -1167,12 +1189,15 @@ fn yards(k: &mut Kit) {
 
 // ---------------------------------------------------------------------------------------------- the rim and the massing
 
-/// The rim ramps from the lower terrace up to the plateau (each rises into the Rim's edge).
-pub(crate) const RIM_RAMPS: [(Rect, Dir); 3] = [
-    (Rect::new(400.0, 290.0, 406.0, 330.0), Dir::North),
-    (Rect::new(150.0, 360.0, 156.0, 400.0), Dir::North),
-    (Rect::new(500.0, 150.0, 540.0, 156.0), Dir::East),
-];
+/// The rim ramps from the lower terrace up to the plateau (each rises into the Rim's edge). The east ramp is gone
+/// (STORY_LAYOUT.md 8: no bus climbs 35 %): the Rim Road replaced it.
+pub(crate) const RIM_RAMPS: [(Rect, Dir); 2] =
+    [(Rect::new(400.0, 290.0, 406.0, 330.0), Dir::North), (Rect::new(150.0, 360.0, 156.0, 400.0), Dir::North)];
+
+/// The Rim Road (STORY_LAYOUT.md 5, 8): an 8 m shelf along the Rim's east foot, from the Low Road at (536, 30) up
+/// 14 m to (536, 160), about 11 %, and its top, level with the plateau, through the Rim's gap to the coach park.
+pub const RIM_ROAD: Rect = Rect::new(532.0, 30.0, 540.0, 160.0);
+pub const RIM_ROAD_TOP: Rect = Rect::new(532.0, 160.0, 542.0, 170.0);
 
 /// Spindle's blocks (massing): footprint, height above the lower terrace, colour. The first is J1's four-storey
 /// block, 7 m from the Rim.
@@ -1209,11 +1234,12 @@ pub fn in_spindle_block(x: f32, y: f32) -> bool {
     spindle_blocks().iter().any(|(r, _, _)| x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1)
 }
 
-/// The crew camp's cabins (MAP.md 6.10): 6 x 3.3 x 2.9 site cabins in rows.
+/// The crew camp's cabins (MAP.md 6.10): 6 x 3.3 x 2.9 site cabins in rows. The 24 the keep-alive crew lived in
+/// east of the camp's spine; the other 40 were craned away and left their pads (STORY_LAYOUT.md 3.10, 11).
 pub(crate) fn cabins() -> Vec<Rect> {
     let mut v = vec![];
     for row in 0..4 {
-        for col in 0..8 {
+        for col in 5..8 {
             let (x, y) = (160.0 + 15.0 * col as f32, 580.0 + 26.0 * row as f32);
             v.push(Rect::new(x, y, x + 6.0, y + 3.3));
             v.push(Rect::new(x, y + 9.0, x + 6.0, y + 12.3));
@@ -1396,6 +1422,7 @@ pub fn build() -> (Level, PlumbArt) {
         .collect();
     let Kit { b, art } = k;
     let mut world = b.finish();
+    world.terrain = Some(crate::movement::collision::TerrainRef(super::terrain::shared_field().clone()));
     world.build_index();
     let level =
         Level { name: super::MAP_ID.into(), world, ziplines, spawns: team_spawns(), kill_y: KILL_Z, doors: vec![] };

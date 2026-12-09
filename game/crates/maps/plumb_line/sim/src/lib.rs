@@ -7,6 +7,7 @@
 //!   function of the tick that [`scripted_at`] poses as scripted movers.
 //! - [`features`]: drop zones, extracts, the boss, machines and switches, as data.
 //! - [`data`]: the map's numbers (`assets/data/new_maps/plumb_line.ron`).
+//! - [`terrain`]: the ground's relief in the open zones, the Camp Wash and the culvert.
 //!
 //! Container and loose-loot spots: `game/assets/maps/plumb_line/loot.ron`.
 
@@ -19,7 +20,10 @@ pub mod climber;
 pub mod data;
 pub mod features;
 pub mod layout;
+pub mod terrain;
 
+#[cfg(test)]
+mod story_tests;
 #[cfg(test)]
 mod tests;
 
@@ -50,6 +54,8 @@ pub fn ground_under(x: f32, y: f32) -> f32 {
         GANTRY_Z
     } else if inside(&CORE) {
         PLATFORM_Z
+    } else if terrain::is_field(x, y) {
+        terrain::height(x, y)
     } else if LOWER.iter().any(inside) {
         LOWER_Z
     } else {

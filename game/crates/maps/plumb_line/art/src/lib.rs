@@ -16,9 +16,9 @@ pub mod far;
 pub mod halls;
 pub mod kit;
 pub mod line;
+pub mod relief;
 pub mod town;
 
-use vetf_art::AppState;
 use crate::config::CurrentLevel;
 use crate::harbour::mesh::ArtMesh;
 use crate::harbour::sky::{SkyData, SkyMaterial};
@@ -28,6 +28,7 @@ use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap};
+use vetf_art::AppState;
 
 pub use vetf_map_plumb_line::MAP_ID;
 
@@ -152,13 +153,12 @@ pub fn build_art(data: &ArtData) -> PlumbMeshes {
     for p in &art.fill {
         kit::fill_piece(chunks.entry(chunk_of(p.position[0] as f32, p.position[1] as f32)).or_default(), p);
     }
-    // the open desert's paint, stones, tracks and wires round the fill's desert clusters, on the bare ochre only
+    // the open desert's paint (drifts and gravel pans), on the bare ochre slabs only
     let earth_rects: Vec<(f32, f32, f32, f32)> = art
         .pieces
         .iter()
         .filter(|p| {
-            p.role == vetf_map_plumb_line::layout::Role::Ground
-                && p.look == vetf_sim::movement::collision::Look::Ground
+            p.role == vetf_map_plumb_line::layout::Role::Ground && p.look == vetf_sim::movement::collision::Look::Ground
         })
         .map(|p| {
             let (a, b) = design_box(p.min, p.max);
@@ -167,8 +167,12 @@ pub fn build_art(data: &ArtData) -> PlumbMeshes {
         .collect();
     let earth = |x: f32, y: f32| earth_rects.iter().any(|&(x0, y0, x1, y1)| x >= x0 && x <= x1 && y >= y0 && y <= y1);
     let mut desert = ArtMesh::default();
-    desert::dress(&mut desert, &art.fill, &earth);
+    desert::dress(&mut desert, &earth);
     split_into_chunks(&mut chunks, desert);
+    // the ground's relief (the open zones, the Camp Wash), where the height field is the ground
+    let mut ground = ArtMesh::default();
+    relief::draw(&mut ground);
+    split_into_chunks(&mut chunks, ground);
     // the enterable buildings' outsides dressed (frames, sills, canopies, awnings, trims), each in its own chunk
     let buildings = town::fill_buildings(&art.fill);
     for b in &buildings {
@@ -186,8 +190,9 @@ pub fn build_art(data: &ArtData) -> PlumbMeshes {
     let mut blocks: Vec<(f32, f32, f32, f32)> = art
         .pieces
         .iter()
-        .filter(|p| matches!(p.role, vetf_map_plumb_line::layout::Role::Block(
-            vetf_map_plumb_line::layout::Style::Spindle(_))))
+        .filter(|p| {
+            matches!(p.role, vetf_map_plumb_line::layout::Role::Block(vetf_map_plumb_line::layout::Style::Spindle(_)))
+        })
         .map(|p| {
             let (a, b) = design_box(p.min, p.max);
             (a.x, a.y, b.x, b.y)
@@ -197,7 +202,9 @@ pub fn build_art(data: &ArtData) -> PlumbMeshes {
     blocks.sort_by(|p, q| p.0.total_cmp(&q.0).then(p.1.total_cmp(&q.1)));
     let solids: Vec<(Vec3, Vec3)> = art.fill.iter().filter(|p| p.collides).filter_map(town::piece_box).collect();
     let clear = |x0: f32, y0: f32, x1: f32, y1: f32| {
-        !solids.iter().any(|(a, b)| a.x < x1 && b.x > x0 && a.y < y1 && b.y > y0 && b.z > LOWER_Z + 0.05 && a.z < LOWER_Z + 3.0)
+        !solids
+            .iter()
+            .any(|(a, b)| a.x < x1 && b.x > x0 && a.y < y1 && b.y > y0 && b.z > LOWER_Z + 0.05 && a.z < LOWER_Z + 3.0)
     };
     let mut streets = ArtMesh::default();
     town::streets(&mut streets, &blocks, &clear);
@@ -380,7 +387,8 @@ mod tests {
                 p.id
             );
         }
-        assert!(props > 200, "{props} props");
+        // (the route cover and the desert's props went with the story layout: STORY_LAYOUT.md 11)
+        assert!(props > 20, "{props} props");
     }
 
     #[test]

@@ -1,0 +1,11 @@
+// SKYFOOT's dressing: the map's base layer (design/systems/MAP_KIT.md 3.1). Kit pieces by id with their settings, in
+// one file a zone under dressing/ (written by gen_dressing.py from the story layout's tables,
+// design/maps/tether_base/STORY_LAYOUT.md 12). Design frame, metres; the plateau is 0, Spindle's terrace -14.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    seed: 7210,
+    // the wind comes from the east (MAP.md M7): drifts and tails lie to the west of what stops it
+    env: (wind_from_deg: 0.0),
+    pieces: [],
+)

@@ -1,0 +1,48 @@
+// SKYFOOT's dressing: pylon lines A and B, the cooling pipes, the water main's valves and the substations (STORY_LAYOUT 5.3).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    pieces: [
+        // pylon lines A and B, from the plant's transformer yard (pylon_lattice is a new request; meanwhile the tallest pole_line, a pole every 40-50 m)
+        (id: "pylons_a_0", kit: "pole_line", position: [718, 605, 0], dimensions_m: [57.72, 3, 11], yaw_deg: 194.04, on_ground: true, settings: {"every_m": 50}),
+        (id: "pylons_a_1", kit: "pole_line", position: [660, 591, 0], dimensions_m: [61.61, 3, 11], yaw_deg: 193.13, on_ground: true, settings: {"every_m": 50}),
+        (id: "pylons_a_2", kit: "pole_line", position: [607.5, 575, 0], dimensions_m: [48.47, 3, 11], yaw_deg: 201.8, on_ground: true, settings: {"every_m": 50}),
+        (id: "pylons_a_3", kit: "pole_line", position: [578.5, 562, 0], dimensions_m: [15.26, 3, 11], yaw_deg: 211.61, on_ground: true, settings: {"every_m": 50}),
+        (id: "pylons_b_plant_0", kit: "pole_line", position: [813, 614, 0], dimensions_m: [74.97, 3, 11], yaw_deg: 350.79, on_ground: true, settings: {"every_m": 50}),
+        (id: "pylons_b_east_0", kit: "pole_line", position: [898.5, 600, 0], dimensions_m: [53.6, 3, 11], yaw_deg: 351.42, on_ground: true, settings: {"every_m": 50}),
+        (id: "pylons_b_east_1", kit: "pole_line", position: [928.5, 548, 0], dimensions_m: [96.25, 3, 11], yaw_deg: 274.17, on_ground: true, settings: {"every_m": 50}),
+        (id: "pylons_b_east_2", kit: "pole_line", position: [932, 450, 0], dimensions_m: [100, 3, 11], yaw_deg: 270, on_ground: true, settings: {"every_m": 50}),
+        (id: "pylons_b_east_3", kit: "pole_line", position: [931, 359, 0], dimensions_m: [82.02, 3, 11], yaw_deg: 268.6, on_ground: true, settings: {"every_m": 50}),
+        (id: "pylons_b_east_4", kit: "pole_line", position: [918, 309.5, 0], dimensions_m: [29.41, 3, 11], yaw_deg: 215.31, on_ground: true, settings: {"every_m": 50}),
+        (id: "pylons_b_podworks_0", kit: "pole_line", position: [882, 284, 0], dimensions_m: [14.42, 3, 11], yaw_deg: 213.69, on_ground: true, settings: {"every_m": 50}),
+        // the cooling pipes: twin pipes on saddles from the pump house to the turbine hall's north wall
+        (id: "cooling_0_0", kit: "pipe_run", position: [681, 818.8, 0], dimensions_m: [29.67, 0.8, 1.2], yaw_deg: 334.5, on_ground: true, settings: {"paint": "water"}),
+        (id: "cooling_0_1", kit: "pipe_run", position: [707.78, 806.03, 0], dimensions_m: [29.67, 0.8, 1.2], yaw_deg: 334.5, on_ground: true, settings: {"paint": "water"}),
+        (id: "cooling_0_2", kit: "pipe_run", position: [721.16, 787.19, 0], dimensions_m: [24.91, 0.8, 1.2], yaw_deg: 269.96, on_ground: true, settings: {"paint": "water"}),
+        (id: "cooling_0_3", kit: "pipe_run", position: [721.15, 762.28, 0], dimensions_m: [24.91, 0.8, 1.2], yaw_deg: 269.96, on_ground: true, settings: {"paint": "water"}),
+        (id: "cooling_0_4", kit: "pipe_run", position: [721.13, 737.37, 0], dimensions_m: [24.91, 0.8, 1.2], yaw_deg: 269.96, on_ground: true, settings: {"paint": "water"}),
+        (id: "cooling_0_5", kit: "pipe_run", position: [721.11, 712.46, 0], dimensions_m: [24.91, 0.8, 1.2], yaw_deg: 269.96, on_ground: true, settings: {"paint": "water"}),
+        (id: "cooling_1_0", kit: "pipe_run", position: [677.46, 822.4, 0], dimensions_m: [20.18, 0.8, 1.2], yaw_deg: 334.08, on_ground: true, settings: {"paint": "water"}),
+        (id: "cooling_1_1", kit: "pipe_run", position: [695.61, 813.58, 0], dimensions_m: [20.18, 0.8, 1.2], yaw_deg: 334.08, on_ground: true, settings: {"paint": "water"}),
+        (id: "cooling_1_2", kit: "pipe_run", position: [713.75, 804.76, 0], dimensions_m: [20.18, 0.8, 1.2], yaw_deg: 334.08, on_ground: true, settings: {"paint": "water"}),
+        (id: "cooling_1_3", kit: "pipe_run", position: [722.84, 787.81, 0], dimensions_m: [25.09, 0.8, 1.2], yaw_deg: 270.04, on_ground: true, settings: {"paint": "water"}),
+        (id: "cooling_1_4", kit: "pipe_run", position: [722.85, 762.72, 0], dimensions_m: [25.09, 0.8, 1.2], yaw_deg: 270.04, on_ground: true, settings: {"paint": "water"}),
+        (id: "cooling_1_5", kit: "pipe_run", position: [722.87, 737.63, 0], dimensions_m: [25.09, 0.8, 1.2], yaw_deg: 270.04, on_ground: true, settings: {"paint": "water"}),
+        (id: "cooling_1_6", kit: "pipe_run", position: [722.89, 712.54, 0], dimensions_m: [25.09, 0.8, 1.2], yaw_deg: 270.04, on_ground: true, settings: {"paint": "water"}),
+        // the water main is buried: a valve riser every 80 m along it
+        (id: "water_valve_0", kit: "pipe_run", position: [602.65, 811.68, 0], dimensions_m: [2.4, 0.5, 0.6], yaw_deg: 200.97, on_ground: true, settings: {"paint": "water", "valve": true}),
+        (id: "water_valve_1", kit: "pipe_run", position: [527.95, 783.05, 0], dimensions_m: [2.4, 0.5, 0.6], yaw_deg: 200.97, on_ground: true, settings: {"paint": "water", "valve": true}),
+        (id: "water_valve_2", kit: "pipe_run", position: [449.65, 792.66, 0], dimensions_m: [2.4, 0.5, 0.6], yaw_deg: 169.8, on_ground: true, settings: {"paint": "water", "valve": true}),
+        (id: "water_valve_3", kit: "pipe_run", position: [370.29, 793.86, 0], dimensions_m: [2.4, 0.5, 0.6], yaw_deg: 184.76, on_ground: true, settings: {"paint": "water", "valve": true}),
+        (id: "water_valve_4", kit: "pipe_run", position: [292.89, 783.08, 0], dimensions_m: [2.4, 0.5, 0.6], yaw_deg: 228.81, on_ground: true, settings: {"paint": "water", "valve": true}),
+        (id: "water_valve_5", kit: "pipe_run", position: [255.87, 714.41, 0], dimensions_m: [2.4, 0.5, 0.6], yaw_deg: 265.24, on_ground: true, settings: {"paint": "water", "valve": true}),
+        (id: "water_valve_6", kit: "pipe_run", position: [230.18, 639.02, 0], dimensions_m: [2.4, 0.5, 0.6], yaw_deg: 249.1, on_ground: true, settings: {"paint": "water", "valve": true}),
+        (id: "water_valve_7", kit: "pipe_run", position: [201.64, 564.29, 0], dimensions_m: [2.4, 0.5, 0.6], yaw_deg: 249.1, on_ground: true, settings: {"paint": "water", "valve": true}),
+        (id: "water_valve_8", kit: "pipe_run", position: [161.91, 495.61, 0], dimensions_m: [2.4, 0.5, 0.6], yaw_deg: 268.83, on_ground: true, settings: {"paint": "water", "valve": true}),
+        (id: "water_valve_9", kit: "pipe_run", position: [160.28, 415.63, 0], dimensions_m: [2.4, 0.5, 0.6], yaw_deg: 268.83, on_ground: true, settings: {"paint": "water", "valve": true}),
+        // the substations at the lines' far ends: the anchor's and the Pod Works'
+        (id: "substation_anchor", kit: "substation", position: [572, 552, 0], dimensions_m: [5.2, 3.2, 4.7], yaw_deg: 0, on_ground: true),
+        (id: "substation_podworks", kit: "substation", position: [876, 286, 0], dimensions_m: [5.2, 3.2, 4.7], yaw_deg: 0, on_ground: true),
+    ],
+)

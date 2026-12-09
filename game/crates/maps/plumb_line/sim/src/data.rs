@@ -20,6 +20,88 @@ pub struct PlumbData {
     /// nav graph the tests walk.
     #[serde(default)]
     pub fill: Fill,
+    /// The ground's relief in the open zones, the Camp Wash and the culvert's hump (STORY_LAYOUT.md 12, "Terrain";
+    /// [`super::terrain`]).
+    #[serde(default)]
+    pub terrain: Terrain,
+}
+
+/// The ground's relief (design/maps/tether_base/STORY_LAYOUT.md 4.1, 8, 12): where the ground is a height field
+/// rather than the flat slabs, the two noise layers in the named open zones, the flats they keep off, the Camp Wash
+/// and the West Road's culvert. Design metres (x east, y north, z up).
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct Terrain {
+    /// Where the ground is the height field: rects on even metres (the field's 2 m grid), each at its base height
+    /// (0 the plateau, -14 the lower terrace). Two regions that touch overlap or meet edge to edge.
+    pub regions: Vec<TerrainRegion>,
+    /// The named open zones (4.1): the only ground the noise lifts and folds; it fades out over `edge_m` inside each.
+    pub open_zones: Vec<OpenZone>,
+    pub edge_m: f32,
+    /// The relief: value noise, each layer a wavelength and an amplitude (m either way).
+    pub noise: Vec<NoiseLayer>,
+    pub seed: u32,
+    /// Flat ground (pads, spawn zones, drop zones): rects, and lines with a width (roads and tracks). The relief rises
+    /// from them over `flat_margin_m`. Every fill piece, drop zone, extract and nav node in a region gets a flat of its
+    /// own (`piece_flat_m` round a piece, `point_flat_m` round a point).
+    pub flats: Vec<(f32, f32, f32, f32)>,
+    pub flat_lines: Vec<FlatLine>,
+    pub flat_margin_m: f32,
+    pub piece_flat_m: f32,
+    pub point_flat_m: f32,
+    pub wash: Wash,
+    pub culvert: Culvert,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct TerrainRegion {
+    pub name: String,
+    pub rect: (f32, f32, f32, f32),
+    pub z: f32,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct OpenZone {
+    pub name: String,
+    pub outline: Vec<(f32, f32)>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize)]
+pub struct NoiseLayer {
+    pub wavelength_m: f32,
+    pub amp_m: f32,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct FlatLine {
+    pub name: String,
+    pub points: Vec<(f32, f32)>,
+    pub width_m: f32,
+}
+
+/// A dry wash: its centre line, its width at the top, its floor's width, its depth, and how far its ends take to
+/// rise to the ground.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct Wash {
+    pub line: Vec<(f32, f32)>,
+    pub width_m: f32,
+    pub floor_m: f32,
+    pub depth_m: f32,
+    pub taper_m: f32,
+}
+
+/// The culvert under a road where it crosses the wash: its footprint's centre, its length across the wash (x) and
+/// along it (y, the pipe's length), the pipe's radius and wall, and the hump it puts in the road (its height, and how
+/// far the road takes to come down from it each side).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize)]
+pub struct Culvert {
+    pub x: f32,
+    pub y: f32,
+    pub length_m: f32,
+    pub width_m: f32,
+    pub r: f32,
+    pub pipe_wall_m: f32,
+    pub hump_m: f32,
+    pub ramp_m: f32,
 }
 
 /// The fill pass (BUILD_NOTES.md), in the builder's own formats (`design/systems/BUILDER_MODE.md`).

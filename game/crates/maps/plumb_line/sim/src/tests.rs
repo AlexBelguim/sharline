@@ -7,7 +7,6 @@ use super::climber::{self, Departure, Phase, State, SwitchEvent, SwitchKind, Swi
 use super::data::PlumbData;
 use super::layout::*;
 use super::{MAP_ID, ZIPLINES, features};
-use vetf_sim::data::GameData;
 use crate::input::{Buttons, InputFrame};
 use crate::level::{Level, Team};
 use crate::maps::test_util::{self, HALF, inside_solid};
@@ -16,6 +15,7 @@ use crate::movement::collision::BrushKind;
 use crate::movement::{MoveMode, MoveModifiers, MoveState, step};
 use glam::{Vec2, Vec3};
 use std::sync::OnceLock;
+use vetf_sim::data::GameData;
 
 /// The level for tests that never pose the movers (it stays at tick 0).
 fn level() -> &'static Level {
@@ -117,7 +117,12 @@ impl<'a> Walker<'a> {
 
 /// Walks `route` from `start` (each leg within `secs`) and returns where it ended.
 fn walk_route(start: (f32, f32, f32), route: &[(f32, f32)], secs: f32) -> (f32, f32, f32) {
-    let mut w = Walker::new(level(), start.0, start.1, start.2);
+    walk_route_on(level(), start, route, secs)
+}
+
+/// [`walk_route`] on `level` (the dressed level, say).
+pub(crate) fn walk_route_on(level: &Level, start: (f32, f32, f32), route: &[(f32, f32)], secs: f32) -> (f32, f32, f32) {
+    let mut w = Walker::new(level, start.0, start.1, start.2);
     w.idle(0.2);
     for (i, &(x, y)) in route.iter().enumerate() {
         assert!(w.go(x, y, secs), "leg {i} to ({x}, {y}) from {start:?}: stuck at {:?}", w.at());
@@ -309,7 +314,7 @@ fn the_yards_gantry_the_rim_and_the_outlying_stairs_climb() {
     assert_reaches((657.0, 308.0, 0.0), &[(657.0, 345.0)], GANTRY_Z, "the gantry stair");
     assert_reaches((403.0, 285.0, LOWER_Z), &[(403.0, 336.0)], 0.0, "the Processional's rim ramp");
     assert_reaches((153.0, 355.0, LOWER_Z), &[(153.0, 406.0)], 0.0, "the west rim ramp");
-    assert_reaches((495.0, 153.0, LOWER_Z), &[(546.0, 153.0)], 0.0, "the south rim ramp");
+    assert_reaches((536.0, 24.0, LOWER_Z), &[(536.0, 165.0), (550.0, 165.0)], 0.0, "the Rim Road");
     assert_reaches((326.0, 163.0, LOWER_Z), &[(326.0, 178.5), (337.0, 173.0)], CLINIC_ROOF, "the clinic stair");
     assert_reaches((827.5, 686.0, 0.0), &[(827.5, 712.0)], LAMP_HOUSE.3, "the Lamp House stair");
 }
@@ -1074,7 +1079,10 @@ fn every_extract_is_reached_from_every_spawn() {
 
 /// The fill's cover rule: on every main route out of doors, no stretch longer than about 25 m has nothing to hide
 /// behind (something solid at least 1 m tall within 12.5 m of every point), except the open stretches it names.
+/// The story layout replaces it (STORY_LAYOUT.md 4.1, 12, question 11): the route cover it made is gone, and the
+/// spacing rule over the paths tagged `route` takes its place in the dressing's checks.
 #[test]
+#[ignore = "replaced by the story layout's spacing rule (STORY_LAYOUT.md 4.1); kept until that check lands"]
 fn the_main_routes_have_cover_every_25_m() {
     let l = level();
     let nav = &d().fill.nav;

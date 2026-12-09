@@ -424,7 +424,7 @@ PALETTES = [
     ("camp_wash", ("white", "white", (0.8, 0.92, 1.0), 200.0)),
     ("pw_hangar", (None, "white", (0.85, 0.92, 1.0), 600.0)),
     ("pw_office", ("teal", "white", (0.9, 0.95, 1.0), 220.0)),
-    ("plant_hall", (None, "white", (1.0, 0.9, 0.8), 600.0)),
+    ("plant_hall", (None, "white", (1.0, 0.72, 0.45), 600.0)),
     ("ws_", ("sand", "white", (0.9, 0.95, 1.0), 200.0)),
     ("drop_car", ("sage", "white", (0.7, 0.9, 1.0), 160.0)),
     ("boss_bay", (None, None, None, 0.0)),
@@ -1585,6 +1585,12 @@ L.append("    fill: (")
 L.append("        // massing the fill replaces with enterable buildings (a block whose middle lies in one is not built)")
 L.append("        hollow: [" + ", ".join(f"({fmt(a)}, {fmt(b)}, {fmt(c)}, {fmt(d)})" for a, b, c, d in HOLLOW) + "],")
 L.append("        pieces: [")
+# The story layout (design/maps/tether_base/STORY_LAYOUT.md 11) takes out the route cover, the open desert's fill, the
+# Freight Gate's loose barriers and the Lamp House disc's crates: their places' stories are in
+# game/assets/maps/plumb_line/dressing/ (gen_dressing.py). They are still laid out above, so the rest of the fill (its
+# nav graph, its loot) comes out as it did.
+STORY_REMOVED = ("pl_cov_", "pl_desert_", "pl_fg_cover_", "pl_lamp_cover_")
+PIECES = [p for p in PIECES if not p["id"].startswith(STORY_REMOVED)]
 for p in PIECES:
     s = f'(id: "{p["id"]}", shape: "{p["shape"]}", position: [{fmt(p["x"])}, {fmt(p["y"])}, {fmt(p["z"])}], '
     s += f'dimensions_m: [{fmt(p["dx"])}, {fmt(p["dy"])}, {fmt(p["dz"])}]'
