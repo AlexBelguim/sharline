@@ -733,6 +733,42 @@ fn aircraft_tug(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             f.rod(m, TYRE, (s, t0 - 0.02, r), (s, t1 + 0.02, r), r, 10);
         }
     }
+    // a rim and a hub cap on each wheel
+    for s in [0.85, body - 0.75] {
+        for (t, sg) in [(-0.02, -1.0), (wid + 0.02, 1.0)] {
+            f.rod(m, STEEL, (s, t - sg * 0.01, TUG_WHEEL), (s, t + sg * 0.022, TUG_WHEEL), TUG_WHEEL * 0.56, 8);
+            f.rod(m, STEEL_DARK, (s, t, TUG_WHEEL), (s, t + sg * 0.034, TUG_WHEEL), TUG_WHEEL * 0.2, 6);
+        }
+    }
+    // a hazard band and two lamps across the ballast's tail; a grille and two lamps on the nose
+    for k in 0..6 {
+        let at = |i: u32| 0.3 + (wid - 0.6) * i as f32 / 6.0;
+        let paint = if k % 2 == 0 { Paint::LineYellow } else { Paint::Hazard };
+        f.bx(m, paint, (-0.012, at(k), 0.4), (0.01, at(k + 1), 0.58));
+    }
+    for t in [0.21, wid - 0.37] {
+        f.bx(m, Paint::TailRed, (-0.02, t, 0.62), (0.01, t + 0.16, 0.72));
+    }
+    for k in 0..4 {
+        let z = 0.42 + (TUG_BODY - 0.56) * k as f32 / 4.0;
+        let g = (ct - 0.4).clamp(0.15, 0.45);
+        f.bx(m, STEEL_DARK, (body - 0.006, ct - g, z), (body + 0.012, ct + g, z + (TUG_BODY - 0.56) / 8.0));
+    }
+    for t in [0.16, wid - 0.36] {
+        f.bx(m, LAMP, (body - 0.006, t, TUG_BODY - 0.3), (body + 0.03, t + 0.2, TUG_BODY - 0.14));
+    }
+    // a mirror on a stalk each side of the seat, a number plate on each flank
+    for (t, sg) in [(0.14, -1.0), (wid - 0.14, 1.0)] {
+        f.bar(m, STEEL_DARK, (body - 1.0, t, TUG_BODY + 0.18), (body - 0.95, t + sg * 0.12, TUG_BODY + 0.62), 0.03);
+        f.bx(
+            m,
+            STEEL_DARK,
+            (body - 0.97, t + sg * 0.12 - 0.07, TUG_BODY + 0.58),
+            (body - 0.93, t + sg * 0.12 + 0.07, TUG_BODY + 0.8),
+        );
+        let (a, b) = (t - 0.02 - sg * 0.006, t - 0.02 + sg * 0.03);
+        f.bx(m, SOCK_WHITE, (1.3, a.min(b), TUG_BODY - 0.3), (1.75, a.max(b), TUG_BODY - 0.1));
+    }
     // the open seat, the wheel on its column, a roll hoop with a beacon
     let seat = body - 1.75;
     f.bx(m, STEEL_DARK, (seat, ct - 0.3, TUG_BODY - 0.01), (seat + 0.5, ct + 0.3, TUG_BODY + 0.1));

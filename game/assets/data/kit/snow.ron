@@ -25,6 +25,6 @@
          settings: [(key: "track_thrown", kind: Bool(default: false), about: "KR-055: one track off and laid out behind it, outside the box, no collision"),
                     (key: "mover", kind: Text(default: "", max_len: 40), about: "the id the map's mover code drives this piece by (its pose's turn is its heading); empty: it stands still"),
          ],
-         collision: Solids, parts: [(name: "body", phys: "metal_heavy")], budget_tris: 1100),
+         collision: Solids, parts: [(name: "body", phys: "metal_heavy")], budget_tris: 2400),
     ],
 )

@@ -56,7 +56,7 @@
          settings: [
             (key: "bogged", kind: Bool(default: false)),
          ],
-         collision: Solids, parts: [(name: "body", phys: "metal_heavy")], budget_tris: 600),
+         collision: Solids, parts: [(name: "body", phys: "metal_heavy")], budget_tris: 1000),
         (id: "air_drop_pallet", name: "Air drop pallet", group: "field",
          about: "KR-052. A pallet of boxes on a crushed pad; burst, its top layer lies thrown round it; with its parachute frozen stiff on the ground, up to 5.5 m past its -s end (no collision).",
          size: (default: (2.0, 2.0, 1.4), min: (1.2, 1.2, 1.0), max: (2.4, 2.4, 1.8)),

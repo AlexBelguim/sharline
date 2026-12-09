@@ -3,6 +3,7 @@
 //! snowcats. Each draws in a design-frame box `a..b`; what the map knew by itself (the wind, the ground, where the
 //! piece stands as a seed) is given. The kit pieces at the end build them in a piece's own frame on flat ground.
 
+use super::detail::{Cab, cab, chamfer, exhaust, grille_s, grille_t, hazard_s, lamps_s, plate_t};
 use super::{KitArt, KitBuild, KitOut};
 use crate::harbour::Paint;
 use crate::harbour::kit::Local;
@@ -219,36 +220,78 @@ pub fn snowcat(m: &mut ArtMesh, a: Vec3, b: Vec3, flip: bool, ground: f32, throw
             for s in [0.5, len - 0.5] {
                 l.drum(m, Paint::Rubber, s, z + r + 0.02, t0, t1, r + 0.02, 10);
             }
+            // grousers along the top run
+            let n = ((len - 1.0) / 0.45).round().max(2.0) as usize;
+            for k in 0..=n {
+                let s = 0.5 + (len - 1.0) * k as f32 / n as f32;
+                l.cuboid(m, Paint::SteelDark, s - 0.05, t0 - 0.015, z + 0.94, s + 0.05, t1 + 0.015, z + 0.985);
+            }
         }
         let outer = if t0 < wid / 2.0 { t0 - 0.02 } else { t1 + 0.02 };
         let (o0, o1) = if t0 < wid / 2.0 { (outer, t0 + 0.02) } else { (t1 - 0.02, outer) };
         for k in 0..5 {
             let s = 0.6 + (len - 1.2) * k as f32 / 4.0;
             l.drum(m, Paint::SteelDark, s, z + 0.42, o0, o1, 0.3, 10);
+            let (h0, h1) = if t0 < wid / 2.0 { (outer - 0.025, outer + 0.01) } else { (outer - 0.01, outer + 0.025) };
+            l.drum(m, Paint::Steel, s, z + 0.42, h0, h1, 0.11, 6);
         }
     }
     // the body between the tracks and over them
     l.cuboid(m, red, 0.3, tw, z + 0.35, len - 0.1, wid - tw, z + 0.95);
     l.cuboid(m, red, 0.05, 0.0, z + 0.95, len - 0.05, wid, z + 1.25);
-    // the engine hood at the front, the cab behind it
+    // a yellow line down each side, a hazard band and the lamps across the tail, a tow hitch
+    let ct = wid / 2.0;
+    for (t, sg) in [(0.0, -1.0), (wid, 1.0)] {
+        plate_t(m, &l, Paint::LineYellow, t, sg, (0.2, len - 0.2), (z + 1.07, z + 1.13), 0.008);
+    }
+    hazard_s(m, &l, 0.05, -1.0, (0.55, wid - 0.55), (z + 1.0, z + 1.2), 8);
+    lamps_s(m, &l, Paint::TailRed, 0.05, -1.0, &[0.3, wid - 0.3], 0.24, (z + 1.0, z + 1.2));
+    l.cuboid(m, Paint::SteelDark, 0.0, ct - 0.12, z + 0.5, 0.32, ct + 0.12, z + 0.62);
+    // the engine hood at the front with its grille, lamps and side vents, the exhaust behind it
     let cab0 = len * 0.42;
-    l.cuboid(m, red, cab0 + 0.1, 0.15, z + 1.25, len - 0.2, wid - 0.15, z + 1.75);
-    l.cuboid(m, Paint::SteelDark, len - 0.25, 0.4, z + 1.3, len - 0.19, wid - 0.4, z + 1.65);
+    chamfer(m, &l, red, (cab0 + 0.1, 0.15, z + 1.25), (len - 0.2, wid - 0.15, z + 1.75), 0.1);
+    grille_s(m, &l, len - 0.2, 1.0, (0.5, wid - 0.5), (z + 1.32, z + 1.6), 5);
+    lamps_s(m, &l, Paint::Lamp, len - 0.2, 1.0, &[0.32, wid - 0.32], 0.2, (z + 1.38, z + 1.54));
+    for (t, sg) in [(0.15, -1.0), (wid - 0.15, 1.0)] {
+        grille_t(m, &l, t, sg, (cab0 + 0.6, len - 0.7), (z + 1.36, z + 1.6), 5);
+    }
+    exhaust(m, &l, cab0 + 0.35, wid - 0.45, z + 1.75, top);
+    // the cab behind it: glass in its frames, a raked screen, mirrors, wipers, a number on its doors
     let roof = top - 0.12;
-    l.cuboid(m, red, 0.25, 0.2, z + 1.25, cab0, wid - 0.2, roof);
-    // windows round the cab
-    let (w0, w1) = (z + 1.75, roof - 0.12);
-    l.cuboid(m, Paint::Glass, cab0, 0.3, w0, cab0 + 0.02, wid - 0.3, w1);
-    for (t0, t1) in [(0.18, 0.2), (wid - 0.2, wid - 0.18)] {
-        l.cuboid(m, Paint::Glass, 0.45, t0, w0, cab0 - 0.2, t1, w1);
+    let c = Cab {
+        s: (0.25, cab0),
+        t: (0.2, wid - 0.2),
+        z0: z + 1.25,
+        sill: z + 1.75,
+        top: roof,
+        rake: 0.2,
+        pitch: 3.0,
+        door: false,
+        gear: true,
+        beacon: false,
+    };
+    cab(m, &l, red, &c);
+    for (t, sg) in [(0.2, -1.0), (wid - 0.2, 1.0)] {
+        for s in [cab0 - 1.25, cab0 - 0.4] {
+            plate_t(m, &l, Paint::SteelDark, t, sg, (s - 0.012, s + 0.012), (z + 1.3, z + 1.64), 0.006);
+        }
+        plate_t(m, &l, Paint::Steel, t, sg, (cab0 - 1.15, cab0 - 1.0), (z + 1.5, z + 1.55), 0.03);
+        plate_t(m, &l, super::paints::SOCK_WHITE, t, sg, (cab0 - 0.95, cab0 - 0.6), (z + 1.36, z + 1.58), 0.008);
     }
     // the roof's snow; the light bar over the windscreen, its lamps facing forward, the amber beacon on it
-    l.cuboid(m, Paint::SnowCrest, 0.3, 0.25, roof, cab0 - 0.08, wid - 0.25, top);
-    l.cuboid(m, Paint::SteelDark, cab0 - 0.06, 0.3, roof - 0.02, cab0 + 0.06, wid - 0.3, roof + 0.08);
-    for t in [0.45, wid - 0.75] {
-        l.cuboid(m, Paint::Lamp, cab0 + 0.06, t, roof, cab0 + 0.08, t + 0.3, roof + 0.07);
-    }
-    l.cuboid(m, Paint::PlaneOrange, cab0 - 0.05, wid / 2.0 - 0.1, roof + 0.08, cab0 + 0.05, wid / 2.0 + 0.1, top);
+    l.cuboid(m, Paint::SnowCrest, 0.3, 0.25, roof - 0.01, cab0 - 0.4, wid - 0.25, top);
+    l.cuboid(m, Paint::SteelDark, cab0 - 0.34, 0.3, roof - 0.01, cab0 - 0.22, wid - 0.3, roof + 0.07);
+    lamps_s(
+        m,
+        &l,
+        Paint::Lamp,
+        cab0 - 0.22,
+        1.0,
+        &[0.6, ct - 0.35, ct + 0.35, wid - 0.6],
+        0.26,
+        (roof + 0.005, roof + 0.065),
+    );
+    m.prism(Paint::PlaneOrange, l.p(cab0 - 0.28, ct, roof + 0.065), l.p(cab0 - 0.28, ct, top + 0.05), 0.07, 8);
 }
 
 // ---- the kit pieces
