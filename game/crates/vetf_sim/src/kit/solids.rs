@@ -32,6 +32,12 @@ pub static SOLIDS: &[(&str, SolidsFn)] = &[
     ("lift_incline", lift_incline),
     ("hoist_mast", hoist_mast),
     ("pole_line", pole_line),
+    ("cargo_sledge", cargo_sledge),
+    ("tent", tent),
+    ("scrap_heap", scrap_heap),
+    ("headframe", headframe),
+    ("aircraft_tug", aircraft_tug),
+    ("air_drop_pallet", air_drop_pallet),
 ];
 
 /// The piece's box as its one solid, for a piece whose art also lays flat patches on the ground outside it.
@@ -320,6 +326,112 @@ fn pole_line(ctx: &KitCtx) -> Vec<PartSolid> {
             cuboid(ctx, 0, [s - POLE_R, w / 2.0 - POLE_R, 0.0], [s + POLE_R, w / 2.0 + POLE_R, h])
         })
         .collect()
+}
+
+/// The field pieces' measures, shared with their art (`vetf_art::kit::field`).
+pub mod field_m {
+    /// The cargo sledge: its deck's top, how far its runners are in from its sides, its tail and its nose (the
+    /// upturned tips and the tow bar), how far it rolls when tipped, how far a tipped load lies out past -t.
+    pub const SLEDGE_DECK: f32 = 0.52;
+    pub const SLEDGE_RUNNER: f32 = 0.25;
+    pub const SLEDGE_TAIL: f32 = 0.2;
+    pub const SLEDGE_NOSE: f32 = 0.9;
+    pub const SLEDGE_TIP: f32 = 0.6;
+    pub const SLEDGE_SPILL: f32 = 1.8;
+    /// The lifeboat: its cover's rise over the gunwale.
+    pub const LIFEBOAT_COVER: f32 = 0.45;
+    /// The headframe: a leg's thickness, how far the legs are in from the ends and from the rim's edge (the
+    /// piece's -t side), where the beam hangs over the drop (a negative t), where the counterweights are along
+    /// the beam, how far under the rim their tops hang, and their height.
+    pub const HEAD_LEG: f32 = 0.6;
+    pub const HEAD_LEG_IN: f32 = 0.5;
+    pub const HEAD_LEG_T: f32 = 0.6;
+    pub const HEAD_OVER: f32 = -0.7;
+    pub const HEAD_CW_IN: f32 = 2.2;
+    pub const HEAD_CW_TOP: f32 = 0.6;
+    pub const HEAD_CW_H: f32 = 4.0;
+    /// The aircraft tug: its tow bar's length, its body's top, a wheel's radius, how deep it sits when bogged.
+    pub const TUG_BAR: f32 = 1.0;
+    pub const TUG_BODY: f32 = 0.9;
+    pub const TUG_WHEEL: f32 = 0.4;
+    pub const TUG_SINK: f32 = 0.42;
+    /// The air drop pallet: its crushed pad's height, where its parachute starts past the -s end and how far it
+    /// reaches.
+    pub const PAD: f32 = 0.16;
+    pub const CHUTE_NEAR: f32 = 0.9;
+    pub const CHUTE_REACH: f32 = 4.6;
+}
+
+/// Parts: 0 the sledge, 1 its load.
+fn cargo_sledge(ctx: &KitCtx) -> Vec<PartSolid> {
+    use field_m::*;
+    let [l, w, h] = ctx.size;
+    let (tail, nose) = (SLEDGE_TAIL, l - SLEDGE_NOSE);
+    if ctx.settings.flag("tipped") {
+        // on its side: one box as high as the raised runner
+        return vec![cuboid(ctx, 0, [tail, 0.0, 0.0], [nose, w * 0.8, (w * SLEDGE_TIP.sin()).min(h)])];
+    }
+    let mut out = vec![cuboid(ctx, 0, [tail, 0.0, 0.0], [nose, w, SLEDGE_DECK])];
+    if ctx.settings.text("load") != "none" {
+        out.push(cuboid(ctx, 1, [tail + 0.2, 0.2, SLEDGE_DECK], [nose - 0.2, w - 0.2, h]));
+    }
+    out
+}
+
+/// Parts: 0 the tent: a low box and a narrower one up to near the ridge.
+fn tent(ctx: &KitCtx) -> Vec<PartSolid> {
+    let [l, w, h] = ctx.size;
+    vec![
+        cuboid(ctx, 0, [0.0, 0.0, 0.0], [l, w, h * 0.45]),
+        cuboid(ctx, 0, [l * 0.2, w * 0.25, h * 0.45], [l * 0.8, w * 0.75, h * 0.9]),
+    ]
+}
+
+/// Parts: 0 the heap: a low box and a smaller one on it.
+fn scrap_heap(ctx: &KitCtx) -> Vec<PartSolid> {
+    let [l, w, h] = ctx.size;
+    vec![
+        cuboid(ctx, 0, [0.0, 0.0, 0.0], [l, w, h * 0.5]),
+        cuboid(ctx, 0, [l * 0.2, w * 0.2, h * 0.5], [l * 0.8, w * 0.8, h * 0.85]),
+    ]
+}
+
+/// Parts: 0 the frame (the two legs, the beam over the drop), 1 the counterweights on the face under the rim.
+fn headframe(ctx: &KitCtx) -> Vec<PartSolid> {
+    use field_m::*;
+    let [l, _, h] = ctx.size;
+    let half = HEAD_LEG / 2.0;
+    let mut out: Vec<PartSolid> = [HEAD_LEG_IN, l - HEAD_LEG_IN]
+        .into_iter()
+        .map(|s| cuboid(ctx, 0, [s - half, HEAD_LEG_T - half, 0.0], [s + half, HEAD_LEG_T + half, h - 0.9]))
+        .collect();
+    out.push(cuboid(ctx, 0, [0.0, HEAD_OVER - 0.3, h - 0.95], [l, HEAD_OVER + 0.3, h]));
+    if ctx.settings.flag("counterweights") {
+        for s in [HEAD_CW_IN, l - HEAD_CW_IN] {
+            out.push(cuboid(
+                ctx,
+                1,
+                [s - 1.0, HEAD_OVER - 0.5, -HEAD_CW_TOP - HEAD_CW_H],
+                [s + 1.0, HEAD_OVER + 0.5, -HEAD_CW_TOP],
+            ));
+        }
+    }
+    out
+}
+
+/// Parts: 0 the body (the tow bar does not collide).
+fn aircraft_tug(ctx: &KitCtx) -> Vec<PartSolid> {
+    use field_m::*;
+    let [l, w, _] = ctx.size;
+    let sink = if ctx.settings.flag("bogged") { TUG_SINK } else { 0.0 };
+    vec![cuboid(ctx, 0, [0.0, 0.0, 0.0], [l - TUG_BAR, w, TUG_BODY + 0.2 - sink])]
+}
+
+/// Parts: 0 the boxes on their pallet (the parachute does not collide).
+fn air_drop_pallet(ctx: &KitCtx) -> Vec<PartSolid> {
+    let [l, w, h] = ctx.size;
+    let top = if ctx.settings.flag("burst") { h * 0.6 } else { h };
+    vec![cuboid(ctx, 0, [0.1, 0.1, 0.0], [l - 0.1, w - 0.1, top])]
 }
 
 #[cfg(test)]
