@@ -55,6 +55,23 @@ pub struct SheetItem {
     /// (a headframe on its rim) shows what is under its foot.
     #[serde(default)]
     pub rim_m: Option<f64>,
+    /// Raise the piece this far off the floor (m), with nothing under it: a canopy at crown height.
+    #[serde(default)]
+    pub lift_m: Option<f64>,
+    /// Other pieces shown with it (trees under a canopy), each placed from the piece's centre on the floor.
+    #[serde(default)]
+    pub with: Vec<SheetProp>,
+}
+
+/// A piece that stands with a sheet's item: where from the item's centre on the floor (m), its size if not the
+/// default.
+#[derive(Debug, Clone, PartialEq, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct SheetProp {
+    pub id: String,
+    pub at: (f64, f64, f64),
+    #[serde(default)]
+    pub size: Option<(f64, f64, f64)>,
 }
 
 /// The pieces of a sheet where they stand, the 1.8 m posts beside them, and the shots.
@@ -80,7 +97,7 @@ pub fn layout(sheet: &KitSheet, catalog: &Catalog) -> Result<Layout, String> {
             id: id.clone(),
             settings: v.clone(),
             size: sheet.size,
-            rim_m: None,
+            ..Default::default()
         }));
     }
     all.extend(sheet.items.iter().cloned());
@@ -93,14 +110,21 @@ pub fn layout(sheet: &KitSheet, catalog: &Catalog) -> Result<Layout, String> {
             let size = item.size.or(sheet.size);
             let d = size.or(schema.map(|s| s.size.default)).unwrap_or(catalog.kit.request.size);
             let name = if k == 0 { id.clone() } else { format!("{id}_v{}", k + 1) };
-            let rim = item.rim_m.unwrap_or(0.0).max(0.0);
+            let stand = item.rim_m.unwrap_or(0.0).max(0.0);
+            let rim = stand + item.lift_m.unwrap_or(0.0).max(0.0);
             let centre = [x + d.0 / 2.0, 0.0, rim];
-            if rim > 0.0 {
+            for (i, w) in item.with.iter().enumerate() {
+                let at = [centre[0] + w.at.0, w.at.1, stand + w.at.2];
+                let mut q = KitPiece::new(format!("sheet_{name}_with{i}"), w.id.clone(), at);
+                q.dimensions_m = w.size.map(|s| [s.0, s.1, s.2]);
+                pieces.push(q);
+            }
+            if stand > 0.0 {
                 // the block: as long as the piece, from its front edge back
                 let deep = d.1 + 8.0;
                 let mut block =
                     KitPiece::new(format!("sheet_{name}_rim"), "sheet_snow", [centre[0], -d.1 / 2.0 + deep / 2.0, 0.0]);
-                block.dimensions_m = Some([d.0 + 4.0, deep, rim]);
+                block.dimensions_m = Some([d.0 + 4.0, deep, stand]);
                 pieces.push(block);
             }
             let mut p = KitPiece::new(format!("sheet_{name}"), id.clone(), centre);
