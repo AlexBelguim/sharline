@@ -1,0 +1,35 @@
+// The kit's detail pass, third sheet: the mixer, pickup, log and bucket trucks after another pass, the five
+// pieces raised from the audit, and the canopy up in tree crowns.
+// Run: node tools/capture_job.mjs art/mocks/kit/requests/detail_pass/job_pass3.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_detail_pass3"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        items: [
+            (id: "truck", settings: { "kind": "mixer", "colour": 3 }, size: Some((9.0, 2.5, 3.6))),
+            (id: "truck", settings: { "kind": "pickup", "colour": 1 }, size: Some((5.4, 2.0, 1.9))),
+            (id: "truck", settings: { "kind": "pickup", "colour": 4, "load": "bags" }, size: Some((5.4, 2.0, 1.9))),
+            (id: "truck", settings: { "kind": "log", "colour": 2, "load": "logs", "load_amt": 0.8 }),
+            (id: "truck", settings: { "kind": "log", "colour": 0 }),
+            (id: "truck", settings: { "kind": "bucket", "colour": 1, "boom": 0.2 }, size: Some((8.0, 2.5, 3.4))),
+            (id: "truck", settings: { "kind": "bucket", "colour": 3, "boom": 0.9 }, size: Some((8.0, 2.5, 3.4))),
+            (id: "tank"),
+            (id: "tank", settings: { "lying": true, "paint": "white" }, size: Some((6.0, 2.4, 2.7))),
+            (id: "pipe_run", settings: { "valve": true }, size: Some((9.0, 0.6, 0.8))),
+            (id: "hut_skid"),
+            (id: "lifeboat"),
+            (id: "lifeboat", settings: { "tarp": false }),
+            (id: "tent"),
+            (id: "tent", settings: { "kind": "pyramid", "paint": "yellow" }, size: Some((2.6, 2.6, 2.4))),
+            (id: "chute_canopy", lift_m: Some(6.6), with: [
+                (id: "tree_pine", at: (-2.6, -2.2, 0.0), size: Some((4.4, 4.4, 9.0))),
+                (id: "tree_pine", at: (2.9, 2.4, 0.0), size: Some((4.8, 4.8, 10.0))),
+                (id: "tree_round", at: (2.4, -2.6, 0.0), size: Some((5.4, 5.4, 8.2))),
+                (id: "tree_round", at: (-2.8, 2.6, 0.0), size: Some((5.8, 5.8, 8.8))),
+                (id: "tree_pine", at: (0.2, 0.4, 0.0), size: Some((4.0, 4.0, 9.6))),
+            ]),
+        ],
+    )),
+)
