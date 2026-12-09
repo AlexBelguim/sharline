@@ -279,6 +279,49 @@ pub fn mesh(grid: &Grid, paints: &[Paint], mix: &dyn Fn(f32, f32, f32) -> Mix, o
     g
 }
 
+/// Gives every vertex of `m` (a ground drawn from `grid`, its blend skirts with it) the ground's own slope there as
+/// its normal, in place of its triangle's. Light then falls off across a fold in a curve; with each triangle's own
+/// normal, a fold that crosses the grid at an angle is lit triangle by triangle, a sawtooth along it (and a cel
+/// shader's hard steps of light make every tooth plain). A sample's slope comes from its neighbours' heights, and
+/// only from neighbours it shares a quad with: across a hole lies other ground (a cliff's top and its foot).
+pub fn shade(m: &mut ArtMesh, grid: &Grid) {
+    let (nx, ny) = (grid.nx as isize, grid.ny as isize);
+    let quad =
+        |i: isize, j: isize| i >= 0 && j >= 0 && i < nx - 1 && j < ny - 1 && !(grid.hole)(i as usize, j as usize);
+    let h = |i: isize, j: isize| (grid.height)(i as usize, j as usize);
+    let mut normals = vec![Vec3::Z; grid.nx * grid.ny];
+    for j in 0..ny {
+        for i in 0..nx {
+            let (east, west) = (quad(i, j) || quad(i, j - 1), quad(i - 1, j) || quad(i - 1, j - 1));
+            let (north, south) = (quad(i, j) || quad(i - 1, j), quad(i, j - 1) || quad(i - 1, j - 1));
+            let slope = |fwd: bool, back: bool, di: isize, dj: isize| {
+                let a = if back { h(i - di, j - dj) } else { h(i, j) };
+                let b = if fwd { h(i + di, j + dj) } else { h(i, j) };
+                let n = fwd as u8 + back as u8;
+                if n == 0 { 0.0 } else { (b - a) / (n as f32 * grid.cell) }
+            };
+            let (sx, sy) = (slope(east, west, 1, 0), slope(north, south, 0, 1));
+            normals[j as usize * grid.nx + i as usize] = Vec3::new(-sx, -sy, 1.0).normalize();
+        }
+    }
+    for part in m.parts.values_mut() {
+        for (p, n) in part.positions.iter().zip(part.normals.iter_mut()) {
+            // (the mesh is in Bevy space: x east, y up, -z north)
+            let (u, v) = ((p[0] - grid.origin[0]) / grid.cell, (-p[2] - grid.origin[1]) / grid.cell);
+            let (i, j) =
+                ((u.floor() as isize).clamp(0, nx - 2) as usize, (v.floor() as isize).clamp(0, ny - 2) as usize);
+            let (fu, fv) = ((u - i as f32).clamp(0.0, 1.0), (v - j as f32).clamp(0.0, 1.0));
+            let at = |di: usize, dj: usize| normals[(j + dj) * grid.nx + i + di];
+            let sum = at(0, 0) * (1.0 - fu) * (1.0 - fv)
+                + at(1, 0) * fu * (1.0 - fv)
+                + at(0, 1) * (1.0 - fu) * fv
+                + at(1, 1) * fu * fv;
+            let s = sum.normalize_or(Vec3::Z);
+            *n = [s.x, s.z, -s.y];
+        }
+    }
+}
+
 /// One bed of a cliff's face: where its top lies below the cliff's top (m), its paint, and how far its face stands
 /// out from the lip's line (m; negative: set back into the rock).
 #[derive(Debug, Clone, Copy)]
@@ -292,7 +335,8 @@ pub struct Bed {
 /// beds one under the other (the first bed's top is the cliff's), the last one down to `foot(i)` at the line's
 /// vertex `i` (the ground at the face's foot; the face is drawn a little into it). `wander(bed, i)` moves a bed's
 /// top up or down at a vertex, so the strata are not ruled lines. Ledges and overhangs are closed where one bed
-/// stands out past its neighbour.
+/// stands out past its neighbour. The face is lit round its turns, not segment by segment: a corner's normal is
+/// the mean of its two segments'.
 pub fn face(
     m: &mut ArtMesh,
     line: &[Vec2],
@@ -331,11 +375,23 @@ pub fn face(
             let (b0, b1) =
                 if b + 1 < beds.len() { (bed_top(b + 1, i), bed_top(b + 1, i + 1)) } else { (feet[i], feet[i + 1]) };
             if t0 - b0 > 1e-3 || t1 - b1 > 1e-3 {
+                let before = m.parts.get(&beds[b].paint).map_or(0, |p| p.positions.len());
                 m.poly(
                     beds[b].paint,
                     &[at(b, i, t0), at(b, i + 1, t1), at(b, i + 1, b1.min(t1)), at(b, i, b0.min(t0))],
                     normal,
                 );
+                // each corner's normal is its end of the segment's (the mesh is in Bevy space: x east, -z north)
+                let (pa, pb) = (at(b, i, 0.0), at(b, i + 1, 0.0));
+                let part = m.parts.get_mut(&beds[b].paint).expect("the bed's part");
+                for k in before..part.positions.len() {
+                    let p = Vec2::new(part.positions[k][0], -part.positions[k][2]);
+                    let end =
+                        if p.distance_squared(pa.truncate()) <= p.distance_squared(pb.truncate()) { i } else { i + 1 };
+                    if out[end] != Vec2::ZERO {
+                        part.normals[k] = [out[end].x, 0.0, -out[end].y];
+                    }
+                }
             }
             // the ledge (or the overhang's underside) between this bed and the next
             if b + 1 < beds.len()
@@ -350,6 +406,33 @@ pub fn face(
                     if up { Vec3::Z } else { -Vec3::Z },
                 );
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod shade_tests {
+    use super::*;
+
+    /// A ramp that crosses the grid at an angle is lit as one slope: every vertex on it has the slope's normal,
+    /// whichever way its triangle was cut; and a cliff's top and foot do not bend each other's light.
+    #[test]
+    fn a_fold_across_the_grid_is_lit_as_one_slope() {
+        // a plane rising along (1, 0.4), and a shelf 10 m up behind a row of holes
+        let height = |i: usize, j: usize| if j >= 12 { 10.0 } else { 0.3 * (i as f32 + 0.4 * j as f32) * 2.0 };
+        let hole = |_: usize, j: usize| j == 10 || j == 11;
+        let grid = Grid { origin: [0.0, 0.0], cell: 2.0, nx: 16, ny: 16, height: &height, hole: &hole };
+        let g = mesh(&grid, &[Paint::Ochre], &|_, _, _| [1.0; MAX_PAINTS], &Opts { flip_m: 0.2, run: 8 });
+        let mut m = ArtMesh::default();
+        g.draw(&mut m);
+        shade(&mut m, &grid);
+        let slope = Vec3::new(-0.3, -0.12, 1.0).normalize();
+        let part = &m.parts[&Paint::Ochre];
+        assert!(part.positions.len() > 300);
+        for (p, n) in part.positions.iter().zip(&part.normals) {
+            let want = if -p[2] > 23.9 { Vec3::Z } else { slope };
+            let got = Vec3::new(n[0], -n[2], n[1]);
+            assert!(got.distance(want) < 1e-3, "at {p:?}: {got:?}, not {want:?}");
         }
     }
 }

@@ -46,7 +46,9 @@ pub fn mix(x: f32, y: f32, z: f32) -> Mix {
             .fold(f32::NEG_INFINITY, f32::max);
         w[2] = (0.5 + street / (2.0 * CELL)).clamp(0.0, 0.9);
         w[4] = 0.5 + (-0.6 - (z - LOWER_Z - heap) + 0.25 * n);
-        w[5] = (0.5 + (heap - 0.25 + 0.2 * n) * 1.2).clamp(0.0, 1.2);
+        // (not clamped: the weight crosses the gravel's on the heap's foot in one straight slope, so the border
+        // cut between two samples is the foot's line and not a step along the grid)
+        w[5] = 0.5 + (terrain::heap_over(x, y) - 0.2 + 0.2 * n) * 1.2;
     } else {
         w[0] = 0.5;
         // (nothing but the earth over the Rim's rock strip: the plateau's edge is drawn in it)
@@ -91,8 +93,12 @@ pub fn draw(m: &mut ArtMesh) {
         hole: &|i, j| hf.is_hole(i, j),
     };
     let g = ground::mesh(&grid, &PAINTS, &mix, &Opts { flip_m: 0.2, run: 16 });
-    g.draw(m);
-    m.blend_ground(&g.border, rank, crate::harbour::surface::SurfaceLook::current().blend.width_m);
+    let mut ground = ArtMesh::default();
+    g.draw(&mut ground);
+    ground.blend_ground(&g.border, rank, crate::harbour::surface::SurfaceLook::current().blend.width_m);
+    // lit by the ground's own slope, not triangle by triangle
+    ground::shade(&mut ground, &grid);
+    m.append(&ground);
     rim(m);
 }
 

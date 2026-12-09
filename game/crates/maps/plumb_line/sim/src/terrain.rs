@@ -500,6 +500,21 @@ fn heaped_on(x: f32, y: f32, h: f32) -> f32 {
     smax(h, heap, e) - h
 }
 
+/// How far the heaps' own surface (the talus's slope, the graded lines' banks, unrounded at the foot) stands over
+/// the lower terrace's ground at `(x, y)`, and how far under it past their feet (negative; -6 at the least and clear
+/// of them all). It crosses 0 on the heap's foot in a straight slope, so a colour's border read from it between two
+/// samples lies on the foot (read from [`heaped`], which is 0 all the way outside, it steps along the grid).
+pub fn heap_over(x: f32, y: f32) -> f32 {
+    if !in_region(x, y) || !is_low(x, y) {
+        return -6.0;
+    }
+    let mut heap = graded(x, y);
+    if let Some(k) = talus_slope(x, y) {
+        heap = heap.max(LOWER_Z + k);
+    }
+    (heap - base_height(x, y)).max(-6.0)
+}
+
 /// How high the talus and the graded lines are heaped on the lower terrace's ground at `(x, y)` (0 on the plateau).
 pub fn heaped(x: f32, y: f32) -> f32 {
     if !in_region(x, y) || !is_low(x, y) {
