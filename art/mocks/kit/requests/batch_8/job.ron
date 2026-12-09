@@ -1,0 +1,28 @@
+// Batch 8: SKYFOOT's requests: a precast wall, the rail set, fence gates and a sand drift, a masonry scrap heap;
+// the furniture heap again with its chairs tumbled. A harbour prop first, for the standard.
+// Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_8/job.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_batch_8"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        items: [
+            (id: "service_van"),
+            (id: "furniture_heap", settings: { "kind": "chairs", "count": 14 }, size: Some((4.0, 2.2, 1.6))),
+            (id: "wall_precast"),
+            (id: "wall_precast", settings: { "breach_m": 4.0, "wire": false }),
+            (id: "rail_track", with: [(id: "rail_wagon", at: (2.0, 0.2, 0.0))]),
+            (id: "rail_wagon", settings: { "kind": "ballast", "colour": 1 }),
+            (id: "rail_wagon", settings: { "kind": "pod", "colour": 2 }),
+            (id: "rail_wagon", settings: { "kind": "flat", "derailed": 1.0 }, rim_m: Some(3.0)),
+            (id: "rail_wagon", settings: { "kind": "muck", "colour": 3 }, size: Some((2.4, 1.1, 1.0))),
+            (id: "rail_track", settings: { "gauge": "narrow", "sleepers": "concrete", "overgrown": true }, size: Some((8.0, 1.8, 0.35)), with: [(id: "buffer_stop", at: (9.0, -0.4, 0.0))]),
+            (id: "buffer_stop"),
+            (id: "fence_chain_link", settings: { "gate": "swing", "gate_open": 0.6 }, size: Some((10.0, 0.2, 2.2))),
+            (id: "fence_chain_link", settings: { "gate": "slide", "gate_m": 5.0, "chained": true }, size: Some((12.0, 0.2, 2.2))),
+            (id: "fence_chain_link", settings: { "buried_m": 7.0 }, size: Some((12.0, 0.2, 2.2))),
+            (id: "scrap_heap", settings: { "kind": "masonry" }, size: Some((10.0, 3.0, 1.6))),
+        ],
+    )),
+)
