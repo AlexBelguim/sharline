@@ -185,14 +185,50 @@ pub fn known_map(name: &str) -> bool {
         || vetf_maps::by_name(&n).is_some()
 }
 
-/// The repository root (above `game/assets`), where relative out folders start.
+/// The repository root, where relative out folders start: `VETF_REPO` if set; else the checkout the exe was started
+/// in (the current directory or a folder above it that holds `game/assets/data/rules.ron`), so an exe built from
+/// another worktree still writes a job's pictures and videos into the caller's tree; else the folder above
+/// `game/assets`.
 pub fn repo_root() -> PathBuf {
-    let assets = config::assets_root();
-    assets
-        .parent()
-        .and_then(|g| g.parent())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| std::env::current_dir().unwrap_or_default())
+    let env = std::env::var_os("VETF_REPO").filter(|v| !v.is_empty()).map(PathBuf::from);
+    pick_repo_root(env, std::env::current_dir().ok().as_deref(), config::assets_root())
+}
+
+fn pick_repo_root(env: Option<PathBuf>, cwd: Option<&std::path::Path>, assets: &std::path::Path) -> PathBuf {
+    if let Some(env) = env {
+        return env;
+    }
+    let held = cwd.and_then(|c| c.ancestors().find(|a| a.join("game/assets/data/rules.ron").is_file()));
+    if let Some(root) = held {
+        return root.to_path_buf();
+    }
+    let above = assets.parent().and_then(|g| g.parent()).map(PathBuf::from);
+    above.unwrap_or_else(|| cwd.unwrap_or(assets).to_path_buf())
+}
+
+#[cfg(test)]
+mod root_tests {
+    use super::pick_repo_root;
+    use std::path::{Path, PathBuf};
+
+    #[test]
+    fn a_jobs_out_folder_starts_in_the_callers_checkout() {
+        let tmp = std::env::temp_dir().join(format!("vetf_repo_root_{}", std::process::id()));
+        let (mine, other) = (tmp.join("mine"), tmp.join("worktree"));
+        for r in [&mine, &other] {
+            std::fs::create_dir_all(r.join("game/assets/data")).unwrap();
+            std::fs::write(r.join("game/assets/data/rules.ron"), "()").unwrap();
+        }
+        let built = other.join("game/assets");
+        // started in a checkout (or a folder inside it): that checkout, wherever the exe was built
+        assert_eq!(pick_repo_root(None, Some(&mine.join("game")), &built), mine);
+        assert_eq!(pick_repo_root(None, Some(&mine), &built), mine);
+        // started elsewhere: the tree the assets are read from
+        assert_eq!(pick_repo_root(None, Some(&tmp), &built), other);
+        // VETF_REPO wins
+        assert_eq!(pick_repo_root(Some(PathBuf::from("C:/x")), Some(&mine), &built), Path::new("C:/x"));
+        std::fs::remove_dir_all(&tmp).ok();
+    }
 }
 
 /// Keep the run off the player's things: a scratch config folder (settings, profile, friends), no friends service.
