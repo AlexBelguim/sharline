@@ -643,7 +643,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** RIM. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `gantry_crane` + `mast_lattice`.
-- **Status:** approved with changes 2026-12-09 (batch 4; the change: heavier, so it reads as a big lift from across the ice: lattice legs and braces, a bigger sheave deck with a walkway and handrail, heavier cables, counterweights that show above the rim, a `height_m` setting; the change is in, no longer a draft: `art/mocks/kit/requests/batch_6/headframe.png` (on a 12 m rim, `height_m` 10), `headframe_v2.png` (`height_m` 16), `headframe_v3.png` (on the flat)): `art/mocks/kit/requests/batch_4/headframe.png`. 18 x 3 x 10 m by default: the span is the piece's length and the beam's top its height (no `span_m`, `h` settings); `drop_m`, `counterweights`. The rim's edge is the piece's -t side. The counterweights stand still high under the rim, so the flat bench hides them. A draft in `field.ron`.
+- **Status:** approved with changes 2026-12-09 (batch 4; the change: heavier, so it reads as a big lift from across the ice: lattice legs and braces, a bigger sheave deck with a walkway and handrail, heavier cables, counterweights that show above the rim, a `height_m` setting; the change is in, no longer a draft: `art/mocks/kit/requests/batch_6/headframe.png` (on a 12 m rim, `height_m` 10), `headframe_v2.png` (`height_m` 16), `headframe_v3.png` (on the flat)): `art/mocks/kit/requests/batch_4/headframe.png`. 18 x 3 x 10 m by default: the span is the piece's length and the beam's top its height (no `span_m`, `h` settings); `drop_m`, `counterweights`. The rim's edge is the piece's -t side. The counterweights stand still high under the rim, so the flat bench hides them. A draft in `field.ron`. Approved 2026-12-09 with the change in. The user chose `height_m: 16` for RIMEWELL; the default stays 10 for other maps.
 
 ### KR-059: `call_post`
 - **Kind:** new piece
@@ -904,7 +904,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** RIM (the rebuild, `design/maps/ice_station/STORY_LAYOUT.md` 7 and 14). **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `flatrack`.
-- **Status:** approved 2026-12-09 (batch 4): `art/mocks/kit/requests/batch_4/cargo_sledge.png` (tarped crates), `_v2` (drums), `_v3` (bags), `_v4` (tubes, tipped), `_v5` (tarped, tipped). A draft in `game/assets/data/kit/field.ron`. The tipped sledge lies further over and spills more of its load since batch 6: `art/mocks/kit/requests/batch_6/cargo_sledge.png` to `_v4`.
+- **Status:** approved 2026-12-09 (batch 4): `art/mocks/kit/requests/batch_4/cargo_sledge.png` (tarped crates), `_v2` (drums), `_v3` (bags), `_v4` (tubes, tipped), `_v5` (tarped, tipped). A draft in `game/assets/data/kit/field.ron`. The tipped sledge lies further over and spills more of its load since batch 6 (approved 2026-12-09): `art/mocks/kit/requests/batch_6/cargo_sledge.png` to `_v4`.
 
 ### KR-087: `tent`
 - **Kind:** new piece
