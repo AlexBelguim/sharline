@@ -43,6 +43,19 @@ stains, drain channel, chain hoists).
 - `seabed.rs`: `bommie`, `chimney`, `pipe_road`, `valve_house`, `pen_anchor`, `buoy`, `cables`.
 - `kelp.rs`: `clump` / `stipe`.
 
-## HULLFALL and SKYFOOT
+## SKYFOOT (`plumb_line/`)
 
-Added when their passes report.
+- `town.rs`: `FaceFrame` (face-local frame with per-paint trim insets); `window`, `door`, `roller`, `awning`, `sign`,
+  `shop`; `massing_block` (a facade varied by building type: storeys, string courses, cornice, downpipes); `roof_kit`.
+- `kit.rs`: balcony, roof tank, head house.
+- `halls.rs`: a whole warehouse/hangar dresser (clerestory, fascia and stripe, sliding leaves or roller doors, trusses with
+  hanging lamps, purlins, ridge vents, guard rail, `hangar_floor` marks).
+- `base.rs`: the lattice collar (ring beams, X-braces, gussets, guy cables), the octagonal Lamp House, the Processional's
+  paving with lamps.
+- `far.rs`: the fogless skyline mesas (pre-hazed paints, inside the sky dome).
+- `desert.rs`: `blob`, `stones`, `ruts`, `wire` (natural ground detail only).
+- Paint note: trim on layer-0 paints (SignalOrange) fights what it sits on; trim paints need layer 1.
+
+## HULLFALL
+
+Added when its pass reports.
