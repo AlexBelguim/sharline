@@ -7,7 +7,7 @@ use super::paints::*;
 use super::{KitArt, KitBuild, KitOut};
 use crate::harbour::Paint;
 use crate::harbour::kit::Local;
-use crate::harbour::mesh::{ArtMesh, hash01};
+use crate::harbour::mesh::{ArtMesh, hash01, to_bevy, to_design};
 use bevy::math::{Quat, Vec3};
 use vetf_sim::kit::KitCtx;
 use vetf_sim::kit::solids::field_m::*;
@@ -505,8 +505,114 @@ const HULL: [(f32, f32, f32); 7] = [
     (1.0, 0.05, 0.62),
 ];
 
+/// `src` turned by `q` about `pivot` and then moved by `shift`, all in the design frame.
+fn moved(src: &ArtMesh, pivot: Vec3, q: Quat, shift: Vec3) -> ArtMesh {
+    let mut out = src.clone();
+    for part in out.parts.values_mut() {
+        for p in &mut part.positions {
+            let d = to_design(Vec3::from_array(*p));
+            *p = to_bevy(pivot + q * (d - pivot) + shift).to_array();
+        }
+        for n in &mut part.normals {
+            *n = to_bevy(q * to_design(Vec3::from_array(*n))).to_array();
+        }
+    }
+    out
+}
+
 fn lifeboat(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let m = &mut out.mesh;
+    let [len, wid, h] = ctx.size;
+    let hang = ctx.settings.text("hang");
+    if hang == "none" {
+        return boat(m, ctx, l, true);
+    }
+    // KR-042: under its davits: stowed on its chocks, swung out to the rail, or hanging by its bow fall
+    let (ct, gun) = (wid / 2.0, h - LIFEBOAT_COVER);
+    let stowed = hang == "stowed";
+    let out_t = if stowed { 0.0 } else { -(wid + DAVIT_RAIL) };
+    let shift = l.t_dir() * out_t + Vec3::Z * if stowed { 0.0 } else { DAVIT_UP };
+    let pivot = l.p(len * DAVIT_S[1], ct, gun);
+    let q = if hang == "one_fall" { Quat::from_axis_angle(l.t_dir(), -DAVIT_TIP) } else { Quat::IDENTITY };
+    let mut hull = ArtMesh::default();
+    boat(&mut hull, ctx, l, stowed);
+    m.append(&moved(&hull, pivot, q, shift));
+    let on_boat = |s: f32, z: f32| pivot + q * (l.p(s, ct, z) - pivot) + shift;
+    let (tb, tc) = (wid + DAVIT_OUT, ct + out_t);
+    let head = |u: f32| l.p(len * u, tc, DAVIT_H);
+    for (k, u) in DAVIT_S.into_iter().enumerate() {
+        let s = len * u;
+        // the post on its plate with a hazard collar, the arm over to the head, the sheave
+        l.cuboid(m, STEEL_DARK, s - 0.3, tb - 0.3, 0.0, s + 0.3, tb + 0.3, 0.06);
+        super::detail::chamfer(
+            m,
+            l,
+            SOCK_WHITE,
+            (s - DAVIT_HALF, tb - DAVIT_HALF, 0.05),
+            (s + DAVIT_HALF, tb + DAVIT_HALF, DAVIT_POST),
+            0.03,
+        );
+        l.cuboid(m, Paint::Hazard, s - 0.165, tb - 0.165, 0.06, s + 0.165, tb + 0.165, 0.34);
+        let knee = (s, tb + (tc - tb) * 0.3, DAVIT_H - 0.3);
+        l.bar(m, SOCK_WHITE, (s, tb, DAVIT_POST - 0.1), knee, 0.2);
+        l.bar(m, SOCK_WHITE, knee, (s, tc, DAVIT_H), 0.18);
+        l.bar(m, STEEL_DARK, (s, tb - 0.1, DAVIT_POST * 0.7), (s, tb + (tc - tb) * 0.16, DAVIT_H - 0.75), 0.07);
+        m.prism(STEEL_DARK, l.p(s - 0.06, tc, DAVIT_H - 0.04), l.p(s + 0.06, tc, DAVIT_H - 0.04), 0.15, 8);
+        // the winch at its foot: a drum of wire, a motor, a crank
+        m.prism(STEEL_DARK, l.p(s - 0.24, tb - 0.32, 0.8), l.p(s + 0.24, tb - 0.32, 0.8), 0.15, 8);
+        m.prism(ROPE, l.p(s - 0.18, tb - 0.32, 0.8), l.p(s + 0.18, tb - 0.32, 0.8), 0.165, 8);
+        l.cuboid(m, PUMP, s + 0.24, tb - 0.46, 0.62, s + 0.44, tb - 0.18, 0.98);
+        l.bar(m, STEEL_DARK, (s - 0.24, tb - 0.32, 0.8), (s - 0.34, tb - 0.32, 1.02), 0.03);
+        l.bar(m, STEEL_DARK, (s, tb - 0.2, 0.4), (s, tb - 0.32, 0.66), 0.08);
+        l.bar(m, ROPE, (s, tb - 0.3, 0.95), (knee.0, knee.1, knee.2 - 0.12), 0.025);
+        // the fall: two parts of rope down to a block on the boat's hook, or let go and swinging
+        let top = head(u) - Vec3::Z * 0.16;
+        let held = hang != "one_fall" || k == 1;
+        let hook = if held { on_boat(s, gun + 0.04) } else { top - Vec3::Z * 2.3 + l.s_dir() * 0.35 + l.t_dir() * 0.2 };
+        for ds in [-0.05f32, 0.05] {
+            m.bar(ROPE, top + l.s_dir() * ds, hook + Vec3::Z * 0.3 + l.s_dir() * ds, 0.03);
+        }
+        m.bar(STEEL_DARK, hook + Vec3::Z * 0.34, hook + Vec3::Z * 0.12, 0.15);
+        m.bar(GALV, hook + Vec3::Z * 0.14, hook - Vec3::Z * 0.02, 0.05);
+    }
+    // a span wire between the heads with three knotted lifelines
+    let (a, b) = (head(DAVIT_S[0]) + Vec3::Z * 0.2, head(DAVIT_S[1]) + Vec3::Z * 0.2);
+    for p in [a, b] {
+        m.bar(GALV, p - Vec3::Z * 0.3, p, 0.04);
+    }
+    m.bar(ROPE, a, b, 0.03);
+    for f in [0.3, 0.5, 0.7] {
+        let p = a.lerp(b, f);
+        m.bar(ROPE, p, p - Vec3::Z * 1.7, 0.03);
+        for d in [0.6, 1.1, 1.6] {
+            m.bar(ROPE, p - Vec3::Z * (d - 0.04), p - Vec3::Z * (d + 0.04), 0.07);
+        }
+    }
+    if stowed {
+        // gripes over the boat, down to the deck on both sides, a bottle screw on each
+        for s in [len * 0.36, len * 0.64] {
+            let pts =
+                [(s, -0.1, 0.04), (s, 0.0, gun - 0.05), (s, ct, h + 0.03), (s, wid, gun - 0.05), (s, wid + 0.1, 0.04)];
+            for w in pts.windows(2) {
+                l.bar(m, TARP_DARK, w[0], w[1], 0.06);
+            }
+            for t in [-0.085, wid + 0.085] {
+                m.prism(GALV, l.p(s, t, 0.12), l.p(s, t, 0.34), 0.05, 8);
+            }
+        }
+    } else {
+        // the empty chocks on the deck
+        for u in [0.28, 0.78] {
+            let s = len * u;
+            l.cuboid(m, WOOD_DARK, s - 0.12, ct - 0.55, 0.0, s + 0.12, ct + 0.55, 0.2);
+            for side in [-1.0f32, 1.0] {
+                l.bar(m, WOOD_DARK, (s, ct + side * 0.5, 0.1), (s, ct + side * (wid / 2.0 - 0.1), 0.42), 0.1);
+            }
+        }
+    }
+}
+
+fn boat(m: &mut ArtMesh, ctx: &KitCtx, l: &Local, chocks: bool) {
     let [len, wid, h] = ctx.size;
     let ct = wid / 2.0;
     let gun = h - LIFEBOAT_COVER;
@@ -554,7 +660,7 @@ fn lifeboat(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     m.poly(HULL_TOP, &[p[2], p[1], p[0], q[1], q[2]], -Vec3::X);
     m.bar(SOCK_WHITE, p[2], q[2], 0.09);
     // chocks under the keel
-    for u in [0.28, 0.78] {
+    for u in [0.28f32, 0.78].into_iter().filter(|_| chocks) {
         let s = len * u;
         l.cuboid(m, WOOD_DARK, s - 0.12, ct - 0.55, 0.0, s + 0.12, ct + 0.55, 0.2);
         // the cradle: a post each side and a pad in to the hull

@@ -9,6 +9,7 @@
          settings: [
             (key: "state", kind: Choice(default: "standing", of: ["standing", "leaning", "flat"])),
             (key: "turnstile", kind: Bool(default: false), about: "a caged turnstile in the middle of a standing span of 2.2 m or more"),
+            (key: "on_blocks", kind: Bool(default: false), about: "KR-062: a standing span as temporary framed panels about 3.5 m long, standing in concrete feet and clamped together"),
          ],
          collision: Solids, parts: [(name: "mesh", phys: "sheet_metal", clip: true), (name: "turnstile", phys: "metal_heavy")], budget_tris: 700),
         (id: "tank", name: "Tank", group: "yard",

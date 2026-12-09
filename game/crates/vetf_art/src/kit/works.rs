@@ -192,6 +192,43 @@ fn hoist_mast(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let across = Vec2::new(-dir.y, dir.x);
     let rack = mid + dir * 0.05;
     l.bar(m, STEEL_DARK, (rack.x, rack.y, 0.1), (rack.x, rack.y, h - 0.1), 0.1);
+    // the rack's teeth, as rungs
+    let teeth = (h / 0.6) as u32;
+    for k in 1..teeth {
+        let (a, b, z) = (rack - across * 0.09 + dir * 0.03, rack + across * 0.09 + dir * 0.03, k as f32 * 0.6);
+        l.bar(m, GALV, (a.x, a.y, z), (b.x, b.y, z), 0.035);
+    }
+    // the base frame, hazard collars on the legs, a cap with a beacon on the mast's top
+    l.cuboid(m, STEEL_DARK, -0.18, -0.18, -0.02, len + 0.18, wid + 0.18, 0.07);
+    for (s, t) in corners {
+        l.cuboid(m, Paint::Hazard, s - c - 0.012, t - c - 0.012, 0.07, s + c + 0.012, t + c + 0.012, 0.6);
+        m.prism(GALV, l.p(s, t, 0.065), l.p(s, t, 0.11), c + 0.06, 6);
+    }
+    l.cuboid(m, STEEL_DARK, -0.03, -0.03, h - 0.06, len + 0.03, wid + 0.03, h + 0.05);
+    super::detail::beacon(m, l.p(len / 2.0, wid / 2.0, h + 0.045));
+    // two pairs of ties back to the wall or scaffold behind it, a plate on each
+    let back = mid - dir * (if dir.x.abs() > 0.5 { len } else { wid });
+    for z in [h * 0.45, h * 0.82] {
+        for sgn in [-1.0f32, 1.0] {
+            let (a, b) = (back + across * 0.5 * sgn, back - dir * 0.9 + across * 0.75 * sgn);
+            l.bar(m, STEEL_DARK, (a.x, a.y, z), (b.x, b.y, z + 0.1), 0.06);
+            let (p, q) = (b - across * 0.12 - dir * 0.03, b + across * 0.12 + dir * 0.03);
+            l.cuboid(m, STEEL, p.x.min(q.x), p.y.min(q.y), z - 0.05, p.x.max(q.x), p.y.max(q.y), z + 0.25);
+        }
+    }
+    // the cable bin beside the foot with its coil, a control box on a post
+    let bin = mid - dir * 0.5 + across * (0.75 + 0.5);
+    m.prism(STEEL_DARK, l.p(bin.x, bin.y, 0.0), l.p(bin.x, bin.y, 0.55), 0.32, 8);
+    m.prism(HOSE, l.p(bin.x, bin.y, 0.5), l.p(bin.x, bin.y, 0.62), 0.25, 8);
+    l.bar(m, HOSE, (bin.x, bin.y, 0.6), (rack.x + across.x * 0.2, rack.y + across.y * 0.2, 2.4), 0.035);
+    let post = mid + dir * 0.4 - across * (0.75 + 0.55);
+    l.bar(m, GALV, (post.x, post.y, 0.0), (post.x, post.y, 1.25), 0.05);
+    l.cuboid(m, PUMP, post.x - 0.13, post.y - 0.13, 1.0, post.x + 0.13, post.y + 0.13, 1.4);
+    let face = post + dir * 0.13;
+    let (p, q) = (face - across * 0.08, face + across * 0.08 + dir * 0.02);
+    l.cuboid(m, STEEL_DARK, p.x.min(q.x), p.y.min(q.y), 1.08, p.x.max(q.x), p.y.max(q.y), 1.32);
+    let (p, q) = (face - across * 0.03 + dir * 0.015, face + across * 0.03 + dir * 0.035);
+    l.cuboid(m, BOOM_RED, p.x.min(q.x), p.y.min(q.y), 1.22, p.x.max(q.x), p.y.max(q.y), 1.28);
     // the landing gantry at the top: a floor out from the mast, guards on its three open sides
     let (g0, g1, half) = (mid + dir * 0.12, mid + dir * (0.12 + GANTRY), GANTRY_W / 2.0);
     let z = h - GANTRY_DROP;
@@ -205,7 +242,19 @@ fn hoist_mast(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         let foot = mid + across * half * sgn * 0.6;
         let tip = g1 + across * half * sgn * 0.6;
         l.bar(m, STEEL_DARK, (foot.x, foot.y, z - 1.4), (tip.x, tip.y, z - 0.12), 0.07);
+        // a toe board along the side
+        let (p, q) = (
+            g0 + dir * 0.03 + across * (half * sgn * 0.96 - 0.015),
+            g1 - dir * 0.17 + across * (half * sgn * 0.96 + 0.015),
+        );
+        l.cuboid(m, PUMP, p.x.min(q.x), p.y.min(q.y), z - 0.01, p.x.max(q.x), p.y.max(q.y), z + 0.14);
     }
+    // the gantry's outer end: a hazard edge on the floor, a drop bar across at waist height
+    let (p, q) = (g1 - dir * 0.14 - across * half, g1 + dir * 0.012 + across * half);
+    l.cuboid(m, Paint::Hazard, p.x.min(q.x), p.y.min(q.y), z - 0.13, p.x.max(q.x), p.y.max(q.y), z + 0.012);
+    let (a, b) = (g1 - dir * 0.04 - across * half * 0.96, g1 - dir * 0.04 + across * half * 0.96);
+    l.bar(m, BOOM_RED, (a.x, a.y, z + 1.0), (b.x, b.y, z + 1.0), 0.06);
+    l.bar(m, BOOM_RED, (a.x, a.y, z + 0.55), (b.x, b.y, z + 0.55), 0.04);
     if ctx.settings.flag("cage") {
         // the caged platform at rest at the mast's foot, on the landing side (the map's mover lifts it)
         let (a, b) = (g0 + dir * 0.06 - across * (CAGE / 2.0), g0 + dir * (0.06 + CAGE) + across * (CAGE / 2.0));
@@ -215,6 +264,17 @@ fn hoist_mast(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             m.prism(STEEL_DARK, l.p(s, t, 0.1), l.p(s, t, CAGE_H), 0.035, 6);
         }
         l.cuboid(m, STEEL_DARK, x0 - 0.03, y0 - 0.03, CAGE_H, x1 + 0.03, y1 + 0.03, CAGE_H + 0.06);
+        // a hazard kick band round its foot, the drive on its roof, a gate bar on its open side
+        l.cuboid(m, Paint::Hazard, x0 - 0.015, y0 - 0.015, 0.16, x1 + 0.015, y1 + 0.015, 0.34);
+        let (mx, my) = ((x0 + x1) / 2.0, (y0 + y1) / 2.0);
+        l.cuboid(m, PUMP, mx - 0.3, my - 0.25, CAGE_H + 0.05, mx + 0.3, my + 0.25, CAGE_H + 0.42);
+        m.prism(STEEL_DARK, l.p(mx - 0.38, my, CAGE_H + 0.24), l.p(mx + 0.38, my, CAGE_H + 0.24), 0.13, 8);
+        if dir.x.abs() <= 0.5 {
+            let y = if dir.y > 0.0 { y1 } else { y0 };
+            l.bar(m, BOOM_RED, (x0 + 0.04, y, 1.05), (x1 - 0.04, y, 1.05), 0.05);
+        } else {
+            l.bar(m, BOOM_RED, (x0, y0 + 0.04, 1.05), (x0, y1 - 0.04, 1.05), 0.05);
+        }
         let (z0, z1) = (0.2, CAGE_H - 0.04);
         wire_mesh(m, [l.p(x0, y0, z0), l.p(x1, y0, z0), l.p(x1, y0, z1), l.p(x0, y0, z1)]);
         wire_mesh(m, [l.p(x0, y1, z0), l.p(x1, y1, z0), l.p(x1, y1, z1), l.p(x0, y1, z1)]);

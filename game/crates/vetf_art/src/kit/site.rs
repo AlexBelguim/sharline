@@ -74,6 +74,62 @@ fn fence_chain_link(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                     ],
                 );
             }
+            _ if ctx.settings.flag("on_blocks") => {
+                // temporary panels: a tube frame with a brace, mesh in it, a concrete foot under every joint, a
+                // clamp at each joint, a notice on every other panel
+                let n = ((s1 - s0) / 3.5).ceil().max(1.0) as usize;
+                let at = |k: usize| s0 + (s1 - s0) * k as f32 / n as f32;
+                for k in 0..=n {
+                    let s = at(k).clamp(s0 + 0.12, s1 - 0.12);
+                    super::detail::chamfer(m, l, CONCRETE, (s - 0.12, t - 0.34, 0.0), (s + 0.12, t + 0.34, 0.14), 0.03);
+                    for dt in [-0.2f32, 0.2] {
+                        l.cuboid(m, STEEL_DARK, s - 0.04, t + dt - 0.04, 0.1, s + 0.04, t + dt + 0.04, 0.146);
+                    }
+                    if k > 0 && k < n {
+                        l.cuboid(m, STEEL, s - 0.06, t - 0.04, h * 0.62, s + 0.06, t + 0.04, h * 0.62 + 0.08);
+                        m.prism(
+                            STEEL_DARK,
+                            l.p(s, t - 0.07, h * 0.62 + 0.04),
+                            l.p(s, t + 0.07, h * 0.62 + 0.04),
+                            0.02,
+                            5,
+                        );
+                    }
+                }
+                for k in 0..n {
+                    let (a, b) = (at(k) + 0.03, at(k + 1) - 0.03);
+                    for s in [a + 0.02, b - 0.02] {
+                        m.prism(GALV, l.p(s, t, 0.1), l.p(s, t, h), 0.022, 6);
+                    }
+                    for z in [0.24, h - 0.02] {
+                        l.bar(m, GALV, (a, t, z), (b, t, z), 0.04);
+                    }
+                    l.bar(m, GALV, (a + 0.03, t, h * 0.52), (b - 0.03, t, h * 0.52), 0.025);
+                    wire_mesh(
+                        m,
+                        [
+                            l.p(a + 0.03, t, 0.26),
+                            l.p(b - 0.03, t, 0.26),
+                            l.p(b - 0.03, t, h - 0.04),
+                            l.p(a + 0.03, t, h - 0.04),
+                        ],
+                    );
+                    if k % 2 == 0 && b - a > 1.6 {
+                        let c = (a + b) / 2.0;
+                        l.cuboid(m, SOCK_WHITE, c - 0.3, t - 0.014, h * 0.56, c + 0.3, t + 0.014, h * 0.56 + 0.4);
+                        l.cuboid(
+                            m,
+                            BOOM_RED,
+                            c - 0.26,
+                            t - 0.017,
+                            h * 0.56 + 0.27,
+                            c + 0.26,
+                            t + 0.017,
+                            h * 0.56 + 0.36,
+                        );
+                    }
+                }
+            }
             _ => {
                 for k in 0..=n {
                     let s = (s0 + (s1 - s0) * k as f32 / n as f32).clamp(s0 + 0.04, s1 - 0.04);

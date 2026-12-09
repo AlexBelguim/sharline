@@ -32,7 +32,7 @@
          ],
          collision: Solids,
          parts: [(name: "lattice", phys: "sheet_metal"), (name: "gantry floor", phys: "metal_heavy")],
-         budget_tris: 1500),
+         budget_tris: 2400),
         (id: "pole_line", name: "Pole line", group: "lines",
          about: "A straight run of wooden poles with crossarms and insulators, with or without three wires (a power line). KR-004: `state` leaning or down. The poles collide; the wires do not.",
          size: (default: (50.0, 2.4, 8.0), min: (10.0, 1.2, 6.0), max: (200.0, 3.0, 11.0)),

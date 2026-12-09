@@ -35,6 +35,9 @@ pub static SOLIDS: &[(&str, SolidsFn)] = &[
     ("cargo_sledge", cargo_sledge),
     ("tent", tent),
     ("scrap_heap", scrap_heap),
+    ("lifeboat", lifeboat),
+    ("furniture_heap", furniture_heap),
+    ("lift_bag", lift_bag),
     ("headframe", headframe),
     ("aircraft_tug", aircraft_tug),
     ("air_drop_pallet", air_drop_pallet),
@@ -352,6 +355,17 @@ pub mod field_m {
     pub const SLEDGE_SPILL: f32 = 2.4;
     /// The lifeboat: its cover's rise over the gunwale.
     pub const LIFEBOAT_COVER: f32 = 0.45;
+    /// A hung lifeboat's davits: where along the boat they stand (shares of its length), how far past its +t side,
+    /// a post's half side and height, the heads' height; swung out, how far the boat hangs past the piece's -t
+    /// side and how far it is raised; how far it tips (rad) when one fall is let go.
+    pub const DAVIT_S: [f32; 2] = [0.1, 0.88];
+    pub const DAVIT_OUT: f32 = 0.45;
+    pub const DAVIT_HALF: f32 = 0.14;
+    pub const DAVIT_POST: f32 = 2.3;
+    pub const DAVIT_H: f32 = 3.6;
+    pub const DAVIT_RAIL: f32 = 0.6;
+    pub const DAVIT_UP: f32 = 0.5;
+    pub const DAVIT_TIP: f32 = 0.95;
     /// The headframe: a lattice leg's side and its chords' thickness, how far the legs' middles are in from the
     /// ends and from the rim's edge (the piece's -t side), the line the cables hang on over the drop (a negative
     /// t), how far the walkway deck is under the frame's top (its handrail's height), the girders' depth under the
@@ -602,6 +616,67 @@ fn truck(ctx: &KitCtx) -> Vec<PartSolid> {
         }
     }
     out
+}
+
+/// Parts: 0 the hull, 1 the davits' posts. On its chocks or stowed under its davits the hull is the piece's box;
+/// swung out it hangs past the -t side; hanging by one fall only its upper half, by the bow, is solid.
+fn lifeboat(ctx: &KitCtx) -> Vec<PartSolid> {
+    use field_m::*;
+    let [l, w, h] = ctx.size;
+    let hang = ctx.settings.text("hang");
+    let mut out = Vec::new();
+    match hang {
+        "at_rail" => out.push(cuboid(ctx, 0, [0.0, -(w + DAVIT_RAIL), DAVIT_UP], [l, -DAVIT_RAIL, DAVIT_UP + h])),
+        "one_fall" => out.push(cuboid(ctx, 0, [l * 0.5, -(w + DAVIT_RAIL), 0.0], [l, -DAVIT_RAIL, DAVIT_H * 0.8])),
+        _ => out.push(PartSolid { part: 0, solid: box_solid(ctx.size) }),
+    }
+    if hang != "none" {
+        let t = w + DAVIT_OUT;
+        for u in DAVIT_S {
+            let s = l * u;
+            out.push(cuboid(
+                ctx,
+                1,
+                [s - DAVIT_HALF, t - DAVIT_HALF, 0.0],
+                [s + DAVIT_HALF, t + DAVIT_HALF, DAVIT_POST],
+            ));
+        }
+    }
+    out
+}
+
+/// The ship pieces' measures, shared with their art (`vetf_art::kit::ship`): a cargo net's mesh; a lift bag let
+/// down (its heap's height), floating (how far up its neck is, a share of the height) and staked (its top, a
+/// share of the height).
+pub mod ship_m {
+    pub const NET_MESH: f32 = 0.6;
+    pub const BAG_FLAT: f32 = 0.4;
+    pub const BAG_FLOAT: f32 = 0.3;
+    pub const BAG_STAKED: f32 = 0.85;
+}
+
+/// Parts: 0 the heap, as stepped boxes: a low one over the footprint, a higher one against the wall at +t when it
+/// leans there, else over the middle.
+fn furniture_heap(ctx: &KitCtx) -> Vec<PartSolid> {
+    let [l, w, h] = ctx.size;
+    let low = cuboid(ctx, 0, [0.0, 0.0, 0.0], [l, w, h * 0.4]);
+    if ctx.settings.flag("lean") {
+        vec![low, cuboid(ctx, 0, [l * 0.1, w * 0.45, h * 0.4], [l * 0.9, w, h * 0.85])]
+    } else {
+        vec![low, cuboid(ctx, 0, [l * 0.2, w * 0.2, h * 0.4], [l * 0.8, w * 0.8, h * 0.8])]
+    }
+}
+
+/// Parts: 0 the bag: let down a low heap, staked a box on the ground, floating a box over head height on its
+/// tether (the tether and the anchor do not collide).
+fn lift_bag(ctx: &KitCtx) -> Vec<PartSolid> {
+    use ship_m::*;
+    let [l, w, h] = ctx.size;
+    match ctx.settings.text("state") {
+        "flat" => vec![cuboid(ctx, 0, [l * 0.05, w * 0.05, 0.0], [l * 0.95, w * 0.95, BAG_FLAT * 0.7])],
+        "staked" => vec![cuboid(ctx, 0, [l * 0.12, w * 0.12, 0.0], [l * 0.88, w * 0.88, h * BAG_STAKED])],
+        _ => vec![cuboid(ctx, 0, [l * 0.12, w * 0.12, h * (BAG_FLOAT + 0.1)], [l * 0.88, w * 0.88, h])],
+    }
 }
 
 /// The gate pieces' measures, shared with their art (`vetf_art::kit::gate`): the scanner arch's columns' width
