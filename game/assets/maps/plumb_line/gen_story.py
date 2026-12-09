@@ -821,16 +821,29 @@ def loot(heights):
     s = open(LOOT_FILE, encoding="utf-8", newline="").read()
     nl = "\r\n" if "\r\n" in s else "\n"
     s = s.replace("\r\n", "\n")
+    # the heights the file has now: a run without the dump (`$SKYFOOT_LOOT_HEIGHTS`) keeps them, so it can never
+    # flatten the spots that lie on the relief
+    old = {}
     if BEGIN in s:
         a, rest = s.split(BEGIN, 1)
-        s = a.rstrip(" ") + rest.split(END + "\n", 1)[1]
+        block, after = rest.split(END + "\n", 1)
+        for m in re.finditer(r'\(id: "(pl_[^"]+)", position: \[[^,\]]+, [^,\]]+, ([^\]]+)\]', block):
+            old[m.group(1)] = float(m.group(2))
+        s = a.rstrip(" ") + after
     s = "\n".join(l for l in s.split("\n") if not any('(id: "%s",' % m in l for m in MOVED_LOOT))
     rows = [BEGIN]
+    kept = 0
     for id, x, y, z, what, yaw in SMALL_LOOT:
         if z is None:
             z = heights.get("pl_" + id)
-            # (the dump's trace ends 2 mm over the floor)
-            z = -14.0 if z is None and lower(x, y) else 0.0 if z is None else round(z - 0.002, 2) + 0.0
+            if z is not None:
+                # (the dump's trace ends 2 mm over the floor)
+                z = round(z - 0.002, 2) + 0.0
+            elif not heights and "pl_" + id in old:
+                z = old["pl_" + id]
+                kept += 1
+            else:
+                z = -14.0 if lower(x, y) else 0.0
         pos = "[%s, %s, %s]" % (f(float(x)), f(float(y)), f(float(z)))
         if isinstance(what, dict):
             ch = ", ".join('"%s": %d' % kv for kv in what.items())
@@ -843,6 +856,10 @@ def loot(heights):
     i = s.index("    ],\n    loot_groups")
     s = s[:i] + "\n".join(rows) + "\n" + s[i:]
     open(LOOT_FILE, "w", encoding="utf-8", newline="").write(s.replace("\n", nl))
+    if not heights:
+        print("gen_story.loot: no $SKYFOOT_LOOT_HEIGHTS dump, so %d small-place spots keep the heights loot.ron "
+              "has (a new spot starts on its terrace's floor; run story_tests `dump_the_loot_heights` when the "
+              "ground changes)" % kept)
 
 
 # ------------------------------------------------------------------------------------------------ the check
