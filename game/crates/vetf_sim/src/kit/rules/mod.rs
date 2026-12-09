@@ -19,6 +19,8 @@ pub mod cluster;
 pub mod geom;
 pub mod grid;
 pub mod scatter;
+#[cfg(test)]
+mod tests;
 
 use super::catalog::{Catalog, Collision, Kind, PieceSchema, SettingSchema};
 use super::piece::KitPiece;
