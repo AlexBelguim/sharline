@@ -81,7 +81,11 @@ fn rock_bare(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         let rise = h * 0.97;
         let tan = rise / (crest + jut - s0);
         // how deep under the dip slope each bed's top lies (hard beds are thin, soft ones thick)
-        let weight = |k: u32| if k % 2 == 1 { 0.6 } else { 1.25 };
+        let weight = |k: u32| match k {
+            0 => 0.85,
+            k if k % 2 == 1 => 0.6,
+            _ => 1.25,
+        };
         let total: f32 = (0..n).map(weight).sum();
         let mut depth = vec![0.0f32];
         for k in 0..n {
@@ -125,7 +129,13 @@ fn rock_bare(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                 let lift = h * 0.03 * (r(q + 15) - 0.5);
                 // where the bed's underside comes out of the ground, for a slab that runs out at the dip's foot
                 let foot = if last { back } else { (s0 + d1 / tan).max(back) };
-                let (zb, sb) = if worn.1 > 0.0 { (top(back).max(sink), back) } else { (sink, foot.max(back + 0.02)) };
+                // a worn slab thins to a lip at its back edge, each to its own, so no two tops lie in one plane
+                let lip = 0.12 + 0.3 * r(q + 17);
+                let (zb, sb) = if worn.1 > 0.0 {
+                    ((under(back) + (top(back) - under(back)) * lip).max(sink), back)
+                } else {
+                    (sink, foot.max(back + 0.02))
+                };
                 m.hexa(
                     paint,
                     [

@@ -1021,7 +1021,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps:** every campaign mission (the game draws the mission's consoles from this piece's mesh); any map as dressing. **Asked by:** the coordinator, 2026-12-09.
 - **Blocks a build:** no.
 - **Fallback:** none needed: the mission prop keeps its id and collision.
-- **Status:** built as a draft, `hack_console` (`game/assets/data/kit/mission.ron`, `vetf_art::kit::mission`); the game's mission console is drawn from it (`val_etf/src/campaign/props.rs`); picture: batch 12; awaiting the user
+- **Status:** approved (the user, 2026-12-09, batch 12): `hack_console` (`game/assets/data/kit/mission.ron`, `vetf_art::kit::mission`), out of draft; the game's mission console is drawn from it (`val_etf/src/campaign/props.rs`)
 
 ### KR-100: `beam_pad` (the campaign's beam-up pad)
 - **Kind:** new piece
@@ -1030,7 +1030,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps:** every campaign mission; any map as dressing. **Asked by:** the coordinator, 2026-12-09.
 - **Blocks a build:** no.
 - **Fallback:** none needed.
-- **Status:** built as a draft, `beam_pad`; the game's mission pad is drawn from it; picture: batch 12; awaiting the user
+- **Status:** approved (the user, 2026-12-09, batch 12): `beam_pad`, out of draft; the game's mission pad is drawn from it
 
 ### KR-101: `drop_pod` (the campaign's drop and respawn pod)
 - **Kind:** new piece
@@ -1039,7 +1039,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps:** every campaign mission (the falling pods); any map as a landed pod. **Asked by:** the coordinator, 2026-12-09.
 - **Blocks a build:** no.
 - **Fallback:** none needed.
-- **Status:** built as a draft, `drop_pod` (`hatch`); the game's pods are drawn from it in the cel paints (`val_etf/src/campaign/pods.rs`); picture: batch 12; awaiting the user
+- **Status:** approved (the user, 2026-12-09, batch 12): `drop_pod` (`hatch`), out of draft; the game's pods are drawn from it in the cel paints (`val_etf/src/campaign/pods.rs`)
 
 ### Note: `rock_bare` (SKYFOOT, 2026-12-09)
 SKYFOOT asked for a bare, mossless desert `rock` up to 4 m for outcrops. `rock` is a harbour prop (its schema is written from the prop list), so the variant is its own piece: `rock_bare`, `kind` boulder or outcrop, up to 10 x 6 x 4 m, `concrete`. The boulder (its beds as ledge lines round the rock) is approved 2026-12-09 (batch 11): `art/mocks/kit/requests/batch_11/rock_bare.png`, `_v3` (a 4 m boulder); the piece is out of draft. Change asked on the outcrop (`_v2`, four lumps in a row): one slab-like ridge of layered rock with a clear bedding direction, a steeper face on one side and a dip slope on the other, broken blocks at its foot. Rebuilt so (a cuesta: the beds dip toward -s, the face at +s); its picture is on batch 12, awaiting the user. Until then maps keep to the boulder.
