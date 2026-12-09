@@ -220,8 +220,12 @@ fn paint_of(g: usize, s: &Skin, burn: f32, x: f32) -> Paint {
         return base;
     }
     let n = |salt: u32| h3(x * 0.37, g as f32 * 3.1, salt);
-    // burnt black by the torn ends
-    let k = s.wear * (burn + (n(7) - 0.5) * 0.5);
+    // burnt black by the torn ends: in whole patches (a quarter of the girth round, 17 m along), not plate by plate,
+    // which read as a checkerboard
+    let fx = x / 17.0;
+    let ux = fx.fract() * fx.fract() * (3.0 - 2.0 * fx.fract());
+    let patch = |i: f32| h3(i, (g / 6) as f32, 7);
+    let k = s.wear * (burn + (patch(fx.floor()) * (1.0 - ux) + patch(fx.floor() + 1.0) * ux - 0.5) * 0.5);
     // soot hangs down from the top in tongues (it rose from the fires and the wind laid it along the hull): how many
     // steps of the girth below the top's middle it reaches here, each side its own
     let height = if g <= 11 { g } else { 23 - g } as f32;
@@ -229,7 +233,8 @@ fn paint_of(g: usize, s: &Skin, burn: f32, x: f32) -> Paint {
     let f = x / 34.0;
     let u = f.fract() * f.fract() * (3.0 - 2.0 * f.fract());
     let tongue = h3(f.floor(), side, 7) * (1.0 - u) + h3(f.floor() + 1.0, side, 7) * u;
-    let reach = s.wear * (11.0 * burn * burn + 7.0 * tongue * tongue * tongue + 1.4 * (n(107) - 0.5));
+    // (no noise plate by plate: the soot's lower edge steps along the tongues, it does not chequer)
+    let reach = s.wear * (11.0 * burn * burn + 7.0 * tongue * tongue * tongue);
     let sooted = 11.0 - height < reach;
     if k > 0.8 {
         return Paint::HullScorch;
