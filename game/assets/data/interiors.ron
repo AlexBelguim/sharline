@@ -1387,7 +1387,7 @@
                     ],
                     // windows all round: the sun comes in through them, the lamps carry the rest
                     ambient: 0.3,
-                    ambient_srgb: Some((1.0, 0.72, 0.45)),
+                    ambient_srgb: Some((1.0, 0.9, 0.8)),
                     sun: 0.6,
                     occlude_sun: false,
                     fog_start_m: 120.0,

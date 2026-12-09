@@ -424,7 +424,7 @@ PALETTES = [
     ("camp_wash", ("white", "white", (0.8, 0.92, 1.0), 200.0)),
     ("pw_hangar", (None, "white", (0.85, 0.92, 1.0), 600.0)),
     ("pw_office", ("teal", "white", (0.9, 0.95, 1.0), 220.0)),
-    ("plant_hall", (None, "white", (1.0, 0.72, 0.45), 600.0)),
+    ("plant_hall", (None, "white", (1.0, 0.9, 0.8), 600.0)),
     ("ws_", ("sand", "white", (0.9, 0.95, 1.0), 200.0)),
     ("drop_car", ("sage", "white", (0.7, 0.9, 1.0), 160.0)),
     ("boss_bay", (None, None, None, 0.0)),
