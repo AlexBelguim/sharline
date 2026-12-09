@@ -933,6 +933,33 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Fallback:** `skip`.
 - **Status:** approved 2026-12-09 (batch 4): `art/mocks/kit/requests/batch_4/scrap_heap.png`. A draft in `field.ron`.
 
+### KR-090: `scanner_arch`
+- **Kind:** new piece
+- **What:** a walk-through scanner arch for a checkpoint gate: a frame a player walks through, with a light bar. KR-030 `security_arch` (OPALINE) asks for the same arch with a belt scanner; build them as one piece if that fits.
+- **Size / materials:** about 1.2 x 0.6 x 2.3 m. `sheet_metal`.
+- **Maps (1):** RIM (the rebuild). **Also named by:** OPA (KR-030).
+- **Blocks a build:** no.
+- **Fallback:** `skip`.
+- **Status:** awaiting picture. To the forklift's standard of detail.
+
+### KR-091: `notice_board`
+- **Kind:** new piece
+- **What:** a notice board on two legs, with pinned sheets.
+- **Size / materials:** about 1.6 x 0.3 x 2.0 m. `wood_thin`.
+- **Maps (1):** RIM (the rebuild). **Also named by:** none.
+- **Blocks a build:** no.
+- **Fallback:** `skip`.
+- **Status:** awaiting picture. To the forklift's standard of detail.
+
+### KR-092: `boot_brush_rack`
+- **Kind:** new piece
+- **What:** a boot-brush rack beside a door: a low frame with brushes and a scraper bar.
+- **Size / materials:** about 0.9 x 0.5 x 1.0 m. `sheet_metal`.
+- **Maps (1):** RIM (the rebuild). **Also named by:** none.
+- **Blocks a build:** no.
+- **Fallback:** `skip`.
+- **Status:** awaiting picture. To the forklift's standard of detail.
+
 ### Note: `lamp_post` and `floodlight` (RIMEWELL's rebuild)
 No new piece: `street_lamp` (8 m by default, sizes from 4 m) is the lamp post, and `light_tower` (a mobile mast, 8.6 m) is the floodlight.
 

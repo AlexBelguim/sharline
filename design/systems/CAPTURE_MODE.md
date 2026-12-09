@@ -35,6 +35,8 @@ map's standard shots).
 
 ## Running a capture
 
+**Which exe is current.** The paths below use `C:/vetf-target/cap` as the example target folder. The shared capture server the kit agent keeps running is built into `C:/vetf-target/kit` from the worktree `C:/vetf-target/kit-wt` (`C:/vetf-target/kit/debug/val_etf.exe`), and `C:/vetf-target/cap/debug/val_etf.exe` may be stale: run one-off captures (a fly-through, `--capture-map`) with the exe from the folder you last built into, from your own checkout, not from the server's worktree. Jobs for the running server still go to `C:/vetf-target/cap/jobs` and pictures to `C:/vetf-target/cap/out`.
+
 Build once (your own target folder, heavy CPU through the host agent). The `dev-reload` feature is only needed for
 live reload; plain capture works in any build:
 
