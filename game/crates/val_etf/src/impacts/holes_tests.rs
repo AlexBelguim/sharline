@@ -70,7 +70,8 @@ fn an_exit_hole_has_its_own_look_and_both_ends_show_through() {
     assert!(on_exit, "on an EXIT cell ({c0}, {cw})");
     let sky = Color::srgb_u8(data.see_through.sky.0, data.see_through.sky.1, data.see_through.sky.2).to_linear();
     assert!((x.light.unwrap().0.blue - sky.blue * data.see_through.light).abs() < 1e-3, "nothing behind: the sky");
-    // a hole in a thick wall shows nothing through
+    // a hole in a thick wall (50 cm) shows nothing through
+    assert!(data.see_through.max_m < 0.5);
     let thick = Hole {
         point: Vec3::new(0.0, 1.5, -10.0),
         normal: Vec3::Z,

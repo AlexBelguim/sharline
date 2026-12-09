@@ -4192,3 +4192,104 @@ whole game's test binary).
   which builds the game. The slow map tests (walks over the whole map, every extract from every spawn) are ignored
   unless the map crate's `slow-tests` feature is on: `--features slow-tests` on one map, or
   `cargo test --workspace --features vetf_maps/slow-tests` for every map.
+
+## 106. Breakable glass, tough glass, through holes and the new maps' bullet holes (2026-12-09)
+
+Breakable glass (DESIGN_DELTAS 69 "Not yet") and bullet holes for the new maps' materials.
+
+- **A pane breaks on one hit.** A pane is a static brush of plain glass (`glass`, never `glass_tough`) that stops
+  bullets and stands upright (its thin side faces sideways: `Brush::breakable_pane`). Glass lying flat or steeply
+  sloped (a glass floor, a skylight, a step) never breaks, because a player may stand on it. Movers never break.
+- **The host decides and every client follows.** The host breaks a pane when its authoritative shot crosses it
+  (`server.rs`, after the shot is resolved). Every pane the flight struck breaks, and the bullet carries on through.
+  The list of broken panes is the replicated `BrokenPanes` component (protocol 48): `BrokenPane { pane, print, tick,
+  at, dir }`. Clients break their copy of the level and play the shatter. A late joiner gets the list and breaks the
+  panes quietly (no shards, no sound). Every pane mends when the level or the match phase changes (a new round).
+- **Pane id** (also for the kit's glass parts): the pane's index in the level's static brushes (`CollisionWorld::
+  brushes`), with `print`, an FNV hash of its box to the centimetre (`pane_print`). A client whose level differs from
+  the host's leaves a pane alone if the print does not match, rather than break another brush. A kit piece's glass
+  part is a solid of its own, so it gets its own brush index once the kit is baked into the level. That index is
+  stable as long as the host and the clients build the same level.
+- **As of a tick.** A broken pane is gone for players, sight, throwables and bullets, except for the host's re-trace
+  of a shot claimed before it broke (`bullet_spans_as_of`, `trace_as_of`, `check_hit` as of the shot's tick). A shot
+  fired just before the pane broke hits as the shooter saw it.
+- **The look** (`val_etf/src/glass.rs`, `impacts.ron` `shatter`): shards (as many as the pane's area calls for) fall
+  from the pane along the shot. The glass's triangles inside the pane's volume are cut from its mesh. Glass meshes
+  are matched by name: a `Name` or glTF material containing "glass", or the blockout's own brush. There is a glass
+  sound, and the bullet holes in the pane go with it.
+- **Tough glass** (`glass_tough`, `penetration.ron`): Lantern Reef's pressure windows and its moving glass. It never
+  breaks. `surface: 4.0, per_m: 20.0, exit_mult: 0.5, loss_per_m: 0.5`: 30 cm of it costs 10 power. The 9 mm (7) and
+  the 5.7 (9) stop. The 5.56 (11) passes square-on with about a third of its damage, up to about 30 degrees off
+  square; at 45 degrees it stops. The .50 (14) and the .338 (20) pass. AP takes the 5.7 through, and the 9 mm at its
+  top tiers. Its holes are a big star crack that stays for the match (`stay`).
+- **What glass each map has** (`vetf_maps` `glass_survey`, an ignored test that prints it):
+
+  | Map | Glass brushes | Breakable panes |
+  |---|---|---|
+  | Range | 4 | 4: the 30 m x 3 m glass walls at x = -66, -54, -42 and -30 (each shatters whole) |
+  | Fjord Range | 4 | 4: the same walls |
+  | Harbour Front | 2 | 2: 4 m x 2.4 m windows |
+  | Plumb Line | 7 | 0: all flat or sloped |
+  | Opaline | 3 | 0: all flat (its lift glass is a mover) |
+  | Lantern Reef | 1342 | 0: all tough |
+  | Showhome, Harbour Yard, Hollow Sun, Hullfall, Rimewell | 0 | 0 (Showhome's glass is in its art kit only) |
+
+  Showhome v3, Extraction and Wervik were not surveyed: they need their LFS files.
+- **Exit holes** (69 "Not yet"): the far side of a thin surface a bullet went through takes the EXIT look (torn
+  outward in petals) for the kinds in `exit_look` (plaster, cladding, wood, metal, plastic). Glass and cloth show
+  their own hole on both sides.
+- **See-through holes** (69 "Not yet"): a hole through a surface at most `see_through.max_m` (35 cm: fences and interior walls) thick shows, in
+  its bore, an unlit disc of what lies behind: the look colour of the face that a ray through the hole meets within
+  `far_m`, else the sky. This is an approximation, not a real view through. Glass needs none: its hole is clear in
+  the atlas and the pane is see-through.
+- **Holes on doors and other movers** (69 "Not yet"): a mark that finds no static face looks on the level's movers. It
+  then follows its mover (re-posed by how the mover moved since the mark was made) and goes when the mover does.
+- **New kinds** (atlas 8 x 8, `assets/fx/impacts/_src/build_atlas.py`, procedural; `impacts.ron` `kinds`):
+  - Hull: hull plate and heavy steel. A dent scraped to bare steel, sparks.
+  - Rock: an angular chipped pit, stone chips. Look `Rock` now marks as Rock (it was plaster).
+  - Coral: a crumbly porous pit, pale chips.
+  - Fabric: a small frayed tear, no debris.
+  - Plastic: a clean hole in a milky halo, a few pale flecks.
+  - Foliage: a puff of leaves, no mark (`debris_only`).
+  - GlassTough: a crushed bullseye in a dense star crack that stays.
+  - Exit: as above.
+  - New sprites: `leaf` and `bore`.
+- **Which kind a hole is**, the first found:
+  1. the forced kind (demos);
+  2. a brush's authored material (`impacts.ron` `phys`): tough glass, fabric, plastic and foliage; never on Showhome;
+  3. the art under the mark: Showhome's kit materials (`kit`), or a new map's paint. The new maps' art meshes are
+     named by their paint; `paints` maps name patterns to kinds, e.g. hull/steel/crane/box to Hull, coral/barnacle
+     to Coral, rock/strata/slate to Rock, kelp/leaf/pine to Foliage, tarp/canvas to Fabric, wrap/radome/buoy to
+     Plastic;
+  4. the brush's look (`looks`).
+
+  The new maps' art is gathered once it has settled, like Showhome's kit (`kit_surface::build_art_surfaces`), and
+  again on a new level. The shared `Paint` enum is unchanged.
+- **Pictures** (demo modes): `--demo-ui impacts` now shoots a .338 (power 20) through the penetration trace, so it
+  leaves exit and see-through holes and stops where that round would. `--demo-ui glass[:x,y,z]` breaks the first
+  breakable pane on the line from the camera (host only). `--demo-ui impacts-sheet` shows every kind and variant.
+  Pictures are in `art/mocks/impacts/`:
+  - `glass_range_before.png`, `glass_range_after.png`: a Range divider before and after it shatters.
+  - `tough_glass_wide.png`, `tough_glass_close.png`: Lantern Reef's pressure window with star cracks.
+  - `holes_sheet.png`, `holes_new_kinds.png`: every kind. The close-up shows, top to bottom, Hull, Rock, Coral,
+    Fabric, Plastic, Foliage (no mark), GlassTough and Exit.
+  - `see_through_fence.png`, `see_through_fence_zoom.png`: Showhome's fence with the light through its holes.
+- **Playtest checklist:**
+  1. Range: shoot a glass wall. It shatters at once for you and for a friend who has joined. Shards fall away from
+     you, a glass sound plays, and the wall no longer blocks shots, sight or walking.
+  2. Join late, after a wall broke. It is already gone, with no shards or sound.
+  3. A new round mends every pane.
+  4. Harbour Front: break a window from inside and from outside.
+  5. Lantern Reef: the pressure windows never break. A pistol or 9 mm leaves a star crack and stops. A 5.56 square-on
+     goes through with reduced damage; at a steep angle it stops. A .50 goes through. The cracks stay all round.
+  6. Shoot through thin walls, doors and fences. The exit side shows a torn-outward hole, and a thin board shows
+     light through the hole.
+  7. Shoot a door, then open it. The hole moves with the door.
+  8. New maps: hull plate sparks and dents, rock and coral chip (coral pale), tarps tear with no debris, plastic
+     punches clean, kelp and leaves puff leaves with no mark.
+- **Not yet:**
+  - The range's glass walls break whole: one 30 m wall per shot. Smaller panes there would need the map's walls
+    split.
+  - A see-through hole shows a colour, not a view.
+  - Holes on movers follow the mover's box frame, which is right for doors and lifts but not for a mover that changes
+    shape.

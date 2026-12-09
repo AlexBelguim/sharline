@@ -257,7 +257,8 @@
     // disc's radius in half-widths of the mark, per kind of the hole shown (EXIT for most far sides). Glass needs
     // none: its hole is clear in the atlas and the pane is see-through.
     see_through: (
-        max_m: 0.15,
+        // fences and interior walls are 10-30 cm in the collision; a hole exists only where a bullet went through
+        max_m: 0.35,
         far_m: 60.0,
         sky: (214, 230, 240),
         light: 0.9,

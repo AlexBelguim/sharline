@@ -1606,6 +1606,9 @@ const DEMO_GRID: (u32, u32) = (9, 5);
 const DEMO_SPAN: f32 = 0.8;
 /// `--demo-ui impacts-sheet`: the gap between marks, in metres.
 const SHEET_STEP_M: f32 = 0.24;
+/// `--demo-ui impacts`: the round its shots are (a .338's power, `penetration.ron`: through fences, thin walls and
+/// tough glass, so the pictures show exit and see-through holes).
+const DEMO_ROUND: vetf_sim::penetration::Round = vetf_sim::penetration::Round { power: 20.0, loss: 1.0 };
 
 /// `--demo-ui impacts`: once, shots from the camera through a grid over the view hit whatever is there, through
 /// the same path real shots take (`Feedback::impacts`). `--demo-ui impacts-sheet`: on the face under the centre
@@ -1673,8 +1676,11 @@ fn demo_shots(
             let y = (j as f32 + 0.5) / rows as f32 * 2.0 - 1.0;
             let local = Vec3::new(x * half_w * DEMO_SPAN, y * half_h * DEMO_SPAN, -1.0).normalize();
             let dir = cam.rotation() * local;
-            // the holes a bullet would leave on its way (in and out of thin things: exit and see-through holes)
-            let (holes, _) = crate::client::shot_marks(&game.0, &level.world, origin, origin + dir * 300.0);
+            // the holes a heavy rifle bullet would leave on its way (in and out of what it goes through: exit and see-through
+            // holes) and where it stops
+            let t = game.0.penetration.trace(&level.world, origin, dir, 300.0, DEMO_ROUND);
+            let end = origin + dir * t.stop.map_or(t.end, |(d, _)| d);
+            let (holes, _) = crate::client::shot_marks(&game.0, &level.world, origin, end);
             feedback.mark_shot(holes, false);
         }
     }
