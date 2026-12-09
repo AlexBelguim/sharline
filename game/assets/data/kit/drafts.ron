@@ -76,5 +76,10 @@
             (key: "gaps", kind: Int(default: 1, min: 0, max: 4), about: "missing boards per bay"),
          ],
          collision: Solids, parts: [(name: "boards", phys: "wood_thin"), (name: "bank", phys: "snow")], budget_tris: 900),
+        // ---- the kit sheet's own snow floor (not for maps)
+        (id: "sheet_snow", name: "Sheet snow floor", group: "bench", draft: true,
+         about: "A sheet of snow over the kit bench's floor, under sheets of snowy pieces. Not for maps.",
+         size: (default: (10.0, 10.0, 0.02), min: (1.0, 1.0, 0.02), max: (4000.0, 400.0, 0.02)),
+         collision: None, parts: [], budget_tris: 12),
     ],
 )

@@ -1,0 +1,38 @@
+// Batch 2 of the kit requests in design/maps/KIT_REQUESTS.md: the rest of RIMEWELL's list, HULLFALL's KR-001, and
+// batch 1's two fixes. Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_2/job.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_batch_2"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        env: Some((wind_from_deg: 0.0, snow_m: 0.3, wet: 0.0, biome: "ice")),
+        items: [
+            // first in the row: the thrown track and the furrow run back along -s
+            (id: "snowcat", settings: { "track_thrown": true }),
+            (id: "machine_wreck"),
+            (id: "brine_hummock"),
+            (id: "brine_hummock", settings: { "stain": 1.0 }, size: Some((6.0, 5.0, 2.0))),
+            (id: "snowcat"),
+            (id: "snow_drift"),
+            (id: "snow_drift", size: Some((5.0, 2.5, 0.7))),
+            (id: "ice_block"),
+            (id: "ice_block", size: Some((5.0, 3.0, 3.0))),
+            (id: "hut_skid"),
+            (id: "snow_fence"),
+            (id: "fence_chain_link"),
+            (id: "fence_chain_link", settings: { "turnstile": true }),
+            (id: "fence_chain_link", settings: { "state": "leaning" }),
+            (id: "fence_chain_link", settings: { "state": "flat" }),
+            (id: "tank"),
+            (id: "tank", settings: { "lying": true, "paint": "white" }, size: Some((6.0, 2.4, 2.7))),
+            (id: "pipe_run"),
+            (id: "pipe_run", settings: { "valve": true, "paint": "fuel" }, size: Some((9.0, 0.9, 1.2))),
+            (id: "flag_line"),
+            (id: "flag_line", settings: { "kind": "lamps" }),
+            (id: "flag_line", settings: { "kind": "tape" }),
+            (id: "flag_line", settings: { "kind": "guide_line" }),
+            (id: "flag_line", settings: { "kind": "capped", "every_m": 2.0 }),
+        ],
+    )),
+)

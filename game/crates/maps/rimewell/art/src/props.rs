@@ -12,6 +12,7 @@ use crate::harbour::Paint;
 use crate::harbour::kit::{Detail, Local, container};
 use crate::harbour::mesh::{ArtMesh, hash01};
 use bevy::math::{Vec2, Vec3};
+use vetf_art::kit::snowfield;
 use vetf_map_rimewell::ground as g;
 
 /// The way the prevailing wind blows (design frame, toward): off the ridge to the sea (`dressing::WIND_DEG`).
@@ -32,56 +33,7 @@ fn tri(m: &mut ArtMesh, paint: Paint, a: Vec3, b: Vec3, c: Vec3) {
 /// crest set toward the lee, rounded ends, its foot sunk into the ground all round so it never floats on the swell.
 /// The crest band is the white of fresh crests; the rest is the snow's own white, so it grows out of the ground.
 pub fn drift(m: &mut ArtMesh, a: Vec3, b: Vec3) {
-    let along_x = b.x - a.x >= b.y - a.y;
-    let l = Local::flat(a, b, Some(along_x));
-    let (len, wid) = (l.len, l.wid);
-    // the wind across the drift: its lee side is steeper, its crest leans that way
-    let w = wind();
-    let across = if along_x { w.y } else { w.x };
-    let lee = if across >= 0.0 { 1.0 } else { -1.0 };
-    let nu = ((len / 0.9).round() as usize).clamp(8, 16);
-    let nv = 8;
-    let ground = |p: Vec3| g::height(p.x, p.y);
-    let top = b.z;
-    let seed = a.x * 0.13 + a.y * 0.07;
-    // the footprint's half width along it (rounded ends) and the height along it
-    let hw = |u: f32| {
-        let e = (2.0 * u - 1.0).abs();
-        (1.0 - e.powf(2.6)).max(0.0).powf(1.0 / 2.6)
-    };
-    let along_h = |u: f32| (std::f32::consts::PI * u).sin().max(0.0).powf(0.45);
-    // across (v in -1..1, + toward the lee): the crest a quarter toward the lee, a gentle windward slope, a steep lee
-    let crest = 0.25;
-    let across_h = |v: f32| {
-        let v = v * lee;
-        let q = if v >= crest { (v - crest) / (1.0 - crest) } else { (crest - v) / (1.0 + crest) };
-        let p = if v >= crest { 2.6 } else { 1.5 };
-        (1.0 - q.clamp(0.0, 1.0).powf(p)).max(0.0)
-    };
-    let pt = |i: usize, j: usize| {
-        let u = i as f32 / nu as f32;
-        let v = -1.0 + 2.0 * j as f32 / nv as f32;
-        // a little waviness along the crest, the same every build
-        let wob = 1.0 + 0.08 * (u * 9.0 + seed).sin();
-        let s = u * len;
-        let t = wid / 2.0 + v * wid / 2.0 * hw(u);
-        let p = l.p(s, t, 0.0);
-        let k = (along_h(u) * across_h(v) * wob).min(1.0);
-        let z0 = ground(p) - 0.3;
-        (p.with_z(z0 + (top - z0) * k), k)
-    };
-    for i in 0..nu {
-        for j in 0..nv {
-            let (p00, k00) = pt(i, j);
-            let (p10, k10) = pt(i + 1, j);
-            let (p11, k11) = pt(i + 1, j + 1);
-            let (p01, k01) = pt(i, j + 1);
-            let k = (k00 + k10 + k11 + k01) / 4.0;
-            let paint = if k > 0.82 { paint_for(Tone::SnowCrest) } else { paint_for(Tone::Snow) };
-            tri(m, paint, p00, p10, p11);
-            tri(m, paint, p00, p11, p01);
-        }
-    }
+    snowfield::drift(m, a, b, wind(), a.x * 0.13 + a.y * 0.07, &|p| g::height(p.x, p.y));
 }
 
 /// A faceted rock in its box: a jittered, tapered block with a bevel ring, snow lying on its top.
@@ -135,52 +87,7 @@ pub fn boulder(m: &mut ArtMesh, a: Vec3, b: Vec3) {
 /// A pressure-ridge ice block in its box: a slab tilted as the ice broke, its faces the ice's own blue-white, a
 /// darker blue band where it was waterline, a little snow on its high side.
 pub fn ice_block(m: &mut ArtMesh, a: Vec3, b: Vec3) {
-    let k = (0.2 + 0.35 * hash01(a.x, a.y, 3)).min((b.x - a.x) * 0.25).min((b.y - a.y) * 0.25);
-    let drop = (b.z - a.z) * (0.12 + 0.2 * hash01(a.x, a.y, 7));
-    let tilt = (hash01(a.y, a.x, 9) * 4.0) as usize;
-    let c = [Vec3::new(a.x, a.y, a.z), Vec3::new(b.x, a.y, a.z), Vec3::new(b.x, b.y, a.z), Vec3::new(a.x, b.y, a.z)];
-    let mut t = [
-        Vec3::new(a.x + k, a.y + k, b.z),
-        Vec3::new(b.x - k, a.y + k, b.z),
-        Vec3::new(b.x - k, b.y - k, b.z),
-        Vec3::new(a.x + k, b.y - k, b.z),
-    ];
-    // two neighbouring corners low: the slab tips one way
-    t[tilt].z -= drop;
-    t[(tilt + 1) % 4].z -= drop;
-    m.hexa(paint_for(Tone::IceFace), [c[0], c[1], c[2], c[3], t[0], t[1], t[2], t[3]]);
-    // the waterline band low on its sides: a ring just proud of the faces
-    let ground = g::height((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
-    let (z0, z1) = (ground + 0.05, ground + 0.4);
-    if z1 < b.z - drop - 0.3 {
-        let inset = |z: f32| k * ((z - a.z) / (b.z - a.z)).clamp(0.0, 1.0) - 0.02;
-        let (i0, i1) = (inset(z0), inset(z1));
-        let lo = [
-            Vec3::new(a.x + i0, a.y + i0, z0),
-            Vec3::new(b.x - i0, a.y + i0, z0),
-            Vec3::new(b.x - i0, b.y - i0, z0),
-            Vec3::new(a.x + i0, b.y - i0, z0),
-        ];
-        let hi = [
-            Vec3::new(a.x + i1, a.y + i1, z1),
-            Vec3::new(b.x - i1, a.y + i1, z1),
-            Vec3::new(b.x - i1, b.y - i1, z1),
-            Vec3::new(a.x + i1, b.y - i1, z1),
-        ];
-        let mid = (a + b) / 2.0;
-        for i in 0..4 {
-            let j = (i + 1) % 4;
-            let q = [lo[i], lo[j], hi[j], hi[i]];
-            let n = ((q[0] + q[1]) / 2.0 - mid).with_z(0.0);
-            m.poly(paint_for(Tone::BlueIce), &q, n);
-        }
-    }
-    // snow on the high half of the top
-    let (h0, h1) = (t[(tilt + 2) % 4], t[(tilt + 3) % 4]);
-    let (l0, l1) = (t[(tilt + 1) % 4], t[tilt]);
-    let s = [h0.lerp(l0, 0.12), h1.lerp(l1, 0.12), h1.lerp(l1, 0.55), h0.lerp(l0, 0.55)].map(|p| p + Vec3::Z * 0.05);
-    let n = (t[1] - t[0]).cross(t[3] - t[0]);
-    m.poly(paint_for(Tone::SnowCrest), &s, if n.z < 0.0 { -n } else { n });
+    snowfield::ice_block(m, a, b, Vec2::new(a.x, a.y), g::height((a.x + b.x) / 2.0, (a.y + b.y) / 2.0));
 }
 
 /// A wooden crate in `l`'s coordinates: its body, edge battens, a stencilled band, snow on its top.
@@ -387,131 +294,20 @@ pub fn drifted_container(m: &mut ArtMesh, a: Vec3, b: Vec3, colour: u8) {
 
 /// A field hut on skids (a living van): clad walls with a door and a window, a roof with snow and a stove pipe.
 pub fn hut(m: &mut ArtMesh, a: Vec3, b: Vec3) {
-    let l = Local::of(a, b, None);
-    let (len, wid, h) = (l.len, l.wid, b.z - a.z);
-    let ground = g::height((a.x + b.x) / 2.0, (a.y + b.y) / 2.0) - a.z;
-    let floor = ground.max(0.0) + 0.35;
-    // skids
-    for t in [0.2, wid - 0.35] {
-        l.cuboid(m, Paint::SteelDark, 0.1, t, ground.max(0.0) - 0.2, len - 0.1, t + 0.15, floor);
-    }
-    l.cuboid(m, Paint::Cladding, 0.05, 0.05, floor, len - 0.05, wid - 0.05, h - 0.35);
-    // ribs on the long sides
-    let n = (len / 0.7).floor() as usize;
-    for i in 0..n {
-        let s = len * (i as f32 + 0.5) / n as f32;
-        for (t0, t1) in [(0.02, 0.05), (wid - 0.05, wid - 0.02)] {
-            l.cuboid(m, Paint::CladdingRib, s - 0.06, t0, floor + 0.1, s + 0.06, t1, h - 0.45);
-        }
-    }
-    // the door on the near end, a window on the long side
-    l.cuboid(m, Paint::Door, len - 0.05, wid * 0.3, floor + 0.05, len - 0.02, wid * 0.3 + 0.9, floor + 2.0);
-    l.cuboid(m, Paint::WindowFrame, len * 0.3, -0.0, floor + 1.0, len * 0.3 + 1.0, 0.05, floor + 1.8);
-    l.cuboid(m, Paint::Glass, len * 0.3 + 0.08, -0.01, floor + 1.08, len * 0.3 + 0.92, 0.0, floor + 1.72);
-    // the roof: an eave all round, snow on it, a stove pipe
-    l.cuboid(m, Paint::Roof, 0.0, 0.0, h - 0.35, len, wid, h - 0.1);
-    l.cuboid(m, paint_for(Tone::SnowCrest), 0.08, 0.08, h - 0.1, len - 0.08, wid - 0.08, h);
-    let p = l.p(len * 0.75, wid * 0.7, h);
-    m.prism(Paint::SteelDark, p, p + Vec3::Z * 0.9, 0.08, 8);
-    m.frustum(Paint::SteelDark, p + Vec3::Z * 0.9, p + Vec3::Z * 1.0, 0.16, 0.05, 8);
+    snowfield::hut(m, a, b, g::height((a.x + b.x) / 2.0, (a.y + b.y) / 2.0) - a.z);
 }
 
 /// A snow fence in its thin box: posts every 2.5 m, weathered slats with gaps, a drift piled against its lee side
 /// (low, outside the box).
 pub fn snow_fence(m: &mut ArtMesh, a: Vec3, b: Vec3) {
-    let along_x = b.x - a.x >= b.y - a.y;
-    let l = Local::flat(a, b, Some(along_x));
-    let (len, wid) = (l.len, l.wid);
-    let ground = g::height((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
-    let top = b.z;
-    let mid = wid / 2.0;
-    let n = (len / 2.5).ceil().max(1.0) as usize;
-    for i in 0..=n {
-        let s = (len * i as f32 / n as f32).clamp(0.06, len - 0.06);
-        l.cuboid(m, Paint::Bark, s - 0.06, mid - 0.06, ground - 0.4, s + 0.06, mid + 0.06, top);
-    }
-    let h = top - ground;
-    for (f0, f1) in [(0.1, 0.26), (0.36, 0.52), (0.62, 0.78), (0.86, 0.98)] {
-        l.cuboid(m, Paint::WoodDark, 0.02, mid - 0.1, ground + h * f0, len - 0.02, mid - 0.06, ground + h * f1);
-    }
-    // the lee drift: a low wedge of snow along the fence on the side the wind blows toward
-    let w = wind();
-    let across = if along_x { w.y } else { w.x };
-    let dir = if across >= 0.0 { 1.0 } else { -1.0 };
-    let t0 = if dir > 0.0 { mid + 0.07 } else { mid - 0.07 };
-    let t1 = t0 + dir * 2.2;
-    let rise = 0.42;
-    let k = |s: f32| (std::f32::consts::PI * s / len).sin().max(0.0).powf(0.4);
-    let steps = (len / 1.0).ceil().max(2.0) as usize;
-    for i in 0..steps {
-        let (sa, sb) = (len * i as f32 / steps as f32, len * (i + 1) as f32 / steps as f32);
-        let p = |s: f32, t: f32, up: f32| {
-            let q = l.p(s, t, 0.0);
-            q.with_z(g::height(q.x, q.y) - 0.15 + up)
-        };
-        let (ha, hb) = (rise * k(sa) + 0.15, rise * k(sb) + 0.15);
-        tri(m, paint_for(Tone::Snow), p(sa, t0, ha), p(sb, t0, hb), p(sb, t1, 0.0));
-        tri(m, paint_for(Tone::Snow), p(sa, t0, ha), p(sb, t1, 0.0), p(sa, t1, 0.0));
-    }
+    snowfield::snow_fence(m, a, b, wind(), &g::height);
 }
 
 /// A snowcat in its box: two wide tracks on road wheels, the red body with its engine hood, the cab with windows, a
 /// light bar and snow on the roof, a dozer blade on the front.
 pub fn snowcat(m: &mut ArtMesh, a: Vec3, b: Vec3) {
-    let along_x = b.x - a.x >= b.y - a.y;
-    let mut l = Local::flat(a, b, Some(along_x));
-    l.flip = hash01(a.x, a.y, 31) < 0.5;
-    let (len, wid) = (l.len, l.wid);
     let ground = g::height((a.x + b.x) / 2.0, (a.y + b.y) / 2.0).max(a.z);
-    let z = ground;
-    let top = b.z;
-    let tw = 0.7;
-    let red = Paint::Box(0);
-    // the tracks: a rounded loop each side, road wheels on the outer face, grousers on the ground run
-    for (t0, t1) in [(0.0, tw), (wid - tw, wid)] {
-        let r = 0.45;
-        l.cuboid(m, Paint::Rubber, 0.5 + r - 0.5, t0, z, len - 0.5 - r + 0.5, t1, z + 0.95);
-        for s in [0.5, len - 0.5] {
-            l.drum(m, Paint::Rubber, s, z + r + 0.02, t0, t1, r + 0.02, 10);
-        }
-        let outer = if t0 < wid / 2.0 { t0 - 0.02 } else { t1 + 0.02 };
-        let (o0, o1) = if t0 < wid / 2.0 { (outer, t0 + 0.02) } else { (t1 - 0.02, outer) };
-        for k in 0..5 {
-            let s = 0.6 + (len - 1.2) * k as f32 / 4.0;
-            l.drum(m, Paint::SteelDark, s, z + 0.42, o0, o1, 0.3, 10);
-        }
-    }
-    // the body between the tracks and over them
-    l.cuboid(m, red, 0.3, tw, z + 0.35, len - 0.1, wid - tw, z + 0.95);
-    l.cuboid(m, red, 0.05, 0.0, z + 0.95, len - 0.05, wid, z + 1.25);
-    // the engine hood at the front, the cab behind it
-    let cab0 = len * 0.42;
-    l.cuboid(m, red, cab0 + 0.1, 0.15, z + 1.25, len - 0.2, wid - 0.15, z + 1.75);
-    l.cuboid(m, Paint::SteelDark, len - 0.25, 0.4, z + 1.3, len - 0.19, wid - 0.4, z + 1.65);
-    let roof = top - 0.12;
-    l.cuboid(m, red, 0.25, 0.2, z + 1.25, cab0, wid - 0.2, roof);
-    // windows round the cab
-    let (w0, w1) = (z + 1.75, roof - 0.12);
-    l.cuboid(m, Paint::Glass, cab0, 0.3, w0, cab0 + 0.02, wid - 0.3, w1);
-    for (t0, t1) in [(0.18, 0.2), (wid - 0.2, wid - 0.18)] {
-        l.cuboid(m, Paint::Glass, 0.45, t0, w0, cab0 - 0.2, t1, w1);
-    }
-    // the roof's snow; the light bar over the windscreen, its lamps facing forward, the amber beacon on it
-    l.cuboid(m, paint_for(Tone::SnowCrest), 0.3, 0.25, roof, cab0 - 0.08, wid - 0.25, top);
-    l.cuboid(m, Paint::SteelDark, cab0 - 0.06, 0.3, roof - 0.02, cab0 + 0.06, wid - 0.3, roof + 0.08);
-    for t in [0.45, wid - 0.75] {
-        l.cuboid(m, paint_for(Tone::Lamp), cab0 + 0.06, t, roof, cab0 + 0.08, t + 0.3, roof + 0.07);
-    }
-    l.cuboid(
-        m,
-        paint_for(Tone::PlaneOrange),
-        cab0 - 0.05,
-        wid / 2.0 - 0.1,
-        roof + 0.08,
-        cab0 + 0.05,
-        wid / 2.0 + 0.1,
-        top,
-    );
+    snowfield::snowcat(m, a, b, hash01(a.x, a.y, 31) < 0.5, ground, false);
 }
 
 /// The paint a fuel drum takes: one colour for a whole group (from where the group stands), from a calm set.

@@ -26,11 +26,15 @@ pub fn pieces() -> Vec<KitArt> {
         code("snow_pit", snow_pit),
         code("brine_hummock", brine_hummock),
         code("fence_drift_board", fence_drift_board),
+        code("sheet_snow", sheet_snow),
     ]
 }
 
 /// The ends' inset and the first trim depth of the trim rule (m).
 const INSET: f32 = 0.012;
+
+/// How far a flat mark (a stain, a bare patch) lies over the ground (m).
+const DECAL_Z: f32 = 0.02;
 
 /// A 0..1 value from a piece's seed and a counter.
 fn rnd(seed: u32, i: u32) -> f32 {
@@ -471,12 +475,22 @@ fn machine_wreck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let (cs, ct) = (len / 2.0, wid / 2.0);
     let (heap, shade) = ground_paints(ctx);
     if ctx.settings.flag("scorch_ring") {
-        // a burnt ring on the ground, in wedges with gaps
-        for i in 0..10 {
-            let a = TAU * i as f32 / 10.0 + rnd(ctx.seed, i) * 0.2;
-            let (r0, r1) = (len.max(wid) * 0.42, len.max(wid) * (0.6 + 0.12 * rnd(ctx.seed, i + 20)));
-            let at = |a: f32, r: f32| l.p(cs + a.cos() * r, ct + a.sin() * r, 0.012);
-            m.poly(SCORCH, &[at(a, r0), at(a + 0.5, r0), at(a + 0.42, r1), at(a + 0.08, r1)], Vec3::Z);
+        // the burnt ground: a dark stain under it and a paler, see-through one round that, both ragged
+        let r = len.max(wid);
+        let edge = |k: f32, salt: u32| -> Vec<Vec3> {
+            (0..14)
+                .map(|i| {
+                    let a = TAU * i as f32 / 14.0;
+                    let rr = r * k * (0.85 + 0.3 * rnd(ctx.seed ^ salt, i));
+                    l.p(cs + a.cos() * rr, ct + a.sin() * rr, DECAL_Z)
+                })
+                .collect()
+        };
+        let (hub, inner, outer) = (l.p(cs, ct, DECAL_Z), edge(0.5, 71), edge(0.78, 72));
+        for i in 0..14 {
+            let j = (i + 1) % 14;
+            m.poly(SCORCH, &[hub, inner[i], inner[j]], Vec3::Z);
+            m.poly(SCORCH_SOFT, &[inner[i], outer[i], outer[j], inner[j]], Vec3::Z);
         }
     }
     if ctx.settings.text("kind") == "hound" {
@@ -541,34 +555,60 @@ fn machine_wreck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     });
     let furrow = ctx.settings.num("furrow_m");
     if furrow > 0.5 {
-        let n = (furrow / 1.5).ceil() as u32;
-        let step = furrow / n as f32;
-        for i in 0..n {
-            let s1 = len * 0.3 - i as f32 * step;
-            let s0 = s1 - step;
-            let k = |s: f32| 0.35 + 0.65 * ((s + furrow) / (furrow + len * 0.3)).clamp(0.0, 1.0);
-            for side in [-1.0f32, 1.0] {
-                // a ridge each side of the track: a three-sided bank, lower toward the tail
-                let (t_in, t_out) = (ct + side * wid * 0.17, ct + side * wid * 0.36);
-                let mid = (t_in + t_out) / 2.0;
-                let (h0, h1) = (0.42 * h * k(s0), 0.42 * h * k(s1));
-                let ridge = [l.p(s0, t_in, -0.02), l.p(s0, t_out, -0.02), l.p(s1, t_out, -0.02), l.p(s1, t_in, -0.02)];
-                let (c0, c1) = (l.p(s0, mid, h0), l.p(s1, mid, h1));
-                m.poly(shade, &[ridge[0], ridge[3], c1, c0], Vec3::new(0.0, -side, 1.0));
-                m.poly(heap, &[ridge[1], ridge[2], c1, c0], Vec3::new(0.0, side, 1.0));
-                if i == n - 1 {
-                    m.poly(heap, &[ridge[0], ridge[1], c0], -Vec3::X);
-                }
-            }
+        // over the scorch stain
+        const GOUGE_Z: f32 = DECAL_Z + 0.008;
+        // a gouge: the dark floor it scraped bare, and the spoil banked up on both sides, steep toward the gouge,
+        // lumpy along its length, lower and narrower toward the tail where it first touched
+        let n = (furrow / 0.9).ceil() as u32;
+        let s_at = |i: u32| len * 0.35 - furrow * i as f32 / n as f32;
+        let grow = |i: u32| 0.3 + 0.7 * (1.0 - i as f32 / n as f32).powf(0.7);
+        // each station: the gouge's half width, and per side the crest's place and height and the bank's foot
+        let st: Vec<(f32, [(f32, f32, f32); 2])> = (0..=n)
+            .map(|i| {
+                let g = grow(i);
+                let half = wid * 0.15 * g;
+                let side = |k: u32| {
+                    let lump = 0.7 + 0.6 * rnd(ctx.seed ^ (90 + k), i);
+                    let crest = half + wid * 0.07 * g;
+                    (crest, 0.5 * h * g * lump, crest + wid * (0.16 + 0.1 * rnd(ctx.seed ^ (95 + k), i)) * g)
+                };
+                (half, [side(0), side(1)])
+            })
+            .collect();
+        for i in 0..n as usize {
+            let (s0, s1) = (s_at(i as u32), s_at(i as u32 + 1));
+            let (a, b) = (&st[i], &st[i + 1]);
             m.poly(
-                SCORCH,
+                GOUGE,
                 &[
-                    l.p(s0, ct - wid * 0.17, 0.012),
-                    l.p(s1, ct - wid * 0.17, 0.012),
-                    l.p(s1, ct + wid * 0.17, 0.012),
-                    l.p(s0, ct + wid * 0.17, 0.012),
+                    l.p(s0, ct - a.0, GOUGE_Z),
+                    l.p(s0, ct + a.0, GOUGE_Z),
+                    l.p(s1, ct + b.0, GOUGE_Z),
+                    l.p(s1, ct - b.0, GOUGE_Z),
                 ],
                 Vec3::Z,
+            );
+            for (k, side) in [(0usize, -1.0f32), (1, 1.0)] {
+                let ((c0, h0, f0), (c1, h1, f1)) = (a.1[k], b.1[k]);
+                let (in0, in1) = (l.p(s0, ct + side * a.0, GOUGE_Z), l.p(s1, ct + side * b.0, GOUGE_Z));
+                let (top0, top1) = (l.p(s0, ct + side * c0, h0), l.p(s1, ct + side * c1, h1));
+                let (out0, out1) = (l.p(s0, ct + side * f0, -0.03), l.p(s1, ct + side * f1, -0.03));
+                for tri in [[in0, in1, top1], [in0, top1, top0]] {
+                    m.poly(GOUGE_WALL, &tri, Vec3::new(0.0, -side, 0.6));
+                }
+                for (t, tri) in [[top0, top1, out1], [top0, out1, out0]].into_iter().enumerate() {
+                    m.poly(if (i + t + k) % 3 == 0 { shade } else { heap }, &tri, Vec3::new(0.0, side, 1.0));
+                }
+            }
+        }
+        // the tail's end
+        let (e, se) = (&st[n as usize], s_at(n));
+        for (k, side) in [(0usize, -1.0f32), (1, 1.0)] {
+            let (c, hh, f) = e.1[k];
+            m.poly(
+                shade,
+                &[l.p(se, ct + side * e.0, GOUGE_Z), l.p(se, ct + side * c, hh), l.p(se, ct + side * f, -0.03)],
+                -Vec3::X,
             );
         }
     }
@@ -722,4 +762,12 @@ fn fence_drift_board(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             m.poly(SNOW_SHADE, &[l.p(s, t0, -0.02), l.p(s, t0, hh), l.p(s, tm, hh * 0.55), l.p(s, t1, -0.02)], nrm);
         }
     }
+}
+
+// ---- the kit sheet's snow floor
+
+/// A sheet of snow just over the bench's floor, for sheets of snowy pieces (not for maps: their ground is the map's).
+fn sheet_snow(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
+    let [len, wid, _] = ctx.size;
+    l.cuboid(&mut out.mesh, SNOW_SHADE, 0.0, 0.0, -0.05, len, wid, 0.006);
 }

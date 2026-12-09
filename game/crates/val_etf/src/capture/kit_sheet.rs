@@ -122,6 +122,13 @@ pub fn layout(sheet: &KitSheet, catalog: &Catalog) -> Result<Layout, String> {
         }
     }
     let length = (x - rules.gap_m).max(1.0);
+    // a snowy sheet stands on snow
+    if sheet.env.as_ref().is_some_and(|e| e.snow_m > 0.0) {
+        let m = rules.floor_margin_m;
+        let mut snow = KitPiece::new("sheet_snow_post", "sheet_snow", [length / 2.0, 0.0, 0.0]);
+        snow.dimensions_m = Some([length + 2.0 * m, 2.0 * m, 0.02]);
+        pieces.push(snow);
+    }
     // far enough back for the row to fit the picture's width, with room at both ends
     let half = (rules.fov_deg as f64).to_radians() / 2.0;
     let back = length / 2.0 / half.tan() * 1.15 + rules.view_back_m;

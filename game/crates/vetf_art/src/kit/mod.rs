@@ -10,6 +10,8 @@ pub mod draw;
 pub mod drafts;
 pub mod paints;
 pub mod props;
+pub mod site;
+pub mod snowfield;
 
 use crate::harbour::kit::Local;
 use crate::harbour::mesh::ArtMesh;
@@ -71,6 +73,8 @@ pub struct KitArt {
 pub fn shared() -> Vec<KitArt> {
     let mut all = props::pieces();
     all.extend(drafts::pieces());
+    all.extend(snowfield::pieces());
+    all.extend(site::pieces());
     all
 }
 

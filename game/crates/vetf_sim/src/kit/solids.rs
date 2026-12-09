@@ -23,6 +23,10 @@ pub static SOLIDS: &[(&str, SolidsFn)] = &[
     ("snow_pit", snow_pit),
     ("fence_drift_board", fence_drift_board),
     ("machine_wreck", whole_box),
+    ("snow_fence", whole_box),
+    ("hut_skid", whole_box),
+    ("snowcat", whole_box),
+    ("fence_chain_link", fence_chain_link),
 ];
 
 /// The piece's box as its one solid, for a piece whose art also lays flat patches on the ground outside it.
@@ -159,4 +163,30 @@ fn fence_drift_board(ctx: &KitCtx) -> Vec<PartSolid> {
         out.push(cuboid(ctx, 1, [0.0, (w - boards) * 0.4, 0.0], [l, w - boards, bank]));
     }
     out
+}
+
+/// The chain-link fence's measures, shared with its art: the turnstile's side, and how far a leaning span leans
+/// from upright (radians).
+pub mod chain_link_m {
+    pub const TURNSTILE: f32 = 1.2;
+    pub const LEAN: f32 = 0.95;
+}
+
+/// Parts: 0 the mesh, 1 the turnstile. A flat span has no solid (it is walked over); a leaning one a low box.
+fn fence_chain_link(ctx: &KitCtx) -> Vec<PartSolid> {
+    use chain_link_m::*;
+    let [l, w, h] = ctx.size;
+    match ctx.settings.text("state") {
+        "flat" => Vec::new(),
+        "leaning" => vec![cuboid(ctx, 0, [0.0, w / 2.0, 0.0], [l, w / 2.0 + h * LEAN.sin(), h * LEAN.cos()])],
+        _ if ctx.settings.flag("turnstile") && l > TURNSTILE + 1.0 => {
+            let (g0, g1) = (l / 2.0 - TURNSTILE / 2.0, l / 2.0 + TURNSTILE / 2.0);
+            vec![
+                cuboid(ctx, 0, [0.0, 0.0, 0.0], [g0, w, h]),
+                cuboid(ctx, 0, [g1, 0.0, 0.0], [l, w, h]),
+                cuboid(ctx, 1, [g0, w / 2.0 - TURNSTILE / 2.0, 0.0], [g1, w / 2.0 + TURNSTILE / 2.0, h]),
+            ]
+        }
+        _ => vec![PartSolid { part: 0, solid: box_solid(ctx.size) }],
+    }
 }
