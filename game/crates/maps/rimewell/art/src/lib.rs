@@ -139,7 +139,7 @@ fn material(paint: Paint, cel: CelUniform) -> CelMaterial {
             depth_bias: paint.layer() as f32 * DEPTH_BIAS_STEP,
             ..default()
         },
-        extension: Cel { cel },
+        extension: Cel { cel, surface: crate::harbour::surface::uniform(paint) },
     }
 }
 

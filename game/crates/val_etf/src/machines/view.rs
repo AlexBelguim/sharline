@@ -90,7 +90,7 @@ fn build_assets(
             reflectance: 0.3,
             ..default()
         },
-        extension: Cel { cel },
+        extension: Cel { cel, ..default() },
     };
     let mut pieces = HashMap::new();
     let mut paint_mats = HashMap::new();

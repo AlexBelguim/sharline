@@ -1,0 +1,17 @@
+// The ground's and the big surfaces' look (DIRECTION_LOG 73-75; game/DESIGN_DELTAS.md "Ground and surface look").
+// Code: vetf_art/src/harbour/surface.rs, assets/shaders/cel.wgsl and cel_blend_prepass.wgsl.
+(
+    // Where two ground paints meet (DIRECTION_LOG 74): paint A's mesh runs on past the true border as a skirt over
+    // paint B (`ArtMesh::poly_w`), weighted 1 at the border and 0 at its outer edge, and the shader cuts it along a
+    // broken, hard edge: a pixel is dropped where its weight is under a noise of its place in the world.
+    blend: (
+        // how far a skirt runs past the border (m). The maps' art reads it (`surface::SurfaceLook::blend_width_m`).
+        width_m: 0.8,
+        // the noise: the size of the edge's big lobes (m), of its small breaks (m), the breaks' share of it (0..1),
+        // and how much of the skirt's width the edge wanders over (1 = the middle half, 2 = all of it)
+        lobe_m: 0.9,
+        break_m: 0.2,
+        break_share: 0.35,
+        gain: 1.7,
+    ),
+)

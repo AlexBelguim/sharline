@@ -812,6 +812,7 @@ fn hills(m: &mut ArtMesh) {
         let y = y0 + j as f32 * cell;
         Vec3::new(x, y, hill_height(x, y))
     };
+    let mut ground: Vec<(Paint, [Vec3; 3])> = Vec::new();
     for i in 0..nx {
         for j in 0..ny {
             let (a, b, c, d) = (p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1));
@@ -827,9 +828,18 @@ fn hills(m: &mut ArtMesh) {
                     Paint::Grass
                 };
                 m.poly(paint, &tri, n);
+                ground.push((paint, tri));
             }
         }
     }
+    // where two ground colours meet, the upper one runs over the lower along a broken edge (DIRECTION_LOG 74):
+    // grass over rock over sand
+    let rank = |p: Paint| match p {
+        Paint::Grass => 2,
+        Paint::Rock => 1,
+        _ => 0,
+    };
+    m.blend_ground(&ground, rank, super::surface::SurfaceLook::current().blend.width_m);
     // the town: printed homes on the slope, facing the port, and trees among them
     let mut k = 0u32;
     let mut placed: Vec<Vec2> = Vec::new();

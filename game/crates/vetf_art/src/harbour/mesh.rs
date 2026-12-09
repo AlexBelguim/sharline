@@ -32,6 +32,33 @@ pub struct Part {
     pub positions: Vec<[f32; 3]>,
     pub normals: Vec<[f32; 3]>,
     pub indices: Vec<u32>,
+    /// Blend weights ([`ArtMesh::poly_w`]): one per vertex from the first on, and vertices past its end have none
+    /// (they are solid, as weight 1). Empty for nearly every part, which then draws exactly as it always did.
+    pub weights: Vec<f32>,
+}
+
+impl Part {
+    /// A vertex's blend weight: 1 (solid) unless [`ArtMesh::poly_w`] gave it one.
+    pub fn weight(&self, vertex: usize) -> f32 {
+        self.weights.get(vertex).copied().unwrap_or(1.0)
+    }
+
+    /// Whether a triangle (three indices) is part of a blend skirt: any of its corners is weighted below 1.
+    fn is_weighted(&self, t: &[u32]) -> bool {
+        !self.weights.is_empty() && t.iter().any(|&i| self.weight(i as usize) < 1.0)
+    }
+
+    /// Adds `other`'s faces, its blend weights with them.
+    pub fn append(&mut self, other: &Part) {
+        let base = self.positions.len();
+        if !other.weights.is_empty() {
+            self.weights.resize(base, 1.0);
+            self.weights.extend_from_slice(&other.weights[..other.weights.len().min(other.positions.len())]);
+        }
+        self.positions.extend_from_slice(&other.positions);
+        self.normals.extend_from_slice(&other.normals);
+        self.indices.extend(other.indices.iter().map(|i| i + base as u32));
+    }
 }
 
 /// Shapes collected per paint.
@@ -43,11 +70,128 @@ pub struct ArtMesh {
 impl ArtMesh {
     /// A flat polygon (convex, its corners in order either way round) facing `normal`.
     pub fn poly(&mut self, paint: Paint, corners: &[Vec3], normal: Vec3) {
+        self.poly_weighted(paint, corners, normal, None);
+    }
+
+    /// A piece of a blend skirt (DIRECTION_LOG 74, game/DESIGN_DELTAS.md "Ground and surface look"): a flat polygon
+    /// of `paint` laid over the neighbouring ground, with a blend weight per corner: 1 where the corner is on the
+    /// true border of `paint`'s own ground, 0 at the skirt's outer edge (`surface_look.ron` `blend.width_m` out).
+    /// The cel shader cuts it along a broken, hard edge between the two (it drops every pixel whose weight is under
+    /// a world-space noise, `surface::blend_keeps`), so the two ground colours meet along a ragged line and not along
+    /// the triangles' edges. Give the corners on the ground under the skirt: the polygon is lifted off it along
+    /// `normal` by [`skirt_lift`], like a mark. Weights outside 0..1 are clamped; a polygon whose weights are all 1
+    /// is a plain lifted patch.
+    pub fn poly_w(&mut self, paint: Paint, corners: &[Vec3], normal: Vec3, weights: &[f32]) {
+        assert_eq!(corners.len(), weights.len(), "poly_w: one weight per corner");
+        let lift = normal.normalize_or_zero() * skirt_lift(paint);
+        let lifted: Vec<Vec3> = corners.iter().map(|&p| p + lift).collect();
+        self.poly_weighted(paint, &lifted, normal, Some(weights));
+    }
+
+    /// [`Self::poly_w`] for one triangle.
+    pub fn tri_w(&mut self, paint: Paint, corners: [Vec3; 3], normal: Vec3, weights: [f32; 3]) {
+        self.poly_w(paint, &corners, normal, &weights);
+    }
+
+    /// The piece of `paint`'s blend skirt that lies on one triangle of the neighbouring ground: a strip `width`
+    /// metres deep along each of the triangle's edges that is a border with `paint`'s ground (`edges[i]`: the edge
+    /// from corner i to corner i + 1), and a fan round each corner that only touches it (`corners[i]`, where no
+    /// border edge ends there). Weighted 1 on the border and 0 `width` in, cut to the triangle, lifted
+    /// ([`Self::poly_w`]). All three edges: the whole triangle, solid.
+    pub fn blend_tri(&mut self, paint: Paint, tri: [Vec3; 3], edges: [bool; 3], corners: [bool; 3], width: f32) {
+        let n = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalize_or_zero();
+        if n == Vec3::ZERO || width <= 0.0 {
+            return;
+        }
+        let n = if n.z < 0.0 { -n } else { n };
+        if edges == [true; 3] {
+            self.poly_w(paint, &tri, n, &[1.0; 3]);
+            return;
+        }
+        // a corner's weight `d` metres from the border; a triangle smaller than the skirt ends it at its far corner
+        let far = |d: f32| (1.0 - d / width).min(0.0);
+        for i in 0..3 {
+            let (a, b, c) = (tri[i], tri[(i + 1) % 3], tri[(i + 2) % 3]);
+            if edges[i] {
+                let along = (b - a).normalize_or_zero();
+                let d = ((c - a) - along * (c - a).dot(along)).length();
+                self.poly_cut(paint, [a, b, c], [1.0, 1.0, far(d)], n);
+            }
+            if corners[i] && !edges[i] && !edges[(i + 2) % 3] {
+                self.poly_cut(paint, [a, b, c], [1.0, far((b - a).length()), far((c - a).length())], n);
+            }
+        }
+    }
+
+    /// The part of a weighted triangle whose weight is 0 or more, as a skirt polygon.
+    fn poly_cut(&mut self, paint: Paint, tri: [Vec3; 3], w: [f32; 3], n: Vec3) {
+        let (mut pts, mut ws) = (Vec::with_capacity(4), Vec::with_capacity(4));
+        for i in 0..3 {
+            let j = (i + 1) % 3;
+            if w[i] >= 0.0 {
+                pts.push(tri[i]);
+                ws.push(w[i]);
+            }
+            if (w[i] >= 0.0) != (w[j] >= 0.0) {
+                let t = w[i] / (w[i] - w[j]);
+                pts.push(tri[i] + (tri[j] - tri[i]) * t);
+                ws.push(0.0);
+            }
+        }
+        if pts.len() >= 3 {
+            self.poly_w(paint, &pts, n, &ws);
+        }
+    }
+
+    /// The blend skirts of a whole ground (DIRECTION_LOG 74): give every ground triangle with its paint (triangles
+    /// that meet share their corners, to a millimetre), and which paint lies over which (`rank`: the higher one's
+    /// skirt runs over the lower one's ground; two paints of one rank keep their hard edge). Adds, for every
+    /// triangle, the skirt pieces of each higher paint it borders ([`Self::blend_tri`]), `width` metres deep
+    /// (`surface_look.ron` `blend.width_m`). The ground itself is drawn by the caller, as before.
+    pub fn blend_ground(&mut self, tris: &[(Paint, [Vec3; 3])], rank: impl Fn(Paint) -> i32, width: f32) {
+        use std::collections::{HashMap, HashSet};
+        type Key = (i64, i64, i64);
+        let key = |p: Vec3| -> Key {
+            ((p.x * 1000.0).round() as i64, (p.y * 1000.0).round() as i64, (p.z * 1000.0).round() as i64)
+        };
+        let edge = |a: Key, b: Key| if a <= b { (a, b) } else { (b, a) };
+        let mut at_corner: HashMap<Key, Vec<Paint>> = HashMap::new();
+        let mut at_edge: HashSet<((Key, Key), Paint)> = HashSet::new();
+        for (paint, tri) in tris {
+            let k = tri.map(key);
+            for i in 0..3 {
+                let list = at_corner.entry(k[i]).or_default();
+                if !list.contains(paint) {
+                    list.push(*paint);
+                }
+                at_edge.insert((edge(k[i], k[(i + 1) % 3]), *paint));
+            }
+        }
+        for (under, tri) in tris {
+            let k = tri.map(key);
+            let mut over: Vec<Paint> = Vec::new();
+            for c in &k {
+                for &p in &at_corner[c] {
+                    if rank(p) > rank(*under) && !over.contains(&p) {
+                        over.push(p);
+                    }
+                }
+            }
+            for paint in over {
+                let edges = [0, 1, 2].map(|i| at_edge.contains(&(edge(k[i], k[(i + 1) % 3]), paint)));
+                let corners = [0, 1, 2].map(|i| at_corner[&k[i]].contains(&paint));
+                self.blend_tri(paint, *tri, edges, corners, width);
+            }
+        }
+    }
+
+    fn poly_weighted(&mut self, paint: Paint, corners: &[Vec3], normal: Vec3, weights: Option<&[f32]>) {
         if corners.len() < 3 {
             return;
         }
         let n = normal.normalize_or_zero();
         let mut pts: Vec<Vec3> = corners.to_vec();
+        let mut ws: Vec<f32> = weights.map(|w| w.iter().map(|v| v.clamp(0.0, 1.0)).collect()).unwrap_or_default();
         // the polygon's own normal (Newell's method) decides the winding
         let mut own = Vec3::ZERO;
         for i in 0..pts.len() {
@@ -59,9 +203,14 @@ impl ArtMesh {
         }
         if own.dot(n) < 0.0 {
             pts.reverse();
+            ws.reverse();
         }
         let part = self.parts.entry(paint).or_default();
         let base = part.positions.len() as u32;
+        if !ws.is_empty() {
+            part.weights.resize(base as usize, 1.0);
+            part.weights.extend_from_slice(&ws);
+        }
         let nb = to_bevy(n).to_array();
         for p in &pts {
             part.positions.push(to_bevy(*p).to_array());
@@ -292,11 +441,7 @@ impl ArtMesh {
     /// Adds `other`'s faces to this mesh.
     pub fn append(&mut self, other: &ArtMesh) {
         for (&paint, p) in &other.parts {
-            let part = self.parts.entry(paint).or_default();
-            let base = part.positions.len() as u32;
-            part.positions.extend_from_slice(&p.positions);
-            part.normals.extend_from_slice(&p.normals);
-            part.indices.extend(p.indices.iter().map(|i| i + base));
+            self.parts.entry(paint).or_default().append(p);
         }
     }
 
@@ -460,21 +605,64 @@ impl ArtMesh {
         found
     }
 
-    /// One Bevy mesh per paint.
+    /// One Bevy mesh per paint; and for a paint with blend skirts ([`Self::poly_w`]) a second one after it, holding
+    /// only the skirts' triangles, with the weights as `COLOR_0` = (1, 1, 1, w). So a paint can come twice in the
+    /// list (both take the paint's one material), and everything that is not a skirt draws exactly as it did.
     pub fn into_meshes(self) -> Vec<(Paint, Mesh)> {
-        self.parts
-            .into_iter()
-            .filter(|(_, p)| !p.indices.is_empty())
-            .map(|(paint, p)| {
-                let uvs = vec![[0.0f32, 0.0]; p.positions.len()];
-                let mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
-                    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, p.positions)
-                    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, p.normals)
+        let mut out = Vec::new();
+        for (paint, p) in self.parts {
+            if p.indices.is_empty() {
+                continue;
+            }
+            let (solid, skirt) = p.split_skirts();
+            for (part, weighted) in [(solid, false), (skirt, true)] {
+                if part.indices.is_empty() {
+                    continue;
+                }
+                let uvs = vec![[0.0f32, 0.0]; part.positions.len()];
+                let mut mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default());
+                if weighted {
+                    let colours: Vec<[f32; 4]> =
+                        (0..part.positions.len()).map(|i| [1.0, 1.0, 1.0, part.weight(i)]).collect();
+                    mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colours);
+                }
+                let mesh = mesh
+                    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, part.positions)
+                    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, part.normals)
                     .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs)
-                    .with_inserted_indices(Indices::U32(p.indices));
-                (paint, mesh)
-            })
-            .collect()
+                    .with_inserted_indices(Indices::U32(part.indices));
+                out.push((paint, mesh));
+            }
+        }
+        out
+    }
+}
+
+impl Part {
+    /// The part without its blend skirts (untouched when it has none), and the skirts alone with their weights.
+    pub fn split_skirts(self) -> (Part, Part) {
+        if !self.indices.chunks(3).any(|t| self.is_weighted(t)) {
+            return (Part { weights: Vec::new(), ..self }, Part::default());
+        }
+        let (mut solid, mut skirt) = (Part::default(), Part::default());
+        let mut moved: [Vec<u32>; 2] = [vec![u32::MAX; self.positions.len()], vec![u32::MAX; self.positions.len()]];
+        for t in self.indices.chunks(3) {
+            let weighted = self.is_weighted(t);
+            let (to, seen) = if weighted { (&mut skirt, &mut moved[1]) } else { (&mut solid, &mut moved[0]) };
+            for &i in t {
+                let i = i as usize;
+                if seen[i] == u32::MAX {
+                    seen[i] = to.positions.len() as u32;
+                    to.positions.push(self.positions[i]);
+                    to.normals.push(self.normals[i]);
+                    if weighted {
+                        to.weights.push(self.weight(i));
+                    }
+                }
+                to.indices.push(seen[i]);
+            }
+        }
+        (solid, skirt)
     }
 }
 
@@ -483,6 +671,15 @@ impl ArtMesh {
 /// a factor of fifty) and anything standing on the ground (a truck's tyre) covers it.
 pub fn mark_lift(paint: Paint) -> f32 {
     0.003 + 0.002 * paint.layer() as f32
+}
+
+/// How far a blend skirt of `paint` ([`ArtMesh::poly_w`]) lies over the ground it covers: a mark's lift, and up to
+/// 3.5 mm more that differs from paint to paint (from its colour), so two paints' skirts that overlap where three
+/// grounds meet do not share a plane. 3 mm to 1.3 cm in all: under a boot's sole, and far inside the shadow bias.
+pub fn skirt_lift(paint: Paint) -> f32 {
+    let [r, g, b] = paint.srgb();
+    let pick = (r as u32 * 3 + g as u32 * 5 + b as u32 * 7) % 8;
+    mark_lift(paint) + 0.0005 * pick as f32
 }
 
 /// The longest piece of a mark, or of a box's face, in a paint drawn over others (metres). The depth bias that settles
@@ -565,6 +762,117 @@ mod tests {
         let mut m = ArtMesh::default();
         m.extrude(Paint::Concrete, &[(-0.3, 0.0), (0.3, 0.0), (0.1, 0.9), (-0.1, 0.9)], true, 5.0, 0.0, 4.0);
         assert_outward(&m, Vec3::new(2.0, 5.0, 0.4));
+    }
+
+    /// The blend contract's mesh side: a skirt's weights stay with their corners whichever way the polygon is
+    /// wound, it lies a few millimetres over the ground it was given, and only its triangles get vertex colours.
+    #[test]
+    fn a_blend_skirt_keeps_its_weights_and_gets_its_own_mesh() {
+        let mut m = ArtMesh::default();
+        // 40 m of plain grass, then a skirt over the sand east of it: the border at x = 4 (weight 1), out to 4.8
+        m.poly(Paint::Grass, &[Vec3::ZERO, Vec3::new(4.0, 0.0, 0.0), Vec3::new(4.0, 10.0, 0.0), Vec3::new(0.0, 10.0, 0.0)], Vec3::Z);
+        let skirt = [Vec3::new(4.0, 0.0, 0.0), Vec3::new(4.0, 10.0, 0.0), Vec3::new(4.8, 10.0, 0.0), Vec3::new(4.8, 0.0, 0.0)];
+        // given clockwise (seen from above) on purpose: poly_w turns it, and the weights must turn with it
+        m.poly_w(Paint::Grass, &skirt, Vec3::Z, &[1.0, 1.0, 0.0, 0.0]);
+        m.tri_w(Paint::Sand, [Vec3::new(9.0, 0.0, 0.0), Vec3::new(10.0, 0.0, 0.0), Vec3::new(9.0, 1.0, 0.0)], Vec3::Z, [1.0, 2.0, -1.0]);
+        let part = &m.parts[&Paint::Grass];
+        assert_eq!((part.positions.len(), part.weights.len()), (8, 8));
+        let lift = skirt_lift(Paint::Grass);
+        assert!((0.003..0.013).contains(&lift) && lift >= mark_lift(Paint::Grass));
+        for (i, p) in part.positions.iter().enumerate() {
+            let d = to_design(Vec3::from_array(*p));
+            let want = if i < 4 { 1.0 } else if d.x < 4.4 { 1.0 } else { 0.0 };
+            assert_eq!(part.weight(i), want, "corner {i} at {d}");
+            assert!((d.z - if i < 4 { 0.0 } else { lift }).abs() < 1e-6, "corner {i} at {d}");
+        }
+        assert_eq!(m.parts[&Paint::Sand].weights, vec![1.0, 1.0, 0.0], "weights are clamped to 0..1");
+        assert_ne!(skirt_lift(Paint::Grass), skirt_lift(Paint::Sand), "two skirts never share a plane");
+
+        // appended to a mesh with plain grass in it, the weights still sit on the skirt's corners
+        let mut all = ArtMesh::default();
+        all.cuboid(Paint::Grass, Vec3::new(20.0, 0.0, 0.0), Vec3::new(21.0, 1.0, 1.0));
+        all.append(&m);
+        all.cuboid(Paint::Grass, Vec3::new(30.0, 0.0, 0.0), Vec3::new(31.0, 1.0, 1.0));
+        let part = &all.parts[&Paint::Grass];
+        assert_eq!((part.positions.len(), part.weights.len()), (24 + 8 + 24, 24 + 8));
+        assert_eq!((0..part.positions.len()).filter(|&i| part.weight(i) < 1.0).count(), 2);
+
+        // one mesh per paint as before, and the skirt's two triangles in a second one with the weights as colours
+        let meshes = all.into_meshes();
+        let grass: Vec<&Mesh> = meshes.iter().filter(|(p, _)| *p == Paint::Grass).map(|(_, m)| m).collect();
+        assert_eq!(grass.len(), 2);
+        assert!(grass[0].attribute(Mesh::ATTRIBUTE_COLOR).is_none(), "everything that is no skirt draws as it did");
+        assert_eq!(grass[0].indices().unwrap().len(), (12 + 2 + 12) * 3);
+        assert_eq!(grass[1].indices().unwrap().len(), 2 * 3);
+        let Some(bevy::mesh::VertexAttributeValues::Float32x4(c)) = grass[1].attribute(Mesh::ATTRIBUTE_COLOR) else {
+            panic!("the skirt's mesh carries its weights");
+        };
+        assert_eq!(c.len(), grass[1].count_vertices());
+        assert!(c.iter().all(|c| c[..3] == [1.0, 1.0, 1.0]) && c.iter().filter(|c| c[3] == 0.0).count() == 2);
+        // a paint with no skirt: one mesh, no colours
+        let mut plain = ArtMesh::default();
+        plain.cuboid(Paint::Steel, Vec3::ZERO, Vec3::ONE);
+        let meshes = plain.into_meshes();
+        assert!(meshes.len() == 1 && meshes[0].1.attribute(Mesh::ATTRIBUTE_COLOR).is_none());
+    }
+
+    /// A whole ground's skirts: grass (over) beside sand (under) on a grid. The sand's triangles along the border
+    /// get a strip 0.8 m deep, the one that only touches the grass's corner gets a fan, the grass's own get nothing,
+    /// and every skirt corner is weighted by its distance from the border.
+    #[test]
+    fn a_grounds_skirts_follow_its_borders() {
+        // 3 x 2 cells of 4 m: grass where x < 4 (and the cell at x 4..8, y 4..8), sand elsewhere
+        let cell = |i: i32, j: i32| if i == 0 || (i == 1 && j == 1) { Paint::Grass } else { Paint::Sand };
+        let mut tris = Vec::new();
+        for i in 0..3 {
+            for j in 0..2 {
+                let p = |a: i32, b: i32| Vec3::new((i + a) as f32 * 4.0, (j + b) as f32 * 4.0, 0.0);
+                tris.push((cell(i, j), [p(0, 0), p(1, 0), p(1, 1)]));
+                tris.push((cell(i, j), [p(0, 0), p(1, 1), p(0, 1)]));
+            }
+        }
+        let rank = |p: Paint| if p == Paint::Grass { 1 } else { 0 };
+        let mut m = ArtMesh::default();
+        m.blend_ground(&tris, rank, 0.8);
+        assert!(!m.parts.contains_key(&Paint::Sand), "the lower paint has no skirt");
+        let part = &m.parts[&Paint::Grass];
+        // the true border: x = 4 for y in 0..4, y = 4 for x in 4..8, x = 8 for y in 4..8
+        let border = |p: Vec3| {
+            let seg = |a: Vec2, b: Vec2| {
+                let t = ((p.truncate() - a).dot(b - a) / (b - a).length_squared()).clamp(0.0, 1.0);
+                (a + (b - a) * t).distance(p.truncate())
+            };
+            seg(Vec2::new(4.0, 0.0), Vec2::new(4.0, 4.0))
+                .min(seg(Vec2::new(4.0, 4.0), Vec2::new(8.0, 4.0)))
+                .min(seg(Vec2::new(8.0, 4.0), Vec2::new(8.0, 8.0)))
+        };
+        let (mut area, mut on_border) = (0.0, 0);
+        for t in part.indices.chunks(3) {
+            let c = [t[0], t[1], t[2]].map(|i| to_design(Vec3::from_array(part.positions[i as usize])));
+            area += (c[1] - c[0]).cross(c[2] - c[0]).length() / 2.0;
+            for (k, p) in c.iter().enumerate() {
+                let w = part.weight(t[k] as usize);
+                let d = border(*p);
+                assert!(d < 0.8 + 1e-3, "a skirt corner {d} m from the border at {p}");
+                // never more than the distance from the border allows (where two border edges meet in a corner,
+                // each strip's weight counts from its own edge, and the other strip covers the rest)
+                assert!(w <= 1.0 - d / 0.8 + 0.02, "weight {w} at {d} m ({p})");
+                on_border += (w == 1.0 && d < 1e-3) as u32;
+                assert!(cell((p.x / 4.0 - 1e-3).floor() as i32, (p.y / 4.0 - 1e-3).floor() as i32) == Paint::Sand
+                    || d < 1e-3, "the skirt lies on the sand, not on the grass ({p})");
+                assert!((p.z - skirt_lift(Paint::Grass)).abs() < 1e-6);
+            }
+        }
+        // 12 m of border, 0.8 m deep, with the corners' overlaps and cut-offs
+        assert!((7.0..=11.5).contains(&area), "{area} m2 of skirt");
+        assert!(on_border >= 6, "every border edge's two corners are in the skirt, at full weight ({on_border})");
+        // a triangle with the higher paint on all three sides turns into it; two paints of one rank keep their edge
+        let mut m = ArtMesh::default();
+        m.blend_tri(Paint::Grass, [Vec3::ZERO, Vec3::X, Vec3::Y], [true; 3], [true; 3], 0.8);
+        assert_eq!(m.parts[&Paint::Grass].weights, vec![1.0; 3]);
+        let mut m = ArtMesh::default();
+        m.blend_ground(&tris, |_| 0, 0.8);
+        assert_eq!(m.triangles(), 0);
     }
 
     #[test]

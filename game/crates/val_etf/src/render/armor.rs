@@ -158,7 +158,7 @@ impl ArmorCache {
         };
         let make = |base_color: Color, emissive: LinearRgba| ExtendedMaterial {
             base: StandardMaterial { base_color, emissive, perceptual_roughness: 0.55, reflectance: 0.3, ..default() },
-            extension: Cel { cel },
+            extension: Cel { cel, ..default() },
         };
         match paint {
             Paint::Shell => {

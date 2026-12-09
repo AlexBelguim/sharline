@@ -1,10 +1,11 @@
-// The cel material (val_etf/src/harbour/mod.rs, numbers in assets/data/harbour_art.ron): a StandardMaterial lit as usual,
+// The cel material (vetf_art/src/harbour/mod.rs, numbers in assets/data/harbour_art.ron): a StandardMaterial lit as usual,
 // whose light is then snapped to bands of equal steps of light. A surface's light is the ratio of its lit colour to
 // its albedo (it holds the sun, the shadows, the sky light and the lamps); banding that ratio in log space keeps the
 // steps even at any exposure, and keeps the light's own colour (a warm sun, a cool shadow). On top, the painted touches
 // that keep flat colours from reading flat: the light is tinted warm in the sun and cool in the shade, faces turned up
 // are a little lighter than faces turned down, and walls darken toward the ground they stand on. Only the main pass
-// is replaced; the prepass (the depth the ink outlines read) is StandardMaterial's.
+// is replaced; the prepass (the depth the ink outlines read) is StandardMaterial's, but for the blend skirts'
+// (cel_blend_prepass.wgsl: the same prepass with the skirts' cut).
 //
 // Shadows, cleanly: a surface is lit with no shadows at all, then the sun's shadow is taken off again as one clean
 // step. Bevy's shadow-map filter gives a soft 0..1 edge a few shadow texels wide, and where a shadow is thinner than
@@ -48,6 +49,51 @@ struct Cel {
 }
 
 @group(#{MATERIAL_BIND_GROUP}) @binding(100) var<uniform> cel: Cel;
+
+// What the material is told about its surface besides the colour (vetf_art/src/harbour/surface.rs, numbers in
+// assets/data/surface_look.ron).
+struct Surface {
+    // the blend edge's noise: x: lobe size (m), y: break size (m), z: the breaks' share, w: gain; x = 0: no cut
+    blend: vec4<f32>,
+}
+
+@group(#{MATERIAL_BIND_GROUP}) @binding(101) var<uniform> surface: Surface;
+
+// BLEND-EDGE-BEGIN (the same text in cel_blend_prepass.wgsl; surface.rs mirrors it and its tests check both)
+// A 0..1 value on an integer lattice point: an integer hash, so it is the same on every GPU and in the Rust mirror.
+fn lattice(i: vec3<i32>) -> f32 {
+    let u = bitcast<vec3<u32>>(i);
+    var h = (u.x * 0x8da6b343u) ^ (u.y * 0xd8163841u) ^ (u.z * 0xcb1ab31fu);
+    h = h ^ (h >> 16u);
+    h = h * 0x7feb352du;
+    h = h ^ (h >> 15u);
+    h = h * 0x846ca68bu;
+    h = h ^ (h >> 16u);
+    return f32(h & 0xffffffu) / 16777216.0;
+}
+
+// Value noise over the lattice, 0..1, smooth: one lobe per unit.
+fn value_noise(p: vec3<f32>) -> f32 {
+    let fl = floor(p);
+    let f = p - fl;
+    let u = f * f * (vec3<f32>(3.0) - 2.0 * f);
+    let i = vec3<i32>(fl);
+    let x00 = mix(lattice(i), lattice(i + vec3<i32>(1, 0, 0)), u.x);
+    let x10 = mix(lattice(i + vec3<i32>(0, 1, 0)), lattice(i + vec3<i32>(1, 1, 0)), u.x);
+    let x01 = mix(lattice(i + vec3<i32>(0, 0, 1)), lattice(i + vec3<i32>(1, 0, 1)), u.x);
+    let x11 = mix(lattice(i + vec3<i32>(0, 1, 1)), lattice(i + vec3<i32>(1, 1, 1)), u.x);
+    return mix(mix(x00, x10, u.y), mix(x01, x11, u.y), u.z);
+}
+
+// The weight under which a blend skirt's pixel is dropped (ArtMesh::poly_w): big lobes with smaller breaks, a
+// function of the place in the world alone, kept off 0 and 1 so the border always stays and the outer edge goes.
+fn blend_edge(world: vec3<f32>, blend: vec4<f32>) -> f32 {
+    let a = value_noise(world / blend.x);
+    let b = value_noise(world / blend.y + vec3<f32>(19.7, 7.3, 31.1));
+    let n = mix(a, b, blend.z);
+    return clamp((n - 0.5) * blend.w + 0.5, 0.03, 0.97);
+}
+// BLEND-EDGE-END
 
 fn luminance(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
@@ -103,6 +149,12 @@ fn sun_shadow_loss(p: PbrInput) -> vec3<f32> {
 
 @fragment
 fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> FragmentOutput {
+#ifdef VERTEX_COLORS
+    // a blend skirt (a mesh with weights in its vertex colours' alpha): cut along the broken edge, as the prepass does
+    if (surface.blend.x > 0.0 && in.color.a < blend_edge(in.world_position.xyz, surface.blend)) {
+        discard;
+    }
+#endif
     var pbr_input = pbr_input_from_standard_material(in, is_front);
     pbr_input.material.base_color = alpha_discard(pbr_input.material, pbr_input.material.base_color);
 

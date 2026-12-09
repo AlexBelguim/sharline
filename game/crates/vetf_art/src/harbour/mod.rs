@@ -19,6 +19,7 @@ pub mod kit;
 pub mod mesh;
 pub mod props;
 pub mod sky;
+pub mod surface;
 pub mod surroundings;
 pub mod traffic;
 pub mod water;
@@ -26,11 +27,15 @@ pub mod yard_trucks;
 
 use crate::AppState;
 use crate::config::CurrentLevel;
+use bevy::asset::uuid_handle;
 use bevy::light::NotShadowCaster;
-use bevy::pbr::{ExtendedMaterial, MaterialExtension, MaterialPlugin};
+use bevy::mesh::MeshVertexBufferLayoutRef;
+use bevy::pbr::{ExtendedMaterial, MaterialExtension, MaterialExtensionKey, MaterialExtensionPipeline, MaterialPlugin};
 use bevy::prelude::*;
-use bevy::render::render_resource::{AsBindGroup, ShaderType};
-use bevy::shader::ShaderRef;
+use bevy::render::render_resource::{
+    AsBindGroup, FragmentState, RenderPipelineDescriptor, ShaderType, SpecializedMeshPipelineError,
+};
+use bevy::shader::{Shader, ShaderRef};
 use mesh::ArtMesh;
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -41,6 +46,10 @@ pub struct HarbourPlugin;
 
 impl Plugin for HarbourPlugin {
     fn build(&self, app: &mut App) {
+        // the blend skirts' prepass (built in: `Cel::specialize` names it by this handle)
+        if let Some(mut shaders) = app.world_mut().get_resource_mut::<Assets<Shader>>() {
+            let _ = shaders.insert(BLEND_PREPASS.id(), Shader::from_wgsl(BLEND_PREPASS_WGSL, BLEND_PREPASS_PATH));
+        }
         app.add_plugins((
             MaterialPlugin::<CelMaterial>::default(),
             MaterialPlugin::<water::WaterMaterial>::default(),
@@ -712,11 +721,51 @@ pub struct CelUniform {
 pub struct Cel {
     #[uniform(100)]
     pub cel: CelUniform,
+    /// What the shader is told about the surface besides its colour ([`surface`]): [`material`] fills it from the
+    /// paint. The default is a plain flat colour (bodies, armour, machines: `Cel { cel, ..default() }`).
+    #[uniform(101)]
+    pub surface: surface::SurfaceUniform,
 }
+
+/// The prepass of the blend skirts (`assets/shaders/cel_blend_prepass.wgsl`, compiled in).
+const BLEND_PREPASS: Handle<Shader> = uuid_handle!("6f0d7c1e-5a0b-4c39-9d0e-7a51c2b8e4f3");
+const BLEND_PREPASS_PATH: &str = "shaders/cel_blend_prepass.wgsl";
+const BLEND_PREPASS_WGSL: &str = include_str!("../../../../assets/shaders/cel_blend_prepass.wgsl");
 
 impl MaterialExtension for Cel {
     fn fragment_shader() -> ShaderRef {
         SHADER.into()
+    }
+
+    /// A mesh with vertex colours is a blend skirt ([`mesh::ArtMesh::poly_w`]): its prepass and shadow pipelines
+    /// take the prepass that cuts it as the main pass does (cel.wgsl cuts by itself). Every other mesh's pipelines
+    /// are Bevy's, untouched.
+    fn specialize(
+        _pipeline: &MaterialExtensionPipeline,
+        descriptor: &mut RenderPipelineDescriptor,
+        layout: &MeshVertexBufferLayoutRef,
+        _key: MaterialExtensionKey<Self>,
+    ) -> Result<(), SpecializedMeshPipelineError> {
+        skirt_prepass(descriptor, layout.0.contains(Mesh::ATTRIBUTE_COLOR));
+        Ok(())
+    }
+}
+
+/// See [`Cel::specialize`]: a prepass pipeline (the depth and normal prepass, a shadow pass) of a mesh with vertex
+/// colours gets the skirts' fragment shader; one that had no fragment stage (depth only) gets one with no targets.
+pub fn skirt_prepass(descriptor: &mut RenderPipelineDescriptor, vertex_colours: bool) {
+    if !vertex_colours || !descriptor.vertex.shader_defs.contains(&"PREPASS_PIPELINE".into()) {
+        return;
+    }
+    match descriptor.fragment.as_mut() {
+        Some(fragment) => fragment.shader = BLEND_PREPASS,
+        None => {
+            descriptor.fragment = Some(FragmentState {
+                shader: BLEND_PREPASS,
+                shader_defs: descriptor.vertex.shader_defs.clone(),
+                ..default()
+            });
+        }
     }
 }
 
@@ -753,7 +802,7 @@ pub fn material(paint: Paint, cel: CelUniform) -> CelMaterial {
             depth_bias: paint.layer() as f32 * DEPTH_BIAS_STEP,
             ..default()
         },
-        extension: Cel { cel },
+        extension: Cel { cel, surface: surface::uniform(paint) },
     }
 }
 
@@ -923,15 +972,15 @@ mod tests {
     /// not match Bevy's fails here, not as a magenta map in play.
     #[test]
     fn the_cel_shader_compiles() {
-        use naga_oil::compose::{
-            ComposableModuleDescriptor, Composer, NagaModuleDescriptor, ShaderDefValue, ShaderLanguage, ShaderType,
-        };
         const STUBS: &[&str] = &[
             "#define_import_path bevy_pbr::forward_io
             struct VertexOutput {
                 @builtin(position) position: vec4<f32>,
                 @location(0) world_position: vec4<f32>,
                 @location(1) world_normal: vec3<f32>,
+            #ifdef VERTEX_COLORS
+                @location(5) color: vec4<f32>,
+            #endif
             }
             struct FragmentOutput { @location(0) color: vec4<f32>, }",
             "#define_import_path bevy_pbr::pbr_types
@@ -1033,32 +1082,160 @@ mod tests {
         ];
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets").join(SHADER);
         let source = std::fs::read_to_string(&path).expect("cel.wgsl exists");
-        let defs: std::collections::HashMap<String, ShaderDefValue> =
+        // as every mesh draws it, and as a blend skirt does (vertex colours: the cut)
+        for extra in [&[][..], &["VERTEX_COLORS"][..]] {
+            let module = compose(STUBS, &source, "shaders/cel.wgsl", extra);
+            assert!(module.entry_points.iter().any(|e| e.name == "fragment"));
+        }
+    }
+
+    /// Composes and validates a shader over stubs of Bevy's modules (naga, as Bevy builds it), with `defs` set.
+    fn compose(stubs: &[&str], source: &str, path: &str, defs: &[&str]) -> naga::Module {
+        use naga_oil::compose::{
+            ComposableModuleDescriptor, Composer, NagaModuleDescriptor, ShaderDefValue, ShaderLanguage, ShaderType,
+        };
+        let mut all: std::collections::HashMap<String, ShaderDefValue> =
             [("MATERIAL_BIND_GROUP".to_string(), ShaderDefValue::UInt(3))].into_iter().collect();
+        all.extend(defs.iter().map(|d| (d.to_string(), ShaderDefValue::Bool(true))));
         let mut composer = Composer::default();
-        for (i, stub) in STUBS.iter().enumerate() {
+        for (i, stub) in stubs.iter().enumerate() {
             composer
                 .add_composable_module(ComposableModuleDescriptor {
                     source: stub,
                     file_path: &format!("stub_{i}.wgsl"),
                     language: ShaderLanguage::Wgsl,
-                    shader_defs: defs.clone(),
+                    shader_defs: all.clone(),
                     ..Default::default()
                 })
                 .unwrap_or_else(|e| panic!("stub {i}: {e:?}"));
         }
         let module = composer
             .make_naga_module(NagaModuleDescriptor {
-                source: &source,
-                file_path: "shaders/cel.wgsl",
+                source,
+                file_path: path,
                 shader_type: ShaderType::Wgsl,
-                shader_defs: defs,
+                shader_defs: all,
                 ..Default::default()
             })
-            .unwrap_or_else(|e| panic!("{}", e.emit_to_string(&composer)));
+            .unwrap_or_else(|e| panic!("{path} with {defs:?}: {}", e.emit_to_string(&composer)));
         let mut v = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all());
-        v.validate(&module).unwrap_or_else(|e| panic!("{e:?}"));
-        assert!(module.entry_points.iter().any(|e| e.name == "fragment"));
+        v.validate(&module).unwrap_or_else(|e| panic!("{path} with {defs:?}: {e:?}"));
+        module
+    }
+
+    /// The blend skirts' prepass (cel_blend_prepass.wgsl) compiles in each shape it is used in: depth only (a shadow
+    /// pass), with the normal prepass, and with motion vectors as well. Its cut is cel.wgsl's, word for word, and
+    /// both hold the constants of the Rust mirror (`surface::lattice`).
+    #[test]
+    fn the_blend_prepass_compiles_and_cuts_as_the_main_pass_does() {
+        const STUBS: &[&str] = &[
+            "#define_import_path bevy_pbr::prepass_io
+            struct VertexOutput {
+                @builtin(position) position: vec4<f32>,
+            #ifdef NORMAL_PREPASS_OR_DEFERRED_PREPASS
+                @location(2) world_normal: vec3<f32>,
+            #endif
+                @location(4) world_position: vec4<f32>,
+            #ifdef MOTION_VECTOR_PREPASS
+                @location(5) previous_world_position: vec4<f32>,
+            #endif
+            #ifdef VERTEX_COLORS
+                @location(8) color: vec4<f32>,
+            #endif
+            }
+            #ifdef PREPASS_FRAGMENT
+            struct FragmentOutput {
+            #ifdef NORMAL_PREPASS
+                @location(0) normal: vec4<f32>,
+            #endif
+            #ifdef MOTION_VECTOR_PREPASS
+                @location(1) motion_vector: vec2<f32>,
+            #endif
+            }
+            #endif",
+            "#define_import_path bevy_pbr::pbr_types
+            struct StandardMaterial { base_color: vec4<f32>, uv_transform: mat3x3<f32>, flags: u32, alpha_cutoff: f32, }
+            const STANDARD_MATERIAL_FLAGS_DOUBLE_SIDED_BIT: u32 = 16u;
+            const STANDARD_MATERIAL_FLAGS_UNLIT_BIT: u32 = 32u;",
+            "#define_import_path bevy_pbr::pbr_bindings
+            #import bevy_pbr::pbr_types::StandardMaterial
+            @group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> material: StandardMaterial;",
+            "#define_import_path bevy_pbr::pbr_functions
+            struct SampleBias { mip_bias: f32, }
+            fn prepare_world_normal(world_normal: vec3<f32>, double_sided: bool, is_front: bool) -> vec3<f32> {
+                return select(world_normal, -world_normal, double_sided && !is_front);
+            }
+            fn visibility_range_dither(frag_coord: vec4<f32>, dither: i32) {}",
+            "#define_import_path bevy_pbr::pbr_prepass_functions
+            #import bevy_pbr::prepass_io::VertexOutput
+            fn prepass_alpha_discard(in: VertexOutput) {}
+            fn calculate_motion_vector(world_position: vec4<f32>, previous_world_position: vec4<f32>) -> vec2<f32> {
+                return (world_position - previous_world_position).xy;
+            }",
+            "#define_import_path bevy_pbr::mesh_bindings
+            struct Mesh { material_and_lightmap_bind_group_slot: u32, }
+            @group(2) @binding(0) var<storage> mesh: array<Mesh>;",
+            "#define_import_path bevy_pbr::mesh_view_bindings
+            struct View { mip_bias: f32, }
+            @group(0) @binding(0) var<uniform> view: View;",
+        ];
+        let normals = ["VERTEX_COLORS", "PREPASS_FRAGMENT", "NORMAL_PREPASS", "NORMAL_PREPASS_OR_DEFERRED_PREPASS"];
+        let moving: Vec<&str> = normals.iter().copied().chain(["MOTION_VECTOR_PREPASS"]).collect();
+        for defs in [&["VERTEX_COLORS"][..], &["PREPASS_PIPELINE"][..], &normals[..], &moving[..]] {
+            let module = compose(STUBS, BLEND_PREPASS_WGSL, BLEND_PREPASS_PATH, defs);
+            assert!(module.entry_points.iter().any(|e| e.name == "fragment"), "{defs:?}");
+        }
+        // the cut is the same text in both shaders
+        let block = |src: &str| {
+            let src = src.replace("\r\n", "\n");
+            let (a, b) = (src.find("// BLEND-EDGE-BEGIN").expect("begin"), src.find("// BLEND-EDGE-END").expect("end"));
+            src[a..b].to_string()
+        };
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets").join(SHADER);
+        let cel = std::fs::read_to_string(&path).expect("cel.wgsl exists");
+        assert_eq!(block(&cel), block(BLEND_PREPASS_WGSL), "cel.wgsl and cel_blend_prepass.wgsl cut differently");
+        for must in ["0x8da6b343u", "0xd8163841u", "0xcb1ab31fu", "0x7feb352du", "0x846ca68bu", "vec3<f32>(19.7, 7.3, 31.1)", "0.03, 0.97"] {
+            assert!(block(&cel).contains(must), "the cut's {must} (surface.rs mirrors it)");
+        }
+        let cut = "surface.blend.x > 0.0 && in.color.a < blend_edge(in.world_position.xyz, surface.blend)";
+        assert!(cel.contains(cut) && BLEND_PREPASS_WGSL.contains(cut));
+        assert!(cel.contains("@binding(101) var<uniform> surface: Surface") && BLEND_PREPASS_WGSL.contains("@binding(101) var<uniform> surface: Surface"));
+    }
+
+    /// Only a mesh with vertex colours gets the skirts' prepass, and only in its prepass and shadow pipelines.
+    #[test]
+    fn only_a_skirts_prepass_is_swapped() {
+        let prepass = |fragment: bool| {
+            let mut d = RenderPipelineDescriptor::default();
+            d.vertex.shader_defs = vec!["PREPASS_PIPELINE".into(), "VERTEX_COLORS".into(), "DEPTH_PREPASS".into()];
+            d.fragment = fragment.then(|| FragmentState { shader_defs: vec!["NORMAL_PREPASS".into()], ..default() });
+            d
+        };
+        // a plain mesh: untouched
+        let mut d = prepass(true);
+        skirt_prepass(&mut d, false);
+        assert_eq!(d, prepass(true));
+        let mut d = prepass(false);
+        skirt_prepass(&mut d, false);
+        assert!(d.fragment.is_none(), "a plain mesh's shadow pass keeps no fragment stage");
+        // the main pass of a skirt: untouched (cel.wgsl cuts)
+        let mut main = RenderPipelineDescriptor::default();
+        main.vertex.shader_defs = vec!["VERTEX_COLORS".into()];
+        main.fragment = Some(FragmentState::default());
+        let before = main.clone();
+        skirt_prepass(&mut main, true);
+        assert_eq!(main, before);
+        // a skirt's prepass: the fragment shader is swapped, its defs and targets kept
+        let mut d = prepass(true);
+        skirt_prepass(&mut d, true);
+        let f = d.fragment.unwrap();
+        assert_eq!((f.shader, f.shader_defs), (BLEND_PREPASS, vec!["NORMAL_PREPASS".into()]));
+        // a skirt's depth-only pass (shadows): it gets a fragment stage with the vertex stage's defs and no targets
+        let mut d = prepass(false);
+        skirt_prepass(&mut d, true);
+        let f = d.fragment.unwrap();
+        assert_eq!(f.shader, BLEND_PREPASS);
+        assert!(f.targets.is_empty() && f.shader_defs.contains(&"VERTEX_COLORS".into()));
     }
 
     #[test]

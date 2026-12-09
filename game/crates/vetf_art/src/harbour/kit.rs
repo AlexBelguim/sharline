@@ -867,11 +867,7 @@ pub fn stair(m: &mut ArtMesh, a: Vec3, b: Vec3, rise: Option<Vec3>) {
 /// Adds every part of `w` to `m`.
 pub fn merge(m: &mut ArtMesh, w: ArtMesh) {
     for (paint, p) in w.parts {
-        let part = m.parts.entry(paint).or_default();
-        let base = part.positions.len() as u32;
-        part.positions.extend(p.positions);
-        part.normals.extend(p.normals);
-        part.indices.extend(p.indices.into_iter().map(|i| i + base));
+        m.parts.entry(paint).or_default().append(&p);
     }
 }
 
