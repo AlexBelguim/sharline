@@ -1,0 +1,22 @@
+// SKYFOOT's dressing: outside the Pod Works: the staff car park on the north apron, the finished pods on cradles, the scrap bay at the east end (STORY_LAYOUT 3.5).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    pieces: [
+        // the staff car park on the north apron, between the hangar and the yard road
+        (id: "pw_car_0", kit: "truck", position: [716, 288, 0], dimensions_m: [5.2, 2, 1.9], yaw_deg: 90, on_ground: true, settings: {"kind": "pickup", "colour": 2}),
+        (id: "pw_car_1", kit: "truck", position: [725, 289, 0], dimensions_m: [5.2, 2, 1.9], yaw_deg: 90, on_ground: true, settings: {"kind": "pickup", "colour": 0}),
+        (id: "pw_car_2", kit: "service_van", position: [743, 288.5, 0], dimensions_m: [5.2, 2.1, 2.55], yaw_deg: 90, on_ground: true),
+        // finished pods on their cradles in a row along the apron, waiting for the rail dock
+        (id: "pw_pod_0", kit: "container", position: [792, 289, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 90, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        (id: "pw_pod_1", kit: "container", position: [800, 289, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 90, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        (id: "pw_pod_2", kit: "container", position: [808, 289, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 90, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        (id: "pw_pod_3", kit: "container", position: [824, 289, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 90, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        // the scrap bay at the east end: where the works' skips belong, offcuts heaped beside them
+        (id: "pw_skip_0", kit: "skip", position: [878, 160, 0], dimensions_m: [4, 2, 1.75], yaw_deg: 90, on_ground: true),
+        (id: "pw_skip_1", kit: "skip", position: [878.5, 170, 0], dimensions_m: [4, 2, 1.75], yaw_deg: 90, on_ground: true),
+        (id: "pw_skip_2", kit: "skip", position: [878, 193, 0], dimensions_m: [4, 2, 1.75], yaw_deg: 84, on_ground: true),
+        (id: "pw_scrap", kit: "scrap_heap", position: [878, 181, 0], dimensions_m: [6, 4, 1.6], yaw_deg: 95, on_ground: true, settings: {"kind": "scrap"}),
+    ],
+)

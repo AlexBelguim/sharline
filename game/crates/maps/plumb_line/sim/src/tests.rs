@@ -246,20 +246,19 @@ fn the_tension_hall_is_walked_end_to_end() {
 }
 
 #[test]
-fn the_tower_stair_goes_to_every_floor_and_the_roof() {
+fn the_tower_stair_goes_to_every_floor() {
     let mut w = Walker::new(level(), 313.4, 489.0, 0.0);
     w.idle(0.2);
     let lanes = [(313.4, 518.5), (310.5, 518.5), (310.5, 491.5), (313.4, 491.5)];
-    for (i, lvl) in TOWER_LEVELS[1..].iter().copied().chain([TOWER_ROOF]).enumerate() {
+    // (the roof is closed: the_dispatch_towers_roof_is_closed)
+    for (i, lvl) in TOWER_LEVELS[1..].iter().copied().enumerate() {
         let (a, b) = if i % 2 == 0 { (lanes[0], lanes[1]) } else { (lanes[2], lanes[3]) };
         assert!(w.go(a.0, a.1, 20.0), "flight {i}: stuck at {:?}", w.at());
         assert!((w.at().2 - lvl).abs() < 0.2, "flight {i} tops out at {:?}, wanted {lvl}", w.at());
-        assert!(w.go(b.0, b.1, 20.0), "landing {i}: stuck at {:?}", w.at());
+        if i + 1 < TOWER_LEVELS.len() - 1 {
+            assert!(w.go(b.0, b.1, 20.0), "landing {i}: stuck at {:?}", w.at());
+        }
     }
-    // onto the roof through its gap
-    assert!(w.go(320.0, 491.6, 10.0), "onto the roof: stuck at {:?}", w.at());
-    w.idle(0.5);
-    assert!((w.at().2 - TOWER_ROOF).abs() < 0.15, "{:?}", w.at());
     // every floor's landing door leads inside
     for &lvl in &TOWER_LEVELS[1..] {
         let north = ((lvl / 6.0).round() as i32) % 2 == 1;
@@ -312,8 +311,8 @@ fn the_visitor_centre_climbs_to_its_roof_and_terrace() {
 #[test]
 fn the_yards_gantry_the_rim_and_the_outlying_stairs_climb() {
     assert_reaches((657.0, 308.0, 0.0), &[(657.0, 345.0)], GANTRY_Z, "the gantry stair");
-    assert_reaches((403.0, 285.0, LOWER_Z), &[(403.0, 336.0)], 0.0, "the Processional's rim ramp");
-    assert_reaches((153.0, 355.0, LOWER_Z), &[(153.0, 406.0)], 0.0, "the west rim ramp");
+    assert_reaches((401.5, 285.0, LOWER_Z), &[(401.5, 336.0)], 0.0, "the Shift Incline's stair");
+    assert_reaches((151.5, 355.0, LOWER_Z), &[(151.5, 406.0)], 0.0, "the Camp Hoist's stair");
     assert_reaches((536.0, 24.0, LOWER_Z), &[(536.0, 165.0), (550.0, 165.0)], 0.0, "the Rim Road");
     assert_reaches((326.0, 163.0, LOWER_Z), &[(326.0, 178.5), (337.0, 173.0)], CLINIC_ROOF, "the clinic stair");
     assert_reaches((827.5, 686.0, 0.0), &[(827.5, 712.0)], LAMP_HOUSE.3, "the Lamp House stair");
@@ -463,7 +462,7 @@ fn every_feature_stands_on_a_floor() {
 // ---------------------------------------------------------------------------------------------- loot spots
 
 /// `game/assets/maps/plumb_line/loot.ron` as LOOT_SPAWNS.md has it, read with the build mode's shared types.
-mod loot {
+pub(crate) mod loot {
     use crate::build_mode::Placements;
 
     pub const TEXT: &str = include_str!("../../../../../assets/maps/plumb_line/loot.ron");
@@ -609,11 +608,15 @@ fn the_timetable_is_a_pure_function_of_the_tick() {
     assert_eq!(a.1, b.1);
     // the same moment at 60 and 120 Hz
     assert_eq!(climber::brushes_at(36_000, 60.0).0, climber::brushes_at(72_000, 120.0).0);
-    // one period later, the same pose (no switches)
+    // one period later, the same pose (no switches); the Shift Incline's car keeps its own 54 s cycle (the last three)
     let p = (d().timetable.period_s * 60.0) as u32;
-    assert_eq!(climber::brushes_at(30_000, 60.0).0, climber::brushes_at(30_000 + p, 60.0).0);
-    // always the same pieces in the same order
-    let n = climber::car_piece_count() + 4 + SLEDGES.len();
+    let (x, y) = (climber::brushes_at(30_000, 60.0).0, climber::brushes_at(30_000 + p, 60.0).0);
+    assert_eq!(x[..x.len() - 3], y[..y.len() - 3]);
+    let k = (d().incline.up_s + d().incline.top_s + d().incline.down_s + d().incline.bottom_s) as u32 * 60;
+    let (x, y) = (climber::brushes_at(30_000, 60.0).0, climber::brushes_at(30_000 + k, 60.0).0);
+    assert_eq!(x[x.len() - 3..], y[y.len() - 3..]);
+    // always the same pieces in the same order (the climber's, the incline car's deck and two rails)
+    let n = climber::car_piece_count() + 4 + SLEDGES.len() + 3;
     for tick in (0..80_000).step_by(997) {
         let (b, m) = climber::brushes_at(tick, 60.0);
         assert_eq!((b.len(), m.len()), (n, n));
@@ -1077,60 +1080,8 @@ fn every_extract_is_reached_from_every_spawn() {
     );
 }
 
-/// The fill's cover rule: on every main route out of doors, no stretch longer than about 25 m has nothing to hide
-/// behind (something solid at least 1 m tall within 12.5 m of every point), except the open stretches it names.
-/// The story layout replaces it (STORY_LAYOUT.md 4.1, 12, question 11): the route cover it made is gone, and the
-/// spacing rule over the paths tagged `route` takes its place in the dressing's checks.
-#[test]
-#[ignore = "replaced by the story layout's spacing rule (STORY_LAYOUT.md 4.1); kept until that check lands"]
-fn the_main_routes_have_cover_every_25_m() {
-    let l = level();
-    let nav = &d().fill.nav;
-    let node = |id: &str| nav.nodes.iter().find(|n| n.id == id).expect("a nav node");
-    let open = |x: f32, y: f32| nav.open.iter().any(|r| x >= r.0 && x <= r.2 && y >= r.1 && y <= r.3);
-    let solids: Vec<_> = l
-        .world
-        .brushes
-        .iter()
-        .filter(|b| matches!(b.kind, BrushKind::Solid | BrushKind::SolidNonWalkable))
-        .map(|b| (b.min.x, -b.max.z, b.max.x, -b.min.z, b.min.y, b.max.y))
-        .collect();
-    let mut bare = vec![];
-    for e in nav.edges.iter().filter(|e| e.cover) {
-        let (a, b) = (node(&e.from), node(&e.to));
-        if (a.at.2 - b.at.2).abs() > 0.01 {
-            continue;
-        }
-        let z = a.at.2;
-        let mut pts = vec![(a.at.0, a.at.1)];
-        pts.extend(e.via.iter().copied());
-        pts.push((b.at.0, b.at.1));
-        for leg in pts.windows(2) {
-            let (p, q) = (Vec2::new(leg[0].0, leg[0].1), Vec2::new(leg[1].0, leg[1].1));
-            let len = (q - p).length();
-            let mut s = 0.0;
-            while s <= len {
-                let c = p + (q - p) * (s / len.max(1e-3));
-                s += 5.0;
-                if open(c.x, c.y) || floor_at(l, c.x, c.y, z).is_none_or(|f| (f - z).abs() > 0.12) {
-                    continue;
-                }
-                let covered = solids.iter().any(|&(x0, y0, x1, y1, z0, z1)| {
-                    if z1 < z + 1.0 || z0 > z + 0.6 {
-                        return false;
-                    }
-                    let dx = (x0 - c.x).max(0.0).max(c.x - x1);
-                    let dy = (y0 - c.y).max(0.0).max(c.y - y1);
-                    dx * dx + dy * dy <= 12.5 * 12.5
-                });
-                if !covered {
-                    bare.push(format!("{} -> {} at ({:.0}, {:.0})", e.from, e.to, c.x, c.y));
-                }
-            }
-        }
-    }
-    assert!(bare.is_empty(), "{} bare points:\n{}", bare.len(), bare.join("\n"));
-}
+// (The fill's cover rule, "something solid within 12.5 m of every point of a main route", is replaced by the story
+// layout's spacing rule, STORY_LAYOUT.md 4.1: `story_tests::every_route_passes_something_every_90_m`.)
 
 /// Every loot spot can be reached: a player stands within 2.5 m of it, on a floor no more than 2 m below it.
 #[test]
@@ -1204,4 +1155,110 @@ fn the_dispatchers_late_spawn_is_hidden() {
     }
     assert!(looked > 20, "only {looked} route points near it");
     assert!(seen.is_empty(), "the late spawn is seen from {seen:?}");
+}
+
+// ---------------------------------------------------------------------------------------------- the story's set pieces
+
+/// STORY_LAYOUT 8: a rider who steps aboard the Shift Incline's car at its foot during the wait there is carried up
+/// with the car and steps off onto the plateau at the head, at 60 and at 120 Hz.
+#[test]
+fn the_shift_incline_carries_a_rider_up_the_rim() {
+    let i = d().incline;
+    for hz in [60.0, 120.0] {
+        let level = fresh();
+        // the foot's wait: 39..54 s of each cycle; board at 41 s
+        let t0 = (41.0 * hz) as u32;
+        let mut w = Walker::new(&level, 404.5, 286.0, LOWER_Z).posed(t0, hz);
+        w.idle(0.3);
+        assert!(w.go(404.5, 292.5, 4.0), "aboard at the foot: {:?}", w.at());
+        // ride: the car leaves at 54 s and is at the head at 66 s
+        w.idle(66.5 - 41.0 - (w.tick - t0) as f32 / hz);
+        let at = w.at();
+        assert!(
+            (at.2 - i.head_z).abs() < 0.2 && at.1 > i.head_y - i.car_len_m,
+            "carried to the head: {at:?} ({hz} Hz)"
+        );
+        assert!(w.go(404.5, 336.0, 4.0), "off onto the plateau: {:?}", w.at());
+        assert!(w.at().2.abs() < 0.15, "on the plateau: {:?}", w.at());
+    }
+}
+
+/// The car's collision is a pure function of the tick: the same at a tick whatever came before.
+#[test]
+fn the_shift_incline_car_is_a_function_of_the_tick() {
+    let (a, _) = super::scripted_at(&crate::raid_clock::RaidTime { tick: 3000, hz: 60.0, seed: 0 }).unwrap();
+    let (b, _) = super::scripted_at(&crate::raid_clock::RaidTime { tick: 3000, hz: 60.0, seed: 0 }).unwrap();
+    assert_eq!(a.len(), b.len());
+    for (x, y) in a.iter().zip(&b) {
+        assert_eq!((x.min, x.max), (y.min, y.max));
+    }
+}
+
+/// The fallen ribbon's chute is walkable: from the plateau by the memorial, down over the Rim onto the lower
+/// terrace.
+#[test]
+fn the_fallen_ribbon_chute_goes_down_the_rim() {
+    let ((ax, ay, _), (bx, by, _)) = RIBBON_CHUTE;
+    // (in along the chute's line from the plateau, onto it 1.5 m down)
+    let (dx, dy) = ((bx - ax) / (bx - ax).hypot(by - ay), (by - ay) / (bx - ax).hypot(by - ay));
+    let on = (ax + dx * 1.5, ay + dy * 1.5);
+    let end = walk_route((ax - dx * 4.0, ay - dy * 4.0, 0.0), &[on, (bx, by), (bx, by - 5.0)], 20.0);
+    assert!((end.2 - LOWER_Z).abs() < 0.15, "down on the lower terrace: {end:?}");
+    let end = walk_route((bx, by - 5.0, LOWER_Z), &[(bx, by), on, (ax - dx * 4.0, ay - dy * 4.0)], 20.0);
+    assert!(end.2.abs() < 0.15, "and back up: {end:?}");
+}
+
+/// STORY_LAYOUT 3.3: the tower's roof is closed. The fire stair climbs to the ops deck (+30) and stops at the chained
+/// gate; nobody stands on the roof.
+#[test]
+fn the_dispatch_towers_roof_is_closed() {
+    let level = level();
+    let (x0, x1) = STAIR_LANES[1];
+    let mid = (x0 + x1) / 2.0;
+    let mut w = Walker::new(level, mid, 519.0, TOWER_LEVELS[5]);
+    w.idle(0.3);
+    let reached = w.go(mid, 494.0, 8.0);
+    assert!(!reached && w.at().2 < TOWER_LEVELS[5] + 0.5, "the gate stops the last flight: {:?}", w.at());
+    // no frame fits on the roof: the clip over the tower fills the room above it
+    for (x, y) in [(330.0, 512.0), (318.0, 492.0), (343.0, 518.0)] {
+        assert!(
+            !level.world.box_free(design(x, y, TOWER_ROOF + HALF.y + 0.05), HALF),
+            "room on the roof at ({x}, {y})"
+        );
+    }
+}
+
+/// STORY_LAYOUT 7, N1: the ops deck sees east and south through its glass; its west and north shutters are down.
+#[test]
+fn the_ops_decks_shutters_are_down_west_and_north() {
+    let level = level();
+    // from the deck's north-east quarter, clear of the core (326-334, 501-509), through the glass's middles
+    let eye = design(338.0, 512.0, TOWER_LEVELS[5] + 1.6);
+    let sees = |x: f32, y: f32| {
+        let to = design(x, y, TOWER_LEVELS[5] + 1.6);
+        let d = to - eye;
+        let len = d.length();
+        // past its own wall (the deck is 15 m to a face) and 20 m beyond
+        level.world.raycast(eye + d / len * 7.0, d / len, 30.0).is_none()
+    };
+    assert!(sees(368.0, 512.0), "east, over the skybridge");
+    assert!(sees(338.0, 470.0), "south");
+    assert!(!sees(300.0, 512.0), "west: shuttered");
+    assert!(!sees(338.0, 545.0), "north: shuttered");
+}
+
+/// STORY_LAYOUT 3.7: the crushed lots are open ground (rubble is the dressing's), and the terraces' joins close
+/// their side streets at the rows they join.
+#[test]
+fn spindles_crushed_lots_are_gone_and_its_terraces_are_joined() {
+    let crushed = crushed_lots();
+    assert_eq!(crushed.len(), 4, "the lots the fall line crosses that are not enterable");
+    for r in &crushed {
+        assert!(!in_spindle_block((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0), "{r:?} still stands");
+        assert!(ribbon_fall_dist((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0) < CRUSH_M);
+    }
+    // a join: (180, 110) to (208, 110) closes the side street x 198..208 at that row
+    assert!(in_spindle_block(203.0, 117.0));
+    // the market square stays open
+    assert!(!in_spindle_block(259.0, 187.0));
 }

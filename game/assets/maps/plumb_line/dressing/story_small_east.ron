@@ -1,0 +1,40 @@
+// SKYFOOT's dressing: the small places of the east: the Last Queue, Shore Gate, the Drift's pickup, the runaway wagon, the Stand (STORY_LAYOUT 4: 10, 11, 12, 13, 14).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    pieces: [
+        // 10, the Last Queue: buses, vans and cars nose to tail in the Lamp Road's east lane on the night of the Hush, doors open, in clumps with gaps; the west lane stays clear (its route path)
+        (id: "p10_queue_0", kit: "truck", position: [898.74, 342.04, 0], dimensions_m: [12, 2.55, 3.4], yaw_deg: 88.25, on_ground: true, settings: {"kind": "bus", "colour": 2, "roof_bags": true}),
+        (id: "p10_queue_1", kit: "truck", position: [898.43, 356.04, 0], dimensions_m: [5.2, 2, 1.9], yaw_deg: 90.25, on_ground: true, settings: {"kind": "pickup", "colour": 1}),
+        (id: "p10_queue_2", kit: "service_van", position: [898.28, 363.04, 0], dimensions_m: [5.2, 2.1, 2.55], yaw_deg: 92.25, on_ground: true),
+        (id: "p10_queue_3", kit: "truck", position: [897.3, 408.03, 0], dimensions_m: [12.5, 2.55, 3.6], yaw_deg: 94.25, on_ground: true, settings: {"kind": "coach", "colour": 4, "roof_bags": false}),
+        (id: "p10_queue_4", kit: "truck", position: [897, 422.02, 0], dimensions_m: [5.2, 2, 1.9], yaw_deg: 89.25, on_ground: true, settings: {"kind": "pickup", "colour": 4}),
+        (id: "p10_queue_5", kit: "service_van", position: [896, 468.01, 0], dimensions_m: [5.2, 2.1, 2.55], yaw_deg: 91.25, on_ground: true),
+        (id: "p10_queue_6", kit: "service_van", position: [895.85, 475.01, 0], dimensions_m: [5.2, 2.1, 2.55], yaw_deg: 93.25, on_ground: true),
+        (id: "p10_queue_7", kit: "truck", position: [895.7, 482.01, 0], dimensions_m: [5.2, 2, 1.9], yaw_deg: 88.25, on_ground: true, settings: {"kind": "pickup", "colour": 2}),
+        (id: "p10_queue_8", kit: "truck", position: [894.74, 526, 0], dimensions_m: [12, 2.55, 3.4], yaw_deg: 90.25, on_ground: true, settings: {"kind": "bus", "colour": 2, "roof_bags": true}),
+        (id: "p10_queue_9", kit: "truck", position: [894.44, 539.99, 0], dimensions_m: [5.2, 2, 1.9], yaw_deg: 92.25, on_ground: true, settings: {"kind": "pickup", "colour": 4}),
+        (id: "p10_queue_10", kit: "service_van", position: [894.28, 546.99, 0], dimensions_m: [5.2, 2.1, 2.55], yaw_deg: 94.25, on_ground: true),
+        (id: "p10_queue_11", kit: "truck", position: [892.75, 562.08, 0], dimensions_m: [12, 2.55, 3.4], yaw_deg: 133, on_ground: true, settings: {"kind": "bus", "colour": 2, "roof_bags": false}),
+        (id: "p10_queue_12", kit: "truck", position: [882.85, 571.98, 0], dimensions_m: [5.2, 2, 1.9], yaw_deg: 135, on_ground: true, settings: {"kind": "pickup", "colour": 2}),
+        (id: "p10_queue_13", kit: "service_van", position: [877.9, 576.93, 0], dimensions_m: [5.2, 2.1, 2.55], yaw_deg: 137, on_ground: true),
+        // 11, Shore Gate: a security pickup nosed against the chained gate; someone tried the other way out
+        (id: "p11_pickup", kit: "truck", position: [979, 746, 0], dimensions_m: [5.2, 2, 1.9], yaw_deg: 2, on_ground: true, settings: {"kind": "pickup", "colour": 0}),
+        // 12, the Drift: a patrol pickup buried to its roof bar (the dunes are nature.ron's)
+        (id: "p12_pickup", kit: "truck", position: [980, 424, -1.1], dimensions_m: [5.2, 2, 1.9], yaw_deg: 95, tilt_deg: [4, -6], on_ground: true, settings: {"kind": "pickup", "colour": 0}),
+        // 13, the runaway wagon: a ballast wagon pushed through the buffers and off the rails' end; its pod burst (stand-ins: a flatrack for the wagon, a masonry heap for the ballast)
+        (id: "p13_wagon", kit: "flatrack", position: [831, 502, 0], dimensions_m: [12, 2.8, 1.45], yaw_deg: 14, tilt_deg: [0, 7], on_ground: true),
+        (id: "p13_ballast", kit: "scrap_heap", position: [841, 509, 0], dimensions_m: [6, 4, 1], yaw_deg: 30, on_ground: true, settings: {"kind": "masonry"}),
+        (id: "p13_pod", kit: "container", position: [846, 499, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 70, tilt_deg: [12, 0], on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        // 14, the Stand: a cargo walker dead on its knees (stand-in: the hound wreck at its largest); facing it, five pods two frames dragged into a ring to fight from, their wrecks still behind it
+        (id: "p14_walker", kit: "machine_wreck", position: [925, 284, 0], dimensions_m: [3, 3, 1.8], yaw_deg: 270, on_ground: true, settings: {"kind": "hound", "furrow_m": 4, "scorch_ring": true}),
+        (id: "p14_pod_0", kit: "container", position: [931.58, 265.39, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 110, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        (id: "p14_pod_1", kit: "container", position: [926.81, 269.76, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 165, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        (id: "p14_pod_2", kit: "container", position: [919.64, 267.5, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 40, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        (id: "p14_pod_3", kit: "container", position: [918.42, 260.61, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 105, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        (id: "p14_pod_4", kit: "container", position: [930.36, 258.5, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 60, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        (id: "p14_frame_0", kit: "frame_wreck", position: [924, 262, 0], dimensions_m: [1.9, 0.9, 0.5], yaw_deg: 80, on_ground: true, settings: {"pose": "sitting"}),
+        (id: "p14_frame_1", kit: "frame_wreck", position: [927.5, 259.5, 0], dimensions_m: [1.9, 0.9, 0.5], yaw_deg: 200, on_ground: true, settings: {"pose": "lying"}),
+    ],
+)

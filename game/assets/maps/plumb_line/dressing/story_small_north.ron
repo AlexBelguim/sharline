@@ -1,0 +1,35 @@
+// SKYFOOT's dressing: the small places of the north: the batch plant, the pipe gang's trench, the fishing spot, the intake pump house, and the spoil bank's dozer (STORY_LAYOUT 4: 4, 7, 8, 9; 8).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    pieces: [
+        // 4, the batch plant that poured the anchor: two cement silos, the aggregate bays, a mixer truck with its drum set solid (the inclined conveyor is left out: no piece)
+        (id: "p04_silo_0", kit: "tank", position: [345, 636, 0], dimensions_m: [3.4, 3.4, 9], yaw_deg: 0, on_ground: true, settings: {"paint": "galv"}),
+        (id: "p04_silo_1", kit: "tank", position: [351, 636, 0], dimensions_m: [3.4, 3.4, 9], yaw_deg: 0, on_ground: true, settings: {"paint": "galv"}),
+        (id: "p04_bay_wall_0", kit: "jersey_barrier", position: [338, 616, 0], dimensions_m: [6, 0.62, 1.2], yaw_deg: 90, on_ground: true),
+        (id: "p04_aggregate_0", kit: "scrap_heap", position: [342, 615.5, 0], dimensions_m: [5, 4, 1.3], yaw_deg: 0, on_ground: true, settings: {"kind": "masonry"}),
+        (id: "p04_bay_wall_1", kit: "jersey_barrier", position: [346, 616, 0], dimensions_m: [6, 0.62, 1.2], yaw_deg: 90, on_ground: true),
+        (id: "p04_aggregate_1", kit: "scrap_heap", position: [350, 615.5, 0], dimensions_m: [5, 4, 1.3], yaw_deg: 10, on_ground: true, settings: {"kind": "masonry"}),
+        (id: "p04_bay_wall_2", kit: "jersey_barrier", position: [354, 616, 0], dimensions_m: [6, 0.62, 1.2], yaw_deg: 90, on_ground: true),
+        (id: "p04_aggregate_2", kit: "scrap_heap", position: [358, 615.5, 0], dimensions_m: [5, 4, 1.3], yaw_deg: 20, on_ground: true, settings: {"kind": "masonry"}),
+        (id: "p04_bay_wall_3", kit: "jersey_barrier", position: [362, 616, 0], dimensions_m: [6, 0.62, 1.2], yaw_deg: 90, on_ground: true),
+        (id: "p04_mixer", kit: "truck", position: [358, 631, 0], dimensions_m: [9, 2.5, 3.6], yaw_deg: 85, on_ground: true, settings: {"kind": "mixer", "colour": 3}),
+        // the spoil bank's dozer, still on top where the last shift left it
+        (id: "spoil_dozer", kit: "plant_vehicle", position: [388.5, 652, 0], dimensions_m: [6, 3.2, 3.2], yaw_deg: 92, on_ground: true, settings: {"kind": "dozer"}),
+        // 7, the pipe gang's trench: the water main dug up for a repair that stopped mid-shift: the excavator, pipe lengths, a welding set, tape along the cut (the trench itself is not cut yet)
+        (id: "p07_excavator", kit: "plant_vehicle", position: [359, 765, 0], dimensions_m: [8, 3, 3.5], yaw_deg: 15, on_ground: true, settings: {"kind": "excavator", "jib_deg": 20}),
+        (id: "p07_pipes", kit: "pipes", position: [381, 765, 0], dimensions_m: [6.2, 1.8, 0.95], yaw_deg: 2, on_ground: true),
+        (id: "p07_welder", kit: "genset", position: [392, 766.5, 0], dimensions_m: [1.6, 0.65, 0.95], yaw_deg: 0, on_ground: true),
+        (id: "p07_tape", kit: "flag_line", position: [380, 772, 0], dimensions_m: [30, 0.3, 1], yaw_deg: 0, on_ground: true, collides: false, settings: {"kind": "tape", "every_m": 3}),
+        // 8, the fishing spot: a cool box on the reservoir's bank and the skiff pulled up beside it
+        (id: "p08_skiff", kit: "lifeboat", position: [452, 831, 0], dimensions_m: [5, 2, 1.3], yaw_deg: 10, on_ground: true, settings: {"tarp": false, "hang": "none"}),
+        (id: "p08_coolbox", kit: "twistlock_bin", position: [446, 829, 0], dimensions_m: [0.8, 0.5, 0.5], yaw_deg: 30, on_ground: true),
+        // the fishing party's pickup, left on the Shore Road's verge where the track down to the shore starts
+        (id: "p08_pickup", kit: "truck", position: [458.5, 789.8, 0], dimensions_m: [5.2, 2, 1.9], yaw_deg: 350, on_ground: true, settings: {"kind": "pickup", "colour": 2}),
+        // 9, the intake pump house: it pumps the reservoir to the plant; the cooling pipes start at its back wall (stand-in for shed: two site cabins), its pump on the bank
+        (id: "p09_pumphouse_0", kit: "site_cabin", position: [650, 826, 0], dimensions_m: [12, 6.6, 4], yaw_deg: 0, on_ground: true),
+        (id: "p09_pumphouse_1", kit: "site_cabin", position: [662, 826, 0], dimensions_m: [12, 6.6, 4], yaw_deg: 0, on_ground: true),
+        (id: "p09_pump", kit: "compressor", position: [656, 832.5, 0], dimensions_m: [3, 1.6, 1.45], yaw_deg: 0, on_ground: true),
+    ],
+)

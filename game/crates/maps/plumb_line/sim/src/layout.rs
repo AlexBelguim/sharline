@@ -143,10 +143,13 @@ pub(crate) const BOOTH: Rect = Rect::new(478.0, 693.0, 488.0, 700.0);
 pub(crate) const TOWER: Rect = Rect::new(315.0, 490.0, 345.0, 520.0);
 pub const TOWER_LEVELS: [f32; 6] = [0.0, 6.0, 12.0, 18.0, 24.0, 30.0];
 pub const TOWER_ROOF: f32 = 36.0;
+/// The chained gate across the foot of the fire stair's last flight, on the +30 landing (its y0, y1; the lane is the
+/// flight's).
+const ROOF_GATE: (f32, f32) = (517.05, 517.25);
 const TOWER_T: f32 = 0.4;
 const TOWER_CORE: Rect = Rect::new(326.0, 501.0, 334.0, 509.0);
 /// The outside fire stair on the west face: two lanes, flights between the landings at either end.
-const STAIR_LANES: [(f32, f32); 2] = [(312.0, 314.8), (309.0, 312.0)];
+pub(crate) const STAIR_LANES: [(f32, f32); 2] = [(312.0, 314.8), (309.0, 312.0)];
 const STAIR_RUN: (f32, f32) = (493.0, 517.0);
 /// The skybridge from the tower's +12 floor to the platform (MAP.md 6.3).
 pub(crate) const BRIDGE: Rect = Rect::new(345.2, 498.0, 460.0, 502.0);
@@ -354,6 +357,8 @@ pub enum Role {
     CollarLeg,
     /// The gallery's ring.
     Gallery,
+    /// The fallen ribbon's chute over the Rim (a sloped slab at its own heading: the art draws the whole ribbon).
+    Ribbon,
 }
 
 /// One drawn brush: its role, look and Bevy-space box (a ramp rises toward `ramp`).
@@ -954,14 +959,13 @@ fn tower(k: &mut Kit) {
             windows.push(Opening::x(t.x1, a - 1.5, a + 1.5, s, h));
         }
     }
-    // the ops deck: a ring of glass
+    // the ops deck: glass to the south and east; its west and north storm shutters came down in the storm of the
+    // Parting and never went up again (STORY_LAYOUT.md 3.3, nest N1: it sees a cone, not the plateau)
     let ops = TOWER_LEVELS[5];
     for i in 0..6 {
         let a = t.x0 + 0.8 + 4.8 * i as f32;
         windows.push(Opening::y(t.y0, a, a + 4.2, ops + 1.0, ops + 5.2));
-        windows.push(Opening::y(t.y1, a, a + 4.2, ops + 1.0, ops + 5.2));
         let b = t.y0 + 0.8 + 4.8 * i as f32;
-        windows.push(Opening::x(t.x0, b, b + 4.2, ops + 1.0, ops + 5.2));
         windows.push(Opening::x(t.x1, b, b + 4.2, ops + 1.0, ops + 5.2));
     }
     let windows = clear_of(windows, &doors);
@@ -994,6 +998,17 @@ fn tower(k: &mut Kit) {
         k.solid(Role::Slab(Style::Tower), landing, w.1 - 0.3, w.1, L::Metal);
     }
     k.screen(Rect::new(STAIR_LANES[1].0 - 0.2, t.y0, STAIR_LANES[1].0, t.y1), 0.0, TOWER_ROOF + 1.1);
+    // the roof closes (STORY_LAYOUT.md 3.3, question 2): the stair's top gate is chained at the foot of its last
+    // flight, and the roof is the mast's aerial farm, closed to the sky by a clip over the tower and its stair
+    let (lx0, lx1) = STAIR_LANES[5 % 2];
+    k.solid(
+        Role::Rail,
+        Rect::new(lx0, ROOF_GATE.0, lx1, ROOF_GATE.1),
+        TOWER_LEVELS[5],
+        TOWER_LEVELS[5] + 2.4,
+        L::Metal,
+    );
+    k.b.clip(Rect::new(STAIR_LANES[1].0 - 0.2, t.y0, t.x1, t.y1), TOWER_ROOF - 0.05, CEILING);
     // the balcony for Z1, its rails (the gap where the line leaves)
     let b = BALCONY;
     k.solid(Role::Slab(Style::Tower), b, ops - 0.3, ops, L::Metal);
@@ -1199,10 +1214,71 @@ pub(crate) const RIM_RAMPS: [(Rect, Dir); 2] =
 pub const RIM_ROAD: Rect = Rect::new(532.0, 30.0, 540.0, 160.0);
 pub const RIM_ROAD_TOP: Rect = Rect::new(532.0, 160.0, 542.0, 170.0);
 
-/// Spindle's blocks (massing): footprint, height above the lower terrace, colour. The first is J1's four-storey
-/// block, 7 m from the Rim.
-pub(crate) fn spindle_blocks() -> Vec<(Rect, f32, u8)> {
-    let mut v = vec![(Rect::new(356.0, 309.0, 374.0, 323.0), 12.5, 2)];
+/// The memorial's rail (STORY_LAYOUT.md 4, 18): on the Rim's edge east of the Shift Incline's head, clear of it and
+/// of the ribbon's chute.
+pub const MEMORIAL_RAIL: Rect = Rect::new(407.0, 331.0, 419.5, 331.3);
+/// The fallen ribbon's width, and its chute down the Rim's face (design points, top and foot of the band's centre
+/// line): it went over the edge where the memorial is and hangs straight down the face, at 32 degrees, from the
+/// Rim's lip (the wall's outer face, flush with its top) to the lower terrace, east of the Shift Incline's track.
+pub const RIBBON_W: f32 = 4.0;
+pub const RIBBON_CHUTE: ((f32, f32, f32), (f32, f32, f32)) = ((422.0, 330.0, 0.0), (422.0, 307.6, LOWER_Z));
+
+/// A straight slab `w` wide and `t` thick whose top runs from design `a` to `b` (each the top's centre line): the
+/// fallen ribbon's chute. A convex brush, so it may lie at any heading and slope.
+pub fn chute_brush(a: (f32, f32, f32), b: (f32, f32, f32), w: f32, t: f32) -> Brush {
+    use crate::movement::collision::Plane;
+    let (pa, pb) = (design(a.0, a.1, a.2), design(b.0, b.1, b.2));
+    let along = (pb - pa).normalize();
+    let across = along.cross(Vec3::Y).normalize();
+    let up = across.cross(along).normalize();
+    let up = if up.y < 0.0 { -up } else { up };
+    let mid = (pa + pb) / 2.0;
+    let half_len = (pb - pa).length() / 2.0;
+    let centre = mid - up * (t / 2.0);
+    let mut planes = Vec::new();
+    for (n, h) in [(along, half_len), (across, w / 2.0), (up, t / 2.0)] {
+        planes.push(Plane { normal: n, dist: n.dot(centre) + h });
+        planes.push(Plane { normal: -n, dist: -n.dot(centre) + h });
+    }
+    let corners = [-1.0f32, 1.0].iter().flat_map(|&i| {
+        [-1.0f32, 1.0].iter().flat_map(move |&j| {
+            [-1.0f32, 1.0].map(move |k| centre + along * half_len * i + across * (w / 2.0) * j + up * (t / 2.0) * k)
+        })
+    });
+    let (mut min, mut max) = (Vec3::splat(f32::INFINITY), Vec3::splat(f32::NEG_INFINITY));
+    for c in corners {
+        min = min.min(c);
+        max = max.max(c);
+    }
+    // its bounding box's six planes as bevels: they cut nothing off the slab, and keep a box swept against it from
+    // catching on its tilted top end (without them the slab's edge reaches above the plateau a box's width out)
+    for (n, d) in [(Vec3::X, max.x), (Vec3::Y, max.y), (Vec3::Z, max.z)] {
+        planes.push(Plane { normal: n, dist: d });
+    }
+    for (n, d) in [(Vec3::X, min.x), (Vec3::Y, min.y), (Vec3::Z, min.z)] {
+        planes.push(Plane { normal: -n, dist: -d });
+    }
+    Brush { planes, min, max, kind: BrushKind::Solid, look: L::Floor, ramp: None, phys: None }
+}
+
+/// Ribbon 4's fall line across Spindle in the Parting (STORY_LAYOUT 3.7): from the Rim's edge to the Drop.
+pub const RIBBON_FALL: [(f32, f32); 2] = [(425.0, 332.0), (95.0, 108.0)];
+/// A lot whose middle is nearer the fall line than this was crushed open (unless it is one of the enterable twelve,
+/// which stand with the ribbon over their roofs).
+pub const CRUSH_M: f32 = 11.0;
+
+/// How far design (x, y) is from [`RIBBON_FALL`].
+pub fn ribbon_fall_dist(x: f32, y: f32) -> f32 {
+    let ([ax, ay], [bx, by]) = ([RIBBON_FALL[0].0, RIBBON_FALL[0].1], [RIBBON_FALL[1].0, RIBBON_FALL[1].1]);
+    let t = (((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax).powi(2) + (by - ay).powi(2))).clamp(0.0, 1.0);
+    (x - (ax + t * (bx - ax))).hypot(y - (ay + t * (by - ay)))
+}
+
+/// Spindle's lots on the grid (18 x 14 m, the market square and the rim ramps' feet left open): footprint, height
+/// above the lower terrace, colour, and whether it is one of the twelve enterable buildings (the fill's).
+fn spindle_lots() -> Vec<(Rect, f32, u8, bool)> {
+    let fill = &super::data::PlumbData::embedded().fill;
+    let mut v = Vec::new();
     let xs = [180.0, 208.0, 236.0, 264.0, 300.0, 328.0, 356.0, 384.0, 412.0];
     let ys = [110.0, 138.0, 166.0, 194.0, 222.0, 250.0, 278.0];
     for (i, &x) in xs.iter().enumerate() {
@@ -1223,7 +1299,45 @@ pub(crate) fn spindle_blocks() -> Vec<(Rect, f32, u8)> {
                 continue;
             }
             let h = if r == CLINIC { CLINIC_ROOF - LOWER_Z } else { [7.0, 10.5, 12.5, 7.0, 10.5][(i * 3 + j * 5) % 5] };
-            v.push((r, h, ((i + j) % 4) as u8));
+            v.push((r, h, ((i + j) % 4) as u8, fill.is_hollow(x + 9.0, y + 7.0)));
+        }
+    }
+    v
+}
+
+/// The lots Ribbon 4 crushed open in the Parting (STORY_LAYOUT 3.7): rubble now (the dressing's `spindle.ron`).
+pub fn crushed_lots() -> Vec<Rect> {
+    spindle_lots()
+        .into_iter()
+        .filter(|(r, _, _, enterable)| {
+            !enterable && ribbon_fall_dist((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0) < CRUSH_M
+        })
+        .map(|(r, ..)| r)
+        .collect()
+}
+
+/// Spindle's blocks (massing): footprint, height above the lower terrace, colour. The first is J1's four-storey
+/// block, 7 m from the Rim. The town's homes are terraces (STORY_LAYOUT 3.7): a home lot is joined to its east
+/// neighbour across the side street between them when both are homes on the same row (two or three in a row, so
+/// the streets left between the rows read as alleys); the crushed lots ([`crushed_lots`]) are gone.
+pub(crate) fn spindle_blocks() -> Vec<(Rect, f32, u8)> {
+    let mut v = vec![(Rect::new(356.0, 309.0, 374.0, 323.0), 12.5, 2)];
+    let lots = spindle_lots();
+    let crushed = crushed_lots();
+    let standing = |r: &Rect| !crushed.contains(r);
+    for (r, h, colour, enterable) in &lots {
+        if !standing(r) {
+            continue;
+        }
+        v.push((*r, *h, *colour));
+        if *enterable || ![180.0, 208.0, 328.0, 356.0, 384.0].contains(&r.x0) || r.x0 + 28.0 == 236.0 {
+            continue;
+        }
+        let east = lots.iter().find(|(q, ..)| q.x0 == r.x0 + 28.0 && q.y0 == r.y0);
+        if let Some((q, qh, _, false)) = east {
+            if standing(q) {
+                v.push((Rect::new(r.x1, r.y0 + 1.5, q.x0, r.y1 - 1.5), h.min(*qh), *colour));
+            }
         }
     }
     v
@@ -1304,9 +1418,26 @@ pub const WATER_TOWER: (f32, f32) = (255.0, 700.0);
 fn rim_and_massing(k: &mut Kit) {
     let fill = &super::data::PlumbData::embedded().fill;
     let massing = |r: &Rect| !fill.is_hollow((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0);
-    for (r, rise) in RIM_RAMPS {
-        k.ramp(Role::Ramp, r, LOWER_Z, 0.0, rise, L::Concrete);
+    // the Rim's two lifts in the old ramps' footprints (STORY_LAYOUT.md 8; `super::incline`): a stair beside each
+    // track; the Shift Incline's moving car is a scripted mover with a bed under its low end, the Camp Hoist's stuck
+    // car stands where it stopped
+    let d = super::data::PlumbData::embedded();
+    for (i, moving) in [(&d.incline, true), (&d.hoist, false)] {
+        k.stair(Rect::new(i.stair_x.0, i.foot_y, i.stair_x.1, i.head_y), i.foot_z, i.head_z, Dir::North);
+        if moving {
+            let (bed, z0, z1) = super::incline::bed(i);
+            k.with(Role::Ramp, |b| b.ramp(bed, z0, z1, Dir::North, BrushKind::SolidNonWalkable, L::Concrete));
+        } else {
+            for (r, z0, z1, rail) in super::incline::car_boxes(i, super::incline::along(i, 0.0)) {
+                k.solid(if rail { Role::Rail } else { Role::Slab(Style::Bridge) }, r, z0, z1, L::Metal);
+            }
+        }
     }
+    // the Car Six memorial's rail at the Rim's edge where Ribbon 4 went over (STORY_LAYOUT.md 4, 18)
+    k.solid(Role::Rail, MEMORIAL_RAIL, 0.0, 1.1, L::Metal);
+    // the fallen ribbon's chute over the Rim: walkable, 4 m wide, from the plateau down onto the lower terrace
+    let (a, b) = RIBBON_CHUTE;
+    k.with(Role::Ribbon, |bd| bd.world.push(chute_brush(a, b, RIBBON_W, 0.3)));
     for (r, h, colour) in spindle_blocks() {
         if massing(&r) {
             k.solid(Role::Block(Style::Spindle(colour)), r, LOWER_Z, LOWER_Z + h, L::Wall);

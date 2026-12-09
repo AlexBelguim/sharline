@@ -1,0 +1,54 @@
+// SKYFOOT's dressing: Spindle, the company town under the Rim: Main Street's vans and lamps, the market square's board and crane, the terraces' bin stores, the bus depot's muster point and the crushed row (STORY_LAYOUT 3.7). The buildings and the terraces' joins are the map's own (layout.rs).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    pieces: [
+        // Main Street: vans parked at the east kerb, lamps on the east pavement (pole line D runs on the west)
+        (id: "sp_main_van_0", kit: "service_van", position: [297.6, 126, 0], dimensions_m: [5.2, 2.1, 2.55], yaw_deg: 88, on_ground: true),
+        (id: "sp_main_van_1", kit: "service_van", position: [297.6, 189, 0], dimensions_m: [5.2, 2.1, 2.55], yaw_deg: 90, on_ground: true),
+        (id: "sp_main_van_2", kit: "service_van", position: [297.6, 248, 0], dimensions_m: [5.2, 2.1, 2.55], yaw_deg: 92, on_ground: true),
+        (id: "sp_main_lamp_0", kit: "street_lamp", position: [298.6, 112, 0], dimensions_m: [1.6, 0.5, 7], yaw_deg: 180, on_ground: true),
+        (id: "sp_main_lamp_1", kit: "street_lamp", position: [298.6, 142, 0], dimensions_m: [1.6, 0.5, 7], yaw_deg: 180, on_ground: true),
+        (id: "sp_main_lamp_2", kit: "street_lamp", position: [298.6, 172, 0], dimensions_m: [1.6, 0.5, 7], yaw_deg: 180, on_ground: true),
+        (id: "sp_main_lamp_3", kit: "street_lamp", position: [298.6, 202, 0], dimensions_m: [1.6, 0.5, 7], yaw_deg: 180, on_ground: true),
+        (id: "sp_main_lamp_4", kit: "street_lamp", position: [298.6, 232, 0], dimensions_m: [1.6, 0.5, 7], yaw_deg: 180, on_ground: true),
+        (id: "sp_main_lamp_5", kit: "street_lamp", position: [298.6, 262, 0], dimensions_m: [1.6, 0.5, 7], yaw_deg: 180, on_ground: true),
+        (id: "sp_main_lamp_6", kit: "street_lamp", position: [298.6, 292, 0], dimensions_m: [1.6, 0.5, 7], yaw_deg: 180, on_ground: true),
+        (id: "sp_main_lamp_7", kit: "street_lamp", position: [298.6, 322, 0], dimensions_m: [1.6, 0.5, 7], yaw_deg: 180, on_ground: true),
+        // the market square: the departure board, the recovery crew's crane with its jib over the ribbon
+        (id: "sp_square_board", kit: "notice_board", position: [259, 168, 0], dimensions_m: [2.6, 0.6, 2.3], yaw_deg: 0, on_ground: true),
+        (id: "sp_square_crane", kit: "plant_vehicle", position: [263, 196, 0], dimensions_m: [11, 3, 3.8], yaw_deg: 80, on_ground: true, settings: {"kind": "mobile_crane", "jib_deg": 40}),
+        // the terraces' bin stores, against the back walls on the alleys
+        (id: "sp_bins_0", kit: "wheelie_bins", position: [203, 124.4, 0], dimensions_m: [2.3, 0.85, 1.25], yaw_deg: 0, on_ground: true),
+        (id: "sp_bins_2", kit: "wheelie_bins", position: [203, 236.4, 0], dimensions_m: [2.3, 0.85, 1.25], yaw_deg: 0, on_ground: true),
+        (id: "sp_bins_4", kit: "wheelie_bins", position: [203, 292.4, 0], dimensions_m: [2.3, 0.85, 1.25], yaw_deg: 0, on_ground: true),
+        (id: "sp_bins_6", kit: "wheelie_bins", position: [351, 208.4, 0], dimensions_m: [2.3, 0.85, 1.25], yaw_deg: 0, on_ground: true),
+        (id: "sp_bins_8", kit: "wheelie_bins", position: [379, 124.4, 0], dimensions_m: [2.3, 0.85, 1.25], yaw_deg: 0, on_ground: true),
+        (id: "sp_bins_10", kit: "wheelie_bins", position: [379, 180.4, 0], dimensions_m: [2.3, 0.85, 1.25], yaw_deg: 0, on_ground: true),
+        (id: "sp_bins_12", kit: "wheelie_bins", position: [407, 124.4, 0], dimensions_m: [2.3, 0.85, 1.25], yaw_deg: 0, on_ground: true),
+        (id: "sp_bins_14", kit: "wheelie_bins", position: [407, 180.4, 0], dimensions_m: [2.3, 0.85, 1.25], yaw_deg: 0, on_ground: true),
+        (id: "sp_bins_16", kit: "wheelie_bins", position: [407, 236.4, 0], dimensions_m: [2.3, 0.85, 1.25], yaw_deg: 0, on_ground: true),
+        // the crushed row: the lots Ribbon 4 fell across, rubble now, three skips left by the recovery crew
+        (id: "sp_rubble_0_a", kit: "scrap_heap", position: [186, 173, 0], dimensions_m: [12, 6, 2.2], yaw_deg: 214.17, on_ground: true, settings: {"kind": "masonry"}),
+        (id: "sp_rubble_0_b", kit: "scrap_heap", position: [193, 171, 0], dimensions_m: [8, 5, 1.6], yaw_deg: 239.17, on_ground: true, settings: {"kind": "masonry"}),
+        (id: "sp_rubble_skip_0", kit: "skip", position: [189, 162, 0], dimensions_m: [4, 2, 1.75], yaw_deg: 0, on_ground: true),
+        (id: "sp_rubble_1_a", kit: "scrap_heap", position: [306, 257, 0], dimensions_m: [12, 6, 2.2], yaw_deg: 214.17, on_ground: true, settings: {"kind": "masonry"}),
+        (id: "sp_rubble_1_b", kit: "scrap_heap", position: [313, 255, 0], dimensions_m: [8, 5, 1.6], yaw_deg: 239.17, on_ground: true, settings: {"kind": "masonry"}),
+        (id: "sp_rubble_skip_1", kit: "skip", position: [309, 246, 0], dimensions_m: [4, 2, 1.75], yaw_deg: 0, on_ground: true),
+        (id: "sp_rubble_2_a", kit: "scrap_heap", position: [334, 285, 0], dimensions_m: [12, 6, 2.2], yaw_deg: 214.17, on_ground: true, settings: {"kind": "masonry"}),
+        (id: "sp_rubble_2_b", kit: "scrap_heap", position: [341, 283, 0], dimensions_m: [8, 5, 1.6], yaw_deg: 239.17, on_ground: true, settings: {"kind": "masonry"}),
+        (id: "sp_rubble_skip_2", kit: "skip", position: [337, 274, 0], dimensions_m: [4, 2, 1.75], yaw_deg: 0, on_ground: true),
+        (id: "sp_rubble_3_a", kit: "scrap_heap", position: [362, 285, 0], dimensions_m: [12, 6, 2.2], yaw_deg: 214.17, on_ground: true, settings: {"kind": "masonry"}),
+        (id: "sp_rubble_3_b", kit: "scrap_heap", position: [369, 283, 0], dimensions_m: [8, 5, 1.6], yaw_deg: 239.17, on_ground: true, settings: {"kind": "masonry"}),
+        // the bus depot: three buses still there, the folding table and the box of luggage tags, a row of cones: the evacuation's muster point
+        (id: "sp_depot_bus_0", kit: "truck", position: [190, 352, 0], dimensions_m: [12, 2.55, 3.4], yaw_deg: 0, on_ground: true, settings: {"kind": "bus", "colour": 2, "roof_bags": false}),
+        (id: "sp_depot_bus_1", kit: "truck", position: [206, 352, 0], dimensions_m: [12, 2.55, 3.4], yaw_deg: 0, on_ground: true, settings: {"kind": "bus", "colour": 2, "roof_bags": true}),
+        (id: "sp_depot_bus_2", kit: "truck", position: [222, 352, 0], dimensions_m: [12, 2.55, 3.4], yaw_deg: 0, on_ground: true, settings: {"kind": "bus", "colour": 2, "roof_bags": false}),
+        (id: "sp_depot_table", kit: "crates", position: [236, 358, 0], dimensions_m: [1.8, 0.8, 0.83], yaw_deg: 0, on_ground: true),
+        (id: "sp_depot_tags", kit: "crates", position: [238.4, 358.6, 0], dimensions_m: [1.1, 0.75, 0.83], yaw_deg: 10, on_ground: true),
+        (id: "sp_depot_cones_0", kit: "cones", position: [244, 346, 0], dimensions_m: [2.2, 0.8, 0.75], yaw_deg: 0, on_ground: true),
+        (id: "sp_depot_cones_1", kit: "cones", position: [248, 346, 0], dimensions_m: [2.2, 0.8, 0.75], yaw_deg: 0, on_ground: true),
+        (id: "sp_depot_cones_2", kit: "cones", position: [252, 346, 0], dimensions_m: [2.2, 0.8, 0.75], yaw_deg: 0, on_ground: true),
+    ],
+)

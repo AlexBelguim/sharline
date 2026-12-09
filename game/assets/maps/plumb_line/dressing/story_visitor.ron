@@ -1,0 +1,21 @@
+// SKYFOOT's dressing: the Visitor Centre's coach park and the Departure Plaza (STORY_LAYOUT 3.9; small point 17, the Plaza stop).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    pieces: [
+        // the coach park: the two coaches that did not leave, and a few cars
+        (id: "vc_coach_0", kit: "truck", position: [560, 196, 0], dimensions_m: [12.5, 2.55, 3.6], yaw_deg: 90, on_ground: true, settings: {"kind": "coach", "colour": 4}),
+        (id: "vc_coach_1", kit: "truck", position: [567, 197.5, 0], dimensions_m: [12.5, 2.55, 3.6], yaw_deg: 92, on_ground: true, settings: {"kind": "coach", "colour": 4}),
+        (id: "vc_car_0", kit: "truck", position: [593, 204, 0], dimensions_m: [5.2, 2, 1.9], yaw_deg: 90, on_ground: true, settings: {"kind": "pickup", "colour": 1}),
+        (id: "vc_car_1", kit: "service_van", position: [600.5, 203, 0], dimensions_m: [5.2, 2.1, 2.55], yaw_deg: 95, on_ground: true),
+        // 17, the Plaza stop: the site shuttle at its stop, doors open, beside the ticket kiosks, the vending machines and the departure board
+        (id: "p17_shuttle", kit: "truck", position: [436, 313, 0], dimensions_m: [10, 2.55, 3.3], yaw_deg: 0, on_ground: true, settings: {"kind": "bus", "colour": 1}),
+        (id: "p17_shelter", kit: "bus_shelter", position: [434, 319, 0], dimensions_m: [4.2, 1.7, 2.65], yaw_deg: 0, on_ground: true),
+        (id: "p17_kiosk_0", kit: "gate_booth", position: [452, 304, 0], dimensions_m: [2.2, 1.8, 2.8], yaw_deg: 0, on_ground: true),
+        (id: "p17_kiosk_1", kit: "gate_booth", position: [456.5, 304, 0], dimensions_m: [2.2, 1.8, 2.8], yaw_deg: 0, on_ground: true),
+        (id: "p17_vending_0", kit: "vending", position: [446, 321, 0], dimensions_m: [0.95, 0.8, 1.9], yaw_deg: 270, on_ground: true),
+        (id: "p17_vending_1", kit: "vending", position: [447.2, 321, 0], dimensions_m: [0.95, 0.8, 1.9], yaw_deg: 270, on_ground: true),
+        (id: "p17_board", kit: "notice_board", position: [442, 321.5, 0], dimensions_m: [2.6, 0.5, 2.3], yaw_deg: 0, on_ground: true),
+    ],
+)

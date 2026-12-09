@@ -1,0 +1,16 @@
+// SKYFOOT's dressing: the Dispatch Tower's forecourt: the staff car park, the flagpoles, the security booth on the West Road (STORY_LAYOUT 3.3). The shutters and the closed roof are the map's own (set pieces).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    pieces: [
+        // the staff car park west of the tower: a few cars still in their reserved bays (stand-in for car: pickups and vans)
+        (id: "tower_car_0", kit: "truck", position: [262, 489, 0], dimensions_m: [5.2, 2, 1.9], yaw_deg: 90, on_ground: true, settings: {"kind": "pickup", "colour": 1}),
+        (id: "tower_car_1", kit: "service_van", position: [271, 488.5, 0], dimensions_m: [5.2, 2.1, 2.55], yaw_deg: 90, on_ground: true),
+        (id: "tower_car_2", kit: "truck", position: [292, 522, 0], dimensions_m: [5.2, 2, 1.9], yaw_deg: 270, on_ground: true, settings: {"kind": "pickup", "colour": 3}),
+        // the flagpole row along the road front: the Authority's flags, faded
+        (id: "tower_flags", kit: "flag_line", position: [309, 524, 0], dimensions_m: [10, 0.3, 2.2], yaw_deg: 0, on_ground: true, collides: false, settings: {"kind": "flags", "every_m": 3}),
+        // the security booth on the West Road at the forecourt's edge
+        (id: "tower_booth", kit: "gate_booth", position: [300, 511.5, 0], dimensions_m: [2.6, 1.9, 3.05], yaw_deg: 0, on_ground: true),
+    ],
+)

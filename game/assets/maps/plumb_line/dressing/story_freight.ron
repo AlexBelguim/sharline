@@ -1,0 +1,14 @@
+// SKYFOOT's dressing: the Freight Gate's checkpoint, set back 50 m from the gate: the customs shed and the two inbound lorries never unloaded (STORY_LAYOUT 3.12). The booth and booms are the map's own.
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    pieces: [
+        // the customs shed (stand-in for shed: two site cabins end to end)
+        (id: "fg_customs_0", kit: "site_cabin", position: [928, 79, 0], dimensions_m: [12, 6, 3.2], yaw_deg: 90, on_ground: true),
+        (id: "fg_customs_1", kit: "site_cabin", position: [928, 92.5, 0], dimensions_m: [12, 6, 3.2], yaw_deg: 90, on_ground: true),
+        // the two inbound lorries pulled onto the verge for the weighbridge, never unloaded
+        (id: "fg_lorry_0", kit: "truck", position: [951.8, 84, 0], dimensions_m: [10, 2.5, 3.4], yaw_deg: 90, on_ground: true, settings: {"kind": "flat", "load": "bags", "load_amt": 0.8}),
+        (id: "fg_lorry_1", kit: "truck", position: [952, 100, 0], dimensions_m: [10, 2.5, 3.4], yaw_deg: 92, on_ground: true, settings: {"kind": "flat", "load": "bags", "load_amt": 0.6}),
+    ],
+)

@@ -1,0 +1,14 @@
+// SKYFOOT's dressing: the plant compound: the head of the Last Queue (the two buses inside the south gate) and the luggage at the foot of the Lamp House stair (STORY_LAYOUT 3.6).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    pieces: [
+        // the last two buses, inside the south gate, doors open, pointed at the Lamp House
+        (id: "plant_bus_0", kit: "truck", position: [860.65, 629.4, 0], dimensions_m: [12, 2.55, 3.4], yaw_deg: 113.81, on_ground: true, settings: {"kind": "bus", "colour": 2}),
+        (id: "plant_bus_1", kit: "truck", position: [853.38, 645.87, 0], dimensions_m: [12, 2.55, 3.4], yaw_deg: 113.81, on_ground: true, settings: {"kind": "bus", "colour": 2}),
+        // the luggage at the foot of the Lamp House stair: nothing went up the beam but people
+        (id: "plant_luggage_0", kit: "luggage_pile", position: [819.5, 697, 0], dimensions_m: [5, 2.6, 1.1], yaw_deg: 90, on_ground: true, settings: {"count": 40, "spill": 0.5, "layout": "heap"}),
+        (id: "plant_luggage_1", kit: "luggage_pile", position: [819, 703.5, 0], dimensions_m: [3, 2, 0.8], yaw_deg: 60, on_ground: true, settings: {"count": 14, "spill": 0.7, "layout": "heap"}),
+    ],
+)

@@ -19,6 +19,7 @@ use vetf_sim::{ai, bot, build_mode, frontline, input, level, map_env, maps, move
 pub mod climber;
 pub mod data;
 pub mod features;
+pub mod incline;
 pub mod layout;
 pub mod terrain;
 

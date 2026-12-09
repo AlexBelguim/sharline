@@ -247,10 +247,25 @@ fn hump(x: f32, y: f32) -> f32 {
     c.hump_m * a * b
 }
 
+/// How high the built banks stand at `(x, y)` (STORY_LAYOUT 8: the spoil bank): their crest's height out to
+/// `crest_half_m` from the crest line, falling to nothing at `foot_m` (eased at the crest and the foot).
+pub fn bank(x: f32, y: f32) -> f32 {
+    t().banks
+        .iter()
+        .map(|b| {
+            let (d, _, _) = along(&b.crest, x, y);
+            b.height_m * (1.0 - smoothstep(b.crest_half_m, b.foot_m, d))
+        })
+        .fold(0.0, f32::max)
+}
+
 /// The ground's height at design `(x, y)` inside a region (the region's base height elsewhere: the slabs are there).
 pub fn height(x: f32, y: f32) -> f32 {
     let Some(base) = region_z(x, y) else { return 0.0 };
-    let h = base_height(x, y);
+    let mut h = base_height(x, y);
+    if let k @ 0.001.. = bank(x, y) {
+        h = h.max(base + k);
+    }
     match hump(x, y) {
         k if k > 0.0 => h.max(base + k),
         _ => h,
@@ -410,6 +425,38 @@ mod tests {
         assert!(q(c.x, c.y).is_none(), "a hole over the culvert");
         assert!(q(c.x - c.length_m / 2.0 - 1.0, c.y).is_some());
         assert!(q(c.x, c.y - c.width_m / 2.0 - 1.0).is_some());
+    }
+
+    /// STORY_LAYOUT 8: the spoil bank is 6 m high along its crest, 160 m long, its foot inside its region, and a
+    /// frame walks up its sides (no cell steeper than the controller's `max_slope_deg`).
+    #[test]
+    fn the_spoil_bank_stands_6_m_and_its_sides_are_walkable() {
+        let b = t().banks.iter().find(|b| b.name == "spoil_bank").expect("the spoil bank");
+        let (a, c) = (b.crest[0], b.crest[1]);
+        let length = (a.0 - c.0).hypot(a.1 - c.1) + 2.0 * b.foot_m;
+        assert!((length - 178.0).abs() < 25.0, "about 160 m long: {length}");
+        for &(x, y) in &b.crest {
+            assert!((height(x, y) - b.height_m).abs() < 1e-3, "the crest at ({x}, {y}): {}", height(x, y));
+        }
+        let max_slope = vetf_sim::data::GameData::embedded().movement.ground.max_slope_deg.to_radians().tan();
+        let r = t().regions.iter().find(|r| r.name == "spoil_bank").unwrap().rect;
+        let mut steepest = 0.0f32;
+        let mut y = r.1;
+        while y <= r.3 {
+            let mut x = r.0;
+            while x <= r.2 {
+                let edge = x == r.0 || x == r.2 || y == r.1 || y == r.3;
+                if edge {
+                    assert!(bank(x, y) == 0.0, "the bank's foot is inside its region at ({x}, {y})");
+                }
+                let dx = (height(x + CELL, y) - height(x, y)).abs() / CELL;
+                let dy = (height(x, y + CELL) - height(x, y)).abs() / CELL;
+                steepest = steepest.max(dx.hypot(dy));
+                x += CELL;
+            }
+            y += CELL;
+        }
+        assert!(steepest < max_slope, "steepest {:.1} deg", steepest.atan().to_degrees());
     }
 
     #[test]

@@ -326,10 +326,11 @@ pub fn massing_block(m: &mut ArtMesh, a: Vec3, b: Vec3, colour: u8) {
         if shop_front {
             shop(m, &f, s0 + 1.0, s1 - 1.0, a.z, acc(0), acc(1), hash01(a.x, a.y, 5));
         } else if depot {
-            // two roller doors and a side door
+            // two roller doors and a side door (one roller on a terrace's short join)
             let w = 3.6;
-            for k in 0..2 {
-                let c = s0 + len * (0.3 + 0.4 * k as f32);
+            let rollers: &[f32] = if len < 14.0 { &[0.4] } else { &[0.3, 0.7] };
+            for &k in rollers {
+                let c = s0 + len * k;
                 roller(m, &f, c - w / 2.0, c + w / 2.0, a.z, a.z + 3.6, true);
             }
             let ds = s1 - 1.6;

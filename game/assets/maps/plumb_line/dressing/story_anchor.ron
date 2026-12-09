@@ -1,0 +1,39 @@
+// SKYFOOT's dressing: the Anchor inside the Line fence: the reel yard, the ballast stack, the pod cradles on the rail spur, the winch lorry (STORY_LAYOUT 3.1, 3.2).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    pieces: [
+        // the reel yard west of the hall: twelve spare guy-cable reels in rows, as the crane set them down
+        (id: "anchor_reel_0", kit: "cable_reel", position: [432, 556, 0], dimensions_m: [1.8, 3, 3], yaw_deg: 90, on_ground: true),
+        (id: "anchor_reel_1", kit: "cable_reel", position: [444, 556, 0], dimensions_m: [1.8, 3, 3], yaw_deg: 90, on_ground: true),
+        (id: "anchor_reel_2", kit: "cable_reel", position: [456, 556, 0], dimensions_m: [1.8, 3, 3], yaw_deg: 90, on_ground: true),
+        (id: "anchor_reel_3", kit: "cable_reel", position: [432.6, 567, 0], dimensions_m: [1.8, 3, 3], yaw_deg: 90, on_ground: true),
+        (id: "anchor_reel_4", kit: "cable_reel", position: [444.6, 567, 0], dimensions_m: [1.8, 3, 3], yaw_deg: 90, on_ground: true),
+        (id: "anchor_reel_5", kit: "cable_reel", position: [456.6, 567, 0], dimensions_m: [1.8, 3, 3], yaw_deg: 90, on_ground: true),
+        (id: "anchor_reel_6", kit: "cable_reel", position: [432, 578, 0], dimensions_m: [1.8, 3, 3], yaw_deg: 90, on_ground: true),
+        (id: "anchor_reel_7", kit: "cable_reel", position: [444, 578, 0], dimensions_m: [1.8, 3, 3], yaw_deg: 90, on_ground: true),
+        (id: "anchor_reel_8", kit: "cable_reel", position: [456, 578, 0], dimensions_m: [1.8, 3, 3], yaw_deg: 90, on_ground: true),
+        (id: "anchor_reel_9", kit: "cable_reel", position: [432.6, 591, 0], dimensions_m: [1.8, 3, 3], yaw_deg: 90, on_ground: true),
+        (id: "anchor_reel_10", kit: "cable_reel", position: [444.6, 591, 0], dimensions_m: [1.8, 3, 3], yaw_deg: 90, on_ground: true),
+        (id: "anchor_reel_11", kit: "cable_reel", position: [456.6, 591, 0], dimensions_m: [1.8, 3, 3], yaw_deg: 90, on_ground: true),
+        // the ballast stack north-east of the hall: counterweight blocks 2 m high, waiting for the Tension Bay (stand-in: crates as concrete blocks until a block piece exists)
+        (id: "anchor_ballast_0", kit: "crates", position: [542, 710, 0], dimensions_m: [4, 3, 2], yaw_deg: 0, on_ground: true),
+        (id: "anchor_ballast_1", kit: "crates", position: [551, 710, 0], dimensions_m: [4, 3, 2], yaw_deg: 0, on_ground: true),
+        (id: "anchor_ballast_2", kit: "crates", position: [560, 710, 0], dimensions_m: [4, 3, 2], yaw_deg: 0, on_ground: true),
+        (id: "anchor_ballast_3", kit: "crates", position: [569, 710, 0], dimensions_m: [4, 3, 2], yaw_deg: 0, on_ground: true),
+        (id: "anchor_ballast_4", kit: "crates", position: [542, 717, 0], dimensions_m: [4, 3, 2], yaw_deg: 2, on_ground: true),
+        (id: "anchor_ballast_5", kit: "crates", position: [551, 717, 0], dimensions_m: [4, 3, 2], yaw_deg: 2, on_ground: true),
+        (id: "anchor_ballast_6", kit: "crates", position: [560, 717, 0], dimensions_m: [4, 3, 2], yaw_deg: 2, on_ground: true),
+        (id: "anchor_ballast_7", kit: "crates", position: [569, 717, 0], dimensions_m: [4, 3, 2], yaw_deg: 2, on_ground: true),
+        (id: "anchor_ballast_8", kit: "crates", position: [551, 726, 0], dimensions_m: [4, 3, 2], yaw_deg: 0, on_ground: true),
+        (id: "anchor_ballast_9", kit: "crates", position: [560, 726, 0], dimensions_m: [4, 3, 2], yaw_deg: 0, on_ground: true),
+        // pod cradles along the rail spur inside the east gate: finished pods waiting for a car
+        (id: "anchor_pod_0", kit: "container", position: [570, 486, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 0, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        (id: "anchor_pod_1", kit: "container", position: [577, 486, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 0, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        (id: "anchor_pod_2", kit: "container", position: [570, 455, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 0, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        // the winch service lorry parked at the west drum, its crew's tool chest beside it
+        (id: "anchor_winch_lorry", kit: "truck", position: [431, 538, 0], dimensions_m: [10, 2.5, 3.2], yaw_deg: 90, on_ground: true, settings: {"kind": "flat"}),
+        (id: "anchor_winch_tools", kit: "twistlock_bin", position: [434.6, 531, 0], dimensions_m: [1.2, 1, 0.95], yaw_deg: 90, on_ground: true),
+    ],
+)

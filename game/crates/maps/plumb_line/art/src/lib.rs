@@ -14,9 +14,11 @@ pub mod base;
 pub mod desert;
 pub mod far;
 pub mod halls;
+pub mod incline;
 pub mod kit;
 pub mod line;
 pub mod relief;
+pub mod ribbon;
 pub mod town;
 
 use crate::config::CurrentLevel;
@@ -136,6 +138,11 @@ pub fn build_art(data: &ArtData) -> PlumbMeshes {
     use vetf_map_plumb_line::layout::LOWER_Z;
     let (_, art) = vetf_map_plumb_line::build_art();
     let mut chunks: BTreeMap<(i32, i32), ArtMesh> = BTreeMap::new();
+    // the story's set pieces: Ribbon 4 fallen across Spindle with the memorial, the Rim's two lifts' tracks
+    let mut sets = ArtMesh::default();
+    ribbon::draw(&mut sets, &art);
+    incline::draw(&mut sets, vetf_map_plumb_line::data::PlumbData::embedded());
+    split_into_chunks(&mut chunks, sets);
     for p in &art.pieces {
         let (a, b) = design_box(p.min, p.max);
         let c = (a + b) * 0.5;
@@ -199,7 +206,7 @@ pub fn build_art(data: &ArtData) -> PlumbMeshes {
         })
         .collect();
     blocks.extend(buildings.iter().filter(|b| b.id.starts_with("sp_")).map(|b| (b.lo.x, b.lo.y, b.hi.x, b.hi.y)));
-    blocks.sort_by(|p, q| p.0.total_cmp(&q.0).then(p.1.total_cmp(&q.1)));
+    let blocks = terraces(blocks);
     let solids: Vec<(Vec3, Vec3)> = art.fill.iter().filter(|p| p.collides).filter_map(town::piece_box).collect();
     let clear = |x0: f32, y0: f32, x1: f32, y1: f32| {
         !solids
@@ -221,6 +228,30 @@ pub fn build_art(data: &ArtData) -> PlumbMeshes {
     let mut skyline = ArtMesh::default();
     far::skyline(&mut skyline);
     PlumbMeshes { chunks, line_near: near, line_far: far_line, far, skyline }
+}
+
+/// Spindle's blocks with each terrace (lots joined across their side streets, `layout::spindle_blocks`) as one
+/// block, so the streets' kerbs and doors go round the terrace and not into its joins; sorted.
+fn terraces(mut blocks: Vec<(f32, f32, f32, f32)>) -> Vec<(f32, f32, f32, f32)> {
+    let touch = |p: &(f32, f32, f32, f32), q: &(f32, f32, f32, f32)| {
+        ((p.2 - q.0).abs() < 0.01 || (q.2 - p.0).abs() < 0.01) && p.1 < q.3 && q.1 < p.3
+    };
+    let mut merged = true;
+    while merged {
+        merged = false;
+        'outer: for i in 0..blocks.len() {
+            for j in i + 1..blocks.len() {
+                if touch(&blocks[i], &blocks[j]) {
+                    let (p, q) = (blocks[i], blocks.remove(j));
+                    blocks[i] = (p.0.min(q.0), p.1.min(q.1), p.2.max(q.2), p.3.max(q.3));
+                    merged = true;
+                    break 'outer;
+                }
+            }
+        }
+    }
+    blocks.sort_by(|p, q| p.0.total_cmp(&q.0).then(p.1.total_cmp(&q.1)));
+    blocks
 }
 
 // ---------------------------------------------------------------------------------------------- spawning
@@ -312,6 +343,7 @@ fn spawn(
         movers.push((line::Mover::Gate(i), line::gate_mesh(i)));
         movers.push((line::Mover::Sledge, line::sledge_mesh(i)));
     }
+    movers.push((line::Mover::Incline, incline::car_mesh(d)));
     for (mover, mesh) in movers {
         let parent = commands
             .spawn((Name::new(format!("{mover:?}")), mover, Transform::default(), Visibility::default(), ChildOf(root)))
@@ -437,7 +469,7 @@ mod tests {
         use vetf_map_plumb_line::layout::Role;
         let (_, art) = vetf_map_plumb_line::build_art();
         for p in &art.pieces {
-            if matches!(p.role, Role::InOctagon | Role::Water) {
+            if matches!(p.role, Role::InOctagon | Role::Water | Role::Ribbon) {
                 continue;
             }
             let mut m = ArtMesh::default();
@@ -483,6 +515,16 @@ mod tests {
             }
         }
         assert!(line::car_mesh(d).triangles() > 200);
+        // the Shift Incline's car rides where its deck's collision is, all round its 54 s cycle
+        for k in 0..54 {
+            let st = State::at(d, t + k as f64, &SwitchLog::default());
+            let deck = climber::pieces(d, &st).into_iter().find(|p| p.part == Part::InclineDeck).unwrap();
+            let rest = vetf_map_plumb_line::incline::pieces(&d.incline, 0.0).remove(0);
+            let off = crate::harbour::mesh::to_design(line::Mover::Incline.offset(d, &st));
+            let (r, n) = (rest.design_box(), deck.design_box());
+            assert!((r.0.y + off.y - n.0.y).abs() < 1e-3 && (r.1.z + off.z - n.1.z).abs() < 1e-3, "at {k} s");
+        }
+        assert!(incline::car_mesh(d).triangles() > 50);
     }
 
     /// Writes the built art for the browser preview (`plumb.bin` and `plumb.json` in the folder `PLUMB_PREVIEW`

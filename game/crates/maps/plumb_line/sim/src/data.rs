@@ -24,6 +24,37 @@ pub struct PlumbData {
     /// [`super::terrain`]).
     #[serde(default)]
     pub terrain: Terrain,
+    /// The Rim's two lifts (STORY_LAYOUT.md 8): the Shift Incline (a mover) and the stuck Camp Hoist
+    /// ([`super::incline`]).
+    #[serde(default)]
+    pub incline: Incline,
+    #[serde(default)]
+    pub hoist: Incline,
+}
+
+/// An inclined lift up the Rim's face: a stair beside a track, a level car on the track. Its car runs a cycle: up
+/// over `up_s`, `top_s` at the top, down over `down_s`, `bottom_s` at the foot (a pure function of the raid's time);
+/// a stuck one stands at `stuck_at` of the way up (0 the foot, 1 the head) for ever.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize)]
+pub struct Incline {
+    /// The stair's lane and the track's (design x0, x1).
+    pub stair_x: (f32, f32),
+    pub track_x: (f32, f32),
+    /// The foot (on the lower terrace) and the head (at the Rim's edge), design y.
+    pub foot_y: f32,
+    pub head_y: f32,
+    pub foot_z: f32,
+    pub head_z: f32,
+    /// The car's length along the track, its deck's thickness and its side rails' height.
+    pub car_len_m: f32,
+    pub deck_t: f32,
+    pub rail_h: f32,
+    pub up_s: f32,
+    pub top_s: f32,
+    pub down_s: f32,
+    pub bottom_s: f32,
+    #[serde(default)]
+    pub stuck_at: Option<f32>,
 }
 
 /// The ground's relief (design/maps/tether_base/STORY_LAYOUT.md 4.1, 8, 12): where the ground is a height field
@@ -50,6 +81,20 @@ pub struct Terrain {
     pub point_flat_m: f32,
     pub wash: Wash,
     pub culvert: Culvert,
+    /// Built banks (STORY_LAYOUT 8: the spoil bank beside the Tension Hall), lifted out of the field.
+    #[serde(default)]
+    pub banks: Vec<Bank>,
+}
+
+/// A heaped bank: its crest line, its height, how far either side of the crest stays at full height, and how far
+/// from the crest its foot lies.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct Bank {
+    pub name: String,
+    pub crest: Vec<(f32, f32)>,
+    pub height_m: f32,
+    pub crest_half_m: f32,
+    pub foot_m: f32,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]

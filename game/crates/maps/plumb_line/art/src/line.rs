@@ -118,7 +118,7 @@ fn car_piece(m: &mut ArtMesh, p: &MoverPiece) {
             Some(c) => kit::place(m, containers::mesh(c, containers::State::Closed), a, b),
             None => m.cuboid(Paint::ShipWhite, a, b),
         },
-        Part::Gate(_) | Part::Sledge(_) => {}
+        Part::Gate(_) | Part::Sledge(_) | Part::InclineDeck | Part::InclineRail(_) => {}
     }
 }
 
@@ -168,6 +168,8 @@ pub enum Mover {
     Car,
     Gate(u8),
     Sledge,
+    /// The Shift Incline's car (STORY_LAYOUT.md 8; [`super::incline`]).
+    Incline,
 }
 
 impl Mover {
@@ -185,8 +187,8 @@ impl Mover {
                 }
             }
             Mover::Sledge => Vec3::new(0.0, s.sledge_y, 0.0),
+            Mover::Incline => super::incline::offset(&d.incline, s.incline),
         };
-        let _ = d;
         crate::harbour::mesh::to_bevy(design)
     }
 }

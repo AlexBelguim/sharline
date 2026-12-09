@@ -1,0 +1,62 @@
+// SKYFOOT's dressing: the small places of the south and the town's edge: the low-loader, the salvage camp, the cordon, the bus that stopped, the allotments, the clubhouse (STORY_LAYOUT 4: 15, 16, 19, 20, 21, 22).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    pieces: [
+        // 15, the low-loader: a heavy transporter on flat tyres on the South Road's verge, half a climber car's wall section still on it, the escort van behind; the salvagers' gas cage where they cut
+        (id: "p15_lowloader", kit: "truck", position: [752, 106, 0], dimensions_m: [14, 2.6, 1.8], yaw_deg: 180, tilt_deg: [0, 2], on_ground: true, settings: {"kind": "lowloader"}),
+        (id: "p15_wall_section", kit: "container", position: [750, 106, 1.2], dimensions_m: [6.06, 2.44, 2.9], yaw_deg: 180, on_ground: true, settings: {"colour": 6, "snow_cap": false}),
+        (id: "p15_gas_cage", kit: "gas_cage", position: [744, 101, 0], dimensions_m: [1.6, 0.9, 1.95], yaw_deg: 180, on_ground: true),
+        (id: "p15_escort", kit: "service_van", position: [769, 106, 0], dimensions_m: [5.2, 2.1, 2.55], yaw_deg: 180, on_ground: true),
+        // on the South Road's verge at the bend: the Pod Works' last skip of offcuts, left for a collection that never came
+        (id: "p15_verge_skip", kit: "skip", position: [640, 108.5, 0], dimensions_m: [4, 2, 1.75], yaw_deg: 0, on_ground: true),
+        // 19, the cordon: TOWN CLOSED. The Authority's checkpoint from the Parting, pushed to the verges: water barriers, a light tower, a tent, the sign, and a handcart of somebody's belongings tipped beside it
+        (id: "p19_barrier_w_0", kit: "water_barrier", position: [283, 56, 0], dimensions_m: [2, 0.55, 1], yaw_deg: 90, on_ground: true),
+        (id: "p19_barrier_e_0", kit: "water_barrier", position: [299, 57.2, 0], dimensions_m: [2, 0.55, 1], yaw_deg: 90, on_ground: true),
+        (id: "p19_barrier_w_1", kit: "water_barrier", position: [283, 58.4, 0], dimensions_m: [2, 0.55, 1], yaw_deg: 90, on_ground: true),
+        (id: "p19_barrier_e_1", kit: "water_barrier", position: [299, 59.6, 0], dimensions_m: [2, 0.55, 1], yaw_deg: 90, on_ground: true),
+        (id: "p19_barrier_w_2", kit: "water_barrier", position: [283, 60.8, 0], dimensions_m: [2, 0.55, 1], yaw_deg: 90, on_ground: true),
+        (id: "p19_barrier_e_2", kit: "water_barrier", position: [299, 62, 0], dimensions_m: [2, 0.55, 1], yaw_deg: 90, on_ground: true),
+        (id: "p19_light", kit: "light_tower", position: [303, 70, 0], dimensions_m: [3, 2, 8], yaw_deg: 200, on_ground: true),
+        (id: "p19_tent", kit: "tent", position: [278, 66, 0], dimensions_m: [3.4, 2.6, 2.2], yaw_deg: 90, on_ground: true, settings: {"kind": "ridge", "paint": "orange"}),
+        (id: "p19_sign", kit: "notice_board", position: [283.5, 51, 0], dimensions_m: [2.6, 0.5, 2.3], yaw_deg: 90, on_ground: true),
+        (id: "p19_handcart", kit: "pallets", position: [301, 55, 0], dimensions_m: [1.25, 1.05, 0.7], yaw_deg: 20, tilt_deg: [0, 35], on_ground: true),
+        (id: "p19_belongings", kit: "luggage_pile", position: [302.5, 57.5, 0], dimensions_m: [2, 1.4, 0.5], yaw_deg: 40, on_ground: true, settings: {"count": 6, "spill": 0.8, "layout": "heap"}),
+        // 20, the bus that stopped: an evacuation bus with its bonnet up, 140 m short of the Rim Road, bags on its roof, on the Low Road's verge
+        (id: "p20_bus", kit: "truck", position: [398, 88, 0], dimensions_m: [12, 2.55, 3.4], yaw_deg: 359, on_ground: true, settings: {"kind": "bus", "colour": 2, "roof_bags": true}),
+        // 21, the allotments: Spindle's garden plots, kerbed with low block walls (stand-in: jersey barriers at their lowest), the water tank on legs fed by the penstock, the plot-holders' shed
+        (id: "p21_kerb_0", kit: "jersey_barrier", position: [112, 301, 0], dimensions_m: [4.5, 0.4, 0.45], yaw_deg: 0, on_ground: true),
+        (id: "p21_kerb_1", kit: "jersey_barrier", position: [124, 301, 0], dimensions_m: [6, 0.4, 0.45], yaw_deg: 0, on_ground: true),
+        (id: "p21_kerb_2", kit: "jersey_barrier", position: [136, 301, 0], dimensions_m: [6, 0.4, 0.45], yaw_deg: 0, on_ground: true),
+        (id: "p21_kerb_3", kit: "jersey_barrier", position: [112, 311, 0], dimensions_m: [6, 0.4, 0.45], yaw_deg: 0, on_ground: true),
+        (id: "p21_kerb_4", kit: "jersey_barrier", position: [124, 311, 0], dimensions_m: [6, 0.4, 0.45], yaw_deg: 0, on_ground: true),
+        (id: "p21_kerb_5", kit: "jersey_barrier", position: [136, 311, 0], dimensions_m: [4.5, 0.4, 0.45], yaw_deg: 0, on_ground: true),
+        (id: "p21_kerb_6", kit: "jersey_barrier", position: [148, 311, 0], dimensions_m: [6, 0.4, 0.45], yaw_deg: 0, on_ground: true),
+        (id: "p21_kerb_7", kit: "jersey_barrier", position: [124, 321, 0], dimensions_m: [4.5, 0.4, 0.45], yaw_deg: 0, on_ground: true),
+        (id: "p21_kerb_8", kit: "jersey_barrier", position: [136, 321, 0], dimensions_m: [6, 0.4, 0.45], yaw_deg: 0, on_ground: true),
+        (id: "p21_kerb_9", kit: "jersey_barrier", position: [148, 321, 0], dimensions_m: [6, 0.4, 0.45], yaw_deg: 0, on_ground: true),
+        (id: "p21_tank", kit: "tank", position: [160, 312, 0], dimensions_m: [2.4, 2.4, 4.2], yaw_deg: 0, on_ground: true, settings: {"paint": "galv"}),
+        (id: "p21_shed", kit: "site_cabin", position: [102, 314, 0], dimensions_m: [3.4, 2.4, 2.5], yaw_deg: 90, on_ground: true),
+        // 22, the clubhouse: the pitch's hut, where the recovery crew working the Drop slept
+        (id: "p22_clubhouse", kit: "site_cabin", position: [108, 144, 0], dimensions_m: [12, 6.6, 3], yaw_deg: 0, on_ground: true),
+    ],
+    rules: [
+        // 16, the salvage camp: a Claimant crew's camp in the lee of the Pod Works, by the rail dock: tents, a tarp between two pods, a cutting bench, coils sorted in piles, two dead frames at the fire
+        (id: "p16_salvage_camp", tool: "cluster", at: [668, 236], yaw_deg: 90, seed: 1, purpose: "salvage_camp",
+         about: "A Claimant salvage crew camped in the lee of the Pod Works: tents, a tarp between two pods, a cutting bench, coils in piles. The machines found them at the fire.",
+         centre: (kit: "tent", size: ((3, 2.4, 1.6), (3, 2.4, 1.6)), settings: {"kind": "tarp", "paint": "olive", "lean": false}),
+         parts: [(id: "pod_west", kit: "container", at: [0, -3.2], yaw_deg: 0, size: ((6.06, 2.44, 2.59), (6.06, 2.44, 2.59)), settings: {"colour": 3, "snow_cap": false}),
+                 (id: "pod_east", kit: "container", at: [0, 3.2], yaw_deg: 0, size: ((6.06, 2.44, 2.59), (6.06, 2.44, 2.59)), settings: {"colour": 3, "snow_cap": false}),
+                 (id: "tent_0", kit: "tent", at: [-6, -6], yaw_deg: 30, size: ((3, 2.4, 1.8), (3, 2.4, 1.8)), settings: {"kind": "ridge", "paint": "olive"}),
+                 (id: "tent_1", kit: "tent", at: [-7, 1], yaw_deg: 80, size: ((3, 2.4, 1.8), (3, 2.4, 1.8)), settings: {"kind": "ridge", "paint": "yellow"}),
+                 (id: "cutting_bench", kit: "crates", at: [5.5, -4.5], yaw_deg: 0, size: ((2.2, 1, 0.9), (2.2, 1, 0.9))),
+                 (id: "coils_0", kit: "cable_reel", at: [6, 2], yaw_deg: 0, size: ((0.8, 1.2, 1.2), (0.8, 1.2, 1.2))),
+                 (id: "coils_1", kit: "cable_reel", at: [7.2, 3.6], yaw_deg: 20, size: ((0.8, 1.2, 1.2), (0.8, 1.2, 1.2))),
+                 (id: "ewaste_cage", kit: "lashing_cage", at: [5, 6.5], yaw_deg: 0, size: ((2, 1.1, 1.5), (2, 1.1, 1.5))),
+                 (id: "fire", kit: "drums", at: [-3, -1.5], yaw_deg: 0, size: ((0.6, 0.6, 0.53), (0.6, 0.6, 0.53))),
+                 (id: "frame_0", kit: "frame_wreck", at: [-2, -5.6], yaw_deg: 40, size: ((1.9, 0.9, 0.5), (1.9, 0.9, 0.5)), settings: {"pose": "lying"}),
+                 (id: "frame_1", kit: "frame_wreck", at: [-4.4, 0], yaw_deg: 120, size: ((1.9, 0.9, 0.5), (1.9, 0.9, 0.5)), settings: {"pose": "sitting"})],
+         radius_m: 11),
+    ],
+)

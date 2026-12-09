@@ -1,0 +1,19 @@
+// SKYFOOT's dressing: the Rim's two lifts and the memorial (STORY_LAYOUT 4 no. 18, 8). The tracks, the Shift Incline's car (a mover) and the Camp Hoist's stuck car are the map's own; this is what stands round them.
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    pieces: [
+        // the Shift Incline's winch house at the top on the Plaza, west of the track's head (stand-in: a site cabin; the kit's lift_incline is a cage hoist whose solid rails would fill the car's track)
+        (id: "rim_incline_winch_house", kit: "site_cabin", position: [394.5, 338.5, 0], dimensions_m: [6, 4, 3.2], yaw_deg: 0, on_ground: true),
+        (id: "rim_incline_winch_reel", kit: "cable_reel", position: [398.6, 336, 0], dimensions_m: [1.2, 1, 1.2], yaw_deg: 0, on_ground: true),
+        // the waiting shelter at the bottom, east of the car's foot, where a shift queued for the car
+        (id: "rim_incline_shelter", kit: "bus_shelter", position: [409.5, 289, 0], dimensions_m: [4.2, 1.7, 2.65], yaw_deg: 90, on_ground: true),
+        (id: "rim_incline_bin", kit: "litter_bin", position: [409, 285.5, 0], dimensions_m: [0.6, 0.6, 1], yaw_deg: 0, on_ground: true),
+        // the Camp Hoist's car, stuck two thirds of the way up for eleven years: its pallet of water drums still on the deck (a ledge to jet from)
+        (id: "rim_hoist_drums_0", kit: "drums", position: [154.5, 384.65, -4.66], dimensions_m: [1.2, 1.2, 1.05], yaw_deg: 0),
+        (id: "rim_hoist_drums_1", kit: "drums", position: [154.5, 386.05, -4.66], dimensions_m: [1.2, 1.2, 1.05], yaw_deg: 0),
+        // N7, the rim hide: an Unlinked marksman's tarp behind the pushed-down rim fence, over the depot's yard and the street x 226-236 (the chair and the tin of casings are R12's, left out)
+        (id: "rim_hide_tarp", kit: "tent", position: [240, 408, 0], dimensions_m: [2.4, 2, 1.4], yaw_deg: 180, on_ground: true, settings: {"kind": "tarp", "paint": "olive"}),
+    ],
+)

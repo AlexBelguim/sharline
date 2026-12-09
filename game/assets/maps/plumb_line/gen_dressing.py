@@ -46,6 +46,8 @@ class Doc:
               seed=None):
         assert id not in IDS, id
         IDS.add(id)
+        PLACED.append(dict(id=id, kit=kit, x=float(x), y=float(y), z=float(z), size=tuple(map(float, size)),
+                           yaw=float(yaw), collides=collides is not False, on_ground=on_ground, doc=self.name))
         s = '        (id: "%s", kit: "%s", position: [%s, %s, %s], dimensions_m: [%s, %s, %s], yaw_deg: %s' % (
             id, kit, f(float(x)), f(float(y)), f(float(z)), f(float(size[0])), f(float(size[1])), f(float(size[2])),
             f(float(yaw % 360.0)))
@@ -143,6 +145,8 @@ class Doc:
 
 
 IDS = set()
+# every piece placed (for gen_story.check: nothing stands inside the map's own buildings)
+PLACED = []
 
 
 def offset(pts, d):
@@ -195,7 +199,7 @@ ROADS = {
     "low_road_east": ("asphalt", 8, [(536, 30), (500, 70), (440, 94), (291, 96)]),
     "yard_road": ("gravel", 6, [(897, 316), (690, 316)]),
     "low_road": ("asphalt", 8, [(291, 0), (291, 100)]),
-    "main_street": ("asphalt", 12, [(291, 100), (291, 330)]),
+    "main_street": ("asphalt", 10, [(291, 100), (291, 330)]),
     "depot_road": ("asphalt", 8, [(291, 345), (291, 380)]),
 }
 TRACKS = {
@@ -205,6 +209,13 @@ TRACKS = {
     "recovery_track": [(180, 118), (130, 112), (100, 108)],
     "bluff_service": [(169, 750), (169, 792)],
     "spoil_track": [(376, 716), (360, 690), (350, 650)],
+}
+# roads whose route is one lane where a story stands in the other (run, width, offset to the left): the Last Queue
+# fills the Lamp Road's east lane from (897, 330) to (862, 590) (gen_story.py), so its route is the west lane there
+LANES = {
+    "lamp_road": [([(900, 115), (897, 330)], 8, 0.0),
+                  ([(897, 330), (892, 560), (862, 590)], 3.5, 2.25),
+                  ([(862, 590), (860, 600), (860, 616), (845, 650), (840, 660), (828, 690)], 8, 0.0)],
 }
 # where the map's own ground is already paved (the anchor's and the hall's apron, the yards' ballast, the tower's
 # forecourt, Spindle's streets): the roads there are paths only, with no ribbon on top
@@ -233,6 +244,10 @@ def roads():
     d = Doc("roads", "the roads and tracks as paths (tagged road, track and route), their surfaces, the culvert "
             "under the West Road and the pole lines along them (STORY_LAYOUT 5.1, 5.3).")
     for name, (surface, w, pts) in ROADS.items():
+        if name in LANES:
+            for i, (run, lw, off) in enumerate(LANES[name]):
+                d.path("road_%s_%d" % (name, i), offset(run, off) if off else run, lw, ["route", "road"])
+            continue
         runs = clip(pts, lambda x, y: not inside(CULVERT_RECT, x, y, w / 2 + 0.6))
         for i, run in enumerate(runs):
             d.path("road_" + name + ("_%d" % i if len(runs) > 1 else ""), run, w, ["route", "road"])
@@ -272,7 +287,7 @@ LINE_FENCE = [[(420, 390), (420, 494)], [(420, 506), (420, 740), (494, 740)], [(
 LINE_WALL = [[(420, 390), (440, 390)], [(452, 390), (486, 390)], [(514, 390), (580, 390)]]
 COMPOUNDS = {
     "plant": [[(680, 676), (680, 815), (930, 815), (930, 608), (868, 608)], [(852, 608), (680, 608), (680, 664)]],
-    "camp": [[(150, 570), (214, 570)], [(226, 570), (285, 570), (285, 735), (226, 735)],
+    "camp": [[(150, 570), (214, 570)], [(226, 570), (291, 570), (291, 735), (226, 735)],
              [(214, 735), (150, 735), (150, 570)]],
     "podworks": [[(682, 142), (770, 142)], [(790, 142), (886, 142), (886, 312), (780, 312)], [(760, 312), (682, 312)]],
 }
@@ -420,7 +435,11 @@ def main():
     roads()
     perimeter()
     utilities()
+    import gen_story
+    gen_story.main()
 
 
 if __name__ == "__main__":
-    main()
+    import gen_dressing  # one module, so gen_story shares IDS and PLACED with the roads
+
+    gen_dressing.main()

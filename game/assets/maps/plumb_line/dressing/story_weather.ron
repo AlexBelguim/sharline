@@ -1,0 +1,10 @@
+// SKYFOOT's dressing: the Weather Station on its bluff: the windsock and the forecasters' instruments (STORY_LAYOUT 3.11).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    pieces: [
+        // the windsock on the bluff's lip, where the launch calls were read from
+        (id: "ws_windsock", kit: "windsock", position: [108, 792, 0], dimensions_m: [0.3, 0.3, 6], yaw_deg: 0, on_ground: true, settings: {"limp": 0.1, "torn": true}),
+    ],
+)

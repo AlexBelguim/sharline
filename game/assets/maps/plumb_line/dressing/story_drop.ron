@@ -1,0 +1,35 @@
+// SKYFOOT's dressing: the Drop: the investigators' cordon round the crater, their tents, genset, light towers and marker cones, the flatbed with the pods they got out (STORY_LAYOUT 3.8).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    pieces: [
+        // the cordon of mesh panels round the crater, open to the north-east where the recovery track comes in
+        (id: "drop_cordon_0", kit: "fence_chain_link", position: [113.49, 126.49, 0], dimensions_m: [15.13, 0.2, 2], yaw_deg: 135, on_ground: true, settings: {"state": "standing"}),
+        (id: "drop_cordon_1", kit: "fence_chain_link", position: [100.5, 133.99, 0], dimensions_m: [15.13, 0.2, 2], yaw_deg: 165, on_ground: true, settings: {"state": "standing"}),
+        (id: "drop_cordon_2", kit: "fence_chain_link", position: [85.5, 133.99, 0], dimensions_m: [15.13, 0.2, 2], yaw_deg: 195, on_ground: true, settings: {"state": "standing"}),
+        (id: "drop_cordon_3", kit: "fence_chain_link", position: [72.51, 126.49, 0], dimensions_m: [15.13, 0.2, 2], yaw_deg: 225, on_ground: true, settings: {"state": "standing"}),
+        (id: "drop_cordon_4", kit: "fence_chain_link", position: [65.01, 113.5, 0], dimensions_m: [15.13, 0.2, 2], yaw_deg: 255, on_ground: true, settings: {"state": "leaning"}),
+        (id: "drop_cordon_5", kit: "fence_chain_link", position: [65.01, 98.5, 0], dimensions_m: [15.13, 0.2, 2], yaw_deg: 285, on_ground: true, settings: {"state": "standing"}),
+        (id: "drop_cordon_6", kit: "fence_chain_link", position: [72.51, 85.51, 0], dimensions_m: [15.13, 0.2, 2], yaw_deg: 315, on_ground: true, settings: {"state": "standing"}),
+        (id: "drop_cordon_7", kit: "fence_chain_link", position: [85.5, 78.01, 0], dimensions_m: [15.13, 0.2, 2], yaw_deg: 345, on_ground: true, settings: {"state": "leaning"}),
+        (id: "drop_cordon_8", kit: "fence_chain_link", position: [100.5, 78.01, 0], dimensions_m: [15.13, 0.2, 2], yaw_deg: 15, on_ground: true, settings: {"state": "standing"}),
+        (id: "drop_cordon_9", kit: "fence_chain_link", position: [113.49, 85.51, 0], dimensions_m: [15.13, 0.2, 2], yaw_deg: 45, on_ground: true, settings: {"state": "standing"}),
+        (id: "drop_cordon_10", kit: "fence_chain_link", position: [120.99, 98.5, 0], dimensions_m: [15.13, 0.2, 2], yaw_deg: 75, on_ground: true, settings: {"state": "standing"}),
+        // the investigators' camp at the gap: two tents, a genset, two light towers aimed at the wreck
+        (id: "drop_tent_0", kit: "tent", position: [128, 124, 0], dimensions_m: [3.6, 2.6, 2.2], yaw_deg: 200, on_ground: true, settings: {"kind": "ridge", "paint": "blue"}),
+        (id: "drop_tent_1", kit: "tent", position: [135, 129, 0], dimensions_m: [3.6, 2.6, 2.2], yaw_deg: 215, on_ground: true, settings: {"kind": "ridge", "paint": "blue"}),
+        (id: "drop_genset", kit: "genset", position: [130, 100, 0], dimensions_m: [3.2, 1.3, 1.9], yaw_deg: 10, on_ground: true),
+        (id: "drop_light_0", kit: "light_tower", position: [118, 88, 0], dimensions_m: [3, 2, 8.6], yaw_deg: 140, on_ground: true),
+        (id: "drop_light_1", kit: "light_tower", position: [72, 126, 0], dimensions_m: [3, 2, 8.6], yaw_deg: 320, on_ground: true),
+        // numbered marker cones through the debris, where the pods burst (south-west, the way the car travelled)
+        (id: "drop_cones_0", kit: "cones", position: [78, 92, 0], dimensions_m: [2.2, 0.8, 0.75], yaw_deg: 30, on_ground: true),
+        (id: "drop_cones_1", kit: "cones", position: [70, 104, 0], dimensions_m: [2.2, 0.8, 0.75], yaw_deg: 75, on_ground: true),
+        (id: "drop_cones_2", kit: "cones", position: [82, 84, 0], dimensions_m: [2.2, 0.8, 0.75], yaw_deg: 10, on_ground: true),
+        (id: "drop_cones_3", kit: "cones", position: [103, 87, 0], dimensions_m: [2.2, 0.8, 0.75], yaw_deg: 120, on_ground: true),
+        // the flatbed on the recovery track, loaded with what they got out; two pods wait beside it
+        (id: "drop_flatbed", kit: "truck", position: [154, 123, 0], dimensions_m: [10, 2.5, 3], yaw_deg: 186, on_ground: true, settings: {"kind": "flat"}),
+        (id: "drop_pod_0", kit: "container", position: [152, 130, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 180, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        (id: "drop_pod_1", kit: "container", position: [160, 133.5, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 170, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+    ],
+)

@@ -1,0 +1,15 @@
+// SKYFOOT's dressing: the Main Gate, the staff entrance on the West Road: the gatehouse, the search bay, the pass rack and the watchtower (N6) (STORY_LAYOUT 3.13).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    pieces: [
+        // the gatehouse north of the road, inside the fence
+        (id: "mg_gatehouse", kit: "site_cabin", position: [21, 512, 0], dimensions_m: [7, 4, 3], yaw_deg: 0, on_ground: true),
+        // the search bay under its canopy south of the road, the visitor pass rack beside it
+        (id: "mg_search_canopy", kit: "bus_shelter", position: [40, 491, 0], dimensions_m: [6, 2.4, 3], yaw_deg: 0, on_ground: true),
+        (id: "mg_pass_rack", kit: "notice_board", position: [22, 491, 0], dimensions_m: [1.6, 0.5, 2], yaw_deg: 0, on_ground: true),
+        // N6, the watchtower: the gate guard's cabin on legs, windows east and north only
+        (id: "mg_watchtower", kit: "watchtower", position: [38, 512, 0], dimensions_m: [3, 3, 8.6], yaw_deg: 0, on_ground: true, settings: {"blind_sides": "sw", "windows": true, "lamp": true}),
+    ],
+)

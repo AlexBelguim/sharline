@@ -1,0 +1,18 @@
+// SKYFOOT's dressing: the Marshalling Yards: the yard office with the shunter's fuel point and the four floodlight masts (STORY_LAYOUT 3.4). The tracks, wagons, pod stacks and gantry are the map's own.
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "plumb_line",
+    pieces: [
+        // the yard office on the north side (stand-in for shed: two site cabins), the shunter's fuel point by it
+        (id: "yd_office_0", kit: "site_cabin", position: [686, 555, 0], dimensions_m: [12, 6.6, 3.2], yaw_deg: 0, on_ground: true),
+        (id: "yd_office_1", kit: "site_cabin", position: [698, 555, 0], dimensions_m: [12, 6.6, 3.2], yaw_deg: 0, on_ground: true),
+        (id: "yd_fuel_tank", kit: "tank", position: [709, 556, 0], dimensions_m: [4, 2.2, 2.2], yaw_deg: 90, on_ground: true, settings: {"lying": true, "paint": "white"}),
+        (id: "yd_fuel_pump", kit: "hose_cabinet", position: [709, 551.5, 0], dimensions_m: [1, 0.45, 1.75], yaw_deg: 0, on_ground: true),
+        // the four floodlight masts at the yard's corners
+        (id: "yd_floodlight_0", kit: "light_tower", position: [604, 342, 0], dimensions_m: [3.6, 2.4, 15], yaw_deg: 0, on_ground: true),
+        (id: "yd_floodlight_1", kit: "light_tower", position: [816, 342, 0], dimensions_m: [3.6, 2.4, 15], yaw_deg: 0, on_ground: true),
+        (id: "yd_floodlight_2", kit: "light_tower", position: [604, 538.5, 0], dimensions_m: [3.6, 2.4, 15], yaw_deg: 0, on_ground: true),
+        (id: "yd_floodlight_3", kit: "light_tower", position: [816, 538.5, 0], dimensions_m: [3.6, 2.4, 15], yaw_deg: 0, on_ground: true),
+    ],
+)

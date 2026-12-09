@@ -210,6 +210,8 @@ pub struct State {
     pub sledge_y: f32,
     /// Seconds since this cycle's departure (negative before it).
     pub since_departure: f32,
+    /// How far up the Shift Incline's car is (0 the foot, 1 the head; [`super::incline::along`]).
+    pub incline: f32,
 }
 
 impl State {
@@ -244,7 +246,8 @@ impl State {
         let up = ramp(t, dep.nominal_s + sl.up.0 as f64, dep.nominal_s + sl.up.1 as f64);
         let down = ramp(t, dep.at_s + sl.down.0 as f64, dep.at_s + sl.down.1 as f64);
         let sledge_y = sl.travel_m * (up - down).max(0.0);
-        State { departure: dep, phase, deck_z, collides, gates_open, sledge_y, since_departure: s }
+        let incline = super::incline::along(&d.incline, t);
+        State { departure: dep, phase, deck_z, collides, gates_open, sledge_y, since_departure: s, incline }
     }
 
     /// Whether a player can still get aboard by the late ways (a jet from the platform, the collar leap).
@@ -277,6 +280,9 @@ pub enum Part {
     Gate(u8),
     /// A counterweight sledge, 0..4.
     Sledge(u8),
+    /// The Shift Incline's car (STORY_LAYOUT.md 8, [`super::incline`]): its deck, its west and east rails.
+    InclineDeck,
+    InclineRail(u8),
 }
 
 /// One moving piece in the design frame: its footprint, heights, and (the car's stair) the way it rises.
@@ -426,12 +432,13 @@ pub fn sledge_pieces(y: f32) -> Vec<MoverPiece> {
 }
 
 /// Every moving piece at `s`, in a fixed order: the car (parked far below while it has no collision), the gates,
-/// the sledges.
+/// the sledges, the Shift Incline's car.
 pub fn pieces(d: &PlumbData, s: &State) -> Vec<MoverPiece> {
     let deck = if s.collides { s.deck_z } else { PARKED_Z };
     let mut v = car_pieces(&d.climber.car, deck);
     v.extend(gate_pieces(s.gates_open));
     v.extend(sledge_pieces(s.sledge_y));
+    v.extend(super::incline::pieces(&d.incline, s.incline));
     v
 }
 
