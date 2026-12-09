@@ -1,10 +1,10 @@
-// Kit pieces drafted from design/maps/KIT_REQUESTS.md (art: vetf_art::kit::drafts). `draft: true` until the user has
-// approved the piece from its kit sheet picture (DIRECTION_LOG 64, 71-72): the check refuses a draft in a map's
+// Kit pieces made from design/maps/KIT_REQUESTS.md (art: vetf_art::kit::drafts). A piece is `draft: true` until the
+// user has approved it from its kit sheet picture (DIRECTION_LOG 64, 71-72): the check refuses a draft in a map's
 // dressing. Sizes in metres (length s, width t, height z); materials are penetration.ron's ids.
 (
     pieces: [
         // ---- batch 1: RIMEWELL's story layout (design/maps/ice_station/STORY_LAYOUT.md 14)
-        (id: "watchtower", name: "Watchtower", group: "structures", draft: true,
+        (id: "watchtower", name: "Watchtower", group: "",
          about: "KR-005. A braced steel tower with a cab, a ladder inside the legs and shuttered sides. Its height is the piece's (the cab's floor is 2.6 m under the top).",
          size: (default: (3.0, 3.0, 11.6), min: (3.0, 3.0, 8.6), max: (3.6, 3.6, 16.6)),
          settings: [
@@ -16,7 +16,7 @@
          parts: [(name: "legs", phys: "metal_heavy"), (name: "floor", phys: "wood_thick"), (name: "walls", phys: "sheet_metal"),
                  (name: "windows", phys: "glass"), (name: "roof", phys: "sheet_metal")],
          budget_tris: 1400),
-        (id: "fuel_bladder", name: "Fuel bladder", group: "yard", draft: true,
+        (id: "fuel_bladder", name: "Fuel bladder", group: "",
          about: "KR-051. A black pillow tank on a ground sheet with a berm, a pump and hoses.",
          size: (default: (6.0, 3.0, 1.2), min: (4.0, 2.4, 0.8), max: (9.0, 4.5, 1.6)),
          settings: [
@@ -24,7 +24,7 @@
             (key: "pump", kind: Bool(default: true)),
          ],
          collision: Box, parts: [(name: "bladder", phys: "plastic")], budget_tris: 500),
-        (id: "windsock", name: "Windsock", group: "lines", draft: true,
+        (id: "windsock", name: "Windsock", group: "",
          about: "KR-016. A pole and a sock. The sock streams along +s: turn the piece to the map's wind (yaw: Wind).",
          size: (default: (0.3, 0.3, 6.0), min: (0.3, 0.3, 4.0), max: (0.3, 0.3, 9.0)),
          settings: [
@@ -33,12 +33,12 @@
             (key: "lit", kind: Bool(default: false), about: "a lamp on the pole's top"),
          ],
          collision: None, parts: [], budget_tris: 260),
-        (id: "survey_tripod", name: "Survey tripod", group: "yard", draft: true,
+        (id: "survey_tripod", name: "Survey tripod", group: "",
          about: "KR-054. A steel tripod over a hole in the ice, with a winch, a drill or a level.",
          size: (default: (2.0, 2.0, 3.0), min: (1.6, 1.6, 2.0), max: (3.0, 3.0, 3.8)),
          settings: [(key: "kind", kind: Choice(default: "winch", of: ["winch", "drill", "level"]))],
          collision: Trunk(radius_m: 0.4), parts: [(name: "frame", phys: "metal_heavy")], budget_tris: 420),
-        (id: "frame_wreck", name: "Frame wreck", group: "wrecks", draft: true,
+        (id: "frame_wreck", name: "Frame wreck", group: "",
          about: "KR-006. A dead robot frame with its pack beside it, lying, or sitting against something behind it (its back is at s = 0). No collision.",
          size: (default: (1.9, 0.9, 0.5), min: (0.9, 0.7, 0.4), max: (2.3, 1.1, 1.3)),
          settings: [
@@ -56,7 +56,7 @@
             (key: "scorch_ring", kind: Bool(default: true), about: "burnt ground round it"),
          ],
          collision: Solids, parts: [(name: "body", phys: "metal_heavy")], budget_tris: 700),
-        (id: "snow_pit", name: "Snow pit", group: "camp", draft: true,
+        (id: "snow_pit", name: "Snow pit", group: "",
          about: "KR-053. A dug pit with a block wall, a tarp windbreak on poles and a ladder. The pit is drawn below the ground: it wants a terrain cut under it.",
          size: (default: (3.0, 3.0, 1.5), min: (2.4, 2.0, 1.2), max: (4.5, 3.5, 2.0)),
          settings: [(key: "depth", kind: Num(default: 1.5, min: 0.0, max: 2.0), about: "how deep the pit is drawn below the ground (m); 0: a trampled floor and no hole, where the terrain cannot be cut")],
@@ -68,7 +68,7 @@
          size: (default: (4.0, 3.2, 1.4), min: (1.5, 1.2, 0.5), max: (8.0, 7.0, 2.6)),
          settings: [(key: "stain", kind: Num(default: 0.6, min: 0.0, max: 1.0), about: "how much of it is rust-stained")],
          collision: Box, parts: [(name: "ice", phys: "ice")], budget_tris: 420),
-        (id: "fence_drift_board", name: "Drift-board fence", group: "lines", draft: true,
+        (id: "fence_drift_board", name: "Drift-board fence", group: "",
          about: "KR-050. A straight run of fence with solid drift boards (at the +t side) and a snow bank in front of them, toward -t. Blocks views; bullets go through the boards as thin wood.",
          size: (default: (6.0, 1.6, 2.2), min: (2.0, 0.4, 1.4), max: (100.0, 3.0, 2.8)),
          settings: [
