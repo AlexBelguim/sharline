@@ -1,0 +1,27 @@
+// Batch 7: HULLFALL's requests: fence panels on concrete feet, a cargo net, a lift bag, a furniture heap, the
+// lifeboat under its davits, the hoist mast raised. A harbour prop first, for the standard.
+// Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_7/job.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_batch_7"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        items: [
+            (id: "service_van"),
+            (id: "fence_chain_link", settings: { "on_blocks": true }, size: Some((10.5, 0.2, 2.0))),
+            (id: "cargo_net"),
+            (id: "cargo_net", settings: { "rail": false }, size: Some((6.0, 0.4, 4.0))),
+            (id: "lift_bag"),
+            (id: "lift_bag", settings: { "state": "staked" }),
+            (id: "lift_bag", settings: { "state": "flat" }),
+            (id: "furniture_heap"),
+            (id: "furniture_heap", settings: { "kind": "loungers", "count": 7, "lean": false }),
+            (id: "furniture_heap", settings: { "kind": "chairs", "count": 14 }, size: Some((4.0, 2.2, 1.6))),
+            (id: "lifeboat", settings: { "hang": "stowed" }),
+            (id: "lifeboat", settings: { "hang": "at_rail", "tarp": false }, rim_m: Some(3.0)),
+            (id: "lifeboat", settings: { "hang": "one_fall" }, rim_m: Some(6.0)),
+            (id: "hoist_mast", size: Some((1.5, 1.5, 10.0))),
+        ],
+    )),
+)
