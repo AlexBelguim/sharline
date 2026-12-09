@@ -1012,7 +1012,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** HUL. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** none: the gauging hut stands with its tower alone until it exists.
-- **Status:** awaiting picture
+- **Status:** built as a draft, `ropeway_span` (`sag_m`, `far_m`, `car`, `car_at`; no collision); awaiting picture (batch 11)
 
 ### Note: `rock_bare` (SKYFOOT, 2026-12-09)
 SKYFOOT asked for a bare, mossless desert `rock` up to 4 m for outcrops. `rock` is a harbour prop (its schema is written from the prop list), so the variant is its own piece: `rock_bare`, `kind` boulder or outcrop, up to 10 x 6 x 4 m, `concrete`. A draft, awaiting picture.

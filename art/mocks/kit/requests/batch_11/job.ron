@@ -1,0 +1,24 @@
+// Batch 11: the changes asked on batches 8 to 10, and the bare desert rock. The wind-cut rippled drift on the
+// fence and on the buried car, the goal mouth as bare scuffed ground, rock_bare as a boulder and as an outcrop,
+// and the ropeway span of KR-098 with its hand car.
+// Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_11/job.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_batch_11"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        items: [
+            (id: "service_van"),
+            (id: "fence_chain_link", settings: { "buried": [[2.0, 8.5]] }, size: Some((12.0, 0.2, 2.2))),
+            (id: "car", settings: { "kind": "hatch", "colour": 4, "buried": 0.8 }),
+            (id: "car", settings: { "kind": "sedan", "colour": 1, "buried": 0.4 }),
+            (id: "goal_post", settings: { "ball": true }),
+            (id: "rock_bare"),
+            (id: "rock_bare", settings: { "kind": "outcrop" }, size: Some((8.0, 4.0, 4.0))),
+            (id: "rock_bare", size: Some((4.0, 3.4, 3.0))),
+            (id: "ropeway_span", settings: { "car": "hand", "car_at": 0.3, "sag_m": 1.6 }, size: Some((24.0, 1.6, 6.0))),
+            (id: "ropeway_span", settings: { "car": "hand", "car_at": 0.5, "sag_m": 0.5 }, size: Some((20.0, 1.6, 3.0))),
+        ],
+    )),
+)

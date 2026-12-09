@@ -5,12 +5,13 @@
 
 use super::detail::*;
 use super::paints::*;
+use super::ship::Pose;
 use super::site::wire_mesh;
 use super::{KitArt, KitBuild, KitOut};
 use crate::harbour::Paint;
 use crate::harbour::kit::Local;
 use crate::harbour::mesh::{ArtMesh, hash01};
-use bevy::math::Vec3;
+use bevy::math::{Quat, Vec3};
 use std::f32::consts::TAU;
 use vetf_sim::kit::KitCtx;
 use vetf_sim::kit::solids::woods_m::*;
@@ -26,6 +27,7 @@ pub fn pieces() -> Vec<KitArt> {
         code("chute_canopy", chute_canopy),
         code("hive_row", hive_row),
         code("culvert", culvert),
+        code("ropeway_span", ropeway_span),
     ]
 }
 
@@ -36,6 +38,84 @@ fn rnd(i: u32, salt: u32, seed: u32) -> f32 {
         salt as f32 * 0.71 + 0.3,
         seed ^ i.wrapping_mul(2_654_435_761) ^ salt.wrapping_mul(40_503),
     )
+}
+
+// ---- ropeway span (KR-098)
+
+/// A ropeway's ropes across a gap: from the piece's top at its -s end to its top at the +s end (lower by `far_m`),
+/// sagging `sag_m` in the middle; a track rope and a thinner haul rope under it. With `car` "hand", a hand
+/// cable-car hangs from them at `car_at`: an open steel basket with a rail under a two-wheel carriage.
+fn ropeway_span(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
+    let m = &mut out.mesh;
+    let [len, wid, h] = ctx.size;
+    let (sag, far) = (ctx.settings.num("sag_m"), ctx.settings.num("far_m"));
+    let ct = wid / 2.0;
+    let rope = |u: f32| h - far * u - 4.0 * sag * u * (1.0 - u);
+    let n = ((len / 3.0).round() as u32).clamp(8, 24);
+    for k in 0..n {
+        let (u0, u1) = (k as f32 / n as f32, (k + 1) as f32 / n as f32);
+        m.prism(STEEL_DARK, l.p(len * u0, ct, rope(u0)), l.p(len * u1, ct, rope(u1)), 0.035, 5);
+        m.prism(ROPE, l.p(len * u0, ct, rope(u0) - 0.32), l.p(len * u1, ct, rope(u1) - 0.32), 0.02, 4);
+    }
+    // a clamp where each rope ends
+    for (s, u) in [(0.0, 0.0f32), (len, 1.0)] {
+        let inn = if u < 0.5 { 0.25 } else { -0.25 };
+        m.prism(GALV, l.p(s, ct, rope(u)), l.p(s + inn, ct, rope(u + inn / len)), 0.06, 6);
+    }
+    if ctx.settings.text("car") != "hand" {
+        return;
+    }
+    let u = ctx.settings.num("car_at").clamp(0.05, 0.95);
+    let slope = (rope(u + 0.01) - rope(u - 0.01)) / (0.02 * len);
+    // the carriage follows the rope; the basket hangs plumb under it, a little askew where it stuck
+    let carriage = Pose { l, c: Vec3::new(len * u, ct, rope(u)), q: Quat::from_rotation_y(-slope.atan()) };
+    for x in [-0.32f32, 0.32] {
+        carriage.rod(m, GALV, (x, -0.05, 0.13), (x, 0.05, 0.13), 0.13, 10);
+        carriage.rod(m, STEEL_DARK, (x, -0.08, 0.13), (x, 0.08, 0.13), 0.03, 6);
+    }
+    carriage.bx(m, RUST, (-0.48, 0.055, -0.1), (0.48, 0.085, 0.24));
+    carriage.bx(m, RUST, (-0.48, -0.085, -0.1), (0.48, -0.055, 0.24));
+    carriage.bx(m, STEEL_DARK, (-0.1, -0.1, -0.44), (0.1, 0.1, -0.24));
+    let b = Pose {
+        l,
+        c: Vec3::new(len * u, ct, rope(u) - 0.1),
+        q: Quat::from_rotation_x(0.07) * Quat::from_rotation_z(0.12),
+    };
+    let (hs, ht) = (CAR_LEN / 2.0, (CAR_WID / 2.0).min(wid / 2.0 - 0.05));
+    let (floor, rail) = (-CAR_DROP, -CAR_DROP + 1.0);
+    // the hanger: a bar down from the carriage to a yoke, four rods from the yoke to the basket's corners
+    b.bar(m, STEEL_DARK, (0.0, 0.0, 0.0), (0.0, 0.0, -0.5), 0.07);
+    b.bx(m, STEEL_DARK, (-0.3, -0.05, -0.56), (0.3, 0.05, -0.48));
+    for (x, y) in [(-hs, -ht), (hs, -ht), (hs, ht), (-hs, ht)] {
+        b.bar(m, STEEL, (x.signum() * 0.28, 0.0, -0.52), (x, y, rail), 0.035);
+        b.bar(m, FADED_RED, (x, y, floor + 0.164), (x, y, rail), 0.05);
+    }
+    // the floor: a frame and boards with gaps
+    b.bx(m, STEEL_DARK, (-hs, -ht, floor - 0.06), (hs, ht, floor));
+    for k in 0..5 {
+        let x0 = -hs + 0.04 + k as f32 * (2.0 * hs - 0.08) / 5.0;
+        b.bx(m, WOOD, (x0, -ht + 0.03, floor), (x0 + (2.0 * hs - 0.08) / 5.0 - 0.03, ht - 0.03, floor + 0.035));
+    }
+    // a top rail and a mid rail round it, a toe plate, open at the +s end but for a chain
+    for z in [rail, floor + 0.52] {
+        b.bar(m, FADED_RED, (-hs, -ht, z), (hs, -ht, z), 0.045);
+        b.bar(m, FADED_RED, (-hs, ht, z), (hs, ht, z), 0.045);
+        b.bar(m, FADED_RED, (-hs, -ht, z), (-hs, ht, z), 0.045);
+    }
+    b.bx(m, RUST, (-hs, -ht - 0.012, floor), (hs, -ht + 0.012, floor + 0.16));
+    b.bx(m, RUST, (-hs, ht - 0.012, floor), (hs, ht + 0.012, floor + 0.16));
+    b.bx(m, RUST, (-hs - 0.012, -ht, floor), (-hs + 0.012, ht, floor + 0.16));
+    b.bar(m, GALV, (hs, -ht, rail - 0.05), (hs, 0.0, rail - 0.22), 0.02);
+    b.bar(m, GALV, (hs, 0.0, rail - 0.22), (hs, ht, rail - 0.05), 0.02);
+    // the hand crank on its post: a wheel that grips the haul rope, a handle
+    b.bar(m, STEEL_DARK, (-hs + 0.25, 0.0, floor + 0.02), (-hs + 0.25, 0.0, -0.3), 0.05);
+    b.rod(m, GALV, (-hs + 0.25, -0.04, -0.22), (-hs + 0.25, 0.04, -0.22), 0.16, 10);
+    b.bar(m, STEEL, (-hs + 0.25, 0.04, -0.22), (-hs + 0.25, 0.2, -0.22), 0.03);
+    b.bar(m, WOOD_DARK, (-hs + 0.25, 0.2, -0.22), (-hs + 0.25, 0.2, -0.4), 0.04);
+    // a number plate on its side, a coil of rope and a tool box on the floor
+    b.bx(m, TAPE_WHITE, (-0.22, -ht - 0.03, floor + 0.6), (0.22, -ht - 0.015, floor + 0.82));
+    b.bx(m, CRATE_GREEN, (hs - 0.5, -ht + 0.08, floor + 0.035), (hs - 0.12, -ht + 0.34, floor + 0.24));
+    b.rod(m, ROPE, (0.1, ht - 0.28, floor + 0.035), (0.1, ht - 0.28, floor + 0.13), 0.17, 8);
 }
 
 // ---- ropeway tower (KR-014)
