@@ -1,5 +1,6 @@
-// Batch 1 of the kit requests (design/maps/KIT_REQUESTS.md): RIMEWELL's story layout pieces, each with its variants
-// beside the 1.8 m post. Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_1/job.ron --agent kit
+// Batch 1 of the kit requests in design/maps/KIT_REQUESTS.md: RIMEWELL's story layout pieces, each with its
+// variants beside the 1.8 m post. Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_1/job.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
 (
     map: "kit_bench",
     out: Some("C:/vetf-target/cap/out/kit_batch_1"),

@@ -94,7 +94,8 @@ pub fn layout(sheet: &KitSheet, catalog: &Catalog) -> Result<Layout, String> {
                 KitPiece::new(format!("sheet_{name}_post"), "sheet_scale_post", [x + d.0 + fig.0, -d.1 / 2.0, 0.0]);
             post.dimensions_m = Some([fig.0, fig.1, fig.2]);
             pieces.push(post);
-            let reach = d.0.max(d.1).max(d.2) * rules.view_dist + rules.view_back_m;
+            // a tall piece is seen from further off, so its top is in the picture
+            let reach = d.0.max(d.1).max(d.2 * 1.6) * rules.view_dist + rules.view_back_m;
             let parts = schema.map_or("not in the kit yet".to_string(), |s| {
                 s.parts.iter().map(|p| format!("{} = {}", p.name, p.phys)).collect::<Vec<_>>().join(", ")
             });
