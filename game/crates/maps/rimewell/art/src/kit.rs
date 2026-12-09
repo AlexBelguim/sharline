@@ -499,6 +499,8 @@ pub fn piece(ctx: &Ctx, m: &mut ArtMesh, p: &Piece) {
             );
             station::roof_kit(m, Bldg::CatBarn, a, b);
         }
+        // the Old Hatch's roof and the snow packed round it: plain snow
+        Role::Roof(Bldg::OldHut) => m.cuboid(paint_for(Tone::Snow), a, b),
         Role::Roof(bl) => match bl {
             // the decks people walk on stay bare
             Bldg::Hull | Bldg::Superstructure | Bldg::Plane => m.cuboid(roof_paint(bl), a, b),

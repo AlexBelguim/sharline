@@ -151,7 +151,7 @@
             (id: "drift_line_1", line: [(303.0, 294.0), (393.0, 288.0)], width_m: 14.0, height_m: 2.5),
             (id: "drift_line_2", line: [(413.0, 286.0), (556.0, 282.0)], width_m: 14.0, height_m: 2.5),
             // the mound over the Old Hatch: the bank has swallowed the hut to over its eaves
-            (id: "old_hatch_mound", line: [(495.0, 282.6), (515.0, 282.6)], width_m: 16.0, height_m: 1.4),
+            (id: "old_hatch_mound", line: [(494.0, 284.6), (516.0, 284.6)], width_m: 20.0, height_m: 2.0),
             (id: "drift_line_3", line: [(648.0, 278.0), (736.0, 268.0)], width_m: 14.0, height_m: 2.5),
             // the Cargo Lines: four berms along the wind, so nothing is lost under the season's drift
             (id: "cargo_1", line: [(642.0, 402.0), (615.3, 475.3)], width_m: 7.0, height_m: 1.0),

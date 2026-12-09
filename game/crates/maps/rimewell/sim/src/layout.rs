@@ -755,16 +755,29 @@ fn old_hatch(k: &mut Kit) {
     k.walls(Bldg::OldHut, hut, g, top, 0.2, L::Wall, &door);
     // the roof under its snow: flush with the mound the bank has piled over the hut (`terrain.banks`
     // `old_hatch_mound`), so from the south only the hatch tower and the vent show
-    k.solid(Role::Roof(Bldg::OldHut), hut.grow(0.1), top, top + 0.25, L::Snow);
-    // the packed snow against its west, east and south walls, as high as the roof: the height field cannot stand
-    // nearer than a cell (2 m) to a wall, and this fills that gap
-    let (w, z0, z1) = (2.0, SHELF - 0.4, top + 0.25);
-    k.solid(Role::Roof(Bldg::OldHut), Rect::new(hut.x0 - w, hut.y0 - w, hut.x0 - 0.1, hut.y1), z0, z1, L::Snow);
-    k.solid(Role::Roof(Bldg::OldHut), Rect::new(hut.x1 + 0.1, hut.y0 - w, hut.x1 + w, hut.y1), z0, z1, L::Snow);
-    k.solid(Role::Roof(Bldg::OldHut), Rect::new(hut.x0 - 0.1, hut.y0 - w, hut.x1 + 0.1, hut.y0 - 0.1), z0, z1, L::Snow);
+    // the roof under 0.7 m of snow, level with the mound the bank has piled over the hut (`terrain.banks`
+    // `old_hatch_mound`): from every side only the hatch tower and the vent show
+    let cap = top + 0.7;
+    k.solid(Role::Roof(Bldg::OldHut), hut.grow(0.1), top, cap, L::Snow);
+    // the packed snow against its walls, as high as the roof's snow: the height field cannot stand nearer than a
+    // cell (2 m) to a wall, and this fills that gap. On the north side it leaves the door and half a metre of wall
+    // each side of it, under a lip of the roof's snow.
+    let (w, z0) = (2.0, SHELF - 0.4);
+    k.solid(Role::Roof(Bldg::OldHut), Rect::new(hut.x0 - w, hut.y0 - w, hut.x0 - 0.1, hut.y1 + w), z0, cap, L::Snow);
+    k.solid(Role::Roof(Bldg::OldHut), Rect::new(hut.x1 + 0.1, hut.y0 - w, hut.x1 + w, hut.y1 + w), z0, cap, L::Snow);
+    k.solid(
+        Role::Roof(Bldg::OldHut),
+        Rect::new(hut.x0 - 0.1, hut.y0 - w, hut.x1 + 0.1, hut.y0 - 0.1),
+        z0,
+        cap,
+        L::Snow,
+    );
+    k.solid(Role::Roof(Bldg::OldHut), Rect::new(hut.x0 - 0.1, hut.y1 + 0.1, 503.75, hut.y1 + w), z0, cap, L::Snow);
+    k.solid(Role::Roof(Bldg::OldHut), Rect::new(506.25, hut.y1 + 0.1, hut.x1 + 0.1, hut.y1 + w), z0, cap, L::Snow);
+    k.solid(Role::Roof(Bldg::OldHut), Rect::new(503.75, hut.y1 + 0.1, 506.25, hut.y1 + 0.9), g + 2.05, cap, L::Snow);
     // the hatch tower (shut: the ladder under it is gone) and the stove's vent
-    k.solid(Role::Wall(Bldg::OldHut), Rect::new(506.0, 282.0, 507.4, 283.4), top + 0.25, top + 1.25, L::Wall);
-    k.solid(Role::Mast, Rect::new(501.3, 281.1, 501.6, 281.4), top + 0.25, top + 2.0, L::Metal);
+    k.solid(Role::Wall(Bldg::OldHut), Rect::new(506.0, 282.0, 507.4, 283.4), cap, cap + 0.9, L::Wall);
+    k.solid(Role::Mast, Rect::new(501.3, 281.1, 501.6, 281.4), cap - 0.05, cap + 1.6, L::Metal);
     // one room: a bunk along the south wall, a stove under the vent
     k.solid(Role::Furniture, Rect::new(506.0, 280.2, 509.6, 281.2), g, g + 0.5, L::Prop);
     k.solid(Role::Furniture, Rect::new(501.1, 280.9, 501.8, 281.6), g, g + 0.9, L::Prop);
@@ -772,7 +785,7 @@ fn old_hatch(k: &mut Kit) {
     for x in [503.9 - 0.15, 506.1] {
         k.solid(
             Role::Wall(Bldg::OldHut),
-            Rect::new(x, hut.y1 + 0.1, x + 0.15, 290.0),
+            Rect::new(x, hut.y1 + 2.0, x + 0.15, 291.0),
             SHELF - 0.4,
             SHELF + 1.6,
             L::Wall,
