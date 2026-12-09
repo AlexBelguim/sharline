@@ -586,26 +586,36 @@ fn chute_canopy(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let rim = |k: u32| {
         let k = k % gores;
         let a = TAU * k as f32 / gores as f32;
-        let reach = 0.78 + 0.22 * rnd(k, 3, ctx.seed);
-        l.p(cs + a.cos() * len / 2.0 * reach, ct + a.sin() * wid / 2.0 * reach, h * (0.1 + 0.55 * rnd(k, 4, ctx.seed)))
+        let reach = 0.58 + 0.42 * rnd(k, 3, ctx.seed);
+        l.p(cs + a.cos() * len / 2.0 * reach, ct + a.sin() * wid / 2.0 * reach, h * (0.02 + 0.6 * rnd(k, 4, ctx.seed)))
     };
     let under = Vec3::Z * -0.025;
     for k in 0..gores {
         // each gore sags between the crowns that hold its two ends
         let (a, b) = (rim(k), rim(k + 1));
-        let mid = (a + b) / 2.0 - Vec3::Z * (0.25 + 0.4 * rnd(k, 5, ctx.seed));
+        let mid = (a + b) / 2.0 - Vec3::Z * (0.3 + 0.7 * rnd(k, 5, ctx.seed));
+        // one gore is torn out
+        if k == 3 {
+            continue;
+        }
         let paint = if k % 2 == 0 { SOCK_ORANGE } else { SOCK_WHITE };
         m.poly(paint, &[top, a, mid], Vec3::Z);
         m.poly(paint, &[top, mid, b], Vec3::Z);
         // seen from under
         m.poly(paint, &[top + under, a + under, mid + under], -Vec3::Z);
         m.poly(paint, &[top + under, mid + under, b + under], -Vec3::Z);
-        if k % 2 == 0 {
-            // a line hanging from the rim
-            let sway = Vec3::new(rnd(k, 6, ctx.seed) - 0.5, rnd(k, 7, ctx.seed) - 0.5, 0.0) * 0.8;
-            m.bar(ROPE, a, a - Vec3::Z * (1.5 + 2.5 * rnd(k, 8, ctx.seed)) + sway, 0.03);
-        }
+        // a line hanging from the rim, well below the crowns
+        let sway = Vec3::new(rnd(k, 6, ctx.seed) - 0.5, rnd(k, 7, ctx.seed) - 0.5, 0.0) * 1.2;
+        m.bar(ROPE, a, a - Vec3::Z * (2.5 + 3.0 * rnd(k, 8, ctx.seed)) + sway, 0.045);
     }
+    // the lines gathered to the harness: four risers down from the crown's middle to a pack swinging under it
+    let pack = l.p(cs + 0.6, ct - 0.4, -2.6);
+    for k in [0, 2, 5, 7] {
+        m.bar(ROPE, rim(k).lerp(top, 0.35) - Vec3::Z * 0.4, pack + Vec3::Z * 0.5, 0.04);
+    }
+    m.bar(SOCK_ORANGE, pack + Vec3::Z * 0.5, pack + Vec3::Z * 0.1, 0.12);
+    m.bar(TARP_DARK, pack + Vec3::Z * 0.12, pack - Vec3::Z * 0.45, 0.42);
+    m.bar(ROPE, pack - Vec3::Z * 0.45, pack - Vec3::Z * 1.3 + Vec3::X * 0.2, 0.04);
 }
 
 // ---- a row of hives (KR-065)

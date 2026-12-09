@@ -48,7 +48,7 @@
          parts: [(name: "posts", phys: "wood_thick"), (name: "mesh", phys: "sheet_metal", clip: true), (name: "stile", phys: "wood_thin")],
          budget_tris: 900),
         (id: "chute_canopy", name: "Canopy in the trees", group: "field",
-         about: "KR-064. An orange and white drogue canopy draped over tree crowns, sagging between them, its lines hanging. Place it at crown height. No collision.",
+         about: "KR-064. An orange and white drogue canopy draped over tree crowns, sagging between them, its lines hanging down between the trunks to a harness pack about 2.6 m under the piece. Place its foot at crown height (6 to 10 m up). No collision.",
          size: (default: (8.0, 8.0, 3.0), min: (4.0, 4.0, 1.5), max: (14.0, 14.0, 5.0)),
          settings: [],
          collision: None, parts: [], budget_tris: 300),
