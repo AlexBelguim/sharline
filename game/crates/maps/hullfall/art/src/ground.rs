@@ -552,9 +552,43 @@ pub fn build() -> Vec<Chunk> {
             for b in &blocks {
                 ctx.draw(&mut mesh, b, &corners);
             }
+            round(&mut mesh, &f);
             Chunk { i, j, mesh }
         })
         .collect()
+}
+
+/// How far either side of a point the ground's lie is measured for its shading (m).
+const ROUND_M: f32 = 1.0;
+
+/// The way the ground itself faces at a design point: from the height field either side of it, not from the triangle
+/// the point happens to be a corner of.
+pub fn facing(f: &Heightfield, p: Vec2) -> Option<Vec3> {
+    // (at the field's edge, from the ground inside it)
+    let lo = Vec2::new(f.origin[0], f.origin[1]) + Vec2::splat(0.01);
+    let hi = lo + Vec2::new((f.nx - 1) as f32, (f.ny - 1) as f32) * f.cell - Vec2::splat(0.02);
+    let h = |q: Vec2| f.height_at(Vec3::new(q.x, 0.0, -q.y));
+    let (x0, x1) = ((p - Vec2::X * ROUND_M).clamp(lo, hi), (p + Vec2::X * ROUND_M).clamp(lo, hi));
+    let (y0, y1) = ((p - Vec2::Y * ROUND_M).clamp(lo, hi), (p + Vec2::Y * ROUND_M).clamp(lo, hi));
+    let dx = (h(x1)? - h(x0)?) / (x1.x - x0.x).max(1e-3);
+    let dy = (h(y1)? - h(y0)?) / (y1.y - y0.y).max(1e-3);
+    Some(Vec3::new(-dx, -dy, 1.0).normalize())
+}
+
+/// Shades the drawn ground by the ground's own lie (DIRECTION_LOG 73: no triangle artifacts where the ground
+/// steepens). The field is a 1 m grid, every cell split the same way, and flat runs are merged into big pieces: lit
+/// triangle by triangle, a slope that runs across the grid (a scar wall, a berm, the crater's rim, a river bank)
+/// showed as a sawtooth of light and dark triangles, and the merged pieces as long slivers. With every corner lit by
+/// the field's slope at that point, the light's bands follow the ground's contours, and the triangles do not show.
+pub fn round(m: &mut ArtMesh, f: &Heightfield) {
+    for part in m.parts.values_mut() {
+        for (pos, nor) in part.positions.iter().zip(part.normals.iter_mut()) {
+            // (Bevy's frame: x east, y up, z south)
+            if let Some(n) = facing(f, Vec2::new(pos[0], -pos[2])) {
+                *nor = [n.x, n.z, -n.y];
+            }
+        }
+    }
 }
 
 /// The river's water: a flat strip over its bed, a little under the gravel bars.
