@@ -125,7 +125,7 @@ fn fence_chain_link(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
 
 /// Wire mesh over the quad `c` (its bottom edge's two ends, then its top edge's, going round): a faint see-through
 /// sheet and the wires as thin strips a hair off it on both sides, so a player is seen through it.
-fn wire_mesh(m: &mut ArtMesh, c: [Vec3; 4]) {
+pub(super) fn wire_mesh(m: &mut ArtMesh, c: [Vec3; 4]) {
     let (u, v) = (c[1] - c[0], c[3] - c[0]);
     let (lu, lv) = (u.length(), v.length());
     if lu < 0.05 || lv < 0.05 {

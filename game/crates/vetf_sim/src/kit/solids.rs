@@ -28,6 +28,10 @@ pub static SOLIDS: &[(&str, SolidsFn)] = &[
     ("snowcat", whole_box),
     ("fence_chain_link", fence_chain_link),
     ("log_fallen", log_fallen),
+    ("lift_platform", lift_platform),
+    ("lift_incline", lift_incline),
+    ("hoist_mast", hoist_mast),
+    ("pole_line", pole_line),
 ];
 
 /// The piece's box as its one solid, for a piece whose art also lays flat patches on the ground outside it.
@@ -210,4 +214,110 @@ fn log_fallen(ctx: &KitCtx) -> Vec<PartSolid> {
         out.push(cuboid(ctx, 1, [0.0, 0.0, 0.0], [PLATE, w, h]));
     }
     out
+}
+
+/// The lift parts' measures, shared with their art: the deck's thickness, the guards' height over it, a cage's
+/// roof, the inclined hoist's winch house (its length and height).
+pub mod lift_m {
+    pub const DECK: f32 = 0.25;
+    pub const RAIL: f32 = 1.1;
+    pub const ROOF: f32 = 0.08;
+    pub const HOUSE: f32 = 3.2;
+    pub const HOUSE_H: f32 = 2.6;
+}
+
+/// Parts: 0 the deck, 1 the freight car's side guards, 2 a cage's mesh sides (player clips), 3 a cage's roof.
+fn lift_platform(ctx: &KitCtx) -> Vec<PartSolid> {
+    use lift_m::*;
+    let [l, w, h] = ctx.size;
+    let mut out = vec![cuboid(ctx, 0, [0.0, 0.0, 0.0], [l, w, DECK])];
+    if ctx.settings.text("kind") == "cage" {
+        out.push(cuboid(ctx, 2, [0.0, 0.0, DECK], [l, 0.1, h - ROOF]));
+        out.push(cuboid(ctx, 2, [0.0, w - 0.1, DECK], [l, w, h - ROOF]));
+        out.push(cuboid(ctx, 2, [l - 0.1, 0.1, DECK], [l, w - 0.1, h - ROOF]));
+        out.push(cuboid(ctx, 3, [0.0, 0.0, h - ROOF], [l, w, h]));
+    } else {
+        out.push(cuboid(ctx, 1, [0.3, 0.0, DECK], [l - 0.3, 0.12, DECK + RAIL]));
+        out.push(cuboid(ctx, 1, [0.3, w - 0.12, DECK], [l - 0.3, w, DECK + RAIL]));
+    }
+    out
+}
+
+/// Parts: 0 the rails (steps of boxes up the slope), 1 the winch house (its floor and three walls).
+fn lift_incline(ctx: &KitCtx) -> Vec<PartSolid> {
+    use lift_m::*;
+    let [l, w, h] = ctx.size;
+    let (house, rise) = (HOUSE.min(l * 0.4), (h - HOUSE_H).max(0.5));
+    let run = l - house;
+    let gauge = (w * 0.5).min(1.6);
+    let steps = (rise / 0.4).ceil().max(1.0) as usize;
+    let mut out: Vec<PartSolid> = (0..steps)
+        .map(|i| {
+            let (u0, u1) = (i as f32 / steps as f32, (i + 1) as f32 / steps as f32);
+            let z = rise * u1;
+            cuboid(
+                ctx,
+                0,
+                [run * u0, w / 2.0 - gauge / 2.0 - 0.1, (z - 0.4).max(0.0)],
+                [run * u1, w / 2.0 + gauge / 2.0 + 0.1, z + 0.2],
+            )
+        })
+        .collect();
+    out.push(cuboid(ctx, 1, [run, 0.0, rise], [l, w, rise + 0.14]));
+    out.push(cuboid(ctx, 1, [run + 0.9, 0.03, rise + 0.14], [l - 0.03, 0.1, h]));
+    out.push(cuboid(ctx, 1, [run + 0.9, w - 0.1, rise + 0.14], [l - 0.03, w - 0.03, h]));
+    out.push(cuboid(ctx, 1, [l - 0.1, 0.1, rise + 0.14], [l - 0.03, w - 0.1, h]));
+    out
+}
+
+/// The hoist mast's measures, shared with its art: a leg's thickness, the gantry's reach and width and how far
+/// under the mast's top its floor is, the caged platform's side and height.
+pub mod hoist_m {
+    pub const LEG: f32 = 0.12;
+    pub const GANTRY: f32 = 2.0;
+    pub const GANTRY_W: f32 = 1.8;
+    pub const GANTRY_DROP: f32 = 1.3;
+    pub const CAGE: f32 = 1.4;
+    pub const CAGE_H: f32 = 2.2;
+}
+
+/// Parts: 0 the lattice (its four legs: bullets pass between them), 1 the gantry floor.
+fn hoist_mast(ctx: &KitCtx) -> Vec<PartSolid> {
+    use hoist_m::*;
+    let [l, w, h] = ctx.size;
+    let mut out: Vec<PartSolid> = [(0.0, 0.0), (l - LEG, 0.0), (l - LEG, w - LEG), (0.0, w - LEG)]
+        .into_iter()
+        .map(|(s, t)| cuboid(ctx, 0, [s, t, 0.0], [s + LEG, t + LEG, h]))
+        .collect();
+    let z = h - GANTRY_DROP;
+    let half = GANTRY_W / 2.0;
+    let (lo, hi) = match ctx.settings.text("landing_side") {
+        "n" => ([l / 2.0 - half, w + 0.12], [l / 2.0 + half, w + 0.12 + GANTRY]),
+        "e" => ([l + 0.12, w / 2.0 - half], [l + 0.12 + GANTRY, w / 2.0 + half]),
+        "w" => ([-0.12 - GANTRY, w / 2.0 - half], [-0.12, w / 2.0 + half]),
+        _ => ([l / 2.0 - half, -0.12 - GANTRY], [l / 2.0 + half, -0.12]),
+    };
+    out.push(cuboid(ctx, 1, [lo[0], lo[1], z - 0.12], [hi[0], hi[1], z]));
+    out
+}
+
+/// The pole line's measures, shared with its art: a pole's radius at its foot.
+pub mod pole_m {
+    pub const POLE_R: f32 = 0.16;
+}
+
+/// Parts: 0 the poles, each a box (none where the line is down).
+fn pole_line(ctx: &KitCtx) -> Vec<PartSolid> {
+    use pole_m::*;
+    let [l, w, h] = ctx.size;
+    if ctx.settings.text("state") == "down" {
+        return Vec::new();
+    }
+    let n = (l / ctx.settings.num("every_m").max(5.0)).round().max(1.0) as u32;
+    (0..=n)
+        .map(|k| {
+            let s = POLE_R + (l - 2.0 * POLE_R) * k as f32 / n as f32;
+            cuboid(ctx, 0, [s - POLE_R, w / 2.0 - POLE_R, 0.0], [s + POLE_R, w / 2.0 + POLE_R, h])
+        })
+        .collect()
 }
