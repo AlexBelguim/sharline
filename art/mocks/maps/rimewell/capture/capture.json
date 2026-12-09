@@ -1,8 +1,8 @@
 {
   "map": "rimewell",
   "source": "--capture-map rimewell",
-  "started_at": 1796735368,
-  "finished_at": 1796735387,
+  "started_at": 1796774672,
+  "finished_at": 1796774690,
   "run": 1,
   "ok": true,
   "exit_code": 0,
@@ -13,7 +13,7 @@
   "lighting": null,
   "quality": null,
   "shadows": null,
-  "out": "F:/git/val etf/art/mocks/maps/rimewell/capture",
+  "out": "F:\\git\\val etf\\art/mocks/maps/rimewell/capture",
   "shots": [
     {
       "name": "bird",
@@ -39,7 +39,7 @@
       "ortho_m": null,
       "fog": "off",
       "frames": 94,
-      "secs": 0.7904272
+      "secs": 0.790694
     },
     {
       "name": "top",
@@ -64,8 +64,8 @@
       "fov": 80.0,
       "ortho_m": 980.0,
       "fog": "off",
-      "frames": 92,
-      "secs": 0.7915658
+      "frames": 91,
+      "secs": 0.7835574
     },
     {
       "name": "top_station",
@@ -91,7 +91,7 @@
       "ortho_m": 420.0,
       "fog": "off",
       "frames": 92,
-      "secs": 0.789217
+      "secs": 0.7895208
     },
     {
       "name": "drill_road",
@@ -117,7 +117,7 @@
       "ortho_m": null,
       "fog": null,
       "frames": 92,
-      "secs": 0.7888745
+      "secs": 0.7888914
     },
     {
       "name": "drill_hall",
@@ -143,7 +143,7 @@
       "ortho_m": null,
       "fog": null,
       "frames": 92,
-      "secs": 0.7895476
+      "secs": 0.7906435
     },
     {
       "name": "stilts",
@@ -169,7 +169,7 @@
       "ortho_m": null,
       "fog": null,
       "frames": 92,
-      "secs": 0.7898182
+      "secs": 0.7901737
     },
     {
       "name": "icebreaker",
@@ -195,7 +195,7 @@
       "ortho_m": null,
       "fog": null,
       "frames": 92,
-      "secs": 0.7905387
+      "secs": 0.7910586
     },
     {
       "name": "ship_hold",
@@ -221,7 +221,7 @@
       "ortho_m": null,
       "fog": null,
       "frames": 92,
-      "secs": 0.7891289
+      "secs": 0.7902989
     },
     {
       "name": "met_garden",
@@ -247,7 +247,7 @@
       "ortho_m": null,
       "fog": null,
       "frames": 92,
-      "secs": 0.7902806
+      "secs": 0.7904673
     },
     {
       "name": "knoll_foot",
@@ -273,7 +273,7 @@
       "ortho_m": null,
       "fog": null,
       "frames": 92,
-      "secs": 0.7898943
+      "secs": 0.7907767
     },
     {
       "name": "monkey_board",
@@ -299,7 +299,7 @@
       "ortho_m": null,
       "fog": null,
       "frames": 92,
-      "secs": 0.7900626
+      "secs": 0.7910092
     },
     {
       "name": "east_drift",
@@ -325,7 +325,7 @@
       "ortho_m": null,
       "fog": null,
       "frames": 92,
-      "secs": 0.7894825
+      "secs": 0.7904134
     },
     {
       "name": "lead_a",
@@ -351,7 +351,7 @@
       "ortho_m": null,
       "fog": null,
       "frames": 92,
-      "secs": 0.7899698
+      "secs": 0.7896685
     },
     {
       "name": "tower",
@@ -376,8 +376,8 @@
       "fov": 70.0,
       "ortho_m": null,
       "fog": null,
-      "frames": 92,
-      "secs": 0.7905914
+      "frames": 87,
+      "secs": 0.7859438
     },
     {
       "name": "plane",
@@ -403,7 +403,7 @@
       "ortho_m": null,
       "fog": null,
       "frames": 92,
-      "secs": 0.7905924
+      "secs": 0.7904169
     },
     {
       "name": "hangar",
@@ -429,7 +429,7 @@
       "ortho_m": null,
       "fog": null,
       "frames": 92,
-      "secs": 0.7899169
+      "secs": 0.7922607
     },
     {
       "name": "crevasses",
@@ -455,7 +455,7 @@
       "ortho_m": null,
       "fog": null,
       "frames": 92,
-      "secs": 0.7903974
+      "secs": 0.7901848
     },
     {
       "name": "open_snow",
@@ -480,8 +480,8 @@
       "fov": 80.0,
       "ortho_m": null,
       "fog": null,
-      "frames": 92,
-      "secs": 0.7897315
+      "frames": 91,
+      "secs": 0.7915223
     },
     {
       "name": "cat_barn",
@@ -494,20 +494,20 @@
       "tick": 0,
       "states": {},
       "eye": [
-        606.0,
-        302.5,
-        13.8
+        604.0,
+        302.0,
+        14.6
       ],
       "look_at": [
         632.0,
         338.0,
-        15.4
+        16.4
       ],
-      "fov": 85.0,
+      "fov": 72.0,
       "ortho_m": null,
       "fog": null,
-      "frames": 92,
-      "secs": 0.7897973
+      "frames": 89,
+      "secs": 0.7878586
     },
     {
       "name": "cat_barn_loft",
@@ -532,8 +532,8 @@
       "fov": 85.0,
       "ortho_m": null,
       "fog": null,
-      "frames": 92,
-      "secs": 0.7887556
+      "frames": 91,
+      "secs": 0.7874532
     },
     {
       "name": "power_plant",
@@ -559,8 +559,9 @@
       "ortho_m": null,
       "fog": null,
       "frames": 92,
-      "secs": 0.7899241
+      "secs": 0.7897235
     }
   ],
-  "errors": []
+  "errors": [],
+  "flythrough": null
 }

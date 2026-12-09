@@ -131,6 +131,46 @@ ai/plan.rs, bots.rs, world_loot/builder.rs, royale/host.rs, loot/boxes_tests.rs)
 mirror of the workspace in the scratch folder: the same sources, with the other new maps stubbed and those files
 patched in the mirror only. Nothing outside RIMEWELL's files was edited in the real tree.
 
+## Art pass to Harbour Yard's standard (2026-12-08/09)
+
+Art only: the layout, the collision, the extracts and the sim are unchanged. Code in
+`game/crates/maps/rimewell/art/src/`:
+
+- `station.rs`: every outside wall clad (ribs or seams, a plinth, a band under the eaves); windows framed with
+  mullions, a transom, a sill with snow, glints; doors with their leaf swung open, a canopy with snow and a lamp;
+  roller doors with guide rails, hazard feet and the drum box; roofs with coping on their open edges, a snow cap and
+  roof kit (vents, hatches, aerials, dishes, a beacon mast, cable trays); open steel stairs and concrete steps with
+  snow on the treads; braced landing towers; stilts with footings, snow cones and knee braces; floor girders under
+  the modules and tubes; hall trusses; a power line on poles with sagging cables, trays and pipes under the tubes,
+  fuel lines, floodlights, signs.
+- `props.rs`: the fill drawn in its boxes: wind-shaped drifts (smooth lofts, the crest to the lee), faceted rocks and
+  ice blocks with snow, crate stacks and cargo sledges, drums on pallets (one colour per group), drifted containers in
+  a calm set of colours, field huts, snow fences with their drifts, snowcats.
+- `surface.rs`: the road and the blue ice are drawn smooth over snow-toned cells (implicit shapes clipped out of the
+  collision's triangles): the packed road bed with rounded corners, the ruts with cleat breaks, the plough's broken
+  windrows, the red flag line; blue ice with a scoured rim, a deeper middle and cracks; the brine pits' skins, cracks
+  and frost rims; the leads' smooth margins with cracked panels; footpaths along the hand lines; snowcat tracks; the
+  skiway's groomed strip, corduroy, centre dashes, threshold bars, edge lights and red end lights.
+- `dressing.rs`: the even scatter of small caches is now a few work sites on a 96 m grid (a flagged fuel cache, a
+  survey line with a pennant line, an instrument mast on its guys with a logger box); sastrugi only in wind-scoured
+  fields.
+- `wreck.rs`: the plane drawn whole: a rounded fuselage (outer and inner skin, the crew door and tail ramp cut
+  through), the nose with its glazing, the tail cone, the fin with its band and beacon, tailplanes, wings with seams,
+  orange tips and soot, nacelles with bent props, a torn panel, snow banked along the belly and over the buried tip.
+- `halls.rs`: the Cat Barn, the drill hall and the hangar: dado band and bump rail, a cable tray, fire points, tool
+  boards, switch panels and hose reels between the doors, chain hoists, oil stains, a drain channel.
+- `game/assets/data/interiors.ron` `rimewell`: the Cat Barn's and the drill hall's volumes (cold, 0.28-0.3 ambient,
+  the sun shell on, the doors, windows and the derrick's roof hole as openings).
+
+Paints: MAP.md 14's paints are in the shared palette (Snow .. Soot, layered so decals and ribs never fight);
+`rime_srgb` is gone. Pictures: `art/mocks/maps/rimewell/before/` (the shots before the pass),
+`art/mocks/maps/rimewell/before_after/` (side by side), `capture/` (the new shots and contact sheet),
+`flythrough.mp4`.
+
+Still short of Harbour: the open-snow fill itself (its count and placement are gameplay) still reads as many separate
+pieces from height; the halls have structure and wall fittings but not the warehouse's dense racking; the plane's south
+wing is the collision's plain ramp with seams; no destructible or animated details.
+
 ## Capture mode (design/systems/CAPTURE_MODE.md)
 
 - Standard shots: `game/assets/data/capture/rimewell.ron` (two birds and twelve places at eye height).

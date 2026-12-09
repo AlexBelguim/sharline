@@ -26,6 +26,6 @@
 | hangar | [hangar.png](hangar.png) | 0 |  | 838.0, 296.0, 13.8 | 875.0, 272.0, 13.4 | 85 | inside the hangar: the tug, the spare engine, the wing section, tool carts, drums, the lamps |
 | crevasses | [crevasses.png](crevasses.png) | 0 |  | 262.0, 470.0, 14.0 | 90.0, 460.0, 8.0 | 80 | the crevasse field, west: lips, flags, the snow bridges, drifts between |
 | open_snow | [open_snow.png](open_snow.png) | 0 |  | 700.0, 250.0, 13.2 | 560.0, 280.0, 12.0 | 80 | the open shelf east of the Cat Barn: sastrugi, wind bands, the fill's cover |
-| cat_barn | [cat_barn.png](cat_barn.png) | 0 |  | 606.0, 302.5, 13.8 | 632.0, 338.0, 15.4 | 85 | inside the Cat Barn from the south door: the snowcat over the service pit, the east bay, the track rack, the work lamps |
+| cat_barn | [cat_barn.png](cat_barn.png) | 0 |  | 604.0, 302.0, 14.6 | 632.0, 338.0, 16.4 | 72 | inside the Cat Barn from the south door: the snowcat over the service pit, the east bay, the track rack, the work lamps |
 | cat_barn_loft | [cat_barn_loft.png](cat_barn_loft.png) | 0 |  | 618.0, 345.0, 13.8 | 585.0, 308.0, 16.0 | 85 | inside the Cat Barn from the north: the mezzanine and its stair, the west bay's snowcat, the tyre rack |
 | power_plant | [power_plant.png](power_plant.png) | 0 |  | 292.0, 296.0, 14.1 | 200.0, 330.0, 16.0 | 80 | the Power Plant and the fuel farm |
