@@ -10,6 +10,7 @@
             (key: "load", kind: Choice(default: "crates", of: ["none", "crates", "drums", "bags", "tubes"])),
             (key: "tarp", kind: Bool(default: true)),
             (key: "tipped", kind: Bool(default: false)),
+            (key: "mover", kind: Text(default: "", max_len: 40), about: "the id the map's mover code drives this piece by (its pose's turn is its heading); empty: it stands still"),
          ],
          collision: Solids, parts: [(name: "sledge", phys: "sheet_metal"), (name: "load", phys: "wood_thin")], budget_tris: 900),
         (id: "tent", name: "Tent", group: "field",
