@@ -1,7 +1,7 @@
 // HULLFALL's fire smoke in the game's renderer (game/crates/maps/hullfall/art/src/smoke.rs): the two standard shots it
-// shows in, a column's foot, the columns across the wind, their see-through tops, and the smoke-down (which a seed-0
-// raid, capture mode's, has at 607 s: `print_smoke_downs`).
-// Run: node tools/capture_job.mjs design/maps/colony_wreck/smoke_job.ron --agent hullfall-story
+// shows in, a column's foot, the columns across the wind and from up-sun, their tops and shreds, and the smoke-down
+// (which a seed-0 raid, capture mode's, has at 607 s: `print_smoke_downs`).
+// Run: node tools/capture_job.mjs design/maps/colony_wreck/smoke_job.ron
 (
     agent: Some("hullfall-story"),
     map: "hullfall",
@@ -12,7 +12,9 @@
         (name: "smoke_side", eye: (700.0, 440.0, 12.0), look_at: (712.0, 540.0, 22.0), fov: 70,
          note: "the Ember Field's columns from the south, across the wind"),
         (name: "smoke_tops", eye: (760.0, 520.0, 30.0), look_at: (700.0, 520.0, 38.0), fov: 70,
-         note: "the columns' blended tops against the trees and hills behind"),
+         note: "the columns' tops and their shreds against the trees and hills behind"),
+        (name: "smoke_lit", eye: (640.0, 470.0, 14.0), look_at: (735.0, 545.0, 24.0), fov: 70,
+         note: "the columns from the south-west, with the sun behind the camera: the lit side's tones"),
         (name: "smoke_tell", eye: (700.0, 440.0, 12.0), look_at: (712.0, 540.0, 18.0), fov: 70, tick: 70800,
          note: "the smoke-down's tell (590 s into a seed-0 raid): the columns lean over"),
         (name: "smoke_down", eye: (700.0, 440.0, 12.0), look_at: (712.0, 540.0, 8.0), fov: 70, tick: 79200,

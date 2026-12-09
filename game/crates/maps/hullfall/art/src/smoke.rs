@@ -1,20 +1,23 @@
-//! The Ember Field's fire smoke (DIRECTION_LOG 73): each fire sends up a column that rises, bends away from the wind,
-//! widens, thins and fades out. No puffs: a column is one skin, billowed into rounded lobes that travel up it, dark
-//! with soot at its foot and pale above; its lower part is solid (cel bands, an ink edge), its upper part goes
-//! see-through in streamers and smooths out, and is gone at its top. It sways and meanders, so it is never still. The skin is fine enough that no face reads as a facet from the foot of the fire.
+//! The Ember Field's fire smoke (DIRECTION_LOG 73): each fire sends up a column that leaves the fire narrow and fast,
+//! bends away from the wind, spreads to several times its foot's width, and breaks up at its top into shreds that
+//! drift off downwind, each smaller and further from the last, until they are gone. A column is one skin billowed
+//! into lobes with sharp creases between them, streaked at its foot and round above; the shreds are separate lumps
+//! born inside its top. All of it is opaque: nothing is see-through, so nothing reads as glass. Soot darkens only the
+//! foot. It is lit in two or three cel tones, the shaded side a mid tone (the skin's normals are set for that: see
+//! [`tone`]). No two fires are the same size: two are big, two are thin wisps nearly out.
 //!
 //! In the smoke-down (`sim::weather`) the columns lean over in the tell and lie down along the scar while it lasts.
 //! The skin is rebuilt from the raid clock, twenty times a second (pure in the raid's seconds, so capture shots and
 //! fly-throughs show the same smoke for the same tick).
 
 use crate::config::CurrentLevel;
-use crate::harbour::mesh::{hash01, to_bevy};
-use crate::harbour::{CelMaterial, CelUniform, Paint, PaintDef, material};
+use crate::harbour::mesh::{hash01, to_bevy, to_design};
+use crate::harbour::{CelMaterial, CelUniform, Paint, material};
 use bevy::asset::RenderAssetUsages;
-use bevy::light::NotShadowCaster;
+use bevy::light::{NotShadowCaster, NotShadowReceiver};
 use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
 use bevy::prelude::*;
-use std::f32::consts::TAU;
+use std::f32::consts::{PI, TAU};
 use vetf_map_hullfall::data::HullfallData;
 use vetf_map_hullfall::layout::d;
 use vetf_map_hullfall::weather::{self, Smoke};
@@ -22,49 +25,60 @@ use vetf_map_hullfall::weather::{self, Smoke};
 /// A column's rings from foot to top, and the points round each.
 const RINGS: usize = 112;
 const SIDES: usize = 50;
-/// The ring where the solid part ends and the see-through part starts, and the share of the column that is solid.
-const SOLID_RINGS: usize = 63;
 /// How long a row of lobes takes to rise one row (s).
-const ROW_S: f32 = 1.3;
+const ROW_S: f32 = 1.6;
+/// The share of the smoke's path the column's skin covers: past it the smoke is shreds.
+const TUBE: f32 = 0.72;
+/// The share of the skin from which it closes to its top.
+const CAP: f32 = 0.86;
+/// How far the shreds drift before they are gone, as a share of the path.
+const PATH_END: f32 = 1.12;
+/// A column's shreds, the rings and points of each, and how long one lives (s).
+const PUFFS: usize = 12;
+const PUFF_RINGS: usize = 14;
+const PUFF_SIDES: usize = 28;
+const PUFF_S: f32 = 14.0;
 
-/// The see-through upper smoke: the pale smoke's colour, blended (each point's own opacity is in the mesh).
-pub const VEIL: Paint = Paint::Own(&PaintDef {
-    name: "hullfall.smoke_veil",
-    srgb: [214, 208, 204],
-    roughness: 1.0,
-    alpha: 0.98,
-    ..PaintDef::BASE
-});
-/// The soot at a column's foot, as a share of the pale smoke's colour.
-const SOOT: [f32; 3] = [0.34, 0.32, 0.35];
+/// The soot at a column's foot, as a share of the smoke's colour.
+const SOOT: [f32; 3] = [0.36, 0.34, 0.37];
+/// The share of the path that is sooty.
+const SOOT_REACH: f32 = 0.13;
+
+/// The way to the sun when the level has none (tests, the first skin): low in the south-west.
+pub const SUN: Vec3 = Vec3::new(-0.75, -0.5, 0.43);
+/// How much of the sun's light the side away from it takes: under a stop less than the lit side, so it is a mid tone
+/// and never the dark of a wall in shade.
+const SHADE: f32 = 0.42;
 
 /// How a column stands on a still day and how it lies in the smoke-down.
 #[derive(Debug, Clone, Copy)]
 pub struct Shape {
-    /// Its height (m).
+    /// The height its last shreds reach (m).
     pub height: f32,
     /// How far it leans downwind at its top, per metre of height.
     pub bend: f32,
-    /// Its radius at the foot and at the top (m).
+    /// Its radius at the foot and at the end of its path (m).
     pub r0: f32,
     pub r1: f32,
     /// 0 standing, 1 laid down: laid down, it leaves the fire at a slant and levels off at its height.
     pub lay: f32,
 }
 
-/// Standing: tall and leaning downwind.
-pub const UP: Shape = Shape { height: 44.0, bend: 0.6, r0: 1.0, r1: 5.5, lay: 0.0 };
+/// Standing: tall and leaning downwind, ten times as wide at its top as at the fire.
+pub const UP: Shape = Shape { height: 48.0, bend: 0.6, r0: 0.8, r1: 8.5, lay: 0.0 };
 /// Laid down along the scar: a low bank, wider than it is tall.
-pub const DOWN: Shape = Shape { height: 6.0, bend: 8.0, r0: 0.9, r1: 5.2, lay: 1.0 };
+pub const DOWN: Shape = Shape { height: 6.0, bend: 8.0, r0: 0.8, r1: 6.0, lay: 1.0 };
 
-/// One fire's column: its solid lower part or its see-through upper part.
+/// How hard each of the Ember Field's fires burns: two big, two middling, two nearly out.
+const STRENGTH: [f32; 6] = [0.55, 1.25, 0.32, 0.85, 1.1, 0.4];
+
+/// One fire's column.
 #[derive(Component)]
 pub struct Column {
     pub fire: usize,
-    pub veil: bool,
 }
 
-/// How far up the column ring `j` is (0 at the foot, 1 at the top): the rings are closer together near the foot, where
+/// How far up the skin ring `j` is (0 at the foot, 1 at its top): the rings are closer together near the foot, where
 /// the column is thin and a player stands beside it.
 fn up(j: usize) -> f32 {
     (j as f32 / RINGS as f32).powf(1.35)
@@ -108,15 +122,17 @@ pub fn pose(raid: &vetf_sim::raid_clock::RaidTime) -> (Shape, Vec3) {
     (shape, wind.lerp(along, k).normalize_or_zero())
 }
 
-/// One fire's own column: no two are the same height or width.
+/// One fire's own column, by how hard it burns: a big fire's is half as tall again as a middling one's and twice as
+/// wide; one nearly out sends up a thin wisp.
 fn own(fire: usize, shape: &Shape) -> Shape {
-    let (h, w) = (0.72 + 0.5 * salt(fire, 5), 0.75 + 0.45 * salt(fire, 6));
-    Shape { height: shape.height * h, r0: shape.r0 * w, r1: shape.r1 * w, ..*shape }
+    let s = STRENGTH.get(fire).copied().unwrap_or(0.4 + 0.8 * salt(fire, 5)) * (0.94 + 0.12 * salt(fire, 6));
+    let (h, w) = (0.5 + 0.55 * s, s.powf(1.2));
+    Shape { height: shape.height * h, r0: (shape.r0 * w).max(0.3), r1: shape.r1 * w, ..*shape }
 }
 
-/// The column's centre line at `v` (0 at the foot, 1 at the top) for fire `fire` at second `t`. Standing, it climbs
-/// and leans further downwind the higher it is; laid down, it leaves the fire at a slant and levels off (a gentle
-/// curve: one that bent over within its own width would fold the skin into pleats).
+/// The path's centre line at `v` (0 at the fire, 1 where the last shreds are) for fire `fire` at second `t`.
+/// Standing, it climbs and leans further downwind the higher it is; laid down, it leaves the fire at a slant and
+/// levels off (a gentle curve: one that bent over within its own width would fold the skin into pleats).
 fn line(foot: Vec3, fire: usize, shape: &Shape, wind: Vec3, t: f32, v: f32) -> Vec3 {
     let side = Vec3::Z.cross(wind).normalize_or_zero();
     let reach = shape.bend * shape.height;
@@ -133,61 +149,91 @@ fn line(foot: Vec3, fire: usize, shape: &Shape, wind: Vec3, t: f32, v: f32) -> V
     foot + Vec3::Z * at.y + wind * (at.x + gust) + side * sway
 }
 
-/// The column's radius a share `a` of the way along it: wider all the way, with slow swells that travel up it, so it
-/// is not a clean cone.
-fn radius(fire: usize, shape: &Shape, t: f32, a: f32) -> f32 {
-    let swell = 1.0
-        + (0.12 * (TAU * (1.7 * a - t / 9.0 + salt(fire, 8))).sin()
-            + 0.09 * (TAU * (4.1 * a - t / 5.3 + salt(fire, 11))).sin())
-            * smooth(0.05, 0.4, a);
-    (shape.r0 + (shape.r1 - shape.r0) * a.powf(0.7)) * swell
+/// The smoke's path at one moment, measured by length along it.
+struct Path {
+    pts: Vec<Vec3>,
+    arc: Vec<f32>,
+    /// Its length to where the last shreds are.
+    len: f32,
 }
 
-/// A row of the reference lobes (five round the column) is this many radii tall: a lobe is a little wider than tall.
-const ROW: f32 = 0.9;
+impl Path {
+    const N: usize = 200;
 
-/// One ring of the column: its centre, its radius, the share of the column's length below it, and the rows of lobes
-/// below it (a row is as tall as the column is wide there, so the rows are short at the thin foot and tall above).
+    fn new(foot: Vec3, fire: usize, shape: &Shape, wind: Vec3, t: f32) -> Self {
+        let n = (Self::N as f32 * PATH_END).ceil() as usize + 1;
+        let pts: Vec<Vec3> = (0..=n).map(|k| line(foot, fire, shape, wind, t, k as f32 / Self::N as f32)).collect();
+        let mut arc = vec![0.0f32; n + 1];
+        for k in 1..=n {
+            arc[k] = arc[k - 1] + pts[k].distance(pts[k - 1]);
+        }
+        let len = arc[Self::N];
+        Path { pts, arc, len }
+    }
+
+    /// The point a share `x` of the way along the path, and the way the path runs there.
+    fn at(&self, x: f32) -> (Vec3, Vec3) {
+        let s = (x * self.len).clamp(0.0, *self.arc.last().unwrap());
+        let k = self.arc.partition_point(|&a| a < s).clamp(1, self.arc.len() - 1) - 1;
+        let f = ((s - self.arc[k]) / (self.arc[k + 1] - self.arc[k]).max(1e-6)).clamp(0.0, 1.0);
+        (self.pts[k].lerp(self.pts[k + 1], f), (self.pts[k + 1] - self.pts[k]).normalize_or(Vec3::Z))
+    }
+}
+
+/// The smoke's radius a share `x` of the way along its path: narrow at the fire and for a while above it, then wider
+/// and wider (it spreads as it slows), with slow swells that travel up it, so it is not a clean horn.
+fn radius(fire: usize, shape: &Shape, t: f32, x: f32) -> f32 {
+    let swell = 1.0
+        + (0.12 * (TAU * (1.7 * x - t / 9.0 + salt(fire, 8))).sin()
+            + 0.09 * (TAU * (4.1 * x - t / 5.3 + salt(fire, 11))).sin())
+            * smooth(0.05, 0.4, x);
+    (shape.r0 + (shape.r1 - shape.r0) * x.clamp(0.0, PATH_END).powf(1.6)) * swell
+}
+
+/// A row of lobes is this many radii tall where the column is wide (a lobe there is wider than tall), and this many
+/// metres taller at the fire, where the smoke is fast and the lobes are drawn out into streaks.
+const ROW: f32 = 0.85;
+const STREAK_M: f32 = 0.4;
+
+/// One ring of the column: its centre, the way the path runs, its radius (closing to nothing at the top), the share
+/// of the path below it and the rows of lobes below it.
+#[derive(Clone, Copy)]
 struct Ring {
     c: Vec3,
+    tan: Vec3,
     r: f32,
-    a: f32,
+    x: f32,
     rows: f32,
 }
 
-/// The column's rings from foot to top, spaced by length along it (closer at the foot), whatever its pose.
-fn spine(foot: Vec3, fire: usize, shape: &Shape, wind: Vec3, t: f32) -> Vec<Ring> {
-    const N: usize = 200;
-    let pts: Vec<Vec3> = (0..=N).map(|k| line(foot, fire, shape, wind, t, k as f32 / N as f32)).collect();
-    let mut arc = vec![0.0f32; N + 1];
-    for k in 1..=N {
-        arc[k] = arc[k - 1] + pts[k].distance(pts[k - 1]);
-    }
+/// The column's rings from foot to top, spaced by length along the path (closer at the foot), whatever its pose.
+fn spine(path: &Path, fire: usize, shape: &Shape, wind: Vec3, t: f32) -> Vec<Ring> {
     let mut out: Vec<Ring> = Vec::with_capacity(RINGS + 1);
-    let (mut k, mut rows, mut below) = (0, 0.0, None::<(f32, f32)>);
+    let (mut rows, mut below) = (0.0, None::<(f32, f32)>);
     for j in 0..=RINGS {
         let a = up(j);
-        let s = a * arc[N];
-        while k + 2 <= N && arc[k + 1] < s {
-            k += 1;
+        let x = a * TUBE;
+        let (c, tan) = path.at(x);
+        let full = radius(fire, shape, t, x);
+        // a row's height: the lobes' own, and the streaks' at the fire
+        let row = ROW * full + STREAK_M * (1.0 - smooth(0.0, 0.3, x));
+        if let Some((x0, row0)) = below {
+            rows += (x - x0) * path.len / (0.5 * (row + row0));
         }
-        let f = ((s - arc[k]) / (arc[k + 1] - arc[k]).max(1e-6)).clamp(0.0, 1.0);
-        let r = radius(fire, shape, t, a);
-        if let Some((s0, r0)) = below {
-            rows += (s - s0) / (ROW * 0.5 * (r + r0));
-        }
-        below = Some((s, r));
-        out.push(Ring { c: pts[k].lerp(pts[k + 1], f), r, a, rows });
+        below = Some((x, row));
+        let k = ((a - CAP) / (1.0 - CAP)).clamp(0.0, 1.0);
+        // (a dome whose rings are evenly apart on its skin, down to the point)
+        out.push(Ring { c, tan, r: full * (k * 0.5 * PI).cos().max(0.0), x, rows });
     }
     // it meanders as it climbs, a bend every few widths, and the bends rise with the smoke
     let side = Vec3::Z.cross(wind).normalize_or(Vec3::Y);
     let risen = -t / ROW_S + salt(fire, 2);
     for ring in &mut out {
         let u = ring.rows + risen;
-        let hold = smooth(0.0, 0.1, ring.a);
+        let hold = smooth(0.0, 0.1, ring.x);
         ring.c += (side * (TAU * (u / 3.1 + salt(fire, 12))).sin() + wind * (TAU * (u / 4.3 + salt(fire, 13))).sin())
             * 0.2
-            * ring.r
+            * radius(fire, shape, t, ring.x)
             * hold;
     }
     out
@@ -225,7 +271,7 @@ fn lobes(fire: usize, layer: u32, round: usize, rows_top: f32, t: f32) -> Lobes 
                     (
                         row + 0.5 + 0.55 * (h(0) - 0.5),
                         k as f32 + half + 0.6 * (h(1) - 0.5),
-                        0.72 + 0.6 * big,
+                        0.78 + 0.6 * big,
                         0.5 + 0.5 * (0.35 * h(3) + 0.65 * big),
                     )
                 })
@@ -237,13 +283,14 @@ fn lobes(fire: usize, layer: u32, round: usize, rows_top: f32, t: f32) -> Lobes 
 
 impl Lobes {
     /// How far the skin billows out `rows_up` reference rows up the column and `th` round it: 0 in the creases, 1 on
-    /// the biggest lobe's crown.
+    /// the biggest lobe's crown. Each lobe is a round dome, and where two meet the higher one wins, so the crease
+    /// between them is sharp: the skin reads as separate billows pressed together, not as one rippled sheet.
     fn at(&self, rows_up: f32, th: f32) -> f32 {
         let u = rows_up * self.scale + self.risen;
         let round = self.round as f32;
         let x = th / TAU * round;
         let i = (u.floor() - self.first).max(0.0) as usize;
-        let mut sum = 0.0;
+        let mut best = 0.0f32;
         for row in &self.rows[i.saturating_sub(1).min(self.rows.len())..(i + 2).min(self.rows.len())] {
             // the lobes whose reach can cover `x`: the one under it and its neighbours (all of a row of few)
             let near = if self.round > 4 { 4 } else { self.round };
@@ -256,52 +303,72 @@ impl Lobes {
                 }
                 let dx = ((x - cx + 0.5 * round).rem_euclid(round) - 0.5 * round) / (0.88 * reach);
                 let dist2 = du * du + dx * dx;
-                if dist2 >= 1.0 {
-                    continue;
+                if dist2 < 1.0 {
+                    best = best.max((1.0 - dist2) * height);
                 }
-                // a dome with no edge: level on its crown and level where it ends, so the skin has no kink
-                let dome = (1.0 - dist2 * (3.0 - 2.0 * dist2.sqrt())) * height;
-                sum += dome.powi(4);
             }
         }
-        sum.sqrt().sqrt().min(1.0)
+        best
     }
 }
 
-/// A column's skin: its points (Bevy frame), their normals, and their colours (rgb a share of the smoke's colour, a
-/// the opacity), ring by ring from the foot, `SIDES` to a ring.
+/// A column's skin: its points (Bevy frame), their normals (set for the cel tones: see [`tone`]) and their colours
+/// (a share of the smoke's colour), the column's rings from the foot, `SIDES` to a ring, then its shreds.
 pub struct Skin {
     pub pos: Vec<[f32; 3]>,
     pub nor: Vec<[f32; 3]>,
     pub col: Vec<[f32; 4]>,
 }
 
-/// How far the skin's normals are turned up. Smoke is not a solid: light goes into it, so its shaded side is never as
-/// dark as a wall's. Turned up, a column takes the sky's light all round and keeps its bands.
-const SKYWARD: f32 = 0.7;
+/// The points of a column's skin, of one shred, and of the skin and its shreds together.
+const TUBE_POINTS: usize = (RINGS + 1) * SIDES;
+const PUFF_POINTS: usize = (PUFF_RINGS + 1) * PUFF_SIDES;
+const POINTS: usize = TUBE_POINTS + PUFFS * PUFF_POINTS;
 
-/// The way the skin faces at each of its points (design frame), from the skin itself, so the lobes shade round.
-fn outward(p: &[Vec3]) -> Vec<Vec3> {
-    let g = |j: usize, i: usize| p[j * SIDES + i % SIDES];
+/// The way a grid of points (rings of `sides`) faces at each point (design frame), from the grid itself, so the lobes
+/// shade round. `along` is the way the grid's rings run, for a ring that has closed to a point.
+fn outward(p: &[Vec3], sides: usize, along: impl Fn(usize) -> Vec3) -> Vec<Vec3> {
+    let rings = p.len() / sides;
+    let g = |j: usize, i: usize| p[j * sides + i % sides];
     let mut out = Vec::with_capacity(p.len());
-    for j in 0..=RINGS {
-        for i in 0..SIDES {
-            let round = g(j, i + 1) - g(j, i + SIDES - 1);
-            let up = g((j + 1).min(RINGS), i) - g(j.saturating_sub(1), i);
-            out.push(round.cross(up).normalize_or(Vec3::Z));
+    for j in 0..rings {
+        for i in 0..sides {
+            let round = g(j, i + 1) - g(j, i + sides - 1);
+            let up = g((j + 1).min(rings - 1), i) - g(j.saturating_sub(1), i);
+            let n = round.cross(up);
+            out.push(if n.length_squared() > 1e-10 {
+                n.normalize()
+            } else if j * 2 > rings {
+                along(j)
+            } else {
+                -along(j)
+            });
         }
     }
     out
 }
 
-/// Fire `fire`'s whole skin at second `t`.
-pub fn skin(foot: Vec3, fire: usize, shape: &Shape, wind: Vec3, t: f32) -> Skin {
+/// The normal the shader is given for a point that faces `out`, with the sun at `sun`. Smoke is not a solid: light
+/// goes into it and the sky lights it from all round, so its side away from the sun is never as dark as a wall's. The
+/// shader steps its light into cel bands by the angle between the normal and the sun, so the normal is set to that
+/// angle: full on the sun's side and on the crowns that face the sky, [`SHADE`] at the least. That gives two or three
+/// tones, with the shader's own crisp edges between them.
+fn tone(out: Vec3, sun: Vec3) -> Vec3 {
+    let key = 0.7 * out.dot(sun) + 0.4 * out.z;
+    let v = SHADE + (1.0 - SHADE) * smooth(-0.3, 0.4, key);
+    let rest = (Vec3::Z - sun * sun.z).normalize_or(Vec3::X);
+    sun * v + rest * (1.0 - v * v).max(0.0).sqrt()
+}
+
+/// Fire `fire`'s whole skin at second `t`, with the wind blowing to `wind` and the sun at `sun`.
+pub fn skin(foot: Vec3, fire: usize, shape: &Shape, wind: Vec3, sun: Vec3, t: f32) -> Skin {
     let shape = own(fire, shape);
-    let n = (RINGS + 1) * SIDES;
-    let mut p: Vec<Vec3> = Vec::with_capacity(n);
-    let mut col = Vec::with_capacity(n);
+    let sun = sun.normalize_or(Vec3::Z);
+    let mut p: Vec<Vec3> = Vec::with_capacity(POINTS);
+    let mut col = Vec::with_capacity(POINTS);
     let side = Vec3::Z.cross(wind).normalize_or(Vec3::Y);
-    let spine = spine(foot, fire, &shape, wind, t);
+    let path = Path::new(foot, fire, &shape, wind, t);
+    let spine = spine(&path, fire, &shape, wind, t);
     let rows_top = spine[RINGS].rows;
     // the billows, five round the column, and under them the column's own girth: fuller on one side, leaner on
     // another
@@ -309,64 +376,103 @@ pub fn skin(foot: Vec3, fire: usize, shape: &Shape, wind: Vec3, t: f32) -> Skin 
     let round: Vec<(f32, f32)> = (0..SIDES).map(|i| (TAU * i as f32 / SIDES as f32).sin_cos()).collect();
     // laid down it is a bank: wider across than it is tall
     let (wide, tall) = (1.0 + 0.5 * shape.lay, 1.0 - 0.4 * shape.lay);
-    for j in 0..=RINGS {
-        let Ring { c, r, a: along, rows } = spine[j];
-        let tan = (spine[(j + 1).min(RINGS)].c - spine[j.saturating_sub(1)].c).normalize_or(Vec3::Z);
+    for ring in &spine {
+        let Ring { c, tan, r, x, rows } = *ring;
         // the ring's frame: across the wind and square to the column (one frame all the way up, so the skin never twists)
         let a = (side - tan * side.dot(tan)).normalize_or(Vec3::Y);
         let b = tan.cross(a);
-        // soot at the foot, pale above; the upper part thins and is gone at the top
-        let soot = smooth(0.02, 0.28, along);
-        let fade = 1.0 - smooth(up(SOLID_RINGS), 1.0, along);
-        // the billows are shallow at the foot (a tight rope of smoke) and deep higher up, and they smooth out as the
-        // smoke thins (see-through lobes one over another would read as glass balls)
-        let depth = (0.24 + 0.2 * smooth(0.0, 0.3, along)) * (0.35 + 0.65 * fade) * (1.0 - 0.25 * shape.lay);
-        let twist = 4.0 * (TAU * (1.3 * along + salt(fire, 14))).sin() + TAU * salt(fire, 15);
+        // soot at the foot only
+        let soot = smooth(0.0, SOOT_REACH, x);
+        // the billows are shallow at the foot (a tight rope of smoke) and deeper and deeper above: at its top the
+        // column is broken into lumps
+        let depth = (0.3 + 0.22 * smooth(0.0, 0.55 * TUBE, x)) * (1.0 - 0.25 * shape.lay);
         for i in 0..SIDES {
             let th = TAU * i as f32 / SIDES as f32;
             let l = billows.at(rows, th);
-            let full = 0.82 + 0.36 * girth.at(rows, th) * smooth(0.03, 0.2, along);
+            let full = 0.82 + 0.36 * girth.at(rows, th) * smooth(0.03, 0.2, x);
             let (sin, cos) = round[i];
             p.push(c + (a * cos * wide + b * sin * tall) * r * full * (1.0 - depth + 1.5 * depth * l));
-            // it thins in streamers that run up the column: some of its round is gone well before the rest
-            let streamer = 0.7 * (0.5 + 0.5 * (3.0 * th + twist).sin()) + 0.3 * l.min(1.0);
-            let alpha = ((0.6 * streamer + 0.4 - (1.0 - fade)) / 0.4).clamp(0.0, 1.0) * (0.3 + 0.7 * fade);
-            // the creases a shade darker, painted in: the billows read on the side away from the sun too
-            let shade = 0.8 + 0.2 * l.min(1.0);
+            // the creases a shade darker, painted in: the billows read from every side
+            let shade = 0.82 + 0.18 * l;
             let k = |s: f32| (s + (1.0 - s) * soot) * shade;
-            col.push([k(SOOT[0]), k(SOOT[1]), k(SOOT[2]), alpha]);
+            col.push([k(SOOT[0]), k(SOOT[1]), k(SOOT[2]), 1.0]);
         }
     }
-    let nor = outward(&p)
-        .into_iter()
-        .map(|out| to_bevy((out + Vec3::Z * SKYWARD).normalize_or(Vec3::Z)).to_array())
-        .collect();
+    let mut out = outward(&p, SIDES, |j| spine[j].tan);
+    // the shreds: lumps born inside the column's top, that drift on along the path, spread out, shrink and are gone
+    for i in 0..PUFFS {
+        // (not evenly apart: each is up to most of a place early or late)
+        let cycle = t / PUFF_S + (i as f32 + 0.8 * hash01(i as f32, fire as f32, 77)) / PUFFS as f32 + salt(fire, 40);
+        let (born, age) = (cycle.floor(), cycle - cycle.floor());
+        let h = |n: u32| hash01(born, i as f32 + 0.37 * fire as f32, 200 + n);
+        let x0 = TUBE * 0.86;
+        let x = x0 + (PATH_END - 0.02 - x0) * age.powf(1.2);
+        let (on, tan) = path.at(x);
+        let r = radius(fire, &shape, t, x);
+        let (e1, e2) = (tan, (side - tan * side.dot(tan)).normalize_or(Vec3::Y));
+        let e3 = e1.cross(e2);
+        let c = on + (e2 * (h(1) - 0.5) * 2.2 * wide + e3 * (h(2) - 0.5) * 1.6 * tall) * r * smooth(0.0, 0.4, age);
+        // some are big torn-off lumps, more are scraps beside them
+        let own = 0.4 + 0.75 * h(3) * h(3);
+        let size = r * own * shred_size(age);
+        // its lumps: a few domes over a ball, the higher winning where two meet; they turn slowly as it tumbles
+        let turn = (h(4) - 0.5) * 3.0 * age;
+        let (ts, tc) = turn.sin_cos();
+        let lumps: Vec<(Vec3, f32, f32)> = (0..10u32)
+            .map(|k| {
+                let (z, az) = (2.0 * h(10 + 3 * k) - 1.0, TAU * h(11 + 3 * k));
+                let q = Vec3::new(z, (1.0 - z * z).sqrt() * az.cos(), (1.0 - z * z).sqrt() * az.sin());
+                let q = Vec3::new(q.x * tc - q.z * ts, q.y, q.x * ts + q.z * tc);
+                (q, (0.62 + 0.5 * h(12 + 3 * k)).powi(2), 0.5 + 0.5 * h(50 + k))
+            })
+            .collect();
+        // drawn out along the wind, the more the longer it has drifted
+        let long = 1.1 + 0.7 * age * h(5);
+        let first = p.len();
+        for m in 0..=PUFF_RINGS {
+            let (sin, cos) = (PI * m as f32 / PUFF_RINGS as f32).sin_cos();
+            for k in 0..PUFF_SIDES {
+                let (ps, pc) = (TAU * k as f32 / PUFF_SIDES as f32).sin_cos();
+                let dir = Vec3::new(-cos, sin * pc, sin * ps);
+                let l = lumps
+                    .iter()
+                    .map(|&(q, w2, height)| height * (1.0 - (2.0 - 2.0 * dir.dot(q)) / w2))
+                    .fold(0.0f32, f32::max);
+                let reach = size * (0.5 + 0.7 * l);
+                p.push(c + (e1 * dir.x * long + e2 * dir.y * wide + e3 * dir.z * 0.8 * tall.sqrt()) * reach);
+                let shade = 0.9 + 0.1 * l;
+                col.push([shade, shade, shade, 1.0]);
+            }
+        }
+        out.extend(outward(&p[first..], PUFF_SIDES, |_| e1));
+    }
+    let nor = out.into_iter().map(|out| to_bevy(tone(out, sun)).to_array()).collect();
     Skin { pos: p.into_iter().map(|q| to_bevy(q).to_array()).collect(), nor, col }
 }
 
-/// The rings a part of the column takes from the skin: the solid part up to `SOLID_RINGS`, the veil from there.
-fn rings(veil: bool) -> std::ops::RangeInclusive<usize> {
-    if veil { SOLID_RINGS..=RINGS } else { 0..=SOLID_RINGS }
+/// A shred's size at a share `age` of its life, as a share of the smoke's radius where it is: it grows out of the
+/// column's top, is biggest soon after, shrinks as it drifts and is gone at the end.
+fn shred_size(age: f32) -> f32 {
+    (0.8 - 0.6 * age) * smooth(0.0, 0.12, age) * (1.0 - smooth(0.8, 1.0, age))
 }
 
-/// The triangles of a part with `rings` rings of quads, facing out.
-fn indices(rings: usize) -> Vec<u32> {
-    let mut idx = Vec::with_capacity(rings * SIDES * 6);
-    let s = SIDES as u32;
-    for j in 0..rings as u32 {
-        for i in 0..s {
-            let (a, b) = (j * s + i, j * s + (i + 1) % s);
-            let (c, e) = (a + s, b + s);
-            idx.extend([a, b, c, b, e, c]);
+/// The triangles of a column's skin and shreds, facing out.
+fn indices() -> Vec<u32> {
+    let mut idx = Vec::with_capacity((RINGS * SIDES + PUFFS * PUFF_RINGS * PUFF_SIDES) * 6);
+    let mut grid = |base: u32, rings: u32, s: u32| {
+        for j in 0..rings {
+            for i in 0..s {
+                let (a, b) = (base + j * s + i, base + j * s + (i + 1) % s);
+                let (c, e) = (a + s, b + s);
+                idx.extend([a, b, c, b, e, c]);
+            }
         }
+    };
+    grid(0, RINGS as u32, SIDES as u32);
+    for k in 0..PUFFS {
+        grid((TUBE_POINTS + k * PUFF_POINTS) as u32, PUFF_RINGS as u32, PUFF_SIDES as u32);
     }
     idx
-}
-
-/// A part's share of a skin's points.
-fn part<T: Copy>(all: &[T], veil: bool) -> Vec<T> {
-    let r = rings(veil);
-    all[r.start() * SIDES..(r.end() + 1) * SIDES].to_vec()
 }
 
 /// Spawns every fire's column under `root`.
@@ -377,32 +483,29 @@ pub fn spawn(
     cel: CelUniform,
     root: Entity,
 ) {
-    let solid = materials.add(material(Paint::Smoke, cel));
-    let see_through = materials.add(material(VEIL, cel));
+    let smoke = materials.add(material(Paint::Smoke, cel));
     let raid = vetf_sim::raid_clock::RaidTime { tick: 0, hz: 120.0, seed: 0 };
     let (shape, wind) = pose(&raid);
     for (fire, foot) in feet().into_iter().enumerate() {
-        let s = skin(foot, fire, &shape, wind, 0.0);
-        for veil in [false, true] {
-            let r = rings(veil);
-            let pos = part(&s.pos, veil);
-            let uvs = vec![[0.0f32, 0.0]; pos.len()];
-            let mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
-                .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, pos)
-                .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, part(&s.nor, veil))
-                .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs)
-                .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, part(&s.col, veil))
-                .with_inserted_indices(Indices::U32(indices(r.end() - r.start())));
-            commands.spawn((
-                Name::new(format!("Smoke column {fire}{}", if veil { " (veil)" } else { "" })),
-                Column { fire, veil },
-                Mesh3d(meshes.add(mesh)),
-                MeshMaterial3d(if veil { see_through.clone() } else { solid.clone() }),
-                Transform::default(),
-                NotShadowCaster,
-                ChildOf(root),
-            ));
-        }
+        let s = skin(foot, fire, &shape, wind, SUN, 0.0);
+        let uvs = vec![[0.0f32, 0.0]; s.pos.len()];
+        let mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
+            .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, s.pos)
+            .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, s.nor)
+            .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs)
+            .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, s.col)
+            .with_inserted_indices(Indices::U32(indices()));
+        // (it takes no shadow: a hull's shadow across it would be the one dark tone it must not have)
+        commands.spawn((
+            Name::new(format!("Smoke column {fire}")),
+            Column { fire },
+            Mesh3d(meshes.add(mesh)),
+            MeshMaterial3d(smoke.clone()),
+            Transform::default(),
+            NotShadowCaster,
+            NotShadowReceiver,
+            ChildOf(root),
+        ));
     }
 }
 
@@ -415,13 +518,14 @@ const REBUILD_HZ: f32 = 20.0;
 pub struct Skins(Vec<Option<Skin>>);
 
 /// Builds the skins due at the raid's second: each column `REBUILD_HZ` times a second, in turn; all at once when the
-/// clock jumps (a capture shot's tick), so a picture shows the smoke of its own moment. It touches no asset, so it
-/// runs beside the frame's other systems.
+/// clock jumps (a capture shot's tick) or the sun moves, so a picture shows the smoke of its own moment. It touches
+/// no asset, so it runs beside the frame's other systems.
 pub fn build(
     level: Option<Res<CurrentLevel>>,
     columns: Query<(), With<Column>>,
+    suns: Query<(&GlobalTransform, &DirectionalLight)>,
     mut skins: ResMut<Skins>,
-    mut turns: Local<(f32, Vec<f32>)>,
+    mut turns: Local<(f32, Vec<f32>, Vec3)>,
 ) {
     skins.0.clear();
     let Some(level) = level else { return };
@@ -431,9 +535,16 @@ pub fn build(
     let raid = level.world.raid_time();
     let t = raid.seconds();
     let feet = feet();
-    let (before, turn) = &mut *turns;
-    let jumped = (t - *before).abs() > 0.1 || turn.len() != feet.len();
-    *before = t;
+    // the way to the level's sun (its brightest directional light)
+    let sun = suns
+        .iter()
+        .max_by(|a, b| a.1.illuminance.total_cmp(&b.1.illuminance))
+        .map(|(at, _)| to_design(at.back().as_vec3()))
+        .filter(|s| s.z > 0.05)
+        .unwrap_or(SUN);
+    let (before, turn, sun_before) = &mut *turns;
+    let jumped = (t - *before).abs() > 0.1 || turn.len() != feet.len() || sun.distance(*sun_before) > 0.02;
+    (*before, *sun_before) = (t, sun);
     turn.resize(feet.len(), f32::NAN);
     let (shape, wind) = pose(&raid);
     skins.0 = feet
@@ -443,27 +554,27 @@ pub fn build(
             let now = (t * REBUILD_HZ + fire as f32 / feet.len() as f32).floor();
             let due = jumped || turn[fire] != now;
             turn[fire] = now;
-            due.then(|| skin(*foot, fire, &shape, wind, t))
+            due.then(|| skin(*foot, fire, &shape, wind, sun, t))
         })
         .collect();
 }
 
 /// Puts the skins built this frame into the columns' meshes.
-pub fn animate(mut meshes: ResMut<Assets<Mesh>>, columns: Query<(&Mesh3d, &Column)>, skins: Res<Skins>) {
+pub fn animate(mut meshes: ResMut<Assets<Mesh>>, columns: Query<(&Mesh3d, &Column)>, mut skins: ResMut<Skins>) {
     if !skins.0.iter().any(Option::is_some) {
         return;
     }
     for (mesh, col) in &columns {
-        let Some(Some(s)) = skins.0.get(col.fire) else { continue };
+        let Some(s) = skins.0.get_mut(col.fire).and_then(Option::take) else { continue };
         let Some(mut m) = meshes.get_mut(&mesh.0) else { continue };
         if let Some(VertexAttributeValues::Float32x3(p)) = m.attribute_mut(Mesh::ATTRIBUTE_POSITION) {
-            *p = part(&s.pos, col.veil);
+            *p = s.pos;
         }
         if let Some(VertexAttributeValues::Float32x3(n)) = m.attribute_mut(Mesh::ATTRIBUTE_NORMAL) {
-            *n = part(&s.nor, col.veil);
+            *n = s.nor;
         }
         if let Some(VertexAttributeValues::Float32x4(c)) = m.attribute_mut(Mesh::ATTRIBUTE_COLOR) {
-            *c = part(&s.col, col.veil);
+            *c = s.col;
         }
     }
 }
@@ -471,7 +582,6 @@ pub fn animate(mut meshes: ResMut<Assets<Mesh>>, columns: Query<(&Mesh3d, &Colum
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::harbour::mesh::to_design;
 
     fn ring(s: &Skin, j: usize) -> Vec<Vec3> {
         (0..SIDES).map(|i| to_design(Vec3::from_array(s.pos[j * SIDES + i]))).collect()
@@ -486,48 +596,108 @@ mod tests {
         r.iter().map(|p| p.distance(c)).sum::<f32>() / r.len() as f32
     }
 
-    /// A column rises, leans downwind, widens upward, is solid below and gone at its top, and moves.
+    /// The shreds of a skin: each one's points (design frame).
+    fn shreds(s: &Skin) -> Vec<Vec<Vec3>> {
+        s.pos[TUBE_POINTS..]
+            .chunks(PUFF_POINTS)
+            .map(|c| c.iter().map(|p| to_design(Vec3::from_array(*p))).collect())
+            .collect()
+    }
+
+    /// A column rises, leans downwind, is narrow at the fire and several times wider at its top, closes there, and
+    /// sends shreds on downwind that are smaller the further they have gone. It is all opaque, sooty only at its foot,
+    /// and it moves.
     #[test]
-    fn a_column_rises_bends_widens_thins_and_fades() {
+    fn a_column_rises_bends_widens_and_breaks_into_shreds() {
         let wind = Vec3::X;
         for fire in 0..6 {
+            let height = own(fire, &UP).height;
             for t in [0.0, 3.7, 41.0] {
-                let s = skin(Vec3::ZERO, fire, &UP, wind, t);
-                let (low, mid, top) = (ring(&s, 8), ring(&s, RINGS * 2 / 3), ring(&s, RINGS));
-                assert!(centre(&top).z > 30.0 && centre(&mid).z > centre(&low).z + 15.0);
-                assert!(centre(&top).x > centre(&low).x + 12.0, "it leans downwind");
-                assert!(width(&mid) > 1.8 * width(&low), "it widens");
-                // solid up to the seam, then thinner and thinner, and nothing at the top
-                assert!(s.col[..=SOLID_RINGS * SIDES].iter().all(|c| c[3] == 1.0));
-                let a = |j: usize| (0..SIDES).map(|i| s.col[j * SIDES + i][3]).sum::<f32>() / SIDES as f32;
-                assert!(a(RINGS * 3 / 4) < 0.75 && a(RINGS * 3 / 4) > a(RINGS * 9 / 10));
-                assert!(s.col[RINGS * SIDES..].iter().all(|c| c[3] == 0.0));
-                // sooty at the foot, the smoke's own colour above
-                assert!(s.col[0][0] < 0.4 && s.col[SOLID_RINGS * SIDES][0] > 0.75);
+                let s = skin(Vec3::ZERO, fire, &UP, wind, SUN, t);
+                assert_eq!((s.pos.len(), s.nor.len(), s.col.len()), (POINTS, POINTS, POINTS));
+                let (low, wide, top) = (ring(&s, 8), ring(&s, RINGS * 3 / 4), ring(&s, RINGS));
+                assert!(centre(&top).z > 0.5 * height && centre(&wide).z > centre(&low).z + 0.25 * height);
+                assert!(centre(&top).x > centre(&low).x + 0.15 * height, "it leans downwind");
+                assert!(width(&wide) > 3.0 * width(&low), "fire {fire}: {} to {}", width(&low), width(&wide));
+                assert!(width(&top) < 1e-3, "it closes at its top");
+                // nothing see-through
+                assert!(s.col.iter().all(|c| c[3] == 1.0));
+                // sooty at the foot, the smoke's own colour from a little way up
+                assert!(s.col[0][0] < 0.42 && s.col[RINGS / 2 * SIDES..].iter().all(|c| c[0] > 0.85));
+                // the shreds: none as wide as the column, and some of them past its top
+                let sh: Vec<(Vec3, f32)> = shreds(&s).iter().map(|p| (centre(p), width(p))).collect();
+                let widest = (0..RINGS).map(|j| width(&ring(&s, j))).fold(0.0f32, f32::max);
+                assert!(sh.iter().all(|a| a.1 < 1.1 * widest), "fire {fire} at {t}: {widest} {sh:?}");
+                let past = |a: &&(Vec3, f32)| a.1 > 0.05 && (a.0.z > centre(&top).z || a.0.x > centre(&top).x);
+                assert!(sh.iter().filter(past).count() >= 3, "fire {fire} at {t}: {:?} {sh:?}", centre(&top));
             }
-            let (a, b) = (skin(Vec3::ZERO, fire, &UP, wind, 10.0), skin(Vec3::ZERO, fire, &UP, wind, 10.5));
+            let (a, b) = (skin(Vec3::ZERO, fire, &UP, wind, SUN, 10.0), skin(Vec3::ZERO, fire, &UP, wind, SUN, 10.5));
             assert!(a.pos.iter().zip(&b.pos).any(|(p, q)| Vec3::from_array(*p).distance(Vec3::from_array(*q)) > 0.2));
         }
         // laid down in the smoke-down, it stays low and runs a long way
-        let s = skin(Vec3::ZERO, 0, &DOWN, wind, 5.0);
+        let s = skin(Vec3::ZERO, 0, &DOWN, wind, SUN, 5.0);
         let top = centre(&ring(&s, RINGS));
-        assert!(top.z < 12.0 && top.x > 25.0, "{top}");
+        assert!(top.z < 12.0 && top.x > 15.0, "{top}");
+    }
+
+    /// A shred starts from nothing, is biggest early, shrinks from then on and ends as nothing.
+    #[test]
+    fn a_shred_shrinks_as_it_drifts() {
+        assert!(shred_size(0.0) == 0.0 && shred_size(1.0) == 0.0);
+        let sizes: Vec<f32> = (0..=20).map(|k| shred_size(k as f32 / 20.0)).collect();
+        let most = sizes.iter().copied().fold(0.0f32, f32::max);
+        let at = sizes.iter().position(|&s| s == most).unwrap();
+        assert!(at <= 4 && most > 0.6, "{sizes:?}");
+        assert!(sizes[at..].windows(2).all(|w| w[1] <= w[0]), "{sizes:?}");
+    }
+
+    /// The fires are not one size: the biggest column is over three times as wide as the smallest and half as tall
+    /// again.
+    #[test]
+    fn no_two_fires_are_the_same() {
+        let shapes: Vec<Shape> = (0..6).map(|fire| own(fire, &UP)).collect();
+        let most = |f: fn(&Shape) -> f32| shapes.iter().map(f).fold(0.0f32, f32::max);
+        let least = |f: fn(&Shape) -> f32| shapes.iter().map(f).fold(f32::MAX, f32::min);
+        assert!(most(|s| s.r1) > 3.0 * least(|s| s.r1));
+        assert!(most(|s| s.height) > 1.5 * least(|s| s.height));
+        for (i, a) in shapes.iter().enumerate() {
+            for b in &shapes[i + 1..] {
+                assert!((a.r1 - b.r1).abs() > 0.4, "{a:?} and {b:?}");
+            }
+        }
+    }
+
+    /// The tones: every normal is at least [`SHADE`] to the sun (so no part of the smoke falls to the dark of a wall
+    /// in shade), the side to the sun is lit full, and the side away is the mid tone.
+    #[test]
+    fn the_shaded_side_is_a_mid_tone() {
+        for sun in [SUN.normalize(), Vec3::new(0.3, 0.8, 0.52).normalize()] {
+            let s = skin(Vec3::ZERO, 4, &UP, Vec3::X, sun, 9.0);
+            let to_sun = to_bevy(sun);
+            let lit: Vec<f32> = s.nor.iter().map(|n| Vec3::from_array(*n).dot(to_sun)).collect();
+            assert!(lit.iter().all(|&v| v > SHADE - 1e-3 && v < 1.0 + 1e-3));
+            assert!(s.nor.iter().all(|n| (Vec3::from_array(*n).length() - 1.0).abs() < 1e-3));
+            let share = |f: fn(f32) -> bool| lit.iter().filter(|&&v| f(v)).count() as f32 / lit.len() as f32;
+            assert!(share(|v| v > 0.9) > 0.25, "the lit share: {}", share(|v| v > 0.9));
+            assert!(share(|v| v < 0.55) > 0.15, "the shaded share: {}", share(|v| v < 0.55));
+        }
     }
 
     /// No face of a column is large, so none reads as a facet: under half a metre in the first metres over the fire
-    /// (where a player stands beside it), under 1.5 m where the column is solid, and under 2.2 m anywhere.
+    /// (where a player stands beside it), under 1.5 m in its lower half, and under 2.6 m anywhere (its top and its
+    /// shreds, tens of metres up).
     #[test]
     fn no_big_facets() {
-        for (shape, fire, t) in [(UP, 2, 7.0), (UP, 5, 120.3), (DOWN, 1, 33.0)] {
-            let s = skin(Vec3::ZERO, fire, &shape, Vec3::X, t);
+        for (shape, fire, t) in [(UP, 1, 7.0), (UP, 5, 120.3), (DOWN, 1, 33.0)] {
+            let s = skin(Vec3::ZERO, fire, &shape, Vec3::X, SUN, t);
             let p: Vec<Vec3> = s.pos.iter().map(|a| Vec3::from_array(*a)).collect();
             for j in 0..RINGS {
                 let most = if j < 10 {
                     0.5
-                } else if j < SOLID_RINGS {
+                } else if j < RINGS / 2 {
                     1.5
                 } else {
-                    2.2
+                    2.6
                 };
                 for i in 0..SIDES {
                     let a = p[j * SIDES + i];
@@ -536,70 +706,73 @@ mod tests {
                     assert!(round < most && along < most, "{shape:?} ring {j}: {round} round, {along} along");
                 }
             }
+            for t in indices()[RINGS * SIDES * 6..].chunks(3) {
+                let [a, b, c] = [t[0], t[1], t[2]].map(|i| p[i as usize]);
+                let long = a.distance(b).max(b.distance(c)).max(c.distance(a));
+                assert!(long < 2.6, "{shape:?}: a shred's edge of {long} m");
+            }
         }
     }
 
-    /// Every face looks outward (Bevy culls the others) and the skin's own normals point the way the faces do.
+    /// Every face looks outward (Bevy culls the others): the column's from its ring's middle, a shred's from its own.
     #[test]
     fn the_skin_faces_out() {
-        let s = skin(Vec3::new(5.0, 9.0, 0.0), 3, &UP, Vec3::X, 12.0);
-        let p: Vec<Vec3> = s.pos.iter().map(|a| Vec3::from_array(*a)).collect();
-        let nor: Vec<Vec3> = outward(&p.iter().map(|q| to_design(*q)).collect::<Vec<_>>());
-        let idx = indices(RINGS);
-        let mut inward = 0;
-        for t in idx.chunks(3) {
-            let [a, b, c] = [t[0], t[1], t[2]].map(|i| p[i as usize]);
-            let face = (b - a).cross(c - a);
-            // (not the slivers deep in a crease)
-            if face.length() < 0.05 {
-                continue;
+        for (fire, t) in [(3, 12.0), (1, 40.3)] {
+            let s = skin(Vec3::new(5.0, 9.0, 0.0), fire, &UP, Vec3::X, SUN, t);
+            let p: Vec<Vec3> = s.pos.iter().map(|a| Vec3::from_array(*a)).collect();
+            let idx = indices();
+            let (mut inward, mut faces) = (0, 0);
+            for t in idx.chunks(3) {
+                let [a, b, c] = [t[0], t[1], t[2]].map(|i| p[i as usize]);
+                let face = (b - a).cross(c - a);
+                // (not the slivers deep in a crease, at the column's closed top or at a shred's poles)
+                if face.length() < 0.02 {
+                    continue;
+                }
+                let first = t[0] as usize;
+                let mid: Vec3 = if first < TUBE_POINTS {
+                    let j = first / SIDES;
+                    (0..SIDES).map(|i| p[j * SIDES + i]).sum::<Vec3>() / SIDES as f32
+                } else {
+                    let at = TUBE_POINTS + (first - TUBE_POINTS) / PUFF_POINTS * PUFF_POINTS;
+                    p[at..at + PUFF_POINTS].iter().copied().sum::<Vec3>() / PUFF_POINTS as f32
+                };
+                faces += 1;
+                if face.dot((a + b + c) / 3.0 - mid) < 0.0 {
+                    inward += 1;
+                }
             }
-            let j = t[0] as usize / SIDES;
-            let mid: Vec3 = (0..SIDES).map(|i| p[j * SIDES + i]).sum::<Vec3>() / SIDES as f32;
-            let out = (a + b + c) / 3.0 - mid;
-            if face.dot(out) < 0.0 {
-                inward += 1;
-            }
-            let dot = to_bevy(nor[t[0] as usize]).dot(face.normalize());
-            assert!(dot > -0.2, "a normal against its face: {dot} at ring {j}, face {}", face.length());
-            // the shaded normal is the same one turned up: never below the skin
-            let shaded = Vec3::from_array(s.nor[t[0] as usize]);
-            assert!(shaded.dot(to_bevy(nor[t[0] as usize])) > 0.0);
+            assert!(inward * 40 < faces, "{inward} faces of {faces} look inward");
         }
-        assert!(inward * 50 < idx.len() / 3, "{inward} faces of {} look inward", idx.len() / 3);
     }
 
-    /// Writes two fires' columns at three moments as OBJ for a look in Blender (`SMOKE_PREVIEW=<folder>`): the solid
-    /// part, and the veil where it is more than a third opaque (an OBJ has no opacity).
+    /// Writes columns at several moments as OBJ for a look in Blender (`SMOKE_PREVIEW=<folder>`): a big fire's, a
+    /// middling one's, a wisp, another, and a laid-down one. The normals written are the shader's (see [`tone`]).
     #[test]
     #[ignore = "SMOKE_PREVIEW=<folder> cargo test -p vetf_map_hullfall_art export_smoke_preview -- --ignored"]
     fn export_smoke_preview() {
         let dir = std::path::PathBuf::from(std::env::var("SMOKE_PREVIEW").expect("SMOKE_PREVIEW=<folder>"));
-        let (mut pos, mut nor, mut idx, mut vpos, mut vnor, mut vidx) =
+        let (mut pos, mut nor, mut idx, mut ppos, mut pnor, mut pidx) =
             (vec![], vec![], vec![], vec![], vec![], vec![]);
         for (k, (fire, t, shape)) in
-            [(0, 0.0, UP), (1, 7.0, UP), (2, 33.0, UP), (3, 12.0, DOWN)].into_iter().enumerate()
+            [(1, 0.0, UP), (3, 7.0, UP), (2, 33.0, UP), (0, 21.0, UP), (4, 12.0, DOWN)].into_iter().enumerate()
         {
-            let s = skin(Vec3::new(k as f32 * 26.0, 0.0, 0.0), fire, &shape, Vec3::X, t);
-            for veil in [false, true] {
-                let (p, n, c) = (part(&s.pos, veil), part(&s.nor, veil), part(&s.col, veil));
-                let r = rings(veil);
-                let (op, on, oi) =
-                    if veil { (&mut vpos, &mut vnor, &mut vidx) } else { (&mut pos, &mut nor, &mut idx) };
-                let base = op.len() as u32;
-                for t in indices(r.end() - r.start()).chunks(3) {
-                    if t.iter().all(|&i| c[i as usize][3] > 0.33) {
-                        oi.extend(t.iter().map(|i| i + base));
-                    }
-                }
-                op.extend(p);
-                on.extend(n);
-            }
+            let s = skin(Vec3::new(k as f32 * 34.0, 0.0, 0.0), fire, &shape, Vec3::X, SUN, t);
+            let all = indices();
+            let (tube, puffs) = all.split_at(RINGS * SIDES * 6);
+            let base = pos.len() as u32;
+            idx.extend(tube.iter().map(|i| i + base));
+            pos.extend(&s.pos[..TUBE_POINTS]);
+            nor.extend(&s.nor[..TUBE_POINTS]);
+            let base = ppos.len() as u32;
+            pidx.extend(puffs.iter().map(|i| i - TUBE_POINTS as u32 + base));
+            ppos.extend(&s.pos[TUBE_POINTS..]);
+            pnor.extend(&s.nor[TUBE_POINTS..]);
         }
         crate::preview::write_raw_obj(
             &dir,
             "smoke",
-            &[("solid", [0.66, 0.62, 0.6], &pos, &nor, &idx), ("veil", [0.8, 0.78, 0.76], &vpos, &vnor, &vidx)],
+            &[("solid", [0.78, 0.76, 0.75], &pos, &nor, &idx), ("shreds", [0.8, 0.78, 0.76], &ppos, &pnor, &pidx)],
         );
     }
 
@@ -610,7 +783,7 @@ mod tests {
         let start = std::time::Instant::now();
         for k in 0..20 {
             for fire in 0..6 {
-                std::hint::black_box(skin(Vec3::ZERO, fire, &UP, Vec3::X, k as f32 * 0.37));
+                std::hint::black_box(skin(Vec3::ZERO, fire, &UP, Vec3::X, SUN, k as f32 * 0.37));
             }
         }
         println!("six skins: {:?}", start.elapsed() / 20);
