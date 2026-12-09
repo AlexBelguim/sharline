@@ -1008,3 +1008,14 @@
     - **Sniper nests are points of interest:** few, each with a story, a limited field of view, a known way up and a
       counter (a flank, a blind side).
     - Research Arc Raiders' and Escape from Tarkov's maps for this (principles only).
+68. **A real place, not a game map (2026-12-09).** The user: "and like intentionally built by people and not like a
+    'game map' if you know what i mean like how paintball field feel"; and on filling the space: "how they fill the
+    maps like the various smaller point of interest all over, how they make it not feel empty".
+    - A map is a site people built for their own reasons, which players later move through. Nothing exists to be cover;
+      cover happens because the site's own things stand where they would (a fuel bladder by the skiway, a snowcat by
+      the garage). No symmetric or evenly spaced obstacles, no lone crates or walls with no purpose.
+    - Placement follows function: buildings face roads and the wind, fuel stays a safe distance from living quarters,
+      cables and pipes take the practical way, paths are worn where people walk.
+    - Between the big points of interest, small ones with a one-line story (a lone cabin, a broken-down snowcat with a
+      stash, a crashed drone, a cold camp) keep the map from feeling empty, spaced so open ground still reads as open.
+    - Each map's design gets a "real place test" checklist (design/maps/ice_station/STORY_LAYOUT.md first).
