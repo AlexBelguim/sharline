@@ -1108,3 +1108,15 @@
       colours meet, and no hard polygon patches of colour: cliffs get their own rock-face mesh, ground colours blend
       along a broken edge, and the far terrain is not giant facets.
     - Every map; SKYFOOT and HULLFALL first, as they are in work.
+
+75. **Simple textures on big surfaces, for depth (2026-12-09).** The user, on a RIMEWELL picture where the snow is one
+    flat colour: "like the snow floor and other stuf should have simple texutes right? maybe evne some walls like most
+    object dent really need any but like maybe some noice or brush stroke texures or something idk that make it look to
+    have more depth?"
+    - **Ground, every type:** a simple pattern (DIRECTION_LOG 73). Snow is not one flat colour: soft drift shading,
+      wind streaks, a slightly darker hollow tone, a broad light-to-shade variation across metres.
+    - **Big built surfaces too:** walls, fences' boards, roofs, big panels, concrete and decks get a subtle brush-stroke
+      or noise grain and a broad tone variation (and a little grime toward the foot), per paint, from data.
+    - **Small objects stay flat** ("most object dent really need any"): props, vehicles, weapons, characters.
+    - Procedural in the shader, in the ink-and-cel style: strokes and tone steps, not photo textures. The user picks
+      the strength from a comparison sheet (off, subtle, stronger).
