@@ -1044,3 +1044,14 @@
     - **No drop-pod husks** at spawns.
     - **Rules per map:** RIMEWELL's real-place test, small-places rule and sightline rules are a reference, not a
       standard; each map sets its own spacing and view distances.
+71. **Harbour Front's story layout approved (2026-12-09).** The user answered design/maps/harbour_front/STORY_LAYOUT.md
+    one by one, all as recommended except the kit pieces:
+    - The hatch covers move to the Backreach (check the push to the ship in the playtest); the Backreach is new
+      ground; the two sheds become the Freight Shed and the Bonded Store; BERTH 0 at the quay's east end, shut in
+      team modes.
+    - A raid map too, after its team mode is playtested; the upgrade extract is BERTH 0's lift with DEEP SEAL.
+    - Weather phases (CLEAR 220 m, SEA HAAR, SQUALL, NIGHT SHIFT) are a host setting, CLEAR by default.
+    - The decoy-loop story and the names (MV Sanderling, Freight Shed, Bonded Store, the Backreach, Cold Row, Box
+      Clinic, Bait Box, Town Steps); Harbour Yard's scenery follows when it moves onto the kit; the stores hoist is a
+      fourth way aboard.
+    - **Kit pieces:** the user wants to see pictures (thumbnails) before approving each.

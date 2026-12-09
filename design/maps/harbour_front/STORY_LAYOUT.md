@@ -487,3 +487,5 @@ rects in `frontline.ron`; raid markers.
 11. **The eight kit requests** of section 12, one by one.
 12. **The stores hoist as a fourth way aboard** (section 8.1). *Recommended: yes, as a slow, exposed way that a
     team on deck can hear; it answers `LAYOUT.md`'s worry that the ship is too strong a last stand.*
+
+**Answered 2026-12-09 (DIRECTION_LOG 71):** all questions as recommended; the kit requests wait for thumbnails.
