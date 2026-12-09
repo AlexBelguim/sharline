@@ -12,7 +12,7 @@ use vetf_map_lantern_reef::{Dist, Role, movers};
 pub fn paint(role: Role, dist: Dist) -> Paint {
     use Role::*;
     match role {
-        Sand => Paint::Sand,
+        Sand => Paint::ReefSand,
         Reef => Paint::Shoal,
         Rock => Paint::Rock,
         Coral => Paint::Blossom,
@@ -27,9 +27,8 @@ pub fn paint(role: Role, dist: Dist) -> Paint {
         Stilt | Turbine | Machinery | SeaGate => Paint::SteelDark,
         Wall => match dist {
             Dist::Undercroft => Paint::Plinth,
-            Dist::Archive => Paint::HouseCream,
-            Dist::Ventworks | Dist::DryDock => Paint::Cladding,
-            _ => Paint::Render,
+            Dist::Greenhouse | Dist::Commons | Dist::Tubes => Paint::Render,
+            d => crate::dress::house_of(d).map_or(Paint::Render, |h| h.st.wall),
         },
         Roof => Paint::Roof,
         Floor => match dist {
@@ -71,7 +70,7 @@ pub fn builder_paint(name: &str) -> Paint {
         "wood" => Paint::Wood,
         "metal" => Paint::Steel,
         "sheet" => Paint::Cladding,
-        "sand" => Paint::Sand,
+        "sand" => Paint::ReefSand,
         "sage" => Paint::LeafDark,
         "teal" => Paint::RackBlue,
         "coral" => Paint::Blossom,
@@ -143,22 +142,14 @@ pub fn glass_frame(m: &mut ArtMesh, p: &Prism) {
     m.frustum(Paint::SteelDark, a.extend(za), b.extend(zb), 0.07, 0.07, 6);
 }
 
-/// A tall thin strand of kelp: a tapering stack of octagon frusta, leaning a little.
+/// A clump of kelp on one holdfast: two to four ribbons, the tallest about `h` (`kelp.rs`).
 fn kelp(m: &mut ArtMesh, base: Vec3, h: f32, seed: f32) {
-    let lean = Vec3::new((seed * 7.1).sin(), (seed * 3.7).cos(), 0.0) * 0.06 * h;
-    let segs = 4;
-    for s in 0..segs {
-        let (a, b) = (s as f32 / segs as f32, (s + 1) as f32 / segs as f32);
-        let p0 = base + Vec3::Z * h * a + lean * a * a;
-        let p1 = base + Vec3::Z * h * b + lean * b * b;
-        let paint = if s % 2 == 0 { Paint::LeafDark } else { Paint::Leaf };
-        m.frustum(paint, p0, p1, 0.35 * (1.0 - a * 0.6), 0.35 * (1.0 - b * 0.6), 5);
-    }
+    crate::kelp::clump(m, base, h, 2 + (hash(seed, h) * 2.99) as usize, seed * 91.0 + base.x);
 }
 
 /// A coral colony of about radius `r` on the ground at `base`, one of four kinds by `seed` (0..1): staghorn (forking
 /// branches), brain (a low dome), table (a flat plate on a stalk), tube sponges (open-topped cylinders).
-fn coral(m: &mut ArtMesh, base: Vec3, r: f32, seed: f32, paint: Paint) {
+pub(crate) fn coral(m: &mut ArtMesh, base: Vec3, r: f32, seed: f32, paint: Paint) {
     let kind = (seed * 4.0) as u32 % 4;
     match kind {
         0 => {
@@ -247,12 +238,12 @@ fn bells(m: &mut ArtMesh) {
 }
 
 /// A tiny hash in 0..1 (stable: the same map every time).
-fn hash(x: f32, y: f32) -> f32 {
+pub(crate) fn hash(x: f32, y: f32) -> f32 {
     ((x * 12.9898 + y * 78.233).sin() * 43_758.547).fract().abs()
 }
 
 /// Whether a seabed point is clear of the city (the props do not grow through it).
-fn clear(p: Vec2) -> bool {
+pub(crate) fn clear(p: Vec2) -> bool {
     let c = layout::COMMONS.c;
     if p.distance(c) < 92.0 {
         return false;
@@ -295,7 +286,7 @@ pub fn props(m: &mut ArtMesh) {
         while x < layout::PLAY_X1 - 4.0 {
             let h = hash(x, y);
             let west = x < 90.0;
-            let keep = if west { h < 0.55 } else { h < 0.035 };
+            let keep = if west { h < 0.5 } else { h < 0.03 };
             let p = Vec2::new(x + (hash(y, x) - 0.5) * 5.0, y + (hash(x + 1.0, y) - 0.5) * 5.0);
             if keep
                 && clear(p)
@@ -319,7 +310,7 @@ pub fn props(m: &mut ArtMesh) {
         }
         let z = layout::REEF_TOP;
         let r = 0.6 + hash(fi, 3.0) * 1.2;
-        let paint = [Paint::Blossom, Paint::Brass, Paint::SignCoral, Paint::LinkGlow][i % 4];
+        let paint = [Paint::CoralPink, Paint::CoralYellow, Paint::CoralOrange, Paint::CoralViolet][i % 4];
         coral(m, p.extend(z - 0.1), r, hash(fi, 4.0), paint);
     }
     // kelp clusters over the whole field (the west strip is a forest; elsewhere stands of 6-14 strands every 30 m or
@@ -331,11 +322,11 @@ pub fn props(m: &mut ArtMesh) {
             let h = hash(cx * 0.37, cy * 0.91);
             let c = Vec2::new(cx + (hash(cy, cx) - 0.5) * 18.0, cy + (hash(cx + 3.0, cy) - 0.5) * 18.0);
             if h < 0.6 && clear(c) && (c.y < layout::REEF_SLOPE.0 || c.y > layout::REEF_SLOPE.1) {
-                let n = 6 + (h * 100.0) as usize % 9;
+                let n = 2 + (h * 100.0) as usize % 4;
                 for k in 0..n {
                     let fk = k as f32;
                     let a = hash(c.x + fk, c.y) * std::f32::consts::TAU;
-                    let r = 0.6 + hash(c.y + fk, c.x) * 4.5;
+                    let r = 0.8 + hash(c.y + fk, c.x) * 3.2;
                     let p = c + Vec2::from_angle(a) * r;
                     if clear(p) {
                         kelp(m, p.extend(seabed_z(p.y)), 5.0 + hash(p.x, fk) * 11.0, hash(fk, p.y));
@@ -370,9 +361,9 @@ pub fn props(m: &mut ArtMesh) {
             if (d <= 0.0 && !clear(p)) || (p.y > layout::REEF_SLOPE.0 && p.y < layout::REEF_SLOPE.1) {
                 continue;
             }
-            if h < 0.62 {
-                kelp(m, p.extend(z), 7.0 + h * 14.0, h);
-            } else if h < 0.8 {
+            if h < 0.4 {
+                kelp(m, p.extend(z), 7.0 + h * 22.0, h);
+            } else if h > 0.62 && h < 0.8 {
                 let r = 1.2 + hash(p.y, p.x) * 2.4;
                 m.frustum(Paint::Rock, p.extend(z - 0.5), p.extend(z + r * 1.1), r, r * 0.5, 7);
             }
@@ -403,7 +394,7 @@ pub fn props(m: &mut ArtMesh) {
             let a = k as f32 * 72.0 + x;
             let p = Vec2::new(x, y) + Vec2::from_angle(a.to_radians()) * (r * 0.55 + 1.0);
             let z = seabed_z(p.y);
-            coral(m, p.extend(z - 0.1), 0.9, hash(x + k as f32, y), [Paint::Blossom, Paint::Brass][k % 2]);
+            coral(m, p.extend(z - 0.1), 0.9, hash(x + k as f32, y), [Paint::CoralPink, Paint::CoralYellow][k % 2]);
         }
     }
 }
@@ -544,7 +535,7 @@ pub fn beyond(m: &mut ArtMesh) {
         for k in 0..3 {
             let a = (k as f32 * 120.0 + x).to_radians();
             let p = c + Vec2::from_angle(a) * r * 0.3;
-            let paint = [Paint::Blossom, Paint::Brass, Paint::SignCoral, Paint::LinkGlow][(i + k) % 4];
+            let paint = [Paint::CoralPink, Paint::CoralYellow, Paint::CoralOrange, Paint::CoralViolet][(i + k) % 4];
             coral(m, p.extend(base + h - 0.2), 2.2, hash(x, k as f32), paint);
         }
     }

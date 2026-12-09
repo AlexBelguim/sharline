@@ -148,7 +148,7 @@ pub fn prop(m: &mut ArtMesh, id: &str, at: Vec3, yaw_deg: f32, k: f32) {
 /// A round window on a face: a dark ring `r` wide standing `out` (a unit vector) proud of `p`, and its glass.
 pub fn porthole(m: &mut ArtMesh, p: Vec3, out: Vec3, r: f32, glass: Paint) {
     m.frustum(Paint::WindowFrame, p, p + out * 0.14, r, r * 0.94, 12);
-    m.frustum(glass, p + out * 0.14, p + out * 0.17, r * 0.7, r * 0.7, 12);
+    m.frustum(glass, p + out * 0.15, p + out * 0.18, r * 0.7, r * 0.7, 12);
 }
 
 /// A cluster of barnacles on a face at `p` (`out` its normal, `a` and `b` two unit vectors in the face).
@@ -158,8 +158,11 @@ pub fn barnacles(m: &mut ArtMesh, p: Vec3, out: Vec3, a: Vec3, b: Vec3, seed: f3
         let fi = i as f32;
         let (da, db) = (hash01(seed, fi, 12) - 0.5, hash01(fi, seed, 13) - 0.5);
         let r = 0.07 + hash01(seed + fi, 3.0, 14) * 0.11;
-        let q = p + a * da * 0.9 + b * db * 0.7;
-        m.frustum(Paint::Barnacle, q, q + out * (r * 0.9), r, r * 0.55, 6);
+        // each leans its own way (no two caps in one plane, none in a wall's), its foot sunk in the face
+        let lean = |d: f32| (0.07 + d.abs() * 0.2).copysign(d);
+        let dir = (out + a * lean(da) + b * lean(db)).normalize();
+        let q = p + a * da * 0.9 + b * db * 0.7 - out * (r * 0.22);
+        m.frustum(Paint::Barnacle, q, q + dir * (r * 1.12), r, r * 0.55, 6);
     }
 }
 
@@ -312,8 +315,12 @@ pub fn buildings(m: &mut ArtMesh, pieces: &[Piece]) {
                 continue;
             }
             let f = face(&h.b, side);
-            let local: Vec<(f32, f32)> =
-                p.prism.pts.iter().map(|q| ((*q - f.o.truncate()).dot(f.ux), (*q - f.o.truncate()).dot(f.uy))).collect();
+            let local: Vec<(f32, f32)> = p
+                .prism
+                .pts
+                .iter()
+                .map(|q| ((*q - f.o.truncate()).dot(f.ux), (*q - f.o.truncate()).dot(f.uy)))
+                .collect();
             let span = |outer: bool| {
                 let xs: Vec<f32> = local.iter().filter(|l| (l.1 > -0.25) == outer).map(|l| l.0).collect();
                 (xs.iter().copied().fold(f32::INFINITY, f32::min), xs.iter().copied().fold(f32::NEG_INFINITY, f32::max))
@@ -369,22 +376,22 @@ fn outer(m: &mut ArtMesh, f: &Fr, h: &House, side: usize, s0: f32, s1: f32, z0: 
     let salt = side as u32 + 40;
     // the plinth
     if z0 < PLINTH {
-        f.b(m, st.plinth, s0, 0.0, z0, s1, 0.14, z1.min(PLINTH));
-        f.b(m, Paint::SteelDark, s0, 0.14, z1.min(PLINTH) - 0.1, s1, 0.17, z1.min(PLINTH));
+        f.b(m, st.plinth, s0 + 0.012, -0.02, z0 + 0.012, s1 - 0.012, 0.14, (z1 - 0.011).min(PLINTH));
+        f.b(m, Paint::SteelDark, s0, 0.125, (z1 - 0.011).min(PLINTH) - 0.1, s1, 0.17, (z1 - 0.011).min(PLINTH));
     }
     // the fascia and the district's stripe under it
     let (fz, sz) = (top - FASCIA, top - FASCIA - STRIPE);
     if z1 > fz {
-        f.b(m, Paint::Trim, s0, 0.0, fz.max(z0), s1, 0.22, z1);
+        f.b(m, Paint::Trim, s0 + 0.013, -0.03, fz.max(z0 + 0.011), s1 - 0.013, 0.22, z1 - 0.011);
     }
     if z1 > sz && z0 < fz {
-        f.b(m, st.accent, s0, 0.0, sz.max(z0), s1, 0.12, fz.min(z1));
+        f.b(m, st.accent, s0 + 0.014, -0.04, sz.max(z0 + 0.011), s1 - 0.014, 0.12, fz.min(z1 - 0.011));
     }
     // ribs from the plinth to the stripe
-    let (r0, r1) = (z0.max(PLINTH), z1.min(sz));
+    let (r0, r1) = (z0.max(PLINTH), (z1 - 0.011).min(sz));
     if r1 - r0 > 0.3 {
         for s in ribs(s0, s1, 0.3) {
-            f.b(m, st.rib, s - 0.2, 0.0, r0, s + 0.2, 0.18, r1);
+            f.b(m, st.rib, s - 0.2, -0.05, r0 + 0.011, s + 0.2, 0.18, r1 - 0.011);
             // a wall lamp on every other rib, under the stripe
             let k = ((s - 2.0) / BAY).round() as i32;
             if k.rem_euclid(2) == 0 && r1 > sz - 0.01 && r1 - r0 > 2.5 {
@@ -398,7 +405,7 @@ fn outer(m: &mut ArtMesh, f: &Fr, h: &House, side: usize, s0: f32, s1: f32, z0: 
         let mut z = PLINTH + 3.1;
         while z < r1 - 0.6 {
             if z > r0 + 0.3 {
-                f.b(m, Paint::CladdingRib, s0, 0.0, z, s1, 0.045, z + 0.09);
+                f.b(m, Paint::CladdingRib, s0 + 0.03, -0.06, z, s1 - 0.03, 0.045, z + 0.09);
             }
             z += 3.1;
         }
@@ -407,12 +414,12 @@ fn outer(m: &mut ArtMesh, f: &Fr, h: &House, side: usize, s0: f32, s1: f32, z0: 
     if let Some((b0, b1)) = st.band {
         if z0 < b0 - 0.2 && z1 > b1 + 0.2 {
             for s in bays(s0, s1, 1.9) {
-                f.b(m, Paint::WindowFrame, s - 1.7, 0.0, b0 - 0.12, s + 1.7, 0.1, b1 + 0.12);
+                f.b(m, Paint::WindowFrame, s - 1.7, -0.07, b0 - 0.12, s + 1.7, 0.1, b1 + 0.12);
                 for (a, b) in [(-1.58, -0.06), (0.06, 1.58)] {
                     let lit = hash01(s + a, top, salt) < 0.8;
                     f.b(m, if lit { st.glow } else { Paint::Glass }, s + a, 0.1, b0, s + b, 0.13, b1);
                 }
-                f.b(m, Paint::Trim, s - 1.8, 0.0, b0 - 0.3, s + 1.8, 0.2, b0 - 0.12);
+                f.b(m, Paint::Trim, s - 1.8, -0.08, b0 - 0.3, s + 1.8, 0.2, b0 - 0.12);
             }
         }
     } else {
@@ -435,21 +442,21 @@ fn outer(m: &mut ArtMesh, f: &Fr, h: &House, side: usize, s0: f32, s1: f32, z0: 
         if k.rem_euclid(4) != 1 || z1 < 4.0 {
             continue;
         }
-        f.b(m, Paint::SteelDark, s - 0.8, 0.0, PLINTH, s + 0.8, 0.12, PLINTH + 2.2);
+        f.b(m, Paint::SteelDark, s - 0.8, -0.09, PLINTH, s + 0.8, 0.12, PLINTH + 2.2);
         f.b(m, st.accent, s - 0.66, 0.12, PLINTH + 0.14, s + 0.66, 0.17, PLINTH + 2.06);
         m.frustum(Paint::Steel, f.p(s, 0.17, PLINTH + 1.1), f.p(s, 0.25, PLINTH + 1.1), 0.3, 0.3, 8);
         m.frustum(Paint::SteelDark, f.p(s, 0.25, PLINTH + 1.1), f.p(s, 0.31, PLINTH + 1.1), 0.09, 0.09, 6);
         for hz in [PLINTH + 0.5, PLINTH + 1.7] {
-            f.b(m, Paint::SteelDark, s - 0.8, 0.12, hz, s - 0.6, 0.2, hz + 0.16);
+            f.b(m, Paint::SteelDark, s - 0.8, 0.125, hz, s - 0.6, 0.2, hz + 0.16);
         }
-        f.b(m, Paint::SteelDark, s - 0.9, 0.0, PLINTH - 0.16, s + 0.9, 0.4, PLINTH);
+        f.b(m, Paint::SteelDark, s - 0.9, -0.1, PLINTH - 0.16, s + 0.9, 0.4, PLINTH);
     }
     if len > 6.0 && z1 > 5.0 {
         let pz = 4.3;
         let (a, b) = (s0 + 0.5, s1 - 0.5);
         f.c(m, st.pipe, (a, 0.42, pz), (b, 0.42, pz), 0.17, 8);
         for e in [a, b] {
-            f.c(m, st.pipe, (e, 0.42, 0.0), (e, 0.42, pz + 0.17), 0.17, 8);
+            f.c(m, st.pipe, (e, 0.42, 0.02), (e, 0.42, pz + 0.17), 0.17, 8);
             f.c(m, Paint::SteelDark, (e, 0.42, 0.0), (e, 0.42, 0.25), 0.3, 8);
         }
         for s in ribs(s0, s1, 0.6) {
@@ -482,20 +489,20 @@ fn inner(m: &mut ArtMesh, f: &Fr, h: &House, s0: f32, s1: f32, z0: f32, z1: f32)
     let lo = z0.max(floor);
     // the wainscot and its line
     if lo < floor + 1.1 {
-        f.b(m, st.rib, s0, 0.0, lo, s1, 0.06, z1.min(floor + 1.1));
+        f.b(m, st.rib, s0 + 0.012, -0.02, lo + 0.012, s1 - 0.012, 0.06, (z1 - 0.011).min(floor + 1.1));
     }
     if lo < floor + 1.24 && z1 > floor + 1.1 {
-        f.b(m, st.accent, s0, 0.0, lo.max(floor + 1.1), s1, 0.08, z1.min(floor + 1.24));
+        f.b(m, st.accent, s0 + 0.013, -0.03, lo.max(floor + 1.1), s1 - 0.013, 0.08, (z1 - 0.011).min(floor + 1.24));
     }
     // the cornice
     if z1 > top - 0.5 {
-        f.b(m, Paint::Trim, s0, 0.0, (top - 0.5).max(lo), s1, 0.12, z1);
+        f.b(m, Paint::Trim, s0 + 0.014, -0.04, (top - 0.5).max(lo), s1 - 0.014, 0.12, z1 - 0.011);
     }
     // pilasters, a conduit, wall lamps
-    let (r0, r1) = (lo.max(floor + 1.24), z1.min(top - 0.5));
+    let (r0, r1) = (lo.max(floor + 1.24), (z1 - 0.011).min(top - 0.5));
     if r1 - r0 > 0.3 {
         for s in ribs(s0, s1, 0.3) {
-            f.b(m, st.plinth, s - 0.16, 0.0, r0, s + 0.16, 0.13, r1);
+            f.b(m, st.plinth, s - 0.16, -0.055, r0 + 0.011, s + 0.16, 0.13, r1 - 0.011);
             let k = ((s - 2.0) / BAY).round() as i32;
             let lz = floor + 4.3;
             if k.rem_euclid(2) == 1 && r0 < lz - 0.5 && r1 > lz + 0.6 {
@@ -584,7 +591,7 @@ fn roof(m: &mut ArtMesh, h: &House) {
     f.b(m, Paint::Trim, -o, t, top, t, d - t, rz + 0.3);
     f.b(m, Paint::Trim, w - t, t, top, w + o, d - t, rz + 0.3);
     for (cx, cy) in [(0.0, 0.0), (w, 0.0), (w, d), (0.0, d)] {
-        f.b(m, st.rib, cx - 0.3, cy - 0.3, 0.0, cx + 0.3, cy + 0.3, top - FASCIA - STRIPE);
+        f.b(m, st.rib, cx - 0.3, cy - 0.3, -0.03, cx + 0.3, cy + 0.3, top - FASCIA - STRIPE);
     }
     match h.dist {
         Dist::Ventworks => {
@@ -700,8 +707,8 @@ fn sea_door(m: &mut ArtMesh) {
     let f = face(&b, 0);
     let (a, c, top) = (154.0, 166.0, 6.0);
     for x in [a, c] {
-        let (x0, x1) = if x == a { (x - 0.5, x) } else { (x, x + 0.5) };
-        f.b(m, Paint::SteelDark, x0, 0.0, 0.0, x1, 0.3, top + 1.4);
+        let (x0, x1) = if x == a { (x - 0.5, x + 0.012) } else { (x - 0.012, x + 0.5) };
+        f.b(m, Paint::SteelDark, x0, -0.11, 0.0, x1, 0.3, top + 1.4);
         let mut z = 0.3;
         while z < top {
             f.b(m, Paint::CraneYellow, x0, 0.3, z, x1, 0.34, z + 0.5);
@@ -711,7 +718,7 @@ fn sea_door(m: &mut ArtMesh) {
         f.b(m, Paint::SteelDark, lx - 0.3, 0.2, top + 0.5, lx + 0.3, 0.7, top + 0.64);
         f.b(m, Paint::Lamp, lx - 0.22, 0.26, top + 0.42, lx + 0.22, 0.64, top + 0.5);
     }
-    f.b(m, Paint::SteelDark, a - 0.5, 0.0, top, c + 0.5, 0.34, top + 0.5);
+    f.b(m, Paint::SteelDark, a - 0.5, -0.12, top + 0.012, c + 0.5, 0.34, top + 0.5);
     f.c(m, Paint::RollerDoor, (a - 0.2, 0.55, top + 1.0), (c + 0.2, 0.55, top + 1.0), 0.55, 10);
     for x in [a - 0.3, c + 0.3] {
         f.b(m, Paint::SteelDark, x - 0.12, 0.2, top + 0.4, x + 0.12, 1.15, top + 1.6);
@@ -780,7 +787,16 @@ pub fn wreck(m: &mut ArtMesh) {
         let mut s = wa + 0.6;
         while s < wb - 1.6 {
             let broken = hash01(s, sy, 53) < 0.3;
-            w.b(m, if broken { Paint::Hazard } else { Paint::Glass }, s, yy + sy * 0.08, 9.95, s + 1.3, yy + sy * 0.11, 11.15);
+            w.b(
+                m,
+                if broken { Paint::Hazard } else { Paint::Glass },
+                s,
+                yy + sy * 0.08,
+                9.95,
+                s + 1.3,
+                yy + sy * 0.11,
+                11.15,
+            );
             s += 1.55;
         }
         w.b(m, Paint::Trim, wa, yy, 8.0, wb, yy + sy * 0.05, 8.5);
@@ -793,7 +809,7 @@ pub fn wreck(m: &mut ArtMesh) {
             t += 1.45;
         }
     }
-    w.b(m, Paint::Door, wb, 0.4, 8.0, wb + 0.07, 1.5, 10.0);
+    w.b(m, Paint::Door, wb, 0.4, 8.012, wb + 0.07, 1.5, 10.0);
     w.b(m, Paint::Trim, wa - 0.25, wy0 - 0.25, 12.0, wb + 0.25, wy1 + 0.25, 12.18);
     railing(m, &w, wa + 0.3, wb - 0.3, wy0 + 0.2, 12.18, Paint::Steel);
     // the funnel, leaning aft, its dark band
@@ -855,7 +871,14 @@ pub fn wreck(m: &mut ArtMesh) {
             for i in 0..((b - a) / 2.2) as i32 {
                 let s = a + 0.8 + i as f32 * 2.2;
                 let z = 1.9 + hash01(s, sy, 55) * 1.3;
-                barnacles(m, w.p(s, yo + sy * 0.06, z.min(top(s) - 0.4)), w.v(0.0, sy, 0.0), w.v(1.0, 0.0, 0.0), Vec3::Z, s * sy + 3.0);
+                barnacles(
+                    m,
+                    w.p(s, yo + sy * 0.06, z.min(top(s) - 0.4)),
+                    w.v(0.0, sy, 0.0),
+                    w.v(1.0, 0.0, 0.0),
+                    Vec3::Z,
+                    s * sy + 3.0,
+                );
                 if i % 2 == 0 {
                     weed(m, w.p(s + 0.5, yo + sy * 0.5, 0.0), 0.6 + hash01(s, sy, 56) * 0.9, s - sy);
                 }
@@ -939,7 +962,13 @@ pub fn wreck(m: &mut ArtMesh) {
             weed(m, q(mid, ym + sy * 0.5, 0.0), 0.8, mid + sy);
         }
         // the hawse pipe and the anchor's chain down to the sand
-        porthole(m, b.p(bl - 3.2, sy * (half(bl - 3.2) + 0.02), 2.4), b.v(0.25, sy, 0.0).normalize(), 0.36, Paint::Hazard);
+        porthole(
+            m,
+            b.p(bl - 3.2, sy * (half(bl - 3.2) + 0.02), 2.4),
+            b.v(0.25, sy, 0.0).normalize(),
+            0.36,
+            Paint::Hazard,
+        );
     }
     // the stem post and the jack staff
     b.b(m, Paint::SteelDark, bl - 0.1, -0.25, 0.0, bl + 0.3, 0.25, deck(bl) + 1.0);

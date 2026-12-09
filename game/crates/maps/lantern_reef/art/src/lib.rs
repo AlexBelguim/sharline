@@ -20,9 +20,13 @@
 #[allow(unused_imports)]
 use vetf_art::{capture, config, harbour, lighting, render};
 
+pub mod dress;
+pub mod fill;
+pub mod interiors;
+pub mod kelp;
 pub mod kit;
+pub mod seabed;
 
-use vetf_art::AppState;
 use crate::capture::states::{CaptureStatesAppExt, MapState, MapStates, StateKey};
 use crate::config::CurrentLevel;
 use crate::harbour::mesh::{ArtMesh, to_bevy};
@@ -31,6 +35,7 @@ use crate::harbour::{CelMaterial, HarbourArtData, Paint, material};
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use std::collections::HashMap;
+use vetf_art::AppState;
 use vetf_map_lantern_reef::breach::{self, Schedule};
 use vetf_map_lantern_reef::water::{Surface, flood_z};
 use vetf_map_lantern_reef::{self as reef, data::ReefData, movers};
@@ -136,9 +141,19 @@ fn rest_poses() -> Vec<(f32, Option<Schedule>)> {
 pub fn build_art() -> ReefMeshes {
     let (_, art) = reef::build_art();
     let mut site = ArtMesh::default();
-    for p in &art.pieces {
+    // every built piece as its prism, but the fill (each drawn as what it is: `fill.rs`) and the seabed's bommies,
+    // chimneys and pipe (`seabed.rs`)
+    for p in art.pieces.iter().filter(|p| p.role != reef::Role::Fill && !seabed::replaces(p) && !interiors::replaces(p))
+    {
         kit::prism(&mut site, kit::piece_paint(p), &p.prism);
     }
+    for p in &ReefData::get().pieces {
+        fill::draw(&mut site, p);
+    }
+    seabed::build(&mut site);
+    // the rooms: the furniture and machines among the built pieces, and what stands round them
+    interiors::pieces(&mut site, &art.pieces);
+    interiors::rooms(&mut site);
     // the pressure glass's frames: a mullion up each panel's ends and a rail along its top, so domes and tubes read
     for p in art.pieces.iter().filter(|p| p.role == reef::Role::Glass) {
         kit::glass_frame(&mut site, &p.prism);
@@ -149,10 +164,15 @@ pub fn build_art() -> ReefMeshes {
         let up: Vec<Vec3> = hi.iter().map(|c| *c + Vec3::Z * 0.05).collect();
         caustics.poly(Paint::Water, &up, Vec3::new(-p.prism.top.grad.x, -p.prism.top.grad.y, 1.0));
     }
+    // the outbuildings' trim and roof kit, the wreck as a ship (no collision: a hand's width on the prisms' faces)
+    dress::buildings(&mut site, &art.pieces);
+    dress::wreck(&mut site);
     let mut props = ArtMesh::default();
     kit::props(&mut props);
+    seabed::dressing(&mut props);
     let mut far = ArtMesh::default();
     kit::beyond(&mut far);
+    seabed::sunbeams(&mut far);
     let mut water = ArtMesh::default();
     let mut flood = ArtMesh::default();
     let mut breach_water = vec![ArtMesh::default(); breach::sites().len()];
@@ -172,6 +192,10 @@ pub fn build_art() -> ReefMeshes {
             let p = poses.iter().map(|ps| &ps[i]).find(|p| !p.stowed).unwrap_or(&poses[0][i]);
             let mut mesh = ArtMesh::default();
             kit::prism(&mut mesh, kit::paint(p.role, p.dist), &p.prism);
+            if p.role == reef::Role::Tray {
+                let (lo, hi) = p.prism.bounds();
+                interiors::tray_plants(&mut mesh, lo, hi, i as f32);
+            }
             MoverArt { mesh, rest: p.prism.bounds().0 }
         })
         .collect();
@@ -530,6 +554,13 @@ mod tests {
             + art.props.triangles()
             + art.far.triangles()
             + art.movers.iter().map(|m| m.mesh.triangles()).sum::<usize>();
+        println!(
+            "lantern reef: site {} + props {} + far {} = {total} triangles; fullest chunk {}",
+            art.site.triangles(),
+            art.props.triangles(),
+            art.far.triangles(),
+            chunks.values().max().unwrap()
+        );
         assert!(total < 1_200_000, "{total} triangles");
     }
 
@@ -537,7 +568,7 @@ mod tests {
     #[test]
     fn no_faces_flicker() {
         let art = build_art();
-        let bad = art.site.fighting_faces(50);
+        let bad = art.site.fighting_faces(400);
         assert!(bad.is_empty(), "{} fighting faces: {:#?}", bad.len(), bad);
     }
 
