@@ -1,7 +1,7 @@
 //! The seabed dressed: darker patches and ripple fields on the sand, sea grass beds with shells and starfish, the
 //! bommies as rock outcrops crusted with coral, the vent chimneys and small bubble vents, the Pipe Road as a round
 //! flanged pipe with its valve houses, the kelp pens' anchor blocks with their lines and floats, cables half buried
-//! in the sand between the outposts and the city, and lit marker buoys along the approaches. Clustered, not scattered.
+//! in the sand between the outposts and the city, and lit marker buoys down the sub channel and at the outposts. Nothing is scattered for its own sake (DIRECTION_LOG 66).
 //! Nothing here collides (the rocks, pods and dunes that do are the fill's: `fill.rs`).
 
 use crate::dress::{Fr, barnacles, plume, weed};
@@ -275,7 +275,7 @@ pub fn chimney(m: &mut ArtMesh, c: Vec2) {
     }
 }
 
-/// Small bubble vents on the sand: a cracked mound and a string of bubbles; most of them in the vent field.
+/// Small bubble vents on the sand round the vent field's chimneys: a cracked mound and a string of bubbles.
 pub fn bubble_vents(m: &mut ArtMesh) {
     let mut spots: Vec<Vec2> = Vec::new();
     for (i, v) in layout::VENTS.iter().enumerate() {
@@ -283,10 +283,6 @@ pub fn bubble_vents(m: &mut ArtMesh) {
             let a = hash01(v.x, k as f32, 350) * TAU;
             spots.push(*v + Vec2::from_angle(a) * (7.0 + hash01(v.y, k as f32 + i as f32, 351) * 9.0));
         }
-    }
-    for i in 0..22 {
-        let fi = i as f32;
-        spots.push(Vec2::new(20.0 + hash01(fi, 1.0, 352) * 540.0, 12.0 + hash01(fi, 2.0, 353) * 400.0));
     }
     for (i, p) in spots.into_iter().enumerate() {
         if !open_sand(p, 2.0) {
@@ -472,38 +468,14 @@ pub fn buoy(m: &mut ArtMesh, at: Vec2, h: f32, body: Paint, seed: f32) {
     m.frustum(Paint::SteelDark, c + Vec3::Z * 0.9, c + Vec3::Z * 0.96, 0.17, 0.17, 6);
 }
 
-/// The marker buoys: red and green pairs down the sub channel, orange ones on the approaches from the insertion
-/// zones, yellow ones at the outposts.
+/// The marker buoys, only where one would be moored: red and green pairs down the sub channel, a yellow one at each
+/// outpost.
 pub fn buoys(m: &mut ArtMesh) {
     let put = |m: &mut ArtMesh, p: Vec2, h: f32, body: Paint| buoy(m, p, h, body, p.x + p.y);
     let (cx0, _, cx1, _) = layout::SUB_CHANNEL;
     for y in [10.0, 32.0, 54.0] {
         put(m, Vec2::new(cx0 - 2.5, y), 3.2, Paint::TailRed);
         put(m, Vec2::new(cx1 + 2.5, y), 3.2, Paint::SpawnA);
-    }
-    let approaches = [
-        (200.0, 44.0),
-        (244.0, 112.0),
-        (356.0, 44.0),
-        (392.0, 112.0),
-        (40.0, 150.0),
-        (104.0, 236.0),
-        (44.0, 330.0),
-        (544.0, 150.0),
-        (500.0, 262.0),
-        (556.0, 396.0),
-        (250.0, 466.0),
-        (352.0, 466.0),
-        (452.0, 466.0),
-        (196.0, 204.0),
-        (404.0, 204.0),
-        (232.0, 344.0),
-    ];
-    for (x, y) in approaches {
-        let p = Vec2::new(x, y);
-        if clear(p) {
-            put(m, p, 3.4 + hash01(x, y, 380) * 1.2, Paint::CoralOrange);
-        }
     }
     for (x, y) in [(134.0, 36.0), (401.0, 34.0), (476.0, 176.0), (566.0, 206.0)] {
         put(m, Vec2::new(x, y), 4.6, Paint::CraneYellow);
