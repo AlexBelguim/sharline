@@ -997,3 +997,14 @@
       original, CLAUDE.md).
     - RIMEWELL is the pilot: its layout is redesigned as a story with a plan picture for the user to approve before it
       is built (on the MAP_KIT kit, as data). The other maps are checked with the same lens after.
+67. **Sightlines and weather are part of a map's design (2026-12-09).** The user: "this map can have heavy fog and
+    snowfall limiting the visibility but maps should also take that into account that you dont want everyone to have
+    visibility on everything like building and terrain need to limit what you can spot where, like there can be some
+    sniper nests but those need to be like points of interest. maybe do some research on arc raiders maps and escape
+    from tarkov".
+    - Buildings, terrain and big objects break the long views on purpose: no spot sees most of the map, even in clear
+      weather. Long lanes exist only where they are designed.
+    - Weather (fog, snowfall, whiteout) limits visibility further on top of the layout, never instead of it.
+    - **Sniper nests are points of interest:** few, each with a story, a limited field of view, a known way up and a
+      counter (a flank, a blind side).
+    - Research Arc Raiders' and Escape from Tarkov's maps for this (principles only).
