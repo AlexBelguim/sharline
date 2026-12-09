@@ -472,11 +472,11 @@ fn machine_wreck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let (heap, shade) = ground_paints(ctx);
     if ctx.settings.flag("scorch_ring") {
         // a burnt ring on the ground, in wedges with gaps
-        for i in 0..7 {
-            let a = TAU * i as f32 / 7.0 + rnd(ctx.seed, i) * 0.4;
-            let (r0, r1) = (len.max(wid) * 0.5, len.max(wid) * (0.62 + 0.1 * rnd(ctx.seed, i + 20)));
+        for i in 0..10 {
+            let a = TAU * i as f32 / 10.0 + rnd(ctx.seed, i) * 0.2;
+            let (r0, r1) = (len.max(wid) * 0.42, len.max(wid) * (0.6 + 0.12 * rnd(ctx.seed, i + 20)));
             let at = |a: f32, r: f32| l.p(cs + a.cos() * r, ct + a.sin() * r, 0.012);
-            m.poly(SCORCH, &[at(a, r0), at(a + 0.55, r0), at(a + 0.5, r1), at(a + 0.08, r1)], Vec3::Z);
+            m.poly(SCORCH, &[at(a, r0), at(a + 0.5, r0), at(a + 0.42, r1), at(a + 0.08, r1)], Vec3::Z);
         }
     }
     if ctx.settings.text("kind") == "hound" {
@@ -549,9 +549,9 @@ fn machine_wreck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             let k = |s: f32| 0.35 + 0.65 * ((s + furrow) / (furrow + len * 0.3)).clamp(0.0, 1.0);
             for side in [-1.0f32, 1.0] {
                 // a ridge each side of the track: a three-sided bank, lower toward the tail
-                let (t_in, t_out) = (ct + side * wid * 0.2, ct + side * wid * 0.42);
+                let (t_in, t_out) = (ct + side * wid * 0.17, ct + side * wid * 0.36);
                 let mid = (t_in + t_out) / 2.0;
-                let (h0, h1) = (0.3 * h * k(s0), 0.3 * h * k(s1));
+                let (h0, h1) = (0.42 * h * k(s0), 0.42 * h * k(s1));
                 let ridge = [l.p(s0, t_in, -0.02), l.p(s0, t_out, -0.02), l.p(s1, t_out, -0.02), l.p(s1, t_in, -0.02)];
                 let (c0, c1) = (l.p(s0, mid, h0), l.p(s1, mid, h1));
                 m.poly(shade, &[ridge[0], ridge[3], c1, c0], Vec3::new(0.0, -side, 1.0));
@@ -563,10 +563,10 @@ fn machine_wreck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             m.poly(
                 SCORCH,
                 &[
-                    l.p(s0, ct - wid * 0.2, 0.012),
-                    l.p(s1, ct - wid * 0.2, 0.012),
-                    l.p(s1, ct + wid * 0.2, 0.012),
-                    l.p(s0, ct + wid * 0.2, 0.012),
+                    l.p(s0, ct - wid * 0.17, 0.012),
+                    l.p(s1, ct - wid * 0.17, 0.012),
+                    l.p(s1, ct + wid * 0.17, 0.012),
+                    l.p(s0, ct + wid * 0.17, 0.012),
                 ],
                 Vec3::Z,
             );

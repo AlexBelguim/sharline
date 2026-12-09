@@ -8,6 +8,8 @@
     kit_sheet: Some((
         env: Some((wind_from_deg: 0.0, snow_m: 0.3, wet: 0.0, biome: "ice")),
         items: [
+            // first in the row: its furrow runs back along -s, off the row
+            (id: "machine_wreck"),
             (id: "watchtower"),
             (id: "watchtower", settings: { "blind_sides": "nw", "windows": false, "lamp": false }, size: Some((3.0, 3.0, 8.6))),
             (id: "fuel_bladder"),
@@ -19,7 +21,6 @@
             (id: "survey_tripod", settings: { "kind": "level" }, size: Some((1.6, 1.6, 2.0))),
             (id: "frame_wreck"),
             (id: "frame_wreck", settings: { "pose": "sitting", "drift": 0.2 }, size: Some((1.1, 0.9, 1.2))),
-            (id: "machine_wreck"),
             (id: "machine_wreck", settings: { "kind": "hound", "scorch_ring": false, "furrow_m": 0.0 }, size: Some((1.3, 0.7, 0.7))),
             (id: "snow_pit"),
             (id: "snow_pit", settings: { "depth": 0.0 }),
