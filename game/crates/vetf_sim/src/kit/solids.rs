@@ -903,6 +903,39 @@ mod tests {
     }
 
     #[test]
+    fn a_piece_its_map_moves_blocks_no_route() {
+        use crate::kit::Value;
+        use crate::kit::catalog::Catalog;
+        use crate::kit::check::{KitReport, check_placed};
+        use crate::kit::piece::{KitPiece, place};
+        let c = Catalog::embedded();
+        let flat = |_: f64, _: f64| Some(0.0);
+        let mut doc = Placements::empty("m");
+        doc.schema = 2;
+        doc.paths.push(crate::build_mode::MapPath {
+            id: "haul".into(),
+            points: vec![[0.0, 0.0, 0.0], [60.0, 0.0, 0.0]],
+            width_m: 6.0,
+            tags: vec!["route".into()],
+        });
+        let parked = KitPiece::new("parked", "snowcat", [20.0, 0.0, 0.0]);
+        let mut train = KitPiece::new("train", "snowcat", [40.0, 0.0, 0.0]);
+        train.settings.0.insert("mover".into(), Value::Text("train_cat".into()));
+        doc.pieces = vec![parked, train];
+        let (placed, problems) = place(&doc.pieces, 0, &c, &flat);
+        assert!(problems.is_empty(), "{problems:?}");
+        let mut report = KitReport { ok: true, ..Default::default() };
+        check_placed(&mut report, &doc, &placed, &c, &flat);
+        let blocked: Vec<&str> = report
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == "route_blocked")
+            .map(|d| d.item_id.as_deref().unwrap_or(""))
+            .collect();
+        assert_eq!(blocked, ["parked"], "the parked cat blocks the haul road, the train's cat does not");
+    }
+
+    #[test]
     fn markers_and_foliage_are_not_fake_cover_and_a_thin_piece_is_thin_at_the_limit() {
         use crate::kit::catalog::Catalog;
         use crate::kit::check::{KitReport, check_placed};

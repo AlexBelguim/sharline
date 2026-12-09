@@ -174,7 +174,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Fallback:** `truck` box kinds or `service_van` (HUL: `truck` flat + `log_pile`).
 - **Merged from:** the kinds of R1, HOL 14 and HUL 9. The damage states of R1 and HAR are KR-012.
 - **Conflict:** `load` is a 0..1 amount in HAR and a list in HUL. Chosen: `load` is the list, `load_amt` 0..1 is shared with KR-012.
-- **Status:** approved 2026-12-09 (batch 5): the kit had no `truck`, so it is a new piece with `kind` flat, bus, coach, lowloader, mixer, pickup, log, bucket; `load` none, logs, hull_ribs, bags, spilled; `load_amt`; `roof_bags`; `boom`; `colour`. `art/mocks/kit/requests/batch_5/truck.png` to `truck_v14.png` (each kind; the loads on the flat bed, the log truck and the pickup). Windows are their own `glass` solids. A draft in `works.ron`.
+- **Status:** approved 2026-12-09 (batch 5): the kit had no `truck`, so it is a new piece with `kind` flat, bus, coach, lowloader, mixer, pickup, log, bucket; `load` none, logs, hull_ribs, bags, spilled; `load_amt`; `roof_bags`; `boom`; `colour`. `art/mocks/kit/requests/batch_5/truck.png` to `truck_v14.png` (each kind; the loads on the flat bed, the log truck and the pickup). Windows are their own `glass` solids. A draft in `works.ron`. The bus, coach, low-loader and flatbed approved again 2026-12-09 at the detail pass's level (`art/mocks/kit/requests/detail_pass/before_after_2.png`).
 
 ### KR-008: `tent` setting `kind: tarp` (a tarp lean-to)
 - **Kind:** new setting on an existing piece
@@ -242,7 +242,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** `mast_lattice` + `shed` (HOL), `mast_lattice` + `cable_reel` (HUL).
 - **Merged from:** two names for one A-frame.
-- **Status:** not approved 2026-12-09 (batch 6): below the harbour props' detail standard (the forklift); a detail pass is under way: `ropeway_tower`, `art/mocks/kit/requests/batch_6/contact.png` Approved 2026-12-09 after the detail pass (`art/mocks/kit/requests/detail_pass/before_after.png`).
+- **Status:** not approved 2026-12-09 (batch 6): below the harbour props' detail standard (the forklift); a detail pass is under way: `ropeway_tower`, `art/mocks/kit/requests/batch_6/contact.png` Approved 2026-12-09 after the detail pass (`art/mocks/kit/requests/detail_pass/before_after.png`). Raised again (braces, cleats, hut window, drum flanges) and approved 2026-12-09.
 
 ### KR-015: `hoist_mast` (a lattice mast hoist with a landing gantry or a caged platform)
 - **Kind:** new piece (the moving platform is code)
@@ -399,7 +399,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** SKY (R6). **Also named by:** HOL, HUL.
 - **Blocks a build:** no.
 - **Fallback:** a `bridge_deck` over the wash.
-- **Status:** approved 2026-12-09 (batch 6): `culvert`, `art/mocks/kit/requests/batch_6/contact.png`
+- **Status:** approved 2026-12-09 (batch 6): `culvert`, `art/mocks/kit/requests/batch_6/contact.png` Raised in the detail pass and approved 2026-12-09.
 
 ### KR-032: `fence_chain_link` setting `cage`
 - **Kind:** new setting on an existing piece
@@ -706,7 +706,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** HUL. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `crate_stack`.
-- **Status:** approved 2026-12-09 (batch 6): `hive_row`, `art/mocks/kit/requests/batch_6/contact.png`
+- **Status:** approved 2026-12-09 (batch 6): `hive_row`, `art/mocks/kit/requests/batch_6/contact.png` Raised in the detail pass and approved 2026-12-09.
 
 ### KR-066: `seabed_crawler`
 - **Kind:** new piece
@@ -904,7 +904,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** RIM (the rebuild, `design/maps/ice_station/STORY_LAYOUT.md` 7 and 14). **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `flatrack`.
-- **Status:** approved 2026-12-09 (batch 4): `art/mocks/kit/requests/batch_4/cargo_sledge.png` (tarped crates), `_v2` (drums), `_v3` (bags), `_v4` (tubes, tipped), `_v5` (tarped, tipped). A draft in `game/assets/data/kit/field.ron`. The tipped sledge lies further over and spills more of its load since batch 6 (approved 2026-12-09): `art/mocks/kit/requests/batch_6/cargo_sledge.png` to `_v4`.
+- **Status:** approved 2026-12-09 (batch 4): `art/mocks/kit/requests/batch_4/cargo_sledge.png` (tarped crates), `_v2` (drums), `_v3` (bags), `_v4` (tubes, tipped), `_v5` (tarped, tipped). A draft in `game/assets/data/kit/field.ron`. The tipped sledge lies further over and spills more of its load since batch 6 (approved 2026-12-09): `art/mocks/kit/requests/batch_6/cargo_sledge.png` to `_v4`. Raised in the detail pass and approved 2026-12-09.
 
 ### KR-087: `tent`
 - **Kind:** new piece
@@ -940,7 +940,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** RIM (the rebuild). **Also named by:** OPA (KR-030).
 - **Blocks a build:** no.
 - **Fallback:** `skip`.
-- **Status:** picture ready: `art/mocks/kit/requests/detail_pass/before_after_2.png`. A draft. To the forklift's standard of detail.
+- **Status:** approved 2026-12-09: `art/mocks/kit/requests/detail_pass/before_after_2.png`.
 
 ### KR-091: `notice_board`
 - **Kind:** new piece
@@ -949,7 +949,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** RIM (the rebuild). **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `skip`.
-- **Status:** picture ready: `art/mocks/kit/requests/detail_pass/before_after_2.png`. A draft. To the forklift's standard of detail.
+- **Status:** approved 2026-12-09: `art/mocks/kit/requests/detail_pass/before_after_2.png`.
 
 ### KR-092: `boot_brush_rack`
 - **Kind:** new piece
@@ -958,7 +958,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** RIM (the rebuild). **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `skip`.
-- **Status:** picture ready: `art/mocks/kit/requests/detail_pass/before_after_2.png`. A draft. To the forklift's standard of detail.
+- **Status:** approved 2026-12-09: `art/mocks/kit/requests/detail_pass/before_after_2.png`.
 
 ### Note: `lamp_post` and `floodlight` (RIMEWELL's rebuild)
 No new piece: `street_lamp` (8 m by default, sizes from 4 m) is the lamp post, and `light_tower` (a mobile mast, 8.6 m) is the floodlight.

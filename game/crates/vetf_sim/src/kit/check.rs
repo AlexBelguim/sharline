@@ -169,8 +169,13 @@ pub fn check_placed(
                 );
             }
         }
-        // a colliding piece on a route (a fence across one needs a gap there)
-        if p.collides && schema.is_none_or(|s| s.collision != Collision::None) && p.place != Place::Area {
+        // a colliding piece on a route (a fence across one needs a gap there); a piece its map moves (a train at
+        // its first stop) exports no solids and blocks none
+        if p.collides
+            && p.mover().is_none()
+            && schema.is_none_or(|s| s.collision != Collision::None)
+            && p.place != Place::Area
+        {
             let inv = p.design_matrix().inverse();
             for path in doc.paths.iter().filter(|x| x.tags.iter().any(|t| t == "route")) {
                 let blocked = match p.place {
