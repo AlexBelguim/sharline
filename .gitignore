@@ -46,3 +46,6 @@ game/assets/decals/_raw/
 # The launcher's release signing key never goes into the repo (it lives in %APPDATA%\SHARDLINE\launcher)
 release_key
 release_key.*
+
+# kit_check --expand: a dressing with its placement rules expanded, for reading
+game/assets/maps/*/.expanded.ron

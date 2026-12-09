@@ -41,6 +41,10 @@ pub struct MapLayer {
     pub kit_solids: Vec<layer::KitSolidRef>,
     /// What was wrong with the kit pieces (an id the kit does not have yet, a setting out of range).
     pub kit_problems: Vec<String>,
+    /// What each placement rule of the layers did (MAP_KIT.md phase 4), and its outline on the ground: what the
+    /// builder draws of the rules ([`crate::build_rules`]).
+    pub rules: Vec<vetf_sim::kit::rules::RuleReport>,
+    pub rule_outlines: Vec<crate::build_rules::RuleOutline>,
     /// The map's weather and place, from its dressing's header (`env`): what the kit pieces are built for.
     pub env: vetf_sim::kit::Env,
     /// The dressing files did not load (the level has the last dressing that did, or none).
@@ -194,6 +198,14 @@ pub fn put_layers(
         }
         out.kit.extend(applied.kit);
         out.kit_solids.extend(applied.kit_solids);
+        if !applied.rules.is_empty() {
+            // (the probe is the catalog's; with no catalog there are no rules either)
+            if let Ok(catalog) = vetf_sim::kit::Catalog::try_load(root) {
+                let probe = catalog.kit.ground_probe_m;
+                out.rule_outlines.extend(crate::build_rules::outlines(level, layer_doc.origin, &applied.rules, probe));
+            }
+            out.rules.extend(applied.rules);
+        }
         out.kit_problems
             .extend(applied.kit_problems.iter().map(|p| format!("{} ({}): {}", p.item_id, p.code, p.message)));
     }

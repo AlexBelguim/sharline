@@ -437,6 +437,7 @@ impl Plugin for BuildEditorPlugin {
         app.add_plugins(MaterialPlugin::<crate::build_decals::MapDecalMaterial>::default());
         app.add_systems(Update, crate::build_decals::render_decals.run_if(in_state(AppState::InGame)));
         app.add_plugins((crate::build_layer::BuildLayerPlugin, crate::build_pins::BuildPinsPlugin));
+        app.add_systems(Update, crate::build_rules::draw_rules.run_if(in_state(AppState::InGame)));
         // the tabs run whichever of the editor and the loot builder is open
         app.add_systems(
             Update,

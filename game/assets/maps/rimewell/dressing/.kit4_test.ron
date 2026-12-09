@@ -1,0 +1,37 @@
+// A test dressing for the placement tools (MAP_KIT.md phase 4), on the ground in front of the `drill_road` shot.
+// NOT part of RIMEWELL: a dressing file whose name starts with a dot is not loaded. To see it, copy it to
+// `kit4_test.ron` beside this file, take the picture (`node tools/capture_job.mjs --map rimewell --shots drill_road
+// --agent kit4`), and delete the copy. `kit_check rimewell --expand` says what each rule placed.
+(
+    schema: 2,
+    map_id: "rimewell",
+    env: (wind_from_deg: 300.0),
+    areas: [
+        (id: "kit4_snow", outline: [[430, 345], [500, 345], [505, 415], [425, 415]], tags: ["open"]),
+    ],
+    paths: [
+        (id: "kit4_road", points: [[462, 340, 0], [468, 375, 0], [480, 415, 0]], width_m: 7.0, tags: ["route"]),
+        (id: "kit4_fence", points: [[436, 350, 0], [440, 380, 0], [438, 410, 0]], width_m: 0.0),
+    ],
+    rules: [
+        // a place with a story first: the survey crew's cold camp beside the road
+        (id: "kit4_camp", tool: "cluster", at: [482.0, 368.0], yaw_deg: 250.0, seed: 2, purpose: "cold_camp",
+         about: "The survey crew's cabin, its generator and the fuel they left when the storm closed the road.",
+         centre: (kit: "site_cabin"),
+         parts: [(id: "genset", kit: "genset", at: [6.0, 1.0], yaw_deg: 90.0)],
+         ring: [(kit: "drums", count: (3, 4), radius_m: (4.5, 7.0), arc_deg: (120.0, 240.0)),
+                (kit: "crates", count: (2, 3), radius_m: (4.5, 8.0), arc_deg: (-90.0, 60.0))],
+         radius_m: 10.0, avoid: [Routes(1.5)]),
+        // a supply dump set out in rows, some stacked, a few taken
+        (id: "kit4_dump", tool: "grid", origin: [446.0, 362.0], yaw_deg: 80.0, cols: 4, rows: 2, pitch_m: (3.0, 2.4),
+         piece: (kit: "crates"), missing: 0.2, jitter_m: 0.1, yaw_jitter_deg: 5.0, stack: (1, 2), purpose: "supply_dump"),
+        // a line of barriers on the windward side of the road
+        (id: "kit4_fence_run", tool: "along_path", path: "kit4_fence", piece: (kit: "jersey_barrier"), every_m: 3.2,
+         yaw: Face(Along)),
+        // natural detail last, keeping off all of the above: rocks and scrub over the open snow, lying down the wind
+        (id: "kit4_hummocks", tool: "scatter", area: "kit4_snow", seed: 1,
+         pieces: [(kit: "rock", weight: 3, size: ((1.2, 0.9, 0.5), (3.4, 2.6, 1.6))), (kit: "bush_round", weight: 1)],
+         spacing_m: 6.0, fill: 0.6, yaw: Wind(spread_deg: 25.0), align: Slope(max_deg: 10.0),
+         avoid: [Routes(2.0), Pieces(1.5)]),
+    ],
+)
