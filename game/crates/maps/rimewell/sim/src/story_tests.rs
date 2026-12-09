@@ -578,3 +578,28 @@ mod train {
         assert!(nose > 90.0 && rode < 4.0, "the rider is {rode} m from its sledge ({})", rider.pos);
     }
 }
+
+/// The Assay Gate's scanner arch is the foot lane through the yard's east fence: a player walks through it, and
+/// cannot pass the fence a few metres to either side of the gate.
+#[test]
+fn the_scanner_arch_is_the_way_through_the_assay_gate() {
+    let l = dressed();
+    let data = vetf_sim::data::GameData::embedded();
+    let mods = crate::movement::MoveModifiers::unarmored(&data);
+    let walk = |y: f32| {
+        let mut st = crate::movement::MoveState::spawn(
+            design(596.0, y, ground::height(596.0, y) + 0.05),
+            data.movement.jetpack.fuel_s,
+        );
+        // west, for six seconds
+        let input =
+            crate::input::InputFrame { movement: Vec2::Y, yaw: std::f32::consts::FRAC_PI_2, ..Default::default() };
+        for _ in 0..360 {
+            crate::movement::step(&data, l, &mut st, &input, &mods, 1.0 / 60.0);
+        }
+        st.pos.x
+    };
+    assert!(walk(387.65) < 586.0, "through the arch: stopped at x {}", walk(387.65));
+    assert!(walk(398.0) > 590.0, "the fence north of the gate lets a walker through");
+    assert!(walk(372.0) > 590.0, "the fence south of the gate lets a walker through");
+}

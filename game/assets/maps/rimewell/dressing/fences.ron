@@ -19,6 +19,8 @@
         // the Crew Gate: the shift's turnstile in the west fence, on the path from the Stilts
         (id: "crew_gate", kit: "fence_chain_link", position: [415, 452, 0], dimensions_m: [5, 0.2, 2.5], yaw_deg: 90, on_ground: true, settings: {"turnstile": true}),
         (id: "crew_gate_lamp", kit: "street_lamp", position: [412, 456.5, 0], dimensions_m: [1, 0.25, 4], yaw_deg: 0, on_ground: true),
+        (id: "crew_gate_notices", kit: "notice_board", position: [411.2, 447.8, 0], dimensions_m: [1.6, 0.5, 2], yaw_deg: 90, on_ground: true),
+        (id: "crew_gate_brushes", kit: "boot_brush_rack", position: [415.6, 455.6, 0], dimensions_m: [0.9, 0.5, 1], yaw_deg: 90, on_ground: true),
         // the lee sides (north and east) are mesh; the blowout laid 90 m of the north run flat, toward the rim
         (id: "yard_n_w_0", kit: "fence_chain_link", position: [425, 478, 0], dimensions_m: [20, 0.2, 2.5], yaw_deg: 0, on_ground: true),
         (id: "yard_n_w_1", kit: "fence_chain_link", position: [445, 478, 0], dimensions_m: [20, 0.2, 2.5], yaw_deg: 0, on_ground: true),
@@ -37,6 +39,8 @@
         (id: "assay_booth", kit: "gate_booth", position: [596, 397.5, 0], dimensions_m: [2.6, 1.9, 3.05], yaw_deg: 270, on_ground: true),
         (id: "assay_block_n", kit: "jersey_barrier", position: [590, 391.2, 0], dimensions_m: [5, 0.62, 0.9], yaw_deg: 90, on_ground: true),
         (id: "assay_block_out", kit: "jersey_barrier", position: [603.5, 379, 0], dimensions_m: [3, 0.62, 0.9], yaw_deg: 20, on_ground: true),
+        // the scanner arch: the foot lane between the boom and the barrier, its lamps to whoever arrives
+        (id: "assay_scanner", kit: "scanner_arch", position: [590, 387.65, 0], dimensions_m: [1.8, 0.6, 2.3], yaw_deg: 90, on_ground: true),
         (id: "assay_lamp", kit: "street_lamp", position: [592.5, 376, 0], dimensions_m: [2, 0.5, 8], yaw_deg: 90, on_ground: true),
         (id: "assay_lamp_n", kit: "street_lamp", position: [592.5, 396, 0], dimensions_m: [2, 0.5, 8], yaw_deg: 270, on_ground: true),
         // the Drift Line: three runs of snow fence upwind of the station; each has built its bank on its lee side

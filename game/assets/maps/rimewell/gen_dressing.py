@@ -217,15 +217,22 @@ def roads():
     for name, pts in TRACKS.items():
         d.line("flags_" + name, "flag_line", offset(pts, 3.5), (0.3, 1.8), 36.0, {"kind": "flags", "every_m": 12.0},
                gap=2.0)
-    d.note("the snowcat train (STORY_LAYOUT 8.1): placed on its siding (rimewell.ron `train.siding`); RIMEWELL's "
+    d.note("the snowcat train (STORY_LAYOUT 8.1): placed at its first stop, by the Cat Barn; RIMEWELL's "
            "movers drive each piece round the haul loop by its mover id")
     cars = [("snowcat", (5.0, 2.9, 2.8), None), ("cargo_sledge", (6.0, 2.4, 1.8), {"load": "drums", "tarp": False}),
             ("cargo_sledge", (6.0, 2.4, 1.8), {"load": "crates"}), ("cargo_sledge", (6.0, 2.4, 1.8), {"load": "tubes", "tarp": False}),
             ("cargo_sledge", (6.0, 2.4, 1.8), {"load": "bags"})]
+    # at its first stop (rimewell.ron `train.siding`): the nose at the loop's first point, the cars back along its
+    # last leg
+    nose, back = (610.0, 357.0), (650.0, 360.0)
+    far = math.dist(nose, back)
+    ux, uy = (back[0] - nose[0]) / far, (back[1] - nose[1]) / far
+    yaw = math.degrees(math.atan2(-uy, -ux)) % 360.0
     front = 0.0
     for k, (kit, size, st) in enumerate(cars):
         st = dict(st or {}, mover="rw_train_%d" % k)
-        d.piece("train_%d" % k, kit, 632.0 + front + size[0] / 2, 366.5, size, 180.0, settings=st)
+        mid = front + size[0] / 2
+        d.piece("train_%d" % k, kit, nose[0] + ux * mid, nose[1] + uy * mid, size, yaw, settings=st)
         front += size[0] + 1.2
     d.note("the hand lines: a rope from stake to stake, to walk by in a whiteout")
     for i, pts in enumerate(HAND_LINES):
@@ -262,6 +269,8 @@ def fences():
     d.note("the Crew Gate: the shift's turnstile in the west fence, on the path from the Stilts")
     d.piece("crew_gate", "fence_chain_link", x0, 452.0, (5.0, 0.2, 2.5), 90.0, settings={"turnstile": True})
     d.piece("crew_gate_lamp", "street_lamp", 412.0, 456.5, (1.0, 0.25, 4.0), 0.0)
+    d.piece("crew_gate_notices", "notice_board", 411.2, 447.8, (1.6, 0.5, 2.0), 90.0)
+    d.piece("crew_gate_brushes", "boot_brush_rack", 415.6, 455.6, (0.9, 0.5, 1.0), 90.0)
     d.note("the lee sides (north and east) are mesh; the blowout laid 90 m of the north run flat, toward the rim")
     mesh = (0.2, 2.5)
     d.line("yard_n_w", "fence_chain_link", [(x0, y1), (455, y1)], mesh, 30.0)
@@ -275,6 +284,8 @@ def fences():
     d.piece("assay_booth", "gate_booth", 596.0, 397.5, (2.6, 1.9, 3.05), 270.0)
     d.piece("assay_block_n", "jersey_barrier", x1, 391.2, (5.0, 0.62, 0.9), 90.0)
     d.piece("assay_block_out", "jersey_barrier", 603.5, 379.0, (3.0, 0.62, 0.9), 20.0)
+    d.note("the scanner arch: the foot lane between the boom and the barrier, its lamps to whoever arrives")
+    d.piece("assay_scanner", "scanner_arch", x1, 387.65, (1.8, 0.6, 2.3), 90.0)
     d.piece("assay_lamp", "street_lamp", 592.5, 376.0, (2.0, 0.5, 8.0), 90.0)
     d.piece("assay_lamp_n", "street_lamp", 592.5, 396.0, (2.0, 0.5, 8.0), 270.0)
     d.note("the Drift Line: three runs of snow fence upwind of the station; each has built its bank on its lee side")
