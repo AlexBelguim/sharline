@@ -111,8 +111,12 @@
         (id: "camp_stacked_1_1", kit: "site_cabin", position: [201.5, 559.2, 2.9], dimensions_m: [6, 3.3, 2.9], yaw_deg: 90, on_ground: true),
         // the keep-alive crew's row, nearest the canteen: plant pots at the doors, a string of lights
         (id: "camp_pots_0", kit: "planter", position: [238, 671.2, 0], dimensions_m: [1, 0.5, 0.85], yaw_deg: 0, on_ground: true),
+        (id: "camp_chair_0", kit: "camp_chair", position: [240.2, 670.6, 0], dimensions_m: [0.6, 0.6, 0.85], yaw_deg: 260, on_ground: true, settings: {"colour": 0}),
         (id: "camp_pots_1", kit: "planter", position: [253, 671.2, 0], dimensions_m: [1, 0.5, 0.85], yaw_deg: 0, on_ground: true),
+        (id: "camp_chair_1", kit: "camp_chair", position: [255.2, 670.6, 0], dimensions_m: [0.6, 0.6, 0.85], yaw_deg: 275, on_ground: true, settings: {"colour": 1}),
         (id: "camp_pots_2", kit: "planter", position: [268, 671.2, 0], dimensions_m: [1, 0.5, 0.85], yaw_deg: 0, on_ground: true),
+        (id: "camp_chair_2", kit: "camp_chair", position: [270.2, 670.6, 0], dimensions_m: [0.6, 0.6, 0.85], yaw_deg: 290, on_ground: true, settings: {"colour": 2}),
+        (id: "camp_bike", kit: "bicycle", position: [260.5, 670.2, 0], dimensions_m: [1.8, 0.5, 1.05], yaw_deg: 0, on_ground: true, settings: {"colour": 2}),
         (id: "camp_lights", kit: "flag_line", position: [253, 673.5, 0], dimensions_m: [36, 0.3, 2.2], yaw_deg: 0, on_ground: true, collides: false, settings: {"kind": "lamps", "every_m": 3}),
         // the fuel store and its genset in the south-east corner, fenced, as far from the dorms as the fence allows
         (id: "camp_fuel_fence_0", kit: "fence_chain_link", position: [274, 579.5, 0], dimensions_m: [13, 0.2, 2], yaw_deg: 270, on_ground: true),

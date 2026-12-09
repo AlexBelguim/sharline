@@ -21,9 +21,6 @@ FALLBACKS = {
     "cargo walker": "machine_wreck kind hound at its largest",
     "cargo_pod": "container",
     "rod rests, bolt cutters, jack, bedroll, tally marks": "left out (no pieces)",
-    "camp_chair, bicycle, handcart, wheelbarrow, survey_pillar, goal_post": "left out: art only and over 0.5 m, so "
-    "kit_check calls them fake cover (asked of the kit)",
-    "handcart": "a tipped lashing_cage (6), pallets (19)",
     "fire_small": "drums (a burn barrel)",
     "cool box": "twistlock_bin",
     "low block walls": "jersey_barrier at its lowest",
@@ -236,6 +233,9 @@ def visitor():
     d.piece("p17_vending_0", "vending", 446.0, 321.0, (0.95, 0.8, 1.9), 270.0)
     d.piece("p17_vending_1", "vending", 447.2, 321.0, (0.95, 0.8, 1.9), 270.0)
     d.piece("p17_board", "sign_board", 442.0, 321.5, (2.4, 0.3, 2.4), 0.0, settings={"kind": "map_board"})
+    d.note("the bike racks' last two bicycles")
+    d.piece("p17_bike_0", "bicycle", 430.6, 319.4, (1.8, 0.5, 1.05), 92.0, settings={"colour": 1})
+    d.piece("p17_bike_1", "bicycle", 429.4, 320.2, (1.8, 0.5, 1.05), 70.0, settings={"colour": 3, "lying": True})
     d.write()
 
 
@@ -294,7 +294,8 @@ def small_west():
     d.piece("p01_jerrycans", "jerrycan_row", jx, jy, (2.0, 0.4, 0.5), yaw, settings={"count": 8, "mixed": False})
     d.piece("p01_toolbox", "twistlock_bin", tx + 5.4, ty - 2.6, (0.8, 0.6, 0.5), yaw + 20.0)
     d.note("2, Datum Zero: the survey pillar the Line was staked from, in a ring of whitewashed stones, a rusted "
-           "tripod beside it (the pillar waits on the kit: it is art only and taller than half a metre)")
+           "tripod beside it")
+    d.piece("p02_pillar", "survey_pillar", 73.6, 624.0, (0.5, 0.5, 1.3), 0.0, settings={"witness_posts": True})
     for i, (x, y) in enumerate(ring_pts(75.0, 625.0, 3.2, 7, 10.0)[:-1]):
         d.piece("p02_stone_%d" % i, "rock", x, y, (0.9, 0.7, 0.45), 40.0 * i)
     d.piece("p02_tripod", "survey_tripod", 79.6, 627.5, (1.8, 1.8, 2.2), 20.0, settings={"kind": "level"})
@@ -315,8 +316,8 @@ def small_west():
             rings=[ring("drums", (0.6, 0.6, 0.53), (2, 3), (3.5, 5.5), (200, 340))],
             radius=8.0)
     d.note("6, the dropped haul: a salvager's handcart of stripped coils, a wheel gone; the frame that pulled it "
-           "lies 20 m on, facing the Camp Hoist it never reached (stand-in for the cart: a tipped e-waste cage)")
-    d.piece("p06_cart", "lashing_cage", 160.0, 438.0, (1.8, 1.1, 1.2), 262.0, tilt=(0.0, 12.0))
+           "lies 20 m on, facing the Camp Hoist it never reached; the e-waste cage it carried lies beside it")
+    d.piece("p06_cart", "handcart", 160.0, 438.0, (2.2, 1.1, 0.9), 262.0, tilt=(0.0, 12.0), settings={"load": False})
     d.piece("p06_coil_0", "cable_reel", 162.4, 439.6, (0.6, 1.0, 1.0), 30.0)
     d.piece("p06_coil_1", "cable_reel", 158.2, 441.0, (0.6, 0.9, 0.9), 75.0, tilt=(70.0, 0.0))
     d.piece("p06_frame", "frame_wreck", 157.6, 418.1, (1.9, 0.9, 0.5), 263.0, settings={"pose": "lying", "drift": 0.3})
@@ -345,9 +346,13 @@ def small_north():
     d.piece("p07_welder", "genset", 392.0, 766.5, (1.6, 0.65, 0.95), 0.0)
     for i, (x, y, yaw) in enumerate(((388.6, 769.4, 30.0), (370.0, 767.6, 200.0))):
         d.piece("p07_hard_hat_%d" % i, "hard_hat", x, y, (0.3, 0.24, 0.15), yaw, settings={"colour": i})
+    d.piece("p07_barrow", "wheelbarrow", 366.0, 768.4, (1.5, 0.65, 0.7), 340.0, settings={"load": "sand"})
     d.piece("p07_tape", "flag_line", 380.0, 772.0, (30.0, 0.3, 1.0), 0.0, collides=False,
             settings={"kind": "tape", "every_m": 3.0})
-    d.note("8, the fishing spot: a cool box on the reservoir's bank and the skiff pulled up beside it")
+    d.note("8, the fishing spot: two camp chairs and a cool box on the reservoir's bank, the skiff pulled up beside "
+           "them")
+    d.piece("p08_chair_0", "camp_chair", 443.8, 827.4, (0.6, 0.6, 0.85), 300.0, settings={"colour": 0})
+    d.piece("p08_chair_1", "camp_chair", 445.2, 826.0, (0.6, 0.6, 0.85), 330.0, settings={"colour": 2, "fallen": True})
     d.piece("p08_skiff", "lifeboat", 452.0, 831.0, (5.0, 2.0, 1.3), 10.0, settings={"tarp": False, "hang": "none"})
     d.piece("p08_coolbox", "twistlock_bin", 446.0, 829.0, (0.8, 0.5, 0.5), 30.0)
     d.note("the fishing party's pickup, left on the Shore Road's verge where the track down to the shore starts")
@@ -452,6 +457,8 @@ def small_south():
                    P("cable_reel", (0.8, 1.2, 1.2), (7.2, 3.6), 20.0, id="coils_1"),
                    P("lashing_cage", (2.0, 1.1, 1.5), (5.0, 6.5), 0.0, id="ewaste_cage"),
                    P("drums", (0.6, 0.6, 0.53), (-3.0, -1.5), 0.0, id="fire"),
+                   P("camp_chair", (0.6, 0.6, 0.85), (-3.4, -3.2), 60.0, id="chair_0", fallen=True),
+                   P("camp_chair", (0.6, 0.6, 0.85), (-1.4, -0.2), 200.0, id="chair_1", colour=1),
                    P("frame_wreck", (1.9, 0.9, 0.5), (-2.0, -5.6), 40.0, id="frame_0", pose="lying"),
                    P("frame_wreck", (1.9, 0.9, 0.5), (-4.4, 0.0), 120.0, id="frame_1", pose="sitting")],
             radius=11.0)
@@ -463,7 +470,7 @@ def small_south():
     d.piece("p19_light", "light_tower", 303.0, 70.0, (3.0, 2.0, 8.0), 200.0)
     d.piece("p19_tent", "tent", 278.0, 66.0, (3.4, 2.6, 2.2), 90.0, settings={"kind": "ridge", "paint": "orange"})
     d.piece("p19_sign", "sign_board", 283.5, 51.0, (3.0, 0.3, 4.0), 90.0, settings={"kind": "direction"})
-    d.piece("p19_handcart", "pallets", 301.0, 55.0, (1.25, 1.05, 0.7), 20.0, tilt=(0.0, 35.0))
+    d.piece("p19_handcart", "handcart", 301.0, 55.0, (1.9, 1.0, 0.9), 20.0, tilt=(0.0, 30.0), settings={"load": True})
     d.piece("p19_belongings", "luggage_pile", 302.5, 57.5, (2.0, 1.4, 0.5), 40.0,
             settings={"count": 6, "spill": 0.8, "layout": "heap"})
     d.note("20, the bus that stopped: an evacuation bus with its bonnet up, 140 m short of the Rim Road, bags on "
@@ -481,6 +488,7 @@ def small_south():
     d.piece("p21_tank", "tank", 160.0, 312.0, (2.4, 2.4, 4.2), 0.0, settings={"paint": "galv"})
     d.piece("p21_shade_0", "shade_net", 124.0, 306.0, (6.0, 4.0, 2.8), 0.0, settings={"bench": True})
     d.piece("p21_shade_1", "shade_net", 136.0, 316.0, (6.0, 4.0, 2.6), 0.0, settings={"torn": True, "bench": False})
+    d.piece("p21_barrow", "wheelbarrow", 117.0, 306.5, (1.5, 0.65, 0.7), 30.0, settings={"load": "rubble", "rusty": True})
 
     d.piece("p21_shed", "site_cabin", 102.0, 314.0, (3.4, 2.4, 2.5), 90.0)
     d.note("22, the clubhouse: the pitch's hut, where the recovery crew working the Drop slept")
@@ -600,7 +608,10 @@ def camp():
     d.note("the keep-alive crew's row, nearest the canteen: plant pots at the doors, a string of lights")
     for i, x in enumerate((238.0, 253.0, 268.0)):
         d.piece("camp_pots_%d" % i, "planter", x, 671.2, (1.0, 0.5, 0.85), 0.0)
+        d.piece("camp_chair_%d" % i, "camp_chair", x + 2.2, 670.6, (0.6, 0.6, 0.85), 260.0 + 15.0 * i,
+                settings={"colour": i})
 
+    d.piece("camp_bike", "bicycle", 260.5, 670.2, (1.8, 0.5, 1.05), 0.0, settings={"colour": 2})
     d.piece("camp_lights", "flag_line", 253.0, 673.5, (36.0, 0.3, 2.2), 0.0, collides=False,
             settings={"kind": "lamps", "every_m": 3.0})
     d.note("the fuel store and its genset in the south-east corner, fenced, as far from the dorms as the fence "

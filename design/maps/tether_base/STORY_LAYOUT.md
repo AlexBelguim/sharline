@@ -736,13 +736,13 @@ The playtest list is `PLAYTEST_STORY.md`.
 
 Since the kit's batches 8-10 were approved, the Line wall is `wall_precast` (broken at x 440-452 where the ribbon came
 through), lines A and B are seven `pylon_lattice` pylons strung each to the next, the Drift has `dune`s and a buried
-fence, and the cars, signs, the runaway wagon (`rail_wagon` with its track end and buffer stop), hard hats,
-jerrycans, shade nets and the weighbridge are the real pieces. What still stands in:
+fence, and the cars, signs, the runaway wagon (`rail_wagon` with its track end and buffer stop) and R12's
+small props (the survey pillar, camp chairs, bicycles, handcarts, wheelbarrows, hard hats, jerrycans, shade nets, the
+weighbridge) are the real pieces. What still stands in:
 
 | Asked for | Stands as |
 |---|---|
 | `boulder` | `rock` (the kit's has moss). K1-K5 move to `rock_bare` (kind outcrop, up to 10 x 6 x 4 m) when batch 11 is approved |
-| `handcart` | a tipped `lashing_cage` (6), pallets (19): the kit's `handcart` reads as fake cover |
 | `crate_stack`, `drum_group` | `crates`, `drums` |
 | `shed` | `site_cabin` |
 | `cargo_pod` | `container` |
@@ -762,9 +762,7 @@ jerrycans, shade nets and the weighbridge are the real pieces. What still stands
 - The batch plant's conveyor.
 - The penstock.
 - The Notch (question 9).
-- R12's survey pillar, camp chairs, bicycles, handcarts, wheelbarrows and goal posts: the kit draws them with no
-  collision, and at over half a metre `kit_check` calls them fake cover (an error). Asked of the kit. The
-  turnstiles are not placed. Hard hats, jerrycans, shade nets and the weighbridge stand.
+- R12's goal posts (the pitch is not placed) and turnstiles. The other small props stand.
 - Spindle's scaffold, standing gable and washing lines.
 - The cooling pipes' stile.
 

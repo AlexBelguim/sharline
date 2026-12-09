@@ -41,7 +41,7 @@ covers what needs a person.
 
 10. **The 22 small places.** Walk the routes. Each one should tell its story at 10 m without a label:
     - the flat tyre;
-    - Datum Zero (the pillar itself is missing);
+    - Datum Zero;
     - the culvert squat;
     - the batch plant;
     - the tip;

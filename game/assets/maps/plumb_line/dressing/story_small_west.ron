@@ -8,7 +8,8 @@
         (id: "p01_tanker", kit: "fuel_bowser", position: [178.81, 502.3, 0], dimensions_m: [8, 2.5, 3], yaw_deg: 7.13, tilt_deg: [0, 3], on_ground: true),
         (id: "p01_jerrycans", kit: "jerrycan_row", position: [177.6, 499.12, 0], dimensions_m: [2, 0.4, 0.5], yaw_deg: 7.13, on_ground: true, settings: {"count": 8, "mixed": false}),
         (id: "p01_toolbox", kit: "twistlock_bin", position: [184.21, 499.7, 0], dimensions_m: [0.8, 0.6, 0.5], yaw_deg: 27.13, on_ground: true),
-        // 2, Datum Zero: the survey pillar the Line was staked from, in a ring of whitewashed stones, a rusted tripod beside it (the pillar waits on the kit: it is art only and taller than half a metre)
+        // 2, Datum Zero: the survey pillar the Line was staked from, in a ring of whitewashed stones, a rusted tripod beside it
+        (id: "p02_pillar", kit: "survey_pillar", position: [73.6, 624, 0], dimensions_m: [0.5, 0.5, 1.3], yaw_deg: 0, on_ground: true, settings: {"witness_posts": true}),
         (id: "p02_stone_0", kit: "rock", position: [78.15, 625.56, 0], dimensions_m: [0.9, 0.7, 0.45], yaw_deg: 0, on_ground: true),
         (id: "p02_stone_1", kit: "rock", position: [76.53, 627.81, 0], dimensions_m: [0.9, 0.7, 0.45], yaw_deg: 40, on_ground: true),
         (id: "p02_stone_2", kit: "rock", position: [73.76, 627.95, 0], dimensions_m: [0.9, 0.7, 0.45], yaw_deg: 80, on_ground: true),
@@ -17,8 +18,8 @@
         (id: "p02_stone_5", kit: "rock", position: [74.84, 621.8, 0], dimensions_m: [0.9, 0.7, 0.45], yaw_deg: 200, on_ground: true),
         (id: "p02_stone_6", kit: "rock", position: [77.4, 622.88, 0], dimensions_m: [0.9, 0.7, 0.45], yaw_deg: 240, on_ground: true),
         (id: "p02_tripod", kit: "survey_tripod", position: [79.6, 627.5, 0], dimensions_m: [1.8, 1.8, 2.2], yaw_deg: 20, on_ground: true, settings: {"kind": "level"}),
-        // 6, the dropped haul: a salvager's handcart of stripped coils, a wheel gone; the frame that pulled it lies 20 m on, facing the Camp Hoist it never reached (stand-in for the cart: a tipped e-waste cage)
-        (id: "p06_cart", kit: "lashing_cage", position: [160, 438, 0], dimensions_m: [1.8, 1.1, 1.2], yaw_deg: 262, tilt_deg: [0, 12], on_ground: true),
+        // 6, the dropped haul: a salvager's handcart of stripped coils, a wheel gone; the frame that pulled it lies 20 m on, facing the Camp Hoist it never reached; the e-waste cage it carried lies beside it
+        (id: "p06_cart", kit: "handcart", position: [160, 438, 0], dimensions_m: [2.2, 1.1, 0.9], yaw_deg: 262, tilt_deg: [0, 12], on_ground: true, settings: {"load": false}),
         (id: "p06_coil_0", kit: "cable_reel", position: [162.4, 439.6, 0], dimensions_m: [0.6, 1, 1], yaw_deg: 30, on_ground: true),
         (id: "p06_coil_1", kit: "cable_reel", position: [158.2, 441, 0], dimensions_m: [0.6, 0.9, 0.9], yaw_deg: 75, tilt_deg: [70, 0], on_ground: true),
         (id: "p06_frame", kit: "frame_wreck", position: [157.6, 418.1, 0], dimensions_m: [1.9, 0.9, 0.5], yaw_deg: 263, on_ground: true, settings: {"pose": "lying", "drift": 0.3}),

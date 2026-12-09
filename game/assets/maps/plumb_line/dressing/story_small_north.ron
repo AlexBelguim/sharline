@@ -23,8 +23,11 @@
         (id: "p07_welder", kit: "genset", position: [392, 766.5, 0], dimensions_m: [1.6, 0.65, 0.95], yaw_deg: 0, on_ground: true),
         (id: "p07_hard_hat_0", kit: "hard_hat", position: [388.6, 769.4, 0], dimensions_m: [0.3, 0.24, 0.15], yaw_deg: 30, on_ground: true, settings: {"colour": 0}),
         (id: "p07_hard_hat_1", kit: "hard_hat", position: [370, 767.6, 0], dimensions_m: [0.3, 0.24, 0.15], yaw_deg: 200, on_ground: true, settings: {"colour": 1}),
+        (id: "p07_barrow", kit: "wheelbarrow", position: [366, 768.4, 0], dimensions_m: [1.5, 0.65, 0.7], yaw_deg: 340, on_ground: true, settings: {"load": "sand"}),
         (id: "p07_tape", kit: "flag_line", position: [380, 772, 0], dimensions_m: [30, 0.3, 1], yaw_deg: 0, on_ground: true, collides: false, settings: {"kind": "tape", "every_m": 3}),
-        // 8, the fishing spot: a cool box on the reservoir's bank and the skiff pulled up beside it
+        // 8, the fishing spot: two camp chairs and a cool box on the reservoir's bank, the skiff pulled up beside them
+        (id: "p08_chair_0", kit: "camp_chair", position: [443.8, 827.4, 0], dimensions_m: [0.6, 0.6, 0.85], yaw_deg: 300, on_ground: true, settings: {"colour": 0}),
+        (id: "p08_chair_1", kit: "camp_chair", position: [445.2, 826, 0], dimensions_m: [0.6, 0.6, 0.85], yaw_deg: 330, on_ground: true, settings: {"colour": 2, "fallen": true}),
         (id: "p08_skiff", kit: "lifeboat", position: [452, 831, 0], dimensions_m: [5, 2, 1.3], yaw_deg: 10, on_ground: true, settings: {"tarp": false, "hang": "none"}),
         (id: "p08_coolbox", kit: "twistlock_bin", position: [446, 829, 0], dimensions_m: [0.8, 0.5, 0.5], yaw_deg: 30, on_ground: true),
         // the fishing party's pickup, left on the Shore Road's verge where the track down to the shore starts

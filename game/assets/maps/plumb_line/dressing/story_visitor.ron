@@ -17,5 +17,8 @@
         (id: "p17_vending_0", kit: "vending", position: [446, 321, 0], dimensions_m: [0.95, 0.8, 1.9], yaw_deg: 270, on_ground: true),
         (id: "p17_vending_1", kit: "vending", position: [447.2, 321, 0], dimensions_m: [0.95, 0.8, 1.9], yaw_deg: 270, on_ground: true),
         (id: "p17_board", kit: "sign_board", position: [442, 321.5, 0], dimensions_m: [2.4, 0.3, 2.4], yaw_deg: 0, on_ground: true, settings: {"kind": "map_board"}),
+        // the bike racks' last two bicycles
+        (id: "p17_bike_0", kit: "bicycle", position: [430.6, 319.4, 0], dimensions_m: [1.8, 0.5, 1.05], yaw_deg: 92, on_ground: true, settings: {"colour": 1}),
+        (id: "p17_bike_1", kit: "bicycle", position: [429.4, 320.2, 0], dimensions_m: [1.8, 0.5, 1.05], yaw_deg: 70, on_ground: true, settings: {"colour": 3, "lying": true}),
     ],
 )
