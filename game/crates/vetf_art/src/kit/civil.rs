@@ -38,7 +38,16 @@ fn rnd(i: u32, salt: u32, seed: u32) -> f32 {
 /// A bed of harder rock showing round a lump: a thin faceted lens a little wider than the lump is at that height,
 /// dipping `dip` (rising toward +s) and rolled `roll`, so it stands out of the lump as a broken ledge line.
 #[allow(clippy::too_many_arguments)]
-fn rock_bed(m: &mut ArtMesh, l: &Local, c: (f32, f32, f32), r: (f32, f32, f32), dip: f32, roll: f32, seg: usize, salt: u32) {
+fn rock_bed(
+    m: &mut ArtMesh,
+    l: &Local,
+    c: (f32, f32, f32),
+    r: (f32, f32, f32),
+    dip: f32,
+    roll: f32,
+    seg: usize,
+    salt: u32,
+) {
     use crate::harbour::props::blob;
     let mut lens = ArtMesh::default();
     blob(&mut lens, ROCK_SAND_DARK, Vec3::ZERO, Vec3::new(r.0, r.1, r.2), seg, 2, 0.1, salt);
@@ -61,28 +70,74 @@ fn rock_bare(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     // how wide a lump is at `z`, as a share of its radius (its middle at `zc`, `rz` high)
     let girth = |z: f32, zc: f32, rz: f32| (1.0 - ((z - zc) / rz).powi(2)).max(0.0).sqrt();
     if ctx.settings.text("kind") == "outcrop" {
-        // one mass of lumps that run into each other, rising toward +s; its beds dip the same way through all of
-        // them, so the strata read as lines across the whole rock; scree at its foot
-        let n = ((len / 1.9).round() as u32).clamp(3, 5);
-        let rs = len / (n as f32 + 1.2);
-        let dip = 0.24f32;
+        // one ridge of layered rock (a cuesta): its beds all dip the same way, so the back is a dip slope that
+        // rises from the ground at -s to the crest, and the +s side is the steep face where the beds break off,
+        // each harder bed (the dark ones) standing a little proud of the softer one under it. Every bed is cut by
+        // a joint across it, and the two halves break off at different lengths. Fallen blocks lie at the foot.
+        let n = ((h / 0.75).round() as u32).clamp(3, 6);
+        let (s0, crest, lean, jut) = (len * 0.03, len * 0.7, len * 0.15, len * 0.022);
+        let rise = h * 0.97;
+        let tan = rise / (crest + jut - s0);
+        // how deep under the dip slope each bed's top lies (hard beds are thin, soft ones thick)
+        let weight = |k: u32| if k % 2 == 1 { 0.6 } else { 1.25 };
+        let total: f32 = (0..n).map(weight).sum();
+        let mut depth = vec![0.0f32];
         for k in 0..n {
-            let u = k as f32 / (n - 1) as f32;
-            let s = rs * 1.12 + (len - 2.24 * rs) * u;
-            let top = h * (0.5 + 0.47 * u) * (0.88 + 0.12 * r(k));
-            let rt = wid * (0.34 + 0.1 * r(k + 10));
-            let t = (wid * (0.5 + 0.2 * (r(k + 15) - 0.5))).clamp(rt * 1.1, wid - rt * 1.1);
-            let (zc, rz) = (top * 0.25, top * 0.72);
-            blob(m, ROCK_SAND, l.p(s, t, zc), rad(rs, rz, rt), 7, 4, 0.12, salt + k);
-            // the beds: planes that dip through the whole outcrop, met where they cross this lump
-            for j in 0..3u32 {
-                let z = h * (0.2 + 0.26 * j as f32) + dip.tan() * (s - len * 0.5) * 0.55;
-                if z < top * 0.18 || z > top * 0.8 {
-                    continue;
-                }
-                let g = girth(z, zc, rz) * 1.06;
-                rock_bed(m, l, (s, t, z), (rs * g, rt * g, h * 0.035 + 0.03), dip, 0.0, 7, salt + 31 * k + j);
+            depth.push(depth[k as usize] + rise * weight(k) / total);
+        }
+        let sink = -0.03 * (h / 4.0).min(1.0);
+        for k in 0..n {
+            let hard = k % 2 == 1;
+            let paint = if hard { ROCK_SAND_DARK } else { ROCK_SAND };
+            let (d0, d1) = (depth[k as usize], depth[k as usize + 1]);
+            let joint = wid * (0.4 + 0.2 * r(k + 3));
+            let proud = if hard { wid * 0.02 } else { 0.0 };
+            for half in 0..2u32 {
+                let q = 7 * k + 3 * half;
+                // where this half's top meets the ground at the back, and where it breaks off at the face
+                let tail = s0 + d0 / tan + len * 0.05 * r(q + 11) * (k.min(1) as f32);
+                let end =
+                    crest + lean * k as f32 / n as f32 + jut * (2.0 * r(q + 12) - 1.0) + if hard { jut } else { 0.0 };
+                let under = if k + 1 == n { end } else { (s0 + d1 / tan).max(tail + 0.02) };
+                let zu = tan * (end - s0) - d0;
+                let zl = if k + 1 == n { sink } else { (tan * (end - s0) - d1).max(sink) };
+                // its width: narrower where it runs out at the back, full at the face
+                let (edge, back) = (wid * (0.05 + 0.04 * r(q + 13)) - proud, wid * (0.16 + 0.07 * r(q + 14)));
+                let span = |inset: f32| if half == 0 { (inset, joint) } else { (joint, wid - inset) };
+                let ((b0, b1), (f0, f1)) = (span(back), span(edge));
+                let lift = h * 0.03 * (r(q + 15) - 0.5);
+                m.hexa(
+                    paint,
+                    [
+                        l.p(under, b0, sink),
+                        l.p(end + jut * 0.6, f0, zl),
+                        l.p(end + jut * 0.6, f1, zl),
+                        l.p(under, b1, sink),
+                        l.p(tail, b0, sink),
+                        l.p(end, f0, zu + lift),
+                        l.p(end, f1, zu + lift),
+                        l.p(tail, b1, sink),
+                    ],
+                );
             }
+        }
+        // the blocks that fell from the face: angular, tipped every way, the big ones nearest the face
+        let foot = crest + lean;
+        for k in 0..7u32 {
+            let d = (0.5 - 0.045 * k as f32) * (0.1 * h + 0.06 * wid) * (0.8 + 0.5 * r(k + 60));
+            let reach = (len * 0.97 - foot - d).max(0.0) * r(k + 61) * (0.35 + 0.09 * k as f32);
+            let s = (foot + d * 0.4 + reach).min(len - d * 0.8);
+            let t = wid * (0.14 + 0.72 * ((k as f32 * 0.37 + r(k + 62) * 0.2) % 1.0));
+            let q = Quat::from_rotation_z(6.0 * r(k + 63))
+                * Quat::from_rotation_y(0.9 * r(k + 64) - 0.3)
+                * Quat::from_rotation_x(0.6 * r(k + 65));
+            let block = Pose { l, c: Vec3::new(s, t, d * 0.42), q };
+            block.bx(
+                m,
+                if k % 3 == 1 { ROCK_SAND_DARK } else { ROCK_SAND },
+                (-d * 0.9, -d * 0.6, -d * 0.45),
+                (d * 0.9, d * 0.6, d * 0.45),
+            );
         }
     } else {
         // a boulder: one big body and a shoulder, two beds of harder rock standing out of the body

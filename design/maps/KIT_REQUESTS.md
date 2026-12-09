@@ -327,7 +327,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** SKY (R12; its `turnstile` is KR-009). **Also named by:** all.
 - **Blocks a build:** no.
 - **Fallback:** left out.
-- **Status:** approved 2026-12-09 (batch 10): `art/mocks/kit/requests/batch_10/contact.png`, one picture per prop beside it. In `game/assets/data/kit/small.ron`. Change asked and in: the worn patch of the goal is bare scuffed ground, ragged worn patches with gravel at the rim (`art/mocks/kit/requests/batch_11/goal_post.png`, awaiting the user).
+- **Status:** approved 2026-12-09 (batch 10): `art/mocks/kit/requests/batch_10/contact.png`, one picture per prop beside it. In `game/assets/data/kit/small.ron`. Change asked and in: the worn patch of the goal is bare scuffed ground, ragged worn patches with gravel at the rim (`art/mocks/kit/requests/batch_11/goal_post.png`), approved 2026-12-09 (batch 11).
 
 ### KR-024: `car` setting `abandoned`
 - **Kind:** new setting on an existing piece
@@ -994,7 +994,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** SKY. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `truck` kind pickup.
-- **Status:** approved 2026-12-09 (batch 9): `art/mocks/kit/requests/batch_9/contact.png`; `car.png`, `_v2` (hatch, doors open), `_v3` (wrecked), `_v4` (buried). Change asked and in: the sand of the buried car is the same wind-cut, rippled drift (`art/mocks/kit/requests/batch_11/car.png`, `car_v2.png`, and the fence's `buried` stretch in `fence_chain_link.png`; awaiting the user).
+- **Status:** approved 2026-12-09 (batch 9): `art/mocks/kit/requests/batch_9/contact.png`; `car.png`, `_v2` (hatch, doors open), `_v3` (wrecked), `_v4` (buried). Change asked and in: the sand of the buried car is the same wind-cut, rippled drift (`art/mocks/kit/requests/batch_11/car.png`, `car_v2.png`, and the fence's `buried` stretch in `fence_chain_link.png`), approved 2026-12-09 (batch 11).
 
 ### KR-097: `building_shell` (MAP_KIT 3.3 step 3)
 - **Kind:** new piece
@@ -1012,10 +1012,37 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** HUL. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** none: the gauging hut stands with its tower alone until it exists.
-- **Status:** built as a draft, `ropeway_span` (`sag_m`, `far_m`, `car`, `car_at`; no collision); picture: batch 11, `art/mocks/kit/requests/batch_11/contact.png` (`ropeway_tower.png` the span on a tower, `ropeway_span.png` alone, `ropeway_span_v2.png` the hand car close); awaiting the user
+- **Status:** approved 2026-12-09 (batch 11): `art/mocks/kit/requests/batch_11/contact.png`; `ropeway_tower.png` (the span on a tower), `ropeway_span.png` (alone), `ropeway_span_v2.png` (the hand car close). `ropeway_span` (`sag_m`, `far_m`, `car`, `car_at`), in `game/assets/data/kit/woods.ron`. It does not collide and is `see_through`: ropes and an open basket of rails.
+
+### KR-099: `hack_console` (the campaign's console)
+- **Kind:** new piece
+- **What:** the console a frame hacks in a mission (CAMPAIGN.md 7.1), until now a stand-in of four boxes drawn by the game: a pedestal desk between two cheeks with a sloped control deck (keys, a jog wheel, two levers, a key switch, a stop button, three status lamps), a vent and a hazard band on its front, cooling fins and a conduit behind, a hooded lit screen on its back half. No counter anywhere on it: the screen shows a lock and lines of blocks.
+- **Size / materials:** fixed, 0.6 x 1.2 x 1.6 m: the mission prop's own collision boxes (`vetf_sim::campaign::props`: the desk 1.2 x 0.6 x 1.05 m, the screen block on its back half), which the piece's solids are built from. `sheet_metal`.
+- **Maps:** every campaign mission (the game draws the mission's consoles from this piece's mesh); any map as dressing. **Asked by:** the coordinator, 2026-12-09.
+- **Blocks a build:** no.
+- **Fallback:** none needed: the mission prop keeps its id and collision.
+- **Status:** built as a draft, `hack_console` (`game/assets/data/kit/mission.ron`, `vetf_art::kit::mission`); the game's mission console is drawn from it (`val_etf/src/campaign/props.rs`); picture: batch 12; awaiting the user
+
+### KR-100: `beam_pad` (the campaign's beam-up pad)
+- **Kind:** new piece
+- **What:** the pad a squad beams up from, until now a stand-in drawn by the game: a concrete step with anchor plates and marker studs in its corners, a round steel deck with a hazard ring, six emitter studs and a lit core, a cable ramp back to the post, and the post with a hazard foot, a yellow band, a switch box, rungs, a braced arm and the emitter head that looks down at the pad's middle.
+- **Size / materials:** fixed, 4.725 x 4.0 x 2.8 m: the mission prop's collision (the step 4 x 4 x 0.12 m a frame walks onto, the post 0.45 m square and 2.8 m high, 2.5 m behind the pad's middle). Step `concrete`, post `metal_heavy`.
+- **Maps:** every campaign mission; any map as dressing. **Asked by:** the coordinator, 2026-12-09.
+- **Blocks a build:** no.
+- **Fallback:** none needed.
+- **Status:** built as a draft, `beam_pad`; the game's mission pad is drawn from it; picture: batch 12; awaiting the user
+
+### KR-101: `drop_pod` (the campaign's drop and respawn pod)
+- **Kind:** new piece
+- **What:** the pod a frame drops in, until now five Bevy shapes: a scorched heat shield, an octagonal can with a seam and a yellow band, a hatch with a porthole on its frame and step, thruster blocks, grab rails and slit windows on the quarter faces, access panels with vents on its sides, a radiator and a retro pack behind, shock struts down to the shield's rim, a cap with its pack lid, an aerial and a beacon. `hatch` (0 to 1) swings the hatch on its hinge; the game swings the same hatch when the frame steps out.
+- **Size / materials:** fixed, 2.3 x 2.3 x 2.9 m (the can a metre in radius, as the stand-in was). In a mission the pods stay scenery that collides with nothing; placed in a map the piece collides as its shield and its can. Shield `metal_heavy`, can `sheet_metal`.
+- **Maps:** every campaign mission (the falling pods); any map as a landed pod. **Asked by:** the coordinator, 2026-12-09.
+- **Blocks a build:** no.
+- **Fallback:** none needed.
+- **Status:** built as a draft, `drop_pod` (`hatch`); the game's pods are drawn from it in the cel paints (`val_etf/src/campaign/pods.rs`); picture: batch 12; awaiting the user
 
 ### Note: `rock_bare` (SKYFOOT, 2026-12-09)
-SKYFOOT asked for a bare, mossless desert `rock` up to 4 m for outcrops. `rock` is a harbour prop (its schema is written from the prop list), so the variant is its own piece: `rock_bare`, `kind` boulder or outcrop, up to 10 x 6 x 4 m, `concrete`. Its beds show as ledge lines round the rock; the outcrop is one mass of overlapping lumps that rises to one end. A draft; picture: batch 11, `art/mocks/kit/requests/batch_11/rock_bare.png`, `_v2` (outcrop, 8 x 4 x 4 m), `_v3` (a 4 m boulder); awaiting the user.
+SKYFOOT asked for a bare, mossless desert `rock` up to 4 m for outcrops. `rock` is a harbour prop (its schema is written from the prop list), so the variant is its own piece: `rock_bare`, `kind` boulder or outcrop, up to 10 x 6 x 4 m, `concrete`. The boulder (its beds as ledge lines round the rock) is approved 2026-12-09 (batch 11): `art/mocks/kit/requests/batch_11/rock_bare.png`, `_v3` (a 4 m boulder); the piece is out of draft. Change asked on the outcrop (`_v2`, four lumps in a row): one slab-like ridge of layered rock with a clear bedding direction, a steeper face on one side and a dip slope on the other, broken blocks at its foot. Rebuilt so (a cuesta: the beds dip toward -s, the face at +s); its picture is on batch 12, awaiting the user. Until then maps keep to the boulder.
 
 ### Note: the detail pass (2026-12-09)
 The user asked for every kit piece at the harbour props' level of detail. Three sheets, all approved 2026-12-09: `art/mocks/kit/requests/detail_pass/before_after.png` (plant vehicles, snowcat, tug, ropeway tower), `before_after_2.png` (bus, coach, low-loader, flatbed, cargo sledge, hive row, culvert, KR-090 to 092) and `before_after_3.png` (mixer, pickup, log and bucket trucks, `tank`, `pipe_run`, `hut_skid`, `lifeboat`, `tent`). New pieces are built to that level from the start.
