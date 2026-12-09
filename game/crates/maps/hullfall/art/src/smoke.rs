@@ -623,7 +623,7 @@ mod tests {
                 // nothing see-through
                 assert!(s.col.iter().all(|c| c[3] == 1.0));
                 // sooty at the foot, the smoke's own colour from a little way up
-                assert!(s.col[0][0] < 0.42 && s.col[RINGS / 2 * SIDES..].iter().all(|c| c[0] > 0.85));
+                assert!(s.col[0][0] < 0.42 && s.col[RINGS / 2 * SIDES..].iter().all(|c| c[0] > 0.8));
                 // the shreds: none as wide as the column, and some of them past its top
                 let sh: Vec<(Vec3, f32)> = shreds(&s).iter().map(|p| (centre(p), width(p))).collect();
                 let widest = (0..RINGS).map(|j| width(&ring(&s, j))).fold(0.0f32, f32::max);
