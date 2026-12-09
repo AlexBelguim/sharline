@@ -83,6 +83,27 @@ covers what needs a person.
 15. **The Processional** is still the one killzone. Is it still crossable with smoke and timing?
 16. **Drop zones.** From each of D1-D8, check that the first thing to reach is 60-100 m away (STORY_LAYOUT 9.1).
 
+## The terrain pass (DIRECTION_LOG 74, STORY_LAYOUT 14.6)
+
+17. **The Rim's edge.** Walk the lip on the plateau from the hoist's head to the Rim Road's head, then the foot
+    under it. Check:
+    - that the rock you see is the rock you hit: no invisible wall in front of the face, no gap you sink into at
+      its foot or at a spur;
+    - that nothing lets you climb the face (the scree stops at 31 degrees; the fallen blocks are no stair);
+    - that the scree is walkable up to the face everywhere, and that sliding down it feels right.
+18. **The Rim Road.** Walk and drive it both ways. Is the bench wide enough, is its foot at the Low Road smooth, and
+    does the bank's west side read as a slope you may walk but would not choose?
+19. **The lifts.** Ride the Shift Incline up and down standing still and walking in the car; walk its stairs; cross
+    its track on the scree rib on foot. Nothing should catch a frame at the bed's edges.
+20. **The open desert.** Cross the West Flat, the new west strip up to the camp, the East Strip and the South
+    Plateau. Check:
+    - whether the swells give the cover the plan wants (a crouched frame hidden in a hollow at 80 m) without
+      killing the long lanes of STORY_LAYOUT 6.2;
+    - that every road, drop zone and small place stands level and nothing floats or sinks at a flat's edge;
+    - that the wash's banks can still be climbed where they could.
+21. **Triangles.** Anywhere the ground folds (the bank, the ribs, the talus, the wash), look for a sawtooth of
+    light or colour along the fold. There should be none; the zigzag beside the incline is its stair's shadow.
+
 ## Known stand-ins (they will change)
 
 A few pieces the story asked for still stand in as other pieces: boulders as the kit's mossy `rock`, sheds as site
