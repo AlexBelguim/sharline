@@ -287,21 +287,39 @@ fn kit_container(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
 
 // ---- road ribbon: a strip along a path
 
+/// The road's surface over the ground and its tracks over the surface (m): decals, a hair apart.
+const ROAD_Z: f32 = 0.02;
+const TRACK_Z: f32 = 0.032;
+/// Between two points of the ribbon as drawn, and the stretch over which a windrow rises from nothing at an end.
+const ROAD_STEP_M: f32 = 3.0;
+const WINDROW_TAPER_M: f32 = 5.0;
+
 fn road_ribbon(out: &mut KitOut, ctx: &KitCtx, _: &Local) {
     let m = &mut out.mesh;
-    let [len, wid, _] = ctx.size;
+    let [len, wid, h] = ctx.size;
     // along the path's points, or down the middle of the box
-    let pts: Vec<Vec3> = if ctx.path.len() >= 2 {
+    let given: Vec<Vec3> = if ctx.path.len() >= 2 {
         ctx.path.iter().map(|p| Vec3::from_array(*p)).collect()
     } else {
         vec![Vec3::new(0.0, wid / 2.0, 0.0), Vec3::new(len, wid / 2.0, 0.0)]
     };
+    // cut into short steps, so the banks can taper and a long span follows its ends' heights
+    let mut pts = vec![given[0]];
+    for w in given.windows(2) {
+        let n = ((w[1] - w[0]).length() / ROAD_STEP_M).ceil().max(1.0) as u32;
+        pts.extend((1..=n).map(|k| w[0].lerp(w[1], k as f32 / n as f32)));
+    }
+    let mut along = vec![0.0f32];
+    for w in pts.windows(2) {
+        along.push(along[along.len() - 1] + (w[1] - w[0]).length());
+    }
+    let total = along[along.len() - 1];
     let half = wid / 2.0;
     let windrow = ctx.settings.num("windrow");
-    let (surface, dark) = match ctx.settings.text("surface") {
-        "gravel" => (GRAVEL, GRAVEL_DARK),
-        "asphalt" => (ASPHALT, ASPHALT_DARK),
-        _ => (PACKED, PACKED_DARK),
+    let (surface, dark, track) = match ctx.settings.text("surface") {
+        "gravel" => (GRAVEL, GRAVEL_DARK, GRAVEL_TRACK),
+        "asphalt" => (ASPHALT, ASPHALT_DARK, ASPHALT_TRACK),
+        _ => (PACKED, PACKED_DARK, PACKED_TRACK),
     };
     // each point's sideways direction: across the mean of the spans meeting there
     let side: Vec<Vec3> = (0..pts.len())
@@ -313,39 +331,68 @@ fn road_ribbon(out: &mut KitOut, ctx: &KitCtx, _: &Local) {
         })
         .collect();
     let up = Vec3::Z;
+    let at = |k: usize, off: f32, z: f32| pts[k] + side[k] * off + up * z;
+    // a windrow's height at a point: nothing at the ribbon's two ends
+    let rise = |k: usize| {
+        let u = (along[k].min(total - along[k]) / WINDROW_TAPER_M).clamp(0.0, 1.0);
+        u * u * (3.0 - 2.0 * u)
+    };
     for i in 0..pts.len() - 1 {
-        let at = |k: usize, off: f32, z: f32| pts[k] + side[k] * off + up * z;
-        m.poly(surface, &[at(i, -half, 0.03), at(i, half, 0.03), at(i + 1, half, 0.03), at(i + 1, -half, 0.03)], up);
+        let strip = |m: &mut ArtMesh, paint: Paint, a: f32, b: f32, z: f32| {
+            m.poly(paint, &[at(i, a, z), at(i, b, z), at(i + 1, b, z), at(i + 1, a, z)], up);
+        };
+        strip(m, surface, -half, half, ROAD_Z);
         if ctx.settings.flag("ruts") {
-            for off in [-half * 0.42, half * 0.42] {
-                let w = (half * 0.14).min(0.3);
-                m.poly(
-                    dark,
-                    &[
-                        at(i, off - w, 0.045),
-                        at(i, off + w, 0.045),
-                        at(i + 1, off + w, 0.045),
-                        at(i + 1, off - w, 0.045),
-                    ],
-                    up,
-                );
+            // a worn lane each way, and in each the two tyre tracks
+            for lane in [-half * 0.45, half * 0.45] {
+                let w = (half * 0.34).min(1.3);
+                strip(m, dark, lane - w, lane + w, TRACK_Z);
+                for tyre in [-w * 0.62, w * 0.62] {
+                    strip(m, track, lane + tyre - 0.17, lane + tyre + 0.17, TRACK_Z + 0.012);
+                }
             }
         }
         if windrow > 0.02 {
-            // the ploughed bank along each edge, outside the strip
-            let (bw, bh) = (0.6 + 0.9 * windrow, 0.25 + 0.55 * windrow);
+            // the ploughed bank outside each edge: a low rounded heap in three faces
+            let (bw, bh) = (1.0 + 1.2 * windrow, 0.1 + 0.32 * windrow);
+            let (h0, h1) = (bh * rise(i), bh * rise(i + 1));
+            if h0.max(h1) < 0.01 {
+                continue;
+            }
             for sgn in [-1.0f32, 1.0] {
-                let (e, c, f) = (half * sgn, (half + bw * 0.4) * sgn, (half + bw) * sgn);
-                m.poly(
-                    SNOW_SHADE,
-                    &[at(i, e, 0.0), at(i + 1, e, 0.0), at(i + 1, c, bh), at(i, c, bh)],
-                    up - side[i] * sgn * 2.0,
-                );
-                m.poly(
-                    SNOW,
-                    &[at(i, c, bh), at(i + 1, c, bh), at(i + 1, f, -0.03), at(i, f, -0.03)],
-                    up + side[i] * sgn,
-                );
+                let prof = [(0.05, 0.0), (0.3, 0.8), (0.55, 1.0), (1.0, 0.0)];
+                for (j, w) in prof.windows(2).enumerate() {
+                    let (a, b) = ((half + bw * w[0].0) * sgn, (half + bw * w[1].0) * sgn);
+                    let paint = if j == 0 { SNOW_SHADE } else { SNOW };
+                    let n = up * (bw * (w[1].0 - w[0].0)) - side[i] * sgn * (bh * (w[1].1 - w[0].1));
+                    m.poly(
+                        paint,
+                        &[
+                            at(i, a, h0 * w[0].1 - 0.02),
+                            at(i + 1, a, h1 * w[0].1 - 0.02),
+                            at(i + 1, b, h1 * w[1].1 - 0.02),
+                            at(i, b, h0 * w[1].1 - 0.02),
+                        ],
+                        n,
+                    );
+                }
+            }
+        }
+    }
+    // marker poles outside both edges: a thin orange pole with a reflective top
+    let every = ctx.settings.num("poles_every_m");
+    if every >= 5.0 {
+        let n = (total / every).floor() as u32;
+        let first = (total - n as f32 * every) / 2.0;
+        for k in 0..=n {
+            let d = first + k as f32 * every;
+            let i = along.partition_point(|a| *a < d).clamp(1, pts.len() - 1);
+            let u = ((d - along[i - 1]) / (along[i] - along[i - 1]).max(1e-3)).clamp(0.0, 1.0);
+            let (c, sd) = (pts[i - 1].lerp(pts[i], u), side[i - 1].lerp(side[i], u).normalize_or_zero());
+            for sgn in [-1.0f32, 1.0] {
+                let foot = c + sd * (half + 0.45) * sgn;
+                m.prism(FLAG, foot - up * 0.2, foot + up * (h - 0.3), 0.03, 6);
+                m.prism(REFLECTOR, foot + up * (h - 0.3 - INSET), foot + up * h, 0.055, 6);
             }
         }
     }

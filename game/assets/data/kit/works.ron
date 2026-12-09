@@ -6,7 +6,7 @@
 // solids by it and drives them. With no mover code the car stands where it was placed.
 (
     pieces: [
-        (id: "lift_platform", name: "Lift car", group: "works", draft: true,
+        (id: "lift_platform", name: "Lift car", group: "works",
          about: "KR-013. A lift's car, the part a map's mover drives: a freight deck with side guards and end gates, or a man-lift cage (wire mesh on three sides, a roof, open at -s; a size about 2.5 x 2.5 x 2.6).",
          size: (default: (12.0, 6.0, 1.4), min: (2.0, 2.0, 1.3), max: (16.0, 8.0, 2.8)),
          settings: [
@@ -16,13 +16,13 @@
          collision: Solids,
          parts: [(name: "deck", phys: "metal_heavy"), (name: "guards", phys: "sheet_metal"), (name: "mesh", phys: "sheet_metal", clip: true), (name: "roof", phys: "sheet_metal")],
          budget_tris: 900),
-        (id: "lift_incline", name: "Inclined hoist", group: "works", draft: true,
+        (id: "lift_incline", name: "Inclined hoist", group: "works",
          about: "KR-013 (incline). What stands still of an inclined cage hoist: two rails up the slope along +s on trestles, the haul cable, a winch house on legs at the top. Its car is a lift_platform. The rise is the piece's height less the house's 2.6 m.",
          size: (default: (16.0, 3.0, 8.6), min: (8.0, 2.4, 4.0), max: (40.0, 4.0, 24.0)),
          collision: Solids,
          parts: [(name: "rails", phys: "metal_heavy"), (name: "winch house", phys: "sheet_metal")],
          budget_tris: 900),
-        (id: "hoist_mast", name: "Hoist mast", group: "works", draft: true,
+        (id: "hoist_mast", name: "Hoist mast", group: "works",
          about: "KR-015. A lattice mast with a rack, a landing gantry at its top on one side, and a caged platform at its foot (the part a map's mover lifts).",
          size: (default: (1.5, 1.5, 14.0), min: (1.5, 1.5, 8.0), max: (1.5, 1.5, 30.0)),
          settings: [
@@ -33,7 +33,7 @@
          collision: Solids,
          parts: [(name: "lattice", phys: "sheet_metal"), (name: "gantry floor", phys: "metal_heavy")],
          budget_tris: 1500),
-        (id: "pole_line", name: "Pole line", group: "lines", draft: true,
+        (id: "pole_line", name: "Pole line", group: "lines",
          about: "A straight run of wooden poles with crossarms and insulators, with or without three wires (a power line). KR-004: `state` leaning or down. The poles collide; the wires do not.",
          size: (default: (50.0, 2.4, 8.0), min: (10.0, 1.2, 6.0), max: (200.0, 3.0, 11.0)),
          settings: [
@@ -42,7 +42,7 @@
             (key: "state", kind: Choice(default: "standing", of: ["standing", "leaning", "down"])),
          ],
          collision: Solids, parts: [(name: "poles", phys: "wood_thick")], budget_tris: 1200),
-        (id: "container", name: "Container", group: "yard", draft: true,
+        (id: "container", name: "Container", group: "yard",
          about: "Harbour's ribbed container, doors at +s, in one of its colours; a cap of snow on it where the map has snow. 6.06 m long by default; 12.19 m is the long one.",
          size: (default: (6.06, 2.44, 2.59), min: (6.06, 2.44, 2.59), max: (12.19, 2.44, 2.9)),
          settings: [
@@ -51,13 +51,14 @@
          ],
          collision: Box, parts: [(name: "walls", phys: "sheet_metal")], budget_tris: 900),
         (id: "road_ribbon", name: "Road ribbon", group: "lines", draft: true, place: Path,
-         about: "A strip along a path, its width the piece's: packed snow, gravel or asphalt, with ruts, and a ploughed windrow along both edges. No collision. Placed in a box, it runs down the box's middle.",
-         size: (default: (30.0, 7.0, 0.9), min: (4.0, 2.5, 0.9), max: (400.0, 14.0, 0.9)),
+         about: "A strip along a path, its width the piece's: packed snow, gravel or asphalt, flush with the ground, with worn lanes and tyre tracks, low ploughed windrows that taper at its ends, and marker poles with reflective tops outside both edges. No collision. Placed in a box, it runs down the box's middle.",
+         size: (default: (40.0, 7.0, 1.6), min: (4.0, 2.5, 1.2), max: (400.0, 14.0, 2.2)),
          settings: [
             (key: "surface", kind: Choice(default: "packed_snow", of: ["packed_snow", "gravel", "asphalt"])),
             (key: "ruts", kind: Bool(default: true)),
             (key: "windrow", kind: Num(default: 0.4, min: 0.0, max: 1.0), about: "how high the ploughed banks stand; 0: none"),
+            (key: "poles_every_m", kind: Num(default: 18.0, min: 0.0, max: 30.0), about: "between two pairs of marker poles; 0: none"),
          ],
-         collision: None, parts: [], budget_tris: 200),
+         collision: None, parts: [], budget_tris: 900),
     ],
 )
