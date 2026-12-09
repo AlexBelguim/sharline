@@ -6,6 +6,7 @@
 //! A piece builds in its own frame: `s` along its length (local +X), `t` across (local +Y), `z` up from its bottom,
 //! the pivot at the middle of the bottom face (the blockout pieces' frame).
 
+pub mod building;
 pub mod catalog;
 pub mod check;
 pub mod expand;

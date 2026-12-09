@@ -65,6 +65,7 @@ pub static SOLIDS: &[(&str, SolidsFn)] = &[
     ("hack_console", hack_console),
     ("beam_pad", beam_pad),
     ("drop_pod", drop_pod),
+    ("building_shell", super::building::solids),
 ];
 
 /// The piece's box as its one solid, for a piece whose art also lays flat patches on the ground outside it.

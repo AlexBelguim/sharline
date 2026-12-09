@@ -283,6 +283,7 @@ const GROUPS: &[(&str, &str)] = &[
     ("drafts.ron", include_str!("../../../../assets/data/kit/drafts.ron")),
     ("forest.ron", include_str!("../../../../assets/data/kit/forest.ron")),
     ("mission.ron", include_str!("../../../../assets/data/kit/mission.ron")),
+    ("buildings.ron", include_str!("../../../../assets/data/kit/buildings.ron")),
     ("site.ron", include_str!("../../../../assets/data/kit/site.ron")),
     ("snow.ron", include_str!("../../../../assets/data/kit/snow.ron")),
     ("works.ron", include_str!("../../../../assets/data/kit/works.ron")),
