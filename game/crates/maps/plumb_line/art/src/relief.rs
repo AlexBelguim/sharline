@@ -51,9 +51,16 @@ pub fn mix(x: f32, y: f32, z: f32) -> Mix {
         w[0] = 0.5;
         // (nothing but the earth over the Rim's rock strip: the plateau's edge is drawn in it)
         let rim = &vetf_map_plumb_line::data::PlumbData::embedded().terrain.rim;
-        let inland = terrain::smoothstep(rim.depth_m + 0.5, rim.depth_m + 4.5, terrain::along(&rim.control, x, y).0);
-        w[3] = 0.5 + (terrain::wash_depth(x, y) * inland - 0.35) * 2.0;
-        w[4] = 0.5 + (-0.6 - z + 0.25 * n) * inland;
+        // (the strip reaches 1.42 times its depth from the control line at a square corner)
+        let behind = rim.depth_m * 1.45;
+        let inland = terrain::smoothstep(behind + 0.5, behind + 4.5, terrain::along(&rim.control, x, y).0);
+        // the wash's bed and the swells' scoured tops in the darker gravel; pale sand in the hollows, where the
+        // wind leaves it, and in drifts across the wind (longer east-west)
+        let pan = ((terrain::wash_depth(x, y) - 0.35) * 2.0).max((z - 1.5 + 0.3 * n) * 0.8);
+        let drift = terrain::value_noise(x * 0.3, y, 11.0, 913) - 0.62;
+        // (by the Rim both lose weight outright: scaled down, they would still outweigh the earth by a hair)
+        w[3] = 0.5 + pan - 2.0 * (1.0 - inland);
+        w[4] = 0.5 + (-1.0 - z + 0.25 * n).max(drift * 1.5) - 2.0 * (1.0 - inland);
     }
     w
 }

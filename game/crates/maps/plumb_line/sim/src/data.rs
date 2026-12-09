@@ -184,7 +184,8 @@ pub struct FlatLine {
 }
 
 /// A dry wash: its centre line, its width at the top, its floor's width, its depth, and how far its ends take to
-/// rise to the ground.
+/// rise to the ground; and how much of the open ground's relief is left at its banks (`calm`), back to all of it
+/// `calm_m` out from them: a wash runs where the ground is gentle, and its banks are steep enough alone.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 pub struct Wash {
     pub line: Vec<(f32, f32)>,
@@ -192,6 +193,8 @@ pub struct Wash {
     pub floor_m: f32,
     pub depth_m: f32,
     pub taper_m: f32,
+    pub calm: f32,
+    pub calm_m: f32,
 }
 
 /// The culvert under a road where it crosses the wash: its footprint's centre, its length across the wash (x) and

@@ -416,7 +416,7 @@
         (id: "pl_p05_ground_0", position: [128.5, 648.6, 0], loot_table: "ground", count: (1, 1), spread_m: 0.4),
         (id: "pl_p05_ground_1", position: [133.6, 646.2, 0], loot_table: "ground", count: (1, 2), spread_m: 0.4),
         (id: "pl_p06_cage", position: [162.8, 436, 0], yaw_deg: 0, loot_table: "", choices: {"ewaste_cage": 1}),
-        (id: "pl_p06_frame_kit", position: [159.4, 418, -0.37], yaw_deg: 90, loot_table: "", choices: {"duffel": 1, "none": 1}),
+        (id: "pl_p06_frame_kit", position: [159.4, 418, -0.16], yaw_deg: 90, loot_table: "", choices: {"duffel": 1, "none": 1}),
         (id: "pl_p07_gang_box", position: [386, 768.8, 0], yaw_deg: 0, loot_table: "", choices: {"gang_box": 1, "none": 1}),
         (id: "pl_p07_ground", position: [372, 769, 0], loot_table: "ground", count: (1, 1), spread_m: 0.4),
         (id: "pl_p08_cooler", position: [447.8, 827.2, 0], yaw_deg: 0, loot_table: "", choices: {"cooler": 1}),

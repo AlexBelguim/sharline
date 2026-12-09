@@ -4,9 +4,9 @@
     schema: 2,
     map_id: "plumb_line",
     areas: [
-        (id: "nat_west_flat", outline: [[36, 412], [290, 412], [290, 486], [36, 486]], tags: ["open"]),
+        (id: "nat_west_flat", outline: [[36, 412], [290, 412], [290, 486], [144, 486], [144, 744], [36, 744]], tags: ["open"]),
         (id: "nat_north_flat", outline: [[410, 748], [670, 748], [640, 832], [384, 832]], tags: ["open"]),
-        (id: "nat_east_strip", outline: [[912, 330], [982, 330], [982, 600], [912, 600]], tags: ["open"]),
+        (id: "nat_east_strip", outline: [[912, 330], [982, 330], [982, 730], [912, 730]], tags: ["open"]),
         (id: "nat_south_plateau", outline: [[560, 22], [930, 22], [930, 100], [560, 100]], tags: ["open"]),
         (id: "nat_terrace_foot", outline: [[310, 6], [520, 6], [520, 86], [310, 86]], tags: ["open"]),
         (id: "nat_wash", outline: [[92, 404], [136, 404], [136, 742], [92, 742]], tags: ["open", "wash"]),

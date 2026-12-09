@@ -146,9 +146,11 @@
     terrain: (
         regions: [
             (name: "west_flat", rect: (36.0, 412.0, 290.0, 486.0)),
+            // the desert between the patrol track and the Camp Wash, north of the West Road up to the camp's corner
+            (name: "west_desert", rect: (36.0, 486.0, 84.0, 744.0)),
             (name: "camp_wash", rect: (84.0, 402.0, 144.0, 744.0)),
             (name: "north_flat", rect: (384.0, 748.0, 670.0, 832.0)),
-            (name: "east_strip", rect: (912.0, 330.0, 982.0, 600.0)),
+            (name: "east_strip", rect: (912.0, 330.0, 982.0, 730.0)),
             (name: "south_plateau", rect: (560.0, 22.0, 930.0, 100.0)),
             (name: "terrace_foot", rect: (310.0, 6.0, 520.0, 86.0)),
             (name: "spoil_bank", rect: (364.0, 544.0, 412.0, 732.0)),
@@ -229,14 +231,16 @@
         rib_drop_m: 0.4,
         rib_fill_deg: 33.0,
         open_zones: [
-            (name: "WEST FLAT", outline: [(36.0, 412.0), (290.0, 412.0), (290.0, 486.0), (36.0, 486.0)]),
+            (name: "WEST FLAT", outline: [(36.0, 412.0), (290.0, 412.0), (290.0, 486.0), (144.0, 486.0), (144.0, 744.0), (36.0, 744.0)]),
             (name: "NORTH FLAT", outline: [(410.0, 748.0), (670.0, 748.0), (640.0, 832.0), (384.0, 832.0)]),
-            (name: "EAST STRIP", outline: [(912.0, 330.0), (982.0, 330.0), (982.0, 600.0), (912.0, 600.0)]),
+            (name: "EAST STRIP", outline: [(912.0, 330.0), (982.0, 330.0), (982.0, 730.0), (912.0, 730.0)]),
             (name: "SOUTH PLATEAU", outline: [(560.0, 22.0), (930.0, 22.0), (930.0, 100.0), (560.0, 100.0)]),
             (name: "TERRACE FOOT", outline: [(310.0, 6.0), (520.0, 6.0), (520.0, 86.0), (310.0, 86.0)]),
         ],
-        edge_m: 16.0,
-        noise: [(wavelength_m: 150.0, amp_m: 1.5), (wavelength_m: 40.0, amp_m: 0.4)],
+        // the open desert rolls (DIRECTION_LOG 74): long swells a few metres high, folds across them, and a ripple;
+        // it comes level over `edge_m` at a zone's edge and over `flat_margin_m` round what needs flat ground
+        edge_m: 20.0,
+        noise: [(wavelength_m: 150.0, amp_m: 2.6), (wavelength_m: 45.0, amp_m: 0.8), (wavelength_m: 13.0, amp_m: 0.15)],
         seed: 72,
         flats: [
             // team A's spawn, the loose loot on the shore and by the east pods, the small places on open ground
@@ -248,6 +252,12 @@
             (433.0, 818.0, 457.0, 842.0),
             (644.0, 800.0, 668.0, 824.0),
             (950.0, 428.0, 974.0, 452.0),
+            // the Main Gate's search canopy and watchtower; the survey cache (2) in the west desert
+            (30.0, 486.0, 48.0, 522.0),
+            (64.0, 614.0, 88.0, 636.0),
+            // the culvert's mouths and the squat by it (3); the camp's tip (5)
+            (96.0, 476.0, 120.0, 512.0),
+            (118.0, 634.0, 144.0, 658.0),
         ],
         flat_lines: [
             (name: "west_road", points: [(14.0, 500.0), (108.0, 500.0), (220.0, 514.0), (300.0, 503.0), (345.0, 500.0), (420.0, 500.0)], width_m: 8.0),
@@ -257,7 +267,7 @@
             (name: "patrol_track_west", points: [(30.0, 410.0), (30.0, 850.0), (372.0, 852.0)], width_m: 4.0),
             (name: "patrol_track_east", points: [(972.0, 830.0), (972.0, 30.0), (556.0, 30.0)], width_m: 4.0),
         ],
-        flat_margin_m: 10.0,
+        flat_margin_m: 16.0,
         piece_flat_m: 4.0,
         point_flat_m: 12.0,
         wash: (
@@ -266,6 +276,8 @@
             floor_m: 4.0,
             depth_m: 1.8,
             taper_m: 20.0,
+            calm: 0.3,
+            calm_m: 18.0,
         ),
         culvert: (x: 108.0, y: 501.0, length_m: 8.0, width_m: 14.0, r: 1.0, pipe_wall_m: 0.1, hump_m: 1.5, ramp_m: 16.0),
         // the spoil bank (STORY_LAYOUT 8): the Tension Hall's pit heaped west of it, 6 m high and 160 m long, the

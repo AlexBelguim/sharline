@@ -413,7 +413,9 @@ fn base_height(x: f32, y: f32) -> f32 {
         t.open_zones.iter().map(|z| smoothstep(0.0, t.edge_m, depth_inside(&z.outline, x, y))).fold(0.0, f32::max);
     let mut h = base;
     if open > 0.0 {
-        let k = open * off_flat(t, x, y);
+        let w = &t.wash;
+        let by_wash = smoothstep(w.width_m / 2.0, w.width_m / 2.0 + w.calm_m, along(&w.line, x, y).0);
+        let k = open * off_flat(t, x, y) * (w.calm + (1.0 - w.calm) * by_wash);
         if k > 0.0 {
             let n: f32 = t
                 .noise
@@ -610,6 +612,42 @@ mod tests {
                 assert!((height(p.x, p.y) - p.z).abs() < 1e-3, "{} at ({}, {})", z.id, p.x, p.y);
             }
         }
+    }
+
+    /// The open zones roll, 3 m or more from hollow to swell, and nowhere steeper than a walk (the Rim's band, the
+    /// wash, the banks and the culvert's hump have their own tests).
+    #[test]
+    fn the_open_desert_rolls_and_stays_walkable() {
+        let t = t();
+        let (mut lo, mut hi, mut steepest) = (0.0f32, 0.0f32, 0.0f32);
+        for z in &t.open_zones {
+            let (x0, x1) = z.outline.iter().fold((f32::MAX, f32::MIN), |a, p| (a.0.min(p.0), a.1.max(p.0)));
+            let (y0, y1) = z.outline.iter().fold((f32::MAX, f32::MIN), |a, p| (a.0.min(p.1), a.1.max(p.1)));
+            let (mut x, mut any) = (x0, false);
+            while x < x1 {
+                let mut y = y0;
+                while y < y1 {
+                    let plain = |x: f32, y: f32| {
+                        in_region(x, y)
+                            && wash_depth(x, y) == 0.0
+                            && hump(x, y) == 0.0
+                            && bank(x, y) == 0.0
+                            && rim_signed(x, y).is_none()
+                    };
+                    if plain(x, y) && plain(x + 1.0, y) && plain(x, y + 1.0) {
+                        let h = height(x, y) - base_z(x, y);
+                        (lo, hi, any) = (lo.min(h), hi.max(h), any || h.abs() > 1.0);
+                        let (dx, dy) = (height(x + 1.0, y) - height(x, y), height(x, y + 1.0) - height(x, y));
+                        steepest = steepest.max(dx.hypot(dy));
+                    }
+                    y += 1.0;
+                }
+                x += 1.0;
+            }
+            assert!(any, "{} is flat", z.name);
+        }
+        assert!(hi > 1.5 && lo < -1.5, "the desert's relief is only {lo}..{hi}");
+        assert!(steepest.atan().to_degrees() < 24.0, "{} degrees", steepest.atan().to_degrees());
     }
 
     #[test]
