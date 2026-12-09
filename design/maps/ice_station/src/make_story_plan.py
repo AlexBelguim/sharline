@@ -76,7 +76,7 @@ HAND_LINES = [
 NESTS = [  # id, name, x, y, centre (deg), half angle, range (m)
     ("N1", "Monkey board", 495, 432, 135, 48, 190),
     ("N2", "Knoll ledge", 583, 162, 122, 27, 270),
-    ("N3", "Ship's bridge", 262, 700, 5, 50, 220),
+    ("N3", "Ship's bridge", 262, 700, -10, 55, 220),
     ("N4", "Skiway tower", 735, 400, 0, 58, 200),
     ("N5", "Met mast", 322, 222, 140, 55, 200),
     ("N6", "North tower", 584, 472, 110, 55, 130),
@@ -94,20 +94,26 @@ LANES = [  # the deliberate long lanes: a, b, label
 SMALL = [  # no, name, x, y
     (1, "Stranded snowcat", 582, 240), (2, "Fuel cache F-3", 314, 150), (3, "Crashed survey drone", 470, 190),
     (4, "Snow pit 7", 690, 200), (5, "Threshold hut", 750, 128), (6, "Skiway fuel pit", 814, 362),
-    (7, "Early Bird (pod and frame)", 895, 420), (8, "Refuge hut", 905, 165), (9, "Seismic hut", 75, 235),
+    (7, "Recovery tug", 895, 420), (8, "Refuge hut", 905, 165), (9, "Seismic hut", 75, 235),
     (10, "Rescue cache", 244, 402), (11, "The scout team", 150, 470), (12, "Valve hut", 280, 506),
     (13, "Winch head", 566, 588), (14, "Sounding hut", 700, 722), (15, "Lifeboat camp", 300, 744),
     (16, "Sledges at Lead B", 152, 654), (17, "Relay buoy", 862, 705), (18, "The Old Hatch", 505, 314),
-    (19, "Skiway groomer", 782, 630), (20, "The Three Sisters (pods)", 545, 768),
+    (19, "Skiway groomer", 782, 630), (20, "The stray drop", 545, 768),
     (21, "Squatters' lee camp", 852, 322),
 ]
-KEPT_FAILS = [("K1", 618, 268), ("K2", 584, 448), ("K3", 548, 150)]
+KEPT_FAILS = [("K2", 584, 448), ("K3", 548, 150)]
+ZIPS = dict(mp.ZIPS)
+ZIPS["Z1"] = ((595, 178, 34), (600, 290, 20))      # now the radar's supply ropeway, to a mast in the Cat Barn's yard
+FREIGHT_LIFT = (346, 592, 360, 600)                # the Pier Lift's platform bay in the rim
+MAN_LIFT = (678, 598, 682, 602)                    # the Slump Hoist's cage
+ICE_ROAD = [(332, 676), (350, 640), (353, 604)]
 
 DEFS = mp.DEFS + """
 <pattern id="glaze" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)">
   <rect width="10" height="10" fill="#9fdcf0" fill-opacity="0.75"/><line x1="0" y1="5" x2="10" y2="5" stroke="#b9743a" stroke-width="1.1" stroke-opacity="0.7"/></pattern>
 <pattern id="open" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
   <line x1="0" y1="0" x2="0" y2="16" stroke="#5b8fd0" stroke-width="1.4" stroke-opacity="0.5"/></pattern>
+<clipPath id="mapclip"><rect x="50.0" y="96.0" width="1488.0" height="1240.0"/></clipPath>
 <marker id="arrG" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
   <path d="M0 0 L10 5 L0 10 z" fill="#1c7a3e"/></marker>
 <marker id="arrW" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto">
@@ -152,7 +158,7 @@ def lee_tail(s, x0, y0, x1, y1, length):
 def plan():
     s = Svg(CW, CH)
     s.add('<rect width="%d" height="%d" fill="#ffffff"/>' % (CW, CH))
-    s.text(OX, 40, "RIMEWELL: the story layout  (proposal for approval, DIRECTION_LOG 66)", 30, INK, "bold", halo=False)
+    s.text(OX, 40, "RIMEWELL: the story layout  (approved with changes, DIRECTION_LOG 66 and 70)", 30, INK, "bold", halo=False)
     s.text(OX, 72, "960 x 800 m, x east, y north, metres, to scale. Buildings stay where they are built; the roads, the "
            "perimeter, the cover, the big shapes and the views change. Wind from the south-south-east.", 17, "#46506a", halo=False)
     # --- ground
@@ -305,13 +311,26 @@ def plan():
     for (x, y, c) in ((100, 368, "#e8553a"), (112, 376, "#e8553a"), (122, 364, "#f2c230"), (104, 382, "#f2c230"), (116, 388, "#f2c230")):
         rect(s, x - 4, y - 3, x + 4, y + 3, c, 1)                                                        # Strain Camp
     circ(s, 338, 220, 5, "#e8553a")                                                                     # the met mast
+    # the lifts (they run on station power)
+    poly(s, ICE_ROAD, stroke=ROAD, stroke_width=11, stroke_linejoin="round", stroke_linecap="round", stroke_opacity=0.6)
+    poly(s, ICE_ROAD, stroke="#f7f3ea", stroke_width=3.4, stroke_linejoin="round")
+    poly(s, [(353, 578), (353, 592)], stroke=ROAD, stroke_width=11, stroke_opacity=0.6)
+    for (bx0, by0, bx1, by1) in (FREIGHT_LIFT, MAN_LIFT):
+        rect(s, bx0, by0, bx1, by1, "#f2c230", 2)
+        s.add('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="1.6"/>' % (*P(bx0, by0), *P(bx1, by1), INK))
+        s.add('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="1.6"/>' % (*P(bx0, by1), *P(bx1, by0), INK))
+    for hx in (344, 362):
+        rect(s, hx - 1.5, 590, hx + 1.5, 602, "#1d2433", 0.5)                                           # the headframe's legs
+    rect(s, 364, 582, 372, 589, "#e8553a", 1.2)                                                         # the winch house
     # watchtowers
     for (x, y) in ((584, 472), (421, 372)):
         px, py = P(x, y)
         s.add('<rect x="%.1f" y="%.1f" width="13" height="13" fill="#1d2433" stroke="#ffffff" stroke-width="1.5"/>' % (px - 6.5, py - 6.5))
     # --- sniper nests: view cones
+    s.add('<g clip-path="url(#mapclip)">')
     for (nid, name, x, y, c, h, r) in NESTS:
         wedge(s, x, y, c, h, r, "#d98a00")
+    s.add('</g>')
     # --- the deliberate long lanes
     for (a, b, label) in LANES:
         s.add('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#c0213a" stroke-width="1.8" stroke-dasharray="6 5" '
@@ -321,7 +340,7 @@ def plan():
         px, py = P(mx + (9 if vertical else 0), my + (0 if vertical else 5))
         s.text(px, py, label, 12, "#c0213a", "bold", "middle", rot=-90 if vertical else 0)
     # --- ziplines
-    for z, (a, b) in mp.ZIPS.items():
+    for z, (a, b) in ZIPS.items():
         pa, pb = P(a[0], a[1]), P(b[0], b[1])
         s.add('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#12907f" stroke-width="2.6"/>' % (*pa, *pb))
         for p in (pa, pb):
@@ -354,7 +373,7 @@ def plan():
     label(497, 462, "THE GLASS YARD", "L4", "the drill, the core store", size=15)
     label(377, 520, "THE STILTS", "L3", None, size=15)
     label(178, 276, "POWER PLANT", "L2", "fuel farm in its bund")
-    label(610, 328, "CAT BARN", "L2", None, size=15)
+    label(610, 328, "CAT BARN", "L2", "gantry hall, the Loft", size=15)
     label(672, 108, "RADAR KNOLL", "L3")
     label(352, 196, "MET GARDEN", "L1", None, "start", 15)
     label(860, 252, "HANGAR", "L2", None, size=15)
@@ -374,12 +393,14 @@ def plan():
     label(700, 322, "AIR GATE", "L2", "arrivals hut", "end", 13, c2)
     label(110, 344, "STRAIN CAMP", "L1-L2", None, size=13, col=c2)
     label(430, 300, "THE DRIFT LINE (snow fences, 2.5 m banks)", None, None, size=12, col=BLOCK)
-    label(664, 652, "EAST SLUMP 22 m", None, None, "start", 12, "#2d4f86")
+    label(640, 652, "EAST SLUMP 22 m", None, None, "end", 12, "#2d4f86")
+    label(690, 618, "SLUMP HOIST", None, None, "start", 12, c2)
+    label(366, 616, "PIER LIFT", None, None, "start", 12, c2)
     label(146, 618, "THE GULLY 9 m", None, None, "start", 12, "#2d4f86")
     label(730, 376, "TOWER", "L1", None, "end", 13)
     s.text(*P(808, 300), "SKIWAY (north 350 m groomed)", 12, "#5a4e3c", "bold", "start", rot=-90)
     s.text(*P(640, 780), "SEA ICE  z 0", 18, "#38607c", "bold", "middle", italic=True)
-    s.text(*P(420, 614), "ICE CLIFF 12 m, snow lip on the rim", 12, "#2d4f86", "bold", "middle")
+    s.text(*P(880, 592), "ICE CLIFF 12 m, snow lip", 12, "#2d4f86", "bold", "middle")
     s.text(*P(400, 248), "THE FETCH (open on purpose)", 13, "#2f5f9f", "bold", "middle", italic=True)
     s.text(*P(92, 300), "WEST FLAT", 12, "#2f5f9f", "bold", "middle", italic=True)
     s.text(*P(868, 462), "EAST PLAIN", 12, "#2f5f9f", "bold", "middle", italic=True)
@@ -471,9 +492,10 @@ def legend(s):
         (box("#2f6fd0"), "Drop zone, Sea side S1-S3", None),
         (box("#7a3fb0"), "Drop zone, Land side S4-S6", None),
         (lambda bx, by: s.add('<rect x="%d" y="%d" width="13" height="13" fill="#1d2433"/>' % (bx + 12, by - 6)), "Watchtower (a PICKET turret's post)", None),
-        (line("#12907f", 2.6), "Zipline Z1-Z3", None),
+        (line("#12907f", 2.6), "Zipline Z1-Z3", "Z1 is now the radar's supply ropeway"),
+        (box("#f2c230"), "Lift (runs on station power)", "the Pier Lift (freight) and the Slump Hoist"),
         (lambda bx, by: (s.add('<rect x="%d" y="%d" width="22" height="16" rx="3" fill="#c0213a"/>' % (bx + 8, by - 8)), s.text(bx + 19, by + 4, "K", 11, "#ffffff", "bold", "middle", halo=False)),
-         "Kept though it fails the real place test", "K1 zipline Z1, K2 guard towers, K3 the knoll's shoulders"),
+         "Kept though it fails the real place test", "K2 guard towers, K3 the knoll's shoulders"),
         (box("#c0213a"), "Loot tier badge L1-L4", None),
     ]
     y0 = y[0]
@@ -482,12 +504,12 @@ def legend(s):
     y[0] = y0
     for (d, t, sub) in right:
         row(d, t, sub, 1); y[0] += 34
-    yy = y0 + 12 * 34 + 14
+    yy = y0 + 13 * 34 + 14
     s.text(x + 14, yy, "SNIPER NESTS (height, longest view in clear weather)", 15, INK, "bold", halo=False)
     nest_txt = [
         "N1 Monkey board z 34: wind walls on three sides, opens north-west. 190 m. Up: the caged stair, Z2.",
         "N2 Knoll ledge z 32: between two rock shoulders, sees the spine and the yard's south fence. 270 m. Up: road, two chutes.",
-        "N3 Ship's bridge z 19: the pier and the sea ice east of it, not into the Cut. 220 m. Blind astern. Up: the breach, the stair.",
+        "N3 Ship's bridge z 19: the pier, the Pier Lift, the Cut's mouth (not into it). 220 m. Blind astern. Up: the breach, the stair.",
         "N4 Skiway tower z 18: windows east only: the skiway, the plane, the hangar. 200 m. Up: the stair on its blind west side.",
         "N5 Met mast platform z 21: storm wall to the south-east; sees the Power Plant and the west flat. 200 m. One ladder.",
         "N6 North tower z 18: the Rim Road, the fan, the Retro Yard. 130 m.   N7 South tower z 18: Crew Gate, Ship Road. 130 m.",
@@ -513,7 +535,7 @@ def legend(s):
     yy += 12
     s.text(x + 14, yy, "WHAT GOES", 15, INK, "bold", halo=False)
     yy += 20
-    for t in ["The two 55 m wide drift ramps (now the Cut, the Gully and the East Slump); the traverse loop round nothing;",
+    for t in ["The two 55 m wide drift ramps (now two lifts on station power, the Cut, the Gully, the slump); the loop round nothing;",
               "about 1,330 open-ground fill pieces; the two drifts across the skiway; three of the four blue-ice ponds."]:
         s.text(x + 14, yy, t, 12, "#2a3348", halo=False); yy += 17
     # scale
@@ -537,7 +559,7 @@ def tables():
     print("S1 to the Cut's foot: %.0f m; to the Gully: %.0f m" % (dist((15, 702), (288, 662)), dist((15, 702), (130, 640))))
     print("S3 to the East Slump: %.0f m; X6 to the slump: %.0f m" % (dist((915, 775), (662, 640)), dist((700, 600), (662, 620))))
     pl = [(n, x, y) for (n, _, x, y) in SMALL] + [(k, v[0], v[1]) for k, v in mp.POIS.items()] + \
-         [("cargo", 660, 440), ("retro", 615, 568), ("air", 738, 345), ("shore", 285, 588), ("camp", 110, 372), ("pier", 300, 676)]
+         [("cargo", 660, 440), ("retro", 615, 568), ("pierlift", 353, 596), ("hoist", 680, 600), ("air", 738, 345), ("shore", 285, 588), ("camp", 110, 372), ("pier", 300, 676)]
     worst = []
     for (n, x, y) in pl:
         d = min(dist((x, y), (q[1], q[2])) for q in pl if q[0] != n)
