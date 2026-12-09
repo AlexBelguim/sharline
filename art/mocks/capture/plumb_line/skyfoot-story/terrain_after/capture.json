@@ -1,0 +1,779 @@
+{
+  "map": "plumb_line",
+  "source": "C:/vetf-target/cap/jobs\\skyfoot-story-terrain_final-mxfwqo10.ron",
+  "started_at": 1796807421,
+  "finished_at": 1796807447,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:/git/val etf\\art/mocks/capture/plumb_line/skyfoot-story/terrain_after",
+  "shots": [
+    {
+      "name": "bird",
+      "file": "bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the whole map from 700 m up south of it (50 degrees down), the car docked, no fog",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        500.0,
+        -200.0,
+        700.0
+      ],
+      "look_at": [
+        500.0,
+        380.0,
+        0.0
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 50,
+      "secs": 0.8331887
+    },
+    {
+      "name": "top",
+      "file": "top.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the playable area (1000 x 880 m) from straight above, north up, no perspective or fog",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        500.0,
+        440.0,
+        80.0
+      ],
+      "look_at": [
+        500.0,
+        440.0,
+        -16.0
+      ],
+      "fov": 80.0,
+      "ortho_m": 1600.0,
+      "fog": "off",
+      "frames": 48,
+      "secs": 0.8273131
+    },
+    {
+      "name": "spindle",
+      "file": "spindle.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "Spindle on the lower terrace by the clinic, the Rim behind",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        290.0,
+        158.0,
+        -12.3
+      ],
+      "look_at": [
+        345.0,
+        178.0,
+        -8.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8213431
+    },
+    {
+      "name": "story_drop",
+      "file": "story_drop.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Drop: Car Six and the end of the fallen ribbon",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        66.0,
+        84.0,
+        -9.0
+      ],
+      "look_at": [
+        100.0,
+        110.0,
+        -13.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8255102
+    },
+    {
+      "name": "story_ribbon_spindle",
+      "file": "story_ribbon_spindle.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the fallen ribbon across Spindle's roofs and its crushed lots, the Rim behind",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        200.0,
+        150.0,
+        8.0
+      ],
+      "look_at": [
+        300.0,
+        225.0,
+        -10.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8254828
+    },
+    {
+      "name": "story_incline",
+      "file": "story_incline.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Shift Incline from its foot, the car half way up the Rim (6 s into its climb)",
+      "tick": 65520,
+      "states": {},
+      "eye": [
+        393.0,
+        284.0,
+        -11.5
+      ],
+      "look_at": [
+        404.5,
+        315.0,
+        -5.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8241777
+    },
+    {
+      "name": "story_chute",
+      "file": "story_chute.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the ribbon's chute down the Rim's face, the memorial rail above it",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        428.0,
+        298.0,
+        -11.5
+      ],
+      "look_at": [
+        422.0,
+        325.0,
+        -3.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8245445
+    },
+    {
+      "name": "story_memorial",
+      "file": "story_memorial.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the memorial on the Rim's edge: the hard hats and the ribbon strip",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        413.0,
+        337.0,
+        1.7
+      ],
+      "look_at": [
+        413.0,
+        331.0,
+        0.6
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8246561
+    },
+    {
+      "name": "story_hoist",
+      "file": "story_hoist.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Camp Hoist stuck two thirds up, its drums on the deck",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        140.0,
+        345.0,
+        -11.0
+      ],
+      "look_at": [
+        153.0,
+        385.0,
+        -5.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8253759
+    },
+    {
+      "name": "story_rim_hide",
+      "file": "story_rim_hide.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "N7, the rim hide: what it sees of the depot yard and its street",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        240.0,
+        407.0,
+        1.6
+      ],
+      "look_at": [
+        231.0,
+        300.0,
+        -12.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8265348
+    },
+    {
+      "name": "story_camp_pads",
+      "file": "story_camp_pads.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the camp's pad field: 32 empty pads where cabins were craned away",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        150.0,
+        570.0,
+        4.0
+      ],
+      "look_at": [
+        190.0,
+        620.0,
+        0.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8253686
+    },
+    {
+      "name": "story_stand",
+      "file": "story_stand.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Stand: the dead walker and the ring of pods",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        900.0,
+        270.0,
+        5.0
+      ],
+      "look_at": [
+        925.0,
+        284.0,
+        0.5
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8240872
+    },
+    {
+      "name": "story_bus",
+      "file": "story_bus.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the bus that stopped, bonnet up, its bags beside it",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        385.0,
+        75.0,
+        -11.0
+      ],
+      "look_at": [
+        398.0,
+        88.0,
+        -13.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8291858
+    },
+    {
+      "name": "fill_spindle_market",
+      "file": "fill_spindle_market.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "Spindle's market square: the stalls under their awnings, the bus shelter, the blocks round it",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        259.0,
+        163.0,
+        -12.4
+      ],
+      "look_at": [
+        260.0,
+        200.0,
+        -12.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8253226
+    },
+    {
+      "name": "fill_route_west",
+      "file": "fill_route_west.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "cover on the west route to the anchor (H_W to the west gate)",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        232.0,
+        520.0,
+        1.6
+      ],
+      "look_at": [
+        300.0,
+        470.0,
+        1.5
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8236286
+    },
+    {
+      "name": "fill_weather_station",
+      "file": "fill_weather_station.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the weather station on its bluff: the station, the mast, the radar",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        152.0,
+        795.0,
+        11.6
+      ],
+      "look_at": [
+        130.0,
+        770.0,
+        16.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8245534
+    },
+    {
+      "name": "bird_spindle",
+      "file": "bird_spindle.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "Spindle under the Rim from high over the south-west: the Rim's edge, the lifts, the Rim Road, the town floor",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        150.0,
+        30.0,
+        120.0
+      ],
+      "look_at": [
+        370.0,
+        290.0,
+        -8.0
+      ],
+      "fov": 60.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 49,
+      "secs": 0.8288456
+    },
+    {
+      "name": "bird_rim_road",
+      "file": "bird_rim_road.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Rim Road up the Rim's east foot from over the Terrace Foot",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        440.0,
+        40.0,
+        60.0
+      ],
+      "look_at": [
+        536.0,
+        110.0,
+        -8.0
+      ],
+      "fov": 60.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 49,
+      "secs": 0.8243387
+    },
+    {
+      "name": "rim_road_foot",
+      "file": "rim_road_foot.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Rim Road from the Low Road, at eye height",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        505.0,
+        40.0,
+        -12.3
+      ],
+      "look_at": [
+        536.0,
+        100.0,
+        -6.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.827267
+    },
+    {
+      "name": "rim_corner",
+      "file": "rim_corner.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Rim's inner corner over the bus depot",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        250.0,
+        345.0,
+        -4.0
+      ],
+      "look_at": [
+        300.0,
+        385.0,
+        -6.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8245499
+    },
+    {
+      "name": "rim_west",
+      "file": "rim_west.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "along the Rim's west run from the terrace, the Camp Hoist ahead",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        60.0,
+        372.0,
+        -12.3
+      ],
+      "look_at": [
+        200.0,
+        398.0,
+        -5.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8264947
+    },
+    {
+      "name": "rim_lip",
+      "file": "rim_lip.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "on the plateau at the Rim's lip, looking east along it over the town",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        330.0,
+        345.0,
+        1.7
+      ],
+      "look_at": [
+        430.0,
+        325.0,
+        -6.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.825538
+    },
+    {
+      "name": "desert_west",
+      "file": "desert_west.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the West Flat at eye height",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        60.0,
+        440.0,
+        1.7
+      ],
+      "look_at": [
+        200.0,
+        460.0,
+        1.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8250521
+    },
+    {
+      "name": "desert_south",
+      "file": "desert_south.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the South Plateau at eye height",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        600.0,
+        40.0,
+        1.7
+      ],
+      "look_at": [
+        800.0,
+        70.0,
+        1.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8239573
+    },
+    {
+      "name": "desert_north",
+      "file": "desert_north.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the North Flat at eye height, the reservoir on the left",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        400.0,
+        800.0,
+        1.7
+      ],
+      "look_at": [
+        560.0,
+        780.0,
+        1.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8263359
+    },
+    {
+      "name": "terrace_foot",
+      "file": "terrace_foot.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Terrace Foot at eye height, the Rim Road beyond",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        330.0,
+        20.0,
+        -12.3
+      ],
+      "look_at": [
+        450.0,
+        60.0,
+        -13.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8277577
+    },
+    {
+      "name": "bird_west",
+      "file": "bird_west.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the west of the plateau from high over the south-west: the West Flat, the wash, the camp",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        -60.0,
+        300.0,
+        150.0
+      ],
+      "look_at": [
+        200.0,
+        520.0,
+        0.0
+      ],
+      "fov": 60.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 49,
+      "secs": 0.8254767
+    },
+    {
+      "name": "top_spindle",
+      "file": "top_spindle.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "Spindle and the Rim from straight above",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        300.0,
+        220.0,
+        80.0
+      ],
+      "look_at": [
+        300.0,
+        220.0,
+        -16.0
+      ],
+      "fov": 80.0,
+      "ortho_m": 460.0,
+      "fog": "off",
+      "frames": 49,
+      "secs": 0.8316502
+    },
+    {
+      "name": "crushed_row",
+      "file": "crushed_row.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the crushed row under the Rim from over the street: each lot's own rubble",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        395.0,
+        300.0,
+        4.0
+      ],
+      "look_at": [
+        350.0,
+        272.0,
+        -13.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8222265
+    }
+  ],
+  "errors": [],
+  "agent": "skyfoot-story",
+  "warnings": [],
+  "level_kept": false,
+  "seconds": 26.166471,
+  "flythrough": null
+}
