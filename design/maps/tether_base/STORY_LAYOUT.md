@@ -686,3 +686,106 @@ MAP.md 14's own new props (the departure board, the cargo pod, the cell rack and
     first; every raid map's story pass will ask for them.*
 
 **Answered 2026-12-09 (DIRECTION_LOG 72).** The kit requests wait for pictures.
+
+## 14. As built (2026-12-09)
+
+Built on MAP_KIT by the skyfoot-story pass. Commits:
+
+- c19b0a48: the terrain, the roads, the perimeter and the utilities.
+- 41cc2db3: the places, the set pieces, nature, the loot and the tests.
+
+The playtest list is `PLAYTEST_STORY.md`.
+
+### 14.1 Where it lives
+
+| What | Where |
+|---|---|
+| The terrain: the relief in the open zones, the Camp Wash and its culvert, the Rim Road, the spoil bank (a `banks` entry, 6 m) | `plumb_line.ron` `terrain`; `sim/src/terrain.rs` |
+| The roads, tracks, pole lines, perimeter, breaches, gates, pylons, pipes, valve covers | `dressing/{roads,perimeter,utilities}.ron` (`gen_dressing.py`) |
+| The 13 places' stories and the 22 small places, one file a zone | `dressing/story_*.ron` (`gen_story.py`) |
+| Spindle's rubble and street props; the camp's pads; the yards' office and masts | `dressing/{spindle,camp,yards}.ron` |
+| Stones, scrub, the wash's scrub, outcrops K1-K5 | `dressing/nature.ron` |
+| Spindle's terraces (home lots joined across their side streets) and the crushed lots | `layout::spindle_blocks`, `crushed_lots` |
+| The Shift Incline (a mover on the 54 s cycle) and the Camp Hoist (stuck at 0.667) | `plumb_line.ron` `incline`, `hoist`; `sim/src/incline.rs`; `art/src/incline.rs` |
+| The fallen ribbon (art band; the chute is collision) and the memorial | `layout::RIBBON_CHUTE`, `MEMORIAL_RAIL`; `art/src/ribbon.rs` |
+| The tower's closed roof and its shuttered ops deck | `layout::tower` |
+| The morning haze (fog 90-360 m; bright 110-400 m) | `lighting.ron` `plumb_line` |
+| The small places' loot (63 spots) | `loot.ron`, between the "THE SMALL PLACES" markers (`gen_story.py`) |
+
+### 14.2 Differences from this plan
+
+- **The crushed lots.** The plan's rule finds four lots under the fall line that are not enterable, not eight. The
+  ribbon crosses six lots; two of them are enterable and stand, with the band over their roofs.
+- **The chute** runs straight down the Rim's face at x 420-424, from the lip at y 330 to y 307.6 (32 degrees). It
+  does not follow the fall line, because on that line it ran into the Shift Incline's track and through the Rim's
+  wall. The art band joins it to the fall line at both ends.
+- **Car Six** is the fill's wreck at the Drop.
+- **The outcrops** reach 1.8 m (the kit's `rock` at its largest), not 2-4 m.
+- **The bus that stopped:** its two duffels lie beside it, not on its roof. A loot spot needs a floor of the
+  code-built level.
+- **The culvert squat's** stash is loose loot: the wash's floor is too uneven for a container's footprint.
+- **Two verge stories** were added so that the Shore Road and the South Road meet the spacing rule: the fishing
+  party's pickup on the Shore Road's verge, and the Pod Works' last skip at the South Road's bend.
+- **The nav graph's** Rim edges follow the lifts' stairs (x 401.5, 151.5) and the Rim Road. Spindle's legs go round
+  the terraces.
+- **The spacing rule's test** counts anything over 1 m within 30 m of a route, or the spoil bank: a place, a
+  building, a vehicle, a fence, a pole line. The 30 m reach is a guess.
+
+### 14.3 Stand-ins (12.1 fallbacks)
+
+| Asked for | Stands as |
+|---|---|
+| `car` | `truck` kind pickup, or `service_van` |
+| `boulder` | `rock` (the kit's has moss) |
+| `crate_stack`, `drum_group` | `crates`, `drums` |
+| `sign_board` | `notice_board` |
+| `shed` | `site_cabin` |
+| `cargo_pod` | `container` |
+| `rail_wagon` | `flatrack` (`rail_wagon` is a batch 8 draft) |
+| cargo walker | `machine_wreck` kind hound |
+| `handcart` | a tipped `lashing_cage` |
+| `fire_small` | `drums` (a burn barrel) |
+| cool box | `twistlock_bin` |
+| low block walls | `jersey_barrier` at its lowest |
+| `tarp_shelter` | `tent` kind tarp |
+| `wall_precast` | `fence_chain_link` |
+| `pylon_lattice` | `pole_line` |
+| `building_shell` | Spindle keeps its own buildings |
+| the winch house | `site_cabin`. The kit's `lift_incline` is a cage hoist whose solid stepped rails would fill the mover car's track. |
+| `dune` | left out (a draft); the art's sand paint and the buried pickup stand for the Drift |
+
+### 14.4 Not built yet
+
+- The Cut at -8 and its bridges.
+- The trench's cut (its excavator, pipes and tape stand).
+- The ropeway station.
+- The batch plant's conveyor.
+- The penstock.
+- The Notch (question 9).
+- R12's small props:
+  - the survey pillar;
+  - camp chairs, hard hats on the ground, jerrycan rows, bicycles, wheelbarrows, goal posts, shade nets;
+  - turnstiles, the weighbridge.
+- Spindle's scaffold, standing gable and washing lines.
+- The cooling pipes' stile.
+
+### 14.5 Checked by code
+
+`cargo test -p vetf_map_plumb_line -p vetf_map_plumb_line_art`; `kit_check plumb_line` (979 pieces, 0 errors,
+0 warnings).
+
+| Test | What it checks |
+|---|---|
+| `the_dressing_is_clean` | kit_check runs clean |
+| `no_story_piece_stands_inside_a_building` | No story piece stands inside a building |
+| `every_route_passes_something_every_90_m` | The spacing rule of 4.1 |
+| `nothing_over_a_metre_stands_alone` | Rule 4 |
+| `the_shift_incline_carries_a_rider_up_the_rim` | A rider rides the incline at 60 and 120 Hz |
+| `the_fallen_ribbon_chute_goes_down_the_rim` | The chute is walked both ways |
+| `the_dispatch_towers_roof_is_closed` | The tower's roof is closed |
+| `the_ops_decks_shutters_are_down_west_and_north` | N1 |
+| `the_rim_hide_sees_its_street_and_not_main_street` | N7 |
+| `spindles_crushed_lots_are_gone_and_its_terraces_are_joined` | The crushed lots and the terraces |
+| `the_spoil_bank_stands_6_m_and_its_sides_are_walkable` | The spoil bank |
+| `the_small_places_loot_is_clear_of_the_dressing` | Loot clear of the dressing |
+| The art's `the_movers_follow_their_collision` | The incline car's art follows its collision |
