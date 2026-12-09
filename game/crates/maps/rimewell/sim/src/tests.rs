@@ -173,6 +173,22 @@ fn route_up_the_outside_stair_through_the_loft_and_down_into_the_barn() {
 }
 
 #[test]
+fn route_down_the_trench_into_the_old_hatch() {
+    // STORY_LAYOUT 7 (18): from the lee side of the Drift Line's bank, down the dug trench, through the door
+    let st = follow(
+        "the old hatch",
+        feet(505.0, 296.0, ground::height(505.0, 296.0)),
+        &[(505.0, 288.0), (505.0, 283.5), (503.0, 284.5)],
+        0,
+    );
+    assert!((z(&st) - layout::OLD_HUT_FLOOR).abs() < 0.1, "{}", st.pos);
+    // and the hut is buried: the bank stands over a head's height either side of it
+    for x in [497.0, 513.0] {
+        assert!(ground::height(x, 283.4) > ground::SHELF + 1.4, "{}", ground::height(x, 283.4));
+    }
+}
+
+#[test]
 fn the_cut_is_a_road_grade_all_the_way() {
     // 12 m over 65 m: no step a snowcat could not take, and the trench's floor is below the shelf at the rim
     let t = Data::embedded().terrain;

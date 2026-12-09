@@ -144,6 +144,7 @@ fn style(bl: Bldg) -> Style {
             Some((Paint::Plinth, 0.6)),
             Some((Paint::Trim, 0.4)),
         ),
+        Bldg::OldHut => s(Paint::Box(1), Some((Paint::BoxGroove(1), 0.6, 0.1, 0.03)), None, Some((Paint::Trim, 0.25))),
         Bldg::MetHut => s(Paint::Box(3), Some((Paint::BoxGroove(3), 0.6, 0.1, 0.03)), None, Some((Paint::Trim, 0.25))),
         Bldg::BalloonShed => s(
             Paint::Cladding,

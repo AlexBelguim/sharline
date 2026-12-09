@@ -133,6 +133,9 @@
         (id: "rw_pier_crate", position: [322.0, 676.0, 0.0], yaw_deg: 90, loot_table: "", choices: {"supply_crate": 2, "gang_box": 1}),
         (id: "rw_pier_gang", position: [296.0, 668.0, 0.0], yaw_deg: 270, loot_table: "", choices: {"gang_box": 1, "supply_crate": 1, "none": 1}),
         (id: "rw_assay_case", position: [584.0, 399.0, 12.0], yaw_deg: 0, loot_table: "", choices: {"weapon_case": 2, "none": 1}),
+        // the Old Hatch: the buried hut's secure box, and what was left on its floor
+        (id: "rw_old_hatch_box", position: [507.5, 285.2, 12.1], yaw_deg: 180, loot_table: "", choices: {"secure_safe": 1}),
+        (id: "rw_old_hatch_floor", position: [503.5, 284.0, 12.1], loot_table: "ground", count: (1, 2)),
         // the Cat Barn's Loft: the crew room's lockers and a duffel, loose loot in the dispatcher's office
         (id: "rw_loft_locker_1", position: [580.5, 301.3, 18.0], yaw_deg: 90, loot_table: "", choices: {"locker": 1}, group: "rw_loft", part_empty_chance: 0.3),
         (id: "rw_loft_locker_2", position: [583.0, 301.3, 18.0], yaw_deg: 90, loot_table: "", choices: {"locker": 1}, group: "rw_loft", part_empty_chance: 0.3),

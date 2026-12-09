@@ -20,6 +20,8 @@ pub enum Bldg {
     PowerHall,
     CatBarn,
     MetHut,
+    /// The Old Hatch: the first hut of year 95, buried in the Drift Line's bank.
+    OldHut,
     BalloonShed,
     Dome,
     Tower,
@@ -739,6 +741,31 @@ fn met_garden(k: &mut Kit) {
     k.solid(Role::Mast, Rect::new(325.7, 211.7, 326.3, 212.3), SHELF - 0.5, 42.0, L::Metal);
 }
 
+/// The Old Hatch (STORY_LAYOUT 7, place 18): the first hut of year 95, buried by the drift the snow fences were then
+/// built to stop. Its floor is the shelf's, the bank stands round its walls to the eaves; only the roof's hatch
+/// tower and the stove's vent show from the south. A trench dug through the bank's lee side leads to its door.
+pub const OLD_HUT: Rect = Rect::new(501.0, 280.4, 509.0, 286.4);
+pub const OLD_HUT_FLOOR: f32 = SHELF + 0.1;
+
+fn old_hatch(k: &mut Kit) {
+    let (hut, g) = (OLD_HUT, OLD_HUT_FLOOR);
+    let top = g + 2.4;
+    k.solid(Role::Floor(Bldg::OldHut), hut, SHELF - 0.4, g, L::Floor);
+    let door = [(OpeningKind::Door, Opening::y(hut.y1, 504.3, 505.7, g, g + 2.1))];
+    k.walls(Bldg::OldHut, hut, g, top, 0.2, L::Wall, &door);
+    k.solid(Role::Roof(Bldg::OldHut), hut.grow(0.15), top, top + 0.2, L::Roof);
+    // the hatch tower (shut: the ladder under it is gone) and the stove's vent
+    k.solid(Role::Roof(Bldg::OldHut), Rect::new(506.0, 282.0, 507.4, 283.4), top + 0.2, top + 1.5, L::Wall);
+    k.solid(Role::Mast, Rect::new(502.3, 281.5, 502.6, 281.8), top + 0.2, top + 2.3, L::Metal);
+    // one room: a bunk along the south wall, a stove under the vent
+    k.solid(Role::Furniture, Rect::new(505.4, 280.6, 508.8, 281.6), g, g + 0.5, L::Prop);
+    k.solid(Role::Furniture, Rect::new(502.1, 281.3, 502.8, 282.0), g, g + 0.9, L::Prop);
+    // the trench's boarded sides, holding the bank back
+    for x in [503.6 - 0.15, 506.4] {
+        k.solid(Role::Wall(Bldg::OldHut), Rect::new(x, hut.y1 + 0.1, x + 0.15, 290.0), SHELF - 0.4, SHELF + 1.6, L::Wall);
+    }
+}
+
 /// The radome's base room on the knoll's top.
 pub(crate) const DOME_ROOM: Rect = Rect::new(577.0, 127.0, 593.0, 143.0);
 pub const DOME_FLOOR: f32 = 32.2;
@@ -1138,6 +1165,7 @@ pub(super) fn build(k: &mut Kit) {
     power_plant(k);
     cat_barn(k);
     met_garden(k);
+    old_hatch(k);
     radar(k);
     skiway(k);
     hangar(k);
