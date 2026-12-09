@@ -1133,3 +1133,9 @@
       eaves and overhangs; walls have a plinth, bays, recessed doors, sills and lintels, porches, canopies, loading
       docks, external stairs, chimneys, downpipes. Storeys read from outside. A row of buildings varies in height,
       depth and roof. This holds for map buildings and for the kit's `building_shell`.
+    - **The ship's first mock, answered (2026-12-09)** (`art/mocks/capture/hullfall/ship_mock/`,
+      `design/maps/colony_wreck/SHIP.md`): **bulkier and more shaped** (a shorter neck and tank section, a deep keel
+      and wide shoulders at the holds, cross-sections that change along each part, ribs and hard points on the
+      sides, bigger bells); the pieces lie **turned off the line, with the thrown pieces** (the neck in the Furrow,
+      the tanks, a lift pod); the colours stay (hull white, slate, the orange band) **with more wear** (scorch, soot,
+      scraped paint).
