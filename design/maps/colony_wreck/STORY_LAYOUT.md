@@ -729,3 +729,44 @@ Each with a recommendation.
     so the gorge stays a wall with four crossings.*
 
 **Answered 2026-12-09 (DIRECTION_LOG 72).** The kit requests wait for pictures.
+
+## 16. As built (2026-12-09)
+
+The layout above is built in `game/crates/maps/hullfall/` and `game/assets/maps/hullfall/`, in commits 9a4592a1
+(removals, terrain, the claim line, the camp, the stands, roads, utilities, the district, ropeways, cuts, the scar,
+the ring and the 21 small places), 9d6dbc25 (gameplay and story tests) and f3bb7fa1 (the wreck's art within its
+budgets). The dressing's zone files (`dressing/*.ron`) and `story.ron` are written by
+`game/assets/maps/hullfall/gen_dressing.py`: change the tables there and run it, do not edit the zone files by hand.
+The sim reads `story.ron` for the stands, the roads, the nests, the claim line and the thrown wreckage.
+
+Tests hold the rules of sections 3, 4, 7 and 9 (`sim/src/story_tests.rs`): a place at least every 170 m along every
+road and route; the small places' spacing; each nest's cone holds at most two big places, at most one inside the
+claim line, and never E1 or E5; thrown wreckage lies in the throw or has its trace (a gouge, topped pines, the Burn);
+no tree within 6 m of a ropeway; each nest sees at most 4 % of the walkable ground within 520 m (trunks, terrain,
+built pieces, crowns and thickets stop sight); the dressing is clean and every small place is built. Test counts:
+`vetf_map_hullfall` 34, `vetf_map_hullfall_art` 6, `vetf_maps` 10. `kit_check hullfall`: 0 errors, 0 warnings.
+
+**Where the build differs from the sections above, and why:**
+
+| What | In the layout | As built | Why |
+|---|---|---|---|
+| Bogged log truck (7, 3) | (760, 690) | (808, 694), east of the Burn's lane | At (760, 690) it stood by the Burn's lane and too close to the Hot Spot for section 3's spacing table. |
+| Tarp camp (7, 6) | (285, 598) | (285, 592) | A 6 m shift made while placing its dressing. The AI players' tarp-camp start is here. |
+| The Hot Spot (7, 4) | a thrown tank | the split tank, with the Burn as its trace | The Burn's edge was moved so the tank lies where the fire started. |
+| An Ember plate | none | one hull plate on the scar floor near the Ember Field's Tail end | The Ember Field had no thrown plating; it reads as the first touch. |
+| N5 Deer Stand (4) | a plank box at z 5 | the kit watchtower at (572, 222), the eye in its cab 6 m over the ground, shuttered on its north, south and west sides | The open box saw 4.3 % of the map; shuttered, it keeps to its 42 degrees toward the ring. |
+| N1 Fire Lookout (4) | three sides bolted | the cab shuttered on all four sides, with one slit toward the camp | So it sees its 20 degrees and not the whole scar (question 7). |
+| The claim line (8.2) | the plan's table drew its bulge on the near side of the crater | the bulge goes round the crater's far side | Section 8.2's text and the Cut Gate want the crater and the survey site inside. |
+| Route 5 (11.6) | its plan start | starts at (818, 8) | So it passes a place within 170 m of its start. |
+| Machine patrols (11.2) | walk the claim line | the patrol path split in two halves at its west end; the machines of each zone walk their own half | Each has a beat it can finish in a raid. |
+| The deadman's cable (7, 20) | sings 20 s before each settle, with a groan | drawn from the tractor's winch to the Bow's stern, following the Bow through each settle; it shivers across its line in the 20 s warning | Art only: maps have no audio yet, so the cable is silent and there is no settle groan. |
+| Weather (4) | four phases | the clear phase only: fog from 180 m to 520 m (`lighting.ron`) | The game has no weather hookup. |
+| The smoke-down (4) | 50 m on the scar floor, once or twice a raid | its schedule and view are data (`hullfall.ron` `weather`) and a pure function of the raid (`sim/src/weather.rs`: `schedule`, `smoke_at`, `view_m`) | Neither drawn nor applied until the game has a weather hookup. |
+| Loot (11.5) | each small place's loot column | as section 7's column: a crate, a bag in the cab, booth or shed, pods at the Pod in the pines, the Sunk pod and the Spill (two), the toolbox at the deadman, ground loot elsewhere. 175 spots in all (about 158 before). The old strays at the pod and the fin are gone. | |
+
+**Not built:**
+- The Anvil hoist (question 14): it waits for the switches SW1-SW3, which are not in the code.
+- River mist and rain (question 5): they need the weather hookup.
+- The approved kit pieces lifeboat `hang` and the raised `hoist_mast` are not placed anywhere.
+
+**Unchanged:** the extracts, the boss and the Bow's settles.
