@@ -1095,3 +1095,16 @@
     - **Ground look, every map:** the ground gets a pattern in its shader, like the sea has, per ground type (grass,
       dirt, gravel, sand, snow, rock), plus 3D grass and ground cover near the camera that fades with distance. Art only:
       it neither hides a player nor stops a bullet. This amends the 07 Dec rule that floors stay flat colour.
+
+74. **Real relief, no slab ramps, clean terrain changes (2026-12-09).** The user, on a SKYFOOT picture (Spindle under
+    the Rim): "why always those massive ramps, the maps kinda look flat and whereever train chances happen their are
+    weird traingle artifacts".
+    - **No massive slab ramps.** A level change is a natural slope, a graded road or track cut into the hillside
+      (switchbacks where it is steep), a scree or talus slope, steps or a stair built by people, a ladder, a lift. A
+      straight slab ramp only where people would have built one (a loading ramp, a quay ramp), at a believable size.
+    - **Maps are not flat.** Open ground rolls: rises, hollows, gullies, banks, terraces, washes. Plateaus and rims
+      have broken edges (bays, spurs, fallen blocks, talus at the foot), not a box wall along a straight line.
+    - **Terrain changes read clean.** No sawtooth or stretched triangles where the ground steepens or two ground
+      colours meet, and no hard polygon patches of colour: cliffs get their own rock-face mesh, ground colours blend
+      along a broken edge, and the far terrain is not giant facets.
+    - Every map; SKYFOOT and HULLFALL first, as they are in work.
