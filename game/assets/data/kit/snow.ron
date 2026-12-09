@@ -22,7 +22,7 @@
         (id: "snowcat", name: "Snowcat", group: "vehicles",
          about: "Two wide tracks on road wheels, a red body with an engine hood, a cab with windows, a light bar, snow on the roof. Its front is +s.",
          size: (default: (5.0, 2.9, 2.8), min: (4.2, 2.6, 2.6), max: (6.0, 3.2, 3.1)),
-         settings: [(key: "track_thrown", kind: Bool(default: false), about: "KR-055 (a draft until approved): one track off and laid out behind it, outside the box, no collision")],
+         settings: [(key: "track_thrown", kind: Bool(default: false), about: "KR-055: one track off and laid out behind it, outside the box, no collision")],
          collision: Solids, parts: [(name: "body", phys: "metal_heavy")], budget_tris: 1100),
     ],
 )

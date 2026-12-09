@@ -148,7 +148,7 @@ pub fn check_placed(
         }
         // art that looks like cover
         let art_only = !p.collides || schema.is_some_and(|s| s.collision == Collision::None);
-        if art_only {
+        if art_only && !schema.is_some_and(|s| s.sight_cover) {
             let [s, t, z] = p.size.map(|v| v as f64);
             let pivot = p.pivot();
             let lift = ground(pivot[0], pivot[1]).map_or(0.0, |g| pivot[2] - g);

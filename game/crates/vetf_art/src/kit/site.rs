@@ -5,6 +5,7 @@ use super::paints::*;
 use super::{KitArt, KitBuild, KitOut, LightKind, LightSpot};
 use crate::harbour::Paint;
 use crate::harbour::kit::Local;
+use crate::harbour::mesh::ArtMesh;
 use bevy::math::Vec3;
 use std::f32::consts::TAU;
 use vetf_sim::kit::KitCtx;
@@ -39,7 +40,15 @@ fn fence_chain_link(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         match state {
             "flat" => {
                 // pushed down: the mesh on the ground toward +t, the posts lying on it
-                l.cuboid(m, Paint::Fence, s0, t + 0.1, 0.03, s1, t + h * 0.95, 0.046);
+                wire_mesh(
+                    m,
+                    [
+                        l.p(s0, t + 0.1, 0.05),
+                        l.p(s1, t + 0.1, 0.05),
+                        l.p(s1, t + h * 0.95, 0.05),
+                        l.p(s0, t + h * 0.95, 0.05),
+                    ],
+                );
                 for k in 0..=n {
                     let s = (s0 + (s1 - s0) * k as f32 / n as f32).clamp(s0 + 0.04, s1 - 0.04);
                     l.bar(m, Paint::FencePost, (s, t, 0.1), (s + 0.15, t + h * 0.97, 0.07), 0.07);
@@ -55,15 +64,15 @@ fn fence_chain_link(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                     l.bar(m, Paint::FencePost, (s, t + dt * 0.12, top * 0.3), (s, t + dt, top), 0.07);
                 }
                 l.bar(m, Paint::FencePost, (s0, t + dt, top - 0.03), (s1, t + dt, top - 0.03), 0.05);
-                let c = [
-                    l.p(s0 + INSET, t + dt * 0.14, top * 0.3),
-                    l.p(s1 - INSET, t + dt * 0.14, top * 0.3),
-                    l.p(s1 - INSET, t + dt * 0.97, top * 0.97),
-                    l.p(s0 + INSET, t + dt * 0.97, top * 0.97),
-                ];
-                let n = Vec3::new(0.0, -top, dt);
-                m.poly(Paint::Fence, &c, n);
-                m.poly(Paint::Fence, &c, -n);
+                wire_mesh(
+                    m,
+                    [
+                        l.p(s0 + INSET, t + dt * 0.14, top * 0.3),
+                        l.p(s1 - INSET, t + dt * 0.14, top * 0.3),
+                        l.p(s1 - INSET, t + dt * 0.97, top * 0.97),
+                        l.p(s0 + INSET, t + dt * 0.97, top * 0.97),
+                    ],
+                );
             }
             _ => {
                 for k in 0..=n {
@@ -71,7 +80,15 @@ fn fence_chain_link(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                     m.prism(Paint::FencePost, l.p(s, t, -0.05), l.p(s, t, h), 0.04, 6);
                 }
                 l.bar(m, Paint::FencePost, (s0, t, h - 0.04), (s1, t, h - 0.04), 0.05);
-                l.cuboid(m, Paint::Fence, s0 + INSET, t - 0.008, 0.05, s1 - INSET, t + 0.008, h - 0.08);
+                wire_mesh(
+                    m,
+                    [
+                        l.p(s0 + INSET, t, 0.05),
+                        l.p(s1 - INSET, t, 0.05),
+                        l.p(s1 - INSET, t, h - 0.08),
+                        l.p(s0 + INSET, t, h - 0.08),
+                    ],
+                );
             }
         }
     }
@@ -105,6 +122,45 @@ fn fence_chain_link(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         }
     }
 }
+
+/// Wire mesh over the quad `c` (its bottom edge's two ends, then its top edge's, going round): a faint see-through
+/// sheet and the wires as thin strips a hair off it on both sides, so a player is seen through it.
+fn wire_mesh(m: &mut ArtMesh, c: [Vec3; 4]) {
+    let (u, v) = (c[1] - c[0], c[3] - c[0]);
+    let (lu, lv) = (u.length(), v.length());
+    if lu < 0.05 || lv < 0.05 {
+        return;
+    }
+    let (du, dv) = (u / lu, v / lv);
+    let n = du.cross(dv).normalize();
+    m.poly(MESH_SHEET, &c, n);
+    m.poly(MESH_SHEET, &c, -n);
+    let at = |a: f32, b: f32| c[0] + du * a + dv * b;
+    let half = MESH_WIRE_M / 2.0;
+    let count = ((lu + lv) / MESH_PITCH_M).ceil() as i32;
+    for k in 0..=count {
+        let off = k as f32 * MESH_PITCH_M;
+        // one wire up to the right (a - b = off - lv), one up to the left (a + b = off)
+        let rising = (off - lv, (lv - off).max(0.0), lv.min(lu - off + lv));
+        let falling = (off, (off - lu).max(0.0), lv.min(off));
+        for (slope, (base, b0, b1)) in [(1.0f32, rising), (-1.0, falling)] {
+            if b1 - b0 < 0.02 {
+                continue;
+            }
+            let (p, q) = (at(base + slope * b0, b0), at(base + slope * b1, b1));
+            let side = (du - dv * slope).normalize() * half;
+            for face in [n, -n] {
+                let lift = face * 0.006;
+                m.poly(MESH_WIRE, &[p - side + lift, p + side + lift, q + side + lift, q - side + lift], face);
+            }
+        }
+    }
+}
+
+/// The wire mesh's pitch along a panel's edges and a wire's width as drawn (m): far coarser than real chain link,
+/// so it reads as mesh at 10-30 m and stays cheap.
+const MESH_PITCH_M: f32 = 0.42;
+const MESH_WIRE_M: f32 = 0.028;
 
 // ---- tank
 
@@ -197,14 +253,15 @@ fn flag_line(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         match kind {
             "capped" => {
                 // a short marker with a coloured cap
-                m.prism(GALV, l.p(s, t, -0.05), l.p(s, t, h * 0.55), 0.045, 6);
-                let cap = if k % 2 == 0 { SOCK_ORANGE } else { TARP };
-                m.prism(cap, l.p(s, t, h * 0.55 - 0.02), l.p(s, t, h * 0.55 + 0.16), 0.08, 6);
+                m.prism(GALV, l.p(s, t, -0.05), l.p(s, t, h * 0.6), 0.035, 6);
+                let cap = if k % 2 == 0 { FLAG } else { CAP_BLUE };
+                m.prism(cap, l.p(s, t, h * 0.6 - 0.04), l.p(s, t, h * 0.6 + 0.3), 0.15, 8);
             }
             "lamps" => {
-                m.prism(STEEL_DARK, l.p(s, t, -0.05), l.p(s + d, t, h - 0.14), 0.035, 6);
-                m.prism(STEEL_DARK, l.p(s + d, t, h - 0.16), l.p(s + d, t, h - 0.1), 0.09, 6);
-                m.prism(LAMP, l.p(s + d, t, h - 0.11), l.p(s + d, t, h + 0.04), 0.075, 6);
+                m.prism(STEEL_DARK, l.p(s, t, -0.05), l.p(s + d, t, h - 0.3), 0.03, 6);
+                m.prism(STEEL_DARK, l.p(s + d, t, h - 0.34), l.p(s + d, t, h - 0.27), 0.12, 8);
+                m.frustum(LAMP, l.p(s + d, t, h - 0.28), l.p(s + d, t, h - 0.1), 0.13, 0.17, 8);
+                m.frustum(LAMP, l.p(s + d, t, h - 0.1 - INSET), l.p(s + d, t, h + 0.04), 0.17, 0.06, 8);
                 out.lights.push(LightSpot {
                     pos: l.p(s + d, t, h),
                     color: "warm",
@@ -213,15 +270,15 @@ fn flag_line(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                 });
             }
             _ => {
-                m.prism(WOOD, l.p(s, t, -0.05), l.p(s + d, t, h), 0.035, 5);
+                m.prism(WOOD, l.p(s, t, -0.05), l.p(s + d, t, h), 0.03, 5);
                 if kind == "flags" {
                     // a pennant flying toward +t (turn the line, or the map's wind, decides which way that is)
-                    let (z0, z1) = (h - 0.42, h - 0.03);
-                    let paint = if k % 3 == 2 { SOCK_WHITE } else { SOCK_ORANGE };
+                    let (z0, z1) = (h - 0.72, h - 0.04);
+                    let paint = if k % 3 == 2 { TAPE_WHITE } else { FLAG };
                     let c = [
                         l.p(s + d, t + 0.02, z0),
                         l.p(s + d, t + 0.02, z1),
-                        l.p(s + d + 0.05, t + 0.62, (z0 + z1) / 2.0 - 0.05),
+                        l.p(s + d + 0.05, t + 1.05, (z0 + z1) / 2.0 - 0.08),
                     ];
                     m.poly(paint, &c, Vec3::X);
                     m.poly(paint, &c, -Vec3::X);
@@ -241,18 +298,18 @@ fn flag_line(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             let (u0, u1) = (i as f32 / parts as f32, (i + 1) as f32 / parts as f32);
             let p = |u: f32| (a + (b - a) * u, ct, z - sag * 4.0 * u * (1.0 - u));
             if kind == "tape" {
-                let paint = if i % 2 == 0 { SOCK_ORANGE } else { SOCK_WHITE };
+                let paint = if i % 2 == 0 { FLAG } else { TAPE_WHITE };
                 let (p0, p1) = (p(u0), p(u1));
                 let c = [
-                    l.p(p0.0, ct, p0.2 - 0.06),
-                    l.p(p1.0, ct, p1.2 - 0.06),
-                    l.p(p1.0, ct, p1.2 + 0.06),
-                    l.p(p0.0, ct, p0.2 + 0.06),
+                    l.p(p0.0, ct, p0.2 - 0.11),
+                    l.p(p1.0, ct, p1.2 - 0.11),
+                    l.p(p1.0, ct, p1.2 + 0.11),
+                    l.p(p0.0, ct, p0.2 + 0.11),
                 ];
                 m.poly(paint, &c, Vec3::Y);
                 m.poly(paint, &c, -Vec3::Y);
             } else {
-                l.bar(m, ROPE, p(u0), p(u1), 0.04);
+                l.bar(m, ROPE, p(u0), p(u1), 0.055);
             }
         }
     }

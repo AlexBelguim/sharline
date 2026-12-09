@@ -394,10 +394,10 @@ pub fn export(
     let mut nth: BTreeMap<usize, usize> = BTreeMap::new();
     let mut out = Vec::with_capacity(solids.len());
     for PartSolid { part, solid } in solids {
-        let (part_name, phys) = match schema {
-            None => ("body".to_string(), catalog.kit.request.phys.clone()),
+        let (part_name, phys, clip) = match schema {
+            None => ("body".to_string(), catalog.kit.request.phys.clone(), false),
             Some(s) => match s.parts.get(part) {
-                Some(p) => (p.name.clone(), p.phys.clone()),
+                Some(p) => (p.name.clone(), p.phys.clone(), p.clip),
                 None => {
                     return Err(BuildError::Invalid(format!(
                         "Kit piece {} ({}): a solid names part {part}, which the schema does not have (no material)",
@@ -414,7 +414,7 @@ pub fn export(
         let local = ConvexVolume {
             name: id.clone(),
             phys,
-            kind: "solid".into(),
+            kind: if clip { "player_clip" } else { "solid" }.into(),
             walkable: true,
             planes: solid.planes(),
             vertices: solid.vertices.clone(),

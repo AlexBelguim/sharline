@@ -138,6 +138,9 @@ pub struct SizeRange {
 pub struct PartSchema {
     pub name: String,
     pub phys: String,
+    /// It stops players only: bullets and sight pass (a wire mesh). Its solids are player clips.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub clip: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -159,6 +162,10 @@ pub struct PieceSchema {
     /// `Solids` piece's solids each name one. Empty only for an art-only piece.
     #[serde(default)]
     pub parts: Vec<PartSchema>,
+    /// It hides a player and stops nothing, by the user's choice (foliage: DIRECTION_LOG 64): the `fake_cover`
+    /// check leaves it alone.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sight_cover: bool,
     /// A piece drafted from a request that the user has not approved yet (DIRECTION_LOG 64): it shows on kit
     /// sheets; the check refuses it in a map's dressing (`draft_piece`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

@@ -4,14 +4,14 @@
 (
     pieces: [
         (id: "fence_chain_link", name: "Chain-link fence", group: "lines", draft: true,
-         about: "A straight span: posts every 3 m, a top rail, the mesh. KR-004: `state` leaning or flat (pushed down toward +t; flat is walked over). KR-009: a full-height turnstile in the span's middle.",
+         about: "A straight span: posts every 3 m, a top rail, wire mesh you see through. The mesh stops players only: bullets and sight pass. KR-004: `state` leaning or flat (pushed down toward +t; flat is walked over). KR-009: a full-height turnstile in the span's middle.",
          size: (default: (6.0, 0.2, 2.2), min: (1.5, 0.2, 1.6), max: (60.0, 0.2, 3.0)),
          settings: [
             (key: "state", kind: Choice(default: "standing", of: ["standing", "leaning", "flat"])),
             (key: "turnstile", kind: Bool(default: false), about: "a caged turnstile in the middle of a standing span of 2.2 m or more"),
          ],
-         collision: Solids, parts: [(name: "mesh", phys: "sheet_metal"), (name: "turnstile", phys: "metal_heavy")], budget_tris: 300),
-        (id: "tank", name: "Tank", group: "yard", draft: true,
+         collision: Solids, parts: [(name: "mesh", phys: "sheet_metal", clip: true), (name: "turnstile", phys: "metal_heavy")], budget_tris: 700),
+        (id: "tank", name: "Tank", group: "yard",
          about: "A steel tank: upright with bands, a cone lid and a ladder, or lying on two saddles with dished ends.",
          size: (default: (3.0, 3.0, 4.0), min: (1.6, 1.6, 1.6), max: (10.0, 6.0, 9.0)),
          settings: [
@@ -19,7 +19,7 @@
             (key: "paint", kind: Choice(default: "galv", of: ["galv", "white"])),
          ],
          collision: Box, parts: [(name: "shell", phys: "metal_heavy")], budget_tris: 500),
-        (id: "pipe_run", name: "Pipe run", group: "lines", draft: true,
+        (id: "pipe_run", name: "Pipe run", group: "lines",
          about: "A straight length of pipe on saddles, a flange at each end, with or without a gate valve in its middle.",
          size: (default: (6.0, 0.6, 0.8), min: (2.0, 0.3, 0.4), max: (60.0, 1.4, 1.8)),
          settings: [
@@ -29,7 +29,7 @@
          collision: Box, parts: [(name: "pipe", phys: "metal_heavy")], budget_tris: 420),
         (id: "flag_line", name: "Flag line", group: "lines", draft: true,
          about: "KR-001. A line of stakes marking a way: pennants, lamps on stakes, hazard tape or a guide rope from stake to stake, or short capped markers. No collision.",
-         size: (default: (9.0, 0.3, 1.4), min: (2.0, 0.3, 0.6), max: (100.0, 0.3, 2.2)),
+         size: (default: (9.0, 0.3, 1.8), min: (2.0, 0.3, 0.8), max: (100.0, 0.3, 2.2)),
          settings: [
             (key: "kind", kind: Choice(default: "flags", of: ["flags", "lamps", "tape", "guide_line", "capped"])),
             (key: "every_m", kind: Num(default: 3.0, min: 1.0, max: 12.0), about: "between two stakes"),
