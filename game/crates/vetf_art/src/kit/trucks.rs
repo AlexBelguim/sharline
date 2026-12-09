@@ -1,7 +1,9 @@
 //! Road vehicles and luggage from `design/maps/KIT_REQUESTS.md`: the `truck` in its kinds with its loads (KR-007)
 //! and a pile of luggage (KR-003). Schemas: `assets/data/kit/works.ron`. A vehicle's front is at +s.
 
-use super::detail::{Cab, cab, chamfer, exhaust, grille_s, hazard_s, lamps_s, plate_s, plate_t, tyre};
+use super::detail::{
+    Cab, cab, chamfer, exhaust, grille_s, grille_t, hazard_s, hazard_t, lamps_s, plate_s, plate_t, raked, ram, tyre,
+};
 use super::paints::*;
 use super::{KitArt, KitBuild, KitOut};
 use crate::harbour::Paint;
@@ -40,6 +42,131 @@ fn arches(m: &mut ArtMesh, l: &Local, s: f32, t: (f32, f32), z: (f32, f32)) {
     }
 }
 
+/// A bus's or a coach's shell: the lower body with its skirt and waist line, glass behind framed windows and
+/// pillars, a raked screen split by a pillar, the roof with a sign box (and air pods when it carries no bags),
+/// lamp clusters, grilles, bumpers, mirrors on stalks, doors with their frames and steps, arches and wheels.
+#[allow(clippy::too_many_arguments)]
+fn bus_shell(
+    m: &mut ArtMesh,
+    l: &Local,
+    body: Paint,
+    coach: bool,
+    [len, wid]: [f32; 2],
+    sill: f32,
+    top: f32,
+    bags: bool,
+) {
+    use truck_m::*;
+    let ct = wid / 2.0;
+    let roof = top - ROOF;
+    let (rake, back) = (0.22, 0.08);
+    let sr = len - rake;
+    l.cuboid(m, body, 0.0, 0.0, BUS_FLOOR, len, wid, sill);
+    l.cuboid(m, STEEL_DARK, -0.008, -0.008, BUS_FLOOR + 0.004, len + 0.008, wid + 0.008, BUS_FLOOR + 0.14);
+    l.cuboid(m, CAB_TRIM, INSET, -0.009, sill - 0.3, len - INSET, wid + 0.009, sill - 0.18);
+    raked(m, l, WINDOW, (0.035, 0.035, sill - 0.02), (len - 0.035, wid - 0.035, roof + 0.02), back, rake);
+    // the windows' frames: a sill rail, a header rail and pillars down each side; a vent line across them
+    let n = ((sr - back) / 1.45).round().max(2.0) as u32;
+    for (t0, t1) in [(0.006, 0.07), (wid - 0.07, wid - 0.006)] {
+        l.cuboid(m, body, back + 0.1, t0, sill - 0.03, sr - 0.1, t1, sill + 0.06);
+        l.cuboid(m, body, back + 0.1, t0, roof - 0.14, sr - 0.1, t1, roof + 0.03);
+        for k in 0..=n {
+            let s = back + 0.12 + (sr - back - 0.36) * k as f32 / n as f32;
+            l.cuboid(m, body, s, t0 + 0.002, sill + 0.058, s + 0.12, t1 - 0.002, roof - 0.138);
+        }
+        let v = (t0 + t1) / 2.0;
+        l.cuboid(m, STEEL_DARK, back + 0.2, v - 0.008, roof - 0.42, sr - 0.2, v + 0.008, roof - 0.395);
+    }
+    // the screen's pillars, a band under it, two wipers; the back window's pillars and the panel under it
+    for (t, w) in [(0.05, 0.09), (ct, 0.06), (wid - 0.05, 0.09)] {
+        l.bar(m, body, (len - 0.045, t, sill - 0.03), (sr - 0.045, t, roof + 0.03), w);
+    }
+    l.cuboid(m, body, len - 0.05, 0.1, sill - 0.03, len - 0.006, wid - 0.1, sill + 0.08);
+    let screen = |z: f32| len - 0.02 - rake * (z - sill) / (roof - sill).max(0.1);
+    for t in [ct - 0.75, ct + 0.2] {
+        let (a, b) = (sill + 0.1, sill + 0.62);
+        l.bar(m, STEEL_DARK, (screen(a), t, a), (screen(b), t + 0.32, b), 0.022);
+    }
+    for t in [0.05, wid - 0.05] {
+        l.bar(m, body, (0.045, t, sill - 0.03), (back + 0.045, t, roof + 0.03), 0.09);
+    }
+    l.cuboid(m, body, 0.006, 0.1, sill - 0.03, 0.05, wid - 0.1, sill + 0.32);
+    // the roof, the sign box over the screen, air pods and hatches on a roof that carries nothing
+    chamfer(m, l, body, (-0.03, -0.03, roof), (sr + 0.1, wid + 0.03, top), 0.08);
+    l.cuboid(m, Paint::Hazard, sr + 0.06, ct - 0.8, roof + 0.02, sr + 0.17, ct + 0.8, roof + 0.21);
+    plate_s(m, l, SOCK_ORANGE, sr + 0.17, 1.0, (ct - 0.6, ct + 0.4), (roof + 0.06, roof + 0.17), 0.012);
+    if !bags {
+        chamfer(m, l, SOCK_WHITE, (len * 0.3, ct - 0.7, top - 0.01), (len * 0.3 + 2.2, ct + 0.7, top + 0.16), 0.06);
+        grille_t(m, l, ct - 0.7, -1.0, (len * 0.3 + 0.3, len * 0.3 + 1.9), (top + 0.02, top + 0.09), 6);
+        grille_t(m, l, ct + 0.7, 1.0, (len * 0.3 + 0.3, len * 0.3 + 1.9), (top + 0.02, top + 0.09), 6);
+        for s in [len * 0.1, len * 0.7] {
+            l.cuboid(m, STEEL, s, ct - 0.35, top - 0.006, s + 0.7, ct + 0.35, top + 0.04);
+        }
+    }
+    // the front: lamp clusters, a grille, a bumper with its plate, mirrors on stalks
+    for (lamp, turn, bezel) in [(0.16, 0.42, 0.12), (wid - 0.38, wid - 0.58, wid - 0.62)] {
+        l.cuboid(m, STEEL_DARK, len - 0.004, bezel, 0.62, len + 0.014, bezel + 0.5, 0.9);
+        l.cuboid(m, LAMP, len + 0.01, lamp, 0.66, len + 0.032, lamp + 0.22, 0.86);
+        l.cuboid(m, Paint::RackOrange, len + 0.01, turn, 0.7, len + 0.032, turn + 0.16, 0.82);
+    }
+    grille_s(m, l, len, 1.0, (ct - 0.45, ct + 0.45), (0.62, 0.9), 4);
+    l.cuboid(m, STEEL_DARK, len - 0.06, 0.03, 0.28, len + 0.11, wid - 0.03, 0.56);
+    l.cuboid(m, SOCK_WHITE, len + 0.104, ct - 0.26, 0.34, len + 0.122, ct + 0.26, 0.48);
+    for (t, sg) in [(0.0, -1.0), (wid, 1.0)] {
+        l.bar(m, STEEL_DARK, (sr + 0.05, t, roof + 0.05), (len + 0.14, t + sg * 0.3, roof - 0.3), 0.035);
+        l.cuboid(
+            m,
+            STEEL_DARK,
+            len + 0.12,
+            t + sg * 0.3 - 0.09,
+            roof - 0.75,
+            len + 0.16,
+            t + sg * 0.3 + 0.09,
+            roof - 0.28,
+        );
+    }
+    // the doors on the -t side: a frame, two leaves glazed over a panel, grab bars, a step
+    let mut door = |s0: f32, s1: f32| {
+        l.cuboid(m, STEEL_DARK, s0 - 0.05, -0.018, BUS_FLOOR + 0.02, s1 + 0.05, 0.05, roof - 0.02);
+        let mid = (s0 + s1) / 2.0;
+        for (a, b) in [(s0, mid - 0.015), (mid + 0.015, s1)] {
+            l.cuboid(m, body, a, -0.03, BUS_FLOOR + 0.07, b, -0.012, sill - 0.05);
+            l.cuboid(m, WINDOW, a + 0.04, -0.028, sill, b - 0.04, -0.012, roof - 0.1);
+        }
+        for s in [mid - 0.08, mid + 0.08] {
+            l.bar(m, GALV, (s, -0.045, sill - 0.3), (s, -0.045, sill + 0.35), 0.025);
+        }
+        l.cuboid(m, STEEL_DARK, s0, -0.14, BUS_FLOOR - 0.07, s1, -0.019, BUS_FLOOR - 0.03);
+    };
+    door(len - 1.5, len - 0.55);
+    if !coach {
+        door(len * 0.5 - 0.55, len * 0.5 + 0.55);
+    } else {
+        // luggage hatches along the skirt, a handle on each
+        for k in 0..3 {
+            let s0 = 3.2 + k as f32 * 1.7;
+            l.cuboid(m, STEEL, s0, -0.011, BUS_FLOOR + 0.16, s0 + 1.4, wid + 0.011, sill - 0.42);
+            for (t, sg) in [(-0.011, -1.0), (wid + 0.011, 1.0)] {
+                plate_t(m, l, STEEL_DARK, t, sg, (s0 + 0.6, s0 + 0.8), (BUS_FLOOR + 0.22, BUS_FLOOR + 0.26), 0.02);
+            }
+        }
+    }
+    for s in [2.4, len - 2.3] {
+        arches(m, l, s, (0.0, wid), (BUS_FLOOR + 0.15, 2.0 * R + 0.14));
+        axle(m, l, s, R, wid);
+    }
+    // the tail: the engine's grille, a lamp cluster each side, a bumper with its plate
+    grille_s(m, l, 0.0, -1.0, (ct - 0.7, ct + 0.7), (0.56, 1.0), 5);
+    for t0 in [0.1, wid - 0.36] {
+        l.cuboid(m, STEEL_DARK, -0.014, t0, 0.6, 0.004, t0 + 0.26, 1.25);
+        l.cuboid(m, Paint::TailRed, -0.03, t0 + 0.04, 0.64, -0.01, t0 + 0.22, 0.9);
+        l.cuboid(m, Paint::RackOrange, -0.03, t0 + 0.04, 0.94, -0.01, t0 + 0.22, 1.08);
+        l.cuboid(m, SOCK_WHITE, -0.03, t0 + 0.04, 1.12, -0.01, t0 + 0.22, 1.21);
+    }
+    l.cuboid(m, STEEL_DARK, -0.1, 0.03, 0.28, 0.06, wid - 0.03, 0.5);
+    l.cuboid(m, SOCK_WHITE, -0.112, ct - 0.26, 0.32, -0.094, ct + 0.26, 0.46);
+}
+
 const BODIES: [Paint; 5] = [CAB, SOCK_WHITE, TARP, PUMP, BOOM_RED];
 
 fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
@@ -62,52 +189,27 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             let bags = ctx.settings.flag("roof_bags");
             let top = if bags { h - ROOF_BAGS } else { h };
             let sill = if kind == "coach" { COACH_SILL } else { BUS_SILL };
-            let c = Cab {
-                s: (0.0, len),
-                t: (0.0, wid),
-                z0: BUS_FLOOR,
-                sill,
-                top,
-                rake: 0.14,
-                pitch: 1.5,
-                door: false,
-                gear: true,
-                beacon: false,
-            };
-            cab(m, l, body, &c);
-            // the engine's grille and the lamps across the tail, the wheel arches, the destination board
-            grille_s(m, l, 0.0, -1.0, (ct - 0.7, ct + 0.7), (0.5, 1.0), 5);
-            lamps_s(m, l, Paint::TailRed, 0.0, -1.0, &[0.2, wid - 0.2], 0.22, (0.75, 1.1));
-            lamps_s(m, l, Paint::RackOrange, 0.0, -1.0, &[0.2, wid - 0.2], 0.22, (1.14, 1.26));
-            for s in [2.4, len - 2.3] {
-                arches(m, l, s, (0.0, wid), (BUS_FLOOR + 0.01, 2.0 * R + 0.14));
-            }
-            let (sr, roof) = (len - 0.14 + 0.1, top - ROOF);
-            plate_s(m, l, Paint::Hazard, sr, 1.0, (ct - 0.7, ct + 0.7), (roof + 0.03, roof + 0.16), 0.012);
-            plate_s(m, l, SOCK_ORANGE, sr, 1.0, (ct - 0.5, ct + 0.3), (roof + 0.06, roof + 0.13), 0.02);
-            // a second door behind the back axle on a bus
-            if kind == "bus" {
-                l.cuboid(m, STEEL_DARK, 3.4, -0.014, BUS_FLOOR + 0.07, 4.3, 0.05, top - ROOF - 0.05);
-            }
-            l.cuboid(m, CAB_TRIM, INSET, -0.008, sill - 0.3, len - INSET, wid + 0.008, sill - 0.18);
-            // the door on the -t side by the front
-            l.cuboid(m, STEEL_DARK, len - 2.1, -0.014, BUS_FLOOR + 0.07, len - 1.2, 0.05, top - ROOF - 0.05);
-            if kind == "coach" {
-                // luggage hatches along the skirt
-                for k in 0..3 {
-                    let s0 = 3.2 + k as f32 * 1.7;
-                    l.cuboid(m, STEEL, s0, -0.011, BUS_FLOOR + 0.12, s0 + 1.4, wid + 0.011, sill - 0.42);
-                }
-            }
-            axle(m, l, 2.4, R, wid);
-            axle(m, l, len - 2.3, R, wid);
-            front(m, 0.75);
+            bus_shell(m, l, body, kind == "coach", [len, wid], sill, top, bags);
             if bags {
                 for side in [0.12, wid - 0.12] {
                     l.bar(m, GALV, (1.0, side, top + 0.22), (len - 1.5, side, top + 0.22), 0.04);
                     for s in [1.0, len / 2.0, len - 1.5] {
                         l.bar(m, GALV, (s, side, top - 0.02), (s, side, top + 0.22), 0.04);
                     }
+                }
+                // the rack's cross bars and a low rail, a ladder up the back to it
+                for s in [1.0, len / 2.0, len - 1.5] {
+                    l.bar(m, GALV, (s, 0.12, top + 0.22), (s, wid - 0.12, top + 0.22), 0.04);
+                }
+                for side in [0.12, wid - 0.12] {
+                    l.bar(m, GALV, (1.0, side, top + 0.1), (len - 1.5, side, top + 0.1), 0.03);
+                }
+                for t in [ct - 0.2, ct + 0.2] {
+                    l.bar(m, GALV, (-0.07, t, 1.05), (-0.07, t, top + 0.2), 0.035);
+                }
+                for k in 0..6 {
+                    let z = 1.2 + (top - 1.2) * k as f32 / 5.0;
+                    l.bar(m, GALV, (-0.07, ct - 0.2, z), (-0.07, ct + 0.2, z), 0.03);
                 }
                 let n = ((len - 3.0) / 0.95).floor().max(0.0) as u32;
                 for i in 0..n {
@@ -190,6 +292,50 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                 }
                 for t0 in [0.3, wid - 0.9] {
                     l.cuboid(m, PUMP, 0.0, t0, LOW_DECK - 0.05, 0.12, t0 + 0.6, LOW_DECK + 1.1);
+                    hazard_s(m, l, 0.0, -1.0, (t0 + 0.05, t0 + 0.55), (LOW_DECK + 0.55, LOW_DECK + 0.95), 4);
+                }
+                // the gooseneck: a wedge up from the deck to the neck, a ram each side, a locker on the neck
+                let g = be - NECK;
+                raked(
+                    m,
+                    l,
+                    STEEL_DARK,
+                    (g - 0.75, 0.35, LOW_DECK - 0.1),
+                    (g + 0.02, wid - 0.35, DECK - 0.02),
+                    0.6,
+                    0.0,
+                );
+                for t in [0.22, wid - 0.22] {
+                    ram(m, l, (g - 0.7, t, LOW_DECK + 0.06), (g + 0.25, t, DECK + 0.2), 0.12);
+                }
+                chamfer(m, l, body, (be - 1.15, 0.4, DECK - 0.01), (be - 0.3, wid - 0.4, DECK + 0.42), 0.06);
+                plate_s(m, l, STEEL, be - 1.15, -1.0, (ct - 0.12, ct + 0.12), (DECK + 0.2, DECK + 0.25), 0.03);
+                for (t, sg) in [(0.0, -1.0), (wid, 1.0)] {
+                    hazard_t(m, l, t, sg, (g + 0.15, g + 1.35), (DECK - 0.12, DECK - 0.02), 6);
+                }
+                // the deck's planks, lashing rings and markers down its sides
+                let d1 = g - 0.8;
+                l.cuboid(m, WOOD, 0.35, 0.12, LOW_DECK - 0.01, d1, wid - 0.12, LOW_DECK + 0.02);
+                for k in 1..6 {
+                    let t = 0.12 + (wid - 0.24) * k as f32 / 6.0;
+                    l.cuboid(m, WOOD_DARK, 0.36, t - 0.008, LOW_DECK + 0.012, d1 - 0.01, t + 0.008, LOW_DECK + 0.026);
+                }
+                for (t, sg) in [(0.0, -1.0), (wid, 1.0)] {
+                    let n = ((d1 - 0.6) / 1.3).round().max(2.0) as u32;
+                    for k in 0..=n {
+                        let s = 0.4 + (d1 - 0.9) * k as f32 / n as f32;
+                        plate_t(m, l, STEEL, t, sg, (s, s + 0.1), (LOW_DECK - 0.13, LOW_DECK - 0.05), 0.05);
+                        plate_t(
+                            m,
+                            l,
+                            Paint::RackOrange,
+                            t,
+                            sg,
+                            (s + 0.3, s + 0.44),
+                            (LOW_DECK - 0.11, LOW_DECK - 0.07),
+                            0.02,
+                        );
+                    }
                 }
             } else {
                 axle(m, l, 1.3, R, wid);
@@ -248,6 +394,24 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                     l.cuboid(m, STEEL, 0.0, inset, 0.8, be, wid - inset, DECK);
                     l.cuboid(m, body, be - 0.12, 0.05, 0.9, be - 0.02, wid - 0.05, HEADBOARD);
                     l.cuboid(m, STEEL_DARK, be - 0.14, 0.03, HEADBOARD - 0.03, be, wid - 0.03, HEADBOARD + 0.04);
+                    // ribs on the headboard's back; planks along the deck; a flat bed's stake pockets
+                    for k in 0..4 {
+                        let t = 0.3 + (wid - 0.6) * k as f32 / 3.0;
+                        l.cuboid(m, STEEL_DARK, be - 0.155, t - 0.04, 0.96, be - 0.115, t + 0.04, HEADBOARD - 0.04);
+                    }
+                    for k in 1..5 {
+                        let t = inset + (wid - 2.0 * inset) * k as f32 / 5.0;
+                        l.cuboid(m, STEEL_DARK, 0.05, t - 0.008, DECK - 0.006, be - 0.16, t + 0.008, DECK + 0.005);
+                    }
+                    if kind == "flat" {
+                        let n = ((be - 0.6) / 1.1).round().max(2.0) as u32;
+                        for k in 0..=n {
+                            let s = 0.25 + (be - 0.7) * k as f32 / n as f32;
+                            for (a, b) in [(-0.028, 0.045), (wid - 0.045, wid + 0.028)] {
+                                l.cuboid(m, STEEL, s, a, DECK - 0.17, s + 0.09, b, DECK + 0.05);
+                            }
+                        }
+                    }
                     // a rub rail down each side with its markers
                     for (t, sg) in [(inset, -1.0), (wid - inset, 1.0)] {
                         plate_t(m, l, STEEL_DARK, t, sg, (0.05, be - 0.15), (0.83, 0.9), 0.02);
