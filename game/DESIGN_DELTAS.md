@@ -4398,6 +4398,16 @@ DIRECTION_LOG 73-75. Code: `vetf_art/src/harbour/surface.rs` (data, uniform, the
   pixel covers a mark; the broad variation fades later; a bird's-eye view is the flat colour.
   - `strength` (Off / Subtle / Strong) scales every tone through `levels`. A capture job shows another with the
     state `surface_look` (`"off" | "subtle" | "strong"`), registered for every map (`capture/states.rs` `EVERY_MAP`).
+  - **The default is Subtle; the levels are 2.0 and 3.0, set by measuring.** The comparison sheet
+    (`art/mocks/capture/ground_look/sheet.png`: RIMEWELL's snow yard and board fence, Harbour's gable wall, its quay
+    from eye level and at the feet, the dyke's grass, a bird view; `sheet_cover.png` for the 3D cover) was made
+    three times. At level 1.0 a mark changed its pixel by 0.03-0.08 stops (the log of the picture against the
+    `off` picture: what the shader was asked for, so the tone mapping hides none of it) and nobody would see it; at
+    1.9 it was gentle. At 2.0 the strokes read on a wall 5-10 m away and the ground reads at the feet; 3.0 stops
+    short of noisy (grass turns busy first). Concrete and asphalt (Hard, Grain) were flat at any level: their
+    pits were 2-3 cm and under 1 % of the area, so their `scale_m` went from 0.12 to 0.3 (pits of 3-5 cm, worn
+    patches of 1-2 m). A view along a wall or far down a road still shows little: the marks fade where a pixel
+    covers them, which is what keeps them from shimmering.
   - A paint not in the table is flat. Movers are flat whatever their paint (`prop_material`).
   - **Objects stay flat by a flag on the mesh, not by their paint.** Paints shared between big surfaces and small
     things are in the table (Concrete, Wood, WoodDark, Render, Plinth, Sand, Rock). A builder says "this part is an
@@ -4433,7 +4443,8 @@ DIRECTION_LOG 73-75. Code: `vetf_art/src/harbour/surface.rs` (data, uniform, the
   numbers: `surface_look.ron` `cover`, and `cover: Some(Grass | Meadow | Dry | Stones)` on a paint in `paints`.
   - What grows: clumps of three or four blades (one triangle each, in three tones of the ground's colour), low
     stones (a four-sided mound), a few flowers on the meadow kind. 0.15-0.33 m tall, 0.35 m at most (a test): under
-    a crouched player's knee.
+    a crouched player's knee. The blades' tones are -0.32, -0.06 and +0.26 stops against the ground and a blade is
+    4.5 cm wide at its root: at the first numbers (-0.22 / +0.16, 3.5 cm) the cover only read from a crouch.
   - **Art only.** No collision and nothing in the simulation (the sim never sees a render mesh; the cover mesh
     lives in the render world only). Out of the depth prepass, so no ink outline traces it, no decal lands on it
     and no screen-space effect reads it; out of the shadow maps. Bullet marks ignore it (`impacts` reads the cel
@@ -4450,7 +4461,16 @@ DIRECTION_LOG 73-75. Code: `vetf_art/src/harbour/surface.rs` (data, uniform, the
     fixed in the world, so a cell is the same whenever it is built. The vertex shader sways the tips on the view's
     clock and shrinks each item into its root at a distance of its own between `fade_m` (22 and 48 m), so the
     cover thins out and is gone before the range ends; nothing is updated per frame on the CPU. The fragment stage
-    is `cel.wgsl` with the level's cel numbers and a normal straight up: cover is lit and banded as its ground.
+    is `cel.wgsl` with the level's cel numbers and, on every corner of an item, the ground's own normal under its
+    root (the ground mesh's corner normals, weighed by where the root lies in the triangle): cover is lit and
+    banded as the ground it stands on, on a slope too.
+  - **Cover lights by its own normal, never the prepass's.** A view with a normal prepass and no MSAA makes Bevy's
+    main pass read every opaque pixel's normal from that prepass (`LOAD_PREPASS_NORMALS`), and the LOD crossfade
+    keeps a normal prepass on beside any depth prepass (`crossfade.rs`: contact shadows, decals, TAA, the ink
+    outlines), so from MEDIUM up that is every frame. Cover is not in the prepass: a blade took the normal of
+    whatever lay behind it, and none at all in front of the sky or the sea, where it came out unlit (a row of dark
+    teal hairs along every ridge line; fine at LOW). `CoverExt::specialize` takes the definition out of the cover's
+    pipelines (`own_normals`, a test). Anything else kept out of the prepass and lit needs the same.
   - **Counts and budget** (a test holds them): grass is 4.5 clumps a m2, 3 blades each. A full cell is about 290
     clumps, 870 triangles. With open grass all round, about 50 000 clumps and 150 000 triangles are in range
     before the shader thins them; past 22 m a growing share is shrunk to nothing and costs its vertices only, and

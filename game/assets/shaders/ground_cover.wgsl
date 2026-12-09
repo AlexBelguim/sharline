@@ -5,7 +5,9 @@
 //
 // A cover mesh's vertex: POSITION = the item's root on the ground (the cell's frame), COLOR xyz = this corner's
 // offset from the root (m), w = how much it sways (0 at the ground, 1 at a blade's tip), UV_0 = the corner's colour's
-// red and green, UV_1 = (its blue, the item's own number 0..1). NORMAL is straight up: cover lights like the ground.
+// red and green, UV_1 = (its blue, the item's own number 0..1). NORMAL is the ground's under the item's root, on
+// every corner: the whole item lights like the ground it stands on. (The pipeline never reads the normal prepass:
+// cover is not in it, ground_cover.rs `own_normals`.)
 //
 // With distance each item shrinks into its root at a distance of its own (by its number) between fade.x and fade.y,
 // so the cover thins out and is gone at fade.y. The wind runs on the view's clock: nothing is updated on the CPU.
@@ -64,7 +66,7 @@ fn vertex(v: Vertex) -> VertexOutput {
 
     out.world_position = vec4<f32>(world, 1.0);
     out.position = position_world_to_clip(world);
-    out.world_normal = vec3<f32>(0.0, 1.0, 0.0);
+    out.world_normal = mesh_functions::mesh_normal_local_to_world(v.normal, v.instance_index);
 #ifdef VERTEX_UVS_A
     out.uv = vec2<f32>(0.0);
 #endif

@@ -656,20 +656,25 @@ mod tests {
     }
 
     /// The table: every kind has its numbers, every paint it names exists (an enum paint by its name, a map's own
-    /// paint as `map.paint`), the numbers stay a gentle cel look (tones within a third of a stop at the strongest),
-    /// and the things the user named are in: grass, snow, rock, sand, a board fence, concrete.
+    /// paint as `map.paint`), the numbers stay a cel look (the darkest or lightest a mark can be, the broad step
+    /// under it included, is within 0.6 stops of the paint at the default strength and within a stop at the
+    /// strongest: never a second colour), the default is Subtle (the comparison sheet), and the things the user
+    /// named are in: grass, snow, rock, sand, a board fence, concrete.
     #[test]
     fn the_table_names_real_paints_and_gentle_tones() {
         let d = SurfaceLook::embedded();
         assert_eq!(d.level(Strength::Off), 0.0);
         assert!(d.level(Strength::Subtle) > 0.0 && d.level(Strength::Strong) > d.level(Strength::Subtle));
+        assert_eq!(d.strength, Strength::Subtle);
         for kind in Kind::ALL {
             let k = d.kinds.get(&kind).unwrap_or_else(|| panic!("{kind:?} has no numbers"));
             assert!(k.scale_m > 0.02 && k.scale_m < 2.0, "{kind:?}");
             assert!((5.0..=20.0).contains(&k.broad_m), "{kind:?}: the broad variation is across 5-20 m");
             assert!(k.broad_steps == 2 || k.broad_steps == 3, "{kind:?}");
-            let most = (k.fine.abs() + k.second.abs() + k.broad.abs()) * d.level(Strength::Strong);
-            assert!(most < 0.9, "{kind:?}: {most} stops at the strongest");
+            // a pixel is in a darker mark or a lighter one, never both, over one broad step
+            let most = k.fine.abs().max(k.second.abs()) + k.broad.abs();
+            let (default, strongest) = (most * d.level(d.strength), most * d.level(Strength::Strong));
+            assert!(default < 0.6 && strongest < 1.0, "{kind:?}: {default} stops by default, {strongest} at most");
             assert!(k.fade_m.0 < k.fade_m.1 && k.fade_m.1 <= k.broad_fade_m, "{kind:?}");
         }
         let names = paint_names();

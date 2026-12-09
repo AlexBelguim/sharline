@@ -4,9 +4,12 @@
     // How strong the patterns are: Off, Subtle or Strong (the user picks from the comparison sheet, DIRECTION_LOG
     // 75), and what each multiplies every tone below by. A capture job can show another with the state
     // `surface_look: "off" | "subtle" | "strong"` (per job or per shot, any map).
-    // Off until the comparison sheet is made and judged (the blend edge above works at any strength).
-    strength: Off,
-    levels: (off: 0.0, subtle: 1.0, strong: 1.9),
+    // Subtle is the default since the comparison sheet (art/mocks/capture/ground_look/sheet.png). The levels are
+    // set by measuring pictures: at 1.0 a mark changed its pixel by 0.03-0.08 stops, which nobody sees; at 2.0 the
+    // marks read at eye level on a wall 5-10 m away and on the ground at the feet; 3.0 stops short of noisy (grass
+    // is the first kind to turn busy above it).
+    strength: Subtle,
+    levels: (off: 0.0, subtle: 2.0, strong: 3.0),
     // The compass bearing the wind comes from (0 north, 90 east): snow's streaks and drifts run along it, sand's
     // ripples lie across it, and a flat top's strokes and boards run along it.
     wind_from_deg: 250.0,
@@ -64,9 +67,9 @@
         wave_m: 6.0,
         // a blade: its width at the root (m), how far its tip leans out (share of its height), and the three tones
         // blades come in (stops against the ground's colour: darker, the ground's, lighter)
-        blade_width_m: 0.035,
+        blade_width_m: 0.045,
         lean: 0.45,
-        tones: (-0.22, -0.04, 0.16),
+        tones: (-0.32, -0.06, 0.26),
         // a stone: its size (m, from and to), its colour, and how much of the ground's colour it keeps
         stone_m: (0.05, 0.13),
         stone: (0.46, 0.45, 0.43),
@@ -114,8 +117,10 @@
         // strata by world height (scale_m: one bed's thickness), a dark line between two beds, cracks
         Rock: (scale_m: 0.7, fine: -0.20, second: 0.10, density: 0.5, broad_m: 8.0, broad: 0.07, broad_steps: 2,
                stretch: 1.0, fade_m: (60.0, 160.0), pixel_fade: 0.5, broad_fade_m: 400.0, shade: (0.97, 0.98, 1.02)),
-        // concrete and asphalt underfoot: a grain of specks and pale flecks, worn patches
-        Hard: (scale_m: 0.12, fine: -0.12, second: 0.09, density: 0.55, broad_m: 10.0, broad: 0.07, broad_steps: 3,
+        // concrete and asphalt underfoot: pits and pale flecks, worn patches. The marks are a fixed share of
+        // scale_m (a pit is about a tenth of it across): at 0.12 they were 2-3 cm and under 1 % of the ground, and
+        // the surface read as flat at any strength; at 0.3 a pit is 3-5 cm and a worn patch 1-2 m.
+        Hard: (scale_m: 0.3, fine: -0.16, second: 0.08, density: 0.7, broad_m: 10.0, broad: 0.08, broad_steps: 3,
                stretch: 1.0, fade_m: (20.0, 50.0), pixel_fade: 0.5, broad_fade_m: 250.0, shade: (1.0, 1.0, 1.0)),
         // walls and panels: long brush strokes along the wall (scale_m: a stroke's width)
         Strokes: (scale_m: 0.16, fine: -0.12, second: 0.09, density: 0.7, broad_m: 6.0, broad: 0.07, broad_steps: 3,
@@ -123,8 +128,8 @@
         // boards (scale_m: a board's width): a seam between two, a tone per board, grain streaks along it
         Boards: (scale_m: 0.2, fine: -0.20, second: 0.07, density: 0.7, broad_m: 5.0, broad: 0.04, broad_steps: 2,
                  stretch: 2.0, fade_m: (30.0, 80.0), pixel_fade: 0.5, broad_fade_m: 250.0, shade: (1.0, 0.98, 0.96)),
-        // concrete walls and decks: specks, pale flecks, faint streaks down the wall
-        Grain: (scale_m: 0.12, fine: -0.12, second: 0.09, density: 0.55, broad_m: 7.0, broad: 0.07, broad_steps: 3,
+        // concrete walls and decks: pits, pale flecks, faint streaks down the wall (sized as Hard's)
+        Grain: (scale_m: 0.28, fine: -0.16, second: 0.08, density: 0.65, broad_m: 7.0, broad: 0.08, broad_steps: 3,
                 stretch: 1.0, fade_m: (20.0, 50.0), pixel_fade: 0.5, broad_fade_m: 300.0, shade: (1.0, 1.0, 1.0)),
         // roofs: courses of sheets up the slope (scale_m: a course's depth), each sheet a tone of three
         Roof: (scale_m: 0.45, fine: -0.12, second: 0.07, density: 1.0, broad_m: 8.0, broad: 0.04, broad_steps: 2,

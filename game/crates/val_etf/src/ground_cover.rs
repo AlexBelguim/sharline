@@ -28,11 +28,13 @@ use crate::render::ViewCamera;
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::primitives::Aabb;
 use bevy::light::NotShadowCaster;
-use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
-use bevy::pbr::{ExtendedMaterial, MaterialExtension, MaterialPlugin};
+use bevy::mesh::{Indices, MeshVertexBufferLayoutRef, PrimitiveTopology, VertexAttributeValues};
+use bevy::pbr::{ExtendedMaterial, MaterialExtension, MaterialExtensionKey, MaterialExtensionPipeline, MaterialPlugin};
 use bevy::prelude::*;
-use bevy::render::render_resource::{AsBindGroup, Face, ShaderType};
-use bevy::shader::ShaderRef;
+use bevy::render::render_resource::{
+    AsBindGroup, Face, RenderPipelineDescriptor, ShaderType, SpecializedMeshPipelineError,
+};
+use bevy::shader::{ShaderDefVal, ShaderRef};
 use bevy::transform::TransformSystems;
 use std::collections::HashMap;
 use std::ops::Range;
@@ -114,6 +116,30 @@ impl MaterialExtension for CoverExt {
     fn enable_shadows() -> bool {
         false
     }
+    /// Cover lights by its own normal (its ground's), never by the normal prepass ([`own_normals`]).
+    fn specialize(
+        _pipeline: &MaterialExtensionPipeline,
+        descriptor: &mut RenderPipelineDescriptor,
+        _layout: &MeshVertexBufferLayoutRef,
+        _key: MaterialExtensionKey<Self>,
+    ) -> Result<(), SpecializedMeshPipelineError> {
+        if let Some(fragment) = descriptor.fragment.as_mut() {
+            own_normals(&mut fragment.shader_defs);
+        }
+        Ok(())
+    }
+}
+
+/// The shader definition by which Bevy's main pass reads a pixel's normal from the normal prepass in place of the
+/// mesh's own (a view with a normal prepass and no MSAA; the LOD crossfade keeps one on beside any depth prepass,
+/// `crossfade.rs`).
+pub const PREPASS_NORMALS: &str = "LOAD_PREPASS_NORMALS";
+
+/// Takes [`PREPASS_NORMALS`] out of a cover pipeline's definitions. Cover is not in the prepass, so the normal there
+/// is whatever lies behind the blade: nothing at all in front of the sky or the sea (the blade came out unlit, a dark
+/// teal hair on every ridge at MEDIUM and up), a wall's in front of a wall.
+pub fn own_normals(defs: &mut Vec<ShaderDefVal>) {
+    defs.retain(|d| !matches!(d, ShaderDefVal::Bool(name, _) if name == PREPASS_NORMALS));
 }
 
 /// The uniform for the data and a wind direction (world x, z).
@@ -161,6 +187,8 @@ const SAME_PLANE_M: f32 = 0.002;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CoverTri {
     pub p: [Vec3; 3],
+    /// The corners' normals (world space, unit): cover lights by the ground's own, smoothed or not.
+    pub n: [Vec3; 3],
     pub cover: Option<Cover>,
     /// The paint's colour (linear).
     pub colour: Vec3,
@@ -272,8 +300,8 @@ pub fn cell_of(p: Vec2, cell_m: f32) -> IVec2 {
 
 /// The triangles of an art mesh that face up by `min_up` or more, each with whether it is an object's
 /// (`ArtMesh::object`: UV (1, 0)), on which nothing grows. A blend skirt's mesh (vertex colours) gives none: a skirt
-/// is its ground's own triangles again.
-pub fn ground_tris(mesh: &Mesh, transform: &GlobalTransform, min_up: f32) -> Vec<([Vec3; 3], bool)> {
+/// is its ground's own triangles again. With each its corners' normals (the mesh's, or the face's where it has none).
+pub fn ground_tris(mesh: &Mesh, transform: &GlobalTransform, min_up: f32) -> Vec<([Vec3; 3], [Vec3; 3], bool)> {
     if mesh.attribute(Mesh::ATTRIBUTE_COLOR).is_some() {
         return Vec::new();
     }
@@ -284,6 +312,12 @@ pub fn ground_tris(mesh: &Mesh, transform: &GlobalTransform, min_up: f32) -> Vec
         Some(VertexAttributeValues::Float32x2(uv)) => Some(uv),
         _ => None,
     };
+    let normals = match mesh.attribute(Mesh::ATTRIBUTE_NORMAL) {
+        Some(VertexAttributeValues::Float32x3(n)) if n.len() == pos.len() => Some(n),
+        _ => None,
+    };
+    // normals turn by the inverse transpose (a mesh scaled unevenly keeps them square to its faces)
+    let turn = transform.affine().matrix3.inverse().transpose();
     let indices: Vec<u32> = match mesh.indices() {
         Some(Indices::U32(i)) => i.clone(),
         Some(Indices::U16(i)) => i.iter().map(|&i| i as u32).collect(),
@@ -294,8 +328,13 @@ pub fn ground_tris(mesh: &Mesh, transform: &GlobalTransform, min_up: f32) -> Vec
         let p = [t[0], t[1], t[2]].map(|i| transform.transform_point(Vec3::from_array(pos[i as usize])));
         let n = (p[1] - p[0]).cross(p[2] - p[0]);
         if n.length_squared() > 1e-10 && n.normalize().y >= min_up {
+            let face = n.normalize();
             let object = flat.is_some_and(|uv| t.iter().any(|&i| uv[i as usize][0] > 0.5));
-            out.push((p, object));
+            let corners = [t[0], t[1], t[2]].map(|i| {
+                let own = normals.map(|n| (turn * bevy::math::Vec3A::from_array(n[i as usize])).normalize_or_zero());
+                own.map(Vec3::from).filter(|n| n.dot(face) > 0.0).unwrap_or(face)
+            });
+            out.push((p, corners, object));
         }
     }
     out
@@ -338,7 +377,7 @@ fn read_ground(
         }
         let tris: Vec<CoverTri> = ground_tris(mesh, transform, data.min_up)
             .into_iter()
-            .map(|(p, object)| CoverTri { p, cover: cover.filter(|_| !object), colour, bias })
+            .map(|(p, n, object)| CoverTri { p, n, cover: cover.filter(|_| !object), colour, bias })
             .filter(|t| t.cover.is_some() || area_above(&t.p) >= MIN_COVERING_M2)
             .collect();
         if let Some(old) = field.sources.remove(&e) {
@@ -362,6 +401,8 @@ fn clear_cover(mut commands: Commands, mut field: ResMut<CoverField>) {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Item {
     pub at: Vec3,
+    /// The ground's normal there (unit): the item is lit by it, as its ground is.
+    pub normal: Vec3,
     pub cover: Cover,
     pub colour: Vec3,
     /// Its own numbers come from this.
@@ -399,8 +440,8 @@ pub fn scatter(cell: IVec2, tris: &[CoverTri], d: &CoverData) -> Vec<Item> {
             (xz[0].min(xz[1]).min(xz[2]), xz[0].max(xz[1]).max(xz[2]))
         })
         .collect();
-    // the faces over one point: (index, the point on it)
-    let mut hits: Vec<(usize, Vec3)> = Vec::new();
+    // the faces over one point: (index, the point on it, the face's normal there)
+    let mut hits: Vec<(usize, Vec3, Vec3)> = Vec::new();
     for gx in g0.x..=g1.x {
         for gz in g0.y..=g1.y {
             let seed = IVec2::new(gx, gz);
@@ -425,17 +466,18 @@ pub fn scatter(cell: IVec2, tris: &[CoverTri], d: &CoverData) -> Vec<Item> {
                 if u < 0.0 || v < 0.0 || u + v > 1.0 {
                     continue;
                 }
-                hits.push((i, a + (b - a) * u + (c - a) * v));
+                let n = t.n[0] * (1.0 - u - v) + t.n[1] * u + t.n[2] * v;
+                hits.push((i, a + (b - a) * u + (c - a) * v, n.normalize_or(Vec3::Y)));
             }
             let pick = hash(seed, 3);
-            for &(i, at) in &hits {
+            for &(i, at, normal) in &hits {
                 let t = &tris[i];
                 let Some(cover) = t.cover else { continue };
                 let Some(k) = d.kinds.get(&cover) else { continue };
                 if pick >= k.per_m2 / most {
                     continue;
                 }
-                let covered = hits.iter().any(|&(j, over)| {
+                let covered = hits.iter().any(|&(j, over, _)| {
                     let up = over.y - at.y;
                     if j == i {
                         false
@@ -447,7 +489,7 @@ pub fn scatter(cell: IVec2, tris: &[CoverTri], d: &CoverData) -> Vec<Item> {
                     }
                 });
                 if !covered {
-                    out.push(Item { at, cover, colour: t.colour, seed });
+                    out.push(Item { at, normal, cover, colour: t.colour, seed });
                 }
             }
         }
@@ -460,6 +502,10 @@ pub fn scatter(cell: IVec2, tris: &[CoverTri], d: &CoverData) -> Vec<Item> {
 pub struct CoverMesh {
     /// The item's root, relative to the mesh's origin.
     pub roots: Vec<[f32; 3]>,
+    /// The ground's normal under the item, on each of its corners: the whole item is lit as its ground.
+    pub normals: Vec<[f32; 3]>,
+    /// The normal the next corners get ([`cover_mesh`] sets it per item).
+    normal: Vec3,
     /// xyz: the corner's offset from the root (m), w: how much it sways (0..1).
     pub offsets: Vec<[f32; 4]>,
     /// The corner's colour's red and green; its blue and the item's own number.
@@ -471,6 +517,7 @@ pub struct CoverMesh {
 impl CoverMesh {
     fn corner(&mut self, root: Vec3, offset: Vec3, sway: f32, colour: Vec3, r: f32) -> u32 {
         self.roots.push(root.to_array());
+        self.normals.push(self.normal.to_array());
         self.offsets.push([offset.x, offset.y, offset.z, sway]);
         self.rg.push([colour.x, colour.y]);
         self.b_r.push([colour.z, r]);
@@ -487,10 +534,9 @@ impl CoverMesh {
     }
 
     pub fn into_mesh(self) -> Mesh {
-        let normals = vec![[0.0f32, 1.0, 0.0]; self.roots.len()];
         Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::RENDER_WORLD)
             .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, self.roots)
-            .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normals)
+            .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, self.normals)
             .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, self.rg)
             .with_inserted_attribute(Mesh::ATTRIBUTE_UV_1, self.b_r)
             .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, self.offsets)
@@ -511,6 +557,7 @@ pub fn cover_mesh(items: &[Item], origin: Vec3, d: &CoverData) -> CoverMesh {
     for it in items {
         let Some(k) = d.kinds.get(&it.cover) else { continue };
         let root = it.at - origin;
+        m.normal = it.normal;
         let h = |salt: i32| hash(it.seed, salt);
         let (what, r) = (h(10), h(11));
         if what < k.stones {
@@ -696,7 +743,11 @@ mod tests {
             (Vec3::new(0.0, y, 0.0), Vec3::new(size, y, 0.0), Vec3::new(size, y, size), Vec3::new(0.0, y, size));
         let colour = Vec3::new(0.2, 0.5, 0.2);
         let cover = Some(cover);
-        vec![CoverTri { p: [a, c, b], cover, colour, bias: 0.0 }, CoverTri { p: [a, e, c], cover, colour, bias: 0.0 }]
+        let n = [Vec3::Y; 3];
+        vec![
+            CoverTri { p: [a, c, b], n, cover, colour, bias: 0.0 },
+            CoverTri { p: [a, e, c], n, cover, colour, bias: 0.0 },
+        ]
     }
 
     /// Density: a cell of grass holds about `per_m2` items a square metre, a dry one its own fewer; every item lies
@@ -739,13 +790,19 @@ mod tests {
         // on a slope the items lie on it
         let slope = [CoverTri {
             p: [Vec3::ZERO, Vec3::new(0.0, 0.0, cell_m), Vec3::new(cell_m, 2.0, 0.0)],
+            n: [Vec3::new(-2.0, cell_m, 0.0).normalize(); 3],
             cover: Some(Cover::Grass),
             colour: Vec3::ONE,
             bias: 0.0,
         }];
         for i in scatter(IVec2::ZERO, &slope, &d) {
             assert!((i.at.y - i.at.x * 2.0 / cell_m).abs() < 1e-3, "{i:?}");
+            // and are lit by the slope's normal, not straight up
+            assert!((i.normal - slope[0].n[0]).length() < 1e-4 && i.normal.y < 0.99, "{i:?}");
         }
+        let mesh = cover_mesh(&scatter(IVec2::ZERO, &slope, &d), Vec3::ZERO, &d);
+        assert!(!mesh.normals.is_empty() && mesh.normals.len() == mesh.roots.len());
+        assert!(mesh.normals.iter().all(|n| (Vec3::from_array(*n) - slope[0].n[0]).length() < 1e-4));
     }
 
     /// Cover is low and light: nothing stands over 0.35 m (it cannot hide a player), blades are at least a hand
@@ -832,12 +889,14 @@ mod tests {
         let meshes = art.into_meshes();
         assert_eq!(meshes.len(), 2, "the grass and its skirt");
         let at = GlobalTransform::from_translation(Vec3::new(100.0, 5.0, 0.0));
-        let up: Vec<([Vec3; 3], bool)> = meshes.iter().flat_map(|(_, m)| ground_tris(m, &at, 0.8)).collect();
-        let ground: Vec<[Vec3; 3]> = up.iter().filter(|(_, object)| !object).map(|(p, _)| *p).collect();
+        let up: Vec<([Vec3; 3], [Vec3; 3], bool)> = meshes.iter().flat_map(|(_, m)| ground_tris(m, &at, 0.8)).collect();
+        let ground: Vec<[Vec3; 3]> = up.iter().filter(|(_, _, object)| !object).map(|(p, _, _)| *p).collect();
         assert_eq!(ground.len(), 2, "the floor's two triangles: not the box's top, the wall or the skirt");
         assert!(ground.iter().flatten().all(|p| (p.y - 5.0).abs() < 1e-5 && p.x >= 100.0));
         assert_eq!(up.len(), 4, "and the box's top, as an object's: it lies over the ground");
-        assert!(up.iter().filter(|(_, object)| *object).flat_map(|(p, _)| p).all(|p| (p.y - 6.0).abs() < 1e-5));
+        assert!(up.iter().filter(|(_, _, object)| *object).flat_map(|(p, _, _)| p).all(|p| (p.y - 6.0).abs() < 1e-5));
+        // each corner carries the mesh's normal (the floor's: straight up)
+        assert!(up.iter().flat_map(|(_, n, _)| n).all(|n| (*n - Vec3::Y).length() < 1e-5));
         // a slope steeper than the data allows grows nothing
         let mut steep = ArtMesh::default();
         steep.poly(
@@ -881,7 +940,7 @@ mod tests {
         let over = |x0: f32, x1: f32, y: f32, bias: f32| {
             let (a, b, c, e) =
                 (Vec3::new(x0, y, 0.0), Vec3::new(x1, y, 0.0), Vec3::new(x1, y, cell_m), Vec3::new(x0, y, cell_m));
-            let t = |p| CoverTri { p, cover: None, colour: Vec3::ONE, bias };
+            let t = |p| CoverTri { p, n: [Vec3::Y; 3], cover: None, colour: Vec3::ONE, bias };
             vec![t([a, c, b]), t([a, e, c])]
         };
         let with = |extra: Vec<CoverTri>| {
@@ -922,6 +981,20 @@ mod tests {
         assert_eq!(scatter(IVec2::ZERO, &field.in_cell(IVec2::ZERO), &d).len(), all);
         field.remove(ground_range);
         assert!(field.cells.is_empty(), "a mesh that goes leaves nothing in the grid");
+    }
+
+    /// A cover pipeline never reads its normals from the normal prepass (cover is not in it: in front of the sky a
+    /// blade got no normal at all and came out unlit); every other definition stays, and Bevy still names it so.
+    #[test]
+    fn cover_lights_by_its_own_normal() {
+        let count = ShaderDefVal::UInt("MAX_CASCADES_PER_LIGHT".to_string(), 4);
+        let mut defs: Vec<ShaderDefVal> =
+            vec!["VERTEX_COLORS".into(), PREPASS_NORMALS.into(), "DEPTH_PREPASS".into(), count.clone()];
+        own_normals(&mut defs);
+        assert_eq!(defs, vec!["VERTEX_COLORS".into(), "DEPTH_PREPASS".into(), count]);
+        // Bevy 0.19.1's main pass: `LOAD_PREPASS_NORMALS` (bevy_pbr render/mesh.rs, pbr_fragment.wgsl)
+        assert_eq!(PREPASS_NORMALS, "LOAD_PREPASS_NORMALS");
+        assert!(!<CoverExt as MaterialExtension>::enable_prepass());
     }
 
     /// ground_cover.wgsl compiles (naga, as Bevy builds it; Bevy's modules as stubs with Bevy 0.19.1's signatures)
@@ -976,6 +1049,9 @@ mod tests {
             }
             fn mesh_position_local_to_world(world_from_local: mat4x4<f32>, vertex_position: vec4<f32>) -> vec4<f32> {
                 return world_from_local * vertex_position;
+            }
+            fn mesh_normal_local_to_world(vertex_normal: vec3<f32>, instance_index: u32) -> vec3<f32> {
+                return normalize((get_world_from_local(instance_index) * vec4(vertex_normal, 0.0)).xyz);
             }",
             "#define_import_path bevy_pbr::view_transformations
             #import bevy_pbr::mesh_view_bindings as view_bindings
