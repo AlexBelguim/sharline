@@ -59,7 +59,11 @@ pub fn mix(x: f32, y: f32, z: f32) -> Mix {
         // the wash's bed and the swells' scoured tops in the darker gravel; pale sand in the hollows, where the
         // wind leaves it, and in drifts across the wind (longer east-west)
         let pan = ((terrain::wash_depth(x, y) - 0.35) * 2.0).max((z - 1.5 + 0.3 * n) * 0.8);
-        let drift = terrain::value_noise(x * 0.3, y, 11.0, 913) - 0.62;
+        // (read askew and bent by a slower noise: read straight, a drift's outline shows the noise's own cells
+        // as long boxes lying east-west)
+        let (bx, by) = (8.0 * terrain::value_noise(x, y, 38.0, 77), 6.0 * terrain::value_noise(x, y, 23.0, 78));
+        let (ax, ay) = (0.956 * x + 0.292 * y + bx, -0.292 * x + 0.956 * y + by);
+        let drift = terrain::value_noise(ax * 0.3, ay, 11.0, 913) - 0.62;
         // (by the Rim both lose weight outright: scaled down, they would still outweigh the earth by a hair)
         w[3] = 0.5 + pan - 2.0 * (1.0 - inland);
         w[4] = 0.5 + (-1.0 - z + 0.25 * n).max(drift * 1.5) - 2.0 * (1.0 - inland);

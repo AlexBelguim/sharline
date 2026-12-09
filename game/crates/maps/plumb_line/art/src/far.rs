@@ -282,6 +282,14 @@ pub fn skyline(m: &mut ArtMesh) {
             m.poly(Paint::HazeSand, &[mid, top[i], top[(i + 1) % top.len()]], Vec3::Z);
         }
     }
+    // Every face is lit as level ground is (its normal points up): fogless, a face turned from the sun had only the
+    // blue sky light and came out as a navy slab hanging over the haze, from whichever side the sun was not. Lit
+    // alike all round, a mesa is its haze paints' pale bands from every side.
+    for part in m.parts.values_mut() {
+        for n in &mut part.normals {
+            *n = [0.0, 1.0, 0.0];
+        }
+    }
 }
 
 #[cfg(test)]
@@ -313,6 +321,15 @@ mod tests {
 
     /// From every corner of the site each mesa stands whole inside the sky dome, off the far reservoir, and far enough
     /// out to read as the skyline.
+    /// The skyline is lit alike from every side.
+    #[test]
+    fn the_mesas_are_lit_as_level_ground() {
+        let mut m = ArtMesh::default();
+        skyline(&mut m);
+        assert!(m.triangles() > 500);
+        assert!(m.parts.values().all(|p| p.normals.iter().all(|n| *n == [0.0, 1.0, 0.0])));
+    }
+
     #[test]
     fn the_mesas_stand_inside_the_dome() {
         let (x0, y0, x1, y1) = SITE_BOUNDS;
