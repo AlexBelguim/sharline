@@ -129,6 +129,7 @@ pub fn animate(
     level: Option<Res<CurrentLevel>>,
     timeline: Option<Res<lightyear::prelude::LocalTimeline>>,
     fixed: Res<Time<Fixed>>,
+    movers: Option<Res<super::YardMovers>>,
     mut q: Query<(&YardTruckPart, &mut Transform, &mut Visibility)>,
 ) {
     let (Some(level), Some(timeline)) = (level, timeline) else { return };
@@ -136,10 +137,14 @@ pub fn animate(
         return;
     }
     let hz = (1.0 / fixed.timestep().as_secs_f32().max(1e-4)).round();
-    let t = crane::secs(timeline.tick().0, fixed.overstep_fraction(), hz);
+    // On the raid's ticks, as their collision; away while a mission has the crane (`YardMovers`).
+    let movers = movers.as_deref().cloned().unwrap_or_default();
+    let run = crane::trucks_run(&movers.runs);
+    let t = crane::secs(movers.raid_tick(timeline.tick().0), fixed.overstep_fraction(), hz);
     let tr = trucks::trucks();
     for (part, mut tf, mut vis) in &mut q {
         let (want, shown) = place(tr, t, *part);
+        let shown = shown && run;
         if *tf != want {
             *tf = want;
         }

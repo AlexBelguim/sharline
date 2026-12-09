@@ -445,12 +445,14 @@ fn spawn_yard(
 pub fn animate_yard_crane(
     timeline: Option<Res<lightyear::prelude::LocalTimeline>>,
     fixed: Res<Time<Fixed>>,
+    movers: Option<Res<super::YardMovers>>,
     mut parts: Query<(&YardPart, &mut Transform)>,
 ) {
     let Some(timeline) = timeline else { return };
     let hz = (1.0 / fixed.timestep().as_secs_f32().max(1e-4)).round();
-    let t = crane::secs(timeline.tick().0, fixed.overstep_fraction(), hz);
-    let pose = crane::pose(t);
+    // On the raid's ticks, as its collision; a mission's runs drive it (`YardMovers`).
+    let movers = movers.as_deref().cloned().unwrap_or_default();
+    let pose = crane::pose_with_runs(&movers.runs, movers.raid_tick(timeline.tick().0), fixed.overstep_fraction(), hz);
     for (p, mut tf) in &mut parts {
         let want = yard_place(p.0, &pose);
         if *tf != want {

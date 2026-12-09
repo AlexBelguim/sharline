@@ -47,11 +47,29 @@ impl Plugin for HarbourPlugin {
             MaterialPlugin::<sky::SkyMaterial>::default(),
             yard_trucks::YardTrucksArt,
         ))
+        .init_resource::<YardMovers>()
         .add_systems(OnEnter(AppState::InGame), spawn_harbour)
         .add_systems(
             Update,
             (sky::follow_view, cranes::animate_cranes, cranes::animate_yard_crane, traffic::animate_road).run_if(in_state(AppState::InGame)),
         );
+    }
+}
+
+/// What the yard crane and its trucks follow besides the tick: the match's raid clock start (their collision runs on
+/// the raid's ticks, `vetf_sim::maps::scripted_at`) and a campaign mission's mover runs (the crane runs the script the
+/// mission calls and rests while its cycle is off; the trucks stay away meanwhile). The game fills it; the default is
+/// a raid from tick 0 and the crane's loop.
+#[derive(Resource, Debug, Clone, Default, PartialEq)]
+pub struct YardMovers {
+    pub start_tick: u32,
+    pub runs: vetf_sim::movers::MoverRuns,
+}
+
+impl YardMovers {
+    /// The raid tick at simulation tick `tick`.
+    pub fn raid_tick(&self, tick: u32) -> u32 {
+        tick.saturating_sub(self.start_tick)
     }
 }
 
