@@ -1,0 +1,13 @@
+// RIMEWELL's dressing: the map's base layer (design/systems/MAP_KIT.md 3.1). Kit pieces by id with their settings;
+// the map's agents write it (or zone files in dressing/), it reloads live in a capture session, and a picture needs
+// no build. Design frame, metres. Empty until the story layout is built on the kit (MAP_KIT phase 3).
+//
+//   pieces: [
+//       (id: "rw_yard_barrier_1", kit: "jersey_barrier", position: [464.0, 343.0, 0.0], yaw_deg: 20.0, on_ground: true),
+//   ],
+(
+    schema: 2,
+    map_id: "rimewell",
+    seed: 4107,
+    pieces: [],
+)

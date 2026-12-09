@@ -184,6 +184,16 @@ The art passes' rule becomes a check (`fake_cover`): a `None` piece must be low 
 `head_clear_m`, start 2.4). Otherwise it looks like cover that isn't. A `Box` piece's art must stay inside its box
 plus `trim_m` (start 0.25): a test measures each piece's mesh bounds at three sizes.
 
+**A material per part (DIRECTION_LOG 65).** A piece's schema lists its `parts`, each with the physical material
+bullets meet (`penetration.ron`'s ids): `parts: [(name: "walls", phys: "wood_thin"), (name: "windows", phys:
+"glass"), (name: "roof", phys: "sheet_metal")]`. A `Box` or `Trunk` piece is its first part; a `Solids` piece's
+function says which part each solid belongs to. Every solid carries its part's material into the level
+(penetration and impacts read it). A colliding piece with no part, or a part with no material or an unknown one, is
+an error in the check (`invalid_catalog`, `part_no_material`). Every solid has a stable id, `<map>/<piece id>/<part
+index>` (and `/<n>` for the part's second solid on), listed with its material and brush in
+`AppliedLayer.kit_solids` (the game's `MapLayer.kit_solids`): a glass part is its own solid, so the breakable glass
+finds a pane by that id.
+
 ## 2. The catalog: the first kit
 
 Sources: Harbour (`vetf_art/src/harbour/`) and the paused passes in `refs/wip/2026-12-08-pre-split`
@@ -350,12 +360,14 @@ All under `game/assets/maps/<map>/`, beside `loot.ron`:
 | File | Who writes it | Holds |
 |---|---|---|
 | `dressing.ron`, or a folder `dressing/<zone>.ron` (merged in name order; ids unique across them) | The map's agents, directly. Generators too (`gen_fill.py` writes `dressing/fill.ron`). | The map's **base layer**: pieces, rules, paths, areas, markers. In git. |
-| `placements.ron` | The user only (the builder saves here) | The user's own items, plus **overrides**: an item whose id exists in the base layer replaces it; `removed: ["id", ..]` hides base items. |
-| `placements.proposal.ron` | Agents | A proposal against the user's file, as in `BUILDER_MODE.md`. |
+| `placements.ron` | The builder (F8) saves here | The builder's own items, as before the kit (`BUILDER_MODE.md`). |
+| `placements.proposal.ron` | Agents | A proposal against the builder's file, as in `BUILDER_MODE.md`. |
+| `../data/maps/<map>/comments.ron` | The user (pins dropped in the builder), the map's agent (replies) | **Comment pins**, section 5.5. |
 
-Order at load: base layer, then rules expanded, then the user's file on top. **The user always wins:** an agent's
-later edit of a base item the user has overridden does not show, and the check says so (`user_override`, a warning
-naming the id). Agents never write `placements.ron`.
+**One base layer per map, the agents' (DIRECTION_LOG 64).** There is no user layer on top of it: no overrides, no
+`removed` list. The user says what is wrong with a **comment pin** (section 5.5) and the map's agent changes the
+base layer. Order at load: the base layer (rules expanded, from phase 4), then the builder's `placements.ron`
+beside it as before (its blockout pieces, spawns and props keep working).
 
 All three are the same document type (`vetf_sim::build_mode::Placements`, `schema: 2`), which gains:
 
@@ -364,11 +376,11 @@ All three are the same document type (`vetf_sim::build_mode::Placements`, `schem
     schema: 2,
     map_id: "rimewell",
     seed: 4107,                                  // the map's seed: every piece seed and rule derives from it
+    env: (wind_from_deg: 160, snow_m: 0.3),      // the map's weather: one wind every piece and tool reads (optional)
     pieces: [ /* kit pieces, section 1.3 */ ],
     paths: [ (id: "rw_traverse", points: [[120, 80, 0], [400, 300, 0], [760, 520, 0]], width_m: 9.0, tags: ["route", "road"]) ],
     areas: [ (id: "rw_open_snow_n", outline: [[300, 500], [700, 500], [700, 760], [300, 760]], tags: ["open"]) ],
-    rules: [ /* placement tools, section 4 */ ],
-    removed: [],                                 // the user's layer only
+    rules: [ /* placement tools, section 4: from phase 4; a document with rules is refused until then */ ],
     // and everything a schema 1 document holds: blockouts, spawns, extracts, loot_spots, player_clips, instances..
 )
 ```
@@ -448,6 +460,14 @@ fields), so a capture session rebuilds the same level (HULLFALL BUILD_NOTES, req
 | `data/new_maps/<map>.ron` | Per block: `terrain` (ground meshes and collision), `set_pieces` (those pieces), `env` (every piece that reads it), gameplay numbers (nothing drawn) |
 | `data/kit/*.ron` | Every placed piece of a changed id (defaults or ranges changed) |
 | `data/harbour_art.ron`, `lighting.ron`, `interiors.ron` | As today |
+
+**As built in phase 2** (`val_etf::dev_reload::scope`): a dressing or kit-catalog change does not rebuild the level
+at all. The files are read again and the layer is put on the level where it stands (its collision whole, its meshes
+only in the chunks whose pieces changed), with no loading wait. A file that does not parse keeps the last dressing
+and says so in the job's `warnings`. `data/new_maps/<map>.ron` invalidates that map's data in the store and
+rebuilds the level. RIMEWELL reads its data through the store (`Data::embedded`); its own derived caches
+(`raid_plan`, the height field) and the other maps' `OnceLock`s move to `data::derived` with their phase 3/5 lift.
+The per-block rows of the table above are for then.
 
 - In a capture session the level rebuilds at once. In a played match it shows from the next match, as today.
 - Released builds read the asset folder too (the layer files already do). The embedded copy is for tests.
@@ -588,22 +608,43 @@ chunk grid with each chunk's triangle estimate. It answers "is it where I meant"
 
 ### 5.2 The shared capture server
 
+**Built in phase 2** (2026-12-09). Start it once: `cd game && node F:/git/host-agent/tools/with-slot.mjs --gpu-light
+--label "capture server" -- cargo run -p val_etf --features dev-reload -- --capture-serve` (no folder: `serve.folder`).
+Agents then use `node tools/capture_job.mjs --map <map> --shots <names> --agent <name>` (`--rerun`, `--pins open`,
+`--status`, `--stop`). What differs from the table below is marked in it.
+
 One server already runs per machine (the lock in `%TEMP%\vetf_capture\`), takes job files oldest first, re-reads the
 data before every job and can rerun a job on a change. For many agents on many maps it gains:
 
 | Change | Why |
 |---|---|
 | **One known folder:** `C:/vetf-target/cap/jobs` (in `capture/settings.ron` `serve.folder`). | Agents stop guessing who serves where. |
-| **`tools/capture_job.mjs`**: writes the job as `<agent>__<name>.ron`, starts the server through the GPU slot if none runs, waits for `done/<agent>__<name>.result.json`, prints the PNG paths, exits with the capture's code. | One command instead of drop, poll, read. |
-| **Per-agent output:** default `out: C:/vetf-target/cap/out/<agent>/<map>/<name>/`. Pictures worth keeping are copied to `art/mocks/` by the agent. | No two agents write one file. The repo does not fill with test pictures. |
+| **`tools/capture_job.mjs`**: writes the job as `<agent>-<name>-<time>.ron`, waits for `done/<same>.result.json`, prints the PNG paths, warnings and times, exits with the capture's code. *As built: it does not start the server (it says how); one agent starts it once.* | One command instead of drop, poll, read. |
+| **Per-agent output:** a job with `agent` and no `out` writes to `<settings out>/<agent>/` (`art/mocks/capture/<map>/<agent>/`). *As built: under the map's capture folder, not `C:/vetf-target`, so `map_pins` and the progress report find the pictures.* | No two agents write one file. The repo does not fill with test pictures. |
 | **Map affinity:** the server takes the oldest job for the map it has loaded, up to `serve.same_map_streak` (start 4) in a row, then the oldest of all. | Switching maps is the slow part. Fair, and fewer switches. |
-| **Kept levels:** up to `serve.keep_levels` (start 2) maps stay built in memory (hidden). | Two agents taking turns pay no rebuild. |
+| **Kept levels:** up to `serve.keep_levels` (start 2) maps stay built in memory (hidden). *Not built: a level's entities are tied to entering the match state, so two levels cannot stand side by side yet. What is built instead: the level on screen is kept between jobs of one map, and a dressing or kit change is put on it in place (3.4).* | Two agents taking turns pay no rebuild. |
 | **Scoped reruns:** a `rerun_on_change` job reruns only when a file of its own map changes (`maps/<map>/`, `data/new_maps/<map>.ron`) or a shared file (`data/kit/`, `lighting.ron`, shaders). At most `serve.reruns_per_agent` (start 2) rerun jobs per agent; a newer one replaces the oldest. | Today any data file reruns every such job. |
-| **`status.json` gains** `kit_rev` (the git commit the server was built from), the queue (job, agent, map, waiting since) and each job's time. | Agents see whether a new piece is in the running server, and how long the wait is. |
+| **`status.json` gains** `kit_rev` (*as built: a number that changes with `data/kit/*.ron`, since the catalog reloads live*), `map` (the level loaded), `queue` (the waiting jobs' names) and `last` (the last job, its seconds, whether the level was kept). | Agents see whether a new piece is in the running server, and how long the wait is. |
 | **A job for an unknown kit id** renders with the fallback and lists the id under `warnings`. | A missing piece never stops pictures. |
-| **`kit_sheet` jobs:** `(kit_sheet: (ids: ["snow_fence"], variants: [{ "drift": 0.2 }, { "drift": 0.9 }]))` renders pieces alone on a neutral bench with a 1.8 m figure for scale. | Request pictures, the builder's thumbnails (`game/assets/kit/thumbs/<id>.png`), the contact sheet in the progress report. |
+| **`kit_sheet` jobs** (*built: `node tools/capture_job.mjs --kit-sheet <id>,<id> --agent <name>`, or a job file with `map: "kit_bench"` and `kit_sheet: (ids: [..], variants: [{..}], size: .., env: ..)`. One picture per piece and variant, and `sheet.png` with the row; the scale figure is a striped 1.8 m post; each picture's note lists the piece's size, settings and its parts' materials. An id the kit does not have draws as the striped box. Not built: a colour key per material part (every piece so far has one part)*)**:** `(kit_sheet: (ids: ["snow_fence"], variants: [{ "drift": 0.2 }, { "drift": 0.9 }]))` renders pieces alone on a neutral bench with a 1.8 m figure for scale. | Request pictures, the builder's thumbnails (`game/assets/kit/thumbs/<id>.png`), the contact sheet in the progress report. |
 
-Timing targets, to be measured in phase 2 (not promises): a dressing edit on a loaded map to a picture in under 5 s;
+**Measured (2026-12-09, RTX 5080, RIMEWELL at 1600x900, one shot per job, the server already running; the other
+agents' builds were running at the same time):**
+
+| What | Target | Measured |
+|---|---|---|
+| A dressing edit on the loaded map, from the file's save to the new picture's result (a `rerun_on_change` job) | under 5 s | **1.5 to 1.9 s** (five runs: 1.83, 1.50, 1.56, 1.89, 1.56). The job itself is 1.0 s; the rest is the watcher's poll and debounce (`reload: (poll_s: 0.4, debounce_s: 0.3)`). The level is kept; one chunk is rebuilt. |
+| A job on another kept map | under 10 s | **2.8 to 3.0 s**, without kept levels: the other map is loaded cold (HULLFALL 2.79 s, back to RIMEWELL 2.79 s). Kept levels were not built and are not needed at this cost. |
+| A cold map load | as a map load takes now | **2.8 s** for the first RIMEWELL job (2.0 s of it is `min_load_s`). |
+| A new job on the map already loaded, nothing changed | - | **1.0 s** (waited 1.1 s). |
+| A dressing file that does not parse | - | 1.6 s: the picture keeps the last dressing, the result's `warnings` give the parse error. |
+| A kit sheet of six pieces (seven pictures) | - | 7.5 s. |
+| A picture per open comment pin (two pins) | - | 1.8 s. |
+
+Starting the server is the slow part: a build (3 to 5 minutes when `val_etf` changed) and about 4 s to the first
+job. It only needs a restart for code changes, not for data.
+
+Timing targets, as planned (not promises): a dressing edit on a loaded map to a picture in under 5 s;
 a job on another kept map in under 10 s; a cold map load as long as a map load takes now.
 
 ### 5.3 What still needs a build
@@ -629,6 +670,25 @@ queue), restarts the server, and notes the new `kit_rev` in `KIT_REQUESTS.md`. M
 - Shared files have one writer: `data/kit/*.ron` and `vetf_art::kit` belong to the pipeline agent;
   `KIT_REQUESTS.md` is append-only per map section.
 - Commit each loadable step, by path (`git add game/assets/maps/hullfall/dressing/scar.ron`), never `git add -A`.
+
+### 5.5 Comment pins (DIRECTION_LOG 64)
+
+The user's way to say "this spot is wrong", in place of a user layer. In the builder (F8), **F9 on a spot** opens
+the note box; Enter drops a pin where the cursor points (and still sends the note to Claude's inbox with its
+screenshots). Pins are data, per map: `game/assets/data/maps/<map>/comments.ron` (`vetf_sim::kit::pins`): `id`,
+`position`, `eye` (where the user stood), `note`, `time`, `status` (`Open` or `Done`) and the agent's `reply`. The
+builder lists them (open first) with status and reply; a click flies to one, X deletes it; each stands in the world
+as a marker (coral open, teal done). Their numbers are `kit.ron` `pins`.
+
+The map's agent:
+
+```
+node tools/capture_job.mjs --map rimewell --pins open --agent rimewell-art     # a picture per open pin: pin_3.png
+cd game && cargo run -p vetf_maps --bin map_pins -- rimewell                    # the open pins as JSON, with pictures
+cargo run -p vetf_maps --bin map_pins -- rimewell --close pin_3 --reply "sunk the barrier 0.2 m"
+```
+
+A change of the comments file reruns that map's `rerun_on_change` jobs only, and rebuilds nothing.
 
 ## 6. Kit and tool requests
 
@@ -664,9 +724,10 @@ The pipeline agent reads the list at least twice a day, and at once when five ar
 
 ### 6.3 Approval
 
-Recommended (question 3): the user approves **new pieces and new tools** from the batch line and its picture; the
-pipeline agent alone approves new settings on existing pieces, fallbacks and merges. Nothing blocks a map: the
-fallback stands until the piece lands, and a declined request keeps its fallback or the suggested piece.
+**The user approves every request (DIRECTION_LOG 64):** new pieces, new tools, new settings on existing pieces,
+merges and fallbacks alike, from the batch line and its picture. The pipeline agent batches and recommends; it
+builds nothing before the user's yes. Nothing blocks a map: it uses a stand-in (the `fallback`, or the striped box)
+until the piece lands, and a declined request keeps its fallback or the suggested piece.
 
 ### 6.4 Landing
 

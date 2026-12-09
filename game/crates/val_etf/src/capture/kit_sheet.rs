@@ -96,11 +96,13 @@ pub fn layout(sheet: &KitSheet, catalog: &Catalog) -> Result<Layout, String> {
         }
     }
     let length = (x - rules.gap_m).max(1.0);
-    let back = length * 0.75 + rules.view_back_m;
+    // far enough back for the row to fit the picture's width, with room at both ends
+    let half = (rules.fov_deg as f64).to_radians() / 2.0;
+    let back = length / 2.0 / half.tan() * 1.15 + rules.view_back_m;
     shots.push(Shot {
         name: "sheet".into(),
-        eye: Some(((length / 2.0) as f32, (-back) as f32, (back * rules.view_up + 1.5) as f32)),
-        look_at: Some(((length / 2.0) as f32, 0.0, 1.0)),
+        eye: Some(((length / 2.0) as f32, (-back) as f32, (back * rules.view_up * 0.6 + 1.5) as f32)),
+        look_at: Some(((length / 2.0) as f32, 0.0, 1.5)),
         fov: Some(rules.fov_deg),
         note: format!("the whole sheet: {}", sheet.ids.join(", ")),
         ..Default::default()
