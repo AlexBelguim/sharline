@@ -163,11 +163,6 @@ pub struct PieceSchema {
     /// sheets; the check refuses it in a map's dressing (`draft_piece`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub draft: bool,
-    /// Whether it is natural detail (a rock, a drift, a tree, scrub), which a `scatter` may strew; everything else
-    /// is man-made and is placed with a story (DIRECTION_LOG 66). None: as its group is in `kit.ron`
-    /// `natural_groups` ([`Catalog::is_natural`]).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub natural: Option<bool>,
     /// Triangles at the default size and full detail (a test holds it; the check adds them up per chunk).
     pub budget_tris: u32,
     /// Older ids that mean this piece (a merged request; a renamed piece is never removed).
@@ -251,10 +246,6 @@ pub struct KitRules {
     pub sheet: SheetRules,
     /// The comment pins' numbers ([`super::pins`]).
     pub pins: super::pins::PinRules,
-    /// The groups whose pieces are natural detail unless a piece says otherwise (`natural: false`): what a
-    /// `scatter` may place.
-    #[serde(default)]
-    pub natural_groups: Vec<String>,
     /// Each check's severity where it is not the default ("error" or "warning").
     #[serde(default)]
     pub severity: BTreeMap<String, String>,
@@ -346,11 +337,6 @@ impl Catalog {
     /// The schema of a kit id (or of the id it is an alias of).
     pub fn get(&self, id: &str) -> Option<&PieceSchema> {
         self.pieces.get(id).or_else(|| self.aliases.get(id).and_then(|real| self.pieces.get(real)))
-    }
-
-    /// Whether a piece is natural detail: its own `natural`, else its group's (`kit.ron` `natural_groups`).
-    pub fn is_natural(&self, schema: &PieceSchema) -> bool {
-        schema.natural.unwrap_or_else(|| self.kit.natural_groups.contains(&schema.group))
     }
 
     /// Ids unique (aliases too), sizes and defaults inside their ranges, every part with a known material.
