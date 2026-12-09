@@ -1003,7 +1003,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** SKY (the Spindle). **Also named by:** HULLFALL, HOLLOW SUN (their `fill`).
 - **Blocks a build:** no.
 - **Fallback:** the map's own buildings.
-- **Status:** not started; where it stands and what it needs is reported to the coordinator
+- **Status:** built as a draft, waiting for the user (batch 13): `building_shell` (`game/assets/data/kit/buildings.ron`, `vetf_sim::kit::building` for the shell and its collision, `vetf_art::kit::building` for the drawing), under DIRECTION_LOG 76. It grew past the first ask: joined blocks (`form`: box, l, t, u, annex, lean_to, setback), a roof per block (flat with parapet and plant, pitched, hipped, mono, sawtooth, all with eaves), walls by `style`, openings from the `openings` list or placed by `use`, stairs inside and a steel stair outside, `vary` and `seed` so a row differs. Collision is what is drawn: walls with their openings cut, floors, flights, roof slopes. Tested: SKYFOOT's hostel built as one piece (its 25 holes as `openings`, `footprint: "walls"`) collides like its 56 wall pieces; every form, roof and use stays inside its box, in budget, with no fighting faces and no fake cover. SKYFOOT's Spindle keeps its own buildings until the user approves the sheet
 
 ### KR-098: `ropeway_span` (a rope between two towers, with a car on it)
 - **Kind:** new piece
