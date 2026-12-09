@@ -55,10 +55,10 @@
         ),
         (
             name: "camp",
-            eye: (504.0, 626.0, 2.1),
-            look_at: (540.0, 600.0, 2.0),
+            eye: (558.0, 640.0, 3.5),
+            look_at: (530.0, 617.0, 2.5),
             fov: 80,
-            note: "the Recovery Camp from the north-west",
+            note: "the Recovery Camp from inside its fence, its north-east corner: the cabin stack and the site office",
         ),
         (
             name: "pinewatch",
@@ -159,10 +159,10 @@
         ),
         // the 21 small places (STORY_LAYOUT 7), each from where nothing in the woods hides it, the eye 3 m up
         (name: "small_p01", eye: (941.2, 674.3, 13.1), look_at: (919.2, 674.3, 11.3), fov: 70, note: "p01 The Shear: the_shear"),
-        (name: "small_p02", eye: (906.0, 542.0, 3.7), look_at: (906.0, 520.0, 2.2), fov: 70, note: "p02 Ropeway foot: ropeway_foot"),
+        (name: "small_p02", eye: (909.5, 541.0, 3.7), look_at: (906.0, 520.0, 2.2), fov: 70, note: "p02 Ropeway foot: ropeway_foot"),
         (name: "small_p03", eye: (826.5, 689.5, 18.1), look_at: (807.5, 700.5, 18.8), fov: 70, note: "p03 Bogged log truck: stranded_vehicle"),
         (name: "small_p04", eye: (715.2, 647.8, 7.6), look_at: (735.0, 628.0, 2.8), fov: 70, note: "p04 The Hot Spot: thrown_tank"),
-        (name: "small_p05", eye: (679.1, 701.0, 21.8), look_at: (660.0, 690.0, 18.9), fov: 70, note: "p05 Pod in the pines: thrown_pod"),
+        (name: "small_p05", eye: (670.4, 696.0, 21.0), look_at: (660.0, 690.0, 21.0), fov: 70, note: "p05 Pod in the pines: thrown_pod"),
         (name: "small_p06", eye: (305.3, 595.7, 2.1), look_at: (284.0, 590.0, 0.9), fov: 70, note: "p06 Tarp camp: camp"),
         (name: "small_p07", eye: (327.3, 470.7, 3.4), look_at: (306.0, 465.0, 1.2), fov: 70, note: "p07 The drive fin: thrown_fin"),
         (name: "small_p08", eye: (350.6, 715.6, 24.9), look_at: (335.0, 700.0, 18.6), fov: 70, note: "p08 Bee yard: bee_yard"),
@@ -178,7 +178,7 @@
         (name: "small_p18", eye: (997.0, 487.0, 3.2), look_at: (986.0, 476.0, 1.9), fov: 70, note: "p18 East gate: gate"),
         (name: "small_p19", eye: (842.4, 187.6, 3.1), look_at: (858.0, 172.0, 0.9), fov: 70, note: "p19 Planters' trailer: camp"),
         (name: "small_p20", eye: (440.6, 473.6, 3.1), look_at: (425.0, 458.0, 1.5), fov: 70, note: "p20 The deadman: deadman"),
-        (name: "small_p21", eye: (210.0, 742.0, 4.0), look_at: (190.0, 735.0, 1.5), fov: 70, note: "p21 Gauging hut: works"),
+        (name: "small_p21", eye: (212.0, 748.0, 5.0), look_at: (194.0, 734.0, 0.0), fov: 85, note: "p21 Gauging hut: works"),
     ],
     // The show-off fly-through (DIRECTION_LOG 60; art/mocks/maps/hullfall/flythrough.mp4). It starts 11 s before the
     // first settle (420 s), so the Bow tips while the camera is on it.
@@ -198,7 +198,7 @@
             (eye: (590.0, 375.0, 40.0), look_at: (613.0, 322.0, -4.0), at: 36, note: "round to the Lantern in its glass crater"),
             (eye: (660.0, 335.0, 30.0), look_at: (613.0, 322.0, -2.0), at: 41, note: "past the Lantern's east side"),
             (eye: (690.0, 430.0, 44.0), look_at: (720.0, 540.0, 0.0), at: 46, note: "back over the trees to the scar"),
-            (eye: (679.3, 511.4, 10.0), look_at: (816.0, 603.0, 14.0), at: 51, note: "low up the Ember Field to the Tail"),
+            (eye: (720.0, 470.0, 34.0), look_at: (816.0, 603.0, 12.0), at: 51, note: "wide of the Ember Field, south of it and over the Tail's smoke, toward the Tail"),
             (eye: (755.0, 530.0, 68.0), look_at: (840.0, 630.0, 20.0), at: 57, note: "up past the Tail's flank and roof"),
             (eye: (960.0, 760.0, 170.0), look_at: (560.0, 420.0, 0.0), at: 66, note: "a high view back down the whole scar"),
         ],
