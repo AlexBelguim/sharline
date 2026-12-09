@@ -71,6 +71,12 @@
         (id: "flags_sounding_route_0", kit: "flag_line", position: [665.1, 656.53, 0], dimensions_m: [31.33, 0.3, 1.8], yaw_deg: 64.2, on_ground: true, settings: {"kind": "flags", "every_m": 12}),
         (id: "flags_sounding_route_1", kit: "flag_line", position: [679.6, 686.53, 0], dimensions_m: [31.33, 0.3, 1.8], yaw_deg: 64.2, on_ground: true, settings: {"kind": "flags", "every_m": 12}),
         (id: "flags_sounding_route_2", kit: "flag_line", position: [691.86, 711.55, 0], dimensions_m: [20.4, 0.3, 1.8], yaw_deg: 63.44, on_ground: true, settings: {"kind": "flags", "every_m": 12}),
+        // the snowcat train (STORY_LAYOUT 8.1): placed on its siding (rimewell.ron `train.siding`); RIMEWELL's movers drive each piece round the haul loop by its mover id
+        (id: "train_0", kit: "snowcat", position: [634.5, 366.5, 0], dimensions_m: [5, 2.9, 2.8], yaw_deg: 180, on_ground: true, settings: {"mover": "rw_train_0"}),
+        (id: "train_1", kit: "cargo_sledge", position: [641.2, 366.5, 0], dimensions_m: [6, 2.4, 1.8], yaw_deg: 180, on_ground: true, settings: {"load": "drums", "tarp": false, "mover": "rw_train_1"}),
+        (id: "train_2", kit: "cargo_sledge", position: [648.4, 366.5, 0], dimensions_m: [6, 2.4, 1.8], yaw_deg: 180, on_ground: true, settings: {"load": "crates", "mover": "rw_train_2"}),
+        (id: "train_3", kit: "cargo_sledge", position: [655.6, 366.5, 0], dimensions_m: [6, 2.4, 1.8], yaw_deg: 180, on_ground: true, settings: {"load": "tubes", "tarp": false, "mover": "rw_train_3"}),
+        (id: "train_4", kit: "cargo_sledge", position: [662.8, 366.5, 0], dimensions_m: [6, 2.4, 1.8], yaw_deg: 180, on_ground: true, settings: {"load": "bags", "mover": "rw_train_4"}),
         // the hand lines: a rope from stake to stake, to walk by in a whiteout
         (id: "hand_1_0", kit: "flag_line", position: [432.45, 500.37, 0], dimensions_m: [19.28, 0.3, 1.2], yaw_deg: 258.72, on_ground: true, settings: {"kind": "guide_line", "every_m": 4}),
         (id: "hand_1_1", kit: "flag_line", position: [428.48, 480.49, 0], dimensions_m: [19.28, 0.3, 1.2], yaw_deg: 258.72, on_ground: true, settings: {"kind": "guide_line", "every_m": 4}),

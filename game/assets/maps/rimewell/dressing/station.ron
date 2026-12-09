@@ -14,8 +14,8 @@
         (id: "barn_wait_sledge_1", kit: "cargo_sledge", position: [566, 364, 0], dimensions_m: [5.5, 2.2, 1.6], yaw_deg: 2, on_ground: true, settings: {"load": "drums"}),
         (id: "barn_wait_sledge_2", kit: "cargo_sledge", position: [559, 363.6, 0], dimensions_m: [5.5, 2.2, 1.6], yaw_deg: 4, on_ground: true, settings: {"load": "crates"}),
         // the Stilts: drift tails in the lee of the two north-west modules (hand-placed: a building is not a kit piece)
-        (id: "stilts_lee_drift_1", kit: "snow_drift", position: [327, 568, 0], dimensions_m: [14, 5, 1.4], yaw_deg: 110, on_ground: true),
-        (id: "stilts_lee_drift_2", kit: "snow_drift", position: [357, 568, 0], dimensions_m: [12, 5, 1.2], yaw_deg: 110, on_ground: true),
+        (id: "stilts_lee_drift_1", kit: "snow_drift", position: [328.2, 565.6, 0], dimensions_m: [9, 5, 1.4], yaw_deg: 110, on_ground: true),
+        (id: "stilts_lee_drift_2", kit: "snow_drift", position: [358.2, 565.6, 0], dimensions_m: [9, 5, 1.2], yaw_deg: 110, on_ground: true),
         // the hangar's lee drift, where the squatters dug in
         (id: "hangar_lee_drift", kit: "snow_drift", position: [846, 316, 0], dimensions_m: [22, 9, 2.4], yaw_deg: 110, on_ground: true),
     ],

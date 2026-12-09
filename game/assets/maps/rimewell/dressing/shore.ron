@@ -7,9 +7,9 @@
         // the Pier Lift's car at the bottom of its bay (a mover: rimewell.ron `lifts`), sunk a deck's depth so it is flush with the ice and with the apron
         (id: "pier_lift_car", kit: "lift_platform", position: [353, 593, -0.25], dimensions_m: [14, 8, 1.4], yaw_deg: 90, settings: {"kind": "freight", "mover": "rw_pier_lift"}),
         // the Shore Gate at the Cut's top: a boom over the vehicle lane, a booth, a light mast
-        (id: "shore_boom", kit: "boom_barrier", position: [287.6, 575.5, 0], dimensions_m: [6, 0.35, 1.1], yaw_deg: 0, on_ground: true),
+        (id: "shore_boom", kit: "boom_barrier", position: [286.6, 579, 0], dimensions_m: [6, 0.35, 1.1], yaw_deg: 0, on_ground: true),
         (id: "shore_booth", kit: "gate_booth", position: [277, 567.5, 0], dimensions_m: [2.6, 1.9, 3.05], yaw_deg: 0, on_ground: true),
-        (id: "shore_light", kit: "light_tower", position: [294.5, 569, 0], dimensions_m: [3.6, 2.4, 8.6], yaw_deg: 250, on_ground: true),
+        (id: "shore_light", kit: "light_tower", position: [297.8, 565.6, 0], dimensions_m: [3.6, 2.4, 8.6], yaw_deg: 250, on_ground: true),
         // in the Cut: a snowcat stopped mid-pull, its sledge slid back against the wall
         (id: "cut_snowcat", kit: "snowcat", position: [286.6, 597, 0], dimensions_m: [5, 2.9, 2.8], yaw_deg: 267, tilt_deg: [0, -9], on_ground: true),
         (id: "cut_sledge", kit: "cargo_sledge", position: [288.6, 613, 0], dimensions_m: [5.5, 2.2, 1.6], yaw_deg: 250, tilt_deg: [0, -9], on_ground: true, settings: {"load": "drums"}),

@@ -239,6 +239,10 @@
         cars: [(5.0, 2.9, 2.8), (6.0, 2.4, 1.8), (6.0, 2.4, 1.8), (6.0, 2.4, 1.8), (6.0, 2.4, 1.8)],
         gap_m: 1.2,
         box_m: 2.0,
+        // where its kit pieces (`mover: "rw_train_0"` the snowcat, `rw_train_1..4` the sledges) are placed in the
+        // dressing: the front's nose, and the way it points. The game draws them where the train is.
+        siding: (632.0, 366.5),
+        siding_yaw_deg: 180.0,
     ),
 
     // ---- The story layout's own rules, held by the map's tests (STORY_LAYOUT 3-4; RIMEWELL's numbers, no other

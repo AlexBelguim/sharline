@@ -217,6 +217,16 @@ def roads():
     for name, pts in TRACKS.items():
         d.line("flags_" + name, "flag_line", offset(pts, 3.5), (0.3, 1.8), 36.0, {"kind": "flags", "every_m": 12.0},
                gap=2.0)
+    d.note("the snowcat train (STORY_LAYOUT 8.1): placed on its siding (rimewell.ron `train.siding`); RIMEWELL's "
+           "movers drive each piece round the haul loop by its mover id")
+    cars = [("snowcat", (5.0, 2.9, 2.8), None), ("cargo_sledge", (6.0, 2.4, 1.8), {"load": "drums", "tarp": False}),
+            ("cargo_sledge", (6.0, 2.4, 1.8), {"load": "crates"}), ("cargo_sledge", (6.0, 2.4, 1.8), {"load": "tubes", "tarp": False}),
+            ("cargo_sledge", (6.0, 2.4, 1.8), {"load": "bags"})]
+    front = 0.0
+    for k, (kit, size, st) in enumerate(cars):
+        st = dict(st or {}, mover="rw_train_%d" % k)
+        d.piece("train_%d" % k, kit, 632.0 + front + size[0] / 2, 366.5, size, 180.0, settings=st)
+        front += size[0] + 1.2
     d.note("the hand lines: a rope from stake to stake, to walk by in a whiteout")
     for i, pts in enumerate(HAND_LINES):
         d.line("hand_%d" % (i + 1), "flag_line", offset(pts, -1.6), (0.3, 1.2), 30.0,
@@ -364,8 +374,8 @@ def station(d):
     d.piece("barn_wait_sledge_2", "cargo_sledge", 559.0, 363.6, SLEDGE, 4.0, settings={"load": "crates"},
             fallback=fb("cargo_sledge"))
     d.note("the Stilts: drift tails in the lee of the two north-west modules (hand-placed: a building is not a kit piece)")
-    d.piece("stilts_lee_drift_1", "snow_drift", 327.0, 568.0, (14.0, 5.0, 1.4), WIND_TO)
-    d.piece("stilts_lee_drift_2", "snow_drift", 357.0, 568.0, (12.0, 5.0, 1.2), WIND_TO)
+    d.piece("stilts_lee_drift_1", "snow_drift", 328.2, 565.6, (9.0, 5.0, 1.4), WIND_TO)
+    d.piece("stilts_lee_drift_2", "snow_drift", 358.2, 565.6, (9.0, 5.0, 1.2), WIND_TO)
     d.note("the hangar's lee drift, where the squatters dug in")
     d.piece("hangar_lee_drift", "snow_drift", 846.0, 316.0, (22.0, 9.0, 2.4), WIND_TO)
 
@@ -438,9 +448,9 @@ def retro_yard(d):
 # ------------------------------------------------------------------------------------------------ the shore
 def shore_places(d):
     d.note("the Shore Gate at the Cut's top: a boom over the vehicle lane, a booth, a light mast")
-    d.piece("shore_boom", "boom_barrier", 287.6, 575.5, (6.0, 0.35, 1.1), 0.0)
+    d.piece("shore_boom", "boom_barrier", 286.6, 579.0, (6.0, 0.35, 1.1), 0.0)
     d.piece("shore_booth", "gate_booth", 277.0, 567.5, (2.6, 1.9, 3.05), 0.0)
-    d.piece("shore_light", "light_tower", 294.5, 569.0, (3.6, 2.4, 8.6), 250.0)
+    d.piece("shore_light", "light_tower", 297.8, 565.6, (3.6, 2.4, 8.6), 250.0)
     d.note("in the Cut: a snowcat stopped mid-pull, its sledge slid back against the wall")
     d.piece("cut_snowcat", "snowcat", 286.6, 597.0, (5.0, 2.9, 2.8), 267.0, tilt=(0, -9.0))
     d.piece("cut_sledge", "cargo_sledge", 288.6, 613.0, SLEDGE, 250.0, tilt=(0, -9.0), settings={"load": "drums"},

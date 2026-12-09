@@ -460,3 +460,121 @@ fn the_dressing_is_clean_and_every_small_place_is_built() {
         assert!(r.tool == "grid" && r.placed >= 3 && r.placed < r.candidates, "{r:?}");
     }
 }
+
+// ---------------------------------------------------------------------------------------------- the train
+
+mod train {
+    use super::*;
+    use crate::raid_clock::RaidTime;
+    use movers::train as tr;
+
+    /// The round is the haul loop at the train's speed plus its two waits; it waits at each stop for its time and
+    /// never jumps.
+    #[test]
+    fn the_train_goes_round_the_haul_loop_and_waits_at_its_stops() {
+        let d = Data::embedded();
+        let t = &d.train;
+        let (len, round) = (tr::loop_m(t), tr::round_s(t));
+        assert!((1300.0..1420.0).contains(&len), "{len}");
+        assert!((round - (len / t.speed_mps + 40.0)).abs() < 0.01, "{round}");
+        assert_eq!(tr::nose_at(t, 0.0), (0.0, true));
+        assert!(tr::nose_at(t, 24.9).1 && !tr::nose_at(t, 25.1).1);
+        let (mut waited, mut prev) = (0.0, tr::nose_at(t, 0.0).0);
+        let dt = 0.05;
+        for k in 1..(round / dt) as u32 {
+            let (s, waiting) = tr::nose_at(t, k as f32 * dt);
+            assert!(s >= prev - 1e-3 && s - prev <= t.speed_mps * dt + 1e-3, "{prev} to {s}");
+            waited += if waiting { dt } else { 0.0 };
+            prev = s;
+        }
+        assert!((waited - 40.0).abs() < 0.5, "{waited}");
+        // a round later it is where it was
+        let (a, b) = (tr::car_pose(t, 2, tr::nose_at(t, 100.0).0), tr::car_pose(t, 2, tr::nose_at(t, 100.0 + round).0));
+        assert!(a.0.distance(b.0) < 0.05, "{a:?} {b:?}");
+    }
+
+    /// The dressing holds one kit piece a car, by its mover id, placed where the movers think it is placed.
+    #[test]
+    fn the_trains_pieces_stand_on_the_siding_the_movers_count_from() {
+        let d = Data::embedded();
+        let (_, applied) = dressed_layer();
+        for k in 0..d.train.cars.len() {
+            let p = applied.kit.iter().find(|p| p.id == format!("train_{k}")).expect("the car's piece");
+            let (at, yaw) = tr::placed(&d.train, k);
+            let pv = p.pivot();
+            assert!(
+                Vec2::new(pv[0] as f32, pv[1] as f32).distance(at.truncate()) < 0.05,
+                "train_{k} at {pv:?}, not {at}"
+            );
+            // its length (+X) points the way the movers count its heading from
+            let x = p.design_matrix().transform_vector3(glam::DVec3::X).truncate().normalize();
+            assert!(x.as_vec2().distance(Vec2::from_angle(yaw)) < 0.01, "train_{k} points {x}");
+            assert!(movers::kit_pose(&format!("rw_train_{k}"), &RaidTime { tick: 0, hz: 60.0, seed: 0 }).is_some());
+        }
+        assert!(movers::kit_pose("rw_train_9", &RaidTime { tick: 0, hz: 60.0, seed: 0 }).is_none());
+    }
+
+    /// Nothing of the level or its dressing stands in the train's way anywhere on its round.
+    #[test]
+    fn the_haul_loop_is_clear_for_the_train() {
+        let d = Data::embedded();
+        let t = &d.train;
+        let l = dressed();
+        let mut bad: Vec<String> = Vec::new();
+        let mut s = 0.0;
+        while s < tr::loop_m(t) {
+            for b in tr::brushes(t, s) {
+                let (c, half) = ((b.min + b.max) * 0.5, (b.max - b.min) * 0.5);
+                // (over the ground's own rise under a box)
+                let lift = glam::Vec3::Y * 0.45;
+                let tag = format!("near ({:.0}, {:.0})", (c.x / 10.0).round() * 10.0, (-c.z / 10.0).round() * 10.0);
+                if !l.world.box_free(c + lift, half - lift) && !bad.contains(&tag) {
+                    bad.push(tag);
+                }
+            }
+            s += 1.0;
+        }
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
+    }
+
+    /// A player standing on the road when the train comes is pushed out of its way, never run through; and one
+    /// standing on a sledge's load rides it.
+    #[test]
+    fn the_train_pushes_a_player_off_the_road_and_carries_a_rider() {
+        vetf_sim::maps::registry::register(&DEF);
+        let d = Data::embedded();
+        let t = &d.train;
+        let data = vetf_sim::data::GameData::embedded();
+        let mods = crate::movement::MoveModifiers::unarmored(&data);
+        let level = build().expect("RIMEWELL builds");
+        // 30 m down the road from the first stop: the train leaves at 25 s and is there 6 s later
+        let (stand, _) = tr::on_loop(t, 30.0);
+        let start = crate::maps::design(stand.x, stand.y, ground::height(stand.x, stand.y) + 0.05);
+        let mut walker = crate::movement::MoveState::spawn(start, data.movement.jetpack.fuel_s);
+        // the rider starts on the third car's load, at the stop
+        let (car, _) = tr::car_pose(t, 2, 0.0);
+        let mut rider = crate::movement::MoveState::spawn(
+            crate::maps::design(car.x, car.y, car.z + t.cars[2].2 + 0.05),
+            data.movement.jetpack.fuel_s,
+        );
+        let input = crate::input::InputFrame::default();
+        let half = glam::Vec3::new(0.3, 0.9, 0.3);
+        for tick in 0..(45 * 60) {
+            level.pose_raid(RaidTime { tick, hz: 60.0, seed: 0 });
+            crate::movement::step(&data, &level, &mut walker, &input, &mods, 1.0 / 60.0);
+            crate::movement::step(&data, &level, &mut rider, &input, &mods, 1.0 / 60.0);
+            if tick % 6 == 0 {
+                let c = walker.pos + glam::Vec3::Y * 1.0;
+                for b in movers::brushes_at(&RaidTime { tick, hz: 60.0, seed: 0 }).iter().rev().take(20) {
+                    let deep = (c - half * 0.5).cmplt(b.max).all() && (c + half * 0.5).cmpgt(b.min).all();
+                    assert!(!deep, "the train runs through the walker at tick {tick}: {}", walker.pos);
+                }
+            }
+        }
+        assert!(walker.pos.distance(start) > 1.0, "the walker was not moved: {}", walker.pos);
+        let nose = tr::nose_at(t, 45.0).0;
+        let (car_now, _) = tr::car_pose(t, 2, nose);
+        let rode = Vec2::new(rider.pos.x, -rider.pos.z).distance(car_now.truncate());
+        assert!(nose > 90.0 && rode < 4.0, "the rider is {rode} m from its sledge ({})", rider.pos);
+    }
+}

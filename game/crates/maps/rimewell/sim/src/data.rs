@@ -377,6 +377,9 @@ pub struct TrainData {
     pub gap_m: f32,
     /// Its collision samples its path this often (m): a car is a row of boxes.
     pub box_m: f32,
+    /// Where the train's kit pieces are placed in the dressing: its nose (x, y) and its heading (design degrees).
+    pub siding: (f32, f32),
+    pub siding_yaw_deg: f32,
 }
 
 /// A sniper nest (STORY_LAYOUT 4): where the eye is, the way its cone faces (design degrees) and its half angle and
