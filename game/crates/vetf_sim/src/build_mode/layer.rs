@@ -236,6 +236,31 @@ pub fn ground_z(
     world.raycast(from, Vec3::NEG_Y, reach.max(1.0)).map(|(d, _)| (from.y - d) as f64 + origin[2])
 }
 
+/// How high what is built at design `(x, y)` stands over the ground itself (m): the top surface there
+/// ([`ground_z`]) over the terrain under it, or, on a map without terrain (and over a hole in it), over the lowest
+/// surface under the spot (the floor a building stands on). 0 on bare ground and where there is nothing. The
+/// placement tools keep natural detail off roofs with it (`tools.ron` `built`).
+pub fn built_height(
+    world: &crate::movement::collision::CollisionWorld,
+    origin: [f64; 3],
+    x: f64,
+    y: f64,
+    probe: (f64, f64),
+) -> f64 {
+    let Some(top) = ground_z(world, origin, x, y, probe) else { return 0.0 };
+    let top = (top - origin[2]) as f32;
+    let at = Vec3::new((x - origin[0]) as f32, top + 1.0, -(y - origin[1]) as f32);
+    let base = world.terrain.as_ref().and_then(|t| t.0.height_at(at)).or_else(|| {
+        world
+            .brushes
+            .iter()
+            .filter(|b| b.min.x <= at.x && at.x <= b.max.x && b.min.z <= at.z && at.z <= b.max.z)
+            .filter_map(|b| b.ray_span(at, Vec3::NEG_Y).map(|(enter, ..)| at.y - enter))
+            .min_by(f32::total_cmp)
+    });
+    base.map_or(0.0, |b| (top - b).max(0.0) as f64)
+}
+
 /// Put a layer on a code-built level: the collision of its blockout pieces, player clips, props and foliage volumes,
 /// and its spawn markers (team `A`, `B`, or none for free-for-all) where a player fits. Every item counts in every
 /// mode (the level is built before the mode is known).
@@ -257,7 +282,9 @@ pub fn apply_to_level(
         let env = doc.env.clone().unwrap_or_default();
         let ground = |x: f64, y: f64| ground_z(&level.world, doc.origin, x, y, catalog.kit.ground_probe_m);
         // the rules expand on the ground as it is before this layer, like the pieces
-        let (placed, problems, rules) = crate::kit::expand::placed(doc, &catalog, &tools, &ground);
+        let built = |x: f64, y: f64| built_height(&level.world, doc.origin, x, y, catalog.kit.ground_probe_m);
+        let site = crate::kit::expand::Site { ground: &ground, built: &built };
+        let (placed, problems, rules) = crate::kit::expand::placed_on(doc, &catalog, &tools, site);
         applied.rules = rules;
         for p in &placed {
             for s in crate::kit::piece::export(p, &catalog, &env, &doc.map_id, doc.origin)? {

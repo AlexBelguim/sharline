@@ -31,13 +31,30 @@ pub fn rule_of(piece_id: &str) -> Option<&str> {
     piece_id.split_once('#').map(|(rule, _)| rule)
 }
 
-/// Expand `doc`'s rules. `ground(x, y)`: the height of the ground there (design z), `None` off the map.
+/// The level a document's rules expand on.
+#[derive(Clone, Copy)]
+pub struct Site<'a> {
+    /// The height of the top surface at design `(x, y)` (design z): what a piece is dropped onto. `None` off the
+    /// map.
+    pub ground: &'a dyn Fn(f64, f64) -> Option<f64>,
+    /// How high what is built there stands over the ground itself (a roof over the terrain under the building);
+    /// 0 on bare ground ([`crate::build_mode::layer::built_height`]).
+    pub built: &'a dyn Fn(f64, f64) -> f64,
+}
+
+/// Expand `doc`'s rules on bare ground. `ground(x, y)`: its height there (design z), `None` off the map.
 pub fn expand(
     doc: &Placements,
     catalog: &Catalog,
     tools: &Tools,
     ground: &dyn Fn(f64, f64) -> Option<f64>,
 ) -> Expansion {
+    expand_on(doc, catalog, tools, Site { ground, built: &|_, _| 0.0 })
+}
+
+/// Expand `doc`'s rules on a level with things built on it.
+pub fn expand_on(doc: &Placements, catalog: &Catalog, tools: &Tools, site: Site) -> Expansion {
+    let ground = site.ground;
     let mut ex = Expansion { pieces: doc.pieces.clone(), ..Default::default() };
     if doc.rules.is_empty() {
         return ex;
@@ -104,7 +121,7 @@ pub fn expand(
         }
         let mut out = Out::default();
         {
-            let cx = Ctx::new(doc, catalog, tools, tool, rule, ground, &scene);
+            let cx = Ctx::new(doc, catalog, tools, tool, rule, ground, site.built, &scene);
             match tool.id.as_str() {
                 "scatter" => rules::scatter::expand(&cx, &mut report, &mut out),
                 "along_path" => rules::along_path::expand(&cx, &mut report, &mut out),
@@ -181,8 +198,18 @@ pub fn placed(
     tools: &Tools,
     ground: &dyn Fn(f64, f64) -> Option<f64>,
 ) -> (Vec<PlacedPiece>, Vec<PlaceProblem>, Vec<RuleReport>) {
-    let ex = expand(doc, catalog, tools, ground);
-    let (placed, problems) = super::piece::place(&ex.pieces, doc.seed, catalog, ground);
+    placed_on(doc, catalog, tools, Site { ground, built: &|_, _| 0.0 })
+}
+
+/// [`placed`] on a level with things built on it.
+pub fn placed_on(
+    doc: &Placements,
+    catalog: &Catalog,
+    tools: &Tools,
+    site: Site,
+) -> (Vec<PlacedPiece>, Vec<PlaceProblem>, Vec<RuleReport>) {
+    let ex = expand_on(doc, catalog, tools, site);
+    let (placed, problems) = super::piece::place(&ex.pieces, doc.seed, catalog, site.ground);
     let mut all = ex.problems;
     all.extend(collapse(problems));
     (placed, all, ex.rules)

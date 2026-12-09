@@ -100,7 +100,9 @@ fn write_plan(assets: &std::path::Path, map: &str, to: &std::path::Path, px: u32
     let doc = layer::load_base(assets, map).map_err(|e| e.to_string())?;
     let (placed, rules) = doc.as_ref().map_or_else(Default::default, |d| {
         let ground = |x: f64, y: f64| layer::ground_z(&level.world, d.origin, x, y, catalog.kit.ground_probe_m);
-        let (placed, _, rules) = expand::placed(d, &catalog, &tools, &ground);
+        let built = |x: f64, y: f64| layer::built_height(&level.world, d.origin, x, y, catalog.kit.ground_probe_m);
+        let (placed, _, rules) =
+            expand::placed_on(d, &catalog, &tools, expand::Site { ground: &ground, built: &built });
         (placed, rules)
     });
     let img = plan::plan_with_rules(&level, &placed, &rules, doc.map_or([0.0; 3], |d| d.origin), px);
@@ -125,7 +127,11 @@ fn write_expanded(assets: &std::path::Path, map: &str) -> Result<Option<PathBuf>
         Some(l) => layer::ground_z(&l.world, doc.origin, x, y, catalog.kit.ground_probe_m),
         None => Some(0.0),
     };
-    let pieces = expand::expand(&doc, &catalog, &tools, &ground).pieces;
+    let built = |x: f64, y: f64| match &level {
+        Some(l) => layer::built_height(&l.world, doc.origin, x, y, catalog.kit.ground_probe_m),
+        None => 0.0,
+    };
+    let pieces = expand::expand_on(&doc, &catalog, &tools, expand::Site { ground: &ground, built: &built }).pieces;
     doc.pieces = pieces;
     doc.rules.clear();
     let text = doc.to_ron().map_err(|e| e.to_string())?;

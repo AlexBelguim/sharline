@@ -853,6 +853,57 @@ capture.
   per tool; stability (shrinking an area moves no surviving piece); `avoid` distances hold for 200 seeds; explicit
   beats expanded; `except`; `cover_within_m` reaches its target or reports `rule_starved`.
 
+**As built (2026-12-09).** The code is `vetf_sim::kit::{rules, expand, rng, path_solids}`, the numbers are
+`data/kit/tools.ron`, the tests are `kit/rules/tests.rs`. What differs from the plan above:
+
+- **Five tools, not four.** `patch` is new: one Area piece over a named area (gravel, blue ice, a pavement).
+- **A scatter is for natural detail only** (DIRECTION_LOG 66). A piece is natural by its group (`kit.ron`
+  `natural_groups: ["nature"]`) or its own `natural: true/false` (the hedge is `false`). A scatter of anything else
+  places nothing and the check reports `scatter_man_made`.
+- **`spacing_m` is the least distance between two pieces**, so the scatter's grid cell is `spacing_m / (1 - jitter)`:
+  a spacing gives fewer pieces than one a square of that side. Ids are the cell (`<rule>#<cx>_<cy>`), which is why
+  changing the area, `fill` or `avoid` moves no piece that stays. `pattern: Rows(...)` plants rows (KR-011).
+- **A cluster is a place with a story.** It has a `centre` on its anchor, `parts` the author puts (metres from the
+  anchor, turned with the cluster) and a rolled `ring`. It must give a `purpose`, or the check reports
+  `cluster_no_purpose` (its pieces still show, so pictures still come).
+- **`along_path`** places one Path piece per run (`span`: its points are its posts, a post every `span_m` and on
+  every corner, `gaps` for gates), a piece every `every_m` (`piece`, with `sides`, `stagger`, `each` for one
+  item's own settings) and a Path piece between each pair (`link`, hung at its `lift_m`).
+- **`avoid`** takes `Routes`, `Spawns`, `Extracts`, `Loot`, `Pieces`, `Kits`, `Tags`, `Paths`, `Areas`. No `Water`.
+  A rule sees the document's own pieces and the pieces of the rules before it in the file.
+- **Built things.** A scatter places nothing on, in or within `clear_m` (default 0.5 m) of what is built on the
+  level: the drop has to meet the ground itself over the whole footprint (probed every `tools.ron`
+  `built.probe_m`; refused spots count as `built` in `--expand`). Built is a surface more than `built.step_m` over
+  the terrain, or on a map without terrain over the lowest surface under the spot. The other tools do the same
+  only when a rule gives `clear_m` (a camp may stand on a pad or in a hall). `on_built: true` lets a rule's pieces
+  stand on built things after all. Kit pieces of the same document are not "built": use `avoid: [Pieces(m)]`.
+- **Path and Area pieces.** With `on_ground` every point drops onto the ground under it. A Path piece collides as
+  a box per span (or a trunk per point), an Area piece as its outline (cut into triangles when it is not convex).
+  A fence across a route with no gap is `route_blocked`.
+- **Pins and exceptions.** A piece in `pieces` with an expanded id replaces the rule's piece; `except` drops one;
+  an `except` that names nothing is the warning `except_unused`.
+- **The check.** `rule_invalid`, `unknown_tool`, `rule_no_target`, `rule_too_many` are errors; `rule_empty`,
+  `rule_starved` and `except_unused` are warnings. `kit_check <map> --expand` prints what every rule did and writes
+  `maps/<map>/.expanded.ron` (git ignores it); `--plan` draws the rules' outlines in teal.
+- **`cover_within_m`** counts the document's cover pieces and standing buildings (anything built at least
+  `cover.min_height_m` high, looked for every `built.cover_probe_m`).
+- **The builder** draws each rule's outline on the ground and a tick over every expanded piece, read-only
+  (`val_etf/src/build_rules.rs`).
+- **Not done here:** RIMEWELL's open snow as rules (it waits for the story layout). `kit.ron` `rules_version`
+  stays 1: no map used rules before. A snapshot test pins it with a hash per tool.
+
+Still missing:
+
+- The kit has no Path or Area pieces yet, so `span`, `link` and `patch` have nothing of their own to draw.
+- An Area piece is on the ground only along its outline, not draped inside it.
+- On a map without terrain a floor that lies on another floor counts as built (the ground is the lowest surface).
+- A problem of the pieces' own check (`draft_piece`, `fake_cover`) is told once per expanded piece, not once per
+  rule.
+- `link` pieces hang at a fixed `lift_m`: the pieces' real anchor points are on the art side.
+- `Avoid::Water`; `facade_street` (phase 5); editing a rule in the builder (phase 6).
+- `tree_young` (a tree in a grate) is still natural by its group; the man-made pieces asked for in the `nature`
+  group need `natural: false` when they are built.
+
 ### Phase 5: buildings and the other four maps (36-56 h)
 
 **Smallest first step:** SKYFOOT's hostel as one `building_shell` whose collision equals its 60 wall pieces.

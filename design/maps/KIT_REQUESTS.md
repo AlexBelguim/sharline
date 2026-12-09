@@ -213,7 +213,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** yes, HULLFALL (without it the planted blocks cannot be built).
 - **Fallback:** `grid` over the block's bounding box with an `avoid`.
 - **Merged from:** `pattern: Rows` (HUL) and the ROW tool (LAN).
-- **Status:** awaiting picture
+- **Status:** built (tool)
 
 ### KR-012: `truck` damage states (stranded, bonnet up, wheel off, doors open, buried)
 - **Kind:** new setting on an existing piece

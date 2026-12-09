@@ -12,6 +12,11 @@
 // Centre | Out)), `slope_deg: (low, high)`, `align: Upright | Slope(max_deg: ..)`, `on_ground` (default true),
 // `avoid: [Routes(m), Spawns(m), Extracts(m), Loot(m), Pieces(m), Kits(["id"], m), Tags(["tag"], m),
 // Paths(["id"], m), Areas(["id"], m)]` and `except`.
+//
+// Built things: a rule that is `on_ground` may also give `clear_m`, and then none of its pieces stands on, in or
+// within that far of what is built on the level (a building, a wall, a deck, a kit piece of a layer under this
+// one): the drop has to meet the ground itself over the whole footprint. A scatter does so by itself (its
+// `clear_m` below); `on_built: true` lets a rule's pieces stand on built things after all (rubble on a roof).
 (
     // the most pieces one rule may place; the rest are left out and the check says so (`rule_too_many`)
     max_pieces: 6000,
@@ -24,8 +29,12 @@
     // `cover_within_m`: a colliding box piece this high and this long or wide counts as cover; open spots are looked
     // for on a grid of this share of `cover_within_m`
     cover: (min_height_m: 1.0, min_width_m: 1.0, sample_share: 0.5),
+    // what is built on a level and what is its ground: a surface more than `step_m` over the ground (the terrain;
+    // on a map without terrain the lowest surface under the spot) is built. A footprint is probed every `probe_m`;
+    // `cover_within_m` looks for standing buildings every `cover_probe_m`
+    built: (step_m: 0.3, probe_m: 1.0, cover_probe_m: 3.0),
     // the fields every tool reads besides those above
-    shared: ["yaw_jitter_deg"],
+    shared: ["yaw_jitter_deg", "clear_m", "on_built"],
     tools: [
         (
             id: "scatter",
@@ -44,6 +53,8 @@
                  about: "how much of its cell a candidate may wander over (0: a ruled grid)"),
                 (key: "cover_within_m", kind: Num(default: 22.0, min: 2.0, max: 200.0, step: 1.0),
                  about: "after the scatter, fill spare candidates until every open spot has cover this near"),
+                (key: "clear_m", kind: Num(default: 0.5, min: 0.0, max: 50.0, step: 0.1),
+                 about: "no piece on, in or this near a building or anything else built on the level"),
             ],
         ),
         (

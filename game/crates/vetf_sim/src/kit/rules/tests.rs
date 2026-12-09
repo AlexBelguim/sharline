@@ -964,3 +964,142 @@ fn rules_merge_across_dressing_files_and_reach_the_level() {
     assert!(unknown[0].message.contains("more pieces of this rule"), "{}", unknown[0].message);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A level for the built-thing tests: sloping terrain (or a brush floor), a building 20 x 12 m and 5 m high at
+/// design (20..40, 14..26), and a low kerb.
+fn built_level(terrain: bool) -> crate::level::Level {
+    use crate::movement::collision::{Brush, BrushKind, Heightfield, TerrainRef};
+    let mut level = crate::level::Level::default();
+    if terrain {
+        // design (x, y) from (-10, -10), 1 m cells, rising 5 cm a metre to the east
+        let (nx, ny) = (81, 61);
+        let heights: Vec<f32> = (0..nx * ny).map(|k| (k % nx) as f32 * 0.05).collect();
+        let hf = Heightfield::new([-10.0, -10.0], 1.0, nx, ny, heights, |_| false).unwrap();
+        level.world.terrain = Some(TerrainRef(std::sync::Arc::new(hf)));
+    } else {
+        level.world.push(Brush::cuboid(
+            glam::Vec3::new(-10.0, -1.0, -50.0),
+            glam::Vec3::new(70.0, 0.0, 10.0),
+            BrushKind::Solid,
+        ));
+    }
+    // Bevy (x, y up, -design y)
+    level.world.push(Brush::cuboid(
+        glam::Vec3::new(20.0, -1.0, -26.0),
+        glam::Vec3::new(40.0, 6.0, -14.0),
+        BrushKind::Solid,
+    ));
+    level.world.push(Brush::cuboid(
+        glam::Vec3::new(5.0, -1.0, -30.0),
+        glam::Vec3::new(6.0, 0.25, -5.0),
+        BrushKind::Solid,
+    ));
+    level
+}
+
+#[test]
+fn a_scatter_keeps_off_and_clear_of_what_is_built_on_the_level() {
+    let c = catalog();
+    let tools = Tools::embedded();
+    let probe = c.kit.ground_probe_m;
+    let building = [[20.0, 14.0], [40.0, 14.0], [40.0, 26.0], [20.0, 26.0]];
+    for terrain in [true, false] {
+        let level = built_level(terrain);
+        let ground = |x: f64, y: f64| layer::ground_z(&level.world, [0.0; 3], x, y, probe);
+        let built = |x: f64, y: f64| layer::built_height(&level.world, [0.0; 3], x, y, probe);
+        // the roof is built, the ground and the kerb are not, nor is the land off the map
+        assert!(built(30.0, 20.0) > 4.0, "{terrain}: {}", built(30.0, 20.0));
+        assert!(built(10.0, 20.0) < 0.01 && built(50.0, 5.0) < 0.01, "{terrain}");
+        assert!(built(5.5, 20.0) <= tools.built.step_m, "{terrain}: the kerb is {}", built(5.5, 20.0));
+        assert_eq!(built(500.0, 500.0), 0.0);
+        let site = crate::kit::expand::Site { ground: &ground, built: &built };
+        let d = |extra: &str| {
+            doc(&format!(
+                r#"areas: [(id: "yard", outline: [[0, 0], [60, 0], [60, 40], [0, 40]])],
+                   rules: [(id: "rocks", tool: "scatter", area: "yard", spacing_m: 2.5, fill: 1.0, jitter: 0.5,
+                            pieces: [(kit: "rock", size: ((1.0, 0.8, 0.5), (3.0, 2.4, 1.4))), (kit: "scrub")] {extra})],"#
+            ))
+        };
+        let ex = crate::kit::expand::expand_on(&d(""), &c, &tools, site);
+        let r = &ex.rules[0];
+        let refused = r.rejected.get("built").copied().unwrap_or(0);
+        assert!(r.placed > 60 && refused > 8, "{terrain}: {r:?}");
+        assert_eq!(r.placed + refused, r.wanted, "{terrain}: nothing else refuses here");
+        for p in &ex.pieces {
+            // the scatter's own clear_m: half a metre from the building's walls
+            let gap = Shape::Fill(building.to_vec()).clearance(&foot(&c, p));
+            assert!(gap >= 0.5 - 0.005, "{terrain}: {} is {gap} m from the building", p.id);
+        }
+        // placed in the level: every piece stands on the ground, none on the roof
+        let (placed_pieces, problems, _) = crate::kit::expand::placed_on(&d(""), &c, &tools, site);
+        assert!(problems.is_empty(), "{problems:?}");
+        for p in &placed_pieces {
+            let at = p.pivot();
+            assert!(
+                at[2] < 4.0 && (at[2] - ground(at[0], at[1]).unwrap()).abs() < 1e-6,
+                "{terrain}: {} at {at:?}",
+                p.id
+            );
+        }
+        // a wider clearance: fewer, and none nearer than it; pieces that stay are where they were
+        let wide = crate::kit::expand::expand_on(&d(", clear_m: 4.0"), &c, &tools, site);
+        assert!(wide.pieces.len() < ex.pieces.len() && !wide.pieces.is_empty());
+        for p in &wide.pieces {
+            assert!(Shape::Fill(building.to_vec()).clearance(&foot(&c, p)) >= 4.0 - 0.005, "{}", p.id);
+            assert!(ex.pieces.contains(p), "{} moved", p.id);
+        }
+        // said so, rubble may lie on the roof; and a rule that is not on the ground does not ask
+        let roof = crate::kit::expand::expand_on(&d(", on_built: true"), &c, &tools, site);
+        assert_eq!(roof.rules[0].placed, roof.rules[0].wanted);
+        let on_roof =
+            roof.pieces.iter().filter(|p| geom::in_polygon([p.position[0], p.position[1]], &building)).count();
+        assert!(on_roof > 4, "{on_roof}");
+        let off = crate::kit::expand::expand_on(&d(", on_ground: false"), &c, &tools, site);
+        assert_eq!(off.rules[0].placed, off.rules[0].wanted);
+        // the other tools keep clear only when asked: a row of crates through the building
+        let row = |extra: &str| {
+            doc(&format!(
+                r#"rules: [(id: "row", tool: "grid", origin: [10.0, 20.0], cols: 12, rows: 1, pitch_m: (4.0, 4.0),
+                            piece: (kit: "crate") {extra})],"#
+            ))
+        };
+        assert_eq!(crate::kit::expand::expand_on(&row(""), &c, &tools, site).rules[0].placed, 12);
+        let kept = crate::kit::expand::expand_on(&row(", clear_m: 0.5"), &c, &tools, site);
+        assert_eq!(kept.rules[0].rejected.get("built"), Some(&5), "{:?}", kept.rules[0]);
+        // on bare ground (the plain `expand`) nothing changes: the snapshots stand
+        assert_eq!(expand(&d(""), &c, &tools, &ground).rules[0].rejected.get("built"), None);
+    }
+    // a clearance out of range is refused by the document; another tool's rule may carry one
+    assert!(
+        Placements::from_ron(r#"(schema: 2, map_id: "m", rules: [(id: "a", tool: "grid", clear_m: -1.0)])"#).is_err()
+    );
+}
+
+#[test]
+fn a_standing_building_is_cover_for_cover_within_m() {
+    let c = catalog();
+    let tools = Tools::embedded();
+    let level = built_level(true);
+    let probe = c.kit.ground_probe_m;
+    let ground = |x: f64, y: f64| layer::ground_z(&level.world, [0.0; 3], x, y, probe);
+    let built = |x: f64, y: f64| layer::built_height(&level.world, [0.0; 3], x, y, probe);
+    let d = doc(r#"areas: [(id: "yard", outline: [[0, 0], [60, 0], [60, 40], [0, 40]])],
+        rules: [(id: "rocks", tool: "scatter", area: "yard", spacing_m: 4.0, fill: 0.0, pieces: [(kit: "rock")],
+                 cover_within_m: 12.0)],"#);
+    // on bare ground every open spot needs a rock; with the building standing, only those far from it
+    let bare = expand(&d, &c, &tools, &ground);
+    let with =
+        crate::kit::expand::expand_on(&d, &c, &tools, crate::kit::expand::Site { ground: &ground, built: &built });
+    assert!(bare.rules[0].cover_added > 3, "{:?}", bare.rules[0]);
+    assert!(
+        with.rules[0].cover_added > 0 && with.rules[0].cover_added < bare.rules[0].cover_added,
+        "{:?}",
+        with.rules[0]
+    );
+    assert_eq!(with.rules[0].cover_open, 0);
+    for p in with.pieces.iter() {
+        assert!(
+            Shape::Fill(vec![[20.0, 14.0], [40.0, 14.0], [40.0, 26.0], [20.0, 26.0]]).clearance(&foot(&c, p)) >= 0.495
+        );
+    }
+}

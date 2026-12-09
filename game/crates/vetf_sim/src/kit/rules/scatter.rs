@@ -175,6 +175,20 @@ pub fn expand(cx: &Ctx, report: &mut RuleReport, out: &mut Out) {
     for p in &area.outline {
         (x0, y0, x1, y1) = (x0.min(p[0]), y0.min(p[1]), x1.max(p[0]), y1.max(p[1]));
     }
+    // what is built on the level and tall enough is cover too: looked for on a grid over the area and `within`
+    // round it
+    let b = &cx.tools.built;
+    let high = cx.tools.cover.min_height_m.max(b.step_m);
+    let mut standing_built: Vec<P> = Vec::new();
+    let g = b.cover_probe_m;
+    for j in ((y0 - within) / g).floor() as i64..=((y1 + within) / g).ceil() as i64 {
+        for i in ((x0 - within) / g).floor() as i64..=((x1 + within) / g).ceil() as i64 {
+            let p = [i as f64 * g, j as f64 * g];
+            if (cx.built)(p[0], p[1]) >= high {
+                standing_built.push(p);
+            }
+        }
+    }
     let mut used = vec![false; spare.len()];
     for j in (y0 / step).ceil() as i64..=(y1 / step).floor() as i64 {
         for i in (x0 / step).ceil() as i64..=(x1 / step).floor() as i64 {
@@ -183,7 +197,8 @@ pub fn expand(cx: &Ctx, report: &mut RuleReport, out: &mut Out) {
                 continue;
             }
             let covered = covers.iter().any(|c| geom::dist(*c, spot) <= within)
-                || standing.iter().any(|(c, r)| geom::dist(*c, spot) - r <= within);
+                || standing.iter().any(|(c, r)| geom::dist(*c, spot) - r <= within)
+                || standing_built.iter().any(|c| geom::dist(*c, spot) <= within);
             if covered {
                 continue;
             }

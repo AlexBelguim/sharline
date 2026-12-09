@@ -306,7 +306,12 @@ pub fn check_map(assets_root: &Path, map: &str) -> Result<KitReport, BuildError>
             Some(l) => layer::ground_z(&l.world, doc.origin, x, y, catalog.kit.ground_probe_m),
             None => Some(0.0),
         };
-        let (placed, problems, rules) = super::expand::placed(doc, &catalog, &tools, &ground);
+        let built = |x: f64, y: f64| match &level {
+            Some(l) => layer::built_height(&l.world, doc.origin, x, y, catalog.kit.ground_probe_m),
+            None => 0.0,
+        };
+        let site = super::expand::Site { ground: &ground, built: &built };
+        let (placed, problems, rules) = super::expand::placed_on(doc, &catalog, &tools, site);
         for p in problems {
             report.push(Some(&catalog), p.code, Some(&p.item_id), p.message);
         }

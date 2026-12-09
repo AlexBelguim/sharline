@@ -386,6 +386,14 @@ pub struct Rule {
     pub align: Option<Align>,
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub on_ground: bool,
+    /// No piece on, in or this near what is built on the level (a building, a wall): the whole footprint, this much
+    /// wider, has to drop onto the ground itself. A scatter has a default (`tools.ron`); the other tools only when
+    /// it is given.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clear_m: Option<f64>,
+    /// The pieces may stand on built things after all (rubble on a roof).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub on_built: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub avoid: Vec<Avoid>,
     /// Expanded ids that are left out.
@@ -463,6 +471,8 @@ impl Rule {
         add("gap_m", self.gap_m.is_some());
         add("jitter_m", self.jitter_m.is_some());
         add("yaw_jitter_deg", self.yaw_jitter_deg.is_some());
+        add("clear_m", self.clear_m.is_some());
+        add("on_built", self.on_built);
         out
     }
 
@@ -486,6 +496,7 @@ impl Rule {
             "jitter_m" => self.jitter_m,
             "yaw_jitter_deg" => self.yaw_jitter_deg,
             "yaw_deg" => self.yaw_deg,
+            "clear_m" => self.clear_m,
             _ => None,
         }
     }
@@ -513,11 +524,15 @@ impl Rule {
             self.jitter_m,
             self.yaw_jitter_deg,
             self.yaw_deg,
+            self.clear_m,
         ];
         let pairs = [self.at, self.origin, self.pitch_m.map(|p| [p.0, p.1]), self.slope_deg.map(|p| [p.0, p.1])];
         if numbers.iter().flatten().any(|v| !v.is_finite()) || pairs.iter().flatten().flatten().any(|v| !v.is_finite())
         {
             return bad("a number is not finite".into());
+        }
+        if self.clear_m.is_some_and(|c| !(0.0..=50.0).contains(&c)) {
+            return bad("clear_m is 0 to 50 m".into());
         }
         if self.slope_deg.is_some_and(|(a, b)| a > b || a < 0.0 || b > 90.0) {
             return bad("slope_deg is (low, high) inside 0..90".into());
@@ -642,6 +657,18 @@ pub struct CoverRules {
     pub sample_share: f64,
 }
 
+/// What is built on a level and what is its ground (`tools.ron` `built`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BuiltRules {
+    /// A surface more than this over the ground is built (a kerb or a slab lower than this is ground).
+    pub step_m: f64,
+    /// A footprint is probed for built things on a grid of this pitch.
+    pub probe_m: f64,
+    /// `cover_within_m` looks for standing buildings on a grid of this pitch.
+    pub cover_probe_m: f64,
+}
+
 /// `assets/data/kit/tools.ron`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -655,6 +682,7 @@ pub struct Tools {
     /// How often a cluster tries another spot for a ring piece that does not fit.
     pub cluster_tries: u32,
     pub cover: CoverRules,
+    pub built: BuiltRules,
     /// The rule fields every tool reads.
     pub shared: Vec<String>,
     pub tools: Vec<ToolSchema>,
@@ -706,6 +734,7 @@ impl Tools {
             || !(self.slope_probe_m > 0.0)
             || self.cluster_tries == 0
             || !(c.min_height_m > 0.0 && c.min_width_m > 0.0 && c.sample_share > 0.0 && c.sample_share <= 1.0)
+            || !(self.built.step_m >= 0.0 && self.built.probe_m >= 0.1 && self.built.cover_probe_m >= 0.5)
         {
             return Err("tools.ron: numbers out of range".into());
         }
@@ -800,6 +829,8 @@ pub enum Refuse {
     NoGround,
     Slope,
     Avoid,
+    /// On, in or too near something built on the level.
+    Built,
 }
 
 impl Refuse {
@@ -808,6 +839,7 @@ impl Refuse {
             Refuse::NoGround => "no_ground",
             Refuse::Slope => "slope",
             Refuse::Avoid => "avoid",
+            Refuse::Built => "built",
         }
     }
 }
@@ -883,6 +915,8 @@ pub struct Ctx<'a> {
     pub tool: &'a ToolSchema,
     pub rule: &'a Rule,
     pub ground: &'a dyn Fn(f64, f64) -> Option<f64>,
+    /// How high what is built at a spot stands over the ground there (0: bare ground, or none).
+    pub built: &'a dyn Fn(f64, f64) -> f64,
     pub env: Env,
     pub rng: Stream,
     /// The cover standing before this rule (middles and radii), for `cover_within_m`.
@@ -913,6 +947,7 @@ impl<'a> Ctx<'a> {
         tool: &'a ToolSchema,
         rule: &'a Rule,
         ground: &'a dyn Fn(f64, f64) -> Option<f64>,
+        built: &'a dyn Fn(f64, f64) -> f64,
         scene: &Scene,
     ) -> Self {
         let line = |pts: &[[f64; 3]]| pts.iter().map(|p| [p[0], p[1]]).collect::<Vec<P>>();
@@ -982,6 +1017,7 @@ impl<'a> Ctx<'a> {
             tool,
             rule,
             ground,
+            built,
             env: doc.env.clone().unwrap_or_default(),
             rng: Stream::new(doc.seed, &rule.id, rule.seed),
             standing_cover: scene.pieces.iter().filter(|o| o.cover).map(|o| (o.centre, o.radius)).collect(),
@@ -992,6 +1028,36 @@ impl<'a> Ctx<'a> {
     /// A number of the rule, or the tool's default for it.
     pub fn num(&self, key: &str) -> f64 {
         self.rule.number(key).unwrap_or_else(|| self.tool.default(key))
+    }
+
+    /// How far the rule's pieces keep from built things (`None`: they need not): its `clear_m`, or its tool's.
+    pub fn built_clear(&self) -> Option<f64> {
+        if !self.rule.on_ground || self.rule.on_built {
+            return None;
+        }
+        self.rule
+            .clear_m
+            .or_else(|| self.tool.numbers.iter().any(|n| n.key == "clear_m").then(|| self.tool.default("clear_m")))
+    }
+
+    /// Whether anything built stands under the footprint of `size` at `pos`, made `clear` wider all round: probed
+    /// on a grid of `tools.ron` `built.probe_m`, its edges and corners always.
+    pub fn on_built(&self, pos: P, size: [f64; 3], yaw_deg: f64, clear: f64) -> bool {
+        let b = &self.tools.built;
+        let half = [size[0] / 2.0 + clear, size[1] / 2.0 + clear];
+        let n = |h: f64| ((2.0 * h / b.probe_m).ceil() as i64).max(1);
+        let (nx, ny) = (n(half[0]), n(half[1]));
+        for i in 0..=nx {
+            for j in 0..=ny {
+                let local =
+                    [-half[0] + 2.0 * half[0] * i as f64 / nx as f64, -half[1] + 2.0 * half[1] * j as f64 / ny as f64];
+                let p = geom::add(pos, geom::turn(local, yaw_deg));
+                if (self.built)(p[0], p[1]) > b.step_m {
+                    return true;
+                }
+            }
+        }
+        false
     }
 
     /// Whether the footprint keeps every `avoid` distance.
@@ -1050,7 +1116,7 @@ impl<'a> Ctx<'a> {
     }
 
     /// Whether a piece may stand at `pos` (its footprint `size`, turned `yaw_deg`): ground under it, the slope
-    /// inside `slope_deg`, every `avoid` distance kept. Gives the tilt that lays it on gentle ground (`align`).
+    /// inside `slope_deg`, every `avoid` distance kept, nothing built under it ([`Ctx::built_clear`]). Gives the tilt that lays it on gentle ground (`align`).
     pub fn admit(&self, pos: P, size: [f64; 3], yaw_deg: f64, avoid: bool) -> Result<Option<[f64; 2]>, Refuse> {
         let rule = self.rule;
         let mut tilt = None;
@@ -1094,6 +1160,12 @@ impl<'a> Ctx<'a> {
             if !self.clear(&foot) {
                 return Err(Refuse::Avoid);
             }
+        }
+        if avoid
+            && let Some(clear) = self.built_clear()
+            && self.on_built(pos, size, yaw_deg, clear)
+        {
+            return Err(Refuse::Built);
         }
         Ok(tilt)
     }
