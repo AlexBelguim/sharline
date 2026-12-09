@@ -192,8 +192,10 @@ impl PlacedPiece {
     }
 
     /// What the piece's local mesh depends on (kit id, size, settings, seed): equal keys share one built mesh.
-    pub fn mesh_key(&self) -> u64 {
-        let text = serde_json::to_vec(&(&self.drawn, self.size, &self.settings, self.seed, &self.path))
+    /// `seeded`: whether the piece's build reads its seed (a prop does not, so a hundred barriers are one mesh).
+    pub fn mesh_key(&self, seeded: bool) -> u64 {
+        let seed = if seeded { self.seed } else { 0 };
+        let text = serde_json::to_vec(&(&self.drawn, self.size, &self.settings, seed, &self.path))
             .expect("a placed piece serializes");
         fnv(&text, 1)
     }

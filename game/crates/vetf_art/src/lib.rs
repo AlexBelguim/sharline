@@ -11,6 +11,7 @@
 
 pub mod config;
 pub mod harbour;
+pub mod kit;
 pub mod lighting;
 pub mod render;
 
