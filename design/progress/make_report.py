@@ -10,6 +10,11 @@ HERE = Path(__file__).resolve().parent
 
 # (title, kind, files that mean "done", folders whose pictures belong to it)
 STREAMS = [
+    ("Map kit: pieces as data, placement rules, comment pins", "code", ["design/systems/MAP_KIT.md"], ["art/mocks/kit"]),
+    ("Kit requests: pieces the user approves from pictures", "design", ["design/maps/KIT_REQUESTS.md"], ['art/mocks/kit/requests/batch_1', 'art/mocks/kit/requests/batch_2', 'art/mocks/kit/requests/batch_3']),
+    ("Story layouts for every map", "design", ['design/maps/ice_station/STORY_LAYOUT.md', 'design/maps/harbour_front/STORY_LAYOUT.md', 'design/maps/canyon_reactor/STORY_LAYOUT.md', 'design/maps/colony_wreck/STORY_LAYOUT.md', 'design/maps/tether_base/STORY_LAYOUT.md', 'design/maps/deep_city/STORY_LAYOUT.md', 'design/maps/cruise_liner/STORY_LAYOUT.md'], ['design/maps/ice_station', 'design/maps/harbour_front', 'design/maps/canyon_reactor', 'design/maps/colony_wreck', 'design/maps/tether_base', 'design/maps/deep_city', 'design/maps/cruise_liner']),
+    ("Breakable glass and bullet holes", "code", ["game/DESIGN_DELTAS.md"], ["art/mocks/impacts"]),
+    ("RIMEWELL story rebuild", "code", [], ["art/mocks/capture/rimewell"]),
     ("Build: HOLLOW SUN", "code", ["design/maps/canyon_reactor/BUILD_NOTES.md"], ["art/mocks/maps/hollow_sun"]),
     ("Build: PLUMB LINE", "code", ["design/maps/tether_base/BUILD_NOTES.md"], ["art/mocks/maps/plumb_line"]),
     ("Build: HULLFALL", "code", ["design/maps/colony_wreck/BUILD_NOTES.md"], ["art/mocks/maps/hullfall"]),

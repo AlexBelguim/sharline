@@ -87,6 +87,30 @@
   {
    "when": "08 Dec",
    "text": "After this batch: the faster linker and dynamic linking, and splitting the maps out of the big crate."
+  },
+  {
+   "when": "09 Dec",
+   "text": "Map kit answers (DIRECTION_LOG 64): agents build maps in full detail; you comment with pins; you approve all kit requests; a workshop for custom maps comes later."
+  },
+  {
+   "when": "09 Dec",
+   "text": "Glass breaks at one hit; tough glass exists; each part of a piece has its own material (DIRECTION_LOG 65)."
+  },
+  {
+   "when": "09 Dec",
+   "text": "Maps need a story, designed sightlines and weather, and must feel like a real place, not a game map (DIRECTION_LOG 66-68)."
+  },
+  {
+   "when": "09 Dec",
+   "text": "A story pass for every map; all seven story layouts approved: RIMEWELL with big lifts and a road cut; OPALINE's upgrade extract is a jammed lifeboat freed with PRY JAW (DIRECTION_LOG 69-72)."
+  },
+  {
+   "when": "09 Dec",
+   "text": "Kit batches 1-3 approved: watchtower, fuel bladder, windsock, survey tripod, frame and machine wrecks, snow pit, brine hummock, drift-board fence, tank, pipe run, fallen tree, thicket (hides but stops no bullets), see-through chain-link fence, bigger flag lines, lift platform, incline and hoist mast, pole line, container. The road strip is approved with changes."
+  },
+  {
+   "when": "09 Dec",
+   "text": "Range glass walls split into ~2 m panes; one shot breaks one pane."
   }
  ],
  "open": [
@@ -95,7 +119,10 @@
   "The economy design's questions (money or barter only, how many traders, how exact the markers are, contract items on death): in design/systems/ECONOMY.md when it lands.",
   "Commit and push? Nothing from this batch is in git; val etf also has 734 unpushed commits on main (backup risk).",
   "Disk leftovers: ml-scanner (98 GB), acm-gpu localscene (19 GB), ACM vision-llm-funscript/video, scenetest recordings (38.7 GB), StabilityMatrix Images (34 GB), D:/F: h3-models, the hyperflow and lms LoRAs: keep or delete?",
-  "Campaign: the story spine, fixed ending or a choice, gear risk, and the first slice."
+  "Campaign: the story spine, fixed ending or a choice, gear risk, and the first slice.",
+  "The RIMEWELL rebuild is in progress.",
+  "Kit batch 4 (luggage pile, truck kinds, tarp lean-to) is next.",
+  "The other maps' rebuilds wait on the kit."
  ],
  "sessions": [
   {
