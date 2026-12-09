@@ -128,6 +128,22 @@ impl KitDraw {
         diff
     }
 
+    /// One piece's mesh in the world and its pivot there (Bevy's frame): a moving part (a piece with a `mover` id)
+    /// is drawn on its own, not in a chunk, so the game can move it.
+    pub fn piece_alone(
+        &mut self,
+        piece: &PlacedPiece,
+        kit: &[KitArt],
+        catalog: &Catalog,
+        env: &Env,
+    ) -> (ArtMesh, bevy::math::Vec3) {
+        let local = self.cache.get(piece, kit, catalog, env);
+        let mut mesh = ArtMesh::default();
+        bake(&local.mesh, matrix(piece), &mut mesh);
+        let [x, y, z] = piece.pivot().map(|v| v as f32);
+        (mesh, crate::harbour::mesh::to_bevy(bevy::math::Vec3::new(x, y, z)))
+    }
+
     pub fn triangles(&self) -> usize {
         self.chunks.values().map(|c| c.mesh.triangles()).sum()
     }

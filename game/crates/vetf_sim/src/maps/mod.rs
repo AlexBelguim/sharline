@@ -37,6 +37,11 @@ pub fn by_name(name: &str) -> Option<Level> {
     }
 }
 
+/// Where a map's kit piece with the mover id `mover` is at `raid`, from where it was placed (`None`: there).
+pub fn kit_mover_pose(name: &str, mover: &str, raid: &crate::raid_clock::RaidTime) -> Option<registry::KitMoverPose> {
+    registry::get(name).and_then(|m| (m.kit_mover_pose)(mover, raid))
+}
+
 /// A map's scripted movers at `raid` (the raid-relative tick, its rate and seed: [`crate::raid_clock`]), if it has any
 /// (Harbour Yard's crane, a registered map's), with how far each moved since the tick before.
 pub fn scripted_at(

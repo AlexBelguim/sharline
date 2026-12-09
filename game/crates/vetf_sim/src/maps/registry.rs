@@ -17,6 +17,26 @@ use crate::raid_clock::RaidTime;
 use glam::Vec3;
 use std::sync::RwLock;
 
+/// How a kit piece with a `mover` id stands at a raid moment, from where it was placed: turned by `turn` about its
+/// pivot, then moved by `offset` (the level's frame: metres, y up).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct KitMoverPose {
+    pub offset: Vec3,
+    pub turn: glam::Quat,
+}
+
+impl KitMoverPose {
+    /// Moved by `offset`, not turned.
+    pub fn moved(offset: Vec3) -> Self {
+        Self { offset, turn: glam::Quat::IDENTITY }
+    }
+
+    /// Where a point of the piece is, the piece's pivot being at `pivot` as placed.
+    pub fn apply(&self, pivot: Vec3, point: Vec3) -> Vec3 {
+        pivot + self.turn * (point - pivot) + self.offset
+    }
+}
+
 /// What a map crate tells the simulation. Start from [`MapDef::NONE`] and fill in what the map has:
 ///
 /// ```ignore
@@ -38,6 +58,13 @@ pub struct MapDef {
     pub mover_of: fn(&str) -> Option<Mover>,
     /// Spots its movers carry that its loot.ron does not list.
     pub extra_spots: fn() -> Vec<LootSpot>,
+    /// Where a kit piece with this `mover` id is at a raid moment (`None`: where it was placed). The same motion
+    /// as the mover's brushes in `scripted_at`: the game draws the piece by it.
+    pub kit_mover_pose: fn(&str, &RaidTime) -> Option<KitMoverPose>,
+}
+
+fn no_kit_mover(_: &str, _: &RaidTime) -> Option<KitMoverPose> {
+    None
 }
 
 fn no_level() -> Option<Level> {
@@ -62,6 +89,7 @@ impl MapDef {
         raid_plan: None,
         mover_of: no_mover,
         extra_spots: Vec::new,
+        kit_mover_pose: no_kit_mover,
     };
 }
 

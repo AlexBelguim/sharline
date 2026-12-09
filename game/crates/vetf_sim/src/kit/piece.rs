@@ -190,6 +190,14 @@ impl PlacedPiece {
         [self.matrix[12], self.matrix[13], self.matrix[14]]
     }
 
+    /// The id the map's mover code drives this piece by (its `mover` setting), if it has one. Such a piece is a
+    /// moving part: a level gets no collision from it (the map's `scripted_at` gives it), and the game draws it
+    /// where the map's `kit_mover_pose` says it is.
+    pub fn mover(&self) -> Option<&str> {
+        let id = self.settings.text("mover");
+        (!id.is_empty()).then_some(id)
+    }
+
     pub fn ctx<'a>(&'a self, env: &'a Env, detail: Detail) -> KitCtx<'a> {
         KitCtx { size: self.size, settings: &self.settings, seed: self.seed, env, detail, path: &self.path }
     }

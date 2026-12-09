@@ -321,3 +321,58 @@ fn pole_line(ctx: &KitCtx) -> Vec<PartSolid> {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::build_mode::{BuilderData, Placements, layer};
+    use crate::maps::registry::{self, KitMoverPose, MapDef};
+    use crate::raid_clock::RaidTime;
+    use glam::Vec3;
+
+    #[test]
+    fn a_piece_with_a_mover_id_gives_a_level_no_solids() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+        let doc = |mover: &str| -> Placements {
+            ron::from_str(&format!(
+                r#"(schema: 2, map_id: "testmap", pieces: [
+                    (id: "car", kit: "lift_platform", position: [0, 0, 0], settings: {{ "mover": "{mover}" }}),
+                    (id: "mast", kit: "hoist_mast", position: [20, 0, 0]),
+                ])"#
+            ))
+            .unwrap()
+        };
+        let solids = |mover: &str| {
+            let mut level = crate::level::Level::default();
+            let applied = layer::apply_to_level(&mut level, &doc(mover), &BuilderData::embedded(), &root).unwrap();
+            assert_eq!(applied.kit.len(), 2, "both pieces are placed and drawn");
+            assert_eq!(applied.kit[0].mover(), (!mover.is_empty()).then_some(mover));
+            (applied.kit_solids.iter().filter(|s| s.piece == "car").count(), applied.kit_solids.len())
+        };
+        let (car, all) = solids("");
+        assert!(car > 0 && all > car, "with no mover id the car collides where it stands");
+        let (moving, rest) = solids("pier_lift");
+        assert_eq!(moving, 0, "a moving part: the map's scripted movers are its collision");
+        assert_eq!(rest, all - car, "the other pieces collide as before");
+    }
+
+    fn pose(mover: &str, raid: &RaidTime) -> Option<KitMoverPose> {
+        (mover == "pier_lift").then(|| KitMoverPose::moved(Vec3::Y * raid.tick as f32 * 0.01))
+    }
+
+    static MOVING: MapDef = MapDef { id: "kit_mover_test_map", kit_mover_pose: pose, ..MapDef::NONE };
+
+    #[test]
+    fn a_map_gives_a_mover_pieces_pose_by_the_tick() {
+        registry::register(&MOVING);
+        let at = |mover: &str, tick: u32| {
+            crate::maps::kit_mover_pose("kit_mover_test_map", mover, &RaidTime::new(tick, 60.0))
+        };
+        assert_eq!(at("pier_lift", 300), Some(KitMoverPose::moved(Vec3::Y * 3.0)));
+        assert_eq!(at("other", 300), None, "an id the map does not drive stays where it was placed");
+        assert_eq!(crate::maps::kit_mover_pose("no_such_map", "pier_lift", &RaidTime::default()), None);
+        // a turn is about the piece's pivot
+        let turned = KitMoverPose { offset: Vec3::Y, turn: glam::Quat::from_rotation_y(std::f32::consts::FRAC_PI_2) };
+        let p = turned.apply(Vec3::new(10.0, 0.0, 5.0), Vec3::new(11.0, 0.0, 5.0));
+        assert!((p - Vec3::new(10.0, 1.0, 4.0)).length() < 1e-4, "{p}");
+    }
+}

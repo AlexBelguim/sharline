@@ -296,7 +296,7 @@ impl Plugin for BuildLayerPlugin {
             .add_systems(OnEnter(AppState::InGame), forget_kit_chunks)
             .add_systems(
                 Update,
-                (sync_view, render_blockouts, render_kit, render_ghosts, capture_panel)
+                (sync_view, render_blockouts, render_kit, pose_kit_movers, render_ghosts, capture_panel)
                     .chain()
                     .run_if(in_state(AppState::InGame)),
             );
@@ -446,6 +446,8 @@ pub struct KitView {
     level: String,
     entities: HashMap<(i32, i32), Vec<Entity>>,
     paints: HashMap<vetf_art::harbour::Paint, Handle<vetf_art::harbour::CelMaterial>>,
+    /// The moving parts' entities (pieces with a `mover` id): drawn one by one, not in a chunk.
+    movers: Vec<Entity>,
     /// How many chunks the last change rebuilt (a one-piece edit rebuilds one).
     pub last_rebuilt: usize,
 }
@@ -454,8 +456,45 @@ pub struct KitView {
 #[derive(Component)]
 pub struct KitChunk;
 
+/// A kit piece that moves (its `mover` setting names the map's mover that drives it): its mesh is built where it
+/// was placed, and [`pose_kit_movers`] moves the entity from there each frame.
+#[derive(Component)]
+pub struct KitMover {
+    /// The piece's `mover` id.
+    pub id: String,
+    /// The piece's pivot as placed, in the world.
+    pub pivot: Vec3,
+}
+
+/// The transform of a moving part's entity (its mesh is in the world, built where the piece was placed) at `pose`:
+/// turned about the piece's pivot, then moved. No pose: where it was placed.
+pub fn kit_mover_transform(pivot: Vec3, pose: Option<vetf_sim::maps::registry::KitMoverPose>) -> Transform {
+    let Some(pose) = pose else { return Transform::IDENTITY };
+    Transform { translation: pose.apply(pivot, Vec3::ZERO), rotation: pose.turn, scale: Vec3::ONE }
+}
+
+/// Where a map's moving part with the id `mover` is drawn at `raid`: the map's `kit_mover_pose` hook, or where it
+/// was placed when the map does not drive that id.
+pub fn kit_mover_at(map: &str, mover: &str, pivot: Vec3, raid: &vetf_sim::raid_clock::RaidTime) -> Transform {
+    kit_mover_transform(pivot, vetf_sim::maps::kit_mover_pose(map, mover, raid))
+}
+
+/// Each frame: the moving parts stand where the map's movers are at the level's raid moment (the one its collision
+/// was last posed at, so the picture and the collision agree).
+fn pose_kit_movers(level: Option<Res<CurrentLevel>>, mut movers: Query<(&KitMover, &mut Transform)>) {
+    let Some(level) = level else { return };
+    let raid = level.0.raid_time();
+    for (mover, mut transform) in &mut movers {
+        let at = kit_mover_at(&level.0.name, &mover.id, mover.pivot, &raid);
+        if *transform != at {
+            *transform = at;
+        }
+    }
+}
+
 /// A new match: the old level's chunk entities are gone with it.
 fn forget_kit_chunks(mut view: ResMut<KitView>) {
+    view.movers.clear();
     view.draw.chunks.clear();
     view.entities.clear();
     view.paints.clear();
@@ -479,7 +518,7 @@ fn render_kit(
     view.level = level.0.name.clone();
     let empty = Vec::new();
     let placed = if ours { &layer.kit } else { &empty };
-    if placed.is_empty() && view.draw.chunks.is_empty() {
+    if placed.is_empty() && view.draw.chunks.is_empty() && view.movers.is_empty() {
         return;
     }
     let Some(materials) = materials.as_mut() else { return };
@@ -487,6 +526,33 @@ fn render_kit(
     let catalog = vetf_sim::kit::Catalog::load(root);
     let kit = vetf_art::kit::shared();
     let view = &mut *view;
+    // the moving parts are drawn one by one; the rest by chunk
+    let (moving, still): (Vec<_>, Vec<_>) = placed.iter().cloned().partition(|p| p.mover().is_some());
+    let cel = vetf_art::harbour::HarbourArtData::load().cel.uniform();
+    for e in view.movers.drain(..) {
+        commands.entity(e).try_despawn();
+    }
+    for piece in &moving {
+        let (mesh, pivot) = view.draw.piece_alone(piece, &kit, &catalog, &layer.env);
+        let id = piece.mover().unwrap_or_default().to_string();
+        for (paint, mesh) in mesh.into_meshes() {
+            let material = view
+                .paints
+                .entry(paint)
+                .or_insert_with(|| materials.add(vetf_art::harbour::material(paint, cel)))
+                .clone();
+            let e = commands.spawn((
+                Name::new(format!("Kit mover {} {paint:?}", piece.id)),
+                KitMover { id: id.clone(), pivot },
+                Mesh3d(meshes.add(mesh)),
+                MeshMaterial3d(material),
+                Transform::default(),
+                DespawnOnExit(AppState::InGame),
+            ));
+            view.movers.push(e.id());
+        }
+    }
+    let placed = &still;
     let diff = view.draw.update(placed, &kit, &catalog, &layer.env);
     view.last_rebuilt = diff.rebuilt.len();
     for c in diff.removed.iter().chain(&diff.rebuilt) {
@@ -497,7 +563,6 @@ fn render_kit(
     if diff.is_empty() {
         return;
     }
-    let cel = vetf_art::harbour::HarbourArtData::load().cel.uniform();
     for c in &diff.rebuilt {
         let Some(chunk) = view.draw.chunks.get(c) else { continue };
         let mut spawned = Vec::new();
@@ -885,6 +950,30 @@ fn capture_panel(
 mod tests {
     use super::*;
     use vetf_sim::build_mode::BlockoutShape;
+
+    #[test]
+    fn a_moving_kit_piece_is_drawn_at_its_maps_pose() {
+        use vetf_sim::maps::registry::{self, KitMoverPose, MapDef};
+        use vetf_sim::raid_clock::RaidTime;
+        fn pose(mover: &str, raid: &RaidTime) -> Option<KitMoverPose> {
+            (mover == "lift").then(|| KitMoverPose {
+                offset: Vec3::Y * raid.tick as f32 * 0.01,
+                turn: Quat::from_rotation_y(std::f32::consts::FRAC_PI_2),
+            })
+        }
+        static MAP: MapDef = MapDef { id: "kit_mover_draw_test", kit_mover_pose: pose, ..MapDef::NONE };
+        registry::register(&MAP);
+        // the mesh is built in the world where the piece was placed: a vertex 1 m east of the pivot
+        let (pivot, vertex) = (Vec3::new(10.0, 2.0, 5.0), Vec3::new(11.0, 2.0, 5.0));
+        let at = kit_mover_at("kit_mover_draw_test", "lift", pivot, &RaidTime::new(300, 60.0));
+        let drawn = at.transform_point(vertex);
+        assert!((drawn - Vec3::new(10.0, 5.0, 4.0)).length() < 1e-4, "turned about its pivot, 3 m up: {drawn}");
+        assert!((at.transform_point(pivot) - Vec3::new(10.0, 5.0, 5.0)).length() < 1e-4);
+        // an id the map does not drive, or a map without the hook: where it was placed
+        let raid = RaidTime::new(300, 60.0);
+        assert_eq!(kit_mover_at("kit_mover_draw_test", "other", pivot, &raid), Transform::IDENTITY);
+        assert_eq!(kit_mover_at("no_such_map", "lift", pivot, &raid), Transform::IDENTITY);
+    }
 
     #[test]
     fn blockout_meshes_match_their_solids_and_turn_with_the_piece() {

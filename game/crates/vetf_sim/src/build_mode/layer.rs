@@ -287,6 +287,10 @@ pub fn apply_to_level(
         let (placed, problems, rules) = crate::kit::expand::placed_on(doc, &catalog, &tools, site);
         applied.rules = rules;
         for p in &placed {
+            // a moving part: its collision is the map's own, posed by the tick (`maps::scripted_at`)
+            if p.mover().is_some() {
+                continue;
+            }
             for s in crate::kit::piece::export(p, &catalog, &env, &doc.map_id, doc.origin)? {
                 applied.kit_solids.push(KitSolidRef {
                     id: s.id,
