@@ -53,10 +53,13 @@ impl MapState {
     }
 }
 
+/// As a [`MapStates::map`]: these states are every map's (the ground's and surfaces' look, `harbour::surface`).
+pub const EVERY_MAP: &str = "*";
+
 /// One map's states and how they are applied.
 #[derive(Debug, Clone, Copy)]
 pub struct MapStates {
-    /// The map id (`vetf_sim::maps::by_name`).
+    /// The map id (`vetf_sim::maps::by_name`), or [`EVERY_MAP`].
     pub map: &'static str,
     pub keys: &'static [StateKey],
     pub apply: fn(&mut World, &MapState),
@@ -73,7 +76,7 @@ impl CaptureStates {
 
     /// Everything registered for a map (a map may register from more than one module).
     pub fn for_map<'a>(&'a self, map: &'a str) -> impl Iterator<Item = &'a MapStates> + 'a {
-        self.0.iter().filter(move |s| s.map.eq_ignore_ascii_case(map))
+        self.0.iter().filter(move |s| s.map == EVERY_MAP || s.map.eq_ignore_ascii_case(map))
     }
 
     /// The keys a map knows.
