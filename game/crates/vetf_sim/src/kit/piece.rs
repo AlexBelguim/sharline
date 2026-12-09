@@ -198,15 +198,30 @@ impl PlacedPiece {
         (!id.is_empty()).then_some(id)
     }
 
+    /// Whether the piece turns a part of itself to the map's wind: its `wind` setting is `map` (KR-010).
+    pub fn follows_wind(&self) -> bool {
+        matches!(self.settings.0.get("wind"), Some(super::Value::Text(t)) if t == "map")
+    }
+
+    /// The piece's turn about z as it stands (degrees, counter-clockwise from east).
+    pub fn yaw_deg(&self) -> f64 {
+        self.matrix[1].atan2(self.matrix[0]).to_degrees()
+    }
+
     pub fn ctx<'a>(&'a self, env: &'a Env, detail: Detail) -> KitCtx<'a> {
-        KitCtx { size: self.size, settings: &self.settings, seed: self.seed, env, detail, path: &self.path }
+        // the way the wind blows is 270 - its bearing, counter-clockwise from east (as `rules::lee`)
+        let wind_deg =
+            if self.follows_wind() { (270.0 - env.wind_from_deg as f64 - self.yaw_deg()) as f32 } else { 0.0 };
+        KitCtx { size: self.size, settings: &self.settings, seed: self.seed, env, wind_deg, detail, path: &self.path }
     }
 
     /// What the piece's local mesh depends on (kit id, size, settings, seed): equal keys share one built mesh.
     /// `seeded`: whether the piece's build reads its seed (a prop does not, so a hundred barriers are one mesh).
     pub fn mesh_key(&self, seeded: bool) -> u64 {
         let seed = if seeded { self.seed } else { 0 };
-        let text = serde_json::to_vec(&(&self.drawn, self.size, &self.settings, seed, &self.path))
+        // a piece that follows the wind is drawn by how it is turned to it
+        let turn = if self.follows_wind() { (self.yaw_deg() * 10.0).round() as i64 } else { 0 };
+        let text = serde_json::to_vec(&(&self.drawn, self.size, &self.settings, seed, &self.path, turn))
             .expect("a placed piece serializes");
         fnv(&text, 1)
     }

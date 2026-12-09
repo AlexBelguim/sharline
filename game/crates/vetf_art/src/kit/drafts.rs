@@ -283,18 +283,20 @@ fn windsock(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     m.prism(GALV, l.p(cs, ct, 0.05), l.p(cs, ct, h), 0.05, 8);
     // the swivel arm and the hoop, then the sock in bands, drooping as it goes
     let z = h - 0.4;
-    l.bar(m, STEEL_DARK, (cs, ct, z), (cs + 0.3, ct, z), 0.04);
+    // along its own +s, or down the map's wind (KR-010 `wind: map`)
+    let (ws, wc) = ctx.wind_deg.to_radians().sin_cos();
+    l.bar(m, STEEL_DARK, (cs, ct, z), (cs + 0.3 * wc, ct + 0.3 * ws, z), 0.04);
     let limp = ctx.settings.num("limp");
     let bands = if ctx.settings.flag("torn") { 3 } else { 5 };
-    let (mut p, mut r) = (Vec3::new(cs + 0.28, ct, z), 0.24);
+    let (mut p, mut r) = (Vec3::new(cs + 0.28 * wc, ct + 0.28 * ws, z), 0.24);
     for i in 0..bands {
         let droop = (limp * 1.45 * (0.35 + 0.65 * (i as f32 + 1.0) / 5.0)).min(1.5);
-        let d = Vec3::new(droop.cos(), 0.0, -droop.sin());
+        let d = Vec3::new(droop.cos() * wc, droop.cos() * ws, -droop.sin());
         let q = p + d * 0.42;
         let r1 = r - 0.028;
         let paint = if i % 2 == 0 { SOCK_ORANGE } else { SOCK_WHITE };
         // each band starts a little inside the last, so no two caps share a plane
-        m.frustum(paint, l.p(p.x - d.x * 0.03, p.y, p.z - d.z * 0.03), l.p(q.x, q.y, q.z), r, r1, 8);
+        m.frustum(paint, l.p(p.x - d.x * 0.03, p.y - d.y * 0.03, p.z - d.z * 0.03), l.p(q.x, q.y, q.z), r, r1, 8);
         (p, r) = (q, r1);
     }
     if ctx.settings.flag("lit") {

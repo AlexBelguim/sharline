@@ -226,14 +226,9 @@ pub mod chain_link_m {
         Some((kind, g0, g0 + gm, ctx.settings.num("gate_open").clamp(0.0, 1.0)))
     }
 
-    /// The buried stretch of a span (KR-025): where it starts and ends along it. None with `buried_m` 0.
-    pub fn buried(ctx: &KitCtx) -> Option<(f32, f32)> {
-        let (len, bm) = (ctx.size[0], ctx.settings.num("buried_m").min(ctx.size[0]));
-        if bm < 0.5 {
-            return None;
-        }
-        let s0 = (len * ctx.settings.num("buried_at") - bm / 2.0).clamp(0.0, len - bm);
-        Some((s0, s0 + bm))
+    /// The buried stretches of a span (KR-025 `buried`): where each starts and ends along it.
+    pub fn buried(ctx: &KitCtx) -> Vec<(f32, f32)> {
+        super::spans(ctx, "buried")
     }
 }
 
@@ -244,7 +239,7 @@ fn fence_chain_link(ctx: &KitCtx) -> Vec<PartSolid> {
     use chain_link_m::*;
     let [l, w, h] = ctx.size;
     let mut drift = Vec::new();
-    if let Some((s0, s1)) = buried(ctx) {
+    for (s0, s1) in buried(ctx) {
         let (top, e) = (h * DRIFT_H, (s1 - s0) * 0.18);
         drift.push(cuboid(ctx, 3, [s0, w / 2.0 - DRIFT_OUT * 0.75, 0.0], [s1, w / 2.0 + DRIFT_OUT * 0.75, top * 0.35]));
         drift.push(cuboid(
@@ -779,16 +774,33 @@ pub mod wall_m {
         (len / panel_m.max(1.0)).round().max(1.0) as u32
     }
 
-    /// The broken panels, `a..b` of `n`: those a breach `m` long touches, centred at the share `at` of the wall.
-    pub fn breach(len: f32, n: u32, at: f32, m: f32) -> Option<(u32, u32)> {
-        if m <= 0.0 {
-            return None;
-        }
-        let (pitch, c) = (len / n as f32, len * at.clamp(0.0, 1.0));
-        let a = (((c - m / 2.0) / pitch).floor().max(0.0) as u32).min(n - 1);
-        let b = (((c + m / 2.0) / pitch).ceil().max(0.0) as u32).clamp(a + 1, n);
-        Some((a, b))
+    /// Which of the wall's `n` panels are broken: those a breach (a stretch `from..to` along the wall) touches.
+    pub fn broken(len: f32, n: u32, breaches: &[(f32, f32)]) -> Vec<bool> {
+        let pitch = len / n as f32;
+        (0..n)
+            .map(|k| breaches.iter().any(|&(a, b)| a < (k + 1) as f32 * pitch - 0.05 && b > k as f32 * pitch + 0.05))
+            .collect()
     }
+}
+
+/// A list setting of stretches along the piece, each `(from_m, to_m)`: those at least half a metre long, inside the
+/// piece's length.
+pub fn spans(ctx: &KitCtx, key: &str) -> Vec<(f32, f32)> {
+    use super::Value;
+    let len = ctx.size[0];
+    ctx.settings
+        .list(key)
+        .iter()
+        .filter_map(|v| match v {
+            Value::List(l) => match l.as_slice() {
+                [Value::Num(a), Value::Num(b)] => Some(((*a as f32).clamp(0.0, len), (*b as f32).clamp(0.0, len))),
+                _ => None,
+            },
+            _ => None,
+        })
+        .map(|(a, b)| (a.min(b), a.max(b)))
+        .filter(|(a, b)| b - a >= 0.5)
+        .collect()
 }
 
 /// Parts: 0 the wall. Whole panels stand to the piece's height; a breach's broken panels are a low stub.
@@ -796,16 +808,19 @@ fn wall_precast(ctx: &KitCtx) -> Vec<PartSolid> {
     use wall_m::*;
     let [l, w, h] = ctx.size;
     let n = panels(l, ctx.settings.num("panel_m"));
-    let Some((a, b)) = breach(l, n, ctx.settings.num("breach_at"), ctx.settings.num("breach_m")) else {
+    let gone = broken(l, n, &spans(ctx, "breach"));
+    if !gone.contains(&true) {
         return whole_box(ctx);
-    };
-    let (s0, s1) = (l * a as f32 / n as f32, l * b as f32 / n as f32);
-    let mut out = vec![cuboid(ctx, 0, [s0, 0.0, 0.0], [s1, w, STUB])];
-    if a > 0 {
-        out.push(cuboid(ctx, 0, [0.0, 0.0, 0.0], [s0, w, h]));
     }
-    if b < n {
-        out.push(cuboid(ctx, 0, [s1, 0.0, 0.0], [l, w, h]));
+    // one box for each run of whole panels and each run of broken ones
+    let mut out = Vec::new();
+    let mut from = 0;
+    for k in 1..=n as usize {
+        if k == n as usize || gone[k] != gone[from] {
+            let (s0, s1) = (l * from as f32 / n as f32, l * k as f32 / n as f32);
+            out.push(cuboid(ctx, 0, [s0, 0.0, 0.0], [s1, w, if gone[from] { STUB } else { h }]));
+            from = k;
+        }
     }
     out
 }

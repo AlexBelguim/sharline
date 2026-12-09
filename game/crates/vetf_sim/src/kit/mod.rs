@@ -182,6 +182,9 @@ pub struct KitCtx<'a> {
     /// From the piece's id and the map's seed: the same on every machine.
     pub seed: u32,
     pub env: &'a Env,
+    /// Where the map's wind (`env.wind_from_deg`) blows to in the piece's own frame: degrees counter-clockwise
+    /// from its +s. Only for a piece whose `wind` setting is `map`; 0 for every other.
+    pub wind_deg: f32,
     pub detail: Detail,
     /// Path pieces: the line in the piece's own frame; area pieces: the outline (z 0).
     pub path: &'a [[f32; 3]],

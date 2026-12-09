@@ -250,3 +250,33 @@ fn the_flicker_check_is_right_far_from_the_origin() {
         assert!(fights(0.0, at) > 0, "one plane at {at}");
     }
 }
+
+/// KR-010: a piece whose `wind` is `map` streams down the map's wind however it is turned; one that is not keeps
+/// to its own +s.
+#[test]
+fn a_windsock_that_follows_the_map_streams_down_its_wind() {
+    use vetf_sim::kit::Value;
+    let c = Catalog::embedded();
+    let kit = shared();
+    // the wind comes from the west, so it blows east; the piece is turned a quarter left, so east is its -t
+    let env = Env { wind_from_deg: 270.0, ..Env::default() };
+    let build = |follow: bool, yaw: f64| {
+        let mut p = KitPiece::new("p", "windsock".to_string(), [0.0; 3]);
+        p.yaw_deg = yaw;
+        if follow {
+            p.settings.0.insert("wind".to_string(), Value::Text("map".to_string()));
+        }
+        let piece = placed(&[p], &c).remove(0);
+        let key = piece.mesh_key(true);
+        (
+            build_local(find(&kit, "windsock"), &piece.ctx(&env, Detail::Full), &c.kit.request).mesh.bounds().unwrap(),
+            key,
+        )
+    };
+    let ((lo, hi), turned) = build(true, 90.0);
+    assert!(lo.y < -1.5 && hi.y < 0.5 && hi.x < 0.5, "the sock streams along -t: {lo} .. {hi}");
+    let ((lo, hi), own) = build(false, 90.0);
+    assert!(hi.x > 1.5 && lo.y > -0.5, "its own +s: {lo} .. {hi}");
+    assert_ne!(build(true, 0.0).1, turned, "two socks turned differently are two meshes");
+    assert_eq!(build(false, 0.0).1, own, "pieces that do not follow the wind share a mesh whatever their turn");
+}

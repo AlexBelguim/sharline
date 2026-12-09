@@ -203,7 +203,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (3):** RIM, HOL, HUL. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** each piece's own `yaw`.
-- **Status:** awaiting picture
+- **Status:** wired 2026-12-09, no picture needed. The header value is `env.wind_from_deg` (`map.ron`), read by the rules (`yaw: Wind`, `lee_of`). New: a piece whose `wind` setting is `map` gets the wind in its own frame (`KitCtx::wind_deg`) and turns a part of itself to it however it is placed; `windsock` has the setting (default `own`, so placed socks do not change). Drifts and dunes are turned by their rule or their author. A test covers it (`a_windsock_that_follows_the_map_streams_down_its_wind`).
 
 ### KR-011: `scatter` setting `pattern: Rows`
 - **Kind:** new setting (on the placement tool `scatter`)
@@ -318,7 +318,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** SKY (R2). **Also named by:** CHARTER CROSS, HOL, HAR.
 - **Blocks a build:** no.
 - **Fallback:** `fence_chain_link`.
-- **Status:** picture ready (batch 8): `art/mocks/kit/requests/batch_8/contact.png`. `breach` is one stretch (`breach_m`, `breach_at`), not a list. A draft.
+- **Status:** picture ready (batch 8): `art/mocks/kit/requests/batch_8/contact.png`. `breach` is a list of stretches, each (from_m, to_m). A draft.
 
 ### KR-023: `small_props` family
 - **Kind:** new piece (ten props; the user can approve each)
@@ -345,7 +345,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** SKY (R3). **Also named by:** all.
 - **Blocks a build:** no.
 - **Fallback:** a `gaps` entry.
-- **Status:** picture ready (batch 8): `art/mocks/kit/requests/batch_8/contact.png`. Settings `gate` (swing, slide), `gate_at`, `gate_m`, `gate_open`, `chained`; `buried_m`, `buried_at` (one stretch).
+- **Status:** picture ready (batch 8): `art/mocks/kit/requests/batch_8/contact.png`. Settings `gate` (swing, slide), `gate_at`, `gate_m`, `gate_open`, `chained`; `buried`, a list of stretches, each (from_m, to_m).
 
 ### KR-026: `scrap_heap` setting `kind: masonry`
 - **Kind:** new setting on an existing piece

@@ -159,7 +159,7 @@ fn fence_chain_link(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     if let Some((kind, a, b, open)) = gate {
         fence_gate(m, ctx, l, kind, (a, b), open);
     }
-    if let Some((a, b)) = buried(ctx) {
+    for (a, b) in buried(ctx) {
         // a drift of sand over the fence's foot: a ridge along it, highest in its middle
         let n = ((b - a) / 1.5).ceil().max(2.0) as u32;
         let at = |k: u32| {

@@ -39,11 +39,11 @@ fn wall_precast(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let ct = wid / 2.0;
     let n = panels(len, ctx.settings.num("panel_m"));
     let pitch = len / n as f32;
-    let gap = breach(len, n, ctx.settings.num("breach_at"), ctx.settings.num("breach_m"));
+    let gone = broken(len, n, &vetf_sim::kit::solids::spans(ctx, "breach"));
     let wire = ctx.settings.flag("wire");
     let half = PANEL_T / 2.0;
     let post_at = |k: u32| (k as f32 * pitch).clamp(POST / 2.0, len - POST / 2.0);
-    let post_gone = |k: u32| gap.is_some_and(|(a, b)| k > a && k < b);
+    let post_gone = |k: u32| k > 0 && k < n && gone[k as usize - 1] && gone[k as usize];
     for k in 0..=n {
         let s = post_at(k);
         if post_gone(k) {
@@ -87,7 +87,7 @@ fn wall_precast(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         if s1 - s0 < 0.2 {
             continue;
         }
-        if gap.is_some_and(|(a, b)| k >= a && k < b) {
+        if gone[k as usize] {
             // a broken panel: a jagged stub, its bars, the rubble both sides, a slab of it lying past +t
             let (ha, hb) = (0.18 + 0.4 * rnd(k, 3, ctx.seed), 0.18 + 0.4 * rnd(k, 4, ctx.seed));
             m.hexa(

@@ -25,10 +25,11 @@
          ],
          collision: Box, parts: [(name: "bladder", phys: "plastic")], budget_tris: 500),
         (id: "windsock", name: "Windsock", group: "",
-         about: "KR-016. A pole and a sock. The sock streams along +s: turn the piece to the map's wind (yaw: Wind).",
+         about: "KR-016. A pole and a sock. The sock streams along +s: turn the piece to the map's wind (a rule's yaw: Wind), or set `wind` to map and it streams down the map's wind (`env.wind_from_deg`) however the piece is turned.",
          size: (default: (0.3, 0.3, 6.0), min: (0.3, 0.3, 4.0), max: (0.3, 0.3, 9.0)),
          settings: [
             (key: "limp", kind: Num(default: 0.2, min: 0.0, max: 1.0), about: "0 streams straight out, 1 hangs"),
+            (key: "wind", kind: Choice(default: "own", of: ["own", "map"]), about: "KR-010. own: along the piece's +s; map: down the map's wind"),
             (key: "torn", kind: Bool(default: false), about: "the sock's end is gone"),
             (key: "lit", kind: Bool(default: false), about: "a lamp on the pole's top"),
          ],
