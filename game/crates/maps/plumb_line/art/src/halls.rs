@@ -407,5 +407,59 @@ fn inside(m: &mut ArtMesh, h: &Hall, b: &FillBuilding, top: f32) {
         for y in [y0 + 6.5, y1 - 6.5] {
             m.mark(Paint::LineYellow, x0 + 20.0, y - 0.08, x1 - 4.0, y + 0.08, b.lo.z);
         }
+        hangar_floor(m, b, (x0, y0, x1, y1));
+    }
+}
+
+/// The hangar floor's paint: the slab's joints every 6 m, assembly bays outlined down its middle, and hazard bands
+/// across the aprons inside its big doors. All flat: nothing here stands in anyone's way.
+fn hangar_floor(m: &mut ArtMesh, b: &FillBuilding, (x0, y0, x1, y1): (f32, f32, f32, f32)) {
+    let z = b.lo.z;
+    let mut x = x0 + 6.0;
+    while x < x1 - 1.0 {
+        m.mark(Paint::Joint, x - 0.03, y0, x + 0.03, y1, z);
+        x += 6.0;
+    }
+    let mut y = y0 + 6.0;
+    while y < y1 - 1.0 {
+        m.mark(Paint::Joint, x0, y - 0.03, x1, y + 0.03, z);
+        y += 6.0;
+    }
+    // the bays: 16 x 12 m outlines along the middle, a bar across each one's door end
+    let ym = (y0 + y1) / 2.0;
+    let mut bx = x0 + 24.0;
+    while bx + 16.0 < x1 - 8.0 {
+        let (a, c) = (bx, bx + 16.0);
+        let (p, q) = (ym - 6.0, ym + 6.0);
+        let w = 0.12;
+        m.mark(Paint::LineYellow, a, p, c, p + w, z);
+        m.mark(Paint::LineYellow, a, q - w, c, q, z);
+        m.mark(Paint::LineYellow, a, p + w, a + w, q - w, z);
+        m.mark(Paint::LineYellow, c - w, p + w, c, q - w, z);
+        m.mark(Paint::LineYellow, a + 0.6, p + 0.6, a + 1.2, q - 0.6, z);
+        bx += 24.0;
+    }
+    // hazard bands on the aprons inside the big doors: 3 m deep, yellow and black-and-yellow by turns
+    for side in &b.sides {
+        let f = &side.f;
+        let inward = -f.normal();
+        for o in side.holes.iter().filter(|o| side.kind(o) == HoleKind::Big) {
+            let face_in = f.p(0.0, -side.t, 0.0);
+            let n = 5;
+            for k in 0..n {
+                let (d0, d1) = (0.6 * k as f32, 0.6 * (k + 1) as f32);
+                let paint = if k % 2 == 0 { Paint::Hazard } else { Paint::LineYellow };
+                let (pa, pb) = if f.face.along_x() {
+                    let ya = face_in.y + inward.y * d0;
+                    let yb = face_in.y + inward.y * d1;
+                    ((o.s0, ya), (o.s1, yb))
+                } else {
+                    let xa = face_in.x + inward.x * d0;
+                    let xb = face_in.x + inward.x * d1;
+                    ((xa, o.s0), (xb, o.s1))
+                };
+                m.mark(paint, pa.0, pa.1, pb.0, pb.1, z);
+            }
+        }
     }
 }
