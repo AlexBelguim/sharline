@@ -112,7 +112,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** yes, HULLFALL (its question 13 lists the lamp stakes among four without which the claim line cannot be built).
 - **Fallback:** plain `flag_line` (SKY: `cones`).
 - **Merged from:** four requests under four names; HOL wanted a piece, the others a setting. Folded into one setting family.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 2): `art/mocks/kit/requests/batch_2/flag_line.png` (pennants), `flag_line_v2.png` (lamps), `_v3` (tape), `_v4` (guide line), `_v5` (capped markers); all of the batch in `art/mocks/kit/requests/batch_2/contact.png`. Kit id `flag_line`, setting `kind` (a draft in `game/assets/data/kit/site.ron`). A straight run; a line with bends is several pieces or an `along_path` rule.
 
 ### KR-002: `machine_wreck` (dead Caretaker machines, crashed lookout drones)
 - **Kind:** new piece
@@ -122,7 +122,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** `scrap_heap`.
 - **Merged from:** `drone_wreck` (RIM, HOL) is the same thing as HAR's kind lookout, so it is folded in here. The user may split lookouts back out.
-- **Status:** approved with changes 2026-12-09 (batch 1; the change: the furrow a gouge with banked spoil on both sides, the scorch ring a darker, softer stain; still a draft until it is in): `art/mocks/kit/requests/batch_1/machine_wreck.png` and `machine_wreck_v2.png`, all of the batch in `art/mocks/kit/requests/batch_1/contact.png`. Kit id `machine_wreck` (a draft in `game/assets/data/kit/drafts.ron`). Drafted: `lookout` and `hound`; `picket` and `trestle` wait for the live machines' art.
+- **Status:** approved 2026-12-09, with the change in (the furrow a gouge with spoil banks, the scorch a soft stain): `art/mocks/kit/requests/batch_2/machine_wreck.png`; batch 1's pictures are in `art/mocks/kit/requests/batch_1/`. Kit id `machine_wreck`. Drafted: `lookout` and `hound`; `picket` and `trestle` wait for the live machines' art.
 
 ### KR-003: `luggage_pile` (suitcases and bags in a heap or a row)
 - **Kind:** new piece
@@ -143,7 +143,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Fallback:** a gap.
 - **Merged from:** `pushed_down` is the same as `fallen` with spans.
 - **Conflict:** HULLFALL's roads file uses `pole_line` `fallen` as if it existed; HOLLOW SUN asks for it. It does not exist yet.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 2) for `fence_chain_link`: `art/mocks/kit/requests/batch_2/fence_chain_link_v3.png` (`state: leaning`) and `_v4` (`state: flat`, no collision). Not drafted yet: the same on `fence_post_rail` and `pole_line`, and a list of spans within one run.
 
 ### KR-005: `watchtower`
 - **Kind:** new piece
@@ -194,7 +194,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** `door_set` in a fence gap (RIM); plain `fence_chain_link` (HAR).
 - **Conflict:** three shapes under one name: setting, piece and prop. Chosen: one setting on a fence span. The `cage` setting is KR-032.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 2): `art/mocks/kit/requests/batch_2/fence_chain_link_v2.png` (`turnstile: true` on `fence_chain_link`).
 
 ### KR-010: map-wide wind value in the map header
 - **Kind:** new setting (map header; the design is already in MAP_KIT 3.2 as `env.wind_from_deg`)
@@ -300,7 +300,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** yes, HULLFALL.
 - **Fallback:** `bush` scatter at 2.5 m (heavy).
 - **Note:** HULLFALL's question 4 asks whether this is fake cover (DIRECTION_LOG 64).
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 2): `art/mocks/kit/requests/batch_2/thicket.png` (20 x 20 m) and `thicket_v2.png` (40 x 30 m, thinner, a 10 m ragged edge). Kit id `thicket` (a draft in `game/assets/data/kit/forest.ron`), an Area piece with no collision: it blocks sight and stops nothing, which is the fake-cover question of the note above.
 
 ### KR-021: `log_fallen` settings `root_plate`, `branches`
 - **Kind:** new setting on an existing piece
@@ -309,7 +309,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** HUL. **Also named by:** none.
 - **Blocks a build:** yes, HULLFALL.
 - **Fallback:** plain `log_fallen` + `boulder`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 2): `art/mocks/kit/requests/batch_2/log_fallen.png`, `log_fallen_v2.png` (a plain trunk), `log_fallen_v3.png` (20 m, plate, no branches). Kit id `log_fallen` (a draft in `game/assets/data/kit/forest.ron`); the piece is new with these settings.
 
 ### KR-022: `wall_precast` (a precast security wall)
 - **Kind:** new piece (Path)
@@ -616,7 +616,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** RIM. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** plain `snowcat`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 2): `art/mocks/kit/requests/batch_2/snowcat.png` (`track_thrown: true`), beside the lifted `snowcat` as it was (`snowcat_v2.png`).
 
 ### KR-056: `snow_drift` setting `lee_of`
 - **Kind:** new setting on an existing piece
@@ -625,7 +625,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** RIM. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** a hand-placed `snow_drift` per building.
-- **Status:** awaiting picture
+- **Status:** awaiting picture. Not a piece setting as built: `snow_drift` (lifted from RIMEWELL, lee side at +t) is turned by its placement; shaping a tail from another piece's box is a placement rule.
 
 ### KR-057: `brine_hummock`
 - **Kind:** new piece (or an `ice_block` setting `stain`)
@@ -634,7 +634,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** RIM. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `ice_block`.
-- **Status:** approved with changes 2026-12-09 (batch 1; the change: the stain paler and rustier, not orange; still a draft until it is in): `art/mocks/kit/requests/batch_1/brine_hummock.png` and `brine_hummock_v2.png`, all of the batch in `art/mocks/kit/requests/batch_1/contact.png`. Kit id `brine_hummock` (a draft in `game/assets/data/kit/drafts.ron`).
+- **Status:** approved 2026-12-09, with the change in (a paler, rustier stain): `art/mocks/kit/requests/batch_2/brine_hummock.png` and `brine_hummock_v2.png`. Kit id `brine_hummock`.
 
 ### KR-058: `headframe`
 - **Kind:** new piece
