@@ -467,6 +467,37 @@ mod tests {
         assert_eq!(rest, all - car, "the other pieces collide as before");
     }
 
+    #[test]
+    fn markers_and_foliage_are_not_fake_cover_and_a_thin_piece_is_thin_at_the_limit() {
+        use crate::kit::catalog::Catalog;
+        use crate::kit::check::{KitReport, check_placed};
+        use crate::kit::piece::{KitPiece, place};
+        let c = Catalog::embedded();
+        let flat = |_: f64, _: f64| Some(0.0);
+        let mut doc = Placements::empty("m");
+        doc.schema = 2;
+        // a flag line 0.3 m wide and 1.8 m high, a road with its poles, a thicket: none collides, none is a fault
+        let mut road = KitPiece::new("road", "road_ribbon", [0.0, 40.0, 0.0]);
+        road.dimensions_m = Some([40.0, 7.0, 1.6]);
+        let mut wood = KitPiece::new("wood", "thicket", [60.0, 0.0, 0.0]);
+        wood.dimensions_m = Some([20.0, 20.0, 5.0]);
+        // any other art-only piece exactly at the thickness limit (a 0.3 m post) is thin enough; a thicker one is
+        // fake cover
+        assert_eq!(c.kit.art_only.max_thick_m, 0.3);
+        let mut thin = KitPiece::new("thin", "call_post", [0.0, 80.0, 0.0]);
+        thin.collides = false;
+        let mut thick = KitPiece::new("thick", "container", [0.0, 90.0, 0.0]);
+        thick.collides = false;
+        doc.pieces = vec![KitPiece::new("flags", "flag_line", [0.0, 0.0, 0.0]), road, wood, thin, thick];
+        let (placed, _) = place(&doc.pieces, 0, &c, &flat);
+        assert_eq!(placed.len(), 5);
+        let mut report = KitReport { ok: true, ..Default::default() };
+        check_placed(&mut report, &doc, &placed, &c, &flat);
+        let fake: Vec<&str> =
+            report.diagnostics.iter().filter(|d| d.code == "fake_cover").filter_map(|d| d.item_id.as_deref()).collect();
+        assert_eq!(fake, ["thick"], "{:?}", report.diagnostics);
+    }
+
     fn pose(mover: &str, raid: &RaidTime) -> Option<KitMoverPose> {
         (mover == "pier_lift").then(|| KitMoverPose::moved(Vec3::Y * raid.tick as f32 * 0.01))
     }

@@ -59,6 +59,6 @@
             (key: "windrow", kind: Num(default: 0.4, min: 0.0, max: 1.0), about: "how high the ploughed banks stand; 0: none"),
             (key: "poles_every_m", kind: Num(default: 18.0, min: 0.0, max: 30.0), about: "between two pairs of marker poles; 0: none"),
          ],
-         collision: None, parts: [], budget_tris: 900),
+         collision: None, see_through: true, parts: [], budget_tris: 900),
     ],
 )

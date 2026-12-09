@@ -34,6 +34,6 @@
             (key: "kind", kind: Choice(default: "flags", of: ["flags", "lamps", "tape", "guide_line", "capped"])),
             (key: "every_m", kind: Num(default: 3.0, min: 1.0, max: 12.0), about: "between two stakes"),
          ],
-         collision: None, parts: [], budget_tris: 400),
+         collision: None, see_through: true, parts: [], budget_tris: 400),
     ],
 )

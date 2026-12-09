@@ -166,6 +166,10 @@ pub struct PieceSchema {
     /// check leaves it alone.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sight_cover: bool,
+    /// A marker that hides nothing whatever its box (stakes and rope, a flat strip with thin poles): the
+    /// `fake_cover` check leaves it alone.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub see_through: bool,
     /// A piece drafted from a request that the user has not approved yet (DIRECTION_LOG 64): it shows on kit
     /// sheets; the check refuses it in a map's dressing (`draft_piece`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
