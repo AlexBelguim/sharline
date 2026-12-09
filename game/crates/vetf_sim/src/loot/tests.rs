@@ -162,8 +162,9 @@ fn the_storage_office_holds_the_four_unit_keys() {
             assert_eq!(s.loot_table, want, "{}", s.id);
         }
     }
-    // Every key's door is one of the four locked units, and each locked unit's loot spot has a key.
-    for k in &d.loot.keys {
+    // Every storage key's door is one of the four locked units, and each locked unit's loot spot has a key.
+    // (The other maps' keys, e.g. HULLFALL's LISTENER KEY, open doors on their own maps.)
+    for k in d.loot.keys.iter().filter(|k| k.door.starts_with("storage_")) {
         let unit = k.door.strip_prefix("storage_").unwrap();
         assert!(
             p.loot_spots.iter().any(|s| s.id == format!("storage_loot_{unit}") && s.locked),
