@@ -3,6 +3,10 @@
 **Status: a proposal.** Nothing here is decided. The user's calls are listed at the end ("Decisions for the user").
 The name is the favoured one of three (section 2). Folder id: `design/maps/ice_station/`.
 
+**The layout is being redesigned (DIRECTION_LOG 66):** see [`STORY_LAYOUT.md`](STORY_LAYOUT.md) and `story_plan.png`. It keeps
+every building and system below and changes the roads, the perimeter, the cover, the big shapes, the views and the
+cliff's descents. Where the two differ on layout, STORY_LAYOUT.md wins once the user approves it.
+
 ![plan](plan.png)
 
 ![section](section.png)
