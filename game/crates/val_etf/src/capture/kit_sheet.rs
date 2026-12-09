@@ -25,7 +25,12 @@ pub const MAP: &str = "kit_bench";
 #[derive(Debug, Clone, PartialEq, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 pub struct KitSheet {
+    #[serde(default)]
     pub ids: Vec<String>,
+    /// Pieces each with its own settings and size, after `ids` (a batch of drafts: every piece with its own
+    /// variants). The second showing of an id is `<id>_v2.png`.
+    #[serde(default)]
+    pub items: Vec<SheetItem>,
     /// Each piece is shown once per variant (default: once, with the schema's defaults).
     #[serde(default)]
     pub variants: Vec<Settings>,
@@ -37,6 +42,17 @@ pub struct KitSheet {
     pub env: Option<vetf_sim::kit::Env>,
 }
 
+/// One piece of a sheet with its own settings (over the schema's defaults) and size.
+#[derive(Debug, Clone, PartialEq, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct SheetItem {
+    pub id: String,
+    #[serde(default)]
+    pub settings: Settings,
+    #[serde(default)]
+    pub size: Option<(f64, f64, f64)>,
+}
+
 /// The pieces of a sheet where they stand, the 1.8 m posts beside them, and the shots.
 pub struct Layout {
     pub pieces: Vec<KitPiece>,
@@ -46,7 +62,7 @@ pub struct Layout {
 }
 
 pub fn layout(sheet: &KitSheet, catalog: &Catalog) -> Result<Layout, String> {
-    if sheet.ids.is_empty() {
+    if sheet.ids.is_empty() && sheet.items.is_empty() {
         return Err("kit_sheet names no kit ids".into());
     }
     let rules = &catalog.kit.sheet;
@@ -54,14 +70,23 @@ pub fn layout(sheet: &KitSheet, catalog: &Catalog) -> Result<Layout, String> {
     let (mut pieces, mut shots) = (Vec::new(), Vec::new());
     let mut x = 0.0f64;
     let fig = rules.figure_m;
+    let mut all: Vec<SheetItem> = Vec::new();
     for id in &sheet.ids {
+        all.extend(variants.iter().map(|v| SheetItem { id: id.clone(), settings: v.clone(), size: sheet.size }));
+    }
+    all.extend(sheet.items.iter().cloned());
+    let mut seen: std::collections::BTreeMap<String, usize> = Default::default();
+    for item in &all {
+        let (id, settings) = (&item.id, &item.settings);
         let schema = catalog.get(id);
-        for (k, settings) in variants.iter().enumerate() {
-            let d = sheet.size.or(schema.map(|s| s.size.default)).unwrap_or(catalog.kit.request.size);
+        {
+            let k = *seen.entry(id.clone()).and_modify(|n| *n += 1).or_insert(0);
+            let size = item.size.or(sheet.size);
+            let d = size.or(schema.map(|s| s.size.default)).unwrap_or(catalog.kit.request.size);
             let name = if k == 0 { id.clone() } else { format!("{id}_v{}", k + 1) };
             let centre = [x + d.0 / 2.0, 0.0, 0.0];
             let mut p = KitPiece::new(format!("sheet_{name}"), id.clone(), centre);
-            p.dimensions_m = sheet.size.map(|s| [s.0, s.1, s.2]);
+            p.dimensions_m = size.map(|s| [s.0, s.1, s.2]);
             p.settings = settings.clone();
             pieces.push(p);
             // the scale post: a kit id that does not exist, so it draws striped
@@ -104,7 +129,7 @@ pub fn layout(sheet: &KitSheet, catalog: &Catalog) -> Result<Layout, String> {
         eye: Some(((length / 2.0) as f32, (-back) as f32, (back * rules.view_up * 0.6 + 1.5) as f32)),
         look_at: Some(((length / 2.0) as f32, 0.0, 1.5)),
         fov: Some(rules.fov_deg),
-        note: format!("the whole sheet: {}", sheet.ids.join(", ")),
+        note: format!("the whole sheet: {}", seen.keys().cloned().collect::<Vec<_>>().join(", ")),
         ..Default::default()
     });
     Ok(Layout { pieces, shots, length })

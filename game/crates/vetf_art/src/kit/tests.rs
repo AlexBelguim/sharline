@@ -111,6 +111,28 @@ fn box_pieces_stay_inside_their_boxes() {
     assert!(out_of_box.is_empty(), "{out_of_box:#?}");
 }
 
+/// No piece written for the kit has two paints in one plane (the trim rule), at its default size and at a larger
+/// and a smaller one.
+#[test]
+fn the_kits_own_pieces_hold_no_fighting_faces() {
+    let c = Catalog::embedded();
+    let kit = shared();
+    let env = Env { snow_m: 0.3, ..Env::default() };
+    let mut fights = Vec::new();
+    for a in kit.iter().filter(|a| matches!(a.build, KitBuild::Code(_))) {
+        let s = &c.pieces[a.id];
+        for scale in [1.0, 0.8, 1.3] {
+            let mut p = KitPiece::new("p", s.id.clone(), [0.0; 3]);
+            let d = s.size.default;
+            p.dimensions_m = Some([d.0 * scale, d.1 * scale, d.2 * scale]);
+            let piece = &placed(&[p], &c)[0];
+            let out = build_local(Some(a), &piece.ctx(&env, Detail::Full), &c.kit.request);
+            fights.extend(out.mesh.fighting_faces(4).into_iter().map(|f| format!("{} x{scale}: {f}", s.id)));
+        }
+    }
+    assert!(fights.is_empty(), "{fights:#?}");
+}
+
 #[test]
 fn a_missing_piece_draws_the_striped_request_box() {
     let c = Catalog::embedded();

@@ -1,0 +1,81 @@
+//! The kit pieces' own paints (not in Harbour's `Paint` enum: a kit piece names its colours here). Trim never
+//! shares a plane with another paint: backs are sunk, ends inset (design/maps/KIT_LIFT_SOURCES.md).
+
+use crate::harbour::{Paint, PaintDef};
+
+macro_rules! paint {
+    ($id:ident, $name:literal, $rgb:expr) => {
+        pub const $id: Paint = Paint::Own(&PaintDef { name: $name, srgb: $rgb, ..PaintDef::BASE });
+    };
+    ($id:ident, $name:literal, $rgb:expr, $($field:ident: $value:expr),+) => {
+        pub const $id: Paint = Paint::Own(&PaintDef { name: $name, srgb: $rgb, $($field: $value,)+ ..PaintDef::BASE });
+    };
+}
+
+paint!(STEEL, "kit.steel", [112, 120, 132]);
+paint!(STEEL_DARK, "kit.steel_dark", [70, 76, 88]);
+paint!(GALV, "kit.galv", [168, 176, 184]);
+paint!(CAB, "kit.cab", [205, 122, 58]);
+paint!(CAB_TRIM, "kit.cab_trim", [236, 232, 220]);
+paint!(SHUTTER, "kit.shutter", [150, 92, 50]);
+paint!(GLASS, "kit.glass", [150, 200, 220], alpha: 0.42, roughness: 0.2);
+paint!(LAMP, "kit.lamp", [255, 240, 200], glow: 3.0);
+paint!(WOOD, "kit.wood", [176, 132, 86]);
+paint!(WOOD_DARK, "kit.wood_dark", [128, 92, 60]);
+paint!(RUBBER, "kit.rubber", [52, 54, 62]);
+paint!(RUBBER_SHEEN, "kit.rubber_sheen", [78, 82, 94]);
+paint!(GROUND_SHEET, "kit.ground_sheet", [92, 104, 96]);
+paint!(HOSE, "kit.hose", [200, 96, 40]);
+paint!(PUMP, "kit.pump", [220, 180, 50]);
+paint!(SOCK_ORANGE, "kit.sock_orange", [240, 120, 40]);
+paint!(SOCK_WHITE, "kit.sock_white", [240, 240, 236]);
+paint!(SNOW, "kit.snow", [232, 238, 246]);
+paint!(SNOW_SHADE, "kit.snow_shade", [196, 210, 230]);
+paint!(PIT, "kit.pit", [150, 172, 204]);
+paint!(TARP, "kit.tarp", [70, 110, 160]);
+paint!(TARP_DARK, "kit.tarp_dark", [52, 84, 128]);
+paint!(ICE, "kit.ice", [190, 220, 236]);
+paint!(BRINE, "kit.brine", [178, 110, 66]);
+paint!(BRINE_DARK, "kit.brine_dark", [140, 82, 52]);
+paint!(HULL_GREY, "kit.hull_grey", [150, 156, 150]);
+paint!(HULL_DARK, "kit.hull_dark", [88, 92, 96]);
+paint!(EYE_DEAD, "kit.eye_dead", [64, 96, 104]);
+paint!(SCORCH, "kit.scorch", [72, 62, 60]);
+paint!(PACK, "kit.pack", [120, 124, 84]);
+paint!(DIRT, "kit.dirt", [120, 104, 88]);
+paint!(DIRT_DARK, "kit.dirt_dark", [96, 82, 70]);
+paint!(PACK_DARK, "kit.pack_dark", [92, 96, 66]);
+paint!(PIT_FLOOR, "kit.pit_floor", [128, 150, 186]);
+paint!(WOOD_PALE, "kit.wood_pale", [198, 160, 112]);
+
+/// A colour per physical material, for the kit sheet's material key (`penetration.ron`'s ids).
+pub fn material_key(phys: &str) -> Paint {
+    paint!(K_GLASS, "key.glass", [90, 200, 240]);
+    paint!(K_WOOD_THIN, "key.wood_thin", [214, 170, 110]);
+    paint!(K_WOOD_THICK, "key.wood_thick", [150, 100, 56]);
+    paint!(K_SHEET, "key.sheet_metal", [160, 170, 190]);
+    paint!(K_HEAVY, "key.metal_heavy", [84, 92, 112]);
+    paint!(K_CONCRETE, "key.concrete", [190, 186, 176]);
+    paint!(K_PLASTIC, "key.plastic", [236, 120, 60]);
+    paint!(K_FABRIC, "key.fabric", [200, 110, 190]);
+    paint!(K_SNOW, "key.snow", [240, 244, 250]);
+    paint!(K_ICE, "key.ice", [150, 226, 230]);
+    paint!(K_FOLIAGE, "key.foliage", [110, 180, 90]);
+    paint!(K_SOIL, "key.soil", [140, 110, 80]);
+    paint!(K_OTHER, "key.other", [236, 80, 90]);
+    match phys {
+        "glass" | "glass_tough" => K_GLASS,
+        "wood_thin" => K_WOOD_THIN,
+        "wood_thick" => K_WOOD_THICK,
+        "sheet_metal" | "cladding" => K_SHEET,
+        "metal_heavy" => K_HEAVY,
+        "concrete" | "brick" | "drywall" | "asphalt" | "paving" => K_CONCRETE,
+        "plastic" => K_PLASTIC,
+        "fabric" => K_FABRIC,
+        "snow" => K_SNOW,
+        "ice" | "water" => K_ICE,
+        "foliage_thin" | "foliage_dense" | "grass" => K_FOLIAGE,
+        "soil" | "gravel" | "sand" => K_SOIL,
+        _ => K_OTHER,
+    }
+}

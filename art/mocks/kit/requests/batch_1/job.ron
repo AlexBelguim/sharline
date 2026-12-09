@@ -1,0 +1,31 @@
+// Batch 1 of the kit requests (design/maps/KIT_REQUESTS.md): RIMEWELL's story layout pieces, each with its variants
+// beside the 1.8 m post. Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_1/job.ron --agent kit
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_batch_1"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        env: Some((wind_from_deg: 0.0, snow_m: 0.3, wet: 0.0, biome: "ice")),
+        items: [
+            (id: "watchtower"),
+            (id: "watchtower", settings: { "blind_sides": "nw", "windows": false, "lamp": false }, size: Some((3.0, 3.0, 8.6))),
+            (id: "fuel_bladder"),
+            (id: "fuel_bladder", settings: { "fill": 0.35, "pump": false }),
+            (id: "windsock"),
+            (id: "windsock", settings: { "limp": 0.9, "torn": true, "lit": true }, size: Some((0.3, 0.3, 4.0))),
+            (id: "survey_tripod"),
+            (id: "survey_tripod", settings: { "kind": "drill" }),
+            (id: "survey_tripod", settings: { "kind": "level" }, size: Some((1.6, 1.6, 2.0))),
+            (id: "frame_wreck"),
+            (id: "frame_wreck", settings: { "pose": "sitting", "drift": 0.2 }, size: Some((1.1, 0.9, 1.2))),
+            (id: "machine_wreck"),
+            (id: "machine_wreck", settings: { "kind": "hound", "scorch_ring": false, "furrow_m": 0.0 }, size: Some((1.3, 0.7, 0.7))),
+            (id: "snow_pit"),
+            (id: "snow_pit", settings: { "depth": 0.0 }),
+            (id: "brine_hummock"),
+            (id: "brine_hummock", settings: { "stain": 0.15 }, size: Some((2.0, 1.6, 0.8))),
+            (id: "fence_drift_board"),
+            (id: "fence_drift_board", settings: { "bank": 0.0, "gaps": 3 }, size: Some((4.0, 0.4, 1.6))),
+        ],
+    )),
+)

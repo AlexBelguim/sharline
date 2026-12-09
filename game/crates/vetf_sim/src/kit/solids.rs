@@ -17,8 +17,100 @@ pub struct PartSolid {
 /// door holes).
 pub type SolidsFn = fn(&KitCtx) -> Vec<PartSolid>;
 
-/// The pieces whose collision is not a box or a trunk, by kit id. (None yet: the first is `building_shell`.)
-pub static SOLIDS: &[(&str, SolidsFn)] = &[];
+/// The pieces whose collision is not a box or a trunk, by kit id.
+pub static SOLIDS: &[(&str, SolidsFn)] = &[
+    ("watchtower", watchtower),
+    ("snow_pit", snow_pit),
+    ("fence_drift_board", fence_drift_board),
+    ("machine_wreck", whole_box),
+];
+
+/// The piece's box as its one solid, for a piece whose art also lays flat patches on the ground outside it.
+fn whole_box(ctx: &KitCtx) -> Vec<PartSolid> {
+    vec![PartSolid { part: 0, solid: box_solid(ctx.size) }]
+}
+
+/// A box of a piece as a solid of part `part`, given as the art gives it: from the footprint's corner (`s` 0 to
+/// the length, `t` 0 to the width, `z` up from 0). The solid is in the pivot's frame.
+pub fn cuboid(ctx: &KitCtx, part: usize, lo: [f32; 3], hi: [f32; 3]) -> PartSolid {
+    let mut solid = box_solid([hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]]);
+    let shift = [
+        ((lo[0] + hi[0]) / 2.0 - ctx.size[0] / 2.0) as f64,
+        ((lo[1] + hi[1]) / 2.0 - ctx.size[1] / 2.0) as f64,
+        lo[2] as f64,
+    ];
+    for v in &mut solid.vertices {
+        for k in 0..3 {
+            v[k] += shift[k];
+        }
+    }
+    PartSolid { part, solid }
+}
+
+/// The watchtower's measures, shared with its art (`vetf_art::kit::drafts`): the cab's height with its roof, the
+/// legs' thickness, the walls', the sill's and the window's heights above the cab floor.
+pub mod watchtower_m {
+    pub const CAB_H: f32 = 2.6;
+    pub const LEG: f32 = 0.2;
+    pub const WALL: f32 = 0.08;
+    pub const FLOOR: f32 = 0.12;
+    pub const SILL: f32 = 0.95;
+    pub const HEAD: f32 = 1.95;
+    pub const ROOF: f32 = 0.14;
+}
+
+/// Parts: 0 legs, 1 floor, 2 walls, 3 windows, 4 roof. Each window pane is its own solid.
+fn watchtower(ctx: &KitCtx) -> Vec<PartSolid> {
+    use watchtower_m::*;
+    let [l, w, h] = ctx.size;
+    let f = (h - CAB_H).max(1.0);
+    let mut out = Vec::new();
+    for (s, t) in [(0.0, 0.0), (l - LEG, 0.0), (0.0, w - LEG), (l - LEG, w - LEG)] {
+        out.push(cuboid(ctx, 0, [s, t, 0.0], [s + LEG, t + LEG, f]));
+    }
+    out.push(cuboid(ctx, 1, [0.0, 0.0, f], [l, w, f + FLOOR]));
+    let (z0, top) = (f + FLOOR, h - ROOF);
+    let blind = ctx.settings.text("blind_sides").to_ascii_lowercase();
+    let glass = ctx.settings.flag("windows");
+    // each side: (its letter, the wall's box from..to in s and t)
+    let sides = [
+        ('s', [0.0, 0.0], [l, WALL]),
+        ('n', [0.0, w - WALL], [l, w]),
+        ('w', [0.0, WALL], [WALL, w - WALL]),
+        ('e', [l - WALL, WALL], [l, w - WALL]),
+    ];
+    for (letter, a, b) in sides {
+        if blind.contains(letter) {
+            out.push(cuboid(ctx, 2, [a[0], a[1], z0], [b[0], b[1], top]));
+        } else {
+            out.push(cuboid(ctx, 2, [a[0], a[1], z0], [b[0], b[1], f + SILL]));
+            out.push(cuboid(ctx, 2, [a[0], a[1], f + HEAD], [b[0], b[1], top]));
+            if glass {
+                out.push(cuboid(ctx, 3, [a[0], a[1], f + SILL], [b[0], b[1], f + HEAD]));
+            }
+        }
+    }
+    out.push(cuboid(ctx, 4, [-0.15, -0.15, top], [l + 0.15, w + 0.15, h]));
+    out
+}
+
+/// The snow pit's block wall's height and thickness, shared with its art.
+pub mod snow_pit_m {
+    pub const BLOCKS: f32 = 0.6;
+    pub const THICK: f32 = 0.4;
+}
+
+/// Parts: 0 the block wall round three sides, 1 the tarp windbreak on the fourth (the +t side).
+fn snow_pit(ctx: &KitCtx) -> Vec<PartSolid> {
+    use snow_pit_m::*;
+    let [l, w, h] = ctx.size;
+    vec![
+        cuboid(ctx, 0, [0.0, 0.0, 0.0], [l, THICK, BLOCKS]),
+        cuboid(ctx, 0, [0.0, THICK, 0.0], [THICK, w - 0.1, BLOCKS]),
+        cuboid(ctx, 0, [l - THICK, THICK, 0.0], [l, w - 0.1, BLOCKS]),
+        cuboid(ctx, 1, [0.0, w - 0.1, 0.0], [l, w, h]),
+    ]
+}
 
 pub fn solids_fn(id: &str) -> Option<SolidsFn> {
     SOLIDS.iter().find(|(k, _)| *k == id).map(|(_, f)| *f)
@@ -46,4 +138,23 @@ pub fn of(schema: Option<&PieceSchema>, ctx: &KitCtx) -> Vec<PartSolid> {
         }
         Some((s, Collision::Solids)) => solids_fn(&s.id).map(|f| f(ctx)).unwrap_or_default(),
     }
+}
+
+/// The drift-board fence's measures, shared with its art: the boards' thickness with their posts, and the share
+/// of the fence's height the bank reaches at `bank` 1.
+pub mod drift_board_m {
+    pub const BOARDS: f32 = 0.3;
+    pub const BANK_UP: f32 = 0.75;
+}
+
+/// Parts: 0 the boards, 1 the snow bank (a box half as high as the bank's crest: the crest is thin).
+fn fence_drift_board(ctx: &KitCtx) -> Vec<PartSolid> {
+    use drift_board_m::*;
+    let [l, w, h] = ctx.size;
+    let mut out = vec![cuboid(ctx, 0, [0.0, 0.0, 0.0], [l, BOARDS.min(w), h])];
+    let bank = ctx.settings.num("bank") * h * BANK_UP * 0.5;
+    if bank > 0.15 && w > BOARDS + 0.2 {
+        out.push(cuboid(ctx, 1, [0.0, BOARDS, 0.0], [l, BOARDS + (w - BOARDS) * 0.6, bank]));
+    }
+    out
 }

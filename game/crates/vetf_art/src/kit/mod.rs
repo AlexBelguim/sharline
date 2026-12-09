@@ -7,6 +7,8 @@
 //! (the middle of the bottom face) is the origin, the frame a placement turns and moves.
 
 pub mod draw;
+pub mod drafts;
+pub mod paints;
 pub mod props;
 
 use crate::harbour::kit::Local;
@@ -65,9 +67,11 @@ pub struct KitArt {
     pub build: KitBuild,
 }
 
-/// The shared kit: Harbour's props, then the pieces written for the kit (none yet: MAP_KIT.md phase 3).
+/// The shared kit: Harbour's props, then the pieces written for the kit.
 pub fn shared() -> Vec<KitArt> {
-    props::pieces()
+    let mut all = props::pieces();
+    all.extend(drafts::pieces());
+    all
 }
 
 pub fn find<'a>(kit: &'a [KitArt], id: &str) -> Option<&'a KitArt> {
