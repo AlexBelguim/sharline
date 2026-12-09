@@ -4226,8 +4226,8 @@ Breakable glass (DESIGN_DELTAS 69 "Not yet") and bullet holes for the new maps' 
 
   | Map | Glass brushes | Breakable panes |
   |---|---|---|
-  | Range | 4 | 4: the 30 m x 3 m glass walls at x = -66, -54, -42 and -30 (each shatters whole) |
-  | Fjord Range | 4 | 4: the same walls |
+  | Range | 4 dividers | 60: the 30 m x 3 m dividers at x = -66, -54, -42 and -30, 15 panes each (below) |
+  | Fjord Range | 4 dividers | 68: the same dividers (34 m), 17 panes each |
   | Harbour Front | 2 | 2: 4 m x 2.4 m windows |
   | Plumb Line | 7 | 0: all flat or sloped |
   | Opaline | 3 | 0: all flat (its lift glass is a mover) |
@@ -4235,6 +4235,16 @@ Breakable glass (DESIGN_DELTAS 69 "Not yet") and bullet holes for the new maps' 
   | Showhome, Harbour Yard, Hollow Sun, Hullfall, Rimewell | 0 | 0 (Showhome's glass is in its art kit only) |
 
   Showhome v3, Extraction and Wervik were not surveyed: they need their LFS files.
+- **The Range's dividers are window panes** (`assets/data/range_glass.ron`, `vetf_sim::maps::glass_wall`): each
+  divider is split into the fewest equal panes no wider than `pane_m` (2 m: 1.93 m on the Range, 1.95 m on the Fjord
+  Range), the full 3 m height (`rows: 1`), with 8 cm steel posts between them. The divider keeps its footprint (line,
+  length, height and 10 cm thickness), so the lanes are unchanged. Each pane is its own breakable solid, so one shot
+  breaks one pane and its neighbours stay. The panes are pushed before the posts, so a pane's id does not depend on
+  the frame. The Fjord Range's build-mode `collision.json` is re-exported (`export_brushes`).
+- **Glass drawn as one quad across many panes is cut per pane**: a glass mesh's triangles are split along a broken
+  pane's faces and only the parts inside it are dropped (`glass::cut_mesh`; new corners take interpolated attributes).
+  The Fjord Range's art draws each divider as one glass box, so the art keeps standing round the broken pane. Its
+  art has no posts yet: they are collision only there until `kit.glb` is re-exported.
 - **Exit holes** (69 "Not yet"): the far side of a thin surface a bullet went through takes the EXIT look (torn
   outward in petals) for the kinds in `exit_look` (plaster, cladding, wood, metal, plastic). Glass and cloth show
   their own hole on both sides.
@@ -4269,15 +4279,17 @@ Breakable glass (DESIGN_DELTAS 69 "Not yet") and bullet holes for the new maps' 
   leaves exit and see-through holes and stops where that round would. `--demo-ui glass[:x,y,z]` breaks the first
   breakable pane on the line from the camera (host only). `--demo-ui impacts-sheet` shows every kind and variant.
   Pictures are in `art/mocks/impacts/`:
-  - `glass_range_before.png`, `glass_range_after.png`: a Range divider before and after it shatters.
+  - `glass_range_before.png`, `glass_range_after.png`: a Range divider before and after one shot. One pane breaks
+    between whole ones, and its shards fall.
   - `tough_glass_wide.png`, `tough_glass_close.png`: Lantern Reef's pressure window with star cracks.
   - `holes_sheet.png`, `holes_new_kinds.png`: every kind. The close-up shows, top to bottom, Hull, Rock, Coral,
     Fabric, Plastic, Foliage (no mark), GlassTough and Exit.
   - `see_through_fence.png`, `see_through_fence_zoom.png`: Showhome's fence with the light through its holes.
 - **Playtest checklist:**
-  1. Range: shoot a glass wall. It shatters at once for you and for a friend who has joined. Shards fall away from
-     you, a glass sound plays, and the wall no longer blocks shots, sight or walking.
-  2. Join late, after a wall broke. It is already gone, with no shards or sound.
+  1. Range: shoot a pane of a glass divider. That pane alone shatters at once, for you and for a friend who has joined.
+     Shards fall away from you, a glass sound plays, and the gap no longer blocks shots, sight or walking. The panes
+     either side and the steel posts stay. Check the same on the Fjord Range, where the posts are not drawn yet.
+  2. Join late, after a pane broke. That pane is already gone (and only that one), with no shards or sound.
   3. A new round mends every pane.
   4. Harbour Front: break a window from inside and from outside.
   5. Lantern Reef: the pressure windows never break. A pistol or 9 mm leaves a star crack and stops. A 5.56 square-on
@@ -4288,8 +4300,7 @@ Breakable glass (DESIGN_DELTAS 69 "Not yet") and bullet holes for the new maps' 
   8. New maps: hull plate sparks and dents, rock and coral chip (coral pale), tarps tear with no debris, plastic
      punches clean, kelp and leaves puff leaves with no mark.
 - **Not yet:**
-  - The range's glass walls break whole: one 30 m wall per shot. Smaller panes there would need the map's walls
-    split.
+  - The Fjord Range's art has no posts between its panes (collision only) until its `kit.glb` is re-exported.
   - A see-through hole shows a colour, not a view.
   - Holes on movers follow the mover's box frame, which is right for doors and lifts but not for a mover that changes
     shape.

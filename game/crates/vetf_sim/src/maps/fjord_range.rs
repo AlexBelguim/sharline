@@ -559,10 +559,12 @@ fn side_rooms(b: &mut Builder, g: &mut FloorPlan) {
             b.wall(&WallDef::seg(x, SIDE_CORRIDOR_Y1, x, h.y1, 0.0, SIDE_HALL_H, WALL_T), &[]);
         }
     }
+    // the glass dividers, in window-sized panes (`range_glass.ron`)
+    let glass = super::glass_wall::GlassWalls::embedded().for_map(MAP_ID);
     for (i, drill) in SIDE_DRILLS.into_iter().enumerate() {
         let x0 = SIDE_ROOM_X0 + SIDE_ROOM_W * i as f32;
         let (gy0, gy1, gh) = SIDE_GLASS;
-        b.solid(Rect::new(x0 + 5.95, gy0, x0 + 6.05, gy1), 0.0, gh, L::Glass);
+        super::glass_wall::glass_wall(b, Rect::new(x0 + 5.95, gy0, x0 + 6.05, gy1), 0.0, gh, &glass);
         b.solid(
             Rect::new(x0 + 0.2, SIDE_BACKDROP.0, x0 + SIDE_ROOM_W - 0.2, SIDE_BACKDROP.1),
             0.0,

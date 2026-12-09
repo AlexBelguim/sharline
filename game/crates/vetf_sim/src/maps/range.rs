@@ -385,10 +385,12 @@ fn aim_lab(b: &mut Builder, g: &mut FloorPlan) {
     for x in AIM_PARTITIONS_X {
         b.solid(Rect::new(x - 0.15, py0, x + 0.15, py1), 0.0, ph, L::Wall);
     }
+    // the glass dividers, in window-sized panes (`range_glass.ron`)
+    let glass = super::glass_wall::GlassWalls::embedded().for_map("range");
     for (i, mode) in AIM_MODES.into_iter().enumerate() {
         let x0 = AIM_HALL.x0 + AIM_BAY_WIDTH * i as f32;
         let (gy0, gy1, gh) = AIM_GLASS;
-        b.solid(Rect::new(x0 + 5.95, gy0, x0 + 6.05, gy1), 0.0, gh, L::Glass);
+        super::glass_wall::glass_wall(b, Rect::new(x0 + 5.95, gy0, x0 + 6.05, gy1), 0.0, gh, &glass);
         for (a, z) in AIM_RAIL_SEGMENTS {
             b.solid(Rect::new(x0 + a, AIM_RAIL_Y - 0.05, x0 + z, AIM_RAIL_Y + 0.05), 0.0, 1.0, L::Metal);
         }

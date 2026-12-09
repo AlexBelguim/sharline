@@ -1,0 +1,14 @@
+// The glass dividers of the Range's and the Fjord Range's aim-drill halls (DESIGN_DELTAS 106, breakable glass): each
+// divider is split into window-sized panes in a thin steel frame, so one shot breaks one pane, not the whole wall.
+// The divider keeps its footprint (its line, length, height and thickness); the frame stands inside it.
+// Per map (its map id):
+// - pane_m: the widest a pane may be (m). The divider is split into the fewest equal panes no wider than this.
+// - post_m: a post's width along the divider (m), between two panes. Posts are steel and never break.
+// - rows: panes one above the other (1: each pane the divider's full height).
+// - transom_m: the height of the bar between two rows (m), when rows > 1.
+(
+    maps: {
+        "range": (pane_m: 2.0, post_m: 0.08, rows: 1, transom_m: 0.08),
+        "fjord_range": (pane_m: 2.0, post_m: 0.08, rows: 1, transom_m: 0.08),
+    },
+)

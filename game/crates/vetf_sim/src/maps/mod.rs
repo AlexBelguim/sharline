@@ -8,6 +8,7 @@
 pub mod data;
 pub mod extraction;
 pub mod fjord_range;
+pub mod glass_wall;
 pub mod harbour_yard;
 pub mod truck_route;
 pub mod range;

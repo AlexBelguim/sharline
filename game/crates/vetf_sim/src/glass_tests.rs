@@ -144,7 +144,7 @@ fn a_bot_sees_through_a_broken_pane() {
     let mut gun = WeaponState::new(&d, &WeaponLoadout::default_for(&d));
     gun.action = WeaponAction::Ready;
     let round = rifle(&d);
-    let mut fires = |brain: &mut BotBrain, ticks: u32| {
+    let fires = |brain: &mut BotBrain, ticks: u32| {
         (0..ticks).any(|_| {
             let s = BotSees {
                 eye: EYE,
@@ -221,4 +221,93 @@ fn calibres_against_tough_glass() {
     assert!(through("vk50_warden", standard, Vec3::NEG_Z).is_some(), ".338");
     let ap = AmmoChoice { kind: crate::data::AmmoKind::ArmorPiercing, tier: 1 };
     assert!(through("fp57_wren", ap, Vec3::NEG_Z).is_some(), "AP takes the 5.7 through");
+}
+
+/// The Range's glass dividers on line `x` (world), as (brush, centre) in order along the divider: the breakable panes,
+/// and the posts between them.
+fn divider(w: &CollisionWorld, x: f32) -> (Vec<(usize, Vec3)>, Vec<(usize, Vec3)>) {
+    let on = |b: &Brush| ((b.min.x + b.max.x) * 0.5 - x).abs() < 0.01 && b.max.x - b.min.x < 0.2;
+    let mut panes: Vec<(usize, Vec3)> = Vec::new();
+    let mut posts = Vec::new();
+    for (i, b) in w.brushes.iter().enumerate().filter(|(_, b)| on(b)) {
+        let c = (b.min + b.max) * 0.5;
+        match b.look {
+            Look::Glass => panes.push((i, c)),
+            Look::Metal => posts.push((i, c)),
+            _ => {}
+        }
+    }
+    panes.sort_by(|a, b| a.1.z.total_cmp(&b.1.z));
+    posts.sort_by(|a, b| a.1.z.total_cmp(&b.1.z));
+    (panes, posts)
+}
+
+/// The Range's and the Fjord Range's 30-odd metre glass dividers are window-sized panes in a steel frame
+/// (`range_glass.ron`): every pane breaks on its own, no wider than the data says; the frame does not break; the
+/// divider keeps its footprint.
+#[test]
+fn the_range_dividers_are_window_panes() {
+    let specs = crate::maps::glass_wall::GlassWalls::embedded();
+    for (name, level, len) in
+        [("range", crate::maps::range::range(), 30.0), ("fjord_range", crate::maps::fjord_range::fjord_range(), 34.0)]
+    {
+        let spec = specs.for_map(name);
+        for x in [-66.0, -54.0, -42.0, -30.0] {
+            let (panes, posts) = divider(&level.world, x);
+            let want = ((len + spec.post_m) / (spec.pane_m + spec.post_m)).ceil() as usize * spec.rows as usize;
+            assert_eq!(panes.len(), want, "{name} x {x}");
+            assert!(panes.len() >= 12, "{name}: window-sized");
+            assert_eq!(posts.len(), panes.len() / spec.rows as usize - 1, "{name}: a post between each two");
+            let (mut lo, mut hi) = (Vec3::INFINITY, Vec3::NEG_INFINITY);
+            for &(i, _) in panes.iter().chain(&posts) {
+                let b = &level.world.brushes[i];
+                (lo, hi) = (lo.min(b.min), hi.max(b.max));
+            }
+            for &(i, _) in &panes {
+                let b = &level.world.brushes[i];
+                assert!(level.world.breakable(i), "{name}: pane {i} breaks");
+                assert!(b.max.z - b.min.z <= spec.pane_m + 1e-3, "{name}: no wider than pane_m");
+            }
+            for &(i, _) in &posts {
+                assert!(!level.world.breakable(i) && level.world.brushes[i].blocks_bullets(), "{name}: steel frame");
+            }
+            let span = hi - lo;
+            assert!(
+                (span.z - len).abs() < 1e-3 && (span.x - 0.1).abs() < 1e-3 && (span.y - 3.0).abs() < 1e-3,
+                "{span}"
+            );
+        }
+    }
+}
+
+/// On the Range, a rifle shot through the middle of a pane strikes that pane alone: it breaks, its neighbours stay and
+/// still stop a player and sight; a shot into a post breaks nothing; a new match mends them all.
+#[test]
+fn one_shot_breaks_one_range_pane() {
+    let d = GameData::embedded();
+    let level = crate::maps::range::range();
+    let w = &level.world;
+    let (panes, posts) = divider(w, -66.0);
+    let k = panes.len() / 2;
+    let (target, c) = panes[k];
+    let from = c - Vec3::X * 2.5;
+    let shot = d.penetration.trace(w, from, Vec3::X, 30.0, rifle(&d));
+    let struck: Vec<usize> = shot.struck.iter().map(|s| s.0 as usize).filter(|&i| w.breakable(i)).collect();
+    assert_eq!(struck, [target], "one pane struck: {shot:?}");
+    for i in struck {
+        w.break_pane(i, 5);
+    }
+    let broken: Vec<u32> = w.broken_panes().into_iter().map(|p| p.0).collect();
+    assert_eq!(broken, [target as u32], "exactly one pane broke");
+    for (n, nc) in [panes[k - 1], panes[k + 1]] {
+        assert!(!w.pane_broken(n), "its neighbour {n} stays");
+        assert!(!w.line_of_sight(nc - Vec3::X * 2.0, nc + Vec3::X * 2.0), "and still blocks");
+    }
+    assert!(w.line_of_sight(c - Vec3::X * 2.0, c + Vec3::X * 2.0), "the broken one is open");
+    // a shot square into a post: steel, nothing breaks
+    let (_, pc) = posts[0];
+    let into_post = d.penetration.trace(w, pc - Vec3::X * 2.5, Vec3::X, 30.0, rifle(&d));
+    assert!(into_post.struck.iter().all(|s| !w.breakable(s.0 as usize)), "{into_post:?}");
+    w.mend_panes();
+    assert!(w.broken_panes().is_empty(), "a new match mends them all");
 }

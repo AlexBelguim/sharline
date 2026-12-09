@@ -379,27 +379,140 @@ pub fn glass_named(name: Option<&str>) -> bool {
     name.is_some_and(|n| n.to_ascii_lowercase().contains("glass"))
 }
 
-/// The triangles of `mesh` (placed by `affine`) to keep (those with a corner outside every broken pane), as indices, and
-/// how many indices it has. `None` when the mesh is not a triangle list with positions.
-pub fn kept_triangles(mesh: &Mesh, affine: &bevy::math::Affine3A, panes: &[PaneVolume]) -> Option<(Vec<u32>, usize)> {
+/// What is left of a glass mesh once the broken panes are cut out of it ([`cut_mesh`]).
+#[derive(Debug)]
+pub enum Cut {
+    /// No broken pane reaches it.
+    Whole,
+    /// It lay wholly in broken panes.
+    Gone,
+    /// The rest of it: its triangles split along the broken panes' faces, the parts inside them dropped.
+    Part(Mesh),
+}
+
+/// A corner of a piece of a triangle: where it is (world) and its weights over the triangle's three corners.
+type Corner = (Vec3, Vec3);
+
+/// `poly` (convex) split by plane `q`: the part outside it and the part inside.
+fn split(poly: &[Corner], q: &Plane) -> (Vec<Corner>, Vec<Corner>) {
+    let (mut out, mut inside) = (Vec::new(), Vec::new());
+    for i in 0..poly.len() {
+        let (a, b) = (poly[i], poly[(i + 1) % poly.len()]);
+        let (da, db) = (q.normal.dot(a.0) - q.dist, q.normal.dot(b.0) - q.dist);
+        if da > 0.0 {
+            out.push(a)
+        } else {
+            inside.push(a)
+        }
+        if (da > 0.0) != (db > 0.0) {
+            let s = da / (da - db);
+            let c = (a.0.lerp(b.0, s), a.1.lerp(b.1, s));
+            out.push(c);
+            inside.push(c);
+        }
+    }
+    (out, inside)
+}
+
+fn area(poly: &[Corner]) -> f32 {
+    (2..poly.len()).map(|i| (poly[i - 1].0 - poly[0].0).cross(poly[i].0 - poly[0].0).length() * 0.5).sum()
+}
+
+/// `mesh` (placed by `affine`) with the broken panes cut out: every triangle a pane reaches is split along the pane's
+/// faces and the parts inside it dropped, so a wall of glass drawn as one quad loses just the broken pane's part (the
+/// new corners take the triangle's attributes, interpolated). `None` when the mesh is not a triangle list with
+/// positions in the main world, or has an attribute that cannot be interpolated where a triangle is split.
+pub fn cut_mesh(mesh: &Mesh, affine: &bevy::math::Affine3A, panes: &[PaneVolume]) -> Option<Cut> {
     if mesh.primitive_topology() != PrimitiveTopology::TriangleList {
         return None;
     }
-    let positions = mesh.attribute(Mesh::ATTRIBUTE_POSITION)?.as_float3()?;
-    let inside: Vec<bool> = positions
-        .iter()
-        .map(|p| {
-            let w = affine.transform_point3(Vec3::from(*p));
-            panes.iter().any(|v| v.contains(w))
-        })
-        .collect();
-    let idx: Vec<u32> = match mesh.indices() {
+    let positions = mesh.try_attribute_option(Mesh::ATTRIBUTE_POSITION).ok()??.as_float3()?;
+    let world: Vec<Vec3> = positions.iter().map(|p| affine.transform_point3(Vec3::from(*p))).collect();
+    let idx: Vec<u32> = match mesh.try_indices_option().ok()? {
         Some(i) => i.iter().map(|k| k as u32).collect(),
         None => (0..positions.len() as u32).collect(),
     };
-    let keep = |t: &[u32; 3]| t.iter().any(|&k| !inside.get(k as usize).copied().unwrap_or(false));
-    let all = idx.len() / 3 * 3;
-    Some((idx.as_chunks::<3>().0.iter().filter(|t| keep(t)).flatten().copied().collect(), all))
+    let base = positions.len() as u32;
+    let (mut kept, mut extra, mut changed) = (Vec::new(), Vec::<([u32; 3], Vec3)>::new(), false);
+    for t in idx.as_chunks::<3>().0 {
+        let c = t.map(|k| world.get(k as usize).copied().unwrap_or(Vec3::ZERO));
+        let (lo, hi) = (c[0].min(c[1]).min(c[2]), c[0].max(c[1]).max(c[2]));
+        let near = panes.iter().filter(|v| !(lo.cmpgt(v.max).any() || hi.cmplt(v.min).any()));
+        let mut pieces = vec![vec![(c[0], Vec3::X), (c[1], Vec3::Y), (c[2], Vec3::Z)]];
+        let mut dropped = false;
+        for v in near {
+            let mut next = Vec::new();
+            for piece in pieces {
+                let mut rest = piece;
+                for q in &v.planes {
+                    let (out, inside) = split(&rest, q);
+                    if out.len() >= 3 {
+                        next.push(out);
+                    }
+                    rest = inside;
+                    if rest.len() < 3 {
+                        break;
+                    }
+                }
+                // what is left lies inside the pane
+                dropped |= rest.len() >= 3 && area(&rest) > 1e-8;
+            }
+            pieces = next;
+        }
+        if !dropped {
+            kept.extend_from_slice(t);
+            continue;
+        }
+        changed = true;
+        for piece in pieces.iter().filter(|p| area(p) > 1e-8) {
+            let mut at = |w: Vec3| -> u32 {
+                match (0..3).find(|&k| (w[k] - 1.0).abs() < 1e-6) {
+                    Some(k) => t[k],
+                    None => {
+                        extra.push((*t, w));
+                        base + extra.len() as u32 - 1
+                    }
+                }
+            };
+            let fan: Vec<u32> = piece.iter().map(|p| at(p.1)).collect();
+            for i in 2..fan.len() {
+                kept.extend_from_slice(&[fan[0], fan[i - 1], fan[i]]);
+            }
+        }
+    }
+    if !changed {
+        return Some(Cut::Whole);
+    }
+    if kept.is_empty() {
+        return Some(Cut::Gone);
+    }
+    let mut out = mesh.clone();
+    if !extra.is_empty() {
+        for (_, values) in out.try_attributes_mut().ok()? {
+            fn grow<const N: usize>(v: &mut Vec<[f32; N]>, extra: &[([u32; 3], Vec3)]) -> Option<()> {
+                for (t, w) in extra {
+                    let mut x = [0.0; N];
+                    for k in 0..3 {
+                        let src = v.get(t[k] as usize)?;
+                        for (o, s) in x.iter_mut().zip(src) {
+                            *o += w[k] * s;
+                        }
+                    }
+                    v.push(x);
+                }
+                Some(())
+            }
+            use bevy::mesh::VertexAttributeValues as V;
+            match values {
+                V::Float32x2(v) => grow(v, &extra)?,
+                V::Float32x3(v) => grow(v, &extra)?,
+                V::Float32x4(v) => grow(v, &extra)?,
+                _ => return None,
+            }
+        }
+    }
+    out.insert_indices(Indices::U32(kept));
+    Some(Cut::Part(out))
 }
 
 /// The world box of a mesh entity's local box.
@@ -483,15 +596,13 @@ fn cut_glass(
             continue;
         }
         let affine = at.affine();
-        match meshes.get(&original).and_then(|m| kept_triangles(m, &affine, &volumes)) {
-            Some((kept, all)) if kept.len() == all => {}
-            Some((kept, _)) if kept.is_empty() => {
+        match meshes.get(&original).and_then(|m| cut_mesh(m, &affine, &volumes)) {
+            Some(Cut::Whole) => {}
+            Some(Cut::Gone) => {
                 cuts.hidden.insert(e, *vis);
                 *vis = Visibility::Hidden;
             }
-            Some((kept, _)) => {
-                let Some(mut copy) = meshes.get(&original).cloned() else { continue };
-                copy.insert_indices(Indices::U32(kept));
+            Some(Cut::Part(copy)) => {
                 let copy = meshes.add(copy);
                 mesh.0 = copy.clone();
                 cuts.cut.insert(e, (original, copy));

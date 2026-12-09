@@ -145,14 +145,43 @@ fn the_cut_drops_the_glass_inside_broken_panes_only() {
     let mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
         .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
         .with_inserted_indices(Indices::U32(vec![0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]));
+    let mesh = mesh.with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, (0..8).map(|i| [i as f32, 0.0]).collect::<Vec<_>>());
     let broken = [PaneVolume::of(&w.brushes[1])];
-    let (kept, all) = kept_triangles(&mesh, &bevy::math::Affine3A::IDENTITY, &broken).unwrap();
-    assert_eq!((kept, all), (vec![4, 5, 6, 4, 6, 7], 12));
+    let id = bevy::math::Affine3A::IDENTITY;
+    let left = |m: &Mesh| -> (Vec<u32>, f32) {
+        let p = m.attribute(Mesh::ATTRIBUTE_POSITION).unwrap().as_float3().unwrap();
+        let idx: Vec<u32> = m.indices().unwrap().iter().map(|k| k as u32).collect();
+        let area = idx
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .map(|t| {
+                let [a, b, c] = t.map(|k| Vec3::from(p[k as usize]));
+                (b - a).cross(c - a).length() * 0.5
+            })
+            .sum();
+        (idx, area)
+    };
+    match cut_mesh(&mesh, &id, &broken) {
+        Some(Cut::Part(m)) => assert_eq!(left(&m).0, vec![4, 5, 6, 4, 6, 7], "the quad in the pane goes"),
+        c => panic!("{c:?}"),
+    }
     let moved = bevy::math::Affine3A::from_translation(Vec3::new(10.0, 0.0, 0.0));
-    assert_eq!(kept_triangles(&mesh, &moved, &broken).unwrap().0.len(), 12, "elsewhere: untouched");
-    // glass that runs on past the pane's edge (a wall of glass drawn as one quad) is not cut
-    let wide = PaneVolume::of(&Brush::cuboid(Vec3::new(-0.5, 0.0, -3.02), Vec3::new(0.5, 3.0, -3.0), BrushKind::Solid));
-    assert_eq!(kept_triangles(&mesh, &bevy::math::Affine3A::IDENTITY, &[wide]).unwrap().0.len(), 12);
+    assert!(matches!(cut_mesh(&mesh, &moved, &broken), Some(Cut::Whole)), "elsewhere: untouched");
+    let only = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
+        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, quad(-2.96).to_vec())
+        .with_inserted_indices(Indices::U32(vec![0, 1, 2, 0, 2, 3]));
+    assert!(matches!(cut_mesh(&only, &id, &broken), Some(Cut::Gone)));
+    // glass that runs on past the pane's edge (a wall of glass drawn as one quad) loses just the pane's part (1 m wide
+    // and its 3 cm edge slack each side, the quad's 2 m of height), split along the pane's edges
+    let narrow =
+        PaneVolume::of(&Brush::cuboid(Vec3::new(-0.5, 0.0, -3.02), Vec3::new(0.5, 3.0, -3.0), BrushKind::Solid));
+    let Some(Cut::Part(m)) = cut_mesh(&mesh, &id, &[narrow]) else { panic!("cut") };
+    let (_, area) = left(&m);
+    assert!((area - (8.0 - 1.06 * 2.0)).abs() < 1e-3, "{area}");
+    let p = m.attribute(Mesh::ATTRIBUTE_POSITION).unwrap().as_float3().unwrap();
+    assert_eq!(m.attribute(Mesh::ATTRIBUTE_UV_0).unwrap().len(), p.len(), "every new corner has its attributes");
+    assert!(p.iter().any(|q| (q[0] + 0.53).abs() < 1e-4), "a new corner on the pane's edge");
     assert!(glass_named(Some("GlassClear")) && glass_named(Some("M_SH_GlassDark")) && !glass_named(Some("Steel")));
     assert!(!glass_named(None));
 }
@@ -228,4 +257,28 @@ fn the_glass_systems_run_in_an_app() {
         .iter(world)
         .any(|(n, v)| n.as_str() == "GlassClear" && *v == Visibility::Hidden);
     assert!(hidden, "its glass is hidden");
+}
+
+/// The Range's dividers (window panes, DESIGN_DELTAS 106): one pane broken on the host is the only one in the list, a
+/// late joiner breaks exactly that pane (with its print, so the same brush), and a new match mends it.
+#[test]
+fn the_range_breaks_one_pane_at_a_time_for_everyone() {
+    let host_level = vetf_sim::maps::range::range();
+    let w = &host_level.world;
+    let panes: Vec<usize> = (0..w.brushes.len()).filter(|&i| w.breakable(i)).collect();
+    assert!(panes.len() >= 48, "the four dividers are window panes: {}", panes.len());
+    let one = panes[panes.len() / 2];
+    let key = || ("range".to_string(), Some(MatchPhase::Live));
+    let mut host = HostPanes::default();
+    let list = host.step(w, key(), &[], &[pane(w, one as u32, 9)]).expect("a break");
+    assert_eq!(list.len(), 1);
+    assert_eq!(w.broken_panes(), vec![(one as u32, 9)], "exactly that pane");
+    let late = vetf_sim::maps::range::range().world;
+    let mut them = ClientPanes::default();
+    them.sync(&late, "range", entities(1)[0], &list);
+    let theirs: Vec<u32> = late.broken_panes().into_iter().map(|p| p.0).collect();
+    assert_eq!(theirs, [one as u32], "the late joiner sees the same one pane");
+    let next = host.step(w, ("range".to_string(), Some(MatchPhase::Lobby)), &list, &[]);
+    assert_eq!(next, Some(vec![]));
+    assert!(w.broken_panes().is_empty(), "a new round mends every pane");
 }
