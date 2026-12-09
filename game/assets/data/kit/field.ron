@@ -32,7 +32,7 @@
          about: "KR-089. A heap of scrap: bent plate, beams, crushed drums, tyres.",
          size: (default: (4.0, 3.0, 1.4), min: (2.0, 2.0, 0.8), max: (8.0, 6.0, 2.2)),
          collision: Solids, parts: [(name: "heap", phys: "sheet_metal")], budget_tris: 1600),
-        (id: "headframe", name: "Headframe", group: "works", draft: true,
+        (id: "headframe", name: "Headframe", group: "works",
          about: "KR-058. A freight lift's headframe on a rim: two lattice legs a span apart, each braced back by a laced strut; girders with a walkway deck and handrail on top; four big sheaves hung out over the drop with their cables; a counterweight in guides in front of each leg, high under the girders (the platform down), so it shows above the rim. The rim's edge is the piece's -t side; the sheaves, the cables and the counterweights are past it, over the drop. The span is the piece's length; its height is height_m. The counterweights stand still.",
          size: (default: (18.0, 5.0, 10.0), min: (8.0, 4.0, 6.0), max: (24.0, 8.0, 24.0)),
          settings: [

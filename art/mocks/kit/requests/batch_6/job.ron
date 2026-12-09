@@ -1,0 +1,21 @@
+// Batch 6 of the kit requests in design/maps/KIT_REQUESTS.md. First the two changes from batch 4: the heavier
+// headframe on a rim, and the tipped sledge.
+// Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_6/job.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_batch_6"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        env: Some((wind_from_deg: 0.0, snow_m: 0.3, wet: 0.0, biome: "ice")),
+        items: [
+            (id: "headframe", rim_m: Some(12.0)),
+            (id: "headframe", settings: { "height_m": 16.0 }, size: Some((18.0, 5.0, 16.0)), rim_m: Some(12.0)),
+            (id: "headframe"),
+            (id: "cargo_sledge", settings: { "tarp": false, "load": "tubes", "tipped": true }),
+            (id: "cargo_sledge", settings: { "tarp": false, "load": "crates", "tipped": true }),
+            (id: "cargo_sledge", settings: { "tarp": false, "load": "drums", "tipped": true }),
+            (id: "cargo_sledge", settings: { "tipped": true }),
+        ],
+    )),
+)
