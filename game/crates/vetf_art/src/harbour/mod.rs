@@ -17,6 +17,7 @@ pub mod containers;
 pub mod cranes;
 pub mod kit;
 pub mod mesh;
+pub mod pattern;
 pub mod props;
 pub mod sky;
 pub mod surface;
@@ -26,6 +27,7 @@ pub mod water;
 pub mod yard_trucks;
 
 use crate::AppState;
+use crate::capture::states::CaptureStatesAppExt;
 use crate::config::CurrentLevel;
 use bevy::asset::uuid_handle;
 use bevy::light::NotShadowCaster;
@@ -57,6 +59,7 @@ impl Plugin for HarbourPlugin {
             yard_trucks::YardTrucksArt,
         ))
         .init_resource::<YardMovers>()
+        .add_capture_states(surface::capture_states())
         .add_systems(OnEnter(AppState::InGame), spawn_harbour)
         .add_systems(
             Update,
@@ -737,24 +740,40 @@ impl MaterialExtension for Cel {
         SHADER.into()
     }
 
-    /// A mesh with vertex colours is a blend skirt ([`mesh::ArtMesh::poly_w`]): its prepass and shadow pipelines
-    /// take the prepass that cuts it as the main pass does (cel.wgsl cuts by itself). Every other mesh's pipelines
-    /// are Bevy's, untouched.
+    /// A mesh with vertex colours is a blend skirt ([`mesh::ArtMesh::poly_w`]): its pipelines take the skirts' depth
+    /// bias ([`SKIRT_BIAS`]), and its prepass and shadow pipelines take the prepass that cuts it as the main pass
+    /// does (cel.wgsl cuts by itself). Every other mesh's pipelines are Bevy's, untouched.
     fn specialize(
         _pipeline: &MaterialExtensionPipeline,
         descriptor: &mut RenderPipelineDescriptor,
         layout: &MeshVertexBufferLayoutRef,
         _key: MaterialExtensionKey<Self>,
     ) -> Result<(), SpecializedMeshPipelineError> {
-        skirt_prepass(descriptor, layout.0.contains(Mesh::ATTRIBUTE_COLOR));
+        skirt_pipeline(descriptor, layout.0.contains(Mesh::ATTRIBUTE_COLOR));
         Ok(())
     }
 }
 
-/// See [`Cel::specialize`]: a prepass pipeline (the depth and normal prepass, a shadow pass) of a mesh with vertex
-/// colours gets the skirts' fragment shader; one that had no fragment stage (depth only) gets one with no targets.
-pub fn skirt_prepass(descriptor: &mut RenderPipelineDescriptor, vertex_colours: bool) {
-    if !vertex_colours || !descriptor.vertex.shader_defs.contains(&"PREPASS_PIPELINE".into()) {
+/// The depth bias of every blend skirt's pipelines, in the depth buffer's steps, in place of its paint's own
+/// ([`Paint::layer`] times [`DEPTH_BIAS_STEP`]): a step and a half. A skirt is drawn on the very corners of the ground
+/// triangle under it ([`mesh::ArtMesh::poly_w`]), so the two have the same depth and count the bias in the same
+/// steps, and the skirt wins by half a step's worth or more over a ground of layer 0 or 1 wherever the camera is;
+/// what is painted on the ground (layer 2 and up: lines, ruts) still lies over the skirt. All skirts share it, so
+/// two skirts on one triangle are kept apart by [`mesh::SKIRT_STEP`] alone. (RIMEWELL's own material copy steps by
+/// 500 a layer: a skirt there needs its ground at layer 0.)
+pub const SKIRT_BIAS: i32 = (DEPTH_BIAS_STEP * 1.5) as i32;
+
+/// See [`Cel::specialize`]: every pipeline of a mesh with vertex colours gets the skirts' depth bias; its prepass
+/// pipelines (the depth and normal prepass, a shadow pass) get the skirts' fragment shader too, and one that had no
+/// fragment stage (depth only) gets one with no targets.
+pub fn skirt_pipeline(descriptor: &mut RenderPipelineDescriptor, vertex_colours: bool) {
+    if !vertex_colours {
+        return;
+    }
+    if let Some(depth) = descriptor.depth_stencil.as_mut() {
+        depth.bias.constant = SKIRT_BIAS;
+    }
+    if !descriptor.vertex.shader_defs.contains(&"PREPASS_PIPELINE".into()) {
         return;
     }
     match descriptor.fragment.as_mut() {
@@ -784,7 +803,20 @@ pub fn paint_bias_m(steps: f32, nearest_m: f32, at_m: f32) -> f32 {
     at_m * share
 }
 
+/// The cel material of `paint` for the world's fixed surfaces: with its surface pattern, if `surface_look.ron`
+/// gives the paint one ([`surface`]). Things that move take [`prop_material`].
 pub fn material(paint: Paint, cel: CelUniform) -> CelMaterial {
+    material_with(paint, cel, surface::uniform(paint))
+}
+
+/// The cel material of `paint` for a thing that moves or is small (a crane's trolley, a truck, a prop spawned on its
+/// own): the flat colour whatever the paint, since a pattern is fixed in the world and would slide over a mover
+/// (DIRECTION_LOG 75: props and vehicles keep flat colours).
+pub fn prop_material(paint: Paint, cel: CelUniform) -> CelMaterial {
+    material_with(paint, cel, surface::flat())
+}
+
+fn material_with(paint: Paint, cel: CelUniform, surface: surface::SurfaceUniform) -> CelMaterial {
     // window glass is see-through: the windows are holes in the collision, so whatever is behind must show
     let (base_color, alpha_mode) = match paint {
         Paint::GlassClear => (paint.color().with_alpha(0.22), AlphaMode::Blend),
@@ -802,7 +834,7 @@ pub fn material(paint: Paint, cel: CelUniform) -> CelMaterial {
             depth_bias: paint.layer() as f32 * DEPTH_BIAS_STEP,
             ..default()
         },
-        extension: Cel { cel, surface: surface::uniform(paint) },
+        extension: Cel { cel, surface },
     }
 }
 
@@ -1014,7 +1046,7 @@ mod tests {
             const DIRECTIONAL_LIGHT_FLAGS_SHADOWS_ENABLED_BIT: u32 = 1u << 0u;",
             "#define_import_path bevy_pbr::mesh_view_bindings
             #import bevy_pbr::mesh_view_types as types
-            struct View { view_from_world: mat4x4<f32>, exposure: f32, }
+            struct View { view_from_world: mat4x4<f32>, world_position: vec3<f32>, exposure: f32, }
             @group(0) @binding(0) var<uniform> view: View;
             @group(0) @binding(1) var<uniform> lights: types::Lights;",
             "#define_import_path bevy_pbr::lighting
@@ -1194,10 +1226,10 @@ mod tests {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets").join(SHADER);
         let cel = std::fs::read_to_string(&path).expect("cel.wgsl exists");
         assert_eq!(block(&cel), block(BLEND_PREPASS_WGSL), "cel.wgsl and cel_blend_prepass.wgsl cut differently");
-        for must in ["0x8da6b343u", "0xd8163841u", "0xcb1ab31fu", "0x7feb352du", "0x846ca68bu", "vec3<f32>(19.7, 7.3, 31.1)", "0.03, 0.97"] {
+        for must in ["0x8da6b343u", "0xd8163841u", "0xcb1ab31fu", "0x7feb352du", "0x846ca68bu", "vec3<f32>(19.7, 7.3, 31.1)", "vec3<f32>(5.3, 41.9, 11.7)", "0.5 + 0.47 * t * inverseSqrt(1.0 + t * t)", "w < 0.03"] {
             assert!(block(&cel).contains(must), "the cut's {must} (surface.rs mirrors it)");
         }
-        let cut = "surface.blend.x > 0.0 && in.color.a < blend_edge(in.world_position.xyz, surface.blend)";
+        let cut = "if (blend_drops(in.color.a, in.world_position.xyz)) {";
         assert!(cel.contains(cut) && BLEND_PREPASS_WGSL.contains(cut));
         assert!(cel.contains("@binding(101) var<uniform> surface: Surface") && BLEND_PREPASS_WGSL.contains("@binding(101) var<uniform> surface: Surface"));
     }
@@ -1213,29 +1245,32 @@ mod tests {
         };
         // a plain mesh: untouched
         let mut d = prepass(true);
-        skirt_prepass(&mut d, false);
+        skirt_pipeline(&mut d, false);
         assert_eq!(d, prepass(true));
         let mut d = prepass(false);
-        skirt_prepass(&mut d, false);
+        skirt_pipeline(&mut d, false);
         assert!(d.fragment.is_none(), "a plain mesh's shadow pass keeps no fragment stage");
         // the main pass of a skirt: untouched (cel.wgsl cuts)
         let mut main = RenderPipelineDescriptor::default();
         main.vertex.shader_defs = vec!["VERTEX_COLORS".into()];
         main.fragment = Some(FragmentState::default());
         let before = main.clone();
-        skirt_prepass(&mut main, true);
+        skirt_pipeline(&mut main, true);
         assert_eq!(main, before);
         // a skirt's prepass: the fragment shader is swapped, its defs and targets kept
         let mut d = prepass(true);
-        skirt_prepass(&mut d, true);
+        skirt_pipeline(&mut d, true);
         let f = d.fragment.unwrap();
         assert_eq!((f.shader, f.shader_defs), (BLEND_PREPASS, vec!["NORMAL_PREPASS".into()]));
         // a skirt's depth-only pass (shadows): it gets a fragment stage with the vertex stage's defs and no targets
         let mut d = prepass(false);
-        skirt_prepass(&mut d, true);
+        skirt_pipeline(&mut d, true);
         let f = d.fragment.unwrap();
         assert_eq!(f.shader, BLEND_PREPASS);
         assert!(f.targets.is_empty() && f.shader_defs.contains(&"VERTEX_COLORS".into()));
+        // the skirts' bias: over a ground of layer 1, under what is painted on the ground (layer 2 and up)
+        assert!(SKIRT_BIAS as f32 > DEPTH_BIAS_STEP && (SKIRT_BIAS as f32) < 2.0 * DEPTH_BIAS_STEP);
+        assert_eq!((Paint::Sand.layer(), Paint::Rock.layer(), Paint::LineWhite.layer()), (1, 1, 3));
     }
 
     #[test]

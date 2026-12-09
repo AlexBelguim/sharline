@@ -18,7 +18,7 @@ use super::kit::{Detail, Local, container};
 use super::mesh::{ArtMesh, to_bevy};
 use super::surroundings::{BOX_LEN, BOX_WID, DECK, STS, STS_BOOM, STS_LANES, bay_centre, row_centre};
 use super::traffic::{self, Truck, TruckPose, placed};
-use super::{CelMaterial, CelUniform, Paint, material};
+use super::{CelMaterial, CelUniform, Paint, prop_material};
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use std::collections::HashMap;
@@ -346,7 +346,7 @@ pub fn spawn(
                 ))
                 .id();
             for (paint, mesh) in art.into_meshes() {
-                let m = mats.entry(paint).or_insert_with(|| materials.add(material(paint, cel))).clone();
+                let m = mats.entry(paint).or_insert_with(|| materials.add(prop_material(paint, cel))).clone();
                 commands.spawn((Mesh3d(meshes.add(mesh)), MeshMaterial3d(m), NotShadowCaster, ChildOf(parent)));
             }
         }
@@ -431,7 +431,7 @@ fn spawn_yard(
             ))
             .id();
         for (paint, mesh) in yard_part_mesh(part).into_meshes() {
-            let m = mats.entry(paint).or_insert_with(|| materials.add(material(paint, cel))).clone();
+            let m = mats.entry(paint).or_insert_with(|| materials.add(prop_material(paint, cel))).clone();
             let mut e = commands.spawn((Mesh3d(meshes.add(mesh)), MeshMaterial3d(m), ChildOf(parent)));
             if paint.emissive() != LinearRgba::BLACK || matches!(paint, Paint::Glass) {
                 e.insert(NotShadowCaster);

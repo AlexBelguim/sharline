@@ -839,7 +839,8 @@ fn hills(m: &mut ArtMesh) {
         Paint::Rock => 1,
         _ => 0,
     };
-    m.blend_ground(&ground, rank, super::surface::SurfaceLook::current().blend.width_m);
+    let look = super::surface::SurfaceLook::current();
+    m.blend_ground_by(&ground, rank, |over, under| look.blend.width(over, under));
     // the town: printed homes on the slope, facing the port, and trees among them
     let mut k = 0u32;
     let mut placed: Vec<Vec2> = Vec::new();

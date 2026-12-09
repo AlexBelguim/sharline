@@ -1,17 +1,146 @@
 // The ground's and the big surfaces' look (DIRECTION_LOG 73-75; game/DESIGN_DELTAS.md "Ground and surface look").
 // Code: vetf_art/src/harbour/surface.rs, assets/shaders/cel.wgsl and cel_blend_prepass.wgsl.
 (
-    // Where two ground paints meet (DIRECTION_LOG 74): paint A's mesh runs on past the true border as a skirt over
-    // paint B (`ArtMesh::poly_w`), weighted 1 at the border and 0 at its outer edge, and the shader cuts it along a
-    // broken, hard edge: a pixel is dropped where its weight is under a noise of its place in the world.
+    // How strong the patterns are: Off, Subtle or Strong (the user picks from the comparison sheet, DIRECTION_LOG
+    // 75), and what each multiplies every tone below by. A capture job can show another with the state
+    // `surface_look: "off" | "subtle" | "strong"` (per job or per shot, any map).
+    // Off until the comparison sheet is made and judged (the blend edge above works at any strength).
+    strength: Off,
+    levels: (off: 0.0, subtle: 1.0, strong: 1.9),
+    // The compass bearing the wind comes from (0 north, 90 east): snow's streaks and drifts run along it, sand's
+    // ripples lie across it, and a flat top's strokes and boards run along it.
+    wind_from_deg: 250.0,
+
+    // Where two ground paints meet (DIRECTION_LOG 74): paint A is drawn again over paint B's triangles along the
+    // border, as a skirt (`ArtMesh::blend_ground_by`, `poly_w`), weighted 1 at the border and 0 `width_m` from it,
+    // and the shader cuts it along a broken, hard edge: a pixel is dropped where its weight is under a noise of its
+    // place in the world.
     blend: (
-        // how far a skirt runs past the border (m). The maps' art reads it (`surface::SurfaceLook::blend_width_m`).
+        // how far a skirt runs past the border (m), unless `pairs` below says otherwise for the two paints. The
+        // maps' art reads it (`SurfaceLook::current().blend.width(over, under)`).
         width_m: 0.8,
         // the noise: the size of the edge's big lobes (m), of its small breaks (m), the breaks' share of it (0..1),
-        // and how much of the skirt's width the edge wanders over (1 = the middle half, 2 = all of it)
+        // and how much of the skirt's width the edge wanders over (1 = mostly the middle half, 2 = most of it)
         lobe_m: 0.9,
         break_m: 0.2,
         break_share: 0.35,
-        gain: 1.7,
+        gain: 2.0,
+        // the swell: a slow noise this many metres across, and its share of the noise (0: none). It carries the edge
+        // in and out across the band over metres, so a border along a straight line of triangles does not read as a
+        // ribbon along a ruler. It shows more the wider the band is.
+        swell_m: 4.5,
+        swell_share: 0.5,
+        // a width for a pair of paints in place of width_m: how far `over`'s skirt runs over `under`'s ground (m)
+        pairs: [
+            (over: "Grass", under: "Sand", width_m: 2.5),
+            (over: "Grass", under: "Rock", width_m: 1.6),
+            (over: "Rock", under: "Sand", width_m: 1.6),
+        ],
     ),
+
+    // The patterns, per kind of surface. Tones are in stops (1 stop: twice as bright; -0.15: a tenth darker) at
+    // strength 1. Every pattern is a broad variation in tone steps (`broad`: one step's tone, in patches `broad_m`
+    // metres wide, `stretch` times longer along the wind, in `broad_steps` steps: 2 or 3) plus the kind's fine marks
+    // (`scale_m`: their size; `fine`: the darker marks' tone; `second`: the lighter marks' tone, or the step between
+    // two beds', boards' or sheets' tones; `density`: how many, 0..1). The fine marks fade out between `fade_m`
+    // metres from the eye and where one pixel covers `pixel_fade` of `scale_m`; the broad variation is gone at
+    // `broad_fade_m`. `shade` tints the darker tones.
+    kinds: {
+        // stroke tufts either way up, mottling
+        Grass: (scale_m: 0.45, fine: -0.14, second: 0.10, density: 0.6, broad_m: 9.0, broad: 0.09, broad_steps: 3,
+                stretch: 1.0, fade_m: (30.0, 75.0), pixel_fade: 0.5, broad_fade_m: 350.0, shade: (0.95, 1.0, 0.97)),
+        // speckle, clods, a few pale stones
+        Dirt: (scale_m: 0.22, fine: -0.13, second: 0.10, density: 0.45, broad_m: 7.0, broad: 0.08, broad_steps: 3,
+               stretch: 1.0, fade_m: (25.0, 60.0), pixel_fade: 0.5, broad_fade_m: 300.0, shade: (1.0, 0.98, 0.95)),
+        // pebble dots in three sizes
+        Gravel: (scale_m: 0.14, fine: -0.18, second: 0.14, density: 0.8, broad_m: 6.0, broad: 0.06, broad_steps: 2,
+                 stretch: 1.0, fade_m: (18.0, 45.0), pixel_fade: 0.5, broad_fade_m: 250.0, shade: (1.0, 1.0, 1.0)),
+        // ripples across the wind, in patches (scale_m: from one ripple to the next)
+        Sand: (scale_m: 0.5, fine: -0.10, second: 0.08, density: 0.5, broad_m: 12.0, broad: 0.07, broad_steps: 3,
+               stretch: 2.0, fade_m: (30.0, 70.0), pixel_fade: 0.4, broad_fade_m: 350.0, shade: (1.0, 0.97, 0.93)),
+        // drift light and shade along the wind, slightly darker hollows, lighter wind streaks
+        Snow: (scale_m: 0.5, fine: -0.07, second: 0.06, density: 0.6, broad_m: 14.0, broad: 0.07, broad_steps: 3,
+               stretch: 3.0, fade_m: (40.0, 110.0), pixel_fade: 0.6, broad_fade_m: 450.0, shade: (0.93, 0.97, 1.05)),
+        // strata by world height (scale_m: one bed's thickness), a dark line between two beds, cracks
+        Rock: (scale_m: 0.7, fine: -0.20, second: 0.10, density: 0.5, broad_m: 8.0, broad: 0.07, broad_steps: 2,
+               stretch: 1.0, fade_m: (60.0, 160.0), pixel_fade: 0.5, broad_fade_m: 400.0, shade: (0.97, 0.98, 1.02)),
+        // concrete and asphalt underfoot: a faint grain only
+        Hard: (scale_m: 0.09, fine: -0.07, second: 0.05, density: 0.5, broad_m: 10.0, broad: 0.05, broad_steps: 3,
+               stretch: 1.0, fade_m: (16.0, 40.0), pixel_fade: 0.5, broad_fade_m: 250.0, shade: (1.0, 1.0, 1.0)),
+        // walls and panels: long brush strokes along the wall (scale_m: a stroke's width)
+        Strokes: (scale_m: 0.16, fine: -0.08, second: 0.06, density: 0.7, broad_m: 6.0, broad: 0.05, broad_steps: 3,
+                  stretch: 2.0, fade_m: (35.0, 90.0), pixel_fade: 0.5, broad_fade_m: 300.0, shade: (1.0, 1.0, 1.0)),
+        // boards (scale_m: a board's width): a seam between two, a tone per board, grain streaks along it
+        Boards: (scale_m: 0.2, fine: -0.20, second: 0.07, density: 0.7, broad_m: 5.0, broad: 0.04, broad_steps: 2,
+                 stretch: 2.0, fade_m: (30.0, 80.0), pixel_fade: 0.5, broad_fade_m: 250.0, shade: (1.0, 0.98, 0.96)),
+        // concrete walls and decks: specks, pale flecks, faint streaks down the wall
+        Grain: (scale_m: 0.1, fine: -0.07, second: 0.05, density: 0.5, broad_m: 7.0, broad: 0.05, broad_steps: 3,
+                stretch: 1.0, fade_m: (18.0, 45.0), pixel_fade: 0.5, broad_fade_m: 300.0, shade: (1.0, 1.0, 1.0)),
+        // roofs: courses of sheets up the slope (scale_m: a course's depth), each sheet a tone of three
+        Roof: (scale_m: 0.45, fine: -0.12, second: 0.07, density: 1.0, broad_m: 8.0, broad: 0.04, broad_steps: 2,
+               stretch: 1.0, fade_m: (50.0, 140.0), pixel_fade: 0.5, broad_fade_m: 300.0, shade: (1.0, 1.0, 1.0)),
+    },
+
+    // Which paints get a pattern: the paint's name (the `Paint` enum's, or a map's own paint's `name`, as
+    // "skyfoot.signal") to its kind; `amount`: this paint's share of the kind's tones (default 1); `grain`: Along
+    // (default: along the wall or the wind) or Up (up the wall, across the wind). A paint not named here stays
+    // flat: props, vehicles, weapons and characters keep flat colours (DIRECTION_LOG 75), so their paints stay out.
+    paints: {
+        // --- ground
+        "Grass": (kind: Grass),
+        "ForestFloor": (kind: Grass),
+        "MeadowDry": (kind: Grass),
+        "Topsoil": (kind: Dirt),
+        "ScarEarth": (kind: Dirt),
+        "FurrowEarth": (kind: Dirt),
+        "Scorch": (kind: Dirt),
+        "Ash": (kind: Dirt, amount: 0.7),
+        "Ochre": (kind: Dirt),
+        "OchreShade": (kind: Dirt),
+        "Sand": (kind: Sand),
+        "DuneSand": (kind: Sand),
+        "ReefSand": (kind: Sand),
+        "ReefSandShade": (kind: Sand),
+        "lantern_reef.sand_deep": (kind: Sand),
+        "Snow": (kind: Snow),
+        "SnowCrest": (kind: Snow, amount: 0.7),
+        "SnowCrust": (kind: Snow),
+        "SnowShade": (kind: Snow),
+        "SnowPacked": (kind: Snow, amount: 0.8),
+        "SeaIce": (kind: Snow, amount: 0.8),
+        "Brine": (kind: Snow),
+        "Rock": (kind: Rock),
+        "Slate": (kind: Rock),
+        "StrataRed": (kind: Rock),
+        "StrataSand": (kind: Rock),
+        "StrataCream": (kind: Rock),
+        "Asphalt": (kind: Hard),
+        "AsphaltPatch": (kind: Hard),
+        "Apron": (kind: Hard),
+        "ShedFloor": (kind: Hard),
+        "QuayCap": (kind: Hard),
+        // --- built surfaces (opt-in)
+        "Cladding": (kind: Strokes),
+        "HouseCream": (kind: Strokes),
+        "ModuleRed": (kind: Strokes),
+        "DerrickYellow": (kind: Strokes),
+        "PowerBlue": (kind: Strokes),
+        "BarnGreen": (kind: Strokes),
+        "Radome": (kind: Strokes, amount: 0.7),
+        "SpindleCoral": (kind: Strokes),
+        "SpindleMint": (kind: Strokes),
+        "SpindleButter": (kind: Strokes),
+        "SpindleSky": (kind: Strokes),
+        "HullSoot": (kind: Strokes),
+        "HullScorch": (kind: Strokes),
+        "Deck": (kind: Grain),
+        "Roof": (kind: Roof),
+        "RoofTerracotta": (kind: Roof),
+        "RoofTeal": (kind: Roof),
+        // --- shared between big surfaces and props (the user's own examples: fence boards, concrete): they are in,
+        // and a prop in the same paint gets the pattern too
+        "Concrete": (kind: Grain),
+        "Wood": (kind: Boards, amount: 0.8),
+        "WoodDark": (kind: Boards, amount: 0.8),
+    },
 )

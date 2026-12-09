@@ -139,7 +139,12 @@ fn material(paint: Paint, cel: CelUniform) -> CelMaterial {
             depth_bias: paint.layer() as f32 * DEPTH_BIAS_STEP,
             ..default()
         },
-        extension: Cel { cel, surface: crate::harbour::surface::uniform(paint) },
+        // the snow's streaks and drifts run along the map's own wind (`story.wind_from_deg`)
+        extension: Cel {
+            cel,
+            surface: crate::harbour::surface::uniform(paint)
+                .in_wind(vetf_map_rimewell::data::Data::shared().story.wind_from_deg),
+        },
     }
 }
 

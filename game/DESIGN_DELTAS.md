@@ -4352,3 +4352,65 @@ pick). How it differs from CAMPAIGN.md, or settles what it left open; the playte
   every tick (`Level::pose_raid_runs`' extra brushes), and drawn from the harbour kit's parts on those boxes: stand-ins
   for the art session.
 - **Dev keys** (host): Ctrl+Shift+C calls the crane, Ctrl+Shift+K downs every enemy.
+
+## 108. Ground and surface look: blended borders, patterns in the cel shader (2026-12-09)
+
+DIRECTION_LOG 73-75. Code: `vetf_art/src/harbour/surface.rs` (data, uniform, the blend edge's mirror), `pattern.rs`
+(the patterns' mirror), `mesh.rs` (skirts), `assets/shaders/cel.wgsl` and `cel_blend_prepass.wgsl`. Every number:
+`assets/data/surface_look.ron`.
+
+- **One more uniform on the cel material** (`Cel::surface`, binding 101; `CelUniform` at 100 is as it was, so the
+  water, the body look and the live reload of `harbour_art.ron` are untouched). `harbour::material(paint, cel)` fills
+  it from the paint, so every map has it with no code of its own; RIMEWELL's private copy of `material` fills it too
+  (with the map's own wind). `harbour::prop_material` is the flat one for movers (cranes, trucks, road traffic).
+- **The blend between two ground paints** (74). Where paint A meets paint B, A is drawn again over B's border
+  triangles as a skirt: a copy of each such triangle on B's very corners, with a weight per corner in the vertex
+  colour's alpha (`ArtMesh::poly_w` / `tri_w`; `blend_tri`; `blend_ground` and `blend_ground_by` do a whole ground
+  from its triangles and a rank per paint). The weight is 1 on the border and `1 - distance / width` away from it,
+  on below 0. The shader drops a skirt pixel whose weight is under a world-space noise (`blend_edge`: lobes, smaller
+  breaks and a slow swell, bent toward 0.03 and 0.97 and never clamped), so the edge is broken and lobed but hard,
+  and fixed in the world. A paint's skirts are a second mesh of that paint, the only meshes with vertex colours;
+  everything else draws as before.
+  - **The same cut in every pass.** `Cel::specialize` gives a mesh with vertex colours the skirts' prepass
+    (`cel_blend_prepass.wgsl`: Bevy 0.19.1's `pbr_prepass.wgsl` plus the cut) in its depth/normal prepass and its
+    shadow passes (a depth-only pass gets a fragment stage with no targets). The main pass tests against the
+    prepass's depth, so an uncut prepass would leave holes; the cut text is one block, the same in both files
+    (a test compares them, and the Rust mirror's constants).
+  - **Why a copy of the triangle and a bias, not a lifted strip.** The first version laid a narrow strip a few
+    millimetres over the ground. Ground paints with a `Paint::layer` (Sand, Rock, packed snow: layer 1) carry a
+    constant depth bias, which the GPU counts in steps of the triangle's nearest depth: a big sand triangle with
+    the camera close was pulled centimetres toward the eye and covered a grass strip. A skirt on the ground
+    triangle's own corners has the ground's depth to the last bit and counts a bias in the same steps, so
+    `SKIRT_BIAS` (a step and a half, on every skirt pipeline, in place of the paint's own) wins over a ground of
+    layer 0 or 1 wherever the camera is, and stays under what is painted on the ground (layer 2 and up). Two
+    paints' skirts on one triangle lie a millimetre apart (`SKIRT_STEP`), the higher-ranked on top.
+  - Limits: a skirt goes over ground of layer 0 or 1. RIMEWELL's material copy steps 500 a layer, so a skirt there
+    needs its ground at layer 0. On a triangle of tens of metres under the camera the bias is centimetres at its
+    far end, so walked ground under a skirt should be triangles of a few metres.
+  - `blend.width_m` (0.8 m) is the default depth; `blend.pairs` gives a pair of paints its own (grass over sand
+    2.5 m), which is what lets the swell show.
+- **The patterns** (73, 75). A paint named in `paints` gets its kind's pattern, drawn by `cel.wgsl` from the place in
+  the world and multiplied onto the lit, banded colour: a broad variation across 5-20 m in two or three tone steps,
+  plus the kind's fine marks, each mark a mask with one antialiased pixel at its edge (brush marks, no gradients,
+  no image textures). Ground kinds (grass, dirt, gravel, sand, snow, rock, hard) are read from above on flat ground
+  and from the side on steep ground (nothing smears down a cliff; rock's strata follow the world height). Built
+  kinds (strokes, boards, grain, roof) run along the wall and up it. Fine marks fade out by distance and where a
+  pixel covers a mark; the broad variation fades later; a bird's-eye view is the flat colour.
+  - `strength` (Off / Subtle / Strong) scales every tone through `levels`. A capture job shows another with the
+    state `surface_look` (`"off" | "subtle" | "strong"`), registered for every map (`capture/states.rs` `EVERY_MAP`).
+  - A paint not in the table is flat. Movers are flat whatever their paint (`prop_material`). Paints shared between
+    big surfaces and props that are in the table (Concrete, Wood, WoodDark) pattern the props that are merged into
+    a map's static mesh too.
+  - **Boards and strokes follow the surface, not the piece.** The shader knows a face's normal, not which way a
+    plank was built: on a wall the grain runs along it (or up it, `grain: Up` per paint), on a flat top along the
+    wind's line. A deck whose planks run the other way needs its paint set to `Up`.
+  - **Not done: grime toward a wall's foot.** The cel material already darkens sides toward the ground
+    (`cel.ground`); a second, patterned grime was not cheap to get right per building and was left out.
+  - Wind: `wind_from_deg` in the file, or a map's own through `SurfaceUniform::in_wind` (RIMEWELL's story wind).
+  - Cost: the pattern is skipped for a paint without one and when the strength is 0. With it, a pixel pays the
+    broad variation (two value noises plus their bends) and its kind's marks (two or three hashed cells or noises),
+    and nothing past the fade distances. No textures, no extra passes.
+- `pattern.rs` and `surface.rs` are the shader's arithmetic in Rust, name for name; tests hold the two together (the
+  same numbers function by function, the same kind ids) and say what a pattern does. `SURFACE_PREVIEW=<folder>
+  cargo test -p vetf_art export_surface_preview -- --ignored` draws every kind without the game;
+  `export_blend_preview` draws a border.

@@ -8,7 +8,7 @@
 
 use super::kit::{Detail, Local, container};
 use super::mesh::{ArtMesh, to_bevy};
-use super::{CelMaterial, CelUniform, Paint, material};
+use super::{CelMaterial, CelUniform, Paint, prop_material};
 use bevy::light::NotShadowCaster;
 use bevy::math::{Vec2, Vec3};
 use bevy::prelude::*;
@@ -451,7 +451,7 @@ pub fn spawn_road(
             .spawn((Name::new(format!("Road truck {i}")), RoadTruck(i), placed(p, yaw, 0.0), Visibility::default(), ChildOf(root)))
             .id();
         for (paint, mesh) in truck_mesh(colour, load).into_meshes() {
-            let m = mats.entry(paint).or_insert_with(|| materials.add(material(paint, cel))).clone();
+            let m = mats.entry(paint).or_insert_with(|| materials.add(prop_material(paint, cel))).clone();
             commands.spawn((Mesh3d(meshes.add(mesh)), MeshMaterial3d(m), NotShadowCaster, ChildOf(parent)));
         }
     }

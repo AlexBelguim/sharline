@@ -29,6 +29,19 @@
 struct Surface {
     // the blend edge's noise: x: lobe size (m), y: break size (m), z: the breaks' share, w: gain; x = 0: no cut
     blend: vec4<f32>,
+    // x: the pattern's kind (0: none, the flat colour), y: its strength (0: off), z, w: the way the wind blows (x, z)
+    kind: vec4<f32>,
+    // x: the fine marks' size (m), y: the first marks' tone (stops), z: the second marks' tone, w: how many (0..1)
+    fine: vec4<f32>,
+    // the broad variation: x: its patches' size (m), y: one step's tone (stops), z: steps (2 or 3), w: stretch
+    broad: vec4<f32>,
+    // x, y: the fine marks fade out between these distances (m), z: the broad variation is gone at this distance,
+    // w: the fine marks are gone where a pixel covers this share of their size
+    fade: vec4<f32>,
+    // rgb: the darker tones' tint, w: 1 = a built surface's grain runs up the wall
+    shade: vec4<f32>,
+    // the blend edge's swell: x: its size (m), y: its share of the noise
+    swell: vec4<f32>,
 }
 
 @group(#{MATERIAL_BIND_GROUP}) @binding(101) var<uniform> surface: Surface;
@@ -59,19 +72,35 @@ fn value_noise(p: vec3<f32>) -> f32 {
     return mix(mix(x00, x10, u.y), mix(x01, x11, u.y), u.z);
 }
 
-// The weight under which a blend skirt's pixel is dropped (ArtMesh::poly_w): big lobes with smaller breaks, a
-// function of the place in the world alone, kept off 0 and 1 so the border always stays and the outer edge goes.
-fn blend_edge(world: vec3<f32>, blend: vec4<f32>) -> f32 {
+// The weight under which a blend skirt's pixel is dropped (ArtMesh::poly_w): big lobes with smaller breaks, on a
+// slow swell that carries the edge in and out across the band over metres; a function of the place in the world
+// alone, kept off 0 and 1 so the border always stays and the outer edge goes (bent toward 0.03 and 0.97, never
+// clamped there: a clamp would draw the band's own straight edge).
+fn blend_edge(world: vec3<f32>, blend: vec4<f32>, swell: vec4<f32>) -> f32 {
     let a = value_noise(world / blend.x);
     let b = value_noise(world / blend.y + vec3<f32>(19.7, 7.3, 31.1));
-    let n = mix(a, b, blend.z);
-    return clamp((n - 0.5) * blend.w + 0.5, 0.03, 0.97);
+    let c = value_noise(world / swell.x + vec3<f32>(5.3, 41.9, 11.7));
+    let n = mix(mix(a, b, blend.z), c, swell.y);
+    let t = (n - 0.5) * blend.w * 2.0;
+    return 0.5 + 0.47 * t * inverseSqrt(1.0 + t * t);
+}
+
+// Whether a blend skirt's pixel of weight `w` is dropped. Most of a skirt's triangle lies past the edge (its weight
+// runs on below 0): that goes without the noise.
+fn blend_drops(w: f32, world: vec3<f32>) -> bool {
+    if (surface.blend.x <= 0.0) {
+        return false;
+    }
+    if (w < 0.03) {
+        return true;
+    }
+    return w < blend_edge(world, surface.blend, surface.swell);
 }
 // BLEND-EDGE-END
 
 fn blend_cut(in: prepass_io::VertexOutput) {
 #ifdef VERTEX_COLORS
-    if (surface.blend.x > 0.0 && in.color.a < blend_edge(in.world_position.xyz, surface.blend)) {
+    if (blend_drops(in.color.a, in.world_position.xyz)) {
         discard;
     }
 #endif

@@ -45,6 +45,13 @@ pub fn opt_in(app: &mut App) {
     })
     .respawn_level_on_change("data/harbour_art.ron");
 
+    // The ground's and the big surfaces' look (DIRECTION_LOG 73-75): the level's materials carry its numbers, so the
+    // level is rebuilt with the new ones.
+    app.on_data_change("data/surface_look.ron", |_world: &mut World| {
+        vetf_art::harbour::surface::SurfaceLook::reload();
+    })
+    .respawn_level_on_change("data/surface_look.ron");
+
     app.respawn_level_on_change("data/new_maps/");
     // The builder's placements layers (design/systems/BUILDER_MODE.md): a saved layer or proposal shows in the next
     // picture.

@@ -5,7 +5,7 @@
 
 use super::cranes;
 use super::mesh::{ArtMesh, to_bevy};
-use super::{CelMaterial, HarbourArtData, Paint, is_harbour, material, traffic};
+use super::{CelMaterial, HarbourArtData, Paint, is_harbour, prop_material, traffic};
 use crate::AppState;
 use crate::config::CurrentLevel;
 use bevy::light::NotShadowCaster;
@@ -101,7 +101,7 @@ fn spawn(
     let mut mats: HashMap<Paint, Handle<CelMaterial>> = HashMap::new();
     let mut add = |commands: &mut Commands, art: ArtMesh, parent: Entity, shadows: bool| {
         for (paint, mesh) in art.into_meshes() {
-            let m = mats.entry(paint).or_insert_with(|| materials.add(material(paint, cel))).clone();
+            let m = mats.entry(paint).or_insert_with(|| materials.add(prop_material(paint, cel))).clone();
             let mut e = commands.spawn((Mesh3d(meshes.add(mesh)), MeshMaterial3d(m), ChildOf(parent)));
             if !shadows || paint.emissive() != LinearRgba::BLACK || matches!(paint, Paint::Glass | Paint::GlassClear) {
                 e.insert(NotShadowCaster);
