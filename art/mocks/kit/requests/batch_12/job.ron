@@ -1,0 +1,26 @@
+// Batch 12: the campaign's mission props as kit pieces, to the harbour props' standard. KR-099 the hack console,
+// KR-100 the beam pad, KR-101 the drop pod. Each from behind as the sheet's camera stands, and turned so its
+// front shows; the pod with its hatch shut and open. And the rock_bare outcrop as the user asked on batch 11: one
+// ridge of layered rock, seen from its back and its side, and turned to show the steep face.
+// Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_12/job.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_batch_12"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        items: [
+            (id: "service_van"),
+            (id: "hack_console", yaw_deg: Some(200.0)),
+            (id: "hack_console"),
+            (id: "beam_pad", yaw_deg: Some(200.0)),
+            (id: "beam_pad"),
+            (id: "drop_pod", yaw_deg: Some(205.0)),
+            (id: "drop_pod", yaw_deg: Some(205.0), settings: { "hatch": 1.0 }),
+            (id: "drop_pod"),
+            (id: "rock_bare", settings: { "kind": "outcrop" }, size: Some((8.0, 4.0, 4.0))),
+            (id: "rock_bare", settings: { "kind": "outcrop" }, size: Some((8.0, 4.0, 4.0)), yaw_deg: Some(215.0)),
+            (id: "rock_bare", settings: { "kind": "outcrop" }, size: Some((5.0, 3.0, 2.2)), yaw_deg: Some(110.0)),
+        ],
+    )),
+)

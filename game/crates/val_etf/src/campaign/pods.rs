@@ -4,8 +4,9 @@
 //! `render::update_camera` takes): your pod's chase cam while you fall, a squad mate over the shoulder while your
 //! frame is down or beamed up, your own eyes otherwise.
 //!
-//! The pod is the campaign's own (original): a squat octagonal can with a dark heat shield, a crane-yellow band and
-//! a hatch on its side, drawn from Bevy shapes in the harbour's flat colours. Pods are scenery: nothing collides.
+//! The pod is the campaign's own (original): a squat octagonal can with a scorched heat shield, a crane-yellow band
+//! and a hatch on its side. It is the map kit's `drop_pod` (`vetf_art::kit::mission`, KR-101), in the harbour's cel
+//! paints, its hatch on its own hinge so it can swing. Pods are scenery: nothing collides.
 
 use crate::AppState;
 use crate::config::CurrentLevel;
@@ -13,8 +14,14 @@ use crate::royale::{CamPose, RoyaleCam};
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use lightyear::prelude::*;
+use std::collections::HashMap;
+use std::f32::consts::FRAC_PI_2;
+use vetf_art::harbour::mesh::ArtMesh;
+use vetf_art::harbour::{CelMaterial, HarbourArtData, Paint, material};
+use vetf_art::kit::mission;
 use vetf_net::*;
 use vetf_sim::input::view_dir;
+use vetf_sim::kit::solids::mission_m::{POD_HATCH_SWING, POD_HINGE};
 use vetf_sim::level::Team;
 use vetf_sim::royale::landing::PodFall;
 
@@ -27,18 +34,16 @@ pub(super) fn build(app: &mut App) {
     );
 }
 
+/// The pod's meshes, one per paint: the shell and the hatch (in its hinge's frame), and the brake flame.
 #[derive(Resource)]
 struct PodAssets {
-    body: Handle<Mesh>,
-    shield: Handle<Mesh>,
-    band: Handle<Mesh>,
-    hatch: Handle<Mesh>,
+    body: Vec<PodPart>,
+    hatch: Vec<PodPart>,
     flame: Handle<Mesh>,
-    hull: Handle<StandardMaterial>,
-    dark: Handle<StandardMaterial>,
-    band_mat: Handle<StandardMaterial>,
     fire: Handle<StandardMaterial>,
 }
+
+type PodPart = (Handle<Mesh>, Handle<CelMaterial>, bool);
 
 /// One pod: whose, where it lands, its launch tick.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
@@ -58,18 +63,29 @@ fn make_assets(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
+    cels: Option<ResMut<Assets<CelMaterial>>>,
 ) {
-    let flat = |c: Color| StandardMaterial { base_color: c, perceptual_roughness: 0.9, metallic: 0.0, ..default() };
+    let Some(mut cels) = cels else { return };
+    let cel = HarbourArtData::load().cel.uniform();
+    let mut mats: HashMap<Paint, Handle<CelMaterial>> = HashMap::new();
+    let mut parts = |mesh: ArtMesh| -> Vec<PodPart> {
+        mesh.into_meshes()
+            .into_iter()
+            .map(|(paint, mesh)| {
+                let mat = mats.entry(paint).or_insert_with(|| cels.add(material(paint, cel))).clone();
+                (meshes.add(mesh), mat, super::props::glows(paint))
+            })
+            .collect()
+    };
+    // The pod's frame here: the shield at the foot (y 0), the hatch on the front (-z). The kit's pod faces the
+    // design frame's +x: a quarter turn about the up axis brings its hatch to the front.
+    let mut body = ArtMesh::default();
+    vetf_art::kit::bake(&mission::pod_body_mesh(), Mat4::from_rotation_z(FRAC_PI_2), &mut body);
+    let (body, hatch) = (parts(body), parts(mission::pod_hatch_mesh()));
     commands.insert_resource(PodAssets {
-        // Local frame: the shield at the foot (y 0), the hatch on the front (-z).
-        body: meshes.add(Extrusion::new(RegularPolygon::new(1.0, 8), 2.3)),
-        shield: meshes.add(Cylinder::new(1.15, 0.3)),
-        band: meshes.add(Extrusion::new(RegularPolygon::new(1.04, 8), 0.28)),
-        hatch: meshes.add(Cuboid::new(0.9, 1.5, 0.08)),
+        body,
+        hatch,
         flame: meshes.add(Cone::new(0.8, 2.6)),
-        hull: materials.add(flat(Color::srgb(0.66, 0.68, 0.70))),
-        dark: materials.add(flat(Color::srgb(0.13, 0.13, 0.17))),
-        band_mat: materials.add(flat(crate::ui_kit::CRANE)),
         fire: materials.add(StandardMaterial {
             base_color: Color::srgba(1.0, 0.66, 0.3, 0.85),
             emissive: LinearRgba::rgb(7.0, 3.0, 0.8),
@@ -78,6 +94,16 @@ fn make_assets(
             ..default()
         }),
     });
+}
+
+/// The hatch's hinge in the pod's frame, and the hatch's turn on it when it stands `open` (0 shut, 1 open).
+fn hinge() -> Vec3 {
+    let turn = Quat::from_rotation_y(FRAC_PI_2);
+    turn * vetf_art::harbour::mesh::to_bevy(Vec3::new(POD_HINGE.0, POD_HINGE.1, POD_HINGE.2))
+}
+
+fn hatch_turn(open: f32) -> Quat {
+    Quat::from_rotation_y(FRAC_PI_2 - POD_HATCH_SWING * open)
 }
 
 /// The drop's fall (the same on every machine).
@@ -122,11 +148,12 @@ fn sync_pods(
         if pods.iter().any(|(_, q)| *q == p) {
             continue;
         }
-        let part = |mesh: &Handle<Mesh>, mat: &Handle<StandardMaterial>, t: Transform| {
-            (Mesh3d(mesh.clone()), MeshMaterial3d(mat.clone()), t)
+        let part = |c: &mut ChildSpawnerCommands, (mesh, mat, glows): &PodPart| {
+            let mut e = c.spawn((Mesh3d(mesh.clone()), MeshMaterial3d(mat.clone()), Transform::default()));
+            if *glows {
+                e.insert(NotShadowCaster);
+            }
         };
-        // The extrusions run along their local z: stood up.
-        let up = Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2);
         commands
             .spawn((
                 Name::new(format!("Campaign pod {:x}", p.player)),
@@ -136,26 +163,23 @@ fn sync_pods(
                 DespawnOnExit(AppState::InGame),
             ))
             .with_children(|c| {
-                c.spawn(part(&a.shield, &a.dark, Transform::from_xyz(0.0, 0.15, 0.0)));
-                c.spawn(part(&a.body, &a.hull, Transform::from_xyz(0.0, 1.45, 0.0).with_rotation(up)));
-                c.spawn(part(&a.band, &a.band_mat, Transform::from_xyz(0.0, 2.35, 0.0).with_rotation(up)));
-                // The cap: the body squashed flat, dark.
-                c.spawn(part(
-                    &a.body,
-                    &a.dark,
-                    Transform::from_xyz(0.0, 2.75, 0.0).with_rotation(up).with_scale(Vec3::new(0.7, 0.7, 0.12)),
-                ));
-                c.spawn((Transform::from_xyz(-0.45, 1.35, -0.95), Visibility::Inherited, PodHatch)).with_children(
-                    |h| {
-                        h.spawn(part(&a.hatch, &a.dark, Transform::from_xyz(0.45, 0.0, 0.0)));
-                    },
-                );
+                for b in &a.body {
+                    part(c, b);
+                }
                 c.spawn((
-                    part(
-                        &a.flame,
-                        &a.fire,
-                        Transform::from_xyz(0.0, -1.3, 0.0).with_rotation(Quat::from_rotation_x(std::f32::consts::PI)),
-                    ),
+                    Transform::from_translation(hinge()).with_rotation(hatch_turn(0.0)),
+                    Visibility::Inherited,
+                    PodHatch,
+                ))
+                .with_children(|h| {
+                    for b in &a.hatch {
+                        part(h, b);
+                    }
+                });
+                c.spawn((
+                    Mesh3d(a.flame.clone()),
+                    MeshMaterial3d(a.fire.clone()),
+                    Transform::from_xyz(0.0, -1.3, 0.0).with_rotation(Quat::from_rotation_x(std::f32::consts::PI)),
                     PodBurn,
                     NotShadowCaster,
                     Visibility::Hidden,
@@ -198,7 +222,7 @@ fn move_pods(
             }
             if let Ok(mut ht) = hatches.get_mut(k) {
                 let open = ((t - fall.fall_s() - step_out * 0.5) / 0.25).clamp(0.0, 1.0);
-                ht.rotation = Quat::from_rotation_y(-1.9 * open);
+                ht.rotation = hatch_turn(open);
             }
         }
     }
@@ -285,5 +309,16 @@ mod tests {
         );
         assert_eq!(since(130, 70, 60.0), 1.0);
         assert_eq!(since(10, 70, 60.0), 0.0, "before the launch");
+    }
+
+    /// The hatch hangs on the pod's front (-z) and swings outward from it.
+    #[test]
+    fn the_hatch_hangs_on_the_front_and_swings_out() {
+        let h = hinge();
+        assert!(h.z < -0.9 && h.y > 0.5, "the hinge is on the front face: {h}");
+        // the door's free edge: along the hatch's own +y (design), which is -z here before the turn
+        let edge = |open: f32| h + hatch_turn(open) * Vec3::new(0.0, 0.0, -0.62);
+        assert!((edge(0.0).z - h.z).abs() < 1e-4 && (edge(0.0).x + h.x).abs() < 0.02, "shut: across the face");
+        assert!(edge(1.0).z < h.z - 0.5, "open: out in front of the pod, {}", edge(1.0));
     }
 }

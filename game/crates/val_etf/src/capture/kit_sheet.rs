@@ -61,6 +61,10 @@ pub struct SheetItem {
     /// Other pieces shown with it (trees under a canopy), each placed from the piece's centre on the floor.
     #[serde(default)]
     pub with: Vec<SheetProp>,
+    /// Turn the piece (degrees, anticlockwise from above): the camera stands behind its left shoulder, so 200 or
+    /// so shows a piece's front.
+    #[serde(default)]
+    pub yaw_deg: Option<f64>,
 }
 
 /// A piece that stands with a sheet's item: where from the item's centre on the floor (m), its size if not the
@@ -75,6 +79,8 @@ pub struct SheetProp {
     pub settings: Settings,
     #[serde(default)]
     pub size: Option<(f64, f64, f64)>,
+    #[serde(default)]
+    pub yaw_deg: Option<f64>,
 }
 
 /// The pieces of a sheet where they stand, the 1.8 m posts beside them, and the shots.
@@ -121,6 +127,7 @@ pub fn layout(sheet: &KitSheet, catalog: &Catalog) -> Result<Layout, String> {
                 let mut q = KitPiece::new(format!("sheet_{name}_with{i}"), w.id.clone(), at);
                 q.settings = w.settings.clone();
                 q.dimensions_m = w.size.map(|s| [s.0, s.1, s.2]);
+                q.yaw_deg = w.yaw_deg.unwrap_or(0.0);
                 pieces.push(q);
             }
             if stand > 0.0 {
@@ -134,6 +141,7 @@ pub fn layout(sheet: &KitSheet, catalog: &Catalog) -> Result<Layout, String> {
             let mut p = KitPiece::new(format!("sheet_{name}"), id.clone(), centre);
             p.dimensions_m = size.map(|s| [s.0, s.1, s.2]);
             p.settings = settings.clone();
+            p.yaw_deg = item.yaw_deg.unwrap_or(0.0);
             pieces.push(p);
             // the scale post: a kit id that does not exist, so it draws striped
             let mut post =
