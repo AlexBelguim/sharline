@@ -63,6 +63,9 @@ pub fn merge(doc: &mut Placements, more: Placements) {
     if doc.seed == 0 {
         doc.seed = more.seed;
     }
+    if doc.env.is_none() {
+        doc.env = more.env;
+    }
     doc.instances.extend(more.instances);
     doc.player_clips.extend(more.player_clips);
     doc.spawns.extend(more.spawns);
@@ -247,7 +250,7 @@ pub fn apply_to_level(
     let mut applied = AppliedLayer::default();
     if !doc.pieces.is_empty() {
         let catalog = crate::kit::Catalog::load(assets_root);
-        let env = crate::kit::Env::default();
+        let env = doc.env.clone().unwrap_or_default();
         let ground = |x: f64, y: f64| ground_z(&level.world, doc.origin, x, y, catalog.kit.ground_probe_m);
         let (placed, problems) = crate::kit::piece::place(&doc.pieces, doc.seed, &catalog, &ground);
         for p in &placed {

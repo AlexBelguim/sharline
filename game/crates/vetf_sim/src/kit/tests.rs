@@ -353,3 +353,30 @@ fn list_kinds_and_ranges_are_checked() {
     assert!(Kind::Int { default: 1, min: 0, max: 4 }.problem(&Value::Num(1.5)).is_some());
     assert!(Kind::Bool { default: true }.problem(&Value::Num(1.0)).is_some());
 }
+
+#[test]
+fn the_plan_picture_shows_a_piece_where_it_stands() {
+    use crate::kit::plan::plan;
+    let c = catalog();
+    let mut level = crate::level::Level::default();
+    level.world.push(crate::movement::collision::Brush::cuboid(
+        glam::Vec3::new(-20.0, -1.0, -20.0),
+        glam::Vec3::new(20.0, 0.0, 20.0),
+        crate::movement::collision::BrushKind::Solid,
+    ));
+    let mut p = KitPiece::new("b", "barrier", [10.0, -5.0, 0.0]);
+    p.dimensions_m = Some([4.0, 1.0, 1.0]);
+    let missing = KitPiece::new("m", "not_made_yet", [-10.0, 8.0, 0.0]);
+    let (placed, _) = place(&[p, missing], 1, &c, &|_, _| Some(0.0));
+    let img = plan(&level, &placed, [0.0; 3], 256);
+    assert_eq!(img.rgba.len(), (img.width * img.height * 4) as usize);
+    let at = |x: f64, y: f64| {
+        let (i, j) = (((x - img.west_m) / img.m_per_px) as usize, ((img.north_m - y) / img.m_per_px) as usize);
+        let k = (j * img.width as usize + i) * 4;
+        [img.rgba[k], img.rgba[k + 1], img.rgba[k + 2]]
+    };
+    assert_eq!(at(10.0, -5.0), [255, 150, 40], "the barrier, orange");
+    assert_eq!(at(11.5, -5.0), [255, 150, 40], "along its length");
+    assert_ne!(at(10.0, -3.0), [255, 150, 40], "not beside it");
+    assert_eq!(at(-10.0, 8.0), [255, 40, 220], "a kit id that is not there yet, magenta");
+}

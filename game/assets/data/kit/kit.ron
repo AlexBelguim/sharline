@@ -20,6 +20,15 @@
     // a kit id that does not exist yet, with no fallback: a striped box of this size (when the piece gives none),
     // stripes this wide; what bullets meet
     request: (size: (2.0, 2.0, 2.0), stripe_m: 0.4, phys: "concrete"),
+    // kit sheets (capture's `kit_sheet` jobs; design/systems/MAP_KIT.md 5.2): the gap between two pieces and the
+    // floor around the row (m); a piece is looked at from its largest side x view_dist + view_back_m away, the eye
+    // view_up of that distance high; the pictures' field of view; the striped scale post beside each piece (m)
+    sheet: (gap_m: 3.0, floor_margin_m: 30.0, view_dist: 1.3, view_back_m: 3.0, view_up: 0.35, fov_deg: 55,
+            figure_m: (0.3, 0.3, 1.8)),
+    // comment pins (DIRECTION_LOG 64; data/maps/<map>/comments.ron): the longest note; a pin with no saved eye is
+    // looked at from this far to the south and this high (m); a pin picture's field of view; the marker's height
+    // and width in the world (m)
+    pins: (note_max: 240, eye_back_m: 7.0, eye_up_m: 3.0, fov_deg: 75, marker_m: (2.4, 0.35)),
     // a check's severity where it is not the default ("error" or "warning"; design/systems/MAP_KIT.md 5.1)
     severity: {},
 )

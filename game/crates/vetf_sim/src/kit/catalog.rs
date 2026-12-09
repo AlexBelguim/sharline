@@ -202,6 +202,23 @@ pub struct RequestLook {
     pub phys: String,
 }
 
+/// A kit sheet: pieces in a row on a bench, a picture each.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SheetRules {
+    /// Between two pieces, and the bench's floor around the row (m).
+    pub gap_m: f64,
+    pub floor_margin_m: f64,
+    /// A piece's picture is taken from its largest side times this, plus `view_back_m`, away; the eye this share
+    /// of that distance up.
+    pub view_dist: f64,
+    pub view_back_m: f64,
+    pub view_up: f64,
+    pub fov_deg: f32,
+    /// The striped post beside each piece, for scale (m): a standing player's height.
+    pub figure_m: (f64, f64, f64),
+}
+
 /// `assets/data/kit/kit.ron`: the kit-wide numbers.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -221,6 +238,10 @@ pub struct KitRules {
     /// How far above a piece the ground is looked for when it is `on_ground`, and how far down.
     pub ground_probe_m: (f64, f64),
     pub request: RequestLook,
+    /// The kit sheet's layout (capture's `kit_sheet` jobs).
+    pub sheet: SheetRules,
+    /// The comment pins' numbers ([`super::pins`]).
+    pub pins: super::pins::PinRules,
     /// Each check's severity where it is not the default ("error" or "warning").
     #[serde(default)]
     pub severity: BTreeMap<String, String>,

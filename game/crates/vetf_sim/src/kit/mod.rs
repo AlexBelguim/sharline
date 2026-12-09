@@ -8,6 +8,8 @@
 pub mod catalog;
 pub mod check;
 pub mod piece;
+pub mod pins;
+pub mod plan;
 pub mod solids;
 
 pub use catalog::{Catalog, Collision, Kind, PieceSchema, Place};

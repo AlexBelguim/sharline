@@ -343,6 +343,10 @@ pub struct Placements {
     /// derives from.
     #[serde(default, skip_serializing_if = "is_zero_u32")]
     pub seed: u32,
+    /// Schema 2: the map's weather and place (`env: (wind_from_deg: 160, snow_m: 0.3)`), one value every piece that
+    /// follows the wind or the snow reads (a drift's lee side, a windsock, snow on a roof).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub env: Option<crate::kit::Env>,
     /// Schema 2: kit pieces ([`KitPiece`]): pieces of the kit (`assets/data/kit/`) with their settings.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pieces: Vec<KitPiece>,
@@ -379,6 +383,7 @@ impl Placements {
             decals: vec![],
             blockouts: vec![],
             seed: 0,
+            env: None,
             pieces: vec![],
             paths: vec![],
             areas: vec![],
@@ -526,7 +531,7 @@ impl Placements {
     }
     /// Whether the document holds anything of schema 2.
     pub fn uses_kit(&self) -> bool {
-        self.seed != 0 || !self.pieces.is_empty() || !self.paths.is_empty() || !self.areas.is_empty()
+        self.seed != 0 || self.env.is_some() || !self.pieces.is_empty() || !self.paths.is_empty() || !self.areas.is_empty()
     }
     pub fn items(&self) -> Vec<EditableItem> {
         self.instances

@@ -14,7 +14,7 @@
 
 use super::catalog::{Catalog, Collision, Place};
 use super::piece::{self, PlacedPiece};
-use super::{Detail, Env};
+use super::Detail;
 use crate::build_mode::{BuildError, Placements, layer};
 use glam::{DMat4, DVec3};
 use serde::Serialize;
@@ -111,7 +111,7 @@ pub fn check_placed(
     catalog: &Catalog,
     ground: &dyn Fn(f64, f64) -> Option<f64>,
 ) {
-    let env = Env::default();
+    let env = doc.env.clone().unwrap_or_default();
     let rules = &catalog.kit;
     let mut chunks: BTreeMap<(i32, i32), ChunkCost> = BTreeMap::new();
     for p in placed {

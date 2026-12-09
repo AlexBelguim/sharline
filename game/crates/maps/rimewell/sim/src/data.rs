@@ -158,9 +158,10 @@ impl FillPiece {
 }
 
 impl Data {
-    /// The built-in copy.
+    /// The map's data through the maps' data store (`vetf_sim::maps::data`): the built-in copy, or the asset
+    /// folder's file in a capture session, which reloads it when it changes.
     pub fn embedded() -> Self {
-        ron::from_str(RON).expect("game/assets/data/new_maps/rimewell.ron is valid")
+        (*vetf_sim::maps::data::load::<Self>("rimewell", RON)).clone()
     }
 }
 
