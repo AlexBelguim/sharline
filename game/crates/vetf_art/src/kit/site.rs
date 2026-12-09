@@ -181,6 +181,30 @@ fn tank(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             l.cuboid(m, STEEL_DARK, s - 0.2, ct - r * 0.8, -0.05, s + 0.2, ct + r * 0.8, zc - r * 0.55);
         }
         m.prism(STEEL_DARK, l.p(cs, ct, zc + r - 0.05), l.p(cs, ct, zc + r + 0.1), 0.28, 10);
+        // the manhole's lid and handle, a vent and a fill cap, a seam round the middle
+        m.prism(STEEL, l.p(cs, ct, zc + r + 0.09), l.p(cs, ct, zc + r + 0.115), 0.24, 10);
+        l.bar(m, STEEL_DARK, (cs - 0.1, ct, zc + r + 0.13), (cs + 0.1, ct, zc + r + 0.13), 0.03);
+        let q = len * 0.17;
+        m.prism(STEEL_DARK, l.p(cs + q, ct, zc + r - 0.05), l.p(cs + q, ct, zc + r + 0.2), 0.05, 6);
+        m.prism(STEEL_DARK, l.p(cs + q, ct, zc + r + 0.17), l.p(cs + q, ct, zc + r + 0.21), 0.09, 6);
+        m.prism(PUMP, l.p(cs - q, ct, zc + r - 0.05), l.p(cs - q, ct, zc + r + 0.1), 0.1, 8);
+        m.prism(STEEL, l.p(cs + q * 2.0 - 0.02, ct, zc), l.p(cs + q * 2.0 + 0.02, ct, zc), r + 0.01, 14);
+        // footings under the saddles; the outlet under the belly, out to a valve on the -t side
+        for s in [len * 0.25, len * 0.75] {
+            l.cuboid(m, CONCRETE, s - 0.32, ct - r * 0.9, -0.08, s + 0.32, ct + r * 0.9, 0.1);
+        }
+        let end = ct - r * 0.85;
+        m.prism(PIPE, l.p(cs, ct, zc - r + 0.06), l.p(cs, ct, 0.2), 0.07, 8);
+        m.prism(PIPE, l.p(cs, ct, 0.26), l.p(cs, end, 0.26), 0.07, 8);
+        m.prism(VALVE, l.p(cs, end + 0.3, 0.26), l.p(cs, end + 0.12, 0.26), 0.11, 8);
+        m.prism(STEEL_DARK, l.p(cs, end + 0.03, 0.26), l.p(cs, end - 0.01, 0.26), 0.13, 8);
+        m.prism(STEEL_DARK, l.p(cs, end + 0.21, 0.3), l.p(cs, end + 0.21, 0.56), 0.02, 5);
+        m.prism(VALVE, l.p(cs, end + 0.21, 0.55), l.p(cs, end + 0.21, 0.58), 0.12, 8);
+        // a name plate on one end, a gauge on the other
+        m.prism(SOCK_WHITE, l.p(0.0, ct, zc), l.p(0.03, ct, zc), r * 0.25, 8);
+        m.prism(STEEL_DARK, l.p(len - 0.03, ct, zc), l.p(len, ct, zc), r * 0.24, 10);
+        m.prism(SOCK_WHITE, l.p(len - 0.02, ct, zc), l.p(len + 0.008, ct, zc), r * 0.17, 10);
+        l.bar(m, BOOM_RED, (len + 0.012, ct, zc), (len + 0.012, ct + r * 0.1, zc + r * 0.1), 0.02);
         return;
     }
     let r = cs.min(ct) * 0.98;
@@ -200,6 +224,53 @@ fn tank(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         let z = 0.2 + k as f32 * 0.4;
         l.bar(m, PUMP, (cs - 0.2, ct - r - 0.03, z), (cs + 0.2, ct - r - 0.03, z), 0.03);
     }
+    for z in [h * 0.3, h * 0.68] {
+        for ds in [-0.22f32, 0.22] {
+            l.bar(m, STEEL_DARK, (cs + ds, ct - r - 0.03, z), (cs + ds, ct - r * 0.94, z), 0.04);
+        }
+    }
+    // a concrete ring under it, a rim under the lid, a painted band, a cap and a vent on the lid
+    let white = ctx.settings.text("paint") == "white";
+    m.prism(CONCRETE, l.p(cs, ct, -0.05), l.p(cs, ct, 0.12), r * 1.015, 14);
+    m.prism(STEEL_DARK, l.p(cs, ct, h - lid - 0.07), l.p(cs, ct, h - lid + 0.015), r * 1.008, 14);
+    let band = (h - lid) * 0.8;
+    m.prism(if white { PIPE } else { CAB_TRIM }, l.p(cs, ct, band), l.p(cs, ct, band + 0.22), r * 0.992, 14);
+    m.prism(STEEL_DARK, l.p(cs, ct, h - 0.07), l.p(cs, ct, h + 0.04), 0.27, 8);
+    m.prism(STEEL_DARK, l.p(cs + r * 0.5, ct, h - lid * 0.6), l.p(cs + r * 0.5, ct, h + 0.06), 0.05, 6);
+    m.prism(STEEL_DARK, l.p(cs + r * 0.5, ct, h + 0.04), l.p(cs + r * 0.5, ct, h + 0.08), 0.09, 6);
+    // a low rail round the lid's edge
+    let rail = 0.4f32.min(lid + 0.04);
+    let post = |k: u32, z: f32| {
+        let a = TAU * (k as f32 + 0.5) / 10.0;
+        l.p(cs + r * 0.94 * a.cos(), ct + r * 0.94 * a.sin(), z)
+    };
+    for k in 0..10 {
+        m.bar(GALV, post(k, h - lid), post(k, h - lid + rail), 0.035);
+        m.bar(GALV, post(k, h - lid + rail), post(k + 1, h - lid + rail), 0.03);
+    }
+    // in the box's corners, where the round shell leaves room: a manhole, the outlet with its valve, a level
+    // gauge
+    let d = std::f32::consts::FRAC_1_SQRT_2;
+    let at = |ds: f32, dt: f32, f: f32, z: f32| l.p(cs + ds * d * r * f, ct + dt * d * r * f, z);
+    let (mz, mr) = ((h * 0.22).max(0.55), (r * 0.2).min(0.3));
+    m.prism(STEEL_DARK, at(1.0, 1.0, 0.9, mz), at(1.0, 1.0, 1.06, mz), mr, 10);
+    m.prism(STEEL, at(1.0, 1.0, 1.05, mz), at(1.0, 1.0, 1.09, mz), mr * 0.86, 10);
+    m.bar(STEEL_DARK, at(1.0, 1.0, 1.11, mz - mr * 0.3), at(1.0, 1.0, 1.11, mz + mr * 0.3), 0.03);
+    let pr = (r * 0.07).clamp(0.05, 0.1);
+    m.prism(PIPE, at(-1.0, 1.0, 0.9, 0.35), at(-1.0, 1.0, 1.22, 0.35), pr, 8);
+    m.prism(VALVE, at(-1.0, 1.0, 1.04, 0.35), at(-1.0, 1.0, 1.13, 0.35), pr * 1.5, 8);
+    m.prism(STEEL_DARK, at(-1.0, 1.0, 1.2, 0.35), at(-1.0, 1.0, 1.24, 0.35), pr * 1.8, 8);
+    m.prism(STEEL_DARK, at(-1.0, 1.0, 1.085, 0.35), at(-1.0, 1.0, 1.085, 0.35 + pr + 0.25), 0.02, 5);
+    m.prism(VALVE, at(-1.0, 1.0, 1.085, 0.33 + pr + 0.25), at(-1.0, 1.0, 1.085, 0.36 + pr + 0.25), 0.12, 8);
+    let g = 1.0 + 0.03 / r;
+    let top = h - lid - 0.25;
+    m.bar(SOCK_WHITE, at(1.0, -1.0, g, 0.4), at(1.0, -1.0, g, top), 0.07);
+    for k in 0..5 {
+        let z = 0.5 + (top - 0.7) * k as f32 / 4.0;
+        m.bar(STEEL_DARK, at(1.0, -1.0, g, z), at(1.0, -1.0, g, z + 0.03), 0.085);
+    }
+    let z = 0.4 + (top - 0.4) * 0.62;
+    m.bar(BOOM_RED, at(1.0, -1.0, g, z), at(1.0, -1.0, g, z + 0.08), 0.1);
 }
 
 // ---- pipe run
@@ -221,6 +292,21 @@ fn pipe_run(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         let s = s.min(len - 0.4);
         l.cuboid(m, CONCRETE, s - 0.25, ct - r * 0.95, -0.08, s + 0.25, ct + r * 0.95, zc - r * 0.55);
         l.cuboid(m, STEEL_DARK, s - 0.07, ct - r * 1.06, zc - r * 0.7, s + 0.07, ct + r * 1.06, zc + r * 0.25);
+        // the saddle's clamp bolts
+        for t in [ct - r * 1.02, ct + r * 1.02] {
+            m.prism(GALV, l.p(s, t, zc + r * 0.2), l.p(s, t, zc + r * 0.25 + 0.05), 0.025, 5);
+        }
+    }
+    // a welded seam between the saddles, a white and a yellow band near each end
+    for k in 1..n {
+        let s = len * k as f32 / n as f32;
+        m.prism(STEEL, l.p(s - 0.02, ct, zc), l.p(s + 0.02, ct, zc), r + 0.015, 10);
+    }
+    if len > 2.4 {
+        for (s, sg) in [(0.45, 1.0f32), (len - 0.45, -1.0)] {
+            m.prism(SOCK_WHITE, l.p(s, ct, zc), l.p(s + sg * 0.14, ct, zc), r + 0.01, 10);
+            m.prism(Paint::LineYellow, l.p(s + sg * 0.17, ct, zc), l.p(s + sg * 0.22, ct, zc), r + 0.01, 10);
+        }
     }
     if ctx.settings.flag("valve") {
         // a gate valve in the middle: the body, the stem, the hand wheel
@@ -232,6 +318,16 @@ fn pipe_run(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         let top = (zc + r + 0.5).min(h + 0.45);
         m.prism(STEEL_DARK, l.p(s, ct, zc), l.p(s, ct, top), 0.045, 6);
         m.prism(VALVE, l.p(s, ct, top - 0.03), l.p(s, ct, top + 0.03), r * 0.95 + 0.08, 10);
+        // the bonnet, the yoke up to the wheel, the wheel's spokes and hub, a drain cock beside it
+        let wr = r * 0.95 + 0.08;
+        m.frustum(VALVE, l.p(s, ct, zc + r * 0.5), l.p(s, ct, zc + r + 0.18), r * 0.75, 0.09, 8);
+        for ds in [-0.1, 0.1] {
+            l.bar(m, STEEL_DARK, (s + ds, ct, zc + r + 0.1), (s + ds, ct, top - 0.05), 0.035);
+        }
+        l.bar(m, STEEL_DARK, (s - wr * 0.9, ct, top + 0.02), (s + wr * 0.9, ct, top + 0.02), 0.04);
+        l.bar(m, STEEL_DARK, (s, ct - wr * 0.9, top + 0.022), (s, ct + wr * 0.9, top + 0.022), 0.04);
+        m.prism(STEEL_DARK, l.p(s, ct, top - 0.045), l.p(s, ct, top + 0.06), 0.06, 6);
+        m.prism(STEEL_DARK, l.p(s + 0.5, ct, zc - r + 0.03), l.p(s + 0.5, ct, zc - r - 0.1), 0.03, 5);
     }
 }
 

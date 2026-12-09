@@ -152,6 +152,67 @@ pub fn hut(m: &mut ArtMesh, a: Vec3, b: Vec3, ground: f32) {
     let p = l.p(len * 0.75, wid * 0.7, h);
     m.prism(Paint::SteelDark, p, p + Vec3::Z * 0.9, 0.08, 8);
     m.frustum(Paint::SteelDark, p + Vec3::Z * 0.9, p + Vec3::Z * 1.0, 0.16, 0.05, 8);
+    // the pipe's collar and two stays, a vent cowl, an aerial
+    m.prism(Paint::Steel, p - Vec3::Z * 0.02, p + Vec3::Z * 0.12, 0.13, 8);
+    for ds in [-0.7f32, 0.7] {
+        m.bar(Paint::Steel, p + Vec3::Z * 0.78, l.p(len * 0.75 + ds, wid * 0.7 - 0.5, h - 0.02), 0.018);
+    }
+    let v = l.p(len * 0.3, wid * 0.35, h - 0.02);
+    m.prism(Paint::SteelDark, v, v + Vec3::Z * 0.24, 0.09, 6);
+    m.frustum(Paint::SteelDark, v + Vec3::Z * 0.24, v + Vec3::Z * 0.32, 0.15, 0.05, 6);
+    l.bar(m, Paint::Steel, (0.16, 0.16, h - 0.12), (0.16, 0.16, h + 1.5), 0.025);
+    l.bar(m, Paint::Steel, (0.16, 0.0, h + 1.2), (0.16, 0.32, h + 1.2), 0.018);
+    // corner posts and a base rail round the walls
+    for (s, t) in [(0.03, 0.03), (len - 0.13, 0.03), (0.03, wid - 0.13), (len - 0.13, wid - 0.13)] {
+        l.cuboid(m, Paint::Roof, s, t, floor - 0.03, s + 0.1, t + 0.1, h - 0.36);
+    }
+    l.cuboid(m, Paint::SteelDark, 0.036, 0.036, floor - 0.07, len - 0.036, wid - 0.036, floor + 0.07);
+    // the skids' upturned noses, two cross members, a tow bar with its ring at the -s end
+    let low = ground.max(0.0);
+    for t in [0.275, wid - 0.275] {
+        l.bar(m, Paint::SteelDark, (len - 0.14, t, low - 0.12), (len + 0.22, t, floor - 0.06), 0.14);
+        l.bar(m, Paint::SteelDark, (0.14, t, low - 0.12), (-0.22, t, floor - 0.06), 0.14);
+    }
+    for s in [len * 0.25, len * 0.75] {
+        l.cuboid(m, Paint::SteelDark, s - 0.06, 0.3, floor - 0.18, s + 0.06, wid - 0.3, floor - 0.08);
+    }
+    l.bar(m, Paint::Steel, (-0.2, 0.275, floor - 0.09), (-0.2, wid - 0.275, floor - 0.09), 0.06);
+    m.prism(Paint::Steel, l.p(-0.3, wid / 2.0, floor - 0.13), l.p(-0.3, wid / 2.0, floor - 0.05), 0.09, 6);
+    // the door: its frame, a small window, a kick plate, a handle, a step, a lamp beside it
+    let (d0, d1) = (wid * 0.3, wid * 0.3 + 0.9);
+    for (a, b) in [(d0 - 0.07, d0 + 0.01), (d1 - 0.01, d1 + 0.07)] {
+        l.cuboid(m, Paint::WindowFrame, len - 0.06, a, floor + 0.03, len - 0.01, b, floor + 2.0);
+    }
+    l.cuboid(m, Paint::WindowFrame, len - 0.06, d0 - 0.07, floor + 1.99, len - 0.008, d1 + 0.07, floor + 2.07);
+    l.cuboid(m, Paint::Glass, len - 0.03, d0 + 0.25, floor + 1.3, len - 0.014, d1 - 0.25, floor + 1.75);
+    l.cuboid(m, Paint::Steel, len - 0.03, d0 + 0.06, floor + 0.1, len - 0.016, d1 - 0.06, floor + 0.35);
+    l.cuboid(m, Paint::Steel, len - 0.025, d1 - 0.16, floor + 0.95, len + 0.03, d1 - 0.1, floor + 1.1);
+    l.cuboid(m, Paint::SteelDark, len + 0.02, d0 - 0.05, floor - 0.2, len + 0.42, d1 + 0.05, floor - 0.15);
+    for t in [d0, d1] {
+        l.bar(m, Paint::SteelDark, (len + 0.38, t, floor - 0.17), (len + 0.38, t, low), 0.04);
+    }
+    l.cuboid(m, Paint::SteelDark, len - 0.06, d1 + 0.14, floor + 1.72, len + 0.07, d1 + 0.3, floor + 1.8);
+    l.cuboid(m, Paint::Lamp, len + 0.004, d1 + 0.17, floor + 1.62, len + 0.055, d1 + 0.27, floor + 1.725);
+    // the window: a sill and its bars; a second, smaller window on the +t side
+    let w0 = len * 0.3;
+    l.cuboid(m, Paint::Roof, w0 - 0.05, -0.05, floor + 0.94, w0 + 1.05, 0.03, floor + 1.01);
+    l.cuboid(m, Paint::WindowFrame, w0 + 0.48, -0.016, floor + 1.07, w0 + 0.52, 0.01, floor + 1.73);
+    l.cuboid(m, Paint::WindowFrame, w0 + 0.07, -0.014, floor + 1.38, w0 + 0.93, 0.01, floor + 1.42);
+    let w1 = len * 0.52;
+    l.cuboid(m, Paint::WindowFrame, w1, wid - 0.05, floor + 1.2, w1 + 0.7, wid, floor + 1.75);
+    l.cuboid(m, Paint::Glass, w1 + 0.07, wid, floor + 1.27, w1 + 0.63, wid + 0.01, floor + 1.68);
+    l.cuboid(m, Paint::WindowFrame, w1 + 0.33, wid - 0.01, floor + 1.26, w1 + 0.37, wid + 0.016, floor + 1.69);
+    // on the -s end: a ladder to the roof, a switch box with its conduit
+    for t in [wid * 0.5 - 0.2, wid * 0.5 + 0.2] {
+        l.bar(m, Paint::Steel, (-0.03, t, floor - 0.05), (-0.03, t, h + 0.2), 0.04);
+    }
+    let rungs = ((h - floor) / 0.35) as u32;
+    for k in 0..rungs {
+        let z = floor + 0.15 + 0.35 * k as f32;
+        l.bar(m, Paint::Steel, (-0.03, wid * 0.5 - 0.2, z), (-0.03, wid * 0.5 + 0.2, z), 0.03);
+    }
+    l.cuboid(m, Paint::Steel, -0.03, wid * 0.12, floor + 1.1, 0.06, wid * 0.12 + 0.32, floor + 1.55);
+    l.bar(m, Paint::SteelDark, (0.02, wid * 0.12 + 0.16, floor + 1.1), (0.02, wid * 0.12 + 0.16, floor + 0.05), 0.03);
 }
 
 /// A snow fence in its thin box: posts every 2.5 m, weathered slats with gaps, a drift piled against its lee side

@@ -14,7 +14,7 @@
         (id: "hut_skid", name: "Hut on skids", group: "camp",
          about: "A field hut on skids (a living van): clad walls, a door in its +s end, a window in its -t side, snow on the roof, a stove pipe (above the box, no collision).",
          size: (default: (5.0, 2.6, 2.9), min: (3.5, 2.2, 2.7), max: (8.0, 3.2, 3.2)),
-         collision: Solids, parts: [(name: "walls", phys: "sheet_metal")], budget_tris: 450),
+         collision: Solids, parts: [(name: "walls", phys: "sheet_metal")], budget_tris: 1100),
         (id: "snow_fence", name: "Snow fence", group: "lines",
          about: "Posts every 2.5 m and weathered slats with gaps, a low drift against its lee side (+t, outside the box, no collision).",
          size: (default: (10.0, 0.3, 1.4), min: (2.5, 0.3, 1.0), max: (60.0, 0.3, 2.0)),

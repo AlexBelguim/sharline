@@ -379,6 +379,16 @@ fn tent(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             l.p(len - e - (len / 2.0 - e) * u + 0.02, ct + t, z)
         };
         m.poly(dark, &[on(-0.36, 0.25), on(0.36, 0.25), on(0.3, h * 0.5), on(-0.3, h * 0.5)], Vec3::X + Vec3::Z);
+        // the sleeve's roped rim and its tie, a cap over the apex, a hem along the skirts
+        let rim = [on(-0.36, 0.25), on(0.36, 0.25), on(0.3, h * 0.5), on(-0.3, h * 0.5)];
+        for i in 0..4 {
+            m.bar(ROPE, rim[i], rim[(i + 1) % 4], 0.035);
+        }
+        m.bar(ROPE, on(0.0, 0.3), on(0.0, h * 0.47), 0.02);
+        m.frustum(dark, l.p(cs, ct, h - 0.55), l.p(cs, ct, h - 0.22), 0.3, 0.04, 8);
+        for i in 0..4 {
+            m.bar(TENT_DOOR, base[i] + Vec3::Z * 0.04, base[(i + 1) % 4] + Vec3::Z * 0.04, 0.05);
+        }
     } else {
         // a ridge tent along s: low walls, the roof to the ridge, a pole and a door at the +s end
         let wall = (h * 0.18).max(0.2);
@@ -408,12 +418,70 @@ fn tent(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         );
         l.bar(m, ROPE, (len - e + 0.04, ct, h + 0.08), (len + 1.1, ct, 0.02), 0.02);
         l.bar(m, ROPE, (e - 0.04, ct, h + 0.08), (-1.1, ct, 0.02), 0.02);
+        // the ridge pole and the eaves' seams, the door's rolled flap and its tie
+        l.bar(m, WOOD_DARK, (e + 0.03, ct, h), (len - e - 0.03, ct, h), 0.045);
+        for t in [e, wid - e] {
+            l.bar(m, ROPE, (e + 0.02, t, wall), (len - e - 0.02, t, wall), 0.03);
+        }
+        m.prism(
+            TENT_SHADE,
+            l.p(s + 0.03, ct - 0.2, h * 0.74 + 0.04),
+            l.p(s + 0.03, ct + 0.2, h * 0.74 + 0.04),
+            0.045,
+            6,
+        );
+        for t in [ct - 0.12, ct + 0.12] {
+            l.bar(m, ROPE, (s + 0.035, t, h * 0.74 + 0.1), (s + 0.085, t, h * 0.74 - 0.03), 0.02);
+        }
+        l.bar(m, ROPE, (s + 0.008, ct, 0.06), (s + 0.008, ct, h * 0.7), 0.016);
+        // a pennant on the back pole; a stove pipe through the +t roof; guys from the eaves' middles, pegged
+        let back = e - 0.04;
+        m.prism(WOOD_DARK, l.p(back, ct, h + 0.1), l.p(back, ct, h + 0.36), 0.015, 5);
+        for (ds, n) in [(0.0, -1.0f32), (0.004, 1.0)] {
+            m.poly(
+                Paint::RackOrange,
+                &[l.p(back + ds, ct, h + 0.34), l.p(back + ds, ct, h + 0.18), l.p(back + ds, ct + 0.3, h + 0.26)],
+                Vec3::X * n,
+            );
+        }
+        let zr = wall + (h - wall) * (1.0 - 0.2 * wid / (wid / 2.0 - e));
+        m.prism(
+            STEEL_DARK,
+            l.p(len * 0.3, ct + 0.2 * wid, zr - 0.06),
+            l.p(len * 0.3, ct + 0.2 * wid, zr + 0.5),
+            0.05,
+            6,
+        );
+        m.frustum(
+            STEEL_DARK,
+            l.p(len * 0.3, ct + 0.2 * wid, zr + 0.5),
+            l.p(len * 0.3, ct + 0.2 * wid, zr + 0.58),
+            0.1,
+            0.03,
+            6,
+        );
+        for (t, dt) in [(e, -0.75f32), (wid - e, 0.75)] {
+            l.bar(m, ROPE, (cs, t, wall), (cs, t + dt, 0.02), 0.02);
+            m.prism(WOOD_DARK, l.p(cs, t + dt, -0.05), l.p(cs, t + dt * 1.1, 0.16), 0.022, 5);
+        }
+        for (a, b) in [(len + 1.1, len + 1.2), (-1.1, -1.2)] {
+            m.prism(WOOD_DARK, l.p(a, ct, -0.05), l.p(b, ct, 0.16), 0.022, 5);
+        }
     }
     // guy lines from the corners, and snow banked on the skirts where the map has snow
     for (s, t, ds, dt) in
         [(e, e, -0.5, -0.7), (len - e, e, 0.5, -0.7), (len - e, wid - e, 0.5, 0.7), (e, wid - e, -0.5, 0.7)]
     {
         l.bar(m, ROPE, (s, t, h * 0.2), (s + ds, t + dt, 0.02), 0.02);
+        m.prism(WOOD_DARK, l.p(s + ds, t + dt, -0.05), l.p(s + ds * 1.12, t + dt * 1.12, 0.16), 0.022, 5);
+    }
+    // a duckboard at the door
+    for k in 0..3 {
+        let s0 = len + 0.06 + 0.2 * k as f32;
+        l.cuboid(m, WOOD_PALE, s0, ct - 0.4, 0.02, s0 + 0.16, ct + 0.4, 0.055);
+    }
+    for t in [ct - 0.3, ct + 0.3] {
+        l.cuboid(m, WOOD_DARK, len + 0.04, t - 0.03, -0.02, len + 0.64, t + 0.03, 0.03);
     }
     if ctx.env.snow_m > 0.0 {
         for (t0, t1) in [(-0.22, e + 0.04), (wid - e - 0.04, wid + 0.22)] {
@@ -459,6 +527,18 @@ fn lifeboat(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             m.poly(HULL_TOP, &[a[1], b[1], b[2]], n);
             m.poly(HULL_TOP, &[a[1], b[2], a[2]], n);
             m.bar(SOCK_WHITE, a[2], b[2], 0.09);
+            // a rubbing strake along the chine, a grab line looped under the gunwale
+            m.bar(Paint::RackOrange, a[1], b[1], 0.05);
+            if (1..5).contains(&i) {
+                let off = (l.p(0.0, 0.05, 0.0) - l.p(0.0, 0.0, 0.0)) * side;
+                let (g0, g1) = (a[2].lerp(a[1], 0.22) + off, b[2].lerp(b[1], 0.22) + off);
+                let low = a[2].lerp(b[2], 0.5).lerp(a[1].lerp(b[1], 0.5), 0.6) + off;
+                m.bar(ROPE, g0, low, 0.022);
+                m.bar(ROPE, low, g1, 0.022);
+            }
+            if side > 0.0 {
+                m.bar(STEEL_DARK, a[0], b[0], 0.07);
+            }
             if !tarp {
                 // the inside, a hair in from the skin
                 let (a, b) = (st(i, side, 0.04), st(i + 1, side, 0.04));
@@ -477,7 +557,20 @@ fn lifeboat(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     for u in [0.28, 0.78] {
         let s = len * u;
         l.cuboid(m, WOOD_DARK, s - 0.12, ct - 0.55, 0.0, s + 0.12, ct + 0.55, 0.2);
+        // the cradle: a post each side and a pad in to the hull
+        for side in [-1.0f32, 1.0] {
+            let t = ct + side * (wid / 2.0 - 0.1);
+            l.bar(m, WOOD_DARK, (s, ct + side * 0.5, 0.1), (s, t, 0.1), 0.1);
+            l.bar(m, WOOD_DARK, (s, t, 0.05), (s, t, gun * 0.52), 0.1);
+            l.bar(m, WOOD_DARK, (s, t, gun * 0.47), (s, ct + side * (wid / 2.0 - 0.04) * 0.7, gun * 0.36), 0.09);
+        }
     }
+    // the rudder on its pintles, a ring on the stem
+    l.cuboid(m, SOCK_WHITE, -0.12, ct - 0.025, 0.3, 0.03, ct + 0.025, gun - 0.08);
+    for z in [0.42, gun - 0.25] {
+        l.cuboid(m, STEEL_DARK, -0.06, ct - 0.045, z, 0.035, ct + 0.045, z + 0.05);
+    }
+    m.prism(GALV, l.p(len - 0.06, ct, gun - 0.14), l.p(len + 0.03, ct, gun - 0.14), 0.05, 6);
     if tarp {
         // a cover over a ridge line from stern to bow, lashed down
         let ridge = h - 0.04;
@@ -514,6 +607,21 @@ fn lifeboat(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             l.cuboid(m, WOOD_PALE, s - 0.13, ct - half, gun - 0.3, s + 0.13, ct + half, gun - 0.24);
         }
         l.cuboid(m, WOOD, len * 0.14, ct - wid * 0.22, 0.2, len * 0.8, ct + wid * 0.22, 0.24);
+        // the boards' seams, a pair of oars lashed along the thwarts, the tiller, a bailer, lifting hooks
+        for k in 1..4 {
+            let t = ct - wid * 0.22 + wid * 0.44 * k as f32 / 4.0;
+            l.cuboid(m, WOOD_DARK, len * 0.145, t - 0.008, 0.236, len * 0.795, t + 0.008, 0.246);
+        }
+        for t in [ct - 0.24, ct - 0.14] {
+            l.bar(m, WOOD_PALE, (len * 0.16, t, gun - 0.21), (len * 0.72, t, gun - 0.21), 0.045);
+            l.cuboid(m, WOOD_PALE, len * 0.72, t - 0.045, gun - 0.224, len * 0.72 + 0.5, t + 0.045, gun - 0.196);
+        }
+        l.bar(m, WOOD, (-0.02, ct, gun - 0.06), (len * 0.13, ct, gun + 0.02), 0.04);
+        m.frustum(PUMP, l.p(len * 0.5, ct + wid * 0.12, 0.24), l.p(len * 0.5, ct + wid * 0.12, 0.44), 0.1, 0.13, 8);
+        for u in [0.1, 0.88] {
+            m.prism(GALV, l.p(len * u, ct, gun - 0.32), l.p(len * u, ct, gun + 0.04), 0.03, 5);
+            m.prism(GALV, l.p(len * u - 0.02, ct, gun + 0.03), l.p(len * u + 0.02, ct, gun + 0.03), 0.07, 6);
+        }
     }
 }
 
