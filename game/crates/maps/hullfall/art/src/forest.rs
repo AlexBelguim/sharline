@@ -474,7 +474,8 @@ fn fire(m: &mut ArtMesh, at: Vec3, k: u32) {
         let d = Vec3::new(a.cos(), a.sin(), 0.0);
         m.bar(Paint::BurntTrunk, at - d * 1.0 + Vec3::Z * 0.1, at + d * 0.9 + Vec3::Z * 0.35, 0.22);
     }
-    m.frustum(Paint::HullScorch, at - Vec3::Z * 0.1, at + Vec3::Z * 0.25, 1.3, 1.0, 8);
+    // (its foot an odd depth down: kit pieces sunk 0.1 m beside a fire keep their own plane)
+    m.frustum(Paint::HullScorch, at - Vec3::Z * 0.137, at + Vec3::Z * 0.25, 1.3, 1.0, 8);
     m.frustum(Paint::Flame, at + Vec3::Z * 0.2, at + Vec3::Z * 1.9, 0.75, 0.0, 6);
     m.frustum(Paint::FireCore, at + Vec3::Z * 0.23, at + Vec3::Z * 1.1, 0.45, 0.0, 6);
     for (dx, h) in [(0.5, 1.2), (-0.4, 0.9)] {

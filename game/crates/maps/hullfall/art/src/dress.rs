@@ -136,6 +136,17 @@ impl Face {
     /// face (by paint, so two things laid side by side to one edge never share a side's plane) and its sides are
     /// bevelled in to its top.
     pub fn bx(&self, w: &mut ArtMesh, paint: Paint, u0: f32, v0: f32, u1: f32, v1: f32, d0: f32, d1: f32) {
+        self.laid(w, paint, u0, v0, u1, v1, d0, d1, true);
+    }
+
+    /// A hull plate: [`Face::bx`]'s top alone (its sides are a few centimetres of chamfer, which at a plate's size no
+    /// one sees, and a plate's ten triangles become two: the hulls are plated all over).
+    pub fn plate(&self, w: &mut ArtMesh, paint: Paint, u0: f32, v0: f32, u1: f32, v1: f32, d1: f32) {
+        self.laid(w, paint, u0, v0, u1, v1, 0.0, d1, false);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn laid(&self, w: &mut ArtMesh, paint: Paint, u0: f32, v0: f32, u1: f32, v1: f32, d0: f32, d1: f32, sides: bool) {
         if d0.abs() > 1e-5 || d1 < 0.0 {
             let (a, b) = (self.p(u0, v0, d0), self.p(u1, v1, d1));
             w.cuboid(paint, a.min(b), a.max(b));
@@ -166,6 +177,9 @@ impl Face {
                     (tv0 + (tv1 - tv0) * j as f32 / nv as f32, tv0 + (tv1 - tv0) * (j + 1) as f32 / nv as f32);
                 w.poly(paint, &[self.p(a0, b0, d1), self.p(a1, b0, d1), self.p(a1, b1, d1), self.p(a0, b1, d1)], n);
             }
+        }
+        if !sides {
+            return;
         }
         // the four sides, from the foot's edge to the top's
         let (du, dv) = (self.du(), self.dv());

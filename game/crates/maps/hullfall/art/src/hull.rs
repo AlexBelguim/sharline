@@ -175,7 +175,7 @@ fn panels(w: &mut ArtMesh, sec: &Sec, f: &Face, breaches: &[Rect]) {
             let (uc, vc) = (stagger + (col as f32 + 0.5) * pu, v_origin + (row as f32 + 0.5) * pv);
             let near = breaches.iter().map(|r| r.near(uc, vc)).fold(0.0, f32::max);
             let paint = tone(sec, f, outer, f.p(uc, vc, 0.0), (col, row), near);
-            f.bx(w, paint, ua2, va, ub2, vb, 0.0, proud);
+            f.plate(w, paint, ua2, va, ub2, vb, proud);
         }
     }
 }
@@ -684,7 +684,8 @@ fn breach(w: &mut ArtMesh, sec: &Sec, wall: &Wall, r: &Rect, mid: &Face, half: f
     let clear = if sill { r.v0 + 2.3 } else { r.v0 };
     let out = wall.out(sec);
     let out = if out == 0.0 { 1.0 } else { out };
-    let thick = (half * 0.35).max(0.05);
+    // (a few millimetres over a round share of the wall: a tooth's faces never lie where a thinner wall's do)
+    let thick = (half * 0.35).max(0.05) + 0.0043;
     let paint_at = |u: f32, v: f32, i: u32| -> Paint {
         let n = h3(u * 0.7, v * 1.3, salt + i);
         if n < 0.45 {
@@ -703,7 +704,7 @@ fn breach(w: &mut ArtMesh, sec: &Sec, wall: &Wall, r: &Rect, mid: &Face, half: f
     edges.push((r.v0, r.v1, r.u0, 1.0, false));
     edges.push((r.v0, r.v1, r.u1, -1.0, false));
     let mut i = 0u32;
-    for (a0, a1, fixed, inward, along_u) in edges {
+    for (e, (a0, a1, fixed, inward, along_u)) in edges.into_iter().enumerate() {
         let mut a = a0;
         while a < a1 - 0.3 {
             i += 1;
@@ -729,7 +730,8 @@ fn breach(w: &mut ArtMesh, sec: &Sec, wall: &Wall, r: &Rect, mid: &Face, half: f
             let n = (pts[1] - pts[0]).cross(pts[2] - pts[0]).normalize_or_zero();
             if n.length_squared() > 0.5 {
                 // each tooth a little thicker or thinner than its neighbours, so overlapping ones never share a face
-                let th = thick * (1.0 + 0.06 * (i % 5) as f32);
+                // (and by its edge: the teeth of two edges overlap at the corner)
+                let th = thick * (1.0 + 0.06 * (i % 5) as f32 + 0.017 * e as f32);
                 plate(w, paint_at(a, fixed, i), &pts, n, -th, th);
             }
             a = b;
@@ -793,7 +795,11 @@ fn piece(w: &mut ArtMesh, sec: &Sec, p: &Piece, boxes: &[(Vec3, Vec3)]) {
         (Role::Bell, Shape::Box { lo, hi }) => bell(w, lo, hi),
         (Role::Pad, _) => {}
         _ => {
-            if let Some(paint) = super::kit::paint(p.role) {
+            if let (Role::Hull, Shape::Box { lo, hi }) = (p.role, p.shape) {
+                // a hull piece too small to plate: a centimetre in from its box, so where it overlaps a plated wall
+                // beside it no two faces share a plane
+                w.cuboid(Paint::CabWhite, lo + Vec3::splat(0.01), hi - Vec3::splat(0.01));
+            } else if let Some(paint) = super::kit::paint(p.role) {
                 super::kit::draw(w, paint, &Frame::WORLD, &p.shape);
             }
         }
