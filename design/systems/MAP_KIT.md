@@ -167,7 +167,8 @@ As Harbour does (`harbour/mesh.rs`: one mesh per `Paint` for the whole yard), pe
 - **A piece's detail and its budget.** Kit pieces are modelled to Harbour's props' standard (`harbour::kit::forklift`,
   `harbour::props`; the shared parts are in `vetf_art::kit::detail`). The detail pass of 2026-12-09 raised these
   budgets, with the user's agreement: `truck` and `plant_vehicle` 3000, `snowcat` 2400, `hive_row` 1800,
-  `cargo_sledge` and `ropeway_tower` 1500, `aircraft_tug` 1000, `culvert` 900. Harbour's own vehicles run 680 to
+  `cargo_sledge` and `ropeway_tower` 1500, `tank` 1300, `hut_skid` and `lifeboat` 1100, `aircraft_tug` 1000,
+  `culvert` 900, `pipe_run` 700, `tent` 600. Harbour's own vehicles run 680 to
   1668 triangles.
 - **Lights.** A piece returns `LightSpot`s (position, a colour token, a range, `kind: Street | Wall | HighBay |
   Beacon`). They are lit paint first. The map's light pass turns the nearest few into real lights (Harbour's

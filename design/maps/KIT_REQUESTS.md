@@ -174,7 +174,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Fallback:** `truck` box kinds or `service_van` (HUL: `truck` flat + `log_pile`).
 - **Merged from:** the kinds of R1, HOL 14 and HUL 9. The damage states of R1 and HAR are KR-012.
 - **Conflict:** `load` is a 0..1 amount in HAR and a list in HUL. Chosen: `load` is the list, `load_amt` 0..1 is shared with KR-012.
-- **Status:** approved 2026-12-09 (batch 5): the kit had no `truck`, so it is a new piece with `kind` flat, bus, coach, lowloader, mixer, pickup, log, bucket; `load` none, logs, hull_ribs, bags, spilled; `load_amt`; `roof_bags`; `boom`; `colour`. `art/mocks/kit/requests/batch_5/truck.png` to `truck_v14.png` (each kind; the loads on the flat bed, the log truck and the pickup). Windows are their own `glass` solids. A draft in `works.ron`. The bus, coach, low-loader and flatbed approved again 2026-12-09 at the detail pass's level (`art/mocks/kit/requests/detail_pass/before_after_2.png`).
+- **Status:** approved 2026-12-09 (batch 5): the kit had no `truck`, so it is a new piece with `kind` flat, bus, coach, lowloader, mixer, pickup, log, bucket; `load` none, logs, hull_ribs, bags, spilled; `load_amt`; `roof_bags`; `boom`; `colour`. `art/mocks/kit/requests/batch_5/truck.png` to `truck_v14.png` (each kind; the loads on the flat bed, the log truck and the pickup). Windows are their own `glass` solids. A draft in `works.ron`. The bus, coach, low-loader and flatbed approved again 2026-12-09 at the detail pass's level (`art/mocks/kit/requests/detail_pass/before_after_2.png`). The mixer, pickup, log and bucket trucks approved again 2026-12-09 at the detail pass's level (`art/mocks/kit/requests/detail_pass/before_after_3.png`).
 
 ### KR-008: `tent` setting `kind: tarp` (a tarp lean-to)
 - **Kind:** new setting on an existing piece
@@ -697,7 +697,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** HUL. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** none.
-- **Status:** approved 2026-12-09 (batch 6): `chute_canopy`, `art/mocks/kit/requests/batch_6/contact.png` A picture of it up in real tree crowns (6-10 m, lines hanging) is owed before any map uses it.
+- **Status:** approved 2026-12-09 (batch 6): `chute_canopy`, `art/mocks/kit/requests/batch_6/contact.png` A picture of it up in real tree crowns (6-10 m, lines hanging) is owed before any map uses it. The crown-height picture (`art/mocks/kit/requests/detail_pass/pass_3/chute_canopy.png`, foot at 6.6 m) is approved 2026-12-09: maps may use it.
 
 ### KR-065: `hive_row`
 - **Kind:** new piece
@@ -913,7 +913,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** RIM (the rebuild, `design/maps/ice_station/STORY_LAYOUT.md` 7 and 14). **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `hut_skid`.
-- **Status:** approved 2026-12-09 (batch 4): `art/mocks/kit/requests/batch_4/tent.png`, `tent_v2.png` (`kind: pyramid`). A draft in `field.ron`.
+- **Status:** approved 2026-12-09 (batch 4): `art/mocks/kit/requests/batch_4/tent.png`, `tent_v2.png` (`kind: pyramid`). A draft in `field.ron`. Raised in the detail pass and approved 2026-12-09 (`detail_pass/before_after_3.png`).
 
 ### KR-088: `lifeboat`
 - **Kind:** new piece
@@ -922,7 +922,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** RIM (the rebuild, `design/maps/ice_station/STORY_LAYOUT.md` 7 and 14). **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `skip`.
-- **Status:** approved 2026-12-09 (batch 4): `art/mocks/kit/requests/batch_4/lifeboat.png`, `lifeboat_v2.png` (open). A draft in `field.ron`.
+- **Status:** approved 2026-12-09 (batch 4): `art/mocks/kit/requests/batch_4/lifeboat.png`, `lifeboat_v2.png` (open). A draft in `field.ron`. Raised in the detail pass and approved 2026-12-09 (`detail_pass/before_after_3.png`).
 
 ### KR-089: `scrap_heap`
 - **Kind:** new piece
@@ -959,6 +959,9 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Blocks a build:** no.
 - **Fallback:** `skip`.
 - **Status:** approved 2026-12-09: `art/mocks/kit/requests/detail_pass/before_after_2.png`.
+
+### Note: the detail pass (2026-12-09)
+The user asked for every kit piece at the harbour props' level of detail. Three sheets, all approved 2026-12-09: `art/mocks/kit/requests/detail_pass/before_after.png` (plant vehicles, snowcat, tug, ropeway tower), `before_after_2.png` (bus, coach, low-loader, flatbed, cargo sledge, hive row, culvert, KR-090 to 092) and `before_after_3.png` (mixer, pickup, log and bucket trucks, `tank`, `pipe_run`, `hut_skid`, `lifeboat`, `tent`). New pieces are built to that level from the start.
 
 ### Note: `lamp_post` and `floodlight` (RIMEWELL's rebuild)
 No new piece: `street_lamp` (8 m by default, sizes from 4 m) is the lamp post, and `light_tower` (a mobile mast, 8.6 m) is the floodlight.
