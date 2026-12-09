@@ -386,22 +386,102 @@ fn sections() -> Vec<(&'static str, Vec<Spot>)> {
     ];
     out.push(("The Lifeboat (L3): its lockers stand by its hatch (the capsule's inside is not built yet)", v));
 
-    let pod = places::at(POD_STRAY, 35.0);
-    let fin = places::at(FIN_STRAY, 70.0);
     let dish = places::at(DISH, 200.0);
     let landing = places::at(LANDING, 0.0);
     let v = vec![
-        bx("hf_stray_pod_pines", pod, (0.0, -3.0, 0.0), 270.0, POD).empty(0.3),
         bx("hf_stray_pod_dish", dish, (7.5, 0.0, 0.0), 0.0, POD).chance(0.7).empty(0.3),
         bx("hf_stray_pod_landing", landing, (4.0, 6.0, 0.0), 0.0, POD).chance(0.7).empty(0.3),
-        ground("hf_stray_ground_pines_1", pod, (4.0, -2.6, 0.0)),
-        ground("hf_stray_ground_pines_2", pod, (-4.0, 2.8, 0.0)),
-        ground("hf_stray_ground_fin_1", fin, (0.0, -2.5, 0.0)),
-        ground("hf_stray_ground_fin_2", fin, (3.0, 2.5, 0.0)),
         ground("hf_stray_ground_dish", dish, (-7.0, 0.0, 0.0)),
         ground("hf_stray_ground_landing", landing, (-2.0, 3.0, 0.0)),
     ];
-    out.push(("Debris strays (L1): a pod in the pines, one by the dish, one at the landing; spill round them", v));
+    out.push(("Freight Pad and First Camp (L1): a pod each, something on the ground", v));
+    out.push((
+        "The 21 small places (STORY_LAYOUT 7 and 11.5; L1, pods at the two L2 ones): what each was left with, beside          its dressing",
+        small_places(),
+    ));
+    out
+}
+
+/// What each small place holds (STORY_LAYOUT 7's loot column): containers (`choices`) or `None` for loose ground loot.
+const SMALL_LOOT: [(&str, &[Option<&str>]); 21] = [
+    ("p01", &[None]),
+    ("p02", &[Some(r#"{"supply_crate": 1}"#)]),
+    ("p03", &[Some(r#"{"duffel": 1}"#), None]),
+    ("p04", &[None]),
+    ("p05", &[Some(r#"{"cargo_pod": 1}"#)]),
+    ("p06", &[Some(r#"{"duffel": 1}"#)]),
+    ("p07", &[None]),
+    ("p08", &[Some(r#"{"supply_crate": 1}"#)]),
+    ("p09", &[Some(r#"{"duffel": 1}"#)]),
+    ("p10", &[Some(r#"{"duffel": 1}"#)]),
+    ("p11", &[Some(r#"{"supply_crate": 1}"#)]),
+    ("p12", &[Some(r#"{"duffel": 1}"#)]),
+    ("p13", &[Some(r#"{"cargo_pod": 1}"#)]),
+    ("p14", &[None]),
+    ("p15", &[None]),
+    ("p16", &[Some(r#"{"cargo_pod": 1}"#), Some(r#"{"cargo_pod": 1}"#)]),
+    ("p17", &[Some(r#"{"duffel": 1}"#)]),
+    ("p18", &[Some(r#"{"duffel": 1}"#)]),
+    ("p19", &[None]),
+    ("p20", &[Some(r#"{"gang_box": 1}"#)]),
+    ("p21", &[None]),
+];
+
+/// The small places' spots: each beside its dressing (searched round its anchor in rings, on the dressed level, for
+/// floor a container fits on with nothing of the dressing in it), facing its middle.
+fn small_places() -> Vec<Spot> {
+    let s = super::story::Story::get();
+    let l = &super::story_tests::dressed_layer().0;
+    let mut out = Vec::new();
+    for (id, what) in SMALL_LOOT {
+        let p = s.small.iter().find(|p| p.id == id).expect("a small place");
+        let c = super::story::v(p.at);
+        let mut taken: Vec<Vec2> = Vec::new();
+        for (k, w) in what.iter().enumerate() {
+            let (len, wid, h) = w
+                .map(|ch| {
+                    let name = ch.split('"').nth(1).expect("a container");
+                    size(name).expect("a container size")
+                })
+                .unwrap_or((0.4, 0.4, 0.4));
+            let fits = |q: Vec2, yaw: f32| {
+                let a = yaw.to_radians();
+                let (fwd, side) = (Vec2::new(a.cos(), a.sin()), Vec2::new(-a.sin(), a.cos()));
+                let z = super::terrain::ground(q.x, q.y);
+                [-1.0, 0.0, 1.0].iter().all(|i| {
+                    [-1.0, 0.0, 1.0].iter().all(|j| {
+                        let r = q + fwd * (len * 0.5 + 0.2) * i + side * (wid * 0.5 + 0.2) * j;
+                        let top = bevy(r.extend(z + h + 0.3));
+                        let t = l.world.trace_box(top, top - glam::Vec3::Y * (h + 1.1), Vec3::ZERO);
+                        !t.start_solid && t.hit() && (t.end.y - z).abs() < 0.3
+                    })
+                }) && taken.iter().all(|o| o.distance(q) > 2.5)
+            };
+            let spot = (0..12)
+                .flat_map(|ring| (0..16).map(move |a| (ring, a)))
+                .map(|(ring, a)| {
+                    let r = 2.0 + ring as f32 * 1.5;
+                    let ang = (a as f32 * 22.5 + ring as f32 * 7.0).to_radians();
+                    c + Vec2::new(ang.cos(), ang.sin()) * r
+                })
+                .find(|q| {
+                    let yaw = (c - *q).to_angle().to_degrees();
+                    fits(*q, yaw)
+                })
+                .unwrap_or_else(|| panic!("{id}: no room round {c}"));
+            taken.push(spot);
+            let f = places::at(spot, 0.0);
+            let yaw = (c - spot).to_angle().to_degrees();
+            let sid = format!("hf_small_{id}_{}", k + 1);
+            out.push(match w {
+                Some(ch) => {
+                    let b = bx(sid, f, (0.0, 0.0, 0.0), yaw, ch);
+                    if ch.contains("cargo_pod") { b.empty(0.3) } else { b.empty(0.25) }
+                }
+                None => ground(sid, f, (0.0, 0.0, 0.0)),
+            });
+        }
+    }
     out
 }
 

@@ -133,7 +133,7 @@ def plen(pts):
 # The forest's stands (STORY_LAYOUT 4): polygons over the old stand that covers everything else.
 BURN = [q(262, -34), (628, 560), (640, 610), (668, 650), (780, 684), (892, 692), (922, 626), (878, 524),
         q(60, 46), q(110, 62), q(200, 72), q(268, 52), q(268, 30), q(110, 30), q(40, 26), q(0, 10), q(40, -26),
-        q(110, -30)]
+        q(110, -24)]
 ROWS = {  # id: (polygon, row bearing in design degrees, name)
     "block_4": ([(432, 562), (538, 596), (562, 502), q(450, -50), q(556, -48), (332, 400), (304, 470), (292, 556),
                  (330, 588)], SCAR_DEG, "Block 4"),
@@ -180,7 +180,7 @@ ROUTES = [
     [(300, 8), (350, 100), (412, 108)],
     [(900, 792), (905, 700), (924, 640), q(20, -18)],
     [(992, 300), (905, 420), (800, 405), (682, 392), (650, 350)],
-    [(810, 8), (780, 140), (742, 196), (700, 215), (626, 258)],
+    [(818, 8), (780, 140), (742, 196), (700, 215), (626, 258)],
 ]
 LANES = [((488, 180), (482, 298)), ((326, 140), (184, 170)), ((656, 656), (776, 692))]
 
@@ -203,7 +203,7 @@ FIN = (300.0, 470.0)
 # small places: id, name, kind, point, layer
 SMALL = [
     ("p01", "The Shear", "the_shear", (905, 668), "F"), ("p02", "Ropeway foot", "ropeway_foot", (902, 512), "C"),
-    ("p03", "Bogged log truck", "stranded_vehicle", (760, 682), "C"),
+    ("p03", "Bogged log truck", "stranded_vehicle", (808, 694), "C"),   # (east of the Burn's lane)
     ("p04", "The Hot Spot", "thrown_tank", (735, 628), "F"), ("p05", "Pod in the pines", "thrown_pod", (660, 690), "F"),
     ("p06", "Tarp camp", "camp", (285, 592), "U"), ("p07", "The drive fin", "thrown_fin", FIN, "F"),
     ("p08", "Bee yard", "bee_yard", (335, 700), "D"), ("p09", "Ranger's truck", "stranded_vehicle", (88, 400), "D"),
@@ -214,13 +214,14 @@ SMALL = [
     ("p18", "East gate", "gate", (978, 470), "D"), ("p19", "Planters' trailer", "camp", (862, 170), "D"),
     ("p20", "The deadman", "deadman", DEADMAN, "C"), ("p21", "Gauging hut", "works", (190, 735), "D"),
 ]
-# nests: id, name, eye (x, y, z over the ground there or absolute), bearing, half angle, range
+# nests: id, name, where, bearing, half angle, range, the floor's height (STORY_LAYOUT 4's table: absolute, or over
+# the ground for the deer stand)
 NESTS = [
-    ("N1", "Fire Lookout cab", LOOKOUT, -52.0, 10.0, 320.0),
-    ("N2", "Ropeway Head", ROPEHEAD, -99.0, 6.0, 232.0),
-    ("N3", "Tail roof hatch", q(67, 0), 214.0, 13.0, 212.0),
-    ("N4", "Bow bridge", q(636, 0), 214.0, 27.0, 214.0),
-    ("N5", "Deer Stand", (572, 222), 68.0, 21.0, 112.0),
+    ("N1", "Fire Lookout cab", LOOKOUT, -52.0, 10.0, 320.0, 40.0, False),
+    ("N2", "Ropeway Head", ROPEHEAD, -99.0, 6.0, 232.0, 22.0, False),
+    ("N3", "Tail roof hatch", q(67, 0), 214.0, 13.0, 212.0, 28.0, False),
+    ("N4", "Bow bridge", q(636, 0), 214.0, 27.0, 214.0, 14.0, False),
+    ("N5", "Deer Stand", (574, 220), 68.0, 21.0, 112.0, 6.0, True),   # the watchtower's cab floor
 ]
 UNLINKED = [(896, 440), (500, 146), (124, 528), (748, 206), (285, 592)]
 
@@ -285,11 +286,11 @@ WRECKAGE = [
     ("fin", "fin", FIN, 70.0, 0.0, "gouges"),
     ("pod_in_pines", "pod", (660, 690), 35.0, 3.4, "topped"),
     ("sunk_pod", "pod", SUNK_POD, 70.0, 0.0, ""),
-    ("hot_spot_tank", "tank", (735, 628), 120.0, 0.0, ""),
+    ("hot_spot_tank", "tank", (735, 628), 120.0, 0.0, "burn"),   # the fire it lit runs back to the scar
     ("spill_1", "pod", SPILL[0], SCAR_DEG + 80, 0.0, ""),
     ("spill_2", "pod", SPILL[1], SCAR_DEG + 65, 0.0, ""),
     ("spill_3", "pod", SPILL[2], SCAR_DEG + 95, 0.0, ""),
-    ("ember_plate_1", "plate", q(122, -40), SCAR_DEG + 20, 0.0, ""),
+    ("ember_plate_1", "plate", q(122, -24), SCAR_DEG + 20, 0.0, ""),
     ("ember_plate_2", "plate", q(205, 44), SCAR_DEG - 30, 0.0, ""),
 ]
 # the fin's skip gouges: in a line from the fin back toward the Furrow
@@ -1039,7 +1040,7 @@ def small():
                    P("crates", (2.2, 1.5, 1.65), (2.0, 4.5), 10, "cells_1"),
                    P("crates", (2.2, 1.5, 1.65), (-1.0, 4.8), 0, "cells_2")],
             rings=[ring("crates", (1, 2), (5, 7), (60, 140), (2.2, 1.5, 1.65))], radius=10)
-    lt = (760.0, 681.0)
+    lt = (808.0, 693.0)
     cluster(d, "p03_bogged_log_truck", lt, road_yaw(fire_road, lt) + 4, "stranded_vehicle",
             "A district log truck hauling hull ribs to the Mast Spur sank its back axle in the Fire Road's soft "
             "verge; planks and a jack under the wheel, the ribs still chained on.",
@@ -1136,7 +1137,7 @@ def small():
     cluster(d, "p14_deer_stand", (574.0, 220.0), 68, "deer_stand",
             "A forester's hide for the deer count on the thicket's edge, before the fall: a plank box on four legs "
             "with its ladder, a salt-lick post (nest N5).",
-            P("watchtower", (3.0, 3.0, 8.6), blind_sides="sw", lamp=False, windows=False),
+            P("watchtower", (3.0, 3.0, 8.6), blind_sides="nsw", lamp=False, windows=False),
             parts=[P("call_post", (0.3, 0.3, 2.0), (9.0, 4.0), 0, "salt_lick", lit=False)], radius=10)
     cluster(d, "p15_bogged_bowser", (646.0, 241.0), 160, "stranded_vehicle",
             "The camp's second fuel bowser sank on the Crater Cut on its way to the survey racks; its hose still "
@@ -1246,9 +1247,9 @@ def write_story(small_clear):
             k, name, kind, pt(SMALL_AT.get(k, c)), layer, f(float(small_clear.get(k, 8.0)))))
     o.append("    ],")
     o.append("    nests: [")
-    for k, name, eye, bearing, half, rng in NESTS:
-        o.append('        (id: "%s", name: "%s", at: %s, facing_deg: %s, half_deg: %s, range_m: %s),' % (
-            k, name, pt(eye), f(bearing), f(half), f(rng)))
+    for k, name, eye, bearing, half, rng, floor, over in NESTS:
+        o.append('        (id: "%s", name: "%s", at: %s, facing_deg: %s, half_deg: %s, range_m: %s, floor_z: %s, '
+                 'over_ground: %s),' % (k, name, pt(eye), f(bearing), f(half), f(rng), f(floor), str(over).lower()))
     o.append("    ],")
     o.append("    lanes: [%s]," % ", ".join("(%s, %s)" % (pt(a), pt(b)) for a, b in LANES))
     o.append("    routes: [")

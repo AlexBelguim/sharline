@@ -349,6 +349,14 @@ fn patches(p: Vec2, cell: f32, k: u32) -> f32 {
 /// (one piece each, the kit's), the cut blocks, the small places, the claim's patrol path, the drop zones.
 fn tree_free(p: Vec2, keep_clear: &[(Vec2, Vec2)], roads: &[(f32, Vec<Vec2>)], patrol: &[Vec2]) -> bool {
     let s = Story::get();
+    // the deadman's cable, as the Bow lies at the start (it moves a few metres by the third settle)
+    static CABLE: std::sync::OnceLock<Vec<Vec2>> = std::sync::OnceLock::new();
+    let cable = CABLE.get_or_init(|| {
+        deadman_cable(&super::bow::frame(super::bow::stage_pose(0))).iter().map(|q| q.truncate()).collect()
+    });
+    if polyline_dist(cable, p) < DEADMAN_CABLE_CLEAR {
+        return true;
+    }
     let (sa, ta) = st(p);
     if sa > -30.0 && sa < 665.0 && ta.abs() < scar_w(sa.clamp(0.0, 650.0)) + 3.0 {
         return true;
@@ -372,6 +380,32 @@ fn tree_free(p: Vec2, keep_clear: &[(Vec2, Vec2)], roads: &[(f32, Vec<Vec2>)], p
         return true;
     }
     keep_clear.iter().any(|(a, b)| p.x > a.x - 3.0 && p.x < b.x + 3.0 && p.y > a.y - 3.0 && p.y < b.y + 3.0)
+}
+
+/// The deadman's winch (small place 20) over the ground at the tractor, its cable's end on the Bow (Bow-local: at the
+/// stern, on the keel), and how far the trees stand off the cable.
+pub const DEADMAN_WINCH: (f32, f32) = (2.6, 1.8);
+pub const DEADMAN_STERN: Vec3 = Vec3::new(1.0, 0.0, 3.0);
+pub const DEADMAN_CABLE_CLEAR: f32 = 3.5;
+
+/// The deadman's winch cable (STORY_LAYOUT 7, small place 20): from the tractor's winch, toward the Bow, to the
+/// stern's eye with the Bow in frame `bow`. Points every 2 m or so, the cable taut, but over the ground's rises (it
+/// rides the Furrow's berm) at least 2.6 m up: nobody walks into it. (Art only: the cable does not collide.)
+pub fn deadman_cable(bow: &Frame) -> Vec<Vec3> {
+    let s = Story::get();
+    let end = bow.p(DEADMAN_STERN);
+    let d0 = v(s.deadman);
+    let dir = (end.truncate() - d0).normalize_or_zero();
+    let w = d0 + dir * DEADMAN_WINCH.0;
+    let a = w.extend(ground(w.x, w.y) + DEADMAN_WINCH.1);
+    let n = (a.truncate().distance(end.truncate()) / 2.0).ceil().max(1.0) as usize;
+    (0..=n)
+        .map(|k| {
+            let q = a.lerp(end, k as f32 / n as f32);
+            // (the ends as they are; between them over the ground's rises)
+            if k == 0 || k == n { q } else { q.truncate().extend(q.z.max(ground(q.x, q.y) + 2.6)) }
+        })
+        .collect()
 }
 
 /// The forest in its five stands (STORY_LAYOUT 4): the old stand everywhere else (a jittered 9 m grid, thinned, with

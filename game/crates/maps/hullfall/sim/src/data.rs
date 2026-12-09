@@ -17,6 +17,7 @@ pub struct HullfallData {
     pub ai_starts: Vec<(f32, f32)>,
     pub ai_waves_s: Vec<f32>,
     pub ai_wave_size: u32,
+    pub weather: super::weather::Weather,
 }
 
 /// MV1, the Settle.

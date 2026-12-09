@@ -88,4 +88,15 @@
     ai_starts: [(285.0, 586.0), (898.0, 438.0), (490.0, 140.0), (118.0, 528.0), (742.0, 204.0)],
     ai_waves_s: [360.0, 840.0],
     ai_wave_size: 3,
+
+    // The weather (STORY_LAYOUT 4; `weather.rs`): the clear day sees 520 m (the fog in lighting.ron ends there). The
+    // smoke-down: once or twice a raid the wind turns and lays the Tail's and the Ember Field's smoke along the scar
+    // floor from the Tail to Hold Fore (scar s 30 to 434, 6 m up the walls): a 30 s tell (the columns lean over), then
+    // 3 minutes of 50 m views, when the nests lose the scar. None before 4:00 or in the last 2 minutes; 4 minutes clear
+    // between two.
+    weather: (
+        clear_view_m: 520.0,
+        smoke_down: (count: (1, 2), tell_s: 30.0, length_s: 180.0, earliest_s: 240.0, ends_before_end_s: 120.0,
+            gap_s: 240.0, view_m: 50.0, from_s: 30.0, to_s: 434.0, over_floor_m: 6.0),
+    ),
 )

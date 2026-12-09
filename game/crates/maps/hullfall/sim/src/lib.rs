@@ -23,11 +23,14 @@ pub mod places;
 pub mod raid;
 pub mod story;
 pub mod terrain;
+pub mod weather;
 
 #[cfg(test)]
 mod loot_spots;
 #[cfg(test)]
 mod reach;
+#[cfg(test)]
+mod story_tests;
 #[cfg(test)]
 mod tests;
 

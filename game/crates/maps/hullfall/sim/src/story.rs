@@ -67,6 +67,9 @@ pub struct Nest {
     pub facing_deg: f32,
     pub half_deg: f32,
     pub range_m: f32,
+    /// The floor the eye stands on (design z; over the ground there if `over_ground`).
+    pub floor_z: f32,
+    pub over_ground: bool,
 }
 
 /// A piece the fall threw: where it lies and the trace that ties it to the scar if it lies outside the throw.

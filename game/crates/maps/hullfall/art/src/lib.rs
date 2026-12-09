@@ -44,7 +44,7 @@ impl Plugin for Art {
     fn build(&self, app: &mut App) {
         // the cel, water and sky materials and the sky's follow system come with Harbour Yard's plugin
         app.add_systems(OnEnter(AppState::InGame), spawn_hullfall)
-            .add_systems(Update, follow_bow.run_if(in_state(AppState::InGame)));
+            .add_systems(Update, (follow_bow, deadman_cable).run_if(in_state(AppState::InGame)));
         // capture mode (design/systems/CAPTURE_MODE.md): the Bow follows the job's tick by itself; `settle` shows it
         // at rest after that many settles whatever the tick
         app.add_capture_states(MapStates {
@@ -200,6 +200,63 @@ pub struct BowDoors;
 #[derive(Component)]
 pub struct BowPad(pub bool);
 
+/// One span of the deadman's cable (its index from the winch).
+#[derive(Component)]
+pub struct CableSpan(pub usize);
+
+/// The cable's spans.
+const CABLE_SPANS: usize = 48;
+/// How the cable sings in the settle's warning (STORY_LAYOUT 7, small place 20): how far it shivers (m) and how fast
+/// (Hz), the most at mid-span.
+const CABLE_SING: (f32, f32) = (0.07, 7.0);
+
+/// `pts` as `n + 1` points evenly along it.
+fn resample(pts: &[Vec3], n: usize) -> Vec<Vec3> {
+    let lens: Vec<f32> = pts.windows(2).map(|w| w[0].distance(w[1])).collect();
+    let total: f32 = lens.iter().sum();
+    (0..=n)
+        .map(|k| {
+            let mut at = total * k as f32 / n as f32;
+            for (i, l) in lens.iter().enumerate() {
+                if at <= *l || i + 1 == lens.len() {
+                    return pts[i].lerp(pts[i + 1], (at / l.max(1e-6)).min(1.0));
+                }
+                at -= l;
+            }
+            pts[pts.len() - 1]
+        })
+        .collect()
+}
+
+/// The deadman's cable, from the tractor's winch to the Bow's stern wherever the Bow lies; in the 20 s warning before
+/// each settle it sings: it shivers across its line, the most at mid-span. (The sound waits for the game's map audio.)
+fn deadman_cable(level: Option<Res<CurrentLevel>>, mut spans: Query<(&mut Transform, &CableSpan)>) {
+    let Some(level) = level else { return };
+    if !draws_own_art(&level.name) {
+        return;
+    }
+    let Some(f) = bow::frame_of(&level.world.scripted()) else { return };
+    let pts = resample(&sim::places::deadman_cable(&f), CABLE_SPANS);
+    let raid = level.world.raid_time();
+    let t = raid.seconds();
+    let warn = sim::data::HullfallData::get().settle.warn_s;
+    let sing = bow::settle_at(t).warning.map_or(0.0, |left| CABLE_SING.0 * (1.0 - left / warn).clamp(0.3, 1.0));
+    let across = (pts[CABLE_SPANS] - pts[0]).truncate().perp().normalize_or_zero().extend(0.0);
+    let at = |k: usize| {
+        let mid = (std::f32::consts::PI * k as f32 / CABLE_SPANS as f32).sin();
+        pts[k] + across * sing * mid * (std::f32::consts::TAU * CABLE_SING.1 * t).sin()
+    };
+    for (mut tf, span) in &mut spans {
+        let (a, b) = (to_bevy(at(span.0)), to_bevy(at(span.0 + 1)));
+        let d = b - a;
+        *tf = Transform {
+            translation: a,
+            rotation: Quat::from_rotation_arc(Vec3::X, d.normalize_or_zero()),
+            scale: Vec3::new(d.length().max(1e-3), 1.0, 1.0),
+        };
+    }
+}
+
 /// The transform that puts a mesh built in frame-local coordinates (as if they were design coordinates) where frame
 /// `f` is.
 pub fn frame_transform(f: &Frame) -> Transform {
@@ -314,6 +371,24 @@ fn spawn_hullfall(
             ))
             .id();
         add(&mut commands, p, "Crew pad".into(), mesh, true);
+    }
+    // the deadman's cable: unit spans laid along it each frame (`deadman_cable`)
+    let mut unit = ArtMesh::default();
+    unit.bar(Paint::SteelDark, Vec3::ZERO, Vec3::X, 0.05);
+    let cable = materials.add(material(Paint::SteelDark, cel));
+    for (_, mesh) in unit.into_meshes() {
+        let mesh = meshes.add(mesh);
+        for k in 0..CABLE_SPANS {
+            commands.spawn((
+                Name::new(format!("Deadman cable {k}")),
+                CableSpan(k),
+                Mesh3d(mesh.clone()),
+                MeshMaterial3d(cable.clone()),
+                Transform::default(),
+                NotShadowCaster,
+                ChildOf(root),
+            ));
+        }
     }
     sky::spawn(&mut commands, &mut meshes, &mut sky_materials, &data.sky, root);
 }

@@ -26,7 +26,7 @@
         (id: "hf_spawn_route_3", points: [[300, 8, 0], [350, 100, 0], [412, 108, 0]], width_m: 3, tags: ["spawn_route"]),
         (id: "hf_spawn_route_4", points: [[900, 792, 0], [905, 700, 0], [924, 640, 0], [843.35, 643.74, 0]], width_m: 3, tags: ["spawn_route"]),
         (id: "hf_spawn_route_5", points: [[992, 300, 0], [905, 420, 0], [800, 405, 0], [682, 392, 0], [650, 350, 0]], width_m: 3, tags: ["spawn_route"]),
-        (id: "hf_spawn_route_6", points: [[810, 8, 0], [780, 140, 0], [742, 196, 0], [700, 215, 0], [626, 258, 0]], width_m: 3, tags: ["spawn_route"]),
+        (id: "hf_spawn_route_6", points: [[818, 8, 0], [780, 140, 0], [742, 196, 0], [700, 215, 0], [626, 258, 0]], width_m: 3, tags: ["spawn_route"]),
     ],
     pieces: [
         // the roads in use: gravel with the claim's ruts (the abandoned tracks are the ground's own grass)
