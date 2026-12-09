@@ -396,7 +396,7 @@ fn hard_hat(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
 fn goal_post(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let m = &mut out.mesh;
     let [len, wid, h] = ctx.size;
-    let bar = 0.06;
+    let bar = GOAL_BAR;
     let paint = if ctx.settings.flag("rusty") { RUST } else { SOCK_WHITE };
     // the mouth faces -t: two posts and a crossbar, stays back to a ground bar, the net behind
     let front = bar;

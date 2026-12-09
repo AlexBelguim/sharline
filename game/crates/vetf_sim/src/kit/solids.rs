@@ -36,6 +36,7 @@ pub static SOLIDS: &[(&str, SolidsFn)] = &[
     ("tent", tent),
     ("scrap_heap", scrap_heap),
     ("shade_net", shade_net),
+    ("goal_post", goal_post),
     ("weighbridge", weighbridge),
     ("pylon_lattice", pylon_lattice),
     ("dune", dune),
@@ -1024,6 +1025,8 @@ fn sign_board(ctx: &KitCtx) -> Vec<PartSolid> {
 /// and how many pairs a net of a length has; a weighbridge's ramp length, deck height, kerb width and height.
 pub mod small_m {
     pub const SHADE_POST: f32 = 0.05;
+    /// A goal: its posts and crossbar, half as thick as this.
+    pub const GOAL_BAR: f32 = 0.06;
     pub const WEIGH_RAMP: f32 = 1.6;
     pub const WEIGH_DECK: f32 = 0.22;
     pub const WEIGH_KERB: f32 = 0.3;
@@ -1047,6 +1050,17 @@ fn shade_net(ctx: &KitCtx) -> Vec<PartSolid> {
         }
     }
     out
+}
+
+/// Parts: 0 the posts and the crossbar. The stays, the ground bar and the net stop nothing.
+fn goal_post(ctx: &KitCtx) -> Vec<PartSolid> {
+    use small_m::GOAL_BAR as B;
+    let [l, _, h] = ctx.size;
+    vec![
+        cuboid(ctx, 0, [0.0, 0.0, 0.0], [2.0 * B, 2.0 * B, h]),
+        cuboid(ctx, 0, [l - 2.0 * B, 0.0, 0.0], [l, 2.0 * B, h]),
+        cuboid(ctx, 0, [2.0 * B, 0.0, h - 2.0 * B], [l - 2.0 * B, 2.0 * B, h]),
+    ]
 }
 
 /// Parts: 0 the kerbs, 1 the deck (a low step, with a half-height step for each ramp).
@@ -1102,6 +1116,10 @@ fn boot_brush_rack(ctx: &KitCtx) -> Vec<PartSolid> {
 
 /// The woods pieces' measures, shared with their art (`vetf_art::kit::woods`).
 pub mod woods_m {
+    /// A ropeway span's hand car: its length, its width, how far its floor hangs under the rope.
+    pub const CAR_LEN: f32 = 1.6;
+    pub const CAR_WID: f32 = 1.2;
+    pub const CAR_DROP: f32 = 1.8;
     /// The ropeway tower: where its A-frame stands along the piece (a share of its length), a leg's thickness,
     /// the winch hut along s and its half width.
     pub const ROPE_AT: f32 = 0.55;
@@ -1421,6 +1439,38 @@ mod tests {
         let fake: Vec<&str> =
             report.diagnostics.iter().filter(|d| d.code == "fake_cover").filter_map(|d| d.item_id.as_deref()).collect();
         assert_eq!(fake, ["thick"], "{:?}", report.diagnostics);
+    }
+
+    /// Every approved piece that does not collide passes the `fake_cover` check on flat ground at its smallest and
+    /// its default size (or says it is see-through or sight cover): else no map could place it. A piece made to hang
+    /// overhead is placed there.
+    #[test]
+    fn no_approved_piece_is_fake_cover_at_its_smallest_or_default_size() {
+        use crate::kit::catalog::{Catalog, Collision};
+        use crate::kit::check::{KitReport, check_placed};
+        use crate::kit::piece::{KitPiece, place};
+        let c = Catalog::embedded();
+        let flat = |_: f64, _: f64| Some(0.0);
+        let mut doc = Placements::empty("m");
+        doc.schema = 2;
+        let mut n = 0;
+        for s in c.pieces.values().filter(|s| !s.draft && s.collision == Collision::None) {
+            for (tag, size) in [("smallest", s.size.min), ("default", s.size.default)] {
+                let up = if ["chute_canopy"].contains(&s.id.as_str()) { c.kit.art_only.head_clear_m } else { 0.0 };
+                let mut p = KitPiece::new(&format!("{} at its {tag} size", s.id), &s.id, [n as f64 * 100.0, 0.0, up]);
+                p.dimensions_m = Some([size.0, size.1, size.2]);
+                doc.pieces.push(p);
+                n += 1;
+            }
+        }
+        assert!(n > 20, "{n} pieces");
+        let (placed, _) = place(&doc.pieces, 0, &c, &flat);
+        assert_eq!(placed.len(), n);
+        let mut report = KitReport { ok: true, ..Default::default() };
+        check_placed(&mut report, &doc, &placed, &c, &flat);
+        let fake: Vec<&str> =
+            report.diagnostics.iter().filter(|d| d.code == "fake_cover").filter_map(|d| d.item_id.as_deref()).collect();
+        assert!(fake.is_empty(), "fake cover: {fake:#?}");
     }
 
     fn pose(mover: &str, raid: &RaidTime) -> Option<KitMoverPose> {
