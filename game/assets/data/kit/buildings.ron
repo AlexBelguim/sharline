@@ -3,7 +3,7 @@
 // (t 0); sides are named s, n, w (s 0), e.
 (
     pieces: [
-        (id: "building_shell", name: "Building", group: "buildings", draft: true,
+        (id: "building_shell", name: "Building", group: "buildings",
          about: "KR-097 (DIRECTION_LOG 76). An enterable building in its box: one or more blocks joined at their walls (`form`: box, l, t, u, a main block with an annex or a lean-to, an upper storey set back), each with its storeys and its own roof (`roof`, `wing_roof`: flat with a parapet and roof plant, pitched, hipped, mono, sawtooth; all with eaves). Walls by `style` with a plinth, courses at the floors, sills and lintels; doors with a porch or a canopy, shop fronts with a fascia and an awning, roller doors, a loading dock, a stair outside, chimneys, downpipes. `openings` lists the holes ([side, at_m, floor, kind, w, h, sill]: the side's letter, a block's number after it for a wing's wall; kinds window, door, big_door, shop, dock); empty, the building's `use` places them by bay. `floors` 0 takes as many storeys as fit under the roof. `vary` lets the piece's seed (or `seed`) change the storeys, the depth, the roof and the door's bay, so a row of the same piece is not a row of the same house. It collides as it is drawn: walls with their openings, floors with the stairs' holes, the flights, the roof's slopes or deck, the stair outside, docks, steps, chimneys and plant.",
          size: (default: (12.0, 9.0, 8.5), min: (4.0, 4.0, 2.8), max: (60.0, 40.0, 30.0)),
          settings: [

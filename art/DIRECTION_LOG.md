@@ -1139,3 +1139,19 @@
       sides, bigger bells); the pieces lie **turned off the line, with the thrown pieces** (the neck in the Furrow,
       the tanks, a lift pod); the colours stay (hull white, slate, the orange band) **with more wear** (scorch, soot,
       scraped paint).
+
+77. **The pictures of 2026-12-10, answered.**
+    - **HULLFALL's ship, round 2 approved; the refit starts** (`art/mocks/capture/hullfall/ship_mock/`): the wreck's
+      collision and interiors are rebuilt around the shaped pieces, with the scar's stronger S and wider gouges
+      following the turned hulls, ragged torn ends (open decks, hanging plate) and no slab ramps. The side profile
+      stays as it is (no hump, no dropped hold).
+    - **Ground textures: STRONG is the default**, not subtle (`art/mocks/capture/ground_look/sheet.png`). The user:
+      "strong and denser 3D grass, can also have varios highets and maybe some weed right? like tall grass, we already
+      had a sytsem for the tree foilage and bushes that kinda looked good". So the 3D ground cover gets denser, with
+      blades of several heights, tall grass clumps and weeds, built the way the trees' foliage and the bushes are
+      (that look is liked). The cover stays art only (no collision, not in shadows), so tall grass is kept short of
+      hiding a crouched player (the coordinator's note, not the user's words).
+    - **`building_shell` approved** (KR-097, `art/mocks/kit/requests/batch_13/`): out of draft. SKYFOOT's Spindle and
+      HULLFALL's yards move onto it.
+    - **The `rock_bare` outcrop approved** (`art/mocks/kit/requests/batch_12/outcrop_strip.png`): SKYFOOT places its
+      outcrops K1-K5 with it.

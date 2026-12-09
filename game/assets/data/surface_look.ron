@@ -4,11 +4,12 @@
     // How strong the patterns are: Off, Subtle or Strong (the user picks from the comparison sheet, DIRECTION_LOG
     // 75), and what each multiplies every tone below by. A capture job can show another with the state
     // `surface_look: "off" | "subtle" | "strong"` (per job or per shot, any map).
-    // Subtle is the default since the comparison sheet (art/mocks/capture/ground_look/sheet.png). The levels are
+    // Strong is the default: the user's pick from the comparison sheet (art/mocks/capture/ground_look/sheet.png,
+    // DIRECTION_LOG 77). The levels are
     // set by measuring pictures: at 1.0 a mark changed its pixel by 0.03-0.08 stops, which nobody sees; at 2.0 the
     // marks read at eye level on a wall 5-10 m away and on the ground at the feet; 3.0 stops short of noisy (grass
     // is the first kind to turn busy above it).
-    strength: Subtle,
+    strength: Strong,
     levels: (off: 0.0, subtle: 2.0, strong: 3.0),
     // The compass bearing the wind comes from (0 north, 90 east): snow's streaks and drifts run along it, sand's
     // ripples lie across it, and a flat top's strokes and boards run along it.

@@ -165,7 +165,7 @@
          ],
          collision: Box, parts: [(name: "body", phys: "sheet_metal")], budget_tris: 1300),
         (id: "rock_bare", name: "Bare rock", group: "nature",
-         about: "SKYFOOT, 2026-12-09. A bare desert rock with no moss: a boulder with a split slab, or an outcrop (one ridge of layered rock, about 8 x 4 x 4: its beds dip toward -s, so its back is a dip slope up to the crest and its +s side the steep face where the beds break off, fallen blocks at its foot), scree round it. The boulder is approved (2026-12-09); the outcrop is reworked, so keep to the boulder until its picture is approved. The harbour's `rock` is the mossy one.",
+         about: "SKYFOOT, 2026-12-09. A bare desert rock with no moss: a boulder with a split slab, or an outcrop (one ridge of layered rock, about 8 x 4 x 4: its beds dip toward -s, so its back is a dip slope up to the crest and its +s side the steep face where the beds break off, fallen blocks at its foot), scree round it. The boulder (2026-12-09) and the outcrop (2026-12-10, batch 12) are approved. The harbour's `rock` is the mossy one.",
          size: (default: (2.4, 1.8, 1.4), min: (0.9, 0.7, 0.45), max: (10.0, 6.0, 4.0)),
          settings: [
             (key: "kind", kind: Choice(default: "boulder", of: ["boulder", "outcrop"])),
