@@ -187,6 +187,10 @@ pub struct Shaping {
 /// The big rolls' height (m, the first of three waves) and the gullies' depth.
 const ROLL_M: f32 = 2.4;
 const GULLY_M: f32 = 2.6;
+/// How far the gorge's rim strays back from its line at most, in bays (m), and how much deeper a gully is where it
+/// cuts through the rim: a notch that hangs over the gorge's floor (DIRECTION_LOG 73, 74).
+pub const RIM_STRAY: f32 = 7.0;
+const NOTCH_M: f32 = 5.0;
 /// How far out from a level pad the land comes back to its own height (m).
 const PAD_BLEND: f32 = 22.0;
 
@@ -259,18 +263,55 @@ impl Shaping {
         // a gully every 140 m or so along the river, wandering, deepest a little way back from the rim and gone
         // 200 m from it
         let line = (p.y / 45.0 + 0.6 * (p.x / 37.0).sin() + 0.4 * (p.x / 83.0 + 1.0).sin()).sin().abs();
-        let gully = -GULLY_M
-            * (1.0 - line).powi(3)
-            * smoothstep(GORGE_RIM_HW + 20.0, GORGE_RIM_HW + 70.0, dr)
-            * (1.0 - smoothstep(120.0, 220.0, dr));
-        let mut mask: f32 = smoothstep(GORGE_RIM_HW + 6.0, GORGE_RIM_HW + 40.0, dr);
+        let chan = (1.0 - line).powi(3) * (1.0 - smoothstep(120.0, 220.0, dr));
+        let gully = -GULLY_M * chan * smoothstep(GORGE_RIM_HW + 20.0, GORGE_RIM_HW + 70.0, dr);
+        // where nothing is built, a gully runs on to the rim and cuts a notch in it
+        let near = 1.0 - smoothstep(GORGE_RIM_HW + 8.0, GORGE_RIM_HW + 60.0, dr);
+        let notch = if near > 0.0 && chan > 0.0 { -NOTCH_M * chan * near * self.open(p) } else { 0.0 };
+        let mut mask: f32 = 1.0;
         let (s, t) = st(p);
         if s > -40.0 && s < 700.0 {
             // (level from the widest a scar's edge gets: the crest's height must not depend on the edge it sets)
-            mask = mask.min(smoothstep(scar_w(s.max(0.0)) + 12.0, scar_w(s.max(0.0)) + 36.0, t.abs()));
+            mask = mask.min(smoothstep(scar_w(s.max(0.0)) + 12.0, scar_w(s.max(0.0)) + 26.0, t.abs()));
         }
         mask = mask.min(smoothstep(CRATER_OUT_R, CRATER_OUT_R + 25.0, p.distance(crater())));
-        (big + small + gully) * mask
+        let rim = smoothstep(GORGE_RIM_HW + 6.0, GORGE_RIM_HW + 40.0, dr);
+        (big + small + gully) * mask.min(rim) + notch * mask
+    }
+
+    /// 0 at anything built or dug near `p` (a road, a yard, a small place, thrown wreckage, the scar), 1 from 22 m
+    /// off it: where the gorge's rim may stray and a gully may cut it. (0 everywhere until the pads are known.)
+    fn open(&self, p: Vec2) -> f32 {
+        if self.pads.is_empty() {
+            return 0.0;
+        }
+        let mut d = polyline_dist(&self.haul, p) - 4.0;
+        for r in &self.others {
+            d = d.min(polyline_dist(r, p) - 3.0);
+        }
+        for pad in &self.pads {
+            d = d.min(pad.outside(p));
+        }
+        for w in &Story::get().wreckage {
+            d = d.min(p.distance(v(w.at)) - 8.0);
+        }
+        let (s, t) = st(p);
+        if s > -40.0 && s < 720.0 {
+            d = d.min(t.abs() - scar_w(s.clamp(0.0, 650.0)) - 30.0);
+        }
+        smoothstep(6.0, 22.0, d)
+    }
+
+    /// How far from the river's middle the gorge's cliff tops out at `p`: its line, and bays worn back from it
+    /// where nothing is built.
+    pub fn rim_hw(&self, p: Vec2) -> f32 {
+        let (d, c) = river_dist(&self.river, p);
+        if d > GORGE_RIM_HW + RIM_STRAY {
+            return GORGE_RIM_HW;
+        }
+        let bank = if p.x < c.x { 0.83 } else { 2.47 };
+        let bay = ((wander(p.y * 0.8 + p.x * 0.35, bank) - 0.3) / 0.7).max(0.0);
+        GORGE_RIM_HW + RIM_STRAY * bay * bay * self.open(p)
     }
 
     /// Where `p` is in the scar's cross-section, if it is along the scar at all: the floor, the wall up to the
@@ -361,7 +402,8 @@ impl Shaping {
 
         // the gorge: cliffs to a gravel floor, the river bed in the middle
         let (d, _) = river_dist(&self.river, p);
-        if d < GORGE_RIM_HW {
+        let rim = self.rim_hw(p);
+        if d < rim {
             let g = if d < RIVER_HW - 1.0 {
                 RIVER_BED_Z
             } else if d < RIVER_HW {
@@ -369,7 +411,7 @@ impl Shaping {
             } else if d < GORGE_FLOOR_HW {
                 GORGE_FLOOR_Z
             } else {
-                lerp(GORGE_FLOOR_Z, z.min(0.0), (d - GORGE_FLOOR_HW) / (GORGE_RIM_HW - GORGE_FLOOR_HW))
+                lerp(GORGE_FLOOR_Z, z.min(0.0), (d - GORGE_FLOOR_HW) / (rim - GORGE_FLOOR_HW))
             };
             z = z.min(g);
         }

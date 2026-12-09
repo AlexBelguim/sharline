@@ -15,7 +15,7 @@
 use super::dress::{Face, bake, box_of, cable, h3, plate, same_frame, text};
 use crate::harbour::Paint;
 use crate::harbour::kit::{Detail, Local, container};
-use crate::harbour::mesh::ArtMesh;
+use crate::harbour::mesh::{ArtMesh, hash01, to_design};
 use bevy::math::Vec3;
 use std::collections::BTreeMap;
 use vetf_map_hullfall::bow;
@@ -814,7 +814,32 @@ fn stair(w: &mut ArtMesh, lo: Vec3, hi: Vec3, rise: Rise, thick: f32) {
         Rise::PosY => Vec3::Y,
         Rise::NegY => Vec3::NEG_Y,
     };
-    crate::harbour::kit::stair(w, Vec3::new(lo.x, lo.y, lo.z + thick), hi, Some(r));
+    let mut m = ArtMesh::default();
+    crate::harbour::kit::stair(&mut m, Vec3::new(lo.x, lo.y, lo.z + thick), hi, Some(r));
+    weather(&mut m);
+    w.append(&m);
+}
+
+/// A crash site's steelwork is not a harbour's: what the kit paints safety yellow (a stair's stringers, nosings and
+/// rails) is rust and dark steel here, with the yellow left only in worn patches (DIRECTION_LOG 73).
+fn weather(m: &mut ArtMesh) {
+    let Some(yellow) = m.parts.remove(&Paint::CraneYellow) else { return };
+    for t in yellow.indices.chunks(3) {
+        let c: Vec<Vec3> = t.iter().map(|&i| to_design(Vec3::from_array(yellow.positions[i as usize]))).collect();
+        let n = to_design(Vec3::from_array(yellow.normals[t[0] as usize]));
+        let mid = (c[0] + c[1] + c[2]) / 3.0;
+        // (by where the face is, in patches a metre or so across: the paint wore off in places, not face by face)
+        let cell = (mid / 1.3).floor();
+        let h = hash01(cell.x + 17.0 * cell.z, cell.y, 331);
+        let paint = if h < 0.13 {
+            Paint::CraneYellow
+        } else if h < 0.55 {
+            Paint::HullRust
+        } else {
+            Paint::SteelDark
+        };
+        m.poly(paint, &c, n);
+    }
 }
 
 /// A deck or catwalk: the slab, plating seams on top, a hazard stripe and an edge channel where it ends over a drop,

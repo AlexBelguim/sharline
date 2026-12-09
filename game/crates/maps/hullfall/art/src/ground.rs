@@ -10,10 +10,11 @@
 //! paint lying on one plane are merged into big quads, so the 800 000 cells come down to a budget.
 
 use crate::harbour::Paint;
-use crate::harbour::mesh::ArtMesh;
+use crate::harbour::mesh::{ArtMesh, Part, to_design};
 use bevy::math::{Vec2, Vec3};
 use std::collections::HashSet;
 use vetf_map_hullfall::layout::*;
+use vetf_map_hullfall::places::{BURN_SHORT, stray};
 use vetf_map_hullfall::story::{self, Story, Yard};
 use vetf_map_hullfall::terrain::{Shaping, field};
 use vetf_sim::movement::collision::Heightfield;
@@ -70,7 +71,7 @@ pub const PAINTS: [Paint; 21] = [
     Paint::FurrowEarth, // 9 the Furrow's ploughed floor
     Paint::Topsoil,     // 10 the scar walls' topsoil band
     Paint::ScarEarth,   // 11 the scar's floor and walls
-    Paint::Scorch,      // 12 (none: the burnt woods are ash under their snags)
+    Paint::Scorch,      // 12 the scorch licked out over the scar's berms, widest by the Ember Field
     Paint::Ash,         // 13 the Burn: ash under its snags
     Paint::MeadowDry,   // 14 (none: the Burn's edge is the snags')
     Paint::Topsoil,     // 15 the cut blocks' churned ground round the slash
@@ -186,8 +187,16 @@ pub fn fields(e: &Env, p: Vec2, h: f32, slope: f32) -> [f32; N] {
     f[5] = r - (CRATER_RIM_R - 2.0 + 3.0 * n1);
     f[6] = r - (CRATER_RIM_R + 5.0 + 5.0 * n2 + 2.0 * n1);
     // the scar: the very cross-section the ground was shaped by, so the paint's edges are the ground's
-    let (s, _) = st(p);
+    let (s, t) = st(p);
     let side = e.shaping.scar_side(p);
+    // the scorch along the scar's edges: tongues over the berms and into the grass, long where the Tail and the
+    // Ember Field burnt, short by the Furrow, none at the two ends
+    if s > -20.0 && s < 600.0 {
+        let off = t.abs() - scar_w(s.clamp(0.0, 650.0));
+        let heat = (1.0 - 0.75 * smooth(180.0, 520.0, s)) * smooth(-20.0, 10.0, s) * (1.0 - smooth(560.0, 600.0, s));
+        let tongue = (noise(p, 27.0, 5.3) - 0.42).max(0.0);
+        f[12] = off - heat * (2.0 + 66.0 * tongue);
+    }
     if let Some(c) = side {
         let fs = c.out - (c.crest_hw - 0.3);
         // the wall's place, 0 at the floor's edge, 1 at the crest
@@ -200,13 +209,14 @@ pub fn fields(e: &Env, p: Vec2, h: f32, slope: f32) -> [f32; N] {
         f[10] = fs.max(0.84 - q);
         f[11] = fs;
     }
-    // the Burn (STORY_LAYOUT 4): ash under the snags, the Screen the fire missed (one soft edge each: every metre of
-    // a region's edge costs the chunk's budget)
-    let burn = e.burn.field(p).max(-e.screen.field(p));
-    f[13] = burn + 2.0 * (n2 - 0.5);
+    // the Burn (STORY_LAYOUT 4): ash under the snags, the Screen the fire missed. Their edges stray from the
+    // surveyed outlines exactly as the trees' do (`places::in_patch`): no ruler-straight sides, no sharp corners
+    let stray = stray(p);
+    // (`places::in_burn`)
+    f[13] = (e.burn.field(p) - stray + BURN_SHORT.0).max(stray + BURN_SHORT.1 - e.screen.field(p));
     // the cut blocks' churned ground
     let cut = e.cuts.iter().map(|c| c.field(p)).fold(f32::INFINITY, f32::min);
-    f[15] = cut + 2.0 * (n2 - 0.5);
+    f[15] = cut - stray + 2.0 * (n2 - 0.5);
     // the roads in use, the old tracks grassed over (a narrower, plain band)
     let road = |rs: &[(f32, Vec<Vec2>)], k: f32| {
         rs.iter().map(|(hw, pts)| polyline_dist(pts, p) - hw * k).fold(f32::INFINITY, f32::min)
@@ -226,6 +236,11 @@ pub fn fields(e: &Env, p: Vec2, h: f32, slope: f32) -> [f32; N] {
     f[19] = n3 - 0.34;
     f[20] = -1.0;
     f
+}
+
+fn smooth(a: f32, b: f32, x: f32) -> f32 {
+    let k = ((x - a) / (b - a)).clamp(0.0, 1.0);
+    k * k * (3.0 - 2.0 * k)
 }
 
 /// The region a grid point is in.
@@ -538,17 +553,114 @@ pub fn build() -> Vec<Chunk> {
     for b in chunks.iter().flat_map(|c| c.2.iter()) {
         corners.extend([(b.i0, b.j0), (b.i1, b.j0), (b.i0, b.j1), (b.i1, b.j1)]);
     }
-    chunks
+    let drawn: Vec<Chunk> = chunks
         .into_iter()
         .map(|(i, j, blocks)| {
             let mut mesh = ArtMesh::default();
             for b in &blocks {
                 ctx.draw(&mut mesh, b, &corners);
             }
-            round(&mut mesh, &f);
             Chunk { i, j, mesh }
         })
-        .collect()
+        .collect();
+    skirts(drawn, &f)
+}
+
+/// Which ground lies over which where two meet (DIRECTION_LOG 74): the higher one's edge runs out over the lower
+/// one, broken and hard. Two of one rank keep their line.
+fn rank(paint: Paint) -> i32 {
+    match paint {
+        Paint::Grass => 6,
+        Paint::ForestFloor => 5,
+        Paint::MeadowDry => 4,
+        Paint::Scorch | Paint::Ash => 3,
+        Paint::Topsoil | Paint::ScarEarth | Paint::FurrowEarth | Paint::Sand => 2,
+        Paint::Apron => 1,
+        _ => 0,
+    }
+}
+
+/// How far `over`'s edge runs out over `under` (m): nothing onto the cliffs' rock or the crater's glass; a little
+/// onto a road; the most where grass meets the forest floor, ash and scorch.
+fn skirt_m(over: Paint, under: Paint) -> f32 {
+    match (over, under) {
+        (_, Paint::Rock | Paint::CraterGlass | Paint::GlassCrack | Paint::Shoal) => 0.0,
+        (_, Paint::Sand) => 0.9,
+        (_, Paint::Apron) => 1.2,
+        (Paint::Grass | Paint::ForestFloor | Paint::MeadowDry, Paint::ForestFloor | Paint::Ash | Paint::Scorch) => 3.0,
+        // (the scar's walls are busy enough: the scorch and the ash keep their line on its bare earth)
+        (Paint::Scorch | Paint::Ash, Paint::Topsoil | Paint::ScarEarth | Paint::FurrowEarth) => 0.0,
+        (Paint::Scorch | Paint::Ash, _) => 2.4,
+        _ => 1.8,
+    }
+}
+
+/// A mesh's triangles with their paints, in design metres.
+fn triangles(m: &ArtMesh) -> Vec<(Paint, [Vec3; 3])> {
+    let mut out = Vec::new();
+    for (paint, p) in &m.parts {
+        for t in p.indices.chunks(3) {
+            out.push((*paint, [0, 1, 2].map(|k| to_design(Vec3::from_array(p.positions[t[k] as usize])))));
+        }
+    }
+    out
+}
+
+/// Adds every chunk's blend skirts (`ArtMesh::blend_ground_by`), then shades the lot by the ground's lie. A chunk's
+/// skirts are found with its neighbours' triangles along its sides, so a border that crosses from one chunk to the
+/// next keeps its broken edge; each skirt piece is filed with the chunk its ground triangle is in.
+fn skirts(mut chunks: Vec<Chunk>, f: &Heightfield) -> Vec<Chunk> {
+    let tris: Vec<Vec<(Paint, [Vec3; 3])>> = chunks.iter().map(|c| triangles(&c.mesh)).collect();
+    let size = CHUNK as f32 * f.cell;
+    let rect = |c: &Chunk| {
+        let lo = Vec2::new(f.origin[0] + c.i as f32 * size, f.origin[1] + c.j as f32 * size);
+        (lo, lo + Vec2::splat(size))
+    };
+    let near = 4.0;
+    let mut add: Vec<ArtMesh> = Vec::new();
+    for c in &chunks {
+        let (lo, hi) = rect(c);
+        let mut list = Vec::new();
+        for (o, ts) in chunks.iter().zip(&tris) {
+            if o.i.abs_diff(c.i) > 1 || o.j.abs_diff(c.j) > 1 {
+                continue;
+            }
+            let own = o.i == c.i && o.j == c.j;
+            list.extend(ts.iter().filter(|(_, t)| {
+                own || t
+                    .iter()
+                    .any(|p| p.x > lo.x - near && p.x < hi.x + near && p.y > lo.y - near && p.y < hi.y + near)
+            }));
+        }
+        let mut all = ArtMesh::default();
+        all.blend_ground_by(&list, rank, skirt_m);
+        // only the pieces on this chunk's own ground
+        let mut mine = ArtMesh::default();
+        for (paint, p) in &all.parts {
+            let mut part = Part::default();
+            for t in p.indices.chunks(3) {
+                let mid = t.iter().map(|&i| to_design(Vec3::from_array(p.positions[i as usize]))).sum::<Vec3>() / 3.0;
+                if mid.x < lo.x || mid.x >= hi.x || mid.y < lo.y || mid.y >= hi.y {
+                    continue;
+                }
+                for &i in t {
+                    part.indices.push(part.positions.len() as u32);
+                    part.positions.push(p.positions[i as usize]);
+                    part.normals.push(p.normals[i as usize]);
+                    part.weights.push(p.weight(i as usize));
+                }
+            }
+            if !part.indices.is_empty() {
+                mine.parts.insert(*paint, part);
+            }
+        }
+        add.push(mine);
+    }
+    for (c, mine) in chunks.iter_mut().zip(&add) {
+        c.mesh.append(mine);
+        round(&mut c.mesh, f);
+    }
+    chunks
 }
 
 /// How far either side of a point the ground's lie is measured for its shading (m).

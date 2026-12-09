@@ -178,7 +178,7 @@
         (name: "small_p18", eye: (997.0, 487.0, 3.2), look_at: (986.0, 476.0, 1.9), fov: 70, note: "p18 East gate: gate"),
         (name: "small_p19", eye: (842.4, 187.6, 3.1), look_at: (858.0, 172.0, 0.9), fov: 70, note: "p19 Planters' trailer: camp"),
         (name: "small_p20", eye: (440.6, 473.6, 3.1), look_at: (425.0, 458.0, 1.5), fov: 70, note: "p20 The deadman: deadman"),
-        (name: "small_p21", eye: (212.0, 748.0, 5.0), look_at: (194.0, 734.0, 0.0), fov: 85, note: "p21 Gauging hut: works"),
+        (name: "small_p21", eye: (197.0, 716.0, 7.0), look_at: (212.0, 741.0, 3.0), fov: 80, note: "p21 Gauging hut: works, its hand cable-car stuck over the gorge"),
     ],
     // The show-off fly-through (DIRECTION_LOG 60; art/mocks/maps/hullfall/flythrough.mp4). It starts 11 s before the
     // first settle (420 s), so the Bow tips while the camera is on it.

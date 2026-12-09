@@ -247,6 +247,10 @@ fn crowns() -> &'static HashMap<(i32, i32), Vec<(Vec2, f32, f32, f32)>> {
                 TreeKind::Row => (3.9, 9.6, 1.4),
                 TreeKind::Snag => continue,
             };
+            // (a snapped tree has no crown left standing)
+            if t.snap_m > 0.0 {
+                continue;
+            }
             let p = t.at.truncate();
             out.entry(((p.x / 8.0).floor() as i32, (p.y / 8.0).floor() as i32)).or_default().push((
                 p,

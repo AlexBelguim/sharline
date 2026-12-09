@@ -1186,12 +1186,31 @@ def small():
             parts=[P("crates", (1.1, 0.75, 0.83), (-1.0, 3.0), 0, "toolbox"),
                    P("flag_line", (6.0, 0.3, 0.8), (-5.5, 0.0), 0, "chain", kind="guide_line", every_m=3.0)],
             radius=8)
-    cluster(d, "p21_gauging_hut", (192.0, 735.0), 0, "works",
+    # the gauge's cable-car crosses the gorge square to the river: the hut and its tower 1 m back from the west lip,
+    # an anchor on the east rim, the ropes between them (KR-098; the rim's ground is at 0 on the west, -0.6 east)
+    gx, gy = 213.78, 737.0                      # on the river's middle line
+    ge = (0.9769, 0.2137)                       # across the gorge, eastward
+    gyaw = math.degrees(math.atan2(ge[1], ge[0]))
+    # (5.5 m north along the rim, so the Rim Path ends beside the hut and not under the tower)
+    hut_at = (gx - 26.5 * ge[0] - 5.5 * ge[1], gy - 26.5 * ge[1] + 5.5 * ge[0])
+    cluster(d, "p21_gauging_hut", hut_at, gyaw, "works",
             "The district's river gauge on the west rim, its hand cable-car stuck mid-span over the gorge (not a "
             "crossing).",
             P("site_cabin", (3.6, 2.6, 2.6)),
             parts=[P("ropeway_tower", (5.0, 3.6, 7.0), (6.0, 0.5), 0, "cable_tower", end="anchor", winch=False,
                      style="steel")], radius=8)
+    hut = SMALL_AT["p21"]
+    assert math.dist(hut, hut_at) < 0.01, "the gauging hut was moved off a road: its ropes no longer span the gorge"
+    a0 = local(hut, gyaw, 8.5, 0.5)             # the tower's +s end, where its rope leaves it
+    span, rope_z, east_z = 38.0, 6.6, -0.6
+    a1 = (a0[0] + ge[0] * span, a0[1] + ge[1] * span)
+    mid = ((a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2)
+    d.note("the gauge's cable-car: the ropes over the gorge, the car stuck short of the middle, the east anchor")
+    # (the piece's foot is on the river's bed, 12.5 m down: lifted so its top is the west tower's rope)
+    d.piece("gauge_span", "ropeway_span", mid[0], mid[1], (span, 1.6, 4.0), gyaw, z=12.5 + rope_z - 4.0,
+            settings={"sag_m": 2.4, "far_m": -east_z, "car": "hand", "car_at": 0.42})
+    d.piece("gauge_far_tower", "ropeway_tower", a1[0] + ge[0] * 2.5, a1[1] + ge[1] * 2.5, (5.0, 3.6, 7.0), gyaw + 180,
+            settings={"end": "anchor", "winch": False, "style": "steel"})
     d.write()
 
 

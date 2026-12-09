@@ -6,7 +6,7 @@
 use super::geom::{Frame, Rise};
 use super::kit::{Kit, Piece, Role, hole};
 use super::layout::*;
-use super::story::{Story, inside, line, v};
+use super::story::{P, Story, inside, line, v};
 use super::terrain::ground;
 use glam::{Vec2, Vec3};
 
@@ -331,10 +331,12 @@ pub struct Tree {
     pub seed: f32,
     /// The way its row runs (design radians; rows only).
     pub row_deg: f32,
+    /// Snapped off this high by the ship's passing (m above the ground; 0: it stands whole).
+    pub snap_m: f32,
 }
 
 /// A slow noise (0..1) over `cell`-metre cells: clumps and glades in the old stand.
-fn patches(p: Vec2, cell: f32, k: u32) -> f32 {
+pub fn patches(p: Vec2, cell: f32, k: u32) -> f32 {
     let g = p / cell;
     let (i, j) = (g.x.floor() as i32, g.y.floor() as i32);
     let (fx, fy) = (g.x - i as f32, g.y - j as f32);
@@ -343,6 +345,62 @@ fn patches(p: Vec2, cell: f32, k: u32) -> f32 {
         hash(i, j + 1, k) + (hash(i + 1, j + 1, k) - hash(i, j + 1, k)) * s(fx)
     });
     a + (b - a) * s(fy)
+}
+
+/// How far a patch of ground (the Burn, a cut block, a planted block) reaches past its surveyed outline at `p` (m;
+/// negative: it stops short of it). Fire, saws and planters do not follow a ruler (DIRECTION_LOG 73).
+pub fn stray(p: Vec2) -> f32 {
+    26.0 * (patches(p, 64.0, 31) - 0.5) + 10.0 * (patches(p, 21.0, 32) - 0.5)
+}
+
+/// The signed distance from `p` to an outline's edge: negative inside.
+pub fn edge(p: Vec2, outline: &[P]) -> f32 {
+    let n = outline.len();
+    let d = (0..n).map(|i| polyline_dist(&[v(outline[i]), v(outline[(i + 1) % n])], p)).fold(f32::INFINITY, f32::min);
+    if inside(p, outline) { -d } else { d }
+}
+
+/// How far the Burn's ash stops short of its surveyed edge on the whole, and how far the Screen the fire missed
+/// reaches past its own (m): the nests' view budgets were set with crowns standing there.
+pub const BURN_SHORT: (f32, f32) = (6.0, 4.0);
+
+/// Whether the fire burnt the ground at `p`: in the Burn, out of the Screen, each by its straying edge.
+pub fn in_burn(p: Vec2) -> bool {
+    let (s, k) = (Story::get(), stray(p));
+    edge(p, &s.burn) < k - BURN_SHORT.0 && edge(p, &s.screen) >= k + BURN_SHORT.1
+}
+
+/// Whether `p` is in the patch surveyed as `outline`: inside its straying edge.
+pub fn in_patch(p: Vec2, outline: &[P]) -> bool {
+    edge(p, outline) < stray(p)
+}
+
+/// How far from the middle of a clearing `r` metres across its trees stand back at `p`: never nearer than `r`, and
+/// no circle.
+pub fn clearing(p: Vec2, r: f32) -> f32 {
+    r * (1.0 + 0.2 * patches(p, 13.0, 33))
+}
+
+/// The crater's blowdown: no tree stands this near its middle at `p`.
+pub fn blowdown(p: Vec2) -> f32 {
+    96.0 + 24.0 * patches(p, 34.0, 34)
+}
+
+/// How far past the scar's edge the ship's passing snapped trees (m), and the share of them it snapped right at
+/// the edge.
+pub const SNAP: (f32, f32) = (20.0, 0.7);
+
+/// How high a tree at `p` was snapped off (0: it stands whole): the nearer the scar's edge, the likelier.
+fn snapped(p: Vec2, h: (f32, f32)) -> f32 {
+    let (s, t) = st(p);
+    if !(-30.0..665.0).contains(&s) {
+        return 0.0;
+    }
+    let off = t.abs() - scar_w(s.clamp(0.0, 650.0)) - 3.0;
+    if off > SNAP.0 || h.0 > SNAP.1 * (1.0 - off / SNAP.0) {
+        return 0.0;
+    }
+    1.2 + 4.8 * h.1 * h.1
 }
 
 /// Where no tree stands: the scar, the gorge, the crater and its blowdown ring, the roads, the yards, the thickets
@@ -361,7 +419,8 @@ fn tree_free(p: Vec2, keep_clear: &[(Vec2, Vec2)], roads: &[(f32, Vec<Vec2>)], p
     if sa > -30.0 && sa < 665.0 && ta.abs() < scar_w(sa.clamp(0.0, 650.0)) + 3.0 {
         return true;
     }
-    if river_dist(&river(), p).0 < GORGE_RIM_HW + 2.5 || p.distance(crater()) < 96.0 {
+    if river_dist(&river(), p).0 < GORGE_RIM_HW + super::terrain::RIM_STRAY + 2.0 || p.distance(crater()) < blowdown(p)
+    {
         return true;
     }
     if roads.iter().any(|(hw, pts)| polyline_dist(pts, p) < hw + 2.0) || polyline_dist(patrol, p) < 2.5 {
@@ -370,10 +429,12 @@ fn tree_free(p: Vec2, keep_clear: &[(Vec2, Vec2)], roads: &[(f32, Vec<Vec2>)], p
     if s.yards.iter().any(|y| y.outside(p) < 2.0) {
         return true;
     }
-    if s.thickets.iter().chain(&s.cuts).any(|b| inside(p, &b.outline)) {
+    if s.thickets.iter().any(|b| inside(p, &b.outline))
+        || s.cuts.iter().any(|b| inside(p, &b.outline) || in_patch(p, &b.outline))
+    {
         return true;
     }
-    if s.small.iter().any(|q| p.distance(v(q.at)) < q.clear_m) {
+    if s.small.iter().any(|q| p.distance(v(q.at)) < clearing(p, q.clear_m)) {
         return true;
     }
     if s.wreckage.iter().any(|w| p.distance(v(w.at)) < 7.0) || s.fin_gouges.iter().any(|g| p.distance(v(*g)) < 7.0) {
@@ -417,8 +478,8 @@ pub fn trees(keep_clear: &[(Vec2, Vec2)]) -> Vec<Tree> {
     let patrol = line(&s.patrol);
     let (x0, y0, x1, y1) = AREA;
     let on_map = |p: Vec2| p.x > x0 + 3.0 && p.y > y0 + 3.0 && p.x < x1 - 3.0 && p.y < y1 - 3.0;
-    let row_of = |p: Vec2| s.rows.iter().position(|r| inside(p, &r.outline));
-    let burnt = |p: Vec2| inside(p, &s.burn) && !inside(p, &s.screen);
+    let row_of = |p: Vec2| s.rows.iter().position(|r| in_patch(p, &r.outline));
+    let burnt = in_burn;
     let mut out = Vec::new();
     // the old stand and the Burn: a jittered grid
     let cell = s.old_cell_m;
@@ -439,7 +500,15 @@ pub fn trees(keep_clear: &[(Vec2, Vec2)]) -> Vec<Tree> {
                 continue;
             }
             let kind = if snag { TreeKind::Snag } else { TreeKind::Old };
-            out.push(Tree { at: p.extend(ground(p.x, p.y)), burnt: snag, kind, seed: hash(i, j, 4), row_deg: 0.0 });
+            let snap_m = if snag { 0.0 } else { snapped(p, (hash(i, j, 5), hash(i, j, 6))) };
+            out.push(Tree {
+                at: p.extend(ground(p.x, p.y)),
+                burnt: snag,
+                kind,
+                seed: hash(i, j, 4),
+                row_deg: 0.0,
+                snap_m,
+            });
         }
     }
     // the rows: straight lines along each block's bearing, a few missing
@@ -451,7 +520,7 @@ pub fn trees(keep_clear: &[(Vec2, Vec2)]) -> Vec<Tree> {
             .iter()
             .fold((Vec2::splat(f32::MAX), Vec2::splat(f32::MIN)), |(lo, hi), &q| (lo.min(v(q)), hi.max(v(q))));
         let c = (lo + hi) * 0.5;
-        let reach = (hi - lo).length() * 0.5 + 5.0;
+        let reach = (hi - lo).length() * 0.5 + 30.0;
         let (n_along, n_across) = ((reach / s.row_along_m) as i32, (reach / s.row_across_m) as i32);
         for k in -n_across..=n_across {
             for m in -n_along..=n_along {
@@ -459,7 +528,7 @@ pub fn trees(keep_clear: &[(Vec2, Vec2)]) -> Vec<Tree> {
                 let p = c
                     + along * (m as f32 * s.row_along_m + 0.3 * (h(11) - 0.5))
                     + across * (k as f32 * s.row_across_m + 0.3 * (h(12) - 0.5));
-                if !on_map(p) || !inside(p, &r.outline) || h(13) < 0.12 {
+                if !on_map(p) || row_of(p) != Some(b) || h(13) < 0.12 {
                     continue;
                 }
                 if burnt(p) || tree_free(p, keep_clear, &roads, &patrol) {
@@ -471,6 +540,7 @@ pub fn trees(keep_clear: &[(Vec2, Vec2)]) -> Vec<Tree> {
                     kind: TreeKind::Row,
                     seed: h(14),
                     row_deg: r.bearing_deg,
+                    snap_m: snapped(p, (h(15), h(16))),
                 });
             }
         }
@@ -491,6 +561,7 @@ fn forest(out: &mut Vec<Piece>, trees: &[Tree]) {
             TreeKind::Snag => BURNT_TRUNK,
             TreeKind::Row => ROW_TRUNK,
         };
+        let h = if t.snap_m > 0.0 { t.snap_m } else { h };
         let role = if t.burnt { Role::BurntTrunk } else { Role::Trunk };
         k.bx((t.at.x - r, t.at.x + r), (t.at.y - r, t.at.y + r), (t.at.z - 0.6, t.at.z + h), role);
     }

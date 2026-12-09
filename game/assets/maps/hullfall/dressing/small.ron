@@ -9,6 +9,9 @@
         (id: "pod_trace_0", kit: "tree_snag", position: [672, 672, 0], dimensions_m: [7, 2.6, 5], yaw_deg: 301.94, on_ground: true),
         (id: "pod_trace_1", kit: "tree_snag", position: [684.15, 653.52, 0], dimensions_m: [7, 2.6, 6], yaw_deg: 301.94, on_ground: true),
         (id: "pod_trace_2", kit: "tree_snag", position: [697, 636, 0], dimensions_m: [7, 2.6, 7], yaw_deg: 301.94, on_ground: true),
+        // the gauge's cable-car: the ropes over the gorge, the car stuck short of the middle, the east anchor
+        (id: "gauge_span", kit: "ropeway_span", position: [213.47, 743.08, 15.1], dimensions_m: [38, 1.6, 4], yaw_deg: 12.34, on_ground: true, settings: {"sag_m": 2.4, "far_m": 0.6, "car": "hand", "car_at": 0.42}),
+        (id: "gauge_far_tower", kit: "ropeway_tower", position: [234.48, 747.67, 0], dimensions_m: [5, 3.6, 7], yaw_deg: 192.34, on_ground: true, settings: {"end": "anchor", "winch": false, "style": "steel"}),
     ],
     rules: [
         (id: "p01_the_shear", tool: "cluster", at: [919.25, 674.3], yaw_deg: 113.11, seed: 1, purpose: "the_shear",
@@ -144,7 +147,7 @@
          parts: [(id: "toolbox", kit: "crates", at: [-1, 3], yaw_deg: 0, size: ((1.1, 0.75, 0.83), (1.1, 0.75, 0.83))),
                  (id: "chain", kit: "flag_line", at: [-5.5, 0], yaw_deg: 0, size: ((6, 0.3, 0.8), (6, 0.3, 0.8)), settings: {"kind": "guide_line", "every_m": 3})],
          radius_m: 8),
-        (id: "p21_gauging_hut", tool: "cluster", at: [190.34, 736.67], yaw_deg: 0, seed: 1, purpose: "works",
+        (id: "p21_gauging_hut", tool: "cluster", at: [186.72, 736.71], yaw_deg: 12.34, seed: 1, purpose: "works",
          about: "The district's river gauge on the west rim, its hand cable-car stuck mid-span over the gorge (not a crossing).",
          centre: (kit: "site_cabin", size: ((3.6, 2.6, 2.6), (3.6, 2.6, 2.6))),
          parts: [(id: "cable_tower", kit: "ropeway_tower", at: [6, 0.5], yaw_deg: 0, size: ((5, 3.6, 7), (5, 3.6, 7)), settings: {"end": "anchor", "winch": false, "style": "steel"})],

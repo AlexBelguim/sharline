@@ -49,7 +49,8 @@ pub fn height(p: Vec2, out: f32, g: f32) -> f32 {
     let k = (out / 520.0).clamp(0.0, 1.0);
     let rise = 95.0 * k * k * (3.0 - 2.0 * k);
     let ridges = 0.3 + 1.1 * noise(p, 150.0, 4.2);
-    let knolls = 16.0 * (noise(p, 55.0, 7.7) - 0.5) * (out / 120.0).clamp(0.0, 1.0);
+    // (low and broad: a knoll steep enough to shade its own back shows from the air as a dark blot)
+    let knolls = 7.0 * (noise(p, 95.0, 7.7) - 0.5) * (out / 120.0).clamp(0.0, 1.0);
     let near = g * (1.0 - 0.6 * (out / 160.0).clamp(0.0, 1.0));
     near + rise * ridges + knolls
 }
@@ -85,9 +86,10 @@ pub fn build(m: &mut ArtMesh) {
             let quad = [(r, i), (r, j), (r + 1, j), (r + 1, i)];
             let mid: Vec3 = quad.iter().map(|&(r, i)| rings[r][i]).sum::<Vec3>() / 4.0;
             let d = 0.5 * (RINGS[r] + RINGS[r + 1]);
-            // the forest floor's green near the map, to a line that wanders; then the pines' dark
-            let paint =
-                if d < FLOOR_OUT * (0.5 + noise(mid.truncate(), 70.0, 2.9)) { Paint::Grass } else { Paint::LeafDark };
+            // the forest floor's own green near the map (under the map's trees the ground reads as that from the
+            // air, not as open grass: no light band round the map), to a line that wanders; then the pines' dark
+            let floor = d < FLOOR_OUT * (0.5 + noise(mid.truncate(), 70.0, 2.9));
+            let paint = if floor { Paint::ForestFloor } else { Paint::LeafDark };
             let part = m.parts.entry(paint).or_default();
             for t in [[quad[0], quad[1], quad[2]], [quad[0], quad[2], quad[3]]] {
                 let [a, b, c] = t.map(|(r, i)| rings[r][i]);

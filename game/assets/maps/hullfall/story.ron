@@ -88,7 +88,7 @@
         (id: "p18", name: "East gate", kind: "gate", at: (986, 476), layer: "D", clear_m: 9),
         (id: "p19", name: "Planters' trailer", kind: "camp", at: (858, 172), layer: "D", clear_m: 7),
         (id: "p20", name: "The deadman", kind: "deadman", at: (425, 458), layer: "C", clear_m: 8),
-        (id: "p21", name: "Gauging hut", kind: "works", at: (190.34, 736.67), layer: "D", clear_m: 8),
+        (id: "p21", name: "Gauging hut", kind: "works", at: (186.72, 736.71), layer: "D", clear_m: 8),
     ],
     nests: [
         (id: "N1", name: "Fire Lookout cab", at: (430, 735), facing_deg: -52, half_deg: 10, range_m: 320, floor_z: 40, over_ground: false),

@@ -111,6 +111,10 @@ fn no_faces_flicker() {
     for c in &a.ground {
         ground.append(&c.mesh);
     }
+    // (a blend skirt lies on its ground's own triangles by design: the shader's depth bias draws it over them)
+    for part in ground.parts.values_mut() {
+        *part = std::mem::take(part).split_skirts().0;
+    }
     ground.append(&a.water);
     bad.extend(fights_by_tile(&ground, 1000));
     // the site's chunks with the ground and the water, all at once (every 16 m tile on its own sees each face that
@@ -145,7 +149,9 @@ fn the_triangle_budget_holds() {
     let mut over: Vec<String> = a
         .ground
         .iter()
-        .filter(|c| c.mesh.triangles() > 8_000)
+        // (10 000 since the blend skirts, DIRECTION_LOG 74: every ground triangle on a border between two paints
+        // is drawn a second time as the skirt; 8 000 before them)
+        .filter(|c| c.mesh.triangles() > 10_000)
         .map(|c| format!("ground chunk {} {}: {}", c.i, c.j, c.mesh.triangles()))
         .collect();
     over.extend(
@@ -163,7 +169,8 @@ fn the_triangle_budget_holds() {
         )
     );
     let ground: usize = a.ground.iter().map(|c| c.mesh.triangles()).sum();
-    assert!(ground <= 300_000, "the ground: {ground}");
+    // (330 000 with the skirts; 300 000 before them)
+    assert!(ground <= 330_000, "the ground: {ground}");
     let bow = a.bow.triangles() + a.bow_doors.triangles() + a.pad_live.triangles();
     assert!(bow <= 60_000, "the Bow: {bow}");
     assert!(a.far.triangles() <= 10_000, "{}", a.far.triangles());

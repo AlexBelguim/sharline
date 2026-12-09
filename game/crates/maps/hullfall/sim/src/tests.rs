@@ -504,3 +504,16 @@ fn probe_settle() {
         }
     }
 }
+
+/// Prints the ground's height at design points: `GROUND_AT="x,y x,y ..." cargo test -p vetf_map_hullfall
+/// print_ground -- --include-ignored --nocapture` (for the dressing generator, which has no terrain of its own).
+#[test]
+#[ignore]
+fn print_ground() {
+    let at = std::env::var("GROUND_AT").expect("GROUND_AT=\"x,y x,y ...\"");
+    for p in at.split_whitespace() {
+        let (x, y) = p.split_once(',').expect("x,y");
+        let (x, y): (f32, f32) = (x.parse().unwrap(), y.parse().unwrap());
+        println!("ground {x},{y}: {:.2}", terrain::ground(x, y));
+    }
+}

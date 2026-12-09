@@ -11,7 +11,7 @@ use crate::harbour::Paint;
 use crate::harbour::mesh::{ArtMesh, hash01};
 use bevy::math::{Vec2, Vec3};
 use vetf_map_hullfall::layout::*;
-use vetf_map_hullfall::places::{BURNT_TRUNK, ROW_TRUNK, TRUNK, Tree, TreeKind};
+use vetf_map_hullfall::places::{BURNT_TRUNK, ROW_TRUNK, TRUNK, Tree, TreeKind, in_patch};
 use vetf_map_hullfall::story::{self, Story};
 use vetf_map_hullfall::terrain::ground;
 
@@ -37,12 +37,79 @@ pub fn kind_of(t: &Tree) -> Kind {
     }
 }
 
+/// How far the trees by the scar lean, as a slope (run per metre up) at its very edge, and how far out they lean at
+/// all (m): the ship's passing shoved them over, away from it and along its way.
+pub const LEAN: f32 = 0.2;
+pub const LEAN_REACH: f32 = 45.0;
+
+/// The way and the share (0..1) by which the ship's passing shoved what stands at `p`: outward from the scar and
+/// along it, nothing past [`LEAN_REACH`] from its edge.
+pub fn shove(p: Vec2) -> Vec3 {
+    let (s, t) = st(p);
+    if !(-30.0..665.0).contains(&s) {
+        return Vec3::ZERO;
+    }
+    let off = (t.abs() - scar_w(s.clamp(0.0, 650.0))).max(0.0);
+    if off > LEAN_REACH {
+        return Vec3::ZERO;
+    }
+    let (d, n) = (q(1.0, 0.0) - q(0.0, 0.0), q(0.0, 1.0) - q(0.0, 0.0));
+    let way = (n * t.signum() * 0.8 + d * 0.6).normalize_or_zero();
+    let k = (1.0 - off / LEAN_REACH).powf(1.5) * (0.35 + 0.65 * hash01(p.x, p.y, 977));
+    way.extend(0.0) * k
+}
+
+/// A tree the ship's passing snapped: its stump as high as its collision trunk, the break splintered and pale, and
+/// its top lying where it fell, away from the scar: a bare stem with a few stubs and a low heap of brush (under half
+/// a metre: nothing of it collides).
+pub fn snapped(m: &mut ArtMesh, t: &Tree) {
+    let (at, s, h) = (t.at, t.seed, t.snap_m);
+    let row = t.kind == TreeKind::Row;
+    let (r, bark) = if row { (0.26, Paint::Trunk) } else { (0.5, if s > 0.5 { Paint::Trunk } else { Paint::Bark }) };
+    m.frustum(bark, at - Vec3::Z * 0.4, at + Vec3::Z * h, r, r * 0.84, 7);
+    // the break: pale splinters standing off its rim, the longest on the side it hinged on
+    let fall = shove(at.truncate()).normalize_or_zero();
+    let fall = if fall == Vec3::ZERO { Vec3::X } else { fall };
+    let side = Vec3::new(-fall.y, fall.x, 0.0);
+    for k in 0..4 {
+        let a = std::f32::consts::TAU * (k as f32 / 4.0 + s);
+        let d = (Vec3::new(a.cos(), a.sin(), 0.0) - fall * 0.5) * r * 0.5;
+        let base = at + Vec3::Z * (h - 0.05) + d;
+        let len = 0.35 + 0.9 * hash01(s, k as f32, 517);
+        m.frustum(Paint::Wood, base, base + Vec3::Z * len - fall * 0.1, r * 0.34, 0.0, 4);
+    }
+    // the top, where it fell
+    let len = if row { 5.0 + 2.0 * s } else { 6.5 + 3.5 * s };
+    let turn = (hash01(at.x, at.y, 521) - 0.5) * 0.9;
+    let along = (fall + side * turn).normalize();
+    let a = at.truncate() + along.truncate() * (r + 0.6);
+    let b = a + along.truncate() * len;
+    let (pa, pb) = (on_ground(a) + Vec3::Z * r * 0.45, on_ground(b) + Vec3::Z * 0.12);
+    m.frustum(bark, pa, pb, r * 0.62, 0.07, 6);
+    m.frustum(Paint::Wood, pa, pa - along * 0.04, r * 0.5, r * 0.4, 6);
+    let across = Vec3::new(-along.y, along.x, 0.0);
+    for k in 0..4 {
+        let f = 0.35 + 0.17 * k as f32;
+        let c = pa.lerp(pb, f);
+        let out = across * if k % 2 == 0 { 1.0 } else { -1.0 };
+        m.bar(Paint::BurntTrunk, c, c + out * (0.9 - 0.15 * k as f32) + along * 0.3 + Vec3::Z * 0.25, 0.05);
+    }
+    // the brush of its crown, flat on the ground and browning
+    let green = if s > 0.5 { Paint::Pine } else { Paint::MeadowDry };
+    let c = on_ground(a + along.truncate() * len * 0.72);
+    m.frustum(green, c - Vec3::Z * 0.1, c + Vec3::Z * 0.42, if row { 1.0 } else { 1.7 }, 0.5, 6);
+}
+
 /// A live tree: its trunk (round the collision box: wide enough that the box's corners stay inside) and its crown,
 /// which covers the trunk's top.
 pub fn tree(m: &mut ArtMesh, t: &Tree) {
+    if t.snap_m > 0.0 {
+        return snapped(m, t);
+    }
     if t.kind == TreeKind::Row {
         return row_tree(m, t);
     }
+    let up = Vec3::Z + shove(t.at.truncate()) * LEAN;
     let at = t.at;
     // a few centimetres up or down by place, so two crowns that overlap never share a plane
     let lift = Vec3::Z * 0.06 * (hash01(at.x, at.y, 993) - 0.5);
@@ -53,33 +120,33 @@ pub fn tree(m: &mut ArtMesh, t: &Tree) {
         Kind::Pine => {
             let k = 1.0 + 0.25 * s;
             let paint = if s > 0.55 { Paint::Pine } else { Paint::PineLight };
-            m.frustum(Paint::Trunk, at - Vec3::Z * 0.4, at + Vec3::Z * 3.4 * k, 0.5, 0.42, 7);
-            m.frustum(paint, at + Vec3::Z * 3.0 * k, at + Vec3::Z * 8.6 * k, 2.7 * k, 1.1 * k, 7);
-            m.frustum(paint, at + Vec3::Z * 7.2 * k, at + Vec3::Z * (top + 2.0) * k, 2.0 * k, 0.05, 7);
+            m.frustum(Paint::Trunk, at - up * 0.4, at + up * 3.4 * k, 0.5, 0.42, 7);
+            m.frustum(paint, at + up * 3.0 * k, at + up * 8.6 * k, 2.7 * k, 1.1 * k, 7);
+            m.frustum(paint, at + up * 7.2 * k, at + up * (top + 2.0) * k, 2.0 * k, 0.05, 7);
         }
         Kind::Spruce => {
             let k = 1.0 + 0.3 * s;
             let paint = if s > 0.5 { Paint::LeafDark } else { Paint::Pine };
-            m.frustum(Paint::Trunk, at - Vec3::Z * 0.4, at + Vec3::Z * 2.6 * k, 0.5, 0.44, 7);
-            m.frustum(paint, at + Vec3::Z * 2.2 * k, at + Vec3::Z * 6.8 * k, 2.3 * k, 0.8 * k, 8);
-            m.frustum(paint, at + Vec3::Z * 5.6 * k, at + Vec3::Z * 10.4 * k, 1.9 * k, 0.6 * k, 8);
-            m.frustum(paint, at + Vec3::Z * 9.2 * k, at + Vec3::Z * 15.5 * k, 1.5 * k, 0.03, 8);
+            m.frustum(Paint::Trunk, at - up * 0.4, at + up * 2.6 * k, 0.5, 0.44, 7);
+            m.frustum(paint, at + up * 2.2 * k, at + up * 6.8 * k, 2.3 * k, 0.8 * k, 8);
+            m.frustum(paint, at + up * 5.6 * k, at + up * 10.4 * k, 1.9 * k, 0.6 * k, 8);
+            m.frustum(paint, at + up * 9.2 * k, at + up * 15.5 * k, 1.5 * k, 0.03, 8);
         }
         Kind::Broadleaf => {
             let k = 1.0 + 0.2 * s;
             let (main, lump) = if s > 0.5 { (Paint::LeafLight, Paint::Leaf) } else { (Paint::Leaf, Paint::LeafLight) };
-            m.frustum(Paint::Bark, at - Vec3::Z * 0.4, at + Vec3::Z * 5.2, 0.5, 0.42, 7);
+            m.frustum(Paint::Bark, at - up * 0.4, at + up * 5.2, 0.5, 0.42, 7);
             // two branches into the crown
             for a in [0.6f32, 3.4] {
                 let d = Vec3::new(a.cos(), a.sin(), 0.0);
-                m.bar(Paint::Bark, at + Vec3::Z * 4.2, at + Vec3::Z * 6.4 + d * 1.2, 0.2);
+                m.bar(Paint::Bark, at + up * 4.2, at + up * 6.4 + d * 1.2, 0.2);
             }
-            m.frustum(main, at + Vec3::Z * 4.6 * k, at + Vec3::Z * 8.6 * k, 1.8 * k, 3.4 * k, 8);
-            m.frustum(main, at + Vec3::Z * 8.6 * k, at + Vec3::Z * (top + 2.6) * k, 3.4 * k, 0.9 * k, 8);
+            m.frustum(main, at + up * 4.6 * k, at + up * 8.6 * k, 1.8 * k, 3.4 * k, 8);
+            m.frustum(main, at + up * 8.6 * k, at + up * (top + 2.6) * k, 3.4 * k, 0.9 * k, 8);
             let a = s * std::f32::consts::TAU;
             let off = Vec3::new(a.cos(), a.sin(), 0.0) * 1.8 * k;
-            m.frustum(lump, at + off + Vec3::Z * 6.0 * k, at + off + Vec3::Z * 8.4 * k, 1.2 * k, 2.2 * k, 7);
-            m.frustum(lump, at + off + Vec3::Z * 8.4 * k, at + off + Vec3::Z * 10.6 * k, 2.2 * k, 0.6 * k, 7);
+            m.frustum(lump, at + off + up * 6.0 * k, at + off + up * 8.4 * k, 1.2 * k, 2.2 * k, 7);
+            m.frustum(lump, at + off + up * 8.4 * k, at + off + up * 10.6 * k, 2.2 * k, 0.6 * k, 7);
         }
     }
 }
@@ -88,22 +155,23 @@ pub fn tree(m: &mut ArtMesh, t: &Tree) {
 /// along the row and across it), a narrow crown from about head height and a half up.
 fn row_tree(m: &mut ArtMesh, t: &Tree) {
     let at = t.at + Vec3::Z * 0.05 * ((t.at.x * 0.37 + t.at.y * 0.71).fract() - 0.5);
+    let up = Vec3::Z + shove(t.at.truncate()) * LEAN;
     let s = t.seed;
     let k = 0.9 + 0.2 * s;
     let top = ROW_TRUNK.1;
     // the box is 0.28 wide: an octagon of 0.24 keeps its corners inside
     // (up into the lower crown, its top cap between the crowns' caps whatever the tree's size: no faces fight)
-    m.frustum(Paint::Trunk, at - Vec3::Z * 0.4, at + Vec3::Z * 5.5 * k, 0.26, 0.2, 7);
+    m.frustum(Paint::Trunk, at - up * 0.4, at + up * 5.5 * k, 0.26, 0.2, 7);
     // the dead lower branches: grey stubs every metre or so, turning round the trunk
     for i in 0..4 {
         let a = t.row_deg.to_radians() + i as f32 * 1.9 + s * 3.0;
         let d = Vec3::new(a.cos(), a.sin(), 0.0);
         let z = 1.4 + 0.75 * i as f32;
-        m.bar(Paint::BurntTrunk, at + Vec3::Z * z, at + Vec3::Z * (z - 0.2) + d * (0.7 + 0.2 * s), 0.05);
+        m.bar(Paint::BurntTrunk, at + up * z, at + up * (z - 0.2) + d * (0.7 + 0.2 * s), 0.05);
     }
     let paint = if s > 0.5 { Paint::Pine } else { Paint::LeafDark };
-    m.frustum(paint, at + Vec3::Z * 3.9 * k, at + Vec3::Z * 7.4 * k, 1.6 * k, 0.9 * k, 7);
-    m.frustum(paint, at + Vec3::Z * 6.6 * k, at + Vec3::Z * (top + 1.6) * k, 1.2 * k, 0.04, 7);
+    m.frustum(paint, at + up * 3.9 * k, at + up * 7.4 * k, 1.6 * k, 0.9 * k, 7);
+    m.frustum(paint, at + up * 6.6 * k, at + up * (top + 1.6) * k, 1.2 * k, 0.04, 7);
 }
 
 /// The cut blocks' stumps (STORY_LAYOUT 9): felled the season of the Hush, half a metre high, on a loose 6 m grid,
@@ -122,7 +190,7 @@ pub fn cut_stumps() -> Vec<(Vec3, ArtMesh)> {
             for i in 0..=nx {
                 let h = |salt: u32| hash01(i as f32 + lo.x, j as f32 + lo.y, salt);
                 let p = lo + Vec2::new((i as f32 + 0.2 + 0.6 * h(701)) * cell, (j as f32 + 0.2 + 0.6 * h(703)) * cell);
-                if h(705) < 0.3 || !story::inside(p, &c.outline) {
+                if h(705) < 0.3 || !in_patch(p, &c.outline) {
                     continue;
                 }
                 if roads.iter().any(|(hw, pts)| polyline_dist(pts, p) < hw + 1.0) {
