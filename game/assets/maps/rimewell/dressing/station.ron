@@ -13,6 +13,11 @@
         (id: "barn_fuel_cabinet", kit: "hose_cabinet", position: [650.5, 333.5, 0], dimensions_m: [1, 0.45, 1.75], yaw_deg: 0, on_ground: true),
         (id: "barn_wait_sledge_1", kit: "cargo_sledge", position: [566, 364, 0], dimensions_m: [5.5, 2.2, 1.6], yaw_deg: 2, on_ground: true, settings: {"load": "drums"}),
         (id: "barn_wait_sledge_2", kit: "cargo_sledge", position: [559, 363.6, 0], dimensions_m: [5.5, 2.2, 1.6], yaw_deg: 4, on_ground: true, settings: {"load": "crates"}),
+        // the Met Garden: the instrument plot's low fence (open to the hut), the balloon gas by the shed
+        (id: "met_plot_fence_0", kit: "snow_fence", position: [307, 204, 0], dimensions_m: [10, 0.3, 1.2], yaw_deg: 180, on_ground: true),
+        (id: "met_plot_fence_1", kit: "snow_fence", position: [302, 209.5, 0], dimensions_m: [11, 0.3, 1.2], yaw_deg: 90, on_ground: true),
+        (id: "met_plot_fence_2", kit: "snow_fence", position: [307, 215, 0], dimensions_m: [10, 0.3, 1.2], yaw_deg: 0, on_ground: true),
+        (id: "met_gas_cage", kit: "gas_cage", position: [334.6, 208, 0], dimensions_m: [2, 1.2, 1.9], yaw_deg: 90, on_ground: true),
         // the Stilts: drift tails in the lee of the two north-west modules (hand-placed: a building is not a kit piece)
         (id: "stilts_lee_drift_1", kit: "snow_drift", position: [328.2, 565.6, 0], dimensions_m: [9, 5, 1.4], yaw_deg: 110, on_ground: true),
         (id: "stilts_lee_drift_2", kit: "snow_drift", position: [358.2, 565.6, 0], dimensions_m: [9, 5, 1.2], yaw_deg: 110, on_ground: true),

@@ -373,6 +373,10 @@ def station(d):
             fallback=fb("cargo_sledge"))
     d.piece("barn_wait_sledge_2", "cargo_sledge", 559.0, 363.6, SLEDGE, 4.0, settings={"load": "crates"},
             fallback=fb("cargo_sledge"))
+    d.note("the Met Garden: the instrument plot's low fence (open to the hut), the balloon gas by the shed")
+    d.line("met_plot_fence", "snow_fence", [(312.0, 204.0), (302.0, 204.0), (302.0, 215.0), (312.0, 215.0)],
+           (0.3, 1.2), 30.0)
+    d.piece("met_gas_cage", "gas_cage", 334.6, 208.0, (2.0, 1.2, 1.9), 90.0)
     d.note("the Stilts: drift tails in the lee of the two north-west modules (hand-placed: a building is not a kit piece)")
     d.piece("stilts_lee_drift_1", "snow_drift", 328.2, 565.6, (9.0, 5.0, 1.4), WIND_TO)
     d.piece("stilts_lee_drift_2", "snow_drift", 358.2, 565.6, (9.0, 5.0, 1.2), WIND_TO)
