@@ -401,6 +401,8 @@ fn barn_wall(ctx: &Ctx, m: &mut ArtMesh, a: Vec3, b: Vec3) {
 fn roof_paint(b: Bldg) -> Paint {
     match b {
         Bldg::PowerHall => Paint::RoofTeal,
+        // (under its snow)
+        Bldg::OldHut => paint_for(Tone::Snow),
         Bldg::Plane => paint_for(Tone::PlaneSilver),
         Bldg::Hull | Bldg::Superstructure => Paint::Deck,
         Bldg::Bridge => paint_for(Tone::ShipWhite),

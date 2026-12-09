@@ -150,6 +150,8 @@
             // the Drift Line: the bank each snow fence piles up on its lee side (about a fence height, 2.5 m)
             (id: "drift_line_1", line: [(303.0, 294.0), (393.0, 288.0)], width_m: 14.0, height_m: 2.5),
             (id: "drift_line_2", line: [(413.0, 286.0), (556.0, 282.0)], width_m: 14.0, height_m: 2.5),
+            // the mound over the Old Hatch: the bank has swallowed the hut to over its eaves
+            (id: "old_hatch_mound", line: [(495.0, 282.6), (515.0, 282.6)], width_m: 16.0, height_m: 1.4),
             (id: "drift_line_3", line: [(648.0, 278.0), (736.0, 268.0)], width_m: 14.0, height_m: 2.5),
             // the Cargo Lines: four berms along the wind, so nothing is lost under the season's drift
             (id: "cargo_1", line: [(642.0, 402.0), (615.3, 475.3)], width_m: 7.0, height_m: 1.0),
@@ -206,8 +208,9 @@
             ((672.0, 588.0, 688.0, 597.0), 12.0, 3.0),   // the Slump Hoist's landing
             ((726.0, 334.0, 758.0, 358.0), 12.0, 5.0),   // the Air Gate
             // the Old Hatch: the buried hut's floor in the Drift Line's bank, and the trench dug to its door
-            ((501.0, 280.4, 509.0, 286.4), 12.0, 1.0),
-            ((503.6, 286.4, 506.4, 293.0), 12.0, 1.2),
+            // (on the height field's 2 m lines, so no slope comes through a wall)
+            ((499.9, 279.9, 510.1, 286.1), 12.0, 0.1),
+            ((503.9, 286.0, 506.1, 293.0), 12.0, 0.1),
         ],
     ),
 
