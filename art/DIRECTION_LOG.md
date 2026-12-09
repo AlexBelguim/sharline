@@ -1120,3 +1120,16 @@
     - **Small objects stay flat** ("most object dent really need any"): props, vehicles, weapons, characters.
     - Procedural in the shader, in the ink-and-cel style: strokes and tone steps, not photo textures. The user picks
       the strength from a comparison sheet (off, subtle, stronger).
+
+76. **Realistic shapes for the hull and for buildings (2026-12-09).** The user: "and the hull of the crashed ship and
+    bulidings in general should have more realistic shapes now right? the current hulle just looks like along candybar".
+    - **HULLFALL's ship is a designed ship, not an extruded bar.** It has a recognisable silhouette before it broke:
+      a bow that tapers, a wider midbody with cargo holds, a neck or waist, an engine block with nozzles and the drive
+      fin, a bridge or superstructure, keel and ribs, hatches, docking collars. The sections on the ground are the
+      pieces of that ship: each a different part, with a different cross-section, size and attitude, broken where a
+      ship would break. The user sees the ship's shape in pictures before the interiors are refitted to it.
+    - **Buildings are not plain boxes.** Footprints vary (L, T, U, a main block with annexes and lean-tos, setbacks);
+      roofs have a type (pitched, hipped, mono-pitch, flat with a parapet and plant, sawtooth for works halls) with
+      eaves and overhangs; walls have a plinth, bays, recessed doors, sills and lintels, porches, canopies, loading
+      docks, external stairs, chimneys, downpipes. Storeys read from outside. A row of buildings varies in height,
+      depth and roof. This holds for map buildings and for the kit's `building_shell`.
