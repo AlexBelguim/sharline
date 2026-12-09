@@ -1,0 +1,28 @@
+// Batch 13, the row: five terrace units, the one piece five times with `vary` 0.9 and a seed each, wall to wall.
+// A row of the same piece is not a row of the same house: storeys, roof pitch and door bay differ.
+// Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_13/row.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_batch_13_row"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        items: [
+            (id: "building_shell", size: Some((6.0, 10.0, 9.5)),
+             settings: { "use": "terrace", "style": "render", "colour": "teal", "chimneys": 1, "vary": 0.9, "seed": 13 },
+             with: [
+                    (id: "building_shell", at: (-12.0, 0.0, 0.0), size: Some((6.0, 10.0, 9.5)), settings: { "use": "terrace", "style": "brick", "colour": "brick", "roof_colour": "slate", "chimneys": 1, "vary": 0.9, "seed": 11 }),
+                    (id: "building_shell", at: (-6.0, 0.0, 0.0), size: Some((6.0, 10.0, 9.5)), settings: { "use": "terrace", "style": "render", "colour": "cream", "roof_colour": "tile", "chimneys": 1, "vary": 0.9, "seed": 12 }),
+                    (id: "building_shell", at: (6.0, 0.0, 0.0), size: Some((6.0, 10.0, 9.5)), settings: { "use": "terrace", "style": "render", "colour": "coral", "roof_colour": "tile", "chimneys": 1, "vary": 0.9, "seed": 14 }),
+                    (id: "building_shell", at: (12.0, 0.0, 0.0), size: Some((6.0, 10.0, 9.5)), settings: { "use": "terrace", "style": "brick", "colour": "brick", "roof_colour": "slate", "chimneys": 1, "vary": 0.9, "seed": 15 }),
+                    (id: "service_van", at: (-9.0, -7.5, 0.0)),
+             ]),
+        ],
+    )),
+    shots: [
+        (name: "row_front", eye: Some((-13.0, -30.0, 9.0)), look_at: Some((3.0, 0.0, 3.5)), fov: Some(55.0),
+         note: "five terrace units in a row, seeds 11 to 15, vary 0.9"),
+        (name: "row_back", eye: Some((19.0, 30.0, 9.0)), look_at: Some((3.0, 0.0, 3.5)), fov: Some(55.0),
+         note: "the row from behind"),
+    ],
+)

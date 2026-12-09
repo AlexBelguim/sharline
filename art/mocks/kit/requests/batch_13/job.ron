@@ -1,0 +1,46 @@
+// Batch 13: building_shell (KR-097, DIRECTION_LOG 76): six buildings from the one piece, each beside the service van,
+// from the front and (all but the terrace unit, whose sides are party walls) from the back. A house (l form, pitched,
+// a porch, shutters, a chimney), a terrace unit (brick, slate), a shop (awnings, fascias, a hipped roof, a steel
+// stair outside), a works hall (ribbed cladding, a sawtooth roof with north lights, a flat annex, a roller door,
+// a loading dock), an office block (precast, a storey set back, parapets, roof plant), a shed with a lean-to
+// (plank). Two looks inside: the house's ground floor toward its stairs, the works hall under its lights.
+// Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_13/job.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_batch_13"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        items: [
+            (id: "service_van"),
+            // house: its front and its w side
+            (id: "building_shell", size: Some((11.0, 10.0, 8.5)), settings: { "use": "house", "form": "l", "style": "render", "colour": "cream", "roof": "pitched", "chimneys": 1, "wing_share": 0.42 }, with: [(id: "service_van", at: (2.3, -6.8, 0.0))]),
+            // house: its back and its e side
+            (id: "building_shell", size: Some((11.0, 10.0, 8.5)), settings: { "use": "house", "form": "l", "style": "render", "colour": "cream", "roof": "pitched", "chimneys": 1, "wing_share": 0.42 }, yaw_deg: Some(180.0)),
+            // terrace: its front and its w side
+            (id: "building_shell", size: Some((6.0, 10.0, 9.5)), settings: { "use": "terrace", "style": "brick", "colour": "brick", "roof": "pitched", "roof_colour": "slate", "chimneys": 1 }, with: [(id: "service_van", at: (-0.2, -6.8, 0.0))]),
+            // shop: its front and its w side
+            (id: "building_shell", size: Some((13.0, 10.0, 8.5)), settings: { "use": "shop", "style": "render", "colour": "teal", "roof": "hipped", "outside_stair": "e" }, with: [(id: "service_van", at: (3.3, -6.8, 0.0))]),
+            // shop: its back and its e side
+            (id: "building_shell", size: Some((13.0, 10.0, 8.5)), settings: { "use": "shop", "style": "render", "colour": "teal", "roof": "hipped", "outside_stair": "e" }, yaw_deg: Some(180.0)),
+            // works: its front and its w side
+            (id: "building_shell", size: Some((30.0, 18.0, 10.5)), settings: { "use": "works", "form": "annex", "style": "ribbed", "colour": "grey", "roof": "sawtooth", "floor_h_m": 6.0, "bay_m": 5.0, "wing_share": 0.22 }, with: [(id: "service_van", at: (11.8, -10.8, 0.0))]),
+            // works: its back and its e side
+            (id: "building_shell", size: Some((30.0, 18.0, 10.5)), settings: { "use": "works", "form": "annex", "style": "ribbed", "colour": "grey", "roof": "sawtooth", "floor_h_m": 6.0, "bay_m": 5.0, "wing_share": 0.22 }, yaw_deg: Some(180.0)),
+            // office: its front and its w side
+            (id: "building_shell", size: Some((20.0, 15.0, 14.5)), settings: { "use": "office", "form": "setback", "style": "precast", "colour": "sand", "roof": "flat", "floor_h_m": 3.3, "plant": 0.9 }, with: [(id: "service_van", at: (6.8, -9.3, 0.0))]),
+            // office: its back and its e side
+            (id: "building_shell", size: Some((20.0, 15.0, 14.5)), settings: { "use": "office", "form": "setback", "style": "precast", "colour": "sand", "roof": "flat", "floor_h_m": 3.3, "plant": 0.9 }, yaw_deg: Some(180.0)),
+            // shed: its front and its w side
+            (id: "building_shell", size: Some((10.0, 6.5, 4.6)), settings: { "use": "shed", "form": "lean_to", "style": "plank", "colour": "green", "roof": "pitched", "wing_share": 0.32, "pitch_deg": 28.0 }, with: [(id: "service_van", at: (1.8, -5.0, 0.0))]),
+            // shed: its back and its e side
+            (id: "building_shell", size: Some((10.0, 6.5, 4.6)), settings: { "use": "shed", "form": "lean_to", "style": "plank", "colour": "green", "roof": "pitched", "wing_share": 0.32, "pitch_deg": 28.0 }, yaw_deg: Some(180.0)),
+        ],
+    )),
+    shots: [
+        (name: "house_inside", eye: Some((11.3, 2.2, 1.6)), look_at: Some((18.3, 3.2, 1.5)), fov: Some(75.0),
+         note: "inside the house's main block, ground floor, toward the stairs' well in its back corner"),
+        (name: "works_inside", eye: Some((90.8, -5.0, 1.7)), look_at: Some((107.8, 4.0, 5.0)), fov: Some(75.0),
+         note: "inside the works hall, under the sawtooth roof's lights"),
+    ],
+)
