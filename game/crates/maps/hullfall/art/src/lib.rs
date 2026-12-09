@@ -21,6 +21,7 @@ pub mod ground;
 pub mod hull;
 pub mod kit;
 pub mod listener;
+pub mod ship;
 pub mod sites;
 pub mod smoke;
 
@@ -50,13 +51,50 @@ impl Plugin for Art {
         // at rest after that many settles whatever the tick
         app.add_capture_states(MapStates {
             map: MAP_ID,
-            keys: &[StateKey {
-                key: "settle",
-                values: &["0", "1", "2", "3"],
-                about: "the Bow at rest after this many settles (its doors and crew pad with it)",
-            }],
-            apply: capture_settle,
+            keys: &[
+                StateKey {
+                    key: "settle",
+                    values: &["0", "1", "2", "3"],
+                    about: "the Bow at rest after this many settles (its doors and crew pad with it)",
+                },
+                StateKey {
+                    key: "ship",
+                    values: &["wreck", "whole", "pieces"],
+                    about: "the ship's mock (SHIP.md): the wreck as built, the whole ship in the sky over the map,                             or the shaped pieces as they will lie in place of the built hulls",
+                },
+            ],
+            apply: capture_states,
         });
+    }
+}
+
+/// The ship's mock (`ship.rs`): shown only in capture's `ship` state.
+#[derive(Component, Clone, Copy, PartialEq, Eq)]
+pub enum ShipMock {
+    Whole,
+    Pieces,
+}
+
+/// The built hull sections' art (the Tail and the holds), which the pieces' mock stands in for.
+#[derive(Component)]
+pub struct BuiltHull;
+
+/// Where the whole ship's mock hangs: 2.5 km over the map, its nose east, so a shot of it has only sky and fog behind.
+pub fn whole_ship_frame() -> Frame {
+    Frame { o: Vec3::new(230.0, 400.0, 2500.0), u: Vec3::X, v: Vec3::Y, w: Vec3::Z }
+}
+
+fn capture_states(world: &mut World, state: &MapState) {
+    capture_settle(world, state);
+    let ship = state.get("ship").unwrap_or("wreck");
+    let show = |on: bool| if on { Visibility::Inherited } else { Visibility::Hidden };
+    let mut q = world.query::<(&mut Visibility, &ShipMock)>();
+    for (mut v, mock) in q.iter_mut(world) {
+        *v = show(matches!((ship, *mock), ("whole", ShipMock::Whole) | ("pieces", ShipMock::Pieces)));
+    }
+    let mut q = world.query_filtered::<&mut Visibility, Or<(With<BuiltHull>, With<BowArt>)>>();
+    for mut v in q.iter_mut(world) {
+        *v = show(ship != "pieces");
     }
 }
 
@@ -88,6 +126,9 @@ pub fn draws_own_art(name: &str) -> bool {
 
 /// The static art's chunk size (m), the ground's too.
 pub const CHUNK_M: f32 = 100.0;
+
+/// The hull sections' groups in [`HullMeshes::site`]: `(HULL_GROUP + section, 0)`.
+pub const HULL_GROUP: i32 = 100;
 
 /// The finished art.
 pub struct HullMeshes {
@@ -127,12 +168,13 @@ pub fn build_art() -> HullMeshes {
         }
         others.push(p);
     }
-    let mut file = |at: Vec3, m: ArtMesh| merge(site.entry(chunk_of(at)).or_default(), m);
-    for (s, ps) in secs.iter().zip(&in_sec) {
-        for (at, m) in hull::section(s, ps) {
-            file(at, m);
+    // each hull section is a group of its own (so capture's `ship` state can hide the built hulls)
+    for (i, (s, ps)) in secs.iter().zip(&in_sec).enumerate() {
+        for (_, m) in hull::section(s, ps) {
+            merge(site.entry((HULL_GROUP + i as i32, 0)).or_default(), m);
         }
     }
+    let mut file = |at: Vec3, m: ArtMesh| merge(site.entry(chunk_of(at)).or_default(), m);
     for (f, ps) in sites::by_frame(&others) {
         for (at, m) in sites::place(&f, &ps) {
             file(at, m);
@@ -347,7 +389,22 @@ fn spawn_hullfall(
         add(&mut commands, root, format!("Ground {} {}", c.i, c.j), c.mesh, false);
     }
     for ((i, j), m) in art.site {
-        add(&mut commands, root, format!("Site {i} {j}"), m, true);
+        let built = commands
+            .spawn((Name::new(format!("Site {i} {j}")), Transform::default(), Visibility::default(), ChildOf(root)))
+            .id();
+        if i >= HULL_GROUP {
+            commands.entity(built).insert(BuiltHull);
+        }
+        add(&mut commands, built, format!("Site {i} {j}"), m, true);
+    }
+    // the ship's mock, hidden outside capture's `ship` state
+    for (mock, frame, mesh) in
+        [(ShipMock::Whole, whole_ship_frame(), ship::whole()), (ShipMock::Pieces, Frame::WORLD, ship::pieces())]
+    {
+        let e = commands
+            .spawn((Name::new("Ship mock"), mock, frame_transform(&frame), Visibility::Hidden, ChildOf(root)))
+            .id();
+        add(&mut commands, e, "Ship mock".into(), mesh, true);
     }
     add(&mut commands, root, "Water".into(), art.water, false);
     add(&mut commands, root, "Far".into(), art.far, false);

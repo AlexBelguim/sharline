@@ -1,0 +1,33 @@
+// The ship mock's pictures (design/maps/colony_wreck/SHIP.md; DIRECTION_LOG 76). Capture mode's `ship` state shows
+// the mock: `whole` hangs the whole ship 2.5 km over the map, nose east (its frame: game/crates/maps/hullfall/art
+// `whole_ship_frame`), so only sky and fog are behind it; `pieces` hides the built hulls and shows the shaped pieces
+// as they will lie. Run: node tools/capture_job.mjs design/maps/colony_wreck/ship_mock_job.ron --agent hullfall-story
+(
+    map: "hullfall",
+    out: "art/mocks/capture/hullfall",
+    standard: [],
+    shots: [
+        (name: "ship_side", eye: (500.0, -170.0, 2512.0), look_at: (500.0, 400.0, 2512.0), fov: 58, fog: Scale(4.0),
+         states: { "ship": "whole" }, note: "the whole ship from its port side, stern left, nose right"),
+        (name: "ship_top", eye: (500.0, 372.0, 3090.0), look_at: (500.0, 400.0, 2512.0), fov: 58, fog: Scale(4.0),
+         states: { "ship": "whole" }, note: "the whole ship from above, stern left, nose right"),
+        (name: "ship_three_quarter", eye: (905.0, 70.0, 2700.0), look_at: (480.0, 400.0, 2505.0), fov: 50,
+         fog: Scale(4.0), states: { "ship": "whole" }, note: "the whole ship from ahead, above and to port"),
+        (name: "ship_stern", eye: (110.0, 240.0, 2565.0), look_at: (345.0, 400.0, 2512.0), fov: 60, fog: Scale(4.0),
+         states: { "ship": "whole" }, note: "the engine block, its bells and drive fins, from astern"),
+        (name: "ship_bow", eye: (850.0, 300.0, 2545.0), look_at: (705.0, 400.0, 2512.0), fov: 55, fog: Scale(4.0),
+         states: { "ship": "whole" }, note: "the forebody: the prow, the bridge and the fore drive fins"),
+        (name: "ship_pieces_bird", bird: (yaw_deg: 330, pitch_deg: 45, bounds: ((250.0, 190.0, -15.0), (890.0, 690.0, 40.0))),
+         states: { "ship": "pieces" }, note: "the pieces as they will lie, Tail to Bow, from the south-south-east (bird_wreck's view)"),
+        (name: "ship_pieces_top", ortho: 720, look_at: (570.0, 440.0, 0.0), states: { "ship": "pieces" },
+         note: "the pieces from straight above, north up"),
+        (name: "ship_pieces_tail", eye: (905.0, 505.0, 48.0), look_at: (815.0, 603.0, 12.0), fov: 70,
+         states: { "ship": "pieces" }, note: "the Tail: the engine block, its torn fore shoulder and snapped fin"),
+        (name: "ship_pieces_holds", eye: (648.0, 318.0, 58.0), look_at: (600.0, 455.0, 5.0), fov: 72,
+         states: { "ship": "pieces" }, note: "both holds, the coupling ring, the wrenched outrigger and the thrown lift pod"),
+        (name: "ship_pieces_bow", eye: (512.0, 250.0, 42.0), look_at: (415.0, 325.0, 0.0), fov: 72,
+         states: { "ship": "pieces" }, note: "the Furrow with the half-buried neck, and the Bow on the rim"),
+        (name: "ship_pieces_ember", eye: (721.1, 529.9, -2.4), look_at: (621.3, 472.3, 6.0), fov: 75,
+         states: { "ship": "pieces" }, note: "the Ember Field at eye height: the burst tanks, the cage, Hold Aft's torn end"),
+    ],
+)
