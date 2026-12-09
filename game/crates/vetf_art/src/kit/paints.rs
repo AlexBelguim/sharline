@@ -91,6 +91,8 @@ paint!(LUG_D, "kit.lug_d", [200, 170, 90]);
 paint!(LUG_E, "kit.lug_e", [62, 62, 68]);
 paint!(LUG_F, "kit.lug_f", [168, 150, 136]);
 pub const LUGGAGE: [Paint; 6] = [LUG_A, LUG_B, LUG_C, LUG_D, LUG_E, LUG_F];
+paint!(WINDOW, "kit.window", [70, 96, 120], alpha: 0.8);
+paint!(RIB, "kit.rib", [150, 84, 60]);
 paint!(ROPE, "kit.rope", [236, 200, 90]);
 paint!(FLAG, "kit.flag", [255, 96, 28], glow: 0.5);
 paint!(TAPE_WHITE, "kit.tape_white", [250, 250, 244], glow: 0.3);

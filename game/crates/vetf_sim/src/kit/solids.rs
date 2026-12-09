@@ -38,6 +38,8 @@ pub static SOLIDS: &[(&str, SolidsFn)] = &[
     ("headframe", headframe),
     ("aircraft_tug", aircraft_tug),
     ("air_drop_pallet", air_drop_pallet),
+    ("truck", truck),
+    ("luggage_pile", luggage_pile),
 ];
 
 /// The piece's box as its one solid, for a piece whose art also lays flat patches on the ground outside it.
@@ -360,6 +362,10 @@ pub mod field_m {
     pub const PAD: f32 = 0.16;
     pub const CHUTE_NEAR: f32 = 0.9;
     pub const CHUTE_REACH: f32 = 4.6;
+    /// A tarp shelter (the tent's `kind: tarp`): a pole's thickness, and how far the low edge of a flat one is
+    /// under the high one.
+    pub const TARP_POLE: f32 = 0.1;
+    pub const TARP_DROP: f32 = 0.4;
 }
 
 /// Parts: 0 the sledge, 1 its load.
@@ -381,6 +387,18 @@ fn cargo_sledge(ctx: &KitCtx) -> Vec<PartSolid> {
 /// Parts: 0 the tent: a low box and a narrower one up to near the ridge.
 fn tent(ctx: &KitCtx) -> Vec<PartSolid> {
     let [l, w, h] = ctx.size;
+    if ctx.settings.text("kind") == "tarp" {
+        // a tarp shelter: two poles along +t, and two shorter ones along -t where it is not a lean-to
+        use field_m::{TARP_DROP, TARP_POLE};
+        let mut out = Vec::new();
+        for s in [0.0, l - TARP_POLE] {
+            out.push(cuboid(ctx, 0, [s, w - TARP_POLE, 0.0], [s + TARP_POLE, w, h]));
+            if !ctx.settings.flag("lean") {
+                out.push(cuboid(ctx, 0, [s, 0.0, 0.0], [s + TARP_POLE, TARP_POLE, h - TARP_DROP]));
+            }
+        }
+        return out;
+    }
     vec![
         cuboid(ctx, 0, [0.0, 0.0, 0.0], [l, w, h * 0.45]),
         cuboid(ctx, 0, [l * 0.2, w * 0.25, h * 0.45], [l * 0.8, w * 0.75, h * 0.9]),
@@ -432,6 +450,142 @@ fn air_drop_pallet(ctx: &KitCtx) -> Vec<PartSolid> {
     let [l, w, h] = ctx.size;
     let top = if ctx.settings.flag("burst") { h * 0.6 } else { h };
     vec![cuboid(ctx, 0, [0.1, 0.1, 0.0], [l - 0.1, w - 0.1, top])]
+}
+
+/// The truck's measures, shared with its art (`vetf_art::kit::trucks`). A vehicle's front is at +s.
+pub mod truck_m {
+    /// A wheel's radius; a pickup's.
+    pub const R: f32 = 0.5;
+    pub const PICKUP_R: f32 = 0.38;
+    /// A deck's top; a low-loader's low deck and the length of its neck; a log truck's bunks' top.
+    pub const DECK: f32 = 0.95;
+    pub const LOW_DECK: f32 = 0.62;
+    pub const NECK: f32 = 1.6;
+    pub const BUNK: f32 = 1.08;
+    /// The cab: its length, its windows' sill, its top at most, its roof's thickness.
+    pub const CAB_L: f32 = 2.2;
+    pub const SILL: f32 = 1.65;
+    pub const CAB_TOP: f32 = 2.9;
+    pub const ROOF: f32 = 0.25;
+    /// A bus's floor line and its windows' sill; a coach's sill; the height a roof rack's bags take.
+    pub const BUS_FLOOR: f32 = 0.35;
+    pub const BUS_SILL: f32 = 1.3;
+    pub const COACH_SILL: f32 = 1.55;
+    pub const ROOF_BAGS: f32 = 0.4;
+    /// A pickup's cab along its length (two shares) and its windows' sill.
+    pub const PICKUP_CAB: (f32, f32) = (0.36, 0.7);
+    pub const PICKUP_SILL: f32 = 1.12;
+    /// A flat bed's headboard's top, a bucket truck's lockers' top.
+    pub const HEADBOARD: f32 = 2.0;
+    pub const LOCKER: f32 = 1.6;
+    /// A log's radius on the bed, a bag's height.
+    pub const LOG_R: f32 = 0.22;
+    pub const BAG_H: f32 = 0.22;
+
+    pub struct Layout {
+        /// Where the bed ends, behind the cab.
+        pub bed_end: f32,
+        /// The bed a load lies on: `s0, s1, t0, t1` and its top; none for a kind that carries no load.
+        pub bed: Option<[f32; 5]>,
+    }
+
+    pub fn layout(kind: &str, [len, wid, _]: [f32; 3]) -> Layout {
+        let bed_end = len - CAB_L - 0.15;
+        let bed = match kind {
+            "flat" => Some([0.2, bed_end - 0.3, 0.15, wid - 0.15, DECK]),
+            "log" => Some([0.2, bed_end - 0.3, 0.15, wid - 0.15, BUNK]),
+            "lowloader" => Some([0.3, bed_end - NECK - 0.3, 0.2, wid - 0.2, LOW_DECK]),
+            "pickup" => Some([0.15, len * PICKUP_CAB.0 - 0.15, 0.15, wid - 0.15, 0.8]),
+            _ => None,
+        };
+        Layout { bed_end, bed }
+    }
+
+    /// Rows of logs for a load of `amt` on a bed at `z` under `h`.
+    pub fn log_rows(amt: f32, z: f32, h: f32) -> u32 {
+        let fit = (((h - z) / LOG_R - 2.0) / 1.75).floor().max(0.0) as u32 + 1;
+        ((amt * 4.0).ceil() as u32).clamp(1, fit)
+    }
+
+    /// Layers of bags for a load of `amt`.
+    pub fn bag_layers(amt: f32) -> u32 {
+        ((amt * 4.0).ceil() as u32).max(1)
+    }
+}
+
+/// Parts: 0 the body, 1 the windows (glass), 2 a load of logs, 3 a load of hull ribs, 4 a load of bags.
+fn truck(ctx: &KitCtx) -> Vec<PartSolid> {
+    use truck_m::*;
+    let [l, w, h] = ctx.size;
+    let kind = ctx.settings.text("kind");
+    let lay = layout(kind, ctx.size);
+    let mut out = Vec::new();
+    let cabin = |out: &mut Vec<PartSolid>, s0: f32, s1: f32, z0: f32, sill: f32, top: f32| {
+        out.push(cuboid(ctx, 0, [s0, 0.0, z0], [s1, w, sill]));
+        out.push(cuboid(ctx, 1, [s0, 0.0, sill], [s1, w, top - ROOF]));
+        out.push(cuboid(ctx, 0, [s0, 0.0, top - ROOF], [s1, w, top]));
+    };
+    match kind {
+        "bus" | "coach" => {
+            let top = if ctx.settings.flag("roof_bags") { h - ROOF_BAGS } else { h };
+            cabin(&mut out, 0.0, l, BUS_FLOOR, if kind == "coach" { COACH_SILL } else { BUS_SILL }, top);
+        }
+        "pickup" => {
+            out.push(cuboid(ctx, 0, [0.0, 0.0, 0.2], [l, w, PICKUP_SILL]));
+            cabin(&mut out, l * PICKUP_CAB.0, l * PICKUP_CAB.1, PICKUP_SILL, PICKUP_SILL + 0.01, h);
+        }
+        _ => {
+            cabin(&mut out, l - CAB_L, l, 0.3, SILL, h.min(CAB_TOP));
+            let be = lay.bed_end;
+            match kind {
+                "lowloader" => {
+                    out.push(cuboid(ctx, 0, [0.0, 0.0, 0.2], [be - NECK, w, LOW_DECK]));
+                    out.push(cuboid(ctx, 0, [be - NECK, 0.0, 0.3], [l - CAB_L, w, DECK]));
+                }
+                "mixer" => {
+                    let r0 = (w / 2.0 - 0.1).min(1.15);
+                    out.push(cuboid(ctx, 0, [0.0, 0.0, 0.3], [l - CAB_L, w, DECK]));
+                    out.push(cuboid(ctx, 0, [0.7, w / 2.0 - r0, DECK], [be - 0.3, w / 2.0 + r0, h.min(3.3)]));
+                }
+                "bucket" => out.push(cuboid(ctx, 0, [0.0, 0.0, 0.3], [l - CAB_L, w, LOCKER])),
+                _ => {
+                    out.push(cuboid(ctx, 0, [0.0, 0.0, 0.3], [l - CAB_L, w, DECK]));
+                    out.push(cuboid(ctx, 0, [be - 0.1, 0.05, DECK], [be, w - 0.05, HEADBOARD]));
+                }
+            }
+        }
+    }
+    if let Some([s0, s1, t0, t1, z]) = lay.bed {
+        let amt = ctx.settings.num("load_amt").clamp(0.0, 1.0);
+        match ctx.settings.text("load") {
+            "logs" => {
+                let top = z + LOG_R * (2.0 + 1.75 * (log_rows(amt, z, h) - 1) as f32);
+                out.push(cuboid(ctx, 2, [s0, t0, z], [s1, t1, top]));
+            }
+            "hull_ribs" => out.push(cuboid(ctx, 3, [s0, t0, z], [s1, t1, z + 0.3])),
+            "bags" | "spilled" => {
+                let layers = bag_layers(amt).saturating_sub(1).max(1);
+                out.push(cuboid(ctx, 4, [s0, t0, z], [s1, t1, z + BAG_H * layers as f32]));
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// The luggage pile's measures, shared with its art: a layer's height, a row's pitch along and across, and how
+/// high its collision reaches at most (a low box a player vaults).
+pub mod luggage_m {
+    pub const LAYER: f32 = 0.24;
+    pub const ROW_PITCH: f32 = 0.5;
+    pub const LINE_PITCH: f32 = 0.36;
+    pub const SOLID_MAX: f32 = 0.6;
+}
+
+/// Parts: 0 the pile, a low box.
+fn luggage_pile(ctx: &KitCtx) -> Vec<PartSolid> {
+    let [l, w, h] = ctx.size;
+    vec![cuboid(ctx, 0, [0.0, 0.0, 0.0], [l, w, h.min(luggage_m::SOLID_MAX)])]
 }
 
 #[cfg(test)]

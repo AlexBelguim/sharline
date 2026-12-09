@@ -14,6 +14,7 @@ pub mod props;
 pub mod site;
 pub mod snowfield;
 pub mod field;
+pub mod trucks;
 pub mod works;
 
 use crate::harbour::kit::Local;
@@ -81,6 +82,7 @@ pub fn shared() -> Vec<KitArt> {
     all.extend(forest::pieces());
     all.extend(works::pieces());
     all.extend(field::pieces());
+    all.extend(trucks::pieces());
     all
 }
 

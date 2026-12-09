@@ -279,9 +279,57 @@ fn cargo_sledge(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
 
 // ---- tent
 
+/// The tent's `kind: tarp` (KR-008): a tarp on two poles along +t, pegged to the ground at -t as a lean-to or on
+/// two more, shorter poles as a roof. Open sides.
+fn tarp_shelter(m: &mut ArtMesh, ctx: &KitCtx, l: &Local) {
+    let [len, wid, h] = ctx.size;
+    let lean = ctx.settings.flag("lean");
+    let paint = match ctx.settings.text("paint") {
+        "olive" => TARP_OLIVE,
+        "orange" => CAB,
+        "yellow" => PUMP,
+        _ => TARP,
+    };
+    let half = TARP_POLE / 2.0;
+    let low = if lean { 0.1 } else { h - TARP_DROP };
+    for s in [half, len - half] {
+        m.prism(WOOD_DARK, l.p(s, wid - half, -0.1), l.p(s, wid - half, h), half, 6);
+        l.bar(m, ROPE, (s, wid - half, h - 0.05), (s, wid + 1.0, 0.02), 0.025);
+        if lean {
+            m.prism(STEEL_DARK, l.p(s, 0.05, -0.05), l.p(s, 0.05, 0.16), 0.025, 5);
+        } else {
+            m.prism(WOOD_DARK, l.p(s, half, -0.1), l.p(s, half, low), half, 6);
+            l.bar(m, ROPE, (s, half, low - 0.05), (s, -1.0, 0.02), 0.025);
+        }
+    }
+    // the sheet: a thin slab from the low edge to the high one, hanging a little past the poles
+    let (t0, t1) = (if lean { 0.0 } else { -0.15 }, wid + 0.15);
+    let z_at = |t: f32| low + (h - low) * (t - half) / (wid - TARP_POLE).max(0.1) - 0.03;
+    let (za, zb) = (z_at(t0).max(0.05), z_at(t1));
+    let (s0, s1) = (-0.12, len + 0.12);
+    m.hexa(
+        paint,
+        [
+            l.p(s0, t0, za),
+            l.p(s1, t0, za),
+            l.p(s1, t1, zb),
+            l.p(s0, t1, zb),
+            l.p(s0, t0, za + 0.03),
+            l.p(s1, t0, za + 0.03),
+            l.p(s1, t1, zb + 0.03),
+            l.p(s0, t1, zb + 0.03),
+        ],
+    );
+    // a ridge line under the high edge
+    l.bar(m, ROPE, (half, wid - half, h - 0.09), (len - half, wid - half, h - 0.09), 0.025);
+}
+
 fn tent(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let m = &mut out.mesh;
     let [len, wid, h] = ctx.size;
+    if ctx.settings.text("kind") == "tarp" {
+        return tarp_shelter(m, ctx, l);
+    }
     let (skin, dark) = match ctx.settings.text("paint") {
         "yellow" => (PUMP, TENT_DOOR),
         "olive" => (TARP_OLIVE, TENT_DOOR),
