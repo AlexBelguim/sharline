@@ -1,0 +1,235 @@
+{
+  "map": "kit_bench",
+  "source": "C:/vetf-target/cap/jobs\\kit-kit_bench-mxffwe0z.ron",
+  "started_at": 1796779125,
+  "finished_at": 1796779133,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:\\git\\val etf\\art/mocks/kit/sheet_first",
+  "shots": [
+    {
+      "name": "jersey_barrier",
+      "file": "jersey_barrier.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "jersey_barrier 3.00 x 0.62 x 0.90 m, settings {}, materials: body = concrete; the striped post is 1.8 m",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        -2.295,
+        -6.9,
+        2.865
+      ],
+      "look_at": [
+        1.5,
+        0.0,
+        0.405
+      ],
+      "fov": 55.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 94,
+      "secs": 0.7903359
+    },
+    {
+      "name": "water_barrier",
+      "file": "water_barrier.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "water_barrier 2.00 x 0.55 x 1.00 m, settings {}, materials: body = plastic; the striped post is 1.8 m",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        4.52,
+        -5.6,
+        2.46
+      ],
+      "look_at": [
+        7.6,
+        0.0,
+        0.45
+      ],
+      "fov": 55.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7909145
+    },
+    {
+      "name": "crates",
+      "file": "crates.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "crates 2.20 x 1.50 x 1.65 m, settings {}, materials: body = wood_thin; the striped post is 1.8 m",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        10.077,
+        -5.86,
+        2.876
+      ],
+      "look_at": [
+        13.3,
+        0.0,
+        0.7425
+      ],
+      "fov": 55.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7905632
+    },
+    {
+      "name": "pallets",
+      "file": "pallets.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "pallets 1.25 x 1.05 x 1.30 m, settings {}, materials: body = wood_thin; the striped post is 1.8 m",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        16.0455,
+        -4.69,
+        2.2915
+      ],
+      "look_at": [
+        18.625,
+        0.0,
+        0.585
+      ],
+      "fov": 55.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7903741
+    },
+    {
+      "name": "skip",
+      "file": "skip.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "skip 4.00 x 2.00 x 1.75 m, settings {}, materials: body = metal_heavy; the striped post is 1.8 m",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        20.34,
+        -8.2,
+        3.745
+      ],
+      "look_at": [
+        24.85,
+        0.0,
+        0.7875
+      ],
+      "fov": 55.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7926975
+    },
+    {
+      "name": "street_lamp",
+      "file": "street_lamp.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "street_lamp 2.00 x 0.50 x 8.00 m, settings {}, materials: body = metal_heavy; the striped post is 1.8 m",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        24.08,
+        -13.4,
+        8.69
+      ],
+      "look_at": [
+        31.45,
+        0.0,
+        3.6
+      ],
+      "fov": 55.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7905906
+    },
+    {
+      "name": "watchtower",
+      "file": "watchtower.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "watchtower 2.00 x 2.00 x 2.00 m, settings {}, materials: not in the kit yet; the striped post is 1.8 m",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        33.97,
+        -5.6,
+        2.96
+      ],
+      "look_at": [
+        37.05,
+        0.0,
+        0.9
+      ],
+      "fov": 55.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7898508
+    },
+    {
+      "name": "sheet",
+      "file": "sheet.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the whole sheet: jersey_barrier, water_barrier, crates, pallets, skip, street_lamp, watchtower",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        19.325,
+        -45.691425,
+        11.0952
+      ],
+      "look_at": [
+        19.325,
+        0.0,
+        1.5
+      ],
+      "fov": 55.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7905674
+    }
+  ],
+  "errors": [],
+  "agent": "kit",
+  "warnings": [
+    "kit: sheet_watchtower (unknown_kit): no kit piece watchtower and no fallback: a striped box is drawn"
+  ],
+  "level_kept": false,
+  "seconds": 8.331208,
+  "flythrough": null
+}
