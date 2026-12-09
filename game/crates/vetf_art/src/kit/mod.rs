@@ -22,6 +22,7 @@ pub mod ship;
 pub mod small;
 mod detail;
 pub mod mission;
+mod building;
 pub mod woods;
 pub mod works;
 
@@ -98,6 +99,7 @@ pub fn shared() -> Vec<KitArt> {
     all.extend(small::pieces());
     all.extend(woods::pieces());
     all.extend(mission::pieces());
+    all.extend(building::pieces());
     all
 }
 

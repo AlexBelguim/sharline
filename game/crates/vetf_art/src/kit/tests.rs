@@ -288,7 +288,7 @@ fn a_windsock_that_follows_the_map_streams_down_its_wind() {
 fn objects_are_built_flat_and_surfaces_are_not() {
     let c = Catalog::embedded();
     let kit = shared();
-    for id in SURFACES.iter().filter(|id| **id != "building_shell") {
+    for id in SURFACES {
         assert!(c.pieces.contains_key(*id), "{id} is in SURFACES and not in the catalog");
     }
     let env = Env::default();
