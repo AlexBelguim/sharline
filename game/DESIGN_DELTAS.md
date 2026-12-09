@@ -4243,8 +4243,8 @@ Breakable glass (DESIGN_DELTAS 69 "Not yet") and bullet holes for the new maps' 
   the frame. The Fjord Range's build-mode `collision.json` is re-exported (`export_brushes`).
 - **Glass drawn as one quad across many panes is cut per pane**: a glass mesh's triangles are split along a broken
   pane's faces and only the parts inside it are dropped (`glass::cut_mesh`; new corners take interpolated attributes).
-  The Fjord Range's art draws each divider as one glass box, so the art keeps standing round the broken pane. Its
-  art has no posts yet: they are collision only there until `kit.glb` is re-exported.
+  The Fjord Range's `kit.glb` is re-exported from the paned brushes (`build_kit.py`), so its art draws each pane and
+  its graphite posts; the cut still covers any glass drawn across panes.
 - **Exit holes** (69 "Not yet"): the far side of a thin surface a bullet went through takes the EXIT look (torn
   outward in petals) for the kinds in `exit_look` (plaster, cladding, wood, metal, plastic). Glass and cloth show
   their own hole on both sides.
@@ -4288,7 +4288,7 @@ Breakable glass (DESIGN_DELTAS 69 "Not yet") and bullet holes for the new maps' 
 - **Playtest checklist:**
   1. Range: shoot a pane of a glass divider. That pane alone shatters at once, for you and for a friend who has joined.
      Shards fall away from you, a glass sound plays, and the gap no longer blocks shots, sight or walking. The panes
-     either side and the steel posts stay. Check the same on the Fjord Range, where the posts are not drawn yet.
+     either side and the steel posts stay. Check the same on the Fjord Range.
   2. Join late, after a pane broke. That pane is already gone (and only that one), with no shards or sound.
   3. A new round mends every pane.
   4. Harbour Front: break a window from inside and from outside.
@@ -4300,7 +4300,6 @@ Breakable glass (DESIGN_DELTAS 69 "Not yet") and bullet holes for the new maps' 
   8. New maps: hull plate sparks and dents, rock and coral chip (coral pale), tarps tear with no debris, plastic
      punches clean, kelp and leaves puff leaves with no mark.
 - **Not yet:**
-  - The Fjord Range's art has no posts between its panes (collision only) until its `kit.glb` is re-exported.
   - A see-through hole shows a colour, not a view.
   - Holes on movers follow the mover's box frame, which is right for doors and lifts but not for a mover that changes
     shape.
