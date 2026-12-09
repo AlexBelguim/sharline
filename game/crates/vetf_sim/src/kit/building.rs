@@ -1181,7 +1181,9 @@ impl Shell {
                             Use::Works => ((pitch * 0.5).min(2.4), 1.1, (room - 1.4).max(1.6)),
                             Use::Shed => (0.9, 0.8, 1.3),
                         };
-                        if usage == Use::Shed && (i != 0 || side.along_s()) {
+                        // a shed: a window in each end, one in every other bay of its back
+                        let (rear, end) = (side == door_side.opposite(), side.along_s() != door_side.along_s());
+                        if usage == Use::Shed && !(end && i == 0) && !(rear && i % 2 == 0) {
                             continue;
                         }
                         self.cut(b, side, mid(i), floor, OpenKind::Window, w, h.min(room - sill - 0.1), sill);
@@ -1375,6 +1377,13 @@ impl Shell {
         (k >= 1 && k as u32 <= st.flights && (z - k as f32 * st.floor_h).abs() < 0.05).then(|| st.well())
     }
 
+    /// Whether a block's top storey is open to its roof: a works hall or a shed has no ceiling, and nothing has one
+    /// under a sawtooth roof's lights.
+    pub fn open_roof(&self, bi: usize) -> bool {
+        let b = &self.blocks[bi];
+        b.roof != Roof::Flat && (matches!(self.usage, Use::Works | Use::Shed) || b.roof == Roof::Sawtooth)
+    }
+
     /// The floors and decks of a block: each a rectangle `(s0, t0, s1, t1)` with its top at `z`, its thickness and
     /// whether it is the roof's deck.
     pub fn slabs(&self, bi: usize) -> Vec<([f32; 4], f32, f32, bool)> {
@@ -1385,6 +1394,9 @@ impl Shell {
         let mut out = Vec::new();
         for j in 1..=b.floors {
             let deck = j == b.floors;
+            if deck && self.open_roof(bi) {
+                continue;
+            }
             let z = if deck { b.eave } else { b.z0 + j as f32 * b.floor_h };
             let thick = if !deck || b.roof == Roof::Flat { SLAB } else { CEILING };
             let hole = if stairs_here { self.stair_hole(z) } else { None };

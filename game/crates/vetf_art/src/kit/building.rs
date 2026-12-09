@@ -216,6 +216,9 @@ fn building_shell(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             l.cuboid(m, k.floor, b.lo[0] + w, b.lo[1] + w, 0.004, b.hi[0] - w, b.hi[1] - w, 0.03);
         }
         roof(m, l, &shell, b, &k);
+        if shell.open_roof(bi) {
+            frames(m, l, &shell, b);
+        }
     }
     stairs(m, l, &shell);
     if let Some(st) = shell.out_stair {
@@ -798,6 +801,66 @@ fn roof(m: &mut ArtMesh, l: &Local, shell: &Shell, b: &Block, k: &Look) {
             }
         }
         _ => {}
+    }
+}
+
+/// What carries a roof nothing hides from inside: a beam under each of a sawtooth's lights; under any other roof a
+/// tie beam every few metres, with a post to the ridge and two struts where the roof has one.
+fn frames(m: &mut ArtMesh, l: &Local, shell: &Shell, b: &Block) {
+    let t = shell.wall;
+    let (e, r) = (b.eave, b.rise);
+    let z = e - 0.11;
+    match b.roof {
+        Roof::Flat => {}
+        Roof::Sawtooth => {
+            let at = |u: f32, v: f32, z: f32| if b.ridge_s { l.p(u, v, z) } else { l.p(v, u, z) };
+            let (ku, kv) = if b.ridge_s { (0, 1) } else { (1, 0) };
+            for [u, ..] in b.lights() {
+                if u > b.lo[ku] + 0.5 {
+                    m.bar(STEEL_DARK, at(u + 0.06, b.lo[kv] + t, z), at(u + 0.06, b.hi[kv] - t, z), 0.2);
+                }
+            }
+        }
+        Roof::Pitched | Roof::Hipped => {
+            let at = |u: f32, v: f32, z: f32| if b.ridge_s { l.p(u, v, z) } else { l.p(v, u, z) };
+            let (ku, kv) = if b.ridge_s { (0, 1) } else { (1, 0) };
+            let (v0, v1) = (b.lo[kv] + t, b.hi[kv] - t);
+            let (vm, half) = ((v0 + v1) / 2.0, (v1 - v0) / 2.0);
+            let long = b.hi[ku] - b.lo[ku];
+            let n = (long / 3.5).round().max(1.0) as u32;
+            // (a hipped roof's ends come down: the frames keep clear of them)
+            let clear = if b.roof == Roof::Hipped { half + t + 0.4 } else { 0.0 };
+            for i in 1..n {
+                let u = b.lo[ku] + long * i as f32 / n as f32;
+                if u < b.lo[ku] + clear || u > b.hi[ku] - clear {
+                    continue;
+                }
+                m.bar(BLD_DOOR_WOOD, at(u, v0, z), at(u, v1, z), 0.14);
+                if r > 0.9 {
+                    m.bar(BLD_DOOR_WOOD, at(u, vm, z + 0.07), at(u, vm, e + r - 0.3), 0.1);
+                    for s in [-1.0f32, 1.0] {
+                        m.bar(
+                            BLD_DOOR_WOOD,
+                            at(u, vm + s * half * 0.5, z + 0.07),
+                            at(u, vm + s * 0.05, e + r * 0.6),
+                            0.08,
+                        );
+                    }
+                }
+            }
+        }
+        Roof::Mono => {
+            // across the fall, wall to wall
+            let s_fall = !b.high.along_s();
+            let at = |u: f32, v: f32, z: f32| if s_fall { l.p(v, u, z) } else { l.p(u, v, z) };
+            let (ku, kv) = if s_fall { (1, 0) } else { (0, 1) };
+            let long = b.hi[ku] - b.lo[ku];
+            let n = (long / 3.5).round().max(1.0) as u32;
+            for i in 1..n {
+                let u = b.lo[ku] + long * i as f32 / n as f32;
+                m.bar(BLD_DOOR_WOOD, at(u, b.lo[kv] + t, z), at(u, b.hi[kv] - t, z), 0.14);
+            }
+        }
     }
 }
 
