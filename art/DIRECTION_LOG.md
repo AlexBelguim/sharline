@@ -981,3 +981,19 @@
       plate, rock, coral, fabric, plastic...). Every MAP_KIT piece carries a material per part (a cabin's walls wood,
       its windows glass, its roof sheet metal), not one per piece.
     - Built now by one agent, alongside the map passes.
+66. **Maps need a story: points of interest, not scattered cover (2026-12-09).** The user, on RIMEWELL after its art
+    pass: "the rimewell map make no sense to me? like those ramps are massive, also there is random crap all over, it
+    should more like points of interest that make sense, a road around stuff a perimeter, a watch tower etc ... like
+    stuff needs to have a story behind it why it is there if you know what i mean, like in escape from tarkov".
+    - **Everything on a map has a reason to be there.** A map is a place with a history: who built it, what it was
+      for, what happened, who is there now. Every point of interest follows from that, and so does the cover: vehicles
+      abandoned on a road, a supply dump by the hangar, a collapsed fence, sandbags at a checkpoint.
+    - **The layout reads like a real site:** roads connect the places people actually went; a perimeter fence with
+      gates, checkpoints and watchtowers; utilities run where they would (power lines, pipes, fuel lines); open ground
+      between points of interest is open on purpose, with a few landmarks and natural folds for cover.
+    - **No evenly scattered filler.** Random scatter is only for natural ground detail (rocks, snow, scrub) and follows
+      terrain, never as the map's cover. Big shapes (ramps, drifts, berms) are sized and placed for a reason.
+    - Study how good extraction-shooter and other game maps make their places read (principles only; the designs stay
+      original, CLAUDE.md).
+    - RIMEWELL is the pilot: its layout is redesigned as a story with a plan picture for the user to approve before it
+      is built (on the MAP_KIT kit, as data). The other maps are checked with the same lens after.
