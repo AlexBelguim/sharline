@@ -1,0 +1,545 @@
+{
+  "map": "plumb_line",
+  "source": "C:/vetf-target/cap/jobs\\skyfoot-story-plumb_line-mxfnpj03.ron",
+  "started_at": 1796792242,
+  "finished_at": 1796792262,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:/git/val etf\\art/mocks/capture/plumb_line/skyfoot-story/before",
+  "shots": [
+    {
+      "name": "bird",
+      "file": "bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the whole map from 700 m up south of it (50 degrees down), the car docked, no fog",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        500.0,
+        -200.0,
+        700.0
+      ],
+      "look_at": [
+        500.0,
+        380.0,
+        0.0
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 73,
+      "secs": 0.836476
+    },
+    {
+      "name": "top",
+      "file": "top.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the playable area (1000 x 880 m) from straight above, north up, no perspective or fog",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        500.0,
+        440.0,
+        80.0
+      ],
+      "look_at": [
+        500.0,
+        440.0,
+        -16.0
+      ],
+      "fov": 80.0,
+      "ortho_m": 1600.0,
+      "fog": "off",
+      "frames": 42,
+      "secs": 0.8203507
+    },
+    {
+      "name": "bird_anchor",
+      "file": "bird_anchor.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the anchor from the south-east: skirt, terrace, drums, platform, collar, the docked car, the Line",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        640.0,
+        300.0,
+        160.0
+      ],
+      "look_at": [
+        500.0,
+        470.0,
+        12.0
+      ],
+      "fov": 60.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8203483
+    },
+    {
+      "name": "tension_hall",
+      "file": "tension_hall.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "in the Tension Hall looking north: the sledges run north while the car is docked",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        500.0,
+        560.0,
+        -4.3
+      ],
+      "look_at": [
+        500.0,
+        690.0,
+        -3.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 44,
+      "secs": 0.8215793
+    },
+    {
+      "name": "ops_deck",
+      "file": "ops_deck.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the tower's ops deck through its glass, toward the anchor",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        326.0,
+        513.0,
+        31.7
+      ],
+      "look_at": [
+        500.0,
+        470.0,
+        40.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 43,
+      "secs": 0.8720583
+    },
+    {
+      "name": "west_gate",
+      "file": "west_gate.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "on the platform at the west boarding gate, looking up at the docked car and the Line",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        478.0,
+        470.0,
+        13.7
+      ],
+      "look_at": [
+        500.0,
+        470.0,
+        60.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 31,
+      "secs": 0.8506195
+    },
+    {
+      "name": "yards",
+      "file": "yards.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the yards between the pod stacks and the wagons",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        700.0,
+        420.0,
+        1.7
+      ],
+      "look_at": [
+        790.0,
+        430.0,
+        4.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 41,
+      "secs": 0.9092856
+    },
+    {
+      "name": "fill_podworks_floor",
+      "file": "fill_podworks_floor.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Pod Works hangar's floor from its west door: the jigs, crates, the half-built car",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        698.0,
+        210.0,
+        1.6
+      ],
+      "look_at": [
+        800.0,
+        210.0,
+        5.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 36,
+      "secs": 0.905678
+    },
+    {
+      "name": "lamp_house",
+      "file": "lamp_house.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the power plant and the Lamp House",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        780.0,
+        712.0,
+        1.7
+      ],
+      "look_at": [
+        830.0,
+        730.0,
+        14.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 40,
+      "secs": 0.8731903
+    },
+    {
+      "name": "fill_turbine_hall",
+      "file": "fill_turbine_hall.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the turbine hall from its west door: the turbines, the gallery, the cell racks",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        706.0,
+        681.0,
+        1.7
+      ],
+      "look_at": [
+        775.0,
+        664.0,
+        4.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 35,
+      "secs": 0.8590938
+    },
+    {
+      "name": "spindle",
+      "file": "spindle.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "Spindle on the lower terrace by the clinic, the Rim behind",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        290.0,
+        158.0,
+        -12.3
+      ],
+      "look_at": [
+        345.0,
+        178.0,
+        -8.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 35,
+      "secs": 0.858596
+    },
+    {
+      "name": "fill_the_drop",
+      "file": "fill_the_drop.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Drop: Car Six among the ribbon's folds, the burst pods",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        62.0,
+        92.0,
+        -12.4
+      ],
+      "look_at": [
+        96.0,
+        107.0,
+        -11.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 42,
+      "secs": 0.9269116
+    },
+    {
+      "name": "visitor_centre",
+      "file": "visitor_centre.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Visitor Centre from the Processional",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        505.0,
+        305.0,
+        1.7
+      ],
+      "look_at": [
+        545.0,
+        255.0,
+        6.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 45,
+      "secs": 0.8199452
+    },
+    {
+      "name": "processional",
+      "file": "processional.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Processional and the Splice, looking north to the anchor",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        500.0,
+        300.0,
+        1.7
+      ],
+      "look_at": [
+        500.0,
+        460.0,
+        22.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 51,
+      "secs": 0.8169015
+    },
+    {
+      "name": "fill_camp_canteen",
+      "file": "fill_camp_canteen.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside the canteen: tables, the counter",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        168.0,
+        692.0,
+        1.6
+      ],
+      "look_at": [
+        203.0,
+        692.0,
+        1.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 47,
+      "secs": 0.868501
+    },
+    {
+      "name": "fill_route_north",
+      "file": "fill_route_north.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "cover on the north shore route",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        300.0,
+        755.0,
+        1.6
+      ],
+      "look_at": [
+        560.0,
+        760.0,
+        1.5
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 48,
+      "secs": 0.8250538
+    },
+    {
+      "name": "fill_weather_station",
+      "file": "fill_weather_station.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the weather station on its bluff: the station, the mast, the radar",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        152.0,
+        795.0,
+        11.6
+      ],
+      "look_at": [
+        130.0,
+        770.0,
+        16.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 47,
+      "secs": 0.8265163
+    },
+    {
+      "name": "fill_freight_gate",
+      "file": "fill_freight_gate.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Freight Gate: the booth, the booms, the relay pad",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        930.0,
+        112.0,
+        1.6
+      ],
+      "look_at": [
+        952.0,
+        78.0,
+        2.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 43,
+      "secs": 0.8380662
+    },
+    {
+      "name": "fill_route_west",
+      "file": "fill_route_west.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "cover on the west route to the anchor (H_W to the west gate)",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        232.0,
+        520.0,
+        1.6
+      ],
+      "look_at": [
+        300.0,
+        470.0,
+        1.5
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 60,
+      "secs": 0.7940308
+    },
+    {
+      "name": "fill_route_east",
+      "file": "fill_route_east.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "cover on the east route south to the Pod Works",
+      "tick": 64800,
+      "states": {},
+      "eye": [
+        648.0,
+        310.0,
+        1.6
+      ],
+      "look_at": [
+        900.0,
+        300.0,
+        1.5
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 73,
+      "secs": 0.8046243
+    }
+  ],
+  "errors": [],
+  "agent": "skyfoot-story",
+  "warnings": [],
+  "level_kept": false,
+  "seconds": 20.772972,
+  "flythrough": null
+}
