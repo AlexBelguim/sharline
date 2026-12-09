@@ -26,7 +26,10 @@
     shot_timeout_s: 90,
     save_timeout_s: 20,
     // --capture-serve: how often the folder is looked at (s), and how long without a job before it closes (s; 0 never)
-    serve: (poll_s: 0.25, idle_exit_s: 1800),
+    // the one folder every agent's jobs go into (`--capture-serve` with no folder; tools/capture_job.mjs);
+    // how many of an agent's last rerun_on_change jobs are taken again when a file of their map changes;
+    // jobs for the map already loaded go first, for at most this many in a row while other maps wait
+    serve: (poll_s: 0.25, idle_exit_s: 1800, folder: "C:/vetf-target/cap/jobs", reruns_per_agent: 2, same_map_streak: 4),
     // the `dev-reload` data watcher: how often it scans data/ (s), and how long a file must hold still to count (s)
     reload: (poll_s: 0.4, debounce_s: 0.3),
     // fly-throughs (`--capture-map <map> --flythrough`, a map's `flythrough: (..)`): a camera path rendered frame by

@@ -52,9 +52,15 @@ pub fn release_lock(lock: File) {
 }
 
 /// The next job file in the folder: `*.ron`, oldest first (by modification time, then name).
+#[cfg(test)]
 pub fn next_job(folder: &Path) -> Option<PathBuf> {
-    let mut jobs: Vec<(std::time::SystemTime, PathBuf)> = std::fs::read_dir(folder)
-        .ok()?
+    jobs(folder).into_iter().next()
+}
+
+/// Every job file in the folder, oldest first.
+pub fn jobs(folder: &Path) -> Vec<PathBuf> {
+    let Ok(dir) = std::fs::read_dir(folder) else { return Vec::new() };
+    let mut jobs: Vec<(std::time::SystemTime, PathBuf)> = dir
         .flatten()
         .filter_map(|e| {
             let p = e.path();
@@ -66,7 +72,44 @@ pub fn next_job(folder: &Path) -> Option<PathBuf> {
         })
         .collect();
     jobs.sort();
-    jobs.into_iter().next().map(|(_, p)| p)
+    jobs.into_iter().map(|(_, p)| p).collect()
+}
+
+/// The next job with map affinity (MAP_KIT.md 5.1): the oldest job for the map already loaded goes first, so five
+/// agents on five maps do not make the server load a level per job; after `max_streak` such jobs in a row the
+/// oldest job of all goes, so nobody waits for ever. `streak`: how many jobs in a row the loaded map has had.
+pub fn pick_job(folder: &Path, loaded: Option<&str>, streak: u32, max_streak: u32) -> Option<PathBuf> {
+    let jobs = jobs(folder);
+    let oldest = jobs.first()?.clone();
+    let Some(loaded) = loaded.filter(|_| streak < max_streak) else { return Some(oldest) };
+    let same = jobs.iter().find(|p| map_of(p).is_some_and(|m| m.eq_ignore_ascii_case(loaded)));
+    Some(same.cloned().unwrap_or(oldest))
+}
+
+/// The map a job file asks for (none: it does not parse; the server refuses it when it is taken).
+pub fn map_of(path: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(path).ok()?;
+    super::job::Job::parse(&text).ok().map(|j| j.map)
+}
+
+/// The waiting jobs' names, oldest first.
+pub fn queue(folder: &Path) -> Vec<String> {
+    jobs(folder).iter().filter_map(|p| p.file_stem().map(|s| s.to_string_lossy().into_owned())).collect()
+}
+
+/// A number that changes when the kit's catalog does (`data/kit/*.ron`): `status.json` gives it, so an agent sees
+/// whether the server has the catalog it wrote.
+pub fn kit_rev(assets_root: &Path) -> u64 {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(assets_root.join("data").join("kit"))
+        .map(|d| d.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "ron")).collect())
+        .unwrap_or_default();
+    files.sort();
+    let mut bytes = Vec::new();
+    for f in files {
+        bytes.extend_from_slice(f.file_name().unwrap_or_default().to_string_lossy().as_bytes());
+        bytes.extend(std::fs::read(&f).unwrap_or_default());
+    }
+    vetf_sim::kit::fnv(&bytes, 6) & 0xffff_ffff
 }
 
 /// Take a job: read it and move it to `done/`. Returns its text and its name (the file stem).
@@ -103,13 +146,26 @@ pub fn stop_requested(folder: &Path) -> bool {
     }
 }
 
-/// `status.json`: idle or working on a job, since when.
-pub fn write_status(folder: &Path, state: &str, job: Option<&str>) {
+/// What `status.json` says beside the state: the map loaded, and the last job done.
+#[derive(Debug, Clone, Default)]
+pub struct StatusNote {
+    pub map: Option<String>,
+    /// The last job: its name, its seconds, and whether it kept the level.
+    pub last: Option<(String, f32, bool)>,
+}
+
+/// `status.json`: idle or working on a job, since when; the map loaded, the jobs waiting, the kit catalog's
+/// revision, and the last job's time.
+pub fn write_status(folder: &Path, state: &str, job: Option<&str>, note: &StatusNote) {
     let v = serde_json::json!({
         "pid": std::process::id(),
         "state": state,
         "job": job,
         "since": super::report::unix_now(),
+        "map": note.map,
+        "queue": queue(folder),
+        "kit_rev": kit_rev(crate::config::assets_root()),
+        "last": note.last.as_ref().map(|(name, s, kept)| serde_json::json!({ "job": name, "seconds": s, "level_kept": kept })),
     });
     let _ = std::fs::write(folder.join("status.json"), serde_json::to_string_pretty(&v).unwrap_or_default());
 }

@@ -684,3 +684,64 @@ fn a_real_capture_writes_a_picture() {
     assert!(out.join("bird.png").is_file() && out.join("capture.json").is_file());
     std::fs::remove_dir_all(&out).ok();
 }
+
+#[test]
+fn the_server_prefers_the_loaded_map_for_a_few_jobs_then_takes_the_oldest() {
+    use super::serve;
+    let dir = std::env::temp_dir().join(format!("vetf_capture_affinity_test_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    for (name, map) in [("a", "hullfall"), ("b", "rimewell"), ("c", "hullfall"), ("d", "rimewell")] {
+        std::fs::write(dir.join(format!("{name}.ron")), format!("(map: \"{map}\")")).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    let name = |p: Option<std::path::PathBuf>| p.unwrap().file_stem().unwrap().to_string_lossy().into_owned();
+    assert_eq!(serve::queue(&dir), ["a", "b", "c", "d"]);
+    assert_eq!(name(serve::pick_job(&dir, None, 0, 4)), "a", "nothing loaded: the oldest");
+    assert_eq!(name(serve::pick_job(&dir, Some("RIMEWELL"), 0, 4)), "b", "the loaded map's oldest job first");
+    assert_eq!(name(serve::pick_job(&dir, Some("rimewell"), 4, 4)), "a", "after the streak: the oldest of all");
+    assert_eq!(name(serve::pick_job(&dir, Some("opaline"), 0, 4)), "a", "no job for the loaded map: the oldest");
+    // a job that does not parse is still handed out (and refused with a reason when taken)
+    std::fs::write(dir.join("a.ron"), "(map: ").unwrap();
+    assert_eq!(serve::map_of(&dir.join("a.ron")), None);
+    assert_eq!(serve::pick_job(&dir, None, 0, 4).map(|p| p.extension().is_some()), Some(true));
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn reruns_are_kept_per_agent_and_taken_again_only_for_their_own_map() {
+    use super::run::{Rerun, remember, reruns_for};
+    use crate::dev_reload::scope;
+    let job = |map: &str, agent: &str| Job { map: map.into(), agent: Some(agent.into()), rerun_on_change: true, ..Job::default() };
+    let mut last: Vec<Rerun> = Vec::new();
+    remember(&mut last, &job("rimewell", "rw"), "rw-1", 2);
+    remember(&mut last, &job("hullfall", "hf"), "hf-1", 2);
+    remember(&mut last, &job("rimewell", "rw"), "rw-2", 2);
+    remember(&mut last, &job("rimewell", "rw"), "rw-3", 2);
+    let names = |l: &[Rerun]| l.iter().map(|r| r.stem.clone()).collect::<Vec<_>>();
+    assert_eq!(names(&last), ["hf-1", "rw-2", "rw-3"], "an agent keeps its last two; another agent's stay");
+    remember(&mut last, &job("rimewell", "rw"), "rw-2", 2);
+    assert_eq!(names(&last), ["hf-1", "rw-3", "rw-2"], "the same job again is one entry, the newest");
+
+    let changed = |files: &[&str]| files.iter().map(|f| scope::of(f)).collect::<Vec<_>>();
+    assert_eq!(reruns_for(&last, &changed(&["maps/rimewell/dressing.ron"])), ["rw-3", "rw-2"]);
+    assert_eq!(reruns_for(&last, &changed(&["data/new_maps/hullfall.ron"])), ["hf-1"]);
+    assert_eq!(reruns_for(&last, &changed(&["data/maps/hullfall/comments.ron"])), ["hf-1"]);
+    assert_eq!(reruns_for(&last, &changed(&["data/new_maps/opaline.ron"])), Vec::<String>::new());
+    assert_eq!(reruns_for(&last, &changed(&["data/kit/yard.ron"])).len(), 3, "the kit is everyone's");
+    assert_eq!(reruns_for(&last, &changed(&["data/lighting.ron"])).len(), 3);
+    assert!(reruns_for(&last, &[]).is_empty());
+}
+
+#[test]
+fn an_agents_pictures_go_into_its_own_folder_and_serve_needs_no_folder() {
+    use super::job::agent_folder;
+    assert_eq!(agent_folder(Some("Rimewell Art/2")), Some("rimewell_art_2".to_string()));
+    assert_eq!(agent_folder(Some("  ")), None);
+    assert_eq!(agent_folder(None), None);
+    assert_eq!(parse_args(&["--capture-serve".to_string()]), Ok(Mode::Serve { folder: "".into() }), "the settings' folder");
+    let s = CaptureSettings::load();
+    assert!(!s.serve.folder.is_empty() && s.serve.reruns_per_agent >= 1 && s.serve.same_map_streak >= 1);
+    let job = Job { map: "RimeWell".into(), ..Job::default() };
+    assert_eq!(job.level_key(), "rimewell");
+}

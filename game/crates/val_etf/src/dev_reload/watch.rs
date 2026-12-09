@@ -18,14 +18,21 @@ pub struct Stamp {
 
 /// The builder's placements layer files in a map's folder (DIRECTION_LOG 55, design/systems/BUILDER_MODE.md):
 /// watched too, so a capture server takes a job again when an agent saves its proposal.
-pub const LAYER_FILES: [&str; 3] = ["placements.ron", "placements.proposal.ron", "placements.editor.ron"];
+/// And the map's base layer (DIRECTION_LOG 63: `dressing.ron`, and every `.ron` in `dressing/`).
+pub const LAYER_FILES: [&str; 4] =
+    ["placements.ron", "placements.proposal.ron", "placements.editor.ron", "dressing.ron"];
+/// The folder of a map's dressing files beside `dressing.ron`.
+pub const DRESSING_DIR: &str = "dressing";
 
 /// Whether a file under the asset folder is watched: a `.ron` file under `data/` (relative path, `/` separators), or
 /// a map's placements layer (`maps/<map>/placements.ron`, `.proposal.ron`, `.editor.ron`); not a hidden file, an
 /// editor's backup or a temporary file.
 pub fn watched(rel: &str) -> bool {
     let rel = rel.replace('\\', "/");
-    let layer = rel.strip_prefix("maps/").and_then(|r| r.split_once('/')).is_some_and(|(_, f)| LAYER_FILES.contains(&f));
+    let layer = rel.strip_prefix("maps/").and_then(|r| r.split_once('/')).is_some_and(|(_, f)| {
+        LAYER_FILES.contains(&f)
+            || f.strip_prefix("dressing/").is_some_and(|d| d.ends_with(".ron") && !d.contains('/'))
+    });
     if !(rel.starts_with("data/") && rel.ends_with(".ron")) && !layer {
         return false;
     }
@@ -48,6 +55,15 @@ pub fn snapshot(root: &Path) -> Vec<(String, Stamp)> {
                 let Ok(rel) = path.strip_prefix(root) else { continue };
                 let rel = rel.to_string_lossy().replace('\\', "/");
                 out.push((rel, Stamp { modified: meta.modified().ok(), len: meta.len() }));
+            }
+            let Ok(dressing) = std::fs::read_dir(dir.path().join(DRESSING_DIR)) else { continue };
+            for entry in dressing.flatten() {
+                let (path, Ok(meta)) = (entry.path(), entry.metadata()) else { continue };
+                let Ok(rel) = path.strip_prefix(root) else { continue };
+                let rel = rel.to_string_lossy().replace('\\', "/");
+                if meta.is_file() && watched(&rel) {
+                    out.push((rel, Stamp { modified: meta.modified().ok(), len: meta.len() }));
+                }
             }
         }
     }

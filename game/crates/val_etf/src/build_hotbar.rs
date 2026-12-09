@@ -152,6 +152,8 @@ pub fn slot_from_item(item: &EditableItem) -> Slot {
             ..Slot::of(PlaceTool::SpawnA)
         },
         EditableItem::Clip(_) => Slot::of(PlaceTool::Clip),
+        // the builder has no kit tool yet (MAP_KIT.md phase 5): a kit piece copies as a clip of its place
+        EditableItem::Kit(k) => Slot { yaw_deg: k.yaw_deg, ..Slot::of(PlaceTool::Clip) },
         EditableItem::Extract(e) => Slot { yaw_deg: e.yaw_deg, ..Slot::of(PlaceTool::Extract) },
         EditableItem::Loot(_) => Slot::of(PlaceTool::Loot),
         EditableItem::Decal(d) => Slot {

@@ -23,6 +23,7 @@ pub mod fly;
 pub mod flypath;
 pub mod harbour_yard;
 pub mod job;
+pub mod kit_sheet;
 pub mod report;
 pub mod run;
 pub mod serve;
@@ -68,6 +69,7 @@ pub fn parse_args(args: &[String]) -> Result<Mode, String> {
     let mut folder: Option<String> = None;
     let mut flags = false;
     while let Some(a) = it.next() {
+        let has_value = it.clone().next().is_some_and(|n| !n.starts_with("--"));
         let mut val = || it.next().cloned().ok_or_else(|| format!("{a} needs a value"));
         match a.as_str() {
             "--capture" | "--capture-map" | "--capture-serve" => {
@@ -75,6 +77,10 @@ pub fn parse_args(args: &[String]) -> Result<Mode, String> {
                     return Err("give one of --capture, --capture-map and --capture-serve".into());
                 }
                 mode = Some(a.as_str());
+                // `--capture-serve` alone: the settings' folder (`serve.folder`)
+                if a == "--capture-serve" && !has_value {
+                    continue;
+                }
                 let v = val()?;
                 match a.as_str() {
                     "--capture" => file = Some(v),
@@ -211,9 +217,19 @@ pub fn main(args: &[String]) -> AppExit {
         }
     };
     let settings = CaptureSettings::load();
+    // `--capture-serve` with no folder: the one every agent drops its jobs into
+    let mode = match mode {
+        Mode::Serve { folder } if folder.as_os_str().is_empty() => {
+            Mode::Serve { folder: PathBuf::from(&settings.serve.folder) }
+        }
+        m => m,
+    };
+    // A capture session reads the maps' data from the asset folder, so a changed file shows without a restart
+    // (`vetf_sim::maps::data`); a played game keeps the copy it was built with.
+    vetf_sim::maps::data::set_assets_root(config::assets_root());
     let (size, lock) = match &mode {
         Mode::Once { job, .. } => {
-            if !known_map(&job.map) {
+            if job.kit_sheet.is_none() && !known_map(&job.map) {
                 eprintln!("capture: unknown map \"{}\" (known: {})", job.map, map_list().join(", "));
                 return AppExit::from_code(2);
             }
@@ -266,7 +282,16 @@ pub fn main(args: &[String]) -> AppExit {
     let kind = match &mode {
         Mode::Once { .. } => Kind::Once,
         Mode::Serve { folder } => {
-            Kind::Serve(ServeState { folder: folder.clone(), lock, next_poll: 0.0, idle_since: 0.0, last: None })
+            Kind::Serve(ServeState {
+                folder: folder.clone(),
+                lock,
+                next_poll: 0.0,
+                idle_since: 0.0,
+                last: Vec::new(),
+                pending: Vec::new(),
+                streak: 0,
+                note: Default::default(),
+            })
         }
     };
     app.insert_resource(Session {
@@ -295,6 +320,8 @@ pub fn main(args: &[String]) -> AppExit {
                     shots: Vec::new(),
                     errors: Vec::new(),
                     fly: None,
+                    level_kept: false,
+                    started_t: 0.0,
                 };
                 app.world_mut().resource_mut::<Session>().queued = Some(active);
             }

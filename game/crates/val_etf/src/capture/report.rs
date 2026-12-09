@@ -51,6 +51,15 @@ pub struct Report {
     pub out: String,
     pub shots: Vec<ShotReport>,
     pub errors: Vec<String>,
+    /// Who asked for the job (`agent` in the job).
+    pub agent: Option<String>,
+    /// What the picture shows but should not: a kit id the kit does not have yet (drawn as its fallback or the
+    /// striped request box), a setting out of range, a dressing file that did not load.
+    pub warnings: Vec<String>,
+    /// Whether the level on screen was kept (a dressing or kit change: only the changed chunks were rebuilt).
+    pub level_kept: bool,
+    /// From the job's start to its last picture (s).
+    pub seconds: f32,
     /// The job's fly-through, if it rendered one.
     pub flythrough: Option<FlyReport>,
 }

@@ -22,6 +22,7 @@
 //! depends on is opted in by [`picture_data`].
 
 pub mod picture_data;
+pub mod scope;
 pub mod watch;
 
 use bevy::prelude::*;
@@ -160,7 +161,19 @@ fn run_reloads(world: &mut World) {
     let reloads = world.resource::<DataReloads>().clone();
     let mut ran: Vec<*const ()> = Vec::new();
     let mut respawn = false;
+    let capture = world.resource::<LevelRespawn>().allowed;
+    // a capture session puts a changed dressing (or the kit's catalog) on the level where it stands
+    let mut dressing = false;
     for file in &changed {
+        let what = scope::of(file);
+        if let scope::Scope::MapData(map) = &what {
+            vetf_sim::maps::data::invalidate(map);
+        }
+        if capture && matches!(what, scope::Scope::Dressing(_) | scope::Scope::Kit) {
+            dressing = true;
+            info!("dev reload: {file} changed, the layer is put on again");
+            continue;
+        }
         let mut any = false;
         for r in reloads.matching(file) {
             any = true;
@@ -177,6 +190,17 @@ fn run_reloads(world: &mut World) {
         }
         if any {
             info!("dev reload: {file} reloaded");
+        }
+    }
+    if dressing && !respawn {
+        match crate::build_layer::reload_dressing(world) {
+            Ok(true) => {}
+            // no level with a layer on screen: the next level reads the files itself
+            Ok(false) => {}
+            Err(e) => {
+                error!("dev reload: the dressing does not go on ({e}); the level is rebuilt");
+                respawn = true;
+            }
         }
     }
     if respawn {

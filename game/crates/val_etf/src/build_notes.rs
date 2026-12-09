@@ -82,6 +82,7 @@ pub fn note_json(
                 vetf_sim::build_mode::EditableItem::Loot(_) => ("loot", None),
                 vetf_sim::build_mode::EditableItem::Decal(d) => ("decal", Some(d.decal_id.clone())),
                 vetf_sim::build_mode::EditableItem::Blockout(b) => ("blockout", Some(b.shape.as_str().to_string())),
+                vetf_sim::build_mode::EditableItem::Kit(k) => ("kit", Some(k.kit.clone())),
             };
             serde_json::json!({
                 "id": i.id(),

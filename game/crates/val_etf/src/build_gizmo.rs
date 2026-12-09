@@ -197,6 +197,7 @@ pub fn moved_copy(item: &EditableItem, id: &str, to: [f64; 3]) -> EditableItem {
         EditableItem::Loot(p) => (p.id, p.position, p.locked) = (id.into(), to, false),
         EditableItem::Decal(p) => (p.id, p.position, p.locked) = (id.into(), to, false),
         EditableItem::Blockout(p) => (p.id, p.position, p.locked) = (id.into(), to, false),
+        EditableItem::Kit(p) => (p.id, p.position, p.locked) = (id.into(), to, false),
         EditableItem::Clip(p) => {
             (p.id, p.locked) = (id.into(), false);
             for (k, dk) in d.iter().enumerate() {

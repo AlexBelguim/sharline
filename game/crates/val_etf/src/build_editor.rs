@@ -123,6 +123,9 @@ pub enum EditorAction {
     OpenNote,
     SendNote(String),
     GotoNote(usize),
+    /// Comment pins (`build_pins`): fly to one, delete one.
+    GotoPin(String),
+    DeletePin(String),
     /// The tabs: BUILD, LOOT, PROPOSALS (F6 steps through them).
     SwitchTab(BuilderTab),
     /// PROPOSALS: accept or reject the change of an id (`None`: every pending one), read the proposal file again,
@@ -212,6 +215,8 @@ pub struct EditorState {
     /// for a note's clean screenshot (`build_notes`).
     pub note: Option<String>,
     pub notes: Vec<crate::build_notes::NoteEntry>,
+    /// The map's comment pins (`build_pins` keeps them).
+    pub pins: Vec<vetf_sim::kit::pins::Pin>,
     pub hide_ui: bool,
     /// The palette, the shapes' sizes and the ghost colours (`builder.ron`).
     pub builder: BuilderData,
@@ -275,6 +280,7 @@ impl Default for EditorState {
             typing: None,
             note: None,
             notes: Vec::new(),
+            pins: Vec::new(),
             hide_ui: false,
             builder: BuilderData::embedded(),
             asset_mode: None,
@@ -430,7 +436,7 @@ impl Plugin for BuildEditorPlugin {
         crate::build_editor_ui::plugin(app);
         app.add_plugins(MaterialPlugin::<crate::build_decals::MapDecalMaterial>::default());
         app.add_systems(Update, crate::build_decals::render_decals.run_if(in_state(AppState::InGame)));
-        app.add_plugins(crate::build_layer::BuildLayerPlugin);
+        app.add_plugins((crate::build_layer::BuildLayerPlugin, crate::build_pins::BuildPinsPlugin));
         // the tabs run whichever of the editor and the loot builder is open
         app.add_systems(
             Update,
@@ -1046,7 +1052,23 @@ fn apply_actions(
                     s.status = format!("Back where you wrote: {}", n.text.chars().take(60).collect::<String>());
                 }
             }
-            EditorAction::SendNote(_) => {}
+            EditorAction::SendNote(_) | EditorAction::DeletePin(_) => {}
+            EditorAction::GotoPin(id) => {
+                if let Some(p) = s.pins.iter().find(|p| &p.id == id).cloned() {
+                    let origin = s.document().map_or([0.0; 3], |d| d.origin);
+                    let bevy = |q: [f64; 3]| {
+                        Vec3::new((q[0] - origin[0]) as f32, (q[2] - origin[2]) as f32, -(q[1] - origin[1]) as f32)
+                    };
+                    let rules = vetf_sim::kit::Catalog::load(crate::config::assets_root()).kit.pins;
+                    let (eye, at) = (bevy(p.view_eye(&rules)), bevy(p.position));
+                    let look = Transform::from_translation(eye).looking_at(at, Vec3::Y);
+                    let (yaw, pitch, _) = look.rotation.to_euler(EulerRot::YXZ);
+                    s.fly.translation = eye;
+                    (s.yaw, s.pitch) = (yaw, pitch);
+                    s.fly.rotation = Quat::from_euler(EulerRot::YXZ, yaw, pitch, 0.);
+                    s.status = format!("{}: {}", p.id, p.note.chars().take(60).collect::<String>());
+                }
+            }
             EditorAction::BeginType(field) => {
                 s.typing = Some((*field, String::new()));
                 s.status = "Type a value · Enter sets it · Esc cancels".into();
@@ -1565,16 +1587,9 @@ fn refresh_world(
                 }
                 let mut level =
                     layer::code_level(&root, &map).ok_or_else(|| format!("{map} is not a code-built map"))?;
-                let n = level.spawns.len();
-                let applied = layer::apply_to_level(&mut level, &doc, &data, &root).map_err(|e| e.to_string())?;
-                let m = crate::build_layer::MapLayer {
-                    level: level.name.clone(),
-                    map: map.clone(),
-                    doc: Some(doc),
-                    brushes: applied.brushes,
-                    spawns: n..level.spawns.len(),
-                    authored: false,
-                };
+                let base = old.as_ref().and_then(|o| o.base.clone());
+                let put = crate::build_layer::put_layers(&mut level, base.as_ref(), Some(&doc), &data)?;
+                let m = crate::build_layer::MapLayer { map: map.clone(), doc: Some(doc), base, ..put };
                 Ok(Rebuilt::Layer(level, m))
             })
         };
@@ -1636,6 +1651,7 @@ fn mode(item: &EditableItem) -> &str {
         EditableItem::Loot(p) => &p.mode,
         EditableItem::Decal(p) => &p.mode,
         EditableItem::Blockout(p) => &p.mode,
+        EditableItem::Kit(p) => &p.mode,
     }
 }
 /// Whether an item shows in the editor's mode (`None`: every item).

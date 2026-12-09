@@ -32,6 +32,27 @@ pub struct MapLayer {
     pub brushes: Range<usize>,
     pub spawns: Range<usize>,
     pub authored: bool,
+    /// The map's base layer (DIRECTION_LOG 63-64: its dressing files, merged), under `doc`. Its brushes and spawns
+    /// are the first of `brushes` and `spawns`.
+    pub base: Option<Placements>,
+    /// The kit pieces of both layers as placed (settings complete, on the ground): what [`render_kit`] draws.
+    pub kit: Vec<vetf_sim::kit::PlacedPiece>,
+    /// Every solid of those pieces with its stable id, material and brush (the breakable glass finds a pane by it).
+    pub kit_solids: Vec<layer::KitSolidRef>,
+    /// What was wrong with the kit pieces (an id the kit does not have yet, a setting out of range).
+    pub kit_problems: Vec<String>,
+    /// The map's weather and place, from its dressing's header (`env`): what the kit pieces are built for.
+    pub env: vetf_sim::kit::Env,
+    /// The dressing files did not load (the level has the last dressing that did, or none).
+    pub dressing_error: Option<String>,
+}
+
+impl MapLayer {
+    /// What a picture of this layer shows but should not (a capture job's report lists it).
+    pub fn warnings(&self) -> Vec<String> {
+        let dressing = self.dressing_error.iter().map(|e| format!("the dressing did not load: {e}"));
+        dressing.chain(self.kit_problems.iter().map(|p| format!("kit: {p}"))).collect()
+    }
 }
 
 /// The palette, the shapes and the ghost colours (`builder.ron`), read with the level (so a changed file shows with
@@ -111,6 +132,13 @@ pub fn apply_code_layer(
         _ => paths.user.clone(),
     };
     let user = layer::load_file(&base, false).map_err(|e| e.to_string())?;
+    // the map's own base layer: a file that does not load is said in the log and left out, the map still loads
+    let mut dressing_error = None;
+    let dressing = layer::load_base(root, &paths.map).unwrap_or_else(|e| {
+        error!("{map}: the dressing does not load ({e}); the map loads without it");
+        dressing_error = Some(e.to_string());
+        None
+    });
     let mut view = None;
     let doc = match choice {
         LayerChoice::Saved => user,
@@ -123,28 +151,59 @@ pub fn apply_code_layer(
             None => user,
         },
     };
-    if let Some(doc) = &doc {
+    if doc.is_some() || dressing.is_some() {
         let data = BuilderData::load(root);
-        let applied = layer::apply_to_level(level, doc, &data, root).map_err(|e| e.to_string())?;
-        out.brushes = applied.brushes;
-        out.spawns = n.1..level.spawns.len();
+        let put = put_layers(level, dressing.as_ref(), doc.as_ref(), &data)?;
         info!(
-            "{map}: placements layer {} ({} blockout pieces, {} props, {} spawns)",
+            "{map}: dressing {} kit pieces; placements layer {} ({} blockout pieces, {} props); {} layer spawns",
+            dressing.as_ref().map_or(0, |d| d.pieces.len()),
             shown_path(&base),
-            doc.blockouts.len(),
-            doc.instances.len(),
-            applied.spawns
+            doc.as_ref().map_or(0, |d| d.blockouts.len()),
+            doc.as_ref().map_or(0, |d| d.instances.len()),
+            put.spawns.len()
         );
-        if !applied.skipped_spawns.is_empty() {
-            warn!("{map}: layer spawns with no room or ground, left out: {:?}", applied.skipped_spawns);
+        for p in &put.kit_problems {
+            warn!("{map}: kit: {p}");
         }
+        out = MapLayer { map: out.map, ..put };
     }
     out.doc = doc;
+    out.base = dressing;
+    out.dressing_error = dressing_error;
     Ok((out, view))
 }
 
+/// Put a map's two layers on `level`: its base layer (the dressing), then the builder's document. The brushes and
+/// spawns they add are the end of the level's lists. (`map`, `doc` and `base` of the result are the caller's.)
+pub fn put_layers(
+    level: &mut Level,
+    base: Option<&Placements>,
+    doc: Option<&Placements>,
+    data: &BuilderData,
+) -> Result<MapLayer, String> {
+    let root = crate::config::assets_root();
+    let n = (level.world.brushes.len(), level.spawns.len());
+    let mut out = MapLayer { level: level.name.clone(), ..default() };
+    for layer_doc in [base, doc].into_iter().flatten() {
+        let applied = layer::apply_to_level(level, layer_doc, data, root).map_err(|e| e.to_string())?;
+        if !applied.skipped_spawns.is_empty() {
+            warn!("{}: layer spawns with no room or ground, left out: {:?}", level.name, applied.skipped_spawns);
+        }
+        if let Some(env) = &layer_doc.env {
+            out.env = env.clone();
+        }
+        out.kit.extend(applied.kit);
+        out.kit_solids.extend(applied.kit_solids);
+        out.kit_problems
+            .extend(applied.kit_problems.iter().map(|p| format!("{} ({}): {}", p.item_id, p.code, p.message)));
+    }
+    out.brushes = n.0..level.world.brushes.len();
+    out.spawns = n.1..level.spawns.len();
+    Ok(out)
+}
+
 /// `level` (the current level, with `old`'s layer in it) with `doc` in place of that layer: the brushes and spawns
-/// `old` added come out, `doc`'s go in. The doors and machinery the level shares stay (a clone keeps them). `None`
+/// `old` added come out, the base layer's (as `old` has it) and `doc`'s go in. The doors and machinery the level shares stay (a clone keeps them). `None`
 /// when `old`'s brushes are not the end of the list (then rebuild the map from its code).
 pub fn swap_layer(
     level: &Level,
@@ -163,31 +222,72 @@ pub fn swap_layer(
     let indexed = next.world.indexed();
     next.world.brushes.truncate(old.brushes.start);
     next.spawns.truncate(old.spawns.start);
-    let root = crate::config::assets_root();
-    let spawns = next.spawns.len();
-    let result = layer::apply_to_level(&mut next, doc, data, root).map_err(|e| e.to_string());
+    let result = put_layers(&mut next, old.base.as_ref(), Some(doc), data);
     if indexed {
         next.world.build_index();
     }
-    Some(result.map(|applied| {
-        let layer = MapLayer {
-            brushes: applied.brushes,
-            spawns: spawns..next.spawns.len(),
-            doc: Some(doc.clone()),
-            ..old.clone()
-        };
+    Some(result.map(|put| {
+        let layer = MapLayer { map: old.map.clone(), doc: Some(doc.clone()), base: old.base.clone(), ..put };
         (next, layer)
     }))
+}
+
+/// A capture session's live reload (`dev_reload::scope`): the map's dressing files read again and put on the level
+/// on screen in place of the old ones. The level itself stays (no respawn, no loading wait) and [`render_kit`]
+/// rebuilds only the chunks whose pieces changed. `Ok(false)`: no level with a layer is on screen.
+pub fn reload_dressing(world: &mut World) -> Result<bool, String> {
+    let (Some(level), Some(old)) = (world.get_resource::<CurrentLevel>(), world.get_resource::<MapLayer>()) else {
+        return Ok(false);
+    };
+    if old.level != level.0.name || old.authored || old.map.is_empty() {
+        return Ok(false);
+    }
+    let root = crate::config::assets_root();
+    let base = match layer::load_base(root, &old.map) {
+        Ok(b) => b,
+        Err(e) => {
+            // a file half written or wrong: the picture keeps the last dressing that loaded, and says so
+            error!("{}: the dressing does not load ({e}); the last one stays", old.map);
+            let kept = MapLayer { dressing_error: Some(e.to_string()), ..old.clone() };
+            world.insert_resource(kept);
+            return Ok(true);
+        }
+    };
+    let data = BuilderData::load(root);
+    let mut next = (*level.0).clone();
+    if old.brushes.end != next.world.brushes.len() || old.spawns.end != next.spawns.len() {
+        return Err("the layer's solids are not the level's last".into());
+    }
+    let indexed = next.world.indexed();
+    next.world.brushes.truncate(old.brushes.start);
+    next.spawns.truncate(old.spawns.start);
+    let put = put_layers(&mut next, base.as_ref(), old.doc.as_ref(), &data)?;
+    if indexed {
+        next.world.build_index();
+    }
+    let layer = MapLayer { map: old.map.clone(), doc: old.doc.clone(), base, authored: false, ..put };
+    for p in &layer.kit_problems {
+        warn!("{}: kit: {p}", layer.map);
+    }
+    world.insert_resource(CurrentLevel(std::sync::Arc::new(next)));
+    world.insert_resource(layer);
+    Ok(true)
 }
 
 pub struct BuildLayerPlugin;
 
 impl Plugin for BuildLayerPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<ProposalView>().init_resource::<Palette>().add_systems(
-            Update,
-            (sync_view, render_blockouts, render_ghosts, capture_panel).chain().run_if(in_state(AppState::InGame)),
-        );
+        app.init_resource::<ProposalView>()
+            .init_resource::<Palette>()
+            .init_resource::<KitView>()
+            .add_systems(OnEnter(AppState::InGame), forget_kit_chunks)
+            .add_systems(
+                Update,
+                (sync_view, render_blockouts, render_kit, render_ghosts, capture_panel)
+                    .chain()
+                    .run_if(in_state(AppState::InGame)),
+            );
     }
 }
 
@@ -321,6 +421,101 @@ fn render_blockouts(
             .id();
         drawn.insert(piece.id.clone(), (piece.clone(), origin, e));
     }
+}
+
+// ------------------------------------------------------------------------------------------------- the kit pieces
+
+/// The kit pieces on screen (DIRECTION_LOG 63; `design/systems/MAP_KIT.md` 1.4): one mesh per paint per chunk, in
+/// the maps' cel material. The built pieces (`draw.cache`) live across levels and reloads.
+#[derive(Resource, Default)]
+pub struct KitView {
+    pub draw: vetf_art::kit::draw::KitDraw,
+    /// The level the chunks were built for.
+    level: String,
+    entities: HashMap<(i32, i32), Vec<Entity>>,
+    paints: HashMap<vetf_art::harbour::Paint, Handle<vetf_art::harbour::CelMaterial>>,
+    /// How many chunks the last change rebuilt (a one-piece edit rebuilds one).
+    pub last_rebuilt: usize,
+}
+
+/// A drawn chunk of kit pieces.
+#[derive(Component)]
+pub struct KitChunk;
+
+/// A new match: the old level's chunk entities are gone with it.
+fn forget_kit_chunks(mut view: ResMut<KitView>) {
+    view.draw.chunks.clear();
+    view.entities.clear();
+    view.paints.clear();
+    view.level.clear();
+}
+
+/// Draw the level's kit pieces: when the layer changes, only the chunks whose pieces changed are rebuilt.
+fn render_kit(
+    mut commands: Commands,
+    level: Option<Res<CurrentLevel>>,
+    layer: Option<Res<MapLayer>>,
+    mut view: ResMut<KitView>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: Option<ResMut<Assets<vetf_art::harbour::CelMaterial>>>,
+) {
+    let (Some(level), Some(layer)) = (level, layer) else { return };
+    let ours = layer.level == level.0.name;
+    if !layer.is_changed() && view.level == level.0.name {
+        return;
+    }
+    view.level = level.0.name.clone();
+    let empty = Vec::new();
+    let placed = if ours { &layer.kit } else { &empty };
+    if placed.is_empty() && view.draw.chunks.is_empty() {
+        return;
+    }
+    let Some(materials) = materials.as_mut() else { return };
+    let root = crate::config::assets_root();
+    let catalog = vetf_sim::kit::Catalog::load(root);
+    let kit = vetf_art::kit::shared();
+    let view = &mut *view;
+    let diff = view.draw.update(placed, &kit, &catalog, &layer.env);
+    view.last_rebuilt = diff.rebuilt.len();
+    for c in diff.removed.iter().chain(&diff.rebuilt) {
+        for e in view.entities.remove(c).unwrap_or_default() {
+            commands.entity(e).try_despawn();
+        }
+    }
+    if diff.is_empty() {
+        return;
+    }
+    let cel = vetf_art::harbour::HarbourArtData::load().cel.uniform();
+    for c in &diff.rebuilt {
+        let Some(chunk) = view.draw.chunks.get(c) else { continue };
+        let mut spawned = Vec::new();
+        for (paint, mesh) in chunk.mesh.clone().into_meshes() {
+            let material = view
+                .paints
+                .entry(paint)
+                .or_insert_with(|| materials.add(vetf_art::harbour::material(paint, cel)))
+                .clone();
+            let mut e = commands.spawn((
+                Name::new(format!("Kit chunk {} {} {paint:?}", c.0, c.1)),
+                KitChunk,
+                Mesh3d(meshes.add(mesh)),
+                MeshMaterial3d(material),
+                Transform::default(),
+                DespawnOnExit(AppState::InGame),
+            ));
+            if paint.emissive() != LinearRgba::BLACK {
+                e.insert(NotShadowCaster);
+            }
+            spawned.push(e.id());
+        }
+        view.entities.insert(*c, spawned);
+    }
+    debug!(
+        "kit: {} chunks rebuilt, {} removed, {} triangles",
+        diff.rebuilt.len(),
+        diff.removed.len(),
+        view.draw.triangles()
+    );
 }
 
 // ------------------------------------------------------------------------------------------------- boxes, framing

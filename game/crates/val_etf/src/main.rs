@@ -13,6 +13,7 @@ mod build_editor_ui;
 mod build_gizmo;
 mod build_hotbar;
 mod build_layer;
+mod build_pins;
 mod build_notes;
 mod capture;
 mod client;

@@ -59,6 +59,8 @@ enum UiAction {
     Paste,
     Note,
     GotoNote(usize),
+    GotoPin(String),
+    DeletePin(String),
     /// The builder's tabs, and the PROPOSALS panel's buttons.
     BuilderTab(BuilderTab),
     Accept(Option<String>),
@@ -126,6 +128,8 @@ fn action(choice: &UiAction, state: Option<&EditorState>) -> EditorAction {
         UiAction::Paste => EditorAction::Paste,
         UiAction::Note => EditorAction::OpenNote,
         UiAction::GotoNote(i) => EditorAction::GotoNote(*i),
+        UiAction::GotoPin(id) => EditorAction::GotoPin(id.clone()),
+        UiAction::DeletePin(id) => EditorAction::DeletePin(id.clone()),
         UiAction::BuilderTab(t) => EditorAction::SwitchTab(*t),
         UiAction::Accept(id) => EditorAction::AcceptProposal(id.clone()),
         UiAction::Reject(id) => EditorAction::RejectProposal(id.clone()),
@@ -427,6 +431,36 @@ fn notes_panel(commands: &mut Commands, fonts: &UiFonts, root: Entity, state: &E
     }
 }
 
+/// The map's comment pins (`build_pins`): open or done, the note, the agent's reply; a click flies to the pin, X
+/// deletes it.
+fn pins_panel(commands: &mut Commands, fonts: &UiFonts, root: Entity, state: &EditorState) {
+    if state.pins.is_empty() {
+        return;
+    }
+    let p = panel(
+        commands,
+        root,
+        Node { width: px(330), flex_direction: FlexDirection::Column, ..kit::abs(Some(12.), None, None, Some(132.)) },
+    );
+    let open = state.pins.iter().filter(|p| p.status == vetf_sim::kit::pins::PinStatus::Open).count();
+    text(commands, fonts, p, format!("PINS · {open} OPEN OF {}", state.pins.len()), 17., kit::TEAL);
+    // the open ones first, newest first; the last eight
+    let mut pins: Vec<_> = state.pins.iter().collect();
+    pins.sort_by_key(|p| (p.status != vetf_sim::kit::pins::PinStatus::Open, std::cmp::Reverse(p.time)));
+    for pin in pins.into_iter().take(8) {
+        let done = pin.status == vetf_sim::kit::pins::PinStatus::Done;
+        let short: String = pin.note.chars().take(30).collect();
+        let line = row(commands, p);
+        let label = format!("{} · {short}", if done { "DONE" } else { "OPEN" });
+        button(commands, fonts, line, &label, UiAction::GotoPin(pin.id.clone()), BtnKind::Normal, true);
+        button(commands, fonts, line, "X", UiAction::DeletePin(pin.id.clone()), BtnKind::Normal, true);
+        if let Some(reply) = pin.reply.as_ref().filter(|r| !r.is_empty()) {
+            let reply: String = reply.chars().take(180).collect();
+            text(commands, fonts, p, reply, 12., kit::TEXT_MID);
+        }
+    }
+}
+
 /// The hotbar: nine slots along the bottom; the active one is lit.
 fn hotbar_bar(commands: &mut Commands, fonts: &UiFonts, server: &AssetServer, root: Entity, state: &EditorState) {
     let bar = commands
@@ -479,6 +513,10 @@ fn inspector(commands: &mut Commands, fonts: &UiFonts, parent: Entity, state: &E
     button(commands, fonts, line, "COPY · CTRL+C", UiAction::Copy, BtnKind::Normal, true);
     button(commands, fonts, line, "PASTE · CTRL+V", UiAction::Paste, BtnKind::Normal, true);
     let (details, yaw, scale, dimensions, can_scale, can_loot) = match &item {
+        EditableItem::Kit(p) => {
+            (format!("KIT PIECE / {}
+MODE {}", p.kit, p.mode), Some(p.yaw_deg), None, p.dimensions_m, true, false)
+        }
         EditableItem::Prop(p) => (
             format!("PROP / {}\nMODE {}  /  LOOT {}", p.prop_id, p.mode, if p.lootable { "ON" } else { "OFF" }),
             Some(p.yaw_deg),
@@ -731,6 +769,7 @@ fn describe(item: &EditableItem) -> String {
         EditableItem::Extract(e) => format!("extract {} {at}", e.name),
         EditableItem::Loot(l) => format!("loot {} {at}", l.loot_table),
         EditableItem::Decal(d) => format!("decal {} {at}", d.decal_id),
+        EditableItem::Kit(k) => format!("kit piece {} {at}", k.kit),
     }
 }
 
@@ -830,6 +869,7 @@ fn refresh(
     text(&mut commands, &fonts, tabs, "F6", 13., kit::TEXT_LOW);
     hotbar_bar(&mut commands, &fonts, &server, root, &state);
     notes_panel(&mut commands, &fonts, root, &state);
+    pins_panel(&mut commands, &fonts, root, &state);
     if let Some(text) = &state.note {
         note_box(&mut commands, &fonts, root, text);
     }

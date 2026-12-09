@@ -16,6 +16,9 @@ vetf_map_rimewell.workspace = true
 vetf_map_opaline.workspace = true
 vetf_map_lantern_reef.workspace = true
 glam.workspace = true
+# The kit check (`src/bin/kit_check.rs`): its JSON report and its plan picture.
+serde_json.workspace = true
+png = "0.18"
 
 [dev-dependencies]
 ron.workspace = true

@@ -37,8 +37,37 @@ pub struct ServeState {
     pub lock: Option<File>,
     pub next_poll: f64,
     pub idle_since: f64,
-    /// The last job that asked to run again on a change: the job, its name and how many runs so far.
-    pub last: Option<(Job, String, u32)>,
+    /// The jobs that asked to run again on a change, newest last: at most `serve.reruns_per_agent` per agent.
+    pub last: Vec<Rerun>,
+    /// The ones of `last` (by name) a change has asked for, in order.
+    pub pending: Vec<String>,
+    /// How many jobs in a row went to the map that is loaded (`serve.same_map_streak`).
+    pub streak: u32,
+    pub note: serve::StatusNote,
+}
+
+/// A job a serve session takes again when a file it shows changes.
+#[derive(Debug, Clone)]
+pub struct Rerun {
+    pub job: Job,
+    pub stem: String,
+    pub runs: u32,
+}
+
+/// Remember `job` as one to take again: an agent keeps its last `per_agent`, older ones go.
+pub fn remember(last: &mut Vec<Rerun>, job: &Job, stem: &str, per_agent: u32) {
+    last.retain(|r| r.stem != stem);
+    last.push(Rerun { job: job.clone(), stem: stem.to_string(), runs: 1 });
+    let mine: Vec<usize> = (0..last.len()).filter(|&i| last[i].job.agent == job.agent).collect();
+    let over = mine.len().saturating_sub(per_agent.max(1) as usize);
+    for &i in mine[..over].iter().rev() {
+        last.remove(i);
+    }
+}
+
+/// The remembered jobs (by name) the changes `scopes` ask for: only the ones whose map a change touches.
+pub fn reruns_for(last: &[Rerun], scopes: &[crate::dev_reload::scope::Scope]) -> Vec<String> {
+    last.iter().filter(|r| scopes.iter().any(|s| s.touches(&r.job.map))).map(|r| r.stem.clone()).collect()
 }
 
 /// The job being captured.
@@ -53,6 +82,10 @@ pub struct Active {
     pub errors: Vec<String>,
     /// The fly-through's report, once it has rendered (or failed).
     pub fly: Option<FlyReport>,
+    /// The level on screen was kept for this job.
+    pub level_kept: bool,
+    /// When it started (the session's clock).
+    pub started_t: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -154,9 +187,10 @@ pub struct Inbox {
     pub got: Option<(usize, Result<Option<String>, String>)>,
 }
 
-/// A data file or a shader changed: a serve session runs its last job again (if it asked to).
+/// The data files and shaders that changed, by what they touch: a serve session takes the jobs that show them
+/// again (if they asked to).
 #[derive(Resource, Default)]
-pub struct RerunWanted(pub bool);
+pub struct RerunWanted(pub Vec<crate::dev_reload::scope::Scope>);
 
 fn now(world: &World) -> f64 {
     world.resource::<Time<Real>>().elapsed_secs_f64()
@@ -190,7 +224,7 @@ pub fn drive(world: &mut World) {
                     s.phase = Phase::Idle;
                     if let Kind::Serve(serve) = &mut s.kind {
                         serve.idle_since = t;
-                        serve::write_status(&serve.folder, "idle", None);
+                        serve::write_status(&serve.folder, "idle", None, &serve.note);
                         info!("capture server: waiting for jobs in {}", serve.folder.display());
                     }
                 }
@@ -524,9 +558,9 @@ fn start_job(world: &mut World, active: Active, t: f64) {
     info!("capture: {} ({} shots) into {}", plan.map, plan.shots.len(), plan.out.display());
     let serving = matches!(world.resource::<Session>().kind, Kind::Serve(_));
     if let Kind::Serve(s) = &world.resource::<Session>().kind {
-        serve::write_status(&s.folder, "working", active.stem.as_deref());
+        serve::write_status(&s.folder, "working", active.stem.as_deref(), &s.note);
     }
-    world.resource_mut::<Session>().job = Some(active);
+    world.resource_mut::<Session>().job = Some(Active { started_t: t, ..active });
 
     // the settings: a new player's, with the job's lighting and quality
     let mut settings =
@@ -558,9 +592,14 @@ fn start_job(world: &mut World, active: Active, t: f64) {
         }
     }
 
-    let reload = plan.reload.unwrap_or(serving);
+    // A server that watches the data folder (`dev-reload`) has every change already: it keeps the level between
+    // jobs of one map. Without the watcher a served job reads the data again, as before.
+    let reload = plan.reload.unwrap_or(serving && !cfg!(feature = "dev-reload"));
     if reload {
         crate::dev_reload::reload_all(world);
+    }
+    if let Some(mut board) = world.get_resource_mut::<crate::build_pins::PinBoard>() {
+        board.capture = plan.pins;
     }
     let first = plan.shots.first().map(|p| (p.tick, p.states.clone())).unwrap_or_default();
     let hz = world.resource::<Session>().hz;
@@ -570,9 +609,15 @@ fn start_job(world: &mut World, active: Active, t: f64) {
     world.resource_mut::<ActiveFog>().fog = None;
 
     let key = plan.level_key();
-    let fresh = reload || world.resource::<Session>().loaded.as_deref() != Some(key.as_str());
+    // a kit sheet is a new bench every time
+    let fresh =
+        reload || plan.kit_sheet.is_some() || world.resource::<Session>().loaded.as_deref() != Some(key.as_str());
     if fresh {
-        if let Err(e) = enter_level(world, &plan.map, plan.builder.clone().unwrap_or_default()) {
+        let entered = match &plan.kit_sheet {
+            Some(sheet) => enter_bench(world, sheet),
+            None => enter_level(world, &plan.map, plan.builder.clone().unwrap_or_default()),
+        };
+        if let Err(e) = entered {
             world.resource_mut::<Session>().loaded = None;
             if let Some(a) = world.resource_mut::<Session>().job.as_mut() {
                 a.errors.push(format!("cannot load {}: {e}", plan.map));
@@ -583,6 +628,9 @@ fn start_job(world: &mut World, active: Active, t: f64) {
         }
         world.resource_mut::<Session>().loaded = Some(key);
     }
+    if let Some(a) = world.resource_mut::<Session>().job.as_mut() {
+        a.level_kept = !fresh;
+    }
     // the first shot's view from the start, so its pipelines compile while the level loads
     if let Some(p) = plan.shots.first() {
         let v = resolve_view(world, &plan, 0, p);
@@ -592,7 +640,23 @@ fn start_job(world: &mut World, active: Active, t: f64) {
         place_fly(world, &plan, f, 0);
     }
     world.resource_mut::<Quiet>().frames = 0;
-    world.resource_mut::<Session>().phase = Phase::Load { since: t };
+    // a level that is already in has no loading wait: only the steady frames
+    let min_load = world.resource::<Session>().settings.min_load_s as f64;
+    world.resource_mut::<Session>().phase = Phase::Load { since: if fresh { t } else { t - min_load } };
+}
+
+/// A kit sheet's bench in place of a map: a floor, and the sheet's pieces as the level's layer.
+fn enter_bench(world: &mut World, sheet: &super::kit_sheet::KitSheet) -> Result<(), String> {
+    let (level, layer) = super::kit_sheet::level(sheet)?;
+    world.remove_resource::<crate::extraction::CurrentExtraction>();
+    if let Some(mut view) = world.get_resource_mut::<crate::build_layer::ProposalView>() {
+        *view = Default::default();
+    }
+    info!("capture: a kit sheet of {} pieces", sheet.ids.len());
+    world.insert_resource(layer);
+    world.insert_resource(CurrentLevel(Arc::new(level)));
+    world.resource_mut::<NextState<AppState>>().set(AppState::InGame);
+    Ok(())
 }
 
 /// Load the map the way hosting does and (re-)enter the match state with it: everything of the old level goes, and
@@ -876,6 +940,13 @@ fn finish_job(world: &mut World, t: f64) {
         out: a.plan.out.display().to_string(),
         shots: a.shots,
         errors: a.errors,
+        agent: a.plan.agent.clone(),
+        warnings: world
+            .get_resource::<crate::build_layer::MapLayer>()
+            .map(|l| l.warnings())
+            .unwrap_or_default(),
+        level_kept: a.level_kept,
+        seconds: (t - a.started_t) as f32,
         flythrough: a.fly,
     };
     if let Err(e) = report.write(&a.plan.out) {
@@ -904,7 +975,11 @@ fn finish_job(world: &mut World, t: f64) {
                     let _ = report.write_json(&serve::result_path(&serve.folder, stem));
                 }
                 serve.idle_since = t;
-                serve::write_status(&serve.folder, "idle", None);
+                serve.note.map = Some(report.map.clone());
+                if let Some(stem) = &a.stem {
+                    serve.note.last = Some((stem.clone(), report.seconds, report.level_kept));
+                }
+                serve::write_status(&serve.folder, "idle", None, &serve.note);
                 s.phase = Phase::Idle;
                 false
             }
@@ -917,11 +992,12 @@ fn finish_job(world: &mut World, t: f64) {
 
 /// A server between jobs: a stop file, the idle limit, a re-run after a change, or the next job file.
 fn serve_tick(world: &mut World, t: f64) {
-    let rerun = std::mem::take(&mut world.resource_mut::<RerunWanted>().0);
-    let (poll, idle_exit) = {
+    let changed = std::mem::take(&mut world.resource_mut::<RerunWanted>().0);
+    let (poll, idle_exit, per_agent, max_streak) = {
         let s = &world.resource::<Session>().settings.serve;
-        (s.poll_s as f64, s.idle_exit_s as f64)
+        (s.poll_s as f64, s.idle_exit_s as f64, s.reruns_per_agent, s.same_map_streak)
     };
+    let loaded = world.resource::<Session>().loaded.clone();
     enum Next {
         Wait,
         Rerun(Job, String, u32),
@@ -932,16 +1008,26 @@ fn serve_tick(world: &mut World, t: f64) {
         let mut session = world.resource_mut::<Session>();
         let session = &mut *session;
         let Kind::Serve(serve) = &mut session.kind else { return };
-        if rerun && let Some((job, stem, runs)) = serve.last.clone() {
-            serve.last = Some((job.clone(), stem.clone(), runs + 1));
-            Next::Rerun(job, stem, runs + 1)
+        for stem in reruns_for(&serve.last, &changed) {
+            if !serve.pending.contains(&stem) {
+                serve.pending.push(stem);
+            }
+        }
+        // the job for the level on screen first: it needs no loading
+        let at = serve.pending.iter().position(|stem| {
+            serve.last.iter().any(|r| &r.stem == stem && same_level(&r.job, loaded.as_deref()))
+        });
+        let next_rerun = (!serve.pending.is_empty()).then(|| serve.pending.remove(at.unwrap_or(0)));
+        if let Some(r) = next_rerun.and_then(|stem| serve.last.iter_mut().find(|r| r.stem == stem)) {
+            r.runs += 1;
+            Next::Rerun(r.job.clone(), r.stem.clone(), r.runs)
         } else if t < serve.next_poll {
             Next::Wait
         } else {
             serve.next_poll = t + poll.max(0.05);
             let folder = serve.folder.clone();
             if serve::stop_requested(&folder) || (idle_exit > 0.0 && t - serve.idle_since > idle_exit) {
-                serve::write_status(&folder, "stopped", None);
+                serve::write_status(&folder, "stopped", None, &serve.note);
                 if let Some(lock) = serve.lock.take() {
                     serve::release_lock(lock);
                 }
@@ -966,7 +1052,11 @@ fn serve_tick(world: &mut World, t: f64) {
         }
         Next::Look(folder) => folder,
     };
-    let Some(path) = serve::next_job(&folder) else { return };
+    let streak = match &world.resource::<Session>().kind {
+        Kind::Serve(s) => s.streak,
+        Kind::Once => 0,
+    };
+    let Some(path) = serve::pick_job(&folder, loaded.as_deref(), streak, max_streak) else { return };
     let (text, stem) = match serve::take(&path) {
         Ok(x) => x,
         Err(e) => {
@@ -982,9 +1072,19 @@ fn serve_tick(world: &mut World, t: f64) {
         }
     };
     if let Kind::Serve(serve) = &mut world.resource_mut::<Session>().kind {
-        serve.last = job.rerun_on_change.then(|| (job.clone(), stem.clone(), 1));
+        if job.rerun_on_change {
+            remember(&mut serve.last, &job, &stem, per_agent);
+        } else {
+            serve.last.retain(|r| r.stem != stem);
+        }
+        serve.streak = if same_level(&job, loaded.as_deref()) { serve.streak + 1 } else { 0 };
     }
     start_from_job(world, job, path.display().to_string(), Some(stem), 1, t);
+}
+
+/// Whether `job` wants the level that is loaded.
+fn same_level(job: &Job, loaded: Option<&str>) -> bool {
+    loaded.is_some_and(|l| l.eq_ignore_ascii_case(&job.level_key()))
 }
 
 /// A serve job that cannot run: its result says why.
@@ -1015,6 +1115,8 @@ fn start_from_job(world: &mut World, job: Job, source: String, stem: Option<Stri
                 shots: Vec::new(),
                 errors: Vec::new(),
                 fly: None,
+                level_kept: false,
+                started_t: t,
             };
             start_job(world, active, t);
         }
@@ -1030,13 +1132,51 @@ fn start_from_job(world: &mut World, job: Job, source: String, stem: Option<Stri
 pub fn plan_job(world: &World, job: &Job) -> Result<Plan, String> {
     let s = world.resource::<Session>();
     let map = job.map.trim().to_ascii_lowercase();
-    let file = if known_map(&map) { MapShots::load_all(&map)? } else { None };
+    let sheet = job.kit_sheet.as_ref();
+    if sheet.is_some() != (map == super::kit_sheet::MAP) {
+        return Err(format!("a kit_sheet job's map is \"{}\" (and only a kit_sheet job's)", super::kit_sheet::MAP));
+    }
+    let file = if known_map(&map) && sheet.is_none() { MapShots::load_all(&map)? } else { None };
     let (standard, map_fly) = match file {
         Some(f) => (Some(f.shots), f.flythrough),
         None => (None, None),
     };
     let states = world.get_resource::<CaptureStates>().cloned().unwrap_or_default();
-    job::plan_with(job, &s.settings, standard, map_fly.as_ref(), s.hz, &states, known_map, &s.repo_root)
+    // a picture at each comment pin (DIRECTION_LOG 64), named by the pin
+    let mut with_pins = job.clone();
+    if let Some(which) = job.pins.as_deref() {
+        use vetf_sim::kit::pins::{PinStatus, Pins};
+        let all = match which.trim().to_ascii_lowercase().as_str() {
+            "open" => false,
+            "all" => true,
+            other => return Err(format!("pins: \"{other}\" (write \"open\" or \"all\")")),
+        };
+        let root = crate::config::assets_root();
+        let pins = Pins::load(root, &map)?;
+        let rules = vetf_sim::kit::Catalog::load(root).kit.pins;
+        for p in pins.pins.iter().filter(|p| all || p.status == PinStatus::Open) {
+            let (e, at) = (p.view_eye(&rules), p.position);
+            with_pins.shots.push(job::Shot {
+                name: p.shot_name(),
+                eye: Some((e[0] as f32, e[1] as f32, e[2] as f32)),
+                look_at: Some((at[0] as f32, at[1] as f32, at[2] as f32)),
+                fov: Some(rules.fov_deg),
+                note: format!("{} ({}): {}", p.id, if p.status == PinStatus::Open { "open" } else { "done" }, p.note),
+                ..default()
+            });
+        }
+        if with_pins.shots.is_empty() && job.standard.as_ref().is_some_and(Vec::is_empty) {
+            return Err(format!("{map} has no {} pins", if all { "comment" } else { "open" }));
+        }
+    }
+    if let Some(sheet) = sheet {
+        let catalog = vetf_sim::kit::Catalog::try_load(crate::config::assets_root()).map_err(|e| format!("data/kit: {e}"))?;
+        with_pins.shots.extend(super::kit_sheet::layout(sheet, &catalog)?.shots);
+        with_pins.standard = Some(Vec::new());
+    }
+    let job = &with_pins;
+    let known = |m: &str| (sheet.is_some() && m == super::kit_sheet::MAP) || known_map(m);
+    job::plan_with(job, &s.settings, standard, map_fly.as_ref(), s.hz, &states, known, &s.repo_root)
 }
 
 /// Hold the simulation clock at the shot's tick (after the fixed steps, before `Update` draws from it).
@@ -1240,13 +1380,18 @@ pub fn note_changes(
     session: Res<Session>,
     mut rerun: ResMut<RerunWanted>,
 ) {
-    let data_changed = data.read().count() > 0;
-    let shader_changed = shaders.read().filter(|e| matches!(e, AssetEvent::Modified { .. })).count() > 0;
-    let changed = data_changed || shader_changed;
-    if changed
-        && let Kind::Serve(s) = &session.kind
-        && s.last.is_some()
+    use crate::dev_reload::scope::{self, Scope};
+    let mut scopes: Vec<Scope> = data.read().map(|c| scope::of(&c.0)).collect();
+    if shaders.read().filter(|e| matches!(e, AssetEvent::Modified { .. })).count() > 0 {
+        scopes.push(Scope::All);
+    }
+    if let Kind::Serve(s) = &session.kind
+        && !s.last.is_empty()
     {
-        rerun.0 = true;
+        for s in scopes {
+            if !rerun.0.contains(&s) {
+                rerun.0.push(s);
+            }
+        }
     }
 }

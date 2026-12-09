@@ -10453,7 +10453,9 @@ name = "vetf_maps"
 version = "0.1.0"
 dependencies = [
  "glam 0.32.1",
+ "png",
  "ron",
+ "serde_json",
  "vetf_map_harbour_front",
  "vetf_map_hollow_sun",
  "vetf_map_hullfall",

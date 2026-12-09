@@ -82,6 +82,12 @@ pub struct ServeSettings {
     pub poll_s: f32,
     /// A serve session with no job for this long closes itself (s; 0: never).
     pub idle_exit_s: f32,
+    /// The one folder every agent drops its jobs into (`--capture-serve` with no folder; tools/capture_job.mjs).
+    pub folder: String,
+    /// How many of an agent's last `rerun_on_change` jobs are kept to be taken again when a file of their map changes.
+    pub reruns_per_agent: u32,
+    /// Jobs for the map already loaded go first, for at most this many jobs in a row while others wait.
+    pub same_map_streak: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -424,6 +430,16 @@ impl MapShots {
 #[serde(deny_unknown_fields)]
 pub struct Job {
     pub map: String,
+    /// Who asked (a map agent's name): its pictures go into their own folder under the map's (`out` not given), and
+    /// its own last jobs are the ones taken again on a change.
+    #[serde(default)]
+    pub agent: Option<String>,
+    /// Kit pieces by themselves on a neutral bench ([`super::kit_sheet`]); the job's `map` is `"kit_bench"`.
+    #[serde(default)]
+    pub kit_sheet: Option<super::kit_sheet::KitSheet>,
+    /// A picture at each of the map's comment pins (`data/maps/<map>/comments.ron`): `"open"` or `"all"`.
+    #[serde(default)]
+    pub pins: Option<String>,
     /// The picture folder (relative to the repository root); default: the settings' `out`.
     #[serde(default)]
     pub out: Option<String>,
@@ -508,6 +524,10 @@ pub struct Planned {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Plan {
     pub map: String,
+    pub agent: Option<String>,
+    /// The job asked for the comment pins' pictures: their markers show.
+    pub pins: bool,
+    pub kit_sheet: Option<super::kit_sheet::KitSheet>,
     pub out: PathBuf,
     pub size: (u32, u32),
     pub lighting: Option<LightingStyle>,
@@ -724,6 +744,28 @@ pub fn plan(
     plan_with(job, settings, standard, None, 120.0, states, known_map, repo_root)
 }
 
+impl Job {
+    /// What level this job needs, as [`Plan::level_key`] gives it once planned (lower case).
+    pub fn level_key(&self) -> String {
+        let map = self.map.trim().to_ascii_lowercase();
+        match &self.builder {
+            Some(b) if b.proposal => format!("{map}+proposal+{}", b.base.as_deref().unwrap_or("")),
+            _ => map,
+        }
+    }
+}
+
+/// An agent's name as a folder name (letters, digits, `-` and `_`; anything else is `_`).
+pub fn agent_folder(agent: Option<&str>) -> Option<String> {
+    let a: String = agent?
+        .trim()
+        .chars()
+        .take(48)
+        .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c.to_ascii_lowercase() } else { '_' })
+        .collect();
+    (!a.is_empty()).then_some(a)
+}
+
 /// A path relative to the repository root, or absolute; `{map}` and `{name}` filled in.
 fn place(template: &str, map: &str, name: &str, repo_root: &Path) -> PathBuf {
     let p = PathBuf::from(template.replace("{map}", map).replace("{name}", name));
@@ -928,10 +970,19 @@ pub fn plan_with(
         (Some(o), _) => place(o, &map, "", repo_root),
         (None, Some((p, true))) if !own_shots => p.dir.join("stills"),
         (None, Some((p, false))) if !own_shots => p.dir.clone(),
-        _ => place(&settings.out, &map, "", repo_root),
+        _ => {
+            let dir = place(&settings.out, &map, "", repo_root);
+            match agent_folder(job.agent.as_deref()) {
+                Some(a) => dir.join(a),
+                None => dir,
+            }
+        }
     };
     Ok(Plan {
         map,
+        agent: job.agent.clone(),
+        pins: job.pins.is_some(),
+        kit_sheet: job.kit_sheet.clone(),
         out,
         size,
         lighting,
