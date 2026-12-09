@@ -74,7 +74,7 @@ impl Pose<'_> {
     }
 
     /// A frame hinged off this one: moved by `at`, pitched about its own y.
-    fn hinged(&self, at: (f32, f32, f32), pitch: f32) -> Pose<'_> {
+    pub(super) fn hinged(&self, at: (f32, f32, f32), pitch: f32) -> Pose<'_> {
         Pose { l: self.l, c: self.c + self.q * Vec3::new(at.0, at.1, at.2), q: self.q * Quat::from_rotation_y(pitch) }
     }
 }

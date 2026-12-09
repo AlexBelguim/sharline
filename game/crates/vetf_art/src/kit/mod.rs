@@ -19,6 +19,7 @@ pub mod civil;
 pub mod gate;
 pub mod rails;
 pub mod ship;
+pub mod small;
 mod detail;
 pub mod woods;
 pub mod works;
@@ -93,6 +94,7 @@ pub fn shared() -> Vec<KitArt> {
     all.extend(ship::pieces());
     all.extend(rails::pieces());
     all.extend(civil::pieces());
+    all.extend(small::pieces());
     all.extend(woods::pieces());
     all
 }

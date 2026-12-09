@@ -35,6 +35,8 @@ pub static SOLIDS: &[(&str, SolidsFn)] = &[
     ("cargo_sledge", cargo_sledge),
     ("tent", tent),
     ("scrap_heap", scrap_heap),
+    ("shade_net", shade_net),
+    ("weighbridge", weighbridge),
     ("pylon_lattice", pylon_lattice),
     ("dune", dune),
     ("sign_board", sign_board),
@@ -1016,6 +1018,47 @@ fn sign_board(ctx: &KitCtx) -> Vec<PartSolid> {
         out.push(cuboid(ctx, 1, [s - POST, w / 2.0 - POST, 0.0], [s + POST, w / 2.0 + POST + 0.03, h * z0]));
     }
     out
+}
+
+/// The small props' measures, shared with their art (`vetf_art::kit::small`): a shade net's post (its half side)
+/// and how many pairs a net of a length has; a weighbridge's ramp length, deck height, kerb width and height.
+pub mod small_m {
+    pub const SHADE_POST: f32 = 0.05;
+    pub const WEIGH_RAMP: f32 = 1.6;
+    pub const WEIGH_DECK: f32 = 0.22;
+    pub const WEIGH_KERB: f32 = 0.3;
+    pub const WEIGH_KERB_H: f32 = 0.42;
+
+    pub fn shade_posts(len: f32) -> u32 {
+        ((len / 3.5).round() as u32 + 1).max(2)
+    }
+}
+
+/// Parts: 0 the posts (the net and its guys do not collide).
+fn shade_net(ctx: &KitCtx) -> Vec<PartSolid> {
+    use small_m::*;
+    let [l, w, h] = ctx.size;
+    let n = shade_posts(l);
+    let mut out = Vec::new();
+    for k in 0..n {
+        let s = SHADE_POST + (l - 2.0 * SHADE_POST) * k as f32 / (n - 1) as f32;
+        for t in [SHADE_POST, w - SHADE_POST] {
+            out.push(cuboid(ctx, 0, [s - SHADE_POST, t - SHADE_POST, 0.0], [s + SHADE_POST, t + SHADE_POST, h]));
+        }
+    }
+    out
+}
+
+/// Parts: 0 the kerbs, 1 the deck (a low step, with a half-height step for each ramp).
+fn weighbridge(ctx: &KitCtx) -> Vec<PartSolid> {
+    use small_m::*;
+    let [l, w, _] = ctx.size;
+    vec![
+        cuboid(ctx, 0, [WEIGH_RAMP * 0.5, 0.0, 0.0], [l - WEIGH_RAMP * 0.5, WEIGH_KERB, WEIGH_KERB_H]),
+        cuboid(ctx, 0, [WEIGH_RAMP * 0.5, w - WEIGH_KERB, 0.0], [l - WEIGH_RAMP * 0.5, w, WEIGH_KERB_H]),
+        cuboid(ctx, 1, [WEIGH_RAMP * 0.5, WEIGH_KERB, 0.0], [l - WEIGH_RAMP * 0.5, w - WEIGH_KERB, WEIGH_DECK * 0.5]),
+        cuboid(ctx, 1, [WEIGH_RAMP, WEIGH_KERB, WEIGH_DECK * 0.5], [l - WEIGH_RAMP, w - WEIGH_KERB, WEIGH_DECK]),
+    ]
 }
 
 /// The gate pieces' measures, shared with their art (`vetf_art::kit::gate`): the scanner arch's columns' width
