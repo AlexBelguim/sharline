@@ -170,3 +170,55 @@ fn a_bot_sees_through_a_broken_pane() {
     w.break_pane(1, 1);
     assert!(fires(&mut brain, 600), "through the open frame it sees them and fires");
 }
+
+/// A 30 cm pressure pane like Lantern Reef's (`glass_tough`) across the -Z axis 3 m out (brush 1).
+fn tough_world() -> CollisionWorld {
+    let mut w = CollisionWorld::default();
+    w.push(Brush::cuboid(Vec3::new(-20.0, -1.0, -20.0), Vec3::new(20.0, 0.0, 20.0), BrushKind::Solid));
+    w.push(
+        Brush::cuboid(Vec3::new(-4.0, 0.0, -3.3), Vec3::new(4.0, 4.0, -3.0), BrushKind::Solid)
+            .with_look(Look::Glass)
+            .with_phys(Phys::GlassTough),
+    );
+    w
+}
+
+/// Tough glass never breaks, however it is hit: it is no pane (`breakable`), so the host never breaks it and it keeps
+/// blocking players, sight and the bullets it stops.
+#[test]
+fn tough_glass_never_breaks() {
+    let d = GameData::embedded();
+    let w = tough_world();
+    assert!(!w.breakable(1), "pressure glass is no pane");
+    assert!(!w.break_pane(1, 10), "and does not break");
+    assert!(w.broken_panes().is_empty());
+    let shot = d.penetration.trace(&w, EYE, Vec3::NEG_Z, 50.0, rifle(&d));
+    assert_eq!(shot.struck.iter().map(|s| s.0).collect::<Vec<_>>(), [1], "it is struck like any brush");
+    assert!(!w.break_pane(1, 11));
+    assert!(!w.line_of_sight(EYE, BEYOND) && w.raycast(EYE, Vec3::NEG_Z, 50.0).is_some());
+}
+
+/// Calibres against 30 cm of tough glass (penetration.ron `glass_tough`): the pistols' and SMGs' 9 mm and 5.7 stop
+/// in it, the rifles' 5.56 barely passes straight on (about a third of its damage) and stops at a slant, the .50 and
+/// .338 pass, AP takes the 5.7 through.
+#[test]
+fn calibres_against_tough_glass() {
+    let d = GameData::embedded();
+    let w = tough_world();
+    let through = |gun: &str, ammo: AmmoChoice, dir: Vec3| {
+        let r = d.penetration.round(gun, ammo);
+        let t = d.penetration.trace(&w, EYE, dir.normalize(), 50.0, r);
+        (!t.through.is_empty()).then_some(t.damage)
+    };
+    let standard = AmmoChoice::STANDARD;
+    for gun in ["sk9_skink", "hx9_hornet", "fp57_wren", "bk12_bison"] {
+        assert_eq!(through(gun, standard, Vec3::NEG_Z), None, "{gun} stops in it");
+    }
+    let rifle = through("ar7_mako", standard, Vec3::NEG_Z).expect("the 5.56 passes straight on");
+    assert!((0.25..0.45).contains(&rifle), "with about a third of its damage: {rifle}");
+    assert!(through("ar7_mako", standard, Vec3::new(1.0, 0.0, -1.0)).is_none(), "at 45 degrees it stops");
+    assert!(through("hc50_mastiff", standard, Vec3::NEG_Z).is_some(), ".50");
+    assert!(through("vk50_warden", standard, Vec3::NEG_Z).is_some(), ".338");
+    let ap = AmmoChoice { kind: crate::data::AmmoKind::ArmorPiercing, tier: 1 };
+    assert!(through("fp57_wren", ap, Vec3::NEG_Z).is_some(), "AP takes the 5.7 through");
+}

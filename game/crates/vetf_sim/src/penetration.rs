@@ -25,6 +25,9 @@ use std::collections::BTreeMap;
 #[serde(rename_all = "snake_case")]
 pub enum Phys {
     Glass,
+    /// Pressure glass (Lantern Reef's windows, domes and tubes; DESIGN_DELTAS 106): it cracks and holes but never
+    /// falls out, and stops the lighter rounds.
+    GlassTough,
     WoodThin,
     WoodThick,
     SheetMetal,
@@ -51,8 +54,9 @@ pub enum Phys {
 }
 
 impl Phys {
-    pub const ALL: [Phys; 22] = [
+    pub const ALL: [Phys; 23] = [
         Phys::Glass,
+        Phys::GlassTough,
         Phys::WoodThin,
         Phys::WoodThick,
         Phys::SheetMetal,
@@ -80,6 +84,7 @@ impl Phys {
     pub fn id(self) -> &'static str {
         match self {
             Phys::Glass => "glass",
+            Phys::GlassTough => "glass_tough",
             Phys::WoodThin => "wood_thin",
             Phys::WoodThick => "wood_thick",
             Phys::SheetMetal => "sheet_metal",

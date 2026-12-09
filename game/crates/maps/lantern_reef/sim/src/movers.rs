@@ -42,7 +42,7 @@ impl MoverPiece {
 
     pub fn brush(&self) -> Brush {
         let b = self.prism.brush(BrushKind::Solid, self.look);
-        if self.look == Look::Glass { b.with_phys(Phys::MetalHeavy) } else { b }
+        if self.look == Look::Glass { b.with_phys(Phys::GlassTough) } else { b }
     }
 }
 

@@ -45,6 +45,8 @@ pub fn by_name(name: &str) -> Option<Level> {
 }
 
 #[cfg(test)]
+mod glass_survey;
+#[cfg(test)]
 mod raid_tests;
 #[cfg(test)]
 mod tests;

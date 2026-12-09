@@ -25,6 +25,13 @@
     materials: {
         // Passes, almost no loss.
         glass: (surface: 1.0, per_m: 30.0, exit_mult: 0.95),
+        // Pressure glass (Lantern Reef's windows, domes, tubes and lift: 30 cm laminated panes; DESIGN_DELTAS 106). It
+        // never breaks: a hit leaves a star crack that stays. Straight through 30 cm it costs 4 + 0.3 x 20 = 10 power,
+        // so the 9 mm (7) and the 5.7 (9) of the pistols and SMGs stop in it, and the 5.56 (11) of the rifles barely
+        // gets through: 1 power to spare, about a third of its damage left (0.5, less 0.5 x 0.3 m), and only within
+        // ~30 degrees of square on (at 45 it pays 12.5: stopped). The .50 (14) and .338 (20) pass; AP takes the 5.7
+        // (and the 9 mm at its top tiers) through. Shooting through the reef's glass is a rifle's call, not an SMG's.
+        glass_tough: (surface: 4.0, per_m: 20.0, exit_mult: 0.5, loss_per_m: 0.5),
         // Fence boards, doors, sheds, crates, furniture: a 9 mm passes ~11 cm, a 5.56 ~19 cm, small loss.
         wood_thin: (surface: 1.5, per_m: 50.0, exit_mult: 0.85),
         // Posts, beams, sleepers: a 5.56 stops beyond ~15 cm.

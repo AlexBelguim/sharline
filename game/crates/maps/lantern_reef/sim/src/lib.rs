@@ -199,12 +199,12 @@ impl Kit {
         self.prism(role, look, Prism::flat(pts, z0, z1));
     }
 
-    /// Pressure glass: drawn see-through, stops bullets like steel (MAP.md: see but don't shoot).
+    /// Pressure glass: drawn see-through, never breaks, stops all but rifles and up (`glass_tough`, DESIGN_DELTAS 106).
     pub fn glass(&mut self, role: Role, p: Prism) {
         if !p.is_solid() {
             return;
         }
-        self.world.push(p.brush(BrushKind::Solid, Look::Glass).with_phys(crate::penetration::Phys::MetalHeavy));
+        self.world.push(p.brush(BrushKind::Solid, Look::Glass).with_phys(crate::penetration::Phys::GlassTough));
         self.art.pieces.push(Piece { role, dist: self.dist, look: Look::Glass, prism: p, paint: None });
     }
 
