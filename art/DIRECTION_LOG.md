@@ -1055,3 +1055,30 @@
       Clinic, Bait Box, Town Steps); Harbour Yard's scenery follows when it moves onto the kit; the stores hoist is a
       fourth way aboard.
     - **Kit pieces:** the user wants to see pictures (thumbnails) before approving each.
+72. **The other five story layouts approved (2026-12-09).** The user answered each map's STORY_LAYOUT.md questions:
+    - **HOLLOW SUN** (`design/maps/canyon_reactor/`): all as recommended. The rim fence and lip roll end the mesa-top
+      sniping; six nests including the East Gate dust tower; the substation moves to Signal Edge; 450 m now, dust
+      phases with the weather hookup; the Tip Squat empty now (30 % later); Swallow Row as a works camp; the names
+      (Sunder Works, Dust Strip, Hush Queue, Left Luggage, Spoil Tips, rockfall year 131); X5 Stack Gallery (HEAT
+      MANTLE) goes into the map's data; the Quarry Ramp becomes a skip incline (rideable later); its own spacing.
+    - **SKYFOOT** (`tether_base/`): all as recommended. The Hush queue at the Lamp House; the tower roof closed and the
+      ops deck shuttered west and north; the Shift Incline, the stuck Camp Hoist and the Rim Road; the spoil bank; the
+      anchor fence with its south wall; the camp thinned to 24 cabins and Spindle in terraces; haze to 320 m now, a
+      dusty-day variant later; earlier visitors on the ground; the Notch later; build the 22 small places, then walk
+      it; the spacing rule replaces the cover-every-25 m test.
+    - **HULLFALL** (`colony_wreck/`): all as recommended. The forest in five stands; the claim line as marks only;
+      thickets allowed ("foliage can still cover, just don't stop bullets"); clear 520 m and the smoke-down now, mist
+      and rain later; the Claimants; the lookout's bolted shutters; Unlinked camps as AI starts; Fire Road, Haul Road,
+      First Camp, Freight Pad; the drive fin stays; berms with three dozer cuts; the deadman; the Anvil hoist after the
+      switches (the cable-car stays stuck).
+    - **LANTERN REEF** (`deep_city/`): all as recommended. Air pockets every 50-70 m along the tracks and the deep-water
+      seal raised from 8 s to 12 s (amends DIRECTION_LOG 60); GLASS, BLOOM and one SILT STORM per raid, looks only (no
+      push); silt and shell beds; scour berms with underpasses; five nests, the outside ones on a timer; the Hush
+      queues shown; LISLE DEEP; the squat as props now; First Camp as a new building; the grid fill, huts and tube
+      crates go; hoists on the reef; the two wrecked Claimant frames stay (bodies, not pods).
+    - **OPALINE** (`cruise_liner/`): as recommended except the upgrade extract. Empty davits (the boats ran as tenders
+      and never came back), salvagers and stowaways, the top deck in three rooms; **the frame-upgrade extract is a
+      jammed lifeboat freed with PRY JAW** (not X5 Stores Pad); the linen chute later, the service core now; CLEAR and
+      SQUALL plus DARK compartments; tough glass on the dome and lift cars, the rest breaks at one hit; tidy against
+      mess with harmless bellhops; the stores lift works.
+    - **Kit pieces, every map:** the user sees pictures before approving each.

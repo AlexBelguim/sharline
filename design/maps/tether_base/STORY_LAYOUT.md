@@ -684,3 +684,5 @@ MAP.md 14's own new props (the departure board, the cargo pod, the cell rack and
     zones? *Recommended: yes. The old rule is what made the scatter.*
 12. **The kit requests** R1 to R12 (12.1): approve each, or say which to drop. *Recommended: R1, R3, R8 and R9
     first; every raid map's story pass will ask for them.*
+
+**Answered 2026-12-09 (DIRECTION_LOG 72).** The kit requests wait for pictures.

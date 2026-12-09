@@ -727,3 +727,5 @@ Each with a recommendation.
     scaffold stair)? And should the gauging hut's cable-car work as a hand-winched crossing? *Recommended: the hoist
     yes, after the switches (SW1-SW3) are built, since it is the same kind of code; the cable-car no, keep it stuck,
     so the gorge stays a wall with four crossings.*
+
+**Answered 2026-12-09 (DIRECTION_LOG 72).** The kit requests wait for pictures.

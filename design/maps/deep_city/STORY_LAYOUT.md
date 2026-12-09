@@ -529,3 +529,5 @@ only), `dune` (sand waves), `crate_stack` (inside the docks only), `porthole`, `
     one at the Cable House). Are frame wrecks fine, or should those go too? *Recommended: keep; they are bodies, not pods.*
 14. **Five nests.** Enough, too many, or should the Reef Light move off the North Bell's approach?
     *Recommended: five, as placed; the Light makes the always-open bell a contest.*
+
+**Answered 2026-12-09 (DIRECTION_LOG 72).** The kit requests wait for pictures.

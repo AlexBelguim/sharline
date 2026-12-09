@@ -712,3 +712,5 @@ Each with a recommendation.
     roads, with flats left open to 200 m; views are held to 225 m on the ground and 310 m from a nest; nests may see
     an extract's approach but never its stand point. *Recommended: accept as HOLLOW SUN's own; the reasons are in
     sections 3 and 4.*
+
+**Answered 2026-12-09 (DIRECTION_LOG 72).** The kit requests wait for pictures.

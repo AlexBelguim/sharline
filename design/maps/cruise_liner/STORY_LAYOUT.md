@@ -507,3 +507,5 @@ as MAP_KIT 8.1 does for the other maps: no request, only the move.
     davit. *Recommended:* yes; if not, it is stuck half-way and its shaft is a two-hop climb.
 11. **The 15 kit requests** (section 12). *Recommended:* approve the seven shared ones first (01-04, 08, 10, 11);
     the rest can stand in for a while.
+
+**Answered 2026-12-09 (DIRECTION_LOG 72).** The kit requests wait for pictures.
