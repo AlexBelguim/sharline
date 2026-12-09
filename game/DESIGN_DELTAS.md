@@ -4398,9 +4398,17 @@ DIRECTION_LOG 73-75. Code: `vetf_art/src/harbour/surface.rs` (data, uniform, the
   pixel covers a mark; the broad variation fades later; a bird's-eye view is the flat colour.
   - `strength` (Off / Subtle / Strong) scales every tone through `levels`. A capture job shows another with the
     state `surface_look` (`"off" | "subtle" | "strong"`), registered for every map (`capture/states.rs` `EVERY_MAP`).
-  - A paint not in the table is flat. Movers are flat whatever their paint (`prop_material`). Paints shared between
-    big surfaces and props that are in the table (Concrete, Wood, WoodDark) pattern the props that are merged into
-    a map's static mesh too.
+  - A paint not in the table is flat. Movers are flat whatever their paint (`prop_material`).
+  - **Objects stay flat by a flag on the mesh, not by their paint.** Paints shared between big surfaces and small
+    things are in the table (Concrete, Wood, WoodDark, Render, Plinth, Sand, Rock). A builder says "this part is an
+    object" with `ArtMesh::object(|m| ...)` (what the closure builds, inside a shared mesh) or `ArtMesh::set_flat()`
+    (a mesh of its own): the vertices are flagged (`Part::flat`), `into_meshes` writes the flag as UV_0 = (1, 0)
+    (the art has no textures; every other vertex keeps (0, 0)), and `cel.wgsl` skips the pattern where the UV says
+    so. One paint keeps one mesh and one material; nothing else changes for a mesh without objects. Harbour's
+    props (`props::mesh`), loot containers (`containers`) and the yard's things (boxes, racks, crates, cranes,
+    forklifts, bollards, barriers, pallets in `kit::piece`) are objects: the containers' sand-coloured straps and
+    the mooring ropes are no sand. Ground cover does not stand on an object either. (The other choice, a second
+    flat paint per shared colour, would have doubled meshes and left every map to pick the right alias.)
   - **Boards and strokes follow the surface, not the piece.** The shader knows a face's normal, not which way a
     plank was built: on a wall the grain runs along it (or up it, `grain: Up` per paint), on a flat top along the
     wind's line. A deck whose planks run the other way needs its paint set to `Up`.
@@ -4414,3 +4422,42 @@ DIRECTION_LOG 73-75. Code: `vetf_art/src/harbour/surface.rs` (data, uniform, the
   same numbers function by function, the same kind ids) and say what a pattern does. `SURFACE_PREVIEW=<folder>
   cargo test -p vetf_art export_surface_preview -- --ignored` draws every kind without the game;
   `export_blend_preview` draws a border.
+- **Tests and tools that see skirts.**
+  - `ArtMesh::fighting_faces` (the maps' `no_faces_flicker` tests) leaves skirts out itself: they lie in their
+    ground's plane by design and the bias decides. A map does not need to test `split_skirts().0`.
+  - **A map's own chunk splitter must carry `Part::weights` and `Part::flat`** with the vertices it moves, as
+    `Part::take_vertex` (one vertex at a time), `Part::append` and `Part::split_skirts` do. A skirt that loses its
+    weights becomes a solid face in its ground's plane (SKYFOOT's did); an object that loses its flags takes its
+    paints' patterns. There is no shared splitter in `vetf_art` yet.
+- **3D ground cover near the camera** (73). Code: `val_etf/src/ground_cover.rs`, `assets/shaders/ground_cover.wgsl`;
+  numbers: `surface_look.ron` `cover`, and `cover: Some(Grass | Meadow | Dry | Stones)` on a paint in `paints`.
+  - What grows: clumps of three or four blades (one triangle each, in three tones of the ground's colour), low
+    stones (a four-sided mound), a few flowers on the meadow kind. 0.15-0.33 m tall, 0.35 m at most (a test): under
+    a crouched player's knee.
+  - **Art only.** No collision and nothing in the simulation (the sim never sees a render mesh; the cover mesh
+    lives in the render world only). Out of the depth prepass, so no ink outline traces it, no decal lands on it
+    and no screen-space effect reads it; out of the shadow maps. Bullet marks ignore it (`impacts` reads the cel
+    material's meshes; cover has a material of its own). It does not block sight lines for the bots or the
+    netcode, which never knew of it.
+  - Where: on up-facing triangles (`min_up`, slopes to 37 degrees) of a paint with a cover, read from the level's
+    cel meshes as they appear, for every map with no code of its own. Not on objects, not on skirts, and not where
+    another up-facing face lies over the ground within `clear_m` (a road painted on the grass, a slab, a pallet) or
+    in its plane and drawn on top (a higher `Paint::layer`). What a mesh gave goes when the mesh does, and only
+    the cells it reached into are built again, in place.
+  - How: the ground is binned into `cell_m` (8 m) cells; the cells within `range_m` (52 m) of the camera are built
+    `builds_per_frame` (2) a frame, nearest first (all at once after a jump of the camera: a spawn, a capture
+    shot), and dropped two cells past the range. A cell is one mesh and one draw; its items sit on a jittered grid
+    fixed in the world, so a cell is the same whenever it is built. The vertex shader sways the tips on the view's
+    clock and shrinks each item into its root at a distance of its own between `fade_m` (22 and 48 m), so the
+    cover thins out and is gone before the range ends; nothing is updated per frame on the CPU. The fragment stage
+    is `cel.wgsl` with the level's cel numbers and a normal straight up: cover is lit and banded as its ground.
+  - **Counts and budget** (a test holds them): grass is 4.5 clumps a m2, 3 blades each. A full cell is about 290
+    clumps, 870 triangles. With open grass all round, about 50 000 clumps and 150 000 triangles are in range
+    before the shader thins them; past 22 m a growing share is shrunk to nothing and costs its vertices only, and
+    past 48 m all of it. About 170 cells and draw calls at the most; a cell out of view is culled by its box. Dry
+    ground is a fifth of that. One build is the scatter (a few hundred points against the cell's triangles) and one
+    mesh upload. The cover has no quality preset yet: `cover.enabled` and the capture state `ground_cover`
+    (`"on" | "off"`) switch it; a preset should scale `per_m2` and `fade_m` if a low-end machine needs it.
+  - Limits: a mover that parked on covered ground when it appeared keeps the cover under its first place away
+    (movers' faces are read once, where they appear). A ground triangle more than 64 cells across grows nothing
+    (far hills). Seabeds: a paint with a cover grows it under water too; give an underwater ground its own paint.

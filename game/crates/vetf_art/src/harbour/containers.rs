@@ -96,6 +96,10 @@ fn build(c: &Container, pose: Pose) -> Rig {
     let l = Local::flat(Vec3::ZERO, Vec3::new(len, wid, h), Some(true));
     let mut m = Rig { pose, parts: Vec::new(), meshes: BTreeMap::new(), scratch: ArtMesh::default() };
     (c.build)(&mut m, &l);
+    // a container is an object: flat colours whatever its paints (its sand-coloured straps are no sand)
+    for mesh in m.meshes.values_mut() {
+        mesh.set_flat();
+    }
     m
 }
 

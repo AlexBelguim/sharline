@@ -35,9 +35,19 @@ pub struct Part {
     /// Blend weights ([`ArtMesh::poly_w`]): one per vertex from the first on, and vertices past its end have none
     /// (they are solid, as weight 1). Empty for nearly every part, which then draws exactly as it always did.
     pub weights: Vec<f32>,
+    /// Which vertices are an object's ([`ArtMesh::object`]: a prop, a vehicle, a loot container, whatever its
+    /// paint): one flag per vertex from the first on, and vertices past its end are not. An object's faces keep the
+    /// paint's flat colour where the paint has a surface pattern (`harbour::surface`), and no ground cover grows on
+    /// them. Written to the mesh as UV_0 = (1, 0) (every other vertex's is (0, 0); the art has no textures).
+    pub flat: Vec<bool>,
 }
 
 impl Part {
+    /// Whether a vertex is an object's ([`ArtMesh::object`]).
+    pub fn is_flat(&self, vertex: usize) -> bool {
+        self.flat.get(vertex).copied().unwrap_or(false)
+    }
+
     /// A vertex's blend weight: 1 (solid) unless [`ArtMesh::poly_w`] gave it one.
     pub fn weight(&self, vertex: usize) -> f32 {
         self.weights.get(vertex).copied().unwrap_or(1.0)
@@ -48,12 +58,33 @@ impl Part {
         !self.weights.is_empty() && t.iter().any(|&i| self.weight(i as usize) < 1.0)
     }
 
-    /// Adds `other`'s faces, its blend weights with them.
+    /// Copies vertex `i` of `from` to the end of this part, with its blend weight and its object flag, and returns
+    /// its index here: what a map's own chunk splitter moves a vertex with.
+    pub fn take_vertex(&mut self, from: &Part, i: usize) -> u32 {
+        let at = self.positions.len();
+        self.positions.push(from.positions[i]);
+        self.normals.push(from.normals[i]);
+        if !from.weights.is_empty() || !self.weights.is_empty() {
+            self.weights.resize(at, 1.0);
+            self.weights.push(from.weight(i));
+        }
+        if !from.flat.is_empty() || !self.flat.is_empty() {
+            self.flat.resize(at, false);
+            self.flat.push(from.is_flat(i));
+        }
+        at as u32
+    }
+
+    /// Adds `other`'s faces, its blend weights and object flags with them.
     pub fn append(&mut self, other: &Part) {
         let base = self.positions.len();
         if !other.weights.is_empty() {
             self.weights.resize(base, 1.0);
             self.weights.extend_from_slice(&other.weights[..other.weights.len().min(other.positions.len())]);
+        }
+        if !other.flat.is_empty() {
+            self.flat.resize(base, false);
+            self.flat.extend_from_slice(&other.flat[..other.flat.len().min(other.positions.len())]);
         }
         self.positions.extend_from_slice(&other.positions);
         self.normals.extend_from_slice(&other.normals);
@@ -466,9 +497,28 @@ impl ArtMesh {
         self.parts.values().map(|p| p.indices.len() / 3).sum()
     }
 
+    /// Marks everything in the mesh so far as an object (a prop, a vehicle, a loot container): its faces keep their
+    /// paints' flat colours where a paint has a surface pattern (DIRECTION_LOG 75: small things stay flat), and no
+    /// ground cover grows on them. For a thing built into a mesh of its own; [`Self::object`] for one built into a
+    /// shared mesh.
+    pub fn set_flat(&mut self) {
+        for p in self.parts.values_mut() {
+            p.flat = vec![true; p.positions.len()];
+        }
+    }
+
+    /// Builds an object into this mesh: what `build` adds is marked as [`Self::set_flat`] does.
+    pub fn object(&mut self, build: impl FnOnce(&mut ArtMesh)) {
+        let mut m = ArtMesh::default();
+        build(&mut m);
+        m.set_flat();
+        self.append(&m);
+    }
+
     /// Faces of different paints of the same [`Paint::layer`] lying in the same plane, facing the same way and
     /// overlapping: the depth test cannot pick between them, so they flicker (z-fighting). Each as "paint a / paint b at (x, y, z)", design
-    /// frame; at most `limit`. (The maps' art tests run it on theirs.)
+    /// frame; at most `limit`. (The maps' art tests run it on theirs.) Blend skirts are left out: they lie in their
+    /// ground's plane by design and win by their pipelines' depth bias (`harbour::SKIRT_BIAS`).
     pub fn fighting_faces(&self, limit: usize) -> Vec<String> {
         use std::collections::HashMap;
         struct Tri {
@@ -481,6 +531,9 @@ impl ArtMesh {
         let mut tris = Vec::new();
         for (&paint, part) in &self.parts {
             for t in part.indices.chunks(3) {
+                if part.is_weighted(t) {
+                    continue;
+                }
                 let p = [t[0], t[1], t[2]].map(|i| to_design(Vec3::from_array(part.positions[i as usize])));
                 let n = (p[1] - p[0]).cross(p[2] - p[0]);
                 if n.length() < 2e-6 {
@@ -625,6 +678,11 @@ impl ArtMesh {
     /// One Bevy mesh per paint; and for a paint with blend skirts ([`Self::poly_w`]) a second one after it, holding
     /// only the skirts' triangles, with the weights as `COLOR_0` = (1, 1, 1, w). So a paint can come twice in the
     /// list (both take the paint's one material), and everything that is not a skirt draws exactly as it did.
+    ///
+    /// A map that cuts its mesh into chunks itself (its own splitter, part by part) must carry [`Part::weights`]
+    /// and [`Part::flat`] with the vertices it moves ([`Part::take_vertex`], [`Part::append`] and
+    /// [`Part::split_skirts`] do): a skirt that loses its weights is a solid face in its ground's plane, and an
+    /// object that loses its flags takes its paints' patterns.
     pub fn into_meshes(self) -> Vec<(Paint, Mesh)> {
         let mut out = Vec::new();
         for (paint, p) in self.parts {
@@ -636,7 +694,8 @@ impl ArtMesh {
                 if part.indices.is_empty() {
                     continue;
                 }
-                let uvs = vec![[0.0f32, 0.0]; part.positions.len()];
+                let uvs: Vec<[f32; 2]> =
+                    (0..part.positions.len()).map(|i| [if part.is_flat(i) { 1.0 } else { 0.0 }, 0.0]).collect();
                 let mut mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default());
                 if weighted {
                     let colours: Vec<[f32; 4]> =
@@ -660,6 +719,7 @@ impl Part {
     pub fn split_skirts(self) -> (Part, Part) {
         if !self.indices.chunks(3).any(|t| self.is_weighted(t)) {
             return (Part { weights: Vec::new(), ..self }, Part::default());
+            // (the flags of an object's vertices stay with them)
         }
         let (mut solid, mut skirt) = (Part::default(), Part::default());
         let mut moved: [Vec<u32>; 2] = [vec![u32::MAX; self.positions.len()], vec![u32::MAX; self.positions.len()]];
@@ -674,6 +734,8 @@ impl Part {
                     to.normals.push(self.normals[i]);
                     if weighted {
                         to.weights.push(self.weight(i));
+                    } else if !self.flat.is_empty() {
+                        to.flat.push(self.is_flat(i));
                     }
                 }
                 to.indices.push(seen[i]);
@@ -857,6 +919,68 @@ mod tests {
         plain.cuboid(Paint::Steel, Vec3::ZERO, Vec3::ONE);
         let meshes = plain.into_meshes();
         assert!(meshes.len() == 1 && meshes[0].1.attribute(Mesh::ATTRIBUTE_COLOR).is_none());
+        // a skirt in its ground's plane is no flicker (its depth bias decides)
+        let mut ground = ArtMesh::default();
+        let tri = [Vec3::ZERO, Vec3::new(4.0, 0.0, 0.0), Vec3::new(0.0, 4.0, 0.0)];
+        ground.poly(Paint::Topsoil, &tri, Vec3::Z);
+        ground.tri_w(Paint::Grass, tri, Vec3::Z, [1.0, 1.0, -4.0]);
+        assert_eq!(ground.fighting_faces(4), Vec::<String>::new());
+        ground.poly(Paint::Grass, &tri, Vec3::Z);
+        assert_eq!(ground.fighting_faces(4).len(), 1, "two plain grounds in one plane still do");
+    }
+
+    /// An object's faces are flagged, wherever they end up: built into a shared mesh, appended, beside a skirt.
+    /// The flag is the mesh's UV (1, 0); everything else keeps (0, 0).
+    #[test]
+    fn an_objects_faces_are_flagged_flat() {
+        let mut m = ArtMesh::default();
+        m.cuboid(Paint::Wood, Vec3::ZERO, Vec3::ONE);
+        m.object(|m| {
+            m.cuboid(Paint::Wood, Vec3::new(2.0, 0.0, 0.0), Vec3::new(3.0, 1.0, 1.0));
+            m.cuboid(Paint::Steel, Vec3::new(2.0, 0.0, 1.0), Vec3::new(3.0, 1.0, 1.2));
+        });
+        m.cuboid(Paint::Wood, Vec3::new(4.0, 0.0, 0.0), Vec3::new(5.0, 1.0, 1.0));
+        m.tri_w(Paint::Wood, [Vec3::ZERO, Vec3::X, Vec3::Y], Vec3::Z, [1.0, 1.0, -1.0]);
+        let wood = &m.parts[&Paint::Wood];
+        let flat: Vec<bool> = (0..wood.positions.len()).map(|i| wood.is_flat(i)).collect();
+        assert_eq!(flat.iter().filter(|f| **f).count(), 24);
+        assert!(flat[..24].iter().all(|f| !f) && flat[24..48].iter().all(|f| *f) && flat[48..].iter().all(|f| !f));
+        let mut all = ArtMesh::default();
+        all.cuboid(Paint::Wood, Vec3::splat(9.0), Vec3::splat(10.0));
+        all.append(&m);
+        let uv = |mesh: &Mesh| match mesh.attribute(Mesh::ATTRIBUTE_UV_0) {
+            Some(bevy::mesh::VertexAttributeValues::Float32x2(uv)) => uv.clone(),
+            _ => panic!("art meshes carry UV_0"),
+        };
+        for (paint, mesh) in all.into_meshes() {
+            let (uv, skirt) = (uv(&mesh), mesh.attribute(Mesh::ATTRIBUTE_COLOR).is_some());
+            let flagged = uv.iter().filter(|u| **u == [1.0, 0.0]).count();
+            assert!(uv.iter().all(|u| *u == [1.0, 0.0] || *u == [0.0, 0.0]));
+            let want = match (paint, skirt) {
+                (Paint::Wood, false) => 24,
+                (Paint::Steel, false) => 24,
+                _ => 0,
+            };
+            assert_eq!(flagged, want, "{paint:?} (skirt: {skirt})");
+        }
+        // a splitter that moves vertices one by one keeps both the flags and the weights
+        let mut chunk = Part::default();
+        let moved: Vec<u32> = (0..wood.positions.len()).map(|i| chunk.take_vertex(wood, i)).collect();
+        assert_eq!(moved.last().copied(), Some(wood.positions.len() as u32 - 1));
+        assert!(
+            (0..wood.positions.len()).all(|i| chunk.is_flat(i) == wood.is_flat(i) && chunk.weight(i) == wood.weight(i))
+        );
+        let mut late = Part::default();
+        late.take_vertex(wood, 0);
+        late.take_vertex(wood, 24);
+        late.take_vertex(wood, wood.positions.len() - 1);
+        assert_eq!((late.is_flat(0), late.is_flat(1), late.is_flat(2)), (false, true, false));
+        assert_eq!((late.weight(0), late.weight(1), late.weight(2)), (1.0, 1.0, -1.0));
+        // a mesh of its own, all of it an object
+        let mut prop = ArtMesh::default();
+        prop.cuboid(Paint::Concrete, Vec3::ZERO, Vec3::ONE);
+        prop.set_flat();
+        assert!(uv(&prop.into_meshes()[0].1).iter().all(|u| *u == [1.0, 0.0]));
     }
 
     /// A whole ground's skirts: grass (over) beside sand (under) on a grid. Each sand triangle on the border is

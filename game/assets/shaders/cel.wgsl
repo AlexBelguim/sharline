@@ -478,7 +478,12 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
 
     // the surface's pattern (flat for a paint without one, and when the look is off)
     var pattern = vec3<f32>(1.0);
-    if (surface.kind.x > 0.5 && surface.kind.y > 0.0) {
+    var patterned = surface.kind.x > 0.5 && surface.kind.y > 0.0;
+#ifdef VERTEX_UVS_A
+    // an object's faces (ArtMesh::object: a prop, a vehicle, a loot container) carry UV (1, 0): flat, whatever the paint
+    patterned = patterned && in.uv.x < 0.5;
+#endif
+    if (patterned) {
         let dist = distance(in.world_position.xyz, view_bindings::view.world_position);
         pattern = pattern_tint(pattern_tone(in.world_position.xyz, in.world_normal, dist, footprint));
     }

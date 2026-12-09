@@ -1010,6 +1010,9 @@ mod tests {
                 @builtin(position) position: vec4<f32>,
                 @location(0) world_position: vec4<f32>,
                 @location(1) world_normal: vec3<f32>,
+            #ifdef VERTEX_UVS_A
+                @location(2) uv: vec2<f32>,
+            #endif
             #ifdef VERTEX_COLORS
                 @location(5) color: vec4<f32>,
             #endif
@@ -1115,7 +1118,8 @@ mod tests {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets").join(SHADER);
         let source = std::fs::read_to_string(&path).expect("cel.wgsl exists");
         // as every mesh draws it, and as a blend skirt does (vertex colours: the cut)
-        for extra in [&[][..], &["VERTEX_COLORS"][..]] {
+        // and as the art's meshes do (UVs: an object's flat flag)
+        for extra in [&[][..], &["VERTEX_COLORS"][..], &["VERTEX_UVS_A"][..], &["VERTEX_UVS_A", "VERTEX_COLORS"][..]] {
             let module = compose(STUBS, &source, "shaders/cel.wgsl", extra);
             assert!(module.entry_points.iter().any(|e| e.name == "fragment"));
         }

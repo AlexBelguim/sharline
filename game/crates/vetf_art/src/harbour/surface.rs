@@ -215,6 +215,102 @@ pub struct PaintLook {
     pub amount: f32,
     #[serde(default)]
     pub grain: GrainDir,
+    /// What grows or lies on this paint's ground near the camera (the game's `ground_cover`): none if left out.
+    #[serde(default)]
+    pub cover: Option<Cover>,
+}
+
+/// The 3D ground cover a ground paint gets near the camera (DIRECTION_LOG 73; the game's `ground_cover` module
+/// builds and draws it: art only, low, no collision).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
+pub enum Cover {
+    /// Grass blades in clumps.
+    Grass,
+    /// Grass with a few flowers.
+    Meadow,
+    /// Sparse dry tufts and a few stones (sand, earth).
+    Dry,
+    /// Small stones (gravel).
+    Stones,
+}
+
+impl Cover {
+    pub const ALL: [Cover; 4] = [Cover::Grass, Cover::Meadow, Cover::Dry, Cover::Stones];
+
+    /// The cover's id in the surface uniform (`swell.z`; 0: none).
+    pub fn id(self) -> f32 {
+        match self {
+            Cover::Grass => 1.0,
+            Cover::Meadow => 2.0,
+            Cover::Dry => 3.0,
+            Cover::Stones => 4.0,
+        }
+    }
+
+    pub fn from_id(id: f32) -> Option<Cover> {
+        Cover::ALL.into_iter().find(|c| (c.id() - id).abs() < 0.5)
+    }
+}
+
+/// `surface_look.ron` `cover.kinds`: one kind of cover.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct CoverKind {
+    /// Items (a clump, a stone, a flower) per square metre.
+    pub per_m2: f32,
+    /// The share of the items that are stones, and that are flowers; the rest are clumps of blades.
+    pub stones: f32,
+    pub flowers: f32,
+    /// Blades in a clump, and a clump's radius (m).
+    pub blades: u8,
+    pub spread_m: f32,
+    /// A blade's height (m), from and to.
+    pub height_m: (f32, f32),
+    /// The blades' colour: the ground paint's times this.
+    pub tint: (f32, f32, f32),
+}
+
+/// `surface_look.ron` `cover`: the 3D ground cover near the camera.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct CoverData {
+    pub enabled: bool,
+    /// The ground is covered cell by cell (m), the cells within `range_m` of the camera.
+    pub cell_m: f32,
+    pub range_m: f32,
+    /// Each item shrinks into the ground at a distance of its own between these two (m), over `shrink_m`: the
+    /// cover thins out and is gone at the second.
+    pub fade_m: (f32, f32),
+    pub shrink_m: f32,
+    /// Cells built in one frame at most (all of them after a jump of the camera).
+    pub builds_per_frame: u32,
+    /// The least a ground triangle's normal points up for cover to stand on it.
+    pub min_up: f32,
+    /// Cover does not grow where another up-facing face lies over the ground within this height (m): a road painted
+    /// on the grass, a slab, a pallet.
+    pub clear_m: f32,
+    /// The wind: how far a blade's tip sways (m), how fast (rad/s), and the length of a gust's wave (m).
+    pub sway_m: f32,
+    pub sway_speed: f32,
+    pub wave_m: f32,
+    /// A blade's width at its root (m), how far its tip leans out (share of its height), and the three tones blades
+    /// come in (stops against the ground's colour).
+    pub blade_width_m: f32,
+    pub lean: f32,
+    pub tones: (f32, f32, f32),
+    /// A stone's size (m), from and to, its colour, and how much of the ground's colour it keeps (0..1).
+    pub stone_m: (f32, f32),
+    pub stone: (f32, f32, f32),
+    pub stone_ground: f32,
+    /// A flower head's size (m) and the colours flowers come in.
+    pub flower_m: f32,
+    pub flower_colours: Vec<(f32, f32, f32)>,
+    pub kinds: BTreeMap<Cover, CoverKind>,
+}
+
+impl CoverData {
+    /// The tallest any cover stands (m).
+    pub fn tallest_m(&self) -> f32 {
+        self.kinds.values().map(|k| k.height_m.1.max(k.height_m.0)).fold(0.0, f32::max).max(self.stone_m.1 * 0.5)
+    }
 }
 
 fn one() -> f32 {
@@ -258,6 +354,7 @@ pub struct SurfaceLook {
     /// drifts run along it, sand's ripples lie across it.
     pub wind_from_deg: f32,
     pub blend: BlendData,
+    pub cover: CoverData,
     pub kinds: BTreeMap<Kind, KindData>,
     /// Paint name (the enum's, or a map's own paint's `name`) to its look. Paints not named stay flat.
     pub paints: BTreeMap<String, PaintLook>,
@@ -332,8 +429,9 @@ impl SurfaceLook {
 
     /// The uniform of `paint` at `level` (a [`Self::level`]).
     pub fn uniform_at(&self, paint: Paint, level: f32) -> SurfaceUniform {
-        let (blend, swell) = (self.blend.uniform(), self.blend.swell());
+        let (blend, mut swell) = (self.blend.uniform(), self.blend.swell());
         let Some((look, k)) = self.of(paint) else { return SurfaceUniform { blend, swell, ..default() } };
+        swell.z = look.cover.map_or(0.0, Cover::id);
         let amount = look.amount.clamp(0.0, 4.0);
         let dir = self.wind_dir();
         SurfaceUniform {
@@ -377,7 +475,8 @@ pub struct SurfaceUniform {
     pub fade: Vec4,
     /// rgb: the darker tones' tint, w: 1 = a built surface's grain runs up the wall (0: along it).
     pub shade: Vec4,
-    /// The blend edge's swell ([`BlendData::swell`]).
+    /// The blend edge's swell ([`BlendData::swell`]: x: its size (m), y: its share); z: the paint's ground cover
+    /// ([`Cover::id`]; the shader does not read it, the game's `ground_cover` does).
     pub swell: Vec4,
 }
 
@@ -609,6 +708,37 @@ mod tests {
             assert_eq!(kind.id(), i as f32 + 1.0);
             assert_eq!(kind.is_ground(), i < 7);
         }
+    }
+
+    /// The ground cover's numbers: low (it must not hide a player: 0.35 m at most), gone by about 50 m, built a
+    /// little further than it shows, every kind there, and only ground paints carry it.
+    #[test]
+    fn the_cover_is_low_near_and_on_ground_paints_only() {
+        let d = SurfaceLook::embedded();
+        let c = &d.cover;
+        assert!(c.tallest_m() <= 0.35, "{} m tall", c.tallest_m());
+        assert!((40.0..=60.0).contains(&c.fade_m.1) && c.fade_m.0 < c.fade_m.1 && c.range_m >= c.fade_m.1);
+        assert!((4.0..=16.0).contains(&c.cell_m) && c.builds_per_frame >= 1 && (0.6..1.0).contains(&c.min_up));
+        assert!(c.clear_m >= c.tallest_m(), "cover grows through what lies {} m over the ground", c.clear_m);
+        for kind in Cover::ALL {
+            let k = c.kinds.get(&kind).unwrap_or_else(|| panic!("{kind:?} has no numbers"));
+            assert!(k.per_m2 > 0.0 && k.per_m2 <= 8.0 && k.stones + k.flowers <= 1.0, "{kind:?}");
+            assert!(k.height_m.0 >= 0.1 && k.height_m.0 <= k.height_m.1, "{kind:?}");
+            assert_eq!(Cover::from_id(kind.id()), Some(kind));
+        }
+        assert_eq!(Cover::from_id(0.0), None);
+        assert!(!c.flower_colours.is_empty());
+        let mut covered = 0;
+        for (name, look) in &d.paints {
+            if look.cover.is_some() {
+                covered += 1;
+                assert!(look.kind.is_ground(), "{name}: cover on a built surface");
+            }
+        }
+        assert!(covered >= 4);
+        assert_eq!(d.uniform_at(Paint::Grass, 0.0).swell.z, Cover::Grass.id(), "cover does not wait for the patterns");
+        assert_eq!(d.uniform_at(Paint::Asphalt, 1.0).swell.z, 0.0);
+        assert_eq!(flat().swell.z, 0.0, "nothing grows on a mover");
     }
 
     /// The strength a capture job asks for is the one materials are made with and the one put on the ones there are.

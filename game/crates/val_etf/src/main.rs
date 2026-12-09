@@ -33,6 +33,7 @@ mod frame_stats;
 mod frames;
 mod frontline;
 mod glass;
+mod ground_cover;
 use vetf_art::harbour;
 mod new_maps;
 mod hub;
@@ -232,6 +233,8 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     app.add_plugins(interact::InteractPlugin);
     // Breakable glass (DESIGN_DELTAS 106).
     app.add_plugins(glass::GlassPlugin);
+    // 3D ground cover near the camera: grass blades, tufts, stones (DESIGN_DELTAS 108). Art only.
+    app.add_plugins(ground_cover::GroundCoverPlugin);
     // Looting (DIRECTION_LOG 40): the world's loot, loot boxes, everyone's inventory and the inventory screen.
     app.add_plugins(world_loot::WorldLootPlugin);
     // The gun range's modes: stations, drills and target bots, the grenade yard, the holo boards (DIRECTION_LOG 35).

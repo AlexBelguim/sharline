@@ -40,6 +40,8 @@ pub fn mesh(p: &Prop) -> ArtMesh {
     let l = Local::flat(Vec3::ZERO, Vec3::new(len, wid, h), Some(true));
     let mut m = ArtMesh::default();
     (p.build)(&mut m, &l, h);
+    // a prop is an object: flat colours whatever its paints, nothing grows on it
+    m.set_flat();
     m
 }
 

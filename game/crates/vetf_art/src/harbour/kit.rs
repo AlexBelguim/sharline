@@ -166,8 +166,27 @@ pub fn build(art: &HarbourArt, m: &mut ArtMesh) {
     markings(art, m);
 }
 
-/// One piece's art.
+/// One piece's art. What is a thing standing in the yard (boxes, racks, cranes, vehicles, barriers) is built as an
+/// object ([`ArtMesh::object`]): flat colours whatever its paints. The ground, the walls, the roofs and the quay
+/// take their paints' surface patterns.
 pub fn piece(m: &mut ArtMesh, p: &Piece) {
+    let built = matches!(
+        p.role,
+        Role::Ground
+            | Role::QuayWall
+            | Role::Water
+            | Role::ShedWall
+            | Role::GatehouseWall
+            | Role::ShedRoof
+            | Role::GatehouseRoof
+            | Role::Mezzanine
+            | Role::Stair
+            | Role::LoadingRamp
+    );
+    if built { piece_art(m, p) } else { m.object(|m| piece_art(m, p)) }
+}
+
+fn piece_art(m: &mut ArtMesh, p: &Piece) {
     let (a, b) = design_box(p.min, p.max);
     match p.role {
         Role::Ground => {

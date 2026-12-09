@@ -323,7 +323,7 @@ mod tests {
         let (paint, _) = sample(kind);
         look.paints.insert(
             crate::harbour::surface::paint_name(paint),
-            crate::harbour::surface::PaintLook { kind, amount: 1.0, grain: Default::default() },
+            crate::harbour::surface::PaintLook { kind, amount: 1.0, grain: Default::default(), cover: None },
         );
         look.uniform_at(paint, look.level(strength))
     }

@@ -38,6 +38,56 @@
         ],
     ),
 
+    // The 3D ground cover near the camera (DIRECTION_LOG 73; val_etf/src/ground_cover.rs): blades, dry tufts, small
+    // stones and a few flowers on the ground paints that name a `cover` in `paints` below. Art only: no collision,
+    // nothing aims or shoots at it, no shadow cast, and low (under a crouched player's knee: 0.35 m at most).
+    cover: (
+        enabled: true,
+        // the ground is covered cell by cell (m), the cells within range_m of the camera
+        cell_m: 8.0,
+        range_m: 52.0,
+        // each item shrinks into the ground at a distance of its own between these two (m), over shrink_m: the cover
+        // thins out from the first and is gone at the second
+        fade_m: (22.0, 48.0),
+        shrink_m: 5.0,
+        // cells built in one frame at most (all of them after a jump of the camera)
+        builds_per_frame: 2,
+        // the least a ground triangle's normal points up for cover to stand on it (0.8: slopes to 37 degrees)
+        min_up: 0.8,
+        // no cover where another up-facing face lies over the ground within this height (m): a road painted on the
+        // grass, a slab, a pallet
+        clear_m: 0.5,
+        // the wind: how far a blade's tip sways (m), how fast (rad/s), the length of a gust's wave (m). Its direction
+        // is the map's (the ground paint's wind, wind_from_deg above unless the map says).
+        sway_m: 0.03,
+        sway_speed: 1.7,
+        wave_m: 6.0,
+        // a blade: its width at the root (m), how far its tip leans out (share of its height), and the three tones
+        // blades come in (stops against the ground's colour: darker, the ground's, lighter)
+        blade_width_m: 0.035,
+        lean: 0.45,
+        tones: (-0.22, -0.04, 0.16),
+        // a stone: its size (m, from and to), its colour, and how much of the ground's colour it keeps
+        stone_m: (0.05, 0.13),
+        stone: (0.46, 0.45, 0.43),
+        stone_ground: 0.35,
+        // a flower: its head's size (m) and the colours flowers come in
+        flower_m: 0.04,
+        flower_colours: [(0.95, 0.93, 0.85), (0.96, 0.82, 0.3), (0.78, 0.6, 0.9)],
+        // per kind: items per m2, the share that are stones and that are flowers (the rest are clumps of blades),
+        // blades in a clump, the clump's radius (m), a blade's height (m, from and to), the blades' tint
+        kinds: {
+            Grass: (per_m2: 4.5, stones: 0.0, flowers: 0.0, blades: 3, spread_m: 0.05, height_m: (0.15, 0.3),
+                    tint: (1.0, 1.0, 1.0)),
+            Meadow: (per_m2: 4.5, stones: 0.0, flowers: 0.05, blades: 3, spread_m: 0.05, height_m: (0.16, 0.33),
+                     tint: (1.0, 1.0, 0.95)),
+            Dry: (per_m2: 0.9, stones: 0.3, flowers: 0.0, blades: 4, spread_m: 0.06, height_m: (0.15, 0.28),
+                  tint: (0.92, 0.9, 0.7)),
+            Stones: (per_m2: 2.2, stones: 0.9, flowers: 0.0, blades: 3, spread_m: 0.05, height_m: (0.15, 0.22),
+                     tint: (0.85, 0.85, 0.7)),
+        },
+    ),
+
     // The patterns, per kind of surface. Tones are in stops (1 stop: twice as bright; -0.15: a tenth darker) at
     // strength 1. Every pattern is a broad variation in tone steps (`broad`: one step's tone, in patches `broad_m`
     // metres wide, `stretch` times longer along the wind, in `broad_steps` steps: 2 or 3) plus the kind's fine marks
@@ -64,18 +114,18 @@
         // strata by world height (scale_m: one bed's thickness), a dark line between two beds, cracks
         Rock: (scale_m: 0.7, fine: -0.20, second: 0.10, density: 0.5, broad_m: 8.0, broad: 0.07, broad_steps: 2,
                stretch: 1.0, fade_m: (60.0, 160.0), pixel_fade: 0.5, broad_fade_m: 400.0, shade: (0.97, 0.98, 1.02)),
-        // concrete and asphalt underfoot: a faint grain only
-        Hard: (scale_m: 0.09, fine: -0.07, second: 0.05, density: 0.5, broad_m: 10.0, broad: 0.05, broad_steps: 3,
-               stretch: 1.0, fade_m: (16.0, 40.0), pixel_fade: 0.5, broad_fade_m: 250.0, shade: (1.0, 1.0, 1.0)),
+        // concrete and asphalt underfoot: a grain of specks and pale flecks, worn patches
+        Hard: (scale_m: 0.12, fine: -0.12, second: 0.09, density: 0.55, broad_m: 10.0, broad: 0.07, broad_steps: 3,
+               stretch: 1.0, fade_m: (20.0, 50.0), pixel_fade: 0.5, broad_fade_m: 250.0, shade: (1.0, 1.0, 1.0)),
         // walls and panels: long brush strokes along the wall (scale_m: a stroke's width)
-        Strokes: (scale_m: 0.16, fine: -0.08, second: 0.06, density: 0.7, broad_m: 6.0, broad: 0.05, broad_steps: 3,
+        Strokes: (scale_m: 0.16, fine: -0.12, second: 0.09, density: 0.7, broad_m: 6.0, broad: 0.07, broad_steps: 3,
                   stretch: 2.0, fade_m: (35.0, 90.0), pixel_fade: 0.5, broad_fade_m: 300.0, shade: (1.0, 1.0, 1.0)),
         // boards (scale_m: a board's width): a seam between two, a tone per board, grain streaks along it
         Boards: (scale_m: 0.2, fine: -0.20, second: 0.07, density: 0.7, broad_m: 5.0, broad: 0.04, broad_steps: 2,
                  stretch: 2.0, fade_m: (30.0, 80.0), pixel_fade: 0.5, broad_fade_m: 250.0, shade: (1.0, 0.98, 0.96)),
         // concrete walls and decks: specks, pale flecks, faint streaks down the wall
-        Grain: (scale_m: 0.1, fine: -0.07, second: 0.05, density: 0.5, broad_m: 7.0, broad: 0.05, broad_steps: 3,
-                stretch: 1.0, fade_m: (18.0, 45.0), pixel_fade: 0.5, broad_fade_m: 300.0, shade: (1.0, 1.0, 1.0)),
+        Grain: (scale_m: 0.12, fine: -0.12, second: 0.09, density: 0.55, broad_m: 7.0, broad: 0.07, broad_steps: 3,
+                stretch: 1.0, fade_m: (20.0, 50.0), pixel_fade: 0.5, broad_fade_m: 300.0, shade: (1.0, 1.0, 1.0)),
         // roofs: courses of sheets up the slope (scale_m: a course's depth), each sheet a tone of three
         Roof: (scale_m: 0.45, fine: -0.12, second: 0.07, density: 1.0, broad_m: 8.0, broad: 0.04, broad_steps: 2,
                stretch: 1.0, fade_m: (50.0, 140.0), pixel_fade: 0.5, broad_fade_m: 300.0, shade: (1.0, 1.0, 1.0)),
@@ -83,22 +133,23 @@
 
     // Which paints get a pattern: the paint's name (the `Paint` enum's, or a map's own paint's `name`, as
     // "skyfoot.signal") to its kind; `amount`: this paint's share of the kind's tones (default 1); `grain`: Along
-    // (default: along the wall or the wind) or Up (up the wall, across the wind). A paint not named here stays
+    // (default: along the wall or the wind) or Up (up the wall, across the wind); `cover`: the 3D ground cover that
+    // stands on it near the camera (Some(Grass | Meadow | Dry | Stones); left out: none). A paint not named here stays
     // flat: props, vehicles, weapons and characters keep flat colours (DIRECTION_LOG 75), so their paints stay out.
     paints: {
         // --- ground
-        "Grass": (kind: Grass),
-        "ForestFloor": (kind: Grass),
-        "MeadowDry": (kind: Grass),
-        "Topsoil": (kind: Dirt),
+        "Grass": (kind: Grass, cover: Some(Grass)),
+        "ForestFloor": (kind: Grass, cover: Some(Dry)),
+        "MeadowDry": (kind: Grass, cover: Some(Meadow)),
+        "Topsoil": (kind: Dirt, cover: Some(Dry)),
         "ScarEarth": (kind: Dirt),
         "FurrowEarth": (kind: Dirt),
         "Scorch": (kind: Dirt),
         "Ash": (kind: Dirt, amount: 0.7),
-        "Ochre": (kind: Dirt),
-        "OchreShade": (kind: Dirt),
+        "Ochre": (kind: Sand, cover: Some(Dry)),
+        "OchreShade": (kind: Sand),
         "Sand": (kind: Sand),
-        "DuneSand": (kind: Sand),
+        "DuneSand": (kind: Sand, cover: Some(Dry)),
         "ReefSand": (kind: Sand),
         "ReefSandShade": (kind: Sand),
         "lantern_reef.sand_deep": (kind: Sand),
@@ -114,6 +165,11 @@
         "StrataRed": (kind: Rock),
         "StrataSand": (kind: Rock),
         "StrataCream": (kind: Rock),
+        // SKYFOOT's own grounds (its Plinth-coloured gravel ground is its own paint: Plinth itself is a wall paint)
+        "skyfoot.scree": (kind: Gravel, amount: 1.3, cover: Some(Stones)),
+        "skyfoot.ballast": (kind: Gravel),
+        "skyfoot.gravel": (kind: Gravel, cover: Some(Stones)),
+        "skyfoot.caprock": (kind: Rock),
         "Asphalt": (kind: Hard),
         "AsphaltPatch": (kind: Hard),
         "Apron": (kind: Hard),
@@ -137,10 +193,29 @@
         "Roof": (kind: Roof),
         "RoofTerracotta": (kind: Roof),
         "RoofTeal": (kind: Roof),
-        // --- shared between big surfaces and props (the user's own examples: fence boards, concrete): they are in,
-        // and a prop in the same paint gets the pattern too
+        // wall paints that small things use too (those stay flat where their builder marks them objects)
+        "Render": (kind: Strokes, amount: 0.7),
+        "Plinth": (kind: Strokes, amount: 0.7),
+        // --- shared between big surfaces and props (the user's own examples: fence boards, concrete): they are in.
+        // A prop, a vehicle or a loot container in one of these paints stays flat when its builder marks it an
+        // object (`ArtMesh::object` / `set_flat`; Harbour's props and containers are).
         "Concrete": (kind: Grain),
         "Wood": (kind: Boards, amount: 0.8),
         "WoodDark": (kind: Boards, amount: 0.8),
+        // the kit's woods: its board fences and sheds (its crates and props stay flat where the kit marks them
+        // objects)
+        "kit.wood": (kind: Boards, amount: 0.8),
+        "kit.wood_pale": (kind: Boards, amount: 0.8),
+        "kit.wood_dark": (kind: Boards, amount: 0.8),
+        // the kit's ground-like paints, so its dunes, drifts and outcrops match the terrain they stand on, and its
+        // concrete and render
+        "kit.rock_sand": (kind: Rock),
+        "kit.rock_sand_dark": (kind: Rock),
+        "kit.sand": (kind: Sand),
+        "kit.sand_shade": (kind: Sand),
+        "kit.snow": (kind: Snow),
+        "kit.snow_shade": (kind: Snow),
+        "kit.concrete": (kind: Grain),
+        "kit.render": (kind: Strokes, amount: 0.7),
     },
 )
