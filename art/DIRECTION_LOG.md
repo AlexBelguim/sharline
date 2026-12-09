@@ -1082,3 +1082,16 @@
       SQUALL plus DARK compartments; tough glass on the dome and lift cars, the rest breaks at one hit; tidy against
       mess with harmless bellhops; the stores lift works.
     - **Kit pieces, every map:** the user sees pictures before approving each.
+
+73. **HULLFALL's crash site and the ground's look (2026-12-09).** The user, on the HULLFALL fly-through: "the fire smokes
+    cant just be blobs right, also what is that random big yellow stair, the crash site looks to straicht and flat ...
+    the hull is to square and uniform like doesnt really look lie a real crashsite", and "should the grass not have some
+    kinda texture like the sea and maybe some 3d grass like same for other ground types?"
+    - **Smoke:** no blob puffs. Fire smoke rises in columns that bend with the wind, thin and fade, in the cel style.
+    - **The crash site:** the scar is not a ruler-straight flat trench. It curves and varies in width and depth, with
+      ploughed berms, thrown earth and snapped trees along its edges. The hull sections are broken, tilted, buckled and
+      torn, each different, not even boxes.
+    - **The Furrow's yellow stair tower** (the derrick) reads as random: it goes or becomes something that belongs there.
+    - **Ground look, every map:** the ground gets a pattern in its shader, like the sea has, per ground type (grass,
+      dirt, gravel, sand, snow, rock), plus 3D grass and ground cover near the camera that fades with distance. Art only:
+      it neither hides a player nor stops a bullet. This amends the 07 Dec rule that floors stay flat colour.
