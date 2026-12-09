@@ -1,12 +1,17 @@
 //! What lies beyond SKYFOOT's bounds (never walked, no collision, no shadows): the ochre plateau running on to the
 //! horizon, the Rim's escarpment and the lower terrace carrying on south and west with more of Spindle on it, the
 //! reservoir stretching north, flat-topped savanna trees, and banded mesas on the skyline.
+//!
+//! The Rim runs on past the site as the same rock ([`far_rim`], DIRECTION_LOG 74): its lip wanders off from where
+//! the site's lip ends, in long bends and the site's own bays and spurs, with the same beds in its face
+//! (`relief::beds`) and scree against its foot.
 
 use super::kit::EARTH;
 use crate::harbour::Paint;
 use crate::harbour::mesh::{ArtMesh, hash01};
-use bevy::math::Vec3;
+use bevy::math::{Vec2, Vec3};
 use vetf_map_plumb_line::layout::{LOWER_Z, SITE_BOUNDS, WATER_Z};
+use vetf_map_plumb_line::terrain::{self, smoothstep, value_noise};
 
 /// How far the far ground runs out from the site: past the sky dome (2400 m round the camera) from anywhere on it,
 /// so the ground never ends inside the view.
@@ -16,9 +21,110 @@ fn ground(m: &mut ArtMesh, paint: Paint, x0: f32, y0: f32, x1: f32, y1: f32, z: 
     m.poly(paint, &[Vec3::new(x0, y0, z), Vec3::new(x1, y0, z), Vec3::new(x1, y1, z), Vec3::new(x0, y1, z)], Vec3::Z);
 }
 
+/// How far the far Rim's lip may stand off its straight line (m): the far ground is drawn to this side of it.
+const WANDER: f32 = 42.0;
+
+/// How far the far Rim's lip stands off its straight line `d` metres out from the site (towards the low side):
+/// nothing where it leaves the site's own lip, then long bends, shorter ones and the site's bays and spurs.
+fn off_line(d: f32, seed: u32) -> f32 {
+    let n = |wl: f32, k: u32| value_noise(d, 3.3, wl, seed + k);
+    smoothstep(0.0, 60.0, d) * (30.0 * n(280.0, 0) + 8.0 * n(75.0, 1) + 3.0 * n(22.0, 2))
+}
+
+/// The far Rim's two runs: where each leaves the site (the ends of the site's own lip), its heading away from the
+/// site, and its low side.
+fn runs() -> [(Vec2, Vec2, Vec2, u32); 2] {
+    let lip = &terrain::rim().lip;
+    [
+        (lip.line[0], Vec2::new(-1.0, 0.0), Vec2::new(0.0, -1.0), 510),
+        (*lip.line.last().expect("the Rim's lip"), Vec2::new(0.0, -1.0), Vec2::new(-1.0, 0.0), 520),
+    ]
+}
+
+/// The far lip's point `d` metres out along run `k`.
+fn far_lip(k: usize, d: f32) -> Vec2 {
+    let (start, heading, low, seed) = runs()[k];
+    start + heading * d + low * off_line(d, seed)
+}
+
+/// How far (x, y) beyond the site lies on the low side of the far Rim's lip (negative: on the plateau).
+fn below_rim(x: f32, y: f32) -> f32 {
+    let west = far_lip(0, (-x).max(0.0)).y - y;
+    let south = far_lip(1, (-y).max(0.0)).x - x;
+    if x < 0.0 && y < 0.0 {
+        west.max(south)
+    } else if x < 0.0 {
+        west
+    } else if y < 0.0 {
+        south
+    } else {
+        -1e6
+    }
+}
+
 /// Whether (x, y) beyond the site is on the lower terrace (south of the Rim's line and west of its corner).
 fn lower(x: f32, y: f32) -> bool {
-    (x < 0.0 && y < 400.0) || (y < 0.0 && x < 540.0)
+    below_rim(x, y) > 0.0
+}
+
+/// The Rim beyond the site: each run's lip from the site's edge out (short steps near, long ones far), the
+/// plateau's earth from it back to the far ground's straight edge, bare rock along the lip, the face in the Rim's
+/// beds, and scree from the face's foot down to the terrace.
+fn far_rim(m: &mut ArtMesh) {
+    let model = terrain::rim();
+    let tan = vetf_map_plumb_line::data::PlumbData::embedded().terrain.rim.talus_deg.to_radians().tan();
+    for (k, (_, _, low, seed)) in runs().into_iter().enumerate() {
+        let mut ds = vec![];
+        let mut d = 0.0f32;
+        while d < OUT {
+            ds.push(d);
+            d += if d < 240.0 {
+                8.0
+            } else if d < 1000.0 {
+                24.0
+            } else {
+                120.0
+            };
+        }
+        ds.push(OUT);
+        let pts: Vec<Vec2> = ds.iter().map(|&d| far_lip(k, d)).collect();
+        // the scree's height against the face: the site's own where the run leaves it, then its own wander
+        let own = if k == 0 { model.talus_top(0.0) } else { model.talus_top(*model.lip.s.last().unwrap_or(&0.0)) };
+        let talus: Vec<f32> = ds
+            .iter()
+            .map(|&d| {
+                let far = 5.5 + 1.8 * value_noise(d, 9.1, 90.0, seed + 5);
+                own + (far - own) * smoothstep(0.0, 80.0, d)
+            })
+            .collect();
+        // (the face wants the rock on its line's left: the west run is walked towards the site)
+        let order: Vec<usize> = if k == 0 { (0..pts.len()).rev().collect() } else { (0..pts.len()).collect() };
+        let line: Vec<Vec2> = order.iter().map(|&i| pts[i]).collect();
+        let n = line.len();
+        for w in 0..n - 1 {
+            let (a, b) = (line[w], line[w + 1]);
+            let (ia, ib) = (order[w], order[w + 1]);
+            // the plateau behind the lip, a little past the far ground's edge (the same earth in the same plane)
+            let back = |p: Vec2| p - low * (low.dot(p - runs()[k].0) + WANDER + 2.0);
+            m.poly(EARTH, &[a.extend(0.0), b.extend(0.0), back(b).extend(0.0), back(a).extend(0.0)], Vec3::Z);
+            // the bare rock along the lip
+            let (qa, qb) = (a - low * 1.6, b - low * 1.6);
+            m.poly(super::relief::CAPROCK, &[a.extend(0.0), b.extend(0.0), qb.extend(0.0), qa.extend(0.0)], Vec3::Z);
+            // the scree, from the face's foot down to the terrace
+            let (ta, tb) = (talus[ia], talus[ib]);
+            let (fa, fb) = (a + low * (ta / tan), b + low * (tb / tan));
+            let slope = (low * tan).extend(1.0);
+            m.poly(
+                super::relief::SCREE,
+                &[a.extend(LOWER_Z + ta), b.extend(LOWER_Z + tb), fb.extend(LOWER_Z), fa.extend(LOWER_Z)],
+                slope,
+            );
+        }
+        let along = |i: usize| ds[order[i]] + 1000.0 * (k as f32 + 1.0);
+        super::ground::face(m, &line, 0.0, &super::relief::beds(), &|i| LOWER_Z + talus[order[i]], &|bed, i| {
+            super::relief::bed_wander(bed, along(i))
+        });
+    }
 }
 
 /// Whether (x, y) is on the far reservoir.
@@ -34,8 +140,11 @@ pub fn build(m: &mut ArtMesh) {
     ground(m, EARTH, 1600.0, 836.0, x1 + OUT, y1 + OUT, 0.0);
     ground(m, EARTH, x1, 0.0, 1600.0, 836.0, 0.0);
     ground(m, EARTH, 1600.0, 0.0, x1 + OUT, 836.0, 0.0);
-    ground(m, EARTH, 540.0, y0 - OUT, x1 + OUT, 0.0, 0.0);
-    ground(m, EARTH, -OUT, 400.0, x0, y1, 0.0);
+    // (south and west of the site the plateau's straight edge lies behind the far Rim's lip: `far_rim` draws the
+    // earth from the lip back to it)
+    let [(west, ..), (south, ..)] = runs();
+    ground(m, EARTH, south.x + WANDER, y0 - OUT, x1 + OUT, 0.0, 0.0);
+    ground(m, EARTH, -OUT, west.y + WANDER, x0, y1, 0.0);
     // the reservoir carries on north and east, a concrete bank on its south shore past the site
     ground(m, Paint::Water, 380.0, y1, 1600.0, 1300.0, WATER_Z);
     ground(m, Paint::Water, x1, 838.0, 1600.0, y1, WATER_Z);
@@ -43,24 +152,10 @@ pub fn build(m: &mut ArtMesh) {
     m.cuboid(Paint::QuayCap, Vec3::new(x1, 836.0, -0.2), Vec3::new(1600.0, 838.0, 0.0));
     m.cuboid(Paint::Rock, Vec3::new(1600.0, 838.0, WATER_Z - 3.5), Vec3::new(1602.0, 1300.0, 0.0));
     // the lower terrace and the escarpment carrying on south and west
-    ground(m, Paint::Plinth, -OUT, y0 - OUT, 540.0, 0.0, LOWER_Z);
-    ground(m, Paint::Plinth, -OUT, 0.0, x0, 400.0, LOWER_Z);
-    for (a, b) in [
-        (Vec3::new(-OUT, 400.0, LOWER_Z - 2.0), Vec3::new(x0, 402.0, 0.0)),
-        (Vec3::new(540.0, y0 - OUT, LOWER_Z - 2.0), Vec3::new(542.0, y0, 0.0)),
-    ] {
-        m.cuboid(Paint::Rock, a, Vec3::new(b.x, b.y, b.z - 0.4));
-        m.cuboid(Paint::Sand, Vec3::new(a.x, a.y, b.z - 0.4), b);
-        let along_x = b.x - a.x > b.y - a.y;
-        for (paint, k) in [(Paint::RoofTerracotta, 0.15), (Paint::Wood, 0.45), (Paint::HouseCream, 0.72)] {
-            let z = a.z + (b.z - a.z) * k;
-            if along_x {
-                m.cuboid(paint, Vec3::new(a.x, a.y - 0.04, z), Vec3::new(b.x, a.y, z + 0.9));
-            } else {
-                m.cuboid(paint, Vec3::new(b.x, a.y, z), Vec3::new(b.x + 0.04, b.y, z + 0.9));
-            }
-        }
-    }
+    // (the terrace runs on under the plateau's edge as far as the far Rim's lip may wander)
+    ground(m, super::kit::GRAVEL, -OUT, y0 - OUT, south.x + WANDER, 0.0, LOWER_Z);
+    ground(m, super::kit::GRAVEL, -OUT, 0.0, x0, west.y + WANDER, LOWER_Z);
+    far_rim(m);
     // more of Spindle, beyond the site's south-west corner
     // (in the town's own soft colours, as on the site)
     let colours = super::town::SPINDLE;
@@ -95,8 +190,8 @@ pub fn build(m: &mut ArtMesh) {
             continue;
         }
         let z = if lower(x, y) { LOWER_Z } else { 0.0 };
-        // keep off the escarpment's faces
-        if (y > 395.0 && y < 407.0 && x < 0.0) || (x > 535.0 && x < 547.0 && y < 0.0) {
+        // keep off the escarpment's faces and its scree
+        if (-6.0..16.0).contains(&below_rim(x, y)) {
             continue;
         }
         let s = 0.7 + hash01(x, y, 41) * 0.8;
@@ -192,6 +287,29 @@ pub fn skyline(m: &mut ArtMesh) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The far Rim leaves the site where the site's own lip ends, never strays past the far ground's edge, and is
+    /// drawn in the Rim's beds with scree at its foot.
+    #[test]
+    fn the_far_rim_carries_the_sites_rim_on() {
+        let lip = &terrain::rim().lip;
+        assert_eq!(far_lip(0, 0.0), lip.line[0]);
+        assert_eq!(far_lip(1, 0.0), *lip.line.last().unwrap());
+        for k in 0..2 {
+            let (mut lo, mut hi) = (0.0f32, 0.0f32);
+            for i in 0..400 {
+                let w = off_line(i as f32 * 10.0, runs()[k].3);
+                (lo, hi) = (lo.min(w), hi.max(w));
+            }
+            assert!(lo > -WANDER + 1.0 && hi < WANDER - 1.0 && hi - lo > 25.0, "run {k} wanders {lo}..{hi}");
+        }
+        let mut m = ArtMesh::default();
+        far_rim(&mut m);
+        for p in [Paint::StrataRed, Paint::StrataSand, Paint::StrataCream, crate::relief::SCREE, EARTH] {
+            assert!(m.parts.get(&p).is_some_and(|part| part.indices.len() > 300), "{p:?}");
+        }
+        assert!(lower(-300.0, 300.0) && !lower(-300.0, 500.0) && lower(300.0, -300.0) && !lower(700.0, -300.0));
+    }
 
     /// From every corner of the site each mesa stands whole inside the sky dome, off the far reservoir, and far enough
     /// out to read as the skyline.

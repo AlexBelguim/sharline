@@ -20,6 +20,9 @@ use vetf_sim::movement::collision::Look;
 
 /// The plateau's ochre earth (MAP.md `#C99A5B`).
 pub const EARTH: Paint = Paint::Ochre;
+/// The lower terrace's gravel ground (the wall paint `Plinth`'s grey, as its own paint: ground takes a gravel
+/// pattern, a wall's plinth takes strokes).
+pub const GRAVEL: Paint = Paint::Own(&PaintDef { name: "skyfoot.gravel", srgb: [150, 148, 142], ..PaintDef::BASE });
 /// Authority concrete, warm white.
 pub const AUTHORITY: Paint = Paint::Render;
 /// Signal orange and Line blue.
@@ -85,7 +88,7 @@ pub fn piece(m: &mut ArtMesh, p: &Piece) {
                 Look::Concrete => Paint::Apron,
                 Look::Asphalt => Paint::Asphalt,
                 Look::Paving => Paint::QuayCap,
-                Look::Gravel => Paint::Plinth,
+                Look::Gravel => GRAVEL,
                 _ => EARTH,
             };
             top(m, paint, a, b);

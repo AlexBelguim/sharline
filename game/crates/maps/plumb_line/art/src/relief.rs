@@ -23,7 +23,7 @@ pub const CAPROCK: Paint =
 
 /// The ground's paints, in [`mix`]'s order.
 pub const PAINTS: [Paint; 6] =
-    [super::kit::EARTH, Paint::Plinth, Paint::Asphalt, Paint::OchreShade, Paint::DuneSand, SCREE];
+    [super::kit::EARTH, super::kit::GRAVEL, Paint::Asphalt, Paint::OchreShade, Paint::DuneSand, SCREE];
 
 /// Which paint's blended edge runs over which: scree over everything it is heaped on, sand over the earth and the
 /// wash's bed, gravel over asphalt.
@@ -69,7 +69,7 @@ pub fn mix(x: f32, y: f32, z: f32) -> Mix {
 
 /// The Rim's beds, from its lip down: the pale cap, then red, sand and cream beds, each set back or standing out a
 /// hand's width to a forearm's (the collision's face is the lip's line; nothing drawn stands out past it).
-fn beds() -> [Bed; 7] {
+pub(crate) fn beds() -> [Bed; 7] {
     [
         Bed { below_top: 0.0, paint: Paint::StrataCream, out_m: 0.0 },
         Bed { below_top: 1.3, paint: Paint::StrataRed, out_m: -0.35 },
@@ -129,8 +129,14 @@ pub fn rim(m: &mut ArtMesh) {
         let p = lip.line[i];
         terrain::height(p.x.clamp(0.0, 999.0), p.y.clamp(0.0, 879.0))
     };
-    let wander = |bed: usize, i: usize| 0.4 * terrain::value_noise(lip.s[i], bed as f32 * 7.7, 22.0, 300 + bed as u32);
-    ground::face(m, &lip.line, 0.0, &beds(), &foot, &wander);
+    ground::face(m, &lip.line, 0.0, &beds(), &foot, &|bed, i| bed_wander(bed, lip.s[i]));
+}
+
+/// How far a bed's top lies off its level `s` metres along the Rim: a slow dip and a quicker waver, each bed its
+/// own, so the strata are no ruled lines.
+pub(crate) fn bed_wander(bed: usize, s: f32) -> f32 {
+    let b = bed as f32 * 7.7;
+    0.7 * terrain::value_noise(s, b, 60.0, 300 + bed as u32) + 0.3 * terrain::value_noise(s, b, 14.0, 400 + bed as u32)
 }
 
 #[cfg(test)]
