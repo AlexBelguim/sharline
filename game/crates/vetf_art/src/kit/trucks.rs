@@ -1,6 +1,7 @@
 //! Road vehicles and luggage from `design/maps/KIT_REQUESTS.md`: the `truck` in its kinds with its loads (KR-007)
 //! and a pile of luggage (KR-003). Schemas: `assets/data/kit/works.ron`. A vehicle's front is at +s.
 
+use super::detail::{Cab, cab, chamfer, exhaust, grille_s, hazard_s, lamps_s, plate_s, plate_t, tyre};
 use super::paints::*;
 use super::{KitArt, KitBuild, KitOut};
 use crate::harbour::Paint;
@@ -26,38 +27,16 @@ fn rnd(i: u32, salt: u32, seed: u32) -> f32 {
     )
 }
 
-/// A cabin: a lower body, a band of windows set in a hair, a roof, pillars at the corners and about every
-/// `pitch` along its sides.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn cabin(
-    m: &mut ArtMesh,
-    l: &Local,
-    body: Paint,
-    s: (f32, f32),
-    t: (f32, f32),
-    z0: f32,
-    sill: f32,
-    top: f32,
-    pitch: f32,
-) {
-    let roof = top - truck_m::ROOF;
-    l.cuboid(m, body, s.0, t.0, z0, s.1, t.1, sill);
-    l.cuboid(m, WINDOW, s.0 + 0.03, t.0 + 0.03, sill - 0.02, s.1 - 0.03, t.1 - 0.03, roof + 0.02);
-    l.cuboid(m, body, s.0, t.0, roof, s.1, t.1, top);
-    let n = ((s.1 - s.0) / pitch).round().max(1.0) as u32;
-    for k in 0..=n {
-        let c = s.0 + 0.01 + (s.1 - s.0 - 0.1) * k as f32 / n as f32;
-        for t0 in [t.0 + 0.01, t.1 - 0.09] {
-            l.cuboid(m, body, c, t0, sill - 0.03, c + 0.08, t0 + 0.08, roof + 0.03);
-        }
-    }
+/// A pair of wheels on one axle at `s`, each with its rim and hub.
+fn axle(m: &mut ArtMesh, l: &Local, s: f32, r: f32, wid: f32) {
+    tyre(m, l, s, r, -0.03, 0.27, wid / 2.0);
+    tyre(m, l, s, r, wid - 0.27, wid + 0.03, wid / 2.0);
 }
 
-/// A pair of wheels on one axle at `s`.
-pub(super) fn axle(m: &mut ArtMesh, l: &Local, s: f32, r: f32, wid: f32) {
-    for (t0, t1, hub0, hub1) in [(-0.03, 0.27, -0.045, 0.1), (wid - 0.27, wid + 0.03, wid - 0.1, wid + 0.045)] {
-        l.drum(m, TYRE, s, r, t0, t1, r, 10);
-        l.drum(m, GALV, s, r, hub0, hub1, r * 0.45, 8);
+/// A dark wheel arch on each side of a body `t0..t1` wide, round the wheel at `s`.
+fn arches(m: &mut ArtMesh, l: &Local, s: f32, t: (f32, f32), z: (f32, f32)) {
+    for (t, sg) in [(t.0, -1.0), (t.1, 1.0)] {
+        plate_t(m, l, STEEL_DARK, t, sg, (s - 0.68, s + 0.68), z, 0.01);
     }
 }
 
@@ -73,17 +52,43 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let ct = wid / 2.0;
     // a bumper and two lights at the front
     let front = |m: &mut ArtMesh, z: f32| {
-        l.cuboid(m, STEEL_DARK, len - 0.06, 0.1, z - 0.33, len + 0.08, wid - 0.1, z);
-        for t0 in [0.2, wid - 0.5] {
-            l.cuboid(m, LAMP, len - 0.04, t0, z + 0.12, len + 0.025, t0 + 0.3, z + 0.3);
-        }
+        l.cuboid(m, STEEL_DARK, len - 0.06, 0.06, z - 0.33, len + 0.1, wid - 0.06, z);
+        l.cuboid(m, SOCK_WHITE, len + 0.094, ct - 0.26, z - 0.27, len + 0.112, ct + 0.26, z - 0.13);
+        lamps_s(m, l, LAMP, len, 1.0, &[0.36, wid - 0.36], 0.3, (z + 0.1, z + 0.28));
+        lamps_s(m, l, Paint::RackOrange, len, 1.0, &[0.14, wid - 0.14], 0.1, (z + 0.1, z + 0.28));
     };
     match kind {
         "bus" | "coach" => {
             let bags = ctx.settings.flag("roof_bags");
             let top = if bags { h - ROOF_BAGS } else { h };
             let sill = if kind == "coach" { COACH_SILL } else { BUS_SILL };
-            cabin(m, l, body, (0.0, len), (0.0, wid), BUS_FLOOR, sill, top, 1.5);
+            let c = Cab {
+                s: (0.0, len),
+                t: (0.0, wid),
+                z0: BUS_FLOOR,
+                sill,
+                top,
+                rake: 0.14,
+                pitch: 1.5,
+                door: false,
+                gear: true,
+                beacon: false,
+            };
+            cab(m, l, body, &c);
+            // the engine's grille and the lamps across the tail, the wheel arches, the destination board
+            grille_s(m, l, 0.0, -1.0, (ct - 0.7, ct + 0.7), (0.5, 1.0), 5);
+            lamps_s(m, l, Paint::TailRed, 0.0, -1.0, &[0.2, wid - 0.2], 0.22, (0.75, 1.1));
+            lamps_s(m, l, Paint::RackOrange, 0.0, -1.0, &[0.2, wid - 0.2], 0.22, (1.14, 1.26));
+            for s in [2.4, len - 2.3] {
+                arches(m, l, s, (0.0, wid), (BUS_FLOOR + 0.01, 2.0 * R + 0.14));
+            }
+            let (sr, roof) = (len - 0.14 + 0.1, top - ROOF);
+            plate_s(m, l, Paint::Hazard, sr, 1.0, (ct - 0.7, ct + 0.7), (roof + 0.03, roof + 0.16), 0.012);
+            plate_s(m, l, SOCK_ORANGE, sr, 1.0, (ct - 0.5, ct + 0.3), (roof + 0.06, roof + 0.13), 0.02);
+            // a second door behind the back axle on a bus
+            if kind == "bus" {
+                l.cuboid(m, STEEL_DARK, 3.4, -0.014, BUS_FLOOR + 0.07, 4.3, 0.05, top - ROOF - 0.05);
+            }
             l.cuboid(m, CAB_TRIM, INSET, -0.008, sill - 0.3, len - INSET, wid + 0.008, sill - 0.18);
             // the door on the -t side by the front
             l.cuboid(m, STEEL_DARK, len - 2.1, -0.014, BUS_FLOOR + 0.07, len - 1.2, 0.05, top - ROOF - 0.05);
@@ -118,8 +123,27 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         "pickup" => {
             let (c0, c1) = (len * PICKUP_CAB.0, len * PICKUP_CAB.1);
             l.cuboid(m, body, 0.0, 0.0, 0.4, len, wid, 0.8);
-            l.cuboid(m, body, c1 - 0.03, 0.03, 0.75, len - 0.03, wid - 0.03, 1.05);
-            cabin(m, l, body, (c0, c1), (0.015, wid - 0.015), 0.76, PICKUP_SILL, h, 3.0);
+            chamfer(m, l, body, (c1 - 0.03, 0.03, 0.75), (len - 0.004, wid - 0.03, 1.05), 0.05);
+            let c = Cab {
+                s: (c0, c1),
+                t: (0.015, wid - 0.015),
+                z0: 0.76,
+                sill: PICKUP_SILL,
+                top: h,
+                rake: 0.25,
+                pitch: 3.0,
+                door: true,
+                gear: true,
+                beacon: false,
+            };
+            cab(m, l, body, &c);
+            grille_s(m, l, len, 1.0, (ct - 0.45, ct + 0.45), (0.44, 0.66), 3);
+            for s in [0.9, len - 0.95] {
+                arches(m, l, s, (0.0, wid), (0.401, 2.0 * PICKUP_R + 0.1));
+            }
+            l.cuboid(m, STEEL_DARK, -0.06, 0.1, 0.32, 0.03, wid - 0.1, 0.48);
+            lamps_s(m, l, Paint::TailRed, 0.0, -1.0, &[0.14, wid - 0.14], 0.16, (0.52, 0.76));
+            plate_s(m, l, STEEL_DARK, 0.0, -1.0, (0.3, wid - 0.3), (0.74, 0.77), 0.008);
             // the bed's three walls
             l.cuboid(m, body, 0.015, 0.02, 0.77, c0 + 0.02, 0.09, PICKUP_SILL - 0.02);
             l.cuboid(m, body, 0.015, wid - 0.09, 0.77, c0 + 0.02, wid - 0.02, PICKUP_SILL - 0.02);
@@ -130,7 +154,27 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         }
         _ => {
             let cab_top = h.min(CAB_TOP);
-            cabin(m, l, body, (len - CAB_L, len), (0.04, wid - 0.04), 0.45, SILL, cab_top, 3.0);
+            let c = Cab {
+                s: (len - CAB_L, len),
+                t: (0.04, wid - 0.04),
+                z0: 0.45,
+                sill: SILL,
+                top: cab_top,
+                rake: 0.22,
+                pitch: 3.0,
+                door: true,
+                gear: true,
+                beacon: kind == "bucket",
+            };
+            cab(m, l, body, &c);
+            let g = (ct - 0.56).clamp(0.2, 0.6);
+            grille_s(m, l, len, 1.0, (ct - g, ct + g), (0.82, 1.4), 5);
+            arches(m, l, len - 1.25, (0.04, wid - 0.04), (0.451, 1.14));
+            exhaust(m, l, len - CAB_L - 0.075, wid - 0.35, 0.95, cab_top + 0.25);
+            // an underrun bar with a hazard band and the tail lamps
+            l.cuboid(m, STEEL_DARK, -0.02, 0.15, 0.42, 0.1, wid - 0.15, 0.6);
+            hazard_s(m, l, -0.02, -1.0, (0.45, wid - 0.45), (0.44, 0.58), 6);
+            lamps_s(m, l, Paint::TailRed, -0.02, -1.0, &[0.28, wid - 0.28], 0.2, (0.44, 0.58));
             l.cuboid(m, STEEL_DARK, 0.15, 0.5, 0.55, len - CAB_L + 0.1, wid - 0.5, 0.85);
             axle(m, l, len - 1.25, R, wid);
             front(m, 0.75);
@@ -151,6 +195,13 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                 axle(m, l, 1.3, R, wid);
                 if len > 7.0 {
                     axle(m, l, 2.55, R, wid);
+                }
+                if be > 5.2 {
+                    // a fuel tank under the deck, mud flaps behind the back wheels
+                    m.prism(STEEL, l.p(be - 2.3, 0.3, 0.55), l.p(be - 1.1, 0.3, 0.55), 0.24, 8);
+                    for (t0, t1) in [(0.0, 0.3), (wid - 0.3, wid)] {
+                        l.cuboid(m, Paint::Rubber, 0.62, t0, 0.2, 0.66, t1, 0.78);
+                    }
                 }
             }
             match kind {
@@ -175,6 +226,14 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                 "bucket" => {
                     l.cuboid(m, body, 0.0, 0.0, 0.8, be, wid, LOCKER);
                     l.cuboid(m, STEEL_DARK, 0.4, -0.008, 0.95, be - 0.4, wid + 0.008, 1.02);
+                    // the lockers' doors: a seam and a handle each
+                    for k in 1..4 {
+                        let s = be * k as f32 / 4.0;
+                        for (t, sg) in [(0.0, -1.0), (wid, 1.0)] {
+                            plate_t(m, l, STEEL_DARK, t, sg, (s - 0.012, s + 0.012), (1.06, LOCKER - 0.06), 0.006);
+                            plate_t(m, l, STEEL, t, sg, (s + 0.1, s + 0.26), (1.3, 1.34), 0.03);
+                        }
+                    }
                     m.prism(STEEL_DARK, l.p(1.8, ct, LOCKER - 0.05), l.p(1.8, ct, LOCKER + 0.4), 0.4, 8);
                     let boom = ctx.settings.num("boom").clamp(0.0, 1.0);
                     let (ang, reach) = (0.12 + 1.15 * boom, 3.5 + 4.0 * boom);
@@ -188,6 +247,15 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                     let inset = if kind == "log" { 0.3 } else { 0.0 };
                     l.cuboid(m, STEEL, 0.0, inset, 0.8, be, wid - inset, DECK);
                     l.cuboid(m, body, be - 0.12, 0.05, 0.9, be - 0.02, wid - 0.05, HEADBOARD);
+                    l.cuboid(m, STEEL_DARK, be - 0.14, 0.03, HEADBOARD - 0.03, be, wid - 0.03, HEADBOARD + 0.04);
+                    // a rub rail down each side with its markers
+                    for (t, sg) in [(inset, -1.0), (wid - inset, 1.0)] {
+                        plate_t(m, l, STEEL_DARK, t, sg, (0.05, be - 0.15), (0.83, 0.9), 0.02);
+                        for k in 0..4 {
+                            let s = 0.5 + (be - 1.2) * k as f32 / 3.0;
+                            plate_t(m, l, Paint::RackOrange, t, sg, (s, s + 0.14), (0.845, 0.885), 0.03);
+                        }
+                    }
                     if kind == "log" {
                         for k in 0..3 {
                             let s = 0.6 + (be - 1.6) * k as f32 / 2.0;

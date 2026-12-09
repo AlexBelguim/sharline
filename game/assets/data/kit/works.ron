@@ -73,7 +73,7 @@
          ],
          collision: Solids,
          parts: [(name: "body", phys: "metal_heavy"), (name: "windows", phys: "glass"), (name: "logs", phys: "wood_thick"), (name: "hull ribs", phys: "metal_heavy"), (name: "bags", phys: "fabric")],
-         budget_tris: 1800),
+         budget_tris: 3000),
         (id: "luggage_pile", name: "Luggage pile", group: "camp",
          about: "KR-003. Suitcases and bags in a heap or in a row; the pile's height is the piece's. It collides as a low box, 0.6 m at most (a player vaults it); nothing above that.",
          size: (default: (1.0, 1.0, 0.5), min: (0.8, 0.6, 0.3), max: (6.0, 3.0, 1.2)),
