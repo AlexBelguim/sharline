@@ -9,9 +9,6 @@
     kit_sheet: Some((
         items: [
             (id: "service_van"),
-            (id: "pylon_lattice", with: [(id: "service_van", at: (10.0, 2.0, 0.0))]),
-            (id: "pylon_lattice", settings: { "wires_m": 60.0, "sag_m": 4.0 }, with: [(id: "pylon_lattice", at: (60.0, 0.0, 0.0))]),
-            (id: "pylon_lattice", settings: { "state": "down", "wires_m": 40.0 }, rim_m: Some(14.0)),
             (id: "dune"),
             (id: "dune", settings: { "kind": "drift" }, size: Some((8.0, 4.0, 1.6))),
             (id: "sign_board"),
@@ -23,6 +20,9 @@
             (id: "car", settings: { "kind": "hatch", "colour": 4, "buried": 0.8 }),
             (id: "wall_precast", settings: { "breach": [[5.0, 9.0], [12.6, 14.0]], "wire": false }),
             (id: "fence_chain_link", settings: { "buried": [[2.0, 8.5]] }, size: Some((12.0, 0.2, 2.2))),
+            (id: "pylon_lattice", with: [(id: "service_van", at: (8.0, -3.0, 0.0))]),
+            (id: "pylon_lattice", settings: { "state": "down", "wires_m": 40.0 }),
+            (id: "pylon_lattice", settings: { "wires_m": 70.0, "sag_m": 4.0 }, with: [(id: "pylon_lattice", at: (70.0, 0.0, 0.0))]),
         ],
     )),
 )

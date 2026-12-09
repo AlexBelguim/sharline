@@ -327,7 +327,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** SKY (R12; its `turnstile` is KR-009). **Also named by:** all.
 - **Blocks a build:** no.
 - **Fallback:** left out.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 10): `art/mocks/kit/requests/batch_10/contact.png`, one picture per prop beside it. Ten drafts in `game/assets/data/kit/small.ron`.
 
 ### KR-024: `car` setting `abandoned`
 - **Kind:** new setting on an existing piece
@@ -967,7 +967,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** SKY (lines A, B, D). **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `pole_line`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 9): `art/mocks/kit/requests/batch_9/contact.png`; `pylon_lattice.png`, `_v2` (down), `_v3` (wires). Settings `state` (standing, down), `wires_m`, `sag_m`. A draft.
 
 ### KR-094: `dune`
 - **Kind:** new piece
@@ -976,7 +976,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** SKY. **Also named by:** KR-025's and other requests' fallbacks.
 - **Blocks a build:** no.
 - **Fallback:** the map's own ground.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 9): `art/mocks/kit/requests/batch_9/contact.png`; `dune.png` (barchan), `_v2` (drift). A draft.
 
 ### KR-095: `sign_board`
 - **Kind:** new piece
@@ -985,7 +985,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** SKY. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `notice_board`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 9): `art/mocks/kit/requests/batch_9/contact.png`; `sign_board.png`, `_v2` (map board), `_v3` (direction). Its words are bars from a seven-bar glyph set (digits, A C E F H L P U, a dash). A draft.
 
 ### KR-096: `car`
 - **Kind:** new piece
@@ -994,7 +994,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** SKY. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `truck` kind pickup.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 9): `art/mocks/kit/requests/batch_9/contact.png`; `car.png`, `_v2` (hatch, doors open), `_v3` (wrecked), `_v4` (buried). A draft.
 
 ### KR-097: `building_shell` (MAP_KIT 3.3 step 3)
 - **Kind:** new piece
