@@ -388,8 +388,9 @@ fn spillway(m: &mut ArtMesh) {
         let arc = [(0.25, 0.4, 2.6), (0.45, 0.9, 2.4), (0.9, 1.6, 1.9)];
         for &(d0, d1, up) in &arc {
             let c = |s: f32, d: f32, u: f32| (face.e0 + face.dir * s + face.down * d).extend(face.z(d) + u);
+            // (weathered steel, not a door's blue: the gates read as hardware on the dam, not a wall)
             m.hexa(
-                Paint::Door,
+                Paint::Steel,
                 [
                     c(a, d0, 0.1),
                     c(b, d0, 0.1),
@@ -404,7 +405,7 @@ fn spillway(m: &mut ArtMesh) {
         }
         for k in 1..4 {
             let s = a + (b - a) * k as f32 / 4.0;
-            face.upright(m, Paint::DoorDark, (s - 0.06, s + 0.06), (1.6, 1.75), (-0.3, 1.6));
+            face.upright(m, Paint::SteelDark, (s - 0.06, s + 0.06), (1.6, 1.75), (-0.3, 1.6));
         }
         for s in [a + 0.3, b - 0.3] {
             bar_tiled(m, Paint::SteelDark, face.p(s, 1.2, 1.6), face.p(s, 3.2, 1.8), 0.18);

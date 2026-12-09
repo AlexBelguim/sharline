@@ -89,27 +89,38 @@ pub fn build() -> FxMeshes {
     FxMeshes { steam, surge, foam, gallery, river, lamps }
 }
 
-/// A squat puff: a ring at `c`, coned to a narrower top and bottom.
+/// A rounded puff round `c`: a short cone under it, a band, and a dome over it (eight sides).
 fn puff(m: &mut ArtMesh, paint: Paint, c: Vec3, r: f32) {
-    m.frustum(paint, c - Vec3::Z * r * 0.5, c, r * 0.45, r, 8);
-    m.frustum(paint, c, c + Vec3::Z * r * 0.65, r, r * 0.4, 8);
+    m.frustum(paint, c - Vec3::Z * r * 0.55, c - Vec3::Z * r * 0.2, r * 0.55, r * 0.95, 8);
+    m.frustum(paint, c - Vec3::Z * r * 0.2, c + Vec3::Z * r * 0.25, r * 0.95, r, 8);
+    m.frustum(paint, c + Vec3::Z * r * 0.25, c + Vec3::Z * r * 0.7, r, r * 0.65, 8);
+    m.frustum(paint, c + Vec3::Z * r * 0.7, c + Vec3::Z * r * 0.95, r * 0.65, r * 0.2, 8);
 }
 
-/// A steam plume round its mouth: the jet's tight cone, then puffs widening and wandering as they climb about 30 m
-/// (the hazard's column, `STEAM_CLOUD_M` wide at the top).
+/// A steam plume round its mouth: the jet's tight cone, then a billowing column of overlapping puffs, a few side by
+/// side at each height, widening and wandering as they climb about 30 m (the hazard's column, `STEAM_CLOUD_M` wide at
+/// the top).
 fn plume(seed: u32) -> ArtMesh {
     let mut m = ArtMesh::default();
-    m.frustum(STEAM, Vec3::ZERO, Vec3::Z * 5.0, 0.55, 2.0, 10);
-    let n = 13;
-    for k in 0..n {
-        let f = k as f32 / (n - 1) as f32;
-        let a = k as f32 * 2.4 + seed as f32 * 1.7;
-        let wander = 0.6 + f * f * 8.0 * hash01(seed as f32, k as f32, 41);
-        let c = Vec3::new(a.cos() * wander, a.sin() * wander, 4.0 + f * 25.0);
-        let r = 1.7 + 6.8 * f.powf(0.8) * (0.8 + 0.4 * hash01(k as f32, seed as f32, 42));
-        // the lower puffs' undersides and every third one in shade
-        let paint = if k % 3 == 2 { STEAM_SHADE } else { STEAM };
-        puff(&mut m, paint, c, r);
+    m.frustum(STEAM, Vec3::ZERO, Vec3::Z * 4.5, 0.55, 1.8, 10);
+    let h = |k: u32, salt: u32| hash01(seed as f32 * 7.1 + k as f32, salt as f32, 41);
+    let rows = 9;
+    let mut k = 0;
+    for row in 0..rows {
+        let f = row as f32 / (rows - 1) as f32;
+        let z = 3.5 + f * 25.0 + (h(row, 1) - 0.5) * 2.0;
+        // the column leans a little and its middle wanders
+        let mid = Vec2::new(f * 2.5 + (h(row, 2) - 0.5) * f * 4.0, (h(row, 3) - 0.5) * f * 4.0);
+        let width = 1.4 + 6.5 * f.powf(0.85);
+        let n = 1 + (f * 3.2) as u32;
+        for i in 0..n {
+            let a = std::f32::consts::TAU * (i as f32 + h(k, 4)) / n as f32;
+            let off = if n == 1 { Vec2::ZERO } else { Vec2::new(a.cos(), a.sin()) * width * 0.55 };
+            let r = width * (0.6 + 0.35 * h(k, 5)) * if n == 1 { 1.0 } else { 0.8 };
+            let c = (mid + off).extend(z + (h(k, 6) - 0.5) * r * 0.6);
+            puff(&mut m, if h(k, 7) < 0.3 { STEAM_SHADE } else { STEAM }, c, r);
+            k += 1;
+        }
     }
     m
 }
