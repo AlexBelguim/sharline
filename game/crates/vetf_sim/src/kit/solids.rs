@@ -39,6 +39,13 @@ pub static SOLIDS: &[(&str, SolidsFn)] = &[
     ("aircraft_tug", aircraft_tug),
     ("air_drop_pallet", air_drop_pallet),
     ("truck", truck),
+    ("ropeway_tower", ropeway_tower),
+    ("plant_vehicle", plant_vehicle),
+    ("tree_snag", tree_snag),
+    ("log_pile", log_pile),
+    ("fence_deer", fence_deer),
+    ("hive_row", hive_row),
+    ("culvert", culvert),
     ("luggage_pile", luggage_pile),
 ];
 
@@ -591,6 +598,215 @@ fn truck(ctx: &KitCtx) -> Vec<PartSolid> {
             _ => {}
         }
     }
+    out
+}
+
+/// The woods pieces' measures, shared with their art (`vetf_art::kit::woods`).
+pub mod woods_m {
+    /// The ropeway tower: where its A-frame stands along the piece (a share of its length), a leg's thickness,
+    /// the winch hut along s and its half width.
+    pub const ROPE_AT: f32 = 0.55;
+    pub const ROPE_LEG: f32 = 0.4;
+    pub const ROPE_HUT: (f32, f32) = (0.3, 2.3);
+    pub const ROPE_HUT_HALF: f32 = 0.9;
+    /// The topped tree: its trunk's place along the piece and its radius at the foot.
+    pub const SNAG_AT: f32 = 1.0;
+    pub const SNAG_R: f32 = 0.45;
+    /// A cribbing timber's side; a stacked log's radius at most.
+    pub const CRIB: f32 = 0.25;
+    pub const LOG_PILE_R: f32 = 0.3;
+    /// The deer fence: a bay's length at most, a post's radius, the stile's half length along the fence and how
+    /// far its ladders stand out from the fence.
+    pub const DEER_BAY: f32 = 3.0;
+    pub const DEER_POST: f32 = 0.08;
+    pub const STILE_HALF: f32 = 0.36;
+    pub const STILE_OUT: f32 = 1.0;
+    /// The hives' stand's height; a culvert's headwall's thickness.
+    pub const HIVE_STAND: f32 = 0.3;
+    pub const CULV_WALL: f32 = 0.5;
+
+    /// A log pile's logs: their radius, how many lie in the bottom row, how many rows.
+    pub fn log_rows([_, wid, h]: [f32; 3]) -> (f32, u32, u32) {
+        let r = LOG_PILE_R.min(wid / 4.0);
+        let n0 = (wid / (2.0 * r)).floor().max(1.0) as u32;
+        let rows = (((h / r - 2.0) / 1.75).floor().max(0.0) as u32 + 1).min(n0);
+        (r, n0, rows)
+    }
+
+    /// The culvert's pipe's inner radius: its `r` setting, kept inside the headwalls.
+    pub fn culvert_r(ctx: &crate::kit::KitCtx) -> f32 {
+        let [len, _, h] = ctx.size;
+        ctx.settings.num("r").clamp(0.6, ((h - 0.3) / 2.0).min(len / 2.0 - 0.5).max(0.6))
+    }
+}
+
+/// Parts: 0 timber legs, 1 steel legs, 2 the winch hut, 3 the anchor block.
+fn ropeway_tower(ctx: &KitCtx) -> Vec<PartSolid> {
+    use woods_m::*;
+    let [l, w, h] = ctx.size;
+    let part = if ctx.settings.text("style") == "steel" { 1 } else { 0 };
+    let (cs, ct, apex) = (l * ROPE_AT, w / 2.0, h - 0.6);
+    let mut out = Vec::new();
+    // each leaning leg as three stepped boxes
+    for foot in [0.2, w - 0.2] {
+        for k in 0..3 {
+            let (u0, u1) = (k as f32 / 3.0, (k + 1) as f32 / 3.0);
+            let (a, b) = (foot + (ct - foot) * u0, foot + (ct - foot) * u1);
+            let half = ROPE_LEG / 2.0;
+            out.push(cuboid(
+                ctx,
+                part,
+                [cs - half, a.min(b) - half, apex * u0],
+                [cs + half, a.max(b) + half, apex * u1],
+            ));
+        }
+    }
+    out.push(cuboid(ctx, part, [cs - 0.5, ct - 0.35, h - 0.78], [cs + 0.95, ct + 0.35, h]));
+    if ctx.settings.text("end") == "anchor" {
+        out.push(cuboid(ctx, 3, [0.2, ct - 0.7, 0.0], [1.5, ct + 0.7, 0.9]));
+    } else if ctx.settings.flag("winch") {
+        out.push(cuboid(ctx, 2, [ROPE_HUT.0, ct - ROPE_HUT_HALF, 0.0], [ROPE_HUT.1, ct + ROPE_HUT_HALF, 2.14]));
+        out.push(cuboid(ctx, part.max(1), [ROPE_HUT.1 + 0.2, ct - 0.6, 0.0], [ROPE_HUT.1 + 0.95, ct + 0.6, 1.04]));
+    }
+    out
+}
+
+/// Parts: 0 the body, 1 the cab's windows (glass), 2 a trunk in a harvester's head. Booms, jibs and outriggers do
+/// not collide.
+fn plant_vehicle(ctx: &KitCtx) -> Vec<PartSolid> {
+    let [l, w, h] = ctx.size;
+    let ct = w / 2.0;
+    let roof = truck_m::ROOF;
+    let mut out = Vec::new();
+    let cabin = |out: &mut Vec<PartSolid>, s: (f32, f32), t: (f32, f32), z0: f32, sill: f32, top: f32| {
+        out.push(cuboid(ctx, 0, [s.0, t.0, z0], [s.1, t.1, sill]));
+        out.push(cuboid(ctx, 1, [s.0, t.0, sill], [s.1, t.1, top - roof]));
+        out.push(cuboid(ctx, 0, [s.0, t.0, top - roof], [s.1, t.1, top]));
+    };
+    match ctx.settings.text("kind") {
+        "dozer" => {
+            out.push(cuboid(ctx, 0, [0.0, 0.0, 0.0], [l - 1.0, w, 1.7]));
+            cabin(&mut out, (0.5, 2.3), (0.62, w - 0.62), 1.7, 2.25, h);
+            out.push(cuboid(ctx, 0, [l - 0.3, 0.0, 0.1], [l, w, 1.5]));
+        }
+        "excavator" => {
+            let house = l * 0.5;
+            out.push(cuboid(ctx, 0, [0.2, 0.0, 0.0], [house, w, 0.9]));
+            out.push(cuboid(ctx, 0, [0.0, 0.2, 0.9], [house + 0.4, w - 0.2, 2.1]));
+            cabin(&mut out, (house * 0.45, house + 0.3), (0.25, 1.4), 2.1, 2.5, h);
+            out.push(cuboid(ctx, 0, [l - 1.2, ct, 0.3], [l - 0.3, ct + 0.9, 1.05]));
+        }
+        "mobile_crane" => {
+            out.push(cuboid(ctx, 0, [0.0, 0.0, 0.3], [l, w, 1.5]));
+            cabin(&mut out, (l - 1.8, l), (0.17, w * 0.55), 1.5, 1.9, 2.7);
+            out.push(cuboid(ctx, 0, [2.1, ct - 0.9, 1.5], [4.2, ct + 0.9, 2.9]));
+        }
+        "roller" => {
+            out.push(cuboid(ctx, 0, [l - 1.9, 0.0, 0.0], [l - 0.3, w, 1.6]));
+            out.push(cuboid(ctx, 0, [0.0, 0.0, 0.2], [l - 2.1, w, 1.8]));
+            out.push(cuboid(ctx, 0, [0.3, 0.25, h - 0.1], [l - 2.2, w - 0.25, h]));
+        }
+        _ => {
+            let body = l * 0.6;
+            out.push(cuboid(ctx, 0, [0.0, 0.0, 0.0], [body, w, 1.7]));
+            cabin(&mut out, (body * 0.45, body * 0.9), (0.6, w - 0.6), 1.7, 2.1, h);
+            out.push(cuboid(ctx, 0, [l - 0.95, ct - 0.4, 0.6], [l - 0.3, ct + 0.4, 1.5]));
+            if ctx.settings.flag("trunk_in_head") {
+                out.push(cuboid(ctx, 2, [l - 0.44, ct - 3.2, 0.78], [l + 0.04, ct + 3.2, 1.28]));
+            }
+        }
+    }
+    out
+}
+
+/// Parts: 0 the standing trunk, 1 the top's stem lying beside it. The crown does not collide.
+fn tree_snag(ctx: &KitCtx) -> Vec<PartSolid> {
+    use woods_m::*;
+    let [l, w, h] = ctx.size;
+    let (ct, r) = (w / 2.0, SNAG_R * 0.75);
+    let mut out = vec![cuboid(ctx, 0, [SNAG_AT - r, ct - r, 0.0], [SNAG_AT + r, ct + r, h])];
+    if ctx.settings.flag("top") && l > 3.5 {
+        out.push(cuboid(
+            ctx,
+            1,
+            [SNAG_AT + 1.2, ct - 0.25, 0.0],
+            [SNAG_AT + 1.2 + (l - SNAG_AT - 1.4) * 0.5, ct + 0.4, 0.55],
+        ));
+    }
+    out
+}
+
+/// Parts: 0 logs (a box a row), 1 cribbing (one box). Slash does not collide.
+fn log_pile(ctx: &KitCtx) -> Vec<PartSolid> {
+    use woods_m::*;
+    let [l, w, h] = ctx.size;
+    match ctx.settings.text("kind") {
+        "slash" => Vec::new(),
+        "cribbing" => {
+            let layers = (h / CRIB).floor().max(1.0);
+            vec![cuboid(ctx, 1, [0.0, 0.0, 0.0], [l, w, layers * CRIB])]
+        }
+        _ => {
+            let (r, n0, rows) = log_rows(ctx.size);
+            (0..rows)
+                .map(|row| {
+                    let half = (n0 - row) as f32 * r;
+                    let z = row as f32 * r * 1.75;
+                    cuboid(ctx, 0, [0.0, w / 2.0 - half, z], [l, w / 2.0 + half, z + r * 1.95])
+                })
+                .collect()
+        }
+    }
+}
+
+/// Parts: 0 the posts, 1 the mesh (a player clip: bullets and sight pass), 2 the stile (steps up and over).
+fn fence_deer(ctx: &KitCtx) -> Vec<PartSolid> {
+    use woods_m::*;
+    let [l, w, h] = ctx.size;
+    let ct = w / 2.0;
+    let n = (l / DEER_BAY).ceil().max(1.0) as u32;
+    let mut out: Vec<PartSolid> = (0..=n)
+        .map(|k| {
+            let s = (l * k as f32 / n as f32).clamp(DEER_POST, l - DEER_POST);
+            cuboid(ctx, 0, [s - DEER_POST, ct - DEER_POST, 0.0], [s + DEER_POST, ct + DEER_POST, h])
+        })
+        .collect();
+    if ctx.settings.flag("stile") {
+        let sm = l / 2.0;
+        out.push(cuboid(ctx, 1, [0.0, ct - 0.05, 0.0], [sm - STILE_HALF, ct + 0.05, h]));
+        out.push(cuboid(ctx, 1, [sm + STILE_HALF, ct - 0.05, 0.0], [l, ct + 0.05, h]));
+        let top = h + 0.11;
+        for k in 1..=5 {
+            let half = 0.2 + (STILE_OUT - 0.2) * (5 - k) as f32 / 4.0;
+            let (z0, z1) = (top * (k - 1) as f32 / 5.0, top * k as f32 / 5.0);
+            out.push(cuboid(ctx, 2, [sm - STILE_HALF, ct - half, z0], [sm + STILE_HALF, ct + half, z1]));
+        }
+    } else {
+        out.push(cuboid(ctx, 1, [0.0, ct - 0.05, 0.0], [l, ct + 0.05, h]));
+    }
+    out
+}
+
+/// Parts: 0 the hives on their stand, as one box.
+fn hive_row(ctx: &KitCtx) -> Vec<PartSolid> {
+    vec![PartSolid { part: 0, solid: box_solid(ctx.size) }]
+}
+
+/// Parts: 0 the two headwalls (two piers and a lintel each), 1 the pipe (its sides and its top).
+fn culvert(ctx: &KitCtx) -> Vec<PartSolid> {
+    use woods_m::*;
+    let [l, w, h] = ctx.size;
+    let (r, cs) = (culvert_r(ctx), l / 2.0);
+    let mut out = Vec::new();
+    for (t0, t1) in [(0.0, CULV_WALL), (w - CULV_WALL, w)] {
+        out.push(cuboid(ctx, 0, [0.0, t0, 0.0], [cs - r, t1, h]));
+        out.push(cuboid(ctx, 0, [cs + r, t0, 0.0], [l, t1, h]));
+        out.push(cuboid(ctx, 0, [cs - r, t0, 2.0 * r], [cs + r, t1, h]));
+    }
+    let (ta, tb) = (CULV_WALL, w - CULV_WALL);
+    out.push(cuboid(ctx, 1, [cs - r - 0.1, ta, 0.0], [cs - r, tb, 2.0 * r]));
+    out.push(cuboid(ctx, 1, [cs + r, ta, 0.0], [cs + r + 0.1, tb, 2.0 * r]));
+    out.push(cuboid(ctx, 1, [cs - r - 0.1, ta, 2.0 * r], [cs + r + 0.1, tb, 2.0 * r + 0.1]));
     out
 }
 

@@ -29,7 +29,7 @@ fn rnd(i: u32, salt: u32, seed: u32) -> f32 {
 /// A cabin: a lower body, a band of windows set in a hair, a roof, pillars at the corners and about every
 /// `pitch` along its sides.
 #[allow(clippy::too_many_arguments)]
-fn cabin(
+pub(super) fn cabin(
     m: &mut ArtMesh,
     l: &Local,
     body: Paint,
@@ -54,7 +54,7 @@ fn cabin(
 }
 
 /// A pair of wheels on one axle at `s`.
-fn axle(m: &mut ArtMesh, l: &Local, s: f32, r: f32, wid: f32) {
+pub(super) fn axle(m: &mut ArtMesh, l: &Local, s: f32, r: f32, wid: f32) {
     for (t0, t1, hub0, hub1) in [(-0.03, 0.27, -0.045, 0.1), (wid - 0.27, wid + 0.03, wid - 0.1, wid + 0.045)] {
         l.drum(m, TYRE, s, r, t0, t1, r, 10);
         l.drum(m, GALV, s, r, hub0, hub1, r * 0.45, 8);

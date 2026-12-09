@@ -286,6 +286,7 @@ const GROUPS: &[(&str, &str)] = &[
     ("snow.ron", include_str!("../../../../assets/data/kit/snow.ron")),
     ("works.ron", include_str!("../../../../assets/data/kit/works.ron")),
     ("field.ron", include_str!("../../../../assets/data/kit/field.ron")),
+    ("woods.ron", include_str!("../../../../assets/data/kit/woods.ron")),
     ("yard.ron", include_str!("../../../../assets/data/kit/yard.ron")),
 ];
 /// Files in `data/kit/` that are not groups of pieces.
