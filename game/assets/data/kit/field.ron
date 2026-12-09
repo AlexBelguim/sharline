@@ -3,7 +3,7 @@
 // kit sheet picture. Sizes in metres (length s, width t, height z); materials are penetration.ron's ids.
 (
     pieces: [
-        (id: "cargo_sledge", name: "Cargo sledge", group: "field", draft: true,
+        (id: "cargo_sledge", name: "Cargo sledge", group: "field",
          about: "KR-086. A steel sledge on two runners, its tow bar at +s, with a load on its deck: crates, drums, duffel bags or core tubes, bare or under a lashed tarp (snow on it where the map has snow). Tipped, it lies on its -t runner and a bare load lies on the ground up to 1.8 m past its -t side.",
          size: (default: (5.0, 2.2, 1.6), min: (3.0, 1.6, 1.0), max: (7.0, 2.6, 2.2)),
          settings: [
@@ -12,7 +12,7 @@
             (key: "tipped", kind: Bool(default: false)),
          ],
          collision: Solids, parts: [(name: "sledge", phys: "sheet_metal"), (name: "load", phys: "wood_thin")], budget_tris: 900),
-        (id: "tent", name: "Tent", group: "field", draft: true,
+        (id: "tent", name: "Tent", group: "field",
          about: "KR-087. A field tent: a ridge tent along s with its door at +s, or a polar pyramid tent. Guy lines, and snow banked on its skirts where the map has snow. KR-008, kind tarp: a tarp on two poles along +t, a lean-to or a roof, open sides; only its poles collide.",
          size: (default: (3.0, 2.4, 1.8), min: (2.0, 2.0, 1.4), max: (5.0, 4.0, 2.8)),
          settings: [
@@ -21,14 +21,14 @@
             (key: "lean", kind: Bool(default: true), about: "a tarp: a lean-to pegged to the ground at -t; off: a roof on four poles"),
          ],
          collision: Solids, parts: [(name: "tent", phys: "fabric")], budget_tris: 200),
-        (id: "lifeboat", name: "Lifeboat", group: "field", draft: true,
+        (id: "lifeboat", name: "Lifeboat", group: "field",
          about: "KR-088. An open ship's lifeboat on chocks, its bow at +s; under a lashed cover, or open with its thwarts.",
          size: (default: (7.0, 2.6, 1.6), min: (5.0, 2.0, 1.3), max: (9.0, 3.2, 2.0)),
          settings: [
             (key: "tarp", kind: Bool(default: true)),
          ],
          collision: Box, parts: [(name: "hull", phys: "plastic")], budget_tris: 500),
-        (id: "scrap_heap", name: "Scrap heap", group: "field", draft: true,
+        (id: "scrap_heap", name: "Scrap heap", group: "field",
          about: "KR-089. A heap of scrap: bent plate, beams, crushed drums, tyres.",
          size: (default: (4.0, 3.0, 1.4), min: (2.0, 2.0, 0.8), max: (8.0, 6.0, 2.2)),
          collision: Solids, parts: [(name: "heap", phys: "sheet_metal")], budget_tris: 1600),
@@ -40,7 +40,7 @@
             (key: "counterweights", kind: Bool(default: true)),
          ],
          collision: Solids, parts: [(name: "frame", phys: "metal_heavy"), (name: "counterweights", phys: "metal_heavy")], budget_tris: 900),
-        (id: "call_post", name: "Lift call post", group: "works", draft: true,
+        (id: "call_post", name: "Lift call post", group: "works",
          about: "KR-059. A post with a call box on its -t face, an amber beacon on top and a horn or a bell.",
          size: (default: (0.3, 0.3, 2.4), min: (0.3, 0.3, 2.0), max: (0.3, 0.3, 2.6)),
          settings: [
@@ -48,14 +48,14 @@
             (key: "sound", kind: Choice(default: "horn", of: ["horn", "bell"])),
          ],
          collision: Box, parts: [(name: "post", phys: "metal_heavy")], budget_tris: 300),
-        (id: "aircraft_tug", name: "Aircraft tug", group: "vehicles", draft: true,
+        (id: "aircraft_tug", name: "Aircraft tug", group: "vehicles",
          about: "KR-049. A low tow tractor, its tow bar out of its front at +s; bogged, it sits sunk to its axles and a little askew, snow heaped where its wheels dug in.",
          size: (default: (4.0, 2.0, 1.6), min: (3.4, 1.8, 1.5), max: (5.0, 2.4, 1.9)),
          settings: [
             (key: "bogged", kind: Bool(default: false)),
          ],
          collision: Solids, parts: [(name: "body", phys: "metal_heavy")], budget_tris: 600),
-        (id: "air_drop_pallet", name: "Air drop pallet", group: "field", draft: true,
+        (id: "air_drop_pallet", name: "Air drop pallet", group: "field",
          about: "KR-052. A pallet of boxes on a crushed pad; burst, its top layer lies thrown round it; with its parachute frozen stiff on the ground, up to 5.5 m past its -s end (no collision).",
          size: (default: (2.0, 2.0, 1.4), min: (1.2, 1.2, 1.0), max: (2.4, 2.4, 1.8)),
          settings: [

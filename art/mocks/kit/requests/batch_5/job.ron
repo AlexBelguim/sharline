@@ -1,0 +1,33 @@
+// Batch 5 of the kit requests in design/maps/KIT_REQUESTS.md: the truck's kinds and loads, the luggage pile, the
+// tarp shelter.
+// Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_5/job.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_batch_5"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        items: [
+            (id: "truck"),
+            (id: "truck", settings: { "load": "bags", "colour": 2 }),
+            (id: "truck", settings: { "load": "spilled", "load_amt": 1.0, "colour": 1 }),
+            (id: "truck", settings: { "load": "hull_ribs", "colour": 4 }),
+            (id: "truck", settings: { "kind": "log", "load": "logs", "load_amt": 1.0 }),
+            (id: "truck", settings: { "kind": "log" }),
+            (id: "truck", settings: { "kind": "bus", "colour": 1 }, size: Some((12.0, 2.5, 3.2))),
+            (id: "truck", settings: { "kind": "coach", "roof_bags": true, "colour": 2 }, size: Some((12.0, 2.5, 3.6))),
+            (id: "truck", settings: { "kind": "lowloader", "colour": 3 }, size: Some((13.0, 2.6, 3.0))),
+            (id: "truck", settings: { "kind": "mixer", "colour": 4 }, size: Some((8.5, 2.5, 3.4))),
+            (id: "truck", settings: { "kind": "pickup", "colour": 1 }, size: Some((5.0, 2.0, 1.8))),
+            (id: "truck", settings: { "kind": "pickup", "load": "bags", "colour": 4 }, size: Some((5.0, 2.0, 1.8))),
+            (id: "truck", settings: { "kind": "bucket", "colour": 3 }, size: Some((8.0, 2.4, 3.2))),
+            (id: "truck", settings: { "kind": "bucket", "boom": 1.0, "colour": 1 }, size: Some((8.0, 2.4, 3.2))),
+            (id: "luggage_pile"),
+            (id: "luggage_pile", settings: { "count": 30, "spill": 0.5 }, size: Some((2.5, 2.0, 0.9))),
+            (id: "luggage_pile", settings: { "count": 12, "layout": "row", "spill": 0.0 }, size: Some((6.0, 0.6, 0.55))),
+            (id: "luggage_pile", settings: { "count": 40, "layout": "row", "spill": 0.3 }, size: Some((4.0, 1.5, 1.1))),
+            (id: "tent", settings: { "kind": "tarp", "paint": "blue" }, size: Some((3.0, 3.0, 2.2))),
+            (id: "tent", settings: { "kind": "tarp", "paint": "olive", "lean": false }, size: Some((4.0, 3.0, 2.4))),
+        ],
+    )),
+)

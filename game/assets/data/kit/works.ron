@@ -50,7 +50,7 @@
             (key: "snow_cap", kind: Bool(default: true)),
          ],
          collision: Box, parts: [(name: "walls", phys: "sheet_metal")], budget_tris: 900),
-        (id: "road_ribbon", name: "Road ribbon", group: "lines", draft: true, place: Path,
+        (id: "road_ribbon", name: "Road ribbon", group: "lines", place: Path,
          about: "A strip along a path, its width the piece's: packed snow, gravel or asphalt, flush with the ground, with worn lanes and tyre tracks, low ploughed windrows that taper at its ends, and marker poles with reflective tops outside both edges. No collision. Placed in a box, it runs down the box's middle.",
          size: (default: (40.0, 7.0, 1.6), min: (4.0, 2.5, 1.2), max: (400.0, 14.0, 2.2)),
          settings: [
