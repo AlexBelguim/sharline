@@ -6,6 +6,7 @@
 pub mod ai;
 pub mod bot;
 pub mod build_mode;
+pub mod campaign;
 pub mod claw;
 pub mod combat;
 pub mod data;
@@ -30,6 +31,7 @@ pub mod map_env;
 pub mod maps;
 pub mod minimap;
 pub mod movement;
+pub mod movers;
 pub mod penetration;
 pub mod player;
 pub mod raid;

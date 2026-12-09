@@ -81,6 +81,26 @@ impl Level {
         }
     }
 
+    /// [`Self::pose_raid`] for a campaign mission: the map's movers with the mission's triggered runs
+    /// ([`crate::maps::scripted_at_runs`]), and the mission's own static props (`extra`: a console, posed every tick
+    /// like the movers, never moving) after them. No runs and no props: exactly [`Self::pose_raid`].
+    pub fn pose_raid_runs(
+        &self,
+        raid: crate::raid_clock::RaidTime,
+        runs: &crate::movers::MoverRuns,
+        extra: &[crate::movement::collision::Brush],
+    ) {
+        if runs.is_empty() && extra.is_empty() {
+            return self.pose_raid(raid);
+        }
+        self.world.set_raid_time(raid);
+        self.world.set_env_hooks(crate::maps::env_hooks(&self.name));
+        let (mut brushes, mut moved) = crate::maps::scripted_at_runs(&self.name, &raid, runs).unwrap_or_default();
+        brushes.extend(extra.iter().cloned());
+        moved.extend(std::iter::repeat_n(Vec3::ZERO, extra.len()));
+        self.world.set_scripted(brushes, moved);
+    }
+
     /// The raid moment the level was last posed at ([`Self::pose_raid`]).
     pub fn raid_time(&self) -> crate::raid_clock::RaidTime {
         self.world.raid_time()

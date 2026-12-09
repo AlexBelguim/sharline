@@ -416,3 +416,162 @@ pub fn brushes_at(tick: u32, hz: f32) -> (Vec<Brush>, Vec<Vec3>) {
 pub fn classic_brushes_at(tick: u32, hz: f32) -> (Vec<Brush>, Vec<Vec3>) {
     classic().brushes_at(tick, hz)
 }
+
+// ---------------------------------------------------------------- the campaign: a crane that waits until called
+
+/// The crane's id as a mission names it (`design/systems/CAMPAIGN.md` 6.2, `crate::movers`).
+pub const MOVER_ID: &str = "yard_crane";
+
+/// Its per-stop scripts a mission can call (each starts from the loop's rest: the gantry at the middle stop, the
+/// spreader high over the middle box's first spot, every box on its first spot), and the job each plays: shift that
+/// stop's box to its other spot, then drive home. The middle one moves the orange box (NIGHT SHIFT, CAMPAIGN.md 7.7).
+pub const STOP_SCRIPTS: [&str; 3] = ["west_shift", "middle_shift", "east_shift"];
+
+/// A per-stop script, worked out once ([`STOP_SCRIPTS`]).
+pub fn stop_script(name: &str) -> Option<&'static Script> {
+    static S: OnceLock<[Script; 3]> = OnceLock::new();
+    let all = S.get_or_init(|| [0, 1, 2].map(|s| Script::build(&[Job::Shift(s)])));
+    STOP_SCRIPTS.iter().position(|n| *n == name).map(|i| &all[i])
+}
+
+impl Script {
+    /// The script played once, `t` seconds after it was called: before 0 at its start, after its end held there.
+    pub fn pose_once(&self, t: f32) -> Pose {
+        let t = t.clamp(0.0, self.period);
+        if t >= self.period {
+            // the last leg's end (not the wrap back to the start)
+            let i = self.legs.len() - 1;
+            let leg = self.legs[i];
+            let boxes = [0, 1, 2].map(|b| {
+                if leg.at[b] == AWAY {
+                    Vec3::new(STOPS[b], SPOTS[b][0], AWAY_Z)
+                } else {
+                    Vec3::new(STOPS[b], SPOTS[b][leg.at[b]], BOX_H)
+                }
+            });
+            return Pose { gantry_x: leg.gantry.1, trolley_y: leg.trolley.1, hoist: leg.hoist.1, boxes };
+        }
+        self.pose(t)
+    }
+}
+
+/// Where the crane is for a mission's movers at raid tick `tick` (plus `frac` of a tick): with its cycle on and no run,
+/// the loop as always; with a run, its script played once; with its cycle off and no run, at rest (the loop's start).
+pub fn pose_with_runs(runs: &crate::movers::MoverRuns, tick: u32, frac: f32, hz: f32) -> Pose {
+    if let Some(run) = runs.run(MOVER_ID)
+        && let Some(s) = stop_script(&run.script)
+    {
+        return s.pose_once(run.played_s(tick, frac, hz));
+    }
+    if runs.cycle_off(MOVER_ID) {
+        return script().pose(0.0);
+    }
+    pose(secs(tick, frac, hz))
+}
+
+/// Whether the yard's trucks run: they work with the crane's loop, so not while a mission has its cycle off.
+pub fn trucks_run(runs: &crate::movers::MoverRuns) -> bool {
+    !runs.cycle_off(MOVER_ID) && runs.run(MOVER_ID).is_none()
+}
+
+/// Harbour Yard's scripted movers at raid tick `tick` with a mission's movers ([`brushes_at`] when there are none):
+/// the crane posed by [`pose_with_runs`], and the trucks only while the crane's loop runs.
+pub fn brushes_at_runs(tick: u32, hz: f32, runs: &crate::movers::MoverRuns) -> (Vec<Brush>, Vec<Vec3>) {
+    if runs.is_empty() {
+        return brushes_at(tick, hz);
+    }
+    let now = brushes(&pose_with_runs(runs, tick, 0.0, hz));
+    let before = brushes(&pose_with_runs(runs, tick.saturating_sub(1), 0.0, hz));
+    let mut moved: Vec<Vec3> = now
+        .iter()
+        .zip(&before)
+        .map(|(a, b)| {
+            // (min - min) + (max - max): exactly zero for a piece that did not move
+            let d = ((a.min - b.min) + (a.max - b.max)) / 2.0;
+            if d.length() < 1.0 { d } else { Vec3::ZERO }
+        })
+        .collect();
+    let mut brushes = now;
+    if trucks_run(runs) {
+        let (tb, tm) = super::trucks::brushes_at(tick, hz);
+        brushes.extend(tb);
+        moved.extend(tm);
+    }
+    (brushes, moved)
+}
+
+#[cfg(test)]
+mod campaign_tests {
+    use super::*;
+    use crate::movers::MoverRuns;
+
+    /// Each stop's script starts at the loop's rest, moves only its own box to the other spot, and ends there.
+    #[test]
+    fn a_stop_script_shifts_its_box_and_holds_at_the_end() {
+        let rest = script().pose(0.0);
+        for (s, name) in STOP_SCRIPTS.iter().enumerate() {
+            let sc = stop_script(name).unwrap();
+            assert!(sc.period > 15.0 && sc.period < 90.0, "{name}: {}", sc.period);
+            assert_eq!(sc.pose_once(0.0), rest, "{name} starts at rest");
+            assert_eq!(sc.pose_once(-3.0), rest);
+            let end = sc.pose_once(sc.period + 50.0);
+            for b in 0..3 {
+                let want = if b == s { SPOTS[b][1] } else { SPOTS[b][0] };
+                assert!((end.boxes[b].y - want).abs() < 1e-3, "{name}: box {b} at {}", end.boxes[b].y);
+                assert!((end.boxes[b].z - BOX_H).abs() < 1e-3, "{name}: box {b} on the ground");
+            }
+            assert!((end.gantry_x - STOPS[1]).abs() < 1e-3, "{name} drives home");
+            // nothing jumps on the way
+            let mut prev = sc.pose_once(0.0);
+            let mut t = 0.0;
+            while t <= sc.period + 0.1 {
+                let p = sc.pose_once(t);
+                assert!(
+                    (p.gantry_x - prev.gantry_x).abs() < 0.5 && (p.hoist - prev.hoist).abs() < 0.5,
+                    "{name} at {t}"
+                );
+                for b in 0..3 {
+                    assert!(p.boxes[b].distance(prev.boxes[b]) < 0.5, "{name}: box {b} jumps at {t}");
+                }
+                prev = p;
+                t += 0.05;
+            }
+        }
+        assert!(stop_script("nowhere").is_none());
+    }
+
+    /// The host and a client pose the crane from the same run record and tick alike, pauses included; with its cycle
+    /// off and no run it rests; without a mission it runs its loop.
+    #[test]
+    fn host_and_client_agree_on_a_called_crane() {
+        let hz = 60.0;
+        let mut host = MoverRuns { cycles_off: vec![MOVER_ID.into()], ..Default::default() };
+        let sc_at = |ticks: u32| stop_script("middle_shift").unwrap().pose_once(ticks as f32 / hz);
+        for tick in [0, 100, 5000] {
+            assert_eq!(pose_with_runs(&host, tick, 0.0, hz), script().pose(0.0), "it waits at rest");
+            assert!(brushes_at_runs(tick, hz, &host).1.iter().all(|m| *m == Vec3::ZERO));
+        }
+        assert_eq!(brushes_at_runs(0, hz, &host).0.len(), PIECES, "no trucks while it waits");
+        host.start(MOVER_ID, "middle_shift", 600);
+        host.pause(MOVER_ID, 900);
+        // paused from 900: the same pose all the while (a record answers for its present, not its past)
+        assert_eq!(pose_with_runs(&host, 950, 0.0, hz), pose_with_runs(&host, 1490, 0.0, hz));
+        assert_eq!(pose_with_runs(&host, 1490, 0.5, hz), sc_at(300));
+        host.resume(MOVER_ID, 1500);
+        // the client got the record over the wire
+        let client: MoverRuns = ron::from_str(&ron::to_string(&host).unwrap()).unwrap();
+        let sc = stop_script("middle_shift").unwrap();
+        for tick in (0..4000).step_by(7) {
+            let (a, b) = (brushes_at_runs(tick, hz, &host), brushes_at_runs(tick, hz, &client));
+            assert_eq!(a.0, b.0, "tick {tick}");
+            assert_eq!(a.1, b.1, "tick {tick}");
+        }
+        // after the pause the run is 600 ticks late
+        assert_eq!(pose_with_runs(&host, 1600, 0.0, hz), sc.pose_once(400.0 / hz));
+        // the middle box ends on its other spot
+        let end = pose_with_runs(&host, 600 + 600 + (sc.period * hz) as u32 + 10, 0.0, hz);
+        assert!((end.boxes[1].y - SPOTS[1][1]).abs() < 1e-3);
+        // no mission: the loop
+        assert_eq!(brushes_at_runs(321, hz, &MoverRuns::default()), brushes_at(321, hz));
+    }
+}

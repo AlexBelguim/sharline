@@ -1,0 +1,157 @@
+// 1-1 NIGHT SHIFT (design/systems/CAMPAIGN.md 2.3, 7.7): the first slice, on Harbour Yard, about 12 minutes.
+//
+// Drop on the west strip at dusk; hack the crane console in the north-west gatehouse (6 s, damage interrupts); call the
+// yard crane, which shifts the orange box at the middle stop (its existing leg) while the squad holds the ground under
+// it through two waves; take the manifest from the box (CARRY: slow, sidearm only) to the beam pad on the quay's east
+// end, two intel items on the way; the pad warms for 60 s, a wave, then the docker foreman and two guards at 60 %;
+// step on the pad to beam out.
+//
+// Positions: the design frame (x east, y north, z up, metres); yaw in degrees (0 faces east, counter-clockwise).
+// Harbour Yard: the site is 0..105 × 0..70, the quay y 50-62, the crane x 46-59 × y 20-49 (vetf_sim maps/harbour_yard).
+(
+    id: "c1_night_shift",
+    map: "harbour_yard",
+    title: "NIGHT SHIFT",
+    brief: "A quiet port at the end of a shift. The House wants the yard's records: the crane keeps them, and the crane only answers its console. Get in, get the manifest, get out by the quay's beam pad.",
+    enemies: ["Unlinked dockers", "A docker foreman"],
+    lighting: Some("harbour_dusk"),
+    players: (min: 1, max: 4),
+    kit: "c1_loaner",
+    // the west spawn strip
+    drop: (rect: (2.0, 22.0, 11.0, 48.0), z: 0.0, yaw: 0.0),
+    props: [
+        // The beam station: a pad on the quay's east end, clear of the forklift and the bollards.
+        (id: "quay_pad", prop: BeamPad, at: (86.0, 58.8, 0.0), yaw: 90.0),
+        // The crane's control console, inside the north-west gatehouse against its north wall, facing the room.
+        (id: "crane_console", prop: Console, at: (5.5, 57.25, 0.0), yaw: -90.0),
+    ],
+    places: {
+        // where the manifest lies once the orange box is down at the middle stop: at its east doors
+        "manifest_spot": (56.6, 46.2, 0.0),
+    },
+    spawn_points: {
+        // the yard frames on the quay's west half, behind the teal box and the orange quay box
+        "yard": [(17.5, 58.6, 0.0), (25.5, 59.8, 0.0), (41.0, 59.4, 0.0)],
+        // behind the east spawn screen
+        "east_strip": [(98.0, 28.0, 0.0), (99.0, 44.0, 0.0), (97.0, 31.0, 0.0)],
+        // inside the warehouse's east half
+        "warehouse_east": [(70.0, 11.0, 0.0), (74.5, 10.0, 0.0), (66.0, 14.8, 0.0)],
+        // the quay's east half
+        "quay_east": [(80.0, 60.4, 0.0), (76.0, 59.6, 0.0), (95.0, 60.0, 0.0)],
+    },
+    movers: {
+        // The yard crane waits at its rest until called (its cycle is off in this mission; the yard trucks with it).
+        "yard_crane": (cycle: false),
+    },
+    stages: [
+        (
+            id: "console",
+            objectives: [
+                (
+                    id: "reach",
+                    label: "REACH THE NORTH-WEST GATEHOUSE",
+                    marker: Some("GATEHOUSE"),
+                    kind: Reach(zone: (at: (5.5, 55.0, 0.0), half: Some((3.3, 2.8)))),
+                ),
+                (
+                    id: "hack",
+                    label: "HACK THE CRANE CONSOLE",
+                    marker: Some("HACK"),
+                    kind: Interact(target: "crane_console", hold_s: Some(6.0), interrupt: Damage, prompt: "Hack crane console"),
+                    needs: ["reach"],
+                ),
+            ],
+            on: [
+                (OnStageStart, [Radio("pell_c1_drop"), Spawn("yard_frames")]),
+                (OnTimer(14.0), [Radio("pell_c1_guards")]),
+                (OnObjective("reach", Done), [Radio("pell_c1_console")]),
+                (OnObjective("hack", Progress(0.5)), [Radio("spare_c1_hello"), SetFlag("met_spare_voice")]),
+                (OnStageDone, [Radio("pell_c1_who"), Banner("CONSOLE OPEN")]),
+            ],
+        ),
+        (
+            id: "crane",
+            objectives: [
+                (
+                    id: "call",
+                    label: "CALL THE CRANE",
+                    marker: Some("CALL"),
+                    kind: Interact(target: "crane_console", hold_s: Some(0.0), interrupt: Release, prompt: "Call the crane"),
+                ),
+                (
+                    id: "hold",
+                    label: "HOLD THE GROUND UNDER THE CRANE",
+                    marker: Some("HOLD"),
+                    kind: Hold(zone: (at: (52.5, 43.0, 0.0), r: 6.0), mover: Some("yard_crane")),
+                    needs: ["call"],
+                ),
+            ],
+            on: [
+                (OnObjective("call", Done), [StartMover("yard_crane", "middle_shift"), Radio("pell_c1_call"), Spawn("wave_1")]),
+                (OnMover("yard_crane", Progress(0.12)), [Radio("pell_c1_wave1")]),
+                (OnMover("yard_crane", Progress(0.5)), [Spawn("wave_2"), Radio("pell_c1_wave2")]),
+                (OnStageDone, [Checkpoint, Banner("CHECKPOINT"), Radio("pell_c1_box")]),
+            ],
+        ),
+        (
+            id: "manifest",
+            objectives: [
+                (
+                    id: "take",
+                    label: "CARRY THE MANIFEST TO THE BEAM PAD",
+                    marker: Some("MANIFEST"),
+                    kind: Carry(item: "berth_manifest", from: "manifest_spot", to: "quay_pad"),
+                ),
+                (
+                    id: "logs",
+                    label: "FIND THE YARD'S PAPERS",
+                    kind: Intel(ids: ["c1_bill_of_lading", "c1_crane_log"]),
+                    optional: true,
+                ),
+            ],
+            on: [
+                (OnStageStart, [Radio("spare_c1_logs")]),
+                (OnObjective("take", Done), [Radio("pell_c1_berth0"), Intel("c1_manifest")]),
+                (OnStageDone, [Checkpoint]),
+            ],
+        ),
+        (
+            id: "extract",
+            objectives: [
+                (
+                    id: "pad",
+                    label: "DEFEND THE BEAM PAD",
+                    marker: Some("BEAM PAD"),
+                    kind: DefendStation(station: "quay_pad", warm_s: Some(60.0), window_s: Some(20.0)),
+                ),
+            ],
+            on: [
+                (OnStageStart, [Radio("pell_c1_pad"), Spawn("wave_3")]),
+                (OnObjective("pad", Progress(0.6)), [Spawn("lead_wave"), Radio("pell_c1_lead"), Banner("FOREMAN INBOUND")]),
+                (OnObjective("pad", Progress(1.0)), [Radio("pell_c1_ready"), Banner("BEAM READY · STEP ON THE PAD")]),
+                (OnStageDone, [Radio("pell_c1_out")]),
+            ],
+        ),
+    ],
+    waves: {
+        // Roles are campaign.ron's: until ENEMIES.md's NPC frames exist, a seat bot each.
+        "yard_frames": (spawns: [(role: "unlinked_docker", count: 3, at: ["yard"], behaviour: Guard)]),
+        "wave_1": (spawns: [
+            (role: "unlinked_docker", count: 1, at: ["east_strip"], behaviour: Attack("hold")),
+            (role: "unlinked_docker", count: 1, at: ["warehouse_east"], behaviour: Attack("hold"), delay_s: 4.0),
+        ]),
+        "wave_2": (spawns: [(role: "unlinked_docker", count: 3, at: ["quay_east"], behaviour: Attack("hold"))]),
+        "wave_3": (spawns: [(role: "unlinked_docker", count: 3, at: ["east_strip", "warehouse_east"], behaviour: Attack("pad"))]),
+        "lead_wave": (spawns: [
+            (role: "docker_foreman", count: 1, at: ["warehouse_east"], behaviour: Attack("pad"), tag: Some("lead"), fixed: true),
+            (role: "unlinked_docker", count: 2, at: ["warehouse_east"], behaviour: GuardTag("lead"), fixed: true),
+        ]),
+    },
+    intel: [
+        // on the clerk's desk in the east gatehouse
+        (id: "c1_bill_of_lading", at: (100.0, 55.0, 0.0)),
+        // between the warehouse's west racks
+        (id: "c1_crane_log", at: (41.0, 10.5, 0.0)),
+    ],
+    rewards: (crates_per_objective: 1, first_clear: [("comp_556_t2", 1)]),
+)

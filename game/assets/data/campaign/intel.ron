@@ -1,0 +1,18 @@
+// Every intel item (design/systems/CAMPAIGN.md 4.2, 7.2): the ship's log entry it fills. Where each lies is the
+// mission's (`intel` in missions/<id>.ron); an item a trigger gives (Intel("...")) is found by the whole squad.
+(
+    items: {
+        "c1_bill_of_lading": (
+            title: "BILL OF LADING 0412",
+            text: "Forty boxes in, forty boxes out, the same night. Consignee left blank. Stamped at the east gate by a clerk whose shift ended an hour before the stamp.",
+        ),
+        "c1_crane_log": (
+            title: "YARD CRANE LOG",
+            text: "Shift, shift, shift, then a single move nobody ordered: the orange box to the middle stop, doors to the alley. Operator: none. The cab was locked from outside.",
+        ),
+        "c1_manifest": (
+            title: "THE BERTH MANIFEST",
+            text: "The yard's last manifest. Every box has a berth. The last one reads BERTH 0, and no chart of this port has one.",
+        ),
+    },
+)

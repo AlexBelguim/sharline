@@ -1,0 +1,21 @@
+// Every objective type's defaults (design/systems/CAMPAIGN.md 6.3). A mission may set some per objective (an INTERACT's
+// hold_s, a HOLD's full_s, a DEFEND STATION's warm_s and window_s).
+//
+// - zone: a zone counts feet from below_m under its point's height to above_m over it (m).
+// - interact: F reaches an objective's thing within reach_m of the eye and aim_cone_deg of the view; the default hold.
+// - hold: one frame fills the meter in full_s (s); rate_by_players speeds it up for 1-4 frames in the zone; empty, the
+//   meter starts falling after decay_delay_s at decay_per_s of the full meter a second. Contested, it freezes. A HOLD
+//   that drives a mover (the yard crane) has the mover's run as its meter instead: it runs only while the zone is held.
+// - carry: the carrier's speed share, its jetpack and its guns (sidearm only); a dropped item goes back after reset_s;
+//   F takes it within reach_m; it is delivered within deliver_m of the place it goes (a beam pad: its pad_m).
+// - defend: the station warms up (warm_s) while a squad frame is within radius_m, and pauses when none is; then the beam
+//   window (window_s): every frame within pad_m of the pad beams up. With nobody beamed, the window opens again.
+// - intel: F takes an intel item within reach_m.
+(
+    zone: (below_m: 1.0, above_m: 3.0),
+    interact: (reach_m: 2.4, aim_cone_deg: 35.0, hold_s: 0.0),
+    hold: (full_s: 45.0, rate_by_players: (1.0, 1.3, 1.5, 1.6), decay_delay_s: 3.0, decay_per_s: 0.02),
+    carry: (move_mult: 0.8, jetpack: false, sidearm_only: true, reset_s: 30.0, reach_m: 2.4, deliver_m: 2.5),
+    defend: (warm_s: 60.0, window_s: 20.0, radius_m: 14.0, pad_m: 2.2),
+    intel: (reach_m: 2.2),
+)

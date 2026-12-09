@@ -1,0 +1,82 @@
+// The campaign (design/systems/CAMPAIGN.md 2-4, 7.2; DIRECTION_LOG 58): chapters, difficulty, co-op numbers, LOANER
+// kits and the enemy roles waves name. Read by vetf_sim::campaign (CampaignData::load: a copy beside the game is read
+// without a rebuild; the built-in copy otherwise).
+//
+// - players: the squad's size (1-4: seat bots fill the other seats as enemies, 10 seats in all).
+// - scaling: each scaled spawn's count times 1 + per_extra_player × (players - 1), then the difficulty's enemy_count.
+// - difficulty (CAMPAIGN.md 4.4's table): frames per player (None: unlimited), the respawn wait (None: no respawn),
+//   the reboot window (reboots come with build step 9), enemy damage and count, whether a wipe (nobody standing and
+//   nobody able to drop) goes back to the last checkpoint, bonus crates.
+// - drop: the pod's fall from the mission's start (or a respawn) until the frame steps out (s); how far from a living
+//   squad member a respawn pod lands; how far apart the squad's pods land.
+// - max_alive: at most this many enemies at once (the host also keeps it within the free seats); the rest wait.
+// - debrief_s: the debrief's time before the lobby. corpse_s: a dead enemy's frame stays this long.
+// - loaner_kits: the House's kits (CAMPAIGN.md 4.1). armor_tier counts like the deathmatch loadout (1: T1).
+// - roles: what a wave's enemy is. Until ENEMIES.md's NPC frames exist, each is a seat bot with this gun.
+(
+    players: (min: 1, max: 4),
+    scaling: (per_extra_player: 0.5),
+    difficulty: {
+        Standard: (
+            frames_per_player: None,
+            respawn_s: Some(15.0),
+            reboot_window_s: 20.0,
+            enemy_damage: 1.0,
+            enemy_count: 1.0,
+            fail_to_checkpoint: true,
+            bonus_crates: 0,
+        ),
+        Hard: (
+            frames_per_player: Some(3),
+            respawn_s: Some(25.0),
+            reboot_window_s: 12.0,
+            enemy_damage: 1.4,
+            enemy_count: 1.25,
+            fail_to_checkpoint: true,
+            bonus_crates: 1,
+        ),
+        Iron: (
+            frames_per_player: Some(1),
+            respawn_s: None,
+            reboot_window_s: 12.0,
+            enemy_damage: 1.4,
+            enemy_count: 1.25,
+            fail_to_checkpoint: false,
+            bonus_crates: 2,
+        ),
+    },
+    drop: (fall_s: 4.0, near_m: 8.0, spread_m: 3.0),
+    max_alive: 6,
+    debrief_s: 20.0,
+    corpse_s: 6.0,
+    chapters: [
+        (
+            number: 1,
+            title: "THE QUIET PORT",
+            maps: ["harbour_yard"],
+            missions: ["c1_night_shift"],
+        ),
+    ],
+    loaner_kits: {
+        "c1_loaner": (
+            name: "HOUSE LOANER · YARD",
+            weapon: "ar7_mako",
+            attachments: ["optic_holo", "mako_stock_standard", "mag_30"],
+            sidearm: Some("fp57_wren"),
+            armor_tier: 2,
+        ),
+    },
+    roles: {
+        // An Unlinked docker (ENEMIES.md): a yard frame gone quiet, still working its shift.
+        "unlinked_docker": (name: "DOCKER", weapon: "sk9_skink", sidearm: Some("fp57_wren"), skill: Some(Regular)),
+        // The docker foreman: a lead frame, tougher, with a heavier gun and two guards.
+        "docker_foreman": (
+            name: "FOREMAN",
+            weapon: "bk12_bison",
+            sidearm: Some("fp57_wren"),
+            health_mult: 2.0,
+            skill: Some(Veteran),
+            lead: true,
+        ),
+    },
+)

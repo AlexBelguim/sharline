@@ -1,0 +1,80 @@
+// Every radio line (design/systems/CAMPAIGN.md 6.7, 7.2): its speaker (the glyph and blip on the subtitle), its text,
+// its priority (2: story, never cut; 1: an objective call; 0: a combat bark, cut by anything), and how long it shows
+// (None: from its length). Voice files come later (an open question). Story lives here, so a spine change is text.
+//
+// Speakers (CAMPAIGN_LORE_BIBLE.md 9): Pell, the Small Hours' ship mind, dry and careful; Spare, a scratchy voice on the
+// colony's maintenance band that knows too much; Cairn, the colony's caretaker (later chapters).
+(
+    lines: {
+        // 1-1 NIGHT SHIFT
+        "pell_c1_drop": (
+            speaker: Pell,
+            text: "Pods down. Harbour Yard, end of a shift nobody clocked out of. The House wants the yard's records. Start with the crane console, north-west gatehouse.",
+        ),
+        "pell_c1_guards": (
+            speaker: Pell,
+            text: "Frames in the yard. Linked once, unlinked now. They still walk their rounds. They will not let you past.",
+            priority: 1,
+        ),
+        "pell_c1_console": (
+            speaker: Pell,
+            text: "That's the console. Hold the key down and keep your head low, the hack will not survive a hit.",
+            priority: 1,
+        ),
+        "spare_c1_hello": (
+            speaker: Spare,
+            text: "...try four-four-one. Always was four-four-one. Nobody changes a code on a night shift.",
+        ),
+        "pell_c1_who": (
+            speaker: Pell,
+            text: "That was not on our band. Noted. The console is open: call the crane.",
+        ),
+        "pell_c1_call": (
+            speaker: Pell,
+            text: "Crane's coming to the middle stop. It moves only while you hold the ground under it. Keep them off you.",
+        ),
+        "pell_c1_wave1": (
+            speaker: Pell,
+            text: "Movement east of the crane. They heard the motors.",
+            priority: 1,
+        ),
+        "pell_c1_wave2": (
+            speaker: Pell,
+            text: "More on the quay. Halfway there. Stay under the beams.",
+            priority: 1,
+        ),
+        "pell_c1_box": (
+            speaker: Pell,
+            text: "Box is down and its doors face the alley. The manifest should be inside. Both hands on it: sidearm only.",
+        ),
+        "spare_c1_logs": (
+            speaker: Spare,
+            text: "...the crane keeps a log. The gatehouse keeps the bills. Paper doesn't forget...",
+        ),
+        "pell_c1_berth0": (
+            speaker: Pell,
+            text: "Reading the manifest. Last entry: BERTH 0. There's no berth zero on any chart.",
+        ),
+        "pell_c1_pad": (
+            speaker: Pell,
+            text: "Beam pad's warming. Sixty seconds and it needs someone near it the whole time.",
+        ),
+        "pell_c1_lead": (
+            speaker: Pell,
+            text: "A heavier frame coming in with an escort. Foreman, by the stride. Put it down before the beam is ready.",
+        ),
+        "pell_c1_ready": (
+            speaker: Pell,
+            text: "Beam is ready. On the pad, all of you.",
+        ),
+        "pell_c1_out": (
+            speaker: Pell,
+            text: "Got you. Welcome back aboard. I'll start on that manifest.",
+        ),
+        "pell_c1_dropped": (
+            speaker: Pell,
+            text: "The manifest is on the ground. Pick it up before it is lost.",
+            priority: 1,
+        ),
+    },
+)
