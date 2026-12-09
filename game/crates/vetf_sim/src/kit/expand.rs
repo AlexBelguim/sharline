@@ -128,6 +128,7 @@ pub fn expand_on(doc: &Placements, catalog: &Catalog, tools: &Tools, site: Site)
                 "cluster" => rules::cluster::expand(&cx, &mut report, &mut out),
                 "grid" => rules::grid::expand(&cx, &mut report, &mut out),
                 "patch" => rules::patch(&cx, &mut report, &mut out),
+                "lee_of" => rules::lee::expand(&cx, &mut report, &mut out),
                 other => out.problems.push(("unknown_tool", format!("the tool {other} is in tools.ron but not built"))),
             }
         }

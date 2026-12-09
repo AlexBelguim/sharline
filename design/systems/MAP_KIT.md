@@ -856,7 +856,10 @@ capture.
 **As built (2026-12-09).** The code is `vetf_sim::kit::{rules, expand, rng, path_solids}`, the numbers are
 `data/kit/tools.ron`, the tests are `kit/rules/tests.rs`. What differs from the plan above:
 
-- **Five tools, not four.** `patch` is new: one Area piece over a named area (gravel, blue ice, a pavement).
+- **Six tools, not four.** `patch` is new: one Area piece over a named area (gravel, blue ice, a pavement).
+  `lee_of` is new (KR-056): a snow drift behind each named piece (a piece id, a rule id, a kit id), downwind by
+  `env.wind_from_deg`, as wide as the piece across the wind and longer the higher it stands. It reads kit pieces
+  only, not the level's own buildings.
 - **A scatter is for natural detail only** (DIRECTION_LOG 66). A piece is natural by its group (`kit.ron`
   `natural_groups: ["nature"]`) or its own `natural: true/false` (the hedge is `false`). A scatter of anything else
   places nothing and the check reports `scatter_man_made`.

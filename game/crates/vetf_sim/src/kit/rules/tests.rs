@@ -146,7 +146,7 @@ fn world(rules: &[&str]) -> Placements {
 #[test]
 fn the_tools_data_is_valid_and_a_rule_is_held_to_its_tool() {
     let tools = Tools::embedded();
-    for id in ["scatter", "cluster", "along_path", "grid", "patch"] {
+    for id in ["scatter", "cluster", "along_path", "grid", "patch", "lee_of"] {
         assert!(tools.get(id).is_some(), "{id}");
     }
     assert!(tools.get("scatter").unwrap().natural_only && tools.get("cluster").unwrap().needs_purpose);
@@ -1102,4 +1102,91 @@ fn a_standing_building_is_cover_for_cover_within_m() {
             Shape::Fill(vec![[20.0, 14.0], [40.0, 14.0], [40.0, 26.0], [20.0, 26.0]]).clearance(&foot(&c, p)) >= 0.495
         );
     }
+}
+
+#[test]
+fn a_lee_drift_lies_downwind_of_its_piece_and_grows_with_its_height() {
+    let d = |wind: f64, rule: &str| {
+        doc(&format!(
+            r#"env: (wind_from_deg: {wind:?}),
+               pieces: [(id: "hut", kit: "tent", position: [20, 20, 0]),
+                        (id: "wreck", kit: "truck", position: [20, 60, 0], yaw_deg: 90.0),
+                        (id: "wall", kit: "fence", points: [[60, 0, 0], [60, 30, 0]]),
+                        (id: "embers", kit: "fire", position: [40, 40, 0]),
+                        (id: "old", kit: "drift", position: [80, 80, 0])],
+               rules: [{rule}],"#
+        ))
+    };
+    let rule = r#"(id: "lee", tool: "lee_of", lee_of: ["hut", "wreck", "wall", "embers"], piece: (kit: "drift"))"#;
+    // a west wind blows east (yaw 0)
+    let ex = run(&d(270.0, rule));
+    assert!(ex.problems.is_empty(), "{:?}", ex.problems);
+    let get = |ex: &Expansion, id: &str| ex.pieces.iter().find(|p| p.id == id).unwrap().clone();
+    let (hut, wreck, wall) = (get(&ex, "lee#hut"), get(&ex, "lee#wreck"), get(&ex, "lee#wall"));
+    // the tent is 3 x 2.5 x 1.8: a tail 3 m long for each metre of height, 0.9 of its width, 0.45 of its height
+    assert_eq!(hut.dimensions_m, Some([1.8 * 3.0, 2.5 * 0.9, 1.8 * 0.45]));
+    assert_eq!((hut.yaw_deg, hut.on_ground), (0.0, true));
+    // it starts 0.3 m in under the tent's east face (x 21.5) and runs east
+    assert!(
+        (hut.position[0] - (21.5 - 0.3 + 2.7)).abs() < 2e-3 && (hut.position[1] - 20.0).abs() < 2e-3,
+        "{:?}",
+        hut.position
+    );
+    // the truck stands 3 m high, side on to the wind: a longer and higher drift behind its 8 m
+    let (h, w) = (hut.dimensions_m.unwrap(), wreck.dimensions_m.unwrap());
+    assert_eq!(w, [9.0, 8.0 * 0.9, 3.0 * 0.45]);
+    assert!(w[0] > h[0] && w[2] > h[2]);
+    assert!((wreck.position[0] - (21.25 - 0.3 + 4.5)).abs() < 2e-3 && (wreck.position[1] - 60.0).abs() < 2e-3);
+    // the fence is wider across the wind than its drift is long: the drift lies along it, its lee side (+t, the
+    // left of its length) downwind
+    assert_eq!(wall.dimensions_m, Some([27.0, 6.0, 0.9]));
+    assert_eq!(wall.yaw_deg, 270.0);
+    let lee_side = geom::turn([0.0, 1.0], wall.yaw_deg);
+    assert!(geom::dist(lee_side, [1.0, 0.0]) < 1e-9);
+    assert!((wall.position[0] - (60.1 - 0.3 + 3.0)).abs() < 2e-3 && (wall.position[1] - 15.0).abs() < 2e-3);
+    // the embers are too low for a drift; a drift gathers none itself; nothing else is placed
+    let r = &ex.rules[0];
+    assert_eq!((r.candidates, r.placed, r.rejected.get("low")), (4, 3, Some(&1)));
+    // every drift is downwind of its piece, whatever the wind: its middle is ahead of the piece's along the wind
+    for wind in [0.0, 45.0, 160.0, 180.0, 300.0] {
+        let ex = run(&d(wind, rule));
+        let (s, c) = crate::kit::rng::sin_cos_deg(270.0 - wind);
+        for (id, at) in [("hut", [20.0, 20.0]), ("wreck", [20.0, 60.0]), ("wall", [60.0, 15.0])] {
+            let p = get(&ex, &format!("lee#{id}"));
+            let off = geom::sub([p.position[0], p.position[1]], at);
+            assert!(geom::dot(off, [c, s]) > 1.0, "wind {wind}: {id}'s drift is at {off:?}");
+            assert!(geom::dot(off, [-s, c]).abs() < 0.01, "wind {wind}: {id}'s drift is beside it");
+            // its length or its lee side points down the wind
+            let size = p.dimensions_m.unwrap();
+            let ahead =
+                if size[0] >= size[1] { geom::turn([1.0, 0.0], p.yaw_deg) } else { geom::turn([0.0, 1.0], p.yaw_deg) };
+            assert!(geom::dist(ahead, [c, s]) < 1e-6 || id == "wall", "wind {wind}: {id}");
+        }
+    }
+    // a south wind: the tent's drift is north of it
+    let north = get(&run(&d(180.0, rule)), "lee#hut");
+    assert!((north.position[1] - (21.25 - 0.3 + 2.7)).abs() < 2e-3 && north.yaw_deg == 90.0, "{north:?}");
+    // the factors are the rule's to change, and the tail stays inside its limits
+    let long = run(&d(
+        270.0,
+        r#"(id: "lee", tool: "lee_of", lee_of: ["tent", "truck"], piece: (kit: "drift"), length_per_m: 10.0, max_length_m: 24.0, width_share: 1.0)"#,
+    ));
+    assert_eq!(get(&long, "lee#hut").dimensions_m.unwrap()[..2], [18.0, 2.5]);
+    assert_eq!(get(&long, "lee#wreck").dimensions_m.unwrap()[0], 24.0);
+    // by a rule's id: behind every piece of the camp
+    let camp = doc(r#"env: (wind_from_deg: 270.0),
+        rules: [(id: "camp", tool: "cluster", at: [50.0, 50.0], purpose: "camp", centre: (kit: "fire"),
+                 ring: [(kit: "tent", count: (2, 2), radius_m: (5.0, 6.0))]),
+                (id: "lee", tool: "lee_of", lee_of: ["camp"], piece: (kit: "drift"))],"#);
+    let ex = run(&camp);
+    assert_eq!(ex.pieces.iter().filter(|p| p.id.starts_with("lee#camp.r0_")).count(), 2, "{:?}", ex.rules[1]);
+    // nothing named stands there: said; a man-made piece as the drift: refused
+    assert_eq!(
+        codes(&run(&d(270.0, r#"(id: "lee", tool: "lee_of", lee_of: ["nobody"], piece: (kit: "drift"))"#))),
+        [("rule_no_target", "lee")]
+    );
+    assert_eq!(
+        codes(&run(&d(270.0, r#"(id: "lee", tool: "lee_of", lee_of: ["hut"], piece: (kit: "crate"))"#))),
+        [("scatter_man_made", "lee")]
+    );
 }

@@ -18,6 +18,7 @@ pub mod along_path;
 pub mod cluster;
 pub mod geom;
 pub mod grid;
+pub mod lee;
 pub mod scatter;
 #[cfg(test)]
 mod tests;
@@ -372,6 +373,25 @@ pub struct Rule {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gap_m: Option<f64>,
 
+    // lee_of
+    /// The pieces a drift gathers behind: a piece id, a rule id (all its pieces) or a kit id.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lee_of: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub length_per_m: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width_share: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height_share: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_length_m: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_length_m: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub overlap_m: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_height_m: Option<f64>,
+
     // every tool
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub yaw: Option<Yaw>,
@@ -472,6 +492,14 @@ impl Rule {
         add("jitter_m", self.jitter_m.is_some());
         add("yaw_jitter_deg", self.yaw_jitter_deg.is_some());
         add("clear_m", self.clear_m.is_some());
+        add("lee_of", !self.lee_of.is_empty());
+        add("length_per_m", self.length_per_m.is_some());
+        add("width_share", self.width_share.is_some());
+        add("height_share", self.height_share.is_some());
+        add("min_length_m", self.min_length_m.is_some());
+        add("max_length_m", self.max_length_m.is_some());
+        add("overlap_m", self.overlap_m.is_some());
+        add("min_height_m", self.min_height_m.is_some());
         add("on_built", self.on_built);
         out
     }
@@ -497,6 +525,13 @@ impl Rule {
             "yaw_jitter_deg" => self.yaw_jitter_deg,
             "yaw_deg" => self.yaw_deg,
             "clear_m" => self.clear_m,
+            "length_per_m" => self.length_per_m,
+            "width_share" => self.width_share,
+            "height_share" => self.height_share,
+            "min_length_m" => self.min_length_m,
+            "max_length_m" => self.max_length_m,
+            "overlap_m" => self.overlap_m,
+            "min_height_m" => self.min_height_m,
             _ => None,
         }
     }
@@ -525,6 +560,13 @@ impl Rule {
             self.yaw_jitter_deg,
             self.yaw_deg,
             self.clear_m,
+            self.length_per_m,
+            self.width_share,
+            self.height_share,
+            self.min_length_m,
+            self.max_length_m,
+            self.overlap_m,
+            self.min_height_m,
         ];
         let pairs = [self.at, self.origin, self.pitch_m.map(|p| [p.0, p.1]), self.slope_deg.map(|p| [p.0, p.1])];
         if numbers.iter().flatten().any(|v| !v.is_finite()) || pairs.iter().flatten().flatten().any(|v| !v.is_finite())
@@ -755,7 +797,7 @@ impl Tools {
                 }
             }
         }
-        for id in ["scatter", "cluster", "along_path", "grid", "patch"] {
+        for id in ["scatter", "cluster", "along_path", "grid", "patch", "lee_of"] {
             if !ids.contains(&id.to_string()) {
                 return Err(format!("tools.ron: the tool {id} is missing"));
             }
@@ -855,6 +897,8 @@ pub struct Obstacle {
     pub radius: f64,
     /// It stops a bullet and is big enough to stand behind.
     pub cover: bool,
+    /// How high it stands (its box).
+    pub height: f64,
 }
 
 /// The pieces placed so far: the document's own, then each rule's as it expands.
@@ -879,6 +923,7 @@ impl Scene {
         let schema = schema_of(catalog, &piece.kit, piece.fallback.as_deref());
         let d = default_size(catalog, &piece.kit, piece.fallback.as_deref());
         let collides = piece.collides && schema.is_none_or(|s| s.collision != Collision::None);
+        let height = piece.dimensions_m.map_or(d[2], |s| s[2]);
         let (shape, cover) = if !piece.points.is_empty() {
             if !collides {
                 return;
@@ -897,7 +942,15 @@ impl Scene {
             (Shape::Fill(foot.to_vec()), cover)
         };
         let (centre, radius) = shape.bounds();
-        self.pieces.push(Obstacle { id: piece.id.clone(), kit: piece.kit.clone(), shape, centre, radius, cover });
+        self.pieces.push(Obstacle {
+            id: piece.id.clone(),
+            kit: piece.kit.clone(),
+            shape,
+            centre,
+            radius,
+            cover,
+            height,
+        });
     }
 }
 
@@ -921,6 +974,8 @@ pub struct Ctx<'a> {
     pub rng: Stream,
     /// The cover standing before this rule (middles and radii), for `cover_within_m`.
     pub standing_cover: Vec<(P, f64)>,
+    /// The pieces standing before this rule, but for its own pins (`lee_of` reads them).
+    pub standing: Vec<Obstacle>,
     keeps: Vec<Keep>,
 }
 
@@ -1021,6 +1076,7 @@ impl<'a> Ctx<'a> {
             env: doc.env.clone().unwrap_or_default(),
             rng: Stream::new(doc.seed, &rule.id, rule.seed),
             standing_cover: scene.pieces.iter().filter(|o| o.cover).map(|o| (o.centre, o.radius)).collect(),
+            standing: scene.pieces.iter().filter(|o| !o.id.starts_with(&own)).cloned().collect(),
             keeps,
         }
     }
