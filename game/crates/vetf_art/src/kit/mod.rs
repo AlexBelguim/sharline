@@ -8,6 +8,7 @@
 
 pub mod draw;
 pub mod drafts;
+pub mod forest;
 pub mod paints;
 pub mod props;
 pub mod site;
@@ -75,6 +76,7 @@ pub fn shared() -> Vec<KitArt> {
     all.extend(drafts::pieces());
     all.extend(snowfield::pieces());
     all.extend(site::pieces());
+    all.extend(forest::pieces());
     all
 }
 
@@ -134,8 +136,13 @@ pub fn build_local(art: Option<&KitArt>, ctx: &KitCtx, request: &RequestLook) ->
             scale = size / Vec3::new(p.size.0, p.size.1, p.size.2);
         }
     }
-    // from the footprint's corner to the pivot, stretched to the box
-    let m = Mat4::from_translation(Vec3::new(-size.x / 2.0, -size.y / 2.0, 0.0)) * Mat4::from_scale(scale);
+    // from the footprint's corner to the pivot, stretched to the box; a piece placed along a path or over an area
+    // is drawn from its points, whose first is the pivot already
+    let m = if ctx.path.is_empty() {
+        Mat4::from_translation(Vec3::new(-size.x / 2.0, -size.y / 2.0, 0.0)) * Mat4::from_scale(scale)
+    } else {
+        Mat4::IDENTITY
+    };
     let mut out = KitOut::default();
     bake(&raw.mesh, m, &mut out.mesh);
     out.lights = raw.lights.into_iter().map(|l| LightSpot { pos: m.transform_point3(l.pos), ..l }).collect();

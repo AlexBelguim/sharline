@@ -1,0 +1,23 @@
+// Forest pieces drafted from design/maps/KIT_REQUESTS.md (art: vetf_art::kit::forest). `draft: true` until the user
+// has approved the piece from its kit sheet picture. Sizes in metres (length s, width t, height z); materials are
+// penetration.ron's ids.
+(
+    pieces: [
+        (id: "thicket", name: "Thicket", group: "nature", draft: true, place: Area,
+         about: "KR-020. Young conifers over an outline as one mesh: crowns to the ground, a ragged top and edge. It blocks sight and stops nothing: no collision. Placed in a box, it fills the box.",
+         size: (default: (20.0, 20.0, 4.0), min: (6.0, 6.0, 2.5), max: (150.0, 150.0, 6.0)),
+         settings: [
+            (key: "density", kind: Num(default: 1.0, min: 0.3, max: 2.0), about: "1 is a tree about every 1.9 m; a very large thicket stands wider"),
+            (key: "edge_m", kind: Num(default: 5.0, min: 1.0, max: 15.0), about: "how far in the ragged edge reaches: shorter trees, gaps"),
+         ],
+         collision: None, parts: [], budget_tris: 1600),
+        (id: "log_fallen", name: "Fallen tree", group: "nature", draft: true,
+         about: "KR-021. A whole fallen tree along s: its root plate stood on edge at s = 0 (hard cover) with the hole it left, branch stubs along the upper trunk. The trunk and the plate collide; the branches do not.",
+         size: (default: (16.0, 3.6, 3.4), min: (6.0, 2.0, 1.6), max: (24.0, 4.5, 4.2)),
+         settings: [
+            (key: "root_plate", kind: Bool(default: true)),
+            (key: "branches", kind: Bool(default: true)),
+         ],
+         collision: Solids, parts: [(name: "trunk", phys: "wood_thick"), (name: "root plate", phys: "soil")], budget_tris: 500),
+    ],
+)

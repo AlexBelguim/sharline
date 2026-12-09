@@ -27,6 +27,7 @@ pub static SOLIDS: &[(&str, SolidsFn)] = &[
     ("hut_skid", whole_box),
     ("snowcat", whole_box),
     ("fence_chain_link", fence_chain_link),
+    ("log_fallen", log_fallen),
 ];
 
 /// The piece's box as its one solid, for a piece whose art also lays flat patches on the ground outside it.
@@ -189,4 +190,24 @@ fn fence_chain_link(ctx: &KitCtx) -> Vec<PartSolid> {
         }
         _ => vec![PartSolid { part: 0, solid: box_solid(ctx.size) }],
     }
+}
+
+/// The fallen tree's measures, shared with its art: the trunk's radius at its foot and the root plate's thickness.
+pub mod log_fallen_m {
+    pub const TRUNK_R: f32 = 0.5;
+    pub const PLATE: f32 = 0.8;
+}
+
+/// Parts: 0 the trunk (a low box along the piece), 1 the root plate (the box's whole end at s = 0).
+fn log_fallen(ctx: &KitCtx) -> Vec<PartSolid> {
+    use log_fallen_m::*;
+    let [l, w, h] = ctx.size;
+    let r = TRUNK_R.min(h * 0.4);
+    let plate = ctx.settings.flag("root_plate");
+    let s0 = if plate { PLATE } else { 0.0 };
+    let mut out = vec![cuboid(ctx, 0, [s0, w / 2.0 - r, 0.0], [l, w / 2.0 + r, r * 1.6])];
+    if plate {
+        out.push(cuboid(ctx, 1, [0.0, 0.0, 0.0], [PLATE, w, h]));
+    }
+    out
 }

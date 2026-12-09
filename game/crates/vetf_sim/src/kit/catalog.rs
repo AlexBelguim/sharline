@@ -270,6 +270,7 @@ const KIT_RON: &str = include_str!("../../../../assets/data/kit/kit.ron");
 /// The group files built in (tests; the game reads the asset folder). A new group file is added here.
 const GROUPS: &[(&str, &str)] = &[
     ("drafts.ron", include_str!("../../../../assets/data/kit/drafts.ron")),
+    ("forest.ron", include_str!("../../../../assets/data/kit/forest.ron")),
     ("site.ron", include_str!("../../../../assets/data/kit/site.ron")),
     ("snow.ron", include_str!("../../../../assets/data/kit/snow.ron")),
     ("yard.ron", include_str!("../../../../assets/data/kit/yard.ron")),

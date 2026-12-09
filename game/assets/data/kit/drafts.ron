@@ -47,7 +47,7 @@
             (key: "pack", kind: Bool(default: true)),
          ],
          collision: None, parts: [], budget_tris: 520),
-        (id: "machine_wreck", name: "Machine wreck", group: "wrecks", draft: true,
+        (id: "machine_wreck", name: "Machine wreck", group: "wrecks",
          about: "KR-002. A wrecked Caretaker: a crashed lookout drone, or a hound fallen on its side (about 1.3 x 0.7 x 0.7). The picket and the trestle follow when the live machines' art is there. The furrow is its own setting: it runs back along -s outside the box, with no collision.",
          size: (default: (2.0, 2.0, 0.8), min: (1.0, 0.6, 0.6), max: (3.0, 3.0, 1.8)),
          settings: [
@@ -63,7 +63,7 @@
          collision: Solids,
          parts: [(name: "block wall", phys: "snow"), (name: "windbreak", phys: "fabric")],
          budget_tris: 700),
-        (id: "brine_hummock", name: "Brine hummock", group: "nature", draft: true,
+        (id: "brine_hummock", name: "Brine hummock", group: "nature",
          about: "KR-057. A rounded mound of frozen brine, rust-stained.",
          size: (default: (4.0, 3.2, 1.4), min: (1.5, 1.2, 0.5), max: (8.0, 7.0, 2.6)),
          settings: [(key: "stain", kind: Num(default: 0.6, min: 0.0, max: 1.0), about: "how much of it is rust-stained")],

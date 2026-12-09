@@ -197,14 +197,14 @@ fn flag_line(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         match kind {
             "capped" => {
                 // a short marker with a coloured cap
-                m.prism(GALV, l.p(s, t, -0.05), l.p(s, t, h * 0.55), 0.03, 6);
+                m.prism(GALV, l.p(s, t, -0.05), l.p(s, t, h * 0.55), 0.045, 6);
                 let cap = if k % 2 == 0 { SOCK_ORANGE } else { TARP };
-                m.prism(cap, l.p(s, t, h * 0.55 - 0.02), l.p(s, t, h * 0.55 + 0.12), 0.055, 6);
+                m.prism(cap, l.p(s, t, h * 0.55 - 0.02), l.p(s, t, h * 0.55 + 0.16), 0.08, 6);
             }
             "lamps" => {
-                m.prism(STEEL_DARK, l.p(s, t, -0.05), l.p(s + d, t, h - 0.14), 0.025, 6);
-                m.prism(STEEL_DARK, l.p(s + d, t, h - 0.16), l.p(s + d, t, h - 0.1), 0.06, 6);
-                m.prism(LAMP, l.p(s + d, t, h - 0.11), l.p(s + d, t, h), 0.05, 6);
+                m.prism(STEEL_DARK, l.p(s, t, -0.05), l.p(s + d, t, h - 0.14), 0.035, 6);
+                m.prism(STEEL_DARK, l.p(s + d, t, h - 0.16), l.p(s + d, t, h - 0.1), 0.09, 6);
+                m.prism(LAMP, l.p(s + d, t, h - 0.11), l.p(s + d, t, h + 0.04), 0.075, 6);
                 out.lights.push(LightSpot {
                     pos: l.p(s + d, t, h),
                     color: "warm",
@@ -213,15 +213,15 @@ fn flag_line(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                 });
             }
             _ => {
-                m.prism(WOOD, l.p(s, t, -0.05), l.p(s + d, t, h), 0.022, 5);
+                m.prism(WOOD, l.p(s, t, -0.05), l.p(s + d, t, h), 0.035, 5);
                 if kind == "flags" {
                     // a pennant flying toward +t (turn the line, or the map's wind, decides which way that is)
-                    let (z0, z1) = (h - 0.3, h - 0.03);
+                    let (z0, z1) = (h - 0.42, h - 0.03);
                     let paint = if k % 3 == 2 { SOCK_WHITE } else { SOCK_ORANGE };
                     let c = [
                         l.p(s + d, t + 0.02, z0),
                         l.p(s + d, t + 0.02, z1),
-                        l.p(s + d + 0.05, t + 0.42, (z0 + z1) / 2.0 - 0.04),
+                        l.p(s + d + 0.05, t + 0.62, (z0 + z1) / 2.0 - 0.05),
                     ];
                     m.poly(paint, &c, Vec3::X);
                     m.poly(paint, &c, -Vec3::X);
@@ -244,15 +244,15 @@ fn flag_line(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                 let paint = if i % 2 == 0 { SOCK_ORANGE } else { SOCK_WHITE };
                 let (p0, p1) = (p(u0), p(u1));
                 let c = [
-                    l.p(p0.0, ct, p0.2 - 0.04),
-                    l.p(p1.0, ct, p1.2 - 0.04),
-                    l.p(p1.0, ct, p1.2 + 0.04),
-                    l.p(p0.0, ct, p0.2 + 0.04),
+                    l.p(p0.0, ct, p0.2 - 0.06),
+                    l.p(p1.0, ct, p1.2 - 0.06),
+                    l.p(p1.0, ct, p1.2 + 0.06),
+                    l.p(p0.0, ct, p0.2 + 0.06),
                 ];
                 m.poly(paint, &c, Vec3::Y);
                 m.poly(paint, &c, -Vec3::Y);
             } else {
-                l.bar(m, ROPE, p(u0), p(u1), 0.025);
+                l.bar(m, ROPE, p(u0), p(u1), 0.04);
             }
         }
     }
