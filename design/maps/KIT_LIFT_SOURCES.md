@@ -56,6 +56,20 @@ stains, drain channel, chain hoists).
 - `desert.rs`: `blob`, `stones`, `ruts`, `wire` (natural ground detail only).
 - Paint note: trim on layer-0 paints (SignalOrange) fights what it sits on; trim paints need layer 1.
 
-## HULLFALL
+## HULLFALL (`hullfall/`)
 
-Added when its pass reports.
+- `dress.rs`: `Face` with `bx`, `disc`, `covers` (dressing laid flat on any face, per-paint insets and chamfers so it never
+  flickers); `tooth`, `plate`, `glyph` (torn plate teeth, a pixel font for hull markings).
+- `hull.rs`: `panels` (staggered plating with seams, weathered toward breaches); `inside` (frames, pipes, cable trays, red
+  strips, lamps); `opening` (door frames with hazard jambs and a beacon); torn breach edges with frame stubs; `pod`,
+  `lashed_crates`, `crate_box` (containers, crates and drums strapped on a skid); pipe banks and casings with a control
+  panel; `console`, `bell`, `block`.
+- `sites.rs`: the cabin set (plank or steel walls, trimmed windows with shutters, sills, an open door leaf, porch, canopy,
+  chimney, footings); site cabins with grime bands; `truck`, `wrecked_car`, `log_pile`, `fallen_trunk`, `shelf_rack`
+  (a low rack that holds its shape where the shared `kit::rack` breaks below about 2.35 m).
+- `forest.rs`: tree kinds, `log`, `stump`, `stone`, hull shards; `strewn` (debris weighted by distance to the crash
+  breaks: a model for story-driven natural scatter); the Ember Field's fires with smoke.
+- `ground.rs`: the region-field ground mesher (merges flat blocks, clips mixed cells along region edges, per-paint flatness
+  tolerance).
+- Left over: 59 face fights in 14 groups and one ground chunk at 8,287 of 8,000 triangles (`no_faces_flicker` and
+  `the_triangle_budget_holds` fail; they failed before the pass too).
