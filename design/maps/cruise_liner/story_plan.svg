@@ -1,0 +1,884 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="3010" viewBox="0 0 2000 3010"><defs><marker id="arr_d42a2a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d42a2a"/></marker><marker id="arr_15994a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15994a"/></marker><marker id="arr_1d2329" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d2329"/></marker><marker id="arr_d0307a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d0307a"/></marker><marker id="arr_ee8420" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ee8420"/></marker><marker id="arr_1f6fb2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f6fb2"/></marker><marker id="arr_0e7c7b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0e7c7b"/></marker><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#7aa7c7" stroke-width="2"/></pattern><pattern id="hatchg" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#9a9a9a" stroke-width="1.5"/></pattern><pattern id="hatchw" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#2f8fb8" stroke-width="2.2"/></pattern><pattern id="wtp" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" fill="#111"/><rect x="4" width="4" height="8" fill="#f2c230"/></pattern></defs><rect width="2000" height="3010" fill="#fbfaf6"/>
+<text x="36.0" y="44.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="28" font-weight="bold" text-anchor="start" fill="#1d2329">OPALINE: the story layout (proposal for approval, DIRECTION_LOG 66-69)</text>
+<text x="36.0" y="74.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="#4a5560">MS Opaline, 264 x 36 m, to scale, every strip the same window. North (port, the HIGH side) is up; she lists to starboard (down). The decks, rooms and stairs stay where they are built:</text>
+<text x="36.0" y="98.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="#4a5560">what changes is why each thing is there, the crew's ship behind the passengers' ship, the cover, the views and the small stories. Text: design/maps/cruise_liner/STORY_LAYOUT.md.</text>
+<rect x="36.0" y="156.0" width="1927.2" height="396.0" rx="0" fill="#bfe6ec" fill-opacity="1.0" stroke="#9cc" stroke-width="1"/>
+<polyline points="128.4,552.0 128.4,546.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="128.4" y="543.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 40</text>
+<polyline points="260.4,552.0 260.4,546.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="260.4" y="543.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 60</text>
+<polyline points="392.4,552.0 392.4,546.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="392.4" y="543.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 80</text>
+<polyline points="524.4,552.0 524.4,546.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="524.4" y="543.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 100</text>
+<polyline points="656.4,552.0 656.4,546.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="656.4" y="543.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 120</text>
+<polyline points="788.4,552.0 788.4,546.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="788.4" y="543.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 140</text>
+<polyline points="920.4,552.0 920.4,546.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="920.4" y="543.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 160</text>
+<polyline points="1052.4,552.0 1052.4,546.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1052.4" y="543.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 180</text>
+<polyline points="1184.4,552.0 1184.4,546.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1184.4" y="543.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 200</text>
+<polyline points="1316.4,552.0 1316.4,546.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1316.4" y="543.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 220</text>
+<polyline points="1448.4,552.0 1448.4,546.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1448.4" y="543.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 240</text>
+<polyline points="1580.4,552.0 1580.4,546.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1580.4" y="543.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 260</text>
+<polyline points="1712.4,552.0 1712.4,546.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1712.4" y="543.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 280</text>
+<polyline points="1844.4,552.0 1844.4,546.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1844.4" y="543.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 300</text>
+<text x="40.0" y="170.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#3b6d78">PORT side (north, y 78) - the HIGH side</text>
+<text x="40.0" y="530.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#3b6d78">STARBOARD side (south, y 42) - the LOW side</text>
+<text x="1957.2" y="359.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="end" fill="#3b6d78">BOW</text>
+<text x="40.0" y="359.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#3b6d78">STERN</text>
+<rect x="36.0" y="604.0" width="1927.2" height="396.0" rx="0" fill="#bfe6ec" fill-opacity="1.0" stroke="#9cc" stroke-width="1"/>
+<polyline points="128.4,1000.0 128.4,994.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="128.4" y="991.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 40</text>
+<polyline points="260.4,1000.0 260.4,994.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="260.4" y="991.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 60</text>
+<polyline points="392.4,1000.0 392.4,994.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="392.4" y="991.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 80</text>
+<polyline points="524.4,1000.0 524.4,994.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="524.4" y="991.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 100</text>
+<polyline points="656.4,1000.0 656.4,994.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="656.4" y="991.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 120</text>
+<polyline points="788.4,1000.0 788.4,994.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="788.4" y="991.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 140</text>
+<polyline points="920.4,1000.0 920.4,994.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="920.4" y="991.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 160</text>
+<polyline points="1052.4,1000.0 1052.4,994.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1052.4" y="991.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 180</text>
+<polyline points="1184.4,1000.0 1184.4,994.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1184.4" y="991.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 200</text>
+<polyline points="1316.4,1000.0 1316.4,994.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1316.4" y="991.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 220</text>
+<polyline points="1448.4,1000.0 1448.4,994.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1448.4" y="991.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 240</text>
+<polyline points="1580.4,1000.0 1580.4,994.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1580.4" y="991.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 260</text>
+<polyline points="1712.4,1000.0 1712.4,994.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1712.4" y="991.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 280</text>
+<polyline points="1844.4,1000.0 1844.4,994.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1844.4" y="991.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 300</text>
+<text x="40.0" y="618.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#3b6d78">PORT side (north, y 78) - the HIGH side</text>
+<text x="40.0" y="978.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#3b6d78">STARBOARD side (south, y 42) - the LOW side</text>
+<text x="1957.2" y="807.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="end" fill="#3b6d78">BOW</text>
+<text x="40.0" y="807.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#3b6d78">STERN</text>
+<rect x="36.0" y="1052.0" width="1927.2" height="396.0" rx="0" fill="#bfe6ec" fill-opacity="1.0" stroke="#9cc" stroke-width="1"/>
+<polyline points="128.4,1448.0 128.4,1442.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="128.4" y="1439.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 40</text>
+<polyline points="260.4,1448.0 260.4,1442.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="260.4" y="1439.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 60</text>
+<polyline points="392.4,1448.0 392.4,1442.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="392.4" y="1439.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 80</text>
+<polyline points="524.4,1448.0 524.4,1442.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="524.4" y="1439.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 100</text>
+<polyline points="656.4,1448.0 656.4,1442.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="656.4" y="1439.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 120</text>
+<polyline points="788.4,1448.0 788.4,1442.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="788.4" y="1439.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 140</text>
+<polyline points="920.4,1448.0 920.4,1442.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="920.4" y="1439.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 160</text>
+<polyline points="1052.4,1448.0 1052.4,1442.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1052.4" y="1439.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 180</text>
+<polyline points="1184.4,1448.0 1184.4,1442.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1184.4" y="1439.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 200</text>
+<polyline points="1316.4,1448.0 1316.4,1442.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1316.4" y="1439.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 220</text>
+<polyline points="1448.4,1448.0 1448.4,1442.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1448.4" y="1439.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 240</text>
+<polyline points="1580.4,1448.0 1580.4,1442.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1580.4" y="1439.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 260</text>
+<polyline points="1712.4,1448.0 1712.4,1442.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1712.4" y="1439.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 280</text>
+<polyline points="1844.4,1448.0 1844.4,1442.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1844.4" y="1439.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 300</text>
+<text x="40.0" y="1066.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#3b6d78">PORT side (north, y 78) - the HIGH side</text>
+<text x="40.0" y="1426.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#3b6d78">STARBOARD side (south, y 42) - the LOW side</text>
+<text x="1957.2" y="1255.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="end" fill="#3b6d78">BOW</text>
+<text x="40.0" y="1255.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#3b6d78">STERN</text>
+<rect x="36.0" y="1500.0" width="1927.2" height="396.0" rx="0" fill="#bfe6ec" fill-opacity="1.0" stroke="#9cc" stroke-width="1"/>
+<polyline points="128.4,1896.0 128.4,1890.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="128.4" y="1887.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 40</text>
+<polyline points="260.4,1896.0 260.4,1890.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="260.4" y="1887.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 60</text>
+<polyline points="392.4,1896.0 392.4,1890.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="392.4" y="1887.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 80</text>
+<polyline points="524.4,1896.0 524.4,1890.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="524.4" y="1887.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 100</text>
+<polyline points="656.4,1896.0 656.4,1890.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="656.4" y="1887.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 120</text>
+<polyline points="788.4,1896.0 788.4,1890.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="788.4" y="1887.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 140</text>
+<polyline points="920.4,1896.0 920.4,1890.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="920.4" y="1887.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 160</text>
+<polyline points="1052.4,1896.0 1052.4,1890.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1052.4" y="1887.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 180</text>
+<polyline points="1184.4,1896.0 1184.4,1890.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1184.4" y="1887.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 200</text>
+<polyline points="1316.4,1896.0 1316.4,1890.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1316.4" y="1887.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 220</text>
+<polyline points="1448.4,1896.0 1448.4,1890.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1448.4" y="1887.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 240</text>
+<polyline points="1580.4,1896.0 1580.4,1890.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1580.4" y="1887.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 260</text>
+<polyline points="1712.4,1896.0 1712.4,1890.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1712.4" y="1887.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 280</text>
+<polyline points="1844.4,1896.0 1844.4,1890.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1844.4" y="1887.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 300</text>
+<text x="40.0" y="1514.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#3b6d78">PORT side (north, y 78) - the HIGH side</text>
+<text x="40.0" y="1874.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#3b6d78">STARBOARD side (south, y 42) - the LOW side</text>
+<text x="1957.2" y="1703.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="end" fill="#3b6d78">BOW</text>
+<text x="40.0" y="1703.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#3b6d78">STERN</text>
+<rect x="36.0" y="1948.0" width="1927.2" height="396.0" rx="0" fill="#bfe6ec" fill-opacity="1.0" stroke="#9cc" stroke-width="1"/>
+<polyline points="128.4,2344.0 128.4,2338.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="128.4" y="2335.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 40</text>
+<polyline points="260.4,2344.0 260.4,2338.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="260.4" y="2335.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 60</text>
+<polyline points="392.4,2344.0 392.4,2338.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="392.4" y="2335.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 80</text>
+<polyline points="524.4,2344.0 524.4,2338.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="524.4" y="2335.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 100</text>
+<polyline points="656.4,2344.0 656.4,2338.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="656.4" y="2335.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 120</text>
+<polyline points="788.4,2344.0 788.4,2338.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="788.4" y="2335.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 140</text>
+<polyline points="920.4,2344.0 920.4,2338.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="920.4" y="2335.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 160</text>
+<polyline points="1052.4,2344.0 1052.4,2338.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1052.4" y="2335.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 180</text>
+<polyline points="1184.4,2344.0 1184.4,2338.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1184.4" y="2335.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 200</text>
+<polyline points="1316.4,2344.0 1316.4,2338.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1316.4" y="2335.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 220</text>
+<polyline points="1448.4,2344.0 1448.4,2338.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1448.4" y="2335.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 240</text>
+<polyline points="1580.4,2344.0 1580.4,2338.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1580.4" y="2335.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 260</text>
+<polyline points="1712.4,2344.0 1712.4,2338.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1712.4" y="2335.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 280</text>
+<polyline points="1844.4,2344.0 1844.4,2338.0" fill="none" stroke="#5c8f99" stroke-width="1" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1844.4" y="2335.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#4e7d86">x 300</text>
+<text x="40.0" y="1962.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#3b6d78">PORT side (north, y 78) - the HIGH side</text>
+<text x="40.0" y="2322.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#3b6d78">STARBOARD side (south, y 42) - the LOW side</text>
+<text x="1957.2" y="2151.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="end" fill="#3b6d78">BOW</text>
+<text x="40.0" y="2151.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#3b6d78">STERN</text>
+<rect x="26.0" y="122.0" width="1948.0" height="30.0" rx="4" fill="#22303c" fill-opacity="1.0" stroke="none" stroke-width="0"/>
+<text x="36.0" y="145.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="#ffffff">TOP: L9 POOL DECK (z 26), L10 SUN DECK RINGS (z 29.5), SLIDE TOWER (38), FUNNEL (44) | forward: L8 BRIDGE</text>
+<text x="1964.0" y="145.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="end" fill="#d6dee6">three deck rooms, not one 120 m lane: the dome, the screen and the sails cut it</text>
+<polygon points="154.8,472.8 1620.0,472.8 1652.0,470.0 1682.0,465.8 1709.9,460.4 1735.9,453.7 1759.8,445.8 1781.7,436.5 1801.6,426.0 1819.5,414.1 1835.3,401.0 1849.2,386.6 1861.0,371.0 1870.8,354.0 1861.0,337.0 1849.2,321.4 1835.3,307.0 1819.5,293.9 1801.6,282.0 1781.7,271.5 1759.8,262.2 1735.9,254.3 1709.9,247.6 1682.0,242.2 1652.0,238.0 1620.0,235.2 154.8,235.2 135.0,241.8 128.4,261.6 128.4,446.4 135.0,466.2" fill="#eef3f6" fill-opacity="1.0" stroke="#22303c" stroke-width="2.2"/>
+<rect x="128.4" y="248.4" width="118.8" height="211.2" rx="0" fill="#ecd7ab" fill-opacity="1.0" stroke="#55606b" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="187.8" y="357.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329" font-style="italic">stern terraces</text>
+<rect x="247.2" y="241.8" width="1082.4" height="224.4" rx="0" fill="#ecd7ab" fill-opacity="1.0" stroke="#55606b" stroke-width="1.0"/>
+<rect x="550.8" y="439.8" width="778.8" height="33.0" rx="0" fill="url(#hatchg)" fill-opacity="0.8" stroke="#888" stroke-width="1"/>
+<rect x="550.8" y="235.2" width="778.8" height="33.0" rx="0" fill="url(#hatchg)" fill-opacity="0.8" stroke="#888" stroke-width="1"/>
+<rect x="405.6" y="301.2" width="132.0" height="105.6" rx="0" fill="#f6c27a" fill-opacity="1.0" stroke="#7a4a12" stroke-width="1.6"/>
+<text x="471.6" y="345.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#1d2329">FUNNEL</text>
+<text x="471.6" y="370.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">uptakes, fan rooms</text>
+<rect x="537.6" y="327.6" width="33.0" height="52.8" rx="0" fill="#fff" fill-opacity="1.0" stroke="#15994a" stroke-width="2.5" stroke-dasharray="4 3"/>
+<rect x="603.6" y="314.4" width="79.2" height="79.2" rx="0" fill="#f39c8b" fill-opacity="1.0" stroke="#8a2c1c" stroke-width="2"/>
+<text x="643.2" y="377.3" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#1d2329">SLIDE TOWER</text>
+<rect x="709.2" y="294.6" width="92.4" height="118.8" rx="0" fill="#8fd3e0" fill-opacity="1.0" stroke="#2d7f95" stroke-width="1.5"/>
+<text x="755.4" y="390.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">Lagoon Pool</text>
+<rect x="828.0" y="288.0" width="158.4" height="132.0" rx="0" fill="#e6e2f2" fill-opacity="1.0" stroke="#6a5a9a" stroke-width="2.4"/>
+<text x="907.2" y="341.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#1d2329">THE OPAL DOME</text>
+<text x="907.2" y="367.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">milky glass: light, no view</text>
+<rect x="1026.0" y="288.0" width="184.8" height="132.0" rx="0" fill="#8fd3e0" fill-opacity="1.0" stroke="#2d7f95" stroke-width="1.5"/>
+<text x="1118.4" y="357.9" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#1d2329">Main Pool</text>
+<rect x="1224.0" y="321.0" width="52.8" height="66.0" rx="0" fill="#f3e2c4" fill-opacity="1.0" stroke="#6b5a3a" stroke-width="1.4"/>
+<text x="1253.7" y="377.3" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">bar</text>
+<polyline points="1224.0,439.8 1224.0,334.2" fill="none" stroke="#3a2a1c" stroke-width="7" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1026.2" y="214.0" width="356.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1204.2" y="223.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#3a2a1c">dark bar at x 206: THE SCREEN (7.5 m, on the bar's gantry)</text>
+<rect x="854.4" y="439.8" width="132.0" height="33.0" rx="0" fill="#fff" fill-opacity="0.75" stroke="#3a2a1c" stroke-width="1.6" stroke-dasharray="3 3"/>
+<rect x="854.4" y="235.2" width="132.0" height="33.0" rx="0" fill="#fff" fill-opacity="0.75" stroke="#3a2a1c" stroke-width="1.6" stroke-dasharray="3 3"/>
+<rect x="577.2" y="235.2" width="92.4" height="33.0" rx="0" fill="#fff" fill-opacity="0.75" stroke="#3a2a1c" stroke-width="1.6" stroke-dasharray="3 3"/>
+<rect x="500.6" y="214.0" width="470.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="735.6" y="223.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#3a2a1c">white boxes: shade sails over the ring bars (block views down from the tower)</text>
+<rect x="1329.6" y="248.4" width="118.8" height="211.2" rx="0" fill="#f6efe0" fill-opacity="1.0" stroke="#55606b" stroke-width="1.5"/>
+<text x="1389.0" y="285.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#1d2329">LIDO</text>
+<rect x="1329.6" y="241.8" width="224.4" height="224.4" rx="0" fill="none" fill-opacity="1.0" stroke="#555" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="1389.0" y="357.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">L10 sun deck above</text>
+<rect x="1448.4" y="248.4" width="105.6" height="211.2" rx="0" fill="#cfdcf0" fill-opacity="0.6" stroke="#4a5a78" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="1504.5" y="265.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">captain's</text>
+<rect x="1554.0" y="202.2" width="92.4" height="303.6" rx="0" fill="#cfdcf0" fill-opacity="1.0" stroke="#2c3f66" stroke-width="2.2"/>
+<text x="1600.2" y="345.3" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">BRIDGE</text>
+<text x="1600.2" y="370.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">door board</text>
+<circle cx="1488.0" cy="400.2" r="9.9" fill="#fff" fill-opacity="1.0" stroke="#555" stroke-width="1.2"/>
+<circle cx="1488.0" cy="307.8" r="9.9" fill="#fff" fill-opacity="1.0" stroke="#555" stroke-width="1.2"/>
+<circle cx="1725.6" cy="354.0" r="72.6" fill="none" fill-opacity="1.0" stroke="#777" stroke-width="1.3" stroke-dasharray="3 4"/>
+<rect x="1691.8" y="348.0" width="80.8" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1732.2" y="357.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">helipad below</text>
+<polygon points="656.4,354.0 862.2,472.8 911.2,472.8 982.8,472.8 1099.8,472.8 1215.4,452.6 1221.8,403.5 1224.0,354.0 1221.8,304.5 1215.4,255.4 1099.8,235.2 982.8,235.2 911.2,235.2 862.2,235.2" fill="#d98a00" fill-opacity="0.2" stroke="#d98a00" stroke-width="1.4" stroke-dasharray="7 4"/>
+<polygon points="656.4,345.0 665.4,354.0 656.4,363.0 647.4,354.0" fill="#d98a00" fill-opacity="1.0" stroke="#3b2600" stroke-width="1.6"/>
+<rect x="664.4" y="332.6" width="23.6" height="16.9" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="668.4" y="345.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#7a4a00">N1</text>
+<polygon points="1600.2,218.7 1454.4,195.6 1424.7,195.6 1380.4,195.6 1306.7,195.6 1185.0,196.9 1184.5,207.8 1184.4,218.7 1184.5,229.6 1185.0,240.5 1185.7,251.3 1192.0,261.6 1274.3,261.6 1329.3,261.6" fill="#d98a00" fill-opacity="0.2" stroke="#d98a00" stroke-width="1.4" stroke-dasharray="7 4"/>
+<polygon points="1600.2,209.7 1609.2,218.7 1600.2,227.7 1591.2,218.7" fill="#d98a00" fill-opacity="1.0" stroke="#3b2600" stroke-width="1.6"/>
+<rect x="1608.2" y="197.3" width="23.6" height="16.9" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1612.2" y="209.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#7a4a00">N2</text>
+<polygon points="1600.2,489.3 1329.3,446.4 1279.6,447.1 1278.6,455.5 1277.8,463.9 1277.2,472.4 1276.9,480.8 1276.8,489.3 1276.9,497.8 1277.2,506.2 1306.7,512.4 1380.4,512.4 1424.7,512.4 1454.4,512.4" fill="#d98a00" fill-opacity="0.2" stroke="#d98a00" stroke-width="1.4" stroke-dasharray="7 4"/>
+<rect x="1296.4" y="509.7" width="383.2" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1488.0" y="519.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#7a4a00">N2, both wings: the view ends at the first boat still on its davits</text>
+<polyline points="682.8,251.7 854.4,251.7" fill="none" stroke="#c0183a" stroke-width="2.2" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>
+<circle cx="682.8" cy="251.7" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<circle cx="854.4" cy="251.7" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<rect x="675.5" y="266.2" width="186.2" height="14.3" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="768.6" y="276.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#c0183a">ring top 46 m (to the sail)</text>
+<polyline points="1164.6,456.3 1224.0,456.3" fill="none" stroke="#c0183a" stroke-width="2.2" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>
+<circle cx="1164.6" cy="456.3" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<circle cx="1224.0" cy="456.3" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<rect x="1157.3" y="435.2" width="74.0" height="14.3" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1194.3" y="445.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#c0183a">far window</text>
+<polyline points="1026.0,278.1 1210.8,278.1" fill="none" stroke="#c0183a" stroke-width="2.2" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>
+<circle cx="1026.0" cy="278.1" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<circle cx="1210.8" cy="278.1" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<rect x="1064.9" y="259.6" width="107.0" height="14.3" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1118.4" y="270.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#c0183a">pool apron 28 m</text>
+<polyline points="682.8,327.6 1422.0,314.4" fill="none" stroke="#1f6fb2" stroke-width="2.5" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="12 5" marker-end="url(#arr_1f6fb2)"/>
+<rect x="1310.0" y="295.2" width="92.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1356.0" y="304.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1f6fb2">Skyline zipline</text>
+<circle cx="554.1" cy="354.0" r="12.0" fill="#15994a" fill-opacity="1.0" stroke="#fff" stroke-width="2.5"/>
+<text x="554.1" y="359.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff">X4</text>
+<polygon points="286.8,426.8 298.8,448.8 274.8,448.8" fill="#2d6cdf" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="286.8" y="445.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">P2</text>
+<polygon points="379.2,255.2 391.2,277.2 367.2,277.2" fill="#2d6cdf" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="379.2" y="274.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">P2</text>
+<polygon points="1369.2,407.0 1381.2,429.0 1357.2,429.0" fill="#2d6cdf" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="1369.2" y="426.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">P3</text>
+<polygon points="1521.0,275.0 1533.0,297.0 1509.0,297.0" fill="#2d6cdf" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="1521.0" y="294.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">P3</text>
+<polygon points="1600.2,287.2 1614.2,301.2 1600.2,315.2 1586.2,301.2" fill="#d42a2a" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="1600.2" y="306.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff">B</text>
+<polygon points="1567.2,480.3 1576.2,496.3 1558.2,496.3" fill="#fff" fill-opacity="1.0" stroke="#ee8420" stroke-width="3"/>
+<polygon points="1567.2,209.7 1576.2,225.7 1558.2,225.7" fill="#fff" fill-opacity="1.0" stroke="#ee8420" stroke-width="3"/>
+<circle cx="498.0" cy="264.9" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="498.0" y="269.9" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">15</text>
+<circle cx="696.0" cy="426.6" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="696.0" y="431.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">3</text>
+<circle cx="1600.2" cy="426.6" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="1600.2" y="431.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">2</text>
+<rect x="720.7" y="438.4" width="43.0" height="16.0" rx="3" fill="#6b7a8c" fill-opacity="1.0" stroke="#fff" stroke-width="1.2"/>
+<text x="742.2" y="450.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">L1-L2</text>
+<rect x="1635.4" y="438.4" width="22.0" height="16.0" rx="3" fill="#c0183a" fill-opacity="1.0" stroke="#fff" stroke-width="1.2"/>
+<text x="1646.4" y="450.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">L4</text>
+<rect x="276.0" y="489.2" width="338.4" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="445.2" y="498.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#3b6d78" font-style="italic">OPEN ON PURPOSE: the aft sun deck and the Lagoon Pool apron</text>
+<rect x="672.8" y="509.7" width="495.2" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="920.4" y="519.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#3b6d78" font-style="italic">SQUALL: 40 m on every open deck. CLEAR: nothing above reads further than the cones show</text>
+<rect x="26.0" y="570.0" width="1948.0" height="30.0" rx="4" fill="#22303c" fill-opacity="1.0" stroke="none" stroke-width="0"/>
+<text x="36.0" y="593.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="#ffffff">L5 CABIN DECK (z 13) and the HELIPAD | the atrium's rings above it (L6-L8)</text>
+<text x="1964.0" y="593.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="end" fill="#d6dee6">passengers' corridors outside, the stewards' service core inside; no view past one fire door</text>
+<polygon points="154.8,920.8 1620.0,920.8 1652.0,918.0 1682.0,913.8 1709.9,908.4 1735.9,901.7 1759.8,893.8 1781.7,884.5 1801.6,874.0 1819.5,862.1 1835.3,849.0 1849.2,834.6 1861.0,819.0 1870.8,802.0 1861.0,785.0 1849.2,769.4 1835.3,755.0 1819.5,741.9 1801.6,730.0 1781.7,719.5 1759.8,710.2 1735.9,702.3 1709.9,695.6 1682.0,690.2 1652.0,686.0 1620.0,683.2 154.8,683.2 135.0,689.8 128.4,709.6 128.4,894.4 135.0,914.2" fill="#ffffff" fill-opacity="1.0" stroke="#22303c" stroke-width="2.2"/>
+<rect x="154.8" y="911.6" width="1438.8" height="9.2" rx="0" fill="#e3ecd9" fill-opacity="1.0" stroke="#7a8a6a" stroke-width="0.8"/>
+<rect x="154.8" y="683.2" width="1438.8" height="9.2" rx="0" fill="#e3ecd9" fill-opacity="1.0" stroke="#7a8a6a" stroke-width="0.8"/>
+<rect x="168.0" y="883.8" width="1425.6" height="27.7" rx="0" fill="#e9e3f1" fill-opacity="1.0" stroke="#8d82a6" stroke-width="0.8"/>
+<rect x="168.0" y="692.4" width="1425.6" height="27.7" rx="0" fill="#e9e3f1" fill-opacity="1.0" stroke="#8d82a6" stroke-width="0.8"/>
+<rect x="168.0" y="869.3" width="1425.6" height="14.5" rx="0" fill="#f6efe0" fill-opacity="1.0" stroke="#8d82a6" stroke-width="0.8"/>
+<rect x="168.0" y="720.2" width="1425.6" height="14.5" rx="0" fill="#f6efe0" fill-opacity="1.0" stroke="#8d82a6" stroke-width="0.8"/>
+<rect x="168.0" y="734.7" width="1425.6" height="134.6" rx="0" fill="#e9e3f1" fill-opacity="0.6" stroke="#8d82a6" stroke-width="0.6"/>
+<rect x="352.8" y="755.8" width="198.0" height="92.4" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1" stroke-dasharray="4 3"/>
+<rect x="616.8" y="755.8" width="158.4" height="92.4" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1" stroke-dasharray="4 3"/>
+<rect x="1085.4" y="755.8" width="112.2" height="92.4" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1" stroke-dasharray="4 3"/>
+<rect x="1263.6" y="755.8" width="231.0" height="92.4" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="451.8" y="805.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329" font-style="italic">service core (crew): linen, pantries</text>
+<text x="1375.8" y="805.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329" font-style="italic">service core (crew)</text>
+<rect x="788.4" y="736.0" width="237.6" height="132.0" rx="0" fill="#d8ebf7" fill-opacity="1.0" stroke="#2d6f95" stroke-width="2"/>
+<rect x="808.2" y="755.8" width="198.0" height="92.4" rx="0" fill="url(#hatch)" fill-opacity="1.0" stroke="#2d6f95" stroke-width="1"/>
+<rect x="863.6" y="794.8" width="87.2" height="15.6" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="907.2" y="806.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#1d2329">ATRIUM VOID</text>
+<rect x="1547.4" y="736.0" width="99.0" height="132.0" rx="0" fill="#e9e3f1" fill-opacity="1.0" stroke="#8d82a6" stroke-width="1"/>
+<text x="1596.9" y="838.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">suites</text>
+<rect x="300.0" y="775.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="319.8" y="808.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">A</text>
+<rect x="564.0" y="775.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="583.8" y="808.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">B</text>
+<rect x="1032.6" y="775.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="1052.4" y="808.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">D</text>
+<rect x="1210.8" y="775.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="1230.6" y="808.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">E</text>
+<rect x="1507.8" y="775.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="1527.6" y="808.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">F</text>
+<polyline points="293.4,883.8 293.4,869.3" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="293.4,734.7 293.4,720.2" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="346.2,883.8 346.2,869.3" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="346.2,734.7 346.2,720.2" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="557.4,883.8 557.4,869.3" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="557.4,734.7 557.4,720.2" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="610.2,883.8 610.2,869.3" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="610.2,734.7 610.2,720.2" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="781.8,883.8 781.8,869.3" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="781.8,734.7 781.8,720.2" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1032.6,883.8 1032.6,869.3" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1032.6,734.7 1032.6,720.2" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1078.8,883.8 1078.8,869.3" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1078.8,734.7 1078.8,720.2" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1204.2,883.8 1204.2,869.3" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1204.2,734.7 1204.2,720.2" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1257.0,883.8 1257.0,869.3" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1257.0,734.7 1257.0,720.2" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1501.2,883.8 1501.2,869.3" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1501.2,734.7 1501.2,720.2" fill="none" stroke="#3a2a1c" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1725.6" cy="802.0" r="72.6" fill="#7fbf8a" fill-opacity="1.0" stroke="#1d5a2c" stroke-width="2.2"/>
+<circle cx="1725.6" cy="802.0" r="82.5" fill="none" fill-opacity="1.0" stroke="#555" stroke-width="1" stroke-dasharray="3 3"/>
+<circle cx="1725.6" cy="802.0" r="13.0" fill="#15994a" fill-opacity="1.0" stroke="#fff" stroke-width="2.5"/>
+<text x="1725.6" y="807.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff">X1</text>
+<polygon points="1676.1,835.9 1685.1,851.9 1667.1,851.9" fill="#fff" fill-opacity="1.0" stroke="#ee8420" stroke-width="3"/>
+<polygon points="1676.1,750.1 1685.1,766.1 1667.1,766.1" fill="#fff" fill-opacity="1.0" stroke="#ee8420" stroke-width="3"/>
+<rect x="347.8" y="843.2" width="10.0" height="10.0" rx="0" fill="#fff" fill-opacity="1.0" stroke="#1d6b3a" stroke-width="2.4"/>
+<rect x="545.8" y="843.2" width="10.0" height="10.0" rx="0" fill="#fff" fill-opacity="1.0" stroke="#1d6b3a" stroke-width="2.4"/>
+<rect x="611.8" y="843.2" width="10.0" height="10.0" rx="0" fill="#fff" fill-opacity="1.0" stroke="#1d6b3a" stroke-width="2.4"/>
+<rect x="1080.4" y="843.2" width="10.0" height="10.0" rx="0" fill="#fff" fill-opacity="1.0" stroke="#1d6b3a" stroke-width="2.4"/>
+<rect x="1258.6" y="843.2" width="10.0" height="10.0" rx="0" fill="#fff" fill-opacity="1.0" stroke="#1d6b3a" stroke-width="2.4"/>
+<rect x="1489.6" y="843.2" width="10.0" height="10.0" rx="0" fill="#fff" fill-opacity="1.0" stroke="#1d6b3a" stroke-width="2.4"/>
+<rect x="616.8" y="692.4" width="158.4" height="27.7" rx="0" fill="#d9e3b8" fill-opacity="1.0" stroke="#5b6b2a" stroke-width="1.8" stroke-dasharray="5 3"/>
+<polyline points="656.4,734.7 656.4,720.2" fill="none" stroke="#3a2a1c" stroke-width="4" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="616.8,876.6 775.2,876.6" fill="none" stroke="#c0183a" stroke-width="2.2" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>
+<circle cx="616.8" cy="876.6" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<circle cx="775.2" cy="876.6" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<rect x="540.2" y="854.1" width="311.6" height="14.3" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="696.0" y="864.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#c0183a">a segment: 24-36 m, then a fire door and a jog</text>
+<polyline points="583.8,770.3 583.8,759.1 1026.0,759.1 1026.0,742.6 1078.8,742.6 1078.8,759.1 1527.6,759.1 1593.6,759.1 1705.8,795.4" fill="none" stroke="#e8590c" stroke-width="2.6" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2 0"/>
+<rect x="1157.0" y="739.2" width="398.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1356.0" y="748.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#e8590c">the orbit's feeder cable: ECR, stair B, the service core, the pad</text>
+<polygon points="907.2,726.1 826.6,822.2 838.3,830.9 850.9,838.2 864.3,843.9 878.3,848.1 892.6,850.7 907.2,851.5 921.8,850.7 936.1,848.1 950.1,843.9 963.5,838.2 976.1,830.9 987.8,822.2" fill="#d98a00" fill-opacity="0.2" stroke="#d98a00" stroke-width="1.4" stroke-dasharray="7 4"/>
+<polygon points="907.2,717.1 916.2,726.1 907.2,735.1 898.2,726.1" fill="#d98a00" fill-opacity="1.0" stroke="#3b2600" stroke-width="1.6"/>
+<rect x="915.2" y="704.8" width="23.6" height="16.9" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="919.2" y="717.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#7a4a00">N4</text>
+<circle cx="907.2" cy="894.4" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="907.2" y="899.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">8</text>
+<circle cx="1785.0" cy="736.0" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="1785.0" y="741.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">1</text>
+<rect x="502.9" y="889.7" width="43.0" height="16.0" rx="3" fill="#2f7fbf" fill-opacity="1.0" stroke="#fff" stroke-width="1.2"/>
+<text x="524.4" y="901.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">L2-L3</text>
+<rect x="1793.8" y="846.8" width="22.0" height="16.0" rx="3" fill="#2f7fbf" fill-opacity="1.0" stroke="#fff" stroke-width="1.2"/>
+<text x="1804.8" y="858.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">L2</text>
+<rect x="1085.6" y="891.7" width="276.8" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1224.0" y="901.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329" font-style="italic">balcony line: quiet, outside, vault every screen</text>
+<rect x="120.4" y="660.7" width="517.6" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="379.2" y="670.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#3b6d78" font-style="italic">TIDY = STEWARD's bellhops reach it. MESS = someone else has been here (the Squat, the jam).</text>
+<rect x="1356.4" y="954.4" width="316.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1514.4" y="963.9" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#7a2e12" font-style="italic">the chute of the drop frame hangs over the bridge front</text>
+<rect x="26.0" y="1018.0" width="1948.0" height="30.0" rx="4" fill="#22303c" fill-opacity="1.0" stroke="none" stroke-width="0"/>
+<text x="36.0" y="1041.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="#ffffff">L3 PROMENADE DECK (z 6): the passengers' main street and the boat deck | L4 notes in brackets</text>
+<text x="1964.0" y="1041.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="end" fill="#d6dee6">dining room - Arcade - atrium - casino - theatre; outside, the boats tell the night of the Hush</text>
+<polygon points="154.8,1368.8 1620.0,1368.8 1652.0,1366.0 1682.0,1361.8 1709.9,1356.4 1735.9,1349.7 1759.8,1341.8 1781.7,1332.5 1801.6,1322.0 1819.5,1310.1 1835.3,1297.0 1849.2,1282.6 1861.0,1267.0 1870.8,1250.0 1861.0,1233.0 1849.2,1217.4 1835.3,1203.0 1819.5,1189.9 1801.6,1178.0 1781.7,1167.5 1759.8,1158.2 1735.9,1150.3 1709.9,1143.6 1682.0,1138.2 1652.0,1134.0 1620.0,1131.2 154.8,1131.2 135.0,1137.8 128.4,1157.6 128.4,1342.4 135.0,1362.2" fill="#ffffff" fill-opacity="1.0" stroke="#22303c" stroke-width="2.2"/>
+<rect x="260.4" y="1342.4" width="1254.0" height="26.4" rx="0" fill="#ecd7ab" fill-opacity="1.0" stroke="#8a6a3a" stroke-width="1"/>
+<rect x="260.4" y="1131.2" width="1254.0" height="26.4" rx="0" fill="#ecd7ab" fill-opacity="1.0" stroke="#8a6a3a" stroke-width="1"/>
+<rect x="128.4" y="1157.6" width="39.6" height="184.8" rx="0" fill="#ecd7ab" fill-opacity="1.0" stroke="#8a6a3a" stroke-width="1"/>
+<rect x="168.0" y="1157.6" width="356.4" height="184.8" rx="0" fill="#f6efe0" fill-opacity="1.0" stroke="#55606b" stroke-width="1.0"/>
+<text x="319.8" y="1184.9" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#1d2329">MAIN DINING ROOM</text>
+<polyline points="418.8,1342.4 418.8,1302.8" fill="none" stroke="#3a2a1c" stroke-width="4" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="418.8,1276.4 418.8,1157.6" fill="none" stroke="#3a2a1c" stroke-width="4" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="404.0" y="1283.6" width="122.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="465.0" y="1293.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#3a2a1c">folding wall, drawn</text>
+<rect x="484.8" y="1170.8" width="39.6" height="39.6" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#1d6b3a" stroke-width="1.4"/>
+<rect x="307.5" y="1185.1" width="176.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="479.5" y="1194.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="end" fill="#1d6b3a">waiters' escalators (galley)</text>
+<rect x="603.6" y="1157.6" width="184.8" height="184.8" rx="0" fill="#f7dfba" fill-opacity="1.0" stroke="#55606b" stroke-width="1.0"/>
+<text x="696.0" y="1254.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#1d2329">THE ARCADE</text>
+<rect x="788.4" y="1157.6" width="237.6" height="184.8" rx="0" fill="#f6efe0" fill-opacity="1.0" stroke="#55606b" stroke-width="1.0"/>
+<rect x="788.4" y="1342.4" width="237.6" height="26.4" rx="0" fill="#d8ebf7" fill-opacity="1.0" stroke="#2d6f95" stroke-width="1"/>
+<rect x="788.4" y="1131.2" width="237.6" height="26.4" rx="0" fill="#d8ebf7" fill-opacity="1.0" stroke="#2d6f95" stroke-width="1"/>
+<text x="907.2" y="1147.9" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">sea bay</text>
+<rect x="808.2" y="1190.6" width="198.0" height="118.8" rx="0" fill="url(#hatch)" fill-opacity="1.0" stroke="#2d6f95" stroke-width="1.2"/>
+<rect x="850.4" y="1243.4" width="113.6" height="14.3" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="907.2" y="1253.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#1d2329">ATRIUM (L3 ring)</text>
+<rect x="1072.2" y="1157.6" width="138.6" height="184.8" rx="0" fill="#c3e5d2" fill-opacity="1.0" stroke="#55606b" stroke-width="1.0"/>
+<text x="1131.6" y="1293.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#1d2329">CASINO</text>
+<rect x="1164.6" y="1157.6" width="46.2" height="46.2" rx="0" fill="#f4dc7a" fill-opacity="1.0" stroke="#7a5a00" stroke-width="1.6"/>
+<text x="1187.7" y="1170.3" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">cage</text>
+<rect x="1250.4" y="1157.6" width="171.6" height="184.8" rx="0" fill="#e7cfe2" fill-opacity="1.0" stroke="#55606b" stroke-width="1.0"/>
+<text x="1336.2" y="1280.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#1d2329">THEATRE</text>
+<text x="1336.2" y="1306.3" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">muster station D</text>
+<rect x="1422.0" y="1157.6" width="79.2" height="184.8" rx="0" fill="#c9b2d9" fill-opacity="1.0" stroke="#55606b" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="1461.6" y="1253.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">fly tower</text>
+<rect x="1554.0" y="1164.2" width="277.2" height="171.6" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1"/>
+<text x="1672.8" y="1280.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#1d2329">FORECASTLE (crew): mooring deck</text>
+<rect x="300.0" y="1223.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="319.8" y="1256.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">A</text>
+<rect x="564.0" y="1223.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="583.8" y="1256.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">B</text>
+<rect x="1032.6" y="1223.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="1052.4" y="1256.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">D</text>
+<rect x="1210.8" y="1223.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="1230.6" y="1256.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">E</text>
+<rect x="1507.8" y="1223.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="1527.6" y="1256.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">F</text>
+<rect x="463.7" y="1360.9" width="15.8" height="7.9" rx="0" fill="#666" fill-opacity="1.0" stroke="#222" stroke-width="0.8"/>
+<rect x="441.9" y="1376.7" width="59.4" height="21.8" rx="0" fill="#f08a30" fill-opacity="1.0" stroke="#15994a" stroke-width="2.6"/>
+<rect x="463.7" y="1131.2" width="15.8" height="7.9" rx="0" fill="#666" fill-opacity="1.0" stroke="#222" stroke-width="0.8"/>
+<rect x="441.9" y="1101.5" width="59.4" height="21.8" rx="0" fill="none" fill-opacity="1.0" stroke="#999" stroke-width="1.2" stroke-dasharray="4 3"/>
+<rect x="556.1" y="1360.9" width="15.8" height="7.9" rx="0" fill="#666" fill-opacity="1.0" stroke="#222" stroke-width="0.8"/>
+<rect x="534.3" y="1370.8" width="59.4" height="21.8" rx="0" fill="#f08a30" fill-opacity="1.0" stroke="#3a2a1c" stroke-width="2.6"/>
+<rect x="556.1" y="1131.2" width="15.8" height="7.9" rx="0" fill="#666" fill-opacity="1.0" stroke="#222" stroke-width="0.8"/>
+<rect x="534.3" y="1101.5" width="59.4" height="21.8" rx="0" fill="#f08a30" fill-opacity="1.0" stroke="#15994a" stroke-width="2.6"/>
+<rect x="648.5" y="1360.9" width="15.8" height="7.9" rx="0" fill="#666" fill-opacity="1.0" stroke="#222" stroke-width="0.8"/>
+<polygon points="626.7,1391.9 679.5,1371.4 686.1,1382.0 632.6,1401.8" fill="#f08a30" fill-opacity="1.0" stroke="#3a2a1c" stroke-width="2.6"/>
+<rect x="648.5" y="1131.2" width="15.8" height="7.9" rx="0" fill="#666" fill-opacity="1.0" stroke="#222" stroke-width="0.8"/>
+<rect x="626.7" y="1101.5" width="59.4" height="21.8" rx="0" fill="none" fill-opacity="1.0" stroke="#999" stroke-width="1.2" stroke-dasharray="4 3"/>
+<rect x="1084.1" y="1360.9" width="15.8" height="7.9" rx="0" fill="#666" fill-opacity="1.0" stroke="#222" stroke-width="0.8"/>
+<rect x="1062.3" y="1376.7" width="59.4" height="21.8" rx="0" fill="none" fill-opacity="1.0" stroke="#999" stroke-width="1.2" stroke-dasharray="4 3"/>
+<rect x="1084.1" y="1131.2" width="15.8" height="7.9" rx="0" fill="#666" fill-opacity="1.0" stroke="#222" stroke-width="0.8"/>
+<rect x="1062.3" y="1107.4" width="59.4" height="21.8" rx="0" fill="#f08a30" fill-opacity="1.0" stroke="#3a2a1c" stroke-width="2.6"/>
+<rect x="1176.5" y="1360.9" width="15.8" height="7.9" rx="0" fill="#666" fill-opacity="1.0" stroke="#222" stroke-width="0.8"/>
+<rect x="1154.7" y="1376.7" width="59.4" height="21.8" rx="0" fill="#f08a30" fill-opacity="1.0" stroke="#15994a" stroke-width="2.6"/>
+<rect x="1176.5" y="1131.2" width="15.8" height="7.9" rx="0" fill="#666" fill-opacity="1.0" stroke="#222" stroke-width="0.8"/>
+<rect x="1154.7" y="1101.5" width="59.4" height="21.8" rx="0" fill="#f08a30" fill-opacity="1.0" stroke="#15994a" stroke-width="2.6"/>
+<rect x="1268.9" y="1360.9" width="15.8" height="7.9" rx="0" fill="#666" fill-opacity="1.0" stroke="#222" stroke-width="0.8"/>
+<rect x="1247.1" y="1370.8" width="59.4" height="21.8" rx="0" fill="#f08a30" fill-opacity="1.0" stroke="#3a2a1c" stroke-width="2.6"/>
+<rect x="1268.9" y="1131.2" width="15.8" height="7.9" rx="0" fill="#666" fill-opacity="1.0" stroke="#222" stroke-width="0.8"/>
+<rect x="1247.1" y="1101.5" width="59.4" height="21.8" rx="0" fill="none" fill-opacity="1.0" stroke="#999" stroke-width="1.2" stroke-dasharray="4 3"/>
+<rect x="426.8" y="1407.7" width="881.6" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="867.6" y="1417.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#3b6d78">BOATS: green edge = works this raid (X2); dark edge = left at the rail that night (blocks the wing's view); dashed = gone, run as a tender and never hoisted</text>
+<circle cx="521.1" cy="1388.6" r="10.0" fill="#15994a" fill-opacity="1.0" stroke="#fff" stroke-width="2.5"/>
+<text x="521.1" y="1393.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff">X2</text>
+<circle cx="1233.9" cy="1111.4" r="10.0" fill="#15994a" fill-opacity="1.0" stroke="#fff" stroke-width="2.5"/>
+<text x="1233.9" y="1116.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff">X2</text>
+<polyline points="682.8,1355.6 1065.6,1355.6" fill="none" stroke="#c0183a" stroke-width="2.2" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>
+<circle cx="682.8" cy="1355.6" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<circle cx="1065.6" cy="1355.6" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<rect x="810.8" y="1379.4" width="126.8" height="14.3" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="874.2" y="1389.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#c0183a">promenade: 40-58 m</text>
+<polyline points="174.6,1322.6 418.8,1322.6" fill="none" stroke="#c0183a" stroke-width="2.2" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>
+<circle cx="174.6" cy="1322.6" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<circle cx="418.8" cy="1322.6" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<rect x="279.5" y="1304.1" width="34.4" height="14.3" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="296.7" y="1314.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#c0183a">38 m</text>
+<polygon points="1461.6,1167.5 1316.9,1231.9 1322.6,1243.5 1329.3,1254.5 1336.8,1265.0 1345.1,1274.9 1354.2,1284.0 1364.1,1292.3 1374.6,1299.8 1385.6,1306.5 1397.2,1312.2 1409.2,1317.0 1421.5,1320.7 1434.1,1323.5" fill="#d98a00" fill-opacity="0.2" stroke="#d98a00" stroke-width="1.4" stroke-dasharray="7 4"/>
+<polygon points="1461.6,1158.5 1470.6,1167.5 1461.6,1176.5 1452.6,1167.5" fill="#d98a00" fill-opacity="1.0" stroke="#3b2600" stroke-width="1.6"/>
+<rect x="1469.6" y="1146.2" width="62.6" height="16.9" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1473.6" y="1158.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#7a4a00">N3 (L4)</text>
+<polygon points="138.3,1276.6 150.3,1298.6 126.3,1298.6" fill="#2d6cdf" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="138.3" y="1295.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">P1</text>
+<polygon points="138.3,1184.2 150.3,1206.2 126.3,1206.2" fill="#2d6cdf" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="138.3" y="1203.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">P1</text>
+<polygon points="326.4,1131.4 338.4,1153.4 314.4,1153.4" fill="#2d6cdf" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="326.4" y="1150.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">P4</text>
+<polygon points="418.8,1131.4 430.8,1153.4 406.8,1153.4" fill="#2d6cdf" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="418.8" y="1150.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">P4</text>
+<polygon points="1329.6,1342.6 1341.6,1364.6 1317.6,1364.6" fill="#2d6cdf" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="1329.6" y="1361.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">P5</text>
+<polygon points="1448.4,1342.6 1460.4,1364.6 1436.4,1364.6" fill="#2d6cdf" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="1448.4" y="1361.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">P5</text>
+<polygon points="1818.0,1263.4 1830.0,1285.4 1806.0,1285.4" fill="#2d6cdf" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="1818.0" y="1282.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">P6</text>
+<polygon points="1818.0,1210.6 1830.0,1232.6 1806.0,1232.6" fill="#2d6cdf" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="1818.0" y="1229.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">P6</text>
+<polygon points="1181.1,1181.6 1190.1,1197.6 1172.1,1197.6" fill="#fff" fill-opacity="1.0" stroke="#ee8420" stroke-width="3"/>
+<rect x="352.8" y="1358.9" width="26.4" height="7.9" rx="0" fill="#fff" fill-opacity="1.0" stroke="#444" stroke-width="1"/>
+<rect x="352.8" y="1133.2" width="26.4" height="7.9" rx="0" fill="#fff" fill-opacity="1.0" stroke="#444" stroke-width="1"/>
+<rect x="1382.4" y="1358.9" width="26.4" height="7.9" rx="0" fill="#fff" fill-opacity="1.0" stroke="#444" stroke-width="1"/>
+<rect x="1382.4" y="1133.2" width="26.4" height="7.9" rx="0" fill="#fff" fill-opacity="1.0" stroke="#444" stroke-width="1"/>
+<circle cx="201.0" cy="1180.7" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="201.0" y="1185.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">11</text>
+<circle cx="722.4" cy="1197.2" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="722.4" y="1202.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">5</text>
+<circle cx="1105.2" cy="1325.9" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="1105.2" y="1330.9" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">6</text>
+<circle cx="1290.0" cy="1197.2" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="1290.0" y="1202.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">7</text>
+<circle cx="1557.3" cy="1352.3" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="1557.3" y="1357.3" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">9</text>
+<circle cx="1646.4" cy="1197.2" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="1646.4" y="1202.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">16</text>
+<rect x="685.0" y="1281.6" width="22.0" height="16.0" rx="3" fill="#e07a12" fill-opacity="1.0" stroke="#fff" stroke-width="1.2"/>
+<text x="696.0" y="1293.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">L3</text>
+<rect x="1120.6" y="1242.0" width="22.0" height="16.0" rx="3" fill="#e07a12" fill-opacity="1.0" stroke="#fff" stroke-width="1.2"/>
+<text x="1131.6" y="1254.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">L3</text>
+<rect x="1176.7" y="1127.2" width="22.0" height="16.0" rx="3" fill="#c0183a" fill-opacity="1.0" stroke="#fff" stroke-width="1.2"/>
+<text x="1187.7" y="1139.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">L4</text>
+<rect x="447.4" y="1242.0" width="22.0" height="16.0" rx="3" fill="#2f7fbf" fill-opacity="1.0" stroke="#fff" stroke-width="1.2"/>
+<text x="458.4" y="1254.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">L2</text>
+<rect x="26.0" y="1466.0" width="1948.0" height="30.0" rx="4" fill="#22303c" fill-opacity="1.0" stroke="none" stroke-width="0"/>
+<text x="36.0" y="1489.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="#ffffff">L2 LOBBY DECK (z 2.4): the way aboard, and the galley behind the green doors</text>
+<text x="1964.0" y="1489.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="end" fill="#d6dee6">passengers came in to starboard, stores and crew to port; the Hush queue leads from the gangway to stair D</text>
+<polygon points="154.8,1816.8 1620.0,1816.8 1652.0,1814.0 1682.0,1809.8 1709.9,1804.4 1735.9,1797.7 1759.8,1789.8 1781.7,1780.5 1801.6,1770.0 1819.5,1758.1 1835.3,1745.0 1849.2,1730.6 1861.0,1715.0 1870.8,1698.0 1861.0,1681.0 1849.2,1665.4 1835.3,1651.0 1819.5,1637.9 1801.6,1626.0 1781.7,1615.5 1759.8,1606.2 1735.9,1598.3 1709.9,1591.6 1682.0,1586.2 1652.0,1582.0 1620.0,1579.2 154.8,1579.2 135.0,1585.8 128.4,1605.6 128.4,1790.4 135.0,1810.2" fill="#ffffff" fill-opacity="1.0" stroke="#22303c" stroke-width="2.2"/>
+<rect x="154.8" y="1592.4" width="132.0" height="211.2" rx="0" fill="#d4d4d4" fill-opacity="1.0" stroke="#777" stroke-width="1"/>
+<text x="220.8" y="1701.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329" font-style="italic">aft stores (sealed)</text>
+<rect x="339.6" y="1592.4" width="211.2" height="211.2" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#1d6b3a" stroke-width="1.6"/>
+<text x="432.0" y="1689.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#1d2329">THE GALLEY (crew)</text>
+<text x="432.0" y="1714.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">hot line, cold pantry, dish pit, bakery</text>
+<rect x="484.8" y="1618.8" width="39.6" height="39.6" rx="0" fill="#fff" fill-opacity="1.0" stroke="#1d6b3a" stroke-width="1.4"/>
+<rect x="603.6" y="1592.4" width="171.6" height="105.6" rx="0" fill="#f6efe0" fill-opacity="1.0" stroke="#55606b" stroke-width="1.0"/>
+<text x="702.6" y="1662.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#1d2329">MEDICAL CENTRE</text>
+<rect x="603.6" y="1711.2" width="171.6" height="92.4" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1"/>
+<text x="689.4" y="1754.3" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">guest services back office</text>
+<text x="689.4" y="1777.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">security office (CCTV)</text>
+<rect x="788.4" y="1592.4" width="237.6" height="211.2" rx="0" fill="#f6efe0" fill-opacity="1.0" stroke="#55606b" stroke-width="1.4"/>
+<text x="933.6" y="1712.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">GRAND LOBBY</text>
+<rect x="788.4" y="1764.0" width="237.6" height="39.6" rx="0" fill="url(#hatchw)" fill-opacity="0.5" stroke="#2f8fb8" stroke-width="1"/>
+<rect x="928.0" y="1777.8" width="64.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="960.0" y="1787.3" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1f6fb2">awash late</text>
+<rect x="854.4" y="1614.8" width="105.6" height="13.2" rx="0" fill="#e6cf9a" fill-opacity="1.0" stroke="#6b5a3a" stroke-width="1.4"/>
+<text x="907.2" y="1644.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">purser's desk</text>
+<rect x="854.4" y="1816.8" width="52.8" height="46.2" rx="0" fill="#b9c0c8" fill-opacity="1.0" stroke="#444" stroke-width="1.4"/>
+<rect x="769.8" y="1840.5" width="103.2" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="821.4" y="1850.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">passenger pontoon</text>
+<rect x="854.4" y="1539.6" width="52.8" height="39.6" rx="0" fill="#b9c0c8" fill-opacity="1.0" stroke="#444" stroke-width="1.4"/>
+<rect x="781.0" y="1546.8" width="80.8" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="821.4" y="1556.3" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">port landings</text>
+<rect x="1072.2" y="1592.4" width="138.6" height="211.2" rx="0" fill="#f6efe0" fill-opacity="1.0" stroke="#55606b" stroke-width="1.0"/>
+<text x="1138.2" y="1649.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#1d2329">PHOTO GALLERY</text>
+<text x="1138.2" y="1754.3" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">shore excursions</text>
+<rect x="1250.4" y="1592.4" width="171.6" height="211.2" rx="0" fill="#e7cfe2" fill-opacity="1.0" stroke="#55606b" stroke-width="1.0"/>
+<text x="1336.2" y="1701.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#1d2329">THEATRE STALLS</text>
+<rect x="1422.0" y="1618.8" width="66.0" height="158.4" rx="0" fill="#c9b2d9" fill-opacity="1.0" stroke="#333" stroke-width="1.6"/>
+<text x="1455.0" y="1701.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">stage</text>
+<rect x="1488.0" y="1592.4" width="66.0" height="211.2" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1"/>
+<text x="1527.6" y="1635.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">wings</text>
+<rect x="300.0" y="1671.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="319.8" y="1704.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">A</text>
+<rect x="564.0" y="1671.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="583.8" y="1704.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">B</text>
+<rect x="1032.6" y="1671.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="1052.4" y="1704.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">D</text>
+<rect x="1210.8" y="1671.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="1230.6" y="1704.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">E</text>
+<rect x="1507.8" y="1671.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="1527.6" y="1704.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">F</text>
+<polyline points="880.8,1816.8 880.8,1777.2 847.8,1750.8 847.8,1671.6 894.0,1645.2 960.0,1645.2 999.6,1671.6 1032.6,1691.4" fill="none" stroke="#7b4bb3" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3 5"/>
+<rect x="874.4" y="1656.4" width="92.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="920.4" y="1665.9" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#7b4bb3">THE HUSH QUEUE</text>
+<rect x="973.2" y="1645.2" width="39.6" height="19.8" rx="0" fill="#b99ad6" fill-opacity="1.0" stroke="#7b4bb3" stroke-width="1.4"/>
+<rect x="1027.6" y="1686.4" width="10.0" height="10.0" rx="0" fill="#fff" fill-opacity="1.0" stroke="#1d6b3a" stroke-width="2.4"/>
+<rect x="598.6" y="1745.8" width="10.0" height="10.0" rx="0" fill="#fff" fill-opacity="1.0" stroke="#1d6b3a" stroke-width="2.4"/>
+<rect x="545.8" y="1693.0" width="10.0" height="10.0" rx="0" fill="#fff" fill-opacity="1.0" stroke="#1d6b3a" stroke-width="2.4"/>
+<rect x="1483.0" y="1693.0" width="10.0" height="10.0" rx="0" fill="#fff" fill-opacity="1.0" stroke="#1d6b3a" stroke-width="2.4"/>
+<rect x="875.8" y="1578.2" width="10.0" height="10.0" rx="0" fill="#fff" fill-opacity="1.0" stroke="#1d6b3a" stroke-width="2.4"/>
+<circle cx="880.8" cy="1839.9" r="13.0" fill="#15994a" fill-opacity="1.0" stroke="#fff" stroke-width="2.5"/>
+<text x="880.8" y="1844.9" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff">X3</text>
+<circle cx="880.8" cy="1559.4" r="13.0" fill="#15994a" fill-opacity="1.0" stroke="#fff" stroke-width="2.5"/>
+<text x="880.8" y="1564.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff">X3</text>
+<polygon points="940.2,1592.6 949.2,1608.6 931.2,1608.6" fill="#fff" fill-opacity="1.0" stroke="#ee8420" stroke-width="3"/>
+<polygon points="1455.0,1736.8 1469.0,1750.8 1455.0,1764.8 1441.0,1750.8" fill="#d42a2a" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="1455.0" y="1755.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff">B</text>
+<rect x="696.2" y="1721.0" width="26.0" height="20.0" rx="9" fill="#ee8420" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="709.2" y="1736.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">R3</text>
+<polyline points="795.0,1746.8 1019.4,1746.8" fill="none" stroke="#c0183a" stroke-width="2.2" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>
+<circle cx="795.0" cy="1746.8" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<circle cx="1019.4" cy="1746.8" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<rect x="777.8" y="1751.5" width="258.8" height="14.3" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="907.2" y="1761.9" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#c0183a">lobby floor 34 m, seen from every ring</text>
+<polyline points="1257.0,1764.0 1415.4,1764.0" fill="none" stroke="#c0183a" stroke-width="2.2" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>
+<circle cx="1257.0" cy="1764.0" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<circle cx="1415.4" cy="1764.0" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<rect x="1289.3" y="1745.5" width="93.8" height="14.3" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1336.2" y="1756.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#c0183a">the bowl 24 m</text>
+<circle cx="993.0" cy="1724.4" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="993.0" y="1729.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">4</text>
+<circle cx="946.8" cy="1849.8" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="946.8" y="1854.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">10</text>
+<circle cx="405.6" cy="1770.6" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="405.6" y="1775.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">17</text>
+<circle cx="748.8" cy="1618.8" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="748.8" y="1623.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">20</text>
+<rect x="964.9" y="1610.8" width="43.0" height="16.0" rx="3" fill="#2f7fbf" fill-opacity="1.0" stroke="#fff" stroke-width="1.2"/>
+<text x="986.4" y="1622.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">L2-L3</text>
+<rect x="731.2" y="1670.2" width="22.0" height="16.0" rx="3" fill="#e07a12" fill-opacity="1.0" stroke="#fff" stroke-width="1.2"/>
+<text x="742.2" y="1682.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">L3</text>
+<rect x="368.2" y="1610.8" width="22.0" height="16.0" rx="3" fill="#2f7fbf" fill-opacity="1.0" stroke="#fff" stroke-width="1.2"/>
+<text x="379.2" y="1622.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">L2</text>
+<rect x="175.2" y="1556.7" width="540.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="445.2" y="1566.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d6b3a">GREEN SQUARE = a CREW ONLY door (pastel on the passengers' side, grey-green and scuffed behind)</text>
+<rect x="26.0" y="1914.0" width="1948.0" height="30.0" rx="4" fill="#22303c" fill-opacity="1.0" stroke="none" stroke-width="0"/>
+<text x="36.0" y="1937.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="#ffffff">L1 THE CREW SPINE (z -3.5) over L0 ENGINE FLAT | compartments C7 (stern) to C1 (bow)</text>
+<text x="1964.0" y="1937.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="end" fill="#d6dee6">the crew's street: stores forward, the galley lift aft, the laundry, the mess; the reef comes in at the bow</text>
+<polygon points="154.8,2264.8 1620.0,2264.8 1652.0,2262.0 1682.0,2257.8 1709.9,2252.4 1735.9,2245.7 1759.8,2237.8 1781.7,2228.5 1801.6,2218.0 1819.5,2206.1 1835.3,2193.0 1849.2,2178.6 1861.0,2163.0 1870.8,2146.0 1861.0,2129.0 1849.2,2113.4 1835.3,2099.0 1819.5,2085.9 1801.6,2074.0 1781.7,2063.5 1759.8,2054.2 1735.9,2046.3 1709.9,2039.6 1682.0,2034.2 1652.0,2030.0 1620.0,2027.2 154.8,2027.2 135.0,2033.8 128.4,2053.6 128.4,2238.4 135.0,2258.2" fill="#ffffff" fill-opacity="1.0" stroke="#22303c" stroke-width="2.2"/>
+<rect x="1250.4" y="2040.4" width="528.0" height="211.2" rx="0" fill="url(#hatchw)" fill-opacity="0.35" stroke="#2f8fb8" stroke-width="1"/>
+<rect x="154.8" y="2040.4" width="132.0" height="211.2" rx="0" fill="#cbd6d0" fill-opacity="1.0" stroke="#55606b" stroke-width="1.0"/>
+<rect x="286.8" y="2040.4" width="409.2" height="211.2" rx="0" fill="#cbd6d0" fill-opacity="1.0" stroke="#55606b" stroke-width="1.0"/>
+<text x="379.2" y="2119.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#1d2329">ENGINE ROOM A</text>
+<text x="623.4" y="2060.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#1d2329">ENGINE ROOM B</text>
+<rect x="326.4" y="2192.2" width="92.4" height="46.2" rx="0" fill="#9fb0a8" fill-opacity="1.0" stroke="#44524c" stroke-width="1"/>
+<rect x="326.4" y="2053.6" width="92.4" height="46.2" rx="0" fill="#9fb0a8" fill-opacity="1.0" stroke="#44524c" stroke-width="1"/>
+<rect x="603.6" y="2192.2" width="79.2" height="46.2" rx="0" fill="#9fb0a8" fill-opacity="1.0" stroke="#44524c" stroke-width="1"/>
+<rect x="696.0" y="2040.4" width="92.4" height="92.4" rx="0" fill="#f3e6a8" fill-opacity="1.0" stroke="#7a6a00" stroke-width="1.8"/>
+<text x="742.2" y="2077.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#1d2329">ECR</text>
+<text x="742.2" y="2103.3" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">power switch</text>
+<rect x="696.0" y="2185.6" width="79.2" height="66.0" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1"/>
+<rect x="795.0" y="2040.4" width="72.6" height="85.8" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1"/>
+<rect x="880.8" y="2040.4" width="138.6" height="85.8" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1"/>
+<text x="953.4" y="2083.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">crew bar</text>
+<rect x="795.0" y="2165.8" width="59.4" height="85.8" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1"/>
+<rect x="867.6" y="2165.8" width="151.8" height="85.8" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1"/>
+<text x="946.8" y="2186.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">crew mess</text>
+<rect x="1085.4" y="2066.8" width="105.6" height="66.0" rx="0" fill="#c9cfdd" fill-opacity="1.0" stroke="#1c2a4a" stroke-width="2.4"/>
+<text x="1138.2" y="2103.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#1d2329">THE CITADEL</text>
+<rect x="1078.8" y="2172.4" width="158.4" height="79.2" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1"/>
+<rect x="1263.6" y="2172.4" width="224.4" height="79.2" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1"/>
+<text x="1356.0" y="2193.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">cold stores</text>
+<rect x="1395.6" y="2066.8" width="79.2" height="52.8" rx="0" fill="#c9b2d9" fill-opacity="1.0" stroke="#55606b" stroke-width="1"/>
+<rect x="1554.0" y="2172.4" width="158.4" height="79.2" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1"/>
+<text x="1646.4" y="2191.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">bow thruster room</text>
+<rect x="1554.0" y="2053.6" width="158.4" height="66.0" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1"/>
+<text x="1633.2" y="2090.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">dry stores</text>
+<rect x="1725.6" y="2106.4" width="66.0" height="79.2" rx="0" fill="#cfd9cc" fill-opacity="1.0" stroke="#55606b" stroke-width="1"/>
+<text x="1758.6" y="2149.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">chain</text>
+<rect x="154.8" y="2132.8" width="1623.6" height="26.4" rx="0" fill="#ffffff" fill-opacity="1.0" stroke="#55606b" stroke-width="1.2"/>
+<text x="1379.1" y="2149.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d2329">THE SPINE (4 m): pallet lane, fire main</text>
+<rect x="564.0" y="2119.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="583.8" y="2152.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">B</text>
+<rect x="1032.6" y="2119.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="1052.4" y="2152.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">D</text>
+<rect x="1210.8" y="2119.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="1230.6" y="2152.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">E</text>
+<rect x="1507.8" y="2119.6" width="39.6" height="52.8" rx="0" fill="#3a3f48" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="1527.6" y="2152.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">F</text>
+<rect x="282.8" y="2122.9" width="7.9" height="46.2" rx="0" fill="url(#wtp)" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<rect x="546.8" y="2122.9" width="7.9" height="46.2" rx="0" fill="url(#wtp)" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<rect x="784.4" y="2122.9" width="7.9" height="46.2" rx="0" fill="url(#wtp)" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<rect x="1022.0" y="2122.9" width="7.9" height="46.2" rx="0" fill="url(#wtp)" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<rect x="1246.4" y="2122.9" width="7.9" height="46.2" rx="0" fill="url(#wtp)" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<rect x="1497.2" y="2122.9" width="7.9" height="46.2" rx="0" fill="url(#wtp)" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<rect x="182.6" y="1981.6" width="50.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="207.6" y="1991.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#1f6fb2">C7: dry</text>
+<rect x="393.8" y="1981.6" width="50.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="418.8" y="1991.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#1f6fb2">C6: dry</text>
+<rect x="644.6" y="1981.6" width="50.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="669.6" y="1991.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#1f6fb2">C5: dry</text>
+<rect x="855.2" y="1981.6" width="104.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="907.2" y="1991.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#1f6fb2">C4: wading 18:00</text>
+<rect x="1302.8" y="1981.6" width="146.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1375.8" y="1991.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#1f6fb2">C2: over the head 18:00</text>
+<rect x="1599.8" y="1981.6" width="146.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1672.8" y="1991.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#1f6fb2">C1: over the head 12:00</text>
+<rect x="1086.2" y="1981.6" width="104.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1138.2" y="1991.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#1f6fb2">C3: wading 12:00</text>
+<polygon points="1580.4,2264.8 1606.8,2231.8 1646.4,2245.0 1686.0,2225.2 1705.8,2260.8" fill="#7d8a8a" fill-opacity="1.0" stroke="#222" stroke-width="1.6"/>
+<polyline points="174.6,2136.8 1765.2,2136.8" fill="none" stroke="#c22" stroke-width="1.6" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 3"/>
+<polyline points="742.2,2119.6 742.2,2105.1 590.4,2105.1 590.4,2117.0" fill="none" stroke="#e8590c" stroke-width="2.6" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="583.4" y="2084.6" width="146.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="656.4" y="2094.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#e8590c">feeder cable up stair B</text>
+<polyline points="1052.4,2128.8 1052.4,2117.0 1092.0,2117.0" fill="none" stroke="#7b4bb3" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3 5"/>
+<rect x="952.4" y="2041.0" width="200.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1052.4" y="2050.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#7b4bb3">the queue ends at the vault door</text>
+<circle cx="1461.6" cy="2225.2" r="11.0" fill="#fff" fill-opacity="1.0" stroke="#15994a" stroke-width="3" stroke-dasharray="4 3"/>
+<text x="1461.6" y="2230.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#15994a">X5</text>
+<rect x="1211.6" y="2272.0" width="368.0" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="1395.6" y="2281.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#15994a">X5 the Stores Pad: needs DEEP SEAL, aft pods only (proposal)</text>
+<rect x="458.6" y="2169.0" width="26.0" height="20.0" rx="9" fill="#ee8420" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="471.6" y="2184.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">R1</text>
+<rect x="526.0" y="2061.8" width="10.0" height="10.0" rx="0" fill="#fff" fill-opacity="1.0" stroke="#1d6b3a" stroke-width="2.4"/>
+<rect x="496.2" y="2038.4" width="69.6" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="531.0" y="2047.9" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1d6b3a">stores lift</text>
+<polyline points="795.0,2167.1 1019.4,2167.1" fill="none" stroke="#c0183a" stroke-width="2.2" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>
+<circle cx="795.0" cy="2167.1" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<circle cx="1019.4" cy="2167.1" r="3.0" fill="#c0183a" fill-opacity="1.0" stroke="#c0183a" stroke-width="1"/>
+<rect x="748.1" y="2175.0" width="318.2" height="14.3" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="907.2" y="2185.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#c0183a">one compartment: 34-40 m, then a door and a jog</text>
+<circle cx="768.6" cy="2117.0" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="768.6" y="2122.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">12</text>
+<circle cx="366.0" cy="2146.0" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="366.0" y="2151.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">13</text>
+<circle cx="1138.2" cy="2068.1" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="1138.2" y="2073.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">14</text>
+<circle cx="920.4" cy="2056.9" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="920.4" y="2061.9" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">18</text>
+<circle cx="1514.4" cy="2212.0" r="11.0" fill="#ffffff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="1514.4" y="2217.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">19</text>
+<rect x="704.8" y="2045.6" width="22.0" height="16.0" rx="3" fill="#e07a12" fill-opacity="1.0" stroke="#fff" stroke-width="1.2"/>
+<text x="715.8" y="2057.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">L3</text>
+<rect x="1180.0" y="2032.4" width="22.0" height="16.0" rx="3" fill="#c0183a" fill-opacity="1.0" stroke="#fff" stroke-width="1.2"/>
+<text x="1191.0" y="2044.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">L4</text>
+<rect x="1279.0" y="2098.4" width="22.0" height="16.0" rx="3" fill="#2f7fbf" fill-opacity="1.0" stroke="#fff" stroke-width="1.2"/>
+<text x="1290.0" y="2110.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">L2</text>
+<rect x="252.4" y="2285.2" width="517.6" height="13.0" rx="3" fill="#ffffff" fill-opacity="0.82"/>
+<text x="511.2" y="2294.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#1f6fb2" font-style="italic">THE TIDE LINE: weed and barnacles on every wall of C1-C2 at the height the water will reach</text>
+<circle cx="339.6" cy="347.4" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="339.6" y="351.9" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">1</text>
+<circle cx="768.6" cy="259.6" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="768.6" y="264.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">2</text>
+<circle cx="1131.6" cy="253.7" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="1131.6" y="258.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">3</text>
+<circle cx="973.2" cy="455.6" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="973.2" y="460.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">4</text>
+<circle cx="1012.8" cy="431.9" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="1012.8" y="436.4" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">5</text>
+<circle cx="1488.0" cy="354.0" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="1488.0" y="358.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">6</text>
+<circle cx="471.6" cy="876.6" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="471.6" y="881.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">7</text>
+<circle cx="696.0" cy="705.6" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="696.0" y="710.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">8</text>
+<circle cx="798.3" cy="712.2" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="798.3" y="716.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">9</text>
+<circle cx="1092.0" cy="802.0" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="1092.0" y="806.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">10</text>
+<circle cx="1633.2" cy="759.1" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="1633.2" y="763.6" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">11</text>
+<circle cx="656.4" cy="1380.7" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="656.4" y="1385.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">12</text>
+<circle cx="267.0" cy="1123.3" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="267.0" y="1127.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">13</text>
+<circle cx="174.6" cy="1332.5" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="174.6" y="1337.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">14</text>
+<circle cx="220.8" cy="1250.0" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="220.8" y="1254.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">15</text>
+<circle cx="643.2" cy="1319.3" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="643.2" y="1323.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">16</text>
+<circle cx="1184.4" cy="1213.7" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="1184.4" y="1218.2" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">17</text>
+<circle cx="1778.4" cy="1210.4" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="1778.4" y="1214.9" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">18</text>
+<circle cx="920.4" cy="1354.3" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="920.4" y="1358.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">19</text>
+<circle cx="979.8" cy="1671.6" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="979.8" y="1676.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">20</text>
+<circle cx="880.8" cy="1790.4" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="880.8" y="1794.9" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">21</text>
+<circle cx="880.8" cy="1596.4" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="880.8" y="1600.9" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">22</text>
+<circle cx="643.2" cy="1618.8" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="643.2" y="1623.3" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">23</text>
+<circle cx="1138.2" cy="1698.0" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="1138.2" y="1702.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">24</text>
+<circle cx="531.0" cy="1618.8" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="531.0" y="1623.3" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">25</text>
+<circle cx="220.8" cy="2212.0" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="220.8" y="2216.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">26</text>
+<circle cx="498.0" cy="2106.4" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="498.0" y="2110.9" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">27</text>
+<circle cx="735.6" cy="2218.6" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="735.6" y="2223.1" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">28</text>
+<circle cx="828.0" cy="2212.0" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="828.0" y="2216.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">29</text>
+<circle cx="828.0" cy="2080.0" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="828.0" y="2084.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">30</text>
+<circle cx="946.8" cy="2212.0" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="946.8" y="2216.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">31</text>
+<circle cx="1158.0" cy="2212.0" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="1158.0" y="2216.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">32</text>
+<circle cx="1435.2" cy="2093.2" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="1435.2" y="2097.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">33</text>
+<circle cx="1633.2" cy="2245.0" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="1633.2" y="2249.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">34</text>
+<rect x="26.0" y="2372.0" width="1948.0" height="600.0" rx="6" fill="#f7f6f1" fill-opacity="1.0" stroke="#d5d5cf" stroke-width="1.2"/>
+<text x="44.0" y="2402.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" text-anchor="start" fill="#1d2329">LEGEND</text>
+<circle cx="58.0" cy="2425.0" r="11.0" fill="#fff" fill-opacity="1.0" stroke="#1d2329" stroke-width="2"/>
+<text x="58.0" y="2430.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#1d2329">4</text>
+<text x="84.0" y="2430.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" text-anchor="start" fill="#1d2329">Major point of interest 1-20</text>
+<text x="84.0" y="2443.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#4a5560">1-16 as MAP.md; 17 galley, 18 crew quarter, 19 forward stores, 20 medical</text>
+<circle cx="58.0" cy="2455.0" r="10.0" fill="#fff7ef" fill-opacity="1.0" stroke="#7a2e12" stroke-width="2"/>
+<text x="58.0" y="2459.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a2e12">7</text>
+<text x="84.0" y="2460.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" text-anchor="start" fill="#1d2329">Small point of interest 1-34</text>
+<text x="84.0" y="2473.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#4a5560">list on the right</text>
+<polygon points="58.0,2476.0 67.0,2485.0 58.0,2494.0 49.0,2485.0" fill="#d98a00" fill-opacity="1.0" stroke="#3b2600" stroke-width="1.6"/>
+<text x="84.0" y="2490.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" text-anchor="start" fill="#1d2329">Sniper nest N1-N4 with its view cone</text>
+<text x="84.0" y="2503.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#4a5560">a place with a story, a way up and a blind side</text>
+<polyline points="46.0,2515.0 70.0,2515.0" fill="none" stroke="#c0183a" stroke-width="2.2" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>
+<text x="84.0" y="2520.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" text-anchor="start" fill="#1d2329">Deliberate lane, with its length</text>
+<text x="84.0" y="2533.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#4a5560">the longest view a zone allows in clear weather</text>
+<polyline points="46.0,2545.0 70.0,2545.0" fill="none" stroke="#3a2a1c" stroke-width="5" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="84.0" y="2550.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" text-anchor="start" fill="#1d2329">Blocks views</text>
+<text x="84.0" y="2563.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#4a5560">the screen, sails, a folding wall, fire doors, boats at the rail</text>
+<rect x="52.0" y="2569.0" width="12.0" height="12.0" rx="0" fill="#fff" fill-opacity="1.0" stroke="#1d6b3a" stroke-width="2.4"/>
+<text x="84.0" y="2580.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" text-anchor="start" fill="#1d2329">CREW ONLY door (the inner perimeter)</text>
+<text x="84.0" y="2593.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#4a5560">grey-green floors are the crew's ship</text>
+<polyline points="46.0,2605.0 70.0,2605.0" fill="none" stroke="#7b4bb3" stroke-width="3" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3 5"/>
+<text x="84.0" y="2610.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" text-anchor="start" fill="#1d2329">The Hush queue (the abandoned road)</text>
+<text x="84.0" y="2623.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#4a5560">stanchions, dropped life jackets, the bag drop</text>
+<polyline points="46.0,2635.0 70.0,2635.0" fill="none" stroke="#e8590c" stroke-width="2.6" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="84.0" y="2640.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" text-anchor="start" fill="#1d2329">The orbit's feeder cable</text>
+<text x="84.0" y="2653.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#4a5560">from the switchboard to the helipad's receiver</text>
+<polyline points="46.0,2665.0 70.0,2665.0" fill="none" stroke="#c22" stroke-width="1.6" stroke-opacity="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 3"/>
+<text x="84.0" y="2670.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" text-anchor="start" fill="#1d2329">Fire main with hydrant stations</text>
+<circle cx="58.0" cy="2695.0" r="11.0" fill="#15994a" fill-opacity="1.0" stroke="#fff" stroke-width="2.5"/>
+<text x="84.0" y="2700.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" text-anchor="start" fill="#1d2329">Extract X1-X4; hollow X5 needs a frame upgrade</text>
+<polygon points="58.0,2714.0 68.0,2733.0 48.0,2733.0" fill="#2d6cdf" fill-opacity="1.0" stroke="#fff" stroke-width="2"/>
+<text x="84.0" y="2730.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" text-anchor="start" fill="#1d2329">Drop pods P1-P6 (unchanged)</text>
+<polygon points="58.0,2747.0 66.0,2761.0 50.0,2761.0" fill="#fff" fill-opacity="1.0" stroke="#ee8420" stroke-width="3"/>
+<text x="84.0" y="2760.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" text-anchor="start" fill="#1d2329">Bollard turret (a PICKET): STEWARD's checkpoints</text>
+<rect x="46.0" y="2778.0" width="24.0" height="14.0" rx="0" fill="url(#wtp)" fill-opacity="1.0" stroke="#000" stroke-width="1"/>
+<text x="84.0" y="2790.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" text-anchor="start" fill="#1d2329">Watertight door</text>
+<rect x="46.0" y="2808.0" width="24.0" height="14.0" rx="0" fill="url(#hatchw)" fill-opacity="1.0" stroke="#2f8fb8" stroke-width="1"/>
+<text x="84.0" y="2820.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" text-anchor="start" fill="#1d2329">Floods during the raid</text>
+<rect x="46.0" y="2837.0" width="24.0" height="16.0" rx="3" fill="#e07a12" fill-opacity="1.0" stroke="#fff" stroke-width="1.2"/>
+<text x="58.0" y="2849.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">L3</text>
+<text x="84.0" y="2850.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" text-anchor="start" fill="#1d2329">Loot tier L1-L4 (unchanged)</text>
+<text x="420.0" y="2402.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1d2329">SNIPER NESTS (four; each sees one place, never an always-open extract's way in)</text>
+<text x="420.0" y="2424.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="start" fill="#7a4a00">N1 The Crow's Nest (slide tower top, z 38)</text>
+<text x="420.0" y="2440.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">The lifeguards' start platform. Sees the Lagoon Pool, the ring tops to x 166 and one far window on each ring (x</text>
+<text x="420.0" y="2455.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">197-206, 80 m). The Opal Dome hides the Main Pool; the funnel hides everything aft. Up: three open flights, or a</text>
+<text x="420.0" y="2470.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">jet from the uplink. Counter: the uplink platform 5 m away, the flights' blind aft side, the sails.</text>
+<text x="420.0" y="2491.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="start" fill="#7a4a00">N2 The bridge wings (z 22.6)</text>
+<text x="420.0" y="2507.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">The lookouts' posts. Each sees the outer edge of its promenade through the gaps the missing boats left, as far as</text>
+<text x="420.0" y="2522.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">the first boat still on its davits (49-77 m, by which boats this raid has), and the helipad below. Up: the</text>
+<text x="420.0" y="2537.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">bridge, or the wing stair from the pad. A turret holds each on HOTEL and PUMPS. Counter: BEAM, the deck overhang</text>
+<text x="420.0" y="2552.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">(the inner 2.5 m of the promenade is never seen), the balcony line above and behind.</text>
+<text x="420.0" y="2573.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="start" fill="#7a4a00">N3 The fly floor (theatre, L4, z 9.5)</text>
+<text x="420.0" y="2589.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">A stowaway's nest among the counterweights. Sees the stage and the first six rows, not the circle. Up: the wing</text>
+<text x="420.0" y="2604.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">ladder or the L4 crew door. Counter: the trap room under it, the door behind it, the flats when they fly.</text>
+<text x="420.0" y="2625.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="start" fill="#7a4a00">N4 The Captain's Gallery (atrium ring, L8, z 22.6)</text>
+<text x="420.0" y="2641.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">Where the captain's cocktail party stood. Sees the lobby floor 20 m below and the three rings opposite. Up: the</text>
+<text x="420.0" y="2656.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">lifts, stairs D and B. Counter: any ring below is under its parapet; the lifts arrive behind it; banners.</text>
+<text x="420.0" y="2691.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1d2329">HOW FAR YOU SEE</text>
+<text x="420.0" y="2711.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">Outside. CLEAR: the layout sets it. Tower lane 86 m; ring tops 46 m; promenade 40-58 m; pool aprons 28 m.</text>
+<text x="420.0" y="2726.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">SQUALL (rain, 3-4 min, once or twice a raid, 60 s of warning on the horizon): 40 m on every open deck; rain</text>
+<text x="420.0" y="2741.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">hides footsteps outside; glass streams, so nobody sees through a window past 10 m.</text>
+<text x="420.0" y="2756.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">Inside. HOTEL light: a corridor segment or a compartment, 24-40 m. EMERGENCY light (PUMPS, BEAM): 22 m.</text>
+<text x="420.0" y="2771.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">FLOODED and dark (the water has reached the lamps): 10 m, and the breach's green glow.</text>
+<text x="420.0" y="2786.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">No spot on the ship sees more than one of its rooms; no nest sees a second point of interest.</text>
+<text x="420.0" y="2823.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1d2329">WHAT THE GROUNDING DID</text>
+<text x="420.0" y="2841.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">The reef is in the bow (34). Everything loose slid to starboard: heaps along the low walls are the cover.</text>
+<text x="420.0" y="2856.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">The hull racked: L6-L7 doors jammed (why they are sealed), the starboard sea bay cracked (19), one fire</text>
+<text x="420.0" y="2871.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">door on L5 warped (7). The port anchor ran out (18). The pools emptied down the starboard side.</text>
+<text x="420.0" y="2908.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1d2329">WHAT GOES</text>
+<text x="420.0" y="2926.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">The 12 promenade lockers at even spacing; the 14 pool planters and 3 sun-deck planters dotted about; the 3</text>
+<text x="420.0" y="2941.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">lone crates on the Spine and the engine room's; the 6 evenly parked housekeeping carts; the lone luggage</text>
+<text x="420.0" y="2956.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">pile; the 120 m top-deck lane; the pale sand rectangles under the water; the funnel and tower as plain boxes.</text>
+<text x="1130.0" y="2402.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1d2329">SMALL POINTS OF INTEREST (one per corridor segment or 30-40 m of deck; a third stay plain)</text>
+<text x="1130.0" y="2428.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">1  The Early Shift  (L9)</text>
+<text x="1130.0" y="2447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">2  Strapped loungers  (L9)</text>
+<text x="1130.0" y="2466.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">3  The stowaway's cabana  (L9)</text>
+<text x="1130.0" y="2485.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">4  The downed Gull  (L10)</text>
+<text x="1130.0" y="2504.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">5  Towel hut and lifeguard chair  (L9)</text>
+<text x="1130.0" y="2523.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">6  Radomes and the mast  (L10)</text>
+<text x="1130.0" y="2542.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">7  The room-service jam  (L5)</text>
+<text x="1130.0" y="2561.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">8  The Squat  (L5)</text>
+<text x="1130.0" y="2580.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">9  The linen chute  (L5 to L1)</text>
+<text x="1130.0" y="2599.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">10  The housekeeping pantry  (L5)</text>
+<text x="1130.0" y="2618.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">11  The drop frame  (L5)</text>
+<text x="1130.0" y="2637.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">12  The hung boat  (L3 starboard)</text>
+<text x="1130.0" y="2656.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">13  The salvors' net  (L3 port quarter)</text>
+<text x="1130.0" y="2675.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">14  The raft that never left  (L3 stern)</text>
+<text x="1130.0" y="2694.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">15  The captain's table  (L3)</text>
+<text x="1130.0" y="2713.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">16  The jeweller's shutter  (L3)</text>
+<text x="1130.0" y="2732.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">17  The salvors' cut  (L3)</text>
+<text x="1550.0" y="2428.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">18  The run-out anchor  (L3)</text>
+<text x="1550.0" y="2447.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">19  The boarded bay  (L3 starboard)</text>
+<text x="1550.0" y="2466.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">20  The Hush queue  (L2 to L1)</text>
+<text x="1550.0" y="2485.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">21  The gangway checkpoint  (L2 starboard)</text>
+<text x="1550.0" y="2504.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">22  The stores landing  (L2 port)</text>
+<text x="1550.0" y="2523.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">23  Triage and the morgue  (L2)</text>
+<text x="1550.0" y="2542.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">24  The photo wall  (L2)</text>
+<text x="1550.0" y="2561.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">25  The stuck stores lift  (L2 to L1)</text>
+<text x="1550.0" y="2580.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">26  The garbage room  (L1)</text>
+<text x="1550.0" y="2599.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">27  The Kennel  (L1)</text>
+<text x="1550.0" y="2618.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">28  The chief's workshop  (L1)</text>
+<text x="1550.0" y="2637.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">29  The brig  (L1)</text>
+<text x="1550.0" y="2656.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">30  The laundry  (L1)</text>
+<text x="1550.0" y="2675.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">31  The last hand  (L1)</text>
+<text x="1550.0" y="2694.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">32  The marshalling area  (L1)</text>
+<text x="1550.0" y="2713.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">33  The prop store  (L1 (trap room))</text>
+<text x="1550.0" y="2732.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1d2329">34  The breach  (L1)</text>
+<text x="1130.0" y="2773.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#1d2329">SCALE</text>
+<rect x="1130.0" y="2787.0" width="66.0" height="8.0" rx="0" fill="#1d2329" fill-opacity="1.0" stroke="#1d2329" stroke-width="1"/>
+<rect x="1196.0" y="2787.0" width="66.0" height="8.0" rx="0" fill="#fff" fill-opacity="1.0" stroke="#1d2329" stroke-width="1"/>
+<rect x="1262.0" y="2787.0" width="66.0" height="8.0" rx="0" fill="#1d2329" fill-opacity="1.0" stroke="#1d2329" stroke-width="1"/>
+<rect x="1328.0" y="2787.0" width="66.0" height="8.0" rx="0" fill="#fff" fill-opacity="1.0" stroke="#1d2329" stroke-width="1"/>
+<rect x="1394.0" y="2787.0" width="66.0" height="8.0" rx="0" fill="#1d2329" fill-opacity="1.0" stroke="#1d2329" stroke-width="1"/>
+<text x="1130.0" y="2811.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#1d2329">0</text>
+<text x="1196.0" y="2811.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#1d2329">10</text>
+<text x="1262.0" y="2811.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#1d2329">20</text>
+<text x="1328.0" y="2811.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#1d2329">30</text>
+<text x="1394.0" y="2811.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#1d2329">40</text>
+<text x="1460.0" y="2811.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#1d2329">50</text>
+<text x="1474.0" y="2811.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#1d2329">m</text>
+<text x="1130.0" y="2847.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">The built ship is mirrored port to starboard, as a real ship is. What breaks the mirror is what happened:</text>
+<text x="1130.0" y="2862.0" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="start" fill="#4a5560">the list (heaps on the low side), the boats (which left), the salvors (port quarter, the cage), the stowaways (the high side).</text>
+</svg>
