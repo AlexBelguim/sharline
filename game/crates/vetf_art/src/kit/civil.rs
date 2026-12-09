@@ -35,6 +35,21 @@ fn rnd(i: u32, salt: u32, seed: u32) -> f32 {
 
 // ---- a bare desert rock (SKYFOOT, 2026-12-09)
 
+/// A bed of harder rock showing round a lump: a thin faceted lens a little wider than the lump is at that height,
+/// dipping `dip` (rising toward +s) and rolled `roll`, so it stands out of the lump as a broken ledge line.
+#[allow(clippy::too_many_arguments)]
+fn rock_bed(m: &mut ArtMesh, l: &Local, c: (f32, f32, f32), r: (f32, f32, f32), dip: f32, roll: f32, seg: usize, salt: u32) {
+    use crate::harbour::props::blob;
+    let mut lens = ArtMesh::default();
+    blob(&mut lens, ROCK_SAND_DARK, Vec3::ZERO, Vec3::new(r.0, r.1, r.2), seg, 2, 0.1, salt);
+    // the lens is built level at the origin of the piece's own axes, then turned and put in place
+    let (o, sx, ty) = (l.p(0.0, 0.0, 0.0), l.s_dir(), l.t_dir());
+    let frame = bevy::math::Mat4::from_cols(sx.extend(0.0), ty.extend(0.0), Vec3::Z.extend(0.0), o.extend(1.0));
+    let turn = bevy::math::Mat4::from_translation(Vec3::new(c.0, c.1, c.2))
+        * bevy::math::Mat4::from_quat(Quat::from_rotation_y(-dip) * Quat::from_rotation_x(roll));
+    super::bake(&lens, frame * turn, m);
+}
+
 fn rock_bare(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     use crate::harbour::props::blob;
     let m = &mut out.mesh;
@@ -43,38 +58,36 @@ fn rock_bare(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let r = |k: u32| rnd(k, 70, ctx.seed);
     // a blob's radii (along s, up, across t) in the mesh's own axes
     let rad = |s: f32, z: f32, t: f32| (l.p(s, t, z) - l.p(0.0, 0.0, 0.0)).abs();
+    // how wide a lump is at `z`, as a share of its radius (its middle at `zc`, `rz` high)
+    let girth = |z: f32, zc: f32, rz: f32| (1.0 - ((z - zc) / rz).powi(2)).max(0.0).sqrt();
     if ctx.settings.text("kind") == "outcrop" {
-        // a row of tilted blocks rising toward +s, the strata showing as ledges, scree at its foot
-        let n = ((len / 1.6).round() as u32).clamp(3, 6);
+        // one mass of lumps that run into each other, rising toward +s; its beds dip the same way through all of
+        // them, so the strata read as lines across the whole rock; scree at its foot
+        let n = ((len / 1.9).round() as u32).clamp(3, 5);
+        let rs = len / (n as f32 + 1.2);
+        let dip = 0.24f32;
         for k in 0..n {
-            let u = (k as f32 + 0.5) / n as f32;
-            let top = h * (0.45 + 0.5 * u) * (0.85 + 0.15 * r(k));
-            let c = l.p(len * u, wid * (0.45 + 0.12 * (r(k + 10) - 0.5)), top * 0.25);
-            blob(m, ROCK_SAND, c, rad(len / n as f32 * 0.72, top * 0.72, wid * 0.44), 8, 5, 0.14, salt + k);
-            let f = Pose {
-                l,
-                c: Vec3::new(len * u, wid * 0.5, top * (0.5 + 0.2 * r(k + 20))),
-                q: Quat::from_rotation_y(-0.22) * Quat::from_rotation_z(0.15 * (r(k + 30) - 0.5)),
-            };
-            f.bx(
-                m,
-                ROCK_SAND_DARK,
-                (-len / n as f32 * 0.6, -wid * 0.4, -0.07),
-                (len / n as f32 * 0.62, wid * 0.41, 0.07),
-            );
+            let u = k as f32 / (n - 1) as f32;
+            let s = rs * 1.12 + (len - 2.24 * rs) * u;
+            let top = h * (0.5 + 0.47 * u) * (0.88 + 0.12 * r(k));
+            let rt = wid * (0.34 + 0.1 * r(k + 10));
+            let t = (wid * (0.5 + 0.2 * (r(k + 15) - 0.5))).clamp(rt * 1.1, wid - rt * 1.1);
+            let (zc, rz) = (top * 0.25, top * 0.72);
+            blob(m, ROCK_SAND, l.p(s, t, zc), rad(rs, rz, rt), 7, 4, 0.12, salt + k);
+            // the beds: planes that dip through the whole outcrop, met where they cross this lump
+            for j in 0..3u32 {
+                let z = h * (0.2 + 0.26 * j as f32) + dip.tan() * (s - len * 0.5) * 0.55;
+                if z < top * 0.18 || z > top * 0.8 {
+                    continue;
+                }
+                let g = girth(z, zc, rz) * 1.06;
+                rock_bed(m, l, (s, t, z), (rs * g, rt * g, h * 0.035 + 0.03), dip, 0.0, 7, salt + 31 * k + j);
+            }
         }
     } else {
-        // a boulder: one big body, a shoulder, a split slab leaning on it
-        blob(
-            m,
-            ROCK_SAND,
-            l.p(len * 0.47, wid * 0.5, h * 0.24),
-            rad(len * 0.44, h * 0.68, wid * 0.43),
-            9,
-            6,
-            0.15,
-            salt,
-        );
+        // a boulder: one big body and a shoulder, two beds of harder rock standing out of the body
+        let (zc, rz) = (h * 0.24, h * 0.68);
+        blob(m, ROCK_SAND, l.p(len * 0.47, wid * 0.5, zc), rad(len * 0.44, rz, wid * 0.43), 9, 6, 0.13, salt);
         blob(
             m,
             ROCK_SAND,
@@ -85,12 +98,20 @@ fn rock_bare(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             0.18,
             salt + 1,
         );
-        let f = Pose {
-            l,
-            c: Vec3::new(len * 0.45, wid * 0.5, h * 0.5),
-            q: Quat::from_rotation_y(-0.18) * Quat::from_rotation_z(0.3),
-        };
-        f.bx(m, ROCK_SAND_DARK, (-len * 0.36, -wid * 0.3, -0.05), (len * 0.37, wid * 0.31, 0.05));
+        for (j, zf) in [0.36f32, 0.6].into_iter().enumerate() {
+            let z = h * zf;
+            let g = girth(z, zc, rz) * 1.05;
+            rock_bed(
+                m,
+                l,
+                (len * 0.47, wid * 0.5, z),
+                (len * 0.44 * g, wid * 0.43 * g, h * 0.035 + 0.02),
+                0.16,
+                0.1 - 0.22 * j as f32,
+                9,
+                salt + 5 + j as u32,
+            );
+        }
     }
     for k in 0..5u32 {
         let (s, t) = (len * (0.08 + 0.84 * r(k + 40)), if k % 2 == 0 { wid * 0.1 } else { wid * 0.9 });

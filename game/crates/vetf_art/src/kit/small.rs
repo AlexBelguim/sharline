@@ -393,6 +393,41 @@ fn hard_hat(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
 
 // ---- goal post
 
+/// A patch of bare ground round `c` (s, t), `r` in s and t, its top `z` over the ground: a ragged outline (each of
+/// its `n` corners nearer or further by the seed), with `skirt` a rim down into the ground so nothing shows under it
+/// (a patch that lies on another needs none).
+#[allow(clippy::too_many_arguments)]
+fn scuff(
+    m: &mut ArtMesh,
+    l: &Local,
+    paint: Paint,
+    c: (f32, f32),
+    r: (f32, f32),
+    z: f32,
+    n: u32,
+    skirt: bool,
+    seed: u32,
+) {
+    let up = l.p(0.0, 0.0, 1.0) - l.p(0.0, 0.0, 0.0);
+    let at = |i: u32, grow: f32, z: f32| {
+        let i = i % n;
+        let a = std::f32::consts::TAU * (i as f32 + 0.35 * (rnd(i, 3, seed) - 0.5)) / n as f32;
+        let k = (0.72 + 0.4 * rnd(i, 5, seed)) * grow;
+        l.p(c.0 + r.0 * k * a.cos(), c.1 + r.1 * k * a.sin(), z)
+    };
+    let mid = l.p(c.0, c.1, z);
+    for i in 0..n {
+        let (a, b) = (at(i, 1.0, z), at(i + 1, 1.0, z));
+        m.poly(paint, &[mid, a, b], up);
+        if !skirt {
+            continue;
+        }
+        let (a0, b0) = (at(i, 1.12, -0.03), at(i + 1, 1.12, -0.03));
+        let out = ((a + b) / 2.0 - mid).normalize_or_zero();
+        m.poly(paint, &[a0, b0, b, a], (up + out * 0.3).normalize());
+    }
+}
+
 fn goal_post(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let m = &mut out.mesh;
     let [len, wid, h] = ctx.size;
@@ -425,26 +460,18 @@ fn goal_post(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             p.bx(m, SACK, (-0.25, -0.14, 0.0), (0.25, 0.14, 0.12));
         }
     }
-    // a worn patch in the goal mouth, a ball
-    // bare scuffed ground: overlapping patches of earth, a few scrapes across them
-    for (k, (u, t, r)) in
-        [(0.5f32, 0.0f32, 1.15f32), (0.3, -0.25, 0.8), (0.7, -0.2, 0.85), (0.5, -0.9, 0.7)].into_iter().enumerate()
-    {
-        let paint = [DIRT, DIRT_DARK, DIRT, GRAVEL][k];
-        let r = r * (len / 5.0).min(1.3);
-        m.frustum(
-            paint,
-            l.p(len * u, t, -0.03 - 0.004 * k as f32),
-            l.p(len * u, t, 0.008 + 0.003 * k as f32),
-            r,
-            r * 0.86,
-            7,
-        );
-    }
+    // the goal mouth: bare scuffed ground. A worn oval across the mouth with a ragged edge, the darker hollow where
+    // the keeper stands, a paler rim of grit kicked out in front, and a few scrapes across it
+    let k = (len / 5.0).min(1.3);
+    scuff(m, l, DIRT, (len * 0.5, -0.15), (len * 0.4, 1.05 * k), 0.008, 12, true, ctx.seed ^ 11);
+    scuff(m, l, GRAVEL, (len * 0.56, -0.95 * k), (len * 0.2, 0.42 * k), 0.013, 8, true, ctx.seed ^ 23);
+    scuff(m, l, DIRT_DARK, (len * 0.48, 0.02), (len * 0.2, 0.5 * k), 0.018, 9, false, ctx.seed ^ 37);
+    scuff(m, l, DIRT_DARK, (len * 0.2, -0.3 * k), (len * 0.07, 0.3 * k), 0.018, 6, false, ctx.seed ^ 41);
+    scuff(m, l, DIRT_DARK, (len * 0.8, -0.2 * k), (len * 0.06, 0.26 * k), 0.018, 6, false, ctx.seed ^ 53);
     for k in 0..3u32 {
         let q = |salt: u32| rnd(k, salt + 60, ctx.seed);
-        let (s, t) = (len * (0.3 + 0.4 * q(1)), -0.6 + 0.9 * q(2));
-        l.bar(m, DIRT_DARK, (s, t, 0.022), (s + 0.5 * (q(3) - 0.5), t + 0.35, 0.022), 0.05);
+        let (s, t) = (len * (0.3 + 0.4 * q(1)), -0.7 + 0.8 * q(2));
+        l.bar(m, DIRT_DARK, (s, t, 0.03), (s + 0.5 * (q(3) - 0.5), t + 0.35, 0.03), 0.05);
     }
     if ctx.settings.flag("ball") {
         let c = l.p(len * 0.62, wid * 0.5, 0.11);

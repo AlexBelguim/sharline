@@ -1,6 +1,7 @@
 // Batch 11: the changes asked on batches 8 to 10, and the bare desert rock. The wind-cut rippled drift on the
 // fence and on the buried car, the goal mouth as bare scuffed ground, rock_bare as a boulder and as an outcrop,
-// and the ropeway span of KR-098 with its hand car.
+// and the ropeway span of KR-098 with its hand car: on a tower's rope, alone, and close
+// on a span shorter than the piece allows, for the car's detail.
 // Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_11/job.ron --agent kit
 // No bracket in these comments: the tool adds the agent's name after the file's first one.
 (
@@ -17,8 +18,9 @@
             (id: "rock_bare"),
             (id: "rock_bare", settings: { "kind": "outcrop" }, size: Some((8.0, 4.0, 4.0))),
             (id: "rock_bare", size: Some((4.0, 3.4, 3.0))),
+            (id: "ropeway_tower", with: [(id: "ropeway_span", at: (13.0, 0.0, 0.0), size: Some((20.0, 1.6, 9.6)), settings: { "car": "hand", "car_at": 0.22, "sag_m": 1.4, "far_m": 3.0 })]),
             (id: "ropeway_span", settings: { "car": "hand", "car_at": 0.3, "sag_m": 1.6 }, size: Some((24.0, 1.6, 6.0))),
-            (id: "ropeway_span", settings: { "car": "hand", "car_at": 0.5, "sag_m": 0.5 }, size: Some((20.0, 1.6, 3.0))),
+            (id: "ropeway_span", settings: { "car": "hand", "car_at": 0.5, "sag_m": 0.3 }, size: Some((6.0, 1.6, 2.6))),
         ],
     )),
 )
