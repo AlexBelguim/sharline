@@ -494,19 +494,20 @@
                 grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.2, post_saturation: 1.1, bloom: 1.2),
             ),
         ),
-        // SKYFOOT (plumb_line, design/maps/tether_base/MAP.md 14): a high desert morning. The sun in the east at 45
-        // degrees (the Line's shadow falls west across the plateau toward Spindle), warm white; a blue sky light so the
-        // shade stays cool and readable; the plateau's morning dust haze, from 90 m to 360 m, so a frame is seen to
-        // about 320 m (STORY_LAYOUT 6.4) and the mesas (drawn without fog in the haze's own paints, far.rs) sit in it. Every style the same
-        // morning; only BRIGHT has fills (lighting::tests::bright_has_fill_lights_and_the_others_none), from the west
-        // and the south, away from the sun.
+        // SKYFOOT (plumb_line, design/maps/tether_base/MAP.md 14): mid-afternoon on the equator in the dry season. The sun
+        // in the south-west at about 40 degrees (the user's call, DIRECTION_LOG 74: the Rim faces south and west, so an
+        // eastern sun left its face in shade all day), warm white; the Line casts one long, thin shadow north-east across
+        // the anchor and the Yards. A blue sky light so the shade stays cool and readable; the plateau's dust haze, from
+        // 90 m to 360 m, so a frame is seen to about 320 m (STORY_LAYOUT 6.4) and the mesas (drawn without fog in the
+        // haze's own paints, far.rs) sit in it. Every style the same afternoon; only BRIGHT has fills
+        // (lighting::tests::bright_has_fill_lights_and_the_others_none), from the east and the north, away from the sun.
         "plumb_line": (
             original: (
                 sun: (
                     color: (1.0, 0.88, 0.72),
                     illuminance: 10500.0,
-                    azimuth_deg: 90.0,
-                    elevation_deg: 45.0,
+                    azimuth_deg: 230.0,
+                    elevation_deg: 40.0,
                     shadows: true,
                     shadow_depth_bias: Some(0.05),
                     shadow_normal_bias: None,
@@ -520,8 +521,8 @@
                 sun: (
                     color: (1.0, 0.88, 0.72),
                     illuminance: 10500.0,
-                    azimuth_deg: 90.0,
-                    elevation_deg: 45.0,
+                    azimuth_deg: 230.0,
+                    elevation_deg: 40.0,
                     shadows: true,
                     shadow_depth_bias: Some(0.05),
                     shadow_normal_bias: None,
@@ -535,8 +536,8 @@
                 sun: (
                     color: (1.0, 0.91, 0.76),
                     illuminance: 11000.0,
-                    azimuth_deg: 90.0,
-                    elevation_deg: 47.0,
+                    azimuth_deg: 230.0,
+                    elevation_deg: 42.0,
                     shadows: true,
                     shadow_depth_bias: Some(0.05),
                     shadow_normal_bias: None,
@@ -546,8 +547,8 @@
                 sky: (brightness: 1900.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.72, 0.84, 0.95)),
                 grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.2, bloom: 1.0),
                 fill: [
-                    (color: (0.72, 0.8, 1.0), illuminance: 600.0, azimuth_deg: 280.0, elevation_deg: 30.0),
-                    (color: (1.0, 0.86, 0.7), illuminance: 380.0, azimuth_deg: 180.0, elevation_deg: 14.0),
+                    (color: (0.72, 0.8, 1.0), illuminance: 600.0, azimuth_deg: 80.0, elevation_deg: 30.0),
+                    (color: (1.0, 0.86, 0.7), illuminance: 380.0, azimuth_deg: 0.0, elevation_deg: 14.0),
                 ],
             )),
         ),

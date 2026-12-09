@@ -633,8 +633,10 @@ before they reach it.
 
 ## 14. Art direction (ink and cel)
 
-**Time of day:** mid-morning on the equator, bright daylight. The sun is in the east at about 45°, so faces read in
-cel bands and the **Line casts one long, thin shadow west across the plateau and Spindle**, like a sundial's pointer.
+**Time of day:** mid-afternoon on the equator in the dry season, bright daylight. The sun is in the south-west at
+about 40° (DIRECTION_LOG 74: the Rim faces south and west, so the morning sun in the east left its face in shade all
+day), so faces read in cel bands, the **Rim stands in full light over Spindle**, and the **Line casts one long, thin
+shadow north-east across the anchor and the Yards**, like a sundial's pointer.
 The sky is a clean cel gradient from a deep zenith blue to a pale, dusty horizon, with a few flat high clouds.
 
 **Palette** (sRGB; calm and saturated, the players stay the loudest thing on screen):
