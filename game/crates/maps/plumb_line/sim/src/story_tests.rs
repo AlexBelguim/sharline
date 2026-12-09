@@ -351,3 +351,55 @@ fn the_small_places_loot_is_clear_of_the_dressing() {
     }
     assert!(bad.is_empty(), "{} spots:\n{}", bad.len(), bad.join("\n"));
 }
+
+/// The first number in `s` (after spaces).
+fn first_number(s: &str) -> f32 {
+    let s = s.trim_start();
+    let end = s.find(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-')).unwrap_or(s.len());
+    s[..end].parse().unwrap_or_else(|_| panic!("a number at {:?}", &s[..s.len().min(20)]))
+}
+
+/// SKYFOOT's fly-through (`data/capture/plumb_line.ron`) runs 45-75 s with its keys in order, its keys' eyes fly a
+/// metre or more over the ground, and no eye of a key or of a shot stands inside a solid of the dressed level.
+#[test]
+fn the_flythrough_runs_45_to_75_s_and_its_eyes_are_clear() {
+    let text = std::fs::read_to_string(assets_root().join("data/capture/plumb_line.ron")).expect("the capture file");
+    let fly_at = text.find("flythrough: (").expect("SKYFOOT has a fly-through");
+    let fly = &text[fly_at..];
+    let ats: Vec<f32> = fly.match_indices(", at: ").map(|(i, _)| first_number(&fly[i + 6..])).collect();
+    assert!(ats.len() >= 6, "{} keys", ats.len());
+    assert_eq!(ats[0], 0.0, "the first key is at 0 s");
+    assert!(ats.windows(2).all(|w| w[1] > w[0]), "the keys' times go up: {ats:?}");
+    let secs = *ats.last().unwrap();
+    assert!((45.0..=75.0).contains(&secs), "the fly-through is {secs} s (45..75)");
+
+    let level = dressed();
+    let mut bad = Vec::new();
+    for (i, _) in text.match_indices("eye: (") {
+        let mut rest = &text[i + 6..];
+        let mut p = [0.0f32; 3];
+        for v in &mut p {
+            *v = first_number(rest);
+            rest = &rest[rest.find([',', ')']).unwrap() + 1..];
+        }
+        let eye = glam::Vec3::from(p);
+        // (a shot may stand in a sunk hall; the fly-through's camera flies over the ground)
+        if i > fly_at && (0.0..=1000.0).contains(&eye.x) && (0.0..=880.0).contains(&eye.y) {
+            let ground = crate::ground_under(eye.x, eye.y);
+            if eye.z < ground + 1.0 {
+                bad.push(format!("{eye}: {:.1} m over the ground ({ground:.2})", eye.z - ground));
+            }
+        }
+        let w = crate::maps::design(eye.x, eye.y, eye.z);
+        let inside = level.world.brushes.iter().find(|b| {
+            b.kind == BrushKind::Solid
+                && w.cmpge(b.min).all()
+                && w.cmple(b.max).all()
+                && b.planes.iter().all(|q| q.normal.dot(w) <= q.dist)
+        });
+        if let Some(b) = inside {
+            bad.push(format!("{eye}: inside the solid {}..{}", b.min, b.max));
+        }
+    }
+    assert!(bad.is_empty(), "{} eyes:\n{}", bad.len(), bad.join("\n"));
+}
