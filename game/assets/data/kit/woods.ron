@@ -25,7 +25,7 @@
          ],
          collision: Solids,
          parts: [(name: "body", phys: "metal_heavy"), (name: "windows", phys: "glass"), (name: "trunk", phys: "wood_thick")],
-         budget_tris: 1600),
+         budget_tris: 3000),
         (id: "tree_snag", name: "Topped tree", group: "nature",
          about: "KR-060. A conifer snapped off at the piece's height: a bare trunk with a splintered end and dead stubs, 1 m in from the piece's -s end. Its top lies beside it along +s when the piece is long enough. The crown does not collide.",
          size: (default: (9.0, 3.0, 6.0), min: (2.0, 2.0, 3.0), max: (14.0, 4.0, 12.0)),

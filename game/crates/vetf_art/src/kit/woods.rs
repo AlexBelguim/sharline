@@ -3,10 +3,11 @@
 //! trees (KR-064), a row of hives (KR-065), a culvert (KR-031). Schemas: `assets/data/kit/woods.ron`. A vehicle's
 //! front is at +s.
 
+use super::detail::*;
 use super::paints::*;
 use super::site::wire_mesh;
-use super::trucks::{axle, cabin};
 use super::{KitArt, KitBuild, KitOut};
+use crate::harbour::Paint;
 use crate::harbour::kit::Local;
 use crate::harbour::mesh::{ArtMesh, hash01};
 use bevy::math::Vec3;
@@ -86,96 +87,316 @@ fn ropeway_tower(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
 
 // ---- site plant (KR-017)
 
-/// A pair of crawler tracks from `s0` to `s1`.
-fn tracks(m: &mut ArtMesh, l: &Local, s0: f32, s1: f32, wid: f32) {
-    for t0 in [0.0, wid - 0.6] {
-        l.cuboid(m, TYRE, s0 + 0.45, t0, 0.02, s1 - 0.45, t0 + 0.6, 0.9);
-        for s in [s0 + 0.45, s1 - 0.45] {
-            l.drum(m, TYRE, s, 0.46, t0 + 0.004, t0 + 0.596, 0.42, 10);
-        }
-        l.cuboid(m, STEEL_DARK, s0 + 0.6, t0 - 0.006, 0.3, s1 - 0.6, t0 + 0.606, 0.62);
+/// A two-part boom in the plane `t`: from its foot over a knee to its tip, pins at the three joints, a ram
+/// under the first part and one over the second.
+#[allow(clippy::too_many_arguments)]
+fn boom(
+    m: &mut ArtMesh,
+    l: &Local,
+    paints: (Paint, Paint),
+    t: f32,
+    foot: (f32, f32),
+    knee: (f32, f32),
+    tip: (f32, f32),
+    w: (f32, f32),
+) {
+    l.bar(m, paints.0, (foot.0, t, foot.1), (knee.0, t, knee.1), w.0);
+    l.bar(m, paints.1, (knee.0, t, knee.1), (tip.0, t, tip.1), w.1);
+    for ((s, z), half) in [(foot, w.0), (knee, w.0), (tip, w.1)] {
+        pin(m, l, s, z, (t - half / 2.0 - 0.05, t + half / 2.0 + 0.05), half * 0.42);
     }
+    let on = |a: (f32, f32), b: (f32, f32), u: f32| (a.0 + (b.0 - a.0) * u, a.1 + (b.1 - a.1) * u);
+    let (a, b) = (on(foot, knee, 0.08), on(foot, knee, 0.62));
+    ram(m, l, (a.0 + 0.25, t, a.1 - 0.45), (b.0, t, b.1 - w.0 * 0.6), 0.14);
+    let (a, b) = (on(foot, knee, 0.7), on(knee, tip, 0.3));
+    ram(m, l, (a.0, t, a.1 + w.0 * 0.75), (b.0 + 0.12, t, b.1 + w.1 * 0.9), 0.12);
+}
+
+/// The tail of a machine at `s` (looking back): a hazard band and two tail lamps over it.
+fn tail(m: &mut ArtMesh, l: &Local, s: f32, t: (f32, f32), z: f32) {
+    hazard_s(m, l, s, -1.0, (t.0 + 0.1, t.1 - 0.1), (z, z + 0.22), 6);
+    lamps_s(m, l, Paint::TailRed, s, -1.0, &[t.0 + 0.2, t.1 - 0.2], 0.2, (z + 0.3, z + 0.42));
 }
 
 fn plant_vehicle(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let m = &mut out.mesh;
     let [len, wid, h] = ctx.size;
     let ct = wid / 2.0;
+    let both = |m: &mut ArtMesh, s0: f32, s1: f32| {
+        track(m, l, s0, s1, 0.0, 0.6, 0.9, ct);
+        track(m, l, s0, s1, wid - 0.6, wid, 0.9, ct);
+    };
     match ctx.settings.text("kind") {
         "dozer" => {
-            tracks(m, l, 0.0, len - 1.0, wid);
-            l.cuboid(m, PUMP, 0.3, 0.55, 0.8, len - 1.3, wid - 0.55, 1.75);
-            cabin(m, l, PUMP, (0.5, 2.3), (0.62, wid - 0.62), 1.7, 2.25, h, 3.0);
-            m.prism(STEEL_DARK, l.p(len - 1.9, ct + 0.5, 1.7), l.p(len - 1.9, ct + 0.5, h - 0.2), 0.07, 6);
-            // the blade on its two push arms
-            l.cuboid(m, STEEL, len - 0.3, -0.1, 0.1, len - 0.05, wid + 0.1, 1.5);
-            for t in [0.3, wid - 0.3] {
-                l.bar(m, PUMP, (len - 2.2, t, 0.75), (len - 0.28, t, 0.6), 0.18);
+            both(m, 0.0, len - 1.0);
+            l.cuboid(m, STEEL_DARK, 0.3, 0.55, 0.35, len - 1.3, wid - 0.55, 0.85);
+            // fenders over the tracks, the platform under the cab, the engine hood in front of it
+            for (t0, t1) in [(-0.04, 0.72), (wid - 0.72, wid + 0.04)] {
+                l.cuboid(m, PUMP, 0.15, t0, 0.96, len - 1.25, t1, 1.02);
+            }
+            chamfer(m, l, PUMP, (0.3, 0.6, 0.8), (2.36, wid - 0.6, 1.72), 0.06);
+            chamfer(m, l, PUMP, (2.3, 0.78, 0.8), (len - 1.15, wid - 0.78, 1.74), 0.12);
+            grille_s(m, l, len - 1.15, 1.0, (0.95, wid - 0.95), (0.95, 1.58), 6);
+            lamps_s(m, l, LAMP, len - 1.15, 1.0, &[0.87, wid - 0.87], 0.14, (1.3, 1.5));
+            for (t, sg) in [(0.78, -1.0), (wid - 0.78, 1.0)] {
+                grille_t(m, l, t, sg, (2.6, len - 1.5), (1.08, 1.56), 5);
+            }
+            exhaust(m, l, len - 1.75, ct + 0.45, 1.74, h - 0.15);
+            m.prism(STEEL_DARK, l.p(len - 1.75, ct - 0.45, 1.72), l.p(len - 1.75, ct - 0.45, 2.08), 0.11, 8);
+            // the fuel tank across the tail
+            l.cuboid(m, STEEL_DARK, 0.04, 0.7, 0.9, 0.42, wid - 0.7, 1.62);
+            tail(m, l, 0.04, (0.7, wid - 0.7), 1.0);
+            let c = Cab {
+                s: (0.5, 2.3),
+                t: (0.62, wid - 0.62),
+                z0: 1.7,
+                sill: 2.25,
+                top: h,
+                rake: 0.18,
+                pitch: 3.0,
+                door: true,
+                gear: true,
+                beacon: true,
+            };
+            cab(m, l, PUMP, &c);
+            // the blade: its mould board, a cutting edge, a top rail, ribs on its back; push arms outside the tracks,
+            // a lift ram each side of the hood
+            l.cuboid(m, STEEL, len - 0.3, -0.1, 0.12, len - 0.12, wid + 0.1, 1.46);
+            l.cuboid(m, STEEL_DARK, len - 0.16, -0.11, 0.05, len - 0.02, wid + 0.11, 0.3);
+            l.cuboid(m, PUMP, len - 0.36, -0.11, 1.4, len - 0.08, wid + 0.11, 1.52);
+            for k in 0..4 {
+                let t = 0.2 + (wid - 0.4) * k as f32 / 3.0;
+                l.cuboid(m, PUMP, len - 0.44, t - 0.05, 0.3, len - 0.295, t + 0.05, 1.3);
+            }
+            for t in [-0.09, wid + 0.09] {
+                l.bar(m, PUMP, (len - 2.6, t, 0.62), (len - 0.36, t, 0.5), 0.2);
+                pin(m, l, len - 2.6, 0.62, (t - 0.14, t + 0.14), 0.13);
+            }
+            for t in [0.68, wid - 0.68] {
+                ram(m, l, (len - 1.6, t, 1.6), (len - 0.4, t, 1.1), 0.12);
             }
         }
         "excavator" => {
             let house = len * 0.5;
-            tracks(m, l, 0.2, house, wid);
-            l.cuboid(m, STEEL_DARK, 0.9, 0.5, 0.85, house - 0.7, wid - 0.5, 1.05);
-            l.cuboid(m, PUMP, 0.0, 0.2, 1.0, house + 0.4, wid - 0.2, 2.1);
-            l.cuboid(m, STEEL_DARK, -0.02, 0.3, 1.1, 0.5, wid - 0.3, 1.9);
-            cabin(m, l, PUMP, (house * 0.45, house + 0.3), (0.25, 1.4), 2.05, 2.5, h, 3.0);
-            // the boom up from the house, the stick down to the bucket
-            let (bt, knee, tip) = (ct + 0.45, (len * 0.72, h - 0.15), (len - 0.75, 1.1));
-            l.bar(m, PUMP, (house * 0.9, bt, 2.0), (knee.0, bt, knee.1), 0.42);
-            l.bar(m, PUMP, (knee.0, bt, knee.1), (tip.0, bt, tip.1), 0.3);
-            l.cuboid(m, STEEL_DARK, len - 1.2, bt - 0.45, 0.3, len - 0.3, bt + 0.45, 1.05);
+            both(m, 0.2, house);
+            l.cuboid(m, STEEL_DARK, 0.9, 0.5, 0.35, house - 0.7, wid - 0.5, 0.82);
+            m.prism(STEEL_DARK, l.p(house * 0.5 + 0.1, ct, 0.8), l.p(house * 0.5 + 0.1, ct, 1.03), 0.8, 12);
+            // the house: its deck, the engine cover at the back, the counterweight across the tail, a tank box on
+            // the right with a handrail
+            l.cuboid(m, STEEL_DARK, 0.02, 0.2, 1.0, house + 0.4, wid - 0.2, 1.12);
+            chamfer(m, l, PUMP, (0.3, 0.22, 1.1), (house * 0.45, wid - 0.22, 1.95), 0.1);
+            l.cuboid(m, STEEL_DARK, -0.03, 0.3, 1.05, 0.32, wid - 0.3, 1.8);
+            tail(m, l, -0.03, (0.3, wid - 0.3), 1.2);
+            for (t, sg) in [(0.22, -1.0), (wid - 0.22, 1.0)] {
+                grille_t(m, l, t, sg, (0.55, house * 0.45 - 0.2), (1.3, 1.8), 5);
+            }
+            exhaust(m, l, 0.8, wid - 0.7, 1.95, 2.75);
+            chamfer(m, l, PUMP, (house * 0.45 + 0.05, 2.25, 1.1), (house + 0.36, wid - 0.22, 1.72), 0.06);
+            crate::harbour::props::railing(
+                m,
+                l,
+                GALV,
+                (house * 0.45 + 0.15, wid - 0.28),
+                (house + 0.3, wid - 0.28),
+                1.71,
+                0.5,
+            );
+            let c = Cab {
+                s: (house * 0.45, house + 0.3),
+                t: (0.25, 1.4),
+                z0: 1.1,
+                sill: 1.95,
+                top: h,
+                rake: 0.22,
+                pitch: 3.0,
+                door: true,
+                gear: true,
+                beacon: true,
+            };
+            cab(m, l, PUMP, &c);
+            // the boom up from the house, the stick down to the bucket with its teeth
+            let bt = ct + 0.45;
+            let (foot, knee, tip) = ((house * 0.9, 1.5), (len * 0.72, h - 0.2), (len - 0.75, 1.15));
+            l.cuboid(m, PUMP, foot.0 - 0.35, bt - 0.3, 1.1, foot.0 + 0.3, bt + 0.3, 1.5);
+            boom(m, l, (PUMP, PUMP), bt, foot, knee, tip, (0.42, 0.3));
+            raked(m, l, STEEL_DARK, (len - 1.2, bt - 0.45, 0.3), (len - 0.3, bt + 0.45, 1.05), 0.0, 0.3);
+            for k in 0..4 {
+                let t = bt - 0.36 + 0.72 * k as f32 / 3.0;
+                l.cuboid(m, STEEL, len - 0.32, t - 0.05, 0.28, len - 0.16, t + 0.05, 0.4);
+            }
         }
         "mobile_crane" => {
-            for s in [1.2, 2.6, len - 3.4, len - 2.0] {
-                axle(m, l, s, 0.55, wid);
+            // the carrier: its frame, the deck, four axles under fenders, a bumper with its lamps
+            l.cuboid(m, STEEL_DARK, 0.2, 0.5, 0.55, len - 0.3, wid - 0.5, 0.95);
+            chamfer(m, l, PUMP, (0.0, 0.15, 0.9), (len - 2.2, wid - 0.15, 1.5), 0.08);
+            for s in [1.3, 2.7, len - 3.6, len - 1.2] {
+                crate::harbour::props::axle(m, l, s, 0.58, 0.36);
+                for (t0, t1) in [(-0.03, 0.46), (wid - 0.46, wid + 0.03)] {
+                    l.cuboid(m, STEEL_DARK, s - 0.72, t0, 1.2, s + 0.72, t1, 1.26);
+                }
             }
-            l.cuboid(m, PUMP, 0.0, 0.15, 0.6, len, wid - 0.15, 1.5);
-            cabin(m, l, PUMP, (len - 1.8, len - 0.02), (0.17, wid * 0.55), 1.45, 1.9, 2.7, 3.0);
-            m.prism(STEEL_DARK, l.p(3.0, ct, 1.45), l.p(3.0, ct, 1.95), 0.9, 10);
-            l.cuboid(m, PUMP, 2.2, ct - 0.9, 1.9, 4.2, ct - 0.1, 2.9);
-            // the jib, raised by `jib_deg`, a hook on its fall
+            l.cuboid(m, STEEL_DARK, len - 0.1, 0.1, 0.45, len + 0.06, wid - 0.1, 0.8);
+            hazard_s(m, l, len + 0.06, 1.0, (0.6, wid - 0.6), (0.52, 0.74), 6);
+            lamps_s(m, l, LAMP, len + 0.06, 1.0, &[0.32, wid - 0.32], 0.3, (0.54, 0.72));
+            tail(m, l, 0.0, (0.15, wid - 0.15), 0.98);
+            let c = Cab {
+                s: (len - 2.2, len - 0.02),
+                t: (0.12, wid - 0.12),
+                z0: 0.8,
+                sill: 1.65,
+                top: 2.5,
+                rake: 0.3,
+                pitch: 3.0,
+                door: true,
+                gear: true,
+                beacon: false,
+            };
+            cab(m, l, PUMP, &c);
+            grille_s(m, l, len - 0.02, 1.0, (ct - 0.6, ct + 0.6), (0.95, 1.4), 4);
+            // the turntable: the slew ring, the machinery house, the counterweight across its back, the
+            // operator's cab beside the jib
+            m.prism(STEEL_DARK, l.p(3.0, ct, 1.45), l.p(3.0, ct, 1.95), 0.95, 12);
+            chamfer(m, l, PUMP, (2.1, ct - 0.3, 1.9), (4.2, ct + 0.9, 2.5), 0.08);
+            grille_t(m, l, ct + 0.9, 1.0, (2.4, 3.6), (2.02, 2.36), 6);
+            exhaust(m, l, 2.5, ct + 0.6, 2.5, 3.1);
+            l.cuboid(m, STEEL_DARK, 1.5, ct - 1.2, 1.9, 2.1, ct + 1.2, 2.7);
+            hazard_s(m, l, 1.5, -1.0, (ct - 1.1, ct + 1.1), (2.05, 2.3), 8);
+            let c = Cab {
+                s: (3.2, 4.6),
+                t: (ct - 1.25, ct - 0.35),
+                z0: 1.9,
+                sill: 2.35,
+                top: 3.2,
+                rake: 0.25,
+                pitch: 3.0,
+                door: true,
+                gear: false,
+                beacon: true,
+            };
+            cab(m, l, PUMP, &c);
+            // the jib in three sections, raised by `jib_deg`; its ram; the hook block on its fall
             let ang = ctx.settings.num("jib_deg").clamp(0.0, 75.0).to_radians();
-            let reach = (len - 1.0).max(8.0);
-            let tip = (3.0 + reach * ang.cos(), ct + 0.35, 2.3 + reach * ang.sin());
-            l.bar(m, PUMP, (2.6, ct + 0.35, 2.3), tip, 0.5);
-            l.bar(m, WIRE, (tip.0 - 0.1, tip.1, tip.2), (tip.0 - 0.1, tip.1, tip.2 - 1.6), 0.05);
-            l.cuboid(m, BOOM_RED, tip.0 - 0.25, tip.1 - 0.15, tip.2 - 2.0, tip.0 + 0.05, tip.1 + 0.15, tip.2 - 1.58);
+            let reach = (len - 3.4).max(6.0);
+            let (jt, foot) = (ct + 0.3, (2.0, 2.85));
+            let at = |u: f32| (foot.0 + reach * u * ang.cos(), jt, foot.1 + reach * u * ang.sin());
+            l.cuboid(m, PUMP, 1.75, jt - 0.34, 2.45, 2.3, jt + 0.34, 2.9);
+            pin(m, l, foot.0, foot.1, (jt - 0.4, jt + 0.4), 0.16);
+            l.bar(m, PUMP, at(0.0), at(0.46), 0.55);
+            l.bar(m, STEEL, at(0.44), at(0.76), 0.44);
+            l.bar(m, PUMP, at(0.74), at(1.0), 0.34);
+            let tip = at(1.0);
+            pin(m, l, tip.0, tip.2, (jt - 0.24, jt + 0.24), 0.22);
+            let on = at(0.36);
+            ram(m, l, (3.7, jt, 2.3), (on.0, jt, on.2 - 0.2), 0.2);
+            l.bar(m, WIRE, (tip.0 + 0.1, jt, tip.2), (tip.0 + 0.1, jt, tip.2 - 1.6), 0.05);
+            chamfer(
+                m,
+                l,
+                BOOM_RED,
+                (tip.0 - 0.08, jt - 0.16, tip.2 - 2.0),
+                (tip.0 + 0.28, jt + 0.16, tip.2 - 1.58),
+                0.06,
+            );
+            l.bar(m, STEEL_DARK, (tip.0 + 0.1, jt, tip.2 - 2.0), (tip.0 + 0.1, jt, tip.2 - 2.25), 0.07);
             // outriggers out to their pads
-            for s in [1.9, len - 2.7] {
+            for s in [2.0, len - 2.7] {
                 l.bar(m, STEEL_DARK, (s, -0.6, 0.75), (s, wid + 0.6, 0.75), 0.22);
                 for t in [-0.6, wid + 0.6] {
-                    l.cuboid(m, STEEL_DARK, s - 0.3, t - 0.3, 0.0, s + 0.3, t + 0.3, 0.12);
-                    l.bar(m, STEEL, (s, t, 0.1), (s, t, 0.75), 0.14);
+                    l.cuboid(m, STEEL_DARK, s - 0.3, t - 0.3, 0.0, s + 0.3, t + 0.3, 0.1);
+                    l.bar(m, STEEL, (s, t, 0.08), (s, t, 0.7), 0.12);
+                    l.cuboid(m, PUMP, s - 0.16, t - 0.16, 0.62, s + 0.16, t + 0.16, 0.9);
                 }
             }
         }
         "roller" => {
-            l.drum(m, STEEL, len - 1.1, 0.8, 0.1, wid - 0.1, 0.8, 14);
-            axle(m, l, 1.1, 0.7, wid);
-            l.cuboid(m, PUMP, 0.2, 0.3, 0.9, len - 2.1, wid - 0.3, 1.8);
+            // the drum in its yoke, a scraper bar over it
+            l.drum(m, STEEL, len - 1.1, 0.8, 0.14, wid - 0.14, 0.8, 14);
+            for (t0, t1, face, sg) in [(0.0, 0.1, 0.0, -1.0), (wid - 0.1, wid, wid, 1.0)] {
+                l.cuboid(m, PUMP, len - 2.25, t0, 0.62, len - 0.85, t1, 1.0);
+                let (a, b) = (face - sg * 0.004, face + sg * 0.03);
+                l.drum(m, STEEL_DARK, len - 1.1, 0.8, a.min(b), a.max(b), 0.16, 8);
+            }
+            l.cuboid(m, STEEL_DARK, len - 1.24, 0.1, 1.62, len - 0.96, wid - 0.1, 1.68);
             for t in [0.05, wid - 0.05] {
-                l.bar(m, PUMP, (len - 2.2, t, 1.3), (len - 1.1, t, 0.8), 0.16);
+                l.bar(m, STEEL_DARK, (len - 1.1, t, 1.0), (len - 1.1, t, 1.65), 0.06);
             }
-            // an open canopy over the seat
+            // the back wheels under fenders, the body with its engine at the back, the hitch between
+            tyre(m, l, 1.1, 0.7, -0.02, 0.5, ct);
+            tyre(m, l, 1.1, 0.7, wid - 0.5, wid + 0.02, ct);
+            for (t0, t1) in [(-0.04, 0.54), (wid - 0.54, wid + 0.04)] {
+                l.cuboid(m, STEEL_DARK, 0.3, t0, 1.44, 1.9, t1, 1.5);
+            }
+            chamfer(m, l, PUMP, (0.15, 0.32, 0.55), (len - 2.1, wid - 0.32, 1.8), 0.1);
+            l.cuboid(m, STEEL_DARK, len - 2.3, ct - 0.25, 0.6, len - 1.9, ct + 0.25, 1.1);
+            l.cuboid(m, STEEL_DARK, 0.0, 0.2, 0.5, 0.16, wid - 0.2, 0.86);
+            hazard_s(m, l, 0.0, -1.0, (0.5, wid - 0.5), (0.56, 0.78), 6);
+            lamps_s(m, l, Paint::TailRed, 0.0, -1.0, &[0.34, wid - 0.34], 0.2, (0.6, 0.76));
+            grille_s(m, l, 0.15, -1.0, (0.5, wid - 0.5), (1.0, 1.62), 6);
+            for (t, sg) in [(0.32, -1.0), (wid - 0.32, 1.0)] {
+                grille_t(m, l, t, sg, (0.35, 1.2), (1.1, 1.6), 5);
+            }
+            exhaust(m, l, 0.5, wid - 0.6, 1.8, h - 0.25);
+            // the seat, the console and its wheel under an open canopy on four posts; a beacon, two work lamps
+            l.cuboid(m, STEEL_DARK, len - 2.75, ct - 0.3, 1.79, len - 2.4, ct + 0.3, 2.35);
+            let hub = l.p(len - 2.85, ct, 2.38);
+            m.prism(Paint::Rubber, hub, hub + bevy::math::Vec3::Z * 0.035, 0.19, 12);
+            l.cuboid(m, Paint::Rubber, 1.3, ct - 0.27, 1.79, 1.8, ct + 0.27, 1.92);
+            l.cuboid(m, Paint::Rubber, 1.22, ct - 0.27, 1.9, 1.34, ct + 0.27, 2.4);
             for (s, t) in [(0.5, 0.4), (0.5, wid - 0.4), (len - 2.4, 0.4), (len - 2.4, wid - 0.4)] {
-                m.prism(STEEL_DARK, l.p(s, t, 1.75), l.p(s, t, h - 0.08), 0.05, 6);
+                l.bar(m, STEEL_DARK, (s, t, 1.75), (s, t, h - 0.1), 0.07);
             }
-            l.cuboid(m, PUMP, 0.3, 0.25, h - 0.1, len - 2.2, wid - 0.25, h);
-            l.cuboid(m, STEEL_DARK, 0.9, ct - 0.3, 1.79, 1.5, ct + 0.3, 2.3);
+            chamfer(m, l, PUMP, (0.3, 0.25, h - 0.14), (len - 2.2, wid - 0.25, h), 0.05);
+            lamps_s(m, l, LAMP, len - 2.2, 1.0, &[0.5, wid - 0.5], 0.2, (h - 0.12, h - 0.03));
+            beacon(m, l.p(0.6, ct, h - 0.005));
         }
         _ => {
-            // a forestry harvester: tracks, a cab, a boom with a felling head, a trunk in it or not
+            // a forestry harvester: tracks, the engine house at the back, a cab, a crane with a felling head
             let body = len * 0.6;
-            tracks(m, l, 0.0, body, wid);
-            l.cuboid(m, CRATE_GREEN, 0.2, 0.5, 0.8, body, wid - 0.5, 1.7);
-            cabin(m, l, CRATE_GREEN, (body * 0.45, body * 0.9), (0.6, wid - 0.6), 1.65, 2.1, h, 3.0);
-            let (knee, head) = ((len * 0.8, h - 0.12), (len - 0.62, 1.5));
-            l.bar(m, STEEL_DARK, (body * 0.95, ct, 1.7), (knee.0, ct, knee.1), 0.3);
-            l.bar(m, STEEL_DARK, (knee.0, ct, knee.1), (head.0, ct, head.1), 0.22);
-            l.cuboid(m, PUMP, len - 0.95, ct - 0.4, 0.6, len - 0.3, ct + 0.4, 1.5);
-            for z in [0.75, 1.3] {
-                l.drum(m, STEEL_DARK, len - 0.62, z, ct - 0.46, ct + 0.46, 0.18, 8);
+            both(m, 0.0, body);
+            l.cuboid(m, STEEL_DARK, 0.3, 0.55, 0.35, body - 0.3, wid - 0.55, 0.88);
+            for (t0, t1) in [(-0.04, 0.72), (wid - 0.72, wid + 0.04)] {
+                l.cuboid(m, CRATE_GREEN, 0.1, t0, 0.96, body - 0.1, t1, 1.02);
+            }
+            chamfer(m, l, CRATE_GREEN, (0.1, 0.45, 0.85), (body * 0.45 + 0.05, wid - 0.45, 1.72), 0.1);
+            l.cuboid(m, CRATE_GREEN, body * 0.45, 0.45, 0.85, body, wid - 0.45, 1.3);
+            grille_s(m, l, 0.1, -1.0, (0.7, wid - 0.7), (1.3, 1.62), 4);
+            tail(m, l, 0.1, (0.45, wid - 0.45), 0.92);
+            for (t, sg) in [(0.45, -1.0), (wid - 0.45, 1.0)] {
+                grille_t(m, l, t, sg, (0.5, body * 0.45 - 0.3), (1.1, 1.56), 5);
+            }
+            exhaust(m, l, 0.7, wid - 0.85, 1.72, 2.6);
+            let c = Cab {
+                s: (body * 0.45, body * 0.9),
+                t: (0.6, wid - 0.6),
+                z0: 1.28,
+                sill: 2.1,
+                top: h,
+                rake: 0.25,
+                pitch: 3.0,
+                door: true,
+                gear: true,
+                beacon: true,
+            };
+            cab(m, l, CRATE_GREEN, &c);
+            // a guard of bars before the screen
+            for k in 0..3 {
+                let t = 0.9 + (wid - 1.8) * k as f32 / 2.0;
+                l.bar(m, STEEL_DARK, (body * 0.9 + 0.04, t, 2.1), (body * 0.9 - 0.2, t, h - 0.28), 0.035);
+            }
+            m.prism(STEEL_DARK, l.p(body - 0.3, ct, 1.22), l.p(body - 0.3, ct, 1.75), 0.34, 10);
+            let (foot, knee, tip) = ((body - 0.3, 1.75), (len * 0.8, h - 0.2), (len - 0.62, 1.62));
+            boom(m, l, (CRATE_GREEN, STEEL_DARK), ct, foot, knee, tip, (0.3, 0.22));
+            for t in [ct - 0.2, ct + 0.2] {
+                l.bar(m, Paint::Rubber, (knee.0 + 0.2, t, knee.1 - 0.2), (len - 0.7, t, 1.5), 0.035);
+            }
+            // the head: its frame, two feed rollers, the saw box, a pair of knives
+            chamfer(m, l, PUMP, (len - 0.95, ct - 0.4, 0.6), (len - 0.3, ct + 0.4, 1.5), 0.08);
+            for z in [0.78, 1.28] {
+                l.drum(m, STEEL_DARK, len - 0.62, z, ct - 0.47, ct + 0.47, 0.19, 8);
+            }
+            l.cuboid(m, BOOM_RED, len - 0.9, ct - 0.52, 0.52, len - 0.36, ct - 0.4 + 0.004, 0.74);
+            for (t, sg) in [(ct - 0.42, -1.0), (ct + 0.42, 1.0)] {
+                l.bar(m, STEEL, (len - 0.34, t, 1.42), (len - 0.02, t + sg * 0.1, 1.2), 0.06);
             }
             if ctx.settings.flag("trunk_in_head") {
                 m.frustum(BARK, l.p(len - 0.2, ct - 3.2, 1.0), l.p(len - 0.2, ct + 3.2, 1.05), 0.24, 0.16, 8);
@@ -329,21 +550,21 @@ fn chute_canopy(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         let reach = 0.78 + 0.22 * rnd(k, 3, ctx.seed);
         l.p(cs + a.cos() * len / 2.0 * reach, ct + a.sin() * wid / 2.0 * reach, h * (0.1 + 0.55 * rnd(k, 4, ctx.seed)))
     };
-    let under = Vec3::Y * -0.025;
+    let under = Vec3::Z * -0.025;
     for k in 0..gores {
         // each gore sags between the crowns that hold its two ends
         let (a, b) = (rim(k), rim(k + 1));
-        let mid = (a + b) / 2.0 - Vec3::Y * (0.25 + 0.4 * rnd(k, 5, ctx.seed));
+        let mid = (a + b) / 2.0 - Vec3::Z * (0.25 + 0.4 * rnd(k, 5, ctx.seed));
         let paint = if k % 2 == 0 { SOCK_ORANGE } else { SOCK_WHITE };
-        m.poly(paint, &[top, a, mid], Vec3::Y);
-        m.poly(paint, &[top, mid, b], Vec3::Y);
+        m.poly(paint, &[top, a, mid], Vec3::Z);
+        m.poly(paint, &[top, mid, b], Vec3::Z);
         // seen from under
-        m.poly(paint, &[top + under, a + under, mid + under], -Vec3::Y);
-        m.poly(paint, &[top + under, mid + under, b + under], -Vec3::Y);
+        m.poly(paint, &[top + under, a + under, mid + under], -Vec3::Z);
+        m.poly(paint, &[top + under, mid + under, b + under], -Vec3::Z);
         if k % 2 == 0 {
             // a line hanging from the rim
-            let sway = Vec3::new(rnd(k, 6, ctx.seed) - 0.5, 0.0, rnd(k, 7, ctx.seed) - 0.5) * 0.8;
-            m.bar(ROPE, a, a - Vec3::Y * (1.5 + 2.5 * rnd(k, 8, ctx.seed)) + sway, 0.03);
+            let sway = Vec3::new(rnd(k, 6, ctx.seed) - 0.5, rnd(k, 7, ctx.seed) - 0.5, 0.0) * 0.8;
+            m.bar(ROPE, a, a - Vec3::Z * (1.5 + 2.5 * rnd(k, 8, ctx.seed)) + sway, 0.03);
         }
     }
 }

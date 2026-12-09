@@ -692,14 +692,16 @@ fn plant_vehicle(ctx: &KitCtx) -> Vec<PartSolid> {
         "excavator" => {
             let house = l * 0.5;
             out.push(cuboid(ctx, 0, [0.2, 0.0, 0.0], [house, w, 0.9]));
-            out.push(cuboid(ctx, 0, [0.0, 0.2, 0.9], [house + 0.4, w - 0.2, 2.1]));
-            cabin(&mut out, (house * 0.45, house + 0.3), (0.25, 1.4), 2.1, 2.5, h);
+            out.push(cuboid(ctx, 0, [0.0, 0.2, 0.9], [house + 0.4, w - 0.2, 1.95]));
+            cabin(&mut out, (house * 0.45, house + 0.3), (0.25, 1.4), 1.1, 1.95, h);
             out.push(cuboid(ctx, 0, [l - 1.2, ct, 0.3], [l - 0.3, ct + 0.9, 1.05]));
         }
         "mobile_crane" => {
             out.push(cuboid(ctx, 0, [0.0, 0.0, 0.3], [l, w, 1.5]));
-            cabin(&mut out, (l - 1.8, l), (0.17, w * 0.55), 1.5, 1.9, 2.7);
-            out.push(cuboid(ctx, 0, [2.1, ct - 0.9, 1.5], [4.2, ct + 0.9, 2.9]));
+            cabin(&mut out, (l - 2.2, l), (0.12, w - 0.12), 1.5, 1.65, 2.5);
+            out.push(cuboid(ctx, 0, [2.1, ct - 0.3, 1.5], [4.2, ct + 0.9, 2.5]));
+            out.push(cuboid(ctx, 0, [1.5, ct - 1.2, 1.9], [2.1, ct + 1.2, 2.7]));
+            cabin(&mut out, (3.2, 4.6), (ct - 1.25, ct - 0.35), 1.9, 2.35, 3.2);
         }
         "roller" => {
             out.push(cuboid(ctx, 0, [l - 1.9, 0.0, 0.0], [l - 0.3, w, 1.6]));

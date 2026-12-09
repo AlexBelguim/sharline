@@ -15,6 +15,7 @@ pub mod site;
 pub mod snowfield;
 pub mod field;
 pub mod trucks;
+mod detail;
 pub mod woods;
 pub mod works;
 
