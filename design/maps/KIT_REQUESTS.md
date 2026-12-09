@@ -327,7 +327,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** SKY (R12; its `turnstile` is KR-009). **Also named by:** all.
 - **Blocks a build:** no.
 - **Fallback:** left out.
-- **Status:** approved 2026-12-09 (batch 10): `art/mocks/kit/requests/batch_10/contact.png`, one picture per prop beside it. In `game/assets/data/kit/small.ron`. Change asked and in: the worn patch of the goal is bare scuffed ground (a new picture follows).
+- **Status:** approved 2026-12-09 (batch 10): `art/mocks/kit/requests/batch_10/contact.png`, one picture per prop beside it. In `game/assets/data/kit/small.ron`. Change asked and in: the worn patch of the goal is bare scuffed ground, ragged worn patches with gravel at the rim (`art/mocks/kit/requests/batch_11/goal_post.png`, awaiting the user).
 
 ### KR-024: `car` setting `abandoned`
 - **Kind:** new setting on an existing piece
@@ -994,7 +994,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** SKY. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `truck` kind pickup.
-- **Status:** approved 2026-12-09 (batch 9): `art/mocks/kit/requests/batch_9/contact.png`; `car.png`, `_v2` (hatch, doors open), `_v3` (wrecked), `_v4` (buried). Change asked and in: the sand of the buried car is the same wind-cut, rippled drift (a new picture follows).
+- **Status:** approved 2026-12-09 (batch 9): `art/mocks/kit/requests/batch_9/contact.png`; `car.png`, `_v2` (hatch, doors open), `_v3` (wrecked), `_v4` (buried). Change asked and in: the sand of the buried car is the same wind-cut, rippled drift (`art/mocks/kit/requests/batch_11/car.png`, `car_v2.png`, and the fence's `buried` stretch in `fence_chain_link.png`; awaiting the user).
 
 ### KR-097: `building_shell` (MAP_KIT 3.3 step 3)
 - **Kind:** new piece
@@ -1012,10 +1012,10 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** HUL. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** none: the gauging hut stands with its tower alone until it exists.
-- **Status:** built as a draft, `ropeway_span` (`sag_m`, `far_m`, `car`, `car_at`; no collision); awaiting picture (batch 11)
+- **Status:** built as a draft, `ropeway_span` (`sag_m`, `far_m`, `car`, `car_at`; no collision); picture: batch 11, `art/mocks/kit/requests/batch_11/contact.png` (`ropeway_tower.png` the span on a tower, `ropeway_span.png` alone, `ropeway_span_v2.png` the hand car close); awaiting the user
 
 ### Note: `rock_bare` (SKYFOOT, 2026-12-09)
-SKYFOOT asked for a bare, mossless desert `rock` up to 4 m for outcrops. `rock` is a harbour prop (its schema is written from the prop list), so the variant is its own piece: `rock_bare`, `kind` boulder or outcrop, up to 10 x 6 x 4 m, `concrete`. A draft, awaiting picture.
+SKYFOOT asked for a bare, mossless desert `rock` up to 4 m for outcrops. `rock` is a harbour prop (its schema is written from the prop list), so the variant is its own piece: `rock_bare`, `kind` boulder or outcrop, up to 10 x 6 x 4 m, `concrete`. Its beds show as ledge lines round the rock; the outcrop is one mass of overlapping lumps that rises to one end. A draft; picture: batch 11, `art/mocks/kit/requests/batch_11/rock_bare.png`, `_v2` (outcrop, 8 x 4 x 4 m), `_v3` (a 4 m boulder); awaiting the user.
 
 ### Note: the detail pass (2026-12-09)
 The user asked for every kit piece at the harbour props' level of detail. Three sheets, all approved 2026-12-09: `art/mocks/kit/requests/detail_pass/before_after.png` (plant vehicles, snowcat, tug, ropeway tower), `before_after_2.png` (bus, coach, low-loader, flatbed, cargo sledge, hive row, culvert, KR-090 to 092) and `before_after_3.png` (mixer, pickup, log and bucket trucks, `tank`, `pipe_run`, `hut_skid`, `lifeboat`, `tent`). New pieces are built to that level from the start.
