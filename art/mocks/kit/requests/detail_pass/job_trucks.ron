@@ -1,0 +1,27 @@
+// The kit's detail pass, second sheet: the buses and trucks after another pass, the pieces raised by the audit,
+// and three new pieces for RIMEWELL.
+// Run: node tools/capture_job.mjs art/mocks/kit/requests/detail_pass/job_trucks.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_detail_trucks"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        items: [
+            (id: "service_van"),
+            (id: "truck", settings: { "kind": "bus", "colour": 1 }, size: Some((12.0, 2.5, 3.2))),
+            (id: "truck", settings: { "kind": "coach", "colour": 2, "roof_bags": true }, size: Some((12.0, 2.5, 3.6))),
+            (id: "truck", settings: { "kind": "coach", "colour": 4 }, size: Some((12.0, 2.5, 3.4))),
+            (id: "truck", settings: { "kind": "lowloader", "colour": 3 }, size: Some((14.0, 2.6, 3.0))),
+            (id: "truck"),
+            (id: "truck", settings: { "load": "bags", "colour": 2 }),
+            (id: "cargo_sledge", settings: { "tarp": false }),
+            (id: "ropeway_tower"),
+            (id: "hive_row"),
+            (id: "culvert"),
+            (id: "scanner_arch"),
+            (id: "notice_board"),
+            (id: "boot_brush_rack"),
+        ],
+    )),
+)

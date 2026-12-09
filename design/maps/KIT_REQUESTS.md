@@ -940,7 +940,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** RIM (the rebuild). **Also named by:** OPA (KR-030).
 - **Blocks a build:** no.
 - **Fallback:** `skip`.
-- **Status:** awaiting picture. To the forklift's standard of detail.
+- **Status:** picture ready: `art/mocks/kit/requests/detail_pass/before_after_2.png`. A draft. To the forklift's standard of detail.
 
 ### KR-091: `notice_board`
 - **Kind:** new piece
@@ -949,7 +949,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** RIM (the rebuild). **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `skip`.
-- **Status:** awaiting picture. To the forklift's standard of detail.
+- **Status:** picture ready: `art/mocks/kit/requests/detail_pass/before_after_2.png`. A draft. To the forklift's standard of detail.
 
 ### KR-092: `boot_brush_rack`
 - **Kind:** new piece
@@ -958,7 +958,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** RIM (the rebuild). **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `skip`.
-- **Status:** awaiting picture. To the forklift's standard of detail.
+- **Status:** picture ready: `art/mocks/kit/requests/detail_pass/before_after_2.png`. A draft. To the forklift's standard of detail.
 
 ### Note: `lamp_post` and `floodlight` (RIMEWELL's rebuild)
 No new piece: `street_lamp` (8 m by default, sizes from 4 m) is the lamp post, and `light_tower` (a mobile mast, 8.6 m) is the floodlight.
