@@ -4303,3 +4303,52 @@ Breakable glass (DESIGN_DELTAS 69 "Not yet") and bullet holes for the new maps' 
   - A see-through hole shows a colour, not a view.
   - Holes on movers follow the mover's box frame, which is right for doors and lifts but not for a mover that changes
     shape.
+
+## 107. The campaign's first slice: NIGHT SHIFT on Harbour Yard (2026-12-09)
+
+CAMPAIGN.md 7.7 steps 1-5 (the mission machine, triggered movers, `Mode::Campaign`, the HUD, the lobby's mission
+pick). How it differs from CAMPAIGN.md, or settles what it left open; the playtest notes are
+`design/systems/CAMPAIGN_PLAYTEST_1.md`.
+
+- **The mission machine is engine-free** (`vetf_sim::campaign`): `MissionRun::tick` takes the squad's frames (feet,
+  eye, aim, alive, hurt, F pressed and held) and the enemies, and returns events. The game acts on them
+  (`val_etf/src/campaign/host.rs`). Only `MissionState` (objective phases and meters as bytes, the stage, the mover
+  runs, intel, beamed frames) is replicated, inside `vetf_net::CampaignState` on the match entity (protocol 49).
+- **Radio, banners and intel go out as a numbered feed** on `CampaignState` (its last 8 items), not as reliable
+  messages: a client shows the items numbered after the last one it showed, and a late joiner skips items older than
+  12 s. One replicated component carries everything the HUD needs.
+- **Movers are scripts started by the mission** (`vetf_sim::movers::MoverRuns`: a script, its start tick, its pauses;
+  a mover's cycle can be switched off). They answer only for the present tick (no history), so a replay of an older
+  tick poses the crane as now. Harbour Yard's crane plays one of three stop scripts once; with its cycle off it rests
+  and the yard trucks stay away (their collision and their art). The crane's and the trucks' art now pose on the raid
+  clock's ticks, as their collision does (`vetf_art::harbour::YardMovers`); before, the art ran on the simulation tick
+  and could drift from the collision by the raid's start.
+- **The mode** is `MatchMode::Campaign`: it has teams (the squad is team A, the enemies team B), a lobby, no gear
+  points, no variant, no agents dealt, no streak rules, no score or clock end. Its seats are the squad's (1-4); the
+  enemies take no seat, and a joiner never evicts one. A map offers it when its card lists "campaign" (`maps.ron`) and
+  a mission plays there; otherwise `--mode campaign` falls back to team deathmatch.
+- **The lobby's pick** is `MatchSettings::campaign` (`CampaignPick { mission: u8, difficulty }`, the mission as its
+  index in campaign order because `LobbyAction` is `Copy`): `LobbyAction::SetMission`, `SetDifficulty`. Missions on
+  another map are hidden; `--mission <id>` and `--difficulty` set it from the command line.
+- **The drop** is the battle royale's pod fall made short (`campaign.ron` `drop.pod`: 240 m, 4 s to stepping out). A
+  frame in its pod is "dead" without a death screen; the campaign's camera rides the pod, then watches a squad mate
+  while the frame is down or beamed up. Respawn pods land `near_m` from a living squad member on open ground in their
+  sight. The pod is the campaign's own shape (a squat octagonal can), not the royale's.
+- **Enemies are seat bots** (CAMPAIGN.md 5) on team B, with a `BotGoal` (GUARD: their spawn point; ATTACK: the
+  objective) that `bots::drive_bots` hands the brain as its goal. Their role's gun and health multiplier apply. Not yet:
+  the role's own skill and the difficulty's enemy damage multiplier (they play at the lobby's BOT SKILL). At most
+  `max_alive` (6) stand at once; the dead go after `corpse_s`.
+- **The carrier** (CARRY) is `Wounds::carry_speed`: the move speed times `carry.move_mult`, no jetpack, and the
+  sidearm in hand whatever slot it picks (in the shared player step, so prediction agrees).
+- **Beaming up** takes a frame out of play: it is marked dead (no feed line, no death count) and held high over the pad
+  until the mission ends.
+- **The squad wears the mission's LOANER kit** (`campaign.ron` `loaner_kits`) for this slice, whatever its loadout.
+  MAG CHECK stays the host's setting, ESTIMATE by default.
+- **The end**: the match ends with the mission (`Ended { winner: A }` won, `B` failed), the debrief shows for
+  `debrief_s`, then the lobby. Every squad member's game records the result in its own `campaign.ron` (config folder).
+- **The time of day**: a mission's `lighting` key (`harbour_dusk`) lights the level in place of the map's own while it
+  plays (`lighting::LightingKey`).
+- **The props** (the console, the beam pad) are collision boxes in `vetf_sim::campaign::props`, posed with the movers
+  every tick (`Level::pose_raid_runs`' extra brushes), and drawn from the harbour kit's parts on those boxes: stand-ins
+  for the art session.
+- **Dev keys** (host): Ctrl+Shift+C calls the crane, Ctrl+Shift+K downs every enemy.
