@@ -1,0 +1,28 @@
+// Batch 9: SKYFOOT's new requests: a lattice pylon with its conductors, a dune, a sign board, a small car; the
+// wall's breaches and the fence's buried stretches again, now as lists. A harbour prop first, for the standard.
+// Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_9/job.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_batch_9"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        items: [
+            (id: "service_van"),
+            (id: "pylon_lattice", with: [(id: "service_van", at: (10.0, 2.0, 0.0))]),
+            (id: "pylon_lattice", settings: { "wires_m": 60.0, "sag_m": 4.0 }, with: [(id: "pylon_lattice", at: (60.0, 0.0, 0.0))]),
+            (id: "pylon_lattice", settings: { "state": "down", "wires_m": 40.0 }, rim_m: Some(14.0)),
+            (id: "dune"),
+            (id: "dune", settings: { "kind": "drift" }, size: Some((8.0, 4.0, 1.6))),
+            (id: "sign_board"),
+            (id: "sign_board", settings: { "kind": "map_board" }, size: Some((2.4, 0.3, 2.4))),
+            (id: "sign_board", settings: { "kind": "direction" }, size: Some((3.0, 0.3, 4.0))),
+            (id: "car"),
+            (id: "car", settings: { "kind": "hatch", "colour": 2, "doors_open": true }),
+            (id: "car", settings: { "wrecked": true, "colour": 1 }),
+            (id: "car", settings: { "kind": "hatch", "colour": 4, "buried": 0.8 }),
+            (id: "wall_precast", settings: { "breach": [[5.0, 9.0], [12.6, 14.0]], "wire": false }),
+            (id: "fence_chain_link", settings: { "buried": [[2.0, 8.5]] }, size: Some((12.0, 0.2, 2.2))),
+        ],
+    )),
+)

@@ -1,0 +1,24 @@
+// Batch 10: the small props of KR-023. A harbour prop first, for the standard.
+// Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_10/job.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_batch_10"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        items: [
+            (id: "service_van"),
+            (id: "camp_chair", with: [(id: "camp_chair", settings: { "fallen": true, "colour": 2 }, at: (1.2, 0.3, 0.0))]),
+            (id: "jerrycan_row"),
+            (id: "bicycle", with: [(id: "bicycle", settings: { "lying": true, "colour": 1 }, at: (0.2, 1.6, 0.0))]),
+            (id: "handcart"),
+            (id: "wheelbarrow", settings: { "load": "sand" }, with: [(id: "wheelbarrow", settings: { "rusty": true, "load": "rubble" }, at: (0.0, 1.4, 0.0))]),
+            (id: "survey_pillar", settings: { "witness_posts": true }),
+            (id: "hard_hat", with: [(id: "hard_hat", settings: { "upturned": true, "colour": 1 }, at: (0.5, 0.2, 0.0))]),
+            (id: "goal_post", settings: { "ball": true }),
+            (id: "shade_net"),
+            (id: "shade_net", settings: { "torn": true, "bench": false }, size: Some((9.0, 4.0, 2.8))),
+            (id: "weighbridge"),
+        ],
+    )),
+)

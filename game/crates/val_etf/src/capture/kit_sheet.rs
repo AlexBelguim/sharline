@@ -70,6 +70,9 @@ pub struct SheetItem {
 pub struct SheetProp {
     pub id: String,
     pub at: (f64, f64, f64),
+    /// Its own settings, over the schema's defaults.
+    #[serde(default)]
+    pub settings: Settings,
     #[serde(default)]
     pub size: Option<(f64, f64, f64)>,
 }
@@ -116,6 +119,7 @@ pub fn layout(sheet: &KitSheet, catalog: &Catalog) -> Result<Layout, String> {
             for (i, w) in item.with.iter().enumerate() {
                 let at = [centre[0] + w.at.0, w.at.1, stand + w.at.2];
                 let mut q = KitPiece::new(format!("sheet_{name}_with{i}"), w.id.clone(), at);
+                q.settings = w.settings.clone();
                 q.dimensions_m = w.size.map(|s| [s.0, s.1, s.2]);
                 pieces.push(q);
             }
