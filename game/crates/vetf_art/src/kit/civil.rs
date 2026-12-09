@@ -72,8 +72,10 @@ fn rock_bare(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     if ctx.settings.text("kind") == "outcrop" {
         // one ridge of layered rock (a cuesta): its beds all dip the same way, so the back is a dip slope that
         // rises from the ground at -s to the crest, and the +s side is the steep face where the beds break off,
-        // each harder bed (the dark ones) standing a little proud of the softer one under it. Every bed is cut by
-        // a joint across it, and the two halves break off at different lengths. Fallen blocks lie at the foot.
+        // each harder bed (the dark ones) standing a little proud of the softer one under it. Two joints cut every
+        // bed into three slabs, which break off at different lengths at the face, askew. The upper beds are worn
+        // back from the foot of the dip slope too, each slab to its own line, so the back climbs in broken steps
+        // from one bed's top to the next and its outline is not a ramp's. Fallen blocks lie at the foot.
         let n = ((h / 0.75).round() as u32).clamp(3, 6);
         let (s0, crest, lean, jut) = (len * 0.03, len * 0.7, len * 0.15, len * 0.022);
         let rise = h * 0.97;
@@ -90,41 +92,59 @@ fn rock_bare(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             let hard = k % 2 == 1;
             let paint = if hard { ROCK_SAND_DARK } else { ROCK_SAND };
             let (d0, d1) = (depth[k as usize], depth[k as usize + 1]);
-            let joint = wid * (0.4 + 0.2 * r(k + 3));
-            let proud = if hard { wid * 0.02 } else { 0.0 };
-            for half in 0..2u32 {
-                let q = 7 * k + 3 * half;
-                // where this half's top meets the ground at the back, and where it breaks off at the face
-                let tail = s0 + d0 / tan + len * 0.05 * r(q + 11) * (k.min(1) as f32);
-                let end =
-                    crest + lean * k as f32 / n as f32 + jut * (2.0 * r(q + 12) - 1.0) + if hard { jut } else { 0.0 };
-                let under = if k + 1 == n { end } else { (s0 + d1 / tan).max(tail + 0.02) };
-                let zu = tan * (end - s0) - d0;
-                let zl = if k + 1 == n { sink } else { (tan * (end - s0) - d1).max(sink) };
-                // its width: narrower where it runs out at the back, full at the face
-                let (edge, back) = (wid * (0.05 + 0.04 * r(q + 13)) - proud, wid * (0.16 + 0.07 * r(q + 14)));
-                let span = |inset: f32| if half == 0 { (inset, joint) } else { (joint, wid - inset) };
-                let ((b0, b1), (f0, f1)) = (span(back), span(edge));
+            let last = k + 1 == n;
+            // the bed's top and its underside over `s`
+            let top = |s: f32| (tan * (s - s0) - d0).min(h);
+            let under = |s: f32| if last { sink } else { (tan * (s - s0) - d1).max(sink) };
+            let ground = s0 + d0 / tan;
+            let joints = [wid * (0.29 + 0.1 * r(k + 3)), wid * (0.6 + 0.1 * r(k + 4))];
+            // the upper beds stand in from the sides, a hard bed a little out of the one above it
+            let step = wid * (0.03 + 0.032 * (n - 1 - k) as f32) - if hard { wid * 0.02 } else { 0.0 };
+            // how far up the dip slope the bed is worn back, as a share of the way to the crest
+            let worn = match k {
+                0 => (0.2, 0.34),
+                1 => (0.05, 0.13),
+                2 => (0.0, 0.04),
+                _ => (0.0, 0.0),
+            };
+            for strip in 0..3u32 {
+                let q = 11 * k + 3 * strip;
+                let back = ground + (crest - ground) * (worn.0 + worn.1 * r(q + 11));
+                let end = crest
+                    + lean * k as f32 / n as f32
+                    + jut * 1.5 * (2.0 * r(q + 12) - 1.0)
+                    + if hard { jut } else { 0.0 };
+                let skew = jut * 0.8 * (r(q + 16) - 0.5);
+                let (e0, e1) = (end - skew, end + skew);
+                let (edge, tail) = (step + wid * 0.03 * r(q + 13), step + wid * (0.08 + 0.07 * r(q + 14)));
+                let (f0, f1, b0, b1) = match strip {
+                    0 => (edge, joints[0], tail, joints[0]),
+                    1 => (joints[0], joints[1], joints[0], joints[1]),
+                    _ => (joints[1], wid - edge, joints[1], wid - tail),
+                };
                 let lift = h * 0.03 * (r(q + 15) - 0.5);
+                // where the bed's underside comes out of the ground, for a slab that runs out at the dip's foot
+                let foot = if last { back } else { (s0 + d1 / tan).max(back) };
+                let (zb, sb) = if worn.1 > 0.0 { (top(back).max(sink), back) } else { (sink, foot.max(back + 0.02)) };
                 m.hexa(
                     paint,
                     [
-                        l.p(under, b0, sink),
-                        l.p(end + jut * 0.6, f0, zl),
-                        l.p(end + jut * 0.6, f1, zl),
-                        l.p(under, b1, sink),
-                        l.p(tail, b0, sink),
-                        l.p(end, f0, zu + lift),
-                        l.p(end, f1, zu + lift),
-                        l.p(tail, b1, sink),
+                        l.p(sb, b0, under(sb).min(zb)),
+                        l.p(e0 + jut * 0.6, f0, under(e0)),
+                        l.p(e1 + jut * 0.6, f1, under(e1)),
+                        l.p(sb, b1, under(sb).min(zb)),
+                        l.p(back, b0, zb),
+                        l.p(e0, f0, (top(e0) + lift).min(h)),
+                        l.p(e1, f1, (top(e1) + lift).min(h)),
+                        l.p(back, b1, zb),
                     ],
                 );
             }
         }
         // the blocks that fell from the face: angular, tipped every way, the big ones nearest the face
         let foot = crest + lean;
-        for k in 0..7u32 {
-            let d = (0.5 - 0.045 * k as f32) * (0.1 * h + 0.06 * wid) * (0.8 + 0.5 * r(k + 60));
+        for k in 0..9u32 {
+            let d = (0.5 - 0.04 * k as f32) * (0.1 * h + 0.06 * wid) * (0.8 + 0.5 * r(k + 60));
             let reach = (len * 0.97 - foot - d).max(0.0) * r(k + 61) * (0.35 + 0.09 * k as f32);
             let s = (foot + d * 0.4 + reach).min(len - d * 0.8);
             let t = wid * (0.14 + 0.72 * ((k as f32 * 0.37 + r(k + 62) * 0.2) % 1.0));
