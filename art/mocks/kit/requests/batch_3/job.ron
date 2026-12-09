@@ -1,0 +1,36 @@
+// Batch 3 of the kit requests in design/maps/KIT_REQUESTS.md: batch 2's two changes, the lift and hoist parts,
+// the pole line, the container and the road ribbon.
+// Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_3/job.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_batch_3"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        env: Some((wind_from_deg: 0.0, snow_m: 0.3, wet: 0.0, biome: "ice")),
+        items: [
+            (id: "fence_chain_link"),
+            (id: "fence_chain_link", settings: { "turnstile": true }),
+            (id: "fence_chain_link", settings: { "state": "leaning" }),
+            (id: "fence_chain_link", settings: { "state": "flat" }),
+            (id: "flag_line"),
+            (id: "flag_line", settings: { "kind": "lamps" }),
+            (id: "flag_line", settings: { "kind": "tape" }),
+            (id: "flag_line", settings: { "kind": "guide_line" }),
+            (id: "flag_line", settings: { "kind": "capped", "every_m": 2.0 }),
+            (id: "lift_platform"),
+            (id: "lift_platform", settings: { "kind": "cage" }, size: Some((2.5, 2.5, 2.6))),
+            (id: "lift_incline"),
+            (id: "hoist_mast"),
+            (id: "hoist_mast", settings: { "landing_side": "e", "cage": false }, size: Some((1.5, 1.5, 9.0))),
+            (id: "pole_line"),
+            (id: "pole_line", settings: { "state": "leaning" }),
+            (id: "pole_line", settings: { "state": "down", "wires": false }),
+            (id: "container"),
+            (id: "container", settings: { "colour": 3, "snow_cap": false }, size: Some((12.19, 2.44, 2.59))),
+            (id: "road_ribbon"),
+            (id: "road_ribbon", settings: { "surface": "gravel", "windrow": 0.0 }, size: Some((30.0, 5.0, 0.9))),
+            (id: "road_ribbon", settings: { "surface": "asphalt", "ruts": false, "windrow": 1.0 }, size: Some((30.0, 9.0, 0.9))),
+        ],
+    )),
+)

@@ -3,7 +3,7 @@
 // height z); materials are penetration.ron's ids.
 (
     pieces: [
-        (id: "fence_chain_link", name: "Chain-link fence", group: "lines", draft: true,
+        (id: "fence_chain_link", name: "Chain-link fence", group: "lines",
          about: "A straight span: posts every 3 m, a top rail, wire mesh you see through. The mesh stops players only: bullets and sight pass. KR-004: `state` leaning or flat (pushed down toward +t; flat is walked over). KR-009: a full-height turnstile in the span's middle.",
          size: (default: (6.0, 0.2, 2.2), min: (1.5, 0.2, 1.6), max: (60.0, 0.2, 3.0)),
          settings: [
@@ -27,7 +27,7 @@
             (key: "paint", kind: Choice(default: "water", of: ["water", "fuel"])),
          ],
          collision: Box, parts: [(name: "pipe", phys: "metal_heavy")], budget_tris: 420),
-        (id: "flag_line", name: "Flag line", group: "lines", draft: true,
+        (id: "flag_line", name: "Flag line", group: "lines",
          about: "KR-001. A line of stakes marking a way: pennants, lamps on stakes, hazard tape or a guide rope from stake to stake, or short capped markers. No collision.",
          size: (default: (9.0, 0.3, 1.8), min: (2.0, 0.3, 0.8), max: (100.0, 0.3, 2.2)),
          settings: [

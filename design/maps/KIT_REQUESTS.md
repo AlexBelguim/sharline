@@ -112,7 +112,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** yes, HULLFALL (its question 13 lists the lamp stakes among four without which the claim line cannot be built).
 - **Fallback:** plain `flag_line` (SKY: `cones`).
 - **Merged from:** four requests under four names; HOL wanted a piece, the others a setting. Folded into one setting family.
-- **Status:** approved with changes 2026-12-09 (batch 2; the change: bigger marks that read from 30-50 m: larger pennants, brighter and wider tape, bigger caps, lamps that glow, thin stakes; a draft until it is in): `art/mocks/kit/requests/batch_2/flag_line.png` (pennants), `flag_line_v2.png` (lamps), `_v3` (tape), `_v4` (guide line), `_v5` (capped markers); all of the batch in `art/mocks/kit/requests/batch_2/contact.png`. Kit id `flag_line`, setting `kind` (a draft in `game/assets/data/kit/site.ron`). A straight run; a line with bends is several pieces or an `along_path` rule.
+- **Status:** approved with changes 2026-12-09 (batch 2; the change: bigger marks that read from 30-50 m: larger pennants, brighter and wider tape, bigger caps, lamps that glow, thin stakes; the change is in, no longer a draft: art/mocks/kit/requests/batch_3/`flag_line.png` to `flag_line_v5.png`): `art/mocks/kit/requests/batch_2/flag_line.png` (pennants), `flag_line_v2.png` (lamps), `_v3` (tape), `_v4` (guide line), `_v5` (capped markers); all of the batch in `art/mocks/kit/requests/batch_2/contact.png`. Kit id `flag_line`, setting `kind` (a draft in `game/assets/data/kit/site.ron`). A straight run; a line with bends is several pieces or an `along_path` rule.
 
 ### KR-002: `machine_wreck` (dead Caretaker machines, crashed lookout drones)
 - **Kind:** new piece
@@ -143,7 +143,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Fallback:** a gap.
 - **Merged from:** `pushed_down` is the same as `fallen` with spans.
 - **Conflict:** HULLFALL's roads file uses `pole_line` `fallen` as if it existed; HOLLOW SUN asks for it. It does not exist yet.
-- **Status:** approved with changes 2026-12-09 (batch 2; the change: the mesh see-through, as wire you see a player through; a draft until it is in) for `fence_chain_link`: `art/mocks/kit/requests/batch_2/fence_chain_link_v3.png` (`state: leaning`) and `_v4` (`state: flat`, no collision). Not drafted yet: the same on `fence_post_rail` and `pole_line`, and a list of spans within one run.
+- **Status:** approved with changes 2026-12-09 (batch 2; the change: the mesh see-through, as wire you see a player through; the change is in, no longer a draft: art/mocks/kit/requests/batch_3/`fence_chain_link_v3.png`, `_v4.png`) for `fence_chain_link`: `art/mocks/kit/requests/batch_2/fence_chain_link_v3.png` (`state: leaning`) and `_v4` (`state: flat`, no collision). Not drafted yet: the same on `fence_post_rail` and `pole_line`, and a list of spans within one run. `pole_line` (a draft, batch 3) has `state: leaning | down`: picture ready, `art/mocks/kit/requests/batch_3/pole_line_v2.png`, `_v3.png`.
 
 ### KR-005: `watchtower`
 - **Kind:** new piece
@@ -194,7 +194,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** `door_set` in a fence gap (RIM); plain `fence_chain_link` (HAR).
 - **Conflict:** three shapes under one name: setting, piece and prop. Chosen: one setting on a fence span. The `cage` setting is KR-032.
-- **Status:** approved with changes 2026-12-09 (batch 2; the change: the mesh see-through, as wire you see a player through; a draft until it is in): `art/mocks/kit/requests/batch_2/fence_chain_link_v2.png` (`turnstile: true` on `fence_chain_link`).
+- **Status:** approved with changes 2026-12-09 (batch 2; the change: the mesh see-through, as wire you see a player through; the change is in, no longer a draft: art/mocks/kit/requests/batch_3/`fence_chain_link_v2.png`): `art/mocks/kit/requests/batch_2/fence_chain_link_v2.png` (`turnstile: true` on `fence_chain_link`).
 
 ### KR-010: map-wide wind value in the map header
 - **Kind:** new setting (map header; the design is already in MAP_KIT 3.2 as `env.wind_from_deg`)
@@ -232,7 +232,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no (the lifts are user-approved; a `gallery` stands in).
 - **Fallback:** `gallery` (RIM), `stair` (LAN).
 - **Merged from:** RIM's `lift_platform` and LAN's `reef_hoist`. RIM's own note says the other lifts could share it.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 3): `art/mocks/kit/requests/batch_3/lift_platform.png` (freight), `lift_platform_v2.png` (`kind: cage`), `lift_incline.png` (the incline: its rails and winch house as their own piece `lift_incline`; its car is a `lift_platform`). Drafts in `game/assets/data/kit/works.ron`. Still parts only: the car carries a `mover` id for the map's sim code.
 
 ### KR-014: `ropeway_tower` (A-frame with a sheave and a winch)
 - **Kind:** new piece
@@ -251,7 +251,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (2):** RIM (mast-climber mast), HUL (the Anvil hoist, a builder's hoist). **Also named by:** SKY (`camp_hoist`, a map-only set piece, KR-084).
 - **Blocks a build:** no.
 - **Fallback:** `mast_lattice` (+ `gallery`).
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 3): `art/mocks/kit/requests/batch_3/hoist_mast.png`, `hoist_mast_v2.png` (9 m, `landing_side: e`, no cage). A draft in `game/assets/data/kit/works.ron`; the platform is drawn at the mast's foot, its lifting is the map's mover code (`mover` id).
 
 ### KR-016: `windsock`
 - **Kind:** new piece
