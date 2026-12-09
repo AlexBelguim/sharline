@@ -37,8 +37,13 @@ pub const LOWER_Z: f32 = -14.0;
 /// The lower terrace below the Rim (MAP.md 4: Spindle and the Drop): three rects, stepping down the escarpment.
 pub(crate) const LOWER: [Rect; 3] =
     [Rect::new(0.0, 0.0, 300.0, 400.0), Rect::new(300.0, 0.0, 460.0, 330.0), Rect::new(460.0, 0.0, 540.0, 200.0)];
-/// The Rim's walls (2 m thick, on the plateau side of each edge of the lower terrace), from the terrace's slab to 0.
-/// (The east run is broken where the Rim Road's top comes out on the plateau, [`RIM_ROAD_TOP`].)
+/// Whether `(x, y)` lies on the lower terrace's side of the Rim's control line ([`LOWER`]).
+pub fn lower(x: f32, y: f32) -> bool {
+    LOWER.iter().any(|r| x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1)
+}
+/// The Rim's old walls (2 m thick, on the plateau side of each edge of the lower terrace): the plateau's slabs stop
+/// at them. The Rim itself is `terrain::rim`: a broken lip, the rock strip's prisms behind it ([`Role::Cliff`]) and
+/// the height field's ground on both sides.
 pub(crate) const RIM: [Rect; 7] = [
     Rect::new(0.0, 400.0, 302.0, 402.0),
     Rect::new(300.0, 330.0, 302.0, 400.0),
@@ -48,6 +53,8 @@ pub(crate) const RIM: [Rect; 7] = [
     Rect::new(540.0, 0.0, 542.0, 160.0),
     Rect::new(540.0, 170.0, 542.0, 200.0),
 ];
+/// Spindle's streets: the lower terrace's asphalt (where the height field is the ground, the art paints it).
+pub const SPINDLE_STREETS: [Rect; 2] = [Rect::new(170.0, 100.0, 445.0, 330.0), Rect::new(170.0, 330.0, 300.0, 380.0)];
 /// The cooling reservoir along the north edge, its bank, and its surface.
 pub(crate) const RESERVOIR: Rect = Rect::new(380.0, 838.0, 1000.0, 880.0);
 const BANK: Rect = Rect::new(380.0, 836.0, 1000.0, 838.0);
@@ -332,6 +339,10 @@ pub enum Role {
     Lower,
     /// The Rim's banded rock.
     RimWall,
+    /// The Shift Incline's track bed (the art draws the ballast with the track).
+    TrackBed,
+    /// A prism of the Rim's rock strip (`terrain::rim`): the art draws the whole face and its cap from the lip.
+    Cliff,
     Water,
     Bank,
     Wall(Style),
@@ -583,10 +594,9 @@ fn ground(k: &mut Kit) {
     // the ground's relief (`terrain`): the height field is the ground in its regions, so the slabs stop there
     let terrain = &super::data::PlumbData::embedded().terrain;
     let region = |r: &super::data::TerrainRegion| Rect::new(r.rect.0, r.rect.1, r.rect.2, r.rect.3);
-    for r in terrain.regions.iter().filter(|r| r.z > LOWER_Z + 1.0) {
+    for r in &terrain.regions {
         g.cut(region(r));
     }
-    g.cut(RIM_ROAD_TOP);
     for &(r, look) in g.pieces() {
         k.solid(Role::Ground, r, -SLAB, 0.0, look);
     }
@@ -596,27 +606,26 @@ fn ground(k: &mut Kit) {
         lower.patch(*r, L::Gravel);
     }
     // Spindle's streets
-    lower.patch(Rect::new(170.0, 100.0, 445.0, 330.0), L::Asphalt);
-    lower.patch(Rect::new(170.0, 330.0, 300.0, 380.0), L::Asphalt);
+    for r in SPINDLE_STREETS {
+        lower.patch(r, L::Asphalt);
+    }
     for r in hollow.iter().filter(|r| below(r)) {
         lower.patch(*r, L::Concrete);
     }
-    for r in terrain.regions.iter().filter(|r| r.z <= LOWER_Z + 1.0) {
+    for r in &terrain.regions {
         lower.cut(region(r));
     }
     for &(r, look) in lower.pieces() {
         k.solid(Role::Lower, r, LOWER_Z - SLAB, LOWER_Z, look);
     }
-    for r in RIM {
-        k.solid(Role::RimWall, r, LOWER_Z - SLAB, 0.0, L::Rock);
-    }
+    // the Rim: the rock strip behind its lip, its face exactly the lip's line (the art draws the face and the cap)
+    let strip = super::terrain::rim().lip.brushes(LOWER_Z - SLAB, 0.0, L::Rock);
+    k.with(Role::Cliff, |b| strip.into_iter().for_each(|br| b.world.push(br)));
     // the bank over the West Road's culvert, beside and over its pipe (the culvert's headwalls are a kit piece)
     for (x0, y0, x1, y1, z0, z1) in super::terrain::culvert_banks() {
         k.solid(Role::Ground, Rect::new(x0, y0, x1, y1), z0, z1, L::Gravel);
     }
-    // the Rim Road: a shelf up the Rim's east foot, and its top where it comes out on the plateau
-    k.ramp(Role::Ramp, RIM_ROAD, LOWER_Z, 0.0, Dir::North, L::Asphalt);
-    k.solid(Role::RimWall, RIM_ROAD_TOP, LOWER_Z, 0.0, L::Rock);
+    // (the Rim Road is graded into the height field: `terrain.grades`)
     k.solid(Role::Bank, BANK, WATER_Z - 3.5, 0.0, L::Concrete);
     k.solid(Role::Water, RESERVOIR, WATER_Z - 3.5, WATER_Z, L::Water);
     k.b.clip(BANK, 0.0, CEILING);
@@ -1209,8 +1218,9 @@ fn yards(k: &mut Kit) {
 pub(crate) const RIM_RAMPS: [(Rect, Dir); 2] =
     [(Rect::new(400.0, 290.0, 406.0, 330.0), Dir::North), (Rect::new(150.0, 360.0, 156.0, 400.0), Dir::North)];
 
-/// The Rim Road (STORY_LAYOUT.md 5, 8): an 8 m shelf along the Rim's east foot, from the Low Road at (536, 30) up
-/// 14 m to (536, 160), about 11 %, and its top, level with the plateau, through the Rim's gap to the coach park.
+/// The Rim Road (STORY_LAYOUT.md 5, 8): 8 m of road along the Rim's east foot, from the Low Road at (536, 30) up
+/// 14 m to (536, 160), about 11 %, and its top, level with the plateau, by the coach park. Its ground is the height
+/// field's (`terrain.grades`: a bench on a fill bank against the Rim's face).
 pub const RIM_ROAD: Rect = Rect::new(532.0, 30.0, 540.0, 160.0);
 pub const RIM_ROAD_TOP: Rect = Rect::new(532.0, 160.0, 542.0, 170.0);
 
@@ -1426,7 +1436,7 @@ fn rim_and_massing(k: &mut Kit) {
         k.stair(Rect::new(i.stair_x.0, i.foot_y, i.stair_x.1, i.head_y), i.foot_z, i.head_z, Dir::North);
         if moving {
             let (bed, z0, z1) = super::incline::bed(i);
-            k.with(Role::Ramp, |b| b.ramp(bed, z0, z1, Dir::North, BrushKind::SolidNonWalkable, L::Concrete));
+            k.with(Role::TrackBed, |b| b.ramp(bed, z0, z1, Dir::North, BrushKind::SolidNonWalkable, L::Concrete));
         } else {
             for (r, z0, z1, rail) in super::incline::car_boxes(i, super::incline::along(i, 0.0)) {
                 k.solid(if rail { Role::Rail } else { Role::Slab(Style::Bridge) }, r, z0, z1, L::Metal);

@@ -13,6 +13,7 @@ use vetf_art::{capture, config, harbour, lighting, render};
 pub mod base;
 pub mod desert;
 pub mod far;
+pub mod ground;
 pub mod halls;
 pub mod incline;
 pub mod kit;
@@ -123,10 +124,17 @@ fn split_into_chunks(chunks: &mut BTreeMap<(i32, i32), ArtMesh>, m: ArtMesh) {
             let c = to_design((p[0] + p[1] + p[2]) / 3.0);
             let dst = chunks.entry(chunk_of(c.x, c.y)).or_default().parts.entry(paint).or_default();
             let base = dst.positions.len() as u32;
+            // (a blend skirt's weights go with its corners; a part without any keeps none)
+            if !part.weights.is_empty() {
+                dst.weights.resize(base as usize, 1.0);
+            }
             for (k, &i) in t.iter().enumerate() {
                 dst.positions.push(part.positions[i as usize]);
                 dst.normals.push(part.normals[i as usize]);
                 dst.indices.push(base + k as u32);
+                if !part.weights.is_empty() {
+                    dst.weights.push(part.weight(i as usize));
+                }
             }
         }
     }
@@ -438,6 +446,10 @@ mod tests {
         all.append(&art.line_near);
         all.append(&art.far);
         all.append(&art.skyline);
+        // (a blend skirt lies on its ground's own triangles by design: the shader's depth bias draws it over them)
+        for part in all.parts.values_mut() {
+            *part = std::mem::take(part).split_skirts().0;
+        }
         let mut bad = all.fighting_faces(40);
         let d = PlumbData::embedded();
         let mut movers = line::car_mesh(d);
@@ -469,7 +481,7 @@ mod tests {
         use vetf_map_plumb_line::layout::Role;
         let (_, art) = vetf_map_plumb_line::build_art();
         for p in &art.pieces {
-            if matches!(p.role, Role::InOctagon | Role::Water | Role::Ribbon) {
+            if matches!(p.role, Role::InOctagon | Role::Water | Role::Ribbon | Role::Cliff | Role::TrackBed) {
                 continue;
             }
             let mut m = ArtMesh::default();

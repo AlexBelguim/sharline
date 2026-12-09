@@ -16,6 +16,7 @@
 #[allow(unused_imports)]
 use vetf_sim::{ai, bot, build_mode, frontline, input, level, map_env, maps, movement, penetration, raid_clock, rng};
 
+pub mod cliff;
 pub mod climber;
 pub mod data;
 pub mod features;

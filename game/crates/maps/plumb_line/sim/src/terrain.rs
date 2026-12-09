@@ -1,10 +1,16 @@
-//! SKYFOOT's ground relief (design/maps/tether_base/STORY_LAYOUT.md 4.1, 8, 12 "Terrain").
+//! SKYFOOT's ground relief (design/maps/tether_base/STORY_LAYOUT.md 4.1, 8, 12 "Terrain"; DIRECTION_LOG 74).
 //!
 //! The map's ground is flat slabs (the plateau at 0, the lower terrace at -14) except inside the `terrain` regions of
 //! `plumb_line.ron` ([`super::data::Terrain`]), where it is one height field on a [`CELL`] grid: the named open zones
 //! fold under two noise layers (so they have low ground to lie in), flats keep the relief off the roads, the pads, the
 //! spawns and everything built, the Camp Wash cuts its 8 m channel from the bluff's foot down to the Rim, and the West
 //! Road crosses the wash on a culvert, a 1.5 m hump in the road.
+//!
+//! The Rim is in the field's regions too ([`rim`]): its lip is a broken line of bays and spurs
+//! ([`super::cliff::Lip`]), its face is the rock strip's prisms behind that line (the level's brushes), and the field
+//! is the ground on both sides of it: the plateau behind, and in front the lower terrace with a talus apron heaped
+//! against the face. The Rim Road is graded into the field ([`super::data::Grade`]): a bench up the face on a fill
+//! bank. Each lift's track lies on a scree rib.
 //!
 //! Outside the regions the field is a hole and the slabs are the ground; [`layout`](super::layout) cuts the regions
 //! out of the slabs, so the two meet edge to edge at the same height (the relief fades to nothing at a region's edge).
@@ -14,8 +20,11 @@
 //! [`height`] is the designed surface; [`field`] samples it into the collision height field, and the art meshes the
 //! same samples, so what is drawn is what is stood on.
 
+use super::cliff::{self, Lip};
 use super::data::{PlumbData, Terrain};
+use super::layout::LOWER_Z;
 use crate::movement::collision::Heightfield;
+use glam::Vec2;
 use std::sync::OnceLock;
 
 /// The field's sample spacing (m), its south-west sample and its size (the whole map, 1000 x 880 m).
@@ -79,15 +88,199 @@ fn rect_distance(r: (f32, f32, f32, f32), x: f32, y: f32) -> f32 {
     dx.hypot(dy)
 }
 
-/// The region `(x, y)` lies in (edges included): its base height.
-pub fn region_z(x: f32, y: f32) -> Option<f32> {
-    t().regions.iter().find(|r| in_rect(r.rect, x, y)).map(|r| r.z)
+/// Whether `(x, y)` lies in a region (edges included).
+pub fn in_region(x: f32, y: f32) -> bool {
+    t().regions.iter().any(|r| in_rect(r.rect, x, y))
 }
 
-/// Whether the field is the ground at `(x, y)` (inside a region, outside the culvert's footprint).
-pub fn is_field(x: f32, y: f32) -> bool {
-    region_z(x, y).is_some() && !in_rect(culvert_rect(), x, y)
+/// The region `(x, y)` lies in (edges included): its base height, the plateau's or the lower terrace's.
+pub fn region_z(x: f32, y: f32) -> Option<f32> {
+    in_region(x, y).then(|| base_z(x, y))
 }
+
+/// Whether the field is the ground at `(x, y)` (inside a region, outside the culvert's footprint and the Rim's rock).
+pub fn is_field(x: f32, y: f32) -> bool {
+    in_region(x, y) && !in_rect(culvert_rect(), x, y) && !rim_signed(x, y).is_some_and(|(sd, _)| in_hole_band(sd))
+}
+
+// ---------------------------------------------------------------------------------------------- the Rim
+
+/// The Rim: its lip, and the stations along its control line (arc length, a spur's reach, the talus's height).
+pub struct RimModel {
+    pub lip: Lip,
+    stations: Vec<(f32, f32, f32)>,
+}
+
+/// How much the low ground falls per metre it runs on under the rock.
+const UNDER_ROCK_DIP: f32 = 0.15;
+/// How far from the lip the Rim shapes the ground at most (its talus and its rock strip).
+const RIM_REACH: f32 = 40.0;
+
+impl RimModel {
+    /// A spur's reach and the talus's height `s` metres along the control line.
+    fn station(&self, s: f32) -> (f32, f32) {
+        let st = &self.stations;
+        let i = st.partition_point(|q| q.0 <= s);
+        if i == 0 {
+            return (st[0].1, st[0].2);
+        }
+        if i == st.len() {
+            return (st[i - 1].1, st[i - 1].2);
+        }
+        let (a, b) = (st[i - 1], st[i]);
+        let k = (s - a.0) / (b.0 - a.0).max(1e-3);
+        (a.1 + (b.1 - a.1) * k, a.2 + (b.2 - a.2) * k)
+    }
+
+    /// The talus's height against the face `s` metres along the control line.
+    pub fn talus_top(&self, s: f32) -> f32 {
+        let r = &t().rim;
+        let wander = value_noise(s, 7.3, r.talus_wavelength_m, r.seed.wrapping_add(31));
+        self.station(s).1 * (1.0 + r.talus_wander * wander)
+    }
+}
+
+/// The Rim's model (built once from `terrain.rim`).
+pub fn rim() -> &'static RimModel {
+    static RIM: OnceLock<RimModel> = OnceLock::new();
+    RIM.get_or_init(|| {
+        let r = &t().rim;
+        let v = |p: &(f32, f32)| Vec2::new(p.0, p.1);
+        let control: Vec<Vec2> = r.control.iter().map(v).collect();
+        let behind: Vec<Vec2> = r.behind.iter().map(v).collect();
+        let mut stations: Vec<(f32, f32, f32)> =
+            r.stations.iter().map(|q| (along(&r.control, q.at.0, q.at.1).1, q.spur_m, q.talus_m)).collect();
+        stations.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut model = RimModel { lip: Lip::default(), stations };
+        let spec = cliff::Spec { step_m: r.step_m, corner_m: r.corner_m, depth_m: r.depth_m };
+        let lip = Lip::new(&control, &behind, &spec, |p, s| {
+            let pin = r
+                .pins
+                .iter()
+                .map(|&(x, y, radius)| smoothstep(radius, radius + r.pin_fade_m, (p - Vec2::new(x, y)).length()))
+                .fold(1.0, f32::min);
+            let n = value_noise(s, 0.0, r.wavelength_m, r.seed)
+                + r.rough * value_noise(s, 3.1, r.rough_wavelength_m, r.seed.wrapping_add(17));
+            let n = (n * 1.6).clamp(-1.0, 1.0);
+            pin * if n > 0.0 { model.station(s).0 * n } else { r.bay_m * n }
+        });
+        model.lip = lip;
+        model
+    })
+}
+
+/// How far `(x, y)` lies behind the Rim's lip (negative in front of the face) and how far along the control line,
+/// within the Rim's reach.
+pub fn rim_signed(x: f32, y: f32) -> Option<(f32, f32)> {
+    rim().lip.signed(Vec2::new(x, y), RIM_REACH)
+}
+
+/// Whether a sample `sd` metres behind the lip is one of the field's holes under the rock strip.
+fn in_hole_band(sd: f32) -> bool {
+    let jump = t().rim.jump_m;
+    sd >= jump && sd < jump + cliff::hole_band(CELL)
+}
+
+/// Whether `(x, y)` is the lower terrace's ground (in front of the Rim; the field's low ground runs on `jump_m` under
+/// the rock).
+pub fn is_low(x: f32, y: f32) -> bool {
+    match rim_signed(x, y) {
+        Some((sd, _)) => sd < t().rim.jump_m,
+        // (clear of the lip, the control line's side says it)
+        None => super::layout::lower(x, y),
+    }
+}
+
+/// The flat ground's height at `(x, y)`: the plateau's or the lower terrace's.
+pub fn base_z(x: f32, y: f32) -> f32 {
+    if is_low(x, y) { LOWER_Z } else { 0.0 }
+}
+
+/// The talus at `(x, y)`: how high over the lower terrace its straight slope lies (0 clear of it; the ground
+/// itself rounds its foot, [`height`]).
+pub fn talus(x: f32, y: f32) -> f32 {
+    talus_slope(x, y).map_or(0.0, |h| h.max(0.0))
+}
+
+/// The talus's straight slope over the lower terrace at `(x, y)`, on past its foot (negative there); `None` where
+/// the Rim has no talus.
+fn talus_slope(x: f32, y: f32) -> Option<f32> {
+    let (sd, s) = rim_signed(x, y)?;
+    let r = &t().rim;
+    let top = rim().talus_top(s);
+    (sd < r.jump_m && top > 0.01).then(|| top - (-sd).max(0.0) * r.talus_deg.to_radians().tan())
+}
+
+/// The higher of two heights, rounded over `e` where they are close: a heap's foot on the ground, or two heaps
+/// meeting, is a curve and not a crease (a crease at an angle to the grid is a sawtooth in a height field, to walk
+/// on and to look at).
+fn smax(a: f32, b: f32, e: f32) -> f32 {
+    a.max(b) + (e - (a - b).abs()).max(0.0).powi(2) / (4.0 * e)
+}
+
+/// A graded line: its points with heights, the level strip's half width, the fill bank's slope (rise per metre),
+/// and its bounds grown by its bank's reach.
+struct GradeLine {
+    line: Vec<(f32, f32, f32)>,
+    half: f32,
+    fill: f32,
+    bounds: (f32, f32, f32, f32),
+}
+
+/// The graded lines: the data's, and a scree rib under each lift's track (`rib_drop_m` under its bed).
+fn grades() -> &'static Vec<GradeLine> {
+    static GRADES: OnceLock<Vec<GradeLine>> = OnceLock::new();
+    GRADES.get_or_init(|| {
+        let d = PlumbData::embedded();
+        let t = &d.terrain;
+        let mut v: Vec<(Vec<(f32, f32, f32)>, f32, f32)> =
+            t.grades.iter().map(|g| (g.line.clone(), g.half_m, g.fill_deg)).collect();
+        for i in [&d.incline, &d.hoist] {
+            let (r, z0, z1) = super::incline::bed(i);
+            let x = (r.x0 + r.x1) / 2.0;
+            v.push((
+                vec![(x, r.y0, z0 - t.rib_drop_m), (x, r.y1, z1 - t.rib_drop_m)],
+                (r.x1 - r.x0) / 2.0,
+                t.rib_fill_deg,
+            ));
+        }
+        v.into_iter()
+            .map(|(line, half, deg)| {
+                let fill = deg.to_radians().tan();
+                let top = line.iter().map(|p| p.2).fold(f32::NEG_INFINITY, f32::max);
+                let reach = half + (top - LOWER_Z).max(0.0) / fill + 1.0;
+                let b =
+                    line.iter().fold((f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY), |b, p| {
+                        (b.0.min(p.0), b.1.min(p.1), b.2.max(p.0), b.3.max(p.1))
+                    });
+                GradeLine { line, half, fill, bounds: (b.0 - reach, b.1 - reach, b.2 + reach, b.3 + reach) }
+            })
+            .collect()
+    })
+}
+
+/// How high the graded lines lift the ground at `(x, y)` (the highest of them, rounded where two meet; far below
+/// the ground clear of them).
+pub fn graded(x: f32, y: f32) -> f32 {
+    let mut h = -1e6f32;
+    for g in grades().iter().filter(|g| in_rect(g.bounds, x, y)) {
+        let (mut best, mut z) = (f32::INFINITY, 0.0);
+        for w in g.line.windows(2) {
+            let ((x0, y0, z0), (x1, y1, z1)) = (w[0], w[1]);
+            let (dx, dy) = (x1 - x0, y1 - y0);
+            let k = (((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy).max(1e-6)).clamp(0.0, 1.0);
+            let d = (x - x0 - dx * k).hypot(y - y0 - dy * k);
+            if d < best {
+                best = d;
+                z = z0 + (z1 - z0) * k;
+            }
+        }
+        h = smax(h, z - (best - g.half).max(0.0) * g.fill, t().rim.foot_round_m);
+    }
+    h
+}
+
+// ---------------------------------------------------------------------------------------------- the culvert
 
 /// The culvert's footprint (x0, y0, x1, y1): the field's hole, the banks' boxes, the kit piece's box.
 pub fn culvert_rect() -> (f32, f32, f32, f32) {
@@ -107,7 +300,7 @@ pub fn culvert_floor() -> f32 {
 pub fn culvert_banks() -> [(f32, f32, f32, f32, f32, f32); 4] {
     let c = t().culvert;
     let (x0, y0, x1, y1) = culvert_rect();
-    let (floor, top) = (culvert_floor(), region_z(c.x, c.y).unwrap_or(0.0) + c.hump_m);
+    let (floor, top) = (culvert_floor(), base_z(c.x, c.y) + c.hump_m);
     let (p0, p1) = (c.x - c.r - c.pipe_wall_m, c.x + c.r + c.pipe_wall_m);
     [
         (x0, y0, p0, y1, floor, top),
@@ -128,7 +321,7 @@ fn lattice(i: i32, j: i32, seed: u32) -> f32 {
 }
 
 /// Smooth value noise in -1..1 with features `wl` metres across.
-fn value_noise(x: f32, y: f32, wl: f32, seed: u32) -> f32 {
+pub fn value_noise(x: f32, y: f32, wl: f32, seed: u32) -> f32 {
     let (u, v) = (x / wl, y / wl);
     let (i, j) = (u.floor() as i32, v.floor() as i32);
     let (fu, fv) = (u - i as f32, v - j as f32);
@@ -148,7 +341,12 @@ fn built_flats() -> &'static Vec<(f32, f32, f32, f32)> {
         let d = PlumbData::embedded();
         let t = &d.terrain;
         let mut v = vec![];
-        let near_ground = |x: f32, y: f32, z: f32| region_z(x, y).is_some_and(|b| z <= b + 0.5);
+        // (the plain plateau or terrace height, by the control line: the Rim's own model is not needed for this)
+        let flat_z = |x: f32, y: f32| if super::layout::lower(x, y) { LOWER_Z } else { 0.0 };
+        // (what stands by the Rim's edge needs no flat: the ground is level over the rock strip, and nothing folds
+        // at the Rim's foot)
+        let by_rim = |x: f32, y: f32| along(&t.rim.control, x, y).0 < t.rim.depth_m + 4.5;
+        let near_ground = |x: f32, y: f32, z: f32| in_region(x, y) && z <= flat_z(x, y) + 0.5 && !by_rim(x, y);
         for p in &d.fill.pieces {
             let [x, y, z] = p.position.map(|v| v as f32);
             let [dx, dy, _] = p.dimensions_m.map(|v| v as f32);
@@ -158,10 +356,9 @@ fn built_flats() -> &'static Vec<(f32, f32, f32, f32)> {
                 (dx * a.sin()).abs() / 2.0 + (dy * a.cos()).abs() / 2.0,
             );
             let r = (x - hx, y - hy, x + hx, y + hy);
-            let touches = t
-                .regions
-                .iter()
-                .any(|g| r.0 <= g.rect.2 && r.2 >= g.rect.0 && r.1 <= g.rect.3 && r.3 >= g.rect.1 && z <= g.z + 0.5);
+            let touches = z <= flat_z(x, y) + 0.5
+                && !by_rim(x, y)
+                && t.regions.iter().any(|g| r.0 <= g.rect.2 && r.2 >= g.rect.0 && r.1 <= g.rect.3 && r.3 >= g.rect.1);
             if touches {
                 let m = t.piece_flat_m;
                 v.push((r.0 - m, r.1 - m, r.2 + m, r.3 + m));
@@ -208,7 +405,7 @@ pub fn wash_depth(x: f32, y: f32) -> f32 {
     across * ends
 }
 
-/// The ground without the culvert's hump.
+/// The ground without the culvert's hump, the banks, the talus and the graded lines.
 fn base_height(x: f32, y: f32) -> f32 {
     let t = t();
     let Some(base) = region_z(x, y) else { return 0.0 };
@@ -259,28 +456,68 @@ pub fn bank(x: f32, y: f32) -> f32 {
         .fold(0.0, f32::max)
 }
 
-/// The ground's height at design `(x, y)` inside a region (the region's base height elsewhere: the slabs are there).
+/// The ground's height at design `(x, y)` inside a region (the flat ground's height elsewhere: the slabs are there).
+/// In front of the Rim the talus and the graded lines lie on the lower terrace; the low ground runs on under the
+/// rock's face (`rim.jump_m`), where the rock strip's prisms stand over it.
 pub fn height(x: f32, y: f32) -> f32 {
-    let Some(base) = region_z(x, y) else { return 0.0 };
+    let base = base_z(x, y);
+    if !in_region(x, y) {
+        return base;
+    }
     let mut h = base_height(x, y);
     if let k @ 0.001.. = bank(x, y) {
         h = h.max(base + k);
     }
-    match hump(x, y) {
-        k if k > 0.0 => h.max(base + k),
-        _ => h,
+    if let k @ 0.0001.. = hump(x, y) {
+        h = h.max(base + k);
     }
+    if base < -1.0 {
+        h += heaped_on(x, y, h);
+        // under the rock the low ground dips away, so it never lies in the plane of the rock strip's top (where
+        // the Rim Road comes up level with the plateau)
+        if let Some((sd, _)) = rim_signed(x, y).filter(|(sd, _)| *sd > 0.0) {
+            h -= UNDER_ROCK_DIP * sd;
+        }
+    } else if rim_signed(x, y).is_some() {
+        // the plateau is level over the Rim's rock strip (its prisms' tops are the ground there): the relief and the
+        // wash's end come in over 4 m behind it
+        let r = &t().rim;
+        h = base + (h - base) * smoothstep(r.depth_m + 0.5, r.depth_m + 4.5, along(&r.control, x, y).0);
+    }
+    h
 }
 
-/// The collision height field: [`height`] every [`CELL`] metres from [`ORIGIN`], a hole outside the regions and over
-/// the culvert (a sample inside its footprint, so exactly its quads).
+/// How high the talus and the graded lines (the Rim Road's bank, the lifts' ribs) are heaped at `(x, y)` on ground
+/// that lies at `h` without them: their feet are rounded into it.
+fn heaped_on(x: f32, y: f32, h: f32) -> f32 {
+    let e = t().rim.foot_round_m;
+    let mut heap = graded(x, y);
+    if let Some(k) = talus_slope(x, y) {
+        heap = smax(heap, LOWER_Z + k, e);
+    }
+    smax(h, heap, e) - h
+}
+
+/// How high the talus and the graded lines are heaped on the lower terrace's ground at `(x, y)` (0 on the plateau).
+pub fn heaped(x: f32, y: f32) -> f32 {
+    if !in_region(x, y) || !is_low(x, y) {
+        return 0.0;
+    }
+    heaped_on(x, y, base_height(x, y))
+}
+
+/// The collision height field: [`height`] every [`CELL`] metres from [`ORIGIN`], a hole outside the regions, over
+/// the culvert (a sample inside its footprint, so exactly its quads) and in a band under the Rim's rock strip, so no
+/// quad joins the lower terrace's ground to the plateau's ([`cliff::hole_band`]).
 pub fn field() -> Heightfield {
     let (x0, y0, x1, y1) = culvert_rect();
     let at = |k: usize| (ORIGIN[0] + (k % NX) as f32 * CELL, ORIGIN[1] + (k / NX) as f32 * CELL);
     let h: Vec<f32> = (0..NX * NY).map(|k| at(k)).map(|(x, y)| height(x, y)).collect();
     Heightfield::new(ORIGIN, CELL, NX, NY, h, |k| {
         let (x, y) = at(k);
-        region_z(x, y).is_none() || (x > x0 && x < x1 && y > y0 && y < y1)
+        !in_region(x, y)
+            || (x > x0 && x < x1 && y > y0 && y < y1)
+            || rim_signed(x, y).is_some_and(|(sd, _)| in_hole_band(sd))
     })
     .expect("SKYFOOT's height field")
 }
@@ -326,11 +563,13 @@ mod tests {
                     (x0, y0 + (y1 - y0) * s),
                     (x1, y0 + (y1 - y0) * s),
                 ] {
-                    // (the wash's ends and the culvert's hump lie inside the regions)
-                    if other(x, y) {
+                    // (the wash's ends and the culvert's hump lie inside the regions; the Rim runs off the map's
+                    // west and south edges, and nothing joins the field under its rock strip)
+                    if other(x, y) || x <= 0.0 || y <= 0.0 || rim_signed(x, y).is_some_and(|(sd, _)| in_hole_band(sd)) {
                         continue;
                     }
-                    assert!((height(x, y) - r.z).abs() < 0.02, "{} at ({x}, {y}): {}", r.name, height(x, y));
+                    let z = base_z(x, y);
+                    assert!((height(x, y) - z).abs() < 0.02, "{} at ({x}, {y}): {} for {z}", r.name, height(x, y));
                 }
                 s += 0.01;
             }
@@ -359,7 +598,7 @@ mod tests {
                     let (x, y) =
                         (w[0].0 + (w[1].0 - w[0].0) * k as f32 / 10.0, w[0].1 + (w[1].1 - w[0].1) * k as f32 / 10.0);
                     let Some(z) = region_z(x, y) else { continue };
-                    if wash_depth(x, y) > 0.0 || hump(x, y) > 0.0 {
+                    if wash_depth(x, y) > 0.0 || hump(x, y) > 0.0 || heaped(x, y) > 0.0 {
                         continue;
                     }
                     assert!((height(x, y) - z).abs() < 1e-3, "{} at ({x}, {y}): {}", l.name, height(x, y));
@@ -385,7 +624,8 @@ mod tests {
         }
         // a frame walks out of it: no slope across it steeper than 45 degrees on the 2 m grid
         let mut worst = 0.0f32;
-        for j in 201..372 {
+        // (north of the Rim's rock strip, where the wash's end comes up to the plateau)
+        for j in 208..372 {
             for i in 42..72 {
                 let (x, y) = (i as f32 * CELL, j as f32 * CELL);
                 if in_rect(culvert_rect(), x, y)
@@ -457,6 +697,139 @@ mod tests {
             y += CELL;
         }
         assert!(steepest < max_slope, "steepest {:.1} deg", steepest.atan().to_degrees());
+    }
+
+    /// DIRECTION_LOG 74: the Rim's lip is a broken line. It leaves the control line by metres (bays and spurs), stays
+    /// on it at the pins, and never by more than its stations allow.
+    #[test]
+    fn the_rims_lip_is_broken_into_bays_and_spurs_and_pinned_where_things_are_built() {
+        let r = &t().rim;
+        let lip = &rim().lip;
+        assert!(lip.line.len() > 200, "{} vertices", lip.line.len());
+        let (mut out, mut into) = (0.0f32, 0.0f32);
+        for (p, s) in lip.line.iter().zip(&lip.s) {
+            // (its offset from the control line: out is on the lower terrace's side)
+            let d = along(&r.control, p.x, p.y).0 * if super::super::layout::lower(p.x, p.y) { 1.0 } else { -1.0 };
+            out = out.max(d);
+            into = into.min(d);
+            for &(x, y, radius) in &r.pins {
+                if (*p - Vec2::new(x, y)).length() < radius {
+                    assert!(d.abs() < 0.01, "the lip is {d} m off the control line at the pin ({x}, {y}), s {s}");
+                }
+            }
+        }
+        assert!(out > 3.0 && out < 6.0, "the longest spur stands {out} m out");
+        // (a spur corner of the control line is cut back by up to 0.38 of the corner's radius)
+        assert!(into < -1.0 && into > -(r.bay_m.max(0.4 * r.corner_m) + 0.3), "the deepest bay cuts {into} m in");
+    }
+
+    /// The rock strip's prisms stand over every hole of the field under the Rim, and no quad of the field joins the
+    /// lower terrace's ground to the plateau's.
+    #[test]
+    fn the_rock_strip_covers_the_fields_holes_and_no_quad_climbs_the_rim() {
+        let hf = field();
+        let strip = rim().lip.brushes(LOWER_Z - 2.0, 0.0, crate::movement::collision::Look::Rock);
+        let covered = |x: f32, y: f32| {
+            let p = glam::Vec3::new(x, -1.0, -y);
+            strip.iter().any(|b| b.planes.iter().all(|pl| pl.normal.dot(p) <= pl.dist + 1e-3))
+        };
+        let (mut holes, mut low_quads) = (0, 0);
+        for j in 0..NY - 1 {
+            for i in 0..NX - 1 {
+                let (x, y) = (i as f32 * CELL, j as f32 * CELL);
+                if !in_region(x, y) || !in_region(x + CELL, y + CELL) {
+                    continue;
+                }
+                let Some((sd, _)) = rim_signed(x + CELL / 2.0, y + CELL / 2.0) else { continue };
+                if hf.is_hole(i, j) {
+                    if sd.abs() < 12.0 && !in_rect(culvert_rect(), x + 1.0, y + 1.0) {
+                        for (dx, dy) in [(0.05, 0.05), (1.0, 1.0), (1.95, 0.05), (0.05, 1.95), (1.95, 1.95)] {
+                            assert!(covered(x + dx, y + dy), "a hole of the field at ({x}, {y}) is open");
+                        }
+                        holes += 1;
+                    }
+                    continue;
+                }
+                let corners = [(x, y), (x + CELL, y), (x, y + CELL), (x + CELL, y + CELL)];
+                let low = corners.iter().filter(|c| is_low(c.0, c.1)).count();
+                assert!(low == 0 || low == 4, "the quad at ({x}, {y}) joins the terrace to the plateau");
+                low_quads += usize::from(low == 4);
+                // the plateau's ground behind the strip is level with the strip's top
+                if low == 0 && corners.iter().all(|c| along(&t().rim.control, c.0, c.1).0 < t().rim.depth_m + 0.5) {
+                    for c in corners {
+                        assert!(
+                            height(c.0, c.1).abs() < 1e-4,
+                            "the plateau at {c:?} behind the Rim: {}",
+                            height(c.0, c.1)
+                        );
+                    }
+                }
+            }
+        }
+        assert!(holes > 500 && low_quads > 2000, "{holes} holes, {low_quads} low quads");
+    }
+
+    /// The talus lies against the face at its stations' heights and falls at its slope; no cell of the lower
+    /// terrace's ground by the Rim is steeper than the controller walks.
+    #[test]
+    fn the_talus_is_heaped_against_the_face_and_walkable() {
+        let r = &t().rim;
+        // on the open west run it stands metres high at the face and is gone 20 m out
+        let (sd, _) = rim_signed(60.0, 396.0).expect("by the west run");
+        assert!(sd < 0.0, "(60, 396) is in front of the face: {sd}");
+        let mut top = 0.0f32;
+        for k in 0..40 {
+            top = top.max(talus(60.0, 404.0 - k as f32 * 0.25));
+        }
+        assert!(top > 5.0 && top < 9.0, "the talus at the west run: {top}");
+        assert!(talus(60.0, 380.0) == 0.0 && heaped(60.0, 380.0) < 1e-4);
+        // none along the Rim Road
+        assert!(talus(539.0, 100.0) == 0.0);
+        let max_slope = vetf_sim::data::GameData::embedded().movement.ground.max_slope_deg.to_radians().tan();
+        let hf = field();
+        let mut steepest = 0.0f32;
+        for j in 0..NY - 1 {
+            for i in 0..NX - 1 {
+                let (x, y) = (i as f32 * CELL, j as f32 * CELL);
+                if hf.is_hole(i, j) || !is_low(x, y) || rim_signed(x, y).is_none_or(|(sd, _)| sd > 0.0) {
+                    continue;
+                }
+                let h = [height(x, y), height(x + CELL, y), height(x + CELL, y + CELL), height(x, y + CELL)];
+                // (the collision's two triangles: south-east and north-west of the SW-NE diagonal)
+                for (gx, gy) in [(h[1] - h[0], h[2] - h[1]), (h[2] - h[3], h[3] - h[0])] {
+                    steepest = steepest.max((gx / CELL).hypot(gy / CELL));
+                }
+            }
+        }
+        assert!(steepest < max_slope, "steepest {:.1} deg", steepest.atan().to_degrees());
+        assert!(
+            steepest > (r.talus_deg - 6.0).to_radians().tan(),
+            "steepest only {:.1} deg",
+            steepest.atan().to_degrees()
+        );
+    }
+
+    /// The Rim Road is a bench in the field: its 11 % grade from the Low Road to the plateau, level across the road
+    /// and its shoulders, a fill bank falling away west of it.
+    #[test]
+    fn the_rim_road_is_graded_into_the_rims_face() {
+        let g = t().grades.iter().find(|g| g.name == "rim_road").expect("the Rim Road's grade");
+        let (a, b) = (g.line[0], g.line[1]);
+        assert!(((b.2 - a.2) / (b.1 - a.1) - 0.11).abs() < 0.01, "about 11 %");
+        assert!((height(536.0, 26.0) - LOWER_Z).abs() < 0.1, "the Low Road at its foot: {}", height(536.0, 26.0));
+        // (its foot is rounded into the Low Road: the grade is exact from 1.5 m up)
+        for k in 3..=13 {
+            let y = a.1 + (b.1 - a.1) * k as f32 / 13.0;
+            let z = a.2 + (b.2 - a.2) * k as f32 / 13.0;
+            for x in [532.0, 534.0, 536.0, 538.0, 540.0] {
+                assert!((height(x, y) - z).abs() < 0.02, "the road at ({x}, {y}): {} for {z}", height(x, y));
+            }
+            // its bank falls away to the west, no steeper than its fill
+            let fall = height(530.0, y) - height(524.0, y);
+            assert!(fall >= -1e-3 && fall <= 6.0 * g.fill_deg.to_radians().tan() + 0.01, "the bank at y {y}: {fall}");
+        }
+        assert!((height(536.0, 166.0)).abs() < 1e-3, "the road's head is level with the plateau");
+        assert!(height(520.0, 150.0) < -5.0 && height(505.0, 150.0) < -13.0, "the bank reaches the terrace");
     }
 
     #[test]

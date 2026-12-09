@@ -3,8 +3,8 @@
 //! wait at the top, down, a wait at the foot, a pure function of the raid's time like the climber. The Camp Hoist's
 //! car is stuck two thirds of the way up, a still ledge (the level's own brushes, [`car_boxes`]).
 //!
-//! The track has no floor of its own: a short bed under the car's low end, which no one can stand on, keeps players
-//! from walking under the car where it comes down to the ground; above that the car runs metres over the ground.
+//! The track lies in a bed of ballast on a scree rib up the Rim's face (the height field's, `terrain`): the moving
+//! car's bed is a brush no one can stand on, so no one is under the car where it comes down.
 
 use super::climber::{MoverPiece, Part};
 use super::data::Incline;
@@ -84,12 +84,13 @@ pub fn slope(i: &Incline) -> f32 {
     (i.head_z - i.foot_z) / (i.head_y - i.foot_y - i.car_len_m)
 }
 
-/// The bed under the moving car's low end (rect, z0, z1 rising north): from 2 m past the car's foot position, 8 m
-/// long, its top always at least half a metre under the car's deck as it passes (the deck is level, the track is
-/// not: the car's front end is the low point over the bed).
+/// The track's bed (rect, z0, z1 rising north): from 2 m past the car's foot position up to the Rim's edge, its
+/// top always at least half a metre under the car's deck as it passes (the deck is level, the track is not: the
+/// car's front end is the low point over the bed). The ballast the sleepers lie in, on a scree rib of the height
+/// field (`terrain`); no one can stand on it.
 pub fn bed(i: &Incline) -> (Rect, f32, f32) {
     let y0 = i.foot_y + i.car_len_m + 2.0;
-    let len = 8.0;
+    let len = i.head_y - y0;
     (Rect::new(i.track_x.0, y0, i.track_x.1, y0 + len), i.foot_z, i.foot_z + slope(i) * len)
 }
 

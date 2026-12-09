@@ -145,14 +145,89 @@
     // crosses it on a culvert with a 1.5 m hump. Design metres; regions on even metres.
     terrain: (
         regions: [
-            (name: "west_flat", rect: (36.0, 412.0, 290.0, 486.0), z: 0.0),
-            (name: "camp_wash", rect: (84.0, 402.0, 144.0, 744.0), z: 0.0),
-            (name: "north_flat", rect: (384.0, 748.0, 670.0, 832.0), z: 0.0),
-            (name: "east_strip", rect: (912.0, 330.0, 982.0, 600.0), z: 0.0),
-            (name: "south_plateau", rect: (560.0, 22.0, 930.0, 100.0), z: 0.0),
-            (name: "terrace_foot", rect: (310.0, 6.0, 520.0, 86.0), z: -14.0),
-            (name: "spoil_bank", rect: (364.0, 544.0, 412.0, 732.0), z: 0.0),
+            (name: "west_flat", rect: (36.0, 412.0, 290.0, 486.0)),
+            (name: "camp_wash", rect: (84.0, 402.0, 144.0, 744.0)),
+            (name: "north_flat", rect: (384.0, 748.0, 670.0, 832.0)),
+            (name: "east_strip", rect: (912.0, 330.0, 982.0, 600.0)),
+            (name: "south_plateau", rect: (560.0, 22.0, 930.0, 100.0)),
+            (name: "terrace_foot", rect: (310.0, 6.0, 520.0, 86.0)),
+            (name: "spoil_bank", rect: (364.0, 544.0, 412.0, 732.0)),
+            // the Rim (DIRECTION_LOG 74): a band along each run of it, 12 m of plateau behind the control line (the
+            // rock strip) and the talus's reach in front of it (less where Spindle's streets come up to the face)
+            (name: "rim_west", rect: (0.0, 380.0, 312.0, 412.0)),
+            (name: "rim_spindle_west", rect: (288.0, 318.0, 312.0, 400.0)),
+            (name: "rim_spindle_north", rect: (288.0, 318.0, 472.0, 342.0)),
+            (name: "rim_plaza", rect: (446.0, 188.0, 472.0, 342.0)),
+            (name: "rim_south", rect: (446.0, 178.0, 552.0, 212.0)),
+            (name: "rim_east", rect: (496.0, 0.0, 560.0, 212.0)),
+            // the lifts' scree ribs, where they run out past the Rim's band onto the terrace
+            (name: "hoist_rib", rect: (140.0, 356.0, 170.0, 380.0)),
+            (name: "incline_rib", rect: (386.0, 286.0, 424.0, 318.0)),
         ],
+        // THE RIM. Its top edge's control line with the plateau on its left (the old straight walls' faces), cut
+        // into a lip of bays and spurs every 4 m, every corner rounded from 9 m out; the rock strip behind it is
+        // 11 m deep. The field's low ground runs 3 m under the rock.
+        rim: (
+            control: [(0.0, 400.0), (300.0, 400.0), (300.0, 330.0), (460.0, 330.0), (460.0, 200.0), (540.0, 200.0), (540.0, 0.0)],
+            behind: [(1100.0, 0.0), (1100.0, 1000.0), (0.0, 1000.0)],
+            step_m: 4.0,
+            corner_m: 9.0,
+            depth_m: 11.0,
+            jump_m: 3.0,
+            wavelength_m: 34.0,
+            rough_wavelength_m: 9.0,
+            rough: 0.3,
+            bay_m: 1.5,
+            seed: 74,
+            // how far a spur may stand out and how high the talus lies against the face (m over the terrace):
+            // big on the open west run, small behind Spindle's streets, none along the Rim Road (its bank is there)
+            stations: [
+                (at: (0.0, 400.0), spur_m: 4.0, talus_m: 6.5),
+                (at: (60.0, 400.0), spur_m: 5.0, talus_m: 7.0),
+                (at: (125.0, 400.0), spur_m: 3.0, talus_m: 5.0),
+                (at: (153.0, 400.0), spur_m: 0.0, talus_m: 3.5),
+                (at: (190.0, 400.0), spur_m: 4.0, talus_m: 6.0),
+                (at: (240.0, 400.0), spur_m: 0.0, talus_m: 4.0),
+                (at: (280.0, 400.0), spur_m: 3.0, talus_m: 5.0),
+                (at: (300.0, 400.0), spur_m: 0.0, talus_m: 4.5),
+                (at: (300.0, 365.0), spur_m: 2.0, talus_m: 3.0),
+                (at: (300.0, 330.0), spur_m: 0.0, talus_m: 3.0),
+                (at: (335.0, 330.0), spur_m: 2.5, talus_m: 3.0),
+                (at: (365.0, 330.0), spur_m: 0.0, talus_m: 2.5),
+                (at: (445.0, 330.0), spur_m: 1.5, talus_m: 2.5),
+                (at: (460.0, 330.0), spur_m: 0.0, talus_m: 3.0),
+                (at: (460.0, 295.0), spur_m: 2.0, talus_m: 4.0),
+                (at: (460.0, 260.0), spur_m: 3.0, talus_m: 5.2),
+                (at: (460.0, 225.0), spur_m: 3.0, talus_m: 5.2),
+                (at: (460.0, 200.0), spur_m: 0.0, talus_m: 4.5),
+                (at: (500.0, 200.0), spur_m: 4.0, talus_m: 6.0),
+                (at: (540.0, 200.0), spur_m: 0.0, talus_m: 5.0),
+                (at: (540.0, 184.0), spur_m: 0.0, talus_m: 2.0),
+                (at: (540.0, 176.0), spur_m: 0.0, talus_m: 0.0),
+                (at: (540.0, 26.0), spur_m: 0.0, talus_m: 0.0),
+                (at: (540.0, 14.0), spur_m: 0.0, talus_m: 3.0),
+                (at: (540.0, 0.0), spur_m: 0.0, talus_m: 3.0),
+            ],
+            // what is built at the edge keeps it on the control line: the Camp Hoist's head, the rim hide's sight
+            // down into the town, J1's landing, and the Shift Incline's head with the ribbon's chute, the memorial
+            // rail and Z5's cable
+            pins: [(153.0, 400.0, 8.0), (240.0, 400.0, 14.0), (365.0, 330.0, 12.0), (415.0, 330.0, 22.0)],
+            pin_fade_m: 10.0,
+            talus_deg: 31.0,
+            talus_wander: 0.14,
+            talus_wavelength_m: 26.0,
+            foot_round_m: 1.5,
+        ),
+        // THE RIM ROAD: a bench graded up the Rim's east face from the Low Road at (536, 34) to the plateau at
+        // (536, 160), 11 %, the road and a shoulder each side level across, on a fill bank of scree that falls west
+        // at 31 degrees and fills the Rim's corner north of the road's head. (Its line starts under the ground south
+        // of the foot, so the road leaves the terrace in a curve, not a kink.)
+        grades: [
+            (name: "rim_road", line: [(536.0, 20.0, -15.55), (536.0, 160.0, 0.0), (536.0, 172.0, 0.0)], half_m: 6.0, fill_deg: 31.0),
+        ],
+        // each lift's track: a scree rib under its bed
+        rib_drop_m: 0.4,
+        rib_fill_deg: 33.0,
         open_zones: [
             (name: "WEST FLAT", outline: [(36.0, 412.0), (290.0, 412.0), (290.0, 486.0), (36.0, 486.0)]),
             (name: "NORTH FLAT", outline: [(410.0, 748.0), (670.0, 748.0), (640.0, 832.0), (384.0, 832.0)]),

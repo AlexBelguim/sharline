@@ -122,7 +122,7 @@ pub fn piece(m: &mut ArtMesh, p: &Piece) {
             m.cuboid(Paint::Steel, Vec3::new(a.x, a.y, b.z - 0.05), b);
         }
         // the fallen ribbon draws the whole band, the chute with it (`ribbon.rs`)
-        Role::Ribbon => {}
+        Role::Ribbon | Role::Cliff | Role::TrackBed => {}
     }
 }
 

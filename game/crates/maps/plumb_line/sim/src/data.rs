@@ -62,9 +62,19 @@ pub struct Incline {
 /// and the West Road's culvert. Design metres (x east, y north, z up).
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 pub struct Terrain {
-    /// Where the ground is the height field: rects on even metres (the field's 2 m grid), each at its base height
-    /// (0 the plateau, -14 the lower terrace). Two regions that touch overlap or meet edge to edge.
+    /// Where the ground is the height field: rects on even metres (the field's 2 m grid). Its base height there is
+    /// the plateau's (0) behind the Rim's lip and the lower terrace's (-14) in front of it. Two regions that touch
+    /// overlap or meet edge to edge.
     pub regions: Vec<TerrainRegion>,
+    /// The Rim: its broken lip, its rock face and the talus at its foot (DIRECTION_LOG 74).
+    pub rim: Rim,
+    /// Graded ground (the Rim Road's bench): the field is lifted to each line, with a fill bank falling from its
+    /// edges.
+    #[serde(default)]
+    pub grades: Vec<Grade>,
+    /// The scree rib under each lift's track: how far under the track's bed its crest lies, and its flanks' slope.
+    pub rib_drop_m: f32,
+    pub rib_fill_deg: f32,
     /// The named open zones (4.1): the only ground the noise lifts and folds; it fades out over `edge_m` inside each.
     pub open_zones: Vec<OpenZone>,
     pub edge_m: f32,
@@ -101,7 +111,57 @@ pub struct Bank {
 pub struct TerrainRegion {
     pub name: String,
     pub rect: (f32, f32, f32, f32),
-    pub z: f32,
+}
+
+/// The Rim (`super::cliff`): the control line of its top edge with the plateau on its left, how the edge is broken
+/// into bays and spurs, where it must stay on the control line, and the talus at its foot.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct Rim {
+    pub control: Vec<(f32, f32)>,
+    /// Points closing the control line round the plateau (from the line's end back to its start).
+    pub behind: Vec<(f32, f32)>,
+    pub step_m: f32,
+    pub corner_m: f32,
+    pub depth_m: f32,
+    /// How far behind the lip the field's low ground runs on under the rock before the plateau starts.
+    pub jump_m: f32,
+    /// The edge's wander: a long wave and a rough one (its share of the long one's size), and how far a bay cuts
+    /// into the plateau at most. How far a spur stands out is each station's.
+    pub wavelength_m: f32,
+    pub rough_wavelength_m: f32,
+    pub rough: f32,
+    pub bay_m: f32,
+    pub seed: u32,
+    /// Stations along the control line: between two of them a spur's reach and the talus's height run evenly from
+    /// one's to the other's.
+    pub stations: Vec<RimStation>,
+    /// Where the edge stays on the control line (x, y, radius): what is built at the Rim's edge. The wander comes
+    /// back over `pin_fade_m` beyond the radius.
+    pub pins: Vec<(f32, f32, f32)>,
+    pub pin_fade_m: f32,
+    /// The talus: its slope, and how much its height wanders along the Rim (a share either way).
+    pub talus_deg: f32,
+    pub talus_wander: f32,
+    pub talus_wavelength_m: f32,
+    /// How much height a heap's foot (the talus's, the Rim Road's bank's, a lift's rib's) is rounded over.
+    pub foot_round_m: f32,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize)]
+pub struct RimStation {
+    pub at: (f32, f32),
+    pub spur_m: f32,
+    pub talus_m: f32,
+}
+
+/// A graded line (a road's bench): its centre line with heights, how far either side of it the ground lies at the
+/// line's height (the road and its shoulders), and the fill bank's slope beyond.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct Grade {
+    pub name: String,
+    pub line: Vec<(f32, f32, f32)>,
+    pub half_m: f32,
+    pub fill_deg: f32,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]

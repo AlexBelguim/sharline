@@ -1,69 +1,123 @@
-//! The ground's relief drawn (vetf_map_plumb_line `terrain`): the height field's quads, where the field is the
-//! ground (the open zones, the Camp Wash), on exactly the collision's samples, so what is drawn is what is stood on.
+//! The ground drawn where the height field is the ground (vetf_map_plumb_line `terrain`): the open zones' relief and
+//! the Camp Wash, the Rim's talus, the Rim Road's bank and the lifts' scree ribs, on exactly the collision's samples
+//! (so what is drawn is what is stood on); and the Rim itself, its rock face in beds down from the broken lip, the
+//! plateau's edge over the rock strip, and the bare rock along the lip (DIRECTION_LOG 74).
 //!
-//! The plateau's ochre, the lower terrace's gravel; the wash's bed in the darker shade, and pale sand in the open
-//! zones' low folds, where the wind leaves it. Runs of level quads in a row are drawn as one.
+//! The mesh is [`super::ground`]'s: diagonals along the contour, and the colours cut along the lines where one
+//! paint's weight overtakes another's ([`mix`]), with blended edges (`ArtMesh::blend_ground`): the plateau's ochre
+//! with the wash's bed in the darker shade and pale sand in the low folds, where the wind leaves it; the lower
+//! terrace's gravel, Spindle's asphalt where its streets run up to the Rim, and scree wherever something is heaped.
 
-use crate::harbour::Paint;
+use crate::ground::{self, Bed, Grid, Mix, Opts};
 use crate::harbour::mesh::ArtMesh;
-use bevy::math::Vec3;
+use crate::harbour::{Paint, PaintDef};
+use bevy::math::{Vec2, Vec3};
+use vetf_map_plumb_line::layout::{LOWER_Z, SPINDLE_STREETS};
 use vetf_map_plumb_line::terrain::{self, CELL, NX, NY, ORIGIN};
 
-/// What paints the quad whose south-west sample is (i, j), with its four heights.
-fn paint(x: f32, y: f32, h: [f32; 4]) -> Paint {
-    let (cx, cy) = (x + CELL / 2.0, y + CELL / 2.0);
-    let base = terrain::region_z(cx, cy).unwrap_or(0.0);
-    if base < -1.0 {
-        return Paint::Plinth;
-    }
-    if terrain::wash_depth(cx, cy) > 0.35 {
-        return Paint::OchreShade;
-    }
-    let mean = h.iter().sum::<f32>() / 4.0;
-    if mean < base - 0.7 { Paint::DuneSand } else { super::kit::EARTH }
+/// The talus and the fill banks: the Rim's fallen rock, a warm grey-brown between its beds' colours.
+pub const SCREE: Paint = Paint::Own(&PaintDef { name: "skyfoot.scree", srgb: [178, 140, 106], ..PaintDef::BASE });
+/// The bare rock along the Rim's lip, lying on the plateau's earth.
+pub const CAPROCK: Paint =
+    Paint::Own(&PaintDef { name: "skyfoot.caprock", srgb: [226, 208, 176], layer: 1, ..PaintDef::BASE });
+
+/// The ground's paints, in [`mix`]'s order.
+pub const PAINTS: [Paint; 6] =
+    [super::kit::EARTH, Paint::Plinth, Paint::Asphalt, Paint::OchreShade, Paint::DuneSand, SCREE];
+
+/// Which paint's blended edge runs over which: scree over everything it is heaped on, sand over the earth and the
+/// wash's bed, gravel over asphalt.
+pub fn rank(p: Paint) -> i32 {
+    PAINTS.iter().position(|q| *q == p).map_or(0, |k| [2, 1, 0, 3, 4, 5][k])
 }
 
-/// The field's quads into `m`.
+/// Each paint's weight at a sample (the heaviest is drawn; a border runs where two weights cross).
+pub fn mix(x: f32, y: f32, z: f32) -> Mix {
+    let mut w = [0.0; ground::MAX_PAINTS];
+    // (a slow wander, so a border is no height contour's exact copy)
+    let n = terrain::value_noise(x, y, 9.0, 4711);
+    if terrain::is_low(x, y) {
+        let heap = terrain::heaped(x, y);
+        w[1] = 0.5;
+        // the streets' asphalt, its edge exactly the street's (the weight crosses the gravel's on the edge)
+        let street = SPINDLE_STREETS
+            .iter()
+            .map(|r| (x - r.x0).min(r.x1 - x).min(y - r.y0).min(r.y1 - y))
+            .fold(f32::NEG_INFINITY, f32::max);
+        w[2] = (0.5 + street / (2.0 * CELL)).clamp(0.0, 0.9);
+        w[4] = 0.5 + (-0.6 - (z - LOWER_Z - heap) + 0.25 * n);
+        w[5] = (0.5 + (heap - 0.25 + 0.2 * n) * 1.2).clamp(0.0, 1.2);
+    } else {
+        w[0] = 0.5;
+        // (nothing but the earth over the Rim's rock strip: the plateau's edge is drawn in it)
+        let rim = &vetf_map_plumb_line::data::PlumbData::embedded().terrain.rim;
+        let inland = terrain::smoothstep(rim.depth_m + 0.5, rim.depth_m + 4.5, terrain::along(&rim.control, x, y).0);
+        w[3] = 0.5 + (terrain::wash_depth(x, y) * inland - 0.35) * 2.0;
+        w[4] = 0.5 + (-0.6 - z + 0.25 * n) * inland;
+    }
+    w
+}
+
+/// The Rim's beds, from its lip down: the pale cap, then red, sand and cream beds, each set back or standing out a
+/// hand's width to a forearm's (the collision's face is the lip's line; nothing drawn stands out past it).
+fn beds() -> [Bed; 7] {
+    [
+        Bed { below_top: 0.0, paint: Paint::StrataCream, out_m: 0.0 },
+        Bed { below_top: 1.3, paint: Paint::StrataRed, out_m: -0.35 },
+        Bed { below_top: 3.4, paint: Paint::StrataSand, out_m: -0.1 },
+        Bed { below_top: 6.3, paint: Paint::StrataRed, out_m: -0.3 },
+        Bed { below_top: 7.9, paint: Paint::StrataCream, out_m: 0.0 },
+        Bed { below_top: 9.2, paint: Paint::StrataSand, out_m: -0.25 },
+        Bed { below_top: 11.8, paint: Paint::StrataRed, out_m: -0.05 },
+    ]
+}
+
+/// The field's ground into `m`, and the Rim.
 pub fn draw(m: &mut ArtMesh) {
     let hf = terrain::shared_field();
-    let at = |i: usize, j: usize| {
-        let (x, y) = (ORIGIN[0] + i as f32 * CELL, ORIGIN[1] + j as f32 * CELL);
-        Vec3::new(x, y, terrain::height(x, y))
+    let grid = Grid {
+        origin: ORIGIN,
+        cell: CELL,
+        nx: NX,
+        ny: NY,
+        height: &|i, j| hf.sample(i, j),
+        hole: &|i, j| hf.is_hole(i, j),
     };
-    for j in 0..NY - 1 {
-        let mut i = 0;
-        while i < NX - 1 {
-            if hf.is_hole(i, j) {
-                i += 1;
-                continue;
-            }
-            let c = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
-            let p = paint(c[0].x, c[0].y, [c[0].z, c[1].z, c[2].z, c[3].z]);
-            let level = c.iter().all(|v| (v.z - c[0].z).abs() < 1e-4);
-            if level {
-                // the run of level quads at this height with this paint
-                let mut k = i + 1;
-                while k < NX - 1 && !hf.is_hole(k, j) {
-                    let d = [at(k, j), at(k + 1, j), at(k + 1, j + 1), at(k, j + 1)];
-                    if d.iter().any(|v| (v.z - c[0].z).abs() >= 1e-4)
-                        || paint(d[0].x, d[0].y, [d[0].z, d[1].z, d[2].z, d[3].z]) != p
-                    {
-                        break;
-                    }
-                    k += 1;
-                }
-                let (e1, e2) = (at(k, j), at(k, j + 1));
-                m.poly(p, &[c[0], e1, e2, c[3]], Vec3::Z);
-                i = k;
-                continue;
-            }
-            for tri in [[c[0], c[1], c[2]], [c[0], c[2], c[3]]] {
-                let n = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalize_or_zero();
-                m.poly(p, &tri, if n.z < 0.0 { -n } else { n });
-            }
-            i += 1;
-        }
+    let g = ground::mesh(&grid, &PAINTS, &mix, &Opts { flip_m: 0.2, run: 16 });
+    g.draw(m);
+    m.blend_ground(&g.border, rank, crate::harbour::surface::SurfaceLook::current().blend.width_m);
+    rim(m);
+}
+
+/// The Rim: the plateau's edge over the rock strip, the bare rock along the lip, the face in its beds.
+pub fn rim(m: &mut ArtMesh) {
+    let model = terrain::rim();
+    let lip = &model.lip;
+    for piece in &lip.pieces {
+        let pts: Vec<Vec3> = piece.iter().map(|p| Vec3::new(p.x, p.y, 0.0)).collect();
+        m.poly(super::kit::EARTH, &pts, Vec3::Z);
     }
+    // the bare rock: a band along the lip, as wide as the rock shows through the earth there
+    let n = lip.line.len();
+    let width = |i: usize| 0.9 + 1.5 * (0.5 + 0.5 * terrain::value_noise(lip.s[i], 1.7, 13.0, 91));
+    let inward = |i: usize| {
+        let a = if i > 0 { (lip.line[i] - lip.line[i - 1]).normalize_or_zero() } else { Vec2::ZERO };
+        let b = if i + 1 < n { (lip.line[i + 1] - lip.line[i]).normalize_or_zero() } else { Vec2::ZERO };
+        let d = (a + b).normalize_or_zero();
+        Vec2::new(-d.y, d.x)
+    };
+    for i in 0..n - 1 {
+        let (a, b) = (lip.line[i], lip.line[i + 1]);
+        let (qa, qb) = (a + inward(i) * width(i), b + inward(i + 1) * width(i + 1));
+        m.poly(CAPROCK, &[a.extend(0.0), b.extend(0.0), qb.extend(0.0), qa.extend(0.0)], Vec3::Z);
+    }
+    // the face, down to the ground at its foot (the talus, the Rim Road, the terrace)
+    let foot = |i: usize| {
+        let p = lip.line[i];
+        terrain::height(p.x.clamp(0.0, 999.0), p.y.clamp(0.0, 879.0))
+    };
+    let wander = |bed: usize, i: usize| 0.4 * terrain::value_noise(lip.s[i], bed as f32 * 7.7, 22.0, 300 + bed as u32);
+    ground::face(m, &lip.line, 0.0, &beds(), &foot, &wander);
 }
 
 #[cfg(test)]
@@ -74,20 +128,55 @@ mod tests {
     #[test]
     fn the_relief_is_drawn_on_the_collision() {
         let mut m = ArtMesh::default();
-        draw(&mut m);
-        assert!(m.triangles() > 10_000, "{}", m.triangles());
         let hf = terrain::shared_field();
+        let grid = Grid {
+            origin: ORIGIN,
+            cell: CELL,
+            nx: NX,
+            ny: NY,
+            height: &|i, j| hf.sample(i, j),
+            hole: &|i, j| hf.is_hole(i, j),
+        };
+        let g = ground::mesh(&grid, &PAINTS, &mix, &Opts { flip_m: 0.2, run: 16 });
+        g.draw(&mut m);
+        assert!(g.triangles() > 10_000, "{}", g.triangles());
         let mut n = 0;
         for p in m.parts.values() {
             for v in p.positions.iter().step_by(3) {
                 // (the mesh is in Bevy space: x east, y up, -z north)
                 let (x, y, z) = (v[0], -v[2], v[1]);
-                let g = hf.height_at(Vec3::new(x.clamp(0.01, 999.99), 0.0, -y.clamp(0.01, 879.99)));
-                let g = g.unwrap_or_else(|| terrain::height(x, y));
-                assert!((z - g).abs() < 0.05, "the ground drawn at ({x}, {y}) is {} off", z - g);
+                let Some(g) = hf.height_at(Vec3::new(x.clamp(0.01, 999.99), 0.0, -y.clamp(0.01, 879.99))) else {
+                    continue;
+                };
+                // (a quad cut along the contour's diagonal leaves the collision's by at most the mesher's `flip_m`
+                // at its middle; a corner lies on it)
+                assert!((z - g).abs() < 0.21, "the ground drawn at ({x}, {y}) is {} off", z - g);
                 n += 1;
             }
         }
         assert!(n > 1000);
+    }
+
+    /// The Rim's face stands on the collision's: every corner of the drawn face lies in the rock strip's prisms or
+    /// within a hand of their faces, never out in front of them.
+    #[test]
+    fn the_rims_face_is_drawn_on_its_collision() {
+        let mut m = ArtMesh::default();
+        rim(&mut m);
+        assert!(m.triangles() > 3000, "{}", m.triangles());
+        let lip = &terrain::rim().lip;
+        let mut n = 0;
+        for (paint, p) in &m.parts {
+            if *paint == super::super::kit::EARTH || *paint == CAPROCK {
+                continue;
+            }
+            for v in &p.positions {
+                let (x, y) = (v[0], -v[2]);
+                let (sd, _) = lip.signed(Vec2::new(x, y), 30.0).expect("by the lip");
+                assert!(sd > -0.02 && sd < 0.6, "a corner of the face at ({x}, {y}) lies {sd} m behind the lip");
+                n += 1;
+            }
+        }
+        assert!(n > 3000);
     }
 }

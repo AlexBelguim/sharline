@@ -1,5 +1,5 @@
 //! The Rim's lifts (STORY_LAYOUT.md 8; set pieces `skyfoot.incline` and `skyfoot.camp_hoist`): each track's two
-//! rails on sleepers up the Rim's face, carried on a trestle of posts; the Shift Incline's car (built at the foot,
+//! rails on sleepers up the Rim's face, in a bed of ballast on a scree rib (DIRECTION_LOG 74); the Shift Incline's car (built at the foot,
 //! moved by its mover's offset each frame like the climber's parts); the Camp Hoist's car, stuck, with its pallet of
 //! water drums (the dressing's). The stairs, the bed and the stuck car's deck are the level's own pieces.
 
@@ -9,7 +9,15 @@ use bevy::prelude::*;
 use vetf_map_plumb_line::data::{Incline, PlumbData};
 use vetf_map_plumb_line::incline;
 
-/// The track: two rails on sleepers along the slope, a post under the track every 4 m down to the ground.
+/// The track bed's ballast: dark crushed rock.
+pub const BALLAST: Paint = Paint::Own(&crate::harbour::PaintDef {
+    name: "skyfoot.ballast",
+    srgb: [118, 108, 100],
+    ..crate::harbour::PaintDef::BASE
+});
+
+/// The track: two rails on sleepers along the slope, in a bed of ballast on the scree rib up the Rim's face (the
+/// height field's; the ballast's shoulders run down into it).
 pub fn track(m: &mut ArtMesh, i: &Incline) {
     let (x0, x1) = i.track_x;
     // the rails' slope: the deck's, offset under the car's frame
@@ -20,17 +28,26 @@ pub fn track(m: &mut ArtMesh, i: &Incline) {
     while y < i.head_y - 0.5 {
         let z = rail_z(y);
         m.cuboid(Paint::WoodDark, Vec3::new(x0 + 0.1, y - 0.15, z - 0.16), Vec3::new(x1 - 0.1, y + 0.15, z));
-        if (y - i.foot_y) as i32 % 4 == 0 && z > i.foot_z + 0.5 {
-            for x in [x0 + 0.4, x1 - 0.4] {
-                m.cuboid(
-                    Paint::SteelDark,
-                    Vec3::new(x - 0.12, y - 0.12, i.foot_z),
-                    Vec3::new(x + 0.12, y + 0.12, z - 0.16),
-                );
-            }
-        }
         y += 1.0;
     }
+    // the ballast under the sleepers, from where the bed leaves the ground up to the Rim's edge: its top, and a
+    // shoulder each side down into the rib
+    let (bed, bz0, bz1) = incline::bed(i);
+    let top = |y: f32| bz0 + (bz1 - bz0) * (y - bed.y0) / (bed.y1 - bed.y0) - 0.26;
+    let (ya, yb) = (bed.y0, bed.y1);
+    let c = |x: f32, y: f32, drop: f32| Vec3::new(x, y, top(y) - drop);
+    let slope_n = Vec3::new(0.0, -k, 1.0).normalize();
+    m.poly(BALLAST, &[c(x0, ya, 0.0), c(x1, ya, 0.0), c(x1, yb, 0.0), c(x0, yb, 0.0)], slope_n);
+    m.poly(
+        BALLAST,
+        &[c(x0 - 0.5, ya, 0.6), c(x0, ya, 0.0), c(x0, yb, 0.0), c(x0 - 0.5, yb, 0.6)],
+        Vec3::new(-0.77, 0.0, 0.64),
+    );
+    m.poly(
+        BALLAST,
+        &[c(x1, ya, 0.0), c(x1 + 0.5, ya, 0.6), c(x1 + 0.5, yb, 0.6), c(x1, yb, 0.0)],
+        Vec3::new(0.77, 0.0, 0.64),
+    );
     for x in [x0 + 0.6, x1 - 0.6] {
         let n = ((i.head_y - i.foot_y) / 2.0) as usize;
         for s in 0..n {
