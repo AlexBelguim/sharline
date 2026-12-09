@@ -63,7 +63,7 @@ fn bus_shell(
     let sr = len - rake;
     l.cuboid(m, body, 0.0, 0.0, BUS_FLOOR, len, wid, sill);
     l.cuboid(m, STEEL_DARK, -0.008, -0.008, BUS_FLOOR + 0.004, len + 0.008, wid + 0.008, BUS_FLOOR + 0.14);
-    l.cuboid(m, CAB_TRIM, INSET, -0.009, sill - 0.3, len - INSET, wid + 0.009, sill - 0.18);
+    l.cuboid(m, CAB_TRIM, INSET, -0.005, sill - 0.3, len - INSET, wid + 0.005, sill - 0.18);
     raked(m, l, WINDOW, (0.035, 0.035, sill - 0.02), (len - 0.035, wid - 0.035, roof + 0.02), back, rake);
     // the windows' frames: a sill rail, a header rail and pillars down each side; a vent line across them
     let n = ((sr - back) / 1.45).round().max(2.0) as u32;
@@ -145,8 +145,8 @@ fn bus_shell(
         // luggage hatches along the skirt, a handle on each
         for k in 0..3 {
             let s0 = 3.2 + k as f32 * 1.7;
-            l.cuboid(m, STEEL, s0, -0.011, BUS_FLOOR + 0.16, s0 + 1.4, wid + 0.011, sill - 0.42);
-            for (t, sg) in [(-0.011, -1.0), (wid + 0.011, 1.0)] {
+            l.cuboid(m, STEEL, s0, -0.015, BUS_FLOOR + 0.16, s0 + 1.4, wid + 0.015, sill - 0.42);
+            for (t, sg) in [(-0.015, -1.0), (wid + 0.015, 1.0)] {
                 plate_t(m, l, STEEL_DARK, t, sg, (s0 + 0.6, s0 + 0.8), (BUS_FLOOR + 0.22, BUS_FLOOR + 0.26), 0.02);
             }
         }
@@ -241,7 +241,7 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             cab(m, l, body, &c);
             grille_s(m, l, len, 1.0, (ct - 0.45, ct + 0.45), (0.44, 0.66), 3);
             for s in [0.9, len - 0.95] {
-                arches(m, l, s, (0.0, wid), (0.401, 2.0 * PICKUP_R + 0.1));
+                arches(m, l, s, (0.0, wid), (0.36, 2.0 * PICKUP_R + 0.1));
             }
             l.cuboid(m, STEEL_DARK, -0.06, 0.1, 0.32, 0.03, wid - 0.1, 0.48);
             lamps_s(m, l, Paint::TailRed, 0.0, -1.0, &[0.14, wid - 0.14], 0.16, (0.52, 0.76));
@@ -277,7 +277,7 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             for (a, b) in [(-0.1, 0.02), (wid - 0.02, wid + 0.1)] {
                 l.cuboid(m, STEEL_DARK, c0 + 0.1, a, 0.33, c1 - 0.1, b, 0.38);
             }
-            l.bar(m, STEEL_DARK, (-0.17, ct, 0.36), (-0.02, ct, 0.36), 0.06);
+            l.bar(m, STEEL_DARK, (-0.19, ct, 0.36), (-0.02, ct, 0.36), 0.06);
             m.prism(STEEL, l.p(-0.14, ct, 0.38), l.p(-0.14, ct, 0.47), 0.035, 6);
             for (a, b) in [(0.01, 0.26), (wid - 0.26, wid - 0.01)] {
                 l.cuboid(m, Paint::Rubber, 0.44, a, 0.12, 0.47, b, 0.42);
@@ -323,8 +323,8 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                     axle(m, l, s, 0.3, wid);
                 }
                 for t0 in [0.3, wid - 0.9] {
-                    l.cuboid(m, PUMP, 0.0, t0, LOW_DECK - 0.05, 0.12, t0 + 0.6, LOW_DECK + 1.1);
-                    hazard_s(m, l, 0.0, -1.0, (t0 + 0.05, t0 + 0.55), (LOW_DECK + 0.55, LOW_DECK + 0.95), 4);
+                    l.cuboid(m, PUMP, -0.035, t0, LOW_DECK - 0.05, 0.12, t0 + 0.6, LOW_DECK + 1.1);
+                    hazard_s(m, l, -0.035, -1.0, (t0 + 0.05, t0 + 0.55), (LOW_DECK + 0.55, LOW_DECK + 0.95), 4);
                 }
                 // the gooseneck: a wedge up from the deck to the neck, a ram each side, a locker on the neck
                 let g = be - NECK;
@@ -622,7 +622,9 @@ fn truck(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
                         let zz = z + k as f32 * BAG_H - 0.01;
                         let paint = if id % 4 == 0 { SACK_DARK } else { SACK };
                         let top = zz + BAG_H + 0.004 * (id % 3) as f32;
-                        l.cuboid(m, paint, a + 0.02, b + 0.02, zz, a + 0.8, b + 0.5, top);
+                        // each layer of bags sits a hair inside the next, so no two share a side
+                        let j = 0.007 * (k % 3) as f32;
+                        l.cuboid(m, paint, a + 0.02, b + 0.02 + j, zz, a + 0.8, b + 0.5 - j, top);
                     }
                 }
             }

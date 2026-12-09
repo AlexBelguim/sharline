@@ -168,7 +168,7 @@ fn plant_vehicle(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     match ctx.settings.text("kind") {
         "dozer" => {
             both(m, 0.0, len - 1.0);
-            l.cuboid(m, STEEL_DARK, 0.3, 0.55, 0.35, len - 1.3, wid - 0.55, 0.85);
+            l.cuboid(m, STEEL_DARK, 0.28, 0.55, 0.35, len - 1.3, wid - 0.55, 0.85);
             // fenders over the tracks, the platform under the cab, the engine hood in front of it
             for (t0, t1) in [(-0.04, 0.72), (wid - 0.72, wid + 0.04)] {
                 l.cuboid(m, PUMP, 0.15, t0, 0.96, len - 1.25, t1, 1.02);

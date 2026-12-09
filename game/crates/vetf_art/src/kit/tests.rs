@@ -133,6 +133,32 @@ fn the_kits_own_pieces_hold_no_fighting_faces() {
     assert!(fights.is_empty(), "{fights:#?}");
 }
 
+/// The same for every choice a piece's settings offer (a truck's kinds, a load), one choice changed at a time.
+#[test]
+fn every_choice_of_a_piece_holds_no_fighting_faces() {
+    use vetf_sim::kit::Value;
+    use vetf_sim::kit::catalog::Kind;
+    let c = Catalog::embedded();
+    let kit = shared();
+    let env = Env::default();
+    let mut fights = Vec::new();
+    for a in kit.iter().filter(|a| matches!(a.build, KitBuild::Code(_))) {
+        let s = &c.pieces[a.id];
+        for set in &s.settings {
+            let Kind::Choice { of, default } = &set.kind else { continue };
+            for choice in of.iter().filter(|o| *o != default) {
+                let mut p = KitPiece::new("p", s.id.clone(), [0.0; 3]);
+                p.settings.0.insert(set.key.clone(), Value::Text(choice.clone()));
+                let piece = &placed(&[p], &c)[0];
+                let out = build_local(Some(a), &piece.ctx(&env, Detail::Full), &c.kit.request);
+                let found = out.mesh.fighting_faces(4);
+                fights.extend(found.into_iter().map(|f| format!("{} {}={choice}: {f}", s.id, set.key)));
+            }
+        }
+    }
+    assert!(fights.is_empty(), "{fights:#?}");
+}
+
 #[test]
 fn a_missing_piece_draws_the_striped_request_box() {
     let c = Catalog::embedded();
