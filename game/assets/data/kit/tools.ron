@@ -1,0 +1,110 @@
+// The map kit's placement tools (design/systems/MAP_KIT.md 4; vetf_sim::kit::rules): what each tool reads from a
+// rule of a map's data (`rules: [...]`), and its numbers with their defaults and ranges. Rules are expanded into
+// kit pieces at load, the same on every machine; a change here needs no build, but a change that moves what an
+// existing rule places also needs `kit.ron` `rules_version` bumped (the snapshot test says so).
+//
+// A rule: (id: "rw_north_drifts", tool: "scatter", area: "rw_open_snow_n", pieces: [(kit: "snow_drift")], ...)
+// Its pieces get the ids `<rule id>#<n>`. A piece in `pieces` with one of those ids replaces the rule's (a pin);
+// `except: ["<id>"]` drops one.
+//
+// Every rule may also give: `seed`, `mode`, `purpose` (what the things are there for), `about` (the story in a
+// line), `yaw` (Random | Fixed(deg) | Steps(deg) | Wind(spread_deg: ..) | Face(Point([x, y]) | Path("id") | Along |
+// Centre | Out)), `slope_deg: (low, high)`, `align: Upright | Slope(max_deg: ..)`, `on_ground` (default true),
+// `avoid: [Routes(m), Spawns(m), Extracts(m), Loot(m), Pieces(m), Kits(["id"], m), Tags(["tag"], m),
+// Paths(["id"], m), Areas(["id"], m)]` and `except`.
+(
+    // the most pieces one rule may place; the rest are left out and the check says so (`rule_too_many`)
+    max_pieces: 6000,
+    // a rule that placed under this share of what it wanted is starved (`rule_starved`: its `avoid` is too strict)
+    starved_share: 0.25,
+    // the ground's slope under a piece is measured this far to each side of its pivot (m)
+    slope_probe_m: 1.0,
+    // a cluster tries this many spots for a ring piece before it gives it up
+    cluster_tries: 8,
+    // `cover_within_m`: a colliding box piece this high and this long or wide counts as cover; open spots are looked
+    // for on a grid of this share of `cover_within_m`
+    cover: (min_height_m: 1.0, min_width_m: 1.0, sample_share: 0.5),
+    // the fields every tool reads besides those above
+    shared: ["yaw_jitter_deg"],
+    tools: [
+        (
+            id: "scatter",
+            name: "Scatter",
+            about: "Natural detail over a named area: rocks, drifts, trees, scrub. One candidate per cell of a grid fixed to the map (or on planted rows), so changing the area or the fill never moves a piece that stays. Never for man-made things or as a map's cover plan (DIRECTION_LOG 66).",
+            // only pieces the kit calls natural (a piece's `natural`, or its group in kit.ron `natural_groups`)
+            natural_only: true,
+            fields: ["area", "piece", "pieces", "spacing_m", "fill", "jitter", "falloff", "mask", "pattern",
+                     "cover_within_m"],
+            numbers: [
+                (key: "spacing_m", kind: Num(default: 9.0, min: 0.5, max: 200.0, step: 0.5),
+                 about: "no two pieces are closer than this (the grid's cell is spacing_m / (1 - jitter))"),
+                (key: "fill", kind: Num(default: 0.5, min: 0.0, max: 1.0, step: 0.05),
+                 about: "the share of candidates kept"),
+                (key: "jitter", kind: Num(default: 0.4, min: 0.0, max: 0.9, step: 0.05),
+                 about: "how much of its cell a candidate may wander over (0: a ruled grid)"),
+                (key: "cover_within_m", kind: Num(default: 22.0, min: 2.0, max: 200.0, step: 1.0),
+                 about: "after the scatter, fill spare candidates until every open spot has cover this near"),
+            ],
+        ),
+        (
+            id: "cluster",
+            name: "Cluster",
+            about: "A small place with a story round one anchor: a camp, a stranded truck with its load half taken, a work site. `centre` on the anchor, named `parts` where the author puts them (metres from the anchor, turned with the cluster), a `ring` of loose things round it.",
+            // nothing man-made stands on a map without a reason (DIRECTION_LOG 66-69): the rule says what it is for
+            needs_purpose: true,
+            fields: ["at", "yaw_deg", "centre", "parts", "ring", "radius_m", "gap_m"],
+            numbers: [
+                (key: "yaw_deg", kind: Num(default: 0.0, min: -360.0, max: 360.0, step: 5.0),
+                 about: "the whole place's turn"),
+                (key: "radius_m", kind: Num(default: 8.0, min: 0.5, max: 80.0, step: 0.5),
+                 about: "how far it reaches from the anchor (not given: its farthest member)"),
+                (key: "gap_m", kind: Num(default: 0.3, min: 0.0, max: 10.0, step: 0.1),
+                 about: "a ring piece keeps this far from the cluster's other members"),
+            ],
+        ),
+        (
+            id: "along_path",
+            name: "Along a path",
+            about: "Things that follow a named path: one continuous Path piece (`span`: a fence, a road, a flag line, a pole line), a piece every so often (`piece`: lamps, pylons), a Path piece between each pair (`link`: wires).",
+            fields: ["path", "piece", "pieces", "span", "link", "every_m", "offset_m", "start_m", "end_m", "span_m",
+                     "sides", "stagger", "gaps", "each", "jitter_m"],
+            numbers: [
+                (key: "every_m", kind: Num(default: 10.0, min: 0.5, max: 1000.0, step: 0.5),
+                 about: "a piece every so many metres"),
+                (key: "offset_m", kind: Num(default: 0.0, min: -200.0, max: 200.0, step: 0.5),
+                 about: "to the left of the direction of travel (negative: right)"),
+                (key: "start_m", kind: Num(default: 0.0, min: 0.0, max: 10000.0, step: 1.0),
+                 about: "skip this much of the path's start"),
+                (key: "end_m", kind: Num(default: 0.0, min: 0.0, max: 10000.0, step: 1.0),
+                 about: "and this much of its end"),
+                (key: "span_m", kind: Num(default: 3.0, min: 0.5, max: 100.0, step: 0.5),
+                 about: "a span piece's post pitch: each post is dropped onto the ground"),
+                (key: "jitter_m", kind: Num(default: 0.0, min: 0.0, max: 20.0, step: 0.1),
+                 about: "each piece's own slip along and across"),
+            ],
+        ),
+        (
+            id: "grid",
+            name: "Grid",
+            about: "Rows and columns people set out: racks, a stack yard along a berm, parked vehicles, a mirror field. `missing` leaves cells empty, `stack` piles the piece.",
+            fields: ["origin", "yaw_deg", "piece", "pieces", "cols", "rows", "pitch_m", "missing", "stack",
+                     "jitter_m"],
+            numbers: [
+                (key: "yaw_deg", kind: Num(default: 0.0, min: -360.0, max: 360.0, step: 5.0),
+                 about: "the way the columns run"),
+                (key: "cols", kind: Int(default: 1, min: 1, max: 400), about: "columns, along the grid's yaw"),
+                (key: "rows", kind: Int(default: 1, min: 1, max: 400), about: "rows, to its left"),
+                (key: "missing", kind: Num(default: 0.0, min: 0.0, max: 0.95, step: 0.01),
+                 about: "the share of cells left empty"),
+                (key: "jitter_m", kind: Num(default: 0.0, min: 0.0, max: 20.0, step: 0.05),
+                 about: "each piece's own slip"),
+            ],
+        ),
+        (
+            id: "patch",
+            name: "Ground patch",
+            about: "One Area piece over a named area: gravel, blue ice, a stain, a pavement.",
+            fields: ["area", "piece"],
+        ),
+    ],
+)

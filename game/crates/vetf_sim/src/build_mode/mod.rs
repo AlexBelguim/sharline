@@ -355,6 +355,10 @@ pub struct Placements {
     pub paths: Vec<MapPath>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub areas: Vec<MapArea>,
+    /// Schema 2: placement rules (`design/systems/MAP_KIT.md` 4): scatter, cluster, along a path, grid, patch.
+    /// They are expanded into kit pieces at load ([`crate::kit::expand`]), the same on every machine.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rules: Vec<crate::kit::rules::Rule>,
     /// Explicit editor migration: this foliage layer replaces authored fixed
     /// foliage collision/preview volumes, while preserving all other kit data.
     #[serde(default, skip_serializing_if = "is_false")]
@@ -387,6 +391,7 @@ impl Placements {
             pieces: vec![],
             paths: vec![],
             areas: vec![],
+            rules: vec![],
             replaced_fixed_foliage: false,
             suggested_spawn_regions: vec![],
             proposal_resolutions: BTreeMap::new(),
@@ -420,7 +425,7 @@ impl Placements {
         }
         if self.schema == 1 && self.uses_kit() {
             return Err(BuildError::Invalid(
-                "Kit pieces, paths, areas and a seed need `schema: 2` (design/systems/MAP_KIT.md)".into(),
+                "Kit pieces, paths, areas, rules and a seed need `schema: 2` (design/systems/MAP_KIT.md)".into(),
             ));
         }
         let mut names = BTreeSet::new();
@@ -439,6 +444,13 @@ impl Placements {
         }
         finite(&self.origin)?;
         let mut ids = BTreeSet::new();
+        // a rule's id is the first half of its pieces' ids: no item may have it
+        for r in &self.rules {
+            r.validate()?;
+            if !ids.insert(r.id.clone()) {
+                return Err(BuildError::Invalid(format!("Duplicate rule id {}", r.id)));
+            }
+        }
         for item in self.items() {
             if item.id().is_empty() || !ids.insert(item.id().to_owned()) {
                 return Err(BuildError::Invalid(format!("Empty or duplicate stable id {}", item.id())));
@@ -531,7 +543,12 @@ impl Placements {
     }
     /// Whether the document holds anything of schema 2.
     pub fn uses_kit(&self) -> bool {
-        self.seed != 0 || self.env.is_some() || !self.pieces.is_empty() || !self.paths.is_empty() || !self.areas.is_empty()
+        self.seed != 0
+            || self.env.is_some()
+            || !self.pieces.is_empty()
+            || !self.paths.is_empty()
+            || !self.areas.is_empty()
+            || !self.rules.is_empty()
     }
     pub fn items(&self) -> Vec<EditableItem> {
         self.instances

@@ -174,8 +174,11 @@ pub struct PlacedPiece {
     pub matrix: [f64; 16],
     pub collides: bool,
     pub mode: String,
-    /// Path and area pieces: the line or outline in the piece's own frame.
+    /// Path and area pieces: the line or outline in the piece's own frame (the first point is its origin; the
+    /// frame is not turned). A path's points are its posts. With `on_ground` each point is on the ground under it.
     pub path: Vec<[f32; 3]>,
+    /// How it is placed: in its box, along `path`, or over the outline `path`.
+    pub place: Place,
 }
 
 impl PlacedPiece {
@@ -261,21 +264,58 @@ pub fn place(
         let mut pivot = p.pivot();
         let mut path: Vec<[f32; 3]> = Vec::new();
         let rel = |q: [f64; 3], o: [f64; 3]| [(q[0] - o[0]) as f32, (q[1] - o[1]) as f32, (q[2] - o[2]) as f32];
-        if !p.points.is_empty() {
-            path = p.points.iter().map(|q| rel(*q, pivot)).collect();
-            let len: f64 = p.points.windows(2).map(|w| DVec3::from_array(w[0]).distance(DVec3::from_array(w[1]))).sum();
-            size = [len.max(0.01), p.width_m.unwrap_or(default.1), p.dimensions_m.map_or(default.2, |d| d[2])];
+        let placed_as = if !p.points.is_empty() {
+            Place::Path
         } else if !p.outline.is_empty() {
-            path = p.outline.iter().map(|q| rel([q[0], q[1], pivot[2]], pivot)).collect();
+            Place::Area
+        } else {
+            Place::Box
+        };
+        // the points in the world: a path's own, an outline's at the piece's height
+        let mut world: Vec<[f64; 3]> = match placed_as {
+            Place::Path => p.points.clone(),
+            Place::Area => p.outline.iter().map(|q| [q[0], q[1], p.position[2]]).collect(),
+            Place::Box => Vec::new(),
+        };
+        if p.on_ground {
+            // every point of a path or an outline drops onto the ground under it (z is each one's offset)
+            let mut missing = false;
+            let pivot_ground = ground(pivot[0], pivot[1]);
+            for q in &mut world {
+                match ground(q[0], q[1]).or(pivot_ground) {
+                    Some(z) => q[2] += z,
+                    None => missing = true,
+                }
+            }
+            match pivot_ground {
+                Some(z) => pivot[2] += z,
+                None => missing = true,
+            }
+            if missing {
+                problem("no_ground", "on_ground, but there is no ground under it".into());
+            }
+        }
+        if let Some(first) = world.first() {
+            pivot = *first;
+            path = world.iter().map(|q| rel(*q, pivot)).collect();
+        }
+        match placed_as {
+            Place::Path => {
+                let len: f64 =
+                    world.windows(2).map(|w| DVec3::from_array(w[0]).distance(DVec3::from_array(w[1]))).sum();
+                size = [len.max(0.01), p.width_m.unwrap_or(default.1), p.dimensions_m.map_or(default.2, |d| d[2])];
+            }
+            Place::Area => {
+                let span = |k: usize| {
+                    let lo = world.iter().map(|q| q[k]).fold(f64::INFINITY, f64::min);
+                    let hi = world.iter().map(|q| q[k]).fold(f64::NEG_INFINITY, f64::max);
+                    (hi - lo).max(0.01)
+                };
+                size = [span(0), span(1), p.dimensions_m.map_or(default.2, |d| d[2])];
+            }
+            Place::Box => {}
         }
         if let Some(s) = schema {
-            let placed_as = if !p.points.is_empty() {
-                Place::Path
-            } else if !p.outline.is_empty() {
-                Place::Area
-            } else {
-                Place::Box
-            };
             if placed_as != s.place {
                 problem("wrong_place", format!("{} is placed as {:?}; it is given as {placed_as:?}", s.id, s.place));
             }
@@ -285,12 +325,6 @@ pub fn place(
                 if (0..3).any(|k| size[k] < lo[k] - 1e-9 || size[k] > hi[k] + 1e-9) {
                     problem("size_range", format!("dimensions_m {size:?} is outside {lo:?}..{hi:?}"));
                 }
-            }
-        }
-        if p.on_ground {
-            match ground(pivot[0], pivot[1]) {
-                Some(z) => pivot[2] += z,
-                None => problem("no_ground", "on_ground, but there is no ground under its pivot".into()),
             }
         }
         // path and area pieces lie in the world's own directions; a box piece turns about its pivot
@@ -313,6 +347,7 @@ pub fn place(
             collides: p.collides,
             mode: p.mode.clone(),
             path,
+            place: placed_as,
         });
     }
     (out, problems)
@@ -351,7 +386,11 @@ pub fn export(
     }
     let schema = piece.drawn.as_deref().and_then(|id| catalog.get(id));
     let matrix = design_to_bevy_matrix(origin) * piece.design_matrix();
-    let solids: Vec<PartSolid> = solids::of(schema, &piece.ctx(env, Detail::Full));
+    let ctx = piece.ctx(env, Detail::Full);
+    let solids: Vec<PartSolid> = match piece.place {
+        Place::Box => solids::of(schema, &ctx),
+        place => super::path_solids::of(schema, place, &ctx),
+    };
     let mut nth: BTreeMap<usize, usize> = BTreeMap::new();
     let mut out = Vec::with_capacity(solids.len());
     for PartSolid { part, solid } in solids {

@@ -158,7 +158,8 @@
         (id: "bush_flowering", name: "Flowering bush", group: "nature",
          size: (default: (1.8, 1.4, 1.15), min: (0.9, 0.7, 0.575), max: (3.6, 2.8, 2.3)),
          collision: Box, parts: [(name: "body", phys: "foliage_dense")], budget_tris: 780),
-        (id: "hedge", name: "Hedge", group: "nature",
+        // planted and clipped by people: not for a scatter
+        (id: "hedge", name: "Hedge", group: "nature", natural: false,
          size: (default: (3.0, 0.95, 1.35), min: (1.5, 0.475, 0.675), max: (6.0, 1.9, 2.7)),
          collision: Box, parts: [(name: "body", phys: "foliage_dense")], budget_tris: 300),
         (id: "grass", name: "Grass tufts", group: "nature",

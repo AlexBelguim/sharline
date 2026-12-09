@@ -29,6 +29,10 @@
     // looked at from this far to the south and this high (m); a pin picture's field of view; the marker's height
     // and width in the world (m)
     pins: (note_max: 240, eye_back_m: 7.0, eye_up_m: 3.0, fov_deg: 75, marker_m: (2.4, 0.35)),
+    // the groups whose pieces are natural detail (rocks, drifts, trees, scrub) unless a piece says `natural: false`;
+    // a piece of another group says `natural: true`. Only natural pieces may be strewn by a `scatter` rule:
+    // everything man-made is placed with a story (DIRECTION_LOG 66)
+    natural_groups: ["nature"],
     // a check's severity where it is not the default ("error" or "warning"; design/systems/MAP_KIT.md 5.1)
     severity: {},
 )

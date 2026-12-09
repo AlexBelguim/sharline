@@ -78,6 +78,7 @@ pub fn merge(doc: &mut Placements, more: Placements) {
     doc.pieces.extend(more.pieces);
     doc.paths.extend(more.paths);
     doc.areas.extend(more.areas);
+    doc.rules.extend(more.rules);
     doc.suggested_spawn_regions.extend(more.suggested_spawn_regions);
 }
 
@@ -200,6 +201,8 @@ pub struct AppliedLayer {
     pub kit_solids: Vec<KitSolidRef>,
     /// What placing the kit pieces found wrong (unknown ids, settings out of range): logged, never fatal.
     pub kit_problems: Vec<crate::kit::piece::PlaceProblem>,
+    /// What each placement rule of the document did (its outline, the ids of its pieces): the builder draws it.
+    pub rules: Vec<crate::kit::rules::RuleReport>,
 }
 
 /// One solid of a kit piece in a level: the breakable glass (DIRECTION_LOG 65) finds a pane's brush by its id.
@@ -248,11 +251,14 @@ pub fn apply_to_level(
     let mut brushes: Vec<Brush> = vec![];
     // Kit pieces first, on the ground as it is before this layer (so a piece never lands on another of its layer).
     let mut applied = AppliedLayer::default();
-    if !doc.pieces.is_empty() {
+    if !doc.pieces.is_empty() || !doc.rules.is_empty() {
         let catalog = crate::kit::Catalog::load(assets_root);
+        let tools = crate::kit::rules::Tools::load(assets_root);
         let env = doc.env.clone().unwrap_or_default();
         let ground = |x: f64, y: f64| ground_z(&level.world, doc.origin, x, y, catalog.kit.ground_probe_m);
-        let (placed, problems) = crate::kit::piece::place(&doc.pieces, doc.seed, &catalog, &ground);
+        // the rules expand on the ground as it is before this layer, like the pieces
+        let (placed, problems, rules) = crate::kit::expand::placed(doc, &catalog, &tools, &ground);
+        applied.rules = rules;
         for p in &placed {
             for s in crate::kit::piece::export(p, &catalog, &env, &doc.map_id, doc.origin)? {
                 applied.kit_solids.push(KitSolidRef {

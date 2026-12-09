@@ -1,8 +1,12 @@
 //! The plan picture (`kit_check --plan`; MAP_KIT.md 5.3): a map from straight above as pixels, with no renderer.
 //! The level's solids are grey (taller is lighter), kit pieces are orange in their real footprint and turn, and a
-//! piece the kit does not have yet is magenta. An agent reads where its dressing landed without a capture.
+//! piece the kit does not have yet is magenta. A path piece is its line as wide as it is, an area piece its
+//! outline; a placement rule's outline (its area, its path, a cluster's reach) is teal. An agent reads where its
+//! dressing landed without a capture.
 
 use super::PlacedPiece;
+use super::catalog::Place;
+use super::rules::RuleReport;
 use crate::level::Level;
 use crate::movement::collision::BrushKind;
 
@@ -21,6 +25,7 @@ pub struct PlanImage {
 const GROUND: [u8; 4] = [24, 27, 33, 255];
 const PIECE: [u8; 4] = [255, 150, 40, 255];
 const MISSING: [u8; 4] = [255, 40, 220, 255];
+const RULE: [u8; 4] = [60, 220, 200, 255];
 
 impl PlanImage {
     fn px(&self, x: f64, y: f64) -> (f64, f64) {
@@ -59,8 +64,41 @@ impl PlanImage {
     }
 }
 
+impl PlanImage {
+    /// A line `width_m` wide (at least a pixel) between two design points.
+    fn line(&mut self, a: [f64; 2], b: [f64; 2], width_m: f64, c: [u8; 4]) {
+        let d = [b[0] - a[0], b[1] - a[1]];
+        let len = (d[0] * d[0] + d[1] * d[1]).sqrt();
+        if len < 1e-9 {
+            return;
+        }
+        let half = (width_m / 2.0).max(self.m_per_px * 0.5);
+        let n = [-d[1] / len * half, d[0] / len * half];
+        self.quad(
+            [
+                [a[0] - n[0], a[1] - n[1]],
+                [b[0] - n[0], b[1] - n[1]],
+                [b[0] + n[0], b[1] + n[1]],
+                [a[0] + n[0], a[1] + n[1]],
+            ],
+            c,
+        );
+    }
+}
+
 /// The plan of `level` with `placed` on it, its longer side `max_px` pixels. `origin`: the layer's.
 pub fn plan(level: &Level, placed: &[PlacedPiece], origin: [f64; 3], max_px: u32) -> PlanImage {
+    plan_with_rules(level, placed, &[], origin, max_px)
+}
+
+/// [`plan`], with the placement rules' outlines.
+pub fn plan_with_rules(
+    level: &Level,
+    placed: &[PlacedPiece],
+    rules: &[RuleReport],
+    origin: [f64; 3],
+    max_px: u32,
+) -> PlanImage {
     // design x is Bevy x, design y is Bevy -z
     let solids: Vec<_> = level.world.brushes.iter().filter(|b| b.kind != BrushKind::PlayerClip).collect();
     let (mut w, mut e, mut s, mut n) = (f64::MAX, f64::MIN, f64::MAX, f64::MIN);
@@ -99,14 +137,29 @@ pub fn plan(level: &Level, placed: &[PlacedPiece], origin: [f64; 3], max_px: u32
         let (y0, y1) = (-(b.max.z as f64) + origin[1], -(b.min.z as f64) + origin[1]);
         img.quad([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], [g, g, (g as f32 * 1.08).min(255.0) as u8, 255]);
     }
+    for r in rules {
+        let n = r.outline.len();
+        for i in 0..if r.closed { n } else { n.saturating_sub(1) } {
+            img.line(r.outline[i], r.outline[(i + 1) % n], 0.0, RULE);
+        }
+    }
     for p in placed {
+        let colour = if p.drawn.as_deref() == Some(p.kit.as_str()) { PIECE } else { MISSING };
+        if p.place != Place::Box {
+            let pivot = p.pivot();
+            let pts: Vec<[f64; 2]> = p.path.iter().map(|q| [pivot[0] + q[0] as f64, pivot[1] + q[1] as f64]).collect();
+            let (closed, width) = if p.place == Place::Area { (true, 0.0) } else { (false, p.size[1] as f64) };
+            for i in 0..if closed { pts.len() } else { pts.len().saturating_sub(1) } {
+                img.line(pts[i], pts[(i + 1) % pts.len()], width, colour);
+            }
+            continue;
+        }
         let m = p.design_matrix();
         let (hl, hw) = (p.size[0] as f64 / 2.0, p.size[1] as f64 / 2.0);
         let corner = |s: f64, t: f64| {
             let q = m.transform_point3(glam::DVec3::new(s, t, 0.0));
             [q.x, q.y]
         };
-        let colour = if p.drawn.as_deref() == Some(p.kit.as_str()) { PIECE } else { MISSING };
         img.quad([corner(-hl, -hw), corner(hl, -hw), corner(hl, hw), corner(-hl, hw)], colour);
     }
     img

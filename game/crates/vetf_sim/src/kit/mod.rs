@@ -1,15 +1,20 @@
 //! The map kit's engine-free half (DIRECTION_LOG 63-65; `design/systems/MAP_KIT.md`): the pieces' schemas
-//! ([`catalog`], read from `assets/data/kit/*.ron`), a placed piece and its collision ([`piece`], [`solids`]), the
-//! kit's checks ([`check`]). The pieces' art is `vetf_art::kit`.
+//! ([`catalog`], read from `assets/data/kit/*.ron`), a placed piece and its collision ([`piece`], [`solids`],
+//! [`path_solids`]), the placement tools ([`rules`], expanded by [`expand`] with [`rng`]'s numbers), the kit's
+//! checks ([`check`]). The pieces' art is `vetf_art::kit`.
 //!
 //! A piece builds in its own frame: `s` along its length (local +X), `t` across (local +Y), `z` up from its bottom,
 //! the pivot at the middle of the bottom face (the blockout pieces' frame).
 
 pub mod catalog;
 pub mod check;
+pub mod expand;
+pub mod path_solids;
 pub mod piece;
 pub mod pins;
 pub mod plan;
+pub mod rng;
+pub mod rules;
 pub mod solids;
 
 pub use catalog::{Catalog, Collision, Kind, PieceSchema, Place};

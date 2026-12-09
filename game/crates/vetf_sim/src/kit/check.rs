@@ -8,13 +8,18 @@
 //! - `part_no_material`: a solid of a piece names a part its schema does not have;
 //! - `fake_cover`: an art-only piece that looks like cover (an error for everyone: DIRECTION_LOG 64);
 //! - `route_blocked`: a colliding piece inside a path tagged `route`;
-//! - `chunk_budget`, `map_budget`: triangles over budget, from the schemas' costs.
+//! - `chunk_budget`, `map_budget`: triangles over budget, from the schemas' costs;
+//! - the placement rules' ([`super::expand`]): `unknown_tool`, `rule_invalid` (a field the tool does not read, a
+//!   number outside its range), `rule_no_target` (no such area or path), `scatter_man_made` (a scatter of pieces
+//!   that are not natural detail: DIRECTION_LOG 66), `cluster_no_purpose`, `rule_too_many`, and the warnings
+//!   `rule_empty`, `rule_starved` (it placed under a quarter of what it wanted, or `cover_within_m` left open
+//!   spots) and `except_unused`.
 //!
 //! Each rule's severity is the default below unless `kit.ron` `severity` says otherwise.
 
+use super::Detail;
 use super::catalog::{Catalog, Collision, Place};
 use super::piece::{self, PlacedPiece};
-use super::Detail;
 use crate::build_mode::{BuildError, Placements, layer};
 use glam::{DMat4, DVec3};
 use serde::Serialize;
@@ -22,7 +27,16 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Rules that are warnings unless `kit.ron` says otherwise (every other rule is an error).
-pub const WARNINGS: &[&str] = &["unknown_kit_fallback", "fallback_unused", "chunk_budget", "map_budget", "no_level"];
+pub const WARNINGS: &[&str] = &[
+    "unknown_kit_fallback",
+    "fallback_unused",
+    "chunk_budget",
+    "map_budget",
+    "no_level",
+    "rule_empty",
+    "rule_starved",
+    "except_unused",
+];
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct KitDiagnostic {
@@ -45,9 +59,13 @@ pub struct KitReport {
     pub map: String,
     /// The base layer's files, as merged.
     pub files: Vec<String>,
+    /// Kit pieces placed: the documents' own and those their rules placed (`rule_pieces` of them).
     pub pieces: usize,
+    pub rule_pieces: usize,
     pub paths: usize,
     pub areas: usize,
+    /// What each placement rule did, in file order.
+    pub rules: Vec<super::rules::RuleReport>,
     /// Pieces drawn as their fallback or as the request box, by the kit id they ask for.
     pub missing_kit: BTreeMap<String, usize>,
     pub tris: u64,
@@ -90,12 +108,13 @@ fn duplicate_ids(files: &[std::path::PathBuf]) -> Vec<(String, String)> {
         else {
             continue;
         };
-        for item in doc.items() {
-            match seen.get(item.id()) {
-                Some(first) if *first != name => out.push((item.id().to_string(), format!("in {first} and {name}"))),
+        let items = doc.items();
+        for id in items.iter().map(|i| i.id()).chain(doc.rules.iter().map(|r| r.id.as_str())) {
+            match seen.get(id) {
+                Some(first) if *first != name => out.push((id.to_string(), format!("in {first} and {name}"))),
                 Some(_) => {}
                 None => {
-                    seen.insert(item.id().to_string(), name.clone());
+                    seen.insert(id.to_string(), name.clone());
                 }
             }
         }
@@ -148,11 +167,15 @@ pub fn check_placed(
                 );
             }
         }
-        // a colliding piece on a route
-        if p.collides && schema.is_none_or(|s| s.collision != Collision::None) && p.path.is_empty() {
+        // a colliding piece on a route (a fence across one needs a gap there)
+        if p.collides && schema.is_none_or(|s| s.collision != Collision::None) && p.place != Place::Area {
             let inv = p.design_matrix().inverse();
             for path in doc.paths.iter().filter(|x| x.tags.iter().any(|t| t == "route")) {
-                if on_path(&inv, p.size, &path.points, path.width_m) {
+                let blocked = match p.place {
+                    Place::Box => on_path(&inv, p.size, &path.points, path.width_m),
+                    _ => line_on_path(p, &path.points, path.width_m),
+                };
+                if blocked {
                     report.push(
                         Some(catalog),
                         "route_blocked",
@@ -208,6 +231,31 @@ fn on_path(inv: &DMat4, size: [f32; 3], points: &[[f64; 3]], width_m: f64) -> bo
     })
 }
 
+/// Whether a path piece's line (as wide as the piece) crosses the line `points` (`width_m` wide).
+fn line_on_path(p: &PlacedPiece, points: &[[f64; 3]], width_m: f64) -> bool {
+    use super::rules::geom::Shape;
+    let pivot = p.pivot();
+    let own: Vec<[f64; 2]> = p.path.iter().map(|q| [pivot[0] + q[0] as f64, pivot[1] + q[1] as f64]).collect();
+    let route = Shape::Line(points.iter().map(|q| [q[0], q[1]]).collect(), width_m / 2.0);
+    own.windows(2).any(|w| {
+        // each span as a thin footprint
+        let (a, b) = (w[0], w[1]);
+        let d = [b[0] - a[0], b[1] - a[1]];
+        let len = (d[0] * d[0] + d[1] * d[1]).sqrt();
+        if len < 1e-9 {
+            return false;
+        }
+        let n = [-d[1] / len * p.size[1] as f64 / 2.0, d[0] / len * p.size[1] as f64 / 2.0];
+        let foot = [
+            [a[0] - n[0], a[1] - n[1]],
+            [b[0] - n[0], b[1] - n[1]],
+            [b[0] + n[0], b[1] + n[1]],
+            [a[0] + n[0], a[1] + n[1]],
+        ];
+        route.clearance(&foot) <= 0.0
+    })
+}
+
 /// Check map `map`'s kit data: its base layer (the dressing files) and the kit pieces of its `placements.ron`.
 /// Needs the map registered to find the ground (`vetf_maps::register()`); without it `no_level` is reported and the
 /// ground counts as z 0.
@@ -219,6 +267,13 @@ pub fn check_map(assets_root: &Path, map: &str) -> Result<KitReport, BuildError>
         Ok(c) => c,
         Err(e) => {
             report.push(None, "invalid_catalog", None, format!("data/kit: {e}"));
+            return Ok(report);
+        }
+    };
+    let tools = match super::rules::Tools::try_load(assets_root) {
+        Ok(t) => t,
+        Err(e) => {
+            report.push(Some(&catalog), "invalid_catalog", None, format!("data/kit: {e}"));
             return Ok(report);
         }
     };
@@ -238,7 +293,7 @@ pub fn check_map(assets_root: &Path, map: &str) -> Result<KitReport, BuildError>
         }
     }
     match layer::load_user(assets_root, map) {
-        Ok(Some(d)) if !d.pieces.is_empty() => docs.push(d),
+        Ok(Some(d)) if !d.pieces.is_empty() || !d.rules.is_empty() => docs.push(d),
         Ok(_) => {}
         Err(e) => report.push(Some(&catalog), "invalid_document", None, format!("{}: {e}", paths.user.display())),
     }
@@ -251,11 +306,13 @@ pub fn check_map(assets_root: &Path, map: &str) -> Result<KitReport, BuildError>
             Some(l) => layer::ground_z(&l.world, doc.origin, x, y, catalog.kit.ground_probe_m),
             None => Some(0.0),
         };
-        let (placed, problems) = piece::place(&doc.pieces, doc.seed, &catalog, &ground);
+        let (placed, problems, rules) = super::expand::placed(doc, &catalog, &tools, &ground);
         for p in problems {
             report.push(Some(&catalog), p.code, Some(&p.item_id), p.message);
         }
         report.pieces += placed.len();
+        report.rule_pieces += rules.iter().map(|r| r.placed).sum::<usize>();
+        report.rules.extend(rules);
         report.paths += doc.paths.len();
         report.areas += doc.areas.len();
         check_placed(&mut report, doc, &placed, &catalog, &ground);
