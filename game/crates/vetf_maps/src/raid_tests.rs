@@ -87,7 +87,7 @@ fn the_five_maps_load_their_spawns_and_extracts() {
         (hullfall::MAP_ID, 5),
         (hollow_sun::MAP_ID, hollow_sun::data::HollowSunData::get().raid.extracts.len()),
         (plumb_line::MAP_ID, 5),
-        (rimewell::MAP_ID, 5),
+        (rimewell::MAP_ID, 6),
     ];
     for (map, n) in expect {
         let p = plan(map);
@@ -101,7 +101,9 @@ fn the_five_maps_load_their_spawns_and_extracts() {
         for x in &p.extracts {
             assert!(x.at.is_finite() && x.radius_m > 0.0 && x.stand_s >= 0.0, "{map} {}", x.id);
             assert!(x.kind != ExtractKind::Condition, "{map} {}: every kind is known", x.id);
-            assert!(x.requires_upgrade.is_none(), "{map} {}: no upgrade-gated extracts yet", x.id);
+            // the one upgrade-gated extract so far: RIMEWELL's Cliff Relay (ICE SPIKES; STORY_LAYOUT 11.3)
+            let gated = map == rimewell::MAP_ID && x.id == "X6";
+            assert_eq!(x.requires_upgrade.is_some(), gated, "{map} {}: upgrade-gated extracts", x.id);
             if let ExtractKind::Switch { switch, .. } = &x.kind {
                 assert!(p.switch(switch).is_some() || HOOKED.contains(&switch.as_str()), "{map} {}: {switch}", x.id);
             }
