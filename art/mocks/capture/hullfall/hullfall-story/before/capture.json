@@ -1,0 +1,443 @@
+{
+  "map": "hullfall",
+  "source": "C:/vetf-target/cap/jobs\\hullfall-story-hullfall-mxfneueb.ron",
+  "started_at": 1796791743,
+  "finished_at": 1796791758,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:/git/val etf/art/mocks/capture/hullfall/hullfall-story/before",
+  "shots": [
+    {
+      "name": "bird",
+      "file": "bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the whole map from the south-south-west, above",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        46.64966,
+        -846.05756,
+        1592.1127
+      ],
+      "look_at": [
+        499.04837,
+        396.89777,
+        15.750011
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 94,
+      "secs": 0.7902155
+    },
+    {
+      "name": "top",
+      "file": "top.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the whole map from straight above, north up, no perspective or fog",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        499.04837,
+        396.89777,
+        65.00002
+      ],
+      "look_at": [
+        499.04837,
+        396.89777,
+        -13.5
+      ],
+      "fov": 80.0,
+      "ortho_m": 1470.6611,
+      "fog": "off",
+      "frames": 91,
+      "secs": 0.785764
+    },
+    {
+      "name": "bird_wreck",
+      "file": "bird_wreck.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the scar and the wreck along it, Tail to Bow, from the south-south-east",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        1061.5692,
+        -411.4225,
+        995.63806
+      ],
+      "look_at": [
+        570.0,
+        440.0,
+        12.5
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 92,
+      "secs": 0.7906285
+    },
+    {
+      "name": "ember",
+      "file": "ember.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "on the scar floor in the Ember, west-south-west toward Hold Aft's broken end",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        721.1,
+        529.9,
+        -2.4
+      ],
+      "look_at": [
+        621.3,
+        472.3,
+        6.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.785147
+    },
+    {
+      "name": "tail_roof",
+      "file": "tail_roof.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "from the Tail's roof down the scar toward the holds",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        787.1,
+        584.1,
+        29.7
+      ],
+      "look_at": [
+        596.4,
+        455.5,
+        2.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7906373
+    },
+    {
+      "name": "hold_aft_inside",
+      "file": "hold_aft_inside.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "inside Hold Aft on the tank top, along the hold: galleries, stairs, catwalks, the split top deck",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        657.7,
+        496.9,
+        0.6
+      ],
+      "look_at": [
+        596.4,
+        455.5,
+        4.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7911538
+    },
+    {
+      "name": "furrow",
+      "file": "furrow.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "in the Furrow toward the Bow on the rim, the keel spar and the derrick",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        485.9,
+        368.9,
+        -4.4
+      ],
+      "look_at": [
+        372.5,
+        304.6,
+        6.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7890194
+    },
+    {
+      "name": "listener",
+      "file": "listener.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Listener at eye height, from the crater's inner slope beside the Cut, over the crew's racks",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        602.9,
+        295.3,
+        -0.15
+      ],
+      "look_at": [
+        612.5,
+        321.6,
+        -2.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7899741
+    },
+    {
+      "name": "camp",
+      "file": "camp.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Recovery Camp from the north-west",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        504.0,
+        626.0,
+        2.1
+      ],
+      "look_at": [
+        540.0,
+        600.0,
+        2.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7905991
+    },
+    {
+      "name": "pinewatch",
+      "file": "pinewatch.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "Pinewatch's homes, clinic and store from the west",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        860.0,
+        436.0,
+        1.6
+      ],
+      "look_at": [
+        905.0,
+        430.0,
+        2.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7889794
+    },
+    {
+      "name": "lookout",
+      "file": "lookout.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "from the Fire Lookout's platform over the ridge to the scar",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        430.0,
+        735.0,
+        65.3
+      ],
+      "look_at": [
+        538.4,
+        416.4,
+        0.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.78996
+    },
+    {
+      "name": "sawmill",
+      "file": "sawmill.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Sawmill's shed and log decks from the south-west, on the South Road",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        452.0,
+        112.0,
+        1.6
+      ],
+      "look_at": [
+        485.0,
+        135.0,
+        1.2
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7915725
+    },
+    {
+      "name": "landing",
+      "file": "landing.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Logging Landing (E1) from the east: the crew hut and its porch, timber stacks, the survey mast",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        55.0,
+        200.0,
+        1.6
+      ],
+      "look_at": [
+        38.0,
+        213.0,
+        2.0
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7891977
+    },
+    {
+      "name": "ranger",
+      "file": "ranger.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Ranger Post from the south-east: the cabin, the lookout deck and its stair",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        142.0,
+        504.0,
+        1.6
+      ],
+      "look_at": [
+        118.0,
+        520.0,
+        1.2
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7906139
+    },
+    {
+      "name": "lifeboat",
+      "file": "lifeboat.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Lifeboat in the south woods",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        716.0,
+        178.0,
+        2.1
+      ],
+      "look_at": [
+        742.0,
+        196.0,
+        1.2
+      ],
+      "fov": 80.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7896426
+    },
+    {
+      "name": "bow_settle_0",
+      "file": "bow_settle_0.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "the Bow from the north-west at the raid's start (pitch 10)",
+      "tick": 600,
+      "states": {
+        "settle": "0"
+      },
+      "eye": [
+        300.0,
+        395.0,
+        34.0
+      ],
+      "look_at": [
+        368.4,
+        301.8,
+        0.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7901503
+    }
+  ],
+  "errors": [],
+  "agent": "hullfall-story",
+  "warnings": [],
+  "level_kept": false,
+  "seconds": 14.639812,
+  "flythrough": null
+}
