@@ -328,10 +328,13 @@ impl ArtMesh {
                 tris.push(Tri { paint, p, n, lo: p[0].min(p[1]).min(p[2]), hi: p[0].max(p[1]).max(p[2]) });
             }
         }
-        // planes: the normal to a fiftieth and the offset to a millimetre (a neighbour's offset is checked too)
+        // Faces are grouped by their normal (to a fiftieth) only. A plane's offset from the world's origin is no
+        // use as a key: a kilometre out, f32 positions put a small face's normal a little off, and that times the
+        // distance to the origin is centimetres, so faces 5 cm apart looked coplanar (and coplanar ones did not).
+        // Whether two faces share a plane is measured between the two faces themselves (below).
         let key = |t: &Tri| {
             let q = (t.n * 50.0).round();
-            (q.x as i32, q.y as i32, q.z as i32, (t.n.dot(t.p[0]) * 1000.0).round() as i64)
+            (q.x as i32, q.y as i32, q.z as i32, 0i64)
         };
         let mut planes: HashMap<(i32, i32, i32, i64), Vec<usize>> = HashMap::new();
         for (i, t) in tris.iter().enumerate() {
@@ -381,8 +384,8 @@ impl ArtMesh {
         let mut found = Vec::new();
         let mut seen = std::collections::HashSet::new();
         for (k, ids) in &planes {
-            for dk in [0, 1] {
-                let Some(other) = planes.get(&(k.0, k.1, k.2, k.3 + dk)) else { continue };
+            {
+                let Some(other) = planes.get(&(k.0, k.1, k.2, k.3)) else { continue };
                 // a coarse grid in the plane, so a big flat floor is not every triangle against every other
                 let mut grid: HashMap<(i32, i32, i32), Vec<usize>> = HashMap::new();
                 let cell = |v: Vec3| (v / 4.0).floor().as_ivec3();
@@ -405,14 +408,19 @@ impl ArtMesh {
                                 let Some(js) = grid.get(&(x, y, z)) else { continue };
                                 for &j in js {
                                     let b = &tris[j];
-                                    if i == j
+                                    if i >= j
                                         || a.paint.layer() != b.paint.layer()
                                         || a.paint == b.paint
                                         || a.n.dot(b.n) < 0.999
                                     {
                                         continue;
                                     }
-                                    if (a.n.dot(a.p[0]) - b.n.dot(b.p[0])).abs() > 1e-3 {
+                                    // the same plane: each face's corners lie within a millimetre of the other's
+                                    // plane, measured from that face (not from the world's origin)
+                                    let off = |t: &Tri, u: &Tri| {
+                                        u.p.iter().map(|q| t.n.dot(*q - t.p[0]).abs()).fold(0.0f32, f32::max)
+                                    };
+                                    if off(a, b) > 1e-3 || off(b, a) > 1e-3 {
                                         continue;
                                     }
                                     if (a.lo - b.hi).max_element() > 1e-3 || (b.lo - a.hi).max_element() > 1e-3 {

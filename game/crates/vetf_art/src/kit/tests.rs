@@ -183,3 +183,22 @@ fn equal_pieces_build_once_and_a_one_piece_edit_rebuilds_one_chunk() {
     let snowy = Env { snow_m: 0.3, ..Env::default() };
     assert_eq!(draw.update(&placed(&pieces, &c), &kit, &c, &snowy).rebuilt.len(), 4);
 }
+
+/// The shared flicker check measures two faces against each other, not against the world's origin: a kilometre
+/// out, small faces 5 cm apart are not a fight, and faces in one plane still are.
+#[test]
+fn the_flicker_check_is_right_far_from_the_origin() {
+    let fights = |gap: f32, at: Vec3| {
+        let mut m = ArtMesh::default();
+        let l = Local::flat(at, Vec3::ONE, Some(true));
+        // a small block, and a small plate of another paint let into its top: tops `gap` apart
+        l.cuboid(&mut m, REQUEST_LIGHT, 0.0, 0.0, 0.0, 0.09, 0.07, 0.31);
+        l.cuboid(&mut m, REQUEST_DARK, 0.013, 0.011, 0.2, 0.077, 0.059, 0.31 + gap);
+        m.fighting_faces(8).len()
+    };
+    for at in [Vec3::ZERO, Vec3::new(1437.3, 1180.7, 61.9), Vec3::new(-2210.1, 905.3, 412.6)] {
+        assert_eq!(fights(0.05, at), 0, "5 cm apart at {at}");
+        assert_eq!(fights(0.004, at), 0, "4 mm apart at {at}");
+        assert!(fights(0.0, at) > 0, "one plane at {at}");
+    }
+}
