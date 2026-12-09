@@ -8,6 +8,7 @@ pub mod collision;
 pub mod data;
 pub mod foliage;
 pub mod layer;
+pub use crate::kit::piece::{KitPiece, MapArea, MapPath};
 pub use blockout::{BlockoutPiece, BlockoutShape};
 pub use data::{BuilderData, FrameRules};
 pub use foliage::{FoliageKind, FoliageVolume};
@@ -44,8 +45,11 @@ pub enum BuildError {
 fn one() -> f64 {
     1.0
 }
-fn all_mode() -> String {
+pub(crate) fn all_mode() -> String {
     "all".into()
+}
+fn is_zero_u32(value: &u32) -> bool {
+    *value == 0
 }
 fn is_false(value: &bool) -> bool {
     !*value
@@ -91,7 +95,7 @@ fn array<'de, D: serde::Deserializer<'de>, const N: usize>(deserializer: D) -> R
     }
     deserializer.deserialize_any(Visitor::<N>)
 }
-fn array3<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[f64; 3], D::Error> {
+pub(crate) fn array3<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[f64; 3], D::Error> {
     array::<D, 3>(d)
 }
 fn array4<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[f64; 4], D::Error> {
@@ -103,10 +107,17 @@ impl<'de, const N: usize> Deserialize<'de> for FlexibleArray<N> {
         array::<D, N>(d).map(Self)
     }
 }
-fn option_array2<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<[f64; 2]>, D::Error> {
+/// A list of points, each `[x, y, z]` or `(x, y, z)`.
+pub(crate) fn vec_array3<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<[f64; 3]>, D::Error> {
+    Vec::<FlexibleArray<3>>::deserialize(d).map(|v| v.into_iter().map(|v| v.0).collect())
+}
+pub(crate) fn vec_array2<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<[f64; 2]>, D::Error> {
+    Vec::<FlexibleArray<2>>::deserialize(d).map(|v| v.into_iter().map(|v| v.0).collect())
+}
+pub(crate) fn option_array2<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<[f64; 2]>, D::Error> {
     Option::<FlexibleArray<2>>::deserialize(d).map(|v| v.map(|v| v.0))
 }
-fn option_array3<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<[f64; 3]>, D::Error> {
+pub(crate) fn option_array3<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<[f64; 3]>, D::Error> {
     Option::<FlexibleArray<3>>::deserialize(d).map(|v| v.map(|v| v.0))
 }
 
@@ -328,6 +339,18 @@ pub struct Placements {
     /// Blockout pieces (DIRECTION_LOG 55, [`BlockoutPiece`]): painted boxes, ramps, stairs, walls, cylinders, wedges.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub blockouts: Vec<BlockoutPiece>,
+    /// Schema 2 (DIRECTION_LOG 63; `design/systems/MAP_KIT.md`): the map's seed, which every kit piece's own seed
+    /// derives from.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub seed: u32,
+    /// Schema 2: kit pieces ([`KitPiece`]): pieces of the kit (`assets/data/kit/`) with their settings.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pieces: Vec<KitPiece>,
+    /// Schema 2: named lines (routes, roads, fence lines) and areas, which checks and placement tools read.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub paths: Vec<MapPath>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub areas: Vec<MapArea>,
     /// Explicit editor migration: this foliage layer replaces authored fixed
     /// foliage collision/preview volumes, while preserving all other kit data.
     #[serde(default, skip_serializing_if = "is_false")]
@@ -355,6 +378,10 @@ impl Placements {
             foliage_volumes: vec![],
             decals: vec![],
             blockouts: vec![],
+            seed: 0,
+            pieces: vec![],
+            paths: vec![],
+            areas: vec![],
             replaced_fixed_foliage: false,
             suggested_spawn_regions: vec![],
             proposal_resolutions: BTreeMap::new(),
@@ -383,8 +410,27 @@ impl Placements {
         ron::ser::to_string_pretty(self, ron::ser::PrettyConfig::default()).map_err(|e| BuildError::Ron(e.to_string()))
     }
     pub fn validate(&self) -> Result<(), BuildError> {
-        if self.schema != 1 {
+        if self.schema != 1 && self.schema != 2 {
             return Err(BuildError::Invalid(format!("Unsupported placements schema {}", self.schema)));
+        }
+        if self.schema == 1 && self.uses_kit() {
+            return Err(BuildError::Invalid(
+                "Kit pieces, paths, areas and a seed need `schema: 2` (design/systems/MAP_KIT.md)".into(),
+            ));
+        }
+        let mut names = BTreeSet::new();
+        for p in &self.paths {
+            p.validate()?;
+            if !names.insert(p.id.as_str()) {
+                return Err(BuildError::Invalid(format!("Duplicate path id {}", p.id)));
+            }
+        }
+        names.clear();
+        for a in &self.areas {
+            a.validate()?;
+            if !names.insert(a.id.as_str()) {
+                return Err(BuildError::Invalid(format!("Duplicate area id {}", a.id)));
+            }
         }
         finite(&self.origin)?;
         let mut ids = BTreeSet::new();
@@ -441,6 +487,7 @@ impl Placements {
                 EditableItem::Foliage(p) => p.validate()?,
                 EditableItem::Decal(p) => p.validate()?,
                 EditableItem::Blockout(p) => p.validate()?,
+                EditableItem::Kit(p) => p.validate()?,
             }
         }
         let mut groups = BTreeSet::new();
@@ -477,6 +524,10 @@ impl Placements {
         }
         Ok(())
     }
+    /// Whether the document holds anything of schema 2.
+    pub fn uses_kit(&self) -> bool {
+        self.seed != 0 || !self.pieces.is_empty() || !self.paths.is_empty() || !self.areas.is_empty()
+    }
     pub fn items(&self) -> Vec<EditableItem> {
         self.instances
             .iter()
@@ -489,6 +540,7 @@ impl Placements {
             .chain(self.foliage_volumes.iter().cloned().map(EditableItem::Foliage))
             .chain(self.decals.iter().cloned().map(EditableItem::Decal))
             .chain(self.blockouts.iter().cloned().map(EditableItem::Blockout))
+            .chain(self.pieces.iter().cloned().map(EditableItem::Kit))
             .collect()
     }
     pub fn item(&self, id: &str) -> Option<EditableItem> {
@@ -503,6 +555,7 @@ impl Placements {
         self.foliage_volumes.retain(|p| p.id != id);
         self.decals.retain(|p| p.id != id);
         self.blockouts.retain(|p| p.id != id);
+        self.pieces.retain(|p| p.id != id);
     }
     fn insert(&mut self, item: EditableItem) {
         match item {
@@ -514,6 +567,10 @@ impl Placements {
             EditableItem::Foliage(p) => self.foliage_volumes.push(p),
             EditableItem::Decal(p) => self.decals.push(p),
             EditableItem::Blockout(p) => self.blockouts.push(p),
+            EditableItem::Kit(p) => {
+                self.schema = 2;
+                self.pieces.push(p)
+            }
         }
     }
     fn replace(&mut self, item: EditableItem) {
@@ -528,6 +585,7 @@ impl Placements {
             EditableItem::Foliage(p) => replace_record(&mut self.foliage_volumes, &id, p, |p| &p.id),
             EditableItem::Decal(p) => replace_record(&mut self.decals, &id, p, |p| &p.id),
             EditableItem::Blockout(p) => replace_record(&mut self.blockouts, &id, p, |p| &p.id),
+            EditableItem::Kit(p) => replace_record(&mut self.pieces, &id, p, |p| &p.id),
         }
     }
 }
@@ -538,7 +596,7 @@ fn replace_record<T>(rows: &mut Vec<T>, id: &str, value: T, key: impl Fn(&T) -> 
         rows.push(value);
     }
 }
-fn finite(values: &[f64]) -> Result<(), BuildError> {
+pub(crate) fn finite(values: &[f64]) -> Result<(), BuildError> {
     if values.iter().all(|v| v.is_finite()) {
         Ok(())
     } else {
@@ -563,6 +621,8 @@ pub enum EditableItem {
     Foliage(FoliageVolume),
     Decal(DecalInstance),
     Blockout(BlockoutPiece),
+    /// A kit piece (schema 2).
+    Kit(KitPiece),
 }
 impl EditableItem {
     pub fn id(&self) -> &str {
@@ -575,6 +635,7 @@ impl EditableItem {
             Self::Foliage(p) => &p.id,
             Self::Decal(p) => &p.id,
             Self::Blockout(p) => &p.id,
+            Self::Kit(p) => &p.id,
         }
     }
     pub fn locked(&self) -> bool {
@@ -587,6 +648,7 @@ impl EditableItem {
             Self::Foliage(p) => p.locked,
             Self::Decal(p) => p.locked,
             Self::Blockout(p) => p.locked,
+            Self::Kit(p) => p.locked,
         }
     }
     pub fn position(&self) -> [f64; 3] {
@@ -599,6 +661,7 @@ impl EditableItem {
             Self::Foliage(p) => p.position,
             Self::Decal(p) => p.position,
             Self::Blockout(p) => p.position,
+            Self::Kit(p) => p.pivot(),
         }
     }
     fn set_id(&mut self, id: String) {
@@ -611,6 +674,7 @@ impl EditableItem {
             Self::Foliage(p) => p.id = id,
             Self::Decal(p) => p.id = id,
             Self::Blockout(p) => p.id = id,
+            Self::Kit(p) => p.id = id,
         }
     }
     fn set_locked(&mut self, locked: bool) {
@@ -623,6 +687,7 @@ impl EditableItem {
             Self::Foliage(p) => p.locked = locked,
             Self::Decal(p) => p.locked = locked,
             Self::Blockout(p) => p.locked = locked,
+            Self::Kit(p) => p.locked = locked,
         }
     }
     fn move_to(&mut self, position: [f64; 3]) {
@@ -641,6 +706,17 @@ impl EditableItem {
             Self::Foliage(p) => p.position = position,
             Self::Decal(p) => p.position = position,
             Self::Blockout(p) => p.position = position,
+            Self::Kit(p) => {
+                // a path or an area moves whole
+                let d: [f64; 3] = std::array::from_fn(|k| position[k] - old[k]);
+                for q in &mut p.points {
+                    *q = std::array::from_fn(|k| q[k] + d[k]);
+                }
+                for q in &mut p.outline {
+                    *q = [q[0] + d[0], q[1] + d[1]];
+                }
+                p.position = std::array::from_fn(|k| p.position[k] + d[k]);
+            }
         }
     }
 }
@@ -946,6 +1022,10 @@ fn apply_command(doc: &mut Placements, command: &EditCommand) -> Result<(), Buil
                 p.yaw_deg = *yaw_deg;
                 p.tilt_deg = *tilt_deg;
             }
+            EditableItem::Kit(p) => {
+                p.yaw_deg = *yaw_deg;
+                p.tilt_deg = *tilt_deg;
+            }
             EditableItem::Loot(p) => p.yaw_deg = Some(*yaw_deg),
             EditableItem::Foliage(p) => {
                 if tilt_deg.is_some() {
@@ -992,6 +1072,8 @@ fn apply_command(doc: &mut Placements, command: &EditCommand) -> Result<(), Buil
                 p.dimensions_m = *dimensions_m;
             } else if let EditableItem::Blockout(p) = &mut item {
                 p.dimensions_m = *dimensions_m;
+            } else if let EditableItem::Kit(p) = &mut item {
+                p.dimensions_m = Some(*dimensions_m);
             } else if let EditableItem::Decal(p) = &mut item {
                 // A decal's width and length (the third value is unused).
                 p.size_m = [dimensions_m[0].max(0.05), dimensions_m[1].max(0.05)];

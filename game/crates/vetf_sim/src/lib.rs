@@ -22,6 +22,7 @@ pub mod interact;
 pub mod inventory;
 pub mod item_visuals;
 pub mod items;
+pub mod kit;
 pub mod level;
 pub mod loot;
 pub mod machines;

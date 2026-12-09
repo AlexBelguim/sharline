@@ -1,0 +1,25 @@
+// The map kit's own numbers (design/systems/MAP_KIT.md). The pieces' schemas are the other files of this folder,
+// one per group.
+(
+    // the side of a drawing chunk (m): a piece belongs to the chunk its pivot is in; one mesh per paint per chunk
+    chunk_m: 64.0,
+    // beyond this a chunk draws its far detail (m)
+    far_m: 160.0,
+    // triangles of kit pieces: per chunk, and per map when the map's header gives no cap
+    chunk_tris_max: 150000,
+    map_tris_max: 2400000,
+    // art that does not collide must not look like cover: under max_rise_m high, or under max_thick_m thick, or
+    // its bottom head_clear_m or more above the ground
+    art_only: (max_rise_m: 0.5, max_thick_m: 0.3, head_clear_m: 2.4),
+    // how far a box piece's art may reach past its box (m)
+    trim_m: 0.25,
+    // bumped when a placement tool's result would change
+    rules_version: 1,
+    // an `on_ground` piece looks for the ground from this far above the map's top, and this far below it (m)
+    ground_probe_m: (5.0, 400.0),
+    // a kit id that does not exist yet, with no fallback: a striped box of this size (when the piece gives none),
+    // stripes this wide; what bullets meet
+    request: (size: (2.0, 2.0, 2.0), stripe_m: 0.4, phys: "concrete"),
+    // a check's severity where it is not the default ("error" or "warning"; design/systems/MAP_KIT.md 5.1)
+    severity: {},
+)

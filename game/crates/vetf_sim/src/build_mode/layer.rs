@@ -8,6 +8,11 @@
 //!   (`placements.editor.ron`, the whole editable layer, read by its loader) and takes a proposal beside it
 //!   (`placements.proposal.ron`).
 //!
+//! A map's **dressing** (DIRECTION_LOG 63-64; `design/systems/MAP_KIT.md`) is its base layer, written by the map's
+//! agents: `assets/maps/<map>/dressing.ron`, or the files of `assets/maps/<map>/dressing/` merged in name order
+//! ([`load_base`]). It is the same document type (schema 2: kit pieces, paths, areas). There is one base layer per
+//! map; the builder's `placements.ron` goes on beside it as before.
+//!
 //! [`apply_to_level`] adds a layer to a code-built level: blockout pieces, player clips, props and foliage volumes
 //! become collision, spawn markers become spawns. Loot spots are read by the host when it lays a match's loot.
 use super::blockout::export_blockouts;
@@ -24,6 +29,84 @@ use std::path::{Path, PathBuf};
 /// The user file of a code-built map's layer, and its proposal (beside it in `assets/maps/<map>/`).
 pub const USER_FILE: &str = "placements.ron";
 pub const PROPOSAL_FILE: &str = "placements.proposal.ron";
+/// A map's base layer: one file, or a folder of zone files.
+pub const BASE_FILE: &str = "dressing.ron";
+pub const BASE_DIR: &str = "dressing";
+
+/// The files of a map's base layer, in the order they are merged: `dressing.ron`, then `dressing/*.ron` by name.
+pub fn base_files(assets_root: &Path, map: &str) -> Vec<PathBuf> {
+    let Some(paths) = layer_paths(assets_root, map).filter(|p| !p.authored) else { return Vec::new() };
+    let folder = paths.user.parent().map(Path::to_path_buf).unwrap_or_default();
+    let mut files = Vec::new();
+    if folder.join(BASE_FILE).is_file() {
+        files.push(folder.join(BASE_FILE));
+    }
+    let mut zones: Vec<PathBuf> = std::fs::read_dir(folder.join(BASE_DIR))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.extension().is_some_and(|x| x.eq_ignore_ascii_case("ron"))
+                && p.file_name().is_some_and(|n| !n.to_string_lossy().starts_with('.'))
+        })
+        .collect();
+    zones.sort();
+    files.extend(zones);
+    files
+}
+
+/// `more` added to `doc` (a base layer's next file): every list appended. The merged document is validated by the
+/// caller, so an id in two files is an error there.
+pub fn merge(doc: &mut Placements, more: Placements) {
+    doc.schema = doc.schema.max(more.schema);
+    if doc.seed == 0 {
+        doc.seed = more.seed;
+    }
+    doc.instances.extend(more.instances);
+    doc.player_clips.extend(more.player_clips);
+    doc.spawns.extend(more.spawns);
+    doc.extracts.extend(more.extracts);
+    doc.loot_spots.extend(more.loot_spots);
+    doc.loot_groups.extend(more.loot_groups);
+    doc.foliage_volumes.extend(more.foliage_volumes);
+    doc.decals.extend(more.decals);
+    doc.blockouts.extend(more.blockouts);
+    doc.pieces.extend(more.pieces);
+    doc.paths.extend(more.paths);
+    doc.areas.extend(more.areas);
+    doc.suggested_spawn_regions.extend(more.suggested_spawn_regions);
+}
+
+/// A map's base layer, its files merged (`None`: the map has none). A file that does not load, or an id in two
+/// files, is an error naming the file.
+pub fn load_base(assets_root: &Path, map: &str) -> Result<Option<Placements>, BuildError> {
+    let files = base_files(assets_root, map);
+    let mut merged: Option<Placements> = None;
+    for path in &files {
+        let text = std::fs::read_to_string(path)?;
+        // each file alone need not be whole (a loot spot may name a container of another file): parse, then
+        // validate the merged document
+        let doc: Placements = ron::Options::default()
+            .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME)
+            .from_str(&text)
+            .map_err(|e| BuildError::Ron(format!("{}: {e}", path.display())))?;
+        if doc.origin != [0.0; 3] {
+            return Err(BuildError::Invalid(format!(
+                "{}: a dressing file uses the map's design frame",
+                path.display()
+            )));
+        }
+        match &mut merged {
+            None => merged = Some(doc),
+            Some(m) => merge(m, doc),
+        }
+    }
+    if let Some(m) = &merged {
+        m.validate().map_err(|e| BuildError::Invalid(format!("{map}'s dressing: {e}")))?;
+    }
+    Ok(merged)
+}
 
 /// Where a map's layer lives.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -108,6 +191,43 @@ pub struct AppliedLayer {
     pub spawns: usize,
     /// Spawn markers that had no room or no ground (ids).
     pub skipped_spawns: Vec<String>,
+    /// The document's kit pieces as placed (what the art draws: settings complete, dropped onto the ground).
+    pub kit: Vec<crate::kit::PlacedPiece>,
+    /// Every solid of those pieces: its stable id, its part and material, and its brush in the level.
+    pub kit_solids: Vec<KitSolidRef>,
+    /// What placing the kit pieces found wrong (unknown ids, settings out of range): logged, never fatal.
+    pub kit_problems: Vec<crate::kit::piece::PlaceProblem>,
+}
+
+/// One solid of a kit piece in a level: the breakable glass (DIRECTION_LOG 65) finds a pane's brush by its id.
+#[derive(Debug, Clone, PartialEq)]
+pub struct KitSolidRef {
+    /// `kit::piece::solid_id`: map, piece id, part index (and the solid's number in the part after the first).
+    pub id: String,
+    pub piece: String,
+    pub part: String,
+    /// The material's id (`penetration.ron`).
+    pub phys: String,
+    /// Index into `level.world.brushes`.
+    pub brush: usize,
+}
+
+/// The height of the ground (design z) under design `(x, y)` in `world`: the first surface below `above` metres
+/// over the map's top, looking `down` metres.
+pub fn ground_z(
+    world: &crate::movement::collision::CollisionWorld,
+    origin: [f64; 3],
+    x: f64,
+    y: f64,
+    probe: (f64, f64),
+) -> Option<f64> {
+    let top = world.brushes.iter().map(|b| b.max.y).fold(f32::NEG_INFINITY, f32::max);
+    if !top.is_finite() {
+        return None;
+    }
+    let from = Vec3::new((x - origin[0]) as f32, top + probe.0 as f32, -(y - origin[1]) as f32);
+    let reach = (top + probe.0 as f32) + probe.1 as f32;
+    world.raycast(from, Vec3::NEG_Y, reach.max(1.0)).map(|(d, _)| (from.y - d) as f64 + origin[2])
 }
 
 /// Put a layer on a code-built level: the collision of its blockout pieces, player clips, props and foliage volumes,
@@ -123,6 +243,28 @@ pub fn apply_to_level(
     let indexed = level.world.indexed();
     let start = level.world.brushes.len();
     let mut brushes: Vec<Brush> = vec![];
+    // Kit pieces first, on the ground as it is before this layer (so a piece never lands on another of its layer).
+    let mut applied = AppliedLayer::default();
+    if !doc.pieces.is_empty() {
+        let catalog = crate::kit::Catalog::load(assets_root);
+        let env = crate::kit::Env::default();
+        let ground = |x: f64, y: f64| ground_z(&level.world, doc.origin, x, y, catalog.kit.ground_probe_m);
+        let (placed, problems) = crate::kit::piece::place(&doc.pieces, doc.seed, &catalog, &ground);
+        for p in &placed {
+            for s in crate::kit::piece::export(p, &catalog, &env, &doc.map_id, doc.origin)? {
+                applied.kit_solids.push(KitSolidRef {
+                    id: s.id,
+                    piece: s.piece,
+                    part: s.part_name,
+                    phys: s.volume.phys.clone(),
+                    brush: start + brushes.len(),
+                });
+                brushes.push(brush(&s.volume));
+            }
+        }
+        applied.kit = placed;
+        applied.kit_problems = problems;
+    }
     for piece in export_blockouts(doc, data, None)? {
         brushes.extend(piece.collision.iter().map(brush));
     }
@@ -143,7 +285,7 @@ pub fn apply_to_level(
     if indexed {
         level.world.build_index();
     }
-    let mut applied = AppliedLayer { brushes: start..end, ..Default::default() };
+    applied.brushes = start..end;
     for marker in &doc.spawns {
         let team = match marker.team.as_deref() {
             Some("B") | Some("b") => Some(Team::B),
