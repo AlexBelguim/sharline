@@ -51,6 +51,10 @@ pub struct SheetItem {
     pub settings: Settings,
     #[serde(default)]
     pub size: Option<(f64, f64, f64)>,
+    /// Stand the piece on a block this high (m), its front edge at the block's: a piece that hangs over a drop
+    /// (a headframe on its rim) shows what is under its foot.
+    #[serde(default)]
+    pub rim_m: Option<f64>,
 }
 
 /// The pieces of a sheet where they stand, the 1.8 m posts beside them, and the shots.
@@ -72,7 +76,12 @@ pub fn layout(sheet: &KitSheet, catalog: &Catalog) -> Result<Layout, String> {
     let fig = rules.figure_m;
     let mut all: Vec<SheetItem> = Vec::new();
     for id in &sheet.ids {
-        all.extend(variants.iter().map(|v| SheetItem { id: id.clone(), settings: v.clone(), size: sheet.size }));
+        all.extend(variants.iter().map(|v| SheetItem {
+            id: id.clone(),
+            settings: v.clone(),
+            size: sheet.size,
+            rim_m: None,
+        }));
     }
     all.extend(sheet.items.iter().cloned());
     let mut seen: std::collections::BTreeMap<String, usize> = Default::default();
@@ -84,7 +93,16 @@ pub fn layout(sheet: &KitSheet, catalog: &Catalog) -> Result<Layout, String> {
             let size = item.size.or(sheet.size);
             let d = size.or(schema.map(|s| s.size.default)).unwrap_or(catalog.kit.request.size);
             let name = if k == 0 { id.clone() } else { format!("{id}_v{}", k + 1) };
-            let centre = [x + d.0 / 2.0, 0.0, 0.0];
+            let rim = item.rim_m.unwrap_or(0.0).max(0.0);
+            let centre = [x + d.0 / 2.0, 0.0, rim];
+            if rim > 0.0 {
+                // the block: as long as the piece, from its front edge back
+                let deep = d.1 + 8.0;
+                let mut block =
+                    KitPiece::new(format!("sheet_{name}_rim"), "sheet_snow", [centre[0], -d.1 / 2.0 + deep / 2.0, 0.0]);
+                block.dimensions_m = Some([d.0 + 4.0, deep, rim]);
+                pieces.push(block);
+            }
             let mut p = KitPiece::new(format!("sheet_{name}"), id.clone(), centre);
             p.dimensions_m = size.map(|s| [s.0, s.1, s.2]);
             p.settings = settings.clone();
@@ -95,7 +113,7 @@ pub fn layout(sheet: &KitSheet, catalog: &Catalog) -> Result<Layout, String> {
             post.dimensions_m = Some([fig.0, fig.1, fig.2]);
             pieces.push(post);
             // a tall piece is seen from further off, so its top is in the picture
-            let reach = d.0.max(d.1).max(d.2 * 1.6) * rules.view_dist + rules.view_back_m;
+            let reach = d.0.max(d.1).max((d.2 + rim) * 1.6) * rules.view_dist + rules.view_back_m;
             let parts = schema.map_or("not in the kit yet".to_string(), |s| {
                 s.parts.iter().map(|p| format!("{} = {}", p.name, p.phys)).collect::<Vec<_>>().join(", ")
             });
@@ -104,9 +122,9 @@ pub fn layout(sheet: &KitSheet, catalog: &Catalog) -> Result<Layout, String> {
                 eye: Some((
                     (centre[0] - reach * 0.55) as f32,
                     (-reach) as f32,
-                    (d.2 * 0.5 + reach * rules.view_up) as f32,
+                    ((d.2 + rim) * 0.5 + reach * rules.view_up) as f32,
                 )),
-                look_at: Some((centre[0] as f32, 0.0, (d.2 * 0.45) as f32)),
+                look_at: Some((centre[0] as f32, 0.0, ((d.2 + rim) * 0.45) as f32)),
                 fov: Some(rules.fov_deg),
                 note: format!(
                     "{id} {:.2} x {:.2} x {:.2} m, settings {}, materials: {parts}; the striped post is {:.1} m",

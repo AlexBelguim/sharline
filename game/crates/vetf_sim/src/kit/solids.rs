@@ -338,20 +338,32 @@ pub mod field_m {
     pub const SLEDGE_RUNNER: f32 = 0.25;
     pub const SLEDGE_TAIL: f32 = 0.2;
     pub const SLEDGE_NOSE: f32 = 0.9;
-    pub const SLEDGE_TIP: f32 = 0.6;
-    pub const SLEDGE_SPILL: f32 = 1.8;
+    pub const SLEDGE_TIP: f32 = 1.15;
+    pub const SLEDGE_SPILL: f32 = 2.4;
     /// The lifeboat: its cover's rise over the gunwale.
     pub const LIFEBOAT_COVER: f32 = 0.45;
-    /// The headframe: a leg's thickness, how far the legs are in from the ends and from the rim's edge (the
-    /// piece's -t side), where the beam hangs over the drop (a negative t), where the counterweights are along
-    /// the beam, how far under the rim their tops hang, and their height.
-    pub const HEAD_LEG: f32 = 0.6;
-    pub const HEAD_LEG_IN: f32 = 0.5;
-    pub const HEAD_LEG_T: f32 = 0.6;
-    pub const HEAD_OVER: f32 = -0.7;
-    pub const HEAD_CW_IN: f32 = 2.2;
-    pub const HEAD_CW_TOP: f32 = 0.6;
-    pub const HEAD_CW_H: f32 = 4.0;
+    /// The headframe: a lattice leg's side and its chords' thickness, how far the legs' middles are in from the
+    /// ends and from the rim's edge (the piece's -t side), the line the cables hang on over the drop (a negative
+    /// t), how far the walkway deck is under the frame's top (its handrail's height), the girders' depth under the
+    /// deck, and a counterweight's size (along the beam, through, high).
+    pub const HEAD_LEG: f32 = 1.6;
+    pub const HEAD_CHORD: f32 = 0.24;
+    pub const HEAD_LEG_IN: f32 = 1.0;
+    pub const HEAD_LEG_T: f32 = 1.0;
+    pub const HEAD_OVER: f32 = -1.05;
+    pub const HEAD_DECK: f32 = 1.1;
+    pub const HEAD_GIRDER: f32 = 1.15;
+    pub const HEAD_CW: (f32, f32, f32) = (2.0, 1.0, 5.0);
+
+    /// The frame's height above its foot: its `height_m` setting.
+    pub fn head_h(ctx: &crate::kit::KitCtx) -> f32 {
+        ctx.settings.num("height_m").max(4.0)
+    }
+
+    /// Where a counterweight's top is: high under the girders (the platform down).
+    pub fn head_cw_top(h: f32) -> f32 {
+        h - HEAD_DECK - HEAD_GIRDER - 1.0
+    }
     /// The aircraft tug: its tow bar's length, its body's top, a wheel's radius, how deep it sits when bogged.
     pub const TUG_BAR: f32 = 1.0;
     pub const TUG_BODY: f32 = 0.9;
@@ -375,7 +387,7 @@ fn cargo_sledge(ctx: &KitCtx) -> Vec<PartSolid> {
     let (tail, nose) = (SLEDGE_TAIL, l - SLEDGE_NOSE);
     if ctx.settings.flag("tipped") {
         // on its side: one box as high as the raised runner
-        return vec![cuboid(ctx, 0, [tail, 0.0, 0.0], [nose, w * 0.8, (w * SLEDGE_TIP.sin()).min(h)])];
+        return vec![cuboid(ctx, 0, [tail, 0.0, 0.0], [nose, w * 0.5, (w * SLEDGE_TIP.sin()).min(h + 0.6)])];
     }
     let mut out = vec![cuboid(ctx, 0, [tail, 0.0, 0.0], [nose, w, SLEDGE_DECK])];
     if ctx.settings.text("load") != "none" {
@@ -414,23 +426,32 @@ fn scrap_heap(ctx: &KitCtx) -> Vec<PartSolid> {
     ]
 }
 
-/// Parts: 0 the frame (the two legs, the beam over the drop), 1 the counterweights on the face under the rim.
+/// Parts: 0 the frame (each lattice leg's four chords, the walkway deck, the girder over the drop), 1 the
+/// counterweights in front of the legs.
 fn headframe(ctx: &KitCtx) -> Vec<PartSolid> {
     use field_m::*;
-    let [l, _, h] = ctx.size;
-    let half = HEAD_LEG / 2.0;
-    let mut out: Vec<PartSolid> = [HEAD_LEG_IN, l - HEAD_LEG_IN]
-        .into_iter()
-        .map(|s| cuboid(ctx, 0, [s - half, HEAD_LEG_T - half, 0.0], [s + half, HEAD_LEG_T + half, h - 0.9]))
-        .collect();
-    out.push(cuboid(ctx, 0, [0.0, HEAD_OVER - 0.3, h - 0.95], [l, HEAD_OVER + 0.3, h]));
+    let [l, _, _] = ctx.size;
+    let h = head_h(ctx);
+    let (deck, half) = (h - HEAD_DECK, HEAD_LEG / 2.0);
+    let girder = deck - HEAD_GIRDER;
+    let mut out = Vec::new();
+    for s in [HEAD_LEG_IN, l - HEAD_LEG_IN] {
+        for (a, b) in [(s - half, HEAD_LEG_T - half), (s + half - HEAD_CHORD, HEAD_LEG_T - half)] {
+            for t in [b, b + HEAD_LEG - HEAD_CHORD] {
+                out.push(cuboid(ctx, 0, [a, t, 0.0], [a + HEAD_CHORD, t + HEAD_CHORD, girder]));
+            }
+        }
+    }
+    out.push(cuboid(ctx, 0, [0.0, -0.7, deck - 0.15], [l, HEAD_LEG_T + 1.0, deck]));
+    out.push(cuboid(ctx, 0, [0.0, HEAD_OVER - 0.85, girder], [l, HEAD_OVER - 0.35, deck]));
     if ctx.settings.flag("counterweights") {
-        for s in [HEAD_CW_IN, l - HEAD_CW_IN] {
+        let top = head_cw_top(h);
+        for s in [HEAD_LEG_IN, l - HEAD_LEG_IN] {
             out.push(cuboid(
                 ctx,
                 1,
-                [s - 1.0, HEAD_OVER - 0.5, -HEAD_CW_TOP - HEAD_CW_H],
-                [s + 1.0, HEAD_OVER + 0.5, -HEAD_CW_TOP],
+                [s - HEAD_CW.0 / 2.0, HEAD_OVER - HEAD_CW.1 / 2.0, (top - HEAD_CW.2).max(0.0)],
+                [s + HEAD_CW.0 / 2.0, HEAD_OVER + HEAD_CW.1 / 2.0, top],
             ));
         }
     }

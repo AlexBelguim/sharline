@@ -132,7 +132,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** `crate_stack` (HOL `crates`, LAN `lashed_crates`).
 - **Merged from:** four requests. Collision differed slightly (HOL none above 0.6 m, SKY low box); one rule chosen.
-- **Status:** picture ready (batch 5): `art/mocks/kit/requests/batch_5/luggage_pile.png` (6 in a heap), `_v2` (30, spilled), `_v3` (a row of 12), `_v4` (40 in rows, stacked). The pile's height is the piece's (no `h` setting). A draft in `game/assets/data/kit/works.ron`.
+- **Status:** approved 2026-12-09 (batch 5): `art/mocks/kit/requests/batch_5/luggage_pile.png` (6 in a heap), `_v2` (30, spilled), `_v3` (a row of 12), `_v4` (40 in rows, stacked). The pile's height is the piece's (no `h` setting). A draft in `game/assets/data/kit/works.ron`.
 
 ### KR-004: `fallen` on `fence_chain_link`, `fence_post_rail` and `pole_line`
 - **Kind:** new setting on existing pieces
@@ -174,7 +174,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Fallback:** `truck` box kinds or `service_van` (HUL: `truck` flat + `log_pile`).
 - **Merged from:** the kinds of R1, HOL 14 and HUL 9. The damage states of R1 and HAR are KR-012.
 - **Conflict:** `load` is a 0..1 amount in HAR and a list in HUL. Chosen: `load` is the list, `load_amt` 0..1 is shared with KR-012.
-- **Status:** picture ready (batch 5): the kit had no `truck`, so it is a new piece with `kind` flat, bus, coach, lowloader, mixer, pickup, log, bucket; `load` none, logs, hull_ribs, bags, spilled; `load_amt`; `roof_bags`; `boom`; `colour`. `art/mocks/kit/requests/batch_5/truck.png` to `truck_v14.png` (each kind; the loads on the flat bed, the log truck and the pickup). Windows are their own `glass` solids. A draft in `works.ron`.
+- **Status:** approved 2026-12-09 (batch 5): the kit had no `truck`, so it is a new piece with `kind` flat, bus, coach, lowloader, mixer, pickup, log, bucket; `load` none, logs, hull_ribs, bags, spilled; `load_amt`; `roof_bags`; `boom`; `colour`. `art/mocks/kit/requests/batch_5/truck.png` to `truck_v14.png` (each kind; the loads on the flat bed, the log truck and the pickup). Windows are their own `glass` solids. A draft in `works.ron`.
 
 ### KR-008: `tent` setting `kind: tarp` (a tarp lean-to)
 - **Kind:** new setting on an existing piece
@@ -184,7 +184,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** `tent` (open).
 - **Merged from:** three requests; SKY's piece became a setting.
-- **Status:** picture ready (batch 5): `kind: tarp` on the new `tent` (KR-087), with `lean` (a lean-to, or a roof on four poles). `art/mocks/kit/requests/batch_5/tent.png`, `tent_v2.png`. Only the poles collide. The piece's height is the high edge (no `h` setting).
+- **Status:** approved 2026-12-09 (batch 5): `kind: tarp` on the new `tent` (KR-087), with `lean` (a lean-to, or a roof on four poles). `art/mocks/kit/requests/batch_5/tent.png`, `tent_v2.png`. Only the poles collide. The piece's height is the high edge (no `h` setting).
 
 ### KR-009: turnstile (a setting on `fence_chain_link`)
 - **Kind:** new setting on an existing piece

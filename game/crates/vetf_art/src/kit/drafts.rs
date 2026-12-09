@@ -769,5 +769,7 @@ fn fence_drift_board(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
 /// A sheet of snow just over the bench's floor, for sheets of snowy pieces (not for maps: their ground is the map's).
 fn sheet_snow(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let [len, wid, _] = ctx.size;
-    l.cuboid(&mut out.mesh, SNOW_SHADE, 0.0, 0.0, -0.05, len, wid, 0.006);
+    // a floor a hair over the bench, or a block as high as the piece (a rim for a piece that hangs over a drop)
+    let top = if ctx.size[2] > 0.05 { ctx.size[2] } else { 0.006 };
+    l.cuboid(&mut out.mesh, SNOW_SHADE, 0.0, 0.0, -0.05, len, wid, top);
 }

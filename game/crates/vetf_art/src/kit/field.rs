@@ -125,7 +125,7 @@ fn sledge_load(
             for i in 0..ns {
                 for j in 0..nt {
                     let k = i * 17 + j;
-                    if loose && rnd(k, 1, seed) < 0.35 {
+                    if loose && rnd(k, 1, seed) < 0.12 {
                         continue;
                     }
                     let top = if loose { 0.55 + 0.2 * rnd(k, 2, seed) } else { lz * (0.55 + 0.45 * rnd(k, 2, seed)) };
@@ -149,7 +149,7 @@ fn sledge_load(
             for i in 0..ns {
                 for j in 0..nt {
                     let k = i * 17 + j;
-                    if rnd(k, 1, seed) < if loose { 0.5 } else { 0.12 } {
+                    if rnd(k, 1, seed) < if loose { 0.2 } else { 0.12 } {
                         continue;
                     }
                     let (s, t) = (lo.0 + (i as f32 + 0.5) * ps, lo.1 + (j as f32 + 0.5) * pt);
@@ -180,7 +180,7 @@ fn sledge_load(
                         let k = layer * 211 + i * 17 + j;
                         if rnd(k, 1, seed)
                             < if loose {
-                                0.45
+                                0.15
                             } else if layer + 1 == layers {
                                 0.3
                             } else {
@@ -204,7 +204,7 @@ fn sledge_load(
             for layer in 0..layers {
                 for j in 0..n - layer {
                     let k = layer * 211 + j;
-                    if loose && rnd(k, 1, seed) < 0.4 {
+                    if loose && rnd(k, 1, seed) < 0.12 {
                         continue;
                     }
                     let t = lo.1 + (j as f32 + 0.5 + 0.5 * layer as f32) * (lt / n as f32);
@@ -545,70 +545,145 @@ fn scrap_heap(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
 
 // ---- headframe (KR-058)
 
+/// A lattice tower in the box `lo..hi`: four chords, a ring and a diagonal on each face about every `bay`.
+fn lattice(
+    m: &mut ArtMesh,
+    l: &Local,
+    chord_paint: Paint,
+    lace: Paint,
+    lo: (f32, f32, f32),
+    hi: (f32, f32, f32),
+    chord: f32,
+    bay: f32,
+) {
+    let c = chord / 2.0;
+    let corners = [(lo.0 + c, lo.1 + c), (hi.0 - c, lo.1 + c), (hi.0 - c, hi.1 - c), (lo.0 + c, hi.1 - c)];
+    for (s, t) in corners {
+        l.cuboid(m, chord_paint, s - c, t - c, lo.2, s + c, t + c, hi.2);
+    }
+    let bays = ((hi.2 - lo.2) / bay).round().max(1.0) as u32;
+    let step = (hi.2 - lo.2) / bays as f32;
+    for b in 0..bays {
+        let (z0, z1) = (lo.2 + b as f32 * step + 0.08, lo.2 + (b + 1) as f32 * step - 0.08);
+        for i in 0..4 {
+            let (p, q) = (corners[i], corners[(i + 1) % 4]);
+            l.bar(m, lace, (p.0, p.1, z1), (q.0, q.1, z1), chord * 0.5);
+            let (from, to) = if (b + i as u32) % 2 == 0 { (p, q) } else { (q, p) };
+            l.bar(m, lace, (from.0, from.1, z0), (to.0, to.1, z1 - 0.1), chord * 0.42);
+        }
+    }
+}
+
+/// A handrail along a line at `z`: posts about every 2 m, a top and a knee rail.
+fn handrail(m: &mut ArtMesh, l: &Local, a: (f32, f32), b: (f32, f32), z: f32, h: f32) {
+    let n = (((b.0 - a.0).abs() + (b.1 - a.1).abs()) / 2.0).ceil().max(1.0) as u32;
+    for k in 0..=n {
+        let u = k as f32 / n as f32;
+        let (s, t) = (a.0 + (b.0 - a.0) * u, a.1 + (b.1 - a.1) * u);
+        m.prism(GALV, l.p(s, t, z - 0.04), l.p(s, t, z + h), 0.035, 5);
+    }
+    for u in [1.0, 0.5] {
+        l.bar(m, GALV, (a.0, a.1, z + h * u - 0.03), (b.0, b.1, z + h * u - 0.03), 0.06);
+    }
+}
+
 fn headframe(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     let m = &mut out.mesh;
-    let [len, wid, h] = ctx.size;
+    let [len, wid, _] = ctx.size;
+    let h = head_h(ctx);
     let drop = ctx.settings.num("drop_m").max(0.0);
     let legs = [HEAD_LEG_IN, len - HEAD_LEG_IN];
     let half = HEAD_LEG / 2.0;
-    // two legs by the rim's edge (the piece's -t side), each braced back to the ground behind it
+    let deck = h - HEAD_DECK;
+    let girder = deck - HEAD_GIRDER;
+    let back = wid - 0.3;
+    // two lattice legs by the rim's edge (the piece's -t side), each on a footing, each braced back to the ground
+    // by a laced strut
     for s in legs {
-        l.cuboid(m, PUMP, s - half, HEAD_LEG_T - half, 0.1, s + half, HEAD_LEG_T + half, h - 0.9);
-        l.cuboid(
-            m,
-            STEEL_DARK,
-            s - half - 0.15,
-            HEAD_LEG_T - half - 0.15,
-            0.0,
-            s + half + 0.15,
-            HEAD_LEG_T + half + 0.15,
-            0.25,
-        );
-        l.bar(m, PUMP, (s, HEAD_LEG_T + half, h * 0.82), (s, wid - 0.2, 0.1), 0.4);
-        l.cuboid(m, STEEL_DARK, s - 0.4, wid - 0.55, 0.0, s + 0.4, wid, 0.22);
-        for u in [0.3, 0.55] {
-            let t = HEAD_LEG_T + half + (wid - 0.2 - HEAD_LEG_T - half) * (1.0 - u / 0.82);
-            l.bar(m, STEEL_DARK, (s, HEAD_LEG_T, h * u), (s, t, h * u), 0.16);
+        let (t0, t1) = (HEAD_LEG_T - half, HEAD_LEG_T + half);
+        lattice(m, l, PUMP, STEEL_DARK, (s - half, t0, 0.2), (s + half, t1, girder + 0.08), HEAD_CHORD, 2.0);
+        l.cuboid(m, STEEL_DARK, s - half - 0.2, t0 - 0.2, 0.0, s + half + 0.2, t1 + 0.2, 0.26);
+        let top = (girder - 0.6).max(2.0);
+        let at = |u: f32| (t1 + (back - t1) * u, top + (0.2 - top) * u);
+        for ds in [-0.55, 0.55] {
+            l.bar(m, PUMP, (s + ds, at(0.0).0, at(0.0).1), (s + ds, at(1.0).0, at(1.0).1), 0.28);
         }
-        // the arm that carries the beam out over the drop
-        l.cuboid(m, PUMP, s - half + 0.05, HEAD_OVER, h - 1.0, s + half - 0.05, HEAD_LEG_T + half + 0.6, h - 0.5);
+        let rungs = (((back - t1).powi(2) + top * top).sqrt() / 1.8).round().max(2.0) as u32;
+        for k in 0..rungs {
+            let (a, b) = (at((k as f32 + 0.5) / rungs as f32), at((k as f32 + 1.0) / rungs as f32));
+            l.bar(m, STEEL_DARK, (s - 0.55, a.0, a.1), (s + 0.55, a.0, a.1), 0.12);
+            let (x0, x1) = if k % 2 == 0 { (-0.55, 0.55) } else { (0.55, -0.55) };
+            if k + 1 < rungs {
+                l.bar(m, STEEL_DARK, (s + x0, a.0, a.1), (s + x1, b.0, b.1), 0.1);
+            }
+        }
+        l.cuboid(m, STEEL_DARK, s - 0.95, back - 0.4, 0.0, s + 0.95, wid, 0.24);
     }
-    // the cross-beam over the drop, a lower chord between the legs with its bracing
-    l.cuboid(m, PUMP, 0.0, HEAD_OVER - 0.3, h - 0.95, len, HEAD_OVER + 0.3, h);
-    let (z0, z1) = (h - 3.0, h - 1.0);
-    if z0 > 1.0 {
-        l.bar(m, STEEL_DARK, (legs[0], HEAD_LEG_T, z0), (legs[1], HEAD_LEG_T, z0), 0.25);
-        let bays = ((legs[1] - legs[0]) / 3.0).round().max(2.0) as u32;
+    // three girders along the span: over the drop, at the rim's edge, over the legs; cross beams at the legs
+    for t in [HEAD_OVER - 0.6, -0.4, HEAD_LEG_T] {
+        l.cuboid(m, PUMP, 0.0, t - 0.25, girder, len, t + 0.25, deck - 0.1);
+    }
+    for s in legs {
+        l.cuboid(m, PUMP, s - 0.3, HEAD_OVER - 0.6, girder + 0.1, s + 0.3, HEAD_LEG_T + 1.0, deck - 0.2);
+    }
+    // a truss under the girder between the legs
+    let (z0, z1) = (girder - 2.4, girder);
+    let (a, b) = (legs[0] + half, legs[1] - half);
+    if z0 > 2.0 {
+        l.bar(m, PUMP, (a, HEAD_LEG_T, z0), (b, HEAD_LEG_T, z0), 0.3);
+        let bays = ((b - a) / 3.0).round().max(2.0) as u32;
         for k in 0..bays {
-            let (a, b) = (
-                legs[0] + (legs[1] - legs[0]) * k as f32 / bays as f32,
-                legs[0] + (legs[1] - legs[0]) * (k + 1) as f32 / bays as f32,
-            );
+            let (p, q) = (a + (b - a) * k as f32 / bays as f32, a + (b - a) * (k + 1) as f32 / bays as f32);
             let (from, to) = if k % 2 == 0 { (z0, z1) } else { (z1, z0) };
-            l.bar(m, STEEL_DARK, (a, HEAD_LEG_T, from), (b, HEAD_LEG_T, to), 0.16);
+            l.bar(m, STEEL_DARK, (p, HEAD_LEG_T, from), (q, HEAD_LEG_T, to), 0.2);
         }
     }
-    // four sheaves on the beam's face, a cable from each down the drop to the platform
-    for u in [0.32, 0.44, 0.56, 0.68] {
+    // the walkway deck behind the sheaves, a handrail all round it, a beacon at each end
+    l.cuboid(m, STEEL, 0.02, -0.7, deck - 0.15, len - 0.02, HEAD_LEG_T + 1.0, deck);
+    let (f, r) = (-0.64, HEAD_LEG_T + 0.94);
+    handrail(m, l, (0.06, r), (len - 0.06, r), deck, HEAD_DECK);
+    handrail(m, l, (0.06, f), (len - 0.06, f), deck, HEAD_DECK);
+    for s in [0.06, len - 0.06] {
+        handrail(m, l, (s, f + 0.1), (s, r - 0.1), deck, HEAD_DECK);
+        m.prism(BEACON, l.p(s, HEAD_OVER - 0.6, deck - 0.1 - INSET), l.p(s, HEAD_OVER - 0.6, deck + 0.25), 0.12, 6);
+    }
+    // four big sheaves over the drop between the front girders, two falls of cable from each down to the platform
+    let zc = deck - 0.15;
+    for u in [0.3, 0.43, 0.57, 0.7] {
         let s = len * u;
-        l.drum(m, STEEL_DARK, s, h - 0.55, HEAD_OVER - 0.52, HEAD_OVER - 0.34, 0.5, 12);
-        l.drum(m, GALV, s, h - 0.55, HEAD_OVER - 0.56, HEAD_OVER - 0.43, 0.16, 8);
-        let side = if u < 0.5 { -0.5 } else { 0.5 };
-        l.bar(m, WIRE, (s + side, HEAD_OVER - 0.43, h - 0.55), (s + side, HEAD_OVER - 0.43, -drop), 0.05);
+        l.drum(m, STEEL_DARK, s, zc, HEAD_OVER - 0.12, HEAD_OVER + 0.12, 0.9, 14);
+        l.drum(m, PUMP, s, zc, HEAD_OVER - 0.17, HEAD_OVER + 0.17, 0.3, 8);
+        l.bar(m, STEEL_DARK, (s, HEAD_OVER - 0.45, zc), (s, -0.3, zc), 0.2);
+        for side in [-0.86, 0.86] {
+            l.bar(m, WIRE, (s + side, HEAD_OVER, zc), (s + side, HEAD_OVER, -drop), 0.1);
+        }
     }
     if ctx.settings.flag("counterweights") {
-        // a stack each side in its guides down the face; they hang high while the platform is down
-        for s in [HEAD_CW_IN, len - HEAD_CW_IN] {
-            for ds in [-1.12, 1.12] {
-                l.bar(m, STEEL_DARK, (s + ds, HEAD_OVER, h - 1.0), (s + ds, HEAD_OVER, -drop), 0.14);
+        // a stack in front of each leg in its guides, which run from the foot of the drop up to the girder; the
+        // stacks hang high while the platform is down, so they show above the rim
+        let top = head_cw_top(h);
+        let (cw, ct, ch) = HEAD_CW;
+        for s in legs {
+            for ds in [-cw / 2.0 - 0.14, cw / 2.0 + 0.14] {
+                l.cuboid(
+                    m,
+                    STEEL_DARK,
+                    s + ds - 0.1,
+                    HEAD_OVER - 0.16,
+                    -drop,
+                    s + ds + 0.1,
+                    HEAD_OVER + 0.16,
+                    girder + 0.05,
+                );
             }
-            let (top, t0, t1) = (-HEAD_CW_TOP, HEAD_OVER - 0.5, HEAD_OVER + 0.5);
-            l.cuboid(m, STEEL_DARK, s - 1.0, t0, top - HEAD_CW_H, s + 1.0, t1, top);
-            for k in 0..3 {
-                let z = top - HEAD_CW_H + 0.5 + k as f32 * 1.2;
-                l.cuboid(m, PUMP, s - 1.0 - INSET, t0 - INSET, z, s + 1.0 + INSET, t1 + INSET, z + 0.35);
+            let (t0, t1) = (HEAD_OVER - ct / 2.0, HEAD_OVER + ct / 2.0);
+            l.cuboid(m, STEEL_DARK, s - cw / 2.0, t0, top - ch, s + cw / 2.0, t1, top);
+            for k in 0..4 {
+                let z = top - ch + 0.35 + k as f32 * 1.2;
+                l.cuboid(m, PUMP, s - cw / 2.0 - INSET, t0 - INSET, z, s + cw / 2.0 + INSET, t1 + INSET, z + 0.4);
             }
-            l.bar(m, WIRE, (s, HEAD_OVER, top - 0.02), (s, HEAD_OVER, h - 0.9), 0.05);
+            l.drum(m, STEEL_DARK, s, zc - 0.3, HEAD_OVER - 0.1, HEAD_OVER + 0.1, 0.5, 10);
+            l.bar(m, WIRE, (s, HEAD_OVER, top - 0.02), (s, HEAD_OVER, zc - 0.3), 0.1);
         }
     }
 }
