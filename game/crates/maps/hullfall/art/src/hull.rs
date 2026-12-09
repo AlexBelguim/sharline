@@ -27,7 +27,7 @@ use vetf_map_hullfall::kit::{Piece, Role};
 pub const PU: f32 = 3.0;
 pub const PV: f32 = 2.4;
 pub const SEAM: f32 = 0.1;
-pub const PROUD: f32 = 0.04;
+pub const PROUD: f32 = 0.037;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -155,10 +155,14 @@ fn courses(a0: f32, a1: f32, origin: f32, pitch: f32) -> Vec<(f32, f32, i32, boo
 }
 
 /// Plates over face `f` (its whole extent), in courses from `v_origin`.
-fn panels(w: &mut ArtMesh, sec: &Sec, f: &Face, outer: bool, breaches: &[Rect]) {
+fn panels(w: &mut ArtMesh, sec: &Sec, f: &Face, breaches: &[Rect]) {
     let (pu, pv) = if f.k == 2 { (PU, PU) } else { (PU, PV) };
     let v_origin = if f.k == 2 { -sec.half_w } else { sec.z_lo };
     let half = SEAM * 0.5;
+    // the plates on a wall's top stand a little lower than the walls' (no frame or rib top shares their plane)
+    let proud = if f.k == 2 { PROUD * 0.8 } else { PROUD };
+    // the tone's side by where the face looks (not by which wall it belongs to: two pieces sharing a face agree)
+    let outer = (f.plane - sec.centre()[f.k]) * f.sign > 0.5;
     for (va, vb, row, ga, gb) in courses(f.v0, f.v1, v_origin, pv) {
         let stagger = if row.rem_euclid(2) == 1 { pu * 0.5 } else { 0.0 };
         let (va, vb) = (if ga { va + half } else { va }, if gb { vb - half } else { vb });
@@ -171,7 +175,7 @@ fn panels(w: &mut ArtMesh, sec: &Sec, f: &Face, outer: bool, breaches: &[Rect]) 
             let (uc, vc) = (stagger + (col as f32 + 0.5) * pu, v_origin + (row as f32 + 0.5) * pv);
             let near = breaches.iter().map(|r| r.near(uc, vc)).fold(0.0, f32::max);
             let paint = tone(sec, f, outer, f.p(uc, vc, 0.0), (col, row), near);
-            f.bx(w, paint, ua2, va, ub2, vb, 0.0, PROUD);
+            f.bx(w, paint, ua2, va, ub2, vb, 0.0, proud);
         }
     }
 }
@@ -382,7 +386,7 @@ pub fn section(sec: &Sec, pieces: &[&Piece]) -> Vec<(Vec3, ArtMesh)> {
                 match wall.style {
                     Style::Hull => {
                         let outer = out_sign != 0.0 && sign == out_sign;
-                        panels(&mut w, sec, &f, outer, &breaches);
+                        panels(&mut w, sec, &f, &breaches);
                         if outer {
                             outside(&mut w, sec, &f);
                         } else {
@@ -432,11 +436,11 @@ fn outside(w: &mut ArtMesh, sec: &Sec, f: &Face) {
     if h > 8.0 {
         let (a, b) = (zb.max(f.v0), (zb + 1.2).min(f.v1));
         if b > a {
-            f.bx(w, Paint::Funnel, f.u0, a, f.u1, b, 0.02, 0.08);
+            f.bx(w, Paint::Funnel, f.u0 + 0.03, a, f.u1 - 0.03, b, 0.02, 0.08);
         }
         let (a, b) = ((zb - 0.5).max(f.v0), (zb - 0.3).min(f.v1));
         if b > a {
-            f.bx(w, Paint::HullBlue, f.u0, a, f.u1, b, 0.02, 0.07);
+            f.bx(w, Paint::HullBlue, f.u0 + 0.05, a, f.u1 - 0.05, b, 0.02, 0.07);
         }
     }
     // the registry above the band, near the aft end of each flank (and on the Bow's nose)
@@ -509,8 +513,9 @@ fn inside(w: &mut ArtMesh, sec: &Sec, f: &Face, holes: &[Rect]) {
         if u - 0.2 < f.u0 || u + 0.2 > f.u1 {
             continue;
         }
-        f.bx(w, Paint::Steel, u - 0.12, f.v0, u + 0.12, f.v1, 0.0, 0.24);
-        f.bx(w, Paint::SteelDark, u - 0.22, f.v0, u + 0.22, f.v1, 0.24, 0.3);
+        // (stopped short of the wall's ends, so their ends don't lie in the wall's cap)
+        f.bx(w, Paint::Steel, u - 0.12, f.v0 + 0.031, u + 0.12, f.v1 - 0.031, 0.0, 0.24);
+        f.bx(w, Paint::SteelDark, u - 0.22, f.v0 + 0.047, u + 0.22, f.v1 - 0.047, 0.24, 0.3);
     }
     if f.k == 2 {
         // a ceiling: a lamp between every third pair of frames
@@ -532,7 +537,7 @@ fn inside(w: &mut ArtMesh, sec: &Sec, f: &Face, holes: &[Rect]) {
         // the red strip at foot height
         let v = fl + 0.3;
         if v > f.v0 + 0.05 && v + 0.12 < f.v1 {
-            f.bx(w, Paint::EmergencyRed, f.u0, v, f.u1, v + 0.12, 0.0, 0.08);
+            f.bx(w, Paint::EmergencyRed, f.u0 + 0.043, v, f.u1 - 0.043, v + 0.12, 0.0, 0.074);
         }
         // two pipes and a cable tray along the long walls, brackets on the frames
         let (pa, pb, tray) = (fl + 3.5, fl + 3.85, fl + 3.0);
@@ -598,7 +603,7 @@ fn bulkhead(w: &mut ArtMesh, sec: &Sec, f: &Face) {
     for &fl in &sec.floors {
         let v = fl + 0.3;
         if v > f.v0 + 0.05 && v + 0.12 < f.v1 {
-            f.bx(w, Paint::EmergencyRed, f.u0, v, f.u1, v + 0.12, 0.0, 0.1);
+            f.bx(w, Paint::EmergencyRed, f.u0 + 0.043, v, f.u1 - 0.043, v + 0.12, 0.0, 0.093);
         }
     }
 }
@@ -723,7 +728,9 @@ fn breach(w: &mut ArtMesh, sec: &Sec, wall: &Wall, r: &Rect, mid: &Face, half: f
             let pts = [mid.p(pa.0, pa.1, 0.0), mid.p(pb.0, pb.1, 0.0), mid.p(pt.0, pt.1, bend)];
             let n = (pts[1] - pts[0]).cross(pts[2] - pts[0]).normalize_or_zero();
             if n.length_squared() > 0.5 {
-                plate(w, paint_at(a, fixed, i), &pts, n, -thick, thick);
+                // each tooth a little thicker or thinner than its neighbours, so overlapping ones never share a face
+                let th = thick * (1.0 + 0.06 * (i % 5) as f32);
+                plate(w, paint_at(a, fixed, i), &pts, n, -th, th);
             }
             a = b;
         }
@@ -763,8 +770,8 @@ fn breach(w: &mut ArtMesh, sec: &Sec, wall: &Wall, r: &Rect, mid: &Face, half: f
             }
             let len = (0.5 + 1.3 * h3(u, r.v1, salt + 31)).min(r.v1 - clear - 0.1);
             if len > 0.2 {
-                inner.bx(w, Paint::Steel, u - 0.12, r.v1 - len, u + 0.12, r.v1, 0.0, 0.24);
-                inner.bx(w, Paint::SteelDark, u - 0.22, r.v1 - len * 0.8, u + 0.22, r.v1, 0.24, 0.3);
+                inner.bx(w, Paint::Steel, u - 0.12, r.v1 - len, u + 0.12, r.v1 - 0.031, 0.0, 0.24);
+                inner.bx(w, Paint::SteelDark, u - 0.22, r.v1 - len * 0.8, u + 0.22, r.v1 - 0.047, 0.24, 0.3);
             }
         }
     }
@@ -916,8 +923,9 @@ pub fn lashed_crates(w: &mut ArtMesh, lo: Vec3, hi: Vec3, along_x: bool, r: f32)
     let l = Local::of(lo, hi, Some(along_x));
     let (len, wid, h) = (l.len, l.wid, hi.z - lo.z);
     l.cuboid(w, Paint::SteelDark, 0.0, 0.0, 0.0, len, wid, 0.22);
-    l.cuboid(w, Paint::Funnel, 0.0, 0.0, 0.22, 0.12, wid, 0.3);
-    l.cuboid(w, Paint::Funnel, len - 0.12, 0.0, 0.22, len, wid, 0.3);
+    // the end rails (clear of the loads, which start 6 cm in)
+    l.cuboid(w, Paint::Funnel, 0.0, 0.0, 0.22, 0.05, wid, 0.3);
+    l.cuboid(w, Paint::Funnel, len - 0.05, 0.0, 0.22, len, wid, 0.3);
     let n = (len / 1.9).round().max(1.0) as usize;
     let step = len / n as f32;
     for i in 0..n {
@@ -1037,9 +1045,9 @@ pub fn machine(w: &mut ArtMesh, sec: &Sec, lo: Vec3, hi: Vec3) {
         for k in 0..3 {
             let t = wid * (0.33 + 0.17 * k as f32);
             let paint = [Paint::Lamp, Paint::CoreGlow, Paint::EmergencyRed][k];
-            l.cuboid(w, paint, -0.08, t - 0.05, z + 0.3, -0.05, t + 0.05, z + 0.38);
+            l.cuboid(w, paint, -0.074, t - 0.05, z + 0.3, -0.05, t + 0.05, z + 0.38);
         }
-        l.cuboid(w, Paint::Glass, -0.08, wid * 0.3, z + 0.06, -0.05, wid * 0.7, z + 0.24);
+        l.cuboid(w, Paint::Glass, -0.068, wid * 0.3, z + 0.06, -0.05, wid * 0.7, z + 0.24);
     }
     if len > 2.5 {
         for t in [wid * 0.3, wid * 0.7] {
@@ -1060,12 +1068,12 @@ fn block(w: &mut ArtMesh, sec: &Sec, lo: Vec3, hi: Vec3) {
             continue;
         }
         let f = Face::of(lo, hi, k, sign);
-        panels(w, sec, &f, false, &[]);
+        panels(w, sec, &f, &[]);
         if k == 2 {
             inside(w, sec, &f, &[]);
         } else if f.v1 - f.v0 > 1.2 {
             // red strip at its foot and a pipe along it
-            f.bx(w, Paint::EmergencyRed, f.u0, f.v0 + 0.25, f.u1, f.v0 + 0.37, 0.0, 0.08);
+            f.bx(w, Paint::EmergencyRed, f.u0 + 0.043, f.v0 + 0.25, f.u1 - 0.043, f.v0 + 0.37, 0.0, 0.074);
             if f.v1 - f.v0 > 3.0 {
                 let v = f.v1 - 0.5;
                 w.prism(Paint::Steel, f.p(f.u0 + 0.02, v, 0.3), f.p(f.u1 - 0.02, v, 0.3), 0.12, 8);

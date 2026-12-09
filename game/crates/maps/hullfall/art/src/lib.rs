@@ -23,7 +23,6 @@ pub mod kit;
 pub mod listener;
 pub mod sites;
 
-use vetf_art::AppState;
 use crate::capture::states::{CaptureStatesAppExt, MapState, MapStates, StateKey};
 use crate::config::CurrentLevel;
 use crate::harbour::kit::merge;
@@ -32,6 +31,7 @@ use crate::harbour::{CelMaterial, HarbourArtData, Paint, material, sky};
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use std::collections::{BTreeMap, HashMap};
+use vetf_art::AppState;
 use vetf_map_hullfall::geom::Frame;
 use vetf_map_hullfall::kit::Role;
 use vetf_map_hullfall::{self as sim, bow};
@@ -157,7 +157,12 @@ pub fn build_art() -> HullMeshes {
         }
         file(t.at, m);
     }
-    for (at, m) in forest::undergrowth(&trees).into_iter().chain(forest::scar_debris()).chain(forest::crater_shards()) {
+    for (at, m) in forest::undergrowth(&trees)
+        .into_iter()
+        .chain(forest::scar_debris())
+        .chain(forest::furrows())
+        .chain(forest::crater_shards())
+    {
         file(at, m);
     }
     let c = sim::layout::crater();

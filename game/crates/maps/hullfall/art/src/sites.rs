@@ -22,10 +22,10 @@ use crate::harbour::mesh::{ArtMesh, to_bevy, to_design};
 use crate::harbour::props;
 use bevy::math::Vec3;
 use std::collections::BTreeMap;
-use vetf_sim::build_mode::{BlockoutPiece, BlockoutShape};
 use vetf_map_hullfall::fill;
 use vetf_map_hullfall::geom::{Frame, Rise, Shape};
 use vetf_map_hullfall::kit::{Piece, Role};
+use vetf_sim::build_mode::{BlockoutPiece, BlockoutShape};
 
 /// Pieces grouped by frame (in the order met).
 pub fn by_frame<'a>(pieces: &[&'a Piece]) -> Vec<(Frame, Vec<&'a Piece>)> {
@@ -248,10 +248,10 @@ fn cabin_wall(w: &mut ArtMesh, c: &Cabin, k: usize, pieces: &[(Vec3, Vec3, Role)
         } else {
             // a sill, a pane and its cross
             f_out.bx(w, trim, r.u0 - e - 0.05, r.v0 - e - 0.06, r.u1 + e + 0.05, r.v0 - e, 0.0, 0.14);
-            midf.bx(w, Paint::GlassClear, r.u0, r.v0, r.u1, r.v1, -0.01, 0.01);
+            midf.bx(w, Paint::GlassClear, r.u0 + 0.005, r.v0 + 0.005, r.u1 - 0.005, r.v1 - 0.005, -0.01, 0.01);
             let (um, vm) = ((r.u0 + r.u1) * 0.5, (r.v0 + r.v1) * 0.5);
-            midf.bx(w, Paint::WindowFrame, um - 0.03, r.v0, um + 0.03, r.v1, -0.04, 0.04);
-            midf.bx(w, Paint::WindowFrame, r.u0, vm - 0.03, r.u1, vm + 0.03, -0.04, 0.04);
+            midf.bx(w, Paint::WindowFrame, um - 0.03, r.v0 + 0.011, um + 0.03, r.v1 - 0.011, -0.04, 0.04);
+            midf.bx(w, Paint::WindowFrame, r.u0 + 0.011, vm - 0.03, r.u1 - 0.011, vm + 0.03, -0.04, 0.04);
             // shutters on the timber cabins
             if !c.steel {
                 let sw = r.w() * 0.5;
@@ -287,10 +287,10 @@ fn cabin_extras(w: &mut ArtMesh, c: &Cabin) {
     }
     // a stone footing round the floor's edge
     for (a, b) in [
-        (Vec3::new(-hw - 0.06, -hd - 0.06, -0.3), Vec3::new(hw + 0.06, -hd + 0.2, 0.12)),
-        (Vec3::new(-hw - 0.06, hd - 0.2, -0.3), Vec3::new(hw + 0.06, hd + 0.06, 0.12)),
-        (Vec3::new(-hw - 0.06, -hd + 0.2, -0.3), Vec3::new(-hw + 0.2, hd - 0.2, 0.12)),
-        (Vec3::new(hw - 0.2, -hd + 0.2, -0.3), Vec3::new(hw + 0.06, hd - 0.2, 0.12)),
+        (Vec3::new(-hw - 0.06, -hd - 0.06, -0.28), Vec3::new(hw + 0.06, -hd + 0.2, 0.14)),
+        (Vec3::new(-hw - 0.06, hd - 0.2, -0.28), Vec3::new(hw + 0.06, hd + 0.06, 0.14)),
+        (Vec3::new(-hw - 0.06, -hd + 0.2, -0.28), Vec3::new(-hw + 0.2, hd - 0.2, 0.14)),
+        (Vec3::new(hw - 0.2, -hd + 0.2, -0.28), Vec3::new(hw + 0.06, hd - 0.2, 0.14)),
     ] {
         w.cuboid(Paint::Plinth, a, b);
     }
@@ -358,7 +358,7 @@ fn roof(w: &mut ArtMesh, lo: Vec3, hi: Vec3, paint: Paint) {
     }
     // a gutter along the front (-y) and its down pipe
     let g = Face::of(lo, hi, 1, -1.0);
-    g.bx(w, Paint::Steel, g.u0, lo.z - 0.12, g.u1, lo.z + 0.05, 0.05, 0.2);
+    g.bx(w, Paint::Steel, g.u0 + 0.02, lo.z - 0.12, g.u1 - 0.02, lo.z + 0.035, 0.05, 0.2);
     if hi.z > 2.0 {
         let u = g.u0 + 0.3;
         g.bx(w, Paint::Steel, u - 0.05, 0.0, u + 0.05, lo.z - 0.12, 0.12, 0.2);
@@ -942,10 +942,15 @@ fn rail(w: &mut ArtMesh, lo: Vec3, hi: Vec3) {
 /// edge, scorch at the foot.
 pub fn hull_plate(w: &mut ArtMesh, lo: Vec3, hi: Vec3, band: bool) {
     w.cuboid(Paint::HullSeam, lo, hi);
-    let Some(k) = hull::thin_axis(lo, hi) else {
-        w.cuboid(Paint::CabWhite, lo, hi);
-        return;
-    };
+    // its thinnest side across
+    let s = hi - lo;
+    let k = hull::thin_axis(lo, hi).unwrap_or(if s.x <= s.y && s.x <= s.z {
+        0
+    } else if s.y <= s.z {
+        1
+    } else {
+        2
+    });
     let salt = (lo.x * 7.0 + hi.y * 3.0).abs() as u32;
     for sign in [-1.0, 1.0] {
         let f = Face::of(lo, hi, k, sign);
@@ -1133,7 +1138,7 @@ pub fn fill_art(p: &BlockoutPiece) -> Option<(Vec3, ArtMesh)> {
         (BlockoutShape::Box, "wood") if dx > 4.0 => log_pile(&mut w, lo, hi),
         (BlockoutShape::Box, "wood") => woodpile(&mut w, lo, hi, salt),
         (BlockoutShape::Box, "accent") => wrecked_car(&mut w, lo, hi, salt),
-        (BlockoutShape::Box, "dark") if dy < 1.0 => crate::harbour::kit::rack(&mut w, lo, hi),
+        (BlockoutShape::Box, "dark") if dy < 1.0 => shelf_rack(&mut w, lo, hi, salt),
         (BlockoutShape::Box, "dark") => scrap(&mut w, lo, hi, salt),
         (BlockoutShape::Box, "coral") => hull::pod(&mut w, lo, hi),
         (BlockoutShape::Wall, "white") => hull_plate(&mut w, lo, hi, dz > 2.2),
@@ -1211,8 +1216,15 @@ fn log_pile(w: &mut ArtMesh, lo: Vec3, hi: Vec3) {
             let z = rad * (2 * row + 1) as f32 * 0.95;
             let jut = 0.15 * h3(t, z, 471);
             w.prism(Paint::Trunk, l.p(-jut, t, z), l.p(len + jut * 0.5, t, z), rad * 0.95, 7);
-            w.prism(Paint::Wood, l.p(-jut - 0.02, t, z), l.p(-jut + 0.02, t, z), rad * 0.8, 7);
-            w.prism(Paint::Wood, l.p(len + jut * 0.5 - 0.02, t, z), l.p(len + jut * 0.5 + 0.02, t, z), rad * 0.8, 7);
+            w.frustum(Paint::Wood, l.p(-jut, t, z), l.p(-jut - 0.04, t, z), rad * 0.8, rad * 0.66, 7);
+            w.frustum(
+                Paint::Wood,
+                l.p(len + jut * 0.5, t, z),
+                l.p(len + jut * 0.5 + 0.04, t, z),
+                rad * 0.8,
+                rad * 0.66,
+                7,
+            );
         }
     }
     for sx in [0.3, len - 0.5] {
@@ -1252,7 +1264,7 @@ fn fallen_trunk(w: &mut ArtMesh, lo: Vec3, hi: Vec3, salt: u32) {
     let burnt = h3(1.0, 1.0, salt) < 0.4;
     let (bark, inner) = if burnt { (Paint::BurntTrunk, Paint::Scorch) } else { (Paint::Trunk, Paint::Wood) };
     w.frustum(bark, l.p(0.6, wid * 0.5, r * 0.9), l.p(len, wid * 0.5, r * 0.7), r * 0.95, r * 0.55, 8);
-    w.prism(inner, l.p(len - 0.01, wid * 0.5, r * 0.7), l.p(len + 0.02, wid * 0.5, r * 0.7), r * 0.45, 8);
+    w.frustum(inner, l.p(len, wid * 0.5, r * 0.7), l.p(len + 0.04, wid * 0.5, r * 0.7), r * 0.45, r * 0.36, 8);
     // the root plate: a disc of earth and roots standing up at the foot
     w.frustum(Paint::Topsoil, l.p(0.0, wid * 0.5, r * 0.9), l.p(0.6, wid * 0.5, r * 0.9), (h * 0.9).max(r * 1.6), r, 9);
     for k in 0..3 {
@@ -1264,7 +1276,7 @@ fn fallen_trunk(w: &mut ArtMesh, lo: Vec3, hi: Vec3, salt: u32) {
 }
 
 /// A wrecked car in its box: a body on its wheels, a crumpled bonnet, glass gone, scorched.
-fn wrecked_car(w: &mut ArtMesh, lo: Vec3, hi: Vec3, salt: u32) {
+pub(crate) fn wrecked_car(w: &mut ArtMesh, lo: Vec3, hi: Vec3, salt: u32) {
     let s = hi - lo;
     let l = Local::of(lo, hi, Some(s.x >= s.y));
     let (len, wid, h) = (l.len, l.wid, s.z);
@@ -1272,7 +1284,7 @@ fn wrecked_car(w: &mut ArtMesh, lo: Vec3, hi: Vec3, salt: u32) {
     let body = colours[(h3(1.0, 2.0, salt) * 5.0) as usize % 5];
     let r = 0.36;
     for sx in [0.75, len - 0.85] {
-        for (ta, tb) in [(0.05, 0.3), (wid - 0.3, wid - 0.05)] {
+        for (ta, tb) in [(0.03, 0.28), (wid - 0.28, wid - 0.03)] {
             l.drum(w, Paint::Rubber, sx, r, ta, tb, r, 10);
         }
     }
@@ -1281,7 +1293,7 @@ fn wrecked_car(w: &mut ArtMesh, lo: Vec3, hi: Vec3, salt: u32) {
     l.cuboid(w, Paint::SteelDark, len - 0.08, 0.1, 0.25, len, wid - 0.1, 0.55);
     // the cabin: pillars and a roof, the glass dark
     let (c0, c1) = (len * 0.3, len * 0.78);
-    l.cuboid(w, Paint::Glass, c0 + 0.1, 0.18, 0.95, c1 - 0.1, wid - 0.18, h - 0.1);
+    l.cuboid(w, Paint::Glass, c0 + 0.1, 0.18, 0.96, c1 - 0.1, wid - 0.18, h - 0.11);
     for sx in [c0, (c0 + c1) * 0.5, c1 - 0.1] {
         for t in [0.15, wid - 0.25] {
             l.cuboid(w, body, sx, t, 0.95, sx + 0.1, t + 0.1, h - 0.08);
@@ -1294,6 +1306,41 @@ fn wrecked_car(w: &mut ArtMesh, lo: Vec3, hi: Vec3, salt: u32) {
     plate(w, Paint::HullSoot, &[pts[0], pts[1], (pts[1] + pts[2]) * 0.5 + Vec3::Z * 0.18, pts[3]], Vec3::Z, 0.0, 0.04);
     for t in [0.2, wid - 0.45] {
         l.cuboid(w, Paint::Lamp, len - 0.06, t, 0.65, len - 0.03, t + 0.25, 0.8);
+    }
+}
+
+/// A low steel shelf rack (under the height the Harbour's pallet racks need): uprights, shelves of planks, cartons and
+/// a drum on them.
+fn shelf_rack(w: &mut ArtMesh, lo: Vec3, hi: Vec3, salt: u32) {
+    let s = hi - lo;
+    let l = Local::of(lo, hi, Some(s.x >= s.y));
+    let (len, wid, h) = (l.len, l.wid, s.z);
+    let bays = (len / 1.2).round().max(1.0) as usize;
+    for i in 0..=bays {
+        let x = (len * i as f32 / bays as f32).clamp(0.0, len - 0.07);
+        for t in [0.0, wid - 0.07] {
+            l.cuboid(w, Paint::RackBlue, x, t, 0.0, x + 0.07, t + 0.07, h);
+        }
+    }
+    let levels = [0.12, h * 0.42, h * 0.8];
+    for (k, &z) in levels.iter().enumerate() {
+        l.cuboid(w, Paint::Wood, 0.07, 0.03, z, len - 0.07, wid - 0.03, z + 0.05);
+        let top = levels.get(k + 1).copied().unwrap_or(h) - 0.08;
+        for i in 0..bays {
+            let (x0, x1) = (len * i as f32 / bays as f32 + 0.12, len * (i + 1) as f32 / bays as f32 - 0.12);
+            let n = h3(i as f32, k as f32, salt);
+            if n < 0.5 {
+                // two cartons, each its own height
+                let xm = (x0 + x1) * 0.5;
+                for (j, (a, b)) in [(x0, xm - 0.03), (xm + 0.03, x1)].into_iter().enumerate() {
+                    let hh = ((top - z - 0.05) * (0.55 + 0.1 * j as f32 + 0.25 * n)).max(0.1);
+                    l.cuboid(w, Paint::Cardboard, a, 0.1, z + 0.05, b, wid - 0.1, z + 0.05 + hh);
+                }
+            } else if n < 0.8 && top - z > 0.6 {
+                let c = l.p((x0 + x1) * 0.5, wid * 0.5, z + 0.05);
+                w.prism(Paint::SignCoral, c, c + Vec3::Z * (top - z - 0.12).min(0.85), (wid * 0.5 - 0.08).min(0.3), 10);
+            }
+        }
     }
 }
 
@@ -1327,9 +1374,10 @@ fn bush(w: &mut ArtMesh, lo: Vec3, hi: Vec3, salt: u32) {
     for k in 0..3 {
         let a = std::f32::consts::TAU * (k as f32 / 3.0 + h3(k as f32, 0.0, salt));
         let off = if k == 0 { 0.0 } else { r * 0.35 };
-        let p = Vec3::new(c.x + a.cos() * off, c.y + a.sin() * off, lo.z);
+        // each lump a little higher than the last and its own height, so no two share a plane
+        let p = Vec3::new(c.x + a.cos() * off, c.y + a.sin() * off, lo.z + 0.03 * k as f32);
         let rr = r * if k == 0 { 0.95 } else { 0.6 };
-        let hh = s.z * if k == 0 { 1.0 } else { 0.75 };
+        let hh = s.z * [1.0, 0.75, 0.66][k];
         let paint = paints[(k + salt as usize) % 3];
         w.frustum(paint, p - Vec3::Z * 0.1, p + Vec3::Z * hh * 0.55, rr * 0.75, rr, 7);
         w.frustum(paint, p + Vec3::Z * hh * 0.55, p + Vec3::Z * hh, rr, rr * 0.35, 7);

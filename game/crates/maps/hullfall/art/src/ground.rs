@@ -21,14 +21,17 @@ use vetf_sim::movement::collision::Heightfield;
 pub const CHUNK: usize = 100;
 /// How far a merged quad may stray from the cells it covers (m): on the forest floor, where nothing stands on a
 /// precise edge, and on the open ground and the play areas.
-pub const FOREST_TOL: f32 = 0.12;
+pub const FOREST_TOL: f32 = 0.15;
 pub const FLAT_TOL: f32 = 0.03;
 
 /// The tolerance for a paint's ground.
 pub fn tol(paint: Paint) -> f32 {
     match paint {
         Paint::Grass | Paint::ForestFloor | Paint::MeadowDry => FOREST_TOL,
-        Paint::Rock | Paint::Apron => 0.08,
+        // nobody stands on the rock (too steep), and the scar's and the gorge's floors are rough earth and gravel
+        Paint::Rock => 0.25,
+        Paint::Apron => 0.25,
+        Paint::ScarEarth | Paint::FurrowEarth | Paint::Topsoil | Paint::Ash | Paint::Scorch => 0.12,
         _ => FLAT_TOL,
     }
 }
@@ -51,7 +54,7 @@ pub fn noise(p: Vec2, scale: f32, salt: f32) -> f32 {
 
 /// The regions' paints, in priority order (the last, grass, holds everywhere).
 pub const PAINTS: [Paint; 21] = [
-    Paint::Shoal,       // 0 the river bed
+    Paint::Shoal,       // 0 (none: the river's bed is under the water, the gorge's gravel)
     Paint::Rock,        // 1 too steep to stand on
     Paint::Apron,       // 2 the gorge's gravel floor
     Paint::GlassCrack,  // 3 cracks in the crater glass
@@ -60,16 +63,16 @@ pub const PAINTS: [Paint; 21] = [
     Paint::Scorch,      // 6 the scorched ring round the crater's rim
     Paint::Sand,        // 7 the scar's end lips and the roads (below)
     Paint::Ash,         // 8 the Ember Field's floor
-    Paint::FurrowEarth, // 9 the Furrow's ploughed lines, the scar walls' lower stratum
-    Paint::Topsoil,     // 10 the scar walls' topsoil band, the berms' turned earth, tyre tracks
+    Paint::FurrowEarth, // 9 the Furrow's ploughed floor
+    Paint::Topsoil,     // 10 the scar walls' topsoil band
     Paint::ScarEarth,   // 11 the scar's floor and walls
-    Paint::Scorch,      // 12 burnt patches in the Ember Field's woods
+    Paint::Scorch,      // 12 (none: the burnt woods are ash under their snags)
     Paint::Ash,         // 13 the burnt woods by the Ember Field
     Paint::MeadowDry,   // 14 singed grass round the burn
-    Paint::Topsoil,     // 15 tyre tracks in the roads
+    Paint::Topsoil,     // 15 (none: the roads have no tracks drawn in the ground)
     Paint::Sand,        // 16 the roads
     Paint::Apron,       // 17 the camp's gravel yard
-    Paint::MeadowDry,   // 18 dry meadow patches
+    Paint::MeadowDry,   // 18 (none)
     Paint::ForestFloor, // 19 the forest floor under the pines
     Paint::Grass,       // 20 grass
 ];
@@ -100,7 +103,7 @@ pub fn fields(e: &Env, p: Vec2, h: f32, slope: f32) -> [f32; N] {
     let n1 = noise(p, 9.0, 0.3);
     let n2 = noise(p, 31.0, 1.1);
     let (d, _) = river_dist(&e.river, p);
-    f[0] = d - (RIVER_HW - 0.5);
+    // (the river's own bed lies all under the water: the gorge's gravel runs on under it)
     f[1] = 44.0 - slope;
     f[2] = (d - GORGE_RIM_HW).max(h - (GORGE_FLOOR_Z + 0.4));
     // the crater: glass on the floor with radial cracks, fresh earth up the bowl, a scorched ring over the rim
@@ -139,25 +142,21 @@ pub fn fields(e: &Env, p: Vec2, h: f32, slope: f32) -> [f32; N] {
         let q = ((tt - fw) / (w - fw).max(1.0)) + 0.06 * (n1 - 0.5);
         let ember = (EMBER.0 - s + 6.0 * n1).max(s - EMBER.1 + 6.0 * n1);
         let furrow = (FURROW.0 - s + 8.0 * n1).max(s - (FURROW.1 + 30.0) + 8.0 * n1);
-        // the furrow's ploughed lines along the scar, on its floor only
-        let lines = 0.25 - (t * std::f32::consts::TAU / 3.4 + 0.6 * (s / 23.0).sin()).cos();
         f[8] = fs.max(ember).max(q - 0.05);
-        f[9] = fs.max((furrow.max(lines).max(q)).min((0.32 - q).max(q - 0.5)));
-        // the topsoil band at the top of the walls, and the earth thrown out over the berms beyond them
-        f[10] = fs.max(0.84 - q).min((tt - (w + 2.5 + 4.0 * n1)).max(25.0 - s).max(-fs));
+        f[9] = fs.max(furrow).max(q);
+        // the topsoil band at the top of the walls: the layer the gouge cut through
+        f[10] = fs.max(0.84 - q);
         f[11] = fs;
         // the burnt woods either side of the Ember Field
         let side = tt - (w + 22.0 + 14.0 * n2);
         let along = (95.0 - s + 10.0 * n1).max(s - 262.0 + 10.0 * n1);
         f[13] = side.max(along);
-        f[12] = f[13].max(0.58 - noise(p, 7.0, 2.7));
         f[14] = (tt - (w + 40.0 + 16.0 * n2)).max((80.0 - s + 12.0 * n1).max(s - 280.0 + 12.0 * n1));
     }
     // the roads, their tracks
     let rd = e.roads.iter().map(|pts| polyline_dist(pts, p)).fold(f32::INFINITY, f32::min);
     let edge = rd - (ROAD_HW + 0.35 * (n1 - 0.5));
     f[16] = edge;
-    f[15] = edge.max((rd - 1.05).abs() - 0.22);
     // the scar's lips at its two ends: sand thrown up round the first touch and under the Bow
     if in_s {
         let lip = |s0: f32| (p - q(s0, 0.0)).length() - (14.0 + 6.0 * n1);
@@ -166,8 +165,9 @@ pub fn fields(e: &Env, p: Vec2, h: f32, slope: f32) -> [f32; N] {
     // the camp's gravel yard
     f[17] = p.distance(CAMP) - (30.0 + 8.0 * n1);
     // meadow and forest floor
-    f[18] = 0.64 - n2 + 0.08 * (n1 - 0.5);
-    f[19] = n2 - 0.36 + 0.08 * (n1 - 0.5);
+    let n3 = noise(p, 46.0, 1.9);
+    // (no dry meadow patches of their own: the singed grass round the burn is the meadow's dry)
+    f[19] = n3 - 0.34;
     f[20] = -1.0;
     f
 }
@@ -198,11 +198,11 @@ fn grid(f: &Heightfield) -> Grid {
     for j in 0..ny {
         for i in 0..nx {
             let h = f.sample(i, j);
-            // the slope from the neighbours
-            let hx = f.sample((i + 1).min(nx - 1), j) - f.sample(i.saturating_sub(1), j);
-            let hy = f.sample(i, (j + 1).min(ny - 1)) - f.sample(i, j.saturating_sub(1));
-            let dx = ((i + 1).min(nx - 1) - i.saturating_sub(1)) as f32 * f.cell;
-            let dy = ((j + 1).min(ny - 1) - j.saturating_sub(1)) as f32 * f.cell;
+            // the slope over two cells each way (steadier than the next cells', so the rock's edge runs smooth)
+            let hx = f.sample((i + 2).min(nx - 1), j) - f.sample(i.saturating_sub(2), j);
+            let hy = f.sample(i, (j + 2).min(ny - 1)) - f.sample(i, j.saturating_sub(2));
+            let dx = ((i + 2).min(nx - 1) - i.saturating_sub(2)) as f32 * f.cell;
+            let dy = ((j + 2).min(ny - 1) - j.saturating_sub(2)) as f32 * f.cell;
             let slope = Vec2::new(hx / dx, hy / dy).length().atan().to_degrees();
             let p = Vec2::new(f.origin[0] + i as f32 * f.cell, f.origin[1] + j as f32 * f.cell);
             vals.push(fields(&e, p, h, slope));
@@ -359,8 +359,18 @@ impl Ctx<'_> {
         let nx = self.g.nx;
         let v = |a: usize, b: usize| (self.point(a, b), self.g.vals[b * nx + a]);
         let (c00, c10, c01, c11) = (v(i, j), v(i + 1, j), v(i, j + 1), v(i + 1, j + 1));
-        for tri in [[c00, c10, c11], [c00, c11, c01]] {
-            let mut poly: Vec<(Vec3, [f32; N])> = tri.to_vec();
+        // a cell all but flat is cut whole (fewer pieces); else each of its two triangles, as the collision has them
+        let warp = (c00.0.z + c11.0.z - c10.0.z - c01.0.z).abs() * 0.5;
+        // (and no region's line may cross all four sides: a saddle has no one straight cut)
+        let ring = [c00.1, c10.1, c11.1, c01.1];
+        let saddle = (0..N).any(|k| (0..4).filter(|&q| (ring[q][k] < 0.0) != (ring[(q + 1) % 4][k] < 0.0)).count() > 2);
+        let polys: Vec<Vec<(Vec3, [f32; N])>> = if warp < 0.12 && !saddle {
+            vec![vec![c00, c10, c11, c01]]
+        } else {
+            vec![vec![c00, c10, c11], vec![c00, c11, c01]]
+        };
+        for tri in polys {
+            let mut poly: Vec<(Vec3, [f32; N])> = tri;
             for k in 0..N {
                 if poly.len() < 3 {
                     break;

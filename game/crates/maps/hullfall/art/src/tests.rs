@@ -17,14 +17,64 @@ fn it_only_draws_hullfall() {
     assert!(!draws_own_art("harbour_yard"));
 }
 
+/// The fights among `mesh`'s faces, checked tile by tile with each 16 m tile moved to the origin (a face's plane
+/// offset is measured from the origin: a hand-sized face hundreds of metres out has a normal rough enough in f32 to put
+/// its offset a few centimetres off, which matched faces 3 cm apart; moving by a multiple of 16 m is exact). A face is
+/// checked in every tile its box touches. Each fight as "tile (design origin): fight". (As Hollow Sun's tests do.)
+fn fights_by_tile(mesh: &ArtMesh, limit: usize) -> Vec<String> {
+    use crate::harbour::mesh::Part;
+    const TILE: f32 = 16.0;
+    let mut tiles: std::collections::BTreeMap<(i32, i32, i32), ArtMesh> = Default::default();
+    for (paint, part) in &mesh.parts {
+        for t in part.indices.chunks(3) {
+            let p = [0, 1, 2].map(|k| Vec3::from_array(part.positions[t[k] as usize]));
+            let (lo, hi) = ((p[0].min(p[1]).min(p[2]) / TILE).floor(), (p[0].max(p[1]).max(p[2]) / TILE).floor());
+            for x in lo.x as i32..=hi.x as i32 {
+                for y in lo.y as i32..=hi.y as i32 {
+                    for z in lo.z as i32..=hi.z as i32 {
+                        let origin = Vec3::new(x as f32, y as f32, z as f32) * TILE;
+                        let out: &mut Part = tiles.entry((x, y, z)).or_default().parts.entry(*paint).or_default();
+                        let base = out.positions.len() as u32;
+                        for k in 0..3 {
+                            out.positions.push((p[k] - origin).to_array());
+                            out.normals.push(part.normals[t[k] as usize]);
+                        }
+                        out.indices.extend([base, base + 1, base + 2]);
+                    }
+                }
+            }
+        }
+    }
+    let mut found = Vec::new();
+    for ((x, y, z), tile) in &tiles {
+        let origin = to_design(Vec3::new(*x as f32, *y as f32, *z as f32) * TILE);
+        for f in tile.fighting_faces(limit) {
+            found.push(format!("tile {origin}: {f}"));
+        }
+        if found.len() >= limit {
+            break;
+        }
+    }
+    found
+}
+
 fn report(bad: &mut Vec<String>) {
     bad.sort();
     bad.dedup();
+    // grouped by the pair of paints (and the chunk), one example of each
+    let mut groups: std::collections::BTreeMap<String, (usize, String)> = std::collections::BTreeMap::new();
+    for s in bad.iter() {
+        let pair = s.split(" at ").next().unwrap_or(s);
+        let key = pair.rsplit(": ").next().unwrap_or(pair).to_string();
+        let e = groups.entry(key).or_insert((0, s.clone()));
+        e.0 += 1;
+    }
     assert!(
         bad.is_empty(),
-        "{} fights, e.g.:\n{}",
+        "{} fights in {} groups:\n{}",
         bad.len(),
-        bad.iter().take(16).cloned().collect::<Vec<_>>().join("\n")
+        groups.len(),
+        groups.iter().take(120).map(|(k, (n, e))| format!("{n} x {k}: {e}")).collect::<Vec<_>>().join("\n")
     );
 }
 
@@ -39,30 +89,24 @@ fn no_faces_flicker() {
         ground.append(&c.mesh);
     }
     ground.append(&a.water);
-    bad.extend(ground.fighting_faces(1000));
-    for ((i, j), m) in &a.site {
-        let mut all = m.clone();
-        // the ground under this chunk and its neighbours' solids
-        for c in a.ground.iter().filter(|c| (c.i as i32 - i).abs() <= 1 && (c.j as i32 - j).abs() <= 1) {
-            all.append(&c.mesh);
-        }
-        for ((k, l), n) in &a.site {
-            if (k, l) != (i, j) && (k - i).abs() <= 1 && (l - j).abs() <= 1 {
-                all.append(n);
-            }
-        }
-        all.append(&a.water);
-        bad.extend(all.fighting_faces(1000).into_iter().map(|s| format!("chunk {i} {j}: {s}")));
+    bad.extend(fights_by_tile(&ground, 1000));
+    // the site's chunks with the ground and the water, all at once (every 16 m tile on its own sees each face that
+    // touches it, whichever chunk it was filed in)
+    let mut all = ground.clone();
+    for m in a.site.values() {
+        all.append(m);
     }
+    bad.extend(fights_by_tile(&all, 1000));
     let mut bow = a.bow.clone();
     bow.append(&a.bow_doors);
     let mut lit = bow.clone();
     lit.append(&a.pad_live);
-    bad.extend(lit.fighting_faces(1000));
+    bad.extend(fights_by_tile(&lit, 1000));
     bow.append(&a.pad_dead);
-    bad.extend(bow.fighting_faces(1000));
+    bad.extend(fights_by_tile(&bow, 1000));
     let mut far = a.far.clone();
     far.append(&ground);
+    // (the far hills' faces are kilometres across: checked whole, not by tile)
     bad.extend(far.fighting_faces(1000));
     report(&mut bad);
 }
@@ -98,6 +142,12 @@ fn print_hullfall_budget() {
     let g: Vec<usize> = a.ground.iter().map(|c| c.mesh.triangles()).collect();
     let s: Vec<((i32, i32), usize)> = a.site.iter().map(|(k, m)| (*k, m.triangles())).collect();
     println!("ground: {} total, {} max a chunk", g.iter().sum::<usize>(), g.iter().max().unwrap_or(&0));
+    for (c, n) in a.ground.iter().zip(&g) {
+        if *n > 6000 {
+            let by: Vec<String> = c.mesh.parts.iter().map(|(k, v)| format!("{k:?} {}", v.indices.len() / 3)).collect();
+            println!("  ground chunk {} {}: {n}: {}", c.i, c.j, by.join(", "));
+        }
+    }
     println!("site: {} total, max {:?}", s.iter().map(|x| x.1).sum::<usize>(), s.iter().max_by_key(|x| x.1));
     println!("bow: {} + doors {} + pad {}", a.bow.triangles(), a.bow_doors.triangles(), a.pad_live.triangles());
     println!("far: {}", a.far.triangles());

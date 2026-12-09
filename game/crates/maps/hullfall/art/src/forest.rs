@@ -116,7 +116,8 @@ fn woodland(e: &Env, p: Vec2) -> bool {
 }
 
 fn on_ground(p: Vec2) -> Vec3 {
-    p.extend(ground(p.x, p.y))
+    // a few centimetres up or down by place, so two things on flat ground never share a plane
+    p.extend(ground(p.x, p.y) + 0.05 * (hash01(p.x, p.y, 977) - 0.5))
 }
 
 /// A fern: five fronds fanned out of the ground.
@@ -157,18 +158,19 @@ fn stone(m: &mut ArtMesh, c: Vec3, r: f32, moss: bool) {
 }
 
 /// A stump: cut flat, its rings on top.
-fn stump(m: &mut ArtMesh, c: Vec3, r: f32) {
+pub(crate) fn stump(m: &mut ArtMesh, c: Vec3, r: f32) {
     m.frustum(Paint::Trunk, c - Vec3::Z * 0.2, c + Vec3::Z * 0.45, r * 1.25, r, 7);
     m.frustum(Paint::Wood, c + Vec3::Z * 0.45, c + Vec3::Z * 0.48, r * 0.92, r * 0.85, 7);
 }
 
 /// A fallen log from `a` to `b` on the ground, its ends cut.
-fn log(m: &mut ArtMesh, a: Vec2, b: Vec2, r: f32, paint: Paint) {
+pub(crate) fn log(m: &mut ArtMesh, a: Vec2, b: Vec2, r: f32, paint: Paint) {
     let (pa, pb) = (on_ground(a) + Vec3::Z * (r * 0.7), on_ground(b) + Vec3::Z * (r * 0.7));
     m.frustum(paint, pa, pb, r, r * 0.8, 7);
     let d = (pb - pa).normalize_or_zero();
-    m.frustum(Paint::Wood, pa - d * 0.02, pa + d * 0.01, r * 0.85, r * 0.85, 7);
-    m.frustum(Paint::Wood, pb - d * 0.01, pb + d * 0.02, r * 0.68, r * 0.68, 7);
+    // the cut ends: rings of pale wood just outside the bark's ends
+    m.frustum(Paint::Wood, pa, pa - d * 0.04, r * 0.85, r * 0.72, 7);
+    m.frustum(Paint::Wood, pb, pb + d * 0.04, r * 0.68, r * 0.56, 7);
 }
 
 /// The undergrowth round the trees (each thing filed under the tree it stands by: returns (where, what)).
@@ -234,11 +236,28 @@ fn off_hulls(s: f32, t: f32) -> bool {
     [TAIL, AFT, FORE, BOW].iter().all(|&(s0, s1, t0, t1)| s < s0 - 6.0 || s > s1 + 6.0 || t < t0 - 6.0 || t > t1 + 6.0)
 }
 
-/// The scar's floor debris: stones, clods of earth, shards of hull plate half buried; the Ember Field's fires with
-/// their smoke. (where, what) per piece.
+/// How much the crash strewed at scar point (s, t), 0..1: thick where the hull broke (round each section's two ends,
+/// most at its torn ends) and where it first touched, thin between; clods along the walls' feet where earth rolled
+/// down. (DIRECTION_LOG 66: the debris tells what happened, it is not spread evenly.)
+fn strewn(s: f32, t: f32, hw: f32) -> (f32, f32) {
+    let mut breaks = 0.0f32;
+    for &(s0, s1, _, _) in &[TAIL, AFT, FORE, BOW] {
+        for end in [s0, s1] {
+            breaks = breaks.max(1.0 - ((s - end).abs() / 28.0));
+        }
+    }
+    // the first touch: earth and plate thrown wide
+    breaks = breaks.max(1.0 - (s - 8.0).abs() / 30.0);
+    let walls = (1.0 - (hw - t.abs()) / 4.0).clamp(0.0, 1.0);
+    (breaks.clamp(0.0, 1.0), walls)
+}
+
+/// The scar's floor debris where the crash left it: shards of hull plate and thrown earth round the breaks, clods
+/// rolled to the walls' feet, a few stones in the Furrow's turned earth; the Ember Field's fires with their smoke.
+/// (where, what) per piece.
 pub fn scar_debris() -> Vec<(Vec3, ArtMesh)> {
     let mut out = Vec::new();
-    let step = 6.0;
+    let step = 4.0;
     let mut s = 5.0_f32;
     while s < 655.0 {
         let hw = scar_floor_hw(s.clamp(0.0, 650.0));
@@ -246,19 +265,31 @@ pub fn scar_debris() -> Vec<(Vec3, ArtMesh)> {
         while t < hw - 1.0 {
             let (js, jt) = (hash01(s, t, 701), hash01(t, s, 703));
             let (ss, tt) = (s + (js - 0.5) * step, t + (jt - 0.5) * step);
-            if off_hulls(ss, tt) && tt.abs() < hw - 0.8 {
-                let c = q(ss, tt);
-                let at = on_ground(c);
-                let roll = hash01(ss, tt, 707);
+            let (breaks, walls) = strewn(ss, tt, hw);
+            let furrow = ss > FURROW.0 && ss < FURROW.1;
+            let roll = hash01(ss, tt, 707);
+            let keep = hash01(tt, ss, 705);
+            let what = if keep < breaks * 0.7 {
+                // round a break: mostly plate, some earth
+                if roll < 0.6 { 2 } else { 1 }
+            } else if keep < walls * 0.35 {
+                1
+            } else if furrow && keep < 0.06 {
+                0
+            } else {
+                -1
+            };
+            if what >= 0 && off_hulls(ss, tt) && tt.abs() < hw - 0.8 {
+                let at = on_ground(q(ss, tt));
                 let mut m = ArtMesh::default();
-                if roll < 0.35 {
-                    stone(&mut m, at, 0.25 + 0.35 * hash01(ss, tt, 709), false);
-                } else if roll < 0.6 {
-                    let paint = if hash01(ss, tt, 711) < 0.5 { Paint::Topsoil } else { Paint::FurrowEarth };
-                    let r = 0.3 + 0.3 * hash01(ss, tt, 713);
-                    m.frustum(paint, at - Vec3::Z * 0.1, at + Vec3::Z * 0.3 * r, r, 0.4 * r, 5);
-                } else if roll < 0.8 {
-                    shard(&mut m, at, ss, tt);
+                match what {
+                    0 => stone(&mut m, at, 0.25 + 0.35 * hash01(ss, tt, 709), false),
+                    1 => {
+                        let paint = if hash01(ss, tt, 711) < 0.5 { Paint::Topsoil } else { Paint::FurrowEarth };
+                        let r = 0.3 + 0.3 * hash01(ss, tt, 713);
+                        m.frustum(paint, at - Vec3::Z * 0.1, at + Vec3::Z * 0.3 * r, r, 0.4 * r, 5);
+                    }
+                    _ => shard(&mut m, at, ss, tt),
                 }
                 if m.triangles() > 0 {
                     out.push((at, m));
@@ -276,6 +307,62 @@ pub fn scar_debris() -> Vec<(Vec3, ArtMesh)> {
         let mut m = ArtMesh::default();
         fire(&mut m, at, k as u32);
         out.push((at, m));
+    }
+    out
+}
+
+/// The Furrow's ploughed ridges: low banks of turned topsoil along the scar's floor, where the hull dragged its keel
+/// plates through the field. (where, what) per run of a ridge.
+pub fn furrows() -> Vec<(Vec3, ArtMesh)> {
+    let mut out = Vec::new();
+    let (s0, s1, step) = (FURROW.0 + 10.0, FURROW.1 + 22.0, 3.0);
+    let line = |k: i32, s: f32| 3.4 * k as f32 - 0.6 * (s / 23.0).sin() * 3.4 / std::f32::consts::TAU;
+    for k in -12..=12 {
+        // the cross-sections along the ridge, broken where it leaves the floor or meets a hull
+        let mut runs: Vec<Vec<(Vec3, Vec3, Vec3)>> = vec![Vec::new()];
+        let mut s = s0;
+        while s <= s1 {
+            let t = line(k, s);
+            let hw = scar_floor_hw(s.clamp(0.0, 650.0));
+            let ok = t.abs() < hw - 1.5 && off_hulls(s, t);
+            if ok {
+                let c = q(s, t);
+                let along = (q(s + 1.0, line(k, s + 1.0)) - c).normalize_or_zero();
+                let side = along.perp();
+                // wider and higher in the middle of the field, each ridge its own
+                let w = 0.45 + 0.12 * hash01(k as f32, s, 761);
+                let h = 0.16 + 0.08 * hash01(s, k as f32, 763);
+                let at = |p: Vec2, dz: f32| p.extend(ground(p.x, p.y) + dz);
+                runs.last_mut().unwrap().push((at(c - side * w, -0.1), at(c, h), at(c + side * w, -0.1)));
+            } else if !runs.last().unwrap().is_empty() {
+                runs.push(Vec::new());
+            }
+            s += step;
+        }
+        for run in runs.iter().filter(|r| r.len() >= 2) {
+            let segs = run.len() - 1;
+            for c0 in (0..segs).step_by(8) {
+                let c1 = (c0 + 8).min(segs);
+                let mut m = ArtMesh::default();
+                for i in c0..c1 {
+                    let ((l0, t0, r0), (l1, t1, r1)) = (run[i], run[i + 1]);
+                    for (quad, out_dir) in [([l0, l1, t1, t0], l0 - t0), ([t0, t1, r1, r0], r0 - t0)] {
+                        let n = (quad[1] - quad[0]).cross(quad[3] - quad[0]);
+                        let n = if n.dot(out_dir + Vec3::Z) < 0.0 { -n } else { n };
+                        m.poly(Paint::Topsoil, &quad, n);
+                    }
+                }
+                // the ridge's two ends
+                let fwd = (run[segs].1 - run[0].1).normalize_or_zero();
+                if c0 == 0 {
+                    m.poly(Paint::Topsoil, &[run[0].0, run[0].1, run[0].2], -fwd);
+                }
+                if c1 == segs {
+                    m.poly(Paint::Topsoil, &[run[segs].0, run[segs].1, run[segs].2], fwd);
+                }
+                out.push((run[(c0 + c1) / 2].1, m));
+            }
+        }
     }
     out
 }
@@ -306,7 +393,7 @@ fn fire(m: &mut ArtMesh, at: Vec3, k: u32) {
     }
     m.frustum(Paint::HullScorch, at - Vec3::Z * 0.1, at + Vec3::Z * 0.25, 1.3, 1.0, 8);
     m.frustum(Paint::Flame, at + Vec3::Z * 0.2, at + Vec3::Z * 1.9, 0.75, 0.0, 6);
-    m.frustum(Paint::FireCore, at + Vec3::Z * 0.2, at + Vec3::Z * 1.1, 0.45, 0.0, 6);
+    m.frustum(Paint::FireCore, at + Vec3::Z * 0.23, at + Vec3::Z * 1.1, 0.45, 0.0, 6);
     for (dx, h) in [(0.5, 1.2), (-0.4, 0.9)] {
         let p = at + Vec3::new(dx, 0.2 * dx, 0.2);
         m.frustum(Paint::Flame, p, p + Vec3::Z * h, 0.3, 0.0, 5);

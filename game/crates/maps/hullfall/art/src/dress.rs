@@ -130,9 +130,57 @@ impl Face {
     }
 
     /// A box laid on the face: `u0..u1` x `v0..v1`, from `d0` to `d1` out of it.
+    ///
+    /// A box laid flat on the face (`d0` = 0, `d1` out of it) has no back face (it would lie in the face's plane, where
+    /// whatever butts against the surface has its own faces), its foot is kept a little inside its extent along the
+    /// face (by paint, so two things laid side by side to one edge never share a side's plane) and its sides are
+    /// bevelled in to its top.
     pub fn bx(&self, w: &mut ArtMesh, paint: Paint, u0: f32, v0: f32, u1: f32, v1: f32, d0: f32, d1: f32) {
-        let (a, b) = (self.p(u0, v0, d0), self.p(u1, v1, d1));
-        w.cuboid(paint, a.min(b), a.max(b));
+        if d0.abs() > 1e-5 || d1 < 0.0 {
+            let (a, b) = (self.p(u0, v0, d0), self.p(u1, v1, d1));
+            w.cuboid(paint, a.min(b), a.max(b));
+            return;
+        }
+        let (u0, u1, v0, v1) = (u0.min(u1), u0.max(u1), v0.min(v1), v0.max(v1));
+        if u1 - u0 < 1e-4 || v1 - v0 < 1e-4 || d1 < 1e-5 {
+            return;
+        }
+        // each paint its own distance in from the edges, so two laid side by side to one edge never share a side
+        let e = 0.0015 + 0.0025 * inset_rank(paint) as f32;
+        let (u0, u1) = if u1 - u0 > 4.0 * e { (u0 + e, u1 - e) } else { (u0, u1) };
+        let (v0, v1) = if v1 - v0 > 4.0 * e { (v0 + e, v1 - e) } else { (v0, v1) };
+        // the sides bevelled in to the top: a chamfer the light catches, and a slope no wall's face can share
+        // (each paint its own slope too, so no two paints' chamfers lie in one plane)
+        let slope = 0.45 + 0.07 * inset_rank(paint) as f32;
+        let bu = (d1 * slope).min((u1 - u0) * 0.25);
+        let bv = (d1 * slope).min((v1 - v0) * 0.25);
+        let (tu0, tu1, tv0, tv1) = (u0 + bu, u1 - bu, v0 + bv, v1 - bv);
+        let n = self.n();
+        // the top, cut in tiles of at most 8 m (a detail paint's depth bias stays fine at any distance)
+        let (nu, nv) = (((tu1 - tu0) / 8.0).ceil().max(1.0) as usize, ((tv1 - tv0) / 8.0).ceil().max(1.0) as usize);
+        for i in 0..nu {
+            for j in 0..nv {
+                let (a0, a1) =
+                    (tu0 + (tu1 - tu0) * i as f32 / nu as f32, tu0 + (tu1 - tu0) * (i + 1) as f32 / nu as f32);
+                let (b0, b1) =
+                    (tv0 + (tv1 - tv0) * j as f32 / nv as f32, tv0 + (tv1 - tv0) * (j + 1) as f32 / nv as f32);
+                w.poly(paint, &[self.p(a0, b0, d1), self.p(a1, b0, d1), self.p(a1, b1, d1), self.p(a0, b1, d1)], n);
+            }
+        }
+        // the four sides, from the foot's edge to the top's
+        let (du, dv) = (self.du(), self.dv());
+        let foot = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)];
+        let top = [(tu0, tv0), (tu1, tv0), (tu1, tv1), (tu0, tv1)];
+        for (k, out) in [-dv, du, dv, -du].into_iter().enumerate() {
+            let (a, b) = (k, (k + 1) % 4);
+            let q = [
+                self.p(foot[a].0, foot[a].1, 0.0),
+                self.p(foot[b].0, foot[b].1, 0.0),
+                self.p(top[b].0, top[b].1, d1),
+                self.p(top[a].0, top[a].1, d1),
+            ];
+            w.poly(paint, &q, out + n * 0.5);
+        }
     }
 
     /// A round boss (a porthole's ring, a bolt, a dish) at `(u, v)`: `r` across, from `d0` to `d1` out of the face.
@@ -195,6 +243,29 @@ pub fn text(w: &mut ArtMesh, paint: Paint, f: &Face, s: &str, u: f32, v: f32, px
                 }
                 f.bx(w, paint, ua, pv, ub, pv + px, d0, d1);
             }
+        }
+    }
+}
+
+/// A paint's place in the order of insets ([`Face::bx`]): the paints laid edge to edge on the hulls and the cabins
+/// each have their own; the rest take one by their colour.
+fn inset_rank(paint: Paint) -> u32 {
+    match paint {
+        Paint::HullBlue => 0,
+        Paint::CabWhite => 1,
+        Paint::HullSoot => 2,
+        Paint::HullScorch => 3,
+        Paint::HullSeam => 4,
+        Paint::EmergencyRed => 5,
+        Paint::Steel => 6,
+        Paint::SteelDark => 7,
+        Paint::Funnel => 8,
+        Paint::Trim => 9,
+        Paint::WoodDark => 10,
+        Paint::LineYellow => 11,
+        _ => {
+            let [r, g, b] = paint.srgb();
+            (r as u32 * 7 + g as u32 * 3 + b as u32) % 12
         }
     }
 }
