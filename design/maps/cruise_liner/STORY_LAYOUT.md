@@ -1,8 +1,8 @@
 # OPALINE: the story layout
 
-**Status: a proposal for the user to approve** (DIRECTION_LOG 66-69, `design/maps/STORY_PASS_BRIEF.md`; it takes in
-DIRECTION_LOG 70: this map's own rules, no drop-pod husks, real machinery for height changes). Nothing in
-`game/` changes until then. `MAP.md` stays the source for the ship's systems (the list, the power switch, the lifts,
+**Status: approved by the user, with one change** (DIRECTION_LOG 72; the pass is DIRECTION_LOG 66-69, and it takes in
+DIRECTION_LOG 70: this map's own rules, no drop-pod husks, real machinery for height changes). The change: the
+frame-upgrade extract is a jammed lifeboat freed with PRY JAW, not the Stores Pad (section 9, items 8-9). Building it is the next step; this pass changed nothing in `game/`. `MAP.md` stays the source for the ship's systems (the list, the power switch, the lifts,
 the extracts' numbers); this file says why each thing on the ship is where it is, what stands in the rooms, what you
 can see from where, and what goes.
 
@@ -134,7 +134,7 @@ places the ship has and MAP.md only mentions. "Cover" lists objects that belong;
 | 6 | **The Casino** (L3), 21 x 28 m | Still dealing to nobody; the vault still opens at shift change. The salvors died here (small 17). | Slot rows (regular, as a casino's are), tables, the ring bar, the cage; the lance cart and bottle cage; one row already down under a salvor's frame, the other end topples at 15:00 as now. | The Cage Vault (L4), muster station C. THE PURSER's spot. |
 | 7 | **The Theatre** (L2-L4), 38 x 28 m | Muster station D: 900 people waited here. Life-jacket bins stand open at the rear doors, programmes on seats. The show still runs. | Seat rows, the circle front, the pit, the flats, the stage's set; life-jacket bins (1.2 m) at the four rear doors; under the stage the prop store (small 33). | L3. The trap-room route. Nest N3 on the fly floor. |
 | 8 | **The Cabin Deck** (L5), 216 x 36 m | Most cabins were never slept in: cases on beds. The bellhops still service the ones they can reach. | In the corridors only what a corridor has: door recesses, the stair lobbies' corners, **one** thing per segment at most (a parked cart at a pantry door, the room-service jam, the Squat's mattresses). Inside, between the corridors, the **service core** (crew): linen rooms, pantries, the cable. | Cabin safes, suitcases. The quiet balcony line. A second way along the deck through the service core (section 9). |
-| 9 | **Promenade and boats** (L3 outside), 2 x 190 m | The boat deck tells the night: which boats left, which were lowered to the rail and never used, which one fell (small 12). | Winch houses (2.4 m), davit frames, **muster boards and one life-jacket locker at each davit** (where the muster is, not every 13 m), two liferaft racks a side, the stowed gangway on the port side, boats at the rail. | **X2**. Lifeboat lockers. |
+| 9 | **Promenade and boats** (L3 outside), 2 x 190 m | The boat deck tells the night: which boats left, which were lowered to the rail and never used, and the one that jammed in her falls (small 12). | Winch houses (2.4 m), davit frames, **muster boards and one life-jacket locker at each davit** (where the muster is, not every 13 m), two liferaft racks a side, the stowed gangway on the port side, boats at the rail. | **X2**, and **X5** the jammed boat (PRY JAW). Lifeboat lockers. |
 | 10 | **The gangways** (L2): pontoon 8 x 7 m, landings 8 x 6 m | Passengers boarded to starboard through security (small 21). Stores and crew came over the port landings behind the purser's desk (small 22). | Starboard: the arch, the scanner, card posts, fenders. Port: a roller conveyor, a pallet scale, the time clock, pallets of water. | **X3**. L2. |
 | 11 | **Main Dining Room and stern** (L3-L4), 54 x 28 m | Muster station A, and laid for dinner: STEWARD lays it every evening. The chairs are in a drift along the starboard wall where each tide puts them. | Tables in their grid (a dining room is regular) on the port half; on the starboard half tables shoved and chairs heaped against the windows; waiter stations at the pillars; the folding wall drawn for a private party at x 84; the captain's table (small 15). | L2: the wine store. The waiters' escalators down to the galley. The stern terraces. |
 | 12 | **Engine rooms and ECR** (L0-L1), 76 x 34 m | Running, clean, and nobody's. The chief's last job sheet is on his bench (small 28). | Gensets, pumps and manifolds **on the pipe runs they serve**, switchboard cabinets, catwalks, the spares cage bolted by the workshop (not a lone crate), the Kennel (small 27). | L3. **The power switch.** The start of the feeder cable. |
@@ -144,7 +144,7 @@ places the ship has and MAP.md only mentions. "Cover" lists objects that belong;
 | 16 | **The Forecastle** (L3), 42 x 26 m | The mooring deck, crew only, as she came to rest: one anchor out (small 18), mooring lines never touched on their reels. | Windlasses (1.6 m), winches, bitts, rope bins, the hatch stair. | L2. Spawn P6. The hatch to X1. |
 | 17 | **The Galley** (L2), 32 x 32 m | Where dinner for 4,000 was half-made. A hot line, a cold pantry, a dish pit, a bakery, in that order from the stores lift to the escalators, because that is the way food travels. | Steel counters and ranges in rows (1.0 m), hanging racks, tray trolleys, walk-in fridges (rooms), the stores lift (small 25), the two waiters' escalators up to the dining room. | L2 crates and ground loot. Two new links: up to the dining room, down to the Spine. |
 | 18 | **The crew quarter** (L1, C4), 36 x 32 m | Where the crew lived their off hours: the mess and the bar either side of the Spine, the laundry, the brig by the security lockers. | Mess tables bolted down (they did not slide: the chairs did), the bar, washers and presses, the linen-cart jam, two cells (smalls 29-31). | L2 lockers, the brig's bag. The linen chute's landing (question 5). |
-| 19 | **The forward stores** (L1, C1-C2), 80 x 32 m | Provisions for a week at sea, a week before nobody ate again. The reef came in under them. | Pallet racks, cold-room doors hanging open, floated pallets heaped to starboard, the bow thruster's housing, the rock (small 34). **The tide line**: weed and barnacles on every wall at the height the water will reach, so a player sees how deep it gets before it does. | L2. The campaign's archive cores. **X5** (section 9). |
+| 19 | **The forward stores** (L1, C1-C2), 80 x 32 m | Provisions for a week at sea, a week before nobody ate again. The reef came in under them. | Pallet racks, cold-room doors hanging open, floated pallets heaped to starboard, the bow thruster's housing, the rock (small 34). **The tide line**: weed and barnacles on every wall at the height the water will reach, so a player sees how deep it gets before it does. | L2. The campaign's archive cores. The dead stores pad (section 9, item 9): no extract. |
 | 20 | **Medical centre and guest services** (L2), 26 x 32 m | The medical centre overflowed that night (small 23). Behind guest services is the security office: the CCTV wall still cycles through empty corridors. | Beds and screens, the dispensary counter; in the back office desks, filing cabinets, the brig's key. | L3 medical boxes. The deck dogs R3 live in the back office. |
 
 ## 4. Small points of interest
@@ -171,7 +171,7 @@ Positions are approximate, in the ship frame. Numbers match the plan (brown circ
 | 9 | **The linen chute** | L5 to L1, (141.5, 73.6) | Housekeeping's chute from the cabin deck to the laundry. Its hatch stands open; the bin at the bottom is full. | a one-way drop into the laundry (proposal, question 5) |
 | 10 | **The housekeeping pantry** | L5, (186, 60) | The cabin stewards' pantry by stair D: linen shelves, a sink, the cleaning carts' park. The deck dogs of R2 charge here. | shelves, 3 carts parked in a row, a medical box, the dogs' dock |
 | 11 | **The drop frame** | L5, (268, 66.5) | The orbit's receiver came down in a shock frame under a chute. The frame and the empty cable reel stand by the pad door; the chute is draped over the bridge front. | frame 2 x 2 m, cable reel, the crate (X1's supply crate) |
-| 12 | **The hung boat** | L3 starboard, (120, 40.2) | One fall let go on the night of the Hush. The boat hangs bow-down against the rail, its canopy split, its locker spilled on the teak. | the boat as a wall across the rail (blocks the wing's view aft), spilled locker loot |
+| 12 | **The jammed boat (X5)** | L3 starboard, (83, 39.6) | Boat 7 was being lowered for one more run when the call came that everyone was aboard. The winch was stopped mid-fall and its brake seized. She has hung there since, 2 m below her davit heads: the one boat that neither left nor was stowed. | the boat on her falls, canopy level with the rail; the seized winch (tagged jammed); the frame-upgrade extract |
 | 13 | **The salvors' net** | L3 port quarter, (61, 79.2) | How the Claimant salvage crew came aboard: a cargo net over the rail down to where their barge lay, a hand winch, two emptied gear cases. | net, winch, 2 cases (one ammo box) |
 | 14 | **The raft that never left** | L3 stern, (47, 47.5) | A liferaft inflated on the terrace and never launched. A turret's holes in it say why. | a raft 3 m across (soft: bullets pass), its empty canister, a flare kit |
 | 15 | **The captain's table** | L3, (54, 60) | Laid for the charter night's dinner at the stern windows. STEWARD lays it again every evening. | one long table laid for 16, a wine crate |
@@ -337,7 +337,7 @@ ship itself.
 ## 9. Gameplay: what stays, what changes
 
 **Stays:** the raid (25 minutes, 10 players), the list and the lurches, the power switch, the lifts, the show, the
-vault, the six pod zones and the TDM spawns, extracts X1-X4 and their numbers, the loot tiers and every container,
+vault, the six pod zones and the TDM spawns, extracts X1-X4 and their numbers (X5 is new), the loot tiers and every container,
 the boss and the machines, every stair and route the tests walk.
 
 **Changes:**
@@ -366,23 +366,52 @@ the boss and the machines, every stair and route the tests walk.
    *The hotel loop*: the boulevard on L3 and the lobby below it, round the atrium. *The crew loop*: Spine, stair B
    or the stores lift, galley, service core, stair F. Each loop touches two extracts and one L4 room; the three
    meet at the atrium and at stair B.
-8. **The frame-upgrade extract: X5 the Stores Pad (DEEP SEAL).** `FRAME_UPGRADES.md` gives OPALINE none yet.
-   - *Where:* the ship's own freight receiver, a 3 m ring in the forward cold stores' starboard corner, about
-     (242, 48, -3.5), in compartment C2. Stores for a week came through it. It is on the low side, so it is the
-     first thing under water: knee-deep at the start, over the head by about 12:00.
-   - *Condition:* `requires_upgrade: Some("deep_seal")`; 12 s in the ring; one frame at a time; opens at 5:00
-     (the rule). It needs no power mode.
-   - *For whom:* the aft pods (P1, P2, P4). The ship is 264 m long, so no spot is 150 m from all six zones; the
-     pad is 158 m or more from the aft three, and the forward zones (P3, P5, P6) see it hollow. This follows
-     `for_side`'s crossing rule with zones in place of sides (a data question for the extraction code).
-   - *Why it is worth it:* no light column, no warm-up the ship hears, no timetable, no winch. The water hides you
-     and stops bullets after 1 m.
+8. **The frame-upgrade extract: X5 the Jammed Boat (PRY JAW).** The user's choice (DIRECTION_LOG 72); it goes
+   into `FRAME_UPGRADES.md` section 7 as OPALINE's.
+   - *Its story:* boat 7, the aft starboard davit (x 92). She was being lowered for one more run to the atolls when
+     the call came that everyone was aboard. The winchman stopped her mid-fall, the brake seized on a riding turn,
+     and nobody came back to clear it. Every other boat either ran as a tender and was never hoisted, came back to
+     her chocks (the ones that still work: X2), or stands at the rail. Boat 7 alone did neither: she has hung on her
+     falls for eleven years, 2 m below her davit heads, her canopy level with the promenade rail and her keel at
+     about z 4.0, above the highest water of a raid (3.5 m). The bellhops cannot reach her, so she is the one dirty
+     boat: salt-streaked, a gull's nest on the canopy.
+   - *Where:* the starboard promenade aft, (92, 40, 6.0), outside the dining room's windows. In the plan she is
+     small point 12.
+   - *How the jaw frees her:* the seized brake on her winch house is tagged `jammed`. A PRY JAW forces it in 1.5 s
+     (`force_jammed_s`; nobody else can, and SCRAP CLAW's claw counts as it does at HULLFALL). The winch runs out
+     with a shriek heard 40 m away and she drops the last 0.5-3 m to the water in about 4 s (less late in the raid,
+     as the sea climbs the low side). She stays on her falls alongside; she does not motor off.
+   - *How the beam picks you up:* every lifeboat carries a rescue receiver in her beacon mast, made to lift
+     survivors off at sea. A water switch in the keel wakes it, which is why it has slept all these years. Afloat,
+     the beacon's lamp turns from amber to white and the orbit can lock: stand inside the boat for 10 s, one frame
+     at a time, 20 s between frames, each with its own jaw. After 60 s afloat the winch's auto-recovery (STEWARD,
+     tidying) hauls her back up to where the brake grabs again, and she needs a jaw once more. No light column, no
+     run out to sea.
+   - *Condition in data:* `requires_upgrade: Some("pry_jaw")`, a `Timed` window from 5:00 to the raid's end. It needs
+     no power mode.
+   - *Access:* step over the rail onto her canopy from the starboard promenade (from the dining room's doors, or
+     the outside doors of stairs A and B); a 5.6 m drop from the L5 balcony line above (free); from her canopy,
+     the roof hatch.
+   - *For whom:* the forward pods (P3, P5, P6). The aft zones (P1, P2, P4) land within 60 m of her and see the
+     marker hollow. The davits span x 92-214 and the pods sit at both ends, so `FRAME_UPGRADES.md`'s 150 m cannot be
+     met in a straight line: she is 130 m from P5's nearer pod, 138 m from P3 (and 23 m below it), 202 m from P6,
+     and every walk to her passes the atrium. Proposed for the data test: on OPALINE, 120 m and across the atrium,
+     with zones in place of sides.
+   - *Why it is worth it:* about 16 s from the brake to the beam, against 85 s for a working boat, a timetable for
+     the tender, or a 60 s column of light on the helipad. It works all raid, on any power.
    - *Why it is not the only way:* X1 and X3 are always there; X2 while a boat works.
-   - *Counterplay:* three ways in (the Spine through WT 210 or WT 248, the stage stair from the trap room), and the
-     bridge's door board can shut both doors. A sealed frame has 30 s under water; the walk from stair F is about
-     8 s. Anyone on PUMPS is draining C3, not C2.
-   - *Lore:* a beam cannot lock a frame the place is wrecking (`FRAME_UPGRADES.md` 6); the seal gives the pad a
-     clean lock under water. Alternative in question 4.
+   - *Counterplay:* the winch is loud; the L5 balconies look straight down on her; a frame inside is in a fibreglass
+     shell (bullets pass the canopy, not the engine box); the jaw on the forearm says where its owner is going; and
+     she is one grenade wide.
+   - *It does not repeat the port boats' jam:* those are working boats that the list pins from 5 degrees, and no jaw
+     frees them. Boat 7 is on the low side and is jammed in her winch, not against the hull.
+9. **The Stores Pad is a place, not an extract** (recommended; it was this pass's first proposal for X5). The
+   ship's freight receiver stays in the forward cold stores' starboard corner, about (242, 48), as a dead ring 3 m
+   across under the water, with its coil housing open and empty: the orbit's crew pulled its coil for the funnel
+   uplink, and that is the coil that burnt. It gives the forward stores their reason (stores came through it, the
+   campaign's archive cores wait beside it) and ties to X4's Receiver Coil. Not a normal extract, because the ship
+   already has four ways out plus the boat, each loud or timed on purpose, and a quiet always-open ring in the
+   bilge would undercut all of them. If a later mission wants it live, fitting a Receiver Coil is the hook.
 
 ## 10. The real place test
 
@@ -477,35 +506,24 @@ The hotel's own furniture that the art already draws from fill ids (slot rows, c
 counters, the cabin's bed and wardrobe, loungers, cabanas, the piano) should be lifted into the kit as it stands,
 as MAP_KIT 8.1 does for the other maps: no request, only the move.
 
-## 13. Questions for the user
+## 13. Questions for the user: answered
 
-1. **The empty davits.** MAP.md says the crew left in the lifeboats; the lore bible says all 4,112 went through the
-   Citadel and nobody got off. *Recommended:* nobody left by boat. The missing boats were run as tenders that night
-   to gather the atolls and were never hoisted back. It keeps one story and explains why each davit looks different.
-2. **The salvors and the stowaways** (a Claimant crew that the Commodore stopped at the cage; their Unlinked
-   leftovers squatting on the dry side) as the ship's "someone was here since". *Recommended:* yes. The lore bible
-   already puts stowaways on the *Opaline*.
-3. **The top deck in three rooms** (milky dome, the screen over the bar, shade sails), which ends the 120 m lane
-   and leaves one 80 m window. *Recommended:* yes. Or keep the long lane as the map's sniper feature and accept
-   that the tower rules the top.
-4. **The frame-upgrade extract.** *Recommended:* X5 the Stores Pad with DEEP SEAL, for the aft pods. Alternative:
-   PRY JAW frees a jammed port lifeboat after 13:00 (no new geometry, but it repeats HULLFALL's lifeboat). Or none
-   yet.
-5. **The linen chute** as a one-way drop from L5 to the laundry (16 m, soft landing in the bin, loud, into the
-   dogs' patrol). *Recommended:* yes, but after the rest: it needs a "soft landing" rule in the movement code.
-6. **Weather.** *Recommended:* CLEAR and SQUALL only, squalls once or twice a raid with a warning, plus the DARK
-   state for flooded compartments. No fog: it does not fit a warm lagoon at noon, and the ship's power already
-   does that job inside.
-7. **The service core on the cabin deck** as a third, crew-only way along L5. *Recommended:* yes. It is the
-   biggest single step toward "two ships" and it loosens the deck's two-corridor stand-offs.
-8. **Glass.** *Recommended:* the Opal Dome and the lift cars are tough glass (crack, hold, stop most bullets); the
-   sea bays, shop fronts, balcony doors and the bridge windows break at one hit, as DIRECTION_LOG 65 says.
-9. **Tidy against mess** as the ship's reading rule, which means the bellhops (SKITTERs) are seen at work in the
-   tidy zones. *Recommended:* yes, a handful, harmless unless shot at; they are also why the hotel is still a hotel.
-10. **The stores lift as a working freight lift** (hold F, 6 s, loud, off on BEAM), after RIMEWELL's lifts
-    (DIRECTION_LOG 70). The ship has no ramps to replace: every height change is already a stair, a lift, a slide or a
-    davit. *Recommended:* yes; if not, it is stuck half-way and its shaft is a two-hop climb.
-11. **The 15 kit requests** (section 12). *Recommended:* approve the seven shared ones first (01-04, 08, 10, 11);
-    the rest can stand in for a while.
+All answered on 2026-12-09 (DIRECTION_LOG 72): as recommended, except question 4.
 
-**Answered 2026-12-09 (DIRECTION_LOG 72).** The kit requests wait for pictures.
+| # | Question | The user's answer |
+|---|---|---|
+| 1 | The empty davits | **As recommended.** Nobody left by boat. The boats ran as tenders that night and never came back. (MAP.md's "the crew left in the lifeboats" is superseded.) |
+| 2 | The salvors and the stowaways as "someone was here since" | **Yes.** |
+| 3 | The top deck in three rooms (milky dome, the screen, shade sails) | **Yes.** |
+| 4 | The frame-upgrade extract | **Changed: a jammed lifeboat freed with PRY JAW**, not X5 Stores Pad with DEEP SEAL. Section 9, item 8. The Stores Pad stays as a place with no extract (item 9, this pass's recommendation). |
+| 5 | The linen chute | **Later**, as recommended (it needs a soft-landing rule). |
+| 6 | Weather | **CLEAR and SQUALL, plus DARK flooded compartments.** No fog. |
+| 7 | The service core on the cabin deck | **Yes, now.** |
+| 8 | Glass | **Tough glass on the Opal Dome and the lift cars; the rest breaks at one hit.** |
+| 9 | Tidy against mess, with bellhops at work | **Yes**, harmless bellhops. |
+| 10 | The stores lift as a working freight lift | **Yes, it works.** |
+| 11 | The 15 kit requests | **Waiting:** the user sees a picture of each piece before approving it (DIRECTION_LOG 72, every map). |
+
+**Still open, one small one** (for the coordinator and `FRAME_UPGRADES.md`, not a design choice): the 150 m rule
+between an upgrade extract and the spawn zones that may use it cannot be met on this ship. Proposed: 120 m and across
+the atrium (section 9, item 8).

@@ -60,9 +60,10 @@ SMALLS = [
     (11, "l5", 268, 66.5, "The drop frame", "L5", "The orbit's receiver came down in a shock frame under a chute. "
      "The frame and the empty cable reel stand by the pad door; the chute is draped over the bridge front.",
      "frame 2 x 2 m, cable reel, the crate (X1's supply crate)"),
-    (12, "l3", 120, 40.2, "The hung boat", "L3 starboard", "One fall let go on the night of the Hush. The boat hangs "
-     "bow-down against the rail, its canopy split, its locker spilled on the teak.",
-     "the boat as a wall across the rail (blocks the wing's view aft), spilled locker loot"),
+    (12, "l3", 83, 39.6, "The jammed boat (X5)", "L3 starboard", "Boat 7 was being lowered for one more run when "
+     "the call came that everyone was aboard. The winch was stopped mid-fall and its brake seized. She has hung there "
+     "since, 2 m below her davit heads: the one boat that neither left nor was stowed.",
+     "the boat on her falls, canopy level with the rail; the seized winch (tagged jammed); the frame-upgrade extract"),
     (13, "l3", 61, 79.2, "The salvors' net", "L3 port quarter", "How the Claimant salvage crew came aboard: a cargo net "
      "over the rail down to where their barge lay, a hand winch, two emptied gear cases.",
      "net, winch, 2 cases (one ammo box)"),
@@ -201,7 +202,7 @@ def draw():
     n = 5
     H = int(HEADER + n * (STRIP_H + TITLE_H + GAP) + 650)
     g = Svg(2000, H)
-    g.text(36, 44, "OPALINE: the story layout (proposal for approval, DIRECTION_LOG 66-69)", 28, "start", "bold")
+    g.text(36, 44, "OPALINE: the story layout (approved, DIRECTION_LOG 72)", 28, "start", "bold")
     g.text(36, 74, "MS Opaline, 264 x 36 m, to scale, every strip the same window. North (port, the HIGH side) is up; "
            "she lists to starboard (down). The decks, rooms and stairs stay where they are built:", 15, fill=C["note"])
     g.text(36, 98, "what changes is why each thing is there, the crew's ship behind the passengers' ship, the cover, "
@@ -366,7 +367,7 @@ def draw():
     s.label(274, 56, "FORECASTLE (crew): mooring deck", 11, weight="bold", bg=False)
     s.stairs("ABDEF")
     boats = {  # x: (starboard state, port state)
-        92: ("work", "gone"), 106: ("rail", "work"), 120: ("hung", "gone"), 186: ("gone", "rail"),
+        92: ("jam", "gone"), 106: ("work", "work"), 120: ("gone", "gone"), 186: ("gone", "rail"),
         200: ("work", "work"), 214: ("rail", "gone")}
     for x, (sb, pt) in boats.items():
         for side, state in ((0, sb), (1, pt)):
@@ -378,14 +379,16 @@ def draw():
             elif state == "rail":
                 s.box(x - 4.5, x + 4.5, y0 + (0.9 if side == 0 else -0.9), y0 + 3.3 + (0.9 if side == 0 else -0.9),
                       "#f08a30", BLOCK, 2.6)
-            elif state == "hung":
-                s.g.poly([s.P(x - 4.5, 38.5), s.P(x + 3.5, 41.6), s.P(x + 4.5, 40.0), s.P(x - 3.6, 37.0)], "#f08a30",
-                         BLOCK, 2.6)
+            elif state == "jam":
+                s.box(x - 4.5, x + 4.5, 38.0, 41.3, "#f08a30", C["extract"], 2.6, "5 3")
             else:
                 s.box(x - 4.5, x + 4.5, y0, y0 + 3.3, "none", "#999", 1.2, "4 3")
     s.label(152, 35.2, "BOATS: green edge = works this raid (X2); dark edge = left at the rail that night (blocks the "
-            "wing's view); dashed = gone, run as a tender and never hoisted", 10, fill="#3b6d78")
-    s.extract(99.5, 39, "X2", 10)
+            "wing's view); dashed = gone, run as a tender and never hoisted; X5 = the jammed boat", 10, fill="#3b6d78")
+    s.extract(113.5, 39, "X2", 10)
+    s.g.circle(s.X(92), s.Y(39.6), 10, "#fff", C["extract"], 3, dash="4 3")
+    s.g.text(s.X(92), s.Y(39.6) + 4.5, "X5", 12, "middle", "bold", C["extract"])
+    s.g.text(s.X(80.5), s.Y(39.6) + 4, "X5 the jammed boat: needs PRY JAW", 10, "end", "bold", C["extract"], True)
     s.extract(207.5, 81, "X2", 10)
     s.lane(124, 44, 182, 44, "promenade: 40-58 m", -4.6)
     s.lane(47, 49, 84, 49, "38 m", 1.8)
@@ -524,9 +527,8 @@ def draw():
     s.tag(120, 68.4, "feeder cable up stair B", CABLE, 10)
     s.g.line([s.P(180, 62.6), s.P(180, 64.4), s.P(186, 64.4)], QUEUE, 3, "3 5")
     s.tag(180, 75, "the queue ends at the vault door", QUEUE, 10)
-    s.g.circle(s.X(242), s.Y(48), 11, "#fff", C["extract"], 3, dash="4 3")
-    s.g.text(s.X(242), s.Y(48) + 5, "X5", 13, "middle", "bold", C["extract"])
-    s.label(232, 40, "X5 the Stores Pad: needs DEEP SEAL, aft pods only (proposal)", 10, fill=C["extract"], weight="bold")
+    s.g.circle(s.X(242), s.Y(48), 9, "none", "#666", 2, dash="3 3")
+    s.label(232, 40, "the stores pad: a dead ring, its coil taken for the funnel uplink. No extract", 10, fill="#555")
     s.robot(92, 55, "R1")
     s.crew_door(101, 72)
     s.label(101, 75.4, "stores lift", 10, fill="#1d6b3a")
@@ -575,7 +577,7 @@ def draw():
     row(7, lambda x, y: g.line([(x - 12, y), (x + 12, y)], CABLE, 2.6), "The orbit's feeder cable",
         "from the switchboard to the helipad's receiver")
     row(8, lambda x, y: g.line([(x - 12, y), (x + 12, y)], FIRE, 1.6, "10 3"), "Fire main with hydrant stations")
-    row(9, lambda x, y: g.circle(x, y, 11, C["extract"], "#fff", 2.5), "Extract X1-X4; hollow X5 needs a frame upgrade")
+    row(9, lambda x, y: g.circle(x, y, 11, C["extract"], "#fff", 2.5), "Extract X1-X4; hollow X5 (the jammed boat) needs PRY JAW")
     row(10, lambda x, y: g.poly([(x, y - 11), (x + 10, y + 8), (x - 10, y + 8)], C["spawn"], "#fff", 2),
         "Drop pods P1-P6 (unchanged)")
     row(11, lambda x, y: g.poly([(x, y - 8), (x + 8, y + 6), (x - 8, y + 6)], "#fff", C["robot"], 3),
