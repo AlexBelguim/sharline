@@ -199,28 +199,46 @@ pub fn build(level: &Level) -> Dressing {
 
 // ---------------------------------------------------------------------------------------------- decals
 
-/// Wind-packed bands on the open snow (grey crust, some whiter), white snow patches on the sea ice: long lenses
-/// along the wind.
+/// Wind-packed streaks on the open snow (a crust a shade off the snow, some whiter), white snow streaks on the sea
+/// ice: thin lenses along the wind, a few side by side, gathered in the fields the wind scours and absent between
+/// them, so from above they read as the wind's grain and not as speckle.
 fn bands(d: &mut Dressing, gr: &Ground) {
     const GRID: f32 = 34.0;
     for gy in 0..(800.0 / GRID) as i32 + 1 {
         for gx in 0..(960.0 / GRID) as i32 + 1 {
-            let (x, y) = (gx as f32 * GRID + GRID / 2.0, gy as f32 * GRID + GRID / 2.0);
-            if hash01(x, y, 11) > 0.44 {
-                continue;
+            for lane in 0..3u32 {
+                band(d, gr, gx as f32 * GRID + GRID / 2.0, gy as f32 * GRID + GRID / 2.0, lane);
             }
-            let c = Vec2::new(x + (hash01(x, y, 12) - 0.5) * 22.0, y + (hash01(x, y, 13) - 0.5) * 22.0);
-            let Some(kind) = open(gr, c.x, c.y, 0.0) else { continue };
-            let len = 22.0 + 40.0 * hash01(x, y, 14);
-            let hw = 1.5 + 3.5 * hash01(x, y, 15);
-            let dir = Vec2::from_angle(wind_deg().to_radians() + (hash01(x, y, 16) - 0.5) * 0.4);
+        }
+    }
+}
+
+fn band(d: &mut Dressing, gr: &Ground, x: f32, y: f32, lane: u32) {
+    {
+        {
+            // fields, not an even scatter: only where a broad noise says the wind scours
+            if super::surface::noise(x, y, 170.0, 41) < 0.12 || hash01(x, y, 11) > 0.62 {
+                return;
+            }
+            let dir = Vec2::from_angle(wind_deg().to_radians() + (hash01(x, y, 16) - 0.5) * 0.12);
             let across = dir.perp();
+            let s = lane * 7;
+            if lane > 0 && hash01(x, y, 19 + s) > 0.7 {
+                return;
+            }
+            let c = Vec2::new(x + (hash01(x, y, 12) - 0.5) * 22.0, y + (hash01(x, y, 13) - 0.5) * 22.0)
+                + across * (lane as f32 - 1.0) * (4.0 + 5.0 * hash01(x, y, 20 + s))
+                + dir * (hash01(x, y, 21 + s) - 0.5) * 24.0;
+            let Some(kind) = open(gr, c.x, c.y, 0.0) else { return };
+            let len = 30.0 + 50.0 * hash01(x, y, 14 + s);
+            let hw = 0.5 + 1.3 * hash01(x, y, 15 + s);
             let paint = match kind {
-                // depth-biased paints (layer 1), so a band never fights the ground it lies on
                 g::Surface::SeaIce => paint_for(Tone::SnowCrest),
-                _ if hash01(x, y, 17) < 0.3 => paint_for(Tone::SnowCrest),
-                _ => Paint::SnowCrust,
+                _ if hash01(x, y, 17 + s) < 0.3 => paint_for(Tone::SnowCrest),
+                // (the sea ice's pale blue: a shade off the snow, far softer than a grey crust)
+                _ => paint_for(Tone::SeaIce),
             };
+            let crust = paint == paint_for(Tone::SeaIce);
             let n = (len / 3.0).ceil() as usize;
             let section = |k: usize| {
                 let t = k as f32 / n as f32;
@@ -237,7 +255,7 @@ fn bands(d: &mut Dressing, gr: &Ground) {
                     let q = [s0[a], s0[b], s1[b], s1[a]];
                     if q.iter().all(|v| ok(*v)) {
                         // (the two kinds of band at their own heights: where two cross, neither fights)
-                        let lift = if paint == Paint::SnowCrust { LIFT } else { LIFT + 0.009 };
+                        let lift = if crust { LIFT } else { LIFT + 0.009 };
                         drape(&mut d.decals, gr, paint, q, lift);
                         drawn = true;
                     }
