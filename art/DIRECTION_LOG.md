@@ -1028,3 +1028,19 @@
     - Small odd things are welcome when they carry a story a player can read on sight: a stranded truck with a flat
       and its load half taken, a squatters' camp with a tarp, a dead fire and a stash. A lone crate with no reason is
       not.
+70. **RIMEWELL's story layout approved, with changes (2026-12-09).** The user answered
+    design/maps/ice_station/STORY_LAYOUT.md's 12 questions:
+    - **Approved; build it** on the map kit zone by zone, the Glass Yard and roads first.
+    - **Security fence and two guard towers** round the Glass Yard: yes.
+    - **The cliff:** the two 55 m drift ramps go. The user: "maybe some big ass lifts would work?" A big freight lift at
+      the ice pier (how cargo came up off the ship) and a smaller man-lift by the slump, on station power; with the
+      power off, players take the 9 m road cut or the gully.
+    - **The train loop** runs the real haul roads and loses its south half: yes.
+    - **Visibility:** clear weather 420 m now; a SNOWFALL phase (160 m) around each whiteout when the weather hookup is
+      built. **One wind** from the south-south-east sets drifts, smoke and the skiway: yes.
+    - **Zipline Z1** becomes the radar's supply ropeway, ending at a mast in the Cat Barn's yard: yes.
+    - **The Old Hatch:** yes, built last. **The secure box** stays in the driller's cab.
+    - **The Cat Barn stays 22 m,** but it needs a reason to be that tall: "maybe it has something on the second floor".
+    - **No drop-pod husks** at spawns.
+    - **Rules per map:** RIMEWELL's real-place test, small-places rule and sightline rules are a reference, not a
+      standard; each map sets its own spacing and view distances.
