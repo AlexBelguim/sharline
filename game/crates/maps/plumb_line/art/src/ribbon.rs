@@ -33,6 +33,15 @@ fn rest_z(tops: &[(f32, f32, f32, f32, f32)], x: f32, y: f32) -> f32 {
         .fold(ground, f32::max)
 }
 
+/// How far a fallen band strays from the straight line it fell along (m), at `s` metres along a run of `len`: two
+/// long waves and a short one, nothing at the run's ends (where it leaves the platform, goes through the breach, meets
+/// the chute and lands), so it lies as it came down, not ruler-straight (DIRECTION_LOG 73).
+fn stray(s: f32, len: f32, amp: f32) -> f32 {
+    let taper = (std::f32::consts::PI * (s / len).clamp(0.0, 1.0)).sin().min(1.0);
+    let taper = (taper * 2.5).min(1.0) * taper.signum();
+    amp * taper * ((s / 23.0).sin() * 0.7 + (s / 9.4 + 1.3).sin() * 0.3 + (s / 51.0 + 0.4).sin() * 0.5)
+}
+
 /// The band's centre line, a point a metre, each at the height it rests at (the chute's straight slope over the Rim).
 pub fn course(art: &PlumbArt) -> Vec<Vec3> {
     let tops: Vec<(f32, f32, f32, f32, f32)> = art
@@ -46,23 +55,26 @@ pub fn course(art: &PlumbArt) -> Vec<Vec3> {
         .filter(|t| (t.2 - t.0) * (t.3 - t.1) > 1.0 && t.4 < 20.0)
         .collect();
     let mut pts = Vec::new();
-    let run = |a: (f32, f32), b: (f32, f32), pts: &mut Vec<Vec3>| {
-        let n = (Vec2::new(a.0, a.1).distance(Vec2::new(b.0, b.1))).ceil().max(1.0) as usize;
+    let run = |a: (f32, f32), b: (f32, f32), amp: f32, pts: &mut Vec<Vec3>| {
+        let len = Vec2::new(a.0, a.1).distance(Vec2::new(b.0, b.1));
+        let n = len.ceil().max(1.0) as usize;
+        let side = Vec2::new(a.1 - b.1, b.0 - a.0) / len.max(1e-3);
         for i in 0..n {
             let f = i as f32 / n as f32;
-            let (x, y) = (a.0 + (b.0 - a.0) * f, a.1 + (b.1 - a.1) * f);
+            let off = side * stray(f * len, len, amp);
+            let (x, y) = (a.0 + (b.0 - a.0) * f + off.x, a.1 + (b.1 - a.1) * f + off.y);
             pts.push(Vec3::new(x, y, rest_z(&tops, x, y) + LIFT));
         }
     };
     for w in UPPER.windows(2) {
-        run(w[0], w[1], &mut pts);
+        run(w[0], w[1], 1.2, &mut pts);
     }
     let ((ax, ay, az), (bx, by, bz)) = RIBBON_CHUTE;
     for i in 0..=20 {
         let f = i as f32 / 20.0;
         pts.push(Vec3::new(ax + (bx - ax) * f, ay + (by - ay) * f, az + (bz - az) * f + 0.01));
     }
-    run((bx, by), RIBBON_FALL[1], &mut pts);
+    run((bx, by), RIBBON_FALL[1], 3.0, &mut pts);
     // drape: a fallen band cannot dip into a gap narrower than itself; it hangs a little past an edge
     let h: Vec<f32> = pts.iter().map(|p| p.z).collect();
     for (i, p) in pts.iter_mut().enumerate() {
@@ -74,14 +86,20 @@ pub fn course(art: &PlumbArt) -> Vec<Vec3> {
 /// The band: its top in alternating orange and white 10 m lengths, Line-blue edges, its underside.
 pub fn draw(m: &mut ArtMesh, art: &PlumbArt) {
     let pts = course(art);
-    let mut along = 0.0;
+    let mut along = 0.0f32;
     for w in pts.windows(2) {
         let (a, b) = (w[0], w[1]);
         let flat = Vec3::new(b.x - a.x, b.y - a.y, 0.0);
         if flat.length() < 1e-3 {
             continue;
         }
-        let across = Vec3::new(-flat.y, flat.x, 0.0).normalize() * (RIBBON_W / 2.0);
+        // (its edges frayed: the width wanders a little; on the chute it stays the chute's)
+        let fray = if a.z < b.z - 0.3 || b.z < a.z - 0.3 {
+            0.0
+        } else {
+            0.07 * (along / 6.1).sin() + 0.04 * (along / 2.3).sin()
+        };
+        let across = Vec3::new(-flat.y, flat.x, 0.0).normalize() * (RIBBON_W / 2.0 * (1.0 + fray));
         let paint = if (along / 10.0) as i32 % 2 == 0 { RIBBON } else { SIGNAL };
         along += (b - a).length();
         let dir = (b - a).normalize();
