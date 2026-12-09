@@ -183,6 +183,9 @@ pub struct Feedback {
     pub flashes: Vec<crate::render::muzzle_flash::MuzzleFlash>,
     /// New bullet impacts on the level (point, surface normal); `impacts` turns them into marks and debris.
     pub impacts: Vec<(Vec3, Vec3)>,
+    /// New holes a shot left (`shot_marks`): impacts that know whether they are an exit hole and where the hole's
+    /// other end is (see-through holes, DESIGN_DELTAS 106).
+    pub holes: Vec<crate::impacts::Hole>,
     /// New bullet lines (from, to), every shot seen; `throwables` cuts see-through tunnels in smoke along them.
     pub bullet_paths: Vec<(Vec3, Vec3)>,
     /// Other players' new bullets; `sound` cracks the ones passing your head and plays their impacts near you.
@@ -201,8 +204,8 @@ pub struct Feedback {
 impl Feedback {
     /// A shot's marks on the level (in and out of every surface, where it stopped): bullet holes, or for an energy
     /// beam its sparks (a beam burns no holes).
-    pub fn mark_shot(&mut self, marks: Vec<(Vec3, Vec3)>, beam: bool) {
-        if beam { self.beam_sparks.extend(marks) } else { self.impacts.extend(marks) }
+    pub fn mark_shot(&mut self, marks: Vec<crate::impacts::Hole>, beam: bool) {
+        if beam { self.beam_sparks.extend(marks.iter().map(|h| (h.point, h.normal))) } else { self.holes.extend(marks) }
     }
 }
 
@@ -1131,20 +1134,30 @@ pub fn shot_claims(
 /// The holes a bullet left between `origin` and `end` (where its tracer ends), as (point, normal) for the impact
 /// marks: in and out of every surface it went through (bullet penetration, DESIGN_DELTAS 69: the far side gets an
 /// exit hole and its debris), and where it stopped. Whether it stopped on a surface (its impact sound). Geometry only,
-/// so any client draws another player's shot from its two ends.
+/// so any client draws another player's shot from its two ends. An entry and its exit know each other (the hole
+/// through: see-through holes) and the exit is marked as one (its own look).
 pub fn shot_marks(
     data: &vetf_sim::GameData,
     world: &vetf_sim::movement::collision::CollisionWorld,
     origin: Vec3,
     end: Vec3,
-) -> (Vec<(Vec3, Vec3)>, bool) {
+) -> (Vec<crate::impacts::Hole>, bool) {
     let len = origin.distance(end);
     if len <= 0.01 {
         return (Vec::new(), false);
     }
     let marks = data.penetration.marks(world, origin, (end - origin) / len, len);
     let stopped = marks.last().is_some_and(|m| !m.exit && m.point.distance(end) < 0.06);
-    (marks.iter().map(|m| (m.point, m.normal)).collect(), stopped)
+    let holes = marks
+        .iter()
+        .enumerate()
+        .map(|(i, m)| {
+            let other = if m.exit { i.checked_sub(1) } else { Some(i + 1) };
+            let through = other.and_then(|k| marks.get(k)).filter(|o| o.exit != m.exit).map(|o| o.point);
+            crate::impacts::Hole { point: m.point, normal: m.normal, exit: m.exit, through }
+        })
+        .collect();
+    (holes, stopped)
 }
 
 /// Our UGL's shot kicks the view up (`throwables.ron` `grenade.ugl.kick_deg`), as a gun's recoil does.

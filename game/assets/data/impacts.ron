@@ -32,6 +32,18 @@
         // the fjord range (DIRECTION_LOG 36): powder off packed snow, pale chips off ice
         Snow: (size_m: 0.24, spin: Free, dust: (236, 243, 250), chip: (222, 233, 245), puffs: 5, chips: 4, sparks: 0),
         Ice: (size_m: 0.16, spin: Free, dust: (222, 240, 248), chip: (186, 226, 240), puffs: 2, chips: 6, sparks: 0),
+        // the new maps' materials (DESIGN_DELTAS 106): hull plate dents and throws sparks; rock and coral chip (coral
+        // pale); cloth tears with no debris; plastic punches with a few pale flecks; foliage takes no mark (see
+        // `debris_only`) but throws leaves; tough glass keeps a big star crack (see `stay`).
+        Hull: (size_m: 0.16, spin: Free, dust: (150, 150, 152), chip: (120, 120, 124), puffs: 1, chips: 0, sparks: 12),
+        Rock: (size_m: 0.17, spin: Free, dust: (200, 196, 188), chip: (150, 144, 136), puffs: 3, chips: 6, sparks: 1),
+        Coral: (size_m: 0.18, spin: Free, dust: (240, 234, 222), chip: (236, 226, 208), puffs: 3, chips: 6, sparks: 0),
+        Fabric: (size_m: 0.12, spin: Free, dust: (200, 196, 188), chip: (200, 196, 188), puffs: 0, chips: 0, sparks: 0),
+        Plastic: (size_m: 0.13, spin: Free, dust: (236, 234, 230), chip: (240, 238, 232), puffs: 1, chips: 3, sparks: 0),
+        Foliage: (size_m: 0.2, spin: Free, dust: (150, 170, 110), chip: (96, 140, 70), puffs: 1, chips: 0, sparks: 0, leaves: 6),
+        GlassTough: (size_m: 0.34, spin: Free, dust: (226, 234, 238), chip: (210, 232, 236), puffs: 1, chips: 3, sparks: 0),
+        // the far side of a thin surface a bullet went through (`exit_look`): bigger than the entry, torn outward
+        Exit: (size_m: 0.2, spin: Free, dust: (200, 196, 188), chip: (190, 184, 176), puffs: 1, chips: 2, sparks: 0),
     },
     // What each look of the level is made of (on Showhome only where the art kit's surface is not found, see
     // `kit`). A look not listed takes no marks (hedges, water, clips; players never do).
@@ -59,7 +71,8 @@
         // the fjord range (DIRECTION_LOG 36): snow and ice are their own kinds; its granite marks like concrete
         Snow: Snow,
         Ice: Ice,
-        Rock: Plaster,
+        // bare rock chips like stone (DESIGN_DELTAS 106; it used to mark like concrete)
+        Rock: Rock,
     },
     // Showhome's art kit (src/impacts/kit_surface.rs): what the kit surface a shot hit is made of, by glTF material
     // name, and its average albedo (sRGB, the texture's mean in linear light times the material's colour; the
@@ -196,6 +209,60 @@
     // Kit materials that throw their kind's debris but take no mark: the mown lawn (foliage/grass.rs) stands over
     // its surface and would hide a mark up close and show it from afar, so lawns take none.
     no_mark: ["M_GND_Grass"],
+    // A brush's authored material that decides its kind before the new maps' paints and its look (DESIGN_DELTAS 106):
+    // Lantern Reef's pressure glass, cloth, plastic and leaves. Not on Showhome (its kit decides). None: no mark.
+    phys: {
+        glass_tough: Some(GlassTough),
+        fabric: Some(Fabric),
+        plastic: Some(Plastic),
+        foliage_thin: Some(Foliage),
+        foliage_dense: Some(Foliage),
+    },
+    // The new maps' paints (each art mesh is named by its paint; a map's own paints are "<map>.<name>"): the first
+    // pattern found in the paint's name (any case; "=name": the whole name) gives the kind of a mark on that art. A
+    // paint matching none keeps the brush's look. Order matters: the specific before the general.
+    paints: [
+        ("=glass", Some(Glass)), ("glassclear", Some(Glass)), ("glassglint", Some(Glass)), ("craterglass", Some(Glass)),
+        ("seaglass", Some(Glass)),
+        ("=ice", Some(Ice)), ("seaice", Some(Ice)), ("blueice", Some(Ice)), ("icecrack", Some(Ice)), ("snow", Some(Snow)),
+        ("hull", Some(Hull)), ("steel", Some(Hull)), ("crane", Some(Hull)), ("derrick", Some(Hull)), ("funnel", Some(Hull)),
+        ("stsblue", Some(Hull)), ("=box", Some(Hull)), ("boxframe", Some(Hull)), ("boxgroove", Some(Hull)),
+        ("=rail", Some(Hull)), ("plate", Some(Hull)), ("pipe", Some(Metal)), ("brass", Some(Metal)), ("forklift", Some(Metal)),
+        ("coral", Some(Coral)), ("barnacle", Some(Coral)),
+        ("rock", Some(Rock)), ("strata", Some(Rock)), ("slate", Some(Rock)), ("throat", Some(Rock)), ("stone", Some(Rock)),
+        ("cliff", Some(Rock)), ("boulder", Some(Rock)),
+        ("kelp", Some(Foliage)), ("leaf", Some(Foliage)), ("pine", Some(Foliage)), ("blossom", Some(Foliage)),
+        ("plant", Some(Foliage)), ("hedge", Some(Foliage)), ("bush", Some(Foliage)), ("moss", Some(Foliage)),
+        ("tarp", Some(Fabric)), ("canvas", Some(Fabric)), ("cloth", Some(Fabric)), ("awning", Some(Fabric)),
+        ("sail", Some(Fabric)), ("fabric", Some(Fabric)), ("tent", Some(Fabric)), ("flag", Some(Fabric)),
+        ("wrap", Some(Plastic)), ("rubber", Some(Plastic)), ("radome", Some(Plastic)), ("plastic", Some(Plastic)),
+        ("buoy", Some(Plastic)), ("fender", Some(Plastic)),
+        ("wood", Some(Wood)), ("deck", Some(Wood)), ("mahogany", Some(Wood)), ("bark", Some(Wood)), ("trunk", Some(Wood)),
+        ("plank", Some(Wood)), ("crate", Some(Wood)), ("pallet", Some(Wood)),
+        ("asphalt", Some(Pavement)), ("apron", Some(Pavement)), ("paving", Some(Pavement)), ("quay", Some(Pavement)),
+        ("sand", Some(Soil)), ("dune", Some(Soil)), ("soil", Some(Soil)), ("earth", Some(Soil)), ("forestfloor", Some(Soil)),
+        ("meadow", Some(Soil)), ("=grass", Some(Soil)), ("=ash", Some(Soil)), ("=scorch", Some(Soil)),
+        ("water", None), ("brine", None), ("foam", None), ("glow", None), ("lamp", None),
+    ],
+    // Kinds that throw their debris but take no mark: leaves puff, nothing stays on them.
+    debris_only: [Foliage],
+    // Kinds whose marks stay for the match: a star crack in pressure glass never fades (the oldest other marks go
+    // first when the cap is reached).
+    stay: [GlassTough],
+    // Kinds whose exit hole (the far side of a surface a bullet went through) is the torn-outward EXIT look; the
+    // others (glass, cloth) show their own hole on both sides.
+    exit_look: [Plaster, Cladding, Wood, Metal, Plastic],
+    // See-through holes: a hole through a surface at most max_m thick shows, in its bore, a disc of what lies behind
+    // (the look colour of the face a ray through it meets within far_m, else sky), unlit, times light. bore: the
+    // disc's radius in half-widths of the mark, per kind of the hole shown (EXIT for most far sides). Glass needs
+    // none: its hole is clear in the atlas and the pane is see-through.
+    see_through: (
+        max_m: 0.15,
+        far_m: 60.0,
+        sky: (214, 230, 240),
+        light: 0.9,
+        bore: { Wood: 0.16, Metal: 0.22, Fabric: 0.14, Plastic: 0.16, Plaster: 0.12, Exit: 0.2 },
+    ),
     // The surface colour on Showhome where the art kit is not found, for the paint layer (the surface bent or
     // lifted round a hole): the texture library's palette. Other maps use each look's flat colour.
     tints: {

@@ -40,16 +40,18 @@ RAW = os.path.join(HERE, "raw")
 CELL = 192          # px per cell in the atlas
 SS = 2              # supersampling while drawing
 S = CELL * SS       # px per cell while drawing
-GRID = 6            # cells per row and per column (square atlas: parallax shifts U and V alike)
+GRID = 8            # cells per row and per column (square atlas: parallax shifts U and V alike)
 DEPTH_REF = 0.6     # depth map 1.0 = this many decal half-widths below the surface
 VARIANTS = 4
 CONTENT = 0.86      # nothing is drawn past this radius (half-widths): padding against mip / parallax bleed
 
-KINDS = ["Plaster", "Cladding", "Wood", "Metal", "Glass", "Pavement", "Soil"]
+KINDS = ["Plaster", "Cladding", "Wood", "Metal", "Glass", "Pavement", "Soil",
+         # the new maps' materials (DESIGN_DELTAS 106) and the exit hole every thin material shows on its far side
+         "Hull", "Rock", "Coral", "Fabric", "Plastic", "GlassTough", "Exit"]
 # Kinds that draw with another kind's cells (their own debris colours come from impacts.ron): the fjord range's snow
 # takes the soil's scuffed puff, its ice the glass's star crack (DIRECTION_LOG 36).
 ALIASES = {"Snow": "Soil", "Ice": "Glass"}
-SPRITES = ["puff", "chip", "spark"]
+SPRITES = ["puff", "chip", "spark", "leaf", "bore"]
 
 # Surface colours for the previews only (sRGB, the Showhome palette).
 PREVIEW_SURFACE = {
@@ -60,6 +62,13 @@ PREVIEW_SURFACE = {
     "Glass": (70, 82, 92),
     "Pavement": (112, 105, 106),
     "Soil": (126, 140, 58),
+    "Hull": (96, 104, 112),
+    "Rock": (122, 116, 108),
+    "Coral": (232, 176, 160),
+    "Fabric": (176, 70, 52),
+    "Plastic": (214, 206, 92),
+    "GlassTough": (58, 92, 96),
+    "Exit": (200, 196, 188),
 }
 
 ax = (np.arange(S) + 0.5) / S * 2.0 - 1.0
@@ -83,6 +92,7 @@ def to_srgb8(c):
 
 
 _raw_cache = {}
+SPRITE_CELLS = []
 
 
 def raw(name):
@@ -539,7 +549,8 @@ def metal(rng):
 
 
 def glass(rng):
-    """Glass: a small crushed pit with a white star of radial cracks and one or two broken rings."""
+    """Glass: a small clean hole you see through (alpha 0: the pane's own see-through shows), a ring of crushed white
+    glass round it, a white star of radial cracks and one or two broken rings."""
     m = Mark(rough=0.15)
     m.normal_gain = 0.8
     rp, pd = polygon_radius(rng, 9, rng.uniform(0.04, 0.065), 0.3)
@@ -567,11 +578,15 @@ def glass(rng):
                              (rr + rng.normal(0, 0.01)) * math.sin(a0 + (a1 - a0) * j / k)] for j in range(k + 1)])
             lines.append((pts, 0.005, 0.004))
     cov, groove = strokes(lines)
+    hole = inside(edge_px(rp * 0.6, pd))
     haze = 0.4 * smoothstep(np.mean(rp) * 2.8, np.mean(rp), R) * np.clip(0.6 + 0.5 * noise(rng, 2.0), 0, 1)
     h = -0.012 * groove - 0.05 * pit
     m.over(lin((226, 234, 238)), haze)
     m.over(lin((236, 242, 245)), cov * 0.8)
     m.over(lin((244, 248, 250)), pit * 0.95)
+    # the hole itself: clear (see-through holes in glass, DESIGN_DELTAS 106)
+    m.core_a *= 1.0 - hole
+    h = np.where(hole > 0.5, 0.0, h)
     m.h = h
     m.rough[:] = 0.15
     m.fade_out()
@@ -632,6 +647,269 @@ def soil(rng):
     return m
 
 
+def hull(rng):
+    """Hull plate and heavy steel (submarine hulls, ship plate, bollards, the reef's pressure frames): too thick to
+    hole. A round dent pressed in, its middle scraped to bright bare steel with a smeared streak of the bullet's
+    copper, a ring of paint knocked off round it, and the painted plate bent into the dent (paint layer). Sparks
+    fly (impacts.ron)."""
+    m = Mark(rough=0.45)
+    m.normal_gain = 1.15
+    centre = (rng.uniform(-0.02, 0.02), rng.uniform(-0.02, 0.02))
+    rdent = rng.uniform(0.4, 0.5)
+    rc, cd = polygon_radius(rng, 16, 1.0, 0.04, centre=centre)
+    dent = np.clip(1.0 - cd / (rdent * rc), 0, 1)
+    h = -0.12 * dent ** 1.6 + 0.018 * np.exp(-((cd - rdent * 0.95) / 0.05) ** 2)
+    # the scraped middle: a slightly oval bright splash with a short streak (the bullet's smear)
+    rs, sd = polygon_radius(rng, 11, rng.uniform(0.13, 0.17), 0.18, aspect=(1.0, rng.uniform(0.75, 0.95)),
+                            centre=centre)
+    scrape = inside(edge_px(rs, sd))
+    a = rng.uniform(0, 2 * np.pi)
+    along = (X - centre[0]) * math.cos(a) + (Y - centre[1]) * math.sin(a)
+    across = -(X - centre[0]) * math.sin(a) + (Y - centre[1]) * math.cos(a)
+    streak = inside((0.05 * (1 - np.clip(along / 0.38, 0, 1)) - np.abs(across)) / PX) * (along > 0) * (along < 0.38)
+    smear = np.clip(streak * (1 - scrape), 0, 1)
+    rr, rd = polygon_radius(rng, int(rng.integers(20, 28)), rng.uniform(0.25, 0.32), 0.3, centre=centre)
+    chip = inside(edge_px(rr, rd)) * (1 - scrape)
+    steel = grain(rng, "bare_steel", (198, 200, 206), contrast=0.6, zoom=rng.uniform(2.0, 3.0), rotate=True)
+    steel *= (0.75 + 0.25 * smoothstep(0.0, 1.0, np.clip(sd / np.maximum(rs, 1e-3), 0, 1)))[..., None]
+    m.over(lin((96, 98, 104)) * (1.0 + 0.1 * noise(rng, 4.0))[..., None], chip)
+    m.over(steel, scrape)
+    m.over(lin((170, 110, 70)), smear * 0.55)
+    # a few concentric scuffs in the scrape (the jacket spinning against the plate)
+    for k in range(int(rng.integers(1, 3))):
+        rk = rng.uniform(0.04, 0.11)
+        ring = np.exp(-((sd - rk) / 0.008) ** 2) * scrape
+        m.over(lin((150, 152, 158)), ring * 0.5)
+        h -= 0.008 * ring
+    h = np.where(chip > 0, h - 0.006, h)
+    m.paint_a = 0.9 * smoothstep(rdent * 1.05, rdent * 0.75, cd) * (1 - np.clip(scrape + chip, 0, 1))
+    m.paint_g = 1.0 - 0.3 * dent ** 1.4
+    m.h = h
+    m.rough = np.where(scrape > 0.5, 0.3, np.where(chip > 0.5, 0.5, 0.45))
+    m.metal = np.where(scrape > 0.5, 1.0, np.where(chip > 0.5, 0.7, 0.0))
+    m.fade_out()
+    return m
+
+
+def rock(rng):
+    """Bare rock (cliffs, boulders, the reef's stone): an angular chipped pit, fresh paler stone in sharp facets,
+    a few chips thrown out and a grey stone-dust splash; harder than paving, so smaller and sharper."""
+    m = Mark(rough=0.88)
+    m.normal_gain = 1.2
+    rc, rd = polygon_radius(rng, int(rng.integers(7, 11)), rng.uniform(0.26, 0.34), 0.28)
+    crater = inside(edge_px(rc, rd))
+    t = np.clip(rd / rc, 0, 1.5)
+    fac = facets(rng, int(rng.integers(4, 7)), crater > 0.5, 0.02, 0.12)
+    h = -np.maximum(0.02 + 0.09 * (1 - np.clip(t, 0, 1) ** 1.3) + fac * smoothstep(1.0, 0.5, t), 0.01) * crater
+    rp, pd = polygon_radius(rng, 6, rng.uniform(0.04, 0.06), 0.3)
+    pit = smoothstep(rp * 1.3, rp * 0.7, pd)
+    h = np.minimum(h, -0.2 * pit)
+    stone = grain(rng, "stone_chips", (186, 180, 170), contrast=0.35, zoom=rng.uniform(2.0, 3.0), rotate=True)
+    # facets catch the light differently: a per-facet shade
+    shade = 1.0 + 2.5 * (fac - fac.mean())
+    stone *= np.clip(shade, 0.7, 1.25)[..., None]
+    stone *= (1.0 - 0.35 * smoothstep(0.0, 0.9, 1.0 - np.clip(t, 0, 1)))[..., None]
+    stone = stone * (1 - pit[..., None]) + lin((60, 56, 52)) * pit[..., None]
+    m.over(stone, crater)
+    rays = rng.uniform(0, 2 * np.pi, int(rng.integers(3, 5)))
+    cov, dome = scatter_blobs(rng, int(rng.integers(4, 8)), 0.38, 0.72, (0.015, 0.03), rays=rays)
+    cov *= (1 - crater)
+    h = np.where(cov > 0, np.maximum(h, 0.025 * dome * cov), h)
+    m.over(lin((176, 170, 162)), cov)
+    dust(rng, m, rc + 0.01, rng.uniform(0.12, 0.2), 0.24, (200, 196, 188), rays=int(rng.integers(3, 6)))
+    m.h = h
+    m.fade_out()
+    return m
+
+
+def coral(rng):
+    """Coral and reef growth: a crumbly porous pit broken into the pale skeleton under the coloured skin (the
+    paint layer carries the skin's colour round the pit as a torn edge), tiny pores, pale chips."""
+    m = Mark(rough=0.95)
+    rc, rd = polygon_radius(rng, int(rng.integers(12, 18)), rng.uniform(0.3, 0.4), 0.22)
+    rc = rc * (1.0 + lobes(rng, 4, 9, 0.06))
+    crater = inside(edge_px(rc, rd))
+    t = np.clip(rd / rc, 0, 1.5)
+    bone = grain(rng, "rubble_cream", (236, 226, 208), contrast=0.4, zoom=rng.uniform(2.0, 3.0), rotate=True)
+    # pores: small dark round pits all over the broken skeleton
+    pores = np.zeros((S, S))
+    for _ in range(int(rng.integers(40, 70))):
+        r = rng.uniform(0.0, 1.0) ** 0.5
+        a = rng.uniform(0, 2 * np.pi)
+        c = (r * math.cos(a) * 0.4, r * math.sin(a) * 0.4)
+        s = rng.uniform(0.008, 0.02)
+        pores = np.maximum(pores, smoothstep(s, s * 0.4, np.hypot(X - c[0], Y - c[1])))
+    pores *= crater
+    h = -np.maximum(0.02 + 0.08 * (1 - np.clip(t, 0, 1) ** 1.5), 0.01) * crater - 0.03 * pores
+    rp, pd = polygon_radius(rng, 8, rng.uniform(0.05, 0.08), 0.3)
+    pit = smoothstep(rp * 1.3, rp * 0.7, pd)
+    h = np.minimum(h, -0.18 * pit)
+    bone *= (1.0 - 0.3 * smoothstep(0.0, 0.9, 1.0 - np.clip(t, 0, 1)))[..., None]
+    bone = bone * (1 - 0.6 * pores[..., None]) + lin((150, 128, 112)) * 0.6 * pores[..., None]
+    bone = bone * (1 - pit[..., None]) + lin((92, 78, 70)) * pit[..., None]
+    m.over(bone, crater)
+    # the skin torn round the pit: a lifted, ragged ring (paint layer)
+    re, ed = polygon_radius(rng, int(rng.integers(16, 24)), 1.0, 0.25)
+    rim = np.clip(inside(edge_px(re * np.mean(rc) * 1.35, rd)) - crater, 0, 1)
+    m.paint_a = 0.85 * rim
+    m.paint_g = 1.0 - 0.15 * rim
+    h = np.where(rim > 0, h + 0.012 * rim, h)
+    rays = rng.uniform(0, 2 * np.pi, int(rng.integers(3, 6)))
+    cov, dome = scatter_blobs(rng, int(rng.integers(5, 9)), 0.5, 0.74, (0.012, 0.025), rays=rays)
+    cov *= (1 - crater) * (1 - rim)
+    m.over(lin((238, 230, 214)), cov)
+    dust(rng, m, rc * 1.3, rng.uniform(0.1, 0.18), 0.2, (240, 234, 222))
+    m.h = h
+    m.fade_out()
+    return m
+
+
+def fabric(rng):
+    """Canvas, tarps, cloth, cushions: a small dark tear with frayed threads along the weave (warp and weft), the
+    cloth puckered round it (paint layer). No debris (impacts.ron)."""
+    m = Mark(rough=0.95)
+    m.normal_gain = 0.8
+    rb, bd = polygon_radius(rng, 8, rng.uniform(0.07, 0.1), 0.3)
+    hole = inside(edge_px(rb, bd))
+    # the tear runs along the weave: a short slit along x or y
+    if rng.random() < 0.5:
+        slit = inside((0.022 - np.abs(Y + rng.normal(0, 0.01))) / PX) * (np.abs(X) < rng.uniform(0.14, 0.22))
+    else:
+        slit = inside((0.022 - np.abs(X + rng.normal(0, 0.01))) / PX) * (np.abs(Y) < rng.uniform(0.14, 0.22))
+    hole = np.maximum(hole, slit * smoothstep(0.24, 0.1, R))
+    # frayed threads: short strokes along the weave from the hole's edge
+    lines = []
+    for _ in range(int(rng.integers(14, 24))):
+        a = rng.choice([0.0, 0.5 * np.pi, np.pi, 1.5 * np.pi]) + rng.normal(0, 0.08)
+        r0 = rng.uniform(0.05, 0.12)
+        off = rng.uniform(-0.08, 0.08)
+        start = (r0 * math.cos(a) - off * math.sin(a), r0 * math.sin(a) + off * math.cos(a))
+        lines.append((walk(rng, start, a, rng.uniform(0.04, 0.12), step=0.01, wander=0.15), 0.008, 0.003))
+    cov, groove = strokes(lines)
+    cov *= (1 - hole)
+    pucker = smoothstep(0.42, 0.08, R)
+    weave = 0.5 + 0.5 * np.cos(X * 90.0) * np.cos(Y * 90.0)
+    h = -0.03 * pucker - 0.4 * hole + 0.006 * weave * pucker + 0.01 * cov
+    m.over(lin((24, 20, 20)), hole)
+    m.over(lin((214, 206, 192)), cov * 0.85)
+    m.paint_a = 0.85 * pucker * (1 - hole) * (1 - cov)
+    m.paint_g = 1.0 - 0.22 * pucker * (0.6 + 0.4 * weave)
+    m.h = h
+    m.fade_out()
+    return m
+
+
+def plastic(rng):
+    """Moulded plastic (crates, chairs, barrels, buoys, the reef's fittings): a clean small hole, a milky
+    stress-whitened halo crazed with fine cracks round it, and the shell pushed in a little (paint layer)."""
+    m = Mark(rough=0.55)
+    rb, bd = polygon_radius(rng, 10, rng.uniform(0.09, 0.12), 0.12)
+    hole = inside(edge_px(rb, bd))
+    rw = rng.uniform(0.26, 0.34)
+    halo = smoothstep(rw, rw * 0.45, bd) * (1 - hole)
+    n = int(rng.integers(6, 11))
+    lines = []
+    for a in np.sort(rng.uniform(0, 2 * np.pi, n)):
+        r0 = float(np.mean(rb)) * 0.95
+        lines.append((walk(rng, (r0 * math.cos(a), r0 * math.sin(a)), a, rng.uniform(0.12, 0.3), wander=0.2,
+                           kink=0.05), 0.007, 0.002))
+    cov, groove = strokes(lines)
+    h = -0.05 * smoothstep(0.45, 0.0, bd) - 0.5 * hole - 0.01 * groove
+    m.over(lin((246, 244, 240)), halo * 0.55 * np.clip(0.8 + 0.3 * noise(rng, 4.0), 0, 1))
+    m.over(lin((250, 250, 248)), cov * 0.7)
+    m.over(lin((22, 22, 24)), hole)
+    m.paint_a = 0.85 * smoothstep(0.5, 0.3, bd) * (1 - hole) * (1 - halo * 0.6)
+    m.paint_g = 1.0 - 0.18 * smoothstep(0.45, 0.0, bd)
+    m.h = h
+    m.rough = np.where(halo > 0.3, 0.75, 0.55)
+    m.fade_out()
+    return m
+
+
+def glass_tough(rng):
+    """Pressure glass (Lantern Reef's windows, domes and tubes): it never falls out. A crushed white bullseye where
+    the bullet struck, a dense star of long radial cracks, two or three broken concentric rings and fine spall
+    round the core. It stays for the match (impacts.ron `stay`)."""
+    m = Mark(rough=0.12)
+    m.normal_gain = 0.9
+    rp, pd = polygon_radius(rng, 12, rng.uniform(0.09, 0.12), 0.25)
+    core = inside(edge_px(rp, pd))
+    bruise = smoothstep(np.mean(rp) * 2.4, np.mean(rp) * 0.9, R) * (1 - core)
+    n = int(rng.integers(14, 22))
+    base = rng.uniform(0, 2 * np.pi)
+    angles = np.sort(np.mod(base + np.arange(n) * 2 * np.pi / n + rng.uniform(-0.2, 0.2, n), 2 * np.pi))
+    lines = []
+    for a in angles:
+        pts = walk(rng, (0.06 * math.cos(a), 0.06 * math.sin(a)), a, rng.uniform(0.5, 0.82), step=0.015,
+                   wander=0.03, kink=0.04)
+        lines.append((pts, 0.011, 0.003))
+    rings = sorted(rng.uniform(0.18, 0.7, int(rng.integers(2, 4))))
+    for rr in rings:
+        for i in range(n):
+            if rng.random() > 0.75:
+                continue
+            a0, a1 = angles[i], angles[(i + 1) % n]
+            if a1 < a0:
+                a1 += 2 * np.pi
+            k = 8
+            pts = np.array([[(rr + rng.normal(0, 0.012)) * math.cos(a0 + (a1 - a0) * j / k),
+                             (rr + rng.normal(0, 0.012)) * math.sin(a0 + (a1 - a0) * j / k)] for j in range(k + 1)])
+            lines.append((pts, 0.006, 0.005))
+    cov, groove = strokes(lines)
+    # the crushed core: many tiny facets, white
+    fac = facets(rng, int(rng.integers(14, 22)), core > 0.5, 0.01, 0.06)
+    h = -0.016 * groove - (0.04 + fac) * core
+    m.over(lin((214, 228, 232)), bruise * 0.45 * np.clip(0.7 + 0.4 * noise(rng, 2.5), 0, 1))
+    m.over(lin((236, 244, 246)), cov * 0.85)
+    shade = np.clip(1.0 + 3.0 * (fac - fac.mean()), 0.75, 1.15)
+    m.over(lin((246, 250, 251)) * shade[..., None], core * 0.97)
+    m.h = h
+    m.rough[:] = 0.12
+    m.fade_out()
+    return m
+
+
+def exit_hole(rng):
+    """The far side of a thin surface a bullet went through: bigger and rougher than the entry, the surface torn
+    and pushed OUT toward the viewer in petals (paint layer, raised), the material's core showing between them,
+    a dark bore. One look for every thin material; the paint layer takes the surface's colour."""
+    m = Mark(rough=0.8)
+    m.normal_gain = 1.25
+    rb, bd = polygon_radius(rng, 9, rng.uniform(0.12, 0.16), 0.25)
+    bore = inside(edge_px(rb, bd))
+    n = int(rng.integers(4, 7))
+    base = rng.uniform(0, 2 * np.pi)
+    angles = np.sort(np.mod(base + np.arange(n) * 2 * np.pi / n + rng.uniform(-0.3, 0.3, n), 2 * np.pi))
+    th = np.mod(TH, 2 * np.pi)
+    sector = np.mod(np.searchsorted(angles, th) - 1, n)
+    reach = rng.uniform(0.34, 0.6, n)
+    p_r = reach[sector]
+    a0 = angles[sector]
+    a1 = angles[(sector + 1) % n]
+    span = np.mod(a1 - a0, 2 * np.pi) + 1e-6
+    across = np.abs(np.mod(th - a0, 2 * np.pi) / span * 2 - 1)
+    # petals: pointed toward their tips, a gap of core between them
+    tip = p_r * (1.0 - 0.55 * across ** 1.5)
+    petal = inside((tip - R) / PX) * (1 - bore) * (across < 0.86)
+    u = np.clip((R - np.mean(rb)) / np.maximum(p_r - np.mean(rb), 1e-3), 0, 1)
+    h = np.where(petal > 0, 0.1 * (1 - u) ** 0.8 * (1 - across * 0.5), 0.0)
+    torn = np.clip(inside((np.max(reach) * 0.8 - R) / PX) - petal - bore, 0, 1)
+    h = np.where(torn > 0, -0.04 + 0.01 * noise(rng, 3.0), h)
+    h = np.where(bore > 0, -0.6 * bore, h)
+    core = grain(rng, "fibre_core", (170, 164, 154), contrast=0.4, zoom=rng.uniform(1.0, 2.0), rotate=True)
+    m.over(core * 0.85, torn * 0.9)
+    m.over(lin((18, 17, 17)), bore)
+    # a dark shadow under each petal's lifted edge
+    edge = np.clip(ndimage.maximum_filter(petal, 7) - petal, 0, 1) * (1 - bore)
+    m.over(lin((40, 36, 34)), edge * 0.5)
+    m.paint_a = 0.95 * petal
+    m.paint_g = 1.0 - 0.25 * (1 - u) * petal + 0.1 * (1 - across) * petal
+    dust(rng, m, np.max(reach) * 0.75, rng.uniform(0.1, 0.18), 0.18, (196, 190, 182), rays=n)
+    m.h = h
+    m.fade_out()
+    return m
+
+
 RECIPES = {
     "Plaster": plaster,
     "Cladding": cladding,
@@ -640,6 +918,13 @@ RECIPES = {
     "Glass": glass,
     "Pavement": pavement,
     "Soil": soil,
+    "Hull": hull,
+    "Rock": rock,
+    "Coral": coral,
+    "Fabric": fabric,
+    "Plastic": plastic,
+    "GlassTough": glass_tough,
+    "Exit": exit_hole,
 }
 
 
@@ -663,6 +948,17 @@ def sprite(name, rng):
         a = np.exp(-(Y / 0.45) ** 2) * along
         core = np.exp(-(Y / 0.2) ** 2) * along
         m.over(np.ones(3), np.clip(a * 0.7 + core, 0, 1))
+    elif name == "bore":
+        # a hard round disc: the light through a hole in a thin surface (drawn unlit, tinted with what is behind)
+        m.over(np.ones(3), inside((0.8 - R) / PX))
+    elif name == "leaf":
+        # a small pointed leaf with a midrib, white (tinted per piece): foliage throws these, no mark
+        v = np.clip((Y + 0.8) / 1.6, 0, 1)
+        half = 0.42 * np.sin(np.pi * v) ** 0.8 * (1 - 0.25 * v)
+        a = inside((half - np.abs(X + 0.08 * np.sin(v * 3.0))) / PX) * (Y > -0.8) * (Y < 0.8)
+        rib = np.exp(-((X + 0.08 * np.sin(v * 3.0)) / 0.03) ** 2) * a
+        shade = 0.9 + 0.1 * np.sign(X)
+        m.over(np.ones(3) * (shade * (1 - 0.2 * rib))[..., None], a)
     m.fade_out()
     return m
 
@@ -717,6 +1013,7 @@ def build():
     sprites = {}
     for s, name in enumerate(SPRITES):
         sprites[name] = index
+        SPRITE_CELLS.append(index)
         marks.append((index, name, sprite(name, np.random.default_rng(9000 + s))))
         index += 1
     assert index <= GRID * GRID
@@ -775,7 +1072,7 @@ def preview(albedo, paint, normal, depth_mr, cells):
     L /= np.linalg.norm(L)
     N = GRID * CELL
     out = np.zeros((N, N, 3))
-    for kind, idx in list(cells.items()) + [("Sprites", [28, 29, 30])]:
+    for kind, idx in list(cells.items()) + [("Sprites", list(SPRITE_CELLS))]:
         base = lin(PREVIEW_SURFACE.get(kind, (90, 90, 96)))
         for i in idx:
             col, row = i % GRID, i // GRID

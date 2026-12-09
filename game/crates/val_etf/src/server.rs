@@ -2392,7 +2392,8 @@ mod shot_tests {
                 let (marks, stopped) = crate::client::shot_marks(&d, &level.world, origin, end);
                 assert_eq!(marks.len(), 2, "in and out of the wall: {marks:?}");
                 assert!(!stopped, "it ended on the body");
-                assert!(marks[1].1.dot(dir) > 0.0, "the exit hole faces away");
+                assert!(marks[1].normal.dot(dir) > 0.0 && marks[1].exit, "the exit hole faces away");
+                assert_eq!((marks[0].through, marks[1].through), (Some(marks[1].point), Some(marks[0].point)));
             }
         }
     }

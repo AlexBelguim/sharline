@@ -201,6 +201,12 @@ pub struct KitSurfaces {
     /// Material names (without Blender's `.001` suffixes), indexed by [`KitTri::material`].
     pub materials: Vec<String>,
     build: Build,
+    /// The level they were gathered on.
+    level: Option<String>,
+    /// A new map's art (its paints), not Showhome's kit: [`build_art_surfaces`].
+    pub art: bool,
+    /// A new map's paints that `paints` (impacts.ron) names: their kind and colour, as `kit` rows.
+    pub rows: HashMap<String, (Option<super::SurfaceKind>, (u8, u8, u8))>,
 }
 
 /// The kit's surface found under a point of a face.
@@ -215,7 +221,7 @@ impl KitSurfaces {
     /// Surfaces ready at once for the given triangles.
     #[cfg(test)]
     pub fn ready(materials: Vec<String>, tris: Vec<KitTri>) -> KitSurfaces {
-        KitSurfaces { materials, build: Build::Ready(SurfaceBvh::build(tris)) }
+        KitSurfaces { materials, build: Build::Ready(SurfaceBvh::build(tris)), ..default() }
     }
 
     pub fn bvh(&self) -> Option<&SurfaceBvh> {
@@ -327,6 +333,9 @@ pub fn build_kit_surfaces(
         seen.0 = None;
     }
     let Some(level) = level.filter(|l| is_showhome(l)) else { return };
+    if kit.level.as_deref() != Some(level.name.as_str()) {
+        *kit = KitSurfaces { level: Some(level.name.clone()), ..default() };
+    }
     let kit = &mut *kit;
     match &mut kit.build {
         Build::Ready(_) => {}
@@ -360,6 +369,63 @@ pub fn build_kit_surfaces(
                 // The blended ground's vertex colours are its layer masks, not a colour.
                 let color = !crate::showhome_ground::is_ground_blend(name);
                 mesh_triangles(mesh, transform, material, color, bounds, &mut tris);
+            }
+            let mut materials = vec![String::new(); names.len()];
+            for (name, i) in names {
+                materials[i as usize] = name;
+            }
+            kit.materials = materials;
+            kit.build = Build::Building(AsyncComputeTaskPool::get().spawn(async move { SurfaceBvh::build(tris) }));
+        }
+    }
+}
+
+/// The new maps' art under bullet marks (DESIGN_DELTAS 106): once the level's art meshes (named by their paint, drawn
+/// with the cel material) have spawned and settled, their triangles go into the same hierarchy as Showhome's kit, and
+/// every paint that `paints` (impacts.ron) names becomes a row with its kind and the paint's colour. A mark then sits
+/// on the art and takes the paint's kind; a paint the table does not name keeps the brush's look.
+#[allow(clippy::type_complexity)]
+pub fn build_art_surfaces(
+    level: Option<Res<CurrentLevel>>,
+    data: Res<super::ImpactData>,
+    mut kit: ResMut<KitSurfaces>,
+    meshes: Res<Assets<Mesh>>,
+    cels: Res<Assets<crate::harbour::CelMaterial>>,
+    parts: Query<(&Name, &Mesh3d, &GlobalTransform, &MeshMaterial3d<crate::harbour::CelMaterial>)>,
+    added: Query<(), Added<MeshMaterial3d<crate::harbour::CelMaterial>>>,
+) {
+    let Some(level) = level.filter(|l| crate::new_maps::draws_own_art(&l.name)) else { return };
+    if kit.level.as_deref() != Some(level.name.as_str()) {
+        *kit = KitSurfaces { level: Some(level.name.clone()), art: true, ..default() };
+    }
+    let kit = &mut *kit;
+    match &mut kit.build {
+        Build::Ready(_) => {}
+        Build::Building(task) => {
+            if let Some(bvh) = check_ready(task) {
+                info!("{} art surfaces for bullet marks: {} triangles", level.name, bvh.len());
+                kit.build = Build::Ready(bvh);
+            }
+        }
+        Build::Waiting(quiet) => {
+            *quiet = if added.is_empty() { *quiet + 1 } else { 0 };
+            if *quiet < SETTLE_FRAMES || parts.is_empty() || !parts.iter().all(|(_, m, ..)| meshes.contains(&m.0)) {
+                return;
+            }
+            let Some(bounds) = level_bounds(&level.world, BOUNDS_MARGIN_M) else { return };
+            let mut names: HashMap<String, u16> = HashMap::new();
+            let mut tris = Vec::new();
+            for (name, mesh, transform, material) in &parts {
+                let Some(mesh) = meshes.get(&mesh.0) else { continue };
+                let paint = super::paint_name(name.as_str()).to_string();
+                if let Some(kind) = data.paint_kind(&paint) {
+                    let c = cels.get(&material.0).map_or(Color::WHITE, |m| m.base.base_color).to_srgba();
+                    let u8c = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+                    kit.rows.insert(paint.clone(), (kind, (u8c(c.red), u8c(c.green), u8c(c.blue))));
+                }
+                let next = names.len() as u16;
+                let index = *names.entry(paint).or_insert(next);
+                mesh_triangles(mesh, transform, index, false, bounds, &mut tris);
             }
             let mut materials = vec![String::new(); names.len()];
             for (name, i) in names {

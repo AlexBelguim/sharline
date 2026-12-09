@@ -4,7 +4,7 @@ Built by `assets/fx/impacts/_src/build_atlas.py` (repo root). Do not edit these 
 run it again. The game reads them in `val_etf/src/impacts.rs`; the tuning (sizes, life, caps, which look is which
 kind, debris) is in `game/assets/data/impacts.ron`.
 
-The atlas is square, 6 x 6 cells of 192 px (1152 px). Cell `i` is column `i % 6`, row `i / 6` (row 0 at the top).
+The atlas is square, 8 x 8 cells of 192 px (1536 px). Cell `i` is column `i % 8`, row `i / 8` (row 0 at the top).
 `impacts_atlas.ron` lists the cells of every surface kind (4 variants each), the kinds that have a paint layer, the
 debris sprites and `depth_ref`.
 
@@ -23,6 +23,11 @@ clamped, anisotropic sampler and builds the mip chain at load (`map_materials::m
 Kinds: Plaster (printed concrete, plaster, trim: a chipped crumbly crater, a deep bore, hairline cracks, a pale dust
 ring), Cladding (fibre-cement, slate: a punched hole, flaked paint over the grey fibrous core, brittle cracks,
 shards), Wood (an oval hole along the grain, torn fresh wood, lifted splinters), Metal (a clean punched hole, a bright
-bare-metal lip, a chipped paint ring, a dent), Glass (a star crack; the map has no glass yet), Pavement (asphalt,
+bare-metal lip, a chipped paint ring, a dent), Glass (a star crack round a clear hole: the pane shows through), Pavement (asphalt,
 paving: a shallow chipped pock mark, loose chips, a dust splash), Soil (lawn, gravel: a dark scuffed puff, no hole).
-Sprites: `puff` (a soft dust cloud), `chip` (a debris chip), `spark` (a streak), all white and tinted per piece.
+The new maps' kinds (DESIGN_DELTAS 106): Hull (hull plate, heavy steel: a dent scraped to bare steel, no hole), Rock
+(an angular chipped pit), Coral (a crumbly porous pit in the pale skeleton, the skin torn round it), Fabric (a small
+frayed tear), Plastic (a clean hole in a milky stress-whitened halo), GlassTough (pressure glass: a crushed white
+bullseye in a dense star crack), Exit (the far side of a thin surface a bullet went through: torn outward in petals).
+Sprites: `puff` (a soft dust cloud), `chip` (a debris chip), `spark` (a streak), `leaf` (foliage's debris), `bore` (a
+hard disc: the light through a see-through hole), all white and tinted per piece.

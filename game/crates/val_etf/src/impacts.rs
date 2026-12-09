@@ -38,6 +38,7 @@ use serde::Deserialize;
 use std::collections::{HashMap, VecDeque};
 use std::f32::consts::TAU;
 use vetf_sim::movement::collision::{Brush, CollisionWorld, Look};
+use vetf_sim::penetration::Phys;
 use vetf_sim::rng::SplitMix;
 
 pub mod kit_surface;
@@ -60,6 +61,7 @@ impl Plugin for ImpactsPlugin {
                 Update,
                 (
                     kit_surface::build_kit_surfaces,
+                    kit_surface::build_art_surfaces,
                     apply_quality,
                     demo_shots,
                     demo_live,
@@ -97,10 +99,26 @@ pub enum SurfaceKind {
     Snow,
     /// Ice: the glass's star crack, pale chips.
     Ice,
+    /// Hull plate and heavy steel (DESIGN_DELTAS 106): too thick to hole: a dent scraped to bare steel, sparks.
+    Hull,
+    /// Bare rock: an angular chipped pit, stone chips.
+    Rock,
+    /// Coral and reef growth: a crumbly porous pit in the pale skeleton, pale chips.
+    Coral,
+    /// Canvas, tarps, cloth: a small frayed tear, no debris.
+    Fabric,
+    /// Moulded plastic: a clean hole in a milky stress-whitened halo.
+    Plastic,
+    /// Leaves, kelp, needles: a puff of leaves, no mark.
+    Foliage,
+    /// Pressure glass (`glass_tough`): a crushed white bullseye in a dense star crack that stays for the match.
+    GlassTough,
+    /// The far side of a thin surface a bullet went through: the surface torn outward in petals (`exit_look`).
+    Exit,
 }
 
 impl SurfaceKind {
-    pub const ALL: [SurfaceKind; 9] = [
+    pub const ALL: [SurfaceKind; 17] = [
         SurfaceKind::Plaster,
         SurfaceKind::Cladding,
         SurfaceKind::Wood,
@@ -110,6 +128,14 @@ impl SurfaceKind {
         SurfaceKind::Soil,
         SurfaceKind::Snow,
         SurfaceKind::Ice,
+        SurfaceKind::Hull,
+        SurfaceKind::Rock,
+        SurfaceKind::Coral,
+        SurfaceKind::Fabric,
+        SurfaceKind::Plastic,
+        SurfaceKind::Foliage,
+        SurfaceKind::GlassTough,
+        SurfaceKind::Exit,
     ];
 }
 
@@ -131,6 +157,28 @@ pub struct KindLook {
     pub puffs: u32,
     pub chips: u32,
     pub sparks: u32,
+    /// Leaves flung off (foliage), fluttering down.
+    #[serde(default)]
+    pub leaves: u32,
+}
+
+/// See-through holes (DESIGN_DELTAS 106): a hole through a thin surface (its entry and exit at most `max_m` apart)
+/// shows a disc of what is behind it in its bore, unlit (the light coming through): the look's colour of the face a
+/// ray through the hole meets within `far_m`, or `sky` when it meets nothing, times `light`. `bore` is the disc's
+/// radius per kind, in half-widths of the mark (the kinds that have no hole through, like dents, are left out).
+#[derive(Debug, Clone, Deserialize)]
+pub struct SeeThrough {
+    pub max_m: f32,
+    pub far_m: f32,
+    pub sky: (u8, u8, u8),
+    pub light: f32,
+    pub bore: HashMap<SurfaceKind, f32>,
+}
+
+impl Default for SeeThrough {
+    fn default() -> Self {
+        SeeThrough { max_m: 0.0, far_m: 0.0, sky: (255, 255, 255), light: 1.0, bore: HashMap::new() }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -195,6 +243,25 @@ pub struct ImpactData {
     pub debris: DebrisTuning,
     /// How a glass pane shatters (breakable glass, `glass.rs`).
     pub shatter: crate::glass::ShatterLook,
+    /// A brush's authored material that decides its kind before the new maps' paints and its look (tough glass,
+    /// cloth, plastic, foliage); `None` takes no mark.
+    #[serde(default)]
+    pub phys: HashMap<Phys, Option<SurfaceKind>>,
+    /// The new maps' paints (their art's meshes, by paint name): the first pattern found in the paint's name, any case
+    /// (`=name`: the whole name), gives its kind (`None`: no mark); a paint matching none keeps the brush's look.
+    #[serde(default)]
+    pub paints: Vec<(String, Option<SurfaceKind>)>,
+    /// Kinds that throw their debris but take no mark (foliage).
+    #[serde(default)]
+    pub debris_only: Vec<SurfaceKind>,
+    /// Kinds whose marks stay for the match (tough glass): they never age out.
+    #[serde(default)]
+    pub stay: Vec<SurfaceKind>,
+    /// Kinds whose exit holes (the far side of a surface a bullet went through) take the `Exit` look.
+    #[serde(default)]
+    pub exit_look: Vec<SurfaceKind>,
+    #[serde(default)]
+    pub see_through: SeeThrough,
 }
 
 /// How marks read from afar: from mip `from_mip` on, every smaller mip of the core albedo is darker and more
@@ -274,6 +341,30 @@ impl ImpactData {
     pub fn kind(&self, look: Look) -> Option<SurfaceKind> {
         self.looks.get(&look).copied()
     }
+
+    /// A new map's paint (a mesh's name, see [`paint_name`]): `Some(kind)` when a pattern in `paints` matches it.
+    pub fn paint_kind(&self, paint: &str) -> Option<Option<SurfaceKind>> {
+        let p = paint.to_ascii_lowercase();
+        self.paints.iter().find_map(|(pattern, kind)| {
+            let pattern = pattern.to_ascii_lowercase();
+            let hit = match pattern.strip_prefix('=') {
+                Some(whole) => p == whole,
+                None => p.contains(&pattern),
+            };
+            hit.then_some(*kind)
+        })
+    }
+}
+
+/// A new map's paint name from its mesh's name (`format!("{paint:?}")`, maybe with " (props)"): `Box(3)` -> `Box`,
+/// `Own(PaintDef { name: "lantern_reef.hull", .. })` -> `lantern_reef.hull`.
+pub fn paint_name(mesh: &str) -> &str {
+    if let Some(i) = mesh.find("name: \"") {
+        let rest = &mesh[i + 7..];
+        return rest.split('"').next().unwrap_or(rest);
+    }
+    let base = mesh.split(" (").next().unwrap_or(mesh);
+    base.split('(').next().unwrap_or(base).trim()
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -281,6 +372,9 @@ pub struct Sprites {
     pub puff: u32,
     pub chip: u32,
     pub spark: u32,
+    /// A leaf (foliage's debris) and a hard disc (the light through a see-through hole).
+    pub leaf: u32,
+    pub bore: u32,
 }
 
 /// `textures/fx/impacts/impacts_atlas.ron`, written with the atlas: which cell holds what.
@@ -324,8 +418,13 @@ impl AtlasData {
 /// The face a level point lies on: the brush and its plane whose normal is `normal`, the point on (or a few
 /// millimetres in front of) that plane and inside the brush. `None` when no brush face is there.
 pub fn find_face(world: &CollisionWorld, point: Vec3, normal: Vec3) -> Option<(usize, usize)> {
+    find_face_in(&world.brushes, point, normal)
+}
+
+/// [`find_face`] among `brushes` (the level's movers: doors and the like).
+pub fn find_face_in(brushes: &[Brush], point: Vec3, normal: Vec3) -> Option<(usize, usize)> {
     const ON: f32 = 0.01;
-    world.brushes.iter().enumerate().filter(|(_, b)| b.blocks_bullets()).find_map(|(i, b)| {
+    brushes.iter().enumerate().filter(|(_, b)| b.blocks_bullets()).find_map(|(i, b)| {
         let k =
             b.planes.iter().position(|p| p.normal.dot(normal) > 0.999 && (p.normal.dot(point) - p.dist).abs() < ON)?;
         let inside = b.planes.iter().enumerate().all(|(j, p)| j == k || p.normal.dot(point) <= p.dist + ON);
@@ -394,6 +493,22 @@ pub fn mark_outline(
     uw: f32,
 ) -> Vec<(Vec3, Vec2)> {
     let b: &Brush = &world.brushes[brush];
+    outline_on(b, plane, point, frame, half, lift, uv0, uw, |p, n| covered(world, brush, p, n))
+}
+
+/// [`mark_outline`] on any brush (a mover's too), `covered` saying where a coplanar neighbour continues the face.
+#[allow(clippy::too_many_arguments)]
+fn outline_on(
+    b: &Brush,
+    plane: usize,
+    point: Vec3,
+    frame: Frame,
+    half: f32,
+    lift: f32,
+    uv0: Vec2,
+    uw: f32,
+    covered: impl Fn(Vec3, Vec3) -> bool,
+) -> Vec<(Vec3, Vec2)> {
     let face = b.planes[plane];
     let n = face.normal;
     // the centre on the face itself (a trace stops a skin short of it)
@@ -412,7 +527,7 @@ pub fn mark_outline(
         // the surface may go on past this edge on a neighbour's face
         let out = (p.normal - n * p.normal.dot(n)).normalize_or_zero();
         let reach = -f0 / g.length().max(1e-6);
-        if covered(world, brush, c + out * (reach + 0.01), n) {
+        if covered(c + out * (reach + 0.01), n) {
             continue;
         }
         poly = clip(&poly, f0, g);
@@ -469,6 +584,66 @@ pub struct Mark {
     pub tint: LinearRgba,
     pub paint: bool,
     pub age_s: f32,
+    /// Where it sits on its face (the centre of its square).
+    pub centre: Vec3,
+    /// The light through a see-through hole: its colour and the disc's radius (m).
+    pub light: Option<(LinearRgba, f32)>,
+    /// On a mover (a door): its index in the level's movers and the mover's frame when the mark was made; the mark
+    /// follows it.
+    pub mover: Option<(usize, bevy::math::Affine3A)>,
+    /// It never ages out (`stay`: tough glass).
+    pub stay: bool,
+}
+
+/// One hole a shot left (`client::shot_marks`): where, its face's normal, whether it is the far side of a surface the
+/// bullet went through, and the hole's other end when it went through.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Hole {
+    pub point: Vec3,
+    pub normal: Vec3,
+    pub exit: bool,
+    pub through: Option<Vec3>,
+}
+
+impl Hole {
+    pub fn at(point: Vec3, normal: Vec3) -> Hole {
+        Hole { point, normal, ..default() }
+    }
+}
+
+/// A brush's frame (its first plane's normal and the next one across it, about the middle of its box): how a mover
+/// moved between two poses.
+pub fn brush_frame(b: &Brush) -> bevy::math::Affine3A {
+    let x = b.planes.first().map_or(Vec3::X, |p| p.normal);
+    let y = b
+        .planes
+        .iter()
+        .map(|p| p.normal - x * p.normal.dot(x))
+        .find(|v| v.length() > 0.3)
+        .map_or(x.any_orthonormal_vector(), Vec3::normalize);
+    let z = x.cross(y);
+    bevy::math::Affine3A::from_mat3_translation(Mat3::from_cols(x, y, z), 0.5 * (b.min + b.max))
+}
+
+/// What a see-through hole shows: the colour of the face a ray from `from` along `dir` meets (within `far_m`), or
+/// the sky, times the light.
+fn behind(world: &CollisionWorld, data: &ImpactData, showhome: bool, from: Vec3, dir: Vec3) -> LinearRgba {
+    let s = &data.see_through;
+    let rgb = |(r, g, b): (u8, u8, u8)| Color::srgb_u8(r, g, b).to_linear();
+    let c = match world.raycast(from + dir * 0.01, dir, s.far_m) {
+        Some((d, n)) => match find_face(world, from + dir * (0.01 + d), n) {
+            Some((i, _)) => {
+                let look = world.brushes[i].look;
+                match data.tints.get(&look).filter(|_| showhome) {
+                    Some(&c) => rgb(c),
+                    None => look_color(look).0.to_linear(),
+                }
+            }
+            None => LinearRgba::rgb(0.3, 0.3, 0.3),
+        },
+        None => rgb(s.sky),
+    };
+    LinearRgba::rgb(c.red * s.light, c.green * s.light, c.blue * s.light)
 }
 
 /// Forces a kind, variant and turn (`--demo-ui impacts-sheet`).
@@ -508,29 +683,69 @@ impl Marks {
         max: usize,
         force: Option<Force>,
     ) -> Option<&Mark> {
-        let (brush, plane) = find_face(world, point, normal)?;
-        let look = world.brushes[brush].look;
-        let face = world.brushes[brush].planes[plane];
+        self.add_hole(world, data, atlas, showhome, kit, Hole::at(point, normal), max, force)
+    }
+
+    /// [`Marks::add`] for a shot's hole: an exit hole takes the `Exit` look (`exit_look`), a hole through a thin
+    /// surface shows the light through it (`see_through`), and a hole in a mover (a door) follows it. The kind comes
+    /// from (first found) the forced kind, a brush's authored material (`phys`), the art under the mark (Showhome's
+    /// kit, the new maps' paints) and the brush's look.
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_hole(
+        &mut self,
+        world: &CollisionWorld,
+        data: &ImpactData,
+        atlas: &AtlasData,
+        showhome: bool,
+        kit: Option<&KitSurfaces>,
+        hole: Hole,
+        max: usize,
+        force: Option<Force>,
+    ) -> Option<&Mark> {
+        let (point, normal) = (hole.point, hole.normal);
+        self.bare = None;
+        let movers;
+        let (brush, plane, mover) = match find_face(world, point, normal) {
+            Some((b, p)) => (b, p, None),
+            None => {
+                movers = world.movers();
+                let (b, p) = find_face_in(&movers, point, normal)?;
+                (b, p, Some(&movers))
+            }
+        };
+        let b: &Brush = match mover {
+            Some(m) => &m[brush],
+            None => &world.brushes[brush],
+        };
+        let look = b.look;
+        let face = b.planes[plane];
         let centre = point - face.normal * (face.normal.dot(point) - face.dist);
-        // The art kit's surface at the mark's centre: what it is made of (its row in `kit`).
-        let kit = kit.filter(|_| showhome);
+        // The art under the mark's centre (Showhome's kit, a new map's paints): what it is made of.
+        let kit = kit.filter(|k| (showhome || k.art) && mover.is_none());
         let at_centre = kit.and_then(|k| k.at(centre, face.normal));
         let material = kit.zip(at_centre).map(|(k, hit)| k.material(hit.tri));
-        let surface = material.and_then(|m| data.kit.get(m));
-        self.bare = None;
-        let kind = match (force, surface) {
-            (Some(f), _) => f.kind,
-            // the kit's material: `None` takes no mark (plants)
-            (None, Some((kind, _))) => (*kind)?,
-            (None, None) => data.kind(look)?,
+        let surface = kit.zip(material).and_then(|(k, m)| data.kit.get(m).or_else(|| k.rows.get(m)));
+        // a brush's authored material that decides first (tough glass); never on Showhome, whose kit decides
+        let strong = b.phys.filter(|_| !showhome).and_then(|p| data.phys.get(&p).copied());
+        let kind = match (force, strong, surface) {
+            (Some(f), ..) => f.kind,
+            (None, Some(k), _) => k?,
+            // the art's material: `None` takes no mark (plants)
+            (None, None, Some((kind, _))) => (*kind)?,
+            (None, None, None) => data.kind(look)?,
         };
-        if force.is_none() && material.is_some_and(|m| data.no_mark.iter().any(|x| x == m)) {
-            // debris only (the lawn): see `take_bare`
+        if force.is_none()
+            && (material.is_some_and(|m| data.no_mark.iter().any(|x| x == m)) || data.debris_only.contains(&kind))
+        {
+            // debris only (the lawn, leaves): see `take_bare`
             self.bare = Some((kind, face.normal));
             return None;
         }
-        let tuning = data.kinds.get(&kind)?;
-        let cells = atlas.kinds.get(&kind).filter(|c| !c.is_empty())?;
+        // the far side of a thin surface: its own torn look
+        let shown =
+            if hole.exit && force.is_none() && data.exit_look.contains(&kind) { SurfaceKind::Exit } else { kind };
+        let tuning = data.kinds.get(&shown)?;
+        let cells = atlas.kinds.get(&shown).filter(|c| !c.is_empty())?;
         self.shots += 1;
         let mut rng = SplitMix::from_parts(&[self.shots, point.x.to_bits() as u64, point.z.to_bits() as u64]);
         let cell = match force {
@@ -544,7 +759,7 @@ impl Marks {
                 cells[i]
             }
         };
-        self.last.insert(kind, cell);
+        self.last.insert(shown, cell);
         let n = face.normal;
         let frame = match (force, tuning.spin) {
             (Some(f), Spin::Grain) => Frame::grain(n, false, f.angle),
@@ -556,7 +771,11 @@ impl Marks {
         };
         let scale = force.map_or(1.0 + rng.next_signed() * data.size_jitter, |f| f.scale);
         let (uv0, uw) = atlas.cell(cell);
-        let mut verts = mark_outline(world, brush, plane, point, frame, tuning.size_m * scale * 0.5, 0.0, uv0, uw);
+        let half = tuning.size_m * scale * 0.5;
+        let mut verts = match mover {
+            None => mark_outline(world, brush, plane, point, frame, half, 0.0, uv0, uw),
+            Some(_) => outline_on(b, plane, point, frame, half, 0.0, uv0, uw, |_, _| false),
+        };
         if verts.len() < 3 {
             return None;
         }
@@ -579,10 +798,29 @@ impl Marks {
                 None => look_color(look).0.to_linear(),
             },
         };
+        // the light through a hole in a thin surface: what lies past its other end
+        let light = hole
+            .through
+            .filter(|t| t.distance(point) <= data.see_through.max_m)
+            .zip(data.see_through.bore.get(&shown))
+            .map(|(t, r)| (behind(world, data, showhome, t, -n), half * r));
         while self.list.len() >= max.max(1) {
-            self.list.pop_front();
+            // the oldest that may go (tough glass stays while others can go)
+            let i = self.list.iter().position(|m| !m.stay).unwrap_or(0);
+            self.list.remove(i);
         }
-        self.list.push_back(Mark { kind, verts, frame, tint, paint: atlas.paint.contains(&kind), age_s: 0.0 });
+        self.list.push_back(Mark {
+            kind,
+            verts,
+            frame,
+            tint,
+            paint: atlas.paint.contains(&shown),
+            age_s: 0.0,
+            centre: centre + n * lift,
+            light,
+            mover: mover.map(|m| (brush, brush_frame(&m[brush]))),
+            stay: data.stay.contains(&kind),
+        });
         self.dirty = true;
         self.list.back()
     }
@@ -593,13 +831,46 @@ impl Marks {
         self.bare.take()
     }
 
+    /// Takes away the marks `gone` picks (those on a pane that just broke).
+    pub fn remove_where(&mut self, gone: impl Fn(&Mark) -> bool) {
+        let before = self.list.len();
+        self.list.retain(|m| !gone(m));
+        self.dirty |= self.list.len() != before;
+    }
+
+    /// Marks on movers follow them: each moved by how its mover moved since (`movers`: the level's now). A mark whose
+    /// mover is gone goes. True when any moved.
+    pub fn follow(&mut self, movers: &[Brush]) -> bool {
+        let mut moved = false;
+        self.list.retain_mut(|m| {
+            let Some((i, at)) = m.mover else { return true };
+            let Some(b) = movers.get(i) else { return false };
+            let now = brush_frame(b);
+            if now.abs_diff_eq(at, 1e-5) {
+                return true;
+            }
+            let d = now * at.inverse();
+            for (v, _) in &mut m.verts {
+                *v = d.transform_point3(*v);
+            }
+            let turn = |v: Vec3| d.transform_vector3(v).normalize_or(v);
+            m.frame = Frame { t: turn(m.frame.t), b: turn(m.frame.b), n: turn(m.frame.n) };
+            m.centre = d.transform_point3(m.centre);
+            m.mover = Some((i, now));
+            moved = true;
+            true
+        });
+        self.dirty |= moved;
+        moved
+    }
+
     pub fn age(&mut self, dt: f32, life_s: f32, fade_s: f32) -> bool {
         let before = self.list.len();
         for m in &mut self.list {
             m.age_s += dt;
         }
-        self.list.retain(|m| m.age_s < life_s);
-        let fading = self.list.iter().any(|m| m.age_s > life_s - fade_s);
+        self.list.retain(|m| m.stay || m.age_s < life_s);
+        let fading = self.list.iter().any(|m| !m.stay && m.age_s > life_s - fade_s);
         self.dirty |= fading || self.list.len() != before;
         self.dirty
     }
@@ -632,6 +903,8 @@ struct ImpactAssets {
     paint: (Handle<Mesh>, Handle<StandardMaterial>),
     dust: (Handle<Mesh>, Handle<StandardMaterial>),
     sparks: (Handle<Mesh>, Handle<StandardMaterial>),
+    /// The light through see-through holes.
+    light: (Handle<Mesh>, Handle<StandardMaterial>),
     /// PNGs waiting for their mip chain and sampler: (source, finished, sRGB, far mips darkened).
     pending: Vec<(Handle<Image>, Handle<Image>, bool, bool)>,
 }
@@ -642,6 +915,7 @@ enum Layer {
     Paint,
     Dust,
     Sparks,
+    Light,
 }
 
 const DIR: &str = "textures/fx/impacts";
@@ -684,6 +958,15 @@ fn load_assets(
         ..default()
     };
     let core_mat = materials.add(mark(albedo.clone(), 2.0));
+    // the light through a see-through hole: the atlas's disc, unlit, tinted with what is behind, over the core
+    let light_mat = materials.add(StandardMaterial {
+        base_color_texture: Some(albedo.clone()),
+        unlit: true,
+        alpha_mode: AlphaMode::Blend,
+        depth_bias: 2.5,
+        fog_enabled: true,
+        ..default()
+    });
     let paint_mat = materials.add(mark(paint, 1.0));
     let dust_mat = materials.add(StandardMaterial {
         base_color_texture: Some(albedo.clone()),
@@ -724,6 +1007,7 @@ fn load_assets(
         paint: (empty(), paint_mat),
         dust: (empty(), dust_mat),
         sparks: (empty(), spark_mat),
+        light: (empty(), light_mat),
         pending,
     });
 }
@@ -759,7 +1043,10 @@ fn finish_images(
         let (w, h) = (image.width() as usize, image.height() as usize);
         let (mut chain, levels) = crate::map_materials::mip_chain(base, w, h, srgb);
         if far {
-            let sprites = [atlas.sprites.puff, atlas.sprites.chip, atlas.sprites.spark];
+            let sprites: Vec<u32> = [atlas.sprites.puff, atlas.sprites.chip, atlas.sprites.spark]
+                .into_iter()
+                .chain([atlas.sprites.leaf, atlas.sprites.bore])
+                .collect();
             far_mips(&mut chain, w, h, levels, &data.far, atlas.grid, &sprites);
         }
         image.data = Some(chain);
@@ -776,6 +1063,7 @@ fn spawn_layers(mut commands: Commands, assets: Res<ImpactAssets>) {
         (Layer::Core, &assets.core),
         (Layer::Dust, &assets.dust),
         (Layer::Sparks, &assets.sparks),
+        (Layer::Light, &assets.light),
     ] {
         commands.spawn((
             Name::new("Impact layer"),
@@ -843,21 +1131,24 @@ fn spawn_marks(
     for (point, n) in std::mem::take(&mut feedback.beam_sparks) {
         debris.zap(&data.debris, point, n);
     }
-    if feedback.impacts.is_empty() {
+    if feedback.impacts.is_empty() && feedback.holes.is_empty() {
         return;
     }
-    let impacts = std::mem::take(&mut feedback.impacts);
+    let mut impacts: Vec<Hole> =
+        std::mem::take(&mut feedback.impacts).into_iter().map(|(p, n)| Hole::at(p, n)).collect();
+    impacts.append(&mut feedback.holes);
     let Some(level) = level else { return };
     let showhome = crate::showhome_kit::is_showhome(&level);
     let l = particles_level(&settings);
     let max = data.max_marks[l];
     let skip = impacts.len().saturating_sub(max);
-    for (point, normal) in impacts.into_iter().skip(skip) {
+    for hole in impacts.into_iter().skip(skip) {
+        let (point, normal) = (hole.point, hole.normal);
         if normal == Vec3::ZERO {
             continue;
         }
         let hit = marks
-            .add(&level.world, &data, &atlas, showhome, Some(&kit), point, normal, max, None)
+            .add_hole(&level.world, &data, &atlas, showhome, Some(&kit), hole, max, None)
             .map(|m| (m.kind, m.frame.n))
             .or_else(|| marks.take_bare());
         if let (Some((kind, n)), true) = (hit, data.debris_on[l]) {
@@ -866,14 +1157,20 @@ fn spawn_marks(
     }
 }
 
-fn age_marks(time: Res<Time>, data: Res<ImpactData>, mut marks: ResMut<Marks>) {
+fn age_marks(time: Res<Time>, data: Res<ImpactData>, level: Option<Res<CurrentLevel>>, mut marks: ResMut<Marks>) {
     marks.age(time.delta_secs(), data.life_s, data.fade_s);
+    if let Some(level) = level
+        && marks.list.iter().any(|m| m.mover.is_some())
+    {
+        marks.follow(&level.world.movers());
+    }
 }
 
 /// The marks' meshes, when the set changed: every mark's outline in both layers (the paint layer only for kinds
 /// that have one), its frame as normal and tangent, its fade (and the paint layer's tint) as vertex colour.
 fn rebuild_marks(
     data: Res<ImpactData>,
+    atlas: Res<AtlasData>,
     mut marks: ResMut<Marks>,
     assets: Res<ImpactAssets>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -898,6 +1195,31 @@ fn rebuild_marks(
             }
         }
     }
+    let light = light_mesh(marks.list.iter(), atlas.cell(atlas.sprites.bore), &data);
+    let empty = light.is_none();
+    if let Some(mesh) = light
+        && let Err(e) = meshes.insert(&assets.light.0, mesh)
+    {
+        warn!("cannot update the see-through holes: {e:?}");
+    }
+    for (l, mut v) in &mut layers {
+        if *l == Layer::Light {
+            v.set_if_neq(if empty { Visibility::Hidden } else { Visibility::Visible });
+        }
+    }
+}
+
+/// The light through every see-through hole: a disc (`cell`) on the mark's centre, a hair over it, in the colour of
+/// what is behind, fading with the mark.
+pub fn light_mesh<'a>(marks: impl Iterator<Item = &'a Mark>, cell: (Vec2, f32), data: &ImpactData) -> Option<Mesh> {
+    let mut q = Quads::default();
+    for m in marks {
+        let Some((color, r)) = m.light else { continue };
+        let a = if m.stay { 1.0 } else { mark_alpha(m.age_s, data.life_s, data.fade_s) };
+        let (t, b, c) = (m.frame.t * r, m.frame.b * r, m.centre + m.frame.n * 0.0005);
+        q.quad([c - t - b, c + t - b, c + t + b, c - t + b], m.frame.n, cell, color.with_alpha(a));
+    }
+    q.mesh()
 }
 
 /// One mesh of marks (`None` when there are none): a triangle fan per outline.
@@ -905,7 +1227,7 @@ pub fn marks_mesh<'a>(marks: impl Iterator<Item = &'a Mark>, paint: bool, life_s
     let (mut pos, mut nor, mut tan, mut uv, mut col, mut idx) =
         (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for m in marks {
-        let a = mark_alpha(m.age_s, life_s, fade_s);
+        let a = if m.stay { 1.0 } else { mark_alpha(m.age_s, life_s, fade_s) };
         let c = if paint { [m.tint.red, m.tint.green, m.tint.blue, a] } else { [1.0, 1.0, 1.0, a] };
         let base = pos.len() as u32;
         for (p, t) in &m.verts {
@@ -937,6 +1259,8 @@ pub enum PieceKind {
     Puff,
     Chip,
     Spark,
+    /// A leaf off foliage: it flutters down.
+    Leaf,
 }
 
 #[derive(Debug, Clone)]
@@ -1006,6 +1330,25 @@ impl Debris {
                     vel: dir * range(&mut rng, d.chip_speed),
                     age_s: 0.0,
                     life_s: range(&mut rng, d.chip_life_s),
+                    size: (s, s),
+                    color: rgb(k.chip),
+                    normal: n,
+                    spin: rng.next_f32() * TAU,
+                },
+            );
+        }
+        // leaves off foliage: bigger than chips, slow (they flutter down, `step`), in the chip colour
+        for _ in 0..k.leaves {
+            let dir = aside(&mut rng, 1.6);
+            let s = range(&mut rng, d.chip_size_m) * 2.2;
+            self.push(
+                d.max,
+                Piece {
+                    kind: PieceKind::Leaf,
+                    pos: point + n * 0.03,
+                    vel: dir * range(&mut rng, d.chip_speed) * 0.35,
+                    age_s: 0.0,
+                    life_s: range(&mut rng, d.chip_life_s) * 2.5,
                     size: (s, s),
                     color: rgb(k.chip),
                     normal: n,
@@ -1110,10 +1453,15 @@ impl Debris {
             match p.kind {
                 PieceKind::Puff => p.vel = p.vel * drag + Vec3::Y * 0.15 * dt,
                 PieceKind::Chip | PieceKind::Spark => p.vel -= Vec3::Y * d.gravity * dt,
+                // a leaf falls slowly, swaying (air drag holds it near a slow sink)
+                PieceKind::Leaf => {
+                    p.vel = p.vel * drag - Vec3::Y * d.gravity * 0.12 * dt;
+                    p.vel.x += (p.age_s * 7.0 + p.spin).sin() * 0.6 * dt;
+                }
             }
             p.pos += p.vel * dt;
-            if p.kind == PieceKind::Chip {
-                p.spin += dt * 14.0;
+            if matches!(p.kind, PieceKind::Chip | PieceKind::Leaf) {
+                p.spin += dt * if p.kind == PieceKind::Leaf { 5.0 } else { 14.0 };
             }
         }
         self.list.retain(|p| p.age_s < p.life_s);
@@ -1169,8 +1517,10 @@ fn debris_meshes(
     for p in &debris.list {
         let t = (p.age_s / p.life_s).clamp(0.0, 1.0);
         match p.kind {
-            PieceKind::Puff | PieceKind::Chip => {
-                let (cell, size, alpha) = if p.kind == PieceKind::Puff {
+            PieceKind::Puff | PieceKind::Chip | PieceKind::Leaf => {
+                let (cell, size, alpha) = if p.kind == PieceKind::Leaf {
+                    (atlas.sprites.leaf, p.size.0, ((1.0 - t) / 0.25).min(1.0))
+                } else if p.kind == PieceKind::Puff {
                     let grow = 1.0 - (1.0 - t).powi(2);
                     (
                         atlas.sprites.puff,
@@ -1270,6 +1620,7 @@ fn demo_shots(
     atlas: Res<AtlasData>,
     camera: Query<(&GlobalTransform, &Projection), With<ViewCamera>>,
     kit: Res<KitSurfaces>,
+    game: Res<crate::config::Data>,
     mut feedback: ResMut<Feedback>,
     mut marks: ResMut<Marks>,
     mut since: Local<Option<f32>>,
@@ -1322,12 +1673,12 @@ fn demo_shots(
             let y = (j as f32 + 0.5) / rows as f32 * 2.0 - 1.0;
             let local = Vec3::new(x * half_w * DEMO_SPAN, y * half_h * DEMO_SPAN, -1.0).normalize();
             let dir = cam.rotation() * local;
-            if let Some((d, normal)) = level.world.raycast(origin, dir, 300.0) {
-                feedback.impacts.push((origin + dir * d, normal));
-            }
+            // the holes a bullet would leave on its way (in and out of thin things: exit and see-through holes)
+            let (holes, _) = crate::client::shot_marks(&game.0, &level.world, origin, origin + dir * 300.0);
+            feedback.mark_shot(holes, false);
         }
     }
-    info!("demo: {} impacts", feedback.impacts.len());
+    info!("demo: {} holes", feedback.holes.len());
 }
 
 /// `--demo-ui impacts-live`: shots per second, at random points over the view, for as long as the run lasts.
@@ -1388,6 +1739,10 @@ fn demo_live(
 }
 
 #[cfg(test)]
+#[path = "impacts/holes_tests.rs"]
+mod holes_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use vetf_sim::movement::collision::BrushKind;
@@ -1425,6 +1780,9 @@ mod tests {
         for kind in SurfaceKind::ALL {
             let k = data.kinds.get(&kind).unwrap_or_else(|| panic!("{kind:?} has no tuning"));
             assert!(k.size_m > 0.02 && k.size_m < 0.5, "{kind:?}");
+            if data.debris_only.contains(&kind) {
+                continue;
+            }
             let cells = &atlas.kinds[&kind];
             assert!(cells.len() >= 3, "{kind:?}: 3-4 variants");
             assert!(cells.iter().all(|&c| c < atlas.grid * atlas.grid));

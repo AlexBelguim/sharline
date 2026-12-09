@@ -49,9 +49,60 @@ impl Plugin for GlassPlugin {
                 host_panes.after(crate::server::simulate_authoritative).in_set(SimSystems::Resolve).run_if(is_hosting),
             )
             .add_systems(Update, (sync_panes, cut_glass, fly_shards).chain().run_if(in_state(AppState::InGame)))
+            .add_systems(Update, demo_break.run_if(in_state(AppState::InGame)).run_if(is_hosting))
             .add_systems(OnEnter(AppState::InGame), spawn_shard_layer)
             .add_systems(OnExit(AppState::InGame), forget_panes);
     }
+}
+
+// ---------------------------------------------------------------------------------------------- demo
+
+/// `--demo-ui glass` (pictures, DESIGN_DELTAS 106): this many seconds into the match, the host breaks the first
+/// breakable pane on the line from the camera through the middle of the view (`glass:x,y,z`: toward that point), as
+/// a shot along that line would, and the shatter plays out.
+const DEMO_BREAK_AFTER_S: f32 = 1.5;
+
+fn demo_break(
+    cli: Res<crate::config::Cli>,
+    time: Res<Time>,
+    level: Option<Res<CurrentLevel>>,
+    camera: Query<&GlobalTransform, With<crate::render::ViewCamera>>,
+    mut since: Local<Option<f32>>,
+    mut pane: Local<Option<(usize, Vec3, Vec3)>>,
+    mut broke: MessageWriter<PaneBroke>,
+) {
+    let Some(demo) = cli.demo_ui.as_deref().filter(|d| d.starts_with("glass")) else { return };
+    let start = *since.get_or_insert(time.elapsed_secs());
+    let (Some(level), Ok(cam)) = (level, camera.single()) else { return };
+    if time.elapsed_secs() - start < DEMO_BREAK_AFTER_S {
+        return;
+    }
+    if pane.is_none() {
+        let origin = cam.translation();
+        let aim: Vec<f32> =
+            demo["glass".len()..].trim_start_matches(':').split(',').filter_map(|v| v.trim().parse().ok()).collect();
+        let dir = match aim[..] {
+            [x, y, z] => (Vec3::new(x, y, z) - origin).normalize_or(cam.forward().as_vec3()),
+            _ => cam.forward().as_vec3(),
+        };
+        let (spans, _) = level.world.bullet_spans(origin, dir, 200.0, |_| false);
+        let hit = spans
+            .iter()
+            .find_map(|s| s.brush.map(|b| (b as usize, s.enter)).filter(|(b, _)| level.world.breakable(*b)));
+        let Some((i, t)) = hit else {
+            warn!("demo glass: no breakable pane on the line from the camera");
+            *pane = Some((usize::MAX, Vec3::ZERO, Vec3::ZERO));
+            return;
+        };
+        *pane = Some((i, origin + dir * t, dir));
+    }
+    // sent until the host has broken it (a message read in FixedUpdate)
+    let Some((i, at, dir)) = *pane else { return };
+    if i == usize::MAX || level.world.pane_broken(i) {
+        return;
+    }
+    let print = level.world.pane_print(i);
+    broke.write(PaneBroke(BrokenPane { pane: i as u32, print, tick: 0, at, dir }));
 }
 
 // ---------------------------------------------------------------------------------------------- data
@@ -254,6 +305,7 @@ fn sync_panes(
     mut panes: ResMut<ClientPanes>,
     mut shards: ResMut<Shards>,
     mut rings: MessageWriter<GlassShattered>,
+    mut marks: Option<ResMut<crate::impacts::Marks>>,
 ) {
     let Some(level) = level else { return };
     let Some((entity, list)) = list.iter().next() else { return };
@@ -262,6 +314,11 @@ fn sync_panes(
     for p in fresh {
         if let Some(b) = level.world.brushes.get(p.pane as usize) {
             shards.shatter(look, b, p.at, p.dir);
+            // the holes in it fall with it
+            if let Some(marks) = marks.as_deref_mut() {
+                let volume = PaneVolume::of(b);
+                marks.remove_where(|m| volume.contains(m.centre));
+            }
         }
         rings.write(GlassShattered { at: p.at, volume: look.volume, pitch: look.pitch });
     }
