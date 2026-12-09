@@ -35,6 +35,9 @@ pub static SOLIDS: &[(&str, SolidsFn)] = &[
     ("cargo_sledge", cargo_sledge),
     ("tent", tent),
     ("scrap_heap", scrap_heap),
+    ("pylon_lattice", pylon_lattice),
+    ("dune", dune),
+    ("sign_board", sign_board),
     ("wall_precast", wall_precast),
     ("rail_track", rail_track),
     ("rail_wagon", rail_wagon),
@@ -858,6 +861,146 @@ fn rail_wagon(ctx: &KitCtx) -> Vec<PartSolid> {
         "flat" => vec![rolled(0, 0.0, w, 0.0, DECK - 0.13), rolled(2, 0.0, w, DECK - 0.13, DECK)],
         _ => vec![rolled(0, 0.0, w, 0.0, DECK), rolled(1, w * 0.08, w * 0.92, DECK, h)],
     }
+}
+
+/// The lattice pylon's measures, shared with its art: where its taper ends (a share of its height), the body's
+/// half side above that, where a fallen one breaks, where the body ends under the peak, the three cross-arm
+/// levels (a share of the height, the arm's reach as a share of the width), an arm's rise, a string's length.
+pub mod pylon_m {
+    pub const WAIST: f32 = 0.5;
+    pub const TOP_HALF: f32 = 0.7;
+    pub const HINGE: f32 = 0.2;
+    pub const BODY_TOP: f32 = 0.95;
+    pub const ARMS: [(f32, f32); 3] = [(0.66, 0.62), (0.79, 0.8), (0.92, 0.58)];
+    pub const ARM_RISE: f32 = 1.5;
+    pub const STRING: f32 = 1.5;
+
+    /// The tower's half sides (s, t) at height `z`.
+    pub fn half(size: [f32; 3], z: f32) -> (f32, f32) {
+        let k = (z / (size[2] * WAIST)).clamp(0.0, 1.0);
+        (size[0] / 2.0 + (TOP_HALF - size[0] / 2.0) * k, size[1] / 2.0 + (TOP_HALF - size[1] / 2.0) * k)
+    }
+
+    /// How far over a fallen tower's upper part lies (rad, about t, toward +s): its peak about a metre up.
+    pub fn fall(h: f32) -> f32 {
+        ((1.0 - h * HINGE) / (h - h * HINGE)).clamp(-1.0, 1.0).acos()
+    }
+}
+
+/// Parts: 0 the tower. Standing: each leg as stepped boxes up to the waist (bullets and players pass between
+/// them), the body above as one box; the arms and wires do not collide. Down: the stub's legs, and stepped boxes
+/// along where the rest lies toward +s.
+fn pylon_lattice(ctx: &KitCtx) -> Vec<PartSolid> {
+    use pylon_m::*;
+    let [l, w, h] = ctx.size;
+    let (cs, ct) = (l / 2.0, w / 2.0);
+    let down = ctx.settings.text("state") == "down";
+    let (waist, hinge) = (h * WAIST, h * HINGE);
+    let mut out = Vec::new();
+    let steps = if down { 2 } else { 5 };
+    let top = if down { hinge } else { waist };
+    for b in 0..steps {
+        let (za, zb) = (top * b as f32 / steps as f32, top * (b + 1) as f32 / steps as f32);
+        let ((ax, ay), (bx, by)) = (half(ctx.size, za), half(ctx.size, zb));
+        for (sx, sy) in [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+            let (x0, x1) = (cs + sx * ax.min(bx) - 0.14, cs + sx * ax.max(bx) + 0.14);
+            let (y0, y1) = (ct + sy * ay.min(by) - 0.14, ct + sy * ay.max(by) + 0.14);
+            out.push(cuboid(ctx, 0, [x0.min(x1), y0.min(y1), za], [x0.max(x1), y0.max(y1), zb]));
+        }
+    }
+    if down {
+        let reach = (h - hinge) * fall(h).sin();
+        for k in 0..4 {
+            let (u0, u1) = (k as f32 / 4.0, (k + 1) as f32 / 4.0);
+            let zc = hinge * (1.0 - (u0 + u1) / 2.0) + 0.5;
+            let wide = half(ctx.size, hinge + (h - hinge) * u0).1 + 0.2;
+            out.push(cuboid(
+                ctx,
+                0,
+                [cs + reach * u0, ct - wide, (zc - wide).max(0.0)],
+                [cs + reach * u1, ct + wide, zc + wide],
+            ));
+        }
+    } else {
+        out.push(cuboid(
+            ctx,
+            0,
+            [cs - TOP_HALF - 0.1, ct - TOP_HALF - 0.1, waist],
+            [cs + TOP_HALF + 0.1, ct + TOP_HALF + 0.1, h * BODY_TOP],
+        ));
+    }
+    out
+}
+
+/// The dune's shape, shared with its art.
+pub mod dune_m {
+    /// The sand's height at (s, t) of a dune of this size. A barchan: the wind from -s, a gentle windward slope up
+    /// to a crest that bends forward into two horns, a steep slip face in its lee. A drift: piled against a wall
+    /// on its +t side, tailing off toward -t and both ends.
+    pub fn height(kind: &str, size: [f32; 3], s: f32, t: f32) -> f32 {
+        let [len, wid, h] = size;
+        let u = (s / len).clamp(0.0, 1.0);
+        if kind == "drift" {
+            let v = (t / wid).clamp(0.0, 1.0);
+            return h * v.powf(1.3) * (u * std::f32::consts::PI).sin().max(0.0).powf(0.6);
+        }
+        let v = (2.0 * t / wid - 1.0).clamp(-1.0, 1.0);
+        let crest = 0.6 + 0.3 * v * v;
+        let rise = if u < crest {
+            let x = u / crest;
+            x * x * (3.0 - 2.0 * x)
+        } else {
+            (1.0 - (u - crest) / 0.12).max(0.0)
+        };
+        h * (1.0 - v * v).max(0.0).powf(0.8) * rise
+    }
+}
+
+/// Parts: 0 the sand, as columns under its surface (steps a player walks up on the windward side; the slip face
+/// is a drop).
+fn dune(ctx: &KitCtx) -> Vec<PartSolid> {
+    let [l, w, _] = ctx.size;
+    let kind = ctx.settings.text("kind");
+    let (nx, ny) = (10, 6);
+    let mut out = Vec::new();
+    for i in 0..nx {
+        for j in 0..ny {
+            let (s0, s1) = (l * i as f32 / nx as f32, l * (i + 1) as f32 / nx as f32);
+            let (t0, t1) = (w * j as f32 / ny as f32, w * (j + 1) as f32 / ny as f32);
+            let z = dune_m::height(kind, ctx.size, (s0 + s1) / 2.0, (t0 + t1) / 2.0) * 0.94;
+            if z > 0.1 {
+                out.push(cuboid(ctx, 0, [s0, t0, 0.0], [s1, t1, z]));
+            }
+        }
+    }
+    out
+}
+
+/// The sign's measures, shared with its art: a post's half side; by kind, where the board's foot and top are
+/// (shares of the height) and how many posts carry it.
+pub mod sign_m {
+    pub const POST: f32 = 0.05;
+
+    pub fn board(kind: &str) -> (f32, f32, u32) {
+        match kind {
+            "map_board" => (0.3, 1.0, 2),
+            "direction" => (0.5, 0.98, 2),
+            _ => (0.74, 0.98, 1),
+        }
+    }
+}
+
+/// Parts: 0 the board, 1 its posts.
+fn sign_board(ctx: &KitCtx) -> Vec<PartSolid> {
+    use sign_m::*;
+    let [l, w, h] = ctx.size;
+    let (z0, z1, posts) = board(ctx.settings.text("kind"));
+    let mut out = vec![cuboid(ctx, 0, [0.0, w / 2.0 - 0.06, h * z0], [l, w / 2.0 + 0.06, h * z1])];
+    let at = if posts == 1 { vec![l / 2.0] } else { vec![POST + 0.02, l - POST - 0.02] };
+    for s in at {
+        out.push(cuboid(ctx, 1, [s - POST, w / 2.0 - POST, 0.0], [s + POST, w / 2.0 + POST + 0.03, h * z0]));
+    }
+    out
 }
 
 /// The gate pieces' measures, shared with their art (`vetf_art::kit::gate`): the scanner arch's columns' width
