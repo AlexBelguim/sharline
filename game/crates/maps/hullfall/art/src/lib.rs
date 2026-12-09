@@ -84,7 +84,7 @@ pub struct BuiltHull;
 
 /// Where the whole ship's mock hangs: 2.5 km over the map, its nose east, so a shot of it has only sky and fog behind.
 pub fn whole_ship_frame() -> Frame {
-    Frame { o: Vec3::new(230.0, 400.0, 2500.0), u: Vec3::X, v: Vec3::Y, w: Vec3::Z }
+    Frame { o: Vec3::new(260.0, 400.0, 2500.0), u: Vec3::X, v: Vec3::Y, w: Vec3::Z }
 }
 
 fn capture_states(world: &mut World, state: &MapState) {
