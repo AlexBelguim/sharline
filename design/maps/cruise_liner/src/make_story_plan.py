@@ -31,8 +31,9 @@ SALV = "#5b6b2a"      # the salvors' and stowaways' things
 # ------------------------------------------------------------------------------------------------ the story's data
 # (n, strip, x, y, name, deck, one-line story, what is there)
 SMALLS = [
-    (1, "top", 72, 61, "The Early Shift", "L9", "Two drop pods from an earlier raid, burnt out by the Gulls; one was "
-     "pried open from outside and a scrap frame lies beside it.", "2 pod shells (2 m cover), a dead frame, a stash"),
+    (1, "top", 74, 61, "The half-painted fin", "L9", "The deck crew were repainting the funnel's fin when the charter "
+     "came: a painters' stage hangs half-way up it, the stripe stops mid-stroke, the drums stand at its foot.",
+     "the stage's frame and ropes at the funnel's aft foot (2 m), a pallet of paint drums, the bosun's locker"),
     (2, "top", 137, 74.3, "Strapped loungers", "L9", "The deck crew stacked and strapped the loungers for the crossing, "
      "as they do before weather. One stack burst its strap in a lurch: those are the loungers that slide.",
      "3 stacks 1.6 m tall under the port ring, 1 burst (the sliding rows)"),
@@ -95,9 +96,9 @@ SMALLS = [
     (24, "l2", 193, 60, "The photo wall", "L2", "The ship's photographers shot everyone at the gangway, as on any "
      "cruise. The gallery's racks hold the last night's prints: every face that boarded.",
      "6 print racks (1.8 m, block sight), a counter"),
-    (25, "l2", 101, 72, "The stuck stores lift", "L2 to L1", "The galley's goods lift stopped half-way with a pallet "
-     "on it when the power first went to PUMPS. Its shaft is open at both decks.",
-     "a two-hop climb between the Spine and the galley (platform at z -0.6)"),
+    (25, "l2", 101, 72, "The stores lift", "L2 to L1", "The galley's goods lift: an open steel platform with a "
+     "pallet of water still on it, a gate at each deck, a call button. It is how every meal's stores came up from the "
+     "Spine.", "a working freight lift between the Spine and the galley (3 x 2.5 m, slow, loud; question 10)"),
     (26, "l1", 54, 50, "The garbage room", "L1", "Compactor, glass crusher, a wall of bales waiting for a port that "
      "never came. The bellhops still bring the bins.", "bales (1.2 m, stacked 2 high), bins, low loot"),
     (27, "l1", 96, 66, "The Kennel", "L1", "The deck dogs' charging bay beside engine room A, where security kept them "

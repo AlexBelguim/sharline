@@ -1,6 +1,7 @@
 # OPALINE: the story layout
 
-**Status: a proposal for the user to approve** (DIRECTION_LOG 66-69, `design/maps/STORY_PASS_BRIEF.md`). Nothing in
+**Status: a proposal for the user to approve** (DIRECTION_LOG 66-69, `design/maps/STORY_PASS_BRIEF.md`; it takes in
+DIRECTION_LOG 70: this map's own rules, no drop-pod husks, real machinery for height changes). Nothing in
 `game/` changes until then. `MAP.md` stays the source for the ship's systems (the list, the power switch, the lifts,
 the extracts' numbers); this file says why each thing on the ship is where it is, what stands in the rooms, what you
 can see from where, and what goes.
@@ -111,7 +112,7 @@ Tied to `design/systems/CAMPAIGN_LORE_BIBLE.md` (sections 5.5, 7, 8) and `CANON.
    dropped a receiver onto her helipad in a shock frame and ran an orange feeder cable from it to her switchboard,
    down the service core and stair B. The first try, the ship's own dish on the funnel, burnt its coil. Aboard is
    everything 4,112 people could not take, the casino's vault, the jeweller, the Citadel's armoury, and STEWARD's
-   logs. Pods from earlier raids still lie on her open decks.
+   logs.
 
 In five lines: a resort liner carried the atolls' people to a hidden receiver and was left to her hotel system; it
 ran her onto her home reef; it has kept house for eleven years while each tide lays her over; salvors came and their
@@ -141,14 +142,16 @@ places the ship has and MAP.md only mentions. "Cover" lists objects that belong;
 | 14 | **The Citadel** (L1), 16 x 10 m | The safe room against boarders, and where 4,112 people left. The queue's last stanchions stand at its vault door; inside, the receiver nobody listed, and the armoury racks. | The vault door, racks, STEWARD's core. | L4. The campaign's answer. |
 | 15 | **The funnel and the uplink** (z 37), funnel 20 x 16 m | The funnel is the uptakes and fan rooms, with a fin; the orbit's first try at a receiver is the dish on its forward face, coil burnt. | The casing's doors and louvres, the inner stair, the dish, the burnt coil's housing left open. | **X4**. |
 | 16 | **The Forecastle** (L3), 42 x 26 m | The mooring deck, crew only, as she came to rest: one anchor out (small 18), mooring lines never touched on their reels. | Windlasses (1.6 m), winches, bitts, rope bins, the hatch stair. | L2. Spawn P6. The hatch to X1. |
-| 17 | **The Galley** (L2), 32 x 32 m | Where dinner for 4,000 was half-made. A hot line, a cold pantry, a dish pit, a bakery, in that order from the stores lift to the escalators, because that is the way food travels. | Steel counters and ranges in rows (1.0 m), hanging racks, tray trolleys, walk-in fridges (rooms), the stuck stores lift (small 25), the two waiters' escalators up to the dining room. | L2 crates and ground loot. Two new links: up to the dining room, down to the Spine. |
+| 17 | **The Galley** (L2), 32 x 32 m | Where dinner for 4,000 was half-made. A hot line, a cold pantry, a dish pit, a bakery, in that order from the stores lift to the escalators, because that is the way food travels. | Steel counters and ranges in rows (1.0 m), hanging racks, tray trolleys, walk-in fridges (rooms), the stores lift (small 25), the two waiters' escalators up to the dining room. | L2 crates and ground loot. Two new links: up to the dining room, down to the Spine. |
 | 18 | **The crew quarter** (L1, C4), 36 x 32 m | Where the crew lived their off hours: the mess and the bar either side of the Spine, the laundry, the brig by the security lockers. | Mess tables bolted down (they did not slide: the chairs did), the bar, washers and presses, the linen-cart jam, two cells (smalls 29-31). | L2 lockers, the brig's bag. The linen chute's landing (question 5). |
 | 19 | **The forward stores** (L1, C1-C2), 80 x 32 m | Provisions for a week at sea, a week before nobody ate again. The reef came in under them. | Pallet racks, cold-room doors hanging open, floated pallets heaped to starboard, the bow thruster's housing, the rock (small 34). **The tide line**: weed and barnacles on every wall at the height the water will reach, so a player sees how deep it gets before it does. | L2. The campaign's archive cores. **X5** (section 9). |
 | 20 | **Medical centre and guest services** (L2), 26 x 32 m | The medical centre overflowed that night (small 23). Behind guest services is the security office: the CCTV wall still cycles through empty corridors. | Beds and screens, the dispensary counter; in the back office desks, filing cabinets, the brig's key. | L3 medical boxes. The deck dogs R3 live in the back office. |
 
 ## 4. Small points of interest
 
-**The spacing rule.** One small story for each corridor segment (the stretch between two fire doors or two
+**The spacing rule (this ship's own; RIMEWELL's 100-140 m is for open ice, DIRECTION_LOG 70).** A ship is walked
+in 24-40 m pieces, because a fire door, a stair lobby or a watertight door ends every one; a player meets a door
+about every 5 s at a sprint. So the unit here is the segment, not the hundred metres. One small story for each corridor segment (the stretch between two fire doors or two
 watertight doors, 24-40 m) or each 30-40 m of open deck; never two within 15 m; never the same kind twice on one
 deck; and **about a third of the segments stay plain**, so an empty corridor still reads as an empty corridor and the
 open aprons of the pool deck stay open. A player walking the ship end to end on any deck passes four to six.
@@ -157,7 +160,7 @@ Positions are approximate, in the ship frame. Numbers match the plan (brown circ
 
 | # | Small point of interest | Deck, about (x, y) | Its story | What is there |
 |---|---|---|---|---|
-| 1 | **The Early Shift** | L9, (72, 61) | Two drop pods from an earlier raid, burnt out by the Gulls; one was pried open from outside and a scrap frame lies beside it. | 2 pod shells (2 m cover), a dead frame, a stash |
+| 1 | **The half-painted fin** | L9, (74, 61) | The deck crew were repainting the funnel's fin when the charter came: a painters' stage hangs half-way up it, the stripe stops mid-stroke, the drums stand at its foot. | the stage's frame and ropes at the funnel's aft foot (2 m), a pallet of paint drums, the bosun's locker |
 | 2 | **Strapped loungers** | L9, (137, 74.3) | The deck crew stacked and strapped the loungers for the crossing, as they do before weather. One stack burst its strap in a lurch: those are the loungers that slide. | 3 stacks 1.6 m tall under the port ring, 1 burst (the sliding rows) |
 | 3 | **The stowaway's cabana** | L9, (192, 75.2) | An Unlinked frame lives in the last cabana on the high, dry side: a tarp, cabin bedding, a rain barrel under the ring's downpipe, a hand line over the rail. | tarp lean-to, bedding, barrel, a duffel stash |
 | 4 | **The downed Gull** | L10, (168, 44.6) | A Gull drone flew into a shade sail in a squall and hangs in it, still twitching. Someone has already had its battery. | the sail sagging to the deck, the drone, electronics loot |
@@ -181,7 +184,7 @@ Positions are approximate, in the ship frame. Numbers match the plan (brown circ
 | 22 | **The stores landing** | L2 port, (154, 75.4) | The crew's and the stores' way in, behind the purser's desk: a roller conveyor from the shell door, a pallet scale, the crew's time clock. | conveyor (0.9 m), 2 pallets of bottled water, the clock |
 | 23 | **Triage and the morgue** | L2, (118, 72) | The medical centre overflowed on the night: beds in the corridor, drips still hung. The two-berth morgue's drawers stand open and empty. | 4 beds and screens in the corridor, the morgue (2 drawers), medical boxes |
 | 24 | **The photo wall** | L2, (193, 60) | The ship's photographers shot everyone at the gangway, as on any cruise. The gallery's racks hold the last night's prints: every face that boarded. | 6 print racks (1.8 m, block sight), a counter |
-| 25 | **The stuck stores lift** | L2 to L1, (101, 72) | The galley's goods lift stopped half-way with a pallet on it when the power first went to PUMPS. Its shaft is open at both decks. | a two-hop climb between the Spine and the galley (platform at z -0.6) |
+| 25 | **The stores lift** | L2 to L1, (101, 72) | The galley's goods lift: an open steel platform with a pallet of water still on it, a gate at each deck, a call button. It is how every meal's stores came up from the Spine. | a working freight lift between the Spine and the galley (3 x 2.5 m, slow, loud; question 10) |
 | 26 | **The garbage room** | L1, (54, 50) | Compactor, glass crusher, a wall of bales waiting for a port that never came. The bellhops still bring the bins. | bales (1.2 m, stacked 2 high), bins, low loot |
 | 27 | **The Kennel** | L1, (96, 66) | The deck dogs' charging bay beside engine room A, where security kept them out of the passengers' sight. | 3 docks, a parts cage, a tool locker |
 | 28 | **The chief's workshop** | L1, (132, 49) | Lathe, vice, a spare pump impeller on the bench, the chief engineer's locker. His last job sheet is the watertight door at frame 210. | benches, the locker (25 % coil) |
@@ -248,6 +251,9 @@ slide tower's top.
   cabins as the hull allows.
 
 ## 6. Sightlines and weather
+
+**This ship's own numbers** (each map sets its own, DIRECTION_LOG 70): she is 264 m long and mostly indoors, so a
+long view here is 40 m, a very long one 80 m, and there is exactly one of those. Fights are meant at 5-40 m.
 
 **Rule: no spot on the ship sees more than one of her rooms, and clear weather changes nothing below decks and
 little above.** Inside, the fire zones already do it (the corridors jog at every stair lobby, the Spine at every
@@ -325,7 +331,7 @@ ship itself.
 | The helipad on struts | A 22 m disc at L5 over the forecastle | **Keep.** Add the net, the crash box and the lighting ring. |
 | The pontoon | A grey box 8 x 7 m | **Keep, dress.** A tender platform: fenders, bollards, a folding boarding stage, the awning's frame. |
 | The forward sun deck | A bare 34 x 34 m teak square with three planters | **Fill with what is there on a ship:** the radomes, the radar mast, a netted sports court on the port half. Open on purpose on the starboard half (spawn P3). |
-| The aft sun deck | Bare, with planters | **Open on purpose** (spawn P2): the fan-room units in a row by the funnel casing, the old pods, nothing else. |
+| The aft sun deck | Bare, with planters | **Open on purpose** (spawn P2): the fan-room units in a row by the funnel casing, the painters' stage at the fin's foot (small 1), nothing else. No husks of old drop pods here or at any spawn (DIRECTION_LOG 70). |
 | The pale rectangles under the water | Sand shelves as rectangles | **Go.** The reef is nature: coral heads, sand patches and the white surf line by scatter rules that follow the reef's edge, plus one placed story: the furrow she ploughed, a straight trough of broken coral astern of the bow, with the anchor chain across it. |
 
 ## 9. Gameplay: what stays, what changes
@@ -341,7 +347,9 @@ the boss and the machines, every stair and route the tests walk.
    feeder cable overhead. It lets a quiet player pass a held corridor, and gives the deck dogs of R2 a home that
    makes sense (the pantry by stair D).
 2. **The galley links the stern.** Waiters' escalators (stopped: they are stairs) from the galley to the dining
-   room, and the stuck stores lift down to the Spine (a two-hop climb, or a drop). Today stair A is the stern's only
+   room, and the **stores lift** down to the Spine: a real freight lift, 3 x 2.5 m, open, with a gate at each deck. Hold F at
+   its button: it travels the 5.9 m in 6 s, heard 25 m away, and carries whoever stands on it. It runs on HOTEL and
+   PUMPS and stops where it is on BEAM; stopped, its open shaft is still a jet up or a drop down. Today stair A is the stern's only
    way between L2 and L3, and nothing but stair B joins the Spine to the decks above aft of the atrium.
 3. **The Squat's rat-run:** four balcony cabins joined on the port side between stair B and the atrium, beside a
    corridor blocked to a crawl gap. The corridor is slow there; the rat-run is fast and blind.
@@ -378,7 +386,9 @@ the boss and the machines, every stair and route the tests walk.
 
 ## 10. The real place test
 
-For a ship. Each line: the test, then how OPALINE stands today, then the fix.
+For a ship: her own checklist, not RIMEWELL's (DIRECTION_LOG 70). A land site is tested on roads, fences and
+spacing; a ship is tested on whether her crew could work her, whether her two sides (crew and passenger, port and
+starboard) read, and whether the casualty shows. Each line: the test, then how OPALINE stands today, then the fix.
 
 | # | The test | Today | Fix |
 |---|---|---|---|
@@ -389,7 +399,7 @@ For a ship. Each line: the test, then how OPALINE stands today, then the fix.
 | 5 | The ship is symmetric, as built ships are. Is the *state* of the two sides different for a reason? | **Fails.** Fill is mirrored port and starboard. | The list heaps the low side; boats differ by what happened to each; salvors on the port quarter and at the cage; stowaways on the high side; passengers' gangway to starboard, stores to port. |
 | 6 | Does the grounding show? | **Partly.** The world leans, the sea is higher to starboard, four props slide. Inside, nothing is out of place. | Section 2-3, and the list below. |
 | 7 | Does the evacuation show? | **Fails.** A luggage pile. | The Hush queue, the bag drop, muster stations, the photo wall, triage, the crew's list. |
-| 8 | Do the years since show, and who was here? | **Fails.** | Tidy against mess; the salvors' three sites; the stowaways' three; the orbit's cable and drop frame; old pods. |
+| 8 | Do the years since show, and who was here? | **Fails.** | Tidy against mess; the salvors' three sites; the stowaways' three; the orbit's cable and drop frame. No old drop pods (DIRECTION_LOG 70). |
 | 9 | Do safety things sit where the rules put them? | **Passes** for fire zones, stair towers, rails, watertight doors. **Fails** for muster stations (none marked), hydrants, liferafts, the helideck's net and crash box. | Added as the ship's own fittings. |
 | 10 | Are the big shapes what they would be? | **Fails** for the funnel and the tower (boxes) and the reef's sand rectangles. | Section 8. |
 | 11 | Does any spot see too much? | **Fails** on the top deck (120 m, from two perches). Passes inside. | Section 6. |
@@ -426,7 +436,8 @@ Placed pieces for everything with a story; scatter only for the reef.
   `fill` into the map's placement data as kit pieces, zone by zone, with before and after pictures (MAP_KIT 3.3's
   steps). Each small point of interest is one named group of pieces, so the user can pin a comment to it.
 - **Three collision changes need code** (the layout is code): the service core's doors and rooms on L5, the galley's
-  escalators and the stores lift's shaft, and the Squat's joined cabins. A fourth, the linen chute, waits for
+  escalators and the stores lift (its shaft, and the platform as a mover with a button, like the lifeboats' winch),
+  and the Squat's joined cabins. A fourth, the linen chute, waits for
   question 5.
 - **Kit pieces already planned that it uses:** `hull_plating`, `hull_ribs`, `hull_breach` (the bow thruster room),
   `porthole`, `door_set` (`bulkhead`, `hazard`), `sign_board` (muster letters, CREW ONLY, ONE BAG), `locker_bank`,
@@ -450,18 +461,17 @@ approves each). Shared pieces first; a stand-in is named for each so the map nev
 | KR-opaline-02 `queue_stanchions` | piece (Path) | Posts and belts along a path; setting `fallen` 0..1 | `railing` | CHARTER CROSS |
 | KR-opaline-03 `furniture_heap` | piece | Chairs, tables, loungers or mattresses slid into a heap against a wall; settings `kind`, `count`, `lean`; collides as stepped boxes | `scrap_heap` | CHARTER CROSS, HULLFALL |
 | KR-opaline-04 `service_cart` | piece | One cart, by `kind`: bell, housekeeping, linen, room service, drinks, tray trolley | `pallet_jack` | CHARTER CROSS |
-| KR-opaline-05 `drop_pod_shell` | piece | A spent drop pod; settings `burnt`, `open` | `cargo_pod` | every extraction map |
-| KR-opaline-06 `lifeboat.hang` | setting | On `lifeboat`: `stowed`, `at_rail`, `one_fall`, with the davit and falls | `lifeboat` as it is | HULLFALL |
-| KR-opaline-07 `davit` | piece | A davit frame with its winch house and muster board | `stilt_frame` | none known |
-| KR-opaline-08 `liferaft_rack` | piece | Raft canisters on a cradle; setting `empty` | `drum_group` | Harbour Front, LANTERN REEF |
-| KR-opaline-09 `shade_sail` | piece | A fabric sail on four posts, overhead; blocks sight, not bullets | `tent` (`open`) | CHARTER CROSS, HOLLOW SUN |
-| KR-opaline-10 `screen_gantry` | piece | A big outdoor screen on a frame; setting `glow`; solid | `sign_board` on a `gallery` | CHARTER CROSS |
-| KR-opaline-11 `security_arch` | piece | A walk-through arch and a belt scanner | `gate_booth` | CHARTER CROSS, SKYFOOT |
-| KR-opaline-12 `cargo_net` | piece (on a face) | A net hung down a wall or over a rail | `cable_sag` | HULLFALL, Harbour Front |
-| KR-opaline-13 `chain` | setting | On `cable_sag`: heavy chain links, taut | `cable_sag` | Harbour Yard |
-| KR-opaline-14 `radome` | setting | On `dish`: a closed ball, or split open | `dish` | RIMEWELL, SKYFOOT |
-| KR-opaline-15 `galley_line` | piece | A run of steel counters, ranges and a hood; setting `kind` (hot, cold, dish, bakery) | `console_desk` | CHARTER CROSS |
-| KR-opaline-16 `banner_drape` | piece | A hanging fabric banner with text; blocks sight, not bullets | `sign_board` | CHARTER CROSS |
+| KR-opaline-05 `lifeboat.hang` | setting | On `lifeboat`: `stowed`, `at_rail`, `one_fall`, with the davit and falls | `lifeboat` as it is | HULLFALL |
+| KR-opaline-06 `davit` | piece | A davit frame with its winch house and muster board | `stilt_frame` | none known |
+| KR-opaline-07 `liferaft_rack` | piece | Raft canisters on a cradle; setting `empty` | `drum_group` | Harbour Front, LANTERN REEF |
+| KR-opaline-08 `shade_sail` | piece | A fabric sail on four posts, overhead; blocks sight, not bullets | `tent` (`open`) | CHARTER CROSS, HOLLOW SUN |
+| KR-opaline-09 `screen_gantry` | piece | A big outdoor screen on a frame; setting `glow`; solid | `sign_board` on a `gallery` | CHARTER CROSS |
+| KR-opaline-10 `security_arch` | piece | A walk-through arch and a belt scanner | `gate_booth` | CHARTER CROSS, SKYFOOT |
+| KR-opaline-11 `cargo_net` | piece (on a face) | A net hung down a wall or over a rail | `cable_sag` | HULLFALL, Harbour Front |
+| KR-opaline-12 `chain` | setting | On `cable_sag`: heavy chain links, taut | `cable_sag` | Harbour Yard |
+| KR-opaline-13 `radome` | setting | On `dish`: a closed ball, or split open | `dish` | RIMEWELL, SKYFOOT |
+| KR-opaline-14 `galley_line` | piece | A run of steel counters, ranges and a hood; setting `kind` (hot, cold, dish, bakery) | `console_desk` | CHARTER CROSS |
+| KR-opaline-15 `banner_drape` | piece | A hanging fabric banner with text; blocks sight, not bullets | `sign_board` | CHARTER CROSS |
 
 The hotel's own furniture that the art already draws from fill ids (slot rows, card tables, theatre seats, shop
 counters, the cabin's bed and wardrobe, loungers, cabanas, the piano) should be lifted into the kit as it stands,
@@ -492,5 +502,8 @@ as MAP_KIT 8.1 does for the other maps: no request, only the move.
    sea bays, shop fronts, balcony doors and the bridge windows break at one hit, as DIRECTION_LOG 65 says.
 9. **Tidy against mess** as the ship's reading rule, which means the bellhops (SKITTERs) are seen at work in the
    tidy zones. *Recommended:* yes, a handful, harmless unless shot at; they are also why the hotel is still a hotel.
-10. **The 16 kit requests** (section 12). *Recommended:* approve the eight shared ones first (01-05, 09, 11, 12);
+10. **The stores lift as a working freight lift** (hold F, 6 s, loud, off on BEAM), after RIMEWELL's lifts
+    (DIRECTION_LOG 70). The ship has no ramps to replace: every height change is already a stair, a lift, a slide or a
+    davit. *Recommended:* yes; if not, it is stuck half-way and its shaft is a two-hop climb.
+11. **The 15 kit requests** (section 12). *Recommended:* approve the seven shared ones first (01-04, 08, 10, 11);
     the rest can stand in for a while.
