@@ -280,7 +280,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** the map's own wagons or `flatrack` (SKY), `skip` (HOL).
 - **Merged from:** `muck_car` is a wagon kind.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 8): `art/mocks/kit/requests/batch_8/contact.png`. Kit ids `rail_track`, `rail_wagon`, `buffer_stop`; drafts.
 
 ### KR-019: `spoil_heap` (a cone or ridge of broken rock or earth)
 - **Kind:** new piece (a Box, or a Path for a long bank)
@@ -318,7 +318,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** SKY (R2). **Also named by:** CHARTER CROSS, HOL, HAR.
 - **Blocks a build:** no.
 - **Fallback:** `fence_chain_link`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 8): `art/mocks/kit/requests/batch_8/contact.png`. `breach` is one stretch (`breach_m`, `breach_at`), not a list. A draft.
 
 ### KR-023: `small_props` family
 - **Kind:** new piece (ten props; the user can approve each)
@@ -345,7 +345,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** SKY (R3). **Also named by:** all.
 - **Blocks a build:** no.
 - **Fallback:** a `gaps` entry.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 8): `art/mocks/kit/requests/batch_8/contact.png`. Settings `gate` (swing, slide), `gate_at`, `gate_m`, `gate_open`, `chained`; `buried_m`, `buried_at` (one stretch).
 
 ### KR-026: `scrap_heap` setting `kind: masonry`
 - **Kind:** new setting on an existing piece
@@ -354,7 +354,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** SKY (R10). **Also named by:** CHARTER CROSS, Old Haven.
 - **Blocks a build:** no.
 - **Fallback:** `scrap_heap`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 8): `art/mocks/kit/requests/batch_8/contact.png`.
 
 ### KR-027: `building_shell` setting `collapse`
 - **Kind:** new setting on an existing piece
@@ -959,6 +959,51 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Blocks a build:** no.
 - **Fallback:** `skip`.
 - **Status:** approved 2026-12-09: `art/mocks/kit/requests/detail_pass/before_after_2.png`.
+
+### KR-093: `pylon_lattice` with a `power_line` link
+- **Kind:** new piece, with a setting for its line
+- **What:** a high-voltage lattice pylon, 25 to 30 m tall, with cross-arms and insulator strings; `wires_m`: catenary conductors to the next pylon on spans of 150 to 250 m; `state` `down` for a crush line (the pylon folded over, its wires on the ground).
+- **Size / materials:** about 8 x 8 x 28 m. Legs `metal_heavy`; the lattice passes bullets between its legs; wires no collision.
+- **Maps (1):** SKY (lines A, B, D). **Also named by:** none.
+- **Blocks a build:** no.
+- **Fallback:** `pole_line`.
+- **Status:** awaiting picture
+
+### KR-094: `dune`
+- **Kind:** new piece
+- **What:** a desert sand dune or drift by `kind`: a barchan (a crescent, its slip face in the lee), a drift tail against a wall. Low collision as slopes.
+- **Size / materials:** barchan about 14 x 10 x 2.5 m, drift tail about 8 x 4 x 1.6 m. `sand`.
+- **Maps (1):** SKY. **Also named by:** KR-025's and other requests' fallbacks.
+- **Blocks a build:** no.
+- **Fallback:** the map's own ground.
+- **Status:** awaiting picture
+
+### KR-095: `sign_board`
+- **Kind:** new piece
+- **What:** a road and site sign on posts by `kind`: a block number, a district map board, a direction sign. Its `text` comes from the seed; no real brands.
+- **Size / materials:** block number about 1.2 x 0.2 x 2.6 m, map board about 2.4 x 0.3 x 2.4 m, direction sign about 3 x 0.3 x 4 m. `sheet_metal` on `metal_heavy` posts.
+- **Maps (1):** SKY. **Also named by:** none.
+- **Blocks a build:** no.
+- **Fallback:** `notice_board`.
+- **Status:** awaiting picture
+
+### KR-096: `car`
+- **Kind:** new piece
+- **What:** a small car by `kind` sedan or hatch, with `wrecked`, `doors_open`, `buried` (in sand). The pickup and the service van do not cover it.
+- **Size / materials:** about 4.3 x 1.8 x 1.45 m. Body `sheet_metal`, glass `glass`.
+- **Maps (1):** SKY. **Also named by:** none.
+- **Blocks a build:** no.
+- **Fallback:** `truck` kind pickup.
+- **Status:** awaiting picture
+
+### KR-097: `building_shell` (MAP_KIT 3.3 step 3)
+- **Kind:** new piece
+- **What:** the enterable shell: walls with door and window holes from an `openings` list, a plinth, string courses, a coping. SKYFOOT's Spindle keeps its own buildings until it exists.
+- **Size / materials:** a building's box. Walls by `style`.
+- **Maps (1):** SKY (the Spindle). **Also named by:** HULLFALL, HOLLOW SUN (their `fill`).
+- **Blocks a build:** no.
+- **Fallback:** the map's own buildings.
+- **Status:** not started; where it stands and what it needs is reported to the coordinator
 
 ### Note: the detail pass (2026-12-09)
 The user asked for every kit piece at the harbour props' level of detail. Three sheets, all approved 2026-12-09: `art/mocks/kit/requests/detail_pass/before_after.png` (plant vehicles, snowcat, tug, ropeway tower), `before_after_2.png` (bus, coach, low-loader, flatbed, cargo sledge, hive row, culvert, KR-090 to 092) and `before_after_3.png` (mixer, pickup, log and bucket trucks, `tank`, `pipe_run`, `hut_skid`, `lifeboat`, `tent`). New pieces are built to that level from the start.

@@ -743,9 +743,9 @@ fn masonry_heap(m: &mut ArtMesh, ctx: &KitCtx, l: &Local) {
     for k in 0..mounds {
         let r = |salt: u32| rnd(k, salt + 40, ctx.seed);
         let s = len * (k as f32 + 0.5) / mounds as f32;
-        let top = h * (0.4 + 0.42 * r(1));
-        let paint = [BRICK_DARK, GRAVEL_DARK, BRICK_DARK, CONCRETE][k as usize % 4];
-        m.frustum(paint, l.p(s, ct, -0.05), l.p(s + (r(2) - 0.5) * 0.4, ct + (r(3) - 0.5) * 0.5, top), r0, r0 * 0.3, 7);
+        let top = h * (0.28 + 0.3 * r(1));
+        let paint = [GRAVEL_DARK, BRICK_DARK, GRAVEL, GRAVEL_DARK][k as usize % 4];
+        m.frustum(paint, l.p(s, ct, -0.05), l.p(s + (r(2) - 0.5) * 0.4, ct + (r(3) - 0.5) * 0.5, top), r0, r0 * 0.5, 9);
         if k % 3 == 1 {
             // a stub of wall still standing in the row: courses, a render face, a broken top
             let (a, b, z) = (s - 0.7, s + 0.5, (h * (0.75 + 0.2 * r(4))).min(h - 0.06));
@@ -760,7 +760,7 @@ fn masonry_heap(m: &mut ArtMesh, ctx: &KitCtx, l: &Local) {
             l.bar(m, RUST, (a + 0.2, tw, z - 0.05), (a + 0.35, tw + 0.1, (z + 0.3).min(h - 0.02)), 0.022);
         }
     }
-    let count = (len * wid * 2.5).clamp(14.0, 64.0) as u32;
+    let count = (len * wid * 3.5).clamp(18.0, 90.0) as u32;
     for i in 0..count {
         let r = |salt: u32| rnd(i, salt, ctx.seed);
         let (s, off) = (0.3 + (len - 0.6) * r(1), (r(2) - 0.5) * 2.0);
