@@ -113,6 +113,13 @@ paint!(DIRT_DARK, "kit.dirt_dark", [96, 82, 70]);
 paint!(PACK_DARK, "kit.pack_dark", [92, 96, 66]);
 paint!(PIT_FLOOR, "kit.pit_floor", [128, 150, 186]);
 paint!(WOOD_PALE, "kit.wood_pale", [198, 160, 112]);
+paint!(SCREEN_TEAL, "kit.screen_teal", [70, 214, 196], glow: 1.4);
+paint!(SCREEN_INK, "kit.screen_ink", [30, 84, 92]);
+paint!(BEAM_CORE, "kit.beam_core", [170, 240, 255], glow: 2.2);
+paint!(ESTOP, "kit.estop", [214, 52, 46]);
+paint!(POD_HULL, "kit.pod_hull", [184, 188, 190]);
+paint!(POD_DARK, "kit.pod_dark", [52, 54, 66]);
+paint!(SOOT, "kit.soot", [74, 70, 72]);
 
 /// A colour per physical material, for the kit sheet's material key (`penetration.ron`'s ids).
 pub fn material_key(phys: &str) -> Paint {

@@ -62,6 +62,9 @@ pub static SOLIDS: &[(&str, SolidsFn)] = &[
     ("hive_row", hive_row),
     ("culvert", culvert),
     ("luggage_pile", luggage_pile),
+    ("hack_console", hack_console),
+    ("beam_pad", beam_pad),
+    ("drop_pod", drop_pod),
 ];
 
 /// The piece's box as its one solid, for a piece whose art also lays flat patches on the ground outside it.
@@ -1342,6 +1345,56 @@ pub mod luggage_m {
 fn luggage_pile(ctx: &KitCtx) -> Vec<PartSolid> {
     let [l, w, h] = ctx.size;
     vec![cuboid(ctx, 0, [0.0, 0.0, 0.0], [l, w, h.min(luggage_m::SOLID_MAX)])]
+}
+
+/// The mission props' measures (KR-099 to KR-101), shared with their art (`vetf_art::kit::mission`). The console
+/// and the beam pad take theirs from the campaign's own collision (`crate::campaign::props`); the pod's are here.
+pub mod mission_m {
+    /// The pod: the heat shield's radius (half the piece's box), the can's, its height.
+    pub const POD_R: f32 = 1.15;
+    pub const POD_BODY_R: f32 = 1.0;
+    pub const POD_H: f32 = 2.9;
+    /// The shield's height, where the can's shoulder starts, the yellow band's bottom and top.
+    pub const POD_SHIELD_H: f32 = 0.3;
+    pub const POD_SHOULDER: f32 = 2.6;
+    pub const POD_BAND: (f32, f32) = (2.21, 2.49);
+    /// The hatch: its width and height; its hinge from the pod's foot (out along the hatch's face, along the face,
+    /// up); how far it swings open (radians).
+    pub const POD_HATCH: (f32, f32) = (0.62, 1.5);
+    pub const POD_HINGE: (f32, f32, f32) = (0.93, -0.31, 0.62);
+    pub const POD_HATCH_SWING: f32 = 1.9;
+}
+
+/// Parts: 0 the desk, 1 the screen block on its back half. The campaign's console boxes
+/// (`crate::campaign::props::local_boxes`) in the piece's frame: its depth along s, the user's side at +s.
+fn hack_console(ctx: &KitCtx) -> Vec<PartSolid> {
+    use crate::campaign::props::{CONSOLE, CONSOLE_SCREEN};
+    let (w, d, h) = CONSOLE;
+    let (sd, sh) = CONSOLE_SCREEN;
+    vec![cuboid(ctx, 0, [0.0, 0.0, 0.0], [d, w, h]), cuboid(ctx, 1, [0.0, 0.05, h], [sd, w - 0.05, h + sh])]
+}
+
+/// Parts: 0 the step under the pad, 1 the post behind it. The campaign's beam pad boxes in the piece's frame: the
+/// post at the -s end, the pad in front of it.
+fn beam_pad(ctx: &KitCtx) -> Vec<PartSolid> {
+    use crate::campaign::props::{PAD_H, PAD_POST, PAD_R};
+    let (side, h, back) = PAD_POST;
+    let cs = back + side / 2.0;
+    vec![
+        cuboid(ctx, 0, [cs - PAD_R, 0.0, 0.0], [cs + PAD_R, 2.0 * PAD_R, PAD_H]),
+        cuboid(ctx, 1, [0.0, PAD_R - side / 2.0, 0.0], [side, PAD_R + side / 2.0, h]),
+    ]
+}
+
+/// Parts: 0 the heat shield, 1 the can on it, up to its cap (the square inside its eight flats).
+fn drop_pod(ctx: &KitCtx) -> Vec<PartSolid> {
+    use mission_m::{POD_BODY_R, POD_H, POD_R, POD_SHIELD_H};
+    let flat = |r: f32| r * (std::f32::consts::PI / 8.0).cos();
+    let (s, c) = (flat(POD_R), flat(POD_BODY_R));
+    vec![
+        cuboid(ctx, 0, [POD_R - s, POD_R - s, 0.0], [POD_R + s, POD_R + s, POD_SHIELD_H]),
+        cuboid(ctx, 1, [POD_R - c, POD_R - c, POD_SHIELD_H], [POD_R + c, POD_R + c, POD_H]),
+    ]
 }
 
 #[cfg(test)]

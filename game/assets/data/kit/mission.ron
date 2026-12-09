@@ -1,0 +1,30 @@
+// The campaign's mission props (design/maps/KIT_REQUESTS.md KR-099 to KR-101; art: vetf_art::kit::mission): the
+// hack console, the beam pad and the drop pod, to the harbour props' standard. The console and the pad are drawn on
+// the mission props' own collision boxes (vetf_sim::campaign::props), which the game keeps; their sizes are fixed.
+// Drafts until the user has seen the sheet (batch 12). Sizes in metres (length s, width t, height z); materials are
+// penetration.ron's ids.
+(
+    pieces: [
+        (id: "hack_console", name: "Hack console", group: "mission", draft: true,
+         about: "KR-099. A pedestal console a frame stands at, its user's side at +s: a desk between two cheeks with a sloped control deck (keys, a jog wheel, two levers, a key switch, a stop button, three status lamps; nothing that counts), a vent and a hazard band on its front, cooling fins and a conduit behind, and a hooded lit screen on its back half. It collides as the mission prop does: the desk, and the screen block on it.",
+         size: (default: (0.6, 1.2, 1.6), min: (0.6, 1.2, 1.6), max: (0.6, 1.2, 1.6)),
+         collision: Solids,
+         parts: [(name: "desk", phys: "sheet_metal"), (name: "screen", phys: "sheet_metal")],
+         budget_tris: 1300),
+        (id: "beam_pad", name: "Beam pad", group: "mission", draft: true,
+         about: "KR-100. A beam-up pad, its front at +s: a concrete step with anchor plates and marker studs in its corners, a round steel deck with a hazard ring, six emitter studs and a lit core, a cable ramp back to the post behind it, and the post with a hazard foot, a yellow band, a switch box, rungs, a braced arm and the emitter head that looks down at the pad's middle. It collides as the mission prop does: the step (a frame walks onto it) and the post.",
+         size: (default: (4.725, 4.0, 2.8), min: (4.725, 4.0, 2.8), max: (4.725, 4.0, 2.8)),
+         collision: Solids,
+         parts: [(name: "step", phys: "concrete"), (name: "post", phys: "metal_heavy")],
+         budget_tris: 1900),
+        (id: "drop_pod", name: "Drop pod", group: "mission", draft: true,
+         about: "KR-101. A landed drop pod, its hatch toward +s: a scorched heat shield, an octagonal can with a seam and a yellow band, a hatch with a porthole on its frame and step, thruster blocks, grab rails and slit windows on the quarter faces, access panels with vents on its sides, a radiator and a retro pack behind, shock struts down to the shield's rim, a cap with its pack lid, an aerial and a beacon. `hatch` swings the hatch open. In a mission the pods are scenery that falls and collides with nothing; placed in a map it collides as its shield and its can.",
+         size: (default: (2.3, 2.3, 2.9), min: (2.3, 2.3, 2.9), max: (2.3, 2.3, 2.9)),
+         settings: [
+            (key: "hatch", kind: Num(default: 0.0, min: 0.0, max: 1.0, step: 0.05), about: "how far the hatch stands open"),
+         ],
+         collision: Solids,
+         parts: [(name: "shield", phys: "metal_heavy"), (name: "can", phys: "sheet_metal")],
+         budget_tris: 1900),
+    ],
+)
