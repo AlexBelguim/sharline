@@ -1,0 +1,51 @@
+{
+  "map": "hullfall",
+  "source": "hullfall-story-hullfall-mxfr9u0y (re-run after a change)",
+  "started_at": 1796798381,
+  "finished_at": 1796798382,
+  "run": 3,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:/git/val etf\\art/mocks/capture/hullfall\\hullfall-story",
+  "shots": [
+    {
+      "name": "small_p02",
+      "file": "small_p02.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": true,
+      "note": "p02 Ropeway foot: ropeway_foot",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        906.0,
+        542.0,
+        3.7
+      ],
+      "look_at": [
+        906.0,
+        520.0,
+        2.2
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8171798
+    }
+  ],
+  "errors": [],
+  "agent": "hullfall-story",
+  "warnings": [],
+  "level_kept": true,
+  "seconds": 1.1519624,
+  "flythrough": null
+}

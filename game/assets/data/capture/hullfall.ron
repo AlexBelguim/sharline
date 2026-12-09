@@ -166,7 +166,7 @@
         (name: "small_p06", eye: (305.3, 595.7, 2.1), look_at: (284.0, 590.0, 0.9), fov: 70, note: "p06 Tarp camp: camp"),
         (name: "small_p07", eye: (327.3, 470.7, 3.4), look_at: (306.0, 465.0, 1.2), fov: 70, note: "p07 The drive fin: thrown_fin"),
         (name: "small_p08", eye: (350.6, 715.6, 24.9), look_at: (335.0, 700.0, 18.6), fov: 70, note: "p08 Bee yard: bee_yard"),
-        (name: "small_p09", eye: (104.2, 410.2, 3.4), look_at: (85.1, 399.2, -0.9), fov: 70, note: "p09 Ranger's truck: stranded_vehicle"),
+        (name: "small_p09", eye: (98.0, 416.0, 4.0), look_at: (86.0, 399.0, -0.9), fov: 70, note: "p09 Ranger's truck: stranded_vehicle"),
         (name: "small_p10", eye: (212.3, 244.8, 3.0), look_at: (193.2, 233.8, 0.5), fov: 70, note: "p10 The feller: machine_at_work"),
         (name: "small_p11", eye: (284.0, 380.0, 8.0), look_at: (264.0, 388.0, 1.2), fov: 70, note: "p11 Far anchor: ropeway_anchor"),
         (name: "small_p12", eye: (351.2, 116.4, 2.2), look_at: (375.4, 130.4, 1.2), fov: 70, note: "p12 Spilled load: stranded_vehicle"),
@@ -178,7 +178,7 @@
         (name: "small_p18", eye: (997.0, 487.0, 3.2), look_at: (986.0, 476.0, 1.9), fov: 70, note: "p18 East gate: gate"),
         (name: "small_p19", eye: (842.4, 187.6, 3.1), look_at: (858.0, 172.0, 0.9), fov: 70, note: "p19 Planters' trailer: camp"),
         (name: "small_p20", eye: (440.6, 473.6, 3.1), look_at: (425.0, 458.0, 1.5), fov: 70, note: "p20 The deadman: deadman"),
-        (name: "small_p21", eye: (174.8, 752.2, 3.0), look_at: (190.3, 736.7, 1.2), fov: 70, note: "p21 Gauging hut: works"),
+        (name: "small_p21", eye: (210.0, 742.0, 4.0), look_at: (190.0, 735.0, 1.5), fov: 70, note: "p21 Gauging hut: works"),
     ],
     // The show-off fly-through (DIRECTION_LOG 60; art/mocks/maps/hullfall/flythrough.mp4). It starts 11 s before the
     // first settle (420 s), so the Bow tips while the camera is on it.
