@@ -14,6 +14,7 @@
 #[allow(unused_imports)]
 use vetf_art::{capture, config, harbour, lighting, render};
 
+pub mod derrick;
 pub mod dress;
 pub mod far;
 pub mod forest;
@@ -201,6 +202,7 @@ pub fn build_art() -> HullMeshes {
     {
         file(at, m);
     }
+    file(sim::hulls::derrick_at().extend(0.0), derrick::art());
     let c = sim::layout::crater();
     listener::art(site.entry(chunk_of(c.extend(0.0))).or_default());
     let mut water = ArtMesh::default();

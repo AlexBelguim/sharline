@@ -45,7 +45,7 @@ pub fn tree(m: &mut ArtMesh, t: &Tree) {
     }
     let at = t.at;
     // a few centimetres up or down by place, so two crowns that overlap never share a plane
-    let lift = Vec3::Z * 0.06 * (hash01(at.x, at.y, 991) - 0.5);
+    let lift = Vec3::Z * 0.06 * (hash01(at.x, at.y, 993) - 0.5);
     let at = at + lift;
     let s = t.seed;
     let top = TRUNK.1;

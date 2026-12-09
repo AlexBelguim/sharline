@@ -283,17 +283,34 @@ fn anvil(out: &mut Vec<Piece>) {
     k.bx((677.5, 682.0), (14.4, 17.5), (-0.3, 0.1), Role::Scaffold);
 }
 
-/// The derrick in the Furrow (Z2's top end): a stair tower to +24.
+/// The salvage derrick in the Furrow (Z2's top end): a stair tower to +24 (the art puts the lattice, the boom and
+/// the guys round it), a winch at its foot.
 pub fn derrick_at() -> Vec2 {
     q(521.0, -14.0)
 }
 pub const DERRICK_TOP: f32 = 24.0;
+/// The platform's half size along and across the scar.
+pub const DERRICK_HALF: (f32, f32) = (6.0, 3.0);
+/// The derrick's frame: on the Furrow's floor, x along the scar toward the gorge, y toward the scar's middle.
+pub fn derrick_frame() -> Frame {
+    Frame { o: derrick_at().extend(scar_floor(521.0)), ..scar() }
+}
+/// The platform's height over the derrick's foot.
+pub fn derrick_height() -> f32 {
+    DERRICK_TOP - scar_floor(521.0)
+}
+/// The hull plate the derrick has in its slings (cover, like the other plates on the scar's floor).
+pub fn slung_plate() -> Frame {
+    scar_at(524.0).at(Vec3::new(0.0, 3.0, scar_floor(524.0) - 0.4)).turned(60.0).rolled(-10.0)
+}
+/// The slung plate's size: half its length, half its thickness, its height.
+pub const PLATE_SIZE: (f32, f32, f32) = (3.5, 0.25, 3.2);
 
 fn derrick(out: &mut Vec<Piece>) {
-    let c = derrick_at();
-    let f = Frame { o: c.extend(scar_floor(521.0)), ..scar() };
-    let mut k = Kit::new(out, f);
-    k.stair_tower(0.0, DERRICK_TOP - scar_floor(521.0), Role::Lattice);
+    let mut k = Kit::new(out, derrick_frame());
+    k.stair_tower(0.0, derrick_height(), Role::Stair);
+    // the winch, on the boom's side of the tower
+    k.bx((-1.6, 1.6), (4.6, 6.6), (0.0, 1.7), Role::Machinery);
 }
 
 /// Debris on the scar floor: cargo pods, standing hull plates and the deck crane's jib (cover).
@@ -310,7 +327,7 @@ fn debris(out: &mut Vec<Piece>) {
         (540.0, -6.0, 35.0),
     ];
     for (s, t, yaw) in pods {
-        let f = scar().at(Vec3::new(s, t, scar_floor(s))).turned(yaw);
+        let f = scar_at(s).at(Vec3::new(0.0, t, scar_floor(s))).turned(yaw);
         Kit::new(out, f).bx((-3.0, 3.0), (-1.2, 1.2), (-0.3, 2.6), Role::Pod);
     }
     let plates = [
@@ -321,14 +338,15 @@ fn debris(out: &mut Vec<Piece>) {
         (214.0, -1.0, -65.0, -8.0),
         (238.0, 8.0, 45.0, 14.0),
         (455.0, -2.0, -30.0, 9.0),
-        (520.0, 12.0, 60.0, -10.0),
     ];
     for (s, t, yaw, lean) in plates {
-        let f = scar().at(Vec3::new(s, t, scar_floor(s) - 0.4)).turned(yaw).rolled(lean);
+        let f = scar_at(s).at(Vec3::new(0.0, t, scar_floor(s) - 0.4)).turned(yaw).rolled(lean);
         Kit::new(out, f).bx((-3.5, 3.5), (-0.25, 0.25), (0.0, 3.2), Role::Plate);
     }
+    let (l, w, h) = PLATE_SIZE;
+    Kit::new(out, slung_plate()).bx((-l, l), (-w, w), (0.0, h), Role::Plate);
     // the deck crane's jib, lying across the scar in the Ember Field
-    let f = scar().at(Vec3::new(182.0, 0.0, scar_floor(182.0))).turned(78.0);
+    let f = scar_at(182.0).at(Vec3::new(0.0, 0.0, scar_floor(182.0))).turned(78.0);
     Kit::new(out, f).bx((-22.0, 22.0), (-0.8, 0.8), (-0.2, 1.4), Role::Machinery);
 }
 

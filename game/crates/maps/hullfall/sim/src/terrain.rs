@@ -105,11 +105,23 @@ pub const GOUGE: (f32, f32, f32) = (5.0, 2.0, 0.8);
 /// The deadman's drag gouges: two ruts behind the tractor (away from the Bow), from and to (m behind it), apart, deep.
 pub const DRAG: (f32, f32, f32, f32) = (2.5, 8.5, 1.2, 0.35);
 
-/// The berm's height over the forest floor at (s, t), its dozer cuts taken out.
+/// How much higher the berm stands on the outside of a bend, where the earth was ploughed out (m).
+pub const BERM_OUTSIDE: f32 = 1.6;
+/// The steepest a scar wall gets (degrees, at its top): under the 46 a boot holds on, so every wall can be climbed.
+pub const WALL_MAX_DEG: f32 = 42.0;
+/// How much of a wall's rise comes late: 0 a plain ramp, more a wall that starts gently at the floor (the earth that
+/// slid down it) and steepens to its crest.
+pub const WALL_SAG: f32 = 0.22;
+
+/// The berm's height over the forest floor at (s, t), its dozer cuts taken out. No two stretches of it are alike:
+/// it stands up to a third higher or lower than the plan's table along its length, and higher on the outside of a
+/// bend.
 pub fn berm(s: f32, t: f32) -> f32 {
     let side = if t < 0.0 { -1.0 } else { 1.0 };
     let table: &[(f32, f32)] = if side < 0.0 { &BERM_NORTH } else { &BERM_SOUTH };
-    let mut b = table_at(table, s.clamp(0.0, 650.0));
+    let sc = s.clamp(0.0, 650.0);
+    let mut b = table_at(table, sc) * (0.65 + 0.7 * wander(sc * 1.7, if side < 0.0 { 2.6 } else { 4.4 }));
+    b += BERM_OUTSIDE * (side * bend_outside(sc)).max(0.0) * ((sc - 30.0) / 40.0).clamp(0.0, 1.0);
     for (sc, cs) in DOZER_CUTS {
         if cs == side {
             b *= smoothstep(DOZER_CUT_HW, DOZER_CUT_HW + 4.0, (s - sc).abs());
@@ -131,6 +143,34 @@ fn table_at(table: &[(f32, f32)], x: f32) -> f32 {
     table[table.len() - 1].1
 }
 
+/// How far out from the crest the thrown earth runs at `s` on `side` (m): the plan's berm fall in most places, two
+/// or three times that where a tongue of it was flung.
+pub fn thrown(s: f32, side: f32) -> f32 {
+    let k = wander(s * 0.8, if side < 0.0 { 6.2 } else { 8.9 });
+    BERM_FALL * (0.75 + 2.2 * k * k)
+}
+
+/// A point's place in the scar's cross-section ([`Shaping::scar_side`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScarSide {
+    /// How far from the scar's middle (m): |t| along the scar, the distance round its two ends.
+    pub out: f32,
+    /// The floor's half width, the half width to the crest, and how far past the crest the thrown earth runs.
+    pub floor_hw: f32,
+    pub crest_hw: f32,
+    pub thrown: f32,
+    /// The floor's height and the crest's.
+    pub floor_z: f32,
+    pub crest_z: f32,
+}
+
+impl ScarSide {
+    /// Up the wall: 0 at the floor's edge, 1 at the crest (beyond both, out of 0..1).
+    pub fn up_wall(&self) -> f32 {
+        (self.out - self.floor_hw) / (self.crest_hw - self.floor_hw).max(1.0)
+    }
+}
+
 /// Everything the ground is shaped by, beyond the layout's constants.
 pub struct Shaping {
     pub aprons: Vec<Apron>,
@@ -140,43 +180,122 @@ pub struct Shaping {
     /// The other roads (for the ditches' breaks at crossings).
     others: Vec<Vec<Vec2>>,
     west_bank: Vec<Vec2>,
+    /// The level pads: the built places' yards and the small places.
+    pads: Vec<Pad>,
+}
+
+/// The big rolls' height (m, the first of three waves) and the gullies' depth.
+const ROLL_M: f32 = 2.4;
+const GULLY_M: f32 = 2.6;
+/// How far out from a level pad the land comes back to its own height (m).
+const PAD_BLEND: f32 = 22.0;
+
+/// A level pad in the rolling ground: a yard or a small place's round, and the height it is levelled at.
+struct Pad {
+    yard: Option<Yard>,
+    at: Vec2,
+    r: f32,
+    z: f32,
+}
+
+impl Pad {
+    fn outside(&self, p: Vec2) -> f32 {
+        match &self.yard {
+            Some(y) => y.outside(p),
+            None => (p.distance(self.at) - self.r).max(0.0),
+        }
+    }
 }
 
 impl Shaping {
     pub fn new(aprons: Vec<Apron>) -> Self {
         let s = Story::get();
         let line_of = |n: &str| s.road(n).map(|r| line(&r.line)).unwrap_or_default();
-        Self {
+        let mut me = Self {
             aprons,
             river: river(),
             yards: s.yards.clone(),
             haul: line_of("Haul Road"),
             others: s.roads.iter().filter(|r| r.name != "Haul Road").map(|r| line(&r.line)).collect(),
             west_bank: line_of("West Bank Track"),
-        }
+            pads: Vec::new(),
+        };
+        let yards = s.yards.iter().map(|y| (Some(y.clone()), v(y.at), 0.0));
+        let small = s.small.iter().map(|m| (None, v(m.at), (m.clear_m * 0.6).max(5.0)));
+        me.pads = yards.chain(small).map(|(yard, at, r)| Pad { yard, at, r, z: me.rolls(at) }).collect();
+        me
     }
 
     /// The forest floor: the ridge and the rolls, before the scar, the gorge and the crater cut into it.
     pub fn natural(&self, p: Vec2) -> f32 {
+        let mut rolls = self.rolls(p);
+        // a built yard and a small place stand on level ground, at the height the land has there
+        for pad in &self.pads {
+            let out = pad.outside(p);
+            if out < PAD_BLEND {
+                rolls = lerp(pad.z, rolls, smoothstep(0.0, PAD_BLEND, out));
+            }
+        }
+        self.base(p) + rolls
+    }
+
+    /// The land's big shapes, which nothing rolls: the north ridge, the spur and the mast's knoll.
+    fn base(&self, p: Vec2) -> f32 {
         let fx = smoothstep(250.0, 330.0, p.x);
         let ridge = RIDGE_Z * smoothstep(RIDGE_Y.0, RIDGE_Y.1, p.y) * fx;
         let spur = 4.5 * (-(p.distance(Z4_SPUR) / 22.0).powi(2)).exp();
         let mast = 2.0 * (-(p.distance(MAST) / 20.0).powi(2)).exp();
-        let rolls = 0.8 * (p.x / 47.0 + 0.7).sin() * (p.y / 39.0).cos() + 0.5 * ((p.x + 1.7 * p.y) / 31.0).sin();
-        let mut mask: f32 = 1.0;
-        // the built places' yards are level
-        for y in &self.yards {
-            mask = mask.min(smoothstep(0.0, 20.0, y.outside(p)));
-        }
+        ridge + spur + mast
+    }
+
+    /// The forest floor's rolls at `p`, without the level pads: rises and hollows a hundred metres and more across,
+    /// the small rolls on them, and the gullies that drain to the river. Level along the gorge's rim, along the scar
+    /// (its berms are measured from level ground) and round the crater.
+    fn rolls(&self, p: Vec2) -> f32 {
+        let wave = |turn: f32, len: f32, phase: f32| (p.dot(Vec2::from_angle(turn)) / len + phase).sin();
+        let big = ROLL_M * (wave(0.4, 29.0, 1.1) + 0.72 * wave(1.9, 21.0, 4.0) + 0.5 * wave(2.9, 13.5, 2.2));
+        let small = 0.8 * (p.x / 47.0 + 0.7).sin() * (p.y / 39.0).cos() + 0.5 * ((p.x + 1.7 * p.y) / 31.0).sin();
         let (dr, _) = river_dist(&self.river, p);
-        mask = mask.min(smoothstep(GORGE_RIM_HW + 6.0, GORGE_RIM_HW + 40.0, dr));
+        // a gully every 140 m or so along the river, wandering, deepest a little way back from the rim and gone
+        // 200 m from it
+        let line = (p.y / 45.0 + 0.6 * (p.x / 37.0).sin() + 0.4 * (p.x / 83.0 + 1.0).sin()).sin().abs();
+        let gully = -GULLY_M
+            * (1.0 - line).powi(3)
+            * smoothstep(GORGE_RIM_HW + 20.0, GORGE_RIM_HW + 70.0, dr)
+            * (1.0 - smoothstep(120.0, 220.0, dr));
+        let mut mask: f32 = smoothstep(GORGE_RIM_HW + 6.0, GORGE_RIM_HW + 40.0, dr);
         let (s, t) = st(p);
         if s > -40.0 && s < 700.0 {
-            mask = mask.min(smoothstep(scar_w(s.max(0.0)) + 6.0, scar_w(s.max(0.0)) + 30.0, t.abs()));
+            // (level from the widest a scar's edge gets: the crest's height must not depend on the edge it sets)
+            mask = mask.min(smoothstep(scar_w(s.max(0.0)) + 12.0, scar_w(s.max(0.0)) + 36.0, t.abs()));
         }
         mask = mask.min(smoothstep(CRATER_OUT_R, CRATER_OUT_R + 25.0, p.distance(crater())));
-        // the roads stay gentle
-        ridge + spur + mast + rolls * mask
+        (big + small + gully) * mask
+    }
+
+    /// Where `p` is in the scar's cross-section, if it is along the scar at all: the floor, the wall up to the
+    /// berm's crest (each side's own ragged edge, and never nearer the floor than a wall that can be climbed needs),
+    /// and the earth thrown out past it.
+    pub fn scar_side(&self, p: Vec2) -> Option<ScarSide> {
+        let (s, t) = st(p);
+        if !(s > -40.0 && s < 670.0) {
+            return None;
+        }
+        let sc = s.clamp(0.0, 650.0);
+        let side = if t < 0.0 { -1.0 } else { 1.0 };
+        let (floor_z, floor_hw) = (scar_floor(sc), scar_floor_hw(sc));
+        let out = if s < 0.0 {
+            (t * t + (s * 3.0) * (s * 3.0)).sqrt()
+        } else if s > 650.0 {
+            (t * t + ((s - 650.0) * 3.0).powi(2)).sqrt()
+        } else {
+            t.abs()
+        };
+        let crest_z = self.natural(p) + berm(s, t);
+        // wide enough that the wall's top is no steeper than a boot holds
+        let run = (1.0 + WALL_SAG) * (crest_z - floor_z).max(0.0) / WALL_MAX_DEG.to_radians().tan();
+        let crest_hw = scar_edge(sc, side).max(floor_hw + run);
+        Some(ScarSide { out, floor_hw, crest_hw, thrown: thrown(sc, side), floor_z, crest_z })
     }
 
     /// The ground height at design point `p`.
@@ -186,23 +305,15 @@ impl Shaping {
 
         // the scar: its floor, its walls and the berms thrown up either side
         let (s, t) = st(p);
-        if s > -40.0 && s < 670.0 {
-            let sc = s.clamp(0.0, 650.0);
-            let (w, zf, fw) = (scar_w(sc), scar_floor(sc), scar_floor_hw(sc));
-            let tt = if s < 0.0 {
-                (t * t + (s * 3.0) * (s * 3.0)).sqrt()
-            } else if s > 650.0 {
-                (t * t + ((s - 650.0) * 3.0).powi(2)).sqrt()
-            } else {
-                t.abs()
-            };
-            let crest = nat + berm(s, t);
-            z = if tt <= fw {
-                zf
-            } else if tt <= w {
-                lerp(zf, crest, (tt - fw) / (w - fw))
-            } else if tt <= w + BERM_FALL {
-                lerp(crest, nat, smoothstep(0.0, 1.0, (tt - w) / BERM_FALL)).max(nat)
+        if let Some(c) = self.scar_side(p) {
+            z = if c.out <= c.floor_hw {
+                c.floor_z
+            } else if c.out <= c.crest_hw {
+                // the wall: gentle at its foot, where the earth slid down, steeper to the crest
+                let k = c.up_wall();
+                lerp(c.floor_z, c.crest_z, (1.0 - WALL_SAG) * k + WALL_SAG * k * k)
+            } else if c.out <= c.crest_hw + c.thrown {
+                lerp(c.crest_z, nat, smoothstep(0.0, 1.0, (c.out - c.crest_hw) / c.thrown)).max(nat)
             } else {
                 nat
             };

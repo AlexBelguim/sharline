@@ -25,13 +25,25 @@ N = (-D[1], D[0])
 SCAR_W = [(0, 10), (40, 26), (110, 30), (250, 28), (440, 34), (560, 32), (650, 32)]
 
 
+# The scar's bends (the sim's `layout::BENDS`): from s, to s, how far its middle swings to the south-east (m). None
+# along a hull section.
+BENDS = [(110.0, 247.0, 13.0), (436.0, 552.0, -10.0)]
+
+
+def bend(s):
+    return sum(out * math.sin(math.pi * (s - a) / (b - a)) ** 2 for a, b, out in BENDS if a < s < b)
+
+
 def q(s, t=0.0):
+    """The point `s` metres along the scar and `t` across from its middle (the sim's `layout::q`)."""
+    t += bend(s)
     return (S0[0] + D[0] * s + N[0] * t, S0[1] + D[1] * s + N[1] * t)
 
 
 def st(p):
     r = (p[0] - S0[0], p[1] - S0[1])
-    return (r[0] * D[0] + r[1] * D[1], r[0] * N[0] + r[1] * N[1])
+    s = r[0] * D[0] + r[1] * D[1]
+    return (s, r[0] * N[0] + r[1] * N[1] - bend(s))
 
 
 def scar_w(s):

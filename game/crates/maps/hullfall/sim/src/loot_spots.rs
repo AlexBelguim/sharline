@@ -96,7 +96,7 @@ fn ground(id: impl Into<String>, frame: Frame, at: (f32, f32, f32)) -> Spot {
 
 /// The design frame at the scar's (s, t) (local z: the scar floor's height there).
 fn scar_at(s: f32, t: f32) -> (Frame, (f32, f32, f32)) {
-    (scar(), (s, t, scar_floor(s)))
+    (super::layout::scar_at(s), (0.0, t, scar_floor(s)))
 }
 
 /// The sections of the file: a comment and its spots.

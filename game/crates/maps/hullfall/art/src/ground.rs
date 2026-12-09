@@ -15,7 +15,7 @@ use bevy::math::{Vec2, Vec3};
 use std::collections::HashSet;
 use vetf_map_hullfall::layout::*;
 use vetf_map_hullfall::story::{self, Story, Yard};
-use vetf_map_hullfall::terrain::field;
+use vetf_map_hullfall::terrain::{Shaping, field};
 use vetf_sim::movement::collision::Heightfield;
 
 /// A chunk's size (cells, = metres).
@@ -93,6 +93,7 @@ pub struct Env {
     screen: Poly,
     cuts: Vec<Poly>,
     camp: Yard,
+    shaping: Shaping,
 }
 
 /// An outline with its bounds (a point far outside them is far from it: the fields only need it near).
@@ -131,6 +132,7 @@ impl Env {
             screen: Poly::new(story::line(&s.screen)),
             cuts: s.cuts.iter().map(|c| Poly::new(story::line(&c.outline))).collect(),
             camp: s.yards.iter().find(|y| y.id == "camp").expect("the camp's yard").clone(),
+            shaping: Shaping::new(vetf_map_hullfall::hulls::aprons()),
         }
     }
 }
@@ -183,22 +185,13 @@ pub fn fields(e: &Env, p: Vec2, h: f32, slope: f32) -> [f32; N] {
     f[3] = glass.max(crack - (0.25 + 0.012 * r)).max(4.5 - r);
     f[5] = r - (CRATER_RIM_R - 2.0 + 3.0 * n1);
     f[6] = r - (CRATER_RIM_R + 5.0 + 5.0 * n2 + 2.0 * n1);
-    // the scar
-    let (s, t) = st(p);
-    let in_s = s > -40.0 && s < 670.0;
-    if in_s {
-        let sc = s.clamp(0.0, 650.0);
-        let (w, fw) = (scar_w(sc), scar_floor_hw(sc));
-        let tt = if s < 0.0 {
-            (t * t + (s * 3.0) * (s * 3.0)).sqrt()
-        } else if s > 650.0 {
-            (t * t + ((s - 650.0) * 3.0).powi(2)).sqrt()
-        } else {
-            t.abs()
-        };
-        let fs = tt - (w - 0.3);
+    // the scar: the very cross-section the ground was shaped by, so the paint's edges are the ground's
+    let (s, _) = st(p);
+    let side = e.shaping.scar_side(p);
+    if let Some(c) = side {
+        let fs = c.out - (c.crest_hw - 0.3);
         // the wall's place, 0 at the floor's edge, 1 at the crest
-        let q = ((tt - fw) / (w - fw).max(1.0)) + 0.06 * (n1 - 0.5);
+        let q = c.up_wall() + 0.06 * (n1 - 0.5);
         let ember = (EMBER.0 - s + 6.0 * n1).max(s - EMBER.1 + 6.0 * n1);
         let furrow = (FURROW.0 - s + 8.0 * n1).max(s - (FURROW.1 + 30.0) + 8.0 * n1);
         f[8] = fs.max(ember).max(q - 0.05);
@@ -221,7 +214,7 @@ pub fn fields(e: &Env, p: Vec2, h: f32, slope: f32) -> [f32; N] {
     f[16] = road(&e.used, 1.0) - 0.35 * (n1 - 0.5);
     f[18] = road(&e.old, 0.6);
     // the scar's lips at its two ends: sand thrown up round the first touch and under the Bow
-    if in_s {
+    if side.is_some() {
         let lip = |s0: f32| (p - q(s0, 0.0)).length() - (14.0 + 6.0 * n1);
         f[7] = lip(-18.0).min(lip(668.0)).max(-f[11]);
     }

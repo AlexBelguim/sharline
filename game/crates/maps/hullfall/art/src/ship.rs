@@ -15,7 +15,7 @@ use bevy::math::{Vec2, Vec3};
 use std::f32::consts::{PI, TAU};
 use vetf_map_hullfall::geom::Frame;
 use vetf_map_hullfall::hulls::{AFT_S, FORE_S, Section, TAIL_S};
-use vetf_map_hullfall::layout::{scar, scar_floor};
+use vetf_map_hullfall::layout::{scar, scar_at, scar_floor};
 
 /// One cross-section: the keel's half width and height, the half beam with the chine's and the shoulder's heights,
 /// the top's half width and height.
@@ -714,12 +714,12 @@ pub fn pieces() -> ArtMesh {
     );
     collar(&mut m, Vec3::new(0.0, -7.8, 4.0), -Vec3::Y, 2.6, 3.0);
     m.cuboid(Paint::Funnel, Vec3::new(7.0, -10.4, 1.2), Vec3::new(12.0, -7.9, 5.4));
-    let neck = scar().at(Vec3::new(482.0, 6.0, scar_floor(482.0) - 1.6)).turned(-37.0).pitched(7.0).rolled(34.0);
+    let neck = scar_at(482.0).at(Vec3::new(0.0, 6.0, scar_floor(482.0) - 1.6)).turned(-37.0).pitched(7.0).rolled(34.0);
     bake(&mut out, m, &neck);
 
     // thrown: three of the waist's tanks in the Ember Field (one whole on its side, one burst open, one a dome
     // half in the ground) and a length of the cage
-    let ember = |s: f32, t: f32, dz: f32| scar().at(Vec3::new(s, t, scar_floor(s) + dz));
+    let ember = |s: f32, t: f32, dz: f32| scar_at(s).at(Vec3::new(0.0, t, scar_floor(s) + dz));
     let mut m = ArtMesh::default();
     ball(&mut m, Paint::HullSoot, Paint::HullScorch, Vec3::new(0.0, 0.0, 0.0), 6.4, Vec3::new(0.3, 0.2, 1.0), -1.0);
     bake(&mut out, m, &ember(141.0, 15.0, 3.6));

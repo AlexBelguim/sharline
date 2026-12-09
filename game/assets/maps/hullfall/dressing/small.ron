@@ -6,9 +6,9 @@
     seed: 3138,
     env: (wind_from_deg: 270.0),
     pieces: [
-        (id: "pod_trace_0", kit: "tree_snag", position: [672, 672, 0], dimensions_m: [7, 2.6, 5], yaw_deg: 301.77, on_ground: true),
-        (id: "pod_trace_1", kit: "tree_snag", position: [684.15, 653.52, 0], dimensions_m: [7, 2.6, 6], yaw_deg: 301.77, on_ground: true),
-        (id: "pod_trace_2", kit: "tree_snag", position: [697, 636, 0], dimensions_m: [7, 2.6, 7], yaw_deg: 301.77, on_ground: true),
+        (id: "pod_trace_0", kit: "tree_snag", position: [672, 672, 0], dimensions_m: [7, 2.6, 5], yaw_deg: 301.94, on_ground: true),
+        (id: "pod_trace_1", kit: "tree_snag", position: [684.15, 653.52, 0], dimensions_m: [7, 2.6, 6], yaw_deg: 301.94, on_ground: true),
+        (id: "pod_trace_2", kit: "tree_snag", position: [697, 636, 0], dimensions_m: [7, 2.6, 7], yaw_deg: 301.94, on_ground: true),
     ],
     rules: [
         (id: "p01_the_shear", tool: "cluster", at: [919.25, 674.3], yaw_deg: 113.11, seed: 1, purpose: "the_shear",

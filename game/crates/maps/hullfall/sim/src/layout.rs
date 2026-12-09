@@ -1,9 +1,11 @@
 //! HULLFALL's layout numbers (design/maps/colony_wreck/MAP.md and `src/layout.py`), in the design frame: metres,
 //! x east, y north, z up, origin at the play area's south-west corner.
 //!
-//! The impact scar runs straight from its first touch at [`S0`] toward the south-west: `s` is metres along it, `t`
-//! metres across it, positive to its south-east side ([`scar`], [`q`], [`st`]). Everything on the wreck is placed in
-//! (s, t).
+//! The impact scar runs from its first touch at [`S0`] toward the south-west: `s` is metres along its bearing, `t`
+//! metres across from its middle, positive to its south-east side ([`q`], [`st`]). Its middle is not a straight line
+//! (DIRECTION_LOG 73): it swings out between the hull sections ([`BENDS`], [`bend`]), where what slid on slewed, and
+//! is straight along each section, so the sections' own frames are the straight one's ([`scar`]). Everything on the
+//! wreck is placed in (s, t); what lies between the sections takes its frame from [`scar_at`].
 
 use super::geom::Frame;
 use glam::{Vec2, Vec3};
@@ -31,15 +33,58 @@ pub fn n() -> Vec2 {
     Vec2::new(-d.y, d.x)
 }
 
-/// The scar's frame: `u` along s, `v` along t, `w` up, origin at the first touch at height 0.
+/// The straight frame along the scar's bearing: `u` along s, `v` along t, `w` up, origin at the first touch at
+/// height 0. The scar's own frame wherever it does not bend: along every hull section.
 pub fn scar() -> Frame {
     let (d, n) = (d(), n());
     Frame { o: Vec3::new(S0.x, S0.y, 0.0), u: Vec3::new(d.x, d.y, 0.0), v: Vec3::new(n.x, n.y, 0.0), w: Vec3::Z }
 }
 
-/// The point `s` metres along the scar and `t` across it.
+/// The scar's bends: from s, to s, and how far its middle swings to the south-east at the bend's middle (m). One in
+/// the Ember Field, where the holds slewed south-east as the waist tore; one the other way in the Furrow, where the
+/// Bow ran on alone. None along a hull section.
+pub const BENDS: [(f32, f32, f32); 2] = [(110.0, 247.0, 13.0), (436.0, 552.0, -10.0)];
+
+/// How far the scar's middle is off its straight bearing at `s` (m, positive to the south-east).
+pub fn bend(s: f32) -> f32 {
+    BENDS
+        .iter()
+        .filter(|b| s > b.0 && s < b.1)
+        .map(|&(a, b, out)| out * (std::f32::consts::PI * (s - a) / (b - a)).sin().powi(2))
+        .sum()
+}
+
+/// The slope of [`bend`] (m per m along s).
+pub fn bend_slope(s: f32) -> f32 {
+    use std::f32::consts::PI;
+    BENDS
+        .iter()
+        .filter(|b| s > b.0 && s < b.1)
+        .map(|&(a, b, out)| out * PI / (b - a) * (2.0 * PI * (s - a) / (b - a)).sin())
+        .sum()
+}
+
+/// Which side is the outside of the scar's curve at `s`: 1 where it curves away from the south-east side (the earth
+/// was ploughed out that way), -1 the other way, 0 where it runs straight; and in between.
+pub fn bend_outside(s: f32) -> f32 {
+    use std::f32::consts::PI;
+    BENDS
+        .iter()
+        .filter(|b| s > b.0 && s < b.1)
+        .map(|&(a, b, out)| -out.signum() * (2.0 * PI * (s - a) / (b - a)).cos())
+        .sum()
+}
+
+/// The scar's own frame at `s`: origin on its middle at height 0, `u` along it there, `v` across, `w` up. What lies
+/// between the hull sections (thrown pieces, debris) is placed in it, so it lies with the scar's line.
+pub fn scar_at(s: f32) -> Frame {
+    let u = (d() + n() * bend_slope(s)).normalize();
+    Frame { o: q(s, 0.0).extend(0.0), u: u.extend(0.0), v: Vec2::new(-u.y, u.x).extend(0.0), w: Vec3::Z }
+}
+
+/// The point `s` metres along the scar and `t` across from its middle.
 pub fn q(s: f32, t: f32) -> Vec2 {
-    S0 + d() * s + n() * t
+    S0 + d() * s + n() * (t + bend(s))
 }
 
 /// The point at (s, t) at height z.
@@ -50,7 +95,8 @@ pub fn q3(s: f32, t: f32, z: f32) -> Vec3 {
 /// The inverse of [`q`].
 pub fn st(p: Vec2) -> (f32, f32) {
     let r = p - S0;
-    (r.dot(d()), r.dot(n()))
+    let s = r.dot(d());
+    (s, r.dot(n()) - bend(s))
 }
 
 // ---------------------------------------------------------------- the scar
@@ -59,16 +105,23 @@ pub fn st(p: Vec2) -> (f32, f32) {
 pub const SCAR_W: [(f32, f32); 7] =
     [(0.0, 10.0), (40.0, 26.0), (110.0, 30.0), (250.0, 28.0), (440.0, 34.0), (560.0, 32.0), (650.0, 32.0)];
 /// The scar floor's height along s: shallow at the first touch, -4 along the holds, -6 in the Furrow, rising to the
-/// rim lip under the Bow.
-pub const SCAR_FLOOR: [(f32, f32); 8] = [
+/// rim lip under the Bow. Deeper where a section struck: the pit the waist's tanks blew in the Ember Field, with the
+/// earth the holds pushed up ahead of it; the Furrow deepest where the neck dug in.
+pub const SCAR_FLOOR: [(f32, f32); 14] = [
     (0.0, 0.0),
     (40.0, -4.0),
+    (118.0, -4.0),
+    (160.0, -5.2),
+    (196.0, -4.6),
+    (226.0, -3.4),
+    (247.0, -4.0),
     (430.0, -4.0),
     (450.0, -6.0),
+    (482.0, -7.2),
+    (520.0, -6.0),
     (560.0, -6.0),
     (600.0, -4.4),
     (640.0, -2.4),
-    (700.0, -2.4),
 ];
 /// The berms either side of the scar.
 pub const BERM_Z: f32 = 3.0;
@@ -90,8 +143,25 @@ fn lerp_table(table: &[(f32, f32)], x: f32) -> f32 {
     table[table.len() - 1].1
 }
 
+/// The scar's half width as drawn in the plan (to the crest of its berm); each side's own edge is ragged about it
+/// ([`scar_edge`]).
 pub fn scar_w(s: f32) -> f32 {
     lerp_table(&SCAR_W, s)
+}
+
+/// A steady 0..1 wander along a line (a few crossed waves), for edges and crests that must not run ruler-straight.
+pub fn wander(x: f32, salt: f32) -> f32 {
+    let a = (x / 19.0 + salt * 3.1).sin();
+    let b = (x / 7.3 + salt * 5.7 + 1.3 * (x / 31.0 + salt).sin()).sin();
+    let c = (x / 43.0 - salt * 2.3).sin();
+    (0.5 + 0.22 * a + 0.13 * b + 0.15 * c).clamp(0.0, 1.0)
+}
+
+/// One side's own half width to the crest of its berm at `s` (`side`: -1 north-west, 1 south-east): the plan's,
+/// torn ragged (a little in here, some metres out there), and narrow where the scar starts.
+pub fn scar_edge(s: f32, side: f32) -> f32 {
+    let rag = -1.5 + 6.5 * wander(s, if side < 0.0 { 0.37 } else { 1.91 });
+    scar_w(s) + rag * ((s - 8.0) / 40.0).clamp(0.0, 1.0)
 }
 
 pub fn scar_floor(s: f32) -> f32 {
