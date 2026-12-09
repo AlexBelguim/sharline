@@ -1,0 +1,21 @@
+// HULLFALL's dressing: the forest's thickets as one merged piece each (STORY_LAYOUT 4; the trees are the map's code).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "hullfall",
+    seed: 3138,
+    env: (wind_from_deg: 270.0),
+    pieces: [
+        // the Mill Thicket: planted about fifteen years ago, never thinned since the Hush
+        (id: "mill_thicket_0", kit: "thicket", outline: [[477.3, 294.66], [445, 277], [390, 238], [400, 185], [450, 176], [483.76, 182]], on_ground: true, settings: {"density": 1, "edge_m": 6}),
+        (id: "mill_thicket_1", kit: "thicket", outline: [[520, 318], [485.07, 298.9], [491.7, 183.41], [540, 192], [548, 262]], on_ground: true, settings: {"density": 1, "edge_m": 6}),
+        // the Rim Belt: planted about fifteen years ago, never thinned since the Hush
+        (id: "rim_belt_0", kit: "thicket", outline: [[196.31, 510], [232, 510], [240, 470], [252, 420], [216, 420], [200, 470]], on_ground: true, settings: {"density": 1, "edge_m": 6}),
+        (id: "rim_belt_1", kit: "thicket", outline: [[196.31, 510], [188, 600], [214, 600], [232, 510]], on_ground: true, settings: {"density": 1, "edge_m": 6}),
+        // Block 10: planted about fifteen years ago, never thinned since the Hush
+        (id: "block_10_0", kit: "thicket", outline: [[850, 250], [930, 236], [955, 300], [900, 350], [840, 320]], on_ground: true, settings: {"density": 1, "edge_m": 6}),
+        // the Old Burn: planted about fifteen years ago, never thinned since the Hush
+        (id: "old_burn_0", kit: "thicket", outline: [[480, 700], [560, 694.59], [560, 752.29], [500, 760]], on_ground: true, settings: {"density": 1, "edge_m": 6}),
+        (id: "old_burn_1", kit: "thicket", outline: [[560, 694.59], [628, 690], [640, 742], [560, 752.29]], on_ground: true, settings: {"density": 1, "edge_m": 6}),
+    ],
+)

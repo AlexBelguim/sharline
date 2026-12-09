@@ -58,6 +58,29 @@ fn fights_by_tile(mesh: &ArtMesh, limit: usize) -> Vec<String> {
     found
 }
 
+/// The triangles of `mesh` within `band` metres of the map's edge (design 0..1000 x 0..800).
+fn edge_band(mesh: &ArtMesh, band: f32) -> ArtMesh {
+    let mut out = ArtMesh::default();
+    for (paint, part) in &mesh.parts {
+        for t in part.indices.chunks(3) {
+            let near = t.iter().any(|&i| {
+                let d = to_design(Vec3::from_array(part.positions[i as usize]));
+                d.x < band || d.y < band || d.x > 1000.0 - band || d.y > 800.0 - band
+            });
+            if near {
+                let o = out.parts.entry(*paint).or_default();
+                let base = o.positions.len() as u32;
+                for &i in t {
+                    o.positions.push(part.positions[i as usize]);
+                    o.normals.push(part.normals[i as usize]);
+                }
+                o.indices.extend([base, base + 1, base + 2]);
+            }
+        }
+    }
+    out
+}
+
 fn report(bad: &mut Vec<String>) {
     bad.sort();
     bad.dedup();
@@ -104,9 +127,11 @@ fn no_faces_flicker() {
     bad.extend(fights_by_tile(&lit, 1000));
     bow.append(&a.pad_dead);
     bad.extend(fights_by_tile(&bow, 1000));
+    // the far hills with the ground along the map's edge, where they meet (the far hills' faces are kilometres
+    // across: checked whole, not by tile; the rest of the ground is checked by tile above, as checked whole its
+    // faces hundreds of metres out are too coarse in f32 to tell from their neighbours)
     let mut far = a.far.clone();
-    far.append(&ground);
-    // (the far hills' faces are kilometres across: checked whole, not by tile)
+    far.append(&edge_band(&ground, 40.0));
     bad.extend(far.fighting_faces(1000));
     report(&mut bad);
 }
@@ -116,14 +141,29 @@ fn no_faces_flicker() {
 #[test]
 fn the_triangle_budget_holds() {
     let a = art();
-    for c in &a.ground {
-        assert!(c.mesh.triangles() <= 8_000, "ground chunk {} {}: {}", c.i, c.j, c.mesh.triangles());
-    }
+    // (every chunk over its budget, not only the first)
+    let mut over: Vec<String> = a
+        .ground
+        .iter()
+        .filter(|c| c.mesh.triangles() > 8_000)
+        .map(|c| format!("ground chunk {} {}: {}", c.i, c.j, c.mesh.triangles()))
+        .collect();
+    over.extend(
+        a.site
+            .iter()
+            .filter(|(_, m)| m.triangles() > 120_000)
+            .map(|((i, j), m)| format!("site chunk {i} {j}: {}", m.triangles())),
+    );
+    assert!(
+        over.is_empty(),
+        "{}",
+        over.join(
+            "
+"
+        )
+    );
     let ground: usize = a.ground.iter().map(|c| c.mesh.triangles()).sum();
     assert!(ground <= 300_000, "the ground: {ground}");
-    for ((i, j), m) in &a.site {
-        assert!(m.triangles() <= 120_000, "site chunk {i} {j}: {}", m.triangles());
-    }
     let bow = a.bow.triangles() + a.bow_doors.triangles() + a.pad_live.triangles();
     assert!(bow <= 60_000, "the Bow: {bow}");
     assert!(a.far.triangles() <= 10_000, "{}", a.far.triangles());

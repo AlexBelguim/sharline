@@ -235,56 +235,13 @@ pub const DISH: Vec2 = Vec2::new(976.0, 118.0);
 pub const POD_STRAY: Vec2 = Vec2::new(660.0, 690.0);
 pub const FIN_STRAY: Vec2 = Vec2::new(300.0, 470.0);
 
-/// The roads and tracks (art, and kept clear of trees): name, points.
+/// The roads and tracks (STORY_LAYOUT 8.1; `story.ron`): name, points. The claim's in use, the district's old ones
+/// eleven winters unused ([`crate::story::Road::used`]).
 pub fn roads() -> Vec<(&'static str, Vec<Vec2>)> {
-    let v = |pts: &[(f32, f32)]| pts.iter().map(|&(x, y)| Vec2::new(x, y)).collect::<Vec<_>>();
-    vec![
-        (
-            "Forest Road",
-            v(&[
-                (1010.0, 470.0),
-                (905.0, 430.0),
-                (884.0, 520.0),
-                (930.0, 625.0),
-                (898.0, 700.0),
-                (780.0, 692.0),
-                (650.0, 652.0),
-                (548.0, 606.0),
-                (420.0, 572.0),
-                (300.0, 600.0),
-                (248.0, 610.0),
-            ]),
-        ),
-        (
-            "South Road",
-            v(&[
-                (905.0, 430.0),
-                (830.0, 330.0),
-                (745.0, 232.0),
-                (605.0, 160.0),
-                (485.0, 128.0),
-                (412.0, 108.0),
-                (330.0, 138.0),
-                (180.0, 170.0),
-                (58.0, 198.0),
-            ]),
-        ),
-        ("Recovery Track", {
-            let a = q(330.0, -48.0);
-            v(&[(548.0, 600.0), (560.0, 540.0), (a.x, a.y)])
-        }),
-        (
-            "West Bank Track",
-            v(&[(242.0, 610.0), (150.0, 560.0), (118.0, 520.0), (90.0, 380.0), (70.0, 260.0), (58.0, 198.0)]),
-        ),
-        ("Crater Cut", {
-            let c = crater();
-            v(&[(c.x, c.y - 20.0), (c.x, c.y - 60.0), (700.0, 210.0), (745.0, 232.0)])
-        }),
-    ]
+    crate::story::Story::get().roads.iter().map(|r| (r.name.as_str(), crate::story::line(&r.line))).collect()
 }
 
-/// The half width of a road (m).
+/// The half width of a road in use (m); each road's own is its `width_m`.
 pub const ROAD_HW: f32 = 3.0;
 
 /// Distance from `p` to a polyline.

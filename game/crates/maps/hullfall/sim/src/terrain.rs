@@ -1,8 +1,11 @@
 //! HULLFALL's ground: one height field over the play area (1 m cells), built from the layout's numbers: the forest
-//! floor with its gentle rolls, the north ridge, the impact scar with its berms, the river gorge, the Listener's crater
-//! and the earth banked against the hull sections ([`Apron`]).
+//! floor with its gentle rolls, the north ridge, the impact scar with its berms (each side as high as what pushed
+//! it, with three dozer cuts), the river gorge, the Listener's crater and the earth banked against the hull sections
+//! ([`Apron`]); and the small marks people and the fall left (STORY_LAYOUT 10, 14): the Furrow's spoil heaps, the
+//! Haul Road's ditches, the West Bank Track's washout, the fin's skip gouges, the deadman's drag gouges.
 
 use super::layout::*;
+use super::story::{Story, Yard, line, v};
 use crate::movement::collision::Heightfield;
 use glam::{Vec2, Vec3};
 use std::sync::{Arc, OnceLock};
@@ -60,33 +63,97 @@ impl Apron {
     }
 }
 
+/// The berms' height over the forest floor along s, north (t < 0) and south-east (t > 0) of the scar: nothing at
+/// the first touch, 2 m along the Ember Field, 3 m north and 5 m south-east at the holds (they rolled that way and
+/// shoved the earth out), 4 m at the Furrow (STORY_LAYOUT 10).
+pub const BERM_NORTH: [(f32, f32); 9] = [
+    (0.0, 0.0),
+    (30.0, 0.5),
+    (100.0, 2.0),
+    (245.0, 2.0),
+    (270.0, 3.0),
+    (434.0, 3.0),
+    (460.0, 4.0),
+    (560.0, 4.0),
+    (650.0, 3.0),
+];
+pub const BERM_SOUTH: [(f32, f32); 9] = [
+    (0.0, 0.0),
+    (30.0, 0.5),
+    (100.0, 2.0),
+    (245.0, 2.0),
+    (270.0, 5.0),
+    (434.0, 5.0),
+    (460.0, 4.0),
+    (560.0, 4.0),
+    (650.0, 3.0),
+];
+/// The three dozer cuts through the berms, where the claim's tracks come in: (s, side: -1 north, 1 south), 8 m wide
+/// at the bottom and easing out over 4 m more. The North Gate's (the Recovery Track), the Tail's (the Tail Spur) and
+/// the junction's opposite the crater (the Junction Cut).
+pub const DOZER_CUTS: [(f32, f32); 3] = [(262.0, -1.0), (22.0, -1.0), (420.0, 1.0)];
+pub const DOZER_CUT_HW: f32 = 4.0;
+/// The Furrow's spoil heaps, where the crew dug under the stern for the cribbing: (s, t, radius, height).
+pub const SPOIL_HEAPS: [(f32, f32, f32, f32); 3] =
+    [(540.0, -17.0, 5.0, 1.5), (548.0, 18.0, 5.5, 1.6), (532.0, 15.0, 4.5, 1.3)];
+/// The Haul Road's ditches: their depth, how far out from the road's edge their bottom is, their half width.
+pub const DITCH: (f32, f32, f32) = (0.8, 0.9, 0.8);
+/// The West Bank Track's washout: where, its half width across the track, its depth, its half length along the gully.
+pub const WASHOUT: (Vec2, f32, f32, f32) = (Vec2::new(93.0, 400.0), 3.5, 1.6, 12.0);
+/// The fin's skip gouges (at `story.ron` `fin_gouges`): half length along the skip, half width, depth.
+pub const GOUGE: (f32, f32, f32) = (5.0, 2.0, 0.8);
+/// The deadman's drag gouges: two ruts behind the tractor (away from the Bow), from and to (m behind it), apart, deep.
+pub const DRAG: (f32, f32, f32, f32) = (2.5, 8.5, 1.2, 0.35);
+
+/// The berm's height over the forest floor at (s, t), its dozer cuts taken out.
+pub fn berm(s: f32, t: f32) -> f32 {
+    let side = if t < 0.0 { -1.0 } else { 1.0 };
+    let table: &[(f32, f32)] = if side < 0.0 { &BERM_NORTH } else { &BERM_SOUTH };
+    let mut b = table_at(table, s.clamp(0.0, 650.0));
+    for (sc, cs) in DOZER_CUTS {
+        if cs == side {
+            b *= smoothstep(DOZER_CUT_HW, DOZER_CUT_HW + 4.0, (s - sc).abs());
+        }
+    }
+    b
+}
+
+fn table_at(table: &[(f32, f32)], x: f32) -> f32 {
+    if x <= table[0].0 {
+        return table[0].1;
+    }
+    for w in table.windows(2) {
+        let ((x0, y0), (x1, y1)) = (w[0], w[1]);
+        if x <= x1 {
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+        }
+    }
+    table[table.len() - 1].1
+}
+
 /// Everything the ground is shaped by, beyond the layout's constants.
 pub struct Shaping {
     pub aprons: Vec<Apron>,
     river: Vec<Vec2>,
+    yards: Vec<Yard>,
+    haul: Vec<Vec2>,
+    /// The other roads (for the ditches' breaks at crossings).
+    others: Vec<Vec<Vec2>>,
+    west_bank: Vec<Vec2>,
 }
 
 impl Shaping {
     pub fn new(aprons: Vec<Apron>) -> Self {
-        Self { aprons, river: river() }
-    }
-
-    /// The places whose ground is flat (no rolls): middle and radius.
-    fn flats() -> [(Vec2, f32); 12] {
-        [
-            (CAMP, 50.0),
-            (PINEWATCH, 55.0),
-            (SAWMILL, 45.0),
-            (LIFEBOAT, 16.0),
-            (RANGER, 22.0),
-            (LANDING, 34.0),
-            (DISH, 26.0),
-            (LOOKOUT, 14.0),
-            (MAST, 14.0),
-            (Z4_SPUR, 10.0),
-            (POD_STRAY, 10.0),
-            (FIN_STRAY, 10.0),
-        ]
+        let s = Story::get();
+        let line_of = |n: &str| s.road(n).map(|r| line(&r.line)).unwrap_or_default();
+        Self {
+            aprons,
+            river: river(),
+            yards: s.yards.clone(),
+            haul: line_of("Haul Road"),
+            others: s.roads.iter().filter(|r| r.name != "Haul Road").map(|r| line(&r.line)).collect(),
+            west_bank: line_of("West Bank Track"),
+        }
     }
 
     /// The forest floor: the ridge and the rolls, before the scar, the gorge and the crater cut into it.
@@ -97,8 +164,9 @@ impl Shaping {
         let mast = 2.0 * (-(p.distance(MAST) / 20.0).powi(2)).exp();
         let rolls = 0.8 * (p.x / 47.0 + 0.7).sin() * (p.y / 39.0).cos() + 0.5 * ((p.x + 1.7 * p.y) / 31.0).sin();
         let mut mask: f32 = 1.0;
-        for (c, r) in Self::flats() {
-            mask = mask.min(smoothstep(r, r + 20.0, p.distance(c)));
+        // the built places' yards are level
+        for y in &self.yards {
+            mask = mask.min(smoothstep(0.0, 20.0, y.outside(p)));
         }
         let (dr, _) = river_dist(&self.river, p);
         mask = mask.min(smoothstep(GORGE_RIM_HW + 6.0, GORGE_RIM_HW + 40.0, dr));
@@ -128,7 +196,7 @@ impl Shaping {
             } else {
                 t.abs()
             };
-            let crest = nat + BERM_Z * smoothstep(0.0, 40.0, s);
+            let crest = nat + berm(s, t);
             z = if tt <= fw {
                 zf
             } else if tt <= w {
@@ -169,6 +237,8 @@ impl Shaping {
             z = a.shape(p, z);
         }
 
+        z = self.marks(p, s, t, z);
+
         // the lip breach's mound, north of the Bow where it rides the rim
         let (lo_s, hi_s, lo_t, hi_t) = (628.0, 645.0, -20.5, -16.4);
         if s > lo_s - 8.0 && s < hi_s + 4.0 && t > lo_t - 8.0 && t < -16.0 {
@@ -191,6 +261,68 @@ impl Shaping {
                 lerp(GORGE_FLOOR_Z, z.min(0.0), (d - GORGE_FLOOR_HW) / (GORGE_RIM_HW - GORGE_FLOOR_HW))
             };
             z = z.min(g);
+        }
+        z
+    }
+
+    /// The small marks on the ground: the Furrow's spoil heaps, the Haul Road's ditches, the washout, the fin's
+    /// skip gouges, the deadman's drag gouges.
+    fn marks(&self, p: Vec2, s: f32, t: f32, mut z: f32) -> f32 {
+        let story = Story::get();
+        // the spoil heaps on the Furrow's floor
+        for (hs, ht, r, h) in SPOIL_HEAPS {
+            let d = p.distance(q(hs, ht));
+            if d < r {
+                let k = 1.0 - (d / r).powi(2);
+                z = z.max(scar_floor(s.clamp(0.0, 650.0)) + h * k * k.sqrt());
+            }
+        }
+        let _ = t;
+        // the Haul Road's ditches, both sides, broken where another road joins, at the bridge and the yards
+        let (deep, out, hw) = DITCH;
+        let road_hw = story.road("Haul Road").map_or(3.5, |r| r.width_m * 0.5);
+        let d = polyline_dist(&self.haul, p);
+        let x = (d - road_hw - out).abs();
+        if x < hw
+            && self.others.iter().all(|o| polyline_dist(o, p) > 9.0)
+            && river_dist(&self.river, p).0 > GORGE_RIM_HW + 10.0
+            && self.yards.iter().all(|y| y.outside(p) > 4.0)
+        {
+            z -= deep * (1.0 - (x / hw).powi(2));
+        }
+        // the West Bank Track's washout: a gully across the track
+        let (c, hw, deep, half) = WASHOUT;
+        let r = p - c;
+        if r.y.abs() < hw && r.x.abs() < half + 4.0 && polyline_dist(&self.west_bank, p) < half + 4.0 {
+            let k = (1.0 - (r.y / hw).powi(2)) * (1.0 - smoothstep(half, half + 4.0, r.x.abs()));
+            z -= deep * k;
+        }
+        // the fin's three skip gouges, in a line back toward the Furrow
+        let fin = FIN_STRAY;
+        let back = (q(495.0, 0.0) - fin).normalize();
+        let (gl, gw, gd) = GOUGE;
+        for g in &story.fin_gouges {
+            let r = p - v(*g);
+            let (a, b) = (r.dot(back) / gl, r.perp_dot(back) / gw);
+            let k = 1.0 - a * a - b * b;
+            if k > 0.0 {
+                z -= gd * k;
+            }
+        }
+        // the deadman's drag gouges: two ruts behind the tractor, away from the Bow's stern it holds
+        let dm = v(story.deadman);
+        let away = (dm - q(556.0, -10.0)).normalize();
+        let (from, to, apart, deep) = DRAG;
+        let r = p - dm;
+        let (a, b) = (r.dot(away), r.perp_dot(away));
+        if a > from - 0.5 && a < to + 0.5 {
+            for side in [-1.0, 1.0] {
+                let x = (b - side * apart * 0.5).abs();
+                if x < 0.4 {
+                    let ends = smoothstep(from - 0.5, from + 0.5, a) * (1.0 - smoothstep(to - 0.5, to + 0.5, a));
+                    z -= deep * (1.0 - (x / 0.4).powi(2)) * ends;
+                }
+            }
         }
         z
     }

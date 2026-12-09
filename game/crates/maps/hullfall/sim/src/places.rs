@@ -1,10 +1,12 @@
 //! HULLFALL's places off the wreck (MAP.md 5.8-5.14), blocked out: the bridges over the gorge, the Recovery Camp, the
-//! Fire Lookout, the Ridge Mast, Pinewatch, the Sawmill, the Lifeboat, the Ranger Post, the Logging Landing, the
-//! Supply Dish and the strays; the forest; the map's bounds.
+//! Fire Lookout, the Ridge Mast, Pinewatch, the Sawmill, the Lifeboat, the Ranger Post, First Camp's landing, the
+//! Freight Pad and the thrown wreckage; the forest in its stands (STORY_LAYOUT 4); the map's bounds. What dresses them
+//! is the kit's (`game/assets/maps/hullfall/dressing/`).
 
 use super::geom::{Frame, Rise};
 use super::kit::{Kit, Piece, Role, hole};
 use super::layout::*;
+use super::story::{Story, inside, line, v};
 use super::terrain::ground;
 use glam::{Vec2, Vec3};
 
@@ -125,6 +127,16 @@ fn north_ridge(out: &mut Vec<Piece>) {
         k.bx((x, x + 0.2), (y, y + 0.2), (top, top + 2.6), Role::Timber);
     }
     k.bx((-6.5, 6.5), (-3.5, 3.5), (top + 2.6, top + 2.9), Role::Roof);
+    // the storm shutters the lookout bolted the night of the Hush, on three sides; on the fourth, toward the camp,
+    // the claim crew opened one (a 2 m slit to the floor, the watch line's (Z1) top just outside it: N1 sees 20
+    // degrees, STORY_LAYOUT 4)
+    let (lo, hi) = (top + 0.15, top + 2.6);
+    k.bx((-6.0, -5.8), (-3.0, 3.0), (lo, hi), Role::Timber);
+    k.bx((-5.8, 5.8), (-3.0, -2.8), (lo, hi), Role::Timber);
+    k.bx((-5.8, 5.8), (2.8, 3.0), (lo, hi), Role::Timber);
+    k.bx((5.8, 6.0), (-3.0, -1.0), (lo, hi), Role::Timber);
+    k.bx((5.8, 6.0), (1.0, 3.0), (lo, hi), Role::Timber);
+    k.bx((5.8, 6.0), (-1.0, 1.0), (top + 2.25, hi), Role::Timber);
     // the Ridge Mast on its pad
     let mut k = Kit::new(out, at(MAST, 0.0));
     k.bx((-4.0, 4.0), (-4.0, 4.0), (-0.6, 0.2), Role::Concrete);
@@ -151,17 +163,7 @@ fn camp(out: &mut Vec<Piece>) {
     }
     k.slab((-2.0, 3.0), (19.0, 20.5), 0.0, 2.9, Rise::NegX, 0.35, Role::Stair);
     k.slab((-8.0, -2.3), (18.2, 19.6), 2.9, 5.8, Rise::NegX, 0.35, Role::Stair);
-    // light towers, gensets, the bowser, cable reels
-    for (x, y) in [(-25.0, -10.0), (15.0, 15.0), (20.0, -15.0)] {
-        k.bx((x - 0.8, x + 0.8), (y - 0.8, y + 0.8), (0.0, 9.0), Role::Lattice);
-    }
-    for (x, y) in [(-5.0, -6.0), (8.0, 4.0)] {
-        k.bx((x - 1.6, x + 1.6), (y - 0.7, y + 0.7), (-0.3, 1.6), Role::Machinery);
-    }
-    k.bx((10.0, 18.0), (-6.0, -3.6), (-0.3, 2.8), Role::Vehicle);
-    for (x, y) in [(-14.0, 2.0), (2.0, -12.0)] {
-        k.bx((x - 1.0, x + 1.0), (y - 1.0, y + 1.0), (-0.3, 1.5), Role::Machinery);
-    }
+    // (the fence, the plant, the lights and the sort yard are the kit's: dressing/camp.ron)
     // the crawler depot: a concrete apron
     k.bx((22.0, 40.0), (-30.0, -14.0), (-0.6, 0.05), Role::Concrete);
 }
@@ -271,8 +273,30 @@ fn south_woods(out: &mut Vec<Piece>) {
     k.bx((-0.5, 0.5), (-0.5, 0.5), (0.2, 4.0), Role::Lattice);
     let dish = at(DISH, 200.0).at(Vec3::new(0.0, 0.0, 5.5)).rolled(-35.0);
     Kit::new(out, dish).bx((-2.5, 2.5), (-0.3, 0.3), (-2.5, 2.5), Role::Dish);
-    // the cargo pod in the pines north of the scar
-    block(out, POD_STRAY, 35.0, Vec3::new(6.0, 2.4, 2.6), Role::Pod);
+    wreckage(out);
+}
+
+/// What the fall threw (STORY_LAYOUT 3, 7; `story.ron` `wreckage`): the pod hanging in the pines, the sunk pod, the
+/// Spill's three pods, the torn plates beside the Ember Field. The fin is [`west_bank`]'s; the Hot Spot's tank is the
+/// kit's.
+fn wreckage(out: &mut Vec<Piece>) {
+    for w in &Story::get().wreckage {
+        let c = v(w.at);
+        match w.kind.as_str() {
+            "pod" => {
+                // a pod in the crowns hangs at its lift; one on the ground is sunk a little
+                let f =
+                    at(c, w.yaw_deg).at(Vec3::new(0.0, 0.0, w.lift_m)).rolled(if w.lift_m > 0.0 { 8.0 } else { 4.0 });
+                let sink = if w.lift_m > 0.0 { 0.0 } else { -0.5 };
+                Kit::new(out, f).bx((-3.0, 3.0), (-1.2, 1.2), (sink, 2.6), Role::Pod);
+            }
+            "plate" => {
+                let f = at(c, w.yaw_deg).rolled(-18.0);
+                Kit::new(out, f).bx((-3.5, 3.5), (-0.25, 0.25), (-0.8, 3.2), Role::Plate);
+            }
+            _ => {}
+        }
+    }
 }
 
 fn hash(i: i32, j: i32, k: u32) -> f32 {
@@ -286,37 +310,84 @@ fn hash(i: i32, j: i32, k: u32) -> f32 {
     (h & 0x00FF_FFFF) as f32 / 16_777_216.0
 }
 
-/// A tree: where it stands (design x, y, ground z), and whether it burnt.
+/// What a tree is, by its stand (STORY_LAYOUT 4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TreeKind {
+    /// The old stand: mature pines 8-10 m apart, crowns above head height.
+    Old,
+    /// The district's planting: 4 m apart in straight rows, lower branches dead.
+    Row,
+    /// The Burn: a snag, no crown.
+    Snag,
+}
+
+/// A tree: where it stands (design x, y, ground z), what it is, and whether it burnt.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Tree {
     pub at: Vec3,
     pub burnt: bool,
+    pub kind: TreeKind,
     /// 0..1, for the art's size and shade.
     pub seed: f32,
+    /// The way its row runs (design radians; rows only).
+    pub row_deg: f32,
 }
 
-/// The forest: a jittered grid, kept off the scar, the gorge, the crater, the roads, the places and the drop zones.
+/// A slow noise (0..1) over `cell`-metre cells: clumps and glades in the old stand.
+fn patches(p: Vec2, cell: f32, k: u32) -> f32 {
+    let g = p / cell;
+    let (i, j) = (g.x.floor() as i32, g.y.floor() as i32);
+    let (fx, fy) = (g.x - i as f32, g.y - j as f32);
+    let s = |x: f32| x * x * (3.0 - 2.0 * x);
+    let (a, b) = (hash(i, j, k) + (hash(i + 1, j, k) - hash(i, j, k)) * s(fx), {
+        hash(i, j + 1, k) + (hash(i + 1, j + 1, k) - hash(i, j + 1, k)) * s(fx)
+    });
+    a + (b - a) * s(fy)
+}
+
+/// Where no tree stands: the scar, the gorge, the crater and its blowdown ring, the roads, the yards, the thickets
+/// (one piece each, the kit's), the cut blocks, the small places, the claim's patrol path, the drop zones.
+fn tree_free(p: Vec2, keep_clear: &[(Vec2, Vec2)], roads: &[(f32, Vec<Vec2>)], patrol: &[Vec2]) -> bool {
+    let s = Story::get();
+    let (sa, ta) = st(p);
+    if sa > -30.0 && sa < 665.0 && ta.abs() < scar_w(sa.clamp(0.0, 650.0)) + 3.0 {
+        return true;
+    }
+    if river_dist(&river(), p).0 < GORGE_RIM_HW + 2.5 || p.distance(crater()) < 96.0 {
+        return true;
+    }
+    if roads.iter().any(|(hw, pts)| polyline_dist(pts, p) < hw + 2.0) || polyline_dist(patrol, p) < 2.5 {
+        return true;
+    }
+    if s.yards.iter().any(|y| y.outside(p) < 2.0) {
+        return true;
+    }
+    if s.thickets.iter().chain(&s.cuts).any(|b| inside(p, &b.outline)) {
+        return true;
+    }
+    if s.small.iter().any(|q| p.distance(v(q.at)) < q.clear_m) {
+        return true;
+    }
+    if s.wreckage.iter().any(|w| p.distance(v(w.at)) < 7.0) || s.fin_gouges.iter().any(|g| p.distance(v(*g)) < 7.0) {
+        return true;
+    }
+    keep_clear.iter().any(|(a, b)| p.x > a.x - 3.0 && p.x < b.x + 3.0 && p.y > a.y - 3.0 && p.y < b.y + 3.0)
+}
+
+/// The forest in its five stands (STORY_LAYOUT 4): the old stand everywhere else (a jittered 9 m grid, thinned, with
+/// clumps and glades), the planted rows of Blocks 4, 8 and 11, the Burn's snags. The thickets are the kit's pieces;
+/// the cut blocks hold only stumps (art).
 pub fn trees(keep_clear: &[(Vec2, Vec2)]) -> Vec<Tree> {
-    let cell = 9.0;
-    let r = river();
-    let roads = roads();
-    let c = crater();
-    let flats = [
-        (CAMP, 48.0),
-        (PINEWATCH, 52.0),
-        (SAWMILL, 34.0),
-        (LIFEBOAT, 9.0),
-        (RANGER, 18.0),
-        (LANDING, 34.0),
-        (DISH, 10.0),
-        (LOOKOUT, 10.0),
-        (MAST, 8.0),
-        (Z4_SPUR, 6.0),
-        (POD_STRAY, 5.0),
-        (FIN_STRAY, 7.0),
-    ];
-    let mut out = Vec::new();
+    let s = Story::get();
+    let roads: Vec<(f32, Vec<Vec2>)> = s.roads.iter().map(|r| (r.width_m * 0.5, line(&r.line))).collect();
+    let patrol = line(&s.patrol);
     let (x0, y0, x1, y1) = AREA;
+    let on_map = |p: Vec2| p.x > x0 + 3.0 && p.y > y0 + 3.0 && p.x < x1 - 3.0 && p.y < y1 - 3.0;
+    let row_of = |p: Vec2| s.rows.iter().position(|r| inside(p, &r.outline));
+    let burnt = |p: Vec2| inside(p, &s.burn) && !inside(p, &s.screen);
+    let mut out = Vec::new();
+    // the old stand and the Burn: a jittered grid
+    let cell = s.old_cell_m;
     let (nx, ny) = (((x1 - x0) / cell) as i32, ((y1 - y0) / cell) as i32);
     for j in 0..ny {
         for i in 0..nx {
@@ -324,41 +395,68 @@ pub fn trees(keep_clear: &[(Vec2, Vec2)]) -> Vec<Tree> {
                 x0 + (i as f32 + 0.15 + 0.7 * hash(i, j, 1)) * cell,
                 y0 + (j as f32 + 0.15 + 0.7 * hash(i, j, 2)) * cell,
             );
-            if p.x < 3.0 || p.y < 3.0 || p.x > x1 - 3.0 || p.y > y1 - 3.0 || hash(i, j, 3) < 0.22 {
+            if !on_map(p) || row_of(p).is_some() || tree_free(p, keep_clear, &roads, &patrol) {
                 continue;
             }
-            let (s, t) = st(p);
-            if s > -30.0 && s < 665.0 && t.abs() < scar_w(s.clamp(0.0, 650.0)) + 3.0 {
+            let snag = burnt(p);
+            // the Burn's snags stand thinner; the old stand has its clumps and glades
+            let thin = if snag { 0.3 } else { 0.22 };
+            if hash(i, j, 3) < thin || (!snag && patches(p, 46.0, 7) < 0.24) {
                 continue;
             }
-            if river_dist(&r, p).0 < GORGE_RIM_HW + 2.5 || p.distance(c) < CRATER_OUT_R + 2.0 {
-                continue;
+            let kind = if snag { TreeKind::Snag } else { TreeKind::Old };
+            out.push(Tree { at: p.extend(ground(p.x, p.y)), burnt: snag, kind, seed: hash(i, j, 4), row_deg: 0.0 });
+        }
+    }
+    // the rows: straight lines along each block's bearing, a few missing
+    for (b, r) in s.rows.iter().enumerate() {
+        let a = r.bearing_deg.to_radians();
+        let (along, across) = (Vec2::from_angle(a), Vec2::from_angle(a + std::f32::consts::FRAC_PI_2));
+        let (lo, hi) = r
+            .outline
+            .iter()
+            .fold((Vec2::splat(f32::MAX), Vec2::splat(f32::MIN)), |(lo, hi), &q| (lo.min(v(q)), hi.max(v(q))));
+        let c = (lo + hi) * 0.5;
+        let reach = (hi - lo).length() * 0.5 + 5.0;
+        let (n_along, n_across) = ((reach / s.row_along_m) as i32, (reach / s.row_across_m) as i32);
+        for k in -n_across..=n_across {
+            for m in -n_along..=n_along {
+                let h = |salt: u32| hash(k + 1000 * b as i32, m, salt);
+                let p = c
+                    + along * (m as f32 * s.row_along_m + 0.3 * (h(11) - 0.5))
+                    + across * (k as f32 * s.row_across_m + 0.3 * (h(12) - 0.5));
+                if !on_map(p) || !inside(p, &r.outline) || h(13) < 0.12 {
+                    continue;
+                }
+                if burnt(p) || tree_free(p, keep_clear, &roads, &patrol) {
+                    continue;
+                }
+                out.push(Tree {
+                    at: p.extend(ground(p.x, p.y)),
+                    burnt: false,
+                    kind: TreeKind::Row,
+                    seed: h(14),
+                    row_deg: r.bearing_deg,
+                });
             }
-            if roads.iter().any(|(_, pts)| polyline_dist(pts, p) < ROAD_HW + 2.0) {
-                continue;
-            }
-            if flats.iter().any(|(q, rr)| p.distance(*q) < *rr) {
-                continue;
-            }
-            if keep_clear.iter().any(|(a, b)| p.x > a.x - 3.0 && p.x < b.x + 3.0 && p.y > a.y - 3.0 && p.y < b.y + 3.0)
-            {
-                continue;
-            }
-            let burnt = s > 95.0 && s < 260.0 && t.abs() < scar_w(s) + 45.0;
-            out.push(Tree { at: p.extend(ground(p.x, p.y)), burnt, seed: hash(i, j, 4) });
         }
     }
     out
 }
 
-/// The trunks' half widths and heights (live, burnt).
+/// The trunks' half widths and heights (old stand, burnt, planted row).
 pub const TRUNK: (f32, f32) = (0.25, 11.0);
 pub const BURNT_TRUNK: (f32, f32) = (0.22, 7.0);
+pub const ROW_TRUNK: (f32, f32) = (0.14, 8.0);
 
 fn forest(out: &mut Vec<Piece>, trees: &[Tree]) {
     let mut k = Kit::new(out, Frame::WORLD);
     for t in trees {
-        let (r, h) = if t.burnt { BURNT_TRUNK } else { TRUNK };
+        let (r, h) = match t.kind {
+            TreeKind::Old => TRUNK,
+            TreeKind::Snag => BURNT_TRUNK,
+            TreeKind::Row => ROW_TRUNK,
+        };
         let role = if t.burnt { Role::BurntTrunk } else { Role::Trunk };
         k.bx((t.at.x - r, t.at.x + r), (t.at.y - r, t.at.y + r), (t.at.z - 0.6, t.at.z + h), role);
     }

@@ -1,0 +1,80 @@
+// HULLFALL's dressing: the claim's work in the scar: the Ember Field's search grid and tag rows, the crawler's windrow, the cribbing under the Bow, the cutting station, the junction, the loading stage (STORY_LAYOUT 6).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "hullfall",
+    seed: 3138,
+    env: (wind_from_deg: 270.0),
+    paths: [
+        (id: "hf_crawler_lane", points: [[599.84, 432.5, 0], [566.96, 409.72, 0], [534.07, 386.95, 0], [492.06, 359.82, 0]], width_m: 3, tags: ["windrow"]),
+    ],
+    pieces: [
+        // the Ember Field's search grid: tape lanes every 25 m across, three lanes along
+        (id: "tape_x_0", kit: "flag_line", position: [770.51, 572.91, 0], dimensions_m: [32, 0.3, 1], yaw_deg: 303.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_x_1", kit: "flag_line", position: [749.78, 558.93, 0], dimensions_m: [32, 0.3, 1], yaw_deg: 303.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_x_2", kit: "flag_line", position: [729.05, 544.96, 0], dimensions_m: [32, 0.3, 1], yaw_deg: 303.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_x_3", kit: "flag_line", position: [708.32, 530.98, 0], dimensions_m: [32, 0.3, 1], yaw_deg: 303.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_x_4", kit: "flag_line", position: [687.59, 517, 0], dimensions_m: [32, 0.3, 1], yaw_deg: 303.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_x_5", kit: "flag_line", position: [666.87, 503.03, 0], dimensions_m: [32, 0.3, 1], yaw_deg: 303.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_s_0_0", kit: "flag_line", position: [752.64, 580.77, 0], dimensions_m: [19.83, 0.3, 1], yaw_deg: 213.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_s_0_1", kit: "flag_line", position: [735.37, 569.12, 0], dimensions_m: [19.83, 0.3, 1], yaw_deg: 213.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_s_0_2", kit: "flag_line", position: [718.1, 557.47, 0], dimensions_m: [19.83, 0.3, 1], yaw_deg: 213.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_s_0_3", kit: "flag_line", position: [700.83, 545.82, 0], dimensions_m: [19.83, 0.3, 1], yaw_deg: 213.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_s_0_4", kit: "flag_line", position: [683.55, 534.18, 0], dimensions_m: [19.83, 0.3, 1], yaw_deg: 213.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_s_0_5", kit: "flag_line", position: [666.28, 522.53, 0], dimensions_m: [19.83, 0.3, 1], yaw_deg: 213.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_s_1_0", kit: "flag_line", position: [771.09, 553.41, 0], dimensions_m: [19.83, 0.3, 1], yaw_deg: 213.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_s_1_1", kit: "flag_line", position: [753.82, 541.76, 0], dimensions_m: [19.83, 0.3, 1], yaw_deg: 213.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_s_1_2", kit: "flag_line", position: [736.55, 530.11, 0], dimensions_m: [19.83, 0.3, 1], yaw_deg: 213.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_s_1_3", kit: "flag_line", position: [719.27, 518.46, 0], dimensions_m: [19.83, 0.3, 1], yaw_deg: 213.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_s_1_4", kit: "flag_line", position: [702, 506.82, 0], dimensions_m: [19.83, 0.3, 1], yaw_deg: 213.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        (id: "tape_s_1_5", kit: "flag_line", position: [684.73, 495.17, 0], dimensions_m: [19.83, 0.3, 1], yaw_deg: 213.99, on_ground: true, settings: {"kind": "tape", "every_m": 4}),
+        // numbered stakes at the grid's crossings
+        (id: "stake_0", kit: "flag_line", position: [760.88, 584.51, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_1", kit: "flag_line", position: [770.1, 570.83, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_2", kit: "flag_line", position: [779.33, 557.15, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_3", kit: "flag_line", position: [740.15, 570.53, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_4", kit: "flag_line", position: [749.37, 556.85, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_5", kit: "flag_line", position: [758.6, 543.17, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_6", kit: "flag_line", position: [719.42, 556.55, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_7", kit: "flag_line", position: [728.65, 542.87, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_8", kit: "flag_line", position: [737.87, 529.19, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_9", kit: "flag_line", position: [698.69, 542.58, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_10", kit: "flag_line", position: [707.92, 528.9, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_11", kit: "flag_line", position: [717.14, 515.22, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_12", kit: "flag_line", position: [677.96, 528.6, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_13", kit: "flag_line", position: [687.19, 514.92, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_14", kit: "flag_line", position: [696.41, 501.24, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_15", kit: "flag_line", position: [657.24, 514.62, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_16", kit: "flag_line", position: [666.46, 500.94, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        (id: "stake_17", kit: "flag_line", position: [675.69, 487.26, 0], dimensions_m: [2, 0.3, 1.2], yaw_deg: 213.99, on_ground: true, settings: {"kind": "capped", "every_m": 2}),
+        // cribbing under the Bow's stern: squared timbers in crossed layers, where the crew dug in to hold it
+        (id: "cribbing_0", kit: "log_pile", position: [406.05, 338.01, 0], dimensions_m: [4, 3, 2], yaw_deg: 303.99, on_ground: true, settings: {"kind": "cribbing"}),
+        (id: "cribbing_1", kit: "log_pile", position: [411.08, 330.55, 0], dimensions_m: [4, 3, 2], yaw_deg: 303.99, on_ground: true, settings: {"kind": "cribbing"}),
+        (id: "cribbing_2", kit: "log_pile", position: [416.12, 323.09, 0], dimensions_m: [4, 3, 2], yaw_deg: 303.99, on_ground: true, settings: {"kind": "cribbing"}),
+        // the cutting station at the Tail Spur's end: racks of cut plate, gas cages, the crew's lift for a scaffold
+        (id: "cut_rack_1", kit: "flatrack", position: [848.29, 654.31, 0], dimensions_m: [6.06, 2.44, 2.9], yaw_deg: 213.99, on_ground: true),
+        (id: "cut_rack_2", kit: "flatrack", position: [839.98, 652.32, 0], dimensions_m: [6.06, 2.44, 2.9], yaw_deg: 219.99, on_ground: true),
+        (id: "cut_gas_1", kit: "gas_cage", position: [855.04, 655.24, 0], dimensions_m: [1.6, 0.9, 1.95], yaw_deg: 213.99, on_ground: true),
+        (id: "cut_gas_2", kit: "gas_cage", position: [852.94, 653.82, 0], dimensions_m: [1.6, 0.9, 1.95], yaw_deg: 217.99, on_ground: true),
+        (id: "cut_lift", kit: "scissor_lift", position: [837.05, 644.73, 0], dimensions_m: [2.5, 1.2, 2.55], yaw_deg: 303.99, on_ground: true),
+        // the junction on Hold Fore's south flank (SW1b): the cable drums and a relay cabinet
+        (id: "junction_cabinet", kit: "substation", position: [532.39, 389.43, 0], dimensions_m: [2.6, 1.6, 2.35], yaw_deg: 213.99, on_ground: true),
+        (id: "junction_drum_0", kit: "cable_reel", position: [541.8, 393.37, 0], dimensions_m: [1, 1.7, 1.7], yaw_deg: 213.99, on_ground: true),
+        (id: "junction_drum_1", kit: "cable_reel", position: [539.32, 391.69, 0], dimensions_m: [1, 1.7, 1.7], yaw_deg: 213.99, on_ground: true),
+        (id: "junction_drum_2", kit: "cable_reel", position: [527.71, 383.86, 0], dimensions_m: [1, 1.7, 1.7], yaw_deg: 213.99, on_ground: true),
+        // the mast ropeway's loading stage at Hold Aft's north flank: slung pods waiting to go up, the chain hoist
+        (id: "stage_pod_0", kit: "container", position: [620.31, 495.15, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 303.99, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        (id: "stage_pod_1", kit: "container", position: [613.68, 490.68, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 303.99, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        (id: "stage_pod_2", kit: "container", position: [607.05, 486.21, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 303.99, on_ground: true, settings: {"colour": 3, "snow_cap": false}),
+        (id: "stage_hoist", kit: "survey_tripod", position: [600.97, 480.91, 0], dimensions_m: [3, 3, 3.8], yaw_deg: 213.99, on_ground: true, settings: {"kind": "winch"}),
+        // the salvage crew's lift bags by the stage: one staked out ready, one flat on the ground
+        (id: "stage_bag_1", kit: "lift_bag", position: [613.64, 497.89, 0], dimensions_m: [2, 2, 2.5], yaw_deg: 213.99, on_ground: true, settings: {"state": "staked"}),
+        (id: "stage_bag_2", kit: "lift_bag", position: [608.39, 494.95, 0], dimensions_m: [2, 2, 1.8], yaw_deg: 243.99, on_ground: true, settings: {"state": "flat"}),
+    ],
+    rules: [
+        // the tag rows on the swept north side: wreckage tagged and laid in rows to be lifted out
+        (id: "ember_tag_rows", tool: "grid", origin: [751.57, 586.68], yaw_deg: -146.01, cols: 12, rows: 1, pitch_m: (9, 3), piece: (kit: "scrap_heap", size: ((3, 2.4, 1.2), (3, 2.4, 1.2))), missing: 0.3, jitter_m: 0.4, yaw_jitter_deg: 20, seed: 21, avoid: [Routes(1.5)], purpose: "tag_rows", about: "Wreckage from the search grid, tagged and laid out in a row on the swept north side."),
+        // the crawler's windrow: the debris its blade pushed off its lane, along the south side of the floor
+        (id: "crawler_windrow", tool: "along_path", path: "hf_crawler_lane", piece: (kit: "scrap_heap", size: ((4, 2.6, 1), (4, 2.6, 1))), every_m: 9.0, jitter_m: 1.2, purpose: "windrow", about: "Debris the crawler pushed off its lane in one long low windrow."),
+    ],
+)

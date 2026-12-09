@@ -22,11 +22,13 @@ pub fn zipline_ends() -> Vec<(&'static str, Vec3, Vec3)> {
     let lk = lookout_frame();
     // each top end just past its platform's edge, so the hanging rider leaves the platform at once
     let z1a = lk.p(Vec3::new(6.2, 0.0, LOOKOUT_TOP - lk.o.z)) + up;
-    let z1b = Vec2::new(516.0, 606.0);
+    // inside Recovery Camp's fence (the watch line's foot, STORY_LAYOUT 6)
+    let z1b = Vec2::new(528.0, 630.0);
     let z2a = hulls::derrick_at() + d() * 6.3;
     let z2b = Vec2::new(258.0, 395.0);
     let z3a = TAIL_S.frame().p(Vec3::new(40.0, TAIL_S.half_w + 0.2, TAIL_S.top)) + up;
-    let z3b = Vec2::new(930.0, 490.0);
+    // the ropeway foot by the Fire Road (small place 2)
+    let z3b = Vec2::new(902.0, 512.0);
     let z4a = Z4_SPUR;
     // a little higher at the deck end, so the rider coming up clears the hull side's top
     let z4b = AFT_S.frame().p(Vec3::new(60.0, -11.6, AFT_S.top)) + up + Vec3::Z * 0.6;
@@ -199,8 +201,27 @@ pub fn machine_zones() -> Vec<(&'static str, Vec3)> {
         ("bow_pair", bow::frame(bow::stage_pose(0)).p(Vec3::new(36.0, -6.0, bow::CREW_DECK))),
         ("camp_walker", g(CAMP + Vec2::new(30.0, -22.0))),
         ("camp_turret", g(CAMP + Vec2::new(-14.0, 19.0)) + Vec3::Z * 5.8),
-        ("north_patrol", g(Vec2::new(620.0, 680.0))),
-        ("south_patrol", g(Vec2::new(620.0, 180.0))),
+        // the two HOUND pairs walk the claim line's patrol path (STORY_LAYOUT 8.2), one each side of the scar
+        ("north_patrol", g(patrol_half(true)[0])),
+        ("south_patrol", g(patrol_half(false)[0])),
+    ]
+}
+
+/// The claim line's patrol path (`story.ron` `patrol`, 4 m inside the lamps), the north half or the south half: the
+/// line from the gorge round the first touch splits at its far end (the cap round the Tail).
+pub fn patrol_half(north: bool) -> Vec<Vec2> {
+    let p = crate::story::line(&crate::story::Story::get().patrol);
+    // the cap's middle: the point furthest up the scar (least s)
+    let k = (0..p.len()).min_by(|&a, &b| st(p[a]).0.total_cmp(&st(p[b]).0)).unwrap_or(0);
+    if north { p[k..].to_vec() } else { p[..=k].iter().rev().copied().collect() }
+}
+
+/// The machines' patrols (the HOUND pairs on the claim line): group id, the path it walks there and back.
+pub fn machine_patrols() -> Vec<(&'static str, Vec<Vec3>)> {
+    let g = |p: Vec2| p.extend(ground(p.x, p.y));
+    vec![
+        ("north_patrol", patrol_half(true).into_iter().map(g).collect()),
+        ("south_patrol", patrol_half(false).into_iter().map(g).collect()),
     ]
 }
 

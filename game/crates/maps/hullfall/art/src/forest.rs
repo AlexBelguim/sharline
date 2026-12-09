@@ -1,6 +1,7 @@
-//! HULLFALL's forest and the small things on the ground (MAP.md 14): the trees in stands of three kinds (pines,
-//! tall spruces, pale broadleaves), each drawn round its collision trunk so the trunk never shows through its crown;
-//! the burnt snags of the Ember Field's woods; ferns, bushes, stumps, fallen logs and mossy stones under the trees;
+//! HULLFALL's forest and the small things on the ground (MAP.md 14, STORY_LAYOUT 4): the old stand's trees of three
+//! kinds (pines, tall spruces, pale broadleaves), each drawn round its collision trunk so the trunk never shows
+//! through its crown; the planted rows' slim pines with their dead lower branches; the Burn's snags; the cut blocks'
+//! stumps; ferns, bushes, stumps, fallen logs and mossy stones under the trees;
 //! the scar's debris (stones, clods, torn plate) and the Ember Field's fires and smoke; glass shards round the
 //! crater's floor. Nothing here has collision: all of it is low (under half a metre where a player walks) or stands
 //! round a trunk that does.
@@ -10,7 +11,8 @@ use crate::harbour::Paint;
 use crate::harbour::mesh::{ArtMesh, hash01};
 use bevy::math::{Vec2, Vec3};
 use vetf_map_hullfall::layout::*;
-use vetf_map_hullfall::places::{BURNT_TRUNK, TRUNK, Tree};
+use vetf_map_hullfall::places::{BURNT_TRUNK, ROW_TRUNK, TRUNK, Tree, TreeKind};
+use vetf_map_hullfall::story::{self, Story};
 use vetf_map_hullfall::terrain::ground;
 
 /// The tree kinds.
@@ -38,9 +40,12 @@ pub fn kind_of(t: &Tree) -> Kind {
 /// A live tree: its trunk (round the collision box: wide enough that the box's corners stay inside) and its crown,
 /// which covers the trunk's top.
 pub fn tree(m: &mut ArtMesh, t: &Tree) {
+    if t.kind == TreeKind::Row {
+        return row_tree(m, t);
+    }
     let at = t.at;
     // a few centimetres up or down by place, so two crowns that overlap never share a plane
-    let lift = Vec3::Z * 0.06 * ((at.x * 0.37 + at.y * 0.71).fract() - 0.5);
+    let lift = Vec3::Z * 0.06 * (hash01(at.x, at.y, 991) - 0.5);
     let at = at + lift;
     let s = t.seed;
     let top = TRUNK.1;
@@ -77,6 +82,59 @@ pub fn tree(m: &mut ArtMesh, t: &Tree) {
             m.frustum(lump, at + off + Vec3::Z * 8.4 * k, at + off + Vec3::Z * 10.6 * k, 2.2 * k, 0.6 * k, 7);
         }
     }
+}
+
+/// A planted row's pine, about fifteen years older than the thickets: a slim trunk with dead lower branches (stubs
+/// along the row and across it), a narrow crown from about head height and a half up.
+fn row_tree(m: &mut ArtMesh, t: &Tree) {
+    let at = t.at + Vec3::Z * 0.05 * ((t.at.x * 0.37 + t.at.y * 0.71).fract() - 0.5);
+    let s = t.seed;
+    let k = 0.9 + 0.2 * s;
+    let top = ROW_TRUNK.1;
+    // the box is 0.28 wide: an octagon of 0.24 keeps its corners inside
+    // (up into the lower crown, its top cap between the crowns' caps whatever the tree's size: no faces fight)
+    m.frustum(Paint::Trunk, at - Vec3::Z * 0.4, at + Vec3::Z * 5.5 * k, 0.26, 0.2, 7);
+    // the dead lower branches: grey stubs every metre or so, turning round the trunk
+    for i in 0..4 {
+        let a = t.row_deg.to_radians() + i as f32 * 1.9 + s * 3.0;
+        let d = Vec3::new(a.cos(), a.sin(), 0.0);
+        let z = 1.4 + 0.75 * i as f32;
+        m.bar(Paint::BurntTrunk, at + Vec3::Z * z, at + Vec3::Z * (z - 0.2) + d * (0.7 + 0.2 * s), 0.05);
+    }
+    let paint = if s > 0.5 { Paint::Pine } else { Paint::LeafDark };
+    m.frustum(paint, at + Vec3::Z * 3.9 * k, at + Vec3::Z * 7.4 * k, 1.6 * k, 0.9 * k, 7);
+    m.frustum(paint, at + Vec3::Z * 6.6 * k, at + Vec3::Z * (top + 1.6) * k, 1.2 * k, 0.04, 7);
+}
+
+/// The cut blocks' stumps (STORY_LAYOUT 9): felled the season of the Hush, half a metre high, on a loose 6 m grid,
+/// none on a road. Filed one by one.
+pub fn cut_stumps() -> Vec<(Vec3, ArtMesh)> {
+    let s = Story::get();
+    let roads: Vec<(f32, Vec<Vec2>)> = s.roads.iter().map(|r| (r.width_m * 0.5, story::line(&r.line))).collect();
+    let mut out = Vec::new();
+    for c in &s.cuts {
+        let (lo, hi) = c.outline.iter().fold((Vec2::splat(f32::MAX), Vec2::splat(f32::MIN)), |(lo, hi), &q| {
+            (lo.min(story::v(q)), hi.max(story::v(q)))
+        });
+        let cell = 6.0;
+        let (nx, ny) = (((hi.x - lo.x) / cell) as i32, ((hi.y - lo.y) / cell) as i32);
+        for j in 0..=ny {
+            for i in 0..=nx {
+                let h = |salt: u32| hash01(i as f32 + lo.x, j as f32 + lo.y, salt);
+                let p = lo + Vec2::new((i as f32 + 0.2 + 0.6 * h(701)) * cell, (j as f32 + 0.2 + 0.6 * h(703)) * cell);
+                if h(705) < 0.3 || !story::inside(p, &c.outline) {
+                    continue;
+                }
+                if roads.iter().any(|(hw, pts)| polyline_dist(pts, p) < hw + 1.0) {
+                    continue;
+                }
+                let mut m = ArtMesh::default();
+                stump(&mut m, on_ground(p), 0.24 + 0.14 * h(707));
+                out.push((p.extend(0.0), m));
+            }
+        }
+    }
+    out
 }
 
 /// A burnt snag round its collision trunk: charred and tapering, its top broken into spikes, a few branch stubs;
@@ -177,8 +235,33 @@ pub(crate) fn log(m: &mut ArtMesh, a: Vec2, b: Vec2, r: f32, paint: Paint) {
 pub fn undergrowth(trees: &[Tree]) -> Vec<(Vec3, ArtMesh)> {
     let e = Env::new();
     let mut out = Vec::new();
+    // (no undergrowth under the Burn's snags, nor in the rows' shade)
+    let bare = |t: &Tree| t.burnt || (t.kind == TreeKind::Row && hash01(t.at.x, t.at.y, 599) < 0.7);
+    // every bush first (where it stands, its size), on a 4 m grid: a stump by one tree stays out of a bush by the
+    // next (their tops at one height would fight)
+    let mut bushes: std::collections::HashMap<(i32, i32), Vec<(Vec2, f32)>> = Default::default();
+    for t in trees.iter().filter(|t| !bare(t)) {
+        let r = |salt: u32| hash01(t.at.x, t.at.y, salt);
+        let roll = r(601);
+        if roll > 0.35 && roll < 0.62 {
+            let a = r(621) * std::f32::consts::TAU;
+            let p = t.at.truncate() + Vec2::new(a.cos(), a.sin()) * (2.0 + 1.8 * r(622));
+            bushes
+                .entry(((p.x / 4.0).floor() as i32, (p.y / 4.0).floor() as i32))
+                .or_default()
+                .push((p, 0.6 + 0.5 * r(625)));
+        }
+    }
+    let near_bush = |p: Vec2, r: f32| {
+        let (ci, cj) = ((p.x / 4.0).floor() as i32, (p.y / 4.0).floor() as i32);
+        (ci - 1..=ci + 1).any(|i| {
+            (cj - 1..=cj + 1).any(|j| {
+                bushes.get(&(i, j)).is_some_and(|v| v.iter().any(|(q, br)| q.distance(p) < br * 1.6 + r * 1.3))
+            })
+        })
+    };
     for t in trees {
-        if t.burnt {
+        if bare(t) {
             continue;
         }
         let mut m = ArtMesh::default();
@@ -205,7 +288,7 @@ pub fn undergrowth(trees: &[Tree]) -> Vec<(Vec3, ArtMesh)> {
         }
         if roll > 0.9 {
             let p = place(631, 3.0, 4.2);
-            if woodland(&e, p) {
+            if woodland(&e, p) && !near_bush(p, 0.32 + 0.15 * r(633)) {
                 stump(&mut m, on_ground(p), 0.32 + 0.15 * r(633));
             }
         }

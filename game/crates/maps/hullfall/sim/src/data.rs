@@ -17,9 +17,6 @@ pub struct HullfallData {
     pub ai_starts: Vec<(f32, f32)>,
     pub ai_waves_s: Vec<f32>,
     pub ai_wave_size: u32,
-    /// Cover and clutter in the builder's blockout format ([`super::fill`]).
-    #[serde(default)]
-    pub fill: Vec<crate::build_mode::BlockoutPiece>,
 }
 
 /// MV1, the Settle.

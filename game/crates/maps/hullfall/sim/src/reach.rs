@@ -1,9 +1,8 @@
 //! Reachability over the whole map: a walk graph on a 1 m grid (every walkable floor in each column, joined to its
 //! neighbours' floors when a player-sized box can pass between them), flooded from the first spawn. Every spawn and
-//! every extract must be in it, so a raid can start anywhere and end at any extract on foot. Also the fill's checks.
+//! every extract must be in it, so a raid can start anywhere and end at any extract on foot.
 
 use super::data::HullfallData;
-use super::fill;
 use super::geom::bevy;
 use super::layout::AREA;
 use super::*;
@@ -134,43 +133,5 @@ fn every_extract_can_be_reached_from_every_spawn() {
     for e in &HullfallData::get().extracts {
         let p = raid::extract_at(&e.id).unwrap_or_else(|| panic!("{} has a place", e.id));
         assert!(reached(&map, p, e.radius_m.max(2.0)), "extract {} ({}) at {p} cannot be reached", e.id, e.name);
-    }
-}
-
-#[test]
-fn the_fill_is_valid_builder_pieces_in_known_paints() {
-    let fill = &HullfallData::get().fill;
-    assert!(fill.len() >= 40, "the fill has {} pieces", fill.len());
-    let mut ids = HashSet::new();
-    for p in fill {
-        p.validate().unwrap_or_else(|e| panic!("{e:?}"));
-        assert!(ids.insert(p.id.as_str()), "{} twice", p.id);
-        assert!(fill::role_of(&p.paint).is_some(), "{}: paint {} is not in the builder palette", p.id, p.paint);
-        assert!(p.collides, "{}: the fill is cover, so it collides", p.id);
-        let (x, y) = (p.position[0] as f32, p.position[1] as f32);
-        let (x0, y0, x1, y1) = AREA;
-        assert!(x > x0 && x < x1 && y > y0 && y < y1, "{} is off the map", p.id);
-        // sat on the ground (its pivot within a metre under to 0.2 over the ground there)
-        let g = terrain::ground(x, y);
-        let z = p.position[2] as f32;
-        assert!(z <= g + 0.2 && z >= g - 1.5, "{}: its bottom {z} against the ground {g}", p.id);
-        let mut out = Vec::new();
-        fill::solids_of(p, &mut out);
-        assert!(!out.is_empty(), "{} makes no solid", p.id);
-    }
-}
-
-#[test]
-fn no_spawn_stands_in_the_fill() {
-    let mut out = Vec::new();
-    fill::pieces(&mut out);
-    let mut w = CollisionWorld::default();
-    for p in &out {
-        w.push(p.brush());
-    }
-    for s in raid::spawns() {
-        let c = s.pos + Vec3::Y * 1.0;
-        let t = w.trace_box(c, c + Vec3::Y * 0.02, Vec3::new(1.5, 0.9, 1.5));
-        assert!(!t.start_solid, "a fill piece stands on the spawn at {}", design(s.pos));
     }
 }

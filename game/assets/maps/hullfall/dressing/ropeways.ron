@@ -1,0 +1,18 @@
+// HULLFALL's dressing: the four ropeways' towers at their ground ends (STORY_LAYOUT 8.3).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "hullfall",
+    seed: 3138,
+    env: (wind_from_deg: 270.0),
+    pieces: [
+        // Z1: the anchor the rope comes down to
+        (id: "tower_z1", kit: "ropeway_tower", position: [531.07, 626.71, 0], dimensions_m: [6, 4, 7], yaw_deg: 133.03, on_ground: true, settings: {"end": "anchor", "winch": false, "style": "timber"}),
+        // Z2: the anchor the rope comes down to
+        (id: "tower_z2", kit: "ropeway_tower", position: [253.59, 395.89, 0], dimensions_m: [6, 4, 7], yaw_deg: 348.62, on_ground: true, settings: {"end": "anchor", "winch": false, "style": "timber"}),
+        // Z3: the anchor the rope comes down to
+        (id: "tower_z3", kit: "ropeway_tower", position: [905.11, 508.75, 0], dimensions_m: [6, 4, 7], yaw_deg: 133.7, on_ground: true, settings: {"end": "anchor", "winch": false, "style": "timber"}),
+        // Z4: the ropeway head with its winch
+        (id: "tower_z4", kit: "ropeway_tower", position: [652.7, 706.44, 0], dimensions_m: [6, 4, 9], yaw_deg: 261.03, on_ground: true, settings: {"end": "head", "winch": true, "style": "timber"}),
+    ],
+)

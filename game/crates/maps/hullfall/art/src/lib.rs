@@ -114,9 +114,7 @@ pub fn build_art() -> HullMeshes {
     // the hull sections' pieces are dressed together ([`hull`]), each filed by its own middle
     let secs = hull::sections();
     let mut in_sec: Vec<Vec<&sim::kit::Piece>> = vec![Vec::new(); secs.len()];
-    // the fill's pieces are dressed from the fill's own data ([`sites::fill_art`]); the forest's trunks by [`forest`]
-    let fill_data = &sim::data::HullfallData::get().fill;
-    let fills = sites::FillIndex::new(fill_data);
+    // the forest's trunks are drawn by [`forest`]
     let mut others: Vec<&sim::kit::Piece> = Vec::new();
     for p in pieces.iter() {
         if kit::paint(p.role).is_none() || matches!(p.role, Role::Trunk | Role::BurntTrunk) {
@@ -124,9 +122,6 @@ pub fn build_art() -> HullMeshes {
         }
         if let Some(i) = secs.iter().position(|s| dress::same_frame(&s.frame, &p.frame)) {
             in_sec[i].push(p);
-            continue;
-        }
-        if fills.contains(p) {
             continue;
         }
         others.push(p);
@@ -139,11 +134,6 @@ pub fn build_art() -> HullMeshes {
     }
     for (f, ps) in sites::by_frame(&others) {
         for (at, m) in sites::place(&f, &ps) {
-            file(at, m);
-        }
-    }
-    for fp in fill_data {
-        if let Some((at, m)) = sites::fill_art(fp) {
             file(at, m);
         }
     }
@@ -162,6 +152,7 @@ pub fn build_art() -> HullMeshes {
         .chain(forest::scar_debris())
         .chain(forest::furrows())
         .chain(forest::crater_shards())
+        .chain(forest::cut_stumps())
     {
         file(at, m);
     }

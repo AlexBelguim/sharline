@@ -1,0 +1,22 @@
+// HULLFALL's dressing: the cut blocks: slash rows along the felling direction, log decks at the skid trails (STORY_LAYOUT 4, 9).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "hullfall",
+    seed: 3138,
+    env: (wind_from_deg: 270.0),
+    areas: [
+        (id: "hf_west_cut", outline: [[115, 192], [285, 166], [302, 226], [276, 290], [120, 284]], tags: ["cut", "open"]),
+        (id: "hf_dish_block", outline: [[905, 60], [998, 60], [998, 186], [930, 190], [900, 130]], tags: ["cut", "open"]),
+    ],
+    pieces: [
+        // log decks where the skid trail meets the landing and at the West Cut's edge
+        (id: "deck_skid_1", kit: "log_pile", position: [205, 232, 0], dimensions_m: [11, 3.6, 2.5], yaw_deg: 160, on_ground: true, settings: {"kind": "logs"}),
+        (id: "deck_skid_2", kit: "log_pile", position: [162, 210, 0], dimensions_m: [10, 3.6, 2.3], yaw_deg: 165, on_ground: true, settings: {"kind": "logs"}),
+    ],
+    rules: [
+        // the West Cut's slash rows: lopped branches left in rows along the felling direction
+        (id: "west_cut_slash", tool: "grid", origin: [132, 208], yaw_deg: 75, cols: 6, rows: 7, pitch_m: (13.5, 22), piece: (kit: "log_pile", size: ((13, 3, 1.2), (13, 3, 1.2)), settings: {"kind": "slash"}), missing: 0.3, jitter_m: 0, yaw_jitter_deg: 6, seed: 11, avoid: [Routes(1.5)], purpose: "slash_rows", about: "The feller's lopped branches, left in rows along the way it felled the block."),
+        (id: "dish_block_slash", tool: "grid", origin: [918, 76], yaw_deg: 100, cols: 6, rows: 3, pitch_m: (14, 22), piece: (kit: "log_pile", size: ((13, 3, 1.2), (13, 3, 1.2)), settings: {"kind": "slash"}), missing: 0.35, jitter_m: 0, yaw_jitter_deg: 6, seed: 12, avoid: [Routes(1.5)], purpose: "slash_rows", about: "Dish Block's slash rows, from the season it was felled to clear the sky for the dish."),
+    ],
+)

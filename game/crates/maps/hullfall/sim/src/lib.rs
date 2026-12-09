@@ -15,13 +15,13 @@ use vetf_sim::{ai, bot, build_mode, frontline, input, level, map_env, maps, move
 
 pub mod bow;
 pub mod data;
-pub mod fill;
 pub mod geom;
 pub mod hulls;
 pub mod kit;
 pub mod layout;
 pub mod places;
 pub mod raid;
+pub mod story;
 pub mod terrain;
 
 #[cfg(test)]
@@ -47,7 +47,6 @@ pub fn static_pieces() -> &'static [kit::Piece] {
         let mut out = Vec::new();
         hulls::pieces(&mut out);
         places::pieces(&mut out, trees());
-        fill::pieces(&mut out);
         out
     })
 }
@@ -56,12 +55,13 @@ pub fn static_pieces() -> &'static [kit::Piece] {
 pub fn trees() -> &'static [places::Tree] {
     static T: OnceLock<Vec<places::Tree>> = OnceLock::new();
     T.get_or_init(|| {
-        // none under the ziplines: a corridor 4 m either side of each line's ground track
+        // none under the ropeways: a cut either side of each line's ground track (STORY_LAYOUT 12)
+        let clear = story::Story::get().ropeway_clear_m;
         let lines: Vec<(glam::Vec2, glam::Vec2)> =
             raid::zipline_ends().iter().map(|(_, a, b)| (a.truncate(), b.truncate())).collect();
         places::trees(&raid::clear_rects())
             .into_iter()
-            .filter(|t| lines.iter().all(|&(a, b)| layout::polyline_dist(&[a, b], t.at.truncate()) > 4.0))
+            .filter(|t| lines.iter().all(|&(a, b)| layout::polyline_dist(&[a, b], t.at.truncate()) > clear))
             .collect()
     })
 }

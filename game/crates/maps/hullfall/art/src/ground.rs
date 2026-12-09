@@ -14,6 +14,7 @@ use crate::harbour::mesh::ArtMesh;
 use bevy::math::{Vec2, Vec3};
 use std::collections::HashSet;
 use vetf_map_hullfall::layout::*;
+use vetf_map_hullfall::story::{self, Story, Yard};
 use vetf_map_hullfall::terrain::field;
 use vetf_sim::movement::collision::Heightfield;
 
@@ -31,7 +32,10 @@ pub fn tol(paint: Paint) -> f32 {
         // nobody stands on the rock (too steep), and the scar's and the gorge's floors are rough earth and gravel
         Paint::Rock => 0.25,
         Paint::Apron => 0.25,
-        Paint::ScarEarth | Paint::FurrowEarth | Paint::Topsoil | Paint::Ash | Paint::Scorch => 0.12,
+        // (the berms' tables, dozer cuts and spoil heaps make the scar's edges busy: 0.22 m is still under a boot)
+        Paint::ScarEarth | Paint::FurrowEarth | Paint::Topsoil | Paint::Ash | Paint::Scorch => 0.22,
+        // the forest roads and the scar's sand lips follow the ground's rolls
+        Paint::Sand => 0.1,
         _ => FLAT_TOL,
     }
 }
@@ -67,12 +71,12 @@ pub const PAINTS: [Paint; 21] = [
     Paint::Topsoil,     // 10 the scar walls' topsoil band
     Paint::ScarEarth,   // 11 the scar's floor and walls
     Paint::Scorch,      // 12 (none: the burnt woods are ash under their snags)
-    Paint::Ash,         // 13 the burnt woods by the Ember Field
-    Paint::MeadowDry,   // 14 singed grass round the burn
-    Paint::Topsoil,     // 15 (none: the roads have no tracks drawn in the ground)
-    Paint::Sand,        // 16 the roads
+    Paint::Ash,         // 13 the Burn: ash under its snags
+    Paint::MeadowDry,   // 14 (none: the Burn's edge is the snags')
+    Paint::Topsoil,     // 15 the cut blocks' churned ground round the slash
+    Paint::Sand,        // 16 the roads in use
     Paint::Apron,       // 17 the camp's gravel yard
-    Paint::MeadowDry,   // 18 (none)
+    Paint::MeadowDry,   // 18 the old tracks, grassed over
     Paint::ForestFloor, // 19 the forest floor under the pines
     Paint::Grass,       // 20 grass
 ];
@@ -81,14 +85,69 @@ const N: usize = PAINTS.len();
 /// What the fields need besides the point.
 pub struct Env {
     river: Vec<Vec2>,
-    roads: Vec<Vec<Vec2>>,
+    /// The roads in use and the old tracks, each with its half width.
+    used: Vec<(f32, Vec<Vec2>)>,
+    old: Vec<(f32, Vec<Vec2>)>,
     crater: Vec2,
+    burn: Poly,
+    screen: Poly,
+    cuts: Vec<Poly>,
+    camp: Yard,
+}
+
+/// An outline with its bounds (a point far outside them is far from it: the fields only need it near).
+struct Poly {
+    pts: Vec<Vec2>,
+    lo: Vec2,
+    hi: Vec2,
+}
+
+impl Poly {
+    fn new(pts: Vec<Vec2>) -> Poly {
+        let lo = pts.iter().fold(Vec2::splat(f32::MAX), |a, &b| a.min(b));
+        let hi = pts.iter().fold(Vec2::splat(f32::MIN), |a, &b| a.max(b));
+        Poly { pts, lo, hi }
+    }
+
+    /// The signed distance to its edge (negative inside); beyond 30 m out, the distance to its bounds.
+    fn field(&self, p: Vec2) -> f32 {
+        let out = (self.lo - p).max(p - self.hi).max(Vec2::ZERO).length();
+        if out > 30.0 { out } else { poly_field(&self.pts, p) }
+    }
 }
 
 impl Env {
     pub fn new() -> Env {
-        Env { river: river(), roads: roads().into_iter().map(|(_, p)| p).collect(), crater: crater() }
+        let s = Story::get();
+        let road = |used: bool| {
+            s.roads.iter().filter(|r| r.used == used).map(|r| (r.width_m * 0.5, story::line(&r.line))).collect()
+        };
+        Env {
+            river: river(),
+            used: road(true),
+            old: road(false),
+            crater: crater(),
+            burn: Poly::new(story::line(&s.burn)),
+            screen: Poly::new(story::line(&s.screen)),
+            cuts: s.cuts.iter().map(|c| Poly::new(story::line(&c.outline))).collect(),
+            camp: s.yards.iter().find(|y| y.id == "camp").expect("the camp's yard").clone(),
+        }
     }
+}
+
+/// The signed distance to a polygon's edge: negative inside.
+fn poly_field(poly: &[Vec2], p: Vec2) -> f32 {
+    let n = poly.len();
+    let mut d = f32::INFINITY;
+    let mut inside = false;
+    for i in 0..n {
+        let (a, b) = (poly[i], poly[(i + n - 1) % n]);
+        d = d.min(polyline_dist(&[a, b], p));
+        if (a.y > p.y) != (b.y > p.y) && p.x < a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y) {
+            inside = !inside;
+        }
+    }
+    if inside { -d } else { d }
 }
 
 impl Default for Env {
@@ -147,23 +206,27 @@ pub fn fields(e: &Env, p: Vec2, h: f32, slope: f32) -> [f32; N] {
         // the topsoil band at the top of the walls: the layer the gouge cut through
         f[10] = fs.max(0.84 - q);
         f[11] = fs;
-        // the burnt woods either side of the Ember Field
-        let side = tt - (w + 22.0 + 14.0 * n2);
-        let along = (95.0 - s + 10.0 * n1).max(s - 262.0 + 10.0 * n1);
-        f[13] = side.max(along);
-        f[14] = (tt - (w + 40.0 + 16.0 * n2)).max((80.0 - s + 12.0 * n1).max(s - 280.0 + 12.0 * n1));
     }
-    // the roads, their tracks
-    let rd = e.roads.iter().map(|pts| polyline_dist(pts, p)).fold(f32::INFINITY, f32::min);
-    let edge = rd - (ROAD_HW + 0.35 * (n1 - 0.5));
-    f[16] = edge;
+    // the Burn (STORY_LAYOUT 4): ash under the snags, the Screen the fire missed (one soft edge each: every metre of
+    // a region's edge costs the chunk's budget)
+    let burn = e.burn.field(p).max(-e.screen.field(p));
+    f[13] = burn + 2.0 * (n2 - 0.5);
+    // the cut blocks' churned ground
+    let cut = e.cuts.iter().map(|c| c.field(p)).fold(f32::INFINITY, f32::min);
+    f[15] = cut + 2.0 * (n2 - 0.5);
+    // the roads in use, the old tracks grassed over (a narrower, plain band)
+    let road = |rs: &[(f32, Vec<Vec2>)], k: f32| {
+        rs.iter().map(|(hw, pts)| polyline_dist(pts, p) - hw * k).fold(f32::INFINITY, f32::min)
+    };
+    f[16] = road(&e.used, 1.0) - 0.35 * (n1 - 0.5);
+    f[18] = road(&e.old, 0.6);
     // the scar's lips at its two ends: sand thrown up round the first touch and under the Bow
     if in_s {
         let lip = |s0: f32| (p - q(s0, 0.0)).length() - (14.0 + 6.0 * n1);
         f[7] = lip(-18.0).min(lip(668.0)).max(-f[11]);
     }
     // the camp's gravel yard
-    f[17] = p.distance(CAMP) - (30.0 + 8.0 * n1);
+    f[17] = e.camp.outside(p) + 4.0 * n1 - 2.0;
     // meadow and forest floor
     let n3 = noise(p, 46.0, 1.9);
     // (no dry meadow patches of their own: the singed grass round the burn is the meadow's dry)
@@ -243,19 +306,41 @@ impl Ctx<'_> {
         same.then_some(PAINTS[c as usize])
     }
 
-    /// Whether the cells `i0..i1` x `j0..j1` share one paint and lie on the plane through the block's corners.
+    /// Whether the cells `i0..i1` x `j0..j1` share one paint and lie on the block's two triangles.
     fn flat(&self, i0: usize, j0: usize, i1: usize, j1: usize) -> Option<Paint> {
         let paint = self.cell(i0, j0)?;
         let (a, b, c) = (self.f.sample(i0, j0), self.f.sample(i1, j0), self.f.sample(i0, j1));
+        let d = self.f.sample(i1, j1);
         let (di, dj) = ((i1 - i0) as f32, (j1 - j0) as f32);
         for j in j0..=j1 {
             for i in i0..=i1 {
                 if i < i1 && j < j1 && self.cell(i, j) != Some(paint) {
                     return None;
                 }
-                let want = a + (b - a) * (i - i0) as f32 / di + (c - a) * (j - j0) as f32 / dj;
-                if (self.f.sample(i, j) - want).abs() > tol(paint) {
+                // against the two triangles the block is drawn as (split from (i0, j0) to (i1, j1)), not one plane: a
+                // twisted block (a curved wall across the grid) still merges
+                // (the rock is a cliff: there one plane, as a twisted block's long triangles cut across steep cells)
+                let want = |u: f32, v: f32| {
+                    if paint == Paint::Rock {
+                        a + (b - a) * u + (c - a) * v
+                    } else if u >= v {
+                        a + (b - a) * u + (d - b) * v
+                    } else {
+                        a + (c - a) * v + (d - c) * u
+                    }
+                };
+                let (u, v) = ((i - i0) as f32 / di, (j - j0) as f32 / dj);
+                if (self.f.sample(i, j) - want(u, v)).abs() > tol(paint) {
                     return None;
+                }
+                // and the cell's middle (a block one cell wide has no samples inside it: a cliff's cells are steep)
+                if i < i1 && j < j1 {
+                    let (x, y) = (i as f32 + 0.5, j as f32 + 0.5);
+                    let at = Vec3::new(self.f.origin[0] + x * self.f.cell, 0.0, -(self.f.origin[1] + y * self.f.cell));
+                    let (u, v) = ((x - i0 as f32) / di, (y - j0 as f32) / dj);
+                    if self.f.height_at(at).is_some_and(|h| (h - want(u, v)).abs() > tol(paint)) {
+                        return None;
+                    }
                 }
             }
         }
@@ -292,54 +377,39 @@ impl Ctx<'_> {
             self.cut_cell(m, i0, j0);
             return;
         };
-        let mut ring = Vec::with_capacity(8);
-        let mut keep = |i: usize, j: usize, corner: bool| {
-            if corner || corners.contains(&(i, j)) {
-                ring.push(self.point(i, j));
-            }
+        // the points on each side: other blocks' corners, and the block's own
+        let side = |pts: &mut dyn Iterator<Item = (usize, usize)>| -> Vec<Vec3> {
+            pts.filter(|&(i, j)| corners.contains(&(i, j))).map(|(i, j)| self.point(i, j)).collect()
         };
-        for i in i0..i1 {
-            keep(i, j0, i == i0);
-        }
-        for j in j0..j1 {
-            keep(i1, j, j == j0);
-        }
-        for i in (i0 + 1..=i1).rev() {
-            keep(i, j1, i == i1);
-        }
-        for j in (j0 + 1..=j1).rev() {
-            keep(i0, j, j == j1);
-        }
-        if ring.len() == 4 {
+        let low = side(&mut (i0 + 1..i1).map(|i| (i, j0)));
+        let right = side(&mut (j0 + 1..j1).map(|j| (i1, j)));
+        let high = side(&mut (i0 + 1..i1).map(|i| (i, j1)));
+        let left = side(&mut (j0 + 1..j1).map(|j| (i0, j)));
+        if low.is_empty() && right.is_empty() && high.is_empty() && left.is_empty() {
             self.quad(m, paint, i0, j0, i1, j1);
             return;
         }
-        // a corner whose two sides carry no other point: a fan from it covers the block in the fewest triangles
-        let n = ring.len();
-        let is_corner =
-            |p: Vec3| [self.point(i0, j0), self.point(i1, j0), self.point(i1, j1), self.point(i0, j1)].contains(&p);
-        if let Some(c) =
-            (0..n).find(|&k| is_corner(ring[k]) && is_corner(ring[(k + 1) % n]) && is_corner(ring[(k + n - 1) % n]))
-        {
-            for k in 1..n - 1 {
-                let t = [ring[c], ring[(c + k) % n], ring[(c + k + 1) % n]];
-                let nrm = (t[1] - t[0]).cross(t[2] - t[0]);
-                if nrm.length_squared() > 1e-12 {
-                    m.poly(paint, &t, nrm);
-                }
-            }
-            return;
-        }
-        let mut c = (self.point(i0, j0) + self.point(i1, j0) + self.point(i0, j1) + self.point(i1, j1)) * 0.25;
-        // the middle on the ground itself
-        c.z = self.f.height_at(Vec3::new(c.x, 0.0, -c.y)).unwrap_or(c.z);
-        for k in 0..ring.len() {
-            let t = [c, ring[k], ring[(k + 1) % ring.len()]];
-            let n = (t[1] - t[0]).cross(t[2] - t[0]);
-            if n.length_squared() > 1e-12 {
-                m.poly(paint, &t, n);
-            }
-        }
+        // each of the block's two triangles (split from (i0, j0) to (i1, j1), as `flat` measured the ground against
+        // them) stitched between its two outer sides from the corner they share: every triangle then lies in one of
+        // the two, and every point on a side is a corner of it (no T-junctions)
+        let (p00, p10, p01, p11) = (self.point(i0, j0), self.point(i1, j0), self.point(i0, j1), self.point(i1, j1));
+        let rev = |v: &[Vec3]| v.iter().rev().copied().collect::<Vec<_>>();
+        // corner (i1, j0): back along the low side to (i0, j0), up the right side to (i1, j1)
+        let mut a = vec![p10];
+        a.extend(rev(&low));
+        a.push(p00);
+        let mut b = vec![p10];
+        b.extend(right.iter().copied());
+        b.push(p11);
+        stitch(m, paint, &a, &b);
+        // corner (i0, j1): up the left side's far end to (i0, j0), along the high side to (i1, j1)
+        let mut a = vec![p01];
+        a.extend(rev(&left));
+        a.push(p00);
+        let mut b = vec![p01];
+        b.extend(high.iter().copied());
+        b.push(p11);
+        stitch(m, paint, &a, &b);
     }
 
     /// Two triangles split as the collision splits a cell (corner (i0, j0) to (i1, j1)).
@@ -388,6 +458,31 @@ impl Ctx<'_> {
                 emit(m, PAINTS[k], &a);
                 poly = b;
             }
+        }
+    }
+}
+
+/// Triangles between two chains of points that start at the same corner (`a[0] == b[0]`) and end at the two ends of
+/// a block's diagonal: a zip from the corner outward, always stepping along the chain that is behind.
+fn stitch(m: &mut ArtMesh, paint: Paint, a: &[Vec3], b: &[Vec3]) {
+    let tri = |m: &mut ArtMesh, t: [Vec3; 3]| {
+        let n = (t[1] - t[0]).cross(t[2] - t[0]);
+        if n.length_squared() > 1e-12 {
+            m.poly(paint, &t, if n.z < 0.0 { -n } else { n });
+        }
+    };
+    let (la, lb) = (a.len() - 1, b.len() - 1);
+    tri(m, [a[0], a[1], b[1]]);
+    let (mut i, mut j) = (1, 1);
+    while i < la || j < lb {
+        // how far along each chain (0..1)
+        let (fa, fb) = (i as f32 / la as f32, j as f32 / lb as f32);
+        if j == lb || (i < la && fa <= fb) {
+            tri(m, [a[i], a[i + 1], b[j]]);
+            i += 1;
+        } else {
+            tri(m, [a[i], b[j], b[j + 1]]);
+            j += 1;
         }
     }
 }
