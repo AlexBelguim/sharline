@@ -1005,6 +1005,15 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Fallback:** the map's own buildings.
 - **Status:** not started; where it stands and what it needs is reported to the coordinator
 
+### KR-098: `ropeway_span` (a rope between two towers, with a car on it)
+- **Kind:** new piece
+- **What:** a ropeway's rope across a gap from a `ropeway_tower` to the far end (an anchor or a second tower), sagging by `sag_m`, with an optional small hand cable-car (`car`: none or hand) hung from it at `car_at` (a share of the span), stuck there. HULLFALL's gauging hut (small place 21): the car hangs about 12 m out over the gorge; it is not a crossing, so the car does not collide with players.
+- **Size / materials:** spans 20-80 m; the car about 1.6 x 1.2 x 1.8 m, an open steel basket with a rail, `sheet_metal`; the rope does not collide.
+- **Maps (1):** HUL. **Also named by:** none.
+- **Blocks a build:** no.
+- **Fallback:** none: the gauging hut stands with its tower alone until it exists.
+- **Status:** awaiting picture
+
 ### Note: `rock_bare` (SKYFOOT, 2026-12-09)
 SKYFOOT asked for a bare, mossless desert `rock` up to 4 m for outcrops. `rock` is a harbour prop (its schema is written from the prop list), so the variant is its own piece: `rock_bare`, `kind` boulder or outcrop, up to 10 x 6 x 4 m, `concrete`. A draft, awaiting picture.
 
