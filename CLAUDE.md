@@ -49,3 +49,6 @@ small team deathmatch map. Multiplayer is host-and-join: the user hosts from ins
   shield and health flow) and for netcode serialization.
 - Every gameplay number lives in data (RON or TOML in `game/assets/data/`), not hard-coded, so it can be tuned.
 - Commit messages: imperative, with a short scope prefix (e.g. `movement: add slide boost`).
+- Several agents often share this working tree and its index. Commit only your own paths, named on the command line:
+  `git commit -m "..." -- <path> <path>` (it commits those paths whatever else is staged). Never a bare `git commit`
+  after `git add`, which sweeps in other agents' staged files.
