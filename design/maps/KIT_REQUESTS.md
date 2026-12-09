@@ -122,7 +122,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** `scrap_heap`.
 - **Merged from:** `drone_wreck` (RIM, HOL) is the same thing as HAR's kind lookout, so it is folded in here. The user may split lookouts back out.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 1): `art/mocks/kit/requests/batch_1/machine_wreck.png` and `machine_wreck_v2.png`, all of the batch in `art/mocks/kit/requests/batch_1/contact.png`. Kit id `machine_wreck` (a draft in `game/assets/data/kit/drafts.ron`). Drafted: `lookout` and `hound`; `picket` and `trestle` wait for the live machines' art.
 
 ### KR-003: `luggage_pile` (suitcases and bags in a heap or a row)
 - **Kind:** new piece
@@ -153,7 +153,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** `gallery` + `site_cabin` (RIM, HOL); `hut_skid` on a `gallery` (SKY).
 - **Merged from:** `blind_sides` (HOL), `wall_side` (RIM) and `windows` (SKY) are one setting.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 1): `art/mocks/kit/requests/batch_1/watchtower.png` and `watchtower_v2.png`, all of the batch in `art/mocks/kit/requests/batch_1/contact.png`. Kit id `watchtower` (a draft in `game/assets/data/kit/drafts.ron`).
 
 ### KR-006: `frame_wreck` (a dead robot frame, with a pack)
 - **Kind:** new piece
@@ -163,7 +163,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** none (RIM, HOL); `scrap_heap` (SKY).
 - **Conflict:** RIM and HOL say no collision, SKY says a low box. Chosen: none.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 1): `art/mocks/kit/requests/batch_1/frame_wreck.png` and `frame_wreck_v2.png`, all of the batch in `art/mocks/kit/requests/batch_1/contact.png`. Kit id `frame_wreck` (a draft in `game/assets/data/kit/drafts.ron`).
 
 ### KR-007: `truck` kinds and loads (bus, coach, low-loader, mixer, pickup, log truck, bucket truck)
 - **Kind:** new setting on an existing piece
@@ -260,7 +260,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (2):** RIM, HOL. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `flag_line`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 1): `art/mocks/kit/requests/batch_1/windsock.png` and `windsock_v2.png`, all of the batch in `art/mocks/kit/requests/batch_1/contact.png`. Kit id `windsock` (a draft in `game/assets/data/kit/drafts.ron`).
 
 ### KR-017: `plant_vehicle` (dozer, excavator, mobile crane, roller, forestry harvester)
 - **Kind:** new piece
@@ -571,7 +571,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** RIM. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `snow_fence`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 1): `art/mocks/kit/requests/batch_1/fence_drift_board.png` and `fence_drift_board_v2.png`, all of the batch in `art/mocks/kit/requests/batch_1/contact.png`. Kit id `fence_drift_board` (a draft in `game/assets/data/kit/drafts.ron`).
 
 ### KR-051: `fuel_bladder`
 - **Kind:** new piece
@@ -580,7 +580,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** RIM. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `tank` (lying).
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 1): `art/mocks/kit/requests/batch_1/fuel_bladder.png` and `fuel_bladder_v2.png`, all of the batch in `art/mocks/kit/requests/batch_1/contact.png`. Kit id `fuel_bladder` (a draft in `game/assets/data/kit/drafts.ron`).
 
 ### KR-052: `air_drop_pallet`
 - **Kind:** new piece
@@ -598,7 +598,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** RIM. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `tent`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 1): `art/mocks/kit/requests/batch_1/snow_pit.png` and `snow_pit_v2.png`, all of the batch in `art/mocks/kit/requests/batch_1/contact.png`. Kit id `snow_pit` (a draft in `game/assets/data/kit/drafts.ron`). The pit is drawn below the ground, so it needs a terrain cut; `depth: 0` is the variant without a hole.
 
 ### KR-054: `survey_tripod`
 - **Kind:** new piece
@@ -607,7 +607,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** RIM. **Also named by:** none (SKY's `survey_pillar` is in KR-023).
 - **Blocks a build:** no.
 - **Fallback:** `mast_lattice`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 1): `art/mocks/kit/requests/batch_1/survey_tripod.png` and `survey_tripod_v2.png`, all of the batch in `art/mocks/kit/requests/batch_1/contact.png`. Kit id `survey_tripod` (a draft in `game/assets/data/kit/drafts.ron`).
 
 ### KR-055: `snowcat` setting `track_thrown`
 - **Kind:** new setting on an existing piece
@@ -634,7 +634,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** RIM. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `ice_block`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 1): `art/mocks/kit/requests/batch_1/brine_hummock.png` and `brine_hummock_v2.png`, all of the batch in `art/mocks/kit/requests/batch_1/contact.png`. Kit id `brine_hummock` (a draft in `game/assets/data/kit/drafts.ron`).
 
 ### KR-058: `headframe`
 - **Kind:** new piece
