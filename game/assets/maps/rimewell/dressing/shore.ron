@@ -1,0 +1,32 @@
+// RIMEWELL's dressing: the Shore Gate, the Cut, the Ice Pier and the Pier Lift (STORY_LAYOUT 6, 6.1).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "rimewell",
+    pieces: [
+        // the Pier Lift's car at the bottom of its bay (a mover: rimewell.ron `lifts`), sunk a deck's depth so it is flush with the ice and with the apron
+        (id: "pier_lift_car", kit: "lift_platform", position: [353, 593, -0.25], dimensions_m: [14, 8, 1.4], yaw_deg: 90, settings: {"kind": "freight", "mover": "rw_pier_lift"}),
+        // the Shore Gate at the Cut's top: a boom over the vehicle lane, a booth, a light mast
+        (id: "shore_boom", kit: "boom_barrier", position: [287.6, 575.5, 0], dimensions_m: [6, 0.35, 1.1], yaw_deg: 0, on_ground: true),
+        (id: "shore_booth", kit: "gate_booth", position: [277, 567.5, 0], dimensions_m: [2.6, 1.9, 3.05], yaw_deg: 0, on_ground: true),
+        (id: "shore_light", kit: "light_tower", position: [294.5, 569, 0], dimensions_m: [3.6, 2.4, 8.6], yaw_deg: 250, on_ground: true),
+        // in the Cut: a snowcat stopped mid-pull, its sledge slid back against the wall
+        (id: "cut_snowcat", kit: "snowcat", position: [286.6, 597, 0], dimensions_m: [5, 2.9, 2.8], yaw_deg: 267, tilt_deg: [0, -9], on_ground: true),
+        (id: "cut_sledge", kit: "cargo_sledge", position: [288.6, 613, 0], dimensions_m: [5.5, 2.2, 1.6], yaw_deg: 250, tilt_deg: [0, -9], on_ground: true, settings: {"load": "drums"}),
+        // the Ice Pier: the fuel hose on its reel, a pallet stack by the gangway
+        (id: "pier_hose_reel", kit: "cable_reel", position: [301, 683.5, 0], dimensions_m: [1, 1.7, 1.7], yaw_deg: 0, on_ground: true),
+        (id: "pier_pallets", kit: "pallets", position: [290.5, 683, 0], dimensions_m: [1.25, 1.05, 1.3], yaw_deg: 0, on_ground: true),
+        (id: "pier_lamp", kit: "street_lamp", position: [276, 668, 0], dimensions_m: [2, 0.5, 8], yaw_deg: 45, on_ground: true),
+        // the Pier Lift: the headframe over the bay, the winch house, a call post at each end, the apron's light
+        (id: "pier_headframe", kit: "headframe", position: [353, 597.5, 12], dimensions_m: [18, 5, 16], yaw_deg: 180, settings: {"height_m": 16, "drop_m": 12}),
+        (id: "pier_winch_house", kit: "site_cabin", position: [366.5, 592, 0], dimensions_m: [5, 2.75, 2.42], yaw_deg: 90, on_ground: true),
+        (id: "pier_call_top", kit: "call_post", position: [346, 583.5, 0], dimensions_m: [0.3, 0.3, 2.2], yaw_deg: 0, on_ground: true),
+        (id: "pier_call_foot", kit: "call_post", position: [346.5, 609, 0], dimensions_m: [0.3, 0.3, 2.2], yaw_deg: 0, on_ground: true),
+        (id: "pier_apron_light", kit: "light_tower", position: [341.5, 576.5, 0], dimensions_m: [3.6, 2.4, 8.6], yaw_deg: 300, on_ground: true),
+        (id: "pier_apron_sledge", kit: "cargo_sledge", position: [362, 577, 0], dimensions_m: [5.5, 2.2, 1.6], yaw_deg: 180, on_ground: true, settings: {"load": "tubes"}),
+    ],
+    rules: [
+        // sledges queued for loading along the pier
+        (id: "pier_sledge_queue", tool: "grid", origin: [308.0, 670.0], yaw_deg: 4.0, cols: 4, rows: 1, pitch_m: (6.8, 3.0), piece: (kit: "cargo_sledge", size: ((5.5, 2.2, 1.6), (5.5, 2.2, 1.6)), settings: {"load": "crates", "tarp": true, "tipped": false}), missing: 0.25, jitter_m: 0.2, yaw_jitter_deg: 3.0, seed: 5, purpose: "pier_queue", about: "Sledges queued nose to tail on the pier for the ship's crane; one is gone, taken up on the last lift."),
+    ],
+)

@@ -1,0 +1,23 @@
+// RIMEWELL's dressing: the Air Gate and the skiway (STORY_LAYOUT 6).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "rimewell",
+    pieces: [
+        // the Air Gate: the arrivals hut, a boom on the hangar track, the last flight's bags on their sledges
+        (id: "air_hut", kit: "site_cabin", position: [729, 337.5, 0], dimensions_m: [6, 3.3, 2.9], yaw_deg: 166, on_ground: true),
+        (id: "air_bench", kit: "bench", position: [729.5, 342, 0], dimensions_m: [1.8, 0.65, 0.85], yaw_deg: 166, on_ground: true),
+        (id: "air_boom", kit: "boom_barrier", position: [753, 339.5, 0], dimensions_m: [6, 0.35, 1.1], yaw_deg: 80, on_ground: true),
+        (id: "air_windsock", kit: "windsock", position: [754, 352.5, 0], dimensions_m: [0.3, 0.3, 6], yaw_deg: 0, on_ground: true, settings: {"limp": 0.1, "lit": true}),
+        (id: "air_lamp", kit: "street_lamp", position: [741, 338.5, 0], dimensions_m: [2, 0.5, 8], yaw_deg: 90, on_ground: true),
+        (id: "air_bag_sledge_1", kit: "cargo_sledge", position: [722.5, 359.5, 0], dimensions_m: [5.5, 2.2, 1.6], yaw_deg: 346.5, on_ground: true, settings: {"load": "bags", "tarp": false}),
+        (id: "air_bag_sledge_2", kit: "cargo_sledge", position: [729, 358, 0], dimensions_m: [5.5, 2.2, 1.6], yaw_deg: 346.5, on_ground: true, settings: {"load": "bags", "tarp": false}),
+        (id: "air_bag_sledge_3", kit: "cargo_sledge", position: [735.5, 356.4, 0], dimensions_m: [5.5, 2.2, 1.6], yaw_deg: 346.5, on_ground: true, settings: {"load": "bags", "tarp": false}),
+        (id: "air_walkway_0", kit: "flag_line", position: [754, 349, 0], dimensions_m: [12, 0.3, 1.8], yaw_deg: 0, on_ground: true, settings: {"kind": "flags", "every_m": 3}),
+        // the skiway: cargo spilled along the plane's gouge cuts the long lane in two
+        (id: "gouge_pallet_1", kit: "crates", position: [769, 438, 0], dimensions_m: [2.2, 1.5, 1.65], yaw_deg: 20, on_ground: true),
+        (id: "gouge_pallet_2", kit: "crates", position: [777.5, 447, 0], dimensions_m: [2.2, 1.5, 1.65], yaw_deg: 65, on_ground: true),
+        (id: "gouge_pallet_3", kit: "crates", position: [786, 456, 0], dimensions_m: [2.2, 1.5, 1.65], yaw_deg: 40, on_ground: true),
+        (id: "gouge_pallet_4", kit: "crates", position: [793.5, 466, 0], dimensions_m: [2.2, 1.5, 1.65], yaw_deg: 80, on_ground: true),
+    ],
+)

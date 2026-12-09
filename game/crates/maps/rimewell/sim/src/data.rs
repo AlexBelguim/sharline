@@ -330,6 +330,13 @@ pub enum LiftStart {
     Top,
 }
 
+/// How a lift's car is boarded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum LiftDoor {
+    Ends,
+    West,
+}
+
 /// One lift (STORY_LAYOUT 6.1): it runs only on FULL power, a cycle counted from the moment the power reaches FULL.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct LiftData {
@@ -350,6 +357,8 @@ pub struct LiftData {
     /// Rails and gates stand this high over the deck; the cage's roof this high (0: an open deck).
     pub rail_m: f32,
     pub roof_m: f32,
+    /// Where it is boarded: a freight deck's two ends (it lies along y), or a cage's west side.
+    pub door: LiftDoor,
     /// The car's load, carried with it: boxes (x0, y0, x1, y1, height) relative to the deck's middle.
     #[serde(default)]
     pub load: Vec<(f32, f32, f32, f32, f32)>,

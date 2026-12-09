@@ -9,5 +9,7 @@
     schema: 2,
     map_id: "rimewell",
     seed: 4107,
+    // the prevailing wind comes from the south-south-east (STORY_LAYOUT 2): drifts lie to the north-north-west
+    env: (wind_from_deg: 160.0),
     pieces: [],
 )

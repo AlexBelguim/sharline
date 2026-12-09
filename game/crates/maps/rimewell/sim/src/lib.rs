@@ -8,6 +8,7 @@
 //! - [`ground`]: the height field (shelf, cliff, sea ice, ridge, knoll and its road, crevasses, pads).
 //! - [`layout`]: the buildings and cover as brushes tagged with roles for the art.
 //! - [`weather`]: the whiteout, a pure schedule from the raid seed (the signature system, with [`power`]).
+//! - [`movers`]: the Pier Lift and the Slump Hoist, on station power.
 //! - [`power`]: station power, OFF or FULL, a pure state the turrets read.
 //! - [`ice`]: thin ice over the leads (slush you wade out of, never lethal).
 //! - [`data`]: `game/assets/data/new_maps/rimewell.ron`, the numbers and the extraction features.
@@ -24,6 +25,7 @@ pub mod data;
 pub mod ground;
 pub mod ice;
 pub mod layout;
+pub mod movers;
 pub mod power;
 pub mod weather;
 
@@ -51,7 +53,7 @@ pub const CEILING: f32 = 60.0;
 /// The ziplines (MAP.md 6): Z1 the radar's supply ropeway, the knoll's top to its mast in the Cat Barn's yard, Z2 the monkey board to the Lab's roof, Z3
 /// the cliff-top mast to the ship's foredeck. Each cable is 2.8 m over the deck a rider leaves from or lands on.
 pub const ZIPLINES: [((f32, f32, f32), (f32, f32, f32)); 3] = [
-    ((594.0, 150.0, 34.8), (600.0, 282.0, 20.0)),
+    ((594.0, 150.0, 34.8), (593.0, 282.0, 20.0)),
     ((495.0, 433.0, 36.8), (432.0, 515.0, 22.1)),
     ((330.0, 588.0, 18.8), (332.0, 698.0, 11.8)),
 ];
@@ -110,9 +112,9 @@ pub fn spawns() -> Vec<SpawnPoint> {
     v
 }
 
-/// The map's scripted movers. None in this pass (the train, the lift, the dish and the serac come later).
-pub fn scripted_at(_raid: &crate::raid_clock::RaidTime) -> Option<(Vec<Brush>, Vec<Vec3>)> {
-    None
+/// The map's scripted movers: the two lifts ([`movers`]). The train, the dish and the serac come later.
+pub fn scripted_at(raid: &crate::raid_clock::RaidTime) -> Option<(Vec<Brush>, Vec<Vec3>)> {
+    movers::scripted_at(raid)
 }
 
 /// The map's raid: its plan, gate and riders, as the registry hands them to `vetf_sim::raid`.
@@ -123,6 +125,7 @@ pub static DEF: crate::maps::registry::MapDef = crate::maps::registry::MapDef {
     id: MAP_ID,
     build,
     scripted_at,
+    kit_mover_pose: movers::kit_pose,
     raid_plan: Some(raid_plan::plan),
     ..crate::maps::registry::MapDef::NONE
 };

@@ -588,7 +588,9 @@ fn cat_barn(k: &mut Kit) {
         (OpeningKind::Roller, Opening::y(h.y0, 600.0, 620.0, g, g + 7.0)),
         door(Opening::x(h.x0, 323.0, 326.0, g, g + 3.0)),
         door(Opening::x(h.x1, 323.0, 326.0, g, g + 3.0)),
-        window(Opening::x(h.x0, 305.0, 318.0, 19.0, 20.8)),
+        // the Loft's outside door, at the head of the crew's stair on the west wall
+        door(Opening::x(h.x0, LOFT_DOOR.0, LOFT_DOOR.1, CATWALK_Z, CATWALK_Z + 2.2)),
+        window(Opening::x(h.x0, 310.0, 318.0, 19.0, 20.8)),
         window(Opening::x(h.x0, 331.0, 345.0, 19.0, 20.8)),
         window(Opening::x(h.x1, 305.0, 318.0, 19.0, 20.8)),
         window(Opening::x(h.x1, 331.0, 345.0, 19.0, 20.8)),
@@ -612,22 +614,72 @@ fn cat_barn(k: &mut Kit) {
         }
         k.ramp(Role::Stair(Bldg::CatBarn), stair, g, c, rise, L::Metal);
     }
-    // the south-west mezzanine (the parts loft) off the west catwalk, on two posts, with its own stair down
+    // the Loft (STORY_LAYOUT 6.2): the parts loft grown to a second floor of two rooms off the west catwalk, a
+    // gallery along its north edge, its own stair down into the hall and the crew's outside stair on the west wall
     let m = BARN_MEZZANINE;
     k.solid(Role::Catwalk, m, c - 0.3, c, L::Metal);
-    for (x, y) in [(m.x1 - 0.4, m.y1 - 0.4), (m.x1 - 0.4, m.y0 + 4.0)] {
+    for (x, y) in [(m.x1 - 0.4, m.y1 - 0.4), (m.x1 - 0.4, m.y0 + 4.0), (588.0, m.y1 - 0.4)] {
         k.solid(Role::Column, Rect::new(x - 0.15, y - 0.15, x + 0.15, y + 0.15), g, c - 0.3, L::Metal);
     }
     let s = BARN_MEZZANINE_STAIR;
-    k.ramp(Role::Stair(Bldg::CatBarn), s, g, c, Dir::West, L::Metal);
-    k.solid(Role::Railing, Rect::new(m.x0, m.y1, m.x1, m.y1 + 0.2), c, c + 1.1, L::Metal);
-    k.solid(Role::Railing, Rect::new(m.x1 - 0.2, s.y1 + 0.2, m.x1, m.y1), c, c + 1.1, L::Metal);
+    k.ramp(Role::Stair(Bldg::CatBarn), s, g, c, Dir::South, L::Metal);
+    // the gallery's railing, open at the stair's head
+    k.solid(Role::Railing, Rect::new(m.x0, m.y1 - 0.2, s.x0 - 0.1, m.y1), c, c + 1.1, L::Metal);
+    k.solid(Role::Railing, Rect::new(m.x1 - 0.2, LOFT_ROOMS_Y1 + 0.25, m.x1, s.y0), c, c + 1.1, L::Metal);
+    // the crew room (west) and the dispatcher's office (east): a door each onto the gallery, one between them, the
+    // crew room's west door to the catwalk and the outside stair, the office's glazed window over the bays
+    let (top, t) = (c + 2.8, 0.2);
+    let crew = Rect::new(m.x0, m.y0, LOFT_SPLIT_X, LOFT_ROOMS_Y1);
+    let office = Rect::new(LOFT_SPLIT_X, m.y0, m.x1, LOFT_ROOMS_Y1);
+    let between = Opening::x(LOFT_SPLIT_X, 304.0, 305.4, c, c + 2.2);
+    k.walls(
+        Bldg::CatBarn,
+        crew,
+        c,
+        top,
+        t,
+        L::Wall,
+        &[
+            door(Opening::x(crew.x0, LOFT_DOOR.0, LOFT_DOOR.1, c, c + 2.2)),
+            door(Opening::y(crew.y1, 582.0, 583.4, c, c + 2.2)),
+            door(between),
+        ],
+    );
+    k.walls(
+        Bldg::CatBarn,
+        office,
+        c,
+        top,
+        t,
+        L::Wall,
+        &[
+            door(Opening::y(office.y1, 591.0, 592.4, c, c + 2.2)),
+            door(between),
+            window(Opening::x(office.x1, 302.0, 308.6, c + 0.9, c + 2.2)),
+        ],
+    );
+    k.solid(Role::Catwalk, Rect::new(m.x0, m.y0, m.x1, LOFT_ROOMS_Y1), top, top + 0.1, L::Metal);
+    // the crew's outside stair up the west wall from the Knoll Road side, and its landing at the door
+    let land = Rect::new(h.x0 - 2.6, LOFT_DOOR.0 - 0.6, h.x0, LOFT_DOOR.1 + 0.6);
+    k.solid(Role::Catwalk, land, c - 0.3, c - 0.03, L::Metal);
+    k.ramp(
+        Role::Stair(Bldg::CatBarn),
+        Rect::new(land.x0, land.y0 - 16.0, land.x0 + 2.4, land.y0),
+        SHELF - 0.3,
+        c,
+        Dir::North,
+        L::Metal,
+    );
+    k.solid(Role::Railing, Rect::new(land.x0, land.y0, land.x0 + 0.2, land.y1), c, c + 1.1, L::Metal);
+    k.solid(Role::Railing, Rect::new(land.x0, land.y1 - 0.2, h.x0, land.y1), c, c + 1.1, L::Metal);
     // three snowcats: two in their bays, one over the service pit; the middle stays clear for the train
     for r in [Rect::new(583.0, 316.0, 590.0, 319.5), Rect::new(630.0, 316.0, 637.0, 319.5), BARN_PIT_CAT] {
         k.solid(Role::Snowcat, r, g, g + 3.0, L::Vehicle);
     }
     k.solid(Role::Workbench, Rect::new(626.0, 346.0, 632.0, 347.2), g, g + 0.95, L::Prop);
-    k.solid(Role::Workbench, Rect::new(592.0, 304.4, 598.0, 305.6), g, g + 0.95, L::Prop);
+    // parts racks and a bench under the Loft
+    k.solid(Role::Workbench, Rect::new(592.0, 304.4, 597.0, 305.6), g, g + 0.95, L::Prop);
+    k.solid(Role::Rack, Rect::new(580.0, 300.6, 588.0, 301.8), g, g + 2.6, L::Metal);
     for r in [
         Rect::new(586.0, 330.0, 588.0, 332.0),
         Rect::new(631.0, 330.0, 633.0, 332.0),
@@ -640,8 +692,13 @@ fn cat_barn(k: &mut Kit) {
 
 /// The Cat Barn's mezzanine (deck at `CATWALK_Z`), its stair (rising west to it) and the snowcat over the service pit
 /// (the pit itself is art: a dark well with a yellow edge in the floor round it, `BARN_PIT`).
-pub(crate) const BARN_MEZZANINE: Rect = Rect::new(578.2, 300.4, 590.0, 309.0);
-pub(crate) const BARN_MEZZANINE_STAIR: Rect = Rect::new(590.0, 300.6, 598.0, 303.1);
+pub(crate) const BARN_MEZZANINE: Rect = Rect::new(578.2, 300.4, 598.0, 312.0);
+pub(crate) const BARN_MEZZANINE_STAIR: Rect = Rect::new(595.3, 312.0, 597.8, 320.0);
+/// The Loft's rooms end here; north of it is the gallery. The wall between the crew room and the office.
+pub(crate) const LOFT_ROOMS_Y1: f32 = 309.8;
+pub(crate) const LOFT_SPLIT_X: f32 = 589.0;
+/// The Loft's west doors (y span): the crew room's onto the catwalk and the barn wall's onto the outside stair.
+pub(crate) const LOFT_DOOR: (f32, f32) = (304.6, 306.0);
 pub(crate) const BARN_PIT: Rect = Rect::new(626.5, 333.5, 639.5, 339.8);
 /// For the art: the barn's plan and the pit's (x0, y0, x1, y1), and the barn's floor.
 pub fn cat_barn_plan() -> (f32, f32, f32, f32) {
@@ -922,12 +979,15 @@ pub const Z3_DECK: f32 = 16.0;
 pub const ICE_STEPS: [(f32, f32); 1] = [(838.0, 846.0)];
 
 /// The ropeway's lower mast in the Cat Barn's south yard (Z1, the radar's supply ropeway): its platform and deck.
-pub(crate) const Z1_PLATFORM: Rect = Rect::new(597.0, 279.0, 603.0, 297.0);
+pub(crate) const Z1_PLATFORM: Rect = Rect::new(590.0, 279.0, 596.0, 297.0);
 pub const Z1_DECK: f32 = 17.2;
 
 /// The met mast's observers' platform (N5): a deck at 9 m round the mast, a storm wall on its windward side.
 pub(crate) const MET_PLATFORM: Rect = Rect::new(322.5, 210.5, 326.5, 216.5);
 pub const MET_PLATFORM_Z: f32 = 21.0;
+
+/// The Slump Hoist's top landing (the cage stands east of it, its door on its west side).
+pub(crate) const HOIST_LANDING: Rect = Rect::new(678.8, 597.0, 681.0, 602.2);
 
 /// The Cliff Relay's ledge under the rim (X6): reached by ICE SPIKES only.
 pub(crate) const X6_LEDGE: Rect = Rect::new(696.0, 597.0, 704.0, 601.2);
@@ -1016,7 +1076,19 @@ fn open_ground(k: &mut Kit) {
         Rect::new(bx1 - 1.0, by0 - 2.0, bx1 + 2.0, rim),
         Rect::new(bx0 + 1.0, by0 - 2.0, bx1 - 1.0, by0),
     ] {
-        k.solid(Role::Landing(Bldg::Platform), r, -0.5, SHELF, L::Concrete);
+        // (a hair under the apron's pad, which is drawn over them)
+        k.solid(Role::Landing(Bldg::Platform), r, -0.5, SHELF - 0.04, L::Concrete);
+    }
+    // the Slump Hoist's landing: a steel deck out from the rim to the cage's door, railed on its open sides
+    let hl = HOIST_LANDING;
+    k.solid(Role::Catwalk, hl, SHELF - 0.2, SHELF, L::Metal);
+    k.solid(Role::Railing, Rect::new(hl.x0, 599.5, hl.x0 + 0.2, hl.y1), SHELF, SHELF + 1.1, L::Metal);
+    k.solid(Role::Railing, Rect::new(hl.x0, hl.y1 - 0.2, hl.x1, hl.y1), SHELF, SHELF + 1.1, L::Metal);
+    k.solid(Role::Railing, Rect::new(hl.x1 - 0.2, 599.5, hl.x1, 600.2), SHELF, SHELF + 1.1, L::Metal);
+    // K3: the two rock shoulders on the knoll's rim, either side of the radar crew's ledge (N2): from the ledge you
+    // see a slice of the station, not all of it
+    for r in [Rect::new(576.0, 153.0, 581.2, 158.6), Rect::new(585.8, 153.0, 591.0, 158.6)] {
+        k.solid(Role::Boulder, r, ground::KNOLL_TOP_Z - 6.0, ground::KNOLL_TOP_Z + 3.6, L::Rock);
     }
     // the ropeway's lower mast (Z1): a steel platform on the mast's foot in the Cat Barn's yard, a stair up its west
     let z1 = Z1_PLATFORM;

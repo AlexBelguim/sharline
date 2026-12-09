@@ -1,0 +1,22 @@
+// RIMEWELL's dressing: natural detail: stones, ice rubble, brine hummocks, lee drifts (STORY_LAYOUT 9).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "rimewell",
+    areas: [
+        (id: "rw_ridge_foot", outline: [[20, 96], [940, 96], [940, 130], [20, 130]], tags: ["open"]),
+        (id: "rw_cliff_foot", outline: [[20, 612], [940, 612], [940, 642], [20, 642]], tags: ["open"]),
+        (id: "rw_sea_ice", outline: [[20, 650], [940, 650], [940, 790], [20, 790]], tags: ["open"]),
+        (id: "rw_fan", outline: [[470, 452], [500, 452], [530, 478], [512, 560], [500, 598], [432, 594], [428, 540], [452, 480]], tags: ["open"]),
+    ],
+    rules: [
+        (id: "rw_ridge_stones", tool: "scatter", area: "rw_ridge_foot", seed: 11, pieces: [(kit: "rock", size: ((0.9, 0.7, 0.45), (3.4, 2.6, 1.7)))], spacing_m: 12.0, fill: 0.4, yaw: Random, align: Slope(max_deg: 14.0), avoid: [Routes(4.0), Tags(["track", "road"], 4.0), Pieces(3.0), Spawns(6.0), Loot(2.0)]),
+        (id: "rw_cliff_rubble", tool: "scatter", area: "rw_cliff_foot", seed: 12, pieces: [(kit: "ice_block", size: ((1.2, 1.0, 0.6), (4.5, 3.4, 2.4)))], spacing_m: 13.0, fill: 0.45, yaw: Random, align: Slope(max_deg: 8.0), avoid: [Routes(6.0), Tags(["track", "road"], 6.0), Pieces(4.0), Spawns(8.0), Extracts(6.0), Loot(3.0)]),
+        (id: "rw_sea_rubble", tool: "scatter", area: "rw_sea_ice", seed: 13, pieces: [(kit: "ice_block", size: ((1.5, 1.2, 0.8), (6.0, 4.5, 3.0)))], spacing_m: 28.0, fill: 0.4, yaw: Wind(spread_deg: 40.0), align: Slope(max_deg: 6.0), avoid: [Routes(6.0), Tags(["track", "road"], 6.0), Pieces(6.0), Spawns(10.0), Extracts(8.0), Loot(3.0)]),
+        (id: "rw_fan_hummocks", tool: "scatter", area: "rw_fan", seed: 14, pieces: [(kit: "brine_hummock", size: ((1.5, 1.2, 0.5), (5.5, 4.5, 1.8)), settings: {"stain": 0.7})], spacing_m: 13.0, fill: 0.6, yaw: Wind(spread_deg: 25.0), align: Slope(max_deg: 8.0), avoid: [Routes(3.0), Pieces(2.5), Loot(2.0)]),
+        // drifts in the lee of what stands in the wind: the huts and cabins, the parked machines, the containers
+        (id: "rw_lee_1", tool: "lee_of", lee_of: ["hut_skid", "site_cabin"], piece: (kit: "snow_drift"), length_per_m: 3, max_length_m: 12, seed: 20, avoid: [Loot(1.5), Routes(1.0)]),
+        (id: "rw_lee_2", tool: "lee_of", lee_of: ["snowcat", "container"], piece: (kit: "snow_drift"), length_per_m: 2.5, max_length_m: 9, seed: 21, avoid: [Loot(1.5), Routes(1.0)]),
+        (id: "rw_lee_3", tool: "lee_of", lee_of: ["tank", "skip", "fuel_bladder"], piece: (kit: "snow_drift"), length_per_m: 2, max_length_m: 6, seed: 22, avoid: [Loot(1.5), Routes(1.0)]),
+    ],
+)

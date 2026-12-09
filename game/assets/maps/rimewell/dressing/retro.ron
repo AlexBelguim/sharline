@@ -1,0 +1,35 @@
+// RIMEWELL's dressing: the Retro Yard and the Slump Hoist (STORY_LAYOUT 6, 6.1).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "rimewell",
+    pieces: [
+        // the Slump Hoist: the mast on the ice against the cliff, its cage (a mover) with its door to the west
+        (id: "slump_hoist_mast", kit: "hoist_mast", position: [682.2, 603.1, 0], dimensions_m: [1.5, 1.5, 13.3], yaw_deg: 0, on_ground: true, settings: {"cage": false, "landing_side": "w"}),
+        (id: "slump_hoist_cage", kit: "lift_platform", position: [682.2, 601.2, -0.25], dimensions_m: [2.4, 2, 2.38], yaw_deg: 0, settings: {"kind": "cage", "mover": "rw_slump_hoist"}),
+        // the Retro Yard: waste waiting for the ship, penned on the lee rim north of the Rim Road; its east end went down with the cornice
+        (id: "retro_s_w_0", kit: "fence_chain_link", position: [608, 578, 0], dimensions_m: [20, 0.2, 2.2], yaw_deg: 0, on_ground: true),
+        (id: "retro_s_e_0", kit: "fence_chain_link", position: [631, 578, 0], dimensions_m: [14, 0.2, 2.2], yaw_deg: 0, on_ground: true),
+        (id: "retro_s_lean_0", kit: "fence_chain_link", position: [642, 578, 0], dimensions_m: [8, 0.2, 2.2], yaw_deg: 0, on_ground: true, settings: {"state": "leaning"}),
+        (id: "retro_w_0", kit: "fence_chain_link", position: [598, 586, 0], dimensions_m: [16, 0.2, 2.2], yaw_deg: 90, on_ground: true),
+        (id: "retro_n_0", kit: "fence_chain_link", position: [606.5, 594, 0], dimensions_m: [17, 0.2, 2.2], yaw_deg: 0, on_ground: true),
+        (id: "retro_n_1", kit: "fence_chain_link", position: [623.5, 594, 0], dimensions_m: [17, 0.2, 2.2], yaw_deg: 0, on_ground: true),
+        (id: "retro_n_flat_0", kit: "fence_chain_link", position: [639, 594, 0], dimensions_m: [14, 0.2, 2.2], yaw_deg: 0, on_ground: true, settings: {"state": "flat"}),
+        (id: "retro_skip_1", kit: "skip", position: [604, 589.5, 0], dimensions_m: [4, 2, 1.75], yaw_deg: 0, on_ground: true),
+        (id: "retro_skip_2", kit: "skip", position: [610.5, 589.5, 0], dimensions_m: [4, 2, 1.75], yaw_deg: 3, on_ground: true),
+        (id: "retro_drum_cage_1", kit: "lashing_cage", position: [601, 582, 0], dimensions_m: [2.4, 1.2, 1.9], yaw_deg: 90, on_ground: true),
+        (id: "retro_drum_cage_2", kit: "lashing_cage", position: [601, 585.5, 0], dimensions_m: [2.4, 1.2, 1.9], yaw_deg: 90, on_ground: true),
+        (id: "retro_scrap", kit: "scrap_heap", position: [630, 588, 0], dimensions_m: [2.4, 2.4, 1.6], yaw_deg: 20, on_ground: true),
+        (id: "retro_flatrack_1", kit: "flatrack", position: [616.5, 589, 0], dimensions_m: [6.06, 2.44, 2.9], yaw_deg: 0, on_ground: true),
+        (id: "retro_flatrack_2", kit: "flatrack", position: [637, 584, 0], dimensions_m: [6.06, 2.44, 2.9], yaw_deg: 100, on_ground: true),
+        (id: "retro_baler_hut", kit: "site_cabin", position: [611, 581.5, 0], dimensions_m: [5, 2.75, 2.42], yaw_deg: 0, on_ground: true),
+        (id: "retro_tyres", kit: "tyre_stack", position: [626.5, 582, 0], dimensions_m: [1.3, 1.3, 1.05], yaw_deg: 0, on_ground: true),
+        // debris down the slump, where the yard's edge went
+        (id: "slump_drum_1", kit: "drums", position: [655, 603, 0], dimensions_m: [1.2, 1.2, 1.05], yaw_deg: 30, tilt_deg: [12, 0], on_ground: true),
+        (id: "slump_tyres", kit: "tyre_stack", position: [662, 610, 0], dimensions_m: [1.3, 1.3, 1.05], yaw_deg: 0, on_ground: true),
+        (id: "slump_skip", kit: "skip", position: [667, 618, 0], dimensions_m: [4, 2, 1.75], yaw_deg: 70, tilt_deg: [0, 10], on_ground: true),
+        // the Slump Hoist's call posts, at the landing and at the foot
+        (id: "hoist_call_top", kit: "call_post", position: [677.5, 596, 0], dimensions_m: [0.3, 0.3, 2.2], yaw_deg: 0, on_ground: true, settings: {"sound": "bell"}),
+        (id: "hoist_call_foot", kit: "call_post", position: [679.2, 604.6, 0], dimensions_m: [0.3, 0.3, 2.2], yaw_deg: 0, on_ground: true, settings: {"sound": "bell"}),
+    ],
+)

@@ -55,8 +55,8 @@
         (id: "rw_pp_generator", position: [243.0, 332.0, 15.2], loot_table: "shelf", count: (1, 1), spread_m: 0.25),
         (id: "rw_farm_cache", position: [195.0, 315.0, 12.0], yaw_deg: 0, loot_table: "", choices: {"expedition_box": 1}),
         // ---- the Cat Barn (L2)
-        (id: "rw_barn_sled_1", position: [590.0, 310.0, 12.2], yaw_deg: 90, loot_table: "", choices: {"sled_crate": 1}),
-        (id: "rw_barn_sled_2", position: [632.0, 310.0, 12.2], yaw_deg: 90, loot_table: "", choices: {"sled_crate": 2, "none": 1}),
+        (id: "rw_barn_sled_1", position: [636.0, 436.0, 11.4], yaw_deg: 90, loot_table: "", choices: {"sled_crate": 1}),
+        (id: "rw_barn_sled_2", position: [671.5, 440.0, 11.64], yaw_deg: 90, loot_table: "", choices: {"sled_crate": 2, "none": 1}),
         (id: "rw_barn_gang", position: [628.0, 344.5, 12.2], yaw_deg: 270, loot_table: "", choices: {"gang_box": 1}),
         (id: "rw_barn_ammo", position: [580.5, 312.0, 12.2], yaw_deg: 0, loot_table: "", choices: {"ammo_box": 2, "none": 1}),
         (id: "rw_barn_bench", position: [629.0, 346.6, 13.15], loot_table: "desk", count: (1, 2), spread_m: 0.25),
@@ -64,10 +64,10 @@
         // head; they were along the old loop) and the crevasses (L1)
         (id: "rw_met_med", position: [318.0, 227.3, 12.2], yaw_deg: 270, loot_table: "", choices: {"med_case": 1}),
         (id: "rw_cache_met", position: [330.0, 226.0, 12.0], yaw_deg: 270, loot_table: "", choices: {"expedition_box": 1}),
-        (id: "rw_cache_road_s", position: [316.0, 152.0, 11.36], yaw_deg: 90, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
-        (id: "rw_cache_road_w", position: [245.5, 403.0, 12.88], yaw_deg: 0, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
-        (id: "rw_cache_road_e", position: [692.0, 198.0, 11.09], yaw_deg: 180, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
-        (id: "rw_cache_cliff", position: [568.0, 586.0, 12.35], yaw_deg: 270, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
+        (id: "rw_cache_road_s", position: [311.5, 153.5, 11.37], yaw_deg: 90, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
+        (id: "rw_cache_road_w", position: [240.5, 399.0, 12.88], yaw_deg: 0, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
+        (id: "rw_cache_road_e", position: [686.0, 203.0, 11.06], yaw_deg: 180, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
+        (id: "rw_cache_cliff", position: [569.5, 585.5, 12.36], yaw_deg: 270, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
         (id: "rw_cache_crevasse", position: [125.0, 433.0, 6.0], yaw_deg: 0, loot_table: "", choices: {"expedition_box": 1}),
         // ---- the Radar Knoll (L3)
         (id: "rw_dome_case", position: [580.0, 130.0, 32.2], yaw_deg: 0, loot_table: "", choices: {"weapon_case": 1}),
@@ -97,18 +97,51 @@
         (id: "rw_bridge_files", position: [255.0, 705.0, 19.4], yaw_deg: 0, loot_table: "", choices: {"filing_cabinet": 1}, part_empty_chance: 0.5),
         (id: "rw_sea_ground", position: [400.0, 700.0, 0.0], loot_table: "ground", count: (1, 2)),
         // ---- loose loot at the small places (STORY_LAYOUT 11.5; they were along the routes): four to seven each raid:
-        // the threshold hut, the groomer, the recovery tug, the drone, the stranded snowcat, the seismic hut, the
-        // sledges at Lead B, the relay buoy
-        (id: "rw_route_skiway_s", position: [750.0, 128.0, 11.65], loot_table: "ground", count: (1, 2), group: "rw_routes"),
-        (id: "rw_route_skiway_n", position: [782.0, 630.0, 0.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
-        (id: "rw_route_tower", position: [895.0, 420.0, 11.57], loot_table: "ground", count: (1, 2), group: "rw_routes"),
-        (id: "rw_route_met", position: [470.0, 190.0, 13.05], loot_table: "ground", count: (1, 2), group: "rw_routes"),
-        (id: "rw_route_barn", position: [580.0, 240.0, 11.79], loot_table: "ground", count: (1, 2), group: "rw_routes"),
-        (id: "rw_route_pp", position: [75.0, 235.0, 11.56], loot_table: "ground", count: (1, 2), group: "rw_routes"),
-        (id: "rw_route_sea_w", position: [152.0, 654.0, 0.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
-        (id: "rw_route_sea_e", position: [862.0, 705.0, 0.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        // the refuge hut, the groomer, the lee camp, the drone, the scout team, the valve hut, the stray drop, the
+        // sledges at Lead B
+        (id: "rw_route_skiway_s", position: [910.0, 166.0, 11.65], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_skiway_n", position: [809.0, 580.0, 11.04], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_tower", position: [856.0, 328.0, 12.22], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_met", position: [473.0, 186.0, 13.09], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_barn", position: [146.0, 474.0, 12.5], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_pp", position: [286.0, 503.0, 11.99], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_sea_w", position: [541.0, 764.0, 0.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        (id: "rw_route_sea_e", position: [157.0, 658.0, 0.0], loot_table: "ground", count: (1, 2), group: "rw_routes"),
+        // ---- the story layout's places (STORY_LAYOUT 7 and 11.5)
+        // the Cargo Lines hold the two cargo sledges' crates (rw_barn_sled_1/2 above: they were in the Cat Barn)
+        (id: "rw_p01_sledge", position: [586.0, 244.0, 11.75], yaw_deg: 235, loot_table: "", choices: {"sled_crate": 2, "none": 1}),
+        (id: "rw_p05_med", position: [754.0, 124.0, 11.61], yaw_deg: 100, loot_table: "", choices: {"med_case": 2, "none": 1}),
+        (id: "rw_p06_ammo", position: [806.0, 371.0, 12.52], yaw_deg: 85, loot_table: "", choices: {"ammo_box": 2, "none": 1}),
+        (id: "rw_p07_crate", position: [888.0, 415.0, 11.75], yaw_deg: 124, loot_table: "", choices: {"supply_crate": 2, "none": 1}),
+        (id: "rw_p08_med", position: [908.0, 161.0, 11.67], yaw_deg: 200, loot_table: "", choices: {"med_case": 1}),
+        (id: "rw_p09_crate", position: [71.0, 240.0, 11.64], yaw_deg: 265, loot_table: "", choices: {"supply_crate": 2, "none": 1}),
+        (id: "rw_p14_crate", position: [704.0, 717.0, 0.0], yaw_deg: 30, loot_table: "", choices: {"supply_crate": 2, "none": 1}),
+        (id: "rw_p15_duffel", position: [296.0, 741.0, 0.0], yaw_deg: 350, loot_table: "", choices: {"duffel": 2, "backpack": 1, "none": 1}),
+        (id: "rw_p16_sledge", position: [146.0, 651.0, 0.0], yaw_deg: 205, loot_table: "", choices: {"sled_crate": 2, "none": 1}),
+        (id: "rw_p17_cache", position: [858.0, 701.0, 0.0], yaw_deg: 0, loot_table: "", choices: {"expedition_box": 3, "none": 1}),
+        (id: "rw_p20_ammo", position: [546.0, 761.5, 0.0], yaw_deg: 30, loot_table: "", choices: {"ammo_box": 2, "none": 1}),
+        (id: "rw_p21_duffel", position: [848.0, 328.0, 12.12], yaw_deg: 20, loot_table: "", choices: {"duffel": 2, "none": 1}),
+        // the Air Gate: the last flight's bags
+        (id: "rw_air_bag_1", position: [722.5, 363.0, 12.22], yaw_deg: 256, loot_table: "", choices: {"duffel": 1}, group: "rw_air_bags", part_empty_chance: 0.3),
+        (id: "rw_air_bag_2", position: [729.0, 361.5, 12.18], yaw_deg: 256, loot_table: "", choices: {"duffel": 2, "backpack": 1}, group: "rw_air_bags", part_empty_chance: 0.3),
+        (id: "rw_air_bag_3", position: [735.5, 360.0, 12.08], yaw_deg: 256, loot_table: "", choices: {"duffel": 1}, group: "rw_air_bags", part_empty_chance: 0.3),
+        // the Retro Yard (L1: parts and scrap), Strain Camp's caches, the pier (L2), the assay office's weapon case
+        (id: "rw_retro_gang", position: [616.0, 580.5, 12.87], yaw_deg: 90, loot_table: "", choices: {"gang_box": 2, "none": 1}),
+        (id: "rw_retro_ewaste", position: [621.0, 584.0, 12.85], yaw_deg: 90, loot_table: "", choices: {"ewaste_cage": 2, "none": 1}),
+        (id: "rw_camp_cache_1", position: [118.0, 368.0, 11.81], yaw_deg: 20, loot_table: "", choices: {"expedition_box": 1}),
+        (id: "rw_camp_cache_2", position: [104.0, 380.0, 11.66], yaw_deg: 200, loot_table: "", choices: {"expedition_box": 2, "none": 1}),
+        (id: "rw_pier_crate", position: [322.0, 676.0, 0.0], yaw_deg: 90, loot_table: "", choices: {"supply_crate": 2, "gang_box": 1}),
+        (id: "rw_pier_gang", position: [296.0, 668.0, 0.0], yaw_deg: 270, loot_table: "", choices: {"gang_box": 1, "supply_crate": 1, "none": 1}),
+        (id: "rw_assay_case", position: [584.0, 399.0, 12.0], yaw_deg: 0, loot_table: "", choices: {"weapon_case": 2, "none": 1}),
+        // the Cat Barn's Loft: the crew room's lockers and a duffel, loose loot in the dispatcher's office
+        (id: "rw_loft_locker_1", position: [580.5, 301.3, 18.0], yaw_deg: 90, loot_table: "", choices: {"locker": 1}, group: "rw_loft", part_empty_chance: 0.3),
+        (id: "rw_loft_locker_2", position: [583.0, 301.3, 18.0], yaw_deg: 90, loot_table: "", choices: {"locker": 1}, group: "rw_loft", part_empty_chance: 0.3),
+        (id: "rw_loft_duffel", position: [586.5, 307.5, 18.0], yaw_deg: 180, loot_table: "", choices: {"duffel": 1, "none": 1}),
+        (id: "rw_loft_office", position: [594.0, 303.0, 18.0], loot_table: "ground", count: (1, 2)),
     ],
     loot_groups: [
+        (id: "rw_air_bags", min: 2, max: 3),
+        (id: "rw_loft", min: 1, max: 2),
         (id: "rw_core_store", min: 2, max: 4),
         (id: "rw_dorm_a", min: 2, max: 3),
         (id: "rw_dorm_b", min: 2, max: 3),

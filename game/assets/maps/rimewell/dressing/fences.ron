@@ -1,13 +1,56 @@
-// RIMEWELL's dressing: the Glass Yard's perimeter (STORY_LAYOUT 6: the fence, its two gates and its two towers).
+// RIMEWELL's dressing: the Glass Yard's fence, its two gates and two towers, and the Drift Line's snow fences (STORY_LAYOUT 6).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
 (
     schema: 2,
     map_id: "rimewell",
     pieces: [
-        // N6, the north tower at the yard's north-east corner: it watches the Assay Gate and the fan
-        (id: "yard_tower_n", kit: "watchtower", position: [584.0, 472.0, 0.0], dimensions_m: [3.0, 3.0, 8.6],
-         yaw_deg: 110.0, on_ground: true, locked: true),
-        // N7, the south tower at the south-west corner: it watches the spine and the Crew Gate's side
-        (id: "yard_tower_s", kit: "watchtower", position: [421.0, 372.0, 0.0], dimensions_m: [3.0, 3.0, 8.6],
-         yaw_deg: 162.0, on_ground: true, locked: true),
+        // N6, the north tower in the yard's north-east corner: it watches the Assay Gate and the fan
+        (id: "yard_tower_n", kit: "watchtower", position: [584, 472, 0], dimensions_m: [3, 3, 8.6], yaw_deg: 110, on_ground: true, settings: {"blind_sides": "s"}),
+        // N7, the south tower in the south-west corner: it watches the spine and the Crew Gate's side
+        (id: "yard_tower_s", kit: "watchtower", position: [421, 372, 0], dimensions_m: [3, 3, 8.6], yaw_deg: 162, on_ground: true, settings: {"blind_sides": "s"}),
+        // the windward sides (south and west) are boarded against the drift, the snow banked on them
+        (id: "yard_s_0", kit: "fence_drift_board", position: [436.88, 366, 0], dimensions_m: [43.75, 0.4, 2.5], yaw_deg: 0, on_ground: true, settings: {"bank": 0.7, "gaps": 1}),
+        (id: "yard_s_1", kit: "fence_drift_board", position: [480.62, 366, 0], dimensions_m: [43.75, 0.4, 2.5], yaw_deg: 0, on_ground: true, settings: {"bank": 0.7, "gaps": 1}),
+        (id: "yard_s_2", kit: "fence_drift_board", position: [524.38, 366, 0], dimensions_m: [43.75, 0.4, 2.5], yaw_deg: 0, on_ground: true, settings: {"bank": 0.7, "gaps": 1}),
+        (id: "yard_s_3", kit: "fence_drift_board", position: [568.12, 366, 0], dimensions_m: [43.75, 0.4, 2.5], yaw_deg: 0, on_ground: true, settings: {"bank": 0.7, "gaps": 1}),
+        (id: "yard_w_a_0", kit: "fence_drift_board", position: [415, 386.88, 0], dimensions_m: [41.75, 0.4, 2.5], yaw_deg: 90, on_ground: true, settings: {"bank": 0.7, "gaps": 1}),
+        (id: "yard_w_a_1", kit: "fence_drift_board", position: [415, 428.62, 0], dimensions_m: [41.75, 0.4, 2.5], yaw_deg: 90, on_ground: true, settings: {"bank": 0.7, "gaps": 1}),
+        (id: "yard_w_b_0", kit: "fence_drift_board", position: [415, 466.25, 0], dimensions_m: [23.5, 0.4, 2.5], yaw_deg: 90, on_ground: true, settings: {"bank": 0.7, "gaps": 1}),
+        // the Crew Gate: the shift's turnstile in the west fence, on the path from the Stilts
+        (id: "crew_gate", kit: "fence_chain_link", position: [415, 452, 0], dimensions_m: [5, 0.2, 2.5], yaw_deg: 90, on_ground: true, settings: {"turnstile": true}),
+        (id: "crew_gate_lamp", kit: "street_lamp", position: [412, 456.5, 0], dimensions_m: [1, 0.25, 4], yaw_deg: 0, on_ground: true),
+        // the lee sides (north and east) are mesh; the blowout laid 90 m of the north run flat, toward the rim
+        (id: "yard_n_w_0", kit: "fence_chain_link", position: [425, 478, 0], dimensions_m: [20, 0.2, 2.5], yaw_deg: 0, on_ground: true),
+        (id: "yard_n_w_1", kit: "fence_chain_link", position: [445, 478, 0], dimensions_m: [20, 0.2, 2.5], yaw_deg: 0, on_ground: true),
+        (id: "yard_n_flat_0", kit: "fence_chain_link", position: [470, 478, 0], dimensions_m: [30, 0.2, 2.5], yaw_deg: 0, on_ground: true, settings: {"state": "flat"}),
+        (id: "yard_n_flat_1", kit: "fence_chain_link", position: [500, 478, 0], dimensions_m: [30, 0.2, 2.5], yaw_deg: 0, on_ground: true, settings: {"state": "flat"}),
+        (id: "yard_n_flat_2", kit: "fence_chain_link", position: [530, 478, 0], dimensions_m: [30, 0.2, 2.5], yaw_deg: 0, on_ground: true, settings: {"state": "flat"}),
+        (id: "yard_n_lean_0", kit: "fence_chain_link", position: [551, 478, 0], dimensions_m: [12, 0.2, 2.5], yaw_deg: 0, on_ground: true, settings: {"state": "leaning"}),
+        (id: "yard_n_e_0", kit: "fence_chain_link", position: [565.25, 478, 0], dimensions_m: [16.5, 0.2, 2.5], yaw_deg: 0, on_ground: true),
+        (id: "yard_n_e_1", kit: "fence_chain_link", position: [581.75, 478, 0], dimensions_m: [16.5, 0.2, 2.5], yaw_deg: 0, on_ground: true),
+        (id: "yard_e_n_0", kit: "fence_chain_link", position: [590, 464, 0], dimensions_m: [28, 0.2, 2.5], yaw_deg: 270, on_ground: true),
+        (id: "yard_e_n_1", kit: "fence_chain_link", position: [590, 436, 0], dimensions_m: [28, 0.2, 2.5], yaw_deg: 270, on_ground: true),
+        (id: "yard_e_n_2", kit: "fence_chain_link", position: [590, 408, 0], dimensions_m: [28, 0.2, 2.5], yaw_deg: 270, on_ground: true),
+        (id: "yard_e_s_0", kit: "fence_chain_link", position: [590, 372, 0], dimensions_m: [12, 0.2, 2.5], yaw_deg: 270, on_ground: true),
+        // the Assay Gate: the vehicle gate on the spur from the spine; every core left through it, weighed and sealed
+        (id: "assay_boom", kit: "boom_barrier", position: [590, 382.6, 0], dimensions_m: [8, 0.35, 1.1], yaw_deg: 90, on_ground: true),
+        (id: "assay_booth", kit: "gate_booth", position: [596, 397.5, 0], dimensions_m: [2.6, 1.9, 3.05], yaw_deg: 270, on_ground: true),
+        (id: "assay_block_n", kit: "jersey_barrier", position: [590, 391.2, 0], dimensions_m: [5, 0.62, 0.9], yaw_deg: 90, on_ground: true),
+        (id: "assay_block_out", kit: "jersey_barrier", position: [603.5, 379, 0], dimensions_m: [3, 0.62, 0.9], yaw_deg: 20, on_ground: true),
+        (id: "assay_lamp", kit: "street_lamp", position: [592.5, 376, 0], dimensions_m: [2, 0.5, 8], yaw_deg: 90, on_ground: true),
+        (id: "assay_lamp_n", kit: "street_lamp", position: [592.5, 396, 0], dimensions_m: [2, 0.5, 8], yaw_deg: 270, on_ground: true),
+        // the Drift Line: three runs of snow fence upwind of the station; each has built its bank on its lee side
+        (id: "drift_line_1_0", kit: "snow_fence", position: [316.25, 287.25, 0], dimensions_m: [22.55, 0.3, 2], yaw_deg: 356.19, on_ground: true),
+        (id: "drift_line_1_1", kit: "snow_fence", position: [338.75, 285.75, 0], dimensions_m: [22.55, 0.3, 2], yaw_deg: 356.19, on_ground: true),
+        (id: "drift_line_1_2", kit: "snow_fence", position: [361.25, 284.25, 0], dimensions_m: [22.55, 0.3, 2], yaw_deg: 356.19, on_ground: true),
+        (id: "drift_line_1_3", kit: "snow_fence", position: [383.75, 282.75, 0], dimensions_m: [22.55, 0.3, 2], yaw_deg: 356.19, on_ground: true),
+        (id: "drift_line_2_0", kit: "snow_fence", position: [429.3, 279.6, 0], dimensions_m: [28.61, 0.3, 2], yaw_deg: 358.4, on_ground: true),
+        (id: "drift_line_2_1", kit: "snow_fence", position: [457.9, 278.8, 0], dimensions_m: [28.61, 0.3, 2], yaw_deg: 358.4, on_ground: true),
+        (id: "drift_line_2_2", kit: "snow_fence", position: [486.5, 278, 0], dimensions_m: [28.61, 0.3, 2], yaw_deg: 358.4, on_ground: true),
+        (id: "drift_line_2_3", kit: "snow_fence", position: [515.1, 277.2, 0], dimensions_m: [28.61, 0.3, 2], yaw_deg: 358.4, on_ground: true),
+        (id: "drift_line_2_4", kit: "snow_fence", position: [543.7, 276.4, 0], dimensions_m: [28.61, 0.3, 2], yaw_deg: 358.4, on_ground: true),
+        (id: "drift_line_3_0", kit: "snow_fence", position: [664.67, 270.33, 0], dimensions_m: [29.52, 0.3, 2], yaw_deg: 353.52, on_ground: true),
+        (id: "drift_line_3_1", kit: "snow_fence", position: [694, 267, 0], dimensions_m: [29.52, 0.3, 2], yaw_deg: 353.52, on_ground: true),
+        (id: "drift_line_3_2", kit: "snow_fence", position: [723.33, 263.67, 0], dimensions_m: [29.52, 0.3, 2], yaw_deg: 353.52, on_ground: true),
     ],
 )

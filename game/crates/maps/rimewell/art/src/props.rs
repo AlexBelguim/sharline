@@ -20,15 +20,6 @@ fn wind() -> Vec2 {
     Vec2::from_angle(74f32.to_radians())
 }
 
-fn tri(m: &mut ArtMesh, paint: Paint, a: Vec3, b: Vec3, c: Vec3) {
-    let n = (b - a).cross(c - a);
-    if n.length_squared() < 1e-10 {
-        return;
-    }
-    let n = if n.z < 0.0 { -n } else { n };
-    m.poly(paint, &[a, b, c], n);
-}
-
 /// A wind-shaped snow drift in the box `a..b` (its top at `b.z`): a smooth mound along the box's long side, its
 /// crest set toward the lee, rounded ends, its foot sunk into the ground all round so it never floats on the swell.
 /// The crest band is the white of fresh crests; the rest is the snow's own white, so it grows out of the ground.

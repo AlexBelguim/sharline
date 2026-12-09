@@ -151,3 +151,312 @@ fn heights_of() {
         );
     }
 }
+
+// ---------------------------------------------------------------------------------------------- the lifts
+
+mod lifts {
+    use super::super::data::{Breaker, Data};
+    use super::super::movers::{self, End, lift_at, lift_brushes};
+    use super::super::power::{PowerLog, Throw};
+    use crate::raid_clock::RaidTime;
+
+    const HZ: f32 = 60.0;
+    /// The tests that set the lifts' shared power log take turns.
+    static LOG: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn log(throws: &[(f32, Breaker)]) -> PowerLog {
+        PowerLog { throws: throws.iter().map(|&(s, to)| Throw { tick: (s * HZ) as u32, to }).collect() }
+    }
+
+    /// STORY_LAYOUT 6.1: with no power both lifts stand where the raid finds them, the Pier Lift at the bottom with
+    /// its load, the Slump Hoist at the top.
+    #[test]
+    fn without_power_the_lifts_stand_where_they_start() {
+        let d = Data::embedded();
+        assert_eq!(d.power.start, Breaker::Off, "the raid starts dark");
+        let none = PowerLog::default();
+        for t in [0.0, 30.0, 600.0, 1800.0] {
+            let pier = lift_at(&d.lifts[0], t, &none, HZ, &d.power);
+            let hoist = lift_at(&d.lifts[1], t, &none, HZ, &d.power);
+            assert_eq!((pier.z, pier.at, pier.powered), (d.lifts[0].bottom_z, Some(End::Bottom), false));
+            assert_eq!((hoist.z, hoist.at, hoist.powered), (d.lifts[1].top_z, Some(End::Top), false));
+        }
+    }
+
+    /// The cycles: the Pier Lift 60 s (18 s open, 12 s travel), the Slump Hoist 30 s (7 s open, 8 s travel), counted
+    /// from the moment the power reaches FULL; the horn sounds before each leg.
+    #[test]
+    fn on_full_power_the_lifts_cycle_from_the_moment_it_is_full() {
+        let d = Data::embedded();
+        let on = log(&[(100.0, Breaker::Full)]);
+        let t0 = 100.0 + d.power.spin_up_s;
+        for (l, cycle) in [(&d.lifts[0], 60.0), (&d.lifts[1], 30.0)] {
+            let travel = (l.top_z - l.bottom_z) / l.speed_mps;
+            assert!((2.0 * (l.open_s + travel) - cycle).abs() < 1e-3, "{}: a {cycle} s cycle", l.name);
+            let at = |s: f32| lift_at(l, t0 + s, &on, HZ, &d.power);
+            let start = at(-0.5);
+            assert!(!start.powered && start.at.is_some(), "{}: nothing moves while the grid spins up", l.name);
+            let (z0, z1) = (start.z, if start.z == l.bottom_z { l.top_z } else { l.bottom_z });
+            assert_eq!(at(0.1).open_at, start.at);
+            assert!(
+                !at(l.open_s - l.horn_lead_s - 0.2).horn && at(l.open_s - l.horn_lead_s + 0.2).horn,
+                "{}: the horn",
+                l.name
+            );
+            let mid = at(l.open_s + travel / 2.0);
+            assert!(
+                (mid.z - (z0 + z1) / 2.0).abs() < 0.05 && mid.open_at.is_none(),
+                "{}: half way at {}",
+                l.name,
+                mid.z
+            );
+            assert!((at(l.open_s + travel + 1.0).z - z1).abs() < 1e-3);
+            assert!(at(l.open_s + travel + 1.0).open_at.is_some());
+            assert!((at(cycle + 1.0).z - z0).abs() < 1e-3, "{}: back after a cycle", l.name);
+            assert!((at(cycle * 7.0 + l.open_s + travel + 1.0).z - z1).abs() < 1e-3);
+            // its speed never exceeds the data's
+            let mut last = at(0.0).z;
+            for k in 1..(cycle * 60.0) as u32 {
+                let z = at(k as f32 / 60.0).z;
+                assert!((z - last).abs() <= l.speed_mps / 60.0 + 1e-3, "{}: a jump of {} m", l.name, z - last);
+                last = z;
+            }
+        }
+    }
+
+    /// A throw to OFF: the car finishes its leg and stays; with power again it goes on from there.
+    #[test]
+    fn a_power_cut_lets_the_leg_finish_and_the_car_stay() {
+        let d = Data::embedded();
+        let l = &d.lifts[0];
+        let t0 = 10.0 + d.power.spin_up_s;
+        // cut 5 s into the first leg up
+        let cut = t0 + l.open_s + 5.0;
+        let off = log(&[(10.0, Breaker::Full), (cut, Breaker::Off)]);
+        let at = |t: f32| lift_at(l, t, &off, HZ, &d.power);
+        assert!((at(cut + 2.0).z - 7.0).abs() < 0.05, "it goes on up: {}", at(cut + 2.0).z);
+        assert!(!at(cut + 2.0).powered);
+        for t in [cut + 8.0, cut + 60.0, cut + 900.0] {
+            assert_eq!((at(t).z, at(t).at), (l.top_z, Some(End::Top)), "it stays at the top");
+        }
+        // cut while it stands open at the bottom: it never leaves
+        let early = log(&[(10.0, Breaker::Full), (t0 + 4.0, Breaker::Off)]);
+        assert_eq!(lift_at(l, t0 + 300.0, &early, HZ, &d.power).at, Some(End::Bottom));
+        // power again later: the cycle starts from the top
+        let again = cut + 200.0;
+        let back = log(&[(10.0, Breaker::Full), (cut, Breaker::Off), (again, Breaker::Full)]);
+        let t1 = again + d.power.spin_up_s;
+        let p = lift_at(l, t1 + 1.0, &back, HZ, &d.power);
+        assert_eq!((p.z, p.open_at, p.powered), (l.top_z, Some(End::Top), true));
+        let p = lift_at(l, t1 + l.open_s + 6.0, &back, HZ, &d.power);
+        assert!((p.z - 6.0).abs() < 0.05, "on its way down: {}", p.z);
+    }
+
+    /// The pieces: always the same number in the same order; a landing's gate is shut whenever the car is away, so
+    /// nobody walks into the shaft or under the car; the kit car is drawn where the deck is.
+    #[test]
+    fn the_gates_are_shut_while_the_car_is_away() {
+        let d = Data::embedded();
+        let on = log(&[(0.0, Breaker::Full)]);
+        for l in &d.lifts {
+            let travel = (l.top_z - l.bottom_z) / l.speed_mps;
+            let n = lift_brushes(l, &lift_at(l, 0.0, &on, HZ, &d.power)).len();
+            let mut t = 0.0;
+            while t < 200.0 {
+                let pose = lift_at(l, t, &on, HZ, &d.power);
+                let b = lift_brushes(l, &pose);
+                assert_eq!(b.len(), n, "{} at {t}", l.name);
+                let (top_gate, bottom_gate) = (&b[n - 2], &b[n - 1]);
+                assert_eq!(
+                    top_gate.min.y > -100.0,
+                    pose.at != Some(End::Top) || pose.open_at.is_none(),
+                    "{} top gate at {t}",
+                    l.name
+                );
+                assert_eq!(bottom_gate.min.y > -100.0, pose.at != Some(End::Bottom), "{} bottom gate at {t}", l.name);
+                assert!((b[0].max.y - pose.z).abs() < 1e-4, "the deck's top is the pose");
+                t += 0.25;
+            }
+            let _ = travel;
+        }
+        // the kit car's pose and the collision agree, tick by tick
+        let _turn = LOG.lock().unwrap_or_else(|e| e.into_inner());
+        movers::set_power_log(on.clone());
+        let l = &d.lifts[0];
+        for tick in [0u32, 600, 1200, 1500, 1800, 2400] {
+            let raid = RaidTime { tick, hz: 60.0, seed: 0 };
+            let pose = movers::kit_pose(&l.id, &raid).expect("the Pier Lift's car");
+            let z = lift_at(l, tick as f32 / 60.0, &on, HZ, &d.power).z;
+            assert!((pose.offset.y - (z - l.bottom_z)).abs() < 1e-4);
+            let (b, moved) = movers::scripted_at(&raid).expect("movers");
+            assert_eq!(b.len(), moved.len());
+            assert!((b[0].max.y - z).abs() < 1e-4);
+            assert!(moved[0].y.abs() <= l.speed_mps / 60.0 + 1e-4);
+        }
+        movers::set_power_log(PowerLog::default());
+        assert!(movers::kit_pose("nothing", &RaidTime::default()).is_none());
+    }
+
+    /// A rider is carried: standing on the Pier Lift's deck through a whole leg, the real controller ends on the
+    /// apron's level.
+    #[test]
+    fn the_pier_lift_carries_a_rider_to_the_apron() {
+        use crate::movement::MoveState;
+        let d = Data::embedded();
+        let l = &d.lifts[0];
+        let data = vetf_sim::data::GameData::embedded();
+        let mods = crate::movement::MoveModifiers::unarmored(&data);
+        let on = log(&[(0.0, Breaker::Full)]);
+        let _turn = LOG.lock().unwrap_or_else(|e| e.into_inner());
+        movers::set_power_log(on);
+        let mut level = super::super::build().expect("RIMEWELL builds");
+        let base = level.world.brushes.len();
+        let spin = d.power.spin_up_s;
+        let mut st = MoveState::spawn(
+            crate::maps::design(l.at.0 + 2.5, l.at.1, l.bottom_z + 0.01),
+            data.movement.jetpack.fuel_s,
+        );
+        let ticks = ((spin + l.open_s + (l.top_z - l.bottom_z) / l.speed_mps + 2.0) * 60.0) as u32;
+        for tick in 0..ticks {
+            let (brushes, moved) = movers::scripted_at(&RaidTime { tick, hz: 60.0, seed: 0 }).unwrap();
+            level.world.brushes.truncate(base);
+            // carried by what it stands on: the deck's own movement
+            let on_deck = (st.pos.y - brushes[0].max.y).abs() < 0.1;
+            level.world.brushes.extend(brushes);
+            if on_deck {
+                st.pos += moved[0];
+            }
+            let input = crate::input::InputFrame::default();
+            crate::movement::step(&data, &level, &mut st, &input, &mods, 1.0 / 60.0);
+        }
+        movers::set_power_log(PowerLog::default());
+        assert!((st.pos.y - l.top_z).abs() < 0.1, "the rider is at {}", st.pos);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- nests and drifts
+
+/// STORY_LAYOUT 4: every nest is a place to stand; its cone (the way it faces, its half angle, its reach) holds at
+/// most two big places; and no nest sees an always-open extract (X1, X2): nobody camps the way out from a perch.
+#[test]
+fn the_nests_see_a_slice_and_never_an_open_extract() {
+    let d = Data::embedded();
+    let s = &d.story;
+    let l = dressed();
+    assert_eq!(s.nests.len(), 9);
+    let mut bad = Vec::new();
+    for n in &s.nests {
+        let eye = design(n.eye.0, n.eye.1, n.eye.2);
+        let t = l.world.trace_box(eye, eye - glam::Vec3::Y * 4.0, glam::Vec3::ZERO);
+        let under = eye.y - t.end.y;
+        if !t.hit() || t.start_solid || !(1.2..=2.2).contains(&under) {
+            bad.push(format!("{} {}: its eye is {under:.2} m over what is under it", n.id, n.name));
+        }
+        let facing = Vec2::from_angle(n.facing_deg.to_radians());
+        let in_cone = |p: (f32, f32)| {
+            let v = Vec2::new(p.0 - n.eye.0, p.1 - n.eye.1);
+            v.length() <= n.range_m && v.normalize_or_zero().dot(facing) >= n.half_deg.to_radians().cos()
+        };
+        // (the place the nest itself stands in is not one it looks at)
+        let stands_in = |p: &super::data::Place| {
+            p.half.is_some_and(|h| (n.eye.0 - p.at.0).abs() <= h.0 && (n.eye.1 - p.at.1).abs() <= h.1)
+        };
+        let held: Vec<&str> = s
+            .places
+            .iter()
+            .filter(|p| p.half.is_some() && !stands_in(p) && in_cone(p.at))
+            .map(|p| p.name.as_str())
+            .collect();
+        if held.len() > s.nest_max_places {
+            bad.push(format!("{} {} holds {} big places: {held:?}", n.id, n.name, held.len()));
+        }
+        for x in d.features.extracts.iter().filter(|x| x.id == "X1" || x.id == "X2") {
+            // inside the nest's own cone and reach (the layout's measure of what a nest covers)
+            if !in_cone((x.at.0, x.at.1)) {
+                continue;
+            }
+            let to = design(x.at.0, x.at.1, x.at.2 + 1.2);
+            let far = eye.distance(to);
+            let t = l.world.trace_box(eye, to, glam::Vec3::ZERO);
+            if !t.hit() || t.fraction > 0.995 {
+                bad.push(format!("{} {} sees {} at {far:.0} m", n.id, n.name, x.id));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// STORY_LAYOUT 9: no free-standing drift. Every snow drift is a lee drift (a `lee_of` rule's, behind a kit piece)
+/// or lies in the lee of something the level has built: within 26 m upwind of it there is something to drift behind.
+#[test]
+fn no_drift_stands_free() {
+    let d = Data::embedded();
+    let (l, applied) = dressed_layer();
+    // the way the wind comes from, as a design direction
+    let upwind = Vec2::from_angle((270.0 - d.story.wind_from_deg + 180.0).to_radians());
+    let mut n = 0;
+    let mut bad = Vec::new();
+    for p in applied.kit.iter().filter(|p| p.kit == "snow_drift") {
+        n += 1;
+        if applied.rules.iter().any(|r| r.tool == "lee_of" && p.id.starts_with(&format!("{}#", r.id))) {
+            continue;
+        }
+        let at = p.pivot();
+        let from = design(at[0] as f32, at[1] as f32, at[2] as f32 + 1.6);
+        let to = from + glam::Vec3::new(upwind.x, 0.0, -upwind.y) * 26.0;
+        // (the level without the drift's own box: start past it)
+        let start = from + (to - from).normalize() * (p.size[0].max(p.size[1]) * 0.5 + 0.3);
+        // (at head height and at a floor's height: the Stilts' modules stand clear of the ground)
+        let hit = [0.0, 3.5].iter().any(|up| {
+            let lift = glam::Vec3::Y * *up;
+            build_level().world.trace_box(start + lift, to + lift, glam::Vec3::new(0.2, 0.2, 0.2)).hit()
+        });
+        if !hit {
+            bad.push(format!("{} at ({:.0}, {:.0}) has nothing upwind of it", p.id, at[0], at[1]));
+        }
+    }
+    let _ = l;
+    assert!(n >= 10, "{n} drifts");
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+    // and no rule scatters drifts
+    for r in &applied.rules {
+        if r.tool == "scatter" {
+            let drifts =
+                applied.kit.iter().filter(|p| p.id.starts_with(&format!("{}#", r.id)) && p.kit == "snow_drift").count();
+            assert_eq!(drifts, 0, "the scatter {} places drifts", r.id);
+        }
+    }
+}
+
+/// The level as built, without its dressing.
+fn build_level() -> &'static Level {
+    static L: OnceLock<Level> = OnceLock::new();
+    L.get_or_init(|| build().expect("RIMEWELL builds"))
+}
+
+/// The dressing itself: nothing the check refuses (no man-made scatter, no draft piece, no blocked route), no piece
+/// the placing had a problem with, and every small place of the layout has its cluster with a purpose and a story.
+#[test]
+fn the_dressing_is_clean_and_every_small_place_is_built() {
+    vetf_sim::maps::registry::register(&DEF);
+    let report = vetf_sim::kit::check::check_map(&assets_root(), MAP_ID).expect("the check runs");
+    let errors: Vec<String> =
+        report.diagnostics.iter().map(|d| format!("{} {:?}: {}", d.code, d.item_id, d.message)).collect();
+    assert!(report.ok && errors.is_empty(), "{}", errors.join("\n"));
+    let (_, applied) = dressed_layer();
+    assert!(applied.kit_problems.is_empty(), "{:?}", applied.kit_problems);
+    let d = Data::embedded();
+    for p in d.story.places.iter().filter(|p| p.half.is_none() && p.id != "p18") {
+        let r = applied
+            .rules
+            .iter()
+            .find(|r| r.id.starts_with(&format!("{}_", p.id)))
+            .unwrap_or_else(|| panic!("{} ({}) has no cluster", p.name, p.id));
+        assert!(r.tool == "cluster" && r.purpose.is_some() && r.placed >= 2, "{}: {r:?}", p.name);
+    }
+    // the Cargo Lines are grids with gaps
+    for k in 1..=4 {
+        let r = applied.rules.iter().find(|r| r.id == format!("cargo_line_{k}")).expect("a cargo line");
+        assert!(r.tool == "grid" && r.placed >= 3 && r.placed < r.candidates, "{r:?}");
+    }
+}

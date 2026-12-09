@@ -1,0 +1,22 @@
+// RIMEWELL's dressing: Strain Camp (STORY_LAYOUT 6).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "rimewell",
+    rules: [
+        (id: "strain_camp", tool: "cluster", at: [112, 374], yaw_deg: 20, seed: 1, purpose: "field_camp",
+         about: "The glaciologists' field camp at the crevasse field's edge: two skid huts back to the wind, three tents in their lee, the hot-water drill still on its sledge, a flagged cache.",
+         centre: (kit: "hut_skid", size: ((6, 2.6, 2.9), (6, 2.6, 2.9))),
+         parts: [(id: "hut_2", kit: "hut_skid", at: [8.5, -1], yaw_deg: 8, size: ((5, 2.4, 2.7), (5, 2.4, 2.7))),
+                 (id: "tent_1", kit: "tent", at: [-2, 7.5], yaw_deg: 100, size: ((4, 3, 2.75), (4, 3, 2.75)), settings: {"kind": "pyramid", "paint": "orange"}),
+                 (id: "tent_2", kit: "tent", at: [4.5, 8.5], yaw_deg: 80, size: ((4, 3, 2.75), (4, 3, 2.75)), settings: {"kind": "pyramid", "paint": "yellow"}),
+                 (id: "tent_3", kit: "tent", at: [10.5, 7], yaw_deg: 95, size: ((4, 3, 2.75), (4, 3, 2.75)), settings: {"kind": "ridge", "paint": "orange"}),
+                 (id: "drill_sledge", kit: "cargo_sledge", at: [-9, 2], yaw_deg: 75, size: ((5.5, 2.2, 1.6), (5.5, 2.2, 1.6)), settings: {"load": "tubes", "tarp": false, "tipped": false}),
+                 (id: "drill", kit: "survey_tripod", at: [-9, 6.5], yaw_deg: 0, size: ((2.4, 2.4, 3), (2.4, 2.4, 3)), settings: {"kind": "drill"}),
+                 (id: "cache", kit: "crates", at: [-6, -6.5], yaw_deg: 10, size: ((2.2, 1.5, 1.65), (2.2, 1.5, 1.65))),
+                 (id: "cache_flags", kit: "flag_line", at: [-6, -8.3], yaw_deg: 10, size: ((4, 0.3, 2.2), (4, 0.3, 2.2)), settings: {"kind": "flags", "every_m": 2}),
+                 (id: "rope_rack", kit: "bench", at: [3.5, -3.2], yaw_deg: 0, size: ((1.8, 0.65, 0.85), (1.8, 0.65, 0.85)))],
+         ring: [(kit: "drums", size: ((1.2, 1.2, 1.05), (1.2, 1.2, 1.05)), count: (2, 3), radius_m: (11, 14), arc_deg: (150, 250))],
+         radius_m: 16),
+    ],
+)

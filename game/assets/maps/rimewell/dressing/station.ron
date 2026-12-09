@@ -1,0 +1,22 @@
+// RIMEWELL's dressing: what the story layout adds at the kept buildings (STORY_LAYOUT 6).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "rimewell",
+    pieces: [
+        // the Power Plant: the fuel line's manifold at the bund's gap, a hose sledge, a bowser at the hall's door
+        (id: "pp_manifold", kit: "pipe_run", position: [217, 366, 0], dimensions_m: [6, 0.6, 0.8], yaw_deg: 0, on_ground: true, settings: {"paint": "fuel", "valve": true}),
+        (id: "pp_hose_sledge", kit: "cargo_sledge", position: [212, 373, 0], dimensions_m: [5.5, 2.2, 1.6], yaw_deg: 15, on_ground: true, settings: {"load": "tubes", "tarp": false}),
+        (id: "pp_bowser", kit: "fuel_bowser", position: [276, 325, 0], dimensions_m: [4.2, 1.9, 2.6], yaw_deg: 100, on_ground: true),
+        // the Cat Barn: a fuel point on its east side, two sledges waiting for the train north of the spine
+        (id: "barn_fuel_tank", kit: "tank", position: [651, 338, 0], dimensions_m: [4, 1.8, 1.9], yaw_deg: 90, on_ground: true, settings: {"lying": true}),
+        (id: "barn_fuel_cabinet", kit: "hose_cabinet", position: [650.5, 333.5, 0], dimensions_m: [1, 0.45, 1.75], yaw_deg: 0, on_ground: true),
+        (id: "barn_wait_sledge_1", kit: "cargo_sledge", position: [566, 364, 0], dimensions_m: [5.5, 2.2, 1.6], yaw_deg: 2, on_ground: true, settings: {"load": "drums"}),
+        (id: "barn_wait_sledge_2", kit: "cargo_sledge", position: [559, 363.6, 0], dimensions_m: [5.5, 2.2, 1.6], yaw_deg: 4, on_ground: true, settings: {"load": "crates"}),
+        // the Stilts: drift tails in the lee of the two north-west modules (hand-placed: a building is not a kit piece)
+        (id: "stilts_lee_drift_1", kit: "snow_drift", position: [327, 568, 0], dimensions_m: [14, 5, 1.4], yaw_deg: 110, on_ground: true),
+        (id: "stilts_lee_drift_2", kit: "snow_drift", position: [357, 568, 0], dimensions_m: [12, 5, 1.2], yaw_deg: 110, on_ground: true),
+        // the hangar's lee drift, where the squatters dug in
+        (id: "hangar_lee_drift", kit: "snow_drift", position: [846, 316, 0], dimensions_m: [22, 9, 2.4], yaw_deg: 110, on_ground: true),
+    ],
+)

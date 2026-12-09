@@ -1,0 +1,19 @@
+// RIMEWELL's dressing: the Cargo Lines (STORY_LAYOUT 6: four berms along the wind).
+// Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
+(
+    schema: 2,
+    map_id: "rimewell",
+    pieces: [
+        // two loaded sledges that never left: in the lanes between the berms, hitched for the train
+        (id: "cargo_sledge_1", kit: "cargo_sledge", position: [640.5, 432, 0], dimensions_m: [5.5, 2.2, 1.6], yaw_deg: 110, on_ground: true, settings: {"load": "crates"}),
+        (id: "cargo_sledge_2", kit: "cargo_sledge", position: [669, 446, 0], dimensions_m: [5.5, 2.2, 1.6], yaw_deg: 290, on_ground: true, settings: {"load": "drums"}),
+        (id: "cargo_lamp", kit: "light_tower", position: [700, 404, 0], dimensions_m: [3.6, 2.4, 8.6], yaw_deg: 200, on_ground: true),
+    ],
+    rules: [
+        // the Cargo Lines: four berms along the wind; what did not fit indoors stands on them in rows, with gaps where the season's last loads were taken
+        (id: "cargo_line_1", tool: "grid", origin: [640.63, 405.76], yaw_deg: 110, cols: 7, rows: 1, pitch_m: (9.2, 3.0), piece: (kit: "container", settings: {"colour": 2}), missing: 0.3, jitter_m: 0.3, yaw_jitter_deg: 4.0, stack: (1, 1), seed: 3, purpose: "cargo_line", about: "Berm 1 of the Cargo Lines: containers set out along the wind so the drift does not bury them; the gaps are loads the last traverse took."),
+        (id: "cargo_line_2", tool: "grid", origin: [657.63, 399.76], yaw_deg: 110, cols: 13, rows: 1, pitch_m: (5.2, 3.0), piece: (kit: "crates", size: ((2.2, 1.5, 1.65), (3.0, 2.0, 2.2))), missing: 0.35, jitter_m: 0.3, yaw_jitter_deg: 4.0, stack: (1, 2), seed: 4, purpose: "cargo_line", about: "Berm 2 of the Cargo Lines: crates set out along the wind so the drift does not bury them; the gaps are loads the last traverse took."),
+        (id: "cargo_line_3", tool: "grid", origin: [674.63, 405.76], yaw_deg: 110, cols: 6, rows: 1, pitch_m: (11, 3.0), piece: (kit: "pipes", size: ((9.0, 2.6, 1.4), (9.0, 2.6, 1.4))), missing: 0.3, jitter_m: 0.3, yaw_jitter_deg: 4.0, stack: (1, 1), seed: 5, purpose: "cargo_line", about: "Berm 3 of the Cargo Lines: pipe set out along the wind so the drift does not bury them; the gaps are loads the last traverse took."),
+        (id: "cargo_line_4", tool: "grid", origin: [691.63, 399.76], yaw_deg: 110, cols: 20, rows: 1, pitch_m: (3.4, 3.0), piece: (kit: "drums", size: ((1.2, 1.2, 1.05), (1.2, 1.2, 1.05))), missing: 0.4, jitter_m: 0.3, yaw_jitter_deg: 4.0, stack: (1, 1), seed: 6, purpose: "cargo_line", about: "Berm 4 of the Cargo Lines: drums set out along the wind so the drift does not bury them; the gaps are loads the last traverse took."),
+    ],
+)

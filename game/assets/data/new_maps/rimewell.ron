@@ -163,10 +163,10 @@
             (id: "windrow_s", line: [(755.0, 140.0), (755.0, 326.0)], width_m: 5.0, height_m: 1.2),
             (id: "windrow_n", line: [(755.0, 366.0), (755.0, 585.0)], width_m: 5.0, height_m: 1.2),
         ],
-        // K3: the knoll's ledge sees a slice, not the station
-        shoulders: [(at: (586.0, 164.2), r: 4.0, z: 35.6), (at: (577.8, 159.2), r: 4.0, z: 35.6)],
-        // the radar crew's smoking ledge (N2) and the survey cairn's outcrop on the ridge (N9)
-        ledges: [(at: (583.0, 160.0), r: 3.5, z: 32.0), (at: (430.0, 52.0), r: 4.0, z: 34.0)],
+        // (K3, the knoll's two rock shoulders, are rocks in layout.rs: the knoll's cone stays as it was)
+        shoulders: [],
+        // the survey cairn's outcrop on the ridge (N9)
+        ledges: [(at: (430.0, 52.0), r: 4.0, z: 34.0)],
         roads: [
             (id: "spine", name: "The spine", in_use: true, width_m: 8.0,
              line: [(745.0, 345.0), (700.0, 356.0), (650.0, 360.0), (600.0, 358.0), (500.0, 354.0), (420.0, 352.0), (400.0, 352.0)]),
@@ -202,7 +202,7 @@
         fan: [(470.0, 452.0), (500.0, 452.0), (530.0, 478.0), (512.0, 560.0), (500.0, 598.0), (432.0, 594.0), (428.0, 540.0), (452.0, 480.0)],
         pads: [
             ((338.0, 572.0, 368.0, 600.0), 12.0, 4.0),   // the Pier Lift's marshalling apron
-            ((588.0, 276.0, 606.0, 299.0), 12.0, 3.0),   // the ropeway's mast (Z1) in the Cat Barn's yard
+            ((581.0, 276.0, 599.0, 299.0), 12.0, 3.0),   // the ropeway's mast (Z1) in the Cat Barn's yard
             ((672.0, 588.0, 688.0, 597.0), 12.0, 3.0),   // the Slump Hoist's landing
             ((726.0, 334.0, 758.0, 358.0), 12.0, 5.0),   // the Air Gate
         ],
@@ -213,14 +213,15 @@
     // car stays. `movers.rs` drives them; the kit's car pieces carry `id` as their `mover`.
     lifts: [
         // the freight lift: a snowcat and its sledge. 12 m at 1 m/s, open 18 s at each end: a 60 s cycle. A horn and
-        // an amber beacon 3 s before it moves. It starts at the bottom, loaded with the last lift's mast section.
-        (id: "rw_pier_lift", name: "Pier Lift", at: (353.0, 593.0), size_m: (8.0, 14.0), deck_m: 0.4,
+        // an amber beacon 3 s before it moves. It starts at the bottom. (Its load, the last lift's sledge with a mast
+        // section, waits on a kit sledge that a mover can carry: `load` is empty until then.)
+        (id: "rw_pier_lift", name: "Pier Lift", at: (353.0, 593.0), size_m: (8.0, 14.0), deck_m: 0.25,
          bottom_z: 0.0, top_z: 12.0, speed_mps: 1.0, open_s: 18.0, horn_lead_s: 3.0, horn_radius_m: 120.0,
-         starts: Bottom, rail_m: 1.1, roof_m: 0.0, load: [(-1.3, -5.0, 1.3, 5.0, 1.5)]),
+         starts: Bottom, rail_m: 1.1, roof_m: 0.0, door: Ends, load: []),
         // the man-lift: a mesh cage for three frames. 12 m at 1.5 m/s, open 7 s at each end: a 30 s cycle. A bell.
-        (id: "rw_slump_hoist", name: "Slump Hoist", at: (680.0, 601.6), size_m: (2.4, 2.0), deck_m: 0.15,
+        (id: "rw_slump_hoist", name: "Slump Hoist", at: (682.2, 601.2), size_m: (2.4, 2.0), deck_m: 0.25,
          bottom_z: 0.0, top_z: 12.0, speed_mps: 1.5, open_s: 7.0, horn_lead_s: 2.0, horn_radius_m: 60.0,
-         starts: Top, rail_m: 2.3, roof_m: 2.3),
+         starts: Top, rail_m: 1.1, roof_m: 2.3, door: West),
     ],
 
     // ---- The snowcat train (MAP.md 7.2; STORY_LAYOUT 8.1, 11.2): the haul loop is the real roads (spine, Power
@@ -244,13 +245,13 @@
         // each nest's eye, the way its cone faces (design degrees: 0 east, 90 north), its half angle and its reach
         nests: [
             (id: "N1", name: "Monkey board", eye: (495.0, 432.0, 35.6), facing_deg: 135.0, half_deg: 48.0, range_m: 190.0),
-            (id: "N2", name: "Knoll ledge", eye: (583.0, 160.0, 33.6), facing_deg: 122.0, half_deg: 27.0, range_m: 270.0),
-            (id: "N3", name: "Ship's bridge", eye: (262.0, 700.0, 21.0), facing_deg: -10.0, half_deg: 55.0, range_m: 220.0),
+            (id: "N2", name: "Knoll ledge", eye: (583.5, 155.5, 33.6), facing_deg: 122.0, half_deg: 27.0, range_m: 270.0),
+            (id: "N3", name: "Ship's bridge", eye: (262.0, 700.0, 21.0), facing_deg: -10.0, half_deg: 55.0, range_m: 200.0),
             (id: "N4", name: "Skiway tower", eye: (738.0, 400.0, 19.4), facing_deg: 0.0, half_deg: 58.0, range_m: 200.0),
             (id: "N5", name: "Met mast platform", eye: (324.0, 214.0, 22.6), facing_deg: 140.0, half_deg: 55.0, range_m: 200.0),
             (id: "N6", name: "North tower", eye: (584.0, 472.0, 19.6), facing_deg: 110.0, half_deg: 55.0, range_m: 130.0),
             (id: "N7", name: "South tower", eye: (421.0, 372.0, 19.6), facing_deg: 162.0, half_deg: 55.0, range_m: 130.0),
-            (id: "N8", name: "Plane's tail", eye: (812.0, 515.5, 19.1), facing_deg: 215.0, half_deg: 34.0, range_m: 200.0),
+            (id: "N8", name: "Plane's tail", eye: (846.0, 515.5, 18.6), facing_deg: 215.0, half_deg: 34.0, range_m: 200.0),
             (id: "N9", name: "Survey cairn", eye: (430.0, 52.0, 35.6), facing_deg: 60.0, half_deg: 38.0, range_m: 230.0),
         ],
         nest_max_places: 2,

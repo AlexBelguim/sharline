@@ -63,7 +63,7 @@ fn rimewell_plan() -> RaidPlan {
 }
 
 /// The tick rate the breaker's log is kept in (its `PowerLog` counts ticks).
-const POWER_HZ: f32 = 60.0;
+pub(crate) const POWER_HZ: f32 = 60.0;
 
 /// The station's breaker log from the raid's switch log.
 pub fn rimewell_power(log: &SwitchLog, t: f32) -> super::power::PowerState {
@@ -74,7 +74,10 @@ pub fn rimewell_power(log: &SwitchLog, t: f32) -> super::power::PowerState {
         .presses(RIMEWELL_BREAKER, t)
         .map(|e| Throw { tick: tick(e.at_s), to: if e.on { Breaker::Full } else { Breaker::Off } })
         .collect();
-    PowerLog { throws }.state_at(tick(t), POWER_HZ, &rimewell_data().power)
+    let log = PowerLog { throws };
+    // the lifts follow the same log (`scripted_at` has only the tick)
+    super::movers::set_power_log(log.clone());
+    log.state_at(tick(t), POWER_HZ, &rimewell_data().power)
 }
 
 /// X4 (PowerGated): open once FULL power has warmed it up.

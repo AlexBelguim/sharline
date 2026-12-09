@@ -160,6 +160,19 @@ fn route_sea_ice_up_the_cut_into_the_drill_house() {
 }
 
 #[test]
+fn route_up_the_outside_stair_through_the_loft_and_down_into_the_barn() {
+    // STORY_LAYOUT 6.2: the crew's stair on the west wall, the loft door, the catwalk, the crew room, the
+    // dispatcher's office, the gallery, the loft's own stair down into the hall
+    let up = follow("the loft", feet(573.6, 286.0, ground::height(573.6, 286.0)), &[(573.6, 305.3), (577.0, 305.3)], 0);
+    assert!((z(&up) - layout::CATWALK_Z).abs() < 0.1, "{}", up.pos);
+    let office =
+        follow("the loft's rooms", up.pos, &[(583.0, 305.3), (587.5, 304.7), (591.7, 304.7), (591.7, 310.9)], 0);
+    assert!((z(&office) - layout::CATWALK_Z).abs() < 0.1, "{}", office.pos);
+    let down = follow("the loft's stair", office.pos, &[(596.5, 310.9), (596.5, 322.0)], 0);
+    assert!((z(&down) - layout::BARN_FLOOR).abs() < 0.1, "{}", down.pos);
+}
+
+#[test]
 fn the_cut_is_a_road_grade_all_the_way() {
     // 12 m over 65 m: no step a snowcat could not take, and the trench's floor is below the shelf at the rim
     let t = Data::embedded().terrain;
@@ -502,19 +515,23 @@ fn every_loot_spot_sits_on_a_surface_and_none_is_inside_a_brush() {
     let l = super::story_tests::dressed();
     let ours = ["core_freezer", "sled_crate", "expedition_box"];
     let mut seen = std::collections::HashSet::new();
+    let mut bad = Vec::new();
     for s in &file.loot_spots {
         assert!(seen.insert(s.id.clone()), "{} twice", s.id);
         let [x, y, zz] = s.position.map(|v| v as f32);
         let at = feet(x, y, zz);
         let t = l.world.trace_box(at + Vec3::Y * 0.6, at - Vec3::Y * 0.6, Vec3::new(0.15, 0.05, 0.15));
-        assert!(t.hit() && !t.start_solid, "{}: nothing under it ({t:?})", s.id);
+        if !t.hit() || t.start_solid {
+            bad.push(format!("{}: nothing under it, or it starts in something", s.id));
+            continue;
+        }
         let top = t.end.y - 0.05;
-        assert!((top - zz).abs() < 0.12 && t.normal.y > 0.85, "{}: the surface is at {top}, not {zz}", s.id);
-        assert!(
-            l.world.box_free(at + Vec3::new(0.0, 0.32, 0.0), Vec3::new(0.2, 0.3, 0.2)),
-            "{} is inside a brush",
-            s.id
-        );
+        if (top - zz).abs() >= 0.12 || t.normal.y <= 0.85 {
+            bad.push(format!("{}: the surface is at {top}, not {zz}", s.id));
+        }
+        if !l.world.box_free(at + Vec3::new(0.0, 0.32, 0.0), Vec3::new(0.2, 0.3, 0.2)) {
+            bad.push(format!("{} is inside a brush", s.id));
+        }
         assert!(s.loot_table.is_empty() != s.choices.is_empty(), "{}: a table or choices", s.id);
         if !s.choices.is_empty() {
             assert!(s.yaw_deg.is_some(), "{}: a container needs its front", s.id);
@@ -523,6 +540,14 @@ fn every_loot_spot_sits_on_a_surface_and_none_is_inside_a_brush() {
             assert!(file.loot_groups.iter().any(|q| &q.id == g), "{}: no group {g}", s.id);
         }
     }
+    assert!(
+        bad.is_empty(),
+        "{}",
+        bad.join(
+            "
+"
+        )
+    );
     for g in &file.loot_groups {
         let n = file.loot_spots.iter().filter(|s| s.group.as_ref() == Some(&g.id)).count() as u32;
         assert!(g.min <= g.max && g.max <= n, "{}: {}..{} of {n}", g.id, g.min, g.max);
