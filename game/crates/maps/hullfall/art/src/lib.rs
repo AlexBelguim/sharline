@@ -45,8 +45,10 @@ pub struct Art;
 impl Plugin for Art {
     fn build(&self, app: &mut App) {
         // the cel, water and sky materials and the sky's follow system come with Harbour Yard's plugin
-        app.add_systems(OnEnter(AppState::InGame), spawn_hullfall)
-            .add_systems(Update, (follow_bow, deadman_cable, smoke::animate).run_if(in_state(AppState::InGame)));
+        app.add_systems(OnEnter(AppState::InGame), spawn_hullfall).init_resource::<smoke::Skins>().add_systems(
+            Update,
+            (follow_bow, deadman_cable, (smoke::build, smoke::animate).chain()).run_if(in_state(AppState::InGame)),
+        );
         // capture mode (design/systems/CAPTURE_MODE.md): the Bow follows the job's tick by itself; `settle` shows it
         // at rest after that many settles whatever the tick
         app.add_capture_states(MapStates {

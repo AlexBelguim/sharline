@@ -4,7 +4,6 @@
 // as they will lie. Run: node tools/capture_job.mjs design/maps/colony_wreck/ship_mock_job.ron --agent hullfall-story
 (
     map: "hullfall",
-    out: "art/mocks/capture/hullfall",
     standard: [],
     shots: [
         (name: "ship_side", eye: (500.0, -170.0, 2512.0), look_at: (500.0, 400.0, 2512.0), fov: 58, fog: Scale(4.0),
