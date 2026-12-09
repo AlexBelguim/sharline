@@ -99,6 +99,11 @@ pub struct Bot {
     pub fresh: bool,
 }
 
+/// Where a mode sends a bot out of a fight, and how close it keeps (the campaign's enemies: their post, the objective
+/// they attack; `None`: it roams as usual). Read by [`drive_bots`] as the brain's goal.
+#[derive(Component, Debug, Clone, Copy, Default, PartialEq)]
+pub struct BotGoal(pub Option<(Vec3, f32)>);
+
 /// What the brain sends this tick, in place of a client's input, and the shot it fired last tick (its recoil).
 #[derive(Component, Debug, Clone, Default)]
 pub struct BotControl {
@@ -276,7 +281,12 @@ pub(crate) fn apply_bot_requests(
                     continue;
                 }
                 let count = |t: Team| seats.iter().filter(|(_, x)| *x == Some(t)).count();
-                let team = bot_team(m.has_teams(), count(Team::A), count(Team::B));
+                // The campaign's lobby: a bot is one of the squad (its enemies come with the mission).
+                let team = if m.mode.is_campaign() {
+                    Some(Team::A)
+                } else {
+                    bot_team(m.has_teams(), count(Team::A), count(Team::B))
+                };
                 let numbers: Vec<u32> = taken.iter().map(|(_, n, _)| *n).collect();
                 let n = next_bot_number(&numbers);
                 let added = taken.iter().map(|(.., a)| a + 1).max().unwrap_or(0);
@@ -458,6 +468,7 @@ pub(crate) fn drive_bots(
         &mut ServerPlayer,
         &mut PlayerNet,
         Option<&PlayerItems>,
+        Option<&BotGoal>,
     )>,
     others: Query<(
         Entity,
@@ -565,7 +576,7 @@ pub(crate) fn drive_bots(
         .map(|o| o.1.0)
         .collect();
     let throw_lob = Lob::of_throw(&data.throwables);
-    for (id, info, mv, look, weapon, loadout, v, mut bot, mut ctl, mut sp, mut net, items) in &mut bots {
+    for (id, info, mv, look, weapon, loadout, v, mut bot, mut ctl, mut sp, mut net, items, own_goal) in &mut bots {
         if !net.ready {
             net.ready = true;
         }
@@ -661,8 +672,8 @@ pub(crate) fn drive_bots(
             danger,
             weak: &weak,
             squad: view.as_ref(),
-            // FRONTLINE: the live post is where to be.
-            goal: post,
+            // FRONTLINE: the live post is where to be; a campaign enemy's post or objective (`BotGoal`).
+            goal: own_goal.and_then(|g| g.0).or(post),
             throw_lob: Some(throw_lob),
             door_near: level.doors.iter().any(|d| d.pivot.distance(mv.0.pos) < 2.5),
         };

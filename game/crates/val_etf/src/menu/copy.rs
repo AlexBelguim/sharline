@@ -232,6 +232,7 @@ pub fn mode_map_label(map: &str, mode: Option<vetf_net::MatchMode>) -> String {
         Some(MatchMode::Ffa) => format!("FFA · {name}"),
         Some(MatchMode::Br) => format!("BR · {name}"),
         Some(MatchMode::Frontline) => format!("FRONT · {name}"),
+        Some(MatchMode::Campaign) => format!("CAMPAIGN · {name}"),
         Some(_) => format!("TDM · {name}"),
         None => name,
     }
@@ -369,8 +370,10 @@ mod tests {
             assert_eq!(agent_micro(&s), "· MEDIUM · AR-7 MAKO");
             assert_eq!(s.one_ammo(), Some(("STD".into(), AmmoKind::Standard, 6)));
             assert_eq!(mags_count(6), "× 6");
-            // No points in the range, nor in the battle royale (a frame and a pistol).
-            let points = if matches!(mode, MatchMode::Range | MatchMode::Br) { "2 PTS" } else { "2 / 8" };
+            // No points in the range, nor in the battle royale (a frame and a pistol), nor in the campaign (its LOANER
+            // kit).
+            let points =
+                if matches!(mode, MatchMode::Range | MatchMode::Br | MatchMode::Campaign) { "2 PTS" } else { "2 / 8" };
             assert_eq!(gear_text(s.gear_cost, s.gear_budget), (points.into(), false), "{mode:?}");
         }
     }

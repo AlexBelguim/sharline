@@ -27,6 +27,11 @@ pub fn shapes(d: &CampaignData) -> Result<(), String> {
     if c.max_alive == 0 {
         bad.push("campaign.ron: max_alive at least 1".into());
     }
+    if c.drop.pod.step_out_s >= c.drop.fall_s || crate::royale::landing::PodFall::new(&c.drop.pod_spec()).is_none() {
+        bad.push(
+            "campaign.ron: the drop's pod cannot fall and brake in fall_s (less height, or a longer fall_s)".into(),
+        );
+    }
     for ch in &c.chapters {
         for id in &ch.missions {
             // A chapter may list missions not built yet; the built ones must be listed.
@@ -211,12 +216,13 @@ pub fn mission(d: &CampaignData, key: &str, m: &MissionFile) -> Vec<String> {
     bad
 }
 
-/// The guns and parts the kits and roles name exist (`weapons.ron`, `attachments.ron`).
+/// The guns and parts the kits and roles name exist (`weapons.ron`, `attachments.ron`); no gun is hidden (the host
+/// refuses a hidden gun: it is out of the game for now).
 pub fn against_game(d: &CampaignData, game: &crate::GameData) -> Vec<String> {
     let mut bad = Vec::new();
     for (id, k) in &d.campaign.loaner_kits {
         for w in std::iter::once(&k.weapon).chain(k.sidearm.as_ref()) {
-            if game.weapon(w).is_none() {
+            if game.weapon(w).is_none_or(|w| w.hidden) {
                 bad.push(format!("campaign.ron: kit {id}: unknown gun {w}"));
             }
         }
@@ -231,7 +237,7 @@ pub fn against_game(d: &CampaignData, game: &crate::GameData) -> Vec<String> {
     }
     for (id, r) in &d.campaign.roles {
         for w in std::iter::once(&r.weapon).chain(r.sidearm.as_ref()) {
-            if game.weapon(w).is_none() {
+            if game.weapon(w).is_none_or(|w| w.hidden) {
                 bad.push(format!("campaign.ron: role {id}: unknown gun {w}"));
             }
         }

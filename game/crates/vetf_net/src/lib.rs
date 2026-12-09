@@ -9,6 +9,7 @@
 //! client or server entity, in the same order on every build (lightyear checks a protocol hash).
 
 pub mod bots;
+pub mod campaign;
 pub mod frontline;
 pub mod join_code;
 pub mod machines;
@@ -17,6 +18,7 @@ pub mod raid;
 pub mod recap;
 pub mod royale;
 
+pub use campaign::CampaignState;
 pub use frontline::FrontlineState;
 pub use join_code::JoinCode;
 pub use protocol::*;

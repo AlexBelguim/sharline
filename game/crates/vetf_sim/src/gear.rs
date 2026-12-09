@@ -276,7 +276,8 @@ pub fn gear_budget(data: &GameData, mode: Mode) -> Option<u32> {
         Mode::Ffa => Some(data.rules.ffa.gear_budget),
         // FRONTLINE's base budget; the pushed-back team's catch-up points come on top (`frontline::FrontState::catch_up`)
         Mode::Frontline => Some(data.rules.frontline.gear_budget),
-        Mode::Range | Mode::Br => None,
+        // The campaign wears its mission's LOANER kit: no points.
+        Mode::Range | Mode::Br | Mode::Campaign => None,
     }
 }
 

@@ -728,6 +728,7 @@ fn max_help(data: &vetf_sim::GameData, mode: MatchMode, cap: u32) -> String {
         MatchMode::Ffa => copy::ffa_max_players_help(cap),
         MatchMode::Br => copy::br_max_players_help(cap),
         MatchMode::Frontline => copy::max_players_help(cap, data.rules.frontline.max_players),
+        MatchMode::Campaign => format!("The squad: up to {cap} players, co-op."),
         _ => copy::max_players_help(cap, data.rules.tdm.max_players),
     }
 }
@@ -737,6 +738,10 @@ fn create_help(data: &vetf_sim::GameData, mode: MatchMode) -> String {
         MatchMode::Ffa => copy::ffa_create_help(data.rules.ffa.score_limit),
         MatchMode::Br => copy::br_create_help(),
         MatchMode::Frontline => copy::frontline_create_help((data.rules.frontline.time_limit_s / 60.0).round() as u32),
+        MatchMode::Campaign => {
+            "Campaign: a co-op mission. Pick the mission and the difficulty in the lobby; the squad drops in together."
+                .to_string()
+        }
         _ => copy::create_help(data.rules.tdm.score_limit),
     }
 }

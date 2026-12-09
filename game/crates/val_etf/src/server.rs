@@ -282,6 +282,11 @@ pub fn mode_for_map(map: &str, mode: MatchMode) -> MatchMode {
         );
         return MatchMode::Tdm;
     }
+    // The campaign needs a mission on the map (`campaign/missions/`).
+    if mode.is_campaign() && !crate::campaign::playable_on(map) {
+        error!("no campaign mission plays on {map} (NIGHT SHIFT is on harbour_yard); playing team deathmatch instead");
+        return MatchMode::Tdm;
+    }
     mode
 }
 
@@ -330,6 +335,10 @@ pub fn spawn_match(
 /// A mode's seats for a game hosted with `slots` players: the mode's limit (`rules.ron`) and the slots,
 /// even in team deathmatch (teams of equal size), at least 2.
 pub fn mode_max_players(data: &GameData, mode: MatchMode, slots: u32) -> u32 {
+    // The campaign: the squad (`campaign.ron` `players`); its enemies take the other seats (`campaign::host`).
+    if mode.is_campaign() {
+        return slots.min(crate::campaign::data().campaign.players.max as u32).max(1);
+    }
     let n = slots.min(data.rules.deathmatch(mode).max_players);
     let n = if mode.has_teams() { n - n % 2 } else { n };
     n.max(2)
@@ -385,8 +394,10 @@ pub(crate) fn on_link_connected(
         .map(|m| m.mode)
         .or(hosted.map(|h| h.mode))
         .unwrap_or(if vetf_sim::maps::is_gun_range(&level.name) { MatchMode::Range } else { MatchMode::Tdm });
+    // The campaign's enemies hold no seat (the squad's seats are the match's).
     let taken: Vec<(Entity, crate::bots::Seat)> = players
         .iter()
+        .filter(|(_, i, ..)| !(mode.is_campaign() && i.team == Some(Team::B)))
         .map(|(e, i, .., bot)| (e, crate::bots::Seat { team: i.team, bot: bot.map(|b| b.added) }))
         .collect();
     let seats: Vec<crate::bots::Seat> = taken.iter().map(|(_, s)| *s).collect();
@@ -402,7 +413,8 @@ pub(crate) fn on_link_connected(
         info!("a bot gives up its seat for {peer:?}");
         commands.entity(bot).despawn();
     }
-    let team = seat.team;
+    // The campaign: every player joins the squad.
+    let team = if mode.is_campaign() { Some(Team::A) } else { seat.team };
     let enemies: Vec<Vec3> = players
         .iter()
         .filter(|(e, ..)| Some(*e) != gone)
@@ -587,7 +599,8 @@ pub(crate) fn spawn_from(
         MatchMode::Br => pick_ffa_spawn(level, enemies, data.rules.deathmatch(mode).spawn_slack_m, roll),
         // FRONTLINE's spawns move with the front (`frontline::host::FrontSpawns`, taken first by `respawn_players`);
         // the level's own team spawns are where players join.
-        MatchMode::Tdm | MatchMode::Frontline => {
+        // The campaign's lobby too (its mission drops the squad by pod: `campaign::host`).
+        MatchMode::Tdm | MatchMode::Frontline | MatchMode::Campaign => {
             let points: Vec<SpawnPoint> = level.spawns_for(team).copied().collect();
             spawn_pick::choose(&level.world, &points, &q, &rules.tdm, &rules.los).unwrap_or(origin)
         }
@@ -1104,7 +1117,7 @@ fn receive_lobby_actions(
                     apply_setting(&mut m, setting, value);
                 }
                 LobbyAction::SwitchTeam => {
-                    if !m.has_teams() {
+                    if !m.has_teams() || m.mode.is_campaign() {
                         continue;
                     }
                     let Some(to) = team.map(Team::other).filter(|t| free(*t, &players)) else { continue };
@@ -1138,6 +1151,23 @@ fn receive_lobby_actions(
                     if from_host && m.settings.bot_skill != skill {
                         info!("the host sets the bot skill to {}", skill.label());
                         m.settings.bot_skill = skill;
+                    }
+                }
+                // The campaign's pick: a mission on this lobby's map (another map is hosted from HOST GAME).
+                LobbyAction::SetMission(mission) => {
+                    let on_map = crate::campaign::data()
+                        .in_order()
+                        .get(mission as usize)
+                        .is_some_and(|(.., mf)| mf.map == m.map.trim().to_ascii_lowercase());
+                    if from_host && m.mode.is_campaign() && on_map && m.settings.campaign.mission != mission {
+                        info!("the host picks campaign mission {mission}");
+                        m.settings.campaign.mission = mission;
+                    }
+                }
+                LobbyAction::SetDifficulty(difficulty) => {
+                    if from_host && m.mode.is_campaign() && m.settings.campaign.difficulty != difficulty {
+                        info!("the host sets the difficulty to {}", difficulty.label());
+                        m.settings.campaign.difficulty = difficulty;
                     }
                 }
                 LobbyAction::SetMagCheck(mag_check) => {
@@ -1288,7 +1318,8 @@ fn sync_teams(matches: Query<&MatchState>, mut players: Query<(&PlayerId, &mut P
     // By id (the host is 0), so the host lands on team A.
     free.sort_unstable();
     for id in free {
-        let team = if a <= b { Team::A } else { Team::B };
+        // The campaign: every player is the squad (its enemies come with their team).
+        let team = if m.mode.is_campaign() || a <= b { Team::A } else { Team::B };
         if team == Team::A {
             a += 1;
         } else {
@@ -3479,6 +3510,10 @@ pub(crate) fn respawn_players(
     if matches.iter().next().is_some_and(|m| m.mode.is_royale() && m.phase != MatchPhase::Lobby) {
         return;
     }
+    // The campaign's mission brings its squad in by pod and its enemies in waves (`campaign::host`).
+    if matches.iter().next().is_some_and(|m| m.mode.is_campaign() && m.phase != MatchPhase::Lobby) {
+        return;
+    }
     let dt = data.tick_dt();
     let tick = timeline.tick().0 as u64;
     let mut living: Vec<(Option<Team>, Vec3)> =
@@ -3642,7 +3677,7 @@ pub fn deal_agent(pool: &[String], seed: u64, player: u64) -> Option<&String> {
 
 /// What [`stamp_raid_clock`] remembers: the match's phase and clock on the tick before.
 #[derive(Default)]
-struct RaidStamp {
+pub(crate) struct RaidStamp {
     phase: Option<MatchPhase>,
     clock: f32,
 }
@@ -3656,7 +3691,7 @@ fn raid_starts(was: Option<MatchPhase>, was_clock: f32, m: &MatchState) -> bool 
 /// The raid clock ([`vetf_net::MatchClock`], `vetf_sim::raid_clock`): when a raid starts the host stamps its start tick
 /// and a fresh seed on the match entity, which replicates it, so the map's movers and schedules count from the raid's
 /// start on the host and on every client, late joiners included.
-fn stamp_raid_clock(
+pub(crate) fn stamp_raid_clock(
     timeline: Res<LocalTimeline>,
     mut matches: Query<(Entity, &MatchState, Option<&mut vetf_net::MatchClock>)>,
     mut last: Local<RaidStamp>,

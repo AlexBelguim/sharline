@@ -89,6 +89,40 @@ pub struct DropRules {
     pub near_m: f32,
     /// How far apart the squad's pods land in the drop zone (m).
     pub spread_m: f32,
+    /// The pod's fall, a short one of the battle royale's (`battle_royale.ron` `drop`).
+    pub pod: PodRules,
+}
+
+/// A campaign pod's fall: it starts `height_m` up and `slant_m` across from its landing, from the compass bearing
+/// `from_deg` (0 north, 90 east); its thrusters brake it over the last `brake_m` to hit at `impact_mps`; the frame
+/// steps out `step_out_s` after the impact (within the drop's `fall_s`), `step_out_m` from the pod.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct PodRules {
+    pub height_m: f32,
+    pub slant_m: f32,
+    pub from_deg: f32,
+    pub brake_m: f32,
+    pub impact_mps: f32,
+    pub step_out_s: f32,
+    pub step_out_m: f32,
+}
+
+impl DropRules {
+    /// The pod's fall as the battle royale's pods take it ([`crate::royale::landing::PodFall`]): the whole drop is
+    /// `fall_s`, the step-out included.
+    pub fn pod_spec(&self) -> crate::royale::DropSpec {
+        let p = &self.pod;
+        crate::royale::DropSpec {
+            fall_s: (self.fall_s - p.step_out_s).max(0.1),
+            start_height_m: p.height_m,
+            slant_m: p.slant_m,
+            from_deg: p.from_deg,
+            brake_height_m: p.brake_m,
+            impact_speed_mps: p.impact_mps,
+            step_out_s: p.step_out_s,
+            step_out_m: p.step_out_m,
+        }
+    }
 }
 
 /// A chapter: its number, title and missions in order.
@@ -691,6 +725,15 @@ impl MissionFile {
 
     pub fn prop(&self, id: &str) -> Option<&Prop> {
         self.props.iter().find(|p| p.id == id)
+    }
+
+    /// Where a frame uses a prop or place (the level's frame): a prop's [`super::props::use_point`], a place's point a
+    /// metre up.
+    pub fn use_point(&self, id: &str) -> Option<Vec3> {
+        match self.prop(id) {
+            Some(p) => Some(super::props::use_point(p)),
+            None => self.places.get(id).map(|p| bevy(*p) + Vec3::Y),
+        }
     }
 
     /// Where a prop or place is (design frame).

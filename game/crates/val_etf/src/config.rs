@@ -151,6 +151,11 @@ pub struct Cli {
     pub loot: bool,
     /// `--loot-empty`: looting, and every life starts with nothing but the frame (`world_loot::LootStart::Empty`).
     pub loot_empty: bool,
+    /// `--mission ID`: the campaign mission the hosted lobby picks (`campaign/missions/<id>.ron`); it implies
+    /// `--mode campaign`.
+    pub mission: Option<String>,
+    /// `--difficulty standard|hard|iron`: the campaign lobby's difficulty.
+    pub difficulty: Option<vetf_sim::campaign::Difficulty>,
 }
 
 /// No options: what a plain `val_etf` run gets (tests build on it with `Cli { .., ..Cli::default() }`, so a
@@ -187,6 +192,8 @@ impl Default for Cli {
             hub: false,
             loot: false,
             loot_empty: false,
+            mission: None,
+            difficulty: None,
         }
     }
 }
@@ -211,10 +218,21 @@ impl Cli {
                     let v = val();
                     cli.mode = parse_mode(&v);
                     if cli.mode.is_none() {
-                        eprintln!("unknown --mode {v} (tdm or ffa); using team deathmatch");
+                        eprintln!("unknown --mode {v} (tdm, ffa, br, frontline or campaign); using team deathmatch");
                     }
                 }
                 "--join" => cli.join = Some(val()),
+                "--mission" => {
+                    cli.mission = Some(val().trim().to_ascii_lowercase());
+                    cli.mode.get_or_insert(vetf_net::MatchMode::Campaign);
+                }
+                "--difficulty" => {
+                    let v = val();
+                    cli.difficulty = parse_difficulty(&v);
+                    if cli.difficulty.is_none() {
+                        eprintln!("unknown --difficulty {v} (standard, hard or iron); using STANDARD");
+                    }
+                }
                 "--name" => {
                     cli.name = val();
                     cli.name_given = true;
@@ -268,6 +286,8 @@ impl Cli {
                          --loot switches looting on for the match: loot boxes and loose loot from the map's loot spots\n\
                          \x20 (Landfall Valley's), everyone's inventory (I), F to pick up or open, wrecks.\n\
                          --loot-empty is --loot with every life starting with nothing but the frame (all of it looted).\n\
+                         --mode campaign [--mission c1_night_shift] [--difficulty standard|hard|iron] hosts a campaign\n\
+                         \x20 mission's lobby (--host harbour_yard for NIGHT SHIFT); --mission alone implies --mode campaign.\n\
                          --port sets the HOST GAME port (default: net.ron, 47820).\n\
                          --monitor N opens the window on monitor N (0 = leftmost). Automated runs (--exit-after,\n\
                          \x20 --screenshot, --demo-ui) open on the first non-primary monitor by default\n\
@@ -349,6 +369,18 @@ pub fn parse_mode(s: &str) -> Option<vetf_net::MatchMode> {
         "ffa" | "freeforall" | "dm" | "deathmatch" => Some(vetf_net::MatchMode::Ffa),
         "br" | "battleroyale" | "royale" => Some(vetf_net::MatchMode::Br),
         "frontline" | "front" => Some(vetf_net::MatchMode::Frontline),
+        "campaign" | "mission" | "coop" => Some(vetf_net::MatchMode::Campaign),
+        _ => None,
+    }
+}
+
+/// Parse `--difficulty`: `standard`, `hard` or `iron`.
+pub fn parse_difficulty(s: &str) -> Option<vetf_sim::campaign::Difficulty> {
+    use vetf_sim::campaign::Difficulty;
+    match s.trim().to_ascii_lowercase().as_str() {
+        "standard" | "std" | "normal" => Some(Difficulty::Standard),
+        "hard" => Some(Difficulty::Hard),
+        "iron" => Some(Difficulty::Iron),
         _ => None,
     }
 }
@@ -463,6 +495,9 @@ mod tests {
         assert_eq!(parse_mode("range"), None, "the range is a map (--host range), not a mode");
         assert_eq!(parse_mode("ctf"), None);
         assert_eq!(parse_mode("Frontline"), Some(MatchMode::Frontline));
+        assert_eq!(parse_mode("campaign"), Some(MatchMode::Campaign));
+        assert_eq!(parse_difficulty("IRON"), Some(vetf_sim::campaign::Difficulty::Iron));
+        assert_eq!(parse_difficulty("easy"), None);
         assert_eq!(Cli::default().mode, None);
     }
 

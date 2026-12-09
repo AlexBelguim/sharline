@@ -1218,6 +1218,8 @@ fn score_header(mode: MatchMode, time_left_s: f32, score_limit: u32) -> (bool, S
         MatchMode::Br => (false, "BATTLE ROYALE".into(), "LAST ROBOT STANDING".into()),
         // FRONTLINE's posts held and its live post come from its front (`frontline::hud::header`) once it arrives.
         MatchMode::Frontline => (true, clock(), "FRONTLINE".into()),
+        // The campaign: the mission's tracker says the rest (`campaign::hud`).
+        MatchMode::Campaign => (false, "CAMPAIGN".into(), "CO-OP MISSION".into()),
     }
 }
 

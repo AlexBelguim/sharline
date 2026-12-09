@@ -196,6 +196,10 @@ fn title(m: Option<&MatchState>) -> String {
         Some(m) if m.mode == MatchMode::Frontline => {
             format!("FRONTLINE · {}", crate::showhome_v3::map_title(&m.map).to_uppercase())
         }
+        Some(m) if m.mode == MatchMode::Campaign => match crate::campaign::mission_of(m) {
+            Some(mf) => format!("CAMPAIGN · {}", crate::campaign::mission_title(mf)),
+            None => "CAMPAIGN".into(),
+        },
         _ => "GUN RANGE · FREE PRACTICE".into(),
     }
 }

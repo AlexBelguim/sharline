@@ -67,17 +67,35 @@ pub fn sync_variant_data(matches: Query<&vetf_net::MatchState>, mut data: ResMut
 /// Poses the map's scripted movers (Harbour Yard's crane) for this tick before anyone moves, on the host and on
 /// every client, replays included: they are a pure function of the tick and the replicated raid clock
 /// ([`vetf_net::MatchClock`]: the raid's start tick and seed), so everyone collides with the same thing. It also stamps
-/// the raid moment the map's environment (water, steam) is evaluated at. No match yet: a raid from tick 0.
+/// the raid moment the map's environment (water, steam) is evaluated at. No match yet: a raid from tick 0. A campaign
+/// mission drives the movers it calls (`vetf_net::CampaignState`'s runs) and adds its props' collision (the console,
+/// the beam pad: `vetf_sim::campaign::props`).
 fn pose_scripted_movers(
     level: Option<Res<CurrentLevel>>,
     timeline: Option<Res<LocalTimeline>>,
     time: Res<Time<Fixed>>,
     clocks: Query<&vetf_net::MatchClock>,
+    campaigns: Query<&vetf_net::CampaignState>,
+    mut props: Local<(String, Vec<vetf_sim::movement::collision::Brush>)>,
 ) {
     let (Some(level), Some(timeline)) = (level, timeline) else { return };
     let hz = (1.0 / time.timestep().as_secs_f32().max(1e-4)).round();
     let clock = clocks.iter().next().map(|c| c.0).unwrap_or_default();
-    level.pose_raid(clock.at(timeline.tick().0, hz));
+    let raid = clock.at(timeline.tick().0, hz);
+    match campaigns.iter().next().filter(|c| !c.run.mission.is_empty()) {
+        Some(c) => {
+            if props.0 != c.run.mission {
+                let brushes = crate::campaign::data()
+                    .mission(&c.run.mission)
+                    .filter(|m| m.map == level.name.to_ascii_lowercase())
+                    .map(vetf_sim::campaign::props::brushes)
+                    .unwrap_or_default();
+                *props = (c.run.mission.clone(), brushes);
+            }
+            level.pose_raid_runs(raid, &c.run.movers, &props.1);
+        }
+        None => level.pose_raid(raid),
+    }
 }
 
 /// The local player's entity gets the input marker, so lightyear sends its inputs.

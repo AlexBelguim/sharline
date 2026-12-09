@@ -654,6 +654,10 @@ pub(super) fn refresh(
                         "Frontline: take the live post to push the front toward their end; take their last post to win."
                             .to_string()
                     }
+                    vetf_net::MatchMode::Campaign => {
+                        "Campaign: a mission with your squad against the port's frames. Pick it in the lobby."
+                            .to_string()
+                    }
                 };
                 format!("{line} Up to {seats} players.")
             }

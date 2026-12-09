@@ -67,6 +67,12 @@
             id: "range", name: "Gun range", short: "RANGE", mode: Range, variant: Standard, lobby: false,
             blurb: "Free practice with full rules. No lobby: you land at once, and friends can join.",
         ),
+        // The campaign (DIRECTION_LOG 58, design/systems/CAMPAIGN.md): co-op missions on maps a mission plays on
+        // (campaign/missions/; 1-1 NIGHT SHIFT on Harbour Yard). The lobby picks the mission and the difficulty.
+        (
+            id: "campaign", name: "Campaign", short: "CAMPAIGN", mode: Campaign, variant: Standard, lobby: true,
+            blurb: "Co-op, one to four. Drop in by pod, work the mission's objectives against the port's frames, beam out.",
+        ),
     ],
     maps: [
         // LANDFALL VALLEY (DIRECTION_LOG 38): the extraction map, where the colonists made landfall. Its hot zone
@@ -114,7 +120,7 @@
         // warehouse on the south flank and the quay on the north.
         (
             id: "harbour_yard", name: "Harbour Yard", body: "ocean_moon", thumbnail: "ui/maps/harbour_yard.jpg",
-            modes: ["tdm", "ffa", "skyshot", "launchers"], max_players: 12, tag: Some("NEW"),
+            modes: ["tdm", "ffa", "skyshot", "launchers", "campaign"], max_players: 12, tag: Some("NEW"),
             blurb: "The colony's container port: lanes of stacked containers, a gantry crane over the middle, a warehouse and the quay.",
         ),
         // `showhome_full` (the whole rebuilt suburb) has no card of its own (DIRECTION_LOG 38: one version per map): it

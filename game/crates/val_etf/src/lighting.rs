@@ -111,6 +111,18 @@ pub fn sky_image<'a>(lighting: &'a Lighting, map: &str, settings: Option<&Settin
 #[derive(Component, Debug, Clone, PartialEq)]
 pub struct LitFog(FogSpec);
 
+/// A `lighting.ron` key that lights the level in place of its own (the campaign's mission time of day, `harbour_dusk`);
+/// none: the map's own.
+#[derive(Resource, Debug, Clone, Default, PartialEq)]
+pub struct LightingKey(pub Option<String>);
+
+impl LightingKey {
+    /// The key to look the lighting up by: the override, else the level's name.
+    pub fn of<'a>(key: Option<&'a LightingKey>, level: &'a str) -> &'a str {
+        key.and_then(|k| k.0.as_deref()).unwrap_or(level)
+    }
+}
+
 pub struct LightingPlugin;
 
 impl Plugin for LightingPlugin {
@@ -124,6 +136,7 @@ impl Plugin for LightingPlugin {
         })
         .insert_resource(lighting)
         .init_resource::<InteriorReference>()
+        .init_resource::<LightingKey>()
         .add_systems(Update, (apply_lighting, apply_fill_lights));
     }
 }
@@ -150,10 +163,11 @@ pub fn apply_fill_lights(
     lighting: Res<Lighting>,
     level: Option<Res<CurrentLevel>>,
     settings: Option<Res<Settings>>,
+    key: Option<Res<LightingKey>>,
     suns: Query<(), With<LevelSun>>,
     mut fills: Query<(Entity, &FillLight, &mut DirectionalLight, &mut Transform), Without<LevelSun>>,
 ) {
-    let name = level.as_ref().map_or("", |l| l.name.as_str());
+    let name = LightingKey::of(key.as_deref(), level.as_ref().map_or("", |l| l.name.as_str()));
     let want: &[FillSpec] =
         if suns.is_empty() { &[] } else { &lighting.get(name, player_style(settings.as_deref())).fill };
     let mut have = vec![false; want.len()];
@@ -203,8 +217,9 @@ pub fn apply_lighting(
         ),
         With<ViewCamera>,
     >,
+    key: Option<Res<LightingKey>>,
 ) {
-    let name = level.as_ref().map_or("", |l| l.name.as_str());
+    let name = LightingKey::of(key.as_deref(), level.as_ref().map_or("", |l| l.name.as_str()));
     let m = lighting.get(name, player_style(settings.as_deref()));
 
     let want = srgb(m.ambient.color);

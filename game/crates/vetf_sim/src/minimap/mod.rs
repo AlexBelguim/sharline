@@ -330,7 +330,8 @@ impl Profile {
             return Profile::Extraction;
         }
         match mode {
-            Mode::Tdm => Profile::Tdm,
+            // The campaign shows what team deathmatch shows (the squad, no enemies off the map).
+            Mode::Tdm | Mode::Campaign => Profile::Tdm,
             Mode::Ffa => Profile::Ffa,
             Mode::Range => Profile::Range,
             Mode::Br => Profile::Br,

@@ -45,7 +45,13 @@
             bonus_crates: 2,
         ),
     },
-    drop: (fall_s: 4.0, near_m: 8.0, spread_m: 3.0),
+    drop: (
+        fall_s: 4.0,
+        near_m: 8.0,
+        spread_m: 3.0,
+        // The pod: a short fall from the Small Hours (the battle royale's is 650 m over 10 s), in from the sea's side.
+        pod: (height_m: 240.0, slant_m: 60.0, from_deg: 20.0, brake_m: 40.0, impact_mps: 14.0, step_out_s: 0.9, step_out_m: 1.6),
+    ),
     max_alive: 6,
     debrief_s: 20.0,
     corpse_s: 6.0,
@@ -68,7 +74,7 @@
     },
     roles: {
         // An Unlinked docker (ENEMIES.md): a yard frame gone quiet, still working its shift.
-        "unlinked_docker": (name: "DOCKER", weapon: "sk9_skink", sidearm: Some("fp57_wren"), skill: Some(Regular)),
+        "unlinked_docker": (name: "DOCKER", weapon: "hx9_hornet", sidearm: Some("fp57_wren"), skill: Some(Regular)),
         // The docker foreman: a lead frame, tougher, with a heavier gun and two guards.
         "docker_foreman": (
             name: "FOREMAN",

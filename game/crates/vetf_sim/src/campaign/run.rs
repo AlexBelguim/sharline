@@ -662,8 +662,7 @@ impl MissionRun {
                     }
                 }
                 ObjectiveKind::Interact { target, hold_s, interrupt, .. } => {
-                    let Some(p) = m.point(target) else { continue };
-                    let at = bevy(p) + Vec3::Y * 1.0;
+                    let Some(at) = m.use_point(target) else { continue };
                     let hold = hold_s.unwrap_or(rules.interact.hold_s);
                     let w = self.state.objectives[i];
                     let holder = w.holder.and_then(|h| in_play.iter().find(|f| f.id == h));

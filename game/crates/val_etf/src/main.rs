@@ -17,6 +17,7 @@ mod build_pins;
 mod build_rules;
 mod build_notes;
 mod capture;
+mod campaign;
 mod client;
 mod config;
 mod crossfade;
@@ -219,6 +220,8 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     app.add_plugins(royale::RoyalePlugin);
     // FRONTLINE (DIRECTION_LOG 50): the tug of war over posts, its HUD.
     app.add_plugins(frontline::FrontlinePlugin);
+    // The campaign (DIRECTION_LOG 58, CAMPAIGN.md): the co-op missions, their drop, enemies, HUD and save.
+    app.add_plugins(campaign::CampaignPlugin);
     // Extraction raids on the code-built maps (DIRECTION_LOG 58-61): spawns, extracts, switches, key items.
     app.add_plugins(raid::RaidPlugin);
     // The HUD's newer pieces (ink and cel): the compass, the objective tracker, the countdown slab, the world pins.

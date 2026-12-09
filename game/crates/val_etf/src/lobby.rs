@@ -41,6 +41,8 @@ impl Plugin for LobbyPlugin {
                 variant_toggle,
                 circle_speed_toggle,
                 bot_skill_toggle,
+                mission_toggle,
+                difficulty_toggle,
                 snapshot_toggle,
                 setting_steppers.after(kit_controls),
                 rows_follow_mode,
@@ -107,12 +109,21 @@ struct CircleSpeedToggle;
 #[derive(Component)]
 struct BotSkillToggle;
 
+/// The host's campaign MISSION control (the missions in campaign order; those on another map hidden).
+#[derive(Component)]
+struct MissionToggle;
+
+/// The host's campaign DIFFICULTY control (STANDARD, HARD, IRON; CAMPAIGN.md 4.4).
+#[derive(Component)]
+struct DifficultyToggle;
+
 /// A control row of the match settings that only some modes have (the deathmatches' VARIANT, the battle royale's
 /// CIRCLE SPEED).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 enum RowFor {
     Deathmatch,
     Royale,
+    Campaign,
 }
 
 impl RowFor {
@@ -120,9 +131,13 @@ impl RowFor {
         match self {
             RowFor::Deathmatch => mode.is_deathmatch(),
             RowFor::Royale => mode.is_royale(),
+            RowFor::Campaign => mode.is_campaign(),
         }
     }
 }
+
+/// DIFFICULTY's options, in the toggle's order.
+const DIFFICULTIES: [vetf_sim::campaign::Difficulty; 3] = vetf_sim::campaign::Difficulty::ALL;
 
 /// The host's SNAPSHOTS control in the match settings (`net.ron`'s `snapshot_rates`, those above the match's
 /// tick rate disabled).
@@ -219,11 +234,12 @@ fn mag_check_row(mode: MagCheckMode) -> String {
 }
 
 /// The modes the host can switch the lobby between, in the toggle's order.
-const MODES: [(MatchMode, &str); 4] = [
+const MODES: [(MatchMode, &str); 5] = [
     (MatchMode::Tdm, "Team deathmatch"),
     (MatchMode::Ffa, "Free-for-all"),
     (MatchMode::Br, "Battle royale"),
     (MatchMode::Frontline, "Frontline"),
+    (MatchMode::Campaign, "Campaign"),
 ];
 
 /// A mode the lobby's MODE toggle offers on `map`: the ones its `maps.ron` entry lists (a map the registry does not
@@ -243,6 +259,7 @@ pub fn mode_title(mode: MatchMode) -> &'static str {
         MatchMode::Range => "GUN RANGE",
         MatchMode::Br => "BATTLE ROYALE",
         MatchMode::Frontline => "FRONTLINE",
+        MatchMode::Campaign => "CAMPAIGN",
     }
 }
 
@@ -356,6 +373,32 @@ fn spawn_root(
                             });
                         },
                     );
+                    // The campaign's MISSION and DIFFICULTY (the briefing card shows what they mean).
+                    p.spawn((
+                        RowFor::Campaign,
+                        Node { align_items: AlignItems::Center, column_gap: px(14), ..default() },
+                    ))
+                    .with_children(|row| {
+                        row.spawn(fonts.role(TextRole::RowLabel, "Mission"));
+                        row.spawn((MissionToggle, SegValue(0), toggle_box(UiRect::ZERO))).with_children(|t| {
+                            for (i, (c, n, mf)) in crate::campaign::data().in_order().iter().enumerate() {
+                                let label = format!("{c}-{n} {}", mf.title);
+                                t.spawn((segment(fonts, &label, TOGGLE, 34.0, false), SegOption(i)));
+                            }
+                        });
+                    });
+                    p.spawn((
+                        RowFor::Campaign,
+                        Node { align_items: AlignItems::Center, column_gap: px(14), ..default() },
+                    ))
+                    .with_children(|row| {
+                        row.spawn(fonts.role(TextRole::RowLabel, "Difficulty"));
+                        row.spawn((DifficultyToggle, SegValue(0), toggle_box(UiRect::ZERO))).with_children(|t| {
+                            for (i, d) in DIFFICULTIES.iter().enumerate() {
+                                t.spawn((segment(fonts, d.label(), TOGGLE, 34.0, false), SegOption(i)));
+                            }
+                        });
+                    });
                     // CIRCLE SPEED (the battle royale): every wait and shrink of the circle scaled.
                     p.spawn((
                         RowFor::Royale,
@@ -665,7 +708,8 @@ fn variant_toggle(
 /// showed it again four times a second, so in SKYSHOT and LAUNCHERS it flickered and could be clicked.
 fn lobby_btn_shown(b: LobbyBtn, data: &vetf_sim::GameData, m: &MatchState, seats: usize, bots: usize) -> bool {
     match b {
-        LobbyBtn::SwitchTeam => m.has_teams(),
+        // The campaign's players are all one squad.
+        LobbyBtn::SwitchTeam => m.has_teams() && !m.mode.is_campaign(),
         // The battle royale steps its BOTS instead.
         LobbyBtn::AddBot => !m.mode.is_royale() && crate::bots::can_add_bot(m.max_players, seats),
         LobbyBtn::RemoveBot => !m.mode.is_royale() && bots > 0,
@@ -746,6 +790,196 @@ fn bot_skill_toggle(
             v.0 = want;
         }
     }
+}
+
+/// The host's campaign MISSION toggle: a click asks the host for that mission (one on the lobby's map); the toggle
+/// follows the match. Missions on other maps are hidden (they are hosted on their own map).
+#[allow(clippy::type_complexity)]
+fn mission_toggle(
+    presses: Query<(&Interaction, &SegOption, &ChildOf), Changed<Interaction>>,
+    toggles: Query<&Children, With<MissionToggle>>,
+    screens: Res<Screens>,
+    time: Res<Time>,
+    mut asked: Local<f32>,
+    mut groups: Query<&mut SegValue, With<MissionToggle>>,
+    mut options: Query<(&SegOption, &mut Node)>,
+    matches: Query<&MatchState>,
+    mut senders: Query<&mut MessageSender<LobbyAction>, With<Client>>,
+) {
+    let Some(m) = matches.iter().next() else { return };
+    let order = crate::campaign::data().in_order();
+    let map = m.map.trim().to_ascii_lowercase();
+    for children in &toggles {
+        for child in children.iter() {
+            if let Ok((opt, mut node)) = options.get_mut(child) {
+                let on = order.get(opt.0).is_some_and(|(.., mf)| mf.map == map);
+                let display = if on { Display::Flex } else { Display::None };
+                if node.display != display {
+                    node.display = display;
+                }
+            }
+        }
+    }
+    if screens.top() == Some(Screen::Lobby) {
+        for (i, opt, parent) in &presses {
+            if *i != Interaction::Pressed || !toggles.contains(parent.parent()) {
+                continue;
+            }
+            *asked = time.elapsed_secs();
+            for mut s in &mut senders {
+                s.send::<ReliableChannel>(LobbyAction::SetMission(opt.0 as u8));
+            }
+        }
+    }
+    if time.elapsed_secs() - *asked < 1.0 {
+        return;
+    }
+    let want = m.settings.campaign.mission as usize;
+    for mut v in &mut groups {
+        if v.0 != want {
+            v.0 = want;
+        }
+    }
+}
+
+/// The host's campaign DIFFICULTY toggle (like BOT SKILL).
+#[allow(clippy::type_complexity)]
+fn difficulty_toggle(
+    presses: Query<(&Interaction, &SegOption, &ChildOf), Changed<Interaction>>,
+    toggles: Query<(), With<DifficultyToggle>>,
+    screens: Res<Screens>,
+    time: Res<Time>,
+    mut asked: Local<f32>,
+    mut groups: Query<&mut SegValue, With<DifficultyToggle>>,
+    matches: Query<&MatchState>,
+    mut senders: Query<&mut MessageSender<LobbyAction>, With<Client>>,
+) {
+    if screens.top() == Some(Screen::Lobby) {
+        for (i, opt, parent) in &presses {
+            if *i != Interaction::Pressed || !toggles.contains(parent.parent()) {
+                continue;
+            }
+            let Some(d) = DIFFICULTIES.get(opt.0) else { continue };
+            *asked = time.elapsed_secs();
+            for mut s in &mut senders {
+                s.send::<ReliableChannel>(LobbyAction::SetDifficulty(*d));
+            }
+        }
+    }
+    let Some(m) = matches.iter().next() else { return };
+    if time.elapsed_secs() - *asked < 1.0 {
+        return;
+    }
+    let want = DIFFICULTIES.iter().position(|d| *d == m.settings.campaign.difficulty).unwrap_or(0);
+    for mut v in &mut groups {
+        if v.0 != want {
+            v.0 = want;
+        }
+    }
+}
+
+/// The match settings as everyone reads them in a campaign lobby: the mission, the squad, the difficulty's rules, the
+/// LOANER kit.
+fn campaign_rows(data: &vetf_sim::GameData, m: &MatchState, upload_mbit: f32) -> Vec<(&'static str, String)> {
+    let cd = crate::campaign::data();
+    let d = m.settings.campaign.difficulty;
+    let spec = cd.campaign.difficulty(d);
+    let mission = crate::campaign::mission_of(m);
+    let frames = match spec.frames_per_player {
+        Some(n) => format!("{n} FRAMES EACH"),
+        None => "NO LIMIT".into(),
+    };
+    let respawn = match spec.respawn_s {
+        Some(s) => format!("NEW POD AFTER {} S · {frames}", s.round() as u32),
+        None => "NONE · A WIPE FAILS THE MISSION".into(),
+    };
+    vec![
+        ("Map", crate::showhome_v3::map_title(&m.map).to_uppercase()),
+        ("Mode", mode_title(m.mode).to_string()),
+        ("Mission", mission.map_or("NONE ON THIS MAP".into(), crate::campaign::mission_title)),
+        ("Difficulty", d.label().to_uppercase()),
+        ("Players", format!("{} · CO-OP SQUAD", m.max_players)),
+        ("Respawn", respawn),
+        ("Loadout", mission.and_then(|mf| cd.kit(mf)).map_or("—".into(), |k| loaner_line(data, k))),
+        ("Mag check", mag_check_row(m.mag_check)),
+        ("Tick rate", format!("{} HZ", m.tick_hz)),
+        ("Snapshots", crate::menu::copy::snapshot_row(m.snapshot_hz as u32, upload_mbit)),
+    ]
+}
+
+/// A LOANER kit as the lobby reads it: "LOANER · AR-7 MAKO · FP-57 WREN · ARMOR T2".
+fn loaner_line(data: &vetf_sim::GameData, k: &vetf_sim::campaign::LoanerKit) -> String {
+    let gun = |id: &str| data.weapon(id).map_or(id.to_uppercase(), |w| w.name.to_uppercase());
+    let mut parts = vec![format!("{} · {}", k.name.to_uppercase(), gun(&k.weapon))];
+    if let Some(s) = &k.sidearm {
+        parts.push(gun(s));
+    }
+    parts.push(if k.armor_tier == 0 { "NO HALO".into() } else { format!("ARMOR T{}", k.armor_tier) });
+    parts.join(" · ")
+}
+
+/// The campaign's wide card (in the second column): the mission's number and title, PELL's briefing, who is out there,
+/// the LOANER kit, and this player's record of it.
+fn campaign_card(
+    c: &mut ChildSpawnerCommands,
+    fonts: &UiFonts,
+    data: &vetf_sim::GameData,
+    m: &MatchState,
+    progress: Option<&crate::campaign::save::CampaignProgress>,
+) {
+    let cd = crate::campaign::data();
+    let Some(mf) = crate::campaign::mission_of(m) else {
+        c.spawn(fonts.role(TextRole::Help, "No campaign mission plays on this map."));
+        return;
+    };
+    let chapter = cd.campaign.chapters.iter().find(|ch| ch.missions.contains(&mf.id));
+    c.spawn(header_plate()).with_children(|h| {
+        h.spawn(Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::FlexEnd, ..default() })
+            .with_children(|r| {
+                r.spawn(fonts.role_color(TextRole::TeamName, crate::campaign::mission_title(mf), CRANE_DEEP));
+                r.spawn(fonts.role(TextRole::Hint, m.settings.campaign.difficulty.label().to_uppercase()));
+            });
+        h.spawn((Node { height: px(3), margin: UiRect::top(px(8)), ..default() }, BackgroundColor(CRANE)));
+    });
+    c.spawn(panel_bg(
+        Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: px(10),
+            margin: UiRect::top(px(6)),
+            padding: UiRect::axes(px(16), px(14)),
+            ..default()
+        },
+        PAPER,
+    ))
+    .with_children(|p| {
+        if let Some(ch) = chapter {
+            p.spawn(fonts.role(TextRole::RowLabel, format!("Chapter {} · {}", ch.number, ch.title)));
+        }
+        p.spawn(fonts.text(format!("PELL: {}", mf.brief), Face::Body, 500, 17.0, INK_COLOR, 0.0));
+        if !mf.enemies.is_empty() {
+            p.spawn(fonts.role(TextRole::RowLabel, format!("Out there · {}", mf.enemies.join(", "))));
+        }
+        if let Some(k) = cd.kit(mf) {
+            p.spawn(fonts.role(TextRole::RowLabel, format!("Kit · {}", loaner_line(data, k))));
+        }
+        let record = progress.and_then(|pr| pr.0.missions.get(&mf.id));
+        let line = match record {
+            Some(r) if r.done => {
+                let best = r.best_s.map_or(String::new(), |s| {
+                    let s = s.round() as u32;
+                    format!(" · BEST {}:{:02}", s / 60, s % 60)
+                });
+                format!("Your record · done{best}")
+            }
+            _ => "Your record · not done yet".to_string(),
+        };
+        p.spawn(fonts.role(TextRole::RowLabel, line));
+        p.spawn(fonts.role(
+            TextRole::Help,
+            "Everyone drops in by pod together and wears the loaner kit. F at the console and the pad; hold to keep \
+             at it.",
+        ));
+    });
 }
 
 /// The host's controls follow the lobby's mode: VARIANT in the deathmatches, CIRCLE SPEED in the battle royale, and
@@ -957,6 +1191,7 @@ fn refresh(
     copied: Res<InviteCopied>,
     (fonts, images, portraits): (Res<UiFonts>, Res<UiImages>, Res<crate::frames::FramePortraits>),
     time: Res<Time>,
+    progress: Option<Res<crate::campaign::save::CampaignProgress>>,
     cols: Query<(Entity, &TeamCol)>,
     join_box: Query<Entity, With<JoinBox>>,
     settings_box: Query<Entity, With<SettingsBox>>,
@@ -994,7 +1229,8 @@ fn refresh(
     let my_team = seats.iter().find(|s| s.me).and_then(|s| s.team);
     let i_am_ready = seats.iter().any(|s| s.me && s.ready);
     let ready = seats.iter().filter(|s| s.ready).count();
-    let per_team = (m.max_players / 2).max(1) as usize;
+    // The campaign: one squad of every seat (the second column is the mission's card).
+    let per_team = if m.mode.is_campaign() { m.max_players as usize } else { (m.max_players / 2).max(1) as usize };
     let teams = m.has_teams();
 
     for mut t in &mut texts.p0() {
@@ -1046,7 +1282,37 @@ fn refresh(
 
     let fonts = &*fonts;
     let images = &*images;
-    if teams {
+    if m.mode.is_campaign() {
+        for (e, col) in &cols {
+            let members: Vec<&Seat> = seats.iter().filter(|s| s.team != Some(Team::B)).collect();
+            commands.entity(e).despawn_children().with_children(|c| match col.0 {
+                Team::A => {
+                    c.spawn(header_plate()).with_children(|h| {
+                        h.spawn(Node {
+                            justify_content: JustifyContent::SpaceBetween,
+                            align_items: AlignItems::FlexEnd,
+                            ..default()
+                        })
+                        .with_children(|r| {
+                            r.spawn(fonts.role_color(TextRole::TeamName, "Squad", ALLY));
+                            r.spawn(fonts.role(TextRole::Hint, format!("{}/{per_team}", members.len())));
+                        });
+                        h.spawn((
+                            Node { height: px(3), margin: UiRect::top(px(8)), ..default() },
+                            BackgroundColor(ALLY),
+                        ));
+                    });
+                    for s in &members {
+                        seat_row(c, fonts, images, &portraits, s);
+                    }
+                    for _ in members.len()..per_team {
+                        open_slot(c, fonts);
+                    }
+                }
+                Team::B => campaign_card(c, fonts, &data, m, progress.as_deref()),
+            });
+        }
+    } else if teams {
         for (e, col) in &cols {
             let ally = my_team.is_none_or(|t| t == col.0);
             let members: Vec<&Seat> = seats.iter().filter(|s| s.team == Some(col.0)).collect();
@@ -1107,6 +1373,8 @@ fn refresh(
         |row: &str| host && ["Score limit", "Time limit", "Players", "Respawn", "Kill refill", "Bots", "Bot skill"].contains(&row);
     let rows: Vec<(&str, String)> = if m.mode.is_royale() {
         royale_rows(&data, m, bots, upload_mbit)
+    } else if m.mode.is_campaign() {
+        campaign_rows(&data, m, upload_mbit)
     } else {
         vec![
             ("Map", crate::showhome_v3::map_title(&m.map).to_uppercase()),

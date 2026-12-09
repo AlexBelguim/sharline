@@ -192,6 +192,18 @@ pub struct Wounds {
     /// The stun's strength (0..1), while it lasts.
     #[serde(default)]
     pub emp_power: f32,
+    /// Carrying a campaign item (CARRY, `campaign/objectives.ron` `carry`): the share of its speed the carrier keeps
+    /// (0: carrying nothing). A carrier has no jetpack and its sidearm in hand (both hands on the item). The host sets
+    /// it on a pick-up and clears it on a drop, a delivery or a death.
+    #[serde(default)]
+    pub carry_speed: f32,
+}
+
+impl Wounds {
+    /// Whether it carries a campaign item.
+    pub fn carrying(&self) -> bool {
+        self.carry_speed > 0.0
+    }
 }
 
 impl Wounds {
@@ -300,13 +312,16 @@ pub fn move_modifiers(
         speed *= 1.0 - e.slow * wounds.emp_power.clamp(0.0, 1.0);
     }
     speed *= 1.0 + wounds.bounty_speed.max(0.0);
+    if wounds.carrying() {
+        speed *= wounds.carry_speed.min(1.0);
+    }
     MoveModifiers {
         weight: loadout.weight,
         fx: data.armor.effects(loadout.weight),
         speed_mult: speed,
         gear_mult: gear,
         legs_broken,
-        no_jetpack: wounds.jammed(),
+        no_jetpack: wounds.jammed() || wounds.carrying(),
         env: crate::map_env::MoveEffect::NONE,
     }
 }
@@ -364,6 +379,16 @@ pub fn step(
         gun_input.buttons.set(gun_keys, false);
         gun_input.reload_slot = 0;
         gun_input.slot = 0;
+    }
+    // A campaign carrier holds its sidearm (both hands on the item, `Wounds::carry_speed`): it goes to the sidearm and
+    // picks no other gun until it lets go. Without a sidearm it keeps the gun it has.
+    if wounds.carrying() && loadout.gun(crate::weapon::WeaponSlot::Sidearm).is_some() {
+        let held = match ws.action {
+            WeaponAction::Holstering { to, .. } => to,
+            _ => ws.slot,
+        };
+        gun_input.slot =
+            if held == crate::weapon::WeaponSlot::Sidearm { 0 } else { crate::weapon::WeaponSlot::Sidearm.number() };
     }
     // The map's environment at the feet (water, a current, steam: `crate::map_env`), at the raid moment the level was
     // posed at: into the controller, and its damage and the seal below.
@@ -610,6 +635,34 @@ mod tests {
             let (plain, fast) = (run(bits, 0.0), run(bits, bonus));
             assert!((fast / plain - (1.0 + bonus)).abs() < 0.01, "{bits:#x}: {plain} -> {fast}");
         }
+    }
+
+    /// A campaign carrier (`Wounds::carry_speed`) runs at its share of the speed, has no jetpack, and goes to its
+    /// sidearm and stays on it whatever slot it picks.
+    #[test]
+    fn a_carrier_is_slow_jetless_and_keeps_its_sidearm() {
+        let d = GameData::embedded();
+        let level = flat();
+        let l = Loadout::default_for(&d, Mode::Campaign);
+        assert!(l.gun(WeaponSlot::Sidearm).is_some(), "the default loadout has a sidearm");
+        let run = |carry: f32, pick: u8| {
+            let mut ms = MoveState::spawn(Vec3::ZERO, 1.6);
+            let mut ws = WeaponState::new(&d, &l.weapon);
+            let mut items = ItemState::new(&l.kit);
+            let mut wounds = Wounds { carry_speed: carry, ..Default::default() };
+            let input = InputFrame { movement: Vec2::Y, slot: pick, ..Default::default() };
+            for _ in 0..3 * d.net.tick_hz {
+                step(&d, &level, &l, &mut ms, &mut ws, &mut items, &mut wounds, &input);
+            }
+            (ms.horizontal_speed(), ws.slot, move_modifiers(&d, &l, &ws, &items, &wounds).no_jetpack)
+        };
+        let (free, slot, jetless) = run(0.0, 0);
+        assert_eq!((slot, jetless), (WeaponSlot::Primary, false));
+        let (slow, slot, jetless) = run(0.8, WeaponSlot::Primary.number());
+        assert_eq!(slot, WeaponSlot::Sidearm, "to the sidearm, and it stays there");
+        assert!(jetless);
+        // the carry share, on the sidearm's own (a little quicker than the rifle's)
+        assert!(slow / free > 0.7 && slow / free < 0.9, "{free} -> {slow}");
     }
 
     /// Every loadout slides from its own run (review: a Heavy halo with the Warden jogged at 3.93 m/s, under the old

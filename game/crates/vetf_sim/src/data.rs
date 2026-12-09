@@ -1564,7 +1564,8 @@ pub struct WeaponSlotRules {
 impl WeaponSlotRules {
     pub fn get(&self, mode: Mode) -> SlotRule {
         match mode {
-            Mode::Tdm => self.tdm,
+            // The campaign takes team deathmatch's.
+            Mode::Tdm | Mode::Campaign => self.tdm,
             Mode::Ffa => self.ffa,
             Mode::Range => self.range,
             Mode::Br => self.br,
@@ -1604,7 +1605,8 @@ pub struct Rulesets {
 impl Rulesets {
     pub fn get(&self, mode: Mode) -> Ruleset {
         match mode {
-            Mode::Tdm => self.tdm,
+            // The campaign takes team deathmatch's.
+            Mode::Tdm | Mode::Campaign => self.tdm,
             Mode::Ffa => self.ffa,
             Mode::Range => self.range,
             Mode::Br => self.br,
@@ -1628,14 +1630,18 @@ pub enum Mode {
     /// FRONTLINE (DIRECTION_LOG 50): two teams in a tug of war over a chain of posts, one live at a time; capturing it
     /// pushes the front toward the other team's end (`frontline.ron`, [`crate::frontline`]).
     Frontline,
+    /// The campaign (DIRECTION_LOG 58, `design/systems/CAMPAIGN.md`): a co-op squad (team A) plays a mission from data
+    /// against the mission's enemies (team B, seat bots for now; [`crate::campaign`]).
+    Campaign,
 }
 
 impl Mode {
-    pub const ALL: [Mode; 5] = [Mode::Tdm, Mode::Ffa, Mode::Range, Mode::Br, Mode::Frontline];
+    pub const ALL: [Mode; 6] = [Mode::Tdm, Mode::Ffa, Mode::Range, Mode::Br, Mode::Frontline, Mode::Campaign];
 
-    /// Players are split into two teams (team deathmatch and FRONTLINE).
+    /// Players are split into two teams (team deathmatch and FRONTLINE; the campaign's squad is team A, its enemies
+    /// team B).
     pub fn has_teams(self) -> bool {
-        matches!(self, Mode::Tdm | Mode::Frontline)
+        matches!(self, Mode::Tdm | Mode::Frontline | Mode::Campaign)
     }
 
     /// A scored match with a clock, a lobby, the deathmatch loadout priced in points, random agents, streaks and the
@@ -1646,7 +1652,12 @@ impl Mode {
 
     /// The match opens in a lobby the host starts (every mode but the gun range).
     pub fn has_lobby(self) -> bool {
-        matches!(self, Mode::Tdm | Mode::Ffa | Mode::Br | Mode::Frontline)
+        matches!(self, Mode::Tdm | Mode::Ffa | Mode::Br | Mode::Frontline | Mode::Campaign)
+    }
+
+    /// The campaign: a mission from data, co-op.
+    pub fn is_campaign(self) -> bool {
+        self == Mode::Campaign
     }
 
     /// FRONTLINE, the tug of war over posts.
@@ -1661,7 +1672,7 @@ impl Mode {
 
     /// Kills, deaths and assists count on the scoreboard in a live match (not in the gun range).
     pub fn scores_kills(self) -> bool {
-        matches!(self, Mode::Tdm | Mode::Ffa | Mode::Br | Mode::Frontline)
+        matches!(self, Mode::Tdm | Mode::Ffa | Mode::Br | Mode::Frontline | Mode::Campaign)
     }
 }
 
@@ -1673,7 +1684,9 @@ impl RulesFile {
             Mode::Ffa => &self.ffa,
             Mode::Br => &self.br,
             Mode::Frontline => &self.frontline,
-            Mode::Tdm | Mode::Range => &self.tdm,
+            // The campaign spawns, respawns and protects like team deathmatch; its mission and difficulty
+            // (`campaign/campaign.ron`) decide the rest.
+            Mode::Tdm | Mode::Range | Mode::Campaign => &self.tdm,
         }
     }
 
@@ -1685,7 +1698,7 @@ impl RulesFile {
 
     pub fn throw_kit(&self, mode: Mode) -> crate::throwable::ThrowKit {
         match mode {
-            Mode::Tdm => self.tdm.throwables,
+            Mode::Tdm | Mode::Campaign => self.tdm.throwables,
             Mode::Ffa => self.ffa.throwables,
             Mode::Range => self.range_throwables,
             Mode::Br => self.br.throwables,
@@ -1700,7 +1713,10 @@ impl RulesFile {
         match mode {
             // The battle royale shapes the lobby's loadout the same way; its drop takes only the frame and the
             // pistol (`val_etf::royale::host::royale_loadout`).
-            Mode::Tdm | Mode::Ffa | Mode::Range | Mode::Br | Mode::Frontline => Some(&self.deathmatch_loadout),
+            // The campaign's LOANER kits are worn as deathmatch picks (an armor tier on the one core).
+            Mode::Tdm | Mode::Ffa | Mode::Range | Mode::Br | Mode::Frontline | Mode::Campaign => {
+                Some(&self.deathmatch_loadout)
+            }
         }
     }
 }
@@ -1853,6 +1869,7 @@ impl TdmRules {
             bots: 0,
             bot_skill: crate::ai::BotSkill::Regular,
             machines: 0,
+            campaign: crate::campaign::CampaignPick::default(),
         }
     }
 }
@@ -1994,6 +2011,9 @@ pub struct MatchSettings {
     /// hunting both teams (`machines.ron` `third_side`). 0, the default, is off.
     #[serde(default)]
     pub machines: u8,
+    /// The campaign's pick: the mission and its difficulty (`campaign/`).
+    #[serde(default)]
+    pub campaign: crate::campaign::CampaignPick,
 }
 
 /// One lobby setting the host steps (`LobbyAction::SetSetting`). Values are in the stepper's units: points,
@@ -2032,6 +2052,8 @@ impl MatchSetting {
             // FRONTLINE: no score limit (the posts decide it); bots come with ADD BOT as in team deathmatch
             Mode::Frontline => !matches!(self, MatchSetting::ScoreLimit | MatchSetting::Bots | MatchSetting::Machines),
             Mode::Br => matches!(self, MatchSetting::MaxPlayers | MatchSetting::Bots),
+            // The campaign: the squad's size; the mission and its difficulty decide the rest.
+            Mode::Campaign => self == MatchSetting::MaxPlayers,
             Mode::Range => false,
         }
     }

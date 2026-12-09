@@ -6,6 +6,7 @@
 //! - [`run`]: the mission machine on the host's tick ([`run::MissionRun`]): REACH, INTERACT, HOLD, CARRY, DEFEND
 //!   STATION, SURVIVE and INTEL objectives, the triggers and actions, the spawn queue, checkpoints; the replicated
 //!   [`run::MissionState`].
+//! - [`props`]: the mission props' collision boxes (the console, the beam pad).
 //! - [`check`]: the data check (CAMPAIGN.md 7.2), run by `cargo test`.
 //! - [`save`]: the player's progress, `campaign.ron` in the config folder (CAMPAIGN.md 7.5).
 //!
@@ -16,6 +17,7 @@
 
 pub mod check;
 pub mod file;
+pub mod props;
 pub mod run;
 pub mod save;
 
@@ -35,6 +37,27 @@ const INTEL: &str = include_str!("../../../../assets/data/campaign/intel.ron");
 /// The built-in missions (`missions/<id>.ron`).
 const MISSIONS: [(&str, &str); 1] =
     [("c1_night_shift", include_str!("../../../../assets/data/campaign/missions/c1_night_shift.ron"))];
+
+/// What the host picked in the lobby: a mission (its place in campaign order, [`CampaignData::in_order`]) and its
+/// difficulty. Rides on the match settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+pub struct CampaignPick {
+    pub mission: u8,
+    pub difficulty: Difficulty,
+}
+
+impl CampaignData {
+    /// The mission a pick names (the first one if the number is past the end).
+    pub fn picked(&self, pick: CampaignPick) -> Option<&MissionFile> {
+        let all = self.in_order();
+        all.get(pick.mission as usize).or(all.first()).map(|(.., m)| *m)
+    }
+
+    /// A mission's place in campaign order.
+    pub fn index_of(&self, mission: &str) -> Option<u8> {
+        self.in_order().iter().position(|(.., m)| m.id == mission).map(|i| i as u8)
+    }
+}
 
 /// Every campaign file.
 #[derive(Debug, Clone, PartialEq)]

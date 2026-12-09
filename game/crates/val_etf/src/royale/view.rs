@@ -165,6 +165,10 @@ fn camera(
     players: Query<(&PlayerId, &PlayerMove, &PlayerLook, &Vitals), Without<Controlled>>,
     mut cam: ResMut<RoyaleCam>,
 ) {
+    // The campaign drives the same camera itself (`campaign::pods`).
+    if matches.iter().next().is_some_and(|m| m.mode.is_campaign()) {
+        return;
+    }
     let want = (|| {
         let m = matches.iter().next().filter(|m| m.mode.is_royale() && m.phase != MatchPhase::Lobby)?;
         let s = states.iter().next()?;

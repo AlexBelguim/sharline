@@ -342,12 +342,14 @@ fn update_banner(
 
 fn update_objectives(
     matches: Query<(&MatchState, &FrontlineState)>,
+    modes: Query<&MatchState>,
     me: Query<&PlayerInfo, With<Controlled>>,
     settings: Res<Settings>,
     mut objectives: ResMut<MinimapObjectives>,
 ) {
     let Some((_, s, map)) = front(&matches) else {
-        if !objectives.0.is_empty() {
+        // The campaign marks its own objectives (`campaign::hud`).
+        if !objectives.0.is_empty() && !modes.iter().next().is_some_and(|m| m.mode.is_campaign()) {
             objectives.0.clear();
         }
         return;

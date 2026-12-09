@@ -109,7 +109,7 @@ pub fn roll(key: PeerKey, now: f64) -> f32 {
     (h >> 40) as f32 / (1u64 << 24) as f32
 }
 
-/// The mode's word on the wire: "tdm", "ffa", "range", "br", "frontline".
+/// The mode's word on the wire: "tdm", "ffa", "range", "br", "frontline", "campaign".
 pub fn mode_word(mode: MatchMode) -> &'static str {
     match mode {
         MatchMode::Tdm => "tdm",
@@ -117,6 +117,7 @@ pub fn mode_word(mode: MatchMode) -> &'static str {
         MatchMode::Range => "range",
         MatchMode::Br => "br",
         MatchMode::Frontline => "frontline",
+        MatchMode::Campaign => "campaign",
     }
 }
 
@@ -128,6 +129,7 @@ pub fn mode_title(word: &str) -> &'static str {
         "range" => "Gun range",
         "br" => "Battle royale",
         "frontline" => "Frontline",
+        "campaign" => "Campaign",
         _ => "A game",
     }
 }
