@@ -764,7 +764,7 @@ pub fn builder_paint(name: &str) -> Paint {
         "metal" => Paint::Steel,
         "sheet" => Paint::Cladding,
         "sand" => Paint::Sand,
-        "sage" => Paint::Sage,
+        "sage" => Paint::Shoal,
         "teal" => Paint::RoofTeal,
         "coral" => Paint::SignCoral,
         "accent" => SIGNAL,
@@ -776,6 +776,10 @@ pub fn builder_paint(name: &str) -> Paint {
 pub fn fill_paint(p: &BlockoutPiece) -> Paint {
     if p.id.starts_with("pl_desert_") && p.id.ends_with("_dune") {
         return Paint::DuneSand;
+    }
+    // the desert's scrub is the dusty sage; elsewhere "sage" stays the plant's teal (turbines, gensets, skips)
+    if p.id.starts_with("pl_desert_") && p.paint == "sage" {
+        return Paint::Sage;
     }
     if p.id.starts_with("pl_sp_") && p.id.contains("_wall_") {
         return match p.paint.as_str() {
