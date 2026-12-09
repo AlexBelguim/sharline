@@ -6,7 +6,7 @@
 use super::paints::*;
 use crate::harbour::Paint;
 use crate::harbour::kit::Local;
-use crate::harbour::mesh::ArtMesh;
+use crate::harbour::mesh::{ArtMesh, hash01};
 pub(super) use crate::harbour::props::{beacon, tyre};
 
 /// How far trim stands proud of its body.
@@ -268,5 +268,61 @@ pub(super) fn track(m: &mut ArtMesh, l: &Local, s0: f32, s1: f32, t0: f32, t1: f
     for k in 0..=g {
         let s = s0 + r + run * k as f32 / g as f32;
         l.cuboid(m, STEEL_DARK, s - 0.05, t0 - 0.015, h - 0.01, s + 0.05, t1 + 0.015, h + 0.03);
+    }
+}
+
+/// How high a drift stands at (u, v), 0..1 each, as a share of its top: the wind blows along v, the crest lies near
+/// `vc` and wanders along u, the windward side rises gently, the lee is cut steep and tails off (the steeper the
+/// higher `lee`); it swells and thins along u and dies away at both ends.
+pub(super) fn drift_height(u: f32, v: f32, vc: f32, lee: f32, phase: f32) -> f32 {
+    let along = (u * std::f32::consts::PI).sin().max(0.0).powf(0.55) * (0.8 + 0.2 * (u * 9.0 + phase).sin());
+    let crest = (vc + 0.07 * (u * 5.0 + phase * 1.7).sin()).clamp(0.1, 0.9);
+    let across = if v < crest {
+        let x = v / crest;
+        x * x * (3.0 - 2.0 * x)
+    } else {
+        (1.0 - (v - crest) / (1.0 - crest)).max(0.0).powf(lee)
+    };
+    along * across
+}
+
+/// A wind-shaped sand surface over `s.0..s.1` by `t.0..t.1`, `height(u, v)` high (u along s, v along t, 0..1 each;
+/// the wind blows along t): facets, the lee and steep ones in shade, a little unevenness, and ripples across the
+/// wind.
+pub(super) fn sand_surface(
+    m: &mut ArtMesh,
+    l: &Local,
+    seed: u32,
+    s: (f32, f32),
+    t: (f32, f32),
+    n: (usize, usize),
+    height: &dyn Fn(f32, f32) -> f32,
+) {
+    let (nx, ny) = n;
+    let (o, up) = (l.p(0.0, 0.0, 0.0), l.p(0.0, 0.0, 1.0) - l.p(0.0, 0.0, 0.0));
+    let lee = l.p(0.0, 1.0, 0.0) - o;
+    let at = |i: usize, j: usize| {
+        let (u, v) = (i as f32 / nx as f32, j as f32 / ny as f32);
+        let z = height(u, v);
+        // ripples: every other row stands a little proud, so the rows between them are ridges across the wind;
+        // they wander a row now and then, and die out where the sand is thin
+        let wander = if hash01((i / 3) as f32, 0.0, seed ^ 77) > 0.6 { 1 } else { 0 };
+        let ripple = if (j + wander) % 2 == 0 { 0.045 } else { -0.02 };
+        let rough = 0.05 * (hash01(i as f32 * 1.3, j as f32 * 0.7, seed) - 0.5);
+        let lift = if z > 0.05 { (ripple + rough) * (z * 6.0).min(1.0) } else { 0.0 };
+        l.p(s.0 + (s.1 - s.0) * u, t.0 + (t.1 - t.0) * v, z + lift - 0.03)
+    };
+    for i in 0..nx {
+        for j in 0..ny {
+            let (a, b, c, d) = (at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+            for tri in [[a, b, c], [a, c, d]] {
+                let mut nrm = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalize_or_zero();
+                if nrm.dot(up) < 0.0 {
+                    nrm = -nrm;
+                }
+                // a face turned away from the wind, or a steep one, lies in shade
+                m.poly(if nrm.dot(lee) > 0.02 || nrm.dot(up) < 0.8 { SAND_SHADE } else { SAND }, &tri, nrm);
+            }
+        }
     }
 }

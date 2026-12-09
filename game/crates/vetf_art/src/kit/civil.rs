@@ -16,7 +16,13 @@ use vetf_sim::kit::solids::{dune_m, pylon_m, sign_m};
 
 pub fn pieces() -> Vec<KitArt> {
     let code = |id, f: fn(&mut KitOut, &KitCtx, &Local)| KitArt { id, build: KitBuild::Code(f) };
-    vec![code("pylon_lattice", pylon_lattice), code("dune", dune), code("sign_board", sign_board), code("car", car)]
+    vec![
+        code("pylon_lattice", pylon_lattice),
+        code("dune", dune),
+        code("sign_board", sign_board),
+        code("car", car),
+        code("rock_bare", rock_bare),
+    ]
 }
 
 fn rnd(i: u32, salt: u32, seed: u32) -> f32 {
@@ -25,6 +31,81 @@ fn rnd(i: u32, salt: u32, seed: u32) -> f32 {
         salt as f32 * 0.71 + 0.3,
         seed ^ i.wrapping_mul(2_654_435_761) ^ salt.wrapping_mul(40_503),
     )
+}
+
+// ---- a bare desert rock (SKYFOOT, 2026-12-09)
+
+fn rock_bare(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
+    use crate::harbour::props::blob;
+    let m = &mut out.mesh;
+    let [len, wid, h] = ctx.size;
+    let salt = ctx.seed % 1000;
+    let r = |k: u32| rnd(k, 70, ctx.seed);
+    // a blob's radii (along s, up, across t) in the mesh's own axes
+    let rad = |s: f32, z: f32, t: f32| (l.p(s, t, z) - l.p(0.0, 0.0, 0.0)).abs();
+    if ctx.settings.text("kind") == "outcrop" {
+        // a row of tilted blocks rising toward +s, the strata showing as ledges, scree at its foot
+        let n = ((len / 1.6).round() as u32).clamp(3, 6);
+        for k in 0..n {
+            let u = (k as f32 + 0.5) / n as f32;
+            let top = h * (0.45 + 0.5 * u) * (0.85 + 0.15 * r(k));
+            let c = l.p(len * u, wid * (0.45 + 0.12 * (r(k + 10) - 0.5)), top * 0.25);
+            blob(m, ROCK_SAND, c, rad(len / n as f32 * 0.72, top * 0.72, wid * 0.44), 8, 5, 0.14, salt + k);
+            let f = Pose {
+                l,
+                c: Vec3::new(len * u, wid * 0.5, top * (0.5 + 0.2 * r(k + 20))),
+                q: Quat::from_rotation_y(-0.22) * Quat::from_rotation_z(0.15 * (r(k + 30) - 0.5)),
+            };
+            f.bx(
+                m,
+                ROCK_SAND_DARK,
+                (-len / n as f32 * 0.6, -wid * 0.4, -0.07),
+                (len / n as f32 * 0.62, wid * 0.41, 0.07),
+            );
+        }
+    } else {
+        // a boulder: one big body, a shoulder, a split slab leaning on it
+        blob(
+            m,
+            ROCK_SAND,
+            l.p(len * 0.47, wid * 0.5, h * 0.24),
+            rad(len * 0.44, h * 0.68, wid * 0.43),
+            9,
+            6,
+            0.15,
+            salt,
+        );
+        blob(
+            m,
+            ROCK_SAND,
+            l.p(len * 0.74, wid * 0.36, h * 0.1),
+            rad(len * 0.22, h * 0.38, wid * 0.26),
+            7,
+            4,
+            0.18,
+            salt + 1,
+        );
+        let f = Pose {
+            l,
+            c: Vec3::new(len * 0.45, wid * 0.5, h * 0.5),
+            q: Quat::from_rotation_y(-0.18) * Quat::from_rotation_z(0.3),
+        };
+        f.bx(m, ROCK_SAND_DARK, (-len * 0.36, -wid * 0.3, -0.05), (len * 0.37, wid * 0.31, 0.05));
+    }
+    for k in 0..5u32 {
+        let (s, t) = (len * (0.08 + 0.84 * r(k + 40)), if k % 2 == 0 { wid * 0.1 } else { wid * 0.9 });
+        let d = 0.12 + 0.14 * r(k + 50);
+        blob(
+            m,
+            if k % 2 == 0 { ROCK_SAND_DARK } else { ROCK_SAND },
+            l.p(s, t, d * 0.3),
+            rad(d, d * 0.7, d * 0.8),
+            5,
+            3,
+            0.2,
+            salt + 9 + k,
+        );
+    }
 }
 
 // ---- lattice pylon (KR-093)
@@ -617,18 +698,13 @@ fn car(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         m.prism(STEEL_DARK, l.p(-0.07, wid * 0.24, floor + 0.03), l.p(0.1, wid * 0.24, floor + 0.03), 0.03, 6);
     }
     if buried > 0.02 {
-        // sand drifted against its -t side and over its nose, deeper the more it is buried
-        let top = h * 0.8 * buried;
-        let heaps = [
-            (len * 0.22, -0.15, 1.0),
-            (len * 0.62, -0.05, 0.8),
-            (len * 0.98, ct * 0.7, 0.9),
-            (len * 0.4, ct * 0.4, 0.55 * buried),
-        ];
-        for (k, (s, t, share)) in heaps.into_iter().enumerate() {
-            let r0 = (0.9 + 1.2 * buried) * (0.8 + 0.3 * rnd(k as u32, 50, ctx.seed));
-            let paint = if k % 2 == 0 { SAND } else { SAND_SHADE };
-            m.frustum(paint, l.p(s, t, -0.05), l.p(s + 0.2, t + 0.15, top * share), r0, r0 * 0.22, 8);
-        }
+        // sand drifted against its -t side and over its nose, the wind from -t: the same wind-cut drift as a
+        // fence's, deeper the more it is buried
+        let (top, phase) = (h * 0.85 * buried, (ctx.seed % 89) as f32 * 0.41);
+        let (s0, s1, t0, t1) = (-1.2 - buried, len + 1.4 + buried, -1.4 - 1.2 * buried, wid * 0.85);
+        let vc = -t0 / (t1 - t0);
+        super::detail::sand_surface(m, l, ctx.seed, (s0, s1), (t0, t1), (10, 10), &|u, v| {
+            top * (0.55 + 0.45 * u) * super::detail::drift_height(u, v, vc, 1.5, phase)
+        });
     }
 }

@@ -169,7 +169,10 @@ As Harbour does (`harbour/mesh.rs`: one mesh per `Paint` for the whole yard), pe
   budgets, with the user's agreement: `truck` and `plant_vehicle` 3000, `snowcat` 2400, `hive_row` 1800,
   `cargo_sledge` and `ropeway_tower` 1500, `tank` 1300, `hut_skid` and `lifeboat` 1100, `aircraft_tug` 1000,
   `culvert` 900, `pipe_run` 700, `tent` 600. Batch 7 (approved 2026-12-09): `hoist_mast` 2400 (was 1500),
-  `furniture_heap` 1600, `cargo_net` 1500, `lift_bag` 1300. Harbour's own vehicles run 680 to
+  `furniture_heap` 1600, `cargo_net` 1500, `lift_bag` 1300. Batches 8 to 10 (approved 2026-12-09):
+  `pylon_lattice` 3000, `rail_wagon` 2600, `wall_precast` 1800, `rail_track` 1400, `car` 1300, `shade_net` and
+  `weighbridge` 1200, `jerrycan_row` and `handcart` 1000, `dune`, `sign_board` and `bicycle` 900, `goal_post` 700,
+  `buffer_stop` and `wheelbarrow` 500, `camp_chair` 400, `survey_pillar` 300, `hard_hat` 250. Harbour's own vehicles run 680 to
   1668 triangles.
 - **Lights.** A piece returns `LightSpot`s (position, a colour token, a range, `kind: Street | Wall | HighBay |
   Beacon`). They are lit paint first. The map's light pass turns the nearest few into real lights (Harbour's

@@ -159,44 +159,15 @@ fn fence_chain_link(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     if let Some((kind, a, b, open)) = gate {
         fence_gate(m, ctx, l, kind, (a, b), open);
     }
-    for (a, b) in buried(ctx) {
-        // a drift of sand over the fence's foot: a ridge along it, highest in its middle
-        let n = ((b - a) / 1.5).ceil().max(2.0) as u32;
-        let at = |k: u32| {
-            let u = k as f32 / n as f32;
-            let rise = (u * std::f32::consts::PI).sin().powf(0.6);
-            (a + (b - a) * u, 0.04 + h * DRIFT_H * rise, 0.35 + DRIFT_OUT * (0.35 + 0.65 * rise))
-        };
-        for k in 0..n {
-            let ((sa, ha, wa), (sb, hb, wb)) = (at(k), at(k + 1));
-            // the lee side (+t) is steeper and in shade
-            m.hexa(
-                SAND,
-                [
-                    l.p(sa, t - wa, -0.05),
-                    l.p(sb, t - wb, -0.05),
-                    l.p(sb, t + 0.1, -0.05),
-                    l.p(sa, t + 0.1, -0.05),
-                    l.p(sa, t - 0.02, ha),
-                    l.p(sb, t - 0.02, hb),
-                    l.p(sb, t + 0.1, hb),
-                    l.p(sa, t + 0.1, ha),
-                ],
-            );
-            m.hexa(
-                SAND_SHADE,
-                [
-                    l.p(sa, t + 0.1, -0.05),
-                    l.p(sb, t + 0.1, -0.05),
-                    l.p(sb, t + wb * 0.7, -0.05),
-                    l.p(sa, t + wa * 0.7, -0.05),
-                    l.p(sa, t + 0.1, ha),
-                    l.p(sb, t + 0.1, hb),
-                    l.p(sb, t + 0.14, hb - 0.03),
-                    l.p(sa, t + 0.14, ha - 0.03),
-                ],
-            );
-        }
+    for (k, (a, b)) in buried(ctx).into_iter().enumerate() {
+        // a drift of sand over the fence's foot, the wind from -t: a gentle windward slope with ripples, its crest
+        // at the fence, a lee side cut steep behind it
+        let (t0, t1) = (t - DRIFT_OUT, t + DRIFT_OUT * 0.7);
+        let (top, phase) = (h * DRIFT_H, (ctx.seed % 97) as f32 * 0.37 + k as f32);
+        let nx = (((b - a) / 0.9).round() as usize).clamp(6, 18);
+        super::detail::sand_surface(m, l, ctx.seed ^ k as u32, (a, b), (t0, t1), (nx, 10), &|u, v| {
+            top * super::detail::drift_height(u, v, 0.59, 2.2, phase)
+        });
     }
     for (s0, s1) in runs {
         let n = ((s1 - s0) / 3.0).ceil().max(1.0) as usize;

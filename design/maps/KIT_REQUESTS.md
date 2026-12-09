@@ -242,7 +242,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** `mast_lattice` + `shed` (HOL), `mast_lattice` + `cable_reel` (HUL).
 - **Merged from:** two names for one A-frame.
-- **Status:** not approved 2026-12-09 (batch 6): below the harbour props' detail standard (the forklift); a detail pass is under way: `ropeway_tower`, `art/mocks/kit/requests/batch_6/contact.png` Approved 2026-12-09 after the detail pass (`art/mocks/kit/requests/detail_pass/before_after.png`). Raised again (braces, cleats, hut window, drum flanges) and approved 2026-12-09.
+- **Status:** approved 2026-12-09 after the detail pass (`art/mocks/kit/requests/detail_pass/before_after.png`; batch 6 was below the standard of the harbour props); raised again (braces, cleats, hut window, drum flanges) and approved the same day. Kit id `ropeway_tower`.
 
 ### KR-015: `hoist_mast` (a lattice mast hoist with a landing gantry or a caged platform)
 - **Kind:** new piece (the moving platform is code)
@@ -270,7 +270,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** `terminal_tractor` (SKY), `truck` flat (HUL).
 - **Merged from:** HUL's harvester is folded in as a kind. The user may split it out.
-- **Status:** not approved 2026-12-09 (batch 6): below the harbour props' detail standard (the forklift); a detail pass is under way: `plant_vehicle`, `art/mocks/kit/requests/batch_6/contact.png` Approved 2026-12-09 after the detail pass (`art/mocks/kit/requests/detail_pass/before_after.png`).
+- **Status:** approved 2026-12-09 after the detail pass (`art/mocks/kit/requests/detail_pass/before_after.png`; batch 6 was below the standard of the harbour props). Kit id `plant_vehicle`.
 
 ### KR-018: rail set (`rail_track`, `rail_wagon`, `buffer_stop`)
 - **Kind:** new piece
@@ -280,7 +280,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** the map's own wagons or `flatrack` (SKY), `skip` (HOL).
 - **Merged from:** `muck_car` is a wagon kind.
-- **Status:** picture ready (batch 8): `art/mocks/kit/requests/batch_8/contact.png`. Kit ids `rail_track`, `rail_wagon`, `buffer_stop`; drafts.
+- **Status:** approved 2026-12-09 (batch 8): `art/mocks/kit/requests/batch_8/contact.png`. Kit ids `rail_track`, `rail_wagon`, `buffer_stop`.
 
 ### KR-019: `spoil_heap` (a cone or ridge of broken rock or earth)
 - **Kind:** new piece (a Box, or a Path for a long bank)
@@ -318,7 +318,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** SKY (R2). **Also named by:** CHARTER CROSS, HOL, HAR.
 - **Blocks a build:** no.
 - **Fallback:** `fence_chain_link`.
-- **Status:** picture ready (batch 8): `art/mocks/kit/requests/batch_8/contact.png`. `breach` is a list of stretches, each (from_m, to_m). A draft.
+- **Status:** approved 2026-12-09 (batch 8): `art/mocks/kit/requests/batch_8/contact.png`. `breach` is a list of stretches, each (from_m, to_m).
 
 ### KR-023: `small_props` family
 - **Kind:** new piece (ten props; the user can approve each)
@@ -327,7 +327,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** SKY (R12; its `turnstile` is KR-009). **Also named by:** all.
 - **Blocks a build:** no.
 - **Fallback:** left out.
-- **Status:** picture ready (batch 10): `art/mocks/kit/requests/batch_10/contact.png`, one picture per prop beside it. Ten drafts in `game/assets/data/kit/small.ron`.
+- **Status:** approved 2026-12-09 (batch 10): `art/mocks/kit/requests/batch_10/contact.png`, one picture per prop beside it. In `game/assets/data/kit/small.ron`. Change asked and in: the worn patch of the goal is bare scuffed ground (a new picture follows).
 
 ### KR-024: `car` setting `abandoned`
 - **Kind:** new setting on an existing piece
@@ -345,7 +345,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** SKY (R3). **Also named by:** all.
 - **Blocks a build:** no.
 - **Fallback:** a `gaps` entry.
-- **Status:** picture ready (batch 8): `art/mocks/kit/requests/batch_8/contact.png`. Settings `gate` (swing, slide), `gate_at`, `gate_m`, `gate_open`, `chained`; `buried`, a list of stretches, each (from_m, to_m).
+- **Status:** approved 2026-12-09 (batch 8): `art/mocks/kit/requests/batch_8/contact.png`. Settings `gate` (swing, slide), `gate_at`, `gate_m`, `gate_open`, `chained`; `buried`, a list of stretches, each (from_m, to_m). Change asked and in: the drift is a wind-cut shape with ripples (a new picture follows).
 
 ### KR-026: `scrap_heap` setting `kind: masonry`
 - **Kind:** new setting on an existing piece
@@ -354,7 +354,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** SKY (R10). **Also named by:** CHARTER CROSS, Old Haven.
 - **Blocks a build:** no.
 - **Fallback:** `scrap_heap`.
-- **Status:** picture ready (batch 8): `art/mocks/kit/requests/batch_8/contact.png`.
+- **Status:** approved 2026-12-09 (batch 8): `art/mocks/kit/requests/batch_8/contact.png`.
 
 ### KR-027: `building_shell` setting `collapse`
 - **Kind:** new setting on an existing piece
@@ -444,7 +444,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** OPA (KR-opaline-03). **Also named by:** CHARTER CROSS, HUL.
 - **Blocks a build:** no.
 - **Fallback:** `scrap_heap`.
-- **Status:** approved 2026-12-09 (batch 7): `art/mocks/kit/requests/batch_7/contact.png`; furniture_heap.png, _v2, _v3. With the change in: the chairs lie on their sides and backs, none upright.
+- **Status:** approved 2026-12-09 (batch 7): `art/mocks/kit/requests/batch_7/contact.png`; furniture_heap.png, _v2, _v3. With the change in: the chairs lie on their sides and backs, none upright. The tumbled heap approved 2026-12-09 (batch 8).
 
 ### KR-037: `shade_sail`
 - **Kind:** new piece
@@ -967,7 +967,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** SKY (lines A, B, D). **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `pole_line`.
-- **Status:** picture ready (batch 9): `art/mocks/kit/requests/batch_9/contact.png`; `pylon_lattice.png`, `_v2` (down), `_v3` (wires). Settings `state` (standing, down), `wires_m`, `sag_m`. A draft.
+- **Status:** approved 2026-12-09 (batch 9): `art/mocks/kit/requests/batch_9/contact.png`; `pylon_lattice.png`, `_v2` (down), `_v3` (wires). Settings `state` (standing, down), `wires_m`, `sag_m`.
 
 ### KR-094: `dune`
 - **Kind:** new piece
@@ -976,7 +976,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** SKY. **Also named by:** KR-025's and other requests' fallbacks.
 - **Blocks a build:** no.
 - **Fallback:** the map's own ground.
-- **Status:** picture ready (batch 9): `art/mocks/kit/requests/batch_9/contact.png`; `dune.png` (barchan), `_v2` (drift). A draft.
+- **Status:** approved 2026-12-09 (batch 9): `art/mocks/kit/requests/batch_9/contact.png`; `dune.png` (barchan), `_v2` (drift).
 
 ### KR-095: `sign_board`
 - **Kind:** new piece
@@ -985,7 +985,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** SKY. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `notice_board`.
-- **Status:** picture ready (batch 9): `art/mocks/kit/requests/batch_9/contact.png`; `sign_board.png`, `_v2` (map board), `_v3` (direction). Its words are bars from a seven-bar glyph set (digits, A C E F H L P U, a dash). A draft.
+- **Status:** approved 2026-12-09 (batch 9): `art/mocks/kit/requests/batch_9/contact.png`; `sign_board.png`, `_v2` (map board), `_v3` (direction). Its words are bars from a seven-bar glyph set (digits, A C E F H L P U, a dash).
 
 ### KR-096: `car`
 - **Kind:** new piece
@@ -994,7 +994,7 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Maps (1):** SKY. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `truck` kind pickup.
-- **Status:** picture ready (batch 9): `art/mocks/kit/requests/batch_9/contact.png`; `car.png`, `_v2` (hatch, doors open), `_v3` (wrecked), `_v4` (buried). A draft.
+- **Status:** approved 2026-12-09 (batch 9): `art/mocks/kit/requests/batch_9/contact.png`; `car.png`, `_v2` (hatch, doors open), `_v3` (wrecked), `_v4` (buried). Change asked and in: the sand of the buried car is the same wind-cut, rippled drift (a new picture follows).
 
 ### KR-097: `building_shell` (MAP_KIT 3.3 step 3)
 - **Kind:** new piece
@@ -1004,6 +1004,9 @@ New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, fro
 - **Blocks a build:** no.
 - **Fallback:** the map's own buildings.
 - **Status:** not started; where it stands and what it needs is reported to the coordinator
+
+### Note: `rock_bare` (SKYFOOT, 2026-12-09)
+SKYFOOT asked for a bare, mossless desert `rock` up to 4 m for outcrops. `rock` is a harbour prop (its schema is written from the prop list), so the variant is its own piece: `rock_bare`, `kind` boulder or outcrop, up to 10 x 6 x 4 m, `concrete`. A draft, awaiting picture.
 
 ### Note: the detail pass (2026-12-09)
 The user asked for every kit piece at the harbour props' level of detail. Three sheets, all approved 2026-12-09: `art/mocks/kit/requests/detail_pass/before_after.png` (plant vehicles, snowcat, tug, ropeway tower), `before_after_2.png` (bus, coach, low-loader, flatbed, cargo sledge, hive row, culvert, KR-090 to 092) and `before_after_3.png` (mixer, pickup, log and bucket trucks, `tank`, `pipe_run`, `hut_skid`, `lifeboat`, `tent`). New pieces are built to that level from the start.

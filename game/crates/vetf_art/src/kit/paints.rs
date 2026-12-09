@@ -13,6 +13,8 @@ macro_rules! paint {
 }
 
 paint!(STEEL, "kit.steel", [112, 120, 132]);
+paint!(ROCK_SAND, "kit.rock_sand", [186, 150, 112]);
+paint!(ROCK_SAND_DARK, "kit.rock_sand_dark", [150, 114, 84]);
 paint!(SAND, "kit.sand", [214, 190, 140]);
 paint!(SAND_SHADE, "kit.sand_shade", [190, 164, 116]);
 paint!(BRICK, "kit.brick", [164, 88, 62]);

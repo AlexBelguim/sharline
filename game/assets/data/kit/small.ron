@@ -1,9 +1,9 @@
 // The small props (design/maps/KIT_REQUESTS.md KR-023; art: vetf_art::kit::small): things that make a story readable
-// at ten metres. `draft: true` until the user has approved the piece from its kit sheet picture. Sizes in metres
+// at ten metres. All ten approved 2026-12-09 (batch 10). Sizes in metres
 // (length s, width t, height z); materials are penetration.ron's ids.
 (
     pieces: [
-        (id: "camp_chair", name: "Camp chair", group: "camp", draft: true,
+        (id: "camp_chair", name: "Camp chair", group: "camp",
          about: "KR-023. A folding chair: crossed legs, a fabric seat and back, arm rests, a cup in its holder. It faces +s. No collision.",
          size: (default: (0.6, 0.6, 0.85), min: (0.5, 0.5, 0.75), max: (0.7, 0.7, 1.0)),
          settings: [
@@ -11,7 +11,7 @@
             (key: "fallen", kind: Bool(default: false), about: "tipped onto its back"),
          ],
          collision: None, parts: [], budget_tris: 400),
-        (id: "jerrycan_row", name: "Jerrycans", group: "camp", draft: true,
+        (id: "jerrycan_row", name: "Jerrycans", group: "camp",
          about: "KR-023. A row of jerrycans along s, one of a longer row fallen over. No collision.",
          size: (default: (1.0, 0.4, 0.5), min: (0.25, 0.36, 0.45), max: (2.0, 0.45, 0.55)),
          settings: [
@@ -20,7 +20,7 @@
             (key: "one_fallen", kind: Bool(default: true)),
          ],
          collision: None, parts: [], budget_tris: 1000),
-        (id: "bicycle", name: "Bicycle", group: "street", draft: true,
+        (id: "bicycle", name: "Bicycle", group: "street",
          about: "KR-023. A bicycle on its stand, its front at +s, or lying on its side. No collision.",
          size: (default: (1.8, 0.5, 1.05), min: (1.6, 0.45, 0.95), max: (1.9, 0.6, 1.15)),
          settings: [
@@ -28,14 +28,14 @@
             (key: "lying", kind: Bool(default: false)),
          ],
          collision: None, parts: [], budget_tris: 900),
-        (id: "handcart", name: "Handcart", group: "street", draft: true,
+        (id: "handcart", name: "Handcart", group: "street",
          about: "KR-023. A two-wheeled handcart with a plank bed and side rails, its handle at -s, resting on its prop leg; bare or with sacks and a crate. No collision.",
          size: (default: (1.9, 1.0, 0.9), min: (1.5, 0.8, 0.8), max: (2.4, 1.2, 1.1)),
          settings: [
             (key: "load", kind: Bool(default: true)),
          ],
          collision: None, parts: [], budget_tris: 1000),
-        (id: "wheelbarrow", name: "Wheelbarrow", group: "street", draft: true,
+        (id: "wheelbarrow", name: "Wheelbarrow", group: "street",
          about: "KR-023. A wheelbarrow, its wheel at +s: empty, or heaped with sand (a shovel in it) or rubble. No collision.",
          size: (default: (1.5, 0.65, 0.7), min: (1.3, 0.6, 0.6), max: (1.7, 0.75, 0.8)),
          settings: [
@@ -43,14 +43,14 @@
             (key: "rusty", kind: Bool(default: false)),
          ],
          collision: None, parts: [], budget_tris: 500),
-        (id: "survey_pillar", name: "Survey pillar", group: "field", draft: true,
+        (id: "survey_pillar", name: "Survey pillar", group: "field",
          about: "KR-023. A concrete survey pillar: a tapered post on a slab with a painted band, a brass plate on top, a number plate. No collision.",
          size: (default: (0.5, 0.5, 1.3), min: (0.4, 0.4, 1.0), max: (0.7, 0.7, 1.6)),
          settings: [
             (key: "witness_posts", kind: Bool(default: false), about: "three low marker posts round it, outside its box"),
          ],
          collision: None, parts: [], budget_tris: 300),
-        (id: "hard_hat", name: "Hard hat", group: "camp", draft: true,
+        (id: "hard_hat", name: "Hard hat", group: "camp",
          about: "KR-023. A hard hat on the ground, its peak at +s; or lying upturned. No collision.",
          size: (default: (0.3, 0.24, 0.15), min: (0.28, 0.22, 0.14), max: (0.34, 0.27, 0.17)),
          settings: [
@@ -58,7 +58,7 @@
             (key: "upturned", kind: Bool(default: false)),
          ],
          collision: None, parts: [], budget_tris: 250),
-        (id: "goal_post", name: "Goal post", group: "field", draft: true,
+        (id: "goal_post", name: "Goal post", group: "field",
          about: "KR-023. A football goal, its mouth facing -t: posts and a crossbar, stays back to a ground bar, a net held down by sand bags, a worn patch in its mouth. No collision.",
          size: (default: (5.0, 1.6, 2.2), min: (3.0, 1.2, 1.8), max: (7.4, 2.2, 2.5)),
          settings: [
@@ -67,7 +67,7 @@
             (key: "rusty", kind: Bool(default: false)),
          ],
          collision: None, parts: [], budget_tris: 700),
-        (id: "shade_net", name: "Shade net", group: "field", draft: true,
+        (id: "shade_net", name: "Shade net", group: "field",
          about: "KR-023. A net stretched between pairs of posts with guys to pegs, sagging along its middle; `torn`: its last panel hangs. The posts collide; the net does not.",
          size: (default: (6.0, 4.0, 2.8), min: (3.0, 2.5, 2.2), max: (14.0, 6.0, 3.5)),
          settings: [
@@ -75,7 +75,7 @@
             (key: "bench", kind: Bool(default: true), about: "a bench and a water drum in its shade"),
          ],
          collision: Solids, parts: [(name: "posts", phys: "metal_heavy")], budget_tris: 1200),
-        (id: "weighbridge", name: "Weighbridge", group: "yard", draft: true,
+        (id: "weighbridge", name: "Weighbridge", group: "yard",
          about: "KR-023. A weighbridge along s: a steel deck in plates in a concrete frame with a ramp at each end, a kerb each side, the readout on a post past its +t side. The deck is a low step; the kerbs collide.",
          size: (default: (12.0, 3.6, 0.45), min: (8.0, 3.2, 0.45), max: (18.0, 4.0, 0.45)),
          collision: Solids, parts: [(name: "kerbs", phys: "concrete"), (name: "deck", phys: "metal_heavy")], budget_tris: 1200),

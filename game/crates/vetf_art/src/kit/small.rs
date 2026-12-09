@@ -426,7 +426,26 @@ fn goal_post(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         }
     }
     // a worn patch in the goal mouth, a ball
-    l.cuboid(m, PACKED_DARK, len * 0.2, -0.5, -0.03, len * 0.8, front + 0.5, 0.012);
+    // bare scuffed ground: overlapping patches of earth, a few scrapes across them
+    for (k, (u, t, r)) in
+        [(0.5f32, 0.0f32, 1.15f32), (0.3, -0.25, 0.8), (0.7, -0.2, 0.85), (0.5, -0.9, 0.7)].into_iter().enumerate()
+    {
+        let paint = [DIRT, DIRT_DARK, DIRT, GRAVEL][k];
+        let r = r * (len / 5.0).min(1.3);
+        m.frustum(
+            paint,
+            l.p(len * u, t, -0.03 - 0.004 * k as f32),
+            l.p(len * u, t, 0.008 + 0.003 * k as f32),
+            r,
+            r * 0.86,
+            7,
+        );
+    }
+    for k in 0..3u32 {
+        let q = |salt: u32| rnd(k, salt + 60, ctx.seed);
+        let (s, t) = (len * (0.3 + 0.4 * q(1)), -0.6 + 0.9 * q(2));
+        l.bar(m, DIRT_DARK, (s, t, 0.022), (s + 0.5 * (q(3) - 0.5), t + 0.35, 0.022), 0.05);
+    }
     if ctx.settings.flag("ball") {
         let c = l.p(len * 0.62, wid * 0.5, 0.11);
         m.frustum(SOCK_WHITE, c - (l.p(0.0, 0.0, 0.1) - l.p(0.0, 0.0, 0.0)), c, 0.07, 0.11, 8);
