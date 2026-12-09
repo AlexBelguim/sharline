@@ -12,7 +12,7 @@
             (key: "tipped", kind: Bool(default: false)),
             (key: "mover", kind: Text(default: "", max_len: 40), about: "the id the map's mover code drives this piece by (its pose's turn is its heading); empty: it stands still"),
          ],
-         collision: Solids, parts: [(name: "sledge", phys: "sheet_metal"), (name: "load", phys: "wood_thin")], budget_tris: 900),
+         collision: Solids, parts: [(name: "sledge", phys: "sheet_metal"), (name: "load", phys: "wood_thin")], budget_tris: 1500),
         (id: "tent", name: "Tent", group: "field",
          about: "KR-087. A field tent: a ridge tent along s with its door at +s, or a polar pyramid tent. Guy lines, and snow banked on its skirts where the map has snow. KR-008, kind tarp: a tarp on two poles along +t, a lean-to or a roof, open sides; only its poles collide.",
          size: (default: (3.0, 2.4, 1.8), min: (2.0, 2.0, 1.4), max: (5.0, 4.0, 2.8)),

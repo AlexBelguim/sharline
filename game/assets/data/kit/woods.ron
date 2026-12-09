@@ -3,7 +3,7 @@
 // height z. Materials are penetration.ron's ids.
 (
     pieces: [
-        (id: "ropeway_tower", name: "Ropeway tower", group: "yard", draft: true,
+        (id: "ropeway_tower", name: "Ropeway tower", group: "yard",
          about: "KR-014. An A-frame across the piece with a sheave on its head beam and two stays behind it; the rope leaves the piece's +s end near the top. A head has a winch hut and a drum behind the legs; an anchor has a concrete block the rope comes down to. Timber or steel.",
          size: (default: (6.0, 4.0, 10.0), min: (5.0, 3.6, 6.0), max: (8.0, 6.0, 14.0)),
          settings: [
@@ -14,8 +14,8 @@
          ],
          collision: Solids,
          parts: [(name: "timber legs", phys: "wood_thick"), (name: "steel legs", phys: "metal_heavy"), (name: "hut", phys: "wood_thin"), (name: "anchor", phys: "concrete")],
-         budget_tris: 900),
-        (id: "plant_vehicle", name: "Site plant", group: "vehicles", draft: true,
+         budget_tris: 1500),
+        (id: "plant_vehicle", name: "Site plant", group: "vehicles",
          about: "KR-017. Site plant, its front at +s, by kind: a forestry harvester on tracks with a boom and a felling head (8 x 3 x 3.5), a dozer (5 x 3.2 x 3.2), an excavator (8 x 3 x 3.2), a mobile crane on outriggers (12 x 3 x 4; its jib reaches past the piece's box), a roller (5 x 2.2 x 3). Booms, jibs and outriggers do not collide. The cab's windows are glass.",
          size: (default: (8.0, 3.0, 3.5), min: (4.5, 2.2, 2.8), max: (13.0, 3.4, 4.5)),
          settings: [
@@ -59,13 +59,13 @@
             (key: "count", kind: Int(default: 5, min: 1, max: 12)),
             (key: "tipped", kind: Bool(default: false)),
          ],
-         collision: Solids, parts: [(name: "hives", phys: "wood_thin")], budget_tris: 900),
+         collision: Solids, parts: [(name: "hives", phys: "wood_thin")], budget_tris: 1800),
         (id: "culvert", name: "Culvert", group: "yard",
          about: "KR-031. A plate pipe through the piece along t, with a concrete headwall at each end. The pipe's length is the piece's width; a frame crouches through it. The bank over it is the map's ground.",
          size: (default: (8.0, 4.0, 2.5), min: (4.0, 3.0, 1.8), max: (12.0, 14.0, 3.4)),
          settings: [(key: "r", kind: Num(default: 1.0, min: 0.6, max: 1.4), about: "the pipe's inner radius")],
          collision: Solids,
          parts: [(name: "headwalls", phys: "concrete"), (name: "pipe", phys: "sheet_metal")],
-         budget_tris: 400),
+         budget_tris: 900),
     ],
 )

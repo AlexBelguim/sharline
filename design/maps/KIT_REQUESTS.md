@@ -242,7 +242,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** `mast_lattice` + `shed` (HOL), `mast_lattice` + `cable_reel` (HUL).
 - **Merged from:** two names for one A-frame.
-- **Status:** not approved 2026-12-09 (batch 6): below the harbour props' detail standard (the forklift); a detail pass is under way: `ropeway_tower`, `art/mocks/kit/requests/batch_6/contact.png`
+- **Status:** not approved 2026-12-09 (batch 6): below the harbour props' detail standard (the forklift); a detail pass is under way: `ropeway_tower`, `art/mocks/kit/requests/batch_6/contact.png` Approved 2026-12-09 after the detail pass (`art/mocks/kit/requests/detail_pass/before_after.png`).
 
 ### KR-015: `hoist_mast` (a lattice mast hoist with a landing gantry or a caged platform)
 - **Kind:** new piece (the moving platform is code)
@@ -270,7 +270,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** `terminal_tractor` (SKY), `truck` flat (HUL).
 - **Merged from:** HUL's harvester is folded in as a kind. The user may split it out.
-- **Status:** not approved 2026-12-09 (batch 6): below the harbour props' detail standard (the forklift); a detail pass is under way: `plant_vehicle`, `art/mocks/kit/requests/batch_6/contact.png`
+- **Status:** not approved 2026-12-09 (batch 6): below the harbour props' detail standard (the forklift); a detail pass is under way: `plant_vehicle`, `art/mocks/kit/requests/batch_6/contact.png` Approved 2026-12-09 after the detail pass (`art/mocks/kit/requests/detail_pass/before_after.png`).
 
 ### KR-018: rail set (`rail_track`, `rail_wagon`, `buffer_stop`)
 - **Kind:** new piece

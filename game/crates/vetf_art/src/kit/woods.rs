@@ -62,9 +62,26 @@ fn ropeway_tower(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     l.cuboid(m, leg, cs - 0.5, ct - 0.35, h - 0.78, cs + 0.95, ct + 0.35, h - 0.5);
     l.drum(m, STEEL_DARK, cs + 0.6, h - 0.52, ct - 0.1, ct + 0.1, 0.5, 12);
     l.bar(m, WIRE, (cs + 0.6, ct, h - 0.03), (len, ct, h - 0.4), 0.06);
+    // crossed braces under the tie, cleats up one leg to the head, a guard over the sheave, a lamp on the beam
+    let lean = |z: f32| (ct - 0.2) * (1.0 - z / apex.2);
+    for (a, b) in [(-1.0f32, 1.0f32), (1.0, -1.0)] {
+        let (z0, z1) = (0.5, apex.2 * 0.5 - 0.2);
+        l.bar(m, tie, (cs, ct + a * lean(z0), z0), (cs, ct + b * lean(z1), z1), ROPE_LEG * 0.35);
+    }
+    let rungs = ((apex.2 - 1.0) / 0.6) as u32;
+    for k in 0..rungs {
+        let z = 0.8 + k as f32 * 0.6;
+        let t = ct - lean(z);
+        l.cuboid(m, STEEL_DARK, cs - 0.32, t - 0.05, z, cs + 0.32, t + 0.05, z + 0.05);
+    }
+    l.cuboid(m, STEEL_DARK, cs + 0.05, ct - 0.16, h - 0.5, cs + 1.15, ct - 0.12, h - 0.02);
+    l.cuboid(m, STEEL_DARK, cs + 0.05, ct + 0.12, h - 0.5, cs + 1.15, ct + 0.16, h - 0.02);
+    plate_s(m, l, LAMP, cs - 0.5, -1.0, (ct - 0.12, ct + 0.12), (h - 0.72, h - 0.56), 0.04);
     if ctx.settings.text("end") == "anchor" {
-        // an anchor: the rope comes down to a concrete block
+        // an anchor: the rope comes down to a concrete block with a hazard band and its shackle
         l.cuboid(m, CONCRETE, 0.2, ct - 0.7, 0.0, 1.5, ct + 0.7, 0.9);
+        hazard_s(m, l, 1.5, 1.0, (ct - 0.7, ct + 0.7), (0.62, 0.84), 6);
+        l.cuboid(m, STEEL_DARK, 0.7, ct - 0.12, 0.9 - 0.01, 1.1, ct + 0.12, 1.02);
         l.bar(m, WIRE, (cs + 0.1, ct, h - 0.52), (0.9, ct, 0.85), 0.06);
     } else if ctx.settings.flag("winch") {
         // a head: the winch hut behind the legs, its drum in front of it, the rope up to the sheave
@@ -74,6 +91,28 @@ fn ropeway_tower(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         l.cuboid(m, STEEL_DARK, s1 - 0.02, ct - 0.4, 0.05, s1 + 0.015, ct + 0.4, 1.8);
         l.cuboid(m, STEEL_DARK, s1 + 0.2, ct - 0.6, 0.0, s1 + 0.95, ct + 0.6, 0.2);
         l.drum(m, STEEL, s1 + 0.55, 0.62, ct - 0.5, ct + 0.5, 0.42, 10);
+        // the drum's flanges and its brake lever, a window and a handle on the hut, a stove pipe through its roof
+        for t in [ct - 0.56, ct + 0.5] {
+            l.drum(m, STEEL_DARK, s1 + 0.55, 0.62, t, t + 0.06, 0.56, 10);
+        }
+        l.bar(m, STEEL_DARK, (s1 + 0.9, ct + 0.62, 0.2), (s1 + 1.05, ct + 0.62, 1.25), 0.05);
+        l.cuboid(m, BOOM_RED, s1 + 1.0, ct + 0.58, 1.22, s1 + 1.1, ct + 0.66, 1.36);
+        for (t, sg) in [(ct - ROPE_HUT_HALF, -1.0), (ct + ROPE_HUT_HALF, 1.0)] {
+            l.cuboid(
+                m,
+                STEEL_DARK,
+                s0 + 0.5,
+                t.min(t + sg * 0.012) - 0.002 * (sg > 0.0) as u32 as f32,
+                1.02,
+                s0 + 1.4,
+                t.max(t + sg * 0.012) + 0.002 * (sg < 0.0) as u32 as f32,
+                1.62,
+            );
+            plate_t(m, l, WINDOW, t, sg, (s0 + 0.56, s0 + 1.34), (1.08, 1.56), 0.02);
+        }
+        plate_s(m, l, STEEL, s1 + 0.015, 1.0, (ct + 0.22, ct + 0.3), (0.95, 1.1), 0.03);
+        m.prism(STEEL_DARK, l.p(s0 + 0.4, ct + 0.5, 2.1), l.p(s0 + 0.4, ct + 0.5, 2.8), 0.07, 6);
+        m.prism(STEEL_DARK, l.p(s0 + 0.4, ct + 0.5, 2.78), l.p(s0 + 0.4, ct + 0.5, 2.86), 0.12, 6);
         l.bar(m, WIRE, (s1 + 0.55, ct, 1.0), (cs + 0.15, ct, h - 0.55), 0.06);
     }
     if ctx.settings.flag("buckets") {
@@ -602,6 +641,15 @@ fn hive_row(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
         l.cuboid(m, paint, s - half + 0.012, 0.062, mid - 0.01, s + half - 0.012, wid - 0.062, z0 + body);
         l.cuboid(m, GALV, s - half - 0.03, 0.02, z0 + body - 0.01, s + half + 0.03, wid - 0.02, z0 + body + 0.05);
         l.cuboid(m, TENT_DOOR, s - half * 0.6, 0.038, z0 + 0.02, s + half * 0.6, 0.06, z0 + 0.05);
+        // a landing board under the entrance, a hand cleat on each box, a stone on some lids
+        l.cuboid(m, WOOD_PALE, s - half * 0.8, -0.03, z0 - 0.012, s + half * 0.8, 0.055, z0 + 0.012);
+        for z in [z0 + body * 0.3, z0 + body * 0.76] {
+            l.cuboid(m, WOOD_DARK, s - 0.09, 0.03, z, s + 0.09, 0.055 + 0.012 * (z > mid) as u32 as f32, z + 0.035);
+        }
+        if rnd(i, 5, ctx.seed) < 0.5 {
+            let (a, b) = (s - 0.1 + 0.1 * rnd(i, 6, ctx.seed), 0.2 + 0.15 * rnd(i, 7, ctx.seed));
+            l.cuboid(m, GRAVEL_DARK, a, b, z0 + body + 0.045, a + 0.16, b + 0.11, z0 + body + 0.11);
+        }
     }
 }
 
@@ -625,6 +673,38 @@ fn culvert(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
             let up = l.p(cs + ds * r, face, r + (dz * 2.0 - 1.0) * k);
             let along = l.p(cs + ds * k, face, 2.0 * r * dz);
             m.poly(CONCRETE, &[corner, up, along], across * n);
+        }
+    }
+    // a coping on each headwall, formwork seams down its outer face, a collar round each mouth of the pipe
+    for (t0, t1, face, sg) in [(0.0, CULV_WALL, 0.0, -1.0f32), (wid - CULV_WALL, wid, wid, 1.0)] {
+        l.cuboid(m, GRAVEL_DARK, -0.06, t0 - 0.06, h - 0.14, len + 0.06, t1 + 0.06, h + 0.03);
+        let n = (len / 2.0).round().max(2.0) as u32;
+        for k in 1..n {
+            let s = len * k as f32 / n as f32;
+            if (s - cs).abs() > r + 0.15 {
+                plate_t(m, l, GRAVEL_DARK, face, sg, (s - 0.012, s + 0.012), (0.04, h - 0.16), 0.005);
+            }
+        }
+        let rim = |i: u32, rad: f32, out: f32| {
+            let a = TAU * (i as f32 + 0.5) / 8.0;
+            l.p(cs + a.cos() * rad, face + sg * out, r + 0.02 + a.sin() * rad)
+        };
+        let (inn, outer) = ((r - 0.012) / (TAU / 16.0).cos(), (r + 0.16) / (TAU / 16.0).cos());
+        for i in 0..8 {
+            let (near, far) = if sg < 0.0 { (0.05, -0.012) } else { (-0.012, 0.05) };
+            m.hexa(
+                STEEL_DARK,
+                [
+                    rim(i, inn, near),
+                    rim(i + 1, inn, near),
+                    rim(i + 1, inn, far),
+                    rim(i, inn, far),
+                    rim(i, outer, near),
+                    rim(i + 1, outer, near),
+                    rim(i + 1, outer, far),
+                    rim(i, outer, far),
+                ],
+            );
         }
     }
     // the pipe: eight plates round, from wall to wall

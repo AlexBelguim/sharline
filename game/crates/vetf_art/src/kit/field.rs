@@ -247,6 +247,31 @@ fn cargo_sledge(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     for t in [SLEDGE_RUNNER, wid - SLEDGE_RUNNER] {
         f.bar(m, STEEL, (nose + 0.48, t, 0.42), (len - 0.05, wid / 2.0, 0.3), 0.07);
     }
+    // a brace between each pair of posts, stakes in pockets along the deck's edges, a hazard board and two
+    // reflectors across the tail, the tow ring
+    for t in [SLEDGE_RUNNER, wid - SLEDGE_RUNNER] {
+        let n = ((nose - tail) / 1.1).round().max(2.0) as u32;
+        for k in 0..n {
+            let at = |i: u32| tail + 0.245 + (nose - tail - 0.5) * i as f32 / n as f32;
+            let (a, b) = if k % 2 == 0 { (at(k), at(k + 1)) } else { (at(k + 1), at(k)) };
+            f.bar(m, STEEL, (a, t, 0.12), (b, t, SLEDGE_DECK - 0.14), 0.05);
+        }
+    }
+    for t in [0.1, wid - 0.1] {
+        for k in 0..4 {
+            let s = tail + 0.35 + (nose - tail - 0.8) * k as f32 / 3.0;
+            f.bx(m, STEEL, (s, t - 0.035, SLEDGE_DECK - 0.16), (s + 0.07, t + 0.035, SLEDGE_DECK + 0.26));
+        }
+    }
+    for k in 0..4 {
+        let at = |i: u32| 0.5 + (wid - 1.0) * i as f32 / 4.0;
+        let paint = if k % 2 == 0 { Paint::LineYellow } else { Paint::Hazard };
+        f.bx(m, paint, (tail + 0.036, at(k), SLEDGE_DECK - 0.105), (tail + 0.06, at(k + 1), SLEDGE_DECK - 0.015));
+    }
+    for t in [0.2, wid - 0.42] {
+        f.bx(m, Paint::TailRed, (tail + 0.03, t, SLEDGE_DECK - 0.1), (tail + 0.06, t + 0.22, SLEDGE_DECK - 0.02));
+    }
+    f.rod(m, STEEL, (len - 0.05, wid / 2.0, 0.26), (len - 0.05, wid / 2.0, 0.34), 0.1, 8);
     let (lo, hi) = ((tail + 0.2, 0.2, SLEDGE_DECK), (nose - 0.2, wid - 0.2, h));
     if tarp && load != "none" {
         // the load under a lashed tarp, in two heights; snow on it where the map has snow
