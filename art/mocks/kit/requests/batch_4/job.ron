@@ -1,0 +1,36 @@
+// Batch 4 of the kit requests in design/maps/KIT_REQUESTS.md: the pieces RIMEWELL's rebuild asked for, and the road
+// ribbon's rework.
+// Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_4/job.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_batch_4"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        env: Some((wind_from_deg: 0.0, snow_m: 0.3, wet: 0.0, biome: "ice")),
+        items: [
+            (id: "air_drop_pallet"),
+            (id: "air_drop_pallet", settings: { "burst": true, "chute": false }),
+            (id: "cargo_sledge"),
+            (id: "cargo_sledge", settings: { "tarp": false, "load": "drums" }),
+            (id: "cargo_sledge", settings: { "tarp": false, "load": "bags" }),
+            (id: "cargo_sledge", settings: { "tarp": false, "load": "tubes", "tipped": true }),
+            (id: "cargo_sledge", settings: { "tipped": true }),
+            (id: "tent"),
+            (id: "tent", settings: { "kind": "pyramid", "paint": "yellow" }, size: Some((2.6, 2.6, 2.4))),
+            (id: "lifeboat"),
+            (id: "lifeboat", settings: { "tarp": false }),
+            (id: "scrap_heap"),
+            (id: "call_post"),
+            (id: "call_post", settings: { "sound": "bell", "lit": false }),
+            (id: "aircraft_tug"),
+            (id: "aircraft_tug", settings: { "bogged": true }),
+            (id: "headframe"),
+            (id: "road_ribbon", size: Some((12.0, 7.0, 1.6))),
+            (id: "road_ribbon"),
+            (id: "road_ribbon", settings: { "surface": "gravel", "windrow": 0.0, "poles_every_m": 0.0 }, size: Some((12.0, 5.0, 1.6))),
+            (id: "road_ribbon", settings: { "surface": "asphalt", "windrow": 1.0 }, size: Some((12.0, 9.0, 1.6))),
+            (id: "road_ribbon", settings: { "surface": "asphalt", "ruts": false }),
+        ],
+    )),
+)
