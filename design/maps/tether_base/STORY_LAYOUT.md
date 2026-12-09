@@ -786,3 +786,38 @@ weighbridge) are the real pieces. What still stands in:
 | `the_spoil_bank_stands_6_m_and_its_sides_are_walkable` | The spoil bank |
 | `the_small_places_loot_is_clear_of_the_dressing` | Loot clear of the dressing |
 | The art's `the_movers_follow_their_collision` | The incline car's art follows its collision |
+
+### 14.6 The terrain pass (DIRECTION_LOG 74, 2026-12-09)
+
+The user, on a bird view of Spindle under the Rim: "why always those massive ramps, the maps kinda look flat and
+whereever train chances happen their are weird traingle artifacts". What changed:
+
+- **The Rim** is no longer seven box walls. Its lip is cut from a control line (the old walls' faces) into bays and
+  spurs every 4 m, every corner rounded; it is held straight where something is built on it (the hoist's head, the
+  rim hide, J1's landing, the incline, the chute and the memorial). The rock is drawn in seven beds that dip and
+  waver. The collision is the lip's own line: upright prisms behind every segment, 11 m deep, over the height field's
+  holes. `plumb_line.ron` `terrain.rim`; `sim/src/cliff.rs`, `terrain.rs`; `art/src/relief.rs`, `ground.rs`.
+- **Talus** lies against the face, by station: 5 to 7 m on the open west run, 2.5 to 3 m behind Spindle's streets,
+  none where the Rim Road runs. Its slope is 31 degrees; its foot is rounded. Fallen blocks (`rock_bare` boulders,
+  `dressing/story_rim.ron`) lie at its foot.
+- **The Rim Road** is a bench graded in the height field up the Rim's east face, on the old centre line (x 536, from
+  y 34 to the plateau at y 160, 11 %), with a scree fill bank falling west. The 130 m wedge is gone. `terrain.grades`.
+- **The lifts.** The Shift Incline's concrete bed and both lifts' trestles are gone: each track lies in ballast on a
+  scree rib (a graded line under the bed). The incline's bed is still a solid under the car's whole run, so the
+  rider's test is unchanged. The stairs beside the tracks stay: they are built steps.
+- **The open desert rolls**: swells to 2.6 m, folds across them and a ripple, level round what is built
+  (`terrain.flats`, the roads, nav nodes, drop pods) and calm at the wash's banks. It reaches further: the West Flat
+  runs on north between the patrol track and the camp, the East Strip to y 730. Never steeper than 24 degrees.
+- **Colours** are cut where one paint's weight overtakes another's, not quad by quad: scree on what is heaped, gravel
+  on the swells' scoured tops, sand in hollows and in drifts across the wind, the wash's bed. Their edges are
+  blended (`ArtMesh::blend_ground`). On the slabs the drifts and pans have wandering outlines, blended the same way.
+- **Light.** The ground takes the height field's slope as its normal and the Rim's face is lit round its turns, so a
+  fold that crosses the grid no longer shows as a sawtooth of lit triangles.
+- **Beyond the site** the Rim runs on as the same rock: a lip that wanders off from the site's, the same beds, scree
+  at its foot (`art/src/far.rs`).
+- **The crushed row** (DIRECTION_LOG 73): every lot has its own rubble, a big heap along the ribbon's line, smaller
+  ones thrown off it, one spilt over the kerb, and the rooms' furniture.
+
+Left as they are: the slab ramps inside built structures (the anchor's terraces, the tunnel, the Tension Hall's
+cuttings). Left for the buildings pass (DIRECTION_LOG 76): Spindle's floor stays level at -14, because every
+building and door stands on it; its fall, crossfall and kerbs come with the rebuilt buildings.

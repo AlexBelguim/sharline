@@ -6,6 +6,7 @@ A `cluster` only where a camp's small things fall as they like: the culvert squa
 (STORY_LAYOUT 12). Pieces the kit does not have yet use the fallbacks of STORY_LAYOUT 12.1 (listed in `FALLBACKS`).
 """
 import math
+import random
 import os
 import re
 
@@ -559,15 +560,31 @@ def spindle():
         if i % 2:
             continue
         d.piece("sp_bins_%d" % i, "wheelie_bins", x + 23.0, y + 13.5 - 0.0 + 0.9, (2.3, 0.85, 1.25), 0.0)
-    d.note("the crushed row: the lots Ribbon 4 fell across, rubble now, three skips left by the recovery crew")
+    d.note("the crushed row: the lots Ribbon 4 fell across, rubble now, three skips left by the recovery crew. No two "
+           "lots fell alike (DIRECTION_LOG 73): each has its own heaps over its footprint, a big one along the "
+           "ribbon's line, smaller ones thrown off it, one spilt over the kerb, and what was in the rooms")
+    fall = math.degrees(math.atan2(RIBBON_FALL[1][1] - RIBBON_FALL[0][1], RIBBON_FALL[1][0] - RIBBON_FALL[0][0]))
     for i, (x, y) in enumerate(crushed_lots()):
-        yaw = math.degrees(math.atan2(RIBBON_FALL[1][1] - RIBBON_FALL[0][1], RIBBON_FALL[1][0] - RIBBON_FALL[0][0]))
-        d.piece("sp_rubble_%d_a" % i, "scrap_heap", x + 6.0, y + 7.0, (12.0, 6.0, 2.2), yaw,
-                settings={"kind": "masonry"})
-        d.piece("sp_rubble_%d_b" % i, "scrap_heap", x + 13.0, y + 5.0, (8.0, 5.0, 1.6), yaw + 25.0,
-                settings={"kind": "masonry"})
+        r = random.Random(7300 + i)
+        u = lambda a, b: round(r.uniform(a, b), 1)
+        # the big heap, along the ribbon's line, somewhere in the lot's middle
+        d.piece("sp_rubble_%d_a" % i, "scrap_heap", x + u(6.0, 11.0), y + u(5.5, 8.5), (u(10.0, 14.0), u(4.6, 6.0), u(1.7, 2.2)),
+                fall + u(-18.0, 18.0), settings={"kind": "masonry"}, seed=7300 + i * 7)
+        # two to four smaller ones over the rest of the footprint, each lying its own way
+        for k in range(r.randint(2, 4)):
+            d.piece("sp_rubble_%d_%s" % (i, "bcde"[k]), "scrap_heap", x + u(2.5, 15.5), y + u(2.5, 11.5),
+                    (u(4.0, 8.0), u(2.6, 4.6), u(0.9, 1.7)), fall + u(-70.0, 70.0), settings={"kind": "masonry"},
+                    seed=7300 + i * 7 + k + 1)
+        # one spilt over the kerb, on the side the ribbon whipped to (clear of the street's middle)
+        side = 1.0 if i < 3 else r.choice((-1.0, 1.0))  # (the first three lots' skips stand on their south kerb)
+        d.piece("sp_rubble_%d_spill" % i, "scrap_heap", x + u(4.0, 14.0), y + (7.0 + side * u(7.6, 8.4)),
+                (u(3.0, 5.0), u(2.0, 2.8), u(0.8, 1.2)), u(-25.0, 25.0), settings={"kind": "masonry"}, seed=7350 + i)
+        # what was in the rooms, thrown clear at the heaps' edge
+        d.piece("sp_rubble_%d_rooms" % i, "furniture_heap", x + u(2.0, 16.0), y + (7.0 - side * u(4.5, 6.0)),
+                (u(2.4, 4.2), u(1.6, 2.4), u(1.0, 1.5)), u(0.0, 360.0),
+                settings={"kind": r.choice(("mixed", "mattresses", "tables")), "lean": False}, seed=7380 + i)
         if i < 3:
-            d.piece("sp_rubble_skip_%d" % i, "skip", x + 9.0, y - 4.0, (4.0, 2.0, 1.75), 0.0)
+            d.piece("sp_rubble_skip_%d" % i, "skip", x + 9.0, y - 4.0, (4.0, 2.0, 1.75), u(-8.0, 8.0))
     d.note("the bus depot: three buses still there, the folding table and the box of luggage tags, a row of cones: "
            "the evacuation's muster point")
     for i in range(3):
