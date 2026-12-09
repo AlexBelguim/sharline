@@ -280,3 +280,41 @@ fn a_windsock_that_follows_the_map_streams_down_its_wind() {
     assert_ne!(build(true, 0.0).1, turned, "two socks turned differently are two meshes");
     assert_eq!(build(false, 0.0).1, own, "pieces that do not follow the wind share a mesh whatever their turn");
 }
+
+/// DIRECTION_LOG 75: things stay flat, surfaces take their paints' patterns. Every piece but the kit's surfaces is
+/// built as an object, vertex for vertex, and the flag is still there when the piece is baked into a map's mesh
+/// beside a surface's.
+#[test]
+fn objects_are_built_flat_and_surfaces_are_not() {
+    let c = Catalog::embedded();
+    let kit = shared();
+    for id in SURFACES.iter().filter(|id| **id != "building_shell") {
+        assert!(c.pieces.contains_key(*id), "{id} is in SURFACES and not in the catalog");
+    }
+    let env = Env::default();
+    let build = |id: &str| {
+        let piece = &placed(&[KitPiece::new("p", id, [0.0; 3])], &c)[0];
+        build_local(find(&kit, id), &piece.ctx(&env, Detail::Full), &c.kit.request).mesh
+    };
+    let flags = |m: &ArtMesh| -> (usize, usize) {
+        let all = m.parts.values().map(|p| p.positions.len()).sum();
+        (m.parts.values().map(|p| (0..p.positions.len()).filter(|i| p.is_flat(*i)).count()).sum(), all)
+    };
+    for a in kit.iter() {
+        let (flat, all) = flags(&build(a.id));
+        assert_eq!(flat, if is_object(a.id) { all } else { 0 }, "{}", a.id);
+    }
+    // a van (wood, steel), a fence and a dune in one mesh: the van's vertices are the flat ones, whatever the order
+    let (van, fence, dune) = (build("service_van"), build("fence_chain_link"), build("dune"));
+    let (van_n, fence_n, dune_n) = (flags(&van).1, flags(&fence).1, flags(&dune).1);
+    for order in [[&fence, &van, &dune], [&van, &dune, &fence], [&dune, &fence, &van]] {
+        let mut m = ArtMesh::default();
+        for (i, piece) in order.into_iter().enumerate() {
+            bake(piece, Mat4::from_translation(Vec3::new(20.0 * i as f32, 0.0, 0.0)), &mut m);
+        }
+        assert_eq!(flags(&m), (van_n, van_n + fence_n + dune_n));
+        for p in m.parts.values() {
+            assert!(p.flat.is_empty() || p.flat.len() == p.positions.len());
+        }
+    }
+}

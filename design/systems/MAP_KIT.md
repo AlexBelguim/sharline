@@ -157,6 +157,13 @@ As Harbour does (`harbour/mesh.rs`: one mesh per `Paint` for the whole yard), pe
 - **Baking.** The local mesh is transformed into the chunk's `ArtMesh` (positions and face normals; flat shading
   survives a rotation). See-through paints (`GlassClear`) and paints with their own layer keep their own meshes, as
   now.
+- **Things stay flat, surfaces take patterns** (DIRECTION_LOG 75; `surface_look.ron`). The surface look's paint table
+  names kit paints too (`kit.wood` boards, `kit.rock_sand` rock, `kit.sand` sand, `kit.snow`, `kit.concrete`,
+  `kit.render`). A piece that is a thing (a prop, a vehicle, a crate, furniture, a tree's or a pole's wood) is built
+  as an object (`ArtMesh::set_flat`): its faces keep their paints' plain colours and no ground cover grows on them.
+  The pieces that are surfaces are listed in `vetf_art::kit::SURFACES`: ground pieces (dunes, drifts, rock, heaps,
+  road, track), fences and walls, sheds and buildings. Every other piece is an object, so a new piece is flat unless
+  it is added to that list; the harbour's props (`yard.ron`) are objects by the harbour's own rule. The flag rides on the vertices and `bake` carries it into the chunk's mesh.
 - **Two detail levels per chunk:** `Full` near, `Far` beyond `kit.ron` `far_m` (start: 160 m), switched by Bevy's
   visibility ranges. A piece's `Far` build drops small parts (Harbour's containers already do this). A piece with no
   `Far` code is drawn `Full` at both.

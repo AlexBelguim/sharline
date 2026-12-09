@@ -56,6 +56,7 @@ fn foot(corner: (f32, f32), size: (f32, f32, f32)) -> Local {
 pub fn console_mesh() -> ArtMesh {
     let mut m = ArtMesh::default();
     console(&mut m, &foot((-CONSOLE.1 / 2.0, -CONSOLE.0 / 2.0), (CONSOLE.1, CONSOLE.0, CONSOLE.2 + CONSOLE_SCREEN.1)));
+    m.set_flat();
     m
 }
 
@@ -64,6 +65,7 @@ pub fn beam_pad_mesh() -> ArtMesh {
     let mut m = ArtMesh::default();
     let back = PAD_POST.2 + PAD_POST.0 / 2.0;
     pad(&mut m, &foot((-back, -PAD_R), (back + PAD_R, 2.0 * PAD_R, PAD_POST.1)));
+    m.set_flat();
     m
 }
 
@@ -71,6 +73,7 @@ pub fn beam_pad_mesh() -> ArtMesh {
 pub fn pod_body_mesh() -> ArtMesh {
     let mut m = ArtMesh::default();
     pod_body(&mut m, &foot((-POD_R, -POD_R), (2.0 * POD_R, 2.0 * POD_R, POD_H)));
+    m.set_flat();
     m
 }
 
@@ -80,6 +83,7 @@ pub fn pod_hatch_mesh() -> ArtMesh {
     let mut m = ArtMesh::default();
     let l = foot((0.0, 0.0), (1.0, 1.0, 1.0));
     pod_hatch(&mut m, &Pose { l: &l, c: Vec3::ZERO, q: Quat::IDENTITY });
+    m.set_flat();
     m
 }
 

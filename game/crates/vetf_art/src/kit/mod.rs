@@ -129,14 +129,57 @@ pub fn design_to_bevy_transform(m: Mat4) -> Mat4 {
     b * m * b.inverse()
 }
 
+/// The pieces that are surfaces and not things (DIRECTION_LOG 75; `harbour::surface`): ground, heaps, rock,
+/// fences, walls, sheds and buildings. They take their paints' surface patterns (boards on a fence's wood, strata on
+/// rock, ripples on sand, grain on concrete) and ground cover may grow on them. Every other piece is an object (a
+/// prop, a vehicle, a crate, furniture, a tree's or a pole's wood) and is built flat ([`ArtMesh::set_flat`]): its
+/// paints keep their plain colours whatever the surface look. The harbour's props (`yard.ron`: its cabins, its
+/// rock, its trees) are objects by the harbour's own rule, so none of them is listed here.
+pub const SURFACES: &[&str] = &[
+    // ground and what lies on it
+    "dune",
+    "snow_drift",
+    "sheet_snow",
+    "snow_pit",
+    "brine_hummock",
+    "ice_block",
+    "rock_bare",
+    "scrap_heap",
+    "road_ribbon",
+    "rail_track",
+    "weighbridge",
+    "culvert",
+    // fences and walls
+    "fence_chain_link",
+    "fence_deer",
+    "fence_drift_board",
+    "snow_fence",
+    "wall_precast",
+    // sheds and buildings
+    "hut_skid",
+    "watchtower",
+    "headframe",
+    "chute_canopy",
+    "building_shell",
+];
+
+/// Whether a piece is built as an object: every piece that is not one of [`SURFACES`].
+pub fn is_object(id: &str) -> bool {
+    !SURFACES.contains(&id)
+}
+
 /// `src` under the design-frame transform `m`, added to `dst`: positions moved, each face's normal turned with it
-/// (flat shading survives a rotation and a stretch).
+/// (flat shading survives a rotation and a stretch), an object's vertices still an object's.
 pub fn bake(src: &ArtMesh, m: Mat4, dst: &mut ArtMesh) {
     let mb = design_to_bevy_transform(m);
     let normal = Mat3::from_mat4(mb).inverse().transpose();
     for (&paint, part) in &src.parts {
         let to = dst.parts.entry(paint).or_default();
         let base = to.positions.len() as u32;
+        if !part.flat.is_empty() || !to.flat.is_empty() {
+            to.flat.resize(base as usize, false);
+            to.flat.extend((0..part.positions.len()).map(|i| part.is_flat(i)));
+        }
         to.positions.extend(part.positions.iter().map(|p| mb.transform_point3(Vec3::from_array(*p)).to_array()));
         to.normals.extend(part.normals.iter().map(|n| (normal * Vec3::from_array(*n)).normalize_or_zero().to_array()));
         to.indices.extend(part.indices.iter().map(|i| i + base));
@@ -166,6 +209,9 @@ pub fn build_local(art: Option<&KitArt>, ctx: &KitCtx, request: &RequestLook) ->
     };
     let mut out = KitOut::default();
     bake(&raw.mesh, m, &mut out.mesh);
+    if art.is_some_and(|a| is_object(a.id)) {
+        out.mesh.set_flat();
+    }
     out.lights = raw.lights.into_iter().map(|l| LightSpot { pos: m.transform_point3(l.pos), ..l }).collect();
     out.anchors = raw.anchors.into_iter().map(|a| Anchor { pos: m.transform_point3(a.pos), ..a }).collect();
     out
