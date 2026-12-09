@@ -1,0 +1,31 @@
+// The kit's detail pass: the vehicles after it, beside three of Harbour's props for the standard.
+// Run: node tools/capture_job.mjs art/mocks/kit/requests/detail_pass/job.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_detail_pass"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        items: [
+            (id: "reach_stacker"),
+            (id: "terminal_tractor"),
+            (id: "service_van"),
+            (id: "plant_vehicle"),
+            (id: "plant_vehicle", settings: { "trunk_in_head": true }),
+            (id: "plant_vehicle", settings: { "kind": "dozer" }, size: Some((5.0, 3.2, 3.2))),
+            (id: "plant_vehicle", settings: { "kind": "excavator" }, size: Some((8.0, 3.0, 3.2))),
+            (id: "plant_vehicle", settings: { "kind": "mobile_crane" }, size: Some((12.0, 3.0, 4.0))),
+            (id: "plant_vehicle", settings: { "kind": "roller" }, size: Some((5.0, 2.2, 3.0))),
+            (id: "truck"),
+            (id: "truck", settings: { "kind": "bus", "colour": 1 }, size: Some((12.0, 2.5, 3.2))),
+            (id: "truck", settings: { "kind": "coach", "colour": 2, "roof_bags": true }, size: Some((12.0, 2.5, 3.6))),
+            (id: "truck", settings: { "kind": "lowloader", "colour": 3 }, size: Some((14.0, 2.6, 3.0))),
+            (id: "truck", settings: { "kind": "mixer", "colour": 4 }, size: Some((9.0, 2.5, 3.6))),
+            (id: "truck", settings: { "kind": "pickup", "colour": 1 }, size: Some((5.0, 2.0, 1.8))),
+            (id: "truck", settings: { "kind": "log", "load": "logs", "colour": 3 }),
+            (id: "truck", settings: { "kind": "bucket", "boom": 0.6, "colour": 1 }, size: Some((8.0, 2.5, 3.2))),
+            (id: "snowcat"),
+            (id: "aircraft_tug"),
+        ],
+    )),
+)
