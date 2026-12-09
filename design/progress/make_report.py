@@ -11,7 +11,10 @@ HERE = Path(__file__).resolve().parent
 # (title, kind, files that mean "done", folders whose pictures belong to it)
 STREAMS = [
     ("Map kit: pieces as data, placement rules, comment pins", "code", ["design/systems/MAP_KIT.md"], ["art/mocks/kit"]),
-    ("Kit requests: pieces the user approves from pictures", "design", ["design/maps/KIT_REQUESTS.md"], ['art/mocks/kit/requests/batch_1', 'art/mocks/kit/requests/batch_2', 'art/mocks/kit/requests/batch_3']),
+    ("Campaign mission 1-1: NIGHT SHIFT (playable)", "code", ["design/systems/CAMPAIGN_PLAYTEST_1.md"], []),
+    ("Kit requests: pieces the user approves from pictures", "design", ["design/maps/KIT_REQUESTS.md"], ['art/mocks/kit/requests']),
+    ("HULLFALL story rebuild", "code", ["design/maps/colony_wreck/PLAYTEST_STORY.md"], ["art/mocks/capture/hullfall/hullfall-story"]),
+    ("SKYFOOT story rebuild", "code", [], ["art/mocks/capture/plumb_line"]),
     ("Story layouts for every map", "design", ['design/maps/ice_station/STORY_LAYOUT.md', 'design/maps/harbour_front/STORY_LAYOUT.md', 'design/maps/canyon_reactor/STORY_LAYOUT.md', 'design/maps/colony_wreck/STORY_LAYOUT.md', 'design/maps/tether_base/STORY_LAYOUT.md', 'design/maps/deep_city/STORY_LAYOUT.md', 'design/maps/cruise_liner/STORY_LAYOUT.md'], ['design/maps/ice_station', 'design/maps/harbour_front', 'design/maps/canyon_reactor', 'design/maps/colony_wreck', 'design/maps/tether_base', 'design/maps/deep_city', 'design/maps/cruise_liner']),
     ("Breakable glass and bullet holes", "code", ["game/DESIGN_DELTAS.md"], ["art/mocks/impacts"]),
     ("RIMEWELL story rebuild", "code", [], ["art/mocks/capture/rimewell"]),

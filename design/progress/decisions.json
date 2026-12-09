@@ -111,27 +111,46 @@
   {
    "when": "09 Dec",
    "text": "Range glass walls split into ~2 m panes; one shot breaks one pane."
+  },
+  {
+   "when": "09 Dec",
+   "text": "Kit vehicles and props must match the harbour forklift's detail; three detail passes approved (the buses took two)."
+  },
+  {
+   "when": "09 Dec",
+   "text": "Kit batches 4-10 approved: trucks, luggage, tarp, forest and small pieces, the precast wall, rail set, fence gates, sand drifts, masonry rubble, pylons, dunes, signs, cars and ten small props. Changes asked: rougher wind-cut sand, a scuffed goal mouth."
+  },
+  {
+   "when": "09 Dec",
+   "text": "RIMEWELL's Old Hatch buried deeper. HULLFALL and SKYFOOT rebuilt on the kit; the building_shell piece (enterable buildings as data) started."
   }
  ],
  "open": [
+  "Playtest NIGHT SHIFT: cargo run -p val_etf -- --host harbour_yard --mode campaign --mission c1_night_shift (checklist in design/systems/CAMPAIGN_PLAYTEST_1.md).",
+  "Playtest RIMEWELL's and HULLFALL's story rebuilds (design/maps/ice_station/PLAYTEST_STORY.md, design/maps/colony_wreck/PLAYTEST_STORY.md).",
+  "Kit batch 11 (rougher sand, the goal mouth, the bare desert rock, the ropeway span) is next.",
   "Form 2: the 67 naming and canon questions in design/systems/CANON.md section 10 (the agents use its recommendations until then).",
   "The capital city design's questions (name, modes, size, how many enterable buildings, day or night): in design/maps/capital_city/MAP.md section 15 when it lands.",
   "The economy design's questions (money or barter only, how many traders, how exact the markers are, contract items on death): in design/systems/ECONOMY.md when it lands.",
   "Commit and push? Nothing from this batch is in git; val etf also has 734 unpushed commits on main (backup risk).",
-  "Disk leftovers: ml-scanner (98 GB), acm-gpu localscene (19 GB), ACM vision-llm-funscript/video, scenetest recordings (38.7 GB), StabilityMatrix Images (34 GB), D:/F: h3-models, the hyperflow and lms LoRAs: keep or delete?",
-  "Campaign: the story spine, fixed ending or a choice, gear risk, and the first slice.",
-  "The RIMEWELL rebuild is in progress.",
-  "Kit batch 4 (luggage pile, truck kinds, tarp lean-to) is next.",
-  "The other maps' rebuilds wait on the kit."
+  "Disk leftovers: ml-scanner (98 GB), acm-gpu localscene (19 GB), ACM vision-llm-funscript/video, scenetest recordings (38.7 GB), StabilityMatrix Images (34 GB), D:/F: h3-models, the hyperflow and lms LoRAs: keep or delete?"
  ],
  "sessions": [
   {
-   "name": "Six new maps",
-   "state": "layout into data, then the fill pass (loot, extracts, cover, interiors); pictures through the capture server"
+   "name": "Map kit",
+   "state": "batch 11 fixes, six small props' collision, KR-098 ropeway span, campaign prop art, then building_shell"
   },
   {
-   "name": "Harbour Front + trucks under the yellow crane",
-   "state": "part 2: truck lane and loading place under the crane"
+   "name": "HULLFALL rebuild",
+   "state": "done; retaking five shots and the fly-through"
+  },
+  {
+   "name": "SKYFOOT rebuild",
+   "state": "places built; swapping in the approved pieces, then pictures and the fly-through"
+  },
+  {
+   "name": "Campaign",
+   "state": "NIGHT SHIFT committed and playable; tuning waits for your playtest"
   },
   {
    "name": "Builder mode for every map",
@@ -144,22 +163,6 @@
   {
    "name": "Capture mode",
    "state": "done; adding a fog override and a top-down view for big maps"
-  },
-  {
-   "name": "AI rework",
-   "state": "done: patrols, squads, cover, search, callouts; machines with fair tells. Ready to playtest"
-  },
-  {
-   "name": "Containers and loot spawns",
-   "state": "done: every drawer and door opens; loot builder (F8). Ready to playtest"
-  },
-  {
-   "name": "Capital city design",
-   "state": "design pass running"
-  },
-  {
-   "name": "Trading, crafting and contracts design",
-   "state": "design pass running"
   }
  ],
  "log": [
@@ -334,6 +337,22 @@
   {
    "when": "08 Dec",
    "text": "Map agents spent about 75% of their time waiting on builds; the queue and the layout move are the fix."
+  },
+  {
+   "when": "09 Dec",
+   "text": "RIMEWELL's story rebuild is done, with a 74 s fly-through and a playtest checklist."
+  },
+  {
+   "when": "09 Dec",
+   "text": "HULLFALL's story rebuild is done: forest stands, cut blocks, the blowdown ring, the camp, 21 small places, loot (175 spots) and a 66 s fly-through. Five shots and the fly-through are being retaken; the stuck cable-car waits on the KR-098 rope piece."
+  },
+  {
+   "when": "09 Dec",
+   "text": "SKYFOOT's story places are built (terraces, the camp, the Shift Incline, the fallen ribbon and chute, the memorial); it is swapping its stand-ins for the newly approved pieces before its pictures."
+  },
+  {
+   "when": "09 Dec",
+   "text": "NIGHT SHIFT, the campaign's first mission, is committed and playable (fae2220f): pod drop, console hack, crane hold, carry, beam pad, FOREMAN. Playtest notes: design/systems/CAMPAIGN_PLAYTEST_1.md."
   }
  ]
 }
