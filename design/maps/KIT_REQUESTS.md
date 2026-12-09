@@ -242,7 +242,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** `mast_lattice` + `shed` (HOL), `mast_lattice` + `cable_reel` (HUL).
 - **Merged from:** two names for one A-frame.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 6): `ropeway_tower`, `art/mocks/kit/requests/batch_6/contact.png`
 
 ### KR-015: `hoist_mast` (a lattice mast hoist with a landing gantry or a caged platform)
 - **Kind:** new piece (the moving platform is code)
@@ -270,7 +270,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Blocks a build:** no.
 - **Fallback:** `terminal_tractor` (SKY), `truck` flat (HUL).
 - **Merged from:** HUL's harvester is folded in as a kind. The user may split it out.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 6): `plant_vehicle`, `art/mocks/kit/requests/batch_6/contact.png`
 
 ### KR-018: rail set (`rail_track`, `rail_wagon`, `buffer_stop`)
 - **Kind:** new piece
@@ -399,7 +399,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** SKY (R6). **Also named by:** HOL, HUL.
 - **Blocks a build:** no.
 - **Fallback:** a `bridge_deck` over the wash.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 6): `culvert`, `art/mocks/kit/requests/batch_6/contact.png`
 
 ### KR-032: `fence_chain_link` setting `cage`
 - **Kind:** new setting on an existing piece
@@ -661,7 +661,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** HUL. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `tree_snag`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 6): `tree_snag` (a piece of its own, not a setting), `art/mocks/kit/requests/batch_6/contact.png`
 
 ### KR-061: `log_pile` settings `kind: slash` and `kind: cribbing`
 - **Kind:** new setting on an existing piece
@@ -670,7 +670,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** HUL. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `log_pile`, `pallets`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 6): `log_pile`, `art/mocks/kit/requests/batch_6/contact.png`
 
 ### KR-062: `fence_chain_link` setting `on_blocks`
 - **Kind:** new setting on an existing piece
@@ -688,7 +688,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** HUL. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `fence_post_rail`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 6): `fence_deer` (a piece of its own), `art/mocks/kit/requests/batch_6/contact.png`
 
 ### KR-064: `chute_canopy`
 - **Kind:** new piece
@@ -697,7 +697,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** HUL. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** none.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 6): `chute_canopy`, `art/mocks/kit/requests/batch_6/contact.png`
 
 ### KR-065: `hive_row`
 - **Kind:** new piece
@@ -706,7 +706,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** HUL. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `crate_stack`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 6): `hive_row`, `art/mocks/kit/requests/batch_6/contact.png`
 
 ### KR-066: `seabed_crawler`
 - **Kind:** new piece

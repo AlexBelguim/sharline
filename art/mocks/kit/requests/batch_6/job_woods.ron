@@ -1,0 +1,33 @@
+// Batch 6 of the kit requests in design/maps/KIT_REQUESTS.md, its new pieces: HULLFALL's. The two changes from
+// batch 4 are in job.ron beside this file.
+// Run: node tools/capture_job.mjs art/mocks/kit/requests/batch_6/job_woods.ron --agent kit
+// No bracket in these comments: the tool adds the agent's name after the file's first one.
+(
+    map: "kit_bench",
+    out: Some("C:/vetf-target/cap/out/kit_batch_6_woods"),
+    size: Some((1280, 720)),
+    kit_sheet: Some((
+        items: [
+            (id: "ropeway_tower"),
+            (id: "ropeway_tower", settings: { "style": "steel", "buckets": true }),
+            (id: "ropeway_tower", settings: { "end": "anchor" }, size: Some((6.0, 4.0, 7.0))),
+            (id: "plant_vehicle"),
+            (id: "plant_vehicle", settings: { "trunk_in_head": true }),
+            (id: "plant_vehicle", settings: { "kind": "dozer" }, size: Some((5.0, 3.2, 3.2))),
+            (id: "plant_vehicle", settings: { "kind": "excavator" }, size: Some((8.0, 3.0, 3.2))),
+            (id: "plant_vehicle", settings: { "kind": "mobile_crane" }, size: Some((12.0, 3.0, 4.0))),
+            (id: "plant_vehicle", settings: { "kind": "roller" }, size: Some((5.0, 2.2, 3.0))),
+            (id: "tree_snag"),
+            (id: "tree_snag", settings: { "top": false }, size: Some((2.0, 2.0, 10.0))),
+            (id: "log_pile"),
+            (id: "log_pile", settings: { "kind": "cribbing" }, size: Some((3.0, 2.0, 1.0))),
+            (id: "log_pile", settings: { "kind": "slash" }, size: Some((8.0, 2.0, 0.8))),
+            (id: "fence_deer"),
+            (id: "fence_deer", settings: { "stile": true }),
+            (id: "chute_canopy"),
+            (id: "hive_row"),
+            (id: "hive_row", settings: { "tipped": true, "count": 6 }),
+            (id: "culvert"),
+        ],
+    )),
+)
