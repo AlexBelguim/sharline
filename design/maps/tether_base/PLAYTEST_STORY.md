@@ -41,7 +41,7 @@ covers what needs a person.
 
 10. **The 22 small places.** Walk the routes. Each one should tell its story at 10 m without a label:
     - the flat tyre;
-    - Datum Zero (the pillar itself is missing: R12);
+    - Datum Zero (the pillar itself is missing);
     - the culvert squat;
     - the batch plant;
     - the tip;
@@ -51,7 +51,7 @@ covers what needs a person.
     - the pump house;
     - the Last Queue;
     - Shore Gate;
-    - the Drift (no dunes yet);
+    - the Drift (are its dunes cover, and can you walk up them from the west?);
     - the runaway wagon;
     - the Stand;
     - the low-loader;
@@ -85,7 +85,6 @@ covers what needs a person.
 
 ## Known stand-ins (they will change)
 
-The kit pieces the story asked for that are not approved yet stand in as other pieces: precast walls as chain link,
-cars as pickups and vans, dunes left out, boulders as the kit's mossy `rock`, and sign boards as notice boards.
-Spindle keeps its own buildings until `building_shell` exists. STORY_LAYOUT.md 14.3 lists them all. Judge the layout,
+A few pieces the story asked for still stand in as other pieces: boulders as the kit's mossy `rock`, sheds as site
+cabins, the cargo walker as a hound wreck. Spindle keeps its own buildings until `building_shell` exists. STORY_LAYOUT.md 14.3 lists them all. Judge the layout,
 not these pieces.

@@ -6,11 +6,9 @@
     pieces: [
         // 1, the flat tyre: a water tanker on the verge with a wheel off; a hose to a row of jerrycans somebody filled and left (stand-in for the tanker: a fuel bowser)
         (id: "p01_tanker", kit: "fuel_bowser", position: [178.81, 502.3, 0], dimensions_m: [8, 2.5, 3], yaw_deg: 7.13, tilt_deg: [0, 3], on_ground: true),
-        (id: "p01_jerrycans_0", kit: "drums", position: [176.2, 499.12, 0], dimensions_m: [0.6, 0.6, 0.53], yaw_deg: 7.13, on_ground: true),
-        (id: "p01_jerrycans_1", kit: "drums", position: [177.6, 499.12, 0], dimensions_m: [0.6, 0.6, 0.53], yaw_deg: 7.13, on_ground: true),
-        (id: "p01_jerrycans_2", kit: "drums", position: [179, 499.12, 0], dimensions_m: [0.6, 0.6, 0.53], yaw_deg: 7.13, on_ground: true),
+        (id: "p01_jerrycans", kit: "jerrycan_row", position: [177.6, 499.12, 0], dimensions_m: [2, 0.4, 0.5], yaw_deg: 7.13, on_ground: true, settings: {"count": 8, "mixed": false}),
         (id: "p01_toolbox", kit: "twistlock_bin", position: [184.21, 499.7, 0], dimensions_m: [0.8, 0.6, 0.5], yaw_deg: 27.13, on_ground: true),
-        // 2, Datum Zero: the survey pillar the Line was staked from, in a ring of whitewashed stones, a rusted tripod beside it (the pillar is left out: R12)
+        // 2, Datum Zero: the survey pillar the Line was staked from, in a ring of whitewashed stones, a rusted tripod beside it (the pillar waits on the kit: it is art only and taller than half a metre)
         (id: "p02_stone_0", kit: "rock", position: [78.15, 625.56, 0], dimensions_m: [0.9, 0.7, 0.45], yaw_deg: 0, on_ground: true),
         (id: "p02_stone_1", kit: "rock", position: [76.53, 627.81, 0], dimensions_m: [0.9, 0.7, 0.45], yaw_deg: 40, on_ground: true),
         (id: "p02_stone_2", kit: "rock", position: [73.76, 627.95, 0], dimensions_m: [0.9, 0.7, 0.45], yaw_deg: 80, on_ground: true),

@@ -1136,7 +1136,7 @@ NAV = [
     ("H_E", 640, 560, 0, ""), ("H_SE", 900, 300, 0, ""), ("H_S", 620, 120, 0, ""), ("W_GATE", 430, 470, 0, ""),
     ("E_GATE", 565, 470, 0, ""), ("S_OUT", 500, 400, 0, ""), ("RING_N", 500, 525, 0, ""),
     ("HALL", 500, 620, -6, ""), ("BAY_TOP", 500, 735, 0, ""), ("RIM_S_TOP", 546, 165, 0, ""),
-    ("RIM_S_FOOT", 536, 36, LOWER_Z, ""), ("RIM_P_TOP", 401.5, 336, 0, ""), ("RIM_P_FOOT", 401.5, 285, LOWER_Z, ""),
+    ("RIM_S_FOOT", 536, 26, LOWER_Z, ""), ("RIM_P_TOP", 401.5, 336, 0, ""), ("RIM_P_FOOT", 401.5, 285, LOWER_Z, ""),
     ("RIM_W_TOP", 151.5, 406, 0, ""), ("RIM_W_FOOT", 151.5, 355, LOWER_Z, ""), ("SP_MAIN", 323, 159, LOWER_Z, ""),
     ("SP_MARKET", 259, 159, LOWER_Z, ""), ("SP_W", 170, 300, LOWER_Z, ""), ("VC_S", 560, 215, 0, ""),
     ("LAMP_FOOT", 827.5, 686, 0, ""), ("FG", 930, 110, 0, ""),
@@ -1171,7 +1171,7 @@ edge("H_S", "RIM_S_TOP")
 edge("RIM_S_TOP", "RIM_S_FOOT", [(536.0, 165.0), (536.0, 40.0)], cover=False)  # the Rim Road (STORY_LAYOUT 8)
 edge("H_S", "FG")
 edge("FG", "X3")
-edge("RIM_S_FOOT", "SP_MAIN", [(500.0, 70.0), (440.0, 94.0), (296.0, 97.0), (296.0, 159.0)])
+edge("RIM_S_FOOT", "SP_MAIN", [(528.0, 27.0), (500.0, 70.0), (440.0, 94.0), (296.0, 97.0), (296.0, 159.0)])
 edge("SP_MAIN", "SP_MARKET")
 edge("SP_MARKET", "SP_W", [(203.0, 159.0), (175.0, 159.0), (170.0, 140.0)])
 edge("SP_W", "RIM_W_FOOT")

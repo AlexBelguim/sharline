@@ -20,7 +20,7 @@
         (id: "p19_barrier_e_2", kit: "water_barrier", position: [299, 62, 0], dimensions_m: [2, 0.55, 1], yaw_deg: 90, on_ground: true),
         (id: "p19_light", kit: "light_tower", position: [303, 70, 0], dimensions_m: [3, 2, 8], yaw_deg: 200, on_ground: true),
         (id: "p19_tent", kit: "tent", position: [278, 66, 0], dimensions_m: [3.4, 2.6, 2.2], yaw_deg: 90, on_ground: true, settings: {"kind": "ridge", "paint": "orange"}),
-        (id: "p19_sign", kit: "notice_board", position: [283.5, 51, 0], dimensions_m: [2.6, 0.5, 2.3], yaw_deg: 90, on_ground: true),
+        (id: "p19_sign", kit: "sign_board", position: [283.5, 51, 0], dimensions_m: [3, 0.3, 4], yaw_deg: 90, on_ground: true, settings: {"kind": "direction"}),
         (id: "p19_handcart", kit: "pallets", position: [301, 55, 0], dimensions_m: [1.25, 1.05, 0.7], yaw_deg: 20, tilt_deg: [0, 35], on_ground: true),
         (id: "p19_belongings", kit: "luggage_pile", position: [302.5, 57.5, 0], dimensions_m: [2, 1.4, 0.5], yaw_deg: 40, on_ground: true, settings: {"count": 6, "spill": 0.8, "layout": "heap"}),
         // 20, the bus that stopped: an evacuation bus with its bonnet up, 140 m short of the Rim Road, bags on its roof, on the Low Road's verge
@@ -37,6 +37,8 @@
         (id: "p21_kerb_8", kit: "jersey_barrier", position: [136, 321, 0], dimensions_m: [6, 0.4, 0.45], yaw_deg: 0, on_ground: true),
         (id: "p21_kerb_9", kit: "jersey_barrier", position: [148, 321, 0], dimensions_m: [6, 0.4, 0.45], yaw_deg: 0, on_ground: true),
         (id: "p21_tank", kit: "tank", position: [160, 312, 0], dimensions_m: [2.4, 2.4, 4.2], yaw_deg: 0, on_ground: true, settings: {"paint": "galv"}),
+        (id: "p21_shade_0", kit: "shade_net", position: [124, 306, 0], dimensions_m: [6, 4, 2.8], yaw_deg: 0, on_ground: true, settings: {"bench": true}),
+        (id: "p21_shade_1", kit: "shade_net", position: [136, 316, 0], dimensions_m: [6, 4, 2.6], yaw_deg: 0, on_ground: true, settings: {"torn": true, "bench": false}),
         (id: "p21_shed", kit: "site_cabin", position: [102, 314, 0], dimensions_m: [3.4, 2.4, 2.5], yaw_deg: 90, on_ground: true),
         // 22, the clubhouse: the pitch's hut, where the recovery crew working the Drop slept
         (id: "p22_clubhouse", kit: "site_cabin", position: [108, 144, 0], dimensions_m: [12, 6.6, 3], yaw_deg: 0, on_ground: true),

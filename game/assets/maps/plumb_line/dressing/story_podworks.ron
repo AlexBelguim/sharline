@@ -5,7 +5,7 @@
     map_id: "plumb_line",
     pieces: [
         // the staff car park on the north apron, between the hangar and the yard road
-        (id: "pw_car_0", kit: "truck", position: [716, 288, 0], dimensions_m: [5.2, 2, 1.9], yaw_deg: 90, on_ground: true, settings: {"kind": "pickup", "colour": 2}),
+        (id: "pw_car_0", kit: "car", position: [716, 288, 0], dimensions_m: [4.3, 1.8, 1.45], yaw_deg: 90, on_ground: true, settings: {"kind": "sedan", "colour": 2}),
         (id: "pw_car_1", kit: "truck", position: [725, 289, 0], dimensions_m: [5.2, 2, 1.9], yaw_deg: 90, on_ground: true, settings: {"kind": "pickup", "colour": 0}),
         (id: "pw_car_2", kit: "service_van", position: [743, 288.5, 0], dimensions_m: [5.2, 2.1, 2.55], yaw_deg: 90, on_ground: true),
         // finished pods on their cradles in a row along the apron, waiting for the rail dock

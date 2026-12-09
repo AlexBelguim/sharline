@@ -23,6 +23,10 @@ def f(v):
 
 
 def val(v):
+    if isinstance(v, list):
+        return "[%s]" % ", ".join(val(x) for x in v)
+    if isinstance(v, tuple):
+        return "(%s)" % ", ".join(val(x) for x in v)
     if isinstance(v, bool):
         return "true" if v else "false"
     if isinstance(v, str):
@@ -283,8 +287,11 @@ BOUNDARY = [
 RIM_FENCE = [[(14, 404), (150, 404)], [(156, 404), (234, 404)], [(246, 404), (300, 404)]]
 LINE_FENCE = [[(420, 390), (420, 494)], [(420, 506), (420, 740), (494, 740)], [(506, 740), (580, 740), (580, 478)],
               [(580, 462), (580, 390)]]
-# the Line wall: precast, 3 m, the public south face (request KR-022 `wall_precast`; meanwhile chain link)
-LINE_WALL = [[(420, 390), (440, 390)], [(452, 390), (486, 390)], [(514, 390), (580, 390)]]
+# the Line wall: precast, 3 m, the public south face, with wire on top (KR-022 `wall_precast`): (from, to, its
+# broken stretches in metres from `from`). The ribbon came down through it at x 440-452; the Processional's gap
+# (486-514) is the wall's gate
+LINE_WALL = [((420, 390), (446, 390), [(20.0, 26.0)]), ((446, 390), (486, 390), [(0.0, 6.0)]),
+             ((514, 390), (547, 390), []), ((547, 390), (580, 390), [])]
 COMPOUNDS = {
     "plant": [[(680, 676), (680, 815), (930, 815), (930, 608), (868, 608)], [(852, 608), (680, 608), (680, 664)]],
     "camp": [[(150, 570), (214, 570)], [(226, 570), (291, 570), (291, 735), (226, 735)],
@@ -295,7 +302,6 @@ COMPOUNDS = {
 BREACHES = [
     ("drift", [(986, 446), (986, 404)], "the Drift: sand over the east fence, eleven years of wind"),
     ("salvagers", [(668, 14), (660, 14)], "the salvagers' cut: the mesh rolled back for the salvage camp's run"),
-    ("ribbon", [(452, 390), (440, 390)], "the ribbon's breach in the Line wall: it came down through here"),
     ("rim_hide", [(246, 404), (234, 404)], "the rim fence pushed down at the rim hide (N7)"),
 ]
 # the gates (5.2; request KR-025 `gate` on the fence, meanwhile a gap): (name, at, the fence's yaw, width, booth at,
@@ -322,6 +328,12 @@ def perimeter():
             "the breaches (STORY_LAYOUT 3.1, 5.2).")
     d.note("the Boundary: chain link, 2.4 m, 14 m inside the map's edge; the reservoir closes the north")
     for i, run in enumerate(BOUNDARY):
+        if run == [(986, 738), (986, 446)]:
+            # beside the Drift the sand has piled up the fence for 40 m before it went over (STORY_LAYOUT 4, 12)
+            d.line("boundary_%d" % i, "fence_chain_link", [(986, 738), (986, 486)], (0.2, 2.4), 30.0)
+            d.piece("boundary_%d_drifted" % i, "fence_chain_link", 986.0, 466.0, (40.0, 0.2, 2.4), 270.0,
+                    settings={"buried": [(6.0, 40.0)]})
+            continue
         d.line("boundary_%d" % i, "fence_chain_link", run, (0.2, 2.4), 30.0)
     d.note("the rim-top fence on the camp side: lower, with a gap where the Camp Hoist comes up")
     for i, run in enumerate(RIM_FENCE):
@@ -329,9 +341,12 @@ def perimeter():
     d.note("the Line fence round the anchor and the hall: chain link, 3 m")
     for i, run in enumerate(LINE_FENCE):
         d.line("line_fence_%d" % i, "fence_chain_link", run, (0.2, 3.0), 30.0)
-    d.note("the Line wall on the public south face (KR-022 wall_precast; meanwhile chain link, 3 m)")
-    for i, run in enumerate(LINE_WALL):
-        d.line("line_wall_%d" % i, "fence_chain_link", run, (0.2, 3.0), 30.0)
+    d.note("the Line wall on the public south face: precast panels with wire on top, broken down at x 440-452 "
+           "where the ribbon came down through it")
+    for i, (a, b, breach) in enumerate(LINE_WALL):
+        settings = {"breach": breach} if breach else None
+        d.piece("line_wall_%d" % i, "wall_precast", (a[0] + b[0]) / 2, (a[1] + b[1]) / 2,
+                (math.dist(a, b), 0.4, 3.0), math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), settings=settings)
     d.note("the compounds: the plant, the camp, the Pod Works' yard")
     for name, runs in COMPOUNDS.items():
         for i, run in enumerate(runs):
@@ -376,6 +391,10 @@ def perimeter():
 
 # ------------------------------------------------------------------------------------------------ utilities (5.3)
 HV_A = [(746, 612), (690, 598), (630, 584), (585, 566), (572, 558)]
+# the lattice pylons (KR-093 `pylon_lattice`): line A's three and line B's four, each strung to the next (the last to
+# its substation's gantry)
+PYLONS = {"a": [(690, 598), (630, 584), (585, 566), (572, 558)],
+          "b": [(925, 596), (932, 500), (932, 400), (930, 318), (876, 280)]}
 HV_B = [(776, 620), (925, 596), (932, 500), (932, 400), (930, 318), (876, 280)]
 # (line B crosses the Lamp Road twice: its pieces stop either side, the wires' span over the road left out)
 HV_RUNS = {"a": HV_A, "b_plant": [(776, 620), (850, 608)],
@@ -403,10 +422,13 @@ def along_every(pts, every, start=0.0):
 def utilities():
     d = Doc("utilities", "pylon lines A and B, the cooling pipes, the water main's valves and the substations "
             "(STORY_LAYOUT 5.3).")
-    d.note("pylon lines A and B, from the plant's transformer yard (pylon_lattice is a new request; meanwhile the "
-           "tallest pole_line, a pole every 40-50 m)")
-    for name, pts in HV_RUNS.items():
-        d.line("pylons_" + name, "pole_line", pts, (3.0, 11.0), 160.0, {"every_m": 50.0})
+    d.note("pylon lines A and B, from the plant's transformer yard: lattice pylons strung each to the next")
+    for name, pts in PYLONS.items():
+        for i, (a, b) in enumerate(zip(pts, pts[1:])):
+            span = math.dist(a, b)
+            d.piece("pylon_%s_%d" % (name, i), "pylon_lattice", a[0], a[1], (8.0, 8.0, 28.0),
+                    math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])),
+                    settings={"wires_m": round(span, 1), "sag_m": 7.0 if span > 40 else 2.0})
     d.note("the cooling pipes: twin pipes on saddles from the pump house to the turbine hall's north wall")
     for k, side in enumerate((-0.9, 0.9)):
         d.line("cooling_%d" % k, "pipe_run", offset(COOLING, side), (0.8, 1.2), 30.0, {"paint": "water"})

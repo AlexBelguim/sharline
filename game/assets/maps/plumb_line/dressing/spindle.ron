@@ -17,7 +17,7 @@
         (id: "sp_main_lamp_6", kit: "street_lamp", position: [298.6, 292, 0], dimensions_m: [1.6, 0.5, 7], yaw_deg: 180, on_ground: true),
         (id: "sp_main_lamp_7", kit: "street_lamp", position: [298.6, 322, 0], dimensions_m: [1.6, 0.5, 7], yaw_deg: 180, on_ground: true),
         // the market square: the departure board, the recovery crew's crane with its jib over the ribbon
-        (id: "sp_square_board", kit: "notice_board", position: [259, 168, 0], dimensions_m: [2.6, 0.6, 2.3], yaw_deg: 0, on_ground: true),
+        (id: "sp_square_board", kit: "sign_board", position: [259, 168, 0], dimensions_m: [2.4, 0.3, 2.4], yaw_deg: 0, on_ground: true, settings: {"kind": "map_board"}),
         (id: "sp_square_crane", kit: "plant_vehicle", position: [263, 196, 0], dimensions_m: [11, 3, 3.8], yaw_deg: 80, on_ground: true, settings: {"kind": "mobile_crane", "jib_deg": 40}),
         // the terraces' bin stores, against the back walls on the alleys
         (id: "sp_bins_0", kit: "wheelie_bins", position: [203, 124.4, 0], dimensions_m: [2.3, 0.85, 1.25], yaw_deg: 0, on_ground: true),

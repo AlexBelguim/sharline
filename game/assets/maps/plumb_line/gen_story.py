@@ -14,26 +14,23 @@ from gen_dressing import Doc, f, val
 
 # the stand-ins used here for pieces the kit does not have (STORY_LAYOUT 12.1), for the as-built notes
 FALLBACKS = {
-    "car": "truck kind pickup or service_van",
-    "boulder": "rock",
+    "boulder": "rock (a mossless desert rock up to 4 m is requested)",
     "crate_stack": "crates",
     "drum_group": "drums",
-    "sign_board": "notice_board",
     "shed": "site_cabin",
-    "weighbridge": "left out (the road's own asphalt)",
     "cargo walker": "machine_wreck kind hound at its largest",
     "cargo_pod": "container",
-    "rail_wagon": "flatrack (rail_wagon is a batch 8 draft)",
-    "handcart": "pallets, tipped",
-    "camp_chair, rod rests, bolt cutters, jack, bedroll, tally marks, hard hats": "left out (R12 small_props)",
-    "survey_pillar": "left out (R12); the tripod and the ring of stones stand",
+    "rod rests, bolt cutters, jack, bedroll, tally marks": "left out (no pieces)",
+    "camp_chair, bicycle, handcart, wheelbarrow, survey_pillar, goal_post": "left out: art only and over 0.5 m, so "
+    "kit_check calls them fake cover (asked of the kit)",
+    "handcart": "a tipped lashing_cage (6), pallets (19)",
     "fire_small": "drums (a burn barrel)",
     "cool box": "twistlock_bin",
     "low block walls": "jersey_barrier at its lowest",
-    "shade_net, wheelbarrow, goal_post": "left out (R12)",
     "the trench itself": "left out (no terrain cut yet): its excavator, pipes and tape stand",
     "tarp_shelter": "tent kind tarp",
-    "luggage_pile": "luggage_pile (the kit has it)",
+    "building_shell": "Spindle keeps its own buildings",
+    "the winch house": "site_cabin (lift_incline's solid rails would fill the mover's track)",
 }
 
 
@@ -98,6 +95,7 @@ def side(p, yaw, d):
 
 
 PICKUP = (5.2, 2.0, 1.9)
+CAR = (4.3, 1.8, 1.45)
 VAN = (5.2, 2.1, 2.55)
 BUS = (12.0, 2.55, 3.4)
 COACH = (12.5, 2.55, 3.6)
@@ -138,9 +136,9 @@ def tower():
             "the West Road (STORY_LAYOUT 3.3). The shutters and the closed roof are the map's own (set pieces).")
     d.note("the staff car park west of the tower: a few cars still in their reserved bays (stand-in for car: "
            "pickups and vans)")
-    d.piece("tower_car_0", "truck", 262.0, 489.0, PICKUP, 90.0, settings={"kind": "pickup", "colour": 1})
+    d.piece("tower_car_0", "car", 262.0, 489.0, CAR, 90.0, settings={"kind": "sedan", "colour": 1})
     d.piece("tower_car_1", "service_van", 271.0, 488.5, VAN, 90.0)
-    d.piece("tower_car_2", "truck", 292.0, 522.0, PICKUP, 270.0, settings={"kind": "pickup", "colour": 3})
+    d.piece("tower_car_2", "car", 292.0, 522.0, CAR, 270.0, settings={"kind": "hatch", "colour": 3})
     d.note("the flagpole row along the road front: the Authority's flags, faded")
     d.piece("tower_flags", "flag_line", 309.0, 524.0, (10.0, 0.3, 2.2), 0.0, collides=False,
             settings={"kind": "flags", "every_m": 3.0})
@@ -154,7 +152,7 @@ def podworks():
     d = Doc("story_podworks", "outside the Pod Works: the staff car park on the north apron, the finished pods on "
             "cradles, the scrap bay at the east end (STORY_LAYOUT 3.5).")
     d.note("the staff car park on the north apron, between the hangar and the yard road")
-    d.piece("pw_car_0", "truck", 716.0, 288.0, PICKUP, 90.0, settings={"kind": "pickup", "colour": 2})
+    d.piece("pw_car_0", "car", 716.0, 288.0, CAR, 90.0, settings={"kind": "sedan", "colour": 2})
     d.piece("pw_car_1", "truck", 725.0, 289.0, PICKUP, 90.0, settings={"kind": "pickup", "colour": 0})
     d.piece("pw_car_2", "service_van", 743.0, 288.5, VAN, 90.0)
     d.note("finished pods on their cradles in a row along the apron, waiting for the rail dock")
@@ -227,7 +225,7 @@ def visitor():
     d.note("the coach park: the two coaches that did not leave, and a few cars")
     d.piece("vc_coach_0", "truck", 560.0, 196.0, COACH, 90.0, settings={"kind": "coach", "colour": 4})
     d.piece("vc_coach_1", "truck", 567.0, 197.5, COACH, 92.0, settings={"kind": "coach", "colour": 4})
-    d.piece("vc_car_0", "truck", 593.0, 204.0, PICKUP, 90.0, settings={"kind": "pickup", "colour": 1})
+    d.piece("vc_car_0", "car", 593.0, 204.0, CAR, 90.0, settings={"kind": "hatch", "colour": 4})
     d.piece("vc_car_1", "service_van", 600.5, 203.0, VAN, 95.0)
     d.note("17, the Plaza stop: the site shuttle at its stop, doors open, beside the ticket kiosks, the vending "
            "machines and the departure board")
@@ -237,7 +235,7 @@ def visitor():
     d.piece("p17_kiosk_1", "gate_booth", 456.5, 304.0, (2.2, 1.8, 2.8), 0.0)
     d.piece("p17_vending_0", "vending", 446.0, 321.0, (0.95, 0.8, 1.9), 270.0)
     d.piece("p17_vending_1", "vending", 447.2, 321.0, (0.95, 0.8, 1.9), 270.0)
-    d.piece("p17_board", "notice_board", 442.0, 321.5, (2.6, 0.5, 2.3), 0.0)
+    d.piece("p17_board", "sign_board", 442.0, 321.5, (2.4, 0.3, 2.4), 0.0, settings={"kind": "map_board"})
     d.write()
 
 
@@ -257,7 +255,8 @@ def freight():
     d.note("the customs shed (stand-in for shed: two site cabins end to end)")
     d.piece("fg_customs_0", "site_cabin", 928.0, 79.0, (12.0, 6.0, 3.2), 90.0)
     d.piece("fg_customs_1", "site_cabin", 928.0, 92.5, (12.0, 6.0, 3.2), 90.0)
-    d.note("the two inbound lorries pulled onto the verge for the weighbridge, never unloaded")
+    d.note("the weighbridge in the inbound lane, and the two lorries pulled onto the verge for it, never unloaded")
+    d.piece("fg_weighbridge", "weighbridge", 953.8, 60.0, (12.0, 3.6, 0.45), 90.0)
     d.piece("fg_lorry_0", "truck", 951.8, 84.0, (10.0, 2.5, 3.4), 90.0,
             settings={"kind": "flat", "load": "bags", "load_amt": 0.8})
     d.piece("fg_lorry_1", "truck", 952.0, 100.0, (10.0, 2.5, 3.4), 92.0,
@@ -291,12 +290,11 @@ def small_west():
     p = (178.0, 500.0 + 14.0 * 70.0 / 112.0)
     tx, ty = side(p, yaw, -6.5)
     d.piece("p01_tanker", "fuel_bowser", tx, ty, (8.0, 2.5, 3.0), yaw, tilt=(0.0, 3.0))
-    for i in range(3):
-        jx, jy = side((tx - 3.0 + 1.4 * i, ty), yaw, -3.2)
-        d.piece("p01_jerrycans_%d" % i, "drums", jx, jy, (0.6, 0.6, 0.53), yaw)
+    jx, jy = side((tx - 1.6, ty), yaw, -3.2)
+    d.piece("p01_jerrycans", "jerrycan_row", jx, jy, (2.0, 0.4, 0.5), yaw, settings={"count": 8, "mixed": False})
     d.piece("p01_toolbox", "twistlock_bin", tx + 5.4, ty - 2.6, (0.8, 0.6, 0.5), yaw + 20.0)
     d.note("2, Datum Zero: the survey pillar the Line was staked from, in a ring of whitewashed stones, a rusted "
-           "tripod beside it (the pillar is left out: R12)")
+           "tripod beside it (the pillar waits on the kit: it is art only and taller than half a metre)")
     for i, (x, y) in enumerate(ring_pts(75.0, 625.0, 3.2, 7, 10.0)[:-1]):
         d.piece("p02_stone_%d" % i, "rock", x, y, (0.9, 0.7, 0.45), 40.0 * i)
     d.piece("p02_tripod", "survey_tripod", 79.6, 627.5, (1.8, 1.8, 2.2), 20.0, settings={"kind": "level"})
@@ -345,6 +343,8 @@ def small_north():
             settings={"kind": "excavator", "jib_deg": 20.0})
     d.piece("p07_pipes", "pipes", 381.0, 765.0, (6.2, 1.8, 0.95), 2.0)
     d.piece("p07_welder", "genset", 392.0, 766.5, (1.6, 0.65, 0.95), 0.0)
+    for i, (x, y, yaw) in enumerate(((388.6, 769.4, 30.0), (370.0, 767.6, 200.0))):
+        d.piece("p07_hard_hat_%d" % i, "hard_hat", x, y, (0.3, 0.24, 0.15), yaw, settings={"colour": i})
     d.piece("p07_tape", "flag_line", 380.0, 772.0, (30.0, 0.3, 1.0), 0.0, collides=False,
             settings={"kind": "tape", "every_m": 3.0})
     d.note("8, the fishing spot: a cool box on the reservoir's bank and the skiff pulled up beside it")
@@ -381,19 +381,32 @@ def small_east():
         yaw += (i * 37 % 7) - 3.0
         if kind == "van":
             d.piece("p10_queue_%d" % i, "service_van", x, y, VAN, yaw)
-        elif kind == "pickup":
+        elif kind == "pickup" and i % 3 == 1:
             d.piece("p10_queue_%d" % i, "truck", x, y, PICKUP, yaw, settings={"kind": "pickup", "colour": i % 5})
+        elif kind == "pickup":
+            # a car, its doors open: they got out and walked on
+            d.piece("p10_queue_%d" % i, "car", x, y, CAR, yaw,
+                    settings={"kind": "sedan" if i % 2 else "hatch", "colour": i % 6, "doors_open": True})
         else:
             d.piece("p10_queue_%d" % i, "truck", x, y, BUS if kind == "bus" else COACH, yaw,
                     settings={"kind": kind, "colour": 2 if kind == "bus" else 4, "roof_bags": i % 2 == 0})
     d.note("11, Shore Gate: a security pickup nosed against the chained gate; someone tried the other way out")
     d.piece("p11_pickup", "truck", 979.0, 746.0, PICKUP, 2.0, settings={"kind": "pickup", "colour": 0})
-    d.note("12, the Drift: a patrol pickup buried to its roof bar (the dunes are nature.ron's)")
+    d.note("12, the Drift: a patrol pickup buried to its roof bar; dunes walking in from the west, and sand drifted "
+           "against the flattened fence")
+    for i, (x, y, size, yaw) in enumerate(((962.0, 437.0, (14.0, 10.0, 2.5), 0.0), (962.0, 409.0, (12.0, 9.0, 2.0), 12.0),
+                                          (948.0, 424.0, (9.0, 7.0, 1.4), 350.0))):
+        d.piece("p12_dune_%d" % i, "dune", x, y, size, yaw, settings={"kind": "barchan"})
+    for i, y in enumerate((437.0, 412.0)):
+        d.piece("p12_drift_%d" % i, "dune", 983.6, y, (8.0, 4.0, 1.6), 270.0, settings={"kind": "drift"})
     d.piece("p12_pickup", "truck", 980.0, 424.0, PICKUP, 95.0, z=-1.1, tilt=(4.0, -6.0),
             settings={"kind": "pickup", "colour": 0})
     d.note("13, the runaway wagon: a ballast wagon pushed through the buffers and off the rails' end; its pod "
-           "burst (stand-ins: a flatrack for the wagon, a masonry heap for the ballast)")
-    d.piece("p13_wagon", "flatrack", 831.0, 502.0, (12.0, 2.8, 1.45), 14.0, tilt=(0.0, 7.0))
+           "burst: the track's end and its buffer stop knocked askew behind it, the ballast spilt ahead")
+    d.piece("p13_track", "rail_track", 809.6, 496.5, (12.0, 3.0, 0.35), 14.0, settings={"overgrown": True})
+    d.piece("p13_buffers", "buffer_stop", 816.6, 498.2, (2.4, 2.6, 1.5), 14.0, tilt=(0.0, 14.0))
+    d.piece("p13_wagon", "rail_wagon", 831.0, 502.0, (9.0, 2.6, 2.4), 14.0,
+            settings={"kind": "ballast", "derailed": 0.35, "colour": 2})
     d.piece("p13_ballast", "scrap_heap", 841.0, 509.0, (6.0, 4.0, 1.0), 30.0, settings={"kind": "masonry"})
     d.piece("p13_pod", "container", 846.0, 499.0, (6.06, 2.44, 2.59), 70.0, tilt=(12.0, 0.0),
             settings={"colour": 3, "snow_cap": False})
@@ -449,7 +462,7 @@ def small_south():
         d.piece("p19_barrier_e_%d" % i, "water_barrier", 299.0, y + 1.2, (2.0, 0.55, 1.0), 90.0)
     d.piece("p19_light", "light_tower", 303.0, 70.0, (3.0, 2.0, 8.0), 200.0)
     d.piece("p19_tent", "tent", 278.0, 66.0, (3.4, 2.6, 2.2), 90.0, settings={"kind": "ridge", "paint": "orange"})
-    d.piece("p19_sign", "notice_board", 283.5, 51.0, (2.6, 0.5, 2.3), 90.0)
+    d.piece("p19_sign", "sign_board", 283.5, 51.0, (3.0, 0.3, 4.0), 90.0, settings={"kind": "direction"})
     d.piece("p19_handcart", "pallets", 301.0, 55.0, (1.25, 1.05, 0.7), 20.0, tilt=(0.0, 35.0))
     d.piece("p19_belongings", "luggage_pile", 302.5, 57.5, (2.0, 1.4, 0.5), 40.0,
             settings={"count": 6, "spill": 0.8, "layout": "heap"})
@@ -466,6 +479,9 @@ def small_south():
             d.piece("p21_kerb_%d" % n, "jersey_barrier", x, y, (6.0 if (i + j) % 3 else 4.5, 0.4, 0.45), 0.0)
             n += 1
     d.piece("p21_tank", "tank", 160.0, 312.0, (2.4, 2.4, 4.2), 0.0, settings={"paint": "galv"})
+    d.piece("p21_shade_0", "shade_net", 124.0, 306.0, (6.0, 4.0, 2.8), 0.0, settings={"bench": True})
+    d.piece("p21_shade_1", "shade_net", 136.0, 316.0, (6.0, 4.0, 2.6), 0.0, settings={"torn": True, "bench": False})
+
     d.piece("p21_shed", "site_cabin", 102.0, 314.0, (3.4, 2.4, 2.5), 90.0)
     d.note("22, the clubhouse: the pitch's hut, where the recovery crew working the Drop slept")
     d.piece("p22_clubhouse", "site_cabin", 108.0, 144.0, (12.0, 6.6, 3.0), 0.0)
@@ -527,7 +543,7 @@ def spindle():
     for i, y in enumerate(range(112, 330, 30)):
         d.piece("sp_main_lamp_%d" % i, "street_lamp", 298.6, float(y), (1.6, 0.5, 7.0), 180.0)
     d.note("the market square: the departure board, the recovery crew's crane with its jib over the ribbon")
-    d.piece("sp_square_board", "notice_board", 259.0, 168.0, (2.6, 0.6, 2.3), 0.0)
+    d.piece("sp_square_board", "sign_board", 259.0, 168.0, (2.4, 0.3, 2.4), 0.0, settings={"kind": "map_board"})
     d.piece("sp_square_crane", "plant_vehicle", 263.0, 196.0, (11.0, 3.0, 3.8), 80.0,
             settings={"kind": "mobile_crane", "jib_deg": 40.0})
     d.note("the terraces' bin stores, against the back walls on the alleys")
@@ -584,6 +600,7 @@ def camp():
     d.note("the keep-alive crew's row, nearest the canteen: plant pots at the doors, a string of lights")
     for i, x in enumerate((238.0, 253.0, 268.0)):
         d.piece("camp_pots_%d" % i, "planter", x, 671.2, (1.0, 0.5, 0.85), 0.0)
+
     d.piece("camp_lights", "flag_line", 253.0, 673.5, (36.0, 0.3, 2.2), 0.0, collides=False,
             settings={"kind": "lamps", "every_m": 3.0})
     d.note("the fuel store and its genset in the south-east corner, fenced, as far from the dorms as the fence "
@@ -594,6 +611,7 @@ def camp():
         d.piece("camp_fuel_fence_%d" % i, "fence_chain_link", (a[0] + b[0]) / 2, (a[1] + b[1]) / 2,
                 (math.dist(a, b), 0.2, 2.0), yaw)
     d.piece("camp_fuel_tank", "tank", 283.0, 583.5, (4.0, 2.0, 2.0), 0.0, settings={"lying": True, "paint": "white"})
+    d.piece("camp_jerrycans", "jerrycan_row", 278.5, 576.0, (1.6, 0.4, 0.5), 0.0, settings={"count": 6})
     d.piece("camp_genset", "genset", 282.0, 577.0, (3.2, 1.3, 1.9), 0.0)
     d.write()
 
@@ -655,7 +673,7 @@ AVOID = 'avoid: [Tags(["road"], 3.0), Routes(2.0), Pieces(2.0), Spawns(8.0), Ext
 def nature():
     d = Doc("nature", "natural ground detail: stones, scrub, agave and grass under a metre in each open zone, the "
             "Camp Wash's scrub, and the five rock outcrops (STORY_LAYOUT 4 K1-K5, 12). No piece here is cover but "
-            "the outcrops. The Drift's dunes are left out until `dune` is approved; the art's sand paint stands.")
+            "the outcrops. The Drift's dunes are story_small_east's (12).")
     for id, outline, _ in OPEN_ZONES:
         d.area(id, outline, ["open"])
     d.area("nat_wash", WASH, ["open", "wash"])

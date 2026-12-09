@@ -21,6 +21,8 @@
         (id: "p07_excavator", kit: "plant_vehicle", position: [359, 765, 0], dimensions_m: [8, 3, 3.5], yaw_deg: 15, on_ground: true, settings: {"kind": "excavator", "jib_deg": 20}),
         (id: "p07_pipes", kit: "pipes", position: [381, 765, 0], dimensions_m: [6.2, 1.8, 0.95], yaw_deg: 2, on_ground: true),
         (id: "p07_welder", kit: "genset", position: [392, 766.5, 0], dimensions_m: [1.6, 0.65, 0.95], yaw_deg: 0, on_ground: true),
+        (id: "p07_hard_hat_0", kit: "hard_hat", position: [388.6, 769.4, 0], dimensions_m: [0.3, 0.24, 0.15], yaw_deg: 30, on_ground: true, settings: {"colour": 0}),
+        (id: "p07_hard_hat_1", kit: "hard_hat", position: [370, 767.6, 0], dimensions_m: [0.3, 0.24, 0.15], yaw_deg: 200, on_ground: true, settings: {"colour": 1}),
         (id: "p07_tape", kit: "flag_line", position: [380, 772, 0], dimensions_m: [30, 0.3, 1], yaw_deg: 0, on_ground: true, collides: false, settings: {"kind": "tape", "every_m": 3}),
         // 8, the fishing spot: a cool box on the reservoir's bank and the skiff pulled up beside it
         (id: "p08_skiff", kit: "lifeboat", position: [452, 831, 0], dimensions_m: [5, 2, 1.3], yaw_deg: 10, on_ground: true, settings: {"tarp": false, "hang": "none"}),

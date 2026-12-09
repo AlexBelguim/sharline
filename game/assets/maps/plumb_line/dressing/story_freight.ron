@@ -7,7 +7,8 @@
         // the customs shed (stand-in for shed: two site cabins end to end)
         (id: "fg_customs_0", kit: "site_cabin", position: [928, 79, 0], dimensions_m: [12, 6, 3.2], yaw_deg: 90, on_ground: true),
         (id: "fg_customs_1", kit: "site_cabin", position: [928, 92.5, 0], dimensions_m: [12, 6, 3.2], yaw_deg: 90, on_ground: true),
-        // the two inbound lorries pulled onto the verge for the weighbridge, never unloaded
+        // the weighbridge in the inbound lane, and the two lorries pulled onto the verge for it, never unloaded
+        (id: "fg_weighbridge", kit: "weighbridge", position: [953.8, 60, 0], dimensions_m: [12, 3.6, 0.45], yaw_deg: 90, on_ground: true),
         (id: "fg_lorry_0", kit: "truck", position: [951.8, 84, 0], dimensions_m: [10, 2.5, 3.4], yaw_deg: 90, on_ground: true, settings: {"kind": "flat", "load": "bags", "load_amt": 0.8}),
         (id: "fg_lorry_1", kit: "truck", position: [952, 100, 0], dimensions_m: [10, 2.5, 3.4], yaw_deg: 92, on_ground: true, settings: {"kind": "flat", "load": "bags", "load_amt": 0.6}),
     ],

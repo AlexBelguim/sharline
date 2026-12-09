@@ -724,6 +724,7 @@ The playtest list is `PLAYTEST_STORY.md`.
 - **The bus that stopped:** its two duffels lie beside it, not on its roof. A loot spot needs a floor of the
   code-built level.
 - **The culvert squat's** stash is loose loot: the wash's floor is too uneven for a container's footprint.
+- **The Rim Road's nav node** stands at the ramp's foot (536, 26), not on the ramp.
 - **Two verge stories** were added so that the Shore Road and the South Road meet the spacing rule: the fishing
   party's pickup on the Shore Road's verge, and the Pod Works' last skip at the South Road's bend.
 - **The nav graph's** Rim edges follow the lifts' stairs (x 401.5, 151.5) and the Rim Road. Spindle's legs go round
@@ -733,26 +734,25 @@ The playtest list is `PLAYTEST_STORY.md`.
 
 ### 14.3 Stand-ins (12.1 fallbacks)
 
+Since the kit's batches 8-10 were approved, the Line wall is `wall_precast` (broken at x 440-452 where the ribbon came
+through), lines A and B are seven `pylon_lattice` pylons strung each to the next, the Drift has `dune`s and a buried
+fence, and the cars, signs, the runaway wagon (`rail_wagon` with its track end and buffer stop), hard hats,
+jerrycans, shade nets and the weighbridge are the real pieces. What still stands in:
+
 | Asked for | Stands as |
 |---|---|
-| `car` | `truck` kind pickup, or `service_van` |
-| `boulder` | `rock` (the kit's has moss) |
+| `boulder` | `rock` (the kit's has moss). K1-K5 move to `rock_bare` (kind outcrop, up to 10 x 6 x 4 m) when batch 11 is approved |
+| `handcart` | a tipped `lashing_cage` (6), pallets (19): the kit's `handcart` reads as fake cover |
 | `crate_stack`, `drum_group` | `crates`, `drums` |
-| `sign_board` | `notice_board` |
 | `shed` | `site_cabin` |
 | `cargo_pod` | `container` |
-| `rail_wagon` | `flatrack` (`rail_wagon` is a batch 8 draft) |
 | cargo walker | `machine_wreck` kind hound |
-| `handcart` | a tipped `lashing_cage` |
 | `fire_small` | `drums` (a burn barrel) |
 | cool box | `twistlock_bin` |
 | low block walls | `jersey_barrier` at its lowest |
 | `tarp_shelter` | `tent` kind tarp |
-| `wall_precast` | `fence_chain_link` |
-| `pylon_lattice` | `pole_line` |
 | `building_shell` | Spindle keeps its own buildings |
 | the winch house | `site_cabin`. The kit's `lift_incline` is a cage hoist whose solid stepped rails would fill the mover car's track. |
-| `dune` | left out (a draft); the art's sand paint and the buried pickup stand for the Drift |
 
 ### 14.4 Not built yet
 
@@ -762,10 +762,9 @@ The playtest list is `PLAYTEST_STORY.md`.
 - The batch plant's conveyor.
 - The penstock.
 - The Notch (question 9).
-- R12's small props:
-  - the survey pillar;
-  - camp chairs, hard hats on the ground, jerrycan rows, bicycles, wheelbarrows, goal posts, shade nets;
-  - turnstiles, the weighbridge.
+- R12's survey pillar, camp chairs, bicycles, handcarts, wheelbarrows and goal posts: the kit draws them with no
+  collision, and at over half a metre `kit_check` calls them fake cover (an error). Asked of the kit. The
+  turnstiles are not placed. Hard hats, jerrycans, shade nets and the weighbridge stand.
 - Spindle's scaffold, standing gable and washing lines.
 - The cooling pipes' stile.
 

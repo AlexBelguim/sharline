@@ -142,7 +142,7 @@ for i, (x, y, yaw, ch) in enumerate([(250.0, 180.0, 0.0, {"supply_crate": 2, "du
                                      (270.0, 172.0, 180.0, {"gang_box": 1, "supply_crate": 1}), (245.0, 200.0, 270.0, {"med_case": 1, "cooler": 1}),
                                      (275.0, 190.0, 0.0, {"cooler": 2, "ammo_box": 1})]):
     box(f"market_{i+1}", x, y, -14.0, yaw, ch, group="market")
-box("alley_duffel", 203.0, 150.0, -14.0, 90.0, {"duffel": 2, "backpack": 1, "none": 2})
+box("alley_duffel", 203.0, 158.5, -14.0, 90.0, {"duffel": 2, "backpack": 1, "none": 2})
 box("alley_backpack", 323.0, 125.0, -14.0, 0.0, {"backpack": 1, "none": 1})
 box("rim_crate", 380.0, 300.0, -14.0, 0.0, {"supply_crate": 1, "ewaste_cage": 1, "none": 1})
 box("clinic_med", 337.0, 160.0, -14.0, 270.0, {"med_case": 3, "none": 1})

@@ -1,4 +1,4 @@
-// SKYFOOT's dressing: natural ground detail: stones, scrub, agave and grass under a metre in each open zone, the Camp Wash's scrub, and the five rock outcrops (STORY_LAYOUT 4 K1-K5, 12). No piece here is cover but the outcrops. The Drift's dunes are left out until `dune` is approved; the art's sand paint stands.
+// SKYFOOT's dressing: natural ground detail: stones, scrub, agave and grass under a metre in each open zone, the Camp Wash's scrub, and the five rock outcrops (STORY_LAYOUT 4 K1-K5, 12). No piece here is cover but the outcrops. The Drift's dunes are story_small_east's (12).
 // Written by ../gen_dressing.py from the story layout's tables: edit that, not this file.
 (
     schema: 2,
