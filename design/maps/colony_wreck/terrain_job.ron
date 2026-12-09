@@ -3,7 +3,7 @@
 (
     agent: Some("hullfall-story"),
     map: "hullfall",
-    standard: ["bird", "bird_wreck", "top", "top_scar", "top_furrow"],
+    standard: ["bird", "bird_wreck", "top", "top_scar", "top_furrow", "small_p21"],
     shots: [
         (name: "scar_ember", eye: (728.2, 519.4, -3.2), look_at: (621.3, 472.3, 6.0), fov: 75, note: "the Ember Field at eye height, toward Hold Aft (the standard shot, moved with the scar's bend)"),
         (name: "scar_furrow", eye: (482.4, 374.2, -5.2), look_at: (372.5, 304.6, 6.0), fov: 75, note: "the Furrow at eye height, toward the Bow (the standard shot, moved with the bend)"),
@@ -14,5 +14,11 @@
         (name: "derrick_high", eye: (447.0, 292.5, 22.0), look_at: (430.5, 359.9, 8.0), fov: 60, note: "the derrick from above the south-east berm"),
         (name: "forest_roll", eye: (700.0, 250.0, 14.0), look_at: (560.0, 180.0, 0.0), fov: 70, note: "over the south forest: the rises, the hollows and a gully"),
         (name: "forest_gully", eye: (400.0, 360.0, 45.0), look_at: (280.0, 352.0, -3.0), fov: 70, note: "the east bank from above: a gully running toward the gorge's rim"),
+        (name: "gorge_rim", eye: (262.0, 520.0, 42.0), look_at: (222.0, 690.0, -8.0), fov: 70, note: "up the gorge from over its east rim: the rim's bays and the gullies' notches on both banks"),
+        (name: "gorge_notch", eye: (268.0, 600.0, 6.0), look_at: (236.0, 640.0, -4.0), fov: 75, note: "the east rim at eye height, toward the gorge: its lip, a bay or a notch"),
+        (name: "edge_south", eye: (542.6, 356.5, 7.0), look_at: (643.6, 439.1, 2.0), fov: 75, note: "the scar's south-east edge at eye height, up the scar: snapped trees, the ones behind them leaning, scorch on the berm"),
+        (name: "edge_north", eye: (507.6, 462.0, 7.0), look_at: (607.2, 511.0, 2.0), fov: 75, note: "the scar's north-west edge at eye height, up the scar: the same on the other side"),
+        (name: "burn_edge", bird: (yaw_deg: 330, pitch_deg: 55, bounds: ((640.0, 480.0, -5.0), (960.0, 760.0, 20.0))), note: "the Burn from the air: its edge against the green woods, the Screen the fire missed"),
+        (name: "cut_block", bird: (yaw_deg: 20, pitch_deg: 55, bounds: ((60.0, 120.0, -5.0), (350.0, 340.0, 20.0))), note: "the West Cut from the air: its churned ground and stumps, the planted blocks beside it"),
     ],
 )
