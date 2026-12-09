@@ -562,7 +562,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** RIM (Early Bird, the recovery tug). **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `terminal_tractor`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 4): `art/mocks/kit/requests/batch_4/aircraft_tug.png`, `aircraft_tug_v2.png` (`bogged`). Its own piece, 4 x 2 x 1.6 m; a draft in `game/assets/data/kit/field.ron`.
 
 ### KR-050: `fence_drift_board`
 - **Kind:** new piece (a Path), or a `boards` setting on `fence_chain_link`
@@ -589,7 +589,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** RIM. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `crate_stack` (tarp).
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 4): `art/mocks/kit/requests/batch_4/air_drop_pallet.png` (with its parachute), `air_drop_pallet_v2.png` (`burst`, no parachute). 2 x 2 x 1.4 m; a draft in `field.ron`.
 
 ### KR-053: `snow_pit`
 - **Kind:** new piece (needs a small terrain cut or a sunken box)
@@ -643,7 +643,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** RIM. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `gantry_crane` + `mast_lattice`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 4): `art/mocks/kit/requests/batch_4/headframe.png`. 18 x 3 x 10 m by default: the span is the piece's length and the beam's top its height (no `span_m`, `h` settings); `drop_m`, `counterweights`. The rim's edge is the piece's -t side. The counterweights stand still high under the rim, so the flat bench hides them. A draft in `field.ron`.
 
 ### KR-059: `call_post`
 - **Kind:** new piece
@@ -652,7 +652,7 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 - **Maps (1):** RIM. **Also named by:** none.
 - **Blocks a build:** no.
 - **Fallback:** `lamp_post`.
-- **Status:** awaiting picture
+- **Status:** picture ready (batch 4): `art/mocks/kit/requests/batch_4/call_post.png`, `call_post_v2.png` (`sound: bell`, `lit: false`). 0.3 x 0.3 x 2.4 m; a draft in `field.ron`.
 
 ### KR-060: `tree_forest_*` setting `topped_at_m`
 - **Kind:** new setting on an existing piece
@@ -896,3 +896,45 @@ One line per batch: the shared ids it builds, the requests it answers, the user'
 New requests from any map (also CHARTER CROSS, Harbour Yard, FLEET) go here, from `KR-086`.
 
 (none yet)
+
+### KR-086: `cargo_sledge`
+- **Kind:** new piece
+- **What:** a sledge on two runners with a tow bar and a load (`load`: none, crates, drums, bags, tubes), bare or under a lashed `tarp`; `tipped` on its side with a bare load on the ground beside it. About 14 uses: the Cargo Lines, the pier, the Air Gate's luggage train, the small places.
+- **Size / materials:** 5 x 2.2 x 1.6 m. Sledge `sheet_metal`, load `wood_thin`.
+- **Maps (1):** RIM (the rebuild, `design/maps/ice_station/STORY_LAYOUT.md` 7 and 14). **Also named by:** none.
+- **Blocks a build:** no.
+- **Fallback:** `flatrack`.
+- **Status:** picture ready (batch 4): `art/mocks/kit/requests/batch_4/cargo_sledge.png` (tarped crates), `_v2` (drums), `_v3` (bags), `_v4` (tubes, tipped), `_v5` (tarped, tipped). A draft in `game/assets/data/kit/field.ron`.
+
+### KR-087: `tent`
+- **Kind:** new piece
+- **What:** a field tent, `kind` ridge or pyramid, `paint`. Strain Camp. (The tarp lean-to of KR-008 is asked as a setting on this piece; it comes with batch 5.)
+- **Size / materials:** 3 x 2.4 x 1.8 m. `fabric`.
+- **Maps (1):** RIM (the rebuild, `design/maps/ice_station/STORY_LAYOUT.md` 7 and 14). **Also named by:** none.
+- **Blocks a build:** no.
+- **Fallback:** `hut_skid`.
+- **Status:** picture ready (batch 4): `art/mocks/kit/requests/batch_4/tent.png`, `tent_v2.png` (`kind: pyramid`). A draft in `field.ron`.
+
+### KR-088: `lifeboat`
+- **Kind:** new piece
+- **What:** a ship's lifeboat on chocks, under a lashed cover (`tarp`) or open. The lifeboat camp.
+- **Size / materials:** 7 x 2.6 x 1.6 m. Hull `plastic`.
+- **Maps (1):** RIM (the rebuild, `design/maps/ice_station/STORY_LAYOUT.md` 7 and 14). **Also named by:** none.
+- **Blocks a build:** no.
+- **Fallback:** `skip`.
+- **Status:** picture ready (batch 4): `art/mocks/kit/requests/batch_4/lifeboat.png`, `lifeboat_v2.png` (open). A draft in `field.ron`.
+
+### KR-089: `scrap_heap`
+- **Kind:** new piece
+- **What:** a heap of scrap: bent plate, beams, crushed drums, tyres. The Retro Yard.
+- **Size / materials:** 4 x 3 x 1.4 m. `sheet_metal`.
+- **Maps (1):** RIM (the rebuild, `design/maps/ice_station/STORY_LAYOUT.md` 7 and 14). **Also named by:** none.
+- **Blocks a build:** no.
+- **Fallback:** `skip`.
+- **Status:** picture ready (batch 4): `art/mocks/kit/requests/batch_4/scrap_heap.png`. A draft in `field.ron`.
+
+### Note: `lamp_post` and `floodlight` (RIMEWELL's rebuild)
+No new piece: `street_lamp` (8 m by default, sizes from 4 m) is the lamp post, and `light_tower` (a mobile mast, 8.6 m) is the floodlight.
+
+### Note: `road_ribbon` (RIMEWELL's list)
+Approved with changes 2026-12-09 (batch 3): it must read as a road. The rework (flush with the ground, worn lanes and tyre tracks, dark asphalt, marker poles as `poles_every_m`, low windrows that taper at its ends) is in; picture ready (batch 4): `art/mocks/kit/requests/batch_4/road_ribbon.png` (12 m, close), `_v2` (40 m), `_v3` (gravel), `_v4` (asphalt, close), `_v5` (asphalt, 40 m). A draft until approved.
