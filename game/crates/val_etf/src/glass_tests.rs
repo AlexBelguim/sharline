@@ -182,3 +182,50 @@ fn shards_fly_along_the_shot_land_and_go() {
     let one: Vec<&Shard> = Vec::new();
     assert!(shards_mesh(&one, 0.5).is_none());
 }
+
+/// Every glass system runs in an app (a query conflict, B0001, fails here and not in the game): the host's list, the
+/// clients' sync, the glass cut and the shards, on a level with a broken pane and a glass mesh to cut.
+#[test]
+fn the_glass_systems_run_in_an_app() {
+    use bevy::ecs::system::RunSystemOnce;
+    let mut app = App::new();
+    app.add_plugins(MinimalPlugins)
+        .init_resource::<Assets<Mesh>>()
+        .init_resource::<Assets<StandardMaterial>>()
+        .init_resource::<HostPanes>()
+        .init_resource::<ClientPanes>()
+        .init_resource::<PaneCuts>()
+        .init_resource::<Shards>()
+        .add_message::<PaneBroke>()
+        .add_message::<GlassShattered>()
+        .insert_resource(crate::impacts::ImpactData::embedded());
+    let w = level();
+    let list = vec![pane(&w, 1, 10)];
+    let level = vetf_sim::level::Level { name: "glass test".into(), world: w, ..vetf_sim::level::Level::default() };
+    app.insert_resource(CurrentLevel(std::sync::Arc::new(level)));
+    app.world_mut().spawn(BrokenPanes(list));
+    let mesh = app.world_mut().resource_mut::<Assets<Mesh>>().add(Cuboid::new(4.0, 3.0, 0.02));
+    app.world_mut().spawn((
+        Name::new("GlassClear"),
+        Mesh3d(mesh),
+        Transform::from_xyz(0.0, 1.5, -3.01),
+        GlobalTransform::from_xyz(0.0, 1.5, -3.01),
+        Aabb::from_min_max(Vec3::new(-2.0, -1.5, -0.01), Vec3::new(2.0, 1.5, 0.01)),
+        Visibility::Inherited,
+    ));
+    app.world_mut().run_system_once(spawn_shard_layer).unwrap();
+    // the host's system: its parameters only (running it would spawn a replicated entity without the network)
+    let mut host = IntoSystem::into_system(host_panes);
+    host.initialize(app.world_mut());
+    app.world_mut().run_system_once(sync_panes).unwrap();
+    app.world_mut().run_system_once(cut_glass).unwrap();
+    app.world_mut().run_system_once(fly_shards).unwrap();
+    app.update();
+    let world = app.world_mut();
+    assert!(world.resource::<CurrentLevel>().world.pane_broken(1), "the client took the pane out");
+    let hidden = world
+        .query::<(&Name, &Visibility)>()
+        .iter(world)
+        .any(|(n, v)| n.as_str() == "GlassClear" && *v == Visibility::Hidden);
+    assert!(hidden, "its glass is hidden");
+}
