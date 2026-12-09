@@ -19,7 +19,18 @@ use serde::Deserialize;
 pub struct Weather {
     /// How far one sees on a clear day (the fog's end in `lighting.ron`).
     pub clear_view_m: f32,
+    /// Where the prevailing wind comes from (degrees, 0 from the north, 90 from the east): the fires' smoke leans
+    /// away from it. The dressing's `env.wind_from_deg` (gen_dressing.py) is the same.
+    pub wind_from_deg: f32,
     pub smoke_down: SmokeDown,
+}
+
+impl Weather {
+    /// The horizontal unit vector the prevailing wind blows toward (design frame).
+    pub fn wind_to(&self) -> glam::Vec2 {
+        let a = (self.wind_from_deg + 180.0).to_radians();
+        glam::Vec2::new(a.sin(), a.cos())
+    }
 }
 
 /// The smoke-down's numbers.

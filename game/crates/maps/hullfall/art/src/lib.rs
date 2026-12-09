@@ -22,6 +22,7 @@ pub mod hull;
 pub mod kit;
 pub mod listener;
 pub mod sites;
+pub mod smoke;
 
 use crate::capture::states::{CaptureStatesAppExt, MapState, MapStates, StateKey};
 use crate::config::CurrentLevel;
@@ -44,7 +45,7 @@ impl Plugin for Art {
     fn build(&self, app: &mut App) {
         // the cel, water and sky materials and the sky's follow system come with Harbour Yard's plugin
         app.add_systems(OnEnter(AppState::InGame), spawn_hullfall)
-            .add_systems(Update, (follow_bow, deadman_cable).run_if(in_state(AppState::InGame)));
+            .add_systems(Update, (follow_bow, deadman_cable, smoke::animate).run_if(in_state(AppState::InGame)));
         // capture mode (design/systems/CAPTURE_MODE.md): the Bow follows the job's tick by itself; `settle` shows it
         // at rest after that many settles whatever the tick
         app.add_capture_states(MapStates {
@@ -390,8 +391,11 @@ fn spawn_hullfall(
             ));
         }
     }
+    smoke::spawn(&mut commands, &mut meshes, &mut materials, cel, root);
     sky::spawn(&mut commands, &mut meshes, &mut sky_materials, &data.sky, root);
 }
 
+#[cfg(test)]
+mod preview;
 #[cfg(test)]
 mod tests;

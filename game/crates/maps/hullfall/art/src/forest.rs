@@ -382,11 +382,8 @@ pub fn scar_debris() -> Vec<(Vec3, ArtMesh)> {
         }
         s += step;
     }
-    // the Ember Field's fires: smouldering wreckage, flames, a smoke plume over each
-    for (k, &(fs, ft)) in
-        [(128.0, -9.0), (152.0, 12.0), (171.0, -4.0), (196.0, 15.0), (214.0, -13.0), (236.0, 6.0)].iter().enumerate()
-    {
-        let at = on_ground(q(fs, ft));
+    // the Ember Field's fires: smouldering wreckage and flames (their smoke is `smoke.rs`'s, animated)
+    for (k, at) in fires().into_iter().enumerate() {
         let mut m = ArtMesh::default();
         fire(&mut m, at, k as u32);
         out.push((at, m));
@@ -466,7 +463,16 @@ fn shard(m: &mut ArtMesh, at: Vec3, s: f32, t: f32) {
     super::dress::plate(m, paint, &pts, side, -0.03, 0.03);
 }
 
-/// A fire: charred wreckage, a flame of two cones, a plume of smoke puffs.
+/// The Ember Field's fires, (s, t) on the scar.
+pub const FIRES: [(f32, f32); 6] =
+    [(128.0, -9.0), (152.0, 12.0), (171.0, -4.0), (196.0, 15.0), (214.0, -13.0), (236.0, 6.0)];
+
+/// Where each of the Ember Field's fires burns, on the ground.
+pub fn fires() -> Vec<Vec3> {
+    FIRES.iter().map(|&(s, t)| on_ground(q(s, t))).collect()
+}
+
+/// A fire: charred wreckage and a flame of two cones.
 fn fire(m: &mut ArtMesh, at: Vec3, k: u32) {
     let r = |salt: u32| hash01(at.x, at.y, salt + k);
     for i in 0..3 {
@@ -481,16 +487,6 @@ fn fire(m: &mut ArtMesh, at: Vec3, k: u32) {
     for (dx, h) in [(0.5, 1.2), (-0.4, 0.9)] {
         let p = at + Vec3::new(dx, 0.2 * dx, 0.2);
         m.frustum(Paint::Flame, p, p + Vec3::Z * h, 0.3, 0.0, 5);
-    }
-    // the smoke: puffs rising and drifting with the wind, the lower ones shaded
-    let drift = Vec3::new(0.8, 0.35, 0.0);
-    for i in 0..6 {
-        let z = 3.0 + 2.6 * i as f32;
-        let rr = 0.9 + 0.45 * i as f32;
-        let c = at + drift * (i as f32 * i as f32 * 0.25) + Vec3::Z * z;
-        let paint = if i < 2 { Paint::SmokeShade } else { Paint::Smoke };
-        m.frustum(paint, c - Vec3::Z * rr * 0.6, c, rr * 0.6, rr, 7);
-        m.frustum(paint, c, c + Vec3::Z * rr * 0.7, rr, rr * 0.35, 7);
     }
 }
 

@@ -96,6 +96,8 @@
     // between two.
     weather: (
         clear_view_m: 520.0,
+        // the prevailing wind, from the west (the Burn ran east before it); the fires' smoke leans east
+        wind_from_deg: 270.0,
         smoke_down: (count: (1, 2), tell_s: 30.0, length_s: 180.0, earliest_s: 240.0, ends_before_end_s: 120.0,
             gap_s: 240.0, view_m: 50.0, from_s: 30.0, to_s: 434.0, over_floor_m: 6.0),
     ),
