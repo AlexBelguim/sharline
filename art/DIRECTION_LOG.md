@@ -1019,3 +1019,12 @@
     - Between the big points of interest, small ones with a one-line story (a lone cabin, a broken-down snowcat with a
       stash, a crashed drone, a cold camp) keep the map from feeling empty, spaced so open ground still reads as open.
     - Each map's design gets a "real place test" checklist (design/maps/ice_station/STORY_LAYOUT.md first).
+69. **The story pass for every map; small stories, never "how did this get here" (2026-12-09).** The user: "also do the
+    same story pass for the other maps, and like sometimes it can be like a stranded truck or something or like a
+    random hobo camp but it needs to feel like something with a story behind it not like a random crate you think
+    how the fuck did this get here".
+    - Every map gets RIMEWELL's story pass (DIRECTION_LOG 66-68): HOLLOW SUN, HULLFALL, SKYFOOT, LANTERN REEF,
+      OPALINE and Harbour Front. Harbour Yard stays the yardstick; CHARTER CROSS takes the rules into its design.
+    - Small odd things are welcome when they carry a story a player can read on sight: a stranded truck with a flat
+      and its load half taken, a squatters' camp with a tarp, a dead fire and a stash. A lone crate with no reason is
+      not.
