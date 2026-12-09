@@ -303,7 +303,7 @@
             (id: "p16", name: "Sledges at Lead B", at: (152.0, 654.0), kind: "stranded sledges"),
             (id: "p17", name: "Relay buoy", at: (862.0, 705.0), kind: "buoy"),
             (id: "p18", name: "The Old Hatch", at: (505.0, 288.0), kind: "buried hut"),
-            (id: "p19", name: "Skiway groomer", at: (782.0, 630.0), kind: "parked machine"),
+            (id: "p19", name: "Skiway groomer", at: (806.0, 586.0), kind: "parked machine"),
             (id: "p20", name: "The stray drop", at: (545.0, 768.0), kind: "air drop"),
             (id: "p21", name: "Squatters' lee camp", at: (852.0, 322.0), kind: "camp"),
         ],
