@@ -1,0 +1,333 @@
+{
+  "map": "hullfall",
+  "source": "C:/vetf-target/cap/jobs\\job-ship_mock_job-mxftsowz.ron",
+  "started_at": 1796802467,
+  "finished_at": 1796802479,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:/git/val etf\\art/mocks/capture/hullfall/ship_mock",
+  "shots": [
+    {
+      "name": "ship_side",
+      "file": "ship_side.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the whole ship from its port side, stern left, nose right",
+      "tick": 0,
+      "states": {
+        "ship": "whole"
+      },
+      "eye": [
+        500.0,
+        -170.0,
+        2512.0
+      ],
+      "look_at": [
+        500.0,
+        400.0,
+        2512.0
+      ],
+      "fov": 58.0,
+      "ortho_m": null,
+      "fog": "x4",
+      "frames": 50,
+      "secs": 0.833293
+    },
+    {
+      "name": "ship_top",
+      "file": "ship_top.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the whole ship from above, stern left, nose right",
+      "tick": 0,
+      "states": {
+        "ship": "whole"
+      },
+      "eye": [
+        500.0,
+        372.0,
+        3090.0
+      ],
+      "look_at": [
+        500.0,
+        400.0,
+        2512.0
+      ],
+      "fov": 58.0,
+      "ortho_m": null,
+      "fog": "x4",
+      "frames": 48,
+      "secs": 0.8271682
+    },
+    {
+      "name": "ship_three_quarter",
+      "file": "ship_three_quarter.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the whole ship from ahead, above and to port",
+      "tick": 0,
+      "states": {
+        "ship": "whole"
+      },
+      "eye": [
+        905.0,
+        70.0,
+        2700.0
+      ],
+      "look_at": [
+        480.0,
+        400.0,
+        2505.0
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": "x4",
+      "frames": 49,
+      "secs": 0.8256146
+    },
+    {
+      "name": "ship_stern",
+      "file": "ship_stern.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the engine block, its bells and drive fins, from astern",
+      "tick": 0,
+      "states": {
+        "ship": "whole"
+      },
+      "eye": [
+        110.0,
+        240.0,
+        2565.0
+      ],
+      "look_at": [
+        345.0,
+        400.0,
+        2512.0
+      ],
+      "fov": 60.0,
+      "ortho_m": null,
+      "fog": "x4",
+      "frames": 49,
+      "secs": 0.8300575
+    },
+    {
+      "name": "ship_bow",
+      "file": "ship_bow.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the forebody: the prow, the bridge and the fore drive fins",
+      "tick": 0,
+      "states": {
+        "ship": "whole"
+      },
+      "eye": [
+        850.0,
+        300.0,
+        2545.0
+      ],
+      "look_at": [
+        705.0,
+        400.0,
+        2512.0
+      ],
+      "fov": 55.0,
+      "ortho_m": null,
+      "fog": "x4",
+      "frames": 46,
+      "secs": 0.8354889
+    },
+    {
+      "name": "ship_pieces_bird",
+      "file": "ship_pieces_bird.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the pieces as they will lie, Tail to Bow, from the south-south-east (bird_wreck's view)",
+      "tick": 0,
+      "states": {
+        "ship": "pieces"
+      },
+      "eye": [
+        1061.5692,
+        -411.4225,
+        995.63806
+      ],
+      "look_at": [
+        570.0,
+        440.0,
+        12.5
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": "off",
+      "frames": 47,
+      "secs": 0.8265899
+    },
+    {
+      "name": "ship_pieces_top",
+      "file": "ship_pieces_top.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the pieces from straight above, north up",
+      "tick": 0,
+      "states": {
+        "ship": "pieces"
+      },
+      "eye": [
+        570.0,
+        440.0,
+        65.00002
+      ],
+      "look_at": [
+        570.0,
+        440.0,
+        -13.5
+      ],
+      "fov": 80.0,
+      "ortho_m": 720.0,
+      "fog": "off",
+      "frames": 33,
+      "secs": 0.9473461
+    },
+    {
+      "name": "ship_pieces_tail",
+      "file": "ship_pieces_tail.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the Tail: the engine block, its torn fore shoulder and snapped fin",
+      "tick": 0,
+      "states": {
+        "ship": "pieces"
+      },
+      "eye": [
+        905.0,
+        505.0,
+        48.0
+      ],
+      "look_at": [
+        815.0,
+        603.0,
+        12.0
+      ],
+      "fov": 70.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8365962
+    },
+    {
+      "name": "ship_pieces_holds",
+      "file": "ship_pieces_holds.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "both holds, the coupling ring, the wrenched outrigger and the thrown lift pod",
+      "tick": 0,
+      "states": {
+        "ship": "pieces"
+      },
+      "eye": [
+        648.0,
+        318.0,
+        58.0
+      ],
+      "look_at": [
+        600.0,
+        455.0,
+        5.0
+      ],
+      "fov": 72.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8239279
+    },
+    {
+      "name": "ship_pieces_bow",
+      "file": "ship_pieces_bow.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the Furrow with the half-buried neck, and the Bow on the rim",
+      "tick": 0,
+      "states": {
+        "ship": "pieces"
+      },
+      "eye": [
+        512.0,
+        250.0,
+        42.0
+      ],
+      "look_at": [
+        415.0,
+        325.0,
+        0.0
+      ],
+      "fov": 72.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.826323
+    },
+    {
+      "name": "ship_pieces_ember",
+      "file": "ship_pieces_ember.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the Ember Field at eye height: the burst tanks, the cage, Hold Aft's torn end",
+      "tick": 0,
+      "states": {
+        "ship": "pieces"
+      },
+      "eye": [
+        721.1,
+        529.9,
+        -2.4
+      ],
+      "look_at": [
+        621.3,
+        472.3,
+        6.0
+      ],
+      "fov": 75.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8292854
+    }
+  ],
+  "errors": [],
+  "agent": "hullfall-story",
+  "warnings": [],
+  "level_kept": false,
+  "seconds": 11.543802,
+  "flythrough": null
+}
