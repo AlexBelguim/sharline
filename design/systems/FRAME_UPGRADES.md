@@ -291,7 +291,22 @@ One per map to start (DL 61). Times are at a 7 m/s sprint, as in the map docs.
 - **Counterplay:** a small box with one hatch. One grenade. The jaw on the forearm tells anyone where you are going.
 - **SCRAP CLAW:** its claw counts. A free frame gets a free exit here, paid for by no guns.
 
-### 7.6 A second extract per map (later)
+### 7.6 OPALINE: X5 the Jammed Boat (PRY JAW) (DIRECTION_LOG 72)
+
+- **Where:** lifeboat 7 on the aft starboard davit, about (92, 40, 6.0), hanging 2 m below her davit heads outside
+  the dining room's windows, keel above the raid's highest water. She was being lowered for one more tender run when
+  everyone was called aboard; the winch brake seized mid-fall and nobody came back.
+- **Condition:** PRY JAW. A jaw forces the `jammed` winch brake in 1.5 s (SCRAP CLAW's claw counts); the winch
+  shrieks (heard 40 m) and she drops to the water in about 4 s. Her rescue receiver wakes afloat: 10 s inside, one
+  frame at a time, 20 s between frames, each with its own jaw. After 60 s STEWARD's auto-recovery hauls her back up.
+  Opens at 5:00; for the forward pods (P3, P5, P6).
+- **The 150 m rule:** cannot be met on a 264 m ship (130 m from P5's nearer pod, 138 m from P3). OPALINE's data test
+  uses **120 m and across the atrium**, with pod zones in place of sides.
+- **Counterplay:** the loud winch, the balconies looking straight down, a fibreglass shell, the visible jaw.
+- **The Stores Pad** in the forward cold stores stays a place with no extract (its coil was pulled for the funnel
+  uplink). Details: `design/maps/cruise_liner/STORY_LAYOUT.md`. The numbers above are first proposals for playtests.
+
+### 7.7 A second extract per map (later)
 
 Not proposed now. Candidates if playtests want more: LANTERN REEF the drop-off (if spawns move), SKYFOOT a clamp line
 off the Lamp House, HULLFALL the Bow's bridge hatch after the third settle.
