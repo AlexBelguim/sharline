@@ -42,11 +42,15 @@ capture 34), and `kit_check rimewell` is clean. What follows can only be checked
     - Road strips join cleanly at the corners.
     - No placeholder pieces anywhere.
 
-**Known gaps.** These are not built yet:
-- the Assay Gate's scanner arch;
-- the Crew Gate's notice board and boot-brush rack;
-- the Cat Barn's gantry crane with a snowcat hanging from it.
+11. **The gates.**
+    - Assay Gate: walk through the scanner arch, the foot lane between the boom and the concrete barrier. Its lamps
+      face whoever arrives from the spine. The fence either side must not let you through.
+    - Crew Gate: the notice board stands outside by the lamp, the boot-brush rack inside against the fence. Neither
+      should be in the turnstile's way.
+12. **The train at its stop.** At the start of a raid it stands at the Cat Barn stop on the spine for 25 s (its
+    pieces are placed there now, no longer on a siding).
 
-The first two wait on kit pieces that don't exist yet.
+**Known gaps.** This is not built yet:
+- the Cat Barn's gantry crane with a snowcat hanging from it.
 
 Pictures are in `art/mocks/capture/rimewell/rimewell-story/`, and the fly-through is `art/mocks/maps/rimewell/flythrough.mp4`.

@@ -787,20 +787,23 @@ do not edit the zone files by hand. Tests hold the rules of sections 3, 4, 7 and
 | The Pier Lift's headframe | on the rim | 16 m over the shelf (28 m over the sea ice), straddling the bay | The user's pick from the kit sheet: a landmark across the map. |
 | The Pier Lift's load (6.1) | a sledge rides it | an empty deck | A load that rides needs its own mover piece; a queue of sledges waits on the pier instead. |
 | The Slump Hoist (6.1) | on the cliff at (680, 600) | the cage at (682.2, 601.2), a steel landing on its west side, the mast on the sea side | The shelf ends at y 598 there; the landing bridges the edge. |
-| The Old Hatch (7, 18) | (505, 314) | (505, 283), inside the Drift Line's second bank | The bank is where the drift is; at (505, 314) there is flat snow. The trench comes in from the lee (north) side. |
+| The Old Hatch (7, 18) | (505, 314) | x 500-510, y 280-286, inside the Drift Line's second bank under a mound of its own | The bank is where the drift is; at (505, 314) there is flat snow. The trench comes in from the lee (north) side. |
 | The skiway groomer (7, 19) | (782, 630) | (806, 586) | (782, 630) is on the sea ice under the cliff. |
 | The Retro Yard (6) | across the Rim Road | north of it (x 598-646, y 578-594) | A pen across a road in use would block the train. |
 | The Cat Barn's lee drift (9) | a drift behind the barn | none | It would lie across the ploughed spine and against the yard's fence. |
 | The power lines (8) | along the spine | a few metres south of it | Clear of the ploughed road and its windrows. |
-| The train (8.1) | on the haul loop | as designed; its five kit pieces are placed on a siding at (632-667, 366.5) | A piece placed on a route fails the kit check; the movers pose them on the loop. |
+| The train (8.1) | on the haul loop | as designed; its five kit pieces are placed at the first stop by the Cat Barn and posed round the loop by the movers | The kit check lets a piece a map moves stand on a route. |
 | The train and players | moving cover | a player in its way is pushed aside, the train never waits; a player on a load rides | The engine's rule for every scripted mover. |
 | The crevasse field's black flags (7, 8) | a kit flag line | drawn by the map's own art, along every crevasse | They follow each crevasse's lip, which the art knows and a straight kit line does not. |
 | Sastrugi and wind streaks (9) | kit scatter | the map's own art | The kit has no sastrugi piece. Stones, ice rubble, brine hummocks and every lee drift are kit rules. |
 | N2, N3, N8 (4) | eyes and reaches as listed | N2's eye at (583.5, 155.5, 33.6), N3's reach 200 m, N8's eye on the plane's tail at (846, 515.5, 18.6) | Moved onto what is built so each is a place to stand and holds at most two big places. |
 
-**Not built** (no kit piece, and no new piece art was to be drawn for this pass): the Assay Gate's scanner arch, the
-Crew Gate's notice board and boot-brush rack, the Cat Barn's gantry crane with the hanging snowcat and the mast
-sections on trestles (the Loft, its two rooms, its stairs and the west door are built).
+**Built after the first pass, once their kit pieces were approved:** the Assay Gate's scanner arch (the foot lane
+between the boom and the barrier at (590, 387.65); a test walks through it) and the Crew Gate's notice board (outside,
+by the lamp) and boot-brush rack (inside, against the fence).
+
+**Not built:** the Cat Barn's gantry crane with the hanging snowcat and the mast sections on trestles (the Loft, its
+two rooms, its stairs and the west door are built).
 
 **The open points of section 15:**
 
