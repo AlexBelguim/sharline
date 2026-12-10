@@ -27,7 +27,57 @@ pub(super) fn plugin(app: &mut App) {
         (follow_default_port, settings_from_widgets, follow_map, follow_mode, rebuild_modes, follow_rates, visuals)
             .chain()
             .run_if(in_state(AppState::MainMenu)),
-    );
+    )
+    .add_systems(Update, (scroll_map_cards, show_picked_map).run_if(in_state(AppState::MainMenu)));
+}
+
+/// The mouse wheel scrolls MAP's cards while the pointer is over them (more maps than fit: the grid scrolls so MODE
+/// stays on screen, 2026-12-10: eleven maps pushed CAMPAIGN off the bottom).
+fn scroll_map_cards(
+    scroll: Res<bevy::input::mouse::AccumulatedMouseScroll>,
+    mut grids: Query<(&mut ScrollPosition, &ComputedNode, &bevy::ui::RelativeCursorPosition), With<MapToggle>>,
+) {
+    if scroll.delta.y == 0.0 {
+        return;
+    }
+    let step = match scroll.unit {
+        bevy::input::mouse::MouseScrollUnit::Line => 60.0,
+        bevy::input::mouse::MouseScrollUnit::Pixel => 1.0,
+    };
+    for (mut pos, node, cursor) in &mut grids {
+        if cursor.cursor_over() {
+            let max = ((node.content_size().y - node.size().y) * node.inverse_scale_factor()).max(0.0);
+            pos.y = (pos.y - scroll.delta.y * step).clamp(0.0, max);
+        }
+    }
+}
+
+/// The scroll that shows card `index`'s row whole in a grid `visible` tall scrolled to `at` (four to a row).
+fn scroll_to_row(index: usize, visible: f32, at: f32) -> f32 {
+    let top = (index / 4) as f32 * (CARD_H + 16.0);
+    let bottom = top + CARD_H;
+    if top < at {
+        top
+    } else if bottom > at + visible {
+        (bottom - visible).max(0.0)
+    } else {
+        at
+    }
+}
+
+/// A map picked with the keys scrolls its row into view.
+fn show_picked_map(
+    mut grids: Query<(&mut ScrollPosition, &ComputedNode, &SegValue), (With<MapToggle>, Changed<SegValue>)>,
+) {
+    for (mut pos, node, v) in &mut grids {
+        let visible = node.size().y * node.inverse_scale_factor();
+        if visible > 0.0 {
+            let y = scroll_to_row(v.0, visible, pos.y);
+            if y != pos.y {
+                pos.y = y;
+            }
+        }
+    }
 }
 
 /// HOST GAME's mode: one of the registry's mode ids (`tdm`, `ffa`, `skyshot`, `launchers`, `range`), always one of
@@ -229,8 +279,13 @@ fn map_card(t: &mut ChildSpawnerCommands, ctx: &Ctx, i: usize, m: &MapSpec, pick
                 ..default()
             })
             .with_children(|r| {
-                for mode in ctx.reg.modes_for(m) {
+                // four fit the caption; more read +N (Harbour Yard's five ran off the card)
+                let modes = ctx.reg.modes_for(m);
+                for mode in modes.iter().take(4) {
                     r.spawn(ink_chip(fonts, &mode.short, PAPER, INK_COLOR));
+                }
+                if modes.len() > 4 {
+                    r.spawn(ink_chip(fonts, &format!("+{}", modes.len() - 4), PAPER, INK_COLOR));
                 }
             });
         });
@@ -464,6 +519,7 @@ fn spawn_maps(r: &mut ChildSpawnerCommands, ctx: &Ctx, host: &HostSettings) {
         Node {
             // the cards' row, the padding and the panel's line at its heaviest (UI OUTLINE: HEAVY)
             width: px(row_w + 56.0 + 2.0 * (theme().geometry.line + theme().outline(true).line_add) + 2.0),
+            max_height: percent(100),
             flex_direction: FlexDirection::Column,
             padding: UiRect::axes(px(28), px(24)),
             ..default()
@@ -480,13 +536,19 @@ fn spawn_maps(r: &mut ChildSpawnerCommands, ctx: &Ctx, host: &HostSettings) {
             SegValue(map_index(reg, &host.map)),
             FocusRing(Focus::Host(HostItem::Map)),
             ring(),
+            // More maps than fit: the grid gives way (scrolls) so MODE below keeps its whole height.
             Node {
                 flex_wrap: FlexWrap::Wrap,
                 column_gap: px(16),
                 row_gap: px(16),
                 margin: UiRect::top(px(12)),
+                flex_shrink: 1.0,
+                min_height: px(CARD_H),
+                overflow: Overflow::scroll_y(),
                 ..default()
             },
+            ScrollPosition::default(),
+            bevy::ui::RelativeCursorPosition::default(),
         ))
         .with_children(|t| {
             for (i, m) in reg.maps.iter().enumerate() {
@@ -518,6 +580,7 @@ fn spawn_maps(r: &mut ChildSpawnerCommands, ctx: &Ctx, host: &HostSettings) {
             FocusRing(Focus::Host(HostItem::Mode)),
             ring(),
             Node {
+                flex_shrink: 0.0,
                 flex_wrap: FlexWrap::Wrap,
                 column_gap: px(16),
                 row_gap: px(16),
@@ -1272,6 +1335,17 @@ mod tests {
 
     fn reg() -> MapRegistry {
         MapRegistry::embedded()
+    }
+
+    /// A map picked with the keys brings its row into view: up when above, down just enough when below.
+    #[test]
+    fn a_picked_map_scrolls_its_row_into_view() {
+        let row = CARD_H + 16.0;
+        let two_rows = 2.0 * CARD_H + 16.0;
+        assert_eq!(scroll_to_row(0, two_rows, 0.0), 0.0);
+        assert_eq!(scroll_to_row(5, two_rows, 0.0), 0.0, "row 2 shows already");
+        assert_eq!(scroll_to_row(9, two_rows, 0.0), 2.0 * row + CARD_H - two_rows, "row 3: down just enough");
+        assert_eq!(scroll_to_row(1, two_rows, 2.0 * row), 0.0, "row 1: back to the top");
     }
 
     /// HOST GAME's maps are the registry's: a card per map in its order, with its name; a map whose files are
