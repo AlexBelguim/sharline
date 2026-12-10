@@ -972,7 +972,14 @@ impl MissionRun {
 
 /// Whether frame `f` presses on a thing at `at`: within `reach` of its eye and `cone_deg` of its view.
 fn aims_at(reach: f32, cone_deg: f32, f: &SquadFrame, at: Vec3) -> bool {
-    let to = at - f.eye;
+    reaches(reach, cone_deg, f.eye, f.dir, at)
+}
+
+/// The F rule for an eye and its view direction (the host's [`aims_at`], and the HUD's prompt, which shows exactly
+/// when a press would take): `at` within `reach` of the eye and `cone_deg` of the view (anything closer than 0.6 m
+/// counts whatever the view).
+pub fn reaches(reach: f32, cone_deg: f32, eye: Vec3, dir: Vec3, at: Vec3) -> bool {
+    let to = at - eye;
     let d = to.length();
     if d > reach {
         return false;
@@ -980,7 +987,7 @@ fn aims_at(reach: f32, cone_deg: f32, f: &SquadFrame, at: Vec3) -> bool {
     if d < 0.6 {
         return true;
     }
-    f.dir.dot(to / d) >= cone_deg.to_radians().cos()
+    dir.dot(to / d) >= cone_deg.to_radians().cos()
 }
 
 // Where things are, for the enemies' legs and the HUD's markers.

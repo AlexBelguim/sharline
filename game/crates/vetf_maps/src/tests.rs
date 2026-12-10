@@ -49,3 +49,17 @@ fn a_late_start_moves_every_schedule_with_it() {
     assert_eq!(doors(clock.at(start + ((first - 100.0) * hz) as u32, hz)), 0.0);
 }
 
+
+/// Every new map has a card in PLAY for team deathmatch and free-for-all (the 2026-12-10 ask: walk around them), so
+/// each must seat both teams: at least one spawn either team may use.
+#[test]
+fn every_map_seats_both_teams() {
+    use vetf_sim::level::Team;
+    for id in super::IDS {
+        let level = super::by_name(id).unwrap_or_else(|| panic!("{id} builds"));
+        for team in [Team::A, Team::B] {
+            let n = level.spawns_for(Some(team)).count();
+            assert!(n > 0, "{id}: no spawn for {team:?}");
+        }
+    }
+}

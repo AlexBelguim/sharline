@@ -26,7 +26,7 @@ use vetf_net::campaign::FeedKind;
 use vetf_net::*;
 use vetf_sim::campaign::{
     MissionFile, MissionPhase, MissionState, ObjPhase, ObjStatus, ObjWire, Objective as MissionObjective,
-    ObjectiveKind, Speaker,
+    ObjectiveKind, Speaker, reaches,
 };
 use vetf_sim::level::Team;
 
@@ -248,6 +248,8 @@ enum Part {
     Debrief,
     DebriefTitle,
     DebriefLines,
+    Prompt,
+    PromptText,
 }
 
 /// The radio line playing, the ones waiting, the banner and the intel card up now (this client's own clock).
@@ -462,6 +464,67 @@ fn attach(
         fonts.text("", Face::Display, 600, 20.0, kit::INK_COLOR, 0.08),
         ChildOf(debrief),
     ));
+    // The F prompt: under the crosshair, while a live INTERACT objective's thing is near ([`prompt`]).
+    let prompt = commands
+        .spawn((
+            Part::Prompt,
+            kit::panel_bg(
+                hidden(Node {
+                    position_type: PositionType::Absolute,
+                    top: percent(57),
+                    left: percent(50),
+                    margin: UiRect::left(px(-300)),
+                    width: px(600),
+                    padding: UiRect::axes(px(16), px(8)),
+                    justify_content: JustifyContent::Center,
+                    ..default()
+                }),
+                kit::PANEL,
+            ),
+            Pickable::IGNORE,
+            ChildOf(area),
+        ))
+        .id();
+    commands.spawn((Part::PromptText, fonts.text("", Face::Display, 700, 18.0, kit::ON_INK, 0.1), ChildOf(prompt)));
+}
+
+/// How near a live INTERACT objective's thing a frame is told to come closer (m), past the host's reach.
+const PROMPT_NEAR_M: f32 = 8.0;
+
+/// The F prompt for this client (DIRECTION_LOG 77's playtest: nothing said what to press, for how long, or how near):
+/// the nearest live INTERACT objective of the stage. Within the host's own reach and view cone ([`reaches`], so the
+/// prompt shows exactly when a press takes): "HOLD F · HACK CRANE CONSOLE (6 S)", or PRESS for an instant one; while
+/// this frame holds it, the meter; nearer than [`PROMPT_NEAR_M`] but out of reach: come closer and look at it.
+pub fn prompt(m: &MissionFile, s: &MissionState, me: u64, eye: Vec3, dir: Vec3, key: &str) -> Option<String> {
+    let rules = &data().objectives.interact;
+    let mut best: Option<(f32, String)> = None;
+    for (_, o, w) in s.stage_objectives(m) {
+        let ObjectiveKind::Interact { target, hold_s, prompt, .. } = &o.kind else { continue };
+        if !matches!(w.phase, ObjPhase::Active | ObjPhase::InProgress) {
+            continue;
+        }
+        let Some(at) = m.use_point(target) else { continue };
+        let what = prompt.to_uppercase();
+        let d = at.distance(eye);
+        let hold = hold_s.unwrap_or(rules.hold_s);
+        let line = if w.phase == ObjPhase::InProgress && w.holder == Some(me) && hold > 0.0 {
+            format!("KEEP HOLDING {key} · {what} · {} %", (w.meter() * 100.0).round() as u32)
+        } else if reaches(rules.reach_m, rules.aim_cone_deg, eye, dir, at) {
+            if hold > 0.0 {
+                format!("HOLD {key} · {what} ({} S)", hold.round() as u32)
+            } else {
+                format!("PRESS {key} · {what}")
+            }
+        } else if d <= PROMPT_NEAR_M {
+            format!("GET CLOSER AND LOOK AT IT · {what}")
+        } else {
+            continue;
+        };
+        if best.as_ref().is_none_or(|(bd, _)| d < *bd) {
+            best = Some((d, line));
+        }
+    }
+    best.map(|(_, l)| l)
 }
 
 /// New feed items into the radio queue, the banner and the intel card.
@@ -531,7 +594,8 @@ fn update(
     fixed: Res<Time<Fixed>>,
     view: Res<RadioView>,
     matches: Query<(&MatchState, Option<&MatchClock>, Option<&CampaignState>)>,
-    me: Query<(&PlayerId, &PlayerInfo, &Vitals), With<Controlled>>,
+    me: Query<(&PlayerId, &PlayerInfo, &Vitals, &PlayerMove, &PlayerLook), With<Controlled>>,
+    settings: Res<crate::settings::Settings>,
     mut nodes: Query<(&Part, &mut Node, Option<&mut BackgroundColor>), Without<Text>>,
     mut texts: Query<(&Part, &mut Text, &mut TextColor)>,
 ) {
@@ -542,7 +606,7 @@ fn update(
     let state = mission.map(|((mf, s), _)| (mf, s));
     let over = state.is_some_and(|(_, s)| s.run.over());
     let me = me.iter().next();
-    let down = state.zip(me).filter(|(_, (_, i, v))| v.health.dead && i.team == Some(Team::A) && !over).map(
+    let down = state.zip(me).filter(|(_, (_, i, v, ..))| v.health.dead && i.team == Some(Team::A) && !over).map(
         |((_, s), (id, ..))| {
             // Not while it falls in its pod (the pod's camera says enough).
             let falling = s.drop_of(id.0).is_some_and(|d| {
@@ -558,6 +622,16 @@ fn update(
         let left = (end as f32 + data().campaign.debrief_s * hz - raid as f32) / hz;
         debrief(mf, &s.run, hz, left)
     });
+    let key = settings
+        .keybinds
+        .get(crate::settings::Action::Interact)
+        .iter()
+        .flatten()
+        .next()
+        .map_or("F".to_string(), |b| b.label());
+    let asked = state.zip(me).filter(|(_, (_, _, v, ..))| !v.health.dead && !over).and_then(|((mf, s), (id, _, _, mv, look))| {
+        prompt(mf, &s.run, id.0, mv.0.eye_pos(), vetf_sim::input::view_dir(look.yaw, look.pitch), &key)
+    });
     let playing = view.playing.as_ref().filter(|_| state.is_some());
     let lead = state.and_then(|(_, s)| s.lead.as_ref()).filter(|_| !over);
     let show = |p: Part| match p {
@@ -567,6 +641,7 @@ fn update(
         Part::Lead => lead.is_some(),
         Part::Down => down.is_some(),
         Part::Debrief => debrief.is_some(),
+        Part::Prompt => asked.is_some() && debrief.is_none(),
         _ => true,
     };
     for (p, mut n, bg) in &mut nodes {
@@ -641,6 +716,10 @@ fn update(
                 Some((_, lines)) => (lines.join("\n"), None),
                 None => continue,
             },
+            Part::PromptText => match &asked {
+                Some(a) => (a.clone(), None),
+                None => continue,
+            },
             _ => continue,
         };
         if t.0 != want {
@@ -687,6 +766,46 @@ mod tests {
         assert!(lines.last().unwrap().ends_with("0:12"));
         // never a number of rounds anywhere
         assert!(lines.iter().all(|l| !l.contains("ROUNDS")));
+    }
+
+    /// The F prompt shows exactly where a press takes (the host's reach and cone), says hold and how long, and tells a
+    /// frame a few metres off to come closer; nothing far away or before the objective is live.
+    #[test]
+    fn the_console_prompts_hold_f_within_reach() {
+        let d = CampaignData::embedded();
+        let m = d.mission("c1_night_shift").unwrap();
+        let mut run = MissionRun::new(m, Difficulty::Standard, 0);
+        let console = m.use_point("crane_console").unwrap();
+        // in the gatehouse, in front of the console (it faces south: +z in the level), eye at its screen's height
+        let eye = console + Vec3::new(0.0, 0.25, 1.0);
+        let dir = (console - eye).normalize();
+        let me = 1;
+        let ask = |run: &MissionRun, eye: Vec3, dir: Vec3| prompt(m, &run.state, me, eye, dir, "F");
+        assert_eq!(ask(&run, eye, dir), None, "nothing before the stage runs");
+        let squad = |eye: Vec3, dir: Vec3| vetf_sim::campaign::SquadFrame {
+            id: me,
+            feet: eye - Vec3::Y * 1.6,
+            eye,
+            dir,
+            alive: true,
+            hurt: false,
+            pressed: false,
+            held: false,
+        };
+        for t in 1..4 {
+            let f = [squad(eye, dir)];
+            let inputs =
+                vetf_sim::campaign::MissionInputs { tick: t, hz: 60.0, squad: &f, enemies: &[], spawn_room: 6 };
+            run.tick(&d, &inputs);
+        }
+        assert_eq!(ask(&run, eye, dir).as_deref(), Some("HOLD F · HACK CRANE CONSOLE (6 S)"));
+        // looking away at arm's length: come closer and look at it
+        assert_eq!(ask(&run, eye, -dir).as_deref(), Some("GET CLOSER AND LOOK AT IT · HACK CRANE CONSOLE"));
+        // five metres off
+        let off = console + Vec3::new(0.0, 0.25, 5.0);
+        assert!(ask(&run, off, (console - off).normalize()).unwrap().starts_with("GET CLOSER"));
+        // across the yard: nothing
+        assert_eq!(ask(&run, console + Vec3::new(30.0, 0.0, 30.0), dir), None);
     }
 
     #[test]

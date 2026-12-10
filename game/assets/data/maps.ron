@@ -37,7 +37,7 @@
         ),
         (
             id: "desert_moon", name: "Desert moon",
-            blurb: "Kept for a future team or free-for-all map.",
+            blurb: "Red canyons and dust under a hard sun: Skyfoot at the tether's foot and the Hollow Sun reactor.",
             orbit: 2.0, angle_deg: 20.0, size: 0.42, color: 0xE0A660, color2: 0xB0623A,
         ),
     ],
@@ -122,6 +122,43 @@
             id: "harbour_yard", name: "Harbour Yard", body: "ocean_moon", thumbnail: "ui/maps/harbour_yard.jpg",
             modes: ["tdm", "ffa", "skyshot", "launchers", "campaign"], max_players: 12, tag: Some("NEW"),
             blurb: "The colony's container port: lanes of stacked containers, a gantry crane over the middle, a warehouse and the quay.",
+        ),
+        // The seven new maps (vetf_maps::IDS), each walkable in team deathmatch and free-for-all (2026-12-10: the user
+        // asked to walk round them). Their raids and campaigns are not in yet; their thumbnails are capture shots.
+        (
+            id: "harbour_front", name: "Harbour Front", body: "ocean_moon", thumbnail: "ui/maps/harbour_front.jpg",
+            modes: ["tdm", "ffa"], max_players: 12, tag: Some("WIP"),
+            blurb: "The colony's working waterfront: the berth and its ship, the apron, the depot court and the walkway.",
+        ),
+        (
+            id: "hollow_sun", name: "Hollow Sun", body: "desert_moon", thumbnail: "ui/maps/hollow_sun.jpg",
+            modes: ["tdm", "ffa"], max_players: 12, tag: Some("WIP"),
+            blurb: "A dead reactor sunk in a canyon: the bowl, the shelf, the corkscrew road and the convoy that never left.",
+        ),
+        (
+            id: "plumb_line", name: "Skyfoot", body: "desert_moon", thumbnail: "ui/maps/plumb_line.jpg",
+            modes: ["tdm", "ffa"], max_players: 12, tag: Some("WIP"),
+            blurb: "The town at the foot of the tether: the Rim Road, the Spindle, the terraces and the desert beyond.",
+        ),
+        (
+            id: "hullfall", name: "Hullfall", body: "planet", thumbnail: "ui/maps/hullfall.jpg",
+            modes: ["tdm", "ffa"], max_players: 12, tag: Some("WIP"),
+            blurb: "Where the colony ship came down: the wreck in its scar, the forest round it and the camps in its shadow.",
+        ),
+        (
+            id: "rimewell", name: "Rimewell", body: "ice_moon", thumbnail: "ui/maps/rimewell.jpg",
+            modes: ["tdm", "ffa"], max_players: 12, tag: Some("WIP"),
+            blurb: "An ice station over a deep well: the gates, the met garden, the old hatch and the long white flats.",
+        ),
+        (
+            id: "opaline", name: "Opaline", body: "ocean_moon", thumbnail: "ui/maps/opaline.jpg",
+            modes: ["tdm", "ffa"], max_players: 12, tag: Some("WIP"),
+            blurb: "A cruise liner at anchor: the decks, the pool, the bridge and the floating pads round it.",
+        ),
+        (
+            id: "lantern_reef", name: "Lantern Reef", body: "ocean_moon", thumbnail: "ui/maps/lantern_reef.jpg",
+            modes: ["tdm", "ffa"], max_players: 12, tag: Some("WIP"),
+            blurb: "A city under the sea: domes and tubes on the sand, the bell in the north and the reef walls round it.",
         ),
         // `showhome_full` (the whole rebuilt suburb) has no card of its own (DIRECTION_LOG 38: one version per map): it
         // lives on inside Landfall Valley as its hot zone. `--host showhome_full` still loads it on its own.

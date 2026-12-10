@@ -69,9 +69,20 @@ pub fn boxes(p: &Prop) -> Vec<(Vec3, Vec3)> {
         .collect()
 }
 
-/// Every prop of the mission as solid brushes (posed with the movers every tick: `Level::pose_raid_runs`).
+/// Every prop of the mission as solid brushes (posed with the movers every tick: `Level::pose_raid_runs`). A console
+/// is no ground to stand on (a frame on its top put its head through the gatehouse's roof, the 2026-12-10 playtest):
+/// it blocks and stops bullets but cannot be stood or mantled on. The beam pad is a step a frame walks onto.
 pub fn brushes(m: &MissionFile) -> Vec<Brush> {
-    m.props.iter().flat_map(boxes).map(|(a, b)| Brush::cuboid(a, b, BrushKind::Solid)).collect()
+    m.props
+        .iter()
+        .flat_map(|p| {
+            let kind = match p.prop {
+                PropKind::Console => BrushKind::SolidNonWalkable,
+                PropKind::BeamPad => BrushKind::Solid,
+            };
+            boxes(p).into_iter().map(move |(a, b)| Brush::cuboid(a, b, kind))
+        })
+        .collect()
 }
 
 /// Where a frame uses the prop: a console's front (its screen at eye height), a pad's middle.
@@ -101,6 +112,17 @@ mod tests {
         let c = bevy((10.0, 20.0, 0.0));
         assert!(south[1].0.z < c.z && south[1].1.z <= c.z + 1e-4);
         assert_eq!(facing(90.0).round(), Vec3::new(0.0, 0.0, -1.0));
+    }
+
+    #[test]
+    fn the_console_cannot_be_stood_on_and_the_pad_can() {
+        let d = super::super::CampaignData::embedded();
+        let m = d.mission("c1_night_shift").unwrap();
+        let b = brushes(m);
+        let n = |k: PropKind| m.props.iter().filter(|p| p.prop == k).map(|p| boxes(p).len()).sum::<usize>();
+        let kinds = |k: BrushKind| b.iter().filter(|x| x.kind == k).count();
+        assert_eq!(kinds(BrushKind::SolidNonWalkable), n(PropKind::Console));
+        assert_eq!(kinds(BrushKind::Solid), n(PropKind::BeamPad));
     }
 
     #[test]

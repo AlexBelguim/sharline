@@ -284,15 +284,17 @@ mod tests {
         // DIRECTION_LOG 38: one version per map; LANDFALL VALLEY and OLD HAVEN on the planet, MODEL ROW and both
         // Showhome v3 builds (the user compares their FPS) on the ocean moon
         // OLD HAVEN is retired for now (DIRECTION_LOG 56): no card, but its id still resolves
-        assert_eq!(on("planet"), ["extraction"]);
+        assert_eq!(on("planet"), ["extraction", "hullfall"]);
         assert!(r.map("wervik_town").is_some_and(|m| m.retired), "Old Haven is retired, not gone");
         // MODEL ROW and the Showhome v3 copy retired too (DIRECTION_LOG 56)
-        assert_eq!(on("ocean_moon"), ["showhome_v3", "harbour_yard"]);
+        assert_eq!(on("ocean_moon"), ["showhome_v3", "harbour_yard", "harbour_front", "opaline", "lantern_reef"]);
         for gone in ["showhome", "showhome_v3_opt"] {
             assert!(r.map(gone).is_some_and(|m| m.retired) && !r.has_card(gone), "{gone} is retired");
         }
         // the gun range is the fjord range on the ice moon (DIRECTION_LOG 36); The Yard left the range moon
-        assert_eq!(on("ice_moon"), ["fjord_range"]);
+        assert_eq!(on("ice_moon"), ["rimewell", "fjord_range"]);
+        // the seven new maps, walkable in TDM and FFA (2026-12-10); the desert moon holds Skyfoot and Hollow Sun
+        assert_eq!(on("desert_moon"), ["hollow_sun", "plumb_line"]);
         assert!(on("range_moon").is_empty());
         let v3 = r.map("showhome_v3").unwrap();
         let ids: Vec<_> = r.modes_for(v3).iter().map(|m| m.id.as_str()).collect();
