@@ -4967,6 +4967,8 @@ mod bot_tests {
     }
 
     /// Smoke hides the host from a bot: with a cloud between them it never fires; once the smoke is gone it does.
+    /// The bot is held on the arena's spawn, the cloud between the two. Left to walk, where it looks hangs on when its
+    /// walk grid is ready, and a worker thread builds that: on a busy machine it wandered off and never saw the host.
     #[test]
     fn a_bot_does_not_see_through_smoke() {
         use crate::throwables::HostThrows;
@@ -4976,13 +4978,14 @@ mod bot_tests {
         let me = host_player(&mut app, Vec3::new(0.0, 0.0, -15.0), None);
         request(&mut app, BotRequest::Add, 1);
         tick(&mut app);
+        let bot = bots(&mut app)[0].0;
         let grown = (d.throwables.smoke.grow_s / d.tick_dt()) as u32 + 1;
         let cloud = Smoke { id: ThrowId { owner: 0, seq: 1 }, at: Vec3::new(0.0, 0.0, -7.5), age: grown };
         app.world_mut().resource_mut::<HostThrows>().world.smokes.push(cloud);
         let full = *app.world().get::<Vitals>(me).unwrap();
         for _ in 0..600 {
+            stand_on_the_arena_spawn(&mut app, bot);
             tick(&mut app);
-            let bot = bots(&mut app)[0].0;
             let fire = app.world().get::<BotControl>(bot).unwrap().frame.buttons.held(Buttons::FIRE);
             assert!(!fire, "no shot into the smoke");
         }
@@ -4991,6 +4994,7 @@ mod bot_tests {
         app.world_mut().resource_mut::<HostThrows>().world.smokes.clear();
         let mut hurt = false;
         for _ in 0..600 {
+            stand_on_the_arena_spawn(&mut app, bot);
             tick(&mut app);
             let v = app.world().get::<Vitals>(me).unwrap();
             hurt |= v.health != full.health || v.halo.shield != full.halo.shield;
