@@ -48,9 +48,6 @@ pub fn build(m: &mut ArtMesh) {
     yards(m);
     straddle_carriers(m);
     ship(m, Vec2::new(380.0, 430.0), 150.0, 32.0, 1, Detail::Far, &[], false);
-    for (k, _) in STS {
-        sts_crane(m, bay_centre(k));
-    }
     tug(m);
     south(m);
     hills(m);
@@ -615,7 +612,7 @@ pub const STS_BOOM: (f32, f32) = (STS_LEG_TOP + 0.5, STS_LEG_TOP + 4.0);
 pub const TROLLEY_RUN: (f32, f32) = (49.0, 92.0);
 
 /// A ship-to-shore crane at `cx` on the east apron, its boom out over the ship.
-fn sts_crane(m: &mut ArtMesh, cx: f32) {
+pub(super) fn sts_crane(m: &mut ArtMesh, cx: f32) {
     let (yl, yw) = STS_LEGS;
     let leg_top = STS_LEG_TOP;
     let blue = Paint::StsBlue;
@@ -658,6 +655,12 @@ fn sts_crane(m: &mut ArtMesh, cx: f32) {
     for dx in [-4.6, 3.4] {
         m.cuboid(blue, Vec3::new(cx + dx, by0, bz0), Vec3::new(cx + dx + 1.2, by1, bz1));
         m.cuboid(Paint::SteelDark, Vec3::new(cx + dx - 0.1, by0, bz0 - 0.3), Vec3::new(cx + dx + 1.3, by1, bz0));
+    }
+    // saddles carry the girders on the portal beams
+    for y in [yl, yw] {
+        for dx in [-4.7, 3.3] {
+            m.cuboid(Paint::Steel, Vec3::new(cx + dx, y - 0.6, leg_top - 0.02), Vec3::new(cx + dx + 1.4, y + 0.6, bz0 - 0.28));
+        }
     }
     // ties between the girders, but not over the trolley's run (its ropes pass between them)
     let (run0, run1) = TROLLEY_RUN;

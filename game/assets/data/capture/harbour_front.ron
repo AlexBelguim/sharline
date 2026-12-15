@@ -3,6 +3,24 @@
 // player's eye would. Tick 25200 is 210 s into the port's 480 s loop at 120 Hz: a truck under the south gantry.
 (
     shots: [
+        (name: "engine_room", eye: (181.0, 83.5, 9.5), look_at: (191.0, 77.0, 9.1), fov: 88),
+        (name: "bridge", eye: (128.0, 78.0, 19.3), look_at: (136.0, 75.0, 19.0), fov: 88),
+        (name: "mess", eye: (128.0, 79.0, 13.7), look_at: (132.0, 73.0, 13.1), fov: 86),
+        (name: "working_deck", eye: (215.0, 69.5, 16.0), look_at: (184.0, 78.0, 12.6), fov: 78),
+        (
+            name: "rear_gallery",
+            eye: (41.0, -34.5, 1.7),
+            look_at: (23.0, -45.0, 3.2),
+            fov: 80,
+            note: "West depot gallery, rear door and return stair from the dock aisle",
+        ),
+        (
+            name: "gangway",
+            eye: (117.0, 55.0, 1.7),
+            look_at: (139.0, 69.0, 11.0),
+            fov: 80,
+            note: "Boarding route and wheelhouse from the quay",
+        ),
         (
             name: "gantry_over_truck",
             eye: (100.0, 2.0, 9.0),

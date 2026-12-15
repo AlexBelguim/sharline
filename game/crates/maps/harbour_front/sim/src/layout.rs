@@ -16,6 +16,9 @@ use crate::maps::{Builder, Dir, FloorPlan, Opening, Rect, box_walls};
 use crate::movement::collision::{Brush, BrushKind, Look as L, Plane};
 use glam::Vec3;
 
+mod sanderling;
+pub use sanderling::{HOLD_Z, PASSAGE};
+
 /// The map's bounds and its ceiling clip.
 pub(crate) const BOUNDS: Rect = Rect::new(-15.0, -60.0, 256.0, 97.0);
 pub const CEILING: f32 = 28.0;
@@ -82,10 +85,22 @@ const DOOR_H: f32 = 2.4;
 const STORE_DECK_W: Rect = Rect::new(7.15, -47.85, 19.0, -39.0);
 const STORE_Z: (f32, f32) = (3.0, 3.3);
 const STORE_STAIR_W: Rect = Rect::new(13.0, -39.0, 14.4, -33.0);
-const STORE_POSTS_W: [Rect; 3] =
-    [Rect::new(18.78, -39.22, 19.0, -39.0), Rect::new(18.78, -44.0, 19.0, -43.78), Rect::new(9.0, -39.22, 9.22, -39.0)];
-const STORE_RAILS_W: [Rect; 3] =
-    [Rect::new(7.15, -39.1, 13.0, -39.0), Rect::new(14.4, -39.1, 19.0, -39.0), Rect::new(18.9, -47.85, 19.0, -39.1)];
+// The rear gallery bridges the personnel door with 3 m clear below it.
+const GALLERY_W: Rect = Rect::new(19.0, -47.85, 36.0, -45.5);
+const RETURN_STAIR_W: Rect = Rect::new(36.0, -47.85, 42.0, -45.5);
+const STORE_POSTS_W: [Rect; 5] = [
+    Rect::new(18.78, -39.22, 19.0, -39.0),
+    Rect::new(18.78, -44.0, 19.0, -43.78),
+    Rect::new(9.0, -39.22, 9.22, -39.0),
+    Rect::new(28.0, -45.72, 28.22, -45.5),
+    Rect::new(35.78, -45.72, 36.0, -45.5),
+];
+const STORE_RAILS_W: [Rect; 4] = [
+    Rect::new(7.15, -39.1, 13.0, -39.0),
+    Rect::new(14.4, -39.1, 19.0, -39.0),
+    Rect::new(18.9, -45.5, 19.0, -39.1),
+    Rect::new(19.0, -45.6, 36.0, -45.5),
+];
 const RACKS_W: [Rect; 2] = [Rect::new(16.0, -31.0, 36.0, -30.0), Rect::new(16.0, -25.0, 36.0, -24.0)];
 const RACK_H: f32 = 3.4;
 const STAIR_SLAB: f32 = 0.35;
@@ -141,21 +156,20 @@ pub const ROW_Y0: f32 = 67.0;
 pub const ROW_PITCH: f32 = 2.5;
 pub const ROWS: usize = 10;
 pub const DECK_STACKS: [[u8; ROWS]; 6] = [
-    [2, 3, 1, 0, 2, 2, 0, 3, 2, 1],
+    [2, 1, 0, 0, 0, 0, 0, 0, 2, 1],
     // the west quay crane's cell is row 4
-    [1, 2, 3, 2, 0, 2, 3, 0, 2, 3],
+    [1, 2, 0, 0, 0, 2, 3, 0, 2, 3],
     // P5's well: rows 4 to 6
     [3, 2, 2, 3, 0, 0, 0, 2, 3, 2],
-    [2, 0, 3, 2, 2, 3, 1, 0, 2, 3],
-    [1, 3, 2, 0, 3, 2, 3, 2, 0, 2],
+    [0; ROWS],
+    [0; ROWS],
     // the east quay crane's cell is row 5
-    [2, 2, 0, 3, 2, 0, 2, 3, 1, 0],
+    [0, 0, 0, 3, 2, 0, 0, 0, 1, 2],
 ];
 pub(crate) const FORECASTLE: (Rect, f32) = (Rect::new(226.0, 65.0, 255.0, 95.0), 14.4);
 const FORECASTLE_STAIRS: [Rect; 2] = [Rect::new(221.5, 70.0, 226.0, 72.0), Rect::new(221.5, 88.0, 226.0, 90.0)];
 pub(crate) const ACCOM: Rect = Rect::new(127.0, 70.0, 137.0, 90.0);
 pub const ACCOM_TOP: f32 = 21.0;
-const CORRIDOR: (f32, f32, f32) = (79.0, 81.0, 14.6);
 const ACCOM_DECKS: [(Rect, f32); 2] =
     [(Rect::new(137.0, 70.0, 139.6, 90.0), 14.8), (Rect::new(137.0, 70.0, 139.6, 85.0), 17.6)];
 const DECK_SLAB: f32 = 0.3;
@@ -165,6 +179,7 @@ const ACCOM_STAIRS: [(Rect, f32, f32, Dir); 3] = [
     (Rect::new(137.2, 85.0, 139.4, 88.6), 14.8, 17.6, Dir::South),
 ];
 pub(crate) const GANGWAY: (Rect, f32, f32) = (Rect::new(135.0, 63.4, 155.0, 64.6), 0.0, DECK_Z);
+pub const GANGWAY_TOP_X: f32 = GANGWAY_TOP.x0;
 const GANGWAY_FOOT: Rect = Rect::new(131.0, 62.6, 135.0, 64.6);
 const GANGWAY_TOP: Rect = Rect::new(155.0, 63.4, 158.5, 65.0);
 const RAIL_H: f32 = 0.9;
@@ -203,6 +218,13 @@ pub enum FrontRole {
     StsBeam,
     Landing,
     Hull,
+    Plating,
+    Bulkhead,
+    Window,
+    Console,
+    MessTable,
+    Bunk,
+    Equipment(&'static str),
     ShipCover,
     Forecastle,
     Accommodation,
@@ -238,6 +260,28 @@ struct Kit {
 }
 
 impl Kit {
+    fn equipment(&mut self, id: &'static str, x: f32, y: f32, z: f32) {
+        let (l, w, h) = match id {
+            "genset" => (3.2, 1.3, 1.9),
+            "substation" => (2.6, 1.6, 2.35),
+            "compressor" => (3.0, 1.6, 1.45),
+            "reefer" => (6.06, 2.44, 2.6),
+            "crates" => (2.2, 1.5, 1.65),
+            "pallets" => (1.25, 1.05, 1.3),
+            "ibc" => (1.2, 1.0, 1.18),
+            "lashing_cage" => (2.4, 1.2, 1.9),
+            "twistlock_bin" => (1.2, 1.0, 0.95),
+            "cable_reel" => (1.0, 1.7, 1.7),
+            "hvac" => (2.4, 1.3, 1.45),
+            "pipes" => (6.2, 1.8, 0.95),
+            "hose_cabinet" => (1.0, 0.45, 1.75),
+            "vending" => (0.95, 0.8, 1.9),
+            "bench" => (1.8, 0.65, 0.85),
+            _ => panic!("missing port dimensions for {id}"),
+        };
+        self.solid(FrontRole::Equipment(id), Rect::new(x, y, x + l, y + w), z, z + h, L::Metal);
+    }
+
     /// Run `f` and tag every drawn brush it added with `role`.
     fn with(&mut self, role: FrontRole, f: impl FnOnce(&mut Builder)) {
         let from = self.b.world.brushes.len();
@@ -373,6 +417,9 @@ fn depot(k: &mut Kit, flip: bool) {
     // no one stands on the roof (it is a sawtooth in the art)
     k.clip(shed.grow(WALL_T / 2.0 + 0.4), DEPOT_H + ROOF_T, CEILING);
     k.solid(FrontRole::StoreDeck, f(STORE_DECK_W), STORE_Z.0, STORE_Z.1, L::Metal);
+    k.solid(FrontRole::StoreDeck, f(GALLERY_W), STORE_Z.0, STORE_Z.1, L::Metal);
+    let rise = if flip { Dir::East } else { Dir::West };
+    k.with(FrontRole::Stair, |b| stair(b, f(RETURN_STAIR_W), 0.0, STORE_Z.1, rise));
     for r in STORE_POSTS_W {
         k.solid(FrontRole::StorePost, f(r), 0.0, STORE_Z.0, L::Metal);
     }
@@ -537,8 +584,11 @@ pub(crate) fn deck_stacks() -> Vec<(Rect, u8)> {
 }
 
 fn ship(k: &mut Kit) {
-    k.solid(FrontRole::Hull, HULL, BOTTOM - 1.0, DECK_Z, L::Metal);
-    for cx in BAY_X {
+    sanderling::build(k);
+    for (bay, cx) in BAY_X.into_iter().enumerate() {
+        if matches!(bay, 3 | 4) {
+            continue;
+        }
         k.solid(
             FrontRole::ShipCover,
             Rect::new(cx - BAY_HALF, COVER_Y.0, cx + BAY_HALF, COVER_Y.1),
@@ -557,12 +607,8 @@ fn ship(k: &mut Kit) {
     for r in FORECASTLE_STAIRS {
         k.with(FrontRole::Stair, |b| stair(b, r, DECK_Z, ftop, Dir::East));
     }
-    // the accommodation block: solid but a corridor through it at deck level, its open decks and outside stairs
-    let (cy0, cy1, cz) = CORRIDOR;
+    // Outside stairs and galleries serve the cabins and bridge.
     let a = ACCOM;
-    k.solid(FrontRole::Accommodation, Rect::new(a.x0, a.y0, a.x1, cy0), DECK_Z, ACCOM_TOP, L::Wall);
-    k.solid(FrontRole::Accommodation, Rect::new(a.x0, cy1, a.x1, a.y1), DECK_Z, ACCOM_TOP, L::Wall);
-    k.solid(FrontRole::Accommodation, Rect::new(a.x0, cy0, a.x1, cy1), cz, ACCOM_TOP, L::Wall);
     for (r, top) in ACCOM_DECKS {
         k.solid(FrontRole::AccomDeck, r, top - DECK_SLAB, top, L::Metal);
     }
@@ -587,7 +633,12 @@ fn ship(k: &mut Kit) {
     let hl = HULL;
     let fx = FORECASTLE.0.x0;
     let fz = FORECASTLE.1 + RAIL_H;
-    for (x0, x1, z1) in [(hl.x0, g.x1, DECK_Z + RAIL_H), (GANGWAY_TOP.x1, fx, DECK_Z + RAIL_H), (fx, hl.x1, fz)] {
+    for (x0, x1, z1) in [
+        (hl.x0, g.x1, DECK_Z + RAIL_H),
+        (GANGWAY_TOP.x1, PASSAGE.0, DECK_Z + RAIL_H),
+        (PASSAGE.1, fx, DECK_Z + RAIL_H),
+        (fx, hl.x1, fz),
+    ] {
         k.rail(Rect::new(x0, hl.y0 - 0.3, x1, hl.y0), DECK_Z, z1);
     }
     for (x0, x1, z1) in [(hl.x0, fx, DECK_Z + RAIL_H), (fx, hl.x1, fz)] {

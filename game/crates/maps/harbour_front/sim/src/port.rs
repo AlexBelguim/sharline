@@ -755,9 +755,10 @@ pub mod gantry {
     pub const BOGIE: (f32, f32) = (1.5, 0.9);
     /// The trolley's half width (x), the cab's x span from the trolley's middle and its height under the beams.
     pub const TROLLEY_HALF: f32 = 1.3;
-    pub const CAB_X: (f32, f32) = (1.4, 3.4);
+    pub const CAB_X: (f32, f32) = (0.9, 2.9);
     pub const CAB_Y: (f32, f32) = (-3.6, -1.6);
-    pub const CAB_Z: (f32, f32) = (11.0, 12.8);
+    /// Up to the trolley's underside, which it hangs from.
+    pub const CAB_Z: (f32, f32) = (11.0, 13.0);
     pub const SPREADER_H: f32 = 0.35;
 }
 

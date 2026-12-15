@@ -325,15 +325,22 @@ pub fn crane_leg(m: &mut ArtMesh, a: Vec3, b: Vec3) {
         l.cuboid(m, Paint::CraneYellow, s, t, 2.4, s + 0.12, t + 0.12, 9.55);
     }
     l.cuboid(m, Paint::CraneYellow, 0.0, 0.0, 9.55, len, wid, 10.0);
-    // knee braces up to the beams over it: toward the other legs, along y and along x
+    // Knee braces into the beams over it (their ends run into the bottom flanges): along the y beam toward the other
+    // legs, and along the x beam where one stands over the leg. The south legs have none (the beams run on past them
+    // over the truck lane, `crane::BEAM_SOUTH`), so their second brace props that cantilever instead.
     let (cx, cy) = ((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
-    let (x0, x1) = dims::CRANE_X;
-    let (y0, y1) = dims::CRANE_Y;
-    let toward_y = if cy < (y0 + y1) / 2.0 { 1.0 } else { -1.0 };
-    let toward_x = if cx < (x0 + x1) / 2.0 { 1.0 } else { -1.0 };
-    let top = dims::CRANE_TOP.0;
-    m.bar(Paint::CraneYellow, Vec3::new(cx, cy, 7.2), Vec3::new(cx, cy + toward_y * 3.4, top - 0.3), 0.34);
-    m.bar(Paint::CraneYellow, Vec3::new(cx, cy, 7.2), Vec3::new(cx + toward_x * 3.0, cy, top - 0.3), 0.34);
+    let south = cy < (dims::CRANE_Y.0 + dims::CRANE_Y.1) / 2.0;
+    let toward_y = if south { 1.0 } else { -1.0 };
+    let top = dims::CRANE_TOP.0 + 0.1;
+    m.bar(Paint::CraneYellow, Vec3::new(cx, cy, 7.0), Vec3::new(cx, cy + toward_y * 3.4, top), 0.34);
+    if south {
+        let reach = cy - crane::BEAM_SOUTH - 0.5;
+        m.bar(Paint::CraneYellow, Vec3::new(cx, cy, 7.4), Vec3::new(cx, cy - reach, top), 0.34);
+    } else {
+        // (its art is built with the gantry at rest, where `CRANE_X` has it)
+        let toward_x = if cx < (dims::CRANE_X.0 + dims::CRANE_X.1) / 2.0 { 1.0 } else { -1.0 };
+        m.bar(Paint::CraneYellow, Vec3::new(cx, cy, 7.4), Vec3::new(cx + toward_x * 3.0, cy, top), 0.34);
+    }
 }
 
 pub fn crane_beam(m: &mut ArtMesh, a: Vec3, b: Vec3) {
@@ -407,10 +414,10 @@ pub fn crane_trolley(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     l.cuboid(m, Paint::CabWhite, c - 0.6, 0.2, a.z - 0.5, c + 0.6, wid - 0.2, a.z - 0.05);
 }
 
-/// The yard crane's spreader in its box (its frame; the headblock rises above it to where the ropes hang it from):
+/// A spreader in its box, lying along its longer side (its frame; the headblock rises above it to where the ropes hang it from):
 /// a yellow frame with hazard-striped ends, twistlock castings at the corners, a guide arm at each corner.
 pub fn spreader(m: &mut ArtMesh, a: Vec3, b: Vec3) {
-    let l = Local::flat(a, b, Some(true));
+    let l = Local::flat(a, b, None);
     let (len, wid) = (l.len, l.wid);
     let (z0, z1) = (a.z, b.z);
     // two long beams and the cross members

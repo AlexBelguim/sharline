@@ -1,0 +1,45 @@
+// The minimap image next to this file and where it sits in the world (vetf_sim::minimap::MinimapBounds).
+// GENERATED from the map's collision and layout data: do not edit; run the generator instead:
+//   cd game && cargo run -p vetf_maps --example harbour_front_minimap
+(
+    schema: 1,
+    map_id: "harbour_front",
+    image: "minimap.png",
+    size: (1455, 875),
+    min: (-25.0, -105.0),
+    max: (266.0, 70.0),
+    playable: (-15.0, -95.0, 256.0, 60.0),
+    pois: [
+        (
+            id: "depots",
+            name: "THE DEPOTS",
+            kind: Place,
+            at: (52.5, 36.0),
+        ),
+        (
+            id: "gate",
+            name: "THE GATE",
+            kind: Place,
+            at: (52.5, 6.0),
+        ),
+        (
+            id: "yard",
+            name: "THE YARD",
+            kind: Place,
+            at: (52.5, -43.0),
+        ),
+        (
+            id: "block",
+            name: "THE BLOCK",
+            kind: Place,
+            at: (121.0, -22.0),
+        ),
+        (
+            id: "ship",
+            name: "THE SHIP",
+            kind: Place,
+            at: (175.0, -80.0),
+        ),
+    ],
+    generator: "cd game && cargo run -p vetf_maps --example harbour_front_minimap",
+)

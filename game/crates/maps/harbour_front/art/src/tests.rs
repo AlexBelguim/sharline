@@ -6,6 +6,32 @@ use crate::harbour::mesh::to_design;
 use vetf_map_harbour_front::port::{Shape, pieces};
 
 #[test]
+fn front_uses_its_own_daylight_and_painted_sky() {
+    let lights = lighting::Lighting::embedded();
+    let profile = &lights.maps[MAP_ID];
+    for &style in lighting::LightingStyle::ALL {
+        let day = profile.style(style);
+        assert!(day.sun.shadows && day.sky.image.is_none());
+    }
+    assert!(profile.vibrant.ambient.brightness > lights.default.vibrant.ambient.brightness);
+}
+
+#[test]
+fn chunking_keeps_prop_and_blend_attributes() {
+    let mut m = ArtMesh::default();
+    let corners = [Vec3::ZERO, Vec3::X, Vec3::Y];
+    m.poly_w(Paint::Apron, &corners, Vec3::Z, &[0.2, 0.4, 0.8]);
+    m.parts.get_mut(&Paint::Apron).unwrap().flat = vec![true, false, true];
+    let chunks = split(m);
+    let p = &chunks[&(0, 0)].parts[&Paint::Apron];
+    for (i, &v) in p.positions.iter().enumerate() {
+        let k = corners.iter().position(|&c| to_bevy(c).to_array() == v).unwrap();
+        assert_eq!(p.is_flat(i), k != 1);
+        assert_eq!(p.weight(i), [0.2, 0.4, 0.8][k]);
+    }
+}
+
+#[test]
 fn it_draws_its_own_art_and_only_its_own() {
     assert!(draws_own_art("harbour_front"));
     assert!(!draws_own_art("harbour_yard"));
@@ -92,6 +118,116 @@ fn the_movers_follow_their_collision() {
                 }
             }
         }
+    }
+}
+
+/// Every crane part is drawn where it collides, all round the loop: its art fills its piece's box and stands out of it
+/// only by its trim.
+#[test]
+fn the_crane_parts_are_drawn_where_they_collide() {
+    let port = port::port();
+    let list: Vec<(Mover, ArtMesh)> = movers(port).into_iter().filter(|(m, _)| matches!(m, Mover::Rigid(_))).collect();
+    let ms: Vec<Mover> = list.iter().map(|(m, _)| *m).collect();
+    assert_eq!(list.len(), 2 * (port::GANTRY_PIECES - 2) + 2);
+    for k in 0..40 {
+        let t = port.period * k as f32 / 40.0;
+        let now = pieces(port, &port.pose(t));
+        for ((mover, mesh), (tf, shown)) in list.iter().zip(place(port, t, &ms)) {
+            let Mover::Rigid(i) = *mover else { unreachable!() };
+            let (role, Shape::Aabb(lo, hi), _) = now[i] else { panic!("piece {i} is no box") };
+            assert!(shown);
+            let (a, b) = mesh.bounds().expect("drawn");
+            let off = to_design(tf.translation);
+            let (a, b) = (a + off, b + off);
+            // the knee braces and ladder on a leg, the hand rail on a girder, the trolley's end trucks on the girders,
+            // the spreader's headblock and guide arms
+            let slack = match role {
+                PortRole::GantryLeg => 3.8,
+                PortRole::GantryBeam => 1.15,
+                PortRole::GantryTrolley => 0.45,
+                PortRole::Spreader => 0.45,
+                // the beacon under it
+                PortRole::GantryCab => 0.25,
+                _ => 0.12,
+            };
+            assert!(
+                a.cmpge(lo - Vec3::splat(slack)).all() && b.cmple(hi + Vec3::splat(slack)).all(),
+                "{role:?} {i} at {t}: drawn {a}..{b}, collides {lo}..{hi}"
+            );
+            // and nothing of the box is left undrawn (a bogie's frame stands in its leg's foot)
+            assert!(
+                a.cmple(lo + Vec3::new(0.12, 0.12, 0.95)).all() && b.cmpge(hi - Vec3::splat(0.12)).all(),
+                "{role:?} {i} at {t}: drawn {a}..{b} leaves {lo}..{hi} part empty"
+            );
+        }
+    }
+}
+
+/// The gantries hold together: each part's box meets the one that carries it, all round the loop.
+#[test]
+fn the_gantries_hold_together() {
+    let port = port::port();
+    let boxes = |t: f32, g: usize| -> Vec<(PortRole, Vec3, Vec3)> {
+        let from = port.slots * port::TRUCK_PIECES + g * port::GANTRY_PIECES;
+        pieces(port, &port.pose(t))[from..from + port::GANTRY_PIECES]
+            .iter()
+            .filter_map(|(r, s, _)| if let Shape::Aabb(a, b) = *s { Some((*r, a, b)) } else { None })
+            .collect()
+    };
+    let meet = |a: &(PortRole, Vec3, Vec3), b: &(PortRole, Vec3, Vec3)| {
+        a.1.cmple(b.2 + Vec3::splat(1e-3)).all() && b.1.cmple(a.2 + Vec3::splat(1e-3)).all()
+    };
+    for k in 0..60 {
+        let t = port.period * k as f32 / 60.0;
+        for g in 0..2 {
+            let v = boxes(t, g);
+            let held = |role, by| {
+                for p in v.iter().filter(|p| p.0 == role) {
+                    assert!(v.iter().any(|q| q.0 == by && meet(p, q)), "gantry {g} at {t}: a {role:?} hangs in the air");
+                }
+            };
+            held(PortRole::GantryBeam, PortRole::GantryLeg);
+            held(PortRole::GantryLeg, PortRole::GantryBogie);
+            held(PortRole::GantryTrolley, PortRole::GantryBeam);
+            held(PortRole::GantryCab, PortRole::GantryTrolley);
+            held(PortRole::HungBox, PortRole::Spreader);
+        }
+    }
+    // the ropes run from the trolley down to the spreader, whatever the hoist does
+    let ms: Vec<Mover> = (0..4).map(Mover::Ropes).chain((0..2).map(Mover::StsTrolley)).collect();
+    for k in 0..60 {
+        let t = port.period * k as f32 / 60.0;
+        let pose = port.pose(t);
+        for (c, (tf, _)) in place(port, t, &ms).into_iter().enumerate().take(4) {
+            let top = to_design(tf.translation).z;
+            let under = if c < 2 { port::gantry::BEAMS.0 } else { scenery::STS_BOOM.1 };
+            assert!((top - under).abs() < 0.3, "crane {c}'s ropes start at {top}, its trolley is at {under}");
+            let foot = top - tf.scale.y;
+            assert!((foot - pose.cranes[c].hoist - port::gantry::SPREADER_H).abs() < 0.01, "crane {c}: {foot}");
+        }
+    }
+}
+
+/// The art runs on the match's clock like the collision, however long the lobby stood open before it.
+#[test]
+fn the_movers_are_drawn_on_the_match_clock() {
+    let clock = harbour::YardMovers { start_tick: 5_000, ..Default::default() };
+    assert_eq!(drawn_tick(Some(&clock), 12_345), 7_345);
+    assert_eq!(drawn_tick(None, 12_345), 12_345);
+    let port = port::port();
+    let hz = 60.0;
+    let (brushes, _) = port::brushes_at(drawn_tick(Some(&clock), 12_345), hz);
+    let now = pieces(port, &port.pose(port.secs(drawn_tick(Some(&clock), 12_345), 0.0, hz)));
+    let ms: Vec<Mover> = movers(port).iter().map(|(m, _)| *m).collect();
+    let places = place(port, port.secs(drawn_tick(Some(&clock), 12_345), 0.0, hz), &ms);
+    for (m, (tf, shown)) in ms.iter().zip(places) {
+        let Mover::Box { piece, .. } = *m else { continue };
+        if !shown {
+            continue;
+        }
+        assert!(now[piece].1.mid().is_some());
+        let mid = (brushes[piece].min + brushes[piece].max) / 2.0;
+        assert!((tf.translation.x - mid.x).abs() < 1e-2 && (tf.translation.z - mid.z).abs() < 1e-2);
     }
 }
 

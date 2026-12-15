@@ -88,7 +88,9 @@ east as in team deathmatch.
   The other three sheds stay where they are, as scenery outside the bounds.
 - Each shed has four roller doors on the street side (as the kit draws them), three dock doors onto the court, one back
   door at the south, racks inside, and a storage deck (3.3 m) with an open stair in its south-west corner (west) or
-  south-east corner (east), like the warehouse in the yard.
+  south-east corner (east), like the warehouse in the yard. A 17 m gallery runs along each rear wall above
+  the south door. A second stair descends at the court end. The gallery leaves 3 m of clearance underneath.
+  Teal headers mark the west depot and coral headers mark the east one. Each has nine suspended work lights.
 - **The court** between them, x 45-60, y -48 to -18, is open to the street and closed at the south by a 3 m wall.
 - **P1** is in the court: radius 7 m around (52.5, -36). Once a cycle, a truck reverses into a dock here and stands for 30 s.
 - **A's end**: the verge with trees south of the sheds, y -60 to -50, behind the court wall.

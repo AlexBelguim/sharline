@@ -410,10 +410,36 @@ fn up_the_accommodation_to_both_decks() {
 }
 
 #[test]
+fn ship_routes_connect_both_hatches_and_the_east_crane() {
+    let l = level();
+    let mut path = vec![(181.,71.2),(191.7,71.2),(191.7,74.3),(196.,74.3),(196.,88.2),(207.,88.2)];
+    for _ in 0..2 {
+        let st = follow(&l, Vec3::new(path[0].0,path[0].1,layout::DECK_Z), &path[1..]);
+        assert!((feet_z(&st)-layout::DECK_Z).abs()<0.1);
+        path.reverse();
+    }
+    let st = follow(&l, Vec3::new(209.8,59.5,13.6), &[(209.8,69.)]);
+    assert!((feet_z(&st)-layout::DECK_Z).abs()<0.2 || (feet_z(&st)-layout::COVER_Z).abs()<0.2);
+    for z in [12.,14.8,17.6] {
+        let st = follow(&l, Vec3::new(138.,80.,z), &[(132.,80.)]);
+        assert!((feet_z(&st)-z).abs()<0.1);
+    }
+}
+
+#[test]
 fn up_onto_the_forecastle() {
     let l = level();
     let st = follow(&l, Vec3::new(223.0, 66.0, layout::DECK_Z), &[(221.0, 67.0), (221.0, 71.0), (227.0, 71.0)]);
     assert!((feet_z(&st) - layout::FORECASTLE.1).abs() < 0.1, "{}", feet_z(&st));
+}
+
+#[test]
+fn both_rear_stairs_connect_to_the_original_decks() {
+    let l = level();
+    for (foot, deck) in [(43.3, 14.0), (61.7, 91.0)] {
+        let st = follow(&l, Vec3::new(foot, -46.65, 0.0), &[(deck, -46.65), (deck, -42.0)]);
+        assert!((feet_z(&st) - 3.3).abs() < 0.1, "{}", feet_z(&st));
+    }
 }
 
 #[test]

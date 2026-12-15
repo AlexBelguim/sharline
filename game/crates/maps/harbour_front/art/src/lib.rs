@@ -11,6 +11,7 @@
 #[allow(unused_imports)]
 use vetf_art::{capture, config, harbour, lighting, render};
 
+pub mod gantry;
 pub mod pieces;
 pub mod scenery;
 #[cfg(test)]
@@ -27,7 +28,7 @@ use crate::harbour::{CelMaterial, CelUniform, HarbourArtData, Paint, material, t
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use std::collections::{BTreeMap, HashMap};
-use vetf_sim::maps::harbour_yard::{Piece, Role, crane};
+use vetf_sim::maps::harbour_yard::crane;
 use vetf_map_harbour_front::port::{self, BOX_H, BOX_L, BOX_W, Port, PortRole, Shape};
 
 pub use vetf_map_harbour_front::MAP_ID;
@@ -97,11 +98,7 @@ fn split(m: ArtMesh) -> BTreeMap<(i32, i32), ArtMesh> {
             let dst = out.entry(key).or_default().parts.entry(paint).or_default();
             let map = maps.entry(key).or_default();
             for &i in tri {
-                let j = *map.entry(i).or_insert_with(|| {
-                    dst.positions.push(part.positions[i as usize]);
-                    dst.normals.push(part.normals[i as usize]);
-                    (dst.positions.len() - 1) as u32
-                });
+                let j = *map.entry(i).or_insert_with(|| dst.take_vertex(&part, i as usize));
                 dst.indices.push(j);
             }
         }
@@ -154,45 +151,12 @@ pub fn box_mesh(colour: u8) -> ArtMesh {
     m
 }
 
-/// A crane piece's art in its own box (design frame), through Harbour Yard's kit where it has the part.
-pub fn rigid_mesh(role: PortRole, a: Vec3, b: Vec3) -> ArtMesh {
+/// A crane piece's art in its own box (design frame): the block gantries' parts are [`gantry`]'s; the quay cranes hang
+/// the kit's spreader. `i` is the piece's index and `drive` the gantry's middle (y) where the box was taken.
+pub fn rigid_mesh(role: PortRole, i: usize, a: Vec3, b: Vec3, drive: f32) -> ArtMesh {
     let mut m = ArtMesh::default();
-    let yard = |m: &mut ArtMesh, role: Role, look| {
-        kit::piece(
-            m,
-            &Piece { role, look, min: to_bevy(a).min(to_bevy(b)), max: to_bevy(a).max(to_bevy(b)), ramp: None },
-        );
-    };
-    let look = vetf_sim::movement::collision::Look::Accent;
-    match role {
-        PortRole::GantryLeg => yard(&mut m, Role::CraneLeg, look),
-        PortRole::GantryBeam => yard(&mut m, Role::CraneBeam, look),
-        PortRole::GantryTrolley => yard(&mut m, Role::CraneTrolley, look),
-        PortRole::GantryCab => yard(&mut m, Role::CraneCab, vetf_sim::movement::collision::Look::Metal),
-        PortRole::Spreader => yard(&mut m, Role::Spreader, look),
-        PortRole::GantryBogie => bogie(&mut m, a, b),
-        _ => {}
-    }
+    gantry::part(&mut m, role, i, a, b, drive);
     m
-}
-
-/// A gantry's bogie under a leg: its frame, two wheels a side on the rail, buffers at its ends.
-fn bogie(m: &mut ArtMesh, a: Vec3, b: Vec3) {
-    let h = b.z - a.z;
-    m.cuboid(Paint::CraneYellow, Vec3::new(a.x, a.y + 0.1, a.z + h * 0.45), Vec3::new(b.x, b.y - 0.1, b.z));
-    m.cuboid(
-        Paint::SteelDark,
-        Vec3::new(a.x + 0.15, a.y + 0.2, a.z + 0.1),
-        Vec3::new(b.x - 0.15, b.y - 0.2, a.z + h * 0.45),
-    );
-    let cx = (a.x + b.x) / 2.0;
-    let r = h * 0.3;
-    for y in [a.y + 0.2 + r, b.y - 0.2 - r] {
-        m.prism(Paint::Steel, Vec3::new(a.x + 0.05, y, a.z + r), Vec3::new(b.x - 0.05, y, a.z + r), r, 10);
-    }
-    for y in [a.y, b.y - 0.1] {
-        m.cuboid(Paint::Hazard, Vec3::new(cx - 0.3, y, a.z + h * 0.5), Vec3::new(cx + 0.3, y + 0.1, b.z - 0.1));
-    }
 }
 
 /// Hoist ropes one metre long downward from the origin (scaled to length), `half` apart each way.
@@ -215,10 +179,19 @@ fn sts_trolley_mesh() -> ArtMesh {
     }
     m.cuboid(Paint::CabWhite, Vec3::new(-2.2, -1.7, 1.2), Vec3::new(2.2, 1.7, 2.5));
     m.cuboid(Paint::SteelDark, Vec3::new(-2.3, -1.8, 2.5), Vec3::new(2.3, 1.8, 2.65));
-    // the driver's cab hung under the east girder
-    m.cuboid(Paint::Steel, Vec3::new(4.0, -0.4, -1.0), Vec3::new(4.4, 0.4, 0.15));
-    m.cuboid(Paint::CabWhite, Vec3::new(4.2, -1.4, -3.4), Vec3::new(6.4, 1.4, -0.9));
-    m.cuboid(Paint::Glass, Vec3::new(4.4, -1.46, -2.8), Vec3::new(6.2, 1.46, -1.6));
+    // the driver's cab beside the east girder, on arms out from the frame
+    for y in [-1.1, 0.9] {
+        m.cuboid(Paint::StsBlue, Vec3::new(4.6, y, 0.3), Vec3::new(6.9, y + 0.2, 0.6));
+        for x in [5.1, 6.7] {
+            m.cuboid(Paint::Steel, Vec3::new(x, y, -1.0), Vec3::new(x + 0.2, y + 0.2, 0.3));
+        }
+    }
+    m.cuboid(Paint::CabWhite, Vec3::new(4.9, -1.4, -3.4), Vec3::new(7.1, 1.4, -0.9));
+    m.cuboid(Paint::Glass, Vec3::new(5.1, -1.46, -2.8), Vec3::new(6.9, 1.46, -1.6));
+    // the sheaves the ropes come off, between the girders
+    for x in [-2.4, 2.4] {
+        m.cuboid(Paint::SteelDark, Vec3::new(x - 0.3, -0.9, -0.25), Vec3::new(x + 0.3, 0.9, 0.15));
+    }
     m
 }
 
@@ -257,7 +230,8 @@ pub fn place(port: &Port, t: f32, movers: &[Mover]) -> Vec<(Transform, bool)> {
                 let top_of_spreader = cp.hoist + port::gantry::SPREADER_H;
                 let (at, top) = match c {
                     0 | 1 => (Vec2::new(cp.trolley, cp.drive), port::gantry::BEAMS.0),
-                    _ => (Vec2::new(port.data.sts_sites[c - 2].cx, cp.trolley), scenery::STS_BOOM.0),
+                    // from the sheaves under the trolley, between the boom's girders
+                    _ => (Vec2::new(port.data.sts_sites[c - 2].cx, cp.trolley), scenery::STS_BOOM.1),
                 };
                 let len = (top - top_of_spreader).max(0.05);
                 let tf = Transform::from_translation(to_bevy(Vec3::new(at.x, at.y, top)))
@@ -306,7 +280,8 @@ pub fn movers(port: &Port) -> Vec<(Mover, ArtMesh)> {
             v.push((Mover::Tractor { slot, colour }, traffic::tractor_mesh(colour)));
         }
     }
-    let rest = port::pieces(port, &port.pose(0.0));
+    let pose = port.pose(0.0);
+    let rest = port::pieces(port, &pose);
     for (i, (role, shape, _)) in rest.iter().enumerate() {
         match role {
             PortRole::TruckBox | PortRole::HungBox | PortRole::SpotBox => {
@@ -317,7 +292,8 @@ pub fn movers(port: &Port) -> Vec<(Mover, ArtMesh)> {
             PortRole::Trailer | PortRole::Cab => {}
             _ => {
                 if let Shape::Aabb(a, b) = *shape {
-                    v.push((Mover::Rigid(i), rigid_mesh(*role, a, b)));
+                    let g = (i - port.slots * port::TRUCK_PIECES) / port::GANTRY_PIECES;
+                    v.push((Mover::Rigid(i), rigid_mesh(*role, i, a, b, pose.cranes[g.min(1)].drive)));
                 }
             }
         }
@@ -396,6 +372,40 @@ fn spawn(
             }
         }
     }
+    let lamps = data.shed_lamps;
+    for p in pieces::ship_lamps() {
+        commands.spawn((
+            Name::new("Ship work light"),
+            SpotLight {
+                color: Color::linear_rgb(0.88, 0.96, 1.0),
+                intensity: lamps.lumens() * if p.z < 12.0 { 0.5 } else { 0.18 },
+                range: if p.z < 12.0 { 8.0 } else { 4.8 },
+                inner_angle: 36.0_f32.to_radians(),
+                outer_angle: 72.0_f32.to_radians(),
+                shadow_maps_enabled: false,
+                ..default()
+            },
+            Transform::from_translation(to_bevy(p)).looking_to(Vec3::NEG_Y, Vec3::Z),
+            ChildOf(root),
+        ));
+    }
+    let (r, g, b) = lamps.color;
+    for at in kit::shed_lamp_spots().into_iter().chain(pieces::depot_lamps()) {
+        commands.spawn((
+            Name::new("Harbour work light"),
+            SpotLight {
+                color: Color::linear_rgb(r, g, b),
+                intensity: lamps.lumens(),
+                range: lamps.range_m,
+                inner_angle: 36.0_f32.to_radians(),
+                outer_angle: 68.0_f32.to_radians(),
+                shadow_maps_enabled: false,
+                ..default()
+            },
+            Transform::from_translation(to_bevy(at)).looking_to(Vec3::NEG_Y, Vec3::Z),
+            ChildOf(root),
+        ));
+    }
     crate::harbour::sky::spawn(&mut commands, &mut meshes, &mut sky_materials, &data.sky, root);
     spawn_movers(&mut commands, &mut meshes, &mut materials, &mut mats, cel, root);
 }
@@ -467,12 +477,19 @@ fn spawn_movers(
     }
 }
 
+/// The tick the movers are drawn at: the match's raid tick, as their collision (`shared::pose_scripted_movers` poses it
+/// from the match clock, not from the network's tick, which is ahead by however long the lobby stood open).
+pub fn drawn_tick(clock: Option<&harbour::YardMovers>, tick: u32) -> u32 {
+    clock.map_or(tick, |c| c.raid_tick(tick))
+}
+
 /// Moves the working port to where the match's tick has it (and its collision): the current tick plus the time since
 /// it, at the simulation's rate.
 pub fn animate(
     level: Option<Res<CurrentLevel>>,
     timeline: Option<Res<lightyear::prelude::LocalTimeline>>,
     fixed: Res<Time<Fixed>>,
+    clock: Option<Res<harbour::YardMovers>>,
     mut q: Query<(&Mover, &mut Transform, &mut Visibility)>,
     mut yard: Query<(&FrontYardPart, &mut Transform), Without<Mover>>,
 ) {
@@ -481,8 +498,9 @@ pub fn animate(
         return;
     }
     let hz = (1.0 / fixed.timestep().as_secs_f32().max(1e-4)).round();
+    let (tick, frac) = (drawn_tick(clock.as_deref(), timeline.tick().0), fixed.overstep_fraction());
     let classic = crane::classic();
-    let pose = classic.pose(classic.secs(timeline.tick().0, fixed.overstep_fraction(), hz));
+    let pose = classic.pose(classic.secs(tick, frac, hz));
     for (p, mut tf) in &mut yard {
         let want = cranes::yard_place(p.0, &pose);
         if *tf != want {
@@ -490,7 +508,7 @@ pub fn animate(
         }
     }
     let port = port::port();
-    let t = port.secs(timeline.tick().0 as u32, fixed.overstep_fraction(), hz);
+    let t = port.secs(tick, frac, hz);
     let ms: Vec<Mover> = q.iter().map(|(m, _, _)| *m).collect();
     let places = place(port, t, &ms);
     for ((_, mut tf, mut vis), (want, shown)) in q.iter_mut().zip(places) {
