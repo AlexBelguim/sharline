@@ -3785,7 +3785,8 @@ No protocol change; nothing looks or plays differently.
     CAPPED (FRAME LIMIT / V-SYNC) when nothing fills three quarters of the frame.
   - **Off costs nothing.** The main thread's clocks are marker schedules spliced into Bevy's schedule order only while
     the level is on, and taken out again; the render thread's are five marker systems and the GPU's three behind one
-    atomic switch; the snapshot clock is two always-true run conditions. The query set and buffers exist only while on.
+    atomic switch; the snapshot clock wraps each system of replicon's send set (until 2026-12-15 it was
+    two run conditions, and counted whatever Bevy ran between the two sets). The query set and buffers exist only while on.
 - **How it was measured** (`frame_stats/profile.rs`, `#[ignore]`, run on purpose in release; no window, no GPU): the
   whole game hosts a map headless, loads and settles it, then times 900 updates at a simulated 300 fps (0.4 fixed ticks a
   frame at 120 Hz, as in the game): the host alone, then with a client that joined over UDP on localhost (two apps in

@@ -166,6 +166,49 @@ fn the_clocks_run_only_while_switched_on() {
     assert_eq!(app.world().resource::<MainSums>().frames, 0, "nothing summed once off");
 }
 
+/// The snapshot clock times the send set's own systems: not a system Bevy runs between two of them, not one whose
+/// condition says no, and nothing while the switch is off.
+#[test]
+fn the_snapshot_clock_counts_only_the_send_sets_systems() {
+    use std::time::Duration;
+    #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+    struct Send;
+    #[derive(Resource, Default)]
+    struct Ran(Vec<u8>);
+    let nap = |n: u8, ms: u64| {
+        move |mut ran: ResMut<Ran>| {
+            std::thread::sleep(Duration::from_millis(ms));
+            ran.0.push(n);
+        }
+    };
+    #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+    enum Step {
+        First,
+        Last,
+    }
+    let mut world = World::new();
+    world.init_resource::<Ran>();
+    let mut s = Schedule::new(PostUpdate);
+    s.set_executor(SingleThreadedExecutor::new());
+    s.configure_sets((Step::First, Step::Last).chain().in_set(Send));
+    s.add_systems((
+        nap(1, 5).in_set(Step::First),
+        nap(2, 100).after(Step::First).before(Step::Last),
+        nap(3, 5).in_set(Step::Last),
+        nap(4, 100).in_set(Send).run_if(|| false),
+    ));
+    let (shared, clock) = (StatsShared::default(), SnapshotClock::default());
+    assert_eq!(clock_systems(&mut s, Send.intern(), &shared, &clock), 3, "the set's systems, its inner sets' too");
+    let ns = || clock.0.swap(0, Ordering::Relaxed) as f64 / 1e6;
+    s.run(&mut world);
+    assert_eq!(ns(), 0.0, "off: nothing is timed");
+    shared.set(true);
+    s.run(&mut world);
+    let t = ns();
+    assert!((10.0..100.0).contains(&t), "the two naps of 5 ms, not the one of 100 between them: {t} ms");
+    assert_eq!(world.resource::<Ran>().0, [1, 2, 3, 1, 2, 3], "the order as it was");
+}
+
 /// In the whole game (headless, real UDP on localhost): a host's clocks see its server ticks and its snapshots going
 /// out to a joined client; the client's see its prediction and no snapshots. Off again, both apps' schedule orders
 /// are Bevy's own.
@@ -196,8 +239,8 @@ fn the_clocks_split_a_hosted_game_and_a_joined_one() {
     assert_eq!((h.host_frames, c.host_frames), (h.frames, 0), "who hosts");
     assert!(h.ticks > 0 && c.ticks > 0, "both tick: {h:?} {c:?}");
     assert!(h.snapshot_ms > 0.0, "the host's snapshots go out to the client: {h:?}");
-    // A client sends none: its clock sees only the empty gap between the two sets (microseconds).
-    assert!(c.snapshot_ms / (c.frames as f64) < 0.01 && c.snapshot_ms < h.snapshot_ms, "{c:?} {h:?}");
+    // A client sends none: its send systems never run.
+    assert_eq!(c.snapshot_ms, 0.0, "{c:?} {h:?}");
     for s in [&h, &c] {
         let phases = s.pre_ms + s.tick_ms + s.update_ms + s.post_ms;
         assert!(phases <= s.main_ms + 1e-6 && phases > 0.5 * s.main_ms, "the phases within the frame: {s:?}");

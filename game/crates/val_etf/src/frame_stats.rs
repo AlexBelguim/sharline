@@ -29,13 +29,15 @@ mod tests;
 
 use bevy::app::{FixedMainScheduleOrder, MainScheduleOrder, RunFixedMainLoop};
 use bevy::ecs::intern::Interned;
-use bevy::ecs::schedule::{ScheduleLabel, SingleThreadedExecutor};
+use bevy::ecs::schedule::{InternedSystemSet, NodeId, ScheduleLabel, SingleThreadedExecutor, SystemWithAccess};
+use bevy::ecs::system::{Adapt, AdapterSystem, RunSystemError, SystemIn};
 use bevy::prelude::*;
 use bevy::render::pipelined_rendering::RenderExtractApp;
 use bevy::render::view::window::prepare_windows;
 use bevy::render::{Render, RenderApp, RenderSystems};
 use bevy_replicon::server::ServerSystems;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::collections::HashSet;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -187,34 +189,67 @@ fn mark_system(i: usize) -> impl FnMut(ResMut<MainClock>) {
     move |mut clock: ResMut<MainClock>| clock.marks[i] = Some(Instant::now())
 }
 
-/// The snapshot clock: run conditions on replicon's send set and on the set after it (a set's conditions run right
-/// before its first system; the two sets are chained and run back to back). Conditions only read, hence the lock.
-#[derive(Resource, Default)]
-struct SnapshotClock(Mutex<(Option<Instant>, f64)>);
+/// The snapshot clock: how long the systems of replicon's send set ran this frame, in nanoseconds. Each is wrapped in
+/// its own clock ([`clock_systems`]). Timing from the set's start to the next set's start would not do: Bevy chains the
+/// sets but runs any other system in between, and nearly all of PostUpdate (transforms, visibility, UI layout) was.
+#[derive(Resource, Clone, Default)]
+struct SnapshotClock(Arc<AtomicU64>);
 
-impl SnapshotClock {
-    fn lock(&self) -> std::sync::MutexGuard<'_, (Option<Instant>, f64)> {
-        self.0.lock().unwrap_or_else(|e| e.into_inner())
+/// Adds how long the system it wraps runs to the clock, while the switch is on. A system whose conditions say no (a
+/// client's snapshots) does not run and adds nothing.
+struct Clocked {
+    shared: StatsShared,
+    clock: SnapshotClock,
+}
+
+impl<S: System> Adapt<S> for Clocked {
+    type In = S::In;
+    type Out = S::Out;
+
+    fn adapt(
+        &mut self,
+        input: <S::In as SystemInput>::Inner<'_>,
+        run_system: impl FnOnce(SystemIn<'_, S>) -> Result<S::Out, RunSystemError>,
+    ) -> Result<S::Out, RunSystemError> {
+        if !self.shared.on() {
+            return run_system(input);
+        }
+        let t0 = Instant::now();
+        let out = run_system(input);
+        self.clock.0.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
+        out
     }
 }
 
-/// Always true: it only notes the time.
-fn snapshot_begin(shared: Res<StatsShared>, clock: Res<SnapshotClock>) -> bool {
-    if shared.on() {
-        clock.lock().0 = Some(Instant::now());
-    }
-    true
-}
-
-/// Always true: it only adds the time since [`snapshot_begin`].
-fn snapshot_end(shared: Res<StatsShared>, clock: Res<SnapshotClock>) -> bool {
-    if shared.on() {
-        let mut c = clock.lock();
-        if let Some(t0) = c.0.take() {
-            c.1 += ms(t0.elapsed());
+/// Wrap every system in `set` (and in the sets inside it) in the clock, before the schedule first runs. Their order,
+/// conditions and access stay as they were. How many there were.
+fn clock_systems(
+    schedule: &mut Schedule,
+    set: InternedSystemSet,
+    shared: &StatsShared,
+    clock: &SnapshotClock,
+) -> usize {
+    let graph = schedule.graph_mut();
+    let Some(root) = graph.system_sets.get_key(set) else { return 0 };
+    let (mut open, mut seen, mut keys) = (vec![NodeId::Set(root)], HashSet::new(), Vec::new());
+    while let Some(node) = open.pop() {
+        if !seen.insert(node) {
+            continue;
+        }
+        match node {
+            NodeId::System(key) => keys.push(key),
+            NodeId::Set(_) => open.extend(graph.hierarchy().graph().neighbors(node)),
         }
     }
-    true
+    for key in &keys {
+        let Some(slot) = graph.systems.get_mut(*key) else { continue };
+        let blank = SystemWithAccess::new(Box::new(IntoSystem::into_system(|| {})));
+        let system = std::mem::replace(slot, blank);
+        let name = system.name();
+        let clocked = Clocked { shared: shared.clone(), clock: clock.clone() };
+        *slot = SystemWithAccess::new(Box::new(AdapterSystem::new(clocked, system, name)));
+    }
+    keys.len()
 }
 
 fn tick_begin(mut clock: ResMut<MainClock>) {
@@ -260,7 +295,7 @@ fn finish_frame(world: &mut World) {
     let delta = world.resource::<Time<Real>>().delta();
     let host = world.get_resource::<crate::net::Session>().is_some_and(|s| s.role == crate::net::Role::Host);
     let clock = std::mem::replace(&mut *world.resource_mut::<MainClock>(), MainClock { spliced: true, ..default() });
-    let snapshot = std::mem::take(&mut *world.resource::<SnapshotClock>().lock());
+    let snapshot_ns = world.resource::<SnapshotClock>().0.swap(0, Ordering::Relaxed);
     let m = clock.marks;
     if m.iter().any(Option::is_none) {
         return; // the first frame after the splice
@@ -276,7 +311,7 @@ fn finish_frame(world: &mut World) {
     sums.rollback_ticks += clock.rollback.1;
     sums.update_ms += between(m[3], m[4]);
     sums.post_ms += between(m[4], m[6]);
-    sums.snapshot_ms += snapshot.1;
+    sums.snapshot_ms += snapshot_ns as f64 / 1e6;
     // RunFixedMainLoop's own overhead (the fixed ticks are counted on their own) goes with the ticks.
     sums.tick_ms += (between(m[2], m[3]) - clock.ticks.0).max(0.0);
     sums.host_frames += host as u32;
@@ -334,9 +369,7 @@ impl Plugin for FrameStatsPlugin {
         app.insert_resource(shared.clone())
             .init_resource::<MainClock>()
             .init_resource::<MainSums>()
-            .init_resource::<SnapshotClock>()
-            .configure_sets(PostUpdate, ServerSystems::Send.run_if(snapshot_begin))
-            .configure_sets(PostUpdate, ServerSystems::SendPackets.run_if(snapshot_end));
+            .init_resource::<SnapshotClock>();
         for i in 0..MAIN_MARKS {
             add_marker_schedule(app, MainMark(i), mark_system(i));
         }
@@ -382,9 +415,13 @@ impl Plugin for FrameStatsPlugin {
 
     /// The pipelined renderer's hand-off (`RenderExtractApp`, made in its `cleanup`, which ran before this one): the
     /// main thread waits for the render thread to finish the last frame, then extracts. Their difference is the
-    /// wait.
+    /// wait. The snapshot clock goes on here too: every plugin has added its systems, and nothing has run yet.
     fn cleanup(&self, app: &mut App) {
         let shared = app.world().resource::<StatsShared>().clone();
+        let clock = app.world().resource::<SnapshotClock>().clone();
+        app.edit_schedule(PostUpdate, |s| {
+            clock_systems(s, ServerSystems::Send.intern(), &shared, &clock);
+        });
         let Some(sub_app) = app.get_sub_app_mut(RenderExtractApp) else { return };
         let Some(mut handoff) = sub_app.take_extract() else { return };
         sub_app.set_extract(move |main_world, world| {
