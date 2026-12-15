@@ -9,10 +9,12 @@ use crate::harbour::Paint;
 use crate::harbour::kit::{Detail, Local, bollard, container, quay_wall};
 use crate::harbour::mesh::{ArtMesh, hash01};
 use bevy::math::{Vec2, Vec3};
+use vetf_map_harbour_front::layout;
+use vetf_sim::maps::Rect;
 use vetf_sim::maps::harbour_yard::dims;
 
 /// The port's land beyond the site: x from `PORT_X.0` to `PORT_X.1`, south to `PORT_SOUTH`.
-const PORT_X: (f32, f32) = (-170.0, 275.0);
+const PORT_X: (f32, f32) = (-170.0, 290.0);
 const PORT_SOUTH: f32 = -60.0;
 pub const BOX_LEN: f32 = 12.19;
 pub const BOX_WID: f32 = 2.44;
@@ -54,9 +56,9 @@ pub fn build(m: &mut ArtMesh) {
     sea(m);
 }
 
-/// The play space's land (drawn by the map's own ground): the scenery's ground stays out of it.
-const PLAY_EAST: f32 = 256.0;
-const STREET_END: f32 = 165.0;
+/// The play space's east end on the quay, and the scanner tunnel's on the street.
+const PLAY_EAST: f32 = 288.0;
+const STREET_END: f32 = 170.0;
 
 fn quad(m: &mut ArtMesh, paint: Paint, x0: f32, y0: f32, x1: f32, y1: f32, z: f32) {
     m.poly(paint, &[Vec3::new(x0, y0, z), Vec3::new(x1, y0, z), Vec3::new(x1, y1, z), Vec3::new(x0, y1, z)], Vec3::Z);
@@ -87,26 +89,29 @@ pub fn plan_prism(m: &mut ArtMesh, paint: Paint, plan: &[Vec2], z0: f32, z1: f32
 // ---------------------------------------------------------------------------------------------- the port's land
 
 fn ground(m: &mut ArtMesh) {
-    let (sx0, sy0, sx1, _) = dims::SITE;
+    let (sx0, _, _, _) = dims::SITE;
     let edge = dims::QUAY_EDGE;
     let (px0, px1) = PORT_X;
-    // west, east and south of the site
-    let _ = sy0;
-    quad(m, Paint::Asphalt, px0, PORT_SOUTH, -15.0, 50.0, 0.0);
-    quad(m, Paint::Asphalt, -15.0, PORT_SOUTH, sx0, -18.0, 0.0);
-    quad(m, Paint::Asphalt, -15.0, 0.0, sx0, 50.0, 0.0);
-    quad(m, Paint::Apron, px0, 50.0, sx0, edge, 0.0);
-    quad(m, Paint::Asphalt, sx1, PORT_SOUTH, STREET_END, -18.0, 0.0);
-    quad(m, Paint::Asphalt, STREET_END, PORT_SOUTH, px1, 44.0, 0.0);
-    quad(m, Paint::Apron, PLAY_EAST, 44.0, px1, edge, 0.0);
+    // the port's land round the play space
+    for (paint, y0, y1) in [(Paint::Asphalt, PORT_SOUTH, 50.0), (Paint::Apron, 50.0, edge)] {
+        let mut land = vec![Rect::new(px0, y0, px1, y1)];
+        for g in layout::GROUNDS {
+            land = land.iter().flat_map(|r| r.subtract(&g)).collect();
+        }
+        for r in land {
+            quad(m, paint, r.x0, r.y0, r.x1, r.y1, 0.0);
+        }
+    }
     // the port's sides drop into the sea
     for (x0, x1) in [(px0 - 0.6, px0), (px1, px1 + 0.6)] {
         m.cuboid(Paint::Concrete, Vec3::new(x0, PORT_SOUTH, dims::WATER_Z - 2.0), Vec3::new(x1, edge + 0.6, -0.3));
         m.cuboid(Paint::QuayCap, Vec3::new(x0 - 0.1, PORT_SOUTH, -0.3), Vec3::new(x1 + 0.1, edge + 0.75, 0.0));
     }
     // the road along the south fence, the west lane and the east apron's crane rails
-    m.mark(Paint::LineWhite, px0, -1.6, px1, -1.45, 0.0);
-    m.mark(Paint::LineWhite, px0, -10.55, px1, -10.4, 0.0);
+    for (x0, x1) in [(px0, -20.0), (STREET_END, px1)] {
+        m.mark(Paint::LineWhite, x0, -1.6, x1, -1.45, 0.0);
+        m.mark(Paint::LineWhite, x0, -10.55, x1, -10.4, 0.0);
+    }
     let mut x = px0;
     while x < px1 {
         m.mark(Paint::LineWhite, x, -6.08, x + 3.0, -5.92, 0.0);
@@ -116,9 +121,6 @@ fn ground(m: &mut ArtMesh) {
     while y < 48.0 {
         m.mark(Paint::LineWhite, -5.08, y, -4.92, y + 3.0, 0.0);
         y += 6.0;
-    }
-    for y in [STS_LEGS.0, STS_LEGS.1] {
-        crate::harbour::kit::crane_rail(m, PLAY_EAST, px1 - 1.0, y, 1.5);
     }
     // apron joints beyond the site
     let mut x = px0 + 7.5;
@@ -153,7 +155,7 @@ fn quays(m: &mut ArtMesh) {
 fn masts(m: &mut ArtMesh) {
     // round the play space, outside its fences
     let centre = Vec2::new(dims::AXIS, 0.0);
-    for p in [Vec2::new(-3.5, 47.0), Vec2::new(-18.5, -21.0), Vec2::new(168.5, -21.0), Vec2::new(259.5, 40.0)] {
+    for p in [Vec2::new(-3.5, 47.0), Vec2::new(-18.5, -21.0), Vec2::new(168.6, -21.0), Vec2::new(258.6, 37.8)] {
         floodlight(m, p, centre, 24.0);
     }
     for x in [-60.0, -120.0] {
@@ -246,7 +248,12 @@ pub fn yard_stacks() -> Vec<YardStack> {
 }
 
 fn yards(m: &mut ArtMesh) {
-    for s in yard_stacks().into_iter().filter(|s| s.salt != 200 || s.x0 > STREET_END + 1.0) {
+    for s in yard_stacks().into_iter().filter(|s| {
+        // the Backreach, its lane and Berth 0 took the terminal's near blocks; their edges have boxes of their own
+        let at = Rect::new(s.x0, s.y0, s.x0 + BOX_WID, s.y0 + s.len);
+        let taken = [Rect::new(0.0, 0.0, 233.6, 50.0), Rect::new(230.0, 30.8, 290.0, 62.0)];
+        s.salt != 200 || !taken.iter().any(|t| t.overlaps(&at))
+    }) {
         let near = (s.x0 - dims::AXIS).abs() < 90.0;
         for k in 0..s.tiers {
             let z = k as f32 * dims::BOX_H;
@@ -271,9 +278,9 @@ fn yards(m: &mut ArtMesh) {
         x += 6.0;
     }
     m.mark(Paint::LineWhite, x0, re - 1.8, x1, re - 1.68, 0.0);
-    for l in TERMINAL_LANES.into_iter().filter(|l| *l > STREET_END + 4.5) {
+    for l in TERMINAL_LANES.into_iter().filter(|l| *l > 234.0) {
         let mut y = 9.5;
-        while y < 42.0 {
+        while y < 29.0 {
             m.mark(Paint::LineWhite, l - 0.06, y, l + 0.06, y + 2.0, 0.0);
             y += 4.0;
         }
@@ -659,7 +666,11 @@ pub(super) fn sts_crane(m: &mut ArtMesh, cx: f32) {
     // saddles carry the girders on the portal beams
     for y in [yl, yw] {
         for dx in [-4.7, 3.3] {
-            m.cuboid(Paint::Steel, Vec3::new(cx + dx, y - 0.6, leg_top - 0.02), Vec3::new(cx + dx + 1.4, y + 0.6, bz0 - 0.28));
+            m.cuboid(
+                Paint::Steel,
+                Vec3::new(cx + dx, y - 0.6, leg_top - 0.02),
+                Vec3::new(cx + dx + 1.4, y + 0.6, bz0 - 0.28),
+            );
         }
     }
     // ties between the girders, but not over the trolley's run (its ropes pass between them)
@@ -732,17 +743,17 @@ fn tug(m: &mut ArtMesh) {
 
 fn south(m: &mut ArtMesh) {
     // the sheds along the road
-    for (k, (x0, paint)) in [(150.0, Paint::Render), (196.0, Paint::Cladding)].into_iter().enumerate() {
+    for (k, (x0, paint)) in [(173.0, Paint::Render), (217.0, Paint::Cladding)].into_iter().enumerate() {
         sawtooth_shed(m, Vec2::new(x0, -48.0), Vec2::new(x0 + 38.0, -18.0), 9.0, paint, k as u32);
     }
     office(m, Vec2::new(-62.0, -46.0), Vec2::new(-30.0, -24.0), 4);
     // the trucks on the road drive (traffic.rs)
     // a verge with trees between the sheds and the hill
     quad(m, Paint::Grass, PORT_X.0, PORT_SOUTH, -1.0, -52.0, 0.01);
-    quad(m, Paint::Grass, 106.0, PORT_SOUTH, PORT_X.1, -52.0, 0.01);
+    quad(m, Paint::Grass, 166.0, PORT_SOUTH, PORT_X.1, -52.0, 0.01);
     let mut x = PORT_X.0 + 6.0;
     while x < PORT_X.1 {
-        if (-3.0..108.0).contains(&x) {
+        if (-6.0..167.0).contains(&x) {
             x += 11.0;
             continue;
         }
@@ -754,11 +765,15 @@ fn south(m: &mut ArtMesh) {
         x += 11.0;
     }
     // the port's perimeter fence on the map's south edge, the berm behind it (`hill_height`) and trees along its top
-    perimeter_fence(m, PORT_X.0, PORT_X.1, PERIMETER_Y);
+    // (along the play space stands the retaining wall)
+    perimeter_fence(m, PORT_X.0, -1.0, PERIMETER_Y);
+    perimeter_fence(m, 166.0, PORT_X.1, PERIMETER_Y);
     let mut x = PORT_X.0 + 4.0;
     while x < PORT_X.1 {
         let (tx, ty) = (x + hash01(x, 7.0, 11) * 4.0, BERM_TREES_Y - hash01(x, 8.0, 12) * 6.0);
-        tree(m, Vec3::new(tx, ty, hill_height(tx, ty) - 0.3), 0.9 + hash01(x, 9.0, 13) * 0.6);
+        if !(26.0..82.0).contains(&tx) {
+            tree(m, Vec3::new(tx, ty, hill_height(tx, ty) - 0.3), 0.9 + hash01(x, 9.0, 13) * 0.6);
+        }
         x += 9.0;
     }
 }
@@ -857,8 +872,13 @@ pub fn hill_height(x: f32, y: f32) -> f32 {
     // behind the port a grassed berm rises right past the perimeter fence, so the land beyond reads as out of bounds
     // (it was a bare strip of beach at sea level)
     let berm = if port { BERM.0 * smooth(d / BERM.1) } else { 0.0 };
-    (shore + (rise + waves * near).max(0.0) * near).max(shore).max(berm)
+    // along the play space it starts at the top of the retaining wall
+    let held = if (-0.5..160.5).contains(&x) { WALL_TOP } else { 0.0 };
+    (shore + (rise + waves * near).max(0.0) * near).max(shore).max(berm).max(held)
 }
+
+/// The hill's foot behind the retaining wall.
+const WALL_TOP: f32 = 2.95;
 
 /// The berm behind the port's perimeter fence: its height (m) and how far back it reaches it (m, one hill cell).
 const BERM: (f32, f32) = (4.0, 20.0);
@@ -884,6 +904,10 @@ fn hills(m: &mut ArtMesh) {
     };
     for i in 0..nx {
         for j in 0..ny {
+            let (cx, cy) = (x0 + i as f32 * cell, y0 + j as f32 * cell);
+            if cx >= TOWN.x0 && cx < TOWN.x1 && cy >= TOWN.y0 && cy < TOWN.y1 {
+                continue;
+            }
             let (a, b, c, d) = (p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1));
             for tri in [[a, b, c], [a, c, d]] {
                 let n = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalize_or_zero();
@@ -900,6 +924,7 @@ fn hills(m: &mut ArtMesh) {
             }
         }
     }
+    town_ground(m);
     // the town: printed homes on the slope, facing the port, and trees among them
     let mut k = 0u32;
     let mut placed: Vec<Vec2> = Vec::new();
@@ -908,7 +933,7 @@ fn hills(m: &mut ArtMesh) {
         let x = -260.0 + hash01(k as f32, 1.0, 31) * 620.0;
         let y = -100.0 - hash01(k as f32, 2.0, 32) * 230.0;
         let c = Vec2::new(x, y);
-        if placed.iter().any(|q| q.distance(c) < 22.0) {
+        if placed.iter().any(|q| q.distance(c) < 22.0) || ((22.0..86.0).contains(&x) && y > -112.0) {
             continue;
         }
         let h = hill_height(x, y);
@@ -933,6 +958,57 @@ fn hills(m: &mut ArtMesh) {
         if h > 1.5 && h < 50.0 {
             tree(m, Vec3::new(x, y, h - 0.3), 1.4 + hash01(x, y, 63) * 1.2);
         }
+    }
+}
+
+/// The hill's cells the Town Steps are cut into.
+const TOWN: Rect = Rect::new(20.0, -100.0, 80.0, -60.0);
+
+/// The hill round the Town Steps on a finer grid: level with its neighbours at the cells' edge, down to the garden
+/// walls' tops at the site's.
+fn town_ground(m: &mut ArtMesh) {
+    let (cell, big) = (4.0, 20.0);
+    let site = layout::town::SITE;
+    let coarse = |x: f32, y: f32| {
+        // the coarse grid's own two triangles, so the edges meet
+        let (gx, gy) = ((x / big).floor().min(3.0) * big, (y / big).floor().min(-4.0) * big);
+        let (u, v) = ((x - gx) / big, (y - gy) / big);
+        let h = |i: f32, j: f32| hill_height(gx + i * big, gy + j * big);
+        let (a, b, c, d) = (h(0.0, 0.0), h(1.0, 0.0), h(1.0, 1.0), h(0.0, 1.0));
+        if u >= v { a + (b - a) * u + (c - b) * v } else { a + (c - d) * u + (d - a) * v }
+    };
+    let height = |x: f32, y: f32| {
+        let h = coarse(x, y);
+        let off = (site.x0 - x).max(x - site.x1).max(site.y0 - y).max(0.0);
+        if off > 7.0 {
+            return h;
+        }
+        // the garden walls' tops: lower beside the terraces, higher beside the square
+        let wall = if y > -73.0 { layout::town::TERRACE_Z + 1.9 } else { layout::town::SQUARE_Z + 1.9 };
+        h + (wall - h) * (1.0 - off / 8.0)
+    };
+    let (nx, ny) = ((TOWN.x1 - TOWN.x0) / cell, (TOWN.y1 - TOWN.y0) / cell);
+    for i in 0..nx as usize {
+        for j in 0..ny as usize {
+            let (x, y) = (TOWN.x0 + i as f32 * cell, TOWN.y0 + j as f32 * cell);
+            if x >= site.x0 - 0.1 && x < site.x1 - 0.1 && y >= site.y0 - 0.1 {
+                continue;
+            }
+            let p = |dx: f32, dy: f32| {
+                let (x, y) = (x + dx * cell, y + dy * cell);
+                Vec3::new(x, y, height(x, y))
+            };
+            let (a, b, c, d) = (p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0), p(0.0, 1.0));
+            for tri in [[a, b, c], [a, c, d]] {
+                let n = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalize_or_zero();
+                m.poly(Paint::Grass, &tri, if n.z < 0.0 { -n } else { n });
+            }
+        }
+    }
+    for (x, y, s) in
+        [(26.0, -70.0, 1.1), (30.0, -84.0, 1.4), (77.0, -72.0, 1.2), (76.0, -88.0, 1.3), (50.0, -97.0, 1.5)]
+    {
+        tree(m, Vec3::new(x, y, height(x, y) - 0.2), s);
     }
 }
 
@@ -974,11 +1050,11 @@ fn home(m: &mut ArtMesh, base: Vec3, salt: u32) {
 fn sea(m: &mut ArtMesh) {
     let w = dims::WATER_Z;
     let r = 4500.0;
-    m.poly(
-        Paint::Water,
-        &[Vec3::new(-r, -r, w), Vec3::new(r, -r, w), Vec3::new(r, r, w), Vec3::new(-r, r, w)],
-        Vec3::Z,
-    );
+    // open over Berth 0's pit
+    let [x0, y0, x1, y1] = layout::areas::PIT_BOX;
+    for s in Rect::new(-r, -r, r, r).subtract(&Rect::new(x0 - 1.0, y0 - 1.0, x1 + 1.0, y1 + 1.0)) {
+        quad(m, Paint::Water, s.x0, s.y0, s.x1, s.y1, w);
+    }
     moorings(m);
     // breakwaters with a lighthouse and a beacon at the harbour mouth
     for (a, b) in

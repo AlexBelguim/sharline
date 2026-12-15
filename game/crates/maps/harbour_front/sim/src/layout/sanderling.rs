@@ -1,15 +1,50 @@
 //! Sanderling's paired hatches, machinery, stores and crew spaces.
+use super::fit::{EAST, Fit, NORTH, SOUTH, WEST};
 use super::*;
 use FrontRole::*;
 
 pub const HOLD_Z: f32 = 7.8;
+/// The hold's own floor, under the old one: the engine room and the cargo hold.
+pub const LOWER_Z: f32 = 3.6;
 pub const PASSAGE: (f32, f32) = (208.6, 211.0);
+pub(crate) const HOLD: Rect = Rect::new(172.0, 67.5, 209.0, 92.5);
+/// The wells through the 'tween deck, over the main engine and over the cargo.
+const WELLS: [Rect; 2] = [Rect::new(176.0, 73.5, 190.0, 86.5), Rect::new(198.0, 73.5, 206.0, 86.5)];
+/// The wall between the engine room and the cargo hold (x).
+const BULKHEAD: (f32, f32) = (193.8, 194.2);
 
 pub(super) fn build(k: &mut Kit) {
-    k.solid(Hull, HULL, BOTTOM - 1.0, HOLD_Z, L::Metal);
-    let hold = Rect::new(179.0, 67.5, 209.0, 92.5);
-    for r in HULL.subtract(&hold) {
-        k.solid(Bulkhead, r, HOLD_Z, DECK_Z - DECK_SLAB, L::Metal);
+    k.solid(Hull, HULL, BOTTOM - 1.0, LOWER_Z, L::Metal);
+    for r in HULL.subtract(&HOLD) {
+        k.solid(Bulkhead, r, LOWER_Z, DECK_Z - DECK_SLAB, L::Metal);
+    }
+    // the 'tween deck, its rails round the wells open at the stairs' heads
+    let mut slabs = vec![HOLD];
+    for w in WELLS {
+        slabs = slabs.iter().flat_map(|r| r.subtract(&w)).collect();
+    }
+    for r in slabs {
+        k.solid(Plating, r, HOLD_Z - DECK_SLAB, HOLD_Z, L::Metal);
+    }
+    let [a, b] = WELLS;
+    for (r, rise) in [
+        (Rect::new(a.x0, a.y1 - 1.6, a.x0 + 8.0, a.y1), Dir::West),
+        (Rect::new(b.x0, b.y0, b.x1, b.y0 + 1.6), Dir::East),
+    ] {
+        k.with(Stair, |w| stair(w, r, LOWER_Z, HOLD_Z, rise));
+    }
+    let t = 0.1;
+    for r in [
+        Rect::new(a.x0 - t, a.y0, a.x0, a.y1 - 1.6),
+        Rect::new(a.x1, a.y0, a.x1 + t, a.y1),
+        Rect::new(a.x0, a.y0 - t, a.x1, a.y0),
+        Rect::new(a.x0, a.y1, a.x1, a.y1 + t),
+        Rect::new(b.x0 - t, b.y0, b.x0, b.y1),
+        Rect::new(b.x1, b.y0 + 1.6, b.x1 + t, b.y1),
+        Rect::new(b.x0, b.y0 - t, b.x1, b.y0),
+        Rect::new(b.x0, b.y1, b.x1, b.y1 + t),
+    ] {
+        k.solid(StoreRail, r, HOLD_Z, HOLD_Z + 1.0, L::Metal);
     }
     let aft = Rect::new(182.0, 70.0, 190.0, 72.4);
     let fore = Rect::new(198.0, 87.0, 206.0, 89.4);
@@ -24,42 +59,158 @@ pub(super) fn build(k: &mut Kit) {
             k.solid(StoreRail, Rect::new(r.x0, y, r.x1, y + 0.1), DECK_Z, DECK_Z + 1.0, L::Metal);
         }
     }
+    let (x0, x1) = BULKHEAD;
     for (lo, hi) in [(67.5, 72.5), (76.0, 83.0), (86.5, 92.5)] {
-        k.solid(Bulkhead, Rect::new(193.8, lo, 194.2, hi), HOLD_Z, 11.7, L::Metal);
+        k.solid(Bulkhead, Rect::new(x0, lo, x1, hi), HOLD_Z, 11.7, L::Metal);
     }
-    for (id, x, y, z) in [
-        ("genset", 182., 76., HOLD_Z),
-        ("genset", 186., 81., HOLD_Z),
-        ("substation", 180., 89., HOLD_Z),
-        ("compressor", 189., 87., HOLD_Z),
-        ("reefer", 197., 70., HOLD_Z),
-        ("crates", 203., 77., HOLD_Z),
-        ("pallets", 198., 82., HOLD_Z),
-        ("ibc", 205., 82., HOLD_Z),
-        ("lashing_cage", 144., 75., COVER_Z),
-        ("twistlock_bin", 151., 81., COVER_Z),
-        ("cable_reel", 147., 84., COVER_Z),
-        ("hvac", 185., 76., DECK_Z),
-        ("pipes", 183.5, 85., DECK_Z),
-        ("lashing_cage", 201., 73., DECK_Z),
-        ("cable_reel", 204., 79., DECK_Z),
-        ("twistlock_bin", 199., 82., DECK_Z),
-        ("hose_cabinet", 190., 78.1, DECK_Z),
-        ("hvac", 191., 79.1, 15.4),
-        ("vending", 127.5, 76.4, DECK_Z),
-        ("bench", 130.5, 87.4, DECK_Z),
-    ] {
-        k.equipment(id, x, y, z);
+    for (lo, hi) in [(67.5, 79.0), (81.4, 92.5)] {
+        k.solid(Bulkhead, Rect::new(x0, lo, x1, hi), LOWER_Z, HOLD_Z - DECK_SLAB, L::Metal);
     }
-    k.solid(Bulkhead, Rect::new(189.5, 78.6, 195.0, 81.3), DECK_Z, 15.4, L::Metal);
-    k.solid(Bulkhead, Rect::new(192.0, 81.3, 195.0, 85.4), DECK_Z, 15.4, L::Metal);
-    for (x, y) in [(230., 76.), (230., 83.), (248., 72.), (248., 86.)] {
-        k.equipment("cable_reel", x, y, 14.4);
-    }
+    k.solid(Bulkhead, Rect::new(x0, 79.0, x1, 81.4), LOWER_Z + 2.5, HOLD_Z - DECK_SLAB, L::Metal);
+    engine_room(k);
+    cargo_hold(k);
+    upper_deck(k);
     let (x0, x1) = PASSAGE;
     let r = Rect::new(x0, STS_RAILS.1 + STS_WALK, x1, HULL.y0);
     k.with(Stair, |b| stair(b, r, DECK_Z, STS_SILL.1, Dir::South));
     quarters(k);
+}
+
+/// The main engine stands up through the well; its pumps, boiler and generators round it, the control room over it.
+fn engine_room(k: &mut Kit) {
+    let z = LOWER_Z;
+    k.fit(Fit::MainEngine, 178.6, 77.0, z, SOUTH);
+    k.fit(Fit::Boiler, 172.6, 68.2, z, EAST);
+    k.fit(Fit::Boiler, 172.6, 71.2, z, EAST);
+    for (x, y) in [(176.4, 67.9), (179.0, 67.9), (181.6, 67.9)] {
+        k.fit(Fit::Pump, x, y, z, NORTH);
+    }
+    k.fit(Fit::Switchgear, 185.0, 67.8, z, NORTH);
+    k.fit(Fit::SparesRack, 189.6, 67.8, z, NORTH);
+    k.fit(Fit::Workbench, 190.0, 91.4, z, SOUTH);
+    k.fit(Fit::ToolTrolley, 188.6, 89.8, z, SOUTH);
+    k.fit(Fit::Papers, 187.0, 84.0, z, SOUTH);
+    for (id, x, y) in
+        [("genset", 176.0, 90.4), ("genset", 180.4, 90.4), ("compressor", 184.6, 90.4), ("ibc", 172.6, 88.6)]
+    {
+        k.equipment(id, x, y, z);
+    }
+    // the control room on the 'tween deck's north side, its window over the engine
+    let r = Rect::new(180.0, 88.2, 189.0, 92.4);
+    let top = HOLD_Z + 2.9;
+    let (door, glass) = (
+        Opening::x(r.x1, 89.2, 90.6, HOLD_Z, HOLD_Z + 2.3),
+        Opening::y(r.y0, 181.0, 188.2, HOLD_Z + 1.0, HOLD_Z + 2.3),
+    );
+    k.partition(Line::Y(r.y0), (r.x0, r.x1), (HOLD_Z, top), &[glass]);
+    k.partition(Line::X(r.x0), (r.y0, r.y1), (HOLD_Z, top), &[]);
+    k.partition(Line::X(r.x1), (r.y0, r.y1), (HOLD_Z, top), &[door]);
+    k.pane(&glass, 0.1);
+    k.solid(Plating, Rect::new(r.x0 - 0.08, r.y0 - 0.08, r.x1 + 0.08, r.y1), top, top + 0.15, L::Metal);
+    for x in [181.2, 184.6] {
+        k.fit(Fit::ControlDesk, x, 88.5, HOLD_Z, NORTH);
+    }
+    k.fit(Fit::Lockers, 181.0, 91.8, HOLD_Z, SOUTH);
+    k.fit(Fit::Board, 184.0, 92.3, HOLD_Z + 1.1, SOUTH);
+    k.equipment("substation", 172.4, 78.0, HOLD_Z);
+    k.equipment("hose_cabinet", 190.8, 67.6, HOLD_Z);
+}
+
+/// The boxes in the hold's well are on no list: one has been opened, and somebody was living beside it.
+fn cargo_hold(k: &mut Kit) {
+    let (l, w, h) = (6.06, super::super::port::BOX_W, super::super::port::BOX_H);
+    let z = LOWER_Z;
+    for (x, y, z) in [(199.0, 82.6, z), (199.0, 79.9, z), (199.2, 82.6, z + h)] {
+        k.solid(BlankBox, Rect::new(x, y, x + l, y + w), z, z + h, L::ContainerBlue);
+    }
+    for (x, y, t) in [(195.0, 69.0, NORTH), (195.2, 71.0, NORTH), (200.6, 68.2, NORTH), (204.4, 88.6, SOUTH)] {
+        k.fit(Fit::Unmarked, x, y, z, t);
+    }
+    k.fit(Fit::ControlDesk, 207.4, 76.6, z, WEST);
+    k.fit(Fit::RadioRack, 207.8, 73.6, z, WEST);
+    k.fit(Fit::Bed, 206.6, 91.2, z, SOUTH);
+    k.fit(Fit::Kitbag, 205.4, 91.0, z, SOUTH);
+    k.fit(Fit::Papers, 205.6, 76.8, z, WEST);
+    k.fit(Fit::MedCrates, 194.8, 86.0, z, EAST);
+    k.equipment("crates", 196.0, 90.4, z);
+    k.equipment("lashing_cage", 200.0, 91.0, z);
+    k.equipment("reefer", 200.0, 67.7, HOLD_Z);
+    k.equipment("crates", 206.4, 78.6, HOLD_Z);
+    k.equipment("pallets", 194.8, 80.4, HOLD_Z);
+    k.equipment("ibc", 195.0, 91.0, HOLD_Z);
+}
+
+/// The open deck: what the boxes made room for.
+fn upper_deck(k: &mut Kit) {
+    for (id, x, y, z) in [
+        ("lashing_cage", 144., 75., COVER_Z),
+        ("twistlock_bin", 151., 81., COVER_Z),
+        ("cable_reel", 147., 84., COVER_Z),
+        ("hvac", 185., 76., DECK_Z),
+        ("pipes", 183.1, 85., DECK_Z),
+        ("lashing_cage", 201., 73., DECK_Z),
+        ("cable_reel", 204., 79., DECK_Z),
+        ("twistlock_bin", 199., 82., DECK_Z),
+        ("hose_cabinet", 190., 78.1, DECK_Z),
+        ("hvac", 191., 79.3, 15.4),
+    ] {
+        k.equipment(id, x, y, z);
+    }
+    // the bosun's store, its doors on the working deck's two sides
+    let s = Rect::new(189.6, 78.75, 195.0, 85.4);
+    k.room(
+        s,
+        (DECK_Z, 15.1),
+        Skin::Insulated,
+        &[
+            (Opening::x(s.x0, 79.4, 80.8, DECK_Z, DECK_Z + 2.3), Hole::Door),
+            (Opening::x(s.x0, 82.2, 84.4, DECK_Z + 1.1, DECK_Z + 2.1), Hole::Glass),
+            (Opening::y(s.y1, 192.2, 193.5, DECK_Z, DECK_Z + 2.3), Hole::Door),
+            (Opening::y(s.y0, 191.4, 194.2, DECK_Z + 1.1, DECK_Z + 2.1), Hole::Glass),
+        ],
+    );
+    k.roof(s, 15.1, FrontRole::FlatRoof);
+    k.fit(Fit::SparesRack, 194.0, 79.0, DECK_Z, WEST);
+    k.fit(Fit::Workbench, 194.0, 81.9, DECK_Z, WEST);
+    k.fit(Fit::Shelves, 189.9, 84.7, DECK_Z, SOUTH);
+    k.fit(Fit::Kitbag, 191.2, 81.2, DECK_Z, EAST);
+    for (x, y, t) in [(181.6, 79.0, EAST), (206.0, 84.6, WEST), (198.4, 68.4, SOUTH)] {
+        k.fit(Fit::Winch, x, y, DECK_Z, t);
+    }
+    for (x, y) in [(181.4, 74.4), (186.4, 87.6), (196.4, 74.6), (207.0, 70.4), (196.6, 90.0)] {
+        k.fit(Fit::Vent, x, y, DECK_Z, SOUTH);
+    }
+    for x in [142.0, 170.2, 190.0, 219.4] {
+        for y in [65.3, 94.1] {
+            k.fit(Fit::Bitts, x, y, DECK_Z, SOUTH);
+        }
+    }
+    // the bow: windlasses, reels, a store
+    let z = FORECASTLE.1;
+    k.fit(Fit::Windlass, 246.0, 73.6, z, WEST);
+    k.fit(Fit::Windlass, 246.0, 83.2, z, WEST);
+    for (x, y) in [(230., 76.), (230., 83.)] {
+        k.equipment("cable_reel", x, y, z);
+    }
+    for y in [66.4, 93.0] {
+        k.fit(Fit::Bitts, 243.0, y, z, SOUTH);
+        k.fit(Fit::Bitts, 250.0, y, z, SOUTH);
+    }
+    k.fit(Fit::Vent, 251.0, 79.6, z, SOUTH);
+}
+
+/// The stores gangway, aft of the east crane: the way aboard nobody watches.
+pub(super) fn stores_gangway(k: &mut Kit) {
+    let (g, f, h) = (STORES_WAY, STORES_FOOT, STORES_HEAD);
+    k.solid(Landing, f, -DECK_SLAB, 0.0, L::Metal);
+    k.with(Gangway, |b| stair(b, g, 0.0, DECK_Z, Dir::West));
+    k.solid(Landing, h, DECK_Z - DECK_SLAB, DECK_Z, L::Metal);
+    let low = BOTTOM - 1.0;
+    k.clip(Rect::new(h.x0, QUAY_EDGE + 0.6, g.x1, g.y0), low, DECK_Z + 1.2);
+    k.solid(StoreRail, Rect::new(h.x0, h.y0, g.x0, h.y0 + 0.1), DECK_Z, DECK_Z + 1.0, L::Metal);
+    k.solid(StoreRail, Rect::new(h.x0 - 0.1, h.y0, h.x0, HULL.y0), DECK_Z, DECK_Z + 1.0, L::Metal);
+    k.clip(Rect::new(f.x1, QUAY_EDGE + 0.6, f.x1 + 0.3, f.y1), low, QUAY_CLIP_H);
+    k.solid(StoreRail, Rect::new(f.x1 - 0.1, QUAY_EDGE + 0.6, f.x1, f.y1), 0.0, 1.0, L::Metal);
 }
 
 fn quarters(k: &mut Kit) {
@@ -87,16 +238,84 @@ fn quarters(k: &mut Kit) {
             k.solid(Bulkhead, Rect::new(x, 79.0, x + 0.25, 81.0), sill, ceiling, L::Wall);
         }
     }
+    galley(k);
+    cabins(k);
+    bridge(k);
+}
+
+/// The mess and the galley: the last meal is still on the tables.
+fn galley(k: &mut Kit) {
+    let z = DECK_Z;
+    let hatch = Opening::y(84.0, 130.0, 134.0, z + 1.05, z + 2.1);
+    k.partition(Line::Y(84.0), (127.2, 136.8), (z, 14.5), &[hatch, Opening::y(84.0, 127.8, 129.2, z, z + 2.25)]);
+    for y in [71.4, 75.0] {
+        k.solid(MessTable, Rect::new(130.2, y, 133.8, y + 1.35), z, z + 0.9, L::Metal);
+    }
+    k.fit(Fit::Sofa, 134.4, 70.5, z, NORTH);
+    k.fit(Fit::CoatRack, 127.4, 73.0, z, EAST);
+    k.equipment("vending", 127.5, 76.4, z);
+    k.fit(Fit::Papers, 130.0, 77.4, z, SOUTH);
+    k.fit(Fit::Range, 130.0, 88.8, z, SOUTH);
+    k.fit(Fit::Range, 131.9, 88.8, z, SOUTH);
+    k.fit(Fit::Sink, 134.0, 88.9, z, SOUTH);
+    k.fit(Fit::Fridge, 127.4, 88.8, z, EAST);
+    k.fit(Fit::Fridge, 127.4, 87.8, z, EAST);
+    k.fit(Fit::Counter, 130.6, 84.2, z, NORTH);
+    k.fit(Fit::Shelves, 136.2, 84.6, z, WEST);
+}
+
+/// Four cabins, left in a hurry: the captain's is the one with a desk.
+fn cabins(k: &mut Kit) {
+    let z = 14.8;
+    let top = 17.3;
     for y in [78.0, 81.75] {
         for x in [127.25, 133.0] {
-            k.solid(Bulkhead, Rect::new(x, y, x + 3.75, y + 0.25), 14.8, 17.3, L::Wall);
+            k.solid(Bulkhead, Rect::new(x, y, x + 3.75, y + 0.25), z, top, L::Wall);
         }
     }
-    for y in [72.0, 84.0] {
-        for x in [127.6, 135.4] {
-            k.solid(Bunk, Rect::new(x, y, x + 1.0, y + 2.2), 14.8, 16.65, L::Metal);
+    for (x, gaps) in [(131.0, [(72.6, 74.0), (84.6, 86.0)]), (133.0, [(76.0, 77.4), (87.2, 88.6)])] {
+        for (g, (y0, y1)) in gaps.into_iter().zip([(70.25, 78.0), (82.0, 89.75)]) {
+            k.partition(Line::X(x), (y0, y1), (z, top), &[Opening::x(x, g.0, g.1, z, z + 2.2)]);
         }
-        k.solid(MessTable, Rect::new(130.2, y + 1.0, 133.8, y + 2.35), DECK_Z, 12.9, L::Metal);
-        k.solid(Console, Rect::new(134.7, y, 135.8, y + 3.2), 17.6, 18.9, L::Metal);
     }
+    for (x, y) in [(127.4, 75.6), (135.6, 70.6), (127.4, 87.4)] {
+        k.solid(Bunk, Rect::new(x, y, x + 1.0, y + 2.2), z, 16.65, L::Metal);
+    }
+    k.fit(Fit::Lockers, 127.4, 71.0, z, EAST);
+    k.fit(Fit::Lockers, 136.2, 73.2, z, WEST);
+    k.fit(Fit::Lockers, 127.4, 82.2, z, EAST);
+    k.fit(Fit::Desk, 133.4, 70.4, z, NORTH);
+    k.fit(Fit::Desk, 128.8, 88.9, z, SOUTH);
+    k.fit(Fit::Kitbag, 129.4, 76.8, z, EAST);
+    k.fit(Fit::Kitbag, 134.4, 75.2, z, SOUTH);
+    k.fit(Fit::Papers, 128.9, 74.2, z, SOUTH);
+    // the captain's
+    k.fit(Fit::Bed, 134.5, 82.2, z, NORTH);
+    k.fit(Fit::Desk, 135.8, 85.4, z, WEST);
+    k.fit(Fit::Chair, 135.0, 85.9, z, EAST);
+    k.fit(Fit::Safe, 135.9, 89.0, z, SOUTH);
+    k.fit(Fit::Papers, 133.8, 84.4, z, SOUTH);
+    k.fit(Fit::Plant, 133.3, 89.0, z, SOUTH);
+}
+
+/// The bridge, and behind its back wall the communications room: the set is still keyed.
+fn bridge(k: &mut Kit) {
+    let z = 17.6;
+    for y in [72.0, 85.4] {
+        k.solid(Console, Rect::new(134.7, y, 135.8, y + 3.2), z, 18.9, L::Metal);
+    }
+    k.fit(Fit::ControlDesk, 134.6, 76.0, z, WEST);
+    k.fit(Fit::Radar, 134.8, 82.2, z, WEST);
+    k.fit(Fit::Radar, 134.8, 83.4, z, WEST);
+    k.fit(Fit::ChartTable, 130.6, 74.6, z, EAST);
+    k.fit(Fit::Cabinets, 127.4, 72.0, z, EAST);
+    k.fit(Fit::MapBoard, 127.4, 74.4, z + 0.9, EAST);
+    k.fit(Fit::Papers, 132.4, 78.0, z, SOUTH);
+    k.partition(Line::Y(83.2), (127.2, 131.6), (z, 20.7), &[Opening::y(83.2, 129.6, 131.0, z, z + 2.3)]);
+    k.partition(Line::X(131.6), (83.2, 89.8), (z, 20.7), &[]);
+    k.fit(Fit::RadioRack, 127.4, 84.0, z, EAST);
+    k.fit(Fit::RadioRack, 127.4, 88.2, z, EAST);
+    k.fit(Fit::ControlDesk, 128.4, 88.8, z, SOUTH);
+    k.fit(Fit::Chair, 129.4, 87.9, z, NORTH);
+    k.fit(Fit::Papers, 129.8, 85.8, z, SOUTH);
 }

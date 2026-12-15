@@ -12,15 +12,32 @@
 
 use crate::level::{Level, SpawnPoint};
 use crate::maps::harbour_yard::{self, ArtOpening, HarbourArt, OpeningKind};
-use crate::maps::{Builder, Dir, FloorPlan, Opening, Rect, box_walls};
+use crate::maps::{Builder, Dir, FloorPlan, Line, Opening, Rect, WallDef, box_walls};
 use crate::movement::collision::{Brush, BrushKind, Look as L, Plane};
 use glam::Vec3;
 
+pub mod areas;
+mod edges;
+pub mod fit;
+mod interiors;
 mod sanderling;
-pub use sanderling::{HOLD_Z, PASSAGE};
+pub mod town;
+pub use edges::{PALISADE_H, TUNNEL_Z};
+pub use fit::Fit;
+pub use interiors::CAGE_H;
+pub use sanderling::{HOLD_Z, LOWER_Z, PASSAGE};
 
 /// The map's bounds and its ceiling clip.
-pub(crate) const BOUNDS: Rect = Rect::new(-15.0, -60.0, 256.0, 97.0);
+pub(crate) const BOUNDS: Rect = Rect::new(-20.0, -92.4, 288.0, 97.0);
+/// Every stretch of ground the map draws itself: the scenery's land stays out of it.
+pub const GROUNDS: [Rect; 9] =
+    [STREET, Rect::new(0.0, SOUTH_EDGE, 105.0, -18.0), YARD, BLOCK, APRON, areas::STAFF, BACKREACH, BACK_LANE, BERTH0];
+/// Where the port meets the hill (y): the depots' strip and the staff district end at a retaining wall.
+pub(crate) const SOUTH_EDGE: f32 = -60.0;
+/// The ground the port grew into for V2: the yard behind the quay cranes and its lane, the quay's blind end.
+pub(crate) const BACKREACH: Rect = Rect::new(165.0, 8.0, 230.0, 44.0);
+pub(crate) const BACK_LANE: Rect = Rect::new(230.0, 34.0, 256.0, 44.0);
+pub(crate) const BERTH0: Rect = Rect::new(256.0, 40.0, 288.0, 62.0);
 pub const CEILING: f32 = 28.0;
 /// The ground slabs' underside, and where a fall kills (the water).
 const BOTTOM: f32 = -2.0;
@@ -183,6 +200,10 @@ pub const GANGWAY_TOP_X: f32 = GANGWAY_TOP.x0;
 const GANGWAY_FOOT: Rect = Rect::new(131.0, 62.6, 135.0, 64.6);
 const GANGWAY_TOP: Rect = Rect::new(155.0, 63.4, 158.5, 65.0);
 const RAIL_H: f32 = 0.9;
+/// The stores gangway: its stair (rising west), its foot on the quay, its head at the deck's edge.
+pub(crate) const STORES_WAY: Rect = Rect::new(183.0, 63.4, 203.0, 64.6);
+pub(crate) const STORES_FOOT: Rect = Rect::new(203.0, 62.6, 207.0, 64.6);
+pub(crate) const STORES_HEAD: Rect = Rect::new(179.5, 63.4, 183.0, 65.0);
 
 // ---------------------------------------------------------------------------------------------- what the art draws
 /// What a drawn brush of the new sectors is.
@@ -230,6 +251,96 @@ pub enum FrontRole {
     Accommodation,
     AccomDeck,
     Gangway,
+    /// A wall, its make ([`Skin`]).
+    Wall(Skin),
+    /// A palisade or a wire mesh: you see and shoot through it.
+    Pales {
+        mesh: bool,
+    },
+    /// A sliding gate's leaf.
+    GateLeaf,
+    /// A store's cage wall.
+    Cage,
+    /// The scanner tunnels at the street's ends and the strip curtains in them.
+    Tunnel,
+    Curtain,
+    /// Concrete steps, the Town Steps' terraces.
+    Steps,
+    Terrace,
+    /// A flat roof with a kerb, a canopy over a door, an open shed's roof and its posts.
+    FlatRoof,
+    Awning,
+    ShedRoof,
+    Post,
+    /// A fitting and the quarter turns it stands at.
+    Fit(Fit, u8),
+    Sign(Plate),
+    /// A box with no marks; a bar of a box stripped to its frame.
+    BlankBox,
+    FrameBar,
+    /// The clinic's runway and a panel hung from it (its box colour).
+    Runway,
+    HungPanel(u8),
+    /// The spare boom and its trestles.
+    BoomSection,
+    Trestle,
+    /// The pit's concrete sides and the doors its rails run through.
+    PitSide {
+        along_x: bool,
+    },
+    TunnelDoor,
+    /// The unmarked cable, a drain's grating.
+    Cable,
+    Drain,
+}
+
+/// What a wall is made of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Skin {
+    Precast,
+    Sheet,
+    Retaining,
+    Block,
+    Partition,
+    Insulated,
+    Bunker,
+    Garden,
+}
+
+impl Skin {
+    pub const fn look(self) -> L {
+        match self {
+            Skin::Precast | Skin::Retaining | Skin::Bunker => L::Concrete,
+            Skin::Sheet | Skin::Insulated => L::Metal,
+            Skin::Block | Skin::Partition | Skin::Garden => L::Wall,
+        }
+    }
+}
+
+/// A sign on a wall.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Plate {
+    Canteen,
+    Lockers,
+    Danger,
+    Workshop,
+    Lashers,
+    Zero,
+    Cold,
+    Clinic,
+    Freight,
+    Customs,
+    HarbourMaster,
+}
+
+/// What fills a hole in a wall.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Hole {
+    Door,
+    Roller,
+    Glass,
+    /// A cold store's doorway.
+    Cold,
 }
 
 /// One drawn brush: what it is, its look and its Bevy-space box (a ramp rises toward `ramp`).
@@ -243,13 +354,12 @@ pub struct FrontPiece {
 }
 
 /// The art's view of the map: Harbour Yard's pieces and openings as its kit draws them, the new sectors' pieces and
-/// openings, and the clips the art shows: fences (chain link, see-through) and the ship's rails.
+/// openings, and the ship's rails (clips the art shows). The fences are pieces ([`FrontRole::Pales`]).
 #[derive(Debug, Clone, Default)]
 pub struct FrontArt {
     pub yard: HarbourArt,
     pub pieces: Vec<FrontPiece>,
     pub openings: Vec<ArtOpening>,
-    pub fences: Vec<(Vec3, Vec3)>,
     pub rails: Vec<(Vec3, Vec3)>,
 }
 
@@ -262,21 +372,61 @@ struct Kit {
 impl Kit {
     fn equipment(&mut self, id: &'static str, x: f32, y: f32, z: f32) {
         let (l, w, h) = match id {
-            "genset" => (3.2, 1.3, 1.9),
-            "substation" => (2.6, 1.6, 2.35),
-            "compressor" => (3.0, 1.6, 1.45),
+            "reach_stacker" => (11.8, 6.4, 6.4),
+            "terminal_tractor" => (6.0, 2.6, 3.3),
+            "service_van" => (5.2, 2.1, 2.55),
+            "light_tower" => (3.6, 2.4, 8.6),
+            "scissor_lift" => (2.5, 1.2, 2.55),
+            "pallet_jack" => (1.6, 0.6, 1.25),
+            "fuel_bowser" => (4.2, 1.9, 2.6),
+            "flatrack" => (6.06, 2.44, 2.9),
             "reefer" => (6.06, 2.44, 2.6),
-            "crates" => (2.2, 1.5, 1.65),
-            "pallets" => (1.25, 1.05, 1.3),
-            "ibc" => (1.2, 1.0, 1.18),
             "lashing_cage" => (2.4, 1.2, 1.9),
             "twistlock_bin" => (1.2, 1.0, 0.95),
-            "cable_reel" => (1.0, 1.7, 1.7),
-            "hvac" => (2.4, 1.3, 1.45),
-            "pipes" => (6.2, 1.8, 0.95),
+            "tyre_stack" => (1.3, 1.3, 1.05),
+            "life_ring" => (0.6, 0.34, 1.9),
+            "hydrant" => (0.7, 0.7, 1.05),
             "hose_cabinet" => (1.0, 0.45, 1.75),
-            "vending" => (0.95, 0.8, 1.9),
+            "water_barrier" => (2.0, 0.55, 1.0),
+            "jersey_barrier" => (3.0, 0.62, 0.9),
+            "cones" => (2.2, 0.8, 0.75),
+            "gate_booth" => (2.6, 1.9, 3.05),
+            "boom_barrier" => (4.8, 0.7, 1.2),
+            "bus_shelter" => (4.2, 1.7, 2.65),
+            "street_lamp" => (2.0, 0.5, 8.0),
+            "traffic_light" => (0.7, 0.55, 3.9),
             "bench" => (1.8, 0.65, 0.85),
+            "litter_bin" => (0.6, 0.6, 1.0),
+            "vending" => (0.95, 0.8, 1.9),
+            "ev_charger" => (0.6, 0.45, 1.55),
+            "planter" => (2.0, 1.0, 1.65),
+            "pallets" => (1.25, 1.05, 1.3),
+            "crates" => (2.2, 1.5, 1.65),
+            "drums" => (1.2, 1.2, 1.05),
+            "ibc" => (1.2, 1.0, 1.18),
+            "cable_reel" => (1.0, 1.7, 1.7),
+            "gas_cage" => (1.6, 0.9, 1.95),
+            "skip" => (4.0, 2.0, 1.75),
+            "wheelie_bins" => (2.3, 0.85, 1.25),
+            "substation" => (2.6, 1.6, 2.35),
+            "genset" => (3.2, 1.3, 1.9),
+            "site_cabin" => (6.0, 3.3, 2.9),
+            "compressor" => (3.0, 1.6, 1.45),
+            "pipes" => (6.2, 1.8, 0.95),
+            "hvac" => (2.4, 1.3, 1.45),
+            "toilet" => (1.2, 1.2, 2.35),
+            "tree_round" => (5.4, 5.4, 7.4),
+            "tree_poplar" => (2.8, 2.8, 10.0),
+            "tree_pine" => (4.4, 4.4, 9.5),
+            "tree_palm" => (5.0, 5.0, 7.6),
+            "tree_blossom" => (5.0, 5.0, 6.0),
+            "tree_young" => (1.8, 1.8, 4.2),
+            "bush_round" => (1.8, 1.6, 1.3),
+            "bush_flowering" => (1.8, 1.4, 1.15),
+            "hedge" => (3.0, 0.95, 1.35),
+            "grass" => (1.4, 1.4, 0.7),
+            "agave" => (1.5, 1.5, 1.1),
+            "rock" => (1.8, 1.4, 0.9),
             _ => panic!("missing port dimensions for {id}"),
         };
         self.solid(FrontRole::Equipment(id), Rect::new(x, y, x + l, y + w), z, z + h, L::Metal);
@@ -306,10 +456,78 @@ impl Kit {
         self.b.clip(r, z0, z1);
     }
 
-    /// A fence: a clip the art draws as chain link.
-    fn fence(&mut self, r: Rect) {
-        self.b.clip(r, BOTTOM, CEILING);
-        self.art.fences.push(r.bevy_box(0.0, CEILING));
+    /// Something the art draws that nothing collides with (a sign, paper on the floor), or whose collision is a clip.
+    fn show(&mut self, role: FrontRole, r: Rect, z0: f32, z1: f32) {
+        let (min, max) = r.bevy_box(z0, z1);
+        self.art.pieces.push(FrontPiece { role, look: L::Invisible, min, max, ramp: None });
+    }
+
+    /// A fitting with its south-west corner at (x, y), turned so that its front faces `turn` ([`fit`]).
+    fn fit(&mut self, f: Fit, x: f32, y: f32, z: f32, turn: u8) {
+        let (l, w, h) = f.size();
+        let (l, w) = if turn % 2 == 0 { (l, w) } else { (w, l) };
+        let (r, role) = (Rect::new(x, y, x + l, y + w), FrontRole::Fit(f, turn));
+        if f.solid() { self.solid(role, r, z, z + h, L::Metal) } else { self.show(role, r, z, z + h) }
+    }
+
+    /// The ground a plan's pieces make.
+    fn ground(&mut self, plan: &FloorPlan) {
+        for &(r, look) in plan.pieces() {
+            self.solid(FrontRole::Ground, r, BOTTOM, 0.0, look);
+        }
+    }
+
+    /// A hole's frame, and its glass if it is a window.
+    fn hole(&mut self, o: &Opening, what: Hole, t: f32) {
+        match what {
+            Hole::Roller => self.opening(OpeningKind::Roller, o, t),
+            Hole::Door | Hole::Cold => self.opening(OpeningKind::Door, o, t),
+            Hole::Glass => self.pane(o, t),
+        }
+    }
+
+    fn pane(&mut self, o: &Opening, t: f32) {
+        self.solid(FrontRole::Window, o.line.rect(o.a0, o.a1, t), o.z0, o.z1, L::Glass);
+    }
+
+    /// A building's four walls on its footprint's edges, `z` low and high, with their doors and windows.
+    fn room(&mut self, r: Rect, z: (f32, f32), skin: Skin, holes: &[(Opening, Hole)]) {
+        for (o, what) in holes {
+            self.hole(o, *what, WALL_T);
+        }
+        let cut: Vec<Opening> = holes.iter().map(|h| h.0).collect();
+        for w in box_walls(r, z.0, z.1, WALL_T, skin.look()) {
+            self.with(FrontRole::Wall(skin), |b| b.wall(&w, &cut));
+        }
+    }
+
+    /// A thin wall inside a building on `line`, `a` from and to along it; its openings are cut through it, bare.
+    fn partition(&mut self, line: Line, a: (f32, f32), z: (f32, f32), holes: &[Opening]) {
+        let w = WallDef { line, a0: a.0, a1: a.1, z0: z.0, z1: z.1, t: 0.16, look: L::Wall };
+        self.with(FrontRole::Wall(Skin::Partition), |b| b.wall(&w, holes));
+    }
+
+    /// A building's roof on its walls.
+    fn roof(&mut self, r: Rect, z: f32, role: FrontRole) {
+        self.solid(role, r.grow(WALL_T / 2.0 + 0.1), z, z + 0.3, L::Roof);
+    }
+
+    /// A container with everything but its frame taken off.
+    fn frame_box(&mut self, r: Rect, z: f32) {
+        let (w, h) = (0.16, super::port::BOX_H);
+        for x in [r.x0, r.x1 - w] {
+            for y in [r.y0, r.y1 - w] {
+                self.solid(FrontRole::FrameBar, Rect::new(x, y, x + w, y + w), z + w, z + h - w, L::Metal);
+            }
+            for z in [z, z + h - w] {
+                self.solid(FrontRole::FrameBar, Rect::new(x, r.y0 + w, x + w, r.y1 - w), z, z + w, L::Metal);
+            }
+        }
+        for y in [r.y0, r.y1 - w] {
+            for z in [z, z + h - w] {
+                self.solid(FrontRole::FrameBar, Rect::new(r.x0, y, r.x1, y + w), z, z + w, L::Metal);
+            }
+        }
     }
 
     /// A rail the art draws (the ship's and the gangway's): a clip `z0..z1`.
@@ -335,8 +553,8 @@ fn mirror(r: Rect) -> Rect {
 
 // ---------------------------------------------------------------------------------------------- the ground
 fn ground(k: &mut Kit) {
-    let mut south = FloorPlan::new(Rect::new(0.0, -60.0, 105.0, STREET.y0), L::Concrete);
-    south.patch(Rect::new(0.0, -60.0, 105.0, VERGE_SOUTH), L::Gravel);
+    let mut south = FloorPlan::new(Rect::new(0.0, SOUTH_EDGE, 105.0, STREET.y0), L::Concrete);
+    south.patch(Rect::new(0.0, SOUTH_EDGE, 105.0, VERGE_SOUTH), L::Gravel);
     south.patch(DEPOT_W, L::Floor);
     south.patch(mirror(DEPOT_W), L::Floor);
     let mut street = FloorPlan::new(STREET, L::Asphalt);
@@ -345,17 +563,17 @@ fn ground(k: &mut Kit) {
     street.patch(Rect::new(STREET.x0, KERBS.1, STREET.x1, STREET.y1), L::Paving);
     let mut block = FloorPlan::new(BLOCK, L::Concrete);
     block.patch(EAST_ROAD, L::Asphalt);
+    block.patch(areas::COLD, L::Floor);
+    block.patch(areas::CLINIC, L::Concrete);
     block.patch(Rect::new(112.6, BLOCK.y0, 117.6, BLOCK.y1), L::Asphalt);
     let apron = FloorPlan::new(APRON, L::Concrete);
     for plan in [&south, &street, &block, &apron] {
-        for &(r, look) in plan.pieces() {
-            k.solid(FrontRole::Ground, r, BOTTOM, 0.0, look);
-        }
+        k.ground(plan);
     }
     // the quay wall on along the apron (the yard's own stops at its site)
     k.solid(
         FrontRole::QuayWall,
-        Rect::new(YARD.x1, QUAY_EDGE, APRON.x1, QUAY_EDGE + 0.6),
+        Rect::new(YARD.x1, QUAY_EDGE, BERTH0.x1, QUAY_EDGE + 0.6),
         BOTTOM - 1.0,
         0.0,
         L::Concrete,
@@ -395,13 +613,18 @@ fn depot(k: &mut Kit, flip: bool) {
     let shed = f(DEPOT_W);
     let court_x = if flip { shed.x0 } else { shed.x1 };
     let mut openings = Vec::new();
-    for &(a0, a1) in &ROLLERS_W {
+    // the offices in the depots' outer corners have a door and windows on the gate where a roller door would be
+    for (o, what) in interiors::office_openings(flip) {
+        k.hole(&o, what, WALL_T);
+        openings.push(o);
+    }
+    for &(a0, a1) in if flip { &ROLLERS_W[1..3] } else { &ROLLERS_W[..3] } {
         let o = Opening::y(shed.y1, a0, a1, 0.0, ROLLER_H);
         let o = if flip { o.mirror_x(AXIS) } else { o };
         k.opening(OpeningKind::Roller, &o, WALL_T);
         openings.push(o);
     }
-    for &(a0, a1) in &DOCKS {
+    for &(a0, a1) in if flip { &DOCKS[..] } else { &DOCKS[1..] } {
         let o = Opening::x(court_x, a0, a1, 0.0, DOCK_H);
         k.opening(OpeningKind::Roller, &o, WALL_T);
         openings.push(o);
@@ -629,13 +852,15 @@ fn ship(k: &mut Kit) {
         BOTTOM - 1.0,
         QUAY_CLIP_H,
     );
+    sanderling::stores_gangway(k);
     // the deck's rails: round the hull, open at the gangway's head; higher along the forecastle
     let hl = HULL;
     let fx = FORECASTLE.0.x0;
     let fz = FORECASTLE.1 + RAIL_H;
     for (x0, x1, z1) in [
         (hl.x0, g.x1, DECK_Z + RAIL_H),
-        (GANGWAY_TOP.x1, PASSAGE.0, DECK_Z + RAIL_H),
+        (GANGWAY_TOP.x1, STORES_HEAD.x0, DECK_Z + RAIL_H),
+        (STORES_HEAD.x1, PASSAGE.0, DECK_Z + RAIL_H),
         (PASSAGE.1, fx, DECK_Z + RAIL_H),
         (fx, hl.x1, fz),
     ] {
@@ -668,45 +893,6 @@ fn spans(from: f32, to: f32, gaps: &[(f32, f32)]) -> Vec<(f32, f32)> {
     v
 }
 
-fn bounds(k: &mut Kit) {
-    let t = 1.0;
-    // the yard's fence with its four gates, and the block's south fence (trucks pass its gaps)
-    for (a, b) in spans(YARD.x0, YARD.x1, &YARD_GATES_S) {
-        k.fence(Rect::new(a, -0.3, b, 0.0));
-    }
-    for (a, b) in spans(YARD.y0, QUAY_EDGE, &YARD_GATES_E) {
-        k.fence(Rect::new(YARD.x1, a, YARD.x1 + 0.3, b));
-    }
-    k.fence(Rect::new(BLOCK_FENCE.0, -0.3, BLOCK_FENCE.1, 0.0));
-    // the perimeter: the street's ends (trucks come in and go off through them), round the depots, the yard's west
-    // side, the block's east side, round the apron and the water
-    for r in [
-        Rect::new(STREET.x0 - t, STREET.y0, STREET.x0, STREET.y1),
-        Rect::new(STREET.x1, STREET.y0, STREET.x1 + t, BLOCK.y1),
-        Rect::new(STREET.x0, STREET.y0 - t, YARD.x0, STREET.y0),
-        Rect::new(YARD.x1, STREET.y0 - t, STREET.x1, STREET.y0),
-        Rect::new(STREET.x0, STREET.y1, YARD.x0, STREET.y1 + t),
-        Rect::new(YARD.x0 - t, BOUNDS.y0, YARD.x0, STREET.y0),
-        Rect::new(YARD.x1, BOUNDS.y0, YARD.x1 + t, STREET.y0),
-        Rect::new(YARD.x0, BOUNDS.y0 - t, YARD.x1, BOUNDS.y0),
-        Rect::new(YARD.x0 - t, YARD.y0, YARD.x0, QUAY_EDGE + 0.6),
-        Rect::new(STREET.x1, BLOCK.y1 - t, APRON.x1, BLOCK.y1),
-        Rect::new(APRON.x1, BLOCK.y1 - t, APRON.x1 + t, BOUNDS.y1),
-    ] {
-        k.fence(r);
-    }
-    // the water's west end and the far side: no fence, but no way out
-    k.clip(Rect::new(YARD.x1 - t, QUAY_EDGE, YARD.x1, BOUNDS.y1), BOTTOM - 1.0, CEILING);
-    k.clip(Rect::new(YARD.x1 - t, BOUNDS.y1 - t, APRON.x1 + t, BOUNDS.y1), BOTTOM - 1.0, CEILING);
-    // the yard's quay clip stops at its old ceiling: on up to the new one
-    k.clip(Rect::new(YARD.x0, QUAY_EDGE, YARD.x1, QUAY_EDGE + 0.6), harbour_yard::dims::CEILING, CEILING);
-    // the apron's low quay clip, open at the gangway's foot
-    for (a, b) in spans(YARD.x1, APRON.x1, &[(GANGWAY_FOOT.x0, GANGWAY_FOOT.x1)]) {
-        k.clip(Rect::new(a, QUAY_EDGE, b, QUAY_EDGE + 0.6), 0.0, QUAY_CLIP_H);
-    }
-    k.clip(Rect::new(BOUNDS.x0 - t, BOUNDS.y0 - t, BOUNDS.x1 + t, BOUNDS.y1 + t), CEILING, CEILING + 1.0);
-}
-
 /// Whether a brush of Harbour Yard is one of its own bounds (its fence clips and its ceiling), which this map
 /// replaces with its own. Its quay clip stays.
 fn yard_bound(b: &Brush) -> bool {
@@ -718,6 +904,28 @@ fn yard_bound(b: &Brush) -> bool {
             || y1 <= YARD.y0 + 1e-3
             || y0 >= harbour_yard::dims::SITE.3 - 1e-3
             || b.min.y >= harbour_yard::dims::CEILING - 1e-3)
+}
+
+/// What runs along the ground: the quay's and the yards' drains, and the cable that is on no plan, from the substation's
+/// switch house to the pit under Berth 0 (The Unmarked Cable follows it).
+fn services(k: &mut Kit) {
+    let line = |k: &mut Kit, role, w: f32, pts: &[(f32, f32)]| {
+        for p in pts.windows(2) {
+            let ((x0, y0), (x1, y1)) = (p[0], p[1]);
+            let r = Rect::new(x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1)).grow(w / 2.0);
+            k.show(role, r, 0.0, 0.06);
+        }
+    };
+    line(k, FrontRole::Cable, 0.22, &[(157.2, -53.6), (151.0, -53.6), (151.0, -47.4), (145.4, -47.4), (145.4, -19.2)]);
+    line(k, FrontRole::Cable, 0.22, &[(145.4, -19.2), (145.4, 2.6), (144.2, 2.6), (144.2, 18.9)]);
+    line(k, FrontRole::Cable, 0.22, &[(144.2, 22.2), (144.2, 43.7), (166.6, 43.7), (166.6, 40.0), (229.0, 40.0)]);
+    line(k, FrontRole::Cable, 0.22, &[(229.0, 40.0), (229.0, 43.0), (255.2, 43.0), (255.2, 49.2), (264.4, 49.2)]);
+    for (x0, x1) in [(106.0, 126.0), (145.0, 176.0), (193.0, 255.0)] {
+        line(k, FrontRole::Drain, 0.3, &[(x0, 52.6), (x1, 52.6)]);
+    }
+    for pts in [[(22.0, -56.0), (48.0, -56.0)], [(58.0, -56.0), (90.0, -56.0)], [(168.0, 28.2), (174.0, 28.2)]] {
+        line(k, FrontRole::Drain, 0.3, &pts);
+    }
 }
 
 /// HARBOUR FRONT's static level (no movers posed yet) and what its art draws. The team spawns are Harbour Yard's
@@ -736,7 +944,14 @@ pub fn build() -> (Level, FrontArt) {
     block(&mut k);
     apron(&mut k);
     ship(&mut k);
-    bounds(&mut k);
+    areas::staff(&mut k);
+    areas::backreach(&mut k);
+    areas::berth0(&mut k);
+    areas::block_extras(&mut k);
+    town::build(&mut k);
+    interiors::build(&mut k);
+    edges::build(&mut k);
+    services(&mut k);
     let Kit { b, art } = k;
     let mut world = b.finish();
     world.build_index();

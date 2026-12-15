@@ -1,0 +1,32 @@
+// HARBOUR FRONT's dressing: the staff district: the cars nobody came back to, the last shift's coach
+// Written by ../gen_dressing.py: edit that, not this file.
+(
+    schema: 2,
+    map_id: "harbour_front",
+    pieces: [
+        // the west bays (x 131.6 to 136.6, 2.7 m apart), then the east ones
+        (id: "car_w0", kit: "car", position: [134.5, -44.15, 0], dimensions_m: [4.3, 1.8, 1.45], yaw_deg: 0, settings: {"kind": "sedan", "colour": 0}),
+        (id: "car_w1", kit: "car", position: [134.5, -38.75, 0], dimensions_m: [4.3, 1.8, 1.45], yaw_deg: 180, settings: {"kind": "hatch", "colour": 3}),
+        (id: "car_w2", kit: "car", position: [134.5, -33.35, 0], dimensions_m: [4.3, 1.8, 1.45], yaw_deg: 0, settings: {"kind": "sedan", "colour": 4}),
+        (id: "car_w3", kit: "car", position: [134.5, -27.95, 0], dimensions_m: [4.3, 1.8, 1.45], yaw_deg: 180, settings: {"kind": "hatch", "colour": 1}),
+        (id: "car_e0", kit: "car", position: [160.1, -41.45, 0], dimensions_m: [4.3, 1.8, 1.45], yaw_deg: 180, settings: {"kind": "sedan", "colour": 2, "doors_open": true}),
+        (id: "car_e1", kit: "car", position: [160.1, -38.75, 0], dimensions_m: [4.3, 1.8, 1.45], yaw_deg: 0, settings: {"kind": "sedan", "colour": 5}),
+        (id: "car_e2", kit: "car", position: [160.1, -30.65, 0], dimensions_m: [4.3, 1.8, 1.45], yaw_deg: 180, settings: {"kind": "hatch", "colour": 0, "wrecked": true}),
+        (id: "car_e3", kit: "car", position: [160.1, -25.25, 0], dimensions_m: [4.3, 1.8, 1.45], yaw_deg: 0, settings: {"kind": "sedan", "colour": 1}),
+        // the coach that came for the last shift, and the bags that never went in
+        (id: "shift_coach", kit: "truck", position: [149.8, -38.6, 0], dimensions_m: [12, 2.5, 3.2], yaw_deg: 93, settings: {"kind": "coach", "colour": 2}),
+        (id: "shift_bags_1", kit: "luggage_pile", position: [147.2, -34.4, 0], dimensions_m: [2, 1.2, 0.7], yaw_deg: 90, settings: {"count": 12, "spill": 0.5}),
+        (id: "shift_bags_2", kit: "luggage_pile", position: [147, -41.6, 0], dimensions_m: [1.2, 1, 0.5], yaw_deg: 30, settings: {"count": 6, "spill": 0.4}),
+        (id: "shift_hat_1", kit: "hard_hat", position: [146.2, -36.8, 0], dimensions_m: [0.3, 0.24, 0.15], yaw_deg: 40, settings: {"colour": 1}),
+        (id: "shift_hat_2", kit: "hard_hat", position: [145.4, -37.9, 0], dimensions_m: [0.3, 0.24, 0.15], yaw_deg: 200, settings: {"colour": 0, "upturned": true}),
+        (id: "shift_board", kit: "notice_board", position: [107, -28.4, 0], dimensions_m: [1.6, 0.5, 2], yaw_deg: 90),
+        (id: "staff_map", kit: "sign_board", position: [129, -22.6, 0], dimensions_m: [2.4, 0.3, 2.4], yaw_deg: 150, settings: {"kind": "map_board"}),
+        (id: "staff_bike_0", kit: "bicycle", position: [110.4, -37.4, 0], dimensions_m: [1.8, 0.5, 1.05], yaw_deg: 90, settings: {"colour": 0, "lying": false}),
+        (id: "staff_bike_1", kit: "bicycle", position: [111.2, -37.4, 0], dimensions_m: [1.8, 0.5, 1.05], yaw_deg: 90, settings: {"colour": 1, "lying": false}),
+        (id: "staff_bike_2", kit: "bicycle", position: [112, -37.4, 0], dimensions_m: [1.8, 0.5, 1.05], yaw_deg: 90, settings: {"colour": 2, "lying": false}),
+        (id: "staff_bike_3", kit: "bicycle", position: [114.4, -37.4, 0], dimensions_m: [1.8, 0.5, 1.05], yaw_deg: 20, settings: {"colour": 3, "lying": true}),
+        (id: "kitchen_cart", kit: "handcart", position: [117.2, -39.6, 0], dimensions_m: [1.9, 1, 0.9], yaw_deg: 10, settings: {"load": true}),
+        (id: "sub_cans", kit: "jerrycan_row", position: [156.6, -57.4, 0], dimensions_m: [1, 0.4, 0.5], yaw_deg: 90, settings: {"count": 4}),
+        (id: "sub_hat", kit: "hard_hat", position: [155.6, -53.6, 0], dimensions_m: [0.3, 0.24, 0.15], yaw_deg: 90, settings: {"colour": 2, "upturned": true}),
+    ],
+)

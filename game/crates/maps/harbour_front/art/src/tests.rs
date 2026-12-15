@@ -63,9 +63,48 @@ fn the_art_builds_within_budget() {
         ("the block", 125.0, 20.0),
         ("the apron", 180.0, 52.0),
         ("the ship", 190.0, 80.0),
+        ("the Town Steps", 53.0, -70.0),
+        ("the staff district", 116.0, -30.0),
+        ("the Backreach", 184.0, 20.0),
+        ("Berth 0", 275.0, 50.0),
     ] {
         assert!(near(x, y), "nothing drawn at {what}");
     }
+}
+
+/// Every fitting is drawn where it collides: it fills its box and stands out of it only by what hangs over it.
+#[test]
+fn the_fittings_fill_their_boxes() {
+    use vetf_map_harbour_front::layout::Fit;
+    let mut bad = Vec::new();
+    for f in Fit::ALL {
+        let (l, w, h) = f.size();
+        for k in [0.1, 0.5, 0.9] {
+            let m = fittings::mesh(f, k);
+            let (a, b) = m.bounds().expect("drawn");
+            let half = Vec3::new(l / 2.0, w / 2.0, 0.0);
+            let (lo, hi) = (-half, Vec3::new(l / 2.0, w / 2.0, h));
+            // what stands on a desk or hangs over a stove is above its box: a shot passes it, a player never meets it
+            let over = match f {
+                Fit::Range => 1.7,
+                Fit::Workbench => 0.95,
+                Fit::ChartTable => 0.55,
+                Fit::Desk | Fit::XRay | Fit::SortHead | Fit::PackTable => 0.5,
+                Fit::Cabinets | Fit::Sink | Fit::Washer | Fit::Counter | Fit::Conveyor => 0.32,
+                Fit::MessTable => 0.11,
+                _ => 0.06,
+            };
+            let out = (lo - a).max(b - hi);
+            if out.x > 0.06 || out.y > 0.06 || out.z > over || a.z < -0.01 {
+                bad.push(format!("{f:?} {a}..{b} stands out of {lo}..{hi}"));
+            }
+            let empty = (a - lo).max(hi - b);
+            if f.solid() && empty.max_element() > 0.13 {
+                bad.push(format!("{f:?} {a}..{b} leaves {lo}..{hi} part empty"));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
 }
 
 /// No two paints fight for the same pixels in the site.
@@ -183,7 +222,10 @@ fn the_gantries_hold_together() {
             let v = boxes(t, g);
             let held = |role, by| {
                 for p in v.iter().filter(|p| p.0 == role) {
-                    assert!(v.iter().any(|q| q.0 == by && meet(p, q)), "gantry {g} at {t}: a {role:?} hangs in the air");
+                    assert!(
+                        v.iter().any(|q| q.0 == by && meet(p, q)),
+                        "gantry {g} at {t}: a {role:?} hangs in the air"
+                    );
                 }
             };
             held(PortRole::GantryBeam, PortRole::GantryLeg);

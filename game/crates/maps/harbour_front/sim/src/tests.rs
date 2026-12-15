@@ -5,7 +5,6 @@
 use super::layout::{self, FrontArt};
 use super::port::{self, Port, PortRole, Shape, truck};
 use super::*;
-use vetf_sim::data::GameData;
 use crate::frontline::{FrontMap, FrontlineFile};
 use crate::input::{Buttons, InputFrame};
 use crate::level::Team;
@@ -14,6 +13,7 @@ use crate::maps::{design, design_yaw};
 use crate::movement::collision::{Brush, BrushKind, CollisionWorld};
 use crate::movement::{MoveModifiers, MoveState, step};
 use glam::{Vec2, Vec3};
+use vetf_sim::data::GameData;
 
 fn level() -> Level {
     let l = build().expect("harbour_front builds");
@@ -412,17 +412,17 @@ fn up_the_accommodation_to_both_decks() {
 #[test]
 fn ship_routes_connect_both_hatches_and_the_east_crane() {
     let l = level();
-    let mut path = vec![(181.,71.2),(191.7,71.2),(191.7,74.3),(196.,74.3),(196.,88.2),(207.,88.2)];
+    let mut path = vec![(181., 71.2), (191.7, 71.2), (191.7, 74.3), (196., 74.3), (196., 88.2), (207., 88.2)];
     for _ in 0..2 {
-        let st = follow(&l, Vec3::new(path[0].0,path[0].1,layout::DECK_Z), &path[1..]);
-        assert!((feet_z(&st)-layout::DECK_Z).abs()<0.1);
+        let st = follow(&l, Vec3::new(path[0].0, path[0].1, layout::DECK_Z), &path[1..]);
+        assert!((feet_z(&st) - layout::DECK_Z).abs() < 0.1);
         path.reverse();
     }
-    let st = follow(&l, Vec3::new(209.8,59.5,13.6), &[(209.8,69.)]);
-    assert!((feet_z(&st)-layout::DECK_Z).abs()<0.2 || (feet_z(&st)-layout::COVER_Z).abs()<0.2);
-    for z in [12.,14.8,17.6] {
-        let st = follow(&l, Vec3::new(138.,80.,z), &[(132.,80.)]);
-        assert!((feet_z(&st)-z).abs()<0.1);
+    let st = follow(&l, Vec3::new(209.8, 59.5, 13.6), &[(209.8, 69.)]);
+    assert!((feet_z(&st) - layout::DECK_Z).abs() < 0.2 || (feet_z(&st) - layout::COVER_Z).abs() < 0.2);
+    for z in [12., 14.8, 17.6] {
+        let st = follow(&l, Vec3::new(138., 80., z), &[(132., 80.)]);
+        assert!((feet_z(&st) - z).abs() < 0.1);
     }
 }
 
@@ -445,9 +445,9 @@ fn both_rear_stairs_connect_to_the_original_decks() {
 #[test]
 fn up_a_depots_stair_onto_its_storage_deck() {
     let l = level();
-    let st = follow(&l, Vec3::new(25.0, -36.0, 0.0), &[(13.7, -32.0), (13.7, -41.0)]);
+    let st = follow(&l, Vec3::new(16.5, -33.0, 0.0), &[(13.7, -32.0), (13.7, -41.0)]);
     assert!((feet_z(&st) - 3.3).abs() < 0.1, "{}", feet_z(&st));
-    let st = follow(&l, Vec3::new(80.0, -36.0, 0.0), &[(91.3, -32.0), (91.3, -41.0)]);
+    let st = follow(&l, Vec3::new(88.0, -31.5, 0.0), &[(91.3, -32.0), (91.3, -41.0)]);
     assert!((feet_z(&st) - 3.3).abs() < 0.1, "{}", feet_z(&st));
 }
 
@@ -645,8 +645,9 @@ fn no_crane_part_runs_into_the_map_or_a_truck() {
 #[test]
 #[ignore = "a tuning report"]
 fn port_report() {
-    let path = std::env::var("HF_RON")
-        .unwrap_or_else(|_| format!("{}/../../../../assets/data/new_maps/harbour_front.ron", env!("CARGO_MANIFEST_DIR")));
+    let path = std::env::var("HF_RON").unwrap_or_else(|_| {
+        format!("{}/../../../../assets/data/new_maps/harbour_front.ron", env!("CARGO_MANIFEST_DIR"))
+    });
     let data: super::data::PortData = ron::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     let p = Port::build(data);
     println!("period {} s, {} slots, plan_bad {}", p.period, p.slots, p.plan_bad);
@@ -795,4 +796,251 @@ fn players_in_a_truck_lane_are_pushed_never_trapped() {
         }
     }
     let _ = truck::BODY;
+}
+
+// ---------------------------------------------------------------------------------------------- V2: what fills it
+
+/// What was placed by hand: fittings, equipment, vehicles.
+fn placed(r: layout::FrontRole) -> bool {
+    matches!(r, layout::FrontRole::Fit(..) | layout::FrontRole::Equipment(_) | layout::FrontRole::BlankBox)
+}
+
+#[test]
+fn nothing_placed_stands_inside_anything_else() {
+    let (_, art) = build_art();
+    let boxes: Vec<_> = art
+        .pieces
+        .iter()
+        .filter(|p| p.look != crate::movement::collision::Look::Invisible)
+        .map(|p| (p.role, p.min, p.max, p.ramp))
+        .collect();
+    let mut bad = Vec::new();
+    let show =
+        |a: Vec3, b: Vec3| format!("({:.2}, {:.2}, {:.2})..({:.2}, {:.2}, {:.2})", a.x, -b.z, a.y, b.x, -a.z, b.y);
+    let yard = art.yard.pieces.iter().map(|p| (format!("yard {:?}", p.role), p.min, p.max, p.ramp));
+    let all: Vec<_> = boxes.iter().map(|b| (format!("{:?}", b.0), b.1, b.2, b.3)).chain(yard).collect();
+    for (i, p) in boxes.iter().enumerate().filter(|(_, b)| placed(b.0)) {
+        for (j, q) in all.iter().enumerate() {
+            if i == j || (j < boxes.len() && placed(boxes[j].0) && j < i) {
+                continue;
+            }
+            let over = p.2.min(q.2) - p.1.max(q.1);
+            // under a stair's low end is inside its box, not inside it: only its upper part counts there
+            let slack = if q.3.is_some() { 0.6 } else { 0.02 };
+            if over.min_element() > slack {
+                bad.push(format!("{:?} {} is in {} {}", p.0, show(p.1, p.2), q.0, show(q.1, q.2)));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{} overlaps:\n{}", bad.len(), bad.join("\n"));
+}
+
+#[test]
+fn every_door_is_clear_on_both_sides() {
+    let (l, art) = build_art();
+    let mut bad = Vec::new();
+    for o in art.openings.iter().filter(|o| o.kind != harbour_yard::OpeningKind::Window) {
+        let mid = (o.min + o.max) / 2.0;
+        let thin_x = o.max.x - o.min.x < o.max.z - o.min.z;
+        let out = if thin_x { Vec3::X } else { Vec3::Z };
+        for d in [-0.9, -0.5, 0.0, 0.5, 0.9] {
+            let c = Vec3::new(mid.x, o.min.y + HALF.y + 0.05, mid.z) + out * d;
+            if !l.world.box_free(c, HALF) {
+                bad.push(format!("{:?} at ({:.1}, {:.1}, {:.1}): blocked {d} m off", o.kind, mid.x, -mid.z, o.min.y));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// Every loot spot stands on a floor with nothing in it.
+#[test]
+fn every_loot_spot_stands_clear() {
+    let l = level();
+    let path = format!("{}/../../../../assets/maps/harbour_front/loot.ron", env!("CARGO_MANIFEST_DIR"));
+    let text = std::fs::read_to_string(path).unwrap();
+    let mut bad = Vec::new();
+    for line in text.lines().filter(|t| t.trim_start().starts_with("(id: ") && t.contains("position: [")) {
+        let id = line.split('"').nth(1).unwrap();
+        let at = line.split("position: [").nth(1).unwrap().split(']').next().unwrap();
+        let v: Vec<f32> = at.split(',').map(|s| s.trim().parse().unwrap()).collect();
+        let p = design(v[0], v[1], v[2]);
+        let half = Vec3::new(0.2, 0.25, 0.2);
+        if !l.world.box_free(p + Vec3::Y * 0.3, half) {
+            bad.push(format!("{id}: something stands at {v:?}"));
+        }
+        let t = l.world.trace_box(p + Vec3::Y * 0.3, p - Vec3::Y * 0.5, Vec3::new(0.2, 0.05, 0.2));
+        if !t.hit() || (t.end.y - 0.05 - p.y).abs() > 0.08 {
+            bad.push(format!("{id}: the floor is not at {v:?}"));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+#[test]
+fn v2_routes_join_the_new_ground() {
+    let l = level();
+    // the depots' strip, past the time clock, round the changing rooms to the canteen, through it to the street
+    let st = follow(
+        &l,
+        Vec3::new(96.0, -54.0, 0.0),
+        &[
+            (103.0, -53.4),
+            (107.5, -53.4),
+            (107.3, -40.0),
+            (125.3, -38.0),
+            (125.3, -33.6),
+            (123.7, -32.9),
+            (123.7, -31.4),
+            (118.0, -28.6),
+            (118.0, -20.0),
+        ],
+    );
+    assert!(feet_z(&st).abs() < 0.1);
+    // the street up the truck road into the Backreach, through the workshop, the back lane to Berth 0
+    let st = follow(
+        &l,
+        Vec3::new(155.0, -5.0, 0.0),
+        &[
+            (163.0, 5.0),
+            (163.0, 18.0),
+            (170.0, 18.5),
+            (174.5, 20.0),
+            (183.4, 23.0),
+            (183.0, 26.0),
+            (188.5, 26.0),
+            (188.5, 29.0),
+            (196.8, 33.0),
+            (197.0, 41.6),
+            (234.0, 41.6),
+            (252.0, 39.6),
+            (252.0, 43.0),
+            (257.5, 48.8),
+            (262.0, 50.8),
+            (264.8, 50.8),
+        ],
+    );
+    assert!(feet_z(&st).abs() < 0.1);
+    // down into the pit by one stair and out by the other
+    let st = follow(
+        &l,
+        Vec3::new(264.8, 48.8, 0.0),
+        &[(266.4, 46.6), (266.4, 44.6), (276.0, 44.6), (276.2, 52.6), (275.9, 54.8)],
+    );
+    assert!((feet_z(&st) - layout::areas::PIT_Z).abs() < 0.1, "{}", feet_z(&st));
+    let st = follow(&l, Vec3::new(275.9, 54.8, -4.2), &[(284.9, 54.8), (284.9, 56.8), (279.8, 56.8), (279.8, 60.0)]);
+    assert!(feet_z(&st).abs() < 0.1, "{}", feet_z(&st));
+    // the Town Steps, from the strip to the square
+    let st = follow(&l, Vec3::new(53.0, -56.0, 0.0), &[(53.0, -67.0), (53.0, -76.0)]);
+    assert!((feet_z(&st) - layout::town::SQUARE_Z).abs() < 0.1, "{}", feet_z(&st));
+    // the harbour master's, by the stair in the freight shed
+    let st = follow(&l, Vec3::new(36.2, -27.9, 0.0), &[(43.8, -27.9), (43.8, -26.0), (41.6, -24.6)]);
+    assert!((feet_z(&st) - 3.3).abs() < 0.1, "{}", feet_z(&st));
+}
+
+#[test]
+fn the_ships_lower_hold_and_its_second_gangway() {
+    let l = level();
+    let st = follow(
+        &l,
+        Vec3::new(205.0, 60.0, 0.0),
+        &[(205.0, 63.6), (202.4, 64.0), (182.4, 64.0), (181.0, 64.2), (181.0, 66.0)],
+    );
+    assert!((feet_z(&st) - layout::DECK_Z).abs() < 0.1, "{}", feet_z(&st));
+    // down to the engine, through the bulkhead, up out of the cargo hold
+    let st = follow(
+        &l,
+        Vec3::new(174.0, 85.7, layout::HOLD_Z),
+        &[(184.8, 85.7), (191.8, 84.6), (191.8, 80.2), (196.6, 80.2), (196.6, 74.3)],
+    );
+    assert!((feet_z(&st) - layout::LOWER_Z).abs() < 0.1, "{}", feet_z(&st));
+    let st = follow(&l, Vec3::new(196.6, 74.3, layout::LOWER_Z), &[(206.8, 74.3)]);
+    assert!((feet_z(&st) - layout::HOLD_Z).abs() < 0.1, "{}", feet_z(&st));
+}
+
+#[test]
+fn up_the_gantrys_stair_tower_onto_its_beam() {
+    let l = level();
+    let (a, b) = (19.92, 20.98);
+    let (w, e) = (143.3, 148.1);
+    let mut pts = vec![(149.6, 18.95), (149.4, a)];
+    for f in 0..5 {
+        if f % 2 == 0 { pts.extend([(w, a), (w, if f < 4 { b } else { a })]) } else { pts.extend([(e, b), (e, a)]) }
+    }
+    pts.push((142.0, a));
+    let st = follow(&l, Vec3::new(150.0, 22.5, 0.0), &pts);
+    assert!((feet_z(&st) - 14.0).abs() < 0.1, "{}", feet_z(&st));
+}
+
+fn assets_root() -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../assets")
+}
+
+/// The level with its dressing on, as the game loads it.
+fn dressed() -> Level {
+    use vetf_sim::build_mode::{BuilderData, layer};
+    let root = assets_root();
+    let mut l = level();
+    let doc = layer::load_base(&root, MAP_ID).expect("the dressing loads").expect("there is a dressing");
+    let applied = layer::apply_to_level(&mut l, &doc, &BuilderData::embedded(), &root).expect("the dressing applies");
+    assert!(applied.kit_problems.is_empty(), "{:?}", applied.kit_problems);
+    l
+}
+
+/// The dressing (`dressing/*.ron`) breaks none of the kit's rules, and nothing in it stands in the map or in another
+/// piece.
+#[test]
+fn the_dressing_is_clean() {
+    use vetf_sim::build_mode::layer;
+    register();
+    let report = vetf_sim::kit::check::check_map(&assets_root(), MAP_ID).expect("the check runs");
+    let problems: Vec<String> = report
+        .diagnostics
+        .iter()
+        .map(|d| format!("{} {} {:?}: {}", d.severity, d.code, d.item_id, d.message))
+        .collect();
+    assert!(report.ok && problems.is_empty(), "{}", problems.join("\n"));
+
+    let l = level();
+    let doc = layer::load_base(&assets_root(), MAP_ID).unwrap().unwrap();
+    let mut bad = Vec::new();
+    let mut boxes: Vec<(String, Vec3, Vec3)> = Vec::new();
+    for p in doc.pieces.iter().filter(|p| p.kit != "building_shell") {
+        let [x, y, z] = p.position;
+        let [len, wid, h] = p.dimensions_m.expect("a size");
+        let (s, c) = (p.yaw_deg as f32).to_radians().sin_cos();
+        let (len, wid, h) = (len as f32, wid as f32, h as f32);
+        let half = Vec3::new((c * len).abs() + (s * wid).abs(), h - 0.12, (s * len).abs() + (c * wid).abs()) / 2.0;
+        let half = (half - Vec3::new(0.04, 0.0, 0.04)).max(Vec3::splat(0.01));
+        let at = design(x as f32, y as f32, z as f32) + Vec3::Y * (half.y + 0.06);
+        if !l.world.box_free(at, half) {
+            bad.push(format!("{} at ({x}, {y}, {z}) stands in the map", p.id));
+        }
+        // a small thing must lie on something
+        let t = l.world.trace_box(at, at - Vec3::Y * (half.y + 0.5), Vec3::new(0.05, 0.02, 0.05));
+        if !t.hit() || (t.end.y - 0.02 - z as f32).abs() > 0.06 {
+            bad.push(format!("{} at ({x}, {y}, {z}) has no floor under it", p.id));
+        }
+        for (id, lo, hi) in &boxes {
+            if ((at + half).min(*hi) - (at - half).max(*lo)).min_element() > 0.0 {
+                bad.push(format!("{} stands in {id}", p.id));
+            }
+        }
+        boxes.push((p.id.clone(), at - half, at + half));
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// With the dressing on: into each house on the square, and the ways past the cars and the boats.
+#[test]
+fn the_dressed_map_walks() {
+    let l = dressed();
+    for (door, inside) in [(40.2, -86.4), (54.4, -84.6), (68.0, -85.6)] {
+        let st = follow(&l, Vec3::new(54.0, -77.0, 3.6), &[(door, -81.0), (door, inside)]);
+        assert!((feet_z(&st) - 3.6).abs() < 0.35, "into the house at x {door}: {}", feet_z(&st));
+    }
+    follow(&l, Vec3::new(142.0, -20.0, 0.0), &[(142.0, -45.0), (154.0, -45.0), (154.0, -24.0)]);
+    // (round the stair up to the crew's deck)
+    follow(&l, Vec3::new(125.9, 68.9, 12.0), &[(136.2, 68.9), (136.2, 65.75), (140.6, 65.75)]);
+    follow(&l, Vec3::new(125.9, 90.9, 12.0), &[(136.2, 90.9), (136.2, 94.2), (140.6, 94.2)]);
 }

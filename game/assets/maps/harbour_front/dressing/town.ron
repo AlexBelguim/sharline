@@ -1,0 +1,29 @@
+// HARBOUR FRONT's dressing: the Town Steps: three houses on the square, what their people left
+// Written by ../gen_dressing.py: edit that, not this file.
+(
+    schema: 2,
+    map_id: "harbour_front",
+    pieces: [
+        // the cafe: its shop front on the square
+        (id: "cafe", kit: "building_shell", position: [43, -87, 3.6], dimensions_m: [10, 8, 5.6], yaw_deg: 0, settings: {"footprint": "walls", "floors": 1, "floor_h_m": 3.2, "door_side": "n", "stairs": false, "vary": 0, "colour": "coral", "openings": [("n", 2.2, 0, "door", 1.3, 2.3, 0), ("n", 5.8, 0, "shop", 3.6, 2.2, 0.5), ("w", 4, 0, "window", 1.6, 1.2, 1), ("e", 5.4, 0, "window", 1.2, 1.2, 1)], "use": "shop", "style": "render", "roof": "pitched", "chimneys": 1}),
+        // a docker's family house
+        (id: "home", kit: "building_shell", position: [54.2, -87, 3.6], dimensions_m: [9.6, 8, 6], yaw_deg: 0, settings: {"footprint": "walls", "floors": 1, "floor_h_m": 3.2, "door_side": "n", "stairs": false, "vary": 0, "colour": "cream", "openings": [("n", 5, 0, "door", 1.2, 2.2, 0), ("n", 2.2, 0, "window", 1.8, 1.3, 0.9), ("n", 7.6, 0, "window", 1.8, 1.3, 0.9), ("w", 5.2, 0, "window", 1.2, 1.2, 1), ("e", 5.2, 0, "window", 1.2, 1.2, 1)], "use": "house", "style": "render", "roof": "hipped", "porch": "none", "chimneys": 1}),
+        // the chandler's: rope, lamps and oilskins for the boats
+        (id: "chandler", kit: "building_shell", position: [65.4, -87, 3.6], dimensions_m: [10, 8, 5.4], yaw_deg: 0, settings: {"footprint": "walls", "floors": 1, "floor_h_m": 3.2, "door_side": "n", "stairs": false, "vary": 0, "colour": "teal", "openings": [("n", 7.6, 0, "door", 1.4, 2.3, 0), ("n", 3.4, 0, "shop", 4.2, 2.2, 0.5), ("w", 5.2, 0, "window", 1.2, 1.2, 1)], "use": "shop", "style": "plank", "roof": "pitched"}),
+        // on the square and the terraces
+        (id: "town_board", kit: "notice_board", position: [55.4, -75, 3.6], dimensions_m: [1.6, 0.5, 2], yaw_deg: 180),
+        (id: "town_bags_1", kit: "luggage_pile", position: [53.4, -81.6, 3.6], dimensions_m: [1.6, 1.1, 0.7], yaw_deg: 20, settings: {"count": 9, "spill": 0.4}),
+        (id: "town_bags_2", kit: "luggage_pile", position: [68.6, -81.8, 3.6], dimensions_m: [1.2, 1, 0.5], yaw_deg: 80, settings: {"count": 6, "spill": 0.3}),
+        (id: "town_cart", kit: "handcart", position: [64.4, -79.2, 3.6], dimensions_m: [1.9, 1, 0.9], yaw_deg: 35, settings: {"load": true}),
+        (id: "town_bike_1", kit: "bicycle", position: [48.7, -81.6, 3.6], dimensions_m: [1.8, 0.5, 1.05], yaw_deg: 90, settings: {"colour": 1}),
+        (id: "town_bike_2", kit: "bicycle", position: [59.7, -81.4, 3.6], dimensions_m: [1.8, 0.5, 1.05], yaw_deg: 60, settings: {"colour": 2, "lying": true}),
+        (id: "town_bike_3", kit: "bicycle", position: [70.6, -63.4, 1.8], dimensions_m: [1.8, 0.5, 1.05], yaw_deg: 90, settings: {"colour": 0}),
+        (id: "town_cart_2", kit: "handcart", position: [45, -70.2, 1.8], dimensions_m: [1.9, 1, 0.9], yaw_deg: 200, settings: {"load": false}),
+        (id: "town_chair_0", kit: "camp_chair", position: [38.9, -81, 3.6], dimensions_m: [0.6, 0.6, 0.85], yaw_deg: 70, settings: {"colour": 0, "fallen": false}),
+        (id: "town_chair_1", kit: "camp_chair", position: [40, -80.6, 3.6], dimensions_m: [0.6, 0.6, 0.85], yaw_deg: 160, settings: {"colour": 1, "fallen": false}),
+        (id: "town_chair_2", kit: "camp_chair", position: [46.2, -81.2, 3.6], dimensions_m: [0.6, 0.6, 0.85], yaw_deg: 200, settings: {"colour": 2, "fallen": true}),
+        (id: "town_chair_3", kit: "camp_chair", position: [62.6, -69.8, 1.8], dimensions_m: [0.6, 0.6, 0.85], yaw_deg: 30, settings: {"colour": 3, "fallen": false}),
+        (id: "town_chair_4", kit: "camp_chair", position: [61.4, -71.2, 1.8], dimensions_m: [0.6, 0.6, 0.85], yaw_deg: 130, settings: {"colour": 0, "fallen": true}),
+        (id: "steps_board", kit: "sign_board", position: [58.6, -58.8, 0], dimensions_m: [2.4, 0.3, 2.4], yaw_deg: 180, settings: {"kind": "map_board"}),
+    ],
+)

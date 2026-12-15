@@ -21,9 +21,6 @@ pub fn build(art: &FrontArt, m: &mut ArtMesh) {
     for o in &art.openings {
         opening(m, o);
     }
-    for &(a, b) in &art.fences {
-        fence(m, a, b);
-    }
     for &(a, b) in &art.rails {
         rail(m, a, b);
     }
@@ -38,6 +35,10 @@ pub fn build(art: &FrontArt, m: &mut ArtMesh) {
         m.cuboid(Paint::Lamp, at + Vec3::new(-1.1, -0.24, 0.22), at + Vec3::new(1.1, 0.24, 0.3));
     }
     markings(m);
+    super::works::markings(m);
+    for (at, glow) in super::works::room_lamps() {
+        super::works::lamp(m, at, glow);
+    }
     for p in ship_lamps() {
         m.cuboid(Paint::SteelDark, p + Vec3::new(-0.65, -0.21, 0.12), p + Vec3::new(0.65, 0.21, 0.25));
         m.cuboid(Paint::Lamp, p + Vec3::new(-0.58, -0.17, 0.07), p + Vec3::new(0.58, 0.17, 0.12));
@@ -64,6 +65,9 @@ fn yard(m: &mut ArtMesh, p: &FrontPiece, role: Role) {
 }
 
 pub fn piece(m: &mut ArtMesh, p: &FrontPiece) {
+    if super::works::piece(m, p) {
+        return;
+    }
     let (a, b) = design_box(p.min, p.max);
     match p.role {
         FrontRole::Ground => {
@@ -205,7 +209,13 @@ pub fn piece(m: &mut ArtMesh, p: &FrontPiece) {
         FrontRole::Plating => m.cuboid(Paint::Deck, a, b),
         FrontRole::Bulkhead => {
             let base = if a.z < layout::DECK_Z { Paint::HullBlue } else { Paint::ShipWhite };
-            m.cuboid(base, a, b);
+            // the wall across the hold is white over a blue foot, as its sides are lined
+            let inside = a.z < layout::DECK_Z && b.x - a.x < 1.0;
+            let foot = if inside { (a.z + 1.0).min(b.z) } else { b.z };
+            m.cuboid(base, a, b.with_z(foot));
+            if foot < b.z {
+                m.cuboid(Paint::ShipWhite, a.with_z(foot), b);
+            }
         }
         FrontRole::Window => {
             let l = kit::Local::flat(a, b, None);
@@ -219,6 +229,7 @@ pub fn piece(m: &mut ArtMesh, p: &FrontPiece) {
         FrontRole::Console | FrontRole::MessTable | FrontRole::Bunk => furniture(m, p.role, a, b),
         FrontRole::Forecastle => forecastle(m, a, b),
         FrontRole::Accommodation => accommodation(m, a, b),
+        r => unreachable!("{r:?} is drawn by `works`"),
     }
 }
 
@@ -445,39 +456,6 @@ fn bridge(m: &mut ArtMesh) {
     }
 }
 
-/// A chain-link fence on a clip's middle line: posts every 2.5 m, the mesh panel, two rails.
-fn fence(m: &mut ArtMesh, min: Vec3, max: Vec3) {
-    let (a, b) = design_box(min, max);
-    let along_x = b.x - a.x >= b.y - a.y;
-    let (p, q) = if along_x {
-        let y = (a.y + b.y) / 2.0;
-        (Vec2::new(a.x, y), Vec2::new(b.x, y))
-    } else {
-        let x = (a.x + b.x) / 2.0;
-        (Vec2::new(x, a.y), Vec2::new(x, b.y))
-    };
-    let len = p.distance(q);
-    if len < 0.5 {
-        return;
-    }
-    let dir = (q - p) / len;
-    let n = (len / 2.5).ceil() as usize;
-    let across = Vec2::new(-dir.y, dir.x) * 0.02;
-    for i in 0..=n {
-        let c = p + dir * (len * i as f32 / n as f32);
-        m.cuboid(Paint::FencePost, Vec3::new(c.x - 0.06, c.y - 0.06, 0.0), Vec3::new(c.x + 0.06, c.y + 0.06, 2.55));
-        if i < n {
-            let d = p + dir * (len * (i + 1) as f32 / n as f32);
-            let (lo, hi) = ((c - across).min(d + across), (c - across).max(d + across));
-            m.cuboid(Paint::Fence, Vec3::new(lo.x, lo.y, 0.1), Vec3::new(hi.x, hi.y, 2.4));
-            for z in [0.6, 2.0] {
-                let (lo, hi) = ((c - across * 3.0).min(d + across * 3.0), (c - across * 3.0).max(d + across * 3.0));
-                m.cuboid(Paint::FencePost, Vec3::new(lo.x, lo.y, z), Vec3::new(hi.x, hi.y, z + 0.08));
-            }
-        }
-    }
-}
-
 /// A ship's or a gangway's rail on its clip: stanchions every 2 m, a top rail and a knee rail.
 fn rail(m: &mut ArtMesh, min: Vec3, max: Vec3) {
     let (a, b) = design_box(min, max);
@@ -523,8 +501,9 @@ fn opening(m: &mut ArtMesh, o: &ArtOpening) {
     };
     let (s0, s1) = if thin_x { (a.y, b.y) } else { (a.x, b.x) };
     // Keep the entire collision opening clear, including the head of the personnel door.
-    side(m, s0 - f);
-    side(m, s1);
+    // its inner faces stand a hair into the opening, off the wall's own cut ends
+    side(m, s0 - f + 0.004);
+    side(m, s1 - 0.004);
     let panel = |m: &mut ArtMesh, paint, lo, hi, depth, bottom, top| {
         let at = |s, t, z| if thin_x { Vec3::new(t, s, z) } else { Vec3::new(s, t, z) };
         let (near, far) = if thin_x { (a.x, b.x) } else { (a.y, b.y) };
@@ -555,7 +534,7 @@ fn opening(m: &mut ArtMesh, o: &ArtOpening) {
     }
 }
 
-/// The paint on the new ground: the port gate's stop lines and the block's transfer lane.
+/// The paint on the first pass's ground: the port gate's stop lines and the block's transfer lane.
 fn markings(m: &mut ArtMesh) {
     for (x, y) in [(182., 70.), (198., 87.)] {
         m.outline(Paint::LineYellow, x - 0.18, y - 0.28, x + 8.18, y + 2.68, 0.12, layout::DECK_Z);
@@ -613,22 +592,24 @@ fn markings(m: &mut ArtMesh) {
     }
     let b = layout::BLOCK_BOX;
     for x in layout::GANTRY_RAILS {
-        rail_along_y(m, x, b[1] + 0.5, b[3] - 0.5, 0.6);
+        rail_along_y(m, x, b[1] + 0.5, b[3] - 0.5, 0.6, 0.0);
     }
 }
 
-/// A gantry rail along y at `x` (Harbour Yard's `crane_rail` turned a quarter: that one runs along x).
-fn rail_along_y(m: &mut ArtMesh, x: f32, y0: f32, y1: f32, clip: f32) {
-    m.mark(Paint::Joint, x - 0.24, y0 - 0.1, x + 0.24, y1 + 0.1, 0.0);
-    m.cuboid(Paint::SteelDark, Vec3::new(x - 0.13, y0, 0.0), Vec3::new(x + 0.13, y1, 0.016));
-    m.cuboid(Paint::Rail, Vec3::new(x - 0.022, y0, 0.016), Vec3::new(x + 0.022, y1, 0.045));
-    m.cuboid(Paint::Steel, Vec3::new(x - 0.04, y0, 0.045), Vec3::new(x + 0.04, y1, 0.07));
+/// A gantry rail along y at `x` on the ground at `z` (Harbour Yard's `crane_rail` turned a quarter: that one runs
+/// along x).
+pub fn rail_along_y(m: &mut ArtMesh, x: f32, y0: f32, y1: f32, clip: f32, z: f32) {
+    m.mark(Paint::Joint, x - 0.24, y0 - 0.1, x + 0.24, y1 + 0.1, z);
+    m.cuboid(Paint::SteelDark, Vec3::new(x - 0.13, y0, z), Vec3::new(x + 0.13, y1, z + 0.016));
+    m.cuboid(Paint::Rail, Vec3::new(x - 0.022, y0, z + 0.016), Vec3::new(x + 0.022, y1, z + 0.045));
+    m.cuboid(Paint::Steel, Vec3::new(x - 0.04, y0, z + 0.045), Vec3::new(x + 0.04, y1, z + 0.07));
     let n = ((y1 - y0) / clip).floor() as usize;
     for i in 0..=n {
         let y = (y0 + 0.1 + i as f32 * clip).min(y1 - 0.1);
         for side in [-1.0, 1.0] {
             let (t0, t1) = (x + side * 0.03, x + side * 0.115);
-            m.cuboid(Paint::SteelDark, Vec3::new(t0.min(t1), y - 0.05, 0.016), Vec3::new(t0.max(t1), y + 0.05, 0.038));
+            let (lo, hi) = (Vec3::new(t0.min(t1), y - 0.05, z + 0.016), Vec3::new(t0.max(t1), y + 0.05, z + 0.038));
+            m.cuboid(Paint::SteelDark, lo, hi);
         }
     }
 }

@@ -1,0 +1,15 @@
+// HARBOUR FRONT's dressing: the Sanderling: her boats, one of them gone down on one fall
+// Written by ../gen_dressing.py: edit that, not this file.
+(
+    schema: 2,
+    map_id: "harbour_front",
+    pieces: [
+        (id: "boat_stbd", kit: "lifeboat", position: [131.8, 66.6, 12], dimensions_m: [7, 2.4, 1.6], yaw_deg: 0, settings: {"tarp": true, "hang": "stowed"}),
+        (id: "boat_port", kit: "lifeboat", position: [131.8, 93.4, 12], dimensions_m: [7, 2.4, 1.6], yaw_deg: 180, settings: {"tarp": false, "hang": "one_fall"}),
+        (id: "ship_bags", kit: "luggage_pile", position: [126, 91.6, 12], dimensions_m: [1.2, 1, 0.5], yaw_deg: 10, settings: {"count": 7, "spill": 0.5}),
+        (id: "ship_hat_1", kit: "hard_hat", position: [138.6, 91, 12], dimensions_m: [0.3, 0.24, 0.15], yaw_deg: 120, settings: {"colour": 0}),
+        (id: "ship_hat_2", kit: "hard_hat", position: [197.4, 78.4, 12], dimensions_m: [0.3, 0.24, 0.15], yaw_deg: 30, settings: {"colour": 1, "upturned": true}),
+        (id: "ship_cans", kit: "jerrycan_row", position: [186.8, 78.2, 12], dimensions_m: [1, 0.4, 0.5], yaw_deg: 0, settings: {"count": 5}),
+        (id: "ship_chair", kit: "camp_chair", position: [203.2, 81.6, 12], dimensions_m: [0.6, 0.6, 0.85], yaw_deg: 200, settings: {"colour": 2}),
+    ],
+)

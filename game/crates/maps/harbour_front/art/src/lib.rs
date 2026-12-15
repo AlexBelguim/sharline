@@ -11,13 +11,14 @@
 #[allow(unused_imports)]
 use vetf_art::{capture, config, harbour, lighting, render};
 
+pub mod fittings;
 pub mod gantry;
 pub mod pieces;
 pub mod scenery;
 #[cfg(test)]
 mod tests;
+pub mod works;
 
-use vetf_art::AppState;
 use crate::config::CurrentLevel;
 use crate::harbour::cranes;
 use crate::harbour::kit::{self, Detail, Local};
@@ -28,8 +29,9 @@ use crate::harbour::{CelMaterial, CelUniform, HarbourArtData, Paint, material, t
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use std::collections::{BTreeMap, HashMap};
-use vetf_sim::maps::harbour_yard::crane;
+use vetf_art::AppState;
 use vetf_map_harbour_front::port::{self, BOX_H, BOX_L, BOX_W, Port, PortRole, Shape};
+use vetf_sim::maps::harbour_yard::crane;
 
 pub use vetf_map_harbour_front::MAP_ID;
 
@@ -378,10 +380,31 @@ fn spawn(
             Name::new("Ship work light"),
             SpotLight {
                 color: Color::linear_rgb(0.88, 0.96, 1.0),
-                intensity: lamps.lumens() * if p.z < 12.0 { 0.5 } else { 0.18 },
-                range: if p.z < 12.0 { 8.0 } else { 4.8 },
+                intensity: lamps.lumens() * if p.z < 12.0 { 0.9 } else { 0.45 },
+                range: if p.z < 12.0 { 10.0 } else { 6.5 },
                 inner_angle: 36.0_f32.to_radians(),
                 outer_angle: 72.0_f32.to_radians(),
+                shadow_maps_enabled: false,
+                ..default()
+            },
+            Transform::from_translation(to_bevy(p)).looking_to(Vec3::NEG_Y, Vec3::Z),
+            ChildOf(root),
+        ));
+    }
+    for (p, glow) in works::room_lamps() {
+        let (color, share) = match glow {
+            works::Glow::Warm => (Color::linear_rgb(1.0, 0.86, 0.66), 0.8),
+            works::Glow::Cold => (Color::linear_rgb(0.78, 0.92, 1.0), 0.75),
+            works::Glow::Red => (Color::linear_rgb(1.0, 0.25, 0.16), 0.5),
+        };
+        commands.spawn((
+            Name::new("Room light"),
+            SpotLight {
+                color,
+                intensity: lamps.lumens() * share,
+                range: 11.0,
+                inner_angle: 44.0_f32.to_radians(),
+                outer_angle: 78.0_f32.to_radians(),
                 shadow_maps_enabled: false,
                 ..default()
             },
