@@ -26,12 +26,10 @@ pub use vetf_sim::maps::truck_route::{
     Leg, PARKED_Z, Path, Shape, Stop, Trip, TruckPose, chain, drive, drive_route, find_stop, truck,
 };
 
-
 /// A container: 40 ft long, wide and high.
 pub const BOX_L: f32 = 12.19;
 pub const BOX_W: f32 = 2.44;
 pub const BOX_H: f32 = 2.6;
-
 
 /// The legs after the first start where the truck stands: the route runs back along its body from the old lead axle
 /// to the new one, then on through the leg's corners.

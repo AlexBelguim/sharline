@@ -1,0 +1,14 @@
+// HARBOUR FRONT's dressing: the Customs Court: the yard's gates, the town steps and the street's east end shut
+// Written by ../gen_dressing.py: edit that, not this file.
+(
+    schema: 2,
+    map_id: "harbour_front_customs",
+    pieces: [
+        (id: "customs_gate_west", kit: "fence_chain_link", position: [11, -0.15, 0], dimensions_m: [6, 0.2, 2.4], yaw_deg: 0, settings: {"gate": "swing", "gate_m": 5, "chained": true}),
+        (id: "customs_gate_east", kit: "fence_chain_link", position: [94, -0.15, 0], dimensions_m: [6, 0.2, 2.4], yaw_deg: 0, settings: {"gate": "swing", "gate_m": 5, "chained": true}),
+        (id: "customs_gate_steps", kit: "fence_chain_link", position: [53, -60.3, 0], dimensions_m: [8, 0.2, 2.4], yaw_deg: 0, settings: {"gate": "swing", "gate_m": 6, "chained": true}),
+        (id: "customs_gate_strip", kit: "fence_chain_link", position: [105.15, -54, 0], dimensions_m: [7, 0.2, 2.4], yaw_deg: 90, settings: {"gate": "swing", "gate_m": 6, "chained": true}),
+        (id: "customs_gate_canteen", kit: "fence_chain_link", position: [105.15, -21, 0], dimensions_m: [6, 0.2, 2.4], yaw_deg: 90, settings: {"gate": "swing", "gate_m": 5, "chained": true}),
+        (id: "customs_site_verge", kit: "fence_chain_link", position: [105.15, -14.6, 0], dimensions_m: [6.6, 0.2, 2.2], yaw_deg: 90, settings: {"on_blocks": true}),
+    ],
+)

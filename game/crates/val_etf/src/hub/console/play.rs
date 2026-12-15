@@ -796,6 +796,8 @@ mod tests {
         pick.pick_mode(&reg, "ffa");
         // The gun range is the fjord range on the ice moon (DIRECTION_LOG 36).
         pick.pick_body(&reg, "ice_moon");
+        assert_eq!((pick.map.as_str(), pick.mode.as_str()), ("rimewell", "ffa"), "its first map, the mode kept");
+        pick.pick_map(&reg, "fjord_range");
         assert_eq!(
             (pick.map.as_str(), pick.mode.as_str()),
             ("fjord_range", "range"),
@@ -834,9 +836,11 @@ mod tests {
         let mut pick = PlayPick::from_host(&reg, &host);
         assert_eq!(pick.map, "harbour_yard", "the default host map (DIRECTION_LOG 56)");
         step_value(PlayItem::Maps, 1, &reg, &mut pick);
-        assert_eq!(pick.map, "harbour_yard", "clamped at the ocean moon's last map");
-        step_value(PlayItem::Maps, -1, &reg, &mut pick);
-        assert_eq!(pick.map, "showhome_v3");
+        assert_eq!(pick.map, "harbour_front");
+        step_value(PlayItem::Maps, 99, &reg, &mut pick);
+        let last = reg.maps_on("ocean_moon").last().unwrap().id.clone();
+        assert_eq!(pick.map, last, "clamped at the ocean moon's last map");
+        pick.pick_map(&reg, "showhome_v3");
         step_value(PlayItem::Modes, 1, &reg, &mut pick);
         assert_eq!(pick.mode, "ffa");
         step_value(PlayItem::Modes, 9, &reg, &mut pick);

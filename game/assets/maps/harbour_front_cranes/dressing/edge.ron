@@ -1,0 +1,17 @@
+// HARBOUR FRONT's dressing: the Crane District: the block's gates, the street and the apron's east half shut off
+// Written by ../gen_dressing.py: edit that, not this file.
+(
+    schema: 2,
+    map_id: "harbour_front_cranes",
+    pieces: [
+        (id: "cranes_gate_mid", kit: "fence_chain_link", position: [105.15, 25, 0], dimensions_m: [6, 0.2, 2.4], yaw_deg: 90, settings: {"gate": "swing", "gate_m": 5, "chained": true}),
+        (id: "cranes_gate_quay", kit: "fence_chain_link", position: [105.15, 53, 0], dimensions_m: [6, 0.2, 2.4], yaw_deg: 90, settings: {"gate": "swing", "gate_m": 5, "chained": true}),
+        (id: "cranes_gate_road_1", kit: "fence_chain_link", position: [165.15, 17, 0], dimensions_m: [8, 0.2, 2.4], yaw_deg: 90, settings: {"gate": "swing", "gate_m": 6, "chained": true}),
+        (id: "cranes_gate_road_2", kit: "fence_chain_link", position: [165.15, 36, 0], dimensions_m: [15.8, 0.2, 2.4], yaw_deg: 90, settings: {"gate": "swing", "gate_m": 6, "chained": true}),
+        (id: "cranes_site_street_1", kit: "fence_chain_link", position: [108.4, -0.15, 0], dimensions_m: [6, 0.2, 2.2], yaw_deg: 0, settings: {"on_blocks": true}),
+        (id: "cranes_site_street_2", kit: "fence_chain_link", position: [148.2, -0.15, 0], dimensions_m: [8, 0.2, 2.2], yaw_deg: 0, settings: {"on_blocks": true}),
+        (id: "cranes_site_apron_1", kit: "fence_chain_link", position: [190.15, 46, 0], dimensions_m: [3.6, 0.2, 2.2], yaw_deg: 90, settings: {"on_blocks": true}),
+        (id: "cranes_gate_back_1", kit: "fence_chain_link", position: [171.6, 43.85, 0], dimensions_m: [12.8, 0.2, 2.4], yaw_deg: 0, settings: {"gate": "swing", "gate_m": 6, "chained": true}),
+        (id: "cranes_gate_gangway", kit: "fence_chain_link", position: [133, 62.15, 0], dimensions_m: [4, 0.2, 2.4], yaw_deg: 0, settings: {"gate": "swing", "gate_m": 3, "chained": true}),
+    ],
+)

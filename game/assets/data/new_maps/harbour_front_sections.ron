@@ -1,0 +1,49 @@
+// HARBOUR FRONT's deathmatch sections (design/maps/harbour_front/V2.md): five smaller arenas cut out of the same port.
+// Each is a map of its own in PLAY: the port's level, art and dressing, with its own spawns, closed gates (the pieces
+// in game/assets/maps/<id>/dressing/) and a player clip round its area.
+// Design frame: x east, y north, z up, metres.
+//
+// - area: the rects (x0, y0, x1, y1) a player can be in, joined where they touch. The clip runs round their outline.
+// - a, b: the rects (x0, y0, x1, y1, floor z) team A and team B spawn in (a point the other team's would see is
+//   left out). Empty: the port's own (Harbour Yard's).
+(
+    // the points in a team's rects: this far apart, at most this many
+    spawn_gap_m: 2.2,
+    spawns_a_team: 10,
+    sections: [
+        (
+            id: "harbour_front_yard",
+            area: [(0.0, 0.0, 105.0, 62.0)],
+            a: [],
+            b: [],
+        ),
+        // the depots, the court between them and the street in front
+        (
+            id: "harbour_front_customs",
+            area: [(-15.0, -18.0, 105.0, 0.0), (0.0, -60.0, 105.0, -18.0)],
+            a: [(1.0, -46.0, 6.0, -22.0, 0.0), (-13.0, -17.0, -3.0, -12.5, 0.0)],
+            b: [(99.0, -46.0, 104.0, -22.0, 0.0), (95.0, -17.0, 103.0, -12.5, 0.0)],
+        ),
+        // the whole ship: team A behind the house, team B on the forecastle
+        (
+            id: "harbour_front_ship",
+            area: [(125.0, 65.0, 255.0, 95.0)],
+            a: [(126.0, 70.0, 126.0, 89.5, 12.0), (127.5, 93.0, 135.0, 93.0, 12.0)],
+            b: [(236.0, 70.0, 242.0, 90.0, 14.4)],
+        ),
+        // the block under the yard gantries and the apron under the first quay crane
+        (
+            id: "harbour_front_cranes",
+            area: [(105.0, 0.0, 165.0, 44.0), (105.0, 44.0, 190.0, 62.0)],
+            a: [(106.0, 14.0, 109.5, 49.0, 0.0), (106.0, 56.0, 110.0, 61.0, 0.0)],
+            b: [(167.0, 44.5, 189.0, 48.0, 0.0), (167.0, 57.5, 189.0, 61.0, 0.0)],
+        ),
+        // the Backreach, its lane and Berth 0
+        (
+            id: "harbour_front_freight",
+            area: [(165.0, 8.0, 230.0, 44.0), (230.0, 34.0, 256.0, 44.0), (256.0, 40.0, 288.0, 62.0)],
+            a: [(166.0, 30.0, 176.0, 43.0, 0.0)],
+            b: [(257.0, 41.0, 262.0, 61.0, 0.0), (264.0, 59.0, 286.0, 61.0, 0.0)],
+        ),
+    ],
+)

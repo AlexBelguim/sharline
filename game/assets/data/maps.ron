@@ -130,6 +130,32 @@
             modes: ["tdm", "ffa"], max_players: 12, tag: Some("WIP"),
             blurb: "The colony's working waterfront: the berth and its ship, the apron, the depot court and the walkway.",
         ),
+        // HARBOUR FRONT's deathmatch sections (data/new_maps/harbour_front_sections.ron): parts of the port, shut off.
+        (
+            id: "harbour_front_yard", name: "Container Yard", body: "ocean_moon",
+            thumbnail: "ui/maps/harbour_front_yard.jpg", modes: ["tdm", "ffa"], max_players: 12, tag: Some("NEW"),
+            blurb: "The yard behind its shut gates: container lanes under the gantry, the warehouse and the quay.",
+        ),
+        (
+            id: "harbour_front_customs", name: "Customs Court", body: "ocean_moon",
+            thumbnail: "ui/maps/harbour_front_customs.jpg", modes: ["tdm", "ffa"], max_players: 12, tag: Some("NEW"),
+            blurb: "The two depots and the court between them: freight sorting west, bonded stores east, trucks on the street.",
+        ),
+        (
+            id: "harbour_front_ship", name: "Sanderling", body: "ocean_moon",
+            thumbnail: "ui/maps/harbour_front_ship.jpg", modes: ["tdm", "ffa"], max_players: 10, tag: Some("NEW"),
+            blurb: "The container ship from stern to forecastle: the bridge, the crew's decks, the engine room and the hold.",
+        ),
+        (
+            id: "harbour_front_cranes", name: "Crane District", body: "ocean_moon",
+            thumbnail: "ui/maps/harbour_front_cranes.jpg", modes: ["tdm", "ffa"], max_players: 10, tag: Some("NEW"),
+            blurb: "Under the yellow gantries and the first quay crane: the block, Cold Row and the apron, with the trucks running.",
+        ),
+        (
+            id: "harbour_front_freight", name: "Freight Terminal", body: "ocean_moon",
+            thumbnail: "ui/maps/harbour_front_freight.jpg", modes: ["tdm", "ffa"], max_players: 10, tag: Some("NEW"),
+            blurb: "The Backreach's workshop and stacks, the back lane and what Berth 0 keeps under its floor.",
+        ),
         (
             id: "hollow_sun", name: "Hollow Sun", body: "desert_moon", thumbnail: "ui/maps/hollow_sun.jpg",
             modes: ["tdm", "ffa"], max_players: 12, tag: Some("WIP"),

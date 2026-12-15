@@ -107,5 +107,11 @@
         (name: "south_wall", eye: (100.0, -53.0, 1.7), look_at: (60.0, -62.0, 2.5), fov: 80),
         (name: "over_all", eye: (40.0, -150.0, 95.0), look_at: (130.0, 0.0, 0.0), fov: 75, note: "the whole port from over the town"),
         (name: "over_east", eye: (330.0, -30.0, 70.0), look_at: (210.0, 40.0, 0.0), fov: 70),
+        (name: "pad_x1", eye: (30.0, 50.0, 1.7), look_at: (22.0, 58.0, 1.0), fov: 80, note: "the raid's free way out, Berth 1"),
+        (name: "pad_x2", eye: (187.0, 31.0, 1.7), look_at: (195.0, 37.0, 1.0), fov: 80),
+        (name: "pad_x3", eye: (84.0, -27.0, 1.7), look_at: (91.0, -30.0, 1.0), fov: 80),
+        (name: "pad_x4", eye: (267.0, 56.5, 1.7), look_at: (275.0, 48.5, -3.6), fov: 85),
+        (name: "bridge_wide", eye: (134.2, 88.6, 19.3), look_at: (129.0, 76.0, 18.6), fov: 88),
+        (name: "store", eye: (186.0, 84.0, 13.7), look_at: (193.0, 81.0, 13.2), fov: 80, note: "the bosun's store"),
     ],
 )

@@ -61,6 +61,9 @@ pub struct MapDef {
     /// Where a kit piece with this `mover` id is at a raid moment (`None`: where it was placed). The same motion
     /// as the mover's brushes in `scripted_at`: the game draws the piece by it.
     pub kit_mover_pose: fn(&str, &RaidTime) -> Option<KitMoverPose>,
+    /// The map this one is a part of (a deathmatch section of a bigger map): its dressing is under this one's
+    /// ([`crate::build_mode::layer::base_files`]).
+    pub base: Option<&'static str>,
 }
 
 fn no_kit_mover(_: &str, _: &RaidTime) -> Option<KitMoverPose> {
@@ -90,6 +93,7 @@ impl MapDef {
         mover_of: no_mover,
         extra_spots: Vec::new,
         kit_mover_pose: no_kit_mover,
+        base: None,
     };
 }
 

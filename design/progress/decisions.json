@@ -126,6 +126,7 @@
   }
  ],
  "open": [
+  "Playtest HARBOUR FRONT V2 and its five sections (checklist in design/maps/harbour_front/V2.md, section 8).",
   "Playtest NIGHT SHIFT: cargo run -p val_etf -- --host harbour_yard --mode campaign --mission c1_night_shift (checklist in design/systems/CAMPAIGN_PLAYTEST_1.md).",
   "Playtest RIMEWELL's and HULLFALL's story rebuilds (design/maps/ice_station/PLAYTEST_STORY.md, design/maps/colony_wreck/PLAYTEST_STORY.md).",
   "Kit batch 11 (rougher sand, the goal mouth, the bare desert rock, the ropeway span) is next.",
@@ -353,6 +354,10 @@
   {
    "when": "09 Dec",
    "text": "NIGHT SHIFT, the campaign's first mission, is committed and playable (fae2220f): pod drop, console hack, crane hold, carry, beam pad, FOREMAN. Playtest notes: design/systems/CAMPAIGN_PLAYTEST_1.md."
+  },
+  {
+   "when": "15 Dec",
+   "text": "HARBOUR FRONT V2 built: the cranes hold together and their boxes carry their own hitboxes, the ship is playable from hold to bridge, every port building is fitted out, four new districts (staff district, Town Steps, Backreach, Berth 0), natural edges, five deathmatch sections with their own cards, a raid plan and loot for the new places (design/maps/harbour_front/V2.md)."
   }
  ]
 }

@@ -27,6 +27,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 FrontRole::Bulkhead if p.min.y != layout::DECK_Z => b.look = Look::Invisible,
                 FrontRole::Equipment(_) if p.min.y < layout::DECK_Z && -p.min.z >= 65.0 => b.look = Look::Invisible,
                 FrontRole::AccomDeck => b.look = Look::Invisible,
+                FrontRole::FlatRoof | FrontRole::Awning | FrontRole::ShedRoof | FrontRole::Tunnel => {
+                    b.look = Look::Invisible
+                }
+                FrontRole::Runway | FrontRole::HungPanel(_) => b.look = Look::Invisible,
+                FrontRole::Wall(_) if p.min.y > 2.0 && -p.min.z > -60.0 => b.look = Look::Invisible,
                 _ => {}
             }
         } else if let Some(p) = art.yard.pieces.iter().find(|p| p.min == b.min && p.max == b.max) {
@@ -38,7 +43,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     let fronts = FrontlineFile::embedded();
-    let places = fronts
+    let mut places: Vec<Poi> = fronts
         .map(MAP_ID)
         .ok_or("missing Harbour Front posts")?
         .posts
@@ -48,6 +53,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Poi { id: post.id.clone(), name: post.name.clone(), at: [p.x, p.z], kind: PoiKind::Place }
         })
         .collect();
+    // V2's ground (design/maps/harbour_front/V2.md): no posts, but names on the map
+    for (id, name, x, y) in [
+        ("staff", "STAFF DISTRICT", 135.0, -39.0),
+        ("town", "TOWN STEPS", 54.0, -76.0),
+        ("backreach", "THE BACKREACH", 197.0, 26.0),
+        ("berth0", "BERTH 0", 272.0, 51.0),
+    ] {
+        places.push(Poi { id: id.into(), name: name.into(), at: [x, -y], kind: PoiKind::Place });
+    }
     let scene = source::level_scene(&level, None, places);
     let map = source::generate(MAP_ID, &scene, &data.style, source::around(scene.playable, 10.0), 5.0, 4096, GENERATOR);
     let (bounds, image) = paths_for(MAP_ID);

@@ -287,7 +287,22 @@ mod tests {
         assert_eq!(on("planet"), ["extraction", "hullfall"]);
         assert!(r.map("wervik_town").is_some_and(|m| m.retired), "Old Haven is retired, not gone");
         // MODEL ROW and the Showhome v3 copy retired too (DIRECTION_LOG 56)
-        assert_eq!(on("ocean_moon"), ["showhome_v3", "harbour_yard", "harbour_front", "opaline", "lantern_reef"]);
+        // with HARBOUR FRONT's five deathmatch sections after it
+        assert_eq!(
+            on("ocean_moon"),
+            [
+                "showhome_v3",
+                "harbour_yard",
+                "harbour_front",
+                "harbour_front_yard",
+                "harbour_front_customs",
+                "harbour_front_ship",
+                "harbour_front_cranes",
+                "harbour_front_freight",
+                "opaline",
+                "lantern_reef"
+            ]
+        );
         for gone in ["showhome", "showhome_v3_opt"] {
             assert!(r.map(gone).is_some_and(|m| m.retired) && !r.has_card(gone), "{gone} is retired");
         }

@@ -1,5 +1,8 @@
 # Harbour Front: build notes
 
+**V2 (2026-12-15): `V2.md`** has the new ground, the sections, the raid and the current playtest checklist. What is
+below is the first build.
+
 The map's session writes here: running notes, the report, and requests for the coordinator (files this session may
 not edit). Layout: `LAYOUT.md`. Code: `game/crates/maps/harbour_front/sim/` (layout, collision,
 port), `game/crates/maps/harbour_front/art/src/` (art). Data: `game/assets/data/new_maps/harbour_front.ron`

@@ -1,0 +1,15 @@
+// HARBOUR FRONT's dressing: the Freight Terminal: the Backreach's lanes and Berth 0's fence shut
+// Written by ../gen_dressing.py: edit that, not this file.
+(
+    schema: 2,
+    map_id: "harbour_front_freight",
+    pieces: [
+        (id: "freight_gate_road_1", kit: "fence_chain_link", position: [165.15, 17, 0], dimensions_m: [8, 0.2, 2.4], yaw_deg: 90, settings: {"gate": "swing", "gate_m": 6, "chained": true}),
+        (id: "freight_gate_road_2", kit: "fence_chain_link", position: [165.15, 36, 0], dimensions_m: [15.8, 0.2, 2.4], yaw_deg: 90, settings: {"gate": "swing", "gate_m": 6, "chained": true}),
+        (id: "freight_gate_apron_1", kit: "fence_chain_link", position: [171.6, 43.85, 0], dimensions_m: [12.8, 0.2, 2.4], yaw_deg: 0, settings: {"gate": "swing", "gate_m": 6, "chained": true}),
+        (id: "freight_gate_apron_2", kit: "fence_chain_link", position: [197.4, 43.85, 0], dimensions_m: [14.8, 0.2, 2.4], yaw_deg: 0, settings: {"gate": "swing", "gate_m": 6, "chained": true}),
+        (id: "freight_gate_apron_3", kit: "fence_chain_link", position: [230.5, 43.85, 0], dimensions_m: [11, 0.2, 2.4], yaw_deg: 0, settings: {"gate": "swing", "gate_m": 6, "chained": true}),
+        (id: "freight_gate_apron_4", kit: "fence_chain_link", position: [251.5, 43.85, 0], dimensions_m: [9, 0.2, 2.4], yaw_deg: 0, settings: {"gate": "swing", "gate_m": 6, "chained": true}),
+        (id: "freight_gate_berth", kit: "fence_chain_link", position: [256.15, 48.75, 0], dimensions_m: [5.5, 0.2, 2.4], yaw_deg: 90, settings: {"gate": "swing", "gate_m": 4.5, "chained": true}),
+    ],
+)

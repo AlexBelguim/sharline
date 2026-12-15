@@ -15,6 +15,8 @@ use vetf_sim::{ai, bot, build_mode, frontline, input, level, map_env, maps, move
 pub mod data;
 pub mod layout;
 pub mod port;
+pub mod raid_plan;
+pub mod sections;
 
 #[cfg(test)]
 mod tests;
@@ -67,14 +69,18 @@ pub fn scripted_at(raid: &crate::raid_clock::RaidTime) -> Option<(Vec<Brush>, Ve
 }
 
 /// The map as the simulation's map registry knows it (`vetf_sim::maps::registry`).
-pub static DEF: crate::maps::registry::MapDef = crate::maps::registry::MapDef {
+pub const DEF: crate::maps::registry::MapDef = crate::maps::registry::MapDef {
     id: MAP_ID,
     build,
     scripted_at,
+    raid_plan: Some(raid_plan::plan),
     ..crate::maps::registry::MapDef::NONE
 };
 
-/// Registers the map with the simulation (again is a no-op).
+static PORT: crate::maps::registry::MapDef = DEF;
+
+/// Registers the map and its deathmatch sections with the simulation (again is a no-op).
 pub fn register() {
-    crate::maps::registry::register(&DEF);
+    crate::maps::registry::register(&PORT);
+    sections::register();
 }

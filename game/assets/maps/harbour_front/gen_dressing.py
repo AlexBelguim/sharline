@@ -9,7 +9,7 @@ metres; yaw 0 = east, counter-clockwise. Edit the tables here, not the .ron file
 """
 import os
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dressing")
+MAPS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TERRACE, SQUARE, DECK = 1.8, 3.6, 12.0  # the town's two levels, the ship's deck
 
 
@@ -21,14 +21,14 @@ def val(v):
     if isinstance(v, (list, tuple)):
         ends = "[]" if isinstance(v, list) else "()"
         return ends[0] + ", ".join(val(x) for x in v) + ends[1]
-    return ("%.2f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v)
+    return ("%.3f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v)
 
 
 class Doc:
     ids = set()
 
-    def __init__(self, name, about):
-        self.name, self.about, self.lines = name, about, []
+    def __init__(self, name, about, map="harbour_front"):
+        self.name, self.about, self.map, self.lines = name, about, map, []
 
     def note(self, text):
         self.lines.append("        // " + text)
@@ -45,8 +45,10 @@ class Doc:
     def write(self):
         out = ["// HARBOUR FRONT's dressing: %s" % self.about,
                "// Written by ../gen_dressing.py: edit that, not this file.", "(", "    schema: 2,",
-               '    map_id: "harbour_front",', "    pieces: ["] + self.lines + ["    ],", ")"]
-        with open(os.path.join(OUT, self.name + ".ron"), "w", encoding="utf-8", newline="\n") as fh:
+               '    map_id: "%s",' % self.map, "    pieces: ["] + self.lines + ["    ],", ")"]
+        folder = os.path.join(MAPS, self.map, "dressing")
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, self.name + ".ron"), "w", encoding="utf-8", newline="\n") as fh:
             fh.write("\n".join(out) + "\n")
 
 
@@ -151,8 +153,79 @@ def yard():
     return d
 
 
+def raid():
+    """The beam pads out (data/new_maps/harbour_front_raid.ron): the zone is the pad's middle."""
+    d = Doc("raid", "the raid's four beam pads")
+    for n, x, y, yaw, z in [("x1", 22.0, 58.0, 270, 0.0), ("x2", 195.0, 36.8, 90, 0.0), ("x3", 91.0, -30.0, 90, 0.0),
+                            ("x4", 274.0, 49.0, 0, -4.2)]:
+        d.piece("pad_" + n, "beam_pad", x, y, (4.725, 4.0, 2.8), yaw, z)
+    return d
+
+
+def sections():
+    """What closes each deathmatch section (data/new_maps/harbour_front_sections.ron): a chained gate in every gap of
+    its fences, site fence on blocks either side of a truck lane. Each goes on top of the port's own dressing."""
+    out = []
+
+    def doc(id, about):
+        out.append(Doc("edge", about, "harbour_front_" + id))
+        return out[-1], id
+
+    def shut(d, n, x, y, length, yaw=0, z=0.0, h=2.4):
+        # a real gate where there is room for its leaves, else a plain span
+        more = dict(gate="swing", gate_m=min(length - 1.0, 6.0), chained=True) if length >= 4.0 else {}
+        d[0].piece("%s_gate_%s" % (d[1], n), "fence_chain_link", x, y, (length, 0.2, h), yaw, z, **more)
+
+    def site(d, n, x, y, length, yaw=0, z=0.0):
+        d[0].piece("%s_site_%s" % (d[1], n), "fence_chain_link", x, y, (length, 0.2, 2.2), yaw, z, on_blocks=True)
+
+    def port_gates(d):  # Harbour Yard's two gates on the street
+        shut(d, "west", 11.0, -0.15, 6.0)
+        shut(d, "east", 94.0, -0.15, 6.0)
+
+    def block_gates(d):  # and its two on the block
+        shut(d, "mid", 105.15, 25.0, 6.0, 90)
+        shut(d, "quay", 105.15, 53.0, 6.0, 90)
+
+    def back_gates(d):  # between the truck road and the Backreach
+        shut(d, "road_1", 165.15, 17.0, 8.0, 90)
+        shut(d, "road_2", 165.15, 36.0, 15.8, 90)
+
+    d = doc("yard", "the Container Yard's four gates, shut")
+    port_gates(d)
+    block_gates(d)
+    # across the two rows where one team's spawns would look down at the other's
+    for n, x, y, colour in [("west", 44.0, 39.0, 2), ("east", 61.0, 39.0, 5), ("mid", 52.5, 47.0, 1)]:
+        d[0].piece("yard_box_" + n, "container", x, y, (6.06, 2.44, 2.59), 90, colour=colour)
+    d = doc("customs", "the Customs Court: the yard's gates, the town steps and the street's east end shut")
+    port_gates(d)
+    shut(d, "steps", 53.0, -60.3, 8.0)
+    shut(d, "strip", 105.15, -54.0, 7.0, 90)
+    shut(d, "canteen", 105.15, -21.0, 6.0, 90)
+    site(d, "verge", 105.15, -14.6, 6.6, 90)
+    d = doc("ship", "the Sanderling: her gangways and the crane's walkway shut off")
+    shut(d, "gangway", 156.75, 64.8, 3.4, 0, DECK)
+    shut(d, "stores", 181.25, 64.8, 3.4, 0, DECK)
+    shut(d, "crane", 209.8, 65.2, 2.6, 0, DECK)
+    d = doc("cranes", "the Crane District: the block's gates, the street and the apron's east half shut off")
+    block_gates(d)
+    back_gates(d)
+    site(d, "street_1", 108.4, -0.15, 6.0)
+    site(d, "street_2", 148.2, -0.15, 8.0)
+    site(d, "apron_1", 190.15, 46.0, 3.6, 90)
+    shut(d, "back_1", 171.6, 43.85, 12.8)
+    shut(d, "gangway", 133.0, 62.15, 4.0)
+    d = doc("freight", "the Freight Terminal: the Backreach's lanes and Berth 0's fence shut")
+    back_gates(d)
+    shut(d, "apron_1", 171.6, 43.85, 12.8)
+    shut(d, "apron_2", 197.4, 43.85, 14.8)
+    shut(d, "apron_3", 230.5, 43.85, 11.0)
+    shut(d, "apron_4", 251.5, 43.85, 9.0)
+    shut(d, "berth", 256.15, 48.75, 5.5, 90)
+    return out
+
+
 if __name__ == "__main__":
-    os.makedirs(OUT, exist_ok=True)
-    for doc in (town(), staff(), ship(), yard()):
+    for doc in [town(), staff(), ship(), yard(), raid()] + sections():
         doc.write()
-        print(doc.name, sum(not t.strip().startswith("//") for t in doc.lines))
+        print(doc.map, doc.name, sum(not t.strip().startswith("//") for t in doc.lines))

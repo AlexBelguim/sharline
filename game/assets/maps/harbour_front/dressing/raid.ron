@@ -1,0 +1,12 @@
+// HARBOUR FRONT's dressing: the raid's four beam pads
+// Written by ../gen_dressing.py: edit that, not this file.
+(
+    schema: 2,
+    map_id: "harbour_front",
+    pieces: [
+        (id: "pad_x1", kit: "beam_pad", position: [22, 58, 0], dimensions_m: [4.725, 4, 2.8], yaw_deg: 270),
+        (id: "pad_x2", kit: "beam_pad", position: [195, 36.8, 0], dimensions_m: [4.725, 4, 2.8], yaw_deg: 90),
+        (id: "pad_x3", kit: "beam_pad", position: [91, -30, 0], dimensions_m: [4.725, 4, 2.8], yaw_deg: 90),
+        (id: "pad_x4", kit: "beam_pad", position: [274, 49, -4.2], dimensions_m: [4.725, 4, 2.8], yaw_deg: 0),
+    ],
+)

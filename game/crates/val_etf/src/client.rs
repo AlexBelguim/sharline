@@ -260,11 +260,12 @@ fn on_match_state(
     trigger: On<Add, MatchState>,
     states: Query<&MatchState>,
     level: Option<Res<CurrentLevel>>,
+    loaded: Option<Res<crate::showhome_v3::LoadedMap>>,
     mut commands: Commands,
     mut requests: MessageWriter<NetRequest>,
 ) {
     let Ok(m) = states.get(trigger.entity) else { return };
-    let have = level.is_some_and(|l| l.name.eq_ignore_ascii_case(&m.map));
+    let have = crate::showhome_v3::is_loaded_as(level.as_ref().map(|l| &*l.0), loaded.as_deref(), &m.map);
     if !have {
         match crate::showhome_v3::load(&m.map, &mut commands) {
             Ok(level) => {

@@ -122,6 +122,43 @@
         (id: "hf_walk_2", position: [194.6, 86.0, 12.0], loot_table: "shelf", spawn_chance: 0.5, count: (1, 1), spread_m: 0.2),
         // the forecastle
         (id: "hf_bow", position: [246.0, 80.0, 14.4], yaw_deg: 180.0, loot_table: "", choices: {"stores_drum": 2.0, "supply_crate": 2.0, "gang_box": 1.0}),
+        // ==== V2: THE STAFF DISTRICT (L1: what the dockers left)
+        (id: "hf_canteen_1", position: [111.0, -33.2, 0.0], yaw_deg: 90.0, loot_table: "", choices: {"cooler": 3.0, "supply_crate": 1.0}, group: "hf_canteen"),
+        (id: "hf_canteen_2", position: [126.6, -34.6, 0.0], yaw_deg: 180.0, loot_table: "", choices: {"cooler": 2.0, "stores_drum": 2.0}, group: "hf_canteen"),
+        (id: "hf_lockers_1", position: [113.4, -48.8, 0.0], yaw_deg: 0.0, loot_table: "", choices: {"duffel": 2.0, "backpack": 2.0, "none": 2.0}),
+        (id: "hf_lockers_2", position: [122.6, -52.0, 0.0], yaw_deg: 180.0, loot_table: "", choices: {"locker": 3.0, "duffel": 1.0}),
+        (id: "hf_car_park", position: [147.0, -25.4, 0.0], yaw_deg: 0.0, loot_table: "", choices: {"duffel": 2.0, "backpack": 2.0, "none": 2.0}),
+        (id: "hf_substation", position: [160.6, -57.4, 0.0], yaw_deg: 90.0, loot_table: "", choices: {"gang_box": 2.0, "ewaste_cage": 2.0, "ammo_box": 1.0}),
+        // ==== THE TOWN STEPS (L1)
+        (id: "hf_cafe", position: [47.0, -88.6, 3.62], yaw_deg: 90.0, loot_table: "", choices: {"cooler": 3.0, "none": 1.0}, group: "hf_town"),
+        (id: "hf_home", position: [58.2, -89.0, 3.62], yaw_deg: 180.0, loot_table: "", choices: {"locker": 2.0, "duffel": 2.0, "med_case": 1.0}, group: "hf_town"),
+        (id: "hf_chandler", position: [68.8, -86.0, 3.62], yaw_deg: 180.0, loot_table: "", choices: {"gang_box": 2.0, "stores_drum": 2.0, "ammo_box": 1.0}, group: "hf_town"),
+        // ==== THE HARBOUR MASTER'S OFFICE, CUSTOMS (L3)
+        (id: "hf_master", position: [43.6, -24.6, 3.3], yaw_deg: 180.0, loot_table: "", choices: {"filing_cabinet": 3.0, "weapon_case": 1.0}, part_empty_chance: 0.2),
+        (id: "hf_records", position: [90.2, -24.4, 0.0], yaw_deg: 90.0, loot_table: "", choices: {"filing_cabinet": 3.0}),
+        (id: "hf_cage_1", position: [69.2, -39.4, 0.0], yaw_deg: 90.0, loot_table: "", choices: {"customs_crate": 3.0, "weapon_case": 1.0, "supply_crate": 1.0}, group: "hf_cages"),
+        (id: "hf_cage_2", position: [75.8, -41.6, 0.0], yaw_deg: 90.0, loot_table: "", choices: {"customs_crate": 3.0, "weapon_case": 1.0, "supply_crate": 1.0}, group: "hf_cages"),
+        (id: "hf_cage_3", position: [81.6, -39.4, 0.0], yaw_deg: 90.0, loot_table: "", choices: {"customs_crate": 3.0, "weapon_case": 1.0, "supply_crate": 1.0}, group: "hf_cages"),
+        // ==== COLD ROW, THE BOX CLINIC (L2)
+        (id: "hf_cold_1", position: [150.0, 28.0, 0.0], yaw_deg: 0.0, loot_table: "", choices: {"med_case": 3.0, "reefer_locker": 2.0}, group: "hf_cold"),
+        (id: "hf_cold_2", position: [150.2, 36.0, 0.0], yaw_deg: 180.0, loot_table: "", choices: {"med_case": 3.0, "reefer_locker": 2.0}, group: "hf_cold"),
+        (id: "hf_clinic", position: [146.0, 16.6, 0.0], yaw_deg: 0.0, loot_table: "", choices: {"gang_box": 3.0, "stores_drum": 2.0, "ewaste_cage": 1.0}),
+        // ==== THE BACKREACH (L2)
+        (id: "hf_shop_1", position: [182.0, 13.4, 0.0], yaw_deg: 90.0, loot_table: "", choices: {"gang_box": 3.0, "stores_drum": 2.0, "ewaste_cage": 1.0}, group: "hf_shop"),
+        (id: "hf_shop_2", position: [194.0, 20.0, 0.0], yaw_deg: 180.0, loot_table: "", choices: {"gang_box": 3.0, "stores_drum": 2.0, "ewaste_cage": 1.0}, group: "hf_shop"),
+        (id: "hf_shop_deck", position: [195.0, 13.2, 3.3], yaw_deg: 180.0, loot_table: "", choices: {"filing_cabinet": 2.0, "weapon_case": 1.0}),
+        (id: "hf_lashers", position: [224.6, 16.6, 0.0], yaw_deg: 180.0, loot_table: "", choices: {"locker": 2.0, "duffel": 2.0}),
+        (id: "hf_back_1", position: [206.2, 38.4, 0.0], yaw_deg: 0.0, loot_table: "", choices: {"supply_crate": 2.0, "stores_drum": 2.0, "ammo_box": 1.0}, group: "hf_back"),
+        (id: "hf_back_2", position: [226.4, 20.6, 0.0], yaw_deg: 180.0, loot_table: "", choices: {"supply_crate": 2.0, "stores_drum": 2.0, "ammo_box": 1.0}, group: "hf_back"),
+        // ==== THE SHIP'S LOWER HOLD
+        (id: "hf_hold_1", position: [176.4, 72.4, 3.6], yaw_deg: 0.0, loot_table: "", choices: {"stores_drum": 2.0, "gang_box": 2.0}, group: "hf_hold"),
+        (id: "hf_hold_2", position: [200.0, 90.0, 3.6], yaw_deg: 270.0, loot_table: "", choices: {"customs_crate": 3.0, "weapon_case": 1.0, "supply_crate": 1.0}, group: "hf_hold"),
+        (id: "hf_hold_3", position: [206.6, 78.0, 3.6], yaw_deg: 180.0, loot_table: "", choices: {"weapon_case": 2.0, "ammo_box": 2.0}, group: "hf_hold"),
+        // ==== BERTH 0 (L4: what the port is really for)
+        (id: "hf_zero_1", position: [272.6, 46.6, -4.2], yaw_deg: 90.0, loot_table: "", choices: {"weapon_case": 2.0, "ammo_box": 2.0}, group: "hf_zero"),
+        (id: "hf_zero_2", position: [284.8, 52.8, -4.2], yaw_deg: 180.0, loot_table: "", choices: {"weapon_case": 2.0, "customs_crate": 2.0}, group: "hf_zero"),
+        (id: "hf_zero_3", position: [276.0, 53.0, -4.2], yaw_deg: 270.0, loot_table: "", choices: {"weapon_case": 2.0, "med_case": 2.0}, group: "hf_zero"),
+        (id: "hf_zero_desk", position: [267.0, 55.6, 0.0], yaw_deg: 270.0, loot_table: "", choices: {"filing_cabinet": 2.0, "weapon_case": 1.0}),
     ],
     loot_groups: [
         (id: "hf_mezz_w", min: 1, max: 2),
@@ -136,5 +173,13 @@
         (id: "hf_block", min: 1, max: 2),
         (id: "hf_sts", min: 1, max: 1),
         (id: "hf_accom", min: 1, max: 1),
+        (id: "hf_canteen", min: 1, max: 1),
+        (id: "hf_town", min: 1, max: 2),
+        (id: "hf_cages", min: 1, max: 2),
+        (id: "hf_cold", min: 1, max: 2),
+        (id: "hf_shop", min: 1, max: 1),
+        (id: "hf_back", min: 1, max: 1),
+        (id: "hf_hold", min: 1, max: 2),
+        (id: "hf_zero", min: 2, max: 3),
     ],
 )

@@ -182,7 +182,7 @@ fn bonded(k: &mut Kit) {
     }
     k.fit(Fit::Shelves, 67.0, -40.6, 0.0, EAST);
     k.fit(Fit::Shelves, 73.6, -39.6, 0.0, EAST);
-    k.fit(Fit::Unmarked, 80.6, -38.6, 0.0, EAST);
+    k.fit(Fit::Unmarked, 82.7, -37.4, 0.0, EAST);
     k.fit(Fit::Safe, 84.4, -38.2, 0.0, WEST);
     // the seal bench, scales and trolleys on the aisle
     k.fit(Fit::PackTable, 86.6, -33.6, 0.0, WEST);

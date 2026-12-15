@@ -238,7 +238,11 @@ pub fn drive(world: &mut World) {
                 (s.settings.min_load_s as f64, s.settings.load_timeout_s as f64, s.settings.quiet_frames);
             let map = s.job.as_ref().map(|a| a.plan.map.clone()).unwrap_or_default();
             let in_game = *world.resource::<State<AppState>>().get() == AppState::InGame;
-            let level_in = world.get_resource::<CurrentLevel>().is_some_and(|l| l.name.eq_ignore_ascii_case(&map));
+            let level_in = crate::showhome_v3::is_loaded_as(
+                world.get_resource::<CurrentLevel>().map(|l| &*l.0),
+                world.get_resource::<crate::showhome_v3::LoadedMap>(),
+                &map,
+            );
             let (quiet, reason) = (world.resource::<Quiet>().frames, world.resource::<Quiet>().reason);
             if in_game && level_in && camera && t - since >= min && quiet >= quiet_need {
                 info!("capture: {map} is in ({:.1} s)", t - since);
@@ -653,6 +657,7 @@ fn enter_bench(world: &mut World, sheet: &super::kit_sheet::KitSheet) -> Result<
         *view = Default::default();
     }
     info!("capture: a kit sheet of {} pieces", sheet.ids.len());
+    world.remove_resource::<crate::showhome_v3::LoadedMap>();
     world.insert_resource(layer);
     world.insert_resource(CurrentLevel(Arc::new(level)));
     world.resource_mut::<NextState<AppState>>().set(AppState::InGame);

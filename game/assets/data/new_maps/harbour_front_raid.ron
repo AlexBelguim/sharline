@@ -1,0 +1,36 @@
+// HARBOUR FRONT's raid (design/maps/harbour_front/STORY_LAYOUT.md 9.2, moved onto V2's ground: V2.md): where a raid
+// drops in, how it gets out, and what opens the way. Design frame: x east, y north, z the floor, metres.
+// Read by vetf_map_harbour_front raid_plan.rs (embedded). Every value is a PLACEHOLDER to tune in playtests.
+//
+// - drops: a zone's side (West is team A) and its points (x, y, z, facing in degrees: 0 east, 90 north).
+// - extracts: beam pads (the pad itself is dressing: gen_dressing.py). `opens_at_s`: shut before this raid time.
+//   `switch`: live for open_s after the switch below is held. `upgrade`: only a frame that has it.
+(
+    drops: [
+        (id: "D1", name: "Town Steps", side: West, points: [
+            (45.0, -78.5, 3.6, 0.0), (61.0, -81.2, 3.6, 180.0), (66.0, -77.0, 3.6, 180.0), (41.0, -76.5, 3.6, 0.0)]),
+        (id: "D2", name: "Street's west end", side: West, points: [
+            (-12.0, -15.6, 0.0, 0.0), (-8.5, -15.6, 0.0, 0.0), (-12.0, -2.0, 0.0, 0.0), (-8.5, -2.0, 0.0, 0.0)]),
+        (id: "D3", name: "Berth 1's west end", side: West, points: [
+            (6.0, 47.0, 0.0, 0.0), (6.0, 43.0, 0.0, 0.0), (6.0, 39.0, 0.0, 0.0), (8.5, 47.0, 0.0, 0.0)]),
+        (id: "D4", name: "Staff car park", side: East, points: [
+            (141.0, -40.0, 0.0, 180.0), (146.0, -40.0, 0.0, 180.0), (150.0, -31.0, 0.0, 180.0), (141.0, -31.0, 0.0, 180.0)]),
+        (id: "D5", name: "Sanderling's forecastle", side: East, points: [
+            (234.0, 72.0, 14.4, 180.0), (234.0, 88.0, 14.4, 180.0), (238.0, 74.0, 14.4, 180.0), (238.0, 86.0, 14.4, 180.0)]),
+    ],
+    extracts: [
+        // always open: one for each side
+        (id: "X1", name: "BERTH 1 PAD", at: (22.0, 58.0, 0.0), radius_m: 1.8, side: East),
+        (id: "X2", name: "BACKREACH PAD", at: (195.0, 36.8, 0.0), radius_m: 1.8, side: West),
+        // customs' sealed parcel receiver: the booth's override, held in the open, then 90 s
+        (id: "X3", name: "BOND PAD", at: (91.0, -30.0, 0.0), radius_m: 1.8, side: East,
+         switch: Some((switch: "hf_bond_override", open_s: 90.0))),
+        // Berth 0's own pad, under the floor: the quiet way out, for a frame that can take the pressure
+        (id: "X4", name: "BERTH 0", at: (274.0, 49.0, -4.2), radius_m: 1.8, side: West, stand_s: Some(15.0),
+         opens_at_s: 300.0, capacity: 1, upgrade: Some("deep_seal")),
+    ],
+    switches: [
+        (id: "hf_bond_override", name: "BOND OVERRIDE", prompt: "Hold the bond pad's override", at: (48.5, -9.9, 0.0),
+         radius_m: 2.0, hold_s: 10.0, kind: Button, cooldown_s: 120.0),
+    ],
+)

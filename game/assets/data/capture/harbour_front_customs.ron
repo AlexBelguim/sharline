@@ -1,0 +1,9 @@
+// Harbour Front's deathmatch section (data/new_maps/harbour_front_sections.ron): its card and its shut gates.
+(
+    shots: [
+        (name: "card", eye: (20.0, -4.0, 9.0), look_at: (56.0, -30.0, 1.0), fov: 78, tick: 25200),
+        (name: "steps", eye: (53.0, -50.0, 1.7), look_at: (53.0, -62.0, 2.0), fov: 80, tick: 25200),
+        (name: "east_end", eye: (92.0, -13.0, 1.7), look_at: (106.0, -14.0, 1.5), fov: 80, tick: 25200),
+        (name: "gate", eye: (16.0, -9.0, 1.7), look_at: (11.0, 0.0, 1.4), fov: 80, tick: 25200),
+    ],
+)

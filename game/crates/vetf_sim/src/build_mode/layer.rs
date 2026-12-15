@@ -33,11 +33,15 @@ pub const PROPOSAL_FILE: &str = "placements.proposal.ron";
 pub const BASE_FILE: &str = "dressing.ron";
 pub const BASE_DIR: &str = "dressing";
 
-/// The files of a map's base layer, in the order they are merged: `dressing.ron`, then `dressing/*.ron` by name.
+/// The files of a map's base layer, in the order they are merged: those of the map it is a part of
+/// ([`crate::maps::registry::MapDef::base`]), `dressing.ron`, then `dressing/*.ron` by name.
 pub fn base_files(assets_root: &Path, map: &str) -> Vec<PathBuf> {
     let Some(paths) = layer_paths(assets_root, map).filter(|p| !p.authored) else { return Vec::new() };
     let folder = paths.user.parent().map(Path::to_path_buf).unwrap_or_default();
-    let mut files = Vec::new();
+    let mut files = match crate::maps::registry::get(&paths.map).and_then(|m| m.base) {
+        Some(base) if base != paths.map => base_files(assets_root, base),
+        _ => Vec::new(),
+    };
     if folder.join(BASE_FILE).is_file() {
         files.push(folder.join(BASE_FILE));
     }

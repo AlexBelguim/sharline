@@ -1044,3 +1044,232 @@ fn the_dressed_map_walks() {
     follow(&l, Vec3::new(125.9, 68.9, 12.0), &[(136.2, 68.9), (136.2, 65.75), (140.6, 65.75)]);
     follow(&l, Vec3::new(125.9, 90.9, 12.0), &[(136.2, 90.9), (136.2, 94.2), (140.6, 94.2)]);
 }
+
+// ---------------------------------------------------------------------------------------------- the sections
+
+/// A map id's level with every dressing file of it on.
+fn dressed_as(id: &str) -> Level {
+    use vetf_sim::build_mode::{BuilderData, layer};
+    register();
+    let root = assets_root();
+    let mut l = vetf_sim::maps::by_name(id).unwrap_or_else(|| panic!("{id} builds"));
+    l.world.set_scripted(vec![], vec![]);
+    let doc = layer::load_base(&root, id).expect("the dressing loads").expect("there is a dressing");
+    let applied = layer::apply_to_level(&mut l, &doc, &BuilderData::embedded(), &root).expect("the dressing applies");
+    assert!(applied.kit_problems.is_empty(), "{id}: {:?}", applied.kit_problems);
+    l.world.build_index();
+    l
+}
+
+/// Every section is registered, seats both teams on clear ground in its own area, and shares the port's name (so its
+/// art, light, minimap and movers).
+#[test]
+fn every_section_seats_both_teams_in_its_area() {
+    use super::sections::{DEFS, Sections};
+    register();
+    let data = Sections::embedded();
+    assert_eq!(DEFS.map(|d| d.id.to_string()).to_vec(), data.sections.iter().map(|s| s.id.clone()).collect::<Vec<_>>());
+    for s in &data.sections {
+        let l = dressed_as(&s.id);
+        assert_eq!(l.name, MAP_ID);
+        let area = s.rects();
+        for team in [Team::A, Team::B] {
+            let at: Vec<Vec3> = l.spawns.iter().filter(|p| p.team == Some(team)).map(|p| p.pos).collect();
+            assert!(at.len() >= 8, "{}: {} spawns for {team:?}", s.id, at.len());
+            for p in at {
+                let (x, y) = (p.x, -p.z);
+                assert!(area.iter().any(|r| x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1), "{}: {p} is outside", s.id);
+                assert!(l.world.box_free(p + Vec3::Y * (HALF.y + 0.03), HALF), "{}: {p} is not clear", s.id);
+            }
+        }
+        // no spawn sees the other team's
+        for a in l.spawns.iter().filter(|p| p.team == Some(Team::A)) {
+            for b in l.spawns.iter().filter(|p| p.team == Some(Team::B)) {
+                let up = Vec3::Y * 1.6;
+                assert!(!l.world.line_of_sight(a.pos + up, b.pos + up), "{}: {} sees {}", s.id, a.pos, b.pos);
+            }
+        }
+    }
+}
+
+/// Round every section, whatever a player could have walked through is shut by something they see: the clip is never
+/// the only thing in the way, but on a truck's lane.
+#[test]
+fn every_section_is_shut_by_something_you_see() {
+    use super::sections::Sections;
+    let open = level();
+    // the truck lanes' mouths: the clip alone (a truck drives through it), site fence on both sides
+    let lanes: [(f32, f32, f32, f32); 4] =
+        [(111.0, -1.0, 121.0, 1.0), (152.0, -1.0, 165.5, 1.0), (104.0, -11.5, 106.0, 0.5), (189.0, 47.5, 191.0, 62.5)];
+    let mut bad = Vec::new();
+    for s in &Sections::embedded().sections {
+        let l = dressed_as(&s.id);
+        let mut seen = l.clone();
+        // without the section's own clip (a mesh gate stops players with a clip too: that one is seen)
+        let own: Vec<(Vec3, Vec3)> = s.outline().iter().map(|r| r.bevy_box(-6.0, layout::CEILING)).collect();
+        let n = seen.world.brushes.len();
+        seen.world.brushes.retain(|b| !own.iter().any(|o| (b.min - o.0).length() + (b.max - o.1).length() < 1e-3));
+        assert_eq!(n - seen.world.brushes.len(), own.len(), "{}: its clip", s.id);
+        seen.world.build_index();
+        for r in s.outline() {
+            let along_x = r.x1 - r.x0 > r.y1 - r.y0;
+            let len = if along_x { r.x1 - r.x0 } else { r.y1 - r.y0 };
+            for i in 0..(len / 0.5) as usize {
+                let t = i as f32 * 0.5 + 0.25;
+                let (x, y) = if along_x { (r.x0 + t, (r.y0 + r.y1) / 2.0) } else { ((r.x0 + r.x1) / 2.0, r.y0 + t) };
+                if lanes.iter().any(|q| x > q.0 && x < q.2 && y > q.1 && y < q.3) {
+                    continue;
+                }
+                for z in [0.0, 1.8, 3.6, 7.8, 12.0, 14.4] {
+                    let c = design(x, y, z) + Vec3::Y * (HALF.y + 0.1);
+                    let d = if along_x { Vec3::Z } else { Vec3::X } * 0.75;
+                    let clear = |w: &CollisionWorld| {
+                        w.box_free(c - d, HALF) && w.box_free(c + d, HALF) && !w.trace_box(c - d, c + d, HALF).hit()
+                    };
+                    let floor = |q: Vec3| open.world.trace_box(q, q - Vec3::Y * 0.6, HALF).hit();
+                    if clear(&open.world) && floor(c - d) && floor(c + d) {
+                        assert!(!clear(&l.world), "{}: open at ({x}, {y}, {z})", s.id);
+                        if clear(&seen.world) {
+                            bad.push(format!("{} ({x:.1}, {y:.1}, {z})", s.id));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "only a clip stops a player at {} places:\n{}", bad.len(), bad.join("\n"));
+}
+
+/// No truck drives into what the dressing put down, on the whole port or in a section.
+#[test]
+fn no_truck_hits_the_dressing() {
+    let mut bad = Vec::new();
+    for id in std::iter::once(MAP_ID).chain(super::sections::DEFS.map(|d| d.id)) {
+        let mut l = dressed_as(id);
+        l.world.brushes.retain(|b| b.kind != BrushKind::PlayerClip);
+        l.world.build_index();
+        bad.extend(truck_hits(port::port(), &l, 0.1, 6).into_iter().map(|t| format!("{id}: {t}")));
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+// ---------------------------------------------------------------------------------------------- the raid
+
+/// Ground a player can walk to over the whole dressed port: a flood from Harbour Yard's spawns, one 0.2 m cell to the
+/// next, straight on (under a low lintel) or a step's height up. The key: cell x, cell y, the floor in half metres.
+const CELL: f32 = 0.2;
+fn walked(l: &Level) -> std::collections::HashMap<(i32, i32, i32), f32> {
+    let key = |p: Vec3| ((p.x / CELL).round() as i32, (-p.z / CELL).round() as i32, (p.y * 2.0).round() as i32);
+    let mut seen = std::collections::HashMap::new();
+    let mut queue = std::collections::VecDeque::new();
+    for s in &l.spawns {
+        if seen.insert(key(s.pos), s.pos.y).is_none() {
+            queue.push_back(s.pos);
+        }
+    }
+    while let Some(p) = queue.pop_front() {
+        let k = key(p);
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let to = Vec3::new((k.0 + dx) as f32 * CELL, p.y, -((k.1 + dy) as f32) * CELL);
+            for rise in [0.03, 0.25, 0.5] {
+                let up = Vec3::Y * (HALF.y + rise);
+                if l.world.trace_box(p + up, to + up, HALF).hit() {
+                    continue;
+                }
+                let t = l.world.trace_box(to + up, to + up - Vec3::Y * (rise + 0.55), HALF);
+                if t.hit() && t.walkable {
+                    let q = Vec3::new(to.x, t.end.y - HALF.y, to.z);
+                    if seen.insert(key(q), q.y).is_none() {
+                        queue.push_back(q);
+                    }
+                }
+                break;
+            }
+        }
+    }
+    seen
+}
+
+/// Every drop, extract, switch and loot spot of the raid can be walked to; a side's free way out is far from where it
+/// drops; a section leaves out what lies behind its gates.
+#[test]
+fn the_raid_can_be_walked() {
+    use super::raid_plan::{RaidFile, plan};
+    let l = dressed_as(MAP_ID);
+    let p = plan(&l);
+    let seen = walked(&l);
+    // within `r` metres along the ground and 0.6 m of its height
+    let near = |at: Vec3, r: f32| {
+        let n = (r / CELL).ceil() as i32;
+        let (x, y) = ((at.x / CELL).round() as i32, (at.y / CELL).round() as i32);
+        (-n..=n).any(|i| {
+            (-n..=n).any(|j| {
+                (-2..=2).any(|k| {
+                    let z = (at.z * 2.0).round() as i32 + k;
+                    seen.get(&(x + i, y + j, z)).is_some_and(|f| (f - at.z).abs() < 0.6)
+                })
+            })
+        })
+    };
+    let mut bad = Vec::new();
+    for d in &RaidFile::embedded().drops {
+        for &(x, y, z, _) in &d.points {
+            let at = design(x, y, z) + Vec3::Y * (HALF.y + 0.03);
+            let floor = l.world.trace_box(at, at - Vec3::Y * 0.2, HALF);
+            if !l.world.box_free(at, HALF) || !floor.hit() || !near(Vec3::new(x, y, z), 0.5) {
+                bad.push(format!("{} ({x}, {y}, {z})", d.id));
+            }
+        }
+    }
+    for x in &p.extracts {
+        if !near(x.at, 1.0) {
+            bad.push(format!("{} {}", x.id, x.at));
+        }
+    }
+    for s in &p.switches {
+        s.check().unwrap();
+        if !near(s.point(), 1.0) {
+            bad.push(format!("{} {:?}", s.id, s.at));
+        }
+    }
+    let path = format!("{}/../../../../assets/maps/harbour_front/loot.ron", env!("CARGO_MANIFEST_DIR"));
+    let loot = vetf_sim::build_mode::Placements::from_ron(&std::fs::read_to_string(path).unwrap()).unwrap();
+    for s in &loot.loot_spots {
+        let at = Vec3::new(s.position[0] as f32, s.position[1] as f32, s.position[2] as f32);
+        // what lies on a rack, a crate or a stack is reached with a jump or the jetpack
+        let high = s.loot_table == "shelf"
+            || ["hf_stack_top", "hf_sts_w", "hf_sts_e", "hf_well", "hf_canopy"].contains(&s.id.as_str());
+        if !high && !near(at, 1.2) {
+            bad.push(format!("{} {at}", s.id));
+        }
+    }
+    assert!(bad.is_empty(), "not reached on foot:\n{}", bad.join("\n"));
+    for x in p.extracts.iter().filter(|x| x.kind == vetf_sim::raid::ExtractKind::Always) {
+        for s in p.spawns.iter().filter(|s| s.side == x.for_side) {
+            let d = Vec2::new(s.pos.x - x.at.x, -s.pos.z - x.at.y).length();
+            assert!(d >= 115.0, "{} is {d:.0} m from a drop at {}", x.id, s.zone);
+        }
+    }
+    let yard = plan(&vetf_sim::maps::by_name("harbour_front_yard").unwrap());
+    assert!(yard.extracts.iter().all(|x| x.id == "X1") && yard.spawns.iter().all(|s| s.pos.x < 105.0));
+}
+
+/// What the dressing put down stands in the open: no piece of it reaches into the port's own walls and equipment.
+#[test]
+fn the_beam_pads_stand_clear() {
+    let (bare, dressed) = (level(), dressed_as(MAP_ID));
+    for x in &super::raid_plan::plan(&bare).extracts {
+        let c = design(x.at.x, x.at.y, x.at.z);
+        let new: Vec<_> = dressed
+            .world
+            .brushes
+            .iter()
+            .filter(|b| !bare.world.brushes.contains(b) && ((b.min + b.max) / 2.0).distance(c) < 4.5)
+            .collect();
+        assert!(!new.is_empty(), "{}: a pad stands there", x.id);
+        for b in new {
+            let (mid, half) = ((b.min + b.max) / 2.0, (b.max - b.min) / 2.0 - Vec3::splat(0.03));
+            assert!(bare.world.box_free(mid + Vec3::Y * 0.04, half), "{}: {:?} stands in something", x.id, dbox(b));
+        }
+    }
+}

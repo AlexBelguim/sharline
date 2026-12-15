@@ -1,0 +1,11 @@
+// HARBOUR FRONT's dressing: the Sanderling: her gangways and the crane's walkway shut off
+// Written by ../gen_dressing.py: edit that, not this file.
+(
+    schema: 2,
+    map_id: "harbour_front_ship",
+    pieces: [
+        (id: "ship_gate_gangway", kit: "fence_chain_link", position: [156.75, 64.8, 12], dimensions_m: [3.4, 0.2, 2.4], yaw_deg: 0),
+        (id: "ship_gate_stores", kit: "fence_chain_link", position: [181.25, 64.8, 12], dimensions_m: [3.4, 0.2, 2.4], yaw_deg: 0),
+        (id: "ship_gate_crane", kit: "fence_chain_link", position: [209.8, 65.2, 12], dimensions_m: [2.6, 0.2, 2.4], yaw_deg: 0),
+    ],
+)

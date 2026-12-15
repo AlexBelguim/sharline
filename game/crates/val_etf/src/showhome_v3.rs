@@ -120,6 +120,16 @@ pub fn load(name: &str, commands: &mut Commands) -> Result<vetf_sim::level::Leve
     load_with(name, commands, crate::build_layer::LayerChoice::Saved)
 }
 
+/// The id of the map the current level was loaded as ([`load_with`]). A deathmatch section of a bigger map
+/// (`MapDef::base`: Harbour Front's) has its own id but a level with the whole map's name.
+#[derive(Resource, Debug, Clone, PartialEq)]
+pub struct LoadedMap(pub String);
+
+/// Whether `level`, loaded as `loaded`, is map `id`.
+pub fn is_loaded_as(level: Option<&vetf_sim::level::Level>, loaded: Option<&LoadedMap>, id: &str) -> bool {
+    level.is_some_and(|l| loaded.map_or(l.name.as_str(), |m| m.0.as_str()).eq_ignore_ascii_case(id))
+}
+
 /// [`load`] with a choice of placements layer (DIRECTION_LOG 55, `design/systems/BUILDER_MODE.md`): the user's saved
 /// layer, or (capture) that layer with its proposal's pending changes accepted, whose ghosts then show
 /// ([`crate::build_layer::ProposalView`]). Every map takes its layer here, so the host, the clients and capture read
@@ -130,6 +140,7 @@ pub fn load_with(
     choice: crate::build_layer::LayerChoice,
 ) -> Result<vetf_sim::level::Level, String> {
     use crate::build_layer::{LayerChoice, MapLayer, ProposalView, apply_code_layer};
+    commands.insert_resource(LoadedMap(name.to_string()));
     if crate::extraction::is_extraction(name) {
         // The extraction map loads Showhome v3 into its Showhome slot and inserts the preview itself.
         commands.insert_resource(MapLayer::default());
@@ -222,5 +233,18 @@ mod tests {
         assert!(!off.shadow_maps_enabled);
         assert_eq!((off.shadow_depth_bias, off.shadow_normal_bias), (0.08, 0.));
         assert_eq!(sun_options(base, None, Some("NaN"), Some("-1")).shadow_normal_bias, light.shadow_normal_bias);
+    }
+    /// Harbour Front and its sections share a level name: a joiner with one of them loaded still loads the other.
+    #[test]
+    fn a_section_is_not_its_whole_map() {
+        let section = vetf_maps::by_name("harbour_front_yard").unwrap();
+        let whole = vetf_maps::by_name("harbour_front").unwrap();
+        assert_eq!(section.name, whole.name);
+        let (yard, port) = (LoadedMap("harbour_front_yard".into()), LoadedMap("harbour_front".into()));
+        assert!(is_loaded_as(Some(&section), Some(&yard), "Harbour_Front_Yard"));
+        assert!(!is_loaded_as(Some(&section), Some(&yard), "harbour_front"));
+        assert!(!is_loaded_as(Some(&whole), Some(&port), "harbour_front_yard"));
+        assert!(is_loaded_as(Some(&whole), None, "harbour_front"), "a level put in by hand goes by its name");
+        assert!(!is_loaded_as(None, Some(&port), "harbour_front"), "no level");
     }
 }

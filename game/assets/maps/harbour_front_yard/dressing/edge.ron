@@ -1,0 +1,15 @@
+// HARBOUR FRONT's dressing: the Container Yard's four gates, shut
+// Written by ../gen_dressing.py: edit that, not this file.
+(
+    schema: 2,
+    map_id: "harbour_front_yard",
+    pieces: [
+        (id: "yard_gate_west", kit: "fence_chain_link", position: [11, -0.15, 0], dimensions_m: [6, 0.2, 2.4], yaw_deg: 0, settings: {"gate": "swing", "gate_m": 5, "chained": true}),
+        (id: "yard_gate_east", kit: "fence_chain_link", position: [94, -0.15, 0], dimensions_m: [6, 0.2, 2.4], yaw_deg: 0, settings: {"gate": "swing", "gate_m": 5, "chained": true}),
+        (id: "yard_gate_mid", kit: "fence_chain_link", position: [105.15, 25, 0], dimensions_m: [6, 0.2, 2.4], yaw_deg: 90, settings: {"gate": "swing", "gate_m": 5, "chained": true}),
+        (id: "yard_gate_quay", kit: "fence_chain_link", position: [105.15, 53, 0], dimensions_m: [6, 0.2, 2.4], yaw_deg: 90, settings: {"gate": "swing", "gate_m": 5, "chained": true}),
+        (id: "yard_box_west", kit: "container", position: [44, 39, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 90, settings: {"colour": 2}),
+        (id: "yard_box_east", kit: "container", position: [61, 39, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 90, settings: {"colour": 5}),
+        (id: "yard_box_mid", kit: "container", position: [52.5, 47, 0], dimensions_m: [6.06, 2.44, 2.59], yaw_deg: 90, settings: {"colour": 1}),
+    ],
+)
