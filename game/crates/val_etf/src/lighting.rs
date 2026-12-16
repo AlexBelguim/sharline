@@ -300,7 +300,10 @@ mod tests {
     #[test]
     fn the_file_parses_and_every_map_has_both_styles() {
         let l = Lighting::embedded();
-        assert_eq!(Lighting::load(), l, "the data folder's copy is the built-in one");
+        // the data folder's copy is the built-in one, with the maps' own lighting files over it
+        let mut with_maps = l.clone();
+        assert!(with_maps.apply_map_files(crate::config::assets_root()).is_empty(), "every map lighting file loads");
+        assert_eq!(Lighting::load(), with_maps);
         for map in MAPS {
             assert!(l.maps.contains_key(map), "{map} has its own entry");
         }

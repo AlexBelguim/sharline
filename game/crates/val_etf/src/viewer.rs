@@ -297,6 +297,13 @@ impl Plugin for ViewerPlugin {
         .add_plugins(bevy::pbr::wireframe::WireframePlugin::default())
         .add_systems(Startup, overlay::spawn_panel)
         .add_systems(PreUpdate, drive)
+        // Esc clears the selection, before the match's own Esc (the pause menu) can see it
+        .add_systems(
+            Update,
+            esc_clears_selection
+                .after(crate::screens::EscSystems::Back)
+                .before(crate::screens::EscSystems::Base),
+        )
         .add_systems(
             Update,
             (
@@ -619,9 +626,6 @@ fn keys(
         let copied = clipboard.as_mut().is_some_and(|cb| cb.set_text(line.clone()).is_ok());
         v.say(now, if copied { format!("copied: {line}") } else { format!("(clipboard unavailable) {line}") });
     }
-    if keyboard.just_pressed(KeyCode::Escape) {
-        v.selection = None;
-    }
     // the --shot run: once the level has been in long enough
     if v.shot_pending && level.is_some() && v.placed && v.frames > 240 {
         v.shot_pending = false;
@@ -665,6 +669,14 @@ fn keys(
                 v.all_moved_at = 0;
             }
         }
+    }
+}
+
+/// Esc (through the screens' routing, `screens::EscPress`): drop the selection when there is one; otherwise the
+/// press goes on to the match's own handler.
+fn esc_clears_selection(mut esc: ResMut<crate::screens::EscPress>, mut viewer: ResMut<Viewer>) {
+    if viewer.selection.is_some() && esc.take() {
+        viewer.selection = None;
     }
 }
 
