@@ -164,6 +164,10 @@
   {
    "name": "Capture mode",
    "state": "done; adding a fog override and a top-down view for big maps"
+  },
+  {
+   "name": "Dev workflow (viewer, map data, checks)",
+   "state": "built and tested on branch devflow; waiting for your OK to merge"
   }
  ],
  "log": [
@@ -358,6 +362,10 @@
   {
    "when": "15 Dec",
    "text": "HARBOUR FRONT V2 built: the cranes hold together and their boxes carry their own hitboxes, the ship is playable from hold to bridge, every port building is fitted out, four new districts (staff district, Town Steps, Backreach, Berth 0), natural edges, five deathmatch sections with their own cards, a raid plan and loot for the new places (design/maps/harbour_front/V2.md)."
+  },
+  {
+   "when": "16 Dec",
+   "text": "Dev workflow (branch devflow, not merged yet): sector files with prefabs, lights, markers and zones; data-only maps (DEV YARD, LOOKDEV); a map viewer (val_etf --view <map>, live reload, inspect, pictures); map_check (errors by sector file and item id, walk test) and dev_index (searchable catalog of kit, props, prefabs); per-map lighting files; a playtest build profile (optimized, a code change rebuilds in ~28 s); builder Ctrl+Shift+P exports a selection as a prefab. AGENTS.md and docs/dev/ explain it."
   }
  ]
 }
