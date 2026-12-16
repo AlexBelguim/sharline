@@ -354,10 +354,14 @@ fn pieces_now(
         let mode = s.asset_mode.as_deref();
         return (doc.blockouts.iter().filter(|p| p.in_mode(mode)).cloned().collect(), doc.origin);
     }
+    // a code-built map: its dressing's blockouts (prefabs bring walls and decks) and then the user's layer's; both are
+    // in the map's design frame
     if let Some(l) = layer.filter(|l| l.level == level && !l.authored)
-        && let Some(doc) = &l.doc
+        && (l.doc.is_some() || l.base.as_ref().is_some_and(|b| !b.blockouts.is_empty()))
     {
-        return (doc.blockouts.clone(), doc.origin);
+        let mut pieces: Vec<BlockoutPiece> = l.base.iter().flat_map(|b| b.blockouts.iter().cloned()).collect();
+        pieces.extend(l.doc.iter().flat_map(|d| d.blockouts.iter().cloned()));
+        return (pieces, [0.0; 3]);
     }
     if let Some(p) = preview.filter(|p| p.0.level.name == level) {
         let mode = Some(p.0.asset_mode.as_str());

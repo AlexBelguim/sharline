@@ -24,7 +24,7 @@ pub const LAYER_FILES: [&str; 4] =
 /// The folder of a map's dressing files beside `dressing.ron`.
 pub const DRESSING_DIR: &str = "dressing";
 /// A data map's header and the viewer's bookmarks (`docs/dev/MAP_DATA.md`, `docs/dev/VIEWER.md`).
-pub const MAP_FILES: [&str; 2] = ["map.ron", "viewer_cameras.ron"];
+pub const MAP_FILES: [&str; 3] = ["map.ron", "viewer_cameras.ron", "lighting.ron"];
 /// Prefab folders: the shared library (`prefabs/`) and a map's own (`maps/<map>/prefabs/`).
 pub const PREFAB_DIR: &str = "prefabs";
 

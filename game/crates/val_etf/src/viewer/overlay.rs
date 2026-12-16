@@ -15,10 +15,13 @@ use vetf_sim::movement::collision::BrushKind;
 #[derive(Component)]
 pub struct Panel;
 
-pub fn spawn_panel(mut commands: Commands) {
+pub fn spawn_panel(mut commands: Commands, viewer: Res<Viewer>) {
+    // a scripted picture run (--shot, --capture-all) shows the map alone
+    let scripted = viewer.args.shot.is_some() || viewer.args.capture_all;
     commands
         .spawn((
             Name::new("Viewer panel"),
+            if scripted { Visibility::Hidden } else { Visibility::Inherited },
             KeepInCapture,
             Node {
                 position_type: PositionType::Absolute,

@@ -1,0 +1,10 @@
+// LOOKDEV's own lighting (docs/dev/MATERIALS.md): a partial override over `default` in data/lighting.ron. Only the
+// values written here change; save the file and the viewer shows it on the next frame. Enum values are strings
+// ("AgX", "TonyMcMapface", ...). Delete a line to go back to the shared value.
+(
+    base: "default",
+    vibrant: (
+        sun: (azimuth_deg: 215.0, elevation_deg: 42.0),
+        grade: (exposure_ev100: 9.7),
+    ),
+)

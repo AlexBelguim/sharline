@@ -1,0 +1,11 @@
+// LOOKDEV's named cameras: capture shots, and the viewer's teleports (number keys / --camera <name>).
+(
+    shots: [
+        (name: "swatches", eye: (36.0, 8.0, 5.0), look_at: (38.0, 24.0, 1.2), fov: 75),
+        (name: "shapes", eye: (34.0, 22.0, 7.0), look_at: (34.0, 33.0, 1.0), fov: 75),
+        (name: "kit", eye: (34.0, 32.0, 4.0), look_at: (34.0, 44.0, 1.5), fov: 80),
+        (name: "room", eye: (61.0, 11.0, 1.7), look_at: (68.0, 16.5, 0.8), fov: 85),
+        (name: "shed", eye: (12.0, 0.5, 2.0), look_at: (12.0, 9.0, 1.0), fov: 75),
+        (name: "bird", bird: (yaw_deg: 200, pitch_deg: 55, margin: 1.05)),
+    ],
+)

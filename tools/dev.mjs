@@ -7,8 +7,8 @@
  *   node tools/dev.mjs run     [game args...]                                     run the dev build (the menu)
  *   node tools/dev.mjs view    <map> [--sector s] [--camera c] [--watch] ...      the map viewer (windowed)
  *   node tools/dev.mjs capture <map> [--shots a,b] [capture flags...]             pictures of a map (no window)
- *   node tools/dev.mjs check   <map> [--json out.json]                             validate a map (no GPU, no game build)
- *   node tools/dev.mjs index                                                       rebuild the machine-readable indexes
+ *   node tools/dev.mjs check   <map>|--all [--json f] [--md f] [--no-walk]         validate a map (no GPU, no game build)
+ *   node tools/dev.mjs index   [--thumb-job f.ron]                                 the indexes (game/index/) and catalog.html
  *   node tools/dev.mjs test    [<package>] [<filter>] [--slow]                     targeted tests
  *   node tools/dev.mjs bench   [build_bench flags...]                              build-time benchmark
  *   node tools/dev.mjs where                                                       which exe and target folder are used
@@ -117,16 +117,18 @@ switch (cmd) {
     break;
   }
   case "check": {
-    const [map, ...more] = args;
-    if (!map) {
-      console.error("usage: node tools/dev.mjs check <map> [--json out.json]");
+    // map_check: the kit check and the scene checks (docs/dev/VALIDATION.md); no game build, no GPU
+    if (!args.length) {
+      console.error("usage: node tools/dev.mjs check <map>|--all [--json out.json] [--md out.md] [--no-walk] [--quiet]");
       process.exit(2);
     }
-    code = run(["node", path.join(repo, "tools/map_check.mjs"), map, ...more], { cwd: repo });
+    code = cargo("map_check", ["run", "-q", "-p", "vetf_maps", "--bin", "map_check", "--", ...args]);
     break;
   }
   case "index":
-    code = run(["node", path.join(repo, "tools/map_check.mjs"), "--index"], { cwd: repo });
+    // dev_index: game/index/*.json and catalog.html (docs/dev/INDEX.md)
+    code = cargo("dev_index", ["run", "-q", "-p", "vetf_maps", "--bin", "dev_index", "--", ...args]);
+    if (code === 0) console.log(`catalog: ${path.join(game, "index", "catalog.html")}`);
     break;
   case "test": {
     const slow = flag(args, "--slow");
@@ -142,7 +144,7 @@ switch (cmd) {
     code = run(["node", path.join(repo, "tools/build_bench.mjs"), ...args], { cwd: repo });
     break;
   case "where":
-    console.log(JSON.stringify({ target, exe: devExe(), tools: { kit_check: toolExe("kit_check") } }, null, 2));
+    console.log(JSON.stringify({ target, exe: devExe(), tools: { kit_check: toolExe("kit_check"), map_check: toolExe("map_check"), dev_index: toolExe("dev_index") } }, null, 2));
     break;
   default:
     console.log(fs.readFileSync(url.fileURLToPath(import.meta.url), "utf8").split("*/")[0]);

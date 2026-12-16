@@ -170,7 +170,14 @@ fn run_reloads(world: &mut World) {
             vetf_sim::maps::data::invalidate(map);
         }
         // the viewer's own bookmarks: nothing on the level reads them
-        if file.to_ascii_lowercase().ends_with("viewer_cameras.ron") {
+        let lower = file.to_ascii_lowercase().replace('\\', "/");
+        if lower.ends_with("viewer_cameras.ron") {
+            continue;
+        }
+        // a map's own lighting (docs/dev/MATERIALS.md): the lighting is read again and shows on the next frame
+        if lower.starts_with("maps/") && lower.ends_with("/lighting.ron") {
+            world.insert_resource(vetf_art::lighting::Lighting::load());
+            info!("dev reload: {file} changed, the lighting is read again");
             continue;
         }
         if capture && matches!(what, scope::Scope::Dressing(_) | scope::Scope::Kit) {

@@ -59,6 +59,8 @@ pub struct ViewerArgs {
     /// Take this screenshot (`<name>.png`) once the view is steady, then exit (`--shot`, with `--exit`).
     pub shot: Option<String>,
     pub exit: bool,
+    /// A picture from every named camera, bookmark and sector, then exit (`--capture-all`).
+    pub capture_all: bool,
 }
 
 pub fn parse_args(args: &[String]) -> Result<ViewerArgs, String> {
@@ -78,6 +80,7 @@ pub fn parse_args(args: &[String]) -> Result<ViewerArgs, String> {
             "--lighting" => out.lighting = Some(crate::capture::job::lighting_style(&val()?)?),
             "--shot" => out.shot = Some(val()?),
             "--exit" => out.exit = true,
+            "--capture-all" => out.capture_all = true,
             // the dev script's own flags, harmless here
             "--watch" => {}
             other => return Err(format!("unknown viewer argument {other} (see docs/dev/VIEWER.md)")),
@@ -117,6 +120,7 @@ pub fn main(args: &[String]) -> AppExit {
         unsafe { std::env::set_var("VETF_SECTORS", args.sector.clone().unwrap_or_default()) };
     }
     vetf_sim::maps::data::set_assets_root(config::assets_root());
+    let scripted = args.shot.is_some() || args.capture_all;
     let data = config::load_game_data();
     crate::big_stack_task_pools(std::env::var("VETF_THREADS").ok().as_deref());
     let mut app = App::new();
@@ -128,6 +132,10 @@ pub fn main(args: &[String]) -> AppExit {
                     title: format!("SHARD/LINE viewer: {}", args.map),
                     resolution: WindowResolution::new(args.size.0, args.size.1),
                     present_mode: PresentMode::AutoVsync,
+                    // a scripted picture run (--shot, --capture-all) renders hidden, like capture mode, and never
+                    // takes the keyboard
+                    visible: !scripted,
+                    focused: !scripted,
                     ..default()
                 }),
                 ..default()
@@ -228,6 +236,9 @@ pub struct Viewer {
     pub sun_yaw: f32,
     pub sun_lift: f32,
     pub shot_pending: bool,
+    /// `--capture-all`: the teleports still to photograph (indices) and the frame the camera moved on.
+    pub all_queue: Option<Vec<usize>>,
+    pub all_moved_at: u32,
     /// The level's walk grid for F10 (built on a thread), keyed by the level's brush count.
     pub nav: overlay::NavCache,
     pub stats: overlay::Stats,
@@ -259,6 +270,8 @@ impl Viewer {
             sun_yaw: 0.0,
             sun_lift: 0.0,
             shot_pending,
+            all_queue: None,
+            all_moved_at: 0,
             nav: default(),
             stats: default(),
         }
@@ -614,6 +627,44 @@ fn keys(
         v.shot_pending = false;
         let name = v.args.shot.clone().unwrap_or_default();
         inspect::screenshot(&mut commands, &v.args.map, inspect::Shot::Named(name, v.args.exit));
+    }
+    // --capture-all: each camera, bookmark and sector in turn; the last picture exits
+    if v.args.capture_all && level.is_some() && v.placed && v.frames > 240 {
+        if v.all_queue.is_none() {
+            let q: Vec<usize> = v
+                .teleports
+                .iter()
+                .enumerate()
+                .filter(|(_, t)| matches!(t.kind, "camera" | "bookmark" | "sector"))
+                .map(|(i, _)| i)
+                .rev()
+                .collect();
+            v.say(now, format!("capture-all: {} pictures", q.len()));
+            if q.is_empty() {
+                inspect::screenshot(&mut commands, &v.args.map, inspect::Shot::Named("view".into(), true));
+            }
+            v.all_queue = Some(q);
+            v.all_moved_at = 0;
+        }
+        let frames = v.frames;
+        let next = v.all_queue.as_ref().and_then(|q| q.last().copied());
+        if let Some(i) = next {
+            if v.all_moved_at == 0 {
+                let t = v.teleports[i].clone();
+                v.cam.look(t.eye, t.target);
+                v.all_moved_at = frames;
+            } else if frames >= v.all_moved_at + 45 {
+                // the picture is taken where the camera is now; the last one ends the run
+                let t = v.teleports[i].clone();
+                let last = v.all_queue.as_ref().is_some_and(|q| q.len() == 1);
+                let name = format!("{}_{}", t.kind, t.name.replace(['/', ' ', '#'], "_").to_ascii_lowercase());
+                inspect::screenshot(&mut commands, &v.args.map, inspect::Shot::Named(name, last));
+                if let Some(q) = v.all_queue.as_mut() {
+                    q.pop();
+                }
+                v.all_moved_at = 0;
+            }
+        }
     }
 }
 

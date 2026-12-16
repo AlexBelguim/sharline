@@ -1,0 +1,12 @@
+// LOOKDEV: the material and lighting test map (docs/dev/MATERIALS.md). Data only, not in the PLAY menu.
+// Open it with `node tools/dev.mjs view lookdev` (L cycles the lighting style, , . - = turn and lift the sun) or
+// `node tools/dev.mjs capture lookdev`. Change a paint (data/builder.ron), a kit piece or this map's lighting.ron and
+// the view updates; nothing is rebuilt.
+(
+    name: "LOOKDEV",
+    about: "Paint swatches, every shape, kit materials, an open shed and a closed room with lamps: one place to judge a material or a light.",
+    status: "dev",
+    ground: (min: [0, 0], max: [80, 60], z: 0.0, look: Concrete),
+    fallback_spawn: [40, 8, 0],
+    fallback_yaw_deg: 90,
+)

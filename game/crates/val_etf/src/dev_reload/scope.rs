@@ -49,7 +49,7 @@ pub fn of(path: &str) -> Scope {
     {
         return if file == "dressing.ron" || file.starts_with("dressing/") || file.starts_with("prefabs/") {
             Scope::Dressing(map.to_string())
-        } else if file == "viewer_cameras.ron" {
+        } else if file == "viewer_cameras.ron" || file == "lighting.ron" {
             Scope::MapShots(map.to_string())
         } else if file == "map.ron" {
             Scope::MapData(map.to_string())
@@ -89,6 +89,7 @@ mod tests {
         assert_eq!(of("maps/dev_yard/prefabs/kiosk.ron"), Scope::Dressing("dev_yard".into()));
         assert_eq!(of("maps/dev_yard/viewer_cameras.ron"), Scope::MapShots("dev_yard".into()));
         assert_eq!(of("maps/dev_yard/map.ron"), Scope::MapData("dev_yard".into()));
+        assert_eq!(of("maps/dev_yard/lighting.ron"), Scope::MapShots("dev_yard".into()));
         assert_eq!(of("data/new_maps/hullfall.ron"), Scope::MapData("hullfall".into()));
         assert_eq!(of("data/capture/hullfall.ron"), Scope::MapShots("hullfall".into()));
         assert_eq!(of("data/capture/settings.ron"), Scope::All);

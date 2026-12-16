@@ -1,0 +1,18 @@
+// LOOKDEV, sector KIT: kit pieces whose materials matter most (steel, timber, plastic, glass, fabric), in a row along
+// y 42 so one camera sees them all.
+(
+    schema: 2,
+    map_id: "lookdev",
+    sector: (name: "Kit", about: "A row of kit pieces with their own materials: container, crates, pallets, drums, barrier, cabin, truck."),
+    pieces: [
+        (id: "k_container", kit: "container", position: [10, 44, 0]),
+        (id: "k_crates", kit: "crates", position: [18, 42, 0]),
+        (id: "k_pallets", kit: "pallets", position: [22, 42, 0]),
+        (id: "k_drums", kit: "drums", position: [26, 42, 0]),
+        (id: "k_barrier", kit: "jersey_barrier", position: [30, 42, 0]),
+        (id: "k_ibc", kit: "ibc", position: [34, 42, 0]),
+        (id: "k_cabin", kit: "site_cabin", position: [42, 44, 0]),
+        (id: "k_truck", kit: "truck", position: [54, 44, 0], yaw_deg: 0),
+        (id: "k_lamp", kit: "street_lamp", position: [62, 41, 0]),
+    ],
+)
