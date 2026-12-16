@@ -47,13 +47,18 @@ pub fn of(path: &str) -> Scope {
     if let Some(rest) = p.strip_prefix("maps/")
         && let Some((map, file)) = rest.split_once('/')
     {
-        return if file == "dressing.ron" || file.starts_with("dressing/") {
+        return if file == "dressing.ron" || file.starts_with("dressing/") || file.starts_with("prefabs/") {
             Scope::Dressing(map.to_string())
+        } else if file == "viewer_cameras.ron" {
+            Scope::MapShots(map.to_string())
+        } else if file == "map.ron" {
+            Scope::MapData(map.to_string())
         } else {
             Scope::MapLayer(map.to_string())
         };
     }
-    if p.starts_with("data/kit/") {
+    // the shared prefab library: like the kit, any map may use a prefab
+    if p.starts_with("data/kit/") || p.starts_with("prefabs/") {
         return Scope::Kit;
     }
     if let Some(map) = p.strip_prefix("data/new_maps/").and_then(stem) {
@@ -80,6 +85,10 @@ mod tests {
         assert_eq!(of("maps\\Rimewell\\dressing\\north.ron"), Scope::Dressing("rimewell".into()));
         assert_eq!(of("maps/rimewell/placements.proposal.ron"), Scope::MapLayer("rimewell".into()));
         assert_eq!(of("data/kit/yard.ron"), Scope::Kit);
+        assert_eq!(of("prefabs/rooms/office_small.ron"), Scope::Kit);
+        assert_eq!(of("maps/dev_yard/prefabs/kiosk.ron"), Scope::Dressing("dev_yard".into()));
+        assert_eq!(of("maps/dev_yard/viewer_cameras.ron"), Scope::MapShots("dev_yard".into()));
+        assert_eq!(of("maps/dev_yard/map.ron"), Scope::MapData("dev_yard".into()));
         assert_eq!(of("data/new_maps/hullfall.ron"), Scope::MapData("hullfall".into()));
         assert_eq!(of("data/capture/hullfall.ron"), Scope::MapShots("hullfall".into()));
         assert_eq!(of("data/capture/settings.ron"), Scope::All);

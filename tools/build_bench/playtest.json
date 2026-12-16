@@ -1,0 +1,80 @@
+{
+  "label": "playtest",
+  "profile": "playtest",
+  "target": "C:/vetf-target/bench-playtest",
+  "package": "val_etf",
+  "features": "",
+  "when": "2026-12-16T02:28:57.663Z",
+  "scenarios": [
+    {
+      "name": "noop",
+      "file": null,
+      "secs": 0.683,
+      "crates": 0,
+      "compiled": []
+    },
+    {
+      "name": "code",
+      "file": "game/crates/val_etf/src/scoreboard.rs",
+      "secs": 28.358,
+      "crates": 1,
+      "compiled": [
+        "val_etf"
+      ]
+    },
+    {
+      "name": "map_art",
+      "file": "game/crates/maps/rimewell/art/src/lib.rs",
+      "secs": 30.072,
+      "crates": 2,
+      "compiled": [
+        "vetf_map_rimewell_art",
+        "val_etf"
+      ]
+    },
+    {
+      "name": "sim",
+      "file": "game/crates/vetf_sim/src/streak.rs",
+      "secs": 47.959,
+      "crates": 19,
+      "compiled": [
+        "vetf_sim",
+        "vetf_art",
+        "vetf_map_hollow_sun",
+        "vetf_map_plumb_line",
+        "vetf_map_lantern_reef",
+        "vetf_map_harbour_front",
+        "vetf_map_rimewell",
+        "vetf_map_hullfall",
+        "vetf_map_opaline",
+        "vetf_net",
+        "vetf_maps",
+        "vetf_map_rimewell_art",
+        "vetf_map_hullfall_art",
+        "vetf_map_hollow_sun_art",
+        "vetf_map_lantern_reef_art",
+        "vetf_map_opaline_art",
+        "vetf_map_plumb_line_art",
+        "vetf_map_harbour_front_art",
+        "val_etf"
+      ]
+    },
+    {
+      "name": "lighting",
+      "file": "game/assets/data/lighting.ron",
+      "secs": 71.505,
+      "crates": 9,
+      "compiled": [
+        "vetf_art",
+        "vetf_map_hullfall_art",
+        "vetf_map_opaline_art",
+        "vetf_map_hollow_sun_art",
+        "vetf_map_plumb_line_art",
+        "vetf_map_harbour_front_art",
+        "vetf_map_rimewell_art",
+        "vetf_map_lantern_reef_art",
+        "val_etf"
+      ]
+    }
+  ]
+}

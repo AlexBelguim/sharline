@@ -1,0 +1,12 @@
+// DEV YARD: the development map (docs/dev/MAP_DATA.md). Data only: this header and the sectors in dressing/.
+// It is not in the PLAY menu; open it with the viewer (node tools/dev.mjs view dev_yard) or capture.
+// It shows every part of the map data: a building from the kit, prefabs (office, racking, mezzanine, workbench),
+// lights, spawns, an extract, markers, zones and a yard of kit props. Change anything here: no Rust rebuild.
+(
+    name: "DEV YARD",
+    about: "A walled freight yard with one warehouse: the map-data demo and test bench.",
+    status: "dev",
+    ground: (min: [0, 0], max: [100, 70], z: 0.0, look: Asphalt),
+    fallback_spawn: [20, 12, 0],
+    fallback_yaw_deg: 45,
+)

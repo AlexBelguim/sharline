@@ -1,0 +1,23 @@
+// A steel mezzanine: a 3 m-high deck on posts with a straight stair up its west end. The stair rises along +x.
+(
+    id: "mezzanine_stair",
+    name: "Mezzanine with stair",
+    category: "structure",
+    tags: ["stairs", "platform", "warehouse", "industrial", "vertical"],
+    about: "A 6 x 4 m steel deck 3 m up on four posts, a toe rail along its open sides, and a 1.2 m stair (14 steps) rising along +x from the floor to the deck's west edge. The space under the deck is open. Origin: the middle of the deck's footprint at floor level.",
+    size_m: (10.6, 4.0, 4.1),
+    blockouts: [
+        (id: "post_sw", shape: "box", position: [-2.85, -1.85, 0.0], dimensions_m: [0.2, 0.2, 2.85], paint: "accent"),
+        (id: "post_se", shape: "box", position: [2.85, -1.85, 0.0], dimensions_m: [0.2, 0.2, 2.85], paint: "accent"),
+        (id: "post_nw", shape: "box", position: [-2.85, 1.85, 0.0], dimensions_m: [0.2, 0.2, 2.85], paint: "accent"),
+        (id: "post_ne", shape: "box", position: [2.85, 1.85, 0.0], dimensions_m: [0.2, 0.2, 2.85], paint: "accent"),
+        (id: "deck", shape: "box", position: [0.0, 0.0, 2.85], dimensions_m: [6.0, 4.0, 0.15], paint: "metal"),
+        (id: "rail_s", shape: "wall", position: [0.0, -1.97, 3.0], dimensions_m: [6.0, 0.06, 1.05], paint: "accent"),
+        (id: "rail_e", shape: "wall", position: [2.97, 0.0, 3.0], dimensions_m: [0.06, 4.0, 1.05], paint: "accent"),
+        (id: "rail_n", shape: "wall", position: [0.0, 1.97, 3.0], dimensions_m: [6.0, 0.06, 1.05], paint: "accent"),
+        (id: "stair", shape: "stairs", steps: 14, position: [-5.3, -1.3, 0.0], dimensions_m: [4.6, 1.2, 3.0], paint: "metal"),
+    ],
+    markers: [
+        (id: "top", kind: "note", position: [0.0, 0.0, 3.0], label: "Mezzanine deck", reachable: true),
+    ],
+)

@@ -91,3 +91,17 @@ codegen-units = 4
 # Drop this patch when a Bevy release fixes it.
 [patch.crates-io]
 bevy_world_serialization = { path = "vendor/bevy_world_serialization" }
+[patch.crates-io]
+bevy_world_serialization = { path = "vendor/bevy_world_serialization" }
+
+# A playable optimized build that rebuilds fast (docs/dev/BUILD.md): every dependency optimized as in release, the
+# workspace's own crates at release's opt-level with incremental compilation and many codegen units. For playtests
+# and profiling on this PC; `release` stays the profile that ships.
+[profile.playtest]
+inherits = "release"
+incremental = true
+codegen-units = 256
+
+[profile.playtest.package."*"]
+codegen-units = 16
+incremental = false

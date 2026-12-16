@@ -666,7 +666,7 @@ fn enter_bench(world: &mut World, sheet: &super::kit_sheet::KitSheet) -> Result<
 
 /// Load the map the way hosting does and (re-)enter the match state with it: everything of the old level goes, and
 /// every system that builds a level builds this one.
-fn enter_level(world: &mut World, map: &str, builder: job::BuilderView) -> Result<(), String> {
+pub(crate) fn enter_level(world: &mut World, map: &str, builder: job::BuilderView) -> Result<(), String> {
     let mut queue = CommandQueue::default();
     let choice = if builder.proposal {
         let root = crate::config::assets_root().parent().and_then(|g| g.parent()).map(std::path::Path::to_path_buf);

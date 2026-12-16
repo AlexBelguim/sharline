@@ -1,0 +1,23 @@
+// A maintenance workstation against a wall: bench, tool cabinet, gas cage and a work lamp. The wall is at +y.
+(
+    id: "workbench",
+    name: "Maintenance workbench",
+    category: "workstations",
+    tags: ["workshop", "industrial", "interior", "maintenance"],
+    about: "A 4 x 1.6 m maintenance corner: a steel bench with a vice block, a tool cabinet, a gas cylinder cage and a cold work lamp over the bench. Stand it with +y against a wall.",
+    size_m: (4.0, 1.6, 2.2),
+    blockouts: [
+        (id: "bench", shape: "box", position: [-0.5, 0.3, 0.0], dimensions_m: [2.2, 0.8, 0.9], paint: "metal"),
+        (id: "vice", shape: "box", position: [-1.2, 0.3, 0.9], dimensions_m: [0.25, 0.2, 0.18], paint: "dark", collides: false),
+        (id: "tool_cabinet", shape: "box", position: [1.1, 0.4, 0.0], dimensions_m: [0.9, 0.6, 1.8], paint: "coral"),
+    ],
+    pieces: [
+        (id: "gas", kit: "gas_cage", position: [1.0, -0.6, 0.0], dimensions_m: [1.2, 0.7, 1.6], yaw_deg: 0),
+    ],
+    lights: [
+        (id: "work_lamp", kind: "spot", position: [-0.5, 0.2, 2.1], pitch_deg: -80, angle_deg: 70, color_hex: "#dbe8ff", intensity: 25000, range_m: 5.0),
+    ],
+    markers: [
+        (id: "repair", kind: "interact", position: [-0.5, -0.4, 0.9], label: "Repair bench"),
+    ],
+)

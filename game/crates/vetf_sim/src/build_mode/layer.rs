@@ -56,6 +56,15 @@ pub fn base_files(assets_root: &Path, map: &str) -> Vec<PathBuf> {
         })
         .collect();
     zones.sort();
+    // the viewer's --only-sector: just these sector files of the map's own folder (comma separated stems)
+    if let Ok(only) = std::env::var("VETF_SECTORS")
+        && !only.trim().is_empty()
+    {
+        let keep: Vec<String> = only.split(',').map(|s| s.trim().to_ascii_lowercase()).collect();
+        zones.retain(|p| {
+            p.file_stem().is_some_and(|s| keep.iter().any(|k| *k == s.to_string_lossy().to_ascii_lowercase()))
+        });
+    }
     files.extend(zones);
     files
 }
@@ -84,6 +93,14 @@ pub fn merge(doc: &mut Placements, more: Placements) {
     doc.areas.extend(more.areas);
     doc.rules.extend(more.rules);
     doc.suggested_spawn_regions.extend(more.suggested_spawn_regions);
+    doc.prefabs.extend(more.prefabs);
+    doc.lights.extend(more.lights);
+    doc.markers.extend(more.markers);
+    doc.zones.extend(more.zones);
+    doc.machines.extend(more.machines);
+    if doc.sector.is_none() {
+        doc.sector = more.sector;
+    }
 }
 
 /// A map's base layer, its files merged (`None`: the map has none). A file that does not load, or an id in two
@@ -109,6 +126,13 @@ pub fn load_base(assets_root: &Path, map: &str) -> Result<Option<Placements>, Bu
             None => merged = Some(doc),
             Some(m) => merge(m, doc),
         }
+    }
+    if let Some(m) = &mut merged
+        && !m.prefabs.is_empty()
+    {
+        let lib = super::prefab::PrefabLibrary::load(assets_root, Some(map))
+            .map_err(|e| BuildError::Invalid(format!("{map}'s prefabs: {e}")))?;
+        super::prefab::expand(m, &lib).map_err(|e| BuildError::Invalid(format!("{map}'s dressing: {e}")))?;
     }
     if let Some(m) = &merged {
         m.validate().map_err(|e| BuildError::Invalid(format!("{map}'s dressing: {e}")))?;

@@ -1,0 +1,42 @@
+// DEV YARD, sector YARD: the open ground south of the hall (y 0..34), its stacks, vehicles, lamps and the ways out.
+(
+    schema: 2,
+    map_id: "dev_yard",
+    sector: (name: "Yard", about: "Container stacks, a parked truck, barriers and the floodlit gate."),
+    pieces: [
+        (id: "yd_cont_1", kit: "container", position: [20, 22, 0], yaw_deg: 90),
+        (id: "yd_cont_2", kit: "container", position: [23, 22, 0], yaw_deg: 90),
+        (id: "yd_cont_3", kit: "container", position: [21.5, 22, 2.59], yaw_deg: 90),
+        (id: "yd_cont_4", kit: "container", position: [72, 12, 0], yaw_deg: 10),
+        (id: "yd_truck", kit: "truck", position: [44, 24, 0], yaw_deg: 90),
+        (id: "yd_barrier_1", kit: "jersey_barrier", position: [56, 18, 0], yaw_deg: 0),
+        (id: "yd_barrier_2", kit: "jersey_barrier", position: [60, 18, 0], yaw_deg: 10),
+        (id: "yd_lamp_1", kit: "street_lamp", position: [30, 30, 0], yaw_deg: 90),
+        (id: "yd_lamp_2", kit: "street_lamp", position: [70, 30, 0], yaw_deg: 90),
+        (id: "yd_tower", kit: "light_tower", position: [85, 8, 0], yaw_deg: 200),
+        (id: "yd_cabin", kit: "site_cabin", position: [86, 30, 0], yaw_deg: 180),
+        (id: "yd_bins", kit: "wheelie_bins", position: [80, 34, 0], yaw_deg: 180),
+    ],
+    prefabs: [
+        (id: "yd_corner", prefab: "pallet_corner", position: [64, 26, 0], yaw_deg: 200, hide: ["jack"]),
+    ],
+    lights: [
+        (id: "yd_lamp_1_light", position: [31, 30, 7.6], color_hex: "#ffd59a", intensity: 120000, range_m: 20),
+        (id: "yd_lamp_2_light", position: [71, 30, 7.6], color_hex: "#ffd59a", intensity: 120000, range_m: 20),
+        (id: "yd_flood", kind: "spot", position: [82.9, 9.3, 8.2], yaw_deg: 148, pitch_deg: -20, angle_deg: 60, color_hex: "#e8f0ff", intensity: 400000, range_m: 45, shadows: true),
+    ],
+    spawns: [
+        (id: "yd_spawn_a1", position: [10, 10, 0], yaw_deg: 45, team: "A"),
+        (id: "yd_spawn_a2", position: [12, 6, 0], yaw_deg: 45, team: "A"),
+        (id: "yd_spawn_b2", position: [92, 18, 0], yaw_deg: 180, team: "B"),
+    ],
+    extracts: [
+        (id: "yd_gate_extract", name: "North-east gate", position: [95, 64, 0], radius_m: 3.0),
+    ],
+    markers: [
+        (id: "yd_sightline_gate", kind: "sightline", position: [50, 5, 1.6], yaw_deg: 90, label: "Long sightline up the yard"),
+    ],
+    zones: [
+        (id: "yd_no_build_road", kind: "no_build", min: [0, 0, 0], max: [100, 4, 6], label: "Service road"),
+    ],
+)

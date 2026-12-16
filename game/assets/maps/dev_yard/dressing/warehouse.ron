@@ -1,0 +1,39 @@
+// DEV YARD, sector WAREHOUSE: the hall (x 34..66, y 35..55) and everything inside it.
+(
+    schema: 2,
+    map_id: "dev_yard",
+    sector: (name: "Warehouse", about: "The ribbed steel hall: a site office, racking, a mezzanine and a maintenance corner, lit by high-bay lamps."),
+    pieces: [
+        (id: "wh_hall", kit: "building_shell", position: [50, 45, 0], dimensions_m: [32, 20, 8.5], yaw_deg: 0,
+         settings: {"footprint": "walls", "floors": 1, "floor_h_m": 8.0, "use": "works", "style": "ribbed", "colour": "grey",
+                    "roof": "mono", "stairs": false, "porch": "none",
+                    "openings": [("s", 8, 0, "big_door", 5.0, 4.5, 0), ("s", 20, 0, "door", 1.2, 2.2, 0),
+                                 ("s", 26, 0, "window", 2.0, 1.2, 1.4), ("n", 24, 0, "door", 1.2, 2.2, 0),
+                                 ("e", 10, 0, "window", 2.0, 1.2, 1.4), ("w", 10, 0, "window", 2.0, 1.2, 1.4)]}),
+    ],
+    prefabs: [
+        (id: "wh_office", prefab: "office_small", position: [38.2, 51.6, 0], yaw_deg: 0),
+        (id: "wh_racks_n", prefab: "rack_run", position: [49.5, 53.6, 0]),
+        (id: "wh_racks_mid", prefab: "rack_run", position: [49.5, 47.0, 0]),
+        (id: "wh_mezz", prefab: "mezzanine_stair", position: [59.5, 41.0, 0]),
+        (id: "wh_bench", prefab: "workbench", position: [62.5, 52.9, 0]),
+        (id: "wh_corner", prefab: "pallet_corner", position: [37.5, 38.5, 0], yaw_deg: 90),
+    ],
+    lights: [
+        (id: "wh_bay_1", position: [42, 40, 7.4], color_hex: "#fff1d6", intensity: 160000, range_m: 16),
+        (id: "wh_bay_2", position: [50, 40, 7.4], color_hex: "#fff1d6", intensity: 160000, range_m: 16),
+        (id: "wh_bay_3", position: [42, 50, 7.4], color_hex: "#fff1d6", intensity: 160000, range_m: 16),
+        (id: "wh_bay_4", position: [50, 50, 7.4], color_hex: "#fff1d6", intensity: 160000, range_m: 16),
+        (id: "wh_bay_5", position: [58, 48, 7.4], color_hex: "#fff1d6", intensity: 160000, range_m: 16, shadows: true),
+    ],
+    markers: [
+        (id: "wh_quest_manifest", kind: "quest", position: [37.1, 52.8, 0.9], label: "Find the shipping manifest", reachable: true),
+        (id: "wh_note_dock", kind: "note", position: [42, 36, 0], label: "Big door: trucks back in here"),
+    ],
+    zones: [
+        (id: "wh_inside", kind: "interior", min: [34.3, 35.3, 0], max: [65.7, 54.7, 8], label: "Warehouse hall"),
+    ],
+    spawns: [
+        (id: "wh_spawn_b1", position: [63, 45, 0], yaw_deg: 180, team: "B"),
+    ],
+)

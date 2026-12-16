@@ -8,10 +8,15 @@ pub mod collision;
 pub mod data;
 pub mod foliage;
 pub mod layer;
+pub mod prefab;
+pub mod scene;
+pub mod scene_check;
 pub use crate::kit::piece::{KitPiece, MapArea, MapPath};
 pub use blockout::{BlockoutPiece, BlockoutShape};
 pub use data::{BuilderData, FrameRules};
 pub use foliage::{FoliageKind, FoliageVolume};
+pub use prefab::PrefabInstance;
+pub use scene::{LightSpec, MachineRef, Marker, SectorInfo, Zone};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -97,6 +102,9 @@ fn array<'de, D: serde::Deserializer<'de>, const N: usize>(deserializer: D) -> R
 }
 pub(crate) fn array3<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[f64; 3], D::Error> {
     array::<D, 3>(d)
+}
+pub(crate) fn array2<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[f64; 2], D::Error> {
+    array::<D, 2>(d)
 }
 fn array4<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[f64; 4], D::Error> {
     array::<D, 4>(d)
@@ -367,6 +375,26 @@ pub struct Placements {
     pub suggested_spawn_regions: Vec<SuggestedSpawnRegion>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub proposal_resolutions: BTreeMap<String, ProposalResolution>,
+    /// A sector file's header (`docs/dev/MAP_DATA.md`): its name and what it holds. Read by the viewer, the index
+    /// and the checks; it changes nothing in the map.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sector: Option<SectorInfo>,
+    /// Prefab instances ([`prefab`]): a prefab file's content, moved, turned, with parts hidden or overridden. They
+    /// are expanded into the lists above when a base layer loads ([`layer::load_base`]), ids `<instance>/<item>`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prefabs: Vec<PrefabInstance>,
+    /// Lamps placed as data ([`scene::LightSpec`]): point and spot lights the game spawns for the level. Visual only.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lights: Vec<LightSpec>,
+    /// Named points (quest, interaction, note, sightline ...) that checks, the viewer and scripts find by id.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub markers: Vec<Marker>,
+    /// Boxes with settings (an interior, a no-build area, weather ...): data for the systems that read them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub zones: Vec<Zone>,
+    /// Where scripted machinery (Rust movers: cranes, lifts, doors) stands, so checks and the viewer know of it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub machines: Vec<MachineRef>,
 }
 
 impl Placements {
@@ -395,6 +423,12 @@ impl Placements {
             replaced_fixed_foliage: false,
             suggested_spawn_regions: vec![],
             proposal_resolutions: BTreeMap::new(),
+            sector: None,
+            prefabs: vec![],
+            lights: vec![],
+            markers: vec![],
+            zones: vec![],
+            machines: vec![],
         }
     }
     pub fn from_ron(text: &str) -> Result<Self, BuildError> {
@@ -507,10 +541,55 @@ impl Placements {
                 EditableItem::Kit(p) => p.validate()?,
             }
         }
+        self.validate_scene(&mut ids)?;
         let mut groups = BTreeSet::new();
         for g in &self.loot_groups {
             if g.id.is_empty() || !groups.insert(g.id.as_str()) || g.min > g.max || g.max == 0 {
                 return Err(BuildError::Invalid(format!("Loot group {} needs a unique id and 1 <= max, min <= max", g.id)));
+            }
+        }
+        Ok(())
+    }
+    /// The scene lists (lights, markers, zones, machines, unexpanded prefab instances): ids unique among every item,
+    /// numbers finite, lights within their limits.
+    fn validate_scene(&self, ids: &mut BTreeSet<String>) -> Result<(), BuildError> {
+        let mut unique = |id: &str, what: &str| {
+            if id.is_empty() || !ids.insert(id.to_owned()) {
+                return Err(BuildError::Invalid(format!("Empty or duplicate stable id {id} ({what})")));
+            }
+            Ok(())
+        };
+        for l in &self.lights {
+            unique(&l.id, "light")?;
+            if let Some(problem) = l.problem() {
+                return Err(BuildError::Invalid(format!("Light {}: {problem}", l.id)));
+            }
+        }
+        for m in &self.markers {
+            unique(&m.id, "marker")?;
+            finite(&m.position)?;
+            finite(&[m.yaw_deg, m.radius_m])?;
+        }
+        for z in &self.zones {
+            unique(&z.id, "zone")?;
+            finite(&z.min)?;
+            finite(&z.max)?;
+            if (0..3).any(|k| z.min[k] >= z.max[k]) {
+                return Err(BuildError::Invalid(format!("Zone {} has nonpositive size", z.id)));
+            }
+        }
+        for m in &self.machines {
+            unique(&m.id, "machine")?;
+            if m.mover.is_empty() {
+                return Err(BuildError::Invalid(format!("Machine {} names no mover", m.id)));
+            }
+        }
+        for p in &self.prefabs {
+            unique(&p.id, "prefab instance")?;
+            finite(&p.position)?;
+            finite(&[p.yaw_deg])?;
+            if p.id.contains(prefab::SEP) || p.prefab.is_empty() {
+                return Err(BuildError::Invalid(format!("Prefab instance {}: an id without '/' and a prefab", p.id)));
             }
         }
         Ok(())

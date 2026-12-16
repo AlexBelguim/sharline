@@ -45,6 +45,9 @@ pub struct KitDiagnostic {
     pub code: String,
     pub item_id: Option<String>,
     pub message: String,
+    /// The sector file the item is written in (`build_mode::scene_check` fills it in).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -91,6 +94,7 @@ impl KitReport {
             code: code.into(),
             item_id: item.map(str::to_string),
             message,
+            file: None,
         });
     }
 }

@@ -1,0 +1,35 @@
+// A site office inside a hall: three walls and a front with a door, open at the top, furnished for one clerk.
+// Front (the door) at -y; the desk against the back wall (+y).
+(
+    id: "office_small",
+    name: "Small site office",
+    category: "rooms",
+    tags: ["office", "interior", "furnished", "industrial"],
+    about: "A 5 x 4 m clerk's office for a warehouse floor: walls 2.6 m high with no ceiling, a 1 m door in the front (-y) wall at the middle, a desk with a monitor, a chair, two filing cabinets, a shelf and a lamp. The terminal on the desk is an interact marker.",
+    size_m: (5.0, 4.0, 2.6),
+    blockouts: [
+        (id: "wall_back", shape: "wall", position: [0.0, 1.925, 0.0], dimensions_m: [5.0, 0.15, 2.6], paint: "white"),
+        (id: "wall_w", shape: "wall", position: [-2.425, 0.0, 0.0], dimensions_m: [0.15, 3.7, 2.6], paint: "white"),
+        (id: "wall_e", shape: "wall", position: [2.425, 0.0, 0.0], dimensions_m: [0.15, 3.7, 2.6], paint: "white"),
+        (id: "wall_front_w", shape: "wall", position: [-1.5, -1.925, 0.0], dimensions_m: [2.0, 0.15, 2.6], paint: "white"),
+        (id: "wall_front_e", shape: "wall", position: [1.5, -1.925, 0.0], dimensions_m: [2.0, 0.15, 2.6], paint: "white"),
+        (id: "desk", shape: "box", position: [-1.1, 1.35, 0.0], dimensions_m: [1.6, 0.8, 0.75], paint: "wood"),
+        (id: "monitor", shape: "box", position: [-1.1, 1.55, 0.75], dimensions_m: [0.55, 0.08, 0.38], paint: "dark", collides: false),
+        (id: "cabinet_1", shape: "box", position: [1.95, 1.55, 0.0], dimensions_m: [0.6, 0.5, 1.3], paint: "metal"),
+        (id: "cabinet_2", shape: "box", position: [1.3, 1.55, 0.0], dimensions_m: [0.6, 0.5, 1.3], paint: "metal"),
+        (id: "shelf", shape: "box", position: [2.1, -0.4, 0.0], dimensions_m: [0.4, 1.6, 1.9], paint: "wood"),
+    ],
+    pieces: [
+        (id: "chair", kit: "camp_chair", position: [-1.1, 0.6, 0.0], yaw_deg: 90),
+        (id: "plant", kit: "planter", position: [-1.7, -1.35, 0.0], dimensions_m: [1.0, 0.5, 0.9]),
+    ],
+    lights: [
+        (id: "lamp", position: [0.0, 0.2, 2.4], color_hex: "#ffe2b0", intensity: 30000, range_m: 7.0),
+    ],
+    markers: [
+        (id: "terminal", kind: "interact", position: [-1.1, 1.2, 0.9], label: "Shipping terminal", reachable: true),
+    ],
+    zones: [
+        (id: "room", kind: "interior", min: [-2.35, -1.85, 0.0], max: [2.35, 1.85, 2.6], label: "Office"),
+    ],
+)

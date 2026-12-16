@@ -1,0 +1,14 @@
+// DEV YARD, sector EDGE: the yard's perimeter wall (blockouts) and the north lane behind the hall.
+(
+    schema: 2,
+    map_id: "dev_yard",
+    sector: (name: "Edge", about: "The perimeter wall and the north lane; a gap at the north-east gate."),
+    blockouts: [
+        (id: "edge_s", shape: "wall", position: [50, 0.2, 0], dimensions_m: [100, 0.4, 3.0], paint: "concrete"),
+        (id: "edge_w", shape: "wall", position: [0.2, 35, 0], dimensions_m: [0.4, 69.2, 3.0], paint: "concrete"),
+        (id: "edge_e", shape: "wall", position: [99.8, 30, 0], dimensions_m: [0.4, 59.2, 3.0], paint: "concrete"),
+        (id: "edge_n", shape: "wall", position: [45, 69.8, 0], dimensions_m: [90, 0.4, 3.0], paint: "concrete"),
+        (id: "lane_ramp", shape: "ramp", position: [80, 62, 0], dimensions_m: [6, 3, 1.2], yaw_deg: 0, paint: "concrete"),
+        (id: "lane_dock", shape: "box", position: [86, 62, 0], dimensions_m: [6, 3, 1.2], paint: "concrete"),
+    ],
+)

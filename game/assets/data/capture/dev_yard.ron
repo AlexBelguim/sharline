@@ -1,0 +1,12 @@
+// DEV YARD's named cameras: capture shots, and the viewer's teleports (number keys / --camera <name>).
+(
+    shots: [
+        (name: "bird", bird: (yaw_deg: 200, pitch_deg: 55, margin: 1.05)),
+        (name: "top", ortho: 0),
+        (name: "yard", eye: (12.0, 6.0, 2.0), look_at: (50.0, 30.0, 2.0), fov: 80),
+        (name: "hall_door", eye: (42.0, 26.0, 1.7), look_at: (42.0, 40.0, 1.5), fov: 80),
+        (name: "hall_inside", eye: (36.0, 37.0, 4.5), look_at: (56.0, 50.0, 1.0), fov: 85),
+        (name: "office", eye: (38.2, 47.5, 1.7), look_at: (38.0, 53.0, 0.9), fov: 80),
+        (name: "mezzanine", eye: (60.0, 39.5, 4.6), look_at: (44.0, 50.0, 1.0), fov: 85),
+    ],
+)

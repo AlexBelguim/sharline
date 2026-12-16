@@ -1,0 +1,15 @@
+// Three racking bays in a row (nested prefabs): 8.4 m along x.
+(
+    id: "rack_run",
+    name: "Pallet racking run (3 bays)",
+    category: "storage",
+    tags: ["warehouse", "shelving", "racking", "industrial", "cover"],
+    about: "Three rack_bay prefabs in a row, 8.4 m long, 1.1 m deep, 4.2 m high. The middle bay's floor goods are left out for a gap a player can crouch into.",
+    size_m: (8.4, 1.1, 4.2),
+    prefabs: [
+        (id: "bay_w", prefab: "rack_bay", position: [-2.8, 0.0, 0.0]),
+        (id: "bay_mid", prefab: "rack_bay", position: [0.0, 0.0, 0.0], hide: ["floor_pallets", "floor_ibc"]),
+        (id: "bay_e", prefab: "rack_bay", position: [2.8, 0.0, 0.0],
+         overrides: { "deck_1_crates": (dimensions_m: [1.2, 0.95, 1.1]) }),
+    ],
+)

@@ -42,6 +42,7 @@ fn main() -> ExitCode {
         }
     }
     vetf_maps::register();
+    vetf_sim::maps::data_map::register_all(&assets);
     if catalog_only {
         return match Catalog::try_load(&assets) {
             Ok(c) => {

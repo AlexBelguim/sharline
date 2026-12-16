@@ -169,6 +169,10 @@ fn run_reloads(world: &mut World) {
         if let scope::Scope::MapData(map) = &what {
             vetf_sim::maps::data::invalidate(map);
         }
+        // the viewer's own bookmarks: nothing on the level reads them
+        if file.to_ascii_lowercase().ends_with("viewer_cameras.ron") {
+            continue;
+        }
         if capture && matches!(what, scope::Scope::Dressing(_) | scope::Scope::Kit) {
             dressing = true;
             info!("dev reload: {file} changed, the layer is put on again");

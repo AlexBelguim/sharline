@@ -43,6 +43,7 @@ mod impacts;
 mod interact;
 mod invite;
 mod iroh_transport;
+mod layer_lights;
 mod lighting;
 mod loadout;
 mod lobby;
@@ -78,6 +79,7 @@ mod user_config;
 mod world_loot;
 mod video;
 mod view_distance;
+mod viewer;
 mod weapon_models;
 
 use bevy::prelude::*;
@@ -122,10 +124,16 @@ fn big_stack_task_pools(env_threads: Option<&str>) {
 fn main() -> AppExit {
     // The maps in their own crates (`vetf_maps`), registered with the simulation before anything builds a map.
     vetf_maps::register();
+    // Maps written only as data (`assets/maps/<id>/map.ron` + sector files, docs/dev/MAP_DATA.md), after the code maps.
+    vetf_sim::maps::data_map::register_all(&config::assets_root());
     // Capture mode (pictures of a map for agents, hidden and silent): its own start-up (`capture.rs`).
     let args: Vec<String> = std::env::args().skip(1).collect();
     if capture::requested(&args) {
         return capture::main(&args);
+    }
+    // The map viewer (`--view <map>`, docs/dev/VIEWER.md): a window on one map, no menu, no match.
+    if viewer::requested(&args) {
+        return viewer::main(&args);
     }
     let cli = Cli::parse();
     let data = config::load_game_data();
@@ -256,6 +264,8 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     // Every map's sun, sky light, fog, sky and grade per Settings > Video > LIGHTING STYLE (lighting.ron,
     // DIRECTION_LOG 32).
     app.add_plugins(lighting::LightingPlugin);
+    // Lamps written as data in a map's layer (`lights:` of its dressing, DESIGN_DELTAS; docs/dev/MAP_DATA.md).
+    app.add_plugins(layer_lights::LayerLightsPlugin);
     app.add_plugins(build_editor::BuildEditorPlugin);
     // The extraction map's terrain, static kit and trees (only while it is the level); LOD fades, LOD that
     // follows a scope's zoom, per-map fog (every map).

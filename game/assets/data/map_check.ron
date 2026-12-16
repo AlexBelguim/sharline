@@ -1,0 +1,12 @@
+// Thresholds of the map check (`cargo run -p vetf_maps --bin map_check -- <map>`, docs/dev/VALIDATION.md).
+// Read at run time: changing them rebuilds nothing. Codes listed in `errors` fail the check instead of warning.
+(
+    lights_per_map: 64,
+    lights_per_sector: 24,
+    shadow_lights: 4,
+    items_per_cell: 400,
+    cell_m: 32.0,
+    max_float_m: 1.5,
+    walk_test: true,
+    errors: [],
+)

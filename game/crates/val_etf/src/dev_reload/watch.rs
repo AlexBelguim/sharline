@@ -6,7 +6,7 @@
 //! (an editor that saves through a temporary file and a rename shows up as one change).
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 /// What a file looked like in one scan: its modification time and length.
@@ -23,6 +23,31 @@ pub const LAYER_FILES: [&str; 4] =
     ["placements.ron", "placements.proposal.ron", "placements.editor.ron", "dressing.ron"];
 /// The folder of a map's dressing files beside `dressing.ron`.
 pub const DRESSING_DIR: &str = "dressing";
+/// A data map's header and the viewer's bookmarks (`docs/dev/MAP_DATA.md`, `docs/dev/VIEWER.md`).
+pub const MAP_FILES: [&str; 2] = ["map.ron", "viewer_cameras.ron"];
+/// Prefab folders: the shared library (`prefabs/`) and a map's own (`maps/<map>/prefabs/`).
+pub const PREFAB_DIR: &str = "prefabs";
+
+/// Every `.ron` file under `dir` (any depth), as (path relative to `root`, stamp), for those [`watched`] keeps.
+fn scan_tree(root: &Path, dir: PathBuf, out: &mut Vec<(String, Stamp)>) {
+    let mut stack = vec![dir];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let Ok(meta) = entry.metadata() else { continue };
+            if meta.is_dir() {
+                stack.push(path);
+                continue;
+            }
+            let Ok(rel) = path.strip_prefix(root) else { continue };
+            let rel = rel.to_string_lossy().replace('\\', "/");
+            if watched(&rel) {
+                out.push((rel, Stamp { modified: meta.modified().ok(), len: meta.len() }));
+            }
+        }
+    }
+}
 
 /// Whether a file under the asset folder is watched: a `.ron` file under `data/` (relative path, `/` separators), or
 /// a map's placements layer (`maps/<map>/placements.ron`, `.proposal.ron`, `.editor.ron`); not a hidden file, an
@@ -31,9 +56,12 @@ pub fn watched(rel: &str) -> bool {
     let rel = rel.replace('\\', "/");
     let layer = rel.strip_prefix("maps/").and_then(|r| r.split_once('/')).is_some_and(|(_, f)| {
         LAYER_FILES.contains(&f)
+            || MAP_FILES.contains(&f)
             || f.strip_prefix("dressing/").is_some_and(|d| d.ends_with(".ron") && !d.contains('/'))
+            || f.strip_prefix("prefabs/").is_some_and(|d| d.ends_with(".ron"))
     });
-    if !(rel.starts_with("data/") && rel.ends_with(".ron")) && !layer {
+    let prefab = rel.starts_with("prefabs/") && rel.ends_with(".ron");
+    if !(rel.starts_with("data/") && rel.ends_with(".ron")) && !layer && !prefab {
         return false;
     }
     rel.split('/')
@@ -49,7 +77,8 @@ pub fn snapshot(root: &Path) -> Vec<(String, Stamp)> {
     // the maps' own folders (not deeper: their art) for the layer files
     if let Ok(maps) = std::fs::read_dir(root.join("maps")) {
         for dir in maps.flatten().filter(|d| d.path().is_dir()) {
-            for name in LAYER_FILES {
+            scan_tree(root, dir.path().join(PREFAB_DIR), &mut out);
+            for name in LAYER_FILES.iter().chain(MAP_FILES.iter()) {
                 let path = dir.path().join(name);
                 let Ok(meta) = std::fs::metadata(&path) else { continue };
                 let Ok(rel) = path.strip_prefix(root) else { continue };
@@ -67,6 +96,7 @@ pub fn snapshot(root: &Path) -> Vec<(String, Stamp)> {
             }
         }
     }
+    scan_tree(root, root.join(PREFAB_DIR), &mut out);
     let mut stack = vec![root.join("data")];
     while let Some(dir) = stack.pop() {
         let Ok(entries) = std::fs::read_dir(&dir) else { continue };

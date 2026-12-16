@@ -1,0 +1,25 @@
+// One bay of pallet racking: four uprights, two decks, goods on the floor and both decks.
+// Its length along x (2.8 m), its depth along y (1.1 m); either long side is a front.
+(
+    id: "rack_bay",
+    name: "Pallet racking bay",
+    category: "storage",
+    tags: ["warehouse", "shelving", "racking", "industrial", "cover"],
+    about: "A 2.8 m bay of pallet racking, 4.2 m high: decks at 1.5 and 3.0 m with crates and drums on them and a pallet stack on the floor. The floor level stops bullets (the stack); the decks are thin. Chain bays along x every 2.8 m (rack_run does).",
+    size_m: (2.8, 1.1, 4.2),
+    blockouts: [
+        (id: "up_sw", shape: "box", position: [-1.35, -0.5, 0.0], dimensions_m: [0.1, 0.1, 4.2], paint: "accent"),
+        (id: "up_se", shape: "box", position: [1.35, -0.5, 0.0], dimensions_m: [0.1, 0.1, 4.2], paint: "accent"),
+        (id: "up_nw", shape: "box", position: [-1.35, 0.5, 0.0], dimensions_m: [0.1, 0.1, 4.2], paint: "accent"),
+        (id: "up_ne", shape: "box", position: [1.35, 0.5, 0.0], dimensions_m: [0.1, 0.1, 4.2], paint: "accent"),
+        (id: "deck_1", shape: "box", position: [0.0, 0.0, 1.42], dimensions_m: [2.6, 1.1, 0.08], paint: "metal"),
+        (id: "deck_2", shape: "box", position: [0.0, 0.0, 2.92], dimensions_m: [2.6, 1.1, 0.08], paint: "metal"),
+    ],
+    pieces: [
+        (id: "floor_pallets", kit: "pallets", position: [-0.6, 0.0, 0.0], dimensions_m: [1.2, 1.0, 1.2]),
+        (id: "floor_ibc", kit: "ibc", position: [0.7, 0.0, 0.0], dimensions_m: [1.1, 0.95, 1.1]),
+        (id: "deck_1_crates", kit: "crates", position: [0.0, 0.0, 1.5], dimensions_m: [2.2, 0.95, 1.1]),
+        (id: "deck_2_drums", kit: "drums", position: [-0.6, 0.0, 3.0], dimensions_m: [1.1, 1.0, 1.0]),
+        (id: "deck_2_cans", kit: "jerrycan_row", position: [0.7, 0.0, 3.0], dimensions_m: [1.0, 0.4, 0.5]),
+    ],
+)

@@ -232,7 +232,7 @@ mod root_tests {
 }
 
 /// Keep the run off the player's things: a scratch config folder (settings, profile, friends), no friends service.
-fn isolate() {
+pub(crate) fn isolate() {
     let dir = std::env::temp_dir().join("vetf_capture").join("config");
     let _ = std::fs::create_dir_all(&dir);
     // SAFETY: called first thing in `main`, before any other thread exists.

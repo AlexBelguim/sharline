@@ -1,0 +1,16 @@
+// Clutter for a corner of a yard or a hall: pallets, drums, cans and a pallet jack.
+(
+    id: "pallet_corner",
+    name: "Pallet corner",
+    category: "props",
+    tags: ["clutter", "warehouse", "yard", "storytelling", "cover"],
+    about: "A 4 x 3 m corner of stacked pallets, a drum pallet, a row of cans and a pallet jack left mid-job. Low cover on the pallet side (+x).",
+    size_m: (4.0, 3.0, 1.4),
+    pieces: [
+        (id: "stack_a", kit: "pallets", position: [1.2, 0.6, 0.0], dimensions_m: [1.25, 1.05, 1.3]),
+        (id: "stack_b", kit: "pallets", position: [1.25, -0.6, 0.0], dimensions_m: [1.25, 1.05, 0.65], yaw_deg: 8),
+        (id: "drums", kit: "drums", position: [-0.3, 0.8, 0.0]),
+        (id: "cans", kit: "jerrycan_row", position: [-0.4, -0.4, 0.0], yaw_deg: 90),
+        (id: "jack", kit: "pallet_jack", position: [-1.4, -0.8, 0.0], yaw_deg: 160),
+    ],
+)

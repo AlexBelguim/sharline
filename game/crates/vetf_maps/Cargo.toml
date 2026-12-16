@@ -19,8 +19,7 @@ glam.workspace = true
 # The kit check (`src/bin/kit_check.rs`): its JSON report and its plan picture.
 serde_json.workspace = true
 png = "0.18"
-
-[dev-dependencies]
+# The index (`src/bin/dev_index.rs`) reads capture and material files loosely.
 ron.workspace = true
 
 [features]

@@ -7,6 +7,7 @@
 
 pub mod cliff;
 pub mod data;
+pub mod data_map;
 pub mod extraction;
 pub mod fjord_range;
 pub mod glass_wall;
