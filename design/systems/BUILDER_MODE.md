@@ -157,6 +157,9 @@ change only what you mean to.
 - **BUILD**: the hotbar, the browser (TAB) with a BLOCKOUT tab (box, wall, ramp, stairs, wedge, cylinder), the
   inspector (position, yaw, size, paint, steps / sides, collides), handles, undo / redo, Ctrl+S save.
   The `P` key (or the inspector's PAINT button) steps the selected piece's paint through the palette.
+  **Ctrl+Shift+P** writes the selection (the selected item and those added with Ctrl+click) as a prefab of the map,
+  `assets/maps/<map>/prefabs/<map>_selection_<n>.ron`, its origin under the items' middle; place it from a sector file
+  (`docs/dev/MAP_DATA.md`). Foliage volumes are left out.
 - **PROPOSALS**: the pending changes, each with ACCEPT / REJECT, plus ACCEPT ALL / REJECT ALL; their ghosts are in
   the scene (added green, changed yellow, removed red). Save to keep what you accepted.
 - **LOOT**: the loot builder (as before): points, chances, groups, `loot.ron`.

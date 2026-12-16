@@ -82,6 +82,8 @@ impl BuilderTab {
 #[derive(Message, Clone, Debug)]
 pub enum EditorAction {
     Save,
+    /// Ctrl+Shift+P: write the selection as a prefab of this map (`assets/maps/<map>/prefabs/`, docs/dev/MAP_DATA.md).
+    ExportPrefab,
     Reload,
     Undo,
     Redo,
@@ -789,6 +791,10 @@ fn editor_keys(
         out.write(EditorAction::Play);
         return;
     }
+    if ctrl && keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]) && keys.just_pressed(KeyCode::KeyP) {
+        out.write(EditorAction::ExportPrefab);
+        return;
+    }
     if ctrl {
         for (k, c) in [
             (KeyCode::KeyS, EditorAction::Save),
@@ -1008,6 +1014,29 @@ fn apply_actions(
             EditorAction::ToggleLocal => {
                 s.gizmo_local = !s.gizmo_local;
                 s.status = if s.gizmo_local { "Local axes" } else { "World axes" }.into();
+            }
+            EditorAction::ExportPrefab => {
+                let items = crate::build_gizmo::selection(&s);
+                let dir = vetf_sim::build_mode::prefab::map_dir(crate::config::assets_root(), s.map_name());
+                let id = (1..)
+                    .map(|n| format!("{}_selection_{n}", s.map_name().replace('-', "_")))
+                    .find(|id| !dir.join(format!("{id}.ron")).exists())
+                    .unwrap_or_default();
+                s.status = match vetf_sim::build_mode::prefab::from_items(&items, &id, &id.replace('_', " ")) {
+                    Ok((text, skipped)) => {
+                        let path = dir.join(format!("{id}.ron"));
+                        match std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&path, text)) {
+                            Ok(()) => format!(
+                                "Prefab {id}: {} item(s){} · {}",
+                                items.len() - skipped,
+                                if skipped > 0 { format!(" ({skipped} foliage left out)") } else { String::new() },
+                                crate::build_layer::shown_path(&path)
+                            ),
+                            Err(e) => format!("Prefab not written: {e}"),
+                        }
+                    }
+                    Err(e) => format!("No prefab: {e}"),
+                };
             }
             EditorAction::Copy => {
                 let items = crate::build_gizmo::selection(&s);

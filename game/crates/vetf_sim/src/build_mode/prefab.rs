@@ -545,6 +545,102 @@ fn override_child(c: &mut Placements, child: &str, fields: &ron::Value) -> Resul
     Err("the prefab has no child with that id".into())
 }
 
+/// A prefab file's text made from builder items (the builder's "export selection as prefab", Ctrl+Shift+P): the
+/// items moved so the prefab's origin is under their middle on the lowest of them, in the order the file lists them.
+/// Foliage volumes are left out (a prefab cannot hold them yet); the second value counts what was left out.
+pub fn from_items(items: &[super::EditableItem], id: &str, name: &str) -> Result<(String, usize), BuildError> {
+    use super::EditableItem as I;
+    if items.is_empty() {
+        return Err(BuildError::Invalid("nothing selected".into()));
+    }
+    if id.is_empty() || !id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_') {
+        return Err(BuildError::Invalid(format!("prefab id {id:?}: lowercase letters, digits and _")));
+    }
+    let pts: Vec<[f64; 3]> = items.iter().map(|i| i.position()).collect();
+    let (lo, hi) = pts.iter().fold(([f64::MAX; 3], [f64::MIN; 3]), |(lo, hi), p| {
+        (std::array::from_fn(|k| lo[k].min(p[k])), std::array::from_fn(|k| hi[k].max(p[k])))
+    });
+    let pivot = [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5, lo[2]];
+    let mv = |p: [f64; 3]| -> [f64; 3] { std::array::from_fn(|k| p[k] - pivot[k]) };
+    let mut c = Placements::empty(format!("prefab:{id}"));
+    let mut skipped = 0;
+    for item in items {
+        match item.clone() {
+            I::Prop(mut x) => {
+                x.position = mv(x.position);
+                c.instances.push(x)
+            }
+            I::Clip(mut x) => {
+                (x.min, x.max) = (mv(x.min), mv(x.max));
+                c.player_clips.push(x)
+            }
+            I::Spawn(mut x) => {
+                x.position = mv(x.position);
+                c.spawns.push(x)
+            }
+            I::Extract(mut x) => {
+                x.position = mv(x.position);
+                c.extracts.push(x)
+            }
+            I::Loot(mut x) => {
+                x.position = mv(x.position);
+                c.loot_spots.push(x)
+            }
+            I::Decal(mut x) => {
+                x.position = mv(x.position);
+                c.decals.push(x)
+            }
+            I::Blockout(mut x) => {
+                x.position = mv(x.position);
+                c.blockouts.push(x)
+            }
+            I::Kit(mut x) => {
+                x.position = mv(x.position);
+                x.points = x.points.iter().map(|p| mv(*p)).collect();
+                x.outline = x.outline.iter().map(|q| [q[0] - pivot[0], q[1] - pivot[1]]).collect();
+                c.pieces.push(x)
+            }
+            I::Foliage(_) => skipped += 1,
+        }
+    }
+    let opts = ron::Options::default().with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME);
+    let mut body = String::new();
+    macro_rules! list {
+        ($name:literal, $v:expr) => {
+            if !$v.is_empty() {
+                body.push_str(&format!("    {}: [\n", $name));
+                for x in &$v {
+                    let line = opts.to_string(x).map_err(|e| BuildError::Ron(e.to_string()))?;
+                    body.push_str(&format!("        {line},\n"));
+                }
+                body.push_str("    ],\n");
+            }
+        };
+    }
+    list!("instances", c.instances);
+    list!("player_clips", c.player_clips);
+    list!("blockouts", c.blockouts);
+    list!("pieces", c.pieces);
+    list!("decals", c.decals);
+    list!("loot_spots", c.loot_spots);
+    list!("spawns", c.spawns);
+    list!("extracts", c.extracts);
+    let size = [(hi[0] - lo[0]).max(0.1), (hi[1] - lo[1]).max(0.1), (hi[2] - lo[2]).max(0.1)];
+    let text = format!(
+        "// Exported from the builder (Ctrl+Shift+P): {n} items, origin under their middle on the lowest. Edit freely;\n\
+         // place it with `prefabs: [(id: \"my_{id}\", prefab: \"{id}\", position: [x, y, z])]` (docs/dev/MAP_DATA.md).\n\
+         (\n    id: {id:?},\n    name: {name:?},\n    category: \"exported\",\n    tags: [],\n    about: \"\",\n\
+         \x20   size_m: ({:.2}, {:.2}, {:.2}),\n{body})\n",
+        size[0],
+        size[1],
+        size[2],
+        n = items.len() - skipped,
+    );
+    // what is written must read back as the same prefab
+    PrefabDef::parse(&text, id, Path::new(&format!("{id}.ron")))?;
+    Ok((text, skipped))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -649,5 +745,21 @@ mod tests {
         assert!(base.prefabs.is_empty(), "expanded");
         assert!(base.pieces.iter().any(|p| p.id.starts_with("wh_racks_n/")), "the racking is in");
         assert!(base.lights.len() >= 5);
+    }
+
+    #[test]
+    fn a_selection_exports_as_a_prefab_that_places_back_where_it_was() {
+        let l = lib(vec![def("desk", DESK)]);
+        let mut d = doc(r#"(id: "a", prefab: "desk", position: [10, 20, 3])"#);
+        expand(&mut d, &l).unwrap();
+        let items = d.items();
+        let (text, skipped) = from_items(&items, "my_desk", "My desk").unwrap();
+        assert_eq!(skipped, 0);
+        let back = PrefabDef::parse(&text, "my_desk", Path::new("my_desk.ron")).unwrap();
+        assert_eq!(back.content.pieces.len(), 1);
+        // the one piece is the pivot: at the origin
+        assert_eq!(back.content.pieces[0].position, [0.0, 0.0, 0.0]);
+        assert!(from_items(&items, "Bad Id", "x").is_err());
+        assert!(from_items(&[], "x", "x").is_err());
     }
 }
