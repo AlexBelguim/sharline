@@ -351,7 +351,11 @@ fn spawn(
         berth::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root, kit);
     }
     let mut mats: HashMap<Paint, Handle<CelMaterial>> = HashMap::new();
-    let sea = water_materials.add(crate::harbour::water::material(&data.water, cel));
+    let mut water = crate::harbour::water::material(&data.water, cel);
+    // The sea is one large blended mesh. Its centre can sort in front of the
+    // spindle at the quay. Draw water before local translucent glass.
+    water.base.depth_bias = -512.0;
+    let sea = water_materials.add(water);
     let mut groups: Vec<(String, ArtMesh, bool)> =
         art.chunks.into_iter().map(|((x, y), m)| (format!("chunk {x},{y}"), m, true)).collect();
     groups.push(("beyond".into(), art.far, false));

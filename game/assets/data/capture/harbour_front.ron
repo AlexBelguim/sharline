@@ -3,6 +3,10 @@
 // player's eye would. Tick 25200 is 210 s into the port's 480 s loop at 120 Hz: a truck under the south gantry.
 (
     shots: [
+        (name: "uplink", eye: (15.6, 60.2, 1.39), look_at: (22.0, 60.01, 1.50), fov: 62),
+        (name: "spindle_quay", eye: (17.65, 58.55, 1.07), look_at: (22.0, 59.30, 1.42), fov: 75),
+        (name: "spindle_reverse", eye: (27.4, 58.2, 1.65), look_at: (22.0, 59.96, 1.53), fov: 68),
+        (name: "spindle_detail", eye: (19.3, 58.22, 1.8), look_at: (22.0, 60.3, 2.1), fov: 54),
         (name: "gantry_low", eye: (104.0, 8.0, 1.7), look_at: (126.0, 24.0, 10.0), fov: 80, tick: 25200, note: "the resting gantry from the fence lane"),
         (name: "gantry_side", eye: (150.0, 48.0, 16.0), look_at: (126.0, 30.0, 9.0), fov: 75, tick: 25200, note: "both gantries from the north-east"),
         (name: "gantry_top", eye: (128.0, 12.0, 18.5), look_at: (124.0, 24.0, 12.5), fov: 75, tick: 24000, note: "trolley, cab and ropes from above"),

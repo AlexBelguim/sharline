@@ -2,11 +2,11 @@
 //! out"; lore: the ship drops each frame in one, `design/LORE.md`). Every client draws every pod from the replicated
 //! landings ([`RoyaleSeat::landing`]) and the drop's clock ([`DropClock`]), on the same fall as the host
 //! ([`PodFall`]): in from high above on a slant, the retro thrusters braking it near the ground, a puff of dust at the
-//! impact, then the hatch blows open toward the side the frame steps out. Pods are scenery: nothing collides with
-//! them. They stay where they landed until the match is over.
+//! impact, then the hatch blows open toward the side the frame steps out. The landed hull is solid. They stay where they landed until the match is over.
 
 use super::{DropClock, royale};
 use crate::AppState;
+use crate::campaign::pods::{PodAssets, PodHatch, hatch_turn, pose, spawn_parts};
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use std::collections::HashMap;
@@ -19,18 +19,8 @@ pub(super) fn build(app: &mut App) {
 }
 
 #[derive(Resource)]
-struct PodAssets {
-    body: Handle<Mesh>,
-    shield: Handle<Mesh>,
-    fin: Handle<Mesh>,
-    band: Handle<Mesh>,
-    door: Handle<Mesh>,
-    flame: Handle<Mesh>,
+struct DustAssets {
     puff: Handle<Mesh>,
-    hull: Handle<StandardMaterial>,
-    dark: Handle<StandardMaterial>,
-    accent: Handle<StandardMaterial>,
-    fire: Handle<StandardMaterial>,
     dust: Handle<StandardMaterial>,
 }
 
@@ -45,15 +35,12 @@ struct Pod {
 #[derive(Component)]
 struct PodFlame;
 
-#[derive(Component)]
-struct PodDoor;
-
 /// A puff of dust from an impact: it grows and fades.
 #[derive(Component)]
 struct Dust {
     age: f32,
     life: f32,
-    grow: f32,
+    drift: Vec3,
 }
 
 fn make_assets(
@@ -61,38 +48,8 @@ fn make_assets(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    commands.insert_resource(PodAssets {
-        // Local frame: the heat shield at the foot (y 0), the hatch end up (+y), the door on the front (-z).
-        body: meshes.add(Capsule3d::new(1.05, 1.7)),
-        shield: meshes.add(Cylinder::new(1.25, 0.35)),
-        fin: meshes.add(Cuboid::new(0.12, 1.5, 0.85)),
-        band: meshes.add(Cylinder::new(1.075, 0.22)),
-        door: meshes.add(Cuboid::new(1.0, 1.7, 0.1)),
-        flame: meshes.add(Cone::new(0.9, 3.2)),
+    commands.insert_resource(DustAssets {
         puff: meshes.add(Sphere::new(1.0)),
-        hull: materials.add(StandardMaterial {
-            base_color: Color::srgb(0.78, 0.8, 0.83),
-            metallic: 0.55,
-            perceptual_roughness: 0.42,
-            ..default()
-        }),
-        dark: materials.add(StandardMaterial {
-            base_color: Color::srgb(0.11, 0.11, 0.13),
-            perceptual_roughness: 0.7,
-            ..default()
-        }),
-        accent: materials.add(StandardMaterial {
-            base_color: Color::srgb(0.1, 0.85, 0.78),
-            emissive: LinearRgba::rgb(0.3, 3.2, 2.8),
-            ..default()
-        }),
-        fire: materials.add(StandardMaterial {
-            base_color: Color::srgba(1.0, 0.62, 0.25, 0.85),
-            emissive: LinearRgba::rgb(8.0, 3.2, 0.8),
-            unlit: true,
-            alpha_mode: AlphaMode::Add,
-            ..default()
-        }),
         dust: materials.add(StandardMaterial {
             base_color: Color::srgba(0.62, 0.57, 0.5, 0.55),
             unlit: true,
@@ -145,36 +102,7 @@ fn spawn_pod(commands: &mut Commands, a: &PodAssets, id: u64, landing: Vec3) {
             DespawnOnExit(AppState::InGame),
         ))
         .with_children(|p| {
-            let part = |mesh: &Handle<Mesh>, mat: &Handle<StandardMaterial>, t: Transform| {
-                (Mesh3d(mesh.clone()), MeshMaterial3d(mat.clone()), t)
-            };
-            p.spawn(part(&a.body, &a.hull, Transform::from_xyz(0.0, 1.9, 0.0)));
-            p.spawn(part(&a.shield, &a.dark, Transform::from_xyz(0.0, 0.18, 0.0)));
-            p.spawn(part(&a.band, &a.accent, Transform::from_xyz(0.0, 2.75, 0.0)));
-            for k in 0..3 {
-                let yaw = k as f32 / 3.0 * std::f32::consts::TAU + std::f32::consts::FRAC_PI_6;
-                let at = Quat::from_rotation_y(yaw) * Vec3::new(0.0, 1.05, 1.15);
-                p.spawn(part(
-                    &a.fin,
-                    &a.dark,
-                    Transform::from_translation(at).with_rotation(Quat::from_rotation_y(yaw)),
-                ));
-            }
-            // The hatch, hinged at its left edge.
-            p.spawn((Transform::from_xyz(-0.5, 1.75, -1.04), Visibility::Inherited, PodDoor)).with_children(|h| {
-                h.spawn(part(&a.door, &a.dark, Transform::from_xyz(0.5, 0.0, 0.0)));
-            });
-            // The thrusters' flame, pointing down under the shield.
-            p.spawn((
-                part(
-                    &a.flame,
-                    &a.fire,
-                    Transform::from_xyz(0.0, -1.6, 0.0).with_rotation(Quat::from_rotation_x(std::f32::consts::PI)),
-                ),
-                PodFlame,
-                NotShadowCaster,
-                Visibility::Hidden,
-            ));
+            spawn_parts(p, a, PodFlame);
         });
 }
 
@@ -182,40 +110,28 @@ fn spawn_pod(commands: &mut Commands, a: &PodAssets, id: u64, landing: Vec3) {
 #[allow(clippy::type_complexity)]
 fn move_pods(
     clock: Res<DropClock>,
-    assets: Option<Res<PodAssets>>,
+    assets: Option<Res<DustAssets>>,
     states: Query<&RoyaleState>,
-    mut pods: Query<(&mut Pod, &mut Transform, &Children), (Without<PodFlame>, Without<PodDoor>)>,
-    mut flames: Query<(&mut Visibility, &mut Transform), (With<PodFlame>, Without<PodDoor>)>,
-    mut doors: Query<&mut Transform, (With<PodDoor>, Without<PodFlame>, Without<Pod>)>,
+    mut pods: Query<(&mut Pod, &mut Transform, &Children), (Without<PodFlame>, Without<PodHatch>)>,
+    mut flames: Query<(&mut Visibility, &mut Transform), (With<PodFlame>, Without<PodHatch>)>,
+    mut doors: Query<&mut Transform, (With<PodHatch>, Without<PodFlame>, Without<Pod>)>,
     mut commands: Commands,
 ) {
     let r = royale();
     let Some(fall) = PodFall::new(&r.drop) else { return };
     let landed_stage = states.iter().next().is_some_and(|s| matches!(s.stage, RoyaleStage::Fight | RoyaleStage::Over));
     let t = if landed_stage { fall.fall_s() + r.drop.step_out_s } else { clock.t };
-    let heading = fall.heading();
-    let back = Vec3::new(-heading.x, 0.0, -heading.z).normalize_or(Vec3::Z);
-    let upright = Quat::from_rotation_arc(Vec3::NEG_Z, back);
     for (mut pod, mut tf, kids) in &mut pods {
         let down = t >= fall.fall_s();
-        tf.translation = fall.position(pod.landing, t);
-        tf.rotation = if down { upright } else { Quat::from_rotation_arc(Vec3::NEG_Y, heading) };
-        let burn: f32 = if fall.braking(t) {
-            1.0
-        } else if down {
-            0.0
-        } else {
-            0.4
-        };
+        let (burn, open) = pose(&mut tf, &fall, pod.landing, t, r.drop.step_out_s);
         for k in kids.iter() {
             if let Ok((mut vis, mut ft)) = flames.get_mut(k) {
                 vis.set_if_neq(if burn > 0.0 { Visibility::Inherited } else { Visibility::Hidden });
-                ft.scale = Vec3::new(burn.max(0.3), burn, burn.max(0.3));
+                ft.translation.y = -1.3 * burn;
+                ft.scale = Vec3::new(burn.max(0.3), burn.max(0.001), burn.max(0.3));
             }
             if let Ok(mut dt) = doors.get_mut(k) {
-                // The hatch blows open halfway through the step-out.
-                let open = ((t - fall.fall_s() - r.drop.step_out_s * 0.5) / 0.25).clamp(0.0, 1.0);
-                dt.rotation = Quat::from_rotation_y(-1.9 * open);
+                dt.rotation = hatch_turn(open);
             }
         }
         if down && !pod.landed {
@@ -226,12 +142,13 @@ fn move_pods(
                 && let Some(a) = &assets
             {
                 for k in 0..7 {
-                    let dir = Quat::from_rotation_y(k as f32 / 7.0 * std::f32::consts::TAU) * Vec3::new(1.6, 0.4, 0.0);
+                    let dir =
+                        Quat::from_rotation_y(k as f32 / 7.0 * std::f32::consts::TAU) * Vec3::new(1.25, 0.15, 0.0);
                     commands.spawn((
                         Mesh3d(a.puff.clone()),
                         MeshMaterial3d(a.dust.clone()),
-                        Transform::from_translation(pod.landing + dir).with_scale(Vec3::splat(0.6)),
-                        Dust { age: 0.0, life: 1.6 + k as f32 * 0.08, grow: 2.6 },
+                        Transform::from_translation(pod.landing + dir).with_scale(Vec3::splat(0.15)),
+                        Dust { age: 0.0, life: 0.75 + k as f32 * 0.05, drift: dir * 3.0 },
                         NotShadowCaster,
                         DespawnOnExit(AppState::InGame),
                     ));
@@ -252,7 +169,8 @@ fn puff_dust(time: Res<Time>, mut puffs: Query<(Entity, &mut Dust, &mut Transfor
             continue;
         }
         let k = d.age / d.life;
-        t.scale = Vec3::splat(0.6 + d.grow * k.sqrt());
-        t.translation.y += dt * 0.8 * (1.0 - k);
+        let size = (0.15 + 1.25 * k.sqrt()) * (1.0 - k * k);
+        t.scale = Vec3::new(size, size * 0.42, size);
+        t.translation += dt * d.drift * (1.0 - k);
     }
 }
