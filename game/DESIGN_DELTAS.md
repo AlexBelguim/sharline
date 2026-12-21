@@ -4544,8 +4544,7 @@ maybe some weed"). `val_etf/src/ground_cover.rs`, `vetf_art/src/harbour/surface.
 ## 110. HULLFALL: the wreck refitted around the shaped hull (2026-12-21)
 
 DIRECTION_LOG 77 ("the wreck's collision and interiors are rebuilt around the shaped pieces"), `SHIP.md` 6. Asked
-for by the user after the Blender trial (109). Tail, Hold Aft and Hold Fore are done; **the Bow is not** (it still
-moves as its old box; the shaped bow shows only in capture state `ship=pieces`).
+for by the user after the Blender trial (109). Tail, Hold Aft and Hold Fore are done here; the Bow followed in 112.
 
 - **One description of the ship.** The rings (the cross-sections along the ship) moved to the sim crate
   (`sim/src/rings.rs`); the art, the collision and the Blender script all read them (the script parses the Rust
@@ -4579,7 +4578,7 @@ moves as its old box; the shaped bow shows only in capture state `ship=pieces`).
 - **Blender's exact booleans** now and then return nothing for a sound cut. `boolean()` checks the area left,
   retries with the cutter nudged, then with the manifold and float solvers, and stops the build if all fail (Hold
   Fore's second hatch needs the manifold solver).
-- **Not done:** the Bow; the scar's stronger S and wider gouges; SHIP.md 6.7's "no slab ramps" inside; the dents make
+- **Not done:** the scar's stronger S and wider gouges; SHIP.md 6.7's "no slab ramps" inside; the dents make
   the drawn skin up to about 1.5 m inside the collision in places; nests and turrets on the top decks now stand under
   the shoulders and want a look in a playtest.
 
@@ -4604,3 +4603,25 @@ DIRECTION_LOG 76 ("buildings are not plain boxes") and 77 ("HULLFALL's yards mov
   ridges are about 4.7 m.
 - **Not done:** the hull plate through Pinewatch's north-east house is still a plain plate standing through an
   undamaged house; the nests' views of Pinewatch pass their budgets but want a look in a playtest.
+
+## 112. HULLFALL: the Bow refitted around the shaped hull (2026-12-21)
+
+The last section of 110's refit. The Bow moves (MV1, the Settle), so its skin is part of its own pieces and is posed
+with them.
+
+- **The box stays inside the skin.** The forebody is wider than the Bow's 32 m box as far as `bow::NOSE` (a 70), so
+  the decks, cabins, stairs, crew pad and bulkheads are where they were. Forward of it the hull tapers: the bottom,
+  the walls up to the bridge deck and the two decks step in every 2 m with the rings (`bow::nose_steps`), and the
+  bridge reaches out to the skin itself under the crown.
+- **The skin** (`skin::bow`): panels over a 0 to 108 (the nose runs 18 m past the old front wall), nothing left out
+  for the ground. Plates close the space between skin and box at the torn stern and behind the bridge. Cut out
+  (`BOW_GASHES`, in `skin_openings.json` for the Blender mesh): the lip breach low on the north side, the south
+  window.
+- **Riding it.** The carrier cells cover the skin's footprint (`bow::SKIN`), so whoever stands on the shoulders,
+  the crown or the nose rides the Settle too.
+- **Drawn** as the glb's `bow` piece under the Bow's moving entity (capture's `ship=pieces` state has nothing left
+  to add). `frame_of` still reads the first piece, the bottom, which now ends at the nose.
+- **Changed for players:** the front door at the keel walk opens into the closed nose, not onto the gorge; the
+  bridge's windows look into the nose and its glass does not let bullets or sight through (the skin collides there),
+  so the bridge is no longer a place to see or shoot from. Whether the bridge should see out again is a design
+  call for a playtest.

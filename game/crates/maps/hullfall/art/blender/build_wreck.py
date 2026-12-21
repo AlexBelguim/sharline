@@ -1160,6 +1160,9 @@ BIG = 99.0
 TAIL_BUILT = (0.0, 75.0, [(-22.0, 22.0, 0.0, 28.0)], [(-22.0, 22.0, 0.0, BIG)])
 AFT_BUILT = (0.0, 85.0, [(-15.0, 15.0, 0.0, BIG), (-BIG, BIG, 17.0, BIG)], [(-15.0, 15.0, 0.0, BIG), (-BIG, BIG, 17.0, BIG)])
 FORE_BUILT = (0.0, 85.0, [(-15.0, 15.0, 0.0, BIG), (-BIG, BIG, 14.0, BIG)], [(-15.0, 15.0, 0.0, BIG), (-BIG, BIG, 14.0, BIG)])
+# the Bow's box (bow.rs: 32 wide, from 3 under the piece's z = 0 to 17 over it) as far as the nose (NOSE), where a
+# plate stands behind the bridge; the lip breach passes it low on the north side
+BOW_BUILT = (0.0, 70.0, [(-16.0, 16.0, -3.0, 17.0)], [(-16.0, 16.0, -3.0, 17.0), (-BIG, -16.0, -2.6, 3.4)])
 # the Tail's crown is stripped over its roof; the hoops that stand there; the fin's stump (skin.rs CROWN, HOOPS, FIN)
 CROWN = (0.6, 75.0)
 HOOPS = (8.5, 17.0, 25.5, 34.0, 42.5, 63.75, 72.0)
@@ -1231,6 +1234,7 @@ def bow():
     h = Hull(
         "bow", 364.0, 480.0, o, torn=((9.0, 41), None), pitch=10.0, scrape=(23.5, 4.0),
         dents=((471.0, 22.0, 9.0, 4.0, 1.8), (476.0, 3.0, 6.0, 5.0, 1.2), (410.0, 23.0, 18.0, 3.0, 1.2)),
+        built=BOW_BUILT,
     )  # fmt: skip
 
     def parts(mb, h):

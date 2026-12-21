@@ -612,3 +612,27 @@ fn print_hull_shots() {
         );
     }
 }
+
+/// Prints capture shots of the Bow (eye and look-at in the Bow's own frame at the start).
+#[test]
+#[ignore]
+fn print_bow_shots() {
+    let f = bow::frame(bow::stage_pose(0));
+    for (name, eye, look, fov) in [
+        ("bow_north", (60.0, -70.0, 30.0), (60.0, 0.0, 8.0), 65),
+        ("bow_south", (40.0, 75.0, 25.0), (50.0, 0.0, 8.0), 65),
+        ("bow_stern", (-45.0, -14.0, 14.0), (10.0, 0.0, 8.0), 65),
+        ("bow_breach", (72.0, -34.0, 4.0), (70.0, -10.0, 3.0), 75),
+        ("bow_keel_walk", (20.0, 0.0, 3.2), (60.0, 0.0, 3.2), 80),
+        ("bow_crew_deck", (50.0, -6.0, 9.2), (75.0, 4.0, 9.2), 85),
+        ("bow_bridge", (72.0, -9.0, 16.2), (90.0, 3.0, 17.0), 90),
+        ("bow_nose", (135.0, -30.0, 20.0), (95.0, 0.0, 10.0), 60),
+        ("bow_top", (30.0, 0.0, 26.0), (80.0, 0.0, 22.0), 80),
+    ] {
+        let (e, l) = (f.p(Vec3::from(eye)), f.p(Vec3::from(look)));
+        println!(
+            "        (name: \"{name}\", eye: ({:.1}, {:.1}, {:.1}), look_at: ({:.1}, {:.1}, {:.1}), fov: {fov}),",
+            e.x, e.y, e.z, l.x, l.y, l.z
+        );
+    }
+}

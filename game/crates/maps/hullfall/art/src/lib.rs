@@ -408,8 +408,7 @@ fn spawn_hullfall(
         add(&mut commands, built, format!("Site {i} {j}"), m, true);
     }
     // the shaped hull (DIRECTION_LOG 77): the Blender-made skin of the Tail and the holds round the insides that are
-    // built, and the thrown pieces. Its collision is `skin.rs`'s. The Bow's shaped piece waits for the Bow's own refit:
-    // it is shown only in capture's `ship=pieces` state, in place of the built Bow
+    // built, and the thrown pieces. Its collision is `skin.rs`'s. The Bow's shaped piece rides with the Bow (below)
     let mut shaped = ArtMesh::default();
     let mut bow_piece = ArtMesh::default();
     for (name, mesh) in wreck_glb::load() {
@@ -421,7 +420,7 @@ fn spawn_hullfall(
     add(&mut commands, e, "Shaped hull".into(), shaped, true);
     // the ship's mock, hidden outside capture's `ship` state
     for (mock, frame, mesh) in
-        [(ShipMock::Whole, whole_ship_frame(), ship::whole()), (ShipMock::Pieces, Frame::WORLD, bow_piece)]
+        [(ShipMock::Whole, whole_ship_frame(), ship::whole()), (ShipMock::Pieces, Frame::WORLD, ArtMesh::default())]
     {
         let e = commands
             .spawn((Name::new("Ship mock"), mock, frame_transform(&frame), Visibility::Hidden, ChildOf(root)))
@@ -436,6 +435,11 @@ fn spawn_hullfall(
         .spawn((Name::new("The Bow"), BowArt, frame_transform(&start), Visibility::default(), ChildOf(root)))
         .id();
     add(&mut commands, b, "Bow".into(), art.bow, true);
+    // its shaped skin: the piece is modelled where the Bow lies at the start, so under the Bow it is moved back by
+    // that start
+    let inv = Transform::from_matrix(frame_transform(&start).to_matrix().inverse());
+    let skin = commands.spawn((Name::new("Bow skin"), inv, Visibility::default(), ChildOf(b))).id();
+    add(&mut commands, skin, "Bow skin".into(), bow_piece, true);
     let d =
         commands.spawn((Name::new("Bow doors"), BowDoors, Transform::default(), Visibility::Hidden, ChildOf(b))).id();
     add(&mut commands, d, "Bow doors".into(), art.bow_doors, true);

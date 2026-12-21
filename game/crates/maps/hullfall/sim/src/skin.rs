@@ -31,6 +31,7 @@ pub const TAIL_X: f32 = 20.0;
 pub const AFT_X: f32 = 150.0;
 pub const FORE_X: f32 = 249.0;
 pub const NECK_X: f32 = 354.0;
+pub const FOREBODY_X: f32 = 372.0;
 /// The coupling ring's middle.
 pub const RING_X: f32 = 242.0;
 
@@ -161,7 +162,7 @@ fn girths(r: &Ring) -> Vec<f32> {
 
 /// The skin's panels over the run `x` (local), with `cuts` left out and nothing where the whole panel is deep under
 /// the ground.
-fn skin(out: &mut Vec<Piece>, run: &Run, x: (f32, f32), cuts: &[Cut]) {
+fn skin(out: &mut Vec<Piece>, run: &Run, x: (f32, f32), cuts: &[Cut], buried: bool) {
     // the stations: even spans, and the cuts' edges
     let mut xs = vec![x.0, x.1];
     for c in cuts {
@@ -241,15 +242,34 @@ fn skin(out: &mut Vec<Piece>, run: &Run, x: (f32, f32), cuts: &[Cut]) {
             }
             let quad = [run.at(xa, w[0]), run.at(xa, w[1]), run.at(xb, w[0]), run.at(xb, w[1])];
             // nothing deep under the ground
-            if quad.iter().all(|p| {
-                let q = run.frame.p(*p);
-                q.z < super::terrain::ground(q.x, q.y) - 2.5
-            }) {
+            if !buried
+                && quad.iter().all(|p| {
+                    let q = run.frame.p(*p);
+                    q.z < super::terrain::ground(q.x, q.y) - 2.5
+                })
+            {
                 continue;
             }
             panel(out, &run.frame, quad, run.mid(xm), THICK);
         }
     }
+}
+
+/// The Bow's run (its own frame's `a`), and what is torn out of its skin (the skin's frame: `z` is the Bow's
+/// `c` - 3): the lip breach low on the north side, the window on the south.
+pub const BOW_RUN: (f32, f32) = (0.0, 108.0);
+pub const BOW_GASHES: [Gash; 2] = [(58.0, 84.0, -40.0, -15.0, -2.6, 3.4), (60.0, 63.0, 15.0, 40.0, 5.0, 8.0)];
+
+/// The Bow's skin in the Bow's own frame (it moves with the Settle, so nothing of it is left out for the ground): the
+/// panels, the plate round the box at the torn stern, the plate behind the bridge.
+pub fn bow(out: &mut Vec<Piece>) {
+    let run = Run { frame: Frame::WORLD.at(Vec3::new(0.0, 0.0, 3.0)), x_off: FOREBODY_X };
+    let cuts: Vec<Cut> = BOW_GASHES.iter().map(|g| Cut::Gash(*g)).collect();
+    skin(out, &run, BOW_RUN, &cuts, true);
+    let (w, h) = (super::bow::HALF_W, super::bow::HEIGHT - 3.0);
+    end_plate(out, &run, (0.0, 0.6), &[(-w, w, -3.0, h)]);
+    let n = super::bow::NOSE;
+    end_plate(out, &run, (n - 0.6, n), &[(-w, w, -3.0, h), (-40.0, -w, -2.6, 3.4)]);
 }
 
 /// A plate across the hull at local `x` (its run), filling section `r` but for the rectangles `open`
@@ -445,7 +465,7 @@ fn hold(out: &mut Vec<Piece>, sec: &Section, x_off: f32, x: (f32, f32), breaches
     let mut cuts = hatch_cuts(x_off, sec.len);
     cuts.extend(ts.iter().map(|t| Cut::Mouth(*t)));
     cuts.extend(gashes.iter().map(|g| Cut::Gash(*g)));
-    skin(out, &run, x, &cuts);
+    skin(out, &run, x, &cuts, false);
     let w = sec.half_w;
     // (shut below the top deck only: the galleries under the shoulders are open at their ends)
     for x in [(0.0, PLATE), (sec.len - PLATE, sec.len)] {
@@ -479,7 +499,7 @@ fn tail(out: &mut Vec<Piece>) {
     let mut cuts = vec![Cut::Crown { x: CROWN }];
     cuts.extend(ts.iter().map(|t| Cut::Mouth(*t)));
     cuts.extend(bells.iter().map(|b| Cut::Bell(*b)));
-    skin(out, &run, TAIL_RUN, &cuts);
+    skin(out, &run, TAIL_RUN, &cuts, false);
     // the hoops over the roof
     for x in HOOPS {
         let gs: Vec<f32> = girths(&run.ring(x)).into_iter().filter(|g| *g >= 6.0 && *g <= 16.0).collect();
@@ -590,7 +610,7 @@ fn thrown(out: &mut Vec<Piece>) {
     let at = |name: &str| frames.iter().find(|f| f.0 == name).expect("a thrown piece").1;
     // the neck: a drum, shut at both ends
     let neck = Run { frame: at("neck"), x_off: NECK_X };
-    skin(out, &neck, NECK_RUN, &[]);
+    skin(out, &neck, NECK_RUN, &[], false);
     end_plate(out, &neck, (NECK_RUN.0, NECK_RUN.0 + THICK), &[]);
     end_plate(out, &neck, (NECK_RUN.1 - THICK, NECK_RUN.1), &[]);
     lift_pod(out, at("lift_pod"));
@@ -682,12 +702,14 @@ pub fn openings_json() -> String {
         );
     }
     s += "  ],\n  \"gashes\": [\n";
-    for (i, g) in AFT_GASHES.iter().enumerate() {
+    let gs: Vec<(&str, &Gash)> =
+        AFT_GASHES.iter().map(|g| ("hold_aft", g)).chain(BOW_GASHES.iter().map(|g| ("bow", g))).collect();
+    for (i, (piece, g)) in gs.iter().enumerate() {
         s += &format!(
-            "    {{\"piece\": \"hold_aft\", \"lo\": {}, \"hi\": {}}}{}\n",
+            "    {{\"piece\": \"{piece}\", \"lo\": {}, \"hi\": {}}}{}\n",
             v(Vec3::new(g.0, g.2, g.4)),
             v(Vec3::new(g.1, g.3, g.5)),
-            if i + 1 < AFT_GASHES.len() { "," } else { "" }
+            if i + 1 < gs.len() { "," } else { "" }
         );
     }
     s += "  ]\n}\n";

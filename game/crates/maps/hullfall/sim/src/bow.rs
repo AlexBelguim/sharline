@@ -67,24 +67,76 @@ pub fn door_leaf(name: &str) -> Option<Piece> {
     out.pop()
 }
 
+/// Aft of here the Bow's insides are a box inside the shaped skin; forward of it the hull tapers, and the decks and
+/// walls step in with it (the bridge reaches out to the skin itself).
+pub const NOSE: f32 = 70.0;
+const NOSE_STEP: f32 = 4.0;
+
+/// The nose's steps: (a0, a1, the walls' outer half width).
+fn nose_steps() -> Vec<(f32, f32, f32)> {
+    use super::skin::{FOREBODY_X, half_at};
+    let n = ((LEN - NOSE) / NOSE_STEP).round() as usize;
+    (0..n)
+        .map(|i| {
+            let (a0, a1) = (NOSE + NOSE_STEP * i as f32, NOSE + NOSE_STEP * (i + 1) as f32);
+            let r = super::rings::ring_at(FOREBODY_X + a1);
+            // (ship z is c - 3)
+            let at = |c: f32| half_at(&r, c - 3.0);
+            let wall = [KEEL_WALK, CREW_DECK, BRIDGE_DECK].into_iter().map(at).fold(HALF_W + 0.5, f32::min) - 0.5;
+            (a0, a1.min(LEN - 0.6), wall)
+        })
+        .collect()
+}
+
 fn build(out: &mut Vec<Piece>) {
     let mut k = Kit::new(out, Frame::WORLD);
     let (l, w, h) = (LEN, HALF_W, HEIGHT);
     let iw = w - 0.6;
-    // the shell: bottom, sides (the lip breach on the north side, a window on the south), roof, stern and front
-    k.bx((0.0, l), (-w, w), (0.0, KEEL_WALK), Role::Deck);
-    k.wall_x((0.0, l), (-w, -iw), (KEEL_WALK, h), &[hole(58.0, 84.0, KEEL_WALK, 5.5)], Role::Hull);
-    k.wall_x((0.0, l), (iw, w), (KEEL_WALK, h), &[hole(60.0, 63.0, 8.5, 10.5)], Role::Hull);
-    k.bx((0.0, l), (-iw, iw), (h - 0.6, h), Role::Hull);
+    let steps = nose_steps();
+    // the box inside the shaped skin (`skin::bow`; DIRECTION_LOG 77): bottom (the first piece: `frame_of` reads it),
+    // sides (the lip breach on the north side, a window on the south), roof and stern, as far as the nose
+    k.bx((0.0, NOSE), (-w, w), (0.0, KEEL_WALK), Role::Deck);
+    k.wall_x((0.0, NOSE), (-w, -iw), (KEEL_WALK, h), &[hole(58.0, 84.0, KEEL_WALK, 5.5)], Role::Hull);
+    k.wall_x((0.0, NOSE), (iw, w), (KEEL_WALK, h), &[hole(60.0, 63.0, 8.5, 10.5)], Role::Hull);
+    // (the roof lies between the solid upper decks and the skin's crown: nobody sees it, so it is not drawn)
+    k.bx((0.0, NOSE), (-iw, iw), (h - 0.6, h), Role::Skin);
     k.wall_y((-iw, iw), (0.0, 0.6), (KEEL_WALK, h - 0.6), &[hole(-2.0, 2.0, KEEL_WALK, 5.5)], Role::Hull);
+    // the nose: the bottom, the walls up to the bridge deck and the two decks step in as the hull tapers
+    let bridge =
+        |a: f32| super::skin::half_at(&super::rings::ring_at(super::skin::FOREBODY_X + a), BRIDGE_DECK - 3.0) - 0.3;
+    for &(a0, a1, sw) in &steps {
+        let si = sw - 0.6;
+        k.bx((a0, a1), (-sw, sw), (0.0, KEEL_WALK), Role::Deck);
+        let breach = [hole(58.0, 84.0, KEEL_WALK, 5.5)];
+        k.wall_x(
+            (a0, a1),
+            (-sw, -si),
+            (KEEL_WALK, BRIDGE_DECK - 0.5),
+            if a0 < 84.0 { &breach } else { &[] },
+            Role::Bulkhead,
+        );
+        k.wall_x((a0, a1), (si, sw), (KEEL_WALK, BRIDGE_DECK - 0.5), &[], Role::Bulkhead);
+        k.bx((a0, a1), (2.0, si), (KEEL_WALK, CREW_DECK - 0.5), Role::Machinery);
+        k.floor((a0, a1), (-si, si), (CREW_DECK - 0.5, CREW_DECK), &[], Role::Deck);
+        // the bridge deck reaches to the skin, metre by metre
+        // (finer where the nose closes fastest, so no gap by the skin is wide enough to fall through)
+        let n = ((a1 - a0) / if a0 < 82.0 { 2.0 } else { 1.0 }).ceil() as usize;
+        for j in 0..n {
+            let (b0, b1) = (a0 + (a1 - a0) * j as f32 / n as f32, a0 + (a1 - a0) * (j + 1) as f32 / n as f32);
+            let half = bridge(b1);
+            k.floor((b0, b1), (-half, half), (BRIDGE_DECK - 0.5, BRIDGE_DECK), &[(74.0, 86.0, -1.5, 1.5)], Role::Deck);
+        }
+    }
+    // the bridge's front frames: a door to the nose at the keel walk, the bridge's windows
+    let fw = steps.last().map_or(iw, |s| s.2);
     k.wall_y(
-        (-iw, iw),
+        (-fw, fw),
         (l - 0.6, l),
         (KEEL_WALK, h - 0.6),
-        &[hole(-2.0, 2.0, KEEL_WALK, 5.5), hole(-12.0, 12.0, 15.5, 18.5)],
-        Role::Hull,
+        &[hole(-2.0, 2.0, KEEL_WALK, 5.5), hole(-10.0, 10.0, 15.5, 18.5)],
+        Role::Bulkhead,
     );
-    let (a0, a1) = (0.6, l - 0.6);
+    let (a0, a1) = (0.6, NOSE);
     // the keel walk (b -2..2) runs the whole length under a low ceiling; machinery either side; the lower hold opens
     // on its north side from a 50
     k.bx((a0, 50.0), (-2.0, 2.0), (5.5, CREW_DECK - 0.5), Role::Machinery);
@@ -123,13 +175,14 @@ fn build(out: &mut Vec<Piece>) {
     for a in [31.5, 38.5] {
         k.bx((a, a + 0.2), (8.0, iw), (CREW_DECK, 12.5), Role::Bulkhead);
     }
-    // the bridge deck and the stair up to it
-    k.floor((70.0, a1), (-iw, iw), (BRIDGE_DECK - 0.5, BRIDGE_DECK), &[(74.0, 86.0, -1.5, 1.5)], Role::Deck);
+    // the stair up to the bridge deck
     k.slab((74.0, 86.0), (-1.5, 1.5), CREW_DECK, BRIDGE_DECK, Rise::PosX, 0.4, Role::Stair);
     // consoles under the bridge windows
     k.bx((86.5, 88.0), (-10.0, 10.0), (BRIDGE_DECK, BRIDGE_DECK + 1.0), Role::Machinery);
     // the crew pad
     k.bx((PAD.0 - PAD_HALF, PAD.0 + PAD_HALF), (PAD.1 - PAD_HALF, PAD.1 + PAD_HALF), (CREW_DECK, PAD_TOP), Role::Pad);
+    // the shaped skin round it all
+    super::skin::bow(out);
 }
 
 // ------------------------------------------------------------------------------------------------- the Settle
@@ -247,15 +300,19 @@ fn carrier(min: Vec3, max: Vec3) -> Brush {
     Brush { planes, min, max, kind: BrushKind::Solid, look: Look::Invisible, ramp: None, phys: None }
 }
 
+/// The shaped skin's bounds in the Bow's frame (its keel hangs under the box, its crown and shoulders stand over and
+/// outside it, its nose runs on): whoever stands anywhere on it rides.
+pub const SKIN: (Vec3, Vec3) = (Vec3::new(-1.0, -21.5, -5.5), Vec3::new(109.0, 21.5, 24.0));
+
 /// The carrier cells for a move from pose `prev` to pose `now`.
 pub fn carriers(prev: Pose, now: Pose) -> Vec<(Brush, Vec3)> {
     let cell = HullfallData::get().settle.carry_cell_m;
     let (fp, fnow) = (frame(prev), frame(now));
     // the footprint's bounds (design x, y)
     let (mut lo, mut hi) = (Vec2::splat(f32::INFINITY), Vec2::splat(f32::NEG_INFINITY));
-    for a in [0.0, LEN] {
-        for b in [-HALF_W, HALF_W] {
-            for c in [0.0, HEIGHT] {
+    for a in [SKIN.0.x, SKIN.1.x] {
+        for b in [SKIN.0.y, SKIN.1.y] {
+            for c in [SKIN.0.z, SKIN.1.z] {
                 let p = fnow.p(Vec3::new(a, b, c)).truncate();
                 lo = lo.min(p);
                 hi = hi.max(p);
@@ -275,10 +332,10 @@ pub fn carriers(prev: Pose, now: Pose) -> Vec<(Brush, Vec3)> {
                 let z = o.z + (c - (p.x - o.x) * w.x - (p.y - o.y) * w.y) / w.z;
                 p.extend(z)
             };
-            let (bot, top) = (at(0.0), at(HEIGHT + 0.1));
+            let (bot, top) = (at(SKIN.0.z), at(SKIN.1.z + 0.1));
             let mid = at(HEIGHT * 0.5);
             let l = fnow.local(mid);
-            if l.x < -0.5 || l.x > LEN + 0.5 || l.y.abs() > HALF_W + 0.5 {
+            if l.x < SKIN.0.x - 0.5 || l.x > SKIN.1.x + 0.5 || l.y.abs() > SKIN.1.y + 0.5 {
                 continue;
             }
             let moved = fnow.p(l) - fp.p(l);
