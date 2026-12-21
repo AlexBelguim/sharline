@@ -978,6 +978,7 @@ def overpass_and_underpass():
 
 def sluice():
     """Where the river leaves through the dike: wing walls along the channel and a gate bridge on the crest."""
+    grey = "SLUICE_GATES" not in ART_SITES            # sites/sluice draws it; the collision stays
     for side in (-1, 1):
         pts_side = []
         for y in np.arange(14.0, -26.0, -4.0):
@@ -992,22 +993,22 @@ def sluice():
             for q, z in ((a, za), (b, zb)):
                 for o in (-0.5, 0.5):
                     pts += [(q[0] + o, q[1], WATER_DN - 2.0), (q[0] + o, q[1], z)]
-            emit_hull("Concrete", pts, name=f"sluice_wall_{side}_{k}")
+            emit_hull("Concrete", pts, name=f"sluice_wall_{side}_{k}", visual=grey)
     i = np.argmin(np.abs(RIVER.P[:, 1] + 7.0))
     p = RIVER.P[i]
     yaw = math.atan2(RIVER.n[i][1], RIVER.n[i][0])
-    emit_box("Concrete", (p[0], p[1], CREST - 0.6), (52.0, 4.0, 0.6), yaw, name="sluice_bridge")
+    emit_box("Concrete", (p[0], p[1], CREST - 0.6), (52.0, 4.0, 0.6), yaw, name="sluice_bridge", visual=grey)
     for k in range(6):
         q = p + RIVER.n[i] * (-20 + k * 8)
-        emit_box("Concrete", (q[0], q[1], WATER_DN - 2.0), (1.2, 6.0, CREST - 0.6 - WATER_DN + 2.0), yaw, name=f"sluice_pier_{k}")
+        emit_box("Concrete", (q[0], q[1], WATER_DN - 2.0), (1.2, 6.0, CREST - 0.6 - WATER_DN + 2.0), yaw, name=f"sluice_pier_{k}", visual=grey)
         if k < 5:
             g = p + RIVER.n[i] * (-16 + k * 8) + RIVER.t[i] * 1.5
-            emit_box("Metal", (g[0], g[1], WATER_DN - 0.5), (6.6, 0.3, CREST - WATER_DN), yaw, name=f"sluice_gate_{k}")
+            emit_box("Metal", (g[0], g[1], WATER_DN - 0.5), (6.6, 0.3, CREST - WATER_DN), yaw, name=f"sluice_gate_{k}", visual=grey)
     for side in (-1, 1):
         q = p + RIVER.t[i] * side * 2.0
-        emit_box("Metal", (q[0], q[1], CREST), (52.0, 0.1, 1.1), yaw, name=f"sluice_rail_{side}")
+        emit_box("Metal", (q[0], q[1], CREST), (52.0, 0.1, 1.1), yaw, name=f"sluice_rail_{side}", visual=grey)
     gh = p + RIVER.n[i] * 30.0
-    emit_box("Wall", (gh[0], gh[1], CREST - 0.2), (6.0, 5.0, 3.5), yaw, name="sluice_gatehouse")
+    emit_box("Wall", (gh[0], gh[1], CREST - 0.2), (6.0, 5.0, 3.5), yaw, name="sluice_gatehouse", visual=grey)
 
 
 # ------------------------------------------------------------------ POI greyboxes
@@ -1129,7 +1130,8 @@ def seg_gapped(a, b, za, zb, zz, gaps):
 # Sites whose art is its own kit scene (sites/<site>/<site>.py writes kit/<site>.glb): their greyboxes here are
 # collision only. Take a site out of the table to draw its greyboxes again (and take its scene off the manifest).
 ART_SITES = {"GAS": "kit/gas_station.glb", "SUBSTATION": "kit/substation.glb", "FARM": "kit/farm.glb",
-             "HUT": "kit/hut.glb", "SLUICE": "kit/sluice_house.glb", "CHAPEL": "kit/chapel.glb", "FIELD": "kit/field.glb"}
+             "HUT": "kit/hut.glb", "SLUICE": "kit/sluice_house.glb", "CHAPEL": "kit/chapel.glb", "FIELD": "kit/field.glb",
+             "SLUICE_GATES": "kit/sluice.glb"}
 # field structures an art site covers, by rectangle: the block the chapel stands in, then sites/field's six
 ART_RECTS = {(276.0, 522.0, 282.0, 528.0), (268.0, 228.0, 271.0, 231.0), (512.0, 300.0, 520.0, 306.0),
              (1000.0, 790.0, 1016.0, 800.0), (1222.0, 214.0, 1232.0, 222.0), (80.0, 240.0, 96.0, 252.0),

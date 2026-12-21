@@ -37,9 +37,10 @@ BOXES += [
     (1222, 214, 3.2, 1232, 222, 8.9),       # the pumping station
     (80, 240, 0.3, 96, 252, 4.2),           # the sheepfold
     (200, 292, -2.45, 236, 308, 2.1),       # the hay barn
+    (694, -25, -5.8, 757.2, 18.2, 9.2),     # the sluice: wing walls, piers, gates, bridge, rails, gatehouse
 ]
 SCENES = ['kit/gas_station.glb', 'kit/substation.glb', 'kit/farm.glb', 'kit/hut.glb', 'kit/sluice_house.glb',
-          'kit/chapel.glb', 'kit/field.glb']
+          'kit/chapel.glb', 'kit/field.glb', 'kit/sluice.glb']
 MATERIALS = {'M_X_Wall', 'M_X_Roof', 'M_X_Metal', 'M_X_Concrete', 'M_X_Accent', 'M_X_Brick', 'M_X_Tank', 'M_X_Wood'}
 CTYPE = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}
 

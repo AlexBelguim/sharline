@@ -625,6 +625,23 @@ def box(lo, hi, mat, r=0., uv=None, rot=None):
     return o
 
 
+def solid(verts, polys, mat, uv=('m', 3.)):
+    """A closed solid from its corners and faces (for shapes read out of collision.json); normals are set outward."""
+    import bmesh
+    me = bpy.data.meshes.new(mat.name)
+    me.from_pydata([tuple(v) for v in verts], [], polys)
+    me.materials.append(mat)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(mat.name, me)
+    scene.collection.objects.link(o)
+    UVS.append((o, uv))
+    return o
+
+
 def ring(x0, y0, x1, y1, z0, z1, wd, mat, r=.008):
     """A flat rim round a rectangle (a coping, a capping): four strips, wd wide, laid inward from the edge."""
     box((x0, y0, z0), (x1, y0 + wd, z1), mat, r)
@@ -791,7 +808,7 @@ def cut_out(path, material):
     path.write_bytes(raw[:8] + struct.pack('<I', 20 + len(body) + len(rest)) + struct.pack('<I', len(body)) + b'JSON' + body + rest)
 
 
-def finish(name, origin, out, blend, flat_cards=(), max_triangles=120000):
+def finish(name, origin, out, blend, flat_cards=(), max_triangles=120000, yaw=0.):
     """One mesh: apply modifiers, lay the UVs, join, shade the contacts, save the .blend and export the GLB."""
     bpy.ops.object.select_all(action='SELECT')
     bpy.context.view_layer.objects.active = scene.objects[0]
@@ -823,6 +840,7 @@ def finish(name, origin, out, blend, flat_cards=(), max_triangles=120000):
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     contacts(obj, flat_cards)
     obj.location = origin
+    obj.rotation_euler = (0, 0, yaw)            # a site built square in its own frame, turned to the map's
     obj.modifiers.new('Game tangents', 'TRIANGULATE')
     bpy.context.view_layer.update()
     triangles = sum(len(p.vertices) - 2 for p in obj.data.polygons)

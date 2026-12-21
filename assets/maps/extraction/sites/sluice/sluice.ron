@@ -1,0 +1,11 @@
+// The dike sluice's review cameras (design/systems/CAPTURE_MODE.md). Design frame; the deck is at z 5.67, eyes 1.6 above it.
+// `quality` is low because that is what fits a 16 GB software-rendered run; drop the line for a new player's settings.
+(map:"extraction",out:"game/target/sluice-review",size:(1600,900),lighting:"vibrant",quality:"low",shadows:"medium",shots:[
+    (name:"bird",bird:(yaw_deg:200,pitch_deg:35,bounds:((696.0,-22.0,-4.0),(758.0,16.0,9.0)))),
+    (name:"bird_out",bird:(yaw_deg:20,pitch_deg:30,bounds:((696.0,-22.0,-4.0),(758.0,16.0,9.0)))),
+    (name:"deck",eye:(700.5,-10.4,7.27),look_at:(745.0,-4.2,6.4),fov:78),
+    (name:"gear",eye:(717.0,-6.6,7.27),look_at:(722.5,-9.6,6.4),fov:72),
+    (name:"gatehouse",eye:(741.5,-5.0,7.27),look_at:(752.0,-2.8,7.0),fov:75),
+    (name:"upstream",eye:(736.0,20.0,1.0),look_at:(722.0,-7.0,1.0),fov:78),
+    (name:"quay",eye:(733.5,29.5,2.4),look_at:(722.0,-7.0,0.0),fov:70),
+])
