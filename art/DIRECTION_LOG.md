@@ -1167,3 +1167,15 @@
       lunge, a flinch, the pod's kick, a flipped SKITTER on its back): `machines.ron` `motion`.
     - **"Update our frames" is open**: asked back what should change on REARVIEW, WORKFRAME and SCRAP CLAW. The
       approved frames are not rebuilt on a guess.
+
+79. **2026-12-21, on the first white frame: frames at the uplink pod's quality.** The user: "i wnt the frames to be
+    the same quality like the uplink pod also the white on doesnt look like the ref".
+    - **The standard for player frames is the Lisle uplink pod's** (`assets/props/house_pods`, the LISLE 04 shard on
+      Berth 1): smooth curved shells, a painted glossy finish with real light on it (base colour, roughness and
+      metal maps; chips, dust), not boxes in flat palette colours. This replaces the flat frame look of item 52 for
+      every frame that is rebuilt to it (`frame_look.ron` `models` lists the ones still flat).
+    - **The white frame is rebuilt to the picture** (`frame_a1.py`): slim, a low round helmet over a black glass
+      visor, orange ear pucks, round shoulder caps with a teal dot, dark exposed joints, an orange knee disc, a
+      dark strut down the calf, white trainers on orange soles, a big soft olive pack with tan straps. The bold
+      orange stripes of the first build are gone (the picture has only small orange marks).
+    - REARVIEW, WORKFRAME and SCRAP CLAW follow once the user has seen the white frame at this standard.

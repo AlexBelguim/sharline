@@ -837,7 +837,7 @@ def paint_nodes(mat, ao_img, look):
     # under the game's sky light rather than going dark), and the occlusion `orm_ao` = (a, b): a + b x AO. The AO is
     # baked once: it is in the base colour already (`ao_floor`), so the occlusion map stays white by default (Bevy
     # would darken the sky light in the creases a second time).
-    r = N.math("ADD", rough, N.math("MULTIPLY", N.math("SUBTRACT", brush, 0.78), 0.25))
+    r = N.math("ADD", rough, N.math("MULTIPLY", N.math("SUBTRACT", brush, 0.78), look.get("brush_rough", 0.25)))
     r = N.math("ADD", r, N.math("MULTIPLY", chip, look.get("chip_rough", -0.12)))
     if rust_mask is not None:
         r = N.math("ADD", r, N.math("MULTIPLY", rust_mask, 0.22))
@@ -909,7 +909,14 @@ def bake_maps(ob, tag, size, work, look, samples=24, emit_size=1024):
         nt.nodes.remove(em)
 
     ao_img = image(f"_{tag}_ao", size, "Non-Color")
+    # Only this mesh takes part in the occlusion: the distant mesh and the arms lie in the same place, and where a
+    # curved shell's decimated copy stands a hair outside it, it would bake grey patches into the shell.
+    others = [o for o in scene.objects if o.type == "MESH" and o is not ob and not o.hide_render]
+    for o in others:
+        o.hide_render = True
     bake_into(ao_img, "AO", None, smp=samples)
+    for o in others:
+        o.hide_render = False
     base_s, orm_s, emit_s = paint_nodes(mat, ao_img, look)
     paths = {}
     base = image(f"{tag}_basecolor", size, "sRGB")

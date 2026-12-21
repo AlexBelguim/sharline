@@ -52,6 +52,10 @@ impl Plugin for FrameLookPlugin {
 pub struct FrameLookData {
     /// The body models that have a flat look; any other always shows its baked textures.
     pub models: Vec<String>,
+    /// The robot bodies built to the uplink pod's standard (DIRECTION_LOG 79: smooth shells, a painted glossy
+    /// finish): they have no flat look and always show their baked textures.
+    #[serde(default)]
+    pub painted: Vec<String>,
     /// The TEXTURE STYLE settings that show the frames flat (the others show the baked textures).
     pub flat_styles: Vec<TextureStyle>,
     pub roughness: f32,

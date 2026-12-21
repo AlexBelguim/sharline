@@ -1,0 +1,19 @@
+// The white frame (ANDROID) beside the Lisle uplink pod on Harbour Front's Berth 1: the frames' standard is the
+// pod's (DIRECTION_LOG 79).
+(
+    map: "harbour_front",
+    out: "art/mocks/capture/frames_uplink",
+    size: (1600, 900),
+    standard: [],
+    cast: (
+        frames: [
+            (frame: "android", at: (20.2, 58.3, 0.0), heading_deg: 172, armor: 0),
+        ],
+    ),
+    shots: [
+        (name: "android_uplink", eye: (19.3, 54.4, 1.3), look_at: (21.1, 59.4, 1.55), fov: 58,
+         note: "the white frame beside the uplink pod"),
+        (name: "android_uplink_close", eye: (19.7, 56.1, 1.35), look_at: (20.5, 58.6, 1.2), fov: 50),
+        (name: "android_uplink_back", eye: (18.6, 60.3, 1.5), look_at: (20.4, 58.4, 1.1), fov: 55),
+    ],
+)

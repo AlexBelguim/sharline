@@ -152,3 +152,21 @@ Clavicles 4.5 cm, upper arms 3 cm and forearms 4 cm longer than Rain's.
   (`ui/frames/android.png`) and the inventory picture (`ui/inventory/frames/android.png`, from
   `art/briefs/inventory/_src/render_items.py ... frame_a1`).
 - In-game pictures: `art/mocks/capture/frames_cast/` (capture mode's `cast`).
+
+### Rebuilt to the uplink pod's standard (2026-12-21, DIRECTION_LOG 79)
+
+The first build (bevelled boxes, bold orange stripes, flat palette colours) was rejected: "same quality like the
+uplink pod", and it did not look like the picture. `frame_a1.py` is now built from smooth shells:
+
+- `se` (superellipse sections), `spline`/`dense` (a Catmull-Rom curve through a few stations) and `org` (a shell
+  lofted through them) give round, unbevelled shells; `at` reads a shell's station at a height, to seat seams,
+  straps and marks on it. Other frames can copy these when they are rebuilt.
+- LOOK is a clean glaze: `brush=0`, `brush_rough=0.03` (new key: how much the brush texture moves the roughness),
+  low `blot`, no stripes, a few chips, dust toward the feet.
+- `bake_maps` hides every other mesh for the occlusion bake. A curved shell's decimated LOD1 stands a hair outside
+  it in places and baked grey patches into the white.
+- In the game it is in `frame_look.ron` `painted`, not `models`: no flat look, its baked maps always show. Its
+  flat PNGs are gone (`tools/frames_flat/palettes.json` still has an unused `a1`).
+- Hold check with `gun_offset (0.15, -0.10, 0.07)`: no stock point in the chest on any gun, hands on their grips
+  (worst miss 0.025 m, the WARDEN's left hand). In-game pictures: `art/mocks/capture/frames_uplink/`.
+- Not redone yet: the worn armor fit (`armor_look.ron` `a1`) against the new chest and helmet.

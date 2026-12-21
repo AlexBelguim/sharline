@@ -375,6 +375,10 @@
   {
    "when": "21 Dec",
    "text": "The white frame from your quay picture is built (frame A, working name ANDROID: bone white, orange stripes, olive pack, teal lights) and offered in the loadout with STANDARD's numbers. HOUND and SKITTER are rebuilt in Blender and move by themselves on top of the gait (breathing, head tells, the coil and lunge, a flinch, the pod's kick, a flipped SKITTER on its back). Capture mode can now put frames and machines in a picture (a job's cast). Local commits only, not pushed."
+  },
+  {
+   "when": "21 Dec",
+   "text": "You asked for frames at the uplink pod's quality and said the white one missed the picture. The white frame is rebuilt: smooth round shells, a low helmet over a black visor, dark joints, orange knee discs, trainers on orange soles, a soft olive pack, and a painted glossy finish that always shows (no flat colours). Pictures next to the uplink pod are in art/mocks/capture/frames_uplink. REARVIEW, WORKFRAME and SCRAP CLAW follow once you have seen it."
   }
  ]
 }

@@ -24,9 +24,12 @@ fn the_robots_go_flat_and_rain_stays_as_she_is() {
     let d = data();
     let mut want = robot_models();
     want.sort();
-    let mut have = d.models.clone();
+    let mut have: Vec<String> = d.models.iter().chain(&d.painted).cloned().collect();
     have.sort();
-    assert_eq!(have, want, "frame_look.ron `models` lists every robot frame's body");
+    assert_eq!(have, want, "frame_look.ron `models` and `painted` list every robot frame's body between them, once");
+    for model in &d.painted {
+        assert!(!d.flat_model(TextureStyle::Flat, model) && !d.flat_model(TextureStyle::Vibrant, model));
+    }
     let rain = super::super::rain::FALLBACK_MODEL;
     assert!(!d.flat_model(TextureStyle::Flat, rain) && !d.flat_model(TextureStyle::Vibrant, rain));
     assert!(d.flat_model(TextureStyle::Vibrant, "c3") && !d.flat_model(TextureStyle::Original, "c3"));
