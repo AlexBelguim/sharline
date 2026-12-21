@@ -25,6 +25,7 @@ pub mod listener;
 pub mod ship;
 pub mod sites;
 pub mod smoke;
+pub mod wreck_glb;
 
 use crate::capture::states::{CaptureStatesAppExt, MapState, MapStates, StateKey};
 use crate::config::CurrentLevel;
@@ -402,8 +403,10 @@ fn spawn_hullfall(
         add(&mut commands, built, format!("Site {i} {j}"), m, true);
     }
     // the ship's mock, hidden outside capture's `ship` state
+    // (the pieces are the Blender mesh, `wreck_glb.rs`, where its file is there to read)
+    let pieces = wreck_glb::load().unwrap_or_else(ship::pieces);
     for (mock, frame, mesh) in
-        [(ShipMock::Whole, whole_ship_frame(), ship::whole()), (ShipMock::Pieces, Frame::WORLD, ship::pieces())]
+        [(ShipMock::Whole, whole_ship_frame(), ship::whole()), (ShipMock::Pieces, Frame::WORLD, pieces)]
     {
         let e = commands
             .spawn((Name::new("Ship mock"), mock, frame_transform(&frame), Visibility::Hidden, ChildOf(root)))

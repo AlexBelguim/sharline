@@ -802,10 +802,36 @@ pub fn lying(sec: &Section, yaw: f32, pitch: f32) -> Frame {
 /// and pitch in degrees. The Bow keeps its line: its pivot on the rim is the Settle's.
 pub const ATTITUDES: [(f32, f32); 3] = [(-8.0, 0.0), (4.0, 0.0), (-6.0, 2.5)];
 
+/// Where each piece of the wreck lies: its name (the Blender file's node, `wreck_glb.rs`) and its frame. The four big
+/// ones have the frames of the insides that are built, turned by [`ATTITUDES`]; the thrown ones are new. Both the
+/// code-built mock ([`pieces`]) and the Blender mesh are laid by these.
+pub fn piece_frames() -> Vec<(&'static str, Frame)> {
+    let ember = |s: f32, t: f32, dz: f32| scar_at(s).at(Vec3::new(0.0, t, scar_floor(s) + dz));
+    vec![
+        ("tail", lying(&TAIL_S, ATTITUDES[0].0, ATTITUDES[0].1)),
+        ("hold_aft", lying(&AFT_S, ATTITUDES[1].0, ATTITUDES[1].1)),
+        ("hold_fore", lying(&FORE_S, ATTITUDES[2].0, ATTITUDES[2].1)),
+        // (the Bow's own frame has its c from the bottom plate: the tank top is 3 m up)
+        ("bow", vetf_map_hullfall::bow::frame(vetf_map_hullfall::bow::stage_pose(0)).at(Vec3::new(0.0, 0.0, 3.0))),
+        (
+            "neck",
+            scar_at(482.0).at(Vec3::new(0.0, 6.0, scar_floor(482.0) - 1.6)).turned(-37.0).pitched(7.0).rolled(34.0),
+        ),
+        ("lift_pod", scar().at(Vec3::new(372.0, 46.0, 2.6)).turned(-68.0).pitched(16.0)),
+        ("tank_whole", ember(141.0, 15.0, 3.6)),
+        ("tank_burst", ember(186.0, -12.0, 2.2)),
+        ("tank_dome", ember(224.0, 11.0, -1.4)),
+        ("cage", ember(164.0, 3.0, 0.2).turned(64.0).rolled(-12.0)),
+        ("ring_arc", lying(&AFT_S, 0.0, 0.0).at(Vec3::new(AFT_S.len + 7.0, 1.0, 0.0)).rolled(5.0)),
+    ]
+}
+
 /// The pieces as they will lie, in the design frame. The four big ones are drawn round the insides that are built
 /// (the same frames, turned by [`ATTITUDES`]); the thrown ones are new.
 pub fn pieces() -> ArtMesh {
     let mut out = ArtMesh::default();
+    let frames = piece_frames();
+    let at = |name: &str| frames.iter().find(|f| f.0 == name).expect("a piece's frame").1;
     let wreck = |torn: (Option<Tear>, Option<Tear>), dents: Vec<Dent>, x_off: f32, scrape: (f32, f32)| Skin {
         torn,
         dents,
@@ -844,7 +870,7 @@ pub fn pieces() -> ArtMesh {
     // the waist's cage, torn off: two longerons reach on, bent
     m.bar(Paint::Steel, Vec3::new(98.0 - off, -25.0, 11.5), Vec3::new(119.0 - off, -28.5, 7.0), 0.8);
     m.bar(Paint::Steel, Vec3::new(98.0 - off, 25.0, -3.5), Vec3::new(113.0 - off, 29.0, -6.0), 0.8);
-    bake(&mut out, m, &lying(&TAIL_S, ATTITUDES[0].0, ATTITUDES[0].1));
+    bake(&mut out, m, &at("tail"));
 
     // Hold Aft: torn off the waist behind, the coupling ring still on its fore end, three hatch leaves gone
     let mut m = ArtMesh::default();
@@ -868,12 +894,12 @@ pub fn pieces() -> ArtMesh {
     // the port outrigger still on the ring, wrenched up, its lift pod hanging on; the starboard one is gone
     outrigger(&mut m, off + 3.0, -1.0, 24.0, true, true);
     collar(&mut m, Vec3::new(RING_X - 3.0 - off, -29.4, 8.0), -Vec3::Y, 3.6, 3.6);
-    bake(&mut out, m, &lying(&AFT_S, ATTITUDES[1].0, ATTITUDES[1].1));
+    bake(&mut out, m, &at("hold_aft"));
 
     // thrown: the starboard lift pod, on the south-east berm beside the Spine Gap, nose in the earth
     let mut m = ArtMesh::default();
     lift_pod(&mut m, Vec3::ZERO, Vec3::X, true);
-    bake(&mut out, m, &scar().at(Vec3::new(372.0, 46.0, 2.6)).turned(-68.0).pitched(16.0));
+    bake(&mut out, m, &at("lift_pod"));
 
     // Hold Fore: rolled hard onto its side, its back end at the ring broken square, its fore end torn open on the
     // Furrow, the low flank stove in
@@ -896,7 +922,7 @@ pub fn pieces() -> ArtMesh {
     hatch(&mut m, off, HOLD_FORE, 19.5, [false, true, false, false, false]);
     cargo_door(&mut m, off, CARGO_DOORS[2], -1.0);
     cargo_door(&mut m, off, CARGO_DOORS[3], -1.0);
-    bake(&mut out, m, &lying(&FORE_S, ATTITUDES[2].0, ATTITUDES[2].1));
+    bake(&mut out, m, &at("hold_fore"));
 
     // the Bow: the forebody and the prow, torn off the neck behind, nose-down on the rim; its port drive fin gone
     let mut m = ArtMesh::default();
@@ -915,9 +941,7 @@ pub fn pieces() -> ArtMesh {
     fore_fins(&mut m, FOREBODY.0, true);
     bridge(&mut m, FOREBODY.0, true);
     collar(&mut m, Vec3::new(418.0 - FOREBODY.0, 0.0, 20.3), Vec3::Z, 3.2, 2.4);
-    // (the Bow's own frame has its c from the bottom plate: the tank top is 3 m up)
-    let bow = vetf_map_hullfall::bow::frame(vetf_map_hullfall::bow::stage_pose(0)).at(Vec3::new(0.0, 0.0, 3.0));
-    bake(&mut out, m, &bow);
+    bake(&mut out, m, &at("bow"));
 
     // thrown: the neck, both ends torn, lying across the Furrow on its side and half buried
     let mut m = ArtMesh::default();
@@ -935,22 +959,20 @@ pub fn pieces() -> ArtMesh {
     );
     collar(&mut m, Vec3::new(0.2, -13.2, 4.0), -Vec3::Y, 2.0, 3.0);
     m.cuboid(Paint::Funnel, Vec3::new(2.6, -15.8, 1.2), Vec3::new(7.6, -13.1, 5.4));
-    let neck = scar_at(482.0).at(Vec3::new(0.0, 6.0, scar_floor(482.0) - 1.6)).turned(-37.0).pitched(7.0).rolled(34.0);
-    bake(&mut out, m, &neck);
+    bake(&mut out, m, &at("neck"));
 
     // thrown: three of the waist's tanks in the Ember Field (one whole on its side, one burst open, one a dome
     // half in the ground) and a length of the cage
-    let ember = |s: f32, t: f32, dz: f32| scar_at(s).at(Vec3::new(0.0, t, scar_floor(s) + dz));
     let mut m = ArtMesh::default();
     ball(&mut m, Paint::HullSoot, Paint::HullScorch, Vec3::new(0.0, 0.0, 0.0), 6.4, Vec3::new(0.3, 0.2, 1.0), -1.0);
     m.frustum(Paint::Funnel, Vec3::new(-0.6, 0.0, 0.0), Vec3::new(0.6, 0.0, 0.0), 6.5, 6.5, 14);
-    bake(&mut out, m, &ember(141.0, 15.0, 3.6));
+    bake(&mut out, m, &at("tank_whole"));
     let mut m = ArtMesh::default();
     ball(&mut m, Paint::HullSoot, Paint::HullScorch, Vec3::ZERO, 6.4, Vec3::new(-0.8, 0.5, 0.45), -0.25);
-    bake(&mut out, m, &ember(186.0, -12.0, 2.2));
+    bake(&mut out, m, &at("tank_burst"));
     let mut m = ArtMesh::default();
     ball(&mut m, Paint::CabWhite, Paint::HullScorch, Vec3::ZERO, 6.4, Vec3::new(0.2, -0.3, 1.0), 0.15);
-    bake(&mut out, m, &ember(224.0, 11.0, -1.4));
+    bake(&mut out, m, &at("tank_dome"));
     let mut m = ArtMesh::default();
     for (y, z) in [(-7.0, 0.3), (7.0, 0.3), (-7.0, 9.0)] {
         m.bar(Paint::Steel, Vec3::new(-15.0, y, z), Vec3::new(15.0, y * 1.1, z * 0.8), 0.7);
@@ -959,7 +981,7 @@ pub fn pieces() -> ArtMesh {
         m.bar(Paint::Steel, Vec3::new(x, -7.0, 0.3), Vec3::new(x, 7.0, 0.3), 0.5);
         m.bar(Paint::Steel, Vec3::new(x, -7.0, 0.3), Vec3::new(x + 2.0, -7.0, 9.0), 0.5);
     }
-    bake(&mut out, m, &ember(164.0, 3.0, 0.2).turned(64.0).rolled(-12.0));
+    bake(&mut out, m, &at("cage"));
 
     // thrown: the coupling ring's upper arc, standing over the Spine Gap where the holds parted
     let mut m = ArtMesh::default();
@@ -971,8 +993,7 @@ pub fn pieces() -> ArtMesh {
         m.bar(Paint::Steel, at(g) + Vec3::X * 2.2, at(g + 1) + Vec3::X * 2.2, 0.8);
         m.bar(Paint::Funnel, at(g) - Vec3::X * 1.1, at(g + 1) - Vec3::X * 1.1, 0.5);
     }
-    let gap = lying(&AFT_S, 0.0, 0.0).at(Vec3::new(AFT_S.len + 7.0, 1.0, 0.0)).rolled(5.0);
-    bake(&mut out, m, &gap);
+    bake(&mut out, m, &at("ring_arc"));
     out
 }
 
