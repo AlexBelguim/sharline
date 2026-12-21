@@ -1034,21 +1034,23 @@ def rect_poly(r):
     return np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], float)
 
 
-def greybox_block(name, poly, h, mat="Wall", roof="Roof", phys=None):
+def greybox_block(name, poly, h, mat="Wall", roof="Roof", phys=None, visual=True):
     zmin, zmax = ground_under(poly)
-    emit_prism(mat, poly, zmin - 0.4, zmax + h, name=name, phys=phys)
+    emit_prism(mat, poly, zmin - 0.4, zmax + h, name=name, phys=phys, visual=visual)
     # a thin roof cap in the roof colour (visual only)
-    emit_prism(roof, poly, zmax + h, zmax + h + 0.15, collide=False)
+    if visual:
+        emit_prism(roof, poly, zmax + h, zmax + h + 0.15, collide=False)
 
 
-def canopy(name, r, h, posts=True, mat="Metal", roof="Roof"):
+def canopy(name, r, h, posts=True, mat="Metal", roof="Roof", visual=True):
     x0, y0, x1, y1 = r
     poly = rect_poly(r)
     zmin, zmax = ground_under(poly)
-    emit_prism(roof, poly, zmax + h - 0.35, zmax + h, name=name + "_roof")
+    emit_prism(roof, poly, zmax + h - 0.35, zmax + h, name=name + "_roof", visual=visual)
     if posts:
         for k, (x, y) in enumerate(((x0 + 0.3, y0 + 0.3), (x1 - 0.3, y0 + 0.3), (x1 - 0.3, y1 - 0.3), (x0 + 0.3, y1 - 0.3))):
-            emit_box(mat, (x, y, zmin - 0.3), (0.35, 0.35, zmax + h - 0.35 - zmin + 0.3), name=f"{name}_post{k}")
+            emit_box(mat, (x, y, zmin - 0.3), (0.35, 0.35, zmax + h - 0.35 - zmin + 0.3), name=f"{name}_post{k}",
+                     visual=visual)
 
 
 def walls_of(name, poly, h, t=0.3, mat="Concrete", gaps=()):
@@ -1124,6 +1126,11 @@ def seg_gapped(a, b, za, zb, zz, gaps):
             beam("MetalDark", (p0[0], p0[1], z0 + zz), (p1[0], p1[1], z1 + zz), 0.05, 0.06, collide=False)
 
 
+# The gas station's art is its own kit scene (sites/gas_station/gas_station.py writes kit/gas_station.glb), so its
+# greyboxes here are collision only. None draws the greyboxes again (and takes the scene off the manifest).
+GAS_ART = "GAS"
+GAS_SCENE = "kit/gas_station.glb"
+
 HEIGHT = {
     # (poi, style) -> height above the highest ground under the footprint; per-rect overrides below
     ("FARM", "bldg"): 7.0, ("FARM", "canopy"): 6.0, ("HUT", "bldg"): 4.0, ("CONTAINER", "bldg"): 3.0,
@@ -1197,7 +1204,7 @@ def pois():
             if poi == "CONTAINER":
                 greybox_block(name, poly, 4.5, "Metal")             # the e-waste shed, closed for now
             else:
-                canopy(name, s["rect"], h)
+                canopy(name, s["rect"], h, visual=not (GAS_ART and poi == GAS_ART))
         elif st == "vehicle":
             if poi is None:
                 continue                              # the finish places catalog vehicles there (dress.machines())
@@ -1214,7 +1221,7 @@ def pois():
         elif st == "bldg":
             h = OVERRIDE.get(key, HEIGHT.get((poi, st), 5.0))
             mat = "Brick" if poi == "FARM" else ("Wood" if poi in ("HUT",) else "Wall")
-            greybox_block(name, poly, h, mat)
+            greybox_block(name, poly, h, mat, visual=not (GAS_ART and poi == GAS_ART))
         else:
             continue
         n += 1
@@ -1302,21 +1309,26 @@ def poi_extras():
     # --- end storage ---
     sb = rect_poly(pois_["SUBSTATION"]["rect"])
     fence("substation_fence", sb, 2.4, gaps=[((1139.0, 235.0), 7.0), ((1201.0, 185.0), 5.0)])
-    # the gas station's pump islands, car-wash tunnel, price pylon
+    # the gas station's pump islands, car-wash tunnel, price pylon: collision only, drawn by its own kit scene
+    # (sites/gas_station/gas_station.py; GAS_ART)
+    grey = GAS_ART is None
     for k in range(3):
         x = 1213.0 + k * 10.0
-        emit_box("Concrete", (x + 2.5, 596.0, T.z(x + 2.5, 596.0) - 0.2), (4.0, 1.2, 1.2), name=f"gas_island_{k}")
-        emit_box("Metal", (x + 2.5, 596.0, T.z(x + 2.5, 596.0) + 1.0), (0.8, 0.6, 1.0), collide=False)
+        emit_box("Concrete", (x + 2.5, 596.0, T.z(x + 2.5, 596.0) - 0.2), (4.0, 1.2, 1.2), name=f"gas_island_{k}",
+                 visual=grey)
+        if grey:
+            emit_box("Metal", (x + 2.5, 596.0, T.z(x + 2.5, 596.0) + 1.0), (0.8, 0.6, 1.0), collide=False)
     # the car-wash tunnel: two walls and a roof (the layout's rect is its footprint, replaced here)
     zt = T.z(1235.0, 627.0)
     for y in (622.15, 631.85):
-        emit_box("Wall", (1235.0, y, zt - 0.3), (52.0, 0.3, 4.3), name=f"gas_wash_wall_{y}")
-    emit_box("Roof", (1235.0, 627.0, zt + 4.0), (52.0, 10.0, 0.3), name="gas_wash_roof")
+        emit_box("Wall", (1235.0, y, zt - 0.3), (52.0, 0.3, 4.3), name=f"gas_wash_wall_{y}", visual=grey)
+    emit_box("Roof", (1235.0, 627.0, zt + 4.0), (52.0, 10.0, 0.3), name="gas_wash_roof", visual=grey)
     lm = {m["id"]: m for m in L["landmarks"]}
     px, py = lm["PYLON_SIGN"]["at"]
     zp = T.z(px, py)
-    emit_box("Metal", (px, py, zp - 0.3), (0.8, 0.8, 12.3), name="gas_price_pylon")
-    emit_box("Accent", (px, py, zp + 8.0), (3.2, 0.7, 4.0), name="gas_price_sign", collide=False)
+    emit_box("Metal", (px, py, zp - 0.3), (0.8, 0.8, 12.3), name="gas_price_pylon", visual=grey)
+    if grey:
+        emit_box("Accent", (px, py, zp + 8.0), (3.2, 0.7, 4.0), name="gas_price_sign", collide=False)
     # chapel at the farm-lane junction
     cx, cy = lm["CHAPEL"]["at"]
     zc = T.z(cx, cy)
@@ -2081,7 +2093,7 @@ def manifest(v3_files):
         title="Landfall Valley (WIP)",
         frame="design world metres, Bevy = (x, z, -y), origin [0, 0, 0]",
         terrain="terrain/terrain.json",
-        kit_scenes=["kit/static.glb"],
+        kit_scenes=["kit/static.glb"] + ([GAS_SCENE] if GAS_ART else []),
         collision="collision.json",
         showhome_v3="showhome_full",
         vegetation="vegetation.json",

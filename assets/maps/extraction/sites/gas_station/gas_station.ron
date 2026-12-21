@@ -1,0 +1,17 @@
+// The gas station's review cameras (design/systems/CAPTURE_MODE.md). Design frame; the pad is at z 2.9, eyes 1.6 above it.
+// `quality` is low because that is what fits a 16 GB software-rendered run; drop the line for a new player's settings.
+(map:"extraction",out:"game/target/gas-station-review",size:(1600,900),lighting:"vibrant",quality:"low",shadows:"medium",shots:[
+    (name:"bird",bird:(yaw_deg:20,pitch_deg:42,bounds:((1190.0,578.0,2.0),(1282.0,650.0,15.0)))),
+    (name:"forecourt",eye:(1203.0,583.0,4.5),look_at:(1236.0,600.0,5.2),fov:75),
+    (name:"pump",eye:(1220.5,592.0,4.4),look_at:(1225.5,596.0,3.9),fov:60),
+    (name:"shop",eye:(1238.0,584.0,4.5),look_at:(1258.0,598.0,5.0),fov:75),
+    (name:"wash",eye:(1200.0,612.0,4.5),look_at:(1226.0,626.0,5.0),fov:75),
+    (name:"reverse",eye:(1245.5,612.0,4.5),look_at:(1215.0,594.0,5.0),fov:75),
+    (name:"pylon",eye:(1206.0,583.0,4.5),look_at:(1199.0,592.0,11.0),fov:70),
+    (name:"dispenser",eye:(1223.6,593.9,4.2),look_at:(1225.6,595.9,3.9),fov:62),
+    (name:"door",eye:(1243.0,596.0,4.5),look_at:(1247.0,598.6,4.2),fov:70),
+    (name:"patch",eye:(1217.0,587.0,4.5),look_at:(1223.0,590.5,3.0),fov:75),
+    (name:"shutter",eye:(1204.0,624.0,4.5),look_at:(1209.0,626.6,4.6),fov:72),
+    (name:"roofs",eye:(1241.0,606.0,9.5),look_at:(1258.0,600.0,6.5),fov:80),
+    (name:"road",eye:(1228.0,572.0,4.4),look_at:(1232.0,600.0,5.5),fov:85),
+])

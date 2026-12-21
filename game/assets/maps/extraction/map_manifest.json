@@ -4,7 +4,8 @@
  "frame": "design world metres, Bevy = (x, z, -y), origin [0, 0, 0]",
  "terrain": "terrain/terrain.json",
  "kit_scenes": [
-  "kit/static.glb"
+  "kit/static.glb",
+  "kit/gas_station.glb"
  ],
  "collision": "collision.json",
  "showhome_v3": "showhome_full",
