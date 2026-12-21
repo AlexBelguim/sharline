@@ -5,13 +5,13 @@ use super::geom::{Frame, bevy};
 use super::hulls::{AFT_S, FORE_S, TAIL_S};
 use super::layout::*;
 use super::*;
-use vetf_sim::data::GameData;
 use crate::input::Buttons;
 use crate::maps::design_yaw;
 use crate::maps::test_util::*;
 use crate::movement::{MoveMode, MoveState};
 use glam::{Vec2, Vec3};
 use std::sync::OnceLock;
+use vetf_sim::data::GameData;
 
 /// One built level for the layout tests (the Bow at the start; the Settle's tests build their own).
 fn level() -> &'static Level {
@@ -161,20 +161,32 @@ fn climb(f: &Frame, from: Vec3, dir: Vec3, secs: f32, z: f32, what: &str) -> Vec
 #[test]
 fn the_tail_from_the_scar_floor_to_its_roof() {
     let f = TAIL_S.frame();
-    // in through the north flank's breach
-    let out = scar().p(Vec3::new(TAIL_S.s0 + 34.0, -32.0, 0.0));
-    let end = go(out, scar().v, 5.0);
-    assert_on(&f, end, (28.0, 40.0), (-21.0, 0.0), 0.0, "in through the north breach");
+    // in through both flanks' breaches, by their tunnels through the skin
+    through_the_skin("tail", &f, 21.0);
     // up its stairs, deck by deck
     climb(&f, Vec3::new(38.0, 15.5, 0.0), Vec3::X, 4.0, 7.0, "deck 0 to 7");
     climb(&f, Vec3::new(38.0, -15.5, 7.0), Vec3::X, 4.0, 14.0, "deck 7 to 14");
     climb(&f, Vec3::new(48.0, 15.5, 14.0), Vec3::X, 2.9, 21.0, "deck 14 to the landing");
     climb(&f, Vec3::new(62.0, 19.5, 21.0), -Vec3::X, 4.0, 28.0, "landing to the roof");
     // up an engine bell's throat into the drive room
-    for y in [-14.0, 0.0, 14.0] {
+    for y in hulls::BELLS {
         let mouth = f.p(Vec3::new(-24.0, y, 0.0));
         let end = go(mouth, f.u, 8.0);
         assert_on(&f, end, (0.5, 20.0), (y - 5.0, y + 5.0), 7.0, "up a bell's throat");
+    }
+}
+
+/// Walks in through every breach tunnel of hull `name` (frame `f`, inside half width `iw`): from outside the skin,
+/// through the wing space and the wall's breach, onto the floor inside.
+fn through_the_skin(name: &str, f: &Frame, iw: f32) {
+    let tunnels = skin::tunnels();
+    let mine: Vec<_> = tunnels.iter().filter(|t| t.0 == name).collect();
+    assert!(!mine.is_empty());
+    for (_, t) in mine {
+        let from = t.frame.p(Vec3::new(0.0, t.len + 2.0, 0.0));
+        let end = go(from, -t.frame.v, (t.len + 7.0) / 5.0);
+        let what = format!("{name}: in through the breach at {:?} on side {}", t.x, t.side);
+        assert_on(f, end, (t.x.0 - 3.0, t.x.1 + 3.0), (-iw, iw), 0.0, &what);
     }
 }
 
@@ -193,12 +205,9 @@ fn hold_stairs(f: &Frame, mezz: f32, catwalk: f32, top: f32, south: bool, what: 
 #[test]
 fn hold_aft_from_its_broken_end_to_its_top_deck() {
     let f = AFT_S.frame();
-    let end = go(q3(AFT.0 - 12.0, 0.0, 0.0), scar().u, 4.0);
+    let end = go(f.p(Vec3::new(-12.0, 0.0, 0.0)), f.u, 4.0);
     assert_on(&f, end, (2.0, 30.0), (-10.0, 10.0), 0.0, "in through the broken aft end");
-    for (y, x) in [(-26.0, 33.5), (26.0, 49.5)] {
-        let end = go(scar().p(Vec3::new(AFT.0 + x, y, 0.0)), scar().v * -y.signum(), 4.0);
-        assert_on(&f, end, (x - 4.0, x + 4.0), (-14.0, 14.0), 0.0, "in through a side breach");
-    }
+    through_the_skin("hold_aft", &f, 14.0);
     hold_stairs(&f, 6.0, 11.0, AFT_S.top, true, "Hold Aft");
 }
 
@@ -206,12 +215,9 @@ fn hold_aft_from_its_broken_end_to_its_top_deck() {
 fn hold_fore_from_its_breaches_and_its_torn_end() {
     let f = FORE_S.frame();
     // the low side's breaches, from the trough along the hull
-    for x in [17.5, 42.5, 64.5] {
-        let end = go(f.p(Vec3::new(x, 24.0, 0.0)), -f.v, 5.0);
-        assert_on(&f, end, (x - 4.0, x + 4.0), (-14.0, 14.0), 0.0, "in through a low-side breach");
-    }
+    through_the_skin("hold_fore", &f, 14.0);
     // in from the Furrow through the torn fore end
-    let end = go(q3(FORE.1 + 12.0, 2.0, 0.0), -scar().u, 5.0);
+    let end = go(f.p(Vec3::new(FORE_S.len + 12.0, 0.0, 0.0)), -f.u, 5.0);
     assert_on(&f, end, (50.0, 84.0), (-12.0, 14.0), 0.0, "in from the Furrow");
     hold_stairs(&f, 6.0, 10.0, FORE_S.top, false, "Hold Fore");
 }
@@ -221,8 +227,8 @@ fn the_spine_ramp_joins_the_holds_mezzanines() {
     let (a, b) = hulls::ramp_ends();
     let from = AFT_S.frame().p(Vec3::new(78.0, 0.0, 6.0));
     let end = go(from, (b - a).normalize(), 6.0);
-    assert_on(&FORE_S.frame(), end, (0.5, 12.0), (-8.0, 4.0), 6.0, "across the spine ramp");
-    let end = go(FORE_S.frame().p(Vec3::new(5.0, -2.0, 6.0)), (a - b).normalize(), 6.0);
+    assert_on(&FORE_S.frame(), end, (0.5, 12.0), (-8.0, 8.0), 6.0, "across the spine ramp");
+    let end = go(b + (b - a).with_z(0.0).normalize() * 4.0, (a - b).normalize(), 6.0);
     assert_on(&AFT_S.frame(), end, (70.0, 84.5), (-6.0, 6.0), 6.0, "back across");
 }
 
@@ -459,22 +465,74 @@ fn export_hullfall_blockout() {
 #[ignore]
 fn probe() {
     let l = level();
-    println!("aft local of the stuck point: {}", AFT_S.frame().local(Vec3::new(647.08905, 495.6027, 3.5785398)));
-    for (name, f) in [("aft", AFT_S.frame()), ("fore", FORE_S.frame())] {
-        for k in 0..30 {
-            let x = 6.0 + 0.5 * k as f32;
-            let from = bevy(f.p(Vec3::new(x, -5.0, 4.0)));
-            let t = l.world.trace_box(from, from - Vec3::Y * 10.0, Vec3::ZERO);
+    let at = AFT_S.frame().p(Vec3::new(80.0, 4.0, 0.9));
+    for (i, p) in static_pieces().iter().enumerate() {
+        let b = p.brush();
+        let q = bevy(at);
+        if b.planes
+            .iter()
+            .all(|pl| q.dot(pl.normal) - pl.normal.abs().dot(Vec3::new(0.32, 0.9, 0.32)) <= pl.dist + 0.02)
+        {
+            println!("piece {i}: {:?} {:?} local {} frame o {}", p.role, p.shape, p.frame.local(at), p.frame.o);
+        }
+    }
+    println!("aft local {}", AFT_S.frame().local(at));
+    for (y, wait) in [(-11.5, 8), (-11.5, 16), (-11.5, 24), (-11.5, 32), (-11.5, 40), (-13.5, 24), (-13.5, 32)] {
+        let from = AFT_S.frame().p(Vec3::new(AFT_S.len - 9.0, y, AFT_S.top));
+        let to = FORE_S.frame().p(Vec3::new(12.0, -11.7, FORE_S.top));
+        let dir = (to - from).with_z(0.0).normalize();
+        let data = GameData::embedded();
+        let st = MoveState::spawn(feet_in(l, from), data.movement.jetpack.fuel_s);
+        let edge = (8.0 / 7.0 * 60.0) as usize;
+        let ticks = run(
+            l,
+            st,
+            Vec2::Y,
+            yaw_of(dir),
+            |i| {
+                if i < edge {
+                    Buttons::SPRINT
+                } else if i == edge || i >= edge + wait {
+                    Buttons::JUMP | Buttons::SPRINT
+                } else {
+                    Buttons::SPRINT
+                }
+            },
+            4.0,
+        );
+        let end = design(ticks.last().unwrap().pos);
+        let top = ticks.iter().map(|s| design(s.pos).z).fold(f32::MIN, f32::max);
+        println!(
+            "jet from aft y {y} wait {wait}: ends fore local {} (aft local {}), highest {top:.2}, start z {:.2}",
+            FORE_S.frame().local(end),
+            AFT_S.frame().local(end),
+            design(ticks[0].pos).z
+        );
+    }
+    for y in [-11.5, 0.0, 11.5] {
+        let a = AFT_S.frame().p(Vec3::new(AFT_S.len, y, AFT_S.top));
+        let b = FORE_S.frame().local(a);
+        println!("aft end y {y}: world {a} is fore local {b}; fore top deck there is {} lower", b.z - FORE_S.top);
+    }
+    for (name, t) in skin::tunnels() {
+        println!("{name} side {} x {:?} len {}", t.side, t.x, t.len);
+        for k in 0..14 {
+            let y = -4.0 + 2.5 * k as f32;
+            let p = t.frame.p(Vec3::new(0.0, y, 0.0));
+            let g = terrain::ground(p.x, p.y);
+            let from = bevy(p) + Vec3::Y * 3.0;
+            let tr = l.world.trace_box(from, from - Vec3::Y * 12.0, Vec3::ZERO);
+            let up = l.world.trace_box(bevy(p.with_z(g + 0.3)), bevy(p.with_z(g + 30.0)), Vec3::ZERO);
             println!(
-                "{name} x {x}: hit {} at local z {:.2} start_solid {}",
-                t.hit(),
-                f.local(design(t.end)).z,
-                t.start_solid
+                "  y {y:5.1}: ground {:.2} (tunnel z {:.2}); from 3 m up: floor at tunnel z {:.2} solid {}; roof over the ground at {:.2}",
+                g,
+                g - p.z,
+                design(tr.end).z - p.z,
+                tr.start_solid,
+                design(up.end).z - g
             );
         }
     }
-    let lf = places::lookout_frame();
-    let _ = lf;
 }
 
 #[test]
@@ -515,5 +573,42 @@ fn print_ground() {
         let (x, y) = p.split_once(',').expect("x,y");
         let (x, y): (f32, f32) = (x.parse().unwrap(), y.parse().unwrap());
         println!("ground {x},{y}: {:.2}", terrain::ground(x, y));
+    }
+}
+
+/// Prints capture shots (design/systems/CAPTURE_MODE.md) of the shaped hull, each given in a hull's own frame, for
+/// a job file: `cargo test -p vetf_map_hullfall print_hull_shots -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn print_hull_shots() {
+    let (t, a, f) = (TAIL_S.frame(), AFT_S.frame(), FORE_S.frame());
+    let e = layout::scar_at(180.0);
+    let n = layout::scar_at(482.0);
+    // (an eye height under 0 is that far over the ground there)
+    let shots: [(&str, &Frame, [f32; 3], [f32; 3], u32); 14] = [
+        ("tail_stern", &t, [-60.0, -34.0, 20.0], [-10.0, 0.0, 8.0], 60),
+        ("tail_bell_mouth", &t, [-30.0, 4.0, -1.7], [-6.0, 0.0, 6.0], 75),
+        ("tail_roof", &t, [80.0, 30.0, 46.0], [30.0, 0.0, 28.0], 70),
+        ("tail_roof_walk", &t, [66.0, -12.0, 29.7], [20.0, 2.0, 31.0], 80),
+        ("aft_north", &a, [20.0, -62.0, 14.0], [45.0, -20.0, 8.0], 70),
+        ("aft_south", &a, [60.0, 60.0, -6.0], [48.0, 16.0, 4.0], 70),
+        ("aft_south_breach", &a, [49.5, 40.0, -1.7], [49.5, 15.0, 1.0], 70),
+        ("spine_gap", &a, [94.0, 70.0, -10.0], [92.0, 0.0, 10.0], 70),
+        ("spine_gap_jump", &a, [80.0, -11.5, 18.7], [110.0, -11.0, 15.0], 80),
+        ("fore_low_side", &f, [34.0, 60.0, -9.0], [42.0, 16.0, 2.0], 70),
+        ("fore_breach", &f, [42.5, 36.0, -1.7], [42.5, 15.0, 1.5], 70),
+        ("fore_north", &f, [40.0, -64.0, -8.0], [42.0, -16.0, 8.0], 70),
+        ("ember_thrown", &e, [-55.0, -30.0, -14.0], [0.0, 0.0, 0.0], 70),
+        ("neck", &n, [-30.0, -26.0, -6.0], [0.0, 6.0, 2.0], 70),
+    ];
+    for (name, fr, eye, at, fov) in shots {
+        let (mut e, l) = (fr.p(Vec3::from_array(eye)), fr.p(Vec3::from_array(at)));
+        if eye[2] < 0.0 {
+            e.z = terrain::ground(e.x, e.y) - eye[2];
+        }
+        println!(
+            "        (name: \"{name}\", eye: ({:.1}, {:.1}, {:.1}), look_at: ({:.1}, {:.1}, {:.1}), fov: {fov}),",
+            e.x, e.y, e.z, l.x, l.y, l.z
+        );
     }
 }

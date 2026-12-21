@@ -30,6 +30,9 @@ pub struct Apron {
     pub x: (f32, f32),
     pub y: (f32, f32),
     pub depth: f32,
+    /// How far out from the floor's edge the ground stays level with it before it banks (m): out past the hull's
+    /// skin.
+    pub shelf: f32,
 }
 
 impl Apron {
@@ -40,6 +43,12 @@ impl Apron {
         let z = f.o.z - (w.x * (p.x - f.o.x) + w.y * (p.y - f.o.y)) / w.z;
         let l = f.local(p.extend(z));
         (z, Vec2::new(l.x, l.y))
+    }
+
+    /// How far `p` is from the floor's edge (0 under the hull).
+    fn dist(&self, p: Vec2) -> f32 {
+        let (_, l) = self.floor_at(p);
+        l.distance(Vec2::new(l.x.clamp(self.x.0, self.x.1), l.y.clamp(self.y.0, self.y.1)))
     }
 
     /// The ground at `p` given the ground `h` there without the hull: under the hull, just below its bottom; beside
@@ -54,12 +63,13 @@ impl Apron {
         }
         let c = Vec2::new(l.x.clamp(self.x.0, self.x.1), l.y.clamp(self.y.0, self.y.1));
         let d = l.distance(c);
-        if d > 16.0 {
+        if d > 16.0 + self.shelf {
             return h;
         }
         let e = self.frame.p(c.extend(0.0)).z - 0.05;
-        // a metre-wide shelf level with the floor's edge, then the bank
-        h.clamp(e - 0.7 * (d - 1.0).max(0.0), e + 0.65 * (d - 1.0).max(0.0))
+        // a shelf level with the floor's edge, then the bank
+        let d = (d - self.shelf).max(0.0);
+        h.clamp(e - 0.7 * d, e + 0.65 * d)
     }
 }
 
@@ -385,8 +395,12 @@ impl Shaping {
         }
 
         // the earth banked against the hulls (after the scar, before the gorge)
-        for a in &self.aprons {
-            z = a.shape(p, z);
+        // (between two hulls each has its say by how near it is, and under a hull only that hull)
+        let near: Vec<(f32, f32)> =
+            self.aprons.iter().map(|a| (a.dist(p), a.shape(p, z))).filter(|(d, _)| *d < 16.0 + 18.0).collect();
+        if !near.is_empty() {
+            let w: f32 = near.iter().map(|(d, _)| 1.0 / (d + 1e-3)).sum();
+            z = near.iter().map(|(d, h)| h / (d + 1e-3)).sum::<f32>() / w;
         }
 
         z = self.marks(p, s, t, z);

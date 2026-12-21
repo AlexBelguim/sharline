@@ -154,25 +154,29 @@ pub fn read() -> Result<Vec<(String, ArtMesh)>, String> {
     parse(&std::fs::read(path()).map_err(|e| format!("{}: {e}", path().display()))?)
 }
 
-/// The pieces laid where they lie ([`ship::piece_frames`]), in the design frame.
-pub fn place(pieces: Vec<(String, ArtMesh)>) -> Result<ArtMesh, String> {
+/// The pieces laid where they lie ([`ship::piece_frames`]), each in the design frame under its name.
+pub fn place(pieces: Vec<(String, ArtMesh)>) -> Result<Vec<(String, ArtMesh)>, String> {
     let frames = ship::piece_frames();
-    let mut out = ArtMesh::default();
+    let mut out = Vec::new();
     for (name, mesh) in pieces {
         let (_, frame) =
             frames.iter().find(|(n, _)| *n == name).ok_or(format!("no place is known for the piece {name:?}"))?;
-        bake(&mut out, mesh, frame);
+        let mut baked = ArtMesh::default();
+        bake(&mut baked, mesh, frame);
+        out.push((name, baked));
     }
     Ok(out)
 }
 
-/// The Blender-made pieces as they lie, or `None` (with the reason on the log) where the file is not there to read.
-pub fn load() -> Option<ArtMesh> {
+/// The shaped hull's pieces as they lie, by name: the Blender-made ones, or (with the reason on the log) the
+/// code-built ones where the file is not there to read. The code-built ones have the hull's shape but not the
+/// openings its collision has (`skin.rs`): a stand-in for a checkout without the LFS file, not for a raid.
+pub fn load() -> Vec<(String, ArtMesh)> {
     match read().and_then(place) {
-        Ok(m) => Some(m),
+        Ok(m) => m,
         Err(e) => {
             bevy::log::warn!("HULLFALL: the wreck's Blender mesh was not read ({e}); drawing the code-built pieces");
-            None
+            ship::pieces_named().into_iter().map(|(n, m)| (n.to_string(), m)).collect()
         }
     }
 }
@@ -281,7 +285,11 @@ mod tests {
     #[ignore = "WRECK_PREVIEW=<folder> cargo test -p vetf_map_hullfall_art export_wreck_preview -- --ignored"]
     fn export_wreck_preview() {
         let dir = PathBuf::from(std::env::var("WRECK_PREVIEW").expect("WRECK_PREVIEW=<folder>"));
-        crate::preview::write_obj(&dir, "wreck_pieces", &place(read().unwrap()).unwrap());
+        let mut all = ArtMesh::default();
+        for (_, m) in place(read().unwrap()).unwrap() {
+            crate::merge(&mut all, m);
+        }
+        crate::preview::write_obj(&dir, "wreck_pieces", &all);
         crate::preview::write_obj(&dir, "wreck_code_pieces", &ship::pieces());
         // where each piece lies (its frame's origin and its long axis, design frame), for the render's cameras
         let frames: String = ship::piece_frames()

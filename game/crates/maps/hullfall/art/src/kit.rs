@@ -35,7 +35,7 @@ pub fn paint(role: Role) -> Option<Paint> {
         Role::BurntTrunk => Paint::BurntTrunk,
         Role::Scrub => Paint::LeafDark,
         Role::Fence => Paint::Fence,
-        Role::Clip => return None,
+        Role::Clip | Role::Skin => return None,
     })
 }
 

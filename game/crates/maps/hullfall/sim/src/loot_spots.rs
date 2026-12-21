@@ -235,21 +235,21 @@ fn sections() -> Vec<(&'static str, Vec<Spot>)> {
     // ---- Ember Field and the Furrow
     let mut v = Vec::new();
     for (i, (s, t, yaw)) in
-        [(125.0, 4.0, 30.0), (145.0, -6.0, 120.0), (168.0, 8.0, 200.0), (198.0, -8.0, 60.0), (225.0, 6.0, 300.0)]
+        [(125.0, 4.0, 30.0), (145.0, -6.0, 120.0), (168.0, 8.0, 200.0), (198.0, -8.0, 60.0), (228.0, -3.0, 300.0)]
             .into_iter()
             .enumerate()
     {
         let (f, p) = scar_at(s, t);
         v.push(bx(format!("hf_ember_pod_{}", i + 1), f, p, yaw, POD).group("hf_ember_pods").empty(0.3));
     }
-    for (i, (s, t)) in [(118.0, -6.0), (132.0, 6.0), (155.0, -10.0), (172.0, -8.0), (210.0, 4.0), (244.0, -4.0)]
+    for (i, (s, t)) in [(118.0, -6.0), (132.0, 6.0), (155.0, -10.0), (172.0, -8.0), (210.0, 4.0), (220.0, -10.0)]
         .into_iter()
         .enumerate()
     {
         let (f, p) = scar_at(s, t);
         v.push(ground(format!("hf_ember_ground_{}", i + 1), f, p));
     }
-    for (i, (s, t, yaw)) in [(448.0, -2.0, 20.0), (480.0, -6.0, 140.0), (530.0, 4.0, 250.0)].into_iter().enumerate() {
+    for (i, (s, t, yaw)) in [(449.5, -1.5, 20.0), (480.0, -6.0, 140.0), (530.0, 4.0, 250.0)].into_iter().enumerate() {
         let (f, p) = scar_at(s, t);
         v.push(bx(format!("hf_furrow_pod_{}", i + 1), f, p, yaw, POD).chance(0.75).empty(0.3));
     }

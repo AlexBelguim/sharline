@@ -4540,3 +4540,45 @@ maybe some weed"). `val_etf/src/ground_cover.rs`, `vetf_art/src/harbour/surface.
   With open grass all round, about 77 000 items and about 330 000 triangles in range before the shader thins them
   (was 50 000 and 150 000); the test's ceiling is 90 000 and 420 000. Not measured on a GPU: the pictures here
   came from a software renderer, so the frame cost on the user's machine is still to be checked.
+
+## 110. HULLFALL: the wreck refitted around the shaped hull (2026-12-21)
+
+DIRECTION_LOG 77 ("the wreck's collision and interiors are rebuilt around the shaped pieces"), `SHIP.md` 6. Asked
+for by the user after the Blender trial (109). Tail, Hold Aft and Hold Fore are done; **the Bow is not** (it still
+moves as its old box; the shaped bow shows only in capture state `ship=pieces`).
+
+- **One description of the ship.** The rings (the cross-sections along the ship) moved to the sim crate
+  (`sim/src/rings.rs`); the art, the collision and the Blender script all read them (the script parses the Rust
+  file, so there is no second copy).
+- **The sections lie turned.** `hulls::ATTITUDES`: Tail -8 deg, Hold Aft +4, Hold Fore -6 with 2.5 of pitch, about
+  each section's middle. Aft sits 3.5 m north of the line and Fore 1.5 m south and 3 m lower, so the Spine Gap's
+  jump and its ramp still work between the turned ends (the standard jump test passes).
+- **The skin collides** (`sim/src/skin.rs`): thin panels along the rings from the ground up, `Role::Skin` (not
+  drawn: the picture is the glb). Players can stand and walk on the hull's shoulders and crown. Panels deeper than
+  2.5 m underground are left out.
+- **The ways in, all cut in the same places in collision and in the mesh.** The breaches are tunnels through the
+  wing space (level, at the hold wall's foot, walls and a roof); the open hatches over the holds (`OPEN_TOP`, 9 m
+  either side of the keel line); the Tail's crown stripped to its hoops over the roof deck; a gash bay in Aft's north
+  shoulder where zipline Z4 lands; the three drive bells swung up 16.7 deg as throats into the Tail. The wing spaces
+  themselves are closed. The section ends are open above the top deck and shut by an end plate below.
+- **The handoff to Blender.** `HULLFALL_SKIN=1 cargo test -p vetf_map_hullfall write_skin_openings -- --ignored`
+  writes `art/blender/skin_openings.json` (tunnels, hatches, gashes, bells, crown, hoops); `build_wreck.py` cuts the
+  mesh from it. A test fails when the JSON is not what the code would write. The glb must be rebuilt after either
+  changes.
+- **The thrown pieces collide** as simple solids in their own frames (`skin::thrown`): the neck in the Furrow, the
+  lift pod, the tanks, the cage, the ring arc, Aft's outrigger.
+- **The ground.** Each section's bank has a shelf (18 m at the holds, 9 at the Tail) so tunnel mouths are not buried,
+  and overlapping banks blend by distance. No tree and no scar debris under the skin or in a tunnel's mouth
+  (`skin::covers`).
+- **In raids** the map shows every glb piece but the bow ("Shaped hull"); without the file it falls back to the
+  code-built pieces. `wreck.glb` is Git LFS and cloud sessions cannot upload LFS objects, so the file must be built
+  and committed from the local session: `python3 crates/maps/hullfall/art/blender/build_wreck.py` (Blender's `bpy`).
+- **Moved to fit:** loot spots that ended under the skin or the raised ground (`loot.ron` regenerated); in
+  `dressing/scar.ron` the crawler's windrow, the junction cabinet and drums, the loading stage's pods, hoist and lift
+  bags; zipline Z4's deck end; the stair wells by the catwalks (wider).
+- **Blender's exact booleans** now and then return nothing for a sound cut. `boolean()` checks the area left,
+  retries with the cutter nudged, then with the manifold and float solvers, and stops the build if all fail (Hold
+  Fore's second hatch needs the manifold solver).
+- **Not done:** the Bow; the scar's stronger S and wider gouges; SHIP.md 6.7's "no slab ramps" inside; the dents make
+  the drawn skin up to about 1.5 m inside the collision in places; nests and turrets on the top decks now stand under
+  the shoulders and want a look in a playtest.

@@ -22,6 +22,7 @@ script gives the same file.
 """
 import bpy
 import bmesh
+import json
 import math
 import os
 import re
@@ -111,15 +112,18 @@ class Ring:
 
 
 def read_rings():
-    src = open(os.path.join(HERE, "..", "src", "ship.rs"), encoding="utf-8").read()
+    src = open(os.path.join(HERE, "..", "..", "sim", "src", "rings.rs"), encoding="utf-8").read()
     body = src[src.index("pub const RINGS") :]
     body = body[: body.index("];")]
     rings = [Ring(*[float(v) for v in m.group(1).split(",")]) for m in re.finditer(r"ring\(([^)]*)\)", body)]
-    assert len(rings) >= 20, "RINGS not found in ship.rs"
+    assert len(rings) >= 20, "RINGS not found in rings.rs"
     return rings
 
 
 RINGS = read_rings()
+# what the collision leaves open in the skin (the sim's `skin.rs` writes it): the breach tunnels through the wing
+# spaces, the bay torn out of Hold Aft's shoulder, the engine bells as they are swung
+OPENINGS = json.load(open(os.path.join(HERE, "skin_openings.json"), encoding="utf-8"))
 FOREBODY_END = 462.0  # ship.rs FOREBODY.1: the prow's rings run straight between each other
 
 
@@ -308,17 +312,36 @@ class Mb:
         return ob
 
 
-def boolean(ob, cutter, op="DIFFERENCE"):
-    """`ob` cut by `cutter` (exact solver; cut faces take the cutter's paint). The cutter is kept."""
-    mod = ob.modifiers.new("cut", "BOOLEAN")
-    mod.operation = op
-    mod.solver = "EXACT"
-    mod.object = cutter
-    if hasattr(mod, "material_mode"):
-        mod.material_mode = "INDEX"
-    dg = bpy.context.evaluated_depsgraph_get()
-    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
-    ob.modifiers.remove(mod)
+def boolean(ob, cutter, op="DIFFERENCE", keep=0.5):
+    """`ob` cut by `cutter` (exact solver; cut faces take the cutter's paint). The cutter is kept.
+
+    The exact solver now and then gives back nearly nothing (the cutter alone) when a face of the cutter lies just
+    so on the mesh. So a cut that leaves less than `keep` of the surface is not believed: the cutter is nudged a
+    centimetre and the cut made again, and if that does not help the build stops."""
+    area = lambda me: sum(p.area for p in me.polygons)
+    before = area(ob.data)
+    for attempt in range(6):
+        mod = ob.modifiers.new("cut", "BOOLEAN")
+        mod.operation = op
+        # the last tries are the other solvers', which can cut where the exact one cannot
+        mod.solver = ("EXACT", "EXACT", "EXACT", "EXACT", "MANIFOLD", "FLOAT")[attempt]
+        mod.object = cutter
+        if hasattr(mod, "material_mode"):
+            mod.material_mode = "INDEX"
+        dg = bpy.context.evaluated_depsgraph_get()
+        me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+        mod_solver = mod.solver
+        ob.modifiers.remove(mod)
+        if op != "DIFFERENCE" or area(me) >= keep * before:
+            if attempt >= 4:
+                print(f"note: {ob.name} cut by {cutter.name} with the {mod_solver} solver")
+            break
+        bpy.data.meshes.remove(me)
+        me = None
+        cutter.location = Vector((0.011, 0.007, 0.013)) * (attempt + 1)
+        bpy.context.view_layer.update()
+    if me is None:
+        raise RuntimeError(f"the cut of {ob.name} by {cutter.name} left less than {keep} of it, with every solver")
     old = ob.data
     ob.data = me
     bpy.data.meshes.remove(old)
@@ -422,8 +445,21 @@ class Hull:
 
     SKIN = 0.45  # the shell's thickness
 
-    def __init__(self, name, x0, x1, x_off, torn=(None, None), dents=(), scrape=None, open_top=(), roll=0.0, pitch=0.0):
+    def __init__(self, name, x0, x1, x_off, torn=(None, None), dents=(), scrape=None, open_top=(), roll=0.0, pitch=0.0,
+                 built=None, shut=None, crown=None):  # fmt: skip
+        """built: the insides the game builds in code, which this hull wraps: (x0, x1) of their box in the piece's
+        frame, and for each end the rectangles (y0, y1, z0, z1) its bulkhead leaves open. Nothing is modelled inside
+        that box. shut: (x0, x1) in the piece's frame where a thrown piece's torn ends are closed (its collision is).
+        crown: (x0, x1) in the piece's frame where the top plating is stripped from shoulder to shoulder."""
         self.name, self.x0, self.x1, self.x_off = name, x0, x1, x_off
+        self.built, self.shut, self.crown = built, shut, crown
+        # the openings the collision has: each (cutter corners, 8 of them) in the piece's frame
+        self.holes = [t["corners"] for t in OPENINGS["tunnels"] if t["piece"] == name]
+        for g in OPENINGS["gashes"]:
+            if g["piece"] == name:
+                (a, b, c), (d, e, f) = g["lo"], g["hi"]
+                self.holes.append([(a, b, c), (d, b, c), (d, e, c), (a, e, c), (a, b, f), (d, b, f), (d, e, f), (a, e, f)])
+        self.hole_planes = [planes_of(c) for c in self.holes]
         self.torn, self.dents, self.scrape, self.open_top = torn, dents, scrape, open_top
         r, p = math.radians(roll), math.radians(pitch)
         self.down = Vector((math.sin(p), math.sin(r) * math.cos(p), -math.cos(r) * math.cos(p)))
@@ -501,8 +537,25 @@ class Hull:
         return max(b, 0.0) * 1.3
 
     def cut_away(self, p, margin=0.0):
-        """Whether the piece-frame point `p` is in what a tear took (or within `margin` of it)."""
-        return any(skin.above(p) < margin for skin, _, _, _, _ in self.cutters)
+        """Whether the piece-frame point `p` is in what a tear or an opening took (or within `margin` of it)."""
+        if any(skin.above(p) < margin for skin, _, _, _, _ in self.cutters):
+            return True
+        p = Vector(p)
+        if any(all(n.dot(p) - d < margin for n, d in planes) for planes in self.hole_planes):
+            return True
+        if self.crown and self.crown[0] - margin < p.x < self.crown[1] + margin:
+            r = ring_at(p.x + self.x_off)
+            return p.z > r.zs + 0.2 - margin and abs(p.y) < r.bs
+        return False
+
+    def far(self, end, direction, depth):
+        """How far in from a torn end the frames are modelled (ship X): to the built box, to where a thrown piece is
+        shut, or to the first whole bulkhead in the dark."""
+        if self.built:
+            return (self.built[0] if direction > 0 else self.built[1]) + self.x_off
+        if self.shut:
+            return (self.shut[0] if direction > 0 else self.shut[1]) + self.x_off
+        return end + direction * (depth + 15.0)
 
     # -- paint -----------------------------------------------------------------------------------------------
     def paint(self, x, jf):
@@ -602,12 +655,20 @@ class Hull:
     def insides(self):
         obs = []
         for skin, frames, end, direction, depth in self.cutters:
-            far = end + direction * (depth + 15.0)  # the first whole bulkhead, in the dark
+            far = self.far(end, direction, depth)
             lo, hi = min(end, far), max(end, far)
+            if hi - lo < 1.0:
+                continue
             groups = {"ribs": Mb(), "decks": Mb(), "webs": Mb()}
+            if self.built:
+                # (the decks and webs inside are the game's own)
+                del groups["decks"], groups["webs"]
             # ring frames every 4.25 m, each in arcs; out past the skin's tear some arcs are gone
             x = math.ceil(lo / 4.25) * 4.25
             while x <= hi:
+                if self.built and abs(x - far) < 1.0:
+                    x += 4.25
+                    continue
                 bare = (x - end) * direction < depth * 0.7
                 for a in range(0, NG, 3):
                     if bare and rnd(a, x, skin.seed) < 0.3:
@@ -620,7 +681,7 @@ class Hull:
                 x += 4.25
             # the decks: three levels across the section, and two webs fore and aft
             xs = [lo + (hi - lo) * i / 6.0 for i in range(7)]
-            for level, k in enumerate((0.3, 0.52, 0.74)):
+            for level, k in enumerate((0.3, 0.52, 0.74) if "decks" in groups else ()):
                 secs = []
                 for x in xs:
                     r = ring_at(x)
@@ -628,7 +689,7 @@ class Hull:
                     hw = r.half_at(z) - 1.2
                     secs.append([(x - self.x_off, -hw, z - 0.2), (x - self.x_off, hw, z - 0.2), (x - self.x_off, hw, z + 0.2), (x - self.x_off, -hw, z + 0.2)])
                 groups["decks"].loft(secs, ["Soot", "Steel", "Deck", "Steel", "Steel"])
-            for s in (-0.35, 0.35):
+            for s in (-0.35, 0.35) if "webs" in groups else ():
                 secs = []
                 for x in xs:
                     r = ring_at(x)
@@ -638,18 +699,19 @@ class Hull:
             for name, mb in groups.items():
                 ob = mb.finish(f"{self.name}_{name}")
                 cutter = frames.solid()
-                boolean(ob, cutter)
+                boolean(ob, cutter, keep=0.0)
                 drop(cutter)
                 obs.append(ob)
             mb = Mb()
-            # the bulkhead
+            # the bulkhead (a built box's own are made whole, with what they leave open: `end_walls`)
             r = ring_at(far)
-            ring = [mb.v(self.point(far, j, 0.6)) for j in range(NG)]
-            c = mb.v((far - self.x_off, 0.0, r.mid()))
-            for j in range(NG):
-                mb.f([c, ring[j], ring[(j + 1) % NG]], "HullScorch", Vector((-direction, 0, 0)))
+            if not self.built:
+                ring = [mb.v(self.point(far, j, 0.6)) for j in range(NG)]
+                c = mb.v((far - self.x_off, 0.0, r.mid()))
+                for j in range(NG):
+                    mb.f([c, ring[j], ring[(j + 1) % NG]], "HullScorch", Vector((-direction, 0, 0)))
             # a door and a hatchway in it, so it reads as a deck plan and not a lid
-            for k, s in ((0.3, -0.5), (0.52, 0.42), (0.74, -0.2), (0.3, 0.3)):
+            for k, s in ((0.3, -0.5), (0.52, 0.42), (0.74, -0.2), (0.3, 0.3)) if not self.built else ():
                 z = r.zk + (r.zt - r.zk) * k + 0.25
                 y = s * r.half_at(z)
                 x = far - self.x_off - direction * 0.12
@@ -667,7 +729,7 @@ class Hull:
                     sag = out * out * reach * (0.1 + 0.35 * rnd(j, 6.0, skin.seed))
                     pts.append(p + self.down * sag + self.ray(x, j) * (-0.4 * sag))
                 mb.rod(pts, 0.38, "Steel")
-            for n in range(9):
+            for n in range(9) if not self.built else ():
                 u, k = rnd(n, 1.0, skin.seed + 40), (0.3, 0.52, 0.74)[n % 3]
                 x = end + direction * depth * (0.25 + 0.7 * rnd(n, 2.0, skin.seed + 40))
                 r = ring_at(x)
@@ -719,8 +781,9 @@ class Hull:
                 step = 1 if c < sh else -1
                 js = list(range(c, up + step, step))
                 pts = [self.point(x, j, -0.12) for j in js]
-                if not gone(x, side) and ok(*pts):
+                if not gone(x, side) and ok(*pts[: abs(sh - c) + 1]):
                     mb.rod(pts[: abs(sh - c) + 1], 0.5, "HullSeam")
+                if not gone(x, side) and ok(*pts[abs(sh - c) :]):
                     mb.rod(pts[abs(sh - c) :], 0.4, "HullSeam")
                 if i % 3 == 1 and not gone(x, side + 2) and ok(pts[abs(sh - c)]):
                     p = pts[abs(sh - c)]
@@ -733,6 +796,35 @@ class Hull:
                             mb.rod([a, m, b], w, paint)
         return mb.finish(self.name + "_trim")
 
+    def end_walls(self):
+        """The bulkheads that close the space between the skin and a built box at the box's two ends: the whole
+        section, less what each leaves open (the box itself, and whatever is open above it)."""
+        obs = []
+        if not self.built:
+            return obs
+        for xl, opens, sign in ((self.built[0], self.built[2], 1.0), (self.built[1], self.built[3], -1.0)):
+            x = xl + self.x_off + sign * 0.3
+            mb = Mb()
+            mb.loft([[self.point(x + dx, j, 0.5) for j in range(NG)] for dx in (-0.15, 0.15)], ["HullScorch"] * NG + ["HullSeam"])
+            ob = mb.finish(f"{self.name}_end_wall")
+            for y0, y1, z0, z1 in opens:
+                cut = Mb()
+                cut.box((x - self.x_off - 1.0, y0, z0), (x - self.x_off + 1.0, y1, z1), "Steel")
+                cutter = cut.finish("end_wall_cutter")
+                boolean(ob, cutter, keep=0.03)
+                drop(cutter)
+            obs.append(ob)
+        return obs
+
+    def hoops(self, xs, depth, paint="HullSeam"):
+        """Bare ring frames over the crown from shoulder to shoulder at the piece-frame stations `xs`."""
+        mb = Mb()
+        for x in xs:
+            X = x + self.x_off
+            secs = [[self.point(X + dx, j, inset) for dx, inset in ((-0.3, 0.0), (0.3, 0.0), (0.3, depth), (-0.3, depth))] for j in range(11, 28)]
+            mb.loft(secs, [paint, "Steel", "SteelDark", "Steel", "Steel"])
+        return mb.finish(self.name + "_hoops")
+
     # -- all of it ---------------------------------------------------------------------------------------------
     def hatch_cut(self, ob):
         """The open hatches: the top plate cut through where the leaves are gone."""
@@ -741,13 +833,25 @@ class Hull:
             if xb - xa < 2.0:
                 continue
             r = ring_at((xa + xb) * 0.5)
-            mb = Mb()
-            mb.box((xa - self.x_off, -9.0, r.zt - 4.0), (xb - self.x_off, 9.0, r.zt + 4.0), "Steel")
-            cutter = mb.finish("hatch_cutter")
+            self.hatch_box(ob, xa - self.x_off, xb - self.x_off, r.zt)
+
+    def hatch_box(self, ob, xa, xb, zt, depth=0):
+        """One hatch box cut from `ob`. A box the exact solver will not cut is cut as two lapping halves."""
+        mb = Mb()
+        mb.box((xa, -9.0, zt - 4.0), (xb, 9.0, zt + 4.0), "Steel")
+        cutter = mb.finish("hatch_cutter")
+        try:
             boolean(ob, cutter)
+        except RuntimeError:
+            if depth >= 3:
+                raise
+            mid = xa + (xb - xa) * 0.47
+            self.hatch_box(ob, xa, mid + 0.05, zt, depth + 1)
+            self.hatch_box(ob, mid - 0.05, xb, zt, depth + 1)
+        finally:
             drop(cutter)
 
-    def build(self, extra=None, breaches=()):
+    def build(self, extra=None, breaches=(), extra_cutters=None):
         ob = self.shell()
         for skin, _, _, _, _ in self.cutters:
             cutter = skin.solid()
@@ -758,13 +862,48 @@ class Hull:
             cutter = br.solid()
             boolean(ob, cutter)
             drop(cutter)
+        for c in self.holes:
+            mb = Mb()
+            mb.hexa(c, "Steel")
+            cutter = mb.finish("hole_cutter")
+            boolean(ob, cutter)
+            drop(cutter)
+        if self.crown:
+            # the crown stripped from shoulder to shoulder: one cutter along the run, following the shoulders
+            mb = Mb()
+            secs, n = [], 12
+            for i in range(n + 1):
+                x = self.crown[0] + (self.crown[1] - self.crown[0]) * i / n
+                r = ring_at(x + self.x_off)
+                y, z = r.bs - 0.35, r.zs + 0.2
+                secs.append([(x, -y, z), (x, y, z), (x, y, 70.0), (x, -y, 70.0)])
+            mb.loft(secs, "Steel")
+            cutter = mb.finish("crown_cutter")
+            boolean(ob, cutter)
+            drop(cutter)
+        for cutter in extra_cutters or ():
+            boolean(ob, cutter)
+            drop(cutter)
         self.peel(ob)
-        obs = [ob, self.trim()] + self.insides()
+        obs = [ob, self.trim()] + self.insides() + self.end_walls()
         if extra:
             mb = Mb()
             extra(mb, self)
             obs.append(mb.finish(self.name + "_parts"))
         return join(self.name, obs)
+
+
+def planes_of(c):
+    """The six planes (outward normal, distance) of the solid through 8 corners (as `Mb.hexa` takes them)."""
+    pts = [Vector(p) for p in c]
+    mid = sum(pts, Vector()) / 8.0
+    out = []
+    for q in ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+        n = (pts[q[1]] - pts[q[0]]).cross(pts[q[2]] - pts[q[0]]).normalized()
+        if n.dot(pts[q[0]] - mid) < 0:
+            n = -n
+        out.append((n, n.dot(pts[q[0]])))
+    return out
 
 
 def blob(center, radius, seed, paint="HullRust", rough=0.45):
@@ -787,30 +926,32 @@ def blob(center, radius, seed, paint="HullRust", rough=0.45):
 
 # ---------------------------------------------------------------------------------------------------------------
 # the ship's parts (SHIP.md 1), in a piece's frame: `o` is the piece's x_off
-def bells(mb, o, crushed=None):
-    profile = [(24.0, 3.6), (20.0, 4.0), (16.0, 4.7), (12.0, 5.5), (8.0, 6.4), (4.0, 7.3), (1.2, 7.85), (0.0, 8.0)]
-    for n, y in enumerate((-16.0, 0.0, 16.0)):
-        c = Vector((-o, y, 4.0))
+BELL_PROFILE = [(0.0, 8.0), (1.2, 7.85), (4.0, 7.3), (8.0, 6.4), (12.0, 5.5), (16.0, 4.7), (20.0, 4.0), (24.0, 3.6)]
 
-        def squash(p, d, th, y=y, n=n):
-            if crushed is None or n != crushed:
-                return p
-            # the low bell struck: its lip folded up and in
-            k = clamp(1.0 - d / 14.0)
-            q = p - Vector((-o + d, y, 4.0))
-            if q.z < 0:
-                q.z *= 1.0 - 0.6 * k
-                q.y *= 1.0 + 0.12 * k
-            q += Vector((0, 0, 0.5)) * k * smooth(th * 2.0, d * 0.3, 4.0)
-            return Vector((-o + d, y, 4.0)) + q
 
-        mb.lathe(c, (1, 0, 0), list(reversed(profile)), 20, "SteelDark", "Soot", 0.3, squash)
-        mb.lathe(c, (1, 0, 0), [(0.05, 8.2), (0.9, 8.2)], 20, "Steel", "Soot", 0.25, squash)
-        mb.lathe(c, (1, 0, 0), [(6.2, 6.95), (7.2, 6.75)], 20, "Steel", "Soot", 0.3, squash)
-        # the throat's plug, deep inside, and the injector ring on it
-        pts = [Vector((-o + 17.0, y + 4.6 * math.cos(math.tau * i / 14), 4.0 + 4.6 * math.sin(math.tau * i / 14))) for i in range(14)]
-        mb.poly(pts, "HullScorch", (-1, 0, 0))
-        mb.lathe(Vector((-o + 15.6, y, 4.0)), (1, 0, 0), [(0.0, 2.2), (1.4, 2.6)], 12, "Steel", "Soot", 0.4)
+def bells(mb):
+    """The three engine bells, swung hard up as the collision has them (`skin.rs`): each throat is a way in, so
+    nothing stands inside it."""
+    for b in OPENINGS["bells"]:
+        c, a, k = Vector(b["lip"]), Vector(b["axis"]).normalized(), b["len"] / 24.0
+        mb.lathe(c, a, [(d * k, r) for d, r in BELL_PROFILE], 20, "SteelDark", "Soot", 0.3)
+        mb.lathe(c, a, [(0.05, 8.2), (0.9, 8.2)], 20, "Steel", "Soot", 0.25)
+        mb.lathe(c, a, [(6.2 * k, 6.95), (7.2 * k, 6.75)], 20, "Steel", "Soot", 0.3)
+
+
+def bell_cutters():
+    """A solid just inside each bell, to cut the stern's plating where the bell passes through it."""
+    out = []
+    for b in OPENINGS["bells"]:
+        c, a, k = Vector(b["lip"]), Vector(b["axis"]).normalized(), b["len"] / 24.0
+        e1 = Vector((0, 1, 0))
+        e2 = a.cross(e1).normalized()
+        prof = [(-2.0, 8.0)] + BELL_PROFILE + [(26.5, 3.4)]
+        secs = [[c + a * d * k + (e1 * math.cos(math.tau * i / 16) + e2 * math.sin(math.tau * i / 16)) * (r - 0.06) for i in range(16)] for d, r in prof]
+        mb = Mb()
+        mb.loft(secs, "Soot")
+        out.append(mb.finish("bell_cutter"))
+    return out
 
 
 def fin(mb, pts, thick, band=True):
@@ -1013,44 +1154,52 @@ OPEN_TOP = ((172.0, 205.0), (220.0, 233.0), (251.0, 267.0), (284.0, 332.0))
 CARGO_DOORS = ((176.0, 184.0), (200.0, 208.0), (262.0, 270.0), (296.0, 304.0))
 
 
+# the insides the game builds in code (the sim's `hulls.rs`): the box's ends in the piece's frame, and what the bulkhead
+# at each end leaves open (y0, y1, z0, z1)
+BIG = 99.0
+TAIL_BUILT = (0.0, 75.0, [(-22.0, 22.0, 0.0, 28.0)], [(-22.0, 22.0, 0.0, BIG)])
+AFT_BUILT = (0.0, 85.0, [(-15.0, 15.0, 0.0, BIG), (-BIG, BIG, 17.0, BIG)], [(-15.0, 15.0, 0.0, BIG), (-BIG, BIG, 17.0, BIG)])
+FORE_BUILT = (0.0, 85.0, [(-15.0, 15.0, 0.0, BIG), (-BIG, BIG, 14.0, BIG)], [(-15.0, 15.0, 0.0, BIG), (-BIG, BIG, 14.0, BIG)])
+# the Tail's crown is stripped over its roof; the hoops that stand there; the fin's stump (skin.rs CROWN, HOOPS, FIN)
+CROWN = (0.6, 75.0)
+HOOPS = (8.5, 17.0, 25.5, 34.0, 42.5, 63.75, 72.0)
+HOOP_DEPTH = 1.4
+
+
 def tail():
     o = 20.0
     h = Hull(
         "tail", 8.0, 106.0, o, torn=(None, (10.0, 11)), roll=6.0, scrape=(1.0, 4.5),
-        dents=((62.0, 3.0, 22.0, 3.5, 2.6), (30.0, 20.0, 14.0, 2.5, 1.5), (84.0, 2.0, 12.0, 3.0, 1.8)),
+        dents=((62.0, 3.0, 22.0, 3.5, 1.5), (30.0, 20.0, 14.0, 2.5, 1.2), (84.0, 2.0, 12.0, 3.0, 1.4)),
+        built=TAIL_BUILT, crown=CROWN,
     )  # fmt: skip
 
     def parts(mb, h):
-        bells(mb, o, crushed=2)
+        bells(mb)
         radiator(mb, o, 26.0, 54.0, -1.0, 0.0, h)
         radiator(mb, o, 58.0, 90.0, -1.0, 38.0, h, fold=0.7)
         radiator(mb, o, 26.0, 54.0, 1.0, 96.0, h, fold=0.4)
-        intakes(mb, o)
         # the waist's cage, torn off: two longerons reach on, bent
         mb.rod([(98.0 - o, -25.0, 11.5), (106.0 - o, -26.0, 10.6), (113.0 - o, -27.6, 8.6), (119.0 - o, -28.5, 4.0)], 0.8, "Steel")
         mb.rod([(98.0 - o, 25.0, -3.5), (105.0 - o, 26.5, -4.0), (110.0 - o, 28.0, -5.6), (113.0 - o, 29.0, -8.0)], 0.8, "Steel")
 
-    ob = h.build(parts)
-    # the drive fin's stump: its top third went at the first touch
-    pts = [(30.0 - o, 0.0, 30.6), (74.0 - o, 0.0, 30.6), (58.0 - o, 0.0, 50.0), (27.0 - o, 0.0, 50.0)]
-    stump = torn_plate("fin", pts, 1.6, "CabWhite", frame_from((50.0 - o, 0.0, 42.5), (-0.12, 0, 1)), 5.0, 71)
-    mb = Mb()
-    mb.plate([(71.0 - o, 0, 30.6), (74.0 - o, 0, 30.6), (66.6 - o, 0, 39.5), (64.2 - o, 0, 39.0)], 1.8, "Funnel")
-    return join("tail", [ob, stump, mb.finish("fin_lead")])
+    ob = h.build(parts, extra_cutters=bell_cutters())
+    # the drive fin's stump on the roof, its top gone at the first touch (inside the collision's two steps)
+    pts = [(30.0, 0.0, 28.0), (54.0, 0.0, 28.0), (52.5, 0.0, 36.6), (47.5, 0.0, 37.0), (45.5, 0.0, 43.8), (34.0, 0.0, 43.8), (33.2, 0.0, 37.0), (30.6, 0.0, 36.4)]
+    stump = torn_plate("fin", pts, 1.6, "CabWhite", frame_from((41.0, 0.0, 41.5), (-0.12, 0, 1)), 4.0, 71)
+    return join("tail", [ob, stump, h.hoops(HOOPS, HOOP_DEPTH)])
 
 
 def hold_aft():
     o = 150.0
     h = Hull(
         "hold_aft", 139.0, RING_X, o, torn=((10.0, 21), (3.0, 22)), roll=8.0, scrape=(1.5, 4.0),
-        dents=((197.0, 4.0, 20.0, 3.0, 2.2), (160.0, 2.0, 12.0, 3.0, 1.6)), open_top=OPEN_TOP,
+        dents=((197.0, 4.0, 20.0, 3.0, 1.4), (160.0, 2.0, 12.0, 3.0, 1.2)), open_top=OPEN_TOP, built=AFT_BUILT,
     )  # fmt: skip
 
     def parts(mb, h):
         hatch(mb, o, 150.0, 235.0, 22.5, (True, False, False, True, False), h)
-        hold_inside(mb, o, 153.0, 234.0, 22.5)
-        cargo_door(mb, o, *CARGO_DOORS[0], -1.0)
-        cargo_door(mb, o, *CARGO_DOORS[1], 1.0, ajar=0.0)
+        # (the doors where the breach tunnels go in are gone with the plating)
         cargo_door(mb, o, *CARGO_DOORS[1], -1.0, ajar=1.6)
         outrigger(mb, o + 3.0, -1.0, 24.0, True, True)
         collar(mb, (RING_X - 3.0 - o, -29.4, 8.0), (0, -1, 0), 3.6, 3.6)
@@ -1059,25 +1208,22 @@ def hold_aft():
             mb.box((208.0 - o, s * 12.6 - 1.0, 21.6), (212.0 - o, s * 12.6 + 1.0, 29.0 if s < 0 else 25.5), "CraneYellow")
         mb.bar((210.0 - o, -12.6, 28.6), (210.6 - o, 1.5, 27.0), 1.6, "CraneYellow")
 
-    breach = blob((205.0 - o, 27.0, 5.5), (7.0, 5.0, 4.6), 5)
-    return h.build(parts, [breach])
+    return h.build(parts)
 
 
 def hold_fore():
     o = 249.0
     h = Hull(
         "hold_fore", 249.0, 346.0, o, torn=((2.0, 31), (11.5, 32)), roll=18.0, pitch=2.5, scrape=(2.5, 5.0),
-        dents=((283.0, 2.5, 30.0, 3.0, 3.2), (315.0, 12.0, 16.0, 3.0, 1.6)), open_top=OPEN_TOP,
+        dents=((283.0, 2.5, 30.0, 3.0, 1.8), (315.0, 12.0, 16.0, 3.0, 1.2)), open_top=OPEN_TOP, built=FORE_BUILT,
     )  # fmt: skip
 
     def parts(mb, h):
         hatch(mb, o, 249.0, 334.0, 19.5, (False, True, False, False, False), h)
-        hold_inside(mb, o, 252.0, 331.0, 19.5)
         cargo_door(mb, o, *CARGO_DOORS[2], -1.0)
         cargo_door(mb, o, *CARGO_DOORS[3], -1.0, ajar=2.2)
 
-    breach = blob((322.0 - o, -22.0, 9.0), (6.0, 6.0, 4.0), 9)
-    return h.build(parts, [breach])
+    return h.build(parts)
 
 
 def bow():
@@ -1119,7 +1265,7 @@ def neck():
     o = 354.0
     h = Hull(
         "neck", 337.0, 370.0, o, torn=((7.0, 51), (6.0, 52)), roll=34.0, scrape=(3.0, 5.0),
-        dents=((354.0, 16.0, 7.0, 5.0, 2.0),),
+        dents=((354.0, 16.0, 7.0, 5.0, 1.4),), shut=(-13.0, 12.5),
     )  # fmt: skip
 
     def parts(mb, h):
@@ -1204,8 +1350,9 @@ def ring_arc():
         d = d * ((d.length - inset) / d.length)
         return Vector((x, d.x, d.y + mid))
 
-    js = list(range(8, 31))
-    for a, b in zip(js, js[1:]):
+    # (two pieces, as the collision has it: the north shoulder between them is gone; skin.rs ARC_GIRTH)
+    pairs = list(zip(range(8, 20), range(9, 21))) + list(zip(range(27, 33), range(28, 34)))
+    for a, b in pairs:
         c = [at(a, 0.0, -1.1), at(b, 0.0, -1.1), at(b, 2.2, -1.1), at(a, 2.2, -1.1)]
         c += [at(a, 0.0, 1.1), at(b, 0.0, 1.1), at(b, 2.2, 1.1), at(a, 2.2, 1.1)]
         mb.hexa(c, "HullSeam", ["HullSeam", "HullSeam", "CabWhite", "Steel", "SteelDark", "Steel"])

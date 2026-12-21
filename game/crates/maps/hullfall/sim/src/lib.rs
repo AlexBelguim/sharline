@@ -21,6 +21,8 @@ pub mod kit;
 pub mod layout;
 pub mod places;
 pub mod raid;
+pub mod rings;
+pub mod skin;
 pub mod story;
 pub mod terrain;
 pub mod weather;
@@ -65,6 +67,8 @@ pub fn trees() -> &'static [places::Tree] {
         places::trees(&raid::clear_rects())
             .into_iter()
             .filter(|t| lines.iter().all(|&(a, b)| layout::polyline_dist(&[a, b], t.at.truncate()) > clear))
+            // none through the hull's skin or in a tunnel's mouth
+            .filter(|t| !skin::covers(t.at.truncate(), 2.5))
             .collect()
     })
 }

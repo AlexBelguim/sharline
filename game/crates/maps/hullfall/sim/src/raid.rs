@@ -30,8 +30,9 @@ pub fn zipline_ends() -> Vec<(&'static str, Vec3, Vec3)> {
     // the ropeway foot by the Fire Road (small place 2)
     let z3b = Vec2::new(902.0, 512.0);
     let z4a = Z4_SPUR;
-    // a little higher at the deck end, so the rider coming up clears the hull side's top
-    let z4b = AFT_S.frame().p(Vec3::new(60.0, -11.6, AFT_S.top)) + up + Vec3::Z * 0.6;
+    // on the wing deck in the bay where the shaped hull's north shoulder is torn away (`skin::AFT_GASHES`); a little
+    // higher at the deck end, so the rider coming up clears the hull side's top
+    let z4b = AFT_S.frame().p(Vec3::new(60.0, -21.5, AFT_S.top)) + up + Vec3::Z * 0.6;
     let g = |p: Vec2| p.extend(ground(p.x, p.y)) + up;
     vec![("Z1", z1a, g(z1b)), ("Z2", z2a.extend(DERRICK_TOP) + up, g(z2b)), ("Z3", z3a, g(z3b)), ("Z4", g(z4a), z4b)]
 }

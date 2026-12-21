@@ -385,6 +385,7 @@ pub fn undergrowth(trees: &[Tree]) -> Vec<(Vec3, ArtMesh)> {
 /// Whether a scar point is clear of the hull sections and the Bow (their own art and aprons are there).
 fn off_hulls(s: f32, t: f32) -> bool {
     [TAIL, AFT, FORE, BOW].iter().all(|&(s0, s1, t0, t1)| s < s0 - 6.0 || s > s1 + 6.0 || t < t0 - 6.0 || t > t1 + 6.0)
+        && !vetf_map_hullfall::skin::covers(q(s, t), 1.5)
 }
 
 /// How much the crash strewed at scar point (s, t), 0..1: thick where the hull broke (round each section's two ends,

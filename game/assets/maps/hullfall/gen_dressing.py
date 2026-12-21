@@ -948,7 +948,8 @@ def scar():
          "tag_rows", "Wreckage from the search grid, tagged and laid out in a row on the swept north side.",
          missing=0.3, jitter=0.4, seed=21, yj=20)
     d.rule_note("the crawler's windrow: the debris its blade pushed off its lane, along the south side of the floor")
-    windrow = [q(340, 21), q(380, 21.5), q(420, 22), q(470, 21)]
+    # (outside Hold Fore's shaped skin: its low flank lies 30 m out from the hold's middle)
+    windrow = [q(336, 27), q(380, 34), q(420, 33), q(470, 23)]
     d.rule('(id: "crawler_windrow", tool: "along_path", path: "hf_crawler_lane", piece: %s, every_m: 9.0, '
            'jitter_m: 1.2, purpose: "windrow", about: "Debris the crawler pushed off its lane in one long low '
            'windrow.")' % P("scrap_heap", (4.0, 2.6, 1.0)))
@@ -964,17 +965,17 @@ def scar():
     d.piece("cut_gas_2", "gas_cage", *q(6.5, -19.5), (1.6, 0.9, 1.95), SCAR_DEG + 4)
     d.piece("cut_lift", "scissor_lift", *q(24, -21), (2.5, 1.2, 2.55), SCAR_DEG + 90)
     d.note("the junction on Hold Fore's south flank (SW1b): the cable drums and a relay cabinet")
-    d.piece("junction_cabinet", "substation", *q(420, 20.5), (2.6, 1.6, 2.35), SCAR_DEG)
+    d.piece("junction_cabinet", "substation", *q(420, 29.5), (2.6, 1.6, 2.35), SCAR_DEG)
     for i, s in enumerate((410.0, 413.0, 427.0)):
-        d.piece("junction_drum_%d" % i, "cable_reel", *q(s, 21.0), (1.0, 1.7, 1.7), SCAR_DEG)
-    d.note("the mast ropeway's loading stage at Hold Aft's north flank: slung pods waiting to go up, the chain hoist")
+        d.piece("junction_drum_%d" % i, "cable_reel", *q(s, 30.0), (1.0, 1.7, 1.7), SCAR_DEG)
+    d.note("the mast ropeway's loading stage off Hold Aft's north flank, clear of the shaped hull's skin: slung pods waiting to go up, the chain hoist")
     for i, s in enumerate((288.0, 296.0, 304.0)):
-        d.piece("stage_pod_%d" % i, "container", *q(s, -19.5), (6.06, 2.44, 2.59), SCAR_DEG + 90,
+        d.piece("stage_pod_%d" % i, "container", *q(s, -35.0), (6.06, 2.44, 2.59), SCAR_DEG + 90,
                 settings={"colour": 3, "snow_cap": False})
-    d.piece("stage_hoist", "survey_tripod", *q(312, -18.5), (3.0, 3.0, 3.8), SCAR_DEG, settings={"kind": "winch"})
+    d.piece("stage_hoist", "survey_tripod", *q(312, -34.0), (3.0, 3.0, 3.8), SCAR_DEG, settings={"kind": "winch"})
     d.note("the salvage crew's lift bags by the stage: one staked out ready, one flat on the ground")
-    d.piece("stage_bag_1", "lift_bag", *q(292, -25.5), (2.0, 2.0, 2.5), SCAR_DEG, settings={"state": "staked"})
-    d.piece("stage_bag_2", "lift_bag", *q(298, -26.0), (2.0, 2.0, 1.8), SCAR_DEG + 30, settings={"state": "flat"})
+    d.piece("stage_bag_1", "lift_bag", *q(292, -41.0), (2.0, 2.0, 2.5), SCAR_DEG, settings={"state": "staked"})
+    d.piece("stage_bag_2", "lift_bag", *q(298, -41.5), (2.0, 2.0, 1.8), SCAR_DEG + 30, settings={"state": "flat"})
     d.write()
 
 
