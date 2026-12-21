@@ -753,6 +753,24 @@ def paint_nodes(mat, ao_img, look):
         band = N.math("GREATER_THAN", N.math("FRACT", s), 0.5)
         fac = N.math("MULTIPLY", band, N.math("GREATER_THAN", pattern, 0.5))
         base = N.mix(fac, base, look.get("stripe_color", (0.03, 0.03, 0.035, 1.0)))
+    # Painted marks (`decals`): pictures with alpha laid on the outside of both sides of the body, placed by their
+    # centre and size in (front, up) on the rest pose, on faces turned outward beyond `x_min`, between heights `z`.
+    for dc in look.get("decals", ()):
+        (cf, cz), (sf, sz) = dc["center"], dc["size"]
+        cv = N.node("ShaderNodeCombineXYZ")
+        N.link(N.math("ADD", N.math("DIVIDE", N.math("SUBTRACT", N.math("MULTIPLY", py, -1.0), cf), sf), 0.5),
+               cv.inputs[0])
+        N.link(N.math("ADD", N.math("DIVIDE", N.math("SUBTRACT", pz, cz), sz), 0.5), cv.inputs[1])
+        dt = N.node("ShaderNodeTexImage", image=bpy.data.images.load(dc["image"], check_existing=True))
+        dt.extension = "CLIP"
+        N.link(cv.outputs[0], dt.inputs[0])
+        on = N.math("MULTIPLY", N.math("GREATER_THAN", N.math("ABSOLUTE", px), dc["x_min"]),
+                    N.math("GREATER_THAN", N.math("MULTIPLY", nrm.outputs[0], N.math("SIGN", px)), 0.45))
+        on = N.math("MULTIPLY", on, N.math("MULTIPLY", N.math("GREATER_THAN", pz, dc["z"][0]),
+                                           N.math("LESS_THAN", pz, dc["z"][1])))
+        # only on light paint: a dark or grey part under the mark keeps its colour
+        on = N.math("MULTIPLY", on, N.math("GREATER_THAN", N.sep(paint)[0], 0.5))
+        base = N.mix(N.math("MULTIPLY", on, dt.outputs["Alpha"]), base, dt.outputs["Color"])
     # Brush strokes: +-18 % around the texture's mid grey.
     bmul = N.math("ADD", 1.0, N.math("MULTIPLY", N.math("SUBTRACT", brush, 0.78), look.get("brush", 0.7)))
     base = N.mulc(base, bmul)

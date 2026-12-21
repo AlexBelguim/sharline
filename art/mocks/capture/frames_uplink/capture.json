@@ -1,8 +1,8 @@
 {
   "map": "harbour_front",
   "source": "../art/mocks/capture/frames_uplink/job.ron",
-  "started_at": 1797889955,
-  "finished_at": 1797889960,
+  "started_at": 1797894672,
+  "finished_at": 1797894678,
   "run": 1,
   "ok": true,
   "exit_code": 0,
@@ -15,6 +15,58 @@
   "shadows": null,
   "out": "F:\\git\\val etf\\art/mocks/capture/frames_uplink",
   "shots": [
+    {
+      "name": "android_reference",
+      "file": "android_reference.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the frame from behind its left shoulder, as in the user's picture",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        25.1,
+        57.75,
+        1.2
+      ],
+      "look_at": [
+        24.7,
+        60.1,
+        0.93
+      ],
+      "fov": 78.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 50,
+      "secs": 0.8342071
+    },
+    {
+      "name": "android_reference_pod",
+      "file": "android_reference_pod.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        26.3,
+        57.7,
+        1.5
+      ],
+      "look_at": [
+        23.6,
+        60.2,
+        1.15
+      ],
+      "fov": 74.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 49,
+      "secs": 0.8248906
+    },
     {
       "name": "android_uplink",
       "file": "android_uplink.png",
@@ -38,8 +90,8 @@
       "fov": 58.0,
       "ortho_m": null,
       "fog": null,
-      "frames": 94,
-      "secs": 0.7896369
+      "frames": 49,
+      "secs": 0.8243124
     },
     {
       "name": "android_uplink_close",
@@ -64,8 +116,8 @@
       "fov": 50.0,
       "ortho_m": null,
       "fog": null,
-      "frames": 92,
-      "secs": 0.78959
+      "frames": 49,
+      "secs": 0.8239354
     },
     {
       "name": "android_uplink_back",
@@ -90,14 +142,14 @@
       "fov": 55.0,
       "ortho_m": null,
       "fog": null,
-      "frames": 91,
-      "secs": 0.7847744
+      "frames": 49,
+      "secs": 0.82683
     }
   ],
   "errors": [],
   "agent": null,
   "warnings": [],
   "level_kept": false,
-  "seconds": 4.3716855,
+  "seconds": 6.1391425,
   "flythrough": null
 }

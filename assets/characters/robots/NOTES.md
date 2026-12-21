@@ -170,3 +170,19 @@ uplink pod", and it did not look like the picture. `frame_a1.py` is now built fr
 - Hold check with `gun_offset (0.15, -0.10, 0.07)`: no stock point in the chest on any gun, hands on their grips
   (worst miss 0.025 m, the WARDEN's left hand). In-game pictures: `art/mocks/capture/frames_uplink/`.
 - Not redone yet: the worn armor fit (`armor_look.ron` `a1`) against the new chest and helmet.
+
+### Copied from the picture (2026-12-21, DIRECTION_LOG 80)
+
+This replaces the smooth-shell build above. `frame_a1.py`:
+
+- `H(px, py)` turns a point of the enlarged picture (`a1/reference.png` shows the same crop) into (front, up), so the
+  helmet, visor and underside outlines are traced. `helmet()` carries the outline across the head; `cut` / `keep`
+  (exact booleans) make the visor, seams, armholes, knee and calf notches, pack flaps and pouches.
+- `plate` is a faceted armour plate with a small bevel (`slant` / `rake` cut its ends at an angle).
+- LOOK `decals` (new in `paint_nodes`): pictures with alpha painted on the outside of both sides, on light paint only
+  (`a1/thigh_mark.png`).
+- `render_reference.py` writes `a1_vs_reference.jpg`: the picture, the same view, the front.
+- Arms are now 1 and 1.5 cm longer than Rain's (were 3 and 4), as the picture's arms are short; `gun_offset` is
+  (0.10, -0.07, 0.07). Worst hand miss: the WARDEN's left hand, about 3 cm.
+- Known differences: the knees sit about 5 cm lower than the picture's, because the legs are Rain's skeleton (shared
+  clips and hitboxes). Blender's exporter warns that one face of LOD0 is not valid; it draws fine.

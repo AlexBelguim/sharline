@@ -1179,3 +1179,10 @@
       dark strut down the calf, white trainers on orange soles, a big soft olive pack with tan straps. The bold
       orange stripes of the first build are gone (the picture has only small orange marks).
     - REARVIEW, WORKFRAME and SCRAP CLAW follow once the user has seen the white frame at this standard.
+
+80. **2026-12-21, the white frame again: a copy, not an impression.** The user sent the harbour picture once more: "the
+    white robot should look identical too this one". The picture is the model sheet for A1 (`assets/characters/robots/
+    a1/reference.png` is its robot, enlarged): full-face helmet with a tall wrapping visor and a dark underside behind
+    the ear, faceted ivory plates over dark joints, big knee discs, a grey strut on the left calf only, trainers on an
+    orange band and dark tread, the tall olive pack with two teal light lines, the worn orange thigh mark. Changes to
+    A1 are judged side by side with it (`render_reference.py`). The front is not in the picture and is ours.

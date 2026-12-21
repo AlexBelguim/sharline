@@ -136,7 +136,7 @@
             hitbox: "standard",
             // A slim chest, but wider shoulders than Rain's: the stock sits a little out and down so it clears the
             // chest shell and the pack strap.
-            gun_offset: (0.15, -0.10, 0.07),
+            gun_offset: (0.10, -0.07, 0.07),
             passive: None,
             ultimate: None,
             description: "A slim white android frame with a field pack. No passive, no ultimate yet.",

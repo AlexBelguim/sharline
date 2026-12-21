@@ -379,6 +379,10 @@
   {
    "when": "21 Dec",
    "text": "You asked for frames at the uplink pod's quality and said the white one missed the picture. The white frame is rebuilt: smooth round shells, a low helmet over a black visor, dark joints, orange knee discs, trainers on orange soles, a soft olive pack, and a painted glossy finish that always shows (no flat colours). Pictures next to the uplink pod are in art/mocks/capture/frames_uplink. REARVIEW, WORKFRAME and SCRAP CLAW follow once you have seen it."
+  },
+  {
+   "when": "21 Dec",
+   "text": "The white frame is now copied part by part from your harbour picture (helmet and visor traced from it, faceted plates, knee discs, trainers, the tall pack with light lines, the orange thigh mark). Side by side: art/briefs/player_robots/models/a1_vs_reference.jpg."
   }
  ]
 }
