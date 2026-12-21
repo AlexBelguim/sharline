@@ -1129,8 +1129,11 @@ def seg_gapped(a, b, za, zb, zz, gaps):
 # Sites whose art is its own kit scene (sites/<site>/<site>.py writes kit/<site>.glb): their greyboxes here are
 # collision only. Take a site out of the table to draw its greyboxes again (and take its scene off the manifest).
 ART_SITES = {"GAS": "kit/gas_station.glb", "SUBSTATION": "kit/substation.glb", "FARM": "kit/farm.glb",
-             "HUT": "kit/hut.glb", "SLUICE": "kit/sluice_house.glb", "CHAPEL": "kit/chapel.glb"}
-ART_RECTS = {(276.0, 522.0, 282.0, 528.0)}       # field buildings an art site covers: the block the chapel stands in
+             "HUT": "kit/hut.glb", "SLUICE": "kit/sluice_house.glb", "CHAPEL": "kit/chapel.glb", "FIELD": "kit/field.glb"}
+# field structures an art site covers, by rectangle: the block the chapel stands in, then sites/field's six
+ART_RECTS = {(276.0, 522.0, 282.0, 528.0), (268.0, 228.0, 271.0, 231.0), (512.0, 300.0, 520.0, 306.0),
+             (1000.0, 790.0, 1016.0, 800.0), (1222.0, 214.0, 1232.0, 222.0), (80.0, 240.0, 96.0, 252.0),
+             (200.0, 292.0, 236.0, 308.0)}
 
 HEIGHT = {
     # (poi, style) -> height above the highest ground under the footprint; per-rect overrides below
@@ -1206,7 +1209,7 @@ def pois():
             if poi == "CONTAINER":
                 greybox_block(name, poly, 4.5, "Metal")             # the e-waste shed, closed for now
             else:
-                canopy(name, s["rect"], h, visual=poi not in ART_SITES)
+                canopy(name, s["rect"], h, visual=poi not in ART_SITES and key not in ART_RECTS)
         elif st == "vehicle":
             if poi is None:
                 continue                              # the finish places catalog vehicles there (dress.machines())

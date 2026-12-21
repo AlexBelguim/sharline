@@ -10,7 +10,8 @@
   "kit/farm.glb",
   "kit/hut.glb",
   "kit/sluice_house.glb",
-  "kit/chapel.glb"
+  "kit/chapel.glb",
+  "kit/field.glb"
  ],
  "collision": "collision.json",
  "showhome_v3": "showhome_full",
