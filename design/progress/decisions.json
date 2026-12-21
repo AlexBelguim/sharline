@@ -134,7 +134,8 @@
   "The capital city design's questions (name, modes, size, how many enterable buildings, day or night): in design/maps/capital_city/MAP.md section 15 when it lands.",
   "The economy design's questions (money or barter only, how many traders, how exact the markers are, contract items on death): in design/systems/ECONOMY.md when it lands.",
   "Commit and push? Nothing from this batch is in git; val etf also has 734 unpushed commits on main (backup risk).",
-  "Disk leftovers: ml-scanner (98 GB), acm-gpu localscene (19 GB), ACM vision-llm-funscript/video, scenetest recordings (38.7 GB), StabilityMatrix Images (34 GB), D:/F: h3-models, the hyperflow and lms LoRAs: keep or delete?"
+  "Disk leftovers: ml-scanner (98 GB), acm-gpu localscene (19 GB), ACM vision-llm-funscript/video, scenetest recordings (38.7 GB), StabilityMatrix Images (34 GB), D:/F: h3-models, the hyperflow and lms LoRAs: keep or delete?",
+  "\"Update our frames\" (21 Dec): what should change on REARVIEW, WORKFRAME and SCRAP CLAW? And the white frame's name, passive and ultimate."
  ],
  "sessions": [
   {
@@ -168,6 +169,10 @@
   {
    "name": "Dev workflow (viewer, map data, checks)",
    "state": "built and tested on branch devflow; waiting for your OK to merge"
+  },
+  {
+   "name": "White frame and rebuilt machines",
+   "state": "built, tests run, in-game pictures taken; waiting for your look and a playtest of the machine animation"
   }
  ],
  "log": [
@@ -366,6 +371,10 @@
   {
    "when": "16 Dec",
    "text": "Dev workflow (branch devflow, not merged yet): sector files with prefabs, lights, markers and zones; data-only maps (DEV YARD, LOOKDEV); a map viewer (val_etf --view <map>, live reload, inspect, pictures); map_check (errors by sector file and item id, walk test) and dev_index (searchable catalog of kit, props, prefabs); per-map lighting files; a playtest build profile (optimized, a code change rebuilds in ~28 s); builder Ctrl+Shift+P exports a selection as a prefab. AGENTS.md and docs/dev/ explain it."
+  },
+  {
+   "when": "21 Dec",
+   "text": "The white frame from your quay picture is built (frame A, working name ANDROID: bone white, orange stripes, olive pack, teal lights) and offered in the loadout with STANDARD's numbers. HOUND and SKITTER are rebuilt in Blender and move by themselves on top of the gait (breathing, head tells, the coil and lunge, a flinch, the pod's kick, a flipped SKITTER on its back). Capture mode can now put frames and machines in a picture (a job's cast). Local commits only, not pushed."
   }
  ]
 }

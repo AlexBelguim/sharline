@@ -10,6 +10,7 @@ HERE = Path(__file__).resolve().parent
 
 # (title, kind, files that mean "done", folders whose pictures belong to it)
 STREAMS = [
+    ("White frame (ANDROID) and the rebuilt HOUND and SKITTER", "art", ["game/assets/models/machines/machines.glb"], ["art/mocks/capture/frames_cast"]),
     ("Dev workflow: map viewer, map data, checks, catalog", "code", ["AGENTS.md"], ["art/mocks/devflow"]),
     ("HARBOUR FRONT V2", "map", ["design/maps/harbour_front/V2.md"], ["art/mocks/capture/harbour_front"]),
     ("Map kit: pieces as data, placement rules, comment pins", "code", ["design/systems/MAP_KIT.md"], ["art/mocks/kit"]),
