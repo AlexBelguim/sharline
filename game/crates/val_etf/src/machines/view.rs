@@ -7,11 +7,16 @@
 //!   a latched SKITTER's lamp blinks faster and faster until it discharges;
 //! - the pod rises before a burst; the body drops before a lunge or a leap (the replicated crouch);
 //! - a broken part falls off the body and lies there; a wreck slumps on its legs;
+//! - its own movement on top of the gait (`motion`): it breathes and shifts its weight, leans into turns, nods with
+//!   its steps, cocks its head when suspicious and noses the ground searching, trembles and coils before an attack,
+//!   stretches into the lunge, flinches when a part breaks, its pod kicks with each round, and a flipped SKITTER
+//!   lies on its back with its legs waving;
 //! - the pod's rounds (tracers, a muzzle flash, an impact), the battery's burst and a SKITTER's pop (a flash ball);
 //! - near a wreck, what it left: "HOUND WRECK · SALVAGE: SENSOR BAR · POWER CELL · SCRAP ×3".
 
 use super::MachinesData;
 use super::model::{self, Piece, Posed};
+use super::motion::{Moment, Motion, motion};
 use crate::AppState;
 use crate::client::Feedback;
 use crate::config::CurrentLevel;
@@ -21,6 +26,7 @@ use bevy::pbr::ExtendedMaterial;
 use bevy::prelude::*;
 use lightyear::prelude::*;
 use std::collections::HashMap;
+use std::f32::consts::{PI, TAU};
 use vetf_net::machines::{MachineMove, MachineNews, MachineStatus, MachineTag, MachineWreck};
 use vetf_net::{PlayerId, PlayerMove};
 use vetf_sim::machines::brain::{Act, Mind};
@@ -94,9 +100,15 @@ fn build_assets(
     };
     let mut pieces = HashMap::new();
     let mut paint_mats = HashMap::new();
+    // the parts as modelled in Blender; the code-built ones when that file is not there
+    let mut modelled = super::glb::load();
     for piece in Piece::ALL {
-        let art = model::build(piece, &data.kind(piece.kind()).anim);
-        let list: Vec<(Paint, Handle<Mesh>)> = art.into_meshes().into_iter().map(|(p, m)| (p, meshes.add(m))).collect();
+        let anim = &data.kind(piece.kind()).anim;
+        let built = match modelled.as_mut().and_then(|m| m.remove(&piece)) {
+            Some(m) => m.into_meshes(super::glb::limb_len(piece, anim)),
+            None => model::build(piece, anim).into_meshes(),
+        };
+        let list: Vec<(Paint, Handle<Mesh>)> = built.into_iter().map(|(p, m)| (p, meshes.add(m))).collect();
         for (p, _) in &list {
             paint_mats.entry(*p).or_insert_with(|| {
                 let [r, g, b] = model::colour(*p);
@@ -145,6 +157,16 @@ pub struct MachineVisual {
     clock: f32,
     /// Seconds a SKITTER has held on (its lamp blinks faster).
     latch_s: f32,
+    /// Its act as this client last saw it, and for how long.
+    act: Act,
+    act_s: f32,
+    last_yaw: Option<f32>,
+    yaw_rate: f32,
+    /// 1 as a part breaks and as the pod fires, falling to 0 (`motion`).
+    flinch: f32,
+    kick: f32,
+    /// How far it has rolled onto its back (0..1).
+    flip: f32,
 }
 
 /// A falling part (it drops and tumbles, then lies still for the wreck's time).
@@ -223,8 +245,16 @@ fn add_visuals(
                 broken: 0,
                 pod_up: 0.0,
                 slump: 0.0,
-                clock: 0.0,
+                // each machine starts its breathing somewhere else
+                clock: (tag.id % 97) as f32 * 0.37,
                 latch_s: 0.0,
+                act: Act::None,
+                act_s: 0.0,
+                last_yaw: None,
+                yaw_rate: 0.0,
+                flinch: 0.0,
+                kick: 0.0,
+                flip: 0.0,
             },
             SensorMats(a.sensor.clone()),
             DebrisLook { ball: a.ball.clone(), ball_mats: a.ball_mats.clone() },
@@ -285,8 +315,60 @@ fn pose_machines(
         pitch += vis.slump * 0.12;
         let want_pod = if matches!(status.act, Act::BurstWindup | Act::Burst) { 1.0 } else { 0.0 };
         vis.pod_up += (want_pod - vis.pod_up) * (dt * 10.0).min(1.0);
-        let body = model::body_transform(spec, &pose, lift, pitch);
-        let feet: Vec<Vec3> = if airborne || latched {
+        // its own movement on top of the gait
+        let mo = &anim.motion;
+        if status.act != vis.act {
+            vis.act = status.act;
+            vis.act_s = 0.0;
+        } else {
+            vis.act_s += dt;
+        }
+        let turned = vis.last_yaw.map_or(0.0, |y| (mv.yaw - y + PI).rem_euclid(TAU) - PI);
+        vis.last_yaw = Some(mv.yaw);
+        vis.yaw_rate += (turned / dt - vis.yaw_rate) * (dt * 8.0).min(1.0);
+        if status.broken & !vis.broken != 0 {
+            vis.flinch = 1.0;
+        }
+        vis.flinch = (vis.flinch - dt / mo.flinch_s.max(0.01)).max(0.0);
+        vis.kick = (vis.kick - dt / mo.pod_kick_s.max(0.01)).max(0.0);
+        let flipped = status.act == Act::Flipped && !dead;
+        let step = dt / mo.flip_s.max(0.01);
+        vis.flip = if flipped { (vis.flip + step).min(1.0) } else { (vis.flip - step).max(0.0) };
+        let moment = Moment {
+            clock: vis.clock,
+            pace: Vec3::new(vel.x, 0.0, vel.z).length() / spec.moves.walk_mps.max(0.1),
+            stride: gait.phase.rem_euclid(1.0),
+            yaw_rate: vis.yaw_rate,
+            mind: status.mind,
+            act: status.act,
+            act_s: vis.act_s,
+            flinch: vis.flinch,
+            kick: vis.kick,
+            flip: vis.flip,
+            side: if tag.id % 2 == 0 { 1.0 } else { -1.0 },
+        };
+        let own = if airborne && tag.kind == Kind::Skitter || latched {
+            // in the air or holding on, only its launch shows
+            Motion { lift: 0.0, shift: Vec3::ZERO, roll: 0.0, ..motion(mo, &moment) }
+        } else {
+            motion(mo, &moment)
+        };
+        let body = own.on_body(model::body_transform(spec, &pose, lift, pitch));
+        let feet: Vec<Vec3> = if vis.flip > 0.0 {
+            // on its back, the legs wave in the air over it
+            let centre = vetf_sim::machines::local(spec.body.at);
+            anim.legs
+                .iter()
+                .zip(&gait.feet)
+                .enumerate()
+                .map(|(i, (l, f))| {
+                    let hip = vetf_sim::machines::local(l.hip) - centre;
+                    let wave = (vis.clock * 19.0 + i as f32 * 1.7).sin();
+                    let reach = Vec3::new(hip.x * 1.7, -(anim.thigh_m * 0.9 + 0.03 * wave), hip.z * (1.4 + 0.2 * wave));
+                    f.at.lerp(body.transform_point(reach), vis.flip)
+                })
+                .collect()
+        } else if airborne || latched {
             anim.legs
                 .iter()
                 .map(|l| {
@@ -298,7 +380,15 @@ fn pose_machines(
         } else {
             gait.feet.iter().map(|f| f.at).collect()
         };
-        let posed: Vec<Posed> = model::pose_pieces(tag.kind, spec, &body, &feet, mv.look, vis.pod_up);
+        let mut posed: Vec<Posed> = model::pose_pieces(tag.kind, spec, &body, &feet, mv.look, vis.pod_up);
+        for p in &mut posed {
+            match p.piece {
+                Piece::HoundHead => p.at.rotation *= own.head(),
+                // the pod kicks back along the body
+                Piece::HoundPod => p.at.translation += body.rotation * Vec3::Z * own.pod_back,
+                _ => {}
+            }
+        }
         let newly = status.broken & !vis.broken;
         vis.broken = status.broken;
         for (p, &e) in posed.iter().zip(&vis.pieces) {
@@ -401,6 +491,7 @@ fn machine_news(
     mut news: Query<&mut MessageReceiver<MachineNews>, With<Client>>,
     mut feedback: ResMut<Feedback>,
     mut flashes: ResMut<Flashes>,
+    mut machines: Query<(&MachineMove, &mut MachineVisual)>,
 ) {
     for mut r in &mut news {
         for n in r.receive() {
@@ -415,6 +506,15 @@ fn machine_news(
                         own: false,
                     });
                     feedback.impacts.push((to, -dir));
+                    // the pod that fired it kicks back (the machine the round left from)
+                    let nearest = machines
+                        .iter_mut()
+                        .map(|(mv, vis)| (mv.pos.distance_squared(from), vis))
+                        .filter(|(d, _)| *d < 2.0 * 2.0)
+                        .min_by(|a, b| a.0.total_cmp(&b.0));
+                    if let Some((_, mut vis)) = nearest {
+                        vis.kick = 1.0;
+                    }
                 }
                 MachineNews::Burst { at, radius } => flashes.0.push((at, radius, 1)),
                 MachineNews::Pop { at } => flashes.0.push((at, 0.9, 0)),

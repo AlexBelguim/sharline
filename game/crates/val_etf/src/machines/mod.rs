@@ -8,13 +8,19 @@
 //!   player's, then plating and weak points), wrecks and their salvage.
 //! - [`spawn`]: groups from data: the third side in TDM / FFA (the lobby's MACHINES setting) and the gun range's test
 //!   spawn (the host: F10 a HOUND pack, F11 a SKITTER swarm, Ctrl+F10 clears them).
-//! - [`model`]: the machines' parts, built in code in the ink-and-cel kit (bone shells, safety orange, graphite).
+//! - [`model`]: the machines' pieces, how they are posed, and their parts built in code in the ink-and-cel kit (bone
+//!   shells, safety orange, graphite): the stand-in when the modelled parts are not there.
+//! - [`glb`]: the parts as modelled in Blender (`assets/models/machines/machines.glb`), which the view draws.
+//! - [`motion`]: a machine's own movement on top of its gait (breathing, the head's tells, the coil and the lunge,
+//!   a flinch, the pod's kick, a flipped SKITTER), from `machines.ron`.
 //! - [`view`]: every client draws them: the parts posed from the replicated state, procedural legs, the sensor light,
 //!   every attack's tell, parts breaking off, tracers and bursts, and a wreck's salvage readout.
 //! - [`shots`]: the client's side of shooting one (a claim like a player's, with the machine's id as the victim).
 
+pub mod glb;
 pub mod host;
 pub mod model;
+pub mod motion;
 pub mod shots;
 pub mod spawn;
 pub mod view;

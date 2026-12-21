@@ -230,6 +230,55 @@ pub struct AnimSpec {
     pub crouch_m: f32,
     /// The body's height over the feet, standing.
     pub body_h: f32,
+    /// The body's and head's own movement on top of the gait (drawn only; left out, a machine holds still).
+    #[serde(default)]
+    pub motion: MotionSpec,
+}
+
+/// A machine's own movement on top of its gait, drawn on each client and never sent: it breathes and shifts its
+/// weight standing, leans into a turn, nods with its steps, cocks its head when something is off, trembles before
+/// an attack, stretches into a lunge, flinches when a part breaks, and its pod kicks with each round.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct MotionSpec {
+    /// Standing: the body rises and falls this far (m), this often (Hz).
+    pub breathe_m: f32,
+    pub breathe_hz: f32,
+    /// Standing: it shifts its weight from side to side (a roll, radians), this often (Hz).
+    pub sway_rad: f32,
+    pub sway_hz: f32,
+    /// Standing: a quick twitch of the body (m) every so many seconds (0: never). A SKITTER's.
+    pub twitch_m: f32,
+    pub twitch_every_s: f32,
+    /// Turning: it leans into the turn, this much per radian a second, up to `turn_lean_rad`.
+    pub turn_lean_s: f32,
+    pub turn_lean_rad: f32,
+    /// Moving: the head nods with the steps (radians).
+    pub nod_rad: f32,
+    /// Suspicious: the head cocks to one side (radians).
+    pub tilt_rad: f32,
+    /// Searching: the nose goes down to the ground (radians) and sniffs (a small nod, Hz).
+    pub sniff_rad: f32,
+    pub sniff_hz: f32,
+    /// Stunned, or coiled for a lunge: the head hangs (radians).
+    pub droop_rad: f32,
+    /// An attack winding up, stunned, overloading: the body trembles (m, Hz).
+    pub shake_m: f32,
+    pub shake_hz: f32,
+    /// A lunge's wind-up: the chest goes down, the hips up (radians).
+    pub coil_rad: f32,
+    /// The lunge or leap: the nose goes up as it launches (radians), settling over `lunge_s`.
+    pub lunge_rad: f32,
+    pub lunge_s: f32,
+    /// A part breaking: the body jolts (a pitch in radians and a drop in m), over `flinch_s`.
+    pub flinch_rad: f32,
+    pub flinch_m: f32,
+    pub flinch_s: f32,
+    /// Each pod round kicks the pod back this far (m); it comes back over `pod_kick_s`.
+    pub pod_kick_m: f32,
+    pub pod_kick_s: f32,
+    /// How long a SKITTER takes to roll onto its back when flipped, and back up (s).
+    pub flip_s: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
