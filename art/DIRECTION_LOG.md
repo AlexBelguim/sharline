@@ -1155,3 +1155,15 @@
       HULLFALL's yards move onto it.
     - **The `rock_bare` outcrop approved** (`art/mocks/kit/requests/batch_12/outcrop_strip.png`): SKYFOOT places its
       outcrops K1-K5 with it.
+
+78. **2026-12-21: the white frame, the robot enemies rebuilt, frames updated.** The user, with a picture of a white
+    robot on a harbour quay (bone white, orange stripes, an olive field pack, teal lights): "rebuild the robot enemys
+    give them animations and update our frames and make this white frame".
+    - **The white frame is built** (my reading: frame A, the android, of item 24, in the picture's colours): model
+      `a1`, frame id `android`, the working name ANDROID (the user has not named it). STANDARD's numbers, no passive
+      and no ultimate until the user gives it some.
+    - **HOUND and SKITTER are rebuilt in Blender** (`assets/machines/build_machines.py`, the same designs of item 52
+      at more detail) and move by themselves on top of the gait (breathing, the head's tells, the coil and the
+      lunge, a flinch, the pod's kick, a flipped SKITTER on its back): `machines.ron` `motion`.
+    - **"Update our frames" is open**: asked back what should change on REARVIEW, WORKFRAME and SCRAP CLAW. The
+      approved frames are not rebuilt on a guess.

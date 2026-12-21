@@ -248,8 +248,8 @@ mod tests {
         let left = &cols.cols[0];
         assert_eq!(
             left[0],
-            [Act::Frame(0), Act::Frame(1), Act::Frame(3), Act::Frame(4)],
-            "STANDARD, REARVIEW, WORKFRAME, SCRAP CLAW"
+            [Act::Frame(0), Act::Frame(1), Act::Frame(3), Act::Frame(4), Act::Frame(5)],
+            "STANDARD, REARVIEW, WORKFRAME, ANDROID, SCRAP CLAW"
         );
         assert_eq!(left[1], [Act::EditSlot(WeaponSlot::Primary), Act::OpenGunEdit(WeaponSlot::Primary)]);
         assert_eq!(left[2], [Act::EditSlot(WeaponSlot::Sidearm), Act::OpenGunEdit(WeaponSlot::Sidearm)]);

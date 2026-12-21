@@ -109,7 +109,7 @@ mod tests {
     fn the_row_shows_the_offered_frames_with_their_kit() {
         let d = GameData::embedded();
         let shown: Vec<(usize, &str)> = row_frames(&d).map(|(i, f)| (i, f.id.as_str())).collect();
-        assert_eq!(shown, [(0, "standard"), (1, "rearview"), (3, "workframe"), (4, "scrap_claw")]);
+        assert_eq!(shown, [(0, "standard"), (1, "rearview"), (3, "workframe"), (4, "android"), (5, "scrap_claw")]);
         assert_eq!(card_lines(d.frame("workframe")), ("NO PASSIVE".into(), "NO ULTIMATE".into()));
         assert_eq!(card_lines(d.frame("standard")), ("NO PASSIVE".into(), "NO ULTIMATE".into()));
         let (passive, ult) = card_lines(d.frame("rearview"));

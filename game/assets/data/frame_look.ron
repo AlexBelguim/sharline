@@ -5,7 +5,7 @@
 (
     // The body models that have a flat look (their `characters/<model>/` files). Any other (Rain, STANDARD's body:
     // a placeholder kept as she is, DIRECTION_LOG 20 and 24) always shows its baked textures.
-    models: ["r6", "c3", "sc2"],
+    models: ["r6", "c3", "sc2", "a1"],
     // The TEXTURE STYLE settings (Settings > VIDEO) that show the frames flat. The others show the baked textures
     // with plain lighting, as before (ORIGINAL keeps the old look one click away).
     flat_styles: [Vibrant, Flat],

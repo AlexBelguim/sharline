@@ -1,0 +1,72 @@
+{
+ "frame": "a1",
+ "prefix": "A1",
+ "skeleton_edits": {
+  "clavicle": 0.045,
+  "upperarm": 0.03,
+  "lowerarm": 0.04
+ },
+ "lod0_tris": 33284,
+ "lod1_tris": 8000,
+ "tris_by_bone": {
+  "spine_03": 6320,
+  "thigh_l": 4352,
+  "calf_l": 4248,
+  "lowerarm_l": 3720,
+  "fingers": 3248,
+  "clavicle_l": 2800,
+  "foot_l": 2288,
+  "head": 1540,
+  "upperarm_l": 976,
+  "pelvis": 968,
+  "hand_l": 960,
+  "ball_l": 488,
+  "lowerarm_twist_01_l": 440,
+  "spine_02": 380,
+  "spine_01": 336,
+  "neck_01": 220
+ },
+ "head_top_m": 1.702,
+ "bounds": [
+  [
+   -0.846,
+   -0.212,
+   -0.0
+  ],
+  [
+   0.846,
+   0.246,
+   1.702
+  ]
+ ],
+ "sockets": {
+  "A1_SOCKET_Back": [
+   0.0,
+   0.225,
+   1.28
+  ],
+  "A1_SOCKET_Halo": [
+   0.0,
+   -0.0231,
+   1.922
+  ],
+  "A1_SOCKET_HandL": [
+   0.7097,
+   -0.0091,
+   1.2645
+  ],
+  "A1_SOCKET_HandR": [
+   -0.7126,
+   -0.0297,
+   1.2742
+  ],
+  "A1_SOCKET_HeadTop": [
+   0.0,
+   -0.0231,
+   1.702
+  ]
+ },
+ "arms_tris": 9344,
+ "glb_mb": 6.73,
+ "arms_glb_mb": 2.47
+}

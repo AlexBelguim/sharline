@@ -20,12 +20,12 @@ fn the_frames_load_with_known_passives_and_ultimates() {
     let d = data();
     let f = &d.frames;
     let ids: Vec<&str> = f.frames.iter().map(|f| f.id.as_str()).collect();
-    assert_eq!(ids, ["standard", "rearview", "hover", "workframe", "scrap_claw"]);
+    assert_eq!(ids, ["standard", "rearview", "hover", "workframe", "android", "scrap_claw"]);
     assert_eq!(f.default, "standard");
     let offered: Vec<&str> = f.offered_frames().map(|f| f.id.as_str()).collect();
     assert_eq!(
         offered,
-        ["standard", "rearview", "workframe", "scrap_claw"],
+        ["standard", "rearview", "workframe", "android", "scrap_claw"],
         "HOVER stays out of the loadout until its art exists"
     );
     for frame in &f.frames {
@@ -38,6 +38,7 @@ fn the_frames_load_with_known_passives_and_ultimates() {
         let model = match frame.id.as_str() {
             "rearview" => "r6",
             "workframe" => "c3",
+            "android" => "a1",
             "scrap_claw" => "sc2",
             _ => "rain",
         };

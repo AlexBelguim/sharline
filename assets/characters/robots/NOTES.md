@@ -135,3 +135,20 @@ rendered, every robot stays darker than the ground it stands on (L* 22-49 agains
 most in the sun) and reads as its colours. VIBRANT's lower sky light (460-640, was 900) makes the shaded sides darker
 than under ORIGINAL; the lighter paint roughly makes up for it. `render_in_world.py -- sheet --compare
 before` builds the pair sheet after a `--variant before` render of the old builds (pose them first).
+
+## A1, the ANDROID (2026-12-21, DIRECTION_LOG 78)
+
+`frame_a1.py`: frame A of the concept sheet (`painted/A_android_turnaround_s13.jpg`) in the white colourway of the
+user's quay picture: bone white shells, orange stripes (chest, crown, twin thigh bands, shin and forearm bands), an
+olive field pack with a bedroll and a teal strip light, a lit visor slit, lit rings on the ears and hip drums. Built
+like R6 and C3 (rigid shells on Rain's skeleton, her 16 clips), about 33,300 triangles at LOD0, head top 1.70 m.
+Clavicles 4.5 cm, upper arms 3 cm and forearms 4 cm longer than Rain's.
+
+- Bands and stripes carry no bevel: a bevel on a thin strip marks every vertex as a crest and the bake lightens
+  it, which turned the orange to peach.
+- In the game: frame id `android` (frames.ron, STANDARD's numbers, `gun_offset (0.15, -0.10, 0.07)` found with
+  `robot_frames_hold_their_stocks_outside_the_chest`), the flat look (`tools/frames_flat/palettes.json` `a1`),
+  the worn armor fit (`armor_look.ron` `a1`, from `tools/armor_fit/fit.mjs a1`), the portrait
+  (`ui/frames/android.png`) and the inventory picture (`ui/inventory/frames/android.png`, from
+  `art/briefs/inventory/_src/render_items.py ... frame_a1`).
+- In-game pictures: `art/mocks/capture/frames_cast/` (capture mode's `cast`).

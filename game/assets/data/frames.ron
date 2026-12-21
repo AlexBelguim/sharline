@@ -125,6 +125,23 @@
             description: "A salvaged work frame. No passive, no ultimate yet.",
         ),
         (
+            id: "android",
+            name: "ANDROID",
+            // A1, the android (art/briefs/player_robots `A`, DIRECTION_LOG 24; built 2026-12-21 in the colourway of
+            // the user's harbour picture): a slim bone-white frame with orange stripes, a lit visor slit and an olive
+            // field pack. STANDARD's numbers; its passive and ultimate come later.
+            model: "a1",
+            hp_mult: 1.0,
+            move_speed_mult: 1.0,
+            hitbox: "standard",
+            // A slim chest, but wider shoulders than Rain's: the stock sits a little out and down so it clears the
+            // chest shell and the pack strap.
+            gun_offset: (0.15, -0.10, 0.07),
+            passive: None,
+            ultimate: None,
+            description: "A slim white android frame with a field pack. No passive, no ultimate yet.",
+        ),
+        (
             id: "scrap_claw",
             name: "SCRAP CLAW",
             // SC2, the first scrap robot (DIRECTION_LOG 30): tall, lanky and rusty, its left arm a crane grabber claw.

@@ -34,6 +34,9 @@ prompt describes original shapes, and seeds that drifted toward them were reject
   baked in Blender. Build and numbers: `assets/characters/robots/NOTES.md`; game files `game/assets/characters/r6/`
   and `c3/`; renders in `models/` (`*_vs_concept.jpg` puts each next to its concept at the concept's three views).
   Both have longer clavicles than Rain so the arms hang from under the shoulder armour as drawn.
+- **A1** (the ANDROID's body, frame A in the white colourway of DIRECTION_LOG 78), 2026-12-21: the same build
+  (`assets/characters/robots/frame_a1.py`), bone white with orange stripes, an olive field pack and teal lights;
+  game files `game/assets/characters/a1/`, renders `models/a1_*.jpg`.
 
 ## 1. Sheets (all JPG, under 1 MB)
 
