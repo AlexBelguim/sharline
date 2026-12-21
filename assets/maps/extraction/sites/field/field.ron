@@ -1,0 +1,14 @@
+// The field structures' review cameras (design/systems/CAPTURE_MODE.md). Design frame; each eye is 1.6 above its own ground.
+// `quality` is low because that is what fits a 16 GB software-rendered run; drop the line for a new player's settings.
+(map:"extraction",out:"game/target/field-review",size:(1600,900),lighting:"vibrant",quality:"low",shadows:"medium",shots:[
+    (name:"hide",eye:(264.0,238.0,-0.4),look_at:(269.5,229.5,1.0),fov:70),
+    (name:"pump_shed",eye:(520.0,290.0,1.86),look_at:(516.0,300.0,2.6),fov:75),
+    (name:"pump_shed_east",eye:(529.0,306.0,1.86),look_at:(520.0,303.0,2.0),fov:70),
+    (name:"machine_shed",eye:(1004.0,774.0,6.5),look_at:(1008.0,790.0,7.2),fov:78),
+    (name:"machine_shed_north",eye:(1022.0,808.0,6.5),look_at:(1010.0,797.0,7.2),fov:75),
+    (name:"pump_station",eye:(1229.0,203.0,5.3),look_at:(1226.0,214.0,6.0),fov:75),
+    (name:"pump_station_east",eye:(1242.0,224.0,5.3),look_at:(1232.0,218.0,5.4),fov:70),
+    (name:"sheepfold",eye:(74.0,232.0,2.25),look_at:(88.0,246.0,2.8),fov:78),
+    (name:"hay_barn",eye:(190.0,282.0,-0.2),look_at:(218.0,300.0,0.6),fov:78),
+    (name:"hay_barn_under",eye:(204.0,296.0,-0.3),look_at:(232.0,304.0,1.2),fov:80),
+])

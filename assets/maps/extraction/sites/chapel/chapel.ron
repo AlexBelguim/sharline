@@ -1,0 +1,10 @@
+// The chapel's review cameras (design/systems/CAPTURE_MODE.md). Design frame; the ground is at z 1.0, eyes 1.6 above it.
+// `quality` is low because that is what fits a 16 GB software-rendered run; drop the line for a new player's settings.
+(map:"extraction",out:"game/target/chapel-review",size:(1600,900),lighting:"vibrant",quality:"low",shadows:"medium",shots:[
+    (name:"bird",bird:(yaw_deg:30,pitch_deg:35,bounds:((270.0,516.0,0.8),(288.0,534.0,7.0)))),
+    (name:"south",eye:(279.0,509.0,2.6),look_at:(279.0,522.0,3.4),fov:75),
+    (name:"west",eye:(263.0,523.0,2.6),look_at:(276.0,525.0,3.4),fov:75),
+    (name:"north",eye:(283.0,540.0,2.6),look_at:(279.0,528.0,3.4),fov:75),
+    (name:"east",eye:(292.0,515.0,2.6),look_at:(281.0,524.0,3.4),fov:75),
+    (name:"close",eye:(277.2,518.0,2.6),look_at:(279.0,522.0,2.6),fov:70),
+])

@@ -978,6 +978,7 @@ def overpass_and_underpass():
 
 def sluice():
     """Where the river leaves through the dike: wing walls along the channel and a gate bridge on the crest."""
+    grey = "SLUICE_GATES" not in ART_SITES            # sites/sluice draws it; the collision stays
     for side in (-1, 1):
         pts_side = []
         for y in np.arange(14.0, -26.0, -4.0):
@@ -992,22 +993,22 @@ def sluice():
             for q, z in ((a, za), (b, zb)):
                 for o in (-0.5, 0.5):
                     pts += [(q[0] + o, q[1], WATER_DN - 2.0), (q[0] + o, q[1], z)]
-            emit_hull("Concrete", pts, name=f"sluice_wall_{side}_{k}")
+            emit_hull("Concrete", pts, name=f"sluice_wall_{side}_{k}", visual=grey)
     i = np.argmin(np.abs(RIVER.P[:, 1] + 7.0))
     p = RIVER.P[i]
     yaw = math.atan2(RIVER.n[i][1], RIVER.n[i][0])
-    emit_box("Concrete", (p[0], p[1], CREST - 0.6), (52.0, 4.0, 0.6), yaw, name="sluice_bridge")
+    emit_box("Concrete", (p[0], p[1], CREST - 0.6), (52.0, 4.0, 0.6), yaw, name="sluice_bridge", visual=grey)
     for k in range(6):
         q = p + RIVER.n[i] * (-20 + k * 8)
-        emit_box("Concrete", (q[0], q[1], WATER_DN - 2.0), (1.2, 6.0, CREST - 0.6 - WATER_DN + 2.0), yaw, name=f"sluice_pier_{k}")
+        emit_box("Concrete", (q[0], q[1], WATER_DN - 2.0), (1.2, 6.0, CREST - 0.6 - WATER_DN + 2.0), yaw, name=f"sluice_pier_{k}", visual=grey)
         if k < 5:
             g = p + RIVER.n[i] * (-16 + k * 8) + RIVER.t[i] * 1.5
-            emit_box("Metal", (g[0], g[1], WATER_DN - 0.5), (6.6, 0.3, CREST - WATER_DN), yaw, name=f"sluice_gate_{k}")
+            emit_box("Metal", (g[0], g[1], WATER_DN - 0.5), (6.6, 0.3, CREST - WATER_DN), yaw, name=f"sluice_gate_{k}", visual=grey)
     for side in (-1, 1):
         q = p + RIVER.t[i] * side * 2.0
-        emit_box("Metal", (q[0], q[1], CREST), (52.0, 0.1, 1.1), yaw, name=f"sluice_rail_{side}")
+        emit_box("Metal", (q[0], q[1], CREST), (52.0, 0.1, 1.1), yaw, name=f"sluice_rail_{side}", visual=grey)
     gh = p + RIVER.n[i] * 30.0
-    emit_box("Wall", (gh[0], gh[1], CREST - 0.2), (6.0, 5.0, 3.5), yaw, name="sluice_gatehouse")
+    emit_box("Wall", (gh[0], gh[1], CREST - 0.2), (6.0, 5.0, 3.5), yaw, name="sluice_gatehouse", visual=grey)
 
 
 # ------------------------------------------------------------------ POI greyboxes
@@ -1034,21 +1035,23 @@ def rect_poly(r):
     return np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], float)
 
 
-def greybox_block(name, poly, h, mat="Wall", roof="Roof", phys=None):
+def greybox_block(name, poly, h, mat="Wall", roof="Roof", phys=None, visual=True):
     zmin, zmax = ground_under(poly)
-    emit_prism(mat, poly, zmin - 0.4, zmax + h, name=name, phys=phys)
+    emit_prism(mat, poly, zmin - 0.4, zmax + h, name=name, phys=phys, visual=visual)
     # a thin roof cap in the roof colour (visual only)
-    emit_prism(roof, poly, zmax + h, zmax + h + 0.15, collide=False)
+    if visual:
+        emit_prism(roof, poly, zmax + h, zmax + h + 0.15, collide=False)
 
 
-def canopy(name, r, h, posts=True, mat="Metal", roof="Roof"):
+def canopy(name, r, h, posts=True, mat="Metal", roof="Roof", visual=True):
     x0, y0, x1, y1 = r
     poly = rect_poly(r)
     zmin, zmax = ground_under(poly)
-    emit_prism(roof, poly, zmax + h - 0.35, zmax + h, name=name + "_roof")
+    emit_prism(roof, poly, zmax + h - 0.35, zmax + h, name=name + "_roof", visual=visual)
     if posts:
         for k, (x, y) in enumerate(((x0 + 0.3, y0 + 0.3), (x1 - 0.3, y0 + 0.3), (x1 - 0.3, y1 - 0.3), (x0 + 0.3, y1 - 0.3))):
-            emit_box(mat, (x, y, zmin - 0.3), (0.35, 0.35, zmax + h - 0.35 - zmin + 0.3), name=f"{name}_post{k}")
+            emit_box(mat, (x, y, zmin - 0.3), (0.35, 0.35, zmax + h - 0.35 - zmin + 0.3), name=f"{name}_post{k}",
+                     visual=visual)
 
 
 def walls_of(name, poly, h, t=0.3, mat="Concrete", gaps=()):
@@ -1124,6 +1127,16 @@ def seg_gapped(a, b, za, zb, zz, gaps):
             beam("MetalDark", (p0[0], p0[1], z0 + zz), (p1[0], p1[1], z1 + zz), 0.05, 0.06, collide=False)
 
 
+# Sites whose art is its own kit scene (sites/<site>/<site>.py writes kit/<site>.glb): their greyboxes here are
+# collision only. Take a site out of the table to draw its greyboxes again (and take its scene off the manifest).
+ART_SITES = {"GAS": "kit/gas_station.glb", "SUBSTATION": "kit/substation.glb", "FARM": "kit/farm.glb",
+             "HUT": "kit/hut.glb", "SLUICE": "kit/sluice_house.glb", "CHAPEL": "kit/chapel.glb", "FIELD": "kit/field.glb",
+             "SLUICE_GATES": "kit/sluice.glb"}
+# field structures an art site covers, by rectangle: the block the chapel stands in, then sites/field's six
+ART_RECTS = {(276.0, 522.0, 282.0, 528.0), (268.0, 228.0, 271.0, 231.0), (512.0, 300.0, 520.0, 306.0),
+             (1000.0, 790.0, 1016.0, 800.0), (1222.0, 214.0, 1232.0, 222.0), (80.0, 240.0, 96.0, 252.0),
+             (200.0, 292.0, 236.0, 308.0)}
+
 HEIGHT = {
     # (poi, style) -> height above the highest ground under the footprint; per-rect overrides below
     ("FARM", "bldg"): 7.0, ("FARM", "canopy"): 6.0, ("HUT", "bldg"): 4.0, ("CONTAINER", "bldg"): 3.0,
@@ -1173,9 +1186,10 @@ def pois():
         if st == "tank":
             if poi == "FARM":
                 zmin, zmax = ground_under(poly)
-                emit_prism("Tank", circle(cx, cy, rad, 18), zmin - 0.3, zmax + 15.5, name="farm_silo")
+                grey = "FARM" not in ART_SITES
+                emit_prism("Tank", circle(cx, cy, rad, 18), zmin - 0.3, zmax + 15.5, name="farm_silo", visual=grey)
                 cone = [(x, y, zmax + 15.5) for x, y in circle(cx, cy, rad, 18)] + [(cx, cy, zmax + 18.0)]
-                emit_hull("Roof", cone, name="farm_silo_top")
+                emit_hull("Roof", cone, name="farm_silo_top", visual=grey)
             else:
                 clarifier(name, cx, cy, rad)
         elif st == "egg":
@@ -1197,7 +1211,7 @@ def pois():
             if poi == "CONTAINER":
                 greybox_block(name, poly, 4.5, "Metal")             # the e-waste shed, closed for now
             else:
-                canopy(name, s["rect"], h)
+                canopy(name, s["rect"], h, visual=poi not in ART_SITES and key not in ART_RECTS)
         elif st == "vehicle":
             if poi is None:
                 continue                              # the finish places catalog vehicles there (dress.machines())
@@ -1210,11 +1224,11 @@ def pois():
             vehicle((cx, cy), yaw, rng, name, kind=kind)
         elif st == "low":
             h = HEIGHT.get((poi, st), 1.3)
-            greybox_block(name, poly, h, "Metal" if poi == "SUBSTATION" else "Concrete")
+            greybox_block(name, poly, h, "Metal" if poi == "SUBSTATION" else "Concrete", visual=poi not in ART_SITES)
         elif st == "bldg":
             h = OVERRIDE.get(key, HEIGHT.get((poi, st), 5.0))
             mat = "Brick" if poi == "FARM" else ("Wood" if poi in ("HUT",) else "Wall")
-            greybox_block(name, poly, h, mat)
+            greybox_block(name, poly, h, mat, visual=poi not in ART_SITES and key not in ART_RECTS)
         else:
             continue
         n += 1
@@ -1302,27 +1316,34 @@ def poi_extras():
     # --- end storage ---
     sb = rect_poly(pois_["SUBSTATION"]["rect"])
     fence("substation_fence", sb, 2.4, gaps=[((1139.0, 235.0), 7.0), ((1201.0, 185.0), 5.0)])
-    # the gas station's pump islands, car-wash tunnel, price pylon
+    # the gas station's pump islands, car-wash tunnel, price pylon: collision only, drawn by its own kit scene
+    # (sites/gas_station/gas_station.py; ART_SITES)
+    grey = "GAS" not in ART_SITES
     for k in range(3):
         x = 1213.0 + k * 10.0
-        emit_box("Concrete", (x + 2.5, 596.0, T.z(x + 2.5, 596.0) - 0.2), (4.0, 1.2, 1.2), name=f"gas_island_{k}")
-        emit_box("Metal", (x + 2.5, 596.0, T.z(x + 2.5, 596.0) + 1.0), (0.8, 0.6, 1.0), collide=False)
+        emit_box("Concrete", (x + 2.5, 596.0, T.z(x + 2.5, 596.0) - 0.2), (4.0, 1.2, 1.2), name=f"gas_island_{k}",
+                 visual=grey)
+        if grey:
+            emit_box("Metal", (x + 2.5, 596.0, T.z(x + 2.5, 596.0) + 1.0), (0.8, 0.6, 1.0), collide=False)
     # the car-wash tunnel: two walls and a roof (the layout's rect is its footprint, replaced here)
     zt = T.z(1235.0, 627.0)
     for y in (622.15, 631.85):
-        emit_box("Wall", (1235.0, y, zt - 0.3), (52.0, 0.3, 4.3), name=f"gas_wash_wall_{y}")
-    emit_box("Roof", (1235.0, 627.0, zt + 4.0), (52.0, 10.0, 0.3), name="gas_wash_roof")
+        emit_box("Wall", (1235.0, y, zt - 0.3), (52.0, 0.3, 4.3), name=f"gas_wash_wall_{y}", visual=grey)
+    emit_box("Roof", (1235.0, 627.0, zt + 4.0), (52.0, 10.0, 0.3), name="gas_wash_roof", visual=grey)
     lm = {m["id"]: m for m in L["landmarks"]}
     px, py = lm["PYLON_SIGN"]["at"]
     zp = T.z(px, py)
-    emit_box("Metal", (px, py, zp - 0.3), (0.8, 0.8, 12.3), name="gas_price_pylon")
-    emit_box("Accent", (px, py, zp + 8.0), (3.2, 0.7, 4.0), name="gas_price_sign", collide=False)
+    emit_box("Metal", (px, py, zp - 0.3), (0.8, 0.8, 12.3), name="gas_price_pylon", visual=grey)
+    if grey:
+        emit_box("Accent", (px, py, zp + 8.0), (3.2, 0.7, 4.0), name="gas_price_sign", collide=False)
     # chapel at the farm-lane junction
     cx, cy = lm["CHAPEL"]["at"]
     zc = T.z(cx, cy)
-    emit_box("Wall", (cx, cy, zc - 0.3), (4.0, 5.0, 3.8), name="chapel")
+    grey = "CHAPEL" not in ART_SITES
+    emit_box("Wall", (cx, cy, zc - 0.3), (4.0, 5.0, 3.8), name="chapel", visual=grey)
     emit_hull("Roof", [(cx - 2.3, cy - 2.8, zc + 3.5), (cx + 2.3, cy - 2.8, zc + 3.5), (cx - 2.3, cy + 2.8, zc + 3.5),
-                       (cx + 2.3, cy + 2.8, zc + 3.5), (cx, cy - 2.8, zc + 5.6), (cx, cy + 2.8, zc + 5.6)], name="chapel_roof")
+                       (cx + 2.3, cy + 2.8, zc + 3.5), (cx, cy - 2.8, zc + 5.6), (cx, cy + 2.8, zc + 5.6)], name="chapel_roof",
+              visual=grey)
     # the cranes are Showhome v3 props now (its placements); none of our own
     for cid in ():
         c = lm[cid]
@@ -1354,10 +1375,12 @@ def poi_extras():
     hx, hy = pois_["HUT"]["node"]
     sx, sy = hx + 18.0, hy - 8.0
     zs = T.z(sx, sy)
+    grey = "HUT" not in ART_SITES
     for k, (dx, dy) in enumerate(((-0.9, -0.9), (0.9, -0.9), (0.9, 0.9), (-0.9, 0.9))):
-        emit_box("Wood", (sx + dx, sy + dy, zs - 0.3), (0.18, 0.18, 4.6), name=f"hut_seat_leg_{k}")
-    emit_box("Wood", (sx, sy, zs + 3.4), (2.4, 2.4, 0.15), name="hut_seat_floor")
-    emit_box("Wood", (sx, sy, zs + 5.0), (2.6, 2.6, 0.15), name="hut_seat_roof", collide=False)
+        emit_box("Wood", (sx + dx, sy + dy, zs - 0.3), (0.18, 0.18, 4.6), name=f"hut_seat_leg_{k}", visual=grey)
+    emit_box("Wood", (sx, sy, zs + 3.4), (2.4, 2.4, 0.15), name="hut_seat_floor", visual=grey)
+    if grey:
+        emit_box("Wood", (sx, sy, zs + 5.0), (2.6, 2.6, 0.15), name="hut_seat_roof", collide=False)
 
 
 # ------------------------------------------------------------------ the field furniture
@@ -2081,7 +2104,7 @@ def manifest(v3_files):
         title="Landfall Valley (WIP)",
         frame="design world metres, Bevy = (x, z, -y), origin [0, 0, 0]",
         terrain="terrain/terrain.json",
-        kit_scenes=["kit/static.glb"],
+        kit_scenes=["kit/static.glb"] + list(ART_SITES.values()),
         collision="collision.json",
         showhome_v3="showhome_full",
         vegetation="vegetation.json",

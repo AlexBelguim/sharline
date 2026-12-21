@@ -1,0 +1,14 @@
+// The substation's review cameras (design/systems/CAPTURE_MODE.md). Design frame; the yard is at z 3.35, eyes 1.6 above it.
+// `quality` is low because that is what fits a 16 GB software-rendered run; drop the line for a new player's settings.
+(map:"extraction",out:"game/target/substation-review",size:(1600,900),lighting:"vibrant",quality:"low",shadows:"medium",shots:[
+    (name:"bird",bird:(yaw_deg:20,pitch_deg:42,bounds:((1112.0,150.0,3.0),(1202.0,236.0,10.0)))),
+    (name:"gate",eye:(1139.0,241.0,4.95),look_at:(1154.0,205.0,5.2),fov:78),
+    (name:"aisle",eye:(1137.0,191.0,4.95),look_at:(1180.0,191.0,5.0),fov:75),
+    (name:"cross",eye:(1154.0,232.0,4.95),look_at:(1154.0,180.0,5.0),fov:75),
+    (name:"cell",eye:(1140.5,212.5,4.95),look_at:(1146.5,219.0,4.6),fov:72),
+    (name:"burnt",eye:(1156.5,190.0,4.95),look_at:(1162.0,197.0,4.5),fov:75),
+    (name:"control",eye:(1162.0,171.0,4.95),look_at:(1178.0,163.0,5.0),fov:75),
+    (name:"door",eye:(1177.0,172.0,4.95),look_at:(1180.0,167.0,4.7),fov:68),
+    (name:"roofs",eye:(1146.0,202.0,8.2),look_at:(1172.0,193.0,6.3),fov:80),
+    (name:"east",eye:(1206.0,186.0,4.95),look_at:(1180.0,194.0,5.2),fov:78),
+])
