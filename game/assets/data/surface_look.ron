@@ -44,15 +44,16 @@
 
     // The 3D ground cover near the camera (DIRECTION_LOG 73; val_etf/src/ground_cover.rs): blades, dry tufts, small
     // stones and a few flowers on the ground paints that name a `cover` in `paints` below. Art only: no collision,
-    // nothing aims or shoots at it, no shadow cast, and low (under a crouched player's knee: 0.35 m at most).
+    // nothing aims or shoots at it, no shadow cast, and low (blades under a crouched player's knee, 0.35 m at most;
+    // tall grass and weeds 0.6 m at most).
     cover: (
         enabled: true,
         // the ground is covered cell by cell (m), the cells within range_m of the camera
         cell_m: 8.0,
-        range_m: 52.0,
+        range_m: 44.0,
         // each item shrinks into the ground at a distance of its own between these two (m), over shrink_m: the cover
         // thins out from the first and is gone at the second
-        fade_m: (22.0, 48.0),
+        fade_m: (18.0, 40.0),
         shrink_m: 5.0,
         // cells built in one frame at most (all of them after a jump of the camera)
         builds_per_frame: 2,
@@ -60,7 +61,7 @@
         min_up: 0.8,
         // no cover where another up-facing face lies over the ground within this height (m): a road painted on the
         // grass, a slab, a pallet
-        clear_m: 0.5,
+        clear_m: 0.6,
         // the wind: how far a blade's tip sways (m), how fast (rad/s), the length of a gust's wave (m). Its direction
         // is the map's (the ground paint's wind, wind_from_deg above unless the map says).
         sway_m: 0.03,
@@ -78,15 +79,25 @@
         // a flower: its head's size (m) and the colours flowers come in
         flower_m: 0.04,
         flower_colours: [(0.95, 0.93, 0.85), (0.96, 0.82, 0.3), (0.78, 0.6, 0.9)],
+        // the grass is long in patches and short between them (DIRECTION_LOG 77): a patch's size (m), and how high a
+        // blade stands in the shortest grass (a share of its height in the longest). Tufts and weeds stand in the long.
+        patch_m: 7.0,
+        patch_low: 0.5,
         // per kind: items per m2, the share that are stones and that are flowers (the rest are clumps of blades),
-        // blades in a clump, the clump's radius (m), a blade's height (m, from and to), the blades' tint
+        // blades in a clump, the clump's radius (m), a blade's height (m, from and to), the blades' tint; then the
+        // tall things (0.6 m at most, under half a crouched player): `tufts`, the share of the clumps that are tufts
+        // of tall grass where the grass is long, a tuft's blades and their height; `weeds`, the share of the items
+        // that are weeds (a stalk with broad leaves, some with a flower's head), and their height
         kinds: {
-            Grass: (per_m2: 4.5, stones: 0.0, flowers: 0.0, blades: 3, spread_m: 0.05, height_m: (0.15, 0.3),
-                    tint: (1.0, 1.0, 1.0)),
-            Meadow: (per_m2: 4.5, stones: 0.0, flowers: 0.05, blades: 3, spread_m: 0.05, height_m: (0.16, 0.33),
-                     tint: (1.0, 1.0, 0.95)),
-            Dry: (per_m2: 0.9, stones: 0.3, flowers: 0.0, blades: 4, spread_m: 0.06, height_m: (0.15, 0.28),
-                  tint: (0.92, 0.9, 0.7)),
+            Grass: (per_m2: 9.0, stones: 0.0, flowers: 0.01, blades: 4, spread_m: 0.1, height_m: (0.16, 0.35),
+                    tint: (1.0, 1.0, 1.0), tufts: 0.07, tuft_blades: 6, tuft_height_m: (0.38, 0.6),
+                    weeds: 0.02, weed_height_m: (0.22, 0.5)),
+            Meadow: (per_m2: 9.0, stones: 0.0, flowers: 0.05, blades: 4, spread_m: 0.1, height_m: (0.16, 0.35),
+                     tint: (1.0, 1.0, 0.95), tufts: 0.1, tuft_blades: 6, tuft_height_m: (0.4, 0.6),
+                     weeds: 0.03, weed_height_m: (0.25, 0.55)),
+            Dry: (per_m2: 1.4, stones: 0.25, flowers: 0.0, blades: 4, spread_m: 0.06, height_m: (0.15, 0.28),
+                  tint: (0.92, 0.9, 0.7), tufts: 0.12, tuft_blades: 5, tuft_height_m: (0.32, 0.5),
+                  weeds: 0.06, weed_height_m: (0.2, 0.42)),
             Stones: (per_m2: 2.2, stones: 0.9, flowers: 0.0, blades: 3, spread_m: 0.05, height_m: (0.15, 0.22),
                      tint: (0.85, 0.85, 0.7)),
         },

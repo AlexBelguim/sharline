@@ -4482,3 +4482,61 @@ DIRECTION_LOG 73-75. Code: `vetf_art/src/harbour/surface.rs` (data, uniform, the
   - Limits: a mover that parked on covered ground when it appeared keeps the cover under its first place away
     (movers' faces are read once, where they appear). A ground triangle more than 64 cells across grows nothing
     (far hills). Seabeds: a paint with a cover grows it under water too; give an underwater ground its own paint.
+
+## 109. Blender-made meshes: the hybrid workflow, tried on HULLFALL's wreck; tall grass and weeds (2026-12-21)
+
+The user asked whether building assets in Blender and importing them would be easier, and approved a trial on
+HULLFALL's wreck from a cloud session (CLAUDE.md keeps assets with the local session; this trial is the exception
+the user gave). DIRECTION_LOG 76-77.
+
+- **The split.** A hero mesh is made by a Blender script and exported as glTF; where it lies, all collision, the
+  layout and every gameplay number stay code. For the wreck: `crates/maps/hullfall/art/blender/build_wreck.py`
+  writes `assets/maps/hullfall/wreck.glb` (Git LFS), `art/src/wreck_glb.rs` reads it, and `ship::piece_frames`
+  places its pieces (the same frames the code-built mock uses, so the two are interchangeable).
+- **The file's contract.** One node per piece, named as `piece_frames` names it, in the piece's own frame, unmoved
+  (a moved node is refused). One material per paint, named as the paint (`"HullBlue"` is `Paint::HullBlue`; a
+  material that is no paint is refused). Only positions and indices are read: every triangle gets its own corners
+  and its own normal, so the cel shading and the ink treat it as the kit's own art. glTF's frame is the art mesh's,
+  so positions go in as they are. No textures, no UVs, no normals from Blender.
+- **One source for the shape.** The script reads the ship's cross-sections from `ship.rs` (`RINGS`), so the Rust
+  tests that keep the skin round the built insides still hold the shape. The script is deterministic (hashes, no
+  random module).
+- **What Blender does that the code-built mock could not.** The hull is a thick shell, so a torn end, an open
+  hatch and a breach are boolean cuts through plate with an edge. The tears are noise-displaced cutters; the
+  decks, ring frames, webs and stringers inside are cut by a second, shallower cutter, so they stand on bare
+  beyond the skin; the torn edge's plates are peeled outward; plates hang from it. 11 pieces, about 110 000
+  triangles (the code-built pieces: about 40 000).
+  - Blender's exact boolean wants each operand to be one closed surface: a skin and a lining capped separately (a
+    shell inside a shell) loses the whole hull, and solids that touch along inner faces (a deck built as boxes end
+    to end) come out wrong. The shell joins skin and lining round its rims; decks, webs and frame arcs are lofted
+    as single solids.
+- **Where it shows.** Only in capture's `ship=pieces` state, in place of the code-built pieces. A raid still shows
+  the built hulls: the refit of collision and interiors to the shaped pieces (DIRECTION_LOG 77, SHIP.md 6) is not
+  done, and what you see must stay what you stand on.
+- **Without LFS.** A checkout without LFS has a pointer file: `wreck_glb::load` logs why and the map draws the
+  code-built pieces. The reader's tests build their own tiny glTF; the test on the real file is skipped where the
+  file is a pointer.
+- **Tools.** `python3 build_wreck.py [--render <dir>] [--only tail,bow]` with the `bpy` wheel (`pip install bpy`), or
+  `blender -b -P build_wreck.py --`. `WRECK_PREVIEW=<dir> cargo test -p vetf_map_hullfall_art export_wreck_preview
+  -- --ignored` then `python3 render_preview.py <dir> <out>` renders the placed pieces on the map's ground in
+  Cycles (CPU). The game's own capture mode runs without a GPU too, on Mesa's software Vulkan under `xvfb-run`
+  (about 20 s for a shot of HULLFALL), so a cloud session can take real pictures.
+- **Asked of the local session:** `art/STYLE_GUIDE.md` and CLAUDE.md's "Who owns what" do not know this path yet.
+
+**Tall grass and weeds in the ground cover** (DIRECTION_LOG 77: "denser 3D grass, can also have various heights and
+maybe some weed"). `val_etf/src/ground_cover.rs`, `vetf_art/src/harbour/surface.rs`, `surface_look.ron` `cover`.
+
+- Grass and meadow are 9 clumps a m2 of 4 blades (were 4.5 of 3), spread wider so clumps run together.
+- **Heights vary in patches**: `patch_m` (7 m) patches of long grass with short grass between (`patch_low`: a blade
+  in the shortest is half as high). `CoverData::long_at` is the patch noise.
+- **Tufts of tall grass** (`tufts`, `tuft_blades`, `tuft_height_m`): a share of the clumps where the grass is long,
+  six blades bent over half way (two triangles each), the tallest with a pale seed head.
+- **Weeds** (`weeds`, `weed_height_m`): a stalk with three to five broad leaves, bluer and darker than the grass,
+  some with a head in a flower's colour.
+- **Still cannot hide a player.** Blades stay 0.35 m at most; tufts and weeds 0.6 m at most (`COVER_TALLEST_M`,
+  under half the crouched capsule's 1.25 m; tests hold the data and the mesh to it). `clear_m` went to 0.6 with it.
+  Still art only: no collision, no shadow, not in the prepass.
+- **Budget.** The range came in to pay for the density: `range_m` 44 (was 52), `fade_m` 18 to 40 (was 22 to 48).
+  With open grass all round, about 77 000 items and about 330 000 triangles in range before the shader thins them
+  (was 50 000 and 150 000); the test's ceiling is 90 000 and 420 000. Not measured on a GPU: the pictures here
+  came from a software renderer, so the frame cost on the user's machine is still to be checked.

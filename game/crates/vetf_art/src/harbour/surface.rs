@@ -267,6 +267,29 @@ pub struct CoverKind {
     pub height_m: (f32, f32),
     /// The blades' colour: the ground paint's times this.
     pub tint: (f32, f32, f32),
+    /// Tall grass (DIRECTION_LOG 77): the share of the clumps that are tufts of long blades, a tuft's blades and
+    /// their height (m, from and to). Tufts stand where the grass is long ([`CoverData::patch_m`]).
+    #[serde(default)]
+    pub tufts: f32,
+    #[serde(default)]
+    pub tuft_blades: u8,
+    #[serde(default)]
+    pub tuft_height_m: (f32, f32),
+    /// Weeds: the share of the items that are a stalk with broad leaves (some with a head in a flower's colour), and
+    /// their height (m, from and to).
+    #[serde(default)]
+    pub weeds: f32,
+    #[serde(default)]
+    pub weed_height_m: (f32, f32),
+}
+
+impl CoverKind {
+    /// The tallest thing this kind grows (m).
+    pub fn tallest_m(&self) -> f32 {
+        let tuft = if self.tufts > 0.0 { self.tuft_height_m.1 } else { 0.0 };
+        let weed = if self.weeds > 0.0 { self.weed_height_m.1 } else { 0.0 };
+        self.height_m.1.max(tuft).max(weed)
+    }
 }
 
 /// `surface_look.ron` `cover`: the 3D ground cover near the camera.
@@ -303,13 +326,40 @@ pub struct CoverData {
     /// A flower head's size (m) and the colours flowers come in.
     pub flower_m: f32,
     pub flower_colours: Vec<(f32, f32, f32)>,
+    /// The grass is long in patches and short between them (DIRECTION_LOG 77): a patch's size (m) and how high a
+    /// blade stands in the shortest grass (a share of its height in the longest). Tufts and weeds stand in the long.
+    #[serde(default = "default_patch_m")]
+    pub patch_m: f32,
+    #[serde(default = "default_patch_low")]
+    pub patch_low: f32,
     pub kinds: BTreeMap<Cover, CoverKind>,
 }
 
+fn default_patch_m() -> f32 {
+    7.0
+}
+
+fn default_patch_low() -> f32 {
+    1.0
+}
+
+/// The tallest any cover may stand (m): under half a crouched player (movement.ron's crouched capsule is 1.25 m), so
+/// tall grass and weeds hide nobody (DIRECTION_LOG 77; the tests hold `surface_look.ron` to it).
+pub const COVER_TALLEST_M: f32 = 0.6;
+
 impl CoverData {
+    /// How long the grass is at a place (world x, z): 0 in the shortest patches, 1 in the longest.
+    pub fn long_at(&self, x: f32, z: f32) -> f32 {
+        let m = self.patch_m.max(0.5);
+        let n = value_noise(Vec3::new(x / m, 3.7, z / m)) * 0.65
+            + value_noise(Vec3::new(x / m * 2.3, 9.1, z / m * 2.3)) * 0.35;
+        let k = ((n - 0.3) / 0.4).clamp(0.0, 1.0);
+        k * k * (3.0 - 2.0 * k)
+    }
+
     /// The tallest any cover stands (m).
     pub fn tallest_m(&self) -> f32 {
-        self.kinds.values().map(|k| k.height_m.1.max(k.height_m.0)).fold(0.0, f32::max).max(self.stone_m.1 * 0.5)
+        self.kinds.values().map(|k| k.tallest_m().max(k.height_m.0)).fold(0.0, f32::max).max(self.stone_m.1 * 0.5)
     }
 }
 
@@ -715,20 +765,26 @@ mod tests {
         }
     }
 
-    /// The ground cover's numbers: low (it must not hide a player: 0.35 m at most), gone by about 50 m, built a
+    /// The ground cover's numbers: low (it must not hide a player: blades 0.35 m at most, tall grass and weeds
+    /// [`COVER_TALLEST_M`]), gone by about 50 m, built a
     /// little further than it shows, every kind there, and only ground paints carry it.
     #[test]
     fn the_cover_is_low_near_and_on_ground_paints_only() {
         let d = SurfaceLook::embedded();
         let c = &d.cover;
-        assert!(c.tallest_m() <= 0.35, "{} m tall", c.tallest_m());
+        assert!(c.tallest_m() <= COVER_TALLEST_M, "{} m tall", c.tallest_m());
+        assert!(c.patch_m >= 2.0 && (0.2..=1.0).contains(&c.patch_low));
         assert!((40.0..=60.0).contains(&c.fade_m.1) && c.fade_m.0 < c.fade_m.1 && c.range_m >= c.fade_m.1);
         assert!((4.0..=16.0).contains(&c.cell_m) && c.builds_per_frame >= 1 && (0.6..1.0).contains(&c.min_up));
         assert!(c.clear_m >= c.tallest_m(), "cover grows through what lies {} m over the ground", c.clear_m);
         for kind in Cover::ALL {
             let k = c.kinds.get(&kind).unwrap_or_else(|| panic!("{kind:?} has no numbers"));
-            assert!(k.per_m2 > 0.0 && k.per_m2 <= 8.0 && k.stones + k.flowers <= 1.0, "{kind:?}");
-            assert!(k.height_m.0 >= 0.1 && k.height_m.0 <= k.height_m.1, "{kind:?}");
+            assert!(k.per_m2 > 0.0 && k.per_m2 <= 12.0 && k.stones + k.flowers + k.weeds <= 1.0, "{kind:?}");
+            assert!(k.height_m.0 >= 0.1 && k.height_m.0 <= k.height_m.1 && k.height_m.1 <= 0.35, "{kind:?}");
+            // tall grass and weeds are the few, and taller than the blades they stand in
+            assert!(k.tufts <= 0.2 && k.weeds <= 0.1, "{kind:?}");
+            assert!(k.tufts == 0.0 || (k.tuft_blades >= 2 && k.tuft_height_m.0 >= k.height_m.1), "{kind:?}");
+            assert!(k.weeds == 0.0 || k.weed_height_m.0 <= k.weed_height_m.1, "{kind:?}");
             assert_eq!(Cover::from_id(kind.id()), Some(kind));
         }
         assert_eq!(Cover::from_id(0.0), None);
