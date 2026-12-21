@@ -1,0 +1,194 @@
+//! A capture job's stand-ins (`cast: (frames: [..], machines: [..])`, design/systems/CAPTURE_MODE.md): player frames
+//! and machines put down in the level for a picture. Nobody hosts a capture, so these are plain local entities that
+//! carry what the host would send (a player's place, look, loadout and health; a machine's place and status): the
+//! game's own drawing picks them up and shows them as it shows any other player or machine (the body and its clips,
+//! the flat frame look, worn armor, the held gun; a machine's pieces, legs and sensor light). Nothing simulates them.
+
+use super::job::{Cast, CastFrame, CastMachine};
+use super::view::design_to_bevy;
+use crate::AppState;
+use crate::config::Data;
+use bevy::prelude::*;
+use vetf_net::machines::{MachineMove, MachineStatus, MachineTag};
+use vetf_net::{MatchMode, PlayerId, PlayerInfo, PlayerItems, PlayerLoadout, PlayerLook, PlayerMove, PlayerWeapon};
+use vetf_sim::machines::brain::{Act, Mind, Status};
+use vetf_sim::movement::{MoveState, Stance};
+
+/// A stand-in (despawned before the next job's are put down).
+#[derive(Component)]
+pub struct CastMember;
+
+/// Ids far from any real player's or machine's.
+const FIRST_ID: u64 = 0xCA57_0000;
+
+/// A compass heading (0 north, 90 east) as the game's yaw (about +Y, 0 facing -Z).
+pub fn yaw_of(heading_deg: f32) -> f32 {
+    -heading_deg.to_radians()
+}
+
+/// A machine's mind by name.
+pub fn mind(name: Option<&str>) -> Result<Mind, String> {
+    Ok(match name.map(|s| s.trim().to_ascii_lowercase()).as_deref() {
+        None | Some("idle") => Mind::Idle,
+        Some("suspicious") => Mind::Suspicious,
+        Some("engaged") => Mind::Engaged,
+        Some("searching") => Mind::Searching,
+        Some("stunned") => Mind::Stunned,
+        Some("destroyed") => Mind::Destroyed,
+        Some(other) => {
+            return Err(format!(
+                "cast: unknown mind \"{other}\" (idle, suspicious, engaged, searching, stunned, destroyed)"
+            ));
+        }
+    })
+}
+
+/// A machine's act by name.
+pub fn act(name: Option<&str>) -> Result<Act, String> {
+    Ok(match name.map(|s| s.trim().to_ascii_lowercase()).as_deref() {
+        None | Some("none") => Act::None,
+        Some("burst") => Act::BurstWindup,
+        Some("melee") => Act::MeleeWindup,
+        Some(other) => return Err(format!("cast: unknown act \"{other}\" (none, burst, melee)")),
+    })
+}
+
+/// Checks a cast against the game's data (a job with a wrong one is refused before anything renders).
+pub fn check(cast: &Cast, data: &vetf_sim::GameData) -> Result<(), String> {
+    for f in &cast.frames {
+        if data.frames.get(&f.frame).is_none() {
+            let ids: Vec<&str> = data.frames.frames.iter().map(|f| f.id.as_str()).collect();
+            return Err(format!("cast: unknown frame \"{}\" (one of: {})", f.frame, ids.join(", ")));
+        }
+        if let Some(w) = &f.weapon
+            && data.weapon(w).is_none()
+        {
+            return Err(format!("cast: unknown weapon \"{w}\""));
+        }
+        if f.armor.is_some_and(|t| t > 4) {
+            return Err("cast: armor is a tier, 0 to 4".into());
+        }
+    }
+    for m in &cast.machines {
+        mind(m.mind.as_deref())?;
+        act(m.act.as_deref())?;
+    }
+    Ok(())
+}
+
+/// Takes the last job's stand-ins away and puts this job's down.
+pub fn place(world: &mut World, cast: &Cast) {
+    let old: Vec<Entity> = world.query_filtered::<Entity, With<CastMember>>().iter(world).collect();
+    for e in old {
+        world.entity_mut(e).despawn();
+    }
+    if cast.is_empty() {
+        return;
+    }
+    let data = world.resource::<Data>().0.clone();
+    for (i, f) in cast.frames.iter().enumerate() {
+        frame(world, &data, FIRST_ID + i as u64, f);
+    }
+    for (i, m) in cast.machines.iter().enumerate() {
+        machine(world, FIRST_ID + 0x1000 + i as u64, m);
+    }
+}
+
+fn frame(world: &mut World, data: &vetf_sim::GameData, id: u64, f: &CastFrame) {
+    let mut choice = crate::server::default_choice(data);
+    choice.frame = f.frame.clone();
+    if let Some(w) = &f.weapon {
+        choice.weapon = w.clone();
+        choice.attachments.clear();
+    }
+    if let Some(t) = f.armor {
+        choice.halo = vetf_sim::gear::HaloChoice::of_tiers(vetf_sim::ZoneTable::splat(t), &data.armor);
+    }
+    // the range's rules: every gun and every halo
+    let mode = MatchMode::Range;
+    let loadout = match crate::server::loadout_from_choice(data, &choice, mode) {
+        Ok(l) => l,
+        Err(e) => {
+            warn!("capture: cast frame {}: its loadout is refused ({e:?}); the frame's default instead", f.frame);
+            let mut plain = crate::server::default_choice(data);
+            plain.frame = f.frame.clone();
+            match crate::server::loadout_from_choice(data, &plain, mode) {
+                Ok(l) => l,
+                Err(e) => {
+                    warn!("capture: cast frame {} left out ({e:?})", f.frame);
+                    return;
+                }
+            }
+        }
+    };
+    let yaw = yaw_of(f.heading_deg);
+    let mut mv = MoveState::spawn(design_to_bevy(Vec3::from(f.at)), 0.0);
+    if f.crouched {
+        mv.stance = Stance::Crouch;
+    }
+    mv.vel = Quat::from_rotation_y(yaw) * Vec3::NEG_Z * f.speed;
+    world.spawn((
+        Name::new(format!("Cast {}", f.frame)),
+        CastMember,
+        PlayerId(id),
+        PlayerInfo { name: f.frame.to_uppercase(), team: None, bot: true },
+        PlayerMove(mv),
+        PlayerLook { yaw, pitch: f.pitch_deg.to_radians() },
+        PlayerWeapon(vetf_sim::weapon::WeaponState::new(data, &loadout.weapon)),
+        PlayerItems(vetf_sim::items::ItemState::for_loadout(&loadout)),
+        crate::server::fresh_vitals(data, &loadout, mode),
+        PlayerLoadout(loadout),
+        DespawnOnExit(AppState::InGame),
+    ));
+}
+
+fn machine(world: &mut World, id: u64, m: &CastMachine) {
+    let (Ok(mind), Ok(act)) = (mind(m.mind.as_deref()), act(m.act.as_deref())) else { return };
+    let yaw = yaw_of(m.heading_deg);
+    world.spawn((
+        Name::new(format!("Cast {}", m.kind.label())),
+        CastMember,
+        MachineTag { id, kind: m.kind },
+        MachineMove {
+            pos: design_to_bevy(Vec3::from(m.at)),
+            yaw,
+            look: m.look_deg.to_radians(),
+            crouch: m.crouch.clamp(0.0, 1.0),
+        },
+        MachineStatus(Status { mind, act, act_tick: 0, broken: m.broken, latch: None }),
+        DespawnOnExit(AppState::InGame),
+    ));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_heading_is_a_yaw_about_up() {
+        let north = Quat::from_rotation_y(yaw_of(0.0)) * Vec3::NEG_Z;
+        let east = Quat::from_rotation_y(yaw_of(90.0)) * Vec3::NEG_Z;
+        assert!(north.distance(design_to_bevy(Vec3::Y)) < 1e-5, "0 is north");
+        assert!(east.distance(design_to_bevy(Vec3::X)) < 1e-5, "90 is east");
+    }
+
+    #[test]
+    fn a_cast_is_checked_against_the_data() {
+        let data = vetf_sim::GameData::embedded();
+        let ok: Cast = ron::from_str(
+            r#"(frames: [(frame: "android", at: (1, 2, 0), heading_deg: 90, armor: Some(3))],
+                machines: [(kind: Hound, at: (0, 0, 0), mind: Some("engaged"), act: Some("burst"))])"#,
+        )
+        .unwrap();
+        assert_eq!(check(&ok, &data), Ok(()));
+        let mut bad = ok.clone();
+        bad.frames[0].frame = "nobody".into();
+        assert!(check(&bad, &data).unwrap_err().contains("unknown frame"));
+        let mut bad = ok.clone();
+        bad.machines[0].mind = Some("angry".into());
+        assert!(check(&bad, &data).unwrap_err().contains("unknown mind"));
+        let mut bad = ok;
+        bad.frames[0].armor = Some(9);
+        assert!(check(&bad, &data).is_err());
+    }
+}

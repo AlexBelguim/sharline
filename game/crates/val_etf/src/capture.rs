@@ -19,6 +19,7 @@
 //! Exit codes: 0 every picture written; 2 the job is wrong (unknown map, state, shot or value; nothing rendered);
 //! 3 a picture failed (see the sidecar); 4 the sidecar could not be written.
 
+pub mod cast;
 pub mod fly;
 pub mod flypath;
 pub mod harbour_yard;

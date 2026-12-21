@@ -635,6 +635,8 @@ fn start_job(world: &mut World, active: Active, t: f64) {
     if let Some(a) = world.resource_mut::<Session>().job.as_mut() {
         a.level_kept = !fresh;
     }
+    // the job's stand-ins (the last job's go, also from a level that was kept)
+    super::cast::place(world, &plan.cast);
     // the first shot's view from the start, so its pipelines compile while the level loads
     if let Some(p) = plan.shots.first() {
         let v = resolve_view(world, &plan, 0, p);
@@ -1180,6 +1182,9 @@ pub fn plan_job(world: &World, job: &Job) -> Result<Plan, String> {
         with_pins.standard = Some(Vec::new());
     }
     let job = &with_pins;
+    if let Some(data) = world.get_resource::<crate::config::Data>() {
+        super::cast::check(&job.cast, &data.0)?;
+    }
     let known = |m: &str| (sheet.is_some() && m == super::kit_sheet::MAP) || known_map(m);
     job::plan_with(job, &s.settings, standard, map_fly.as_ref(), s.hz, &states, known, &s.repo_root)
 }

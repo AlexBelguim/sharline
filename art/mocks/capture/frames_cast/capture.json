@@ -1,0 +1,155 @@
+{
+  "map": "harbour_yard",
+  "source": "../art/mocks/capture/frames_cast/job.ron",
+  "started_at": 1797868107,
+  "finished_at": 1797868113,
+  "run": 1,
+  "ok": true,
+  "exit_code": 0,
+  "size": [
+    1600,
+    900
+  ],
+  "lighting": null,
+  "quality": null,
+  "shadows": null,
+  "out": "F:\\git\\val etf\\art/mocks/capture/frames_cast",
+  "shots": [
+    {
+      "name": "android_quay",
+      "file": "android_quay.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the white frame on the quay",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        20.6,
+        54.8,
+        1.45
+      ],
+      "look_at": [
+        19.0,
+        58.5,
+        1.0
+      ],
+      "fov": 52.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 94,
+      "secs": 0.7901538
+    },
+    {
+      "name": "android_close",
+      "file": "android_close.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        19.9,
+        56.3,
+        1.5
+      ],
+      "look_at": [
+        19.0,
+        58.5,
+        1.25
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 90,
+      "secs": 0.7906263
+    },
+    {
+      "name": "cast_wide",
+      "file": "cast_wide.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the white frame with a HOUND and two SKITTERs",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        20.6,
+        51.6,
+        1.6
+      ],
+      "look_at": [
+        21.2,
+        58.0,
+        0.7
+      ],
+      "fov": 62.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7897142
+    },
+    {
+      "name": "hound_close",
+      "file": "hound_close.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        21.9,
+        54.3,
+        0.85
+      ],
+      "look_at": [
+        23.2,
+        56.4,
+        0.5
+      ],
+      "fov": 55.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7904524
+    },
+    {
+      "name": "skitters_close",
+      "file": "skitters_close.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        22.4,
+        56.2,
+        0.45
+      ],
+      "look_at": [
+        21.3,
+        57.7,
+        0.2
+      ],
+      "fov": 55.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 92,
+      "secs": 0.7900079
+    }
+  ],
+  "errors": [],
+  "agent": null,
+  "warnings": [],
+  "level_kept": false,
+  "seconds": 5.9593287,
+  "flythrough": null
+}

@@ -483,6 +483,76 @@ pub struct Job {
     /// goes over the map's. The job's `size`, `tick`, `fog` and `lighting` go over the fly-through's.
     #[serde(default)]
     pub flythrough: Option<Flythrough>,
+    /// Stand-ins in the pictures ([`super::cast`]): player frames and machines put down in the level, drawn as the
+    /// game draws them. Nobody hosts, so nothing moves from its place.
+    #[serde(default)]
+    pub cast: Cast,
+}
+
+/// A job's stand-ins. Positions: design frame, the feet on the ground.
+#[derive(Debug, Clone, PartialEq, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct Cast {
+    #[serde(default)]
+    pub frames: Vec<CastFrame>,
+    #[serde(default)]
+    pub machines: Vec<CastMachine>,
+}
+
+impl Cast {
+    pub fn is_empty(&self) -> bool {
+        self.frames.is_empty() && self.machines.is_empty()
+    }
+}
+
+/// A player frame standing in a picture: `(frame: "android", at: (x, y, z), heading_deg: 180)`.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CastFrame {
+    /// A frame id of `frames.ron`.
+    pub frame: String,
+    pub at: (f32, f32, f32),
+    /// The compass heading it faces (0 north, 90 east).
+    #[serde(default)]
+    pub heading_deg: f32,
+    /// Where it looks, up from level (degrees).
+    #[serde(default)]
+    pub pitch_deg: f32,
+    #[serde(default)]
+    pub crouched: bool,
+    /// Metres a second along its heading (the body plays its walk or run; it stays where it is).
+    #[serde(default)]
+    pub speed: f32,
+    /// Its gun (`weapons.ron`); default: the default loadout's.
+    #[serde(default)]
+    pub weapon: Option<String>,
+    /// The halo tier it wears on every part (0-4), shown as plates.
+    #[serde(default)]
+    pub armor: Option<u8>,
+}
+
+/// A machine standing in a picture: `(kind: Hound, at: (x, y, z), heading_deg: 90, mind: "engaged")`.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CastMachine {
+    pub kind: vetf_sim::machines::Kind,
+    pub at: (f32, f32, f32),
+    #[serde(default)]
+    pub heading_deg: f32,
+    /// Its head's turn from its heading (degrees) and its crouch (0..1).
+    #[serde(default)]
+    pub look_deg: f32,
+    #[serde(default)]
+    pub crouch: f32,
+    /// `idle`, `suspicious`, `engaged`, `searching`, `stunned` or `destroyed` (default idle).
+    #[serde(default)]
+    pub mind: Option<String>,
+    /// `burst` (the pod up) or `melee` (the wind-up before a lunge or a leap).
+    #[serde(default)]
+    pub act: Option<String>,
+    /// Its broken parts (bit i: part i of the kind's `parts`).
+    #[serde(default)]
+    pub broken: u16,
 }
 
 /// `builder: (proposal: true, panel: true)` in a job.
@@ -541,6 +611,8 @@ pub struct Plan {
     pub fly: Option<PlannedFly>,
     /// A fly-through rendered as stills: its path, for the clearance check when the level is in.
     pub fly_stills: Option<PlannedFly>,
+    /// The job's stand-ins.
+    pub cast: Cast,
 }
 
 /// A checked fly-through.
@@ -994,5 +1066,6 @@ pub fn plan_with(
         builder: job.builder.clone(),
         fly_stills: fly.as_ref().and_then(|(p, stills)| stills.then(|| p.clone())),
         fly: fly.and_then(|(p, stills)| (!stills).then_some(p)),
+        cast: job.cast.clone(),
     })
 }

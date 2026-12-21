@@ -308,9 +308,37 @@ dropped into the folder as `<name>.ron` files, oldest first:
 - **Stop it** when you are done (it holds GPU memory and the GPU slot): put a file named `stop` in the folder. It
   also stops by itself after `serve.idle_exit_s` (30 min) without a job. Killing the process is safe too.
 
+## Stand-ins: frames and machines in a picture (`cast`)
+
+A job can put player frames and machines down in the level. They are drawn by the game's own code (the body and its
+clips, the flat frame look, worn armor, the held gun; a machine's pieces, legs and sensor light), but nothing
+simulates them: they stand where the job says.
+
+```ron
+cast: (
+    frames: [
+        // a frame id from frames.ron, its feet (design frame), the compass bearing it faces (0 north, 90 east)
+        (frame: "android", at: (19.0, 58.5, 0.0), heading_deg: 157),
+        // optional: pitch_deg (its aim), crouched, speed (m/s along its heading: the run clip), weapon (an id from
+        // the weapons data; default the range's starting gun), armor (a tier 0 to 4 worn on every part)
+        (frame: "standard", at: (21.0, 58.0, 0.0), heading_deg: 200, crouched: true, weapon: "smg", armor: 3),
+    ],
+    machines: [
+        // kind: Hound | Skitter; look_deg turns the head; crouch 0..1; mind: idle | suspicious | engaged |
+        // searching | stunned | destroyed (the sensor's colour and the head's tell); act: none | burst | melee
+        // (the wind-up's tell); broken: a bit per broken part
+        (kind: Hound, at: (16.4, 57.4, 0.0), heading_deg: 140, look_deg: 20, mind: "engaged", act: "burst"),
+        (kind: Skitter, at: (21.0, 57.4, 0.0), heading_deg: 200),
+    ],
+),
+```
+
+A job with an unknown frame, weapon, mind or act is refused before anything renders. `art/mocks/capture/frames_cast/
+job.ron` is a worked example on Harbour Yard's quay.
+
 ## Limits
 
-- Pictures only: no players, bots, machines or loot are in them (nobody hosts a match). Doors stand as the level
-  builds them.
+- Pictures only: nobody hosts a match, so no loot is in them and nothing moves by itself. Player frames and machines
+  stand in a picture only when the job's `cast` puts them there (below). Doors stand as the level builds them.
 - The game has no time of day; `lighting` picks the LIGHTING STYLE (`vibrant`, `original`, `bright`).
 - Parts driven by the frame clock show at `tick / hz` seconds only if the map registers them (Harbour Yard does).
