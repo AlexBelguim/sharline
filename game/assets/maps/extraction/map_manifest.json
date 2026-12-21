@@ -6,7 +6,8 @@
  "kit_scenes": [
   "kit/static.glb",
   "kit/gas_station.glb",
-  "kit/substation.glb"
+  "kit/substation.glb",
+  "kit/farm.glb"
  ],
  "collision": "collision.json",
  "showhome_v3": "showhome_full",

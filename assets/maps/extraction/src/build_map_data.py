@@ -1128,7 +1128,7 @@ def seg_gapped(a, b, za, zb, zz, gaps):
 
 # Sites whose art is its own kit scene (sites/<site>/<site>.py writes kit/<site>.glb): their greyboxes here are
 # collision only. Take a site out of the table to draw its greyboxes again (and take its scene off the manifest).
-ART_SITES = {"GAS": "kit/gas_station.glb", "SUBSTATION": "kit/substation.glb"}
+ART_SITES = {"GAS": "kit/gas_station.glb", "SUBSTATION": "kit/substation.glb", "FARM": "kit/farm.glb"}
 
 HEIGHT = {
     # (poi, style) -> height above the highest ground under the footprint; per-rect overrides below
@@ -1179,9 +1179,10 @@ def pois():
         if st == "tank":
             if poi == "FARM":
                 zmin, zmax = ground_under(poly)
-                emit_prism("Tank", circle(cx, cy, rad, 18), zmin - 0.3, zmax + 15.5, name="farm_silo")
+                grey = "FARM" not in ART_SITES
+                emit_prism("Tank", circle(cx, cy, rad, 18), zmin - 0.3, zmax + 15.5, name="farm_silo", visual=grey)
                 cone = [(x, y, zmax + 15.5) for x, y in circle(cx, cy, rad, 18)] + [(cx, cy, zmax + 18.0)]
-                emit_hull("Roof", cone, name="farm_silo_top")
+                emit_hull("Roof", cone, name="farm_silo_top", visual=grey)
             else:
                 clarifier(name, cx, cy, rad)
         elif st == "egg":

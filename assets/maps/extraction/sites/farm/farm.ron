@@ -1,0 +1,14 @@
+// The farm's review cameras (design/systems/CAPTURE_MODE.md). Design frame; the yard is at z -1.4, eyes 1.6 above it.
+// `quality` is low because that is what fits a 16 GB software-rendered run; drop the line for a new player's settings.
+(map:"extraction",out:"game/target/farm-review",size:(1600,900),lighting:"vibrant",quality:"low",shadows:"medium",shots:[
+    (name:"bird",bird:(yaw_deg:20,pitch_deg:42,bounds:((188.0,318.0,-1.5),(290.0,390.0,12.0)))),
+    (name:"entry",eye:(250.0,308.0,0.2),look_at:(232.0,360.0,3.0),fov:80),
+    (name:"stables",eye:(246.0,352.0,0.2),look_at:(202.0,354.0,2.6),fov:78),
+    (name:"barn",eye:(232.0,343.0,0.2),look_at:(228.0,376.0,3.6),fov:80),
+    (name:"house",eye:(230.0,352.0,0.2),look_at:(214.0,332.0,1.8),fov:78),
+    (name:"dairy",eye:(213.5,337.5,0.2),look_at:(210.0,332.0,-0.2),fov:70),
+    (name:"shed",eye:(214.0,348.0,0.2),look_at:(258.0,344.0,2.4),fov:78),
+    (name:"silo",eye:(256.0,381.0,0.2),look_at:(281.0,369.0,6.5),fov:80),
+    (name:"west",eye:(168.0,338.0,1.3),look_at:(196.0,358.0,3.0),fov:78),
+    (name:"north",eye:(236.0,404.0,0.2),look_at:(226.0,386.0,3.4),fov:80),
+])

@@ -20,8 +20,15 @@ BOXES = [
     (1197.4, 591.6, 2.0, 1200.6, 592.4, 14.95),   # price pylon and its sign
     (1173, 155, 2.5, 1187, 167, 6.75),      # substation: the control building and its roof cap
 ] + [(1125 + 16 * i, 175 + 22 * j, 2.5, 1135 + 16 * i, 185 + 22 * j, 6.35) for i in range(4) for j in range(3)]   # its cells
-SCENES = ['kit/gas_station.glb', 'kit/substation.glb']
-MATERIALS = {'M_X_Wall', 'M_X_Roof', 'M_X_Metal', 'M_X_Concrete', 'M_X_Accent'}
+BOXES += [
+    (190, 320, -1.9, 242, 332, 5.75),       # farm: the south range and its roof cap
+    (190, 332, -1.9, 202, 388, 5.75),       # the west range
+    (202, 376, -1.9, 254, 388, 7.75),       # the barn
+    (258, 320, -1.9, 270, 370, 5.75),       # the east range
+    (277.4, 365.4, -2.0, 286.6, 374.6, 16.7),   # the silo and its cone
+]
+SCENES = ['kit/gas_station.glb', 'kit/substation.glb', 'kit/farm.glb']
+MATERIALS = {'M_X_Wall', 'M_X_Roof', 'M_X_Metal', 'M_X_Concrete', 'M_X_Accent', 'M_X_Brick', 'M_X_Tank'}
 CTYPE = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}
 
 
