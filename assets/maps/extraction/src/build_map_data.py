@@ -1126,10 +1126,9 @@ def seg_gapped(a, b, za, zb, zz, gaps):
             beam("MetalDark", (p0[0], p0[1], z0 + zz), (p1[0], p1[1], z1 + zz), 0.05, 0.06, collide=False)
 
 
-# The gas station's art is its own kit scene (sites/gas_station/gas_station.py writes kit/gas_station.glb), so its
-# greyboxes here are collision only. None draws the greyboxes again (and takes the scene off the manifest).
-GAS_ART = "GAS"
-GAS_SCENE = "kit/gas_station.glb"
+# Sites whose art is its own kit scene (sites/<site>/<site>.py writes kit/<site>.glb): their greyboxes here are
+# collision only. Take a site out of the table to draw its greyboxes again (and take its scene off the manifest).
+ART_SITES = {"GAS": "kit/gas_station.glb", "SUBSTATION": "kit/substation.glb"}
 
 HEIGHT = {
     # (poi, style) -> height above the highest ground under the footprint; per-rect overrides below
@@ -1204,7 +1203,7 @@ def pois():
             if poi == "CONTAINER":
                 greybox_block(name, poly, 4.5, "Metal")             # the e-waste shed, closed for now
             else:
-                canopy(name, s["rect"], h, visual=not (GAS_ART and poi == GAS_ART))
+                canopy(name, s["rect"], h, visual=poi not in ART_SITES)
         elif st == "vehicle":
             if poi is None:
                 continue                              # the finish places catalog vehicles there (dress.machines())
@@ -1217,11 +1216,11 @@ def pois():
             vehicle((cx, cy), yaw, rng, name, kind=kind)
         elif st == "low":
             h = HEIGHT.get((poi, st), 1.3)
-            greybox_block(name, poly, h, "Metal" if poi == "SUBSTATION" else "Concrete")
+            greybox_block(name, poly, h, "Metal" if poi == "SUBSTATION" else "Concrete", visual=poi not in ART_SITES)
         elif st == "bldg":
             h = OVERRIDE.get(key, HEIGHT.get((poi, st), 5.0))
             mat = "Brick" if poi == "FARM" else ("Wood" if poi in ("HUT",) else "Wall")
-            greybox_block(name, poly, h, mat, visual=not (GAS_ART and poi == GAS_ART))
+            greybox_block(name, poly, h, mat, visual=poi not in ART_SITES)
         else:
             continue
         n += 1
@@ -1310,8 +1309,8 @@ def poi_extras():
     sb = rect_poly(pois_["SUBSTATION"]["rect"])
     fence("substation_fence", sb, 2.4, gaps=[((1139.0, 235.0), 7.0), ((1201.0, 185.0), 5.0)])
     # the gas station's pump islands, car-wash tunnel, price pylon: collision only, drawn by its own kit scene
-    # (sites/gas_station/gas_station.py; GAS_ART)
-    grey = GAS_ART is None
+    # (sites/gas_station/gas_station.py; ART_SITES)
+    grey = "GAS" not in ART_SITES
     for k in range(3):
         x = 1213.0 + k * 10.0
         emit_box("Concrete", (x + 2.5, 596.0, T.z(x + 2.5, 596.0) - 0.2), (4.0, 1.2, 1.2), name=f"gas_island_{k}",
@@ -2093,7 +2092,7 @@ def manifest(v3_files):
         title="Landfall Valley (WIP)",
         frame="design world metres, Bevy = (x, z, -y), origin [0, 0, 0]",
         terrain="terrain/terrain.json",
-        kit_scenes=["kit/static.glb"] + ([GAS_SCENE] if GAS_ART else []),
+        kit_scenes=["kit/static.glb"] + list(ART_SITES.values()),
         collision="collision.json",
         showhome_v3="showhome_full",
         vegetation="vegetation.json",

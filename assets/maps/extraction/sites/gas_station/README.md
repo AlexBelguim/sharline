@@ -40,9 +40,10 @@ It rewrites `gas_station.blend` here and `game/assets/maps/extraction/kit/gas_st
 roughness/metallic sheets packed in the GLB, one cut-out sign sheet, one soft stain sheet, contact shading as a vertex
 colour). Change the generator to keep edits.
 
-The map loads it as a second kit scene (`map_manifest.json` `kit_scenes`). `build_map_data.py` (`GAS_ART`) keeps the
+`../site_kit.py` holds the helpers every site script shares. The map loads the GLB as a kit scene
+(`map_manifest.json` `kit_scenes`). `build_map_data.py` (`ART_SITES`) keeps the
 station's collision and no longer draws its greyboxes, so **`static.glb` has to be rebuilt once** (NOTES.md steps 5
-and 6). Until then `python assets/maps/extraction/sites/gas_station/strip_greybox.py` takes the 240 greybox triangles
+and 6). Until then `python assets/maps/extraction/sites/strip_greybox.py` takes the 240 greybox triangles
 out of the existing `static.glb` and lists the scene in the manifest; the pictures below were taken that way.
 
 ## Review

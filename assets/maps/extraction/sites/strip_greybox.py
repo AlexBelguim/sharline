@@ -1,16 +1,16 @@
-"""python assets/maps/extraction/sites/gas_station/strip_greybox.py
+"""python assets/maps/extraction/sites/strip_greybox.py
 
-Takes the gas station's greybox triangles out of game/assets/maps/extraction/kit/static.glb, in place, and lists
-kit/gas_station.glb in the manifest. A stop-gap for a checkout that has not re-run build_map_data.py since the gas
-station got its own kit scene (GAS_ART there): a full rebuild gives the same picture and makes this unnecessary.
-Collision is untouched. Running it twice changes nothing.
+Takes the greybox triangles of the sites that have their own kit scene (the gas station, the substation) out of
+game/assets/maps/extraction/kit/static.glb, in place, and lists their scenes in the manifest. A stop-gap for a
+checkout that has not re-run build_map_data.py since those sites got their art (ART_SITES there): a full rebuild
+gives the same picture and makes this unnecessary. Collision is untouched. Running it twice changes nothing.
 """
 import json
 import struct
 from pathlib import Path
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[5]
+ROOT = Path(__file__).resolve().parents[4]
 MAP = ROOT / 'game/assets/maps/extraction'
 # design-frame boxes (x0, y0, z0, x1, y1, z1) that hold only the greybox: build_map_data.py's own numbers
 BOXES = [
@@ -18,7 +18,9 @@ BOXES = [
     (1247, 590, 2.0, 1273, 610, 7.6),       # shop and its roof cap
     (1209, 622, 2.0, 1261, 632, 7.6),       # car wash: block, walls, roof
     (1197.4, 591.6, 2.0, 1200.6, 592.4, 14.95),   # price pylon and its sign
-]
+    (1173, 155, 2.5, 1187, 167, 6.75),      # substation: the control building and its roof cap
+] + [(1125 + 16 * i, 175 + 22 * j, 2.5, 1135 + 16 * i, 185 + 22 * j, 6.35) for i in range(4) for j in range(3)]   # its cells
+SCENES = ['kit/gas_station.glb', 'kit/substation.glb']
 MATERIALS = {'M_X_Wall', 'M_X_Roof', 'M_X_Metal', 'M_X_Concrete', 'M_X_Accent'}
 CTYPE = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}
 
@@ -29,7 +31,9 @@ def main():
     n = struct.unpack_from('<I', raw, 12)[0]
     doc = json.loads(raw[20:20 + n])
     m = struct.unpack_from('<I', raw, 20 + n)[0]
-    blob = bytearray(raw[28 + n:28 + n + m])
+    blob = raw[28 + n:28 + n + m]
+    blob += b'\0' * (-len(blob) % 4)
+    extra = bytearray()                              # new index buffers, appended after the old binary chunk
     assert not doc.get('extensionsRequired'), doc.get('extensionsRequired')
     acc, views = doc['accessors'], doc['bufferViews']
 
@@ -69,10 +73,9 @@ def main():
                 gone.append(prim)                       # an accessor may not be empty: the primitive goes
                 continue
             new = np.ascontiguousarray(idx[keep]).astype(CTYPE[acc[prim['indices']]['componentType']])
-            while len(blob) % 4:
-                blob.append(0)
-            views.append(dict(buffer=0, byteOffset=len(blob), byteLength=new.nbytes, target=34963))
-            blob.extend(new.tobytes())
+            extra += b'\0' * (-len(extra) % 4)
+            views.append(dict(buffer=0, byteOffset=len(blob) + len(extra), byteLength=new.nbytes, target=34963))
+            extra += new.tobytes()
             acc.append(dict(bufferView=len(views) - 1, componentType=acc[prim['indices']]['componentType'],
                             count=int(new.size), type='SCALAR'))
             prim['indices'] = len(acc) - 1
@@ -84,8 +87,8 @@ def main():
             mesh['primitives'] = [q for q in mesh['primitives'] if not any(q is g for g in gone)]
     print('greybox triangles removed:', removed)
     if removed:
-        while len(blob) % 4:
-            blob.append(0)
+        extra += b'\0' * (-len(extra) % 4)
+        blob = blob + bytes(extra)
         doc['buffers'][0]['byteLength'] = len(blob)
         body = json.dumps(doc, separators=(',', ':')).encode()
         body += b' ' * (-len(body) % 4)
@@ -93,10 +96,11 @@ def main():
                          + body + struct.pack('<I', len(blob)) + b'BIN\0' + bytes(blob))
     mf = MAP / 'map_manifest.json'
     man = json.loads(mf.read_text())
-    if 'kit/gas_station.glb' not in man['kit_scenes']:
-        man['kit_scenes'].append('kit/gas_station.glb')
+    new = [sc for sc in SCENES if sc not in man['kit_scenes']]
+    if new:
+        man['kit_scenes'] += new
         mf.write_text(json.dumps(man, indent=1) + '\n')
-        print('manifest: kit/gas_station.glb listed')
+        print('manifest: listed', new)
 
 
 if __name__ == '__main__':
