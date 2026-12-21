@@ -4582,3 +4582,25 @@ moves as its old box; the shaped bow shows only in capture state `ship=pieces`).
 - **Not done:** the Bow; the scar's stronger S and wider gouges; SHIP.md 6.7's "no slab ramps" inside; the dents make
   the drawn skin up to about 1.5 m inside the collision in places; nests and turrets on the top decks now stand under
   the shoulders and want a look in a playtest.
+
+## 111. HULLFALL: the yards' buildings on the kit's `building_shell` (2026-12-21)
+
+DIRECTION_LOG 76 ("buildings are not plain boxes") and 77 ("HULLFALL's yards move onto it").
+
+- **Which.** Pinewatch's six houses, clinic and store, the Sawmill's saw hall, the Ranger Post's house and the
+  logging crew's hut at First Camp: eleven `building_shell` pieces in `dressing/district.ron`, written by
+  `gen_dressing.py`'s `shell()`. The map's own `cabin()` boxes for them are gone from `places.rs`. The Recovery
+  Camp's site office and cabin stack stay as they are: they are site cabins, not buildings.
+- **Same rooms, new shapes.** Each building's main block is the size its cabin was, with the door in the same wall,
+  so the furniture (`places::furnish`, still code) and the loot spots stand where they did; the floor is the yard's
+  ground now (`SHELL_FLOOR` 0, was a 0.2 m step). The variety is outside: pitched and hipped roofs with eaves,
+  porches and canopies, chimneys, a lean-to or an annex on five of them (two with a second door: a way in the
+  cabins did not have), a shop front on the store, a sawtooth roof and roller doors on the saw hall.
+- **Moved.** The saw hall stands 5 m north of where the open shed did and is 10.4 m deep (the shed's south posts
+  stood in the Haul Road); its floor, saw, conveyor and loot moved with it (`places::MILL_HALL`). The Ranger Post's
+  house stands beside the West Bank Track's end and not on it (`places::ranger_post`), its woodpile behind it.
+  `loot.ron` regenerated.
+- **Roofs collide** as they are drawn, so the slopes can be stood on; the cabins' flat roofs were 3.2 m up, the
+  ridges are about 4.7 m.
+- **Not done:** the hull plate through Pinewatch's north-east house is still a plain plate standing through an
+  undamaged house; the nests' views of Pinewatch pass their budgets but want a look in a playtest.

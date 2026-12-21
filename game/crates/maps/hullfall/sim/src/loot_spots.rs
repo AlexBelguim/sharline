@@ -305,32 +305,32 @@ fn sections() -> Vec<(&'static str, Vec<Spot>)> {
         let h = places::at(PINEWATCH + Vec2::new(x, y), deg);
         let g = ["hf_pw_home_1", "hf_pw_home_2", "hf_pw_home_3", "hf_pw_home_4", "hf_pw_home_5"][k];
         v.push(
-            bx(format!("{g}_locker"), h, (-2.6, 2.2, 0.2), 270.0, r#"{"locker": 2, "cooler": 1}"#).group(g).empty(0.4),
+            bx(format!("{g}_locker"), h, (-2.6, 2.2, 0.0), 270.0, r#"{"locker": 2, "cooler": 1}"#).group(g).empty(0.4),
         );
         v.push(
-            bx(format!("{g}_bag"), h, (2.6, -1.4, 0.2), 180.0, r#"{"duffel": 2, "supply_crate": 1, "backpack": 1}"#)
+            bx(format!("{g}_bag"), h, (2.6, -1.4, 0.0), 180.0, r#"{"duffel": 2, "supply_crate": 1, "backpack": 1}"#)
                 .group(g),
         );
         if k == 0 || k == 3 {
-            v.push(ground(format!("{g}_floor"), h, (0.0, 0.5, 0.2)));
+            v.push(ground(format!("{g}_floor"), h, (0.0, 0.5, 0.0)));
         }
     }
     let clinic = places::at(PINEWATCH + Vec2::new(8.0, -16.0), 10.0);
     for (i, x) in [-4.0, -2.5, 3.5].into_iter().enumerate() {
         v.push(
-            bx(format!("hf_pw_clinic_med_{}", i + 1), clinic, (x, 3.1, 0.2), 270.0, r#"{"med_case": 1}"#)
+            bx(format!("hf_pw_clinic_med_{}", i + 1), clinic, (x, 3.1, 0.0), 270.0, r#"{"med_case": 1}"#)
                 .group("hf_pw_clinic")
                 .empty(0.3),
         );
     }
     v.push(
-        bx("hf_pw_clinic_cabinet", clinic, (5.0, -2.5, 0.2), 180.0, r#"{"locker": 1, "filing_cabinet": 1}"#).empty(0.5),
+        bx("hf_pw_clinic_cabinet", clinic, (5.0, -2.5, 0.0), 180.0, r#"{"locker": 1, "filing_cabinet": 1}"#).empty(0.5),
     );
     let store = places::at(PINEWATCH + Vec2::new(14.0, 42.0), -5.0);
-    v.push(bx("hf_pw_store_crate_1", store, (-4.0, 2.8, 0.2), 270.0, r#"{"supply_crate": 1}"#));
-    v.push(bx("hf_pw_store_crate_2", store, (4.0, 2.8, 0.2), 270.0, r#"{"supply_crate": 2, "none": 1}"#));
-    v.push(bx("hf_pw_store_cooler", store, (-4.8, -2.5, 0.2), 0.0, r#"{"cooler": 1}"#).empty(0.4));
-    v.push(ground("hf_pw_store_floor", store, (0.0, 0.5, 0.2)));
+    v.push(bx("hf_pw_store_crate_1", store, (-4.0, 2.8, 0.0), 270.0, r#"{"supply_crate": 1}"#));
+    v.push(bx("hf_pw_store_crate_2", store, (4.0, 2.8, 0.0), 270.0, r#"{"supply_crate": 2, "none": 1}"#));
+    v.push(bx("hf_pw_store_cooler", store, (-4.8, -2.5, 0.0), 0.0, r#"{"cooler": 1}"#).empty(0.4));
+    v.push(ground("hf_pw_store_floor", store, (0.0, 0.5, 0.0)));
     let pw = places::at(PINEWATCH, 0.0);
     v.push(ground("hf_pw_ground_tower", pw, (-13.0, -6.0, 0.0)));
     v.push(ground("hf_pw_ground_plate", pw, (10.0, 30.0, 0.0)));
@@ -341,18 +341,19 @@ fn sections() -> Vec<(&'static str, Vec<Spot>)> {
 
     // ---- the Sawmill, the Fire Lookout, the Ranger Post
     let f = places::at(SAWMILL, 15.0);
+    let hall = places::mill_frame();
     let mut v = Vec::new();
     for (i, (x, y, yaw)) in
-        [(-8.0, -4.0, 90.0), (-3.0, 4.0, 270.0), (4.0, -4.0, 90.0), (8.0, 4.0, 270.0)].into_iter().enumerate()
+        [(-8.0, -3.6, 90.0), (-3.0, 3.6, 270.0), (4.0, -3.6, 90.0), (8.0, 3.6, 270.0)].into_iter().enumerate()
     {
         v.push(
-            bx(format!("hf_saw_crate_{}", i + 1), f, (x, y, 0.15), yaw, r#"{"supply_crate": 3, "gang_box": 1}"#)
+            bx(format!("hf_saw_crate_{}", i + 1), hall, (x, y, 0.15), yaw, r#"{"supply_crate": 3, "gang_box": 1}"#)
                 .group("hf_saw_crates"),
         );
     }
-    v.push(bx("hf_saw_ammo", f, (-8.0, 3.8, 0.15), 270.0, r#"{"ammo_box": 1}"#));
-    v.push(loose("hf_saw_bench", f, (-3.0, 0.0, 1.1), "shelf", (1, 2), 0.25));
-    v.push(ground("hf_saw_ground_1", f, (6.0, -2.5, 0.15)));
+    v.push(bx("hf_saw_ammo", hall, (-8.0, 3.6, 0.15), 270.0, r#"{"ammo_box": 1}"#));
+    v.push(loose("hf_saw_bench", hall, (-3.0, 0.0, 1.1), "shelf", (1, 2), 0.25));
+    v.push(ground("hf_saw_ground_1", hall, (6.0, -2.5, 0.15)));
     v.push(ground("hf_saw_ground_2", f, (2.0, 15.3, 0.0)));
     v.push(ground("hf_saw_ground_3", f, (-14.0, 13.0, 0.0)));
     out.push(("The Sawmill (L2)", v));
@@ -368,10 +369,11 @@ fn sections() -> Vec<(&'static str, Vec<Spot>)> {
     out.push(("The Fire Lookout (L1-L2): on its platform", v));
 
     let f = places::at(RANGER, 20.0);
+    let post = places::ranger_post();
     let v = vec![
-        bx("hf_ranger_crate_1", f, (-2.8, 2.1, 0.2), 270.0, r#"{"supply_crate": 1}"#),
-        bx("hf_ranger_crate_2", f, (2.8, 2.1, 0.2), 270.0, r#"{"supply_crate": 2, "none": 1}"#),
-        bx("hf_ranger_case", f, (2.9, -1.6, 0.2), 180.0, r#"{"weapon_case": 1}"#),
+        bx("hf_ranger_crate_1", post, (-2.8, 2.1, 0.0), 270.0, r#"{"supply_crate": 1}"#),
+        bx("hf_ranger_crate_2", post, (2.8, 2.1, 0.0), 270.0, r#"{"supply_crate": 2, "none": 1}"#),
+        bx("hf_ranger_case", post, (2.9, -1.6, 0.0), 180.0, r#"{"weapon_case": 1}"#),
         ground("hf_ranger_deck", f, (-14.0, 0.0, 4.0)),
         ground("hf_ranger_ground", f, (3.0, -6.0, 0.0)),
     ];
