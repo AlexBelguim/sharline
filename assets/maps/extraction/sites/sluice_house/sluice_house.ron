@@ -1,0 +1,11 @@
+// The Sluice House's review cameras (design/systems/CAPTURE_MODE.md). Design frame; the bank is at z -0.6, eyes 1.6 above it.
+// `quality` is low because that is what fits a 16 GB software-rendered run; drop the line for a new player's settings.
+(map:"extraction",out:"game/target/sluice-house-review",size:(1600,900),lighting:"vibrant",quality:"low",shadows:"medium",shots:[
+    (name:"bird",bird:(yaw_deg:200,pitch_deg:40,bounds:((730.0,18.0,-1.0),(766.0,44.0,7.0)))),
+    (name:"south",eye:(752.0,8.0,1.0),look_at:(753.0,26.0,2.6),fov:78),
+    (name:"door",eye:(749.0,19.0,1.0),look_at:(751.0,26.0,1.0),fov:72),
+    (name:"river",eye:(727.0,20.0,1.0),look_at:(746.0,32.0,2.0),fov:78),
+    (name:"quay",eye:(741.0,36.5,1.0),look_at:(741.0,29.0,0.0),fov:78),
+    (name:"east",eye:(782.0,22.0,1.0),look_at:(764.0,33.0,2.6),fov:75),
+    (name:"north",eye:(748.0,58.0,1.0),look_at:(754.0,42.0,2.6),fov:75),
+])

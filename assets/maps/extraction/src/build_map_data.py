@@ -1128,7 +1128,9 @@ def seg_gapped(a, b, za, zb, zz, gaps):
 
 # Sites whose art is its own kit scene (sites/<site>/<site>.py writes kit/<site>.glb): their greyboxes here are
 # collision only. Take a site out of the table to draw its greyboxes again (and take its scene off the manifest).
-ART_SITES = {"GAS": "kit/gas_station.glb", "SUBSTATION": "kit/substation.glb", "FARM": "kit/farm.glb"}
+ART_SITES = {"GAS": "kit/gas_station.glb", "SUBSTATION": "kit/substation.glb", "FARM": "kit/farm.glb",
+             "HUT": "kit/hut.glb", "SLUICE": "kit/sluice_house.glb", "CHAPEL": "kit/chapel.glb"}
+ART_RECTS = {(276.0, 522.0, 282.0, 528.0)}       # field buildings an art site covers: the block the chapel stands in
 
 HEIGHT = {
     # (poi, style) -> height above the highest ground under the footprint; per-rect overrides below
@@ -1221,7 +1223,7 @@ def pois():
         elif st == "bldg":
             h = OVERRIDE.get(key, HEIGHT.get((poi, st), 5.0))
             mat = "Brick" if poi == "FARM" else ("Wood" if poi in ("HUT",) else "Wall")
-            greybox_block(name, poly, h, mat, visual=poi not in ART_SITES)
+            greybox_block(name, poly, h, mat, visual=poi not in ART_SITES and key not in ART_RECTS)
         else:
             continue
         n += 1
@@ -1332,9 +1334,11 @@ def poi_extras():
     # chapel at the farm-lane junction
     cx, cy = lm["CHAPEL"]["at"]
     zc = T.z(cx, cy)
-    emit_box("Wall", (cx, cy, zc - 0.3), (4.0, 5.0, 3.8), name="chapel")
+    grey = "CHAPEL" not in ART_SITES
+    emit_box("Wall", (cx, cy, zc - 0.3), (4.0, 5.0, 3.8), name="chapel", visual=grey)
     emit_hull("Roof", [(cx - 2.3, cy - 2.8, zc + 3.5), (cx + 2.3, cy - 2.8, zc + 3.5), (cx - 2.3, cy + 2.8, zc + 3.5),
-                       (cx + 2.3, cy + 2.8, zc + 3.5), (cx, cy - 2.8, zc + 5.6), (cx, cy + 2.8, zc + 5.6)], name="chapel_roof")
+                       (cx + 2.3, cy + 2.8, zc + 3.5), (cx, cy - 2.8, zc + 5.6), (cx, cy + 2.8, zc + 5.6)], name="chapel_roof",
+              visual=grey)
     # the cranes are Showhome v3 props now (its placements); none of our own
     for cid in ():
         c = lm[cid]
@@ -1366,10 +1370,12 @@ def poi_extras():
     hx, hy = pois_["HUT"]["node"]
     sx, sy = hx + 18.0, hy - 8.0
     zs = T.z(sx, sy)
+    grey = "HUT" not in ART_SITES
     for k, (dx, dy) in enumerate(((-0.9, -0.9), (0.9, -0.9), (0.9, 0.9), (-0.9, 0.9))):
-        emit_box("Wood", (sx + dx, sy + dy, zs - 0.3), (0.18, 0.18, 4.6), name=f"hut_seat_leg_{k}")
-    emit_box("Wood", (sx, sy, zs + 3.4), (2.4, 2.4, 0.15), name="hut_seat_floor")
-    emit_box("Wood", (sx, sy, zs + 5.0), (2.6, 2.6, 0.15), name="hut_seat_roof", collide=False)
+        emit_box("Wood", (sx + dx, sy + dy, zs - 0.3), (0.18, 0.18, 4.6), name=f"hut_seat_leg_{k}", visual=grey)
+    emit_box("Wood", (sx, sy, zs + 3.4), (2.4, 2.4, 0.15), name="hut_seat_floor", visual=grey)
+    if grey:
+        emit_box("Wood", (sx, sy, zs + 5.0), (2.6, 2.6, 0.15), name="hut_seat_roof", collide=False)
 
 
 # ------------------------------------------------------------------ the field furniture

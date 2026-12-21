@@ -1,0 +1,10 @@
+// The Forester's Hut's review cameras (design/systems/CAPTURE_MODE.md). Design frame; the clearing is at z 1.4, eyes 1.6 above it.
+// `quality` is low because that is what fits a 16 GB software-rendered run; drop the line for a new player's settings.
+(map:"extraction",out:"game/target/hut-review",size:(1600,900),lighting:"vibrant",quality:"low",shadows:"medium",shots:[
+    (name:"bird",bird:(yaw_deg:25,pitch_deg:40,bounds:((252.0,962.0,1.0),(282.0,982.0,7.0)))),
+    (name:"front",eye:(262.0,958.0,3.0),look_at:(260.0,970.0,3.2),fov:75),
+    (name:"porch",eye:(257.5,964.5,3.0),look_at:(260.5,970.0,2.8),fov:70),
+    (name:"east",eye:(275.0,979.0,3.0),look_at:(265.0,974.0,3.2),fov:75),
+    (name:"back",eye:(254.0,988.0,3.0),look_at:(260.0,978.0,3.2),fov:75),
+    (name:"seat",eye:(272.0,960.5,3.0),look_at:(278.0,967.0,5.0),fov:75),
+])

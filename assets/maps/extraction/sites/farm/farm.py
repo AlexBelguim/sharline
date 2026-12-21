@@ -14,42 +14,11 @@ import site_kit as K
 
 K.start(190320, 'FM')
 from site_kit import *      # noqa: E402,F403  (after start(): the shared paints exist now)
-from math import degrees, atan2, hypot
 
 ORIGIN = (190.0, 320.0, -1.4)
 H, HB = 6.96, 8.96                               # the ranges' and the barn's collision tops above the yard
 GREEN = np.array([.37, .47, .36], 'f')           # joinery paint: the farm's one colour
 BRICK_TOP = 6.72                                 # the brick sheet runs from the plinth (0.5) to under the coping
-
-
-def brick_sheet():
-    """Stretcher-bond brick drawn large (u = 4 m is 12 bricks, 55 courses to the coping) and with a quiet joint: the
-    game samples it without mip levels, so fine regular lines would shimmer. Damp foot, lime bloom, runs."""
-    w, h = 1024, 2048
-    u, v = grid(w, h)
-    courses, per = 55, 12
-    row = np.floor(v * courses).astype('i').clip(0, courses - 1)
-    fy = (v * courses) % 1
-    uu = u * per + .5 * (row % 2)
-    col = np.floor(uu).astype('i') % per
-    fx = uu % 1
-    mortar = (fy < .12) | (fx < .04)
-    t = rng.random((courses, per), dtype='f')[row, col]
-    tone = steps(cloud((h, w), 3, 5), 6, .4)
-    rgb = np.empty((h, w, 3), 'f')
-    rgb[:] = np.array([.66, .36, .25], 'f') * (.80 + .24 * t[:, :, None]) * (.88 + .16 * tone[:, :, None])
-    paint(rgb, (t > .9) * .75, (.37, .22, .19))                                            # overburnt
-    paint(rgb, (t < .07) * .6, (.74, .56, .40))                                            # a pale batch
-    rgb += .02 * (noise((h, w), 200, 400)[:, :, None] - .5)
-    paint(rgb, mortar * .28, (.60, .50, .42))
-    foot = clamp((.07 + .05 * cloud((h, w), 9, 2) - v) / .05)
-    paint(rgb, foot * .5, (.30, .31, .24))                                                 # green-grey damp
-    bloom = clamp((.16 + .08 * cloud((h, w), 7, 3) - v) / .08) * (1 - foot) * clamp(cloud((h, w), 12, 20, 2) * 2 - .7)
-    paint(rgb, bloom * .45, (.84, .80, .72))                                               # salts above the damp line
-    run = streaks(u, v, 9, 1.0, .3, .012)
-    paint(rgb, run * .36, GRIME)
-    relief = .08 * noise((h, w), 120, 240) - 1.0 * mortar
-    return pbr('Brick', rgb, relief, .86 - .1 * foot, 0., bump=.45)
 
 
 def limewash_sheet():
@@ -73,86 +42,6 @@ def limewash_sheet():
     run = streaks(u, v, 6, 1.0, .5, .01)
     paint(rgb, run * .2, GRIME)
     return pbr('Limewash', rgb, -.7 * mortar - .3 * flake, .8 - .1 * foot, 0.)
-
-
-def board_sheet():
-    """Weatherboard, u = 2 m (ten upright boards), v = the barn's upper storey. Silvered timber, nail rust, algae."""
-    w, h = 512, 1024
-    u, v = grid(w, h)
-    k = np.floor(u * 10).astype('i') % 10
-    fx = (u * 10) % 1
-    t = rng.random(10, dtype='f')[k]
-    grain = noise((h, w), 90, 5)
-    rgb = np.empty((h, w, 3), 'f')
-    rgb[:] = np.array([.50, .46, .41], 'f') * (.8 + .3 * t[:, :, None]) * (.92 + .12 * grain[:, :, None])
-    gap = fx < .06
-    paint(rgb, gap * .6, (.2, .18, .16))
-    paint(rgb, (fx > .9) * .12, (.66, .63, .57))                                            # the weathered arris
-    nail = (abs(fx - .5) < .035) & ((abs(v - .08) < .004) | (abs(v - .5) < .004) | (abs(v - .92) < .004))
-    weep = np.exp(-((fx - .5) / .06) ** 2) * (np.exp(-((v - .47) / .03) ** 2) * (v < .5) + np.exp(-((v - .89) / .03) ** 2) * (v < .92))
-    paint(rgb, weep * .5, RUST)
-    paint(rgb, nail * .9, (.2, .14, .1))
-    low = clamp((.16 + .1 * cloud((h, w), 6, 2) - v) / .12)
-    paint(rgb, low * .4, (.30, .34, .24))
-    return pbr('Weatherboard', rgb, -1.2 * gap + .25 * grain, .88, 0., bump=1.4)
-
-
-def plank_sheet():
-    """A ledged plank door, v = its height: six planks in the farm's green, rot at the foot, worn at the latch."""
-    w, h = 256, 512
-    u, v = grid(w, h)
-    k = np.floor(u * 6).astype('i') % 6
-    fx = (u * 6) % 1
-    t = rng.random(6, dtype='f')[k]
-    grain = noise((h, w), 50, 4)
-    rgb = np.empty((h, w, 3), 'f')
-    rgb[:] = GREEN * (.84 + .22 * t[:, :, None]) * (.94 + .1 * grain[:, :, None])
-    gap = fx < .07
-    paint(rgb, gap * .85, (.1, .12, .1))
-    kick = clamp((.12 + .08 * cloud((h, w), 6, 2) - v) / .08)
-    paint(rgb, kick * .7, (.42, .37, .30))                                                 # bare, grey timber
-    peel = (cloud((h, w), 16, 30, 2) > .7) & (v < .6)
-    paint(rgb, peel * .7, (.50, .46, .40))
-    return pbr('Plank door', rgb, -1.0 * gap + .2 * grain - .3 * peel, .62 + .25 * kick, 0.)
-
-
-def tin_sheet():
-    """Corrugated iron, 2 m (16 waves across u): galvanising gone in patches, rust from the laps and the nails."""
-    w = h = 512
-    u, v = grid(w, h)
-    wave = .5 + .5 * np.sin(u * 32 * np.pi)
-    tone = steps(cloud((h, w), 3, 3), 5)
-    rgb = np.empty((h, w, 3), 'f')
-    rgb[:] = np.array([.56, .58, .58], 'f') * (.84 + .16 * tone[:, :, None]) * (.86 + .14 * wave[:, :, None])
-    lap = (v % .5) < .012
-    patch = clamp(cloud((h, w), 6, 6, 3) * 2.4 - 1.25) + .6 * np.exp(-((v % .5) / .05) ** 2)
-    paint(rgb, clamp(patch) * .8, RUST * (.8 + .4 * tone)[:, :, None].mean())
-    paint(rgb, lap * .7, (.2, .16, .13))
-    return pbr('Tin', rgb, wave * 1.4 - lap, .55 + .3 * clamp(patch), .5 - .45 * clamp(patch), bump=1.5)
-
-
-def window_sheet():
-    """Four sash windows side by side (clean, cracked, curtained, boarded from inside): the frame and its panes."""
-    w, h = 1024, 384
-    u, v = grid(w, h)
-    k = np.floor(u * 4).astype('i').clip(0, 3)
-    fx = (u * 4) % 1
-    frame = (fx < .09) | (fx > .91) | (v < .06) | (v > .94) | (abs(v - .5) < .028)
-    bars = (abs(fx - .5) < .018) | (abs(v - .27) < .012) | (abs(v - .73) < .012)
-    rgb = np.empty((h, w, 3), 'f')
-    sky = .5 + .5 * np.sin((fx * 1.3 + v * 2.1) * 3.1)
-    rgb[:] = np.array([.10, .14, .17], 'f') + np.array([.16, .2, .22], 'f') * (sky * clamp(v * 1.4 - .2))[:, :, None]
-    paint(rgb, (k == 2) * clamp(1 - abs(fx - .5) * 1.3) * .55, (.62, .56, .44))             # a net curtain, drawn
-    paint(rgb, (k == 3) * .85 * (.8 + .2 * noise((h, w), 4, 60)), (.42, .36, .28))          # boards behind the glass
-    crack = (k == 1) & (abs((fx - .3) * 1.4 - (v - .1) * .6 + .04 * np.sin(v * 40)) < .006) & (v < .5)
-    paint(rgb, crack * .7, (.7, .74, .74))
-    dust = clamp((.35 - ((v % .23) / .23)) / .35) * .3
-    paint(rgb, dust, (.5, .48, .42))
-    paint(rgb, (frame | bars) * 1., GREEN * .96)
-    peel = (cloud((h, w), 40, 14, 2) > .7) & (frame | bars)
-    paint(rgb, peel * .7, (.56, .52, .45))
-    solid = (frame | bars).astype('f')
-    return pbr('Window', rgb, solid * 1.2, .14 + .5 * solid + .2 * dust, 0.)
 
 
 def stave_sheet():
@@ -205,49 +94,17 @@ def sign_sheet():
     return finish_signs()
 
 
-BRICK, LIME, BOARD, PLANK, TIN, WINDOW, STAVE = (brick_sheet(), limewash_sheet(), board_sheet(), plank_sheet(), tin_sheet(),
-                                                 window_sheet(), stave_sheet())
+BRICK, LIME, BOARD, PLANK, TIN, WINDOW, STAVE = (brick_sheet(), limewash_sheet(), board_sheet(), plank_sheet(GREEN), tin_sheet(),
+                                                 window_sheet(GREEN), stave_sheet())
 STONE, APRON = concrete_sheet('Stone', False), concrete_sheet('Yard slab', True)
 SIGN = K.SIGN = sign_sheet()
 STAIN = K.STAIN = stain_sheet()
 JOIN = flat('Joinery green', (.11, .19, .105), .6)
 OAK = flat('Old oak', (.115, .085, .06), .85)
 DARK = flat('Dark inside', (.012, .011, .01), .95)
+fittings(STONE, JOIN, WINDOW, PLANK, DARK)
 ROPE = flat('Rope', (.33, .26, .15), .9)
 STRAW = flat('Straw', (.55, .43, .17), .9)
-
-
-class Face:
-    """One outside face of a range. Things are placed by the world coordinate along it (x on N/S faces, y on E/W)."""
-
-    def __init__(self, side, x0, y0, x1, y1):
-        self.n = Vector({'N': (0, 1, 0), 'S': (0, -1, 0), 'E': (1, 0, 0), 'W': (-1, 0, 0)}[side])
-        self.ax = 0 if side in 'NS' else 1
-        self.fix = {'N': y1, 'S': y0, 'E': x1, 'W': x0}[side]
-
-    def at(self, c, z, d=0.):
-        p = Vector((c, self.fix, z)) if self.ax == 0 else Vector((self.fix, c, z))
-        return p + self.n * d
-
-    def box(self, c0, c1, z0, z1, d0, d1, mat, r=0., uv=None, rot=None):
-        a, b = self.at(c0, z0, d0), self.at(c1, z1, d1)
-        return box([min(p, q) for p, q in zip(a, b)], [max(p, q) for p, q in zip(a, b)], mat, r, uv, rot)
-
-    def card(self, c, z, w, h, mat, rect=(0, 0, 1, 1), off=.004):
-        return quad(self.at(c, z), self.n, (0, 0, 1), w, h, mat, rect, off)
-
-    def sign(self, name, c, z, h, off=.006):
-        return sign(name, self.at(c, z), self.n, h, off=off)
-
-    def stain(self, k, c, z, w, h):
-        return stain(k, self.at(c, z), self.n, w, h)
-
-    def turn(self, deg):
-        return (0, deg, 0) if self.ax == 0 else (deg, 0, 0)
-
-
-def faces(x0, y0, x1, y1):
-    return {s: Face(s, x0, y0, x1, y1) for s in 'NSEW'}
 
 
 def walls(x0, y0, x1, y1, h, brick_to=None):
@@ -263,41 +120,6 @@ def walls(x0, y0, x1, y1, h, brick_to=None):
         ring(x0 - .07, y0 - .07, x1 + .07, y1 + .07, top, h, .42, STONE, .015)
     box((x0 + .3, y0 + .3, h - .3), (x1 - .3, y1 - .3, h - .03), TIN, 0, ('m', 2.))
     return faces(x0, y0, x1, y1)
-
-
-def window(F, c, sill=1.0, w=1.0, h=1.5, kind=0):
-    F.box(c - w / 2 - .14, c + w / 2 + .14, sill - .1, sill, 0, .1, STONE, .012, ('m', 3.))
-    F.box(c - w / 2 - .22, c + w / 2 + .22, sill + h, sill + h + .25, 0, .035, STONE, .01, ('m', 3.))
-    for s in (-1, 1):
-        F.box(c + s * w / 2, c + s * (w / 2 - .05), sill, sill + h, 0, .045, JOIN, .006)
-    F.card(c, sill + h / 2, w - .08, h, WINDOW, (kind * .25, 0, kind * .25 + .25, 1), .014)
-    F.stain(4 + int(c) % 2, c - w / 2 - .02, sill - .5, .2, .8)
-
-
-def leaf(F, c0, c1, z0, z1, v0=0., v1=1., d=.035):
-    """One plank door leaf with its two strap hinges on the c0 side."""
-    F.box(c0, c1, z0, z1, 0, d, JOIN, .004)
-    F.card((c0 + c1) / 2, (z0 + z1) / 2, abs(c1 - c0) - .01, z1 - z0 - .01, PLANK, (0, v0, abs(c1 - c0) / 1.1, v1), d + .003)
-    s = 1 if c1 > c0 else -1
-    for z in (z0 + .22, z1 - .22):
-        F.box(c0 + s * .02, c0 + s * min(.75, abs(c1 - c0) * .7), z - .03, z + .03, d, d + .016, IRON, .004)
-        bolts([F.at(c0 + s * k, z, d + .014) for k in (.08, .3, .52)][:2 if abs(c1 - c0) < .8 else 3], .011, .012, F.n, IRON)
-        F.stain(4, c0 + s * .2, z - .28, .14, .5)
-
-
-def frame(F, c, w, h, mat=None, wd=.1, d=.07):
-    mat = mat or JOIN
-    for s in (-1, 1):
-        F.box(c + s * w / 2, c + s * (w / 2 + wd), 0, h + wd, 0, d, mat, .008)
-    F.box(c - w / 2 - wd, c + w / 2 + wd, h, h + wd, 0, d, mat, .008)
-    F.box(c - w / 2 - wd - .15, c + w / 2 + wd + .15, h + wd, h + wd + .26, 0, .035, STONE, .01, ('m', 3.))
-
-
-def door(F, c, w=1.0, h=2.05):
-    frame(F, c, w, h)
-    leaf(F, c - w / 2, c + w / 2, .03, h)
-    F.box(c + w / 2 - .17, c + w / 2 - .07, 1.0, 1.1, .035, .075, IRON, .008)                   # the latch
-    F.box(c - w / 2 - .12, c + w / 2 + .12, 0, .07, 0, .32, STONE, .012, ('m', 3.))             # a worn step
 
 
 def stable(F, c, w=1.25):
@@ -374,25 +196,6 @@ def slider(F, c, w=4.6, h=3.9, ajar=0.):
     F.box(c2 + w / 2 * s - .1 * s, c2 + w / 2 * s - .16 * s, 1.0, 1.3, .15, .19, IRON, .01)          # the pull
     F.stain(4, c2 - 1.2, .5, .5, 1.0)
     F.stain(5, c2 + 1.4, .45, .4, .9)
-
-
-def tie(F, c, z):
-    """A wall tie's cross plate: the range is old enough to have needed them."""
-    for a in (45, -45):
-        size = (.55, .014, .07) if F.ax == 0 else (.014, .55, .07)
-        box_at(F.at(c, z, .008), size, IRON, .003, rot=F.turn(a))
-    bolts([F.at(c, z, .012)], .03, .03, F.n, IRON)
-    F.stain(5, c, z - .5, .3, .9)
-
-
-def slit(F, c, z=2.3, h=.7):
-    F.card(c, z, .11, h, DARK, off=.006)
-    F.box(c - .2, c + .2, z + h / 2, z + h / 2 + .1, 0, .025, STONE, .006, ('m', 3.))
-
-
-def lamp(F, c, z, down=1.2):
-    bulkhead(F.at(c, z), F.n)
-    conduit([F.at(c + .2, z, .02), F.at(c + 1.1, z, .02), F.at(c + 1.1, z - down, .02)])
 
 
 def churn(x, y, lean=None):

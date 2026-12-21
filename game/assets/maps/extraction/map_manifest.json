@@ -7,7 +7,10 @@
   "kit/static.glb",
   "kit/gas_station.glb",
   "kit/substation.glb",
-  "kit/farm.glb"
+  "kit/farm.glb",
+  "kit/hut.glb",
+  "kit/sluice_house.glb",
+  "kit/chapel.glb"
  ],
  "collision": "collision.json",
  "showhome_v3": "showhome_full",

@@ -26,9 +26,15 @@ BOXES += [
     (202, 376, -1.9, 254, 388, 7.75),       # the barn
     (258, 320, -1.9, 270, 370, 5.75),       # the east range
     (277.4, 365.4, -2.0, 286.6, 374.6, 16.7),   # the silo and its cone
+    (255, 970, 0.9, 265, 978, 5.6),         # the Forester's Hut
+    (276.7, 965.7, 1.0, 279.3, 968.3, 6.6), # its high seat
+    (744, 26, -1.1, 764, 42, 6.6),          # the sluice house
+    (732, 28, -5.6, 744, 31, 0.9),          # its quay block
+    (276, 522, 0.3, 282, 528, 6.7),         # the chapel: its block, walls and roof
 ]
-SCENES = ['kit/gas_station.glb', 'kit/substation.glb', 'kit/farm.glb']
-MATERIALS = {'M_X_Wall', 'M_X_Roof', 'M_X_Metal', 'M_X_Concrete', 'M_X_Accent', 'M_X_Brick', 'M_X_Tank'}
+SCENES = ['kit/gas_station.glb', 'kit/substation.glb', 'kit/farm.glb', 'kit/hut.glb', 'kit/sluice_house.glb',
+          'kit/chapel.glb']
+MATERIALS = {'M_X_Wall', 'M_X_Roof', 'M_X_Metal', 'M_X_Concrete', 'M_X_Accent', 'M_X_Brick', 'M_X_Tank', 'M_X_Wood'}
 CTYPE = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}
 
 
