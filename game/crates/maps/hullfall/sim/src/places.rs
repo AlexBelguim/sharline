@@ -44,9 +44,13 @@ pub enum Rooms {
     Office,
 }
 
-/// Furniture in a cabin built by [`cabin`] in the same frame (floor top +0.2).
-pub fn furnish(k: &mut Kit, rooms: Rooms) {
-    let f = 0.2;
+/// A [`cabin`]'s floor top over its frame, and a kit building's (`building_shell` stands on the yard's ground).
+pub const CABIN_FLOOR: f32 = 0.2;
+pub const SHELL_FLOOR: f32 = 0.0;
+
+/// Furniture in a cabin built by [`cabin`], or in a kit building's main block of the same size, in the same frame
+/// (floor top `f`).
+pub fn furnish(k: &mut Kit, rooms: Rooms, f: f32) {
     match rooms {
         Rooms::Home => {
             k.bx((0.9, 1.02), (0.4, 2.75), (f, 3.0), Role::Floor);
@@ -150,7 +154,7 @@ fn camp(out: &mut Vec<Piece>) {
     // the site office (enterable)
     let mut k = Kit::new(out, f.at(Vec3::new(-10.0, 12.0, 0.0)));
     cabin(&mut k, 6.0, 3.0, 2.9, Role::SiteCabin);
-    furnish(&mut k, Rooms::Office);
+    furnish(&mut k, Rooms::Office, CABIN_FLOOR);
     let mut k = Kit::new(out, f);
     // the stack: three below, two above
     for i in 0..3 {
@@ -168,7 +172,8 @@ fn camp(out: &mut Vec<Piece>) {
     k.bx((22.0, 40.0), (-30.0, -14.0), (-0.6, 0.05), Role::Concrete);
 }
 
-/// Pinewatch: six timber cabins, the clinic, the store, the water tower and a hull plate through a cabin.
+/// Pinewatch: the furniture of its six houses, the clinic and the store (the buildings are the kit's
+/// `building_shell`, dressing/district.ron: DIRECTION_LOG 77), the water tower and a hull plate through a house.
 fn pinewatch(out: &mut Vec<Piece>) {
     let cabins = [
         (-25.0, 10.0, 15.0),
@@ -180,15 +185,12 @@ fn pinewatch(out: &mut Vec<Piece>) {
     ];
     for (x, y, deg) in cabins {
         let mut k = Kit::new(out, at(PINEWATCH + Vec2::new(x, y), deg));
-        cabin(&mut k, 8.0, 6.0, 3.2, Role::Timber);
-        furnish(&mut k, Rooms::Home);
+        furnish(&mut k, Rooms::Home, SHELL_FLOOR);
     }
     let mut k = Kit::new(out, at(PINEWATCH + Vec2::new(8.0, -16.0), 10.0));
-    cabin(&mut k, 12.0, 8.0, 3.6, Role::Timber);
-    furnish(&mut k, Rooms::Clinic);
+    furnish(&mut k, Rooms::Clinic, SHELL_FLOOR);
     let mut k = Kit::new(out, at(PINEWATCH + Vec2::new(14.0, 42.0), -5.0));
-    cabin(&mut k, 12.0, 8.0, 3.6, Role::Timber);
-    furnish(&mut k, Rooms::Store);
+    furnish(&mut k, Rooms::Store, SHELL_FLOOR);
     // the water tower
     let mut k = Kit::new(out, at(PINEWATCH + Vec2::new(-18.0, -2.0), 0.0));
     for (x, y) in [(-2.0, -2.0), (1.6, -2.0), (-2.0, 1.6), (1.6, 1.6)] {
@@ -200,29 +202,40 @@ fn pinewatch(out: &mut Vec<Piece>) {
     Kit::new(out, f).bx((-5.0, 5.0), (-0.3, 0.3), (-1.0, 9.0), Role::Plate);
 }
 
+/// The mill's saw hall in the Sawmill's frame: its middle (north of the Haul Road's edge) and its half size. The hall
+/// is the kit's (`mill_hall`, dressing/district.ron); the floor, the saw and the conveyor are here.
+pub const MILL_HALL: (Vec2, Vec2) = (Vec2::new(0.0, 5.0), Vec2::new(10.0, 5.2));
+
+/// The saw hall's frame.
+pub fn mill_frame() -> Frame {
+    at(SAWMILL, 15.0).at(MILL_HALL.0.extend(0.0))
+}
+
 fn sawmill(out: &mut Vec<Piece>) {
     let f = at(SAWMILL, 15.0);
-    let mut k = Kit::new(out, f);
-    k.bx((-10.0, 10.0), (-6.0, 6.0), (-0.5, 0.15), Role::Concrete);
-    for (x, y) in [(-10.0, -6.0), (9.6, -6.0), (-10.0, 5.6), (9.6, 5.6), (-0.2, -6.0), (-0.2, 5.6)] {
-        k.bx((x, x + 0.4), (y, y + 0.4), (0.15, 6.0), Role::Timber);
-    }
-    k.bx((-10.5, 10.5), (-6.5, 6.5), (6.0, 6.4), Role::Roof);
+    let (hx, hy) = (MILL_HALL.1.x - 0.3, MILL_HALL.1.y - 0.3);
+    let mut k = Kit::new(out, mill_frame());
+    k.bx((-hx, hx), (-hy, hy), (-0.5, 0.15), Role::Concrete);
     k.bx((-6.0, 6.0), (-1.0, 1.0), (0.15, 1.1), Role::Machinery);
+    // the conveyor, out through the east door
+    k.bx((6.0, 22.0), (-0.6, 0.6), (0.6, 1.5), Role::Machinery);
+    let mut k = Kit::new(out, f);
     // log decks: big, bullet-proof cover
     for (x, y) in [(-14.0, 16.0), (2.0, 18.0), (16.0, 14.0)] {
         k.bx((x - 5.0, x + 5.0), (y - 2.0, y + 2.0), (-0.3, 2.8), Role::Logs);
     }
-    // the conveyor
-    k.bx((10.0, 22.0), (-1.0, 1.0), (0.0, 2.2), Role::Machinery);
+}
+
+/// The Ranger Post's house (the kit's `ranger_post`): north of the West Bank Track's end, its door to the track.
+pub fn ranger_post() -> Frame {
+    at(RANGER, 20.0).at(Vec3::new(-3.5, 8.5, 0.0))
 }
 
 fn west_bank(out: &mut Vec<Piece>) {
-    // the Ranger Post: a cabin, a radio mast and a lookout deck at +4 with its stair
+    // the Ranger Post: the house's desk, a radio mast and a lookout deck at +4 with its stair
     let f = at(RANGER, 20.0);
-    let mut k = Kit::new(out, f);
-    cabin(&mut k, 8.0, 6.0, 3.0, Role::Timber);
-    furnish(&mut k, Rooms::Office);
+    let mut k = Kit::new(out, ranger_post());
+    furnish(&mut k, Rooms::Office, SHELL_FLOOR);
     let mut k = Kit::new(out, f);
     k.bx((6.0, 6.8), (-0.4, 0.4), (-0.5, 15.0), Role::Lattice);
     k.bx((-16.0, -12.0), (-2.0, 2.0), (3.7, 4.0), Role::Timber);
@@ -236,20 +249,11 @@ fn west_bank(out: &mut Vec<Piece>) {
     }
     let mut k = Kit::new(out, at(LANDING + Vec2::new(-8.0, -12.0), 0.0));
     k.bx((-0.5, 0.5), (-0.5, 0.5), (-0.5, 12.0), Role::Lattice);
-    // the logging crew's hut: a gabled cabin with a porch facing the landing, a woodpile on its back wall, fuel
-    // drums and a chopping block beside it
+    // the logging crew's hut (the kit's `landing_hut`): its desk, a woodpile on its back wall, fuel drums and a
+    // chopping block beside it
     let mut k = Kit::new(out, at(LANDING + Vec2::new(-20.0, 15.0), 60.0));
-    cabin(&mut k, 7.0, 5.0, 3.0, Role::Timber);
-    furnish(&mut k, Rooms::Office);
-    k.wedge((-3.8, 3.8), (-2.8, 0.0), 3.3, 4.6, Rise::PosY, Role::Roof);
-    k.wedge((-3.8, 3.8), (0.0, 2.8), 3.3, 4.6, Rise::NegY, Role::Roof);
-    k.bx((-3.5, 3.5), (-4.7, -2.5), (-0.8, 0.2), Role::Floor);
-    for x in [-3.3, 3.0] {
-        k.bx((x, x + 0.3), (-4.65, -4.35), (0.2, 2.85), Role::Timber);
-    }
-    k.bx((-3.8, 3.8), (-5.0, -2.5), (2.85, 3.0), Role::Roof);
-    k.bx((-2.5, -0.5), (-4.3, -3.9), (0.2, 0.65), Role::Timber);
-    k.bx((-3.0, 3.0), (2.9, 3.9), (-0.3, 1.2), Role::Logs);
+    furnish(&mut k, Rooms::Office, SHELL_FLOOR);
+    k.bx((-3.0, 3.0), (3.3, 4.3), (-0.3, 1.2), Role::Logs);
     k.bx((3.9, 4.6), (-1.6, -0.9), (-0.3, 1.0), Role::Machinery);
     k.bx((3.9, 4.6), (-0.7, 0.0), (-0.3, 1.0), Role::Machinery);
     k.bx((5.0, 5.6), (-3.5, -2.9), (-0.3, 0.5), Role::Timber);

@@ -67,6 +67,10 @@ def val(v):
         return "true" if v else "false"
     if isinstance(v, str):
         return '"%s"' % v
+    if isinstance(v, tuple):
+        return "(%s)" % ", ".join(val(x) for x in v)
+    if isinstance(v, list):
+        return "[%s]" % ", ".join(val(x) for x in v)
     return f(float(v)) if isinstance(v, float) else str(v)
 
 
@@ -393,10 +397,12 @@ class Doc:
     def rule_note(self, text):
         self.rules.append("        // " + text)
 
-    def piece(self, id, kit, x, y, size, yaw=0.0, z=0.0, settings=None, collides=None, tilt=None, on_ground=True):
+    def piece(self, id, kit, x, y, size, yaw=0.0, z=0.0, settings=None, collides=None, tilt=None, on_ground=True,
+              fixed=False):
         assert id not in self.ids, id
         self.ids.add(id)
-        if collides is not False and kit not in ART_ONLY and z < 2.4:
+        # (`fixed`: a building a track ends at stands where it is)
+        if collides is not False and kit not in ART_ONLY and z < 2.4 and not fixed:
             moved = off_routes(x, y, size, yaw)
             assert moved is not None, id
             if math.dist(moved, (x, y)) > 0.01:
@@ -805,6 +811,37 @@ def roads():
 
 
 # ------------------------------------------------------------------------------------------------ the district (5)
+# the district's buildings (DIRECTION_LOG 76-77): the kit's `building_shell`, each a main block the size its cabin
+# was (so the furniture and the loot the map's code puts inside still stand where they did), with a lean-to or an
+# annex on its west or east end (`wing`: its share of the whole length), a roof of its own, a porch or a canopy.
+# `at` is the main block's middle, its front (the door) on its -y side, as the cabins were.
+def shell(d, id, at, yaw, main, eave, form="box", wing=0.0, flip=False, wing_open=(), openings=None, fixed=False,
+          **settings):
+    w, dp = main
+    share, wing = wing, w * wing / (1.0 - wing)
+    length = w + wing
+    shift = (wing * 0.5 if flip else -wing * 0.5) if wing else 0.0
+    x, y = local(at, yaw, shift, 0.0)
+    roof = settings.get("roof", "pitched")
+    rise = {"pitched": 0.31 * dp, "hipped": 0.31 * dp, "mono": 0.14 * dp, "flat": 0.6, "sawtooth": 2.4}[roof]
+    if openings is None:
+        # the cabin's: a door in the middle of the front with a window either side, a window in each other wall
+        openings = [("s", w * 0.5, 0, "door", 1.2, 2.2, 0.0),
+                    ("s", w * 0.225, 0, "window", 1.2, 1.0, 1.0), ("s", w * 0.775, 0, "window", 1.2, 1.0, 1.0),
+                    ("n", w * 0.5, 0, "window", 1.2, 1.0, 1.0),
+                    ("w", dp * 0.5, 0, "window", 1.2, 1.0, 1.0), ("e", dp * 0.5, 0, "window", 1.2, 1.0, 1.0)]
+    st = {"footprint": "walls", "form": form, "floors": 1, "floor_h_m": eave, "stairs": False, "vary": 0,
+          "door_side": "s", "style": "plank", "openings": list(openings) + list(wing_open)}
+    if wing:
+        st["wing_share"] = share
+        st["flip"] = flip
+    st.update(settings)
+    before = len(d.moved)
+    d.piece(id, "building_shell", x, y, (length, dp, round(eave + rise, 2)), yaw, settings=st, fixed=fixed)
+    assert len(d.moved) == before, id + " stands on a road: its furniture and loot would not move with it"
+
+
+
 def district():
     d = Doc("district", "the district's own things: the deer fence, Pinewatch's yard, the Sawmill's yards, the "
             "Ranger Post, First Camp and the Freight Pad (STORY_LAYOUT 5, 6, 8.2).")
@@ -824,6 +861,30 @@ def district():
     d.note("Pinewatch: the crew bus at its stop, the district yard's truck and fuel tank, two cars in the yard, the "
            "store's charging stop, woodpiles on the back walls")
     pw = PINEWATCH
+    d.note("Pinewatch's houses, clinic and store (`building_shell`, DIRECTION_LOG 77): the furniture inside is the "
+           "map's code")
+    homes = [
+        ((-25, 10), 15, dict(roof="pitched", colour="cream", porch="porch", chimneys=1)),
+        ((-20, 35), -10, dict(form="lean_to", wing=0.25, roof="pitched", colour="green", porch="canopy",
+                              wing_open=[("s1", 1.3, 0, "door", 0.9, 2.0, 0.0)])),
+        ((20, 25), 25, dict(roof="hipped", colour="sand", porch="porch")),
+        ((30, -15), 5, dict(form="annex", wing=0.27, roof="pitched", colour="blue", porch="porch", chimneys=1,
+                            wing_open=[("w1", 2.3, 0, "window", 1.0, 1.0, 1.0)])),
+        ((-5, -30), 35, dict(roof="hipped", colour="grey", porch="canopy", chimneys=1)),
+        ((-35, -15), -20, dict(form="lean_to", wing=0.23, flip=True, roof="pitched", colour="teal", porch="porch",
+                               wing_open=[("n1", 1.2, 0, "window", 0.9, 0.9, 1.1)])),
+    ]
+    for i, (o, yaw, kw) in enumerate(homes):
+        shell(d, "pw_home_%d" % (i + 1), (pw[0] + o[0], pw[1] + o[1]), yaw, (8.0, 6.0), 2.9, use="house", **kw)
+    shell(d, "pw_clinic", (pw[0] + 8, pw[1] - 16), 10, (12.0, 8.0), 3.2, form="annex", wing=0.23, use="office",
+          roof="hipped", colour="white", porch="canopy", roof_colour="sheet",
+          wing_open=[("s1", 1.8, 0, "window", 1.2, 1.0, 1.0)])
+    shell(d, "pw_store", (pw[0] + 14, pw[1] + 42), -5, (12.0, 8.0), 3.2, form="lean_to", wing=0.21, flip=True,
+          use="shop", roof="pitched", colour="coral", porch="none",
+          openings=[("s", 6.0, 0, "door", 1.3, 2.3, 0.0), ("s", 2.7, 0, "shop", 3.2, 1.9, 0.6),
+                    ("s", 9.4, 0, "window", 1.4, 1.2, 1.0), ("n", 6.0, 0, "window", 1.2, 1.0, 1.0),
+                    ("w", 4.0, 0, "window", 1.2, 1.0, 1.0)],
+          wing_open=[("s1", 1.6, 0, "big_door", 2.2, 2.3, 0.0)])
     d.piece("pw_bus", "truck", pw[0] - 8, pw[1] + 18, (11.0, 2.5, 3.2), 100.0, settings={"kind": "bus", "colour": 1})
     d.piece("pw_bus_shelter", "bench", pw[0] - 4.5, pw[1] + 17, (1.8, 0.65, 0.85), 100.0)
     d.piece("pw_yard_truck", "truck", pw[0] + 40, pw[1] + 4, (9.0, 2.5, 3.2), 5.0, settings={"kind": "flat"})
@@ -843,6 +904,15 @@ def district():
     d.note("the Sawmill, in the order the wood moved: the log yard on the bridge side, the drying yard's stickered "
            "stacks north of the shed, the substation where the power line ends")
     sm = SAWMILL
+    d.note("the mill's saw hall: a plank works hall under a sawtooth roof, its ends open for the logs in and the "
+           "boards out (the saw and the conveyor are the map's code)")
+    shell(d, "mill_hall", local(sm, 15, 0.0, 5.0), 15, (20.0, 10.4), 5.4, use="works", roof="sawtooth",
+          colour="sand", porch="none",
+          openings=[("w", 5.2, 0, "big_door", 5.0, 4.2, 0.0), ("e", 5.2, 0, "big_door", 4.4, 4.2, 0.0),
+                    ("s", 3.0, 0, "door", 1.2, 2.2, 0.0), ("s", 8.0, 0, "window", 2.0, 1.4, 1.4),
+                    ("s", 13.0, 0, "window", 2.0, 1.4, 1.4), ("s", 17.5, 0, "big_door", 3.0, 3.2, 0.0),
+                    ("n", 4.0, 0, "window", 2.0, 1.4, 1.4), ("n", 10.0, 0, "door", 1.2, 2.2, 0.0),
+                    ("n", 16.0, 0, "window", 2.0, 1.4, 1.4)])
     grid(d, "mill_drying_stacks", local(sm, 15, -12, 22), 15.0, 4, 2, (5.0, 4.0),
          P("pallets", (2.5, 2.1, 2.2)), "drying_yard",
          "Sawn boards stickered to dry in stacks on the yard north of the shed; nobody came for the last of them.",
@@ -852,13 +922,19 @@ def district():
             settings={"kind": "log", "load": "logs", "load_amt": 0.4})
     d.note("the Ranger Post: a woodpile, the fuel store")
     rp = RANGER
-    d.piece("ranger_woodpile", "log_pile", *local(rp, 20, 1.0, 5.0), (4.0, 1.4, 1.5), 20.0,
+    # (the West Bank Track ends at the post's door: the house stands north of the track's end)
+    shell(d, "ranger_post", local(rp, 20, -3.5, 8.5), 20, (8.0, 6.0), 2.8, use="house", roof="pitched", colour="green",
+          porch="porch", roof_colour="sheet", chimneys=1)
+    d.piece("ranger_woodpile", "log_pile", *local(rp, 20, -3.5, 12.8), (4.0, 1.4, 1.5), 20.0,
             settings={"kind": "logs"})
     d.piece("ranger_fuel", "drums", *local(rp, 20, 6.0, -5.5), (1.2, 1.2, 1.05), 20.0)
     d.piece("ranger_tank", "tank", *local(rp, 20, 9.5, -5.0), (3.0, 1.6, 1.7), 110.0, settings={"lying": True})
     d.note("First Camp: the claim crew's cold camp under a tarp by the landing's hut, their generator, their mast's "
            "fuel")
     lc = LANDING
+    d.note("the logging crew's hut, its porch facing the landing")
+    shell(d, "landing_hut", (lc[0] - 20, lc[1] + 15), 60, (7.0, 5.0), 2.7, use="house", roof="pitched",
+          colour="brick", porch="porch", chimneys=1)
     d.piece("fc_tarp", "tent", lc[0] + 2.0, lc[1] + 16.0, (4.5, 3.6, 2.4), 300.0, settings={"kind": "tarp",
                                                                                          "paint": "olive"})
     d.piece("fc_genset", "genset", lc[0] - 3.0, lc[1] - 15.0, (3.2, 1.3, 1.9), 0.0)
@@ -948,7 +1024,8 @@ def scar():
          "tag_rows", "Wreckage from the search grid, tagged and laid out in a row on the swept north side.",
          missing=0.3, jitter=0.4, seed=21, yj=20)
     d.rule_note("the crawler's windrow: the debris its blade pushed off its lane, along the south side of the floor")
-    windrow = [q(340, 21), q(380, 21.5), q(420, 22), q(470, 21)]
+    # (outside Hold Fore's shaped skin: its low flank lies 30 m out from the hold's middle)
+    windrow = [q(336, 27), q(380, 34), q(420, 33), q(470, 23)]
     d.rule('(id: "crawler_windrow", tool: "along_path", path: "hf_crawler_lane", piece: %s, every_m: 9.0, '
            'jitter_m: 1.2, purpose: "windrow", about: "Debris the crawler pushed off its lane in one long low '
            'windrow.")' % P("scrap_heap", (4.0, 2.6, 1.0)))
@@ -964,17 +1041,17 @@ def scar():
     d.piece("cut_gas_2", "gas_cage", *q(6.5, -19.5), (1.6, 0.9, 1.95), SCAR_DEG + 4)
     d.piece("cut_lift", "scissor_lift", *q(24, -21), (2.5, 1.2, 2.55), SCAR_DEG + 90)
     d.note("the junction on Hold Fore's south flank (SW1b): the cable drums and a relay cabinet")
-    d.piece("junction_cabinet", "substation", *q(420, 20.5), (2.6, 1.6, 2.35), SCAR_DEG)
+    d.piece("junction_cabinet", "substation", *q(420, 29.5), (2.6, 1.6, 2.35), SCAR_DEG)
     for i, s in enumerate((410.0, 413.0, 427.0)):
-        d.piece("junction_drum_%d" % i, "cable_reel", *q(s, 21.0), (1.0, 1.7, 1.7), SCAR_DEG)
-    d.note("the mast ropeway's loading stage at Hold Aft's north flank: slung pods waiting to go up, the chain hoist")
+        d.piece("junction_drum_%d" % i, "cable_reel", *q(s, 30.0), (1.0, 1.7, 1.7), SCAR_DEG)
+    d.note("the mast ropeway's loading stage off Hold Aft's north flank, clear of the shaped hull's skin: slung pods waiting to go up, the chain hoist")
     for i, s in enumerate((288.0, 296.0, 304.0)):
-        d.piece("stage_pod_%d" % i, "container", *q(s, -19.5), (6.06, 2.44, 2.59), SCAR_DEG + 90,
+        d.piece("stage_pod_%d" % i, "container", *q(s, -35.0), (6.06, 2.44, 2.59), SCAR_DEG + 90,
                 settings={"colour": 3, "snow_cap": False})
-    d.piece("stage_hoist", "survey_tripod", *q(312, -18.5), (3.0, 3.0, 3.8), SCAR_DEG, settings={"kind": "winch"})
+    d.piece("stage_hoist", "survey_tripod", *q(312, -34.0), (3.0, 3.0, 3.8), SCAR_DEG, settings={"kind": "winch"})
     d.note("the salvage crew's lift bags by the stage: one staked out ready, one flat on the ground")
-    d.piece("stage_bag_1", "lift_bag", *q(292, -25.5), (2.0, 2.0, 2.5), SCAR_DEG, settings={"state": "staked"})
-    d.piece("stage_bag_2", "lift_bag", *q(298, -26.0), (2.0, 2.0, 1.8), SCAR_DEG + 30, settings={"state": "flat"})
+    d.piece("stage_bag_1", "lift_bag", *q(292, -41.0), (2.0, 2.0, 2.5), SCAR_DEG, settings={"state": "staked"})
+    d.piece("stage_bag_2", "lift_bag", *q(298, -41.5), (2.0, 2.0, 1.8), SCAR_DEG + 30, settings={"state": "flat"})
     d.write()
 
 

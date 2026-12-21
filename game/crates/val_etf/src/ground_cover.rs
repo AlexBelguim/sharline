@@ -5,8 +5,9 @@
 //! **Art only.** Cover is drawn and nothing else: it has no collision and no place in the simulation (which never
 //! sees a render mesh), it is out of the depth prepass (so no ink outline traces it, no decal lands on it and no
 //! screen-space effect reads it) and out of the shadow maps, bullet marks do not see it (`impacts` reads the cel
-//! material's meshes, and cover has a material of its own), and it is low: 0.35 m at most, under a crouched
-//! player's knee, so it cannot hide one.
+//! material's meshes, and cover has a material of its own), and it is low: blades 0.35 m at most, under a crouched
+//! player's knee, and the tufts of tall grass and the weeds among them (DIRECTION_LOG 77) 0.6 m at most
+//! (`COVER_TALLEST_M`: under half a crouched player), so it cannot hide one.
 //!
 //! How it works. The level's art meshes (the cel material's, [`vetf_art::harbour::material`]) are read as they
 //! appear: every triangle that faces up goes into a grid of cells ([`CoverField`]), as ground when its paint has a
@@ -560,19 +561,26 @@ pub fn cover_mesh(items: &[Item], origin: Vec3, d: &CoverData) -> CoverMesh {
         m.normal = it.normal;
         let h = |salt: i32| hash(it.seed, salt);
         let (what, r) = (h(10), h(11));
+        // the grass is long in patches and short between them; tufts and weeds stand in the long
+        let long = d.long_at(it.at.x, it.at.z);
+        let tint = Vec3::new(k.tint.0, k.tint.1, k.tint.2);
         if what < k.stones {
             stone(&mut m, root, it, d, r);
         } else if what < k.stones + k.flowers {
             flower(&mut m, root, it, d, k, r);
+        } else if what < k.stones + k.flowers + k.weeds * (0.3 + 1.4 * long) {
+            weed(&mut m, root, it, d, k, r);
+        } else if h(12) < k.tufts * 2.0 * long {
+            tuft(&mut m, root, it, d, k, r);
         } else {
-            let tint = Vec3::new(k.tint.0, k.tint.1, k.tint.2);
+            let grown = d.patch_low + (1.0 - d.patch_low) * long;
             for b in 0..k.blades.max(1) as i32 {
                 let s = 20 + b * 6;
                 let a = h(s) * tau;
                 let out = Vec3::new(a.cos(), 0.0, a.sin());
                 let side = Vec3::new(-out.z, 0.0, out.x) * d.blade_width_m * (0.7 + 0.6 * h(s + 1)) * 0.5;
                 let foot = out * k.spread_m * h(s + 2);
-                let height = k.height_m.0 + (k.height_m.1 - k.height_m.0) * h(s + 3);
+                let height = (k.height_m.0 + (k.height_m.1 - k.height_m.0) * h(s + 3)) * grown;
                 let tip = foot + Vec3::Y * height + out * height * d.lean * (0.4 + 0.6 * h(s + 4));
                 let stops = [d.tones.0, d.tones.1, d.tones.2][(h(s + 5) * 3.0).min(2.0) as usize];
                 let colour = tone(it.colour * tint, stops);
@@ -584,6 +592,92 @@ pub fn cover_mesh(items: &[Item], origin: Vec3, d: &CoverData) -> CoverMesh {
         }
     }
     m
+}
+
+/// A tuft of tall grass: long blades from one root, each bent over half way up (two triangles), the longest
+/// with a pale seed head, in the grass's three tones a little dried.
+fn tuft(m: &mut CoverMesh, root: Vec3, it: &Item, d: &CoverData, k: &CoverKind, r: f32) {
+    let h = |salt: i32| hash(it.seed, salt);
+    let tint = Vec3::new(k.tint.0, k.tint.1, k.tint.2);
+    let blades = k.tuft_blades.max(2) as i32;
+    let reach = k.tuft_height_m.0 + (k.tuft_height_m.1 - k.tuft_height_m.0) * h(60);
+    for b in 0..blades {
+        let s = 61 + b * 7;
+        let a = (b as f32 + h(s)) / blades as f32 * std::f32::consts::TAU;
+        let out = Vec3::new(a.cos(), 0.0, a.sin());
+        let side = Vec3::new(-out.z, 0.0, out.x) * d.blade_width_m * (0.9 + 0.7 * h(s + 1)) * 0.5;
+        let foot = out * k.spread_m * (0.5 + h(s + 2));
+        // the first blade is the tuft's tallest; the others are shorter, to a little over half of it
+        let height = reach * if b == 0 { 1.0 } else { 0.55 + 0.4 * h(s + 3) };
+        let lean = d.lean * (0.25 + 0.5 * h(s + 4));
+        let knee = foot + Vec3::Y * height * 0.6 + out * height * lean * 0.25;
+        let tip = foot + Vec3::Y * height + out * height * lean;
+        let stops = [d.tones.0, d.tones.1, d.tones.2][(h(s + 5) * 3.0).min(2.0) as usize];
+        let colour = tone(it.colour * tint * Vec3::new(1.06, 1.0, 0.82), stops);
+        let i0 = m.corner(root, foot - side, 0.0, colour, r);
+        m.corner(root, foot + side, 0.0, colour, r);
+        m.corner(root, knee + side * 0.7, 0.45, colour, r);
+        m.corner(root, knee - side * 0.7, 0.45, colour, r);
+        m.corner(root, tip, 1.0, tone(colour, 0.12), r);
+        m.indices.extend([i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3, i0 + 3, i0 + 2, i0 + 4]);
+        if b == 0 && h(59) < 0.45 {
+            // the seed head: a pale ear below the tip
+            let ear = tone(it.colour * Vec3::new(1.35, 1.2, 0.75), 0.3);
+            let at = knee + (tip - knee) * 0.7;
+            let i1 = m.corner(root, at - side * 1.3, 0.85, ear, r);
+            m.corner(root, at + side * 1.3, 0.85, ear, r);
+            m.corner(root, tip - Vec3::Y * 0.004, 1.0, ear, r);
+            m.indices.extend([i1, i1 + 1, i1 + 2]);
+        }
+    }
+}
+
+/// A weed: a stalk with broad leaves round it, the low ones the biggest, and on some a head in one of the flowers'
+/// colours. Darker and bluer than the grass, so it reads as another plant.
+fn weed(m: &mut CoverMesh, root: Vec3, it: &Item, d: &CoverData, k: &CoverKind, r: f32) {
+    let h = |salt: i32| hash(it.seed, salt);
+    let head = d.flower_m.max(0.01) * 1.5;
+    let headed = h(80) < 0.4;
+    let reach = k.weed_height_m.0 + (k.weed_height_m.1 - k.weed_height_m.0) * h(81);
+    let height = (reach - if headed { head * 0.45 } else { 0.0 }).max(0.08);
+    let green = it.colour * Vec3::new(k.tint.0, k.tint.1, k.tint.2) * Vec3::new(0.78, 0.96, 0.86);
+    let a0 = h(82) * std::f32::consts::TAU;
+    let bend = Vec3::new(a0.cos(), 0.0, a0.sin()) * height * 0.12;
+    let side = Vec3::new(-a0.sin(), 0.0, a0.cos()) * d.blade_width_m * 0.3;
+    let top = Vec3::Y * height + bend;
+    let stem = tone(green, d.tones.0);
+    let i0 = m.corner(root, -side, 0.0, stem, r);
+    m.corner(root, side, 0.0, stem, r);
+    m.corner(root, top, 1.0, stem, r);
+    m.indices.extend([i0, i0 + 1, i0 + 2]);
+    let leaves = 3 + (h(83) * 3.0) as i32;
+    for l in 0..leaves {
+        let s = 84 + l * 5;
+        let up = ((0.12 + 0.6 * l as f32 / leaves as f32) * height).max(0.03);
+        let a = a0 + l as f32 * 2.4 + h(s) * 0.8;
+        let out = Vec3::new(a.cos(), 0.0, a.sin());
+        let across = Vec3::new(-out.z, 0.0, out.x);
+        let len = height * (0.55 - 0.3 * l as f32 / leaves as f32) * (0.8 + 0.4 * h(s + 1));
+        let wide = len * 0.24;
+        let base = Vec3::Y * up + bend * (up / height);
+        let mid = base + out * len * 0.5 + Vec3::Y * len * 0.22;
+        let mut tip = base + out * len + Vec3::Y * len * (0.25 - 0.4 * h(s + 2));
+        // (a drooping leaf's tip stays off the ground)
+        tip.y = tip.y.max(0.03);
+        let sway = 0.25 + 0.6 * up / height;
+        let colour = tone(green, if h(s + 3) < 0.5 { d.tones.0 * 0.5 } else { d.tones.1 });
+        let i1 = m.corner(root, base, sway * 0.6, colour, r);
+        m.corner(root, mid - across * wide, sway, colour, r);
+        m.corner(root, mid + across * wide, sway, tone(colour, 0.14), r);
+        m.corner(root, tip, sway, tone(colour, 0.14), r);
+        m.indices.extend([i1, i1 + 1, i1 + 2, i1 + 1, i1 + 3, i1 + 2]);
+    }
+    if headed {
+        let n = d.flower_colours.len().max(1);
+        let (cr, cg, cb) = d.flower_colours.get((h(79) * n as f32) as usize % n).copied().unwrap_or((1.0, 1.0, 1.0));
+        let petal = Vec3::new(cr, cg, cb);
+        mound(m, root, top - Vec3::Y * head * 0.1, head, a0, tone(petal, -0.2), petal, 1.0, r);
+    }
 }
 
 /// A low mound on four corners: its top lighter than its foot, so it reads as a stone under the ground's flat light.
@@ -732,6 +826,7 @@ fn grow_cover(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use vetf_art::harbour::surface::COVER_TALLEST_M;
 
     fn data() -> CoverData {
         SurfaceLook::embedded().cover
@@ -805,7 +900,7 @@ mod tests {
         assert!(mesh.normals.iter().all(|n| (Vec3::from_array(*n) - slope[0].n[0]).length() < 1e-4));
     }
 
-    /// Cover is low and light: nothing stands over 0.35 m (it cannot hide a player), blades are at least a hand
+    /// Cover is low and light: blades stand 0.35 m at most and nothing over 0.6 m (it cannot hide a player), blades are at least a hand
     /// high, an item is a few triangles, and the whole of it in range stays inside the budget.
     #[test]
     fn cover_is_low_and_inside_its_budget() {
@@ -813,10 +908,13 @@ mod tests {
         for cover in Cover::ALL {
             let items = scatter(IVec2::ZERO, &ground(d.cell_m, 0.0, cover), &d);
             let mesh = cover_mesh(&items, Vec3::ZERO, &d);
-            assert!(mesh.tallest() <= 0.35 + 1e-4, "{cover:?}: {} m tall", mesh.tallest());
+            // ordinary blades stay under a knee; tufts and weeds stand taller, never over COVER_TALLEST_M
+            let k = &d.kinds[&cover];
+            assert!(k.height_m.1 <= 0.35 + 1e-4 && k.tallest_m() <= COVER_TALLEST_M + 1e-4, "{cover:?}: {k:?}");
+            assert!(mesh.tallest() <= k.tallest_m() + 1e-4, "{cover:?}: {} m tall", mesh.tallest());
             assert!(mesh.tallest() >= 0.1 || d.kinds[&cover].stones > 0.8, "{cover:?}: {} m", mesh.tallest());
             assert!(
-                mesh.triangles() <= items.len() * 6,
+                mesh.triangles() <= items.len() * 8,
                 "{cover:?}: {} triangles for {} items",
                 mesh.triangles(),
                 items.len()
@@ -830,8 +928,15 @@ mod tests {
         // the budget (DESIGN_DELTAS 108): everything in range on open grass, before the shader thins it
         let k = &d.kinds[&Cover::Grass];
         let items = std::f32::consts::PI * (d.range_m + d.cell_m).powi(2) * k.per_m2;
-        let tris = items * k.blades as f32;
-        assert!(items < 60_000.0 && tris < 200_000.0, "{items} items, {tris} triangles in range");
+        let cell = scatter(IVec2::ZERO, &ground(d.cell_m, 0.0, Cover::Grass), &d);
+        let per_item = cover_mesh(&cell, Vec3::ZERO, &d).triangles() as f32 / cell.len().max(1) as f32;
+        let tris = items * per_item;
+        assert!(items < 90_000.0 && tris < 420_000.0, "{items} items, {tris} triangles in range");
+        // tall grass and weeds are there, and they are the few (DIRECTION_LOG 77)
+        let mesh = cover_mesh(&cell, Vec3::ZERO, &d);
+        assert!(mesh.tallest() > 0.4, "no tall grass in a cell of grass: {} m", mesh.tallest());
+        let tall = mesh.offsets.iter().filter(|o| o[1] > 0.36).count() as f32 / mesh.offsets.len() as f32;
+        assert!(tall > 0.002 && tall < 0.12, "{tall} of the corners stand over the blades");
     }
 
     /// The fade: all of it near, each item gone at a distance of its own inside the fade range (the cover thins

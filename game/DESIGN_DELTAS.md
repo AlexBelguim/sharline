@@ -4482,3 +4482,146 @@ DIRECTION_LOG 73-75. Code: `vetf_art/src/harbour/surface.rs` (data, uniform, the
   - Limits: a mover that parked on covered ground when it appeared keeps the cover under its first place away
     (movers' faces are read once, where they appear). A ground triangle more than 64 cells across grows nothing
     (far hills). Seabeds: a paint with a cover grows it under water too; give an underwater ground its own paint.
+
+## 109. Blender-made meshes: the hybrid workflow, tried on HULLFALL's wreck; tall grass and weeds (2026-12-21)
+
+The user asked whether building assets in Blender and importing them would be easier, and approved a trial on
+HULLFALL's wreck from a cloud session (CLAUDE.md keeps assets with the local session; this trial is the exception
+the user gave). DIRECTION_LOG 76-77.
+
+- **The split.** A hero mesh is made by a Blender script and exported as glTF; where it lies, all collision, the
+  layout and every gameplay number stay code. For the wreck: `crates/maps/hullfall/art/blender/build_wreck.py`
+  writes `assets/maps/hullfall/wreck.glb` (Git LFS), `art/src/wreck_glb.rs` reads it, and `ship::piece_frames`
+  places its pieces (the same frames the code-built mock uses, so the two are interchangeable).
+- **The file's contract.** One node per piece, named as `piece_frames` names it, in the piece's own frame, unmoved
+  (a moved node is refused). One material per paint, named as the paint (`"HullBlue"` is `Paint::HullBlue`; a
+  material that is no paint is refused). Only positions and indices are read: every triangle gets its own corners
+  and its own normal, so the cel shading and the ink treat it as the kit's own art. glTF's frame is the art mesh's,
+  so positions go in as they are. No textures, no UVs, no normals from Blender.
+- **One source for the shape.** The script reads the ship's cross-sections from `ship.rs` (`RINGS`), so the Rust
+  tests that keep the skin round the built insides still hold the shape. The script is deterministic (hashes, no
+  random module).
+- **What Blender does that the code-built mock could not.** The hull is a thick shell, so a torn end, an open
+  hatch and a breach are boolean cuts through plate with an edge. The tears are noise-displaced cutters; the
+  decks, ring frames, webs and stringers inside are cut by a second, shallower cutter, so they stand on bare
+  beyond the skin; the torn edge's plates are peeled outward; plates hang from it. 11 pieces, about 110 000
+  triangles (the code-built pieces: about 40 000).
+  - Blender's exact boolean wants each operand to be one closed surface: a skin and a lining capped separately (a
+    shell inside a shell) loses the whole hull, and solids that touch along inner faces (a deck built as boxes end
+    to end) come out wrong. The shell joins skin and lining round its rims; decks, webs and frame arcs are lofted
+    as single solids.
+- **Where it shows.** Only in capture's `ship=pieces` state, in place of the code-built pieces. A raid still shows
+  the built hulls: the refit of collision and interiors to the shaped pieces (DIRECTION_LOG 77, SHIP.md 6) is not
+  done, and what you see must stay what you stand on.
+- **Without LFS.** A checkout without LFS has a pointer file: `wreck_glb::load` logs why and the map draws the
+  code-built pieces. The reader's tests build their own tiny glTF; the test on the real file is skipped where the
+  file is a pointer.
+- **Tools.** `python3 build_wreck.py [--render <dir>] [--only tail,bow]` with the `bpy` wheel (`pip install bpy`), or
+  `blender -b -P build_wreck.py --`. `WRECK_PREVIEW=<dir> cargo test -p vetf_map_hullfall_art export_wreck_preview
+  -- --ignored` then `python3 render_preview.py <dir> <out>` renders the placed pieces on the map's ground in
+  Cycles (CPU). The game's own capture mode runs without a GPU too, on Mesa's software Vulkan under `xvfb-run`
+  (about 20 s for a shot of HULLFALL), so a cloud session can take real pictures.
+- **Asked of the local session:** `art/STYLE_GUIDE.md` and CLAUDE.md's "Who owns what" do not know this path yet.
+
+**Tall grass and weeds in the ground cover** (DIRECTION_LOG 77: "denser 3D grass, can also have various heights and
+maybe some weed"). `val_etf/src/ground_cover.rs`, `vetf_art/src/harbour/surface.rs`, `surface_look.ron` `cover`.
+
+- Grass and meadow are 9 clumps a m2 of 4 blades (were 4.5 of 3), spread wider so clumps run together.
+- **Heights vary in patches**: `patch_m` (7 m) patches of long grass with short grass between (`patch_low`: a blade
+  in the shortest is half as high). `CoverData::long_at` is the patch noise.
+- **Tufts of tall grass** (`tufts`, `tuft_blades`, `tuft_height_m`): a share of the clumps where the grass is long,
+  six blades bent over half way (two triangles each), the tallest with a pale seed head.
+- **Weeds** (`weeds`, `weed_height_m`): a stalk with three to five broad leaves, bluer and darker than the grass,
+  some with a head in a flower's colour.
+- **Still cannot hide a player.** Blades stay 0.35 m at most; tufts and weeds 0.6 m at most (`COVER_TALLEST_M`,
+  under half the crouched capsule's 1.25 m; tests hold the data and the mesh to it). `clear_m` went to 0.6 with it.
+  Still art only: no collision, no shadow, not in the prepass.
+- **Budget.** The range came in to pay for the density: `range_m` 44 (was 52), `fade_m` 18 to 40 (was 22 to 48).
+  With open grass all round, about 77 000 items and about 330 000 triangles in range before the shader thins them
+  (was 50 000 and 150 000); the test's ceiling is 90 000 and 420 000. Not measured on a GPU: the pictures here
+  came from a software renderer, so the frame cost on the user's machine is still to be checked.
+
+## 110. HULLFALL: the wreck refitted around the shaped hull (2026-12-21)
+
+DIRECTION_LOG 77 ("the wreck's collision and interiors are rebuilt around the shaped pieces"), `SHIP.md` 6. Asked
+for by the user after the Blender trial (109). Tail, Hold Aft and Hold Fore are done here; the Bow followed in 112.
+
+- **One description of the ship.** The rings (the cross-sections along the ship) moved to the sim crate
+  (`sim/src/rings.rs`); the art, the collision and the Blender script all read them (the script parses the Rust
+  file, so there is no second copy).
+- **The sections lie turned.** `hulls::ATTITUDES`: Tail -8 deg, Hold Aft +4, Hold Fore -6 with 2.5 of pitch, about
+  each section's middle. Aft sits 3.5 m north of the line and Fore 1.5 m south and 3 m lower, so the Spine Gap's
+  jump and its ramp still work between the turned ends (the standard jump test passes).
+- **The skin collides** (`sim/src/skin.rs`): thin panels along the rings from the ground up, `Role::Skin` (not
+  drawn: the picture is the glb). Players can stand and walk on the hull's shoulders and crown. Panels deeper than
+  2.5 m underground are left out.
+- **The ways in, all cut in the same places in collision and in the mesh.** The breaches are tunnels through the
+  wing space (level, at the hold wall's foot, walls and a roof); the open hatches over the holds (`OPEN_TOP`, 9 m
+  either side of the keel line); the Tail's crown stripped to its hoops over the roof deck; a gash bay in Aft's north
+  shoulder where zipline Z4 lands; the three drive bells swung up 16.7 deg as throats into the Tail. The wing spaces
+  themselves are closed. The section ends are open above the top deck and shut by an end plate below.
+- **The handoff to Blender.** `HULLFALL_SKIN=1 cargo test -p vetf_map_hullfall write_skin_openings -- --ignored`
+  writes `art/blender/skin_openings.json` (tunnels, hatches, gashes, bells, crown, hoops); `build_wreck.py` cuts the
+  mesh from it. A test fails when the JSON is not what the code would write. The glb must be rebuilt after either
+  changes.
+- **The thrown pieces collide** as simple solids in their own frames (`skin::thrown`): the neck in the Furrow, the
+  lift pod, the tanks, the cage, the ring arc, Aft's outrigger.
+- **The ground.** Each section's bank has a shelf (18 m at the holds, 9 at the Tail) so tunnel mouths are not buried,
+  and overlapping banks blend by distance. No tree and no scar debris under the skin or in a tunnel's mouth
+  (`skin::covers`).
+- **In raids** the map shows every glb piece but the bow ("Shaped hull"); without the file it falls back to the
+  code-built pieces. `wreck.glb` is Git LFS and cloud sessions cannot upload LFS objects, so the file must be built
+  and committed from the local session: `python3 crates/maps/hullfall/art/blender/build_wreck.py` (Blender's `bpy`).
+- **Moved to fit:** loot spots that ended under the skin or the raised ground (`loot.ron` regenerated); in
+  `dressing/scar.ron` the crawler's windrow, the junction cabinet and drums, the loading stage's pods, hoist and lift
+  bags; zipline Z4's deck end; the stair wells by the catwalks (wider).
+- **Blender's exact booleans** now and then return nothing for a sound cut. `boolean()` checks the area left,
+  retries with the cutter nudged, then with the manifold and float solvers, and stops the build if all fail (Hold
+  Fore's second hatch needs the manifold solver).
+- **Not done:** the scar's stronger S and wider gouges; SHIP.md 6.7's "no slab ramps" inside; the dents make
+  the drawn skin up to about 1.5 m inside the collision in places; nests and turrets on the top decks now stand under
+  the shoulders and want a look in a playtest.
+
+## 111. HULLFALL: the yards' buildings on the kit's `building_shell` (2026-12-21)
+
+DIRECTION_LOG 76 ("buildings are not plain boxes") and 77 ("HULLFALL's yards move onto it").
+
+- **Which.** Pinewatch's six houses, clinic and store, the Sawmill's saw hall, the Ranger Post's house and the
+  logging crew's hut at First Camp: eleven `building_shell` pieces in `dressing/district.ron`, written by
+  `gen_dressing.py`'s `shell()`. The map's own `cabin()` boxes for them are gone from `places.rs`. The Recovery
+  Camp's site office and cabin stack stay as they are: they are site cabins, not buildings.
+- **Same rooms, new shapes.** Each building's main block is the size its cabin was, with the door in the same wall,
+  so the furniture (`places::furnish`, still code) and the loot spots stand where they did; the floor is the yard's
+  ground now (`SHELL_FLOOR` 0, was a 0.2 m step). The variety is outside: pitched and hipped roofs with eaves,
+  porches and canopies, chimneys, a lean-to or an annex on five of them (two with a second door: a way in the
+  cabins did not have), a shop front on the store, a sawtooth roof and roller doors on the saw hall.
+- **Moved.** The saw hall stands 5 m north of where the open shed did and is 10.4 m deep (the shed's south posts
+  stood in the Haul Road); its floor, saw, conveyor and loot moved with it (`places::MILL_HALL`). The Ranger Post's
+  house stands beside the West Bank Track's end and not on it (`places::ranger_post`), its woodpile behind it.
+  `loot.ron` regenerated.
+- **Roofs collide** as they are drawn, so the slopes can be stood on; the cabins' flat roofs were 3.2 m up, the
+  ridges are about 4.7 m.
+- **Not done:** the hull plate through Pinewatch's north-east house is still a plain plate standing through an
+  undamaged house; the nests' views of Pinewatch pass their budgets but want a look in a playtest.
+
+## 112. HULLFALL: the Bow refitted around the shaped hull (2026-12-21)
+
+The last section of 110's refit. The Bow moves (MV1, the Settle), so its skin is part of its own pieces and is posed
+with them.
+
+- **The box stays inside the skin.** The forebody is wider than the Bow's 32 m box as far as `bow::NOSE` (a 70), so
+  the decks, cabins, stairs, crew pad and bulkheads are where they were. Forward of it the hull tapers: the bottom,
+  the walls up to the bridge deck and the two decks step in every 2 m with the rings (`bow::nose_steps`), and the
+  bridge reaches out to the skin itself under the crown.
+- **The skin** (`skin::bow`): panels over a 0 to 108 (the nose runs 18 m past the old front wall), nothing left out
+  for the ground. Plates close the space between skin and box at the torn stern and behind the bridge. Cut out
+  (`BOW_GASHES`, in `skin_openings.json` for the Blender mesh): the lip breach low on the north side, the south
+  window.
+- **Riding it.** The carrier cells cover the skin's footprint (`bow::SKIN`), so whoever stands on the shoulders,
+  the crown or the nose rides the Settle too.
+- **Drawn** as the glb's `bow` piece under the Bow's moving entity (capture's `ship=pieces` state has nothing left
+  to add). `frame_of` still reads the first piece, the bottom, which now ends at the nose.
+- **Changed for players:** the front door at the keel walk opens into the closed nose, not onto the gorge; the
+  bridge's windows look into the nose and its glass does not let bullets or sight through (the skin collides there),
+  so the bridge is no longer a place to see or shoot from. Whether the bridge should see out again is a design
+  call for a playtest.

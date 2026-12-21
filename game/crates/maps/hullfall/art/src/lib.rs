@@ -25,6 +25,7 @@ pub mod listener;
 pub mod ship;
 pub mod sites;
 pub mod smoke;
+pub mod wreck_glb;
 
 use crate::capture::states::{CaptureStatesAppExt, MapState, MapStates, StateKey};
 use crate::config::CurrentLevel;
@@ -63,7 +64,7 @@ impl Plugin for Art {
                 StateKey {
                     key: "ship",
                     values: &["wreck", "whole", "pieces"],
-                    about: "the ship's mock (SHIP.md): the wreck as built, the whole ship in the sky over the map,                             or the shaped pieces as they will lie in place of the built hulls",
+                    about: "the ship's mock (SHIP.md): the wreck as a raid has it, the whole ship in the sky over the map,                             or the shaped pieces alone, without the insides that are built",
                 },
             ],
             apply: capture_states,
@@ -78,9 +79,14 @@ pub enum ShipMock {
     Pieces,
 }
 
-/// The built hull sections' art (the Tail and the holds), which the pieces' mock stands in for.
+/// The built hull sections' art (the insides of the Tail and the holds), hidden in capture's `ship=pieces` state so
+/// the shaped hull shows alone.
 #[derive(Component)]
 pub struct BuiltHull;
+
+/// The shaped hull's art: the Blender-made skin and thrown pieces (`wreck_glb.rs`), drawn in every raid.
+#[derive(Component)]
+pub struct ShapedHull;
 
 /// Where the whole ship's mock hangs: 2.5 km over the map, its nose east, so a shot of it has only sky and fog behind.
 pub fn whole_ship_frame() -> Frame {
@@ -401,9 +407,20 @@ fn spawn_hullfall(
         }
         add(&mut commands, built, format!("Site {i} {j}"), m, true);
     }
+    // the shaped hull (DIRECTION_LOG 77): the Blender-made skin of the Tail and the holds round the insides that are
+    // built, and the thrown pieces. Its collision is `skin.rs`'s. The Bow's shaped piece rides with the Bow (below)
+    let mut shaped = ArtMesh::default();
+    let mut bow_piece = ArtMesh::default();
+    for (name, mesh) in wreck_glb::load() {
+        merge(if name == "bow" { &mut bow_piece } else { &mut shaped }, mesh);
+    }
+    let e = commands
+        .spawn((Name::new("Shaped hull"), ShapedHull, Transform::default(), Visibility::default(), ChildOf(root)))
+        .id();
+    add(&mut commands, e, "Shaped hull".into(), shaped, true);
     // the ship's mock, hidden outside capture's `ship` state
     for (mock, frame, mesh) in
-        [(ShipMock::Whole, whole_ship_frame(), ship::whole()), (ShipMock::Pieces, Frame::WORLD, ship::pieces())]
+        [(ShipMock::Whole, whole_ship_frame(), ship::whole()), (ShipMock::Pieces, Frame::WORLD, ArtMesh::default())]
     {
         let e = commands
             .spawn((Name::new("Ship mock"), mock, frame_transform(&frame), Visibility::Hidden, ChildOf(root)))
@@ -418,6 +435,11 @@ fn spawn_hullfall(
         .spawn((Name::new("The Bow"), BowArt, frame_transform(&start), Visibility::default(), ChildOf(root)))
         .id();
     add(&mut commands, b, "Bow".into(), art.bow, true);
+    // its shaped skin: the piece is modelled where the Bow lies at the start, so under the Bow it is moved back by
+    // that start
+    let inv = Transform::from_matrix(frame_transform(&start).to_matrix().inverse());
+    let skin = commands.spawn((Name::new("Bow skin"), inv, Visibility::default(), ChildOf(b))).id();
+    add(&mut commands, skin, "Bow skin".into(), bow_piece, true);
     let d =
         commands.spawn((Name::new("Bow doors"), BowDoors, Transform::default(), Visibility::Hidden, ChildOf(b))).id();
     add(&mut commands, d, "Bow doors".into(), art.bow_doors, true);

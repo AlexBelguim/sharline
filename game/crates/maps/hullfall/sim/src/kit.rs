@@ -27,6 +27,9 @@ pub enum Role {
     Door,
     /// An engine bell's plating.
     Bell,
+    /// The shaped hull's skin and the thrown pieces (`skin.rs`): the art for it is the Blender-made mesh, so the
+    /// solid itself is not drawn.
+    Skin,
     /// The snapped keel spar.
     Spar,
     /// A cargo pod lying loose (cover).
@@ -85,7 +88,9 @@ pub enum Role {
 impl Role {
     pub fn look(self) -> Look {
         match self {
-            Role::Hull | Role::Bell | Role::Rib | Role::Spar | Role::Plate | Role::Machinery => Look::Metal,
+            Role::Hull | Role::Skin | Role::Bell | Role::Rib | Role::Spar | Role::Plate | Role::Machinery => {
+                Look::Metal
+            }
             Role::Deck | Role::Catwalk | Role::Stair | Role::Scaffold | Role::Pad => Look::Floor,
             Role::Bulkhead | Role::Door | Role::Mullion => Look::Wall,
             Role::Pod => Look::ContainerOrange,
@@ -112,9 +117,14 @@ impl Role {
 
     pub fn phys(self) -> Option<Phys> {
         Some(match self {
-            Role::Hull | Role::Bell | Role::Rib | Role::Spar | Role::Machinery | Role::Deck | Role::Plate => {
-                Phys::MetalHeavy
-            }
+            Role::Hull
+            | Role::Skin
+            | Role::Bell
+            | Role::Rib
+            | Role::Spar
+            | Role::Machinery
+            | Role::Deck
+            | Role::Plate => Phys::MetalHeavy,
             Role::Catwalk | Role::Stair | Role::Scaffold | Role::Bulkhead | Role::Door | Role::Pad | Role::Pod => {
                 Phys::SheetMetal
             }

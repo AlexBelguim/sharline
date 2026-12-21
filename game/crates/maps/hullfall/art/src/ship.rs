@@ -11,167 +11,15 @@
 //! the sections change along each part; ribs, strakes and hard points stand on the sides.
 
 use super::dress::{bake, h3, plate};
+use super::merge;
 use crate::harbour::Paint;
 use crate::harbour::mesh::ArtMesh;
 use bevy::math::{Vec2, Vec3};
 use std::f32::consts::{PI, TAU};
 use vetf_map_hullfall::geom::Frame;
-use vetf_map_hullfall::hulls::{AFT_S, FORE_S, Section, TAIL_S};
-use vetf_map_hullfall::layout::{scar, scar_at, scar_floor};
+use vetf_map_hullfall::hulls::{AFT_S, FORE_S, TAIL_S};
 
-/// One cross-section: the keel's half width and height, the half beam and height at the chine and at the shoulder
-/// (a shoulder narrower than the chine is tumblehome), the top's half width and height.
-#[derive(Debug, Clone, Copy)]
-pub struct Ring {
-    pub x: f32,
-    pub kh: f32,
-    pub zk: f32,
-    pub bc: f32,
-    pub zc: f32,
-    pub bs: f32,
-    pub zs: f32,
-    pub th: f32,
-    pub zt: f32,
-}
-
-#[allow(clippy::too_many_arguments)]
-const fn ring(x: f32, kh: f32, zk: f32, bc: f32, zc: f32, bs: f32, zs: f32, th: f32, zt: f32) -> Ring {
-    Ring { x, kh, zk, bc, zc, bs, zs, th, zt }
-}
-
-impl Ring {
-    /// The widest half beam.
-    pub fn half_beam(&self) -> f32 {
-        self.bc.max(self.bs)
-    }
-    /// The point on the side a share `k` of the way from the chine up to the shoulder: (y, z).
-    pub fn side(&self, k: f32) -> Vec2 {
-        Vec2::new(self.bc + (self.bs - self.bc) * k, self.zc + (self.zs - self.zc) * k)
-    }
-    /// The half beam of the side at height `z`.
-    pub fn side_at(&self, z: f32) -> f32 {
-        self.side(((z - self.zc) / (self.zs - self.zc).max(0.1)).clamp(0.0, 1.0)).x
-    }
-}
-
-/// Where the ship's parts start and end along X (SHIP.md 3).
-pub const NOZZLES: (f32, f32) = (0.0, 20.0);
-pub const ENGINE: (f32, f32) = (20.0, 95.0);
-pub const WAIST: (f32, f32) = (108.0, 136.0);
-pub const HOLD_AFT: (f32, f32) = (150.0, 235.0);
-pub const COUPLING: (f32, f32) = (235.0, 249.0);
-pub const HOLD_FORE: (f32, f32) = (249.0, 334.0);
-pub const NECK: (f32, f32) = (346.0, 362.0);
-pub const FOREBODY: (f32, f32) = (372.0, 462.0);
-pub const NOSE: f32 = 480.0;
-
-/// The ship's cross-sections from stern to nose. Between two of them the section eases from one to the other
-/// ([`ring_at`]), so a shoulder is a fairing and not a cone.
-pub const RINGS: [Ring; 26] = [
-    // the boat-tail drawn in hard round the bells, then the engine block: a barrel, widest and tallest a third of
-    // the way along, its flanks leaning in
-    ring(8.0, 11.0, -4.0, 20.0, 1.0, 18.0, 22.0, 9.0, 26.0),
-    ring(20.0, 14.0, -9.0, 25.5, 0.5, 22.6, 28.4, 13.0, 31.0),
-    ring(52.0, 14.5, -9.5, 26.5, 1.0, 23.2, 28.8, 13.5, 32.5),
-    ring(95.0, 13.0, -9.5, 25.0, 0.5, 22.6, 28.4, 12.0, 31.5),
-    // the waist: a deep backbone under a dorsal housing that falls from the block's back to the holds' deck (the
-    // tanks hang outside it), so from the side the hull does not break
-    ring(108.0, 6.0, -10.5, 12.0, -3.0, 10.5, 15.0, 6.0, 29.0),
-    ring(136.0, 6.0, -11.5, 12.0, -3.0, 10.5, 15.0, 6.0, 24.0),
-    // Hold Aft: the midbody swells to the coupling ring, the widest and deepest-keeled place of the ship
-    ring(150.0, 8.0, -12.5, 25.0, 0.5, 22.5, 14.5, 11.5, 22.5),
-    ring(195.0, 8.5, -14.0, 29.0, 1.0, 25.5, 14.5, 11.5, 22.5),
-    ring(235.0, 9.0, -15.0, 30.0, 1.0, 26.5, 14.5, 11.5, 22.5),
-    // the coupling ring between the holds, proud of them
-    ring(235.5, 10.0, -15.5, 31.5, 1.0, 28.0, 15.0, 12.5, 23.5),
-    ring(248.5, 10.0, -15.5, 31.5, 1.0, 28.0, 15.0, 12.5, 23.5),
-    // Hold Fore: the same swell run out forward, the deck line three metres lower
-    ring(249.0, 9.0, -15.0, 30.0, 1.0, 26.5, 12.0, 11.5, 19.5),
-    ring(290.0, 8.5, -14.0, 28.5, 1.0, 25.0, 12.0, 11.5, 19.5),
-    ring(334.0, 8.0, -11.5, 24.0, 0.5, 21.5, 12.0, 11.5, 19.5),
-    // the neck: short and stout
-    ring(346.0, 6.0, -9.5, 14.0, -2.0, 12.5, 11.0, 6.5, 18.0),
-    ring(362.0, 6.0, -9.0, 14.0, -2.0, 12.5, 11.0, 6.5, 18.0),
-    // the forebody, with the crew decks and the bridge: full for its first half, then drawn in to the brow
-    ring(372.0, 9.0, -8.0, 21.0, -1.0, 19.0, 14.5, 11.0, 20.5),
-    ring(425.0, 9.0, -7.5, 21.0, -1.0, 19.0, 14.5, 11.0, 20.5),
-    ring(440.0, 8.6, -7.0, 20.0, -0.8, 18.2, 14.5, 10.8, 20.5),
-    ring(452.0, 8.0, -5.8, 17.6, -0.4, 16.0, 14.5, 10.2, 20.5),
-    // the bridge's brow: from here the top falls away as the windscreen and the prow
-    ring(462.0, 6.5, -3.6, 14.5, 0.2, 13.4, 14.2, 9.0, 20.5),
-    ring(467.0, 5.6, -2.2, 12.4, 0.8, 11.6, 12.4, 7.4, 17.3),
-    ring(472.0, 4.6, -1.0, 10.0, 1.4, 9.4, 10.4, 5.8, 14.0),
-    ring(476.0, 3.6, 0.0, 7.6, 2.0, 7.2, 8.4, 4.4, 11.4),
-    ring(479.0, 2.6, 1.0, 5.2, 2.8, 5.0, 7.0, 3.0, 9.4),
-    ring(480.0, 1.6, 2.2, 3.2, 3.4, 3.1, 6.2, 1.8, 8.2),
-];
-
-/// The cross-section at `x`: eased between the two rings either side of it (level at each ring, steepest half way).
-pub fn ring_at(x: f32) -> Ring {
-    let r = &RINGS;
-    if x <= r[0].x {
-        return Ring { x, ..r[0] };
-    }
-    for w in r.windows(2) {
-        let (a, b) = (w[0], w[1]);
-        if x <= b.x {
-            let k = (x - a.x) / (b.x - a.x).max(1e-4);
-            // (the prow's rings are close together and already a curve: straight runs there)
-            let k = if a.x >= FOREBODY.1 { k } else { k * k * (3.0 - 2.0 * k) };
-            let l = |p: f32, q: f32| p + (q - p) * k;
-            return ring(
-                x,
-                l(a.kh, b.kh),
-                l(a.zk, b.zk),
-                l(a.bc, b.bc),
-                l(a.zc, b.zc),
-                l(a.bs, b.bs),
-                l(a.zs, b.zs),
-                l(a.th, b.th),
-                l(a.zt, b.zt),
-            );
-        }
-    }
-    Ring { x, ..r[r.len() - 1] }
-}
-
-/// The points round each section the skin is lofted through.
-pub const GIRTH: usize = 24;
-/// How round the bilge and the shoulder are: 0 a straight chamfer, 1 a curve that reaches for the square corner.
-const BILGE: f32 = 0.6;
-const SHOULDER: f32 = 0.55;
-
-/// A section's outline, (y, z) from the keel's starboard edge up the starboard side, over the top and down to port:
-/// the keel (0), the bilge's curve (1-3), the chine (4), the side (5), the shoulder (6), its curve (7-9), the top's
-/// edge (10), the top's middle (11), and the same down the port side (12-22), the keel's middle (23).
-pub fn outline(r: &Ring) -> [Vec2; GIRTH] {
-    let (k, c, s, t) = (Vec2::new(r.kh, r.zk), Vec2::new(r.bc, r.zc), Vec2::new(r.bs, r.zs), Vec2::new(r.th, r.zt));
-    let arc = |a: Vec2, b: Vec2, corner: Vec2, round: f32, u: f32| {
-        let ctrl = (a + b) * 0.5 + (corner - (a + b) * 0.5) * round;
-        a * (1.0 - u) * (1.0 - u) + ctrl * 2.0 * u * (1.0 - u) + b * u * u
-    };
-    let bilge = |u: f32| arc(k, c, Vec2::new(c.x, k.y), BILGE, u);
-    let shoulder = |u: f32| arc(s, t, Vec2::new(s.x, t.y), SHOULDER, u);
-    let half = [
-        k,
-        bilge(0.25),
-        bilge(0.5),
-        bilge(0.75),
-        c,
-        (c + s) * 0.5,
-        s,
-        shoulder(0.25),
-        shoulder(0.5),
-        shoulder(0.75),
-        t,
-    ];
-    std::array::from_fn(|i| match i {
-        0..=10 => half[i],
-        11 => Vec2::new(0.0, r.zt),
-        12..=22 => Vec2::new(-half[22 - i].x, half[22 - i].y),
-        _ => Vec2::new(0.0, r.zk),
-    })
-}
+pub use vetf_map_hullfall::rings::*;
 
 /// A torn end: the skin is ripped back up to `depth` metres, raggedly, its edge plates peeled outward, and the bare
 /// frames stand on beyond it.
@@ -787,25 +635,37 @@ fn waist(m: &mut ArtMesh, x_off: f32, xa: f32, xb: f32, there: [bool; 4]) {
     }
 }
 
-/// A hull section's frame turned `yaw` degrees about its own middle (counter-clockwise seen from above) and pitched
-/// `pitch` (its fore end down), with the roll it has.
-pub fn lying(sec: &Section, yaw: f32, pitch: f32) -> Frame {
-    scar()
-        .at(Vec3::new(sec.s0 + sec.len * 0.5, sec.t_c, sec.z0))
-        .turned(yaw)
-        .pitched(pitch)
-        .rolled(sec.roll)
-        .at(Vec3::new(-sec.len * 0.5, 0.0, 0.0))
+/// Where each piece of the wreck lies: its name (the Blender file's node, `wreck_glb.rs`) and its frame. The four big
+/// ones have the frames of the insides that are built, turned by [`ATTITUDES`]; the thrown ones are new. Both the
+/// code-built mock ([`pieces`]) and the Blender mesh are laid by these.
+pub fn piece_frames() -> Vec<(&'static str, Frame)> {
+    let mut out = vec![
+        ("tail", TAIL_S.frame()),
+        ("hold_aft", AFT_S.frame()),
+        ("hold_fore", FORE_S.frame()),
+        // (the Bow's own frame has its c from the bottom plate: the tank top is 3 m up)
+        ("bow", vetf_map_hullfall::bow::frame(vetf_map_hullfall::bow::stage_pose(0)).at(Vec3::new(0.0, 0.0, 3.0))),
+    ];
+    // the thrown pieces lie where their collision does
+    out.extend(vetf_map_hullfall::skin::thrown_frames());
+    out
 }
 
-/// How each section is turned off the scar's line as it will lie (SHIP.md 5): (the Tail, Hold Aft, Hold Fore), yaw
-/// and pitch in degrees. The Bow keeps its line: its pivot on the rim is the Settle's.
-pub const ATTITUDES: [(f32, f32); 3] = [(-8.0, 0.0), (4.0, 0.0), (-6.0, 2.5)];
-
-/// The pieces as they will lie, in the design frame. The four big ones are drawn round the insides that are built
-/// (the same frames, turned by [`ATTITUDES`]); the thrown ones are new.
+/// The code-built pieces as they lie, merged (the fallback where the Blender file is not there to read).
 pub fn pieces() -> ArtMesh {
     let mut out = ArtMesh::default();
+    for (_, m) in pieces_named() {
+        merge(&mut out, m);
+    }
+    out
+}
+
+/// The pieces as they lie, each in the design frame under its name. The four big ones are drawn round the insides
+/// that are built (the same frames, turned by `hulls::ATTITUDES`); the thrown ones are new.
+pub fn pieces_named() -> Vec<(&'static str, ArtMesh)> {
+    let mut named: Vec<(&'static str, ArtMesh)> = Vec::new();
+    let frames = piece_frames();
+    let at = |name: &str| frames.iter().find(|f| f.0 == name).expect("a piece's frame").1;
     let wreck = |torn: (Option<Tear>, Option<Tear>), dents: Vec<Dent>, x_off: f32, scrape: (f32, f32)| Skin {
         torn,
         dents,
@@ -844,7 +704,9 @@ pub fn pieces() -> ArtMesh {
     // the waist's cage, torn off: two longerons reach on, bent
     m.bar(Paint::Steel, Vec3::new(98.0 - off, -25.0, 11.5), Vec3::new(119.0 - off, -28.5, 7.0), 0.8);
     m.bar(Paint::Steel, Vec3::new(98.0 - off, 25.0, -3.5), Vec3::new(113.0 - off, 29.0, -6.0), 0.8);
-    bake(&mut out, m, &lying(&TAIL_S, ATTITUDES[0].0, ATTITUDES[0].1));
+    let mut baked = ArtMesh::default();
+    bake(&mut baked, m, &at("tail"));
+    named.push(("tail", baked));
 
     // Hold Aft: torn off the waist behind, the coupling ring still on its fore end, three hatch leaves gone
     let mut m = ArtMesh::default();
@@ -868,12 +730,16 @@ pub fn pieces() -> ArtMesh {
     // the port outrigger still on the ring, wrenched up, its lift pod hanging on; the starboard one is gone
     outrigger(&mut m, off + 3.0, -1.0, 24.0, true, true);
     collar(&mut m, Vec3::new(RING_X - 3.0 - off, -29.4, 8.0), -Vec3::Y, 3.6, 3.6);
-    bake(&mut out, m, &lying(&AFT_S, ATTITUDES[1].0, ATTITUDES[1].1));
+    let mut baked = ArtMesh::default();
+    bake(&mut baked, m, &at("hold_aft"));
+    named.push(("hold_aft", baked));
 
     // thrown: the starboard lift pod, on the south-east berm beside the Spine Gap, nose in the earth
     let mut m = ArtMesh::default();
     lift_pod(&mut m, Vec3::ZERO, Vec3::X, true);
-    bake(&mut out, m, &scar().at(Vec3::new(372.0, 46.0, 2.6)).turned(-68.0).pitched(16.0));
+    let mut baked = ArtMesh::default();
+    bake(&mut baked, m, &at("lift_pod"));
+    named.push(("lift_pod", baked));
 
     // Hold Fore: rolled hard onto its side, its back end at the ring broken square, its fore end torn open on the
     // Furrow, the low flank stove in
@@ -896,7 +762,9 @@ pub fn pieces() -> ArtMesh {
     hatch(&mut m, off, HOLD_FORE, 19.5, [false, true, false, false, false]);
     cargo_door(&mut m, off, CARGO_DOORS[2], -1.0);
     cargo_door(&mut m, off, CARGO_DOORS[3], -1.0);
-    bake(&mut out, m, &lying(&FORE_S, ATTITUDES[2].0, ATTITUDES[2].1));
+    let mut baked = ArtMesh::default();
+    bake(&mut baked, m, &at("hold_fore"));
+    named.push(("hold_fore", baked));
 
     // the Bow: the forebody and the prow, torn off the neck behind, nose-down on the rim; its port drive fin gone
     let mut m = ArtMesh::default();
@@ -915,9 +783,9 @@ pub fn pieces() -> ArtMesh {
     fore_fins(&mut m, FOREBODY.0, true);
     bridge(&mut m, FOREBODY.0, true);
     collar(&mut m, Vec3::new(418.0 - FOREBODY.0, 0.0, 20.3), Vec3::Z, 3.2, 2.4);
-    // (the Bow's own frame has its c from the bottom plate: the tank top is 3 m up)
-    let bow = vetf_map_hullfall::bow::frame(vetf_map_hullfall::bow::stage_pose(0)).at(Vec3::new(0.0, 0.0, 3.0));
-    bake(&mut out, m, &bow);
+    let mut baked = ArtMesh::default();
+    bake(&mut baked, m, &at("bow"));
+    named.push(("bow", baked));
 
     // thrown: the neck, both ends torn, lying across the Furrow on its side and half buried
     let mut m = ArtMesh::default();
@@ -935,22 +803,28 @@ pub fn pieces() -> ArtMesh {
     );
     collar(&mut m, Vec3::new(0.2, -13.2, 4.0), -Vec3::Y, 2.0, 3.0);
     m.cuboid(Paint::Funnel, Vec3::new(2.6, -15.8, 1.2), Vec3::new(7.6, -13.1, 5.4));
-    let neck = scar_at(482.0).at(Vec3::new(0.0, 6.0, scar_floor(482.0) - 1.6)).turned(-37.0).pitched(7.0).rolled(34.0);
-    bake(&mut out, m, &neck);
+    let mut baked = ArtMesh::default();
+    bake(&mut baked, m, &at("neck"));
+    named.push(("neck", baked));
 
     // thrown: three of the waist's tanks in the Ember Field (one whole on its side, one burst open, one a dome
     // half in the ground) and a length of the cage
-    let ember = |s: f32, t: f32, dz: f32| scar_at(s).at(Vec3::new(0.0, t, scar_floor(s) + dz));
     let mut m = ArtMesh::default();
     ball(&mut m, Paint::HullSoot, Paint::HullScorch, Vec3::new(0.0, 0.0, 0.0), 6.4, Vec3::new(0.3, 0.2, 1.0), -1.0);
     m.frustum(Paint::Funnel, Vec3::new(-0.6, 0.0, 0.0), Vec3::new(0.6, 0.0, 0.0), 6.5, 6.5, 14);
-    bake(&mut out, m, &ember(141.0, 15.0, 3.6));
+    let mut baked = ArtMesh::default();
+    bake(&mut baked, m, &at("tank_whole"));
+    named.push(("tank_whole", baked));
     let mut m = ArtMesh::default();
     ball(&mut m, Paint::HullSoot, Paint::HullScorch, Vec3::ZERO, 6.4, Vec3::new(-0.8, 0.5, 0.45), -0.25);
-    bake(&mut out, m, &ember(186.0, -12.0, 2.2));
+    let mut baked = ArtMesh::default();
+    bake(&mut baked, m, &at("tank_burst"));
+    named.push(("tank_burst", baked));
     let mut m = ArtMesh::default();
     ball(&mut m, Paint::CabWhite, Paint::HullScorch, Vec3::ZERO, 6.4, Vec3::new(0.2, -0.3, 1.0), 0.15);
-    bake(&mut out, m, &ember(224.0, 11.0, -1.4));
+    let mut baked = ArtMesh::default();
+    bake(&mut baked, m, &at("tank_dome"));
+    named.push(("tank_dome", baked));
     let mut m = ArtMesh::default();
     for (y, z) in [(-7.0, 0.3), (7.0, 0.3), (-7.0, 9.0)] {
         m.bar(Paint::Steel, Vec3::new(-15.0, y, z), Vec3::new(15.0, y * 1.1, z * 0.8), 0.7);
@@ -959,7 +833,9 @@ pub fn pieces() -> ArtMesh {
         m.bar(Paint::Steel, Vec3::new(x, -7.0, 0.3), Vec3::new(x, 7.0, 0.3), 0.5);
         m.bar(Paint::Steel, Vec3::new(x, -7.0, 0.3), Vec3::new(x + 2.0, -7.0, 9.0), 0.5);
     }
-    bake(&mut out, m, &ember(164.0, 3.0, 0.2).turned(64.0).rolled(-12.0));
+    let mut baked = ArtMesh::default();
+    bake(&mut baked, m, &at("cage"));
+    named.push(("cage", baked));
 
     // thrown: the coupling ring's upper arc, standing over the Spine Gap where the holds parted
     let mut m = ArtMesh::default();
@@ -971,9 +847,10 @@ pub fn pieces() -> ArtMesh {
         m.bar(Paint::Steel, at(g) + Vec3::X * 2.2, at(g + 1) + Vec3::X * 2.2, 0.8);
         m.bar(Paint::Funnel, at(g) - Vec3::X * 1.1, at(g + 1) - Vec3::X * 1.1, 0.5);
     }
-    let gap = lying(&AFT_S, 0.0, 0.0).at(Vec3::new(AFT_S.len + 7.0, 1.0, 0.0)).rolled(5.0);
-    bake(&mut out, m, &gap);
-    out
+    let mut baked = ArtMesh::default();
+    bake(&mut baked, m, &at("ring_arc"));
+    named.push(("ring_arc", baked));
+    named
 }
 
 #[cfg(test)]

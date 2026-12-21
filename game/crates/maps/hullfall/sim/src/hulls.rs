@@ -33,21 +33,51 @@ pub struct Section {
 }
 
 impl Section {
+    /// Where the section lies: on the scar's line at its place, turned off that line about its own middle and
+    /// pitched as the shaped piece lies ([`ATTITUDES`]; DIRECTION_LOG 77, SHIP.md 5), rolled to the south-east.
     pub fn frame(&self) -> Frame {
-        scar().at(Vec3::new(self.s0, self.t_c, self.z0)).rolled(self.roll)
+        let (yaw, pitch) = ATTITUDES.iter().find(|a| a.0 == self.s0).map_or((0.0, 0.0), |a| (a.1, a.2));
+        lying(self, yaw, pitch)
     }
 
+    /// The earth round it: level with the floor's edge out past the shaped skin ([`super::skin`]), so a breach's
+    /// tunnel through the wing space is on the level.
     pub fn apron(&self) -> Apron {
-        Apron { frame: self.frame(), x: (0.0, self.len), y: (-self.half_w, self.half_w), depth: self.depth }
+        let shelf = if self.half_w > 20.0 { 9.0 } else { 18.0 };
+        Apron { frame: self.frame(), x: (0.0, self.len), y: (-self.half_w, self.half_w), depth: self.depth, shelf }
     }
 }
 
 pub const TAIL_S: Section =
     Section { s0: TAIL.0, len: TAIL.1 - TAIL.0, t_c: 0.0, half_w: 22.0, roll: 6.0, z0: 0.0, depth: 4.0, top: 28.0 };
 pub const AFT_S: Section =
-    Section { s0: AFT.0, len: AFT.1 - AFT.0, t_c: 0.0, half_w: 15.0, roll: 8.0, z0: -1.0, depth: 1.2, top: 17.0 };
+    Section { s0: AFT.0, len: AFT.1 - AFT.0, t_c: 3.5, half_w: 15.0, roll: 8.0, z0: -1.0, depth: 1.2, top: 17.0 };
 pub const FORE_S: Section =
-    Section { s0: FORE.0, len: FORE.1 - FORE.0, t_c: 2.0, half_w: 15.0, roll: 18.0, z0: -2.0, depth: 1.2, top: 14.0 };
+    Section { s0: FORE.0, len: FORE.1 - FORE.0, t_c: -1.5, half_w: 15.0, roll: 18.0, z0: -3.0, depth: 1.2, top: 14.0 };
+
+/// A hull section's frame turned `yaw` degrees about its own middle (counter-clockwise seen from above) and pitched
+/// `pitch` (its fore end down), with the roll it has.
+pub fn lying(sec: &Section, yaw: f32, pitch: f32) -> Frame {
+    scar()
+        .at(Vec3::new(sec.s0 + sec.len * 0.5, sec.t_c, sec.z0))
+        .turned(yaw)
+        .pitched(pitch)
+        .rolled(sec.roll)
+        .at(Vec3::new(-sec.len * 0.5, 0.0, 0.0))
+}
+
+/// The side breaches (the side: -1 north, +1 south-east; from, to along the hull; height), each with a tunnel out
+/// through the wing space and the skin ([`super::skin::tunnels`]).
+pub const TAIL_BREACHES: [super::skin::Breach; 2] = [(-1.0, 30.0, 38.0, 4.0), (1.0, 30.0, 38.0, 4.0)];
+pub const AFT_BREACHES: [super::skin::Breach; 2] = [(-1.0, 30.0, 37.0, 4.0), (1.0, 46.0, 53.0, 4.0)];
+pub const FORE_BREACHES: [super::skin::Breach; 3] =
+    [(1.0, 15.0, 20.0, 3.0), (1.0, 40.0, 45.0, 3.0), (1.0, 62.0, 67.0, 3.0)];
+/// The engine bells' places across the Tail's stern.
+pub const BELLS: [f32; 3] = [-16.0, 0.0, 16.0];
+
+/// How each section is turned off the scar's line as it lies (SHIP.md 5): its `s0`, then yaw and pitch in degrees,
+/// for the Tail, Hold Aft and Hold Fore. The Bow keeps its line: its pivot on the rim is the Settle's.
+pub const ATTITUDES: [(f32, f32, f32); 3] = [(TAIL.0, -8.0, 0.0), (AFT.0, 4.0, 0.0), (FORE.0, -6.0, 2.5)];
 
 /// The hulls the ground is banked against.
 pub fn aprons() -> Vec<Apron> {
@@ -112,14 +142,15 @@ fn hold(
     }
     // the top deck: strips along both sides, the spine split open between them, ribs across the split
     let td = (d.top - 0.4, d.top);
-    let n_hole = (76.0, 83.6, -iw, -12.2);
+    // (the stairs' wells are a little wider than the stairs: the hold is rolled and turned, and a climber's box is not)
+    let n_hole = (76.0, 83.6, -iw, -11.6);
     k.floor((x0, x1), (-iw, -9.0), td, &[n_hole], Role::Deck);
     k.slab((76.0, 83.6), (-iw, -12.4), d.catwalk, d.top, Rise::PosX, 0.35, Role::Stair);
     // a bulwark on the end plate where each top-deck stair comes up, so a climber stops at the deck, not over the end
     k.bx((l - PLATE, l), (-w, -12.1), (d.top, d.top + 1.1), Role::Hull);
     if d.south_catwalk {
         k.bx((0.0, PLATE), (9.0, w), (d.top, d.top + 1.1), Role::Hull);
-        let s_hole = (1.6, 10.0, 12.2, iw);
+        let s_hole = (1.6, 10.0, 11.6, iw);
         k.floor((x0, x1), (9.0, iw), td, &[s_hole], Role::Deck);
         k.slab((1.6, 10.0), (12.4, iw), d.catwalk, d.top, Rise::NegX, 0.35, Role::Stair);
     } else {
@@ -139,7 +170,7 @@ fn hold_aft(out: &mut Vec<Piece>) {
         out,
         &s,
         d,
-        &[(-1.0, 30.0, 37.0, 4.0), (1.0, 46.0, 53.0, 4.0)],
+        &AFT_BREACHES,
         // the broken aft end: open from the tank top
         &[hole(-10.0, 10.0, 0.0, 14.0)],
         // the end on the Spine Gap: a door at the tank top, open above the mezzanine for the ramp
@@ -163,7 +194,7 @@ fn hold_fore(out: &mut Vec<Piece>) {
         out,
         &s,
         d,
-        &[(1.0, 15.0, 20.0, 3.0), (1.0, 40.0, 45.0, 3.0), (1.0, 62.0, 67.0, 3.0)],
+        &FORE_BREACHES,
         &[hole(-2.0, 2.0, 0.0, 3.0), hole(-12.0, 12.0, d.mezz, s.top - 0.6)],
         // torn open onto the Furrow
         &[hole(-12.0, 12.0, 0.0, 12.0)],
@@ -188,7 +219,10 @@ fn hold_fore(out: &mut Vec<Piece>) {
 /// The spine ramp (SW3) across the Spine Gap, mezzanine to mezzanine, built lowered.
 pub fn ramp_ends() -> (Vec3, Vec3) {
     let a = AFT_S.frame().p(Vec3::new(AFT_S.len - 1.0, 0.0, 6.0));
-    let b = FORE_S.frame().p(Vec3::new(1.0, -FORE_S.t_c, 6.0));
+    // straight on from Hold Aft's middle, as near as Hold Fore's doorway lets it
+    let f = FORE_S.frame();
+    let y = f.local(AFT_S.frame().p(Vec3::new(AFT_S.len + 14.0, 0.0, 6.0))).y.clamp(-4.0, 4.0);
+    let b = f.p(Vec3::new(1.0, y, 6.0));
     (a, b)
 }
 
@@ -218,9 +252,11 @@ fn tail(out: &mut Vec<Piece>) {
     let bottom = -s.depth;
     let (x0, x1) = (PLATE, l - PLATE);
     k.bx((0.0, l), (-w, w), (bottom, 0.0), Role::Deck);
-    k.wall_x((0.0, l), (-w, -iw), (0.0, s.top), &[hole(30.0, 38.0, 0.0, 4.0)], Role::Hull);
-    k.wall_x((0.0, l), (iw, w), (0.0, s.top), &[hole(30.0, 38.0, 0.0, 4.0)], Role::Hull);
-    let bells = [-14.0, 0.0, 14.0];
+    for (side, x0, x1, h) in TAIL_BREACHES {
+        let y = if side < 0.0 { (-w, -iw) } else { (iw, w) };
+        k.wall_x((0.0, l), y, (0.0, s.top), &[hole(x0, x1, 0.0, h)], Role::Hull);
+    }
+    let bells = BELLS;
     let throats: Vec<_> = bells.iter().map(|&y| hole(y - 4.0, y + 4.0, 7.0, 11.0)).collect();
     k.wall_y((-iw, iw), (0.0, PLATE), (0.0, s.top), &throats, Role::Hull);
     k.wall_y((-iw, iw), (l - PLATE, l), (0.0, s.top), &[hole(-16.0, 16.0, 0.0, 20.0)], Role::Hull);
@@ -245,13 +281,11 @@ fn tail(out: &mut Vec<Piece>) {
     for x in [20.0, 30.0] {
         k.bx((x - 3.0, x + 3.0), (-iw, -19.6), (14.0, 16.0), Role::Machinery);
     }
-    // the engine bells: a floor climbing up each throat, plated sides and top
+    // the engine bells: a floor of fallen plating climbing up each throat (the bells themselves are the shaped
+    // hull's: [`super::skin`])
     for y in bells {
         // a little over deck 7 at its top, so the throat's sill in the end wall is a small step
         k.slab((-20.0, PLATE), (y - 4.0, y + 4.0), -5.0, 7.25, Rise::PosX, 1.0, Role::Bell);
-        k.bx((-16.0, 0.0), (y - 5.0, y - 4.0), (-5.0, 12.0), Role::Bell);
-        k.bx((-16.0, 0.0), (y + 4.0, y + 5.0), (-5.0, 12.0), Role::Bell);
-        k.bx((-16.0, 0.0), (y - 5.0, y + 5.0), (11.0, 12.0), Role::Bell);
     }
 }
 
@@ -386,6 +420,7 @@ pub fn pieces(out: &mut Vec<Piece>) {
     tail(out);
     hold_aft(out);
     hold_fore(out);
+    super::skin::pieces(out);
     spine_ramp(out);
     keel_spar(out);
     anvil(out);
