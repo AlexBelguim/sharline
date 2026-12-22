@@ -8,11 +8,12 @@ use vetf_net::MatchMode;
 
 pub(crate) type Sheet = (&'static str, fn(&mut World));
 
-pub(crate) const PAGES: [Sheet; 10] = [
+pub(crate) const PAGES: [Sheet; 11] = [
     ("menu_extraction", |w| front(w, Half::Extraction)),
     ("menu_casual", |w| front(w, Half::Casual)),
-    ("menu_quests", |w| quest(w, 1)),
-    ("menu_quests_locked", |w| quest(w, 4)),
+    ("menu_quests_first", |w| quest(w, 0)),
+    ("menu_quests", |w| quest(w, 2)),
+    ("menu_quests_locked", |w| quest(w, 5)),
     ("menu_join", |w| over(w, Half::Extraction, Sub::Join)),
     ("menu_options", |w| over(w, Half::Extraction, Sub::Host)),
     ("menu_options_casual", |w| over(w, Half::Casual, Sub::Host)),

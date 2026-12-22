@@ -15,6 +15,7 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 use vetf_net::raid::{RaidSeat, RaidState};
 use vetf_net::{PlayerInventory, PlayerMove, Vitals, WorldContainer};
+use vetf_sim::campaign::MissionPhase;
 use vetf_sim::raid::to_design;
 
 pub struct QuestPlugin;
@@ -23,7 +24,7 @@ impl Plugin for QuestPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(QuestLog::load())
             .add_systems(OnEnter(AppState::InGame), |mut log: ResMut<QuestLog>| log.lost())
-            .add_systems(Update, (follow, track_on_hud).chain().run_if(in_state(AppState::InGame)))
+            .add_systems(Update, (follow, missions, track_on_hud).chain().run_if(in_state(AppState::InGame)))
             .add_systems(OnExit(AppState::InGame), |mut log: ResMut<QuestLog>| log.lost());
     }
 }
@@ -68,9 +69,20 @@ pub struct Quest {
     pub place: String,
     #[serde(default)]
     pub after: Vec<String>,
+    /// A campaign mission, played alone and offline: done when it is won.
+    #[serde(default)]
+    pub mission: Option<String>,
     pub story: String,
+    #[serde(default)]
     pub steps: Vec<Step>,
     pub found: String,
+}
+
+impl Quest {
+    /// How many steps finish it. A mission is one.
+    fn len(&self) -> usize {
+        if self.mission.is_some() { 1 } else { self.steps.len() }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -90,6 +102,11 @@ impl QuestBook {
 
     pub fn quest(&self, id: &str) -> Option<&Quest> {
         self.quests.iter().find(|q| q.id == id)
+    }
+
+    /// The quests the season counts: the ones followed in raids.
+    pub fn season(&self) -> impl Iterator<Item = &Quest> {
+        self.quests.iter().filter(|q| q.mission.is_none())
     }
 }
 
@@ -161,11 +178,11 @@ impl QuestLog {
     }
 
     pub fn steps_done(&self, q: &Quest) -> usize {
-        self.steps.get(&q.id).copied().unwrap_or(0).min(q.steps.len())
+        self.steps.get(&q.id).copied().unwrap_or(0).min(q.len())
     }
 
     pub fn done(&self, q: &Quest) -> bool {
-        self.steps_done(q) == q.steps.len()
+        self.steps_done(q) == q.len()
     }
 
     pub fn standing(&self, book: &QuestBook, q: &Quest) -> Standing {
@@ -179,13 +196,13 @@ impl QuestLog {
     }
 
     pub fn finished(&self, book: &QuestBook) -> usize {
-        book.quests.iter().filter(|q| self.done(q)).count()
+        book.season().filter(|q| self.done(q)).count()
     }
 
     /// Follow `id`, if it is open.
     pub fn track(&mut self, book: &QuestBook, id: &str) {
         if self.tracked.as_deref() != Some(id)
-            && book.quest(id).is_some_and(|q| self.standing(book, q) == Standing::Open)
+            && book.quest(id).is_some_and(|q| q.mission.is_none() && self.standing(book, q) == Standing::Open)
         {
             self.lost();
             self.tracked = Some(id.into());
@@ -194,7 +211,13 @@ impl QuestLog {
     }
 
     fn track_next(&mut self, book: &QuestBook) {
-        self.tracked = book.quests.iter().find(|q| self.standing(book, q) == Standing::Open).map(|q| q.id.clone());
+        self.tracked = book.season().find(|q| self.standing(book, q) == Standing::Open).map(|q| q.id.clone());
+    }
+
+    /// Mission `id` is won. True: that finished its quest.
+    pub fn won(&mut self, book: &QuestBook, id: &str) -> bool {
+        let Some(q) = book.quests.iter().find(|q| q.mission.as_deref() == Some(id)) else { return false };
+        !self.done(q) && self.steps.insert(q.id.clone(), 1).is_none_or(|n| n == 0)
     }
 
     /// The followed quest and the step it is on.
@@ -260,6 +283,19 @@ fn follow(
     if next.advance(QuestBook::get(), &level.name, &now) {
         next.save();
         *log = next;
+    }
+}
+
+/// A quest that is a mission is done when the mission is won.
+fn missions(states: Query<&vetf_net::CampaignState, Changed<vetf_net::CampaignState>>, mut log: ResMut<QuestLog>) {
+    for s in &states {
+        if s.run.phase == MissionPhase::Won {
+            let mut next = log.clone();
+            if next.won(QuestBook::get(), &s.run.mission) {
+                next.save();
+                *log = next;
+            }
+        }
     }
 }
 
@@ -329,6 +365,11 @@ mod tests {
                 "{}: after an earlier one",
                 q.id
             );
+            if let Some(id) = &q.mission {
+                let m = crate::campaign::data().mission(id).unwrap_or_else(|| panic!("{}: no mission {id}", q.id));
+                assert!(q.steps.is_empty() && m.map == q.map, "{}", q.id);
+                continue;
+            }
             assert_eq!(q.steps.last().map(|s| s.what), Some(What::GetOut), "{} ends outside", q.id);
             for s in &q.steps {
                 if let What::Reach(a) | What::Search(a) = s.what {
@@ -360,12 +401,25 @@ mod tests {
         let mut log = QuestLog::default();
         log.track_next(book);
         assert_eq!(log.tracked.as_deref(), Some("missing_manifest"));
-        for s in &book.quests[0].steps {
+        for s in &book.quest("missing_manifest").unwrap().steps {
             assert!(!log.advance(book, "elsewhere", &at(s)), "only on its own map");
             assert!(log.advance(book, MAP, &at(s)));
         }
         assert_eq!(log.finished(book), 1);
         assert_eq!(log.tracked.as_deref(), Some("last_shift"));
+    }
+
+    #[test]
+    fn a_won_mission_finishes_its_quest_outside_the_season() {
+        let book = QuestBook::get();
+        let q = book.quest("nobody_home").unwrap();
+        let mut log = QuestLog::default();
+        assert_eq!(log.standing(book, q), Standing::Open);
+        log.track(book, &q.id);
+        assert_eq!(log.tracked, None, "nothing to follow in a raid");
+        assert!(!log.won(book, "c1_loaner"));
+        assert!(log.won(book, "q1_nobody_home") && !log.won(book, "q1_nobody_home"), "once");
+        assert_eq!((log.standing(book, q), log.finished(book)), (Standing::Done, 0));
     }
 
     #[test]

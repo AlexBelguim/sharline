@@ -235,11 +235,12 @@ fn season(p: &mut ChildSpawnerCommands, fonts: &UiFonts, art: &QuestArt, book: &
         let done = log.finished(book);
         s.spawn(Node { justify_content: JustifyContent::SpaceBetween, ..default() }).with_children(|h| {
             h.spawn(fonts.text(book.season.clone(), Face::Body, 600, 22.0, PAPER_TEXT, 0.0));
-            let of = format!("{done} of {} quests done", book.quests.len());
+            let all = book.season().count();
+            let of = format!("{done} of {all} quests done");
             h.spawn(fonts.text(of, Face::Body, 500, 22.0, MID_TEXT, 0.0));
         });
         s.spawn(Node { column_gap: px(4), margin: UiRect::top(px(14)), ..default() }).with_children(|b| {
-            for i in 0..book.quests.len() {
+            for i in 0..book.season().count() {
                 let fill = if i < done { &art.paper } else { &art.track };
                 b.spawn((MaterialNode(fill.clone()), Node { height: px(14), flex_grow: 1.0, ..default() }));
             }
@@ -270,6 +271,10 @@ fn detail(
         d.spawn(title(fonts, &q.title, size, 0.9, -0.01, PAPER_TEXT));
         if standing == Standing::Done {
             d.spawn(copy_text(fonts, &q.found, 25.0, BODY_TEXT, 640.0, false, 20.0));
+            if q.mission.is_some() {
+                d.spawn(Node { margin: UiRect::top(px(32)), ..default() })
+                    .with_children(|g| start_button(g, fonts, front, "Play it again"));
+            }
             return;
         }
         d.spawn(copy_text(fonts, &q.story, 25.0, BODY_TEXT, 640.0, false, 20.0));
@@ -295,6 +300,11 @@ fn detail(
         }
         d.spawn(Node { align_items: AlignItems::Center, column_gap: px(34), margin: UiRect::top(px(32)), ..default() })
             .with_children(|g| {
+                if q.mission.is_some() {
+                    start_button(g, fonts, front, "Start the quest");
+                    g.spawn(fonts.text("Alone and offline", Face::Body, 500, 23.0, MID_TEXT, 0.0));
+                    return;
+                }
                 start_button(g, fonts, front, "Start a raid");
                 if log.tracked.as_ref() == Some(&q.id) {
                     g.spawn(fonts.text("Tracked", Face::Body, 600, 23.0, MID_TEXT, 0.0));
@@ -304,6 +314,11 @@ fn detail(
                 }
             });
     });
+}
+
+/// The mission the start button plays: the picked quest's, when it is one.
+pub(super) fn mission(state: &MenuState) -> Option<&'static str> {
+    QuestBook::get().quests.get(state.quest).filter(|_| open(state))?.mission.as_deref()
 }
 
 /// TRACK follows the picked quest, and so does starting a raid from its page.
