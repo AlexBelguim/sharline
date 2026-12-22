@@ -406,7 +406,7 @@ pub(crate) fn on_link_connected(
     // The campaign's enemies hold no seat (the squad's seats are the match's).
     let taken: Vec<(Entity, crate::bots::Seat)> = players
         .iter()
-        .filter(|(_, i, ..)| !(mode.is_campaign() && i.team == Some(Team::B)))
+        .filter(|(_, i, ..)| !(mode.is_campaign() && i.team == Some(Team::B)) && i.team != Some(Team::C))
         .map(|(e, i, .., bot)| (e, crate::bots::Seat { team: i.team, bot: bot.map(|b| b.added) }))
         .collect();
     let seats: Vec<crate::bots::Seat> = taken.iter().map(|(_, s)| *s).collect();
@@ -697,6 +697,11 @@ pub fn loadout_within(
     build_loadout(data, choice, mode, budget, false)
 }
 
+/// [`loadout_within`] for one of a boss's crew: no points, and a gun no loadout offers is fine (the MG-60 Pelican).
+pub(crate) fn crew_loadout(data: &GameData, choice: &LoadoutChoice, mode: MatchMode) -> Result<Loadout, LoadoutError> {
+    build_loadout(data, choice, mode, None, true)
+}
+
 /// [`loadout_within`], for a variant's own loadout too (`hidden_ok`: a gun no loadout offers, the LAUNCHERS GL-6).
 fn build_loadout(
     data: &GameData,
@@ -891,7 +896,10 @@ pub(crate) type Gear<'a> =
 /// Put a loadout on a living player now: a fresh gun, kit, shield and jetpack fuel (a hello, or a change in the lobby).
 pub(crate) fn equip(data: &GameData, l: Loadout, mode: MatchMode, gear: Gear) {
     let (mut lo, mut w, mut it, mut v, mut mv) = gear;
-    *w = PlayerWeapon(WeaponState::new(data, &l.weapon));
+    // The shot counter carries on: it names shot claims, and the host still holds this player's last shots. Starting
+    // again at 1, a new claim would be checked against an old shot of that number and refused.
+    let shot_seq = w.0.shot_seq;
+    *w = PlayerWeapon(WeaponState { shot_seq, ..WeaponState::new(data, &l.weapon) });
     *it = PlayerItems(ItemState::for_loadout(&l));
     *v = fresh_vitals(data, &l, mode);
     mv.0.fuel = loadout_fuel(data, &l);
@@ -1060,6 +1068,8 @@ fn receive_lobby_actions(
             // the lobby fits `max` seats (`None`: the players alone do not fit).
             let seats: Vec<(Entity, crate::bots::Seat)> = players
                 .iter()
+                // (a boss's crew holds none)
+                .filter(|p| p.0.team != Some(Team::C))
                 .map(|p| (p.5, crate::bots::Seat { team: p.0.team, bot: bot_order.get(p.5).ok().map(|b| b.added) }))
                 .collect();
             let trim = |max: u32, teams: bool| -> Option<Vec<Entity>> {
@@ -2094,10 +2104,11 @@ fn score_kill(m: &mut MatchState, killer: Option<Team>, victim: Option<Team>) ->
         return false;
     }
     // FRONTLINE: the posts decide the match, kills only clear the zone (and still count on the scoreboard).
-    match killer.filter(|_| m.has_teams() && !m.mode.is_frontline()) {
+    // (A boss's crew is worth none.)
+    match killer.filter(|_| m.has_teams() && !m.mode.is_frontline() && victim != Some(Team::C)) {
         Some(Team::A) => m.score_a += 1,
         Some(Team::B) => m.score_b += 1,
-        None => {}
+        Some(Team::C) | None => {}
     }
     true
 }
@@ -2737,6 +2748,33 @@ mod system_tests {
         let w = app.world();
         let s = w.get::<Score>(e).unwrap();
         (s.kills, s.deaths, w.get::<ServerPlayer>(e).unwrap().kill_seq)
+    }
+
+    /// A new loadout put on in place (the gun range) keeps the shot counter: no shot after it shares its number with
+    /// one the host still holds, so the claim finds its own shot.
+    #[test]
+    fn a_new_loadout_in_place_keeps_the_shot_counter() {
+        let mut app = App::new();
+        let e = player(&mut app, 1, None);
+        let d = GameData::embedded();
+        let l = Loadout::default_for(&d, MatchMode::Range);
+        app.world_mut().entity_mut(e).insert(PlayerItems(ItemState::for_loadout(&l)));
+        app.world_mut().get_mut::<PlayerWeapon>(e).unwrap().0.shot_seq = 40;
+        app.world_mut()
+            .run_system_once(
+                move |mut q: Query<(
+                    &mut PlayerLoadout,
+                    &mut PlayerWeapon,
+                    &mut PlayerItems,
+                    &mut Vitals,
+                    &mut PlayerMove,
+                )>| {
+                    let d = GameData::embedded();
+                    equip(&d, Loadout::default_for(&d, MatchMode::Range), MatchMode::Range, q.single_mut().unwrap());
+                },
+            )
+            .unwrap();
+        assert_eq!(app.world().get::<PlayerWeapon>(e).unwrap().0.shot_seq, 40);
     }
 
     /// Empty every spare magazine (the one in the gun stays).

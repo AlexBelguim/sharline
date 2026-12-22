@@ -2664,7 +2664,7 @@ mod tests {
             }
             // an automatic held through a reload runs dry twice: two clicks, for everyone
             if mode == FireMode::Auto {
-                let script = [(30, true, false, false), (400, true, false, true), (30, false, false, false)];
+                let script = [(30, true, false, false), (800, true, false, true), (30, false, false, false)];
                 let p = play(&gun, mode, &[2, 2], &script, 1);
                 assert_eq!((p.shots, p.own, p.theirs), (4, 2, 2), "{gun}: held through a reload ({p:?})");
             }

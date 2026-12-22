@@ -15,6 +15,7 @@
 //! A bot gives up its seat on its own when a player joins a full lobby or match (user direction 2026-10-09:
 //! "make bot give up automatically"): see [`seat_joiner`].
 
+use crate::boss::host::BossCrew;
 use crate::config::{Cli, CurrentLevel, Data};
 use crate::server::{
     ServerPlayer, free_seats, hostile, is_hosting, new_player, simulate_authoritative, spawn_for, spawn_roll,
@@ -50,7 +51,7 @@ impl Plugin for BotsPlugin {
             .add_systems(Update, (cli_bots, apply_bot_requests).chain().run_if(is_hosting))
             .add_systems(
                 FixedUpdate,
-                (drive_bots, send_callouts)
+                (wear_bodies, drive_bots, send_callouts)
                     .chain()
                     .in_set(SimSystems::Simulate)
                     .before(simulate_authoritative)
@@ -109,6 +110,22 @@ pub struct BotGoal(pub Option<(Vec3, f32)>);
 pub struct BotControl {
     pub frame: InputFrame,
     pub last_shot: Option<Shot>,
+}
+
+/// Puts every bot in its body (`bots.ron` `bodies`, in turn), whatever loadout it was just given: a join, a respawn, a
+/// variant's or a royale's own kit. The body is a hidden frame no loadout may ask for, so it goes on after the host's
+/// checks. A boss's crew has bodies of its own.
+pub(crate) fn wear_bodies(
+    tuning: Res<Tuning>,
+    data: Res<Data>,
+    mut bots: Query<(&Bot, &mut PlayerLoadout), (Changed<PlayerLoadout>, Without<BossCrew>)>,
+) {
+    for (bot, mut l) in &mut bots {
+        let Some(body) = tuning.0.body(bot.n).filter(|b| data.frames.get(b).is_some()) else { continue };
+        if l.0.frame != body {
+            l.0.frame = body.into();
+        }
+    }
 }
 
 /// Bot `n`'s player id: far from the host's 0 and from any netcode client id in practice.
@@ -258,8 +275,8 @@ pub(crate) fn apply_bot_requests(
     tuning: Res<Tuning>,
     level: Option<Res<CurrentLevel>>,
     matches: Query<&MatchState>,
-    players: Query<(Entity, &PlayerInfo, &PlayerMove, &Vitals), With<ServerPlayer>>,
-    bots: Query<(Entity, &Bot)>,
+    players: Query<(Entity, &PlayerInfo, &PlayerMove, &Vitals), (With<ServerPlayer>, Without<BossCrew>)>,
+    bots: Query<(Entity, &Bot), Without<BossCrew>>,
     mut commands: Commands,
 ) {
     if requests.0.is_empty() {
@@ -469,6 +486,7 @@ pub(crate) fn drive_bots(
         &mut PlayerNet,
         Option<&PlayerItems>,
         Option<&BotGoal>,
+        Option<&BossCrew>,
     )>,
     others: Query<(
         Entity,
@@ -581,7 +599,9 @@ pub(crate) fn drive_bots(
         .map(|o| o.1.0)
         .collect();
     let throw_lob = Lob::of_throw(&data.throwables);
-    for (id, info, mv, look, weapon, loadout, v, mut bot, mut ctl, mut sp, mut net, items, own_goal) in &mut bots {
+    for (id, info, mv, look, weapon, loadout, v, mut bot, mut ctl, mut sp, mut net, items, own_goal, crew) in &mut bots {
+        // A boss's crew fights as well as `bosses.ron` says.
+        let skill = crew.map_or(skill, |c| c.skill);
         if !net.ready {
             net.ready = true;
         }
@@ -724,6 +744,36 @@ pub fn view_move(yaw: f32, dir: Vec3) -> Vec2 {
 
 #[cfg(test)]
 mod tests {
+    /// Every body in `bots.ron` is a frame with the baseline's health and speed and no abilities (a bot's body is only
+    /// its look and its hitboxes), and a bot wears it over any loadout; a boss's crew keeps its own.
+    #[test]
+    fn bots_wear_their_bodies_in_turn() {
+        use bevy::ecs::system::RunSystemOnce;
+        let d = vetf_sim::GameData::embedded();
+        let t = BotTuning::embedded();
+        let base = d.frame(vetf_sim::frame::STANDARD);
+        assert!(!t.bodies.is_empty());
+        for b in &t.bodies {
+            let f = d.frames.get(b).unwrap_or_else(|| panic!("bots.ron: no frame {b}"));
+            assert_eq!((f.hp_mult, f.move_speed_mult), (base.hp_mult, base.move_speed_mult), "{b}: the baseline's");
+            assert!(f.passive.is_none() && f.ultimate.is_none() && !f.melee_only(), "{b}: no abilities, holds a gun");
+        }
+        let mut world = World::new();
+        world.insert_resource(Tuning(t.clone()));
+        world.insert_resource(Data(std::sync::Arc::new(d.clone())));
+        let l = crate::server::loadout_from_choice(&d, &crate::server::default_choice(&d), MatchMode::Tdm).unwrap();
+        let bot = |n: u32| Bot { n, added: 0, brain: BotBrain::new(0.0, 0.0, bot_id(n)), fresh: true };
+        let es: Vec<Entity> = (1..=4).map(|n| world.spawn((bot(n), PlayerLoadout(l.clone()))).id()).collect();
+        let person = world.spawn(PlayerLoadout(l.clone())).id();
+        world.run_system_once(wear_bodies).unwrap();
+        for (i, e) in es.iter().enumerate() {
+            let got = &world.get::<PlayerLoadout>(*e).unwrap().0;
+            assert_eq!(got.frame, t.bodies[i % t.bodies.len()]);
+            assert_eq!(got.weapon.weapon, l.weapon.weapon, "the gun is untouched");
+        }
+        assert_eq!(world.get::<PlayerLoadout>(person).unwrap().0.frame, l.frame, "players keep theirs");
+    }
+
     use super::*;
 
     /// The lobby's seat rules for bots: a free seat, the lowest free number, the smaller team, the last one

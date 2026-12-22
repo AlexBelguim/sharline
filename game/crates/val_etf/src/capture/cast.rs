@@ -92,6 +92,11 @@ pub fn place(world: &mut World, cast: &Cast) {
     for (i, f) in cast.frames.iter().enumerate() {
         frame(world, &data, FIRST_ID + i as u64, f);
     }
+    for (i, f) in cast.frames.iter().enumerate() {
+        if let Some(b) = &f.boss {
+            crate::boss::view::pose(world, FIRST_ID + i as u64, FIRST_ID, b.hook.as_deref(), b.swing_s);
+        }
+    }
     for (i, m) in cast.machines.iter().enumerate() {
         machine(world, FIRST_ID + 0x1000 + i as u64, m);
     }
@@ -109,7 +114,16 @@ fn frame(world: &mut World, data: &vetf_sim::GameData, id: u64, f: &CastFrame) {
     }
     // the range's rules: every gun and every tank
     let mode = MatchMode::Range;
-    let loadout = match crate::server::loadout_from_choice(data, &choice, mode) {
+    // A body no loadout offers (a boss, his crew): any gun, on the baseline's frame, and the body goes on after the
+    // checks, as in the match.
+    let hidden = data.frames.get(&f.frame).is_some_and(|b| b.hidden);
+    if hidden {
+        choice.frame = data.frames.offered_or_default(vetf_sim::frame::STANDARD).into();
+        choice.primary2 = None;
+        choice.sidearm = None;
+    }
+    let build = if hidden { crate::server::crew_loadout } else { crate::server::loadout_from_choice };
+    let loadout = match build(data, &choice, mode) {
         Ok(l) => l,
         Err(e) => {
             warn!("capture: cast frame {}: its loadout is refused ({e:?}); the frame's default instead", f.frame);
@@ -125,6 +139,9 @@ fn frame(world: &mut World, data: &vetf_sim::GameData, id: u64, f: &CastFrame) {
         }
     };
     let mut loadout = loadout;
+    if hidden {
+        loadout.frame = f.frame.clone();
+    }
     let mut items = vetf_sim::items::ItemState::for_loadout(&loadout);
     if let Some(r) = f.refill
         && let Some(vial) = data.items.items.iter().position(|i| i.vial == r.vial)

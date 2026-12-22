@@ -736,7 +736,7 @@ pub fn smoke_team_tint(
     let (a, b) = settings.map_or((crate::ui_kit::ALLY, crate::ui_kit::ENEMY), Settings::team_colors);
     let color = match team {
         Some(Team::A) => a,
-        Some(Team::B) => b,
+        Some(Team::B | Team::C) => b,
         None if viewer == Some(owner) => a,
         None => return neutral,
     };

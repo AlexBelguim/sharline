@@ -847,7 +847,16 @@ type PlayerRow<'a> = (
     &'a PlayerLoadout,
     &'a PlayerItems,
     Option<&'a ServerPlayer>,
+    Option<&'a Carries>,
 );
+
+/// What someone carries besides their loadout, for whoever searches their wreck (a quest's docker and his chip).
+#[derive(Component, Debug, Clone, Default)]
+pub struct Carries(pub Vec<Item>);
+
+/// On a dead player: the container (`WorldContainer::id`) their wreck is.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LeftWreck(pub u32);
 
 /// Every player's inventory, F on loot, the requests, the searches and the wrecks.
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
@@ -900,8 +909,8 @@ fn run_players(
     });
     // Only a raid from the menu brings things home.
     let raiding = matches.iter().next().is_some_and(|m| m.settings.raid && m.phase == MatchPhase::Live);
-    let mut wrecks: Vec<Container> = Vec::new();
-    for (_, id, info, mv, look, v, l, _, sp) in &players {
+    let mut wrecks: Vec<(Entity, Container)> = Vec::new();
+    for (body, id, info, mv, look, v, l, _, sp, carries) in &players {
         let dead = v.health.dead;
         let link = data.inventory.link_pocket(0, 0);
         match loot.carriers.get_mut(&id.0) {
@@ -917,12 +926,16 @@ fn run_players(
                 c.open = None;
                 let out = raid_out.as_ref().is_some_and(|o| o.0.contains(&id.0));
                 c.end_run(match_seed(id.0), out, data);
-                let items = c.inv.strip(&data.inventory);
+                let mut items = c.inv.strip(&data.inventory);
+                for mut i in carries.map(|c| c.0.clone()).unwrap_or_default() {
+                    i.uid = loot.uids.fresh();
+                    items.push(i);
+                }
                 if rules.wrecks && !items.is_empty() && !out {
                     let grid = pack((data.inventory.wreck_cols, 1), items, data);
                     let name = format!("WRECK · {}", info.name.to_uppercase());
                     let at = on_floor(&level, mv.0.pos + Vec3::Y * 0.3);
-                    wrecks.push(Container::new(0, name, ContainerLook::Wreck, at, look.yaw, grid));
+                    wrecks.push((body, Container::new(0, name, ContainerLook::Wreck, at, look.yaw, grid)));
                 }
             }
             Some(c) if !dead && c.dead => {
@@ -949,8 +962,9 @@ fn run_players(
             }
         }
     }
-    for w in wrecks {
-        loot.add_container(&mut commands, w);
+    for (body, w) in wrecks {
+        let id = loot.add_container(&mut commands, w);
+        commands.entity(body).try_insert(LeftWreck(id));
     }
     // F: the nearest of the loot and the doors and pick-ups wins.
     let item_pts: Vec<(u32, Vec3)> = loot.loose.iter().map(|l| (l.id, l.pos)).collect();
@@ -977,7 +991,7 @@ fn run_players(
     let all_doors: Vec<LevelDoor> = doors.iter().copied().collect();
     let mut pressed: Vec<Entity> = Vec::new();
     for p in presses.read() {
-        let Ok((e, id, _, mv, look, v, l, items, _)) = players.get(p.player) else { continue };
+        let Ok((e, id, _, mv, look, v, l, items, _, _)) = players.get(p.player) else { continue };
         if v.health.dead || pressed.contains(&e) {
             continue;
         }
@@ -1027,7 +1041,7 @@ fn run_players(
     let mut dropped: Vec<(u64, Item)> = Vec::new();
     for (link, req) in std::mem::take(&mut loot.requests) {
         let Some((pid, pe)) = by_link.get(&link).copied() else { continue };
-        let Ok((_, _, _, _, _, v, l, _, _)) = players.get(pe) else { continue };
+        let Ok((_, _, _, _, _, v, l, _, _, _)) = players.get(pe) else { continue };
         let rules = rules_for(l);
         let HostLoot { carriers, containers, uids, .. } = &mut *loot;
         let Some(c) = carriers.get_mut(&pid) else { continue };
@@ -1074,7 +1088,7 @@ fn run_players(
     }
     // Searches, and containers out of reach close.
     let reach = data.interact.reach_m + vetf_sim::inventory::world::CONTAINER_REACH_EXTRA_M + 1.0;
-    for (_, id, _, mv, _, v, l, _, _) in &players {
+    for (_, id, _, mv, _, v, l, _, _, _) in &players {
         let HostLoot { carriers, containers, emptied, .. } = &mut *loot;
         let Some(c) = carriers.get_mut(&id.0) else { continue };
         let Some(cid) = c.open else { continue };

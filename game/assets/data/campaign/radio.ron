@@ -76,14 +76,14 @@
             text: "The manifest is on the ground. Pick it up before it is lost.",
             priority: 1,
         ),
-        // QUEST 1, NOBODY HOME (nothing here may name the ship or the jar: the player learns of them in quest 3)
+        // QUEST 1, NOBODY HOME (nothing here may give away that the voice is a copy, or that the colonists are alive)
         "pell_q1_land": (
             speaker: Pell,
             text: "You're down. Nobody shot at you. Take a look around, and start with the houses.",
         ),
         "pell_q1_tables": (
             speaker: Pell,
-            text: "Tables laid. Doors open. Forty thousand people, and not one of them finished dinner.",
+            text: "Tables laid. Doors open. Forty thousand people in this one town, and not one of them finished dinner.",
         ),
         "pell_q1_hush": (
             speaker: Pell,
@@ -127,7 +127,7 @@
             speaker: Pell,
             text: "Got you. What you carry comes with you. That is how this works.",
         ),
-        // QUEST 2, STILL RUNNING (the same rule: no ship, no jar)
+        // QUEST 2, STILL RUNNING (the same rule)
         "pell_q2_land": (
             speaker: Pell,
             text: "Same port, west end. Eleven years with nobody here, and somebody still keeps the gate. Go and knock.",
@@ -150,6 +150,11 @@
         "pell_q2_clear": (
             speaker: Pell,
             text: "They're not broken. Something told them to stop you.",
+            priority: 1,
+        ),
+        "pell_q2_vial": (
+            speaker: Pell,
+            text: "They burned your shield down. It won't come back by itself. Open your arm, put a vial in.",
             priority: 1,
         ),
         "pell_q2_hound": (

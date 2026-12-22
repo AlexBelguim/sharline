@@ -1,0 +1,62 @@
+{
+  "PELICAN_SOCKET_Optic": {
+    "location": [
+      0.0,
+      -0.08,
+      0.1355
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "PELICAN_SOCKET_Stock": {
+    "location": [
+      0.0,
+      0.08,
+      0.056
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "PELICAN_SOCKET_Mag": {
+    "location": [
+      0.0,
+      -0.16,
+      -0.014
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "PELICAN_SOCKET_Muzzle": {
+    "location": [
+      0.0,
+      -0.835,
+      0.078
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "PELICAN_SOCKET_LeftHand": {
+    "location": [
+      0.0,
+      -0.298,
+      0.01
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  }
+}
