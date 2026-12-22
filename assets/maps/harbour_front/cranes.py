@@ -752,11 +752,12 @@ def quay_frame():
         for s in (-1, 1):
             m.block((min(s*3.4, s*9.8), y-.8, LEG-2.), (max(s*3.4, s*9.8), y+.8, LEG), 'plate', .05)
             m.bar((s*9., y, LEG-6.), (s*5.2, y, LEG-1.9), .5, .5, 'plate', .04, ends=False)
-    # the cable reel on the land-side sill, turned by its own gearbox
-    m.tube((5.2, YL-.86, 14.7), (5.2, YL-1.1, 14.7), 1.15, 'plate', 24, True)
-    m.tube((5.2, YL-1.1, 14.7), (5.2, YL-1.4, 14.7), .92, DARK, 24)
-    m.tube((5.2, YL-1.4, 14.7), (5.2, YL-1.46, 14.7), 1.15, 'plate', 24, True)
-    m.block((4.85, YL-1.0, 13.45), (5.55, YL-.2, 14.8), IRON, .04)
+    # the cable reel, hung on the land-side sill's outer face: players walk on top of it, up to y YL-1.6
+    y = YL-1.6
+    m.block((4.85, y-.14, 12.05), (5.55, y+.02, 13.4), IRON, .04)
+    m.tube((5.2, y-.14, 12.4), (5.2, y-.2, 12.4), 1.1, 'plate', 24, True)
+    m.tube((5.2, y-.2, 12.4), (5.2, y-.5, 12.4), .9, DARK, 24)
+    m.tube((5.2, y-.5, 12.4), (5.2, y-.56, 12.4), 1.1, 'plate', 24, True)
     # ribs down the legs' faces, a cable ladder up the water-side ones, cabinets at the walkway
     for sx in (-1, 1):
         x = sx*9.
@@ -766,9 +767,9 @@ def quay_frame():
                     for s in (-1, 1):
                         m.block((x+k-.03, y+s*.8-.05, z0), (x+k+.03, y+s*.8+.05, z1))
                         m.block((x+s*.8-.05, y+k-.03, z0), (x+s*.8+.05, y+k+.03, z1))
-            m.block((min(x-sx*.86, x-sx*1.2), y-.42, 13.75), (max(x-sx*.86, x-sx*1.2), y+.42, 15.35), WHITE, .03)
-            m.block((x-sx*1.21-.012, y-.02, 13.85), (x-sx*1.21+.012, y+.02, 15.25), DARK)
-            m.block((x-sx*1.21-.014, y+.12, 14.5), (x-sx*1.21+.014, y+.3, 14.75), GOLD)
+            m.block((min(x-sx*.8, x-sx*.94), y-.42, 13.75), (max(x-sx*.8, x-sx*.94), y+.42, 15.35), WHITE, .02)
+            m.block((x-sx*.95-.012, y-.02, 13.85), (x-sx*.95+.012, y+.02, 15.25), DARK)
+            m.block((x-sx*.95-.014, y+.12, 14.5), (x-sx*.95+.014, y+.3, 14.75), GOLD)
         cx = x+sx*.98
         for k in (-.2, .2):
             m.block((cx-.03, YW+k-.02, 13.7), (cx+.03, YW+k+.02, LEG+.4), STEEL)
@@ -780,7 +781,7 @@ def quay_frame():
             z += 1.6
         # knee plates where the sill meets the legs
         for y, d in ((YL, 1), (YW, -1)):
-            m.plate((x, y, 0), (0, d, 0), (1, 0, 0), [(.78, 13.45), (2.1, 13.45), (.78, 14.9)], -.04, .04)
+            m.plate((x, y, 0), (0, d, 0), (1, 0, 0), [(.78, 13.45), (1.15, 13.45), (.78, 14.1)], -.04, .04)
             m.plate((x, y, 0), (0, d, 0), (1, 0, 0), [(.78, 10.6), (2.1, 12.), (.78, 12.)], -.04, .04)
         # ribs and a lip on the top beam's outer face, a walkway inside it
         k = YL+1.6
@@ -794,14 +795,29 @@ def quay_frame():
         for y, s in ((YL, -1), (YW, 1)):
             for k in (4.4, 5.6, 6.8, 8.):
                 m.block((sx*k-.03, y+s*.84-.05, LEG-1.95), (sx*k+.03, y+s*.84+.05, LEG-.05))
-    # the way up: a stair in flights on the land side of the east leg, from the walkway on the sill to the boom
+    # the way up on the land side of the east leg: a ladder behind a locked guard, flat on the leg, from the walkway
+    # players reach (13.6) to a landing over their heads, then a stair in flights to the boom. None of it collides.
     x0, x1, rise = 7.75, 11.05, (LEG+.03-13.6)/9
     near, far = YL-1.38, YL-2.2
+    for x in (8.78, 9.22):
+        m.block((x-.025, YL-.9, 13.7), (x+.025, YL-.85, 13.6+rise+1.1), GOLD)
+    for k in range(13):
+        m.tube((8.78, YL-.875, 13.9+.3*k), (9.22, YL-.875, 13.9+.3*k), .016, GOLD, 6)
+    m.block((8.68, YL-.94, 13.7), (9.32, YL-.91, 15.75), 'hazard')
+    m.block((9.2, YL-.97, 14.62), (9.29, YL-.94, 14.76), STEEL)
+    t = 13.6+rise
+    m.block((9.35, near-.4, t-.07), (x1, near+.4, t), 'deck')
+    m.block((8.5, near-.4, t-.07), (9.35, near-.05, t), 'deck')
+    m.rail((8.53, near-.37, t), (x1, near-.37, t), step=1.2, skin=GOLD)
+    m.rail((8.53, near-.37, t), (8.53, near+.37, t), step=.8, skin=GOLD)
+    for x in (8.6, 10.6):
+        m.bar((min(x, 9.6), YL-.75, t-.6), (x, near-.3, t-.07), .08, .1, 'plate', ends=False)
     for k in range(9):
         z = 13.6+rise*k
         up = k % 2 == 0
         y = near if up else far
-        m.stair((x0 if up else x1, y, z), (x1 if up else x0, y, z+rise), .72)
+        if k:
+            m.stair((x0 if up else x1, y, z), (x1 if up else x0, y, z+rise), .72)
         lo, hi = (x1, x1+.85) if up else (x0-.85, x0)
         t = z+rise
         m.block((lo, far-.4, t-.07), (hi, near+.4, t), 'deck')
@@ -812,7 +828,7 @@ def quay_frame():
             m.bar((9.+(.6 if up else -.6), YL-.75, t-.5), ((lo+hi)/2, yy, t-.1), .1, .12, 'plate', ends=False)
     for x in (x0-.82, x1+.82):
         for y in (far-.36,):
-            m.bar((x, y, 13.6), (x, y, LEG-.2), .1, .1, 'plate', ends=False)
+            m.bar((x, y, 13.6+rise*(1 if x > 9. else 2)), (x, y, LEG-.2), .1, .1, 'plate', ends=False)
     m.block((x0-.85, YL-1.8, LEG-.04), (x1+.85, YL-.8, LEG+.03), 'deck')
     # the boom: two box girders on flanges, walkways outside, rails on top, hinged over the water-side legs
     z0, z1 = BOOM
