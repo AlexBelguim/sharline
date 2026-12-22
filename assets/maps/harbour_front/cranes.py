@@ -257,10 +257,77 @@ class Rig(bx.Build):
         self.bar(p-d*.1, p-d*.1+Vector((0, 0, .3)), .08, .05, STEEL, ends=False)
 
     def wheel(self, c, axis, r, w):
+        """A rail wheel: a narrow bright tread between two flanges, its web and hub set in."""
         c, axis = Vector(c), Vector(axis)
-        self.tube(c-axis*w/2, c+axis*w/2, r, STEEL, 16, True)
-        self.tube(c-axis*(w/2+.03), c+axis*(w/2+.03), r*.62, IRON, 12, True)
-        self.tube(c-axis*(w/2+.07), c+axis*(w/2+.07), r*.26, STEEL, 8, True)
+        self.tube(c-axis*(w/2-.03), c+axis*(w/2-.03), r, STEEL, 24)
+        for s in (-1, 1):
+            a, b = sorted((s*(w/2-.03), s*w/2))
+            self.tube(c+axis*a, c+axis*b, r+min(.035, r*.12), IRON, 24, True)
+        self.tube(c-axis*(w/2+.02), c+axis*(w/2+.02), r*.4, STEEL, 14, True)
+
+    def plate(self, o, along, across, pts, lo, hi, skin='plate'):
+        """A cut steel plate standing along `along`: its outline (distance, height) counter-clockwise, first corner convex,
+        from `lo` to `hi` across."""
+        o, a, t, z = Vector(o), Vector(along), Vector(across), Vector((0, 0, 1))
+        at = lambda p, k: o+a*p[0]+z*p[1]+t*k
+        self.face([at(p, lo) for p in pts], -t, a, z, skin)
+        self.face([at(p, hi) for p in pts], t, a, z, skin)
+        for p, q in zip(pts, pts[1:]+pts[:1]):
+            e = (a*(q[0]-p[0])+z*(q[1]-p[1])).normalized()
+            out = a*(q[1]-p[1])-z*(q[0]-p[0])
+            self.face([at(p, lo), at(q, lo), at(q, hi), at(p, hi)], out, e, t, skin)
+
+    def pair(self, o, along, across, pts, inner, thick, skin='plate'):
+        for s in (-1, 1):
+            lo, hi = sorted((s*inner, s*(inner+thick)))
+            self.plate(o, along, across, pts, lo, hi, skin)
+
+    def bogie(self, o, along, across, reach, r, inner, pin, motor=0, skin='plate'):
+        """Two flanged wheels at +-reach on the rail (its head .07 up) between deep side plates, a cap on each bearing,
+        the pin it rocks on, and on the `motor` side its drive."""
+        o, a, t = Vector(o), Vector(along), Vector(across)
+        z = Vector((0, 0, 1))
+        axle = .07+r
+        end = reach+r*.62
+        top = pin+.12
+        self.pair(o, a, t, [(-end, axle-.09), (end, axle-.09), (end, axle+.13), (r*.75, top), (-r*.75, top), (-end, axle+.13)], inner, .05, skin)
+        for s in (-1, 1):
+            c = o+a*s*reach+z*axle
+            self.wheel(c, t, r, .19)
+            self.tube(c-t*inner, c+t*inner, r*.24, STEEL, 10)
+            for q in (-1, 1):
+                f = inner+.05
+                self.tube(c+t*q*f, c+t*q*(f+.035), r*.5, GOLD, 16, True)
+                self.tube(c+t*q*(f+.035), c+t*q*(f+.06), r*.27, IRON, 12, True)
+                self.bolts(c+t*q*(f+.03), a*r*.27, z*r*.27, t*q, .014)
+            e = o+a*s*(end-.03)+z*(axle+.02)
+            self.bar(e-t*inner, e+t*inner, .05, .2, skin)
+        self.tube(o+z*pin-t*(inner+.1), o+z*pin+t*(inner+.1), .075, STEEL, 12, True)
+        if motor:
+            f = inner+.05
+            c = o+a*reach*.1+z*(axle+.06)
+            self.bar(c+t*motor*f, c+t*motor*(f+.16), .34, .3, IRON, .03)
+            self.tube(c+t*motor*(f+.09)+z*.12, c+t*motor*(f+.09)+z*.5, .1, WHITE, 12, True)
+            self.tube(c+t*motor*(f+.09)+z*.5, c+t*motor*(f+.09)+z*.57, .11, IRON, 12, True)
+
+    def stair(self, a, b, width, skin=GOLD):
+        """A flight from a up to b (the middle of its foot and head), with rails on both sides."""
+        a, b, z = Vector(a), Vector(b), Vector((0, 0, 1))
+        d = b-a
+        flat = Vector((d.x, d.y, 0)).normalized()
+        side = Vector((-flat.y, flat.x, 0))
+        for s in (-1, 1):
+            o = side*s*width/2
+            self.bar(a+o, b+o, .05, .22, skin, ends=False)
+            for h in (.55, 1.05):
+                self.tube(a+o+z*h, b+o+z*h, .022, skin, 5)
+            for k in range(4):
+                p = a.lerp(b, k/3)+o
+                self.tube(p, p+z*1.05, .022, skin, 5)
+        n = max(2, round(d.z/.26))
+        for k in range(1, n):
+            p = a.lerp(b, k/n)
+            self.bar(p-side*width/2, p+side*width/2, .24, .035, 'deck', ends=False)
 
 
 def yard_frame():
@@ -269,15 +336,17 @@ def yard_frame():
     for sx in (-1, 1):
         for sy in (-1, 1):
             x, y = sx*lx, sy*ly
-            # the bogie: a rocker over two wheels in their guards, buffers, the drive motor on the outside
-            m.block((x-.54, y-1.38, .46), (x+.54, y+1.38, .9), 'plate', .05)
+            # the travel gear: a rocker over two bogies of two flanged wheels, driven from the outside, and buffers
+            a, t = (0, 1, 0), (1, 0, 0)
             for s in (-1, 1):
-                m.block((x+s*.44-.06, y-1.2, .12), (x+s*.44+.06, y+1.2, .5), IRON, .02)
-                m.wheel((x, y+s*.82, .29), (1, 0, 0), .28, .5)
-                m.tube((x, y+s*1.36, .66), (x, y+s*1.45, .66), .17, IRON, 10, True)
-                m.tube((x, y+s*1.45, .66), (x, y+s*1.5, .66), .13, RED, 10, True)
-                m.bolts((x+sx*.54, y+s*.82, .68), (0, .13, 0), (0, 0, .1), (sx, 0, 0), .025)
-            m.tube((x+sx*.44, y, .32), (x+sx*.6, y, .32), .15, STEEL, 12, True)
+                m.bogie((x, y+s*.665, 0), a, t, .32, .25, .15, .6, sx)
+                m.block((x-.2, min(y+s*1.2, y+s*1.36), .5), (x+.2, max(y+s*1.2, y+s*1.36), .84), 'plate', .02)
+                m.tube((x, y+s*1.36, .68), (x, y+s*1.45, .68), .15, IRON, 12, True)
+                m.tube((x, y+s*1.45, .68), (x, y+s*1.5, .68), .11, RED, 12, True)
+            m.pair((x, y, 0), a, t, [(-1.24, .52), (-.4, .52), (-.25, .64), (.25, .64), (.4, .52), (1.24, .52), (1.24, .78), (.6, .9), (-.6, .9), (-1.24, .78)], .27, .06)
+            m.block((x-.27, y-1.2, .74), (x+.27, y+1.2, .78), 'plate')
+            m.block((x-.4, y-.55, .78), (x+.4, y+.55, .9), 'plate', .02)
+            m.tube((x-.38, y, .77), (x+.38, y, .77), .1, STEEL, 14, True)
             # the leg: saddle, stripes, column with its corner beads, flanged joints, capital
             m.block((x-.6, y-.6, .9), (x+.6, y+.6, 1.02), IRON, .015)
             m.bar((x, y, 1.02), (x, y, 2.1), 1.18, 1.18, 'hazard', .05, ends=False)
@@ -444,10 +513,9 @@ def west_frame():
     for sx in (-1, 1):
         for y, south in ((WY[0]+c, True), (WY[1]-c, False)):
             x = sx*hx
-            m.block((x-c, y-c+.05, .6), (x+c, y+c-.05, 1.2), 'plate', .05)
+            m.block((x-c, y-c+.05, .66), (x+c, y+c-.05, 1.2), 'plate', .05)
+            m.bogie((x, y, 0), (1, 0, 0), (0, 1, 0), .3, .25, .26, .56)
             for s in (-1, 1):
-                m.block((x-c+.04, y+s*(c-.14)-.05, .2), (x+c-.04, y+s*(c-.14)+.05, .66), IRON, .02)
-                m.wheel((x+s*WL*.23, y, .29), (0, 1, 0), .27, WL-.5)
                 m.bolts((x+s*WL*.23, y+s*(c-.05), .9), (.12, 0, 0), (0, 0, .13), (0, s, 0), .024)
                 m.tube((x+s*(c-.02), y, .9), (x+s*(c+.05), y, .9), .15, IRON, 10, True)
                 m.tube((x+s*(c+.05), y, .9), (x+s*(c+.09), y, .9), .11, RED, 10, True)
@@ -619,19 +687,30 @@ def quay_frame():
     for sx in (-1, 1):
         x = sx*9.
         for y in (YL, YW):
-            # travel gear along the quay: an equaliser over two trucks of two wheels
-            m.block((x-1.5, y-.5, 1.72), (x+1.5, y+.5, 2.2), 'plate', .05)
-            for t in (-1, 1):
-                c = x+t*1.22
-                m.block((c-1.08, y-.42, 1.02), (c+1.08, y+.42, 1.5), 'plate', .06)
-                m.tube((c, y-.56, 1.55), (c, y+.56, 1.55), .16, STEEL, 12, True)
-                for s in (-1, 1):
-                    m.block((c-.98, y+s*.36-.06, .42), (c+.98, y+s*.36+.06, 1.1), IRON, .02)
-                    m.tube((c+t*.15, y+s*.42, .82), (c+t*.15, y+s*.56, .82), .19, 'plate', 12, True)
-                for w in (-.55, .55):
-                    m.wheel((c+w, y, .5), (0, 1, 0), .43, .26)
-                m.tube((x+t*2.3, y, 1.28), (x+t*2.44, y, 1.28), .22, IRON, 12, True)
-                m.tube((x+t*2.44, y, 1.28), (x+t*2.55, y, 1.28), .17, RED, 12, True)
+            # travel gear along the quay: six flanged wheels in three bogies. A rocker carries two of them, and the main
+            # beam under the leg hangs between the rocker and the third, twice as far out, so every wheel bears the same
+            o, a, t = (x, y, 0), (sx, 0, 0), (0, 1, 0)
+            out = -1 if y == YL else 1
+            for k in (-1.56, 0, 1.56):
+                m.bogie((x+sx*k, y, 0), a, t, .39, .32, .15, .78, out if k else 0)
+            m.pair(o, a, t, [(-.22, .66), (.22, .66), (.5, .92), (1.06, .92), (1.34, .66), (1.78, .66), (1.78, .92), (1.04, 1.42), (.52, 1.42), (-.22, .92)], .255, .055)
+            m.tube((x+sx*.78, y-.47, 1.26), (x+sx*.78, y+.47, 1.26), .12, STEEL, 14, True)
+            m.pair(o, a, t, [(-1.84, .64), (-1.3, .64), (-.86, 1.28), (.46, 1.1), (1.08, 1.1), (1.08, 1.5), (.86, 2.18), (-.86, 2.18), (-1.84, 1.16)], .36, .07)
+            for k in (-1.56, 0, 1.56):
+                m.tube((x+sx*k, y-.33, .78), (x+sx*k, y+.33, .78), .1, STEEL, 12, True)
+            m.tube((x-sx*1.56, y-.47, .78), (x-sx*1.56, y+.47, .78), .11, STEEL, 14, True)
+            m.block((x-.84, y-.36, 1.55), (x+.84, y+.36, 2.18), 'plate')
+            m.tube((x, y-.5, 1.72), (x, y+.5, 1.72), .24, STEEL, 18, True)
+            m.tube((x, y-.53, 1.72), (x, y+.53, 1.72), .13, GOLD, 14, True)
+            for q in (-1, 1):
+                for k in (-.55, .55):
+                    m.block((x+k-.03, y+q*.43-.04, 1.45), (x+k+.03, y+q*.43+.04, 2.16))
+            for q in (-1, 1):
+                m.bar((x+q*2.18, y, .92), (x+q*2.3, y, .92), .5, .42, 'hazard', .02)
+                m.tube((x+q*2.3, y, .92), (x+q*2.42, y, .92), .18, IRON, 14, True)
+                m.tube((x+q*2.42, y, .92), (x+q*2.52, y, .92), .14, RED, 14, True)
+                # the rail sweep before the first wheel
+                m.bar((x+q*2.33, y, .1), (x+q*2.26, y, .75), .22, .04, IRON)
             # the leg
             m.bar((x, y, 2.2), (x, y, 3.6), 1.68, 1.68, 'hazard', .06, ends=False)
             m.block((x-.84, y-.84, 2.18), (x+.84, y+.84, 2.3), IRON, .02)
@@ -678,15 +757,63 @@ def quay_frame():
     m.tube((5.2, YL-1.1, 14.7), (5.2, YL-1.4, 14.7), .92, DARK, 24)
     m.tube((5.2, YL-1.4, 14.7), (5.2, YL-1.46, 14.7), 1.15, 'plate', 24, True)
     m.block((4.85, YL-1.0, 13.45), (5.55, YL-.2, 14.8), IRON, .04)
-    # the way up the land-side leg: caged ladders between landings
-    x, y = 9., YL-.98
-    z = 17.
-    while z < LEG-3:
-        t = min(z+7.4, LEG-1.)
-        m.ladder(x, y, z, t, (0, -1, 0))
-        m.block((x-.9, YL-2., t-.1), (x+.9, YL-.8, t-.04), 'deck')
-        m.rail((x-.88, YL-1.98, t-.04), (x+.88, YL-1.98, t-.04), toe=False)
-        z = t
+    # ribs down the legs' faces, a cable ladder up the water-side ones, cabinets at the walkway
+    for sx in (-1, 1):
+        x = sx*9.
+        for y in (YL, YW):
+            for z0, z1 in ((3.85, 10.55), (16.55, 23.95), (24.25, 31.95), (32.25, LEG-2.1)):
+                for k in (-.36, .36):
+                    for s in (-1, 1):
+                        m.block((x+k-.03, y+s*.8-.05, z0), (x+k+.03, y+s*.8+.05, z1))
+                        m.block((x+s*.8-.05, y+k-.03, z0), (x+s*.8+.05, y+k+.03, z1))
+            m.block((min(x-sx*.86, x-sx*1.2), y-.42, 13.75), (max(x-sx*.86, x-sx*1.2), y+.42, 15.35), WHITE, .03)
+            m.block((x-sx*1.21-.012, y-.02, 13.85), (x-sx*1.21+.012, y+.02, 15.25), DARK)
+            m.block((x-sx*1.21-.014, y+.12, 14.5), (x-sx*1.21+.014, y+.3, 14.75), GOLD)
+        cx = x+sx*.98
+        for k in (-.2, .2):
+            m.block((cx-.03, YW+k-.02, 13.7), (cx+.03, YW+k+.02, LEG+.4), STEEL)
+        for k in (-.12, -.04, .05, .13):
+            m.tube((cx+sx*.05, YW+k, 13.7), (cx+sx*.05, YW+k, LEG+.4), .034, DARK, 6)
+        z = 14.2
+        while z < LEG:
+            m.block((min(x+sx*.78, cx+sx*.09), YW-.24, z), (max(x+sx*.78, cx+sx*.09), YW+.24, z+.05), IRON)
+            z += 1.6
+        # knee plates where the sill meets the legs
+        for y, d in ((YL, 1), (YW, -1)):
+            m.plate((x, y, 0), (0, d, 0), (1, 0, 0), [(.78, 13.45), (2.1, 13.45), (.78, 14.9)], -.04, .04)
+            m.plate((x, y, 0), (0, d, 0), (1, 0, 0), [(.78, 10.6), (2.1, 12.), (.78, 12.)], -.04, .04)
+        # ribs and a lip on the top beam's outer face, a walkway inside it
+        k = YL+1.6
+        while k < YW-1.2:
+            for s in (-1, 1):
+                m.block((x+s*.84-.05, k-.03, LEG-1.95), (x+s*.84+.05, k+.03, LEG-.05))
+            k += 1.55
+        m.block((x-.92, YL-.8, LEG-.04), (x+.92, YW+.8, LEG+.03), 'plate')
+        m.block((x-.92, YL-.8, LEG-2.05), (x+.92, YW+.8, LEG-1.98), 'plate')
+        m.rail((x+sx*.86, YL+1.2, LEG+.03), (x+sx*.86, YW-4.4, LEG+.03), skin=GOLD)
+        for y, s in ((YL, -1), (YW, 1)):
+            for k in (4.4, 5.6, 6.8, 8.):
+                m.block((sx*k-.03, y+s*.84-.05, LEG-1.95), (sx*k+.03, y+s*.84+.05, LEG-.05))
+    # the way up: a stair in flights on the land side of the east leg, from the walkway on the sill to the boom
+    x0, x1, rise = 7.75, 11.05, (LEG+.03-13.6)/9
+    near, far = YL-1.38, YL-2.2
+    for k in range(9):
+        z = 13.6+rise*k
+        up = k % 2 == 0
+        y = near if up else far
+        m.stair((x0 if up else x1, y, z), (x1 if up else x0, y, z+rise), .72)
+        lo, hi = (x1, x1+.85) if up else (x0-.85, x0)
+        t = z+rise
+        m.block((lo, far-.4, t-.07), (hi, near+.4, t), 'deck')
+        edge = hi-.03 if up else lo+.03
+        m.rail((edge, far-.37, t), (edge, near+.37, t), step=1.2, skin=GOLD)
+        m.rail((lo+.03, far-.37, t), (hi-.03, far-.37, t), step=1.2, skin=GOLD)
+        for yy in (near, far):
+            m.bar((9.+(.6 if up else -.6), YL-.75, t-.5), ((lo+hi)/2, yy, t-.1), .1, .12, 'plate', ends=False)
+    for x in (x0-.82, x1+.82):
+        for y in (far-.36,):
+            m.bar((x, y, 13.6), (x, y, LEG-.2), .1, .1, 'plate', ends=False)
+    m.block((x0-.85, YL-1.8, LEG-.04), (x1+.85, YL-.8, LEG+.03), 'deck')
     # the boom: two box girders on flanges, walkways outside, rails on top, hinged over the water-side legs
     z0, z1 = BOOM
     hinge = YW+3.4
@@ -704,7 +831,7 @@ def quay_frame():
         # the outer walkway on its brackets
         w0, w1 = sorted((s*4.6, s*5.55))
         m.block((w0, BY0, z1-1.22), (w1, BY1, z1-1.16), 'deck')
-        m.rail((s*5.5, BY0, z1-1.16), (s*5.5, BY1, z1-1.16), step=3.)
+        m.rail((s*5.5, BY0, z1-1.16), (s*5.5, BY1, z1-1.16), step=3., skin=GOLD)
         k = BY0+2.
         while k < BY1:
             m.bar((s*4.55, k, z1-2.), (s*5.45, k, z1-1.22), .07, .1, 'plate', ends=False)
@@ -723,6 +850,33 @@ def quay_frame():
         m.mark((face, 74. if s > 0 else 88., z0+.18), right, (0, 0, 1), (s, 0, 0), 14., 1.75, 'port')
         for y in (52., 68., 84., 100.):
             m.flood((s*3.1, y, z0-.36), (0, .1, -1))
+    # what runs along the boom: pipes under the girders, splices, striped tips and the trolley's loops of cable
+    for s in (-1, 1):
+        x = s*4.
+        for k in (-.42, -.3):
+            m.tube((x+s*k, BY0+1., z0-.38), (x+s*k, BY1-2., z0-.38), .045, STEEL, 6)
+        k = BY0+2.
+        while k < BY1-2.:
+            m.block((x+s*.36-.14, k-.03, z0-.44), (x+s*.36+.14, k+.03, z0-.3), IRON)
+            k += 4.
+        for y in (38., 66., 94., 106.):
+            for q in (-1, 1):
+                m.block((x+q*.565-.02, y-.55, z0+.02), (x+q*.565+.02, y+.55, z1-1.35))
+                for e in (-.3, .3):
+                    m.bolts((x+q*.585, y+e, (z0+z1-1.3)/2), (0, .12, 0), (0, 0, .75), (q, 0, 0), .03)
+        m.block((x-.6, BY1-2.6, z0-.17), (x+.6, BY1-.6, z1-1.3), 'hazard')
+        for q in (-1, 1):
+            m.bolts((x+q*.79, hinge, z1-.7), (0, .9, 0), (0, 0, .55), (q, 0, 0), .05)
+            m.bolts((x+q*.79, hinge, z1-.1), (0, .45, 0), (0, 0, .5), (q, 0, 0), .05)
+    ty = -5.72
+    m.block((ty-.05, 40., z1-1.34), (ty+.05, 112., z1-1.24), STEEL)
+    k = 40.4
+    while k < 111.:
+        m.block((ty-.04, k-.1, z1-1.46), (ty+.04, k+.1, z1-1.3), IRON)
+        pts = [(ty, k+1.8*i/8, z1-1.44-1.15*sin(pi*i/8)) for i in range(9)]
+        for a, b in zip(pts, pts[1:]):
+            m.bar(a, b, .16, .035, DARK, ends=False)
+        k += 1.8
     y = BY0+3.
     while y < BY1:
         if y+6. < 47. or y > 94.:
@@ -732,7 +886,7 @@ def quay_frame():
         y += 6.
     m.bar((-4.6, BY1-.25, z1-1.7), (4.6, BY1-.25, z1-1.7), .5, 2.6, 'plate', .04)
     m.block((-4.6, BY1, z1-1.22), (4.6, BY1+.9, z1-1.16), 'deck')
-    m.rail((-5.5, BY1+.88, z1-1.16), (5.5, BY1+.88, z1-1.16))
+    m.rail((-5.5, BY1+.88, z1-1.16), (5.5, BY1+.88, z1-1.16), skin=GOLD)
     # the A-frame, its ladder and the stays: pairs of flat links on pins
     apex, ay = 66., YW-3.
     for s in (-1, 1):
@@ -753,13 +907,23 @@ def quay_frame():
                 m.tube(p-Vector((.27, 0, 0)), p+Vector((.27, 0, 0)), .16, STEEL, 10, True)
             m.block((end.x-.3, end.y-.55, z1), (end.x+.3, end.y+.55, z1+.4), 'plate', .04)
             m.tube(end-Vector((.32, 0, 0)), end+Vector((.32, 0, 0)), .16, STEEL, 10, True)
+    # rungs up the A-frame's east leg to the platform
+    foot, top = Vector((9., ay, LEG)), Vector((3.2, ay, apex))
+    d = (top-foot).normalized()
+    for s in (-.22, .22):
+        m.tube(foot+d*1.+Vector((.12, .72, s*0))+Vector((0, .0, 0))+Vector((s, 0, .1)), top+Vector((.12+s, .72, .1)), .025, GOLD, 5)
+    k = 1.2
+    while k < (top-foot).length:
+        p = foot+d*k+Vector((.12, .72, .1))
+        m.tube(p-Vector((.22, 0, 0)), p+Vector((.22, 0, 0)), .016, GOLD, 4)
+        k += .4
     for t in (.35, .7):
         a, b = [Vector((s*9., ay, LEG)).lerp(Vector((s*3.2, ay, apex)), t) for s in (-1, 1)]
         m.bar(a, b, .55, .6, 'plate', .05, ends=False)
     m.block((-4., ay-.8, apex-.6), (4., ay+.8, apex+.8), 'plate', .08)
     m.block((-4.2, ay-1.1, apex+.8), (4.2, ay+1.1, apex+.86), 'deck')
     for q in (-1.08, 1.08):
-        m.rail((-4.18, ay+q, apex+.86), (4.18, ay+q, apex+.86))
+        m.rail((-4.18, ay+q, apex+.86), (4.18, ay+q, apex+.86), skin=GOLD)
     for x in (-2.2, -1.2, 1.2, 2.2):
         m.tube((x-.08, ay, apex+1.35), (x+.08, ay, apex+1.35), .5, 'plate', 18, True)
         m.block((x-.2, ay-.2, apex+.86), (x+.2, ay+.2, apex+1.4), IRON)
@@ -792,8 +956,49 @@ def quay_frame():
         m.tube((x, hy0+3., hz+.7), (x, hy0+3., hz+.8), .7, IRON, 16, True)
     m.block((-3.2, hy0+6.4, hz+.2), (.4, hy0+8.8, hz+1.25), WHITE, .05)
     m.block((-3.0, hy0+8.79, hz+.4), (.2, hy0+8.83, hz+1.1), IRON)
+    # a gallery round it on brackets, beams under it, the port's name, windows, a service crane and flues
+    for s in (-1, 1):
+        lo, hi = sorted((s*6., s*6.95))
+        m.block((lo, BY0-.95, z1+.08), (hi, BY0+11., z1+.14), 'deck')
+        m.rail((s*6.92, BY0-.92, z1+.14), (s*6.92, BY0+11., z1+.14), skin=GOLD)
+        m.rail((lo+.03, BY0+10.97, z1+.14), (hi-.03, BY0+10.97, z1+.14), step=1., skin=GOLD)
+        for k in range(5):
+            y = BY0+.3+k*2.6
+            m.bar((s*4.5, y, z1-.95), (s*6.85, y, z1+.02), .1, .14, 'plate', ends=False)
+        right = (0, 1, 0) if s > 0 else (0, -1, 0)
+        m.mark((s*5.905, hy0+2.8 if s > 0 else hy1-2.8, z1+2.72), right, (0, 0, 1), (s, 0, 0), 5., .76, 'port')
+        m.block((min(s*5.8, s*5.93), hy0-.05, hz-.5), (max(s*5.8, s*5.93), hy1+.05, hz-.02), 'plate')
+        m.block((min(s*5.8, s*5.95), hy0+4.75, z1+.16), (max(s*5.8, s*5.95), hy0+5.85, z1+2.4), 'plate', .02)
+        m.block((min(s*5.95, s*5.97), hy0+5.02, z1+1.5), (max(s*5.95, s*5.97), hy0+5.58, z1+2.1), GLASS)
+        m.flood((s*6.05, hy0+5.3, z1+2.62), (s*.5, 0, -1))
+        for y in (hy0+.7, hy1-.7):
+            m.tube((s*6.02, y, z1+.16), (s*6.02, y, hz), .05, IRON, 6)
+    m.block((-6., BY0-.95, z1+.08), (6., BY0, z1+.14), 'deck')
+    m.rail((-6.9, BY0-.92, z1+.14), (6.9, BY0-.92, z1+.14), skin=GOLD)
+    m.block((-5.95, hy0-.06, hz-.5), (5.95, hy0+.02, hz-.02), 'plate')
+    m.block((-5.95, hy1-.02, hz-.5), (5.95, hy1+.06, hz-.02), 'plate')
+    for x in (-3.9, -1.3, 1.3, 3.9):
+        m.block((x-.75, hy0-.05, z1+1.3), (x+.75, hy0+.02, z1+2.5), IRON)
+        m.block((x-.66, hy0-.07, z1+1.4), (x+.66, hy0-.05, z1+2.4), GLASS)
+        m.block((x-.02, hy0-.085, z1+1.4), (x+.02, hy0-.06, z1+2.4), WHITE)
+    for k in range(5):
+        y = BY0+.6+k*2.45
+        m.block((-3.45, y-.16, z1-.7), (3.45, y+.16, z1-.62), 'plate')
+        m.block((-3.45, y-.04, z1-.62), (3.45, y+.04, z1-.06), 'plate')
+        m.block((-3.45, y-.16, z1-.06), (3.45, y+.16, z1), 'plate')
+    for x in (1.6, 5.2):
+        for y in (hy0+5.2, hy1-.5):
+            m.bar((x, y, hz+.2), (x, y, hz+2.3), .16, .16, GOLD, ends=False)
+        m.bar((x, hy0+5., hz+2.38), (x, hy1+1.6, hz+2.38), .16, .26, GOLD)
+    m.bar((1.3, hy1+.7, hz+2.62), (5.5, hy1+.7, hz+2.62), .2, .26, GOLD)
+    m.block((3.1, hy1+.45, hz+1.95), (3.8, hy1+.95, hz+2.45), WHITE, .04)
+    m.tube((3.45, hy1+.7, hz+1.95), (3.45, hy1+.7, hz+1.1), .025, DARK, 5)
+    m.block((3.33, hy1+.6, hz+.9), (3.57, hy1+.8, hz+1.12), GOLD, .03)
+    for x in (-4.8, -4.3):
+        m.tube((x, hy1-.8, hz+.2), (x, hy1-.8, hz+2.1), .11, IRON, 10, True)
+        m.tube((x, hy1-.8, hz+2.1), (x, hy1-.8, hz+2.2), .17, STEEL, 10, True)
     for a, b in (((-6., BY0), (-6., BY0+11.)), ((6., BY0), (6., BY0+11.)), ((-6., BY0), (6., BY0))):
-        m.rail((*a, hz+.22), (*b, hz+.22), step=2.2)
+        m.rail((*a, hz+.22), (*b, hz+.22), step=2.2, skin=GOLD)
     return m
 
 
@@ -814,7 +1019,7 @@ def quay_trolley():
             m.tube((x, y, .8), (x, y+q*.2, .8), .14, RED, 10, True)
     m.block((-4.6, -2.2, 1.15), (4.6, 2.2, 1.2), 'deck')
     for y in (-2.15, 2.15):
-        m.rail((-4.55, y, 1.2), (4.55, y, 1.2))
+        m.rail((-4.55, y, 1.2), (4.55, y, 1.2), skin=GOLD)
     # the winch house: open below, two drums, a gearbox and motors under a louvred hood
     for y in (-1., 1.):
         m.tube((-1.7, y, 1.75), (1.7, y, 1.75), .42, STEEL, 18)
@@ -874,7 +1079,7 @@ if __name__ == '__main__':
         obj = bpy.data.objects.new(name, me)
         obj.location = at
         scene.collection.objects.link(obj)
-    assert total < 100000, total
+    assert total < 120000, total
     out = ROOT/'game/assets/maps/harbour_front/cranes.glb'
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE/'cranes.blend'), compress=True)
     bpy.ops.export_scene.gltf(filepath=str(out), export_format='GLB', export_apply=True, export_yup=True,

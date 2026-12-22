@@ -15,6 +15,7 @@ mod berth;
 mod boxes;
 pub mod fittings;
 pub mod gantry;
+mod lorries;
 pub mod pieces;
 pub mod scenery;
 mod ship;
@@ -49,8 +50,10 @@ impl Plugin for Art {
     fn build(&self, app: &mut App) {
         // the cel, water and sky materials' plugins are Harbour Yard's (HarbourPlugin), as is the yard crane's
         // animation (it moves every `YardPart`)
-        app.add_systems(OnEnter(AppState::InGame), spawn)
-            .add_systems(Update, (animate, boxes::place, steelwork::place).run_if(in_state(AppState::InGame)));
+        app.add_systems(OnEnter(AppState::InGame), spawn).add_systems(
+            Update,
+            (animate, boxes::place, steelwork::place, lorries::place).run_if(in_state(AppState::InGame)),
+        );
     }
 }
 
@@ -376,6 +379,7 @@ fn spawn(
     let berth_kit = berth::separate(&mut layout.yard);
     let sampling_room = transfer::separate(&mut layout);
     let ship_kit = ship::separate(&mut layout);
+    let parked = lorries::separate(&mut layout);
     let has_sampling_room = sampling_room.is_some();
     let (art, spots) = meshes_and_boxes(&layout, true);
     info!(
@@ -503,6 +507,7 @@ fn spawn(
     }
     boxes::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root, spots);
     steelwork::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root);
+    lorries::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root, parked);
     crate::harbour::sky::spawn(&mut commands, &mut meshes, &mut sky_materials, &data.sky, root);
     spawn_movers(&mut commands, &mut meshes, &mut materials, &mut mats, cel, root);
 }
@@ -565,6 +570,9 @@ fn spawn_movers(
         let parent = commands.spawn((Name::new(format!("{mover:?}")), mover, tf, vis, ChildOf(root))).id();
         if let Mover::Box { colour, .. } = mover {
             commands.entity(parent).insert(boxes::Carried { colour, len: BOX_L, at: Transform::default() });
+        }
+        if let Some(lorry) = lorries::part(mover) {
+            commands.entity(parent).insert(lorry);
         }
         if let Some(swap) = steelwork::swap(port, mover) {
             commands.entity(parent).insert(swap);
