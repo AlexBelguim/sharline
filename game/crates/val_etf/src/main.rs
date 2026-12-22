@@ -73,6 +73,7 @@ mod showhome_kit;
 mod showhome_v3;
 mod social;
 mod sound;
+mod stash;
 mod streaks;
 mod texture_style;
 mod throwables;
@@ -255,6 +256,8 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     app.add_plugins(ground_cover::GroundCoverPlugin);
     // Looting (DIRECTION_LOG 40): the world's loot, loot boxes, everyone's inventory and the inventory screen.
     app.add_plugins(world_loot::WorldLootPlugin);
+    // What the raids brought home (SHIP_WORKSHOP.md).
+    app.add_plugins(stash::StashPlugin);
     // The gun range's modes: stations, drills and target bots, the grenade yard, the holo boards (DIRECTION_LOG 35).
     app.add_plugins(range::RangePlugin);
     // The Caretakers' machines (DIRECTION_LOG 52): HOUND and SKITTER, run by the host, drawn by everyone.

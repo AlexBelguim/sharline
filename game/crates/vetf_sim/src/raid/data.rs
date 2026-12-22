@@ -64,6 +64,8 @@ pub struct HudWords {
     /// Once a player's raid is over.
     pub out: String,
     pub out_line: String,
+    /// The same when it brought something home, after how many: "7 ITEMS IN YOUR STASH".
+    pub out_haul: String,
     /// A switch's hold bar: "HOLD F: <prompt>".
     pub hold: String,
     /// In an extract that needs a frame upgrade the player lacks: "NEEDS DEEP SEAL" (FRAME_UPGRADES.md section 6).

@@ -16,6 +16,7 @@ use vetf_net::*;
 use vetf_sim::GameData;
 use vetf_sim::build_mode::{LootGroup, LootSpot};
 use vetf_sim::inventory::gear::{GearMap, GunView, gun_view, loadout_of, read_loose, read_rounds, use_heal, use_throw};
+use vetf_sim::inventory::haul::{Tally, bring_home};
 use vetf_sim::inventory::raid::{Open, Port, Rules};
 use vetf_sim::inventory::world::{
     Container, ContainerLook, LooseItem, LootSource, LootTarget, Search, SpotPlan, cabinet_sources, loot_target, pack,
@@ -91,6 +92,38 @@ struct Carrier {
     /// How the last loadout maps to the inventory, and each gun port's view the weapon runs with.
     map: GearMap,
     views: [Option<GunView>; 3],
+    /// The raid they are in (none: not in one, or it is over for them).
+    run: Option<Run>,
+    /// What their last raid brought home.
+    haul: Option<Haul>,
+}
+
+/// One player's raid, for what it brings home ([`vetf_sim::inventory::haul`]).
+struct Run {
+    /// What they were handed at its start, less what they used up since.
+    issued: Tally,
+    /// What they hold, as counted at this `rev` of the inventory.
+    held: (u32, Tally),
+}
+
+impl Run {
+    fn start(inv: &RaidInv, data: &GameData) -> Self {
+        let issued = Tally::issued(inv, data);
+        Self { held: (inv.rev, issued.clone()), issued }
+    }
+
+    /// Count what they hold, if it changed. What they held before, if so.
+    fn recount(&mut self, inv: &RaidInv, data: &GameData) -> Option<Tally> {
+        let now = (self.held.0 != inv.rev).then(|| (inv.rev, Tally::held(inv, data, &self.issued)))?;
+        Some(std::mem::replace(&mut self.held, now).1)
+    }
+
+    /// The weapon, the heals and the throwables used something up since the last count.
+    fn used(&mut self, inv: &RaidInv, data: &GameData) {
+        if let Some(before) = self.recount(inv, data) {
+            self.issued.spend(&before, &self.held.1);
+        }
+    }
 }
 
 impl Carrier {
@@ -107,7 +140,25 @@ impl Carrier {
             seen: None,
             map: GearMap::default(),
             views: Default::default(),
+            run: None,
+            haul: None,
         }
+    }
+
+    /// A raid starts for them. The link pocket's things went home with the last one.
+    fn start_run(&mut self, data: &GameData) {
+        self.inv.link.items.clear();
+        self.inv.rev = self.inv.rev.wrapping_add(1);
+        self.run = Some(Run::start(&self.inv, data));
+        self.haul = None;
+    }
+
+    /// Their raid is over (if they were in one): what it brings home, and the link pocket emptied into it.
+    fn end_run(&mut self, id: u64, out: bool, data: &GameData) {
+        let Some(run) = self.run.take() else { return };
+        self.haul = Some(Haul { id, out, items: bring_home(&self.inv, &run.issued, out, data) });
+        self.inv.link.items.clear();
+        self.inv.rev = self.inv.rev.wrapping_add(1);
     }
 }
 
@@ -288,6 +339,18 @@ impl HostLoot {
             i.uid = self.uids.fresh();
         }
         items
+    }
+
+    /// Two finds for `player`: a key in the link pocket and one in the bay.
+    #[cfg(test)]
+    pub fn give_for_test(&mut self, player: u64) {
+        let c = self.carriers.get_mut(&player).expect("a carrier");
+        c.inv.bay.items.clear();
+        for (id, grid) in [("pocket", &mut c.inv.link), ("bay", &mut c.inv.bay)] {
+            let item = Item::new(self.uids.fresh(), vetf_sim::inventory::ItemKind::Key(id.into()));
+            grid.items.push(vetf_sim::inventory::Placed { x: 0, y: 0, rotated: false, item });
+        }
+        c.inv.rev = c.inv.rev.wrapping_add(1);
     }
 
     /// How many times the level's loot was laid out: a new layout has new containers.
@@ -659,6 +722,8 @@ fn run_players(
         }
         keep
     });
+    // Only a raid from the menu brings things home.
+    let raiding = matches.iter().next().is_some_and(|m| m.settings.raid && m.phase == MatchPhase::Live);
     let mut wrecks: Vec<Container> = Vec::new();
     for (_, id, info, mv, look, v, l, _, sp) in &players {
         let dead = v.health.dead;
@@ -674,8 +739,10 @@ fn run_players(
                 // their kit out: no wreck.)
                 c.dead = true;
                 c.open = None;
+                let out = raid_out.as_ref().is_some_and(|o| o.0.contains(&id.0));
+                c.end_run(match_seed(id.0), out, data);
                 let items = c.inv.strip(&data.inventory, &mut loot.uids);
-                if rules.wrecks && !items.is_empty() && !raid_out.as_ref().is_some_and(|o| o.0.contains(&id.0)) {
+                if rules.wrecks && !items.is_empty() && !out {
                     let grid = pack((data.inventory.wreck_cols, 1), items, data);
                     let name = format!("WRECK · {}", info.name.to_uppercase());
                     let at = on_floor(&level, mv.0.pos + Vec3::Y * 0.3);
@@ -696,6 +763,14 @@ fn run_players(
                 c.seen = None;
             }
             Some(_) => {}
+        }
+        if let Some(c) = loot.carriers.get_mut(&id.0) {
+            if !raiding {
+                // Time ran out with them still in there.
+                c.end_run(match_seed(id.0), false, data);
+            } else if !c.dead && c.run.is_none() {
+                c.start_run(data);
+            }
         }
     }
     for w in wrecks {
@@ -832,11 +907,12 @@ fn run_players(
     for (pid, c) in &loot.carriers {
         let view = c.open.and_then(|id| loot.containers.iter().find(|x| x.id == id)).map(|x| view_of(x, c, *pid));
         let Ok(mut pi) = inventories.get_mut(c.entity) else { continue };
-        if pi.inv != c.inv || pi.open != view || pi.refused != c.refused || pi.done != c.done {
+        if pi.inv != c.inv || pi.open != view || pi.refused != c.refused || pi.done != c.done || pi.haul != c.haul {
             pi.inv = c.inv.clone();
             pi.open = view;
             pi.refused = c.refused;
             pi.done = c.done;
+            pi.haul = c.haul.clone();
         }
     }
     // (a cabinet is empty once every compartment is)
@@ -898,6 +974,10 @@ fn sync_gear(
                 Rules { data, frame, primary2: slots.primary2, sidearm: slots.sidearm, loose: rules.loose.is_some() };
             let keep = std::mem::replace(&mut c.inv.link, vetf_sim::inventory::Grid::new(0, 0));
             let mut inv = RaidInv::from_loadout(&lo.0, &r, uids, link);
+            // (in a raid: handed out afresh, whatever the pocket keeps still found)
+            if c.run.is_some() {
+                c.run = Some(Run::start(&inv, data));
+            }
             if (keep.w, keep.h) == (inv.link.w, inv.link.h) {
                 inv.link = keep;
             }
@@ -910,6 +990,9 @@ fn sync_gear(
         c.dirty |= c.seen.as_ref().is_some_and(|s| *s != lo.0);
         // What the weapon did comes back into the magazines.
         if c.seen.is_some() && !rebuilt && c.seen.as_ref() == Some(&lo.0) {
+            if let Some(run) = &mut c.run {
+                run.recount(&c.inv, data);
+            }
             let mut moved = false;
             let held = w.0.slot;
             let mut states: Vec<(vetf_sim::weapon::WeaponSlot, Vec<u16>, u8)> =
@@ -950,6 +1033,9 @@ fn sync_gear(
                 if now < had && use_throw(&mut c.inv, k, (had - now) as u16) {
                     c.dirty = true;
                 }
+            }
+            if let Some(run) = &mut c.run {
+                run.used(&c.inv, data);
             }
         }
         if !c.dirty {
@@ -1071,7 +1157,7 @@ fn view_of(c: &Container, carrier: &Carrier, player: u64) -> ContainerView {
 fn spawn_inventory(commands: &mut Commands, player: u64, sp: Option<&ServerPlayer>, inv: &RaidInv) -> Entity {
     let mut e = commands.spawn((
         Name::new(format!("Inventory of {player}")),
-        PlayerInventory { player, inv: inv.clone(), open: None, refused: None, done: 0 },
+        PlayerInventory { player, inv: inv.clone(), open: None, refused: None, done: 0, haul: None },
         DespawnOnExit(AppState::InGame),
     ));
     if let Some(sp) = sp {

@@ -34,6 +34,8 @@
         full: "EXTRACT FULL: WAIT",
         out: "EXTRACTED",
         out_line: "YOUR RAID IS OVER: WATCHING",
+        // instead of it, when the raid brought something home: "7 ITEMS IN YOUR STASH: WATCHING"
+        out_haul: "ITEMS IN YOUR STASH: WATCHING",
         // the switch's hold bar: "HOLD F: THROW THE BREAKER"
         hold: "HOLD",
         // an extract that needs a frame upgrade this frame lacks: "NEEDS DEEP SEAL" (FRAME_UPGRADES.md section 6)
