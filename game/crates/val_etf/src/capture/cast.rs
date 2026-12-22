@@ -163,7 +163,6 @@ fn frame(world: &mut World, data: &vetf_sim::GameData, id: u64, f: &CastFrame) {
         mv.stance = Stance::Crouch;
     }
     mv.vel = Quat::from_rotation_y(yaw) * Vec3::NEG_Z * f.speed;
-    let mut items = vetf_sim::items::ItemState::for_loadout(&loadout);
     if let Some(t) = &f.throw {
         items.throw = hand(t, data);
     }
@@ -182,6 +181,10 @@ fn frame(world: &mut World, data: &vetf_sim::GameData, id: u64, f: &CastFrame) {
     ));
     if f.own {
         member.insert(lightyear::prelude::Controlled);
+        // Our look, which a throw is worked out for (`render/throw_line.rs`).
+        if let Some(mut control) = world.get_resource_mut::<crate::client::LocalControl>() {
+            (control.yaw, control.pitch) = (yaw, f.pitch_deg.to_radians());
+        }
     }
 }
 
