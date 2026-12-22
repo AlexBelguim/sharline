@@ -201,3 +201,17 @@ This replaces the smooth-shell build above. `frame_a1.py`:
 - LOOK `ink_skip`: the shoulder blocks touch the chest in the T-pose; without it that contact bakes in as a brown ring.
 - Edge wear uses the Bevel node: inside-out occlusion fails here because the shells sit inside one another.
 - LOD0 is 76.8k triangles (was 43.7k), LOD1 9k, the body GLB about 13 MB.
+
+### Imposing pass (2026-12-22, DIRECTION_LOG 82)
+
+- Skeleton: shoulders 6 cm further out than Rain's and 2 cm higher (`shoulder_lift`), forearms 2.5 cm longer, knees
+  6 cm higher (`thigh` / `calf`, `a1_sheets.KNEE_UP`). `fit_legs` carries the leg plates (drawn on Rain's lengths)
+  over; `a1_sheets.leg_z` does the same for their marks.
+- With new leg lengths Rain's clips would lift or sink the feet: `robot_lib.record_legs` / `replant_legs` solve both
+  legs again in every frame of every clip, so ankles and feet stay where the clip put them (worst miss 7.5 mm).
+- Square shoulder caps ride on the clavicles, so they stay level however the arm hangs. They are baked apart from the
+  arms (`BAKE_SHIFT`), as they only touch in the T-pose.
+- The helmet is flat facets (`ACROSS`) with a brow and a chin guard; the pelvis is one ivory shell from back to front;
+  the grey seen between the legs is a panel on the inside of each thigh.
+- The worn armor (`armor_look.ron` `a1`) is still fitted to the older body: run `tools/armor_fit/fit.mjs a1` when the
+  look is approved.

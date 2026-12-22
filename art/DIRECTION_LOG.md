@@ -1192,3 +1192,11 @@
     frame is now: a relief (normal) map and painted panel lines, fasteners, stencils, scratches and inked creases;
     raised second plates, pockets with slats, pistons and hoses in the joints; cloth with stitching, piping, zips,
     folds and real buckles. REARVIEW, WORKFRAME and SCRAP CLAW go to the same standard next.
+
+82. **2026-12-22, the white frame becomes the default, and looks imposing.** The user: "his shoulders should be more
+    square and not lowerd, so he looks imposing", "his head is to round should be more angular", the gray piece hanging
+    behind the pelvis "is nottg on the ref image that is just a part of the inner leg", "higher the knees this will be
+    the new default and we will then remove the others", both lower legs without the white piece at the back, "the feet
+    look like battleships", "the robot should feel intense". So: ANDROID is to be the default frame; REARVIEW,
+    WORKFRAME and SCRAP CLAW get no more work and are removed once the user is happy with ANDROID (this replaces item
+    81's last sentence). Nothing is removed yet.

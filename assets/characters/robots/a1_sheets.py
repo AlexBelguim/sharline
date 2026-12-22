@@ -23,7 +23,20 @@ PACK_F = -0.166
 PACK_Z = (0.95, 1.49)
 PACK_X = 0.16
 PACK_D = 0.12
+KNEE_UP = 0.060  # how much higher the knees are than Rain's
 PX = 3400  # pack sheet pixels per metre
+
+
+def leg_z(z):
+    """The marks were drawn on Rain's leg lengths; the A1's knees sit KNEE_UP higher (`frame_a1.fit_legs`)."""
+    k = KNEE_UP
+    if z > 0.866 or z < 0.14:
+        return z
+    if z > 0.596:
+        return 0.866 - (0.866 - z) * (0.270 - k) / 0.270
+    if z > 0.430:
+        return z + k
+    return 0.081 + (z - 0.081) * (0.349 + k) / 0.349
 
 
 def smooth(a, b, x):
@@ -260,13 +273,16 @@ def main():
 
         def __init__(self, name, u0, u1, v0, v1, flip=False):
             self.name, self.b, self.flip = name, (u0, u1, v0, v1), flip
+            self.arm = (0.0, 0.0)  # how far the arms' marks move out and up (the shoulders were widened later)
             size = (int((u1 - u0) * M), int((v1 - v0) * M))
             self.col = Image.new("RGBA", size, (*DARK, 0))
             self.h = Image.new("L", size, 128)
             self.c, self.g = ImageDraw.Draw(self.col), ImageDraw.Draw(self.h)
 
         def p(self, pts):
-            return [((u - self.b[0]) * M, (self.b[3] - v) * M) for u, v in pts]
+            du, dv = self.arm
+            up = leg_z if self.b[2] == 0.0 else (lambda v: v)
+            return [((u + np.copysign(du, u) - self.b[0]) * M, (self.b[3] - up(v) - dv) * M) for u, v in pts]
 
         def line(self, *pts, w=0.0013, a=235):
             q = self.p(pts)
@@ -383,16 +399,19 @@ def main():
         f.line((k * .022, 1.520), (k * .030, 1.505), (k * .026, 1.488))
         f.dot(k * .046, 1.517, .0024)
         # T-pose arms: the front of the plates
+        f.arm = (0.015, 0.020)
         f.line((k * .255, 1.330), (k * .300, 1.318), (k * .345, 1.325))
         f.dot(k * .325, 1.300, .0028)
         f.line((k * .440, 1.318), (k * .490, 1.296), (k * .575, 1.300))
         f.dot(k * .470, 1.280, .0028); f.slot(k * .53, 1.283, 0.010, 0.0018)
+        f.arm = (0.0, 0.0)
     f.write(0.080, 1.247, "A1", 0.013)
     f.write(-0.078, 1.249, "UNIT 04", 0.0065)
     f.fill([(-0.098, 1.240), (-0.058, 1.240), (-0.058, 1.237), (-0.098, 1.237)], OR)
     f.save()
     # The top view (x to the robot's left, front): the outside of the T-pose arms, the cap.
     t = View("marks_top", -0.82, 0.82, -0.26, 0.26)
+    t.arm = (0.015, 0.0)
     for k in (1, -1):
         t.line((k * .140, 0.052), (k * .165, 0.028), (k * .232, 0.024), (k * .252, 0.044))
         t.line((k * .165, 0.028), (k * .160, -0.040), w=.001)

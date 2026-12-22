@@ -33,7 +33,10 @@ FRONT_ = -R.Y
 PREFIX = "A1"
 LOD1_TRIS = 9000
 EMIT_STRENGTH = 2.5
-SKELETON = {"clavicle": 0.045, "upperarm": 0.01, "lowerarm": 0.015}
+SKELETON = {"clavicle": 0.060, "upperarm": 0.01, "lowerarm": 0.025, "shoulder_lift": 0.020,
+            "thigh": -S_.KNEE_UP, "calf": S_.KNEE_UP}
+# The shoulder caps sit over the arms' blocks in the T-pose only.
+BAKE_SHIFT = {"clavicle_l": (0.0, 0.0, 0.35), "clavicle_r": (0.0, 0.0, 0.35)}
 CONCEPT = str(R.HERE / "a1" / "reference.png")
 HERO = ("Jog_F", 0.3, (-0.8, -1.0, 0.22))
 UV_WEIGHTS = {"head": 2.2, "spine_03": 2.1, "hand_l": 1.3, "hand_r": 1.3}
@@ -73,9 +76,9 @@ LOOK = dict(
     chip_metal=0.05, chip_rough=0.1, rust=0.12, stain_color=(0.5, 0.31, 0.16, 1.0), stain_max=0.4, dirt_height=0.5,
     brush=0.12, brush_rough=0.08, brush_scale=2.0, blot=0.1, ao_floor=0.42, ao_distance=0.07, lit_base=0.93,
     lit_gain=0.04, stripes=False, tex=4096, ink=0.8, ink_width=0.007,
-    ink_skip=(0.103, 0.165),
+    ink_skip=(0.103, 0.180),
     # The worn orange mark on the outside of both thighs: centre and size in (front, up).
-    decals=[dict(image=str(R.HERE / "a1" / "thigh_mark.png"), center=(0.046, 0.735), size=(0.075, 0.25),
+    decals=[dict(image=str(R.HERE / "a1" / "thigh_mark.png"), center=(0.046, 0.762), size=(0.075, 0.205),
                  x_min=0.1, z=(0.55, 0.9))],
     # The painted detail sheets (`a1_sheets.py` draws them).
     sheets=[_sheet("marks_side", "side", (-0.26, 0.26), (0.0, 1.75), "plate", within=(0, 0.0, 0.24)),
@@ -283,6 +286,7 @@ def build(k):
     head(k)
     arms(k)
     legs(k)
+    fit_legs(k)
     boots(k)
     k.hand(z_palm="graphite", z_back="gunmetal", z_finger="graphite", z_knuckle="graphite", width=1.0)
     # One ivory plate over the back of the hand.
@@ -307,32 +311,32 @@ def H(px, py):
 
 
 # The whole helmet's side outline: brow, cap, blunt rear, dark underside, jaw, chin, visor front.
-OUTLINE = [(284, 235), (292, 188), (314, 152), (355, 122), (420, 96), (500, 85), (580, 91), (650, 116), (700, 150),
-           (722, 184), (720, 226), (700, 285), (650, 345), (570, 352), (500, 358), (450, 385), (412, 425), (372, 456),
-           (328, 465), (306, 448), (292, 395), (282, 330), (280, 280)]
+OUTLINE = [(284, 235), (298, 168), (344, 126), (436, 92), (566, 85), (660, 110), (714, 146), (726, 190), (718, 236),
+           (652, 345), (500, 358), (412, 425), (374, 458), (322, 468), (298, 436), (282, 330)]
+# Across the head: (how far out, how much of the outline is left there): a flat front and top, a chamfer, flat sides.
+ACROSS = [(0.34, 1.0), (0.70, 0.945), (0.90, 0.80), (1.0, 0.60)]
 WHITE = [(200, 40), (800, 40), (800, 215), (716, 236), (612, 226), (520, 266), (470, 330), (428, 352), (416, 388),
          (400, 425), (340, 450), (318, 500), (200, 500)]
 VISOR = [(200, 172), (300, 164), (345, 150), (408, 144), (428, 152), (432, 172), (420, 190), (388, 216), (374, 256),
          (360, 306), (326, 346), (290, 384), (200, 392)]
 
 
-def helmet(grow=1.0, w=0.094, n=17):
-    """The helmet volume: the side outline carried across the head, rounding in toward the sides, narrower at the
-    chin and the rear."""
-    pts = spline([H(*p) for p in OUTLINE + OUTLINE[:1]], 2)[:-1]
+def helmet(grow=1.0, w=0.094):
+    """The helmet volume: the side outline carried across the head in flat facets, narrower at the chin and the
+    rear."""
+    pts = [H(*p) for p in OUTLINE]
     cx, cz = H(500, 262)
-    secs = []
-    for i in range(n):
-        t = -0.985 + 1.97 * i / (n - 1)
-        s = math.sin(t * math.pi / 2)
-        r = (1 - abs(s) ** 2.7) ** (1 / 2.7)
-        secs.append((s * w * grow, [(cx + (f - cx) * r * grow, cz + (z - cz) * r * grow) for f, z in pts]))
+    secs = [(s * w * grow, [(cx + (f - cx) * q * grow, cz + (z - cz) * q * grow) for f, z in pts])
+            for s, q in [(-a, b) for a, b in reversed(ACROSS)] + ACROSS]
     sh = loft(WX(), secs)
     for v in sh.bm.verts:
         low = max(0.0, min(1.0, (1.60 - v.co.z) / 0.11))
         rear = max(0.0, min(1.0, (v.co.y - 0.02) / 0.1))
         v.co.x *= (1 - 0.3 * low) * (1 - 0.14 * rear)
-    return sh
+    return sh.bevel(0.0028, 2, 13.0)
+
+
+FRONT_FRAME = Frame(Vector((0, 0, 0)), FRONT_, X, Z)
 
 
 def head(k):
@@ -345,6 +349,13 @@ def head(k):
         nn = Vector((-d.y, d.x)) * 0.0011
         white = cut(white, side([tuple(p0 - nn), tuple(p1 - nn), tuple(p1 + nn), tuple(p0 + nn)]))
     k.add(white, b, "white", mirror=False)
+    # A heavy brow that dips to the middle over the visor, and a chin that rises to meet it: a hard stare.
+    hood = keep(helmet(1.012), prism(FRONT_FRAME, [(-0.018, 1.640), (0.018, 1.640), (0.052, 1.651), (0.078, 1.666), (0.078, 1.700),
+                                                  (-0.078, 1.700), (-0.078, 1.666), (-0.052, 1.651)], 0.075, 0.4))
+    k.add(hood.bevel(0.0016, 1, 40.0), b, "white", mirror=False)
+    guard = keep(helmet(1.012), prism(FRONT_FRAME, [(0.016, 1.539), (0.034, 1.530), (0.050, 1.510), (0.030, 1.47),
+                                                   (-0.030, 1.47), (-0.050, 1.510), (-0.034, 1.530), (-0.016, 1.539)], 0.075, 0.4))
+    k.add(guard.bevel(0.0016, 1, 40.0), b, "white", mirror=False)
     k.add(helmet(0.972), b, "graphite", mirror=False)
     lens_ = keep(helmet(0.99), side([H(*p) for p in VISOR]))
     k.add(lens_, b, "visor", mirror=False)
@@ -406,9 +417,9 @@ def head(k):
 
 # ------------------------------------------------------------------------------------------------ torso
 # z, half width, half depth, chamfer, x, front
-CHEST = [(1.135, 0.078, 0.066, 0.026, 0.0, 0.02), (1.185, 0.100, 0.080, 0.03, 0.0, 0.022),
-         (1.255, 0.122, 0.096, 0.034, 0.0, 0.026), (1.325, 0.127, 0.096, 0.034, 0.0, 0.024),
-         (1.385, 0.106, 0.080, 0.034, 0.0, 0.016), (1.425, 0.066, 0.056, 0.026, 0.0, 0.008)]
+CHEST = [(1.135, 0.080, 0.066, 0.022, 0.0, 0.02), (1.185, 0.103, 0.080, 0.026, 0.0, 0.022),
+         (1.255, 0.126, 0.096, 0.030, 0.0, 0.026), (1.335, 0.136, 0.097, 0.030, 0.0, 0.024),
+         (1.398, 0.124, 0.082, 0.028, 0.0, 0.016), (1.430, 0.086, 0.060, 0.022, 0.0, 0.008)]
 
 
 def chest_at(z):
@@ -435,7 +446,7 @@ def torso(k):
     sh = k.head("upperarm_l")
     # Armholes: the dark ring shows in them.
     for sx in (1, -1):
-        S = Frame((sx * 0.098, sh.y, 1.302), X * sx, FRONT_, Z)
+        S = Frame((sx * 0.098, sh.y, 1.322), X * sx, FRONT_, Z)
         shell = cut(shell, cyl(S, 0.0, 0.1, 0.084, 28))
     # Seams: down the breastbone, across under the breast plates.
     shell = cut(shell, wbox(0.0, 0.15, 1.3, 0.0013, 0.07, 0.115))
@@ -452,17 +463,17 @@ def torso(k):
     # Raised breast plates, a collar plate, and shoulder blades either side of the pack.
     fr = Frame((0, 0, 0), FRONT_, X, Z)
     big = plate(W, CHEST, bevel=0.006, grow=0.0045)
-    arm = cyl(Frame((0.098, sh.y, 1.302), X, FRONT_, Z), -0.02, 0.1, 0.091, 28)
+    arm = cyl(Frame((0.098, sh.y, 1.322), X, FRONT_, Z), -0.02, 0.1, 0.091, 28)
     for poly in ([(0.010, 1.238), (0.060, 1.232), (0.118, 1.246), (0.118, 1.300), (0.084, 1.352), (0.030, 1.356),
                   (0.010, 1.340)], [(0.008, 1.372), (0.046, 1.370), (0.060, 1.386), (0.044, 1.408), (0.008, 1.410)]):
         k.add_sym(cut(keep(big, prism(fr, poly, 0.03, 0.3)), arm).bevel(0.0016, 1, 40.0), b, "white")
     k.add(plate(WZ(), CHEST, bevel=0.0, grow=-0.005), b, "graphite", mirror=False)
-    S = Frame((0.0, sh.y, 1.302), X, FRONT_, Z)
+    S = Frame((0.0, sh.y, 1.322), X, FRONT_, Z)
     k.add_sym(cyl(S, 0.08, 0.112, 0.08, 28, bevel=0.004), b, "graphite")
     k.add_sym(tube(S, 0.108, 0.119, 0.074, 0.056, 28), b, "graphite")
     k.add_sym(tube(S, 0.110, 0.115, 0.052, 0.044, 24), b, "gunmetal", lod1=False)
     # The collar the neck stands in.
-    k.add(tube(WZ(), 1.415, 1.442, 0.058, 0.04, 24, 0.0, 0.006), b, "graphite", mirror=False)
+    k.add(tube(WZ(), 1.418, 1.448, 0.058, 0.04, 24, 0.0, 0.006), b, "graphite", mirror=False)
     for sx in (1, -1):
         for i in range(8):
             t = math.radians(20 + 45 * i)
@@ -651,8 +662,8 @@ def pack(k):
     for x in (0.062, -0.084):
         buckle(k, fwd(x, pc - 0.031, 0.950), Y, Z, b, w=0.0115, h=0.008, zone="graphite")
     # Shoulder straps: padded, edged, with a ladder of webbing sewn on, buckled at the chest.
-    st = [fwd(0.07, cb(1.34) - 0.02, 1.38), fwd(0.072, cb(1.38) - 0.004, 1.416), fwd(0.073, -0.03, 1.432),
-          fwd(0.074, 0.02, 1.430), fwd(0.075, 0.062, 1.416), fwd(0.077, cf(1.37) + 0.006, 1.375),
+    st = [fwd(0.07, cb(1.34) - 0.02, 1.385), fwd(0.072, cb(1.38) - 0.006, 1.424), fwd(0.073, -0.03, 1.441),
+          fwd(0.074, 0.02, 1.440), fwd(0.075, 0.066, 1.424), fwd(0.077, cf(1.37) + 0.006, 1.375),
           fwd(0.079, cf(1.32) + 0.005, 1.32), fwd(0.08, cf(1.26) + 0.005, 1.26), fwd(0.08, cf(1.2) + 0.005, 1.2)]
     dense = [Vector(p) for p in spline(st, 3)]
     k.add_sym(webbing(dense, 0.0215, 0.012).bevel(0.0035, 2, 40.0), b, "olive")
@@ -708,33 +719,31 @@ def hips(k):
     k.add_sym(R.bolt(fwd(0.0965, 0.03, 1.01), X, r=0.0035, h=0.001, n=8), s1, "leather", lod1=False)
     k.add(org(WZ(), [(0.9, 0.08, 0.06, 0.0, 0.018), (1.0, 0.085, 0.066, 0.0, 0.018)], n=20, p=2.8), s1, "graphite",
           mirror=False)
-    # Hips: a dark block with a round housing over each thigh joint.
+    # The pelvis: a dark body that fills the space between the thighs' tops, one ivory shell round it from the back
+    # through the crotch to the front (nothing hangs behind: the grey in the picture is the far thigh's inside).
     b = "pelvis"
-    k.add(org(WZ(), [(0.82, 0.04, 0.045, 0.0, 0.014), (0.86, 0.075, 0.066, 0.0, 0.016), (0.93, 0.095, 0.074, 0.0, 0.018),
-                     (0.985, 0.088, 0.068, 0.0, 0.018)], n=22, p=2.8), b, "graphite", mirror=False)
+    PV = [(0.800, 0.020, 0.034, 0.0, 0.012), (0.830, 0.040, 0.056, 0.0, 0.014), (0.875, 0.072, 0.068, 0.0, 0.016),
+          (0.925, 0.096, 0.075, 0.0, 0.018), (0.990, 0.092, 0.070, 0.0, 0.018)]
+    k.add(org(WZ(), PV, n=24, p=3.0), b, "graphite", mirror=False)
     Th = k.head("thigh_l")
-    k.add_sym(cyl(Frame(Th + Vector((0, 0, 0.012)), X, FRONT_, Z), -0.03, 0.052, 0.066, 24, bevel=0.008), b, "graphite")
-    k.add_sym(tube(Frame(Th + Vector((0, 0, 0.012)), X, FRONT_, Z), 0.045, 0.056, 0.05, 0.04, 24), b, "gunmetal",
-              lod1=False)
-    H_ = Frame(Th + Vector((0, 0, 0.012)), X, FRONT_, Z)
-    k.add_sym(cyl(H_, 0.050, 0.059, 0.030, 20, bevel=0.002), b, "taupe")
-    k.add_sym(cyl(H_, 0.057, 0.061, 0.011, 6), b, "steel", lod1=False)
-    for i in range(6):
-        t = math.radians(30 + 60 * i)
-        k.add_sym(R.bolt(H_.p(0.0555, 0.045 * math.cos(t), 0.045 * math.sin(t)), X, r=0.0032, h=0.002, n=6), b, "steel",
-                  lod1=False)
-    # Rams between the hips and the waist, a hose behind them.
+    k.add_sym(sphere(Th + Vector((-0.004, 0, 0.010)), 0.058, 22, 14), b, "graphite")
+    half = [(0.068, 0.972), (0.066, 0.925), (0.056, 0.885), (0.034, 0.842), (0.022, 0.780)]
+    for g, zone in ((0.0060, "white"),):
+        shell_ = org(WZ(), PV, n=24, p=3.0, grow=g)
+        shell_ = keep(shell_, prism(WY(), half + [(-x, z) for x, z in reversed(half)], -0.4, 0.4))
+        # Seams: round the crotch, and one across the back.
+        shell_ = cut(shell_, wbox(0.0, 0.0, 0.846, 0.2, 0.2, 0.0011))
+        shell_ = cut(shell_, wbox(0.0, -0.1, 0.915, 0.2, 0.08, 0.0011))
+        k.add(shell_.bevel(0.0022, 2, 38.0), b, zone, mirror=False)
+    # Raised plates on it, front and back.
+    vol = org(WZ(), PV, n=24, p=3.0, grow=0.0098)
+    for poly, f0, f1 in (([(0.050, 0.962), (0.047, 0.925), (0.020, 0.868), (-0.020, 0.868), (-0.047, 0.925),
+                           (-0.050, 0.962)], 0.03, 0.4),
+                         ([(0.046, 0.963), (0.045, 0.924), (-0.045, 0.924), (-0.046, 0.963)], -0.4, -0.02)):
+        k.add(keep(vol, prism(WY(), poly, -f1, -f0)).bevel(0.0018, 1, 38.0), b, "white", mirror=False)
+    # Rams between the hips and the waist, in front.
     for s_ in (1, -1):
-        piston(k, fwd(s_ * 0.070, 0.074, 0.905), fwd(s_ * 0.058, 0.082, 1.0), 0.0085, b, mirror=False)
-        cable(k, [fwd(s_ * 0.060, -0.052, 0.90), fwd(s_ * 0.088, -0.062, 0.935), fwd(s_ * 0.080, -0.056, 0.985),
-                  fwd(s_ * 0.066, -0.040, 1.01)], 0.006, b, "graphite")
-    # Ivory plates over the tail and the front, a dark grey guard hanging under the tail.
-    k.add(plate(WZ(), [(0.848, 0.034, 0.012, 0.006, 0.0, -0.058), (0.875, 0.047, 0.014, 0.006, 0.0, -0.062),
-                       (0.962, 0.056, 0.014, 0.006, 0.0, -0.06)], bevel=0.005), b, "white", mirror=False)
-    k.add(plate(WZ(), [(0.815, 0.018, 0.012, 0.006, 0.0, 0.07), (0.87, 0.044, 0.014, 0.006, 0.0, 0.088),
-                       (0.962, 0.062, 0.014, 0.006, 0.0, 0.092)], bevel=0.005), b, "white", mirror=False)
-    k.add(plate(WZ(), [(0.758, 0.018, 0.010, 0.006, 0.0, -0.05), (0.785, 0.03, 0.015, 0.008, 0.0, -0.052),
-                       (0.845, 0.034, 0.017, 0.008, 0.0, -0.05)], bevel=0.005), b, "gunmetal", mirror=False)
+        piston(k, fwd(s_ * 0.076, 0.070, 0.925), fwd(s_ * 0.064, 0.080, 1.0), 0.0075, b, mirror=False)
 
 
 # ------------------------------------------------------------------------------------------------ arms
@@ -744,6 +753,26 @@ def arms(k):
     U = k.bone_frame(b)
     Lu = k.length(b)
     k.add(sphere(k.head(b), 0.04, 18, 12), "clavicle_l", "graphite")
+    # The square shoulder cap: on the clavicle, so it stays level and high however the arm hangs.
+    c0 = k.head(b)
+    W = WZ((c0.x + 0.008, c0.y, c0.z))
+    CP = [(0.014, 0.064, 0.066, 0.015, 0.0, 0.004), (0.056, 0.073, 0.073, 0.017, 0.0, 0.004),
+          (0.088, 0.066, 0.064, 0.016, -0.002, 0.004), (0.100, 0.052, 0.050, 0.013, -0.005, 0.004)]
+    cap = cut(plate(W, CP, bevel=0.004), plate(W, [(-0.05, *CP[0][1:]), CP[1], (0.080, *CP[2][1:]), (0.091, *CP[3][1:])],
+                                               bevel=0.0, grow=-0.007))
+    # Its lower edge rises toward the front and the back, so the arm can swing.
+    for sg in (1, -1):
+        cap = cut(cap, prism(Frame(W.p(), X, FRONT_, Z), [(sg * 0.030, -0.01), (sg * 0.2, -0.01), (sg * 0.2, 0.050),
+                                                         (sg * 0.060, 0.044)], -0.2, 0.2))
+    for sg in (1, -1):  # a slot in the front and the back edge
+        cap = cut(cap, box(W, (0.066, 0.014, 0.004 + sg * 0.071), (0.0035, 0.018, 0.004)))
+    k.add(cap, "clavicle_l", "white")
+    top = plate(W, CP, bevel=0.004, grow=0.0032)
+    k.add(keep(top, prism(W, oct_(-0.040, 0.034, -0.032, 0.040, 0.012), 0.08, 0.2)).bevel(0.0016, 1, 40.0), "clavicle_l",
+          "white")
+    for u, v in ((-0.028, -0.022), (0.022, -0.022), (-0.028, 0.030), (0.022, 0.030)):
+        k.add(R.bolt(W.p(0.1022, u, v), Z, r=0.0034, h=0.0014, n=6), "clavicle_l", "gunmetal", lod1=False)
+    k.add(box(W, (0.052, 0.0725, -0.018), (0.0045, 0.0016, 0.016), bevel=0.0007), "clavicle_l", "orange", lod1=False)
     # The shoulder block.
     block = plate(U, [(-0.052, 0.036, 0.030, 0.016, 0.0, 0.006), (-0.030, 0.058, 0.050, 0.022, 0.0, 0.012),
                       (0.030, 0.067, 0.058, 0.026, 0.0, 0.016), (0.072, 0.064, 0.055, 0.025, 0.0, 0.014),
@@ -828,7 +857,7 @@ def legs(k):
     b = "thigh_l"
     T = k.bone_frame(b)
     k.add(cyl(T, 0.02, 0.38, 0.036, 16), b, "graphite")
-    rows = [(0.028, 0.066, 0.046, 0.018, 0.004, 0.012), (0.10, 0.079, 0.066, 0.032, 0.006, 0.008),
+    rows = [(0.000, 0.052, 0.040, 0.016, 0.004, 0.010), (0.036, 0.070, 0.054, 0.024, 0.004, 0.010), (0.10, 0.079, 0.066, 0.032, 0.006, 0.008),
             (0.20, 0.075, 0.063, 0.031, 0.006, 0.006), (0.29, 0.061, 0.054, 0.025, 0.006, 0.004),
             (0.345, 0.050, 0.046, 0.016, 0.008, 0.003)]
     sh = plate(T, rows, bevel=0.005, slant=(-0.95, 0.12))
@@ -836,7 +865,7 @@ def legs(k):
     sh = cut(sh, prism(Frame(T.p(), T.a[2], T.a[0], T.a[1]),
                        [(0.292, -0.2), (0.292, -0.03), (0.318, 0.0), (0.5, 0.012), (0.5, -0.2)], -0.036, 0.034))
     # Seams: a line down the outside behind the orange mark, one round above the knee.
-    sh = cut(sh, box(T, (0.2, -0.028, 0.08), (0.3, 0.0011, 0.03)))
+    sh = cut(sh, box(T, (0.29, -0.028, 0.08), (0.22, 0.0011, 0.03)))
     sh = cut(sh, box(T, (0.2, -0.09, -0.02), (0.13, 0.03, 0.0011)))
     tk = dict(slant=(-0.95, 0.12))
     # A long pocket behind the seam with slats, a raised plate down the front, one low on the outside.
@@ -858,6 +887,9 @@ def legs(k):
     k.add(box(T, (0.034, 0.034, 0.0745), (0.017, 0.006, 0.0022), bevel=0.001), b, "graphite", lod1=False)
     for c0, c1 in ((0.24, -0.069), (0.27, -0.062)):
         pin(k, T.p(c0, c1, 0.012), -T.a[1], b)
+    # The grey panel high on the inside of the thigh (seen between the legs in the picture).
+    k.add(over(T, rows, [(0.070, -0.052), (0.070, 0.006), (0.150, 0.004), (0.176, -0.012), (0.176, -0.036),
+                         (0.150, -0.050)], 2, 0.0026, -1, **tk), b, "gunmetal")
     # The rods behind the knee.
     for c2 in (0.018, -0.016):
         k.add(rod(T.p(0.27, -0.026, c2), T.p(0.395, -0.03, c2), 0.0125, 12), b, "gunmetal")
@@ -909,9 +941,6 @@ def legs(k):
     k.add(box(C, (0.27, -0.0395, 0.0), (0.075, 0.0012, 0.004)), cb_, "graphite", lod1=False)
     k.add(plate(C, [(0.20, 0.014, 0.034, 0.008, 0.026, 0.0), (0.345, 0.012, 0.028, 0.007, 0.016, 0.0)], bevel=0.005), cb_,
           "white")
-    # The right calf is ivory down to the ankle in the picture.
-    k.add_r(plate(C, [(0.165, 0.012, 0.038, 0.007, -0.042, 0.0), (0.26, 0.010, 0.032, 0.006, -0.040, 0.0),
-                      (0.342, 0.009, 0.029, 0.006, -0.037, 0.0)], bevel=0.004), cb_, "white")
     # The ankle's rams either side of the heel cord, a hose down the inside.
     piston(k, C.p(0.225, -0.050, 0.012), C.p(0.392, -0.048, 0.010), 0.0075, cb_)
     piston(k, C.p(0.225, -0.050, -0.012), C.p(0.392, -0.048, -0.010), 0.0075, cb_)
@@ -923,24 +952,50 @@ def legs(k):
     k.add(tube(C, 0.348, 0.358, 0.027, 0.018, 18), cb_, "gunmetal", lod1=False)
 
 
+def fit_legs(k):
+    """The leg plates are drawn on Rain's lengths; this carries them over to the higher knee. Near the joints they
+    only move, in between they are drawn together (thigh) or out (calf)."""
+    up = S_.KNEE_UP
+
+    def thigh(c):
+        return c if c < 0.03 else c - up if c > 0.30 else 0.03 + (c - 0.03) * (0.27 - up) / 0.27
+
+    def calf(c):
+        return c if c < 0.06 else 0.06 + (c - 0.06) * (0.349 + up) / 0.349
+
+    for i, (verts, faces, crest, bone, *rest) in enumerate(k.parts):
+        fn = {"thigh": thigh, "calf": calf}.get(bone[:-2])
+        if fn:
+            o, tail = k.rest[bone]
+            a = (tail - o).normalized()
+            moved = []
+            for v in verts:
+                c = (Vector(v) - o).dot(a)
+                moved.append(tuple(Vector(v) + a * (fn(c) - c)))
+            k.parts[i] = (moved, faces, crest, bone, *rest)
+
+
 # ------------------------------------------------------------------------------------------------ boots
-def upper_row(f, w, h):
-    """A boot section at `f`: half width `w`, top at height `h`."""
-    b = (h - 0.028) / 2
-    return (f, w, b, 0.0, 0.028 + b)
+def upper(cx, rows, g=0.0):
+    """A boot shell in hard facets through rows (front, half width, height), `g` metres bigger all round."""
+    secs = []
+    for i, (f, w, h) in enumerate(rows):
+        f += -g if i == 0 else g if i == len(rows) - 1 else 0.0
+        b, W, H_ = 0.030, w + g, h + g
+        half = [(W, b), (W * 1.02, b + 0.36 * (H_ - b)), (W * 0.84, b + 0.76 * (H_ - b)), (W * 0.48, H_)]
+        secs.append((f, half + [(-x, z) for x, z in reversed(half)]))
+    return loft(WY((cx, 0.0, 0.0)), secs).bevel(0.0028, 2, 14.0)
 
 
-HEEL_ROWS = [(-0.108, 0.026, 0.098), (-0.100, 0.041, 0.138), (-0.070, 0.047, 0.150), (-0.035, 0.049, 0.138),
-             (0.0, 0.050, 0.138), (0.030, 0.050, 0.150), (0.052, 0.050, 0.136), (0.080, 0.052, 0.108),
-             (0.110, 0.054, 0.092)]
-TOE_ROWS = [(0.110, 0.054, 0.092), (0.150, 0.055, 0.082), (0.185, 0.048, 0.070), (0.205, 0.034, 0.056),
-            (0.213, 0.016, 0.042)]
+HEEL_ROWS = [(-0.084, 0.020, 0.098), (-0.070, 0.032, 0.136), (-0.040, 0.038, 0.153), (0.010, 0.040, 0.156),
+             (0.036, 0.041, 0.142), (0.070, 0.042, 0.112), (0.110, 0.045, 0.084)]
+TOE_ROWS = [(0.110, 0.045, 0.084), (0.142, 0.043, 0.069), (0.168, 0.035, 0.054), (0.186, 0.021, 0.042)]
 
 
 def plan(cx, f0, f1, grow=0.0):
     """The sole's outline between two front coordinates, as (x, front) points."""
-    w = [(-0.114, 0.022), (-0.104, 0.038), (-0.08, 0.046), (-0.03, 0.046), (0.03, 0.047), (0.09, 0.055),
-         (0.14, 0.057), (0.18, 0.050), (0.205, 0.034), (0.218, 0.014)]
+    w = [(-0.092, 0.018), (-0.082, 0.032), (-0.060, 0.039), (-0.015, 0.038), (0.030, 0.038), (0.085, 0.045),
+         (0.125, 0.047), (0.158, 0.039), (0.180, 0.026), (0.194, 0.012)]
 
     def half(f):
         for a, b in zip(w, w[1:]):
@@ -954,44 +1009,45 @@ def plan(cx, f0, f1, grow=0.0):
 
 def boots(k):
     fb, bb = "foot_l", "ball_l"
-    Ah = k.head(fb)
-    cx = Ah.x
-    F = WY((cx, 0.0, 0.0))
-
-    def upper(g=0.0):
-        return org(F, [upper_row(*r) for r in HEEL_ROWS], n=22, p=3.0, steps=2, grow=g)
-
-    # The upper with its ankle opening, a dark collar inside.
-    k.add(cut(upper(), sphere(fwd(cx, 0.0, 0.150), 0.038, 20, 12, scale=(1.0, 1.05, 1.0))), fb, "white")
-    k.add(sphere(fwd(cx, 0.0, 0.128), 0.041, 18, 10, scale=(0.95, 1.0, 0.85)), fb, "graphite")
-    k.add(org(F, [upper_row(*r) for r in TOE_ROWS], n=22, p=3.0, steps=2), bb, "white")
-    # The grey heel counter.
+    cx = k.head(fb).x
     X_ = WX()
-    k.add(keep(upper(0.0035), prism(X_, [(-0.2, 0.02), (-0.016, 0.02), (-0.036, 0.07), (-0.052, 0.098), (-0.070, 0.106),
-                                         (-0.2, 0.108)], cx - 0.1, cx + 0.1)), fb, "gunmetal")
-    # The dark strap over the instep with an ivory tab, a seam at the ankle.
-    k.add(keep(upper(0.0035), prism(X_, [(0.046, 0.02), (0.082, 0.02), (0.070, 0.2), (0.034, 0.2)], cx - 0.1, cx + 0.1)),
-          fb, "graphite")
-    k.add(keep(upper(0.006), prism(X_, [(0.053, 0.04), (0.074, 0.04), (0.063, 0.2), (0.042, 0.2)], cx - 0.1, cx + 0.1)),
-          fb, "white")
-    k.add(keep(upper(0.001), prism(X_, [(-0.02, 0.092), (0.026, 0.074), (0.0265, 0.077), (-0.0195, 0.095)], cx - 0.1,
-                                   cx + 0.1)), fb, "graphite", lod1=False)
-    # Heel tab, side overlay, toe cap, lace bars.
-    k.add(keep(upper(0.0045), prism(X_, [(-0.2, 0.112), (-0.086, 0.112), (-0.078, 0.160), (-0.2, 0.160)], cx - 0.013,
-                                    cx + 0.013)), fb, "orange", lod1=False)
-    k.add(keep(upper(0.0030), prism(X_, [(-0.012, 0.036), (0.040, 0.036), (0.030, 0.078), (0.012, 0.086), (-0.012, 0.060)],
-                                    cx - 0.1, cx + 0.1)), fb, "white", lod1=False)
-    toe = org(F, [upper_row(*r) for r in TOE_ROWS], n=22, p=3.0, steps=2, grow=0.003)
-    k.add(keep(toe, prism(X_, [(0.162, 0.03), (0.3, 0.03), (0.3, 0.2), (0.150, 0.2)], cx - 0.1, cx + 0.1)), bb, "white")
-    for f in (0.090, 0.103):
-        k.add(keep(upper(0.0042), prism(X_, [(f, 0.07), (f + 0.007, 0.07), (f + 0.003, 0.2), (f - 0.004, 0.2)], cx - 0.030,
-                                        cx + 0.030)), fb, "graphite", lod1=False)
-    # The sole: an orange band over a dark tread split at the arch.
+
+    def band(poly, x=0.1):
+        return prism(X_, poly, cx - x, cx + x)
+
+    # The upper with its ankle opening, a dark sock inside.
+    k.add(cut(upper(cx, HEEL_ROWS), sphere(fwd(cx, 0.0, 0.166), 0.037, 20, 12, scale=(0.9, 1.1, 1.0))), fb, "white")
+    k.add(cyl(Frame(fwd(cx, 0.0, 0.10), Z, X, FRONT_), 0.0, 0.062, 0.029, 18, bevel=0.004), fb, "graphite")
+    k.add(upper(cx, TOE_ROWS), bb, "white")
+    # A grey heel counter, cut on the slant, with a pull tab.
+    k.add(keep(upper(cx, HEEL_ROWS, 0.0032), band([(-0.2, 0.02), (-0.004, 0.02), (-0.026, 0.056), (-0.040, 0.088),
+                                                   (-0.062, 0.100), (-0.2, 0.106)])), fb, "gunmetal")
+    k.add(keep(upper(cx, HEEL_ROWS, 0.0042), band([(-0.2, 0.116), (-0.060, 0.116), (-0.054, 0.142), (-0.2, 0.142)],
+                                                  0.010)), fb, "orange", lod1=False)
+    # Armour over the instep and the outside, a dark strap between them.
+    k.add(keep(upper(cx, HEEL_ROWS, 0.0038), band([(0.052, 0.02), (0.078, 0.02), (0.060, 0.2), (0.036, 0.2)])), fb,
+          "graphite")
+    k.add(keep(upper(cx, HEEL_ROWS, 0.0058), band([(0.058, 0.040), (0.072, 0.040), (0.056, 0.2), (0.042, 0.2)], 0.1))
+          .bevel(0.001, 1, 40.0), fb, "white")
+    k.add(keep(upper(cx, HEEL_ROWS, 0.0036), band([(0.006, 0.034), (0.040, 0.034), (0.030, 0.090), (0.014, 0.112),
+                                                   (-0.016, 0.112), (-0.020, 0.080)])).bevel(0.0014, 1, 40.0), fb,
+          "white")
+    for f in (0.084, 0.095):
+        k.add(keep(upper(cx, HEEL_ROWS, 0.0034), band([(f, 0.06), (f + 0.006, 0.06), (f + 0.001, 0.2),
+                                                       (f - 0.005, 0.2)], 0.026)), fb, "graphite", lod1=False)
+    # A pointed toe guard.
+    k.add(keep(upper(cx, TOE_ROWS, 0.0036), prism(WZ(), [(cx - 0.1, 0.146), (cx, 0.128), (cx + 0.1, 0.146),
+                                                         (cx + 0.1, 0.3), (cx - 0.1, 0.3)], 0.0, 0.2))
+          .bevel(0.0014, 1, 40.0), bb, "white")
+    # The sole: a thin orange band over a dark tread, clear of the ground at the toe, the arch and the heel's back.
     Zf = WZ()
-    k.add(prism(Zf, plan(cx, -0.114, 0.110, 0.003), 0.022, 0.038, bevel=0.004), fb, "orange")
-    k.add(prism(Zf, plan(cx, 0.110, 0.218, 0.003), 0.022, 0.038, bevel=0.004), bb, "orange")
-    k.add(prism(Zf, plan(cx, -0.112, -0.004, 0.001), 0.0, 0.025, bevel=0.003), fb, "tread")
-    k.add(prism(Zf, plan(cx, -0.01, 0.06, -0.006), 0.012, 0.025), fb, "tread", lod1=False)
-    k.add(prism(Zf, plan(cx, 0.052, 0.108, 0.001), 0.0, 0.025, bevel=0.003), fb, "tread")
-    for f0, f1 in ((0.112, 0.144), (0.149, 0.178), (0.183, 0.214)):
-        k.add(prism(Zf, plan(cx, f0, f1, 0.001), 0.0, 0.025, bevel=0.003), bb, "tread")
+    k.add(prism(Zf, plan(cx, -0.092, 0.110, 0.0055), 0.020, 0.0325, bevel=0.0025), fb, "orange")
+    k.add(prism(Zf, plan(cx, 0.110, 0.194, 0.0055), 0.020, 0.0325, bevel=0.0025), bb, "orange")
+    air = band([(-0.2, -0.05), (-0.066, -0.05), (-0.066, 0.0), (-0.095, 0.014), (-0.2, 0.014)])
+    spring = band([(0.140, -0.05), (0.3, -0.05), (0.3, 0.030), (0.196, 0.013), (0.170, 0.005), (0.140, 0.0)])
+    k.add(cut(prism(Zf, plan(cx, -0.090, -0.012, 0.003), 0.0, 0.0215, bevel=0.002), air), fb, "tread")
+    k.add(prism(Zf, plan(cx, -0.014, 0.060, -0.007), 0.012, 0.0225), fb, "tread", lod1=False)
+    for f0, f1, bone in ((0.054, 0.079, fb), (0.084, 0.1085, fb), (0.112, 0.135, bb), (0.140, 0.162, bb),
+                         (0.167, 0.192, bb)):
+        t = prism(Zf, plan(cx, f0, f1, 0.003), 0.0, 0.0215, bevel=0.002)
+        k.add(cut(t, spring) if f1 > 0.14 else t, bone, "tread")

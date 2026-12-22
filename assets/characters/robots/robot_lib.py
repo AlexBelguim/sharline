@@ -315,7 +315,7 @@ def edit_skeleton(rig, edits):
     """Lengthens bones on both sides, e.g. {"clavicle": 0.075}: each named bone grows that many metres along itself
     and everything below it moves with its tail (a twist bone half-way down it moves half as far at its head).
     Rain's clips are rotations (and the pelvis's travel), so they play the same on the longer bones; the sockets on
-    the hands move with them."""
+    the hands move with them. "shoulder_lift" raises the whole arm by that much without turning the clavicle."""
     if not edits:
         return
     activate([rig])
@@ -324,7 +324,12 @@ def edit_skeleton(rig, edits):
     for b in eb:
         b.use_connect = False
     for s in ("l", "r"):
+        for c in eb[f"clavicle_{s}"].children_recursive:
+            c.head.z += edits.get("shoulder_lift", 0.0)
+            c.tail.z += edits.get("shoulder_lift", 0.0)
         for name, ext in edits.items():
+            if name == "shoulder_lift":
+                continue
             b = eb[f"{name}_{s}"]
             d = (b.tail - b.head).normalized() * ext
             for c in b.children_recursive:
@@ -337,6 +342,82 @@ def edit_skeleton(rig, edits):
             b.tail += d
     bpy.ops.object.mode_set(mode="OBJECT")
     bpy.context.view_layer.update()
+
+
+LEG = ("thigh", "calf", "foot")
+
+
+def record_legs(rig):
+    """Both legs' poses (rig space) in every frame of every clip, to be given back by `replant_legs` after the leg
+    bones' lengths have changed."""
+    out = {}
+    for act in bpy.data.actions:
+        f0, f1 = (int(round(x)) for x in act.frame_range)
+        rows = []
+        for f in range(f0, f1 + 1):
+            pose_clip(rig, act.name, (f - f0) / max(1, f1 - f0))
+            rows.append({f"{b}_{s}": rig.pose.bones[f"{b}_{s}"].matrix.copy() for b in LEG for s in "lr"}
+                        | {f"up_{s}": rig.pose.bones[f"thigh_{s}"].parent.matrix.copy() for s in "lr"})
+        out[act.name] = (f0, rows)
+    rig.animation_data.action = None
+    rest_pose(rig)
+    return out
+
+
+def replant_legs(rig, legs):
+    """Rewrites the leg curves of every clip for the edited thighs and calves: the ankles and feet stay where the
+    clip put them, the knee keeps its side. Returns the worst ankle miss in metres."""
+    rest = {b.name: b.matrix_local.copy() for b in rig.data.bones}
+    miss = 0.0
+    for name, (f0, rows) in legs.items():
+        act = bpy.data.actions[name]
+        curves = {}
+        for layer in act.layers:
+            for strip in layer.strips:
+                for bag in strip.channelbags:
+                    for fc in bag.fcurves:
+                        curves[fc.data_path, fc.array_index] = fc
+        for s in "lr":
+            th, ca, ft = (f"{b}_{s}" for b in LEG)
+            up = rig.data.bones[th].parent.name
+            l1 = (rest[ca].translation - rest[th].translation).length
+            l2 = (rest[ft].translation - rest[ca].translation).length
+            quats = {th: [], ca: [], ft: []}
+            for r in rows:
+                hip, knee, ank = (r[b].translation for b in (th, ca, ft))
+                to = ank - hip
+                d = max(abs(l1 - l2) + 1e-4, min(to.length, l1 + l2 - 1e-4))
+                n = to.normalized()
+                pole = (knee - hip) - n * (knee - hip).dot(n)
+                if pole.length < 1e-4:  # a straight leg: the knee points where the thigh's front does
+                    pole = r[th].to_3x3() @ (rest[th].to_3x3().inverted() @ FRONT)
+                    pole -= n * pole.dot(n)
+                pole.normalize()
+                a = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
+                k = hip + n * a + pole * math.sqrt(max(0.0, l1 * l1 - a * a))
+                e = hip + n * d
+                miss = max(miss, (e - ank).length)
+                new = {}
+                for b, p, q0, q1 in ((th, hip, knee - hip, k - hip), (ca, k, ank - knee, e - k)):
+                    rot = q0.rotation_difference(q1).to_matrix() @ r[b].to_3x3()
+                    new[b] = Matrix.Translation(p) @ rot.to_4x4()
+                new[ft] = Matrix.Translation(e) @ r[ft].to_3x3().to_4x4()
+                for b, pm, pn in ((th, r[f"up_{s}"], up), (ca, new[th], th), (ft, new[ca], ca)):
+                    basis = (pm @ rest[pn].inverted() @ rest[b]).inverted() @ new[b]
+                    q = basis.to_quaternion()
+                    if quats[b] and quats[b][-1].dot(q) < 0:
+                        q.negate()
+                    quats[b].append(q)
+            for b, qs in quats.items():
+                for i in range(4):
+                    fc = curves[f'pose.bones["{b}"].rotation_quaternion', i]
+                    fc.keyframe_points.clear()
+                    fc.keyframe_points.add(len(qs))
+                    fc.keyframe_points.foreach_set("co", [x for j, q in enumerate(qs) for x in (f0 + j, q[i])])
+                    for kp in fc.keyframe_points:
+                        kp.interpolation = "LINEAR"
+                    fc.update()
+    return miss
 
 
 class Kit:

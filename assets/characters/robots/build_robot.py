@@ -36,7 +36,12 @@ GAME_DIR = R.GAME_CHARS / FID
 STATS = {"frame": FID, "prefix": P}
 
 rig = R.open_rain(P)
-R.edit_skeleton(rig, getattr(mod, "SKELETON", None))
+edits = getattr(mod, "SKELETON", None) or {}
+legs = R.record_legs(rig) if edits.get("thigh") or edits.get("calf") else None
+R.edit_skeleton(rig, edits)
+if legs:
+    R.log("legs replanted, worst ankle miss", round(R.replant_legs(rig, legs), 4), "m")
+    R.rest_pose(rig)
 kit = R.Kit(rig, P, mod.PALETTE)
 STATS["skeleton_edits"] = getattr(mod, "SKELETON", {})
 mod.build(kit)
@@ -99,7 +104,17 @@ R.log("sockets", STATS["sockets"])
 if A.quick:
     mat = R.flat_material(f"M_{P}", mod.EMIT_STRENGTH)
 else:
+    # Shells that touch others only in the T-pose are baked apart from them (BAKE_SHIFT: bone -> offset).
+    shifted = {}
+    for bone, off in getattr(mod, "BAKE_SHIFT", {}).items():
+        gi = lod0.vertex_groups[bone].index
+        for v in lod0.data.vertices:
+            if v.groups and v.groups[0].group == gi:
+                shifted[v.index] = v.co.copy()
+                v.co += Vector(off)
     paths = R.bake_maps(lod0, FID, mod.LOOK.get("tex", A.tex), WORK, mod.LOOK, samples=A.samples)
+    for i, co in shifted.items():
+        lod0.data.vertices[i].co = co
     mat = R.game_material(f"M_{P}", paths, mod.EMIT_STRENGTH)
 for ob in (lod0, lod1):
     ob.data.materials.clear()
