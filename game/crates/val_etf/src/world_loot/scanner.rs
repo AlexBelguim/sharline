@@ -383,6 +383,21 @@ fn show(
     }
 }
 
+/// Tests: a scan as the key starts it, from `from`, and what the host has answered so far.
+#[cfg(test)]
+pub(super) fn ask_for_test(world: &mut World, from: Vec3) {
+    let mut senders = world.query_filtered::<&mut MessageSender<LootScanAsk>, With<Client>>();
+    for mut s in senders.iter_mut(world) {
+        s.send::<ReliableChannel>(LootScanAsk);
+    }
+    world.resource_mut::<LootScan>().ping = Some(Ping { from, t: 0.0, found: Vec::new() });
+}
+
+#[cfg(test)]
+pub(super) fn found_for_test(world: &World) -> Vec<LootParts> {
+    world.resource::<LootScan>().ping.as_ref().map(|p| p.found.clone()).unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
