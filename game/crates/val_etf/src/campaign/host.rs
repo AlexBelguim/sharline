@@ -400,7 +400,7 @@ fn run_mission(
     let mut frames: Vec<SquadFrame> = Vec::new();
     let mut living: Vec<(u64, Vec3)> = Vec::new();
     let mut foes: Vec<(u64, Vec3, bool, String, Option<String>)> = Vec::new();
-    for (e, id, info, v, mv, look, w, .., enemy, _) in &players {
+    for (e, id, info, v, mv, look, w, _, lo, .., enemy, _) in &players {
         if let Some(en) = enemy {
             foes.push((id.0, mv.0.pos, !v.health.dead, en.wave.clone(), en.tag.clone()));
             continue;
@@ -414,6 +414,7 @@ fn run_mission(
         let hurt = before.is_some_and(|(hp, sh)| felt.0 < hp - 0.01 || felt.1 < sh - 0.01);
         let (eye, dir) = (mv.0.eye_pos(), view_dir(look.yaw, look.pitch));
         let mut does = deeds(&mv.0, &w.0);
+        does.set(Deeds::FILL_SHIELD, alive && (lo.0.tank.grade == 0 || v.shield.level(&lo.0.tank) >= 1.0));
         does.set(Deeds::WATCH, alive && watching(cd, &level.0, &world, eye, dir));
         frames.push(SquadFrame {
             id: id.0,
