@@ -19,6 +19,7 @@ pub mod feel;
 pub mod fp_arms;
 pub mod frame_look;
 pub mod friend_foe;
+pub mod hit_bones;
 pub mod hit_fx;
 pub mod holster;
 pub mod port;
@@ -91,6 +92,7 @@ impl Plugin for RenderPlugin {
             .add_plugins(rain::RainPlugin)
             .add_plugins(port::PortPlugin)
             .add_plugins(pack::PackPlugin)
+            .add_plugins(hit_bones::HitBonesPlugin)
             .add_plugins(frame_look::FrameLookPlugin)
             .add_systems(Startup, setup_menu_camera)
             .add_systems(FixedPostUpdate, (record_ads, record_footing))

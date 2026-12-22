@@ -103,10 +103,28 @@ impl ZoneBox {
 /// The zone hitboxes for a pose: its body's boxes (`hitboxes.ron`, the profile's scale about the feet), its stance's
 /// height.
 pub fn zone_boxes<'a>(data: &'a GameData, pose: &Pose) -> impl Iterator<Item = ZoneBox> + 'a {
-    let s = pose.height_scale(&data.movement);
+    let (boxes, scale) = data.hitboxes.body(pose.body);
+    match data.hitboxes.stance(pose.body, pose.stance) {
+        Some(own) => place(own, scale, 1.0, *pose),
+        None => place(boxes, scale, pose.height_scale(&data.movement), *pose),
+    }
+}
+
+/// The boxes the host checks a claimed hit against: the pose's zone boxes, and the room its body's arms reach on a gun
+/// (`hitboxes.ron` `reach`). The shooter tested the drawn body, bone by bone; the host only knows the stance.
+pub fn claim_boxes<'a>(data: &'a GameData, pose: &Pose) -> impl Iterator<Item = ZoneBox> + 'a {
+    let (_, scale) = data.hitboxes.body(pose.body);
+    let reach = place(data.hitboxes.reach(pose.body), scale, pose.height_scale(&data.movement), *pose);
+    zone_boxes(data, pose).chain(reach)
+}
+
+fn place(
+    boxes: &[crate::data::HitboxSpec],
+    (kx, ky, kz): (f32, f32, f32),
+    s: f32,
+    pose: Pose,
+) -> impl Iterator<Item = ZoneBox> + '_ {
     let rot = Quat::from_rotation_y(pose.yaw);
-    let pose = *pose;
-    let (boxes, (kx, ky, kz)) = data.hitboxes.body(pose.body);
     boxes.iter().map(move |b| {
         let c = Vec3::new(b.center.0 * kx, b.center.1 * ky * s, b.center.2 * kz);
         ZoneBox {
@@ -237,7 +255,7 @@ pub trait Rewind {
 
 impl Rewind for PoseHistory {
     fn boxes_at(&self, data: &GameData, tick: f32) -> Option<Vec<ZoneBox>> {
-        self.sample(tick).map(|pose| zone_boxes(data, &pose).collect())
+        self.sample(tick).map(|pose| claim_boxes(data, &pose).collect())
     }
 
     fn speed_at(&self, tick: f32, tick_hz: u32) -> f32 {

@@ -85,6 +85,7 @@ pub fn place(world: &mut World, cast: &Cast) {
     for e in old {
         world.entity_mut(e).despawn();
     }
+    world.insert_resource(crate::render::hit_bones::ShowHitboxes(cast.hitboxes));
     if cast.is_empty() {
         return;
     }

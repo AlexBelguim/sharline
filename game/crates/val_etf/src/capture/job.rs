@@ -497,6 +497,9 @@ pub struct Cast {
     pub frames: Vec<CastFrame>,
     #[serde(default)]
     pub machines: Vec<CastMachine>,
+    /// The players' hitboxes drawn over them (`render/hit_bones.rs`).
+    #[serde(default)]
+    pub hitboxes: bool,
 }
 
 impl Cast {

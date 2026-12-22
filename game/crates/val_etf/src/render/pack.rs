@@ -3,7 +3,7 @@
 //! dropped in a raid shows on everyone's screen. The host puts the worn backpack in the loadout
 //! ([`vetf_sim::player::Loadout::pack`]); `game/assets/data/pack_look.ron` names each one's model.
 //!
-//! A body without the port (Rain, the dockers) wears none. In first person our own body, and so our pack, is not drawn.
+//! A body without the port (the dockers) wears none. In first person our own body, and so our pack, is not drawn.
 
 use super::PlayerVisual;
 use super::friend_foe::{AllyRim, BodyLook, BodyMaterial};
@@ -234,7 +234,7 @@ mod tests {
         assert_eq!(id("a1", NO_PACK), None);
         assert_eq!(id("a1", ""), Some("field".to_string()));
         assert_eq!(id("a1", "bag_hauler"), Some("bag_hauler".to_string()));
-        assert_eq!(id("rain", ""), None);
+        assert_eq!(id("dk1", ""), None);
         assert_eq!(id("a1", "no such pack"), None);
     }
 }
