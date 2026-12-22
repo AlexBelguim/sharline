@@ -101,8 +101,9 @@ Every frame also has two built-in spaces, which are not ports:
 
 - **BAY:** the frame's small internal data storage (user, 2026-12-22; that this is the bay is our reading): a 4 × 1 grid
   inside the chassis, for small things, like the pockets in other games. Size per frame in data
-  (`frames.ron` `bay`, default (4, 1)). A frame could get a bigger bay as its gimmick later (a WORKFRAME cargo bay), but
-  none does at first.
+  (`frames.ron` `bay`, default (4, 1)).
+  **WORKFRAME's is bigger** (user, 2026-12-22: "works can have bigger maybe", read as WORKFRAME). Proposal: **4 × 2**,
+  twice the others', so it holds a few more small things but not a rifle of 5 × 2, and no frame replaces a pack.
 - **LINK POCKET:** the safe pocket. Its size comes from your link level (section 8). Whatever is in it survives death.
   - In the UI it glows teal and shows the link level ("LINK 2 · 2 × 2").
   - **Guns, halos, rigs and backpacks never fit in it.** The link carries small things.
