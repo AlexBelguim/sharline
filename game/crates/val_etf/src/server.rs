@@ -303,9 +303,14 @@ pub fn spawn_match(
     max_players: u32,
     lobby: bool,
     (tick_hz, snapshot_hz): (u32, u32),
+    raid: bool,
 ) {
     let mode = mode_for_map(map, mode);
     let rules = data.rules.deathmatch(mode);
+    let mut settings = crate::royale::mode_settings(data, mode);
+    if raid && matches!(mode, MatchMode::Tdm | MatchMode::Ffa) {
+        vetf_sim::raid::data::RaidData::get().setup.apply(&mut settings);
+    }
     commands.spawn((
         Name::new("Match"),
         MatchState {
@@ -314,7 +319,7 @@ pub fn spawn_match(
             score_a: 0,
             score_b: 0,
             score_limit: rules.score_limit,
-            time_left_s: rules.time_limit_s,
+            time_left_s: settings.time_limit_s,
             phase: if lobby && mode.has_lobby() { MatchPhase::Lobby } else { MatchPhase::Live },
             lobby_name,
             max_players: mode_max_players(data, mode, max_players),
@@ -323,7 +328,7 @@ pub fn spawn_match(
             mag_check: Default::default(),
             tick_hz: tick_hz as u16,
             snapshot_hz: data.net.snapshot_hz_for(tick_hz, snapshot_hz) as u16,
-            settings: crate::royale::mode_settings(data, mode),
+            settings,
         },
         // The raid clock: stamped when the match goes live (`stamp_raid_clock`); replicated with the match.
         vetf_net::MatchClock::default(),
@@ -1209,7 +1214,7 @@ fn lobby_setting_change(
     slots: u32,
     from_host: bool,
 ) -> Option<u32> {
-    if !from_host || m.phase != MatchPhase::Lobby || !m.mode.has_lobby() || !setting.offered(m.mode) {
+    if !from_host || m.phase != MatchPhase::Lobby || !m.mode.has_lobby() || !m.offers(setting) {
         return None;
     }
     let value = match data.rules.lobby_settings.get(setting) {
@@ -1230,10 +1235,14 @@ fn switch_mode(data: &GameData, m: &mut MatchState, mode: MatchMode, max: u32) {
     m.max_players = max;
     m.score_limit = rules.score_limit;
     // The VARIANT stays: SKYSHOT works in both modes.
-    let variant = m.settings.variant;
+    let (variant, raid) = (m.settings.variant, m.settings.raid);
     m.settings = crate::royale::mode_settings(data, mode);
     m.settings.variant = variant;
-    m.time_left_s = rules.time_limit_s;
+    // So does a raid, by sides (TDM) or every player alone (FFA).
+    if raid && matches!(mode, MatchMode::Tdm | MatchMode::Ffa) {
+        vetf_sim::raid::data::RaidData::get().setup.apply(&mut m.settings);
+    }
+    m.time_left_s = m.settings.time_limit_s;
     m.rules = data.rules.rulesets.get(mode);
 }
 
@@ -3497,12 +3506,14 @@ pub(crate) fn respawn_players(
     if matches.iter().next().is_some_and(|m| m.mode.is_campaign() && m.phase != MatchPhase::Lobby) {
         return;
     }
+    // A raid is one life: who fell stays down until it is over.
+    let raid = matches.iter().next().is_some_and(|m| m.settings.raid);
     let dt = data.tick_dt();
     let tick = timeline.tick().0 as u64;
     let mut living: Vec<(Option<Team>, Vec3)> =
         players.iter().filter(|p| !p.3.health.dead).map(|p| (p.1.team, p.4.0.pos)).collect();
     for (id, info, score, mut v, mut mv, mut look, mut w, mut it, mut lo, mut sp) in &mut players {
-        if !v.health.dead {
+        if !v.health.dead || (raid && v.awaiting_respawn) {
             continue;
         }
         // Past 0 it keeps counting down to the fallback respawn, and no further.
@@ -3580,6 +3591,10 @@ pub fn ffa_winner(standings: &[Standing]) -> Option<u64> {
 pub fn match_result(m: &MatchState, standings: &[Standing]) -> Option<MatchPhase> {
     let limit = m.score_limit;
     let out_of_time = m.time_left_s <= 0.0;
+    // A raid has no winner: it is over when its time is.
+    if m.settings.raid {
+        return out_of_time.then_some(MatchPhase::Ended { winner: None, player: None });
+    }
     match m.mode {
         MatchMode::Tdm if m.score_a >= limit || m.score_b >= limit || out_of_time => {
             let winner = match m.score_a.cmp(&m.score_b) {
@@ -3685,9 +3700,8 @@ pub(crate) fn stamp_raid_clock(
         return;
     };
     if raid_starts(last.phase, last.clock, m) {
-        let entropy = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_nanos() as u64);
+        let entropy =
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos() as u64);
         let stamped = vetf_net::MatchClock(vetf_sim::raid_clock::RaidClock::start(timeline.tick().0, entropy));
         info!("the raid starts on tick {} (seed {:x})", stamped.0.start_tick, stamped.0.seed);
         match clock {
@@ -3934,6 +3948,18 @@ mod tests {
         assert!(!score_kill(&mut live(MatchMode::Range), None, None), "the range keeps no score");
         let mut lobby = MatchState { phase: MatchPhase::Lobby, ..live(MatchMode::Ffa) };
         assert!(!score_kill(&mut lobby, None, None), "not before START MATCH");
+    }
+
+    #[test]
+    fn a_raid_ends_on_its_time_not_on_kills() {
+        let mut m = live(MatchMode::Tdm);
+        m.settings.raid = true;
+        m.score_a = m.score_limit + 1;
+        assert_eq!(match_result(&m, &[]), None);
+        m.time_left_s = 0.0;
+        assert_eq!(match_result(&m, &[]), Some(MatchPhase::Ended { winner: None, player: None }));
+        assert!(!m.offers(MatchSetting::ScoreLimit) && !m.offers(MatchSetting::RespawnS));
+        assert!(m.offers(MatchSetting::TimeLimitMin) && m.offers(MatchSetting::Machines));
     }
 
     #[test]

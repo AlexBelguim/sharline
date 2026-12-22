@@ -113,6 +113,27 @@ impl MapRegistry {
         Self { bodies, modes, maps, available, retired }
     }
 
+    /// The registry the game's menus use: [`MapRegistry::load`], with only the maps shown for now (`showcase.ron`).
+    pub fn load_shown() -> Self {
+        let mut reg = Self::load();
+        crate::showcase::Showcase::load().apply_maps(&mut reg);
+        reg
+    }
+
+    /// Retire every map whose id is not in `ids`: no card, but `map` and `available` still answer for it.
+    pub fn show_only(&mut self, ids: &[String]) {
+        let cards = std::mem::take(&mut self.maps).into_iter().zip(std::mem::take(&mut self.available));
+        for (mut map, ok) in cards {
+            if ids.iter().any(|id| id.eq_ignore_ascii_case(&map.id)) {
+                self.maps.push(map);
+                self.available.push(ok);
+            } else {
+                map.retired = true;
+                self.retired.push((map, ok));
+            }
+        }
+    }
+
     #[cfg(test)]
     pub fn embedded() -> Self {
         let file: MapsFile = ron::from_str(EMBEDDED).expect("the built-in maps.ron is valid");

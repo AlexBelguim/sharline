@@ -168,7 +168,7 @@ const HELD_PLACEHOLDER_SIZE: Vec3 = Vec3::new(0.07, 0.1, 0.7);
 
 /// Between the view camera and the viewmodel: squeezes the gun across the view (see [`viewmodel_lens`]).
 #[derive(Component)]
-struct ViewmodelLens;
+pub(crate) struct ViewmodelLens;
 
 #[derive(Component)]
 pub(crate) struct PlayerVisual;

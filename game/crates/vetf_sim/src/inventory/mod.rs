@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, HashMap};
 
 pub mod extender;
 pub mod gear;
+pub mod haul;
 pub mod loose;
 pub mod raid;
 pub mod world;

@@ -95,13 +95,15 @@ redesign), and only outside a raid.
 | **SIDEARM** | A pistol (`slot: sidearm`) | Same chips and EDIT. |
 | **KNIFE** | Throwing knives, a stack of up to `knife.carry_max` (2) | Melee (RMB slash) and the throw, as today. |
 | **RIG** | One rig item | Sets the magazine pouches, the MED and THROW sockets, and a small pouch grid (section 4). Empty = the frame's own hip kit. |
-| **BACKPACK** | One backpack item | Its grid shows in the middle column. The X6 Dike Culvert extract only lets a frame through with this port empty. |
+| **BACKPACK** | One backpack or one data module (the universal back port, section 5) | Its grid shows in the middle column. The X6 Dike Culvert extract only lets a frame through with this port empty. |
 
 Every frame also has two built-in spaces, which are not ports:
 
-- **BAY:** a 4 × 1 grid inside the chassis, for small things, like the pockets in other games. Size per frame in data
-  (`frames.ron` `bay`, default (4, 1)). A frame could get a bigger bay as its gimmick later (a WORKFRAME cargo bay), but
-  none does at first.
+- **BAY:** the frame's small internal data storage (user, 2026-12-22; that this is the bay is our reading): a 4 × 1 grid
+  inside the chassis, for small things, like the pockets in other games. Size per frame in data
+  (`frames.ron` `bay`, default (4, 1)).
+  **WORKFRAME's is bigger** (user, 2026-12-22: "works can have bigger maybe", read as WORKFRAME). Proposal: **4 × 2**,
+  twice the others', so it holds a few more small things but not a rifle of 5 × 2, and no frame replaces a pack.
 - **LINK POCKET:** the safe pocket. Its size comes from your link level (section 8). Whatever is in it survives death.
   - In the UI it glows teal and shows the link level ("LINK 2 · 2 × 2").
   - **Guns, halos, rigs and backpacks never fit in it.** The link carries small things.
@@ -138,7 +140,35 @@ The wheels already exist in the game: reload (hold R, magazines 1-6), heal (B, u
 - A socket holds one stack (two smokes, one trauma kit, ...).
 - A pouch holds one magazine or one stack of shells.
 
-## 5. Backpacks
+## 5. Backpacks and data modules
+
+**The user, 2026-12-22:** every frame has a small internal data storage and "a big universal port on the back", in
+different colours and styles, that takes "the normal backpack or data module". At an uplink station everything beams up;
+a death saves the safe pocket only. "Maybe": some items the frame cannot turn into data itself, "only by the uplink and
+it needs the backpack". The four sizes below serve for both. Nothing of this is in the game yet (it has backpacks only).
+
+**Proposal: solid items.** Things a frame cannot turn into data go in a **backpack only**, never in the bay, a rig's
+pouch grid or a data module:
+
+- the three rare ship parts: control cores, beam coils and the boss part (`SHIP_WORKSHOP.md`);
+- later, the raw material from planets, if that idea stays.
+
+Everything else can be data: guns, gun parts, magazines, meds, throwables, halo cores, keys and common scrap.
+
+**The safe pocket is the exception.** The user wants an upgraded pocket to be able to hold the best ship parts, so the
+pocket press's upgrades are what let the pocket take solid items once they fit.
+
+**Proposal: why pick one or the other**
+
+| | Backpack | Data module |
+|---|---|---|
+| Solid items | yes | no |
+| Biggest size | HAULER, 6 × 7 | one size less: FIELD PACK's 5 × 6 |
+| Extracts that refuse a backpack | no | **yes**: the loot is data already, so a narrow link can send it |
+| Your wreck | others take from it at once | others search it more slowly (it has to be decoded) |
+
+So a backpack is for a rich run at the best parts, and a module is for getting out more ways with ordinary loot.
+
 
 | Backpack | Item size (outside) | Grid (inside) | Where it turns up |
 |---|---|---|---|
@@ -348,14 +378,17 @@ stays rotated.
 **The gun range:** the armory with no points, as today's range loadout (any core, a tier per arc, ammo per magazine).
 
 **Free runs** (`design/LORE.md`; proposal, question 10):
-- Your stash and your frame stay home. You drop as a **scrap robot** with a random kit from `inventory.ron`
-  `scrap_kits`:
+- Your stash and your frame stay home. A copy of your mind links into a **scrap robot** that is already lying
+  broken-down on the surface (Alex, 2026-12-22): no drop pod, and the ship gives you nothing. It still carries a random
+  kit from `inventory.ron` `scrap_kits`:
   - an L1-L2 gun on default parts;
   - 2-3 magazines;
   - 2-4 healing items;
   - maybe a satchel;
   - usually no halo.
 - Nothing of yours is at risk.
+- **It does not level you** (Alex, 2026-12-22): the copy plays the run, not you. So a free run never counts toward the
+  link level (section 8).
 - Extract brings the loot home, plus 1-3 **salvage** frame parts from the scrap robot (the lore's "in part" proposal),
   for the frame constructor later.
 - Dying loses the scrap kit. The link pocket still beams its contents up. The copy is never beamed back, so its link

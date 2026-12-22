@@ -199,7 +199,9 @@ fn head(b: &mut ChildSpawnerCommands, fonts: &UiFonts, m: Option<&MatchState>, m
     let (title, title_color) = match m.map(|m| m.phase) {
         Some(MatchPhase::Ended { winner: Some(w), .. }) if Some(w) == my_team => ("VICTORY", ALLY),
         Some(MatchPhase::Ended { winner: Some(_), .. }) => ("DEFEAT", ENEMY),
+        Some(MatchPhase::Ended { .. }) if m.is_some_and(|m| m.settings.raid) => ("RAID OVER", TEXT_HI),
         Some(MatchPhase::Ended { winner: None, .. }) => ("DRAW", TEXT_HI),
+        _ if m.is_some_and(|m| m.settings.raid) => ("RAID", TEXT_HI),
         _ if front => ("FRONTLINE", TEXT_HI),
         _ if tdm => ("TEAM DEATHMATCH", TEXT_HI),
         _ => ("GUN RANGE", TEXT_HI),

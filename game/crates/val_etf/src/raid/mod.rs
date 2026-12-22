@@ -95,6 +95,7 @@ fn show_raid(
     time: Res<Time<Fixed>>,
     raids: Query<(&RaidState, Option<&MatchClock>)>,
     me: Query<Option<&RaidSeat>, With<Controlled>>,
+    haul: Res<crate::stash::LastHaul>,
     mut cache: ResMut<ClientPlan>,
     mut view: ResMut<RaidView>,
     mut countdown: ResMut<HudCountdown>,
@@ -138,7 +139,12 @@ fn show_raid(
         *view = next;
     }
     let seat = me.iter().next().flatten();
-    let slab = seat.and_then(|seat| seat_slab(plan, seat, &status, words));
+    let mut slab = seat.and_then(|seat| seat_slab(plan, seat, &status, words));
+    if let (Some(slab), Some(n)) = (&mut slab, haul.0.filter(|n| *n > 0))
+        && seat.is_some_and(|s| s.out.is_some())
+    {
+        slab.line = format!("{n} {}", words.out_haul);
+    }
     if slab.is_some() || *ours {
         *ours = slab.is_some();
         if countdown.0 != slab {

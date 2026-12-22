@@ -1,8 +1,8 @@
 {
   "map": "harbour_yard",
   "source": "../art/mocks/capture/frames_cast/job.ron",
-  "started_at": 1797868107,
-  "finished_at": 1797868113,
+  "started_at": 1797950708,
+  "finished_at": 1797950721,
   "run": 1,
   "ok": true,
   "exit_code": 0,
@@ -38,8 +38,8 @@
       "fov": 52.0,
       "ortho_m": null,
       "fog": null,
-      "frames": 94,
-      "secs": 0.7901538
+      "frames": 91,
+      "secs": 0.7872861
     },
     {
       "name": "android_close",
@@ -65,7 +65,7 @@
       "ortho_m": null,
       "fog": null,
       "frames": 90,
-      "secs": 0.7906263
+      "secs": 0.7883134
     },
     {
       "name": "cast_wide",
@@ -90,8 +90,8 @@
       "fov": 62.0,
       "ortho_m": null,
       "fog": null,
-      "frames": 92,
-      "secs": 0.7897142
+      "frames": 86,
+      "secs": 0.7929984
     },
     {
       "name": "hound_close",
@@ -116,8 +116,112 @@
       "fov": 55.0,
       "ortho_m": null,
       "fog": null,
-      "frames": 92,
-      "secs": 0.7904524
+      "frames": 89,
+      "secs": 0.7922986
+    },
+    {
+      "name": "hound_side",
+      "file": "hound_side.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        25.6,
+        55.3,
+        0.8
+      ],
+      "look_at": [
+        23.2,
+        56.4,
+        0.5
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.7910042
+    },
+    {
+      "name": "hound_engaged",
+      "file": "hound_engaged.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        24.0,
+        52.8,
+        0.9
+      ],
+      "look_at": [
+        22.5,
+        50.6,
+        0.5
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 91,
+      "secs": 0.7927505
+    },
+    {
+      "name": "hound_far",
+      "file": "hound_far.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "the state light from about 19 m, on the lighter mesh",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        20.6,
+        75.0,
+        1.7
+      ],
+      "look_at": [
+        23.2,
+        56.4,
+        0.6
+      ],
+      "fov": 40.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 79,
+      "secs": 0.7927933
+    },
+    {
+      "name": "hound_behind",
+      "file": "hound_behind.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        24.6,
+        58.6,
+        1.4
+      ],
+      "look_at": [
+        23.2,
+        56.4,
+        0.5
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 88,
+      "secs": 0.7893132
     },
     {
       "name": "skitters_close",
@@ -142,14 +246,14 @@
       "fov": 55.0,
       "ortho_m": null,
       "fog": null,
-      "frames": 92,
-      "secs": 0.7900079
+      "frames": 89,
+      "secs": 0.7902899
     }
   ],
   "errors": [],
   "agent": null,
   "warnings": [],
   "level_kept": false,
-  "seconds": 5.9593287,
+  "seconds": 12.639696,
   "flythrough": null
 }

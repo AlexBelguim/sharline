@@ -20,9 +20,33 @@ pub struct RaidData {
     /// The stand time of an extract whose map gives none (s).
     pub stand_s: f32,
     pub hud: HudWords,
+    /// What a raid's lobby opens with.
+    pub setup: RaidSetup,
     /// Per map id.
     #[serde(default)]
     pub maps: BTreeMap<String, MapEntry>,
+}
+
+/// A raid's lobby, before the host changes anything.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RaidSetup {
+    pub time_limit_s: f32,
+    /// Bots in the lobby, shared out over the two sides.
+    pub bots: u8,
+    /// Groups of the Caretakers' machines on the map.
+    pub machines: u8,
+    /// Once every player is out (or dead), the raid ends after this long.
+    pub all_out_s: f32,
+}
+
+impl RaidSetup {
+    /// Makes `s` a raid's settings.
+    pub fn apply(&self, s: &mut crate::data::MatchSettings) {
+        s.raid = true;
+        s.time_limit_s = self.time_limit_s;
+        s.machines = self.machines;
+    }
 }
 
 /// The HUD's words for the raid.
@@ -40,6 +64,8 @@ pub struct HudWords {
     /// Once a player's raid is over.
     pub out: String,
     pub out_line: String,
+    /// The same when it brought something home, after how many: "7 ITEMS IN YOUR STASH".
+    pub out_haul: String,
     /// A switch's hold bar: "HOLD F: <prompt>".
     pub hold: String,
     /// In an extract that needs a frame upgrade the player lacks: "NEEDS DEEP SEAL" (FRAME_UPGRADES.md section 6).

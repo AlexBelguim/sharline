@@ -120,3 +120,76 @@ fn loot_contents_go_only_to_the_opener_and_loose_loot_only_nearby() {
     // SAFETY: as above.
     unsafe { std::env::remove_var("VETF_CONFIG_DIR") };
 }
+
+/// What a raid brings home reaches the player it belongs to, and their stash (`crate::stash`): what they found when
+/// they get out, the link pocket's when they fall, never the kit they were handed. The next raid starts with an empty
+/// link pocket.
+#[test]
+fn a_raid_brings_home_what_was_found() {
+    let _only_us = crate::user_config::TEST_CONFIG_DIR.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = std::env::temp_dir().join(format!("vetf_app_tests_haul_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    // SAFETY: tests that touch VETF_CONFIG_DIR hold TEST_CONFIG_DIR while they run.
+    unsafe { std::env::set_var("VETF_CONFIG_DIR", &dir) };
+
+    let port = free_port();
+    let cli = Cli { host: Some("range".into()), live: true, loot: true, port: Some(port), ..Cli::default() };
+    let mut host = headless(cli);
+    assert!(run(&mut [&mut host], 600, |a| state(a[0]) == AppState::InGame), "the host never got in game");
+    let mut client = headless(Cli { join: Some(format!("127.0.0.1:{port}")), ..Cli::default() });
+    assert!(run(&mut [&mut host, &mut client], 900, |a| state(a[1]) == AppState::InGame), "the client never joined");
+    settle(&mut [&mut host, &mut client], 30);
+    let (me, _) = client_player(&mut host, &mut client);
+
+    let raid = |host: &mut App, on: bool| {
+        let world = host.world_mut();
+        let mut q = world.query::<&mut MatchState>();
+        q.iter_mut(world).for_each(|mut m| m.settings.raid = on);
+    };
+    let dead = |host: &mut App, dead: bool| {
+        let world = host.world_mut();
+        let mut q = world.query::<(&PlayerId, &mut Vitals)>();
+        let (_, mut v) = q.iter_mut(world).find(|(p, _)| p.0 == me).expect("on the host");
+        v.health.dead = dead;
+        v.awaiting_respawn = dead;
+    };
+    // A key in the link pocket, another in the bay.
+    let find = |host: &mut App| host.world_mut().resource_mut::<HostLoot>().give_for_test(me);
+    let keys = |app: &App, id: &str| {
+        let items = app.world().resource::<crate::stash::Stash>().items();
+        items.iter().filter(|i| i.kind == ItemKind::Key(id.into())).count()
+    };
+
+    raid(&mut host, true);
+    settle(&mut [&mut host, &mut client], 10);
+    find(&mut host);
+    settle(&mut [&mut host, &mut client], 10);
+    dead(&mut host, true);
+    settle(&mut [&mut host, &mut client], 30);
+    assert_eq!((keys(&client, "pocket"), keys(&client, "bay")), (1, 0), "they fell: the pocket only");
+    assert_eq!(client.world().resource::<crate::stash::Stash>().items().len(), 1, "none of the kit");
+    assert!(host.world().resource::<crate::stash::Stash>().items().is_empty(), "not the host's");
+
+    // The next raid: out this time.
+    dead(&mut host, false);
+    settle(&mut [&mut host, &mut client], 10);
+    find(&mut host);
+    settle(&mut [&mut host, &mut client], 10);
+    host.world_mut().resource_mut::<crate::raid::RaidOut>().0.insert(me);
+    dead(&mut host, true);
+    settle(&mut [&mut host, &mut client], 30);
+    assert_eq!((keys(&client, "pocket"), keys(&client, "bay")), (2, 1), "out: all they found");
+    let stash = client.world().resource::<crate::stash::Stash>();
+    assert_eq!((stash.items().len(), stash.extracts), (3, 1));
+
+    // Time runs out on the host's own player: a raid without anything found.
+    raid(&mut host, false);
+    settle(&mut [&mut host, &mut client], 30);
+    assert!(host.world().resource::<crate::stash::Stash>().items().is_empty());
+    assert!(dir.join(crate::stash::FILE).is_file(), "saved");
+
+    drop((host, client));
+    let _ = std::fs::remove_dir_all(&dir);
+    // SAFETY: as above.
+    unsafe { std::env::remove_var("VETF_CONFIG_DIR") };
+}

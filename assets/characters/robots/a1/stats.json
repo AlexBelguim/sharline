@@ -9,12 +9,12 @@
   "thigh": -0.06,
   "calf": 0.06
  },
- "lod0_tris": 73496,
- "lod1_tris": 8999,
+ "lod0_tris": 74126,
+ "lod1_tris": 9000,
  "tris_by_bone": {
   "spine_03": 24962,
   "calf_l": 9564,
-  "head": 5476,
+  "head": 6106,
   "lowerarm_l": 4928,
   "upperarm_l": 4148,
   "fingers": 3952,
@@ -70,6 +70,6 @@
   ]
  },
  "arms_tris": 14692,
- "glb_mb": 13.39,
+ "glb_mb": 13.38,
  "arms_glb_mb": 2.86
 }

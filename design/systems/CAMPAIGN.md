@@ -121,8 +121,9 @@ very network meant to harvest them, station to station (4,112 of them from the _
 surface running because Lowhaven lives on it: Lantern Reef's food, Hollow Sun's power, the port's freight, all carried
 down by the sub **the Mule**. Its machines were never mad: they stop anything that arrives by link. That means you.
 
-**Twist 3 (chapter 6, the personal one): SPARE is you.** The prologue is a free run: the player drops as a scrap robot,
-loots and extracts. The loot beams up; the copy stays on the quay. Most splinters left behind fade into the Unlinked,
+**Twist 3 (chapter 6, the personal one): SPARE is you.** The prologue is a free run: a copy of the player's mind
+links into a scrap robot already lying on the surface, loots and extracts. The loot and 1-3 of the robot's parts beam
+up (DL 30, 61); the rest of it stays on the quay with the copy in it. Most splinters left behind fade into the Unlinked,
 the rogue frames you fight all campaign. This one was found by CAIRN's machines within days, repaired, and taken
 below, so it kept its memories. SPARE has lived a few months with the people you were sent to collect, and it wants you
 to let them go. The Castaway (chapter 4) is its mirror: a copy that never learned what it is, and stayed loyal.
@@ -218,7 +219,7 @@ name for a variant is given in brackets the first time.
 
 | # | Mission | Goal | Set pieces | Enemies | Boss | Rewards | Length |
 |---|---|---|---|---|---|---|---|
-| 0-1 | **SPLINTER** | A free run on a scrap robot (a random scrap kit, as DL 30). Learn to move, jet, open and loot containers, fight, and reach the beam pad on the quay. Extract: the loot beams up and the scrap robot is left standing on the pad. Fade; the player wakes on the _Small Hours_. | The yard crane on its normal loop (seen, not used); the quay beam pad. | 3-4 Unlinked frames (bots), spread out. | None | The loot found; the first salvage frame part; the CAMPAIGN unlock. | 10 min |
+| 0-1 | **SPLINTER** | A free run on a scrap robot already lying broken-down on the surface: the player wakes in it, with no drop pod (a random scrap kit, as DL 30). Learn to move, jet, open and loot containers, fight, and reach the beam pad on the quay. Extract: the loot and 1-3 robot parts beam up, and what is left of the scrap robot stays on the pad. Fade; the player wakes on the _Small Hours_. | The yard crane on its normal loop (seen, not used); the quay beam pad. | 3-4 Unlinked frames (bots), spread out. | None | The loot found; the first salvage frame part; the CAMPAIGN unlock. | 10 min |
 
 The prologue is solo by default (co-op allowed). It is the tutorial for the campaign HUD and for extracting.
 

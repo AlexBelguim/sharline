@@ -1000,7 +1000,7 @@ fn rows_follow_mode(
     }
     for (setting, parent) in &steppers {
         if let Ok(mut node) = nodes.get_mut(parent.parent()) {
-            let want = display(setting.0.offered(m.mode));
+            let want = display(m.offers(setting.0));
             if node.display != want {
                 node.display = want;
             }
@@ -1370,8 +1370,9 @@ fn refresh(
     };
     let host = session.role == Role::Host;
     // The host steps these above (the steppers show them); everyone else reads them here, live.
-    let stepped =
-        |row: &str| host && ["Score limit", "Time limit", "Players", "Respawn", "Kill refill", "Bots", "Bot skill"].contains(&row);
+    let stepped = |row: &str| {
+        host && ["Score limit", "Time limit", "Players", "Respawn", "Kill refill", "Bots", "Bot skill"].contains(&row)
+    };
     let rows: Vec<(&str, String)> = if m.mode.is_royale() {
         royale_rows(&data, m, bots, upload_mbit)
     } else if m.mode.is_campaign() {
@@ -1379,7 +1380,14 @@ fn refresh(
     } else {
         vec![
             ("Map", crate::showhome_v3::map_title(&m.map).to_uppercase()),
-            ("Mode", mode_title(m.mode).to_string()),
+            (
+                "Mode",
+                match (m.settings.raid, teams) {
+                    (false, _) => mode_title(m.mode).to_string(),
+                    (true, true) => "RAID · TWO SIDES".into(),
+                    (true, false) => "RAID · EVERYONE ALONE".into(),
+                },
+            ),
             (
                 "Score limit",
                 if teams { format!("FIRST TO {}", m.score_limit) } else { format!("FIRST TO {} KILLS", m.score_limit) },
@@ -1406,7 +1414,9 @@ fn refresh(
     };
     for e in &settings_box {
         commands.entity(e).despawn_children().with_children(|s| {
-            for (k, v) in rows.iter().filter(|(k, _)| !stepped(k)) {
+            // a raid has none of these
+            let gone = |k: &str| m.settings.raid && ["Score limit", "Respawn", "Kill refill"].contains(&k);
+            for (k, v) in rows.iter().filter(|(k, _)| !stepped(k) && !gone(k)) {
                 s.spawn((
                     Node {
                         justify_content: JustifyContent::SpaceBetween,

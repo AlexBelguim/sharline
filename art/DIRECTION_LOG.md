@@ -1200,6 +1200,17 @@
     look like battleships", "the robot should feel intense". So: ANDROID is to be the default frame; REARVIEW,
     WORKFRAME and SCRAP CLAW get no more work and are removed once the user is happy with ANDROID (this replaces item
     81's last sentence). Nothing is removed yet.
+    Later the same day: "the face can narrow to the front the face looks like to bulbous": the helmet now tapers from
+    the ears to a slim visor and chin.
+    And then, on that version: "yes wiht the narrower face, and should we restyle the others to fit the new style and be
+    like upgraded versions of the default in some way". So ANDROID is approved as the default (`showcase.ron` already makes
+    it so, for bots too), and REARVIEW, WORKFRAME and SCRAP CLAW are **not** removed: they get restyled as upgraded versions
+    of the white robot. Pictures first; their names and what each is better at are the user's to decide.
+    On the pictures (`art/briefs/player_robots/_P_upgrades.jpg`): "i like the designs not the claw one becasue it cant hold
+    stuff", and of the two WORKFRAMEs "i like b more" (the bigger, orange one). So REARVIEW and WORKFRAME B get modelled, no
+    CLAW. **Every frame gets the same big port on its back**: "i need designs that fit all so maybe have a big universal port
+    on the back? with differetn collors and styls because i quite like the contrast of the green back"; it takes a backpack or a
+    data module. Pictures of the port and the packs come before any pack is modelled.
 
 83. **2026-12-22, the shield becomes one liquid-fuelled shield (replaces items 41 and 51, and the per-part arcs of 17).**
     The user: "i want to rework the shielding it is to complex lets just make a dune inspired shield, that is powered by a
@@ -1219,3 +1230,47 @@
     - **A hit shows in the shield's colour** at the spot and on the hit marker; the hit that empties it shatters it.
     - Mine, not the user's: the fuel left is only told to its owner; the sizes 40 / 60 / 80 / 100 (the old torso arcs, so
       body shots take as many rounds as before); no worn armor plates.
+
+84. **2026-12-22, the UI goes premium, and only the finished things show.** The user: the UI "doesnt feel like the ui of
+    a premium game but like that of a flash game", "lets just show the white frame for now and the harbour map and lets
+    upgrade everything to a possible point one by one". This replaces the ink-and-cel menus of items 48, 54 and 61-67,
+    one screen at a time (screens not rebuilt yet keep the old look).
+    - **What shows** is `showcase.ron`: HARBOUR FRONT and the white frame; everything else is hidden, not deleted.
+      The gun range stays for testing the guns (our reading, not the user's words).
+    - **The menu is split** "by the extraction shoot and the other casual gamemode": Extraction on the left, Casual
+      (team deathmatch, free-for-all) on the right, each a full-screen picture of the game, cut by the wordmark's slash.
+      One accent, the white frame's orange; no outlines, cards or hard drops. Approved from the mockups
+      (`art/mocks/ui_premium`): "this look great".
+    - **Quests** get a tab in Extraction, and "is also how we will do seasonal passes and lore drop". The mockup is
+      approved ("looks great"); its steps and story text are drafts.
+    - **A raid from the menu** is one life with loot, the map's drops and extracts, bots and machines (`raid.ron`
+      `setup`), by sides so friends stand together. All of its numbers are placeholders.
+
+84. **2026-12-22, a full rework of the guns, the sights and the scope view.** The user, with a photo through a real rifle
+    scope and a picture of a worn 2x sight: the guns "overall dont fit the vissual fidality i am aiming for", scopes
+    "in general should more look like this", and "the funs and optics just need a full rework".
+    - **Guns** get modelled small parts (screws, clamps, ribs), engraved and printed markings, and baked surfaces with
+      wear on the edges, scratches and dirt (`assets/weapons/gunlib`). Same size, sockets and hold as before.
+    - **The holo keeps its frame** ("the frame doesnt need to be tiinner the reticle just doesnt look like they do
+      irl"). Its mark is a fine glowing red ring with a tiny dot, drawn at infinity like a real one's.
+    - **Magnified scopes** show the world and the gun out of focus round a soft dark eyepiece, with a sharp zoomed view
+      and a fine ruled reticle in it. This replaces item 8d's plain thin cross. The thermal keeps its screen.
+    - A sight's small display shows charge or zoom, never rounds (the hard rule on ammo counters stands).
+    - One gun (the MAKO) and one sight (the holo) are done first, for the user to judge.
+
+85. **2026-12-22, the machine enemies redone at the white frame's level.** The user: "introduce the robots but those need
+    a redisgn and upgrade also right?"
+    - **Enemies don't share the player's look.** The user, on a first HOUND in the white frame's ivory and orange: "it
+      doesnt need to be in the same style like the white frame just level of quality, doesnt realy make sense for the
+      enemys to have the same style like the player right?" So the machines are port machinery: blackened, rusting steel on
+      most of the body, worn crane yellow on the outer plates only, hazard stripes. No ivory, no orange knee discs. The
+      harbour boss and his dockers belong to the same family (shown to the user, not approved yet).
+    - **The HOUND** (`assets/machines/hound_shapes.py`): a deep black hull with welded straps and a bull bar, square yellow
+      shoulder caps, a bare waist with a winch and a slung chain on its right side, a caged light over a jaw like a
+      demolition shear, thick rams, clawed feet that stand flat. Its red-orange battery cells are the weak spot. Hit boxes,
+      sizes and movement are unchanged.
+    - **The SKITTER** (`assets/machines/skitter_shapes.py`): a small harbour mine on six legs. A riveted black drum with
+      yellow plates, contact horns with red-orange caps, a caged lamp and two steel pincers in front, the charge under it, and
+      its state light in a ring round the middle.
+    - **The state light** wraps round the face and repeats on both shoulders, the back and the tail (our reading of the
+      quests' need to read its state from far away).

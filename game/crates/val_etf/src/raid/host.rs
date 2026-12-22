@@ -18,10 +18,61 @@ use vetf_sim::raid::switches::{Holder, Holds};
 use vetf_sim::raid::{RaidEvent, RaidPlan, RaidPlayer, RaidRun, World, plan_for, seeded, to_design};
 
 pub(super) fn build(app: &mut App) {
-    app.init_resource::<RaidHost>().add_systems(
+    app.init_resource::<RaidHost>()
+        .add_systems(FixedUpdate, raid_looting.before(crate::server::respawn_players).run_if(is_hosting))
+        .add_systems(FixedUpdate, fill_with_bots.run_if(is_hosting));
+    app.add_systems(
         FixedUpdate,
         host_raid.after(crate::server::respawn_players).in_set(SimSystems::Resolve).run_if(is_hosting),
     );
+}
+
+/// A raid from the menu loots ([`vetf_net::MatchSettings::raid`]); afterwards looting is as the command line has it.
+pub(crate) fn raid_looting(
+    matches: Query<&MatchState>,
+    cli: Res<crate::config::Cli>,
+    mut rules: ResMut<crate::world_loot::LootRules>,
+    mut ours: Local<bool>,
+) {
+    let raid = matches.iter().next().is_some_and(|m| m.settings.raid && !m.mode.is_royale());
+    if raid && !rules.enabled {
+        *rules = crate::world_loot::LootRules { enabled: true, ..default() };
+        *ours = true;
+    } else if !raid && *ours {
+        *rules = crate::world_loot::LootRules { enabled: cli.loot, ..default() };
+        *ours = false;
+    }
+}
+
+/// A raid's lobby opens with `raid.ron` `setup.bots`, once the host is in; after that ADD BOT and REMOVE BOT are the
+/// host's.
+fn fill_with_bots(
+    matches: Query<(Entity, &MatchState)>,
+    humans: Query<(), (With<ServerPlayer>, Without<crate::bots::Bot>)>,
+    mut requests: ResMut<crate::bots::BotRequests>,
+    mut filled: Local<Option<Entity>>,
+) {
+    let Some((e, m)) = matches.iter().next() else { return };
+    if !m.settings.raid || m.phase != MatchPhase::Lobby || *filled == Some(e) || humans.is_empty() {
+        return;
+    }
+    *filled = Some(e);
+    let bots = vetf_sim::raid::data::RaidData::get().setup.bots as usize;
+    requests.0.extend(std::iter::repeat_n(crate::bots::BotRequest::Add, bots));
+}
+
+/// Whether everyone's raid is over: each player (bots aside) is out or dead for good.
+fn all_done(players: impl Iterator<Item = (bool, bool)>) -> bool {
+    let mut any = false;
+    for (bot, done) in players {
+        if !bot {
+            any = true;
+            if !done {
+                return false;
+            }
+        }
+    }
+    any
 }
 
 /// What the host keeps of the raid.
@@ -67,13 +118,13 @@ fn host_raid(
     loot: Res<crate::world_loot::LootRules>,
     mut host: ResMut<RaidHost>,
     mut out: ResMut<RaidOut>,
-    mut matches: Query<(Entity, &MatchState, Option<&MatchClock>, Option<&mut RaidState>)>,
+    mut matches: Query<(Entity, &mut MatchState, Option<&MatchClock>, Option<&mut RaidState>)>,
     mut players: Query<RaidRow, With<ServerPlayer>>,
     mut pickups: ResMut<crate::interact::HostPickups>,
     mut commands: Commands,
 ) {
     let Some(level) = level else { return };
-    let Some((match_entity, m, clock, state)) = matches.iter_mut().next() else { return };
+    let Some((match_entity, mut m, clock, state)) = matches.iter_mut().next() else { return };
     let Some(mut state) = state else {
         commands.entity(match_entity).insert(RaidState::default());
         return;
@@ -254,6 +305,18 @@ fn host_raid(
     }
     state.set_counters(&host.run);
 
+    // Nobody left in it: the raid is over in a moment.
+    if m.settings.raid {
+        let done = all_done(players.iter().map(|r| {
+            let fell = r.3.health.dead && r.3.awaiting_respawn;
+            (r.9.is_some(), fell || host.run.is_out(r.1.0))
+        }));
+        let wait = vetf_sim::raid::data::RaidData::get().setup.all_out_s;
+        if done && m.time_left_s > wait {
+            m.time_left_s = wait;
+        }
+    }
+
     // The seats: out, the countdown, a full extract, a missing upgrade, a hold.
     for mut r in &mut players {
         let id = r.1.0;
@@ -324,5 +387,52 @@ fn lay_keys(
         let at = vetf_sim::loot::LootFile::rest_point(&level.world, Vec3::new(b[0] as f32, b[1] as f32, b[2] as f32));
         info!("raid: {} on {spot}", k.key);
         pickups.lay_key(commands, index as u8, at, index as f32 * 1.7);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_raid_is_over_when_every_player_is_out() {
+        assert!(!all_done([].into_iter()), "nobody in it yet");
+        assert!(!all_done([(true, true)].into_iter()), "bots do not end it");
+        assert!(!all_done([(false, true), (false, false)].into_iter()));
+        assert!(all_done([(false, true), (true, false)].into_iter()), "bots left behind");
+    }
+
+    #[test]
+    fn a_raid_loots_and_the_next_match_does_not() {
+        let d = vetf_sim::GameData::embedded();
+        let mut app = App::new();
+        app.init_resource::<crate::config::Cli>().init_resource::<crate::world_loot::LootRules>();
+        app.add_systems(Update, raid_looting);
+        let mut settings = d.rules.tdm.settings();
+        vetf_sim::raid::data::RaidData::get().setup.apply(&mut settings);
+        let e = app
+            .world_mut()
+            .spawn(MatchState {
+                mode: MatchMode::Tdm,
+                map: "harbour_front".into(),
+                score_a: 0,
+                score_b: 0,
+                score_limit: 1,
+                time_left_s: settings.time_limit_s,
+                phase: MatchPhase::Lobby,
+                lobby_name: String::new(),
+                max_players: 12,
+                rules: d.rules.rulesets.get(MatchMode::Tdm),
+                mag_check: Default::default(),
+                tick_hz: 60,
+                snapshot_hz: 60,
+                settings,
+            })
+            .id();
+        app.update();
+        assert!(app.world().resource::<crate::world_loot::LootRules>().enabled);
+        app.world_mut().get_mut::<MatchState>(e).unwrap().settings.raid = false;
+        app.update();
+        assert!(!app.world().resource::<crate::world_loot::LootRules>().enabled);
     }
 }

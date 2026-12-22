@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><style>
+@font-face{font-family:BC;font-weight:700;src:url(../../../game/assets/fonts/BarlowCondensed-Bold.ttf)}
+@font-face{font-family:B;font-weight:500;src:url(../../../game/assets/fonts/Barlow-Medium.ttf)}
+*{box-sizing:border-box;margin:0}body{width:1920px;height:1080px;overflow:hidden;background:linear-gradient(180deg,#22345f,#101a33);color:#f4f0e6;font:500 27px/1.35 B;padding:64px 96px}
+h1{font:700 72px/1 BC}.g{display:grid;grid-template-columns:1fr 1fr;gap:52px 120px;margin-top:62px}.g h2{font:700 38px/1 BC;margin-bottom:20px}.g p{margin-top:12px;color:#c3cad6;max-width:760px}
+</style><body><h1>The liquid shield on the HUD</h1><div class="g" id="g"></div><script src="tube.js"></script><script>
+const R=[['White, tank I',{grade:1,fluid:1,level:.9},'The marks on the cap show how strong your tank is, one to four.'],['Blue, tank II',{grade:2,fluid:2,level:.6},'The liquid drops with every hit you take. No number.'],['Violet, tank III',{grade:3,fluid:3,level:.4},'The colour is the last vial you poured in.'],['Gold, tank IV',{grade:4,fluid:4,level:.75},'A thinner vial fills a strong tank only part of the way.'],['Refuelling',{grade:3,fluid:2,level:.2,pour:.6},'The new fuel is paler until the vial is empty. Stop early and it drops back.'],['Empty',{grade:3,fluid:1,level:0},'The light goes out and the caps turn grey, so you can see it is off.']]
+g.innerHTML=R.map(([t,o,p])=>`<div><h2>${t}</h2>${tube({w:700,h:58,...o})}<p>${p}</p></div>`).join('')
+</script></body>

@@ -1,0 +1,11 @@
+// What players see for now (DIRECTION_LOG 84: "lets just show the white frame for now and the harbour map"), and the
+// gun range, to test the guns.
+// Nothing is deleted: a map or frame left out has no card and cannot be picked, but its files stay, `--host <map>`
+// still loads it, and capture mode, the map viewer and the tests see everything. An empty list shows them all.
+// Read by game/crates/val_etf/src/showcase.rs when the game starts.
+(
+    // map ids (maps.ron and maps_*.ron)
+    maps: ["harbour_front", "fjord_range"],
+    // frame ids (frames.ron); the first is the default frame, for bots too
+    frames: ["android"],
+)

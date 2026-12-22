@@ -4483,7 +4483,23 @@ DIRECTION_LOG 73-75. Code: `vetf_art/src/harbour/surface.rs` (data, uniform, the
     (movers' faces are read once, where they appear). A ground triangle more than 64 cells across grows nothing
     (far hills). Seabeds: a paint with a cover grows it under water too; give an underwater ground its own paint.
 
-## 109. The liquid shield (2026-12-22, DIRECTION_LOG 83)
+## 109. Sights: a collimated holo mark and a scope picture with its surroundings (2026-12-22)
+
+DIRECTION_LOG 84. Code in `val_etf/src/weapon_models/optic_view.rs`, numbers in `weapon_models.ron`.
+
+- **The holo's mark** (`reticles`, `shaders/reticle.wgsl`) is drawn on the sight's `_Reticle` pane at infinity along the
+  gun's own axis, so a shift of the gun under the eye doesn't move it off the target. Line widths are in pixels. An
+  optic without a `reticles` row keeps its exported mark.
+- **The scope picture** (`scope_view`, `shaders/scope_view.wgsl`) covers the screen for every magnified optic but the
+  thermal: a clear window onto the zoomed view, the ruled reticle, the eyepiece, and the surroundings out of focus. The
+  reticle does not change size with the zoom.
+- **The surroundings** come from a second camera, a child of the view camera, on only while a scope is up. It draws the
+  whole scene again in a 360 px high picture; what that costs has not been measured. `surround: false` turns it off and
+  leaves the outside dark. The gun moves to render layer 29 meanwhile, so the zoomed view never shows it.
+- **Model textures**: the reworked Mako has baked maps (2K body, 1K parts), and the holo its own set. The models keep
+  their node names, sockets and magazine window extras.
+
+## 110. The liquid shield (2026-12-22, DIRECTION_LOG 83)
 
 Replaces the halo (sections on halo cores, arcs, tier caps and worn plates no longer apply).
 
@@ -4497,7 +4513,7 @@ Replaces the halo (sections on halo cores, arcs, tier caps and worn plates no lo
   presets read as the tank of their best head or torso tier.
 - **Raids**: a SHIELD port in place of the core sockets; shield ports (the grade, `ItemKind::Tank` in the code) and vials
   are loot. One found is empty.
-- **Net** (protocol 50): the tank's grade is public; fuel goes to its owner only (`OwnShield`); a hit confirm carries the
+- **Net** (protocol 53): the tank's grade is public; fuel goes to its owner only (`OwnShield`); a hit confirm carries the
   fuel's grade for its colour.
 - **Balance** (`tests/balance.rs`): torso shots are unchanged. Heads no longer have a pool of their own, so a spray that
   climbs into the head kills sooner (Mako, grade II, two body one head: 3 rounds, was 5), and legs and arms are covered

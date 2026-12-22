@@ -11,13 +11,6 @@ use vetf_sim::data::{AmmoKind, AttachmentCategory};
 /// Magazine slots on the MAGS line.
 pub const MAG_SLOTS: usize = vetf_sim::weapon::MAX_MAGS;
 
-/// "Working title · prototype 0.1" (major.minor of the crate version).
-pub fn tagline() -> String {
-    let v = env!("CARGO_PKG_VERSION");
-    let short: Vec<&str> = v.split('.').take(2).collect();
-    format!("Working title · prototype {}", short.join("."))
-}
-
 /// Version line 1: the launcher's release, "v0.1.5 · Bevy 0.19 · lightyear 0.30" (the micro role upper-cases it).
 /// A build that did not come from a release says so: "v0.1.0-dev · …" (the crate version).
 pub fn version_line() -> String {
@@ -395,7 +388,6 @@ mod tests {
         assert_eq!(version_line_for(Some("0.1.5")), "v0.1.5 · Bevy 0.19 · lightyear 0.30");
         assert_eq!(version_line_for(None), format!("v{}-dev · Bevy 0.19 · lightyear 0.30", env!("CARGO_PKG_VERSION")));
         assert!(version_line().ends_with(" · Bevy 0.19 · lightyear 0.30"));
-        assert!(tagline().ends_with("prototype 0.1"));
         let (head, tail, warn) = network_line(47820, Some(Ipv4Addr::new(192, 168, 1, 23)));
         assert_eq!((head.as_str(), tail.as_str(), warn), ("UDP 47820 · ", "LAN 192.168.1.23", false));
         assert!(network_line(47820, Some(Ipv4Addr::LOCALHOST)).2, "no route is a warning");

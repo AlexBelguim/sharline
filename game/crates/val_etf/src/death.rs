@@ -380,7 +380,9 @@ fn actions(
         return;
     }
     let royale = matches.iter().next().is_some_and(|m| m.mode.is_royale());
-    let ready = royale || me.iter().next().is_some_and(|v| respawn_left(v) <= 0.0);
+    // A raid is one life: there is nothing to press.
+    let raid = in_raid(&matches);
+    let ready = royale || !raid && me.iter().next().is_some_and(|v| respawn_left(v) <= 0.0);
     let mut act = btns.iter().find(|(i, _)| **i == Interaction::Pressed).map(|(_, b)| *b);
     if keys_on && keys.any_just_pressed([KeyCode::Enter, KeyCode::NumpadEnter, KeyCode::Space]) {
         act = Some(DeathBtn::Respawn);
@@ -397,19 +399,30 @@ fn actions(
     }
 }
 
+/// An extraction raid: nobody respawns.
+fn in_raid(matches: &Query<&MatchState>) -> bool {
+    matches.iter().next().is_some_and(|m| m.settings.raid)
+}
+
 /// The Loadout screen has something to pick in this match: a variant whose loadout is all its own (LAUNCHERS) has
 /// not (SKYSHOT has: the optic).
 fn loadout_open(data: &GameData, matches: &Query<&MatchState>) -> bool {
     matches.iter().next().is_none_or(|m| {
-        !m.mode.is_royale() && (!m.mode.is_deathmatch() || data.rules.loadout_screen(m.settings.variant))
+        !m.settings.raid
+            && !m.mode.is_royale()
+            && (!m.mode.is_deathmatch() || data.rules.loadout_screen(m.settings.variant))
     })
 }
 
 /// The LOADOUT button shows only where the Loadout screen has something to pick (the only system that sets it).
 fn loadout_btn_follows_variant(data: Res<Data>, matches: Query<&MatchState>, mut btns: Query<(&DeathBtn, &mut Node)>) {
-    let want = if loadout_open(&data, &matches) { Display::Flex } else { Display::None };
+    let show = |on: bool| if on { Display::Flex } else { Display::None };
     for (b, mut node) in &mut btns {
-        if *b == DeathBtn::Loadout && node.display != want {
+        let want = show(match b {
+            DeathBtn::Loadout => loadout_open(&data, &matches),
+            DeathBtn::Respawn => !in_raid(&matches),
+        });
+        if node.display != want {
             node.display = want;
         }
     }
@@ -850,9 +863,12 @@ fn refresh(
     let left = respawn_left(v);
     let (count, title, note) = match (mode.is_royale(), royale.iter().next(), seat.iter().next()) {
         (true, Some(s), Some(seat)) => crate::royale::view::out_lines(seat, s),
+        _ if in_raid(&matches) => {
+            ("0".into(), "YOUR RAID IS OVER".into(), "BACK TO THE LOBBY WHEN EVERYONE IS OUT".into())
+        }
         _ => respawn_lines(left, rules.auto_respawn_s + v.respawn_s.min(0.0), state.asked),
     };
-    let ready = mode.is_royale() || (left <= 0.0 && !state.asked);
+    let ready = mode.is_royale() || !in_raid(&matches) && (left <= 0.0 && !state.asked);
     for (field, mut text) in &mut texts {
         let want: &str = match field {
             Field::Title => &lines.title,

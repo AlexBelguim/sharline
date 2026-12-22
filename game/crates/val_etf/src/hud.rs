@@ -1844,7 +1844,9 @@ fn update_overlays(
     let Some((v, info, my_id)) = me.iter().next() else { return };
     let m = matches.iter().next();
     let mut msg = String::new();
-    if let Some(MatchPhase::Ended { player, .. }) = m.filter(|m| m.mode == MatchMode::Ffa).map(|m| m.phase) {
+    if m.is_some_and(|m| m.settings.raid && matches!(m.phase, MatchPhase::Ended { .. })) {
+        msg = "RAID OVER".into();
+    } else if let Some(MatchPhase::Ended { player, .. }) = m.filter(|m| m.mode == MatchMode::Ffa).map(|m| m.phase) {
         let all: Vec<(u64, String, u16)> = players.iter().map(|(id, i, s)| (id.0, i.name.clone(), s.kills)).collect();
         msg = ffa_banner(player, my_id.0, &all);
     } else if let Some(MatchPhase::Ended { winner, .. }) = m.map(|m| m.phase) {
@@ -1855,7 +1857,10 @@ fn update_overlays(
             None => format!("DRAW  {a} - {b}"),
         };
     } else if v.health.dead {
-        msg = format!("ELIMINATED\nRESPAWN IN {:.1}", v.respawn_s.max(0.0));
+        // (in a raid the death screen, or the extract's slab, says it)
+        if !m.is_some_and(|m| m.settings.raid) {
+            msg = format!("ELIMINATED\nRESPAWN IN {:.1}", v.respawn_s.max(0.0));
+        }
     }
     for children in &banner {
         for c in children.iter() {

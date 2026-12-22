@@ -17,6 +17,10 @@
 //! glTF axes: the muzzle is +Z, up +Y, the shooter's right -X (Blender's -Y front becomes +Z). The view looks
 //! down -Z with +X on the right, so a gun turns half a turn about Y to face ahead.
 
+mod optic_view;
+
+pub use optic_view::{ReticleLook, ScopeViewLook};
+
 use crate::AppState;
 use crate::render::ViewmodelRig;
 use bevy::animation::graph::AnimationNodeIndex;
@@ -40,7 +44,8 @@ pub struct WeaponModelsPlugin;
 
 impl Plugin for WeaponModelsPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<Dressed>()
+        app.add_plugins(optic_view::plugin)
+            .init_resource::<Dressed>()
             .init_resource::<Tinted>()
             .add_systems(Startup, load_models)
             .add_systems(Update, read_layouts)
@@ -48,8 +53,8 @@ impl Plugin for WeaponModelsPlugin {
                 Update,
                 (drive_projectors, drive_mag_windows, drive_moving_nodes, drive_heat_glow).run_if(in_state(AppState::InGame)),
             )
-            .add_systems(OnEnter(AppState::InGame), spawn_scope_overlay)
-            .add_systems(Update, update_scope_overlay.run_if(in_state(AppState::InGame)));
+            .add_systems(OnEnter(AppState::InGame), spawn_thermal_overlay)
+            .add_systems(Update, update_thermal_overlay.run_if(in_state(AppState::InGame)));
     }
 }
 
@@ -59,6 +64,9 @@ impl Plugin for WeaponModelsPlugin {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct ModelData {
     pub optics: OpticLook,
+    /// The optics whose reticle is drawn at infinity.
+    pub reticles: Vec<ReticleLook>,
+    pub scope_view: ScopeViewLook,
     pub mag_window: WindowFill,
     pub guns: Vec<GunRow>,
     pub parts: Vec<PartRow>,
@@ -361,9 +369,9 @@ impl PartTint {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Scope {
-    /// A compact prism: a round window, an ice ring and dot with drop marks under it.
+    /// A compact prism: a fine lit horseshoe and dot with drop marks under it.
     Prism,
-    /// A rifle scope: a round window with a thin full cross (the 6-12x and the variable 1-3x).
+    /// A rifle scope: a fine ruled cross with numbers and a tree of marks under it (the 6-12x, the variable 1-3x).
     Rifle,
     /// A thermal sight's display: a 4:3 screen with a gapped white cross.
     Thermal,
@@ -643,6 +651,7 @@ struct Dress {
     first_person: bool,
     optic: bool,
     look: OpticLook,
+    reticle: Option<ReticleLook>,
     projector: Option<(ProjectorTiming, ProjectorClip)>,
     pose: Option<String>,
     tint: Option<PartTint>,
@@ -745,6 +754,11 @@ fn dress(
                     commands.entity(node).insert(Visibility::Hidden);
                     let alpha = m.base_color.alpha();
                     p.hologram = Some(Hologram { node, material, alpha, emissive: m.emissive, shown: -1.0 });
+                }
+                Role::Reticle if d.reticle.is_some() => {
+                    if let Some(look) = d.reticle.clone() {
+                        commands.entity(e).insert(optic_view::CollimatedReticle(look));
+                    }
                 }
                 Role::Glass | Role::Reticle if d.optic && dressed.0.insert(mesh.id()) => {
                     if let Some(mut m) = materials.get_mut(&mesh.0) {
@@ -1062,6 +1076,7 @@ impl WeaponModels {
                     first_person,
                     optic: part.socket == "Optic",
                     look: self.data.optics,
+                    reticle: self.data.reticles.iter().find(|r| r.part == part.id).cloned(),
                     projector: part.projector.zip(file.clip.clone()),
                     pose: part.pose.clone(),
                     tint: part.tint,
@@ -1157,21 +1172,13 @@ fn show_gun(mut gun: EntityWorldMut) {
 
 // ---------------------------------------------------------------------------------------------- scope view
 
-/// Aimed through a magnified optic, the view is the scope's: black round its window, with its reticle. The
-/// camera already zooms by the optic (`render::camera_fov`); the gun hides behind the overlay.
+/// Aimed through the thermal sight, the view is its display: black round a 4:3 screen, with its reticle. (The glass
+/// scopes' picture is `optic_view`'s.) The camera already zooms by the optic (`render::camera_fov`).
 #[derive(Component)]
-struct ScopeOverlay(Scope);
+struct ThermalOverlay;
 
-/// The round scope window's diameter (share of the screen height); the thermal screen is as tall, 4:3.
-const SCOPE_WINDOW_VH: f32 = 92.0;
-const SCOPE_LINE: Color = Color::srgba(0.02, 0.02, 0.03, 0.9);
-/// The thin cross: a fine near-black line on a faint pale halo, so it reads on a bright sky and in a dark room.
-const SCOPE_FINE: Color = Color::srgba(0.02, 0.02, 0.03, 0.95);
-const SCOPE_HALO: Color = Color::srgba(0.93, 0.95, 0.97, 0.42);
-/// The thin cross's line and halo, px: UI pixels, so the same on screen at every zoom.
-const FINE_PX: f32 = 1.0;
-const HALO_PX: f32 = 3.0;
-const SCOPE_ICE: Color = Color::srgb(0.55, 0.88, 1.0);
+/// The thermal screen's height (share of the screen height); it is 4:3.
+const THERMAL_SCREEN_VH: f32 = 92.0;
 const THERMAL_LINE: Color = Color::srgba(0.95, 0.96, 0.97, 0.9);
 
 /// The gun is up to the eye with a magnified optic: the scope view replaces the viewmodel.
@@ -1179,146 +1186,97 @@ pub fn scoped(rig: &ViewmodelRig, ads: f32) -> bool {
     rig.scope.is_some() && ads >= ADS_AIMED
 }
 
-/// One mark of a reticle: its size, where its corner sits (left / top in percent of the window), the pixels it
-/// is pulled back by so it centres on that point, its colour, and for a round mark the width of its ring (0
-/// fills it).
+/// One bar of the thermal's reticle: its size, where its middle sits (left / top in percent of the screen; a bar runs
+/// from there along its length) and the pixels it is pulled back by so it centres on that point.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Mark {
     pub w: Val,
     pub h: Val,
     pub at: (f32, f32),
     pub pull: (f32, f32),
-    pub color: Color,
-    pub round: Option<f32>,
 }
 
 impl Mark {
     /// A bar `w` x `h` with its top-left corner at `at`, centred across its thickness.
-    fn bar(w: Val, h: Val, at: (f32, f32), color: Color) -> Mark {
+    fn bar(w: Val, h: Val, at: (f32, f32)) -> Mark {
         let half = |v: Val| if let Val::Px(p) = v { p * 0.5 } else { 0.0 };
-        Mark { w, h, at, pull: (half(w), half(h)), color, round: None }
-    }
-
-    /// A round dot `px` across centred on `at`.
-    fn dot(px: f32, at: (f32, f32), color: Color) -> Mark {
-        Mark { w: Val::Px(px), h: Val::Px(px), at, pull: (px * 0.5, px * 0.5), color, round: Some(0.0) }
+        Mark { w, h, at, pull: (half(w), half(h)) }
     }
 }
 
-/// The reticle of a scope picture, in percent of its window. Every one marks the aim point, the window's centre.
-pub fn reticle(scope: Scope) -> Vec<Mark> {
+/// The thermal's reticle, in percent of its screen: a white cross with a gap round the aim point and a small square on
+/// it.
+pub fn thermal_reticle() -> Vec<Mark> {
     let (p, x) = (Val::Percent, Val::Px);
-    let mut marks = Vec::new();
-    match scope {
-        Scope::Rifle => {
-            // A thin line cross across the whole window (user direction, item 8d): a fine dark line on a pale
-            // halo, the halo first so the line draws over it.
-            for (px, color) in [(HALO_PX, SCOPE_HALO), (FINE_PX, SCOPE_FINE)] {
-                marks.push(Mark::bar(p(100.0), x(px), (0.0, 50.0), color));
-                marks.push(Mark::bar(x(px), p(100.0), (50.0, 0.0), color));
-            }
-        }
-        Scope::Prism => {
-            // Side stadia and a post from below, an ice ring round the aim dot, ice drop marks under it.
-            marks.push(Mark::bar(p(36.0), x(3.0), (0.0, 50.0), SCOPE_LINE));
-            marks.push(Mark::bar(p(36.0), x(3.0), (64.0, 50.0), SCOPE_LINE));
-            marks.push(Mark::bar(x(5.0), p(22.0), (50.0, 78.0), SCOPE_LINE));
-            let ring = 8.0;
-            marks.push(Mark {
-                w: p(ring),
-                h: p(ring),
-                at: (50.0 - ring * 0.5, 50.0 - ring * 0.5),
-                pull: (0.0, 0.0),
-                color: SCOPE_ICE,
-                round: Some(3.0),
-            });
-            marks.push(Mark::dot(7.0, (50.0, 50.0), SCOPE_ICE));
-            for (i, w) in [5.0, 4.0, 3.0].into_iter().enumerate() {
-                marks.push(Mark::bar(p(w), x(3.0), (50.0 - w * 0.5, 58.0 + 6.0 * i as f32), SCOPE_ICE));
-            }
-        }
-        Scope::Thermal => {
-            // A white cross with a gap round the aim point and a small square on it.
-            for (a, b) in [(8.0, 46.0), (54.0, 92.0)] {
-                marks.push(Mark::bar(p(b - a), x(2.0), (a, 50.0), THERMAL_LINE));
-                marks.push(Mark::bar(x(2.0), p(b - a), (50.0, a), THERMAL_LINE));
-            }
-            marks.push(Mark::bar(x(4.0), x(4.0), (50.0, 50.0), THERMAL_LINE));
-        }
+    let mut marks = vec![Mark::bar(x(4.0), x(4.0), (50.0, 50.0))];
+    for (a, b) in [(8.0, 46.0), (54.0, 92.0)] {
+        marks.push(Mark::bar(p(b - a), x(2.0), (a, 50.0)));
+        marks.push(Mark::bar(x(2.0), p(b - a), (50.0, a)));
     }
     marks
 }
 
-fn spawn_scope_overlay(mut commands: Commands) {
-    for scope in [Scope::Prism, Scope::Rifle, Scope::Thermal] {
-        let root = commands
-            .spawn((
-                ScopeOverlay(scope),
-                Node {
-                    position_type: PositionType::Absolute,
-                    width: percent(100),
-                    height: percent(100),
-                    align_items: AlignItems::Center,
-                    justify_content: JustifyContent::Center,
-                    ..default()
-                },
-                Visibility::Hidden,
-                GlobalZIndex(-10),
-                DespawnOnExit(AppState::InGame),
-                Pickable::IGNORE,
-            ))
-            .id();
-        // The window is a round node (the thermal's a rounded screen); its outline, wider than the screen, is
-        // the black around it.
-        let (width, radius) = match scope {
-            Scope::Thermal => (SCOPE_WINDOW_VH * 4.0 / 3.0, BorderRadius::all(Val::Vh(2.5))),
-            Scope::Prism | Scope::Rifle => (SCOPE_WINDOW_VH, BorderRadius::MAX),
-        };
-        let window = commands
-            .spawn((
-                Node {
-                    width: Val::Vh(width),
-                    height: Val::Vh(SCOPE_WINDOW_VH),
-                    border: UiRect::all(px(10)),
-                    border_radius: radius,
-                    ..default()
-                },
-                BorderColor::all(Color::srgba(0.0, 0.0, 0.0, 0.55)),
-                Outline::new(Val::Vw(150.0), px(0), Color::BLACK),
-                ChildOf(root),
-            ))
-            .id();
-        for m in reticle(scope) {
-            let node = Node {
+fn spawn_thermal_overlay(mut commands: Commands) {
+    let root = commands
+        .spawn((
+            ThermalOverlay,
+            Node {
+                position_type: PositionType::Absolute,
+                width: percent(100),
+                height: percent(100),
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
+                ..default()
+            },
+            Visibility::Hidden,
+            GlobalZIndex(-10),
+            DespawnOnExit(AppState::InGame),
+            Pickable::IGNORE,
+        ))
+        .id();
+    // The screen's outline, wider than the window, is the black around it.
+    let screen = commands
+        .spawn((
+            Node {
+                width: Val::Vh(THERMAL_SCREEN_VH * 4.0 / 3.0),
+                height: Val::Vh(THERMAL_SCREEN_VH),
+                border: UiRect::all(px(10)),
+                border_radius: BorderRadius::all(Val::Vh(2.5)),
+                ..default()
+            },
+            BorderColor::all(Color::srgba(0.0, 0.0, 0.0, 0.55)),
+            Outline::new(Val::Vw(150.0), px(0), Color::BLACK),
+            ChildOf(root),
+        ))
+        .id();
+    for m in thermal_reticle() {
+        commands.spawn((
+            Node {
                 position_type: PositionType::Absolute,
                 width: m.w,
                 height: m.h,
                 left: percent(m.at.0),
                 top: percent(m.at.1),
                 margin: UiRect { left: px(-m.pull.0), top: px(-m.pull.1), ..default() },
-                border: UiRect::all(px(m.round.unwrap_or(0.0))),
-                border_radius: if m.round.is_some() { BorderRadius::MAX } else { BorderRadius::ZERO },
                 ..default()
-            };
-            match m.round {
-                // A ring: only its border is drawn.
-                Some(ring) if ring > 0.0 => commands.spawn((node, BorderColor::all(m.color), ChildOf(window))),
-                _ => commands.spawn((node, BackgroundColor(m.color), ChildOf(window))),
-            };
-        }
+            },
+            BackgroundColor(THERMAL_LINE),
+            ChildOf(screen),
+        ));
     }
 }
 
-fn update_scope_overlay(
+fn update_thermal_overlay(
     rig: Res<ViewmodelRig>,
     cli: Res<crate::config::Cli>,
     me: Query<(&PlayerWeapon, &Vitals), With<Controlled>>,
-    mut overlay: Query<(&ScopeOverlay, &mut Visibility)>,
+    mut overlay: Query<&mut Visibility, With<ThermalOverlay>>,
 ) {
-    let show = cli.camera.is_none() && me.iter().next().is_some_and(|(w, v)| !v.health.dead && scoped(&rig, w.0.ads));
-    for (o, mut vis) in &mut overlay {
-        let on = show && rig.scope == Some(o.0);
-        vis.set_if_neq(if on { Visibility::Inherited } else { Visibility::Hidden });
+    let show = cli.camera.is_none()
+        && rig.scope == Some(Scope::Thermal)
+        && me.iter().next().is_some_and(|(w, v)| !v.health.dead && scoped(&rig, w.0.ads));
+    for mut vis in &mut overlay {
+        vis.set_if_neq(if show { Visibility::Inherited } else { Visibility::Hidden });
     }
 }
 
@@ -1954,49 +1912,19 @@ mod tests {
         assert!(bare_frames > 0, "the base alone was in the world for a frame, hidden");
     }
 
-    /// Every scope picture marks the aim point: a mark centred on the window's middle.
+    /// The thermal's reticle marks the aim point: a mark centred on the screen's middle. (The glass scopes' is drawn
+    /// round the middle by its shader.)
     #[test]
     fn scope_reticles_mark_the_aim_point() {
-        for scope in [Scope::Prism, Scope::Rifle, Scope::Thermal] {
-            let marks = reticle(scope);
-            let half = |v: Val| if let Val::Px(p) = v { p * 0.5 } else { -1.0 };
-            let dot = marks.iter().any(|m| m.at == (50.0, 50.0) && m.pull == (half(m.w), half(m.h)));
-            // or a full cross whose lines meet there
-            let full = Val::Percent(100.0);
-            let across = marks.iter().any(|m| m.at == (0.0, 50.0) && m.w == full && m.pull == (0.0, half(m.h)));
-            let down = marks.iter().any(|m| m.at == (50.0, 0.0) && m.h == full && m.pull == (half(m.w), 0.0));
-            let centred = dot || (across && down);
-            assert!(centred, "{scope:?}");
-        }
+        let half = |v: Val| if let Val::Px(p) = v { p * 0.5 } else { -1.0 };
+        let marks = thermal_reticle();
+        assert!(marks.iter().any(|m| m.at == (50.0, 50.0) && m.pull == (half(m.w), half(m.h))));
         let m = ModelData::embedded();
         let scope = |id: &str| m.parts[m.part(id).unwrap()].scope;
         assert_eq!(scope("optic_3x"), Some(Scope::Prism));
         assert_eq!(scope("optic_sniper"), Some(Scope::Rifle));
         assert_eq!(scope("optic_thermal"), Some(Scope::Thermal));
-        assert_eq!(scope("optic_1_3x"), Some(Scope::Rifle), "the 1-3x: the thin cross too, at 1x as well");
-    }
-
-    /// Both variable scopes draw a thin line cross (item 8d): full width and height lines a few px thick (UI px, so
-    /// the same at every zoom), a dark line over a pale halo for bright and dark backgrounds, and nothing else.
-    #[test]
-    fn the_variable_scopes_draw_a_thin_line_cross() {
-        let marks = reticle(Scope::Rifle);
-        let px = |v: Val| if let Val::Px(p) = v { Some(p) } else { None };
-        let full = |v: Val| v == Val::Percent(100.0);
-        assert!(!marks.is_empty());
-        for m in &marks {
-            let (across, thick) = if full(m.w) { (m.w, m.h) } else { (m.h, m.w) };
-            assert!(full(across), "every mark is a full-length line: {m:?}");
-            assert!(px(thick).is_some_and(|t| t <= 3.0), "thin: {m:?}");
-            assert_eq!(m.round, None);
-        }
-        let lum = |c: Color| c.to_linear().luminance();
-        let core: Vec<_> = marks.iter().filter(|m| px(m.w).or(px(m.h)) == Some(FINE_PX)).collect();
-        let halo: Vec<_> = marks.iter().filter(|m| px(m.w).or(px(m.h)) == Some(HALO_PX)).collect();
-        assert_eq!((core.len(), halo.len()), (2, 2), "a horizontal and a vertical line, each on its halo");
-        assert!(core.iter().all(|m| lum(m.color) < 0.05) && halo.iter().all(|m| lum(m.color) > 0.6));
-        let first_core = marks.iter().position(|m| lum(m.color) < 0.05).unwrap();
-        assert!(marks[..first_core].iter().all(|m| lum(m.color) > 0.6), "the halo draws first, under the line");
+        assert_eq!(scope("optic_1_3x"), Some(Scope::Rifle), "the 1-3x: the ruled cross too, at 1x as well");
     }
 
     /// The 1-3x has no model of its own yet: it wears the 3x's, tinted so the two can be told apart.

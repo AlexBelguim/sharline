@@ -10,6 +10,22 @@
     // range lights, so the 1x sights' `_Glass` gets `glass_alpha`; reticles glow at their emissive times
     // `reticle_glow`, so the dot reads against a bright wall.
     optics: (glass_alpha: 0.1, reticle_glow: 3.0),
+    // Collimated reticles (src/weapon_models/optic_view.rs, shaders/reticle.wgsl; DIRECTION_LOG 84): drawn on the
+    // sight's pane at infinity, like a real holographic sight, so the dot stays on the target when the gun shifts.
+    // Sizes in degrees across; lines never thinner than `line_px` screen pixels, the dot never under `dot_px`.
+    reticles: [
+        (part: "optic_holo", color: (1.0, 0.06, 0.03), brightness: 2.6, cover: 0.8, ring_deg: 3.2, dot_deg: 0.11,
+         tick_deg: 0.42, line_px: 1.5, dot_px: 3.2, glow: 0.10, glow_deg: 0.16, speckle: 0.35),
+    ],
+    // The view through a magnified scope: sizes are shares of the screen's height. `surround`: the world and the gun
+    // round the tube, out of focus, drawn by a small second camera (`surround_px` tall); false
+    // leaves it dark. `pitch`: one reticle step.
+    scope_view: (
+        window: 0.62, tube: 0.86, soft: 0.014, vignette: 0.11, blur: 0.022, open_s: 0.12,
+        surround: true, surround_px: 360, surround_zoom: 1.15, surround_dim: 0.85,
+        pitch: 0.0205, line_px: 1.15, halo: 0.24, lit: (1.0, 0.07, 0.03), lit_strength: 1.0,
+        drift: 0.006, drift_max: 0.02,
+    ),
     // The magazine window (src/weapon_models.rs MagWindow): the cartridges seen through a magazine's window (the
     // Mako's `<mag>_Stack_NN` and top `_Round`, the Warden's `_Round_NN` and follower) show a LEVEL, never the count:
     // the gun's magazine is read as the mag check's estimate, and the window shows this share of a full magazine for
