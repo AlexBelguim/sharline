@@ -1,7 +1,7 @@
-// The HUD's newer pieces (ink and cel, design/ui/ink_cel/IMPLEMENTATION_PLAN.md 4, mockup png/02_hud.png): the compass,
+// The HUD's pieces (the look: art/mocks/ui_premium_hud/, plain text and slanted bars, no panels): you, the compass,
 // the objective tracker, the countdown slab and the world pins. Read by game/crates/val_etf/src/hud_pieces/. Sizes and
 // places are in the HUD's 1920 x 1080 canvas (px), inside its safe area; they scale with HUD SCALE like the rest.
-// Colours are the UI theme's (ui_theme.ron): ink slabs with an ink line, paper chips with ink text.
+// Colours are in hud_pieces/style.rs, but for the shield's liquids, which are here.
 //
 // What feeds them:
 // - the compass and the pins: the minimap's snapshot of the match (your heading and place, the mode's objectives,
@@ -12,27 +12,48 @@
 // - the seal bar: your frame's seal while the map's environment drains it (LANTERN REEF's deep water, DIRECTION_LOG
 //   60): a bar with no number, only while the seal is not full; spent, the well turns the warning colour.
 (
+    // You, bottom left: what you carry, the shield as a liquid in a tube, the regions' health.
+    body: (
+        left: 4.0,
+        bottom: 4.0,
+        tube_width: 460.0,
+        tube_height: 40.0,
+        flow_s: 0.25,           // the liquid flows to a new level in about this long
+        // grade 1 to 4: the liquid's upper and lower colour and its glow
+        fluids: (
+            (top: "#FFFFFF", low: "#B9CBDC", glow: "#EAF2FF"),
+            (top: "#7CC8FF", low: "#1C69D8", glow: "#4AA5FF"),
+            (top: "#D5A6FF", low: "#7434D8", glow: "#A86BFF"),
+            (top: "#FFE07A", low: "#DF8F0C", glow: "#FFC02E"),
+        ),
+        bar_height: 13.0,
+        bar_widths: (73.0, 144.0, 106.0, 114.0), // head, body, arms, legs
+        low_share: 0.5,         // a region below this turns orange
+        trail_hold_s: 0.45,     // recent damage stays visible this long, then drains (points per second)
+        trail_drain: 90.0,
+    ),
     compass: (
         enabled: true,
-        top: 92.0,              // under the score box at the top centre
-        width: 640.0,
-        height: 46.0,
-        px_per_deg: 3.6,        // 640 px shows about 178 degrees
+        top: 0.0,
+        width: 600.0,
+        height: 38.0,
+        px_per_deg: 6.0,        // 600 px shows 100 degrees
         tick_every_deg: 5.0,
-        major_every_deg: 15.0,  // a longer tick with its bearing (the cardinals by name)
-        marker_size: 12.0,
+        major_every_deg: 45.0,  // a longer tick with its bearing (the cardinals by name)
+        marker_size: 9.0,
         distance_from_m: 8.0,   // markers closer than this show no distance
+        fade_share: 0.22,       // the tape fades out over this share of it at each end
     ),
     tracker: (
         enabled: true,
-        top: 236.0,             // under the kill feed at the top right
-        width: 400.0,
+        top: 16.0,              // under the kill feed's lines (as many as the player asked for)
+        width: 420.0,
         max_rows: 5,
         title: "Objectives",
     ),
     countdown: (
         enabled: true,
-        top: 196.0,             // under the compass and its marks
+        top: 196.0,             // under the clock
         width: 560.0,
         warn_below_s: 10.0,     // the clock turns the warning colour in its last seconds
     ),
@@ -42,7 +63,7 @@
         extracts: true,
         min_m: 6.0,             // closer than this a pin hides (you are on it)
         max_m: 600.0,           // further than this a pin hides
-        size: 22.0,             // the diamond
+        size: 14.0,             // the diamond
         lift_m: 2.2,            // a pin floats this far above its point
         edge_px: 40.0,          // pins stay this far inside the screen edge
     ),

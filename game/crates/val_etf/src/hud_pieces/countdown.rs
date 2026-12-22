@@ -5,7 +5,7 @@
 
 use super::hud_data;
 use crate::hud::HudSafeArea;
-use crate::ui_kit::{self as kit, Face, UiFonts};
+use crate::ui_kit::{self as kit, UiFonts};
 use bevy::prelude::*;
 
 /// One countdown.
@@ -57,7 +57,6 @@ pub(super) fn attach(
         return;
     }
     let (Some(fonts), Some(area)) = (fonts, area.iter().next()) else { return };
-    let g = &kit::theme().geometry;
     let row = commands
         .spawn((
             Part::Root,
@@ -73,47 +72,36 @@ pub(super) fn attach(
         .id();
     let slab = commands
         .spawn((
-            kit::panel_bg(
-                Node {
-                    width: px(c.width),
-                    flex_direction: FlexDirection::Column,
-                    padding: UiRect::axes(px(22), px(14)),
-                    row_gap: px(4),
-                    ..default()
-                },
-                kit::PANEL,
-            ),
+            Node {
+                width: px(c.width),
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::Center,
+                row_gap: px(4),
+                ..default()
+            },
             Pickable::IGNORE,
             ChildOf(row),
         ))
         .id();
-    commands.spawn((Part::Place, fonts.text("", Face::Display, 700, 13.0, kit::SKY_3, 0.14), ChildOf(slab)));
+    commands.spawn((Part::Place, super::style::body(&fonts, "", 18.0, super::style::MID), ChildOf(slab)));
     commands.spawn((
         Node { column_gap: px(12), align_items: AlignItems::Baseline, ..default() },
         ChildOf(slab),
         children![
-            (Part::Title, fonts.text("", Face::Display, 700, 40.0, kit::ON_INK, 0.02)),
-            (Part::Clock, fonts.text("", Face::Display, 700, 40.0, kit::ON_INK, 0.02)),
+            (Part::Title, super::style::title(&fonts, "", 40.0, super::style::PAPER)),
+            (Part::Clock, super::style::title(&fonts, "", 40.0, super::style::PAPER)),
         ],
     ));
-    commands.spawn((Part::Line, fonts.text("", Face::Display, 700, 12.0, kit::ON_INK_MID, 0.14), ChildOf(slab)));
+    commands.spawn((Part::Line, super::style::body(&fonts, "", 17.0, super::style::MID), ChildOf(slab)));
     // the time left: a paper well with an ink line, emptying
     commands.spawn((
-        Node {
-            height: px(10),
-            margin: UiRect::top(px(6)),
-            border: UiRect::all(px(g.line_thin)),
-            border_radius: BorderRadius::all(px(g.radius_small)),
-            overflow: Overflow::clip(),
-            ..default()
-        },
-        BackgroundColor(kit::PAPER),
-        BorderColor::all(kit::INK_COLOR),
+        Node { width: percent(100), height: px(5), margin: UiRect::top(px(6)), ..default() },
+        BackgroundColor(super::style::INK.with_alpha(0.72)),
         ChildOf(slab),
         children![(
             Part::Fill,
             Node { width: percent(100), height: percent(100), ..default() },
-            BackgroundColor(kit::SKY)
+            BackgroundColor(super::style::PAPER)
         )],
     ));
 }
@@ -144,17 +132,17 @@ pub(super) fn update(
     let Some(c) = c else { return };
     for (p, mut t, mut col) in &mut texts {
         let want = match p {
-            Part::Place => c.place.to_uppercase(),
-            Part::Title => c.title.to_uppercase(),
+            Part::Place => c.place.clone(),
+            Part::Title => c.title.clone(),
             Part::Clock => {
                 // the last seconds in the warning colour
-                let warn = if c.secs_left <= d.warn_below_s { kit::HP_DMG } else { kit::ON_INK };
+                let warn = if c.secs_left <= d.warn_below_s { super::style::SIGNAL } else { super::style::PAPER };
                 if col.0 != warn {
                     col.0 = warn;
                 }
                 clock(c.secs_left)
             }
-            Part::Line => c.line.to_uppercase(),
+            Part::Line => c.line.clone(),
             _ => continue,
         };
         if t.0 != want {

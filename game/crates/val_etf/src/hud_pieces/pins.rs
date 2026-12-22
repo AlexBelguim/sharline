@@ -7,7 +7,7 @@ use crate::AppState;
 use crate::minimap::Snap;
 use crate::render::ViewCamera;
 use crate::screens::Screens;
-use crate::ui_kit::{self as kit, Face, UiFonts};
+use crate::ui_kit::UiFonts;
 use bevy::prelude::*;
 
 /// A pin, by its mark's key.
@@ -127,7 +127,6 @@ pub(super) fn update(
 }
 
 fn spawn_pin(commands: &mut Commands, fonts: &UiFonts, layer: Entity, k: &Mark) {
-    let g = &kit::theme().geometry;
     let size = hud_data().pins.size;
     commands.spawn((
         Pin(k.key.clone()),
@@ -142,27 +141,12 @@ fn spawn_pin(commands: &mut Commands, fonts: &UiFonts, layer: Entity, k: &Mark) 
         Pickable::IGNORE,
         ChildOf(layer),
         children![
-            (
-                Node {
-                    padding: UiRect::axes(px(7), px(1)),
-                    border: UiRect::all(px(g.line_thin)),
-                    border_radius: BorderRadius::all(px(g.radius_small)),
-                    ..default()
-                },
-                BackgroundColor(kit::INK_COLOR),
-                BorderColor::all(kit::INK_COLOR),
-                children![(
-                    PinText,
-                    fonts.text(k.label.clone(), Face::Display, 700, 14.0, kit::ON_INK, 0.1),
-                    TextLayout::no_wrap()
-                )],
-            ),
+            (PinText, super::style::body(fonts, k.label.clone(), 17.0, super::style::PAPER)),
             (
                 PinDot,
-                Node { width: px(size), height: px(size), border: UiRect::all(px(g.line)), ..default() },
+                Node { width: px(size), height: px(size), ..default() },
                 UiTransform::from_rotation(Rot2::degrees(45.0)),
                 BackgroundColor(k.color),
-                BorderColor::all(kit::INK_COLOR),
             ),
         ],
     ));

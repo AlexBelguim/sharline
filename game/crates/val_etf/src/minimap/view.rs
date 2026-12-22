@@ -8,6 +8,7 @@ use crate::client::{BindDevices, Feedback, LocalControl};
 use crate::config::{Cli, CurrentLevel, Data};
 use crate::extraction::CurrentExtraction;
 use crate::hud::HudSafeArea;
+use crate::hud_pieces::style;
 use crate::render::ViewCamera;
 use crate::screens::Screens;
 use crate::settings::{Action, Minimap as MinimapSetting, Settings};
@@ -35,8 +36,6 @@ pub(crate) struct MinimapWidget;
 struct FooterRow;
 #[derive(Component)]
 struct FooterMap;
-#[derive(Component)]
-struct FooterMode;
 
 /// The full map overlay, its map node, its title, its legend and its extract list.
 #[derive(Component)]
@@ -324,8 +323,8 @@ pub(super) fn attach_widget(
         .spawn((
             Node {
                 flex_direction: FlexDirection::Column,
-                row_gap: px(4),
-                ..kit::abs(Some(0.0), None, Some(0.0), None)
+                row_gap: px(10),
+                ..kit::abs(Some(4.0), None, Some(4.0), None)
             },
             Pickable::IGNORE,
             ChildOf(area),
@@ -336,27 +335,12 @@ pub(super) fn attach_widget(
         .spawn((
             MinimapWidget,
             MaterialNode(material),
-            Node { width: px(w.size_px), height: px(w.size_px), overflow: Overflow::clip(), ..default() },
+            Node { width: px(w.size().x), height: px(w.size().y), overflow: Overflow::clip(), ..default() },
             Visibility::Hidden,
             Pickable::IGNORE,
             ChildOf(column),
         ))
         .id();
-    // Ink and cel: an ink frame over the picture's edge (a child, so it hides with the map; no fill, no pick).
-    let g = &kit::theme().geometry;
-    commands.spawn((
-        Node {
-            position_type: PositionType::Absolute,
-            width: percent(100),
-            height: percent(100),
-            border: UiRect::all(px(g.line)),
-            border_radius: BorderRadius::all(px(g.radius_small)),
-            ..default()
-        },
-        BorderColor::all(kit::INK_COLOR),
-        Pickable::IGNORE,
-        ChildOf(widget),
-    ));
     commands.spawn((
         MarkerLayer(ViewKind::Mini),
         Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() },
@@ -365,21 +349,11 @@ pub(super) fn attach_widget(
     ));
     commands.spawn((
         FooterRow,
-        Node {
-            width: px(w.size_px),
-            justify_content: JustifyContent::SpaceBetween,
-            padding: UiRect::axes(px(6), px(2)),
-            display: if w.footer { Display::Flex } else { Display::None },
-            ..default()
-        },
-        BackgroundColor(kit::PANEL.with_alpha(0.72)),
+        Node { display: if w.footer { Display::Flex } else { Display::None }, ..default() },
         Visibility::Hidden,
         Pickable::IGNORE,
         ChildOf(column),
-        children![
-            (FooterMap, fonts.text("", Face::Display, 600, 11.0, kit::TEXT_MID, 0.16), TextLayout::no_wrap()),
-            (FooterMode, fonts.text("", Face::Display, 600, 11.0, kit::TEXT_MID, 0.16), TextLayout::no_wrap()),
-        ],
+        children![(FooterMap, style::body(&fonts, "", 22.0, style::PAPER))],
     ));
 }
 
@@ -502,7 +476,7 @@ pub(super) struct Ui<'w, 's> {
         (With<MinimapWidget>, Without<FullMapNode>, Without<FullMapRoot>, Without<FooterRow>),
     >,
     footer: Query<'w, 's, &'static mut Visibility, (With<FooterRow>, Without<MinimapWidget>, Without<FullMapRoot>)>,
-    footer_text: Query<'w, 's, (&'static mut Text, Has<FooterMap>), Or<(With<FooterMap>, With<FooterMode>)>>,
+    footer_text: Query<'w, 's, &'static mut Text, With<FooterMap>>,
     full_root: Query<'w, 's, &'static mut Visibility, (With<FullMapRoot>, Without<MinimapWidget>, Without<FooterRow>)>,
     full_map: Query<
         'w,
@@ -514,7 +488,7 @@ pub(super) struct Ui<'w, 's> {
         'w,
         's,
         (&'static mut Text, Has<FullMapTitle>, Has<FullMapSub>),
-        (Or<(With<FullMapTitle>, With<FullMapSub>, With<FullMapHint>)>, Without<FooterMap>, Without<FooterMode>),
+        (Or<(With<FullMapTitle>, With<FullMapSub>, With<FullMapHint>)>, Without<FooterMap>),
     >,
     legend: Query<'w, 's, Entity, With<Legend>>,
     side: Query<
@@ -551,12 +525,23 @@ pub(super) struct Ui<'w, 's> {
             Without<FullMapNode>,
             Without<SidePanel>,
             Without<FooterMap>,
-            Without<FooterMode>,
             Without<FullMapTitle>,
             Without<FullMapSub>,
             Without<FullMapHint>,
         ),
     >,
+}
+
+/// How much of its colour the minimap loses: the markers are what matters on it.
+const MINI_CALM: f32 = 0.5;
+/// The minimap names the nearest place within this (m), else the map.
+const PLACE_M: f32 = 70.0;
+
+/// The named place nearest to `at` (x, z), if one is close.
+pub(super) fn place_name(pois: &[vetf_sim::minimap::Poi], at: Vec2) -> Option<&str> {
+    let near = |p: &vetf_sim::minimap::Poi| Vec2::from_array(p.at).distance(at);
+    let p = pois.iter().min_by(|a, b| near(a).total_cmp(&near(b)))?;
+    (near(p) <= PLACE_M).then_some(p.name.as_str())
 }
 
 /// The last list the full map's side panel and legend were built from (rebuilt when it changes).
@@ -628,15 +613,16 @@ pub(super) fn update_views(
     // --- the minimap
     let mini_on = snap.ready && snap.shown && settings.hud.show_minimap;
     let w = &look.widget;
-    let half = w.size_px * 0.5;
+    let half = w.size().min_element() * 0.5;
     let zoom = look.zoom.get(profile);
     let centre = data.me.map_or(Vec2::ZERO, |me| Vec2::new(me.pos.x, me.pos.z));
     let turn = if north_up { 0.0 } else { data.me.map_or(0.0, |me| me.yaw) };
-    let mini_frame = WidgetFrame::view(&bounds, centre, turn, Vec2::splat(zoom * 0.5));
+    let mini_frame = WidgetFrame::view(&bounds, centre, turn, w.half_m(zoom));
     let outside = hex(c.outside);
     let (shape_kind, corner) = match w.shape {
         Shape::Circle => (0.0, 0.0),
         Shape::RoundedSquare { corner } => (1.0, corner),
+        Shape::Slash { lean } => (2.0, lean),
     };
     for (node, mut vis) in &mut ui.mini {
         vis.set_if_neq(if mini_on { Visibility::Inherited } else { Visibility::Hidden });
@@ -648,7 +634,7 @@ pub(super) fn update_views(
                 centre: mini_frame.centre_uv.extend(0.0).extend(0.0),
                 axes: Vec4::new(mini_frame.axis_x.x, mini_frame.axis_x.y, mini_frame.axis_y.x, mini_frame.axis_y.y),
                 shape: Vec4::new(shape_kind, corner, w.edge_fade_px / half, w.border_px / half),
-                fx: Vec4::new(scrambled, state.clock, 1.0, 0.0),
+                fx: Vec4::new(scrambled, state.clock, 1.0, MINI_CALM),
                 outside: lin(outside).with_w(1.0),
                 border: lin(hex(c.border)),
                 zone_now: zones.0,
@@ -663,16 +649,11 @@ pub(super) fn update_views(
     for mut v in &mut ui.footer {
         v.set_if_neq(if mini_on { Visibility::Inherited } else { Visibility::Hidden });
     }
-    for (mut text, is_map) in &mut ui.footer_text {
-        let want = if is_map {
-            snap.map_title.clone()
-        } else if north_up {
-            "NORTH UP".to_string()
-        } else {
-            "ROTATING".to_string()
-        };
-        if text.0 != want {
-            text.0 = want;
+    let place = place_name(&bounds.pois, centre).unwrap_or(&snap.map_title);
+    let place = style::sentence(place);
+    for mut text in &mut ui.footer_text {
+        if text.0 != place {
+            text.0.clone_from(&place);
         }
     }
 

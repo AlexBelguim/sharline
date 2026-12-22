@@ -1,12 +1,13 @@
-//! The compass (mockup 02): a heading tape on an ink slab at the top centre. Ticks every few degrees, the bearings
-//! on the longer ones (the cardinals and intercardinals by name), your heading in a paper chip under the middle, and
-//! the objectives and extracts as diamonds in their colour (riding the tape's ends when they are behind you), each
-//! with its distance. Sizes: `hud.ron` `compass`.
+//! The compass: a heading tape at the top centre, straight on the game and fading out at both ends. Ticks every few
+//! degrees, the longer ones named (the cardinals and intercardinals) or numbered, an orange slash at your heading, and
+//! the objectives and extracts as diamonds in their colour (riding the tape's ends when they are behind you), each with
+//! its distance. Sizes: `hud.ron` `compass`.
 
+use super::style::{self, MID, PAPER, SIGNAL};
 use super::{CompassData, Marks, ground_distance, hud_data, marks, metres};
 use crate::hud::HudSafeArea;
 use crate::minimap::Snap;
-use crate::ui_kit::{self as kit, Face, UiFonts};
+use crate::ui_kit::{self as kit, UiFonts};
 use bevy::prelude::*;
 
 /// Your heading in degrees from the minimap's yaw: 0 north, 90 east, clockwise, in 0..360.
@@ -92,6 +93,12 @@ pub fn mark_x(c: &CompassData, rel: f32) -> (f32, bool) {
     if x.abs() > edge { (half + edge * x.signum(), true) } else { (half + x, false) }
 }
 
+/// How strongly the tape shows at `x` px from its left edge: full in the middle, gone at both ends.
+pub fn fade(c: &CompassData, x: f32) -> f32 {
+    let edge = x.min(c.width - x) / (c.width * c.fade_share).max(1.0);
+    edge.clamp(0.0, 1.0)
+}
+
 /// The most marks the tape shows.
 const MARKS: usize = 10;
 
@@ -106,7 +113,6 @@ pub(super) enum Slot {
 
 #[derive(Component, Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum SlotText {
-    Heading,
     Tick(usize),
     MarkDist(usize),
 }
@@ -122,7 +128,6 @@ pub(super) fn attach(
         return;
     }
     let (Some(fonts), Some(area)) = (fonts, area.iter().next()) else { return };
-    let g = &kit::theme().geometry;
     let root = commands
         .spawn((
             Slot::Root,
@@ -137,13 +142,9 @@ pub(super) fn attach(
             ChildOf(area),
         ))
         .id();
-    // the tape: an ink slab (the HUD's surface), clipped
     let tape = commands
         .spawn((
-            kit::panel_bg(
-                Node { width: px(c.width), height: px(c.height), overflow: Overflow::clip(), ..default() },
-                kit::PANEL,
-            ),
+            Node { width: px(c.width), height: px(c.height), overflow: Overflow::clip(), ..default() },
             Pickable::IGNORE,
             ChildOf(root),
         ))
@@ -157,7 +158,6 @@ pub(super) fn attach(
                     height: percent(100),
                     flex_direction: FlexDirection::Column,
                     align_items: AlignItems::Center,
-                    justify_content: JustifyContent::FlexEnd,
                     ..kit::abs(Some(0.0), None, Some(0.0), None)
                 },
                 Pickable::IGNORE,
@@ -165,26 +165,27 @@ pub(super) fn attach(
             ))
             .id();
         commands.spawn((
-            SlotText::Tick(i),
-            fonts.text("", Face::Display, 700, 14.0, kit::ON_INK, 0.06),
-            TextLayout::no_wrap(),
+            Slot::TickLine(i),
+            Node { width: px(2), height: px(8), ..default() },
+            BackgroundColor(MID),
             Pickable::IGNORE,
             ChildOf(tick),
         ));
         commands.spawn((
-            Slot::TickLine(i),
-            Node { width: px(2), height: px(8), margin: UiRect::top(px(2)), ..default() },
-            BackgroundColor(kit::ON_INK_MID),
+            SlotText::Tick(i),
+            style::title(&fonts, "", 22.0, PAPER),
+            Node { ..kit::abs(None, None, Some(13.0), None) },
             Pickable::IGNORE,
             ChildOf(tick),
         ));
     }
-    // the middle: a paper notch
+    // your heading: an orange slash over the middle
     commands.spawn((
-        Node { width: px(3), height: px(14), ..kit::abs(Some(c.width / 2.0 - 1.5 - g.line), None, None, Some(0.0)) },
-        BackgroundColor(kit::PAPER),
+        Node { width: px(6), height: px(16), ..kit::abs(None, None, Some(-6.0), None) },
+        UiTransform::from_rotation(Rot2::radians(style::LEAN.atan())),
+        BackgroundColor(SIGNAL),
         Pickable::IGNORE,
-        ChildOf(tape),
+        ChildOf(root),
     ));
     for i in 0..MARKS {
         let mark = commands
@@ -195,55 +196,29 @@ pub(super) fn attach(
                     flex_direction: FlexDirection::Column,
                     align_items: AlignItems::Center,
                     display: Display::None,
-                    ..kit::abs(Some(0.0), None, Some(c.height + 2.0), None)
+                    ..kit::abs(Some(0.0), None, Some(c.height), None)
                 },
                 Pickable::IGNORE,
                 ChildOf(root),
             ))
             .id();
-        // a diamond: a small square turned 45 degrees, its colour with an ink line
+        // a diamond: a small square turned 45 degrees
         commands.spawn((
             Slot::MarkDot(i),
-            Node {
-                width: px(c.marker_size),
-                height: px(c.marker_size),
-                border: UiRect::all(px(g.line_thin)),
-                ..default()
-            },
+            Node { width: px(c.marker_size), height: px(c.marker_size), ..default() },
             UiTransform::from_rotation(Rot2::degrees(45.0)),
-            BackgroundColor(kit::PAPER),
-            BorderColor::all(kit::INK_COLOR),
+            BackgroundColor(PAPER),
             Pickable::IGNORE,
             ChildOf(mark),
         ));
         commands.spawn((
-            Node {
-                margin: UiRect::top(px(4)),
-                padding: UiRect::axes(px(5), px(0)),
-                border_radius: BorderRadius::all(px(g.radius_small)),
-                ..default()
-            },
-            BackgroundColor(kit::INK_COLOR),
+            SlotText::MarkDist(i),
+            style::body(&fonts, "", 14.0, MID),
+            Node { margin: UiRect::top(px(2)), ..default() },
             Pickable::IGNORE,
             ChildOf(mark),
-            children![(SlotText::MarkDist(i), fonts.text("", Face::Display, 700, 12.0, kit::ON_INK, 0.06))],
         ));
     }
-    // your heading: three digits in a paper chip under the middle
-    commands.spawn((
-        Node {
-            margin: UiRect::top(px(-g.line_thin)),
-            padding: UiRect::axes(px(8), px(0)),
-            border: UiRect::all(px(g.line_thin)),
-            border_radius: BorderRadius::all(px(g.radius_small)),
-            ..default()
-        },
-        BackgroundColor(kit::PAPER),
-        BorderColor::all(kit::INK_COLOR),
-        Pickable::IGNORE,
-        ChildOf(root),
-        children![(SlotText::Heading, fonts.text("000", Face::Display, 700, 15.0, kit::INK_COLOR, 0.08))],
-    ));
 }
 
 #[allow(clippy::type_complexity)]
@@ -251,7 +226,7 @@ pub(super) fn update(
     snap: Res<Snap>,
     mut nodes: Query<(&Slot, &mut Node)>,
     mut fills: Query<(&Slot, &mut BackgroundColor)>,
-    mut texts: Query<(&SlotText, &mut Text)>,
+    mut texts: Query<(&SlotText, &mut Text, &mut TextColor)>,
 ) {
     let c = &hud_data().compass;
     let m: Option<Marks> = marks(&snap);
@@ -290,14 +265,20 @@ pub(super) fn update(
             }
             Slot::Tick(i) => match ts.get(i) {
                 Some(t) => {
-                    n.left = px(t.x - 20.0);
-                    n.display = Display::Flex;
+                    let left = px(t.x - 20.0);
+                    if n.left != left || n.display != Display::Flex {
+                        (n.left, n.display) = (left, Display::Flex);
+                    }
                 }
-                None => n.display = Display::None,
+                None if n.display != Display::None => n.display = Display::None,
+                None => {}
             },
             Slot::TickLine(i) => {
                 let major = ts.get(i).is_some_and(|t| t.major);
-                n.height = px(if major { 14.0 } else { 7.0 });
+                let height = px(if major { 10.0 } else { 6.0 });
+                if n.height != height {
+                    n.height = height;
+                }
             }
             Slot::Mark(i) => match on.get(i) {
                 Some((x, ..)) => {
@@ -321,7 +302,7 @@ pub(super) fn update(
                 }
             }
             Slot::TickLine(i) => {
-                let col = if ts.get(i).is_some_and(|t| t.major) { kit::ON_INK } else { kit::ON_INK_MID };
+                let col = MID.with_alpha(ts.get(i).map_or(0.0, |t| 0.75 * fade(c, t.x)));
                 if bg.0 != col {
                     bg.0 = col;
                 }
@@ -329,15 +310,19 @@ pub(super) fn update(
             _ => {}
         }
     }
-    for (s, mut t) in &mut texts {
-        let want = match *s {
-            SlotText::Heading => format!("{:03}", heading.round() as i32 % 360),
-            SlotText::Tick(i) => ts.get(i).and_then(|t| t.label.clone()).unwrap_or_default(),
-            SlotText::MarkDist(i) => on.get(i).map(|(_, _, d)| d.clone()).unwrap_or_default(),
+    for (s, mut t, mut col) in &mut texts {
+        let (want, alpha) = match *s {
+            SlotText::Tick(i) => {
+                let tick = ts.get(i).filter(|t| t.major);
+                (tick.and_then(|t| t.label.clone()).unwrap_or_default(), tick.map_or(0.0, |t| fade(c, t.x)))
+            }
+            SlotText::MarkDist(i) => (on.get(i).map(|(_, _, d)| d.clone()).unwrap_or_default(), 1.0),
         };
         if t.0 != want {
             t.0 = want;
         }
+        let tint = if matches!(s, SlotText::Tick(_)) { PAPER } else { MID };
+        col.set_if_neq(TextColor(tint.with_alpha(alpha)));
     }
 }
 
@@ -393,6 +378,14 @@ mod tests {
         assert!(at_north.iter().any(|t| t.label.as_deref() == Some("NW")));
         assert_eq!(bearing_label(30.0), "30");
         assert_eq!(bearing_label(360.0), "N");
+    }
+
+    #[test]
+    fn the_tape_fades_at_its_ends() {
+        let c = data();
+        assert_eq!(fade(&c, 0.0), 0.0);
+        assert_eq!(fade(&c, c.width), 0.0);
+        assert_eq!(fade(&c, c.width / 2.0), 1.0);
     }
 
     /// A mark behind you rides the nearer end of the tape.

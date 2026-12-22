@@ -1,5 +1,6 @@
 //! The HUD's newer pieces (ink and cel, IMPLEMENTATION_PLAN 4, mockup `design/ui/ink_cel/png/02_hud.png`):
 //!
+//! - **you** (`body.rs`): what you carry, the shield and your health, bottom left;
 //! - **the compass** (`compass.rs`): a heading tape at the top centre with the objectives and extracts on it;
 //! - **the objective tracker** (`tracker.rs`): the mode's steps, or its objectives with their distance, top right;
 //! - **the countdown slab** (`countdown.rs`): a mode's countdown (the extraction's uplink), top centre;
@@ -14,10 +15,12 @@
 //! A mode that has steps or a countdown fills [`HudTracker`] or [`HudCountdown`]; nothing fills them yet, so the
 //! tracker falls back to the objectives (FRONTLINE's posts) and the countdown stays hidden.
 
+pub(crate) mod body;
 mod compass;
 mod countdown;
 mod pins;
 mod seal;
+pub(crate) mod style;
 mod tracker;
 
 use crate::AppState;
@@ -44,6 +47,8 @@ pub struct CompassData {
     pub major_every_deg: f32,
     pub marker_size: f32,
     pub distance_from_m: f32,
+    /// The share of the tape that fades out at each end.
+    pub fade_share: f32,
 }
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
@@ -54,6 +59,30 @@ pub struct TrackerData {
     pub max_rows: usize,
     pub title: String,
 }
+
+/// You, bottom left.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+pub struct BodyData {
+    pub left: f32,
+    pub bottom: f32,
+    pub tube_width: f32,
+    pub tube_height: f32,
+    /// The level flows to a new one in about this long.
+    pub flow_s: f32,
+    /// The liquids, one a grade.
+    pub fluids: [style::Fluid; 4],
+    pub bar_height: f32,
+    /// Head, body, arms, legs.
+    pub bar_widths: [f32; 4],
+    /// Below this share a region turns orange.
+    pub low_share: f32,
+    /// Recent damage stays visible this long, then drains (points per second).
+    pub trail_hold_s: f32,
+    pub trail_drain: f32,
+}
+
+/// A kill feed line's height (px): the tracker starts under the lines the player asked for.
+pub(crate) const FEED_ROW_PX: f32 = 32.0;
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct CountdownData {
@@ -87,6 +116,7 @@ pub struct SealData {
 /// `game/assets/data/hud.ron`.
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct HudData {
+    pub body: BodyData,
     pub compass: CompassData,
     pub tracker: TrackerData,
     pub countdown: CountdownData,
@@ -130,9 +160,9 @@ pub fn hud_data() -> &'static HudData {
     })
 }
 
-/// A whole-metre distance as the HUD writes it ("38 M", "1.2 KM").
+/// A whole-metre distance as the HUD writes it ("38 m", "1.2 km").
 pub fn metres(d: f32) -> String {
-    if d >= 1000.0 { format!("{:.1} KM", d / 1000.0) } else { format!("{} M", d.round() as i64) }
+    if d >= 1000.0 { format!("{:.1} km", d / 1000.0) } else { format!("{} m", d.round() as i64) }
 }
 
 /// The distance along the ground (height left out), as the minimap measures.
@@ -145,14 +175,17 @@ pub struct HudPiecesPlugin;
 impl Plugin for HudPiecesPlugin {
     fn build(&self, app: &mut App) {
         let _ = hud_data();
+        style::plugin(app);
         app.init_resource::<HudTracker>().init_resource::<HudCountdown>().add_systems(
             Update,
             (
+                body::attach,
                 compass::attach,
                 tracker::attach,
                 countdown::attach,
                 pins::attach,
                 seal::attach,
+                body::update,
                 compass::update,
                 tracker::update,
                 countdown::update,
@@ -168,6 +201,19 @@ impl Plugin for HudPiecesPlugin {
             *c = HudCountdown::default();
         });
     }
+}
+
+/// Every piece put up and drawn once, for the pictures (`hud::sheet`).
+pub(crate) fn draw_once(world: &mut World) {
+    let mut chain = Schedule::default();
+    chain.add_systems(
+        (
+            (body::attach, compass::attach, tracker::attach, countdown::attach),
+            (body::update, compass::update, tracker::update, countdown::update),
+        )
+            .chain(),
+    );
+    chain.run(world);
 }
 
 /// The snapshot's parts the pieces use: you (place and heading) and the marks.
@@ -215,7 +261,7 @@ mod tests {
         assert!(d.compass.enabled && d.compass.px_per_deg > 0.0);
         let disk = std::fs::read_to_string(crate::config::assets_root().join("data").join("hud.ron")).unwrap();
         assert_eq!(HudData::parse(&disk).unwrap(), d);
-        let broken = EMBEDDED.replace("px_per_deg: 3.6", "px_per_deg: 0.0");
+        let broken = EMBEDDED.replace("px_per_deg: 6.0", "px_per_deg: 0.0");
         assert!(HudData::parse(&broken).is_err());
         let broken = EMBEDDED.replace("max_m: 600.0", "max_m: 1.0");
         assert!(HudData::parse(&broken).is_err());
@@ -230,15 +276,18 @@ mod tests {
             .init_resource::<HudTracker>()
             .init_resource::<HudCountdown>()
             .init_resource::<crate::screens::Screens>()
-            .init_resource::<UiScale>();
+            .init_resource::<UiScale>()
+            .init_resource::<Time>();
         app.add_systems(
             Update,
             (
+                body::attach,
                 compass::attach,
                 tracker::attach,
                 countdown::attach,
                 pins::attach,
                 seal::attach,
+                body::update,
                 compass::update,
                 tracker::update,
                 countdown::update,
@@ -253,9 +302,9 @@ mod tests {
 
     #[test]
     fn distances_read_in_metres_then_kilometres() {
-        assert_eq!(metres(38.4), "38 M");
-        assert_eq!(metres(999.4), "999 M");
-        assert_eq!(metres(1234.0), "1.2 KM");
+        assert_eq!(metres(38.4), "38 m");
+        assert_eq!(metres(999.4), "999 m");
+        assert_eq!(metres(1234.0), "1.2 km");
         assert_eq!(ground_distance(Vec3::ZERO, Vec3::new(3.0, 50.0, 4.0)), 5.0, "height left out");
     }
 }

@@ -12,10 +12,12 @@ struct MapUniform {
     centre: vec4<f32>,
     // xy: uv per widget unit to the right (axis_x), zw: per widget unit down (axis_y)
     axes: vec4<f32>,
-    // x: 0 circle, 1 rounded square; y: corner radius (share of the half size); z: edge fade and w: rim line width
+    // x: 0 circle, 1 rounded square, 2 a box with its right side cut by the slash; y: the corner radius (share of the
+    // half size) or the slash's lean (share of the width); z: edge fade and w: rim line width
     // (both in widget units)
     shape: vec4<f32>,
-    // x: scramble strength 0..1, y: time (s), z: how opaque the picture is (0..1)
+    // x: scramble strength 0..1, y: time (s), z: how opaque the picture is (0..1), w: how far it is calmed
+    // down (0 as drawn .. 1 grey and dark)
     fx: vec4<f32>,
     // the panel colour around the map and beyond its edge (linear rgba)
     outside: vec4<f32>,
@@ -51,6 +53,10 @@ fn outline(n: vec2<f32>) -> f32 {
     if m.shape.x < 0.5 {
         return length(n) - 1.0;
     }
+    if m.shape.x > 1.5 {
+        let right = 1.0 - m.shape.y * (n.y + 1.0);
+        return max(max(abs(n.y) - 1.0, -1.0 - n.x), n.x - right);
+    }
     let r = clamp(m.shape.y, 0.0, 1.0);
     let q = abs(n) - vec2<f32>(1.0 - r);
     return length(max(q, vec2<f32>(0.0))) + min(max(q.x, q.y), 0.0) - r;
@@ -73,6 +79,9 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     let texel = textureSample(map_texture, map_sampler, clamp(uv, vec2<f32>(0.0), vec2<f32>(1.0)));
     let on_map = all(uv >= vec2<f32>(0.0)) && all(uv <= vec2<f32>(1.0));
     var col = select(m.outside.rgb, texel.rgb, on_map);
+
+    let grey = dot(col, vec3<f32>(0.2126, 0.7152, 0.0722));
+    col = mix(col, mix(vec3<f32>(grey), col, 0.45) * 0.5, m.fx.w);
 
     // The battle royale: outside the circle the picture goes red, the circle's edge is a bright red line and the next
     // circle a white one.
@@ -102,7 +111,7 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     let fade = smoothstep(0.0, 1.0, clamp(-d / max(m.shape.z, 1e-4), 0.0, 1.0));
     col = mix(m.outside.rgb, col, fade * clamp(m.fx.z, 0.0, 1.0));
     let w = max(m.shape.w, px);
-    let rim = 1.0 - smoothstep(0.0, px, abs(d + w * 0.5) - w * 0.5);
+    let rim = select(0.0, 1.0 - smoothstep(0.0, px, abs(d + w * 0.5) - w * 0.5), m.shape.w > 0.0);
     col = mix(col, m.border.rgb, rim * m.border.a);
     let alpha = 1.0 - smoothstep(-px, 0.0, d);
     return vec4<f32>(col, alpha * m.outside.a);

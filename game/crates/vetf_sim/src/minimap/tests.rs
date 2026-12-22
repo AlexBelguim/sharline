@@ -208,6 +208,17 @@ fn pings_last_their_duration_one_per_shooter() {
     assert_eq!(ping_alpha(life, life), 0.0);
 }
 
+/// The slash cuts the right side only: a marker past it rides the cut, one on the left stays.
+#[test]
+fn the_slash_cuts_the_right_side() {
+    let s = Shape::Slash { lean: 0.19 };
+    assert!(s.sdf(Vec2::new(0.9, -0.9)) < 0.0, "the top right is in");
+    assert!(s.sdf(Vec2::new(0.9, 0.9)) > 0.0, "the bottom right is cut");
+    assert!(s.sdf(Vec2::new(-0.9, 0.9)) < 0.0);
+    let (n, moved) = s.clamp(Vec2::new(0.9, 0.9), 0.05);
+    assert!(moved && s.sdf(n) <= -0.049, "{n:?}");
+}
+
 #[test]
 fn the_look_data_loads() {
     let d = MinimapData::embedded();

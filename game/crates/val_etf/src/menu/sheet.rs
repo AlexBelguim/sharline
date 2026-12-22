@@ -1,13 +1,14 @@
-//! The menu's pages for `--ui-sheet` (`ui_sheet.rs`), in order: a name and what puts it up.
+//! The menu's pages (and the HUD's, `hud/sheet.rs`) for `--ui-sheet` (`ui_sheet.rs`), in order: a name and what puts it up.
 
 use super::front::Half;
 use super::{Focus, MenuState, NavItem, Page, Sub};
+use crate::hud::sheet::{Sample, put_up};
 use bevy::prelude::*;
 use vetf_net::MatchMode;
 
 pub(crate) type Sheet = (&'static str, fn(&mut World));
 
-pub(crate) const PAGES: [Sheet; 7] = [
+pub(crate) const PAGES: [Sheet; 10] = [
     ("menu_extraction", |w| front(w, Half::Extraction)),
     ("menu_casual", |w| front(w, Half::Casual)),
     ("menu_quests", |w| quest(w, 1)),
@@ -15,6 +16,9 @@ pub(crate) const PAGES: [Sheet; 7] = [
     ("menu_join", |w| over(w, Half::Extraction, Sub::Join)),
     ("menu_options", |w| over(w, Half::Extraction, Sub::Host)),
     ("menu_options_casual", |w| over(w, Half::Casual, Sub::Host)),
+    ("hud_raid", |w| put_up(w, Sample::Raid)),
+    ("hud_hurt", |w| put_up(w, Sample::Hurt)),
+    ("hud_match", |w| put_up(w, Sample::Match)),
 ];
 
 fn front(world: &mut World, half: Half) {

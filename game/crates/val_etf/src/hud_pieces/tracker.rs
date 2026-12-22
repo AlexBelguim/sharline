@@ -1,12 +1,14 @@
-//! The objective tracker (mockup 02): an ink slab at the top right with a paper title tab and one row per step: a
-//! state box (done green, the live step sky blue, the rest empty), the step and its line, and on the right its count
-//! or how far it is. A mode with steps fills [`HudTracker`]; without steps the tracker lists the mode's objectives
-//! (FRONTLINE's posts) with their distance. Hidden when there is nothing to track. Sizes: `hud.ron` `tracker`.
+//! The quest and objective tracker, right-aligned under the kill feed: the title, then a line per step (what is done
+//! dimmed, the live step bright, the rest quieter) with its count or how far it is in orange. A mode with steps fills
+//! [`HudTracker`]; without steps the tracker lists the mode's objectives (FRONTLINE's posts) with their distance.
+//! Hidden when there is nothing to track. Sizes: `hud.ron` `tracker`.
 
-use super::{Marks, TrackerData, ground_distance, hud_data, marks, metres};
+use super::style::{self, MID, PAPER, SIGNAL};
+use super::{FEED_ROW_PX, Marks, TrackerData, ground_distance, hud_data, marks, metres};
 use crate::hud::HudSafeArea;
 use crate::minimap::Snap;
-use crate::ui_kit::{self as kit, Face, UiFonts};
+use crate::settings::Settings;
+use crate::ui_kit::{self as kit, UiFonts};
 use bevy::prelude::*;
 
 /// Where a step stands.
@@ -77,7 +79,7 @@ pub(crate) fn rows(t: &TrackerData, tracker: &HudTracker, m: Option<&Marks>) -> 
             .map(|s| Row {
                 state: s.state,
                 text: s.text.clone(),
-                sub: s.sub.clone().or_else(|| (s.state == StepState::Optional).then(|| "OPTIONAL".to_string())),
+                sub: s.sub.clone().or_else(|| (s.state == StepState::Optional).then(|| "Optional".to_string())),
                 right: s.count.clone().unwrap_or_else(|| dist(s.at)),
             })
             .collect()
@@ -106,73 +108,27 @@ pub(super) fn attach(
         return;
     }
     let (Some(fonts), Some(area)) = (fonts, area.iter().next()) else { return };
-    let g = &kit::theme().geometry;
     let root = commands
         .spawn((
             TrackerRoot,
-            kit::panel_bg(
-                Node {
-                    width: px(t.width),
-                    flex_direction: FlexDirection::Column,
-                    padding: UiRect { left: px(16), right: px(16), top: px(22), bottom: px(12) },
-                    display: Display::None,
-                    ..kit::abs(None, Some(0.0), Some(t.top), None)
-                },
-                kit::PANEL,
-            ),
+            Node {
+                max_width: px(t.width),
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::FlexEnd,
+                display: Display::None,
+                ..kit::abs(None, Some(4.0), Some(t.top), None)
+            },
             Pickable::IGNORE,
             ChildOf(area),
         ))
         .id();
-    // the title: a paper tab on the slab's top edge
-    commands.spawn((
-        Node {
-            position_type: PositionType::Absolute,
-            left: px(14),
-            top: px(-g.tab_head_height / 2.0 - g.line),
-            height: px(g.tab_head_height),
-            padding: UiRect::horizontal(px(12)),
-            border: UiRect::all(px(g.line_thin)),
-            border_radius: BorderRadius::all(px(g.radius_small)),
-            align_items: AlignItems::Center,
-            ..default()
-        },
-        BackgroundColor(kit::PAPER),
-        BorderColor::all(kit::INK_COLOR),
-        Pickable::IGNORE,
-        ChildOf(root),
-        children![(TrackerTitle, fonts.text("", Face::Display, 700, 15.0, kit::INK_COLOR, 0.14))],
-    ));
+    commands.spawn((TrackerTitle, style::title(&fonts, "", 38.0, PAPER), Pickable::IGNORE, ChildOf(root)));
     commands.spawn((
         TrackerRows,
-        Node { flex_direction: FlexDirection::Column, row_gap: px(8), ..default() },
+        Node { flex_direction: FlexDirection::Column, align_items: AlignItems::FlexEnd, row_gap: px(6), ..default() },
         Pickable::IGNORE,
         ChildOf(root),
     ));
-}
-
-/// A row's state box.
-fn state_box(state: StepState) -> impl Bundle {
-    let g = &kit::theme().geometry;
-    let (fill, line) = match state {
-        StepState::Done => (kit::ALLY, kit::INK_COLOR),
-        StepState::Active => (kit::SKY, kit::INK_COLOR),
-        StepState::Todo => (Color::NONE, kit::ON_INK_MID),
-        StepState::Optional => (Color::NONE, kit::ON_INK_LOW),
-    };
-    (
-        Node {
-            width: px(20),
-            height: px(20),
-            flex_shrink: 0.0,
-            margin: UiRect::top(px(2)),
-            border: UiRect::all(px(g.line_thin)),
-            border_radius: BorderRadius::all(px(g.radius_small)),
-            ..default()
-        },
-        BackgroundColor(fill),
-        BorderColor::all(line),
-    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -181,6 +137,7 @@ pub(super) fn update(
     snap: Res<Snap>,
     tracker: Res<HudTracker>,
     fonts: Option<Res<UiFonts>>,
+    settings: Option<Res<Settings>>,
     mut root: Query<&mut Node, With<TrackerRoot>>,
     mut title: Query<&mut Text, With<TrackerTitle>>,
     list: Query<Entity, With<TrackerRows>>,
@@ -195,7 +152,13 @@ pub(super) fn update(
     if node.display != display {
         node.display = display;
     }
-    let head = tracker.title.clone().unwrap_or_else(|| t.title.clone()).to_uppercase();
+    // under as many kill feed lines as the player asked for
+    let lines = settings.map_or(0, |s| s.hud.kill_feed.lines());
+    let top = px(t.top + lines as f32 * FEED_ROW_PX);
+    if node.top != top {
+        node.top = top;
+    }
+    let head = tracker.title.clone().unwrap_or_else(|| t.title.clone());
     for mut tx in &mut title {
         if tx.0 != head {
             tx.0.clone_from(&head);
@@ -206,45 +169,28 @@ pub(super) fn update(
     }
     let Ok(list) = list.single() else { return };
     commands.entity(list).despawn_related::<Children>();
-    let g = &kit::theme().geometry;
     commands.entity(list).with_children(|l| {
-        let mut ruled = false;
         for r in &want {
-            if r.state == StepState::Optional && !ruled {
-                ruled = true;
-                l.spawn((
-                    Node { height: px(g.line_thin), margin: UiRect::vertical(px(2)), ..default() },
-                    BackgroundColor(kit::ON_INK_LOW),
-                ));
-            }
-            let (ink, sub_ink) = match r.state {
-                StepState::Done => (kit::ON_INK_LOW, kit::ON_INK_LOW),
-                StepState::Active => (kit::ON_INK, kit::SKY_3),
-                StepState::Todo => (kit::ON_INK, kit::ON_INK_MID),
-                StepState::Optional => (kit::ON_INK_MID, kit::ON_INK_LOW),
+            let (ink, right) = match r.state {
+                StepState::Done => (MID.with_alpha(0.6), MID.with_alpha(0.6)),
+                StepState::Active => (PAPER, SIGNAL),
+                StepState::Todo => (MID, SIGNAL),
+                StepState::Optional => (MID, MID),
             };
-            l.spawn(Node { column_gap: px(12), align_items: AlignItems::FlexStart, ..default() }).with_children(
-                |row| {
-                    row.spawn(state_box(r.state));
-                    row.spawn(Node {
-                        flex_direction: FlexDirection::Column,
-                        flex_grow: 1.0,
-                        row_gap: px(2),
-                        ..default()
-                    })
-                    .with_children(|c| {
-                        c.spawn(fonts.text(r.text.clone(), Face::Display, 700, 18.0, ink, 0.02));
-                        if let Some(sub) = &r.sub {
-                            c.spawn(fonts.text(sub.to_uppercase(), Face::Display, 700, 12.0, sub_ink, 0.12));
-                        }
-                    });
-                    row.spawn((
-                        fonts.text(r.right.clone(), Face::Display, 700, 14.0, kit::ON_INK_MID, 0.06),
-                        TextLayout::no_wrap(),
-                        Node { margin: UiRect::top(px(3)), ..default() },
-                    ));
-                },
-            );
+            l.spawn(Node { flex_direction: FlexDirection::Column, align_items: AlignItems::FlexEnd, ..default() })
+                .with_children(|c| {
+                    c.spawn(Node { column_gap: px(12), align_items: AlignItems::Center, ..default() }).with_children(
+                        |row| {
+                            row.spawn(style::body(&fonts, r.text.clone(), 21.0, ink));
+                            if !r.right.is_empty() {
+                                row.spawn(style::body(&fonts, r.right.clone(), 21.0, right));
+                            }
+                        },
+                    );
+                    if let Some(sub) = &r.sub {
+                        c.spawn(style::body(&fonts, style::sentence(sub), 17.0, MID));
+                    }
+                });
         }
     });
     *drawn = Some(want);
@@ -283,11 +229,11 @@ mod tests {
         ]);
         let r = rows(t, &HudTracker::default(), Some(&m));
         assert_eq!(r.iter().map(|r| r.text.as_str()).collect::<Vec<_>>(), ["POST B", "POST C"]);
-        assert_eq!(r[0].right, "50 M");
+        assert_eq!(r[0].right, "50 m");
         assert!(rows(t, &HudTracker::default(), None).is_empty(), "no match: nothing to track");
     }
 
-    /// A mode's steps: done first, then the live one, the rest, the optional ones last (marked OPTIONAL); a count
+    /// A mode's steps: done first, then the live one, the rest, the optional ones last (marked optional); a count
     /// wins over a distance; at most `max_rows`.
     #[test]
     fn steps_order_and_cap() {
@@ -313,8 +259,8 @@ mod tests {
         let states: Vec<StepState> = r.iter().map(|r| r.state).collect();
         assert_eq!(states, [StepState::Done, StepState::Done, StepState::Active, StepState::Optional]);
         assert_eq!(r[1].right, "3/3");
-        assert_eq!(r[3].right, "38 M");
-        assert_eq!(r[3].sub.as_deref(), Some("OPTIONAL"));
+        assert_eq!(r[3].right, "38 m");
+        assert_eq!(r[3].sub.as_deref(), Some("Optional"));
         let many = HudTracker { title: None, steps: vec![Step::default(); 20] };
         assert_eq!(rows(t, &many, None).len(), t.max_rows);
     }
