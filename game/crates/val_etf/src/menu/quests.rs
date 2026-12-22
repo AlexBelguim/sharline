@@ -79,6 +79,14 @@ fn load(
     });
 }
 
+/// The list's height: from under the tabs to over the season's track.
+const LIST_PX: f32 = 650.0;
+
+/// A row's height in a list of `n`: one line each, sharing the height.
+fn row_px(n: usize, picked: bool) -> f32 {
+    if picked { 90.0 } else { ((LIST_PX - 90.0) / (n as f32 - 1.0).max(1.0)).min(72.0) }
+}
+
 /// The page's root: its content is laid again when the pick or the progress changes.
 #[derive(Component)]
 pub(super) struct QuestPage;
@@ -172,22 +180,18 @@ fn row(
     };
     let (size, color) = match (picked, standing) {
         (true, _) => (56.0, PAPER_TEXT),
-        (false, Standing::Open) => (40.0, PAPER_TEXT),
-        (false, Standing::Done) => (40.0, MID_TEXT),
-        (false, Standing::Locked) => (40.0, DIM_TEXT),
+        (false, Standing::Open) => (36.0, PAPER_TEXT),
+        (false, Standing::Done) => (36.0, MID_TEXT),
+        (false, Standing::Locked) => (36.0, DIM_TEXT),
     };
+    let n = book.quests.len();
     let focus = Focus::Nav(NavItem::Quest);
     let mut e = l.spawn((
         Button,
         Click(MenuAction::Quest(i)),
         FocusTarget(focus),
         ring(),
-        Node {
-            height: px(if picked { 104 } else { 86 }),
-            align_items: AlignItems::Center,
-            column_gap: px(22),
-            ..default()
-        },
+        Node { height: px(row_px(n, picked)), align_items: AlignItems::Center, column_gap: px(22), ..default() },
     ));
     if picked {
         e.insert(FocusRing(focus));
@@ -199,16 +203,23 @@ fn row(
             MaterialNode(mark.clone()),
             Node { width: px(26), height: px(28), flex_shrink: 0.0, ..default() },
         ));
-        b.spawn((Pickable::IGNORE, Node { flex_direction: FlexDirection::Column, ..default() })).with_children(|t| {
+        // the title, and at the right where it is or what it waits for
+        let words = Node {
+            flex_grow: 1.0,
+            justify_content: JustifyContent::SpaceBetween,
+            align_items: AlignItems::Center,
+            ..default()
+        };
+        b.spawn((Pickable::IGNORE, words)).with_children(|t| {
             t.spawn((title(fonts, &q.title, size, 1.0, 0.0, color), Pickable::IGNORE));
             let line = match standing {
                 _ if picked => return,
-                Standing::Done => "Done. Read what you found".into(),
+                Standing::Done => "Done".into(),
                 Standing::Open => q.place.clone(),
                 Standing::Locked => needs(book, log, q),
             };
             let color = if standing == Standing::Locked { DIM_TEXT } else { MID_TEXT };
-            t.spawn((copy_text(fonts, &line, 19.0, color, 560.0, false, 4.0), Pickable::IGNORE));
+            t.spawn((fonts.text(line, Face::Body, 500, 20.0, color, 0.0), Pickable::IGNORE));
         });
     });
 }
@@ -345,6 +356,14 @@ mod tests {
         let log = QuestLog::default();
         assert_eq!(needs(book, &log, book.quest("unmarked_cable").unwrap()), "Finish Cold chain first");
         assert_eq!(needs(book, &log, book.quest("berth_zero").unwrap()), "Finish 5 others first");
+    }
+
+    #[test]
+    fn the_list_stays_over_the_season() {
+        for n in 1..=12 {
+            let list = row_px(n, true) + (n as f32 - 1.0) * row_px(n, false);
+            assert!(list <= LIST_PX + 1.0 && row_px(n, false) >= 44.0, "{n}: {list}");
+        }
     }
 
     #[test]
