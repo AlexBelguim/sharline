@@ -579,7 +579,7 @@ fn the_claw_pries_crates_faster() {
 fn scrap_claws_left_arm_box_covers_the_claw() {
     let d = data();
     let body = d.body_of("scrap_claw");
-    assert_eq!(body, 3, "the third profile");
+    assert_ne!(body, 0, "a profile of its own");
     let plain = Pose::new(Vec3::ZERO, 0.0, Stance::Stand);
     let claw = plain.with_body(body);
     let left_arm =

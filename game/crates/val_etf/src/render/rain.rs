@@ -2608,6 +2608,134 @@ mod tests {
         assert!(bad.is_empty(), "{bad:#?}");
     }
 
+    /// One upright box around the points of each zone (arms and legs per side), less a sliver at each end.
+    fn upright_boxes(poses: &[(f32, [Vec<Vec3>; 6])]) -> Vec<(Vec3, Vec3)> {
+        (0..6)
+            .map(|z| {
+                let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN);
+                for (tall, zones) in poses {
+                    for a in 0..3 {
+                        let mut v: Vec<f32> = zones[z].iter().map(|p| p[a]).collect();
+                        v.sort_by(f32::total_cmp);
+                        let (cut, k) = (v.len() / 200, if a == 1 { *tall } else { 1.0 });
+                        lo[a] = lo[a].min(v[cut] / k);
+                        hi[a] = hi[a].max(v[v.len() - 1 - cut] / k);
+                    }
+                }
+                ((lo + hi) / 2.0, (hi - lo) / 2.0)
+            })
+            .collect()
+    }
+
+    /// Prints the upright boxes of hitboxes.ron (`boxes`, `crouch`, `slide`, `reach`) for the frames in `VETF_FIT`
+    /// (default: the player robots), from the bodies as the game draws them: the clip, then the spine onto the look
+    /// and the arms onto the gun (`pose_rain`). The clips alone do not show that: crouched, the game turns the chest
+    /// and the head back up from where the clip leans them. The boxes on the bones come from
+    /// tools/hitboxes/fit_hitboxes.py. `cargo test -p val_etf print_the_stance_boxes -- --ignored --nocapture`
+    #[test]
+    #[ignore = "a tool: prints hitboxes to paste into hitboxes.ron"]
+    fn print_the_stance_boxes() {
+        use bevy::ecs::system::RunSystemOnce;
+        let game = GameData::embedded();
+        let guns = stocked_guns(&game);
+        let grips = &guns.first().expect("the gun models").1;
+        let ids = std::env::var("VETF_FIT").unwrap_or("android,rearview,workframe".into());
+        let up = data().aim.max_pitch_deg.to_radians();
+        let capsule = &game.movement.capsule;
+        let (low, slid) =
+            (capsule.height_crouch / capsule.height_stand, capsule.height_slide / capsule.height_stand);
+        for id in ids.split(',') {
+            let f = game.frame(id);
+            let (json, bin) = glb_at(&model_files(&f.model).0).expect("the frame's model");
+            // Each bone with its zone and side: the nearest named bone above it.
+            let zone = |mut i: usize| loop {
+                let n = json["nodes"][i]["name"].as_str().unwrap_or("");
+                let side = usize::from(n.ends_with("_r"));
+                match n {
+                    "head" | "neck_01" => return 0,
+                    "pelvis" | "spine_01" | "spine_02" | "spine_03" | "clavicle_l" | "clavicle_r" | "root" => return 1,
+                    _ if ["upperarm_", "lowerarm_", "hand_"].iter().any(|b| n.starts_with(b)) => return 2 + side,
+                    _ if ["thigh_", "calf_", "foot_", "ball_"].iter().any(|b| n.starts_with(b)) => return 4 + side,
+                    _ => i = parent_of(&json, i).expect("a bone of the shared skeleton"),
+                }
+            };
+            let mut bones: [Vec<&str>; 6] = default();
+            for j in json["skins"][0]["joints"].as_array().unwrap() {
+                let i = j.as_u64().unwrap() as usize;
+                bones[zone(i)].push(json["nodes"][i]["name"].as_str().unwrap());
+            }
+            let pose = |clip: &str, share: f32, pitch: f32, legs_yaw: f32, lowered: f32, tall: f32| {
+                let mut world = World::new();
+                world.insert_resource(data().clone());
+                world.insert_resource(Data(std::sync::Arc::new(game.clone())));
+                let (nodes, _) = body_world(&mut world, (&json, &bin), &game, (&f.model, id), grips.clone());
+                for (e, t) in nodes.iter().zip(clip_nodes(&json, &bin, clip, share)) {
+                    *world.get_mut::<Transform>(*e).unwrap() = t;
+                }
+                world.query::<&mut PlayerLook>().iter_mut(&mut world).for_each(|mut l| l.pitch = pitch);
+                world.query::<&mut AnimState>().iter_mut(&mut world).for_each(|mut s| {
+                    s.legs_yaw = legs_yaw;
+                    s.lowered = lowered;
+                });
+                world.run_system_once(pose_rain).unwrap();
+                (tall, bones.each_ref().map(|b| posed_points(&world, &json, &bin, &nodes, b)))
+            };
+            let still = |clip: &str| [0.0, 0.3, 0.6].map(|s| pose(clip, s, 0.0, 0.0, 0.0, 1.0));
+            let mut any = Vec::new();
+            for (clip, tall) in [("Idle", 1.0), ("Crouch_Idle", low), ("Slide", slid)] {
+                any.extend([-up, -up / 2.0, up / 2.0, up].map(|p| pose(clip, 0.0, p, 0.0, 0.0, tall)));
+            }
+            for (clip, tall) in [("Jog_F", 1.0), ("Jog_B", 1.0), ("Crouch_F", low)] {
+                for share in [0.0, 0.25, 0.5, 0.75] {
+                    any.extend([-up, 0.0, up].map(|p| pose(clip, share, p, 0.0, 0.0, tall)));
+                    any.extend([-1.57, 1.57].map(|yaw| pose(clip, share, 0.0, yaw, 0.0, tall)));
+                }
+            }
+            any.extend([0.0, 0.25, 0.5, 0.75].map(|s| pose("Sprint_F", s, 0.0, 0.0, 1.0, 1.0)));
+            println!("FIT {id}");
+            for (name, poses) in [
+                ("boxes", still("Idle").to_vec()),
+                ("crouch", still("Crouch_Idle").to_vec()),
+                ("slide", still("Slide").to_vec()),
+                ("reach", any),
+            ] {
+                println!("            {name}: [");
+                for ((c, h), z) in upright_boxes(&poses).iter().zip(["head", "torso", "arms", "arms", "legs", "legs"]) {
+                    println!(
+                        "                (zone: {z}, center: ({:.3}, {:.3}, {:.3}), half: ({:.3}, {:.3}, {:.3})),",
+                        c.x, c.y, c.z, h.x, h.y, h.z
+                    );
+                }
+                println!("            ],");
+            }
+        }
+        println!("FIT end");
+    }
+
+    // TEMP offsets
+    #[test]
+    #[ignore = "temporary"]
+    fn temp_workframe_offsets() {
+        let mut game = GameData::embedded();
+        let guns = stocked_guns(&game);
+        let f = game.frame("workframe").clone();
+        let (json, bin) = glb_at(&model_files(&f.model).0).unwrap();
+        for x in [0.10, 0.105, 0.115, 0.12, 0.13] {
+            for y in [-0.07, -0.05, -0.03, -0.09] {
+                for z in [0.07, 0.05, 0.03] {
+                    game.frames.frames.iter_mut().filter(|f| f.id == "workframe").for_each(|f| f.gun_offset = (x, y, z));
+                    let (mut inside, mut r, mut l) = (0, 0.0_f32, 0.0_f32);
+                    for (_, grips, stock) in &guns {
+                        let s = seated(&game, (&json, &bin), (&f.model, &f.id), grips, stock);
+                        (inside, r, l) = (inside + s.0, r.max(s.1), l.max(s.2));
+                    }
+                    println!("OFFSET {x} {y} {z}: inside {inside} right {r:.3} left {l:.3}");
+                }
+            }
+        }
+    }
+    // END TEMP
+
     /// SCRAP CLAW's hitboxes match its shape (DIRECTION_LOG 30; hitboxes.ron `claw`): with the claw hanging as the
     /// game poses it (`pose_rain`, a one-handed frame, the Idle clip's first frame), every point of the crane forearm,
     /// the wrist and the claw is inside the profile's left-arm boxes, and the standard boxes miss much of the claw.

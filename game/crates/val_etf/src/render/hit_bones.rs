@@ -103,7 +103,8 @@ pub struct HitBonesPlugin;
 
 impl Plugin for HitBonesPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<ShowHitboxes>()
+        app.init_gizmo_group::<HitboxLines>()
+            .init_resource::<ShowHitboxes>()
             .add_systems(Startup, on_top)
             .add_systems(PostUpdate, draw.after(TransformSystems::Propagate).run_if(|s: Res<ShowHitboxes>| s.0));
     }
