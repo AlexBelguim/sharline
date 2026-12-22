@@ -141,6 +141,7 @@ BAG_CELLS = {"bag_satchel": (2, 3), "bag_daypack": (3, 3), "bag_field": (4, 4), 
 ROUNDS_CELLS = (1, 1)
 KEY_CELLS = (1, 1)
 HALO_CORE_CELLS = (1, 1)
+MATERIAL_CELLS = {"scrap": (1, 1), "machine_part": (2, 1), "control_core": (2, 2), "beam_coil": (3, 2)}
 
 # ------------------------------------------------------------------------------------------ our models
 # Each: model (path under game/assets), icon pose (degrees XYZ, turns the item to face the icon camera), and the
@@ -184,6 +185,7 @@ AMMO_BAND = {
 HALO_CORE = dict(model="models/items/halo/halo_core.glb", pose=(0, 0, 0))
 CORE_SOCKETS = dict(empty="ui/items/core_socket_empty.png", full="ui/items/core_socket_full.png")
 KEY = dict(model="models/items/keys/key_fob.glb", pose=(-40, -58, 0))
+MATERIALS = {i: dict(model=f"models/items/materials/{i}.glb", pose=(0, 0, 0)) for i in MATERIAL_CELLS}
 # Bags stand: turned so their front faces the icon camera. Rigs lie on their backs: stood back up for the icon.
 RIGS = {i: dict(model=f"models/items/gear/{i}.glb", pose=(90, 0, -55)) for i in RIG_CELLS}
 BAGS = {i: dict(model=f"models/items/gear/{i}.glb", pose=(0, 0, -55)) for i in BAG_CELLS}
@@ -219,7 +221,7 @@ def rounds_icon(cls, kind, tier):
     return f"{ROUNDS_ICON_DIR}/{cls}_{AMMO_KIND_FILE[kind]}_{tier}.png"
 
 
-GROUPS = ("heals", "ammo", "throws", "halo", "keys", "gear", "guns", "parts")
+GROUPS = ("heals", "ammo", "throws", "halo", "keys", "materials", "gear", "guns", "parts")
 _ONLY = set(GROUPS)  # `ron --only`: the groups the manifest may list (the rest stay pending), for per-group commits
 
 
@@ -307,6 +309,10 @@ def jobs(only=None, review=False, raw_dir=RAW_DEFAULT):
                                 raw_dir, None, False, view="top"))
     if want("keys"):
         out.append(_job("key", KEY["model"], KEY_CELLS, icon_path("key_fob"), raw_dir, KEY["pose"], review))
+    if want("materials"):
+        for mid, spec in MATERIALS.items():
+            out.append(_job(mid, spec["model"], MATERIAL_CELLS[mid], icon_path("material_" + mid), raw_dir,
+                            spec["pose"], review))
     if want("gear"):
         for gid, spec in {**RIGS, **BAGS}.items():
             cells = RIG_CELLS.get(gid) or BAG_CELLS[gid]
@@ -379,7 +385,7 @@ def write_ron():
         "// - Keys: every key (loot.ron `keys`) is the same fob.",
         "// - The halo core (one item, stackable, socketed into the halo's body slots) and the socket glyphs for the",
         "//   halo's eight core sockets per body part.",
-        "// - `pending`: ids with no visual yet (`gun:`, `part:`, `heal:`, `throw:`, `rig:`, `bag:`, `key:` or `halo_core`).",
+        "// - `pending`: ids with no visual yet (`gun:`, `part:`, `heal:`, `throw:`, `rig:`, `bag:`, `key:`, `material:` or `halo_core`).",
         "(",
         f"    px_per_cell: {PX_PER_CELL},",
     ]
@@ -441,6 +447,15 @@ def write_ron():
     else:
         lines.append("    key: None,")
         pending.extend(f"key:{k}" for k in key_ids())
+    # the ship materials
+    lines.append("    materials: {")
+    for mid, spec in MATERIALS.items():
+        icon = icon_path("material_" + mid)
+        if exists(spec["model"], "materials") and exists(icon):
+            lines.append(f'        "{mid}": {_visual(spec["model"], icon, MATERIAL_CELLS[mid])},')
+        else:
+            pending.append(f"material:{mid}")
+    lines.append("    },")
     # rigs and bags
     for field, table, cells in (("rigs", RIGS, RIG_CELLS), ("bags", BAGS, BAG_CELLS)):
         lines.append(f"    {field}: {{")

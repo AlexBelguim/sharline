@@ -20,7 +20,7 @@
 // - Keys: every key (loot.ron `keys`) is the same fob.
 // - The halo core (one item, stackable, socketed into the halo's body slots) and the socket glyphs for the
 //   halo's eight core sockets per body part.
-// - `pending`: ids with no visual yet (`gun:`, `part:`, `heal:`, `throw:`, `rig:`, `bag:`, `key:` or `halo_core`).
+// - `pending`: ids with no visual yet (`gun:`, `part:`, `heal:`, `throw:`, `rig:`, `bag:`, `key:`, `material:` or `halo_core`).
 (
     px_per_cell: 64,
     heals: {
@@ -69,6 +69,12 @@
     halo_core: Some((model: Some("models/items/halo/halo_core.glb"), icon: "ui/items/halo_core.png", cells: (1, 1), centre: 0.0316)),
     core_sockets: Some((empty: "ui/items/core_socket_empty.png", full: "ui/items/core_socket_full.png")),
     key: Some((model: Some("models/items/keys/key_fob.glb"), icon: "ui/items/key_fob.png", cells: (1, 1), centre: 0.0077)),
+    materials: {
+        "scrap": (model: Some("models/items/materials/scrap.glb"), icon: "ui/items/material_scrap.png", cells: (1, 1), centre: 0.0415),
+        "machine_part": (model: Some("models/items/materials/machine_part.glb"), icon: "ui/items/material_machine_part.png", cells: (2, 1), centre: 0.058),
+        "control_core": (model: Some("models/items/materials/control_core.glb"), icon: "ui/items/material_control_core.png", cells: (2, 2), centre: 0.1115),
+        "beam_coil": (model: Some("models/items/materials/beam_coil.glb"), icon: "ui/items/material_beam_coil.png", cells: (3, 2), centre: 0.108),
+    },
     rigs: {
         "rig_sling": (model: Some("models/items/gear/rig_sling.glb"), icon: "ui/items/rig_sling.png", cells: (2, 2), centre: 0.0556),
         "rig_patrol": (model: Some("models/items/gear/rig_patrol.glb"), icon: "ui/items/rig_patrol.png", cells: (3, 2), centre: 0.0736),

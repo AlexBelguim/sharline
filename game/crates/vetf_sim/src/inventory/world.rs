@@ -262,6 +262,7 @@ pub fn items_of(rolled: &[Rolled], data: &GameData, uids: &mut UidGen, rng: &mut
             LootItem::Throwable(k) => ItemDef::Throw(*k),
             LootItem::Rig(id) => ItemDef::Rig(id.clone()),
             LootItem::Bag(id) => ItemDef::Bag(id.clone()),
+            LootItem::Material(id) => ItemDef::Material(id.clone()),
             LootItem::Key(_) => continue,
         };
         for mut item in inv.grant_items(&Grant { item: def, count: r.count.max(1) as u32 }, data, uids) {

@@ -97,6 +97,9 @@ fn every_item_has_a_visual_or_is_pending() {
     for k in &data.loot.keys {
         check(format!("key:{}", k.id), v.key.is_some());
     }
+    for m in &data.inventory.materials {
+        check(format!("material:{}", m.id), v.materials.contains_key(&m.id));
+    }
     check("rounds".into(), v.rounds.is_some());
     check("halo_core".into(), v.halo_core.is_some() && v.core_sockets.is_some());
     for (prefix, map) in [("rig_", &v.rigs), ("bag_", &v.bags)] {
@@ -140,7 +143,7 @@ fn every_file_exists_and_icons_fit_their_cells() {
         let size = png_size(&root.join(icon)).unwrap_or_else(|| panic!("{icon} is not a PNG"));
         assert_eq!(size, (cells.0 as u32 * px, cells.1 as u32 * px), "{icon} is not {cells:?} cells");
     };
-    for map in [&v.heals, &v.rigs, &v.bags, &v.parts] {
+    for map in [&v.heals, &v.materials, &v.rigs, &v.bags, &v.parts] {
         for vis in map.values() {
             fits(&vis.icon, vis.cells);
         }
@@ -199,7 +202,7 @@ fn models_stand_on_the_ground() {
     for vis in v.heals.values().chain(v.throws.values()).chain(&v.halo_core).chain(&v.key) {
         models.extend(vis.model.as_deref());
     }
-    for vis in v.rigs.values().chain(v.bags.values()) {
+    for vis in v.materials.values().chain(v.rigs.values()).chain(v.bags.values()) {
         models.extend(vis.model.as_deref());
     }
     if let Some(r) = &v.rounds {
@@ -231,6 +234,18 @@ fn rounds_look_tints_the_band_and_shows_the_tier() {
     assert_eq!(look.tint, Some((r.band_material.as_str(), r.kinds[&AmmoKind::ArmorPiercing])));
     assert_eq!(look.pips, Some((r.pip_suffix.as_str(), 2)));
     assert_eq!(look.model, Some(r.classes[&WeaponClass::AssaultRifle].model.as_str()));
+}
+
+/// Every ship material has a picture as big as its footprint in the inventory.
+#[test]
+fn every_material_has_a_look_of_its_size() {
+    let v = ItemVisuals::embedded();
+    let data = GameData::embedded();
+    for m in data.inventory.materials.iter().filter(|m| !v.pending.contains(&format!("material:{}", m.id))) {
+        let look = v.look_kind(&ItemKind::Material(m.id.clone())).unwrap_or_else(|| panic!("{} has no look", m.id));
+        assert_eq!(look.cells, m.size, "{}", m.id);
+        assert!(look.model.is_some(), "{} has no model", m.id);
+    }
 }
 
 #[test]

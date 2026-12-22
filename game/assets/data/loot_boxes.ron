@@ -187,6 +187,11 @@
         // Loose loot on a shelf or a desk (design/systems/LOOT_SPAWNS.md): odds and ends; papers-and-pockets loot.
         "shelf": (types: {Ammo: 3, Meds: 3, Magazine: 1, Attachment: 1, Throwable: 1}),
         "desk": (types: {Meds: 3, Ammo: 2, Attachment: 1, Core: 1}),
+        // Ship materials, by the area's loot tier: L1 scrap, L2 machine parts, L3 control cores, L4 beam coils.
+        "salvage_l1": (types: {Material: 1}, set: {Material: ()}),
+        "salvage_l2": (types: {Material: 1}, set: {Material: (uncommon: 0.60)}),
+        "salvage_l3": (types: {Material: 1}, set: {Material: (rare: 0.40, uncommon: 0.70)}),
+        "salvage_l4": (types: {Material: 1}, set: {Material: (epic: 0.35, rare: 0.45, uncommon: 1.0)}),
     },
     boxes: {
         // `prop` names a procedural container (CONTAINERS.md, harbour/containers.rs): the game draws it, its parts
@@ -255,6 +260,11 @@
         "desk": (name: "DESK", kind: Ground, pulls: (1, 2), bag: [("desk", 2)]),
         // HOLLOW SUN's flotsam: ground loot the vent leaves on the Strand and the Bone Bar (MAP.md 9.2).
         "flotsam": (name: "FLOTSAM", kind: Ground, pulls: (1, 2), bag: [("flotsam", 2)]),
+        // Ship materials lying about (extraction only: a spot's `mode`).
+        "salvage_l1": (name: "SALVAGE", kind: Ground, pulls: (1, 2), bag: [("salvage_l1", 2)]),
+        "salvage_l2": (name: "SALVAGE", kind: Ground, pulls: (1, 2), bag: [("salvage_l2", 2)]),
+        "salvage_l3": (name: "SALVAGE", kind: Ground, pulls: (1, 2), bag: [("salvage_l3", 2)]),
+        "salvage_l4": (name: "SALVAGE", kind: Ground, pulls: (1, 2), bag: [("salvage_l4", 2)]),
     },
     // The containers' moving parts (DIRECTION_LOG 53; harbour/containers.rs builds them): how long a part takes to
     // open and to shut (s), the chance each compartment is empty this match (a spot's `part_empty_chance` overrides it;
@@ -279,6 +289,13 @@
     ),
     // The items, by type and rarity.
     pools: {
+        // The ship's materials (design/systems/SHIP_WORKSHOP.md): one a rarity step, so a ticket's chances set the tier.
+        Material: {
+            Common: [(item: Material("scrap"), weight: 1, count: (2, 5))],
+            Uncommon: [(item: Material("machine_part"), weight: 1, count: (1, 2))],
+            Rare: [(item: Material("control_core"), weight: 1)],
+            Epic: [(item: Material("beam_coil"), weight: 1)],
+        },
         Weapon: {
             Common: [(item: Weapon("fp57_wren"), weight: 3)],
             Uncommon: [(item: Weapon("hx9_hornet"), weight: 3), (item: Weapon("hc50_mastiff"), weight: 2)],

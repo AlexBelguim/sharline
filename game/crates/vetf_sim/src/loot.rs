@@ -76,6 +76,8 @@ pub enum LootItem {
     Rig(String),
     /// A backpack (`inventory.ron` `bags`).
     Bag(String),
+    /// A ship material (`inventory.ron` `materials`).
+    Material(String),
 }
 
 /// A table entry: the item, the lowest spot tier it turns up at, its weight among the entries a spot can roll, and
@@ -256,6 +258,7 @@ impl LootFile {
             LootItem::Key(id) => self.key_index(id).is_some(),
             LootItem::Rig(id) => data.inventory.rig(id).is_some(),
             LootItem::Bag(id) => data.inventory.bag(id).is_some(),
+            LootItem::Material(id) => data.inventory.material(id).is_some(),
         };
         (!ok).then(|| format!("{item:?} is no item of the game"))
     }

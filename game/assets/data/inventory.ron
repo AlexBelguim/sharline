@@ -93,6 +93,14 @@
     // The HALO CORE (DIRECTION_LOG 41): socketed in the halo's body parts (armor.ron sockets).
     core: (size: (1, 1), stack: 16),
     key: (1, 1),
+    // What the ship builds with (design/systems/SHIP_WORKSHOP.md). Sizes and stacks are placeholders. A control core
+    // and a beam coil do not fit the starting link pocket (1 x 2): they come home in a backpack.
+    materials: [
+        (id: "scrap", name: "SCRAP", size: (1, 1), stack: 10),
+        (id: "machine_part", name: "MACHINE PART", size: (2, 1), stack: 2),
+        (id: "control_core", name: "CONTROL CORE", size: (2, 2), stack: 1),
+        (id: "beam_coil", name: "BEAM COIL", size: (3, 2), stack: 1),
+    ],
     rigs: [
         (id: "rig_sling", name: "SLING RIG", size: (2, 2), mags: 3, med: 3, throw: 2),
         (id: "rig_patrol", name: "PATROL RIG", size: (3, 2), mags: 4, med: 4, throw: 3, pouch: Some((2, 2))),

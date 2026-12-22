@@ -205,3 +205,52 @@ fn the_extraction_maps_spots_roll() {
     }
     assert!(filled > 20, "{filled}");
 }
+
+/// Harbour Front's ship materials: they lie loose in raids only, in stacks no bigger than a stack, and the beam coils
+/// are in Berth 0 alone.
+#[test]
+fn harbour_fronts_materials_lie_in_raids_only() {
+    let d = GameData::embedded();
+    let text = include_str!("../../../../assets/maps/harbour_front/loot.ron");
+    let map = crate::build_mode::Placements::from_ron(text).unwrap();
+    let mut uids = UidGen::default();
+    let (mut coils, mut most) = (0, 0);
+    let spots: Vec<_> = map.loot_spots.iter().filter(|s| s.loot_table.starts_with("salvage_")).collect();
+    assert!(spots.len() >= 20, "{}", spots.len());
+    for s in spots {
+        assert!(!spot_in_play(s, &["br"]) && !spot_in_play(s, &[]) && spot_in_play(s, &["extraction"]), "{}", s.id);
+        for seed in 0..60 {
+            let items = match plan_spot(&d, s, seed, &mut uids) {
+                SpotPlan::Ground { items } => items,
+                SpotPlan::Nothing if s.spawn_chance < 1.0 => continue,
+                _ => panic!("{} is no loose loot", s.id),
+            };
+            most = most.max(items.len());
+            assert!(!items.is_empty(), "{}", s.id);
+            for i in items {
+                let ItemKind::Material(id) = &i.kind else { panic!("{}: {:?}", s.id, i.kind) };
+                assert!(i.count <= i.stack_max(&d.inventory), "{id} x{}", i.count);
+                if id == "beam_coil" {
+                    assert!(s.id.starts_with("hf_mat_zero"), "a beam coil at {}", s.id);
+                    coils += 1;
+                }
+            }
+        }
+    }
+    assert!(coils > 0);
+    assert_eq!(most, 2, "a place holds one or two stacks");
+}
+
+/// The link pocket a new player has takes scrap and a machine part; a control core and a beam coil need a backpack.
+#[test]
+fn the_rare_materials_do_not_fit_the_first_pocket() {
+    let d = GameData::embedded();
+    let inv = &d.inventory;
+    let (w, h) = inv.link_levels[0].pocket;
+    let fits = |id: &str| {
+        let item = Item::new(1, ItemKind::Material(id.into()));
+        Grid::new(w, h).add(item, inv, &d).is_ok()
+    };
+    assert!(fits("scrap") && fits("machine_part"));
+    assert!(!fits("control_core") && !fits("beam_coil"));
+}

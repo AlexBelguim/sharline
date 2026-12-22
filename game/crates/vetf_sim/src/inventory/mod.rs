@@ -49,6 +49,8 @@ pub struct InventoryFile {
     /// The HALO CORE: its size and stack (DIRECTION_LOG 41).
     pub core: Stackable,
     pub key: Size,
+    /// What the ship builds with (design/systems/SHIP_WORKSHOP.md): scrap, machine parts, control cores, beam coils.
+    pub materials: Vec<MaterialSpec>,
     pub rigs: Vec<RigSpec>,
     pub hip_kit: RigSlots,
     pub bags: Vec<BagSpec>,
@@ -95,6 +97,15 @@ impl PartSizes {
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Stackable {
+    pub size: Size,
+    pub stack: u16,
+}
+
+/// A ship material: found in raids, spent in the ship's workshop.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MaterialSpec {
+    pub id: String,
+    pub name: String,
     pub size: Size,
     pub stack: u16,
 }
@@ -200,6 +211,8 @@ pub enum ItemDef {
     Bag(String),
     /// A key (`loot.ron` keys).
     Key(String),
+    /// A ship material (`materials`).
+    Material(String),
 }
 
 // ---------------------------------------------------------------------------------------------- items
@@ -238,6 +251,8 @@ pub enum ItemKind {
         grid: Grid,
     },
     Key(String),
+    /// A stack of a ship material.
+    Material(String),
 }
 
 /// Filter and TIDY order.
@@ -251,10 +266,11 @@ pub enum Category {
     Throw,
     Gear,
     Keys,
+    Materials,
 }
 
 impl Category {
-    pub const ALL: [Category; 8] = [
+    pub const ALL: [Category; 9] = [
         Category::Guns,
         Category::Parts,
         Category::Mags,
@@ -263,6 +279,7 @@ impl Category {
         Category::Throw,
         Category::Gear,
         Category::Keys,
+        Category::Materials,
     ];
 
     pub fn label(self) -> &'static str {
@@ -275,6 +292,7 @@ impl Category {
             Category::Throw => "THROW",
             Category::Gear => "GEAR",
             Category::Keys => "KEYS",
+            Category::Materials => "MATERIALS",
         }
     }
 }
@@ -307,6 +325,7 @@ impl Item {
             ItemKind::Throw(_) => Category::Throw,
             ItemKind::Core | ItemKind::Rig(_) | ItemKind::Bag { .. } => Category::Gear,
             ItemKind::Key(_) => Category::Keys,
+            ItemKind::Material(_) => Category::Materials,
         }
     }
 
@@ -329,6 +348,7 @@ impl Item {
             ItemKind::Heal(id) => inv.heals.get(id).map_or((1, 1), |s| s.size),
             ItemKind::Throw(k) => inv.throws.get(k).map_or((1, 1), |s| s.size),
             ItemKind::Core => inv.core.size,
+            ItemKind::Material(id) => inv.material(id).map_or((1, 1), |m| m.size),
             ItemKind::Rig(id) => inv.rig(id).map_or((2, 2), |r| r.size),
             ItemKind::Bag { id, .. } => inv.bag(id).map_or((2, 2), |b| b.size),
         }
@@ -341,6 +361,7 @@ impl Item {
             ItemKind::Heal(id) => inv.heals.get(id).map_or(1, |s| s.stack),
             ItemKind::Throw(k) => inv.throws.get(k).map_or(1, |s| s.stack),
             ItemKind::Core => inv.core.stack,
+            ItemKind::Material(id) => inv.material(id).map_or(1, |m| m.stack),
             _ => 1,
         }
         .max(1)
@@ -403,6 +424,10 @@ impl InventoryFile {
         self.rigs.iter().find(|r| r.id == id)
     }
 
+    pub fn material(&self, id: &str) -> Option<&MaterialSpec> {
+        self.materials.iter().find(|m| m.id == id)
+    }
+
     pub fn bag(&self, id: &str) -> Option<&BagSpec> {
         self.bags.iter().find(|b| b.id == id)
     }
@@ -458,6 +483,7 @@ impl InventoryFile {
                 ItemKind::Bag { id: b.clone(), grid: Grid::new(grid.0, grid.1) }
             }
             ItemDef::Key(k) => ItemKind::Key(k.clone()),
+            ItemDef::Material(m) => ItemKind::Material(m.clone()),
         };
         let probe = Item::new(0, kind);
         let max = probe.stack_max(self) as u32;
@@ -483,6 +509,7 @@ impl InventoryFile {
             ItemDef::Rig(r) => self.rig(r).is_some(),
             ItemDef::Bag(b) => self.bag(b).is_some(),
             ItemDef::Key(k) => data.loot.keys.iter().any(|x| x.id == *k),
+            ItemDef::Material(m) => self.material(m).is_some(),
         };
         ok && g.count > 0
     }
@@ -518,6 +545,14 @@ impl InventoryFile {
         let sizes = self.guns.values().chain(self.part_size.values()).chain([&self.core.size, &self.key, &self.bay]);
         if sizes.clone().any(|(w, h)| *w == 0 || *h == 0) {
             return Err("inventory: a size of 0 cells".into());
+        }
+        for (i, m) in self.materials.iter().enumerate() {
+            if m.size.0 == 0 || m.size.1 == 0 || m.stack == 0 || m.name.trim().is_empty() {
+                return Err(format!("inventory: the material {} needs a name, a size and a stack", m.id));
+            }
+            if self.materials[..i].iter().any(|o| o.id == m.id) {
+                return Err(format!("inventory: two materials are called {}", m.id));
+            }
         }
         if self.link_levels.is_empty()
             || self.link_levels[0].extracts != 0
