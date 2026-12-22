@@ -104,7 +104,7 @@ pub fn hand(t: &super::job::CastThrow, data: &vetf_sim::GameData) -> ThrowHand {
     match t.act {
         Hold => {}
         Charge => h.charge_ticks = u16::MAX,
-        Fire => h.windup = Some(Windup { kind: t.item, left: 0, style: ThrowStyle::Overhand, charge: u16::MAX }),
+        Fire => h.windup = Some(Windup { kind: t.item, left: 0, style: ThrowStyle::Aimed, charge: u16::MAX }),
         After => (h.selected, h.recover) = (None, ticks(data.throwables.throw.recover_s * 0.8)),
         Stab => h.slash = ticks(slash.total_s - slash.hit_s),
     }

@@ -7,7 +7,7 @@
 //! when anything leaves it. Poses are data (`player_anim.ron` `palm_throw`).
 
 use super::fp_arms::{FpArms, FpRig};
-use super::rain::{PlayerAnimData, RainRig, SOCKET_HAND_R};
+use super::rain::{PlayerAnimData, RainRig};
 use super::rain_ik::{ArmChain, Limb, reach};
 use super::throw_fx::{SPIKE_FLIGHT, knife_rotation};
 use super::{PlayerVisual, Viewmodel};
@@ -399,6 +399,7 @@ fn spawn_item(commands: &mut Commands, server: &AssetServer, palm: Entity, kind:
 
 #[cfg(test)]
 mod tests {
+    use super::super::rain::SOCKET_HAND_R;
     use super::*;
     use vetf_sim::GameData;
     use vetf_sim::throwable::{ThrowKit, Windup};

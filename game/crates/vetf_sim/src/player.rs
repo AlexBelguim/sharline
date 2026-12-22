@@ -432,6 +432,10 @@ pub fn step(
         items.throw.step_with(&t.throw, Some(&t.knife), input.buttons, input.throw_pick, can_throw, data.net.tick_hz);
     let launched = hand.released.map(|(kind, seq, style, charge)| {
         let (eye, vel, (yaw, pitch)) = (ms.eye_pos(), ms.vel, (input.yaw, input.pitch));
+        if style == throwable::ThrowStyle::Aimed {
+            let s = throwable::aim::solve_throw(t, level, kind, eye, yaw, pitch, dt);
+            return Launch { kind, seq, origin: s.origin, vel: s.vel, style, charge: s.charge, team: None };
+        }
         let (origin, vel) = if kind == ThrowKind::Knife {
             throwable::launch_knife(t, &level.world, eye, vel, yaw, pitch)
         } else {
@@ -862,7 +866,19 @@ mod tests {
             launched.extend(ev.throw.launched);
         }
         assert_eq!(launched.len(), 1);
-        assert_eq!(launched[0].charge, u16::MAX);
+        // Worked out for the spot it looks at, however long it was held.
+        assert_eq!(launched[0].style, crate::throwable::ThrowStyle::Aimed);
+        let l = launched[0];
+        let s = crate::throwable::aim::solve_throw(
+            &d.throwables,
+            &level,
+            l.kind,
+            ms.eye_pos(),
+            0.0,
+            0.0,
+            1.0 / d.net.tick_hz as f32,
+        );
+        assert_eq!((l.vel, l.charge), (s.vel, s.charge));
         assert_eq!(items.throw.left.smoke, 0);
         let mol = InputFrame { buttons: Buttons(Buttons::THROW_MOLOTOV), ..Default::default() };
         step(&d, &level, &l, &mut ms, &mut ws, &mut items, &mut wounds, &mol);

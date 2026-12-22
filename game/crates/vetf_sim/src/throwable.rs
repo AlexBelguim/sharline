@@ -28,6 +28,8 @@
 //! the same arcs from the host's launch messages (its own throw at once, predicted). Numbers:
 //! `game/assets/data/throwables.ron`.
 
+pub mod aim;
+
 use crate::combat::{HaloSpec, HaloState, Health};
 use crate::data::SpillToTorso;
 use crate::input::{Buttons, MAX_PITCH, view_dir, view_rotation};
@@ -212,6 +214,8 @@ pub struct ThrowSpec {
     /// A tap of the grenade wheel throws the last-picked kind at once, overhand, at this charge (0 a tap's lob .. 1 a
     /// full charge).
     pub quick_charge: f32,
+    /// The worked-out throw ([`aim::solve_throw`]).
+    pub aim: aim::AimSpec,
 }
 
 /// The throwing knife (`throwables.ron` `knife`; sidearms round, DESIGN_DELTAS.md).
@@ -357,6 +361,12 @@ impl ThrowablesFile {
             t.hand.0,
             t.hand.1,
             t.hand.2,
+            t.aim.max_range_m,
+            t.aim.arc_deg,
+            t.aim.low_arc_deg,
+            t.aim.min_speed_mps,
+            t.aim.close_m,
+            t.aim.blocked_m,
             p.radius_m,
             p.gravity,
             p.restitution,
@@ -510,6 +520,8 @@ pub enum ThrowStyle {
     Underhand,
     /// Fired from a launcher (a 40 mm grenade): an impact fuse that arms in flight ([`crate::grenade`]).
     Launched,
+    /// The robot worked it out: thrown to end up where the view points ([`aim::solve_throw`]).
+    Aimed,
 }
 
 /// A throw winding up: what, and the ticks until it leaves the hand.
@@ -729,7 +741,7 @@ impl ThrowHand {
                 self.selected = None;
                 self.windup = Some(Windup {
                     kind,
-                    style: ThrowStyle::Overhand,
+                    style: ThrowStyle::Aimed,
                     charge,
                     left: secs_to_ticks(spec.windup_s, tick_hz).max(1),
                 });
@@ -826,7 +838,9 @@ pub fn throw_speed(spec: &ThrowSpec, style: ThrowStyle, charge: u16) -> f32 {
     let c = charge as f32 / u16::MAX as f32;
     match style {
         ThrowStyle::Underhand => spec.speed_mps * spec.underhand_speed_mult,
-        ThrowStyle::Overhand | ThrowStyle::Launched => spec.speed_mps * (1.0 + (spec.charged_speed_mult - 1.0) * c),
+        ThrowStyle::Overhand | ThrowStyle::Launched | ThrowStyle::Aimed => {
+            spec.speed_mps * (1.0 + (spec.charged_speed_mult - 1.0) * c)
+        }
     }
 }
 
@@ -1229,6 +1243,26 @@ impl Projectile {
 
 // ---------------------------------------------------------------------------------------------- the throw line
 
+/// A bounce of a predicted flight.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Kick {
+    pub at: Vec3,
+    /// Off what: the surface's normal.
+    pub normal: Vec3,
+    /// The way it came in and the way it went out (m/s).
+    pub came: Vec3,
+    pub went: Vec3,
+    /// How many of the path's points come before it.
+    pub point: usize,
+}
+
+impl Kick {
+    /// Off a wall, not off a floor.
+    pub fn wall(&self) -> bool {
+        self.normal.y.abs() < 0.5
+    }
+}
+
 /// Where a throw would go (the THROW LINE, Settings > Gameplay): the flight a [`Projectile`] would take, ticked
 /// exactly as the host flies it, so the line ends where the grenade really goes off. Nothing in it is random.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -1239,6 +1273,8 @@ pub struct PredictedPath {
     pub bounces: Vec<Vec3>,
     /// The ground point its smoke or fire grows from; `None` if it fell out of the map or flew past `max_ticks`.
     pub burst: Option<Vec3>,
+    /// Each bounce that can be heard, in order.
+    pub kicks: Vec<Kick>,
 }
 
 /// Flies a would-be throw (`kind` from `origin` at `vel`, with its normalised `charge`) for at most `max_ticks`
@@ -1263,9 +1299,15 @@ pub fn predict_launch(data: &ThrowablesFile, level: &Level, launch: &Launch, dt:
     let mut p = Projectile::new(ThrowId { owner: u64::MAX, seq: 0 }, launch);
     let mut out = PredictedPath { points: vec![origin], ..Default::default() };
     for _ in 0..max_ticks {
+        let came = p.vel - Vec3::Y * data.projectile.gravity * dt;
         match p.step(data, level, dt) {
             Flight::Flying | Flight::Hit { .. } => {}
-            Flight::Bounced { at, .. } => out.bounces.push(at),
+            Flight::Bounced { at, .. } => {
+                out.bounces.push(at);
+                // What the bounce took off the speed along the surface is `friction`'s; the rest is the surface's push.
+                let normal = (p.vel - came * data.projectile.friction).normalize_or(Vec3::Y);
+                out.kicks.push(Kick { at, normal, came, went: p.vel, point: out.points.len() });
+            }
             Flight::Burst { at } => {
                 out.points.push(p.pos);
                 out.burst = Some(at);
@@ -2381,7 +2423,7 @@ mod tests {
         for _ in 0..secs_to_ticks(t.windup_s, 60) {
             launched = h.step(t, none, true, 60).released.or(launched);
         }
-        assert_eq!(launched, Some((ThrowKind::Smoke, 1, ThrowStyle::Overhand, u16::MAX)));
+        assert_eq!(launched, Some((ThrowKind::Smoke, 1, ThrowStyle::Aimed, u16::MAX)));
         assert_eq!(h.left.smoke, 0);
         for _ in 0..secs_to_ticks(t.recover_s, 60) {
             h.step(t, none, true, 60);

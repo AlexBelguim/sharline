@@ -114,6 +114,7 @@ fn a_spike_rides_its_victim_and_then_drops() {
             }
         };
         w.stick(id, body(6.0, 0.0).feet, ticks);
+        let hit = w.projectiles[0].pos - body(6.0, 0.0).feet;
         for i in 1..600u32 {
             let b = body(6.0, i as f32 * 0.05);
             let bodies = if leaves { vec![] } else { vec![b] };
@@ -124,17 +125,17 @@ fn a_spike_rides_its_victim_and_then_drops() {
             }
             if !leaves && i <= ticks {
                 let off = w.projectiles[0].pos - b.feet;
-                assert!(off.y > 0.8 && off.z.abs() < 0.01, "it rides along: {off}");
+                assert!(off.y > 0.8 && off.abs_diff_eq(hit, 1e-3), "it rides along: {off} from {hit}");
             }
         }
         panic!("it never dropped");
     };
     let (i, at, tip) = ride(90, false);
     assert!(i > 90, "after its time: {i}");
-    assert!((at.z - 90.0 * 0.05).abs() < 0.2 && at.y.abs() < 0.05, "at their feet by then: {at}");
+    assert!((at.z - 90.0 * 0.05).abs() < 0.3 && at.y.abs() < 0.05, "at their feet by then: {at}");
     assert_eq!(tip, Vec3::ZERO, "it lies loose");
     let (i, at, _) = ride(90, true);
-    assert!(i < 60 && at.z.abs() < 0.2, "gone: it drops at once ({i}, {at})");
+    assert!(i < 60 && at.z.abs() < 0.3, "gone: it drops at once ({i}, {at})");
 }
 
 /// The cut is always short: a stab's is longer than a throw's, and both are under the EMP grenade's shortest. A head

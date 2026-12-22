@@ -32,6 +32,21 @@
         // A tap of the grenade wheel (weapon slots round) throws the last-picked kind at once, overhand, at this charge
         // (0 a tap's soft lob .. 1 a full hold): about 15 m on a level look.
         quick_charge: 0.35,
+        // LMB, let go: the robot works the throw out (Alex, 2026-12-22: "smoother to aim and get the distance you want
+        // ... like a robot making calculations"). You look at a spot and it ends up there, bounce and roll included, up
+        // to max_range_m away; the hold no longer sets how hard. It leaves arc_deg above the line of sight (looking
+        // higher at full range is a higher lob); where something is in that arc's way and it would end more than
+        // blocked_m off, a flat throw low_arc_deg above the sight line is tried too. min_speed_mps is the softest
+        // throw. It works in up to `tries` test flights an arc, stopping within close_m of the spot.
+        aim: (
+            max_range_m: 30.0,
+            arc_deg: 40.0,
+            low_arc_deg: 14.0,
+            min_speed_mps: 2.5,
+            tries: 4,
+            close_m: 0.15,
+            blocked_m: 1.5,
+        ),
     ),
     projectile: (
         // A grenade is a small ball: it bounces off anything that stops players or bullets (not players).

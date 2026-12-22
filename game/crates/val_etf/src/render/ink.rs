@@ -239,7 +239,7 @@ fn prepare_pipelines(
     Ok(())
 }
 
-fn ink_pass(
+pub(super) fn ink_pass(
     view: ViewQuery<(&ViewTarget, &ViewPrepassTextures, &DynamicUniformIndex<InkOutline>, &InkPipelineId)>,
     pipeline: Res<InkPipeline>,
     pipeline_cache: Res<PipelineCache>,
