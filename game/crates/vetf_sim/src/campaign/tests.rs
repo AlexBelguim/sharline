@@ -698,6 +698,16 @@ fn still_running_plays_through() {
         s.kill_all_enemies();
         s.run_s(0.2);
         assert!(done(&s, "skitters"));
+        assert!(!done(&s, "vial"));
+        if watched {
+            s.squad[0].deeds = Deeds::FILL_SHIELD;
+            s.run_s(0.2);
+            s.squad[0].deeds = Deeds::default();
+        } else {
+            // out of vials: the quest goes on by itself
+            s.run_s(46.0);
+        }
+        assert!(done(&s, "vial"));
         s.run_s(0.2);
         assert_eq!(s.enemies.iter().filter(|e| e.2).count(), 1, "the HOUND on its rounds");
         assert!(!done(&s, "watch"));

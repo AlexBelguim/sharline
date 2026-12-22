@@ -5,7 +5,8 @@
 // the note on the table; sprint, slide and fly down to the port; put down one damaged SKITTER by the Berth 1 pad (mag
 // check, first shots, reload); beam out.
 //
-// The player believes they are the robot until quest 3's end: nothing here may name the ship, the jar or a copy.
+// The intro has shown the player the jar and the hive's ship. Nothing here may give away that the voice on the radio is
+// a copy of the player, or that the colonists are alive.
 // Every line, place and number is a DRAFT to tune in playtests.
 //
 // Positions: the design frame (x east, y north, z up, metres); yaw in degrees (0 faces east, counter-clockwise).

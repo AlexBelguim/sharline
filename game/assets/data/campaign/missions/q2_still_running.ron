@@ -2,13 +2,13 @@
 // quests"). Harbour Front, about 8 minutes. It introduces the machines, one lesson at a time.
 //
 // Land at the street's west end with a lent kit; through the port gate, where CAIRN speaks; east along the street to the
-// truck road; SKITTERs in the Box Clinic; watch a HOUND on its rounds, then get past it or shoot its battery; hold the
-// Backreach pad while two more come; beam out.
+// truck road; SKITTERs in the Box Clinic, then a vial into the shield; watch a HOUND on its rounds, then get past it or
+// shoot its battery; hold the Backreach pad while two more come; beam out.
 //
-// Still to come, once the game has them: refilling the shield with a vial after the SKITTERs, and taking a part from a
-// wreck after the HOUND.
+// Still to come, once the game has it: taking a part from a wreck after the HOUND.
 //
-// The player believes they are the robot until quest 3's end: nothing here may name the ship, the jar or a copy.
+// The intro has shown the player the jar and the hive's ship. Nothing here may give away that the voice on the radio is
+// a copy of the player, or that the colonists are alive.
 // Every line, place and number is a DRAFT to tune in playtests.
 //
 // Positions: the design frame (x east, y north, z up, metres); yaw in degrees (0 faces east, counter-clockwise).
@@ -28,6 +28,7 @@
     places: {
         // where a frame that fell comes back: on the street by the truck road, then on the road by the clinic
         "respawn_clinic": (140.0, -6.0, 0.0),
+        "respawn_refill": (158.0, 6.0, 0.0),
         "respawn_hound": (158.0, 6.0, 0.0),
         "respawn_extract": (158.0, 6.0, 0.0),
     },
@@ -72,6 +73,24 @@
             on: [
                 (OnObjective("clinic", Done), [Radio("pell_q2_skitters")]),
                 (OnStageDone, [Checkpoint, Radio("pell_q2_clear")]),
+            ],
+        ),
+        (
+            // a tank nobody hit is full already, and the stage is over at once
+            id: "refill",
+            objectives: [
+                (
+                    id: "vial",
+                    label: "REFILL YOUR SHIELD WITH A VIAL",
+                    kind: Do(FillShield),
+                    hint: Some("Press {Heal} and pick the vial · the window on your arm shows how full the shield is"),
+                ),
+            ],
+            on: [
+                (OnTimer(3.0), [Radio("pell_q2_vial")]),
+                // no vial left, or no wish to: the quest goes on
+                (OnTimer(45.0), [Objective("vial", Complete)]),
+                (OnStageDone, [Checkpoint]),
             ],
         ),
         (

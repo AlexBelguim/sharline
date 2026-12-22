@@ -19,8 +19,9 @@ and interactable objectives like the cranes".
   liner), LANTERN REEF (the underwater city) and, as the finale, PLUMB LINE (the tether).
 - **The story (recommended spine, "The Quiet World"):** the colony did not die. Its people found out that the player's
   own civilisation had planted them here long ago, and had made their whole beam network as a harvest net for their
-  minds. Eleven years ago they escaped through that net, in one night, to a habitat under the ocean moon's sea where no
-  beam can reach. Their caretaker keeps the surface running to feed them, and its machines fight anything that arrives
+  minds. Eleven years ago all fifty million of them escaped through that net, in one night, to a habitat under the ocean
+  moon's sea where no beam can reach. Nearly all of them are held there, asleep in the beam, and about thirty thousand
+  stay awake to look after them. Their caretaker keeps the surface running for them, and its machines fight anything that arrives
   by link. The player, sent to salvage a "quiet world", finds out piece by piece that they are what the colony is
   hiding from, and that the helpful voice on the radio is their own left-behind copy. Short alternatives: section
   1.5.
@@ -121,6 +122,12 @@ very network meant to harvest them, station to station (4,112 of them from the _
 surface running because Lowhaven lives on it: Lantern Reef's food, Hollow Sun's power, the port's freight, all carried
 down by the sub **the Mule**. Its machines were never mad: they stop anything that arrives by link. That means you.
 
+**How fifty million people fit (proposal, 2026-12-22; lore bible 3.1).** They were beamed in and never set back down:
+CAIRN holds them, body and mind, in Lowhaven's rime glass, asleep. These are **the Held**. About thirty thousand **Wakers**
+stay up in shifts to look after them. So the food is a town's worth and the power is a whole reactor's: that is why the
+port's real freight is so small and why every watt goes to LISLE DEEP. It also raises the stakes: the Held can't run, and a
+House that takes the Crown can lift all of them at once.
+
 **Twist 3 (chapter 6, the personal one): SPARE is you.** The prologue is a free run: a copy of the player's mind
 links into a scrap robot already lying on the surface, loots and extracts. The loot and 1-3 of the robot's parts beam
 up (DL 30, 61); the rest of it stays on the quay with the copy in it. Most splinters left behind fade into the Unlinked,
@@ -134,8 +141,8 @@ the Crown. The player rides the climber up the Line to beat it there. At the top
 
 | Choice | What happens | Epilogue |
 |---|---|---|
-| **SILENCE** (recommended as the canon) | The player re-keys the Crown: every station answers the _Small Hours_ alone, and the Lodestone is told the seed failed. The _Tithe_ can neither lift anyone nor extract its frames, and withdraws. The House writes Hesper off. | The colony stays hidden. CAIRN stands its machines down for the _Small Hours_' frames on story missions. SPARE stays below. PELL chooses the player over the House; the _Small Hours_ is on its own now. |
-| **RECOVER** | The player opens the master lock to the House. The colonists' minds are lifted through the stations. | Hesper is truly quiet. The House honours the _Small Hours_; PELL's log fills with forty thousand new voices. SPARE goes up with them. |
+| **SILENCE** (recommended as the canon) | The player re-keys the Crown: every station answers the _Small Hours_ alone, and the Lodestone is told the seed failed. The _Tithe_ can neither lift anyone nor extract its frames, and withdraws. The House writes Hesper off. | The colony stays hidden, and with nobody coming, its Wakers can start to wake the Held, a town at a time (proposal). CAIRN stands its machines down for the _Small Hours_' frames on story missions. SPARE stays below. PELL chooses the player over the House; the _Small Hours_ is on its own now. |
+| **RECOVER** | The player opens the master lock to the House. The colonists' minds are lifted through the stations. | Hesper is truly quiet. The House honours the _Small Hours_; PELL's log fills with fifty million new voices. SPARE goes up with them. |
 
 Either way the finale's reward in play is the same (section 4.3): the Crown's bandwidth raises the link level (a bigger
 safe pocket). The multiplayer modes sit inside the story either way: the other players are Claimants.
@@ -319,7 +326,9 @@ finale.
 
 How it fits the story: Lantern Reef is **not** where the colonists hide. It is what feeds them. KEEL is CAIRN's hand in
 the city. The Mule's "empty surface depot" is BERTH 0 at Lisle Port (chapter 1); between runs it dives off the shelf's
-edge to **Lowhaven**, deeper and darker, off every map. The colonists are there.
+edge to **Lowhaven**, deeper and darker, off every map. The colonists are there: thirty thousand awake, and nearly fifty
+million held asleep in the beam (section 1.4). Odile Sarr and SPARE speak for them on the screen in 6-2, with the Held's
+lights behind them, one for each person.
 
 | # | Mission | Goal | Set pieces | Enemies | Boss | Rewards | Length |
 |---|---|---|---|---|---|---|---|
