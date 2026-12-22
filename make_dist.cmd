@@ -52,7 +52,7 @@ if errorlevel 8 (
     echo.
     echo Credits: the player character is Rain, Rain Rig Copyright Blender Foundation, studio.blender.org, licensed
     echo CC BY 4.0 ^(https://creativecommons.org/licenses/by/4.0/^). Her animations are retargeted from the Universal
-    echo Animation Library by Quaternius ^(CC0^). Details: assets\characters\rain\CREDITS.txt
+    echo Animation Library by Quaternius ^(CC0^). Details: assets\characters\a1\CREDITS.txt
 )
 
 echo.

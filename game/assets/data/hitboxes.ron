@@ -2,11 +2,9 @@
 // The standard boxes are mirror-symmetric, so handedness does not matter for them; a profile may not be (`claw`):
 // facing -Z, the body's right is +X and its left -X.
 // Front-view sizes come from the range training dummy (design/maps/range/diagrams/layout_data.py, DUMMY_ZONES);
-// depths are placeholders. Checked against Rain, the player model (assets/characters/rain/, DESIGN_DELTAS 51): her
-// head in her idle stance spans about 1.39-1.67 m (chin to scalp), so the head box sits 6.5 cm lower than the
-// dummy's (same size), the torso's top comes down with it, and the arm boxes hug her shoulders (x 0.25, was 0.29).
-// Boxes are given standing; crouch and slide scale every y by the stance height ratio (capsule heights). Her crouch
-// is animated to match: her head is at about 0.93-1.21 m crouched (the crouched head box: 0.98-1.16 m).
+// depths are placeholders. These standard boxes are for bodies without a profile of their own (and the profiles that
+// only scale them). Boxes are given standing; crouch and slide scale every y by the stance height ratio (capsule
+// heights), unless a profile brings its own.
 (
     boxes: [
         (zone: head, center: (0.0, 1.535, 0.0), half: (0.11, 0.13, 0.12)),
@@ -23,9 +21,10 @@
         // HOVER (DIRECTION_LOG 24): smaller than the other frames, balanced with less HP. A placeholder until the
         // hover robot is modelled; then it gets boxes of its own.
         (id: "compact", scale: (0.9, 0.85, 0.9)),
-        // The player robots, fitted to their models by tools/hitboxes/fit_hitboxes.py (its head comment says what each
-        // list is for). `bones` are what our own shots meet, on the drawn body in its pose; `boxes`, `crouch` and
-        // `slide` are what bots and knives meet; `reach` is the host's extra room for a claimed hit. REARVIEW's sensor
+        // The player robots, fitted to their models. `bones` (tools/hitboxes/fit_hitboxes.py) are what our own shots
+        // meet, on the drawn body in its pose; `boxes`, `crouch` and `slide` are what bots and knives meet; `reach` is
+        // the host's extra room for a claimed hit, since it knows the stance but not the pose (those four are printed by
+        // the test `print_the_stance_boxes`, from the bodies as the game poses them). REARVIEW's sensor
         // bar makes its head the widest to hit.
         (id: "android", scale: (1.0, 1.0, 1.0),
             bones: [
@@ -47,37 +46,36 @@
                 (zone: legs, bone: "foot_r", center: (0.003, 0.054, 0.015), half: (0.049, 0.140, 0.088)),
             ],
             boxes: [
-                (zone: head, center: (0.018, 1.511, -0.071), half: (0.101, 0.166, 0.144)),
-                (zone: torso, center: (-0.019, 1.092, 0.013), half: (0.234, 0.326, 0.149)),
-                (zone: arms, center: (-0.090, 1.237, -0.225), half: (0.167, 0.132, 0.283)),
-                (zone: arms, center: (0.170, 1.235, -0.001), half: (0.157, 0.141, 0.175)),
-                (zone: legs, center: (-0.143, 0.450, -0.144), half: (0.104, 0.446, 0.179)),
-                (zone: legs, center: (0.155, 0.443, 0.142), half: (0.116, 0.440, 0.174)),
+                (zone: head, center: (0.017, 1.511, -0.074), half: (0.103, 0.164, 0.132)),
+                (zone: torso, center: (-0.013, 1.092, 0.021), half: (0.240, 0.329, 0.150)),
+                (zone: arms, center: (0.009, 1.251, -0.178), half: (0.259, 0.114, 0.233)),
+                (zone: arms, center: (0.117, 1.249, 0.145), half: (0.121, 0.124, 0.202)),
+                (zone: legs, center: (-0.147, 0.451, -0.150), half: (0.099, 0.447, 0.183)),
+                (zone: legs, center: (0.163, 0.446, 0.147), half: (0.124, 0.443, 0.177)),
             ],
             crouch: [
-                (zone: head, center: (-0.034, 1.076, -0.272), half: (0.100, 0.149, 0.153)),
-                (zone: torso, center: (-0.049, 0.785, 0.018), half: (0.241, 0.296, 0.221)),
-                (zone: arms, center: (-0.161, 0.739, -0.172), half: (0.137, 0.281, 0.162)),
-                (zone: arms, center: (0.115, 0.864, -0.014), half: (0.173, 0.199, 0.106)),
-                (zone: legs, center: (-0.154, 0.350, -0.150), half: (0.084, 0.310, 0.317)),
-                (zone: legs, center: (0.125, 0.331, 0.099), half: (0.107, 0.319, 0.261)),
+                (zone: head, center: (0.026, 1.224, 0.139), half: (0.117, 0.159, 0.145)),
+                (zone: torso, center: (-0.019, 0.822, 0.164), half: (0.243, 0.335, 0.147)),
+                (zone: arms, center: (-0.001, 0.977, -0.036), half: (0.262, 0.130, 0.242)),
+                (zone: arms, center: (0.091, 0.957, 0.274), half: (0.139, 0.125, 0.199)),
+                (zone: legs, center: (-0.157, 0.347, -0.154), half: (0.082, 0.307, 0.325)),
+                (zone: legs, center: (0.134, 0.335, 0.099), half: (0.106, 0.324, 0.269)),
             ],
             slide: [
-                (zone: head, center: (-0.046, 0.805, -0.239), half: (0.095, 0.140, 0.150)),
-                (zone: torso, center: (-0.060, 0.543, 0.061), half: (0.242, 0.258, 0.212)),
-                (zone: arms, center: (-0.177, 0.474, -0.066), half: (0.132, 0.286, 0.115)),
-                (zone: arms, center: (0.099, 0.615, 0.018), half: (0.175, 0.175, 0.110)),
-                (zone: legs, center: (-0.166, 0.233, -0.108), half: (0.085, 0.290, 0.320)),
-                (zone: legs, center: (-0.050, 0.354, 0.193), half: (0.255, 0.164, 0.106)),
+                (zone: head, center: (0.046, 0.997, 0.235), half: (0.105, 0.155, 0.144)),
+                (zone: torso, center: (-0.007, 0.610, 0.239), half: (0.232, 0.329, 0.144)),
+                (zone: arms, center: (0.007, 0.757, 0.022), half: (0.252, 0.135, 0.218)),
+                (zone: arms, center: (0.121, 0.719, 0.349), half: (0.107, 0.118, 0.192)),
+                (zone: legs, center: (-0.170, 0.236, -0.113), half: (0.083, 0.293, 0.326)),
+                (zone: legs, center: (-0.050, 0.352, 0.192), half: (0.262, 0.174, 0.110)),
             ],
             reach: [
-                (zone: arms, center: (0.0, 1.3, -0.35), half: (0.4, 0.5, 0.45)), // both arms out on a gun, by hand
-                (zone: head, center: (0.014, 1.423, -0.283), half: (0.141, 0.283, 0.269)),
-                (zone: torso, center: (-0.002, 1.044, -0.163), half: (0.261, 0.455, 0.235)),
-                (zone: arms, center: (-0.094, 1.049, -0.247), half: (0.360, 0.415, 0.328)),
-                (zone: arms, center: (0.117, 1.104, -0.119), half: (0.240, 0.353, 0.240)),
-                (zone: legs, center: (-0.097, 0.480, 0.039), half: (0.095, 0.500, 0.702)),
-                (zone: legs, center: (0.089, 0.486, 0.045), half: (0.094, 0.484, 0.709)),
+                (zone: head, center: (0.106, 1.485, 0.084), half: (0.297, 0.572, 0.795)),
+                (zone: torso, center: (0.052, 1.110, 0.102), half: (0.391, 0.605, 0.571)),
+                (zone: arms, center: (0.043, 1.170, -0.085), half: (0.383, 0.477, 0.709)),
+                (zone: arms, center: (0.189, 1.134, 0.082), half: (0.258, 0.485, 0.523)),
+                (zone: legs, center: (0.017, 0.447, 0.046), half: (0.769, 0.549, 0.709)),
+                (zone: legs, center: (-0.018, 0.531, 0.045), half: (0.769, 0.528, 0.710)),
             ],
         ),
         (id: "rearview", scale: (1.0, 1.0, 1.0),
@@ -100,37 +98,36 @@
                 (zone: legs, bone: "foot_r", center: (0.003, 0.055, 0.016), half: (0.049, 0.141, 0.086)),
             ],
             boxes: [
-                (zone: head, center: (0.021, 1.514, -0.087), half: (0.209, 0.161, 0.162)),
-                (zone: torso, center: (-0.017, 1.117, 0.018), half: (0.235, 0.341, 0.153)),
-                (zone: arms, center: (-0.088, 1.240, -0.216), half: (0.170, 0.129, 0.284)),
-                (zone: arms, center: (0.173, 1.233, 0.013), half: (0.157, 0.144, 0.163)),
-                (zone: legs, center: (-0.142, 0.449, -0.146), half: (0.103, 0.444, 0.181)),
-                (zone: legs, center: (0.156, 0.451, 0.141), half: (0.120, 0.446, 0.174)),
+                (zone: head, center: (0.024, 1.517, -0.095), half: (0.214, 0.156, 0.152)),
+                (zone: torso, center: (-0.015, 1.184, 0.021), half: (0.237, 0.420, 0.149)),
+                (zone: arms, center: (0.009, 1.251, -0.178), half: (0.259, 0.114, 0.233)),
+                (zone: arms, center: (0.117, 1.249, 0.145), half: (0.121, 0.124, 0.202)),
+                (zone: legs, center: (-0.147, 0.451, -0.148), half: (0.099, 0.447, 0.184)),
+                (zone: legs, center: (0.164, 0.454, 0.147), half: (0.123, 0.450, 0.176)),
             ],
             crouch: [
-                (zone: head, center: (-0.039, 1.077, -0.291), half: (0.208, 0.149, 0.176)),
-                (zone: torso, center: (-0.049, 0.795, 0.011), half: (0.243, 0.294, 0.226)),
-                (zone: arms, center: (-0.159, 0.739, -0.161), half: (0.140, 0.278, 0.154)),
-                (zone: arms, center: (0.118, 0.880, -0.012), half: (0.173, 0.178, 0.109)),
-                (zone: legs, center: (-0.154, 0.351, -0.150), half: (0.084, 0.311, 0.324)),
-                (zone: legs, center: (0.127, 0.336, 0.099), half: (0.105, 0.321, 0.258)),
+                (zone: head, center: (0.044, 1.241, 0.122), half: (0.233, 0.173, 0.159)),
+                (zone: torso, center: (-0.020, 0.898, 0.164), half: (0.239, 0.409, 0.147)),
+                (zone: arms, center: (-0.001, 0.977, -0.036), half: (0.262, 0.130, 0.243)),
+                (zone: arms, center: (0.091, 0.956, 0.274), half: (0.139, 0.125, 0.199)),
+                (zone: legs, center: (-0.157, 0.346, -0.152), half: (0.082, 0.306, 0.327)),
+                (zone: legs, center: (0.134, 0.335, 0.099), half: (0.106, 0.322, 0.269)),
             ],
             slide: [
-                (zone: head, center: (-0.050, 0.807, -0.260), half: (0.202, 0.139, 0.166)),
-                (zone: torso, center: (-0.059, 0.552, 0.046), half: (0.243, 0.259, 0.227)),
-                (zone: arms, center: (-0.175, 0.476, -0.056), half: (0.134, 0.280, 0.111)),
-                (zone: arms, center: (0.102, 0.630, 0.020), half: (0.175, 0.156, 0.113)),
-                (zone: legs, center: (-0.165, 0.233, -0.113), half: (0.084, 0.288, 0.321)),
-                (zone: legs, center: (-0.049, 0.355, 0.194), half: (0.257, 0.166, 0.103)),
+                (zone: head, center: (0.086, 1.025, 0.221), half: (0.203, 0.179, 0.155)),
+                (zone: torso, center: (-0.008, 0.671, 0.239), half: (0.229, 0.388, 0.143)),
+                (zone: arms, center: (0.007, 0.757, 0.023), half: (0.252, 0.135, 0.218)),
+                (zone: arms, center: (0.121, 0.718, 0.349), half: (0.107, 0.118, 0.192)),
+                (zone: legs, center: (-0.170, 0.236, -0.113), half: (0.083, 0.293, 0.326)),
+                (zone: legs, center: (-0.050, 0.352, 0.192), half: (0.262, 0.173, 0.109)),
             ],
             reach: [
-                (zone: arms, center: (0.0, 1.3, -0.35), half: (0.4, 0.5, 0.45)), // both arms out on a gun, by hand
-                (zone: head, center: (0.010, 1.422, -0.299), half: (0.251, 0.281, 0.286)),
-                (zone: torso, center: (0.002, 1.057, -0.167), half: (0.258, 0.456, 0.244)),
-                (zone: arms, center: (-0.095, 1.051, -0.238), half: (0.357, 0.410, 0.319)),
-                (zone: arms, center: (0.125, 1.117, -0.120), half: (0.234, 0.332, 0.238)),
-                (zone: legs, center: (-0.102, 0.480, 0.037), half: (0.100, 0.499, 0.703)),
-                (zone: legs, center: (0.093, 0.489, 0.047), half: (0.098, 0.483, 0.706)),
+                (zone: head, center: (0.092, 1.477, 0.099), half: (0.415, 0.632, 0.831)),
+                (zone: torso, center: (0.058, 1.228, 0.080), half: (0.396, 0.719, 0.688)),
+                (zone: arms, center: (0.043, 1.170, -0.085), half: (0.383, 0.477, 0.709)),
+                (zone: arms, center: (0.189, 1.134, 0.082), half: (0.258, 0.484, 0.523)),
+                (zone: legs, center: (0.017, 0.446, 0.046), half: (0.768, 0.549, 0.708)),
+                (zone: legs, center: (-0.018, 0.531, 0.045), half: (0.768, 0.528, 0.709)),
             ],
         ),
         (id: "workframe", scale: (1.0, 1.0, 1.0),
@@ -153,37 +150,36 @@
                 (zone: legs, bone: "foot_r", center: (0.002, 0.053, 0.014), half: (0.050, 0.140, 0.084)),
             ],
             boxes: [
-                (zone: head, center: (0.018, 1.516, -0.070), half: (0.102, 0.160, 0.144)),
-                (zone: torso, center: (-0.016, 1.140, 0.037), half: (0.274, 0.362, 0.184)),
-                (zone: arms, center: (-0.090, 1.229, -0.221), half: (0.166, 0.139, 0.281)),
-                (zone: arms, center: (0.178, 1.232, -0.002), half: (0.164, 0.147, 0.179)),
-                (zone: legs, center: (-0.142, 0.455, -0.147), half: (0.105, 0.448, 0.181)),
-                (zone: legs, center: (0.163, 0.454, 0.143), half: (0.120, 0.450, 0.171)),
+                (zone: head, center: (0.017, 1.511, -0.074), half: (0.103, 0.163, 0.132)),
+                (zone: torso, center: (-0.004, 1.140, 0.035), half: (0.280, 0.376, 0.182)),
+                (zone: arms, center: (0.014, 1.242, -0.175), half: (0.264, 0.122, 0.229)),
+                (zone: arms, center: (0.098, 1.222, 0.082), half: (0.149, 0.136, 0.133)),
+                (zone: legs, center: (-0.151, 0.455, -0.151), half: (0.102, 0.450, 0.182)),
+                (zone: legs, center: (0.165, 0.456, 0.148), half: (0.123, 0.452, 0.170)),
             ],
             crouch: [
-                (zone: head, center: (-0.034, 1.077, -0.270), half: (0.101, 0.150, 0.152)),
-                (zone: torso, center: (-0.049, 0.809, 0.011), half: (0.281, 0.310, 0.227)),
-                (zone: arms, center: (-0.161, 0.736, -0.168), half: (0.138, 0.280, 0.160)),
-                (zone: arms, center: (0.120, 0.865, -0.016), half: (0.179, 0.193, 0.104)),
-                (zone: legs, center: (-0.162, 0.349, -0.149), half: (0.093, 0.307, 0.326)),
-                (zone: legs, center: (0.132, 0.330, 0.097), half: (0.108, 0.322, 0.259)),
+                (zone: head, center: (0.026, 1.224, 0.139), half: (0.117, 0.159, 0.145)),
+                (zone: torso, center: (-0.009, 0.862, 0.176), half: (0.282, 0.372, 0.183)),
+                (zone: arms, center: (0.004, 0.971, -0.034), half: (0.267, 0.135, 0.238)),
+                (zone: arms, center: (0.081, 0.936, 0.243), half: (0.159, 0.139, 0.162)),
+                (zone: legs, center: (-0.167, 0.345, -0.148), half: (0.090, 0.304, 0.330)),
+                (zone: legs, center: (0.139, 0.336, 0.097), half: (0.110, 0.321, 0.265)),
             ],
             slide: [
-                (zone: head, center: (-0.045, 0.806, -0.239), half: (0.096, 0.142, 0.147)),
-                (zone: torso, center: (-0.060, 0.566, 0.040), half: (0.280, 0.276, 0.232)),
-                (zone: arms, center: (-0.176, 0.472, -0.064), half: (0.131, 0.282, 0.116)),
-                (zone: arms, center: (0.104, 0.619, 0.017), half: (0.179, 0.172, 0.112)),
-                (zone: legs, center: (-0.172, 0.234, -0.108), half: (0.092, 0.288, 0.327)),
-                (zone: legs, center: (-0.049, 0.356, 0.183), half: (0.256, 0.165, 0.111)),
+                (zone: head, center: (0.046, 0.997, 0.235), half: (0.105, 0.155, 0.144)),
+                (zone: torso, center: (0.001, 0.646, 0.249), half: (0.271, 0.363, 0.181)),
+                (zone: arms, center: (0.012, 0.753, 0.025), half: (0.257, 0.136, 0.214)),
+                (zone: arms, center: (0.110, 0.701, 0.326), half: (0.129, 0.131, 0.162)),
+                (zone: legs, center: (-0.178, 0.236, -0.109), half: (0.089, 0.292, 0.330)),
+                (zone: legs, center: (-0.049, 0.352, 0.182), half: (0.261, 0.172, 0.115)),
             ],
             reach: [
-                (zone: arms, center: (0.0, 1.3, -0.35), half: (0.4, 0.5, 0.45)), // both arms out on a gun, by hand
-                (zone: head, center: (0.014, 1.424, -0.282), half: (0.142, 0.282, 0.268)),
-                (zone: torso, center: (-0.003, 1.071, -0.148), half: (0.301, 0.466, 0.273)),
-                (zone: arms, center: (-0.097, 1.049, -0.243), half: (0.360, 0.414, 0.319)),
-                (zone: arms, center: (0.117, 1.109, -0.121), half: (0.249, 0.348, 0.237)),
-                (zone: legs, center: (-0.109, 0.479, 0.038), half: (0.108, 0.494, 0.700)),
-                (zone: legs, center: (0.103, 0.483, 0.047), half: (0.107, 0.484, 0.707)),
+                (zone: head, center: (0.106, 1.485, 0.084), half: (0.297, 0.572, 0.795)),
+                (zone: torso, center: (0.057, 1.176, 0.109), half: (0.426, 0.666, 0.638)),
+                (zone: arms, center: (0.047, 1.168, -0.083), half: (0.385, 0.476, 0.705)),
+                (zone: arms, center: (0.184, 1.124, 0.086), half: (0.293, 0.494, 0.520)),
+                (zone: legs, center: (0.017, 0.446, 0.046), half: (0.767, 0.547, 0.707)),
+                (zone: legs, center: (-0.018, 0.531, 0.045), half: (0.767, 0.527, 0.708)),
             ],
         ),
         // SCRAP CLAW's SC2 (DIRECTION_LOG 30: "the hitboxes match the shapes"): the standard boxes, but the left arm is

@@ -124,7 +124,7 @@
             move_speed_mult: 1.0,
             hitbox: "workframe",
             // The ANDROID's chest and arms, so the ANDROID's seat for the stock.
-            gun_offset: (0.11, -0.07, 0.07),
+            gun_offset: (0.10, -0.09, 0.07),
             passive: None,
             ultimate: None,
             description: "A heavy work frame with lifting braces. No passive, no ultimate yet.",

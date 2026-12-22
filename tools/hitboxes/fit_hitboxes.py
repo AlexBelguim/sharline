@@ -8,13 +8,14 @@ Plain Python and numpy, no Blender. For every model it prints a hitbox profile f
 
 - `bones`: one box per body part, in the space of the bone that carries it (glTF axes, metres). A box moves and turns
   with its bone, so it sits on the drawn body in every pose. The shooter's own game tests its shots against these.
-- `boxes`, `crouch`, `slide`: one upright box per zone in player space (feet at the origin, -Z is ahead) for the body
-  standing, crouched and sliding without moving its legs. Bots, knives and the shield's flash use these.
-- `reach`: the same for every pose of walking, jogging and sprinting. Only the host's check of a claimed hit uses it,
-  on top of the stance's boxes; crouched, it is lowered with the body.
 
-What the clips do not show: the arms brought to a gun, the bend of the look's pitch and the turn of the legs all happen
-in the game after the clip. Add an arm box to `reach` by hand for the room the arms take on a gun.
+The profile's upright boxes (`boxes`, `crouch`, `slide` for bots and knives, `reach` for the host's check of a claimed
+hit) depend on how the game poses the body after the clip: the spine turned onto the look, the arms onto the gun. The
+game prints them itself, once the model has a frame in frames.ron (in game/, frame ids separated by commas):
+
+    VETF_FIT=winchman,rigger cargo test -p val_etf print_the_stance_boxes -- --ignored --nocapture
+
+Then add the frame to the test `the_bone_boxes_hold_the_robots_in_every_pose` (render/rain.rs), which checks both.
 
 A part is fitted to the surface area its bones carry, less a sliver at each end (TRIM), so one thin antenna or cable
 does not blow up a box. `cover` is the share of the part's surface that ends up inside its box.
@@ -29,10 +30,8 @@ import numpy as np
 
 # Share of a part's surface left out at each end of each axis.
 TRIM = 0.004
-# Surface points per model, and poses sampled per clip.
+# Surface points per model.
 POINTS = 60_000
-POSED = 10_000  # of them, the ones moved through the clips
-STEPS = 12
 
 # part: (zone, the bone that carries the box, the bones whose surface it covers). A bone not named here goes with its
 # nearest named ancestor (fingers with the hand, the face with the head, twist bones with their limb).
@@ -49,13 +48,6 @@ for _s in "lr":
     PARTS[f"thigh_{_s}"] = ("legs", f"thigh_{_s}", [f"thigh_{_s}"])
     PARTS[f"calf_{_s}"] = ("legs", f"calf_{_s}", [f"calf_{_s}"])
     PARTS[f"foot_{_s}"] = ("legs", f"foot_{_s}", [f"foot_{_s}", f"ball_{_s}"])
-
-STANCES = {
-    "boxes": ["Idle"],
-    "crouch": ["Crouch_Idle"],
-    "slide": ["Slide"],
-    "reach": ["Walk_F", "Walk_B", "Jog_F", "Jog_B", "Sprint_F"],
-}
 
 DTYPE = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -91,72 +83,6 @@ class Glb:
         if a.get("normalized"):
             return np.maximum(rows.astype(np.float64) / np.iinfo(t).max, -1.0)
         return rows.copy()
-
-    def rest(self):
-        out = []
-        for n in self.nodes:
-            if "matrix" in n:
-                raise SystemExit("a node with a matrix is not supported")
-            out.append([
-                np.array(n.get("translation", (0, 0, 0)), float),
-                np.array(n.get("rotation", (0, 0, 0, 1)), float),
-                np.array(n.get("scale", (1, 1, 1)), float),
-            ])
-        return out
-
-    def clip(self, name):
-        """The clip's channels: (node, 0/1/2 for move/turn/scale, times, values, steps)."""
-        a = next((a for a in self.json.get("animations", []) if a["name"] == name), None)
-        if a is None:
-            return None
-        out = []
-        for c in a["channels"]:
-            path = c["target"]["path"]
-            if path not in ("translation", "rotation", "scale"):
-                continue
-            s = a["samplers"][c["sampler"]]
-            values, mode = self.read(s["output"]).astype(float), s.get("interpolation", "LINEAR")
-            if mode == "CUBICSPLINE":
-                values = values[1::3]
-            which = ("translation", "rotation", "scale").index(path)
-            out.append((c["target"]["node"], which, self.read(s["input"])[:, 0].astype(float), values, mode == "STEP"))
-        return out
-
-    def globals(self, local):
-        done = {}
-
-        def of(i):
-            if i not in done:
-                move, turn, scale = local[i]
-                m = np.eye(4)
-                m[:3, :3] = matrix(turn) * scale
-                m[:3, 3] = move
-                done[i] = of(self.parent[i]) @ m if i in self.parent else m
-            return done[i]
-
-        return [of(i) for i in range(len(self.nodes))]
-
-
-def matrix(q):
-    x, y, z, w = q / np.linalg.norm(q)
-    return np.array([
-        [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
-        [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
-        [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
-    ])
-
-
-def posed(glb, channels, t):
-    local = glb.rest()
-    for node, which, times, values, step in channels:
-        k = int(np.clip(np.searchsorted(times, t, "right") - 1, 0, len(times) - 1))
-        n = min(k + 1, len(times) - 1)
-        f = 0.0 if step or n == k else float(np.clip((t - times[k]) / (times[n] - times[k]), 0, 1))
-        a, b = values[k], values[n]
-        if which == 1 and a @ b < 0:
-            b = -b
-        local[node][which] = a + (b - a) * f
-    return glb.globals(local)
 
 
 def surface(glb, rng):
@@ -227,38 +153,6 @@ def fit_model(path):
             f'        (zone: {zone}, bone: "{bone}", center: {vec(center)}, half: {vec(half)}), // cover {cover:.0%}'
         )
     lines += ["    ],"]
-
-    zones = np.array([PARTS[p][0] if p else "" for p in parts])
-    side = np.array([p[-2:] if p.endswith(("_l", "_r")) else "" for p in parts])
-    home, joints, weights = home[:POSED], joints[:POSED], weights[:POSED]
-    zones, side = zones[:POSED], side[:POSED]
-    for stance, clips in STANCES.items():
-        cloud = []
-        for name in clips:
-            channels = glb.clip(name)
-            if not channels:
-                print(f"{Path(path).name}: no clip {name}")
-                continue
-            end = max(c[2][-1] for c in channels)
-            for t in np.linspace(0, end, STEPS):
-                world = np.array(posed(glb, channels, t))[ids] @ bind
-                moved = np.einsum("pjab,pb->pja", world[joints], home)[:, :, :3]
-                cloud.append((moved * weights[:, :, None]).sum(1))
-        if not cloud:
-            continue
-        lines.append(f"    {stance}: [")
-        for zone, s in [("head", ""), ("torso", ""), ("arms", "_l"), ("arms", "_r"), ("legs", "_l"), ("legs", "_r")]:
-            mine = (zones == zone) & (side == s)
-            if not mine.any():
-                continue
-            # Every pose counts in full: the box holds the widest of them, not the average.
-            fits = [fit(c[mine]) for c in cloud]
-            lo = np.min([c - h for c, h, _ in fits], axis=0)
-            hi = np.max([c + h for c, h, _ in fits], axis=0)
-            # A glTF character looks along +Z; the game's player space looks along -Z: half a turn about the vertical.
-            lo, hi = np.array([-hi[0], lo[1], -hi[2]]), np.array([-lo[0], hi[1], -lo[2]])
-            lines.append(f"        (zone: {zone}, center: {vec((lo + hi) / 2)}, half: {vec((hi - lo) / 2)}),")
-        lines.append("    ],")
     return "\n".join(lines)
 
 

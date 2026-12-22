@@ -2666,8 +2666,7 @@ mod tests {
         let ids = std::env::var("VETF_FIT").unwrap_or("android,rearview,workframe".into());
         let up = data().aim.max_pitch_deg.to_radians();
         let capsule = &game.movement.capsule;
-        let (low, slid) =
-            (capsule.height_crouch / capsule.height_stand, capsule.height_slide / capsule.height_stand);
+        let (low, slid) = (capsule.height_crouch / capsule.height_stand, capsule.height_slide / capsule.height_stand);
         for id in ids.split(',') {
             let f = game.frame(id);
             let (json, bin) = glb_at(&model_files(&f.model).0).expect("the frame's model");
@@ -2735,30 +2734,6 @@ mod tests {
         }
         println!("FIT end");
     }
-
-    // TEMP offsets
-    #[test]
-    #[ignore = "temporary"]
-    fn temp_workframe_offsets() {
-        let mut game = GameData::embedded();
-        let guns = stocked_guns(&game);
-        let f = game.frame("workframe").clone();
-        let (json, bin) = glb_at(&model_files(&f.model).0).unwrap();
-        for x in [0.10, 0.105, 0.115, 0.12, 0.13] {
-            for y in [-0.07, -0.05, -0.03, -0.09] {
-                for z in [0.07, 0.05, 0.03] {
-                    game.frames.frames.iter_mut().filter(|f| f.id == "workframe").for_each(|f| f.gun_offset = (x, y, z));
-                    let (mut inside, mut r, mut l) = (0, 0.0_f32, 0.0_f32);
-                    for (_, grips, stock) in &guns {
-                        let s = seated(&game, (&json, &bin), (&f.model, &f.id), grips, stock);
-                        (inside, r, l) = (inside + s.0, r.max(s.1), l.max(s.2));
-                    }
-                    println!("OFFSET {x} {y} {z}: inside {inside} right {r:.3} left {l:.3}");
-                }
-            }
-        }
-    }
-    // END TEMP
 
     /// SCRAP CLAW's hitboxes match its shape (DIRECTION_LOG 30; hitboxes.ron `claw`): with the claw hanging as the
     /// game poses it (`pose_rain`, a one-handed frame, the Idle clip's first frame), every point of the crane forearm,

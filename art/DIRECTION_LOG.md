@@ -1305,3 +1305,9 @@
       screen is being used as a sketch paper"; on the sketch-paper clip: "i like the aim".
     - Wall bounces are drawn for REARVIEW only so far ("this could maybe be a upgrade to the rearview bot?"). Whether
       that, or all of the aiming, is REARVIEW's own is not decided.
+88. **2026-12-22, hitboxes the same as the models, and RAIN out.** The user: "could we make sure the hitboxes are the same
+    like the models themself? and remove the rain model form the game and use the dockers for bots when bots are added but
+    let them use whatever gun like now".
+    - The boxes hang on the robot's bones, so they follow it crouched, sliding, running, aiming and leaning.
+    - RAIN is gone from the game. The white robot takes her place wherever she was the stand-in, and bots wear the
+      dockers (`game/DESIGN_DELTAS.md` 122 and 114).
