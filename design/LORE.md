@@ -23,6 +23,12 @@ Proposals are marked as such and wait for the user. See `art/DIRECTION_LOG.md` i
     and they are fixed, contested places on the maps.
   - Going **down** is easy: the ship fires a drop pod anywhere. Going **up** needs a station. That is why frames arrive
     by drop pod but leave by beam.
+  - **What a frame carries (user, 2026-12-22):** a frame turns loot into **data**. It has a small storage inside and one
+    **universal port** on its back, which takes a **data module** (more storage) or an ordinary **backpack** (the thing
+    itself, carried).
+  - **Maybe (user):** some things are too much for a frame to turn into data. Only a station can, so they travel in a
+    backpack. Which ones is a proposal: `systems/INVENTORY.md` section 5.
+  - **A station sends up everything**, data and backpack alike. A dying frame's link sends the safe pocket only.
   - **Backpacks and rigs** are the colony's own 2060-era gear. Frames are humanoid so they can use the planet's doors,
     vehicles, guns and gear, and they scavenge and wear these. They are physical cargo: they only leave the planet with
     the frame, through a station.

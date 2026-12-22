@@ -53,14 +53,16 @@ the jar. It needs that wake-up scene, and one item in the safe pocket that survi
 - **Fuel burns per raid, not per hour** (no time locks, Alex 2026-12-22). Being away costs nothing.
 - **Out of fuel** stops the machines. Nothing is lost or broken.
 - A plain frame is always free, even with no power, so nobody gets stuck.
+  It is not the scrap robot: that one is a broken-down robot already lying on the surface, and the player's mind links
+  into it there (Alex, 2026-12-22). See free runs in the build order.
 
 | Machine | Power | Does |
 |---|---|---|
 | Furnace | makes 10 | Burns scrap |
 | Coil | makes 3 | Burns wire and batteries |
-| Frame constructor | uses 6 | Builds frames from loot |
+| Frame constructor | uses 6 | Builds frames from loot: the other three frames, restyled as upgraded versions of the white one (the robot thread designs them) |
 | Link antenna | uses 4 | Link range: how deep into shielded places a frame works |
-| Pocket press | uses 3 | A bigger safe pocket: 1x2, 2x2, 3x2, 3x3 (`inventory.ron` has the sizes, by extracts today) |
+| Pocket press | uses 3 | A bigger safe pocket, a box at a time (below). `inventory.ron` still has fixed sizes by extracts: 1x2, 2x2, 3x2, 3x3 |
 | Recycler | uses 2 | Breaks unwanted loot into parts |
 
 All numbers are placeholders for a data file.
@@ -88,12 +90,37 @@ While only Harbour Front is shown, danger means areas inside it. The areas are t
 | 4 | 14 x 14 | **Beam coil** and the **boss part** | L4: BERTH 0; the boss, THE STEVEDORE | Level 4 machines |
 
 - **Power upgrades** follow the same table: a better furnace or coil needs its level's part.
-- **Control cores, beam coils and the boss part do not fit in the safe pocket.** You have to carry them out alive, which
-  is what makes those areas contested.
+- **Control cores, beam coils and the boss part do not fit in the default safe pocket** (Alex, 2026-12-22: "at the
+  default size for sure after updgrad maybe not"). You have to carry them out alive, which is what makes those areas
+  contested. An upgraded pocket may fit them: see "The safe pocket, box by box".
 - **The boss is not in every raid** (35 % is proposed in `CANON.md`), so level 4 asks for one boss part, not several.
 - **The boss part** is the WINCH CORE (working name): the glowing amber cylinder caged in the boss's chest. Alex has not
   approved the name or the boss design yet.
 - Part names, sizes and counts are placeholders for data. None of these items exist in the game yet.
+
+## The safe pocket, box by box (2026-12-22)
+
+Alex: "maybe when we upgrade the safepockets the more boxes that share a side of the added one the more it cost?"
+
+- **Alex's idea:** boxes are added one at a time, and one that touches more of the boxes you have costs more.
+- **Proposal, the price:** a box costs 1, plus 3 for each side it shares after the first. The player picks where it goes;
+  it has to touch the pocket. The unit is a loot item the press uses (not named yet).
+- **The order does not matter.** Any order of adding the same boxes costs the same, so nobody can buy a shape in a
+  wrong order or find a cheaper trick. A price that rises faster per side would lose that.
+
+| From the default 1x2 to | Boxes | Price in all | Holds |
+|---|---|---|---|
+| a line of 4 | 4 | 2 | small things only |
+| 2x2 | 4 | 5 | a control core (2x2) |
+| a line of 6 | 6 | 4 | small things only |
+| 3x2 | 6 | 10 | a beam coil (3x2) |
+| a line of 9 | 9 | 7 | small things only |
+| 3x3 | 9 | 19 | the boss part (3x3) |
+
+- **The risk:** the best small loot (halo cores, 1x1, 16 to a stack) fits a cheap line as well as a block. So the press's
+  level also limits the number of boxes: 4, 6, 9 (placeholders).
+- **Moving a box** to another place costs only the difference, so a shape is never a mistake for good.
+- **To build it:** the pocket is a rectangle in the code today, so its grid needs a shape. Part sizes are placeholders.
 
 ## Space upgrades and colonies (2026-12-22)
 
@@ -124,11 +151,19 @@ Alex: "like maybe the shield fluid and bullets needs some material you can in th
 
 ## Build order
 
-1. **Loot comes home.** Today an extracted player's loot is dropped when the raid ends: there is no saved stash. Save
-   it, plus the safe pocket on death. Everything else depends on this.
+1. **Loot comes home** (built 2026-12-22: `vetf_sim::inventory::haul`, `val_etf::stash`). Raids from the menu save what
+   the player found to `stash.ron` in their config folder: everything on an extract, only the safe pocket on a death or
+   when time runs out. The free kit they started with is not saved, and what they use up comes off that kit first.
+   Not yet: a screen for the stash, its size limit, a bigger pocket from extracts, and taking stash items into a raid.
+   Quitting in the middle of a raid saves nothing, the safe pocket included. A teammate's free kit, dropped and picked
+   up by another player, counts as found.
 2. **Material items** to find on Harbour Front (common loot and the parts in the table above). None are in the loot tables yet.
 3. **The Ship page:** the isometric floor, the jar, placing machines, power, the furnace and the frame constructor.
 4. **The pocket press** and the recycler.
 5. **The link antenna**, with the first weak-signal places on Harbour Front.
 6. The ship at raid start and the jar on death.
-7. Later: colonies on planets, with the same builder.
+7. **Free runs** (planned for after step 1; Alex has not confirmed building them yet): the player links into a
+   broken-down scrap robot already on the surface, with a random poor kit and nothing of their own at risk. When it
+   extracts, the loot beams up and the robot is broken down into 1-3 frame parts for the frame constructor
+   (DIRECTION_LOG 30 and 61). The tutorial's quest 4 needs it. The UI thread makes its button.
+8. Later: colonies on planets, with the same builder.
