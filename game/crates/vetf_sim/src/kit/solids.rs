@@ -1361,9 +1361,9 @@ pub mod mission_m {
     pub const POD_BAND: (f32, f32) = (2.21, 2.49);
     /// The hatch: its width and height; its hinge from the pod's foot (out along the hatch's face, along the face,
     /// up); how far it swings open (radians).
-    pub const POD_HATCH: (f32, f32) = (0.62, 1.5);
-    pub const POD_HINGE: (f32, f32, f32) = (0.93, -0.31, 0.62);
-    pub const POD_HATCH_SWING: f32 = 1.9;
+    pub const POD_HATCH: (f32, f32) = (1.28, 1.88);
+    pub const POD_HINGE: (f32, f32, f32) = (0.65, -0.64, 0.52);
+    pub const POD_HATCH_SWING: f32 = 1.98;
 }
 
 /// Parts: 0 the desk, 1 the screen block on its back half. The campaign's console boxes
@@ -1375,16 +1375,14 @@ fn hack_console(ctx: &KitCtx) -> Vec<PartSolid> {
     vec![cuboid(ctx, 0, [0.0, 0.0, 0.0], [d, w, h]), cuboid(ctx, 1, [0.0, 0.05, h], [sd, w - 0.05, h + sh])]
 }
 
-/// Parts: 0 the step under the pad, 1 the post behind it. The campaign's beam pad boxes in the piece's frame: the
-/// post at the -s end, the pad in front of it.
+/// The buried receiver shell and coil. No slab under the player.
 fn beam_pad(ctx: &KitCtx) -> Vec<PartSolid> {
-    use crate::campaign::props::{PAD_H, PAD_POST, PAD_R};
-    let (side, h, back) = PAD_POST;
-    let cs = back + side / 2.0;
-    vec![
-        cuboid(ctx, 0, [cs - PAD_R, 0.0, 0.0], [cs + PAD_R, 2.0 * PAD_R, PAD_H]),
-        cuboid(ctx, 1, [0.0, PAD_R - side / 2.0, 0.0], [side, PAD_R + side / 2.0, h]),
-    ]
+    use crate::campaign::props::{PAD_R, SPINDLE};
+    SPINDLE
+        .into_iter()
+        .enumerate()
+        .map(|(i, (a, b, w, lo, hi))| cuboid(ctx, i, [a, PAD_R - w, lo], [b, PAD_R + w, hi]))
+        .collect()
 }
 
 /// Parts: 0 the heat shield, 1 the can on it, up to its cap (the square inside its eight flats).

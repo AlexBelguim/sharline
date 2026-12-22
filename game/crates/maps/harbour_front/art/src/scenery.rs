@@ -644,10 +644,20 @@ pub(super) fn sts_crane(m: &mut ArtMesh, cx: f32) {
             m.cuboid(Paint::Hazard, Vec3::new(x - 0.85, y - 0.85, 2.25), Vec3::new(x + 0.85, y + 0.85, 3.0));
             m.cuboid(Paint::LineYellow, Vec3::new(x - 0.85, y - 0.85, 3.0), Vec3::new(x + 0.85, y + 0.85, 3.6));
         }
+        // The leg's inner gusset used to cross the walk at ankle height.
+        // Leave the full standing clearance before the diagonal starts.
+        for y in [yl, yw] {
+            m.cuboid(Paint::SteelDark, Vec3::new(x - 0.825, y - 0.825, 16.18), Vec3::new(x + 0.825, y + 0.825, 16.46));
+            for sign in [-1., 1.] {
+                let xx = x + sign * 0.812;
+                m.bar(Paint::LineYellow, Vec3::new(xx, y - 0.52, 4.0), Vec3::new(xx, y + 0.52, 4.76), 0.142);
+                m.bar(Paint::LineYellow, Vec3::new(xx, y - 0.52, 4.54), Vec3::new(xx, y + 0.52, 5.30), 0.142);
+            }
+        }
         // the sill beams and the portal ties along y
         m.cuboid(blue, Vec3::new(x - 0.7, yl, 12.0), Vec3::new(x + 0.7, yw, SILL_TOP));
         m.cuboid(blue, Vec3::new(x - 0.8, yl - 0.8, leg_top - 2.0), Vec3::new(x + 0.8, yw + 0.8, leg_top));
-        m.bar(blue, Vec3::new(x, yl, 13.6), Vec3::new(x, yw, leg_top - 2.0), 0.6);
+        m.bar(blue, Vec3::new(x, yl, 16.35), Vec3::new(x, yw, leg_top - 2.0), 0.6);
     }
     for y in [yl, yw] {
         m.cuboid(blue, Vec3::new(cx - 9.0, y - 0.7, 12.0), Vec3::new(cx + 9.0, y + 0.7, SILL_TOP));

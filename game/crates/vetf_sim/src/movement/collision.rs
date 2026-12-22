@@ -330,6 +330,9 @@ pub struct CollisionWorld {
     /// the doors and the machinery.
     #[serde(skip)]
     props: Movers,
+    /// Landed drops, independent of doors and loot.
+    #[serde(skip)]
+    pods: Movers,
     /// The raid moment the level was last posed at (`Level::pose_raid`) and the map's environment hooks, shared by
     /// every clone like the movers: what the map's environment (water, steam, bullets in water) is evaluated at.
     #[serde(skip)]
@@ -580,15 +583,21 @@ impl CollisionWorld {
         (total.length_squared() > 0.0).then_some(total)
     }
 
+    pub fn set_pods(&self, brushes: Vec<Brush>) {
+        if let Ok(mut pods) = self.pods.0.write() {
+            *pods = brushes;
+        }
+    }
+
     /// The scripted moving brushes as they are now.
     pub fn scripted(&self) -> Vec<Brush> {
         self.scripted.0.read().map(|m| m.clone()).unwrap_or_default()
     }
 
-    /// Every moving brush (the doors, then the scripted ones, then the loot containers), numbered from 0.
+    /// Every moving brush (the doors, then the scripted ones, then loot containers and landed pods), numbered from 0.
     fn each_mover(&self, mut f: impl FnMut(usize, &Brush)) {
         let mut k = 0;
-        for m in [&self.movers, &self.scripted, &self.props] {
+        for m in [&self.movers, &self.scripted, &self.props, &self.pods] {
             if let Ok(v) = m.0.read() {
                 for b in v.iter() {
                     f(k, b);

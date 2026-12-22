@@ -1,0 +1,12 @@
+(map:"harbour_front",out:"game/target/lisle-impact",size:(1600,900),quality:"high",shadows:"high",shots:[
+    (name:"impact",eye:(24.02,58.51,1.43),look_at:(22.0,59.15,.22),fov:66),
+    (name:"close",eye:(23.3,58.96,.97),look_at:(22.0,59.15,.12),fov:65),
+    (name:"front",eye:(21.72,56.82,1.41),look_at:(22.0,59.06,.22),fov:64),
+    (name:"reverse",eye:(20.13,59.88,1.35),look_at:(22.0,59.14,.24),fov:66),
+    (name:"side",eye:(23.48,60.48,.46),look_at:(22.,59.24,.15),fov:70),
+    (name:"above",eye:(23.01,58.66,3.8),look_at:(22.0,59.12,0),fov:73),
+    (name:"quay",eye:(15.6,60.2,1.39),look_at:(22.0,60.01,1.50),fov:62),
+    (name:"pier",eye:(192.9,37.05,1.44),look_at:(195,35.81,.20),fov:69),
+    (name:"town",eye:(92.8,-30.46,1.39),look_at:(91,-31.06,.20),fov:66),
+    (name:"east",eye:(273.5,50.83,-2.85),look_at:(272.95,49,-3.96),fov:68),
+])

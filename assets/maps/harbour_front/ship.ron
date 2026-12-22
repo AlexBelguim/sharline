@@ -1,0 +1,14 @@
+(map:"harbour_front",out:"game/target/harbour-ship",size:(1600,900),quality:"high",shadows:"high",shots:[
+    (name:"quarter",eye:(84.0,40.0,20.0),look_at:(150.0,75.0,10.0),fov:70,tick:25200),
+    (name:"side",eye:(118.0,56.0,3.0),look_at:(150.0,66.0,9.0),fov:85,tick:25200),
+    (name:"bow",eye:(290.0,56.0,5.0),look_at:(262.0,74.0,8.0),fov:75,tick:25200),
+    (name:"house",eye:(150.0,72.0,14.5),look_at:(134.0,80.0,17.5),fov:85),
+    (name:"deck",eye:(184.0,67.0,13.7),look_at:(205.0,82.0,13.0),fov:85),
+    (name:"fore",eye:(228.0,68.0,16.1),look_at:(250.0,81.0,15.0),fov:85),
+    (name:"hold",eye:(174.0,70.0,9.5),look_at:(190.0,82.0,6.0),fov:88),
+    (name:"cargo",eye:(196.0,88.0,5.3),look_at:(207.0,74.0,6.0),fov:88),
+    (name:"bridge",eye:(129.5,79.0,19.3),look_at:(137.0,80.5,18.8),fov:88),
+    (name:"mess",eye:(135.8,82.5,13.7),look_at:(128.5,72.0,13.0),fov:88),
+    (name:"over",eye:(110.0,20.0,70.0),look_at:(190.0,80.0,8.0),fov:75,tick:25200),
+    (name:"gangway",eye:(131.0,58.0,1.7),look_at:(152.0,65.0,8.0),fov:85),
+])

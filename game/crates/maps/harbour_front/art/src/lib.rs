@@ -11,12 +11,18 @@
 #[allow(unused_imports)]
 use vetf_art::{capture, config, harbour, lighting, render};
 
+mod berth;
+mod boxes;
 pub mod fittings;
 pub mod gantry;
+mod lorries;
 pub mod pieces;
 pub mod scenery;
+mod ship;
+mod steelwork;
 #[cfg(test)]
 mod tests;
+mod transfer;
 pub mod works;
 
 use crate::config::CurrentLevel;
@@ -44,8 +50,10 @@ impl Plugin for Art {
     fn build(&self, app: &mut App) {
         // the cel, water and sky materials' plugins are Harbour Yard's (HarbourPlugin), as is the yard crane's
         // animation (it moves every `YardPart`)
-        app.add_systems(OnEnter(AppState::InGame), spawn)
-            .add_systems(Update, animate.run_if(in_state(AppState::InGame)));
+        app.add_systems(OnEnter(AppState::InGame), spawn).add_systems(
+            Update,
+            (animate, boxes::place, steelwork::place, lorries::place).run_if(in_state(AppState::InGame)),
+        );
     }
 }
 
@@ -81,11 +89,39 @@ pub fn chunk_of(x: f32, y: f32) -> (i32, i32) {
 /// Builds the whole map's static art (pure: the tests run it).
 pub fn build_art() -> FrontMeshes {
     let (_, art) = vetf_map_harbour_front::build_art();
-    let mut site = ArtMesh::default();
-    pieces::build(&art, &mut site);
-    let mut far = ArtMesh::default();
+    static_meshes(&art)
+}
+
+fn static_meshes(art: &vetf_map_harbour_front::layout::FrontArt) -> FrontMeshes {
+    let (mut m, _) = meshes_and_boxes(art, false);
+    let mut stand_ins = quay_cranes();
+    ship::fixed(&mut stand_ins);
+    for (key, chunk) in split(stand_ins) {
+        m.chunks.entry(key).or_default().append(&chunk);
+    }
+    m
+}
+
+/// The kit's quay cranes, which stand in for the modelled ones (steelwork.rs). They cast shadows on the apron and the
+/// ship, unlike the distant port.
+fn quay_cranes() -> ArtMesh {
+    let mut m = ArtMesh::default();
+    for x in vetf_map_harbour_front::layout::STS_X {
+        scenery::sts_crane(&mut m, x);
+    }
+    m
+}
+
+/// The static art. With `apart`, the containers are left out of it and listed instead.
+fn meshes_and_boxes(art: &vetf_map_harbour_front::layout::FrontArt, apart: bool) -> (FrontMeshes, Vec<kit::BoxSpot>) {
+    let blank = || ArtMesh { boxes: apart.then(Vec::new), ..default() };
+    let mut site = blank();
+    pieces::build(art, &mut site);
+    let mut far = blank();
     scenery::build(&mut far);
-    FrontMeshes { chunks: split(site), far }
+    let mut spots = site.boxes.take().unwrap_or_default();
+    spots.extend(far.boxes.take().unwrap_or_default());
+    (FrontMeshes { chunks: split(site), far }, spots)
 }
 
 /// Cuts a mesh into chunks by each triangle's middle.
@@ -190,9 +226,23 @@ fn sts_trolley_mesh() -> ArtMesh {
     }
     m.cuboid(Paint::CabWhite, Vec3::new(4.9, -1.4, -3.4), Vec3::new(7.1, 1.4, -0.9));
     m.cuboid(Paint::Glass, Vec3::new(5.1, -1.46, -2.8), Vec3::new(6.9, 1.46, -1.6));
+    // The operator needs a view down either side of the suspended load.
+    for x in [4.87, 7.08] {
+        m.cuboid(Paint::Glass, Vec3::new(x, -1.16, -2.84), Vec3::new(x + 0.05, 1.16, -1.58));
+        for y in [-0.62, 0.60] {
+            m.cuboid(Paint::SteelDark, Vec3::new(x - 0.012, y, -2.89), Vec3::new(x + 0.063, y + 0.045, -1.52));
+        }
+    }
+    for y in [-1.17, 1.17] {
+        m.cuboid(Paint::Lamp, Vec3::new(5.18, y - 0.09, -3.49), Vec3::new(6.82, y + 0.09, -3.39));
+    }
     // the sheaves the ropes come off, between the girders
     for x in [-2.4, 2.4] {
-        m.cuboid(Paint::SteelDark, Vec3::new(x - 0.3, -0.9, -0.25), Vec3::new(x + 0.3, 0.9, 0.15));
+        m.cuboid(Paint::SteelDark, Vec3::new(x - 0.3, -0.9, -0.25), Vec3::new(x + 0.3, 0.9, 0.16));
+        for y in [-0.6, 0.6] {
+            m.prism(Paint::CraneYellow, Vec3::new(x - 0.21, y, -0.22), Vec3::new(x + 0.21, y, -0.22), 0.24, 10);
+            m.prism(Paint::Steel, Vec3::new(x - 0.26, y, -0.22), Vec3::new(x + 0.26, y, -0.22), 0.072, 8);
+        }
     }
     m
 }
@@ -315,6 +365,7 @@ pub fn movers(port: &Port) -> Vec<(Mover, ArtMesh)> {
 fn spawn(
     mut commands: Commands,
     level: Res<CurrentLevel>,
+    server: Res<AssetServer>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<CelMaterial>>,
     (mut water_materials, mut sky_materials): (ResMut<Assets<WaterMaterial>>, ResMut<Assets<SkyMaterial>>),
@@ -324,7 +375,13 @@ fn spawn(
     }
     let data = HarbourArtData::load();
     let cel = data.cel.uniform();
-    let art = build_art();
+    let (_, mut layout) = vetf_map_harbour_front::build_art();
+    let berth_kit = berth::separate(&mut layout.yard);
+    let sampling_room = transfer::separate(&mut layout);
+    let ship_kit = ship::separate(&mut layout);
+    let parked = lorries::separate(&mut layout);
+    let has_sampling_room = sampling_room.is_some();
+    let (art, spots) = meshes_and_boxes(&layout, true);
     info!(
         "harbour front art: {} triangles in {} chunks, {} beyond",
         art.chunks.values().map(ArtMesh::triangles).sum::<usize>(),
@@ -339,8 +396,20 @@ fn spawn(
             DespawnOnExit(AppState::InGame),
         ))
         .id();
+    if let Some(kit) = berth_kit {
+        berth::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root, kit, berth::SCENE);
+        berth::reflections(&mut commands, &server, root);
+    }
+    if let Some(kit) = sampling_room {
+        berth::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root, kit, transfer::SCENE);
+    }
+    berth::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root, ship_kit, ship::SCENE);
     let mut mats: HashMap<Paint, Handle<CelMaterial>> = HashMap::new();
-    let sea = water_materials.add(crate::harbour::water::material(&data.water, cel));
+    let mut water = crate::harbour::water::material(&data.water, cel);
+    // The sea is one large blended mesh. Its centre can sort in front of the
+    // spindle at the quay. Draw water before local translucent glass.
+    water.base.depth_bias = -512.0;
+    let sea = water_materials.add(water);
     let mut groups: Vec<(String, ArtMesh, bool)> =
         art.chunks.into_iter().map(|((x, y), m)| (format!("chunk {x},{y}"), m, true)).collect();
     groups.push(("beyond".into(), art.far, false));
@@ -379,9 +448,13 @@ fn spawn(
         commands.spawn((
             Name::new("Ship work light"),
             SpotLight {
-                color: Color::linear_rgb(0.88, 0.96, 1.0),
+                color: if (12.0..18.0).contains(&p.z) {
+                    Color::linear_rgb(1.0, 0.81, 0.60)
+                } else {
+                    Color::linear_rgb(0.82, 0.94, 1.0)
+                },
                 intensity: lamps.lumens() * if p.z < 12.0 { 0.9 } else { 0.45 },
-                range: if p.z < 12.0 { 10.0 } else { 6.5 },
+                range: if p.z < 12.0 { 6.8 } else { 3.8 },
                 inner_angle: 36.0_f32.to_radians(),
                 outer_angle: 72.0_f32.to_radians(),
                 shadow_maps_enabled: false,
@@ -392,6 +465,9 @@ fn spawn(
         ));
     }
     for (p, glow) in works::room_lamps() {
+        if has_sampling_room && transfer::has_data_light(p) {
+            continue;
+        }
         let (color, share) = match glow {
             works::Glow::Warm => (Color::linear_rgb(1.0, 0.86, 0.66), 0.8),
             works::Glow::Cold => (Color::linear_rgb(0.78, 0.92, 1.0), 0.75),
@@ -402,7 +478,7 @@ fn spawn(
             SpotLight {
                 color,
                 intensity: lamps.lumens() * share,
-                range: 11.0,
+                range: if p.z > 12.7 { 4.1 } else { 8.5 },
                 inner_angle: 44.0_f32.to_radians(),
                 outer_angle: 78.0_f32.to_radians(),
                 shadow_maps_enabled: false,
@@ -429,6 +505,9 @@ fn spawn(
             ChildOf(root),
         ));
     }
+    boxes::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root, spots);
+    steelwork::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root);
+    lorries::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root, parked);
     crate::harbour::sky::spawn(&mut commands, &mut meshes, &mut sky_materials, &data.sky, root);
     spawn_movers(&mut commands, &mut meshes, &mut materials, &mut mats, cel, root);
 }
@@ -479,6 +558,7 @@ fn spawn_movers(
                 ChildOf(root),
             ))
             .id();
+        steelwork::mark_yard(commands, parent, part);
         mesh_of(commands, cranes::yard_part_mesh(part), parent, None, &mut made);
     }
     let port = port::port();
@@ -488,6 +568,15 @@ fn spawn_movers(
     for ((mover, art), (tf, shown)) in list.into_iter().zip(places) {
         let vis = if shown { Visibility::Inherited } else { Visibility::Hidden };
         let parent = commands.spawn((Name::new(format!("{mover:?}")), mover, tf, vis, ChildOf(root))).id();
+        if let Mover::Box { colour, .. } = mover {
+            commands.entity(parent).insert(boxes::Carried { colour, len: BOX_L, at: Transform::default() });
+        }
+        if let Some(lorry) = lorries::part(mover) {
+            commands.entity(parent).insert(lorry);
+        }
+        if let Some(swap) = steelwork::swap(port, mover) {
+            commands.entity(parent).insert(swap);
+        }
         let key = match mover {
             Mover::Trailer(_) => Some("trailer".to_string()),
             Mover::Tractor { colour, .. } => Some(format!("tractor {colour}")),

@@ -43,11 +43,6 @@ pub fn build(art: &FrontArt, m: &mut ArtMesh) {
         m.cuboid(Paint::SteelDark, p + Vec3::new(-0.65, -0.21, 0.12), p + Vec3::new(0.65, 0.21, 0.25));
         m.cuboid(Paint::Lamp, p + Vec3::new(-0.58, -0.17, 0.07), p + Vec3::new(0.58, 0.17, 0.12));
     }
-    bridge(m);
-    // The working cranes cast shadows on the apron and ship, unlike the distant port.
-    for x in layout::STS_X {
-        scenery::sts_crane(m, x);
-    }
 }
 
 /// Shared by the suspended fittings and the light sources just below their diffusers.
@@ -201,6 +196,7 @@ pub fn piece(m: &mut ArtMesh, p: &FrontPiece) {
             m.cuboid(Paint::SteelDark, Vec3::new(a.x, a.y, b.z - 0.05), Vec3::new(b.x, b.y, top));
         }
         FrontRole::Hull => hull(m, a, b),
+        FrontRole::ShipEnd => m.cuboid(Paint::HullBlue, a, b),
         FrontRole::Equipment(id) => {
             let prop = crate::harbour::props::CATALOG.iter().find(|p| p.id == id).expect("port prop");
             debug_assert!((Vec3::from(prop.size) - (b - a)).length() < 0.001, "{id}");
@@ -435,7 +431,7 @@ fn accommodation(m: &mut ArtMesh, a: Vec3, b: Vec3) {
 }
 
 /// The wheelhouse, radar and twin exhausts fit inside the existing roof clip.
-fn bridge(m: &mut ArtMesh) {
+pub(super) fn bridge(m: &mut ArtMesh) {
     let z = layout::ACCOM_TOP;
     let v = |x, y, h| Vec3::new(x, y, z + h);
     m.cuboid(Paint::ShipWhite, v(133.0, 70.5, 0.0), v(137.0, 89.5, 1.0));
@@ -457,7 +453,7 @@ fn bridge(m: &mut ArtMesh) {
 }
 
 /// A ship's or a gangway's rail on its clip: stanchions every 2 m, a top rail and a knee rail.
-fn rail(m: &mut ArtMesh, min: Vec3, max: Vec3) {
+pub(super) fn rail(m: &mut ArtMesh, min: Vec3, max: Vec3) {
     let (a, b) = design_box(min, max);
     let along_x = b.x - a.x >= b.y - a.y;
     // The two clips beside the gangway extend below sea level. Draw their rails

@@ -1,0 +1,11 @@
+// The watch office at Berth 1. Lamps sit just below the ceiling diffusers.
+(
+    schema: 2,
+    map_id: "harbour_front",
+    lights: [
+        (id: "hf_watch_dispatch", kind: "spot", position: [4.1, 55.95, 2.75], yaw_deg: 157, pitch_deg: -54,
+            angle_deg: 112, color_hex: "#ffd39b", intensity: 92000, range_m: 3.95, shadows: true),
+        (id: "hf_watch_counter", kind: "spot", position: [6.9, 54.10, 2.75], yaw_deg: 85, pitch_deg: -58,
+            angle_deg: 119, color_hex: "#fff1d2", intensity: 96000, range_m: 4.65, shadows: true),
+    ],
+)

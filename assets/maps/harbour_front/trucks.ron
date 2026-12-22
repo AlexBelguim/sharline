@@ -1,0 +1,9 @@
+(map:"harbour_front",out:"game/target/harbour-trucks",size:(1600,900),quality:"high",shadows:"high",shots:[
+    (name:"yard",eye:(103.0,-1.0,3.2),look_at:(116.0,12.0,1.6),fov:65,tick:25200),
+    (name:"yard_low",eye:(108.0,2.0,1.7),look_at:(116.0,12.0,1.4),fov:75,tick:25200),
+    (name:"quay_wheels",eye:(148.6,42.6,1.6),look_at:(152.8,47.0,1.4),fov:60),
+    (name:"yard_wheels",eye:(108.4,7.0,1.6),look_at:(112.0,12.0,1.0),fov:70,tick:25200),
+    (name:"stair",eye:(184.0,30.0,1.7),look_at:(168.0,48.0,24.0),fov:80),
+    (name:"house",eye:(178.0,14.0,52.0),look_at:(161.6,34.0,46.0),fov:65),
+    (name:"parked",eye:(14.5,-10.6,1.7),look_at:(20.5,-15.2,0.9),fov:70),
+])
