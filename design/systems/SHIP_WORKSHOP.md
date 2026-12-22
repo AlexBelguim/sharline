@@ -46,7 +46,7 @@ Mockup: `art/briefs/ship_vault/05_ship_page.png` (from `ship_page.html`; the num
   picks which machines are off.
 - **Loot comes in twice:** once to build or upgrade a machine or make a frame, and as fuel for the machines that make
   power.
-- **Fuel burns per raid, not per hour.** Being away costs nothing, and there are no timers (DIRECTION_LOG 62).
+- **Fuel burns per raid, not per hour** (no time locks, Alex 2026-12-22). Being away costs nothing.
 - **Out of fuel** stops the machines. Nothing is lost or broken.
 - A plain frame is always free, even with no power, so nobody gets stuck.
 
@@ -61,11 +61,39 @@ Mockup: `art/briefs/ship_vault/05_ship_page.png` (from `ship_page.html`; the num
 
 All numbers are placeholders for a data file.
 
+## What limits the builder (2026-12-22)
+
+Alex: "how do we limit stuff, like harder to get raid items? that only dorp on highly guarded or contested maps? areas?
+power upgrades? because i dont wnat to have time locks".
+
+- **Decided:** no time locks. So nothing on the ship runs on the clock, and fuel burns per raid.
+- **Proposal:** three limits, each with its own job.
+  - **Rare parts** decide which level you can reach.
+  - **Power** decides how much runs at once.
+  - **The jar's level** decides how much floor there is, and no machine can be above the jar's level.
+- No limit on how many of one machine you build (DIRECTION_LOG 62): floor and power already do that.
+
+While only Harbour Front is shown, danger means areas inside it. The areas are the loot tiers L1-L4 its
+`STORY_LAYOUT.md` already has. Later maps can add their own parts.
+
+| Jar level | Floor | Needs, besides common loot | Where it drops | Opens |
+|---|---|---|---|---|
+| 1 | 8 x 8 | nothing | anywhere (L1: the road, the staff side) | Furnace, coil, frame constructor |
+| 2 | 10 x 10 | **Machine parts** | L2: freight shed, yard, Block B, the ship's deck; wrecked robot enemies | Pocket press, recycler, level 2 machines |
+| 3 | 12 x 12 | **Control cores** | L3: the bonded store's cages, the harbour master's office, the ship's office | Link antenna, level 3 machines |
+| 4 | 14 x 14 | **Beam coil** and the **boss part** | L4: BERTH 0; the boss, THE STEVEDORE | Level 4 machines |
+
+- **Power upgrades** follow the same table: a better furnace or coil needs its level's part.
+- **Control cores, beam coils and the boss part do not fit in the safe pocket.** You have to carry them out alive, which
+  is what makes those areas contested.
+- **The boss is not in every raid** (35 % is proposed in `CANON.md`), so level 4 asks for one boss part, not several.
+- Part names, sizes and counts are placeholders for data. None of these items exist in the game yet.
+
 ## Build order
 
 1. **Loot comes home.** Today an extracted player's loot is dropped when the raid ends: there is no saved stash. Save
    it, plus the safe pocket on death. Everything else depends on this.
-2. **Material items** to find on Harbour Front (scrap, wire, boards, frame parts). None are in the loot tables yet.
+2. **Material items** to find on Harbour Front (common loot and the parts in the table above). None are in the loot tables yet.
 3. **The Ship page:** the isometric floor, the jar, placing machines, power, the furnace and the frame constructor.
 4. **The pocket press** and the recycler.
 5. **The link antenna**, with the first weak-signal places on Harbour Front.
