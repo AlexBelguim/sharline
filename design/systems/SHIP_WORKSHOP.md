@@ -91,6 +91,8 @@ While only Harbour Front is shown, danger means areas inside it. The areas are t
 - **Control cores, beam coils and the boss part do not fit in the safe pocket.** You have to carry them out alive, which
   is what makes those areas contested.
 - **The boss is not in every raid** (35 % is proposed in `CANON.md`), so level 4 asks for one boss part, not several.
+- **The boss part** is the WINCH CORE (working name): the glowing amber cylinder caged in the boss's chest. Alex has not
+  approved the name or the boss design yet.
 - Part names, sizes and counts are placeholders for data. None of these items exist in the game yet.
 
 ## Space upgrades and colonies (2026-12-22)
