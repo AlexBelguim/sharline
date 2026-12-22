@@ -239,6 +239,8 @@ pub enum FrontRole {
     StsBeam,
     Landing,
     Hull,
+    /// The flared bow and the rounded stern beyond the rails, in steps under the model's curves.
+    ShipEnd,
     Plating,
     Bulkhead,
     Window,

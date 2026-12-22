@@ -764,7 +764,10 @@ pub fn markings(m: &mut ArtMesh) {
     for x in [272.4, 275.0] {
         rail_along_y(m, x, 46.0, 55.4, 0.6, layout::areas::PIT_Z);
     }
-    // the hold's lining: white over a blue foot on both its decks
+}
+
+/// The kit's lining of the ship's hold: white over a blue foot on both its decks, and its frames.
+pub(super) fn hold_lining(m: &mut ArtMesh) {
     for (lo, hi) in [(layout::LOWER_Z + 1.0, 7.46), (layout::HOLD_Z + 1.0, 11.6)] {
         for (a, b) in [
             (Vec3::new(172.02, 67.5, lo), Vec3::new(208.98, 67.516, hi)),

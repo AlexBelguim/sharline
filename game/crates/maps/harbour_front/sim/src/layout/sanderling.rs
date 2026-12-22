@@ -70,6 +70,7 @@ pub(super) fn build(k: &mut Kit) {
     }
     k.solid(Bulkhead, Rect::new(x0, 79.0, x1, 81.4), LOWER_Z + 2.5, HOLD_Z - DECK_SLAB, L::Metal);
     k.solid(Bulkhead, Rect::new(x0, 86.9, x1, 89.2), LOWER_Z + 2.55, HOLD_Z - DECK_SLAB, L::Metal);
+    ends(k);
     engine_room(k);
     cargo_hold(k);
     upper_deck(k);
@@ -78,6 +79,41 @@ pub(super) fn build(k: &mut Kit) {
     let r = Rect::new(x0, STS_RAILS.1 + STS_WALK, x1, HULL.y0);
     k.with(Stair, |b| stair(b, r, DECK_Z, STS_SILL.1, Dir::South));
     quarters(k);
+}
+
+/// How far the bow reaches past the forecastle's rail at its deck.
+const BOW: f32 = 25.04;
+
+/// Half the ship's breadth `x` metres ahead of the rails at the bow's deck, and abaft them at the stern's (the curves
+/// `bow` and `stern` in assets/maps/harbour_front/ship.py at those heights).
+fn bow_half(x: f32) -> f32 {
+    15.0 * (1.0 - (x / BOW).clamp(0.0, 1.0).powf(2.7))
+}
+
+fn stern_half(x: f32) -> f32 {
+    15.0 * (1.0 - (x / 5.4).clamp(0.0, 1.0).powf(2.5)).powf(1.0 / 6.0)
+}
+
+/// The bow and the stern past the rails: a landing for whoever jets over them, with the bulwark round it.
+fn ends(k: &mut Kit) {
+    let mid = (HULL.y0 + HULL.y1) / 2.0;
+    let mut step = |x0: f32, x1: f32, wide: f32, next: f32, z: (f32, f32), wall: f32| {
+        let at = |a: f32, b: f32| Rect::new(x0, mid + a, x1, mid + b);
+        k.solid(ShipEnd, at(-wide, wide), z.0, z.1, L::Metal);
+        let lip = next.min(wide - 0.2).max(0.0);
+        for r in [at(-wide, -lip), at(lip, wide)] {
+            k.solid(ShipEnd, r, z.1, z.1 + wall, L::Metal);
+        }
+    };
+    for i in 0..17 {
+        let (d, x) = (BOW / 17.0, BOW / 17.0 * i as f32);
+        step(HULL.x1 + x, HULL.x1 + x + d, bow_half(x + d * 0.5), bow_half(x + d * 1.5), (9.0, FORECASTLE.1), 1.1);
+    }
+    for i in 0..5 {
+        let x = i as f32 * 1.08;
+        let half = |x: f32| if x < 5.4 { stern_half(x) } else { 0.0 };
+        step(HULL.x0 - x - 1.08, HULL.x0 - x, half(x + 0.54), half(x + 1.62), (8.0, DECK_Z), 1.0);
+    }
 }
 
 /// The main engine stands up through the well; its pumps, boiler and generators round it, the control room over it.

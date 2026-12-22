@@ -44,3 +44,20 @@ node tools/dev.mjs run --capture ../assets/maps/harbour_front/cold_chain.ron
 ```
 
 The loader in `game/crates/maps/harbour_front/art/src/transfer.rs` checks the three doorways, two windows and nine original pieces before swapping the artwork. If you move a fitting, update its matching footprint, the Blender source and the capture views together. Run the art tests and build above after changing Rust. Open `art/mocks/harbour_views/cold_chain/index.html` to compare four matched in-game views, including the location on deck.
+
+## Containers, cranes and the ship
+
+Three generators share one way of working: parts in metres built by `Build` (`boxes.py`) and `Rig` (`cranes.py`), painted from one repeating sheet with worn paint, rust, tread plate and hazard stripes. Each writes its `.blend` here and its `.glb` to `game/assets/maps/harbour_front/`. Until a model has loaded, the game shows the kit's drawing of the same thing.
+
+| Script | Holds | Placed by (`game/crates/maps/harbour_front/art/src/`) |
+|---|---|---|
+| `boxes.py` | 40 and 20 ft containers in eight liveries, near and far versions | `boxes.rs`, wherever the kit would draw a container |
+| `cranes.py` | the block's two gantries, the west yard's smaller one, the two quay cranes, spreaders and ropes | `steelwork.rs`, on the moving parts the simulation already has |
+| `ship.py` | the Sanderling: hull, decks, holds, crew house, gangways and deck gear | `ship.rs` |
+
+`ship.py` builds from `ship.json`, the list of every solid, rail and doorway the game has aboard. After a change to the ship's layout the test `the_model_was_built_from_the_ship_the_game_has` fails and writes `ship.json.new`. Put it in the place of `ship.json` and run `ship.py` again. The bow and stern beyond the rails collide as steps under the model's curves (`ends` in `sim/src/layout/sanderling.rs`); change both together. The Cold Chain room, the boxes and what stands in the rooms and holds keep their own art.
+
+```powershell
+& 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' -b --factory-startup --python-exit-code 1 -P assets/maps/harbour_front/ship.py
+node tools/dev.mjs run --capture ../assets/maps/harbour_front/ship.ron
+```

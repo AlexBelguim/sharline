@@ -85,8 +85,21 @@ pub enum Detail {
     Full,
 }
 
+/// A container's place, for a map that draws its boxes with models of its own ([`ArtMesh::boxes`]).
+#[derive(Debug, Clone, Copy)]
+pub struct BoxSpot {
+    pub at: Local,
+    pub h: f32,
+    pub colour: u8,
+    pub detail: Detail,
+}
+
 /// One container in its box `l` (`l.len` long, `l.wid` wide, `h` high), doors at the far end (`s = len`).
 pub fn container(m: &mut ArtMesh, l: &Local, h: f32, colour: u8, detail: Detail) {
+    if let Some(boxes) = &mut m.boxes {
+        boxes.push(BoxSpot { at: *l, h, colour, detail });
+        return;
+    }
     let (len, wid) = (l.len, l.wid);
     let body = Paint::Box(colour);
     let frame = Paint::BoxFrame(colour);
