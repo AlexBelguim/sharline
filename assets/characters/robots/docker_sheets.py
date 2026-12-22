@@ -16,6 +16,19 @@ KINDS = ("lasher", "tallyman", "winchman", "stevedore")
 KNEE_UP = 0.060
 VEST_X, VEST_Z, VEST_F = 0.19, (1.07, 1.52), 0.165
 TAPE = (0.082, 0.124, 1.136, 1.180)  # the reflective tape: |x| of the upright bands, z of the one round the body
+# How much broader and deeper than drawn each trunk is made, and how far out that moves the shoulders (m).
+SWELL = {"lasher": (1.27, 1.20), "tallyman": (1.27, 1.20), "winchman": (1.25, 1.18)}
+WIDER = {"lasher": 0.045, "tallyman": 0.045, "winchman": 0.096}
+
+
+def vest_x(kind):
+    return VEST_X * SWELL[kind][0] * (1.2 if kind == "winchman" else 1.0)
+
+
+def vest_f(kind):
+    return VEST_F * SWELL[kind][1] * (1.2 if kind == "winchman" else 1.0)
+
+
 INK, PALE, RUST = (24, 17, 14), (206, 198, 176), (128, 58, 26)
 M = 2600  # pixels per metre on the body
 PX = 3400  # and on the vest
@@ -50,6 +63,8 @@ def main(kind):
             self.c, self.g = ImageDraw.Draw(self.col), ImageDraw.Draw(self.h)
 
         def p(self, pts):
+            if self.name in ("marks_front", "marks_back", "marks_top"):  # the arms' marks go out with the arms
+                pts = [(u + math.copysign(WIDER.get(kind, 0.0) * 0.95, u) if abs(u) > 0.15 else u, v) for u, v in pts]
             return [((u - self.b[0]) * M, (self.b[3] - v) * M) for u, v in pts]
 
         def line(self, *pts, w=0.0014, a=235):
@@ -199,7 +214,7 @@ def main(kind):
         # the shoulder slabs: x 0.16-0.31
         t.line((k * .176, 0.036), (k * .194, 0.046), (k * .286, 0.046)); t.line((k * .176, -0.036), (k * .194, -0.048), (k * .286, -0.048))
         # A port stencil: a solid square with a hook left out of it, the number under it.
-        o = .030 if kind == "winchman" else 0.0
+        o = 0.0
         t.fill([(k * (.178 + o), -.030), (k * (.216 + o), -.030), (k * (.216 + o), .022), (k * (.178 + o), .022)], INK)
         for q in ([(.183, -.006), (.200, -.006), (.200, .002), (.183, .002)], [(.196, -.020), (.211, -.020), (.211, .002), (.204, .002), (.204, -.012), (.196, -.012)]):
             t.fill([(k * (u + o), v) for u, v in q], (188, 122, 38))

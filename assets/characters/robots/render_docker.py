@@ -22,10 +22,11 @@ top = max((bpy.data.objects[f"{P}_LOD0"].matrix_world @ v.co).z for v in bpy.dat
 c = Vector((0, 0, top * 0.51))
 views = [("f", (0.42, -1, 0.07), c, top * 1.08), ("s", (-1, -0.35, 0.06), c, top * 1.08), ("b", (-0.35, 1, 0.08), c, top * 1.08),
          ("bust", (-0.45, -1, 0.08), Vector((0, 0, top * 0.80)), top * 0.42)]
-tiles = [R.shoot(out.with_name(f"{out.stem}_{n}.png"), d, at, h, res=(760, 1060), lens=85, samples=smp) for n, d, at, h in views]
-R.sheet(tiles, out, cols=4)
+tiles = [] if "--ref-only" in sys.argv else [R.shoot(out.with_name(f"{out.stem}_{n}.png"), d, at, h, res=(760, 1060), lens=85, samples=smp) for n, d, at, h in views]
+if tiles:
+    R.sheet(tiles, out, cols=4)
 # The approved picture's own angle and stance, for a side by side.
-if "--ref" in sys.argv:
+if "--ref" in sys.argv or "--ref-only" in sys.argv:
     import math
     from mathutils import Matrix
 
@@ -40,3 +41,4 @@ if "--ref" in sys.argv:
     turn("upperarm_l", -12, "X"), turn("lowerarm_l", -38, "X"), turn("lowerarm_l", -18, "Z")
     turn("neck_01", 12, "Z"), turn("head", 14, "Z")
     R.shoot(out.with_name(f"{out.stem}_ref.png"), (-0.50, -1, 0.02), c, top * 1.04, res=(900, 1400), lens=85, samples=smp)
+    R.shoot(out.with_name(f"{out.stem}_head.png"), (-0.50, -1, 0.04), Vector((0, 0, top * 0.935)), top * 0.20, res=(800, 800), lens=85, samples=smp)

@@ -22,7 +22,7 @@ from robot_lib import WX, WY, WZ, Frame, box, cyl, loft, prism, rod, sphere, tub
 
 X, Y, Z = R.X, R.Y, R.Z
 FRONT_ = -R.Y
-SKELETON = dict(A.SKELETON, shoulder_lift=0.055)
+SKELETON = dict(A.SKELETON, shoulder_lift=0.055, clavicle=A.SKELETON["clavicle"] + S_.WIDER["lasher"])
 
 # The machine enemies' port-machinery look (shared with `assets/machines/build_hound.py`): blackened steel, faded crane
 # yellow on the outer plates only. `dark`, `grey` and `yellow` take the marks sheets, so they carry no tone change.
@@ -42,7 +42,7 @@ PALETTE = {
     "hat": dict(color=(0.78, 0.43, 0.022), rough=0.42, metal=0.0, wear=0.8, vary=0.0),
     "leather": dict(color=(0.082, 0.040, 0.024), rough=0.68, metal=0.0, wear=0.0, vary=0.08, pattern=4),
     "cell": dict(color=(0.60, 0.17, 0.012), rough=0.5, metal=0.0, wear=0.5, vary=0.02),
-    "visor": dict(color=(0.010, 0.011, 0.013), rough=0.14, metal=0.0, wear=0.0, vary=0.0),
+    "visor": dict(color=(0.010, 0.011, 0.013), rough=0.14, metal=0.0, wear=0.55, vary=0.0),
     "amber": dict(color=(0.95, 0.36, 0.03), rough=0.3, metal=0.0, wear=0.0, vary=0.0, emit=(1.0, 0.36, 0.03)),
 }
 EMIT_STRENGTH = 3.0
@@ -67,8 +67,8 @@ def look(kind):
         sheets=[sheet("marks_side", "side", (-0.26, 0.26), (0.0, 1.76)), sheet("marks_side_l", "side_l", (-0.26, 0.26), (0.0, 1.76)),
                 sheet("marks_back", "back", (-0.84, 0.84), (0.0, 1.76)), sheet("marks_front", "front", (-0.84, 0.84), (0.0, 1.76)),
                 sheet("marks_top", "top", (-0.84, 0.84), (-0.26, 0.26)),
-                sheet("vest_front", "front", (-S_.VEST_X, S_.VEST_X), S_.VEST_Z, "cloth", 0.012),
-                sheet("vest_side", "side", (-S_.VEST_F, S_.VEST_F), S_.VEST_Z, "cloth", 0.012)])
+                sheet("vest_front", "front", (-S_.vest_x(kind), S_.vest_x(kind)), S_.VEST_Z, "cloth", 0.012),
+                sheet("vest_side", "side", (-S_.vest_f(kind), S_.vest_f(kind)), S_.VEST_Z, "cloth", 0.012)])
 
 
 SOCKETS = {"Back": ("spine_03", (0.0, 0.245, 1.24))}
@@ -84,7 +84,7 @@ PAINT = {
                      fore_top=("yellow", "yellow")),
 }
 FAT = {"lasher": 1.09, "tallyman": 1.09, "winchman": 1.32}
-OUT = {"lasher": 0.024, "tallyman": 0.024, "winchman": 0.040}  # how far the legs are set out
+OUT = {"lasher": 0.036, "tallyman": 0.036, "winchman": 0.056}  # how far the legs are set out
 
 
 def hue(k, part, left, right):
@@ -158,13 +158,31 @@ def chain(k, pts, bone, ln=0.034, w=0.021, r=0.0036, zone="chain", lod1=False):
         left -= d.length
 
 
+def swell(k, n0, sx, sy, bones, back=0.0):
+    """The parts from `n0` on that hang on `bones`, made `sx` times as wide and `sy` times as deep, `back` further back."""
+    for i in range(n0, len(k.parts)):
+        v, f, c, bone, *rest = k.parts[i]
+        if bone in bones:
+            k.parts[i] = ([(x * sx, y * sy + back, z) for x, y, z in v], f, c, bone, *rest)
+
+
 def build(k, kind="lasher"):
     global CHEST
     k.kind = kind
     w = 1.22 if kind == "winchman" else 1.0
     CHEST = [(z, a * w, b * w, c, x, f) for z, a, b, c, x, f in CHEST_]
+    # The picture's chest is broad and deep, broader than Rain's shoulders: the trunk is drawn slim and swelled to it.
+    sx, sy = S_.SWELL[kind]
+    n0 = len(k.parts)
     torso(k)
+    if kind == "lasher":
+        sling(k)
+    swell(k, n0, sx, sy, ("spine_03",))
+    shoulders(k, 0.144 * w * sx - 0.056)
+    n0 = len(k.parts)
     waist(k)
+    swell(k, n0, 1.0 + (w * sx - 1.0) * 0.9, 1.18, ("spine_02", "spine_01"))
+    swell(k, n0, 1.14, 1.0, ("pelvis",))
     head(k)
     arms(k)
     n0 = len(k.parts)
@@ -177,7 +195,9 @@ def build(k, kind="lasher"):
         v, f, c, bone, *rest = k.parts[i]
         q = -out if bone.endswith("_r") else out
         k.parts[i] = ([(x + q, y, z) for x, y, z in v], f, c, bone, *rest)
+    n0 = len(k.parts)
     {"lasher": lasher, "tallyman": tallyman, "winchman": winchman}[kind](k)
+    swell(k, n0, 1.12, 1.0, ("spine_03",), 0.128 * w * (sy - 1.0))
     k.hand(z_palm="graphite", z_back="gunmetal", z_finger="graphite", z_knuckle="gunmetal", width=1.04)
     F = k.bone_frame("hand_l")
     rows = [(-0.010, 0.030, 0.008, 0.004, 0.0, 0.021), (0.022, 0.044, 0.009, 0.006, 0.0, 0.023),
@@ -191,35 +211,35 @@ def build(k, kind="lasher"):
 
 
 # ------------------------------------------------------------------------------------------------ head
-# The head's side outline in (front, up): brow, flat cap, square rear, jaw, chin, a visor that slopes in to the chin.
-OUTLINE = [(0.106, 1.664), (0.088, 1.694), (0.020, 1.708), (-0.070, 1.698), (-0.104, 1.664), (-0.102, 1.606),
-           (-0.062, 1.572), (-0.012, 1.560), (0.014, 1.516), (0.058, 1.503), (0.080, 1.522), (0.084, 1.560)]
-VISOR = [(0.2, 1.660), (0.094, 1.660), (0.030, 1.654), (0.018, 1.628), (0.030, 1.590), (0.040, 1.530), (0.2, 1.530)]
-JAW = [(0.2, 1.586), (0.050, 1.588), (0.014, 1.604), (-0.022, 1.585), (-0.03, 1.48), (0.2, 1.48)]
-# The visor seen from the front: wide under the brow, narrow at the chin; the jaw runs up beside it.
-GLASS = [(0.072, 1.70), (0.070, 1.592), (0.038, 1.543), (-0.038, 1.543), (-0.070, 1.592), (-0.072, 1.70)]
-CAP = [(0.2, 1.660), (0.094, 1.660), (0.030, 1.654), (0.018, 1.628), (-0.2, 1.616), (-0.2, 1.8), (0.2, 1.8)]
+# The head, from the approved picture: a hard wedge. Seen from the front it is widest at the brow and runs down to a
+# small square chin; the visor is one flat pane with a raked pane on each side of it; the cap rises from the brow in
+# flat planes. z, then the corners of one side in (x, front): the pane's edge, the cheek's front and rear, the back.
+HEAD = [(1.500, (0.024, 0.076), (0.034, 0.054), (0.036, 0.012), (0.026, -0.006)),
+        (1.546, (0.029, 0.086), (0.043, 0.058), (0.050, 0.000), (0.036, -0.030)),
+        (1.592, (0.040, 0.093), (0.066, 0.040), (0.072, -0.030), (0.048, -0.080)),
+        (1.662, (0.056, 0.110), (0.086, 0.030), (0.086, -0.060), (0.056, -0.104)),
+        (1.690, (0.047, 0.074), (0.075, 0.016), (0.075, -0.058), (0.050, -0.098)),
+        (1.714, (0.033, 0.030), (0.048, 0.000), (0.048, -0.050), (0.034, -0.078))]
+VISOR = [(0.2, 1.661), (0.010, 1.661), (0.000, 1.640), (0.008, 1.612), (0.036, 1.592), (0.060, 1.549), (0.2, 1.549)]
+JAW = [(0.2, 1.545), (0.063, 1.545), (0.040, 1.586), (0.012, 1.606), (-0.016, 1.612), (-0.036, 1.596), (-0.034, 1.560),
+       (-0.004, 1.530), (0.030, 1.480), (0.2, 1.480)]
+CHIN = [(0.2, 1.5455), (0.071, 1.5455), (0.060, 1.525), (0.060, 1.480), (0.2, 1.480)]
+CAP = [(0.2, 1.6625), (0.008, 1.6625), (-0.003, 1.640), (0.000, 1.616), (-0.2, 1.606), (-0.2, 1.8), (0.2, 1.8)]
 
 
-def shell(grow=0.0, w=0.082):
-    """The head's volume: the outline carried across in flat facets, narrower at the chin."""
-    cx, cz = 0.0, 1.612
-    secs = []
-    across = [(0.42, 1.0), (0.78, 0.95), (1.0, 0.76)]
-    for s, q in [(-a, b) for a, b in reversed(across)] + across:
-        secs.append((s * (w + grow), [(cx + (f - cx) * q * (1 + grow * 10), cz + (z - cz) * q * (1 + grow * 10))
-                                      for f, z in OUTLINE]))
-    sh = loft(WX(), secs)
-    bmesh.ops.bisect_plane(sh.bm, geom=sh.bm.verts[:] + sh.bm.edges[:] + sh.bm.faces[:], plane_co=(0, 0, 1.60),
-                           plane_no=(0, 0, 1))
-    for v in sh.bm.verts:
-        low = max(0.0, min(1.0, (1.60 - v.co.z) / 0.10))
-        v.co.x *= 1 - 0.50 * low
-    bmesh.ops.triangulate(sh.bm, faces=[f for f in sh.bm.faces if len(f.verts) > 4])
-    return sh.bevel(0.003, 2, 14.0)
+def shell(grow=0.0, bevel=0.0016):
+    """The head's volume in flat facets, `grow` bigger all round."""
+    g, secs = grow, []
+    for i, (z, *q) in enumerate(HEAD):
+        z += -g if i == 0 else g if i == len(HEAD) - 1 else 0.0
+        (a, f), (w, s0), (w1, s1), (r, bk) = q
+        half = [(a + g * 0.5, f + g), (w + g, s0 + g * 0.4), (w1 + g, s1 - g * 0.4), (r + g * 0.5, bk - g)]
+        secs.append((z, half + [(-x, y) for x, y in reversed(half)]))
+    sh = loft(WZ(), secs)
+    return sh.bevel(bevel, 1, 9.0) if bevel else sh
 
 
-def shrink(k, n0, s=0.92, at=(0.0, -0.005, 1.700)):
+def shrink(k, n0, s=0.95, at=(0.0, -0.005, 1.700)):
     """The head's parts from `n0` on, a little smaller, its top where it was."""
     for i in range(n0, len(k.parts)):
         v, *rest = k.parts[i]
@@ -228,39 +248,36 @@ def shrink(k, n0, s=0.92, at=(0.0, -0.005, 1.700)):
 
 def head(k):
     b, n0 = "head", len(k.parts)
-    k.add(shell(-0.003), b, "graphite", mirror=False)
-    cap = cut(keep(shell(), side(CAP)), wbox(0.0, 0.0, 1.70, 0.0011, 0.2, 0.05))
-    k.add(cap, b, "dark", mirror=False)
-    k.add(keep(shell(-0.0012), side(VISOR)), b, "visor", mirror=False)
-    jaw = cut(keep(shell(0.0025), side(JAW)), prism(WY(), GLASS, 0.0, 0.3))
-    k.add(jaw.bevel(0.0012, 1, 40.0), b, "yellow", mirror=False)
-    # A heavy brow plate over the visor, side plates on the cap, a chin block with breather slots.
-    k.add(keep(shell(0.005), side([(0.2, 1.656), (0.060, 1.664), (0.040, 1.692), (0.040, 1.8), (0.2, 1.8)])), b, "grey",
-          mirror=False)
-    sides = keep(shell(0.004), side([(0.010, 1.640), (0.026, 1.676), (-0.070, 1.684), (-0.088, 1.660), (-0.080, 1.630)]))
-    for sx in (1, -1):
-        k.add(keep(sides, wbox(sx * 0.14, 0, 1.65, 0.1, 0.3, 0.2)).bevel(0.0014, 1, 40.0), b, "grey",
-              mirror=False)
-    k.add(keep(shell(0.0045), prism(WY(), [(0.024, 1.541), (0.020, 1.45), (-0.020, 1.45), (-0.024, 1.541)], 0.03, 0.3))
-          .bevel(0.0014, 1, 40.0), b, "yellow", mirror=False)
-    for i in range(3):
-        k.add_sym(wbox(0.047 - 0.003 * i, 0.044, 1.566 - 0.010 * i, 0.010, 0.010, 0.0022, bevel=0.0008), b, "graphite",
-                  lod1=False)
+    k.add(shell(-0.004), b, "graphite", mirror=False)
+    k.add(keep(shell(), side(CAP)).bevel(0.0008, 1, 50.0), b, "dark", mirror=False)
+    k.add(keep(shell(-0.0014), side(VISOR)), b, "visor", mirror=False)
+    for sx in (1, -1):  # the pane's worn metal corners
+        k.add(rod(fwd(sx * 0.0555, 0.1090, 1.6610), fwd(sx * 0.0288, 0.0852, 1.5480), 0.0013, 6), b, "steel", lod1=False, mirror=False)
+    # The jaw: a thick band from under the ears to the chin, split behind the mouth, and the square chin block.
+    jaw = cut(cut(keep(shell(0.0050, 0.0), side(JAW)), side(CHIN)), side([(0.001, 1.70), (0.003, 1.70), (0.012, 1.45), (0.010, 1.45)]))
+    k.add(jaw.bevel(0.0016, 1, 25.0), b, "yellow", mirror=False)
+    k.add(keep(shell(0.0085, 0.0), side(CHIN)).bevel(0.0022, 1, 25.0), b, "yellow", mirror=False)
+    for f, z in ((-0.020, 1.592), (0.024, 1.556)):
+        x = 0.074 if f < 0 else 0.0585
+        k.add_sym(R.bolt((x, -f, z), Vector((1, -0.25, -0.35)), r=0.0036, h=0.004), b, "gunmetal", lod1=False)
+    k.add_sym(wbox(0.052, 0.046, 1.538, 0.008, 0.008, 0.0026, bevel=0.0008), b, "graphite", lod1=False)
+    k.add_sym(R.bolt((0.080, 0.022, 1.679), Vector((1, 0, 0.45)), r=0.0040, h=0.003), b, "gunmetal", lod1=False)
     # The ears: a yellow drum on the right, a dark one on the left.
-    E = Frame(fwd(0.0, -0.012, 1.612), X, FRONT_, Z)
+    E = Frame(fwd(0.0, -0.030, 1.632), X, FRONT_, Z)
     for sx in (1, -1):
-        z = "gunmetal" if sx > 0 else "yellow"
-        for s, zone in ((cyl(E, 0.05, 0.092, 0.034, 24, bevel=0.004), "gunmetal"),
-                        (tube(E, 0.086, 0.104, 0.0350, 0.020, 24), z), (cyl(E, 0.088, 0.096, 0.015, 18, bevel=0.002), "graphite"),
-                        (cyl(E, 0.094, 0.0985, 0.0065, 6), "steel")):
+        z = "gunmetal" if sx > 0 or k.kind == "tallyman" else "yellow"
+        for s, zone in ((cyl(E, 0.05, 0.094, 0.038, 24, bevel=0.004), "gunmetal"),
+                        (tube(E, 0.084, 0.108, 0.0400, 0.0225, 28), z), (cyl(E, 0.088, 0.1045, 0.0205, 20, bevel=0.002), "graphite"),
+                        (cyl(E, 0.103, 0.1070, 0.0065, 6), "steel")):
             k.add(s if sx > 0 else s.mirrored(), b, zone, mirror=False)
     if k.kind != "tallyman":
         # The amber work lamp on the brow, off centre, in a guarded housing.
-        L = Frame(fwd(0.026, 0.0, 1.700), FRONT_, X, Z)
-        k.add(cyl(L, 0.030, 0.092, 0.0205, 20, bevel=0.003), b, "dark", mirror=False)
-        k.add(tube(L, 0.084, 0.104, 0.0225, 0.0172, 20), b, "gunmetal", mirror=False)
-        k.add(cyl(L, 0.088, 0.099, 0.0168, 20, bevel=0.003), b, "amber", mirror=False)
-        k.add(wbox(0.026, 0.060, 1.680, 0.014, 0.024, 0.010, bevel=0.002), b, "gunmetal", mirror=False)
+        L = Frame(fwd(0.024, 0.0, 1.7135), FRONT_, X, Z)
+        hood = plate(L, [(-0.030, 0.012, 0.004, 0.002, 0.0, -0.006), (0.034, 0.023, 0.020, 0.008, 0.0, 0.0),
+                         (0.076, 0.025, 0.023, 0.010, 0.0, 0.0)], bevel=0.0025)
+        k.add(hood, b, "dark", mirror=False)
+        k.add(tube(L, 0.072, 0.086, 0.0225, 0.0172, 20), b, "gunmetal", mirror=False)
+        k.add(cyl(L, 0.070, 0.0815, 0.0170, 20, bevel=0.003), b, "amber", mirror=False)
     shrink(k, n0)
     # The neck: a dark column, rams and two rust-red hoses, on `neck_01`.
     nb = "neck_01"
@@ -319,8 +336,13 @@ def torso(k):
     add(wbox(0.0, 0.070, 1.150, 0.030, 0.026, 0.046, ch=0.006, bevel=0.003), "grey")
     vest(k)
     add(tube(WZ(), 1.456, 1.484, 0.062, 0.044, 28), "gunmetal")
-    S = Frame((0.088, 0.004, SHZ), X, FRONT_, Z)
-    k.add_sym(cyl(S, -0.01, 0.042, 0.064, 28, bevel=0.004), b, "graphite")
+
+
+def shoulders(k, x):
+    """The dark sockets in the vest's armholes, `x` out from the middle."""
+    b = "spine_03"
+    S = Frame((x, 0.004, SHZ), X, FRONT_, Z)
+    k.add_sym(cyl(S, -0.05, 0.042, 0.064, 28, bevel=0.004), b, "graphite")
     for i in range(3):
         k.add_sym(tube(S, 0.016 + i * 0.012, 0.024 + i * 0.012, 0.0715 - i * 0.004, 0.05, 28), b, "gunmetal" if i != 1 else "rust",
                   lod1=False)
@@ -670,7 +692,6 @@ def lasher(k):
     chain(k, [(-0.112, 0.050, 1.000), (-0.150, 0.088, 0.920), (-0.158, 0.112, 0.830), (-0.140, 0.122, 0.775), (-0.108, 0.120, 0.800),
               (-0.092, 0.110, 0.890), (-0.080, 0.078, 0.995)], h, ln=0.043, w=0.028, r=0.0048, lod1=True)
     k.add(wbox(-0.080, -0.064, 0.990, 0.028, 0.008, 0.012, bevel=0.002), h, "gunmetal", mirror=False)
-    sling(k)
 
 
 def tallyman(k):
@@ -682,11 +703,11 @@ def tallyman(k):
     k.add(org(WZ(), DOME, n=28, p=2.2), h, "hat", mirror=False)
     k.add(loft(WZ(), [(1.660, se(0.120, 0.150, 32, 2.1, 0.0, 0.016)), (1.666, se(0.121, 0.151, 32, 2.1, 0.0, 0.016)),
                       (1.674, se(0.106, 0.128, 32, 2.1, 0.0, 0.006))]), h, "hat", mirror=False)
-    ribs = org(WZ(), DOME, n=28, p=2.2, grow=0.006)
-    k.add(keep(ribs, wbox(0.0, -0.01, 1.73, 0.013, 0.118, 0.050)).bevel(0.002, 1, 40.0), h, "hat", mirror=False)
+    ribs = org(WZ(), DOME, n=28, p=2.2, grow=0.009)
+    k.add(keep(ribs, wbox(0.0, -0.01, 1.73, 0.025, 0.121, 0.052)).bevel(0.002, 1, 40.0), h, "hat", mirror=False)
     ribs = org(WZ(), DOME, n=28, p=2.2, grow=0.0035)
     for sx in (1, -1):
-        k.add(keep(ribs, wbox(sx * 0.040, -0.01, 1.73, 0.0055, 0.100, 0.045)).bevel(0.0012, 1, 40.0), h, "hat", mirror=False)
+        k.add(keep(ribs, wbox(sx * 0.052, -0.01, 1.73, 0.0055, 0.100, 0.045)).bevel(0.0012, 1, 40.0), h, "hat", mirror=False)
     k.add_sym(wbox(0.104, -0.012, 1.655, 0.004, 0.013, 0.024, bevel=0.0015), h, "graphite", lod1=False)
     # The case on the back, its lid, straps and two rods.
     k.add(box(WZ((0, 0.146, 1.325)), (0, 0, 0), (0.098, 0.088, 0.040), ch=0.012, bevel=0.005), b, "dark", mirror=False)
