@@ -1,10 +1,11 @@
-// The menu's Quests page (src/menu/quests.rs): the navy list on the left, the quest's place on the right, cut by the
+// The menu's Quests page and the pages over it (src/menu/quests.rs, over.rs): the navy list on the left, the quest's place on the right, cut by the
 // wordmark's slash. Lengths are px of the 1920 x 1080 page; colours are mixed in sRGB, as the page was drawn.
 
 #import bevy_ui::ui_vertex_output::UiVertexOutput
 
 struct PlaceUniform {
-    pad: vec4<f32>,
+    // x: how much darker the picture is (0..1)
+    shade: vec4<f32>,
 }
 
 @group(1) @binding(0) var<uniform> m: PlaceUniform;
@@ -44,11 +45,11 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     let edge = select(ramp(0.60, 0.0, 0.32, 0.62, from_right), ramp(0.86, 0.60, 0.0, 0.32, from_right), from_right < 0.32);
     let foot = ramp(0.75, 0.0, 0.0, 0.40, up);
     let head = ramp(0.60, 0.0, 0.0, 0.18, in.uv.y);
-    let place = mix(SHADE, c, (1.0 - edge) * (1.0 - foot) * (1.0 - head));
+    let place = mix(SHADE, c, (1.0 - edge) * (1.0 - foot) * (1.0 - head) * (1.0 - m.shade.x));
     let list = mix(LIST_TOP, LIST_FOOT, in.uv.y);
     let cut = 940.0 * k - 280.0 * in.uv.y * (page.y / 1080.0);
     let aa = 0.5 / scale;
     let past = smoothstep(cut - aa, cut + aa, p.x);
     let on_place = smoothstep(cut + 8.0 - aa, cut + 8.0 + aa, p.x);
-    return vec4(to_linear(mix(mix(list, INK, past), place, on_place)) + m.pad.rgb * 0.0, 1.0);
+    return vec4(to_linear(mix(mix(list, INK, past), place, on_place)), 1.0);
 }

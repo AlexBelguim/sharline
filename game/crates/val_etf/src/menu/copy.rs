@@ -268,25 +268,21 @@ pub const HOST_INTRO: &str =
 pub fn access_help(access: crate::net::JoinAccess, port: u16) -> String {
     use crate::net::JoinAccess::*;
     match access {
-        JoinCode => "Internet invite: friends paste your SL1 invite (F6 copies it in the match). No port \
-                     forwarding; ready a few seconds after hosting."
+        JoinCode => "Friends paste the invite you send them. F6 copies it in the match, a few seconds after the lobby \
+                     opens."
             .into(),
-        LanOnly => "No internet invite. Friends on your network join with your LAN address (ip:port), \
-                    shown in the match."
-            .into(),
-        DirectIp => format!(
-            "No internet invite. Friends join with your public IP and port: forward UDP {port}, or \
-             share a VPN."
-        ),
-        FriendsOnly => "Only your friends: they press JOIN on you in FRIENDS (F7), or accept your INVITE. \
-                        No invite to share; no port forwarding."
-            .into(),
+        LanOnly => "Friends on your own network join with your address, which the match shows.".into(),
+        DirectIp => {
+            format!("Friends join with your public address. Forward UDP port {port} on your router, or share a VPN.")
+        }
+        FriendsOnly => "Only your friends. They join you from their Friends list, or accept your invite.".into(),
         Offline => "No network. Nobody can join this game.".into(),
     }
 }
 
 /// TICK RATE's help.
-pub const TICK_RATE_HELP: &str = "Everyone plays at your rate. 120 Hz: crisper hits, about twice your CPU.";
+pub const TICK_RATE_HELP: &str =
+    "Everyone plays at your rate. 120 Hz makes hits crisper and takes about twice your processor.";
 
 /// "60 Hz" for a rate segment.
 pub fn hz_label(hz: u32) -> String {
@@ -305,14 +301,13 @@ pub fn snapshot_row(hz: u32, mbit: f32) -> String {
     format!("{hz} HZ · ≈ {mbit:.1} MBIT/S UP")
 }
 
-pub const PORT_HELP: &str = "UDP. Only needed for Direct IP (port-forward).";
+pub const PORT_HELP: &str = "Only matters for Direct IP.";
 pub const PORT_ERROR: &str = "Port must be 1024–65535.";
 pub const PASSWORD_PLACEHOLDER: &str = "optional · not available yet";
 pub const CODE_LABEL: &str = "Invite from your host";
 /// The invite's shape as the field shows a pasted one (the mockup's sample is an old 8-character code).
 pub const CODE_PLACEHOLDER: &str = "SL1-XXXX…XXXX";
-pub const CODE_HELP: &str = "Paste the host's SL1 invite (they copy it with F6 or COPY INVITE). Works over the \
-                                 internet without port forwarding. Old LAN codes work here too.";
+pub const CODE_HELP: &str = "Paste the invite your friend sent you. They copy it with F6 in their match.";
 pub const IP_LABEL: &str = "Host address";
 /// The spec's "192.168.1.20 or 192.168.1.20:47820" does not fit beside PASTE at 30 px; the help explains :port.
 pub const IP_PLACEHOLDER: &str = "192.168.1.20:47820";
@@ -323,10 +318,7 @@ pub const EMPTY_JOIN: &str = "Paste an invite or type an address first.";
 
 /// DIRECT IP help (the default port comes from net.ron).
 pub fn ip_help(port: u16) -> String {
-    format!(
-        "IPv4 address, with :port if it is not {port}. For a host on your network or VPN, or one who forwarded \
-         UDP {port}; anyone else sends you an SL1 invite (JOIN CODE)."
-    )
+    format!("For a friend on your network or VPN. Add the port after a colon if it is not {port}.")
 }
 
 #[cfg(test)]
@@ -479,6 +471,6 @@ mod tests {
         );
         assert_eq!(recent_subline("showhome", ffa, "x", false, now - 2 * 86_400, now), "FFA · last seen 2 days ago");
         assert_eq!(recent_subline("range", None, "x", true, now - 86_400, now), "Gun range · last seen 1 day ago");
-        assert!(ip_help(47820).contains("UDP 47820"));
+        assert!(ip_help(47820).contains("47820"));
     }
 }

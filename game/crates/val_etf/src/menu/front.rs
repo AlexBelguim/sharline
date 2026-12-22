@@ -27,6 +27,7 @@ pub(super) const BODY_TEXT: Color = Color::srgb(0.914, 0.925, 0.945);
 pub(super) const MID_TEXT: Color = Color::srgb(0.765, 0.792, 0.839);
 pub(super) const SIGNAL: Color = Color::srgb(1.0, 0.416, 0.169);
 const SIGNAL_HOVER: Color = Color::srgb(1.0, 0.541, 0.333);
+const SIGNAL_OFF: Color = Color::srgb(0.45, 0.31, 0.27);
 const ON_SIGNAL: Color = Color::srgb(0.098, 0.039, 0.008);
 
 /// The page's side margin.
@@ -109,12 +110,13 @@ impl UiMaterial for SlantMaterial {
     }
 }
 
-/// The two fills of a start button.
+/// The fills of a start button: at rest, under the pointer, and when it cannot start.
 #[derive(Resource)]
 pub(super) struct FrontArt {
     front: Handle<FrontMaterial>,
     idle: Handle<SlantMaterial>,
     hover: Handle<SlantMaterial>,
+    off: Handle<SlantMaterial>,
 }
 
 pub(super) fn plugin(app: &mut App) {
@@ -136,6 +138,7 @@ fn load(
         }),
         idle: slants.add(SlantMaterial::new(SIGNAL)),
         hover: slants.add(SlantMaterial::new(SIGNAL_HOVER)),
+        off: slants.add(SlantMaterial::new(SIGNAL_OFF)),
     });
 }
 
@@ -158,6 +161,10 @@ pub(super) enum Underlined {
     Always,
     Mode(MatchMode),
     Page(Page),
+    /// One of an over-page's choices (its [`SegValue`] keeps it).
+    Choice,
+    /// One of JOIN's tabs (`join::visuals` keeps it).
+    JoinTab,
 }
 
 /// Extraction's tabs.
@@ -231,13 +238,27 @@ fn block(half: Half, open: bool, state: &MenuState) -> impl Bundle {
 }
 
 pub(super) fn start_button(r: &mut ChildSpawnerCommands, fonts: &UiFonts, art: &FrontArt, label: &str) {
-    let play = Focus::Nav(NavItem::Play);
+    let play = NavItem::Play;
+    cta(r, fonts, art, label, MenuAction::Nav(play), Focus::Nav(play), ());
+}
+
+/// The one orange button of a page.
+pub(super) fn cta(
+    r: &mut ChildSpawnerCommands,
+    fonts: &UiFonts,
+    art: &FrontArt,
+    label: &str,
+    action: MenuAction,
+    focus: Focus,
+    marker: impl Bundle,
+) {
     r.spawn((
+        marker,
         Button,
         StartButton,
-        Click(MenuAction::Nav(NavItem::Play)),
-        FocusTarget(play),
-        FocusRing(play),
+        Click(action),
+        FocusTarget(focus),
+        FocusRing(focus),
         ring(),
         MaterialNode(art.idle.clone()),
         Node { height: px(76), padding: UiRect::horizontal(px(46)), align_items: AlignItems::Center, ..default() },
@@ -482,7 +503,17 @@ pub(super) fn start(
                 pending.0 = None;
                 requests.write(NetRequest::Host { map, lobby: true });
             }
-            MenuAction::CreateLobby => host.raid = state.half == Half::Extraction,
+            MenuAction::CreateLobby => {
+                host.raid = state.half == Half::Extraction;
+                // A raid has one mode, and the options do not offer the gun range (the top bar does).
+                if (host.raid || vetf_sim::maps::is_gun_range(&host.map))
+                    && let Some((map, id, m)) = pick(&reg, state.half, state.casual, &host.map)
+                {
+                    host.map = map;
+                    host.mode = m;
+                    mode.0 = id.into();
+                }
+            }
             MenuAction::Nav(NavItem::GunRange) => host.raid = false,
             MenuAction::Mode(m) => {
                 if let Some((_, id, _)) = CASUAL_MODES.iter().find(|c| c.0 == m) {
@@ -565,6 +596,7 @@ pub(super) fn visuals(
             Underlined::Always => true,
             Underlined::Mode(m) => state.casual == *m,
             Underlined::Page(p) => state.page == *p,
+            Underlined::Choice | Underlined::JoinTab => continue,
         };
     }
 }
@@ -579,11 +611,18 @@ pub(super) fn underline(mut lines: Query<(&Active, &mut BorderColor), With<Under
 
 pub(super) fn start_hover(
     art: Option<Res<FrontArt>>,
-    mut buttons: Query<(&Interaction, &mut MaterialNode<SlantMaterial>), (With<StartButton>, Changed<Interaction>)>,
+    mut buttons: Query<(&Interaction, &mut MaterialNode<SlantMaterial>, Has<Disabled>), With<StartButton>>,
 ) {
     let Some(art) = art else { return };
-    for (i, mut m) in &mut buttons {
-        m.0 = if *i == Interaction::None { art.idle.clone() } else { art.hover.clone() };
+    for (i, mut m, disabled) in &mut buttons {
+        let want = match i {
+            _ if disabled => &art.off,
+            Interaction::None => &art.idle,
+            _ => &art.hover,
+        };
+        if m.0 != *want {
+            m.0 = want.clone();
+        }
     }
 }
 

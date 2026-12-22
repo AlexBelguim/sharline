@@ -19,7 +19,8 @@ const MARK: Color = Color::srgb(0.498, 0.549, 0.671);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, ShaderType)]
 pub(super) struct PlaceUniform {
-    pad: Vec4,
+    /// x: how much darker the picture is, for a page with settings over it (0..1).
+    shade: Vec4,
 }
 
 /// The navy list, the slash and the quest's place beside it (`menu_quests.wgsl`).
@@ -30,6 +31,12 @@ pub(super) struct PlaceMaterial {
     #[texture(1)]
     #[sampler(2)]
     place: Handle<Image>,
+}
+
+impl PlaceMaterial {
+    pub(super) fn new(place: Handle<Image>, shade: f32) -> Self {
+        Self { u: PlaceUniform { shade: Vec4::new(shade, 0.0, 0.0, 0.0) }, place }
+    }
 }
 
 impl UiMaterial for PlaceMaterial {
@@ -63,10 +70,7 @@ fn load(
         places: QuestBook::get()
             .quests
             .iter()
-            .map(|q| {
-                let place = server.load(format!("ui/menu/quests/{}.jpg", q.id));
-                places.add(PlaceMaterial { u: PlaceUniform::default(), place })
-            })
+            .map(|q| places.add(PlaceMaterial::new(server.load(format!("ui/menu/quests/{}.jpg", q.id)), 0.0)))
             .collect(),
         paper: fill(PAPER_TEXT),
         signal: fill(SIGNAL),

@@ -1,5 +1,5 @@
 //! The main menu: the front page (`front.rs`, DIRECTION_LOG 84) with Extraction and Casual side by side, and over it
-//! JOIN (`join.rs`, a modal) and the match options (`host.rs`, HOST GAME's full page).
+//! "Join a friend" (`join.rs`) and "Match options" (`host.rs`), two full pages in one shape (`over.rs`).
 //!
 //! With the 3D hub off (DIRECTION_LOG 27, `hub.ron` `enabled`) this is the menu, with everything newer that is not the
 //! ship's: the maps and modes from the map registry (`host.rs`), and a plain loading screen in place of the drop pod
@@ -10,13 +10,13 @@
 //! half everywhere else. Tab / Up / Down move inside JOIN and the options; Esc closes them. Text fields get the
 //! keyboard through Bevy's `InputFocus` (see `field.rs`).
 
-mod coming;
 pub(crate) mod copy;
 pub(crate) mod field;
 mod front;
 mod host;
 mod join;
 mod loading;
+mod over;
 mod quests;
 pub(crate) mod sheet;
 
@@ -63,6 +63,7 @@ impl Plugin for MenuPlugin {
                         .run_if(resource_exists::<UiImages>)
                         .run_if(resource_exists::<ActiveLoadout>)
                         .run_if(resource_exists::<FrontArt>)
+                        .run_if(resource_exists::<over::OverArt>)
                         .run_if(resource_exists::<host::HostMode>),
                     demo_ui,
                     follow_status,
@@ -77,7 +78,7 @@ impl Plugin for MenuPlugin {
                     (host::keys, join::keys),
                     sync_input_focus,
                     (
-                        overlay_visuals,
+                        over::visuals,
                         ring_visuals,
                         hints,
                         name_visuals,
@@ -101,6 +102,7 @@ impl Plugin for MenuPlugin {
         field::plugin(app);
         front::plugin(app);
         quests::plugin(app);
+        over::plugin(app);
         host::plugin(app);
         join::plugin(app);
         loading::plugin(app);
@@ -123,18 +125,16 @@ pub(crate) enum JoinTab {
     #[default]
     Code,
     Ip,
-    Lan,
 }
 
 impl JoinTab {
-    pub const ALL: [JoinTab; 3] = [JoinTab::Code, JoinTab::Ip, JoinTab::Lan];
+    pub const ALL: [JoinTab; 2] = [JoinTab::Code, JoinTab::Ip];
 
-    /// The tab's text field (none on ON YOUR NETWORK).
-    pub fn field(self) -> Option<FieldId> {
+    /// The tab's text field.
+    pub fn field(self) -> FieldId {
         match self {
-            JoinTab::Code => Some(FieldId::JoinCode),
-            JoinTab::Ip => Some(FieldId::JoinIp),
-            JoinTab::Lan => None,
+            JoinTab::Code => FieldId::JoinCode,
+            JoinTab::Ip => FieldId::JoinIp,
         }
     }
 }
@@ -298,7 +298,7 @@ impl MenuState {
         match self.focus {
             Focus::Host(HostItem::Name) => Some(FieldId::LobbyName),
             Focus::Host(HostItem::Port) => Some(FieldId::Port),
-            Focus::Join(JoinItem::Input) => self.tab.field(),
+            Focus::Join(JoinItem::Input) => Some(self.tab.field()),
             Focus::EditName => Some(FieldId::PlayerName),
             _ => None,
         }
@@ -309,7 +309,6 @@ impl MenuState {
         self.open = true;
         self.focus = match self.sub {
             Sub::Host => Focus::Host(HostItem::Name),
-            Sub::Join if self.tab == JoinTab::Lan => Focus::Join(JoinItem::Tabs),
             Sub::Join => Focus::Join(JoinItem::Input),
         };
     }
@@ -358,26 +357,6 @@ pub(crate) struct FocusTarget(pub Focus);
 #[derive(Component, Debug, Clone, Copy)]
 pub(crate) struct FocusRing(pub Focus);
 
-/// The dimmed layer the HOST GAME / JOIN GAME modal sits on.
-#[derive(Component)]
-struct ModalLayer;
-
-/// A PLAY flyout panel.
-#[derive(Component, Debug, Clone, Copy)]
-pub(crate) struct Flyout(pub Sub);
-
-/// HOST GAME's full-screen page over the menu (its own screen; JOIN stays a modal).
-#[derive(Component)]
-struct HostPage;
-
-/// Which of the two is up: the HOST GAME page, or the modal layer (JOIN GAME).
-fn host_page_open(state: &MenuState) -> bool {
-    state.open && state.sub == Sub::Host
-}
-fn modal_open(state: &MenuState) -> bool {
-    state.open && state.sub != Sub::Host
-}
-
 #[derive(Component)]
 struct NameText;
 
@@ -393,19 +372,6 @@ struct HintRow(Option<HintMode>);
 enum HintMode {
     Nav,
     Name,
-}
-
-/// ESC CLOSE in the modal's top-right corner (clickable, like the backdrop).
-pub(crate) fn close_button(p: &mut ChildSpawnerCommands, fonts: &UiFonts) {
-    p.spawn((
-        Button,
-        Click(MenuAction::CloseModal),
-        Node { column_gap: px(7), align_items: AlignItems::Center, ..abs(None, Some(24.0), Some(26.0), None) },
-    ))
-    .with_children(|b| {
-        b.spawn(keycap(fonts, "Esc", KeyStyle::Ghost, 20.0));
-        b.spawn(fonts.role(TextRole::Hint, "Close"));
-    });
 }
 
 /// The keyboard focus ring (teal, 2 px, 2 px out).
@@ -427,9 +393,6 @@ fn enter_menu(mut state: ResMut<MenuState>, session: Res<Session>, reg: Res<MapR
     } else if session.status.is_some() {
         // Show why we are back (disconnected, timed out) where the player rejoins.
         state.sub = Sub::Join;
-        if state.tab == JoinTab::Lan {
-            state.tab = JoinTab::Code;
-        }
         state.enter_flyout();
     }
 }
@@ -438,15 +401,14 @@ fn enter_menu(mut state: ResMut<MenuState>, session: Res<Session>, reg: Res<MapR
 fn spawn_menu(
     mut commands: Commands,
     fonts: Res<UiFonts>,
-    images: Res<UiImages>,
     data: Res<Data>,
     session: Res<Session>,
     host: Res<HostSettings>,
     recent: Res<RecentServers>,
     state: Res<MenuState>,
-    (reg, server, mode, art): (Res<MapRegistry>, Res<AssetServer>, Res<host::HostMode>, Res<FrontArt>),
+    (reg, mode, art, over_art): (Res<MapRegistry>, Res<host::HostMode>, Res<FrontArt>, Res<over::OverArt>),
 ) {
-    let ctx = Ctx { fonts: &fonts, images: &images, data: &data, reg: &reg, server: &server, mode: &mode };
+    let ctx = Ctx { fonts: &fonts, data: &data, reg: &reg, mode: &mode };
     commands
         .spawn((
             MenuRoot,
@@ -457,43 +419,8 @@ fn spawn_menu(
         ))
         .with_children(|r| {
             front::spawn(r, &fonts, &art, &session, &state);
-            // JOIN GAME: a modal over the dimmed menu; a click on the backdrop closes it.
-            r.spawn((
-                ModalLayer,
-                Button,
-                Click(MenuAction::CloseModal),
-                ZIndex(10),
-                Node {
-                    display: if modal_open(&state) { Display::Flex } else { Display::None },
-                    width: percent(100),
-                    height: percent(100),
-                    justify_content: JustifyContent::Center,
-                    align_items: AlignItems::Center,
-                    ..abs(Some(0.0), None, Some(0.0), None)
-                },
-                BackgroundColor(MODAL_BACKDROP),
-            ))
-            .with_children(|m| {
-                join::spawn_flyout(m, &ctx, &recent, &state);
-            });
-            // HOST GAME: its own full screen (user, 2026-10-10), blocking the menu under it.
-            r.spawn((
-                HostPage,
-                ZIndex(12),
-                Interaction::None,
-                bevy::ui::FocusPolicy::Block,
-                Node {
-                    display: if host_page_open(&state) { Display::Flex } else { Display::None },
-                    width: percent(100),
-                    height: percent(100),
-                    overflow: Overflow::clip(),
-                    ..abs(Some(0.0), None, Some(0.0), None)
-                },
-                // a light page, like the menu
-                BackgroundColor(SKY_4),
-            ))
-            .with_children(|p| host::spawn_page(p, &ctx, &host, &session, &state));
-            // The key hints stay readable over the backdrop.
+            join::spawn_page(r, &ctx, (&art, &over_art), &recent, &state);
+            host::spawn_page(r, &ctx, (&art, &over_art), &host, &session, &state);
             r.spawn((
                 HintRow(None),
                 ZIndex(20),
@@ -505,11 +432,9 @@ fn spawn_menu(
 /// What the spawn helpers share.
 pub(crate) struct Ctx<'a> {
     pub fonts: &'a UiFonts,
-    pub images: &'a UiImages,
     pub data: &'a Data,
-    /// HOST GAME's maps and modes, the thumbnails' loader, and HOST GAME's mode.
+    /// The options' maps and modes, and the mode picked there.
     pub reg: &'a MapRegistry,
-    pub server: &'a AssetServer,
     pub mode: &'a host::HostMode,
 }
 
@@ -569,9 +494,6 @@ fn follow_status(session: Res<Session>, mut state: ResMut<MenuState>, mut last: 
         return;
     }
     let sub = if session.host_error { Sub::Host } else { Sub::Join };
-    if sub == Sub::Join && state.tab == JoinTab::Lan {
-        state.tab = JoinTab::Code;
-    }
     if state.sub != sub || !state.open {
         state.sub = sub;
         state.enter_flyout();
@@ -662,7 +584,7 @@ fn keyboard(
     mut esc_press: ResMut<EscPress>,
     mut state: ResMut<MenuState>,
     mut actions: MessageWriter<MenuAction>,
-    recent: Res<RecentServers>,
+    (recent, reg): (Res<RecentServers>, Res<MapRegistry>),
     screens: Res<Screens>,
     mut live: Local<bool>,
 ) {
@@ -732,7 +654,7 @@ fn keyboard(
             if esc {
                 state.close_modal();
             } else if next || prev {
-                state.focus = Focus::Host(host::step(item, delta));
+                state.focus = Focus::Host(host::step(item, delta, state.half, &reg));
             } else if enter {
                 actions.write(MenuAction::CreateLobby);
             }
@@ -742,11 +664,10 @@ fn keyboard(
             if esc {
                 state.close_modal();
             } else if next || prev {
-                state.focus = Focus::Join(join::step(item, delta, state.tab, rows));
+                state.focus = Focus::Join(join::step(item, delta, rows));
             } else if enter {
                 match item {
-                    JoinItem::Tabs if state.tab != JoinTab::Lan => state.focus = Focus::Join(JoinItem::Input),
-                    JoinItem::Tabs => {}
+                    JoinItem::Tabs => state.focus = Focus::Join(JoinItem::Input),
                     JoinItem::Input | JoinItem::Join => {
                         actions.write(MenuAction::JoinLobby);
                     }
@@ -858,36 +779,12 @@ fn nav_actions(
 
 // ---------------------------------------------------------------------------------------------- visuals
 
-/// JOIN's layer and the options' page show while they are open.
-#[allow(clippy::type_complexity)]
-fn overlay_visuals(
-    state: Res<MenuState>,
-    mut flyouts: Query<(&Flyout, &mut Node), Without<ModalLayer>>,
-    mut layer: Query<&mut Node, (With<ModalLayer>, Without<Flyout>)>,
-    mut page: Query<&mut Node, (With<HostPage>, Without<ModalLayer>, Without<Flyout>)>,
-) {
-    if !state.is_changed() {
-        return;
-    }
-    let show = |on: bool| if on { Display::Flex } else { Display::None };
-    for (f, mut node) in &mut flyouts {
-        node.display = show(f.0 == state.sub);
-    }
-    for mut node in &mut layer {
-        node.display = show(modal_open(&state));
-    }
-    for mut node in &mut page {
-        node.display = show(host_page_open(&state));
-    }
-}
-
 fn ring_visuals(state: Res<MenuState>, mut rings: Query<(&FocusRing, &mut Outline)>) {
     if !state.is_changed() {
         return;
     }
     for (r, mut o) in &mut rings {
-        // the gamepad / keyboard focus ring is crane yellow (UI_STYLE 8)
-        let want = if state.focus_visible && state.focus == r.0 { CRANE } else { Color::NONE };
+        let want = if state.focus_visible && state.focus == r.0 { front::SIGNAL } else { Color::NONE };
         if o.color != want {
             o.color = want;
         }
@@ -987,9 +884,6 @@ mod tests {
         assert_eq!(s.focused_field(), Some(FieldId::JoinCode));
         s.tab = JoinTab::Ip;
         assert_eq!(s.focused_field(), Some(FieldId::JoinIp));
-        s.tab = JoinTab::Lan;
-        s.enter_flyout();
-        assert_eq!(s.focus, Focus::Join(JoinItem::Tabs), "nothing to type on ON YOUR NETWORK");
         s.sub = Sub::Host;
         s.enter_flyout();
         assert_eq!(s.focused_field(), Some(FieldId::LobbyName));
