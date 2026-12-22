@@ -182,10 +182,13 @@ mod tests {
         let mut level = yard();
         level.world.push(Brush::cuboid(Vec3::new(-20., 0., -19.), Vec3::new(20., 6., -18.), BrushKind::Solid));
         let high = solve_throw(&d.throwables, &level, ThrowKind::Smoke, EYE, 0.0, 0.0, DT);
-        level.world.push(Brush::cuboid(Vec3::new(-20., 2.5, -18.), Vec3::new(20., 2.9, -16.8), BrushKind::Solid));
+        let edge = (Vec3::new(-20., 2.2, -18.), Vec3::new(20., 2.9, -16.8));
+        let inside = |p: &Vec3| p.cmpge(edge.0).all() && p.cmple(edge.1).all();
+        assert!(high.path.points.iter().any(inside), "the edge is in the high throw's way");
+        level.world.push(Brush::cuboid(edge.0, edge.1, BrushKind::Solid));
         let s = solve_throw(&d.throwables, &level, ThrowKind::Smoke, EYE, 0.0, 0.0, DT);
         let up = |s: &Solved| s.vel.normalize().y.asin().to_degrees();
-        assert!(s.miss_m < d.throwables.throw.aim.blocked_m, "{:.2} m off", s.miss_m);
+        assert!(s.miss_m < d.throwables.throw.aim.wall_m, "{:.2} m off", s.miss_m);
         assert!(up(&s) < up(&high) - 5.0 && up(&s) > d.throwables.throw.aim.low_arc_deg + 5.0, "{}", up(&s));
     }
 
