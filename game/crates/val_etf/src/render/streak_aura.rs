@@ -1,5 +1,5 @@
 //! The kill streak bounty aura (item 9c2): a player on a streak of `rules.ron` `streaks.aura_min` or more has a
-//! few small warm-gold embers spiralling up around their body, from the feet to just over the halo, so everyone
+//! few small warm-gold embers spiralling up around their body, from the feet to just over the shield, so everyone
 //! can see who is on a run. It is a marker on the player, not a body outline: a teammate's ally glow
 //! (`friend_foe`) is a rim drawn on the body, and the embers never tint the body at all, so the two read apart
 //! (and a teammate on a streak shows both).

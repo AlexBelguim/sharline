@@ -2,7 +2,7 @@
 // user changed the direction since (game/DESIGN_DELTAS.md): a slide starts from a normal run, not only a full
 // sprint (`slide.min_entry_speed`, plus the forward cone `slide.entry_max_angle_deg`), and the jetpack allows
 // aiming (`jetpack.ads_allowed`).
-// Units: metres, seconds, m/s, m/s^2, degrees. Speeds are for no / Light halo; heavier halos scale
+// Units: metres, seconds, m/s, m/s^2, degrees. Speeds are for no / Light tanks; heavier tanks scale
 // them through `weight_effects` in armor.ron.
 (
     capsule: (radius: 0.32, height_stand: 1.8, height_crouch: 1.25, height_slide: 1.0),
@@ -46,12 +46,12 @@
     fall_damage: (free_drop_m: 7.0, legs_hp_per_m: 12.0),
     slide: (
         // Below jog (4.8) and backpedal (4.08 = jog x 0.85), well above walk (2.6) and crouch (2.4). Scaled like the
-        // run itself by the halo weight and the gun with its attachments (Heavy + Warden: 3.27 against a 3.93 jog),
+        // run itself by the tank weight and the gun with its attachments (Heavy + Warden: 3.27 against a 3.93 jog),
         // so every loadout slides from its own run; an item in use or a wound slow does not lower it.
         min_entry_speed: 4.0,
         // Moving within this angle of the facing: run or sprint forward (diagonals included), not a strafe.
         entry_max_angle_deg: 60.0,
-        // The boost a slide actually gets is armor.ron weight_effects slide_boost (3.0 with no halo or a Light one).
+        // The boost a slide actually gets is armor.ron weight_effects slide_boost (3.0 with no shield tank or a Light one).
         // From a 7.0 sprint: a 10 m/s peak, then (10 - 3.6) / 3.75 = 1.7 s and about 11.6 m on flat ground.
         boost: 3.0,
         boost_cooldown_s: 2.0,

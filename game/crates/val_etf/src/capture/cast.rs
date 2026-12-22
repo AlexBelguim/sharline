@@ -2,7 +2,7 @@
 //! and machines put down in the level for a picture. Nobody hosts a capture, so these are plain local entities that
 //! carry what the host would send (a player's place, look, loadout and health; a machine's place and status): the
 //! game's own drawing picks them up and shows them as it shows any other player or machine (the body and its clips,
-//! the flat frame look, worn armor, the held gun; a machine's pieces, legs and sensor light). Nothing simulates them.
+//! the flat frame look, the shield tank, the held gun; a machine's pieces, legs and sensor light). Nothing simulates them.
 
 use super::job::{Cast, CastFrame, CastMachine};
 use super::view::design_to_bevy;
@@ -65,8 +65,11 @@ pub fn check(cast: &Cast, data: &vetf_sim::GameData) -> Result<(), String> {
         {
             return Err(format!("cast: unknown weapon \"{w}\""));
         }
-        if f.armor.is_some_and(|t| t > 4) {
-            return Err("cast: armor is a tier, 0 to 4".into());
+        if f.tank.is_some_and(|t| t > 4) {
+            return Err("cast: tank is a grade, 0 to 4".into());
+        }
+        if f.refill.is_some_and(|r| !(1..=4).contains(&r.vial) || !(0.0..=1.0).contains(&r.at)) {
+            return Err("cast: refill is a vial, 1 to 4, and how far through it is, 0 to 1".into());
         }
     }
     for m in &cast.machines {
@@ -101,10 +104,10 @@ fn frame(world: &mut World, data: &vetf_sim::GameData, id: u64, f: &CastFrame) {
         choice.weapon = w.clone();
         choice.attachments.clear();
     }
-    if let Some(t) = f.armor {
-        choice.halo = vetf_sim::gear::HaloChoice::of_tiers(vetf_sim::ZoneTable::splat(t), &data.armor);
+    if let Some(t) = f.tank {
+        choice.tank = vetf_sim::gear::TankChoice::new(t);
     }
-    // the range's rules: every gun and every halo
+    // the range's rules: every gun and every tank
     let mode = MatchMode::Range;
     let loadout = match crate::server::loadout_from_choice(data, &choice, mode) {
         Ok(l) => l,
@@ -121,7 +124,22 @@ fn frame(world: &mut World, data: &vetf_sim::GameData, id: u64, f: &CastFrame) {
             }
         }
     };
-    let loadout = vetf_sim::player::Loadout { pack: f.pack.clone().unwrap_or_default(), ..loadout };
+    let mut loadout = vetf_sim::player::Loadout { pack: f.pack.clone().unwrap_or_default(), ..loadout };
+    let mut items = vetf_sim::items::ItemState::for_loadout(&loadout);
+    if let Some(r) = f.refill
+        && let Some(vial) = data.items.items.iter().position(|i| i.vial == r.vial)
+    {
+        // Nothing steps it, so the refill stays at its moment.
+        const TOTAL: u16 = 1000;
+        loadout.kit.push(vetf_sim::items::KitSlot { item: vial as u8, count: 1 });
+        items.counts.push(1);
+        items.using = Some(vetf_sim::items::ItemUse {
+            slot: loadout.kit.len() as u8 - 1,
+            zone: None,
+            left: ((1.0 - r.at) * f32::from(TOTAL)) as u16,
+            total: TOTAL,
+        });
+    }
     let yaw = yaw_of(f.heading_deg);
     let mut mv = MoveState::spawn(design_to_bevy(Vec3::from(f.at)), 0.0);
     if f.crouched {
@@ -136,7 +154,7 @@ fn frame(world: &mut World, data: &vetf_sim::GameData, id: u64, f: &CastFrame) {
         PlayerMove(mv),
         PlayerLook { yaw, pitch: f.pitch_deg.to_radians() },
         PlayerWeapon(vetf_sim::weapon::WeaponState::new(data, &loadout.weapon)),
-        PlayerItems(vetf_sim::items::ItemState::for_loadout(&loadout)),
+        PlayerItems(items),
         crate::server::fresh_vitals(data, &loadout, mode),
         PlayerLoadout(loadout),
         DespawnOnExit(AppState::InGame),
@@ -177,7 +195,7 @@ mod tests {
     fn a_cast_is_checked_against_the_data() {
         let data = vetf_sim::GameData::embedded();
         let ok: Cast = ron::from_str(
-            r#"(frames: [(frame: "android", at: (1, 2, 0), heading_deg: 90, armor: Some(3))],
+            r#"(frames: [(frame: "android", at: (1, 2, 0), heading_deg: 90, tank: Some(3), refill: Some((vial: 2, at: 0.6)))],
                 machines: [(kind: Hound, at: (0, 0, 0), mind: Some("engaged"), act: Some("burst"))])"#,
         )
         .unwrap();
@@ -188,8 +206,11 @@ mod tests {
         let mut bad = ok.clone();
         bad.machines[0].mind = Some("angry".into());
         assert!(check(&bad, &data).unwrap_err().contains("unknown mind"));
+        let mut bad = ok.clone();
+        bad.frames[0].refill = Some(crate::capture::job::CastRefill { vial: 5, at: 0.5 });
+        assert!(check(&bad, &data).unwrap_err().contains("refill"));
         let mut bad = ok;
-        bad.frames[0].armor = Some(9);
+        bad.frames[0].tank = Some(9);
         assert!(check(&bad, &data).is_err());
     }
 }

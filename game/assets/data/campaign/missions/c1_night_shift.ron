@@ -12,7 +12,7 @@
     id: "c1_night_shift",
     map: "harbour_yard",
     title: "NIGHT SHIFT",
-    brief: "A quiet port at the end of a shift. The House wants the yard's records: the crane keeps them, and the crane only answers its console. Get in, get the manifest, get out by the quay's beam pad.",
+    brief: "A quiet port at the end of a shift. The hive wants the yard's records: the crane keeps them, and the crane only answers its console. Get in, get the manifest, get out by the quay's beam pad.",
     enemies: ["Unlinked dockers", "A docker foreman"],
     lighting: Some("harbour_dusk"),
     players: (min: 1, max: 4),

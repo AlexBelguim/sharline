@@ -19,7 +19,7 @@
     // Aim down sights while shooting (beyond fire.hip_m).
     ads: true,
     // The guns bots carry in turn (round 5): BOT 1 the first, BOT 2 the second, and so on, each on its default parts
-    // and the default loadout's halo and ammo (a variant's own gun, SKYSHOT or LAUNCHERS, still wins). Each shoots
+    // and the default loadout's tank and ammo (a variant's own gun, SKYSHOT or LAUNCHERS, still wins). Each shoots
     // only within its `range_m` (never past `range_m` above): the Bison close in, the Hornet at SMG range.
     // A bot carries the default loadout's sidearm (the FP-57 Wren) unless its gun names one (`sidearm`): it draws it
     // when its main gun runs dry in a fight and engages with it no further than `sidearm_range_m`, then goes back to

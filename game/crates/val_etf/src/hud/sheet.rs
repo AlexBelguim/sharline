@@ -50,7 +50,7 @@ pub(crate) fn put_up(world: &mut World, sample: Sample) {
     let mut weapon = vetf_sim::weapon::WeaponState::new(&d, &lo.weapon);
     let mut vitals = Vitals {
         health: vetf_sim::combat::Health::new(d.armor.zone_hp),
-        halo: vetf_sim::combat::HaloState::full(&lo.halo),
+        shield: vetf_sim::shield::ShieldState::full(&lo.tank),
         wounds: Default::default(),
         respawn_s: 0.0,
         protected_s: 0.0,
@@ -61,14 +61,12 @@ pub(crate) fn put_up(world: &mut World, sample: Sample) {
     let mut feed = Vec::new();
     match sample {
         Sample::Raid => {
-            for z in Zone::ALL {
-                vitals.halo.shield[z] *= 0.82;
-            }
+            vitals.shield.fuel *= 0.82;
             feed.push(FeedEntry::kill("Mara", "Hound", false));
         }
         Sample::Hurt => {
+            vitals.shield.fuel = 0.0;
             for (z, share) in Zone::ALL.into_iter().zip([0.8, 0.45, 0.18, 0.7]) {
-                vitals.halo.shield[z] = 0.0;
                 vitals.health.hp[z] *= share;
             }
             vitals.health.bleeding.active[Zone::Arms] = 1.0;

@@ -4,7 +4,7 @@
 //! - **Tiers** ([`Tier`]): L1 (low) to L4 (highest), as the maps' loot spots carry them. A spot rolls its table's
 //!   entries at its own tier or lower, so one table (the plant's medical cabinets, say) serves an L2 and an L3 spot.
 //! - **Tables** ([`LootTable`]): weighted entries, each an item from the game's own lists ([`LootItem`]: a healing item,
-//!   a gun, a halo, a part, rounds, a throwable or a key) with the lowest tier it turns up at and a count range; plus
+//!   a gun, a shield tank, a part, rounds, a throwable or a key) with the lowest tier it turns up at and a count range; plus
 //!   `always`, what the container holds every raid (the storage office's key cabinet and floor safe hold the unit keys).
 //!   How many things a container holds comes from its spot's tier (`rolls`).
 //! - **Keys** ([`KeySpec`]): an item that opens one door's lock ([`crate::interact::DoorSpec::lock`]). A player holds up
@@ -62,8 +62,8 @@ pub enum LootItem {
     Heal(String),
     /// A gun (`weapons.ron`; never one that is out of the game).
     Weapon(String),
-    /// HALO CORES (socketed in the halo's body parts, DIRECTION_LOG 41); the entry's count is how many.
-    Core,
+    /// A shield tank of this grade (1-4).
+    Tank(u8),
     /// A weapon part (`attachments.ron`).
     Part(String),
     /// Rounds for a weapon class: the class, the type and its tier, as a loadout picks them (`ammo.ron`).
@@ -243,13 +243,13 @@ impl LootFile {
         }
     }
 
-    /// Whether `item` is a real item of the game: the id exists in its list (a gun in the game, a halo with a core,
+    /// Whether `item` is a real item of the game: the id exists in its list (a gun in the game, a shield with a core,
     /// rounds a loadout can load).
     pub fn problem_with(&self, item: &LootItem, data: &crate::GameData) -> Option<String> {
         let ok = match item {
             LootItem::Heal(id) => data.items.index(id).is_some(),
             LootItem::Weapon(id) => data.weapon(id).is_some_and(|w| !w.hidden),
-            LootItem::Core => true,
+            LootItem::Tank(g) => (1..=crate::shield::GRADES).contains(g),
             LootItem::Part(id) => data.attachment(id).is_some(),
             LootItem::Ammo(class, kind, tier) => {
                 data.ammo.resolve(*class, AmmoChoice { kind: *kind, tier: *tier }).is_some_and(|a| a.player_loadout)

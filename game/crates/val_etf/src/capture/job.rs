@@ -526,12 +526,23 @@ pub struct CastFrame {
     /// Its gun (`weapons.ron`); default: the default loadout's.
     #[serde(default)]
     pub weapon: Option<String>,
-    /// The halo tier it wears on every part (0-4), shown as plates.
+    /// Its shield tank's grade (0-4), in its forearms.
     #[serde(default)]
-    pub armor: Option<u8>,
+    pub tank: Option<u8>,
+    /// A refill, stopped at a moment of it: `(vial: 2, at: 0.6)` is 60% through its use time.
+    #[serde(default)]
+    pub refill: Option<CastRefill>,
     /// The pack on its back (a row of `pack_look.ron`, or "none"); default: the frame's usual one.
     #[serde(default)]
     pub pack: Option<String>,
+}
+
+/// A vial held in the frame's left forearm, `at` (0..1) through its use.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CastRefill {
+    pub vial: u8,
+    pub at: f32,
 }
 
 /// A machine standing in a picture: `(kind: Hound, at: (x, y, z), heading_deg: 90, mind: "engaged")`.

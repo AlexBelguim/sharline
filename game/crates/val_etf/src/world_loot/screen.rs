@@ -4,7 +4,7 @@
 //!   column. I or Esc closes it (and closes the container). It does not pause the match: the player can still walk (at
 //!   the WALK pace) but not aim or fire (`client::gather_input`).
 //! - **Left:** the gear ports (PRIMARY, PRIMARY 2, SIDEARM with each gun's magazine estimate; RIG; BACKPACK) and the
-//!   halo's four body parts with their core sockets, the tiers and the weight class others read.
+//!   shield tank with what it holds and weighs.
 //! - **Middle:** the rig: the magazine pouches (the reload wheel's slots 1-6: each magazine shows its ammo chip and its
 //!   estimate words, never a count), the MED ring's sockets and the THROW ring's, then the rig's pouch grid, the bay,
 //!   the link pocket and the backpack.
@@ -33,7 +33,6 @@ use bevy::window::PrimaryWindow;
 use lightyear::prelude::*;
 use vetf_net::*;
 use vetf_sim::GameData;
-use vetf_sim::Zone;
 use vetf_sim::inventory::raid::{Open, mag_capacity, mag_class};
 use vetf_sim::inventory::world::Search;
 use vetf_sim::inventory::{Grid, GridRef, InvOp, Item, ItemKind, Place, Port, RaidInv, Uid, UidGen, turned};
@@ -66,7 +65,6 @@ const POUCH_W: f32 = 98.0;
 const POUCH_H: f32 = 64.0;
 const SOCKET_W: f32 = 76.0;
 const SOCKET_H: f32 = 56.0;
-const PIP: f32 = 22.0;
 
 /// The colours of a drag's target.
 const FITS: Color = TEAL;
@@ -91,8 +89,6 @@ pub enum Spot {
     Pouch(u8),
     Med(u8),
     Throw(u8),
-    /// A body part of the halo (its cores: a drag source and a target).
-    Halo(Zone),
     TakeAll,
     CloseBox,
     /// Inside a panel, over nothing (a drop there is no move).
@@ -108,10 +104,7 @@ struct Region {
 /// A drag under way.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Drag {
-    /// The item (none for cores off a body part).
-    pub uid: Option<Uid>,
-    /// A body part's cores.
-    pub cores: Option<Zone>,
+    pub uid: Uid,
     /// Its footprint (cells, upright).
     pub size: (u8, u8),
     pub rotated: bool,
@@ -119,8 +112,6 @@ pub struct Drag {
     pub grab: (u8, u8),
     /// ALT: half the stack.
     pub split: bool,
-    /// SHIFT at the press (cores: all of the part's).
-    pub all: bool,
 }
 
 #[derive(Resource, Default)]
@@ -167,18 +158,8 @@ pub enum Verdict {
 }
 
 /// The move a drop of `drag` on `spot` (over item `over`, if any) asks for (None: no move).
-pub fn op_for(drag: &Drag, spot: Spot, over: Option<&Item>, dragged: Option<&Item>, inv: &RaidInv) -> Option<InvOp> {
-    if let Some(z) = drag.cores {
-        let count = if drag.all { inv.cores[z] } else { 1 };
-        let to = match spot {
-            Spot::Halo(t) if t != z => Place::Halo(t),
-            Spot::Cell { grid, x, y } => Place::Cell { grid, x, y, rotated: false },
-            Spot::Item { at: at @ Place::Cell { .. }, .. } => at,
-            _ => return None,
-        };
-        return Some(InvOp::Unsocket { zone: z, count, to });
-    }
-    let uid = drag.uid?;
+pub fn op_for(drag: &Drag, spot: Spot, over: Option<&Item>, dragged: Option<&Item>) -> Option<InvOp> {
+    let uid = drag.uid;
     let item = dragged?;
     let move_to = |to: Place| {
         if drag.split && item.count >= 2 {
@@ -216,7 +197,6 @@ pub fn op_for(drag: &Drag, spot: Spot, over: Option<&Item>, dragged: Option<&Ite
         Spot::Pouch(k) => move_to(Place::Pouch(k)),
         Spot::Med(k) => move_to(Place::Med(k)),
         Spot::Throw(k) => move_to(Place::Throw(k)),
-        Spot::Halo(z) => move_to(Place::Halo(z)),
         _ => return None,
     })
 }
@@ -308,15 +288,6 @@ fn picture<'a>(images: &'a InvImages, item: &Item) -> Option<&'a Pic> {
         ItemKind::Bag { .. } => images.gear("backpack"),
         ItemKind::Material(id) => images.material(id),
         _ => None,
-    }
-}
-
-fn zone_label(z: Zone) -> &'static str {
-    match z {
-        Zone::Head => "HEAD",
-        Zone::Torso => "TORSO",
-        Zone::Arms => "ARMS",
-        Zone::Legs => "LEGS",
     }
 }
 
@@ -658,57 +629,21 @@ fn build_body(
         b.slot(p, (x, y, half, 84.0), port.label(), inv.port(port), Place::Port(port), Spot::Port(port), false);
     }
     y += 84.0 + 18.0;
-    // ---- left: the halo's body parts (cores in sockets)
-    let armor = data.armor.resolve(&inv.cores);
-    p.spawn(label(fonts, LEFT_X, y, "HALO · CORES", 13.0, TEXT_MID));
-    p.spawn(label(
-        fonts,
-        LEFT_X + 200.0,
-        y,
-        format!("WEIGHT · {} · {:.0} SHIELD", armor.weight_class.label(), armor.capacity),
-        13.0,
-        TEXT_HI,
-    ));
+    // ---- left: the shield tank
+    let tank = inv.port(Port::Tank);
+    let grade = match tank.map(|i| &i.kind) {
+        Some(ItemKind::Tank(g)) => *g,
+        _ => 0,
+    };
+    p.spawn(label(fonts, LEFT_X, y, "SHIELD", 13.0, TEXT_MID));
+    let words = if grade == 0 {
+        "NO PORT · HITS GO TO HEALTH".to_string()
+    } else {
+        format!("HOLDS {} · {} · VIALS REFILL IT", data.shield.capacity(grade), data.shield.weight(grade).label())
+    };
+    p.spawn(label(fonts, LEFT_X + 100.0, y, words, 13.0, if grade == 0 { TEXT_LOW } else { tier_color(grade) }));
     y += 22.0;
-    for z in Zone::ALL {
-        let sockets = data.armor.sockets[z];
-        let cores = inv.cores[z];
-        let tier = data.armor.tier_of(z, cores);
-        p.spawn(boxed(LEFT_X, y, LEFT_W, 44.0, W05, STROKE_MID));
-        p.spawn(label(fonts, LEFT_X + 10.0, y + 13.0, zone_label(z), 13.0, TEXT_HI));
-        let glyphs = ItemVisuals::embedded().core_sockets.as_ref().zip(b.server);
-        for s in 0..sockets {
-            let lit = s < cores;
-            let (sx, sy) = (LEFT_X + 90.0 + s as f32 * (PIP + 6.0), y + 11.0);
-            match glyphs {
-                // The core socket glyphs (empty / full), a full one in its part's tier colour.
-                Some((g, server)) => {
-                    let path = if lit { g.full.clone() } else { g.empty.clone() };
-                    let color = if lit { TIERS[tier.clamp(1, 4) as usize] } else { Color::WHITE };
-                    p.spawn((
-                        ImageNode::new(server.load::<Image>(path)).with_color(color),
-                        at(sx, sy, PIP, PIP),
-                        Pickable::IGNORE,
-                    ));
-                }
-                None => {
-                    let c = if lit { TIERS[tier.min(4) as usize] } else { W06 };
-                    p.spawn(boxed(sx, sy, PIP, PIP, c, if lit { TEXT_HI } else { STROKE_MID }));
-                }
-            }
-        }
-        let t = if tier == 0 { "—".to_string() } else { format!("T{tier}") };
-        p.spawn(label(
-            fonts,
-            LEFT_X + LEFT_W - 56.0,
-            y + 11.0,
-            t,
-            16.0,
-            if tier == 0 { TEXT_LOW } else { TIERS[tier.min(4) as usize] },
-        ));
-        b.region(LEFT_X, y, LEFT_W, 44.0, Spot::Halo(z));
-        y += 50.0;
-    }
+    b.slot(p, (LEFT_X, y, LEFT_W, PORT_H), "SHIELD", tank, Place::Port(Port::Tank), Spot::Port(Port::Tank), false);
 
     // ---- middle: the rig
     let rig_name = match inv.port(Port::Rig).map(|i| &i.kind) {
@@ -1002,7 +937,7 @@ fn drag(
             Some(Spot::TakeAll) => send(&mut senders, &mut ui, InvOp::TakeAll),
             Some(Spot::CloseBox) => send(&mut senders, &mut ui, InvOp::Close),
             Some(Spot::Item { uid, .. }) if shift => send(&mut senders, &mut ui, InvOp::Quick { uid }),
-            Some(s @ (Spot::Item { .. } | Spot::Halo(_))) => ui.press = Some((pos, s)),
+            Some(s @ Spot::Item { .. }) => ui.press = Some((pos, s)),
             _ => {}
         }
         return;
@@ -1028,16 +963,7 @@ fn drag(
                     None => (0, 0),
                 };
                 let grab = if rotated { (grab.1, grab.0) } else { grab };
-                Drag { uid: Some(uid), cores: None, size, rotated, grab, split: alt, all: shift }
-            }),
-            Spot::Halo(z) if inv.cores[z] > 0 => Some(Drag {
-                uid: None,
-                cores: Some(z),
-                size: (1, 1),
-                rotated: false,
-                grab: (0, 0),
-                split: false,
-                all: shift,
+                Drag { uid, size, rotated, grab, split: alt }
             }),
             _ => None,
         };
@@ -1048,15 +974,12 @@ fn drag(
         let Some(d) = ui.drag.take() else { return };
         let (spot, over) = target(&ui.regions, pos);
         let over_item = over.and_then(|u| find_item(inv, open, u));
-        let dragged = d.uid.and_then(|u| find_item(inv, open, u));
+        let dragged = find_item(inv, open, d.uid);
         let op = if spot == Spot::Panel && !in_panel(pos) {
             // Out of the panels: on the ground (not straight out of a container).
-            match d.uid {
-                Some(uid) if inv.item(uid).is_some() => Some(InvOp::Drop { uid }),
-                _ => None,
-            }
+            inv.item(d.uid).is_some().then_some(InvOp::Drop { uid: d.uid })
         } else {
-            op_for(&d, spot, over_item, dragged, inv)
+            op_for(&d, spot, over_item, dragged)
         };
         if let Some(op) = op {
             send(&mut senders, &mut ui, op);
@@ -1147,11 +1070,11 @@ fn overlay(
     let (inv, open) = (&mine.inv, mine.open.as_ref());
     let (spot, over) = target(&ui.regions, pos);
     let over_item = over.and_then(|u| find_item(inv, open, u));
-    let dragged = d.uid.and_then(|u| find_item(inv, open, u));
+    let dragged = find_item(inv, open, d.uid);
     let frame = me.iter().next().map(|(_, l, _)| l.0.frame.clone()).unwrap_or_default();
     let mode = matches.iter().next().map_or(MatchMode::Ffa, |m| m.mode);
     let rules = rules_for(data, &frame, mode);
-    let shown = op_for(&d, spot, over_item, dragged, inv).map(|op| {
+    let shown = op_for(&d, spot, over_item, dragged).map(|op| {
         let v = verdict(&op, inv, open, &rules);
         let rect = match op {
             InvOp::Move { to: Place::Cell { x, y, .. }, .. } | InvOp::Split { to: Place::Cell { x, y, .. }, .. }
@@ -1218,7 +1141,7 @@ mod tests {
     }
 
     fn drag_of(uid: Uid) -> Drag {
-        Drag { uid: Some(uid), cores: None, size: (1, 1), rotated: false, grab: (0, 0), split: false, all: false }
+        Drag { uid, size: (1, 1), rotated: false, grab: (0, 0), split: false }
     }
 
     /// The highlight: teal where it goes, amber where it merges, swaps, loads or fits onto a gun, red where it cannot.
@@ -1230,18 +1153,18 @@ mod tests {
         let g = gauze.uid;
         inv.bay.place(gauze, 0, 0, false, &d.inventory, &d).unwrap_or_else(|_| panic!());
         // an empty cell: teal
-        let op = op_for(&drag_of(g), Spot::Cell { grid: GridRef::Bay, x: 3, y: 1 }, None, inv.item(g), &inv).unwrap();
+        let op = op_for(&drag_of(g), Spot::Cell { grid: GridRef::Bay, x: 3, y: 1 }, None, inv.item(g)).unwrap();
         assert_eq!(op, InvOp::Move { uid: g, to: Place::Cell { grid: GridRef::Bay, x: 3, y: 1, rotated: false } });
         assert_eq!(verdict(&op, &inv, None, &r), Verdict::Fits);
         // a THROW socket: red
-        let op = op_for(&drag_of(g), Spot::Throw(0), None, inv.item(g), &inv).unwrap();
+        let op = op_for(&drag_of(g), Spot::Throw(0), None, inv.item(g)).unwrap();
         assert_eq!(verdict(&op, &inv, None, &r), Verdict::No);
         // onto another gauze stack: amber (a merge)
         let more = Item { uid: u.fresh(), kind: ItemKind::Heal("gauze".into()), count: 1 };
         let m = more.uid;
         inv.bay.place(more, 5, 1, false, &d.inventory, &d).unwrap_or_else(|_| panic!());
         let spot = Spot::Cell { grid: GridRef::Bay, x: 5, y: 1 };
-        let op = op_for(&drag_of(g), spot, inv.item(m), inv.item(g), &inv).unwrap();
+        let op = op_for(&drag_of(g), spot, inv.item(m), inv.item(g)).unwrap();
         assert_eq!(verdict(&op, &inv, None, &r), Verdict::Swap);
         // rounds onto a magazine: a load (amber); a part onto a gun: a fit (amber)
         let mag = Item::new(
@@ -1260,7 +1183,7 @@ mod tests {
         };
         let rid = rounds.uid;
         inv.bay.place(rounds, 1, 0, false, &d.inventory, &d).unwrap_or_else(|_| panic!());
-        let op = op_for(&drag_of(rid), Spot::Pouch(0), inv.item(mag_uid), inv.item(rid), &inv).unwrap();
+        let op = op_for(&drag_of(rid), Spot::Pouch(0), inv.item(mag_uid), inv.item(rid)).unwrap();
         assert_eq!(op, InvOp::Load { rounds: rid, mag: mag_uid });
         assert_eq!(verdict(&op, &inv, None, &r), Verdict::Swap);
         let gun = Item::new(
@@ -1276,40 +1199,9 @@ mod tests {
         let red_dot = Item::new(u.fresh(), ItemKind::Part("optic_reddot".into()));
         let rd = red_dot.uid;
         inv.bay.place(red_dot, 2, 0, false, &d.inventory, &d).unwrap_or_else(|_| panic!());
-        let op = op_for(&drag_of(rd), Spot::Port(Port::Primary), inv.item(gun_uid), inv.item(rd), &inv).unwrap();
+        let op = op_for(&drag_of(rd), Spot::Port(Port::Primary), inv.item(gun_uid), inv.item(rd)).unwrap();
         assert_eq!(op, InvOp::Fit { part: rd, gun: gun_uid });
         assert_eq!(verdict(&op, &inv, None, &r), Verdict::Swap);
-    }
-
-    /// Cores off a body part come out one at a time (SHIFT: all of them), onto a cell or another part.
-    #[test]
-    fn cores_drag_off_a_body_part() {
-        let (d, mut inv, _) = setup();
-        let r = rules(&d);
-        inv.cores.head = 3;
-        let mut drag = Drag {
-            uid: None,
-            cores: Some(Zone::Head),
-            size: (1, 1),
-            rotated: false,
-            grab: (0, 0),
-            split: false,
-            all: false,
-        };
-        let op = op_for(&drag, Spot::Cell { grid: GridRef::Bay, x: 0, y: 0 }, None, None, &inv).unwrap();
-        assert_eq!(
-            op,
-            InvOp::Unsocket {
-                zone: Zone::Head,
-                count: 1,
-                to: Place::Cell { grid: GridRef::Bay, x: 0, y: 0, rotated: false }
-            }
-        );
-        assert_eq!(verdict(&op, &inv, None, &r), Verdict::Fits);
-        drag.all = true;
-        let op = op_for(&drag, Spot::Halo(Zone::Legs), None, None, &inv).unwrap();
-        assert_eq!(op, InvOp::Unsocket { zone: Zone::Head, count: 3, to: Place::Halo(Zone::Legs) });
-        assert_eq!(op_for(&drag, Spot::Halo(Zone::Head), None, None, &inv), None, "onto itself: nothing");
     }
 
     /// No ammo counts on the screen: a magazine and loose rounds read as estimate words.

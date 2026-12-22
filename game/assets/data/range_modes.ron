@@ -45,7 +45,7 @@
 
     // The drills. `on`: the station kinds that offer one. `rounds`: round sizes offered (0 = endless), the first the
     // default; `times_s`: a timed drill's lengths. `at_once`: targets up together. `kill`: AnyHit, Headshot (a head
-    // hit downs it, body hits never do), Hits(n), or Player (a player's damage and health through `armor`'s halo:
+    // hit downs it, body hits never do), Hits(n), or Player (a player's damage and health through a shield tank of grade `armor`:
     // 0 = none, 1-4 the deathmatch tiers). `bands` / `behaviours`: offered, the first the default (`custom_band`: the
     // CUSTOM min-max too). `escape`: a bot that is up for the difficulty's `up_s` x `up_mult` escapes. `gun`: the
     // drill's gun (weapons.ron id), put on at START unless the player turns it off. Orbs: `orb_m` radius; `grid`

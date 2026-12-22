@@ -59,7 +59,7 @@ pub struct ReticleLook {
     pub brightness: f32,
     /// How much of the background the lines cover, so they read on a bright wall (0: light only).
     pub cover: f32,
-    /// Sizes in the view, degrees across.
+    /// Sizes in the view, degrees across (`ring_deg` 0: a plain dot).
     pub ring_deg: f32,
     pub dot_deg: f32,
     pub tick_deg: f32,
@@ -74,8 +74,10 @@ pub struct ReticleLook {
 }
 
 /// The view through a magnified scope (`weapon_models.ron` `scope_view`). Sizes are shares of the screen's height.
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct ScopeViewLook {
+    /// Sights seen with their housing round the window, instead of the plain eyepiece.
+    pub frames: Vec<ScopeFrame>,
     /// The clear window's and the eyepiece's diameters.
     pub window: f32,
     pub tube: f32,
@@ -103,6 +105,15 @@ pub struct ScopeViewLook {
     /// How far the eyepiece lags a turn of the view (per radian a second), and at most.
     pub drift: f32,
     pub drift_max: f32,
+}
+
+/// A sight's housing as the eye sees it, drawn round the aimed view: a picture (3:2, as tall as the screen, clear in
+/// the window; `build_optics2.py --frames`) and the window's share of its height.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct ScopeFrame {
+    pub scope: Scope,
+    pub picture: String,
+    pub window: f32,
 }
 
 // ---------------------------------------------------------------------------------------------- the holo's mark
@@ -208,6 +219,9 @@ pub struct ScopeMaterial {
     #[texture(3)]
     #[sampler(4)]
     pub digits: Handle<Image>,
+    #[texture(5)]
+    #[sampler(6)]
+    pub frame: Handle<Image>,
 }
 
 impl UiMaterial for ScopeMaterial {
@@ -219,15 +233,24 @@ impl UiMaterial for ScopeMaterial {
 impl ScopeViewLook {
     /// The picture's numbers for `scope`, `open` of the way clear (0..1) with the eyepiece `drift` off centre.
     pub fn uniform(&self, scope: Scope, open: f32, drift: Vec2) -> ScopeUniform {
-        let kind = if scope == Scope::Rifle { 1.0 } else { 0.0 };
+        let kind = match scope {
+            Scope::Rifle => 1.0,
+            Scope::Variable => 2.0,
+            Scope::Prism | Scope::Thermal => 0.0,
+        };
+        let frame = self.frame(scope).map_or(0.0, |f| f.window * 0.5);
         let [r, g, b] = self.lit;
         ScopeUniform {
             tube: Vec4::new(self.window * 0.5, self.tube * 0.5, self.soft, self.vignette),
             view: Vec4::new(drift.x, drift.y, self.blur, open.clamp(0.0, 1.0)),
             reticle: Vec4::new(kind, self.pitch, self.line_px, self.halo),
             lit: Vec4::new(r, g, b, self.lit_strength),
-            surround: Vec4::new(if self.surround { self.surround_dim } else { 0.0 }, 0.0, 0.0, 0.0),
+            surround: Vec4::new(if self.surround { self.surround_dim } else { 0.0 }, frame, 0.0, 0.0),
         }
+    }
+
+    pub fn frame(&self, scope: Scope) -> Option<&ScopeFrame> {
+        self.frames.iter().find(|f| f.scope == scope)
     }
 
     /// Where the eyepiece goes for a view turning at `rate` (radians a second, right and up): it lags behind.
@@ -238,7 +261,10 @@ impl ScopeViewLook {
 
 /// The full-screen scope picture.
 #[derive(Component)]
-struct ScopePicture;
+struct ScopePicture {
+    /// The housings' pictures (`ScopeViewLook::frames`), kept loaded.
+    frames: Vec<Handle<Image>>,
+}
 
 /// The camera that draws what is round the eyepiece, a child of the view camera.
 #[derive(Component)]
@@ -285,13 +311,15 @@ fn spawn_scope_picture(
 ) {
     let look = &models.data.scope_view;
     let surround = images.add(surround_image(surround_size(look, window.iter().next())));
+    let frames: Vec<Handle<Image>> = look.frames.iter().map(|f| server.load(f.picture.clone())).collect();
     commands.spawn((
-        ScopePicture,
+        ScopePicture { frames: frames.clone() },
         Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() },
         MaterialNode(materials.add(ScopeMaterial {
             u: look.uniform(Scope::Rifle, 0.0, Vec2::ZERO),
             surround,
             digits: server.load("ui/optics/digits.png"),
+            frame: frames.first().cloned().unwrap_or_default(),
         })),
         Visibility::Hidden,
         GlobalZIndex(-10),
@@ -382,7 +410,7 @@ fn drive_scope_picture(
     me: Query<(&PlayerWeapon, &Vitals), With<Controlled>>,
     mut commands: Commands,
     mut materials: ResMut<Assets<ScopeMaterial>>,
-    mut picture: Query<(&MaterialNode<ScopeMaterial>, &mut Visibility), (With<ScopePicture>, Without<Viewmodel>)>,
+    mut picture: Query<(&MaterialNode<ScopeMaterial>, &ScopePicture, &mut Visibility), Without<Viewmodel>>,
     mut cameras: Query<(&mut Camera, &mut Projection), With<SurroundCamera>>,
     mut lens: Query<&mut Transform, With<ViewmodelLens>>,
     mut guns: Query<(Entity, &mut Visibility, Has<OnSurround>), With<Viewmodel>>,
@@ -411,14 +439,19 @@ fn drive_scope_picture(
         None => (motion.open, motion.drift) = (0.0, Vec2::ZERO),
     }
 
-    for (node, mut vis) in &mut picture {
+    for (node, pictures, mut vis) in &mut picture {
         vis.set_if_neq(if scope.is_some() { Visibility::Inherited } else { Visibility::Hidden });
         if let Some(scope) = scope {
             let u = look.uniform(scope, motion.open, motion.drift);
-            if materials.get(&node.0).is_some_and(|m| m.u != u)
+            // the housing's picture, when this scope has one
+            let frame = look.frames.iter().position(|f| f.scope == scope).and_then(|i| pictures.frames.get(i));
+            if materials.get(&node.0).is_some_and(|m| m.u != u || frame.is_some_and(|f| *f != m.frame))
                 && let Some(mut m) = materials.get_mut(&node.0)
             {
                 m.u = u;
+                if let Some(f) = frame {
+                    m.frame = f.clone();
+                }
             }
         }
     }
@@ -465,6 +498,10 @@ mod tests {
         assert!((0.5..=2.0).contains(&r.line_px), "{}", r.line_px);
         assert!(r.dot_px <= 4.0 && r.dot_px > r.line_px);
         assert!(r.ring_deg > 10.0 * r.dot_deg);
+        for dot in ["optic_reddot", "optic_pistol_dot"] {
+            let d = m.reticles.iter().find(|r| r.part == dot).expect("the dots are collimated too");
+            assert!(d.ring_deg == 0.0 && d.dot_px <= 5.0 && d.dot_deg <= 0.2, "{dot}: a plain small dot");
+        }
         let u = r.uniform();
         assert!((u.shape.x - (r.ring_deg * 0.5).to_radians().tan()).abs() < 1e-6);
         for r in &m.reticles {
@@ -474,15 +511,22 @@ mod tests {
 
     #[test]
     fn the_scope_picture_fits_the_screen() {
-        let v = ModelData::embedded().scope_view;
+        let v = ModelData::embedded().scope_view.clone();
         assert!(v.window < v.tube && v.tube < 1.0, "the world shows round the eyepiece");
         assert!(v.line_px <= 1.5, "fine lines");
         assert!(v.pitch * 10.0 < v.window * 0.5, "ten steps fit in the window");
         let (rifle, prism) = (v.uniform(Scope::Rifle, 1.0, Vec2::ZERO), v.uniform(Scope::Prism, 2.0, Vec2::ZERO));
         assert_eq!((rifle.reticle.x, prism.reticle.x, prism.view.w), (1.0, 0.0, 1.0));
         assert!(v.lag(Vec2::splat(100.0)).length() <= v.drift_max + 1e-6);
-        assert_eq!(ScopeViewLook { surround: false, ..v }.uniform(Scope::Rifle, 1.0, Vec2::ZERO).surround.x, 0.0);
+        for f in &v.frames {
+            assert!(f.window < 0.8 && v.pitch * 10.0 < f.window * 0.5 + 0.05, "{:?}", f.scope);
+            assert_eq!(v.uniform(f.scope, 1.0, Vec2::ZERO).surround.y, f.window * 0.5);
+            let path = format!("{}/../../assets/{}", env!("CARGO_MANIFEST_DIR"), f.picture);
+            assert!(std::path::Path::new(&path).exists(), "{path}");
+        }
+        assert_eq!(rifle.surround.y, 0.0, "the rifle scopes keep the plain eyepiece");
         assert_eq!(surround_size(&v, None).y, v.surround_px);
+        assert_eq!(ScopeViewLook { surround: false, ..v.clone() }.uniform(Scope::Rifle, 1.0, Vec2::ZERO).surround.x, 0.0);
     }
 
     /// Both shaders compile and validate (naga, as Bevy builds them), with Bevy's imports stood in for by stubs.

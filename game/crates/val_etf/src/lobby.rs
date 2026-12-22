@@ -1,5 +1,5 @@
 //! The lobby (hub spec 05, mockup 06): the room before a deathmatch. Team deathmatch shows both teams with
-//! halo, ping and READY; free-for-all shows one player list with its seats (no teams, no SWITCH TEAM). Then
+//! shield, ping and READY; free-for-all shows one player list with its seats (no teams, no SWITCH TEAM). Then
 //! how friends join, with COPY; the match settings, where the host picks the mode, MAG CHECK and the snapshot rate
 //! (with the upload it costs for the players in the lobby) and steps the score limit, time limit, MAX PLAYERS,
 //! respawn timer, kill refill and loadout points (item C; everyone else reads them live); and LEAVE, LOADOUT,
@@ -209,7 +209,7 @@ fn variant_row(data: &vetf_sim::GameData, v: Variant) -> String {
     }
 }
 
-/// The LOADOUT row for a variant with its own loadout: the gun everyone carries, no halo and no throwables.
+/// The LOADOUT row for a variant with its own loadout: the gun everyone carries, no shield and no throwables.
 fn variant_loadout_row(data: &vetf_sim::GameData, v: Variant) -> Option<String> {
     let r = data.rules.variant(v)?;
     let l = r.fixed_loadout.as_ref()?;
@@ -217,9 +217,9 @@ fn variant_loadout_row(data: &vetf_sim::GameData, v: Variant) -> Option<String> 
         Variant::Skyshot => "WARDEN 6–12×".to_string(),
         _ => w.name.to_uppercase(),
     });
-    let halo = if l.halo { "HALO" } else { "NO HALO" };
+    let shield = if l.shield { "SHIELD" } else { "NO SHIELD" };
     let throws = if r.throwables.total() == 0 { " · NO THROWABLES" } else { "" };
-    Some(format!("THE VARIANT'S OWN: {gun} · {halo}{throws}"))
+    Some(format!("THE VARIANT'S OWN: {gun} · {shield}{throws}"))
 }
 
 /// MAG CHECK's options, in the toggle's order.
@@ -907,14 +907,14 @@ fn campaign_rows(data: &vetf_sim::GameData, m: &MatchState, upload_mbit: f32) ->
     ]
 }
 
-/// A LOANER kit as the lobby reads it: "LOANER · AR-7 MAKO · FP-57 WREN · ARMOR T2".
+/// A LOANER kit as the lobby reads it: "LOANER · AR-7 MAKO · FP-57 WREN · SHIELD II".
 fn loaner_line(data: &vetf_sim::GameData, k: &vetf_sim::campaign::LoanerKit) -> String {
     let gun = |id: &str| data.weapon(id).map_or(id.to_uppercase(), |w| w.name.to_uppercase());
     let mut parts = vec![format!("{} · {}", k.name.to_uppercase(), gun(&k.weapon))];
     if let Some(s) = &k.sidearm {
         parts.push(gun(s));
     }
-    parts.push(if k.armor_tier == 0 { "NO HALO".into() } else { format!("ARMOR T{}", k.armor_tier) });
+    parts.push(crate::loadout::tank_name(k.tank));
     parts.join(" · ")
 }
 
@@ -1171,7 +1171,8 @@ struct Seat {
     me: bool,
     host: bool,
     team: Option<Team>,
-    tiers: vetf_sim::ZoneTable<u8>,
+    /// The shield tank's grade.
+    tank: u8,
     weight: vetf_sim::data::WeightClass,
     ping_ms: u16,
     ready: bool,
@@ -1218,7 +1219,7 @@ fn refresh(
             me,
             host: id.0 == 0,
             team: info.team,
-            tiers: loadout.0.halo.tiers,
+            tank: loadout.0.tank.grade,
             weight: loadout.0.weight,
             ping_ms: net.map_or(0, |n| n.ping_ms),
             ready: net.is_some_and(|n| n.ready),
@@ -1357,15 +1358,15 @@ fn refresh(
         });
     }
     let (upload_mbit, upload_high) = lobby_upload(&data, m.snapshot_hz as u32, &seats);
-    // What everyone picks in this mode: one armor tier and one ammo type for six magazines, within the points
+    // What everyone picks in this mode: one shield tank and one ammo type for six magazines, within the points
     // (the host's setting). Agents are dealt at random when the match starts (these modes have no abilities).
     let fixed = variant_loadout_row(&data, m.settings.variant);
     let loadout = match (data.rules.fixed_loadout(m.mode), m.gear_budget()) {
         _ if fixed.is_some() => fixed.unwrap_or_default(),
         (Some(k), Some(pts)) => {
-            format!("NO HALO OR ARMOR T1–T{} · ONE AMMO TYPE · {} MAGS · {pts} PTS", k.armor.len(), k.mags)
+            format!("ANY SHIELD · ONE AMMO TYPE · {} MAGS · {pts} PTS", k.mags)
         }
-        _ => "ANY HALO · AMMO PER MAGAZINE".to_string(),
+        _ => "ANY SHIELD · AMMO PER MAGAZINE".to_string(),
     };
     let host = session.role == Role::Host;
     // The host steps these above (the steppers show them); everyone else reads them here, live.
@@ -1584,11 +1585,11 @@ fn seat_row(
                         t.spawn(tag("BOT"));
                     }
                 });
-                // Only your own halo: another player's is read by scanning them (DIRECTION_LOG 42).
+                // Only your own shield: another player's is read by scanning them (DIRECTION_LOG 42).
                 if s.me {
                     n.spawn(Node { column_gap: px(6), align_items: AlignItems::Center, ..default() }).with_children(
                         |h| {
-                            h.spawn(arc_chip(images, s.tiers));
+                            h.spawn(tank_chip(images, s.tank));
                             h.spawn(weight_squares(weight_lit(s.weight)));
                         },
                     );
@@ -1685,11 +1686,11 @@ mod tests {
         assert!(row.starts_with("LAUNCHERS") && row.contains("NO JETPACK") && row.contains("+18 %"), "{row}");
         assert_eq!(
             variant_loadout_row(&d, Variant::Launchers).as_deref(),
-            Some("THE VARIANT'S OWN: GL-6 BULLFROG · NO HALO · NO THROWABLES")
+            Some("THE VARIANT'S OWN: GL-6 BULLFROG · NO SHIELD · NO THROWABLES")
         );
         assert_eq!(
             variant_loadout_row(&d, Variant::Skyshot).as_deref(),
-            Some("THE VARIANT'S OWN: WARDEN 6–12× · NO HALO · NO THROWABLES")
+            Some("THE VARIANT'S OWN: WARDEN 6–12× · NO SHIELD · NO THROWABLES")
         );
         assert_eq!(variant_loadout_row(&d, Variant::Standard), None);
     }
@@ -1705,7 +1706,7 @@ mod tests {
             me: host,
             host,
             team: None,
-            tiers: Default::default(),
+            tank: 0,
             weight: vetf_sim::data::WeightClass::None,
             ping_ms: 0,
             ready: false,

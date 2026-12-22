@@ -11,7 +11,7 @@
 //! - **banners** across the screen, **intel** cards, the **lead's bar** (its name and health, no number);
 //! - **the down line** while your frame waits for its pod (or is beamed up), and **the debrief** at the end.
 //!
-//! No ammo, no halo, no enemy marker anywhere here.
+//! No ammo, no shield tank, no enemy marker anywhere here.
 
 use super::{data, mission_title};
 use crate::AppState;

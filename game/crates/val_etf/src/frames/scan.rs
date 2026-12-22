@@ -1,5 +1,5 @@
 //! The SCAN skill in the game (DIRECTION_LOG 42; the maths and the numbers are `vetf_sim::scan` and `frames.ron`
-//! `scan`). No halo shows over players: this is how a player reads an enemy's shield.
+//! `scan`). Nothing shows over players: this is how a player reads an enemy's shield.
 //!
 //! - **The client** says whether its scan may run ([`ScanArm`]: with SCAN: AUTO while it plays, with SCAN: HOLD KEY
 //!   while the Scan key is held; never under a screen, paused or dead) and keeps what the host tells it for the HUD
@@ -10,7 +10,7 @@
 //!   completes it sends the target's shield readout ([`ScanResult`]) to the scanner alone, and the SCANNED warning
 //!   ([`ScanWarn`]) to the target when the scanner's frame warns (`frames.ron` `scan_warns`). The scanner's HUD hears
 //!   its progress in steps ([`ScanProgress`]). Nobody else hears any of it.
-//! - **Shields stay private**: no player's halo is on the wire (`vetf_net` `PublicLoadout`, `PublicVitals`), so a
+//! - **Shields stay private**: no player's fuel is on the wire (`vetf_net` `PublicLoadout`, `PublicVitals`), so a
 //!   client learns another's shield only by scanning them. The host sends each joined player their own
 //!   ([`send_own_shields`]: [`OwnShield`], when it changes), and their client puts it back into its own loadout and
 //!   vitals before anything reads them ([`restore_own_shield`]). The host's own client reads the host's world.
@@ -42,7 +42,7 @@ impl Plugin for ScanPlugin {
             .add_systems(Update, (give_scans, receive_scan_arms).chain().run_if(is_hosting))
             .add_systems(FixedUpdate, (run_scans, send_own_shields).in_set(SimSystems::Resolve).run_if(is_hosting))
             // Before anything reads our own loadout and vitals: right after the replication puts them in (without the
-            // halo), before the rollback re-simulates with them.
+            // shield), before the rollback re-simulates with them.
             .add_systems(
                 PreUpdate,
                 restore_own_shield
@@ -173,7 +173,7 @@ pub(crate) fn run_scans(
             alive: !v.health.dead,
             link: sp.link,
             body: body_candidate(&data, id.0, mv),
-            readout: readout(&lo.0.halo_readout(&v.halo)),
+            readout: readout(&lo.0, &v.shield),
         })
         .collect();
     let sight = |a: Vec3, b: Vec3| {
@@ -211,32 +211,12 @@ pub(crate) fn run_scans(
 
 // ---------------------------------------------------------------------------------------------- shields stay private
 
-/// Host only: the [`OwnShield`] a joined player's client last heard, and the ticks since.
+/// Host only: the [`OwnShield`] a joined player's client last heard.
 #[derive(Component, Debug, Default)]
-pub struct ShieldSent {
-    last: Option<OwnShield>,
-    ticks: u32,
-}
+pub struct ShieldSent(Option<OwnShield>);
 
-/// Ticks between two updates of a shield that only regenerates (or whose regen wait only runs down); a drop, a new
-/// wait or a new halo goes at once.
-pub const SHIELD_EVERY_TICKS: u32 = 3;
-
-/// Whether a player's client is due to hear their shield `now`: the first time, at once when it dropped (a hit), its
-/// regen wait started over or the halo changed (a respawn, a new loadout), and every [`SHIELD_EVERY_TICKS`] while it
-/// only regenerates. Never when nothing changed.
-pub fn shield_due(last: Option<&OwnShield>, now: &OwnShield, ticks_since: u32) -> bool {
-    let Some(last) = last else { return true };
-    if last == now {
-        return false;
-    }
-    let dropped = vetf_sim::Zone::ALL.iter().any(|z| now.state.shield[*z] < last.state.shield[*z]);
-    let rewait = now.state.regen_wait_s > last.state.regen_wait_s;
-    let halo = (now.halo, now.weight, &now.armor_id) != (last.halo, last.weight, &last.armor_id);
-    dropped || rewait || halo || ticks_since >= SHIELD_EVERY_TICKS
-}
-
-/// Host, each tick: each joined player's own shield to their client alone, when it is due ([`shield_due`]). The host's
+/// Host, each tick: each joined player's own shield to their client alone, when it changed (a hit, a vial, a new tank; it never
+/// refills by itself, so there is nothing to thin out). The host's
 /// own player reads the host's world (and bots have no client).
 fn send_own_shields(
     mut players: Query<(&PlayerLoadout, &Vitals, &ServerPlayer, &mut ShieldSent)>,
@@ -246,15 +226,13 @@ fn send_own_shields(
         if sp.peer.is_local() {
             continue;
         }
-        sent.ticks = sent.ticks.saturating_add(1);
         let now = OwnShield::of(&lo.0, v);
-        if !shield_due(sent.last.as_ref(), &now, sent.ticks) {
+        if sent.0.as_ref() == Some(&now) {
             continue;
         }
         let Ok(mut s) = senders.get_mut(sp.link) else { continue };
         s.send::<ReliableChannel>(now.clone());
-        sent.last = Some(now);
-        sent.ticks = 0;
+        sent.0 = Some(now);
     }
 }
 
@@ -262,7 +240,7 @@ fn send_own_shields(
 #[derive(Resource, Debug, Default)]
 pub struct OwnShieldNow(pub Option<OwnShield>);
 
-/// A joined client: our own halo and its state back into our loadout and vitals, which the wire leaves without them.
+/// A joined client: our own tank and its fuel back into our loadout and vitals, which the wire leaves without them.
 /// Only what differs is written.
 fn restore_own_shield(
     mut rx: Query<&mut MessageReceiver<OwnShield>, With<Client>>,
@@ -278,10 +256,10 @@ fn restore_own_shield(
     for (mut lo, mut v) in &mut me {
         let (loadout, vitals) = s.differs(&lo.0, &v);
         if loadout {
-            (lo.0.halo, lo.0.weight, lo.0.armor_id) = (s.halo, s.weight, s.armor_id.clone());
+            (lo.0.tank, lo.0.weight) = (s.tank, s.weight);
         }
         if vitals {
-            v.halo = s.state;
+            v.shield = s.state;
         }
     }
 }
@@ -402,13 +380,13 @@ fn receive_scan(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vetf_sim::combat::HaloState;
+    use vetf_sim::shield::ShieldState;
     use vetf_sim::movement::MoveState;
     use vetf_sim::player::Loadout;
 
-    fn player(d: &GameData, id: u64, team: Option<Team>, at: Vec3, tiers: u8) -> Scanned {
+    fn player(d: &GameData, id: u64, team: Option<Team>, at: Vec3, grade: u8) -> Scanned {
         let mut l = Loadout::default_for(d, vetf_sim::data::Mode::Tdm);
-        l.halo.tiers = vetf_sim::ZoneTable::splat(tiers);
+        l.tank = d.shield.tank(grade);
         let mv = PlayerMove(MoveState::spawn(at, 1.0));
         Scanned {
             id,
@@ -416,7 +394,7 @@ mod tests {
             alive: true,
             link: Entity::PLACEHOLDER,
             body: body_candidate(d, id, &mv),
-            readout: readout(&l.halo_readout(&HaloState::full(&l.halo))),
+            readout: readout(&l, &ShieldState::full(&l.tank)),
         }
     }
 
@@ -445,7 +423,7 @@ mod tests {
             let mut st = ScanState::default();
             (0..ticks + 1).find_map(|_| scan_tick(&d, &mut st, me, true, &[enemy], clear)).unwrap()
         };
-        assert_eq!(done.readout.parts.torso.tier, 3, "the target's own shield");
+        assert_eq!(done.readout.grade, 3, "the target's own shield");
         assert_eq!(run(&[mate], true, &clear), None, "a teammate is never scanned");
         assert_eq!(run(&[enemy], true, &wall), None, "no line of sight");
         assert_eq!(run(&[enemy], false, &clear), None, "not armed");
@@ -500,12 +478,12 @@ mod tests {
             d.frames.scan.warns = warns;
             app.insert_resource(Data(Arc::new(d.clone())));
             app.insert_resource(CurrentLevel(Arc::new(Level::default())));
-            let spawn = |app: &mut App, id: u64, team, link, peer, at: Vec3, tier: u8, armed: bool| {
+            let spawn = |app: &mut App, id: u64, team, link, peer, at: Vec3, grade: u8, armed: bool| {
                 let mut l = Loadout::default_for(&d, vetf_sim::data::Mode::Tdm);
-                l.halo.tiers = vetf_sim::ZoneTable::splat(tier);
+                l.tank = d.shield.tank(grade);
                 let v = Vitals {
                     health: vetf_sim::combat::Health::new(d.armor.zone_hp),
-                    halo: HaloState::full(&l.halo),
+                    shield: ShieldState::full(&l.tank),
                     wounds: Default::default(),
                     respawn_s: 0.0,
                     protected_s: 0.0,
@@ -535,7 +513,7 @@ mod tests {
                 .unwrap_or_default();
             assert_eq!(got.len(), 1, "the scanner hears its scan once");
             assert_eq!(got[0].target, 7);
-            assert_eq!(got[0].readout.parts.torso.tier, 3, "the target's own shield");
+            assert_eq!(got[0].readout.grade, 3, "the target's own shield");
             let warned: Vec<ScanWarn> =
                 world.get_mut::<MessageReceiver<ScanWarn>>(host).map(|mut r| r.receive().collect()).unwrap_or_default();
             assert!(warned.is_empty(), "the scanner is not warned");
@@ -567,7 +545,7 @@ mod tests {
             let l = Loadout::default_for(&d, vetf_sim::data::Mode::Tdm);
             let v = Vitals {
                 health: vetf_sim::combat::Health::new(d.armor.zone_hp),
-                halo: HaloState::full(&l.halo),
+                shield: ShieldState::full(&l.tank),
                 wounds: Default::default(),
                 respawn_s: 0.0,
                 protected_s: 0.0,
@@ -598,37 +576,6 @@ mod tests {
         let shipped = GameData::embedded();
         assert!(!shipped.frames.scan.enabled, "frames.ron: scan.enabled false (DESIGN_DELTAS 98)");
         assert!(shipped.frames.scan.dwell_s > 0.0 && shipped.frames.scan.cooldown_s > 0.0);
-    }
-
-    /// A joined player hears their own shield when it changes: at once on a hit, a new regen wait or a new halo, every
-    /// few ticks while it only regenerates, never when nothing changed.
-    #[test]
-    fn the_owner_hears_their_shield_when_it_changes() {
-        let d = GameData::embedded();
-        let l = Loadout::default_for(&d, vetf_sim::data::Mode::Tdm);
-        let v = Vitals {
-            health: vetf_sim::combat::Health::new(d.armor.zone_hp),
-            halo: HaloState::full(&l.halo),
-            wounds: Default::default(),
-            respawn_s: 0.0,
-            protected_s: 0.0,
-            awaiting_respawn: false,
-        };
-        let full = OwnShield::of(&l, &v);
-        assert!(shield_due(None, &full, 0), "the first time");
-        assert!(!shield_due(Some(&full), &full, 99), "nothing changed");
-        let mut hit = full.clone();
-        hit.state.shield.torso -= 5.0;
-        hit.state.regen_wait_s = 3.0;
-        assert!(shield_due(Some(&full), &hit, 0), "a hit goes at once");
-        let mut regen = hit.clone();
-        regen.state.shield.torso += 0.2;
-        regen.state.regen_wait_s = 0.0;
-        assert!(!shield_due(Some(&hit), &regen, 1), "regen waits a few ticks");
-        assert!(shield_due(Some(&hit), &regen, SHIELD_EVERY_TICKS), "then goes");
-        let mut new_halo = full.clone();
-        new_halo.weight = vetf_sim::data::WeightClass::Heavy;
-        assert!(shield_due(Some(&full), &new_halo, 0), "a new halo goes at once");
     }
 
     /// AUTO scans whenever we play, alive; HOLD KEY only while the key is held; never dead, under a screen or paused.

@@ -1,0 +1,54 @@
+// The infill port on the forearm (DIRECTION_LOG 83) and the refuel: where the port sits, and how a vial goes into it
+// (`val_etf` `render/port.rs`). The models are `models/items/shield/port_<i..iv>.glb` and `vial_<i..iv>.glb`
+// (assets/items/src/build_shield_fuel.py). Every length is in metres.
+(
+    // Body models with a port on the left forearm, and where: `along` the forearm from the elbow, `out` of the bone's line
+    // to the skin, and how far the skin tapers toward the wrist there. A model that is not here shows no port.
+    ports: {
+        "a1": (along: 0.074, out: 0.0507, tilt_deg: 2.3),
+        "r6": (along: 0.074, out: 0.0507, tilt_deg: 2.3),
+        "c3": (along: 0.074, out: 0.069, tilt_deg: 2.5),
+    },
+    // The port's lip over the skin: a plugged vial's cap rests on it.
+    lip: 0.006,
+    // Per vial grade: its length to the cap's face, its middle over the model's floor, and its liquid (start, length).
+    vials: (
+        (cap: 0.150, middle: 0.0158, liquid: (0.0011, 0.1239)),
+        (cap: 0.153, middle: 0.0170, liquid: (0.0022, 0.1228)),
+        (cap: 0.156, middle: 0.0184, liquid: (0.0024, 0.1226)),
+        (cap: 0.158, middle: 0.0207, liquid: (0.0030, 0.1220)),
+    ),
+    // The refuel, in shares of the vial's use time: the right hand brings the vial from the hip from `fetch`, has it over
+    // the port by `over` (`lift_m` out of it) and jabs it straight in from `jab` to `plugged`, the thumb on top; it
+    // drains until `drained`, is out again by `out` and back down at the hip at the end.
+    refill: (fetch: 0.08, over: 0.24, jab: 0.27, plugged: 0.30, drained: 0.86, out: 0.91, lift_m: 0.09),
+    // How long the arms take to come into the pose and to leave it (a broken off refuel too).
+    in_s: 0.30,
+    out_s: 0.28,
+    // How brightly the fuel glows, times its grade's colour.
+    glow: 0.45,
+    // The right hand on the vial: how far from the vial's round end its fist is, and its socket from there (the vial held
+    // as a gun's grip: +Y out of the port, +Z away from the right shoulder; `offset`, then `turn` in degrees), its fingers.
+    hold: (from_end: 0.050, grip: (pose: "vial_jab", offset: (-0.0186, 0.027, 0.0053), turn: (-35.0, 0.0, 0.0))),
+    // First person (view axes: +X right, +Y up, -Z ahead): where the left hand goes, which way its elbow bends from the
+    // shoulder, the point the port turns to look at, where the vial comes from and the right elbow's way.
+    first_person: (
+        hand: (0.20, -0.20, -0.42),
+        pole: (-0.30, 0.50, 0.0),
+        look_at: (0.02, 0.50, -0.20),
+        from: (0.30, -0.55, -0.25),
+        pole_r: (0.50, -0.25, 0.0),
+        // Where the right and the left arm hang from meanwhile (out of view: only the forearms show).
+        shoulders: Some(((0.38, -0.28, -0.20), (-0.14, -0.48, -0.32))),
+    ),
+    // Third person, the same in the player's axes, all from the left shoulder (`from` and `pole_r` from the right one).
+    third_person: (
+        hand: (0.26, -0.16, -0.34),
+        pole: (-0.30, -0.35, -0.10),
+        look_at: (0.18, 0.45, -0.25),
+        from: (0.12, -0.52, -0.08),
+        pole_r: (0.45, -0.30, 0.10),
+    ),
+    // The gun meanwhile hangs on its sling: from the right shoulder, and its turn (degrees about X, Y, Z).
+    sling: (at: (-0.16, -0.42, -0.26), turn: (-62.0, 35.0, 0.0)),
+)

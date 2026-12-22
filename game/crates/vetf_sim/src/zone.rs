@@ -1,4 +1,4 @@
-//! Body zones. Health, halo coverage and hitboxes all use the same four zones.
+//! Body zones. Health and hitboxes use the same four zones.
 
 use serde::{Deserialize, Serialize};
 use std::ops::{Index, IndexMut};

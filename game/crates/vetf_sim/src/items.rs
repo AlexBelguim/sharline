@@ -1,12 +1,13 @@
 //! Healing items: data, the per-player kit, using one (predicted, like the weapon) and its effect (host).
 //!
-//! Whole-body items treat every region or every arc at once; region items treat one region, picked on a
+//! A vial refills the shield tank ([`crate::shield`]). Whole-body items treat every region at once; region items treat one region, picked on a
 //! second ring. Using an item lowers the gun for `use_s`; firing, aiming, reloading or sprinting cancels
 //! it and keeps the item. The effect lands on the host when the use finishes.
 
-use crate::combat::{HaloSpec, HaloState, Health};
+use crate::combat::Health;
 use crate::data::Mode;
 use crate::input::{Buttons, InputFrame};
+use crate::shield::{ShieldFile, ShieldState, Tank};
 use crate::weapon::secs_to_ticks;
 use crate::zone::Zone;
 use serde::{Deserialize, Serialize};
@@ -16,7 +17,7 @@ pub const MAX_KIT: usize = 8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ItemScope {
-    /// Every region (HP) or every arc (shield) at once.
+    /// Every region at once (a vial: the shield tank).
     Body,
     /// One region, picked on a second ring.
     Region,
@@ -33,8 +34,9 @@ pub struct ItemSpec {
     pub heal_hp: f32,
     #[serde(default)]
     pub stop_bleed: bool,
+    /// A fuel vial of this grade for the shield tank (0: no vial).
     #[serde(default)]
-    pub shield_frac: f32,
+    pub vial: u8,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -76,13 +78,22 @@ impl ItemsFile {
         self.items.iter().position(|i| i.id == id)
     }
 
-    /// The kit a mode hands out, resolved to item indices (unknown ids are skipped; validation refuses
-    /// them for the shipped data).
-    pub fn kit(&self, mode: Mode) -> Vec<KitSlot> {
+    /// The vial of `grade`, by index.
+    pub fn vial(&self, grade: u8) -> Option<usize> {
+        self.items.iter().position(|i| grade > 0 && i.vial == grade)
+    }
+
+    /// The kit a mode hands out to a player with a shield tank of `grade`, resolved to item indices (unknown ids are
+    /// skipped; validation refuses them for the shipped data). Its vials come in the tank's grade; none without a tank.
+    pub fn kit(&self, mode: Mode, grade: u8) -> Vec<KitSlot> {
         self.kits
             .get(mode)
             .iter()
-            .filter_map(|e| Some(KitSlot { item: self.index(&e.item)? as u8, count: e.count }))
+            .filter_map(|e| {
+                let i = self.index(&e.item)?;
+                let i = if self.items[i].vial > 0 { self.vial(grade)? } else { i };
+                Some(KitSlot { item: i as u8, count: e.count })
+            })
             .take(MAX_KIT)
             .collect()
     }
@@ -267,17 +278,18 @@ pub fn would_help(
     spec: &ItemSpec,
     zone: Option<Zone>,
     health: &Health,
-    halo: &HaloState,
-    halo_spec: &HaloSpec,
+    file: &ShieldFile,
+    tank: &Tank,
+    shield: &ShieldState,
 ) -> bool {
     if health.dead {
         return false;
     }
-    zones(spec, zone).into_iter().any(|z| {
-        (spec.heal_hp > 0.0 && health.hp[z] < health.max[z])
-            || (spec.stop_bleed && health.bleeding.active[z] > health.bleeding.residual[z])
-            || (spec.shield_frac > 0.0 && halo.shield[z] < halo_spec.capacity[z])
-    })
+    (spec.vial > 0 && shield.can_refill(file, tank, spec.vial).is_ok())
+        || zones(spec, zone).into_iter().any(|z| {
+            (spec.heal_hp > 0.0 && health.hp[z] < health.max[z])
+                || (spec.stop_bleed && health.bleeding.active[z] > health.bleeding.residual[z])
+        })
 }
 
 /// Apply a finished item (host). Returns whether it changed anything.
@@ -285,10 +297,11 @@ pub fn apply(
     spec: &ItemSpec,
     zone: Option<Zone>,
     health: &mut Health,
-    halo: &mut HaloState,
-    halo_spec: &HaloSpec,
+    file: &ShieldFile,
+    tank: &Tank,
+    shield: &mut ShieldState,
 ) -> bool {
-    let helped = would_help(spec, zone, health, halo, halo_spec);
+    let helped = would_help(spec, zone, health, file, tank, shield);
     if health.dead {
         return false;
     }
@@ -299,10 +312,9 @@ pub fn apply(
         if spec.stop_bleed {
             health.bleeding.treat(z);
         }
-        if spec.shield_frac > 0.0 {
-            let cap = halo_spec.capacity[z];
-            halo.shield[z] = (halo.shield[z] + cap * spec.shield_frac).min(cap);
-        }
+    }
+    if spec.vial > 0 {
+        let _ = shield.refill(file, tank, spec.vial);
     }
     helped
 }
@@ -318,17 +330,17 @@ mod tests {
     }
 
     fn slot_of(d: &GameData, mode: Mode, id: &str) -> u8 {
-        d.items.kit(mode).iter().position(|k| d.items.items[k.item as usize].id == id).unwrap() as u8
+        d.items.kit(mode, 2).iter().position(|k| d.items.items[k.item as usize].id == id).unwrap() as u8
     }
 
     #[test]
     fn team_deathmatch_only_hands_out_whole_body_items() {
         let d = GameData::embedded();
-        let tdm = d.items.kit(Mode::Tdm);
+        let tdm = d.items.kit(Mode::Tdm, 2);
         assert!(!tdm.is_empty());
         assert!(tdm.iter().all(|k| d.items.spec(k).scope == ItemScope::Body));
         assert!(!d.rules.rulesets.get(Mode::Tdm).regional_items);
-        let range = d.items.kit(Mode::Range);
+        let range = d.items.kit(Mode::Range, 2);
         assert!(range.iter().any(|k| d.items.spec(k).scope == ItemScope::Region));
         assert_eq!(d.rules.rulesets.get(Mode::Range), Ruleset::FULL);
     }
@@ -348,7 +360,7 @@ mod tests {
     #[test]
     fn using_takes_use_time_then_spends_one() {
         let d = GameData::embedded();
-        let kit = d.items.kit(Mode::Tdm);
+        let kit = d.items.kit(Mode::Tdm, 2);
         let mut s = ItemState::new(&kit);
         let slot = slot_of(&d, Mode::Tdm, "trauma_kit");
         let (i, z) = encode_pick(slot, None);
@@ -371,8 +383,8 @@ mod tests {
     #[test]
     fn firing_or_sprinting_cancels_and_keeps_the_item() {
         let d = GameData::embedded();
-        let kit = d.items.kit(Mode::Tdm);
-        let slot = slot_of(&d, Mode::Tdm, "halo_cell");
+        let kit = d.items.kit(Mode::Tdm, 2);
+        let slot = slot_of(&d, Mode::Tdm, "vial_2");
         let (i, z) = encode_pick(slot, None);
         for (bits, lowered) in [(Buttons::FIRE, false), (Buttons::ADS, false), (Buttons::RELOAD, false), (0, true)] {
             let mut s = ItemState::new(&kit);
@@ -390,7 +402,7 @@ mod tests {
     #[test]
     fn region_items_need_a_region_and_body_items_refuse_one() {
         let d = GameData::embedded();
-        let kit = d.items.kit(Mode::Range);
+        let kit = d.items.kit(Mode::Range, 2);
         let gauze = slot_of(&d, Mode::Range, "gauze");
         let trauma = slot_of(&d, Mode::Range, "trauma_kit");
         let mut s = ItemState::new(&kit);
@@ -408,34 +420,26 @@ mod tests {
     }
 
     #[test]
-    fn whole_body_items_treat_every_region_or_arc() {
+    fn whole_body_items_treat_every_region() {
         let d = GameData::embedded();
-        let armor = crate::data::legacy::halo(&d, "arm_bulwark_vanguard");
-        let spec = HaloSpec::from_armor(&armor);
-        let mut halo = HaloState::full(&spec);
+        let tank = d.shield.tank(4);
+        let mut shield = ShieldState::full(&tank);
         let mut hp = Health::new(d.armor.zone_hp);
         let trauma = &d.items.items[d.items.index("trauma_kit").unwrap()];
-        let cell = &d.items.items[d.items.index("halo_cell").unwrap()];
-        assert!(!would_help(trauma, None, &hp, &halo, &spec), "full health");
+        assert!(!would_help(trauma, None, &hp, &d.shield, &tank, &shield), "full health");
         hp.apply(Zone::Legs, 200.0, &d.weapons.spill_to_torso);
         hp.apply(Zone::Head, 20.0, &d.weapons.spill_to_torso);
         assert!(hp.is_broken(Zone::Legs));
-        assert!(apply(trauma, None, &mut hp, &mut halo, &spec));
+        assert!(apply(trauma, None, &mut hp, &d.shield, &tank, &mut shield));
         assert!(!hp.is_broken(Zone::Legs), "a healed limb is no longer broken");
         assert_eq!(hp.hp[Zone::Head], hp.max[Zone::Head]);
-        for z in Zone::ALL {
-            halo.shield[z] = 0.0;
-        }
-        apply(cell, None, &mut hp, &mut halo, &spec);
-        assert_eq!(halo.shield, spec.capacity, "a halo cell refills every arc");
     }
 
     #[test]
     fn region_items_treat_one_region() {
         let d = GameData::embedded();
-        let armor = crate::data::legacy::halo(&d, "arm_bulwark_vanguard");
-        let spec = HaloSpec::from_armor(&armor);
-        let mut halo = HaloState::full(&spec);
+        let tank = d.shield.tank(4);
+        let mut shield = ShieldState::full(&tank);
         let mut hp = Health::new(d.armor.zone_hp);
         let shr = d
             .ammo
@@ -448,13 +452,30 @@ mod tests {
         hp.bleeding.add_stack(Zone::Arms, &bleed);
         hp.bleeding.add_stack(Zone::Legs, &bleed);
         let gauze = &d.items.items[d.items.index("gauze").unwrap()];
-        assert!(!would_help(gauze, Some(Zone::Head), &hp, &halo, &spec));
-        apply(gauze, Some(Zone::Arms), &mut hp, &mut halo, &spec);
+        assert!(!would_help(gauze, Some(Zone::Head), &hp, &d.shield, &tank, &shield));
+        apply(gauze, Some(Zone::Arms), &mut hp, &d.shield, &tank, &mut shield);
         assert_eq!(hp.bleeding.active[Zone::Arms], bleed.residual_hp_per_s, "only the residual stays");
         assert_eq!(hp.bleeding.active[Zone::Legs], bleed.hp_per_s, "other regions untouched");
-        let patch = &d.items.items[d.items.index("arc_patch").unwrap()];
-        halo.shield[Zone::Torso] = 0.0;
-        apply(patch, Some(Zone::Torso), &mut hp, &mut halo, &spec);
-        assert!((halo.shield[Zone::Torso] - spec.capacity[Zone::Torso] * patch.shield_frac).abs() < 1e-4);
+    }
+
+    /// A vial refills the tank and nothing else, and the kit hands out the ones the tank takes.
+    #[test]
+    fn a_vial_refills_the_tank() {
+        let d = GameData::embedded();
+        let vials = |grade| -> Vec<u8> {
+            d.items.kit(Mode::Tdm, grade).iter().map(|k| d.items.spec(k).vial).filter(|v| *v > 0).collect()
+        };
+        assert_eq!((vials(0), vials(1), vials(4)), (vec![], vec![1], vec![4]));
+        let tank = d.shield.tank(3);
+        let (mut shield, mut hp) = (ShieldState::full(&tank), Health::new(d.armor.zone_hp));
+        hp.apply(Zone::Legs, 20.0, &d.weapons.spill_to_torso);
+        let vial = |grade| &d.items.items[d.items.vial(grade).unwrap()];
+        assert!(!apply(vial(3), None, &mut hp, &d.shield, &tank, &mut shield), "a full tank");
+        shield = ShieldState::default();
+        assert!(!apply(vial(4), None, &mut hp, &d.shield, &tank, &mut shield), "too dense for the tank");
+        assert!(!shield.is_up());
+        assert!(apply(vial(2), None, &mut hp, &d.shield, &tank, &mut shield));
+        assert_eq!((shield.fuel, shield.grade), (d.shield.capacity(2), 2));
+        assert!(hp.hp.legs < hp.max.legs, "it heals nothing");
     }
 }

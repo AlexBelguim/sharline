@@ -70,7 +70,7 @@ pub enum Order {
     /// One pod round from `from` along `dir` (unit): the host traces it against the level and the frames.
     Fire { from: Vec3, dir: Vec3, damage: f32 },
     /// A lunge or a discharge lands on `victim`.
-    Strike { victim: u64, damage: f32, zone: Zone, slow_s: f32, regen_pause_s: f32 },
+    Strike { victim: u64, damage: f32, zone: Zone, slow_s: f32 },
     /// The battery's overload bursts: it hurts frames and machines around it.
     Burst { at: Vec3, radius: f32, damage: f32 },
     /// The Caretaker net: tell machines near `at` about the frame there.
@@ -722,7 +722,6 @@ impl Machine {
                         damage: m.damage,
                         zone: m.zone,
                         slow_s: m.slow_s,
-                        regen_pause_s: m.regen_pause_s,
                     });
                 }
                 if self.act_t >= m.time_s {
@@ -869,7 +868,6 @@ impl Machine {
                 damage: m.damage,
                 zone: l.zone,
                 slow_s: m.slow_s,
-                regen_pause_s: m.regen_pause_s,
             });
             self.destroy();
             orders.push(Order::Spent);

@@ -277,7 +277,7 @@
         // ------------------------------------------------------------------ hits (you hear your own)
         "combat/hit_flesh": (files: ["combat/hit_flesh.ogg"], category: Hits, volume: 0.7, pitch_jitter: 0.04),
         "combat/hit_head": (files: ["combat/hit_head.ogg"], category: Hits, volume: 0.8, pitch_jitter: 0.02),
-        // Pitched up per halo tier by `shield_hit_pitch` below (the jitter goes on top).
+        // Pitched up per shield grade by `shield_hit_pitch` below (the jitter goes on top).
         "combat/shield_hit": (files: ["combat/shield_hit.ogg"], category: Hits, volume: 0.6, pitch_jitter: 0.02),
         "combat/shield_break": (files: ["combat/shield_break.ogg"], category: Hits, volume: 0.75, pitch_jitter: 0.03),
         "combat/kill": (files: ["combat/kill.ogg"], category: Hits, volume: 0.75),
@@ -294,7 +294,7 @@
         // recorded voice line drops in as its own sound here, named in that tier's `voice` in rules.ron.
         "announcer/streak_5": (files: ["announcer/streak_5.ogg"], category: Hits, volume: 0.6),
         "announcer/streak_10": (files: ["announcer/streak_10.ogg"], category: Hits, volume: 0.65),
-        // ------------------------------------------------------------------ items (ABILITIES & HALOS slider)
+        // ------------------------------------------------------------------ items (ABILITIES & SHIELDS slider)
         "items/heal": (
             files: ["items/heal.ogg"], category: Abilities, volume: 0.7, pitch_jitter: 0.03, class: "item",
         ),
@@ -446,7 +446,7 @@
     // Footsteps follow the speed over the ground, never the keys. The surface is the look of the floor under
     // the feet: Ground is grass, Gravel gravel, Floor wood, anything else concrete. Below `silent_below_mps`
     // there are no steps: walking (2.6 m/s) and crouching (2.4 m/s) are silent; the slowest run (backwards, with
-    // a Heavy halo and the Warden: 3.3 m/s) is heard. Steps come at `cadence_base_hz + cadence_per_mps * speed` per second (at
+    // a Heavy tank and the Warden: 3.3 m/s) is heard. Steps come at `cadence_base_hz + cadence_per_mps * speed` per second (at
     // most `cadence_max_hz`): 2.6/s jogging, 3.3/s sprinting. Their volume rises from `quiet_volume` just above
     // the silent speed to `loud_volume` at `loud_mps` (sprint). Your own steps play at `own_volume`.
     footsteps: (
@@ -480,9 +480,9 @@
         "fjord_range": "ambient/range_loop",
     },
 
-    // The shield tink's pitch per halo tier of the arc that was hit, T1..T4 (about two semitones a tier).
+    // The shield tink's pitch per shield grade of the arc that was hit, T1..T4 (about two semitones a tier).
     shield_hit_pitch: (1.0, 1.12, 1.26, 1.41),
-    // When your own halo takes a hit, its tink plays under the damage sound at this volume.
+    // When your own shield takes a hit, its tink plays under the damage sound at this volume.
     own_shield_hit_volume: 0.6,
 
     // Menu and hub-screen buttons: hover ticks at most every `hover_gap_s`. A press plays ui/back for a button

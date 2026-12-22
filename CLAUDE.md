@@ -10,8 +10,8 @@ small team deathmatch map. Multiplayer is host-and-join: the user hosts from ins
 - `art/STYLE_GUIDE.md`: the art bible. It covers axes and handedness (front = −Y, a character's or shooter's
   RIGHT = −X), palette, budgets and tools.
 - `art/WEAPON_MODULAR_SPEC.md`: modular weapons, socket names and rail standard.
-- `art/HALO_SHIELD_SPEC.md`: the halo shield's look (tier colours, the per-part arcs, the hit and break effects).
-  Since DIRECTION_LOG 41-42 the halo is built from halo cores and is not shown above players; see the note at its top.
+- `art/HALO_SHIELD_SPEC.md`: the old halo shield's look. Only its four colours still hold (white, blue, violet, gold);
+  the shield is DIRECTION_LOG 83 now, see the note at its top.
 - `design/`: game design for the slice (systems + netcode GDD, maps, UI). Its numbers are the source of truth
   for gameplay.
 
@@ -19,8 +19,10 @@ small team deathmatch map. Multiplayer is host-and-join: the user hosts from ins
 - **No exact ammo counters anywhere**, on guns or in the HUD. Players mag-check for an estimate. One user-approved
   exception (DIRECTION_LOG 18): an optional setting (a host match setting in TDM/FFA, a personal toggle on the
   range; off by default) shows a permanent exact ammo counter on the HUD and in the mag-check popup.
-- Armor is equipment any agent can wear: halo cores socketed into the head, torso, arms and legs (DIRECTION_LOG 41).
-  Characters have no built-in armor tiers.
+- Armor is one body shield run on liquid fuel (DIRECTION_LOG 83): hits burn the fuel down and only
+  vials refill it, through a small infill port on the forearm; empty means no shield. The grade (I to IV) is how much
+  pressure the robot holds, and any frame can have any grade; characters have no built-in armor
+  tiers. How much fuel is left is only ever told to its owner.
 - No halo is shown above players (DIRECTION_LOG 42). Players read an enemy's shield from the shield flash when they
   hit. The SCAN (hold the crosshair on them for about a second) is switched off for now (DIRECTION_LOG 45,
   `frames.ron` `scan.enabled`).

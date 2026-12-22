@@ -1,11 +1,11 @@
 // Match rules for team deathmatch and free-for-all on Showhome, and the default loadout.
 //
 // The team deathmatch and free-for-all loadout (user direction 2026-10-08, DIRECTION_LOG 17) is
-// `deathmatch_loadout` below: a player picks a gun and its parts (the magazine type among them), ONE armor
-// tier and ONE ammo type, and pays points for them (and for a priced optic) against the mode's `gear_budget`.
+// `deathmatch_loadout` below: a player picks a gun and its parts (the magazine type among them), ONE shield
+// tank and ONE ammo type, and pays points for them (and for a priced optic) against the mode's `gear_budget`.
 (
     tdm: (
-        // Points: armor tier + ammo type (paid once) + magazine type + optic must fit (see deathmatch_loadout).
+        // Points: shield tank + ammo type (paid once) + magazine type + optic must fit (see deathmatch_loadout).
         gear_budget: 8,
         score_limit: 50,          // "TDM - first to 50" (design/ui/mockups/png/01_hud.png)
         time_limit_s: 600.0,      // placeholder: the design does not fix a match length yet
@@ -15,7 +15,7 @@
         max_players: 10,          // 5 v 5 max on Showhome
         kill_refill_mags: 1,      // user direction 2026-10-07: every kill refills one magazine
         // An assist (Tab scoreboard A and KDA): anyone but the killer who dealt at least this much damage
-        // (halo + health) to the victim in the last assist_window_s seconds before the kill. Enemies of the
+        // (shield + health) to the victim in the last assist_window_s seconds before the kill. Enemies of the
         // victim only. Placeholders (item 9-pre). The same for a death no player caused (a fall, the level,
         // bleeding, later fire): whoever hurt them within the window still assists (item 9a3).
         assist_min_damage: 40.0,
@@ -151,10 +151,7 @@
     // game/DESIGN_DELTAS.md).
     // - No agent pick: these modes have no abilities, and the host deals every player a random agent at the
     //   start of the match (agents.ron). The jetpack stays.
-    // - One halo for everyone (DIRECTION_LOG 41: no core types): the armor pick sets its cores per part.
-    // - ONE armor pick: NO HALO, or a tier that is a fixed combination of per-arc tiers (each arc's cores: armor.ron
-    //   cores_per_tier per tier), each arc within armor.ron's loadout_tier_caps. T4 is the best combination a loadout
-    //   allows.
+    // - ONE shield tank (DIRECTION_LOG 83): none, or grade I to IV. Its vials come with it.
     // - `mags` magazines of the picked type (the gun's `mag` attachment), all loaded with the ONE picked ammo
     //   type. The ammo's points are its gear_cost in ammo.ron (STD 0, AP and RIP I / II / III 1 / 2 / 4), paid
     //   once, not per magazine.
@@ -163,22 +160,15 @@
     // best ammo with the drum, and every gun fits every tier with standard ammo and its standard magazine.
     deathmatch_loadout: (
         mags: 6,
-        armor: [
-            (tiers: (head: 1, torso: 1, arms: 1, legs: 1), points: 1),  // T1: Light (4 tier points)
-            (tiers: (head: 2, torso: 2, arms: 2, legs: 2), points: 2),  // T2: Medium (8)
-            (tiers: (head: 3, torso: 3, arms: 1, legs: 1), points: 3),  // T3: Medium (8), head and torso first
-            (tiers: (head: 4, torso: 4, arms: 3, legs: 2), points: 5),  // T4: Heavy (13), every arc at its cap
-        ],
-        // NO HALO (DIRECTION_LOG 18): the first armor pick, every arc 0 (weight class None, armor.ron's fastest
-        // weight_effects) for these points.
-        no_halo_points: 0,
+        // The shield tank, grade I to IV (shield.ron: what it holds and weighs). No tank is free.
+        tank_points: (1, 2, 3, 5),
         // Each gun's standard magazine (mag_30, mag_5, skink_mag_40) is free.
         mag_points: {"mag_45": 1, "mag_8": 1, "skink_mag_60": 1, "mag_drum60": 2, "hornet_mag_45": 1, "heron_mag_20": 1, "bison_tube_8": 1, "walrus_tube_7": 1, "lantern_cell_hc": 1,
             "mastiff_mag_9": 1, "wren_mag_30": 1},
         // Optics are free except the variable 1-3x (item 8d: the extra, dearer one next to the free fixed 3x).
         optic_points: {"optic_1_3x": 1},
         // Round 5 (design/systems/ROUND5_GUNS.md): tiered parts (stocks, rail grips, compensators) cost their tier's
-        // points, T1 / T2 / T3. A full T3 build (stock, grip and compensator) is 6: it fits with NO HALO and AP II, or
+        // points, T1 / T2 / T3. A full T3 build (stock, grip and compensator) is 6: it fits with NO SHIELD and AP II, or
         // T2 armour and standard ammo, but never with T4 armour (5) and the best ammo.
         tier_points: [0, 1, 2],
         // Untiered parts with a price: a suppressor (no flash, a quiet shot heard half as far, a dim tracer).
@@ -206,13 +196,13 @@
         // (weapon_slots below); the Loadout screen picks another or NONE.
         sidearm: Some("fp57_wren"),
         // Up to six magazines in slot order, each with its own ammo (the gun range); slot 1 starts in the gun.
-        // Team deathmatch and free-for-all load deathmatch_loadout.mags of them with slot 1's ammo, and wear the
-        // armor tier of the halo's best head or torso arc (H2 T2: T2).
+        // Team deathmatch and free-for-all load deathmatch_loadout.mags of them with slot 1's ammo, and
+        // carry the tank below.
         // Tap reload takes the next slot in order; hold reload opens the radial to pick one.
         mags: [(kind: Standard, tier: 1), (kind: Standard, tier: 1), (kind: Standard, tier: 1), (kind: Standard, tier: 1)],
         attachments: ["optic_holo", "mako_stock_standard", "mag_30"],
-        // The halo's cores per part: head and torso at T2 (4 cores each), no arms or legs.
-        halo: (head: 4, torso: 4, arms: 0, legs: 0),
+        // The shield tank's grade (0: none).
+        tank: 2,
     ),
     // The gun range: throwables to practise with, every life (and two throwing knives).
     range_throwables: (smoke: 3, molotov: 3, knife: 2, emp: 3, gas: 3),
@@ -288,7 +278,7 @@
         time_limit_min: (min: 2, max: 30, step: 1),     // whole minutes
         respawn_s: (min: 1, max: 15, step: 1),          // whole seconds before RESPAWN
         kill_refill_mags: (min: 0, max: 2, step: 1),    // magazines a kill refills
-        // Loadout points. Never under 2: the default loadout (T2 halo, standard ammo and magazine) must fit.
+        // Loadout points. Never under 2: the default loadout (tank II, standard ammo and magazine) must fit.
         gear_budget: (min: 2, max: 20, step: 1),
         // The battle royale's BOTS (also capped by the free seats).
         bots: (min: 0, max: 23, step: 1),
@@ -302,7 +292,7 @@
         // SKYSHOT (playtest round 4: "low gravity, no armor, only sniper, no loadout settings, one shot one kill").
         // A third of the gravity, so a jump floats; a 2.2 m jump (a full one would be 3 m at this gravity), more
         // air control to steer the long hang time, no jetpack, and no fall damage (falls are slow). Everyone
-        // carries the Warden with its 6-12x scope and standard parts, no halo, no throwables.
+        // carries the Warden with its 6-12x scope and standard parts, no shield, no throwables.
         // Playtest round 4, second take ("the jumping is too low, do 5x, and the gravity is still too high"): a fifth
         // of the gravity and an 11 m jump (5x the first 2.2 m): about 2.4 s up and 4.8 s in the air, with more air
         // control to steer it.
@@ -314,18 +304,18 @@
             fall_damage: false,
             // The user ("flying scoutsman should allow you to choose a visor, and that's all in the loadout"): each
             // player picks the Warden's optic on the Loadout screen; the 6-12x until they do. Nothing else changes.
-            fixed_loadout: Some((weapon: "vk50_warden", attachments: ["optic_sniper"], halo: false, choose: [optic])),
+            fixed_loadout: Some((weapon: "vk50_warden", attachments: ["optic_sniper"], shield: false, choose: [optic])),
             one_shot_kill: true,
             throwables: (smoke: 0, molotov: 0),
         ),
         // LAUNCHERS (playtest round 4: "a grenade launcher only mode, no jetpack, you move faster"). Everyone carries
-        // the GL-6 Bullfrog (weapons.ron: six 40 mm grenades a cylinder, a long reload), no halo, no throwables, no
+        // the GL-6 Bullfrog (weapons.ron: six 40 mm grenades a cylinder, a long reload), no shield, no throwables, no
         // jetpack, and runs 18 % faster (walk, jog, sprint and crouch; the slide and the air follow from the run).
         // The grenades' blast knocks you around: jump, look down and fire for a grenade jump.
         Launchers: (
             move_speed_mult: 1.18,
             jetpack: false,
-            fixed_loadout: Some((weapon: "gl6_bullfrog", attachments: [], halo: false)),
+            fixed_loadout: Some((weapon: "gl6_bullfrog", attachments: [], shield: false)),
             throwables: (smoke: 0, molotov: 0),
         ),
     },

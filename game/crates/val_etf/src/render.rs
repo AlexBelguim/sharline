@@ -10,7 +10,6 @@
 //! and frustrated shake are [`dry_fire`]'s. A covered space's dimmer light and fog are [`interior`]'s. Other players'
 //! bodies are Blender Studio's Rain, animated ([`rain`]); a capsule stands in where her model is missing.
 
-pub mod armor;
 mod bounty_reveal;
 mod camera_fx;
 pub mod claw;
@@ -22,6 +21,7 @@ pub mod frame_look;
 pub mod friend_foe;
 pub mod hit_fx;
 pub mod holster;
+pub mod port;
 pub mod ink;
 pub mod inspect;
 pub mod interior;
@@ -89,7 +89,7 @@ impl Plugin for RenderPlugin {
             .add_plugins(status_fx::StatusFxPlugin)
             .add_plugins(interior::InteriorPlugin)
             .add_plugins(rain::RainPlugin)
-            .add_plugins(armor::ArmorPlugin)
+            .add_plugins(port::PortPlugin)
             .add_plugins(pack::PackPlugin)
             .add_plugins(frame_look::FrameLookPlugin)
             .add_systems(Startup, setup_menu_camera)
@@ -445,7 +445,7 @@ fn wedge_mesh(b: &Brush, rise: Vec3) -> Mesh {
         .with_inserted_indices(Indices::U32(indices))
 }
 
-/// Halo tier colours (art/HALO_SHIELD_SPEC.md), linear RGB: the shield flash on a hit (`hit_fx`) and the HUD.
+/// Shield grade colours (art/HALO_SHIELD_SPEC.md), linear RGB: the shield flash on a hit (`hit_fx`) and the HUD.
 pub fn tier_color(tier: u8) -> LinearRgba {
     match tier {
         1 => LinearRgba::rgb(0.85, 0.88, 0.92),
@@ -1085,7 +1085,7 @@ mod tests {
     use super::*;
 
     /// No halo above players (DIRECTION_LOG 42): another player gets a body (the capsule and head without Rain's
-    /// model) and a gun, and nothing over the head, whatever halo they wear (four T4 arcs, or none at all).
+    /// model) and a gun, and nothing over the head, whatever shield tank they carry.
     #[test]
     fn no_halo_is_spawned_over_players() {
         let mut app = App::new();
@@ -1098,10 +1098,10 @@ mod tests {
         app.add_systems(Update, attach_player_visuals);
         let data = vetf_sim::GameData::embedded();
         let mut heavy = vetf_sim::player::Loadout::default_for(&data, vetf_sim::data::Mode::Tdm);
-        heavy.halo.tiers = vetf_sim::ZoneTable::splat(4);
+        heavy.tank = data.shield.tank(4);
         heavy.weight = vetf_sim::data::WeightClass::Heavy;
         let mut none = heavy.clone();
-        none.halo.tiers = vetf_sim::ZoneTable::splat(0);
+        none.tank = vetf_sim::shield::Tank::NONE;
         none.weight = vetf_sim::data::WeightClass::None;
         let mut players = Vec::new();
         for (id, loadout) in [(7, heavy), (8, none)] {
@@ -1125,7 +1125,7 @@ mod tests {
             let meshes = all.iter().filter(|e| app.world().get::<Mesh3d>(**e).is_some()).count();
             drawn.push(meshes);
         }
-        assert_eq!(drawn, [2, 2], "the capsule and the head, the same whatever the halo");
+        assert_eq!(drawn, [2, 2], "the capsule and the head, the same whatever the tank");
     }
 
     /// Map-kit review K9: a kerb step on flat ground eases the view up over the time constant instead of a jump;

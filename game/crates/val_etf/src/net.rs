@@ -293,17 +293,27 @@ pub enum NetRequest {
 }
 
 fn auto_start(cli: Res<Cli>, mut requests: MessageWriter<NetRequest>) {
+    if let Some(req) = start_request(&cli) {
+        requests.write(req);
+    }
+}
+
+/// What the command line starts, if anything.
+fn start_request(cli: &Cli) -> Option<NetRequest> {
+    // `--mission` alone and offline is the quest as the menu starts it, on its own map
+    if let (true, Some(id)) = (cli.offline, &cli.mission) {
+        return Some(NetRequest::Mission { id: id.clone() });
+    }
     if let Some(map) = &cli.host {
         let map = if map.is_empty() { "harbour_yard".into() } else { map.clone() };
         let lobby = !cli.live;
-        requests.write(if cli.offline {
+        return Some(if cli.offline {
             NetRequest::HostOffline { map, lobby }
         } else {
             NetRequest::Host { map, lobby }
         });
-    } else if let Some(address) = &cli.join {
-        requests.write(NetRequest::Join { address: address.clone() });
     }
+    cli.join.as_ref().map(|address| NetRequest::Join { address: address.clone() })
 }
 
 /// Run the simulation at `tick_hz` from now on: the session's copy of the data (everything that counts ticks
@@ -918,6 +928,23 @@ fn poll_internet(mut session: ResMut<Session>, mut requests: MessageWriter<NetRe
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_quest_from_the_command_line_starts_as_from_the_menu() {
+        let quest = Cli {
+            host: Some("harbour_front".into()),
+            live: true,
+            offline: true,
+            mission: Some("q1_nobody_home".into()),
+            ..Cli::default()
+        };
+        assert!(matches!(start_request(&quest), Some(NetRequest::Mission { id }) if id == "q1_nobody_home"));
+        let alone = Cli { mission: None, ..quest.clone() };
+        assert!(matches!(start_request(&alone), Some(NetRequest::HostOffline { lobby: false, .. })));
+        let hosted = Cli { offline: false, ..quest };
+        assert!(matches!(start_request(&hosted), Some(NetRequest::Host { lobby: false, .. })));
+        assert!(start_request(&Cli::default()).is_none());
+    }
 
     #[test]
     fn host_settings_follow_the_data() {

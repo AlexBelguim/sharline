@@ -92,7 +92,7 @@ pub fn item_name(item: &Item, data: &vetf_sim::GameData) -> String {
         }
         ItemKind::Heal(id) => data.items.items.iter().find(|i| i.id == *id).map_or(id.clone(), |i| i.label.clone()),
         ItemKind::Throw(k) => format!("{k:?}"),
-        ItemKind::Core => "HALO CORE".into(),
+        ItemKind::Tank(g) => format!("SHIELD PORT {}", crate::loadout::text::grade_numeral(*g)),
         ItemKind::Rig(id) => data.inventory.rig(id).map_or(id.clone(), |r| r.name.clone()),
         ItemKind::Bag { id, .. } => data.inventory.bag(id).map_or(id.clone(), |b| b.name.clone()),
         ItemKind::Key(id) => data.loot.keys.iter().find(|k| k.id == *id).map_or(id.clone(), |k| k.label.clone()),
@@ -417,14 +417,14 @@ mod tests {
         assert!(!pip_above("AmmoBox_Body", "_Pip_", 1));
     }
 
-    /// The loot finds its item models: the HALO CORE is the core, loose rounds are their class's box with the type's
+    /// The loot finds its item models: a shield tank is the tank of its grade, loose rounds are their class's box with the type's
     /// band and the tier's pips, a molotov hides its lit rag on the ground; an item with no model yet falls back to a
     /// box (no look).
     #[test]
     fn loot_items_find_their_models_and_dressing() {
         let v = ItemVisuals::embedded();
-        let core = v.look_kind(&ItemKind::Core).expect("the HALO CORE has a look");
-        assert!(core.model.is_some_and(|m| m.contains("halo_core")), "{:?}", core.model);
+        let tank = v.look_kind(&ItemKind::Tank(3)).expect("a shield tank has a look");
+        assert!(tank.model.is_some_and(|m| m.contains("port_iii")), "{:?}", tank.model);
         let ap2 = AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 2 };
         let rounds = v.look_kind(&ItemKind::Rounds { class: WeaponClass::AssaultRifle, ammo: ap2 }).expect("rounds");
         assert_eq!(rounds.pips.map(|p| p.1), Some(2));

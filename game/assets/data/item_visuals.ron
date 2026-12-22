@@ -18,17 +18,18 @@
 //   default parts with the default magazine in, `icon_no_mag` without a magazine.
 // - Parts and magazines: the part's own GLB (weapon_models.ron), lying as it sits on the gun.
 // - Keys: every key (loot.ron `keys`) is the same fob.
-// - The halo core (one item, stackable, socketed into the halo's body slots) and the socket glyphs for the
-//   halo's eight core sockets per body part.
-// - `pending`: ids with no visual yet (`gun:`, `part:`, `heal:`, `throw:`, `rig:`, `bag:`, `key:`, `material:` or `halo_core`).
+// - Tanks: the shield by grade: its infill port out of the arm (the one worn on the arm is port_<grade>.glb).
+// - `pending`: ids with no visual yet (`gun:`, `part:`, `heal:`, `throw:`, `rig:`, `bag:`, `key:`, `material:` or `tank:`).
 (
     px_per_cell: 64,
     heals: {
         "gauze": (model: Some("models/items/heals/gauze.glb"), icon: "ui/items/gauze.png", cells: (1, 1), centre: 0.0198),
         "field_dressing": (model: Some("models/items/heals/field_dressing.glb"), icon: "ui/items/field_dressing.png", cells: (1, 1), centre: 0.0125),
-        "arc_patch": (model: Some("models/items/heals/arc_patch.glb"), icon: "ui/items/arc_patch.png", cells: (1, 1), centre: 0.015),
         "trauma_kit": (model: Some("models/items/heals/trauma_kit.glb"), icon: "ui/items/trauma_kit.png", cells: (2, 1), centre: 0.0637),
-        "halo_cell": (model: Some("models/items/heals/halo_cell.glb"), icon: "ui/items/halo_cell.png", cells: (1, 2), centre: 0.0865),
+        "vial_1": (model: Some("models/items/shield/vial_i.glb"), icon: "ui/items/vial_1.png", cells: (1, 1), centre: 0.0158),
+        "vial_2": (model: Some("models/items/shield/vial_ii.glb"), icon: "ui/items/vial_2.png", cells: (1, 1), centre: 0.017),
+        "vial_3": (model: Some("models/items/shield/vial_iii.glb"), icon: "ui/items/vial_3.png", cells: (1, 1), centre: 0.0184),
+        "vial_4": (model: Some("models/items/shield/vial_iv.glb"), icon: "ui/items/vial_4.png", cells: (1, 1), centre: 0.0207),
     },
     throws: {
         Smoke: (model: Some("models/items/throwables/smoke.glb"), icon: "ui/items/throw_smoke.png", cells: (1, 1), centre: 0.072),
@@ -66,8 +67,12 @@
         },
         icon_dir: "ui/items/rounds",
     )),
-    halo_core: Some((model: Some("models/items/halo/halo_core.glb"), icon: "ui/items/halo_core.png", cells: (1, 1), centre: 0.0316)),
-    core_sockets: Some((empty: "ui/items/core_socket_empty.png", full: "ui/items/core_socket_full.png")),
+    tanks: {
+        1: (model: Some("models/items/shield/port_i_item.glb"), icon: "ui/items/port_1.png", cells: (1, 1), centre: 0.0148),
+        2: (model: Some("models/items/shield/port_ii_item.glb"), icon: "ui/items/port_2.png", cells: (1, 1), centre: 0.0168),
+        3: (model: Some("models/items/shield/port_iii_item.glb"), icon: "ui/items/port_3.png", cells: (1, 1), centre: 0.0188),
+        4: (model: Some("models/items/shield/port_iv_item.glb"), icon: "ui/items/port_4.png", cells: (1, 1), centre: 0.0203),
+    },
     key: Some((model: Some("models/items/keys/key_fob.glb"), icon: "ui/items/key_fob.png", cells: (1, 1), centre: 0.0077)),
     materials: {
         "scrap": (model: Some("models/items/materials/scrap.glb"), icon: "ui/items/material_scrap.png", cells: (1, 1), centre: 0.0415),
@@ -100,7 +105,7 @@
         "optic_holo": (model: Some("models/weapons/optics/ATT_optic_holo.glb"), icon: "ui/items/optic_holo.png", cells: (1, 1)),
         "optic_projector": (model: Some("models/weapons/optics/ATT_optic_projector.glb"), icon: "ui/items/optic_projector.png", cells: (1, 1)),
         "optic_3x": (model: Some("models/weapons/optics/ATT_optic_3x.glb"), icon: "ui/items/optic_3x.png", cells: (2, 1)),
-        "optic_1_3x": (model: Some("models/weapons/optics/ATT_optic_3x.glb"), icon: "ui/items/optic_1_3x.png", cells: (2, 1)),
+        "optic_1_3x": (model: Some("models/weapons/optics/ATT_optic_1_3x.glb"), icon: "ui/items/optic_1_3x.png", cells: (2, 1)),
         "optic_sniper": (model: Some("models/weapons/optics/ATT_optic_sniper.glb"), icon: "ui/items/optic_sniper.png", cells: (3, 1)),
         "optic_4x": (model: Some("models/weapons/optics/ATT_optic_4x.glb"), icon: "ui/items/optic_4x.png", cells: (2, 1)),
         "optic_thermal": (model: Some("models/weapons/optics/ATT_optic_thermal.glb"), icon: "ui/items/optic_thermal.png", cells: (2, 1)),

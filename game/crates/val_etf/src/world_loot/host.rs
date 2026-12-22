@@ -758,7 +758,7 @@ fn run_players(
                 c.open = None;
                 let out = raid_out.as_ref().is_some_and(|o| o.0.contains(&id.0));
                 c.end_run(match_seed(id.0), out, data);
-                let items = c.inv.strip(&data.inventory, &mut loot.uids);
+                let items = c.inv.strip(&data.inventory);
                 if rules.wrecks && !items.is_empty() && !out {
                     let grid = pack((data.inventory.wreck_cols, 1), items, data);
                     let name = format!("WRECK · {}", info.name.to_uppercase());
@@ -957,9 +957,9 @@ fn run_players(
 type GearRow<'a> = (&'a PlayerId, &'a mut PlayerLoadout, &'a mut PlayerWeapon, &'a mut PlayerItems, &'a mut Vitals);
 
 /// The inventory is the gear (DIRECTION_LOG 40; INVENTORY.md sections 4 and 15): what the weapon fired and reloaded and
-/// the heals and throwables used come back into the items; a gear change (a port, a pouch, a socket, the halo's
-/// cores) derives the life's loadout again and puts it on in place (the guns' rounds from their magazines, the shield
-/// kept within the new capacity). Another loadout put on the player (a hello, the lobby, a respawn) starts the
+/// the heals and throwables used come back into the items; a gear change (a port, a pouch, a socket, the shield
+/// tank) derives the life's loadout again and puts it on in place (the guns' rounds from their magazines, the fuel
+/// kept as far as the new tank holds it). Another loadout put on the player (a hello, the lobby, a respawn) starts the
 /// inventory again from it.
 #[allow(clippy::type_complexity)]
 fn sync_gear(
@@ -1145,13 +1145,8 @@ fn put_on(
     }
     let knives = it.throw.left.knife;
     it.throw.left = vetf_sim::throwable::ThrowKit { knife: knives, ..l.throws };
-    // The shield: what it holds, within the new capacity.
-    for z in vetf_sim::Zone::ALL {
-        let cap = l.halo.capacity[z];
-        if v.halo.shield[z] > cap {
-            v.halo.shield[z] = cap;
-        }
-    }
+    // The fuel moves over to the new tank, as much as it holds.
+    v.shield.refit(&l.tank);
 }
 
 /// The view of container `c` for its opener `player`.
@@ -1241,7 +1236,7 @@ mod tests {
         assert!(relevant(item, item, 0.0));
     }
 
-    /// A life starts from its loadout, or (a battle royale) with nothing but the frame: no gun, no cores, the hip kit's
+    /// A life starts from its loadout, or (a battle royale) with nothing but the frame: no gun, no tank, the hip kit's
     /// pouches and sockets empty, the bay and the link pocket.
     #[test]
     fn a_life_starts_from_its_loadout_or_empty() {
@@ -1250,16 +1245,15 @@ mod tests {
         let l = vetf_sim::player::Loadout::default_for(&d, vetf_sim::data::Mode::Range);
         let full = starting_inv(LootStart::Loadout, &l, &r, &mut UidGen(1), (1, 2));
         assert!(full.port(Port::Primary).is_some());
-        assert_eq!(full.cores, l.halo.cores);
+        assert_eq!(full.port(Port::Tank).map(|i| i.kind.clone()), Some(vetf_sim::inventory::ItemKind::Tank(l.tank.grade)));
         let empty = starting_inv(LootStart::Empty, &l, &r, &mut UidGen(1), (1, 2));
         assert!(Port::ALL.iter().all(|p| empty.port(*p).is_none()));
-        assert_eq!(empty.cores, vetf_sim::ZoneTable::splat(0));
         assert!(empty.pouches.iter().chain(&empty.med).chain(&empty.throws).all(Option::is_none));
         assert_eq!(empty.pouches.len(), d.inventory.hip_kit.mags as usize);
         assert_eq!((empty.link.w, empty.link.h), (1, 2));
         let (derived, map) = loadout_of(&empty, &l, &d);
         assert!(!map.armed, "unarmed until a gun is looted");
-        assert_eq!(derived.halo.capacity, vetf_sim::ZoneTable::splat(0.0), "no shield until cores are looted");
+        assert_eq!(derived.tank.grade, 0, "no shield until a tank is looted");
     }
 
     /// No magazines (the battle royale, DESIGN_DELTAS 98): the drop's inventory is a loose-rounds one, and put on, the
@@ -1267,7 +1261,8 @@ mod tests {
     /// reload come back into the gun and the stacks. An empty start is a loose-rounds inventory too.
     #[test]
     fn without_magazines_the_weapon_reloads_from_the_inventory() {
-        use vetf_sim::combat::{HaloState, Health};
+        use vetf_sim::combat::Health;
+        use vetf_sim::shield::ShieldState;
         use vetf_sim::weapon::{WeaponState, loose_reload};
         let d = GameData::embedded();
         let r = Rules { data: &d, frame: d.frame("standard"), primary2: false, sidearm: true, loose: true };
@@ -1283,7 +1278,7 @@ mod tests {
         let mut it = vetf_sim::items::ItemState::default();
         let mut v = Vitals {
             health: Health::new(vetf_sim::ZoneTable::splat(100.0)),
-            halo: HaloState::full(&derived.halo),
+            shield: ShieldState::full(&derived.tank),
             wounds: Default::default(),
             respawn_s: 0.0,
             protected_s: 0.0,
@@ -1306,10 +1301,10 @@ mod tests {
 
     /// A gear change puts the derived loadout on in place: the gun in hand stays in hand, the weapon runs on the
     /// pouches' magazines (their rounds, the loaded one), a gun put away keeps its own, the heal ring's counts follow
-    /// the MED sockets, the knives stay, and the shield stays within the new halo.
+    /// the MED sockets, the knives stay, and the fuel stays within the new tank.
     #[test]
     fn the_inventory_is_put_on_in_place() {
-        use vetf_sim::combat::{HaloState, Health};
+        use vetf_sim::combat::Health;
         use vetf_sim::data::AmmoChoice;
         use vetf_sim::inventory::{ItemKind, MagState, default_parts};
         use vetf_sim::weapon::{WeaponSlot, WeaponState};
@@ -1329,7 +1324,7 @@ mod tests {
         let m30 = mag(&mut uids, "mag_30", 21);
         inv.stow(m30, &r, &mut uids).unwrap();
         inv.loaded[0] = Some(0);
-        inv.cores = vetf_sim::ZoneTable { head: 2, torso: 2, arms: 0, legs: 0 };
+        inv.ports[Port::Tank.index()] = Some(Item::new(uids.fresh(), ItemKind::Tank(2)));
         let (l, map) = loadout_of(&inv, &base, &d);
         let views = Port::GUNS.map(|p| gun_view(&inv, p, &d));
         let mut w = WeaponState::new(&d, &l.weapon);
@@ -1337,7 +1332,7 @@ mod tests {
         it.throw.left.knife = 2;
         let mut v = Vitals {
             health: Health::new(vetf_sim::ZoneTable::splat(100.0)),
-            halo: HaloState { shield: vetf_sim::ZoneTable::splat(500.0), regen_wait_s: 0.0 },
+            shield: vetf_sim::shield::ShieldState { fuel: 500.0, grade: 4 },
             wounds: Default::default(),
             respawn_s: 0.0,
             protected_s: 0.0,
@@ -1349,10 +1344,7 @@ mod tests {
         assert_eq!(w.rounds[w.loaded as usize], 21, "the loaded magazine's rounds");
         assert_eq!(it.counts, l.kit.iter().map(|k| k.count).collect::<Vec<_>>(), "the heal ring = the MED sockets");
         assert_eq!(it.throw.left.knife, 2, "the knives stay");
-        for z in vetf_sim::Zone::ALL {
-            assert!(v.halo.shield[z] <= l.halo.capacity[z] + 1e-4, "{z:?} within the new halo");
-        }
-        assert_eq!(v.halo.shield.arms, 0.0, "no arms cores: no arms shield");
+        assert_eq!(v.shield.fuel, d.shield.capacity(2), "no more fuel than the new tank holds");
         // a pistol and its magazine: the gun in hand stays the Mako, the pistol is put away with its own rounds
         let wren = gun(&mut uids, "fp57_wren");
         inv.stow(wren, &r, &mut uids).unwrap();

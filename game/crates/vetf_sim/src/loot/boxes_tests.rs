@@ -135,9 +135,9 @@ fn a_growing_pool_does_not_change_the_odds() {
     let mut big = small.clone();
     for pool in big.pools.values_mut() {
         for (r, entries) in pool.iter_mut() {
-            entries.push(heal("arc_patch", 9));
+            entries.push(heal("vial_1", 9));
             if *r == Rarity::Legendary {
-                entries.push(heal("halo_cell", 40));
+                entries.push(heal("vial_4", 40));
             }
         }
     }
@@ -194,7 +194,7 @@ fn an_empty_rarity_falls_back() {
     let pool = f.pools.get_mut(&ItemType::Meds).unwrap();
     pool.clear();
     pool.insert(Rarity::Uncommon, vec![heal("gauze", 1)]);
-    pool.insert(Rarity::Epic, vec![heal("halo_cell", 1)]);
+    pool.insert(Rarity::Epic, vec![heal("vial_4", 1)]);
     let mut rng = SplitMix::new(1);
     let r = |f: &BoxFile, r, rng: &mut SplitMix| f.pick(ItemType::Meds, r, rng).map(|(r, _)| r);
     assert_eq!(r(&f, Rarity::Rare, &mut rng), Some(Rarity::Uncommon));

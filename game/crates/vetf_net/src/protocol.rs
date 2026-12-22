@@ -7,9 +7,9 @@ use lightyear::prelude::input::native::InputPlugin;
 use lightyear::prelude::*;
 use serde::{Deserialize, Serialize};
 use vetf_sim::Zone;
-use vetf_sim::combat::{HaloSpec, HaloState, Health};
+use vetf_sim::combat::Health;
 use vetf_sim::data::{AmmoChoice, DeathmatchLoadout, Ruleset, WeightClass};
-use vetf_sim::gear::HaloChoice;
+use vetf_sim::gear::TankChoice;
 use vetf_sim::hitbox::{HitClaim, PelletHit};
 use vetf_sim::input::{Buttons, InputFrame};
 use vetf_sim::interact::{DoorState, GroundItem};
@@ -17,11 +17,12 @@ use vetf_sim::items::ItemState;
 use vetf_sim::level::Team;
 use vetf_sim::movement::MoveState;
 use vetf_sim::player::{Loadout, Wounds};
+use vetf_sim::shield::{ShieldState, Tank};
 use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 52;
+pub const PROTOCOL_VERSION: u64 = 56;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -85,17 +86,17 @@ pub struct PlayerWeapon(pub WeaponState);
 #[derive(Component, Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 pub struct PlayerItems(pub ItemState);
 
-/// Gun, ammo, attachments and halo for the current life. On the wire with only the halo's tiers ([`PublicLoadout`],
-/// worn as armor plates, DIRECTION_LOG 51): only its owner hears the rest ([`OwnShield`], DIRECTION_LOG 42).
+/// Gun, ammo, attachments and shield tank for the current life. On the wire with only the tank's grade
+/// ([`PublicLoadout`]): only its owner hears the rest ([`OwnShield`]).
 #[derive(Component, Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct PlayerLoadout(pub Loadout);
 
-/// Host-authoritative health, halo shields and wounds. On the wire without the shields ([`PublicVitals`]): only
-/// their owner hears theirs ([`OwnShield`], DIRECTION_LOG 42).
+/// Host-authoritative health, shield fuel and wounds. On the wire without the fuel ([`PublicVitals`]): only its owner
+/// hears theirs ([`OwnShield`], DIRECTION_LOG 83).
 #[derive(Component, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 pub struct Vitals {
     pub health: Health,
-    pub halo: HaloState,
+    pub shield: ShieldState,
     pub wounds: Wounds,
     /// Seconds until respawn while dead.
     pub respawn_s: f32,
@@ -457,9 +458,10 @@ pub struct LoadoutChoice {
     /// Attachment ids, at most one per category (the magazine type among them); categories left out use the
     /// weapon's defaults.
     pub attachments: Vec<String>,
-    /// The halo: one core and a tier per arc, within the armor data's loadout tier caps. Team deathmatch and
-    /// free-for-all wear one of their armor tiers on their one core instead ([`LoadoutChoice::shaped`]).
-    pub halo: HaloChoice,
+    /// The shield tank (`shield.ron`; grade 0: none). A loadout saved before the tanks brings its shield, which reads as
+    /// the nearest tank.
+    #[serde(default, alias = "halo")]
+    pub tank: TankChoice,
     /// Agent id, picked in the gun range (cosmetic for now: agents have no abilities in this build). Team
     /// deathmatch and free-for-all have no agent pick: the host deals agents ([`PlayerAgent`]).
     pub agent: String,
@@ -505,17 +507,14 @@ impl LoadoutChoice {
     }
 
     /// This loadout as team deathmatch and free-for-all take it (`rules.ron` `deathmatch_loadout`, see
-    /// [`vetf_sim::data::RulesFile::fixed_loadout`]): the armor tier its halo makes
-    /// ([`DeathmatchLoadout::tier_for`]) in whole tiers of HALO CORES, and the mode's count of magazines, all with
-    /// slot 1's ammo. Without such rules (the gun range) it is taken as it is. The host and the Loadout screen
-    /// both shape a loadout this way, so a loadout saved by an older build still opens (as its nearest picks),
-    /// and a client never gets more than the picks it pays for (another core, a mix of ammo, extra
-    /// magazines).
-    pub fn shaped(&self, fixed: Option<&DeathmatchLoadout>, armor: &vetf_sim::data::ArmorFile) -> LoadoutChoice {
+    /// [`vetf_sim::data::RulesFile::fixed_loadout`]): the mode's count of magazines, all with slot 1's ammo, and a tank
+    /// of a grade there is. Without such rules it is taken as it is. The host and the Loadout screen both shape a
+    /// loadout this way, so a client never gets more than the picks it pays for (a mix of ammo, extra magazines).
+    pub fn shaped(&self, fixed: Option<&DeathmatchLoadout>) -> LoadoutChoice {
         let Some(kit) = fixed else { return self.clone() };
         LoadoutChoice {
             mags: vec![self.ammo(); kit.mags as usize],
-            halo: HaloChoice::of_tier(kit, kit.tier_for(self.halo.tiers(armor)), armor),
+            tank: TankChoice::new(self.tank.grade),
             ..self.clone()
         }
     }
@@ -523,7 +522,7 @@ impl LoadoutChoice {
     /// This loadout as `mode` takes it (see [`LoadoutChoice::shaped`]), with only the weapon slots the mode carries
     /// (`rules.ron` `weapon_slots`: team deathmatch and free-for-all no PRIMARY 2).
     pub fn for_mode(&self, data: &vetf_sim::GameData, mode: MatchMode) -> LoadoutChoice {
-        let mut c = self.shaped(data.rules.fixed_loadout(mode), &data.armor);
+        let mut c = self.shaped(data.rules.fixed_loadout(mode));
         let slots = data.rules.weapon_slots.get(mode);
         if !slots.primary2 {
             c.primary2 = None;
@@ -627,15 +626,14 @@ pub struct HitConfirm {
     /// How many of the shot's pellets landed on this victim, all in this one confirm (round 5); 1 for a bullet
     /// or a blast. The marker grows with it.
     pub pellets: u8,
-    /// The tier of the shield on the body part hit, when that shield took some of it ([`HitConfirm::shield_tier`]; 0:
-    /// none did). The shooter's shield flash shows in its colour on that part (DIRECTION_LOG 42: no halo is shown
-    /// over players, and their shields are not on the wire).
+    /// The grade of the fuel that took some of the hit ([`HitConfirm::shield_tier`]; 0: none did). The shooter's shield
+    /// flash shows in its colour (how much fuel is left is not on the wire).
     pub tier: u8,
 }
 
 impl HitConfirm {
-    /// The tier a confirm carries for a hit on a body part with a `tier` shield that took `absorbed` of it: the tier
-    /// when the shield took some, else 0.
+    /// The grade a confirm carries for a hit on a shield of `tier` fuel that took `absorbed` of it: the grade when the
+    /// shield took some, else 0.
     pub fn shield_tier(tier: u8, absorbed: f32) -> u8 {
         if absorbed > 0.0 { tier } else { 0 }
     }
@@ -814,18 +812,16 @@ pub enum ThrowNews {
 
 // ---------------------------------------------------------------------------------------------- shields stay private
 
-/// [`PlayerLoadout`] as it goes on the wire, to everyone: the halo's tiers per part and nothing more of it (no cores,
-/// capacity or regen, no weight class, no armor id). The tiers are worn on the body as armor plates everyone sees
-/// (DIRECTION_LOG 51, `val_etf` `render/armor.rs`); how much shield is left stays private (no halo shows over players,
-/// DIRECTION_LOG 42): the owner hears their own ([`OwnShield`]). The host's own client reads the host's world, never
-/// the wire.
+/// [`PlayerLoadout`] as it goes on the wire, to everyone: the tank's grade (its body shows while the hatch is open, at a
+/// refill) and nothing more of it: no capacity, no weight class. How much fuel is left stays private (DIRECTION_LOG
+/// 83): the owner hears their own ([`OwnShield`]). The host's own client reads the host's world, never the wire.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct PublicLoadout(pub Loadout);
 
 impl From<PlayerLoadout> for PublicLoadout {
     fn from(l: PlayerLoadout) -> Self {
-        let halo = HaloSpec { tiers: l.0.halo.tiers, ..HaloSpec::NONE };
-        PublicLoadout(Loadout { halo, weight: WeightClass::None, armor_id: String::new(), ..l.0 })
+        let tank = Tank { grade: l.0.tank.grade, ..Tank::NONE };
+        PublicLoadout(Loadout { tank, weight: WeightClass::None, ..l.0 })
     }
 }
 
@@ -835,14 +831,14 @@ impl From<PublicLoadout> for PlayerLoadout {
     }
 }
 
-/// [`Vitals`] as they go on the wire, to everyone: health, wounds and the respawn clocks, without the halo's shields
+/// [`Vitals`] as they go on the wire, to everyone: health, wounds and the respawn clocks, without the shield's fuel
 /// (see [`PublicLoadout`]).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 pub struct PublicVitals(pub Vitals);
 
 impl From<Vitals> for PublicVitals {
     fn from(v: Vitals) -> Self {
-        PublicVitals(Vitals { halo: HaloState::full(&HaloSpec::NONE), ..v })
+        PublicVitals(Vitals { shield: ShieldState::default(), ..v })
     }
 }
 
@@ -852,37 +848,36 @@ impl From<PublicVitals> for Vitals {
     }
 }
 
-/// Host -> its owner alone: their own halo and its state, which the wire leaves out of [`PlayerLoadout`] and
+/// Host -> its owner alone: their own tank and its fuel, which the wire leaves out of [`PlayerLoadout`] and
 /// [`Vitals`] ([`PublicLoadout`], [`PublicVitals`]). Sent when it changes; the owner's client puts it back into its
 /// own loadout and vitals ([`OwnShield::restore`]) before anything reads them (the HUD, the heal ring, its
 /// prediction).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct OwnShield {
-    pub halo: HaloSpec,
+    pub tank: Tank,
     pub weight: WeightClass,
-    pub armor_id: String,
-    pub state: HaloState,
+    pub state: ShieldState,
 }
 
 impl OwnShield {
     /// A player's own shield, from the host's loadout and vitals.
     pub fn of(l: &Loadout, v: &Vitals) -> Self {
-        OwnShield { halo: l.halo, weight: l.weight, armor_id: l.armor_id.clone(), state: v.halo }
+        OwnShield { tank: l.tank, weight: l.weight, state: v.shield }
     }
 
     /// Whether the owner's loadout and vitals (as the wire left them, or already put back) differ from it.
     pub fn differs(&self, l: &Loadout, v: &Vitals) -> (bool, bool) {
-        (l.halo != self.halo || l.weight != self.weight || l.armor_id != self.armor_id, v.halo != self.state)
+        (l.tank != self.tank || l.weight != self.weight, v.shield != self.state)
     }
 
     /// Put it back into the owner's loadout and vitals. Only what differs is written; whether each one changed.
     pub fn restore(&self, l: &mut Loadout, v: &mut Vitals) -> (bool, bool) {
         let (loadout, vitals) = self.differs(l, v);
         if loadout {
-            (l.halo, l.weight, l.armor_id) = (self.halo, self.weight, self.armor_id.clone());
+            (l.tank, l.weight) = (self.tank, self.weight);
         }
         if vitals {
-            v.halo = self.state;
+            v.shield = self.state;
         }
         (loadout, vitals)
     }
@@ -903,7 +898,7 @@ pub struct ScanArm {
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScanProgress(pub vetf_sim::scan::ScanProgress);
 
-/// Host -> the scanner alone: a scan completed on player `target`: their shield per body part and weight class, shown
+/// Host -> the scanner alone: a scan completed on player `target`: their shield tank, its fuel and weight class, shown
 /// for `frames.ron` `scan.show_s`. Nobody else gets it: no client learns another's shield unless it scanned them.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 pub struct ScanResult {
@@ -998,7 +993,7 @@ impl Plugin for ProtocolPlugin {
         app.component::<PlayerLook>().replicate().add_interpolation_with(lerp_look);
         app.component::<PlayerWeapon>().replicate().predict().with_rollback_condition(weapon_should_rollback);
         app.component::<PlayerItems>().replicate().predict().with_rollback_condition(items_should_rollback);
-        // Without the halo on the wire (DIRECTION_LOG 42): only the owner hears theirs ([`OwnShield`]).
+        // Without the shield fuel on the wire (DIRECTION_LOG 83): only the owner hears theirs ([`OwnShield`]).
         app.component::<PlayerLoadout>().replicate_as::<PublicLoadout>();
         app.component::<Vitals>().replicate_as::<PublicVitals>();
         app.component::<Score>().replicate();
@@ -1158,7 +1153,7 @@ mod tests {
         roundtrip(&PlayerLoadout(loadout.clone()));
         roundtrip(&Vitals {
             health: Health::new(d.armor.zone_hp),
-            halo: HaloState::full(&loadout.halo),
+            shield: ShieldState::full(&loadout.tank),
             wounds: Wounds::default(),
             respawn_s: 0.0,
             protected_s: 1.5,
@@ -1166,7 +1161,7 @@ mod tests {
         });
         roundtrip(&Vitals {
             health: Health::new(d.armor.zone_hp),
-            halo: HaloState::full(&loadout.halo),
+            shield: ShieldState::full(&loadout.tank),
             wounds: Wounds::default(),
             respawn_s: -2.5,
             protected_s: 0.0,
@@ -1214,7 +1209,7 @@ mod tests {
             weapon: "ar7_mako".into(),
             mags: vec![AmmoChoice::STANDARD, AmmoChoice { kind: vetf_sim::data::AmmoKind::ArmorPiercing, tier: 2 }],
             attachments: vec!["optic_holo".into()],
-            halo: HaloChoice::new(d.rules.default_loadout.halo),
+            tank: TankChoice::new(d.rules.default_loadout.tank),
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
@@ -1469,18 +1464,17 @@ mod tests {
         );
     }
 
-    /// The Loadout screen's output: six ordered magazines with mixed ammo, a mixed-tier custom halo and
+    /// The Loadout screen's output: six ordered magazines with mixed ammo, a tank and
     /// the agent survive the wire (postcard, as lightyear sends them).
     #[test]
-    fn loadout_choice_with_six_mags_and_a_custom_halo_roundtrips() {
-        use vetf_sim::ZoneTable;
+    fn loadout_choice_with_six_mags_and_a_tank_roundtrips() {
         use vetf_sim::data::AmmoKind;
         let ap = |tier| AmmoChoice { kind: AmmoKind::ArmorPiercing, tier };
         let choice = LoadoutChoice {
             weapon: "sk9_skink".into(),
             mags: vec![ap(2), AmmoChoice::STANDARD, AmmoChoice { kind: AmmoKind::Rip, tier: 3 }, ap(1), ap(3), ap(2)],
             attachments: vec!["optic_reddot".into(), "skink_mag_60".into(), "laser".into()],
-            halo: HaloChoice::new(ZoneTable { head: 5, torso: 1, arms: 0, legs: 2 }),
+            tank: TankChoice::new(3),
             agent: "solace".into(),
             primary2: None,
             sidearm: None,
@@ -1491,16 +1485,15 @@ mod tests {
         let back: LoadoutChoice = postcard::from_bytes(&bytes).unwrap();
         assert_eq!(back.mags.len(), 6);
         assert_eq!(back.mags[2], AmmoChoice { kind: AmmoKind::Rip, tier: 3 }, "slot order is kept");
-        assert_eq!((back.halo.cores.head, back.halo.cores.legs), (5, 2), "the cores, as picked");
+        assert_eq!(back.tank.grade, 3, "the tank, as picked");
         assert_eq!(protocol_id() ^ 0x5641_4c5f_4554_4600, PROTOCOL_VERSION);
     }
 
     /// Every mode (team deathmatch, free-for-all and, since 2026-10-12, the gun range): whatever a client asks for
-    /// (another core, a halo that is no armor tier, a mix of ammo, fewer magazines) is shaped to the picks it pays
-    /// for: an armor tier on the one halo core, and the mode's count of magazines with slot 1's ammo.
+    /// (a tank past the best, a mix of ammo, fewer magazines) is shaped to the picks it pays for: one of the four
+    /// tanks, and the mode's count of magazines with slot 1's ammo.
     #[test]
-    fn deathmatch_loadouts_become_an_armor_tier_and_one_ammo_type() {
-        use vetf_sim::ZoneTable;
+    fn deathmatch_loadouts_keep_one_tank_and_one_ammo_type() {
         use vetf_sim::data::AmmoKind;
         let d = GameData::embedded();
         let ap = |tier| AmmoChoice { kind: AmmoKind::ArmorPiercing, tier };
@@ -1508,7 +1501,7 @@ mod tests {
             weapon: "sk9_skink".into(),
             mags: vec![ap(3), AmmoChoice::STANDARD, AmmoChoice { kind: AmmoKind::Rip, tier: 1 }, ap(1), ap(2), ap(2)],
             attachments: vec!["optic_reddot".into(), "skink_mag_60".into()],
-            halo: HaloChoice::new(ZoneTable { head: 5, torso: 1, arms: 0, legs: 2 }),
+            tank: TankChoice::new(3),
             agent: "solace".into(),
             primary2: None,
             sidearm: None,
@@ -1519,7 +1512,9 @@ mod tests {
             let s = rich.for_mode(&d, mode);
             assert_eq!(s.mags, vec![ap(3); kit.mags as usize], "{mode:?}: slot 1's ammo in all six magazines");
             assert_eq!(s.mags.len(), 6);
-            assert_eq!(s.halo, HaloChoice::of_tier(kit, 3, &d.armor), "{mode:?}: a T3 head makes T3, in whole tiers");
+            assert_eq!(s.tank, TankChoice::new(3), "{mode:?}: the tank it picked");
+            let past = LoadoutChoice { tank: TankChoice { grade: 9 }, ..rich.clone() };
+            assert_eq!(past.for_mode(&d, mode).tank.grade, vetf_sim::shield::GRADES, "{mode:?}: no tank past the best");
             assert_eq!((&s.weapon, &s.attachments), (&rich.weapon, &rich.attachments), "the gun stays free");
             assert_eq!(s.frame, rich.frame, "{mode:?}: the frame is the player's own pick");
             assert_eq!(s.for_mode(&d, mode), s, "shaping twice changes nothing");
@@ -1537,9 +1532,10 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 52,
+            PROTOCOL_VERSION, 56,
             "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37,              the inventory and world loot (PlayerInventory, WorldItem, WorldContainer, InvRequest) 38,              no halo above players: the shield flash's tier (HitConfirm::tier), and the SCAN (ScanArm, ScanProgress,              ScanResult, ScanWarn), no shields on the wire (PublicLoadout, PublicVitals, OwnShield) 39,              halo cores and in-raid gear (HaloSpec::cores, no core type; HaloChoice cores; InvOp Unsocket / Fit;              Port without HALO; RaidInv::cores; LootItem::Core) 40,              the battle royale (Mode::Br, RoyaleState, RoyaleSeat, LandingPick, DeathCause::Circle,              MatchSettings circle_speed / bots, MatchSetting::Bots, LobbyAction::SetCircleSpeed) 41,              no magazines in the battle royale: loose rounds (WeaponLoadout::loose_rounds, RaidInv::loose_rounds) 42,              FRONTLINE (Mode::Frontline, FrontlineState, DeathCause::LinkLost) 43,              BOT SKILL (MatchSettings::bot_skill, LobbyAction::SetBotSkill) and the machines (MatchSettings::machines,              MatchSetting::Machines, DeathCause::Machine) 44;              44 also carries the containers' moving parts (WorldContainer::parts_open), shipped in the same              build, and what bots say (bots::BotCallout, server to clients in earshot);              45 the raid clock (MatchClock), 46 the map environment (DeathCause::Hazard, MoveState::seal_spent_s),              47 extraction raids (raid::RaidState, RaidSeat, FrameUpgrades),              48 breakable glass (BrokenPanes),              49 the campaign (Mode::Campaign, CampaignState, MatchSettings::campaign, LobbyAction::SetMission /              SetDifficulty, Wounds::carry_speed),              50 raids from the menu (MatchSettings::raid),              51 what a raid brings home (PlayerInventory::haul), \
-             52 ship materials (ItemKind::Material)"
+             52 ship materials (ItemKind::Material), 53 the liquid shield (Vitals::shield, LoadoutChoice::tank, tank items, no halo sockets), \
+             56 the worn backpack everyone sees (Loadout::pack; 54 and 55 are taken by work in progress)"
         );
     }
 
@@ -1624,8 +1620,7 @@ mod tests {
         let cell = Place::Cell { grid: GridRef::Container, x: 2, y: 1, rotated: true };
         for op in [
             InvOp::Move { uid: 3, to: Place::Port(Port::Rig) },
-            InvOp::Move { uid: 3, to: Place::Halo(vetf_sim::Zone::Torso) },
-            InvOp::Unsocket { zone: vetf_sim::Zone::Head, count: 2, to: cell },
+            InvOp::Move { uid: 3, to: Place::Port(Port::Tank) },
             InvOp::Fit { part: 4, gun: 5 },
             InvOp::Move { uid: 3, to: cell },
             InvOp::Split { uid: 3, count: 10, to: Place::Pouch(2) },
@@ -1640,43 +1635,32 @@ mod tests {
         }
     }
 
-    /// No player's shield is on the wire (DIRECTION_LOG 42): a loadout and vitals go out without the halo (capacity,
-    /// cores, weight class, armor id, shields left) but with its tiers, which everyone sees worn as armor plates
-    /// (DIRECTION_LOG 51); the rest intact. The owner's own comes in [`OwnShield`] and goes back in whole.
+    /// No player's fuel is on the wire (DIRECTION_LOG 83): a loadout and vitals go out with the tank's grade and nothing
+    /// more of the shield; the rest intact. The owner's own comes in [`OwnShield`] and goes back in whole.
     #[test]
-    fn shields_stay_off_the_wire_but_reach_their_owner() {
-        use vetf_sim::ZoneTable;
+    fn shield_fuel_stays_off_the_wire_but_reaches_its_owner() {
         let d = GameData::embedded();
         let mut loadout = Loadout::default_for(&d, MatchMode::Range);
-        // HALO CORES on every part (DIRECTION_LOG 41): H8 T6 A2 L1.
-        let armor = d.armor.resolve(&ZoneTable { head: 8, torso: 6, arms: 2, legs: 1 });
-        loadout.halo = HaloSpec::from_armor(&armor);
-        loadout.weight = armor.weight_class;
-        assert_eq!(loadout.halo.tiers, ZoneTable { head: 4, torso: 3, arms: 2, legs: 1 });
+        let shield = vetf_sim::shield::ShieldFile::embedded();
+        (loadout.tank, loadout.weight) = (shield.tank(4), shield.weight(4));
         let mut vitals = Vitals {
             health: Health::new(d.armor.zone_hp),
-            halo: HaloState::full(&loadout.halo),
+            shield: ShieldState::full(&loadout.tank),
             wounds: Wounds::default(),
             respawn_s: 0.0,
             protected_s: 1.0,
             awaiting_respawn: false,
         };
-        vitals.halo.shield.torso = 7.5;
-        vitals.halo.regen_wait_s = 2.0;
+        vitals.shield.fuel = 7.5;
         let public = PublicLoadout::from(PlayerLoadout(loadout.clone()));
         let back: PublicLoadout = postcard::from_bytes(&roundtrip(&public)).unwrap();
         let seen = PlayerLoadout::from(back).0;
-        // The tiers are worn on the body for all to see (DIRECTION_LOG 51); nothing else of the halo goes out.
-        let tiers_only = HaloSpec { tiers: loadout.halo.tiers, ..HaloSpec::NONE };
-        assert_eq!((seen.halo, seen.weight, seen.armor_id.as_str()), (tiers_only, WeightClass::None, ""));
-        assert_eq!(seen.halo.tiers, ZoneTable { head: 4, torso: 3, arms: 2, legs: 1 }, "everyone sees the tiers");
-        assert_eq!(seen.halo.cores, ZoneTable::splat(0), "nobody else learns the cores");
-        assert_eq!(seen.halo.capacity, ZoneTable::splat(0.0), "or the capacity");
-        assert!(seen.halo.regen.is_none(), "or the regen");
+        assert_eq!((seen.tank.grade, seen.tank.capacity), (4, 0.0), "the grade alone");
+        assert_eq!(seen.weight, WeightClass::None);
         assert_eq!((&seen.weapon, &seen.kit, &seen.frame), (&loadout.weapon, &loadout.kit, &loadout.frame), "the rest");
         let pv: PublicVitals = postcard::from_bytes(&roundtrip(&PublicVitals::from(vitals))).unwrap();
         let seen_v = Vitals::from(pv);
-        assert_eq!(seen_v.halo, HaloState::full(&HaloSpec::NONE), "no shields left on the wire");
+        assert_eq!(seen_v.shield, ShieldState::default(), "no fuel left on the wire");
         assert_eq!((seen_v.health, seen_v.protected_s), (vitals.health, vitals.protected_s), "health stays");
         // The owner's own.
         let own = OwnShield::of(&loadout, &vitals);
@@ -1684,40 +1668,23 @@ mod tests {
         let (mut l, mut v) = (seen, seen_v);
         assert_eq!(own.restore(&mut l, &mut v), (true, true));
         assert_eq!((&l, v), (&loadout, vitals), "whole again");
-        assert_eq!(
-            l.halo_readout(&v.halo).cores,
-            ZoneTable { head: 8, torso: 6, arms: 2, legs: 1 },
-            "the owner's cores"
-        );
         assert_eq!(own.restore(&mut l, &mut v), (false, false), "nothing to write twice");
     }
 
-    /// The SCAN's messages (DIRECTION_LOG 42) survive the wire: the arm switch, the progress, the readout (every part's
-    /// tier, cores and shield left, and the weight class) and the warning with where it came from.
+    /// The SCAN's messages (DIRECTION_LOG 42) survive the wire: the arm switch, the progress, the readout (the tank's
+    /// grade, its fuel and the weight class) and the warning with where it came from.
     #[test]
     fn the_scan_messages_roundtrip() {
-        use vetf_sim::scan::{ScanPart, ScanReadout};
+        use vetf_sim::scan::ScanReadout;
         roundtrip(&ScanArm { armed: true });
         roundtrip(&ScanArm { armed: false });
         let p = vetf_sim::scan::ScanProgress { target: Some(0x0700_0100), dwell: 13, cooldown_s: 0 };
         let bytes = roundtrip(&ScanProgress(p));
         assert!(bytes.len() <= 12, "a progress step is small: {} bytes", bytes.len());
         roundtrip(&ScanProgress(vetf_sim::scan::ScanProgress { target: None, dwell: 0, cooldown_s: 9 }));
-        let part = |tier, cores, left_pct| ScanPart { tier, cores, left_pct };
-        let readout = ScanReadout {
-            parts: vetf_sim::ZoneTable {
-                head: part(4, 8, 100),
-                torso: part(3, 6, 25),
-                arms: part(0, 0, 0),
-                legs: part(1, 1, 0),
-            },
-            weight: vetf_sim::data::WeightClass::Heavy,
-        };
+        let readout = ScanReadout { grade: 3, left_pct: 25, weight: vetf_sim::data::WeightClass::Heavy };
         let back: ScanResult = postcard::from_bytes(&roundtrip(&ScanResult { target: 42, readout })).unwrap();
-        assert_eq!(
-            (back.readout.parts.torso, back.readout.weight),
-            (part(3, 6, 25), vetf_sim::data::WeightClass::Heavy)
-        );
+        assert_eq!(back.readout, readout);
         roundtrip(&ScanWarn { from: Vec3::new(12.5, 1.6, -40.25) });
     }
 
@@ -1785,7 +1752,7 @@ mod tests {
         let old = "(weapon: \"ar7_mako\", mags: [(kind: Standard, tier: 1)], attachments: [], \
                    halo: (core: Mender, tiers: (head: 2, torso: 2, arms: 0, legs: 0)), agent: \"kestrel\")";
         let c: LoadoutChoice = ron::from_str(old).unwrap();
-        assert_eq!(c.halo.cores.torso, 4, "a halo from before the cores: whole tiers of cores (DIRECTION_LOG 41)");
+        assert_eq!(c.tank.grade, 2, "a halo from before the tanks: the tank of its best tier (DIRECTION_LOG 83)");
         assert_eq!(c.frame, "", "a loadout from before frames: the default frame");
         assert_eq!(d.frame(&c.frame).id, "standard");
         let picked = LoadoutChoice { frame: "rearview".into(), ..c };
@@ -2077,7 +2044,7 @@ mod tests {
             weapon: "ar7_mako".into(),
             mags: vec![AmmoChoice::STANDARD],
             attachments: vec![],
-            halo: HaloChoice::default(),
+            tank: TankChoice::default(),
             agent: "kestrel".into(),
             primary2: Some(GunChoice { weapon: "vk50_warden".into(), attachments: vec!["optic_sniper".into()] }),
             sidearm: Some(GunChoice { weapon: "hc50_mastiff".into(), attachments: vec!["supp_50".into()] }),
@@ -2270,7 +2237,7 @@ mod tests {
             weapon: "hc50_mastiff".into(),
             mags: vec![AmmoChoice::STANDARD; 6],
             attachments: vec![],
-            halo: HaloChoice::default(),
+            tank: TankChoice::default(),
             agent: String::new(),
             primary2: None,
             sidearm: Some(GunChoice::new("fp57_wren")),

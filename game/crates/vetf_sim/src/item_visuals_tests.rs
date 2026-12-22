@@ -101,7 +101,9 @@ fn every_item_has_a_visual_or_is_pending() {
         check(format!("material:{}", m.id), v.materials.contains_key(&m.id));
     }
     check("rounds".into(), v.rounds.is_some());
-    check("halo_core".into(), v.halo_core.is_some() && v.core_sockets.is_some());
+    for g in 1..=crate::shield::GRADES {
+        check(format!("tank:{g}"), v.tanks.contains_key(&g));
+    }
     for (prefix, map) in [("rig_", &v.rigs), ("bag_", &v.bags)] {
         if let Some(ids) = gear_ids(prefix) {
             for id in &ids {
@@ -148,7 +150,7 @@ fn every_file_exists_and_icons_fit_their_cells() {
             fits(&vis.icon, vis.cells);
         }
     }
-    for vis in v.throws.values().chain(&v.halo_core).chain(&v.key) {
+    for vis in v.throws.values().chain(v.tanks.values()).chain(&v.key) {
         fits(&vis.icon, vis.cells);
     }
     for g in v.guns.values() {
@@ -182,7 +184,7 @@ fn models_carry_the_nodes_the_manifest_drives() {
             }
         }
     }
-    let all = v.heals.values().chain(v.throws.values()).chain(&v.halo_core).chain(&v.key);
+    let all = v.heals.values().chain(v.throws.values()).chain(v.tanks.values()).chain(&v.key);
     for vis in all.chain(v.rigs.values()).chain(v.bags.values()) {
         let (Some(model), false) = (&vis.model, vis.ground_hide.is_empty()) else { continue };
         let Some(json) = glb_json(&root.join(model)) else { continue };
@@ -199,7 +201,7 @@ fn models_stand_on_the_ground() {
     let v = ItemVisuals::embedded();
     let root = assets();
     let mut models: Vec<&str> = Vec::new();
-    for vis in v.heals.values().chain(v.throws.values()).chain(&v.halo_core).chain(&v.key) {
+    for vis in v.heals.values().chain(v.throws.values()).chain(v.tanks.values()).chain(&v.key) {
         models.extend(vis.model.as_deref());
     }
     for vis in v.materials.values().chain(v.rigs.values()).chain(v.bags.values()) {

@@ -3,7 +3,7 @@
 //! never red), seen in line of sight only: the glow is drawn with the body, so a wall in front hides it and
 //! there is no silhouette through walls. A teammate fully behind cover shows as a small name marker above the
 //! head instead, fading with distance. Everyone else looks plain: one body colour for all, no glow, no team or
-//! enemy colour. The halo arcs keep their tier colours (armour and weight class, not a side), and the kill feed
+//! enemy colour. The shields keep their tier colours (armour and weight class, not a side), and the kill feed
 //! and scoreboard keep theirs (they are UI).
 //!
 //! The rule is [`is_ally`]: the same side in a mode with sides. The extraction mode's squads are such sides, so
@@ -512,7 +512,7 @@ fn demo_friend_foe(
             PlayerWeapon(vetf_sim::weapon::WeaponState::new(&data, &loadout.weapon)),
             Vitals {
                 health: vetf_sim::combat::Health::new(data.armor.zone_hp),
-                halo: vetf_sim::combat::HaloState::full(&loadout.halo),
+                shield: vetf_sim::shield::ShieldState::full(&loadout.tank),
                 wounds: Default::default(),
                 respawn_s: 0.0,
                 protected_s: 0.0,

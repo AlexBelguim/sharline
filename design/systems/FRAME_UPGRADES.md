@@ -176,8 +176,8 @@ and the burst cooks it. It **takes no link pocket space**, so the safe pocket ke
 
 ## 5. How it shows on the frame
 
-Each upgrade is a piece built in code on the UE5 mannequin bones, like the armor plates (DL 51: `render/armor.rs`, sized
-from each body's measured line in `armor_look.ron`). One set fits every frame. Each reads first by **silhouette**,
+Each upgrade is a piece built in code on the UE5 mannequin bones, like the armor plates were (DL 51; gone since
+DL 83), sized from each body's measured line. One set fits every frame. Each reads first by **silhouette**,
 then by one accent stripe in a flat palette colour that is never a tier colour (white, blue, violet, gold), never crane
 yellow and never the teammate glow. All original designs.
 

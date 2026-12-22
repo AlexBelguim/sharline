@@ -337,7 +337,7 @@ pub struct PartRow {
     /// `pose_<pose>_quat_gltf_xyzw` turns to it (the bipod's legs fold).
     #[serde(default)]
     pub pose: Option<String>,
-    /// A body tint, so a part that borrows another's model (the 1-3x wears the 3x's until it has its own) can be
+    /// A body tint, so a part that borrows another's model can be
     /// told apart: its body materials (not its glass or reticle) mix toward `rgb` by `mix`.
     #[serde(default)]
     pub tint: Option<PartTint>,
@@ -371,8 +371,10 @@ impl PartTint {
 pub enum Scope {
     /// A compact prism: a fine lit horseshoe and dot with drop marks under it.
     Prism,
-    /// A rifle scope: a fine ruled cross with numbers and a tree of marks under it (the 6-12x, the variable 1-3x).
+    /// A rifle scope: a fine ruled cross with numbers and a tree of marks under it (the 4x, the 6-12x).
     Rifle,
+    /// The variable 1-3x: a lit ring with four ticks round a dot, quick at 1x and fine at 3x.
+    Variable,
     /// A thermal sight's display: a 4:3 screen with a gapped white cross.
     Thermal,
 }
@@ -1924,19 +1926,22 @@ mod tests {
         assert_eq!(scope("optic_3x"), Some(Scope::Prism));
         assert_eq!(scope("optic_sniper"), Some(Scope::Rifle));
         assert_eq!(scope("optic_thermal"), Some(Scope::Thermal));
-        assert_eq!(scope("optic_1_3x"), Some(Scope::Rifle), "the 1-3x: the ruled cross too, at 1x as well");
+        assert_eq!(scope("optic_1_3x"), Some(Scope::Variable), "the 1-3x: a ring and a dot, at 1x as well");
     }
 
-    /// The 1-3x has no model of its own yet: it wears the 3x's, tinted so the two can be told apart.
+    /// The 1-3x has a model of its own, so it needs no tint to be told from the 3x.
     #[test]
-    fn the_variable_optic_borrows_the_3x_model_with_a_tint() {
+    fn the_variable_optic_has_its_own_model() {
         let m = ModelData::embedded();
         let row = |id: &str| &m.parts[m.part(id).unwrap()];
         let (var, fixed) = (row("optic_1_3x"), row("optic_3x"));
-        assert_eq!((var.file.as_str(), var.socket.as_str()), (fixed.file.as_str(), "Optic"));
-        let tint = var.tint.expect("a tint tells it apart");
-        assert!(fixed.tint.is_none());
-        assert!(tint.mix > 0.1 && tint.mix <= 1.0);
+        assert_ne!(var.file, fixed.file);
+        assert_eq!((var.socket.as_str(), var.tint, fixed.tint), ("Optic", None, None));
+    }
+
+    #[test]
+    fn a_part_tint_mixes_toward_its_colour() {
+        let tint = PartTint { rgb: [0.62, 0.42, 0.16], mix: 0.45 };
         let graphite = Color::srgb(0.12, 0.12, 0.13);
         assert_ne!(tint.apply(graphite), graphite);
         assert_eq!(PartTint { rgb: [0.5; 3], mix: 0.0 }.apply(graphite).to_linear(), graphite.to_linear());

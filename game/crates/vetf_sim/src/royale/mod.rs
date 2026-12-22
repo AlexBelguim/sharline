@@ -161,8 +161,8 @@ pub struct CircleSpec {
     #[serde(default)]
     pub fit: Option<FitSpec>,
     pub phases: Vec<PhaseSpec>,
-    /// The damage skips the halo (it goes straight to the torso's health).
-    pub bypass_halo: bool,
+    /// The damage skips the shield (it goes straight to the torso's health).
+    pub bypass_shield: bool,
     /// The damage comes in pulses this far apart.
     pub tick_s: f32,
     pub speeds: Vec<SpeedSpec>,
@@ -329,8 +329,8 @@ impl RoyaleFile {
             if let Some((id, _)) = f.heals.iter().find(|(id, _)| data.items.index(id).is_none()) {
                 return Err(format!("battle_royale.ron: bots.finds names {id}, no healing item"));
             }
-            if f.halo_tier as usize > data.rules.deathmatch_loadout.armor.len() {
-                return Err(format!("battle_royale.ron: bots.finds halo_tier {} is past the armor tiers", f.halo_tier));
+            if f.tank > crate::shield::GRADES {
+                return Err(format!("battle_royale.ron: bots.finds: no tank of grade {}", f.tank));
             }
         }
         self.extenders.validate_with(data)

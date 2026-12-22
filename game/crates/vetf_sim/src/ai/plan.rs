@@ -167,7 +167,7 @@ pub struct TacticsSpec {
     pub search_spots: u32,
     pub search_radius_m: f32,
     /// Under this share of its health it may fall back; under `heal_health` it heals when it is safe; under
-    /// `shield_low` of its shield it recharges; under `reload_frac` of a magazine it reloads in cover.
+    /// `shield_low` of its shield it takes a vial if it has one; under `reload_frac` of a magazine it reloads in cover.
     pub retreat_health: f32,
     pub heal_health: f32,
     pub shield_low: f32,
@@ -496,7 +496,7 @@ pub struct Lead {
 /// What it carries that the tactics use (the host reads it off the loadout: [`crate::bot::kit_of`]).
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Kit {
-    /// The `use_item` and `use_zone` that heal its health now, and that recharge its shield (`None`: nothing left,
+    /// The `use_item` and `use_zone` that heal its health now, and that refills its shield (`None`: nothing left,
     /// or nothing to mend).
     pub heal: Option<(u8, u8)>,
     pub cell: Option<(u8, u8)>,
@@ -882,7 +882,7 @@ impl Tactics {
                     + s.cover_hurt * lost * p.cover
                     + if hurt { s.cover_hit } else { 0.0 }
                     + if c.mag_frac < c.t.reload_frac { s.cover_reload } else { 0.0 }
-                    + if c.shield < c.t.shield_low { s.cover_shield } else { 0.0 });
+                    + if c.shield < c.t.shield_low && c.kit.cell.is_some() { s.cover_shield } else { 0.0 });
             if falling_back {
                 in_cover += s.retreat * p.retreat * (1.0 - c.health / c.t.retreat_health.max(0.01));
             }

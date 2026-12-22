@@ -1,11 +1,11 @@
 //! The INVENTORY screen (`Screen::Loadout`; design/systems/INVENTORY.md, DIRECTION_LOG 29 and 30, DESIGN_DELTAS 79)
 //! and GUN EDIT over it (`Screen::GunEdit`). Rollout step 1: the inventory layout for team deathmatch, free-for-all
 //! and the gun range, sending the same `LoadoutChoice` as the Loadout screen did:
-//! - **INVENTORY** (`inventory_view`): the frame and its gear ports (HALO, PRIMARY, PRIMARY 2, SIDEARM, KNIFE, RIG,
+//! - **INVENTORY** (`inventory_view`): the frame and its gear ports (SHIELD, PRIMARY, PRIMARY 2, SIDEARM, KNIFE, RIG,
 //!   BACKPACK), what the frame carries (the magazines and the MED and THROW rings) and the ARMORY (the guns of the
-//!   picked slot, then the halo). Team deathmatch and free-for-all (DIRECTION_LOG 17) sell picks: ONE armor tier, ONE
+//!   picked slot, then the shield tanks). Team deathmatch and free-for-all (DIRECTION_LOG 17) sell picks: ONE shield tank, ONE
 //!   ammo type for the six magazines and the gun's parts (the magazine type among them) against the mode's points;
-//!   the gun range has the six ordered magazines with their own ammo and the custom halo (a core and a tier per arc).
+//!   the gun range has the six ordered magazines with their own ammo.
 //! - **GUN EDIT** (`gun_edit_view`), opened with a weapon port's EDIT: the gun's model, its part cards and list, its
 //!   stats, its recoil shape and its **gun presets** (`gun_presets`, `gun_presets.ron`). BACK or Esc returns to
 //!   the INVENTORY with the edits in the draft.
@@ -29,7 +29,6 @@ mod focus;
 mod gun_edit_view;
 mod gun_presets;
 mod gun_preview;
-mod halo;
 pub(crate) mod inv_images;
 mod inventory_view;
 mod kit_view;
@@ -44,7 +43,7 @@ pub use gun_preview::StudioLight;
 pub use model::Draft;
 pub use presets::LoadoutsFile;
 #[allow(unused_imports)] // for the other hub screens
-pub use text::{ammo_short, halo_name, tier_label};
+pub use text::{ammo_short, tank_name};
 
 use crate::AppState;
 use crate::config::{Cli, Data};
@@ -61,16 +60,14 @@ use bevy::prelude::*;
 use bevy::text::{EditableText, TextEdit};
 use bevy::ui::RelativeCursorPosition;
 use bevy::window::PrimaryWindow;
-use halo::HaloImages;
 use lightyear::prelude::*;
 use std::hash::{Hash, Hasher};
 use ui_data::LoadoutUiData;
 use vetf_net::{LoadoutChoice, LoadoutUpdate, MatchMode, MatchState, ReliableChannel, RespawnRequest, Vitals};
 use vetf_sim::GameData;
-use vetf_sim::ZoneTable;
 use vetf_sim::data::{AmmoChoice, AmmoKind, AttachmentCategory, WeightClass};
 use vetf_sim::gear::gear_budget;
-use vetf_sim::{Zone, gear};
+use vetf_sim::gear;
 
 pub struct LoadoutScreenPlugin;
 
@@ -78,7 +75,7 @@ impl Plugin for LoadoutScreenPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(LoadoutUiData::load())
             .init_resource::<LoadoutUi>()
-            .add_systems(Startup, (init_active_loadout, load_halo_images, inv_images::load_images))
+            .add_systems(Startup, (init_active_loadout, inv_images::load_images))
             .add_systems(Update, (demo_open, open_screen).chain())
             .add_systems(
                 Update,
@@ -104,7 +101,6 @@ impl Plugin for LoadoutScreenPlugin {
                     .after(open_screen)
                     .run_if(on_a_page.and_then(resource_exists::<LoadoutEdit>)),
             )
-            .add_systems(Update, halo::orbit_cells)
             // The 3D gun preview: its camera and stage live while the screen's preview box does.
             .add_plugins(HierarchyPropagatePlugin::<RenderLayers>::new(PostUpdate))
             .configure_sets(
@@ -176,10 +172,6 @@ fn preset_choice(file: &LoadoutsFile, data: &GameData, cli: &Cli) -> LoadoutChoi
     }
 }
 
-fn load_halo_images(mut commands: Commands, assets: Res<AssetServer>) {
-    commands.insert_resource(HaloImages::load(&assets));
-}
-
 /// A loadout as the hub screens show it, in one mode.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LoadoutSummary {
@@ -187,19 +179,13 @@ pub struct LoadoutSummary {
     pub attachments: Vec<String>,
     /// (slot 1-based, short ammo label, ammo type) in slot order. Never round counts.
     pub mags: Vec<(usize, String, AmmoKind)>,
-    /// Team deathmatch and free-for-all: one halo, one armor tier and one ammo type for everyone's six
-    /// magazines; the core is not worth naming, and the ammo is one label.
-    pub one_halo: bool,
-    /// The deathmatch armor tier (1-based, 0 for NO HALO; None in the gun range).
-    pub armor_tier: Option<u8>,
-    /// The halo in a few words: `T2 HALO`, `T1–T3 HALO`, `NO HALO`; `T3 HALO` for an armor tier.
-    pub armor_name: String,
-    /// HALO CORES per part (DIRECTION_LOG 41).
-    pub cores: ZoneTable<u8>,
-    /// Tier per halo arc (loadout caps applied).
-    pub tiers: ZoneTable<u8>,
+    /// The mode sells the deathmatch picks: one shield tank and one ammo type for everyone's six magazines, so the ammo
+    /// is one label.
+    pub one_kit: bool,
+    /// The shield tank's grade (0: none).
+    pub tank: u8,
     pub weight: WeightClass,
-    /// The mode's points and their parts (halo or armor tier, ammo, magazine type), against the mode's
+    /// The mode's points and their parts (shield tank, ammo, magazine type), against the mode's
     /// budget (None: the gun range has no limit).
     pub gear_cost: u32,
     pub ammo_cost: u32,
@@ -220,8 +206,8 @@ impl LoadoutSummary {
         self.mags.iter().all(|(_, l, _)| l == label).then(|| (label.clone(), *kind, self.mags.len()))
     }
 
-    /// The halo's (or armor tier's) part of the points.
-    pub fn halo_cost(&self) -> u32 {
+    /// The shield tank's part of the points.
+    pub fn tank_cost(&self) -> u32 {
         self.gear_cost.saturating_sub(self.ammo_cost + self.mag_cost + self.optic_cost + self.parts_cost)
     }
 }
@@ -267,8 +253,6 @@ pub fn summary(choice: &LoadoutChoice, data: &GameData, mode: MatchMode) -> Load
             Some((i + 1, a.label, m.kind))
         })
         .collect();
-    let halo = choice.halo.capped(data.armor.loadout_tier_caps, &data.armor);
-    let armor = data.armor.resolve_halo(&halo);
     // The extra guns' parts are priced as the host prices them (weapon slots round).
     let arms: Vec<(&vetf_sim::data::WeaponSpec, &[String])> = [&choice.primary2, &choice.sidearm]
         .into_iter()
@@ -276,10 +260,9 @@ pub fn summary(choice: &LoadoutChoice, data: &GameData, mode: MatchMode) -> Load
         .filter_map(|g| Some((data.weapon(&g.weapon)?, g.attachments.as_slice())))
         .collect();
     let cost =
-        weapon.map(|w| gear::loadout_cost(data, mode, w, &halo, &choice.mags, &choice.attachments)).unwrap_or_default()
+        weapon.map(|w| gear::loadout_cost(data, mode, w, &choice.tank, &choice.mags, &choice.attachments)).unwrap_or_default()
             + gear::arms_cost(data, mode, &arms);
     let kit = data.rules.fixed_loadout(mode);
-    let armor_tier = kit.and_then(|k| k.tier_of(halo.tiers(&data.armor)));
     LoadoutSummary {
         weapon_name: weapon.map_or("?".into(), |w| w.name.clone()),
         attachments: choice
@@ -288,16 +271,9 @@ pub fn summary(choice: &LoadoutChoice, data: &GameData, mode: MatchMode) -> Load
             .map(|a| data.attachment(a).map_or(a.clone(), |s| s.display_name().to_string()))
             .collect(),
         mags,
-        one_halo: kit.is_some(),
-        armor_tier,
-        armor_name: match armor_tier {
-            Some(0) => "NO HALO".into(),
-            Some(t) => format!("T{t} HALO"),
-            None => halo_name(&halo, &data.armor),
-        },
-        cores: armor.cores,
-        tiers: armor.tiers,
-        weight: armor.weight_class,
+        one_kit: kit.is_some(),
+        tank: choice.tank.grade,
+        weight: data.shield.weight(choice.tank.grade),
         gear_cost: cost.total(),
         ammo_cost: cost.ammo,
         mag_cost: cost.mags,
@@ -358,8 +334,6 @@ pub struct Drag {
 #[derive(Resource, Debug, Clone, PartialEq)]
 pub struct LoadoutUi {
     pub pop: Option<Pop>,
-    /// The arc the TIER row edits.
-    pub arc: Zone,
     /// Popover row under the mouse / picked with the arrow keys.
     pub hover_row: Option<usize>,
     pub focus_row: Option<usize>,
@@ -386,7 +360,6 @@ impl Default for LoadoutUi {
     fn default() -> Self {
         Self {
             pop: None,
-            arc: Zone::Torso,
             hover_row: None,
             focus_row: None,
             drag: None,
@@ -473,13 +446,13 @@ impl ScreenCtx {
         Self { in_match, lobby: false, dead: false, mode, budget: gear_budget(data, mode), simple, note, variant: None }
     }
 
-    /// The deathmatch layout: the gun with its parts and magazine type, an armor tier, one ammo type, points. Every
+    /// The deathmatch layout: the gun with its parts and magazine type, a shield tank, one ammo type, points. Every
     /// mode has it now, the gun range too (with no points limit).
     pub fn simple(&self) -> bool {
         self.simple
     }
 
-    /// CONFIRM puts the loadout on at once (the gun range: the host swaps the gun, parts, halo and frame in place),
+    /// CONFIRM puts the loadout on at once (the gun range: the host swaps the gun, parts, shield and frame in place),
     /// instead of at the next spawn.
     pub fn instant(&self) -> bool {
         self.mode == MatchMode::Range
@@ -505,16 +478,12 @@ pub enum Act {
     NoGun,
     Slot(AttachmentCategory),
     Mag(usize),
-    /// The gun range's halo: the picked part's HALO CORES (DIRECTION_LOG 41).
-    Cores(u8),
-    Zone(Zone),
-    ZoneCheck(Zone),
     Row(usize),
     /// The deathmatch layout: a magazine type (its index in the attachment data). No card shows it (the MAG
     /// slot's popover picks the type); the scripted demo picks (`demo_picks`) click it.
     MagType(usize),
-    /// The deathmatch layout: an armor tier (1-based).
-    Armor(u8),
+    /// A shield tank's grade (0: none).
+    Tank(u8),
     /// The deathmatch layout: the one ammo type.
     Ammo(AmmoChoice),
     /// A frame (its index in `frames.ron`; the FRAME row, `frames::picker`).
@@ -574,14 +543,14 @@ pub fn demo_picks(spec: &str, data: &GameData) -> Option<Vec<Act>> {
     }
     let mut acts = gun;
     acts.extend(mag);
-    acts.push(Act::Armor(tier));
+    acts.push(Act::Tank(tier));
     acts.push(Act::Ammo(crate::config::parse_ammo(ammo)?));
     Some(acts)
 }
 
 /// `--demo-ui loadout | loadout-ammo | loadout-attach`: open the screen over the main menu, or over the
 /// lobby or match with `--host` / `--join` (and a popover). `loadout-set:TIER,AMMO[,MAG][,WEAPON]` also picks
-/// that armor tier, ammo (`ap2`), magazine type and gun through the screen's own clicks; `loadout-pick:...`
+/// that shield tank, ammo (`ap2`), magazine type and gun through the screen's own clicks; `loadout-pick:...`
 /// then presses CONFIRM (the lobby then readies, and the host starts: see `lobby::demo`).
 #[allow(clippy::too_many_arguments)]
 fn demo_open(
@@ -866,7 +835,6 @@ fn apply_while_dead(
 fn presses(
     q: Query<(&Interaction, &Act, Has<Disabled>), Changed<Interaction>>,
     mouse: Res<ButtonInput<MouseButton>>,
-    keys: Res<ButtonInput<KeyCode>>,
     panels: Query<&RelativeCursorPosition, With<PopPanel>>,
     mut edit: ResMut<LoadoutEdit>,
     mut ui: ResMut<LoadoutUi>,
@@ -911,8 +879,6 @@ fn presses(
     if disabled {
         return;
     }
-    let caps = data.armor.loadout_tier_caps;
-    let shift = keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight);
     let edit = &mut *edit;
     match act {
         // A variant's own loadout (SKYSHOT) has no presets to save into.
@@ -1022,20 +988,6 @@ fn presses(
                 was_open: ui.pop == Some(Pop::Mag(i)),
             });
         }
-        Act::Cores(n) => {
-            if shift {
-                // Every covered part to the tier these cores make on the picked one.
-                let t = edit.draft.core_rules.tier_of(ui.arc, n);
-                edit.draft.set_tier_all(t, caps);
-            } else {
-                edit.draft.set_cores(ui.arc, n, caps);
-            }
-        }
-        Act::Zone(z) => ui.arc = z,
-        Act::ZoneCheck(z) => {
-            edit.draft.toggle_arc(z, caps);
-            ui.arc = z;
-        }
         Act::Row(r) => {
             if let Some(pop) = ui.pop {
                 popover::pick(&mut edit.draft, pop, r, &data, &ui_data);
@@ -1049,8 +1001,8 @@ fn presses(
                 ui.close_pop();
             }
         }
-        Act::Armor(t) => {
-            edit.draft.set_armor_tier(t);
+        Act::Tank(t) => {
+            edit.draft.set_tank(t);
         }
         Act::Ammo(c) => {
             edit.draft.set_ammo(c, &data);
@@ -1401,29 +1353,28 @@ pub(crate) mod tests {
         assert_eq!(s.mags.len(), 6, "six magazines");
         assert_eq!(s.mags[0], (1, "STD".into(), AmmoKind::Standard));
         assert_eq!(s.one_ammo(), Some(("STD".into(), AmmoKind::Standard, 6)));
-        assert!(s.one_halo);
-        assert_eq!((s.armor_tier, s.armor_name.as_str()), (Some(2), "T2 HALO"), "Mender Scout's H2 T2: T2");
+        assert!(s.one_kit);
+        assert_eq!(s.tank, 2);
         assert_eq!(s.agent_name, "KESTREL");
         assert_eq!(s.attachments[0], "HOLO");
-        assert_eq!(s.weight, WeightClass::Medium);
+        assert_eq!(s.weight, d.shield.weight(2));
         assert_eq!(s.gear_budget, Some(d.rules.tdm.gear_budget));
-        assert_eq!((s.gear_cost, s.halo_cost(), s.ammo_cost, s.mag_cost), (2, 2, 0, 0));
-        // the gun range takes the same picks (one halo, an armor tier), with no budget (user, 2026-10-12)
+        assert_eq!((s.gear_cost, s.tank_cost(), s.ammo_cost, s.mag_cost), (2, 2, 0, 0));
+        // the gun range takes the same picks (a tank, one ammo type), with no budget (user, 2026-10-12)
         let range = summary(&c, &d, MatchMode::Range);
-        assert_eq!((range.armor_name.as_str(), range.gear_budget, range.one_halo), ("T2 HALO", None, true));
-        assert_eq!(range.armor_tier, Some(2));
-        // T4 armor, AP II and the drum: over the deathmatch budget, the ammo paid once
+        assert_eq!((range.tank, range.gear_budget, range.one_kit), (2, None, true));
+        // tank IV, AP II and the drum: over the deathmatch budget, the ammo paid once
         let ap2 = AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 2 };
         let rich = LoadoutChoice {
             mags: vec![ap2, AmmoChoice::STANDARD],
             attachments: vec!["mag_drum60".into()],
-            halo: gear::HaloChoice::of_tiers(d.armor.loadout_tier_caps, &d.armor),
+            tank: gear::TankChoice::new(4),
             ..c.clone()
         };
         for mode in [MatchMode::Tdm, MatchMode::Ffa] {
             let s = summary(&rich, &d, mode);
-            assert_eq!((s.armor_tier, s.weight), (Some(4), WeightClass::Heavy));
-            assert_eq!((s.halo_cost(), s.ammo_cost, s.mag_cost), (5, 2, 2), "AP II once");
+            assert_eq!((s.tank, s.weight), (4, WeightClass::Heavy));
+            assert_eq!((s.tank_cost(), s.ammo_cost, s.mag_cost), (5, 2, 2), "AP II once");
             assert_eq!((s.gear_cost, s.gear_budget), (9, Some(8)), "{mode:?}: over");
             assert_eq!(s.one_ammo().map(|a| a.0), Some("AP II".into()));
         }
@@ -1451,9 +1402,9 @@ pub(crate) mod tests {
         let ap3 = AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 3 };
         file.presets[2].loadout.mags = vec![AmmoChoice::STANDARD, ap3, ap3];
         assert_eq!(preset_choice(&file, &d, &cli), file.presets[2].loadout);
-        // T4 armor and AP III in slot 1: over budget, so the default loadout
+        // Tank IV and AP III in slot 1: over budget, so the default loadout
         file.presets[2].loadout.mags = vec![ap3; 4];
-        file.presets[2].loadout.halo = gear::HaloChoice::of_tiers(d.armor.loadout_tier_caps, &d.armor);
+        file.presets[2].loadout.tank = gear::TankChoice::new(4);
         let fallback = preset_choice(&file, &d, &cli);
         assert_eq!(fallback, crate::config::loadout_choice(&cli, &d));
     }
@@ -1523,12 +1474,12 @@ pub(crate) mod tests {
     fn demo_picks_click_through_the_deathmatch_layout() {
         let d = data_with_skink();
         let ap2 = AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 2 };
-        assert_eq!(demo_picks("3,ap2", &d).unwrap(), [Act::Armor(3), Act::Ammo(ap2)]);
+        assert_eq!(demo_picks("3,ap2", &d).unwrap(), [Act::Tank(3), Act::Ammo(ap2)]);
         let mag = |id: &str| Act::MagType(d.attachments.attachments.iter().position(|a| a.id == id).unwrap());
         let skink = Act::Weapon(d.weapon_index("sk9_skink").unwrap());
         // the gun first, then its magazine type, whatever order they were given in
         let acts = demo_picks("t1,std,skink_mag_60,sk9_skink", &d).unwrap();
-        assert_eq!(acts, [skink, mag("skink_mag_60"), Act::Armor(1), Act::Ammo(AmmoChoice::STANDARD)]);
+        assert_eq!(acts, [skink, mag("skink_mag_60"), Act::Tank(1), Act::Ammo(AmmoChoice::STANDARD)]);
         assert_eq!(demo_picks("4,std,mag_drum60", &d).unwrap()[0], mag("mag_drum60"));
         assert_eq!(demo_picks("3", &d), None);
         assert_eq!(demo_picks("3,laser", &d), None, "not an ammo");

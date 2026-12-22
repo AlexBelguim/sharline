@@ -15,7 +15,7 @@ const VOLUMES: [(&str, Option<&str>); 7] = [
     ("MASTER", None),
     ("WEAPONS", None),
     ("FOOTSTEPS & MOVEMENT", Some("Jetpack, slide, zipline")),
-    ("ABILITIES & HALOS", None),
+    ("ABILITIES & SHIELDS", None),
     ("HIT AND KILL SOUNDS", None),
     ("INTERFACE", None),
     ("MUSIC", Some("Menus and match end only")),

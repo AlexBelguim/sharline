@@ -16,7 +16,7 @@
 //! - **The areas** ([`Smoke`], [`Fire`]): a smoke cloud sits on the ground where it popped and grows up and out
 //!   from it, holds and thins out, and while dense it hides what is behind it ([`ThrowWorld::sight_blocked`]: bots,
 //!   markers), the same ellipsoid its puffs fill on screen. Fire spreads over the ground and burns anyone whose feet
-//!   are in it ([`burn`]: the zone's halo arc first, then health). Smoke puts out fire ([`douses`]).
+//!   are in it ([`burn`]: the shield first, then health). Smoke puts out fire ([`douses`]).
 //! - **The EMP and the gas** (throwables round): an EMP canister bounces and rolls like the hand grenade and goes off
 //!   on its fuse ([`crate::emp`]: a stun, no damage); a gas canister pops like a smoke and its gas fills the space
 //!   around it up to walls and shut doors ([`crate::gas`], [`ThrowWorld::gas_at`]).
@@ -28,7 +28,8 @@
 //! the same arcs from the host's launch messages (its own throw at once, predicted). Numbers:
 //! `game/assets/data/throwables.ron`.
 
-use crate::combat::{HaloSpec, HaloState, Health};
+use crate::combat::Health;
+use crate::shield::ShieldState;
 use crate::data::SpillToTorso;
 use crate::input::{Buttons, MAX_PITCH, view_dir, view_rotation};
 use crate::level::Level;
@@ -233,7 +234,7 @@ pub struct KnifeSpec {
     /// Off a wall it clatters down: the share of its speed into the wall it keeps, and of its speed along it.
     pub restitution: f32,
     pub friction: f32,
-    /// Damage of a thrown knife by the zone it lands on, through the halo arc first (like a blast) and then health.
+    /// Damage of a thrown knife by the zone it lands on, through the shield first (like a blast) and then health.
     pub damage: crate::zone::ZoneTable<f32>,
     /// End over end, turns a second (the look; the flight model spins about its balance point).
     pub spin_rps: f32,
@@ -312,14 +313,14 @@ fn default_follow_m() -> f32 {
     0.5
 }
 
-/// Burn damage, through the usual halo and health rules.
+/// Burn damage, through the usual shield and health rules.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct FireDamage {
     pub dps: f32,
     pub pulse_s: f32,
     pub zone: Zone,
-    /// The share of each pulse the zone's halo arc takes while it holds (0..1; 1: all of it, as a bullet's, so the
-    /// arc goes first and health after). The rest of a pulse, and every pulse once the arc is empty, burns health.
+    /// The share of each pulse the shield takes while it holds (0..1; 1: all of it, as a bullet's, so the shield goes
+    /// first and health after). The rest of a pulse, and every pulse once the tank is empty, burns health.
     pub shield_soak: f32,
 }
 
@@ -1577,7 +1578,7 @@ pub fn sight_blocked(smokes: &[Smoke], data: &ThrowablesFile, dt: f32, a: Vec3, 
 /// What one burn pulse did.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Burn {
-    /// Damage the halo arc soaked.
+    /// Damage the shield soaked.
     pub absorbed: f32,
     /// Damage that went on to health.
     pub to_hp: f32,
@@ -1585,33 +1586,21 @@ pub struct Burn {
     pub died: bool,
 }
 
-/// One burn pulse (`dps x pulse_s`) on the data's zone: its halo arc soaks `shield_soak` of it while it holds,
-/// the rest goes to health (a broken limb spills into the torso as usual). Any of it delays the halo's regen.
+/// One burn pulse (`dps x pulse_s`) on the data's zone: the shield soaks `shield_soak` of it while it holds, the rest
+/// goes to health (a broken limb spills into the torso as usual).
 pub fn burn(
     d: &FireDamage,
     spill: &SpillToTorso,
-    halo_spec: &HaloSpec,
-    halo: &mut HaloState,
+    shield: &mut ShieldState,
     health: &mut Health,
 ) -> Burn {
     let dmg = d.dps * d.pulse_s;
     if dmg <= 0.0 || health.dead {
         return Burn::default();
     }
-    let z = d.zone;
-    let mut out = Burn::default();
-    if halo_spec.tiers[z] > 0 && halo.shield[z] > 0.0 {
-        out.absorbed = (dmg * d.shield_soak).min(halo.shield[z]);
-        halo.shield[z] -= out.absorbed;
-        if halo.shield[z] <= 1e-6 {
-            halo.shield[z] = 0.0;
-            out.shield_broke = true;
-        }
-    }
-    out.to_hp = dmg - out.absorbed;
-    halo.on_damaged(halo_spec, out.shield_broke);
-    out.died = health.apply(z, out.to_hp, spill).died;
-    out
+    let a = shield.absorb_plain(dmg, d.shield_soak);
+    let died = health.apply(d.zone, a.to_hp, spill).died;
+    Burn { absorbed: a.absorbed, to_hp: a.to_hp, shield_broke: a.broke, died }
 }
 
 /// A player's burn clock (seconds to the next pulse): whether a pulse is due this tick. Stepping into fire burns at
@@ -2105,32 +2094,25 @@ mod tests {
         assert_eq!(steps, (m.burn_s / DT).round() as u32);
     }
 
-    /// Burn damage over time: dps in pulses, half soaked by a holding arc, the rest to health; an uncovered zone
-    /// takes it all; enough of it kills.
+    /// Burn damage over time: dps in pulses, half soaked by the shield, the rest to health; with no
+    /// shield health takes it all; enough of it kills.
     #[test]
     fn fire_damage_over_time_goes_through_shield_and_health() {
         let g = GameData::embedded();
         let d = &g.throwables;
         let fd = d.molotov.damage;
-        let armor = g.armor.resolve(&g.rules.default_loadout.halo);
-        let mut spec = HaloSpec::from_armor(&armor);
-        // An arc on the burning zone (the deathmatch armor tiers all cover the legs).
-        spec.tiers[fd.zone] = spec.tiers[fd.zone].max(1);
-        spec.capacity[fd.zone] = spec.capacity[fd.zone].max(30.0);
-        let mut halo = HaloState::full(&spec);
+        let tank = g.shield.tank(2);
+        let mut shield = ShieldState::full(&tank);
         let mut health = Health::new(g.armor.zone_hp);
         let pulse = fd.dps * fd.pulse_s;
-        let shield0 = halo.shield[fd.zone];
-        assert!(spec.tiers[fd.zone] > 0 && shield0 > 0.0, "the default halo covers {:?}", fd.zone);
-        let b = burn(&fd, &g.weapons.spill_to_torso, &spec, &mut halo, &mut health);
+        let b = burn(&fd, &g.weapons.spill_to_torso, &mut shield, &mut health);
         assert!((b.absorbed - pulse * fd.shield_soak).abs() < 1e-4);
         assert!((b.to_hp - pulse * (1.0 - fd.shield_soak)).abs() < 1e-4);
         assert!((health.hp[fd.zone] - (health.max[fd.zone] - b.to_hp)).abs() < 1e-4);
-        assert!(halo.regen_wait_s > 0.0, "burning delays the regen");
-        // No halo: all of it to health.
-        let mut bare = HaloState::full(&HaloSpec::NONE);
+        // No tank: all of it to health.
+        let mut bare = ShieldState::default();
         let mut h2 = Health::new(g.armor.zone_hp);
-        let b = burn(&fd, &g.weapons.spill_to_torso, &HaloSpec::NONE, &mut bare, &mut h2);
+        let b = burn(&fd, &g.weapons.spill_to_torso, &mut bare, &mut h2);
         assert_eq!((b.absorbed, b.to_hp), (0.0, pulse));
         // Standing in it long enough kills (the legs break and spill into the torso).
         let mut clock = 0.0;
@@ -2139,7 +2121,7 @@ mod tests {
         for t in 0..60 * 60 {
             if pulse_due(&mut clock, true, fd.pulse_s, DT) {
                 pulses += 1;
-                if burn(&fd, &g.weapons.spill_to_torso, &spec, &mut halo, &mut health).died {
+                if burn(&fd, &g.weapons.spill_to_torso, &mut shield, &mut health).died {
                     died_at = Some(t as f32 * DT);
                     break;
                 }
@@ -2148,40 +2130,38 @@ mod tests {
         let died_at = died_at.expect("burning kills");
         assert!(died_at > 2.0, "not at once: {died_at} s");
         assert!(pulses as f32 * fd.pulse_s >= died_at - fd.pulse_s, "a pulse every {} s", fd.pulse_s);
-        assert!(halo.shield[fd.zone] == 0.0, "the arc went first");
+        assert!(!shield.is_up(), "the shield went first");
     }
 
-    /// Playtest round 4 ("it only breaks shield, it doesn't do damage"): standing in the fire with no halo, health
-    /// falls with every pulse from the first; with a halo arc on the burning zone, the arc goes first (health
+    /// Playtest round 4 ("it only breaks shield, it doesn't do damage"): standing in the fire with no shield,
+    /// health falls with every pulse from the first; with one, the shield goes first (health
     /// untouched while it holds), the pulse that empties it carries the rest on, and from then on health falls by a
     /// whole pulse each time, until the burn kills.
     #[test]
-    fn fire_burns_the_arc_first_then_health() {
+    fn fire_burns_the_shield_first_then_health() {
         let g = GameData::embedded();
         let fd = g.throwables.molotov.damage;
         let spill = &g.weapons.spill_to_torso;
         let pulse = fd.dps * fd.pulse_s;
         let z = fd.zone;
-        // No halo: health from the first pulse.
-        let (mut halo, mut health) = (HaloState::full(&HaloSpec::NONE), Health::new(g.armor.zone_hp));
+        // No tank: health from the first pulse.
+        let (mut shield, mut health) = (ShieldState::default(), Health::new(g.armor.zone_hp));
         for k in 1..=4 {
-            let b = burn(&fd, spill, &HaloSpec::NONE, &mut halo, &mut health);
+            let b = burn(&fd, spill, &mut shield, &mut health);
             assert_eq!((b.absorbed, b.to_hp), (0.0, pulse));
             assert!((health.hp[z] - (health.max[z] - pulse * k as f32)).abs() < 1e-3, "pulse {k}: {:?}", health.hp);
         }
-        // A deathmatch halo (T2: every arc tier 2, the legs too).
-        let tiers = g.rules.deathmatch_loadout.armor_tier(2).unwrap().tiers;
-        let spec = HaloSpec::from_armor(&g.armor.resolve_halo(&crate::gear::HaloChoice::of_tiers(tiers, &g.armor)));
-        let arc = spec.capacity[z];
-        assert!(arc > pulse, "the legs arc holds more than a pulse: {arc}");
-        let (mut halo, mut health) = (HaloState::full(&spec), Health::new(g.armor.zone_hp));
+        let tank = g.shield.tank(2);
+        let arc = tank.capacity;
+        assert!(arc > pulse, "the tank holds more than a pulse: {arc}");
+        let (mut shield, mut health) = (ShieldState::full(&tank), Health::new(g.armor.zone_hp));
         let mut pulses = 0;
-        while halo.shield[z] > 0.0 {
+        while shield.is_up() {
             let before = health.hp[z];
-            let b = burn(&fd, spill, &spec, &mut halo, &mut health);
+            let b = burn(&fd, spill, &mut shield, &mut health);
             pulses += 1;
-            if halo.shield[z] > 0.0 {
-                assert_eq!((b.absorbed, health.hp[z]), (pulse, before), "the arc takes it all while it holds");
+            if shield.is_up() {
+                assert_eq!((b.absorbed, health.hp[z]), (pulse, before), "the shield takes it all while it holds");
             } else {
                 assert!(b.shield_broke && (b.absorbed + b.to_hp - pulse).abs() < 1e-3, "the rest carries on");
             }
@@ -2189,13 +2169,13 @@ mod tests {
         assert_eq!(pulses, (arc / pulse).ceil() as u32);
         for _ in 0..3 {
             let before = health.hp[z];
-            let b = burn(&fd, spill, &spec, &mut halo, &mut health);
+            let b = burn(&fd, spill, &mut shield, &mut health);
             assert_eq!((b.absorbed, b.to_hp), (0.0, pulse), "the arc is empty");
             assert!((before - health.hp[z] - pulse).abs() < 1e-3, "health takes the whole pulse");
         }
         let mut died = false;
         for _ in 0..200 {
-            died |= burn(&fd, spill, &spec, &mut halo, &mut health).died;
+            died |= burn(&fd, spill, &mut shield, &mut health).died;
         }
         assert!(died && health.dead, "and it kills");
     }

@@ -212,8 +212,8 @@
     // another player's sits `ahead_m` along their shot from their eye. A suppressor also dims the tracer (its
     // `tracer`: x0.3).
     muzzle_flash: (life_s: 0.05, size_m: 0.11, color: (9.0, 5.4, 1.8), light_lm: 40000.0, light_range_m: 5.0, ahead_m: 0.75),
-    // The thermal sight (round 5, src/render/thermal.rs), fully aimed through `optic_thermal`: the world's shadows and
-    // midtones keep `world_saturation` of their colour at `world_gain` brightness under a blue white balance
+    // The thermal sight (round 5, src/render/thermal.rs), fully aimed through `optic_thermal`: the world keeps
+    // `world_saturation` of its colour, its shadows and midtones `world_gain` brightness, under a blue white balance
     // (`temperature`, negative: bluer), a cold dark blue-grey; every living player glows `hot` (linear RGB, unlit,
     // above 1 so the bloom catches it); the gun in their hands and the dead show `cold`. Smoke shows at
     // `smoke_opacity` of its density, so the heat reads through it (only the picture: bots still cannot see through).
@@ -266,16 +266,18 @@
         // A shot that hit on our screen waits this long for the host's confirm.
         remember_s: 2.0,
     ),
-    // A shot of yours that a shield took (DIRECTION_LOG 42: no halo shows over players): a shell over the body part's
-    // hitbox flashes in that part's tier colour, swells a little as it fades and sheds a few shards; the shot that
-    // breaks the part's shield shatters it (more, faster shards and a ring flash). You see it on your own hits: the
-    // host's hit confirm carries the part's tier (other players' shields are not on the wire).
-    halo: (
+    // A shot of yours that a shield took (DIRECTION_LOG 42, 83): the spot hit flashes in the colour of the fuel in the
+    // tank, with the whole shield faintly round the body, and sheds a few shards; the shot that empties the tank shatters
+    // it (more, faster shards and a ring flash). You see it on your own hits: the host's hit confirm carries the fuel's
+    // grade (how much is left is never on the wire).
+    shield: (
         flash_s: 0.2,
         // The shell: this much bigger than the hitbox, this opaque at the hit (fading to nothing), this bright (HDR:
         // it blooms with bloom on).
         shell_scale: 1.25,
         shell_alpha: 0.45,
+        // The whole shield round the body on a hit; the hit that empties the tank lights it as brightly as the spot hit.
+        body_alpha: 0.10,
         shell_glow: 2.5,
         pulse_scale: 0.3,
         crack: (count: 6, size_m: 0.045, speed_mps: 1.8, life_s: 0.4),

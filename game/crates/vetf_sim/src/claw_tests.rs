@@ -1,10 +1,10 @@
 use super::*;
-use crate::combat::{HaloSpec, HaloState, Health};
-use crate::gear::HaloChoice;
+use crate::combat::Health;
 use crate::grenade::blast_hit;
 use crate::hitbox::zone_boxes;
 use crate::movement::Stance;
 use crate::movement::collision::{Brush, BrushKind};
+use crate::shield::ShieldState;
 
 fn data() -> GameData {
     GameData::embedded()
@@ -113,34 +113,29 @@ fn the_swipe_reaches_two_metres_across_its_arc() {
     assert_eq!(swipe_rays(&SwipeSpec { arc_deg: 0.0, ..s }, 0.0, 0.0).len(), 1);
 }
 
-/// The damage (heavy, through the halo): a swipe on any zone never kills through a full halo of any core, on any
-/// frame's body (each arc at the loadout cap, the frame's HP); it does kill a head with no halo, and a body with no halo
-/// survives it. It hits harder than a hand cannon's body shot and the knife's slash. The halo takes it first (1:1),
+/// The damage (heavy, through the shield): a swipe on any zone never kills through a full tank of the best grade, on
+/// any frame's body; it does kill a head with no shield, and a body with no shield survives it. It hits harder than a hand cannon's body shot and the knife's slash. The shield takes it first (1:1),
 /// then health.
 #[test]
-fn the_swipe_is_heavy_but_never_kills_through_a_full_halo() {
+fn the_swipe_is_heavy_but_never_kills_through_a_full_shield() {
     let d = data();
     let s = swipe(&d);
     let spill = &d.weapons.spill_to_torso;
-    let caps = d.armor.loadout_tier_caps;
+    let tank = d.shield.tank(crate::shield::GRADES);
     for frame in &d.frames.frames {
         let hp = d.frame_zone_hp(&frame.id);
-        {
-            let spec = HaloSpec::from_armor(&d.armor.resolve_halo(&HaloChoice::of_tiers(caps, &d.armor)));
-            for zone in Zone::ALL {
-                let (mut halo, mut health) = (HaloState::full(&spec), Health::new(hp));
-                let out = blast_hit(zone, s.damage[zone], spill, &spec, &mut halo, &mut health);
-                assert!(!out.died, "{} {zone:?}: a full halo holds one swipe", frame.id);
-                assert!(out.absorbed > 0.0, "the arc takes it first");
-            }
+        for zone in Zone::ALL {
+            let (mut shield, mut health) = (ShieldState::full(&tank), Health::new(hp));
+            let out = blast_hit(zone, s.damage[zone], spill, &mut shield, &mut health);
+            assert!(!out.died, "{} {zone:?}: a full shield holds one swipe", frame.id);
+            assert!(out.absorbed > 0.0, "the shield takes it first");
         }
     }
-    // No halo: the head goes, the body holds.
-    let none = HaloSpec::NONE;
-    let (mut halo, mut health) = (HaloState::full(&none), Health::new(d.armor.zone_hp));
-    assert!(blast_hit(Zone::Head, s.damage.head, spill, &none, &mut halo, &mut health).died);
-    let (mut halo, mut health) = (HaloState::full(&none), Health::new(d.armor.zone_hp));
-    let out = blast_hit(Zone::Torso, s.damage.torso, spill, &none, &mut halo, &mut health);
+    // No tank: the head goes, the body holds.
+    let (mut shield, mut health) = (ShieldState::default(), Health::new(d.armor.zone_hp));
+    assert!(blast_hit(Zone::Head, s.damage.head, spill, &mut shield, &mut health).died);
+    let (mut shield, mut health) = (ShieldState::default(), Health::new(d.armor.zone_hp));
+    let out = blast_hit(Zone::Torso, s.damage.torso, spill, &mut shield, &mut health);
     assert!(!out.died && out.to_hp == s.damage.torso);
     // Heavy: more than a hand cannon's body shot and the knife's slash; a limb takes less than the body.
     let mastiff = d.weapon("hc50_mastiff").unwrap();

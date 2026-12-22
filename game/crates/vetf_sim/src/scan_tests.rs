@@ -1,7 +1,7 @@
 use super::*;
 use crate::GameData;
-use crate::Zone;
-use crate::combat::{HaloSpec, HaloState};
+use crate::data::WeightClass;
+use crate::shield::ShieldState;
 
 const DT: f32 = 1.0 / 60.0;
 
@@ -197,35 +197,16 @@ fn the_scan_needs_a_line_of_sight() {
     assert_eq!(pick_target(eye, head, s.cone_deg, &both, wall), Some(2));
 }
 
-/// The readout: each part's HALO CORES and tier (DIRECTION_LOG 41), its shield left in percent, and the weight class
-/// (the sum of the tiers), from `Loadout::halo_readout`.
+/// The readout: the tank's grade, its fuel left in percent, and the weight class.
 #[test]
-fn the_readout_shows_each_parts_cores_shield_and_the_weight_class() {
+fn the_readout_shows_the_tank_and_its_fuel() {
     let d = GameData::embedded();
-    let mut l = crate::player::Loadout::default_for(&d, crate::data::Mode::Range);
-    // H3 (T2) T8 (T4) A1 (T1) L0: an odd head core, a full torso, one arm core, bare legs
-    let cores = crate::ZoneTable { head: 3, torso: 8, arms: 1, legs: 0 };
-    let armor = d.armor.resolve(&cores);
-    l.halo = HaloSpec::from_armor(&armor);
-    l.weight = armor.weight_class;
-    let mut state = HaloState::full(&l.halo);
-    let torso_cap = l.halo.capacity[Zone::Torso];
-    state.shield.torso = torso_cap * 0.25;
-    state.shield.head = 0.0;
-    let r = readout(&l.halo_readout(&state));
-    assert_eq!(r.weight, armor.weight_class);
-    assert_eq!(r.weight, d.armor.weight_class(2 + 4 + 1), "the sum of the tiers");
-    for z in Zone::ALL {
-        assert_eq!(r.parts[z].tier, l.halo.tiers[z], "{z:?}");
-        assert_eq!(r.parts[z].cores, cores[z], "{z:?}");
-    }
-    assert_eq!((r.parts.head.tier, r.parts.torso.tier, r.parts.arms.tier, r.parts.legs.tier), (2, 4, 1, 0));
-    assert!(torso_cap > 0.0);
-    assert_eq!(r.parts.torso.left_pct, 25);
-    assert_eq!(r.parts.head.left_pct, 0, "a broken head");
-    assert_eq!(r.parts.arms.left_pct, 100);
-    assert_eq!(r.parts.legs, ScanPart::default(), "no cores: nothing on the legs");
-    let none = crate::player::Loadout { halo: HaloSpec::NONE, weight: WeightClass::None, ..l };
-    let none = readout(&none.halo_readout(&HaloState::full(&HaloSpec::NONE)));
-    assert!(Zone::ALL.iter().all(|z| none.parts[*z] == ScanPart::default()), "no halo: nothing on any part");
+    let l = crate::player::Loadout::default_for(&d, crate::data::Mode::Range).with_tank(&d, 4);
+    let mut shield = ShieldState::full(&l.tank);
+    shield.fuel *= 0.25;
+    let r = readout(&l, &shield);
+    assert_eq!((r.grade, r.left_pct, r.weight), (4, 25, d.shield.weight(4)));
+    let none = l.with_tank(&d, 0);
+    let r = readout(&none, &ShieldState::full(&none.tank));
+    assert_eq!((r.grade, r.left_pct, r.weight), (0, 0, WeightClass::None));
 }

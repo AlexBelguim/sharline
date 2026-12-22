@@ -8,7 +8,7 @@ fn battle_royale_ron_loads_and_validates() {
     let f = RoyaleFile::embedded();
     f.validate_with(&GameData::embedded()).expect("the start pistol is a sidearm");
     assert!(f.pick_s > 5.0 && (8.0..=12.0).contains(&f.drop.fall_s), "a short pick, about 10 s in the pod");
-    assert!(f.circle.bypass_halo, "decided and documented: the circle skips the halo");
+    assert!(f.circle.bypass_shield, "decided and documented: the circle skips the shield");
     let first = f.circle.phases[0].damage_per_s;
     let last = f.circle.phases.last().unwrap().damage_per_s;
     assert!(first >= 5.0 && last >= first * 4.0, "heavy from the start, growing: {first} to {last}");
@@ -49,7 +49,7 @@ fn the_mode_has_its_rules() {
     assert!(rules.max_players >= 16, "a battle royale seats more than a deathmatch: {}", rules.max_players);
     assert_eq!(rules.kill_refill_mags, 0, "ammo comes from loot");
     assert_eq!(d.rules.throw_kit(Mode::Br), crate::throwable::ThrowKit::default(), "throwables come from loot");
-    assert!(d.items.kit(Mode::Br).is_empty(), "heals come from loot");
+    assert!(d.items.kit(Mode::Br, 2).is_empty(), "heals come from loot");
     assert!(d.rules.weapon_slots.get(Mode::Br).sidearm);
     assert_eq!(
         crate::minimap::Profile::of(Mode::Br, crate::maps::extraction::MAP_ID),
@@ -90,11 +90,18 @@ fn the_battle_royale_boxes_roll_as_their_odds_say() {
             }
         }
     }
-    // The medical box: REPAIR PATCH most, then SHIELD PATCH, REPAIR KIT, SHIELD CELL rarest (its listed odds:
-    // 47.0 / 33.9 / 13.9 / 5.25 %).
+    // The medical box: Uncommon 47.0 % (half REPAIR PATCH, half VIAL I), Rare 33.9 % (two in three VIAL II, else
+    // VIAL III), Epic 13.9 % (half REPAIR KIT, half VIAL III), Legendary 5.25 % (VIAL IV).
     let total: u32 = heals.values().sum();
     let share = |h: &str| heals.get(h).copied().unwrap_or(0) as f64 / total as f64;
-    for (h, want) in [("field_dressing", 0.470), ("arc_patch", 0.339), ("trauma_kit", 0.139), ("halo_cell", 0.0525)] {
+    for (h, want) in [
+        ("field_dressing", 0.235),
+        ("vial_1", 0.235),
+        ("vial_2", 0.226),
+        ("vial_3", 0.1825),
+        ("trauma_kit", 0.0695),
+        ("vial_4", 0.0525),
+    ] {
         assert!((share(h) - want).abs() < 0.03, "{h}: {:.3} vs {want}", share(h));
     }
     let good = |id: &str| {

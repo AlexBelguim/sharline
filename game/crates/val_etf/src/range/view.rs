@@ -2,7 +2,7 @@
 //! other players at (so what is drawn is what a shot claims against), and the grenade yard's dummies' readouts.
 //!
 //! - A bot is its hitboxes, drawn as hard-light blocks: what you see is what you hit. Its body glows a warm orange
-//!   against the polar night, its head brighter (the precise target); a halo ring over the head in the armor tier's
+//!   against the polar night, its head brighter (the precise target); a shield ring over the head in the armor tier's
 //!   colour when it wears one. A dummy is bone-grey.
 //! - An orb is a teal sphere.
 //! - A peeker's cover is a teal glass panel, fixed where the bot hides.
@@ -257,7 +257,7 @@ struct ReadoutText;
 /// A dummy's readout, line by line: its armor and what it has left, the last hits, its state.
 pub fn readout_lines(t: &Target) -> Vec<String> {
     let Some(r) = &t.readout else { return Vec::new() };
-    let armor = if t.armor == 0 { "NO HALO".to_string() } else { format!("T{} HALO", t.armor) };
+    let armor = crate::loadout::tank_name(t.armor);
     let mut out = vec![format!("{armor} · SH {:.0} · HP {:.0}", r.shield, r.hp)];
     for l in &r.lines {
         let mut parts = Vec::new();
@@ -403,7 +403,7 @@ mod tests {
         ];
         r.flags = Readout::IN_SMOKE | Readout::BURNING;
         let lines = readout_lines(&t);
-        assert_eq!(lines[0], "T2 HALO · SH 54 · HP 301");
+        assert_eq!(lines[0], "SHIELD II · SH 54 · HP 301");
         assert_eq!(lines[1], format!("-40 SH -21 HP  FRAG {}", Zone::Torso.label()));
         assert!(lines[2].starts_with("NO DAMAGE  EMP"));
         assert_eq!(lines[3], "IN SMOKE · BURNING");

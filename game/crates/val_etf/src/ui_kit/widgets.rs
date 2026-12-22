@@ -802,15 +802,12 @@ pub fn tier_pips(images: &UiImages, tier: u8) -> impl Bundle {
     )
 }
 
-/// The arc chip: four pips (head, torso, arms, legs), each in its own arc's tier colour. Unlit arcs get
-/// UNLIT with a faint outline. Use it for every per-arc halo summary.
-pub fn arc_chip(images: &UiImages, tiers: vetf_sim::ZoneTable<u8>) -> impl Bundle {
-    let pips: Vec<_> = vetf_sim::Zone::ALL
-        .iter()
-        .map(|z| {
-            let t = tiers[*z];
+/// The shield chip: one pip per tank grade, the carried tank's lit in its colour (none for no tank).
+pub fn tank_chip(images: &UiImages, grade: u8) -> impl Bundle {
+    let pips: Vec<_> = (1..=vetf_sim::shield::GRADES)
+        .map(|g| {
             (
-                ImageNode::new(images.shape(Shape::Pip)).with_color(if t == 0 { W13 } else { tier_color(t) }),
+                ImageNode::new(images.shape(Shape::Pip)).with_color(if g > grade { W13 } else { tier_color(grade) }),
                 Node { width: px(9), height: px(10), ..default() },
             )
         })

@@ -122,7 +122,7 @@ pub enum KillRule {
     Headshot,
     /// This many hits anywhere.
     Hits(u16),
-    /// A player's damage and health through the setup's armor tier (0 = no halo, 1-4 the deathmatch tiers): it goes
+    /// A player's damage and health through the setup's armor tier (0 = no shield tank, 1-4 the deathmatch tiers): it goes
     /// down when a player would die.
     Player,
 }
@@ -147,7 +147,7 @@ pub struct DrillDef {
     #[serde(default = "one")]
     pub at_once: u8,
     pub kill: KillRule,
-    /// The default armor tier of a [`KillRule::Player`] target (0 = no halo).
+    /// The default armor tier of a [`KillRule::Player`] target (0 = no shield tank).
     #[serde(default)]
     pub armor: u8,
     /// Bands offered (ids), the first the default.

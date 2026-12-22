@@ -68,7 +68,7 @@ impl Plugin for WorldLootPlugin {
 /// What a player's inventory starts from, each life.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LootStart {
-    /// The life's loadout (the INVENTORY screen's picks): its guns, magazines, halo cores and kit. A loadout put on
+    /// The life's loadout (the INVENTORY screen's picks): its guns, magazines, shield tank and kit. A loadout put on
     /// mid-life (CONFIRM on the INVENTORY screen) starts the inventory again from it.
     #[default]
     Loadout,

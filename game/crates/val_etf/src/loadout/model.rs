@@ -1,9 +1,9 @@
 //! The loadout being edited on the Loadout screen, its rules and its derived numbers. Engine-free, so it
 //! is tested on its own: attachments per slot, the contiguous magazine list (1..=6, slot 1 in the gun,
-//! slot index = reload-wheel position), the custom halo, the points and the weapon stats.
+//! slot index = reload-wheel position), the shield tank, the points and the weapon stats.
 //!
 //! Team deathmatch and free-for-all sell picks instead ([`Draft::fixed`], `rules.ron` `deathmatch_loadout`):
-//! the gun and its parts (the magazine type among them), ONE armor tier and ONE ammo type for all six
+//! the gun and its parts (the magazine type among them), ONE shield tank and ONE ammo type for all six
 //! magazines. The draft is shaped to them when it opens, exactly as the host shapes what it receives, so a
 //! loadout saved by an older build opens as its nearest picks.
 //!
@@ -19,13 +19,11 @@
 use std::collections::BTreeMap;
 use vetf_net::{GunChoice, LoadoutChoice, MatchMode};
 use vetf_sim::GameData;
-use vetf_sim::Zone;
-use vetf_sim::ZoneTable;
 use vetf_sim::data::{
-    AmmoChoice, AmmoKind, AttachmentCategory, AttachmentSpec, CoreRules, DeathmatchLoadout, SlotRule, VariantLoadout,
-    WeaponSpec, Zoom,
+    AmmoChoice, AmmoKind, AttachmentCategory, AttachmentSpec, DeathmatchLoadout, SlotRule, VariantLoadout, WeaponSpec,
+    Zoom,
 };
-use vetf_sim::gear::{GearCost, HaloChoice, gear_cost, kit_arms_cost, kit_cost};
+use vetf_sim::gear::{GearCost, TankChoice, kit_arms_cost, kit_cost};
 use vetf_sim::weapon::{MAX_MAGS, WeaponSlot};
 
 /// The edit in progress.
@@ -40,14 +38,10 @@ pub struct Draft {
     pub parts: BTreeMap<String, Vec<String>>,
     /// Magazines in slot order: 1..=6, no gaps.
     pub mags: Vec<AmmoChoice>,
-    /// The halo: HALO CORES per body part (DIRECTION_LOG 41).
-    pub halo: HaloChoice,
-    /// Each part's last core count above 0 (a re-checked arc gets it back).
-    pub last_cores: ZoneTable<u8>,
-    /// How cores make tiers (`armor.ron` sockets and cores per tier).
-    pub core_rules: CoreRules,
-    /// The picks and points of team deathmatch and free-for-all: one armor tier (whole tiers of cores), and
-    /// six magazines with one ammo type. None in the gun range (cores per part, ammo per magazine).
+    /// The shield tank (grade 0: none, so no shield).
+    pub tank: TankChoice,
+    /// The picks and points of team deathmatch and free-for-all: one shield tank, and
+    /// six magazines with one ammo type. None: ammo per magazine.
     pub fixed: Option<DeathmatchLoadout>,
     /// A variant's own loadout that lets players choose some slots (SKYSHOT: the Warden's optic): only these slots
     /// can change; the gun and everything else are the variant's. None: the full screen.
@@ -62,7 +56,7 @@ pub struct Draft {
     /// The slot the gun tabs and the attachment cards edit (the PRIMARY when the screen opens).
     pub editing: WeaponSlot,
     /// The frame carries no guns (SCRAP CLAW, DIRECTION_LOG 34): the screen shows the claw instead of the gun slots,
-    /// and the points count the halo only. Follows the frame.
+    /// and the points count the tank only. Follows the frame.
     pub melee_only: bool,
 }
 
@@ -73,8 +67,6 @@ pub enum Problem {
         used: u32,
         budget: u32,
     },
-    /// An arc above its loadout cap.
-    TierCap,
     /// A magazine the gun cannot load (or NPC-only ammo).
     Ammo,
     /// No magazine at all (slot 1 must hold one).
@@ -93,7 +85,7 @@ impl Draft {
         data: &GameData,
         fixed: Option<DeathmatchLoadout>,
     ) -> Self {
-        let c = &c.shaped(fixed.as_ref(), &data.armor);
+        let c = &c.shaped(fixed.as_ref());
         let frame = data.frames.offered_or_default(&c.frame).to_string();
         let body = data.frame(&frame);
         // An unknown or hidden gun (the SK-9 Skink, out for now), or one the frame does not take as its PRIMARY, opens
@@ -129,8 +121,6 @@ impl Draft {
         if mags.is_empty() {
             mags.push(AmmoChoice::STANDARD);
         }
-        let halo = c.halo.capped(data.armor.loadout_tier_caps, &data.armor);
-        let last_cores = halo.cores.map(|_, c| (*c).max(1));
         // The deathmatch modes' slots until the screen says which mode it is in (`for_mode`), else the gun range's.
         let rules = &data.rules.weapon_slots;
         let slots = if fixed.is_some() { rules.tdm } else { rules.range };
@@ -140,9 +130,7 @@ impl Draft {
             weapon,
             parts,
             mags,
-            halo,
-            last_cores,
-            core_rules: data.armor.core_rules(),
+            tank: TankChoice::new(c.tank.grade),
             fixed,
             locked: None,
             primary2: primary2.map(|g| g.weapon),
@@ -181,7 +169,7 @@ impl Draft {
             weapon: fixed.weapon.clone(),
             mags: vec![AmmoChoice::STANDARD],
             attachments: fixed.attachments_with(data, &picked),
-            halo: HaloChoice::default(),
+            tank: TankChoice::NONE,
             agent: agent.into(),
             primary2: None,
             sidearm: None,
@@ -321,7 +309,7 @@ impl Draft {
             weapon: self.weapon.clone(),
             mags: self.mags.clone(),
             attachments: self.parts.get(&self.weapon).cloned().unwrap_or_default(),
-            halo: self.halo,
+            tank: self.tank,
             agent: self.agent.clone(),
             primary2: self.arm_choice(&self.primary2),
             sidearm: self.arm_choice(&self.sidearm),
@@ -512,71 +500,14 @@ impl Draft {
         out
     }
 
-    // ------------------------------------------------------------------------------------------ halo
-
-    /// Each part's tier.
-    pub fn tiers(&self) -> ZoneTable<u8> {
-        self.core_rules.tiers_of(&self.halo.cores)
-    }
-
-    /// The most cores a loadout may put on part `z` (its tier cap in cores).
-    pub fn max_cores(&self, z: Zone, caps: ZoneTable<u8>) -> u8 {
-        self.core_rules.cores_for_tier(z, caps[z])
-    }
-
-    /// Check or uncheck a part: off empties it, on brings back its last cores (1 the first time).
-    pub fn toggle_arc(&mut self, z: Zone, caps: ZoneTable<u8>) {
-        if self.halo.cores[z] > 0 {
-            self.last_cores[z] = self.halo.cores[z];
-            self.halo.cores[z] = 0;
-        } else {
-            let max = self.max_cores(z, caps);
-            self.halo.cores[z] = self.last_cores[z].clamp(1, max.max(1)).min(max);
-        }
-    }
-
-    /// Set one part's cores; false (and nothing changes) above its cap.
-    pub fn set_cores(&mut self, z: Zone, cores: u8, caps: ZoneTable<u8>) -> bool {
-        if cores > self.max_cores(z, caps) {
-            return false;
-        }
-        self.halo.cores[z] = cores;
-        if cores > 0 {
-            self.last_cores[z] = cores;
-        }
-        true
-    }
-
-    /// Shift+click: every covered part to whole tier `tier` (each within its cap).
-    pub fn set_tier_all(&mut self, tier: u8, caps: ZoneTable<u8>) {
-        for z in Zone::ALL {
-            if self.halo.cores[z] > 0 {
-                let c = self.core_rules.cores_for_tier(z, tier.min(caps[z]).max(1));
-                self.halo.cores[z] = c;
-                self.last_cores[z] = c;
-            }
-        }
-    }
-
     // ------------------------------------------------------------------------------------------ picks
 
-    /// The armor tier (1-based) of a team deathmatch or free-for-all draft: the tier its halo is (a draft
-    /// always holds one), else the one it makes. None in the gun range.
-    pub fn armor_tier(&self) -> Option<u8> {
-        let kit = self.fixed.as_ref()?;
-        let tiers = self.tiers();
-        Some(kit.tier_of(tiers).unwrap_or_else(|| kit.tier_for(tiers)))
-    }
-
-    /// Wear armor tier `tier` (team deathmatch, free-for-all). False in the gun range or for a tier that
-    /// does not exist.
-    pub fn set_armor_tier(&mut self, tier: u8) -> bool {
-        let Some(kit) = &self.fixed else { return false };
-        if kit.armor_tier(tier).is_none() {
+    /// Carry the shield tank of `grade` (0: none). False for a grade there is none of.
+    pub fn set_tank(&mut self, grade: u8) -> bool {
+        if grade > vetf_sim::shield::GRADES {
             return false;
         }
-        let tiers = kit.armor_tier(tier).map_or(ZoneTable::splat(0), |a| a.tiers);
-        self.halo = HaloChoice::new(self.core_rules.cores_for_tiers(&tiers));
+        self.tank = TankChoice::new(grade);
         true
     }
 
@@ -608,25 +539,25 @@ impl Draft {
 
     // ------------------------------------------------------------------------------------------ budget
 
-    /// The points. Team deathmatch and free-for-all: the armor tier, the one ammo type once and the gun's parts
-    /// (the magazine type, the optic, tiered parts and suppressors); the gun range: the arc tiers and every
-    /// magazine's ammo.
+    /// The points. Team deathmatch and free-for-all: the shield tank, the one ammo type once and the gun's parts
+    /// (the magazine type, the optic, tiered parts and suppressors); nothing without such
+    /// rules.
     pub fn gear(&self, data: &GameData) -> GearCost {
         let spec = self.spec(data);
-        // A melee-only frame (SCRAP CLAW) pays for its halo only: no gun, no gun points (as the host prices it).
+        // A melee-only frame (SCRAP CLAW) pays for its tank only: no gun, no gun points (as the host prices it).
         if self.melee_only {
-            let all = match (&self.fixed, self.armor_tier()) {
-                (Some(kit), Some(tier)) => kit_cost(data, kit, spec, tier, self.ammo(), &[]),
-                _ => gear_cost(data, spec, &self.halo, &self.mags),
+            let all = match &self.fixed {
+                Some(kit) => kit_cost(data, kit, spec, self.tank.grade, self.ammo(), &[]),
+                None => GearCost::default(),
             };
-            return GearCost { halo: all.halo, ..GearCost::default() };
+            return GearCost { tank: all.tank, ..GearCost::default() };
         }
-        match (&self.fixed, self.armor_tier()) {
-            (Some(kit), Some(tier)) => {
+        match &self.fixed {
+            Some(kit) => {
                 let parts = self.parts.get(&self.weapon).cloned().unwrap_or_default();
-                kit_cost(data, kit, spec, tier, self.ammo(), &parts) + self.arms_gear(data, kit)
+                kit_cost(data, kit, spec, self.tank.grade, self.ammo(), &parts) + self.arms_gear(data, kit)
             }
-            _ => gear_cost(data, spec, &self.halo, &self.mags),
+            None => GearCost::default(),
         }
     }
 
@@ -660,9 +591,6 @@ impl Draft {
         }
         if self.mags.iter().any(|m| !ammo_ok(data, spec, *m)) {
             out.push(Problem::Ammo);
-        }
-        if !self.halo.within_caps(data.armor.loadout_tier_caps, &data.armor) {
-            out.push(Problem::TierCap);
         }
         // A gun its frame cannot hold (the host refuses it): a two-handed gun on a one-handed frame. A melee-only frame
         // (SCRAP CLAW) carries none: its PRIMARY is stowed, the host drops the rest.
@@ -918,7 +846,7 @@ mod tests {
         // The host's price for the same choice, and the summary's.
         let choice = dr.choice();
         let primary =
-            vetf_sim::gear::loadout_cost(&d, MatchMode::Tdm, dr.spec(&d), &dr.halo, &dr.mags, &choice.attachments);
+            vetf_sim::gear::loadout_cost(&d, MatchMode::Tdm, dr.spec(&d), &dr.tank, &dr.mags, &choice.attachments);
         let side = choice.sidearm.clone().unwrap();
         let arms = vetf_sim::gear::arms_cost(
             &d,
@@ -986,7 +914,7 @@ mod tests {
 
     /// SCRAP CLAW carries no guns (DIRECTION_LOG 34). Picked with the Mako, a Warden in PRIMARY 2 and the Wren sidearm,
     /// the draft goes melee only: no gun slots to edit, no guns in the tabs, PRIMARY 2 and the sidearm empty, no gun
-    /// takes; nothing is wrong, the points count the halo only, the choice opens again the same and the host takes it.
+    /// takes; nothing is wrong, the points count the tank only, the choice opens again the same and the host takes it.
     /// Back on STANDARD the gun slots return (empty extras, the default gun). A variant's draft (SKYSHOT's Warden)
     /// refuses the claw.
     #[test]
@@ -1009,7 +937,7 @@ mod tests {
         }
         assert!(dr.problems(&d, None).is_empty());
         let g = dr.gear(&d);
-        assert_eq!(g.total(), g.halo, "the halo's points only");
+        assert_eq!(g.total(), g.tank, "the tank's points only");
         let c = dr.choice();
         assert_eq!(Draft::from_choice(&c, &dr.parts, &d, None), dr, "it opens again the same");
         for mode in [MatchMode::Range, MatchMode::Tdm] {
@@ -1061,7 +989,7 @@ mod tests {
             weapon: "sk9_skink".into(),
             mags: vec![AP2, rip3],
             attachments: vec!["optic_reddot".into(), "skink_mag_60".into()],
-            halo: crate::config::halo_from_armor(Some("arm_mender_scout"), &d),
+            tank: TankChoice::new(2),
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
@@ -1113,7 +1041,7 @@ mod tests {
             weapon: "ar7_mako".into(),
             mags: vec![AmmoChoice::STANDARD],
             attachments: vec!["grip_vertical".into(), "shield_front".into()],
-            halo: HaloChoice::new(ZoneTable { head: 2, torso: 2, arms: 1, legs: 1 }),
+            tank: TankChoice::new(1),
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
@@ -1181,48 +1109,29 @@ mod tests {
         assert_eq!(names(&dr), ["STANDARD", "AP I", "AP II", "AP III", "RIP I", "RIP II", "RIP III"]);
     }
 
-    /// The gun range's halo: cores per part (DIRECTION_LOG 41), within the loadout caps (in cores); a part toggles off
-    /// and back to its last cores; the tiers follow.
+    /// The shield tank: none or grade I to IV, no other.
     #[test]
-    fn arcs_toggle_and_respect_caps() {
+    fn the_tank_is_a_grade() {
         let (d, mut dr) = draft();
-        let caps = d.armor.loadout_tier_caps;
-        assert_eq!((dr.halo.cores.head, dr.tiers().head), (4, 2), "the default halo: H2 T2 (4 cores each)");
-        dr.toggle_arc(Zone::Head, caps);
-        assert_eq!(dr.halo.cores.head, 0);
-        dr.toggle_arc(Zone::Head, caps);
-        assert_eq!(dr.halo.cores.head, 4, "a re-checked part gets its last cores back");
-        dr.toggle_arc(Zone::Legs, caps);
-        assert_eq!(dr.halo.cores.legs, 1, "one core the first time");
-        assert_eq!(dr.max_cores(Zone::Legs, caps), 2, "legs cap at T2: 2 cores");
-        assert!(!dr.set_cores(Zone::Legs, 3, caps));
-        assert!(dr.set_cores(Zone::Legs, 2, caps));
-        assert!(dr.set_cores(Zone::Head, 7, caps), "an odd core: T4 on the head");
-        assert_eq!(dr.tiers().head, 4);
-        dr.set_tier_all(4, caps);
-        assert_eq!(dr.halo.cores, ZoneTable { head: 8, torso: 8, arms: 0, legs: 2 });
-        assert_eq!(dr.tiers(), ZoneTable { head: 4, torso: 4, arms: 0, legs: 2 });
-        let budget = Some(10);
-        assert!(dr.problems(&d, budget).is_empty(), "10 points fit a budget of 10");
-        dr.set_mag(0, AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 3 });
-        assert!(matches!(dr.problems(&d, budget).as_slice(), [Problem::OverBudget { used: 14, .. }]));
-        assert!(dr.problems(&d, None).is_empty(), "the gun range has no limit");
-        dr.halo.cores.legs = 4;
-        assert!(dr.problems(&d, None).contains(&Problem::TierCap));
+        assert_eq!(dr.tank.grade, d.rules.default_loadout.tank);
+        assert!(dr.set_tank(0) && dr.set_tank(4));
+        assert!(!dr.set_tank(5));
+        assert_eq!(dr.tank.grade, 4, "a refused pick changes nothing");
+        assert_eq!(dr.choice().tank.grade, 4);
+        assert!(dr.problems(&d, None).is_empty());
     }
 
-    /// Team deathmatch and free-for-all: whatever the preset held (a Volt core, a halo that is no armor tier,
-    /// mixed ammo, fewer magazines), the draft opens as the picks the mode sells: an armor tier, six
+    /// Team deathmatch and free-for-all: whatever the preset held (mixed ammo, fewer magazines), the draft opens as the picks the mode sells: a shield tank, six
     /// magazines of one ammo type, the gun's magazine type. Each pick has its points.
     #[test]
-    fn a_deathmatch_draft_is_an_armor_tier_a_magazine_type_and_one_ammo_type() {
+    fn a_deathmatch_draft_is_a_tank_a_magazine_type_and_one_ammo_type() {
         let d = crate::loadout::tests::data_with_skink();
         let ap = |tier| AmmoChoice { kind: AmmoKind::ArmorPiercing, tier };
         let old = LoadoutChoice {
             weapon: "ar7_mako".into(),
             mags: vec![AmmoChoice::STANDARD, ap(3), ap(3), ap(1)],
             attachments: vec!["mag_45".into()],
-            halo: HaloChoice::new(ZoneTable { head: 4, torso: 6, arms: 1, legs: 0 }),
+            tank: TankChoice::new(3),
             agent: "solace".into(),
             primary2: None,
             sidearm: None,
@@ -1234,29 +1143,24 @@ mod tests {
             let mut dr = Draft::from_choice(&old, &BTreeMap::new(), &d, kit.clone());
             let kit = kit.unwrap();
             assert_eq!(dr.mags, vec![AmmoChoice::STANDARD; 6], "slot 1's ammo in six magazines");
-            assert_eq!(dr.armor_tier(), Some(3), "torso 3 makes T3");
-            assert_eq!(dr.halo, HaloChoice::of_tier(&kit, 3, &d.armor), "whole tiers of cores");
+            assert_eq!(dr.tank.grade, 3);
             assert_eq!(dr.mag_type(&d).map(|m| m.id.as_str()), Some("mag_45"));
-            assert_eq!(dr.gear(&d), GearCost { halo: 3, ammo: 0, mags: 1, ..GearCost::default() });
+            assert_eq!(dr.gear(&d), GearCost { tank: 3, ammo: 0, mags: 1, ..GearCost::default() });
             // the picks
-            assert!(dr.set_armor_tier(4));
-            assert_eq!(dr.tiers(), d.armor.loadout_tier_caps);
-            assert!(!dr.set_armor_tier(5));
-            // NO HALO (DIRECTION_LOG 18): the first pick, free, and it stays no halo through the host's shaping
-            assert!(dr.set_armor_tier(0));
-            assert_eq!((dr.armor_tier(), dr.halo.cores, dr.gear(&d).halo), (Some(0), ZoneTable::splat(0), 0));
-            assert!(!dr.halo.is_lit());
-            assert_eq!(dr.choice().for_mode(&d, mode).halo.cores, ZoneTable::splat(0));
+            // no tank (DIRECTION_LOG 18): the first pick, free, and it stays none through the host's shaping
+            assert!(dr.set_tank(0));
+            assert_eq!(dr.gear(&d).tank, 0);
+            assert_eq!(dr.choice().for_mode(&d, mode).tank, TankChoice::NONE);
             let again = Draft::from_choice(&dr.choice(), &BTreeMap::new(), &d, Some(kit.clone()));
-            assert_eq!(again.armor_tier(), Some(0), "a saved NO HALO opens as NO HALO");
-            assert!(dr.set_armor_tier(4));
+            assert_eq!(again.tank.grade, 0, "a saved NO SHIELD opens as NO SHIELD");
+            assert!(dr.set_tank(4));
             assert!(dr.set_ammo(ap(2), &d));
             assert!(dr.mags.iter().all(|m| *m == ap(2)) && dr.ammo() == ap(2));
             assert!(!dr.set_ammo(AmmoChoice { kind: AmmoKind::Rip, tier: 1 }, &d), "a rifle cannot load RIP");
             dr.set_part(AttachmentCategory::Mag, Some("mag_drum60"), &d);
             let opts: Vec<&str> = dr.mag_options(&d).iter().map(|m| m.id.as_str()).collect();
             assert_eq!(opts, ["mag_30", "mag_45", "mag_drum60"]);
-            assert_eq!(dr.gear(&d), GearCost { halo: 5, ammo: 2, mags: 2, ..GearCost::default() }, "AP II paid once");
+            assert_eq!(dr.gear(&d), GearCost { tank: 5, ammo: 2, mags: 2, ..GearCost::default() }, "AP II paid once");
             assert!(matches!(dr.problems(&d, budget).as_slice(), [Problem::OverBudget { used: 9, budget: 8 }]));
             let with_ext = dr.gear_with(&d, |x| x.set_part(AttachmentCategory::Mag, Some("mag_45"), &d));
             assert_eq!(with_ext.total(), 8, "an extended magazine instead fits");
@@ -1276,10 +1180,8 @@ mod tests {
             assert!(dr.mags.iter().all(|m| *m == AmmoChoice::STANDARD));
             assert_eq!(dr.mag_type(&d).map(|m| m.id.as_str()), Some("mag_45"), "the Mako's magazine comes back");
         }
-        // the gun range has no armor tier
-        let mut range = Draft::from_choice(&old, &BTreeMap::new(), &d, None);
-        assert_eq!(range.armor_tier(), None);
-        assert!(!range.set_armor_tier(2));
+        // without a mode's rules parts have no price
+        let range = Draft::from_choice(&old, &BTreeMap::new(), &d, None);
         assert_eq!(range.gear(&d).mags, 0);
     }
 
@@ -1293,7 +1195,7 @@ mod tests {
             weapon: "ar7_mako".into(),
             mags: vec![AmmoChoice::STANDARD],
             attachments: vec!["optic_holo".into(), "mag_drum60".into()],
-            halo: HaloChoice::new(ZoneTable { head: 2, torso: 2, arms: 1, legs: 1 }),
+            tank: TankChoice::new(1),
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
@@ -1329,7 +1231,7 @@ mod tests {
                 weapon: gun.into(),
                 mags: vec![AmmoChoice::STANDARD],
                 attachments: vec![],
-                halo: HaloChoice::new(ZoneTable { head: 2, torso: 2, arms: 1, legs: 1 }),
+                tank: TankChoice::new(1),
                 agent: "kestrel".into(),
                 primary2: None,
                 sidearm: None,
@@ -1357,14 +1259,14 @@ mod tests {
             weapon: "vk50_warden".into(),
             mags: vec![AmmoChoice::STANDARD],
             attachments: vec!["optic_1_3x".into()],
-            halo: HaloChoice::new(ZoneTable { head: 2, torso: 2, arms: 1, legs: 1 }),
+            tank: TankChoice::new(1),
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
             frame: String::new(),
         };
         let s = super::super::summary(&c, &d, vetf_net::MatchMode::Tdm);
-        assert_eq!((s.optic_cost, s.halo_cost(), s.gear_cost), (1, 1, 2));
+        assert_eq!((s.optic_cost, s.tank_cost(), s.gear_cost), (1, 1, 2));
     }
 
     /// Gun presets (INVENTORY.md section 12): loading one puts its gun in the edited slot and all its parts on at

@@ -89,9 +89,9 @@
         // there and feet there burn; lower ground (a drop) neither. Upward it reaches height_m (a low ledge).
         follow_m: 0.6,
         // Burn damage: dps in pulses every pulse_s on `zone`, through the usual rules (a broken limb spills into
-        // the torso). Like a bullet, the zone's halo arc takes each pulse while it holds (shield_soak 1: all of it;
+        // the torso). Like a bullet, the shield takes each pulse while it holds (shield_soak 1: all of it;
         // the pulse that empties it carries the rest on), then health takes every pulse (playtest round 4: "it only
-        // breaks shield, it doesn't do damage"). At 40 dps a fresh player with no halo who stands in it for the
+        // breaks shield, it doesn't do damage"). At 40 dps a fresh player with no shield tank who stands in it for the
         // whole burn just dies (legs 85 HP, then the torso's 120 through the 0.7 spill); stepping out in time
         // leaves broken legs. The thrower sees a hit marker for every pulse that hurts an enemy.
         damage: (
@@ -129,10 +129,10 @@
         // (the `throw` and `projectile` numbers above), bouncing and rolling; it goes off fuse_s after the throw,
         // wherever it is, with the same blast.
         fuse_s: 2.2,
-        // The blast: damage on `zone` through the halo as a bullet's would (its arc first), full within full_m of the
+        // The blast: damage on `zone` through the shield as a bullet's would (its arc first), full within full_m of the
         // centre and falling linearly to edge_damage at radius_m (measured to the nearest point of the body), none
         // past it. A wall between the blast and the body (its nearest point, chest and head all hidden) blocks it.
-        // A direct hit kills a bare torso (120 HP); through a T2 halo it takes about two.
+        // A direct hit kills a bare torso (120 HP); through a grade II shield it takes about two.
         // The shooter takes self_mult of it (a grenade jump costs about 26 HP), teammates team_mult (no friendly
         // fire). Everyone it reaches is knocked away from the centre and a little up (knock_up): knock_mps at the
         // centre down to knock_edge_mps at the edge. The shooter gets self_knock_mult of theirs: a grenade at your
@@ -158,8 +158,8 @@
     // The throwing knife (sidearms round, design/systems/ROUND5_GUNS.md "Sidearms"; DESIGN_DELTAS.md section 65). It
     // leaves the right hand straight along the view (lifted lift_deg), fast and flat, spinning end over end, never
     // charged (LMB throws on the press). The first living body it meets (not its thrower's) takes `damage` on the zone
-    // it lands on, through that zone's halo arc first (like a blast), then health: a bare head dies (45 HP), a T3 / T4
-    // head arc (48 / 60 shield on the deathmatch halo) keeps its wearer alive; a bare torso takes two (120 HP).
+    // it lands on, through the shield first (like a blast), then health: a head dies bare (45 HP) or behind a grade I
+    // tank, a grade II or better keeps its wearer alive; a bare torso takes two (120 HP).
     // Teammates take nothing (it drops off them). Then it falls and lies where it comes to rest until someone walks
     // over it or presses F on it (interact.ron `pickup`); a player carries at most carry_max. In hand, RMB slashes:
     // `slash` lands hit_s into its total_s on the first enemy within range_m of the eye (on the view, or fan_deg either
@@ -182,7 +182,7 @@
     // The EMP grenade (throwables round; players are robots, DIRECTION_LOG 24; vetf_sim/src/emp.rs). A canister on a
     // fuse (it bounces and rolls like the hand grenade) whose pulse stuns every robot whose chest is within radius_m
     // of it, through at most pierce_m of solid in all along the line (a thin wall or a door; not a building). No
-    // damage, and the halo keeps its shield: the pulse holds the halo's regen until the stun is over instead.
+    // damage, and the shield keeps its fuel.
     // Strength: full within full_m, falling to edge_power at radius_m. The stun lasts min_s (edge) to max_s (full).
     // While it lasts: the jetpack is jammed, the robot moves `slow` x strength slower, its view sways up to sway_deg at
     // about sway_hz, and its HUD is scrambled. The thrower and their teammates take team_power of the strength.
@@ -206,8 +206,8 @@
     // in the open it is a low, wide cloud (a step up counts up_weight steps across; down_weight a step down: it
     // sinks). No cell past reach_m across, height_m above or drop_m below the pop. It spreads to all of it over
     // spread_s, holds hold_s, thins out over fade_s, and stops hurting below min_density. Anyone whose middle is in it
-    // corrodes: dps in pulses of pulse_s straight to health on `zone` (the halo is an energy field; the nanites eat
-    // the plating under it, so the arcs neither soak it nor wait to regen for it), the thrower and teammates too, as
+    // corrodes: dps in pulses of pulse_s straight to health on `zone` (the shield is an energy field; the nanites eat
+    // the plating under it, so the shield does not soak it), the thrower and teammates too, as
     // in fire. A view inside it is impaired (a sickly tint, blur and grime). Bots walk out of it.
     gas: (
         fuse_s: 1.4,

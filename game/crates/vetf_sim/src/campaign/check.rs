@@ -236,8 +236,8 @@ pub fn against_game(d: &CampaignData, game: &crate::GameData) -> Vec<String> {
                 bad.push(format!("campaign.ron: kit {id}: unknown part {a}"));
             }
         }
-        if game.rules.deathmatch_loadout.armor_tier(k.armor_tier).is_none() {
-            bad.push(format!("campaign.ron: kit {id}: no armor tier {}", k.armor_tier));
+        if k.tank > crate::shield::GRADES {
+            bad.push(format!("campaign.ron: kit {id}: no tank of grade {}", k.tank));
         }
     }
     for m in d.missions.values() {

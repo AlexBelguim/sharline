@@ -1679,7 +1679,7 @@ mod tests {
         w.rounds[0] = cap - 7;
         let vitals = Vitals {
             health: vetf_sim::combat::Health::new(d.armor.zone_hp),
-            halo: vetf_sim::combat::HaloState::full(&lo.halo),
+            shield: vetf_sim::shield::ShieldState::full(&lo.tank),
             wounds: Default::default(),
             respawn_s: 0.0,
             protected_s: 0.0,

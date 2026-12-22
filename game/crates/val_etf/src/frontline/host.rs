@@ -13,7 +13,7 @@ use bevy::prelude::*;
 use std::collections::HashMap;
 use vetf_net::*;
 use vetf_sim::Zone;
-use vetf_sim::combat::HaloState;
+use vetf_sim::shield::ShieldState;
 use vetf_sim::frontline::{FrontEnd, FrontMap, FrontState};
 use vetf_sim::level::{SpawnPoint, Team};
 
@@ -183,7 +183,7 @@ fn reward(
             continue;
         }
         if f.rewards.capture_full_shield {
-            v.halo = HaloState::full(&lo.0.halo);
+            v.shield = ShieldState::full(&lo.0.tank);
         }
         if f.rewards.capture_refill_mags > 0 {
             let cap = lo.0.held(&w.0).mag_capacity;
