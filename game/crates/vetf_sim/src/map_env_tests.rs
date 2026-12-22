@@ -1,8 +1,9 @@
 //! The environment's rules on their own: the seal, damage shield-first or health-only, bullets in water.
 
 use super::*;
-use crate::combat::{HaloSpec, HaloState, Health};
+use crate::combat::Health;
 use crate::data::GameData;
+use crate::shield::ShieldState;
 
 const DT: f32 = 1.0 / 60.0;
 
@@ -65,34 +66,30 @@ fn damage_over_time_is_per_second() {
 }
 
 #[test]
-fn shield_first_takes_the_torso_arc_before_health_and_health_only_skips_it() {
+fn shield_first_burns_fuel_before_health_and_health_only_skips_it() {
     let d = GameData::embedded();
-    let spec = HaloSpec {
-        tiers: crate::zone::ZoneTable { head: 0, torso: 2, arms: 0, legs: 0 },
-        capacity: crate::zone::ZoneTable { head: 0.0, torso: 40.0, arms: 0.0, legs: 0.0 },
-        ..HaloSpec::NONE
-    };
+    let tank = d.shield.tank(2);
     let spill = d.weapons.spill_to_torso;
-    let fresh = || (HaloState::full(&spec), Health::new(d.armor.zone_hp));
-    // a hit smaller than the arc: all shield
-    let (mut halo, mut health) = fresh();
-    let cap = halo.shield.torso;
-    apply_hurt(HazardHurt { shield_first: cap - 5.0, health_only: 0.0 }, &spec, &mut halo, &mut health, &spill);
-    assert!((halo.shield.torso - 5.0).abs() < 1e-3);
+    let fresh = || (ShieldState::full(&tank), Health::new(d.armor.zone_hp));
+    // a hit smaller than the tank: all shield
+    let (mut shield, mut health) = fresh();
+    let cap = shield.fuel;
+    apply_hurt(HazardHurt { shield_first: cap - 5.0, health_only: 0.0 }, &mut shield, &mut health, &spill);
+    assert!((shield.fuel - 5.0).abs() < 1e-3);
     assert_eq!(health.hp.torso, health.max.torso, "the shield took it all");
-    // past the arc: the rest to torso health
-    let out = apply_hurt(HazardHurt { shield_first: 15.0, health_only: 0.0 }, &spec, &mut halo, &mut health, &spill);
-    assert_eq!(halo.shield.torso, 0.0);
+    // past the tank: the rest to torso health
+    let out = apply_hurt(HazardHurt { shield_first: 15.0, health_only: 0.0 }, &mut shield, &mut health, &spill);
+    assert_eq!(shield.fuel, 0.0);
     assert!((health.max.torso - health.hp.torso - 10.0).abs() < 1e-3);
     assert!(!out.died);
     // health only: the shield is untouched
-    let (mut halo, mut health) = fresh();
-    apply_hurt(HazardHurt { shield_first: 0.0, health_only: 12.0 }, &spec, &mut halo, &mut health, &spill);
-    assert_eq!(halo.shield.torso, cap);
+    let (mut shield, mut health) = fresh();
+    apply_hurt(HazardHurt { shield_first: 0.0, health_only: 12.0 }, &mut shield, &mut health, &spill);
+    assert_eq!(shield.fuel, cap);
     assert!((health.max.torso - health.hp.torso - 12.0).abs() < 1e-3);
     assert_eq!(health.hp.legs, health.max.legs, "limbs untouched");
     // enough of it kills
-    let out = apply_hurt(HazardHurt { shield_first: 0.0, health_only: 1.0e4 }, &spec, &mut halo, &mut health, &spill);
+    let out = apply_hurt(HazardHurt { shield_first: 0.0, health_only: 1.0e4 }, &mut shield, &mut health, &spill);
     assert!(out.died && health.dead);
 }
 

@@ -4,7 +4,7 @@
 //! A raid still starts from the free loadout, so what the player was handed ([`Tally::issued`]) does not come home:
 //!
 //! - **Guns, rigs and backpacks** are found when they are not one of the issued ones. A found gun keeps its parts.
-//! - **Everything else** (parts, magazines, rounds, heals, throwables, cores, keys) comes home as what the player has
+//! - **Everything else** (parts, magazines, rounds, heals, throwables, shield ports, keys) comes home as what the player has
 //!   over what they were issued. What they use up comes off the issued things first ([`Tally::spend`]), so a gauze used
 //!   does not cost them one they found.
 //! - Magazines, the rounds in them and a backpack's contents come home as items of their own.
@@ -17,7 +17,7 @@ use super::*;
 pub struct Tally {
     /// Guns, rigs and backpacks, by id.
     gear: Vec<Uid>,
-    /// Parts, heals, throwables, cores and keys.
+    /// Parts, heals, throwables, shield ports and keys.
     things: Vec<(ItemKind, u32)>,
     /// Magazines by part, whatever is in them.
     mags: Vec<(String, u32)>,
@@ -74,7 +74,6 @@ impl Tally {
                 k => add(&mut t.things, k.clone(), i.count as u32),
             }
         }
-        add(&mut t.things, ItemKind::Core, socketed(inv));
         t
     }
 
@@ -99,11 +98,6 @@ impl Tally {
             }
         }
     }
-}
-
-/// The cores socketed in the halo.
-fn socketed(inv: &RaidInv) -> u32 {
-    inv.cores.iter().map(|(_, c)| *c as u32).sum()
 }
 
 /// What comes home from a raid with `inv`, handed `issued` at its start: what was found, all of it when the player got
@@ -138,9 +132,6 @@ pub fn bring_home(inv: &RaidInv, issued: &Tally, out: bool, data: &GameData) -> 
             ItemKind::Mag(m) => in_reach.push((false, m.clone())),
             k => add(&mut stacks, k.clone(), i.count as u32),
         }
-    }
-    if out {
-        add(&mut stacks, ItemKind::Core, socketed(inv));
     }
     // The magazines, the fullest first, with found rounds in them.
     in_reach.sort_by_key(|(new, m)| std::cmp::Reverse((*new, m.rounds)));
@@ -243,14 +234,27 @@ mod tests {
         let mut t = T::new();
         let (mut inv, issued) = t.start();
         t.find(&mut inv, gauze(), 2);
-        t.find(&mut inv, ItemKind::Core, 1);
+        t.find(&mut inv, ItemKind::Heal("vial_4".into()), 1);
         t.pocket(&mut inv, ItemKind::Key("k".into()), 1);
         let out = bring_home(&inv, &issued, true, &t.d);
-        assert_eq!((total(&out, &gauze()), total(&out, &ItemKind::Core)), (2, 1));
+        assert_eq!((total(&out, &gauze()), total(&out, &ItemKind::Heal("vial_4".into()))), (2, 1));
         assert_eq!(total(&out, &ItemKind::Key("k".into())), 1);
         let dead = bring_home(&inv, &issued, false, &t.d);
         assert_eq!(dead.len(), 1);
         assert_eq!(dead[0].kind, ItemKind::Key("k".into()));
+    }
+
+    /// A better shield found and worn comes home; the issued one, put away in the backpack, does not.
+    #[test]
+    fn a_found_shield_that_is_worn_comes_home() {
+        let mut t = T::new();
+        let (mut inv, issued) = t.start();
+        let old = inv.ports[Port::Tank.index()].take().expect("the default loadout has a shield");
+        assert_ne!(old.kind, ItemKind::Tank(4));
+        t.find(&mut inv, old.kind.clone(), 1);
+        inv.ports[Port::Tank.index()] = Some(Item::new(t.uids.fresh(), ItemKind::Tank(4)));
+        let out = bring_home(&inv, &issued, true, &t.d);
+        assert_eq!((total(&out, &ItemKind::Tank(4)), out.len()), (1, 1), "{out:?}");
     }
 
     #[test]

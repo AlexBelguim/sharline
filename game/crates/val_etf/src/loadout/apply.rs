@@ -110,9 +110,9 @@ mod tests {
         LoadoutEdit { base: draft.choice(), draft, file, guns: Default::default() }
     }
 
-    /// T4 armor and AP III: over team deathmatch's points.
+    /// Tank IV and AP III: over team deathmatch's points.
     fn go_over(e: &mut LoadoutEdit, d: &GameData) {
-        e.draft.set_armor_tier(4);
+        e.draft.set_tank(4);
         e.draft.set_ammo(AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 3 }, d);
     }
 
@@ -133,7 +133,7 @@ mod tests {
         let mut e = edit(&d);
         assert_eq!(esc_step(&e, &mut ui, &d, budget), EscOutcome::Close, "untouched");
         // within the points: applied on Esc
-        e.draft.set_armor_tier(1);
+        e.draft.set_tank(1);
         assert!(e.changed() && e.valid(&d, budget));
         assert_eq!(esc_step(&e, &mut ui, &d, budget), EscOutcome::Apply);
         // over the points: a notice first, then a second Esc discards
@@ -145,14 +145,14 @@ mod tests {
         assert!(!warned(&e, &ui));
         // an edit after the notice needs a new first Esc
         assert_eq!(esc_step(&e, &mut ui, &d, budget), EscOutcome::Warn);
-        e.draft.set_armor_tier(3);
+        e.draft.set_tank(3);
         assert!(!warned(&e, &ui), "the notice was for other picks");
         if !e.valid(&d, budget) {
             assert_eq!(esc_step(&e, &mut ui, &d, budget), EscOutcome::Warn);
         }
         // fixed: Esc applies again
         e.draft.set_ammo(AmmoChoice::STANDARD, &d);
-        e.draft.set_armor_tier(1);
+        e.draft.set_tank(1);
         assert_eq!(esc_step(&e, &mut ui, &d, budget), EscOutcome::Apply);
         // the gun range has no points: Esc always applies
         go_over(&mut e, &d);
@@ -166,7 +166,7 @@ mod tests {
         let mut e = edit(&d);
         let base = e.base.clone();
         assert!(!apply_now(true, e.valid(&d, budget), &e.draft.choice(), &base), "nothing changed");
-        e.draft.set_armor_tier(1);
+        e.draft.set_tank(1);
         let valid = e.valid(&d, budget);
         assert!(apply_now(true, valid, &e.draft.choice(), &base), "dead: sent at once");
         assert!(!apply_now(false, valid, &e.draft.choice(), &base), "alive: CONFIRM or Esc");

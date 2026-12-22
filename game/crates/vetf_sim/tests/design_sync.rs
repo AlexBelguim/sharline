@@ -29,11 +29,11 @@ fn ignored(path: &str) -> bool {
 /// Design values the user has since changed on purpose. Each one is listed, with the reason, in
 /// game/DESIGN_DELTAS.md until the design docs catch up.
 fn superseded(path: &str) -> bool {
-    // Halo penetration comes from the ammo (weapon class x type x tier), not a flat per-weapon value.
+    // Shield penetration comes from the ammo (weapon class x type x tier), not a flat per-weapon value.
     path.ends_with(".shield_pierce")
         // Aiming reduces recoil more than the design's 0.85.
         || path == "weapons.slice.json.weapons[0].recoil.ads_mult"
-        // Each halo arc has its own shield pool, so a preset's total capacity differs.
+        // Each shield has its own shield pool, so a preset's total capacity differs.
         || (path.starts_with("armors.slice.json.presets[") && path.ends_with(".capacity"))
         // Aiming never slows you, and aimed shots are accurate in every movement state
         // (DESIGN_DELTAS.md, 'Aim on the move').

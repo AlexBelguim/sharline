@@ -4,7 +4,7 @@
 //!
 //! - **Items** ([`Item`]): a gun with its parts and the magazine in it, a part, a magazine with its rounds (never shown
 //!   as a count: the mag check's estimate), loose rounds of one weapon class, type and tier, a healing item, a
-//!   throwable, HALO CORES, a rig, a backpack with its own grid, a key. Each has a unique id ([`Uid`]).
+//!   throwable, a shield tank, a rig, a backpack with its own grid, a key. Each has a unique id ([`Uid`]).
 //! - **Sizes and stacks** come from `inventory.ron` ([`InventoryFile`]): a gun grows with a suppressor (long) and a
 //!   tall magazine (high); a part takes its category's size unless it has its own; rounds stack per weapon class.
 //! - **Grids** ([`Grid`]): cells from the top left, items never overlap, a rotated item swaps its width and height.
@@ -46,8 +46,8 @@ pub struct InventoryFile {
     pub rounds_stack: BTreeMap<WeaponClass, u16>,
     pub heals: BTreeMap<String, Stackable>,
     pub throws: HashMap<ThrowKind, Stackable>,
-    /// The HALO CORE: its size and stack (DIRECTION_LOG 41).
-    pub core: Stackable,
+    /// A shield tank's size (any grade).
+    pub tank: Size,
     pub key: Size,
     /// What the ship builds with (design/systems/SHIP_WORKSHOP.md): scrap, machine parts, control cores, beam coils.
     pub materials: Vec<MaterialSpec>,
@@ -177,8 +177,6 @@ pub struct Timing {
     pub unload_round_s: f32,
     /// Fitting a part to a gun in a raid.
     pub fit_part_s: f32,
-    /// Socketing a HALO CORE in a body part in a raid.
-    pub socket_core_s: f32,
     /// Walking speed with the inventory open in a raid.
     pub open_move_mult: f32,
     /// How long the host keeps a disconnected player's frame.
@@ -205,8 +203,8 @@ pub enum ItemDef {
     Rounds(WeaponClass, AmmoKind, u8),
     Heal(String),
     Throw(ThrowKind),
-    /// HALO CORES (socketed in the halo's body parts: `armor.ron` `sockets`).
-    Core,
+    /// A shield tank of this grade ([`crate::shield`]), worn in the TANK port.
+    Tank(u8),
     Rig(String),
     Bag(String),
     /// A key (`loot.ron` keys).
@@ -242,8 +240,8 @@ pub enum ItemKind {
     },
     Heal(String),
     Throw(ThrowKind),
-    /// A stack of HALO CORES.
-    Core,
+    /// A shield tank of this grade (1-4).
+    Tank(u8),
     Rig(String),
     /// A backpack and what is in it.
     Bag {
@@ -323,7 +321,7 @@ impl Item {
             ItemKind::Rounds { .. } => Category::Rounds,
             ItemKind::Heal(_) => Category::Meds,
             ItemKind::Throw(_) => Category::Throw,
-            ItemKind::Core | ItemKind::Rig(_) | ItemKind::Bag { .. } => Category::Gear,
+            ItemKind::Tank(_) | ItemKind::Rig(_) | ItemKind::Bag { .. } => Category::Gear,
             ItemKind::Key(_) => Category::Keys,
             ItemKind::Material(_) => Category::Materials,
         }
@@ -347,7 +345,7 @@ impl Item {
             ItemKind::Rounds { .. } | ItemKind::Key(_) => inv.key,
             ItemKind::Heal(id) => inv.heals.get(id).map_or((1, 1), |s| s.size),
             ItemKind::Throw(k) => inv.throws.get(k).map_or((1, 1), |s| s.size),
-            ItemKind::Core => inv.core.size,
+            ItemKind::Tank(_) => inv.tank,
             ItemKind::Material(id) => inv.material(id).map_or((1, 1), |m| m.size),
             ItemKind::Rig(id) => inv.rig(id).map_or((2, 2), |r| r.size),
             ItemKind::Bag { id, .. } => inv.bag(id).map_or((2, 2), |b| b.size),
@@ -360,7 +358,6 @@ impl Item {
             ItemKind::Rounds { class, .. } => inv.rounds_stack.get(class).copied().unwrap_or(30),
             ItemKind::Heal(id) => inv.heals.get(id).map_or(1, |s| s.stack),
             ItemKind::Throw(k) => inv.throws.get(k).map_or(1, |s| s.stack),
-            ItemKind::Core => inv.core.stack,
             ItemKind::Material(id) => inv.material(id).map_or(1, |m| m.stack),
             _ => 1,
         }
@@ -476,7 +473,7 @@ impl InventoryFile {
             }
             ItemDef::Heal(h) => ItemKind::Heal(h.clone()),
             ItemDef::Throw(k) => ItemKind::Throw(*k),
-            ItemDef::Core => ItemKind::Core,
+            ItemDef::Tank(g) => ItemKind::Tank(*g),
             ItemDef::Rig(r) => ItemKind::Rig(r.clone()),
             ItemDef::Bag(b) => {
                 let grid = self.bag(b).map_or((4, 3), |s| s.grid);
@@ -505,7 +502,7 @@ impl InventoryFile {
             ItemDef::Mag(p) => data.attachment(p).is_some_and(|a| a.cat == AttachmentCategory::Mag),
             ItemDef::Rounds(..) | ItemDef::Throw(_) => true,
             ItemDef::Heal(h) => data.items.index(h).is_some(),
-            ItemDef::Core => true,
+            ItemDef::Tank(g) => (1..=crate::shield::GRADES).contains(g),
             ItemDef::Rig(r) => self.rig(r).is_some(),
             ItemDef::Bag(b) => self.bag(b).is_some(),
             ItemDef::Key(k) => data.loot.keys.iter().any(|x| x.id == *k),
@@ -542,7 +539,7 @@ impl InventoryFile {
                 return Err(format!("inventory: {id} is no part"));
             }
         }
-        let sizes = self.guns.values().chain(self.part_size.values()).chain([&self.core.size, &self.key, &self.bay]);
+        let sizes = self.guns.values().chain(self.part_size.values()).chain([&self.tank, &self.key, &self.bay]);
         if sizes.clone().any(|(w, h)| *w == 0 || *h == 0) {
             return Err("inventory: a size of 0 cells".into());
         }

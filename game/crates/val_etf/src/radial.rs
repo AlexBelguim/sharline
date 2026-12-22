@@ -260,7 +260,7 @@ pub fn heal_options(
         .map(|(i, k)| {
             let spec = data.items.spec(k);
             let helps =
-                |zone: Option<Zone>| vitals.is_none_or(|v| would_help(spec, zone, &v.health, &v.halo, &loadout.halo));
+                |zone: Option<Zone>| vitals.is_none_or(|v| would_help(spec, zone, &v.health, &data.shield, &loadout.tank, &v.shield));
             let regions = REGION_ORDER.map(|z| spec.scope == ItemScope::Region && helps(Some(z)));
             let useful = match spec.scope {
                 ItemScope::Body => helps(None),
@@ -600,19 +600,11 @@ fn fill_rings(
         ..default()
     });
     let Some(item) = menu.item.filter(|i| *i < heal.len()) else { return };
-    let spec = data.items.spec(&lo.0.kit[item]);
     let options = REGION_ORDER
         .iter()
         .enumerate()
         .map(|(r, z)| {
             let label = match vitals {
-                Some(v) if spec.shield_frac > 0.0 && spec.heal_hp <= 0.0 => {
-                    if lo.0.halo.tiers[*z] == 0 {
-                        "NO ARC".to_string()
-                    } else {
-                        format!("ARC {:.0}/{:.0}", v.halo.shield[*z], lo.0.halo.capacity[*z])
-                    }
-                }
                 Some(v) if v.health.bleeding.active[*z] > v.health.bleeding.residual[*z] => "BLEEDING".into(),
                 Some(v) => format!("{:.0}/{:.0}", v.health.hp[*z].max(0.0), v.health.max[*z]),
                 None => String::new(),

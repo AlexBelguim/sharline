@@ -15,6 +15,9 @@
 //! arm is the crane claw: it rests low on the left edge of the view, sweeps across it in a swipe, its jaws open and
 //! shut, and it rises in front as the guard ([`super::claw`]); melee only, there is no gun and the right hand rests
 //! free, low on the right.
+//!
+//! While a vial refuels our shield the gun is away, the left forearm comes up across the view with its infill port toward
+//! the eye, and the right hand plugs the vial in ([`super::port`]).
 
 use super::claw::{ClawRig, RESTING, claw_clock, claw_motion, guard_blend, reach_turn};
 use super::rain::{
@@ -22,6 +25,7 @@ use super::rain::{
     pick_model, rig_key,
 };
 use super::rain_ik::{ArmChain, ArmRoll, GunGrips, HandRig, arm_limb, grip_place, local_to, reach, support_frame};
+use super::port::{FuelPort, PortLook, RefillArms, RefillLimb, pose_refill};
 use super::{Viewmodel, ViewmodelLens};
 use crate::AppState;
 use crate::config::{Data, assets_root};
@@ -308,7 +312,8 @@ pub(super) fn pose_fp_arms(
     viewmodel: Query<(&Transform, &Visibility, Option<&Children>), (With<Viewmodel>, Without<FpArms>)>,
     grips: Query<&GunGrips>,
     parents: Query<&ChildOf>,
-    mut arms: Query<(&FpRig, &mut Visibility, &mut Transform), (With<FpArms>, Without<Viewmodel>)>,
+    refill: (Res<PortLook>, Query<(&FuelPort, Entity)>, Query<&RefillArms>),
+    mut arms: Query<(Entity, &FpRig, &mut Visibility, &mut Transform), (With<FpArms>, Without<Viewmodel>)>,
     mut transforms: Query<&mut Transform, (Without<FpArms>, Without<Viewmodel>)>,
     mut reload: Local<Option<f32>>,
 ) {
@@ -339,15 +344,20 @@ pub(super) fn pose_fp_arms(
         }
     };
     let hands = &data.hands;
-    for (rig, mut vis, mut root_t) in &mut arms {
-        let gun_shown = *vm_vis != Visibility::Hidden;
+    let (port_look, ports, refills) = refill;
+    for (arms_root, rig, mut vis, mut root_t) in &mut arms {
+        let port = ports.iter().find(|(p, _)| p.body == arms_root);
+        let refill = port.and_then(|_| refills.get(arms_root).ok()).copied().unwrap_or_default();
+        let refilling = refill.amount();
+        // A refuel puts the gun away, not the arms.
+        let gun_out = *vm_vis != Visibility::Hidden;
         // Launching from the palm, once the gun is away: the right arm is the throw's, the left out of view.
-        let thrown = thrown.filter(|_| !gun_shown || melee);
-        let shown = gun_shown || thrown.is_some();
+        let thrown = thrown.filter(|_| (!gun_out || melee) && refilling <= 0.0);
+        let shown = gun_out || refilling > 0.0 || thrown.is_some();
         // The gun and where each hand holds it: its grip kinds, its support socket; melee only, the view's own place
         // (where a gun would be) and the default grips.
-        let held = gun.filter(|_| gun_shown && !melee);
-        if !shown || (held.is_none() && !melee && thrown.is_none()) {
+        let held = gun.filter(|_| gun_out && !melee);
+        if !shown || (held.is_none() && !melee && refilling <= 0.0 && thrown.is_none()) {
             vis.set_if_neq(Visibility::Hidden);
             continue;
         }
@@ -412,10 +422,14 @@ pub(super) fn pose_fp_arms(
             None => g * support,
         };
         let pole_r = if thrown.is_some() { v3(data.palm_throw.first_person.pole) } else { v3(f.pole_r) };
-        for (arm, above, target, shoulder, pole) in [
+        let mut limbs = [None, None];
+        for (k, (arm, above, target, shoulder, pole)) in [
             (&rig.right, &rig.above_r, right_target, v3(f.shoulder_r), pole_r),
             (&rig.left, &rig.above_l, left_target, v3(f.shoulder_l), v3(f.pole_l)),
-        ] {
+        ]
+        .into_iter()
+        .enumerate()
+        {
             let parent = above[1..]
                 .iter()
                 .filter_map(|e| transforms.get(*e).ok())
@@ -423,6 +437,9 @@ pub(super) fn pose_fp_arms(
             let Some(limb) = arm_limb(&transforms, parent, arm, Some(shoulder)) else { continue };
             let s = shoulder_for(shoulder, target.translation.into(), limb.reach(), f.reach);
             reach(&mut transforms, parent, arm, target, s + pole, 1.0, Some(s));
+            // A refuel has shoulders of its own, so the forearm lies across the view.
+            let hang = s.lerp(port_look.first_person.shoulders.map_or(shoulder, |p| v3(p[k])), refilling);
+            limbs[k] = Some(RefillLimb { parent, arm, hang: Some(hang), shoulder: hang, fingers: rig.hands.get(k) });
         }
         // The fingers round what each hand holds (the left hand's reload pose while it is off the gun, and the free
         // right hand's on a melee-only frame); a claw's jaws open and shut instead (shut as the guard).
@@ -441,6 +458,12 @@ pub(super) fn pose_fp_arms(
         }
         if let (true, Some(claw)) = (one_handed, &rig.claw) {
             claw.pose(&mut transforms, motion.jaw_deg + (data.claw.guard_deg - motion.jaw_deg) * up);
+        }
+        if let (Some((port, at)), [Some(right), Some(left)]) = (port, limbs) {
+            let vial = port.vial.map(|v| v.1);
+            let show = &port_look.first_person;
+            let fingers = (hands.pose(&hands.reload_pose), hands.pose(&port_look.hold.grip.pose));
+            pose_refill(&mut transforms, &port_look, show, &refill, (at, vial), (left, right), fingers);
         }
     }
 }

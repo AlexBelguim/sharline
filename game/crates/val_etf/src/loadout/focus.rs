@@ -3,8 +3,8 @@
 //! gets the teal focus ring (2 px, offset 2), drawn only while the keyboard is in use.
 //!
 //! - INVENTORY: the frame column (the FRAME row, then each carried weapon port with its EDIT), the middle column
-//!   (deathmatch: the ammo row; the gun range: the magazines), the armory (its guns, then the armor tiers or the halo's
-//!   core, tiers and arcs) with BACK and CONFIRM as its last row.
+//!   (deathmatch: the ammo row; the gun range: the magazines), the armory (its guns, then the shield
+//!   tanks) with BACK and CONFIRM as its last row.
 //! - GUN EDIT: the weapon column (the slots and guns, then the part cards), then the presets column (SAVE AS) with
 //!   BACK under it.
 
@@ -17,7 +17,6 @@ use crate::ui_kit::*;
 use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::prelude::*;
 use vetf_sim::GameData;
-use vetf_sim::Zone;
 use vetf_sim::data::AttachmentCategory;
 use vetf_sim::weapon::{MAX_MAGS, WeaponSlot};
 
@@ -37,7 +36,7 @@ pub struct Columns {
 }
 
 /// The focusable items of each column of `page`, as rows of items, in the order the page shows them.
-pub fn columns(draft: &Draft, data: &GameData, arc: Zone, page: Page) -> Columns {
+pub fn columns(draft: &Draft, data: &GameData, page: Page) -> Columns {
     // The guns the edited slot takes (and NONE for PRIMARY 2 or the SIDEARM).
     let mut guns: Vec<Act> = draft.tab_guns(data).into_iter().map(|(i, _)| Act::Weapon(i)).collect();
     if draft.editing != WeaponSlot::Primary {
@@ -77,20 +76,17 @@ pub fn columns(draft: &Draft, data: &GameData, arc: Zone, page: Page) -> Columns
     if draft.locked.is_some() {
         return Columns { cols: vec![left, vec![finish]], start: 0 };
     }
-    if let Some(kit) = &draft.fixed {
-        // Deathmatch: the ammo row in the middle; the armory's guns, the armor tiers and the buttons on the right.
-        let armor = kit.armor_picks().map(|(t, _)| Act::Armor(t)).collect();
+    let tanks: Vec<Act> = (0..=vetf_sim::shield::GRADES).map(Act::Tank).collect();
+    if draft.fixed.is_some() {
+        // Deathmatch: the ammo row in the middle; the armory's guns, the shield tanks and the buttons on the right.
         let ammo = draft.ammo_options(data).into_iter().map(Act::Ammo).collect();
-        return Columns { cols: vec![left, vec![ammo], vec![guns, armor, finish]], start: 0 };
+        return Columns { cols: vec![left, vec![ammo], vec![guns, tanks, finish]], start: 0 };
     }
-    // The gun range: the magazines (three a row) in the middle; the guns and the custom halo on the right.
+    // The gun range: the magazines (three a row) in the middle; the guns and the shield tanks on the right.
     let shown = draft.mags.len().min(MAX_MAGS - 1) + 1;
     let mags: Vec<Vec<Act>> =
         (0..shown).collect::<Vec<_>>().chunks(3).map(|c| c.iter().map(|i| Act::Mag(*i)).collect()).collect();
-    // The picked part's HALO CORES (DIRECTION_LOG 41), then the parts.
-    let cores = (1..=draft.max_cores(arc, data.armor.loadout_tier_caps).max(1)).map(Act::Cores).collect();
-    let zones = Zone::ALL.map(Act::Zone).to_vec();
-    Columns { cols: vec![left, mags, vec![guns, cores, zones, finish]], start: 0 }
+    Columns { cols: vec![left, mags, vec![guns, tanks, finish]], start: 0 }
 }
 
 /// A focus move.
@@ -162,7 +158,7 @@ pub fn keyboard_focus(
     for (k, m) in moves {
         // Shift + Left / Right moves a magazine instead.
         if keys.just_pressed(k) && !(shift && matches!(m, Move::Left | Move::Right)) {
-            let cols = columns(&edit.draft, &data, ui.arc, page);
+            let cols = columns(&edit.draft, &data, page);
             let next = if ui.keyboard { step(&cols, ui.focus, m) } else { ui.focus.or_else(|| step(&cols, None, m)) };
             ui.focus = next;
             ui.keyboard = true;
@@ -238,12 +234,12 @@ mod tests {
     }
 
     /// The INVENTORY in team deathmatch: the frames and the weapon ports (PRIMARY and SIDEARM; no PRIMARY 2), the
-    /// ammo row, then the armory's guns, the armor tiers and the buttons.
+    /// ammo row, then the armory's guns, the shield tanks and the buttons.
     #[test]
     fn the_inventory_focuses_ports_ammo_then_the_armory() {
         use vetf_sim::data::AmmoChoice;
         let (d, dr) = draft(Some(vetf_net::MatchMode::Tdm));
-        let cols = columns(&dr, &d, Zone::Torso, Page::Inventory);
+        let cols = columns(&dr, &d, Page::Inventory);
         assert_eq!(cols.cols.len(), 3);
         let left = &cols.cols[0];
         assert_eq!(
@@ -269,7 +265,7 @@ mod tests {
             ],
             "the primaries (the new guns, NEW_GUNS.md, last)"
         );
-        assert_eq!(right[1], (0..=4).map(Act::Armor).collect::<Vec<_>>(), "NO HALO and T1-T4");
+        assert_eq!(right[1], (0..=4).map(Act::Tank).collect::<Vec<_>>(), "no tank, and I to IV");
         assert_eq!(right[2], [Act::Back, Act::Confirm]);
         let start = step(&cols, None, Move::Down);
         assert_eq!(start, Some(Act::Frame(0)));
@@ -279,22 +275,22 @@ mod tests {
             Some(Act::OpenGunEdit(WeaponSlot::Primary))
         );
         assert_eq!(step(&cols, start, Move::NextColumn), Some(Act::Ammo(AmmoChoice::STANDARD)));
-        assert_eq!(step(&cols, Some(Act::Weapon(0)), Move::Down), Some(Act::Armor(0)));
+        assert_eq!(step(&cols, Some(Act::Weapon(0)), Move::Down), Some(Act::Tank(0)));
         // editing the SIDEARM: the armory lists the pistols and NONE
         let mut side = dr.clone();
         assert!(side.set_editing(WeaponSlot::Sidearm));
         let gun = |id: &str| Act::Weapon(d.weapon_index(id).unwrap());
         assert_eq!(
-            columns(&side, &d, Zone::Torso, Page::Inventory).cols[2][0],
+            columns(&side, &d, Page::Inventory).cols[2][0],
             [gun("hc50_mastiff"), gun("fp57_wren"), Act::NoGun]
         );
     }
 
-    /// The gun range: three weapon ports, the magazines three a row with the + ADD MAG slot, and the custom halo.
+    /// The gun range: three weapon ports, the magazines three a row with the + ADD MAG slot, and the tanks.
     #[test]
-    fn the_range_inventory_has_the_magazines_and_the_halo() {
+    fn the_range_inventory_has_the_magazines_and_the_tanks() {
         let (d, dr) = draft(None);
-        let cols = columns(&dr, &d, Zone::Legs, Page::Inventory);
+        let cols = columns(&dr, &d, Page::Inventory);
         assert_eq!(cols.cols[0].len(), 4, "the frames and three ports");
         assert_eq!(
             cols.cols[1],
@@ -302,7 +298,7 @@ mod tests {
             "four mags and + ADD MAG"
         );
         let right = &cols.cols[2];
-        assert_eq!(right[1], [Act::Cores(1), Act::Cores(2)], "legs cap at T2: two cores");
+        assert_eq!(right[1].len(), 5, "no tank, and I to IV");
         assert_eq!(right.last().unwrap(), &vec![Act::Back, Act::Confirm]);
         assert_eq!(step(&cols, Some(Act::Mag(1)), Move::Down), Some(Act::Mag(4)), "clamped to the row");
     }
@@ -311,7 +307,7 @@ mod tests {
     #[test]
     fn gun_edit_focuses_the_gun_and_its_parts_then_the_presets() {
         let (d, dr) = draft(Some(vetf_net::MatchMode::Tdm));
-        let cols = columns(&dr, &d, Zone::Torso, Page::GunEdit);
+        let cols = columns(&dr, &d, Page::GunEdit);
         let edit = [Act::EditSlot(WeaponSlot::Primary), Act::EditSlot(WeaponSlot::Sidearm)];
         assert_eq!(&cols.cols[0][0][..2], &edit[..]);
         assert!(cols.cols[0][1].contains(&Act::Slot(AttachmentCategory::Mag)));
@@ -322,9 +318,9 @@ mod tests {
         // SKYSHOT's own Warden: only its optic, then BACK
         let v = d.rules.variant(vetf_sim::data::Variant::Skyshot).and_then(|r| r.fixed_loadout.as_ref()).unwrap();
         let sky = Draft::for_variant(v, &BTreeMap::new(), &d, "kestrel");
-        let c = columns(&sky, &d, Zone::Torso, Page::GunEdit);
+        let c = columns(&sky, &d, Page::GunEdit);
         assert_eq!(c.cols, [vec![vec![Act::Slot(AttachmentCategory::Optic)]], vec![vec![Act::CloseGunEdit]]]);
-        let inv = columns(&sky, &d, Zone::Torso, Page::Inventory);
+        let inv = columns(&sky, &d, Page::Inventory);
         assert_eq!(inv.cols[0][1], [Act::OpenGunEdit(WeaponSlot::Primary)], "the port opens the optic pick");
     }
 }

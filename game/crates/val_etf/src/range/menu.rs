@@ -291,9 +291,9 @@ fn menu_rows(
     }
     if drill.kill == KillRule::Player {
         let armor: Options = (0..=4u8)
-            .map(|t| (if t == 0 { "NONE".into() } else { format!("T{t}") }, MenuAct::Armor(t), t == setup.armor, true))
+            .map(|t| (if t == 0 { "NONE".into() } else { crate::loadout::text::grade_numeral(t).to_string() }, MenuAct::Armor(t), t == setup.armor, true))
             .collect();
-        rows.push(("ARMOR".into(), armor));
+        rows.push(("SHIELD".into(), armor));
     }
     if let Some(gun) = &drill.gun {
         let name = data.weapon(gun).map_or(gun.to_uppercase(), |w| w.name.to_uppercase());
@@ -439,14 +439,14 @@ fn spawn_menu(
                     let opts: Options = (0..=4u8)
                         .map(|t| {
                             (
-                                if t == 0 { "NONE".into() } else { format!("T{t}") },
+                                if t == 0 { "NONE".into() } else { crate::loadout::text::grade_numeral(t).to_string() },
                                 MenuAct::YardArmor(t),
                                 t == armor,
                                 true,
                             )
                         })
                         .collect();
-                    option_row(p, fonts, "DUMMY ARMOR", &opts);
+                    option_row(p, fonts, "DUMMY SHIELD", &opts);
                     p.spawn(fonts.role(
                         TextRole::ModalBody,
                         "Throwables refill on their own inside the yard. Each dummy shows what the last hits did, and \
@@ -815,7 +815,7 @@ mod tests {
         let setup = Setup::default_for(&modes, &def, &geo).unwrap();
         let rows = menu_rows(&modes, &def, &geo, &setup, &data);
         let labels: Vec<&str> = rows.iter().map(|(l, _)| l.as_str()).collect();
-        assert_eq!(labels, ["DRILL", "DISTANCE", "BEHAVIOUR", "DIFFICULTY", "ROUND", "ARMOR"]);
+        assert_eq!(labels, ["DRILL", "DISTANCE", "BEHAVIOUR", "DIFFICULTY", "ROUND", "SHIELD"]);
         assert!(
             rows[0].1.iter().all(|(_, a, ..)| !matches!(a, MenuAct::Drill(d) if d == "gridshot")),
             "no aim drill on a lane"

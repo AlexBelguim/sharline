@@ -56,7 +56,7 @@
         "hp_crit": "#FF4F5E",
         "hp_gone": "#3B3F5C",
         "heal": "#8EF0C0",
-        // halo tiers (DIRECTION_LOG 5: white, blue, violet, gold; IV moved off crane yellow, CANON 62)
+        // shield grades (DIRECTION_LOG 5: white, blue, violet, gold; IV moved off crane yellow, CANON 62)
         "t0": "#3B3F5C",
         "t1": "#F4F6FA",
         "t2": "#4DA6FF",

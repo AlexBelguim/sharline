@@ -1907,17 +1907,16 @@ pub enum FeedbackSound {
 
 /// Your hits: the kill confirm, head or flesh hit, and the shield tink pitched by the tier of the part's shield the
 /// host's confirm names (other players' shields are not on the wire, DIRECTION_LOG 42). Hits you take: the impact,
-/// and the tink of your own arc when the halo took it.
+/// and the tink of your own shield when the shield took it.
 fn feedback_sounds(
     mut sfx: Sfx,
     data: Res<Data>,
     mut heard: MessageReader<FeedbackSound>,
-    players: Query<(&PlayerId, &PlayerLoadout, Has<Controlled>)>,
+    me: Query<(&Vitals, &PlayerLoadout), With<Controlled>>,
 ) {
+    // Our own fuel's grade (our tank's once it is empty).
+    let own = me.iter().next().map_or(1, |(v, l)| if v.shield.is_up() { v.shield.grade } else { l.0.tank.grade });
     for f in heard.read() {
-        let tier = |pick: &dyn Fn(u64, bool) -> bool, zone: Zone| {
-            players.iter().find(|(p, _, me)| pick(p.0, *me)).map_or(1, |(_, l, _)| l.0.halo.tiers[zone])
-        };
         match f {
             FeedbackSound::Hit(h) => {
                 let (tink, head) = (sfx.mix().shield_tink, sfx.mix().headshot);
@@ -1944,7 +1943,7 @@ fn feedback_sounds(
             FeedbackSound::Damage(d) => {
                 sfx.play(Play::new(cue::DAMAGE_TAKEN));
                 if d.shield && sfx.mix().shield_tink {
-                    let pitch = shield_pitch(&sfx.data().shield_hit_pitch, tier(&|_, me| me, d.zone));
+                    let pitch = shield_pitch(&sfx.data().shield_hit_pitch, own.max(1));
                     let v = sfx.data().own_shield_hit_volume;
                     sfx.play(Play::new(cue::SHIELD_HIT).pitch(pitch).volume(v));
                 }
@@ -2752,7 +2751,7 @@ mod tests {
         assert_eq!(look_under(&w, Vec3::new(50.0, 0.0, 0.0)), None, "off the map");
     }
 
-    /// Steps come from the speed over the ground: walking and crouching (also with the lightest halo) are
+    /// Steps come from the speed over the ground: walking and crouching (also with the lightest shield) are
     /// silent, running at any weight, backwards or aiming is heard, and faster is louder and quicker.
     #[test]
     fn footsteps_follow_the_ground_speed() {
@@ -2767,7 +2766,7 @@ mod tests {
             assert_eq!(f.cadence_hz(quiet), 0.0, "{quiet} m/s is silent");
         }
         let slow_run = s.jog * heaviest * s.backpedal_mult * slowest_gun;
-        assert!(f.cadence_hz(slow_run) > 0.0, "a heavy halo running backwards ({slow_run} m/s) is heard");
+        assert!(f.cadence_hz(slow_run) > 0.0, "a heavy tank running backwards ({slow_run} m/s) is heard");
         let (jog, sprint) = (f.cadence_hz(s.jog), f.cadence_hz(s.sprint));
         assert!(jog < sprint, "{jog} {sprint}");
         assert!((jog - 2.64).abs() < 1e-4 && (sprint - 3.3).abs() < 1e-4, "{jog} {sprint}");

@@ -1,7 +1,7 @@
 // Weapon stats for the slice. Mirrors design/systems/data/weapons.slice.json (the design data is the
 // source of truth; `cargo test -p vetf_sim` fails if these drift), except where the user changed the
 // direction since (listed in game/DESIGN_DELTAS.md):
-//   - halo penetration comes from the ammo (weapon class x ammo type x tier, ammo.ron), not `shield_pierce`;
+//   - shield penetration comes from the ammo (weapon class x ammo type x tier, ammo.ron), not `shield_pierce`;
 //   - aiming lowers the fire rate (`ads_rpm_mult`) and the recoil (`recoil.ads_mult`);
 //   - aiming never slows you (no `move_mult_ads`);
 //   - playtest round 1 gun tuning: harder-hitting Mako, SMG strong close / weak past 25 m, much faster ADS,
@@ -23,7 +23,7 @@
             // How far its shot is heard (m; bots' hearing).
             noise_m: Some(120.0),
             ballistics: hitscan,
-            // 4 torso hits through the default Mender Scout halo (60 shield + 120 HP) out to ~38 m, 3 on a bare
+            // 4 torso hits through the default tank (grade II) (60 shield + 120 HP) out to ~38 m, 3 on a bare
             // torso out to ~75 m (a hit does 40 or more). Gentle falloff (playtest round 4): full to 35 m, 42 at
             // 60 m, 38 from 90 m.
             damage: 46.0,
@@ -421,7 +421,7 @@
             noise_m: Some(100.0),
             ballistics: hitscan,
             // Per pellet: 25 to 8 m, 14 at 13 m, 8 at 18 m, 5 from 26 m. Point blank all eight land: 200, a kill
-            // through a T2 halo. Aimed at a bare torso (tests/balance.rs): one shot kills every time to 6 m and about
+            // through a grade II shield. Aimed at a bare torso (tests/balance.rs): one shot kills every time to 6 m and about
             // half the time at 8 m; at 10 m about 100 damage, at 15 m about 25 (a few pellets), at 25 m a scratch.
             damage: 25.0,
             falloff: [(0.0, 25.0), (8.0, 25.0), (13.0, 14.0), (18.0, 8.0), (26.0, 5.0)],
@@ -590,12 +590,12 @@
                 recover_s: 0.12,
             ),
         ),
-        // New guns (DIRECTION_LOG 52, design/systems/NEW_GUNS.md: roles, numbers, time to kill per halo tier).
+        // New guns (DIRECTION_LOG 52, design/systems/NEW_GUNS.md: roles, numbers, time to kill per shield grade).
         //
         // LF-3 Lanternfish: the colony's own beam rifle, a prototype that focuses its beam through a rime-glass lens
-        // (the glass halo cores grow from). A continuous beam: holding the trigger fires 20 pulses a second, each a
+        // (the glass shield fuel is made from). A continuous beam: holding the trigger fires 20 pulses a second, each a
         // hitscan hit; the beam builds heat (`heat`) and overheats after 1.4 s of beam, then vents 1.6 s. Its class
-        // (`energy`, ammo.ron) makes a halo arc take x2.6 to x3.2 a pulse while flesh takes x1: the halo barely slows
+        // (`energy`, ammo.ron) makes a shield take x2.6 to x3.2 a pulse while flesh takes x1: the shield barely slows
         // it, and on a bare frame it is the slowest primary. Its "rounds" are the cell's charge (lantern_cell_std: 60
         // pulses, 3 s of beam), read like any magazine: a mag check estimate, never a count.
         (

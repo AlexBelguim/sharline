@@ -132,15 +132,16 @@ PART_CELLS = {"optic_3x": (2, 1), "optic_1_3x": (2, 1), "optic_4x": (2, 1), "opt
               "mag_drum60": (2, 2), "mag_5": (1, 1), "mag_8": (1, 1), "heron_mag_10": (1, 1),
               "mastiff_mag_7": (1, 1), "mastiff_mag_9": (1, 1), "wren_mag_20": (1, 1), "bison_tube_6": (2, 1),
               "bison_tube_8": (2, 1), "gl6_cylinder": (2, 1)}
-HEAL_CELLS = {"gauze": (1, 1), "field_dressing": (1, 1), "arc_patch": (1, 1), "trauma_kit": (2, 1),
-              "halo_cell": (1, 2)}
+VIAL_POSE = (0, -42, 0)  # leaning, its cap up
+HEAL_CELLS = {"gauze": (1, 1), "field_dressing": (1, 1), "trauma_kit": (2, 1),
+              **{f"vial_{g}": (1, 1) for g in (1, 2, 3, 4)}}
 THROW_CELLS = {"Smoke": (1, 1), "Molotov": (1, 2), "Grenade": (1, 1), "Knife": (1, 1), "Emp": (1, 1),
                "Gas": (1, 1)}
 RIG_CELLS = {"rig_sling": (2, 2), "rig_patrol": (3, 2), "rig_assault": (3, 3)}
 BAG_CELLS = {"bag_satchel": (2, 3), "bag_daypack": (3, 3), "bag_field": (4, 4), "bag_hauler": (4, 5)}
 ROUNDS_CELLS = (1, 1)
 KEY_CELLS = (1, 1)
-HALO_CORE_CELLS = (1, 1)
+TANK_CELLS = (1, 1)
 MATERIAL_CELLS = {"scrap": (1, 1), "machine_part": (2, 1), "control_core": (2, 2), "beam_coil": (3, 2)}
 
 # ------------------------------------------------------------------------------------------ our models
@@ -148,9 +149,9 @@ MATERIAL_CELLS = {"scrap": (1, 1), "machine_part": (2, 1), "control_core": (2, 2
 # node suffixes to hide on the ground and in the icon (`ground_hide`).
 HEALS = {
     "field_dressing": dict(model="models/items/heals/field_dressing.glb", pose=(0, -62, 8)),
-    "arc_patch": dict(model="models/items/heals/arc_patch.glb", pose=(0, -90, 0)),
     "trauma_kit": dict(model="models/items/heals/trauma_kit.glb", pose=None),
-    "halo_cell": dict(model="models/items/heals/halo_cell.glb", pose=None),
+    **{f"vial_{g}": dict(model=f"models/items/shield/vial_{n}.glb", pose=VIAL_POSE)
+       for g, n in enumerate(("i", "ii", "iii", "iv"), 1)},
     "gauze": dict(model="models/items/heals/gauze.glb", pose=(-38, 0, 0)),
 }
 THROWS = {
@@ -182,8 +183,9 @@ AMMO_BAND = {
     "Rip": _hex_linear(0xFF8C7A),
     "Slug": _hex_linear(0xA29076),
 }
-HALO_CORE = dict(model="models/items/halo/halo_core.glb", pose=(0, 0, 0))
-CORE_SOCKETS = dict(empty="ui/items/core_socket_empty.png", full="ui/items/core_socket_full.png")
+# The shield by grade (DIRECTION_LOG 83): its infill port, out of the arm.
+TANKS = {g: dict(model=f"models/items/shield/port_{n}_item.glb", pose=(0, 0, 0))
+         for g, n in enumerate(("i", "ii", "iii", "iv"), 1)}
 KEY = dict(model="models/items/keys/key_fob.glb", pose=(-40, -58, 0))
 MATERIALS = {i: dict(model=f"models/items/materials/{i}.glb", pose=(0, 0, 0)) for i in MATERIAL_CELLS}
 # Bags stand: turned so their front faces the icon camera. Rigs lie on their backs: stood back up for the icon.
@@ -221,7 +223,7 @@ def rounds_icon(cls, kind, tier):
     return f"{ROUNDS_ICON_DIR}/{cls}_{AMMO_KIND_FILE[kind]}_{tier}.png"
 
 
-GROUPS = ("heals", "ammo", "throws", "halo", "keys", "materials", "gear", "guns", "parts")
+GROUPS = ("heals", "ammo", "throws", "shield", "keys", "materials", "gear", "guns", "parts")
 _ONLY = set(GROUPS)  # `ron --only`: the groups the manifest may list (the rest stay pending), for per-group commits
 
 
@@ -299,14 +301,9 @@ def jobs(only=None, review=False, raw_dir=RAW_DEFAULT):
                             pose, review, hide=spec.get("ground_hide")))
         if review:
             out.append(_job("launched:40mm round", LAUNCHED_ROUND, (1, 1), "ui/items/_40mm.png", raw_dir, None, True))
-    if want("halo"):
-        out.append(_job("halo_core", HALO_CORE["model"], HALO_CORE_CELLS, icon_path("halo_core"), raw_dir,
-                        HALO_CORE["pose"], review))
-        if not review:
-            # the socket glyphs: the art folder's socket plate seen straight from above, empty and with a core in it
-            for state, src in (("empty", "core_socket.glb"), ("full", "core_socket_full.glb")):
-                out.append(_job(f"core_socket:{state}", f"assets/items/halo/{src}", (1, 1), CORE_SOCKETS[state],
-                                raw_dir, None, False, view="top"))
+    if want("shield"):
+        for g, spec in TANKS.items():
+            out.append(_job(f"tank:{g}", spec["model"], TANK_CELLS, icon_path(f"port_{g}"), raw_dir, spec["pose"], review))
     if want("keys"):
         out.append(_job("key", KEY["model"], KEY_CELLS, icon_path("key_fob"), raw_dir, KEY["pose"], review))
     if want("materials"):
@@ -383,9 +380,8 @@ def write_ron():
         "//   default parts with the default magazine in, `icon_no_mag` without a magazine.",
         "// - Parts and magazines: the part's own GLB (weapon_models.ron), lying as it sits on the gun.",
         "// - Keys: every key (loot.ron `keys`) is the same fob.",
-        "// - The halo core (one item, stackable, socketed into the halo's body slots) and the socket glyphs for the",
-        "//   halo's eight core sockets per body part.",
-        "// - `pending`: ids with no visual yet (`gun:`, `part:`, `heal:`, `throw:`, `rig:`, `bag:`, `key:`, `material:` or `halo_core`).",
+        "// - Tanks: the shield by grade: its infill port out of the arm (the one worn on the arm is port_<grade>.glb).",
+        "// - `pending`: ids with no visual yet (`gun:`, `part:`, `heal:`, `throw:`, `rig:`, `bag:`, `key:`, `material:` or `tank:`).",
         "(",
         f"    px_per_cell: {PX_PER_CELL},",
     ]
@@ -432,15 +428,14 @@ def write_ron():
     else:
         lines.append("    rounds: None,")
         pending.append("rounds")
-    # halo core
-    if exists(HALO_CORE["model"], "halo") and exists(icon_path("halo_core")) and exists(CORE_SOCKETS["empty"]) and exists(
-            CORE_SOCKETS["full"]):
-        lines.append(f"    halo_core: Some({_visual(HALO_CORE['model'], icon_path('halo_core'), HALO_CORE_CELLS)}),")
-        lines.append(f'    core_sockets: Some((empty: "{CORE_SOCKETS["empty"]}", full: "{CORE_SOCKETS["full"]}")),')
-    else:
-        lines.append("    halo_core: None,")
-        lines.append("    core_sockets: None,")
-        pending.append("halo_core")
+    # shield tanks
+    lines.append("    tanks: {")
+    for g, spec in TANKS.items():
+        if exists(spec["model"], "shield") and exists(icon_path(f"port_{g}")):
+            lines.append(f"        {g}: {_visual(spec['model'], icon_path(f'port_{g}'), TANK_CELLS)},")
+        else:
+            pending.append(f"tank:{g}")
+    lines.append("    },")
     # keys
     if exists(KEY["model"], "keys") and exists(icon_path("key_fob")):
         lines.append(f"    key: Some({_visual(KEY['model'], icon_path('key_fob'), KEY_CELLS)}),")

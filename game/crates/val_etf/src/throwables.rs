@@ -3,7 +3,7 @@
 //!
 //! - **The host** ([`host_step`], in the host's resolve chain): flies every grenade the players throw (each
 //!   [`ThrowLaunched`] from the authoritative simulation), pops the smokes, lights the fires, lets smoke put them
-//!   out, and burns whoever stands in a fire: a pulse every `pulse_s` through the halo and health rules (the
+//!   out, and burns whoever stands in a fire: a pulse every `pulse_s` through the shield and health rules (the
 //!   thrower and teammates too), with the usual damage indicator; a burn kill is the thrower's kill when the
 //!   victim is their enemy (cause FIRE), else nobody's. It tells every client what happens ([`ThrowNews`]). Its
 //!   [`HostThrows`] is what the test bots see smoke with. 40 mm grenades meet the players' bodies too, and their
@@ -16,7 +16,7 @@
 //!   client sees. [`ThrowView::veiled`] is the smoke sight test for markers. Sounds: the throw, bounces, the pop,
 //!   the burst, the fire's loop and the hiss of a fire put out.
 //! - **The EMP and the corrosive gas** (throwables round, `vetf_sim::emp`, `vetf_sim::gas`): an EMP canister's pulse
-//!   stuns whoever it reaches on the host ([`emp_stun`]: the stun on their wounds, the halo's regen held; no damage),
+//!   stuns whoever it reaches on the host ([`emp_stun`]: the stun on their wounds; no damage),
 //!   and every client sees the pulse ([`EmpView`]). A gas canister's gas is filled on the host and sent cells and all
 //!   ([`ThrowNews::Gas`]); the host corrodes whoever stands in it like fire (straight to health, cause GAS), every
 //!   client keeps the cloud ([`GasView`]) and [`ThrowView::in_gas`] tells the view when it is inside. Bots walk out
@@ -315,24 +315,25 @@ pub(crate) fn host_step(
     let (fd, gd) = (t.molotov.damage, t.gas.damage);
     let HostThrows { world, burn: clocks, gas: gas_clocks, .. } = &mut *host;
     let mut dealt = Vec::new();
-    for (e, id, info, lo, mut v, mv, _, mut sp, _) in &mut players {
+    for (e, id, info, _, mut v, mv, _, mut sp, _) in &mut players {
         let open = hurts && !v.health.dead && v.protected_s <= 0.0;
         let fire = open.then(|| world.fire_under(t, dt, mv.0.pos).copied()).flatten();
         // Out of the fire (the gas) the clock resets, so stepping back in burns (corrodes) at once.
         let burn_due = pulse_due(clocks.entry(e).or_insert(0.0), fire.is_some(), fd.pulse_s, dt);
         let gas = open.then(|| world.gas_at(t, dt, mv.0.pos + Vec3::Y * GAS_BODY_Y_M).map(|g| (g.id, g.at))).flatten();
+        // The colour of the hit on the shield: the fuel in it before anything burns it.
+        let fuel_grade = v.shield.grade;
         let gas_due = pulse_due(gas_clocks.entry(e).or_insert(0.0), gas.is_some(), gd.pulse_s, dt);
         // What hurt them this tick: the source, where from, the zone, what it did, the recap's word and the cause.
         let mut hurt: Vec<(ThrowId, Vec3, vetf_sim::Zone, Burn, &'static str, DeathCause)> = Vec::new();
         if let Some(fire) = fire.filter(|_| burn_due) {
-            let spec = lo.0.halo;
-            let Vitals { health, halo, wounds, .. } = &mut *v;
-            let b = burn(&fd, &data.weapons.spill_to_torso, &spec, halo, health);
+            let Vitals { health, shield, wounds, .. } = &mut *v;
+            let b = burn(&fd, &data.weapons.spill_to_torso, shield, health);
             wounds.sync(health, &rules);
             hurt.push((fire.id, fire.at, fd.zone, b, MOLOTOV, DeathCause::Fire));
         }
         if let Some((gid, gat)) = gas.filter(|_| gas_due && !v.health.dead) {
-            // Straight to health: the halo neither soaks it nor waits to regen for it.
+            // Straight to health: the shield does not soak it.
             let Vitals { health, wounds, .. } = &mut *v;
             let b = corrode(&gd, &data.weapons.spill_to_torso, health);
             wounds.sync(health, &rules);
@@ -382,7 +383,7 @@ pub(crate) fn host_step(
                         seq: u32::MAX,
                         point,
                         pellets: 1,
-                        tier: HitConfirm::shield_tier(lo.0.halo.tiers[zone], b.absorbed),
+                        tier: HitConfirm::shield_tier(fuel_grade, b.absorbed),
                     });
                 }
             }
@@ -405,10 +406,9 @@ pub(crate) fn host_step(
 }
 
 /// An EMP pulse of `power` that stuns for `stun_s` on a robot (the host's): the stun on its wounds (the movement and
-/// the client's look follow from it), and its halo's regen held until the stun is over; the shield it has stays.
+/// the client's look follow from it). Its shield stays: the fuel is in the tank.
 pub fn emp_stun(v: &mut Vitals, power: f32, stun_s: f32) {
     v.wounds.jam(power, stun_s);
-    v.halo.regen_wait_s = v.halo.regen_wait_s.max(stun_s);
 }
 
 /// A knife that met a player this tick: thrown, or a slash.
@@ -456,9 +456,9 @@ fn stab_player(
             (zone, knife.damage[zone])
         }
     };
-    let spec = lo.0.halo;
-    let Vitals { health, halo, wounds, .. } = &mut *v;
-    let out = blast_hit(zone, dmg, &c.data.weapons.spill_to_torso, &spec, halo, health);
+    let fuel_grade = v.shield.grade;
+    let Vitals { health, shield, wounds, .. } = &mut *v;
+    let out = blast_hit(zone, dmg, &c.data.weapons.spill_to_torso, shield, health);
     wounds.sync(health, &c.rules);
     if out.to_hp > 0.0 {
         wounds.tag_slow_s = c.data.combat.wounded.tag_slow_s;
@@ -507,7 +507,7 @@ fn stab_player(
         seq: u32::MAX,
         point: k.at,
         pellets: 1,
-        tier: HitConfirm::shield_tier(spec.tiers[zone], out.absorbed),
+        tier: HitConfirm::shield_tier(fuel_grade, out.absorbed),
     };
     if let Some(t) = thrower {
         if let Some(mut s) = links.get(&t).and_then(|l| confirms.get_mut(*l).ok()) {
@@ -557,7 +557,7 @@ pub fn blast_share(b: &vetf_sim::grenade::BlastSpec, own: bool, enemy: bool) -> 
 }
 
 /// One grenade's blast: everyone it sees within its radius is knocked back and, while shots hurt, takes its damage
-/// (their share of it) through the halo. The shooter's own knock is their own step's, unless it went off on a body.
+/// (their share of it) through the shield. The shooter's own knock is their own step's, unless it went off on a body.
 /// The shooter gets a hit marker for each enemy hurt and the kill of an enemy it kills (cause GRENADE); the hurt get
 /// the damage indicator from the blast.
 #[allow(clippy::too_many_arguments)]
@@ -573,7 +573,7 @@ fn blast_players(
     let b = &c.data.throwables.grenade.blast;
     let shooter = c.owners.get(&blast.id.owner).map(|o| o.0);
     let mut dealt = Vec::new();
-    for (e, id, info, lo, mut v, mut mv, _, mut sp, _) in players.iter_mut() {
+    for (e, id, info, _, mut v, mut mv, _, mut sp, _) in players.iter_mut() {
         if v.health.dead {
             continue;
         }
@@ -595,9 +595,9 @@ fn blast_players(
         if dmg <= 0.0 {
             continue;
         }
-        let spec = lo.0.halo;
-        let Vitals { health, halo, wounds, .. } = &mut *v;
-        let out = blast_hit(b.zone, dmg, &c.data.weapons.spill_to_torso, &spec, halo, health);
+        let fuel_grade = v.shield.grade;
+        let Vitals { health, shield, wounds, .. } = &mut *v;
+        let out = blast_hit(b.zone, dmg, &c.data.weapons.spill_to_torso, shield, health);
         wounds.sync(health, &c.rules);
         if out.to_hp > 0.0 && !own {
             wounds.tag_slow_s = c.data.combat.wounded.tag_slow_s;
@@ -643,7 +643,7 @@ fn blast_players(
                 seq: u32::MAX,
                 point: Body::of(c.data, id.0, &mv.0).centre(),
                 pellets: 1,
-                tier: HitConfirm::shield_tier(spec.tiers[b.zone], out.absorbed),
+                tier: HitConfirm::shield_tier(fuel_grade, out.absorbed),
             };
             dealt.push((k, hit, confirm));
         }
@@ -1353,7 +1353,7 @@ mod tests {
     }
 
     /// Playtest round 4 ("it only breaks shield, it doesn't do damage"): the host's own tick burns whoever stands in
-    /// a fire. With no halo, health falls from the first pulse; with a deathmatch halo (an arc on the legs), the arc
+    /// a fire. With no shield, health falls from the first pulse; with a deathmatch tank, the fuel
     /// goes first and then health falls too, both within the fire's burn.
     #[test]
     fn the_host_burns_health_in_a_fire() {
@@ -1387,14 +1387,12 @@ mod tests {
         host.world.fires.push(Fire { id: ThrowId { owner: 99, seq: 1 }, at: Vec3::ZERO, age: 200 });
         app.insert_resource(host);
         let base = vetf_sim::player::Loadout::default_for(&d, MatchMode::Tdm);
-        let t2 = d.rules.deathmatch_loadout.armor_tier(2).unwrap().tiers;
-        let armor = d.armor.resolve_tiers(&t2);
-        let haloed = vetf_sim::player::Loadout { halo: vetf_sim::combat::HaloSpec::from_armor(&armor), ..base.clone() };
-        let bare = vetf_sim::player::Loadout { halo: vetf_sim::combat::HaloSpec::NONE, ..base };
+        let shielded = vetf_sim::player::Loadout { tank: d.shield.tank(2), ..base.clone() };
+        let bare = vetf_sim::player::Loadout { tank: vetf_sim::shield::Tank::NONE, ..base };
         let mut spawn = |id: u64, l: vetf_sim::player::Loadout, x: f32| {
             let vitals = Vitals {
                 health: vetf_sim::combat::Health::new(d.armor.zone_hp),
-                halo: vetf_sim::combat::HaloState::full(&l.halo),
+                shield: vetf_sim::shield::ShieldState::full(&l.tank),
                 wounds: Default::default(),
                 respawn_s: 0.0,
                 protected_s: 0.0,
@@ -1412,19 +1410,19 @@ mod tests {
                 ))
                 .id()
         };
-        let (a, b) = (spawn(1, bare, 0.5), spawn(2, haloed, -0.5));
+        let (a, b) = (spawn(1, bare, 0.5), spawn(2, shielded, -0.5));
         let zone = d.throwables.molotov.damage.zone;
         let hp = |app: &App, e| app.world().get::<Vitals>(e).unwrap().health.hp[zone];
-        let arc = |app: &App, e| app.world().get::<Vitals>(e).unwrap().halo.shield[zone];
+        let fuel = |app: &App, e| app.world().get::<Vitals>(e).unwrap().shield.fuel;
         let full = d.armor.zone_hp[zone];
         app.world_mut().run_system_once(host_step).unwrap();
-        assert!(hp(&app, a) < full, "no halo: health at once");
-        assert!(arc(&app, b) < app.world().get::<PlayerLoadout>(b).unwrap().0.halo.capacity[zone], "the arc first");
-        assert_eq!(hp(&app, b), full, "health untouched while the arc holds");
+        assert!(hp(&app, a) < full, "no shield: health at once");
+        assert!(fuel(&app, b) < d.shield.capacity(2), "the fuel first");
+        assert_eq!(hp(&app, b), full, "health untouched while the shield holds");
         for _ in 0..(2.0 * 120.0) as u32 {
             app.world_mut().run_system_once(host_step).unwrap();
         }
-        assert_eq!(arc(&app, b), 0.0, "the arc is gone");
+        assert_eq!(fuel(&app, b), 0.0, "the tank is empty");
         assert!(hp(&app, b) < full, "and health burns after it: {}", hp(&app, b));
         assert!(hp(&app, a) < hp(&app, b), "the bare one burned longer");
     }

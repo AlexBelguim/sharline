@@ -12,7 +12,7 @@
 //! 3. A frame whose gimmick is still to come says so in its slot ([`FrameSpec::skill_note`]: REARVIEW's "VISION SKILL:
 //!    LATER", DIRECTION_LOG 42: its rear-view mirror is gone, a new vision skill comes later).
 //!
-//! The halo stays the armor (DIRECTION_LOG 24): a frame never changes the halo, only the body under it. Every frame
+//! The shield stays the armor (DIRECTION_LOG 24): a frame never changes the shield, only the body under it. Every frame
 //! has the SCAN skill (DIRECTION_LOG 42, [`crate::scan`], its numbers in [`FramesFile::scan`]); whether a frame's scan
 //! warns the player it scans is the frame's data ([`FrameSpec::scan_warns`]).
 //!
@@ -193,7 +193,7 @@ pub struct ChargeSpec {
     pub full: f32,
     /// Points a second alive.
     pub per_s: f32,
-    /// Points per point of damage dealt to enemies (halo and health).
+    /// Points per point of damage dealt to enemies (shield and health).
     pub per_damage: f32,
     /// Points per kill.
     pub per_kill: f32,
@@ -506,7 +506,7 @@ impl AbilityState {
         }
     }
 
-    /// This player dealt `damage` (halo and health) to enemies.
+    /// This player dealt `damage` (shield and health) to enemies.
     pub fn dealt(&mut self, c: &ChargeSpec, damage: f32) {
         self.gain(c, c.per_damage * damage);
     }
@@ -541,7 +541,7 @@ impl AbilityState {
 pub struct LifeTotals {
     /// The life's number (it counts up at each respawn).
     pub life: u32,
-    /// Damage dealt to enemies this life (halo and health).
+    /// Damage dealt to enemies this life (shield and health).
     pub dealt: f32,
     /// Kills this life.
     pub kills: u32,

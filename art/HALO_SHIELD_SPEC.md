@@ -1,5 +1,8 @@
 # Halo shield system: armor as a readable halo
 
+> **Replaced by DIRECTION_LOG 83 (2026-12-22): the liquid-fuelled body shield.** No halo, no cores, no per-part arcs. What
+> stays of this spec: the four colours (I white, II blue, III violet, IV gold) and the hit flash and break in them.
+
 > **Changed by DIRECTION_LOG 41-42 (2026-10-14). These override the spec below where they differ.**
 > - **No halo is shown above players any more.** Players read a target's shield with the SCAN skill: hold the
 >   crosshair on them for about a second; it has a cooldown, and the target gets a warning. The scan overlay and the

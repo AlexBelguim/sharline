@@ -459,7 +459,7 @@ pub fn kit_of(
     loadout: &crate::player::Loadout,
     items: &crate::items::ItemState,
     health: &crate::combat::Health,
-    halo: &crate::combat::HaloState,
+    shield: &crate::shield::ShieldState,
 ) -> (Kit, f32, f32) {
     use crate::items::{ItemScope, encode_pick, would_help};
     use crate::throwable::ThrowKind;
@@ -470,31 +470,26 @@ pub fn kit_of(
             continue;
         }
         let spec = data.items.spec(slot);
+        let helps = |z| would_help(spec, z, health, &data.shield, &loadout.tank, shield);
         // An item for one region goes on the one that needs it most.
         let zone = match spec.scope {
             ItemScope::Body => None,
             ItemScope::Region => Zone::ALL
                 .into_iter()
-                .filter(|z| would_help(spec, Some(*z), health, halo, &loadout.halo))
+                .filter(|z| helps(Some(*z)))
                 .min_by(|a, b| {
-                    let need = |z: Zone| {
-                        if spec.heal_hp > 0.0 {
-                            health.hp[z] / health.max[z].max(1.0)
-                        } else {
-                            halo.shield[z] / loadout.halo.capacity[z].max(1.0)
-                        }
-                    };
-                    need(*a).total_cmp(&need(*b))
+                    let left = |z: Zone| health.hp[z] / health.max[z].max(1.0);
+                    left(*a).total_cmp(&left(*b))
                 })
                 .or(Some(Zone::Torso)),
         };
-        if !would_help(spec, zone, health, halo, &loadout.halo) {
+        if !helps(zone) {
             continue;
         }
         let pick = encode_pick(i as u8, zone);
         if spec.heal_hp > 0.0 {
             kit.heal = kit.heal.or(Some(pick));
-        } else if spec.shield_frac > 0.0 {
+        } else if spec.vial > 0 {
             kit.cell = kit.cell.or(Some(pick));
         }
     }
@@ -503,8 +498,7 @@ pub fn kit_of(
         [ThrowKind::Grenade, ThrowKind::Molotov, ThrowKind::Gas, ThrowKind::Emp].into_iter().find(|k| left.get(*k) > 0);
     let hp: f32 = health.hp.iter().map(|(_, h)| *h).sum();
     let max: f32 = health.max.iter().map(|(_, h)| *h).sum();
-    let cap = loadout.halo.total_capacity();
-    (kit, if max > 0.0 { hp / max } else { 0.0 }, if cap > 0.0 { halo.total() / cap } else { 1.0 })
+    (kit, if max > 0.0 { hp / max } else { 0.0 }, if loadout.tank.grade > 0 { shield.level(&loadout.tank) } else { 1.0 })
 }
 
 /// The point to aim at on `b` when the ray to `seen` ([`HEAD`], [`CHEST`], [`crate::ai::HIPS`]) got through: the chest

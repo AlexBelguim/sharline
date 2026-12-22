@@ -3,7 +3,7 @@
 // paid once, next to the armor tier and the magazine type, against rules.ron's gear_budget (deathmatch_loadout).
 // The gun range still loads each magazine (up to six, in slot order) on its own, with no budget.
 //
-// `pen` is a SHIELD-DAMAGE MULTIPLIER per halo tier: ammo pen[t] = classes[cls].pen[t] x pen_mult (t = 1..4).
+// `pen` is a SHIELD-DAMAGE MULTIPLIER per shield grade: ammo pen[t] = classes[cls].pen[t] x pen_mult (t = 1..4).
 // While the hit arc has shield, the bullet does damage x pen to the shield and NOTHING to zone HP; the bullet that
 // breaks the arc carries its leftover on to HP (leftover = (shield damage - absorbed) / pen). An uncovered or broken
 // arc: the whole bullet hits HP. pen 1.0 = normal, < 1 = that tier resists the round, > 1 = the round shreds it.
@@ -31,14 +31,14 @@
         // Neutral as well: 160 damage already breaks any arc up to 160 in one shot, and pen 1.0 keeps every design
         // kill breakpoint (a torso hit at 30 m on a Volt Line leaves 60 HP, as in the design).
         bolt_sniper: (pen: (1.0, 1.0, 1.0, 1.0)),
-        // The LAUNCHERS GL-6: its 40 mm grenades blast through the halo as throwables.ron says; neutral.
+        // The LAUNCHERS GL-6: its 40 mm grenades blast through the shield as throwables.ron says; neutral.
         launcher: (pen: (1.0, 1.0, 1.0, 1.0)),
         // The sidearms (weapon slots round): the FP-57 Wren's 5.7 bites T1 and T2 arcs a little like an SMG round; the
         // HC-50 Mastiff's .50 hits arcs a little harder up to T3.
         pistol: (pen: (1.1, 1.05, 1.0, 1.0)),
         hand_cannon: (pen: (1.15, 1.1, 1.05, 1.0)),
         // New guns (design/systems/NEW_GUNS.md): the LF-3 Lanternfish's beam is focused through rime glass, the glass
-        // halo cores grow from, so an arc drinks it: x2.6 on a T1 arc rising to x3.2 on a T4 (the fuller the halo, the
+        // shield fuel is made from, so a shield drinks it: x2.6 on a grade I tank rising to x3.2 on a IV (the fuller the shield, the
         // harder it bites), while flesh takes the pulse as it is. Its leftover converts back by the same pen.
         energy: (pen: (2.6, 2.8, 3.0, 3.2)),
     },

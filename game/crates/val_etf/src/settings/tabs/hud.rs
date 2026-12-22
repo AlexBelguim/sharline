@@ -38,7 +38,7 @@ pub fn build(p: &mut ChildSpawnerCommands, k: &Kit) {
     super::col(p, |c| {
         card(c, 1.0, 14.0, Node::default(), |c| {
             h2(c, k, "COLOUR & COMFORT", None, 0.0);
-            let sub = "Halo tier colours never change; tiers also show as I–IV pips";
+            let sub = "Shield colours never change; grades also show as I–IV pips";
             row(c, k, "TEAM COLOURS", Some(sub), false, true, 76.0, |r| {
                 r.spawn(Node {
                     flex_direction: FlexDirection::Column,

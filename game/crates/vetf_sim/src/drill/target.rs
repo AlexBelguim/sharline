@@ -6,11 +6,11 @@
 use super::data::KillRule;
 use super::motion::Motion;
 use crate::GameData;
-use crate::combat::{HaloSpec, HaloState, Health, PelletLanded, resolve_pellets};
+use crate::combat::{Health, PelletLanded, resolve_pellets};
 use crate::data::{AmmoSpec, WeaponSpec};
-use crate::gear::HaloChoice;
 use crate::hitbox::{Pose, Rewind, ZoneBox, raycast, zone_boxes};
 use crate::movement::Stance;
+use crate::shield::{ShieldState, Tank};
 use crate::zone::Zone;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
@@ -43,7 +43,7 @@ pub enum TargetState {
 pub struct Readout {
     /// The latest hits, newest first.
     pub lines: Vec<ReadoutLine>,
-    /// What it has left: halo shield (all arcs) and health (all zones).
+    /// What it has left: shield and health (all zones).
     pub shield: f32,
     pub hp: f32,
     /// [`Readout::IN_SMOKE`], [`Readout::IN_GAS`], [`Readout::BURNING`], [`Readout::STUNNED`].
@@ -63,7 +63,7 @@ impl Readout {
     }
 }
 
-/// One hit on a dummy: what did it, where, and what it took off the halo and the health.
+/// One hit on a dummy: what did it, where, and what it took off the shield and the health.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct ReadoutLine {
     pub source: Source,
@@ -116,7 +116,7 @@ pub struct Target {
     /// The host tick it went up at.
     pub spawn_tick: u32,
     pub state: TargetState,
-    /// The halo it wears (0: none; a Player-rule bot's or a dummy's tier), for its look.
+    /// Its shield tank's grade (0: none; a Player-rule bot's or a dummy's), for its look.
     pub armor: u8,
     /// A peeker's cover panel: width and height (m); (0, 0) for none.
     pub cover: (f32, f32),
@@ -254,7 +254,7 @@ pub struct HitMark {
     pub zone: Zone,
     /// It went down.
     pub down: bool,
-    /// What the halo soaked, and what reached health (Player-rule targets; 0 otherwise).
+    /// What the shield soaked, and what reached health (Player-rule targets; 0 otherwise).
     pub shield: f32,
     pub hp: f32,
     pub shield_broke: bool,
@@ -266,25 +266,16 @@ impl HitMark {
     }
 }
 
-/// A Player-rule target's halo and health.
+/// A Player-rule target's shield and health.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Vit {
-    pub spec: HaloSpec,
-    pub halo: HaloState,
+    pub tank: Tank,
+    pub shield: ShieldState,
     pub health: Health,
 }
 
-/// The halo of a deathmatch armor tier (0: no halo; 1-4: `rules.ron`'s tiers on its one core).
-pub fn halo_of_tier(data: &GameData, tier: u8) -> HaloSpec {
-    if tier == 0 {
-        return HaloSpec::NONE;
-    }
-    let choice = HaloChoice::of_tier(&data.rules.deathmatch_loadout, tier, &data.armor);
-    HaloSpec::from_armor(&data.armor.resolve_halo(&choice))
-}
-
 /// What it takes to down a target (the host's; never on the wire): its kill rule, the hits so far, and a Player-rule
-/// target's halo and health.
+/// target's shield and health.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Toughness {
     pub rule: KillRule,
@@ -295,15 +286,15 @@ pub struct Toughness {
 impl Toughness {
     pub fn new(data: &GameData, rule: KillRule, armor: u8) -> Self {
         let vit = (rule == KillRule::Player).then(|| {
-            let spec = halo_of_tier(data, armor);
-            Vit { spec, halo: HaloState::full(&spec), health: Health::new(data.armor.zone_hp) }
+            let tank = data.shield.tank(armor);
+            Vit { tank, shield: ShieldState::full(&tank), health: Health::new(data.armor.zone_hp) }
         });
         Self { rule, hits: 0, vit }
     }
 
     /// A shot's pellets that landed on it (one for a bullet), fired by `weapon` with `ammo`: the drill's kill rule.
     /// `Headshot`: a head pellet downs it, anything else never does. `Player`: the gun's own damage (falloff, zone,
-    /// ammo, what walls on the way left of it) through its halo into its health, as on a player.
+    /// ammo, what walls on the way left of it) through its shield into its health, as on a player.
     pub fn shot(&mut self, data: &GameData, weapon: &WeaponSpec, ammo: &AmmoSpec, pellets: &[PelletLanded]) -> HitMark {
         let head = pellets.iter().any(|p| p.zone == Zone::Head);
         let first = pellets.first().map_or(Zone::Torso, |p| p.zone);
@@ -320,7 +311,7 @@ impl Toughness {
                     return HitMark::plain(first, false);
                 }
                 let spill = &data.weapons.spill_to_torso;
-                let r = resolve_pellets(weapon, ammo, pellets, spill, &v.spec, &mut v.halo, &mut v.health);
+                let r = resolve_pellets(weapon, ammo, pellets, spill, &v.tank, &mut v.shield, &mut v.health);
                 HitMark {
                     zone: r.zone.unwrap_or(first),
                     down: r.killed || v.health.dead,
@@ -332,11 +323,11 @@ impl Toughness {
         }
     }
 
-    /// Damage on `zone` through the halo first (a grenade's blast, a knife), as on a player.
+    /// Damage on `zone` through the shield first (a grenade's blast, a knife), as on a player.
     pub fn blast(&mut self, data: &GameData, zone: Zone, damage: f32) -> HitMark {
         let Some(v) = self.vit.as_mut() else { return HitMark::plain(zone, self.rule == KillRule::AnyHit) };
         let out =
-            crate::grenade::blast_hit(zone, damage, &data.weapons.spill_to_torso, &v.spec, &mut v.halo, &mut v.health);
+            crate::grenade::blast_hit(zone, damage, &data.weapons.spill_to_torso, &mut v.shield, &mut v.health);
         HitMark { zone, down: out.died, shield: out.absorbed, hp: out.to_hp, shield_broke: out.shield_broke }
     }
 
@@ -344,7 +335,7 @@ impl Toughness {
     pub fn burn(&mut self, data: &GameData) -> HitMark {
         let fd = &data.throwables.molotov.damage;
         let Some(v) = self.vit.as_mut() else { return HitMark::plain(fd.zone, false) };
-        let b = crate::throwable::burn(fd, &data.weapons.spill_to_torso, &v.spec, &mut v.halo, &mut v.health);
+        let b = crate::throwable::burn(fd, &data.weapons.spill_to_torso, &mut v.shield, &mut v.health);
         HitMark { zone: fd.zone, down: b.died, shield: b.absorbed, hp: b.to_hp, shield_broke: b.shield_broke }
     }
 
@@ -356,18 +347,9 @@ impl Toughness {
         HitMark { zone: gd.zone, down: b.died, shield: b.absorbed, hp: b.to_hp, shield_broke: b.shield_broke }
     }
 
-    /// One tick of halo regen (`dt` s).
-    pub fn tick(&mut self, dt: f32) {
-        if let Some(v) = self.vit.as_mut()
-            && !v.health.dead
-        {
-            v.halo.tick(&v.spec, dt);
-        }
-    }
-
-    /// Halo shield and health left (all arcs, all zones); zeros without a Player rule.
+    /// Shield and health left (all zones); zeros without a Player rule.
     pub fn left(&self) -> (f32, f32) {
-        self.vit.as_ref().map_or((0.0, 0.0), |v| (v.halo.total(), v.health.hp.iter().map(|(_, h)| h.max(0.0)).sum()))
+        self.vit.as_ref().map_or((0.0, 0.0), |v| (v.shield.fuel, v.health.hp.iter().map(|(_, h)| h.max(0.0)).sum()))
     }
 
     pub fn dead(&self) -> bool {

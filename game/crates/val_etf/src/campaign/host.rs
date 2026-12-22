@@ -44,6 +44,7 @@ use vetf_sim::input::{Buttons, view_dir};
 use vetf_sim::inventory::UidGen;
 use vetf_sim::items::ItemState;
 use vetf_sim::level::{Level, SpawnPoint, Team};
+use vetf_sim::machines::brain::Mind;
 use vetf_sim::machines::{Kind, MachinesFile};
 use vetf_sim::movement::{MoveMode, MoveState};
 use vetf_sim::weapon::{WeaponAction, WeaponState};
@@ -199,6 +200,14 @@ fn deeds(mv: &MoveState, w: &WeaponState) -> Deeds {
     d.set(Deeds::RELOAD, matches!(w.action, WeaponAction::Reloading { .. }));
     d.set(Deeds::MAG_CHECK, matches!(w.action, WeaponAction::MagChecking { .. }));
     d
+}
+
+/// Whether a frame looks at one of the mission's machines that has not noticed anyone.
+fn watching(cd: &CampaignData, level: &Level, world: &MissionWorld, eye: Vec3, dir: Vec3) -> bool {
+    world.machines.iter().filter(|(_, h, _)| h.m.alive() && h.m.mind == Mind::Idle).any(|(_, h, _)| {
+        let at = h.m.centre(world.file.0.kind(h.m.kind));
+        cd.objectives.watch.in_view(eye, dir, at) && level.world.line_of_sight(eye, at)
+    })
 }
 
 /// `--mission` and `--difficulty` on the hosted lobby, once; and the pick kept to a mission on the match's map.
@@ -400,19 +409,22 @@ fn run_mission(
             continue;
         }
         let alive = !v.health.dead && !host.falling.contains_key(&id.0);
-        let felt = (v.health.hp.iter().map(|(_, h)| *h).sum::<f32>(), v.halo.total());
+        let felt = (v.health.hp.iter().map(|(_, h)| *h).sum::<f32>(), v.shield.fuel);
         let before = host.felt.insert(id.0, felt);
         let hurt = before.is_some_and(|(hp, sh)| felt.0 < hp - 0.01 || felt.1 < sh - 0.01);
+        let (eye, dir) = (mv.0.eye_pos(), view_dir(look.yaw, look.pitch));
+        let mut does = deeds(&mv.0, &w.0);
+        does.set(Deeds::WATCH, alive && watching(cd, &level.0, &world, eye, dir));
         frames.push(SquadFrame {
             id: id.0,
             feet: mv.0.pos,
-            eye: mv.0.eye_pos(),
-            dir: view_dir(look.yaw, look.pitch),
+            eye,
+            dir,
             alive,
             hurt,
             pressed: pressed.contains(&e),
             held: w.0.prev_buttons.0 & Buttons::INTERACT != 0,
-            deeds: deeds(&mv.0, &w.0),
+            deeds: does,
         });
         if alive && !run.state.beamed(id.0) {
             living.push((id.0, mv.0.pos));
@@ -449,7 +461,15 @@ fn run_mission(
             MissionEvent::Banner(text) => host.shown.tell(now, FeedKind::Banner(text)),
             MissionEvent::Intel { id, by } => host.shown.tell(now, FeedKind::Intel(id, by)),
             MissionEvent::SpawnEnemy(order) if machine_of(cd, &order).is_some() => {
-                spawn_machine(&mut commands, &mut world.spawner, &world.file.0, cd, &order, now);
+                spawn_machine(
+                    &mut commands,
+                    &mut world.spawner,
+                    &world.file.0,
+                    cd,
+                    &order,
+                    now,
+                    living.first().copied(),
+                );
             }
             MissionEvent::SpawnEnemy(order) => {
                 let n = next_bot_number(&numbers);
@@ -716,15 +736,13 @@ pub fn design_yaw(deg: f32) -> f32 {
     (deg - 90.0).to_radians()
 }
 
-/// The mission's LOANER kit as a loadout choice: its gun, parts, sidearm and armor tier, the default frame.
+/// The mission's LOANER kit as a loadout choice: its gun, parts, sidearm and shield tank, the default frame.
 pub fn loaner_choice(data: &GameData, kit: &LoanerKit) -> LoadoutChoice {
     let mut c = crate::server::default_choice(data);
     c.weapon = kit.weapon.clone();
     c.attachments = kit.attachments.clone();
     c.sidearm = kit.sidearm.as_deref().map(GunChoice::new);
-    if let Some(t) = data.rules.deathmatch_loadout.armor_tier(kit.armor_tier) {
-        c.halo = vetf_sim::gear::HaloChoice::of_tiers(t.tiers, &data.armor);
-    }
+    c.tank = vetf_sim::gear::TankChoice::new(kit.tank);
     c
 }
 
@@ -747,7 +765,8 @@ fn machine_of(cd: &CampaignData, order: &EnemyOrder) -> Option<Kind> {
     cd.campaign.roles.get(&order.role)?.machine
 }
 
-/// A Caretakers' machine from the mission, with its role's share of its kind's health.
+/// A Caretakers' machine from the mission, with its role's share of its kind's health. One that attacks comes looking
+/// for `prey` at once; a guard goes about its patrol until it notices someone.
 fn spawn_machine(
     commands: &mut Commands,
     spawner: &mut Spawner,
@@ -755,6 +774,7 @@ fn spawn_machine(
     cd: &CampaignData,
     order: &EnemyOrder,
     now: u32,
+    prey: Option<(u64, Vec3)>,
 ) {
     let Some((role, kind)) = cd.campaign.roles.get(&order.role).and_then(|r| Some((r, r.machine?))) else { return };
     let yaw = (now % 628) as f32 / 100.0;
@@ -767,6 +787,9 @@ fn spawn_machine(
         home: order.at,
         lead: role.lead,
     });
+    if let (Behaviour::Attack(_), Some((id, at))) = (&order.behaviour, prey) {
+        commands.entity(e).entry::<HostMachine>().and_modify(move |mut h| h.m.hear_call(Some(id), at));
+    }
 }
 
 /// An enemy from the mission: a seat bot on team B with its role's gun and health, facing `face` (the squad).

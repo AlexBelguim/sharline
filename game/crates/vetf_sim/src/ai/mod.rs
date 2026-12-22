@@ -170,7 +170,7 @@ pub struct Noise {
 
 /// How far a moving body's own movement carries this tick (`movement.ron` `noise_radius_m`): walking and crouching
 /// are silent (WALK held, or no faster than half-way between walk and jog), jogging, sprinting, sliding, jetting,
-/// zipline rides and mantles are heard; a Heavy halo is louder (`heavy`). Landings and reloads are events the host
+/// zipline rides and mantles are heard; a Heavy tank is louder (`heavy`). Landings and reloads are events the host
 /// adds on their own.
 pub fn move_noise(spec: &NoiseSpec, mv: &MoveState, walk: f32, jog: f32, heavy: bool) -> f32 {
     let base = match mv.mode {

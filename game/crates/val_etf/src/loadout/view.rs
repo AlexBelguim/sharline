@@ -6,7 +6,6 @@
 use super::apply::RespawnBtn;
 use super::focus::Focusable;
 use super::gun_preview::{GunPreview, HotspotAt};
-use super::halo::{Centre, HaloImages, HaloLook, spawn_halo};
 use super::model::{WeaponStats, parts_with, weapon_stats};
 use super::popover::{self, preview_part, view_icon};
 use super::text::{self, Tone};
@@ -26,8 +25,7 @@ use bevy::window::PrimaryWindow;
 use lightyear::prelude::Controlled;
 use vetf_net::{MatchState, Vitals};
 use vetf_sim::GameData;
-use vetf_sim::Zone;
-use vetf_sim::data::{AmmoChoice, AmmoKind, AttachmentCategory};
+use vetf_sim::data::{AmmoChoice, AmmoKind, AttachmentCategory, WeightClass};
 use vetf_sim::weapon::MAX_MAGS;
 
 /// Sections of the page; each rebuilds on its own.
@@ -39,10 +37,9 @@ pub enum Section {
     Slots,
     Mags,
     Stats,
-    Halo,
     Popover,
     Ghost,
-    /// The deathmatch layout: the armor tier of the one halo.
+    /// The deathmatch layout: the one shield tank.
     Armor,
     /// The deathmatch layout: one ammo type for every magazine.
     Ammo,
@@ -97,7 +94,6 @@ pub struct Ghost;
 pub struct View<'a> {
     pub fonts: &'a UiFonts,
     pub images: &'a UiImages,
-    pub halo: &'a HaloImages,
     pub data: &'a GameData,
     pub ui: &'a LoadoutUiData,
     pub edit: &'a LoadoutEdit,
@@ -173,15 +169,14 @@ impl View<'_> {
                 d.melee_only,
             )),
             Section::Stats => hash_of(&(guns, parts, self.st.pop, preview, d.melee_only)),
-            Section::Halo => hash_of(&(d.halo, self.st.arc, &d.mags, guns, self.ctx)),
             Section::Popover | Section::GunPopover => {
-                hash_of(&(self.st.pop, guns, parts, &d.mags, d.halo, self.ctx, self.page == s.page()))
+                hash_of(&(self.st.pop, guns, parts, &d.mags, d.tank, self.ctx, self.page == s.page()))
             }
             Section::Ghost => hash_of(&self.st.drag.filter(|g| g.active).map(|g| (g.from, d.mags.get(g.from)))),
             // Every pick card turns red when it would go over the total: each depends on the other picks.
-            Section::Armor => hash_of(&(d.halo, &d.mags, guns, parts, self.ctx)),
-            Section::Ammo => hash_of(&(&d.mags, guns, d.halo, parts, self.ctx, self.st.flash[0] > 0.0, d.melee_only)),
-            Section::Result => hash_of(&(d.halo, &d.mags, guns, parts, self.ctx)),
+            Section::Armor => hash_of(&(d.tank, &d.mags, guns, parts, self.ctx)),
+            Section::Ammo => hash_of(&(&d.mags, guns, d.tank, parts, self.ctx, self.st.flash[0] > 0.0, d.melee_only)),
+            Section::Result => hash_of(&(d.tank, &d.mags, guns, parts, self.ctx)),
             Section::Frame => hash_of(&d.frame),
             Section::Ports => hash_of(&(
                 guns,
@@ -189,7 +184,7 @@ impl View<'_> {
                 d.slot_parts(vetf_sim::weapon::WeaponSlot::Primary2),
                 d.slot_parts(vetf_sim::weapon::WeaponSlot::Sidearm),
                 &d.frame,
-                d.halo,
+                d.tank,
                 &d.mags,
                 self.ctx,
                 &self.edit.guns,
@@ -198,7 +193,7 @@ impl View<'_> {
             Section::Pouches => {
                 hash_of(&(&d.mags, guns, d.slot_parts(vetf_sim::weapon::WeaponSlot::Primary), self.inv.len()))
             }
-            Section::Rings => hash_of(&(self.ctx, self.inv.len())),
+            Section::Rings => hash_of(&(self.ctx, d.tank, self.inv.len())),
             Section::Armory => hash_of(&(guns, &d.locked, self.ctx, self.inv.len())),
             Section::GunTopBar => hash_of(&(guns, d.gear(self.data).total(), self.ctx)),
             Section::GunPresets => {
@@ -226,7 +221,6 @@ impl View<'_> {
             Section::Slots => self.slots(p),
             Section::Mags => self.mags(p),
             Section::Stats => self.stats(p),
-            Section::Halo => self.halo_column(p),
             Section::Popover | Section::GunPopover => {
                 if self.page == s.page() {
                     popover::build(self, p)
@@ -317,7 +311,6 @@ pub fn refresh(
     footers: Query<(Entity, &Footer, Option<&Children>)>,
     fonts: Res<UiFonts>,
     images: Res<UiImages>,
-    halo: Option<Res<HaloImages>>,
     data: Res<Data>,
     ui_data: Res<LoadoutUiData>,
     edit: Res<LoadoutEdit>,
@@ -327,7 +320,6 @@ pub fn refresh(
     (death, me, gun): (Option<Res<DeathState>>, Query<&Vitals, With<Controlled>>, Option<Res<GunPreview>>),
     (inv, screens): (Option<Res<super::inv_images::InvImages>>, Res<crate::screens::Screens>),
 ) {
-    let Some(halo) = halo else { return };
     let empty = super::inv_images::InvImages::default();
     let inv = inv.as_deref().unwrap_or(&empty);
     let page = if screens.top() == Some(Screen::GunEdit) { super::Page::GunEdit } else { super::Page::Inventory };
@@ -340,7 +332,6 @@ pub fn refresh(
     let v = View {
         fonts: &fonts,
         images: &images,
-        halo: &halo,
         data: &data,
         ui: &ui_data,
         edit: &edit,
@@ -1312,188 +1303,12 @@ impl View<'_> {
         });
     }
 
-    fn halo_column(&self, p: &mut ChildSpawnerCommands) {
-        let f = self.fonts;
-        let d = &self.edit.draft;
-        let caps = self.data.armor.loadout_tier_caps;
-        let halo = d.halo;
-        let armor = self.data.armor.resolve_halo(&halo);
-        let tiers = armor.tiers;
-        let top_tier = halo.tier_range(&self.data.armor).map_or(2, |(_, hi)| hi);
-        let accent = tier_color(top_tier);
-        // header
-        p.spawn(col_header(f, "HALO", "HALO CORES PER BODY PART", TextRole::H2, 10.0));
-        // cores row: the picked part's HALO CORES (DIRECTION_LOG 41), each button its count, coloured by the tier it
-        // makes
-        let arc = self.st.arc;
-        let arc_cap = caps[arc];
-        let max = d.max_cores(arc, caps);
-        let cap_note = if arc_cap < 4 {
-            format!("{} CAP T{arc_cap} · HIGHER IS RARE LOOT", arc.label())
-        } else {
-            "SHIFT+CLICK: ALL ARCS".to_string()
-        };
-        p.spawn((
-            Node { margin: UiRect::top(px(14)), ..col_header_node(0.0) },
-            children![f.role(TextRole::Lbl, format!("CORES · {}", arc.label())), f.role(TextRole::Micro, cap_note)],
-        ));
-        p.spawn(Node { margin: UiRect::top(px(8)), column_gap: px(6), ..default() }).with_children(|row| {
-            for n in 1..=max {
-                let t = d.core_rules.tier_of(arc, n);
-                let c = tier_color(t);
-                let on = halo.cores[arc] == n;
-                let looks = tier_looks(c);
-                let mut b = row.spawn((
-                    Button,
-                    Act::Cores(n),
-                    Focusable,
-                    Node {
-                        flex_grow: 1.0,
-                        flex_basis: px(0),
-                        height: px(46),
-                        column_gap: px(4),
-                        align_items: AlignItems::Center,
-                        justify_content: JustifyContent::Center,
-                        flex_direction: FlexDirection::Column,
-                        border: UiRect::all(px(if on { 2.0 } else { 1.0 })),
-                        ..default()
-                    },
-                    BackgroundColor(if on { looks.on.bg } else { Color::NONE }),
-                    BorderColor::all(if on { c } else { STROKE_MID }),
-                    looks,
-                    Active(on),
-                ));
-                b.with_children(|b| {
-                    b.spawn(f.role_color(TextRole::TierBox, format!("{n}"), c));
-                    b.spawn(f.role_color(TextRole::Micro, format!("T{t}"), c));
-                });
-            }
-        });
-        // coverage
-        p.spawn((f.role(TextRole::Lbl, "COVERAGE · CLICK A ZONE"), Node { margin: UiRect::top(px(14)), ..default() }));
-        p.spawn(Node {
-            margin: UiRect::top(px(8)),
-            display: Display::Grid,
-            grid_template_columns: vec![RepeatedGridTrack::px(1, 150.0), RepeatedGridTrack::flex(1, 1.0)],
-            column_gap: px(16),
-            align_items: AlignItems::Center,
-            ..default()
-        })
-        .with_children(|cov| {
-            cov.spawn(Node { justify_content: JustifyContent::Center, ..default() }).with_children(|w| {
-                let (sub, sub_tier) = match halo.tier_range(&self.data.armor) {
-                    Some((lo, hi)) if lo == hi => (format!("T{hi} HALO"), hi),
-                    Some((_, hi)) => ("HALO".to_string(), hi),
-                    None => ("NO HALO".into(), 0),
-                };
-                let look = HaloLook {
-                    tiers,
-                    colors: tiers.map(|_, t| tier_color(*t)),
-                    weight: armor.weight_class,
-                    cells: armor.power_cells,
-                    accent,
-                    centre: Centre::Value {
-                        value: armor.capacity.round() as u32,
-                        sub,
-                        sub_color: if sub_tier == 0 { TEXT_LOW } else { tier_color(sub_tier) },
-                    },
-                    letters: false,
-                    selected: Some(arc),
-                };
-                spawn_halo(w, self.halo, f, &look, 140.0);
-            });
-            cov.spawn(Node {
-                display: Display::Grid,
-                grid_template_columns: RepeatedGridTrack::flex(2, 1.0),
-                column_gap: px(6),
-                row_gap: px(6),
-                ..default()
-            })
-            .with_children(|tiles| {
-                for z in Zone::ALL {
-                    let t = tiers[z];
-                    let c = tier_color(t);
-                    let covered = t > 0;
-                    let selected = z == arc;
-                    tiles
-                        .spawn((
-                            Button,
-                            Act::Zone(z),
-                            Focusable,
-                            Node {
-                                height: px(46),
-                                padding: UiRect::horizontal(px(12)),
-                                column_gap: px(10),
-                                align_items: AlignItems::Center,
-                                border: UiRect::all(px(1)),
-                                ..default()
-                            },
-                            BackgroundColor(if covered { translucent(c, 0.08) } else { Color::NONE }),
-                            BorderColor::all(if covered { translucent(c, 0.6) } else { STROKE_MID }),
-                            Looks::new(
-                                Look::new(
-                                    if covered { translucent(c, 0.08) } else { Color::NONE },
-                                    if covered { translucent(c, 0.6) } else { STROKE_MID },
-                                    TEXT_HI,
-                                ),
-                                Look::new(
-                                    if covered { translucent(c, 0.08) } else { W06 },
-                                    if covered { STROKE_HI } else { white_on(0.32, 0.06) },
-                                    TEXT_HI,
-                                ),
-                                Look::new(translucent(c, 0.08), c, TEXT_HI),
-                            ),
-                            Outline::new(px(if selected { 2.0 } else { 0.0 }), px(0), TEAL),
-                        ))
-                        .with_children(|tile| {
-                            tile.spawn(icon(
-                                self.images,
-                                Icon::zone(z),
-                                18.0,
-                                if covered { TEXT_HI } else { TEXT_MID },
-                            ));
-                            tile.spawn(f.role_color(
-                                TextRole::Chip,
-                                z.label(),
-                                if covered { TEXT_HI } else { TEXT_MID },
-                            ));
-                            if covered {
-                                tile.spawn((
-                                    f.role_color(TextRole::TierText, format!("T{t}"), c),
-                                    Node { margin: UiRect::left(Val::Auto), ..default() },
-                                ));
-                            }
-                            tile.spawn((
-                                Button,
-                                Act::ZoneCheck(z),
-                                Node {
-                                    width: px(18),
-                                    height: px(18),
-                                    flex_shrink: 0.0,
-                                    margin: UiRect::left(if covered { px(0) } else { Val::Auto }),
-                                    border: UiRect::all(px(2)),
-                                    ..default()
-                                },
-                                BackgroundColor(if covered { c } else { Color::NONE }),
-                                BorderColor::all(if covered { c } else { STROKE_HI }),
-                            ));
-                        });
-                }
-            });
-        });
-        self.result(p, &armor);
-        // What others see (the HALO port shows the weight class): the always-on layer in one line.
-        let see = text::what_others_see(self.ui, &armor, self.data.frames.scan.enabled);
-        p.spawn((
-            f.role(TextRole::Micro, format!("OTHERS ALWAYS SEE: {}", see[0].to_uppercase())),
-            Node { margin: UiRect::top(px(8)), ..default() },
-        ));
-    }
-
-    pub(super) fn result(&self, p: &mut ChildSpawnerCommands, armor: &vetf_sim::data::ArmorStats) {
+    pub(super) fn result(&self, p: &mut ChildSpawnerCommands) {
         let f = self.fonts;
         let d = &self.edit.draft;
         let gear = d.gear(self.data);
+        let grade = d.tank.grade;
+        let weight = self.data.shield.weight(grade);
         p.spawn(panel_of(
             PanelKind::Result,
             Node {
@@ -1504,15 +1319,10 @@ impl View<'_> {
             },
         ))
         .with_children(|r| {
-            // The deathmatch layout names the armor tier: `T3 · H3 T3 A1 L1`.
-            let header = match d.armor_tier() {
-                Some(t) => format!("{} · {}", text::armor_pick(t), text::armor_pick_arcs(&armor.tiers)),
-                None => text::result_header(&armor.tiers),
-            };
-            r.spawn(col_header(f, "RESULT", &header, TextRole::H2Small, 0.0));
+            r.spawn(col_header(f, "RESULT", &text::tank_name(grade), TextRole::H2Small, 0.0));
             r.spawn(Node { margin: UiRect::top(px(8)), column_gap: px(4), ..default() }).with_children(|w| {
-                for (wc, label) in text::weight_band_labels(self.data) {
-                    let on = wc == armor.weight_class;
+                for wc in [WeightClass::Light, WeightClass::Medium, WeightClass::Heavy] {
+                    let on = wc == weight;
                     w.spawn((
                         Node {
                             flex_grow: 1.0,
@@ -1523,24 +1333,18 @@ impl View<'_> {
                             ..default()
                         },
                         BackgroundColor(if on { TEXT_HI } else { W05 }),
-                        children![f.role_color(TextRole::Wclass, label, if on { BG0 } else { TEXT_LOW })],
+                        children![f.role_color(TextRole::Wclass, wc.label(), if on { BG0 } else { TEXT_LOW })],
                     ));
                 }
             });
             // figures
-            let fx = self.data.armor.effects(armor.weight_class);
+            let fx = self.data.armor.effects(weight);
             let sprint = self.data.movement.speed.sprint;
-            let (shield_sub, move_pct) = match armor.regen() {
-                Some(rg) => (format!("regen {}/s after {} s", rg.rate_per_s, rg.delay_s), (fx.move_mult - 1.0) * 100.0),
-                None => ("no shield".to_string(), (fx.move_mult - 1.0) * 100.0),
-            };
-            let drain = if fx.energy_per_min > 0.0 {
-                format!("energy {}{:.1}/min", text::MINUS, fx.energy_per_min)
-            } else {
-                "no power drain".to_string()
-            };
+            let move_pct = (fx.move_mult - 1.0) * 100.0;
+            let shield_sub = if grade == 0 { "no shield" } else { "empty is off: refill with vials" };
+            let fuel_pct = (fx.fuel - 1.0) * 100.0;
             let figures = [
-                ("SHIELD", format!("{}", armor.capacity.round()), "", shield_sub),
+                ("SHIELD", format!("{}", self.data.shield.capacity(grade).round()), "", shield_sub.to_string()),
                 (
                     "MOVE SPEED",
                     format!("{} %", text::signed(move_pct, 0)),
@@ -1548,10 +1352,10 @@ impl View<'_> {
                     format!("sprint {:.1} m/s (base {sprint:.1})", sprint * fx.move_mult),
                 ),
                 (
-                    "POWER DRAIN",
-                    format!("{}", armor.power_cells),
-                    if armor.power_cells == 1 { "cell" } else { "cells" },
-                    drain,
+                    "JETPACK FUEL",
+                    format!("{} %", text::signed(fuel_pct, 0)),
+                    "",
+                    format!("{:.1} s of thrust", self.data.movement.jetpack.fuel_s * fx.fuel),
                 ),
             ];
             r.spawn(Node {
@@ -1581,7 +1385,7 @@ impl View<'_> {
             let over = self.ctx.budget.is_some_and(|b| used > b);
             let simple = self.ctx.simple();
             let parts: Vec<(&str, u32, f32)> = if simple {
-                let mut v = vec![("ARMOR", gear.halo, 1.0), ("AMMO (ONCE)", gear.ammo, 0.55), ("MAG", gear.mags, 0.3)];
+                let mut v = vec![("SHIELD", gear.tank, 1.0), ("AMMO (ONCE)", gear.ammo, 0.55), ("MAG", gear.mags, 0.3)];
                 // Only a priced optic (the variable 1-3x) shows its part of the points.
                 if gear.optic > 0 {
                     v.push(("OPTIC", gear.optic, 0.75));
@@ -1592,7 +1396,7 @@ impl View<'_> {
                 }
                 v
             } else {
-                vec![("HALO", gear.halo, 1.0), ("AMMO", gear.ammo, 0.55)]
+                vec![("SHIELD", gear.tank, 1.0), ("AMMO", gear.ammo, 0.55)]
             };
             r.spawn(Node {
                 margin: UiRect::top(px(14)),
@@ -1648,7 +1452,7 @@ impl View<'_> {
             .with_children(|l| match self.ctx.budget {
                 Some(budget) if over => {
                     let fix =
-                        if simple { "THE ARMOR, THE AMMO OR THE MAGAZINE" } else { "AN ARC TIER OR A MAG'S AMMO" };
+                        if simple { "THE SHIELD, THE AMMO OR THE MAGAZINE" } else { "THE SHIELD OR A MAG'S AMMO" };
                     l.spawn(f.role_color(TextRole::Micro, format!("OVER BY {} PTS: LOWER {fix}", used - budget), BAD));
                 }
                 _ => {

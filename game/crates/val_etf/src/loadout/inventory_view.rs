@@ -2,20 +2,18 @@
 //! laid out as an inventory, in three columns of the Night hangar look.
 //!
 //! - **The frame** (left): the FRAME row (CHANGE FRAME) and the frame's body on its stand with the gear ports around
-//!   it: HALO, PRIMARY, PRIMARY 2, SIDEARM, KNIFE, RIG and BACKPACK. A weapon port shows its gun, the gun preset it is
+//!   it: SHIELD, PRIMARY, PRIMARY 2, SIDEARM, KNIFE, RIG and BACKPACK. A weapon port shows its gun, the gun preset it is
 //!   (or CUSTOM), its six part slots and its magazines; a click picks the slot the ARMORY fills, EDIT opens GUN EDIT
 //!   (`gun_edit_view`).
 //! - **On the frame** (middle): team deathmatch and free-for-all: the one ammo type, the six magazine pouches (the
 //!   reload wheel), the MED and THROW rings (the heal ring and the throwable wheel) and the points; the gun range:
 //!   the six ordered magazines with their own ammo, and the rings.
-//! - **The armory** (right): the guns the picked slot takes, then the halo: ONE armor tier (deathmatch) or the
-//!   custom halo (the range).
+//! - **The armory** (right): the guns the picked slot takes, then the ONE shield tank.
 //!
 //! The rig and the backpack belong to extraction (later rollout steps): here they say what the mode hands out.
 //! Nothing here is new on the wire: the page edits the same [`super::Draft`] and sends the same `LoadoutChoice`.
 
 use super::focus::Focusable;
-use super::halo::{Centre, HaloLook, spawn_halo};
 use super::inv_images::Pic;
 use super::model::{Draft, parts_for};
 use super::view::{Section, View, col_header, section};
@@ -85,11 +83,7 @@ pub fn spawn_root(commands: &mut Commands, z: i32, simple: bool) {
             });
             root.spawn(column(RIGHT_X)).with_children(|c| {
                 c.spawn((section(Section::Armory), flow(0.0)));
-                if simple {
-                    c.spawn((section(Section::Armor), flow(18.0)));
-                } else {
-                    c.spawn((section(Section::Halo), flow(14.0)));
-                }
+                c.spawn((section(Section::Armor), flow(18.0)));
             });
             root.spawn(super::view::footer_marker(super::Page::Inventory));
             root.spawn((
@@ -184,8 +178,8 @@ pub fn port_summary(
 
 /// What the mode hands out every life (the MED and THROW rings, and the KNIFE port): the healing items in heal-ring
 /// order and the throwables with a count, in the throwable wheel's order (the knife is its own port).
-pub fn mode_kit(data: &GameData, ctx: &ScreenCtx) -> (Vec<(String, u8)>, Vec<(ThrowKind, u8)>, u8) {
-    let heals = data.items.kit(ctx.mode).iter().map(|s| (data.items.spec(s).id.clone(), s.count)).collect();
+pub fn mode_kit(data: &GameData, ctx: &ScreenCtx, tank: u8) -> (Vec<(String, u8)>, Vec<(ThrowKind, u8)>, u8) {
+    let heals = data.items.kit(ctx.mode, tank).iter().map(|s| (data.items.spec(s).id.clone(), s.count)).collect();
     let throws: ThrowKit = match ctx.variant.and_then(|v| data.rules.variant(v)) {
         Some(v) => v.throwables,
         None => data.rules.throw_kit(ctx.mode),
@@ -220,7 +214,7 @@ const PORT: Looks = Looks::new(
     Look::new(hexa(0x4284E0, 0.14), TEAL, TEXT_HI),
 );
 
-/// The ports' and sockets' small labels (`PRIMARY`, `HALO`).
+/// The ports' and sockets' small labels (`PRIMARY`, `SHIELD`).
 fn port_label(f: &UiFonts, s: &str) -> impl Bundle {
     (f.text(s.to_string(), Face::Display, 700, 12.0, TEXT_MID, 0.18), TextLayout::no_wrap())
 }
@@ -269,9 +263,9 @@ impl View<'_> {
                     (f.text(name, Face::Display, 700, 30.0, TEXT_HI, 0.02), TextLayout::no_wrap()),
                 ],
             ));
-            self.halo_port(stage);
+            self.shield_port(stage);
             self.small_port(stage, (16.0, 250.0, 168.0), "SPIKE", self.inv.throw(ThrowKind::Knife), "LINK SPIKE", {
-                let (_, _, knives) = mode_kit(self.data, &self.ctx);
+                let (_, _, knives) = mode_kit(self.data, &self.ctx, self.edit.draft.tank.grade);
                 format!("× {knives} · SLASH AND THROW")
             });
             self.small_port(
@@ -296,17 +290,13 @@ impl View<'_> {
         });
     }
 
-    fn halo_port(&self, stage: &mut ChildSpawnerCommands) {
+    /// The SHIELD port: the tank in the forearms, what it holds and what it weighs.
+    fn shield_port(&self, stage: &mut ChildSpawnerCommands) {
         let f = self.fonts;
-        let d = &self.edit.draft;
-        let halo = d.halo;
-        let armor = self.data.armor.resolve_halo(&halo);
-        let (name, sub) = match d.armor_tier() {
-            Some(0) => ("NO HALO".to_string(), "NO SHIELD · NOTHING TO READ".to_string()),
-            Some(t) => (format!("TIER {t}"), text::armor_pick_arcs(&armor.tiers).to_uppercase()),
-            None => (text::halo_name(&halo, &self.data.armor), text::arcs_line(&armor.tiers).to_uppercase()),
-        };
-        let top = halo.tier_range(&self.data.armor).map_or(0, |(_, hi)| hi);
+        let grade = self.edit.draft.tank.grade;
+        let weight = self.data.shield.weight(grade);
+        let name = text::tank_name(grade);
+        let sub = if grade == 0 { "HITS GO TO HEALTH".into() } else { format!("HOLDS {}", self.data.shield.capacity(grade)) };
         stage
             .spawn((
                 abs_node(408.0, 12.0, 168.0, 118.0),
@@ -316,21 +306,13 @@ impl View<'_> {
             .with_children(|b| {
                 b.spawn((
                     Node { position_type: PositionType::Absolute, left: px(10), top: px(8), ..default() },
-                    children![port_label(f, "HALO")],
+                    children![port_label(f, "SHIELD")],
                 ));
                 b.spawn(Node { position_type: PositionType::Absolute, left: px(8), top: px(28), ..default() })
                     .with_children(|w| {
-                        let look = HaloLook {
-                            tiers: armor.tiers,
-                            colors: armor.tiers.map(|_, t| tier_color(*t)),
-                            weight: armor.weight_class,
-                            cells: armor.power_cells,
-                            accent: tier_color(top),
-                            centre: Centre::Nothing,
-                            letters: false,
-                            selected: None,
-                        };
-                        spawn_halo(w, self.halo, f, &look, 56.0);
+                        if let Some(pic) = self.inv.tank(grade) {
+                            w.spawn(pic.node(56.0, 56.0));
+                        }
                     });
                 b.spawn(Node {
                     position_type: PositionType::Absolute,
@@ -354,16 +336,16 @@ impl View<'_> {
                         ..default()
                     },
                     children![
-                        f.text("OTHERS SEE", Face::Display, 600, 11.0, TEXT_LOW, 0.12),
+                        f.text("WEIGHT", Face::Display, 600, 11.0, TEXT_LOW, 0.12),
                         f.text(
-                            armor.weight_class.label().to_uppercase(),
+                            weight.label().to_uppercase(),
                             Face::Display,
                             700,
                             13.0,
-                            if top == 0 { TEXT_MID } else { tier_color(top) },
+                            if grade == 0 { TEXT_MID } else { tier_color(grade) },
                             0.08
                         ),
-                        weight_squares(weight_lit(armor.weight_class)),
+                        weight_squares(weight_lit(weight)),
                     ],
                 ));
             });
@@ -618,7 +600,7 @@ impl View<'_> {
     /// The MED ring (the heal ring, B) and the THROW ring (the throwable wheel, 4): what the mode hands out.
     pub(super) fn rings(&self, p: &mut ChildSpawnerCommands) {
         let f = self.fonts;
-        let (heals, throws, _) = mode_kit(self.data, &self.ctx);
+        let (heals, throws, _) = mode_kit(self.data, &self.ctx, self.edit.draft.tank.grade);
         p.spawn(col_header(f, "QUICK RINGS", "THE HEAL RING (B) AND THE THROWABLE WHEEL (4)", TextRole::H2, 6.0));
         p.spawn(Node { column_gap: px(24), justify_content: JustifyContent::Center, ..default() }).with_children(
             |row| {
@@ -858,14 +840,14 @@ mod tests {
         assert_eq!(port_summary(&dr, &d, &presets, WeaponSlot::Primary2).gun, None);
     }
 
-    /// The rings show what the mode hands out: team deathmatch's two trauma kits and three halo cells, and its
+    /// The rings show what the mode hands out: team deathmatch's trauma kits and shield vials, and its
     /// throwables (the knife has its own port); the gun range's five healing items.
     #[test]
     fn the_rings_are_the_modes_kit() {
         let d = GameData::embedded();
         let tdm = ScreenCtx::for_mode(&d, true, Some(vetf_net::MatchMode::Tdm));
-        let (heals, throws, knives) = mode_kit(&d, &tdm);
-        assert_eq!(heals, [("trauma_kit".to_string(), 2), ("halo_cell".to_string(), 3)]);
+        let (heals, throws, knives) = mode_kit(&d, &tdm, 3);
+        assert_eq!(heals, [("trauma_kit".to_string(), 2), ("vial_3".to_string(), 3)]);
         assert!(throws.iter().all(|(k, n)| *k != ThrowKind::Knife && *n > 0));
         assert_eq!(
             throws.iter().find(|(k, _)| *k == ThrowKind::Smoke).map(|t| t.1),
@@ -873,6 +855,6 @@ mod tests {
         );
         assert_eq!(knives, d.rules.tdm.throwables.knife);
         let range = ScreenCtx::for_mode(&d, true, Some(vetf_net::MatchMode::Range));
-        assert_eq!(mode_kit(&d, &range).0.len(), 5);
+        assert_eq!(mode_kit(&d, &range, 3).0.len(), 4);
     }
 }

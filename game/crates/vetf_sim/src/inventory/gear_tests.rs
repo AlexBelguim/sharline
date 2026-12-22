@@ -52,7 +52,7 @@ fn each_gun_sees_the_pouches_that_hold_its_magazines() {
     assert_eq!(p2.pouch, vec![None, None], "pouch 1's magazine is in the PRIMARY");
 }
 
-/// The life's loadout: the guns from the ports, the halo from the cores, the heal ring from the MED sockets, the
+/// The life's loadout: the guns from the ports, the shield tank from its port, the heal ring from the MED sockets, the
 /// throwables from the THROW sockets; with no PRIMARY the first worn gun is the loadout's PRIMARY.
 #[test]
 fn the_loadout_follows_the_inventory() {
@@ -64,7 +64,8 @@ fn the_loadout_follows_the_inventory() {
     let w20 = mag(&d, &mut u, "wren_mag_20", 20);
     inv.stow(w20, &r, &mut u).unwrap();
     inv.loaded[2] = Some(0);
-    inv.cores = crate::zone::ZoneTable { head: 3, torso: 8, arms: 0, legs: 4 };
+    let tank = |u: &mut UidGen, g: u8| Item { uid: u.fresh(), kind: ItemKind::Tank(g), count: 1 };
+    inv.ports[Port::Tank.index()] = Some(tank(&mut u, 3));
     let heal = Item { uid: u.fresh(), kind: ItemKind::Heal("trauma_kit".into()), count: 1 };
     let gauze = Item { uid: u.fresh(), kind: ItemKind::Heal("gauze".into()), count: 3 };
     inv.med = vec![None, Some(heal)];
@@ -75,9 +76,7 @@ fn the_loadout_follows_the_inventory() {
     assert_eq!(l.weapon.spec(&d).id, "fp57_wren", "the SIDEARM is the PRIMARY with no main gun");
     assert_eq!((l.sidearm.as_ref(), map.slot_of), (None, [None, None, Some(WeaponSlot::Primary)]));
     assert!(map.armed);
-    assert_eq!(l.halo.tiers, crate::zone::ZoneTable { head: 2, torso: 4, arms: 0, legs: 4 });
-    assert_eq!(l.halo.cores, inv.cores);
-    assert_eq!(l.weight, d.armor.weight_class(10));
+    assert_eq!((l.tank, l.weight), (d.shield.tank(3), d.shield.weight(3)));
     let kit: Vec<(String, u8)> = l.kit.iter().map(|k| (d.items.items[k.item as usize].id.clone(), k.count)).collect();
     assert_eq!(kit, [("gauze".to_string(), 3), ("trauma_kit".to_string(), 1)], "heal-ring order = socket order");
     assert_eq!(map.kit_socket, [0, 1]);
@@ -91,14 +90,13 @@ fn the_loadout_follows_the_inventory() {
     assert_eq!(map.port_of(WeaponSlot::Sidearm), Some(Port::Sidearm));
     // no gun at all: unarmed
     let mut empty = RaidInv::new(&d.inventory, (1, 2));
-    empty.cores = inv.cores;
-    assert!(!loadout_of(&empty, &base, &d).1.armed);
-    // in a raid only the sockets limit the halo (the loadout caps are the deathmatch modes'): T4 on every part
-    inv.cores = d.armor.sockets;
+    empty.ports[Port::Tank.index()] = Some(tank(&mut u, 1));
+    let (l, map) = loadout_of(&empty, &base, &d);
+    assert_eq!((map.armed, l.tank.grade), (false, 1));
+    // no tank: no shield, no weight
+    inv.ports[Port::Tank.index()] = None;
     let (l, _) = loadout_of(&inv, &base, &d);
-    assert_eq!(l.halo.tiers, crate::zone::ZoneTable::splat(4));
-    assert_eq!(l.weight, crate::data::WeightClass::Heavy);
-    assert!(!crate::gear::HaloChoice::new(inv.cores).within_caps(d.armor.loadout_tier_caps, &d.armor));
+    assert_eq!((l.tank, l.weight), (crate::shield::Tank::NONE, crate::data::WeightClass::None));
 }
 
 /// The weapon's rounds and loaded slot go back into the magazine items; heals and throwables used come off their

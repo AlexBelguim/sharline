@@ -13,7 +13,7 @@
 //! - **Over time** ([`GasCloud`]): it spreads out to the whole volume over `spread_s` (the nearest cells first: a
 //!   cell is in the gas once its distance is within the spread's), holds `hold_s` and thins out over `fade_s`.
 //! - **Inside** ([`GasCloud::contains`]): a body whose middle is in a cell of the gas, while it is thick enough,
-//!   corrodes: `damage.dps` in pulses every `damage.pulse_s`, straight to health on `damage.zone` (the halo is an
+//!   corrodes: `damage.dps` in pulses every `damage.pulse_s`, straight to health on `damage.zone` (the shield is an
 //!   energy field over the head; nanites eat the plating under it: the arcs neither soak it nor wait to regen for
 //!   it). Everyone in it corrodes, the thrower and teammates too (as in fire). A view inside it is impaired (the
 //!   client's look: a sickly tint, blur and grime). Bots walk out of it.
@@ -294,7 +294,7 @@ impl GasCloud {
 }
 
 /// One corrosion pulse (`dps x pulse_s`) straight to health on the data's zone (a broken limb spills into the torso
-/// as usual); the halo is not touched.
+/// as usual); the shield is not touched.
 pub fn corrode(d: &GasDamage, spill: &SpillToTorso, health: &mut Health) -> Burn {
     let dmg = d.dps * d.pulse_s;
     if dmg <= 0.0 || health.dead {
@@ -476,7 +476,7 @@ mod tests {
         assert!(g.done(&s, dt) && !g.contains(&s, dt, near), "gone");
     }
 
-    /// Corrosion goes straight to health (the halo is not touched), dps x pulse_s a pulse; enough of it kills.
+    /// Corrosion goes straight to health (the shield is not touched), dps x pulse_s a pulse; enough of it kills.
     #[test]
     fn corrosion_eats_health_not_the_halo() {
         let g = GameData::embedded();

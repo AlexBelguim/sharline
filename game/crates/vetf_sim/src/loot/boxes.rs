@@ -61,8 +61,8 @@ pub enum ItemType {
     Ammo,
     Magazine,
     Meds,
-    /// HALO CORES.
-    Core,
+    /// Shield tanks.
+    Tank,
     /// Rigs and backpacks.
     Gear,
     /// Weapon parts (not magazines).
@@ -78,7 +78,7 @@ impl ItemType {
         ItemType::Ammo,
         ItemType::Magazine,
         ItemType::Meds,
-        ItemType::Core,
+        ItemType::Tank,
         ItemType::Gear,
         ItemType::Attachment,
         ItemType::Throwable,
@@ -95,7 +95,7 @@ impl ItemType {
                 _ => ItemType::Attachment,
             },
             LootItem::Heal(_) => ItemType::Meds,
-            LootItem::Core => ItemType::Core,
+            LootItem::Tank(_) => ItemType::Tank,
             LootItem::Rig(_) | LootItem::Bag(_) => ItemType::Gear,
             LootItem::Throwable(_) => ItemType::Throwable,
             LootItem::Material(_) => ItemType::Material,

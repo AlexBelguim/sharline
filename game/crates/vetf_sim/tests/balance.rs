@@ -8,10 +8,11 @@ use glam::Vec3;
 use vetf_sim::GameData;
 use vetf_sim::Zone;
 use vetf_sim::ZoneTable;
-use vetf_sim::combat::{HaloSpec, HaloState, Health, PelletLanded, falloff, resolve_hit, resolve_pellets};
-use vetf_sim::data::{AmmoChoice, AmmoKind, AmmoSpec, ArmorStats, RecoilSpec, WeaponClass};
+use vetf_sim::combat::{Health, PelletLanded, falloff, resolve_hit, resolve_pellets};
+use vetf_sim::data::{AmmoChoice, AmmoKind, AmmoSpec, RecoilSpec, WeaponClass};
 use vetf_sim::hitbox::{self, Pose};
 use vetf_sim::movement::{MoveMode, Stance};
+use vetf_sim::shield::{GRADES, ShieldState, Tank};
 use vetf_sim::weapon::{
     ADS_AIMED, WeaponAction, WeaponEnv, WeaponLoadout, WeaponState, fire_interval_ticks, shot_direction, shot_seed,
 };
@@ -29,30 +30,16 @@ fn std(d: &GameData, class: WeaponClass) -> AmmoSpec {
     ammo(d, class, AmmoKind::Standard, 1)
 }
 
-/// A former armor preset (`vetf_sim::data::legacy`, with its core's capacity) with the loadout tier caps applied (what
-/// a player could actually wear).
-fn capped(d: &GameData, armor: &str) -> ArmorStats {
-    let caps = d.armor.loadout_tier_caps;
-    let tiers = vetf_sim::data::legacy::tiers(armor).unwrap().map(|z, t| (*t).min(caps[z]));
-    vetf_sim::data::legacy::with_tiers(d, armor, tiers)
-}
-
-fn shots(d: &GameData, weapon: &str, a: &AmmoSpec, armor: &ArmorStats, zone: Zone, range: f32) -> u32 {
+fn shots(d: &GameData, weapon: &str, a: &AmmoSpec, tank: &Tank, zone: Zone, range: f32) -> u32 {
     let w = d.weapon(weapon).unwrap();
-    let spec = HaloSpec::from_armor(armor);
-    let mut halo = HaloState::full(&spec);
+    let mut shield = ShieldState::full(tank);
     let mut hp = Health::new(d.armor.zone_hp);
     for n in 1..400 {
-        if resolve_hit(w, a, range, zone, &d.weapons.spill_to_torso, &spec, &mut halo, &mut hp, NEVER).killed {
+        if resolve_hit(w, a, range, zone, &d.weapons.spill_to_torso, tank, &mut shield, &mut hp, NEVER).killed {
             return n;
         }
     }
     panic!("{weapon} never killed through {zone:?}");
-}
-
-/// (torso, legs) shots.
-fn torso_legs(d: &GameData, weapon: &str, a: &AmmoSpec, armor: &ArmorStats) -> (u32, u32) {
-    (shots(d, weapon, a, armor, Zone::Torso, 10.0), shots(d, weapon, a, armor, Zone::Legs, 10.0))
 }
 
 #[test]
@@ -64,58 +51,26 @@ fn skink_fires_fast_and_slower_aimed() {
     assert_eq!(fire_interval_ticks(s, 60, true), 4, "900 rpm aimed");
 }
 
-/// N5: on bare-legged Medium / Heavy halos, RIP to the legs beats every SMG round to the torso, and the
-/// SMG's other rounds stay torso-first.
+/// One shield covers the whole body (DIRECTION_LOG 83), so no zone is bare while there is fuel. The ammo choice is
+/// about the shield: RIP is the best SMG round into a bare body and the worst into a full tank, AP the other way round,
+/// and the gap grows with the tank.
 #[test]
-fn rip_makes_leg_spraying_the_answer_to_bare_legs() {
+fn rip_wants_an_empty_tank_and_ap_a_full_one() {
     let d = GameData::embedded();
     let smg = WeaponClass::Smg;
-    let rounds = [
-        ("RIP I", ammo(&d, smg, AmmoKind::Rip, 1)),
-        ("RIP II", ammo(&d, smg, AmmoKind::Rip, 2)),
-        ("RIP III", ammo(&d, smg, AmmoKind::Rip, 3)),
-        ("STD", std(&d, smg)),
-        ("AP I", ammo(&d, smg, AmmoKind::ArmorPiercing, 1)),
-        ("AP II", ammo(&d, smg, AmmoKind::ArmorPiercing, 2)),
-        ("AP III", ammo(&d, smg, AmmoKind::ArmorPiercing, 3)),
-    ];
-    // (torso, legs) per round, for bulwark_assault, volt_line, bulwark_vanguard, mender_medic. Gun tuning
-    // (playtest round 1) raised the Skink's close damage 24 -> 36: every count dropped, the order stayed.
-    #[rustfmt::skip]
-    let want: [[(u32, u32); 4]; 7] = [
-        [(14, 7), (11, 7), (17, 11), (10, 9)],
-        [(14, 7), (11, 7), (16, 10), (10, 9)],
-        [(14, 6), (11, 6), (16, 9), (10, 8)],
-        [(7, 9), (7, 9), (8, 10), (6, 10)],
-        [(7, 9), (6, 9), (8, 10), (6, 9)],
-        [(6, 9), (5, 9), (7, 9), (5, 9)],
-        [(6, 8), (5, 8), (6, 9), (5, 9)],
-    ];
-    let presets = ["arm_bulwark_assault", "arm_volt_line", "arm_bulwark_vanguard", "arm_mender_medic"];
-    for ((name, a), want) in rounds.iter().zip(want) {
-        for (armor, want) in presets.iter().zip(want) {
-            let got = torso_legs(&d, SKINK, a, &capped(&d, armor));
-            assert_eq!(got, want, "{name} vs {armor}");
-            let rip = name.starts_with("RIP");
-            assert_eq!(got.1 < got.0, rip, "{name} vs {armor}: only RIP is leg-first");
-        }
-    }
-}
-
-/// N6: a T2 leg arc (the loadout cap) is a real counter to RIP leg spraying.
-#[test]
-fn leg_arcs_blunt_rip() {
-    let d = GameData::embedded();
-    let assault = capped(&d, "arm_bulwark_assault");
-    let jugg = capped(&d, "arm_bulwark_jugg");
-    assert_eq!(jugg.tiers.legs, d.armor.loadout_tier_caps.legs);
-    let want = [((14, 7), (17, 13)), ((14, 7), (16, 12)), ((14, 6), (16, 12))];
-    for (tier, (wa, wj)) in (1..=3).zip(want) {
-        let rip = ammo(&d, WeaponClass::Smg, AmmoKind::Rip, tier);
-        let (a, j) = (torso_legs(&d, SKINK, &rip, &assault), torso_legs(&d, SKINK, &rip, &jugg));
-        assert_eq!((a, j), (wa, wj), "RIP {tier}");
-        let (adv_a, adv_j) = (a.0 as i32 - a.1 as i32, j.0 as i32 - j.1 as i32);
-        assert!(adv_j * 3 <= adv_a * 2 && adv_a - adv_j >= 3, "RIP {tier}: {adv_a} -> {adv_j}");
+    let (rip, ap, plain) = (ammo(&d, smg, AmmoKind::Rip, 3), ammo(&d, smg, AmmoKind::ArmorPiercing, 3), std(&d, smg));
+    let bare = Tank::NONE;
+    let n = |a: &AmmoSpec, t: &Tank, z: Zone| shots(&d, SKINK, a, t, z, 10.0);
+    assert!(n(&rip, &bare, Zone::Torso) < n(&plain, &bare, Zone::Torso));
+    assert!(n(&rip, &bare, Zone::Legs) < n(&plain, &bare, Zone::Legs));
+    let mut gap = 0;
+    for grade in 1..=GRADES {
+        let t = d.shield.tank(grade);
+        let (r, a, s) = (n(&rip, &t, Zone::Torso), n(&ap, &t, Zone::Torso), n(&plain, &t, Zone::Torso));
+        println!("grade {grade}: rip {r} ap {a} std {s}");
+        assert!(a <= s && s <= r && a < r, "grade {grade}: AP {a}, STD {s}, RIP {r}");
+        assert!(r - a >= gap, "grade {grade}: the gap shrank from {gap} to {}", r - a);
+        gap = r - a;
     }
 }
 
@@ -123,17 +78,17 @@ fn leg_arcs_blunt_rip() {
 fn skink_breakpoints() {
     let d = GameData::embedded();
     let smg = WeaponClass::Smg;
-    let none = capped(&d, "arm_none");
+    let none = Tank::NONE;
     let (s, rip3) = (std(&d, smg), ammo(&d, smg, AmmoKind::Rip, 3));
     assert_eq!(shots(&d, SKINK, &s, &none, Zone::Torso, 10.0), 4, "36 x 3 = 108 < 120");
     assert_eq!(shots(&d, SKINK, &rip3, &none, Zone::Torso, 10.0), 3, "43.2 x 3 = 129.6");
-    assert_eq!(shots(&d, SKINK, &s, &capped(&d, "arm_mender_scout"), Zone::Torso, 10.0), 5, "36 x 5 = 180");
+    assert_eq!(shots(&d, SKINK, &s, &d.shield.tank(1), Zone::Torso, 10.0), 5, "through a grade I tank");
     assert_eq!(shots(&d, MAKO, &std(&d, WeaponClass::AssaultRifle), &none, Zone::Torso, 10.0), 3);
     // N10: the SMG falls off hard; the Mako owns range.
-    let volt = capped(&d, "arm_volt_line");
+    let volt = d.shield.tank(3);
     let mako = std(&d, WeaponClass::AssaultRifle);
     for (range, armor, want_std, want_rip, want_mako) in
-        [(30.0, &none, 9, 8, 3), (30.0, &volt, 16, 28, 5), (50.0, &volt, 22, 39, 6)]
+        [(30.0, &none, 9, 8, 3), (30.0, &volt, 15, 24, 5), (50.0, &volt, 20, 33, 5)]
     {
         assert_eq!(shots(&d, SKINK, &s, armor, Zone::Torso, range), want_std, "STD at {range}");
         assert_eq!(shots(&d, SKINK, &rip3, armor, Zone::Torso, range), want_rip, "RIP III at {range}");
@@ -148,7 +103,7 @@ fn skink_breakpoints() {
 #[test]
 fn ap_hits_shields_harder_but_keeps_the_mako_at_three_bare_torso_shots() {
     let d = GameData::embedded();
-    let none = capped(&d, "arm_none");
+    let none = Tank::NONE;
     for tier in 1..=3 {
         let ap = ammo(&d, WeaponClass::AssaultRifle, AmmoKind::ArmorPiercing, tier);
         assert_eq!(shots(&d, MAKO, &ap, &none, Zone::Torso, 10.0), 3, "AP {tier}");
@@ -160,7 +115,7 @@ fn ap_hits_shields_harder_but_keeps_the_mako_at_three_bare_torso_shots() {
 #[test]
 fn the_mako_keeps_three_bare_torso_shots_to_about_75_m() {
     let d = GameData::embedded();
-    let (none, mako) = (capped(&d, "arm_none"), std(&d, WeaponClass::AssaultRifle));
+    let (none, mako) = (Tank::NONE, std(&d, WeaponClass::AssaultRifle));
     for range in [10.0, 35.0, 50.0, 60.0, 70.0, 75.0] {
         assert_eq!(shots(&d, MAKO, &mako, &none, Zone::Torso, range), 3, "Mako at {range} m");
     }
@@ -170,59 +125,37 @@ fn the_mako_keeps_three_bare_torso_shots_to_about_75_m() {
 }
 
 /// Health left after one Warden torso shot at 30 m (None = dead).
-fn warden_torso(d: &GameData, a: &AmmoSpec, armor: &ArmorStats) -> Option<f32> {
+fn warden_torso(d: &GameData, a: &AmmoSpec, tank: &Tank) -> Option<f32> {
     let w = d.weapon(WARDEN).unwrap();
-    let spec = HaloSpec::from_armor(armor);
-    let mut halo = HaloState::full(&spec);
+    let mut shield = ShieldState::full(tank);
     let mut hp = Health::new(d.armor.zone_hp);
-    let r = resolve_hit(w, a, 30.0, Zone::Torso, &d.weapons.spill_to_torso, &spec, &mut halo, &mut hp, NEVER);
+    let r = resolve_hit(w, a, 30.0, Zone::Torso, &d.weapons.spill_to_torso, tank, &mut shield, &mut hp, NEVER);
     (!r.killed).then_some(hp.hp.torso)
 }
 
+/// The Warden's torso shot kills a bare body and one behind a full grade I tank, never one behind grade II or better
+/// with Standard ammo; each better tank leaves more health. No tank saves a head from the Warden.
 #[test]
-fn warden_keeps_the_design_breakpoints_and_ap_margins() {
+fn a_full_tank_stops_the_wardens_one_shot() {
     let d = GameData::embedded();
-    let sniper = WeaponClass::BoltSniper;
-    // The design's worked example: one torso hit at 30 m on a Volt Line leaves 60 HP and no torso shield.
-    let volt = capped(&d, "arm_volt_line");
-    let left = warden_torso(&d, &std(&d, sniper), &volt).unwrap();
-    assert!((left - 60.0).abs() < 1e-3, "{left}");
-    // AP one-shot margins stay at least 5 HP either way.
-    let ap = |t| ammo(&d, sniper, AmmoKind::ArmorPiercing, t);
-    let near = |got: Option<f32>, want: f32| got.is_some_and(|hp| (hp - want).abs() < 0.05);
-    let scout = capped(&d, "arm_mender_scout");
-    let medic = capped(&d, "arm_mender_medic");
-    assert!(near(warden_torso(&d, &ap(1), &scout), 6.8));
-    assert_eq!(warden_torso(&d, &ap(2), &scout), None);
-    assert!(near(warden_torso(&d, &ap(2), &medic), 6.9));
-    assert_eq!(warden_torso(&d, &ap(3), &medic), None);
-    assert!(near(warden_torso(&d, &ap(3), &volt), 6.0));
-}
-
-/// The design's single-pool Warden numbers (every arc at full core capacity, uncapped presets).
-#[test]
-fn warden_matches_the_design_model() {
-    let mut d = GameData::embedded();
-    d.armor.zone_capacity_share = ZoneTable::splat(1.0);
     let s = std(&d, WeaponClass::BoltSniper);
-    #[rustfmt::skip]
-    let table: [(&str, [u32; 4]); 7] = [
-        ("arm_none", [1, 1, 3, 2]), ("arm_phase_runner", [1, 1, 3, 2]), ("arm_phase_ghost", [1, 1, 3, 2]),
-        ("arm_mender_scout", [1, 2, 3, 2]), ("arm_volt_line", [1, 2, 3, 2]),
-        ("arm_bulwark_assault", [1, 2, 4, 2]), ("arm_bulwark_jugg", [1, 2, 4, 4]),
-    ];
-    for (armor, want) in table {
-        let a = vetf_sim::data::legacy::halo(&d, armor);
-        let got = Zone::ALL.map(|z| shots(&d, WARDEN, &s, &a, z, 10.0));
-        assert_eq!(got, want, "{armor}");
+    assert_eq!(warden_torso(&d, &s, &Tank::NONE), None);
+    assert_eq!(warden_torso(&d, &s, &d.shield.tank(1)), None);
+    let mut last = 0.0;
+    for grade in 2..=GRADES {
+        let t = d.shield.tank(grade);
+        let left = warden_torso(&d, &s, &t).unwrap_or(0.0);
+        assert_eq!(shots(&d, WARDEN, &s, &t, Zone::Head, 30.0), 1, "grade {grade}: a head shot kills");
+        assert!(left > last, "grade {grade}: {left}");
+        last = left;
     }
 }
 
-/// (armor tier, gun class, ammo (type, tier), magazine type, expected points)
+/// (tank grade, gun class, ammo (type, tier), magazine type, expected points)
 type GearRow<'a> = (u8, WeaponClass, (AmmoKind, u8), &'a str, u32);
 
-/// Team deathmatch and free-for-all points (DIRECTION_LOG 17, `rules.ron` `deathmatch_loadout`): the armor
-/// tier, the one ammo type paid once and the magazine type, against `gear_budget`. T4 and the best ammo
+/// Team deathmatch and free-for-all points (DIRECTION_LOG 17, `rules.ron` `deathmatch_loadout`): the tank's
+/// grade, the one ammo type paid once and the magazine type, against `gear_budget`. T4 and the best ammo
 /// never fit together; the middles do.
 #[test]
 fn deathmatch_points() {
@@ -230,10 +163,10 @@ fn deathmatch_points() {
     let kit = &d.rules.deathmatch_loadout;
     let budget = d.rules.tdm.gear_budget;
     assert_eq!((budget, d.rules.ffa.gear_budget), (8, 8));
-    assert_eq!(kit.armor.iter().map(|a| a.points).collect::<Vec<_>>(), [1, 2, 3, 5]);
+    assert_eq!((0..=GRADES).map(|g| kit.tank_points(g)).collect::<Vec<_>>(), [0, 1, 2, 3, 5]);
     let ar = WeaponClass::AssaultRifle;
     let cost = |armor: u8, class: WeaponClass, (k, t): (AmmoKind, u8), mag: &str| {
-        kit.armor_tier(armor).unwrap().points + ammo(&d, class, k, t).gear_cost + kit.mag_points(mag)
+        kit.tank_points(armor) + ammo(&d, class, k, t).gear_cost + kit.mag_points(mag)
     };
     use AmmoKind::{ArmorPiercing as Ap, Rip, Standard as Std};
     #[rustfmt::skip]
@@ -309,23 +242,21 @@ const BODY_SPRAY: &[Zone] = &[Zone::Torso, Zone::Arms, Zone::Torso, Zone::Legs, 
 const HEAD_AND_TORSO: &[Zone] = &[Zone::Torso, Zone::Torso, Zone::Head];
 const ALL_HEAD: &[Zone] = &[Zone::Head];
 
-/// The halo every player spawns with (rules.ron default loadout's cores), loadout-capped.
-fn default_halo(d: &GameData) -> ArmorStats {
-    let h = vetf_sim::gear::HaloChoice::new(d.rules.default_loadout.halo).capped(d.armor.loadout_tier_caps, &d.armor);
-    d.armor.resolve_halo(&h)
+/// The tank every player spawns with (rules.ron default loadout), full.
+fn default_tank(d: &GameData) -> Tank {
+    d.shield.tank(d.rules.default_loadout.tank)
 }
 
 /// Rounds and seconds to kill with Standard rounds landing on `mix` in turn at `range`, hip fire or aimed (the
 /// aimed fire rate). The seconds run from the first round to the killing one.
-fn ttk(d: &GameData, weapon: &str, armor: &ArmorStats, mix: &[Zone], range: f32, aimed: bool) -> (u32, f32) {
+fn ttk(d: &GameData, weapon: &str, tank: &Tank, mix: &[Zone], range: f32, aimed: bool) -> (u32, f32) {
     let w = d.weapon(weapon).unwrap();
     let a = std(d, w.cls);
-    let spec = HaloSpec::from_armor(armor);
-    let mut halo = HaloState::full(&spec);
+    let mut shield = ShieldState::full(tank);
     let mut hp = Health::new(d.armor.zone_hp);
     let hz = d.net.tick_hz;
     for (n, zone) in mix.iter().cycle().take(400).enumerate() {
-        if resolve_hit(w, &a, range, *zone, &d.weapons.spill_to_torso, &spec, &mut halo, &mut hp, NEVER).killed {
+        if resolve_hit(w, &a, range, *zone, &d.weapons.spill_to_torso, tank, &mut shield, &mut hp, NEVER).killed {
             let interval = fire_interval_ticks(w, hz, aimed) as f32 / hz as f32;
             return (n as u32 + 1, n as f32 * interval);
         }
@@ -344,26 +275,26 @@ fn with_design_mako(d: &GameData) -> GameData {
     old
 }
 
-/// The Mako's time to kill through the default halo (Mender Scout: 60 shield + 120 torso HP, 36 + 45 head) at
-/// 10 m: (rounds, hip seconds, aimed seconds) per mix. Before, with the design's 37 damage: torso 5 (0.33 / 0.40 s),
-/// body spray 8 (0.58 / 0.70 s), head and torso 6 (0.42 / 0.50 s), head 2.
+/// The Mako's time to kill through the default tank (grade II: 60 of fuel for the whole body, 120 torso HP, 45 head)
+/// at 10 m: (rounds, hip seconds, aimed seconds) per mix. A head has no shield of its own any more (DIRECTION_LOG 83):
+/// rounds on the body strip it for the head shot, so a spray that climbs into the head kills in 3 rounds, not 5.
 #[test]
-fn the_mako_kills_faster_through_the_default_halo() {
+fn the_mako_kills_faster_through_the_default_tank() {
     let d = GameData::embedded();
     let old = with_design_mako(&d);
-    let halo = default_halo(&d);
-    assert_eq!(halo.tiers, ZoneTable { head: 2, torso: 2, arms: 0, legs: 0 }, "H2 T2 (4 + 4 cores)");
+    let tank = default_tank(&d);
+    assert_eq!(tank.grade, 2);
     #[rustfmt::skip]
     let want: [(&[Zone], u32, f32, f32); 4] = [
         (ALL_TORSO, 4, 0.25, 0.3),
         (BODY_SPRAY, 6, 5.0 / 12.0, 0.5),
-        (HEAD_AND_TORSO, 5, 4.0 / 12.0, 0.4),
+        (HEAD_AND_TORSO, 3, 2.0 / 12.0, 0.2),
         (ALL_HEAD, 2, 1.0 / 12.0, 0.1),
     ];
     for range in [10.0, 25.0] {
         for (mix, rounds, hip, aimed) in want {
-            let (n, h) = ttk(&d, MAKO, &halo, mix, range, false);
-            let (_, a) = ttk(&d, MAKO, &halo, mix, range, true);
+            let (n, h) = ttk(&d, MAKO, &tank, mix, range, false);
+            let (_, a) = ttk(&d, MAKO, &tank, mix, range, true);
             assert_eq!(n, rounds, "{mix:?} at {range} m");
             assert!((h - hip).abs() < 1e-4 && (a - aimed).abs() < 1e-4, "{mix:?} at {range} m: {h} / {a}");
         }
@@ -371,32 +302,33 @@ fn the_mako_kills_faster_through_the_default_halo() {
     // The aim of the change: a body spray kills 25-35 % faster, hip and aimed, out to 25 m.
     for range in [10.0, 25.0] {
         for aimed in [false, true] {
-            let before = ttk(&old, MAKO, &halo, BODY_SPRAY, range, aimed).1;
-            let after = ttk(&d, MAKO, &halo, BODY_SPRAY, range, aimed).1;
+            let before = ttk(&old, MAKO, &tank, BODY_SPRAY, range, aimed).1;
+            let after = ttk(&d, MAKO, &tank, BODY_SPRAY, range, aimed).1;
             let faster = 1.0 - after / before;
             assert!((0.25..=0.35).contains(&faster), "{range} m aimed {aimed}: {before} -> {after} s");
         }
     }
-    // Headshots pay: two kill within 25 m through the biggest T3 head arc (Bulwark; three before) and a T4 Phase
-    // one, and one kills a bare head at any range (before: not past 70 m).
-    for armor in ["arm_mender_scout", "arm_bulwark_assault", "arm_phase_ghost"] {
-        assert_eq!(ttk(&d, MAKO, &capped(&d, armor), ALL_HEAD, 25.0, false).0, 2, "{armor}");
+    // Headshots pay: through every tank fewer to the head than to the torso, and one kills a bare head at any range.
+    for grade in 1..=GRADES {
+        let t = d.shield.tank(grade);
+        let (head, torso) = (ttk(&d, MAKO, &t, ALL_HEAD, 25.0, false).0, ttk(&d, MAKO, &t, ALL_TORSO, 25.0, false).0);
+        println!("mako grade {grade}: head {head} torso {torso}");
+        assert!(head < torso, "grade {grade}: {head} {torso}");
     }
-    assert_eq!(ttk(&old, MAKO, &capped(&d, "arm_bulwark_assault"), ALL_HEAD, 25.0, false).0, 3);
-    assert_eq!(ttk(&d, MAKO, &capped(&d, "arm_none"), ALL_HEAD, 300.0, false).0, 1);
+    assert_eq!(ttk(&d, MAKO, &Tank::NONE, ALL_HEAD, 300.0, false).0, 1);
 }
 
-/// SMG wins close, the AR owns mid range: the Skink kills faster at 5-10 m (strictly through the default halo), the
+/// SMG wins close, the AR owns mid range: the Skink kills faster at 5-10 m (strictly through the default tank), the
 /// Mako from 15 m, and past 25 m the Skink takes at least half as long again, hip or aimed, sprayed or all torso.
 #[test]
 fn the_skink_wins_close_and_the_mako_owns_mid_range() {
     let d = GameData::embedded();
-    let halos = [default_halo(&d), capped(&d, "arm_none")];
-    for (i, halo) in halos.iter().enumerate() {
+    let tanks = [default_tank(&d), Tank::NONE];
+    for (i, tank) in tanks.iter().enumerate() {
         for mix in [ALL_TORSO, BODY_SPRAY] {
             for aimed in [false, true] {
-                let t = |w: &str, r: f32| ttk(&d, w, halo, mix, r, aimed).1;
-                let at = |r: f32| format!("{} {mix:?} aimed {aimed} at {r} m", halo.id);
+                let t = |w: &str, r: f32| ttk(&d, w, tank, mix, r, aimed).1;
+                let at = |r: f32| format!("{} {mix:?} aimed {aimed} at {r} m", tank.grade);
                 for r in [5.0, 10.0] {
                     let (s, m) = (t(SKINK, r), t(MAKO, r));
                     assert!(if i == 0 { s < m } else { s <= m + 1e-6 }, "{}: skink {s} mako {m}", at(r));
@@ -572,13 +504,13 @@ fn aimed_shots_on_the_move_hit_a_head() {
 const HORNET: &str = "hx9_hornet";
 const HERON: &str = "dm4_heron";
 
-/// The Heron: two bare-torso hits kill to about 40 m and three past 45 m; three through the default halo; one head
-/// hit kills a bare head at any range and through a T3 head arc, never through a T4 one. Slower than the Mako up
+/// The Heron: two bare-torso hits kill to about 40 m and three past 45 m; three through the default tank; one head
+/// hit kills a bare head at any range and through a grade I tank, never through a better one. Slower than the Mako up
 /// close, the Warden's one-shot stays the Warden's.
 #[test]
 fn two_heron_body_shots_kill_a_bare_target_to_about_40_m() {
     let d = GameData::embedded();
-    let bare = capped(&d, "arm_none");
+    let bare = Tank::NONE;
     let std_dmr = std(&d, WeaponClass::Dmr);
     for range in [5.0, 25.0, 40.0] {
         assert_eq!(shots(&d, HERON, &std_dmr, &bare, Zone::Torso, range), 2, "{range} m");
@@ -586,47 +518,47 @@ fn two_heron_body_shots_kill_a_bare_target_to_about_40_m() {
     for range in [45.0, 80.0, 200.0] {
         assert_eq!(shots(&d, HERON, &std_dmr, &bare, Zone::Torso, range), 3, "{range} m");
     }
-    assert_eq!(ttk(&d, HERON, &default_halo(&d), ALL_TORSO, 25.0, true).0, 3, "three through a Mender Scout");
+    assert_eq!(ttk(&d, HERON, &default_tank(&d), ALL_TORSO, 25.0, true).0, 3, "three through a Mender Scout");
     for range in [10.0, 150.0, 300.0] {
         assert_eq!(shots(&d, HERON, &std_dmr, &bare, Zone::Head, range), 1, "a bare head at {range} m");
     }
-    // The deathmatch armor tiers (one Mender halo for everyone).
-    let tier = |t| d.armor.resolve_halo(&vetf_sim::gear::HaloChoice::of_tier(&d.rules.deathmatch_loadout, t, &d.armor));
-    assert_eq!(ttk(&d, HERON, &tier(3), ALL_HEAD, 25.0, true).0, 1, "through a T3 head");
-    assert_eq!(ttk(&d, HERON, &tier(4), ALL_HEAD, 25.0, true).0, 2, "not through a T4 head");
-    // Between the Mako and the Warden: slower than the Mako at 10 m through the default halo, faster than the
+    for grade in 1..=GRADES {
+        let n = ttk(&d, HERON, &d.shield.tank(grade), ALL_HEAD, 25.0, true).0;
+        assert_eq!(n, if grade == 1 { 1 } else { 2 }, "a head behind a grade {grade} tank");
+    }
+    // Between the Mako and the Warden: slower than the Mako at 10 m through the default tank, faster than the
     // Warden's bolt.
-    let halo = default_halo(&d);
-    let (heron, mako) = (ttk(&d, HERON, &halo, ALL_TORSO, 10.0, true).1, ttk(&d, MAKO, &halo, ALL_TORSO, 10.0, true).1);
+    let tank = default_tank(&d);
+    let (heron, mako) = (ttk(&d, HERON, &tank, ALL_TORSO, 10.0, true).1, ttk(&d, MAKO, &tank, ALL_TORSO, 10.0, true).1);
     assert!(heron > mako, "heron {heron} s, mako {mako} s");
-    assert!(ttk(&d, WARDEN, &halo, ALL_TORSO, 10.0, true).1 > heron);
+    assert!(ttk(&d, WARDEN, &tank, ALL_TORSO, 10.0, true).1 > heron);
 }
 
 /// The Hornet wins up close and fades after 18 m: it kills at least as fast as the Mako at 5-10 m (aimed on a bare
 /// torso they tie at 0.2 s), and the Hornet takes at least 1.25x the Mako's time at 25 m and 1.5x at 40 m, through
-/// the default halo or bare.
+/// the default tank or bare.
 #[test]
 fn the_hornet_wins_close_and_fades_after_18_m() {
     let d = GameData::embedded();
     let hornet = d.weapon(HORNET).unwrap();
     assert_eq!(falloff(hornet, 18.0), hornet.damage, "full damage to 18 m");
     assert!(falloff(hornet, 26.0) <= 0.5 * hornet.damage, "then a steep drop");
-    for halo in [default_halo(&d), capped(&d, "arm_none")] {
+    for tank in [default_tank(&d), Tank::NONE] {
         for mix in [ALL_TORSO, BODY_SPRAY] {
             for aimed in [false, true] {
-                let t = |w: &str, r: f32| ttk(&d, w, &halo, mix, r, aimed).1;
+                let t = |w: &str, r: f32| ttk(&d, w, &tank, mix, r, aimed).1;
                 for r in [5.0, 10.0] {
-                    assert!(t(HORNET, r) <= t(MAKO, r) + 1e-4, "{} {mix:?} aimed {aimed} at {r} m", halo.id);
+                    assert!(t(HORNET, r) <= t(MAKO, r) + 1e-4, "{} {mix:?} aimed {aimed} at {r} m", tank.grade);
                 }
                 for (r, slower) in [(25.0, 1.25), (40.0, 1.5)] {
-                    assert!(t(MAKO, r) * slower <= t(HORNET, r), "{} {mix:?} aimed {aimed} at {r} m", halo.id);
+                    assert!(t(MAKO, r) * slower <= t(HORNET, r), "{} {mix:?} aimed {aimed} at {r} m", tank.grade);
                 }
             }
         }
     }
     // A spray gun: no Hornet round one-taps a bare head (RIP III's flesh x1.2 included).
     let rip3 = ammo(&d, WeaponClass::Smg, AmmoKind::Rip, 3);
-    assert!(shots(&d, HORNET, &rip3, &capped(&d, "arm_none"), Zone::Head, 1.0) >= 2);
+    assert!(shots(&d, HORNET, &rip3, &Tank::NONE, Zone::Head, 1.0) >= 2);
 }
 
 // The BK-12 Bison (round 5): eight pellets in a 3.4 deg cone, 25 each to 7 m.
@@ -642,7 +574,6 @@ fn bison_shot(d: &GameData, ammo: &AmmoSpec, cone_mult: f32, range: f32) -> (f32
     let eye = Vec3::Y * d.movement.eye_height.stand;
     let target = Pose::new(Vec3::new(0.0, 0.0, -range), 0.0, Stance::Stand);
     let aim = (target.pos + Vec3::new(torso.center.0, torso.center.1, torso.center.2) - eye).normalize();
-    let bare = HaloSpec::from_armor(&capped(d, "arm_none"));
     let (mut kills, mut dealt) = (0, 0.0);
     const N: u32 = 256;
     for seq in 0..N {
@@ -652,8 +583,8 @@ fn bison_shot(d: &GameData, ammo: &AmmoSpec, cone_mult: f32, range: f32) -> (f32
             .filter_map(|dir| hitbox::raycast(d, &target, eye, *dir, 200.0))
             .map(|(zone, range_m)| PelletLanded::open(zone, range_m, NEVER))
             .collect();
-        let (mut halo, mut hp) = (HaloState::full(&bare), Health::new(d.armor.zone_hp));
-        let r = resolve_pellets(w, ammo, &landed, &d.weapons.spill_to_torso, &bare, &mut halo, &mut hp);
+        let (mut shield, mut hp) = (ShieldState::default(), Health::new(d.armor.zone_hp));
+        let r = resolve_pellets(w, ammo, &landed, &d.weapons.spill_to_torso, &Tank::NONE, &mut shield, &mut hp);
         kills += r.killed as u32;
         dealt += r.to_hp;
     }
@@ -693,21 +624,15 @@ fn the_bison_is_lethal_close_and_poor_past_15_m() {
 const LANTERN: &str = "lf3_lanternfish";
 const WALRUS: &str = "wr8_walrus";
 
-/// A halo with only a torso arc of tier `t` (0: bare): torso shield 40 / 60 / 80 / 100.
-fn torso_tier(d: &GameData, t: u8) -> ArmorStats {
-    let tiers = ZoneTable { head: 0, torso: t, arms: 0, legs: 0 };
-    d.armor.resolve_halo(&vetf_sim::gear::HaloChoice::of_tiers(tiers, &d.armor))
-}
-
-/// The beam's TTK is flat across the halo tiers (NEW_GUNS.md "TTK per halo tier"): 7 pulses (0.30 s) on a bare torso,
-/// 8 (0.35 s) through T1 to T4 up to 40 m, because a halo arc drinks x2.6-x3.2 of every pulse. So it is the best primary
+/// The beam's TTK is flat across the shield grades (NEW_GUNS.md "TTK per shield grade"): 7 pulses (0.30 s) on a bare torso,
+/// 8 (0.35 s) through T1 to T4 up to 40 m, because a shield drinks x2.6-x3.2 of every pulse. So it is the best primary
 /// into T3 and T4 (faster than the Mako, up close and at 60 m) and the worst into a bare frame, and it has no head
 /// bonus.
 #[test]
 fn the_lanternfish_is_flat_across_the_halo_tiers() {
     let d = GameData::embedded();
-    let beam = |t: u8, r: f32| ttk(&d, LANTERN, &torso_tier(&d, t), ALL_TORSO, r, true);
-    let mako = |t: u8, r: f32| ttk(&d, MAKO, &torso_tier(&d, t), ALL_TORSO, r, true);
+    let beam = |t: u8, r: f32| ttk(&d, LANTERN, &d.shield.tank(t), ALL_TORSO, r, true);
+    let mako = |t: u8, r: f32| ttk(&d, MAKO, &d.shield.tank(t), ALL_TORSO, r, true);
     let want = [(7, 0.30), (8, 0.35), (8, 0.35), (8, 0.35), (8, 0.35)];
     for (t, (n, s)) in want.into_iter().enumerate() {
         let got = beam(t as u8, 15.0);
@@ -723,7 +648,7 @@ fn the_lanternfish_is_flat_across_the_halo_tiers() {
     assert!(beam(4, 60.0).1 < mako(4, 60.0).1);
     assert!(beam(0, 15.0).1 > mako(0, 15.0).1, "bare: the Mako wins");
     for gun in ["hx9_hornet", "dm4_heron"] {
-        let other = ttk(&d, gun, &torso_tier(&d, 0), ALL_TORSO, 15.0, true);
+        let other = ttk(&d, gun, &Tank::NONE, ALL_TORSO, 15.0, true);
         assert!(beam(0, 15.0).1 > other.1, "bare: the {gun} wins ({other:?})");
     }
     // Flat: within one pulse from T1 to T4 at every range it is meant for.
@@ -740,7 +665,7 @@ fn the_lanternfish_is_flat_across_the_halo_tiers() {
 
 /// One aimed shot of a pellet gun at the middle of a standing target's torso `range` m away, over 256 shots (each its
 /// own pellet pattern), into `armor`: the share that kill and the mean damage to HP (as `bison_shot`, any gun).
-fn pattern_shot(d: &GameData, weapon: &str, armor: &ArmorStats, range: f32) -> (f32, f32) {
+fn pattern_shot(d: &GameData, weapon: &str, tank: &Tank, range: f32) -> (f32, f32) {
     let w = d.weapon(weapon).unwrap();
     let ammo = std(d, w.cls);
     let p = w.pellets.unwrap();
@@ -748,7 +673,6 @@ fn pattern_shot(d: &GameData, weapon: &str, armor: &ArmorStats, range: f32) -> (
     let eye = Vec3::Y * d.movement.eye_height.stand;
     let target = Pose::new(Vec3::new(0.0, 0.0, -range), 0.0, Stance::Stand);
     let aim = (target.pos + Vec3::new(torso.center.0, torso.center.1, torso.center.2) - eye).normalize();
-    let spec = HaloSpec::from_armor(armor);
     let (mut kills, mut dealt) = (0, 0.0);
     const N: u32 = 256;
     for seq in 0..N {
@@ -758,15 +682,15 @@ fn pattern_shot(d: &GameData, weapon: &str, armor: &ArmorStats, range: f32) -> (
             .filter_map(|dir| hitbox::raycast(d, &target, eye, *dir, 200.0))
             .map(|(zone, range_m)| PelletLanded::open(zone, range_m, NEVER))
             .collect();
-        let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
-        let r = resolve_pellets(w, &ammo, &landed, &d.weapons.spill_to_torso, &spec, &mut halo, &mut hp);
+        let (mut shield, mut hp) = (ShieldState::full(tank), Health::new(d.armor.zone_hp));
+        let r = resolve_pellets(w, &ammo, &landed, &d.weapons.spill_to_torso, tank, &mut shield, &mut hp);
         kills += r.killed as u32;
         dealt += r.to_hp;
     }
     (kills as f32 / N as f32, dealt / N as f32)
 }
 
-/// The Walrus hits harder and carries further than the Bison (NEW_GUNS.md "TTK per halo tier"): every pellet on a
+/// The Walrus hits harder and carries further than the Bison (NEW_GUNS.md "TTK per shield grade"): every pellet on a
 /// torso point blank is 224, through a full T4 torso (100 + 120) where the Bison's 200 stops at T3; at 15 m its
 /// pellets still make 189, one shot through T2. Its tight cone keeps them on a body where the Bison's spread: aimed at a
 /// bare torso it kills (almost) every time to 10 m and still deals more than twice the Bison's damage at 15 m.
@@ -775,16 +699,16 @@ fn the_walrus_hits_harder_and_carries_further_than_the_bison() {
     let d = GameData::embedded();
     let all_pellets = |gun: &str, t: u8, range: f32| {
         let w = d.weapon(gun).unwrap();
-        let spec = HaloSpec::from_armor(&torso_tier(&d, t));
+        let tank = d.shield.tank(t);
         let landed = vec![PelletLanded::open(Zone::Torso, range, NEVER); w.pellets.unwrap().count as usize];
-        let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
-        resolve_pellets(w, &std(&d, w.cls), &landed, &d.weapons.spill_to_torso, &spec, &mut halo, &mut hp).killed
+        let (mut shield, mut hp) = (ShieldState::full(&tank), Health::new(d.armor.zone_hp));
+        resolve_pellets(w, &std(&d, w.cls), &landed, &d.weapons.spill_to_torso, &tank, &mut shield, &mut hp).killed
     };
     assert!(all_pellets(WALRUS, 4, 3.0), "the Walrus kills through T4 point blank");
     assert!(all_pellets(BISON, 3, 3.0) && !all_pellets(BISON, 4, 3.0), "the Bison stops at T3");
     assert!(all_pellets(WALRUS, 2, 15.0) && !all_pellets(WALRUS, 3, 15.0), "15 m: one shot through T2, not T3");
     assert!(!all_pellets(BISON, 0, 15.0), "15 m: the Bison needs two");
-    let bare = torso_tier(&d, 0);
+    let bare = Tank::NONE;
     for r in [4.0, 8.0, 10.0] {
         let k = pattern_shot(&d, WALRUS, &bare, r).0;
         assert!(k >= 0.9, "{r} m: the Walrus kills {k}");

@@ -339,7 +339,7 @@ struct LoadoutBound(Option<(LoadoutChoice, vetf_net::MatchMode)>, Bound);
 enum Bound {
     Gear,
     Lines,
-    Halo,
+    Shield,
 }
 
 /// The keyboard focus ring (teal, 2 px, 2 px out).
@@ -648,7 +648,7 @@ fn side_panel(
     });
 }
 
-/// LOADOUT: the player card (callsign, gear points, the loadout, the halo) and EDIT LOADOUT.
+/// LOADOUT: the player card (callsign, gear points, the loadout, the shield) and EDIT LOADOUT.
 fn loadout_page(p: &mut ChildSpawnerCommands, ctx: &Ctx, session: &Session) {
     let fonts = ctx.fonts;
     p.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(18), max_width: px(820), ..default() })
@@ -656,12 +656,12 @@ fn loadout_page(p: &mut ChildSpawnerCommands, ctx: &Ctx, session: &Session) {
             col.spawn(fonts.role(TextRole::FlyoutTitle, "The locker"));
             col.spawn(fonts.role(
                 TextRole::Help,
-                "What you take down in the pod: the gun and its parts, the halo and the ammo. Every mode shapes it its \
-                 own way (team deathmatch and free-for-all: one armor tier and one ammo type within the points).",
+                "What you take down in the pod: the gun and its parts, the shield tank and the ammo. Every mode shapes it its \
+                 own way (team deathmatch and free-for-all: one shield tank and one ammo type within the points).",
             ));
             player_card(col, ctx, session);
             col.spawn((
-                LoadoutBound(None, Bound::Halo),
+                LoadoutBound(None, Bound::Shield),
                 Node { column_gap: px(10), align_items: AlignItems::Center, ..default() },
             ));
             col.spawn(Node { column_gap: px(14), align_items: AlignItems::Center, ..default() }).with_children(|row| {
@@ -1390,7 +1390,7 @@ fn hints(
 }
 
 /// Rebuild what shows the active loadout when it changes, as the mode HOST GAME is set to takes it (team
-/// deathmatch and free-for-all: one halo, one ammo type).
+/// deathmatch and free-for-all: one shield, one ammo type).
 fn refresh_bound(
     active: Res<ActiveLoadout>,
     host: Res<HostSettings>,
@@ -1432,7 +1432,7 @@ fn refresh_bound(
             Bound::Lines => {
                 let line = copy::loadout_line(&active.0, &s, &data);
                 let slots = copy::mag_slots(&s);
-                let one_ammo = s.one_ammo().filter(|_| s.one_halo);
+                let one_ammo = s.one_ammo().filter(|_| s.one_kit);
                 ec.with_children(|l| {
                     l.spawn((
                         fonts.role(TextRole::CardLine, line),
@@ -1489,14 +1489,14 @@ fn refresh_bound(
                     });
                 });
             }
-            Bound::Halo => {
+            Bound::Shield => {
                 let micro = copy::agent_micro(&s);
                 ec.with_children(|h| {
-                    if let Some((label, tier)) = copy::agent_halo(&s) {
+                    if let Some((label, tier)) = copy::agent_tank(&s) {
                         h.spawn(Node { column_gap: px(4), align_items: AlignItems::Center, ..default() })
                             .with_children(|c| {
-                                // Every arc in its own tier colour (the unified halo summary).
-                                c.spawn(arc_chip(&images, s.tiers));
+                                // One pip per grade, in the tank's colour.
+                                c.spawn(tank_chip(&images, s.tank));
                                 c.spawn(fonts.role_color(TextRole::TierText, label, tier_color(tier)));
                             });
                     }

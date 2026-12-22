@@ -9,17 +9,18 @@ use super::style::{self, BarMaterial, BarUniform, Fluid, MID, PAPER, SIGNAL, TUB
 use super::{BodyData, hud_data};
 use crate::config::Data;
 use crate::hud::{HudSafeArea, STREAK_GOLD, current_mag_check};
+use crate::render::port::{PortLook, ShieldReadout};
 use crate::settings::{Action, Settings};
 use crate::ui_kit::{self as kit, UiFonts};
 use bevy::prelude::*;
 use lightyear::prelude::*;
 use vetf_net::*;
-use vetf_sim::Zone;
 use vetf_sim::data::Ruleset;
 use vetf_sim::item_visuals::ItemVisuals;
 use vetf_sim::items::{ItemScope, ItemState};
 use vetf_sim::player::Loadout;
 use vetf_sim::throwable::ThrowKind;
+use vetf_sim::{GameData, Zone};
 
 /// The shield as the tube draws it.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -35,13 +36,11 @@ pub(crate) struct Tank {
 }
 
 impl Tank {
-    /// The halo's arcs read as one tank: all their shield out of all their capacity, in the best arc's colour.
-    pub fn of(v: &Vitals, lo: &Loadout) -> Tank {
-        let grade = lo.halo.tiers.iter().map(|(_, t)| *t).max().unwrap_or(0);
-        let capacity: f32 = Zone::ALL.iter().map(|z| lo.halo.capacity[*z]).sum();
-        let fuel: f32 = Zone::ALL.iter().map(|z| v.halo.shield[*z]).sum();
-        let share = if capacity > 0.0 { (fuel / capacity).clamp(0.0, 1.0) } else { 0.0 };
-        Tank { grade, fluid: grade, share, to: share }
+    /// The shield as it is, and what the vial going in has brought so far (the shield has that once the refuel is done).
+    pub fn of(data: &GameData, v: &Vitals, lo: &Loadout, items: Option<&ItemState>) -> Tank {
+        let r = ShieldReadout::of(data, PortLook::embedded(), lo, v, items);
+        let part = |fuel: f32| if r.capacity > 0.0 { (fuel / r.capacity).clamp(0.0, 1.0) } else { 0.0 };
+        Tank { grade: r.grade, fluid: r.shown_fluid(), share: part(r.fuel), to: part(r.shown(data)) }
     }
 }
 
@@ -87,7 +86,7 @@ pub(crate) fn carried(
             _ => Tone::Ready,
         };
         let one = Carried { icon: look.icon.clone(), key: None, count: Some(left), tone };
-        if spec.shield_frac > 0.0 { fuel.push(one) } else { heals.push(one) }
+        if spec.vial > 0 { fuel.push(one) } else { heals.push(one) }
     }
     for kind in ThrowKind::ALL {
         let left = items.throw.left.get(kind);
@@ -418,7 +417,7 @@ pub(crate) fn update(
     let items = items.map(|i| &i.0).filter(|_| alive);
 
     // --- the shield
-    let tank = Tank::of(v, &lo.0);
+    let tank = Tank::of(&data, v, &lo.0, items);
     let (share, to) = drawn.share.unwrap_or((tank.share, tank.to));
     let shown = (flow(share, tank.share, b.flow_s, dt), flow(to, tank.to, b.flow_s, dt));
     drawn.share = Some(shown);
@@ -435,14 +434,17 @@ pub(crate) fn update(
     // --- what is carried, and the line above
     let using =
         items.and_then(|i| i.using).and_then(|u| Some((u.zone, data.items.spec(lo.0.kit.get(u.slot as usize)?))));
-    let filling = using.is_some_and(|(_, spec)| spec.shield_frac > 0.0);
+    let filling = using.is_some_and(|(_, spec)| spec.vial > 0);
     let healing = |z: Zone| {
         using.is_some_and(|(zone, spec)| {
-            spec.shield_frac <= 0.0 && zone.map_or(spec.scope == ItemScope::Body, |hz| hz == z)
+            spec.vial == 0 && zone.map_or(spec.scope == ItemScope::Body, |hz| hz == z)
         })
     };
     let can_fill = items.is_some_and(|it| {
-        lo.0.kit.iter().zip(&it.counts).any(|(slot, left)| *left > 0 && data.items.spec(slot).shield_frac > 0.0)
+        lo.0.kit.iter().zip(&it.counts).any(|(slot, left)| {
+            let vial = data.items.spec(slot).vial;
+            *left > 0 && v.shield.can_refill(&data.shield, &lo.0.tank, vial).is_ok()
+        })
     });
     let key = |a: Action| settings.keybinds.slot(a, 0).map(|b| b.label());
     let line =
@@ -515,7 +517,6 @@ pub(crate) fn update(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vetf_sim::GameData;
 
     fn kit(d: &GameData) -> (Loadout, ItemState) {
         let lo = Loadout::default_for(d, MatchMode::Tdm);
@@ -553,6 +554,30 @@ mod tests {
         assert_eq!((smoke.key.as_deref(), smoke.count, smoke.tone), (Some("ThrowSmoke"), Some(1), Tone::Ready));
         assert_eq!(last(false).last().unwrap().count, None, "no counter");
         assert_eq!(last(true).last().unwrap().count, Some(2), "MAG CHECK on EXACT");
+    }
+
+    /// The tube shows the fuel; a vial going in raises only the paler part, in the vial's own liquid.
+    #[test]
+    fn the_tube_follows_the_fuel_and_the_vial_going_in() {
+        let d = GameData::embedded();
+        let (mut lo, mut items) = kit(&d);
+        lo.tank = vetf_sim::shield::Tank { grade: 2, capacity: d.shield.capacity(2) };
+        let slot = lo.kit.iter().position(|k| d.items.spec(k).vial > 0).expect("the kit has vials");
+        let vial = d.items.spec(&lo.kit[slot]).vial;
+        let mut v = Vitals {
+            health: vetf_sim::combat::Health::new(d.armor.zone_hp),
+            shield: vetf_sim::shield::ShieldState::full(&lo.tank),
+            wounds: default(),
+            respawn_s: 0.0,
+            protected_s: 0.0,
+            awaiting_respawn: false,
+        };
+        assert_eq!(Tank::of(&d, &v, &lo, Some(&items)), Tank { grade: 2, fluid: 2, share: 1.0, to: 1.0 });
+        v.shield.fuel = 0.0;
+        items.using = Some(vetf_sim::items::ItemUse { slot: slot as u8, zone: None, left: 1, total: 240 });
+        let t = Tank::of(&d, &v, &lo, Some(&items));
+        assert_eq!((t.share, t.fluid), (0.0, vial));
+        assert!(t.to > 0.9 * d.shield.capacity(vial) / lo.tank.capacity, "{t:?}");
     }
 
     #[test]

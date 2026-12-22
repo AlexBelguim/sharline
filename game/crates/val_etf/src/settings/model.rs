@@ -701,7 +701,7 @@ impl Settings {
         )
     }
 
-    /// Ally and enemy colours for the chosen colour-blind preset. Halo tier colours never change.
+    /// Ally and enemy colours for the chosen colour-blind preset. Shield colours never change.
     pub fn team_colors(&self) -> (Color, Color) {
         team_pair(self.hud.team_colours)
     }

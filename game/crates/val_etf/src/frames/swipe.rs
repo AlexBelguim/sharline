@@ -7,7 +7,7 @@
 //! - **The host** ([`host_swipes`], in the resolve chain): when a swipe lands (`server::simulate_authoritative` sends a
 //!   [`ClawSwiped`]), it rewinds the other players to where the swiper saw them (the swiper's interpolation delay, as
 //!   lightyear reports it with their inputs; at most `max_rewind_s`, like a shot claim) and hits the nearest enemy in
-//!   the swipe's reach and arc: its damage through that zone's halo arc first and then health, the swiper's hit
+//!   the swipe's reach and arc: its damage through the shield first and then health, the swiper's hit
 //!   marker, the victim's damage indicator, and a kill (cause CLAW) on the swiper's account.
 //! - **Sounds** ([`claw_sounds`]): a hydraulic hiss when a swipe starts (your own, and another robot's where it
 //!   stands) and the claw's whoosh when yours lands. Placeholders: copies of the hatch's hiss and the knife's whoosh
@@ -127,14 +127,14 @@ fn claw_player(
     deaths: &mut MessageWriter<PlayerDied>,
 ) {
     let attacker_link = players.get(s.attacker).map(|p| p.6.link).ok();
-    let Some((e, id, _, lo, mut v, _, mut sp)) = players.iter_mut().find(|p| p.1.0 == hit.victim) else { return };
+    let Some((e, id, _, _, mut v, _, mut sp)) = players.iter_mut().find(|p| p.1.0 == hit.victim) else { return };
     if !c.hurts || v.health.dead || v.protected_s > 0.0 {
         return;
     }
     let zone = hit.zone;
-    let spec = lo.0.halo;
-    let Vitals { health, halo, wounds, .. } = &mut *v;
-    let out = blast_hit(zone, table[zone], &c.data.weapons.spill_to_torso, &spec, halo, health);
+    let fuel_grade = v.shield.grade;
+    let Vitals { health, shield, wounds, .. } = &mut *v;
+    let out = blast_hit(zone, table[zone], &c.data.weapons.spill_to_torso, shield, health);
     wounds.sync(health, &c.rules);
     if out.to_hp > 0.0 {
         wounds.tag_slow_s = c.data.combat.wounded.tag_slow_s;
@@ -174,7 +174,7 @@ fn claw_player(
         seq: u32::MAX,
         point: hit.point,
         pellets: 1,
-        tier: HitConfirm::shield_tier(spec.tiers[zone], out.absorbed),
+        tier: HitConfirm::shield_tier(fuel_grade, out.absorbed),
     };
     if let Some(mut tx) = attacker_link.and_then(|l| confirms.get_mut(l).ok()) {
         tx.send::<ReliableChannel>(confirm);

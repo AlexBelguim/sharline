@@ -12,7 +12,7 @@ use super::squad::{Callout, Member, Squads};
 use super::{Body, BotSkill, Gait, Noise, move_noise};
 use crate::GameData;
 use crate::bot::{BotBody, BotBrain, BotSees, BotTuning, BotWorld, Hit, Lob, kit_of};
-use crate::combat::{HaloState, Health, resolve_hit};
+use crate::combat::{Health, resolve_hit};
 use crate::data::Mode;
 use crate::hitbox::{Pose, raycast};
 use crate::input::{Buttons, InputFrame, yaw_basis};
@@ -21,6 +21,7 @@ use crate::level::{Level, SpawnPoint, Team};
 use crate::movement::MoveState;
 use crate::movement::collision::{Brush, BrushKind};
 use crate::player::{Loadout, Wounds};
+use crate::shield::ShieldState;
 use crate::weapon::{Shot, WeaponAction, WeaponState, shot_direction, shot_seed};
 use glam::{Vec2, Vec3};
 
@@ -104,7 +105,7 @@ pub struct Agent {
     pub items: ItemState,
     pub wounds: Wounds,
     pub health: Health,
-    pub halo: HaloState,
+    pub shield: ShieldState,
     pub brain: Option<BotBrain>,
     pub skill: BotSkill,
     pub script: Script,
@@ -293,7 +294,7 @@ impl Arena {
             items: ItemState::for_loadout(&loadout),
             wounds: Wounds::default(),
             health: Health::new(d.armor.zone_hp),
-            halo: HaloState::full(&loadout.halo),
+            shield: ShieldState::full(&loadout.tank),
             loadout,
             brain: None,
             skill: BotSkill::Regular,
@@ -412,7 +413,7 @@ impl Arena {
             .agents
             .iter()
             .filter(|a| {
-                !a.dead() && (a.halo.total() <= 0.0 || kit_of(d, &a.loadout, &a.items, &a.health, &a.halo).1 < 0.5)
+                !a.dead() && (!a.shield.is_up() || kit_of(d, &a.loadout, &a.items, &a.health, &a.shield).1 < 0.5)
             })
             .map(|a| a.id)
             .collect();
@@ -474,7 +475,7 @@ impl Arena {
             );
             if let Some((slot, zone)) = ev.items.finished {
                 let spec = self.d.items.spec(&a.loadout.kit[slot as usize]);
-                crate::items::apply(spec, zone, &mut a.health, &mut a.halo, &a.loadout.halo);
+                crate::items::apply(spec, zone, &mut a.health, &self.d.shield, &a.loadout.tank, &mut a.shield);
                 a.stats.heals += 1;
             }
             if let Some(l) = ev.throw.launched {
@@ -482,7 +483,6 @@ impl Arena {
                 self.thrown.push((a.id, l));
             }
             a.wounds.tag_slow_s = (a.wounds.tag_slow_s - dt).max(0.0);
-            a.halo.tick(&a.loadout.halo, dt);
             if a.mv.pos.y < self.level.kill_y {
                 a.health.dead = true;
             }
@@ -585,7 +585,7 @@ impl Arena {
             let v = &mut self.agents[j];
             let spill = self.d.weapons.spill_to_torso;
             let hp_before: f32 = v.health.hp.iter().map(|(_, h)| *h).sum();
-            let r = resolve_hit(spec, &ammo, range, zone, &spill, &v.loadout.halo, &mut v.halo, &mut v.health, 1.0);
+            let r = resolve_hit(spec, &ammo, range, zone, &spill, &v.loadout.tank, &mut v.shield, &mut v.health, 1.0);
             v.wounds.sync(&mut v.health, &rules);
             if v.immortal {
                 v.health.dead = false;
@@ -729,7 +729,7 @@ impl Arena {
             engage_m: engage,
             capacity: gun.mag_capacity,
         };
-        let (kit, health, shield) = kit_of(d, &a.loadout, &a.items, &a.health, &a.halo);
+        let (kit, health, shield) = kit_of(d, &a.loadout, &a.items, &a.health, &a.shield);
         let view = squads.view(&t.squads, a.id);
         let body = BotBody {
             feet: a.mv.pos,

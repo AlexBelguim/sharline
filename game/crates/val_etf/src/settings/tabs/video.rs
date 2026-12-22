@@ -45,7 +45,7 @@ const QUALITY: &[Item] = &[
     Item::Row("ANTI-ALIASING", None, Ctl::Seg(Ch::Aa), false),
     Item::Row("SHADOWS", None, Ctl::Seg(Ch::Shadows), false),
     Item::Row("STYLIZED OUTLINES", Some("Ink lines on every edge (a style test)"), Ctl::Switches(&[Tg::Outlines]), false),
-    Item::Row("BLOOM", Some("Halos, optics, jet cores"), Ctl::Seg(Ch::Bloom), false),
+    Item::Row("BLOOM", Some("Shields, optics, jet cores"), Ctl::Seg(Ch::Bloom), false),
     Item::Row("PARTICLES (BEVY_HANABI)", None, Ctl::Seg(Ch::Particles), true),
     Item::Row("CONTACT SHADOWS · SSR", None, Ctl::Switches(&[Tg::ContactShadows, Tg::Ssr]), false),
     Item::Row("MOTION BLUR · VIGNETTE", None, Ctl::Switches(&[Tg::MotionBlur, Tg::Vignette]), false),
@@ -62,7 +62,7 @@ const QUALITY: &[Item] = &[
         false,
     ),
     Item::Note(
-        "Competitive rule: settings may never hide halos, hex shards or enemy outlines. \"Low\" only drops their \
+        "Competitive rule: settings may never hide shield hits, shards or enemy outlines. \"Low\" only drops their \
          particle count, not their visibility.",
     ),
 ];

@@ -748,7 +748,7 @@ mod tests {
         let mut own = default_choice(&d);
         own.frame = d.frames.default.clone();
         let c = drill_gun_choice(&d, Some(own.clone()), "vk50_warden").unwrap();
-        assert_eq!((c.halo, c.frame), (own.halo, own.frame), "the rest of their loadout stays");
+        assert_eq!((c.tank, c.frame), (own.tank, own.frame), "the rest of their loadout stays");
     }
 
     #[test]

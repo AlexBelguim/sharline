@@ -262,7 +262,8 @@ mod tests {
     #[test]
     fn the_host_charges_a_players_ultimate_from_their_kills() {
         use bevy::ecs::system::RunSystemOnce;
-        use vetf_sim::combat::{HaloState, Health};
+        use vetf_sim::combat::Health;
+        use vetf_sim::shield::ShieldState;
         use vetf_sim::player::{Loadout, Wounds};
         let d = vetf_sim::GameData::embedded();
         let mut world = World::new();
@@ -271,7 +272,7 @@ mod tests {
             let l = Loadout::default_for(&d, vetf_net::MatchMode::Tdm).with_frame(frame);
             let v = Vitals {
                 health: Health::new(d.frame_zone_hp(frame)),
-                halo: HaloState::full(&l.halo),
+                shield: ShieldState::full(&l.tank),
                 wounds: Wounds::default(),
                 respawn_s: 0.0,
                 protected_s: 0.0,
@@ -308,8 +309,8 @@ mod tests {
         let d = vetf_sim::GameData::embedded();
         let mut v = Vitals {
             health: vetf_sim::combat::Health::new(d.armor.zone_hp),
-            halo: vetf_sim::combat::HaloState::full(
-                &vetf_sim::player::Loadout::default_for(&d, vetf_sim::data::Mode::Tdm).halo,
+            shield: vetf_sim::shield::ShieldState::full(
+                &vetf_sim::player::Loadout::default_for(&d, vetf_sim::data::Mode::Tdm).tank,
             ),
             wounds: Default::default(),
             respawn_s: 0.0,

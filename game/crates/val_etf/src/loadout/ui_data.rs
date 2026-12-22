@@ -12,7 +12,6 @@ pub struct LoadoutUiFile {
     pub class_labels: BTreeMap<WeaponClass, String>,
     pub fire_mode_labels: HashMap<FireMode, String>,
     pub stat_bars: StatBars,
-    pub tier_colour_names: Vec<String>,
     pub none_blurbs: HashMap<AttachmentCategory, String>,
     pub no_mag_blurb: String,
     pub previews: BTreeMap<String, PreviewSpec>,
@@ -181,9 +180,6 @@ impl LoadoutUiData {
         self.agents.iter().enumerate().find(|(_, a)| a.id == id)
     }
 
-    pub fn tier_colour_name(&self, tier: u8) -> &str {
-        self.ui.tier_colour_names.get((tier.max(1) - 1) as usize).map_or("", |s| s.as_str())
-    }
 }
 
 #[cfg(test)]
@@ -208,7 +204,6 @@ mod tests {
         }
         assert_eq!(u.agents.len(), 2);
         assert_eq!(u.agent("solace").map(|(i, _)| i), Some(1));
-        assert_eq!(u.tier_colour_name(2), "blue");
         assert!(u.agents.iter().all(|a| a.abilities.len() == 3));
     }
 

@@ -2,7 +2,7 @@
 //!
 //! Hold the crosshair on an enemy (within [`ScanSpec::cone_deg`] of the aim, with a real line of sight, at any range,
 //! through any scope) for [`ScanSpec::dwell_s`] and the scan completes: for [`ScanSpec::show_s`] the scanner sees the
-//! target's per-part shield (tier, cores and what is left) and weight class ([`ScanReadout`]). Then it cools down for
+//! target's shield (its tank's grade and what is left) and weight class ([`ScanReadout`]). Then it cools down for
 //! [`ScanSpec::cooldown_s`]. Off the target the dwell runs back down at [`ScanSpec::decay_per_s`] instead of starting
 //! over (a wobble costs a little, not everything); another enemy is taken up once the first one's dwell has drained,
 //! so flicking between two never adds up to a scan. The scanned player gets a SCANNED warning with the direction it
@@ -10,10 +10,9 @@
 //!
 //! Passive by default: it runs whenever it is ready (SCAN: AUTO); a player can set it to run only while the Scan key
 //! is held (SCAN: HOLD KEY). Either way the host runs it: this is the deterministic maths, the host's systems are in
-//! `val_etf/src/frames/scan.rs`. The host decides that a scan completed and sends the readout to the scanner alone,
-//! so no client learns another player's shield unless it scanned them. Numbers in `frames.ron` `scan`.
+//! `val_etf/src/frames/scan.rs`. The host decides that a scan completed and sends the readout to the scanner alone.
+//! Numbers in `frames.ron` `scan`.
 
-use crate::ZoneTable;
 use crate::data::WeightClass;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
@@ -207,35 +206,19 @@ impl ScanProgress {
     }
 }
 
-/// One body part of a scanned shield.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub struct ScanPart {
-    /// Its tier, I-IV (0: no shield on it).
-    pub tier: u8,
-    /// Its halo cores (DIRECTION_LOG 41). 0 until the halo-core model is in: the readout shows the tier alone.
-    pub cores: u8,
-    /// Its shield left at the scan, in percent of full (0: broken, or none).
-    pub left_pct: u8,
-}
-
-/// What a scan shows of its target: each part's shield, and the weight class.
+/// What a scan shows of its target: the shield tank, what is in it, and the weight class.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct ScanReadout {
-    pub parts: ZoneTable<ScanPart>,
+    /// The tank's grade, 1-4 (0: none).
+    pub grade: u8,
+    /// Its fuel at the scan, in percent of full.
+    pub left_pct: u8,
     pub weight: WeightClass,
 }
 
-/// The readout of a target from its halo as the host has it ([`crate::player::Loadout::halo_readout`]: each body
-/// part's HALO CORES, tier, shield now and at full, and the weight class). The one place a scan reads a shield.
-pub fn readout(h: &crate::player::HaloReadout) -> ScanReadout {
-    ScanReadout {
-        parts: h.tiers.map(|z, t| {
-            let cap = h.capacity[z];
-            let left = if cap > 0.0 { (h.shield[z] / cap).clamp(0.0, 1.0) } else { 0.0 };
-            ScanPart { tier: *t, cores: h.cores[z], left_pct: (left * 100.0).round() as u8 }
-        }),
-        weight: h.weight,
-    }
+/// The readout of a target from its loadout and its shield as the host has them.
+pub fn readout(l: &crate::player::Loadout, shield: &crate::shield::ShieldState) -> ScanReadout {
+    ScanReadout { grade: l.tank.grade, left_pct: (shield.level(&l.tank) * 100.0).round() as u8, weight: l.weight }
 }
 
 #[cfg(test)]

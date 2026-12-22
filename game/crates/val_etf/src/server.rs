@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use vetf_net::*;
 use vetf_sim::GameData;
 use vetf_sim::Zone;
-use vetf_sim::combat::{HaloState, Health, PelletLanded, resolve_pellets};
+use vetf_sim::combat::{Health, PelletLanded, resolve_pellets};
 use vetf_sim::data::{Ruleset, Variant};
 use vetf_sim::gear::{gear_budget, loadout_cost};
 use vetf_sim::hitbox::{FiredShot, Pose, PoseHistory, Verdict, validate_claim, validate_pellets};
@@ -24,6 +24,7 @@ use vetf_sim::items::{self, ItemState};
 use vetf_sim::level::{Level, SpawnPoint, Team};
 use vetf_sim::movement::MoveState;
 use vetf_sim::player::{self, Loadout, Wounds};
+use vetf_sim::shield::ShieldState;
 use vetf_sim::spawn_pick;
 use vetf_sim::streak;
 use vetf_sim::weapon::{
@@ -531,7 +532,7 @@ pub fn default_choice(data: &GameData) -> LoadoutChoice {
         weapon: d.primary.clone(),
         mags: d.mags.clone(),
         attachments: d.attachments.clone(),
-        halo: crate::config::halo_from_armor(None, data),
+        tank: crate::config::tank_from_armor(None, data),
         agent: crate::config::DEFAULT_AGENT.into(),
         primary2: None,
         sidearm: d.sidearm.as_deref().map(GunChoice::new),
@@ -539,7 +540,7 @@ pub fn default_choice(data: &GameData) -> LoadoutChoice {
     }
 }
 
-/// What a player wears before their hello: the default loadout, shaped to the mode (its one halo).
+/// What a player wears before their hello: the default loadout, shaped to the mode.
 fn default_loadout(data: &GameData, mode: MatchMode) -> Loadout {
     loadout_from_choice(data, &default_choice(data), mode).unwrap_or_else(|e| {
         warn!("the default loadout does not fit {mode:?} ({e:?})");
@@ -555,7 +556,7 @@ pub(crate) fn fresh_vitals(data: &GameData, l: &Loadout, mode: MatchMode) -> Vit
     Vitals {
         // The frame's max HP (`frames.ron` hp_mult; HOVER has less).
         health: Health::new(data.frame_zone_hp(&l.frame)),
-        halo: HaloState::full(&l.halo),
+        shield: ShieldState::full(&l.tank),
         wounds: Wounds::default(),
         respawn_s: 0.0,
         protected_s: data.rules.deathmatch(mode).spawn_protection_s,
@@ -654,8 +655,6 @@ pub enum LoadoutError {
     HiddenWeapon,
     /// An attachment that does not exist or does not fit the gun, or two in one category.
     Attachment,
-    /// A halo arc above its loadout tier cap (more armor than any loadout may wear).
-    TierCap,
     /// A magazine's ammo cannot be loaded by that gun, or it is NPC-only.
     Ammo,
     /// No magazines, or more than six.
@@ -678,11 +677,10 @@ pub enum LoadoutError {
 
 /// Build a loadout from a client's choice (the Loadout screen checks the same rules before CONFIRM).
 ///
-/// First what no loadout may ask for: an unknown or hidden gun, no magazine or more than six, a halo arc above its
-/// loadout cap. Then team deathmatch and free-for-all shape the choice to the picks they sell
-/// ([`LoadoutChoice::for_mode`]): the armor tier the halo makes, on the one halo core, and six magazines of
-/// slot 1's ammo (a loadout saved by an older build opens as its nearest picks). Then: players' ammo only,
-/// attachments that fit the gun (one per category), and the points (armor tier + ammo type once + magazine
+/// First what no loadout may ask for: an unknown or hidden gun, no magazine or more than six. Then team deathmatch and
+/// free-for-all shape the choice to the picks they sell ([`LoadoutChoice::for_mode`]): a shield tank there is, and six
+/// magazines of slot 1's ammo (a loadout saved by an older build opens as its nearest picks). Then: players' ammo only,
+/// attachments that fit the gun (one per category), and the points (tank + ammo type once + magazine
 /// type, `vetf_sim::gear::loadout_cost`) within the mode's budget; the gun range has none. The healing kit
 /// comes from the mode, not the client.
 pub fn loadout_from_choice(data: &GameData, choice: &LoadoutChoice, mode: MatchMode) -> Result<Loadout, LoadoutError> {
@@ -713,9 +711,6 @@ fn build_loadout(
     }
     if choice.mags.is_empty() || choice.mags.len() > MAX_MAGS {
         return Err(LoadoutError::MagCount);
-    }
-    if !choice.halo.within_caps(data.armor.loadout_tier_caps, &data.armor) {
-        return Err(LoadoutError::TierCap);
     }
     // The frame: an offered one (empty: a loadout from before frames, the default).
     let frame = vetf_sim::frame::check_pick(&data.frames, &choice.frame).map_err(|r| match r {
@@ -789,17 +784,16 @@ fn build_loadout(
             .into_iter()
             .filter_map(|(g, c)| Some((g.as_ref()?.1, c.as_ref()?.attachments.as_slice())))
             .collect();
-    let gear = loadout_cost(data, mode, spec, &choice.halo, &choice.mags, &choice.attachments)
+    let gear = loadout_cost(data, mode, spec, &choice.tank, &choice.mags, &choice.attachments)
         + vetf_sim::gear::arms_cost(data, mode, &extra);
-    // No gun, no gun points: a melee-only frame pays for its halo only.
-    let cost = if melee { gear.halo } else { gear.total() };
+    // No gun, no gun points: a melee-only frame pays for its tank only.
+    let cost = if melee { gear.tank } else { gear.total() };
     if let Some(budget) = budget
         && cost > budget
     {
         return Err(LoadoutError::OverBudget { cost, budget });
     }
-    let armor = data.armor.resolve_halo(&choice.halo);
-    Ok(Loadout::new(weapon, &armor, data.items.kit(mode))
+    Ok(Loadout::new(data, weapon, choice.tank.grade, mode)
         .with_throws(data.rules.throw_kit(mode))
         .with_arms(primary2.map(|g| g.0), sidearm.map(|g| g.0))
         .with_frame(frame))
@@ -840,7 +834,7 @@ fn match_variant(matches: &Query<&MatchState>) -> Variant {
 }
 
 /// The loadout a variant gives everyone (SKYSHOT: the Warden with its 6-12x scope; LAUNCHERS: the GL-6, a gun no
-/// loadout offers; standard ammo, no halo, no throwables), whatever they picked; `None`: the variant leaves the picks
+/// loadout offers; standard ammo, no shield tank, no throwables), whatever they picked; `None`: the variant leaves the picks
 /// to the players. `pick`: the player's own pick for the variant's gun (SKYSHOT's optic, from its Loadout screen):
 /// only the slots the variant lets players choose are taken from it.
 pub fn variant_loadout(
@@ -859,7 +853,7 @@ pub fn variant_loadout(
         weapon: fixed.weapon.clone(),
         mags: vec![vetf_sim::data::AmmoChoice::STANDARD; (data.rules.deathmatch_loadout.mags as usize).max(1)],
         attachments: fixed.attachments_with(data, picked),
-        halo: if fixed.halo { default_choice(data).halo } else { vetf_sim::gear::HaloChoice::default() },
+        tank: if fixed.shield { default_choice(data).tank } else { vetf_sim::gear::TankChoice::NONE },
         agent: crate::config::DEFAULT_AGENT.into(),
         primary2: None,
         sidearm: None,
@@ -894,7 +888,7 @@ pub(crate) fn bypass_roll(shooter: u64, seq: u32, victim: u64) -> f32 {
 pub(crate) type Gear<'a> =
     (Mut<'a, PlayerLoadout>, Mut<'a, PlayerWeapon>, Mut<'a, PlayerItems>, Mut<'a, Vitals>, Mut<'a, PlayerMove>);
 
-/// Put a loadout on a living player now: a fresh gun, kit, halo and fuel (a hello, or a change in the lobby).
+/// Put a loadout on a living player now: a fresh gun, kit, shield and jetpack fuel (a hello, or a change in the lobby).
 pub(crate) fn equip(data: &GameData, l: Loadout, mode: MatchMode, gear: Gear) {
     let (mut lo, mut w, mut it, mut v, mut mv) = gear;
     *w = PlayerWeapon(WeaponState::new(data, &l.weapon));
@@ -904,17 +898,9 @@ pub(crate) fn equip(data: &GameData, l: Loadout, mode: MatchMode, gear: Gear) {
     *lo = PlayerLoadout(l);
 }
 
-/// A loadout in a few words for the log: `sk9_skink skink_mag_60 · T3 HALO (H3 T3 A1 L1) · AP II x6`, or
-/// `... · H2 T3 A1 L0 HALO · ...` for a halo that is no deathmatch armor tier.
+/// A loadout in a few words for the log: `sk9_skink skink_mag_60 · SHIELD III · AP II x6`.
 fn loadout_words(data: &GameData, l: &Loadout) -> String {
-    let t = l.halo.tiers;
-    let arcs = format!("H{} T{} A{} L{}", t.head, t.torso, t.arms, t.legs);
-    let halo = match data.rules.deathmatch_loadout.tier_of(t) {
-        Some(0) => "NO HALO".into(),
-        Some(tier) => format!("T{tier} HALO ({arcs})"),
-        None if t.iter().all(|(_, x)| *x == 0) => "NO HALO".into(),
-        None => format!("{arcs} HALO"),
-    };
+    let tank = crate::loadout::text::tank_name(l.tank.grade);
     let ammo: Vec<String> =
         l.weapon.mags.iter().map(|m| data.ammo.long_name(m.choice).unwrap_or_else(|| "?".into())).collect();
     let ammo = match ammo.first() {
@@ -923,7 +909,7 @@ fn loadout_words(data: &GameData, l: &Loadout) -> String {
     };
     let spec = l.weapon.spec(data);
     let mag = vetf_sim::gear::mag_type(data, spec, &l.weapon.attachments);
-    format!("{} {mag} · {halo} · {ammo}", spec.id)
+    format!("{} {mag} · {tank} · {ammo}", spec.id)
 }
 
 fn receive_hellos(
@@ -975,7 +961,7 @@ fn receive_hellos(
 
 /// A player changed their loadout on the Loadout screen: check it now and apply it at their next spawn (a
 /// live match keeps this life's gear). In the lobby, where nobody fights yet, it is put on at once, so the
-/// lobby's rows show the new halo; in the gun range too (practice: no respawn needed).
+/// lobby's rows show the new tank; in the gun range too (practice: no respawn needed).
 #[allow(clippy::type_complexity)]
 fn receive_loadout_updates(
     mut links: Query<(Entity, &mut MessageReceiver<LoadoutUpdate>), With<ClientOf>>,
@@ -1030,7 +1016,7 @@ fn receive_loadout_updates(
                     }
                     Ok(l) => {
                         sp.choice = Some(update.loadout.clone());
-                        // The lobby, and the gun range (user, 2026-10-12): on at once, in place (gun, parts, halo,
+                        // The lobby, and the gun range (user, 2026-10-12): on at once, in place (gun, parts, tank,
                         // frame; a fresh life's health and kit), with no respawn.
                         if (lobby || mode == MatchMode::Range) && !v.health.dead {
                             let at = if lobby { "lobby" } else { "gun range" };
@@ -1370,7 +1356,7 @@ pub(crate) fn reset_match<'a>(
     }
 }
 
-/// `--demo-ui heal*|hud`: hurt the host's own player once, so the HUD and the heal ring have something
+/// `--demo-ui heal*|hud|refill`: hurt the host's own player once, so the HUD and the heal ring have something
 /// to show in screenshots.
 fn demo_wounds(
     cli: Res<Cli>,
@@ -1378,7 +1364,7 @@ fn demo_wounds(
     mut done: Local<bool>,
     mut me: Query<(&mut Vitals, &ServerPlayer), With<Controlled>>,
 ) {
-    if *done || !cli.demo_ui.as_deref().is_some_and(|d| d.starts_with("heal") || d == "hud") {
+    if *done || !cli.demo_ui.as_deref().is_some_and(|d| d.starts_with("heal") || d == "hud" || d == "refill") {
         return;
     }
     // After the hello (which resets vitals for the chosen loadout).
@@ -1387,8 +1373,7 @@ fn demo_wounds(
         let spill = &data.weapons.spill_to_torso;
         v.health.apply(Zone::Legs, 60.0, spill);
         v.health.apply(Zone::Head, 12.0, spill);
-        v.halo.shield.torso = 0.0;
-        v.halo.regen_wait_s = 600.0;
+        v.shield.fuel *= 0.4;
         if let Some(bleed) = data
             .ammo
             .resolve(
@@ -1540,13 +1525,11 @@ pub(crate) fn simulate_authoritative(
         if let Some((slot, zone)) = ev.items.finished
             && let Some(k) = loadout.0.kit.get(slot as usize)
         {
-            let Vitals { health, halo, wounds, .. } = &mut *vitals;
-            items::apply(data.items.spec(k), zone, health, halo, &loadout.0.halo);
+            let Vitals { health, shield, wounds, .. } = &mut *vitals;
+            items::apply(data.items.spec(k), zone, health, &data.shield, &loadout.0.tank, shield);
             wounds.sync(health, &rules);
         }
         vitals.protected_s = (vitals.protected_s - dt).max(0.0);
-        let spec = loadout.0.halo;
-        vitals.halo.tick(&spec, dt);
         if vitals.health.bleeding.is_bleeding() {
             let out = vitals.health.tick_bleeding(&data.weapons.spill_to_torso, dt);
             let Vitals { health, wounds, .. } = &mut *vitals;
@@ -1578,9 +1561,9 @@ pub(crate) fn simulate_authoritative(
         // The map's environment (`vetf_sim::map_env`: steam, a surge, water over the head, the seal's short in deep
         // water): shield first or health only, as the tick reported it.
         if ev.hazard.any() {
-            let Vitals { health, halo, wounds, .. } = &mut *vitals;
+            let Vitals { health, shield, wounds, .. } = &mut *vitals;
             let spill = &data.weapons.spill_to_torso;
-            let hp = vetf_sim::map_env::apply_hurt(ev.hazard, &loadout.0.halo, halo, health, spill);
+            let hp = vetf_sim::map_env::apply_hurt(ev.hazard, shield, health, spill);
             wounds.sync(health, &rules);
             if hp.died {
                 deaths.write(PlayerDied {
@@ -1957,15 +1940,15 @@ pub(crate) fn resolve_claims(
                 wall_mult,
             })
             .collect();
-        let halo_spec = vloadout.0.halo;
-        let (mut halo, mut health) = (vitals.halo, vitals.health);
+        let fuel_grade = vitals.shield.grade;
+        let (mut shield, mut health) = (vitals.shield, vitals.health);
         let mut report = resolve_pellets(
             weapon,
             gun.ammo(shooter.shot.ammo_slot),
             &pellets,
             &data.weapons.spill_to_torso,
-            &halo_spec,
-            &mut halo,
+            &vloadout.0.tank,
+            &mut shield,
             &mut health,
         );
         let zone = report.zone.unwrap_or(first_zone);
@@ -1989,7 +1972,7 @@ pub(crate) fn resolve_claims(
         };
         vsp.life.took(&hit);
         vitals.wounds.sync(&mut health, &rules);
-        vitals.halo = halo;
+        vitals.shield = shield;
         vitals.health = health;
         if report.to_hp > 0.0 {
             vitals.wounds.tag_slow_s = data.combat.wounded.tag_slow_s;
@@ -2011,7 +1994,7 @@ pub(crate) fn resolve_claims(
                 seq: p.claim.seq,
                 point: p.claim.hit.point,
                 pellets: landed.len() as u8,
-                tier: HitConfirm::shield_tier(halo_spec.tiers[zone], report.absorbed),
+                tier: HitConfirm::shield_tier(fuel_grade, report.absorbed),
             });
         }
         if let Ok(mut s) = damage.get_mut(victim_link) {
@@ -2208,7 +2191,7 @@ pub(crate) fn handle_deaths(
                     if let Some(tier) = data.rules.streaks.tier(kscore.streak) {
                         if let Ok((mut w, l, mut items)) = weapons.get_mut(k) {
                             let cap = l.0.held(&w.0).mag_capacity;
-                            let Vitals { health, halo, wounds, .. } = &mut *kv;
+                            let Vitals { health, shield, wounds, .. } = &mut *kv;
                             // A grenade reward goes to the hand (the HUD shows its line while there is one).
                             let mut no_hand = vetf_sim::throwable::ThrowKit::default();
                             let throws = match items.as_mut() {
@@ -2217,8 +2200,8 @@ pub(crate) fn handle_deaths(
                             };
                             let target = streak::RewardTarget {
                                 health,
-                                halo,
-                                halo_spec: &l.0.halo,
+                                shield,
+                                tank: &l.0.tank,
                                 weapon: &mut w.0,
                                 mag_capacity: cap,
                                 throws,
@@ -3186,7 +3169,7 @@ mod system_tests {
         assert_eq!(streak_of(&app, a), 2);
     }
 
-    /// The tiers' rewards, applied by the host: at 3 every region and every arc full; at 5 every magazine full
+    /// The tiers' rewards, applied by the host: at 3 every region and the tank full; at 5 every magazine full
     /// (the one in the gun too). Before a tier, a kill only refills its one magazine.
     #[test]
     fn streak_rewards_come_at_their_tier() {
@@ -3199,18 +3182,18 @@ mod system_tests {
             let mut v = app.world_mut().get_mut::<Vitals>(a).unwrap();
             v.health.hp.torso = 9.0;
             v.health.hp.arms = 0.0;
-            v.halo.shield = vetf_sim::ZoneTable { head: 0.0, torso: 1.0, arms: 0.0, legs: 0.0 };
+            v.shield.fuel = 1.0;
         };
         hurt_a(&mut app);
         run_of_kills(&mut app, a, 2, None);
         let v = *app.world().get::<Vitals>(a).unwrap();
-        assert_eq!((v.health.hp.torso, v.halo.shield.torso), (9.0, 1.0), "nothing at 2");
+        assert_eq!((v.health.hp.torso, v.shield.fuel), (9.0, 1.0), "nothing at 2");
         run_of_kills(&mut app, a, 1, None);
         let v = *app.world().get::<Vitals>(a).unwrap();
         let l = app.world().get::<PlayerLoadout>(a).unwrap().0.clone();
         assert_eq!(v.health.hp, v.health.max, "full health at 3");
-        assert_eq!(v.halo.shield, l.halo.capacity, "every arc full at 3");
-        assert!(l.halo.total_capacity() > 0.0);
+        assert_eq!(v.shield, ShieldState::full(&l.tank), "a full tank at 3");
+        assert!(l.tank.capacity > 0.0);
         // Every magazine near empty (the one in the gun too) before the 5th kill.
         hurt_a(&mut app);
         run_of_kills(&mut app, a, 1, None);
@@ -3792,9 +3775,8 @@ fn deal_agents(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vetf_sim::ZoneTable;
     use vetf_sim::data::{AmmoChoice, AmmoKind};
-    use vetf_sim::gear::HaloChoice;
+    use vetf_sim::gear::TankChoice;
 
     fn spawn_ring() -> Level {
         // Team A's spawns on the west, team B's on the east (like Showhome), 10 m apart.
@@ -4088,7 +4070,7 @@ mod tests {
         for mode in [MatchMode::Tdm, MatchMode::Ffa] {
             let shaped = c.for_mode(&d, mode);
             let spec = d.weapon(&shaped.weapon).unwrap();
-            let cost = loadout_cost(&d, mode, spec, &shaped.halo, &shaped.mags, &shaped.attachments).total();
+            let cost = loadout_cost(&d, mode, spec, &shaped.tank, &shaped.mags, &shaped.attachments).total();
             assert!(loadout_within(&d, &c, mode, Some(cost)).is_ok(), "{mode:?}: fits its cost");
             assert_eq!(
                 loadout_within(&d, &c, mode, Some(cost - 1)).err(),
@@ -4161,19 +4143,19 @@ mod tests {
         super::loadout_from_choice(d, c, MatchMode::Tdm)
     }
 
-    /// A former preset's halo (whole tiers of cores), capped like the Loadout screen and the command line do.
-    fn halo(d: &GameData, armor: &str) -> HaloChoice {
-        crate::config::halo_from_armor(Some(armor), d)
+    /// A former preset's armor as the tank it stands for.
+    fn tank(d: &GameData, armor: &str) -> TankChoice {
+        crate::config::tank_from_armor(Some(armor), d)
     }
 
     #[test]
     fn the_mode_decides_the_healing_kit() {
         let d = GameData::embedded();
-        let c = choice("ar7_mako", AmmoChoice::STANDARD, "arm_none");
+        let c = choice("ar7_mako", AmmoChoice::STANDARD, "0");
         let tdm = super::loadout_from_choice(&d, &c, MatchMode::Tdm).unwrap();
         let range = super::loadout_from_choice(&d, &c, MatchMode::Range).unwrap();
-        assert_eq!(tdm.kit, d.items.kit(MatchMode::Tdm));
-        assert_eq!(range.kit, d.items.kit(MatchMode::Range));
+        assert_eq!(tdm.kit, d.items.kit(MatchMode::Tdm, 0));
+        assert_eq!(range.kit, d.items.kit(MatchMode::Range, 0));
         assert_ne!(tdm.kit, range.kit);
     }
 
@@ -4187,7 +4169,7 @@ mod tests {
             weapon: weapon.into(),
             mags: mags.to_vec(),
             attachments: vec![],
-            halo: halo(&d, armor),
+            tank: tank(&d, armor),
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
@@ -4195,7 +4177,7 @@ mod tests {
         }
     }
 
-    /// A deathmatch loadout as the Loadout screen sends it: armor tier `armor`, six magazines of `ammo`, the
+    /// A deathmatch loadout as the Loadout screen sends it: a tank of grade `armor`, six magazines of `ammo`, the
     /// gun's parts.
     fn picks(weapon: &str, armor: u8, ammo: AmmoChoice, parts: &[&str]) -> LoadoutChoice {
         let d = GameData::embedded();
@@ -4204,7 +4186,7 @@ mod tests {
             weapon: weapon.into(),
             mags: vec![ammo; kit.mags as usize],
             attachments: parts.iter().map(|p| p.to_string()).collect(),
-            halo: HaloChoice::of_tier(kit, armor, &d.armor),
+            tank: TankChoice::new(armor),
             agent: String::new(),
             primary2: None,
             sidearm: None,
@@ -4212,75 +4194,55 @@ mod tests {
         }
     }
 
-    #[test]
-    fn halo_arcs_must_stay_within_the_tier_caps() {
-        let d = GameData::embedded();
-        let capped = choice("ar7_mako", AmmoChoice::STANDARD, "arm_bulwark_jugg");
-        let l = super::loadout_from_choice(&d, &capped, MatchMode::Range).unwrap();
-        assert_eq!(l.halo.tiers.legs, d.armor.loadout_tier_caps.legs);
-        assert_eq!(l.halo.tiers.torso, 4);
-        // the uncapped rare-loot halo is refused, not silently capped, in every mode
-        let raw = LoadoutChoice { halo: HaloChoice::new(d.armor.sockets), ..capped.clone() };
-        for mode in MatchMode::ALL {
-            assert_eq!(super::loadout_from_choice(&d, &raw, mode).err(), Some(LoadoutError::TierCap), "{mode:?}");
-        }
-    }
-
-    /// The gun range takes the deathmatch loadout too (user, 2026-10-12): a custom mixed halo (an old range preset) is
-    /// worn as the armor tier its head makes, on the one core, with six magazines of slot 1's ammo; no halo stays none.
-    /// No points limit there: T4 with the best ammo goes through.
+    /// The gun range takes the deathmatch loadout too (user, 2026-10-12): the tank picked, with six magazines of slot
+    /// 1's ammo; no tank stays none. No points limit there: a grade IV with the best ammo goes through.
     #[test]
     fn the_range_wears_the_deathmatch_picks_with_no_limit() {
         let d = GameData::embedded();
         let kit = d.rules.fixed_loadout(MatchMode::Range).unwrap();
-        let mut c = choice("ar7_mako", AmmoChoice::STANDARD, "arm_none");
-        c.halo = HaloChoice::new(ZoneTable { head: 2, torso: 6, arms: 0, legs: 2 });
+        let mut c = choice("ar7_mako", AmmoChoice::STANDARD, "0");
+        c.tank = TankChoice::new(3);
         let l = super::loadout_from_choice(&d, &c, MatchMode::Range).unwrap();
-        let tier = kit.tier_for(c.halo.tiers(&d.armor));
-        assert_eq!(l.halo.tiers, kit.armor_tier(tier).unwrap().tiers, "the armor tier its arcs make (T{tier})");
+        assert_eq!(l.tank.grade, 3);
         assert_eq!(l.weapon.mags.len(), kit.mags as usize);
-        c.halo = HaloChoice::default();
+        c.tank = TankChoice::NONE;
         let l = super::loadout_from_choice(&d, &c, MatchMode::Range).unwrap();
-        assert_eq!((l.halo.cores, l.weight), (ZoneTable::splat(0), vetf_sim::data::WeightClass::None));
+        assert_eq!((l.tank.grade, l.weight), (0, vetf_sim::data::WeightClass::None));
         let ap3 = AmmoChoice { kind: vetf_sim::data::AmmoKind::ArmorPiercing, tier: 3 };
         let rich = picks("ar7_mako", 4, ap3, &["mag_drum60"]);
         assert!(super::loadout_from_choice(&d, &rich, MatchMode::Tdm).is_err(), "over the deathmatch points");
         assert!(super::loadout_from_choice(&d, &rich, MatchMode::Range).is_ok(), "no limit in the range");
     }
 
-    /// Team deathmatch, free-for-all and the gun range wear one armor tier on the one halo core: each tier's
-    /// combination and weight class (DIRECTION_LOG 17).
+    /// Every mode takes one shield tank (DIRECTION_LOG 83): each grade holds and weighs what `shield.ron` says, and a
+    /// grade past the last is the last, never more.
     #[test]
-    fn deathmatch_players_wear_an_armor_tier() {
-        use vetf_sim::data::WeightClass::{Heavy, Light, Medium};
+    fn players_carry_one_shield_tank() {
         let d = GameData::embedded();
         for mode in MatchMode::ALL {
-            for (tier, arcs, weight) in [
-                (1, ZoneTable { head: 1, torso: 1, arms: 1, legs: 1 }, Light),
-                (2, ZoneTable { head: 2, torso: 2, arms: 2, legs: 2 }, Medium),
-                (3, ZoneTable { head: 3, torso: 3, arms: 1, legs: 1 }, Medium),
-                (4, ZoneTable { head: 4, torso: 4, arms: 3, legs: 2 }, Heavy),
-            ] {
-                let c = picks("ar7_mako", tier, AmmoChoice::STANDARD, &[]);
+            for grade in 1..=vetf_sim::shield::GRADES {
+                let c = picks("ar7_mako", grade, AmmoChoice::STANDARD, &[]);
                 let l = super::loadout_from_choice(&d, &c, mode).unwrap();
-                assert_eq!((l.halo.tiers, l.weight), (arcs, weight), "{mode:?} T{tier}");
-                assert_eq!(l.halo.cores, d.armor.cores_for_tiers(&arcs), "{mode:?} T{tier}: whole tiers of cores");
+                assert_eq!((l.tank, l.weight), (d.shield.tank(grade), d.shield.weight(grade)), "{mode:?} {grade}");
                 assert_eq!(l.weapon.mags.len(), 6, "six magazines");
             }
-            // NO HALO (DIRECTION_LOG 18): the host takes it, and the player wears nothing (no halo to draw,
-            // no shield, the lightest weight class)
+            // NO SHIELD (DIRECTION_LOG 18): the host takes it: no tank, the lightest weight class
             let l = super::loadout_from_choice(&d, &picks("ar7_mako", 0, AmmoChoice::STANDARD, &[]), mode).unwrap();
-            assert_eq!(l.halo.tiers, ZoneTable::splat(0), "{mode:?} NO HALO");
-            assert_eq!((l.halo.cores, l.weight), (ZoneTable::splat(0), vetf_sim::data::WeightClass::None), "{mode:?}");
+            assert_eq!((l.tank.capacity, l.weight), (0.0, vetf_sim::data::WeightClass::None), "{mode:?}");
             let std = d.ammo.long_name(AmmoChoice::STANDARD).unwrap();
-            assert_eq!(super::loadout_words(&d, &l), format!("ar7_mako mag_30 · NO HALO · {std} x6"));
+            assert_eq!(super::loadout_words(&d, &l), format!("ar7_mako mag_30 · NO SHIELD · {std} x6"));
+        }
+        let mut c = picks("ar7_mako", 4, AmmoChoice::STANDARD, &[]);
+        c.tank = TankChoice { grade: 200 };
+        if let Ok(l) = super::loadout_from_choice(&d, &c, MatchMode::Range) {
+            assert_eq!(l.tank, d.shield.tank(vetf_sim::shield::GRADES), "a made-up grade is no more than the best");
         }
     }
 
     #[test]
     fn attachments_must_fit_the_gun_once_per_category() {
         let d = GameData::embedded();
-        let mut c = choice("ar7_mako", AmmoChoice::STANDARD, "arm_none");
+        let mut c = choice("ar7_mako", AmmoChoice::STANDARD, "0");
         c.attachments = vec!["optic_reddot".into(), "grip_t2".into(), "laser".into()];
         let l = loadout_from_choice(&d, &c).unwrap();
         assert!(l.weapon.attachments.contains(&"grip_t2".to_string()));
@@ -4290,9 +4252,9 @@ mod tests {
         assert!(loadout_from_choice(&d, &c).unwrap().weapon.attachments.contains(&"grip_t3".to_string()));
         c.attachments = vec!["shield_front".into()];
         assert_eq!(loadout_from_choice(&d, &c).err(), Some(LoadoutError::Attachment), "the front shield is gone");
-        // Tiered parts pay their points: a full T3 Mako with T4 armour is over the total.
+        // Tiered parts pay their points: a full T3 Mako with a grade IV tank is over the total.
         c.attachments = vec!["stock_tube_t3".into(), "grip_t3".into(), "comp_556_t3".into()];
-        c.halo = HaloChoice::of_tier(&d.rules.deathmatch_loadout, 4, &d.armor);
+        c.tank = TankChoice::new(4);
         let tdm = super::loadout_from_choice(&d, &c, MatchMode::Tdm);
         assert_eq!(tdm.err(), Some(LoadoutError::OverBudget { cost: 11, budget: 8 }));
         c.attachments = vec!["bipod".into()];
@@ -4365,7 +4327,7 @@ mod tests {
 
     /// SCRAP CLAW carries no guns (DIRECTION_LOG 34), and the host turns them away in every mode: whatever the choice
     /// names (a rifle, a pistol, a PRIMARY 2, a sidearm) goes through as the claw frame with its PRIMARY stowed and no
-    /// PRIMARY 2 or sidearm; its life at 0.9 of the HP on the claw's hitboxes; and it pays for its halo
+    /// PRIMARY 2 or sidearm; its life at 0.9 of the HP on the claw's hitboxes; and it pays for its tank
     /// only (a pick that would put a gun frame over the points does not). The other frames keep their slot rules (no
     /// pistol as a main gun).
     #[test]
@@ -4391,23 +4353,23 @@ mod tests {
             let plain = picks("hc50_mastiff", 1, AmmoChoice::STANDARD, &[]);
             assert_eq!(super::loadout_from_choice(&d, &plain, mode).err(), Some(LoadoutError::WrongSlot), "{mode:?}");
         }
-        // The halo's points only: a full T3 Mako with T4 armour is over team deathmatch's total on a gun frame (11 of
-        // 8); on the claw only the armour counts.
-        let mut c = choice("ar7_mako", AmmoChoice::STANDARD, "arm_none");
+        // The tank's points only: a full T3 Mako with a grade IV tank is over team deathmatch's total on a gun frame (11 of
+        // 8); on the claw only the tank counts.
+        let mut c = choice("ar7_mako", AmmoChoice::STANDARD, "0");
         c.attachments = vec!["stock_tube_t3".into(), "grip_t3".into(), "comp_556_t3".into()];
-        c.halo = HaloChoice::of_tier(&d.rules.deathmatch_loadout, 4, &d.armor);
+        c.tank = TankChoice::new(4);
         let over = super::loadout_from_choice(&d, &c, MatchMode::Tdm).err();
         assert_eq!(over, Some(LoadoutError::OverBudget { cost: 11, budget: 8 }));
         c.frame = "scrap_claw".into();
-        assert!(super::loadout_from_choice(&d, &c, MatchMode::Tdm).is_ok(), "the claw pays for its halo only");
-        let halo =
-            vetf_sim::gear::loadout_cost(&d, MatchMode::Tdm, d.weapon("ar7_mako").unwrap(), &c.halo, &c.mags, &[]).halo;
+        assert!(super::loadout_from_choice(&d, &c, MatchMode::Tdm).is_ok(), "the claw pays for its tank only");
+        let tank =
+            vetf_sim::gear::loadout_cost(&d, MatchMode::Tdm, d.weapon("ar7_mako").unwrap(), &c.tank, &c.mags, &[]).tank;
         let paid = match super::loadout_within(&d, &c, MatchMode::Tdm, Some(0)) {
             Err(LoadoutError::OverBudget { cost, .. }) => cost,
             Ok(_) => 0,
             other => panic!("{other:?}"),
         };
-        assert_eq!(paid, halo);
+        assert_eq!(paid, tank);
     }
 
     /// SCRAP CLAW's guard on the host (DIRECTION_LOG 34): a bullet claimed from straight ahead at a claw player whose
@@ -4518,7 +4480,7 @@ mod tests {
         assert_eq!(default_loadout(&d, MatchMode::Ffa).frame, "standard", "a bot without a gun of its own");
     }
 
-    /// SKYSHOT (playtest round 4): the host gives everyone the Warden with its 6-12x scope, no halo and no
+    /// SKYSHOT (playtest round 4): the host gives everyone the Warden with its 6-12x scope, no shield and no
     /// throwables, whatever they picked, and any hit kills, on every zone and at any range. Standard does neither.
     #[test]
     fn skyshot_fixes_the_loadout_and_one_shot_kills() {
@@ -4528,7 +4490,7 @@ mod tests {
             let l = variant_loadout(&d, Variant::Skyshot, mode, None).expect("SKYSHOT carries its own loadout");
             assert_eq!(l.weapon.spec(&d).id, "vk50_warden", "{mode:?}");
             assert!(l.weapon.attachments.iter().any(|a| a == "optic_sniper"), "{:?}", l.weapon.attachments);
-            assert_eq!(l.halo.tiers, ZoneTable::splat(0), "no halo");
+            assert_eq!(l.tank.grade, 0, "no shield tank");
             assert_eq!(l.weight, vetf_sim::data::WeightClass::None);
             assert_eq!(l.throws, vetf_sim::throwable::ThrowKit::default(), "no throwables");
             assert_eq!(loadout_fuel(&d, &l), 0.0, "no jetpack fuel");
@@ -4538,15 +4500,15 @@ mod tests {
         let hit = |data: &GameData, zone: Zone| {
             let warden = l.weapon.spec(data);
             let mut health = Health::new(data.armor.zone_hp);
-            let mut halo = HaloState::full(&l.halo);
+            let mut shield = ShieldState::full(&l.tank);
             let mut report = vetf_sim::combat::resolve_hit(
                 warden,
                 l.weapon.ammo(0),
                 400.0,
                 zone,
                 &data.weapons.spill_to_torso,
-                &l.halo,
-                &mut halo,
+                &l.tank,
+                &mut shield,
                 &mut health,
                 1.0,
             );
@@ -4573,13 +4535,13 @@ mod tests {
         let worn = |p: Option<&LoadoutChoice>| {
             let l = variant_loadout(&d, Variant::Skyshot, MatchMode::Tdm, p).unwrap();
             let optic = vetf_sim::gear::optic_type(&d, l.weapon.spec(&d), &l.weapon.attachments).map(str::to_string);
-            (l.weapon.spec(&d).id.clone(), optic, l.weapon.mag_capacity, l.halo.tiers, l.weapon.mods.ads_time)
+            (l.weapon.spec(&d).id.clone(), optic, l.weapon.mag_capacity, l.tank.grade, l.weapon.mods.ads_time)
         };
         let plain = worn(None);
         assert_eq!((plain.0.as_str(), plain.1.as_deref()), ("vk50_warden", Some("optic_sniper")));
         let thermal = worn(Some(&pick("vk50_warden", &["optic_thermal", "mag_8", "warden_stock_folding", "supp_338"])));
         assert_eq!(thermal.1.as_deref(), Some("optic_thermal"), "the optic is theirs");
-        assert_eq!((thermal.2, thermal.3), (plain.2, plain.3), "the magazine and the halo stay the variant's");
+        assert_eq!((thermal.2, thermal.3), (plain.2, plain.3), "the magazine and the tank stay the variant's");
         let folding = d.attachment("warden_stock_folding").and_then(|a| a.ads_time).unwrap();
         let thermal_ads = d.attachment("optic_thermal").and_then(|a| a.ads_time).unwrap();
         assert!((thermal.4 - thermal_ads).abs() < 1e-6 && (thermal.4 - thermal_ads * folding).abs() > 1e-3, "no stock");
@@ -4590,7 +4552,7 @@ mod tests {
     }
 
     /// LAUNCHERS (playtest round 4): the host gives everyone the GL-6 (a gun no loadout offers, and the host still
-    /// refuses it as a pick), no halo, no throwables and no jetpack, in team deathmatch and free-for-all, a fresh
+    /// refuses it as a pick), no shield, no throwables and no jetpack, in team deathmatch and free-for-all, a fresh
     /// player (a bot added mid-match) too; hits are not one-shot kills.
     #[test]
     fn launchers_hand_out_the_launcher_and_nothing_else() {
@@ -4600,7 +4562,7 @@ mod tests {
             let l = variant_loadout(&d, Variant::Launchers, mode, None).expect("LAUNCHERS carries its own loadout");
             let spec = l.weapon.spec(&d);
             assert_eq!((spec.id.as_str(), spec.ballistics), ("gl6_bullfrog", vetf_sim::data::Ballistics::Grenade));
-            assert_eq!(l.halo.tiers, ZoneTable::splat(0), "no halo");
+            assert_eq!(l.tank.grade, 0, "no shield tank");
             assert_eq!(l.weight, vetf_sim::data::WeightClass::None);
             assert_eq!(l.throws, vetf_sim::throwable::ThrowKit::default(), "no throwables");
             assert_eq!(l.weapon.ugl_rounds, 0);
@@ -4642,8 +4604,8 @@ mod tests {
                 }
             }
             assert!(over(&picks("sk9_skink", 4, rip3, &[])), "T4 + RIP III");
-            assert!(host(&picks("sk9_skink", 0, rip3, &["skink_mag_60"])).is_ok(), "NO HALO + RIP III + extended");
-            assert!(host(&picks("ar7_mako", 0, ap(3), &["mag_drum60"])).is_ok(), "NO HALO + AP III + the drum");
+            assert!(host(&picks("sk9_skink", 0, rip3, &["skink_mag_60"])).is_ok(), "NO SHIELD + RIP III + extended");
+            assert!(host(&picks("ar7_mako", 0, ap(3), &["mag_drum60"])).is_ok(), "NO SHIELD + AP III + the drum");
             assert!(host(&picks("ar7_mako", 4, std, &["mag_drum60"])).is_ok(), "T4 + STD + the drum");
             assert!(host(&picks("ar7_mako", 3, ap(3), &["mag_45"])).is_ok(), "T3 + AP III + extended");
             assert!(host(&picks("ar7_mako", 2, ap(3), &["mag_drum60"])).is_ok(), "T2 + AP III + the drum");
@@ -4654,30 +4616,29 @@ mod tests {
             let l = host(&c).unwrap();
             assert_eq!((l.weapon.mag_capacity, l.weapon.mags.len()), (60, 6));
             let spec = l.weapon.spec(&d);
-            assert_eq!(loadout_cost(&d, mode, spec, &c.halo, &c.mags, &c.attachments).total(), budget);
+            assert_eq!(loadout_cost(&d, mode, spec, &c.tank, &c.mags, &c.attachments).total(), budget);
         }
     }
 
-    /// A client cannot ask a deathmatch for more than its picks: another halo core, a halo that is no armor
-    /// tier, a mix of ammo or fewer magazines are shaped to the picks before the checks (a loadout from an
+    /// A client cannot ask a deathmatch for more than its picks: a mix of ammo or fewer magazines are shaped to the picks before the checks (a loadout from an
     /// older build becomes its nearest picks), and what the picks cost is what the budget sees.
     #[test]
     fn deathmatch_loadouts_are_shaped_to_their_picks_before_the_checks() {
         let d = crate::loadout::tests::data_with_skink();
         let ap2 = AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 2 };
         let rip3 = AmmoChoice { kind: AmmoKind::Rip, tier: 3 };
-        let mut rich = mags("sk9_skink", &[ap2, AmmoChoice::STANDARD, rip3, ap2], "arm_none");
-        rich.halo = HaloChoice::new(ZoneTable { head: 4, torso: 4, arms: 0, legs: 0 });
+        let mut rich = mags("sk9_skink", &[ap2, AmmoChoice::STANDARD, rip3, ap2], "0");
+        rich.tank = TankChoice::new(2);
         // Every mode: the gun range takes the deathmatch picks too (user, 2026-10-12).
         for mode in MatchMode::ALL {
             let kit = d.rules.fixed_loadout(mode).unwrap();
             let l = super::loadout_from_choice(&d, &rich, mode).unwrap();
             assert_eq!(l.weapon.mags.len(), kit.mags as usize, "{mode:?}: six magazines");
             assert!(l.weapon.mags.iter().all(|m| m.choice == ap2), "{mode:?}: slot 1's ammo everywhere");
-            assert_eq!(l.halo.tiers, kit.armor[1].tiers, "{mode:?}: H2 T2 is armor T2");
+            assert_eq!(l.tank.grade, 2, "{mode:?}: the tank picked");
             // no magazine at all, or seven: refused, as everywhere
             for odd in [vec![], vec![AmmoChoice::STANDARD; 7]] {
-                let c = mags("ar7_mako", &odd, "arm_none");
+                let c = mags("ar7_mako", &odd, "0");
                 assert_eq!(super::loadout_from_choice(&d, &c, mode).err(), Some(LoadoutError::MagCount));
             }
         }
@@ -4688,7 +4649,7 @@ mod tests {
         let d = GameData::embedded();
         let std = AmmoChoice::STANDARD;
         let range = |m: &[AmmoChoice]| {
-            super::loadout_from_choice(&d, &mags("ar7_mako", m, "arm_none"), MatchMode::Range)
+            super::loadout_from_choice(&d, &mags("ar7_mako", m, "0"), MatchMode::Range)
                 .map(|l| l.weapon.mags.len())
         };
         assert_eq!(range(&[]), Err(LoadoutError::MagCount));
@@ -4701,16 +4662,16 @@ mod tests {
         let d = GameData::embedded();
         let shr = AmmoChoice { kind: AmmoKind::Shrapnel, tier: 1 };
         let rip = AmmoChoice { kind: AmmoKind::Rip, tier: 1 };
-        assert_eq!(loadout_from_choice(&d, &choice("ar7_mako", shr, "arm_none")).err(), Some(LoadoutError::Ammo));
-        assert_eq!(loadout_from_choice(&d, &choice("ar7_mako", rip, "arm_none")).err(), Some(LoadoutError::Ammo));
+        assert_eq!(loadout_from_choice(&d, &choice("ar7_mako", shr, "0")).err(), Some(LoadoutError::Ammo));
+        assert_eq!(loadout_from_choice(&d, &choice("ar7_mako", rip, "0")).err(), Some(LoadoutError::Ammo));
         // every mode (the gun range too) only takes slot 1's ammo: a bad later magazine is reloaded with it
-        let one_bad = mags("ar7_mako", &[AmmoChoice::STANDARD, shr], "arm_none");
+        let one_bad = mags("ar7_mako", &[AmmoChoice::STANDARD, shr], "0");
         assert!(super::loadout_from_choice(&d, &one_bad, MatchMode::Range).is_ok());
         assert!(loadout_from_choice(&d, &one_bad).is_ok());
-        let bad_first = mags("ar7_mako", &[shr, AmmoChoice::STANDARD], "arm_none");
+        let bad_first = mags("ar7_mako", &[shr, AmmoChoice::STANDARD], "0");
         assert_eq!(loadout_from_choice(&d, &bad_first).err(), Some(LoadoutError::Ammo));
         assert_eq!(
-            loadout_from_choice(&d, &choice("nope", AmmoChoice::STANDARD, "arm_none")).err(),
+            loadout_from_choice(&d, &choice("nope", AmmoChoice::STANDARD, "0")).err(),
             Some(LoadoutError::UnknownWeapon)
         );
     }
@@ -5019,19 +4980,19 @@ mod bot_tests {
             assert!(!fire, "no shot into the smoke");
         }
         let v = *app.world().get::<Vitals>(me).unwrap();
-        assert_eq!((v.health, v.halo.shield), (full.health, full.halo.shield), "untouched behind the smoke");
+        assert_eq!((v.health, v.shield), (full.health, full.shield), "untouched behind the smoke");
         app.world_mut().resource_mut::<HostThrows>().world.smokes.clear();
         let mut hurt = false;
         for _ in 0..600 {
             stand_on_the_arena_spawn(&mut app, bot);
             tick(&mut app);
             let v = app.world().get::<Vitals>(me).unwrap();
-            hurt |= v.health != full.health || v.halo.shield != full.halo.shield;
+            hurt |= v.health != full.health || v.shield != full.shield;
         }
         assert!(hurt, "with the smoke gone, it shoots");
     }
 
-    /// Fire burns whoever stands in it, over time, through the halo and health: a fire the host threw kills the
+    /// Fire burns whoever stands in it, over time, through the shield and health: a fire the host threw kills the
     /// host with nobody credited (a suicide, cause FIRE); an enemy's fire gives that enemy the kill. Someone
     /// standing beside it is untouched.
     #[test]
@@ -5059,17 +5020,18 @@ mod bot_tests {
             let full = *app.world().get::<Vitals>(me).unwrap();
             let left = |app: &App| {
                 let v = app.world().get::<Vitals>(me).unwrap();
-                v.health.hp.iter().map(|(_, h)| h.max(0.0)).sum::<f32>() + v.halo.total()
+                v.health.hp.iter().map(|(_, h)| h.max(0.0)).sum::<f32>() + v.shield.fuel
             };
             let before = left(&app);
-            // One second in it: four pulses' worth of damage, between the halo arc and health.
+            // One second in it: four pulses' worth of damage, between the shield and health.
             for _ in 0..d.net.tick_hz {
                 tick(&mut app);
             }
             let pulse = fd.dps * fd.pulse_s;
             let lost = before - left(&app);
             assert!(lost >= pulse * 3.5 && lost <= pulse * 4.5 + 1.0, "{lost} for {pulse} a pulse");
-            assert!(app.world().get::<Vitals>(me).unwrap().health.hp[fd.zone] < full.health.hp[fd.zone]);
+            let now = app.world().get::<Vitals>(me).unwrap();
+            assert!(now.shield.fuel < full.shield.fuel && now.health.hp == full.health.hp, "the shield takes it first");
             // Already hurt badly: the fire finishes them.
             {
                 let mut v = app.world_mut().get_mut::<Vitals>(me).unwrap();
@@ -5101,11 +5063,11 @@ mod bot_tests {
         }
     }
 
-    /// Corrosive gas (throwables round) eats health straight through the halo (its arcs keep their shield), a pulse
+    /// Corrosive gas (throwables round) eats health straight through the shield (it keeps its fuel), a pulse
     /// every `pulse_s`; an enemy thrower gets the kill (cause GAS), the thrower's own gas is nobody's; a bot far from
     /// the cloud is untouched.
     #[test]
-    fn gas_corrodes_health_not_the_halo_and_credits_an_enemy_thrower() {
+    fn gas_corrodes_health_not_the_shield_and_credits_an_enemy_thrower() {
         use crate::throwables::HostThrows;
         use vetf_sim::gas::{GasCloud, flood_fill};
         use vetf_sim::throwable::ThrowId;
@@ -5128,7 +5090,7 @@ mod bot_tests {
             let mut cloud = GasCloud::new(&g, ThrowId { owner, seq: 1 }, at, cells);
             cloud.age = (g.spread_s / d.tick_dt()) as u32 + 2;
             app.world_mut().resource_mut::<HostThrows>().world.gases.push(cloud);
-            let halo = app.world().get::<Vitals>(me).unwrap().halo.total();
+            let fuel = app.world().get::<Vitals>(me).unwrap().shield.fuel;
             let hp = |app: &App| {
                 app.world().get::<Vitals>(me).unwrap().health.hp.iter().map(|(_, h)| h.max(0.0)).sum::<f32>()
             };
@@ -5140,7 +5102,7 @@ mod bot_tests {
             let pulse = g.damage.dps * g.damage.pulse_s;
             let lost = before - hp(&app);
             assert!(lost >= pulse * 1.5 && lost <= pulse * 2.5 + 0.5, "{lost} for {pulse} a pulse");
-            assert_eq!(app.world().get::<Vitals>(me).unwrap().halo.total(), halo, "the halo keeps its shield");
+            assert_eq!(app.world().get::<Vitals>(me).unwrap().shield.fuel, fuel, "the shield keeps its fuel");
             {
                 let mut v = app.world_mut().get_mut::<Vitals>(me).unwrap();
                 v.health.hp.torso = 3.0;
@@ -5170,7 +5132,7 @@ mod bot_tests {
     }
 
     /// An EMP canister on its fuse (throwables round): the pulse stuns the host in reach (no damage: health and the
-    /// halo's shield as they were; the halo's regen held for the stun), for the strength's time, and spares the bot
+    /// shield's fuel as they were), for the strength's time, and spares the bot
     /// past its reach. A stunned bot sees nobody: it holds its fire for the stun, then shoots again.
     #[test]
     fn an_emp_stuns_without_damage_and_a_stunned_bot_holds_fire() {
@@ -5218,8 +5180,7 @@ mod bot_tests {
             "full strength at its feet: {:?}",
             v.wounds
         );
-        assert!(v.halo.regen_wait_s >= v.wounds.emp_s - 1e-3, "the halo's regen waits out the stun");
-        assert_eq!(v.halo.shield, full.halo.shield, "no shield taken");
+        assert_eq!(v.shield, full.shield, "no fuel taken");
         assert!(!app.world().get::<Vitals>(bot).unwrap().wounds.jammed(), "the bot 15 m away is past its reach");
         // Now a pulse at the bot (the host's): it holds its fire while stunned, then fires again.
         {
@@ -5297,7 +5258,7 @@ mod bot_tests {
     }
 
     /// A live free-for-all: the bot sees the host's head, turns, fires; its shots go through the host's normal
-    /// claim check and damage (the halo first, then health), the host dies with the bot credited (the kill, the
+    /// claim check and damage (the shield first, then health), the host dies with the bot credited (the kill, the
     /// death screen's killer and recap), and the bot, killed in turn, presses RESPAWN and comes back.
     #[test]
     fn a_bot_shoots_through_the_normal_path_scores_the_kill_and_respawns() {
@@ -5313,7 +5274,7 @@ mod bot_tests {
         for _ in 0..1800 {
             tick(&mut app);
             let v = app.world().get::<Vitals>(me).unwrap();
-            hurt |= v.halo != full.halo || v.health != full.health;
+            hurt |= v.shield != full.shield || v.health != full.health;
             if v.health.dead {
                 break;
             }
@@ -5406,7 +5367,7 @@ mod bot_tests {
 
     /// SCRAP CLAW's swipe through the host's tick (DIRECTION_LOG 30): the claw player presses Melee once (the input
     /// comes in as a bot's would), the swipe starts and ends its spawn protection, and when it lands the host hits the
-    /// enemy 1.9 m ahead once, on the head at eye level, for the swipe's damage through the halo arc first and then
+    /// enemy 1.9 m ahead once, on the head at eye level, for the swipe's damage through the shield first and then
     /// health, on the swiper's account (their life's damage dealt, the victim's last attacker). An enemy 2.2 m ahead
     /// is out of reach; a STANDARD player's press does nothing; nobody is hurt in the lobby.
     #[test]
@@ -5445,7 +5406,7 @@ mod bot_tests {
             app.world_mut().get_mut::<Vitals>(victim).unwrap().protected_s = 0.0;
             let pool = |app: &App| {
                 let v = app.world().get::<Vitals>(victim).unwrap();
-                v.health.hp.iter().map(|(_, h)| *h).sum::<f32>() + v.halo.total()
+                v.health.hp.iter().map(|(_, h)| *h).sum::<f32>() + v.shield.fuel
             };
             let before = pool(&app);
             tick(&mut app);

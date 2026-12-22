@@ -144,7 +144,7 @@ fn tell(links: &mut ClientLinks<MachineNews>, n: MachineNews) {
     }
 }
 
-/// What a machine's hit on a player does: through the halo on `zone` like a blast, a slow, the halo's regen held; the
+/// What a machine's hit on a player does: through the shield like a blast, a slow; the
 /// damage indicator points at the machine; a death is the machine's (no killer, cause MACHINE).
 #[allow(clippy::too_many_arguments)]
 fn hurt_player(
@@ -155,26 +155,21 @@ fn hurt_player(
     dmg: f32,
     from: Vec3,
     slow_s: f32,
-    regen_pause_s: f32,
     damage: &mut Query<&mut MessageSender<DamageTaken>>,
     deaths: &mut MessageWriter<PlayerDied>,
 ) {
-    let (e, lo, v, sp) = p;
+    let (e, _, v, sp) = p;
     if v.health.dead || v.protected_s > 0.0 || dmg <= 0.0 {
         return;
     }
-    let spec = lo.0.halo;
-    let Vitals { health, halo, wounds, .. } = &mut **v;
-    let out = vetf_sim::grenade::blast_hit(zone, dmg, &data.weapons.spill_to_torso, &spec, halo, health);
+    let Vitals { health, shield, wounds, .. } = &mut **v;
+    let out = vetf_sim::grenade::blast_hit(zone, dmg, &data.weapons.spill_to_torso, shield, health);
     wounds.sync(health, rules);
     if out.to_hp > 0.0 {
         wounds.tag_slow_s = wounds.tag_slow_s.max(data.combat.wounded.tag_slow_s);
     }
     if slow_s > 0.0 {
         wounds.tag_slow_s = wounds.tag_slow_s.max(slow_s);
-    }
-    if regen_pause_s > 0.0 {
-        halo.regen_wait_s = halo.regen_wait_s.max(regen_pause_s);
     }
     if let Ok(mut s) = damage.get_mut(sp.link) {
         s.send::<ReliableChannel>(DamageTaken { from, zone, shield: out.absorbed > 0.0 });
@@ -335,10 +330,10 @@ pub(crate) fn run_machines(
                         && let Ok((e, _, _, _, _, lo, v, sp)) = players.get_mut(e)
                     {
                         let mut p = (e, lo, v, sp);
-                        hurt_player(&data, &rules, &mut p, zone, dmg, from, 0.0, 0.0, &mut damage, &mut deaths);
+                        hurt_player(&data, &rules, &mut p, zone, dmg, from, 0.0, &mut damage, &mut deaths);
                     }
                 }
-                Order::Strike { victim, damage: dmg, zone, slow_s, regen_pause_s } => {
+                Order::Strike { victim, damage: dmg, zone, slow_s } => {
                     if !hurts {
                         continue;
                     }
@@ -355,7 +350,6 @@ pub(crate) fn run_machines(
                             dmg,
                             from,
                             slow_s,
-                            regen_pause_s,
                             &mut damage,
                             &mut deaths,
                         );
@@ -393,7 +387,7 @@ pub(crate) fn run_machines(
                 let Ok((e, _, _, mv, _, lo, v, sp)) = players.get_mut(e) else { continue };
                 let k = 1.0 - (mv.0.pos.distance(at) / radius).clamp(0.0, 1.0) * 0.5;
                 let mut p = (e, lo, v, sp);
-                hurt_player(&data, &rules, &mut p, Zone::Torso, dmg * k, at, 0.0, 0.0, &mut damage, &mut deaths);
+                hurt_player(&data, &rules, &mut p, Zone::Torso, dmg * k, at, 0.0, &mut damage, &mut deaths);
             }
         }
         for (_, hm, _, _) in list.iter_mut() {

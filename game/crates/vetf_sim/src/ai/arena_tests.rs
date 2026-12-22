@@ -217,8 +217,7 @@ fn a_hurt_bot_gets_out_of_sight() {
         a.agents[s].immortal = true;
         a.agents[bot].immortal = true;
         // No shield: the first round that lands is on its health.
-        a.agents[bot].halo.shield = crate::zone::ZoneTable::splat(0.0);
-        a.agents[bot].halo.regen_wait_s = 60.0;
+        a.agents[bot].shield = Default::default();
         a.run(8.0);
         a.finish();
         times.extend(a.agents[bot].stats.hit_to_cover_s.first().copied());
@@ -323,8 +322,7 @@ fn trace_a_hurt_bot() {
         let s = a.add_script(Some(Team::B), spot(18.0, 4.0, WEST, Team::B), Script::Sentry { target: id });
         a.agents[s].immortal = true;
         a.agents[bot].immortal = true;
-        a.agents[bot].halo.shield = crate::zone::ZoneTable::splat(0.0);
-        a.agents[bot].halo.regen_wait_s = 60.0;
+        a.agents[bot].shield = Default::default();
         a.run(8.0);
         a.finish();
         println!(

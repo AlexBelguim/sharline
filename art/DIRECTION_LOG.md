@@ -1212,6 +1212,25 @@
     on the back? with differetn collors and styls because i quite like the contrast of the green back"; it takes a backpack or a
     data module. Pictures of the port and the packs come before any pack is modelled.
 
+83. **2026-12-22, the shield becomes one liquid-fuelled shield (replaces items 41 and 51, and the per-part arcs of 17).**
+    The user: "i want to rework the shielding it is to complex lets just make a dune inspired shield, that is powered by a
+    liquid feul source the robots will have their tanks in the arms", vials refill it, it "should stops working when
+    empty", "4 different vails color and presuare able vessels and same for the place in the robots arm", and "just use hit
+    indications when we hit the shields with a bullet like in apex".
+    - **One shield round the whole body.** Every hit burns fuel; it never comes back by itself; an empty tank is no shield.
+    - **Four grades** of robot and vial (white, blue, violet, gold). A robot upgraded to a higher grade holds more
+      pressure: a denser vial needs one; a thinner vial fills it only part of the way. The denser the vial, the more it looks like a pressure vessel.
+    - **Vials are capped test tubes** with round ends ("like testtupe looking vails wiht caps"; the first ones looked "to
+      pointy"), and a bit longer than the first ones. They have the white frame's paint and quality.
+    - **No tank in the arm** ("lets just remove the inside bot tank and just add a infile port"): the forearm has a small
+      infill port, heavier with the grade, and the level shows on the HUD only. (Built and dropped first: a tank behind a
+      hatch in the forearm.)
+    - **The refuel is animated** ("can you make a refuel animation then?"): the gun goes away, the left forearm comes up, the
+      right hand jabs the vial straight into the port, thumb on top (no twist), it drains while the HUD level rises. Other players see it too.
+    - **A hit shows in the shield's colour** at the spot and on the hit marker; the hit that empties it shatters it.
+    - Mine, not the user's: the fuel left is only told to its owner; the sizes 40 / 60 / 80 / 100 (the old torso arcs, so
+      body shots take as many rounds as before); no worn armor plates.
+
 84. **2026-12-22, the UI goes premium, and only the finished things show.** The user: the UI "doesnt feel like the ui of
     a premium game but like that of a flash game", "lets just show the white frame for now and the harbour map and lets
     upgrade everything to a possible point one by one". This replaces the ink-and-cel menus of items 48, 54 and 61-67,
@@ -1255,6 +1274,16 @@
       its state light in a ring round the middle.
     - **The state light** wraps round the face and repeats on both shoulders, the back and the tail (our reading of the
       quests' need to read its state from far away).
+86. **2026-12-22, every other sight and gun at the MAKO's level.** The user on item 84's first gun: "so the other scopes
+    also need work right? tyhe gune looks good". So the MAKO's finish is approved and goes on everything:
+    - **Sights.** All eight others are remodelled with real small parts. The 1-3x gets its own model: a worn khaki housing
+      with a knurled ring, a throw lever and a zoom bar, seen round the aimed view, and a lit ring with four ticks round a
+      dot. The 3x shows its housing the same way. The red dot and the pistol dot are tiny soft-glowing dots.
+    - **Guns.** WARDEN, HERON, HORNET, BISON, LANTERNFISH, WALRUS, MASTIFF and WREN keep their shapes,
+      colours, sizes and hold. They get real screws, clamps and cables, engraved and printed marks, and worn surfaces.
+    - **Every gun has an animal mark and a maker** (ours, not the user's words): Northlight Ordnance, Vesper Arms, Granite
+      Arms Co., Trench Labs, Tusk Ordnance, Ironhound, Songbird. The stocks, grips, muzzles and tactical parts match.
+    - The user has not commented on the holo and the scope view in motion yet.
 
 87. **2026-12-22, the link spike, and robots throw from the palm.** The user: "the way we throw should be chanced right?
     als the throwing knife make no sense could we model something else that would fit the lore?" Of the ideas shown
@@ -1264,3 +1293,10 @@
       disrupts the enemy's link for a moment: 1.5 s thrown, 2.5 s stabbed. Proposed numbers, in `throwables.ron`.
     - The throw is the palm launch, the recommended one of the two shown: the thing hovers on a magnet before the open
       palm and is fired from there. The user has not picked between the two yet, so it can still change.
+    - **Aiming.** The user: "is a less janky and smooter to aim and get distance you want? it should look like a robot making
+      calculations maybe draw on the floor and show some math", "like how on show they do those "live calcutions
+      animations" on discovery". You look at a spot and the throw is worked out to end there. The user on the first clip:
+      "looks great", with a light shader or tint "like frame has less processiong power for vissuals", and "like the
+      screen is being used as a sketch paper"; on the sketch-paper clip: "i like the aim".
+    - Wall bounces are drawn for REARVIEW only so far ("this could maybe be a upgrade to the rearview bot?"). Whether
+      that, or all of the aiming, is REARVIEW's own is not decided.

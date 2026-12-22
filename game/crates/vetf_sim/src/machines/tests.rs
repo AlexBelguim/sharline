@@ -480,13 +480,13 @@ fn a_skitter_leaps_latches_and_discharges() {
     }
     assert!(acts.starts_with(&[Act::MeleeWindup, Act::Melee, Act::Latched]), "{acts:?}");
     let strike = orders.iter().find_map(|o| {
-        if let Order::Strike { victim, damage, regen_pause_s, .. } = o {
-            Some((*victim, *damage, *regen_pause_s))
+        if let Order::Strike { victim, damage, .. } = o {
+            Some((*victim, *damage))
         } else {
             None
         }
     });
-    assert_eq!(strike, Some((5, 25.0, 5.0)));
+    assert_eq!(strike, Some((5, 25.0)));
     assert!(orders.contains(&Order::Spent));
     assert!(!m.alive());
     let _ = s;

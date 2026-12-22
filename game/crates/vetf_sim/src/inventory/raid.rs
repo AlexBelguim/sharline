@@ -5,10 +5,9 @@
 //! - **The host owns it.** A client asks for a move ([`InvOp`]); the host runs [`RaidInv::apply`] (the one rule
 //!   function) and the result replicates back to the owner. Refusals say why ([`Refusal`]).
 //! - **Ports** ([`Port`]): PRIMARY, PRIMARY 2 and SIDEARM take guns the frame can hold in that slot (and the mode
-//!   carries), RIG a rig, BACKPACK a backpack.
-//! - **The halo** (DIRECTION_LOG 41): four body parts ([`Place::Halo`]: HEAD, TORSO, ARMS, LEGS) with core sockets
-//!   (`armor.ron` `sockets`). A HALO CORE stack dropped on a part fills its free sockets ([`RaidInv::cores`]); the rest
-//!   stays where it was. [`InvOp::Unsocket`] takes cores out as a stack. A part's tier and shield follow from its cores.
+//!   carries), RIG a rig, BACKPACK a backpack, TANK a shield tank.
+//! - **The shield tank** (DIRECTION_LOG 83) is worn in the TANK port. The fuel in it is the player's, not the item's: a
+//!   swapped tank takes over what it can hold, a tank on the ground is empty.
 //! - **Fitting** ([`InvOp::Fit`]): a part dropped on a gun goes on it (one per category); the part it replaces goes
 //!   where the new one came from (the same container or grid cells), else the first free place the player has (the rig
 //!   grid, the backpack, the bay), else the ground at their feet. A magazine dropped on a worn gun becomes its loaded
@@ -34,7 +33,6 @@
 use super::*;
 use crate::frame::FrameSpec;
 use crate::weapon::WeaponSlot;
-use crate::zone::{Zone, ZoneTable};
 
 // ---------------------------------------------------------------------------------------------- places
 
@@ -46,10 +44,12 @@ pub enum Port {
     Sidearm,
     Rig,
     Bag,
+    Tank,
 }
 
 impl Port {
-    pub const ALL: [Port; 5] = [Port::Primary, Port::Primary2, Port::Sidearm, Port::Rig, Port::Bag];
+    pub const ALL: [Port; 6] =
+        [Port::Primary, Port::Primary2, Port::Sidearm, Port::Rig, Port::Bag, Port::Tank];
     pub const GUNS: [Port; 3] = [Port::Primary, Port::Primary2, Port::Sidearm];
 
     pub fn index(self) -> usize {
@@ -81,6 +81,7 @@ impl Port {
             Port::Sidearm => "SIDEARM",
             Port::Rig => "RIG",
             Port::Bag => "BACKPACK",
+            Port::Tank => "SHIELD",
         }
     }
 }
@@ -102,8 +103,6 @@ pub enum GridRef {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Place {
     Port(Port),
-    /// A body part of the halo (its core sockets).
-    Halo(Zone),
     Pouch(u8),
     Med(u8),
     Throw(u8),
@@ -123,9 +122,7 @@ pub struct RaidInv {
     /// Bumped by every change.
     pub rev: u32,
     /// By [`Port::index`].
-    pub ports: [Option<Item>; 5],
-    /// HALO CORES socketed in each body part (at most `armor.ron` `sockets`).
-    pub cores: ZoneTable<u8>,
+    pub ports: [Option<Item>; 6],
     pub pouches: Vec<Option<Item>>,
     pub med: Vec<Option<Item>>,
     pub throws: Vec<Option<Item>>,
@@ -187,8 +184,6 @@ pub enum InvOp {
     Unload { mag: Uid },
     /// Everything searched in the open container that has room, in reading order.
     TakeAll,
-    /// Take `count` HALO CORES out of body part `zone` as a stack, to `to` (a grid cell, or another body part).
-    Unsocket { zone: Zone, count: u8, to: Place },
     /// Fit part (or magazine) `part` onto gun `gun`: the part it replaces goes where `part` came from (else the first
     /// free place, else the ground).
     Fit { part: Uid, gun: Uid },
@@ -257,7 +252,6 @@ impl RaidInv {
         Self {
             rev: 0,
             ports: Default::default(),
-            cores: ZoneTable::splat(0),
             pouches: vec![None; hip.mags as usize],
             med: vec![None; hip.med as usize],
             throws: vec![None; hip.throw as usize],
@@ -421,8 +415,6 @@ impl RaidInv {
             Place::Med(k) => slot(&mut self.med, k),
             Place::Throw(k) => slot(&mut self.throws, k),
             Place::Cell { grid, .. } => self.grid_mut(grid, open)?.take(uid).map(|p| p.item),
-            // Cores come out of a body part with `Unsocket`, not as an item.
-            Place::Halo(_) => None,
         }
     }
 
@@ -435,9 +427,8 @@ impl RaidInv {
             }
             (Place::Port(Port::Rig), ItemKind::Rig(_)) => true,
             (Place::Port(Port::Bag), ItemKind::Bag { .. }) => true,
+            (Place::Port(Port::Tank), ItemKind::Tank(_)) => true,
             (Place::Port(_), _) => false,
-            (Place::Halo(_), ItemKind::Core) => true,
-            (Place::Halo(_), _) => false,
             // Loose rounds: no magazines, so no pouches.
             (Place::Pouch(_), _) if self.loose_rounds => false,
             (Place::Pouch(_), ItemKind::Mag(_)) => true,
@@ -531,17 +522,6 @@ impl RaidInv {
                 self.ports[p.index()] = Some(item);
                 Ok(None)
             }
-            Place::Halo(z) => {
-                // A core stack fills the part's free sockets; the rest comes back.
-                let free = rules.data.armor.sockets[z].saturating_sub(self.cores[z]) as u16;
-                if free == 0 {
-                    return Err((item, Refusal::NoRoom));
-                }
-                let n = free.min(item.count);
-                self.cores[z] += n as u8;
-                item.count -= n;
-                Ok((item.count > 0).then_some(item))
-            }
             Place::Pouch(k) => match self.pouches.get_mut(k as usize) {
                 Some(s) => merge_into(s, item),
                 None => Err((item, Refusal::WrongPlace)),
@@ -622,11 +602,6 @@ impl RaidInv {
             Place::Cell { grid, x, y, rotated } => {
                 if let Some(g) = self.grid_mut(grid, open) {
                     g.items.push(Placed { x, y, rotated, item });
-                }
-            }
-            Place::Halo(z) => {
-                if let ItemKind::Core = item.kind {
-                    self.cores[z] = self.cores[z].saturating_add(item.count.min(255) as u8);
                 }
             }
         }
@@ -887,24 +862,6 @@ impl RaidInv {
                 });
                 out.gear = gear_place(place);
             }
-            InvOp::Unsocket { zone, count, to } => {
-                let n = count.min(self.cores[zone]);
-                if n == 0 {
-                    return Err(Refusal::Gone);
-                }
-                if to == Place::Halo(zone) {
-                    return Err(Refusal::WrongPlace);
-                }
-                self.cores[zone] -= n;
-                let stack = Item { uid: uids.fresh(), kind: ItemKind::Core, count: n as u16 };
-                match self.put(stack, to, rules, uids, open.as_mut().map(|o| &mut *o.grid)) {
-                    Ok(None) => {}
-                    Ok(Some(rest)) => self.cores[zone] += rest.count as u8,
-                    Err((_, why)) => return Err(why),
-                }
-                out.gear = true;
-                out.container = matches!(to, Place::Cell { grid: GridRef::Container, .. });
-            }
             InvOp::Fit { part, gun } => {
                 let fitted = self.fit(part, gun, rules, uids, open)?;
                 out = fitted;
@@ -1107,7 +1064,7 @@ impl RaidInv {
         uids: &mut UidGen,
         open: &mut Option<Open>,
     ) -> Result<Option<Outcome>, Refusal> {
-        if matches!(to, Place::Cell { .. } | Place::Halo(_)) {
+        if matches!(to, Place::Cell { .. }) {
             return Ok(None);
         }
         let there = match to {
@@ -1115,7 +1072,7 @@ impl RaidInv {
             Place::Pouch(k) => self.pouches.get(k as usize).and_then(|s| s.as_ref().map(|i| i.uid)),
             Place::Med(k) => self.med.get(k as usize).and_then(|s| s.as_ref().map(|i| i.uid)),
             Place::Throw(k) => self.throws.get(k as usize).and_then(|s| s.as_ref().map(|i| i.uid)),
-            Place::Cell { .. } | Place::Halo(_) => None,
+            Place::Cell { .. } => None,
         };
         let Some(there) = there else { return Ok(None) };
         let snapshot = self.clone();
@@ -1149,7 +1106,6 @@ impl RaidInv {
             Place::Med(k) => self.med.get_mut(k as usize).and_then(Option::as_mut),
             Place::Throw(k) => self.throws.get_mut(k as usize).and_then(Option::as_mut),
             Place::Cell { grid, .. } => self.grid_mut(grid, None).and_then(|g| g.find_mut(uid)).map(|p| &mut p.item),
-            Place::Halo(_) => None,
         };
         if let Some(i) = item.filter(|i| i.uid == uid) {
             f(i);
@@ -1158,10 +1114,10 @@ impl RaidInv {
 
     /// Everything the player carries but the link pocket, taken out (a wreck's contents), each item with its gun's
     /// magazine back in it.
-    pub fn strip(&mut self, inv: &InventoryFile, uids: &mut UidGen) -> Vec<Item> {
+    pub fn strip(&mut self, inv: &InventoryFile) -> Vec<Item> {
         let mut out = Vec::new();
         // The guns first (each takes its magazine), then the pouches, sockets and grids, then the rest of the gear.
-        for p in Port::GUNS.into_iter().chain([Port::Bag, Port::Rig]) {
+        for p in Port::GUNS.into_iter().chain([Port::Tank, Port::Bag, Port::Rig]) {
             if p == Port::Rig {
                 for v in [&mut self.pouches, &mut self.med, &mut self.throws] {
                     out.extend(v.iter_mut().filter_map(Option::take));
@@ -1178,12 +1134,6 @@ impl RaidInv {
         }
         let _ = self.resize(inv.hip_kit, (0, 0));
         self.loaded = [None; 3];
-        // The socketed cores drop too (DIRECTION_LOG 41).
-        let cores: u16 = self.cores.iter().map(|(_, c)| *c as u16).sum();
-        if cores > 0 {
-            out.push(Item { uid: uids.fresh(), kind: ItemKind::Core, count: cores });
-        }
-        self.cores = ZoneTable::splat(0);
         self.rev = self.rev.wrapping_add(1);
         out
     }
@@ -1192,7 +1142,7 @@ impl RaidInv {
 impl RaidInv {
     /// The inventory a life starts with, from its loadout: each gun in its port (one the frame cannot hold there goes to
     /// another gun port that takes it, else the bay) with its magazines in the pouches (each gun's first one loaded), the healing kit in the MED sockets, the
-    /// throwables (but the knives, which stay the KNIFE's) in the THROW sockets and the halo's cores in its parts. What finds no
+    /// throwables (but the knives, which stay the KNIFE's) in the THROW sockets and the shield tank in its port. What finds no
     /// pouch or socket goes to the bay; what does not fit there either is not carried.
     ///
     /// With loose rounds ([`Rules::loose`]) a gun keeps its first magazine's worth in its own (default) magazine and the
@@ -1294,7 +1244,9 @@ impl RaidInv {
                 }
             }
         }
-        r.cores = loadout.halo.cores.map(|z, c| (*c).min(data.armor.sockets[z]));
+        if loadout.tank.grade > 0 {
+            r.ports[Port::Tank.index()] = Some(Item::new(uids.fresh(), ItemKind::Tank(loadout.tank.grade)));
+        }
         for item in spare {
             let _ = r.stow_grids(item, rules, uids);
         }

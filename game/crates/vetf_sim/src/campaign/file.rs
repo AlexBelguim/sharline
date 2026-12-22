@@ -146,8 +146,8 @@ pub struct LoanerKit {
     #[serde(default)]
     pub attachments: Vec<String>,
     pub sidearm: Option<String>,
-    /// The armor tier of `rules.ron` `deathmatch_loadout.armor`, as the deathmatch loadout counts it (1: T1; 0: no halo).
-    pub armor_tier: u8,
+    /// The shield tank's grade (0: none).
+    pub tank: u8,
 }
 
 /// An enemy role a wave names (ENEMIES.md's units; until its NPC frames exist, a seat bot: CAMPAIGN.md 5).
@@ -233,6 +233,7 @@ pub struct ObjectiveDefaults {
     pub carry: CarryRules,
     pub defend: DefendRules,
     pub intel: IntelRules,
+    pub watch: WatchRules,
 }
 
 /// A zone is a cylinder (or box) from its point's height `below_m` down to `above_m` up.
@@ -293,6 +294,23 @@ pub struct DefendRules {
 pub struct IntelRules {
     /// F takes an intel item within this of the eye (m).
     pub reach_m: f32,
+}
+
+/// Watching a machine ([`Deed::Watch`]).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct WatchRules {
+    /// Its middle is within this of the eye (m) ...
+    pub range_m: f32,
+    /// ... and within this angle of the view (degrees), with nothing in between.
+    pub cone_deg: f32,
+}
+
+impl WatchRules {
+    /// Whether a frame looking along `dir` from `eye` has `at` in view, walls aside.
+    pub fn in_view(&self, eye: Vec3, dir: Vec3, at: Vec3) -> bool {
+        let to = at - eye;
+        to.length() <= self.range_m && to.angle_between(dir) <= self.cone_deg.to_radians()
+    }
 }
 
 // ---------------------------------------------------------------------------------------------- radio.ron, intel.ron
@@ -530,6 +548,8 @@ pub enum Deed {
     Arm,
     Reload,
     MagCheck,
+    /// Look at a machine that has not noticed anyone (`objectives.ron` `watch`).
+    Watch,
 }
 
 /// A set of deeds a frame does in one tick (every [`Deed`] but SEARCH), a bit each.
@@ -544,6 +564,7 @@ impl Deeds {
     pub const ARM: Deeds = Deeds(1 << 4);
     pub const RELOAD: Deeds = Deeds(1 << 5);
     pub const MAG_CHECK: Deeds = Deeds(1 << 6);
+    pub const WATCH: Deeds = Deeds(1 << 7);
 
     pub fn set(&mut self, d: Deeds, on: bool) {
         if on {
@@ -561,6 +582,7 @@ impl Deeds {
             Deed::Arm => Self::ARM,
             Deed::Reload => Self::RELOAD,
             Deed::MagCheck => Self::MAG_CHECK,
+            Deed::Watch => Self::WATCH,
             Deed::Search(_) => return false,
         };
         self.0 & bit.0 != 0
