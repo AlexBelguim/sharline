@@ -98,6 +98,20 @@ fn report_data(mut said: Local<bool>) {
 mod tests {
     use super::*;
 
+    /// Every mission's points on its own map, the maps in crates of their own too, and its boxes drawn as what they name.
+    #[test]
+    fn every_mission_stands_on_its_map() {
+        vetf_maps::register();
+        for m in data().missions.values() {
+            let level = vetf_sim::maps::by_name(&m.map).unwrap_or_else(|| panic!("{}: no map {}", m.id, m.map));
+            let bad = vetf_sim::campaign::check::on_level(m, &level);
+            assert!(bad.is_empty(), "{bad:#?}");
+            for b in m.loot.iter().flat_map(|l| &l.boxes) {
+                assert!(crate::world_loot::cabinet::art(&b.kind).is_some(), "{}: no box {}", m.id, b.kind);
+            }
+        }
+    }
+
     #[test]
     fn night_shift_plays_on_harbour_yard() {
         assert!(playable_on("harbour_yard"));

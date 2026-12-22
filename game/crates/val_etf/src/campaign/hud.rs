@@ -18,6 +18,7 @@ use crate::AppState;
 use crate::hud::HudSafeArea;
 use crate::hud_pieces::{Countdown, HudCountdown, HudTracker, Step, StepState};
 use crate::minimap::{MinimapObjectives, Objective};
+use crate::settings::Action;
 use crate::ui_kit::{self as kit, Face, UiFonts};
 use bevy::prelude::*;
 use lightyear::prelude::*;
@@ -527,6 +528,21 @@ pub fn prompt(m: &MissionFile, s: &MissionState, me: u64, eye: Vec3, dir: Vec3, 
     best.map(|(_, l)| l)
 }
 
+/// How to do the stage's first live objective that has a hint, with the player's own keys.
+pub fn hint(m: &MissionFile, s: &MissionState, key: &dyn Fn(Action) -> String) -> Option<String> {
+    s.stage_objectives(m)
+        .find(|(_, o, w)| matches!(w.phase, ObjPhase::Active | ObjPhase::InProgress) && o.hint.is_some())
+        .and_then(|(_, o, _)| Some(with_keys(o.hint.as_ref()?, key).to_uppercase()))
+}
+
+/// `text` with each `{Jump}` and the like (an [`Action`]'s name) as that action's key.
+fn with_keys(text: &str, key: &dyn Fn(Action) -> String) -> String {
+    Action::ALL.iter().fold(text.to_string(), |t, a| {
+        let name = format!("{{{a:?}}}");
+        if t.contains(&name) { t.replace(&name, &key(*a)) } else { t }
+    })
+}
+
 /// New feed items into the radio queue, the banner and the intel card.
 fn read_feed(
     time: Res<Time>,
@@ -622,16 +638,14 @@ fn update(
         let left = (end as f32 + data().campaign.debrief_s * hz - raid as f32) / hz;
         debrief(mf, &s.run, hz, left)
     });
-    let key = settings
-        .keybinds
-        .get(crate::settings::Action::Interact)
-        .iter()
-        .flatten()
-        .next()
-        .map_or("F".to_string(), |b| b.label());
-    let asked = state.zip(me).filter(|(_, (_, _, v, ..))| !v.health.dead && !over).and_then(|((mf, s), (id, _, _, mv, look))| {
-        prompt(mf, &s.run, id.0, mv.0.eye_pos(), vetf_sim::input::view_dir(look.yaw, look.pitch), &key)
-    });
+    let key_of = |a: Action| settings.keybinds.get(a).iter().flatten().next().map_or("?".to_string(), |b| b.label());
+    let key = key_of(Action::Interact);
+    let asked = state.zip(me).filter(|(_, (_, _, v, ..))| !v.health.dead && !over).and_then(
+        |((mf, s), (id, _, _, mv, look))| {
+            prompt(mf, &s.run, id.0, mv.0.eye_pos(), vetf_sim::input::view_dir(look.yaw, look.pitch), &key)
+                .or_else(|| hint(mf, &s.run, &key_of))
+        },
+    );
     let playing = view.playing.as_ref().filter(|_| state.is_some());
     let lead = state.and_then(|(_, s)| s.lead.as_ref()).filter(|_| !over);
     let show = |p: Part| match p {
@@ -752,9 +766,16 @@ mod tests {
             hurt: false,
             pressed: false,
             held: false,
+            deeds: Default::default(),
         }];
-        let inputs =
-            vetf_sim::campaign::MissionInputs { tick: 1, hz: 60.0, squad: &squad, enemies: &[], spawn_room: 6 };
+        let inputs = vetf_sim::campaign::MissionInputs {
+            tick: 1,
+            hz: 60.0,
+            squad: &squad,
+            enemies: &[],
+            open_boxes: &[],
+            spawn_room: 6,
+        };
         run.tick(&d, &inputs);
         let st = steps(m, &run.state, &|_| None);
         assert!(!st.is_empty(), "the first stage shows");
@@ -791,11 +812,18 @@ mod tests {
             hurt: false,
             pressed: false,
             held: false,
+            deeds: Default::default(),
         };
         for t in 1..4 {
             let f = [squad(eye, dir)];
-            let inputs =
-                vetf_sim::campaign::MissionInputs { tick: t, hz: 60.0, squad: &f, enemies: &[], spawn_room: 6 };
+            let inputs = vetf_sim::campaign::MissionInputs {
+                tick: t,
+                hz: 60.0,
+                squad: &f,
+                enemies: &[],
+                open_boxes: &[],
+                spawn_room: 6,
+            };
             run.tick(&d, &inputs);
         }
         assert_eq!(ask(&run, eye, dir).as_deref(), Some("HOLD F · HACK CRANE CONSOLE (6 S)"));
@@ -806,6 +834,32 @@ mod tests {
         assert!(ask(&run, off, (console - off).normalize()).unwrap().starts_with("GET CLOSER"));
         // across the yard: nothing
         assert_eq!(ask(&run, console + Vec3::new(30.0, 0.0, 30.0), dir), None);
+    }
+
+    /// Every key a mission's hints name is a real keybind, and the hint shown is the live objective's.
+    #[test]
+    fn hints_show_the_players_own_keys() {
+        let d = CampaignData::embedded();
+        for m in d.missions.values() {
+            for h in m.objectives().filter_map(|(_, o)| o.hint.as_ref()) {
+                let t = with_keys(h, &|_| "K".into());
+                assert!(!t.contains('{') && !t.contains('}'), "{}: {t}", m.id);
+            }
+        }
+        let m = d.mission("q1_nobody_home").unwrap();
+        let mut run = MissionRun::new(m, Difficulty::Standard, 0);
+        assert_eq!(hint(m, &run.state, &|_| "K".into()), None, "nothing before the stage runs");
+        let inputs = vetf_sim::campaign::MissionInputs {
+            tick: 1,
+            hz: 60.0,
+            squad: &[],
+            enemies: &[],
+            open_boxes: &[],
+            spawn_room: 6,
+        };
+        run.tick(&d, &inputs);
+        let h = hint(m, &run.state, &|a| format!("<{a:?}>")).unwrap();
+        assert!(h.starts_with("<MOVEFORWARD>") && h.ends_with("<JUMP> TO JUMP"), "{h}");
     }
 
     #[test]

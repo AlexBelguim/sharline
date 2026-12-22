@@ -5,6 +5,8 @@
 //! ([`crate::maps::design`]). Angles in degrees, design yaw (0 faces east, counter-clockwise).
 
 use crate::ai::BotSkill;
+use crate::inventory::Grant;
+use crate::machines::Kind;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -153,7 +155,11 @@ pub struct LoanerKit {
 pub struct RoleSpec {
     /// Its callsign on the kill feed and the scoreboard ("DOCKER", "FOREMAN").
     pub name: String,
+    /// A Caretakers' machine (`machines.ron`) in place of a seat bot: it has no gun of its own here.
+    #[serde(default)]
+    pub machine: Option<Kind>,
     /// Its gun (`weapons.ron` id) and sidearm.
+    #[serde(default)]
     pub weapon: String,
     #[serde(default)]
     pub sidearm: Option<String>,
@@ -507,6 +513,58 @@ pub enum ObjectiveKind {
     },
     /// Find the mission's intel items (optional objectives: CAMPAIGN.md 4.2).
     Intel { ids: Vec<String> },
+    /// Any living squad frame does this once (the tutorial quests).
+    Do(Deed),
+}
+
+/// Something a frame does, that a tutorial waits for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Deed {
+    Jump,
+    Sprint,
+    Slide,
+    Jet,
+    /// Open the mission's loot box with this id (once is enough, also before the objective shows).
+    Search(String),
+    /// Hold a gun with a round in it (it counts for as long as it is so).
+    Arm,
+    Reload,
+    MagCheck,
+}
+
+/// A set of deeds a frame does in one tick (every [`Deed`] but SEARCH), a bit each.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Deeds(pub u8);
+
+impl Deeds {
+    pub const JUMP: Deeds = Deeds(1);
+    pub const SPRINT: Deeds = Deeds(1 << 1);
+    pub const SLIDE: Deeds = Deeds(1 << 2);
+    pub const JET: Deeds = Deeds(1 << 3);
+    pub const ARM: Deeds = Deeds(1 << 4);
+    pub const RELOAD: Deeds = Deeds(1 << 5);
+    pub const MAG_CHECK: Deeds = Deeds(1 << 6);
+
+    pub fn set(&mut self, d: Deeds, on: bool) {
+        if on {
+            self.0 |= d.0;
+        }
+    }
+
+    /// Whether `d` is among them (never for a SEARCH: the run remembers the boxes).
+    pub fn has(self, d: &Deed) -> bool {
+        let bit = match d {
+            Deed::Jump => Self::JUMP,
+            Deed::Sprint => Self::SPRINT,
+            Deed::Slide => Self::SLIDE,
+            Deed::Jet => Self::JET,
+            Deed::Arm => Self::ARM,
+            Deed::Reload => Self::RELOAD,
+            Deed::MagCheck => Self::MAG_CHECK,
+            Deed::Search(_) => return false,
+        };
+        self.0 & bit.0 != 0
+    }
 }
 
 impl ObjectiveKind {
@@ -519,6 +577,7 @@ impl ObjectiveKind {
             ObjectiveKind::DefendStation { .. } => "DEFEND STATION",
             ObjectiveKind::Survive { .. } => "SURVIVE",
             ObjectiveKind::Intel { .. } => "INTEL",
+            ObjectiveKind::Do(_) => "DO",
         }
     }
 }
@@ -539,6 +598,10 @@ pub struct Objective {
     /// The world marker's short label (`None`: the tracker's line).
     #[serde(default)]
     pub marker: Option<String>,
+    /// How to do it, under the crosshair until it is done (a tutorial). `{Jump}` and the like (a keybind's name in the
+    /// settings) become the player's own key.
+    #[serde(default)]
+    pub hint: Option<String>,
 }
 
 /// What an objective did (a trigger's condition).
@@ -668,6 +731,30 @@ pub struct IntelSpot {
     pub at: P3,
 }
 
+/// Looting in a mission: the map's own loot spots and these boxes.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct MissionLoot {
+    /// The squad drops with nothing but the frame, and finds its gear (else: with the LOANER kit).
+    #[serde(default)]
+    pub empty_start: bool,
+    #[serde(default)]
+    pub boxes: Vec<LootBox>,
+}
+
+/// A container the mission lays, with the same things in it every time.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LootBox {
+    pub id: String,
+    pub at: P3,
+    /// Design yaw (degrees): the way its front faces.
+    #[serde(default)]
+    pub yaw: f32,
+    /// Its look (a container prop such as `duffel_bag`); its size comes from the `inventory.ron` `containers` kind in
+    /// that name.
+    pub kind: String,
+    pub items: Vec<Grant>,
+}
+
 /// The debrief's rewards (paid once the stash exists: CAMPAIGN.md 7.5).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Rewards {
@@ -709,6 +796,9 @@ pub struct MissionFile {
     pub waves: BTreeMap<String, Wave>,
     #[serde(default)]
     pub intel: Vec<IntelSpot>,
+    /// The mission loots (`None`: no looting, the squad fights with its LOANER kit).
+    #[serde(default)]
+    pub loot: Option<MissionLoot>,
     pub rewards: Rewards,
 }
 
@@ -734,6 +824,10 @@ impl MissionFile {
             Some(p) => Some(super::props::use_point(p)),
             None => self.places.get(id).map(|p| bevy(*p) + Vec3::Y),
         }
+    }
+
+    pub fn loot_box(&self, id: &str) -> Option<&LootBox> {
+        self.loot.as_ref()?.boxes.iter().find(|b| b.id == id)
     }
 
     /// Where a prop or place is (design frame).

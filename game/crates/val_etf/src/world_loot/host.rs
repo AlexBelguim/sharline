@@ -324,6 +324,11 @@ impl HostLoot {
         }
     }
 
+    /// The spots (or [`SpawnLoot::id`]s) of the containers players have open now.
+    pub fn open_spots(&self) -> Vec<String> {
+        self.carriers.values().filter_map(|c| self.spot_of.get(&c.open?).cloned()).collect()
+    }
+
     fn take_loose(&mut self, commands: &mut Commands, id: u32) -> Option<LooseItem> {
         let i = self.loose.iter().position(|l| l.id == id)?;
         if let Some(e) = self.entities.remove(&Thing::Item(id)) {
@@ -599,8 +604,20 @@ fn spawn(data: &GameData, level: &vetf_sim::level::Level, s: &SpawnLoot, loot: &
         let spec = data.inventory.container_spec(kind);
         let mut c = Container::new(0, spec.name.clone(), ContainerLook::Crate, at, s.yaw, pack(spec.grid, items, data));
         c.prop = Some("metal_crate".into());
+        // A box with a lid of its own, when all its lids open the one space.
+        if let Some(art) = super::cabinet::art(kind) {
+            let parts = super::cabinet::part_spaces(data, art);
+            if parts.iter().all(|p| *p == 0) {
+                c.prop = Some(kind.into());
+                c.parts = parts;
+            }
+        }
         c.pending = source.map(|src| (src, key.clone()));
-        loot.add_container(commands, c);
+        let id = loot.add_container(commands, c);
+        if let Some(c) = loot.containers.iter_mut().find(|c| c.id == id) {
+            c.spaces = vec![id];
+        }
+        loot.spot_of.insert(id, key.clone());
     };
     match &s.what {
         SpawnWhat::Box(kind) => {

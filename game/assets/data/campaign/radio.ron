@@ -76,5 +76,56 @@
             text: "The manifest is on the ground. Pick it up before it is lost.",
             priority: 1,
         ),
+        // QUEST 1, NOBODY HOME (nothing here may name the ship or the jar: the player learns of them in quest 3)
+        "pell_q1_land": (
+            speaker: Pell,
+            text: "You're down. Nobody shot at you. Take a look around, and start with the houses.",
+        ),
+        "pell_q1_tables": (
+            speaker: Pell,
+            text: "Tables laid. Doors open. Forty thousand people, and not one of them finished dinner.",
+        ),
+        "pell_q1_hush": (
+            speaker: Pell,
+            text: "The colony calls it the Hush. One night, eleven years ago. No bodies, no fight. Just nobody.",
+        ),
+        "pell_q1_cafe": (
+            speaker: Pell,
+            text: "A gun without magazines is a heavy stick. Try the cafe next door.",
+            priority: 1,
+        ),
+        "pell_q1_armed": (
+            speaker: Pell,
+            text: "Good. You decide when to use it. Now down the steps, towards the water.",
+            priority: 1,
+        ),
+        "pell_q1_down": (
+            speaker: Pell,
+            text: "Your frame is faster than it looks. Stretch its legs.",
+        ),
+        "pell_q1_yard": (
+            speaker: Pell,
+            text: "Harbour Yard. The lights still come on every evening, for no one. Check your magazine before you go on.",
+            priority: 1,
+        ),
+        "pell_q1_skitter": (
+            speaker: Pell,
+            text: "Something small is moving on the quay. It has seen better days. It will still jump at you.",
+            priority: 1,
+        ),
+        "pell_q1_pad": (
+            speaker: Pell,
+            text: "That was a port machine. It should have been counting boxes. The pad on Berth 1 is clear. Get to it.",
+            priority: 1,
+        ),
+        "pell_q1_ready": (
+            speaker: Pell,
+            text: "Pad's warm. Stand on it.",
+            priority: 1,
+        ),
+        "pell_q1_out": (
+            speaker: Pell,
+            text: "Got you. What you carry comes with you. That is how this works.",
+        ),
     },
 )

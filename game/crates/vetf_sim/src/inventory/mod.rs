@@ -471,6 +471,22 @@ impl InventoryFile {
         out
     }
 
+    /// Whether a grant names a real item, at least one of it.
+    pub fn grant_ok(&self, g: &Grant, data: &GameData) -> bool {
+        let ok = match &g.item {
+            ItemDef::Gun(w) => data.weapon(w).is_some(),
+            ItemDef::Part(p) => data.attachment(p).is_some_and(|a| a.cat != AttachmentCategory::Mag),
+            ItemDef::Mag(p) => data.attachment(p).is_some_and(|a| a.cat == AttachmentCategory::Mag),
+            ItemDef::Rounds(..) | ItemDef::Throw(_) => true,
+            ItemDef::Heal(h) => data.items.index(h).is_some(),
+            ItemDef::Core => true,
+            ItemDef::Rig(r) => self.rig(r).is_some(),
+            ItemDef::Bag(b) => self.bag(b).is_some(),
+            ItemDef::Key(k) => data.loot.keys.iter().any(|x| x.id == *k),
+        };
+        ok && g.count > 0
+    }
+
     /// The starter stash's items.
     pub fn starter_items(&self, data: &GameData, uids: &mut UidGen) -> Vec<Item> {
         self.starter.iter().flat_map(|g| self.grant_items(g, data, uids)).collect()
@@ -514,18 +530,7 @@ impl InventoryFile {
         }
         let mut uids = UidGen::default();
         for g in &self.starter {
-            let ok = match &g.item {
-                ItemDef::Gun(w) => data.weapon(w).is_some(),
-                ItemDef::Part(p) => data.attachment(p).is_some_and(|a| a.cat != AttachmentCategory::Mag),
-                ItemDef::Mag(p) => data.attachment(p).is_some_and(|a| a.cat == AttachmentCategory::Mag),
-                ItemDef::Rounds(..) | ItemDef::Throw(_) => true,
-                ItemDef::Heal(h) => data.items.index(h).is_some(),
-                ItemDef::Core => true,
-                ItemDef::Rig(r) => self.rig(r).is_some(),
-                ItemDef::Bag(b) => self.bag(b).is_some(),
-                ItemDef::Key(k) => data.loot.keys.iter().any(|x| x.id == *k),
-            };
-            if !ok || g.count == 0 {
+            if !self.grant_ok(g, data) {
                 return Err(format!("inventory: the starter's {:?} is not a real item", g.item));
             }
             for item in self.grant_items(g, data, &mut uids) {

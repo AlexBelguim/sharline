@@ -48,6 +48,8 @@ pub enum JoinInfo {
     /// Hosting with WHO CAN JOIN = Friends only: friends join from their Friends list (F7); there is no invite to
     /// share (it would let nobody else in). `ready`: the internet session is up.
     FriendsOnly { ready: bool },
+    /// Playing alone, with no network: nothing to share.
+    Offline,
 }
 
 /// What kind of state, for the colour of the headline.
@@ -59,6 +61,7 @@ pub enum JoinState {
     Unavailable,
     Address,
     FriendsOnly,
+    Offline,
 }
 
 impl JoinInfo {
@@ -66,6 +69,7 @@ impl JoinInfo {
     pub fn of(session: &Session, default_port: u16) -> Self {
         match session.role {
             Role::Offline => JoinInfo::None,
+            Role::Host if session.alone() => JoinInfo::Offline,
             Role::Host if session.access == JoinAccess::FriendsOnly => match &session.internet_error {
                 Some(error) => JoinInfo::Unavailable { error: error.clone(), lan: session.lan_addr },
                 None => JoinInfo::FriendsOnly {
@@ -107,6 +111,7 @@ impl JoinInfo {
             JoinInfo::Unavailable { .. } => JoinState::Unavailable,
             JoinInfo::Address { .. } => JoinState::Address,
             JoinInfo::FriendsOnly { .. } => JoinState::FriendsOnly,
+            JoinInfo::Offline => JoinState::Offline,
         }
     }
 
@@ -119,6 +124,7 @@ impl JoinInfo {
             JoinInfo::Address { lan_only: true, .. } => "LAN ADDRESS",
             JoinInfo::Address { lan_only: false, .. } => "DIRECT IP",
             JoinInfo::FriendsOnly { .. } => "FRIENDS ONLY",
+            JoinInfo::Offline => "OFFLINE",
         }
     }
 
@@ -133,6 +139,7 @@ impl JoinInfo {
             JoinInfo::Address { addr, .. } => addr.to_string(),
             JoinInfo::FriendsOnly { ready: false } => "PREPARING…".into(),
             JoinInfo::FriendsOnly { ready: true } => "FRIENDS JOIN FROM F7".into(),
+            JoinInfo::Offline => "JUST YOU".into(),
         }
     }
 
@@ -154,6 +161,7 @@ impl JoinInfo {
             JoinInfo::FriendsOnly { .. } => {
                 Some("Only your friends get in: they press JOIN on you in FRIENDS (F7), or accept your INVITE.".into())
             }
+            JoinInfo::Offline => Some("No network. Nobody can join this game.".into()),
         }
     }
 
@@ -173,6 +181,7 @@ impl JoinInfo {
             JoinInfo::Ready { .. } | JoinInfo::Preparing { .. } => "COPY INVITE",
             // Nothing to copy: the lobby's button just says why.
             JoinInfo::FriendsOnly { .. } => "FRIENDS ONLY",
+            JoinInfo::Offline => "OFFLINE",
             _ => "COPY ADDRESS",
         }
     }
@@ -250,6 +259,15 @@ mod tests {
         s.access = access;
         s.lan_addr = Some("192.168.1.23:47820".parse().unwrap());
         s
+    }
+
+    #[test]
+    fn a_game_played_alone_has_nothing_to_share() {
+        let mut s = host(JoinAccess::Offline);
+        s.lan_addr = None;
+        let info = JoinInfo::of(&s, 47820);
+        assert_eq!((info.clone(), info.state(), info.label()), (JoinInfo::Offline, JoinState::Offline, "OFFLINE"));
+        assert_eq!(info.copy_text(), None);
     }
 
     #[test]

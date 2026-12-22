@@ -523,8 +523,8 @@ fn save_now(settings: &Settings, ui: &mut UiState, timer: &mut SaveTimer) {
     }
 }
 
-/// Save half a second after the last change.
-fn save_soon(settings: Res<Settings>, mut ui: ResMut<UiState>, mut timer: ResMut<SaveTimer>, time: Res<Time>) {
+/// Save half a second after the last change (real time: a game played alone is paused under the settings).
+fn save_soon(settings: Res<Settings>, mut ui: ResMut<UiState>, mut timer: ResMut<SaveTimer>, time: Res<Time<Real>>) {
     if settings.is_changed() && !settings.is_added() {
         timer.0 = Some(SAVE_DELAY_S);
     }

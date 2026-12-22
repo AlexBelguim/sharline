@@ -281,6 +281,7 @@ pub fn access_help(access: crate::net::JoinAccess, port: u16) -> String {
         FriendsOnly => "Only your friends: they press JOIN on you in FRIENDS (F7), or accept your INVITE. \
                         No invite to share; no port forwarding."
             .into(),
+        Offline => "No network. Nobody can join this game.".into(),
     }
 }
 

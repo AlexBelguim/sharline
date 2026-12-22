@@ -4498,3 +4498,38 @@ DIRECTION_LOG 84. Code in `val_etf/src/weapon_models/optic_view.rs`, numbers in 
   leaves the outside dark. The gun moves to render layer 29 meanwhile, so the zoomed view never shows it.
 - **Model textures**: the reworked Mako has baked maps (2K body, 1K parts), and the holo its own set. The models keep
   their node names, sockets and magazine window extras.
+
+## 110. A game played alone: no network, and ESC pauses it (2026-12-22)
+
+For the tutorial quests, which are played alone and offline. `NetRequest::HostOffline { map, lobby }` starts the same
+game as `NetRequest::Host`, on the same server code, with these differences (`net.rs`):
+
+- `Session::access` is `JoinAccess::Offline` and `Session::alone()` is true. The host's own WHO CAN JOIN setting is left
+  as it was. No internet session, no LAN address, no invite, and friends see no game to join.
+- The server's socket is on `127.0.0.1` at any free port, so a taken hosting port doesn't stop the game. The seat check
+  has no free seats, so nothing else on the PC gets in either.
+- **The ESC menu pauses it** (`pause_alone`): virtual time stops, and the fixed ticks with it, while the ESC menu or a
+  screen opened from it is up. The network runs on real time, so a long pause drops nobody. The menu says "Paused", and
+  its last row is LEAVE GAME. Settings still save while paused (`save_soon` counts real time).
+- `val_etf --host <map> --live --offline` starts one from the command line.
+
+## 111. Tutorial quests are missions: QUEST 1, NOBODY HOME (2026-12-22)
+
+The first tutorial quest is a campaign mission on Harbour Front (`data/campaign/missions/q1_nobody_home.ron`), played
+alone and offline. What the mission files gained for it:
+
+- **`loot`**: a mission may loot. Looting is on while it is picked, `boxes` are containers with fixed items (`kind`: a
+  CONTAINERS prop whose parts open one space, such as `duffel` or `ammo_box`), and with `empty_start` the squad lands
+  with nothing but the frame. The map's own `extraction` loot spots are in play as well.
+- **`Do(...)` objectives**: Jump, Sprint, Slide, Jet, Search(box), Arm (a gun with a round in it), Reload, MagCheck. A
+  deed counts only once its objective is live, except Search: a box opened early counts later.
+- **`hint`** on an objective: a line under the crosshair until it is done. `{Jump}` and the like become the player's own
+  key. An INTERACT prompt in reach goes first.
+- **`machine`** on a role: the wave spawns a HOUND or SKITTER with `health_mult` of its health in place of a seat bot. It
+  hunts as it does anywhere; the wave's `behaviour` is not used.
+- A required INTEL objective marks the first item still to find. `respawn_<stage>` places are also where a lone frame's
+  new pod lands.
+
+`NetRequest::Mission { id }` starts one from the menu: offline, no lobby, and back to the menu after the debrief.
+HOST GAME's settings are not touched. The missions stand in a last chapter of `campaign.ron`, so the campaign's own
+missions keep their places.

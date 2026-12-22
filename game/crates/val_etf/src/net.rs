@@ -30,7 +30,7 @@ impl Plugin for NetPlugin {
             .init_resource::<RecentPending>()
             .add_message::<NetRequest>()
             .add_systems(Update, (poll_internet, follow_host_tick_rate, handle_requests, finish_closing).chain())
-            .add_systems(Update, follow_snapshot_rate)
+            .add_systems(Update, (follow_snapshot_rate, pause_alone))
             .add_systems(Startup, auto_start)
             .add_systems(OnEnter(AppState::InGame), arm_recent)
             .add_systems(OnEnter(AppState::MainMenu), drop_level)
@@ -51,6 +51,8 @@ pub enum JoinAccess {
     /// An internet session only friends get into: they join from their Friends list (the presence endpoint
     /// tells the host's bridge their session key first, `social`); the invite itself lets nobody else in.
     FriendsOnly,
+    /// Nobody: a game played alone, with no network ([`NetRequest::HostOffline`]). Never a HOST GAME choice.
+    Offline,
 }
 
 impl JoinAccess {
@@ -246,6 +248,13 @@ pub struct Session {
     pub access: JoinAccess,
 }
 
+impl Session {
+    /// Playing alone, with no network ([`NetRequest::HostOffline`]).
+    pub fn alone(&self) -> bool {
+        self.role == Role::Host && self.access == JoinAccess::Offline
+    }
+}
+
 /// Requests from the menu (or the command line).
 #[derive(Message, Debug, Clone)]
 pub enum NetRequest {
@@ -253,6 +262,17 @@ pub enum NetRequest {
     Host {
         map: String,
         lobby: bool,
+    },
+    /// The same game played alone, with no network: no invite, no LAN address, nobody can join, and the ESC menu
+    /// pauses it. HOST GAME's WHO CAN JOIN stays as the player set it.
+    HostOffline {
+        map: String,
+        lobby: bool,
+    },
+    /// A campaign mission (its id) played alone, with no network and no lobby: straight into it, and back to the menu
+    /// after it. HOST GAME's settings stay as the player set them.
+    Mission {
+        id: String,
     },
     Join {
         address: String,
@@ -275,7 +295,12 @@ pub enum NetRequest {
 fn auto_start(cli: Res<Cli>, mut requests: MessageWriter<NetRequest>) {
     if let Some(map) = &cli.host {
         let map = if map.is_empty() { "harbour_yard".into() } else { map.clone() };
-        requests.write(NetRequest::Host { map, lobby: !cli.live });
+        let lobby = !cli.live;
+        requests.write(if cli.offline {
+            NetRequest::HostOffline { map, lobby }
+        } else {
+            NetRequest::Host { map, lobby }
+        });
     } else if let Some(address) = &cli.join {
         requests.write(NetRequest::Join { address: address.clone() });
     }
@@ -512,7 +537,21 @@ fn handle_requests(
 ) {
     for req in requests.read() {
         match req {
-            NetRequest::Host { map, lobby } => {
+            NetRequest::Host { .. } | NetRequest::HostOffline { .. } | NetRequest::Mission { .. } => {
+                let offline = !matches!(req, NetRequest::Host { .. });
+                let (map, lobby, mission) = match req {
+                    NetRequest::Host { map, lobby } | NetRequest::HostOffline { map, lobby } => (map, *lobby, None),
+                    NetRequest::Mission { id } => match crate::campaign::data().mission(id) {
+                        Some(m) => (&m.map, false, Some(id.clone())),
+                        None => {
+                            session.status = Some(format!("There is no mission {id}"));
+                            session.host_error = true;
+                            continue;
+                        }
+                    },
+                    _ => continue,
+                };
+                let access = if offline { JoinAccess::Offline } else { host.access };
                 if session.role != Role::Offline {
                     continue;
                 }
@@ -524,21 +563,23 @@ fn handle_requests(
                         continue;
                     }
                 };
-                let port = host.port;
+                // The server wants a socket: alone, one on this machine only, at any free port (0).
+                let (ip, port) = if offline { (Ipv4Addr::LOCALHOST, 0) } else { (Ipv4Addr::UNSPECIFIED, host.port) };
                 if let Err(e) = check_port_free(port) {
                     warn!("{e}");
                     session.status = Some(e);
                     session.host_error = true;
                     continue;
                 }
-                let mode = crate::server::mode_for_map(map, host.mode);
+                let wanted = if mission.is_some() { vetf_net::MatchMode::Campaign } else { host.mode };
+                let mode = crate::server::mode_for_map(map, wanted);
                 // MAX PLAYERS within the mode's cap and the map's own (`maps.ron`).
                 let map_cap = maps.as_ref().and_then(|r| r.map(map)).map_or(u32::MAX, |m| m.max_players.max(2));
                 let max_players = hosted_players(&data, mode, host.max_players.min(map_cap));
                 session.internet_error = None;
-                if host.access.internet() {
+                if access.internet() {
                     // Friends only: a fresh, empty gate; the presence endpoint adds each friend who asks to join.
-                    let gate = (host.access == JoinAccess::FriendsOnly)
+                    let gate = (access == JoinAccess::FriendsOnly)
                         .then(|| gate.as_ref().map(|g| g.fresh()).unwrap_or_default());
                     match Bridge::host_gated(port, netcode_max_clients(max_players), gate) {
                         Ok(bridge) => session.internet = Some(bridge),
@@ -560,7 +601,8 @@ fn handle_requests(
                 commands.insert_resource(ReplicationMetadata::new(crate::server::snapshot_interval(snapshot_hz)));
                 // The lobby's seats can drop below the netcode's slots (a mode change): the seat check
                 // denies joiners once the match is full.
-                let seats = crate::server::Seats::new(netcode_max_clients(max_players) as u32);
+                let free = if offline { 0 } else { netcode_max_clients(max_players) as u32 };
+                let seats = crate::server::Seats::new(free);
                 let server = commands
                     .spawn((
                         Name::new("Server"),
@@ -573,7 +615,7 @@ fn handle_requests(
                             connection_request_handler: Some(seats.check()),
                             ..default()
                         }),
-                        LocalAddr(SocketAddr::new(Ipv4Addr::UNSPECIFIED.into(), port)),
+                        LocalAddr(SocketAddr::new(ip.into(), port)),
                         ServerUdpIo::default(),
                     ))
                     .id();
@@ -584,18 +626,19 @@ fn handle_requests(
                 let client = commands.spawn((Client, Name::new("HostClient"), LinkOf { server })).id();
                 commands.trigger(Start { entity: server });
                 commands.trigger(Connect { entity: client });
-                let lan = local_ipv4().map(|ip| SocketAddr::V4(SocketAddrV4::new(ip, port)));
+                let lan = if offline { None } else { local_ipv4() };
+                let lan = lan.map(|ip| SocketAddr::V4(SocketAddrV4::new(ip, port)));
                 session.role = Role::Host;
                 session.server = Some(server);
                 session.client = Some(client);
                 session.lan_addr = lan;
                 // An invite host gets its SL1 invite from the Iroh worker in a few seconds; Direct IP and
                 // LAN-only hosts are joined at ip:port (see `invite::JoinInfo`).
-                session.join_code = if host.access.internet() { None } else { lan.map(|a| a.to_string()) };
+                session.join_code = if access.internet() { None } else { lan.map(|a| a.to_string()) };
                 session.status = None;
                 session.host_error = false;
                 session.lobby_name = Some(host.lobby_name_for(&session.local_name));
-                session.access = host.access;
+                session.access = access;
                 if let Some(addr) = &session.join_code {
                     info!("friends join at {addr}");
                 }
@@ -608,10 +651,11 @@ fn handle_requests(
                     mode,
                     lobby_name,
                     max_players,
-                    *lobby,
+                    lobby,
                     rates,
-                    host.raid,
+                    host.raid && mission.is_none(),
                 );
+                commands.insert_resource(crate::campaign::host::QuestAsk(mission));
                 next.set(AppState::Connecting);
             }
             NetRequest::Join { .. } | NetRequest::JoinFriend { .. } => {
@@ -688,6 +732,15 @@ fn handle_requests(
                 next.set(AppState::MainMenu);
             }
         }
+    }
+}
+
+/// A game played alone stands still under the ESC menu (and what opens from it): virtual time stops, and the
+/// simulation's fixed ticks with it. A game others can be in never does.
+fn pause_alone(session: Res<Session>, screens: Option<Res<crate::screens::Screens>>, mut time: ResMut<Time<Virtual>>) {
+    let still = session.alone() && screens.is_some_and(|s| s.contains(crate::screens::Screen::Esc));
+    if time.is_paused() != still {
+        if still { time.pause() } else { time.unpause() }
     }
 }
 

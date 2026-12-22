@@ -110,18 +110,46 @@ pub fn spawn_group(
         let mut m = Machine::new(id, g.kind, spec, *feet, yaw, seed ^ id);
         m.pack = pack as u8;
         m.group = group;
-        commands.spawn((
-            Name::new(format!("{} {:x}", g.kind.label(), id)),
-            MachineTag { id, kind: g.kind },
-            MachineMove { pos: *feet, yaw, ..default() },
+        put(commands, m, group);
+    }
+    Some((group, spots.len()))
+}
+
+/// Spawns one machine with `health` (a share of its kind's) at `at`, a group of its own.
+pub fn spawn_one(
+    commands: &mut Commands,
+    spawner: &mut Spawner,
+    file: &MachinesFile,
+    kind: Kind,
+    health: f32,
+    at: Vec3,
+    yaw: f32,
+) -> Entity {
+    spawner.group += 1;
+    spawner.serial += 1;
+    let id = machine_id(spawner.serial);
+    let mut m = Machine::new(id, kind, file.kind(kind), at, yaw, id);
+    m.group = spawner.group;
+    let health = health.max(0.01);
+    m.hp.body *= health;
+    m.hp.parts.iter_mut().for_each(|h| *h *= health);
+    put(commands, m, spawner.group)
+}
+
+fn put(commands: &mut Commands, m: Machine, group: u32) -> Entity {
+    let (id, kind) = (m.id, m.kind);
+    commands
+        .spawn((
+            Name::new(format!("{} {:x}", kind.label(), id)),
+            MachineTag { id, kind },
+            MachineMove { pos: m.pose.pos, yaw: m.pose.yaw, ..default() },
             MachineStatus(m.status(0)),
             HostMachine::new(m, group),
             Replicate::to_clients(NetworkTarget::All),
             InterpolationTarget::to_clients(NetworkTarget::All),
             DespawnOnExit(AppState::InGame),
-        ));
-    }
-    Some((group, spots.len()))
+        ))
+        .id()
 }
 
 /// The gun range's test keys (host only): F10 a HOUND pack, F11 a SKITTER swarm ahead of the host, Ctrl+F10 clears.

@@ -139,6 +139,7 @@ pub fn mode_title(word: &str) -> &'static str {
 pub fn join_offer(session: &Session, players: u32, max: u32) -> JoinOffer {
     match session.role {
         Role::Offline => JoinOffer::NotInGame,
+        Role::Host if session.alone() => JoinOffer::NotInGame,
         _ if max > 0 && players >= max => JoinOffer::Full,
         Role::Host => {
             let invite = session.join_code.clone().filter(|c| crate::iroh_transport::parse_invite(c).is_some());

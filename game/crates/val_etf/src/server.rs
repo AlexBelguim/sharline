@@ -210,11 +210,14 @@ impl lightyear::connection::shared::ConnectionRequestHandler for SeatCheck {
 /// leave when someone joins, so they hold no seat here).
 fn count_seats(
     seats: Option<Res<Seats>>,
+    session: Option<Res<Session>>,
     matches: Query<&MatchState>,
     players: Query<(), (With<ServerPlayer>, Without<crate::bots::Bot>)>,
 ) {
     let (Some(seats), Some(m)) = (seats, matches.iter().next()) else { return };
-    let free = free_seats(m.max_players, players.iter().count());
+    // a game played alone has none, whatever its lobby holds
+    let alone = session.is_some_and(|s| s.alone());
+    let free = if alone { 0 } else { free_seats(m.max_players, players.iter().count()) };
     if seats.free() != free {
         seats.0.store(free, Ordering::Relaxed);
     }
