@@ -27,6 +27,7 @@ pub mod inspect;
 pub mod interior;
 mod laser_fx;
 pub mod muzzle_flash;
+pub mod pack;
 pub mod rain;
 pub mod rain_ik;
 pub mod rain_springs;
@@ -89,6 +90,7 @@ impl Plugin for RenderPlugin {
             .add_plugins(interior::InteriorPlugin)
             .add_plugins(rain::RainPlugin)
             .add_plugins(armor::ArmorPlugin)
+            .add_plugins(pack::PackPlugin)
             .add_plugins(frame_look::FrameLookPlugin)
             .add_systems(Startup, setup_menu_camera)
             .add_systems(FixedPostUpdate, (record_ads, record_footing))

@@ -48,23 +48,23 @@
             r: (upperarm: (out: 0.041, side: 0.041), lowerarm: (out: 0.032, side: 0.031), thigh: (out: 0.091, side: 0.083), calf: (out: 0.023, side: 0.064)),
         ),
         "r6": (
-            head: (half_w: 0.216, top: 0.245, front: 0.130, back: 0.149),
-            torso: (half_w: 0.220, front: 0.131, back: 0.215, top: 0.261, bottom: 0.310),
-            l: (upperarm: (out: 0.058, side: 0.057), lowerarm: (out: 0.096, side: 0.074), thigh: (out: 0.122, side: 0.093), calf: (out: 0.125, side: 0.094)),
-            r: (upperarm: (out: 0.058, side: 0.057), lowerarm: (out: 0.096, side: 0.074), thigh: (out: 0.122, side: 0.093), calf: (out: 0.125, side: 0.094)),
+            head: (half_w: 0.208, top: 0.248, front: 0.159, back: 0.104),
+            torso: (half_w: 0.120, front: 0.095, back: 0.126, top: 0.230, bottom: 0.219),
+            l: (upperarm: (out: 0.072, side: 0.062), lowerarm: (out: 0.050, side: 0.047), thigh: (out: 0.084, side: 0.070), calf: (out: 0.048, side: 0.056)),
+            r: (upperarm: (out: 0.072, side: 0.062), lowerarm: (out: 0.050, side: 0.046), thigh: (out: 0.084, side: 0.070), calf: (out: 0.048, side: 0.056)),
         ),
         "c3": (
-            head: (half_w: 0.151, top: 0.242, front: 0.129, back: 0.112),
-            torso: (half_w: 0.157, front: 0.116, back: 0.248, top: 0.221, bottom: 0.310),
-            l: (upperarm: (out: 0.056, side: 0.043), lowerarm: (out: 0.078, side: 0.067), thigh: (out: 0.102, side: 0.082), calf: (out: 0.101, side: 0.085)),
-            r: (upperarm: (out: 0.056, side: 0.043), lowerarm: (out: 0.078, side: 0.067), thigh: (out: 0.102, side: 0.082), calf: (out: 0.101, side: 0.085)),
+            head: (half_w: 0.097, top: 0.243, front: 0.132, back: 0.110),
+            torso: (half_w: 0.120, front: 0.108, back: 0.126, top: 0.280, bottom: 0.219),
+            l: (upperarm: (out: 0.072, side: 0.062), lowerarm: (out: 0.068, side: 0.064), thigh: (out: 0.071, side: 0.091), calf: (out: 0.080, side: 0.058)),
+            r: (upperarm: (out: 0.072, side: 0.062), lowerarm: (out: 0.068, side: 0.064), thigh: (out: 0.071, side: 0.091), calf: (out: 0.080, side: 0.058)),
         ),
         // ANDROID: the torso's back reaches over its field pack.
         "a1": (
-            head: (half_w: 0.119, top: 0.243, front: 0.126, back: 0.101),
-            torso: (half_w: 0.149, front: 0.114, back: 0.270, top: 0.213, bottom: 0.311),
-            l: (upperarm: (out: 0.050, side: 0.048), lowerarm: (out: 0.060, side: 0.055), thigh: (out: 0.092, side: 0.074), calf: (out: 0.092, side: 0.070)),
-            r: (upperarm: (out: 0.050, side: 0.048), lowerarm: (out: 0.060, side: 0.055), thigh: (out: 0.092, side: 0.074), calf: (out: 0.092, side: 0.070)),
+            head: (half_w: 0.097, top: 0.243, front: 0.132, back: 0.110),
+            torso: (half_w: 0.120, front: 0.095, back: 0.126, top: 0.202, bottom: 0.241),
+            l: (upperarm: (out: 0.072, side: 0.062), lowerarm: (out: 0.050, side: 0.047), thigh: (out: 0.084, side: 0.070), calf: (out: 0.048, side: 0.056)),
+            r: (upperarm: (out: 0.072, side: 0.062), lowerarm: (out: 0.050, side: 0.047), thigh: (out: 0.084, side: 0.070), calf: (out: 0.048, side: 0.056)),
         ),
         // SCRAP CLAW: the left arm is the claw (a big forearm), the right a thin rod.
         "sc2": (

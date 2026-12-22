@@ -71,17 +71,16 @@
         (
             id: "rearview",
             name: "REARVIEW",
-            // R6, the V-frame: huge shoulders, a hammerhead sensor bar, the teal-ringed rear camera on its back.
+            // R6: the ANDROID upgraded for seeing (DIRECTION_LOG 82): ivory chest and helmet, dark limbs, a sensor bar across
+            // the head, a camera on each shoulder.
             model: "r6",
             hp_mult: 1.0,
             move_speed_mult: 1.0,
             // The head box covers the whole 0.44 m hammerhead bar, a bigger headshot target than the standard head
             // (hitboxes.ron `hammerhead`; the trade-off once paid for its mirror, kept with the model).
             hitbox: "hammerhead",
-            // The deep V chest would swallow the stock at Rain's pocket: out past the chest to the shoulder plate,
-            // down under its lip, and a little back so the left hand (the forward shoulder of the bladed stance)
-            // still reaches the long guns' handguards. Every stock clears the chest; render_hold.py shows them all.
-            gun_offset: (0.16, -0.10, 0.06),
+            // The ANDROID's chest and arms, so the ANDROID's seat for the stock.
+            gun_offset: (0.10, -0.07, 0.07),
             // No passive for now (DIRECTION_LOG 42): its rear-view mirror is gone ("kinda weird to play with"); it gets
             // another vision skill later. The ability slot says so.
             passive: None,
@@ -111,18 +110,17 @@
         (
             id: "workframe",
             name: "WORKFRAME",
-            // C3: a salvaged work robot in slate and safety yellow with caged twin lamp eyes. STANDARD's numbers for
-            // now; its passive and ultimate come later.
+            // C3: the ANDROID upgraded for heavy work (DIRECTION_LOG 82): striped orange shoulders and breastplate, drum
+            // gauntlets, lifting beams down the legs. STANDARD's numbers for now; its passive and ultimate come later.
             model: "c3",
             hp_mult: 1.0,
             move_speed_mult: 1.0,
             hitbox: "standard",
-            // The boxy chest plate would swallow the stock at Rain's pocket: out to the right shoulder pad, down, and a
-            // little back for the left hand's reach.
-            gun_offset: (0.16, -0.10, 0.05),
+            // The ANDROID's chest and arms, so the ANDROID's seat for the stock.
+            gun_offset: (0.10, -0.07, 0.07),
             passive: None,
             ultimate: None,
-            description: "A salvaged work frame. No passive, no ultimate yet.",
+            description: "A heavy work frame with lifting braces. No passive, no ultimate yet.",
         ),
         (
             id: "android",

@@ -883,6 +883,13 @@ pub struct RainRig {
     graph: bool,
 }
 
+impl RainRig {
+    /// She is drawn with her distant mesh.
+    pub fn far(&self) -> bool {
+        self.far
+    }
+}
+
 /// Spawns the body a frame wearing `id` is drawn with ([`BodyModels::get`]: its own, else Rain) under a player:
 /// [`rain_ready`] finds its rig and dresses it in the player's own material. False: no body can be drawn.
 pub fn spawn_rain(parent: &mut ChildSpawnerCommands, models: &BodyModels, id: &str) -> bool {
@@ -1778,7 +1785,7 @@ mod tests {
         let game = GameData::embedded();
         let rearview = game.frame("rearview");
         let offset = v3(rearview.gun_offset);
-        assert!(offset.x > 0.1 && offset.y < 0.0, "out to the right and down: {offset}");
+        assert!(offset.x > 0.05 && offset.y < 0.0, "out to the right and down: {offset}");
         assert_eq!(v3(game.frame("standard").gun_offset), Vec3::ZERO, "Rain keeps her pocket");
         let loadout = |frame: &str| {
             PlayerLoadout(vetf_sim::player::Loadout::default_for(&game, vetf_net::MatchMode::Tdm).with_frame(frame))

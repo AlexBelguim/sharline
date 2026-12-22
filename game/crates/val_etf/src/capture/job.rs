@@ -529,6 +529,9 @@ pub struct CastFrame {
     /// The halo tier it wears on every part (0-4), shown as plates.
     #[serde(default)]
     pub armor: Option<u8>,
+    /// The pack on its back (a row of `pack_look.ron`, or "none"); default: the frame's usual one.
+    #[serde(default)]
+    pub pack: Option<String>,
 }
 
 /// A machine standing in a picture: `(kind: Hound, at: (x, y, z), heading_deg: 90, mind: "engaged")`.

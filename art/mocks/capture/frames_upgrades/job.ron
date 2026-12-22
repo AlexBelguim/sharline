@@ -1,0 +1,29 @@
+// The white frame (ANDROID) between its two upgraded versions, REARVIEW and WORKFRAME, on Harbour Yard's quay
+// (DIRECTION_LOG 82). The back row turns its back: the packs on the port they plug into.
+(
+    map: "harbour_yard",
+    out: "art/mocks/capture/frames_upgrades",
+    size: (1600, 900),
+    standard: [],
+    cast: (
+        frames: [
+            (frame: "rearview", at: (17.8, 58.2, 0.0), heading_deg: 157, armor: 0),
+            (frame: "android", at: (19.1, 58.6, 0.0), heading_deg: 165, armor: 0),
+            (frame: "workframe", at: (20.4, 58.2, 0.0), heading_deg: 175, armor: 0),
+            (frame: "android", at: (21.9, 58.2, 0.0), heading_deg: 350, armor: 0, pack: Some("field")),
+            (frame: "rearview", at: (23.0, 58.2, 0.0), heading_deg: 350, armor: 0, pack: Some("module_m")),
+            (frame: "workframe", at: (24.1, 58.2, 0.0), heading_deg: 350, armor: 0, pack: Some("module_l")),
+            (frame: "android", at: (25.2, 58.2, 0.0), heading_deg: 350, armor: 0, pack: Some("none")),
+            (frame: "rearview", at: (17.8, 51.0, 0.0), heading_deg: 20, armor: 3),
+            (frame: "workframe", at: (19.2, 51.0, 0.0), heading_deg: 20, armor: 3),
+        ],
+    ),
+    shots: [
+        (name: "trio", eye: (19.6, 54.4, 1.45), look_at: (19.2, 58.4, 0.95), fov: 58),
+        (name: "rearview_close", eye: (18.5, 56.2, 1.55), look_at: (17.8, 58.2, 1.2), fov: 48),
+        (name: "workframe_close", eye: (20.6, 56.1, 1.5), look_at: (20.4, 58.2, 1.15), fov: 52),
+        (name: "backs", eye: (23.2, 55.2, 1.6), look_at: (23.5, 58.2, 1.1), fov: 62),
+        (name: "armored", eye: (18.8, 53.9, 1.5), look_at: (18.5, 51.0, 1.0), fov: 56,
+         note: "both wearing armor, tier 3"),
+    ],
+)

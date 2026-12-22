@@ -303,6 +303,11 @@ class Hold:
 
         def load(rel):
             before = set(bpy.data.objects)
+            # The .blend's own "glTF Material Output" group has only the sockets its export needed; the importer would reuse it
+            # and miss the ones the guns' materials ask for.
+            for g in bpy.data.node_groups:
+                if g.name.startswith("glTF Material Output"):
+                    g.name = "robot export output"
             bpy.ops.import_scene.gltf(filepath=str(GAME / rel))
             new = [o for o in bpy.data.objects if o not in before]
             made.extend(new)

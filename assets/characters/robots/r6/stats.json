@@ -2,76 +2,74 @@
  "frame": "r6",
  "prefix": "R6",
  "skeleton_edits": {
-  "clavicle": 0.075,
-  "upperarm": 0.055,
-  "lowerarm": 0.08
+  "clavicle": 0.06,
+  "upperarm": 0.01,
+  "lowerarm": 0.025,
+  "shoulder_lift": 0.02,
+  "thigh": -0.06,
+  "calf": 0.06
  },
- "lod0_tris": 35704,
- "lod1_tris": 8000,
+ "lod0_tris": 64804,
+ "lod1_tris": 9000,
  "tris_by_bone": {
-  "spine_03": 6664,
-  "calf_l": 4920,
-  "thigh_l": 4720,
-  "fingers": 3248,
-  "clavicle_l": 2940,
-  "lowerarm_l": 2488,
-  "foot_l": 2128,
-  "head": 1996,
-  "upperarm_l": 1896,
-  "pelvis": 1436,
-  "hand_l": 960,
-  "spine_01": 604,
-  "spine_02": 532,
-  "ball_l": 488,
-  "lowerarm_twist_01_l": 440,
-  "neck_01": 244
+  "head": 10686,
+  "calf_l": 9564,
+  "spine_03": 8100,
+  "lowerarm_l": 4928,
+  "thigh_l": 4684,
+  "upperarm_l": 4148,
+  "clavicle_l": 3976,
+  "fingers": 3952,
+  "foot_l": 3408,
+  "pelvis": 3174,
+  "spine_02": 2468,
+  "neck_01": 1652,
+  "ball_l": 1472,
+  "hand_l": 1256,
+  "spine_01": 928,
+  "lowerarm_twist_01_l": 408
  },
- "head_top_m": 1.704,
+ "head_top_m": 1.7082,
  "bounds": [
   [
-   -0.939,
-   -0.217,
-   -0.0
+   -0.825,
+   -0.194,
+   0.0
   ],
   [
-   0.939,
-   0.205,
-   1.704
+   0.825,
+   0.113,
+   1.708
   ]
  ],
  "sockets": {
   "R6_SOCKET_Back": [
    0.0,
-   0.128,
-   1.19
+   0.115,
+   1.285
   ],
   "R6_SOCKET_Halo": [
    0.0,
-   -0.0045,
-   1.924
+   -0.032,
+   1.9282
   ],
   "R6_SOCKET_HandL": [
-   0.803,
-   -0.0041,
-   1.2621
+   0.6892,
+   -0.0038,
+   1.2865
   ],
   "R6_SOCKET_HandR": [
-   -0.8058,
-   -0.0246,
-   1.2719
+   -0.6921,
+   -0.0243,
+   1.2962
   ],
   "R6_SOCKET_HeadTop": [
-   0.0,
-   -0.0045,
-   1.704
-  ],
-  "R6_SOCKET_RearCam": [
-   0.0,
-   0.19,
-   1.335
+   -0.0,
+   -0.032,
+   1.7082
   ]
  },
- "arms_tris": 9032,
- "glb_mb": 6.73,
- "arms_glb_mb": 2.24
+ "arms_tris": 14692,
+ "glb_mb": 12.18,
+ "arms_glb_mb": 2.79
 }

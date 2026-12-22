@@ -1,7 +1,7 @@
 # Robot player frames: build notes
 
-The playable robot bodies (DIRECTION_LOG 24, `art/briefs/player_robots/README.md`): **R6** (the V-frame, REARVIEW's
-body), **C3** (the work-frame, WORKFRAME's body) and **SC2** (the first scrap robot, SCRAP CLAW's body; DIRECTION_LOG
+The playable robot bodies (DIRECTION_LOG 24, `art/briefs/player_robots/README.md`): **R6** (REARVIEW's
+body), **C3** (WORKFRAME's body) and **SC2** (the first scrap robot, SCRAP CLAW's body; DIRECTION_LOG
 30). Original designs, built procedurally in Blender; no TRELLIS, nothing copied.
 
 ## Rebuild
@@ -216,3 +216,22 @@ This replaces the smooth-shell build above. `frame_a1.py`:
   the grey seen between the legs is a panel on the inside of each thigh.
 - The worn armor (`armor_look.ron` `a1`) is still fitted to the older body: run `tools/armor_fit/fit.mjs a1` when the
   look is approved.
+
+## R6 and C3 rebuilt as upgrades of A1 (2026-12-22, DIRECTION_LOG 82)
+
+What the older sections say about R6's and C3's shapes, skeletons, paint and gun offsets describes the first builds, which
+are gone (git history has them). Now:
+
+- `frame_kin.py` holds what the kin share: A1's skeleton, hands, finish and sockets, the darker limb paint, `Dress` (builds
+  A1's parts with zones repainted or left out) and `port` (the back port: 17 x 18 cm plate, twist-lock ring, centre 1.285 m
+  up). `<P>_SOCKET_Back` sits on the port's face; packs will plug in there.
+- `frame_r6.py`: a sensor bar across the head (inside the `hammerhead` hitbox), shoulder cameras, antennas.
+  `frame_c3.py`: orange shoulders, breastplate, drum gauntlets, lifting beams on the arms and legs, a roll bar.
+- A1 has the bare port too. Its packs are models of their own: `../packs/` (`pack_shapes.py`, `pack_sheets.py`,
+  `build_packs.py`, `render_packs.py`), exported to `game/assets/characters/packs/` with their origin on the port's face; the
+  game hangs them on `<P>_SOCKET_Back` (`val_etf/src/render/pack.rs`, `pack_look.ron`). `VALETF_BACK=pack` builds A1 with the
+  pack of its reference picture, for a side-by-side only. `--views backs` renders the back from three-quarters.
+- A pack keeps in front of y = 0.122 at the port (its back plate); nothing on a frame may stand further out behind the neck
+  (C3's roll bar was pulled in for this).
+- They use A1's `gun_offset`, are in `frame_look.ron` `painted` (no flat look), and `armor_look.ron` has their measured fits.
+- About 65,000 (R6) and 69,000 (C3) triangles at LOD0, 9,000 at LOD1. Frame rate with a full match of them is unmeasured.

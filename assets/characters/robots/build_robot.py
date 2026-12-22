@@ -4,7 +4,7 @@
     blender -b --factory-startup --python-exit-code 1 -P assets/characters/robots/build_robot.py -- c3
 
 Flags: --quick (no bake, flat zone colours, small renders, nothing exported), --no-render, --no-export,
---views turnaround, --tex 2048, --samples 24.
+--views turnaround,backs, --tex 2048, --samples 24.
 
 Renders: the concept sheets' three views (front three-quarter, side, back) side by side and stacked under the concept
 (`<id>_vs_concept.jpg`). The renders with a gun (the hero shot, the pose sheet, the first-person arms and the gun-hold
@@ -188,6 +188,10 @@ for v, d in (("front34", (0.36, -1, 0.07)), ("side", (1, -0.06, 0.05)), ("back",
     if "turnaround" in views:
         R.a_pose(rig)
         turn.append(R.shoot(tmp / f"{FID}_{v}.png", d, CENTER, 1.86, res=res(800, 1060), lens=85, samples=smp))
+if "backs" in views:  # the back from behind the left shoulder, for the packs
+    R.a_pose(rig)
+    done.append(R.shoot(out / f"{FID}{os.environ.get('VALETF_BACK', '')}_back34.png", (0.62, 1, 0.16), Vector((0, 0, 1.02)), 1.52, res=res(1024, 1280),
+                        lens=85, samples=smp))
 if turn:
     sh = R.sheet(turn, out / f"{FID}_turnaround.jpg", cols=len(turn))
     done.append(sh)

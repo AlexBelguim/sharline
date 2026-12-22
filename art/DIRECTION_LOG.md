@@ -1211,6 +1211,11 @@
     CLAW. **Every frame gets the same big port on its back**: "i need designs that fit all so maybe have a big universal port
     on the back? with differetn collors and styls because i quite like the contrast of the green back"; it takes a backpack or a
     data module. Pictures of the port and the packs come before any pack is modelled.
+    REARVIEW and WORKFRAME are modelled on ANDROID's body with that port (`frame_kin.py`), and six packs are drawn
+    (`art/briefs/player_robots/_P_packs.jpg`); the user: "yes the backbaks look good". Packs 1, 2 and 3 (field backpack, medium and
+    large data module) are modelled first (`assets/characters/packs/`); 4, 5 and 6 follow. ANDROID has the bare port too, and
+    the worn backpack plugs into it as a part of its own (`pack_look.ron`: modes without backpacks show each frame's usual
+    pack; a raid shows the one worn, or the bare port). Both frames stay hidden by `showcase.ron` (item 84).
 
 84. **2026-12-22, the UI goes premium, and only the finished things show.** The user: the UI "doesnt feel like the ui of
     a premium game but like that of a flash game", "lets just show the white frame for now and the harbour map and lets

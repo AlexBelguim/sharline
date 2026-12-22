@@ -121,6 +121,7 @@ fn frame(world: &mut World, data: &vetf_sim::GameData, id: u64, f: &CastFrame) {
             }
         }
     };
+    let loadout = vetf_sim::player::Loadout { pack: f.pack.clone().unwrap_or_default(), ..loadout };
     let yaw = yaw_of(f.heading_deg);
     let mut mv = MoveState::spawn(design_to_bevy(Vec3::from(f.at)), 0.0);
     if f.crouched {

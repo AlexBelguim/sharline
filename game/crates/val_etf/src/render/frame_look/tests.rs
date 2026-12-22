@@ -32,7 +32,7 @@ fn the_robots_go_flat_and_rain_stays_as_she_is() {
     }
     let rain = super::super::rain::FALLBACK_MODEL;
     assert!(!d.flat_model(TextureStyle::Flat, rain) && !d.flat_model(TextureStyle::Vibrant, rain));
-    assert!(d.flat_model(TextureStyle::Vibrant, "c3") && !d.flat_model(TextureStyle::Original, "c3"));
+    assert!(d.flat_model(TextureStyle::Vibrant, "sc2") && !d.flat_model(TextureStyle::Original, "sc2"));
     for part in [Part::Body, Part::Arms] {
         let path = crate::config::assets_root().join(flat_path(rain, part));
         assert!(!path.exists(), "{} should not exist: Rain keeps her own look", path.display());
@@ -140,11 +140,11 @@ fn the_arms_go_flat_and_back() {
         .insert_resource(Settings::default());
     let flat = app.world_mut().resource_mut::<Assets<Image>>().add(Image::default());
     let mut textures = FlatTextures::default();
-    textures.0.insert(flat_path("r6", Part::Arms), Flat::Ready(flat.clone()));
+    textures.0.insert(flat_path("sc2", Part::Arms), Flat::Ready(flat.clone()));
     textures.0.insert(flat_path("rain", Part::Arms), Flat::Ready(flat.clone()));
     app.insert_resource(textures);
     let baked = app.world_mut().resource_mut::<Assets<StandardMaterial>>().add(StandardMaterial::default());
-    let root = app.world_mut().spawn(FpArms { model: "r6".into() }).id();
+    let root = app.world_mut().spawn(FpArms { model: "sc2".into() }).id();
     let arm = app.world_mut().spawn((SkinnedMesh::default(), MeshMaterial3d(baked.clone()), ChildOf(root))).id();
     let gun = app.world_mut().spawn((MeshMaterial3d(baked.clone()), ChildOf(root))).id();
     // Rain's arms keep their own material even with a flat texture at hand
