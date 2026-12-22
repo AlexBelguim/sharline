@@ -1200,3 +1200,5 @@
     look like battleships", "the robot should feel intense". So: ANDROID is to be the default frame; REARVIEW,
     WORKFRAME and SCRAP CLAW get no more work and are removed once the user is happy with ANDROID (this replaces item
     81's last sentence). Nothing is removed yet.
+    Later the same day: "the face can narrow to the front the face looks like to bulbous": the helmet now tapers from
+    the ears to a slim visor and chin.

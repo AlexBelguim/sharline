@@ -321,6 +321,16 @@ VISOR = [(200, 172), (300, 164), (345, 150), (408, 144), (428, 152), (432, 172),
          (360, 306), (326, 346), (290, 384), (200, 392)]
 
 
+def taper(f, z):
+    """The share of the helmet's width left at a front coordinate and height: full at the ears, a wedge toward the
+    visor, narrower still at the chin, a little drawn in at the rear."""
+    ear, nose = H(470, 0)[0], H(284, 0)[0]
+    front = max(0.0, min(1.0, (f - ear) / (nose - ear)))
+    low = max(0.0, min(1.0, (1.60 - z) / 0.11))
+    rear = max(0.0, min(1.0, (-f - 0.02) / 0.1))
+    return (1 - 0.45 * front) * (1 - 0.30 * low) * (1 - 0.14 * rear)
+
+
 def helmet(grow=1.0, w=0.094):
     """The helmet volume: the side outline carried across the head in flat facets, narrower at the chin and the
     rear."""
@@ -329,10 +339,13 @@ def helmet(grow=1.0, w=0.094):
     secs = [(s * w * grow, [(cx + (f - cx) * q * grow, cz + (z - cz) * q * grow) for f, z in pts])
             for s, q in [(-a, b) for a, b in reversed(ACROSS)] + ACROSS]
     sh = loft(WX(), secs)
+    # Folds where the taper starts, so every facet stays flat and no inner shell shows through.
+    for co, no in ((Vector((0, -H(470, 0)[0], 0)), Vector((0, 1, 0))), (Vector((0, 0.02, 0)), Vector((0, 1, 0)))):
+        bmesh.ops.bisect_plane(sh.bm, geom=sh.bm.verts[:] + sh.bm.edges[:] + sh.bm.faces[:], plane_co=co, plane_no=no)
+    bmesh.ops.remove_doubles(sh.bm, verts=sh.bm.verts[:], dist=0.0004)
     for v in sh.bm.verts:
-        low = max(0.0, min(1.0, (1.60 - v.co.z) / 0.11))
-        rear = max(0.0, min(1.0, (v.co.y - 0.02) / 0.1))
-        v.co.x *= (1 - 0.3 * low) * (1 - 0.14 * rear)
+        v.co.x *= taper(-v.co.y, v.co.z)
+    bmesh.ops.triangulate(sh.bm, faces=[f for f in sh.bm.faces if len(f.verts) > 4])
     return sh.bevel(0.0028, 2, 13.0)
 
 
@@ -350,11 +363,11 @@ def head(k):
         white = cut(white, side([tuple(p0 - nn), tuple(p1 - nn), tuple(p1 + nn), tuple(p0 + nn)]))
     k.add(white, b, "white", mirror=False)
     # A heavy brow that dips to the middle over the visor, and a chin that rises to meet it: a hard stare.
-    hood = keep(helmet(1.012), prism(FRONT_FRAME, [(-0.018, 1.640), (0.018, 1.640), (0.052, 1.651), (0.078, 1.666), (0.078, 1.700),
-                                                  (-0.078, 1.700), (-0.078, 1.666), (-0.052, 1.651)], 0.075, 0.4))
+    hood = keep(helmet(1.012), prism(FRONT_FRAME, [(-0.016, 1.639), (0.016, 1.639), (0.036, 1.650), (0.078, 1.670), (0.078, 1.700),
+                                                  (-0.078, 1.700), (-0.078, 1.670), (-0.036, 1.650)], 0.075, 0.4))
     k.add(hood.bevel(0.0016, 1, 40.0), b, "white", mirror=False)
-    guard = keep(helmet(1.012), prism(FRONT_FRAME, [(0.016, 1.539), (0.034, 1.530), (0.050, 1.510), (0.030, 1.47),
-                                                   (-0.030, 1.47), (-0.050, 1.510), (-0.034, 1.530), (-0.016, 1.539)], 0.075, 0.4))
+    guard = keep(helmet(1.012), prism(FRONT_FRAME, [(0.010, 1.539), (0.024, 1.530), (0.040, 1.510), (0.030, 1.47),
+                                                   (-0.030, 1.47), (-0.040, 1.510), (-0.024, 1.530), (-0.010, 1.539)], 0.075, 0.4))
     k.add(guard.bevel(0.0016, 1, 40.0), b, "white", mirror=False)
     k.add(helmet(0.972), b, "graphite", mirror=False)
     lens_ = keep(helmet(0.99), side([H(*p) for p in VISOR]))
@@ -388,8 +401,8 @@ def head(k):
     k.add(rim, b, "graphite", lod1=False, mirror=False)
     # Breather slots on the jaw, hoses from the underside down to the collar.
     for i in range(3):
-        f, z = H(352 + 16 * i, 436 - 9 * i)
-        k.add_sym(wbox(0.047, f, z, 0.012, 0.0022, 0.0075, bevel=0.0008), b, "graphite", lod1=False)
+        f, z = H(346 + 16 * i, 424 - 9 * i)
+        k.add_sym(wbox(0.047 * taper(f, z) / taper(0.0, z), f, z, 0.012, 0.0022, 0.0075, bevel=0.0008), b, "graphite", lod1=False)
     # The vent ridge on top of the cap.
     f1, z1 = H(575, 98)
     k.add(wbox(0.0, f1, z1, 0.018, 0.036, 0.0035, bevel=0.0015), b, "white_dk", lod1=False, mirror=False)

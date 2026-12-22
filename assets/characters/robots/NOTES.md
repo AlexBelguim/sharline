@@ -211,7 +211,8 @@ This replaces the smooth-shell build above. `frame_a1.py`:
   legs again in every frame of every clip, so ankles and feet stay where the clip put them (worst miss 7.5 mm).
 - Square shoulder caps ride on the clavicles, so they stay level however the arm hangs. They are baked apart from the
   arms (`BAKE_SHIFT`), as they only touch in the T-pose.
-- The helmet is flat facets (`ACROSS`) with a brow and a chin guard; the pelvis is one ivory shell from back to front;
+- The helmet is flat facets (`ACROSS`) with a brow and a chin guard, and narrows from the ears to the visor and chin
+  (`taper`); the pelvis is one ivory shell from back to front;
   the grey seen between the legs is a panel on the inside of each thigh.
 - The worn armor (`armor_look.ron` `a1`) is still fitted to the older body: run `tools/armor_fit/fit.mjs a1` when the
   look is approved.
