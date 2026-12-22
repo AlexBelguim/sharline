@@ -845,17 +845,17 @@ mod tests {
         assert_eq!(launched.len(), 1);
         // Worked out for the spot it looks at, however long it was held.
         assert_eq!(launched[0].style, crate::throwable::ThrowStyle::Aimed);
-        let l = launched[0];
+        let thrown = launched[0];
         let s = crate::throwable::aim::solve_throw(
             &d.throwables,
             &level,
-            l.kind,
+            thrown.kind,
             ms.eye_pos(),
             0.0,
             0.0,
             1.0 / d.net.tick_hz as f32,
         );
-        assert_eq!((l.vel, l.charge), (s.vel, s.charge));
+        assert_eq!((thrown.vel, thrown.charge), (s.vel, s.charge));
         assert_eq!(items.throw.left.smoke, 0);
         let mol = InputFrame { buttons: Buttons(Buttons::THROW_MOLOTOV), ..Default::default() };
         step(&d, &level, &l, &mut ms, &mut ws, &mut items, &mut wounds, &mol);

@@ -240,8 +240,8 @@ impl Pens<'_, '_, '_> {
     /// A line on the page, the first `k` of it.
     fn line(&mut self, points: &[Vec2], c: Color, k: f32) {
         let n = (points.len() as f32 * k).ceil() as usize;
-        let shaky: Vec<Vec3> =
-            points.iter().take(n).map(|p| *p + self.tremble() * 0.0016).map(|p| self.sheet.on(p)).collect();
+        let sheet = self.sheet;
+        let shaky: Vec<Vec3> = points.iter().take(n).map(|p| sheet.on(*p + self.tremble() * 0.0016)).collect();
         self.thin.linestrip(shaky, c);
     }
 

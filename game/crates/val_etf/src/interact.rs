@@ -204,7 +204,7 @@ pub(crate) fn host_interact(
         // The raid's keys, on their containers.
         if let Some(map) = extraction.as_ref().filter(|_| crate::extraction::is_extraction(&level.name)) {
             for (k, pos) in level_keys(&data, &level, &map.0, raids) {
-                pickups.lay(&mut commands, PickupKind::Key(k), pos, k as f32 * 1.7);
+                pickups.lay(&mut commands, PickupKind::Key(k), pos, k as f32 * 1.7, Vec3::ZERO);
             }
         }
         for (_, _, _, _, _, mut items) in &mut players {

@@ -308,7 +308,7 @@ pub(crate) fn host_step(
         if cut_s > 0.0
             && let Some(p) = players.iter().find(|p| p.1.0 == k.victim)
         {
-            host.world.stick(id, p.5.0.pos, vetf_sim::weapon::secs_to_ticks(cut_s, data.net.tick_hz));
+            host.world.stick(id, p.5.0.pos, vetf_sim::weapon::secs_to_ticks(cut_s, data.net.tick_hz).into());
         }
         send_to_every_client(&mut news, ThrowNews::KnifeHit { id, victim: k.victim, at: k.at, stuck_s: cut_s });
     }
