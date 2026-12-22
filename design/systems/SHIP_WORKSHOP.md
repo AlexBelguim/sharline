@@ -27,7 +27,7 @@ like gallaxy life or clash of clans".
 - **Decided:** the ship's outside; the inside is the builder itself, isometric, with the jar in the middle; no belts;
   machines run on a balance of production. So the builder is not a later step (this replaces the fixed hall view).
 - **Not answered yet:** the free plain frame, link range's meaning, and the proposals below.
-- Turrets and troops (DIRECTION_LOG 62) are not part of the first version.
+- Turrets and troops (DIRECTION_LOG 62) belong to the colonies, later.
 
 Mockup: `art/briefs/ship_vault/05_ship_page.png` (from `ship_page.html`; the numbers are examples).
 
@@ -89,6 +89,21 @@ While only Harbour Front is shown, danger means areas inside it. The areas are t
 - **The boss is not in every raid** (35 % is proposed in `CANON.md`), so level 4 asks for one boss part, not several.
 - Part names, sizes and counts are placeholders for data. None of these items exist in the game yet.
 
+## Space upgrades and colonies (2026-12-22)
+
+Alex, on the three limits: "yes could work this way we could add space upgrades but, like also we where planning on
+being able to create colonis right, after we do clear quest on plannets?"
+
+- **Decided:** the three limits (rare parts, power, floor), and floor as something you upgrade. The exact tiers in
+  the table above are still a proposal.
+- **Space upgrades (proposal):** the jar's level sets the most floor you can have. Between levels, extra pieces of floor
+  are bought one at a time with loot.
+- **Colonies were planned**, as bases: DIRECTION_LOG 61 (a base on a planet, mining it after a site is cleared) and 62
+  (seen from above, resources only, turrets, troops). `FLEET.md` 4-9 is the design: clear a mission's site, claim it,
+  land a base there. Nothing is built.
+- **Later stage.** The ship comes first. To leave room for colonies, the floor, machines and power are written as one
+  builder that takes a site (its size, its main building, its allowed machines), and the ship is its first site.
+
 ## Build order
 
 1. **Loot comes home.** Today an extracted player's loot is dropped when the raid ends: there is no saved stash. Save
@@ -98,3 +113,4 @@ While only Harbour Front is shown, danger means areas inside it. The areas are t
 4. **The pocket press** and the recycler.
 5. **The link antenna**, with the first weak-signal places on Harbour Front.
 6. The ship at raid start and the jar on death.
+7. Later: colonies on planets, with the same builder.
