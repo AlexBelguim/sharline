@@ -1627,11 +1627,7 @@ mod tests {
             yaw: 1.0,
             empty: false,
             parts_open: 0,
-            boxes: vec![vetf_sim::inventory::world::PartBox {
-                name: "drawer 1".into(),
-                lo: Vec3::ZERO,
-                hi: Vec3::ONE,
-            }],
+            boxes: vec![vetf_sim::inventory::world::PartBox { name: "drawer 1".into(), lo: Vec3::ZERO, hi: Vec3::ONE }],
         });
         let cell = Place::Cell { grid: GridRef::Container, x: 2, y: 1, rotated: true };
         for op in [

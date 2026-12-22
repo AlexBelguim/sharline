@@ -110,10 +110,7 @@ impl Plugin for ScanGlowPlugin {
             .add_systems(Render, prepare_pipelines.in_set(RenderSystems::Prepare))
             .add_systems(
                 Core3d,
-                scan_pass
-                    .in_set(Core3dSystems::EarlyPostProcess)
-                    .after(super::ink::InkSet)
-                    .before(temporal_anti_alias),
+                scan_pass.in_set(Core3dSystems::EarlyPostProcess).after(super::ink::InkSet).before(temporal_anti_alias),
             );
     }
 }
@@ -287,7 +284,8 @@ mod tests {
     #[test]
     fn the_scan_shader_compiles() {
         use naga_oil::compose::{
-            ComposableModuleDescriptor, Composer, NagaModuleDescriptor, ShaderDefValue, ShaderLanguage, ShaderType as St,
+            ComposableModuleDescriptor, Composer, NagaModuleDescriptor, ShaderDefValue, ShaderLanguage,
+            ShaderType as St,
         };
         use std::collections::HashMap;
         const STUB: &str = "#define_import_path bevy_core_pipeline::fullscreen_vertex_shader
@@ -319,10 +317,13 @@ mod tests {
                     ..Default::default()
                 })
                 .unwrap_or_else(|e| panic!("{}", e.emit_to_string(&composer)));
-            let mut v = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all());
+            let mut v =
+                naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all());
             v.validate(&module).unwrap_or_else(|e| panic!("multisampled {multisampled}: {e:?}"));
             let size = module.types.iter().find_map(|(_, t)| match &t.inner {
-                naga::TypeInner::Struct { span, .. } if t.name.as_deref().is_some_and(|n| n.starts_with("Scan")) => Some(*span),
+                naga::TypeInner::Struct { span, .. } if t.name.as_deref().is_some_and(|n| n.starts_with("Scan")) => {
+                    Some(*span)
+                }
                 _ => None,
             });
             assert_eq!(size.map(u64::from), Some(ScanGlow::min_size().get()));

@@ -656,11 +656,8 @@ mod tests {
     /// cabinet wins.
     #[test]
     fn f_reaches_a_fixtures_drawer_from_its_front() {
-        let drawer = |y: f32| PartBox {
-            name: "drawer".into(),
-            lo: Vec3::new(0.0, y, -0.3),
-            hi: Vec3::new(0.1, y + 0.2, 0.3),
-        };
+        let drawer =
+            |y: f32| PartBox { name: "drawer".into(), lo: Vec3::new(0.0, y, -0.3), hi: Vec3::new(0.1, y + 0.2, 0.3) };
         let desk = [drawer(0.2), drawer(0.5)];
         let fixtures = || [(9, 0.0, &desk[..])];
         let eye = Vec3::new(1.5, 0.6, 0.0);

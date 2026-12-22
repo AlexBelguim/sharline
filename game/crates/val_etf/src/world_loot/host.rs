@@ -19,8 +19,8 @@ use vetf_sim::inventory::gear::{GearMap, GunView, gun_view, loadout_of, read_loo
 use vetf_sim::inventory::haul::{Tally, bring_home};
 use vetf_sim::inventory::raid::{Open, Port, Rules};
 use vetf_sim::inventory::world::{
-    Container, ContainerLook, LooseItem, LootSource, LootTarget, PartBox, Search, SpotPlan, cabinet_sources, loot_target,
-    pack, plan_spot, roll_source, space_key, spot_in_play, spread,
+    Container, ContainerLook, LooseItem, LootSource, LootTarget, PartBox, Search, SpotPlan, cabinet_sources,
+    loot_target, pack, plan_spot, roll_source, space_key, spot_in_play, spread,
 };
 use vetf_sim::inventory::{Grid, InvOp, Item, RaidInv, Refusal, Uid, UidGen};
 use vetf_sim::loot::LootFile;
@@ -401,8 +401,7 @@ impl HostLoot {
                 c.spaces.get(s).copied().unwrap_or(c.id)
             };
             let boxes = super::cabinet::part_boxes(c.prop.as_deref(), &c.boxes, c.pos, c.yaw);
-            let counts =
-                |k: usize| c.part_live(k) && (known_empty || !self.emptied.contains(&(player, space(k))));
+            let counts = |k: usize| c.part_live(k) && (known_empty || !self.emptied.contains(&(player, space(k))));
             let parts = boxes.iter().enumerate().map(|(k, b)| (b.mid, counts(k)));
             let mask = vetf_sim::loot::scanner::reached(parts, from, range);
             if mask != 0 {

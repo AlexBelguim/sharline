@@ -162,8 +162,7 @@ fn with_the_scanner_the_furniture_always_stands() {
     let (mut desk, mut loose, mut lockers) = (0, 0, [0, 0]);
     for seed in 0..n {
         let laid = roll_standing(&spots, &groups, &["extraction"], seed, is_container);
-        let old: Vec<String> =
-            roll_spots(&spots, &groups, &["extraction"], seed).into_iter().map(|s| s.id).collect();
+        let old: Vec<String> = roll_spots(&spots, &groups, &["extraction"], seed).into_iter().map(|s| s.id).collect();
         let live: Vec<String> = laid.iter().filter(|(_, on)| *on).map(|(s, _)| s.id.clone()).collect();
         assert_eq!(live, old, "seed {seed}: in play is what used to be there");
         for id in ["desk", "g0", "g1", "g2"] {

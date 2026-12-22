@@ -46,7 +46,9 @@ impl Plugin for ScannerPlugin {
             .add_systems(Update, receive_asks.run_if(is_hosting))
             .add_systems(
                 Update,
-                ((press, hear).run_if(resource_exists::<SoundBank>), receive).chain().run_if(in_state(AppState::InGame)),
+                ((press, hear).run_if(resource_exists::<SoundBank>), receive)
+                    .chain()
+                    .run_if(in_state(AppState::InGame)),
             )
             .add_systems(PostUpdate, show.after(TransformSystems::Propagate))
             .add_systems(OnEnter(AppState::InGame), forget)
@@ -429,7 +431,8 @@ mod tests {
     #[test]
     fn the_uniform_finds_the_world_from_the_screen() {
         let d = vetf_sim::GameData::embedded();
-        let cam = GlobalTransform::from(Transform::from_xyz(4.0, 1.6, 2.0).looking_at(Vec3::new(0.0, 1.0, -3.0), Vec3::Y));
+        let cam =
+            GlobalTransform::from(Transform::from_xyz(4.0, 1.6, 2.0).looking_at(Vec3::new(0.0, 1.0, -3.0), Vec3::Y));
         let clip = Mat4::perspective_infinite_reverse_rh(1.2, 16.0 / 9.0, 0.05);
         let ping = Ping { from: Vec3::ZERO, t: 1.0, found: vec![] };
         let thing = Lit { at: Turned { mid: Vec3::new(0.0, 1.0, -3.0), ..at(0.0) }, loose: false, glow: 0.5 };
