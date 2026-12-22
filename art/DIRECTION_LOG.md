@@ -1202,3 +1202,15 @@
     81's last sentence). Nothing is removed yet.
     Later the same day: "the face can narrow to the front the face looks like to bulbous": the helmet now tapers from
     the ears to a slim visor and chin.
+
+84. **2026-12-22, a full rework of the guns, the sights and the scope view.** The user, with a photo through a real rifle
+    scope and a picture of a worn 2x sight: the guns "overall dont fit the vissual fidality i am aiming for", scopes
+    "in general should more look like this", and "the funs and optics just need a full rework".
+    - **Guns** get modelled small parts (screws, clamps, ribs), engraved and printed markings, and baked surfaces with
+      wear on the edges, scratches and dirt (`assets/weapons/gunlib`). Same size, sockets and hold as before.
+    - **The holo keeps its frame** ("the frame doesnt need to be tiinner the reticle just doesnt look like they do
+      irl"). Its mark is a fine glowing red ring with a tiny dot, drawn at infinity like a real one's.
+    - **Magnified scopes** show the world and the gun out of focus round a soft dark eyepiece, with a sharp zoomed view
+      and a fine ruled reticle in it. This replaces item 8d's plain thin cross. The thermal keeps its screen.
+    - A sight's small display shows charge or zoom, never rounds (the hard rule on ammo counters stands).
+    - One gun (the MAKO) and one sight (the holo) are done first, for the user to judge.

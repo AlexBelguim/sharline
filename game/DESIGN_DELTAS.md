@@ -4482,3 +4482,19 @@ DIRECTION_LOG 73-75. Code: `vetf_art/src/harbour/surface.rs` (data, uniform, the
   - Limits: a mover that parked on covered ground when it appeared keeps the cover under its first place away
     (movers' faces are read once, where they appear). A ground triangle more than 64 cells across grows nothing
     (far hills). Seabeds: a paint with a cover grows it under water too; give an underwater ground its own paint.
+
+## 109. Sights: a collimated holo mark and a scope picture with its surroundings (2026-12-22)
+
+DIRECTION_LOG 84. Code in `val_etf/src/weapon_models/optic_view.rs`, numbers in `weapon_models.ron`.
+
+- **The holo's mark** (`reticles`, `shaders/reticle.wgsl`) is drawn on the sight's `_Reticle` pane at infinity along the
+  gun's own axis, so a shift of the gun under the eye doesn't move it off the target. Line widths are in pixels. An
+  optic without a `reticles` row keeps its exported mark.
+- **The scope picture** (`scope_view`, `shaders/scope_view.wgsl`) covers the screen for every magnified optic but the
+  thermal: a clear window onto the zoomed view, the ruled reticle, the eyepiece, and the surroundings out of focus. The
+  reticle does not change size with the zoom.
+- **The surroundings** come from a second camera, a child of the view camera, on only while a scope is up. It draws the
+  whole scene again in a 360 px high picture; what that costs has not been measured. `surround: false` turns it off and
+  leaves the outside dark. The gun moves to render layer 29 meanwhile, so the zoomed view never shows it.
+- **Model textures**: the reworked Mako has baked maps (2K body, 1K parts), and the holo its own set. The models keep
+  their node names, sockets and magazine window extras.
