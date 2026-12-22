@@ -20,6 +20,13 @@
             found: "A note on the kitchen table: \"Soup is on the stove. Start without me, I only want to see why the harbour went so quiet. Back before it is cold.\"",
         ),
         (
+            id: "still_running", title: "Still running", map: "harbour_front", place: "The port gate",
+            after: ["nobody_home"],
+            mission: Some("q2_still_running"),
+            story: "Nobody has worked this port for eleven years, and the lights are still on. Go in by the front gate, see what is still at work, and get out by the pad in the Backreach.",
+            found: "The gate's log, open on its last page. Birds: let through. Trucks: let through. One arrival by line, today. Next to it, in a hand no person writes: \"Not permitted. Asked twice.\"",
+        ),
+        (
             id: "missing_manifest", title: "Missing manifest", map: "harbour_front", place: "Records office",
             story: "Everything that crosses the quay is written down in customs' records office. One drawer stands empty.",
             steps: [
