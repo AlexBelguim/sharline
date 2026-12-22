@@ -108,6 +108,18 @@ being able to create colonis right, after we do clear quest on plannets?"
 - **Later stage.** The ship comes first. To leave room for colonies, the floor, machines and power are written as one
   builder that takes a site (its size, its main building, its allowed machines), and the ship is its first site.
 
+### What colonies are for: shield fluid and ammo (idea, 2026-12-22)
+
+Alex: "like maybe the shield fluid and bullets needs some material you can in the mid to late game farm on planets".
+
+- **Proposal, by vial tier:** white and blue fluid and standard ammo are made on the ship from common harbour loot,
+  always. Violet and gold fluid and the armour-piercing tiers need a planet material too.
+- **They also need a part from a raid**, so a colony makes the good supplies steadier and never replaces raids.
+- **You can still find** violet and gold vials and good ammo in raids, so a player with no colony is not shut out.
+- **Changes an older proposal:** `FLEET.md` 11 says bases never make anything that helps in a fight. With this idea
+  they supply the material, and the ship still makes the item. If Alex keeps the idea, that rule is rewritten.
+- One material for fluid and one for ammo, from different planets, would give a reason for a second colony.
+
 ## Build order
 
 1. **Loot comes home.** Today an extracted player's loot is dropped when the raid ends: there is no saved stash. Save
