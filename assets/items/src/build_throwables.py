@@ -11,7 +11,7 @@
 | Gas     | a squat acid-green canister with a domed valve top, a hazard band and glowing nanite slits         |
 | (40 mm) | the launcher's 40 mm round in flight (not an item): brass case, olive nose, glowing amber base     |
 
-The knife keeps its own models (models/weapons/knife/). Each stands on Z = 0; item_visuals.ron carries its centre
+The link spike keeps its own models (models/weapons/link_spike/). Each stands on Z = 0; item_visuals.ron carries its centre
 height so the hand and the flight turn it about its middle. Writes game/assets/models/items/throwables/<kind>.glb and
 assets/items/throwables/throwables.blend.
 """

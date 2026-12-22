@@ -85,5 +85,10 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
         out.color = apply_pbr_lighting(pbr_input);
     }
     out.color = main_pass_post_lighting_processing(pbr_input, out.color);
+    // A body marks its pixels for the sketch picture (sketch.wgsl), which keeps players clear; nothing else reads it.
+    // Our own arms (shape.w) are part of the picture.
+    if rim.shape.w < 0.5 {
+        out.color.a = 0.25;
+    }
     return out;
 }

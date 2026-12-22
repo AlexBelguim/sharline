@@ -90,6 +90,10 @@ pub struct InkOutline {
     pub near_view: Vec4,
 }
 
+/// The outline pass, for passes that go after it.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct InkPass;
+
 pub struct InkPlugin;
 
 impl Plugin for InkPlugin {
@@ -104,7 +108,7 @@ impl Plugin for InkPlugin {
         render_app
             .add_systems(RenderStartup, init_pipeline)
             .add_systems(Render, prepare_pipelines.in_set(RenderSystems::Prepare))
-            .add_systems(Core3d, ink_pass.in_set(Core3dSystems::EarlyPostProcess).before(temporal_anti_alias));
+            .add_systems(Core3d, ink_pass.in_set(InkPass).in_set(Core3dSystems::EarlyPostProcess).before(temporal_anti_alias));
     }
 }
 

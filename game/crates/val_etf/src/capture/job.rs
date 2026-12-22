@@ -526,6 +526,13 @@ pub struct CastFrame {
     /// Its gun (`weapons.ron`); default: the default loadout's.
     #[serde(default)]
     pub weapon: Option<String>,
+    /// What it is throwing, held at a moment of the throw (the palm launch).
+    #[serde(default)]
+    pub throw: Option<CastThrow>,
+    /// This is us: no body, only our own first-person arms before the shot's camera (one per cast, and only with a
+    /// `throw`: the gun is never drawn in a capture).
+    #[serde(default)]
+    pub own: bool,
     /// Its shield tank's grade (0-4), in its forearms.
     #[serde(default)]
     pub tank: Option<u8>,
@@ -554,6 +561,24 @@ pub struct CastBoss {
 pub struct CastRefill {
     pub vial: u8,
     pub at: f32,
+}
+
+/// A throw held still: `(item: Knife, act: Charge)`.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CastThrow {
+    pub item: vetf_sim::throwable::ThrowKind,
+    pub act: CastThrowAct,
+}
+
+/// In hand, drawn back at a full charge, the palm out as the thing leaves, just after, and a spike's stab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum CastThrowAct {
+    Hold,
+    Charge,
+    Fire,
+    After,
+    Stab,
 }
 
 /// A machine standing in a picture: `(kind: Hound, at: (x, y, z), heading_deg: 90, mind: "engaged")`.

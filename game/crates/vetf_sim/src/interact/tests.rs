@@ -160,7 +160,7 @@ fn f_reaches_the_nearer_of_a_door_and_a_pickup() {
     assert_eq!(prompt(Target::Door(0), &open, 0, &[]), "Close door");
     let down = (knife.pos - eye).normalize();
     assert_eq!(target(&spec, &doors, &[knife], eye, down, |_| true), Some(Target::Pickup(7, PickupKind::Knife)));
-    assert_eq!(prompt(Target::Pickup(7, PickupKind::Knife), &doors, 0, &[]), "Pick up knife");
+    assert_eq!(prompt(Target::Pickup(7, PickupKind::Knife), &doors, 0, &[]), "Pick up link spike");
     assert_eq!(target(&spec, &doors, &[knife], eye, down, |_| false), None, "no room");
     assert_eq!(target(&spec, &doors, &[knife], eye, -down, |_| true), None, "behind");
     let far = GroundItem { pos: eye + Vec3::new(0.0, -1.6, -3.0), ..knife };

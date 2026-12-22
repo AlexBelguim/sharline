@@ -156,10 +156,6 @@
         // A smoke canister and a molotov bottle in flight (a tumbling can and bottle, the molotov's rag lit).
         smoke_color: (0.34, 0.38, 0.31),
         molotov_color: (0.52, 0.30, 0.08),
-        // The same existing meshes held beside the camera while selected/charging.
-        held_scale: 1.35,
-        held_charge_offset: (0.025, 0.03, 0.04),
-        held_tilt_deg: 20.0,
         rag_glow: 6.0,
         tumble_rps: 1.6,
         // A 40 mm round in flight: dark olive, its base glowing a faint amber (emissive times round_glow) so the
@@ -172,18 +168,6 @@
         emp_glow: 3.0,
         gas_color: (0.55, 0.62, 0.12),
         gas_glow: 1.5,
-    ),
-    // The throwing knife (weapon slots round): its first-person poses from assets/weapons/knife_throw/poses.json (the
-    // grip at pos in view space, +X right, +Y up, -Z ahead; then yaw, pitch, roll degrees after the model faces ahead):
-    // held in the right hand, raised beside the head to throw, and a slash swinging from out right to low left. The
-    // flight model (knife_throw_flight.glb) spins end over end at throwables.ron knife.spin_rps. Proposals until tuned
-    // in game.
-    knife: (
-        held: (pos: (0.17, -0.19, -0.3), yaw: 8.0, pitch: 28.0, roll: -12.0),
-        windup: (pos: (0.22, -0.06, -0.2), yaw: 4.0, pitch: 70.0, roll: -20.0),
-        slash_start: (pos: (0.26, -0.1, -0.26), yaw: 35.0, pitch: 10.0, roll: -75.0),
-        slash_end: (pos: (-0.12, -0.22, -0.34), yaw: -40.0, pitch: -5.0, roll: -85.0),
-        scale: 1.0,
     ),
     // A 40 mm grenade's blast (playtest round 4, item I): the same painted cards as the fire and the smoke, short
     // lived. Sizes are metres, times seconds from the blast.

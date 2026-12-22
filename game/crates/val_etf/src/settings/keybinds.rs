@@ -96,7 +96,7 @@ const RIGHT: &[Row] = &[
     Row::Act("Smoke grenade (take in hand)", &[Action::ThrowSmoke], "—"),
     Row::Act("Molotov (take in hand)", &[Action::ThrowMolotov], "—"),
     Row::Act("Grenade (a kill streak reward)", &[Action::ThrowGrenade], "—"),
-    Row::Act("Knife (take in hand · LMB throw · RMB slash)", &[Action::ThrowKnife], "—"),
+    Row::Act("Link spike (take in hand · LMB throw · RMB stab)", &[Action::ThrowKnife], "—"),
     Row::Group("INTERFACE"),
     Row::Act("Scoreboard + join code (hold)", &[Action::Scoreboard], "View hold"),
     // The inventory (a looting match) shares the map's row, so the table keeps its card's height.

@@ -1284,3 +1284,19 @@
     - **Every gun has an animal mark and a maker** (ours, not the user's words): Northlight Ordnance, Vesper Arms, Granite
       Arms Co., Trench Labs, Tusk Ordnance, Ironhound, Songbird. The stocks, grips, muzzles and tactical parts match.
     - The user has not commented on the holo and the scope view in motion yet.
+
+87. **2026-12-22, the link spike, and robots throw from the palm.** The user: "the way we throw should be chanced right?
+    als the throwing knife make no sense could we model something else that would fit the lore?" Of the ideas shown
+    (`art/mocks/throw_ideas/`) the user picked the first: "link spike works, but should only be themp". Read as: what the
+    spike does to an enemy's link is temporary (the user may still correct this reading).
+    - The link spike (`assets/weapons/link_spike/`) replaces the throwing knife. A hit that gets past the shield
+      disrupts the enemy's link for a moment: 1.5 s thrown, 2.5 s stabbed. Proposed numbers, in `throwables.ron`.
+    - The throw is the palm launch, the recommended one of the two shown: the thing hovers on a magnet before the open
+      palm and is fired from there. The user has not picked between the two yet, so it can still change.
+    - **Aiming.** The user: "is a less janky and smooter to aim and get distance you want? it should look like a robot making
+      calculations maybe draw on the floor and show some math", "like how on show they do those "live calcutions
+      animations" on discovery". You look at a spot and the throw is worked out to end there. The user on the first clip:
+      "looks great", with a light shader or tint "like frame has less processiong power for vissuals", and "like the
+      screen is being used as a sketch paper"; on the sketch-paper clip: "i like the aim".
+    - Wall bounces are drawn for REARVIEW only so far ("this could maybe be a upgrade to the rearview bot?"). Whether
+      that, or all of the aiming, is REARVIEW's own is not decided.

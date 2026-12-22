@@ -28,6 +28,8 @@
 //! the same arcs from the host's launch messages (its own throw at once, predicted). Numbers:
 //! `game/assets/data/throwables.ron`.
 
+pub mod aim;
+
 use crate::combat::Health;
 use crate::shield::ShieldState;
 use crate::data::SpillToTorso;
@@ -82,7 +84,7 @@ impl ThrowKind {
             ThrowKind::Smoke => "SMOKE",
             ThrowKind::Molotov => "MOLOTOV",
             ThrowKind::Grenade => "GRENADE",
-            ThrowKind::Knife => "KNIFE",
+            ThrowKind::Knife => "SPIKE",
             ThrowKind::Emp => "EMP",
             ThrowKind::Gas => "GAS",
         }
@@ -213,6 +215,8 @@ pub struct ThrowSpec {
     /// A tap of the grenade wheel throws the last-picked kind at once, overhand, at this charge (0 a tap's lob .. 1 a
     /// full charge).
     pub quick_charge: f32,
+    /// The worked-out throw ([`aim::solve_throw`]).
+    pub aim: aim::AimSpec,
 }
 
 /// The throwing knife (`throwables.ron` `knife`; sidearms round, DESIGN_DELTAS.md).
@@ -225,6 +229,8 @@ pub struct KnifeSpec {
     /// Its own gravity: a fast, flat arc.
     pub gravity: f32,
     pub radius_m: f32,
+    /// Stuck in a wall or a floor, its balance point stands this far off the surface (the look).
+    pub stuck_m: f32,
     /// From the press to the release, and from the release until the gun is back up (the knife's own, shorter than
     /// a grenade's).
     pub windup_s: f32,
@@ -242,6 +248,20 @@ pub struct KnifeSpec {
     pub carry_max: u8,
     /// The slash (RMB with the knife in hand).
     pub slash: SlashSpec,
+    /// What a spike that gets through the shield does to its victim's link.
+    pub link_cut: LinkCutSpec,
+}
+
+/// The link spike's temporary cut (DESIGN_DELTAS.md section 121): the EMP's stun ([`crate::player::Wounds::jam`], so
+/// the jetpack jams, the robot slows, its view sways and its HUD breaks up), shorter, and only when the spike got past
+/// the shield and hurt the body. It always wears off.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct LinkCutSpec {
+    /// The stun's strength (0..1, of `emp.slow` and `emp.sway_deg`).
+    pub power: f32,
+    /// How long a thrown spike cuts the link (it stays in the body that long, then drops), and a stab (s).
+    pub thrown_s: f32,
+    pub stab_s: f32,
 }
 
 /// A knife slash: it takes `total_s`, lands `hit_s` into it on the first enemy within `range_m` of the eye along the
@@ -342,6 +362,13 @@ impl ThrowablesFile {
             t.hand.0,
             t.hand.1,
             t.hand.2,
+            t.aim.max_range_m,
+            t.aim.arc_deg,
+            t.aim.low_arc_deg,
+            t.aim.min_speed_mps,
+            t.aim.close_m,
+            t.aim.blocked_m,
+            t.aim.wall_m,
             p.radius_m,
             p.gravity,
             p.restitution,
@@ -427,6 +454,7 @@ impl ThrowablesFile {
             k.lift_deg,
             k.gravity,
             k.radius_m,
+            k.stuck_m,
             k.windup_s,
             k.recover_s,
             k.max_flight_s,
@@ -441,6 +469,10 @@ impl ThrowablesFile {
         let damage: Vec<f32> = Zone::ALL.iter().flat_map(|z| [k.damage[*z], k.slash.damage[*z]]).collect();
         if knife.iter().any(|x| !x.is_finite()) || damage.iter().any(|d| !(d.is_finite() && *d >= 0.0)) {
             return Err("throwables.ron: every knife number finite, its damage 0 or more".into());
+        }
+        let cut = &k.link_cut;
+        if ![cut.power, cut.thrown_s, cut.stab_s].iter().all(|x| x.is_finite() && *x >= 0.0) || cut.power > 1.0 {
+            return Err("throwables.ron: knife.link_cut power within 0..1, its times 0 or more".into());
         }
         let knife_ok = k.speed_mps > 0.0
             && k.gravity >= 0.0
@@ -490,6 +522,8 @@ pub enum ThrowStyle {
     Underhand,
     /// Fired from a launcher (a 40 mm grenade): an impact fuse that arms in flight ([`crate::grenade`]).
     Launched,
+    /// The robot worked it out: thrown to end up where the view points ([`aim::solve_throw`]).
+    Aimed,
 }
 
 /// A throw winding up: what, and the ticks until it leaves the hand.
@@ -709,7 +743,7 @@ impl ThrowHand {
                 self.selected = None;
                 self.windup = Some(Windup {
                     kind,
-                    style: ThrowStyle::Overhand,
+                    style: ThrowStyle::Aimed,
                     charge,
                     left: secs_to_ticks(spec.windup_s, tick_hz).max(1),
                 });
@@ -806,7 +840,9 @@ pub fn throw_speed(spec: &ThrowSpec, style: ThrowStyle, charge: u16) -> f32 {
     let c = charge as f32 / u16::MAX as f32;
     match style {
         ThrowStyle::Underhand => spec.speed_mps * spec.underhand_speed_mult,
-        ThrowStyle::Overhand | ThrowStyle::Launched => spec.speed_mps * (1.0 + (spec.charged_speed_mult - 1.0) * c),
+        ThrowStyle::Overhand | ThrowStyle::Launched | ThrowStyle::Aimed => {
+            spec.speed_mps * (1.0 + (spec.charged_speed_mult - 1.0) * c)
+        }
     }
 }
 
@@ -855,6 +891,11 @@ pub struct Projectile {
     pub dud: bool,
     /// The player whose body it met, if any.
     pub struck: Option<u64>,
+    /// A link spike standing in the body it met ([`ThrowWorld::stick`]): the ticks until it drops, and where it is
+    /// from their feet.
+    pub held: Option<(u32, Vec3)>,
+    /// The way a link spike's point went into the wall or floor it stands in (zero: it lies loose).
+    pub tip: Vec3,
 }
 
 /// What a grenade did this tick.
@@ -885,6 +926,9 @@ const QUIET_BOUNCE_MPS: f32 = 1.0;
 
 /// A 40 mm grenade goes off this far off the surface it hit (m), so its blast's sight lines start in the open.
 const BLAST_OFF_SURFACE_M: f32 = 0.05;
+
+/// A link spike that meets a surface at least this squarely (the cosine to its normal, about 70 degrees off it) sticks.
+const STICK_COS: f32 = 0.34;
 
 /// The spacing of the points a launched grenade's move is tested against bodies at (m).
 const BODY_TEST_STEP_M: f32 = 0.1;
@@ -917,6 +961,8 @@ impl Projectile {
             travelled: 0.0,
             dud: false,
             struck: None,
+            held: None,
+            tip: Vec3::ZERO,
         }
     }
 
@@ -1008,11 +1054,27 @@ impl Projectile {
         }
     }
 
-    /// A knife's tick: a fast, flat arc under its own gravity. The first living body it meets (never its thrower's)
-    /// takes it ([`Flight::Hit`], once): it drops off and falls. A wall turns it aside and slows it a lot (it clatters
-    /// down); a floor stops it, and it lies there ([`Flight::Burst`] at its resting point: the pick-up). Still in the
-    /// air after `max_flight_s` it is gone.
+    /// A link spike's tick: a fast, flat arc under its own gravity, point first. The first living body it meets (never
+    /// its thrower's) takes it ([`Flight::Hit`], once): it drops off and falls, or stands in them for a while first
+    /// ([`ThrowWorld::stick`]). A wall or a floor it flies into holds it by the point ([`Flight::Burst`] where it
+    /// stands: the pick-up, `tip` the way it points); one that dropped off a body only lies there. Still in the air
+    /// after `max_flight_s` it is gone.
     fn step_knife(&mut self, k: &KnifeSpec, level: &Level, bodies: &[crate::grenade::Body], dt: f32) -> Flight {
+        if let Some((left, off)) = self.held {
+            match bodies.iter().find(|b| Some(b.id) == self.struck) {
+                Some(b) if left > 0 => {
+                    self.pos = b.feet + off;
+                    self.held = Some((left - 1, off));
+                    return Flight::Flying;
+                }
+                // Its time is up, or they are gone: it falls from here, with a fresh clock.
+                _ => {
+                    self.held = None;
+                    self.vel = Vec3::ZERO;
+                    self.age = 0;
+                }
+            }
+        }
         let mut out = Flight::Flying;
         let half = Vec3::splat(k.radius_m);
         self.vel.y -= k.gravity * dt;
@@ -1037,10 +1099,19 @@ impl Projectile {
             }
             left *= 1.0 - tr.fraction;
             let n = tr.normal;
-            if n == Vec3::ZERO || n.y > 0.7 {
-                // On a floor (or stuck inside a wall): it lies here.
+            // Point first into a wall, a floor or a ceiling: it stands there. Too shallow, it glances off.
+            let into_it = -self.vel.normalize_or_zero().dot(n);
+            let sticks = self.struck.is_none() && n != Vec3::ZERO && into_it >= STICK_COS;
+            if n == Vec3::ZERO || n.y > 0.7 || sticks {
+                let dir = self.vel.normalize_or_zero();
                 self.vel = Vec3::ZERO;
                 self.resting = true;
+                if sticks {
+                    // Its balance point, `stuck_m` back along its flight from where it met the surface.
+                    self.tip = dir;
+                    self.pos += dir * (k.radius_m / into_it - k.stuck_m);
+                    return Flight::Burst { at: self.pos };
+                }
                 return Flight::Burst { at: self.pos - Vec3::Y * k.radius_m };
             }
             let into = self.vel.dot(n);
@@ -1061,7 +1132,7 @@ impl Projectile {
         out
     }
 
-    /// The knife's spin (radians about its balance point) after `age` ticks of `dt`: the look only.
+    /// The link spike's spin (radians about its balance point) after `age` ticks of `dt`: the look only.
     pub fn knife_spin(&self, k: &KnifeSpec, dt: f32) -> f32 {
         (self.age as f32 * dt * k.spin_rps * std::f32::consts::TAU).rem_euclid(std::f32::consts::TAU)
     }
@@ -1174,6 +1245,26 @@ impl Projectile {
 
 // ---------------------------------------------------------------------------------------------- the throw line
 
+/// A bounce of a predicted flight.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Kick {
+    pub at: Vec3,
+    /// Off what: the surface's normal.
+    pub normal: Vec3,
+    /// The way it came in and the way it went out (m/s).
+    pub came: Vec3,
+    pub went: Vec3,
+    /// How many of the path's points come before it.
+    pub point: usize,
+}
+
+impl Kick {
+    /// Off a wall, not off a floor.
+    pub fn wall(&self) -> bool {
+        self.normal.y.abs() < 0.5
+    }
+}
+
 /// Where a throw would go (the THROW LINE, Settings > Gameplay): the flight a [`Projectile`] would take, ticked
 /// exactly as the host flies it, so the line ends where the grenade really goes off. Nothing in it is random.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -1184,6 +1275,8 @@ pub struct PredictedPath {
     pub bounces: Vec<Vec3>,
     /// The ground point its smoke or fire grows from; `None` if it fell out of the map or flew past `max_ticks`.
     pub burst: Option<Vec3>,
+    /// Each bounce that can be heard, in order.
+    pub kicks: Vec<Kick>,
 }
 
 /// Flies a would-be throw (`kind` from `origin` at `vel`, with its normalised `charge`) for at most `max_ticks`
@@ -1208,9 +1301,15 @@ pub fn predict_launch(data: &ThrowablesFile, level: &Level, launch: &Launch, dt:
     let mut p = Projectile::new(ThrowId { owner: u64::MAX, seq: 0 }, launch);
     let mut out = PredictedPath { points: vec![origin], ..Default::default() };
     for _ in 0..max_ticks {
+        let came = p.vel - Vec3::Y * data.projectile.gravity * dt;
         match p.step(data, level, dt) {
             Flight::Flying | Flight::Hit { .. } => {}
-            Flight::Bounced { at, .. } => out.bounces.push(at),
+            Flight::Bounced { at, .. } => {
+                out.bounces.push(at);
+                // What the bounce took off the speed along the surface is `friction`'s; the rest is the surface's push.
+                let normal = (p.vel - came * data.projectile.friction).normalize_or(Vec3::Y);
+                out.kicks.push(Kick { at, normal, came, went: p.vel, point: out.points.len() });
+            }
             Flight::Burst { at } => {
                 out.points.push(p.pos);
                 out.burst = Some(at);
@@ -1443,7 +1542,14 @@ pub enum WorldEvent {
     Lost {
         id: ThrowId,
     },
-    /// A thrown knife met `body` at `at`: the host hurts them (it drops off and comes to rest later, a `Burst`).
+    /// A link spike came to rest at `at`, standing by its point in a surface (`tip`: the way it points) or lying loose
+    /// (`tip` zero).
+    SpikeLanded {
+        id: ThrowId,
+        at: Vec3,
+        tip: Vec3,
+    },
+    /// A thrown knife met `body` at `at`: the host hurts them (it drops off and comes to rest later, `SpikeLanded`).
     KnifeHit {
         id: ThrowId,
         body: u64,
@@ -1470,6 +1576,14 @@ impl ThrowWorld {
 
     pub fn clear(&mut self) {
         *self = Self::default();
+    }
+
+    /// The link spike `id`, which met a body whose feet are at `feet`, stands in it for `ticks` (it rides along), then
+    /// drops.
+    pub fn stick(&mut self, id: ThrowId, feet: Vec3, ticks: u32) {
+        if let Some(p) = self.projectiles.iter_mut().find(|p| p.id == id && p.struck.is_some()) {
+            p.held = Some((ticks, p.pos - feet));
+        }
     }
 
     /// Advance one tick: areas age (and end), grenades fly and go off, smoke puts out fire.
@@ -1519,6 +1633,7 @@ impl ThrowWorld {
                     i += 1;
                 }
                 Flight::Burst { at } => {
+                    let tip = p.tip;
                     self.projectiles.remove(i);
                     match kind {
                         ThrowKind::Smoke => self.smokes.push(Smoke::new(id, at)),
@@ -1531,6 +1646,7 @@ impl ThrowWorld {
                     }
                     out.push(match kind {
                         ThrowKind::Grenade => WorldEvent::Blast { id, at, struck },
+                        ThrowKind::Knife => WorldEvent::SpikeLanded { id, at, tip },
                         _ => WorldEvent::Burst { id, kind, at },
                     });
                 }
@@ -2288,7 +2404,7 @@ mod tests {
         for _ in 0..secs_to_ticks(t.windup_s, 60) {
             launched = h.step(t, none, true, 60).released.or(launched);
         }
-        assert_eq!(launched, Some((ThrowKind::Smoke, 1, ThrowStyle::Overhand, u16::MAX)));
+        assert_eq!(launched, Some((ThrowKind::Smoke, 1, ThrowStyle::Aimed, u16::MAX)));
         assert_eq!(h.left.smoke, 0);
         for _ in 0..secs_to_ticks(t.recover_s, 60) {
             h.step(t, none, true, 60);
