@@ -2,8 +2,7 @@
 
     blender -b --factory-startup --python-exit-code 1 -P assets/characters/packs/render_packs.py -- [--quick] [frame:pack ...]
 
-Opens each frame's .blend (A1: its draft, `build_robot.py -- a1 --draft`) with the pack plugged in;
-writes `art/briefs/player_robots/models/packs.jpg` (`--quick`: the work folder).
+Opens each frame's .blend with the pack plugged in; writes `art/briefs/player_robots/models/packs.jpg` (`--quick`: the work folder).
 """
 import os
 import sys
@@ -24,7 +23,7 @@ SOCKET = Vector((0.0, 0.115, 1.285))
 os.environ["VALETF_RENDER_CPU"] = "1"
 rows = {"back34": [], "side34": [], "close": []}
 for frame, pack in PAIRS:
-    bpy.ops.wm.open_mainfile(filepath=str(WORK / "a1/a1_draft.blend" if frame == "a1" else HERE.parent / f"robots/{frame}/{frame}.blend"), load_ui=False)
+    bpy.ops.wm.open_mainfile(filepath=str(HERE.parent / f"robots/{frame}/{frame}.blend"), load_ui=False)
     P = frame.upper()
     for o in bpy.data.objects:
         if o.type == "MESH":
