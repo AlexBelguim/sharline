@@ -236,10 +236,46 @@ impl PodFall {
         landing + Vec3::new(across.x, h, across.y)
     }
 
+    pub fn door_dir(&self) -> Vec3 {
+        Vec3::new(self.from.x, 0.0, self.from.y)
+    }
+
     /// The direction the pod travels (unit), for its nose.
     pub fn heading(&self) -> Vec3 {
         Vec3::new(-self.from.x * self.slant, -self.height, -self.from.y * self.slant).normalize_or(Vec3::NEG_Y)
     }
+}
+
+/// Octagonal heat shield and hull. Keep the step-out and swinging hatch clear.
+pub fn pod_solids(at: Vec3, front: Vec3) -> [crate::movement::collision::Brush; 2] {
+    use crate::kit::solids::mission_m::{POD_BODY_R, POD_H, POD_R, POD_SHIELD_H};
+    use crate::movement::collision::{Brush, BrushKind, Plane};
+    let section = |r: f32, bottom: f32, top: f32| {
+        let mut b = Brush::cuboid(at + Vec3::new(-r, bottom, -r), at + Vec3::new(r, top, r), BrushKind::Solid);
+        b.planes.retain(|p| p.normal.y != 0.0);
+        for k in 0..8 {
+            let normal = glam::Quat::from_rotation_y(k as f32 * std::f32::consts::FRAC_PI_4) * front;
+            b.planes.push(Plane { normal, dist: at.dot(normal) + r * std::f32::consts::FRAC_PI_8.cos() });
+        }
+        b
+    };
+    [section(POD_R, 0.0, POD_SHIELD_H), section(POD_BODY_R, POD_SHIELD_H, POD_H)]
+}
+
+#[test]
+fn landed_pod_blocks_movement_and_clears_on_reset() {
+    let w = CollisionWorld::default();
+    let at = Vec3::new(22.0, 3.0, -17.0);
+    let front = Vec3::new(0.6, 0.0, -0.8);
+    let mid = at + Vec3::Y;
+    let exit = mid + front * 1.6;
+    let half = Vec3::new(0.32, 0.9, 0.32);
+    w.set_pods(pod_solids(at, front).into());
+    assert!(w.clone().trace_box(exit, mid, half).hit());
+    assert!(!w.trace_box(exit, exit, half).start_solid);
+    assert!(w.solid_at(mid) && !w.solid_at(at + Vec3::Y * 3.1));
+    w.set_pods(vec![]);
+    assert!(!w.trace_box(exit, mid, half).hit());
 }
 
 /// Where a frame steps out of its pod at `landing`: `step_out_m` toward the side the pod came from (the door faces

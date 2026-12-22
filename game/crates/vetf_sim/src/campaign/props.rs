@@ -4,8 +4,7 @@
 //!
 //! - The console: a desk at waist height with a slanted screen block on its back half (a frame can stand at it and
 //!   look down at the screen).
-//! - The beam pad: a low round pad (a square slab under it: a step a frame walks onto) and a post behind it that
-//!   carries the emitter.
+//! - The beam receiver stands aft of the lock point. Leave the pavement bare.
 
 use super::file::{MissionFile, Prop, PropKind, bevy};
 use crate::movement::collision::{Brush, BrushKind};
@@ -15,10 +14,14 @@ use glam::Vec3;
 pub const CONSOLE: (f32, f32, f32) = (1.2, 0.6, 1.05);
 /// The screen block on the desk's back half: its depth and how far it stands above the desk.
 pub const CONSOLE_SCREEN: (f32, f32) = (0.25, 0.55);
-/// The beam pad: its radius, the slab's height, and the post (its side, height, and how far behind the pad's middle).
+/// Keep the old 4.725 m placement footprint. The two parts lie aft of the open lock point.
 pub const PAD_R: f32 = 2.0;
-pub const PAD_H: f32 = 0.12;
-pub const PAD_POST: (f32, f32, f32) = (0.45, 2.8, 2.5);
+pub const LOCK_X: f32 = 2.725;
+pub const SPINDLE: [(f32, f32, f32, f32, f32); 2] = [
+    // aft edge, forward edge, half width, bottom, top in the kit frame
+    (0.36, 1.56, 0.50, 0.0, 1.41),
+    (-0.62, 1.08, 0.37, 1.41, 3.30),
+];
 
 /// A box in the prop's own frame: x across (to its right), y up, z forward (the way it faces); min and max.
 type Local = (Vec3, Vec3);
@@ -34,13 +37,10 @@ pub fn local_boxes(kind: PropKind) -> Vec<Local> {
                 (Vec3::new(-w / 2.0 + 0.05, h, -d / 2.0), Vec3::new(w / 2.0 - 0.05, h + sh, -d / 2.0 + sd)),
             ]
         }
-        PropKind::BeamPad => {
-            let (side, h, back) = PAD_POST;
-            vec![
-                (Vec3::new(-PAD_R, 0.0, -PAD_R), Vec3::new(PAD_R, PAD_H, PAD_R)),
-                (Vec3::new(-side / 2.0, 0.0, -back - side / 2.0), Vec3::new(side / 2.0, h, -back + side / 2.0)),
-            ]
-        }
+        PropKind::BeamPad => SPINDLE
+            .into_iter()
+            .map(|(a, b, w, lo, hi)| (Vec3::new(-w, lo, a - LOCK_X), Vec3::new(w, hi, b - LOCK_X)))
+            .collect(),
     }
 }
 
@@ -71,7 +71,7 @@ pub fn boxes(p: &Prop) -> Vec<(Vec3, Vec3)> {
 
 /// Every prop of the mission as solid brushes (posed with the movers every tick: `Level::pose_raid_runs`). A console
 /// is no ground to stand on (a frame on its top put its head through the gatehouse's roof, the 2026-12-10 playtest):
-/// it blocks and stops bullets but cannot be stood or mantled on. The beam pad is a step a frame walks onto.
+/// it blocks and stops bullets but cannot be stood or mantled on. The lock point is on bare ground.
 pub fn brushes(m: &MissionFile) -> Vec<Brush> {
     m.props
         .iter()
@@ -90,7 +90,7 @@ pub fn use_point(p: &Prop) -> Vec3 {
     let at = bevy(p.at);
     match p.prop {
         PropKind::Console => at + Vec3::Y * (CONSOLE.2 + 0.3),
-        PropKind::BeamPad => at + Vec3::Y * PAD_H,
+        PropKind::BeamPad => at,
     }
 }
 
@@ -115,7 +115,7 @@ mod tests {
     }
 
     #[test]
-    fn the_console_cannot_be_stood_on_and_the_pad_can() {
+    fn console_and_receiver_have_their_own_solids() {
         let d = super::super::CampaignData::embedded();
         let m = d.mission("c1_night_shift").unwrap();
         let b = brushes(m);
@@ -126,12 +126,12 @@ mod tests {
     }
 
     #[test]
-    fn the_pad_is_a_step_and_its_post_stands_behind_it() {
+    fn receiver_keeps_the_lock_point_clear() {
         let d = super::super::CampaignData::embedded();
         let m = d.mission("c1_night_shift").unwrap();
         let pad = m.prop("quay_pad").unwrap();
         let b = boxes(pad);
-        assert!((b[0].1.y - b[0].0.y - PAD_H).abs() < 1e-4);
+        assert_eq!(use_point(pad), bevy(pad.at));
         let centre = bevy(pad.at);
         let post = (b[1].0 + b[1].1) / 2.0;
         assert!(Vec3::new(post.x - centre.x, 0.0, post.z - centre.z).length() > d.objectives.defend.pad_m);

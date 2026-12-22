@@ -134,22 +134,27 @@ fn switch_target(
 }
 
 /// Where a chase camera sits behind a pod `t` seconds into its fall (or at its door once down), and where it looks.
-pub fn pod_cam(fall: &PodFall, step_out_m: f32, landing: Vec3, t: f32) -> (Vec3, Vec3) {
+pub fn pod_cam(fall: &PodFall, step_out_m: f32, step_s: f32, landing: Vec3, t: f32, facing: Vec3) -> (Vec3, Vec3) {
     let pod = fall.position(landing, t);
-    let heading = fall.heading();
-    let back = Vec3::new(-heading.x, 0.0, -heading.z).normalize_or(Vec3::Z);
-    if t < fall.fall_s() - 2.5 {
-        // Above and behind, looking down the fall line at the ground coming up.
-        (pod + back * 16.0 + Vec3::Y * 9.0, pod + heading * 40.0)
-    } else if t < fall.fall_s() {
-        // The last seconds: off to the side at the landing, watching it come in.
-        let side = back.cross(Vec3::Y).normalize_or(Vec3::X);
-        (landing + back * 12.0 + side * 6.0 + Vec3::Y * 4.0, pod)
-    } else {
-        // Down: inside at the door, looking out the way the frame will step.
-        let door = landing + back * (step_out_m * 0.4) + Vec3::Y * 1.6;
-        (door, door + back * 10.0 - Vec3::Y * 0.8)
-    }
+    let front = fall.door_dir();
+    let side = Vec3::Y.cross(front);
+    let dt = t - fall.fall_s();
+    let approach = ease((dt + 2.5) / 1.5);
+    let exit = ease((dt / step_s.max(0.01) - 0.18) / 0.82);
+    let chase = pod + front * 16.0 + Vec3::Y * 9.0;
+    let wide = landing + front * 4.0 + side * 4.5 + Vec3::Y * 2.4;
+    let door = landing + front * step_out_m.max(1.5) + Vec3::Y * 1.6;
+    let eye = chase.lerp(wide, approach).lerp(door, exit);
+    let focus = pod + (fall.heading() * 40.0).lerp(Vec3::Y * 1.45, approach);
+    // Rotate around the open side. Interpolating aim points would look straight through the hinge.
+    let look = Transform::from_translation(eye).looking_at(focus, Vec3::Y).rotation;
+    let out = Transform::default().looking_to(facing, Vec3::Y).rotation;
+    (eye, eye + look.slerp(out, exit) * Vec3::NEG_Z * eye.distance(focus).max(10.0))
+}
+
+pub(crate) fn ease(x: f32) -> f32 {
+    let u = x.clamp(0.0, 1.0);
+    u * u * (3.0 - 2.0 * u)
 }
 
 /// The camera for this frame: the pick's overview, the pod's chase cam, or the spectate cam; none while playing.
@@ -188,7 +193,8 @@ fn camera(
             RoyaleStage::Drop => {
                 let landing = seat.filter(|s| s.entrant).and_then(|s| s.landing)?;
                 let fall = PodFall::new(&r.drop)?;
-                let (from, at) = pod_cam(&fall, r.drop.step_out_m, landing, clock_.t);
+                let (from, at) =
+                    pod_cam(&fall, r.drop.step_out_m, r.drop.step_out_s, landing, clock_.t, fall.door_dir());
                 Some(look(from, at))
             }
             _ if spectate.on && v.health.dead && m.phase != MatchPhase::Lobby => {
@@ -493,12 +499,18 @@ mod tests {
         let d = RoyaleFile::embedded().drop;
         let f = PodFall::new(&d).unwrap();
         let landing = Vec3::new(100.0, 2.0, -300.0);
-        let (from, at) = pod_cam(&f, d.step_out_m, landing, 1.0);
+        let (from, at) = pod_cam(&f, d.step_out_m, d.step_out_s, landing, 1.0, f.door_dir());
         let pod = f.position(landing, 1.0);
         assert!(from.y > pod.y && at.y < pod.y, "above, looking down");
-        let (from, _) = pod_cam(&f, d.step_out_m, landing, d.fall_s - 1.0);
+        let (from, _) = pod_cam(&f, d.step_out_m, d.step_out_s, landing, d.fall_s - 1.0, f.door_dir());
         assert!(from.distance(landing) < 20.0, "at the landing for the end");
-        let (door, out) = pod_cam(&f, d.step_out_m, landing, d.fall_s + 0.5);
+        let (door, out) = pod_cam(&f, d.step_out_m, d.step_out_s, landing, d.fall_s + d.step_out_s, f.door_dir());
+        for i in -300..=150 {
+            let t = f.fall_s() + i as f32 * 0.01;
+            let (eye, aim) = pod_cam(&f, d.step_out_m, d.step_out_s, landing, t, f.door_dir());
+            assert!((eye - f.position(landing, t)).xz().length() >= 1.49);
+            assert!(aim.is_finite());
+        }
         assert!((door.y - landing.y - 1.6).abs() < 1e-3 && out.distance(door) > 5.0);
     }
 }

@@ -11,6 +11,7 @@
 #[allow(unused_imports)]
 use vetf_art::{capture, config, harbour, lighting, render};
 
+mod berth;
 pub mod fittings;
 pub mod gantry;
 pub mod pieces;
@@ -81,8 +82,12 @@ pub fn chunk_of(x: f32, y: f32) -> (i32, i32) {
 /// Builds the whole map's static art (pure: the tests run it).
 pub fn build_art() -> FrontMeshes {
     let (_, art) = vetf_map_harbour_front::build_art();
+    static_meshes(&art)
+}
+
+fn static_meshes(art: &vetf_map_harbour_front::layout::FrontArt) -> FrontMeshes {
     let mut site = ArtMesh::default();
-    pieces::build(&art, &mut site);
+    pieces::build(art, &mut site);
     let mut far = ArtMesh::default();
     scenery::build(&mut far);
     FrontMeshes { chunks: split(site), far }
@@ -315,6 +320,7 @@ pub fn movers(port: &Port) -> Vec<(Mover, ArtMesh)> {
 fn spawn(
     mut commands: Commands,
     level: Res<CurrentLevel>,
+    server: Res<AssetServer>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<CelMaterial>>,
     (mut water_materials, mut sky_materials): (ResMut<Assets<WaterMaterial>>, ResMut<Assets<SkyMaterial>>),
@@ -324,7 +330,9 @@ fn spawn(
     }
     let data = HarbourArtData::load();
     let cel = data.cel.uniform();
-    let art = build_art();
+    let (_, mut layout) = vetf_map_harbour_front::build_art();
+    let berth_kit = berth::separate(&mut layout.yard);
+    let art = static_meshes(&layout);
     info!(
         "harbour front art: {} triangles in {} chunks, {} beyond",
         art.chunks.values().map(ArtMesh::triangles).sum::<usize>(),
@@ -339,8 +347,15 @@ fn spawn(
             DespawnOnExit(AppState::InGame),
         ))
         .id();
+    if let Some(kit) = berth_kit {
+        berth::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root, kit);
+    }
     let mut mats: HashMap<Paint, Handle<CelMaterial>> = HashMap::new();
-    let sea = water_materials.add(crate::harbour::water::material(&data.water, cel));
+    let mut water = crate::harbour::water::material(&data.water, cel);
+    // The sea is one large blended mesh. Its centre can sort in front of the
+    // spindle at the quay. Draw water before local translucent glass.
+    water.base.depth_bias = -512.0;
+    let sea = water_materials.add(water);
     let mut groups: Vec<(String, ArtMesh, bool)> =
         art.chunks.into_iter().map(|((x, y), m)| (format!("chunk {x},{y}"), m, true)).collect();
     groups.push(("beyond".into(), art.far, false));
