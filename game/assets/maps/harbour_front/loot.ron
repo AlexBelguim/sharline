@@ -118,6 +118,33 @@
         (id: "hf_corridor", position: [132.0, 80.0, 12.0], loot_table: "shelf", spawn_chance: 0.5, count: (1, 1), spread_m: 0.3),
         // the well and the walkways between the bays
         (id: "hf_cold_sample", position: [170.9, 75.2, 12.7], yaw_deg: 0.0, loot_table: "", choices: {"med_case": 1.0}),
+        // the cold room's own furniture (DIRECTION_LOG 87): the drawers of its long desk, left and right of the chair, and
+        // the sample rack's ten units, from the top left one down. The boxes are measured off cold_chain.glb.
+        (id: "hf_cold_desk_l", position: [171.9, 74.7, 12.7], yaw_deg: 270.0, loot_table: "filing_cabinet", spawn_chance: 0.6, part_empty_chance: 0.5,
+            fixture: (name: "DESK", parts: [
+                (name: "drawer 1", lo: [171.52, 75.18, 13.26], hi: [172.16, 75.32, 13.45]),
+                (name: "drawer 2", lo: [171.52, 75.18, 13.04], hi: [172.16, 75.32, 13.23]),
+                (name: "drawer 3", lo: [171.52, 75.18, 12.81], hi: [172.16, 75.32, 13.01]),
+            ])),
+        (id: "hf_cold_desk_r", position: [173.9, 74.7, 12.7], yaw_deg: 270.0, loot_table: "filing_cabinet", spawn_chance: 0.6, part_empty_chance: 0.5,
+            fixture: (name: "DESK", parts: [
+                (name: "drawer 1", lo: [173.56, 75.18, 13.26], hi: [174.2, 75.32, 13.45]),
+                (name: "drawer 2", lo: [173.56, 75.18, 13.04], hi: [174.2, 75.32, 13.23]),
+                (name: "drawer 3", lo: [173.56, 75.18, 12.81], hi: [174.2, 75.32, 13.01]),
+            ])),
+        (id: "hf_cold_rack", position: [177.5, 75.3, 12.7], yaw_deg: 180.0, loot_table: "med_case", spawn_chance: 0.75, part_empty_chance: 0.75,
+            fixture: (name: "SAMPLE RACK", parts: [
+                (name: "unit 1", lo: [178.1, 75.41, 13.96], hi: [178.235, 76.03, 14.22]),
+                (name: "unit 2", lo: [178.1, 74.71, 13.96], hi: [178.235, 75.33, 14.22]),
+                (name: "unit 3", lo: [178.1, 75.41, 13.68], hi: [178.235, 76.03, 13.93]),
+                (name: "unit 4", lo: [178.1, 74.71, 13.68], hi: [178.235, 75.33, 13.93]),
+                (name: "unit 5", lo: [178.1, 75.41, 13.39], hi: [178.235, 76.03, 13.65]),
+                (name: "unit 6", lo: [178.1, 74.71, 13.39], hi: [178.235, 75.33, 13.65]),
+                (name: "unit 7", lo: [178.1, 75.41, 13.1], hi: [178.235, 76.03, 13.36]),
+                (name: "unit 8", lo: [178.1, 74.71, 13.1], hi: [178.235, 75.33, 13.36]),
+                (name: "unit 9", lo: [178.1, 75.41, 12.82], hi: [178.235, 76.03, 13.08]),
+                (name: "unit 10", lo: [178.1, 74.71, 12.82], hi: [178.235, 75.33, 13.08]),
+            ])),
         (id: "hf_well", position: [178.5, 82.0, 12.7], yaw_deg: 0.0, loot_table: "", choices: {"customs_crate": 2.0, "reefer_locker": 2.0, "stores_drum": 1.0}),
         (id: "hf_walk_1", position: [168.2, 73.0, 12.7], loot_table: "shelf", spawn_chance: 0.5, count: (1, 1), spread_m: 0.2),
         (id: "hf_walk_2", position: [194.6, 86.0, 12.0], loot_table: "shelf", spawn_chance: 0.5, count: (1, 1), spread_m: 0.2),

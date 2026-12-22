@@ -101,7 +101,8 @@ const RIGHT: &[Row] = &[
     Row::Act("Scoreboard + join code (hold)", &[Action::Scoreboard], "View hold"),
     // The inventory (a looting match) shares the map's row, so the table keeps its card's height.
     Row::Act("Full map · inventory (looting; toggles)", &[Action::Map, Action::Inventory], "View tap"),
-    Row::Act("Ping / mark", &[Action::Ping], "R3 hold"),
+    // The loot scanner shares the ping's row (the card is full).
+    Row::Act("Loot scanner (raids) · ping / mark", &[Action::LootScan, Action::Ping], "R3 hold"),
     Row::Act("Team chat · all chat", &[Action::Chat], "—"),
     Row::Act("Change loadout (when dead)", &[Action::ChangeLoadout], "Y / △"),
     Row::Fixed("Match menu", "ESC", kit::TEXT_HI, "Menu / Options"),

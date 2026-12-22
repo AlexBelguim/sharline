@@ -19,8 +19,8 @@ use vetf_sim::inventory::gear::{GearMap, GunView, gun_view, loadout_of, read_loo
 use vetf_sim::inventory::haul::{Tally, bring_home};
 use vetf_sim::inventory::raid::{Open, Port, Rules};
 use vetf_sim::inventory::world::{
-    Container, ContainerLook, LooseItem, LootSource, LootTarget, Search, SpotPlan, cabinet_sources, loot_target, pack,
-    plan_spot, roll_source, space_key, spot_in_play, spread,
+    Container, ContainerLook, LooseItem, LootSource, LootTarget, PartBox, Search, SpotPlan, cabinet_sources, loot_target,
+    pack, plan_spot, roll_source, space_key, spot_in_play, spread,
 };
 use vetf_sim::inventory::{Grid, InvOp, Item, RaidInv, Refusal, Uid, UidGen};
 use vetf_sim::loot::LootFile;
@@ -37,7 +37,7 @@ impl Plugin for HostLootPlugin {
             .add_systems(
                 FixedUpdate,
                 // (the containers on movers move before F reaches for them: `crate::raid`)
-                (lay_out, crate::raid::carry_containers, run_players, sync_gear, relevance)
+                (lay_out, crate::raid::carry_containers, run_players, sync_gear, relevance, super::scanner::host_scans)
                     .chain()
                     .after(crate::throwables::host_step)
                     .before(crate::interact::host_interact)
@@ -50,9 +50,7 @@ impl Plugin for HostLootPlugin {
 
 /// `--loot` switches looting on for any match.
 fn rules_from_cli(cli: Option<Res<crate::config::Cli>>, mut commands: Commands) {
-    let enabled = cli.as_ref().is_some_and(|c| c.loot);
-    let start = if cli.is_some_and(|c| c.loot_empty) { LootStart::Empty } else { LootStart::Loadout };
-    commands.insert_resource(LootRules { enabled, start, ..default() });
+    commands.insert_resource(cli.map_or_else(LootRules::default, |c| LootRules::from_cli(&c)));
 }
 
 /// A life's inventory as `start` says: from its loadout, or nothing but the frame's hip kit, the bay and the link
@@ -175,7 +173,7 @@ pub struct HostLoot {
     /// The match's seed: every roll comes from it and the box's id.
     pub seed: u64,
     /// The level and match phase the loot belongs to: a new one lays it out again.
-    key: Option<(String, Option<MatchPhase>, bool)>,
+    key: Option<(String, Option<MatchPhase>, bool, bool)>,
     raids: u64,
     /// Which client links see which loose item (by id).
     seen_by: HashMap<(u32, Entity), bool>,
@@ -186,6 +184,10 @@ pub struct HostLoot {
     /// The loot spot each laid container (or cabinet) came from, by container id: the raid moves the ones on movers
     /// (`crate::raid`, `vetf_sim::raid::riders`).
     pub spot_of: HashMap<u32, String>,
+    /// The match has the loot scanner ([`LootRules::scanner`]): what can be opened is a secret ([`Container::live`]).
+    scanner: bool,
+    /// (player, compartment): what each player knows to be empty, for having looked. It glows no more for them.
+    emptied: std::collections::HashSet<(u64, u32)>,
     /// Containers F may not open now (a mover's pods before the car leaves: `crate::raid`).
     pub locked: std::collections::HashSet<u32>,
 }
@@ -235,7 +237,7 @@ impl HostLoot {
         let e = commands
             .spawn((
                 Name::new(format!("Container {} {}", c.id, c.name)),
-                info(&c),
+                info(&c, self.scanner),
                 Replicate::to_clients(NetworkTarget::All),
                 DespawnOnExit(AppState::InGame),
             ))
@@ -269,7 +271,8 @@ impl HostLoot {
     /// Put a cabinet in the world (a container built from the kit, [`super::cabinet`]): `c` is its first compartment
     /// and what everyone sees; each further compartment is a container of its own that only its openers see. The
     /// box's tickets are dealt among them now (each empty at `empty_chance`, one always holding them), and each is
-    /// rolled when first opened.
+    /// rolled when first opened. No `source`: it is not in play this match (only with the loot scanner, which also
+    /// leaves every compartment without a ticket shut).
     #[allow(clippy::too_many_arguments)]
     pub fn add_cabinet(
         &mut self,
@@ -277,17 +280,22 @@ impl HostLoot {
         data: &GameData,
         art: &super::cabinet::Art,
         mut c: Container,
-        source: LootSource,
+        source: Option<LootSource>,
         key: &str,
         empty_chance: f32,
     ) -> u32 {
         let parts = super::cabinet::part_spaces(data, art);
         let n = parts.iter().map(|s| *s as usize + 1).max().unwrap_or(1);
-        let mut sources = cabinet_sources(data, &source, self.seed, key, n, empty_chance).into_iter();
+        let sources = self.compartments(data, source, key, n, empty_chance);
+        let has: Vec<bool> = sources.iter().map(Option::is_some).collect();
+        let mut sources = sources.into_iter();
         let (name, look, pos, yaw, size, tier) = (c.name.clone(), c.look, c.pos, c.yaw, (c.grid.w, c.grid.h), c.tier);
         c.pending = sources.next().flatten().map(|s| (s, key.to_string()));
         c.parts = parts.clone();
         c.open_parts = 0;
+        if self.scanner {
+            c.keep_live(&has);
+        }
         let id = self.add_container(commands, c);
         let mut spaces = vec![id];
         for (i, src) in sources.enumerate().map(|(i, s)| (i + 1, s)) {
@@ -305,11 +313,118 @@ impl HostLoot {
         id
     }
 
+    /// What each of a container's `n` compartments holds (`source` dealt among them; without one, nothing).
+    fn compartments(
+        &self,
+        data: &GameData,
+        source: Option<LootSource>,
+        key: &str,
+        n: usize,
+        empty_chance: f32,
+    ) -> Vec<Option<LootSource>> {
+        source.map_or_else(|| vec![None; n], |s| cabinet_sources(data, &s, self.seed, key, n, empty_chance))
+    }
+
+    /// Put loot in the map's own furniture ([`vetf_sim::build_mode::Fixture`]): `boxes` are its parts in the level's
+    /// frame, each a compartment of its own. `c` gives the name, the grid and the way it faces. Otherwise as
+    /// [`HostLoot::add_cabinet`].
+    #[allow(clippy::too_many_arguments)]
+    fn add_fixture(
+        &mut self,
+        commands: &mut Commands,
+        data: &GameData,
+        mut c: Container,
+        boxes: Vec<PartBox>,
+        source: Option<LootSource>,
+        key: &str,
+        empty_chance: f32,
+    ) -> u32 {
+        let sources = self.compartments(data, source, key, boxes.len(), empty_chance);
+        let has: Vec<bool> = sources.iter().map(Option::is_some).collect();
+        let (whole, yaw, size, tier) = (c.name.clone(), c.yaw, (c.grid.w, c.grid.h), c.tier);
+        let mut spaces = Vec::new();
+        let mut rest = Vec::new();
+        for (i, (b, src)) in boxes.iter().zip(sources).enumerate().skip(1) {
+            let name = format!("{whole} · {}", b.name.to_uppercase());
+            let mut s =
+                Container::new(self.id(), name, ContainerLook::Prop, b.middle(), yaw, Grid::new(size.0, size.1));
+            s.tier = tier;
+            s.pending = src.map(|x| (x, space_key(key, i)));
+            spaces.push(s.id);
+            rest.push(s);
+        }
+        let first = &boxes[0];
+        c.look = ContainerLook::Prop;
+        c.prop = None;
+        c.name = format!("{whole} · {}", first.name.to_uppercase());
+        c.pos = first.middle();
+        c.parts = (0..boxes.len() as u8).collect();
+        c.boxes = boxes;
+        if self.scanner {
+            c.keep_live(&has);
+        }
+        let id = self.add_container(commands, c);
+        spaces.insert(0, id);
+        for s in &mut rest {
+            s.part_of = Some(id);
+        }
+        self.containers.extend(rest);
+        if let Some(p) = self.containers.iter_mut().find(|x| x.id == id) {
+            p.spaces = spaces;
+        }
+        id
+    }
+
+    /// Whether F may work part `k` of container `cid`: always without the loot scanner, else only what is in play.
+    fn may_open(&self, cid: u32, k: usize) -> bool {
+        self.containers.iter().find(|c| c.id == cid).is_some_and(|c| c.part_live(k))
+    }
+
+    /// The parts a scan from `from` reaches within `range` (or, with `known_empty`, all that F could open there): what
+    /// is in play, but what `player` knows to be empty.
+    pub(super) fn reached(
+        &self,
+        player: u64,
+        from: Vec3,
+        range: f32,
+        known_empty: bool,
+    ) -> Vec<vetf_net::loot_scan::LootParts> {
+        let mut out = Vec::new();
+        let world = |c: &&Container| c.part_of.is_none() && c.look != ContainerLook::Wreck && c.live != 0;
+        for c in self.containers.iter().filter(world).filter(|c| !self.locked.contains(&c.id)) {
+            // (no container is longer than a few metres)
+            if c.boxes.is_empty() && c.pos.distance_squared(from) > (range + 4.0).powi(2) {
+                continue;
+            }
+            let space = |k: usize| {
+                let s = c.parts.get(k).copied().unwrap_or(0) as usize;
+                c.spaces.get(s).copied().unwrap_or(c.id)
+            };
+            let boxes = super::cabinet::part_boxes(c.prop.as_deref(), &c.boxes, c.pos, c.yaw);
+            let counts =
+                |k: usize| c.part_live(k) && (known_empty || !self.emptied.contains(&(player, space(k))));
+            let parts = boxes.iter().enumerate().map(|(k, b)| (b.mid, counts(k)));
+            let mask = vetf_sim::loot::scanner::reached(parts, from, range);
+            if mask != 0 {
+                out.push(vetf_net::loot_scan::LootParts { id: c.id, parts: mask });
+            }
+        }
+        out
+    }
+
     /// Player `player` works part `k` of cabinet `cid` (F): a shut part opens, and with it the compartment behind it
     /// for them (rolled if nobody has opened it yet); an open part shuts, whoever opened it, and a compartment left
     /// with no part open closes for everyone looking into it.
     pub(crate) fn work_part(&mut self, data: &GameData, player: u64, cid: u32, k: usize) {
         let Some(c) = self.containers.iter_mut().find(|x| x.id == cid) else { return };
+        // The map's own furniture does not move: F only looks inside.
+        if !c.boxes.is_empty() {
+            let space = c.parts.get(k).and_then(|s| c.spaces.get(*s as usize)).copied();
+            if let Some(space) = space {
+                self.open_container(data, player, space);
+            }
+            return;
+        }
         let open = !c.part_open(k);
         let Some(space) = c.set_part(k, open) else { return };
         let space_id = c.spaces.get(space as usize).copied().unwrap_or(cid);
@@ -326,7 +441,8 @@ impl HostLoot {
 
     /// The spots (or [`SpawnLoot::id`]s) of the containers players have open now.
     pub fn open_spots(&self) -> Vec<String> {
-        self.carriers.values().filter_map(|c| self.spot_of.get(&c.open?).cloned()).collect()
+        let whole = |id: u32| self.containers.iter().find(|c| c.id == id).and_then(|c| c.part_of).unwrap_or(id);
+        self.carriers.values().filter_map(|c| self.spot_of.get(&whole(c.open?)).cloned()).collect()
     }
 
     fn take_loose(&mut self, commands: &mut Commands, id: u32) -> Option<LooseItem> {
@@ -388,6 +504,7 @@ impl HostLoot {
         self.entities.clear();
         self.spot_of.clear();
         self.locked.clear();
+        self.emptied.clear();
         self.containers.clear();
         self.loose.clear();
         self.seen_by.clear();
@@ -402,8 +519,14 @@ fn is_cabinet(c: &Container) -> bool {
     !c.parts.is_empty() && c.part_of.is_none()
 }
 
-/// A container as everyone sees it.
-fn info(c: &Container) -> WorldContainer {
+/// Whether everyone is told that a container is empty: with the loot scanner a wreck only, or an empty mark would tell
+/// which furniture had been in play.
+fn tells_empty(c: &Container, scanner: bool) -> bool {
+    !scanner || c.look == ContainerLook::Wreck
+}
+
+/// A container as everyone sees it (`scanner`: the match has the loot scanner).
+fn info(c: &Container, scanner: bool) -> WorldContainer {
     WorldContainer {
         id: c.id,
         name: c.name.clone(),
@@ -412,8 +535,9 @@ fn info(c: &Container) -> WorldContainer {
         prop: c.prop.clone(),
         pos: c.pos,
         yaw: c.yaw,
-        empty: c.pending.is_none() && c.grid.items.is_empty(),
+        empty: tells_empty(c, scanner) && c.pending.is_none() && c.grid.items.is_empty(),
         parts_open: c.open_parts,
+        boxes: c.boxes.clone(),
     }
 }
 
@@ -486,10 +610,11 @@ fn lay_out(
     if loot.no_mags.as_ref().map(|(f, _)| *f) != want {
         loot.no_mags = want.map(|f| (f, data.0.clone()));
     }
-    let key = (level.name.clone(), matches.iter().next().map(|m| m.phase), rules.enabled);
+    let key = (level.name.clone(), matches.iter().next().map(|m| m.phase), rules.enabled, rules.scanner);
     if loot.key.as_ref() != Some(&key) {
         loot.clear(&mut commands);
         loot.key = Some(key);
+        loot.scanner = rules.scanner;
         loot.raids = loot.raids.wrapping_add(1);
         loot.seed = match_seed(loot.raids);
         if rules.enabled
@@ -529,7 +654,8 @@ pub fn spot_yaw(spot: &LootSpot) -> f32 {
 }
 
 /// Roll the level's spots for the match ([`vetf_sim::loot::spawns::roll_spots`]), plan each that is there and lay
-/// it: containers and cabinets (not rolled yet) and ground loot. Returns how many spots were in play.
+/// it: containers and cabinets (not rolled yet) and ground loot. With the loot scanner every container stands, and
+/// what is not in play holds nothing and cannot be opened. Returns how many spots the match's modes have.
 fn lay_spots(
     data: &GameData,
     level: &vetf_sim::level::Level,
@@ -539,8 +665,17 @@ fn lay_spots(
     commands: &mut Commands,
 ) -> usize {
     let n = at.spots.iter().filter(|s| spot_in_play(s, modes)).count();
-    let laid = vetf_sim::loot::spawns::roll_spots(&at.spots, &at.groups, modes, loot.seed);
-    for spot in &laid {
+    let laid: Vec<(LootSpot, bool)> = if loot.scanner {
+        let stands = |s: &LootSpot| match data.boxes.boxes.get(&s.loot_table) {
+            Some(b) => b.kind == vetf_sim::loot::boxes::BoxKind::Container,
+            None => s.container_id.is_some(),
+        };
+        vetf_sim::loot::spawns::roll_standing(&at.spots, &at.groups, modes, loot.seed, stands)
+    } else {
+        let there = vetf_sim::loot::spawns::roll_spots(&at.spots, &at.groups, modes, loot.seed);
+        there.into_iter().map(|s| (s, true)).collect()
+    };
+    for (spot, in_play) in &laid {
         let p = vetf_sim::build_mode::collision::design_to_bevy(spot.position, at.origin);
         let p = Vec3::new(p[0] as f32, p[1] as f32, p[2] as f32);
         let yaw = spot_yaw(spot);
@@ -555,15 +690,25 @@ fn lay_spots(
                 };
                 let mut c = Container::new(0, name, look, pos, yaw, Grid::new(grid.0, grid.1));
                 c.tier = tier;
+                let source = in_play.then_some(source);
+                let empty = spot.part_empty_chance.map_or(data.boxes.cabinets.part_empty_chance, |e| e as f32);
+                if let Some(f) = &spot.fixture {
+                    c.name = f.name.clone();
+                    let cid = loot.add_fixture(commands, data, c, fixture_boxes(f, at.origin), source, &spot.id, empty);
+                    loot.spot_of.insert(cid, spot.id.clone());
+                    continue;
+                }
                 c.prop = prop.clone();
                 match prop.as_deref().and_then(super::cabinet::art) {
                     Some(art) => {
-                        let empty = spot.part_empty_chance.map_or(data.boxes.cabinets.part_empty_chance, |e| e as f32);
                         let cid = loot.add_cabinet(commands, data, art, c, source, &spot.id, empty);
                         loot.spot_of.insert(cid, spot.id.clone());
                     }
                     None => {
-                        c.pending = Some((source, spot.id.clone()));
+                        if loot.scanner {
+                            c.keep_live(&[source.is_some()]);
+                        }
+                        c.pending = source.map(|s| (s, spot.id.clone()));
                         let cid = loot.add_container(commands, c);
                         loot.spot_of.insert(cid, spot.id.clone());
                     }
@@ -576,6 +721,21 @@ fn lay_spots(
         }
     }
     n
+}
+
+/// A fixture's parts in the level's frame.
+fn fixture_boxes(f: &vetf_sim::build_mode::Fixture, origin: [f64; 3]) -> Vec<PartBox> {
+    let at = |p: [f64; 3]| {
+        let p = vetf_sim::build_mode::collision::design_to_bevy(p, origin);
+        Vec3::new(p[0] as f32, p[1] as f32, p[2] as f32)
+    };
+    f.parts
+        .iter()
+        .map(|p| {
+            let (a, b) = (at(p.lo), at(p.hi));
+            PartBox { name: p.name.clone(), lo: a.min(b), hi: a.max(b) }
+        })
+        .collect()
 }
 
 /// How far loose loot spreads round its point unless its spot says.
@@ -644,7 +804,7 @@ fn spawn(data: &GameData, level: &vetf_sim::level::Level, s: &SpawnLoot, loot: &
                     match super::cabinet::art(&bt.prop) {
                         Some(art) => {
                             let empty = data.boxes.cabinets.part_empty_chance;
-                            loot.add_cabinet(commands, data, art, c, source, &key, empty);
+                            loot.add_cabinet(commands, data, art, c, Some(source), &key, empty);
                         }
                         None => {
                             c.pending = Some((source, key));
@@ -799,7 +959,7 @@ fn run_players(
     let cont_pts: Vec<(u32, Vec3)> = loot
         .containers
         .iter()
-        .filter(|c| c.parts.is_empty() && c.part_of.is_none() && !loot.locked.contains(&c.id))
+        .filter(|c| c.parts.is_empty() && c.part_of.is_none() && c.part_live(0) && !loot.locked.contains(&c.id))
         .map(|c| (c.id, c.pos))
         .collect();
     let cabinets: Vec<(u32, String, Vec3, f32, u32)> = loot
@@ -807,6 +967,12 @@ fn run_players(
         .iter()
         .filter(|c| is_cabinet(c) && !loot.locked.contains(&c.id))
         .filter_map(|c| Some((c.id, c.prop.clone()?, c.pos, c.yaw, c.open_parts)))
+        .collect();
+    let fixtures: Vec<(u32, f32, Vec<PartBox>)> = loot
+        .containers
+        .iter()
+        .filter(|c| !c.boxes.is_empty() && !loot.locked.contains(&c.id))
+        .map(|c| (c.id, c.yaw, c.boxes.clone()))
         .collect();
     let cabinet_reach = data.interact.reach_m + vetf_sim::inventory::world::CONTAINER_REACH_EXTRA_M;
     let all_doors: Vec<LevelDoor> = doors.iter().copied().collect();
@@ -820,7 +986,11 @@ fn run_players(
         let (eye, dir) = (mv.0.eye_pos(), vetf_sim::input::view_dir(look.yaw, look.pitch));
         let plain = loot_target(&data.interact, &item_pts, &cont_pts, eye, dir).map(|(t, d)| (Hit::Loot(t), d));
         let cabs = cabinets.iter().map(|(id, prop, pos, yaw, open)| (*id, prop.as_str(), *pos, *yaw, *open));
-        let part = super::cabinet::nearest_part(cabs, eye, dir, cabinet_reach).map(|(id, k, d)| (Hit::Part(id, k), d));
+        let fixed = fixtures.iter().map(|(id, yaw, boxes)| (*id, *yaw, boxes.as_slice()));
+        // (a drawer that is not in play this match is only furniture: no F, and nothing to say it was tried)
+        let part = super::cabinet::aimed_part(cabs, fixed, eye, dir, cabinet_reach)
+            .filter(|(id, k, _)| loot.may_open(*id, *k))
+            .map(|(id, k, d)| (Hit::Part(id, k), d));
         let Some((t, d)) = (match (plain, part) {
             (Some(a), Some(b)) => Some(if b.1 < a.1 { b } else { a }),
             (a, b) => a.or(b),
@@ -906,7 +1076,7 @@ fn run_players(
     // Searches, and containers out of reach close.
     let reach = data.interact.reach_m + vetf_sim::inventory::world::CONTAINER_REACH_EXTRA_M + 1.0;
     for (_, id, _, mv, _, v, l, _, _) in &players {
-        let HostLoot { carriers, containers, .. } = &mut *loot;
+        let HostLoot { carriers, containers, emptied, .. } = &mut *loot;
         let Some(c) = carriers.get_mut(&id.0) else { continue };
         let Some(cid) = c.open else { continue };
         let Some(cont) = containers.iter_mut().find(|x| x.id == cid) else {
@@ -917,6 +1087,12 @@ fn run_players(
             c.open = None;
             c.search = Search::default();
             continue;
+        }
+        // They are looking into it: they know whether it is empty.
+        if cont.grid.items.is_empty() {
+            emptied.insert((id.0, cid));
+        } else {
+            emptied.remove(&(id.0, cid));
         }
         cont.step_search(id.0, &mut c.search, dt, &data.inventory, data, data.frame(&l.0.frame));
     }
@@ -944,6 +1120,7 @@ fn run_players(
             } else {
                 c.spaces.iter().all(|s| bare.get(s).copied().unwrap_or(true))
             };
+            let empty = empty && tells_empty(c, loot.scanner);
             if w.empty != empty {
                 w.empty = empty;
             }
@@ -1156,6 +1333,7 @@ fn view_of(c: &Container, carrier: &Carrier, player: u64) -> ContainerView {
     let name = art.map_or_else(|| c.name.clone(), |a| super::cabinet::space_name(a, &c.parts, &c.name, 0));
     ContainerView {
         id: c.id,
+        of: c.part_of.unwrap_or(c.id),
         name,
         tier: c.tier,
         look: c.look,

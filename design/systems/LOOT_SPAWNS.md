@@ -28,6 +28,7 @@ place them by writing the RON. Containers are `design/systems/CONTAINERS.md`'s 3
 | `part_empty_chance` | *new, optional:* 0..1, per compartment (a drawer, a shelf level, a door's space). It is the chance that compartment is empty this match. Without it, the default comes from `loot_boxes.ron` `cabinets.part_empty_chance`. |
 | `count` | *new, optional, loose loot:* `(min, max)` items lying there (default: the box type's own pulls). |
 | `spread_m` | *new, optional, loose loot:* how far the items spread round the point (default 0.5; 0.15-0.25 on a shelf or desk). |
+| `fixture` | *new, optional:* the container is furniture the map itself draws. `(name: "DESK", parts: [(name: "drawer 1", lo: [x, y, z], hi: [x, y, z]), ...])`: each part is a box in the map's design frame and a compartment of its own. The spot needs a `yaw_deg` (the front) and its `position` is the clear floor in front. What it holds comes from `loot_table` or `choices`; the game draws no box. |
 | `max_count`, `tier`, `container_id` | as before, for the old tier tables. |
 | `mode` | `"all"` (default), or a mode's own points: `"extraction"`, `"br"`, `"tdm"`. |
 
@@ -62,6 +63,26 @@ then picks that many of its spots, weighted by each spot's `spawn_chance`. The p
    whatever is under it.
 
 All of it comes from the match seed and the ids, so a seed always lays the same map.
+
+## The loot scanner (raids; DIRECTION_LOG 87)
+
+In a raid from the menu the furniture is always there, and only the host knows what can be opened this match.
+
+- **The roll:** the same rolls as above decide what is *in play*. A container that is not in play still stands, shut and
+  empty, as one of its `choices` (never `"none"`). Loose loot that is not in play is not there. In a container that is in
+  play, a compartment without a ticket is not in play either (`Container::live`).
+- **F** works only on parts in play. The host tells each client what is in play within `near_m`, so the prompt shows
+  without a scan. On anything else there is no prompt.
+- **The scan** (Z, "Loot scanner"): a ring rolls out to `range_m`; parts in play glow amber and loose loot white, through
+  the wall as a faint outline, for `glow_s`. Then it rests until `cooldown_s` is over. It never shows players. Players,
+  bots and machines within `heard_m` hear it.
+- **What a player emptied** does not glow for them again. What someone else emptied and shut still does. No prompt says
+  "(empty)" (a car wreck's still does).
+- **Anti-cheat:** a client is sent only what its own scan reached or what is near it. The host's own player has it all,
+  as with everything on a listen server. Loose items within 80 m are on every client, as before.
+- **Loose loot** lies still on the floor, without the turning and the glow ring.
+- **Numbers and look:** `game/assets/data/loot_scanner.ron`.
+- The battle royale, the quests and `--loot` are as they were.
 
 ## Example (`game/assets/maps/harbour_yard/loot.ron`)
 
@@ -156,5 +177,7 @@ container its heaviest choice would put there.
 - [x] 5. The spawn-point roll (groups, choices, per-part empty chance).
 - [x] 6. Harbour Yard's points (`game/assets/maps/harbour_yard/loot.ron`, 37 points, mirrored halves).
 - [x] 7. The builder mode (F8 on a code-built map).
+- [ ] 8. The loot scanner (2026-12-22): written, not built or tested yet. Harbour Front's cold room has the first
+  `fixture` spots; its other rooms, the opening animations of fixtures and the REARVIEW's always-on scanner come later.
 - Tests (2026-12-08): `val_etf` world_loot, harbour::containers and esc_menu 43 passed; `vetf_sim` loot, build_mode,
   inventory and movement::collision 107 passed; `vetf_net` 47 passed. Not yet playtested.

@@ -12,6 +12,7 @@ pub mod bots;
 pub mod campaign;
 pub mod frontline;
 pub mod join_code;
+pub mod loot_scan;
 pub mod machines;
 pub mod protocol;
 pub mod raid;

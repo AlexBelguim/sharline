@@ -4577,3 +4577,18 @@ Replaces the halo (sections on halo cores, arcs, tier caps and worn plates no lo
   the hip, jabs it straight in with the thumb on top, and it drains. `render/armor.rs` and its plates are gone.
 - **For a HUD**: `render::port::ShieldReadout` (grade, capacity, fuel, fluid, refuel). The level it shows during a pour is
   what is coming; the shield has it only when the refuel is done.
+
+## 114. The loot scanner (2026-12-22, DIRECTION_LOG 87)
+The rules are in `design/systems/LOOT_SPAWNS.md` ("The loot scanner"). How it is built:
+- **On in raids** (`LootRules::scanner`, `world_loot::scanner::has_scanner`); off everywhere else, where nothing changed.
+- **`Container::live`**: which parts can be opened, host only. `WorldContainer::empty` is never set for a scanner match's
+  furniture, or it would tell what had been in play.
+- **`LootSpot::fixture`**: furniture the map draws. Its boxes are on `WorldContainer::boxes`; F ray-tests them from the front.
+- **Net** (protocol 57): `vetf_net::loot_scan` (`LootScanAsk`, `LootScanFound`, `LootNear`, `LootScanHeard`), and
+  `ContainerView::of`, the world container a compartment belongs to. The quests now follow a cabinet's second and later
+  compartments too, which they missed before.
+- **The look** (`render/scan_glow.rs`, `scan_glow.wgsl`): one fullscreen pass before TAA that reads the main pass's depth.
+  It needs no prepass and no material changes, and does nothing between scans. At most 48 things glow, the nearest first.
+- **Keys**: a new action, Loot scanner, on Z. The map ping, which does nothing yet, loses Z as its second key (settings
+  version 7).
+- **Sound**: `items/loot_scan`, a placeholder.

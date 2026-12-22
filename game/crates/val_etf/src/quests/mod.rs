@@ -276,7 +276,7 @@ fn follow(
         .iter()
         .find(|i| i.player == id.0)
         .and_then(|i| i.open.as_ref())
-        .and_then(|o| containers.iter().find(|c| c.id == o.id))
+        .and_then(|o| containers.iter().find(|c| c.id == o.of))
         .map(|c| to_design(c.pos));
     let now = Moment { at: to_design(mv.0.pos), open, dead: v.health.dead, out: seat.is_some_and(|s| s.out.is_some()) };
     let mut next = log.clone();

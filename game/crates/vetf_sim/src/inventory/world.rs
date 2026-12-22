@@ -42,6 +42,21 @@ pub enum ContainerLook {
     Wreck,
 }
 
+/// One part of a container that is the map's own furniture ([`crate::build_mode::Fixture`]): the box F aims at, in the
+/// level's frame.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PartBox {
+    pub name: String,
+    pub lo: Vec3,
+    pub hi: Vec3,
+}
+
+impl PartBox {
+    pub fn middle(&self) -> Vec3 {
+        (self.lo + self.hi) * 0.5
+    }
+}
+
 /// What a container's contents come from, until someone opens it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum LootSource {
@@ -84,6 +99,17 @@ pub struct Container {
     /// A compartment past the first: the container it belongs to (the world sees only that one).
     #[serde(default)]
     pub part_of: Option<u32>,
+    /// The map's own furniture: a box per part (else empty). Its parts do not move: F opens the compartment.
+    #[serde(default)]
+    pub boxes: Vec<PartBox>,
+    /// Which of its parts can be opened this match, bit k for part k (a container with no parts: bit 0). What cannot
+    /// stands there shut, and only the host knows (the loot scanner, DIRECTION_LOG 87).
+    #[serde(default = "every_part")]
+    pub live: u32,
+}
+
+fn every_part() -> u32 {
+    u32::MAX
 }
 
 /// A player's search in progress: the item being searched and how far (seconds).
@@ -112,12 +138,29 @@ impl Container {
             open_parts: 0,
             spaces: Vec::new(),
             part_of: None,
+            boxes: Vec::new(),
+            live: every_part(),
         }
     }
 
     /// Whether part `k` stands open.
     pub fn part_open(&self, k: usize) -> bool {
         k < 32 && self.open_parts & (1 << k) != 0
+    }
+
+    /// Whether part `k` can be opened this match ([`Container::live`]).
+    pub fn part_live(&self, k: usize) -> bool {
+        k < 32 && self.live & (1 << k) != 0
+    }
+
+    /// Let only the parts whose compartment `has` something be opened this match (`has` by compartment).
+    pub fn keep_live(&mut self, has: &[bool]) {
+        let on = |s: u8| has.get(s as usize).copied().unwrap_or(false);
+        self.live = if self.parts.is_empty() {
+            on(0) as u32
+        } else {
+            self.parts.iter().take(32).enumerate().filter(|(_, s)| on(**s)).fold(0, |m, (k, _)| m | 1 << k)
+        };
     }
 
     /// Open or shut part `k` (any player may do either). The compartment it opens, by index.

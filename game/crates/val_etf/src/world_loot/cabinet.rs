@@ -22,7 +22,7 @@ use bevy::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::OnceLock;
 use vetf_net::WorldContainer;
-use vetf_sim::inventory::world::ContainerLook;
+use vetf_sim::inventory::world::{ContainerLook, PartBox};
 use vetf_sim::movement::collision::{Brush, BrushKind, Look, Phys, Plane};
 
 pub struct CabinetPlugin;
@@ -220,6 +220,80 @@ pub fn nearest_part<'a>(
             Some((id, k, d))
         })
         .min_by(|a, b| a.2.total_cmp(&b.2))
+}
+
+/// The map's own furniture as F sees it: its id, the way its front faces (yaw) and a box per part.
+pub type FixturePoint<'a> = (u32, f32, &'a [PartBox]);
+
+/// The way a container turned `yaw` faces (its front is +s: east, before it is turned).
+pub fn front(yaw: f32) -> Vec3 {
+    Quat::from_rotation_y(yaw) * Vec3::X
+}
+
+/// The part F reaches among `fixtures`, from their front only: (container id, part, distance), the nearest.
+pub fn nearest_box<'a>(
+    fixtures: impl IntoIterator<Item = FixturePoint<'a>>,
+    eye: Vec3,
+    dir: Vec3,
+    reach: f32,
+) -> Option<(u32, usize, f32)> {
+    fixtures
+        .into_iter()
+        .filter(|(_, yaw, _)| front(*yaw).dot(dir) < 0.0)
+        .flat_map(|(id, _, boxes)| boxes.iter().enumerate().map(move |(k, b)| (id, k, b)))
+        .filter_map(|(id, k, b)| {
+            let pad = Vec3::splat(AIM_PAD_M);
+            let d = ray_box(eye, dir, (b.lo - pad, b.hi + pad)).filter(|d| *d <= reach)?;
+            Some((id, k, d))
+        })
+        .min_by(|a, b| a.2.total_cmp(&b.2))
+}
+
+/// The part F reaches among cabinets and fixtures together, the nearest.
+pub fn aimed_part<'a>(
+    cabinets: impl IntoIterator<Item = CabinetPoint<'a>>,
+    fixtures: impl IntoIterator<Item = FixturePoint<'a>>,
+    eye: Vec3,
+    dir: Vec3,
+    reach: f32,
+) -> Option<(u32, usize, f32)> {
+    let (a, b) = (nearest_part(cabinets, eye, dir, reach), nearest_box(fixtures, eye, dir, reach));
+    match (a, b) {
+        (Some(a), Some(b)) => Some(if b.2 < a.2 { b } else { a }),
+        (a, b) => a.or(b),
+    }
+}
+
+/// A box in the world, turned: its middle, the way its sides run (unit) and half its size along each.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Turned {
+    pub mid: Vec3,
+    pub axes: [Vec3; 3],
+    pub half: Vec3,
+}
+
+/// Each part of a container as it stands in the world with every part shut: a cabinet's from its art, a fixture's own
+/// boxes, any other container's a box round where it stands.
+pub fn part_boxes(prop: Option<&str>, boxes: &[PartBox], pos: Vec3, yaw: f32) -> Vec<Turned> {
+    if !boxes.is_empty() {
+        let axes = [Vec3::X, Vec3::Y, Vec3::Z];
+        return boxes.iter().map(|b| Turned { mid: b.middle(), axes, half: (b.hi - b.lo) * 0.5 }).collect();
+    }
+    let rot = Quat::from_rotation_y(yaw);
+    let axes = [rot * Vec3::X, Vec3::Y, rot * Vec3::Z];
+    match prop.and_then(art) {
+        Some(a) => {
+            let place = Place::new(a, pos, yaw);
+            let turned = |(lo, hi): &(Vec3, Vec3)| {
+                // (the footprint's s, t, z run along Bevy's x, -z and y)
+                let half = (*hi - *lo) * 0.5 - Vec3::splat(AIM_PAD_M);
+                let half = to_bevy(half).abs().max(Vec3::splat(0.004));
+                Turned { mid: place.to_world((*lo + *hi) * 0.5), axes, half }
+            };
+            a.aims.iter().map(turned).collect()
+        }
+        None => vec![Turned { mid: pos + Vec3::Y * 0.3, axes, half: Vec3::new(0.45, 0.3, 0.35) }],
+    }
 }
 
 /// The F prompt on part `k` of a cabinet named `name`: "Open drawer 2", "Close left door", or the box's name when it
@@ -576,6 +650,53 @@ mod tests {
         let spaces = [0, 1, 2, 3];
         assert_eq!(space_name(f, &spaces, "FILING CABINET", 2), "FILING CABINET · DRAWER 3");
         assert_eq!(space_name(s, &[0], "SUPPLY CRATE", 0), "SUPPLY CRATE");
+    }
+
+    /// The map's own furniture: F reaches the drawer it looks at, from the front only, and the nearer of a drawer and a
+    /// cabinet wins.
+    #[test]
+    fn f_reaches_a_fixtures_drawer_from_its_front() {
+        let drawer = |y: f32| PartBox {
+            name: "drawer".into(),
+            lo: Vec3::new(0.0, y, -0.3),
+            hi: Vec3::new(0.1, y + 0.2, 0.3),
+        };
+        let desk = [drawer(0.2), drawer(0.5)];
+        let fixtures = || [(9, 0.0, &desk[..])];
+        let eye = Vec3::new(1.5, 0.6, 0.0);
+        let at = |k: usize| (desk[k].middle() - eye).normalize();
+        for k in 0..2 {
+            let hit = nearest_box(fixtures(), eye, at(k), 3.0).expect("reached");
+            assert_eq!((hit.0, hit.1), (9, k));
+        }
+        assert!(nearest_box(fixtures(), eye, at(0), 1.0).is_none(), "too far");
+        let behind = Vec3::new(-1.5, 0.6, 0.0);
+        assert!(nearest_box(fixtures(), behind, Vec3::X, 3.0).is_none(), "not through its back");
+        assert!(front(90f32.to_radians()).abs_diff_eq(Vec3::NEG_Z, 1e-6), "90 degrees faces north");
+        // a cabinet standing in front of it is reached first
+        let cab = (4, "filing_cabinet", Vec3::new(0.8, 0.0, 0.0), 0.0, 0);
+        assert_eq!(aimed_part([cab], fixtures(), Vec3::new(2.5, 0.6, 0.0), Vec3::NEG_X, 4.0).unwrap().0, 4);
+        assert_eq!(aimed_part([], fixtures(), eye, at(1), 4.0).unwrap().0, 9);
+    }
+
+    /// The boxes a scan lights are the parts': what F aims at, without the padding, turned as the cabinet stands.
+    #[test]
+    fn the_part_boxes_are_the_parts() {
+        let a = art("filing_cabinet").unwrap();
+        for yaw_deg in [0.0f32, 90.0, 33.0] {
+            let (pos, yaw) = (Vec3::new(4.0, 1.0, -2.0), yaw_deg.to_radians());
+            let place = Place::new(a, pos, yaw);
+            let got = part_boxes(Some("filing_cabinet"), &[], pos, yaw);
+            assert_eq!(got.len(), 4);
+            for (b, (lo, hi)) in got.iter().zip(&a.aims) {
+                let corners = box_corners(*lo + Vec3::splat(AIM_PAD_M), *hi - Vec3::splat(AIM_PAD_M));
+                for c in corners.map(|c| place.to_world(c) - b.mid) {
+                    let along = Vec3::from_array(b.axes.map(|x| x.dot(c))).abs();
+                    assert!((along - b.half).abs().max_element() < 0.01, "{along} vs {}", b.half);
+                }
+            }
+        }
+        assert_eq!(part_boxes(None, &[], Vec3::ZERO, 0.0).len(), 1, "a container with no parts is one");
     }
 
     /// A part opens in `open_s` and shuts in `close_s`.

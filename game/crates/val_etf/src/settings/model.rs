@@ -13,7 +13,7 @@ pub const FILE: &str = "settings.ron";
 
 /// The settings file format this build writes (`version` in the file). A file from before versions reads as 0.
 /// Each version that moves a default has a step in [`Settings::migrate`].
-pub const SETTINGS_VERSION: u32 = 6;
+pub const SETTINGS_VERSION: u32 = 7;
 
 macro_rules! choice {
     ($(#[$m:meta])* $name:ident { $($var:ident = $label:literal),+ $(,)? }) => {
@@ -836,8 +836,28 @@ impl Settings {
         if self.version < 6 {
             self.migrate_v6(defaults);
         }
+        if self.version < 7 {
+            self.migrate_v7(defaults);
+        }
         self.version = SETTINGS_VERSION;
         true
+    }
+
+    /// Version 7 (the loot scanner): Z was the map ping's spare second key and is the loot scanner's now. A ping that
+    /// still has both of its old keys gives Z up; the scanner takes it unless the player uses it for something else.
+    fn migrate_v7(&mut self, d: &Settings) {
+        let z = Some(Binding::Key(KeyCode::KeyZ));
+        if self.keybinds.get(Action::Ping) == [Some(Binding::Mouse(MouseButton::Middle)), z] {
+            self.keybinds.0.insert(Action::Ping, d.keybinds.get(Action::Ping));
+        }
+        if self.keybinds.get(Action::LootScan) != [None, None] {
+            return;
+        }
+        let before = self.keybinds.clone();
+        self.keybinds.0.insert(Action::LootScan, d.keybinds.get(Action::LootScan));
+        if self.keybinds.conflicts().iter().any(|((x, _), _)| *x == Action::LootScan) {
+            self.keybinds = before;
+        }
     }
 
     /// Version 6 (the ink outline style test): STYLIZED OUTLINES does something now and is off by default. Its old
@@ -1263,6 +1283,21 @@ mod tests {
         assert!(ran && s.version == SETTINGS_VERSION);
         assert!(!s.video.outlines);
         assert!(!embedded().defaults.video.outlines, "a new player starts without ink");
+    }
+
+    /// Version 7: Z goes from the map ping, which does nothing yet, to the loot scanner; a player who uses Z for
+    /// something of their own keeps it, and the scanner starts without a key.
+    #[test]
+    fn version_7_gives_z_to_the_loot_scanner() {
+        let z = Some(Binding::Key(KeyCode::KeyZ));
+        let (s, ran) = migrated(r#"(version: 6, keybinds: {Ping: (Some("MouseMiddle"), Some("KeyZ"))})"#);
+        assert!(ran && s.version == SETTINGS_VERSION);
+        assert_eq!(s.keybinds.get(Action::Ping), [Some(Binding::Mouse(MouseButton::Middle)), None]);
+        assert_eq!(s.keybinds.get(Action::LootScan), [z, None]);
+        let (s, _) = migrated(r#"(version: 6, keybinds: {Ping: (Some("KeyP"), Some("KeyZ"))})"#);
+        assert_eq!(s.keybinds.slot(Action::Ping, 1), z, "their own choice");
+        assert_eq!(s.keybinds.get(Action::LootScan), [None, None]);
+        assert!(s.keybinds.conflicts().is_empty());
     }
 
     /// A player who changed a value keeps it; only values still at the old default move.

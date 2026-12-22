@@ -26,6 +26,7 @@ pub mod ink;
 pub mod inspect;
 pub mod interior;
 mod laser_fx;
+pub mod scan_glow;
 pub mod muzzle_flash;
 pub mod rain;
 pub mod rain_ik;
@@ -76,6 +77,7 @@ impl Plugin for RenderPlugin {
             .add_message::<hit_fx::ShieldHit>()
             .add_plugins(friend_foe::FriendFoePlugin)
             .add_plugins(ink::InkPlugin)
+            .add_plugins(scan_glow::ScanGlowPlugin)
             .add_plugins(crate::harbour::HarbourPlugin)
             .add_systems(First, crate::lighting::sync_style_choice)
             .add_plugins(crate::new_maps::NewMapsPlugin)

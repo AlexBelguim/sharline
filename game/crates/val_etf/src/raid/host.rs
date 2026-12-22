@@ -27,19 +27,19 @@ pub(super) fn build(app: &mut App) {
     );
 }
 
-/// A raid from the menu loots ([`vetf_net::MatchSettings::raid`]); afterwards looting is as the command line has it.
+/// A raid from the menu loots, with the loot scanner ([`vetf_net::MatchSettings::raid`]); afterwards looting is as the command line has it.
 pub(crate) fn raid_looting(
     matches: Query<&MatchState>,
     cli: Res<crate::config::Cli>,
     mut rules: ResMut<crate::world_loot::LootRules>,
     mut ours: Local<bool>,
 ) {
-    let raid = matches.iter().next().is_some_and(|m| m.settings.raid && !m.mode.is_royale());
-    if raid && !rules.enabled {
-        *rules = crate::world_loot::LootRules { enabled: true, ..default() };
+    let raid = matches.iter().next().is_some_and(crate::world_loot::scanner::has_scanner);
+    if raid && !(rules.enabled && rules.scanner) {
+        *rules = crate::world_loot::LootRules { enabled: true, scanner: true, ..default() };
         *ours = true;
     } else if !raid && *ours {
-        *rules = crate::world_loot::LootRules { enabled: cli.loot, ..default() };
+        *rules = crate::world_loot::LootRules::from_cli(&cli);
         *ours = false;
     }
 }
@@ -430,9 +430,11 @@ mod tests {
             })
             .id();
         app.update();
-        assert!(app.world().resource::<crate::world_loot::LootRules>().enabled);
+        let rules = app.world().resource::<crate::world_loot::LootRules>();
+        assert!(rules.enabled && rules.scanner, "a raid has the loot scanner");
         app.world_mut().get_mut::<MatchState>(e).unwrap().settings.raid = false;
         app.update();
-        assert!(!app.world().resource::<crate::world_loot::LootRules>().enabled);
+        let rules = app.world().resource::<crate::world_loot::LootRules>();
+        assert!(!rules.enabled && !rules.scanner);
     }
 }

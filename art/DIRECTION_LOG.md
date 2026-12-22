@@ -1284,3 +1284,16 @@
     - **Every gun has an animal mark and a maker** (ours, not the user's words): Northlight Ordnance, Vesper Arms, Granite
       Arms Co., Trench Labs, Tusk Ordnance, Ironhound, Songbird. The stocks, grips, muzzles and tactical parts match.
     - The user has not commented on the holo and the scope view in motion yet.
+87. **2026-12-22, the LOOT SCANNER.** The user: "instead always having to use the same kinda boxes and cabins so the player
+    know what to loot we could have a scanner, that pings wiche drawer can be looted this run, that highlights the loose loot
+    etc when you enter new area you press it and then it show everything in a range, for now we can jsut when you get near
+    show the interact button but later we can add real open animations". Shown a picture and the plan: "yes looks great".
+    - **A key press** sends a white ring over floor and walls. What can be opened this run glows amber, loose loot glows
+      white, for a few seconds. Never players.
+    - **It replaces "lootable means slightly open"** (item 18; our reading of the user's yes): maps may use any furniture,
+      and it stands shut. Which of it can be opened changes each run. Near something lootable the F prompt shows without a
+      scan.
+    - Loose loot no longer spins and glows by itself in a raid.
+    - Our numbers, not the user's: 15 m, a 6 s glow, 10 s between scans, heard within 20 m, key Z.
+    - Raids first; the battle royale stays as it is. Later: real opening animations, and a REARVIEW upgrade that keeps the
+      scanner always on (the user's idea).

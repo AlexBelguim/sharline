@@ -224,6 +224,7 @@ pub(crate) fn run_machines(
     mut damage: Query<&mut MessageSender<DamageTaken>>,
     mut news: ClientLinks<MachineNews>,
     mut deaths: MessageWriter<PlayerDied>,
+    scans: Option<Res<crate::world_loot::scanner::HostScans>>,
     mut commands: Commands,
 ) {
     let Some(level) = level else { return };
@@ -249,6 +250,10 @@ pub(crate) fn run_machines(
         }
         frames.push(frame_of(id.0, mv));
         noises_of(&data, file, tick, id.0, mv, lo, sp, &mut noises);
+    }
+    // a loot scan calls them over (`loot_scanner.ron` `heard_m`)
+    if let Some(s) = &scans {
+        noises.extend(s.noises.iter().map(|n| Noise { at: n.at, reach_m: n.radius_m, from: n.from }));
     }
 
     // 2. grenades, EMPs and fire on machines

@@ -485,6 +485,7 @@ pub(crate) fn drive_bots(
     mut ears: Local<BotEars>,
     mut field: Local<BotField>,
     mut said: Option<ResMut<BotSaid>>,
+    scans: Option<Res<crate::world_loot::scanner::HostScans>>,
 ) {
     let Some(level) = level else { return };
     let t = &tuning.0;
@@ -545,6 +546,10 @@ pub(crate) fn drive_bots(
         bodies.push((info.team, b));
     }
     noises.extend(ears.landings.iter().map(|(_, n)| *n));
+    // A loot scan carries (`loot_scanner.ron` `heard_m`).
+    if let Some(s) = &scans {
+        noises.extend(s.noises.iter().map(|n| Noise { from: n.from, at: n.at, radius_m: n.radius_m }));
+    }
     let half =
         Vec3::new(data.movement.capsule.radius, data.movement.capsule.height_stand * 0.5, data.movement.capsule.radius);
     // The walk grid and the squads (not in the battle royale, whose bots the mode walks and whose map is its own).

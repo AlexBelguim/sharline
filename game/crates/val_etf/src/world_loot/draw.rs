@@ -1,5 +1,5 @@
 //! Every client's view of the world's loot: the loose items (a slow turn and bob over a glow ring in their category's
-//! colour; each as its item model from `item_visuals.ron`, dressed as it says: an ammo box's band colour and tier
+//! colour, but lying still and unlit in a match with the loot scanner, [`settle_items`]; each as its item model from `item_visuals.ron`, dressed as it says: an ammo box's band colour and tier
 //! pips, the nodes hidden on the ground; a box in its footprint where no model exists yet), the loot boxes the game
 //! draws (their container prop), the wrecks, and the F prompt for loot ("Pick up AR-7 MAKO", "Open SUPPLY CRATE"),
 //! which wins over a door's or a pick-up's when it is nearer.
@@ -21,7 +21,13 @@ impl Plugin for DrawLootPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
             Update,
-            (draw_items, dress_items, draw_containers, spin_items, loot_prompt.before(crate::interact::find_prompt))
+            (
+                draw_items,
+                dress_items,
+                draw_containers,
+                (settle_items, spin_items).chain(),
+                loot_prompt.before(crate::interact::find_prompt),
+            )
                 .run_if(in_state(AppState::InGame)),
         )
         .init_resource::<LootPrompt>();
@@ -39,6 +45,13 @@ struct ItemLook {
     of: Entity,
     base: Vec3,
     phase: f32,
+}
+
+/// Where a loose item lies, once its model is there and laid down ([`settle_items`]): what a loot scan lights.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct ItemBox {
+    pub of: Entity,
+    pub at: super::cabinet::Turned,
 }
 
 /// An item model's scene still to dress once it has spawned (`item_visuals.ron`): the nodes to hide on the ground,
@@ -261,8 +274,85 @@ fn dress_items(
     }
 }
 
-/// Loose items turn slowly and bob, so they read as loot from afar.
-fn spin_items(time: Res<Time>, mut looks: Query<(&ItemLook, &mut Transform)>) {
+/// How a thing with the bounds `lo..hi` (its own axes, about its root) comes to rest: the turn it is laid down with and
+/// how far its root goes above the floor. A `long` one (a gun, modelled as it is held) goes on its side, turned about
+/// its longest level axis; anything else stands on its base.
+fn rest_pose(lo: Vec3, hi: Vec3, long: bool) -> (Quat, f32, Vec3, Vec3) {
+    let turn = match long {
+        true if hi.x - lo.x > hi.z - lo.z => Quat::from_rotation_x(std::f32::consts::FRAC_PI_2),
+        true => Quat::from_rotation_z(std::f32::consts::FRAC_PI_2),
+        false => Quat::IDENTITY,
+    };
+    let (a, b) = (turn * lo, turn * hi);
+    let (a, b) = (a.min(b), a.max(b));
+    (turn, -a.y, a, b)
+}
+
+/// With the loot scanner loose loot gives no sign of its own (DIRECTION_LOG 87): it lies still on the floor, with no
+/// ring under it. Once an item's model is there it is laid down, and its box kept for the scan ([`ItemBox`]).
+#[allow(clippy::type_complexity)]
+fn settle_items(
+    mut commands: Commands,
+    matches: Query<&MatchState>,
+    items: Query<&WorldItem>,
+    mut looks: Query<(Entity, &ItemLook, &mut Transform, &mut Visibility), Without<ItemBox>>,
+    dressing: Query<(), With<Dress>>,
+    children: Query<&Children>,
+    meshes: Query<(&GlobalTransform, Option<&bevy::camera::primitives::Aabb>, &InheritedVisibility), With<Mesh3d>>,
+    roots: Query<&GlobalTransform>,
+) {
+    if !matches.iter().any(super::scanner::has_scanner) {
+        return;
+    }
+    for (e, look, mut tf, mut vis) in &mut looks {
+        if look.phase < 0.0 {
+            vis.set_if_neq(Visibility::Hidden);
+            continue;
+        }
+        let (Ok(item), Ok(root)) = (items.get(look.of), roots.get(e)) else { continue };
+        let all: Vec<Entity> = std::iter::once(e).chain(children.iter_descendants(e)).collect();
+        if all.iter().any(|x| dressing.contains(*x)) {
+            continue;
+        }
+        let back = root.affine().inverse();
+        let (mut lo, mut hi) = (Vec3::INFINITY, Vec3::NEG_INFINITY);
+        let mut waiting = false;
+        for (at, aabb, shown) in all.iter().filter_map(|x| meshes.get(*x).ok()) {
+            let Some(b) = aabb else {
+                waiting = true;
+                break;
+            };
+            if !shown.get() {
+                continue;
+            }
+            let to_root = back * at.affine();
+            for c in crate::harbour::mesh::box_corners(b.min().into(), b.max().into()) {
+                let p = to_root.transform_point3(c);
+                (lo, hi) = (lo.min(p), hi.max(p));
+            }
+        }
+        // (its model is still loading)
+        if waiting || lo.x > hi.x {
+            continue;
+        }
+        let gun = matches!(item.0.item.kind, ItemKind::Gun { .. });
+        let (turn, up, a, b) = rest_pose(lo, hi, gun);
+        let yaw = Quat::from_rotation_y(item.0.yaw);
+        *tf = Transform::from_translation(item.0.pos + Vec3::Y * up).with_rotation(yaw * turn);
+        let at = super::cabinet::Turned {
+            mid: tf.translation + yaw * ((a + b) * 0.5),
+            axes: [yaw * Vec3::X, Vec3::Y, yaw * Vec3::Z],
+            half: (b - a) * 0.5,
+        };
+        commands.entity(e).insert(ItemBox { of: look.of, at });
+    }
+}
+
+/// Loose items turn slowly and bob, so they read as loot from afar (not with the loot scanner: [`settle_items`]).
+fn spin_items(time: Res<Time>, matches: Query<&MatchState>, mut looks: Query<(&ItemLook, &mut Transform)>) {
+    if matches.iter().any(super::scanner::has_scanner) {
+        return;
+    }
     let t = time.elapsed_secs();
     for (l, mut tf) in &mut looks {
         if l.phase < 0.0 {
@@ -341,7 +431,8 @@ fn draw_containers(
     }
 }
 
-/// The F prompt for loot: the nearest loose item or container in reach.
+/// The F prompt for loot: the nearest loose item or container in reach. With the loot scanner only what can be opened
+/// this match prompts, as the host told us of what is near ([`super::scanner::LootScan::near`]).
 #[allow(clippy::type_complexity)]
 fn loot_prompt(
     data: Res<Data>,
@@ -349,6 +440,8 @@ fn loot_prompt(
     me: Query<(&PlayerMove, Option<&Vitals>), With<Controlled>>,
     items: Query<&WorldItem>,
     containers: Query<&WorldContainer>,
+    matches: Query<&MatchState>,
+    scan: Res<super::scanner::LootScan>,
     mut out: ResMut<LootPrompt>,
 ) {
     let want = (|| {
@@ -358,7 +451,13 @@ fn loot_prompt(
         }
         let item_pts: Vec<(u32, Vec3)> = items.iter().map(|w| (w.0.id, w.0.pos)).collect();
         let cabinet = |c: &WorldContainer| super::cabinet::cabinet_of(c).is_some();
-        let cont_pts: Vec<(u32, Vec3)> = containers.iter().filter(|c| !cabinet(c)).map(|c| (c.id, c.pos)).collect();
+        let scanner = matches.iter().any(super::scanner::has_scanner);
+        let live = |id: u32, k: usize| !scanner || scan.near(id, k);
+        let cont_pts: Vec<(u32, Vec3)> = containers
+            .iter()
+            .filter(|c| !cabinet(c) && c.boxes.is_empty() && (c.look == ContainerLook::Wreck || live(c.id, 0)))
+            .map(|c| (c.id, c.pos))
+            .collect();
         let dir = vetf_sim::input::view_dir(control.yaw, control.pitch);
         let eye = mv.0.eye_pos();
         // a cabinet's part (the same as the host's F)
@@ -367,12 +466,16 @@ fn loot_prompt(
             .iter()
             .filter(|c| cabinet(c))
             .filter_map(|c| Some((c.id, c.prop.as_deref()?, c.pos, c.yaw, c.parts_open)));
-        let part = super::cabinet::nearest_part(cabs, eye, dir, reach);
+        let fixed = containers.iter().filter(|c| !c.boxes.is_empty()).map(|c| (c.id, c.yaw, c.boxes.as_slice()));
+        let part = super::cabinet::aimed_part(cabs, fixed, eye, dir, reach).filter(|(id, k, _)| live(*id, *k));
         let plain = loot_target(&data.interact, &item_pts, &cont_pts, eye, dir);
         if let Some((id, k, d)) = part
             && plain.is_none_or(|p| d < p.1)
         {
             let c = containers.iter().find(|c| c.id == id)?;
+            if let Some(b) = c.boxes.get(k) {
+                return Some((format!("Open {}", b.name), d));
+            }
             let art = super::cabinet::cabinet_of(c)?;
             let open = k < 32 && c.parts_open & (1 << k) != 0;
             return Some((super::cabinet::prompt(art, &c.name, k, open, c.empty), d));
@@ -415,6 +518,22 @@ mod tests {
         assert!(!pip_above("AmmoBox_Pip_2", "_Pip_", 2));
         assert!(!pip_above("AmmoBox_Pip_1", "_Pip_", 1));
         assert!(!pip_above("AmmoBox_Body", "_Pip_", 1));
+    }
+
+    /// With the loot scanner a gun lies on its side and the rest stand on their base, all of them on the floor.
+    #[test]
+    fn loose_loot_comes_to_rest_on_the_floor() {
+        // a rifle along z, its grip below its origin
+        let (turn, up, a, b) = rest_pose(Vec3::new(-0.03, -0.15, -0.5), Vec3::new(0.03, 0.1, 0.3), true);
+        assert!((up + a.y).abs() < 1e-6, "its lowest point is on the floor");
+        assert!((b.y - a.y - 0.06).abs() < 1e-5, "as high as it is thick: {}", b.y - a.y);
+        assert!((turn * Vec3::Z).abs_diff_eq(Vec3::Z, 1e-6), "still along z");
+        // the same along x
+        let (_, _, a, b) = rest_pose(Vec3::new(-0.5, -0.15, -0.03), Vec3::new(0.3, 0.1, 0.03), true);
+        assert!((b.y - a.y - 0.06).abs() < 1e-5 && (b.x - a.x - 0.8).abs() < 1e-5);
+        // a box about its middle
+        let (turn, up, ..) = rest_pose(Vec3::splat(-0.1), Vec3::splat(0.1), false);
+        assert_eq!((turn, up), (Quat::IDENTITY, 0.1));
     }
 
     /// The loot finds its item models: a shield tank is the tank of its grade, loose rounds are their class's box with the type's

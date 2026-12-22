@@ -335,6 +335,8 @@ fn place(c: &mut Placements, inst: &PrefabInstance) {
     }
     for x in &mut c.loot_spots {
         x.position = at(x.position);
+        // (a fixture is furniture its own map draws: it does not travel with a prefab)
+        x.fixture = None;
         x.id = id(&x.id);
         if let Some(container) = &x.container_id
             && let Some(r) = renamed.get(container)

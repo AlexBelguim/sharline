@@ -602,6 +602,7 @@ fn builder_keys(
         s.loot_table.clear();
         s.count = None;
         s.spread_m = None;
+        s.fixture = None;
         want = Some(s);
     }
     if keys.just_pressed(KeyCode::KeyT) {

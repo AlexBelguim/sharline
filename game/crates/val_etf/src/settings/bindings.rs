@@ -56,10 +56,12 @@ pub enum Action {
     /// rear-view mirror toggle, so a settings file that still names `RearView` reads it as this key (N by default).
     #[serde(alias = "RearView")]
     Scan,
+    /// The loot scanner in a raid (DIRECTION_LOG 87): shows what can be opened round you, and loose loot.
+    LootScan,
 }
 
 impl Action {
-    pub const ALL: [Action; 42] = [
+    pub const ALL: [Action; 43] = [
         Action::MoveForward,
         Action::MoveLeft,
         Action::MoveBack,
@@ -102,6 +104,7 @@ impl Action {
         Action::ChangeLoadout,
         Action::Map,
         Action::Scan,
+        Action::LootScan,
     ];
 
     pub const MOVE: [Action; 4] = [Action::MoveForward, Action::MoveLeft, Action::MoveBack, Action::MoveRight];
@@ -149,6 +152,7 @@ impl Action {
             ChangeLoadout => "Change loadout",
             Map => "Map",
             Scan => "Scan",
+            LootScan => "Loot scanner",
         }
     }
 

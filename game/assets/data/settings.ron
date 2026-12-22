@@ -70,7 +70,7 @@
     defaults: (
         // The settings file format (settings::SETTINGS_VERSION). A saved file of an older version is migrated
         // once on load: a value that still holds an old default moves to the new one (settings/model.rs).
-        version: 6,
+        version: 7,
         last_tab: MouseAim,
         gameplay: (
             // Moving forward sprints; hold Walk (Shift) to walk (user direction 2026-10-08).
@@ -169,7 +169,7 @@
             WeaponPrev: (None, None),
             WeaponWheel: (Some("KeyQ"), None),
             Scoreboard: (Some("Tab"), None),
-            Ping: (Some("MouseMiddle"), Some("KeyZ")),
+            Ping: (Some("MouseMiddle"), None),
             Chat: (Some("Enter"), Some("KeyY")),
             ChangeLoadout: (Some("KeyL"), None),
             // The full map (a toggle): the minimap's map, larger, with the extracts' details.
@@ -177,6 +177,9 @@
             // The SCAN skill's key (DIRECTION_LOG 42): held while the crosshair stays on an enemy, with SCAN: HOLD KEY
             // (the Gameplay tab); SCAN: AUTO, the default, needs no key. N, the old rear-view mirror toggle's.
             Scan: (Some("KeyN"), None),
+            // The loot scanner in a raid (DIRECTION_LOG 87). Z was the map ping's second key, which does nothing yet:
+            // settings version 7 takes it off an older file's ping.
+            LootScan: (Some("KeyZ"), None),
         },
         video: (
             window_mode: Borderless,

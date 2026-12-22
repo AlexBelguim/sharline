@@ -298,6 +298,11 @@
         "items/heal": (
             files: ["items/heal.ogg"], category: Abilities, volume: 0.7, pitch_jitter: 0.03, class: "item",
         ),
+        // The loot scanner (DIRECTION_LOG 87): your own is not spatial; another player's is heard from where they stand,
+        // as far as loot_scanner.ron `heard_m` (class "scanner"). A placeholder.
+        "items/loot_scan": (
+            files: ["items/loot_scan.ogg"], category: Abilities, volume: 0.55, pitch_jitter: 0.02, class: "scanner",
+        ),
         // ------------------------------------------------------------------ throwables (WEAPONS slider; placeholders)
         // Smoke grenades and molotovs (item 10b, src/throwables.rs). Your own throw is not spatial; the rest is heard
         // from where it happens, everyone's alike. The fire loop plays while a fire burns.
@@ -535,6 +540,8 @@
         "handling": (min_m: 1.0, max_m: 10.0, rolloff_db: 6.0),
         // Healing.
         "item": (min_m: 1.5, max_m: 15.0, rolloff_db: 6.0),
+        // A loot scan: gone where loot_scanner.ron `heard_m` ends.
+        "scanner": (min_m: 2.0, max_m: 20.0, rolloff_db: 4.0),
         // A grenade bouncing, a fire burning, a fire put out.
         "throwable": (min_m: 2.0, max_m: 35.0, rolloff_db: 5.0),
         // A smoke popping, a molotov bursting.

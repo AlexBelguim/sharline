@@ -263,6 +263,33 @@ pub struct LootSpot {
     /// Loose loot: how far round the point the items lie, metres (none: 0.5).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spread_m: Option<f64>,
+    /// The container is furniture the map itself draws (a desk's drawers, a rack's units): what F opens in it. The game
+    /// then draws no box of its own; `loot_table` or `choices` still say what it holds, `position` is the floor in
+    /// front of it and `yaw_deg` the way its front faces.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fixture: Option<Fixture>,
+}
+
+/// A loot spot's furniture ([`LootSpot::fixture`]).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Fixture {
+    /// What the loot screen calls it ("SAMPLE RACK").
+    pub name: String,
+    /// Each part opens a compartment of its own (at most 32).
+    pub parts: Vec<FixturePart>,
+}
+
+/// One drawer or door of a [`Fixture`]: the box it fills, corner to corner, in the map's design frame (metres).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FixturePart {
+    /// As the prompt says it ("Open drawer 2").
+    pub name: String,
+    #[serde(deserialize_with = "array3")]
+    pub lo: [f64; 3],
+    #[serde(deserialize_with = "array3")]
+    pub hi: [f64; 3],
 }
 
 impl LootSpot {
@@ -284,6 +311,7 @@ impl LootSpot {
             part_empty_chance: None,
             count: None,
             spread_m: None,
+            fixture: None,
         }
     }
 }
@@ -612,6 +640,20 @@ impl Placements {
         }
         if p.spread_m.is_some_and(|r| !r.is_finite() || r < 0.0) {
             return bad("spread_m");
+        }
+        if let Some(f) = &p.fixture {
+            if p.yaw_deg.is_none() || p.container_id.is_some() {
+                return bad("fixture (it needs a yaw_deg, and no container_id)");
+            }
+            if f.name.is_empty() || f.parts.is_empty() || f.parts.len() > 32 {
+                return bad("fixture (a name and 1 to 32 parts)");
+            }
+            let sound = |q: &FixturePart| {
+                !q.name.is_empty() && (0..3).all(|i| q.lo[i].is_finite() && q.hi[i].is_finite() && q.lo[i] < q.hi[i])
+            };
+            if !f.parts.iter().all(sound) {
+                return bad("fixture part (a name, and lo below hi on every axis)");
+            }
         }
         if let Some(g) = &p.group
             && !self.loot_groups.iter().any(|x| &x.id == g)

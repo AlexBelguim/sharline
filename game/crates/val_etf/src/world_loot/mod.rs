@@ -21,6 +21,7 @@
 //!     first ([`vetf_sim::loot::spawns`]: groups, `choices`, `yaw_deg`, `count`, design/systems/LOOT_SPAWNS.md).
 //!   - A box whose prop is a CONTAINERS id is a **cabinet** ([`cabinet`]): its moving parts open and shut on their own,
 //!     and each compartment is its own container, rolled when first opened.
+//!   - A spot with a `fixture` is furniture the map itself draws (a desk's drawers): F opens the drawer it looks at.
 //! - **From code** (an airdrop, a reward): write a [`SpawnLoot`] message on the host.
 //! - **Anti-ESP:** a container's contents exist only once someone opens it, and go only to the players who have it open
 //!   (their [`vetf_net::PlayerInventory`]); loose loot is replicated only to players within `inventory.ron`
@@ -36,6 +37,8 @@
 //! - [`cabinet`]: the containers built from the kit, their moving parts, their collision and which part F reaches.
 //! - [`spawn_file`] and [`builder`]: a code-built map's spawn points (`maps/<id>/loot.ron`) and the LOOT BUILDER
 //!   that places them (F8).
+//! - [`scanner`]: the LOOT SCANNER (DIRECTION_LOG 87): the key, the host's answer, what the client then knows and what
+//!   glows ([`crate::render::scan_glow`] draws it).
 //! - [`screen`]: the inventory screen.
 
 use bevy::prelude::*;
@@ -46,6 +49,7 @@ pub mod builder;
 pub mod cabinet;
 pub mod draw;
 pub mod host;
+pub mod scanner;
 pub mod screen;
 pub mod spawn_file;
 #[cfg(test)]
@@ -60,6 +64,7 @@ impl Plugin for WorldLootPlugin {
             draw::DrawLootPlugin,
             cabinet::CabinetPlugin,
             builder::LootBuilderPlugin,
+            scanner::ScannerPlugin,
             screen::InventoryScreenPlugin,
         ));
     }
@@ -92,6 +97,17 @@ pub struct LootRules {
     /// loose-rounds one, and loot laid or rolled in the match has no magazines (a looted gun comes part-filled). None:
     /// magazines, as in extraction.
     pub loose: Option<LooseRounds>,
+    /// The loot scanner (DIRECTION_LOG 87; raids from the menu): furniture always stands, what can be opened this match
+    /// is known to the host alone, and a key press shows it ([`scanner`]).
+    pub scanner: bool,
+}
+
+impl LootRules {
+    /// As the command line has it (`--loot`, `--loot-empty`).
+    pub fn from_cli(cli: &crate::config::Cli) -> Self {
+        let start = if cli.loot_empty { LootStart::Empty } else { LootStart::Loadout };
+        Self { enabled: cli.loot, start, ..Default::default() }
+    }
 }
 
 /// A match without magazines (DESIGN_DELTAS 98).
@@ -109,6 +125,7 @@ impl Default for LootRules {
             wrecks: true,
             start: LootStart::Loadout,
             loose: None,
+            scanner: false,
         }
     }
 }

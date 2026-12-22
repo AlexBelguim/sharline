@@ -507,6 +507,17 @@ def heal():
     return norm(fade(x, 0.002, 0.08), -11)
 
 
+def loot_scan():
+    # The loot scanner: a soft rising sweep with a glassy ping on top, a breath of air behind it.
+    total = 0.9
+    up = chirp(320, 1150, 0.42) * env(n_of(0.42), 0.05, 0.16)
+    ping = (sine(1480, 0.6) + 0.45 * sine(2217, 0.6)) * env(n_of(0.6), 0.004, 0.16)
+    air = band(noise(0.7, 820), 1800, 7000)
+    air = air / (np.max(np.abs(air)) + 1e-9) * env(len(air), 0.12, 0.18)
+    x = 0.5 * at(total, 0.0, up) + 0.6 * at(total, 0.22, ping) + 0.22 * at(total, 0.08, air)
+    return norm(fade(x, 0.004, 0.08), -12)
+
+
 def ui_click():
     return norm(fade(at(0.06, 0.0, click(0.05, 1800, 810, decay=0.006, noise_mix=0.35)), 0.0, 0.01), -12)
 
@@ -600,6 +611,7 @@ def sounds():
     s["announcer/streak_5"] = announcer_streak(523.0, 0.8, -11)
     s["announcer/streak_10"] = announcer_streak(659.0, 1.1, -10)
     s["items/heal"] = heal()
+    s["items/loot_scan"] = loot_scan()
     s["throw/throw"] = throw_whoosh()
     s["throw/bounce"] = throw_bounce()
     s["throw/smoke_pop"] = smoke_pop()
