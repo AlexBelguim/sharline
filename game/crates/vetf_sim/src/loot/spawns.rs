@@ -10,6 +10,9 @@
 //!
 //! The result is each spot that is there with its box type (or table) in `loot_table` and its chance spent, ready for
 //! [`crate::inventory::world::plan_spot`].
+//!
+//! With the **loot scanner** ([`roll_standing`], DIRECTION_LOG 87) every container stands every match and the same rolls
+//! say only whether it is in play. What it is comes from a roll of its own, so its looks give nothing away.
 
 use crate::build_mode::{LootGroup, LootSpot};
 use crate::inventory::world::spot_in_play;
@@ -72,6 +75,45 @@ pub fn pick_choice(spot: &LootSpot, picked: bool, seed: u64) -> Option<String> {
 /// The spots in play (`modes`) that are there this match, each with what stands on it in `loot_table`, its choices
 /// spent and its `spawn_chance` 1 (see the module's notes).
 pub fn roll_spots(spots: &[LootSpot], groups: &[LootGroup], modes: &[&str], seed: u64) -> Vec<LootSpot> {
+    there(spots, groups, modes, seed)
+        .into_iter()
+        .filter_map(|(s, picked)| Some(standing(s, pick_choice(s, picked, seed)?)))
+        .collect()
+}
+
+/// `spot` as laid: `what` stands on it, its choices and its chance spent.
+fn standing(spot: &LootSpot, what: String) -> LootSpot {
+    LootSpot { loot_table: what, spawn_chance: 1.0, choices: Default::default(), ..spot.clone() }
+}
+
+/// The spots for a match with the loot scanner: every container spot stands, with whether it is in play this match (the
+/// same odds as [`roll_spots`]); loose loot is there only when it is in play. `is_container` says it of a spot as laid
+/// (its pick in `loot_table`).
+pub fn roll_standing(
+    spots: &[LootSpot],
+    groups: &[LootGroup],
+    modes: &[&str],
+    seed: u64,
+    is_container: impl Fn(&LootSpot) -> bool,
+) -> Vec<(LootSpot, bool)> {
+    let live: Vec<&str> = there(spots, groups, modes, seed)
+        .into_iter()
+        .filter(|(s, picked)| pick_choice(s, *picked, seed).is_some())
+        .map(|(s, _)| s.id.as_str())
+        .collect();
+    spots
+        .iter()
+        .filter(|s| spot_in_play(s, modes))
+        .filter_map(|s| {
+            let laid = standing(s, pick_choice(s, true, seed ^ 0x5CA7_7E12_0D0D)?);
+            let in_play = live.contains(&s.id.as_str());
+            (in_play || is_container(&laid)).then_some((laid, in_play))
+        })
+        .collect()
+}
+
+/// The spots that are there this match, in the file's order, and whether a group picked each.
+fn there<'a>(spots: &'a [LootSpot], groups: &[LootGroup], modes: &[&str], seed: u64) -> Vec<(&'a LootSpot, bool)> {
     let in_play: Vec<&LootSpot> = spots.iter().filter(|s| spot_in_play(s, modes)).collect();
     let grouped = |s: &LootSpot| s.group.as_ref().is_some_and(|g| groups.iter().any(|x| &x.id == g));
     let mut there: Vec<(&LootSpot, bool)> = Vec::new();
@@ -90,12 +132,6 @@ pub fn roll_spots(spots: &[LootSpot], groups: &[LootGroup], modes: &[&str], seed
     // in the file's order, so the laying is stable
     there.sort_by_key(|(s, _)| spots.iter().position(|x| std::ptr::eq(x, *s)));
     there
-        .into_iter()
-        .filter_map(|(s, picked)| {
-            let what = pick_choice(s, picked, seed)?;
-            Some(LootSpot { loot_table: what, spawn_chance: 1.0, choices: Default::default(), ..s.clone() })
-        })
-        .collect()
 }
 
 #[cfg(test)]

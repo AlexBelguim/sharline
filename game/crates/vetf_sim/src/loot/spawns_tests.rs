@@ -143,3 +143,42 @@ fn the_ron_reads_old_and_new_spots() {
     let bad_odds = text.replace("part_empty_chance: 0.4", "part_empty_chance: 1.4");
     assert!(crate::build_mode::Placements::from_ron(&bad_odds).is_err());
 }
+
+/// With the loot scanner every container stands in every match, in play as often as it used to be there; loose loot
+/// is there only when it is in play.
+#[test]
+fn with_the_scanner_the_furniture_always_stands() {
+    let spots = vec![
+        LootSpot { spawn_chance: 0.6, ..chosen("desk", &[("locker", 1.0), ("filing_cabinet", 1.0), (NONE, 2.0)]) },
+        grouped("g0", "g", 1.0),
+        grouped("g1", "g", 1.0),
+        grouped("g2", "g", 1.0),
+        LootSpot { spawn_chance: 0.5, ..spot("loose", "shelf") },
+        LootSpot { mode: "br".into(), ..spot("br", "locker") },
+    ];
+    let groups = [LootGroup { id: "g".into(), min: 1, max: 1 }];
+    let is_container = |s: &LootSpot| s.loot_table != "shelf";
+    let n = 20_000;
+    let (mut desk, mut loose, mut lockers) = (0, 0, [0, 0]);
+    for seed in 0..n {
+        let laid = roll_standing(&spots, &groups, &["extraction"], seed, is_container);
+        let old: Vec<String> =
+            roll_spots(&spots, &groups, &["extraction"], seed).into_iter().map(|s| s.id).collect();
+        let live: Vec<String> = laid.iter().filter(|(_, on)| *on).map(|(s, _)| s.id.clone()).collect();
+        assert_eq!(live, old, "seed {seed}: in play is what used to be there");
+        for id in ["desk", "g0", "g1", "g2"] {
+            assert!(laid.iter().any(|(s, _)| s.id == id), "seed {seed}: {id} stands");
+        }
+        assert!(laid.iter().all(|(s, on)| s.id != "br" && (*on || s.id != "loose") && s.loot_table != NONE));
+        let (d, on) = laid.iter().find(|(s, _)| s.id == "desk").unwrap();
+        desk += *on as u64;
+        lockers[*on as usize] += (d.loot_table == "locker") as u64;
+        loose += live.iter().any(|i| i == "loose") as u64;
+    }
+    let share = |k: u64, of: u64| k as f64 / of as f64;
+    assert!((share(desk, n) - 0.3).abs() < 0.02, "0.6 of the matches, half of them not \"none\"");
+    assert!((share(loose, n) - 0.5).abs() < 0.02);
+    // What stands there says nothing about whether it is in play.
+    let (off, on) = (share(lockers[0], n - desk), share(lockers[1], desk));
+    assert!((off - 0.5).abs() < 0.03 && (on - 0.5).abs() < 0.03, "lockers: {off} out of play, {on} in play");
+}
