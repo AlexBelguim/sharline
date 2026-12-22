@@ -32,6 +32,9 @@
     lighting::LAYER_BASE,
     shadows,
 }
+#ifdef BINDLESS
+#import bevy_pbr::mesh_bindings::mesh
+#endif
 
 // How soft the sun's shadow edge is: the share of the shadow filter's 0..1 (0 = in shadow, 1 = in sun) over which it
 // turns, round the middle. Filter values above 0.5 + SHADOW_EDGE are full sun, so a faint, patchy shadow is none.
@@ -48,7 +51,20 @@ struct Cel {
     ground: vec4<f32>,
 }
 
+// BINDLESS: every cel material's numbers lie in one bind group, so meshes of different materials draw in one go; the
+// fragment picks its own (`own`) into these two before anything else reads them. Without it (an older card, or a
+// material of its own on this shader: the ground cover) each material has a bind group with its two uniforms.
+#ifdef BINDLESS
+struct CelIndices {
+    cel: u32,     // 100
+    surface: u32, // 101
+}
+@group(#{MATERIAL_BIND_GROUP}) @binding(102) var<storage> cel_indices: array<CelIndices>;
+@group(#{MATERIAL_BIND_GROUP}) @binding(103) var<storage> cel_array: array<Cel>;
+var<private> cel: Cel;
+#else
 @group(#{MATERIAL_BIND_GROUP}) @binding(100) var<uniform> cel: Cel;
+#endif
 
 // What the material is told about its surface besides the colour (vetf_art/src/harbour/surface.rs, numbers in
 // assets/data/surface_look.ron).
@@ -70,7 +86,12 @@ struct Surface {
     swell: vec4<f32>,
 }
 
+#ifdef BINDLESS
+@group(#{MATERIAL_BIND_GROUP}) @binding(104) var<storage> surface_array: array<Surface>;
+var<private> surface: Surface;
+#else
 @group(#{MATERIAL_BIND_GROUP}) @binding(101) var<uniform> surface: Surface;
+#endif
 
 // BLEND-EDGE-BEGIN (the same text in cel_blend_prepass.wgsl; surface.rs mirrors it and its tests check both)
 // A 0..1 value on an integer lattice point: an integer hash, so it is the same on every GPU and in the Rust mirror.
@@ -430,6 +451,12 @@ fn sun_shadow_loss(p: PbrInput) -> vec3<f32> {
 
 @fragment
 fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> FragmentOutput {
+#ifdef BINDLESS
+    // this mesh's own two blocks out of the slab every cel material shares (BINDLESS, at the top)
+    let own = mesh[in.instance_index].material_and_lightmap_bind_group_slot & 0xffffu;
+    cel = cel_array[cel_indices[own].cel];
+    surface = surface_array[cel_indices[own].surface];
+#endif
     // how much of the world one pixel covers here (m), for the pattern's antialiasing and fade: taken before anything
     // is discarded
     let footprint = max(length(dpdx(in.world_position.xyz)), length(dpdy(in.world_position.xyz)));
