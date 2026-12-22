@@ -69,12 +69,12 @@
             number: 0,
             title: "FIRST DAYS",
             maps: ["harbour_front"],
-            missions: ["q1_nobody_home"],
+            missions: ["q1_nobody_home", "q2_still_running"],
         ),
     ],
     loaner_kits: {
         "c1_loaner": (
-            name: "HOUSE LOANER · YARD",
+            name: "HIVE LOANER · YARD",
             weapon: "ar7_mako",
             attachments: ["optic_holo", "mako_stock_standard", "mag_30"],
             sidearm: Some("fp57_wren"),
@@ -95,5 +95,8 @@
         ),
         // A SKITTER with most of its shell gone: the first thing a new player shoots.
         "skitter_damaged": (name: "SKITTER", machine: Some(Skitter), health_mult: 0.5),
+        // The port's machines as they are.
+        "skitter": (name: "SKITTER", machine: Some(Skitter)),
+        "hound": (name: "HOUND", machine: Some(Hound)),
     },
 )

@@ -1274,3 +1274,13 @@
       its state light in a ring round the middle.
     - **The state light** wraps round the face and repeats on both shoulders, the back and the tail (our reading of the
       quests' need to read its state from far away).
+86. **2026-12-22, every other sight and gun at the MAKO's level.** The user on item 84's first gun: "so the other scopes
+    also need work right? tyhe gune looks good". So the MAKO's finish is approved and goes on everything:
+    - **Sights.** All eight others are remodelled with real small parts. The 1-3x gets its own model: a worn khaki housing
+      with a knurled ring, a throw lever and a zoom bar, seen round the aimed view, and a lit ring with four ticks round a
+      dot. The 3x shows its housing the same way. The red dot and the pistol dot are tiny soft-glowing dots.
+    - **Guns.** WARDEN, HERON, HORNET, BISON, LANTERNFISH, WALRUS, MASTIFF and WREN keep their shapes,
+      colours, sizes and hold. They get real screws, clamps and cables, engraved and printed marks, and worn surfaces.
+    - **Every gun has an animal mark and a maker** (ours, not the user's words): Northlight Ordnance, Vesper Arms, Granite
+      Arms Co., Trench Labs, Tusk Ordnance, Ironhound, Songbird. The stocks, grips, muzzles and tactical parts match.
+    - The user has not commented on the holo and the scope view in motion yet.

@@ -133,6 +133,57 @@ RECIPES = {
                         bare=((0.56, 0.53, 0.46), 0.0, 0.6), fine=0.0, grime=0.6, stipple=2.2e-4, moulded=True),
     "Rubber": dict(base=(0.024, 0.024, 0.026), metal=0.0, rough=0.88, wear=0.12,
                    bare=((0.07, 0.07, 0.07), 0.0, 0.9), fine=2e-5, moulded=True),
+    # rubber the drawn sheets leave alone
+    "Moulded": dict(plain=True, base=(0.024, 0.024, 0.026), metal=0.0, rough=0.88, wear=0.12,
+                    bare=((0.07, 0.07, 0.07), 0.0, 0.9), fine=2e-5, moulded=True),
+    # enamel that has been carried for years: chipped along every edge
+    "Chipped": dict(base=(0.43, 0.395, 0.33), metal=0.0, rough=0.52, wear=1.0,
+                    bare=((0.11, 0.11, 0.115), 0.9, 0.40), fine=8e-6, grime=0.9, moulded=True),
+    "Sand": dict(base=(0.315, 0.248, 0.165), metal=0.0, rough=0.60, wear=0.6,
+                 bare=((0.46, 0.38, 0.27), 0.0, 0.52), fine=9e-6, grime=0.8, moulded=True),
+    "SandStipple": dict(base=(0.285, 0.224, 0.148), metal=0.0, rough=0.80, wear=0.25,
+                        bare=((0.44, 0.36, 0.25), 0.0, 0.62), fine=0.0, grime=0.7, stipple=2.2e-4, moulded=True),
+    # steel cartridge cases, dull and scuffed
+    "Cartridge": dict(base=(0.34, 0.31, 0.25), metal=0.85, rough=0.34, wear=0.3, bare=((0.55, 0.52, 0.46), 1.0, 0.25),
+                      fine=2e-6),
+    # the round-5 guns' own colours
+    "Slate": dict(base=(0.064, 0.080, 0.100), metal=0.30, rough=0.46, wear=0.75, bare=BARE_ALU, fine=6e-6),
+    "SlateStipple": dict(base=(0.056, 0.070, 0.088), metal=0.0, rough=0.82, wear=0.2,
+                         bare=((0.13, 0.15, 0.17), 0.0, 0.7), fine=0.0, stipple=2.2e-4),
+    "Charcoal": dict(base=(0.031, 0.033, 0.039), metal=0.30, rough=0.52, wear=0.70, bare=BARE_ALU, fine=7e-6),
+    "DarkStipple": dict(base=(0.034, 0.036, 0.042), metal=0.0, rough=0.84, wear=0.2,
+                        bare=((0.09, 0.09, 0.10), 0.0, 0.7), fine=0.0, stipple=2.2e-4),
+    "Olive": dict(base=(0.098, 0.108, 0.060), metal=0.05, rough=0.56, wear=0.9, bare=BARE_STEEL, fine=8e-6, grime=0.7),
+    "Signal": dict(base=(0.70, 0.19, 0.022), metal=0.0, rough=0.48, wear=0.8, bare=((0.20, 0.20, 0.21), 0.9, 0.36),
+                   fine=6e-6, grime=0.6),
+    "Teal": dict(base=(0.010, 0.330, 0.300), metal=0.35, rough=0.42, wear=0.75, bare=BARE_ALU, fine=6e-6),
+    "Coral": dict(base=(0.76, 0.215, 0.165), metal=0.0, rough=0.48, wear=0.55, bare=((0.86, 0.42, 0.36), 0.0, 0.5),
+                  fine=8e-6, grime=0.6, moulded=True),
+    "White": dict(base=(0.56, 0.55, 0.52), metal=0.0, rough=0.52, wear=0.62, bare=((0.15, 0.15, 0.155), 0.9, 0.38),
+                  fine=7e-6, grime=0.65, moulded=True),
+    "WhiteStipple": dict(base=(0.50, 0.49, 0.46), metal=0.0, rough=0.78, wear=0.2, bare=((0.62, 0.60, 0.56), 0.0, 0.6),
+                         fine=0.0, grime=0.6, stipple=2.2e-4, moulded=True),
+    "Steel": dict(base=(0.25, 0.255, 0.26), metal=0.95, rough=0.33, wear=0.6, bare=((0.50, 0.50, 0.50), 1.0, 0.22),
+                  fine=3e-6),
+    "BrassTrim": dict(base=(0.46, 0.315, 0.13), metal=0.95, rough=0.34, wear=0.5, bare=((0.80, 0.60, 0.30), 1.0, 0.22),
+                      fine=3e-6),
+    "Stamped": dict(base=(0.048, 0.050, 0.054), metal=0.45, rough=0.62, wear=0.9, bare=BARE_STEEL, fine=9e-6),
+    "Cerakote": dict(base=(0.042, 0.045, 0.053), metal=0.30, rough=0.48, wear=0.65, bare=BARE_ALU, fine=6e-6),
+    "Machined": dict(base=(0.19, 0.195, 0.20), metal=0.95, rough=0.32, wear=0.5, bare=((0.46, 0.46, 0.46), 1.0, 0.22),
+                     fine=3e-6),
+    "Violet": dict(base=(0.155, 0.045, 0.340), metal=0.75, rough=0.32, wear=0.6, bare=BARE_ALU, fine=3e-6),
+    "Hull": dict(base=(0.125, 0.135, 0.080), metal=0.0, rough=0.52, wear=0.3, bare=((0.22, 0.23, 0.15), 0.0, 0.5),
+                 fine=5e-6),
+    "BoneShade": dict(base=(0.34, 0.315, 0.27), metal=0.0, rough=0.62, wear=0.4,
+                      bare=((0.52, 0.49, 0.43), 0.0, 0.52), fine=9e-6, grime=0.8, moulded=True),
+    "Red": dict(base=(0.200, 0.024, 0.020), metal=0.10, rough=0.46, wear=0.9, bare=BARE_STEEL, fine=7e-6, grime=0.6),
+    "Stipple": dict(base=(0.034, 0.036, 0.042), metal=0.0, rough=0.84, wear=0.2,
+                    bare=((0.09, 0.09, 0.10), 0.0, 0.7), fine=0.0, stipple=2.2e-4),
+    "Yellow": dict(base=(0.56, 0.40, 0.045), metal=0.0, rough=0.50, wear=0.3, bare=((0.68, 0.55, 0.20), 0.0, 0.5),
+                   fine=5e-6),
+    # oiled walnut: the grain runs along the gun
+    "Walnut": dict(base=(0.150, 0.066, 0.029), metal=0.0, rough=0.46, wear=0.6, bare=((0.30, 0.165, 0.080), 0.0, 0.55),
+                   fine=5e-6, grime=0.7, moulded=True, wood=True),
     "Dark": dict(base=(0.012, 0.012, 0.014), metal=0.2, rough=0.72, wear=0.10, bare=BARE_ALU, fine=4e-6),
     "Lining": dict(plain=True, base=(0.010, 0.010, 0.012), metal=0.0, rough=0.85, wear=0.0, bare=BARE_ALU, fine=4e-6),
     "Glow": dict(base=(0.01, 0.02, 0.02), metal=0.0, rough=0.3, wear=0.0, bare=BARE_ALU, fine=0.0),
@@ -143,6 +194,8 @@ RECIPES = {
 
 def recipe_of(mat):
     key = mat.name.split(".")[0].split("_")[-1]
+    if key.lower().endswith(GLOW.lower()):
+        key = GLOW
     if key not in RECIPES:
         raise KeyError(f"no recipe for material {mat.name}")
     return RECIPES[key]
@@ -200,6 +253,16 @@ def finish_nodes(mat, r, sheets, bevel, edge_m=0.0016):
     col = N.mulc(N.rgb(*r["base"]), tone)
     rough = N.add(r["rough"] - 0.09, N.add(N.mul(mid, 0.10), N.mul(smudge, 0.13)))
     metal = r["metal"]
+
+    if r.get("wood"):
+        fibre = N.noise(N.scaled(pos, (1.0, 0.045, 1.0)), 900.0, 4.0, 0.7)
+        rings = N.noise(N.scaled(pos, (1.0, 0.11, 1.0)), 95.0, 2.0, 0.45)
+        band = N.math("PINGPONG", N.mul(rings, 7.0), 0.5)
+        col = N.mulc(col, N.add(0.42, N.add(N.mul(band, 1.35), N.mul(fibre, 0.42))))
+        pore = N.step(0.56, 0.72, fibre)
+        col = N.mulc(col, N.inv(N.mul(pore, 0.45)))
+        height = N.sub(height, N.mul(pore, 3.0e-5))
+        rough = N.add(rough, N.mul(pore, 0.14))
 
     if r.get("stipple"):
         v = N.node("ShaderNodeTexVoronoi", feature="F1")
@@ -445,8 +508,8 @@ def bake(objs, tag, out_dir, size=2048, sheets=None, bevel=0.0006, extra=(), edg
     glow = {}
     for o in objs:
         for i, m in enumerate(o.data.materials):
-            if m.name.split(".")[0].endswith(GLOW):
-                glow[o.name] = ([p.index for p in o.data.polygons if p.material_index == i], m)
+            if m.name.split(".")[0].lower().endswith(GLOW.lower()):
+                glow.setdefault(o.name, []).append(([p.index for p in o.data.polygons if p.material_index == i], m))
             if m.name not in mats:
                 b = bpy.data.materials.new("_bake_" + m.name)
                 b.use_nodes = True
@@ -492,10 +555,10 @@ def bake(objs, tag, out_dir, size=2048, sheets=None, bevel=0.0006, extra=(), edg
             p.material_index = 0
         o.data.materials.clear()
         o.data.materials.append(gm)
-        if o.name in glow:
-            o.data.materials.append(glow[o.name][1])
-            for i in glow[o.name][0]:
-                o.data.polygons[i].material_index = 1
+        for faces, m in glow.get(o.name, ()):
+            o.data.materials.append(m)
+            for i in faces:
+                o.data.polygons[i].material_index = len(o.data.materials) - 1
     for b, *_ in mats.values():
         bpy.data.materials.remove(b)
     return gm

@@ -681,6 +681,44 @@ fn a_drop_zone_spreads_the_squad() {
     }
 }
 
+/// QUEST 2 from the gate to the beam: the SKITTERs come once the player is in the clinic, a HOUND shot before it was
+/// watched does not stop the quest, and two more come while the pad warms up.
+#[test]
+fn still_running_plays_through() {
+    for watched in [true, false] {
+        let mut s = Sim::new("q2_still_running", 1, Difficulty::Standard);
+        let done = |s: &Sim, id: &str| s.obj(id).phase == ObjPhase::Done;
+        s.run_s(0.2);
+        s.all_to(bevy((52.5, -6.0, 0.0)));
+        s.run_s(0.2);
+        assert!(done(&s, "gate") && s.enemies.is_empty());
+        s.all_to(bevy((149.6, 10.0, 0.0)));
+        assert!(s.until(20.0, |s| s.enemies.len() == 5), "{:?}", s.enemies);
+        assert!(done(&s, "clinic") && !done(&s, "skitters"));
+        s.kill_all_enemies();
+        s.run_s(0.2);
+        assert!(done(&s, "skitters"));
+        s.run_s(0.2);
+        assert_eq!(s.enemies.iter().filter(|e| e.2).count(), 1, "the HOUND on its rounds");
+        assert!(!done(&s, "watch"));
+        if watched {
+            s.squad[0].deeds = Deeds::WATCH;
+            s.run_s(0.2);
+            s.squad[0].deeds = Deeds::default();
+        } else {
+            s.kill_all_enemies();
+            s.run_s(0.2);
+        }
+        assert!(done(&s, "watch"));
+        let pad = s.point("backreach_pad");
+        s.all_to(pad);
+        s.run_s(12.0);
+        let two = s.enemies.iter().filter(|e| e.2 && e.3 == "two_hounds").count();
+        assert_eq!(two, 2);
+        assert!(s.until(90.0, |s| s.won()), "{:?}", s.run.state);
+    }
+}
+
 /// QUEST 1 from the landing to the beam: each deed counts once it is asked for, a box opened early counts too, and the
 /// wreck of the machine ends the fight.
 #[test]

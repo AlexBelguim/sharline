@@ -4534,7 +4534,24 @@ alone and offline. What the mission files gained for it:
 HOST GAME's settings are not touched. The missions stand in a last chapter of `campaign.ron`, so the campaign's own
 missions keep their places.
 
-## 112. The liquid shield (2026-12-22, DIRECTION_LOG 83)
+## 112. Every sight and gun baked, and a housing round the aimed view (2026-12-22)
+
+DIRECTION_LOG 86. Builds on 109.
+
+- **`scope_view.frames`** (`weapon_models.ron`) gives a kind of scope a picture of its housing, drawn round the window
+  in place of the plain eyepiece: the 3x (`prism`) and the 1-3x (`variable`). The pictures are 3:2, as tall as the screen
+  and clear in the window; `window` is its share of the height. The housing takes its brightness from the surroundings.
+- **`Scope::Variable`** is the 1-3x's own reticle, a lit ring with four ticks round a dot at every zoom.
+- **A `reticles` row with `ring_deg: 0`** is a plain dot (the red dot and the pistol dot).
+- **The thermal sight** (`render/thermal.rs`) keeps no more colour in the highlights than in the rest, so sunlit walls
+  turn grey instead of bright green. Bodies still glow white-hot.
+- **Models**: `assets/weapons/<gun>/build_<gun>2.py` run the gun's old builder with extra parts and bake one atlas for each
+  exported file (`round5/r5rework.py`, `gunlib`). `attachments/finish` does the same for the stocks, muzzles, grips and
+  tactical parts, and writes only the game's copy. Node names, sockets, origins and extras are unchanged.
+- The `_base_lod1` files of the guns are not remade: the game never loads them. Each gun now carries a 2K atlas, and
+  what that costs in video memory and loading time has not been measured.
+
+## 113. The liquid shield (2026-12-22, DIRECTION_LOG 83)
 
 Replaces the halo (sections on halo cores, arcs, tier caps and worn plates no longer apply).
 

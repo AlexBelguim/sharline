@@ -1,0 +1,132 @@
+// QUEST 2, STILL RUNNING: the second tutorial quest, played alone and offline (the design is the doc "The first four
+// quests"). Harbour Front, about 8 minutes. It introduces the machines, one lesson at a time.
+//
+// Land at the street's west end with a lent kit; through the port gate, where CAIRN speaks; east along the street to the
+// truck road; SKITTERs in the Box Clinic; watch a HOUND on its rounds, then get past it or shoot its battery; hold the
+// Backreach pad while two more come; beam out.
+//
+// Still to come, once the game has them: refilling the shield with a vial after the SKITTERs, and taking a part from a
+// wreck after the HOUND.
+//
+// The player believes they are the robot until quest 3's end: nothing here may name the ship, the jar or a copy.
+// Every line, place and number is a DRAFT to tune in playtests.
+//
+// Positions: the design frame (x east, y north, z up, metres); yaw in degrees (0 faces east, counter-clockwise).
+(
+    id: "q2_still_running",
+    map: "harbour_front",
+    title: "STILL RUNNING",
+    brief: "The port has run itself for eleven years. Go in through the main gate, find out what still works in there, and get out by the pad in the Backreach.",
+    enemies: ["SKITTERs", "HOUNDs"],
+    players: (min: 1, max: 1),
+    kit: "c1_loaner",
+    // the street's west end, looking east at the gate
+    drop: (rect: (4.0, -9.0, 12.0, -4.0), z: 0.0, yaw: 0.0),
+    props: [
+        (id: "backreach_pad", prop: BeamPad, at: (195.0, 36.8, 0.0), yaw: 90.0),
+    ],
+    places: {
+        // where a frame that fell comes back: on the street by the truck road, then on the road by the clinic
+        "respawn_clinic": (140.0, -6.0, 0.0),
+        "respawn_hound": (158.0, 6.0, 0.0),
+        "respawn_extract": (158.0, 6.0, 0.0),
+    },
+    spawn_points: {
+        "clinic": [(147.0, 20.8, 0.0), (151.0, 20.8, 0.0), (156.4, 16.0, 0.0)],
+        "rounds": [(172.0, 32.0, 0.0)],
+        "far_side": [(222.0, 38.0, 0.0), (214.0, 25.0, 0.0)],
+    },
+    stages: [
+        (
+            id: "street",
+            objectives: [
+                (
+                    id: "gate",
+                    label: "GO IN THROUGH THE PORT GATE",
+                    marker: Some("PORT GATE"),
+                    kind: Reach(zone: (at: (52.5, -6.0, 0.0), half: Some((7.5, 6.0)))),
+                ),
+            ],
+            on: [
+                (OnStageStart, [Radio("pell_q2_land")]),
+                (OnStageDone, [Checkpoint, Radio("cairn_q2_gate"), Radio("pell_q2_cairn")]),
+            ],
+        ),
+        (
+            id: "clinic",
+            objectives: [
+                (
+                    id: "clinic",
+                    label: "FOLLOW THE STREET TO THE BOX CLINIC",
+                    marker: Some("BOX CLINIC"),
+                    kind: Reach(zone: (at: (149.6, 10.8, 0.0), half: Some((6.0, 9.0)))),
+                ),
+                (
+                    id: "skitters",
+                    label: "PUT DOWN THE SKITTERS",
+                    kind: Survive(waves: ["skitters"]),
+                    needs: ["clinic"],
+                    hint: Some("Shoot them before they jump · one that grabs you bursts a moment later"),
+                ),
+            ],
+            on: [
+                (OnObjective("clinic", Done), [Radio("pell_q2_skitters")]),
+                (OnStageDone, [Checkpoint, Radio("pell_q2_clear")]),
+            ],
+        ),
+        (
+            id: "hound",
+            objectives: [
+                (
+                    id: "watch",
+                    label: "WATCH THE HOUND ACROSS THE ROAD",
+                    marker: Some("HOUND"),
+                    kind: Do(Watch),
+                    hint: Some("Stay back and look at it · teal is calm · amber is searching · red is attacking"),
+                ),
+                (
+                    id: "past",
+                    label: "GET TO THE BACKREACH PAD",
+                    marker: Some("BACKREACH"),
+                    kind: Reach(zone: (at: (195.0, 36.8, 0.0), r: 7.0)),
+                    needs: ["watch"],
+                    hint: Some("Sneak past while its light is teal, or shoot the battery on its back"),
+                ),
+            ],
+            on: [
+                (OnStageStart, [Spawn("hound"), Radio("pell_q2_hound")]),
+                // shot before it was watched: the lesson is over
+                (OnKilled("hound", 1), [Objective("watch", Complete)]),
+                (OnObjective("watch", Done), [Radio("pell_q2_light")]),
+                (OnStageDone, [Checkpoint]),
+            ],
+        ),
+        (
+            id: "extract",
+            objectives: [
+                (
+                    id: "pad",
+                    label: "HOLD THE PAD WHILE IT WARMS UP",
+                    marker: Some("BEAM PAD"),
+                    kind: DefendStation(station: "backreach_pad", warm_s: Some(40.0), window_s: Some(30.0)),
+                    hint: Some("Stay near the pad while it warms up, then stand on it"),
+                ),
+            ],
+            on: [
+                (OnStageStart, [Radio("pell_q2_pad")]),
+                (OnTimer(8.0), [Spawn("two_hounds"), Radio("pell_q2_two")]),
+                (OnObjective("pad", Progress(1.0)), [Radio("pell_q2_ready"), Banner("BEAM READY · STEP ON THE PAD")]),
+                (OnStageDone, [Radio("pell_q2_out")]),
+            ],
+        ),
+    ],
+    waves: {
+        "skitters": (spawns: [
+            (role: "skitter", count: 2, at: ["clinic"], behaviour: Attack("skitters"), fixed: true),
+            (role: "skitter", count: 3, at: ["clinic"], behaviour: Attack("skitters"), delay_s: 10.0, fixed: true),
+        ]),
+        "hound": (spawns: [(role: "hound", count: 1, at: ["rounds"], behaviour: Guard, fixed: true)]),
+        "two_hounds": (spawns: [(role: "hound", count: 2, at: ["far_side"], behaviour: Attack("pad"), fixed: true)]),
+    },
+    rewards: (crates_per_objective: 0, first_clear: []),
+)

@@ -9,7 +9,7 @@
         // 1-1 NIGHT SHIFT
         "pell_c1_drop": (
             speaker: Pell,
-            text: "Pods down. Harbour Yard, end of a shift nobody clocked out of. The House wants the yard's records. Start with the crane console, north-west gatehouse.",
+            text: "Pods down. Harbour Yard, end of a shift nobody clocked out of. The hive wants the yard's records. Start with the crane console, north-west gatehouse.",
         ),
         "pell_c1_guards": (
             speaker: Pell,
@@ -126,6 +126,60 @@
         "pell_q1_out": (
             speaker: Pell,
             text: "Got you. What you carry comes with you. That is how this works.",
+        ),
+        // QUEST 2, STILL RUNNING (the same rule: no ship, no jar)
+        "pell_q2_land": (
+            speaker: Pell,
+            text: "Same port, west end. Eleven years with nobody here, and somebody still keeps the gate. Go and knock.",
+        ),
+        "cairn_q2_gate": (
+            speaker: Cairn,
+            text: "Arrivals by line are not permitted. Please remain where you are.",
+            priority: 2,
+        ),
+        "pell_q2_cairn": (
+            speaker: Pell,
+            text: "That is CAIRN. It runs the port. It has let birds and trucks through for eleven years. Not you.",
+            priority: 1,
+        ),
+        "pell_q2_skitters": (
+            speaker: Pell,
+            text: "SKITTERs. One is a nuisance. Three will strip your shield. Keep moving, and keep them in front of you.",
+            priority: 1,
+        ),
+        "pell_q2_clear": (
+            speaker: Pell,
+            text: "They're not broken. Something told them to stop you.",
+            priority: 1,
+        ),
+        "pell_q2_hound": (
+            speaker: Pell,
+            text: "Wait. HOUND, past the road. Look before you shoot: its light tells you what it is thinking.",
+            priority: 1,
+        ),
+        "pell_q2_light": (
+            speaker: Pell,
+            text: "Teal is calm. Amber is looking for you. Red has found you. The battery on its back is the soft spot.",
+            priority: 1,
+        ),
+        "pell_q2_pad": (
+            speaker: Pell,
+            text: "Pad's cold. Stay close while it warms. The whole port will hear it.",
+            priority: 1,
+        ),
+        "pell_q2_two": (
+            speaker: Pell,
+            text: "Two more HOUNDs, coming to you. They know where you are.",
+            priority: 1,
+        ),
+        "pell_q2_ready": (
+            speaker: Pell,
+            text: "It's warm. On the pad, now.",
+            priority: 1,
+        ),
+        "pell_q2_out": (
+            speaker: Pell,
+            text: "Got you. Did you hear that? Something up on the cranes. A chain.",
         ),
     },
 )

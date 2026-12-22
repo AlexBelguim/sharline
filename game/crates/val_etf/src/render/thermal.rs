@@ -1,7 +1,7 @@
 //! The thermal sight (round 5, `optic_thermal`; design/systems/ROUND5_GUNS.md "Thermal sight", DESIGN_DELTAS.md
 //! section 59). Fully aimed through it (its scope picture showing), the world turns a cold, dark blue-grey
-//! monochrome (the view camera's colour grading: shadows and midtones lose their colour and dim, the white balance
-//! goes blue) and every living player glows hot white-yellow: each mesh under a player's [`PlayerVisual`] root wears
+//! monochrome (the view camera's colour grading: it loses its colour, shadows and midtones dim, the white balance
+//! goes blue) and every living player glows white-hot: each mesh under a player's [`PlayerVisual`] root wears
 //! one hot, unlit material, whatever the model is (the stand-in capsule, Rain), keyed on the root, not on named
 //! meshes. The gun in their hands and a dead player stay cold. A shield's flash on a hit keeps its own look (it sits
 //! over the body part for a moment and never hides it). Smoke shows at `smoke_opacity` of its density in the thermal picture
@@ -24,7 +24,7 @@ use vetf_net::{PlayerWeapon, Vitals};
 /// The thermal picture (`feel.ron` `thermal`).
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 pub struct ThermalFeel {
-    /// The cold world: the colour left in its shadows and midtones (0: grey) and their gain (below 1: darker).
+    /// The cold world: the colour left in it (0: grey) and its shadows' and midtones' gain (below 1: darker).
     pub world_saturation: f32,
     pub world_gain: f32,
     /// The white balance's shift (negative: bluer).
@@ -52,7 +52,7 @@ pub fn thermal_on(rig: &ViewmodelRig, ads: f32) -> bool {
 pub fn graded(mut g: ColorGrading, f: &ThermalFeel, on: bool) -> ColorGrading {
     if on {
         let cold = ColorGradingSection { saturation: f.world_saturation, gain: f.world_gain, ..default() };
-        (g.shadows, g.midtones, g.highlights) = (cold, cold, ColorGradingSection::default());
+        (g.shadows, g.midtones, g.highlights) = (cold, cold, ColorGradingSection { gain: 1.0, ..cold });
         g.global.temperature = f.temperature;
     } else {
         (g.shadows, g.midtones, g.highlights) = Default::default();
@@ -217,8 +217,8 @@ mod tests {
         assert!(thermal_on(&rig, 1.0) && !thermal_on(&rig, 0.5), "aimed, not raising");
     }
 
-    /// On: the world's shadows and midtones go grey and darker, the balance blue, the highlights (the hot bodies)
-    /// keep their colour; off: all back, and the video settings' exposure is never touched.
+    /// On: the world goes grey, its shadows and midtones darker, the balance blue; the highlights (the hot bodies)
+    /// stay bright, and a sunlit wall is grey too. Off: all back, and the video settings' exposure is never touched.
     #[test]
     fn the_world_goes_cold_and_comes_back() {
         let f = feel();
@@ -229,7 +229,7 @@ mod tests {
         base.global.exposure = 0.7;
         let on = graded(base.clone(), &f, true);
         assert_eq!((on.shadows.saturation, on.midtones.saturation), (f.world_saturation, f.world_saturation));
-        assert_eq!(on.highlights, ColorGradingSection::default());
+        assert_eq!((on.highlights.saturation, on.highlights.gain), (f.world_saturation, 1.0));
         assert_eq!((on.global.temperature, on.global.exposure), (f.temperature, 0.7));
         let off = graded(on, &f, false);
         let sections = |g: &ColorGrading| [g.shadows, g.midtones, g.highlights];

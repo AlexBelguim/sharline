@@ -10,11 +10,11 @@ struct Scope {
     tube: vec4<f32>,
     // xy: the eyepiece's drift, z: blur radius, w: how far it has opened (0..1)
     view: vec4<f32>,
-    // x: 0 prism, 1 rifle, y: step, z: line width (px), w: pale halo's strength
+    // x: 0 prism, 1 rifle, 2 variable, y: step, z: line width (px), w: pale halo's strength
     reticle: vec4<f32>,
     // rgb: the lit centre (linear), a: strength
     lit: vec4<f32>,
-    // x: brightness of the surround (0: none, dark)
+    // x: brightness of the surround (0: none, dark), y: the window's radius in the housing's picture (0: no picture)
     surround: vec4<f32>,
 }
 
@@ -23,6 +23,8 @@ struct Scope {
 @group(1) @binding(2) var surround_sampler: sampler;
 @group(1) @binding(3) var digits_texture: texture_2d<f32>;
 @group(1) @binding(4) var digits_sampler: sampler;
+@group(1) @binding(5) var frame_texture: texture_2d<f32>;
+@group(1) @binding(6) var frame_sampler: sampler;
 
 const TAU: f32 = 6.2831853;
 
@@ -149,6 +151,28 @@ fn prism(s: vec2<f32>, u: f32, w: f32) -> vec2<f32> {
     return vec2<f32>(dark, lit);
 }
 
+// The variable sight's reticle: a fine lit ring with four ticks standing out from it, round a dot.
+fn variable(s: vec2<f32>, u: f32, w: f32) -> vec2<f32> {
+    let a = abs(s);
+    let d = s * u;
+    let r = length(s);
+    var lit = line((r - 2.6) * u, w * 1.25);
+    lit = max(lit, line(min(a.x, a.y) * u, w * 1.25) * span(max(a.x, a.y) * u, 2.6 * u, 3.5 * u));
+    lit = max(lit, saturate(0.5 + 1.6 - length(d)));
+    return vec2<f32>(0.0, lit);
+}
+
+// The light round the shooter, so the housing is dark in a dark room and bright in the sun.
+fn light_round() -> f32 {
+    var sum = 0.0;
+    for (var i = 0; i < 8; i++) {
+        let a = f32(i) * TAU / 8.0;
+        let c = textureSampleLevel(surround_texture, surround_sampler, vec2<f32>(0.5) + vec2<f32>(cos(a), sin(a)) * 0.42, 0.0).rgb;
+        sum += dot(c, vec3<f32>(0.21, 0.72, 0.07));
+    }
+    return clamp(0.30 + sum / 8.0 * 2.4, 0.30, 1.25);
+}
+
 @fragment
 fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     let aspect = in.size.x / in.size.y;
@@ -158,8 +182,9 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     let r = length(q);
     let dir = q / max(r, 1e-4);
     let soft = m.tube.z;
-    let inner = m.tube.x;
-    let outer = m.tube.y;
+    let framed = m.surround.y > 0.0;
+    let inner = select(m.tube.x, m.surround.y, framed);
+    let outer = select(m.tube.y, m.surround.y, framed);
 
     // ---- beyond the eyepiece: the world and the gun, out of focus
     var beyond = vec3<f32>(0.004, 0.0045, 0.006);
@@ -182,11 +207,18 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     ring += vec3<f32>(0.004, 0.010, 0.020) * exp(-pow((r - inner) / 0.006, 2.0)) * (0.3 + low);
 
     let out_mix = smoothstep(outer - soft, outer + soft, r);
-    let solid = mix(ring, beyond, out_mix);
+    var solid = mix(ring, beyond, out_mix);
+    if framed && r > inner - 0.01 {
+        // the housing's picture is 3:2 and as tall as the screen
+        let c = textureSampleLevel(frame_texture, frame_sampler, vec2<f32>(q.x / 1.5, q.y) + 0.5, 0.0);
+        let inside = step(abs(q.x), 0.75);
+        let k = select(0.8, light_round(), m.surround.x > 0.0);
+        solid = mix(beyond, c.rgb * k, c.a * inside);
+    }
 
     // ---- the window: the zoomed view, darker toward the edge
-    let shade = smoothstep(inner - m.tube.w, inner - 0.004, r);
-    var alpha = shade * shade * 0.93;
+    let shade = smoothstep(inner - m.tube.w * select(1.0, 0.45, framed), inner - 0.004, r);
+    var alpha = shade * shade * select(0.93, 0.70, framed);
     alpha = max(alpha, 1.0 - smoothstep(0.0, 1.0, m.view.w));
     var color = vec3<f32>(0.0);
 
@@ -197,7 +229,10 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     let w = m.reticle.z;
     var mark: vec2<f32>;
     var halo: vec2<f32>;
-    if m.reticle.x > 0.5 {
+    if m.reticle.x > 1.5 {
+        mark = variable(s, u, w);
+        halo = vec2<f32>(0.0);
+    } else if m.reticle.x > 0.5 {
         mark = rifle(s, u, w);
         halo = rifle(s, u, w + 2.0);
     } else {
@@ -217,7 +252,7 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     alpha = mix(alpha, 1.0, lit);
 
     // the window's edge is as soft as the ring in front of it
-    let edge = smoothstep(inner - soft * 0.5, inner + soft * 0.35, r);
+    let edge = select(smoothstep(inner - soft * 0.5, inner + soft * 0.35, r), smoothstep(inner - 1.5 * px, inner + 0.5 * px, r), framed);
     color = mix(color, solid, edge);
     alpha = mix(alpha, 1.0, edge);
     return vec4<f32>(color / max(alpha, 1e-4), alpha);
