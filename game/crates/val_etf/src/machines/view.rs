@@ -15,15 +15,22 @@
 //! - near a wreck, what it left: "HOUND WRECK · SALVAGE: SENSOR BAR · POWER CELL · SCRAP ×3".
 
 use super::MachinesData;
+use super::glb::Skin;
 use super::model::{self, Piece, Posed};
 use super::motion::{Moment, Motion, motion};
 use crate::AppState;
 use crate::client::Feedback;
 use crate::config::CurrentLevel;
 use crate::harbour::{Cel, CelMaterial, HarbourArtData, Paint};
+use crate::view_distance::FAR;
+use bevy::asset::RenderAssetUsages;
+use bevy::camera::visibility::VisibilityRange;
+use bevy::image::{ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
 use bevy::light::NotShadowCaster;
 use bevy::pbr::ExtendedMaterial;
 use bevy::prelude::*;
+use bevy::render::render_resource::{TextureDataOrder, TextureFormat};
+use bevy::tasks::{AsyncComputeTaskPool, Task, futures::check_ready};
 use lightyear::prelude::*;
 use std::collections::HashMap;
 use std::f32::consts::{PI, TAU};
@@ -34,7 +41,7 @@ use vetf_sim::machines::gait::Gait;
 use vetf_sim::machines::{Kind, MachinePose, drops};
 
 pub(super) fn plugin(app: &mut App) {
-    app.init_resource::<Flashes>().add_systems(
+    app.init_resource::<Flashes>().init_resource::<ShellMaps>().add_systems(Update, finish_shell_maps).add_systems(
         Update,
         (add_visuals, pose_machines, debris, machine_news, flash_balls, wreck_readout)
             .chain()
@@ -60,10 +67,87 @@ const TELL_KEY: u8 = 6;
 /// The strobe's beats per second.
 const TELL_HZ: f32 = 9.0;
 
+/// Where a painted machine's shells change to their lighter ones (m), and over how many metres they fade.
+fn far_m(kind: Kind) -> f32 {
+    match kind {
+        Kind::Hound => 16.0,
+        Kind::Skitter => 9.0,
+    }
+}
+const FAR_FADE_M: f32 = 2.0;
+
+/// A painted machine's maps (`assets/machines/build_machine.py`): colour, roughness and metal, relief.
+fn shell_maps(kind: Kind) -> [&'static str; 3] {
+    match kind {
+        Kind::Hound => ["hound_base.jpg", "hound_orm.jpg", "hound_normal.jpg"],
+        Kind::Skitter => ["skitter_base.jpg", "skitter_orm.jpg", "skitter_normal.jpg"],
+    }
+}
+
+/// Maps that have loaded get their smaller sizes (built off the main thread), so a distant machine does not shimmer.
+#[derive(Resource, Default)]
+struct ShellMaps(Vec<(Handle<Image>, Option<Task<Option<(Vec<u8>, u32)>>>)>);
+
+fn finish_shell_maps(mut maps: ResMut<ShellMaps>, mut images: ResMut<Assets<Image>>) {
+    maps.0.retain_mut(|(h, task)| {
+        if let Some(t) = task {
+            let Some(out) = check_ready(t) else { return true };
+            if let Some((data, levels)) = out
+                && let Some(mut image) = images.get_mut(&*h)
+            {
+                image.data = Some(data);
+                image.data_order = TextureDataOrder::LayerMajor;
+                image.texture_descriptor.mip_level_count = levels;
+                image.asset_usage = RenderAssetUsages::RENDER_WORLD;
+            }
+            return false;
+        }
+        let Some(image) = images.get(&*h) else { return true };
+        let format = image.texture_descriptor.format;
+        let srgb = format == TextureFormat::Rgba8UnormSrgb;
+        let (w, h2) = (image.width() as usize, image.height() as usize);
+        if !(srgb || format == TextureFormat::Rgba8Unorm) || image.texture_descriptor.mip_level_count != 1 {
+            return false;
+        }
+        let Some(base) = image.data.clone() else { return false };
+        *task = Some(
+            AsyncComputeTaskPool::get()
+                .spawn(async move { crate::showhome_kit::rgba_layer_mips(base, w, h2, 1, srgb) }),
+        );
+        true
+    });
+}
+
+/// The painted shell's material: the same finish as the player robots'.
+fn shell_material(kind: Kind, server: &AssetServer, maps: &mut ShellMaps) -> StandardMaterial {
+    let [base, orm, normal] = shell_maps(kind).map(|name| {
+        let srgb = name.contains("_base");
+        let h = server.load_with_settings(format!("models/machines/{name}"), move |s: &mut ImageLoaderSettings| {
+            s.is_srgb = srgb;
+            s.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
+                anisotropy_clamp: 8,
+                ..ImageSamplerDescriptor::linear()
+            });
+        });
+        maps.0.push((h.clone(), None));
+        h
+    });
+    StandardMaterial {
+        base_color_texture: Some(base),
+        metallic_roughness_texture: Some(orm),
+        normal_map_texture: Some(normal),
+        metallic: 1.0,
+        perceptual_roughness: 1.0,
+        ..default()
+    }
+}
+
 /// The machines' meshes and materials, built the first time a machine shows.
 struct Assets3d {
-    pieces: HashMap<Piece, Vec<(Paint, Handle<Mesh>)>>,
+    /// By piece and side: a painted leg has a mirrored twin for the machine's right.
+    pieces: HashMap<(Piece, bool), Vec<(Skin, Handle<Mesh>)>>,
     mats: HashMap<Paint, Handle<CelMaterial>>,
+    shells: HashMap<Kind, Handle<StandardMaterial>>,
     /// The sensor in each mind (`sensor_colour`), and dark for a flicker's off beat.
     sensor: HashMap<u8, Handle<CelMaterial>>,
     ball: Handle<Mesh>,
@@ -86,6 +170,7 @@ fn build_assets(
     meshes: &mut Assets<Mesh>,
     mats: &mut Assets<CelMaterial>,
     std_mats: &mut Assets<StandardMaterial>,
+    shells: HashMap<Kind, StandardMaterial>,
 ) -> Assets3d {
     let cel = HarbourArtData::load().cel.uniform();
     let make = |c: Color, e: LinearRgba| ExtendedMaterial {
@@ -104,18 +189,28 @@ fn build_assets(
     let mut modelled = super::glb::load();
     for piece in Piece::ALL {
         let anim = &data.kind(piece.kind()).anim;
-        let built = match modelled.as_mut().and_then(|m| m.remove(&piece)) {
-            Some(m) => m.into_meshes(super::glb::limb_len(piece, anim)),
-            None => model::build(piece, anim).into_meshes(),
+        let len = super::glb::limb_len(piece, anim);
+        let sides: [Vec<(Skin, Mesh)>; 2] = match modelled.as_mut().and_then(|m| m.remove(&piece)) {
+            Some(m) => [m.mirrored().into_meshes(len), m.into_meshes(len)],
+            None => {
+                let made = || {
+                    let parts = model::build(piece, anim).into_meshes();
+                    parts.into_iter().map(|(p, m)| (Skin::Paint(p), m)).collect()
+                };
+                [made(), made()]
+            }
         };
-        let list: Vec<(Paint, Handle<Mesh>)> = built.into_iter().map(|(p, m)| (p, meshes.add(m))).collect();
-        for (p, _) in &list {
-            paint_mats.entry(*p).or_insert_with(|| {
-                let [r, g, b] = model::colour(*p);
-                mats.add(make(Color::srgb_u8(r, g, b), LinearRgba::BLACK))
-            });
+        for (built, right) in sides.into_iter().zip([true, false]) {
+            let list: Vec<(Skin, Handle<Mesh>)> = built.into_iter().map(|(s, m)| (s, meshes.add(m))).collect();
+            for (s, _) in &list {
+                let Skin::Paint(p) = s else { continue };
+                paint_mats.entry(*p).or_insert_with(|| {
+                    let [r, g, b] = model::colour(*p);
+                    mats.add(make(Color::srgb_u8(r, g, b), LinearRgba::BLACK))
+                });
+            }
+            pieces.insert((piece, right), list);
         }
-        pieces.insert(piece, list);
     }
     let mut sensor = HashMap::new();
     for m in [Mind::Idle, Mind::Suspicious, Mind::Engaged, Mind::Searching, Mind::Stunned, Mind::Destroyed] {
@@ -133,6 +228,7 @@ fn build_assets(
     Assets3d {
         pieces,
         mats: paint_mats,
+        shells: shells.into_iter().map(|(k, m)| (k, std_mats.add(m))).collect(),
         sensor,
         ball: meshes.add(Sphere::new(1.0).mesh().ico(2).expect("a sphere")),
         ball_mats: [
@@ -195,38 +291,60 @@ fn add_visuals(
     mut meshes: ResMut<Assets<Mesh>>,
     mut mats: ResMut<Assets<CelMaterial>>,
     mut std_mats: ResMut<Assets<StandardMaterial>>,
+    server: Res<AssetServer>,
+    mut maps: ResMut<ShellMaps>,
     mut assets: Local<Option<Assets3d>>,
     mut commands: Commands,
 ) {
     if new.is_empty() {
         return;
     }
-    let a = assets.get_or_insert_with(|| build_assets(&data, &mut meshes, &mut mats, &mut std_mats));
+    let a = assets.get_or_insert_with(|| {
+        let shells = Kind::ALL.into_iter().map(|k| (k, shell_material(k, &server, &mut maps))).collect();
+        build_assets(&data, &mut meshes, &mut mats, &mut std_mats, shells)
+    });
     for (e, tag) in &new {
         let spec = data.kind(tag.kind);
         // the pieces in `pose_pieces` order: the body, its rigid parts, then each leg's thigh and shin
-        let mut order: Vec<Piece> = Vec::new();
-        match tag.kind {
-            Kind::Hound => order.extend([Piece::HoundBody, Piece::HoundHead, Piece::HoundBattery, Piece::HoundPod]),
-            Kind::Skitter => order.push(Piece::SkitterBody),
-        }
-        let (thigh, shin) = match tag.kind {
-            Kind::Hound => (Piece::HoundThigh, Piece::HoundShin),
-            Kind::Skitter => (Piece::SkitterThigh, Piece::SkitterShin),
+        let rigid: &[Piece] = match tag.kind {
+            Kind::Hound => &[Piece::HoundBody, Piece::HoundHead, Piece::HoundBattery, Piece::HoundPod],
+            Kind::Skitter => &[Piece::SkitterBody],
         };
-        for _ in &spec.anim.legs {
-            order.extend([thigh, shin]);
+        let mut order: Vec<(Piece, bool)> = rigid.iter().map(|&p| (p, false)).collect();
+        for leg in &spec.anim.legs {
+            order.extend(Piece::of_leg(tag.kind, leg).map(|p| (p, leg.hip.0 > 0.0)));
         }
         let mut pieces = Vec::new();
         let mut sensors = Vec::new();
-        for piece in order {
+        for (piece, right) in order {
             let pe = commands
                 .spawn((Name::new(format!("{piece:?}")), Transform::default(), Visibility::default(), ChildOf(e)))
                 .id();
-            for (paint, mesh) in &a.pieces[&piece] {
+            for (skin, mesh) in &a.pieces[&(piece, right)] {
+                let turn = far_m(tag.kind)..far_m(tag.kind) + FAR_FADE_M;
+                let from_far = VisibilityRange { start_margin: turn.clone(), end_margin: FAR..FAR, use_aabb: false };
+                let range = match skin {
+                    Skin::Paint(_) => None,
+                    Skin::Shell => Some(VisibilityRange { start_margin: 0.0..0.0, end_margin: turn, use_aabb: false }),
+                    Skin::FarShell | Skin::FarLight => Some(from_far),
+                };
+                if matches!(skin, Skin::Shell | Skin::FarShell) {
+                    let shell = (
+                        Mesh3d(mesh.clone()),
+                        MeshMaterial3d(a.shells[&tag.kind].clone()),
+                        Transform::default(),
+                        ChildOf(pe),
+                    );
+                    commands.spawn(shell).insert(range.expect("a shell's range"));
+                    continue;
+                }
+                let paint = if let Skin::Paint(p) = skin { p } else { &model::SENSOR };
                 let mat = if *paint == model::SENSOR { a.sensor[&0].clone() } else { a.mats[paint].clone() };
                 let me =
                     commands.spawn((Mesh3d(mesh.clone()), MeshMaterial3d(mat), Transform::default(), ChildOf(pe))).id();
+                if let Some(range) = range {
+                    commands.entity(me).insert(range);
+                }
                 if *paint == model::SENSOR {
                     commands.entity(me).insert(NotShadowCaster);
                     sensors.push(me);

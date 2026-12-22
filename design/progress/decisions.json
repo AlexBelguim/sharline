@@ -395,6 +395,18 @@
   {
    "when": "22 Dec",
    "text": "The white robot's face narrows to the front: the helmet tapers from the ears to a slim visor and chin."
+  },
+  {
+   "when": "22 Dec",
+   "text": "Enemies get their own look, not the player's. The HOUND is rough port machinery now: blackened, rusty steel with worn crane yellow on the outer plates, a winch, a chain and a shear for a jaw. The SKITTER, the harbour boss and the dockers follow in the same family."
+  },
+  {
+   "when": "22 Dec",
+   "text": "The SKITTER is redone in the HOUND's style: a small harbour mine on six legs, with a ring of light round its middle that shows its state from every side. Both are in the game."
+  },
+  {
+   "when": "22 Dec",
+   "text": "The white robot, with the narrower face, is approved as the default frame. REARVIEW, WORKFRAME and SCRAP CLAW stay and get restyled as upgraded versions of it; pictures come first."
   }
  ]
 }

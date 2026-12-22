@@ -1,7 +1,10 @@
-//! The machines' parts as modelled in Blender (`assets/machines/build_machines.py` writes
-//! `assets/models/machines/machines.glb`): one node per [`Piece`], named as the piece, its pivot at the origin, one
-//! primitive per paint slot (the material's name: `bone`, `orange`, `graphite`, `rubber`, `sensor`). A limb carries
-//! the length it was built for in its extras (`len`), so a change of `machines.ron` stretches it to fit.
+//! The machines' parts as modelled in Blender (`assets/machines/build_machine.py`, DIRECTION_LOG 85): one file per machine,
+//! `hound.glb` and `skitter.glb`, one node per [`Piece`], named as the piece, its pivot at the origin. A limb carries the
+//! length it was built for in its extras (`len`), so a change of `machines.ron` stretches it to fit.
+//!
+//! A piece's `shell` lies on the machine's one atlas, whose maps are beside the file (`<machine>_base.jpg`, `_orm`,
+//! `_normal`); its `sensor` faces are apart. Each piece has a lighter shell and a larger light for the distance
+//! (`<Piece>_far`), and the legs are the left ones: [`Modelled::mirrored`] makes the right.
 //!
 //! The file is read by hand (a GLB is a JSON chunk and a binary chunk), since the view needs plain meshes per paint
 //! and nothing else of a scene. When the file is no GLB (a Git LFS pointer in a checkout without LFS), [`load`]
@@ -16,18 +19,45 @@ use serde_json::Value;
 use std::collections::HashMap;
 use vetf_sim::machines::AnimSpec;
 
-/// The file, as built.
-const FILE: &[u8] = include_bytes!("../../../../assets/models/machines/machines.glb");
+/// The files, as built.
+const FILES: [&[u8]; 2] = [
+    include_bytes!("../../../../assets/models/machines/hound.glb"),
+    include_bytes!("../../../../assets/models/machines/skitter.glb"),
+];
 
-/// One paint's faces of a piece.
+/// What a piece's faces are drawn with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Skin {
+    /// A flat colour of the machines' palette (or the sensor's light).
+    Paint(Paint),
+    /// The machine's painted atlas, near and from a distance.
+    Shell,
+    FarShell,
+    /// The sensor's light from a distance: grown, so its colour still reads.
+    FarLight,
+}
+
+impl Skin {
+    /// Whether it only shows from a distance.
+    pub fn far(self) -> bool {
+        matches!(self, Skin::FarShell | Skin::FarLight)
+    }
+}
+
+/// One material's faces of a piece.
+#[derive(Clone)]
 pub struct Faces {
-    pub paint: Paint,
+    pub skin: Skin,
     pub positions: Vec<Vec3>,
     pub normals: Vec<Vec3>,
+    /// A shell's place on its atlas and its tangents (nothing for a flat colour).
+    pub uvs: Vec<[f32; 2]>,
+    pub tangents: Vec<Vec4>,
     pub indices: Vec<u32>,
 }
 
-/// A piece as modelled: its faces per paint (Bevy frame, about its pivot) and the length a limb was built for.
+/// A piece as modelled: its faces per material (Bevy frame, about its pivot) and the length a limb was built for.
+#[derive(Clone)]
 pub struct Modelled {
     pub faces: Vec<Faces>,
     pub len: Option<f32>,
@@ -36,7 +66,7 @@ pub struct Modelled {
 impl Modelled {
     #[cfg(test)]
     pub fn triangles(&self) -> usize {
-        self.faces.iter().map(|f| f.indices.len() / 3).sum()
+        self.faces.iter().filter(|f| !f.skin.far()).map(|f| f.indices.len() / 3).sum()
     }
 
     /// The piece's box (Bevy frame).
@@ -47,8 +77,23 @@ impl Modelled {
         Some(it.fold((first, first), |(lo, hi), p| (lo.min(p), hi.max(p))))
     }
 
+    /// The same piece for the machine's other side (mirrored across x).
+    pub fn mirrored(&self) -> Modelled {
+        let flip = |v: &Vec3| Vec3::new(-v.x, v.y, v.z);
+        let faces = self.faces.iter().map(|f| Faces {
+            skin: f.skin,
+            positions: f.positions.iter().map(flip).collect(),
+            normals: f.normals.iter().map(flip).collect(),
+            uvs: f.uvs.clone(),
+            // the mirror turns the bitangent round too
+            tangents: f.tangents.iter().map(|t| Vec4::new(-t.x, t.y, t.z, -t.w)).collect(),
+            indices: f.indices.chunks_exact(3).flat_map(|t| [t[0], t[2], t[1]]).collect(),
+        });
+        Modelled { faces: faces.collect(), len: self.len }
+    }
+
     /// The piece's meshes, a limb stretched along its length to `want` metres.
-    pub fn into_meshes(self, want: Option<f32>) -> Vec<(Paint, Mesh)> {
+    pub fn into_meshes(self, want: Option<f32>) -> Vec<(Skin, Mesh)> {
         let stretch = match (self.len, want) {
             (Some(built), Some(want)) if built > 1e-4 => want / built,
             _ => 1.0,
@@ -58,14 +103,18 @@ impl Modelled {
             .map(|f| {
                 let positions: Vec<[f32; 3]> = f.positions.iter().map(|p| [p.x, p.y * stretch, p.z]).collect();
                 let normals: Vec<[f32; 3]> = f.normals.iter().map(|n| n.to_array()).collect();
-                // every face is flat (the cel shader's mark for a flat vertex: u = 1)
-                let uvs = vec![[1.0f32, 0.0]; positions.len()];
-                let mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
+                // a flat colour's faces are all flat (the cel shader's mark for a flat vertex: u = 1)
+                let uvs = if f.uvs.is_empty() { vec![[1.0f32, 0.0]; positions.len()] } else { f.uvs };
+                let mut mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
                     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
                     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normals)
                     .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs)
                     .with_inserted_indices(Indices::U32(f.indices));
-                (f.paint, mesh)
+                if !f.tangents.is_empty() {
+                    let tangents: Vec<[f32; 4]> = f.tangents.iter().map(|t| t.to_array()).collect();
+                    mesh.insert_attribute(Mesh::ATTRIBUTE_TANGENT, tangents);
+                }
+                (f.skin, mesh)
             })
             .collect()
     }
@@ -74,8 +123,8 @@ impl Modelled {
 /// The length a limb piece is drawn at.
 pub fn limb_len(piece: Piece, anim: &AnimSpec) -> Option<f32> {
     match piece {
-        Piece::HoundThigh | Piece::SkitterThigh => Some(anim.thigh_m),
-        Piece::HoundShin | Piece::SkitterShin => Some(anim.shin_m),
+        Piece::HoundThigh | Piece::HoundHaunch | Piece::SkitterThigh => Some(anim.thigh_m),
+        Piece::HoundShin | Piece::HoundHock | Piece::SkitterShin => Some(anim.shin_m),
         _ => None,
     }
 }
@@ -84,29 +133,27 @@ fn piece_named(name: &str) -> Option<Piece> {
     Piece::ALL.into_iter().find(|p| format!("{p:?}") == name)
 }
 
-fn paint_named(name: &str) -> Option<Paint> {
-    // Blender numbers a second material of a name ("bone.001")
+fn skin_named(name: &str) -> Option<Skin> {
+    // Blender numbers a second material of a name ("shell.001")
     match name.split('.').next().unwrap_or(name) {
-        "bone" => Some(model::BONE),
-        "orange" => Some(model::ORANGE),
-        "graphite" => Some(model::GRAPHITE),
-        "rubber" => Some(model::RUBBER),
-        "sensor" => Some(model::SENSOR),
+        "sensor" => Some(Skin::Paint(model::SENSOR)),
+        "shell" => Some(Skin::Shell),
         _ => None,
     }
 }
 
-/// Every piece of the built file, or nothing when the file is no GLB or lacks a piece.
+/// Every piece of the built files, or nothing when a file is no GLB or a piece is missing.
 pub fn load() -> Option<HashMap<Piece, Modelled>> {
-    match parse(FILE) {
+    let all: Result<Vec<_>, String> = FILES.iter().map(|f| parse(f)).collect();
+    match all.map(|files| files.into_iter().flatten().collect::<HashMap<_, _>>()) {
         Ok(p) if Piece::ALL.iter().all(|k| p.contains_key(k)) => Some(p),
         Ok(_) => {
-            warn!("machines.glb lacks a piece: the machines are drawn from their code-built parts");
+            warn!("the machines' files lack a piece: the machines are drawn from their code-built parts");
             None
         }
         Err(e) => {
-            if FILE.starts_with(b"glTF") {
-                warn!("machines.glb: {e}: the machines are drawn from their code-built parts");
+            if FILES.iter().all(|f| f.starts_with(b"glTF")) {
+                warn!("the machines' files: {e}: the machines are drawn from their code-built parts");
             }
             None
         }
@@ -151,19 +198,23 @@ fn accessor<'a>(doc: &Value, bin: &'a [u8], index: u64) -> Result<Accessor<'a>, 
     Ok(Accessor { data, stride, count, component, width })
 }
 
-fn vec3s(a: &Accessor) -> Result<Vec<Vec3>, String> {
-    if a.component != 5126 || a.width != 3 {
-        return Err("positions and normals are float triples".into());
+/// An accessor's float vectors of `N` numbers.
+fn vectors<const N: usize>(a: &Accessor) -> Result<Vec<[f32; N]>, String> {
+    if a.component != 5126 || a.width != N {
+        return Err(format!("expected vectors of {N} floats"));
     }
     Ok((0..a.count)
         .map(|i| {
-            let f = |k: usize| {
+            std::array::from_fn(|k| {
                 let o = i * a.stride + k * 4;
                 f32::from_le_bytes([a.data[o], a.data[o + 1], a.data[o + 2], a.data[o + 3]])
-            };
-            Vec3::new(f(0), f(1), f(2))
+            })
         })
         .collect())
+}
+
+fn vec3s(a: &Accessor) -> Result<Vec<Vec3>, String> {
+    Ok(vectors::<3>(a)?.into_iter().map(Vec3::from).collect())
 }
 
 fn indices(a: &Accessor) -> Result<Vec<u32>, String> {
@@ -206,9 +257,11 @@ pub fn parse(file: &[u8]) -> Result<HashMap<Piece, Modelled>, String> {
     let bin_at = 20 + json_len;
     let bin_len = u32_at(file, bin_at)? as usize;
     let bin = file.get(bin_at + 8..bin_at + 8 + bin_len).ok_or("cut short")?;
-    let mut out = HashMap::new();
+    let mut out: HashMap<Piece, Modelled> = HashMap::new();
     for node in doc["nodes"].as_array().ok_or("no nodes")? {
-        let Some(piece) = node["name"].as_str().and_then(piece_named) else { continue };
+        let Some(name) = node["name"].as_str() else { continue };
+        let far = name.strip_suffix("_far");
+        let Some(piece) = piece_named(far.unwrap_or(name)) else { continue };
         let Some(mesh) = node["mesh"].as_u64() else { continue };
         // the pieces are exported with their pivots at the origin; a node's own placing is applied all the same
         let tf = Transform {
@@ -219,7 +272,12 @@ pub fn parse(file: &[u8]) -> Result<HashMap<Piece, Modelled>, String> {
         let mut faces = Vec::new();
         for prim in doc["meshes"][mesh as usize]["primitives"].as_array().ok_or("a mesh without primitives")? {
             let name = prim["material"].as_u64().and_then(|m| doc["materials"][m as usize]["name"].as_str());
-            let paint = name.and_then(paint_named).ok_or_else(|| format!("{piece:?}: material {name:?}"))?;
+            let skin = name.and_then(skin_named).ok_or_else(|| format!("{piece:?}: material {name:?}"))?;
+            let skin = match skin {
+                Skin::Shell if far.is_some() => Skin::FarShell,
+                _ if far.is_some() => Skin::FarLight,
+                s => s,
+            };
             let at = prim["attributes"]["POSITION"].as_u64().ok_or("no positions")?;
             let nor = prim["attributes"]["NORMAL"].as_u64().ok_or("no normals")?;
             let positions: Vec<Vec3> =
@@ -235,10 +293,25 @@ pub fn parse(file: &[u8]) -> Result<HashMap<Piece, Modelled>, String> {
             if normals.len() != positions.len() || indices.iter().any(|&i| i as usize >= positions.len()) {
                 return Err(format!("{piece:?}: its faces do not fit its vertices"));
             }
-            faces.push(Faces { paint, positions, normals, indices });
+            let (mut uvs, mut tangents) = (Vec::new(), Vec::new());
+            if matches!(skin, Skin::Shell | Skin::FarShell) {
+                let uv = prim["attributes"]["TEXCOORD_0"].as_u64().ok_or("a shell without its atlas")?;
+                let tan = prim["attributes"]["TANGENT"].as_u64().ok_or("a shell without tangents")?;
+                uvs = vectors::<2>(&accessor(&doc, bin, uv)?)?;
+                tangents = vectors::<4>(&accessor(&doc, bin, tan)?)?
+                    .into_iter()
+                    .map(|t| (tf.rotation * Vec3::new(t[0], t[1], t[2])).normalize_or(Vec3::X).extend(t[3]))
+                    .collect();
+                if uvs.len() != positions.len() || tangents.len() != positions.len() {
+                    return Err(format!("{piece:?}: its atlas does not fit its vertices"));
+                }
+            }
+            faces.push(Faces { skin, positions, normals, uvs, tangents, indices });
         }
         let len = node["extras"]["len"].as_f64().map(|l| l as f32);
-        out.insert(piece, Modelled { faces, len });
+        // a piece and its distant shell are two nodes, in either order
+        let m = out.entry(piece).or_insert(Modelled { faces: Vec::new(), len });
+        m.faces.extend(faces);
     }
     Ok(out)
 }
@@ -246,29 +319,70 @@ pub fn parse(file: &[u8]) -> Result<HashMap<Piece, Modelled>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vetf_sim::machines::MachinesFile;
+    use vetf_sim::machines::{Kind, MachinesFile};
 
-    /// The built file's pieces (nothing in a checkout without Git LFS, where the tests have nothing to check).
+    /// The built files' pieces (nothing in a checkout without Git LFS, where the tests have nothing to check).
     fn pieces() -> Option<HashMap<Piece, Modelled>> {
-        if !FILE.starts_with(b"glTF") {
+        if !FILES.iter().all(|f| f.starts_with(b"glTF")) {
             return None;
         }
-        Some(parse(FILE).expect("machines.glb reads"))
+        Some(load().expect("the machines' files read"))
     }
 
     #[test]
-    fn the_file_holds_every_piece_in_the_machines_palette() {
+    fn the_files_hold_every_piece_within_its_budget() {
         let Some(p) = pieces() else { return };
         for piece in Piece::ALL {
             let m = p.get(&piece).unwrap_or_else(|| panic!("{piece:?} is in the file"));
             assert!(m.triangles() > 100, "{piece:?} is modelled ({} triangles)", m.triangles());
-            assert!(m.triangles() < 16_000, "{piece:?} is within its budget ({} triangles)", m.triangles());
+            // SKITTERs come in swarms
+            let most = if piece.kind() == Kind::Skitter { 10_000 } else { 16_000 };
+            assert!(m.triangles() < most, "{piece:?} is within its budget ({} triangles)", m.triangles());
             assert_eq!(m.len.is_some(), limb_len(piece, &MachinesFile::embedded().kind(piece.kind()).anim).is_some());
         }
         // one sensor light per machine, on the piece that carries it
         for piece in [Piece::HoundHead, Piece::SkitterBody] {
-            assert!(p[&piece].faces.iter().any(|f| f.paint == model::SENSOR), "{piece:?} carries the sensor");
+            let lit = p[&piece].faces.iter().any(|f| f.skin == Skin::Paint(model::SENSOR));
+            assert!(lit, "{piece:?} carries the sensor");
         }
+        // the HOUND's shows from behind and from the side too
+        assert!(p[&Piece::HoundBody].faces.iter().any(|f| f.skin == Skin::Paint(model::SENSOR)));
+    }
+
+    #[test]
+    fn a_piece_has_a_lighter_shell_for_the_distance() {
+        let Some(p) = pieces() else { return };
+        for piece in Piece::ALL {
+            let count = |skin: Skin| -> usize {
+                p[&piece].faces.iter().filter(|f| f.skin == skin).map(|f| f.indices.len() / 3).sum()
+            };
+            let (near, far) = (count(Skin::Shell), count(Skin::FarShell));
+            assert!(far > 50 && far * 3 < near, "{piece:?}: {near} triangles near, {far} far");
+        }
+    }
+
+    #[test]
+    fn a_mirrored_leg_still_faces_outward() {
+        let Some(p) = pieces() else { return };
+        // how well the faces' winding agrees with their normals, before and after
+        let agree = |m: &Modelled| -> f32 {
+            let (mut good, mut all) = (0.0, 0.0);
+            for f in &m.faces {
+                for t in f.indices.chunks_exact(3) {
+                    let [a, b, c] = [t[0], t[1], t[2]].map(|i| f.positions[i as usize]);
+                    let n = f.normals[t[0] as usize] + f.normals[t[1] as usize] + f.normals[t[2] as usize];
+                    let area = (b - a).cross(c - a);
+                    all += area.length();
+                    good += if area.dot(n) > 0.0 { area.length() } else { 0.0 };
+                }
+            }
+            good / all
+        };
+        let leg = &p[&Piece::HoundThigh];
+        let right = leg.mirrored();
+        assert!(agree(leg) > 0.98 && agree(&right) > 0.98, "{} {}", agree(leg), agree(&right));
+        let ((lo, _), (_, hi)) = (leg.bounds().unwrap(), right.bounds().unwrap());
+        assert!((lo.x + hi.x).abs() < 1e-5, "mirrored across x");
     }
 
     #[test]
@@ -291,7 +405,14 @@ mod tests {
     fn a_limb_is_built_to_the_data_and_stretches_with_it() {
         let Some(mut p) = pieces() else { return };
         let f = MachinesFile::embedded();
-        for piece in [Piece::HoundThigh, Piece::HoundShin, Piece::SkitterThigh, Piece::SkitterShin] {
+        for piece in [
+            Piece::HoundThigh,
+            Piece::HoundShin,
+            Piece::HoundHaunch,
+            Piece::HoundHock,
+            Piece::SkitterThigh,
+            Piece::SkitterShin,
+        ] {
             let want = limb_len(piece, &f.kind(piece.kind()).anim).unwrap();
             let m = p.remove(&piece).unwrap();
             assert!((m.len.unwrap() - want).abs() < 1e-3, "{piece:?} is built for {want} m");

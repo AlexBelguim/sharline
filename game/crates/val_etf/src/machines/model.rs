@@ -16,7 +16,7 @@
 use crate::harbour::Paint;
 use crate::harbour::mesh::ArtMesh;
 use bevy::prelude::*;
-use vetf_sim::machines::{AnimSpec, BoxSpec, Kind, KindSpec, MachinePose, PartEffect, local};
+use vetf_sim::machines::{AnimSpec, BoxSpec, Kind, KindSpec, Knee, LegSpec, MachinePose, PartEffect, local};
 
 /// The paint slots a machine uses.
 pub const BONE: Paint = Paint::CabWhite;
@@ -47,19 +47,24 @@ pub enum Piece {
     HoundPod,
     HoundThigh,
     HoundShin,
+    /// The hind legs' upper and lower segments.
+    HoundHaunch,
+    HoundHock,
     SkitterBody,
     SkitterThigh,
     SkitterShin,
 }
 
 impl Piece {
-    pub const ALL: [Piece; 9] = [
+    pub const ALL: [Piece; 11] = [
         Piece::HoundBody,
         Piece::HoundHead,
         Piece::HoundBattery,
         Piece::HoundPod,
         Piece::HoundThigh,
         Piece::HoundShin,
+        Piece::HoundHaunch,
+        Piece::HoundHock,
         Piece::SkitterBody,
         Piece::SkitterThigh,
         Piece::SkitterShin,
@@ -69,6 +74,16 @@ impl Piece {
         match self {
             Piece::SkitterBody | Piece::SkitterThigh | Piece::SkitterShin => Kind::Skitter,
             _ => Kind::Hound,
+        }
+    }
+
+    /// A leg's upper and lower segment: a HOUND's hind legs have their own.
+    pub fn of_leg(kind: Kind, leg: &LegSpec) -> [Piece; 2] {
+        match kind {
+            // the data's hips are (right, up, forward)
+            Kind::Hound if leg.hip.2 < 0.0 => [Piece::HoundHaunch, Piece::HoundHock],
+            Kind::Hound => [Piece::HoundThigh, Piece::HoundShin],
+            Kind::Skitter => [Piece::SkitterThigh, Piece::SkitterShin],
         }
     }
 
@@ -91,10 +106,14 @@ impl Piece {
             (-h, h)
         };
         let limb = |len: f32, r: f32| (Vec3::new(-r, -len - 0.06, -r), Vec3::new(r, r, r));
+        // a HOUND's leg is as deep as its hit box
+        let leg = |len: f32| (Vec3::new(-0.1, -len - 0.06, -0.14), Vec3::new(0.1, 0.1, 0.14));
         match self {
             Piece::HoundBody | Piece::SkitterBody => boxed(&BoxSpec { at: spec.body.at, half: spec.body.half }),
-            Piece::HoundThigh | Piece::SkitterThigh => limb(spec.anim.thigh_m, 0.1),
-            Piece::HoundShin | Piece::SkitterShin => limb(spec.anim.shin_m, 0.1),
+            Piece::HoundThigh | Piece::HoundHaunch => leg(spec.anim.thigh_m),
+            Piece::HoundShin | Piece::HoundHock => leg(spec.anim.shin_m),
+            Piece::SkitterThigh => limb(spec.anim.thigh_m, 0.1),
+            Piece::SkitterShin => limb(spec.anim.shin_m, 0.1),
             p => spec.part_with(p.effect().expect("a rigid part")).map_or((Vec3::ZERO, Vec3::ZERO), |i| {
                 let s = &spec.parts[i];
                 let (lo, hi) = boxed(&BoxSpec { at: s.at, half: s.half });
@@ -127,7 +146,7 @@ pub fn build(piece: Piece, anim: &AnimSpec) -> ArtMesh {
         Piece::HoundHead => hound_head(&mut m),
         Piece::HoundBattery => hound_battery(&mut m),
         Piece::HoundPod => hound_pod(&mut m),
-        Piece::HoundThigh => {
+        Piece::HoundThigh | Piece::HoundHaunch => {
             let l = anim.thigh_m;
             m.frustum(BONE, v(0.0, 0.0, 0.0), v(0.0, 0.0, -l + 0.03), 0.062, 0.046, 6);
             // an orange service band, and the knee's rubber joint across it
@@ -135,7 +154,7 @@ pub fn build(piece: Piece, anim: &AnimSpec) -> ArtMesh {
             m.prism(RUBBER, v(-0.055, 0.0, -l), v(0.055, 0.0, -l), 0.042, 8);
             m.prism(RUBBER, v(-0.07, 0.0, 0.0), v(0.07, 0.0, 0.0), 0.058, 8);
         }
-        Piece::HoundShin => {
+        Piece::HoundShin | Piece::HoundHock => {
             let l = anim.shin_m;
             m.bar(GRAPHITE, v(0.0, 0.0, -0.02), v(0.0, 0.0, -l + 0.05), 0.05);
             // a piston along the back of the shin
@@ -255,14 +274,22 @@ pub fn limb(a: Vec3, b: Vec3, across: Vec3) -> Transform {
     Transform::from_translation(a).with_rotation(Quat::from_mat3(&Mat3::from_cols(x, y, z)))
 }
 
+/// The same for a leg whose knee bends outward: it hinges along the machine (`back`, its rear), so its x axis is the limb's
+/// inner or outer side whichever way it points.
+pub fn splayed_limb(a: Vec3, b: Vec3, back: Vec3) -> Transform {
+    let y = -(b - a).normalize_or(Vec3::NEG_Y);
+    let z = (back - y * back.dot(y)).normalize_or(y.any_orthonormal_vector());
+    Transform::from_translation(a).with_rotation(Quat::from_mat3(&Mat3::from_cols(y.cross(z), y, z)))
+}
+
 /// Every piece of a machine posed (see [`Posed`]).
 pub fn pose_pieces(kind: Kind, spec: &KindSpec, body: &Transform, feet: &[Vec3], look: f32, pod_up: f32) -> Vec<Posed> {
     let mut out = Vec::new();
     let body_c = local(spec.body.at);
     let on_body = |p: Vec3| body.transform_point(p - body_c);
-    let (body_piece, thigh, shin) = match kind {
-        Kind::Hound => (Piece::HoundBody, Piece::HoundThigh, Piece::HoundShin),
-        Kind::Skitter => (Piece::SkitterBody, Piece::SkitterThigh, Piece::SkitterShin),
+    let body_piece = match kind {
+        Kind::Hound => Piece::HoundBody,
+        Kind::Skitter => Piece::SkitterBody,
     };
     out.push(Posed { piece: body_piece, part: None, at: *body });
     for piece in [Piece::HoundHead, Piece::HoundBattery, Piece::HoundPod] {
@@ -281,29 +308,28 @@ pub fn pose_pieces(kind: Kind, spec: &KindSpec, body: &Transform, feet: &[Vec3],
         out.push(Posed { piece, part: Some(i), at: Transform::from_translation(on_body(place)).with_rotation(rot) });
     }
     // legs: the leg parts in order (a SKITTER's legs are one part that never breaks)
-    let leg_parts: Vec<usize> = spec
-        .parts
-        .iter()
-        .enumerate()
-        .filter(|(_, p)| p.effect == PartEffect::Leg)
-        .map(|(i, _)| i)
-        .collect();
-    let across = body.rotation * Vec3::X;
+    let leg_parts: Vec<usize> =
+        spec.parts.iter().enumerate().filter(|(_, p)| p.effect == PartEffect::Leg).map(|(i, _)| i).collect();
+    let (across, back) = (body.rotation * Vec3::X, body.rotation * Vec3::Z);
     for (li, leg) in spec.anim.legs.iter().enumerate() {
         let Some(&foot) = feet.get(li) else { continue };
         let hip = on_body(local(leg.hip));
         let bend = leg_bend(body, leg);
         let (knee, reached) = vetf_sim::machines::gait::two_bone(hip, foot, spec.anim.thigh_m, spec.anim.shin_m, bend);
         let part = leg_parts.get(li).copied();
-        out.push(Posed { piece: thigh, part, at: limb(hip, knee, across) });
-        out.push(Posed { piece: shin, part, at: limb(knee, reached, across) });
+        let [thigh, shin] = Piece::of_leg(kind, leg);
+        let place = |from: Vec3, to: Vec3| match leg.knee {
+            Knee::Out => splayed_limb(from, to, back),
+            Knee::Forward | Knee::Back => limb(from, to, across),
+        };
+        out.push(Posed { piece: thigh, part, at: place(hip, knee) });
+        out.push(Posed { piece: shin, part, at: place(knee, reached) });
     }
     out
 }
 
 /// The way a leg's knee bends with the body as it stands (pitched): forward, back, or out and up.
-fn leg_bend(body: &Transform, leg: &vetf_sim::machines::LegSpec) -> Vec3 {
-    use vetf_sim::machines::Knee;
+fn leg_bend(body: &Transform, leg: &LegSpec) -> Vec3 {
     let fwd = body.rotation * Vec3::NEG_Z;
     match leg.knee {
         Knee::Forward => fwd,
@@ -373,12 +399,8 @@ mod tests {
             let spec = f.kind(kind);
             let pose = MachinePose { pos: Vec3::new(3.0, 1.0, -2.0), yaw: 0.7, crouch: 0.0 };
             let body = body_transform(spec, &pose, 0.0, 0.0);
-            let feet: Vec<Vec3> = spec
-                .anim
-                .legs
-                .iter()
-                .map(|l| vetf_sim::machines::gait::rest(&pose, &spec.anim, l))
-                .collect();
+            let feet: Vec<Vec3> =
+                spec.anim.legs.iter().map(|l| vetf_sim::machines::gait::rest(&pose, &spec.anim, l)).collect();
             let posed = pose_pieces(kind, spec, &body, &feet, 0.0, 0.0);
             assert_eq!(posed.len(), 1 + spec.anim.legs.len() * 2 + if kind == Kind::Hound { 3 } else { 0 });
             for p in &posed {
@@ -395,6 +417,18 @@ mod tests {
                 let end = shin.at.transform_point(Vec3::NEG_Y * spec.anim.shin_m);
                 assert!(end.distance(*foot) < 0.05, "{kind:?} leg {li}: shin ends at {end}, foot at {foot}");
             }
+        }
+    }
+
+    #[test]
+    fn a_splayed_leg_keeps_its_upper_side_up() {
+        // the left leg's outer side (its -x) through a whole swing, from raised to hanging
+        for deg in [40.0f32, 10.0, 0.5, -0.5, -10.0, -60.0] {
+            let to = Vec3::new(-deg.to_radians().cos(), deg.to_radians().sin(), 0.0);
+            let t = splayed_limb(Vec3::ZERO, to, Vec3::Z);
+            assert!((t.rotation * Vec3::NEG_Y).distance(to) < 1e-5, "{deg}: it reaches its end");
+            let outer = t.rotation * Vec3::NEG_X;
+            assert!(outer.y > 0.0, "{deg}: its upper side is {outer}");
         }
     }
 

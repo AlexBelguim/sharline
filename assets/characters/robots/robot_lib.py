@@ -971,7 +971,7 @@ def paint_nodes(mat, ao_img, look):
 def sheet_layers(N, look, base, paint, pattern, pos, nrm):
     """Lays the LOOK's `sheets` on: dicts of `image`, `height` (its relief map, mid grey = level), `depth` (metres from
     mid grey to white), `face` ("side", "side_l", "back", "front", "top"), `u` and `v` (the ranges the picture spans
-    in metres), `on` ("plate": light hard paint; "cloth": zones of pattern 2, which the sheet covers whole), and an
+    in metres), `on` ("plate": hard paint whose red lies in one of the LOOK's `plate_red` ranges, by default the light one; "cloth": zones of pattern 2, which the sheet covers whole), and an
     optional `within` = (axis, lo, hi) on the absolute coordinate. Returns the colour, the height (m) and the cloth
     mask."""
     px, py, pz = pos
@@ -983,7 +983,11 @@ def sheet_layers(N, look, base, paint, pattern, pos, nrm):
               "front": N.math("MULTIPLY", nrm[1], -1.0), "top": nrm[2]}
     is_cloth = N.math("COMPARE", pattern, 2.0)
     is_cloth.node.inputs[2].default_value = 0.1
-    plate = N.math("MULTIPLY", N.math("LESS_THAN", pattern, 0.5), N.math("GREATER_THAN", N.sep(paint)[0], 0.5))
+    red = N.sep(paint)[0]
+    plate = 0.0
+    for lo, hi in look.get("plate_red", ((0.5, 9.0),)):
+        plate = N.math("ADD", plate, N.math("MULTIPLY", N.math("GREATER_THAN", red, lo), N.math("LESS_THAN", red, hi)))
+    plate = N.math("MULTIPLY", plate, N.math("LESS_THAN", pattern, 0.5))
     height = 0.0
     for sh in look["sheets"]:
         u, v = coords[sh["face"]]

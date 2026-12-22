@@ -1202,6 +1202,15 @@
     81's last sentence). Nothing is removed yet.
     Later the same day: "the face can narrow to the front the face looks like to bulbous": the helmet now tapers from
     the ears to a slim visor and chin.
+    And then, on that version: "yes wiht the narrower face, and should we restyle the others to fit the new style and be
+    like upgraded versions of the default in some way". So ANDROID is approved as the default (`showcase.ron` already makes
+    it so, for bots too), and REARVIEW, WORKFRAME and SCRAP CLAW are **not** removed: they get restyled as upgraded versions
+    of the white robot. Pictures first; their names and what each is better at are the user's to decide.
+    On the pictures (`art/briefs/player_robots/_P_upgrades.jpg`): "i like the designs not the claw one becasue it cant hold
+    stuff", and of the two WORKFRAMEs "i like b more" (the bigger, orange one). So REARVIEW and WORKFRAME B get modelled, no
+    CLAW. **Every frame gets the same big port on its back**: "i need designs that fit all so maybe have a big universal port
+    on the back? with differetn collors and styls because i quite like the contrast of the green back"; it takes a backpack or a
+    data module. Pictures of the port and the packs come before any pack is modelled.
 
 84. **2026-12-22, the UI goes premium, and only the finished things show.** The user: the UI "doesnt feel like the ui of
     a premium game but like that of a flash game", "lets just show the white frame for now and the harbour map and lets
@@ -1231,10 +1240,18 @@
     - One gun (the MAKO) and one sight (the holo) are done first, for the user to judge.
 
 85. **2026-12-22, the machine enemies redone at the white frame's level.** The user: "introduce the robots but those need
-    a redisgn and upgrade also right?" The HOUND comes first, for the user to judge before the SKITTER.
-    - **The HOUND** (`assets/machines/build_hound.py`) has the white frame's finish: ivory plates over gunmetal and
-      graphite, painted wear, engraved lines, orange service marks, rams, springs and hoses. A deep chest under square
-      shoulder caps, a narrow bare waist, a low angular head with steel cutters, clawed feet that stand flat, its own
-      hind legs. Its orange battery cells are the weak spot. Hit boxes, sizes and movement are unchanged.
+    a redisgn and upgrade also right?"
+    - **Enemies don't share the player's look.** The user, on a first HOUND in the white frame's ivory and orange: "it
+      doesnt need to be in the same style like the white frame just level of quality, doesnt realy make sense for the
+      enemys to have the same style like the player right?" So the machines are port machinery: blackened, rusting steel on
+      most of the body, worn crane yellow on the outer plates only, hazard stripes. No ivory, no orange knee discs. The
+      harbour boss and his dockers belong to the same family (shown to the user, not approved yet).
+    - **The HOUND** (`assets/machines/hound_shapes.py`): a deep black hull with welded straps and a bull bar, square yellow
+      shoulder caps, a bare waist with a winch and a slung chain on its right side, a caged light over a jaw like a
+      demolition shear, thick rams, clawed feet that stand flat. Its red-orange battery cells are the weak spot. Hit boxes,
+      sizes and movement are unchanged.
+    - **The SKITTER** (`assets/machines/skitter_shapes.py`): a small harbour mine on six legs. A riveted black drum with
+      yellow plates, contact horns with red-orange caps, a caged lamp and two steel pincers in front, the charge under it, and
+      its state light in a ring round the middle.
     - **The state light** wraps round the face and repeats on both shoulders, the back and the tail (our reading of the
       quests' need to read its state from far away).

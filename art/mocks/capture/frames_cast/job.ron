@@ -10,6 +10,7 @@
         ],
         machines: [
             (kind: Hound, at: (23.2, 56.4, 0.0), heading_deg: 215, look_deg: 20),
+            (kind: Hound, at: (22.5, 50.5, 0.0), heading_deg: 20, look_deg: 0, mind: "engaged"),
             (kind: Skitter, at: (21.0, 57.4, 0.0), heading_deg: 200),
             (kind: Skitter, at: (21.7, 58.1, 0.0), heading_deg: 230, mind: "suspicious"),
         ],
@@ -21,6 +22,11 @@
         (name: "cast_wide", eye: (20.6, 51.6, 1.6), look_at: (21.2, 58.0, 0.7), fov: 62,
          note: "the white frame with a HOUND and two SKITTERs"),
         (name: "hound_close", eye: (21.9, 54.3, 0.85), look_at: (23.2, 56.4, 0.5), fov: 55),
+        (name: "hound_side", eye: (25.6, 55.3, 0.8), look_at: (23.2, 56.4, 0.5), fov: 50),
+        (name: "hound_engaged", eye: (24.0, 52.8, 0.9), look_at: (22.5, 50.6, 0.5), fov: 50),
+        (name: "hound_far", eye: (20.6, 75.0, 1.7), look_at: (23.2, 56.4, 0.6), fov: 40,
+         note: "the state light from about 19 m, on the lighter mesh"),
+        (name: "hound_behind", eye: (24.6, 58.6, 1.4), look_at: (23.2, 56.4, 0.5), fov: 50),
         (name: "skitters_close", eye: (22.4, 56.2, 0.45), look_at: (21.3, 57.7, 0.2), fov: 55),
     ],
 )
