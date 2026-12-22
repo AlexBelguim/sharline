@@ -365,8 +365,14 @@ def hook_arm(k):
     # The wire rope down the arm, through an eye on each part.
     U, Lu = k.bone_frame(b), k.length(b)
     rope(k, [U.p(0.010, -0.128, 0.050), U.p(0.090, -0.122, 0.076), U.p(0.175, -0.080, 0.100), U.p(Lu, -0.040, 0.104)], b, right=True)
-    rope(k, [L.p(0.0, -0.040, 0.104), L.p(0.060, -0.020, 0.116), L.p(0.150, -0.010, 0.114), L.p(Ll, -0.028, 0.050)], lb, right=True)
-    rope(k, [H.p(0.0, -0.028, 0.050), H.p(0.020, -0.044, 0.026), H.p(0.050, -0.052, 0.006), H.p(0.085, -0.044, 0.0)], hb, right=True)
+    # Each piece starts inside the end of the one before it, under a rubber sleeve that hides the bend.
+    e0, e1 = U.p(Lu, -0.040, 0.104), L.p(Ll, -0.028, 0.050)
+    rope(k, [e0 - (L.p(0.060, -0.020, 0.116) - e0).normalized() * 0.020, e0, L.p(0.060, -0.020, 0.116), L.p(0.150, -0.010, 0.114), L.p(Ll, -0.028, 0.050)], lb, right=True)
+    rope(k, [e1 - (H.p(0.020, -0.044, 0.026) - e1).normalized() * 0.014, e1, H.p(0.020, -0.044, 0.026), H.p(0.050, -0.052, 0.006), H.p(0.085, -0.044, 0.0)], hb, right=True)
+    for at, way, bone in ((U.p(0.010, -0.128, 0.050), U.p(0.090, -0.122, 0.076), b), (e0, L.p(0.060, -0.020, 0.116), lb),
+                          (e1, H.p(0.020, -0.044, 0.026), hb)):
+        d = (way - at).normalized()
+        r(rod(at - d * 0.022, at + d * 0.022, 0.0135, 14), bone, "graphite")
     for F, c, bone in ((U, (0.195, -0.072, 0.101), b), (L, (0.112, -0.012, 0.1165), lb)):
         r(tube(F.at(*c), -0.010, 0.010, 0.0165, 0.0095, 18), bone, "steel")
         r(box(F, (c[0], c[1] * 0.8, c[2] - 0.026), (0.008, 0.008, 0.014), bevel=0.002), bone, "gunmetal", False)
@@ -409,4 +415,7 @@ def spool(k):
     add(cyl(G, -0.012, 0.012, 0.034, 24, bevel=0.003), "gunmetal")
     add(cyl(G, -0.018, 0.018, 0.012, 8, bevel=0.002), "steel", False)
     add(rod((-0.222, 0.176, 1.440), (-0.170, 0.150, 1.372), 0.011, 12), "dark")
-    rope(k, [(-0.150, 0.180, 1.602), (-0.190, 0.180, 1.560), (-0.234, 0.178, 1.490), (-0.254, 0.172, 1.436), (-0.250, 0.168, 1.392)], b)
+    U = k.bone_frame("upperarm_l")
+    end, way = U.p(0.010, -0.128, 0.050), U.p(0.090, -0.122, 0.076)
+    end, way = Vector((-end.x, end.y, end.z)), Vector((-way.x, way.y, way.z))
+    rope(k, [(-0.150, 0.180, 1.602), (-0.190, 0.180, 1.560), (-0.234, 0.178, 1.490), (-0.254, 0.172, 1.436), end - (way - end).normalized() * 0.030, end + (way - end).normalized() * 0.012], b)

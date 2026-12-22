@@ -83,7 +83,8 @@ PAINT = {
     "winchman": dict(thigh=("grey", "grey"), thigh_side=("dark", "grey"), calf=("yellow", "yellow"), hump=("grey", "grey"),
                      fore_top=("yellow", "yellow")),
 }
-FAT = {"lasher": 1.05, "tallyman": 1.05, "winchman": 1.25}
+FAT = {"lasher": 1.09, "tallyman": 1.09, "winchman": 1.32}
+OUT = {"lasher": 0.024, "tallyman": 0.024, "winchman": 0.040}  # how far the legs are set out
 
 
 def hue(k, part, left, right):
@@ -160,7 +161,7 @@ def chain(k, pts, bone, ln=0.034, w=0.021, r=0.0036, zone="chain", lod1=False):
 def build(k, kind="lasher"):
     global CHEST
     k.kind = kind
-    w = 1.15 if kind == "winchman" else 1.0
+    w = 1.22 if kind == "winchman" else 1.0
     CHEST = [(z, a * w, b * w, c, x, f) for z, a, b, c, x, f in CHEST_]
     torso(k)
     waist(k)
@@ -171,7 +172,7 @@ def build(k, kind="lasher"):
     feet(k)
     # Set wider: the hips, knees and ankles turn about the X axis, so a step sideways leaves the joints true.
     thigh_rig(k)
-    out = 0.030 if kind == "winchman" else 0.014
+    out = OUT[kind]
     for i in range(n0, len(k.parts)):
         v, f, c, bone, *rest = k.parts[i]
         q = -out if bone.endswith("_r") else out
@@ -306,7 +307,7 @@ def torso(k):
         # A square yellow plate that stands off the chest, cut out at the bottom, a steel collar over it.
         big = [(0.050, 1.440), (0.066, 1.405), (0.062, 1.275), (0.046, 1.222), (0.026, 1.222), (0.020, 1.246), (-0.020, 1.246),
                (-0.026, 1.222), (-0.046, 1.222), (-0.062, 1.275), (-0.066, 1.405), (-0.050, 1.440)]
-        wide = 1.26 if k.kind == "winchman" else 1.0
+        wide = 1.34 if k.kind == "winchman" else 1.0
         big = [(x * wide, z) for x, z in big]
         add(keep(chest(0.030), prism(WY(), big, 0.0, 0.3)).bevel(0.004, 2, 40.0), "yellow")
         add(keep(chest(0.020), prism(WY(), [(0.040, 1.474), (0.044, 1.444), (-0.044, 1.444), (-0.040, 1.474)], 0.0, 0.3))
@@ -330,7 +331,7 @@ def vest(k):
     b = "spine_03"
     add = lambda s, z, lod1=True: k.add(s, b, z, lod1, mirror=False)  # noqa: E731
     seed = ("lasher", "tallyman", "winchman").index(k.kind)
-    v = k.vest = V_.Vest(seed, 1.13 if k.kind == "winchman" else 1.0, *(() if k.kind == "lasher" else ([(z, x * (1.22 if k.kind == "winchman" else 1.0)) for z, x in PLATE],)))
+    v = k.vest = V_.Vest(seed, 1.20 if k.kind == "winchman" else 1.0, *(() if k.kind == "lasher" else ([(z, x * (1.30 if k.kind == "winchman" else 1.0)) for z, x in PLATE],)))
     add(v.sheet(), "vest")
     add(v.sheet([V_.tape(*TAPE)], off=0.0014, thick=0.0012), "vest", False)
     for s in v.binding():
@@ -404,7 +405,15 @@ def waist(k):
                prism(WY(), [(0.034, 0.966), (0.030, 0.938), (-0.030, 0.938), (-0.034, 0.966)], 0.0, 0.4)).bevel(0.002, 1, 40.0),
           b, "dark", mirror=False)
     k.add_sym(R.bolt(fwd(0.016, 0.088, 0.895), FRONT_, r=0.0045, h=0.004), b, "steel", lod1=False)
-    k.add_sym(sphere(k.head("thigh_l") + Vector((-0.004, 0, 0.010)), 0.055, 22, 14), b, "gunmetal")
+    # The hips: drums on a cross axle in a square housing, bare.
+    h, o = k.head("thigh_l"), OUT.get(k.kind, 0.0)
+    H = Frame(h + Vector((0, 0, 0.012)), X, FRONT_, Z)
+    k.add_sym(cyl(H, -0.050, 0.030 + o, 0.052, 26, bevel=0.004), b, "graphite")
+    for x0, x1, rr, z in ((-0.012, 0.004, 0.057, "gunmetal"), (0.012 + o, 0.030 + o, 0.058, "gunmetal"), (0.028 + o, 0.038 + o, 0.044, "dark")):
+        k.add_sym(tube(H, x0, x1, rr, rr - 0.014, 28), b, z)
+    k.add_sym(cyl(H, 0.028 + o, 0.042 + o, 0.020, 8, bevel=0.002), b, "steel", lod1=False)
+    k.add_sym(wbox(0.078 + o * 0.6, 0.016, 0.962, 0.026 + o * 0.5, 0.050, 0.020, ch=0.008, bevel=0.004), b, "dark")
+    k.add_sym(wbox(0.078 + o * 0.6, 0.066, 0.958, 0.018 + o * 0.4, 0.006, 0.013, ch=0.003, bevel=0.002), b, "grey", lod1=False)
 
 
 # ------------------------------------------------------------------------------------------------ arms

@@ -3,6 +3,7 @@ from frame_docker import *  # noqa: F401,F403
 import frame_docker as D
 
 PREFIX = "DK1"
+GUN_OFFSET = (0.12, 0.0, 0.0)  # for frames.ron `gun_offset`: keeps the stock out of the chest (hold_docker.py)
 LOOK = D.look("lasher")
 
 
