@@ -61,11 +61,55 @@ EDITS = {
                 "sparks and dust in the air. Intense, terrifying. Same style.", 1536, 1024),
 }
 JOBS.update(EDITS)
-FIRST = [f"{k}:{s}" for k in JOBS if k not in EDITS for s in (11, 12)]
+# round 3: an enemy look of their own (the user: enemies share the white frame's quality, not its style)
+ENEMY = ("Enemy machine look: blackened oily cast steel and bare iron over most of the body, thick faded crane yellow and "
+         "rust red paint only on a few heavy outer plates, welded patches, mismatched plates, uneven left and right, "
+         "chains, cages, thick hydraulic rams, dripping rust and salt streaks, black and yellow hazard stripes. Nothing "
+         "white, no smooth helmet, no visor, no human face, no eyes, no mouth. ")
+ROUND3 = {
+    "E_boss": (f"Full body three-quarter front view of a towering, terrifying boss robot built from a port loading machine, "
+               "hunched and massive, square chest and high square shoulders, short thick legs. Its head is only a heavy "
+               "steel cage under a battered yellow hard hat, sunk low between the shoulders, and inside the cage hangs one "
+               "single big round glowing amber work lamp. One arm is a huge hydraulic cargo hook launcher ending in a "
+               "giant forged steel crane hook, its heavy chain running over the shoulder to a chain drum on its back. The "
+               "other arm has a big steel hand. A glowing amber cylinder is caged in its chest. " + ENEMY +
+               "On a container port quay at dusk, harbour cranes behind. " + STYLE, 1024, 1280),
+    "E_dockers": ("Three different sinister humanoid robot dock workers of one gang standing side by side, full body, each "
+                  "the height of a person, hunched and wiry, clearly built from port scrap. Each head is a different "
+                  "piece of machinery with one single round amber lamp: left, a caged bulkhead lamp for a head, coils of "
+                  "chain and steel lashing bars on the back; middle, a loudspeaker horn and lamp for a head under a "
+                  "cracked yellow hard hat, chalk tally marks scratched all over the chest plate; right, the "
+                  "heaviest, a wide winch housing for a head and a cable winch drum on its back. They hold black "
+                  "military rifles. " + ENEMY + "On a container port quay at dusk, harbour cranes behind. " + STYLE,
+                  1536, 1024),
+}
+JOBS.update(ROUND3)
+# round 4: the user picked A3_kill_s22 as "the closest to something feasible" and liked the dockers (D_dockers_s12);
+# the bosses were "a bit over the top". So: a big docker, not a giant mech.
+GROUND = ("Believable, grounded, buildable engineering, not a giant mech: normal human proportions made heavier, about 2.3 "
+          "metres tall, plain functional plates, slim joints, normal sized legs and boots, a small head in proportion "
+          "with a yellow hard hat over a dark flat face plate with one round amber lamp. ")
+ROUND4 = {
+    "F_boss": ("Full body three-quarter front view of the heavy foreman of a gang of robot dock workers, a strong broad "
+               f"humanoid robot. {GROUND}Worn crane yellow and rust orange plates over graphite steel, welded reflective "
+               "stripes on the chest, hazard stripes on the shoulder of the hook arm. The right arm is a hydraulic cargo "
+               "hook arm: a thick forearm with two rams that ends in a forged steel crane hook the size of its own head, on "
+               "a chain that runs up to a small chain winch behind the shoulder. The other hand is a normal robot hand. A "
+               "small amber cylinder behind bars in the chest. Beside it stands a slim robot dock worker in a hi-vis vest "
+               "with a rifle, whose head reaches the foreman's shoulder. " + STYLE +
+               " On a sunlit container port quay.", 1024, 1280),
+    "F_edit": ("Show this exact robot with its yellow and orange plates, hazard striped shoulder, chain and crane hook arm "
+               f"standing upright and relaxed in daylight on a container quay, full body. {GROUND}Make the hook much "
+               "smaller, the size of its own head, make the chest and shoulders less wide, the feet smaller. Same style.",
+               1024, 1280),
+}
+JOBS.update(ROUND4)
+REFS = {k: "A_hook_s12.png" for k in EDITS} | {"F_edit": "A3_kill_s22.png"}
+FIRST = [f"{k}:{s}" for k in JOBS if k not in {**EDITS, **ROUND3, **ROUND4} for s in (11, 12)]
 
 if __name__ == "__main__":
     for job in sys.argv[1:] or FIRST:
         key, seed = job.split(":")
         prompt, w, h = JOBS[key]
         generate(prompt, os.path.join(HERE, "../raw", f"{key}_s{seed}.png"), w, h, int(seed),
-                 refs=[os.path.join(HERE, "../raw/A_hook_s12.png")] if key in EDITS else None)
+                 refs=[os.path.join(HERE, "../raw", REFS[key])] if key in REFS else None)

@@ -1,7 +1,16 @@
 # THE STEVEDORE and its dockers: the look (proposal, 2026-12-22)
 
-Status: **proposed**. Alex has not picked yet. Nothing is modelled. Behaviour, guards and loot are in
-`design/systems/ENEMIES.md` C2; its place in the story is in `design/maps/harbour_front/STORY_LAYOUT.md`.
+Status: **the dockers are liked, the boss direction is picked (A Hook), its grounded version waits for Alex.** Nothing is
+modelled. Behaviour, guards and loot are in `design/systems/ENEMIES.md` C2.
+
+**2026-12-22, Alex:** "the dockers seem great but the bosses seem like abit over the top, this one seems like the closed to
+something feasable", on `boss_kill.jpg`. So the boss is the biggest of the dockers' gang, not a giant mech:
+`boss_grounded.jpg` (1 is recommended). About **2.3 m** instead of 2.9 m, human proportions made heavier, a hook the size of
+his head, one amber lamp for a face. This replaces the size and the hook of `boss_options.jpg` and `boss_kill.jpg` below.
+At 2.3 m he fits the yard shed's 3.0 m doors, and the freight shed's 2.4 m back door only just.
+
+Alex on the HOUND the same day: enemies match the white frame's level of quality, not its style. So: bare graphite
+steel, yellow and rust paint, patches; no ivory, no round orange knee discs.
 
 Alex's ask: the harbour boss and its minions "need to be modeld at the same vissual fidelity" as the white frame
 (DIRECTION_LOG 79-82), and the tutorial may end with the boss killing the player.
