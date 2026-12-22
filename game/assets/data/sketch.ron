@@ -1,0 +1,21 @@
+// The view while the robot works a throw out (val_etf/src/render/sketch.rs, assets/shaders/sketch.wgsl; Alex,
+// 2026-12-22: "a little shaders/tint to the screen ... like frame has less processing power for visuals" and "the screen
+// is being used as a sketch paper"). Visual only: read once at start (a restart to tune, no rebuild).
+(
+    // Fades in and out over this long (s).
+    fade_s: 0.22,
+    // How much of the cheap picture covers the real one (0..1).
+    strength: 0.9,
+    // The cheap picture: blocks this many pixels wide (at 1080p), this many steps of light, this much colour left.
+    block_px: 3.0,
+    steps: 7.0,
+    colour: 0.4,
+    // Its tint: added in the dark, and multiplied into the light (as seen, 0..1).
+    dark: (0.03, 0.08, 0.13),
+    light: (0.62, 0.78, 0.86),
+    // Edges penned in: start and full at this colour difference, and their strength.
+    edge: (0.10, 0.35),
+    edge_strength: 0.35,
+    // A player's body stays its own colours, this much brighter.
+    body: 1.15,
+)

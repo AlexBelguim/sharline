@@ -32,9 +32,11 @@ pub mod pack;
 pub mod rain;
 pub mod rain_ik;
 pub mod rain_springs;
+pub mod sketch;
 pub mod status_fx;
 mod streak_aura;
 pub mod thermal;
+pub mod throw_arm;
 pub mod throw_fx;
 pub mod throw_line;
 mod tracer_fx;
@@ -78,6 +80,7 @@ impl Plugin for RenderPlugin {
             .add_message::<hit_fx::ShieldHit>()
             .add_plugins(friend_foe::FriendFoePlugin)
             .add_plugins(ink::InkPlugin)
+            .add_plugins(sketch::SketchPlugin)
             .add_plugins(crate::harbour::HarbourPlugin)
             .add_systems(First, crate::lighting::sync_style_choice)
             .add_plugins(crate::new_maps::NewMapsPlugin)
@@ -91,6 +94,7 @@ impl Plugin for RenderPlugin {
             .add_plugins(interior::InteriorPlugin)
             .add_plugins(rain::RainPlugin)
             .add_plugins(port::PortPlugin)
+            .add_plugins(throw_line::ThrowLinePlugin)
             .add_plugins(pack::PackPlugin)
             .add_plugins(hit_bones::HitBonesPlugin)
             .add_plugins(frame_look::FrameLookPlugin)

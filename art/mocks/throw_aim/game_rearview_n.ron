@@ -1,0 +1,4 @@
+// The worked-out throw, drawn in the game (render/throw_line.rs, render/sketch.rs).
+(map: "harbour_yard", out: "art/mocks/throw_aim", size: (1600, 900),
+    cast: (frames: [(frame: "rearview", at: (6.0, 40.0, 0.0), heading_deg: 0, pitch_deg: 2, own: true, throw: Some((item: Smoke, act: Hold)))]),
+    shots: [(name: "game_rearview_n", eye: (6.0, 40.0, 1.6), yaw_deg: 0, pitch_deg: 2, fov: 100)])

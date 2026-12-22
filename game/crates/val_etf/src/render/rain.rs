@@ -111,6 +111,8 @@ pub struct PlayerAnimData {
     /// SCRAP CLAW's claw arm.
     pub claw: super::claw::ClawAnim,
     pub hands: HandsData,
+    /// The palm launch: how a robot throws.
+    pub palm_throw: super::throw_arm::PalmThrowData,
 }
 
 /// How a gun sits in her hands (third person).
@@ -886,6 +888,11 @@ pub struct RainRig {
 }
 
 impl RainRig {
+    /// The right hand's socket (what the palm launch holds hangs there).
+    pub fn right_socket(&self) -> Entity {
+        self.hand[4]
+    }
+
     /// She is drawn with her distant mesh.
     pub fn far(&self) -> bool {
         self.far
@@ -1150,7 +1157,14 @@ fn pose_rain(
     data: Res<PlayerAnimData>,
     game: Option<Res<Data>>,
     players: Query<
-        (&PlayerLook, Option<&PlayerLoadout>, Option<&PlayerItems>, Option<&crate::boss::view::BossArm>, &Children),
+        (
+            &PlayerLook,
+            Option<&PlayerLoadout>,
+            Option<&PlayerItems>,
+            Option<&crate::boss::view::BossArm>,
+            Option<&super::throw_arm::ThrowArm>,
+            &Children,
+        ),
         With<PlayerVisual>,
     >,
     bodies: Query<(Entity, &ChildOf, &RainRig, &AnimState, &RainBody)>,
@@ -1164,7 +1178,7 @@ fn pose_rain(
     let aim = &data.aim;
     let (port_look, ports, refills) = refill;
     for (root, child_of, rig, state, worn) in &bodies {
-        let Ok((look, loadout, items, boss_arm, children)) = players.get(child_of.parent()) else { continue };
+        let Ok((look, loadout, items, boss_arm, thrown, children)) = players.get(child_of.parent()) else { continue };
         // A frame whose left arm is a claw (SCRAP CLAW): its left arm is its own, never on the gun; melee only, it
         // holds no gun at all (its right arm swings free with the clip).
         let spec = game.as_deref().map(|d| d.frame(loadout.map_or("", |l| l.0.frame.as_str())));
@@ -1279,6 +1293,14 @@ fn pose_rain(
                 claw.pose(&mut transforms, motion.jaw_deg + (data.claw.guard_deg - motion.jaw_deg) * up);
             }
         }
+        // The palm launch: the right arm is the throw's, its fingers open; a gun stays tucked in the left hand.
+        let launch = |transforms: &mut Query<&mut Transform>| {
+            let (Some(t), Some(r)) = (thrown, limb_r) else { return };
+            super::throw_arm::reach_throw(transforms, base_r, &right, &r, pitch, t, &data.palm_throw);
+            if let (Some(fingers), Some(p)) = (&rig.fingers, data.hands.pose(&data.palm_throw.fingers)) {
+                fingers[0].apply(transforms, p, t.w);
+            }
+        };
         // Melee only: no gun to seat and no hand on one. Rain's clips hold a rifle (her right hand hardly moves), so the
         // free right arm hangs and swings opposite the right foot (fore and aft in the stride), fingers relaxed.
         if melee {
@@ -1334,6 +1356,7 @@ fn pose_rain(
             {
                 t.scale = Vec3::splat(if a.empty { 1e-3 } else { 1.0 });
             }
+            launch(&mut transforms);
             continue;
         }
         let mut pos = hand_pos;
@@ -1412,6 +1435,7 @@ fn pose_rain(
             let poses = (hands.pose(&hands.reload_pose), hands.pose(&look.hold.grip.pose));
             pose_refill(&mut transforms, look, &show, refill, (at, port.vial.map(|v| v.1)), limbs, poses);
         }
+        launch(&mut transforms);
     }
 }
 

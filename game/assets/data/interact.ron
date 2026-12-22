@@ -1,6 +1,6 @@
 // F to interact (weapon slots round, game/DESIGN_DELTAS.md section 66): what F reaches, the pick-ups lying in the world
 // (the thrown knife now, loot later) and the doors. The host decides every interaction (vetf_sim interact.rs); each
-// client shows the prompt ("F: Open door", "F: Pick up knife") from the same rules. Placeholders until playtests tune
+// client shows the prompt ("F: Open door", "F: Pick up link spike") from the same rules. Placeholders until playtests tune
 // them.
 (
     // F reaches this far from the eye: a door on the view ray, or a pick-up within aim_cone_deg of the view.

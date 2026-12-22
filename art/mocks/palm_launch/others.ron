@@ -1,0 +1,18 @@
+// The palm launch as others see it: hold, charge, fire, after; and a spike's hold and stab (render/throw_arm.rs).
+(
+    map: "harbour_yard",
+    out: "art/mocks/palm_launch",
+    size: (1600, 900),
+    cast: (frames: [
+        (frame: "android", at: (4.0, 44.0, 0.0), heading_deg: 90, throw: Some((item: Smoke, act: Hold))),
+        (frame: "android", at: (4.0, 46.2, 0.0), heading_deg: 90, throw: Some((item: Grenade, act: Charge))),
+        (frame: "android", at: (4.0, 48.4, 0.0), heading_deg: 90, throw: Some((item: Emp, act: Fire))),
+        (frame: "android", at: (4.0, 50.6, 0.0), heading_deg: 90, throw: Some((item: Knife, act: Hold))),
+        (frame: "android", at: (4.0, 52.8, 0.0), heading_deg: 90, throw: Some((item: Knife, act: Stab))),
+    ]),
+    shots: [
+        (name: "others_front", eye: (10.5, 46.0, 1.9), look_at: (4.0, 48.4, 1.1), fov: 60),
+        (name: "others_side", eye: (6.0, 41.2, 1.7), look_at: (4.4, 46.0, 1.2), fov: 60),
+        (name: "others_fire", eye: (6.6, 46.8, 1.7), look_at: (4.4, 48.4, 1.3), fov: 50),
+    ],
+)

@@ -217,12 +217,12 @@ pub(crate) fn host_step(
                     .unwrap_or_default();
                 send_to_every_client(&mut news, ThrowNews::Gas { id, at, team, cells });
             }
-            WorldEvent::Burst { id, kind: ThrowKind::Knife, at } => {
-                // A knife came to rest: it lies there to be picked up (`interact.rs`), turned the way it flew.
+            WorldEvent::SpikeLanded { id, at, tip } => {
+                // A link spike came to rest: it stands or lies there to be picked up (`interact.rs`).
                 host.teams.remove(&id);
                 send_to_every_client(&mut news, ThrowNews::Burst { id, kind: ThrowKind::Knife, at, team: None });
                 let yaw = (id.seq as f32 * 2.399).rem_euclid(std::f32::consts::TAU);
-                pickups.landed.push((vetf_sim::interact::PickupKind::Knife, at, yaw));
+                pickups.landed.push((vetf_sim::interact::PickupKind::Knife, at, yaw, tip));
             }
             WorldEvent::Burst { id, kind, at } => {
                 let team = host.teams.remove(&id).flatten();
@@ -230,11 +230,10 @@ pub(crate) fn host_step(
             }
             WorldEvent::KnifeHit { id, body, at } => {
                 let team = host.teams.get(&id).copied().flatten();
-                send_to_every_client(&mut news, ThrowNews::KnifeHit { id, victim: body, at });
                 if host.dummies.iter().any(|d| d.id == body) {
                     host.tick_knives.push((id, body, at));
                 }
-                knives.push(Stab { thrower: id.owner, team, victim: body, at, slash: None });
+                knives.push((Some(id), Stab { thrower: id.owner, team, victim: body, at, slash: None }));
             }
             WorldEvent::Blast { id, at, struck } => {
                 let team = host.teams.remove(&id).flatten();
@@ -299,11 +298,19 @@ pub(crate) fn host_step(
             vetf_sim::throwable::slash_target(&data, &level, s.eye, s.yaw, s.pitch, &targets)
         {
             let at = s.eye + vetf_sim::input::view_dir(s.yaw, s.pitch) * 1.0;
-            knives.push(Stab { thrower: s.attacker, team: s.team, victim, at, slash: Some(zone) });
+            knives.push((None, Stab { thrower: s.attacker, team: s.team, victim, at, slash: Some(zone) }));
         }
     }
-    for k in &knives {
-        stab_player(&ctx, k, &mut players, &mut damage, &mut confirms, &links, &mut deaths);
+    for (thrown, k) in &knives {
+        let cut_s = stab_player(&ctx, k, &mut players, &mut damage, &mut confirms, &links, &mut deaths);
+        let Some(id) = *thrown else { continue };
+        // A thrown spike that cut their link stands in them until it is back; else it drops off.
+        if cut_s > 0.0
+            && let Some(p) = players.iter().find(|p| p.1.0 == k.victim)
+        {
+            host.world.stick(id, p.5.0.pos, vetf_sim::weapon::secs_to_ticks(cut_s, data.net.tick_hz).into());
+        }
+        send_to_every_client(&mut news, ThrowNews::KnifeHit { id, victim: k.victim, at: k.at, stuck_s: cut_s });
     }
     let (fd, gd) = (t.molotov.damage, t.gas.damage);
     let HostThrows { world, burn: clocks, gas: gas_clocks, .. } = &mut *host;
@@ -420,6 +427,8 @@ struct Stab {
 /// A knife on a player: an enemy takes the knife's damage (`throwables.ron` `knife.damage`, or `knife.slash.damage`
 /// for a slash) on the zone it met, through that arc first like a blast; the thrower gets the hit marker and the kill
 /// (cause KNIFE). A teammate or the thrower takes nothing, nor anyone while shots do not hurt or under spawn protection.
+/// A spike that got past the shield and hurt a body that lives on cuts its link for a moment (`knife.link_cut`): how
+/// long (s), 0 when it did not.
 #[allow(clippy::too_many_arguments)]
 fn stab_player(
     c: &BlastCtx,
@@ -429,16 +438,16 @@ fn stab_player(
     confirms: &mut Query<&mut MessageSender<HitConfirm>>,
     links: &HashMap<Entity, Entity>,
     deaths: &mut MessageWriter<PlayerDied>,
-) {
+) -> f32 {
     let knife = &c.data.throwables.knife;
     let thrower = c.owners.get(&k.thrower).map(|o| o.0);
     // The damage indicator points at the thrower.
     let from = players.iter().find(|p| p.1.0 == k.thrower).map_or(k.at, |p| p.5.0.eye_pos());
     let Some((e, id, info, lo, mut v, mv, _, mut sp, _)) = players.iter_mut().find(|p| p.1.0 == k.victim) else {
-        return;
+        return 0.0;
     };
     if !c.hurts || v.health.dead || v.protected_s > 0.0 || id.0 == k.thrower || !hostile(k.team, info.team) {
-        return;
+        return 0.0;
     }
     let (zone, dmg) = match k.slash {
         Some(zone) => (zone, knife.slash.damage[zone]),
@@ -453,6 +462,15 @@ fn stab_player(
     wounds.sync(health, &c.rules);
     if out.to_hp > 0.0 {
         wounds.tag_slow_s = c.data.combat.wounded.tag_slow_s;
+    }
+    let cut = &knife.link_cut;
+    let cut_s = match (out.to_hp > 0.0 && !out.died, k.slash) {
+        (false, _) => 0.0,
+        (true, Some(_)) => cut.stab_s,
+        (true, None) => cut.thrown_s,
+    };
+    if cut_s > 0.0 {
+        emp_stun(&mut v, cut.power, cut_s);
     }
     sp.last_attacker = thrower;
     let hit = Hit {
@@ -500,6 +518,7 @@ fn stab_player(
             tsp.recap_due |= v.health.dead;
         }
     }
+    cut_s
 }
 
 /// A 40 mm grenade that went off this tick.
@@ -658,6 +677,19 @@ pub struct Flying {
     pub landed: bool,
     /// Steps it has waited (for the host's confirmation, or for its burst).
     pub waited: u32,
+    /// A link spike standing in a body.
+    pub stuck: Option<StuckIn>,
+}
+
+/// The body a link spike stands in as this client sees it: it rides along until its time is up, then falls.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StuckIn {
+    pub victim: u64,
+    pub left_s: f32,
+    /// Its place and its point's direction in the body's own frame, taken when it is first drawn there.
+    pub at: Option<(Vec3, Vec3)>,
+    /// The point's direction now.
+    pub tip: Vec3,
 }
 
 /// A smoke cloud and the bullet lines through it.
@@ -771,6 +803,7 @@ impl ThrowView {
             confirmed: false,
             landed: false,
             waited: 0,
+            stuck: None,
         });
     }
 
@@ -810,14 +843,19 @@ impl ThrowView {
                         confirmed: true,
                         landed: false,
                         waited: 0,
+                        stuck: None,
                     });
                 }
             }
-            ThrowNews::KnifeHit { id, at, .. } => {
-                // It drops off them: the host's resting point (its pick-up) comes with its `Burst`.
+            ThrowNews::KnifeHit { id, victim, at, stuck_s } => {
+                // It stands in them for `stuck_s`, or drops off: the host's resting point (its pick-up) comes with its
+                // `Burst`.
                 if let Some(f) = self.flying.iter_mut().find(|f| f.p.id == id) {
+                    let tip = f.p.vel.try_normalize().unwrap_or(f.launch.vel.normalize_or(Vec3::NEG_Z));
+                    f.stuck = (stuck_s > 0.0).then_some(StuckIn { victim, left_s: stuck_s, at: None, tip });
                     f.p.pos = at;
                     f.p.vel = Vec3::ZERO;
+                    f.p.struck = Some(victim);
                     f.landed = true;
                     f.waited = 0;
                 }
@@ -908,6 +946,16 @@ impl ThrowView {
         let mut sounds = Vec::new();
         self.flying.retain_mut(|f| {
             f.prev = f.p.pos;
+            if let Some(s) = &mut f.stuck {
+                s.left_s -= dt;
+                if s.left_s <= 0.0 {
+                    // It falls from where it is; the host's resting point ends it.
+                    f.stuck = None;
+                    f.landed = false;
+                    f.p.age = 0;
+                }
+                return true;
+            }
             if f.landed || (f.predicted && !f.confirmed) {
                 f.waited += 1;
                 if f.waited > wait {

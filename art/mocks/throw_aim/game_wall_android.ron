@@ -1,0 +1,4 @@
+// The worked-out throw, drawn in the game (render/throw_line.rs, render/sketch.rs).
+(map: "harbour_yard", out: "art/mocks/throw_aim", size: (1600, 900),
+    cast: (frames: [(frame: "android", at: (6.0, 40.0, 0.0), heading_deg: 90, pitch_deg: 2, own: true, throw: Some((item: Smoke, act: Hold)))]),
+    shots: [(name: "game_wall_android", eye: (6.0, 40.0, 1.6), yaw_deg: 90, pitch_deg: 2, fov: 100)])

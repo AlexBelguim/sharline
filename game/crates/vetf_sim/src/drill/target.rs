@@ -90,7 +90,7 @@ impl Source {
             Source::Blast => "FRAG",
             Source::Fire => "FIRE",
             Source::Gas => "GAS",
-            Source::Knife => "KNIFE",
+            Source::Knife => "SPIKE",
             Source::Emp => "EMP",
         }
     }

@@ -135,7 +135,7 @@ impl Action {
             ThrowSmoke => "Smoke grenade",
             ThrowMolotov => "Molotov",
             ThrowGrenade => "Grenade",
-            ThrowKnife => "Knife",
+            ThrowKnife => "Link spike",
             ThrowWheel => "Throwable wheel",
             WeaponPrimary => "Primary",
             WeaponPrimary2 => "Primary 2",

@@ -199,7 +199,7 @@ pub fn throw_label(k: ThrowKind) -> &'static str {
         ThrowKind::Smoke => "SMOKE",
         ThrowKind::Molotov => "MOLOTOV",
         ThrowKind::Grenade => "FRAG",
-        ThrowKind::Knife => "KNIFE",
+        ThrowKind::Knife => "LINK SPIKE",
         ThrowKind::Emp => "EMP",
         ThrowKind::Gas => "GAS",
     }
@@ -264,7 +264,7 @@ impl View<'_> {
                 ],
             ));
             self.shield_port(stage);
-            self.small_port(stage, (16.0, 250.0, 168.0), "KNIFE", self.inv.throw(ThrowKind::Knife), "KNIFE", {
+            self.small_port(stage, (16.0, 250.0, 168.0), "SPIKE", self.inv.throw(ThrowKind::Knife), "LINK SPIKE", {
                 let (_, _, knives) = mode_kit(self.data, &self.ctx, self.edit.draft.tank.grade);
                 format!("× {knives} · SLASH AND THROW")
             });
