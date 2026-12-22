@@ -48,7 +48,8 @@ Original only: other games and films are mood, never sources. No names here are 
 This is what really happened. The player learns it backwards, one map at a time (CAMPAIGN.md 1.4).
 
 1. **The seed.** Long ago **House Aumbry**, a family of ships of a civilisation of minds (the **Housefleets**), carried
-   a few thousand sleepers from a dying world to the planet **Hesper** on the ark **_Far Errand_**. That is **seeding**.
+   two million sleepers from a dying world to the planet **Hesper** on forty arks. The **_Far Errand_** came first; the
+   others landed along the coasts in the years after. That is **seeding**.
    Generations later a House comes back to lift the grown people's minds into the fleet: **recovery**. To a House it
    is the greatest gift there is; nobody asks the seed.
 2. **The marker and the ear.** The House left two things behind. In the ice moon **Calve** it planted **the Lodestone**,
@@ -66,7 +67,8 @@ This is what really happened. The player learns it backwards, one map at a time 
    the ark's own caretaker mind, sided with its people against the House that built it. In one night CAIRN beamed every
    colonist through the very network that was meant to harvest them, station to station, to **Lowhaven**, a deep
    habitat off the ocean moon's shelf, where no beam from orbit can reach through the water. The liner _Opaline_ took
-   4,112 people from the atolls to a receiver hidden in her Citadel. Then CAIRN sank Lowhaven's intake receiver behind
+   4,112 people from the atolls to a receiver hidden in her Citadel. Fifty million people left that night, and nearly all
+   of them were never set down at the other end: CAIRN holds them asleep in the beam (3.1). Then CAIRN sank Lowhaven's intake receiver behind
    them. Rimewell's crew went down their own well under Calve's ice, to watch the Lodestone. By morning the surface was
    empty.
 6. **The decoy that is also a lifeline.** CAIRN keeps the surface running, because Lowhaven lives on it: food from
@@ -83,6 +85,37 @@ This is what really happened. The player learns it backwards, one map at a time 
 9. **What comes.** House Tallage, the collectors, hear that the seed is ripe and send the **_Tithe_** to finish the
    recovery by force. Recovery needs two things: a way to the people (the Mule's route) and stations that accept a
    House lift (the Crown's master lock). The finale is a race up the tether for the Crown.
+
+### 3.1 How many people, and how they fit (proposal, 2026-12-22)
+
+Alex, 2026-12-22: 40,000 people "doesnt really make sense if we want to make multiple plannets populated", and a people that
+small "doesnt have the means to keep space transportion up and runing". The numbers below are Claude's answer, for Alex to change.
+
+| Who | How many |
+|---|---:|
+| The colony on the night of the Hush | 50 million |
+| Hesper: the capital, the coast cities, the farm country | 42 million |
+| Lisle: the ports, the islands, the atolls | 6 million |
+| Ochre: the mining and power towns | 1.8 million |
+| Calve: the ice stations | 0.2 million |
+| **Lisle Port's own town**, where the game starts | **40,000** |
+| Aboard the _Opaline_ that night | 4,112 (unchanged) |
+| Sleepers brought by the forty arks (year 0 and the years after) | 2 million |
+| **Wakers**: awake in Lowhaven now, in shifts | about 30,000 |
+| **The Held**: asleep in the beam, in Lowhaven's rime glass | all the rest |
+
+- **It can grow that big in time.** Two million people growing 2.5 % a year become about 47 million in 128 years, so no date in
+  the timeline moves.
+- **One night is enough.** The _Opaline_'s one receiver took 4,112 people in a night. At that rate fifty million need about
+  12,000 receivers, one for every 4,000 people, and the colony beamed its freight everywhere: every town had a pad.
+- **Few people knew.** The council told almost nobody in the 40 days before. CAIRN called each town to its pads that evening,
+  which is why the tables are still laid.
+- **They fit because they were not set down.** A beam carries a whole person. CAIRN keeps them in it, body and mind together,
+  in rime glass: asleep, not lifted. It is close to what the House would have done to them, and that troubles the Wakers. The
+  difference is that the Held can be set back down.
+- **The supplies match.** The port, the Mule and Lantern Reef feed thirty thousand Wakers. Hollow Sun's whole output keeps the
+  Held safe. If LISLE DEEP goes dark for long, they are lost.
+- **From orbit** the coasts and cities of Hesper still light up every evening, for no one.
 
 ## 4. The system
 
@@ -117,15 +150,16 @@ the Crown it works only for a ship overhead.
 
 ### 5.2 The Charter (the colonists)
 
-- **Who:** a few tens of thousands of people at 2060-level tech, on Hesper and its moons. The **Charter** is both their
+- **Who:** fifty million people at 2060-level tech, on Hesper and its moons (3.1). The **Charter** is both their
   founding document and what they call themselves.
 - **Their story of themselves:** their ancestors crossed the dark on the _Far Errand_, which broke up at the
   **Landfall**; the survivors walked out of the forest and founded **Old Haven**. They believed they built the beam
   network themselves.
 - **Look and feel:** practical, cheerful, improvised: flat-pack homes, harbour cranes, holiday liners, bright paint.
   Their rigs, backpacks and guns are what frames scavenge.
-- **Now:** in **Lowhaven**, deep under Lisle's sea, since the Hush; Rimewell's crew under Calve's ice. Alive, short of
-  space and sunlight, waiting for the House to give up. Their speaker is **Odile Sarr**.
+- **Now:** in **Lowhaven**, deep under Lisle's sea, since the Hush; Rimewell's crew under Calve's ice. Alive: about
+  thirty thousand Wakers, short of space and sunlight, and nearly fifty million Held, asleep in the beam. They are waiting for
+  the House to give up. Their speaker is **Odile Sarr**.
 
 ### 5.3 CAIRN and its local hands
 
@@ -198,15 +232,15 @@ Years are the colony's, counted from the Landfall (year 0). "Now" is year 139.
 
 | When | What |
 |---|---|
-| Long before | House Aumbry carries the sleepers away from a dying world on the _Far Errand_ and plants the Lodestone in Calve's ice. |
+| Long before | House Aumbry carries two million sleepers away from a dying world on forty arks, the _Far Errand_ first, and plants the Lodestone in Calve's ice. |
 | Year 0 | **The Landfall.** The ark leaves the Listener in a high orbit, with its keeper's copy in it, and breaks up as it lands in the forest on Hesper. Its caretaker mind is damaged; most of its archive is lost. The sleepers wake with only their founding story. |
-| Years 1-20 | Old Haven is founded. The colonists strip the ark and rebuild its caretaker mind as CAIRN. |
+| Years 1-20 | Old Haven is founded. The other arks land along Hesper's coasts, and each becomes a town. The colonists strip the ark and rebuild its caretaker mind as CAIRN. |
 | Years 20-90 | Towns, farms, the 2060-level look; shuttles to the moons; Lisle Port. Prospectors find rime glass in Calve's ice; engineers reach the Listener in orbit and copy its receiver; the first beam pads, and the first halo cores as work-crew shields. |
 | Years 90-125 | The big works: the Ascent Authority's Line and the Crown; Hollow Sun in the Sunder gorge; Rimewell, drilling deeper for purer glass; Lantern Reef on Lisle's shelf, with Lowhaven below it as a deep research habitat. The beam network links every body through the Crown. |
 | Year 126 | **The Parting.** In a dust storm Ribbon 4 parts 3 km up and falls across Spindle with Car Six. The town is evacuated; the Line goes into keep-alive. |
 | Year 128, end of the season | Rimewell's drill breaks into the Lodestone's chamber (brine floods up: the Brine Hall). The Lodestone wakes, judges the seed ripe, and calls the House through the Listener. |
 | Year 128, 40 days later | Dr. Brandt's team decodes part of the archive. The Charter's council decides to vanish. |
-| Year 128, the night of the Hush | CAIRN beams every colonist, station to station, to Lowhaven's intake, then sinks it. The _Opaline_'s 4,112 go from her hidden receiver; STEWARD runs her onto the reef. Rimewell's crew go down their well. |
+| Year 128, the night of the Hush | CAIRN beams all fifty million colonists, station to station, to Lowhaven's intake, holds nearly all of them there asleep in the beam, then sinks it. The _Opaline_'s 4,112 go from her hidden receiver; STEWARD runs her onto the reef. Rimewell's crew go down their well. |
 | Years 128-139 | CAIRN keeps the surface running: Lantern Reef's farms and the Mule, Hollow Sun's power to LISLE DEEP, BERTH 0. Its machines stop anything that arrives by link. |
 | Years 133-138 | The nearest Houses' tugs (the first Claimants) salvage the quiet world. Their splinters fade into the Unlinked. |
 | Year 138 | The tugs are calling the Listener. CAIRN sends the hauler _Long Patience_ to bring it down; the relay wakes on re-entry and the hauler falls (HULLFALL). A Claimant salvage crew camps by the wreck until the colony machines it put to work turn on it. |

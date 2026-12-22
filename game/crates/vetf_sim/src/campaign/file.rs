@@ -550,11 +550,13 @@ pub enum Deed {
     MagCheck,
     /// Look at a machine that has not noticed anyone (`objectives.ron` `watch`).
     Watch,
+    /// Have the shield tank full: a vial pours it up, and a tank nobody hit counts as it is.
+    FillShield,
 }
 
 /// A set of deeds a frame does in one tick (every [`Deed`] but SEARCH), a bit each.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Deeds(pub u8);
+pub struct Deeds(pub u16);
 
 impl Deeds {
     pub const JUMP: Deeds = Deeds(1);
@@ -565,6 +567,7 @@ impl Deeds {
     pub const RELOAD: Deeds = Deeds(1 << 5);
     pub const MAG_CHECK: Deeds = Deeds(1 << 6);
     pub const WATCH: Deeds = Deeds(1 << 7);
+    pub const FILL_SHIELD: Deeds = Deeds(1 << 8);
 
     pub fn set(&mut self, d: Deeds, on: bool) {
         if on {
@@ -583,6 +586,7 @@ impl Deeds {
             Deed::Reload => Self::RELOAD,
             Deed::MagCheck => Self::MAG_CHECK,
             Deed::Watch => Self::WATCH,
+            Deed::FillShield => Self::FILL_SHIELD,
             Deed::Search(_) => return false,
         };
         self.0 & bit.0 != 0

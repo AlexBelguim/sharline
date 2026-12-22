@@ -243,7 +243,8 @@ fn take_find(
         }
     }
     if find.gun_mags > 0 {
-        w.0 = WeaponState::new(data, &l.weapon);
+        // The shot counter carries on: it names shot claims (`server::equip`).
+        w.0 = WeaponState { shot_seq: w.0.shot_seq, ..WeaponState::new(data, &l.weapon) };
     }
     it.0 = vetf_sim::items::ItemState::for_loadout(&l);
     if new_tank {
