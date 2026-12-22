@@ -13,10 +13,10 @@ import robot_lib as R
 from frame_a1 import se
 
 N, M = 120, 40  # grid: round the body, up it
-HEM, TOP = 1.088, 1.512
+HEM, TOP = 1.088, 1.493
 # z, half width, half depth, front
 ROWS = [(1.080, 0.127, 0.103, 0.014), (1.140, 0.130, 0.106, 0.016), (1.200, 0.139, 0.112, 0.020), (1.280, 0.158, 0.126, 0.024),
-        (1.370, 0.166, 0.128, 0.022), (1.440, 0.153, 0.114, 0.012), (1.485, 0.116, 0.088, 0.005), (1.515, 0.080, 0.068, 0.002)]
+        (1.370, 0.166, 0.128, 0.022), (1.440, 0.148, 0.108, 0.012), (1.472, 0.112, 0.083, 0.005), (1.496, 0.074, 0.062, 0.002)]
 ARM = (0.000, 1.372, 0.074, 0.098)  # the armhole: front, up, half sizes
 
 
@@ -78,7 +78,7 @@ class Vest:
         x = w * self.wide * math.copysign(abs(s) ** p, s)
         y = d * self.wide * math.copysign(abs(c) ** p, c)
         n = Vector((s / w, c / d)).normalized()
-        lean = step(1.44, TOP, z) * 0.75
+        lean = step(1.44, TOP, z) * 0.90
         zz = z + (0.0035 * math.sin(5 * th + self.seed) * step(HEM + 0.03, HEM, z)) + r * lean
         return Vector((x + n.x * r, -(y + n.y * r + f), zz))
 
@@ -93,7 +93,7 @@ class Vest:
     def outline(self, p):
         """Negative on the garment: the front opening, the armholes, the neck."""
         x, f, z = abs(p.x), -p.y, p.z
-        g = 0.071 - math.hypot(p.x, p.y)
+        g = 0.080 - math.hypot(p.x, p.y)
         if f > 0:
             g = max(g, self.half_open(z) - x)
         if x > 0.06:

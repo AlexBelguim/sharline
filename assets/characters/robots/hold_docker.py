@@ -31,7 +31,9 @@ hold = H.Hold(rig, P)
 row = next(g for g in H.MODELS["guns"] if g["prefix"] == GUN)
 hold.assemble(row, [p for p in (H.default_part(c, row["weapon"]) for c in ("mag", "stock")) if p])
 top = max((lod0.matrix_world @ v.co).z for v in lod0.data.vertices)
-c = Vector((0, 0, top * 0.51))
+M_ = importlib.import_module(f"frame_{P.lower()}")
+c = Vector((0, 0, 0.90 / getattr(M_, "SCALE", 1.0)))
+tall = 1.86 / getattr(M_, "SCALE", 1.0)  # one scale for all three, as the game shows them
 
 # As the game seats it.
 for name, clip, t, pitch, low in (("idle", "Idle", 0.0, 0.0, False), ("aim", "Idle", 0.0, 20.0, False),
@@ -52,12 +54,12 @@ for bone, ang in (("neck_01", 0), ("head", 0)):
     pb.matrix = Matrix.Translation(h) @ Matrix.Rotation(math.radians(ang), 4, "Z") @ Matrix.Translation(-h) @ pb.matrix
     hold.update()
 g = hold.gun
-aim = Vector((0.80, -0.34, -0.50)).normalized()  # where the muzzle (the gun's -Y) points
+aim = Vector((0.70, -0.16, -0.70)).normalized()  # where the muzzle (the gun's -Y) points
 right = aim.cross(Vector((0, 0, 1))).normalized()
 rot = Matrix((right, -aim, right.cross(aim))).transposed()
 if rot.determinant() < 0:
     rot.col[0] = -rot.col[0]
-butt = Vector((-0.17, -0.22, top * 0.705))
+butt = Vector((-0.20, -0.24, top * 0.690))
 g["root"].matrix_world = Matrix.Translation(butt - rot @ g["butt"]) @ rot.to_4x4()
 hold.update()
 kr, kl = H.grip(g["right_kind"], True), H.grip(g["support_kind"], False)
@@ -75,4 +77,4 @@ for side, kind in (("r", kr), ("l", kl)):
         hold.pose_fingers(hold.hands[side], pose)
 hold.update()
 print("[robot] picture stance", P, GUN, "miss", round(mr, 3), round(ml, 3))
-if smp: R.shoot(out / "hold_ref.png", (-0.50, -1, 0.02), c, top * 1.04, res=(900, 1400), lens=85, samples=smp)
+if smp: R.shoot(out / "hold_ref.png", (-0.50, -1, 0.02), c, tall, res=(900, 1400), lens=85, samples=smp)
