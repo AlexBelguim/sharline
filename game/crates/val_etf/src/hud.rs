@@ -34,7 +34,7 @@ use vetf_net::*;
 use vetf_sim::Zone;
 use vetf_sim::data::FireMode;
 use vetf_sim::level::Team;
-use vetf_sim::throwable::{ThrowHand, ThrowKind, ThrowKit};
+use vetf_sim::throwable::{ThrowKind, ThrowKit};
 use vetf_sim::weapon::{HeatLevel, MagCheckMode, MagEstimate, ReloadKind, WeaponAction, secs_to_ticks};
 
 pub(crate) mod sheet;

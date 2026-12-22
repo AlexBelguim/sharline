@@ -884,6 +884,7 @@ pub struct RainRig {
     lods: [Entity; 2],
     far: bool,
     graph: bool,
+}
 
 impl RainRig {
     /// The right hand's socket (what the palm launch holds hangs there).
