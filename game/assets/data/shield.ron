@@ -1,0 +1,15 @@
+// The body shield (DIRECTION_LOG 83): one shield round the whole body, run on liquid fuel. The fuel sits in the tank on
+// the robot's forearms; every hit burns some, and an empty tank is no shield. It never refills by itself: a vial does.
+//
+// Tanks and vials come in four grades, I to IV (white, blue, violet, gold). A grade is a pressure:
+// - a tank holds its grade's `capacity`;
+// - a vial fills the tank up to the VIAL's own capacity, never past it (a thin vial cannot push into a denser tank);
+// - a tank takes no vial denser than itself (a gold vial needs a gold tank).
+(
+    // Fuel a full tank of grade I..IV holds, in points of bullet damage it stops.
+    capacity: (50.0, 75.0, 100.0, 125.0),
+    // What carrying a tank of grade I..IV weighs (armor.ron `weight_effects`: speed, jetpack fuel, slides).
+    weight: (Light, Light, Medium, Heavy),
+    // Seconds with the gun lowered to empty a vial of grade I..IV into the arm.
+    refill_s: (2.0, 2.5, 3.0, 3.5),
+)
