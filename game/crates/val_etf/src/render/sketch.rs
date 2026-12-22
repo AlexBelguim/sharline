@@ -125,7 +125,7 @@ impl Plugin for SketchPlugin {
                 Core3d,
                 sketch_pass
                     .in_set(Core3dSystems::EarlyPostProcess)
-                    .after(super::ink::ink_pass)
+                    .after(super::ink::InkPass)
                     .before(temporal_anti_alias),
             );
     }
