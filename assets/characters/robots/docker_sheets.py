@@ -13,7 +13,8 @@ import numpy as np
 OUT = Path(__file__).resolve().parent / "docker" / "sheets"
 KINDS = ("lasher", "tallyman", "winchman", "stevedore")
 KNEE_UP = 0.060
-VEST_X, VEST_Z, VEST_F = 0.17, (1.16, 1.45), 0.15
+VEST_X, VEST_Z, VEST_F = 0.19, (1.07, 1.52), 0.165
+TAPE = (0.082, 0.124, 1.136, 1.180)  # the reflective tape: |x| of the upright bands, z of the one round the body
 INK, PALE, RUST = (24, 17, 14), (206, 198, 176), (128, 58, 26)
 M = 2600  # pixels per metre on the body
 PX = 3400  # and on the vest
@@ -215,7 +216,7 @@ def main(kind):
         u = u0 + (np.arange(w) + .5) / PX
         z = VEST_Z[1] - (np.arange(h) + .5) / PX
         U, V = np.meshgrid(u, z)
-        col = np.ones((h, w, 3)) * np.array((0.640, 0.715, 0.215))
+        col = np.ones((h, w, 3)) * np.array((0.745, 0.790, 0.235))
         hgt, ink, light = np.zeros((h, w)), np.zeros((h, w)), np.zeros((h, w))
 
         def seam(d, where, stitch=True):
@@ -231,25 +232,38 @@ def main(kind):
                     hgt += .0004 * row
 
         a = np.abs(U)
+        t0, t1, tz0, tz1 = TAPE
         if front:
-            seam(a - 0.056, 1.0)            # the facing behind the front edge
-            seam(V - 1.306 + 0.12 * (a - 0.09), a > 0.056)
+            seam(a - 0.072, V > 1.18)        # the facing beside the front edge
+            seam(V - 1.330 + 0.10 * (a - 0.09), a > 0.03)  # the yoke
         else:
-            seam(U, 1.0)
-        seam(V - 1.196, 1.0)
-        seam(a - 0.0655, V > 1.25, False); seam(a - 0.0945, V > 1.25, False)  # beside the reflective band
-        # folds: pulled toward the armholes and the waist
-        rel = 0.0030 * (noise((h, w), 150) - .5) + 0.0010 * (noise((h, w), 46) - .5)
-        for x0, z0, an, L, wd, am in ((.10, 1.235, 62, .10, .006, .0026), (.115, 1.205, 100, .08, .006, .0022),
-                                      (.06, 1.21, 78, .09, .005, .0020), (.12, 1.30, 25, .06, .005, .0020),
-                                      (.09, 1.39, -50, .08, .005, .0020), (.03, 1.215, 96, .07, .006, .0018)):
-            for k in (1, -1):
-                q = np.radians(an)
-                s_ = (k * U - x0) * np.cos(q) + (V - z0) * np.sin(q)
-                n_ = -(k * U - x0) * np.sin(q) + (V - z0) * np.cos(q)
-                wid = wd * (.55 + .9 * np.clip(s_ / L, 0, 1))
-                fade = np.clip((s_ + .1 * L) / (.25 * L), 0, 1) * np.clip((L - s_) / (.7 * L), 0, 1)
-                rel += am * fade * (np.exp(-(n_ / wid) ** 2) - .6 * np.exp(-((n_ - 1.7 * wid) / wid) ** 2))
+            seam(U + 0.012, V < 1.30)
+        seam(V - 1.102, 1.0)
+        # The tape: glass-bead cloth sewn on along both edges, crazed and rubbed where it bends.
+        dz = np.maximum(tz0 - V, V - tz1)
+        d = np.minimum(np.maximum(np.maximum(t0 - a, a - t1), tz0 - V), dz) if front else dz
+        on = np.clip(.5 - d / .0004, 0, 1)
+        q = 2 * np.pi / .0030
+        bead = .5 + .5 * np.cos(U * q) * np.cos((V + U * .58) * q)
+        craze = np.clip((np.abs(noise((h, w), 30) - .5) < .012) * 1.0, 0, 1) * (noise((h, w), 120) > .5)
+        rub = np.clip((noise((h, w), 70) * .6 + noise((h, w), 18) * .4 - .60) * 9, 0, 1)
+        silver = np.array((.600, .610, .605))[None, None] * (.90 + .12 * bead + .16 * (noise((h, w), 200) - .5))[..., None]
+        silver = silver * (1 - .55 * rub[..., None]) + np.array((.42, .43, .30)) * .55 * rub[..., None]
+        silver = silver * (1 - .45 * craze[..., None])
+        col = col * (1 - on[..., None]) + silver * on[..., None]
+        ink += .75 * np.exp(-(d / .0008) ** 2)
+        along = np.where(np.abs(d - dz) < 1e-9, U, V)
+        light += .8 * np.exp(-((d + .0026) / .0006) ** 2) * (np.mod(along, .0046) < .003)
+        hgt -= .0005 * np.exp(-((d + .0026) / .0008) ** 2)
+        # Fine crumples; the big folds are in the mesh.
+        rel = 0.0026 * (noise((h, w), 150) - .5) + 0.0012 * (noise((h, w), 46) - .5)
+        for i in range(34):
+            x0, z0 = rng.uniform(-VEST_X, VEST_X), rng.uniform(1.09, 1.42)
+            q, L, wd, am = np.radians(rng.uniform(40, 140) + (90 if rng.random() < .3 else 0)), rng.uniform(.03, .08), rng.uniform(.0025, .0050), rng.uniform(.0008, .0018)
+            s_ = (U - x0) * np.cos(q) + (V - z0) * np.sin(q)
+            n_ = -(U - x0) * np.sin(q) + (V - z0) * np.cos(q) + .003 * np.sin(s_ * 60 + i)
+            fade = np.clip((s_ + .1 * L) / (.3 * L), 0, 1) * np.clip((L - s_) / (.6 * L), 0, 1)
+            rel += am * fade * (np.exp(-(n_ / wd) ** 2) - .6 * np.exp(-((n_ - 1.7 * wd) / wd) ** 2))
         gy, gx = (gaussian_filter(np.gradient(rel, axis=i), 5) * PX for i in (0, 1))
         shade = np.clip(1 + 1.1 * gy + .45 * gx, .62, 1.28)
         q = 2 * np.pi / .0042
@@ -257,12 +271,12 @@ def main(kind):
         o = col * (shade * (.86 + .26 * noise((h, w), 260) + .03 * weave))[..., None] * (1 + .4 * np.clip(light, 0, 1))[..., None]
         # Grease and soot: heavy at the hem, hand marks, streaks; sun-bleached on the shoulders.
         n1, n2 = noise((h, w), 90), noise((h, w), 24)
-        g = np.clip((1.262 - V) / .09, 0, 1) * (.35 + .8 * n1) * .75 + np.clip((n1 * .65 + n2 * .35 - .64) * 6, 0, 1) * .55
+        g = np.clip((1.190 - V) / .10, 0, 1) * (.25 + .8 * n1) * .62 + np.clip((n1 * .65 + n2 * .35 - .66) * 5, 0, 1) * .42
         streak = gaussian_filter(rng.standard_normal((h // 4 + 1, w // 4 + 1)), (40, 1.6))
         streak = zoom(streak / streak.std(), 4, order=1)[:h, :w]
         g = np.clip(g + np.clip(streak - 1.1, 0, 1) * .4, 0, .82)[..., None]
         o = o * (1 - g) + np.array((.215, .180, .095)) * g
-        bl = (np.clip((V - 1.36) / .07, 0, 1) * .22)[..., None]
+        bl = (np.clip((V - 1.42) / .07, 0, 1) * .22)[..., None]
         o = o * (1 - bl) + np.array((.86, .90, .52)) * bl
         dk = np.clip(ink, 0, 1)[..., None] * .82
         o = np.clip(o * (1 - dk) + np.array((.13, .12, .035)) * dk, 0, 1)

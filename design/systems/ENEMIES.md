@@ -1081,6 +1081,10 @@ high (deck or crane) with sight over them. If two dockers fall it comes down and
 - **The hook**: fires a chain hook along a line (up to 25 m) that pulls a frame it hits 6 m toward it and drops it on
   its feet with a 0.8 s slow. Tell: the hook arm swings back, the chain rattles, 0.7 s. A slide or any cover breaks the
   line.
+- **The crane swing** (the user, 2026-12-22): it makes the yard crane swing its big hook across the quay. Tell: the
+  hook's shadow runs along the ground ahead of it. Numbers still to be set.
+- **No chain** (the user, 2026-12-22): its own hook flies on wire rope from the spool on its back; read "chain" below
+  and above as wire.
 - **Rides the crane**: on the gantry it moves with it (DIRECTION_LOG 48-49), so its angle changes during the fight.
 - **Phase 2 (under half health)**: it throws a molotov-like **oil drum** to deny a push and moves to its second spot.
 

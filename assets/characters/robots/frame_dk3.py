@@ -3,6 +3,7 @@ from frame_docker import *  # noqa: F401,F403
 import frame_docker as D
 
 PREFIX = "DK3"
+SKELETON = dict(D.SKELETON, clavicle=0.088)  # the heavy one
 LOOK = D.look("winchman")
 
 

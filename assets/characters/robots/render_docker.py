@@ -24,3 +24,19 @@ views = [("f", (0.42, -1, 0.07), c, top * 1.08), ("s", (-1, -0.35, 0.06), c, top
          ("bust", (-0.45, -1, 0.08), Vector((0, 0, top * 0.80)), top * 0.42)]
 tiles = [R.shoot(out.with_name(f"{out.stem}_{n}.png"), d, at, h, res=(760, 1060), lens=85, samples=smp) for n, d, at, h in views]
 R.sheet(tiles, out, cols=4)
+# The approved picture's own angle and stance, for a side by side.
+if "--ref" in sys.argv:
+    import math
+    from mathutils import Matrix
+
+    def turn(bone, ang, axis):
+        pb = rig.pose.bones[bone]
+        h = pb.head.copy()
+        pb.matrix = Matrix.Translation(h) @ Matrix.Rotation(math.radians(ang), 4, axis) @ Matrix.Translation(-h) @ pb.matrix
+        bpy.context.view_layer.update()
+
+    R.a_pose(rig, deg=76.0, elbow=0.0, legs=5.0)
+    turn("upperarm_r", 14, "X"), turn("lowerarm_r", -78, "X"), turn("lowerarm_r", 30, "Z")
+    turn("upperarm_l", -12, "X"), turn("lowerarm_l", -38, "X"), turn("lowerarm_l", -18, "Z")
+    turn("neck_01", 12, "Z"), turn("head", 14, "Z")
+    R.shoot(out.with_name(f"{out.stem}_ref.png"), (-0.50, -1, 0.02), c, top * 1.04, res=(900, 1400), lens=85, samples=smp)
