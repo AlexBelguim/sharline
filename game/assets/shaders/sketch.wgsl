@@ -39,6 +39,11 @@ fn unseen(c: vec3<f32>) -> vec3<f32> {
     return x / (vec3<f32>(1.0) - x);
 }
 
+// How much of a pixel is pen (0..1).
+fn pen_at(c: vec3<f32>) -> f32 {
+    return smoothstep(s.more.z * 0.1, s.more.z * 0.3, top(c));
+}
+
 // The world at a block, dodging a pen line that crosses it.
 fn world(p: vec2<i32>, by: i32) -> vec3<f32> {
     let a = load(p).rgb;
@@ -50,8 +55,17 @@ fn world(p: vec2<i32>, by: i32) -> vec3<f32> {
 fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let p = vec2<i32>(in.position.xy);
     let src = load(p);
-    let pen = smoothstep(s.more.z * 0.25, s.more.z * 0.6, top(src.rgb));
-    let block = max(1, i32(round(s.look.y * f32(textureDimensions(screen).y) / 1080.0)));
+    let pen = pen_at(src.rgb);
+    let px = f32(textureDimensions(screen).y) / 1080.0;
+    let block = max(1, i32(round(s.look.y * px)));
+    // A dark edge round each line, so it reads on bright ground and sky too.
+    let r = max(1, i32(round(2.0 * px)));
+    var by = 0.0;
+    for (var i = -1; i <= 1; i++) {
+        for (var j = -1; j <= 1; j++) {
+            by = max(by, pen_at(load(p + vec2<i32>(i, j) * r).rgb));
+        }
+    }
     let q = (p / block) * block + vec2<i32>(block / 2);
 
     let c = world(q, block);
@@ -64,7 +78,7 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
 
     let body = 1.0 - smoothstep(0.35, 0.75, src.a);
     let clear = min(src.rgb, vec3<f32>(8.0)) * s.more.y;
-    let page = mix(unseen(out), clear, body);
+    let page = mix(unseen(out), clear, body) * (1.0 - 0.6 * by);
     let picture = mix(min(src.rgb, vec3<f32>(60.0)), page, s.look.x);
     let line = src.rgb / max(top(src.rgb), 1e-3);
     return vec4<f32>(mix(picture, line * 1.4, pen), src.a);

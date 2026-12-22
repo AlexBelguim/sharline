@@ -19,7 +19,7 @@
 //! The numbers are `game/assets/data/frame_look.ron` (visual only).
 
 use super::fp_arms::FpArms;
-use super::friend_foe::{AllyRim, BodyLook, BodyMaterial};
+use super::friend_foe::{AllyRim, BodyLook, BodyMaterial, RimUniform};
 use super::rain::{RainBody, RainRig};
 use crate::harbour::{CelUniform, HarbourArtData};
 use crate::settings::{Settings, TextureStyle};
@@ -313,7 +313,7 @@ fn dress_fp_arms(
                     let Some(src) = standard.get(&baked) else { continue };
                     let made = ExtendedMaterial {
                         base: look.data.flat_material(src, image),
-                        extension: AllyRim { cel: look.cel, ..default() },
+                        extension: AllyRim { rim: RimUniform::own_arms(), cel: look.cel },
                     };
                     let handle = match skin.and_then(|s| s.flat.clone()) {
                         Some(h) => {
@@ -324,10 +324,10 @@ fn dress_fp_arms(
                         }
                         None => bodies.add(made),
                     };
-                    commands.entity(e).remove::<MeshMaterial3d<StandardMaterial>>().insert((
-                        MeshMaterial3d(handle.clone()),
-                        ArmsSkin { baked, flat: Some(handle), shown: want },
-                    ));
+                    commands
+                        .entity(e)
+                        .remove::<MeshMaterial3d<StandardMaterial>>()
+                        .insert((MeshMaterial3d(handle.clone()), ArmsSkin { baked, flat: Some(handle), shown: want }));
                 }
                 None => {
                     commands.entity(e).remove::<MeshMaterial3d<BodyMaterial>>().insert((

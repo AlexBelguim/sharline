@@ -36,7 +36,7 @@
         // ... like a robot making calculations"). You look at a spot and it ends up there, bounce and roll included, up
         // to max_range_m away; the hold no longer sets how hard. It leaves arc_deg above the line of sight (looking
         // higher at full range is a higher lob); where something is in that arc's way and it would end more than
-        // blocked_m off, a flat throw low_arc_deg above the sight line is tried too. min_speed_mps is the softest
+        // blocked_m off (wall_m from a spot on a wall), one halfway to low_arc_deg and then low_arc_deg are tried too. min_speed_mps is the softest
         // throw. It works in up to `tries` test flights an arc, stopping within close_m of the spot.
         aim: (
             max_range_m: 30.0,
@@ -46,6 +46,7 @@
             tries: 4,
             close_m: 0.15,
             blocked_m: 1.5,
+            wall_m: 0.4,
         ),
     ),
     projectile: (

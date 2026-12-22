@@ -64,7 +64,7 @@ impl Plugin for ThrowLinePlugin {
             line: GizmoLineConfig { width, joints: GizmoLineJoint::Round(2), ..default() },
             ..default()
         };
-        app.insert_gizmo_config(Page, line(2.0)).insert_gizmo_config(PageBold, line(4.0));
+        app.insert_gizmo_config(Page, line(2.6)).insert_gizmo_config(PageBold, line(4.5));
     }
 }
 
@@ -301,11 +301,16 @@ fn draw_in_the_world(p: &mut Pens) {
     let long = (end - s.origin).with_y(0.0).length();
     let n = (end - s.origin).with_y(0.0).normalize_or(Vec3::NEG_Z);
     let side = n.cross(Vec3::Y);
-    // How far: beside the ring.
-    if let Some(at) = sheet.of(end + side * 0.6) {
-        p.words(at + Vec2::new(0.03, 0.0), 0.062, &format!("{long:.1} m"), paper(), drawn(t, 0.25, 0.2));
-    }
     let wall = s.path.kicks.iter().find(|k| k.wall()).copied();
+    // How far: beside the ring; off a wall on its other side, clear of the angles.
+    let (from, off) = if wall.is_some() {
+        (end - side * 0.6, Vec2::new(-0.26, 0.0))
+    } else {
+        (end + side * 0.6, Vec2::new(0.03, 0.05))
+    };
+    if let Some(at) = sheet.of(from) {
+        p.words(at + off, 0.062, &format!("{long:.1} m"), paper(), drawn(t, 0.25, 0.2));
+    }
     let Some(k) = wall else {
         // The measure: along the floor beside the flight, an arrow at the ring.
         let level = s.path.points.iter().all(|q| q.y > end.y - 0.1);

@@ -29,7 +29,7 @@ const EMBEDDED: &str = include_str!("../../../../assets/data/sketch.ron");
 
 /// How much brighter than its colour a pen line is drawn: nothing in the world is, so the pass knows it and gives it
 /// its own colour back.
-pub const PEN: f32 = 32.0;
+pub const PEN: f32 = 64.0;
 
 /// A pen line's colour (linear), for a line that is only drawn while the page is up.
 pub fn pen(r: f32, g: f32, b: f32) -> Color {

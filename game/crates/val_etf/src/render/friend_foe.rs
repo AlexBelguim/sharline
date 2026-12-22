@@ -168,7 +168,7 @@ pub type BodyMaterial = ExtendedMaterial<StandardMaterial, AllyRim>;
 pub struct RimUniform {
     /// rgb: the ally colour (linear), a: strength at the edge (0 = no glow).
     pub color: Vec4,
-    /// x: fresnel exponent, y: wash over the whole body.
+    /// x: fresnel exponent, y: wash over the whole body, w: 1 on our own arms (not kept clear on the sketch page).
     pub shape: Vec4,
 }
 
@@ -185,6 +185,11 @@ impl RimUniform {
             }
             None => RimUniform::default(),
         }
+    }
+
+    /// Our own first-person arms.
+    pub fn own_arms() -> Self {
+        RimUniform { shape: Vec4::W, ..default() }
     }
 }
 

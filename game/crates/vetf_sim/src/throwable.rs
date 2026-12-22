@@ -368,6 +368,7 @@ impl ThrowablesFile {
             t.aim.min_speed_mps,
             t.aim.close_m,
             t.aim.blocked_m,
+            t.aim.wall_m,
             p.radius_m,
             p.gravity,
             p.restitution,

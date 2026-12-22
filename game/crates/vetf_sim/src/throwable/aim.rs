@@ -25,6 +25,8 @@ pub struct AimSpec {
     pub close_m: f32,
     /// Ending farther off the spot than this (m), the arc counts as blocked.
     pub blocked_m: f32,
+    /// How near the spot on a wall it has to hit (m), or a lower arc is tried.
+    pub wall_m: f32,
 }
 
 /// The steepest throw (degrees up).
@@ -89,7 +91,8 @@ pub fn solve_throw(
     let ahead = ahead.normalize_or(view_dir(yaw, 0.0));
     let max_ticks = (data.projectile.max_flight_s / dt.max(1e-6)).ceil() as u32 + 2;
     let mut best: Option<Solved> = None;
-    for arc in [a.arc_deg, a.low_arc_deg] {
+    // High first; under a roof's edge a middling one, then a flat one.
+    for arc in [a.arc_deg, (a.arc_deg + a.low_arc_deg) * 0.5, a.low_arc_deg] {
         // Always over the straight line to the spot, or no speed gets there.
         let least = to.y.atan2(x.max(1e-3)) + 5f32.to_radians();
         let up = (pitch + arc.to_radians()).max(least).min(STEEPEST_DEG.to_radians());
@@ -118,7 +121,9 @@ pub fn solve_throw(
             let got = (end - origin).dot(ahead).max(0.1);
             reach *= (x / got).clamp(0.4, 1.6);
         }
-        if best.as_ref().is_some_and(|b| b.miss_m <= a.blocked_m) {
+        // A wall it hits right on the spot, or something was in the way (one flight an arc, so trying on is cheap).
+        let good = if rolls { a.blocked_m } else { a.wall_m };
+        if best.as_ref().is_some_and(|b| b.miss_m <= good) {
             break;
         }
     }
@@ -168,6 +173,20 @@ mod tests {
             assert!(s.path.bounces.is_empty() && s.path.burst.is_some());
             assert!(s.miss_m < 0.5, "pitch {pitch}: {:.2} m off", s.miss_m);
         }
+    }
+
+    /// A roof's edge over the spot keeps the high throw out; a middling one goes in under it.
+    #[test]
+    fn a_roof_edge_gets_a_middling_throw() {
+        let d = GameData::embedded();
+        let mut level = yard();
+        level.world.push(Brush::cuboid(Vec3::new(-20., 0., -19.), Vec3::new(20., 6., -18.), BrushKind::Solid));
+        let high = solve_throw(&d.throwables, &level, ThrowKind::Smoke, EYE, 0.0, 0.0, DT);
+        level.world.push(Brush::cuboid(Vec3::new(-20., 2.5, -18.), Vec3::new(20., 2.9, -16.8), BrushKind::Solid));
+        let s = solve_throw(&d.throwables, &level, ThrowKind::Smoke, EYE, 0.0, 0.0, DT);
+        let up = |s: &Solved| s.vel.normalize().y.asin().to_degrees();
+        assert!(s.miss_m < d.throwables.throw.aim.blocked_m, "{:.2} m off", s.miss_m);
+        assert!(up(&s) < up(&high) - 5.0 && up(&s) > d.throwables.throw.aim.low_arc_deg + 5.0, "{}", up(&s));
     }
 
     /// A smoke off a wall: the kick knows it is a wall, square to it, and which way it goes on.
