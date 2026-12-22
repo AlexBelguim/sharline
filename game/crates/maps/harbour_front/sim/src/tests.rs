@@ -239,6 +239,14 @@ fn every_post_stands_on_open_reachable_ground() {
 }
 
 #[test]
+fn windbreak_stops_sight_but_the_gate_stays_open() {
+    let l = level();
+    for (x, clear) in [(36., false), (53., false), (11., true)] {
+        assert_eq!(l.world.line_of_sight(design(x, -0.65, 1.58), design(x, 0.52, 1.58)), clear);
+    }
+}
+
+#[test]
 fn every_drawn_brush_has_art() {
     let (l, art) = build_art();
     let FrontArt { yard, pieces, .. } = &art;
@@ -423,6 +431,17 @@ fn ship_routes_connect_both_hatches_and_the_east_crane() {
     for z in [12., 14.8, 17.6] {
         let st = follow(&l, Vec3::new(138., 80., z), &[(132., 80.)]);
         assert!((feet_z(&st) - z).abs() < 0.1);
+    }
+}
+
+#[test]
+fn sanderling_has_a_sampling_route_and_a_lower_return() {
+    let l = level();
+    for (z, from, to, y) in [(12.7, 165.5, 180.2, 73.55), (3.6, 191.2, 197.0, 88.1)] {
+        for (start, end) in [(from, to), (to, from)] {
+            let st = follow(&l, Vec3::new(start, y, z), &[(end, y)]);
+            assert!((feet_z(&st) - z).abs() < 0.1);
+        }
     }
 }
 

@@ -1,13 +1,13 @@
 //! The campaign's mission props (`design/maps/KIT_REQUESTS.md` KR-099 to KR-101; CAMPAIGN.md 7.1): the hack
 //! console, the beam pad and the drop pod, built to the harbour props' standard. The console and the pad are drawn on
 //! the mission props' own collision boxes (`vetf_sim::campaign::props`), so the art and the collision cannot drift
-//! apart; the pod is the campaign's scenery pod (an octagonal can, a metre in radius). Schemas:
+//! apart; the pod is the shared landing pod (a pearl shell around a recessed frame cradle). Schemas:
 //! `assets/data/kit/mission.ron`.
 //!
 //! The game draws a mission's props from the same code: [`console_mesh`], [`beam_pad_mesh`], [`pod_body_mesh`] and
 //! [`pod_hatch_mesh`] give each prop in its own foot frame (design axes: +x the way it faces, z up).
 
-use super::detail::{PROUD, beacon, chamfer, grille_s, hazard_s, hazard_t, plate_s, plate_t};
+use super::detail::{PROUD, beacon, chamfer, grille_s, hazard_s, plate_s, plate_t};
 use super::paints::*;
 use super::ship::Pose;
 use super::{KitArt, KitBuild, KitOut};
@@ -15,8 +15,8 @@ use crate::harbour::Paint;
 use crate::harbour::kit::Local;
 use crate::harbour::mesh::ArtMesh;
 use bevy::math::{Quat, Vec3};
-use std::f32::consts::{FRAC_PI_4, TAU};
-use vetf_sim::campaign::props::{CONSOLE, CONSOLE_SCREEN, PAD_H, PAD_POST, PAD_R};
+use std::f32::consts::TAU;
+use vetf_sim::campaign::props::{CONSOLE, CONSOLE_SCREEN, LOCK_X, PAD_R, SPINDLE};
 use vetf_sim::kit::KitCtx;
 use vetf_sim::kit::solids::mission_m::*;
 
@@ -29,8 +29,8 @@ fn hack_console(out: &mut KitOut, _: &KitCtx, l: &Local) {
     console(&mut out.mesh, l);
 }
 
-fn beam_pad(out: &mut KitOut, _: &KitCtx, l: &Local) {
-    pad(&mut out.mesh, l);
+fn beam_pad(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
+    pad(&mut out.mesh, l, ctx.seed);
 }
 
 fn drop_pod(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
@@ -38,12 +38,14 @@ fn drop_pod(out: &mut KitOut, ctx: &KitCtx, l: &Local) {
     pod_body(m, l);
     // the hatch on its hinge, swung out by the setting
     let open = ctx.settings.num("hatch").clamp(0.0, 1.0);
-    let hinge = Pose {
-        l,
-        c: Vec3::new(POD_R + POD_HINGE.0, POD_R + POD_HINGE.1, POD_HINGE.2),
-        q: Quat::from_rotation_z(-POD_HATCH_SWING * open),
-    };
-    pod_hatch(m, &hinge);
+    for side in [-1.0, 1.0] {
+        let hinge = Pose {
+            l,
+            c: Vec3::new(POD_R + POD_HINGE.0, POD_R + side * POD_HINGE.1, POD_HINGE.2),
+            q: Quat::from_rotation_z(-side * POD_HATCH_SWING * open),
+        };
+        pod_hatch(m, &hinge, side);
+    }
 }
 
 /// A footprint whose corner is at `corner` (design frame), for a prop drawn in its own foot frame.
@@ -62,9 +64,13 @@ pub fn console_mesh() -> ArtMesh {
 
 /// The beam pad in its foot frame: the pad's middle on the ground at the origin, facing +x (the post behind it).
 pub fn beam_pad_mesh() -> ArtMesh {
+    receiver_mesh(0)
+}
+
+pub fn receiver_mesh(seed: u32) -> ArtMesh {
     let mut m = ArtMesh::default();
-    let back = PAD_POST.2 + PAD_POST.0 / 2.0;
-    pad(&mut m, &foot((-back, -PAD_R), (back + PAD_R, 2.0 * PAD_R, PAD_POST.1)));
+    let back = LOCK_X;
+    pad(&mut m, &foot((-back, -PAD_R), (back + PAD_R, 2.0 * PAD_R, SPINDLE[1].4)), seed);
     m.set_flat();
     m
 }
@@ -79,10 +85,10 @@ pub fn pod_body_mesh() -> ArtMesh {
 
 /// The pod's hatch in its hinge's frame: the hinge line up the z axis at the origin ([`POD_HINGE`] from the pod's
 /// foot), the door along +y, its outside toward +x. It swings about z by up to `-POD_HATCH_SWING`.
-pub fn pod_hatch_mesh() -> ArtMesh {
+pub fn pod_hatch_mesh(side: f32) -> ArtMesh {
     let mut m = ArtMesh::default();
     let l = foot((0.0, 0.0), (1.0, 1.0, 1.0));
-    pod_hatch(&mut m, &Pose { l: &l, c: Vec3::ZERO, q: Quat::IDENTITY });
+    pod_hatch(&mut m, &Pose { l: &l, c: Vec3::ZERO, q: Quat::IDENTITY }, side);
     m.set_flat();
     m
 }
@@ -220,244 +226,469 @@ fn console(m: &mut ArtMesh, l: &Local) {
     l.bar(m, GALV, (0.1, t0 + 0.12, top - 0.01), (0.1, t0 + 0.12, top + 0.2), 0.016);
 }
 
-// ---- the beam pad (KR-100)
+// ---- Orbital hardware. Cross sections in the part's own frame, z up.
+const PEARL: Paint = Paint::Own(&crate::harbour::PaintDef {
+    name: "house.pearl",
+    srgb: [244, 236, 215],
+    roughness: 0.38,
+    ..crate::harbour::PaintDef::BASE
+});
+const SEA_GLASS: Paint = Paint::Own(&crate::harbour::PaintDef {
+    name: "house.crystal",
+    srgb: [88, 209, 183],
+    glow: 0.31,
+    alpha: 0.67,
+    roughness: 0.19,
+    ..crate::harbour::PaintDef::BASE
+});
+const GLAZE: Paint = Paint::Own(&crate::harbour::PaintDef {
+    name: "house.glaze",
+    srgb: [206, 187, 164],
+    roughness: 0.43,
+    ..crate::harbour::PaintDef::BASE
+});
+const CINDER: Paint = Paint::Own(&crate::harbour::PaintDef {
+    name: "house.cinder",
+    srgb: [137, 93, 61],
+    ..crate::harbour::PaintDef::BASE
+});
+const MINT: Paint = Paint::Own(&crate::harbour::PaintDef {
+    name: "house.rime",
+    srgb: [115, 246, 201],
+    glow: 0.83,
+    ..crate::harbour::PaintDef::BASE
+});
 
-/// A flat ring's sector on the ground plane `z`, from `r.0` to `r.1` between two angles (radians).
-#[allow(clippy::too_many_arguments)]
-fn sector(m: &mut ArtMesh, l: &Local, paint: Paint, c: (f32, f32), r: (f32, f32), a: (f32, f32), z: f32) {
-    let at = |r: f32, a: f32| l.p(c.0 + r * a.cos(), c.1 + r * a.sin(), z);
-    let up = l.p(0.0, 0.0, 1.0) - l.p(0.0, 0.0, 0.0);
-    m.poly(paint, &[at(r.0, a.0), at(r.1, a.0), at(r.1, a.1), at(r.0, a.1)], up);
+fn skin(m: &mut ArtMesh, f: &Pose, paint: Paint, points: [Vec3; 4], out: Vec3) {
+    let pts = points.map(|v| f.p(v));
+    let normal = (pts[1] - pts[0]).cross(pts[3] - pts[0]);
+    let dir = f.p(out) - f.p(Vec3::ZERO);
+    m.poly(paint, &pts, if normal.dot(dir) < 0.0 { -normal } else { normal });
 }
 
-/// The beam pad in the footprint `l` (the post at its -s end, the pad in front of it): a concrete step with
-/// anchor plates and marker studs in its corners, a steel deck with a hazard ring, emitter studs round a lit core,
-/// a cable ramp back to the post, and the post with its hazard foot, yellow band, switch box, braced arm and the
-/// emitter head that looks down at the pad.
-fn pad(m: &mut ArtMesh, l: &Local) {
-    let (side, ph, back) = PAD_POST;
-    let (cs, ct) = (back + side / 2.0, PAD_R);
-    let (p0, p1) = (cs - PAD_R, cs + PAD_R);
-    let top = PAD_H;
-    // the step, the deck on it
-    l.cuboid(m, CONCRETE, p0, 0.0, 0.0, p1, 2.0 * PAD_R, top - 0.045);
-    m.prism(STEEL, l.p(cs, ct, top - 0.05), l.p(cs, ct, top), PAD_R * 0.96, 24);
-    // the corners the deck leaves free: an anchor plate with its bolt and a marker stud, two hazard stripes
-    let up = l.p(0.0, 0.0, 1.0) - l.p(0.0, 0.0, 0.0);
-    for (gs, gt) in [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
-        let (s, t) = (cs + gs * (PAD_R - 0.22), ct + gt * (PAD_R - 0.22));
-        l.cuboid(m, STEEL_DARK, s - 0.14, t - 0.14, top - 0.05, s + 0.14, t + 0.14, top - 0.03);
-        m.prism(GALV, l.p(s - gs * 0.07, t - gt * 0.07, top - 0.03), l.p(s - gs * 0.07, t - gt * 0.07, top), 0.03, 6);
-        m.prism(
-            BEAM_CORE,
-            l.p(s + gs * 0.05, t + gt * 0.05, top - 0.03),
-            l.p(s + gs * 0.05, t + gt * 0.05, top + 0.03),
-            0.045,
-            6,
-        );
-        // stripes across the corner, between the deck and the plate (each on the line s + t = sum, from the deck)
-        for (k, sum) in [2.84f32, 2.98].into_iter().enumerate() {
-            let (hw, e) = (0.045f32, PAD_R - 0.04);
-            let paint = if k == 0 { Paint::LineYellow } else { Paint::Hazard };
-            let at = |x: f32, sum: f32| l.p(cs + gs * x, ct + gt * (sum - x), top - 0.045 + 0.004 + 0.002 * k as f32);
-            m.poly(
+// Tapered ceramic sections. Each row gives the elevation, centre and two radii.
+fn blade(m: &mut ArtMesh, f: &Pose, rows: &[(f32, f32, f32, f32)], paints: &[Paint]) {
+    let at = |(z, x, r, w): (f32, f32, f32, f32), a: f32| Vec3::new(x + r * a.cos(), w * a.sin(), z);
+    for (i, pair) in rows.windows(2).enumerate() {
+        for j in 0..16 {
+            let a = j as f32 * TAU / 16.0;
+            let b = a + TAU / 16.0;
+            let paint = if j == 10 && paints[i] == PEARL { BLD_WHITE } else { paints[i] };
+            skin(
+                m,
+                f,
                 paint,
-                &[at(e, sum - hw), at(e, sum + hw), at(sum + hw - e, sum + hw), at(sum - hw - e, sum - hw)],
-                up,
+                [at(pair[0], a), at(pair[0], b), at(pair[1], b), at(pair[1], a)],
+                Vec3::new(a.cos(), a.sin(), 0.0),
             );
         }
     }
-    // the hazard ring: twenty-four tiles, two by two; a dark seam inside it
-    let lift = top + 0.006;
-    for k in 0..24 {
-        let a = (k as f32 / 24.0 * TAU, (k + 1) as f32 / 24.0 * TAU);
-        let paint = if (k / 2) % 2 == 0 { Paint::LineYellow } else { Paint::Hazard };
-        sector(m, l, paint, (cs, ct), (PAD_R * 0.8, PAD_R * 0.93), a, lift);
+    for (row, normal) in [(rows[0], -Vec3::Z), (rows[rows.len() - 1], Vec3::Z)] {
+        let ring: Vec<_> = (0..16).map(|k| f.p(at(row, k as f32 * TAU / 16.0))).collect();
+        m.poly(POD_DARK, &ring, f.p(normal) - f.p(Vec3::ZERO));
     }
-    m.prism(STEEL_DARK, l.p(cs, ct, top - 0.03), l.p(cs, ct, top + 0.012), PAD_R * 0.74, 24);
-    // the core: a lit disc, a teal ring on it, the boss in the middle; grooves and emitter studs round it
-    m.prism(BEAM_CORE, l.p(cs, ct, top), l.p(cs, ct, top + 0.02), PAD_R * 0.47, 20);
-    m.prism(SCREEN_TEAL, l.p(cs, ct, top + 0.01), l.p(cs, ct, top + 0.028), PAD_R * 0.26, 16);
-    m.prism(STEEL_DARK, l.p(cs, ct, top + 0.02), l.p(cs, ct, top + 0.05), PAD_R * 0.09, 8);
-    for k in 0..6 {
-        let a = (k as f32 + 0.5) / 6.0 * TAU;
-        let (dx, dy) = (a.cos(), a.sin());
-        let at = |r: f32, z: f32| l.p(cs + dx * r, ct + dy * r, z);
-        m.bar(GALV, at(PAD_R * 0.5, top + 0.014), at(PAD_R * 0.7, top + 0.014), 0.05);
-        m.prism(STEEL, at(PAD_R * 0.62, top + 0.005), at(PAD_R * 0.62, top + 0.07), 0.1, 8);
-        m.prism(BEAM_CORE, at(PAD_R * 0.62, top + 0.07), at(PAD_R * 0.62, top + 0.095), 0.06, 8);
-    }
-    // the cable ramp from the post to the step
-    l.cuboid(m, RUBBER, side - 0.02, ct - 0.17, -0.01, p0 + 0.05, ct + 0.17, 0.09);
-    for (k, t) in [ct - 0.11, ct + 0.05].into_iter().enumerate() {
-        let paint = if k == 0 { Paint::LineYellow } else { Paint::Hazard };
-        l.cuboid(m, paint, side + 0.02, t, 0.085, p0 + 0.01, t + 0.06, 0.1);
-    }
-    // the post: a base plate with bolts, the column, a hazard foot, a yellow band, a cap
-    let (c0, c1) = (ct - side / 2.0, ct + side / 2.0);
-    l.cuboid(m, STEEL_DARK, 0.0, c0, 0.0, side, c1, 0.05);
-    for (s, t) in [(0.05, c0 + 0.05), (side - 0.05, c0 + 0.05), (side - 0.05, c1 - 0.05), (0.05, c1 - 0.05)] {
-        m.prism(GALV, l.p(s, t, 0.05), l.p(s, t, 0.085), 0.03, 6);
-    }
-    let i = 0.07;
-    l.cuboid(m, STEEL, i, c0 + i, 0.05, side - i, c1 - i, ph - 0.2);
-    hazard_s(m, l, side - i, 1.0, (c0 + i, c1 - i), (0.12, 0.42), 4);
-    hazard_t(m, l, c0 + i, -1.0, (i, side - i), (0.12, 0.42), 4);
-    hazard_t(m, l, c1 - i, 1.0, (i, side - i), (0.12, 0.42), 4);
-    l.cuboid(m, Paint::CraneYellow, i - 0.02, c0 + i - 0.02, 1.1, side - i + 0.02, c1 - i + 0.02, 1.4);
-    chamfer(m, l, STEEL_DARK, (0.0, c0, ph - 0.2), (side, c1, ph), 0.06);
-    // a switch box on its side with a lamp, its conduit down; rungs up the back
-    l.cuboid(m, STEEL_DARK, 0.1, c0 + i - 0.14, 1.5, side - 0.1, c0 + i + 0.01, 1.9);
-    plate_t(m, l, SCREEN_TEAL, c0 + i - 0.14, -1.0, (0.16, 0.22), (1.78, 1.84), 0.01);
-    plate_t(m, l, GALV, c0 + i - 0.14, -1.0, (0.25, 0.29), (1.6, 1.76), 0.03);
-    l.bar(m, GALV, (side / 2.0, c0 + i - 0.04, 0.05), (side / 2.0, c0 + i - 0.04, 1.5), 0.035);
-    for k in 0..4 {
-        let z = 1.55 + 0.26 * k as f32;
-        l.cuboid(m, GALV, i - 0.06, ct - 0.12, z, i + 0.01, ct + 0.12, z + 0.03);
-    }
-    // the arm over the pad with its brace, and the emitter head on a yoke, looking down at the pad's middle
-    let (az, reach) = (ph - 0.28, back * 0.6);
-    l.bar(m, STEEL_DARK, (side - i, ct, az), (reach, ct, az), 0.16);
-    l.bar(m, GALV, (side - i, ct, az - 0.62), (reach * 0.72, ct, az - 0.07), 0.06);
-    for t in [ct - 0.1, ct + 0.1] {
-        l.bar(m, Paint::Rubber, (side - i, t, az + 0.1), (reach - 0.1, t, az + 0.1), 0.03);
-    }
-    let lean = ((cs - reach) / (az - top)).atan();
-    let head = Pose { l, c: Vec3::new(reach, ct, az - 0.06), q: Quat::from_rotation_y(-lean) };
-    for y in [-0.27f32, 0.24] {
-        head.bx(m, STEEL_DARK, (-0.07, y, -0.3), (0.07, y + 0.03, 0.1));
-    }
-    head.rod(m, STEEL, (0.0, 0.0, -0.1), (0.0, 0.0, -0.22), 0.16, 8);
-    m.frustum(STEEL_DARK, head.p(Vec3::new(0.0, 0.0, -0.2)), head.p(Vec3::new(0.0, 0.0, -0.5)), 0.19, 0.27, 10);
-    for z in [-0.27f32, -0.34, -0.41] {
-        head.rod(m, GALV, (0.0, 0.0, z), (0.0, 0.0, z - 0.02), 0.19 + (-z - 0.2) * 0.267 + 0.035, 10);
-    }
-    head.rod(m, BEAM_CORE, (0.0, 0.0, -0.49), (0.0, 0.0, -0.52), 0.22, 10);
-    beacon(m, l.p(side / 2.0, ct, ph - 0.004));
 }
 
-// ---- the drop pod (KR-101)
+fn pad(m: &mut ArtMesh, l: &Local, seed: u32) {
+    let h = seed.wrapping_mul(0x9e3779b9).rotate_left(11);
+    let u = |n: u32| ((h >> n) & 255) as f32 / 255.0;
+    let yaw = (u(0) - 0.5) * 0.34;
+    let f = Pose {
+        l,
+        c: Vec3::new(1.11, PAD_R, -0.006 - u(16) * 0.039),
+        q: Quat::from_rotation_z(yaw) * Quat::from_rotation_y(-0.365 - 0.055 * u(8)),
+    };
+    blade(
+        m,
+        &f,
+        &[
+            (-0.095, 0.0, 0.25, 0.24),
+            (0.22, 0.0, 0.43, 0.36),
+            (0.42, 0.0, 0.52, 0.44),
+            (0.95, 0.0, 0.62, 0.50),
+            (1.32, 0.0, 0.57, 0.46),
+            (1.48, 0.0, 0.46, 0.38),
+        ],
+        &[SOOT, POD_DARK, BLD_WHITE, PEARL, HULL_DARK],
+    );
+    // The asymmetric split shell cradles the exposed coil.
+    blade(
+        m,
+        &f,
+        &[
+            (1.17, -0.36, 0.205, 0.30),
+            (1.86, -0.56, 0.178, 0.345),
+            (2.57, -0.59, 0.146, 0.29),
+            (3.09, -0.43, 0.105, 0.21),
+            (3.38, -0.19, 0.07, 0.14),
+            (3.61, 0.235, 0.008, 0.012),
+        ],
+        &[BLD_WHITE, PEARL, PEARL, BLD_WHITE, PEARL],
+    );
+    blade(
+        m,
+        &f,
+        &[(1.27, 0.36, 0.21, 0.31), (1.73, 0.55, 0.18, 0.34), (2.19, 0.57, 0.117, 0.25), (2.54, 0.41, 0.01, 0.01)],
+        &[PEARL, BLD_WHITE, PEARL],
+    );
+    for sign in [-1.0, 1.0] {
+        let y = sign * 0.44;
+        f.bar(m, POD_DARK, (-0.43, y, 0.38), (0.23, y, 1.21), 0.126);
+        f.bar(m, SOCK_ORANGE, (-0.25, y, 0.61), (0.14, y, 1.12), 0.147);
+        f.bar(m, GALV, (-0.45, y, 0.41), (-0.64, y * 0.65, 1.85), 0.066);
+        for (x, z) in [(-0.43, 0.38), (0.23, 1.21)] {
+            f.rod(m, STEEL_DARK, (x, 0.0, z), (x, y * 1.25, z), 0.112, 8);
+            f.rod(m, GALV, (x, y * 1.24, z), (x, y * 1.30, z), 0.053, 6);
+        }
+        // Hinged orange cargo shackle bridging the two ceramic halves.
+        let clamp = Pose { l, c: f.c + f.q * Vec3::new(-0.02, y * 1.17, 0.935), q: f.q * Quat::from_rotation_y(-0.36) };
+        clamp.bx(m, SOCK_ORANGE, (-0.38, -0.085, -0.13), (0.38, 0.085, 0.13));
+        clamp.bx(m, STEEL_DARK, (-0.19, -0.09, -0.047), (0.19, 0.09, 0.047));
+        for x in [-0.29, 0.29] {
+            clamp.rod(m, HULL_DARK, (x, 0.075 * sign, 0.0), (x, 0.11 * sign, 0.0), 0.042, 8);
+            clamp.rod(m, GALV, (x, 0.105 * sign, 0.0), (x, 0.119 * sign, 0.0), 0.023, 6);
+        }
+        let cable = [(0.27, 1.02), (0.36, 0.925), (0.50, 0.924), (0.54, 1.16), (0.48, 1.30)];
+        for v in cable.windows(2) {
+            f.bar(m, RUBBER, (v[0].0, y * 1.12, v[0].1), (v[1].0, y * 1.12, v[1].1), 0.044);
+        }
+        f.bar(m, STEEL_DARK, (0.48, y * 1.12, 1.30), (0.45, 0.0, 1.30), 0.086);
+        // A twisted crystal ribbon, with its fine luminous edges and internal fractures.
+        let crystal = |i: f32, offset: f32| {
+            let u = i / 24.0;
+            let a = TAU * (u - 0.045) + offset * 0.36;
+            let r = 0.20 + 0.125 * (u * std::f32::consts::PI).sin();
+            f.p(Vec3::new(sign * r * a.sin(), sign * r * 0.91 * a.cos(), 1.53 + 1.764 * u - offset * 0.054))
+        };
+        for i in 0..24 {
+            let j = i as f32;
+            let [a, b, c, d] = [crystal(j, -1.0), crystal(j, 1.0), crystal(j + 1.0, 1.0), crystal(j + 1.0, -1.0)];
+            let n = (b - a).cross(d - a);
+            m.poly(SEA_GLASS, &[a, b, c, d], n);
+            m.poly(SEA_GLASS, &[a, b, c, d], -n);
+            m.bar(MINT, a, d, 0.009);
+            m.bar(MINT, b, c, 0.009);
+            if i % 2 == 0 {
+                m.bar(BEAM_CORE, a, c, 0.005);
+            }
+        }
+    }
+    f.rod(m, POD_DARK, (0.0, 0.0, 1.43), (0.0, 0.0, 1.55), 0.33, 10);
+    f.rod(m, MINT, (0.0, 0.0, 1.54), (0.0, 0.0, 1.60), 0.23, 10);
+    blade(m, &f, &[(1.97, 0.0, 0.01, 0.01), (2.31, 0.0, 0.15, 0.135), (2.67, 0.0, 0.01, 0.01)], &[MINT, BEAM_CORE]);
+    // Port stencil on the colony retrofit. Wrap each painted stroke around
+    // the forward fairing instead of floating a rectangular label above it.
+    for sign in [-1.0, 1.0] {
+        let stencil = |u: f32, v: f32| {
+            let a = sign * 1.15 + u;
+            let z = 1.77 + v;
+            let t = (z - 1.73) / 0.46;
+            f.p(Vec3::new(0.55 + 0.02 * t + (0.184 - 0.063 * t) * a.cos(), (0.348 - 0.09 * t) * a.sin(), z))
+        };
+        // L I S L E   0 4
+        for (i, bits) in [
+            0b100100100100111,
+            0b111010010010111,
+            0b111100111001111,
+            0b100100100100111,
+            0b111100110100111,
+            0,
+            0b111101101101111,
+            0b101101111001001,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            for pixel in 0..15 {
+                if bits & (1 << (14 - pixel)) == 0 {
+                    continue;
+                }
+                let u = 0.082 * (i as f32 - 4.0) + (pixel % 3) as f32 * 0.022;
+                let v = 0.015 * (4 - pixel / 3) as f32;
+                m.poly(
+                    POD_DARK,
+                    &[stencil(u, v), stencil(u + 0.022, v), stencil(u + 0.022, v + 0.015), stencil(u, v + 0.015)],
+                    f.q * Vec3::new(0.3, sign, 0.0),
+                );
+            }
+        }
+        f.bar(m, GALV, (-0.49, sign * 0.291, 1.50), (-0.557, sign * 0.338, 1.88), 0.052);
+        f.rod(m, SOCK_ORANGE, (-0.55, sign * 0.27, 1.86), (-0.55, sign * 0.39, 1.86), 0.083, 8);
+        f.rod(m, HULL_DARK, (-0.55, sign * 0.38, 1.86), (-0.55, sign * 0.41, 1.86), 0.049, 6);
+    }
+    // Shattered tips and heat streaks follow the taper of the nose.
+    for i in 0..32 {
+        let a = i as f32 * TAU / 32.0;
+        let z = 0.47 + 0.45 * ((i * 17 % 29) as f32 / 29.0).powi(2);
+        let pt = |angle: f32, height: f32| {
+            let u = (height - 0.42) / 0.53;
+            f.p(Vec3::new((0.524 + 0.10 * u) * angle.cos(), (0.444 + 0.06 * u) * angle.sin(), height))
+        };
+        let norm = f.q * Vec3::new(a.cos(), a.sin(), 0.0);
+        m.poly(
+            if i % 4 == 0 { CINDER } else { SOOT },
+            &[pt(a - 0.085, 0.42), pt(a + 0.085, 0.42), pt(a + 0.02, z)],
+            norm,
+        );
+    }
+    // A fan of broken pavement marks the direction of impact.
+    for i in 0..11 {
+        let a = i as f32 * 2.4 + yaw;
+        let r = 0.45 + 0.111 * (a * 3.1).sin().abs();
+        let shard = Pose {
+            l,
+            c: Vec3::new(1.11 + r * a.cos(), PAD_R + r * a.sin(), 0.005),
+            q: Quat::from_rotation_z(a) * Quat::from_rotation_y(0.23 + 0.33 * (a * 1.7).cos()),
+        };
+        shard.bx(m, if i % 3 == 0 { SOOT } else { CONCRETE }, (-0.145, -0.11, -0.054), (0.14, 0.12, 0.086));
+    }
+}
 
-/// The pod's shell in the footprint `l` (its axis in the middle, the hatch's face toward +s), without the hatch: a
-/// scorched heat shield, an octagonal can with a seam and a yellow band, a hatch frame with a step, thruster
-/// blocks and grab rails on the quarter faces, access panels with vents on its sides, a radiator and the retro pack
-/// behind, shock struts down to the shield's rim, a shoulder, a cap with its pack lid, an aerial and a beacon.
+// ---- House descent pod, with a matching pair of curved shell doors.
+// The same quarter arc drives the interior rim, both opening leaves and the outer hull.
+const CANOPY: [(f32, f32); 14] = [
+    (0.165, 0.50),
+    (0.237, 0.72),
+    (0.36, 0.83),
+    (0.52, 0.90),
+    (0.73, 0.985),
+    (1.04, 1.055),
+    (1.39, 1.077),
+    (1.74, 1.061),
+    (2.09, 0.999),
+    (2.4, 0.90),
+    (2.585, 0.77),
+    (2.744, 0.59),
+    (2.864, 0.32),
+    (2.90, 0.03),
+];
+
+fn hull_point(i: usize, a: f32, offset: f32) -> Vec3 {
+    let (z, r) = CANOPY[i];
+    Vec3::new((r + offset) * a.cos(), (r + offset) * a.sin(), z)
+}
+
 fn pod_body(m: &mut ArtMesh, l: &Local) {
-    let c = (POD_R, POD_R);
-    let ax = |z: f32| l.p(c.0, c.1, z);
-    let r = POD_BODY_R;
-    let a = r * (TAU / 16.0).cos();
-    let (z0, z1) = (POD_SHIELD_H, POD_SHOULDER);
-    // the shield: a dished foot and its rim, scorched; the can on it, its skirt dark from the heat
-    m.frustum(POD_DARK, ax(0.0), ax(POD_SHIELD_H * 0.6), POD_R * 0.74, POD_R, 8);
-    m.prism(SOOT, ax(POD_SHIELD_H * 0.6), ax(z0), POD_R, 8);
-    m.prism(POD_HULL, ax(z0), ax(z1), r, 8);
-    m.prism(SOOT, ax(z0 + 0.002), ax(z0 + 0.24), r + 0.008, 8);
-    m.prism(STEEL_DARK, ax(1.3), ax(1.325), r + 0.007, 8);
-    m.prism(Paint::CraneYellow, ax(POD_BAND.0), ax(POD_BAND.1), r + 0.035, 8);
-    // the shoulder, the cap, the pack lid with its handle, an aerial and a beacon
-    m.frustum(HULL_DARK, ax(z1), ax(z1 + 0.18), r, r * 0.72, 8);
-    m.prism(POD_DARK, ax(z1 + 0.18), ax(POD_H - 0.06), r * 0.72, 8);
-    m.prism(Paint::CraneYellow, ax(POD_H - 0.06), ax(POD_H), r * 0.42, 8);
-    l.bar(m, GALV, (c.0 - 0.18, c.1, POD_H + 0.04), (c.0 + 0.18, c.1, POD_H + 0.04), 0.03);
-    for s in [c.0 - 0.18, c.0 + 0.18] {
-        l.bar(m, GALV, (s, c.1, POD_H - 0.01), (s, c.1, POD_H + 0.04), 0.03);
-    }
-    beacon(m, l.p(c.0 - 0.5, c.1 + 0.2, POD_H - 0.065));
-    l.bar(m, GALV, (c.0 - 0.45, c.1 - 0.3, POD_H - 0.07), (c.0 - 0.45, c.1 - 0.3, POD_H + 0.2), 0.016);
-    // each face in its own frame: x out through the face (the face's plane at `a`), y along it, z up
-    let face = |k: i32| Pose { l, c: Vec3::new(c.0, c.1, 0.0), q: Quat::from_rotation_z(k as f32 * FRAC_PI_4) };
-    let plate = |m: &mut ArtMesh, f: &Pose, paint: Paint, y: (f32, f32), z: (f32, f32), proud: f32| {
-        f.bx(m, paint, (a - 0.006, y.0, z.0), (a + proud, y.1, z.1));
-    };
-    // a part that sits on a plate: its back inside the plate (`from` out of the face), never in the plate's plane
-    let on = |m: &mut ArtMesh, f: &Pose, paint: Paint, y: (f32, f32), z: (f32, f32), from: f32, proud: f32| {
-        f.bx(m, paint, (a + from, y.0, z.0), (a + proud, y.1, z.1));
-    };
-    // the shield's own flats lie this far from the axis
-    let sa = POD_R * (TAU / 16.0).cos();
-    // the hatch's face: the frame round the opening, the dark of the cabin in it, a step under it, a lamp over it
-    let f = face(0);
-    let (hw, hz) = (POD_HATCH.0 / 2.0, (POD_HINGE.2, POD_HINGE.2 + POD_HATCH.1));
-    plate(m, &f, STEEL_DARK, (-hw - 0.05, -hw), (hz.0 - 0.05, hz.1 + 0.05), 0.03);
-    plate(m, &f, STEEL_DARK, (hw, hw + 0.05), (hz.0 - 0.05, hz.1 + 0.05), 0.03);
-    plate(m, &f, STEEL_DARK, (-hw, hw), (hz.1, hz.1 + 0.05), 0.03);
-    plate(m, &f, STEEL_DARK, (-hw, hw), (hz.0 - 0.05, hz.0), 0.03);
-    plate(m, &f, POD_DARK, (-hw, hw), (hz.0, hz.1), 0.004);
-    f.bx(m, STEEL_DARK, (a, -hw, hz.0 - 0.13), (a + 0.2, hw, hz.0 - 0.09));
-    for y in [-hw + 0.02, hw - 0.05] {
-        f.bar(m, STEEL_DARK, (a, y, hz.0 - 0.3), (a + 0.18, y, hz.0 - 0.11), 0.03);
-    }
-    plate(m, &f, LAMP, (-0.12, 0.12), (POD_BAND.1 + 0.03, POD_BAND.1 + 0.08), 0.02);
-    // the quarter faces: a thruster block with two nozzles, a grab rail, a slit window (front), a strut (all)
-    for k in [1, -1, 3, -3] {
-        let f = face(k);
-        f.bx(m, STEEL_DARK, (a - 0.01, -0.16, 1.72), (a + 0.09, 0.16, 1.98));
-        for y in [-0.08f32, 0.08] {
-            m.frustum(POD_DARK, f.p(Vec3::new(a + 0.08, y, 1.85)), f.p(Vec3::new(a + 0.17, y, 1.85)), 0.035, 0.06, 6);
-        }
-        f.bar(m, GALV, (a + 0.06, -0.25, 0.8), (a + 0.06, -0.25, 1.55), 0.03);
-        for z in [0.8f32, 1.55] {
-            f.bar(m, GALV, (a - 0.005, -0.25, z), (a + 0.06, -0.25, z), 0.03);
-        }
-        if k.abs() == 1 {
-            plate(m, &f, WINDOW, (0.0, 0.22), (1.4, 1.62), 0.008);
-            plate(m, &f, STEEL_DARK, (-0.02, 0.24), (1.36, 1.4), 0.014);
-            plate(m, &f, STEEL_DARK, (-0.02, 0.24), (1.62, 1.66), 0.014);
-        }
-        // a shock strut from the can down to the shield's rim, its sleeve dark, its rod bright
-        f.bar(m, STEEL_DARK, (a - 0.01, 0.2, 0.95), (a + 0.09, 0.2, 0.62), 0.07);
-        f.bar(m, GALV, (a + 0.09, 0.2, 0.62), (sa - 0.06, 0.2, z0 + 0.01), 0.04);
-        f.bx(m, STEEL_DARK, (sa - 0.13, 0.12, z0), (sa - 0.01, 0.28, z0 + 0.04));
-    }
-    // the sides: an access panel with a vent and its latches, three marker blocks, a running lamp
-    for k in [2, -2] {
-        let f = face(k);
-        plate(m, &f, HULL_DARK, (-0.27, 0.27), (0.68, 1.22), 0.012);
-        for n in 0..4 {
-            let z = 0.76 + 0.1 * n as f32;
-            on(m, &f, STEEL_DARK, (-0.2, 0.12), (z, z + 0.055), 0.004, 0.024);
-        }
-        for z in [0.74f32, 1.12] {
-            on(m, &f, GALV, (0.17, 0.23), (z, z + 0.06), 0.004, 0.03);
-        }
-        for (n, w) in [0.16f32, 0.1, 0.22].into_iter().enumerate() {
-            let y = -0.27 + [0.0, 0.2, 0.34][n];
-            plate(m, &f, POD_DARK, (y, y + w), (1.5, 1.58), 0.006);
-        }
-        plate(m, &f, if k > 0 { BOOM_RED } else { SCREEN_TEAL }, (-0.06, 0.06), (1.78, 1.84), 0.02);
-        f.bar(m, GALV, (a + 0.06, -0.2, 2.02), (a + 0.06, 0.2, 2.02), 0.03);
-        for y in [-0.2f32, 0.2] {
-            f.bar(m, GALV, (a - 0.005, y, 2.02), (a + 0.06, y, 2.02), 0.03);
+    let f = Pose { l, c: Vec3::new(POD_R, POD_R, 0.0), q: Quat::IDENTITY };
+    let axis = |z| f.p(Vec3::Z * z);
+    for i in 0..CANOPY.len() - 1 {
+        for j in 0..32 {
+            if (3..9).contains(&i) && !(4..28).contains(&j) {
+                continue;
+            }
+            let a = j as f32 * TAU / 32.0;
+            let b = a + TAU / 32.0;
+            let paint = match i {
+                0 => POD_DARK,
+                1 | 2 => SOOT,
+                3 => GLAZE,
+                4 => BLD_WHITE,
+                12 => HULL_DARK,
+                _ => PEARL,
+            };
+            let pt = |k, t| hull_point(k, t, 0.0);
+            let dir = Vec3::new(a.cos(), a.sin(), 0.0);
+            skin(m, &f, paint, [pt(i, a), pt(i, b), pt(i + 1, b), pt(i + 1, a)], dir);
+            // Seams and scratches sit on individual plates, following their curvature.
+            let surface = |u: f32, v: f32| {
+                let p = pt(i, a).lerp(pt(i, b), u).lerp(pt(i + 1, a).lerp(pt(i + 1, b), u), v);
+                f.p(p + dir * 0.003 + Vec3::Z * 0.001)
+            };
+            if j % 4 == 0 && (4..12).contains(&i) {
+                m.poly(GLAZE, &[surface(0., 0.), surface(0.048, 0.), surface(0.048, 1.), surface(0., 1.)], dir);
+            }
+            if i == 9 || i == 11 {
+                m.poly(GLAZE, &[surface(0., 0.), surface(1., 0.), surface(1., 0.033), surface(0., 0.033)], dir);
+            }
+            if i == 3 || i == 4 {
+                for k in 0..5 {
+                    let u = k as f32 * 0.2;
+                    let len = ((j * 19 + k * 7 + i * 13) % 31) as f32 / 31.;
+                    let edge = if i == 3 { 0.52 + len * 0.48 } else { len.powi(5) * 0.82 + 0.02 };
+                    m.poly(
+                        if k == 1 { CINDER } else { SOOT },
+                        &[surface(u, 0.), surface(u + 0.195, 0.), surface(u + 0.16, edge)],
+                        dir,
+                    );
+                }
+            } else if i >= 5 && j % 3 == 1 {
+                m.poly(GLAZE, &[surface(0.06, 0.02), surface(0.14, 0.02), surface(0.11, 0.19)], dir);
+            }
         }
     }
-    // behind: a radiator's fins, the retro pack with its three nozzles, the umbilical's socket
-    let f = face(4);
-    plate(m, &f, STEEL_DARK, (-0.28, 0.28), (1.36, 2.08), 0.01);
-    for n in 0..6 {
-        let y = -0.25 + 0.092 * n as f32;
-        on(m, &f, GALV, (y, y + 0.04), (1.4, 2.04), 0.004, 0.05);
+    m.prism(POD_DARK, axis(0.136), axis(0.18), 0.54, 16);
+    m.prism(MINT, axis(2.855), axis(2.881), 0.235, 16);
+    for sign in [-1.0, 1.0] {
+        f.bar(m, MINT, (0.89, 0.0, 2.428), (0.814, sign * 0.083, 2.545), 0.021);
+        f.bar(m, MINT, (0.814, sign * 0.083, 2.545), (0.712, 0.0, 2.65), 0.021);
+        f.bar(m, MINT, (0.712, 0., 2.65), (0.482, 0., 2.804), 0.012);
+        // A deep, rounded pressure seal around the doorway.
+        let jamb = [
+            (0.43, 0.50),
+            (0.56, 0.65),
+            (0.586, 0.91),
+            (0.595, 1.77),
+            (0.56, 2.09),
+            (0.44, 2.27),
+            (0.29, 2.36),
+            (0.0, 2.36),
+        ];
+        for v in jamb.windows(2) {
+            let path = |x: f32, scale: f32, (y, z): (f32, f32)| {
+                (x, sign * (y * scale + (1.0 - scale) * 0.043), 1.43 + (z - 1.43) * scale)
+            };
+            for (x, r, w, paint) in
+                [(0.605, 1., 0.125, POD_DARK), (0.659, 0.89, 0.043, STEEL), (0.535, 0.86, 0.045, RUBBER)]
+            {
+                f.bar(m, paint, path(x, r, v[0]), path(x, r, v[1]), w);
+            }
+        }
+        let y = sign * 0.50;
+        f.bx(m, POD_DARK, (-0.39, y - 0.037, 0.51), (0.59, y + 0.037, 2.37));
+        for z in [0.83, 1.95] {
+            f.rod(m, SOCK_ORANGE, (0.654, sign * 0.635, z - 0.105), (0.654, sign * 0.635, z + 0.105), 0.095, 8);
+            f.bar(m, MINT, (0.67, y * 1.075, z - 0.085), (0.67, y * 1.075, z + 0.085), 0.035);
+        }
+        // Ribbed seat and the two released restraints.
+        f.bar(m, STEEL_DARK, (-0.14, y * 0.51, 1.79), (0.24, y * 0.70, 1.37), 0.115);
+        f.bar(m, SOCK_ORANGE, (0.21, y * 0.68, 1.395), (0.325, y * 0.61, 1.29), 0.128);
+        f.rod(m, STEEL, (0.273, y * 0.57, 1.345), (0.273, y * 0.82, 1.345), 0.044, 8);
+        f.bar(m, MINT, (0.33, y * 0.61, 1.335), (0.302, y * 0.61, 1.37), 0.017);
+        f.bar(m, STEEL_DARK, (0.61, sign * 0.44, 0.51), (1.061, sign * 0.44, 0.392), 0.084);
+        let side = Pose { l, c: f.c, q: Quat::from_rotation_z(sign * 1.39) };
+        for k in 0..5 {
+            let z = 1.255 + k as f32 * 0.051;
+            side.bar(m, HULL_DARK, (1.072, -0.133, z), (1.072, 0.133, z), 0.027);
+        }
+        side.bar(m, GLAZE, (1.072, -0.15, 1.54), (1.072, 0.15, 1.54), 0.036);
     }
-    f.bx(m, HULL_DARK, (a - 0.01, -0.3, 0.6), (a + 0.14, 0.3, 1.0));
-    for y in [-0.2f32, 0.0, 0.2] {
-        m.frustum(POD_DARK, f.p(Vec3::new(a + 0.07, y, 0.6)), f.p(Vec3::new(a + 0.09, y, 0.42)), 0.05, 0.085, 6);
+    f.bx(m, POD_DARK, (-0.44, -0.52, 0.48), (-0.38, 0.52, 2.41));
+    f.bx(m, POD_DARK, (-0.4, -0.52, 0.46), (0.78, 0.52, 0.52));
+    f.bx(m, POD_DARK, (-0.4, -0.52, 2.36), (0.78, 0.52, 2.41));
+    f.bar(m, MINT, (0.68, -0.145, 2.306), (0.68, 0.145, 2.306), 0.03);
+    let step = Pose { l, c: f.c + Vec3::new(0.69, 0.0, 0.51), q: Quat::from_rotation_y(0.264) };
+    step.bx(m, BLD_WHITE, (-0.045, -0.46, -0.092), (0.422, 0.46, -0.008));
+    step.bx(m, STEEL_DARK, (-0.04, -0.397, -0.012), (0.38, 0.397, 0.006));
+    for i in 0..8 {
+        let x = 0.045 * i as f32;
+        step.bar(m, GALV, (x, -0.355, 0.011), (x, 0.355, 0.011), 0.013);
     }
-    f.rod(m, GALV, (a - 0.005, 0.0, 1.18), (a + 0.04, 0.0, 1.18), 0.07, 8);
-    f.rod(m, POD_DARK, (a + 0.04, 0.0, 1.18), (a + 0.05, 0.0, 1.18), 0.045, 8);
+    step.bx(m, MINT, (0.42, -0.105, -0.061), (0.433, 0.105, -0.037));
+    f.bx(m, HULL_DARK, (-0.22, -0.31, 0.77), (0.27, 0.31, 0.93));
+    f.bar(m, STEEL, (-0.19, 0.0, 0.94), (-0.33, 0.0, 1.98), 0.44);
+    for z in [1.01, 1.149, 1.288, 1.427, 1.566, 1.705] {
+        let x = 0.051 - (z - 1.12) * 0.134;
+        f.bx(m, HULL_DARK, (x - 0.066, -0.20, z), (x + 0.02, 0.2, z + 0.12));
+    }
+    f.bx(m, RUBBER, (-0.37, -0.17, 1.88), (-0.10, 0.17, 2.17));
+    f.bx(m, HULL_DARK, (-0.11, -0.143, 1.90), (-0.065, 0.143, 2.15));
+    for sign in [-1.0, 1.0] {
+        let y = sign * 0.278;
+        f.bar(m, RUBBER, (-0.245, y, 1.95), (-0.105, y, 0.85), 0.101);
+        f.bar(m, STEEL_DARK, (-0.28, y, 0.86), (0.22, y, 0.85), 0.106);
+        f.bar(m, STEEL_DARK, (-0.245, y, 1.86), (-0.134, sign * 0.166, 2.13), 0.085);
+        f.bar(m, STEEL, (0.2, y, 0.835), (0.26, y, 0.573), 0.068);
+        f.bar(m, SOCK_ORANGE, (0.89, sign * 0.432, 0.438), (1.052, sign * 0.432, 0.402), 0.038);
+    }
+    for k in 0..3 {
+        let leg = Pose { l, c: f.c, q: Quat::from_rotation_z((k as f32 + 0.5) * TAU / 3.0) };
+        leg.bar(m, STEEL_DARK, (0.83, 0.0, 0.87), (1.15, 0.0, 0.07), 0.174);
+        leg.bar(m, PEARL, (0.90, 0.0, 0.688), (1.04, 0.0, 0.352), 0.199);
+        leg.bar(m, GALV, (0.66, 0.0, 0.36), (1.07, 0.0, 0.095), 0.075);
+        leg.rod(m, RUBBER, (1.13, 0.0, 0.0), (1.13, 0.0, 0.081), 0.206, 10);
+        leg.rod(m, STEEL_DARK, (1.13, 0.0, 0.076), (1.13, 0.0, 0.118), 0.181, 10);
+        leg.rod(m, SOCK_ORANGE, (1.103, -0.107, 0.19), (1.103, 0.107, 0.19), 0.098, 8);
+        leg.rod(m, STEEL_DARK, (1.103, -0.12, 0.19), (1.103, 0.12, 0.19), 0.05, 8);
+        leg.rod(m, STEEL_DARK, (0.61, 0.0, 0.105), (0.61, 0.0, 0.346), 0.135, 8);
+        leg.rod(m, SOOT, (0.61, 0.0, 0.095), (0.61, 0.0, 0.117), 0.095, 8);
+    }
 }
 
-/// The hatch in its hinge's frame `h` (the hinge line up z at the origin, the door along +y, outside +x): the door
-/// with a raised panel, its porthole in a ring, a lever handle, two hinge knuckles and a yellow kick strip.
-fn pod_hatch(m: &mut ArtMesh, h: &Pose) {
-    let (w, tall) = POD_HATCH;
-    h.bx(m, POD_HULL, (0.0, 0.0, 0.0), (0.05, w, tall));
-    h.bx(m, HULL_DARK, (0.05, 0.06, 0.1), (0.066, w - 0.06, tall - 0.08));
-    h.rod(m, STEEL_DARK, (0.04, w / 2.0, tall * 0.7), (0.08, w / 2.0, tall * 0.7), 0.17, 10);
-    h.rod(m, WINDOW, (0.08, w / 2.0, tall * 0.7), (0.086, w / 2.0, tall * 0.7), 0.12, 10);
-    h.bar(m, GALV, (0.09, w - 0.14, tall * 0.42), (0.09, w - 0.34, tall * 0.42), 0.035);
-    h.rod(m, GALV, (0.066, w - 0.14, tall * 0.42), (0.1, w - 0.14, tall * 0.42), 0.035, 6);
-    for z in [tall * 0.18, tall * 0.8] {
-        h.rod(m, STEEL_DARK, (0.04, -0.012, z - 0.07), (0.04, -0.012, z + 0.07), 0.035, 6);
+fn pod_hatch(m: &mut ArtMesh, h: &Pose, side: f32) {
+    let point = |i: usize, j: usize, depth: f32| {
+        let p = hull_point(i + 3, (4 - j) as f32 * TAU / 32., depth);
+        Vec3::new(p.x - POD_HINGE.0, side * (POD_HATCH.0 * 0.5 - p.y - 0.004), p.z - POD_HINGE.2)
+    };
+    for i in 0..6 {
+        for j in 0..4 {
+            for (d, paint, dir) in [
+                (0.012, if i == 0 { GLAZE } else { PEARL }, Vec3::X),
+                (-0.086, if j == 0 || i == 5 || i == 0 { STEEL_DARK } else { HULL_DARK }, -Vec3::X),
+            ] {
+                skin(
+                    m,
+                    h,
+                    paint,
+                    [point(i, j, d), point(i, j + 1, d), point(i + 1, j + 1, d), point(i + 1, j, d)],
+                    dir,
+                );
+            }
+            if i == 0 || i == 5 {
+                let t = if i == 0 { 0 } else { 6 };
+                skin(
+                    m,
+                    h,
+                    BLD_WHITE,
+                    [point(t, j, 0.012), point(t, j + 1, 0.012), point(t, j + 1, -0.086), point(t, j, -0.086)],
+                    if i == 0 { -Vec3::Z } else { Vec3::Z },
+                );
+            }
+        }
+        for j in [0, 4] {
+            skin(
+                m,
+                h,
+                BLD_WHITE,
+                [point(i, j, 0.012), point(i + 1, j, 0.012), point(i + 1, j, -0.086), point(i, j, -0.086)],
+                Vec3::Y * side * (j as f32 - 2.0),
+            );
+            m.bar(
+                if i == 2 && j == 4 { MINT } else { GLAZE },
+                h.p(point(i, j, -0.073)),
+                h.p(point(i + 1, j, -0.073)),
+                0.028,
+            );
+        }
     }
-    h.bx(m, Paint::CraneYellow, (0.066, 0.1, 0.14), (0.074, w - 0.1, 0.2));
+    // Raised tips overlap the crown in flight. They split into curved petals
+    // as the lock releases, leaving the full centre of the doorway clear.
+    for j in 0..4 {
+        let tip = |k: usize, d: f32| {
+            let u = k as f32 / 4.0;
+            let mut p = point(6, k, d + 0.029);
+            p.x -= 0.18 * u;
+            p.y += side * 0.016 * u;
+            p.z += 0.016 + 0.365 * u * u;
+            p
+        };
+        for (d, paint, dir) in [(0.012, PEARL, Vec3::X), (-0.086, BLD_WHITE, Vec3::NEG_X)] {
+            skin(m, h, paint, [point(6, j, d), point(6, j + 1, d), tip(j + 1, d), tip(j, d)], dir);
+        }
+        skin(m, h, GLAZE, [tip(j, 0.012), tip(j + 1, 0.012), tip(j + 1, -0.086), tip(j, -0.086)], Vec3::Z);
+        if j == 3 {
+            skin(
+                m,
+                h,
+                BLD_WHITE,
+                [point(6, 4, 0.012), tip(4, 0.012), tip(4, -0.086), point(6, 4, -0.086)],
+                Vec3::Y * side,
+            );
+        }
+    }
+    for i in 0..6 {
+        let a = point(i, 1, -0.094);
+        let b = point(i + 1, 1, -0.094);
+        m.bar(STEEL_DARK, h.p(a), h.p(b), 0.051);
+        for j in [1, 3] {
+            let at = point(i, j, -0.093);
+            m.prism(GALV, h.p(at), h.p(at - Vec3::X * 0.021), 0.016, 6);
+        }
+    }
+    for z in [0.31, 1.43] {
+        h.rod(m, STEEL_DARK, (0., 0., z - 0.074), (0., 0., z + 0.074), 0.111, 8);
+        h.bar(m, SOCK_ORANGE, (-0.011, 0., z), (0.043, side * 0.174, z), 0.081);
+        h.rod(m, GALV, (-0.07, 0., z), (0.108, 0., z), 0.036, 8);
+    }
+    h.bar(m, STEEL_DARK, (0.02, side * 0.12, 0.39), (0.092, side * 0.08, 1.38), 0.058);
+    h.bar(m, GALV, (0.03, side * 0.12, 0.63), (0.066, side * 0.09, 1.05), 0.071);
 }
