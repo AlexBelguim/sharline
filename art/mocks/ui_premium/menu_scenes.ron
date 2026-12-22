@@ -1,0 +1,19 @@
+// Backdrops for the premium menu mockups: the white frame on Harbour Front's Berth 1.
+(
+    map: "harbour_front",
+    out: "C:/Users/alexw/AppData/Local/Temp/claude/s/707799558840/scratchpad/scenes",
+    size: (2560, 1440),
+    standard: [],
+    cast: (
+        frames: [
+            // EXTRACTION: the raider with a full pack, walking up to the uplink pod
+            (frame: "android", at: (20.3, 57.0, 0.0), heading_deg: 40, armor: 0),
+            // CASUAL: facing us
+            (frame: "android", at: (28.2, 52.4, 0.0), heading_deg: 240, armor: 0),
+        ],
+    ),
+    shots: [
+        (name: "ex_a", eye: (19.4, 53.9, 1.0), look_at: (21.0, 59.0, 1.55), fov: 62),
+        (name: "ca_a", eye: (25.7, 50.7, 1.0), look_at: (29.0, 52.2, 1.35), fov: 62),
+    ],
+)

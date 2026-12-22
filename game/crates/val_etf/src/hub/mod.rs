@@ -170,7 +170,7 @@ impl Plugin for HubPlugin {
             screens::ShipScreens::default()
         };
         app.insert_resource(data::HubData::load())
-            .insert_resource(maps::MapRegistry::load())
+            .insert_resource(maps::MapRegistry::load_shown())
             .insert_resource(sockets)
             .insert_resource(source)
             .insert_resource(screens)

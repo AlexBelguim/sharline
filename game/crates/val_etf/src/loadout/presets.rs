@@ -110,6 +110,8 @@ impl LoadoutsFile {
                         p.loadout.weapon = data.rules.default_loadout.primary.clone();
                         p.loadout.attachments = data.rules.default_loadout.attachments.clone();
                     }
+                    // A frame no longer offered (`showcase.ron`) becomes the default one: the host refuses a hidden pick.
+                    p.loadout.frame = data.frames.offered_or_default(&p.loadout.frame).to_string();
                 }
                 Some(p) => *p = def,
                 None => self.presets.push(def),

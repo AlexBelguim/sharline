@@ -1870,6 +1870,7 @@ impl TdmRules {
             bot_skill: crate::ai::BotSkill::Regular,
             machines: 0,
             campaign: crate::campaign::CampaignPick::default(),
+            raid: false,
         }
     }
 }
@@ -2014,6 +2015,10 @@ pub struct MatchSettings {
     /// The campaign's pick: the mission and its difficulty (`campaign/`).
     #[serde(default)]
     pub campaign: crate::campaign::CampaignPick,
+    /// An extraction raid (DIRECTION_LOG 84: the menu's START A RAID): world loot, the map's drops and extracts, one
+    /// life, no score limit (`raid.ron` `setup`). It stays across a mode switch.
+    #[serde(default)]
+    pub raid: bool,
 }
 
 /// One lobby setting the host steps (`LobbyAction::SetSetting`). Values are in the stepper's units: points,

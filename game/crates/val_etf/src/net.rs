@@ -74,6 +74,8 @@ pub struct HostSettings {
     pub max_players: u32,
     /// Team deathmatch or free-for-all (HOST GAME's MODE, `--mode`). The gun range is always the range.
     pub mode: vetf_net::MatchMode,
+    /// The game is an extraction raid (the menu's Extraction side), on a map with a raid plan.
+    pub raid: bool,
     /// The UDP port to host on: `--port`, else `net.ron`.
     pub port: u16,
     /// Not in the protocol yet (the panel shows the field disabled).
@@ -97,6 +99,7 @@ impl HostSettings {
             access: JoinAccess::JoinCode,
             max_players: max_players_cap(data),
             mode: vetf_net::MatchMode::Tdm,
+            raid: false,
             port: cli_port.unwrap_or(data.net.port),
             password: None,
             tick_hz: data.net.tick_hz,
@@ -598,7 +601,17 @@ fn handle_requests(
                 }
                 let lobby_name = session.lobby_name.clone().unwrap_or_default();
                 let rates = (tick_hz, snapshot_hz);
-                crate::server::spawn_match(&mut commands, &data, map, mode, lobby_name, max_players, *lobby, rates);
+                crate::server::spawn_match(
+                    &mut commands,
+                    &data,
+                    map,
+                    mode,
+                    lobby_name,
+                    max_players,
+                    *lobby,
+                    rates,
+                    host.raid,
+                );
                 next.set(AppState::Connecting);
             }
             NetRequest::Join { .. } | NetRequest::JoinFriend { .. } => {

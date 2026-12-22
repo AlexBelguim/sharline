@@ -1,0 +1,77 @@
+// The Extraction side's quests (DIRECTION_LOG 84; the places: design/maps/harbour_front/V2.md section 6). A quest is a
+// piece of the story: steps in a raid, then something to read. The season's track counts the finished ones.
+// Every text here is a DRAFT for the user to change.
+//
+// - `after`: the quests that must be finished first.
+// - `steps`, in order. `at` is a box in the map's design frame (x east, y north, z up, metres): (min, max).
+//     Reach(at)   stand in it. It stays done, whatever happens next.
+//     Search(at)  open a container in it. Only kept by getting out: a death puts it back.
+//     GetOut      leave the raid through an extract, alive.
+// - `found`: what the finished quest gives to read.
+(
+    season: "Season 1",
+    quests: [
+        (
+            id: "missing_manifest", title: "Missing manifest", map: "harbour_front", place: "Records office",
+            story: "Everything that crosses the quay is written down in customs' records office. One drawer stands empty.",
+            steps: [
+                (text: "Reach the records office", what: Reach(((89.3, -26.4, -0.5), (97.9, -18.1, 3.5)))),
+                (text: "Search the filing cabinet", what: Search(((89.3, -26.4, -0.5), (97.9, -18.1, 3.5)))),
+                (text: "Get out alive with what you found", what: GetOut),
+            ],
+            found: "The same forty boxes, signed in and signed out every night for eleven years. Same numbers, same weights. Only one line changes: a small load of medicine, sent on to a berth the port does not have.",
+        ),
+        (
+            id: "last_shift", title: "Last shift", map: "harbour_front", place: "The canteen",
+            story: "The tables are still laid and the kitbags are packed. The coach never left. Find out where the night crew went.",
+            steps: [
+                (text: "Reach the canteen", what: Reach(((108.0, -36.0, -0.5), (128.0, -24.0, 4.2)))),
+                (text: "Search the changing rooms", what: Search(((108.0, -55.0, -0.5), (124.0, -43.0, 4.2)))),
+                (text: "Get out alive with what you found", what: GetOut),
+            ],
+            found: "A shift card, stamped in and never out. On the back, in pencil: \"Lights went quiet at ten past. Everyone felt it. Going to look.\"",
+        ),
+        (
+            id: "cold_chain", title: "Cold chain", map: "harbour_front", place: "Cold Row",
+            story: "Nobody has been ill here for eleven years, yet the cold boxes are still running and someone keeps filling them.",
+            steps: [
+                (text: "Reach Cold Row", what: Reach(((146.6, 25.8, -0.5), (153.6, 42.0, 3.5)))),
+                (text: "Search a cold box", what: Search(((146.6, 25.8, -0.5), (153.6, 42.0, 3.5)))),
+                (text: "Get out alive with what you found", what: GetOut),
+            ],
+            found: "The vials are fresh. The label has no name on it, only a depth: 4.2 metres below the quay.",
+        ),
+        (
+            id: "ghost_frequency", title: "Ghost frequency", map: "harbour_front", place: "The Sanderling",
+            story: "The Sanderling's radio has been calling the same channel since the night the port went quiet. Something answers.",
+            steps: [
+                (text: "Reach the ship's bridge", what: Reach(((124.0, 70.0, 17.2), (142.0, 90.0, 21.0)))),
+                (text: "Search the bridge for the log", what: Search(((124.0, 82.0, 17.2), (134.0, 90.0, 21.0)))),
+                (text: "Get out alive with what you found", what: GetOut),
+            ],
+            found: "The log's last page is one line, written over and over by a machine: ALL HANDS ACCOUNTED FOR.",
+        ),
+        (
+            id: "unmarked_cable", title: "The unmarked cable", map: "harbour_front", place: "The switch house",
+            after: ["cold_chain"],
+            story: "One armoured cable leaves the switch house and is on no drawing of the port. Follow it to its end.",
+            steps: [
+                (text: "Reach the switch house", what: Reach(((157.5, -59.0, -0.5), (164.0, -50.0, 4.0)))),
+                (text: "Follow the cable to its end", what: Reach(((263.0, 42.0, -5.0), (286.0, 58.0, 5.0)))),
+                (text: "Get out alive", what: GetOut),
+            ],
+            found: "A shed that should need no power draws more of it than both quay cranes.",
+        ),
+        (
+            id: "berth_zero", title: "Berth 0", map: "harbour_front", place: "Berth 0",
+            after: ["missing_manifest", "last_shift", "cold_chain", "ghost_frequency", "unmarked_cable"],
+            story: "The manifests, the medicine, the signal and the cable all end at the same grey shed. Go down.",
+            steps: [
+                (text: "Go down into the pit", what: Reach(((267.6, 43.8, -5.0), (285.7, 55.6, -2.5)))),
+                (text: "Search the boxes with no marks", what: Search(((267.6, 43.8, -5.0), (285.7, 55.6, -2.5)))),
+                (text: "Get out alive with what you found", what: GetOut),
+            ],
+            found: "Food, filters, medicine. Enough for a town. Someone below the water is still being looked after.",
+        ),
+    ],
+)

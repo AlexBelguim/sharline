@@ -31,9 +31,9 @@ pub fn coming() -> &'static [ComingMap] {
     DATA.get_or_init(|| ron::from_str(EMBEDDED).expect("game/assets/data/play_coming.ron is valid"))
 }
 
-/// The cards still to show: those whose map is not registered yet.
+/// The cards still to show: those whose map is not registered yet (a retired or hidden map is registered: it is built).
 pub fn still_coming<'a>(list: &'a [ComingMap], reg: &MapRegistry) -> Vec<&'a ComingMap> {
-    list.iter().filter(|c| !c.ids.iter().any(|id| reg.maps.iter().any(|m| m.id.eq_ignore_ascii_case(id)))).collect()
+    list.iter().filter(|c| !c.ids.iter().any(|id| reg.map(id).is_some())).collect()
 }
 
 /// A COMING tile's height: a strip of them sits under the map cards, so the page still fits 1080 (mockup 01 shows

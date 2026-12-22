@@ -56,6 +56,7 @@ mod net;
 mod new_names;
 mod perf_probe;
 mod radial;
+mod quests;
 mod raid;
 mod range;
 mod render;
@@ -66,6 +67,7 @@ mod screens;
 mod server;
 mod settings;
 mod shared;
+mod showcase;
 mod showhome_ground;
 mod showhome_kit;
 mod showhome_v3;
@@ -75,6 +77,7 @@ mod streaks;
 mod texture_style;
 mod throwables;
 mod ui_kit;
+mod ui_sheet;
 mod user_config;
 mod world_loot;
 mod video;
@@ -131,12 +134,18 @@ fn main() -> AppExit {
     if capture::requested(&args) {
         return capture::main(&args);
     }
+    // Pictures of the menus (`--ui-sheet <folder>`, ui_sheet.rs).
+    if ui_sheet::requested(&args) {
+        return ui_sheet::main(&args);
+    }
     // The map viewer (`--view <map>`, docs/dev/VIEWER.md): a window on one map, no menu, no match.
     if viewer::requested(&args) {
         return viewer::main(&args);
     }
     let cli = Cli::parse();
-    let data = config::load_game_data();
+    let mut data = config::load_game_data();
+    // The frames players see for now (showcase.ron).
+    showcase::Showcase::load().apply_frames(&mut data);
 
     // Screenshot and demo runs ignore the desktop's display scale, so W x H is the image size in pixels
     // (on a 200 % Windows display a 1920x1080 request would otherwise make a 3840x2160 window).
@@ -233,6 +242,7 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     app.add_plugins(campaign::CampaignPlugin);
     // Extraction raids on the code-built maps (DIRECTION_LOG 58-61): spawns, extracts, switches, key items.
     app.add_plugins(raid::RaidPlugin);
+    app.add_plugins(quests::QuestPlugin);
     // The HUD's newer pieces (ink and cel): the compass, the objective tracker, the countdown slab, the world pins.
     app.add_plugins(hud_pieces::HudPiecesPlugin);
     // Smoke grenades and molotovs: each client's view of them (the host's side runs in the server's chain).

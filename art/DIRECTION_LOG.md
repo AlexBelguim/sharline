@@ -1203,6 +1203,21 @@
     Later the same day: "the face can narrow to the front the face looks like to bulbous": the helmet now tapers from
     the ears to a slim visor and chin.
 
+84. **2026-12-22, the UI goes premium, and only the finished things show.** The user: the UI "doesnt feel like the ui of
+    a premium game but like that of a flash game", "lets just show the white frame for now and the harbour map and lets
+    upgrade everything to a possible point one by one". This replaces the ink-and-cel menus of items 48, 54 and 61-67,
+    one screen at a time (screens not rebuilt yet keep the old look).
+    - **What shows** is `showcase.ron`: HARBOUR FRONT and the white frame; everything else is hidden, not deleted.
+      The gun range stays for testing the guns (our reading, not the user's words).
+    - **The menu is split** "by the extraction shoot and the other casual gamemode": Extraction on the left, Casual
+      (team deathmatch, free-for-all) on the right, each a full-screen picture of the game, cut by the wordmark's slash.
+      One accent, the white frame's orange; no outlines, cards or hard drops. Approved from the mockups
+      (`art/mocks/ui_premium`): "this look great".
+    - **Quests** get a tab in Extraction, and "is also how we will do seasonal passes and lore drop". The mockup is
+      approved ("looks great"); its steps and story text are drafts.
+    - **A raid from the menu** is one life with loot, the map's drops and extracts, bots and machines (`raid.ron`
+      `setup`), by sides so friends stand together. All of its numbers are placeholders.
+
 84. **2026-12-22, a full rework of the guns, the sights and the scope view.** The user, with a photo through a real rifle
     scope and a picture of a worn 2x sight: the guns "overall dont fit the vissual fidality i am aiming for", scopes
     "in general should more look like this", and "the funs and optics just need a full rework".
@@ -1214,3 +1229,12 @@
       and a fine ruled reticle in it. This replaces item 8d's plain thin cross. The thermal keeps its screen.
     - A sight's small display shows charge or zoom, never rounds (the hard rule on ammo counters stands).
     - One gun (the MAKO) and one sight (the holo) are done first, for the user to judge.
+
+85. **2026-12-22, the machine enemies redone at the white frame's level.** The user: "introduce the robots but those need
+    a redisgn and upgrade also right?" The HOUND comes first, for the user to judge before the SKITTER.
+    - **The HOUND** (`assets/machines/build_hound.py`) has the white frame's finish: ivory plates over gunmetal and
+      graphite, painted wear, engraved lines, orange service marks, rams, springs and hoses. A deep chest under square
+      shoulder caps, a narrow bare waist, a low angular head with steel cutters, clawed feet that stand flat, its own
+      hind legs. Its orange battery cells are the weak spot. Hit boxes, sizes and movement are unchanged.
+    - **The state light** wraps round the face and repeats on both shoulders, the back and the tail (our reading of the
+      quests' need to read its state from far away).

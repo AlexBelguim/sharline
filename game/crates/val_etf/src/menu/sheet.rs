@@ -1,0 +1,35 @@
+//! The menu's pages for `--ui-sheet` (`ui_sheet.rs`), in order: a name and what puts it up.
+
+use super::front::Half;
+use super::{Focus, MenuState, NavItem, Page, Sub};
+use bevy::prelude::*;
+use vetf_net::MatchMode;
+
+pub(crate) type Sheet = (&'static str, fn(&mut World));
+
+pub(crate) const PAGES: [Sheet; 6] = [
+    ("menu_extraction", |w| front(w, Half::Extraction)),
+    ("menu_casual", |w| front(w, Half::Casual)),
+    ("menu_quests", |w| quest(w, 1)),
+    ("menu_quests_locked", |w| quest(w, 4)),
+    ("menu_join", |w| over(w, Sub::Join)),
+    ("menu_options", |w| over(w, Sub::Host)),
+];
+
+fn front(world: &mut World, half: Half) {
+    let mut s = world.resource_mut::<MenuState>();
+    (s.half, s.casual, s.open, s.page) = (half, MatchMode::Tdm, false, Page::Raid);
+    s.focus = Focus::Nav(NavItem::Play);
+}
+
+fn quest(world: &mut World, i: usize) {
+    front(world, Half::Extraction);
+    let mut s = world.resource_mut::<MenuState>();
+    (s.page, s.quest) = (Page::Quests, i);
+}
+
+fn over(world: &mut World, sub: Sub) {
+    let mut s = world.resource_mut::<MenuState>();
+    s.sub = sub;
+    s.enter_flyout();
+}
