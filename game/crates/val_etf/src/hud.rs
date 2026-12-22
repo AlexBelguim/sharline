@@ -715,7 +715,7 @@ fn update_action(
         let label = if hand.windup.is_some() {
             format!("Throwing {}", kind.label().to_lowercase())
         } else if kind == vetf_sim::throwable::ThrowKind::Knife {
-            "Knife: LMB throws, RMB slashes, Esc puts it away".to_string()
+            "Link spike: LMB throws, RMB stabs, Esc puts it away".to_string()
         } else {
             format!("{}: hold LMB, RMB for a soft throw, Esc cancels", sentence(kind.label()))
         };

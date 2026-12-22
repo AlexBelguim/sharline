@@ -33,6 +33,7 @@ pub mod rain_springs;
 pub mod status_fx;
 mod streak_aura;
 pub mod thermal;
+pub mod throw_arm;
 pub mod throw_fx;
 pub mod throw_line;
 mod tracer_fx;

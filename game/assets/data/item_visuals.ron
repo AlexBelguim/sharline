@@ -34,7 +34,7 @@
         Smoke: (model: Some("models/items/throwables/smoke.glb"), icon: "ui/items/throw_smoke.png", cells: (1, 1), centre: 0.072),
         Molotov: (model: Some("models/items/throwables/molotov.glb"), icon: "ui/items/throw_molotov.png", cells: (1, 2), centre: 0.1316, ground_hide: ["_Flame"]),
         Grenade: (model: Some("models/items/throwables/grenade.glb"), icon: "ui/items/throw_grenade.png", cells: (1, 1), centre: 0.0535),
-        Knife: (model: Some("models/weapons/knife/knife_throw_ground.glb"), icon: "ui/items/throw_knife.png", cells: (1, 1)),
+        Knife: (model: Some("models/weapons/link_spike/link_spike_ground.glb"), icon: "ui/items/throw_knife.png", cells: (1, 1)),
         Emp: (model: Some("models/items/throwables/emp.glb"), icon: "ui/items/throw_emp.png", cells: (1, 1), centre: 0.0237),
         Gas: (model: Some("models/items/throwables/gas.glb"), icon: "ui/items/throw_gas.png", cells: (1, 1), centre: 0.0637),
     },

@@ -1255,3 +1255,12 @@
       its state light in a ring round the middle.
     - **The state light** wraps round the face and repeats on both shoulders, the back and the tail (our reading of the
       quests' need to read its state from far away).
+
+87. **2026-12-22, the link spike, and robots throw from the palm.** The user: "the way we throw should be chanced right?
+    als the throwing knife make no sense could we model something else that would fit the lore?" Of the ideas shown
+    (`art/mocks/throw_ideas/`) the user picked the first: "link spike works, but should only be themp". Read as: what the
+    spike does to an enemy's link is temporary (the user may still correct this reading).
+    - The link spike (`assets/weapons/link_spike/`) replaces the throwing knife. A hit that gets past the shield
+      disrupts the enemy's link for a moment: 1.5 s thrown, 2.5 s stabbed. Proposed numbers, in `throwables.ron`.
+    - The throw is the palm launch, the recommended one of the two shown: the thing hovers on a magnet before the open
+      palm and is fired from there. The user has not picked between the two yet, so it can still change.

@@ -157,8 +157,8 @@ THROWS = {
     "Smoke": dict(model="models/items/throwables/smoke.glb", pose=(0, 0, 0)),
     "Molotov": dict(model="models/items/throwables/molotov.glb", pose=None, ground_hide=["_Flame"]),
     "Grenade": dict(model="models/items/throwables/grenade.glb", pose=None),
-    "Knife": dict(model="models/weapons/knife/knife_throw_ground.glb", pose=None, icon_model=
-                  "models/weapons/knife/knife_throw.glb", icon_pose=(-35, 0, 0)),
+    "Knife": dict(model="models/weapons/link_spike/link_spike_ground.glb", pose=None, icon_model=
+                  "models/weapons/link_spike/link_spike.glb", icon_pose=(-35, 0, 0)),
     "Emp": dict(model="models/items/throwables/emp.glb", pose=None),
     "Gas": dict(model="models/items/throwables/gas.glb", pose=None),
 }

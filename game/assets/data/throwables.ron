@@ -155,29 +155,33 @@
         // cycle_s to load the next. kick_deg: the view's kick per shot.
         ugl: (rounds: 3, cycle_s: 1.5, kick_deg: 3.0),
     ),
-    // The throwing knife (sidearms round, design/systems/ROUND5_GUNS.md "Sidearms"; DESIGN_DELTAS.md section 65). It
-    // leaves the right hand straight along the view (lifted lift_deg), fast and flat, spinning end over end, never
-    // charged (LMB throws on the press). The first living body it meets (not its thrower's) takes `damage` on the zone
-    // it lands on, through that zone's halo arc first (like a blast), then health: a bare head dies (45 HP), a T3 / T4
-    // head arc (48 / 60 shield on the deathmatch halo) keeps its wearer alive; a bare torso takes two (120 HP).
-    // Teammates take nothing (it drops off them). Then it falls and lies where it comes to rest until someone walks
-    // over it or presses F on it (interact.ron `pickup`); a player carries at most carry_max. In hand, RMB slashes:
+    // The link spike (DIRECTION_LOG 87, DESIGN_DELTAS.md section 121; the old throwing knife's place and numbers). The
+    // palm fires it straight along the view (lifted lift_deg), fast and flat, point first, never charged (LMB throws on
+    // the press). The first living body it meets (not its thrower's) takes `damage` on the zone it lands on, through
+    // the shield first (like a blast), then health. Teammates take nothing (it drops off them). A wall or a floor it
+    // flies into holds it by the point (its balance point stuck_m off the surface). It is there for anyone who walks
+    // over it or presses F on it (interact.ron `pickup`); a player carries at most carry_max. In hand, RMB stabs:
     // `slash` lands hit_s into its total_s on the first enemy within range_m of the eye (on the view, or fan_deg either
     // side). Placeholders until playtests tune them.
+    // link_cut: a spike that got past the shield and hurt the body cuts its link for a moment: the EMP's stun (`emp`
+    // below: jetpack jammed, slower, swaying view, broken-up HUD) at `power`, for thrown_s (it stands in them that
+    // long, then drops) or stab_s. Always temporary, and always shorter than an EMP's shortest.
     knife: (
         speed_mps: 26.0,
         lift_deg: 2.0,
         gravity: 6.0,
         radius_m: 0.04,
+        stuck_m: 0.105,
         windup_s: 0.15,
         recover_s: 0.25,
         max_flight_s: 3.0,
         restitution: 0.15,
         friction: 0.3,
         damage: (head: 88.0, torso: 65.0, arms: 45.0, legs: 45.0),
-        spin_rps: 2.5,
+        spin_rps: 0.0,
         carry_max: 2,
         slash: (total_s: 0.45, hit_s: 0.15, range_m: 2.2, fan_deg: 12.0, damage: (head: 60.0, torso: 50.0, arms: 40.0, legs: 40.0)),
+        link_cut: (power: 1.0, thrown_s: 1.5, stab_s: 2.5),
     ),
     // The EMP grenade (throwables round; players are robots, DIRECTION_LOG 24; vetf_sim/src/emp.rs). A canister on a
     // fuse (it bounces and rolls like the hand grenade) whose pulse stuns every robot whose chest is within radius_m

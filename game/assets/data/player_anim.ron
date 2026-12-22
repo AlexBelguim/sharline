@@ -203,6 +203,9 @@
                 pinky: (60.0, 70.0, 40.0), thumb: (40.0, 10.0, 20.0, 10.0), cup: 10.0, together: 0.8),
             "reload_grab": (index: (30.0, 40.0, 20.0), middle: (35.0, 45.0, 20.0), ring: (40.0, 45.0, 20.0),
                 pinky: (45.0, 45.0, 20.0), thumb: (30.0, 10.0, 15.0, 10.0), cup: 5.0, together: 0.5),
+            // The palm launch: the hand held open, the fingers a little back.
+            "palm_open": (index: (-4.0, 6.0, 4.0), middle: (-2.0, 6.0, 4.0), ring: (0.0, 8.0, 5.0),
+                pinky: (2.0, 10.0, 6.0), thumb: (-5.0, 0.0, 5.0, 5.0), cup: 0.0, together: 0.0),
         },
         // The support hand's pose while a reload takes it off the gun.
         reload_pose: "reload_grab",
@@ -210,5 +213,47 @@
         // the forearm rolls the first share, its twist bone (halfway down) the second, the wrist the rest. Skin
         // blended between two bones shrinks with the turn between them: a wrist that took all of it would wring thin.
         forearm_twist: (0.3, 0.7),
+    ),
+    // The palm launch (src/render/throw_arm.rs, DESIGN_DELTAS.md section 121): how a robot throws a grenade or a link
+    // spike. The thing hovers before the open right palm on a magnet; a held throw draws the arm back while the ring in
+    // the palm brightens; the release thrusts the palm out and fires it (when it leaves is throwables.ron's wind-up);
+    // the arm kicks back over kick_s and sinks away over the last lower_s of the recovery. A spike's stab is the same
+    // arm, drawn back and driven out. A pose is where the palm is (`at`), the way it `faces` and the way its `fingers`
+    // point: first person in view axes from the eye (+X right, +Y up, -Z ahead), everyone else in the player's axes from
+    // the right shoulder, turned by the look's pitch. The elbow bends toward itself (first person: the shoulder) plus
+    // `pole`. ring_m: radius, thickness, off the palm. ring_glow: at rest, at a full charge, at the release.
+    palm_throw: (
+        fingers: "palm_open",
+        rise_s: 0.12,
+        smooth_s: 0.02,
+        kick_s: 0.08,
+        lower_s: 0.16,
+        hover_m: 0.085,
+        spike_hover_m: 0.13,
+        ring_m: (0.02, 0.0022, 0.006),
+        ring_color: (0.1, 1.0, 0.62),
+        ring_glow: (1.5, 9.0, 16.0),
+        first_person: (
+            away: (at: (0.24, -0.55, -0.22), faces: (-0.5, 0.5, -0.7), fingers: (-0.1, 0.6, -0.8)),
+            hold: (at: (0.17, -0.19, -0.36), faces: (-0.62, 0.42, -0.66), fingers: (0.1, 0.85, -0.45)),
+            charge: (at: (0.2, -0.15, -0.26), faces: (-0.3, 0.2, -0.93), fingers: (0.15, 1.0, 0.1)),
+            fire: (at: (0.12, -0.13, -0.5), faces: (-0.05, 0.05, -1.0), fingers: (0.15, 1.0, 0.1)),
+            fire_low: (at: (0.14, -0.26, -0.46), faces: (-0.05, 0.4, -0.92), fingers: (0.15, 0.9, 0.4)),
+            kick: (at: (0.17, -0.1, -0.38), faces: (-0.1, 0.4, -0.9), fingers: (0.15, 0.9, 0.4)),
+            stab_back: (at: (0.22, -0.17, -0.24), faces: (-0.15, 0.05, -1.0), fingers: (0.25, 1.0, 0.0)),
+            stab_out: (at: (0.05, -0.12, -0.56), faces: (-0.05, 0.05, -1.0), fingers: (0.3, 1.0, 0.0)),
+            pole: (0.35, -0.45, 0.1),
+        ),
+        third_person: (
+            away: (at: (0.04, -0.5, -0.1), faces: (-0.8, 0.0, -0.5), fingers: (0.0, -1.0, -0.2)),
+            hold: (at: (0.02, -0.18, -0.36), faces: (-0.45, 0.5, -0.74), fingers: (0.1, 0.9, -0.3)),
+            charge: (at: (0.16, -0.02, -0.16), faces: (-0.1, 0.1, -1.0), fingers: (0.1, 1.0, 0.0)),
+            fire: (at: (-0.06, 0.04, -0.56), faces: (0.0, 0.05, -1.0), fingers: (0.1, 1.0, 0.05)),
+            fire_low: (at: (-0.02, -0.2, -0.5), faces: (0.0, 0.4, -0.92), fingers: (0.1, 0.9, 0.4)),
+            kick: (at: (0.0, 0.08, -0.42), faces: (0.0, 0.4, -0.92), fingers: (0.1, 0.9, 0.4)),
+            stab_back: (at: (0.14, -0.1, -0.16), faces: (0.0, 0.0, -1.0), fingers: (0.2, 1.0, 0.0)),
+            stab_out: (at: (-0.08, 0.0, -0.58), faces: (0.0, 0.0, -1.0), fingers: (0.2, 1.0, 0.0)),
+            pole: (0.15, -0.3, 0.1),
+        ),
     ),
 )

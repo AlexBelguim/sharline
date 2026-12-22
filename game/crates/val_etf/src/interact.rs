@@ -7,7 +7,7 @@
 //!   served: the presses are taken in the order they came in, then everyone else standing on something.
 //! - **Every client** (the host's own too): the doors' collision posed from the replicated states (so prediction moves
 //!   against the doors where the host has them), the doors' drawn leaves turned with them, the knives lying around
-//!   drawn, and the HUD's prompt ([`InteractPrompt`]: "F  Open door", "F  Pick up knife").
+//!   drawn, and the HUD's prompt ([`InteractPrompt`]: "F  Open door", "F  Pick up link spike").
 //! - **Locked roll-up doors and keys** (DESIGN_DELTAS.md section 76): on the extraction map the host lays the raid's
 //!   keys on their containers (`loot.ron`: the storage office's key cabinet and floor safe) as pick-ups that never age
 //!   out; a player who takes one holds it ([`vetf_sim::items::ItemState::keys`]) until they die, then it drops where
@@ -66,8 +66,8 @@ pub struct InteractPressed {
 #[derive(Resource, Default)]
 pub struct HostPickups {
     pub items: Vec<GroundItem>,
-    /// Knives that came to rest this tick (`throwables::host_step`): kind, point and heading.
-    pub landed: Vec<(PickupKind, Vec3, f32)>,
+    /// Link spikes that came to rest this tick (`throwables::host_step`): kind, point, heading and tip.
+    pub landed: Vec<(PickupKind, Vec3, f32, Vec3)>,
     next: u32,
     entities: HashMap<u32, Entity>,
     /// The level and match phase they belong to: a new map or phase clears them (and puts the doors back).
@@ -78,9 +78,9 @@ pub struct HostPickups {
 
 impl HostPickups {
     /// Lay a pick-up in the world: the host's list and a replicated entity.
-    fn lay(&mut self, commands: &mut Commands, kind: PickupKind, pos: Vec3, yaw: f32) {
+    fn lay(&mut self, commands: &mut Commands, kind: PickupKind, pos: Vec3, yaw: f32, tip: Vec3) {
         self.next = self.next.wrapping_add(1);
-        let item = GroundItem { id: self.next, kind, pos, yaw, age_s: 0.0 };
+        let item = GroundItem { id: self.next, kind, pos, yaw, tip, age_s: 0.0 };
         self.items.push(item);
         let e = commands
             .spawn((
@@ -95,7 +95,7 @@ impl HostPickups {
 
     /// Lay key `k` (a `loot.ron` key's index) at `pos` (the raid's key items: `crate::raid`).
     pub(crate) fn lay_key(&mut self, commands: &mut Commands, k: u8, pos: Vec3, yaw: f32) {
-        self.lay(commands, PickupKind::Key(k), pos, yaw);
+        self.lay(commands, PickupKind::Key(k), pos, yaw, Vec3::ZERO);
     }
 
     /// How many times the pick-ups were laid out afresh (a new map or phase).
@@ -268,7 +268,7 @@ pub(crate) fn host_interact(
         }
     }
     for (kind, pos, yaw) in dropped {
-        pickups.lay(&mut commands, kind, LootFile::rest_point(&level.world, pos + Vec3::Y * 0.3), yaw);
+        pickups.lay(&mut commands, kind, LootFile::rest_point(&level.world, pos + Vec3::Y * 0.3), yaw, Vec3::ZERO);
     }
     // Then everyone (alive) walking over something.
     for (e, id, mv, look, v, items) in &players {
@@ -303,8 +303,8 @@ pub(crate) fn host_interact(
         }
     }
     // The knives that came to rest this tick lie there now.
-    for (kind, pos, yaw) in std::mem::take(&mut pickups.landed) {
-        pickups.lay(&mut commands, kind, pos, yaw);
+    for (kind, pos, yaw, tip) in std::mem::take(&mut pickups.landed) {
+        pickups.lay(&mut commands, kind, pos, yaw, tip);
     }
     let HostPickups { items, entities, .. } = &mut *pickups;
     for gone in age_pickups(spec, items, dt) {
@@ -489,12 +489,18 @@ fn draw_pickups(
         let place = Transform::from_translation(p.0.pos).with_rotation(Quat::from_rotation_y(p.0.yaw));
         match p.0.kind {
             PickupKind::Knife => {
-                commands.spawn((
-                    Name::new("Knife on the ground"),
-                    PickupLook(e),
-                    WorldAssetRoot(
-                        server.load(GltfAssetLabel::Scene(0).from_asset("models/weapons/knife/knife_throw_ground.glb")),
+                // Standing in a wall or a floor by its point, or lying on its side.
+                let (model, place) = match p.0.tip.try_normalize() {
+                    Some(tip) => (
+                        crate::render::throw_fx::SPIKE_FLIGHT,
+                        place.with_rotation(crate::render::throw_fx::knife_rotation(tip, 0.0)),
                     ),
+                    None => (crate::render::throw_fx::SPIKE_GROUND, place),
+                };
+                commands.spawn((
+                    Name::new("Link spike on the ground"),
+                    PickupLook(e),
+                    WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(model))),
                     place,
                     Visibility::Inherited,
                     DespawnOnExit(AppState::InGame),

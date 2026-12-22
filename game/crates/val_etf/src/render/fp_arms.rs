@@ -40,6 +40,7 @@ pub struct FpArmsPlugin;
 
 impl Plugin for FpArmsPlugin {
     fn build(&self, app: &mut App) {
+        app.add_plugins(super::throw_arm::ThrowArmPlugin);
         app.add_systems(Startup, load_fp_arms).add_systems(
             Update,
             (spawn_fp_arms, pose_fp_arms.after(super::update_camera)).run_if(in_state(AppState::InGame)),
@@ -164,6 +165,13 @@ pub struct FpRig {
     claw: Option<ClawRig>,
 }
 
+impl FpRig {
+    /// The right hand's socket (what the palm launch holds hangs there).
+    pub fn right_socket(&self) -> Entity {
+        self.right.socket
+    }
+}
+
 /// The arms of the body our frame wears (else Rain's) on each viewmodel lens; new arms when the frame changes.
 fn spawn_fp_arms(
     mut commands: Commands,
@@ -283,12 +291,18 @@ fn fp_arms_ready(
 /// there is no gun: the arms show with the view (hidden with it: dead, the editor), the right hand rests low on the
 /// right, bobbing with the stride, and the claw rests, swipes or rises as the guard.
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
-fn pose_fp_arms(
+pub(super) fn pose_fp_arms(
     data: Res<PlayerAnimData>,
     game: Res<Data>,
     time: Res<Time>,
     me: Query<
-        (Option<&PlayerWeapon>, Option<&PlayerLoadout>, Option<&PlayerItems>, Option<&PlayerMove>),
+        (
+            Option<&PlayerWeapon>,
+            Option<&PlayerLoadout>,
+            Option<&PlayerItems>,
+            Option<&PlayerMove>,
+            Option<&super::throw_arm::ThrowArm>,
+        ),
         With<Controlled>,
     >,
     viewmodel: Query<(&Transform, &Visibility, Option<&Children>), (With<Viewmodel>, Without<FpArms>)>,
@@ -302,7 +316,7 @@ fn pose_fp_arms(
     let Some((vm, vm_vis, children)) = viewmodel.iter().next() else { return };
     let gun = children.into_iter().flatten().find_map(|c| grips.get(*c).ok().map(|g| (*c, g)));
     // A reload's length, taken when it starts.
-    let (weapon, loadout, items, mv) = me.iter().next().unwrap_or((None, None, None, None));
+    let (weapon, loadout, items, mv, thrown) = me.iter().next().unwrap_or_default();
     // A frame whose left arm is a claw (SCRAP CLAW): the left arm is the claw, off the gun; melee only, no gun at all.
     let spec = game.frame(loadout.map_or("", |l| l.0.frame.as_str()));
     let one_handed = spec.claw_arm();
@@ -326,11 +340,14 @@ fn pose_fp_arms(
     };
     let hands = &data.hands;
     for (rig, mut vis, mut root_t) in &mut arms {
-        let shown = *vm_vis != Visibility::Hidden;
+        let gun_shown = *vm_vis != Visibility::Hidden;
+        // Launching from the palm, once the gun is away: the right arm is the throw's, the left out of view.
+        let thrown = thrown.filter(|_| !gun_shown || melee);
+        let shown = gun_shown || thrown.is_some();
         // The gun and where each hand holds it: its grip kinds, its support socket; melee only, the view's own place
         // (where a gun would be) and the default grips.
-        let held = gun.filter(|_| shown && !melee);
-        if !shown || (held.is_none() && !melee) {
+        let held = gun.filter(|_| gun_shown && !melee);
+        if !shown || (held.is_none() && !melee && thrown.is_none()) {
             vis.set_if_neq(Visibility::Hidden);
             continue;
         }
@@ -354,7 +371,9 @@ fn pose_fp_arms(
                 (vm.compute_affine(), grip_r, grip_l, support)
             }
         };
-        let right_target = if melee {
+        let right_target = if let Some(t) = thrown {
+            t.palm.socket(f.scale)
+        } else if melee {
             // The free right hand: low on the right, the hand turned down, bobbing with the stride when moving.
             let speed = mv.map_or(0.0, |m| m.0.horizontal_speed());
             let stride = (speed / game.movement.speed.jog.max(0.1)).min(1.5);
@@ -377,6 +396,9 @@ fn pose_fp_arms(
                 let guard_turn = reach_turn(socket_rot, hand_axis, guard_dir);
                 Affine3A::from_rotation_translation(swing_turn.slerp(guard_turn, up), swing_at.lerp(guard_at, up))
             }
+            _ if thrown.is_some() => {
+                Affine3A::from_rotation_translation((g * support).to_scale_rotation_translation().1, v3(f.pouch))
+            }
             Some(l) => left_on_reload(&f.reload, 1.0 - l / total.max(1e-3), |at| match at {
                 LeftAt::Hand => g * support,
                 LeftAt::Mag => {
@@ -389,8 +411,9 @@ fn pose_fp_arms(
             }),
             None => g * support,
         };
+        let pole_r = if thrown.is_some() { v3(data.palm_throw.first_person.pole) } else { v3(f.pole_r) };
         for (arm, above, target, shoulder, pole) in [
-            (&rig.right, &rig.above_r, right_target, v3(f.shoulder_r), v3(f.pole_r)),
+            (&rig.right, &rig.above_r, right_target, v3(f.shoulder_r), pole_r),
             (&rig.left, &rig.above_l, left_target, v3(f.shoulder_l), v3(f.pole_l)),
         ] {
             let parent = above[1..]
@@ -403,7 +426,11 @@ fn pose_fp_arms(
         }
         // The fingers round what each hand holds (the left hand's reload pose while it is off the gun, and the free
         // right hand's on a melee-only frame); a claw's jaws open and shut instead (shut as the guard).
-        let right_pose = if melee { hands.reload_pose.as_str() } else { grip_r.pose.as_str() };
+        let right_pose = match thrown {
+            Some(_) => data.palm_throw.fingers.as_str(),
+            None if melee => hands.reload_pose.as_str(),
+            None => grip_r.pose.as_str(),
+        };
         let left_pose = if left_s.is_some() { hands.reload_pose.as_str() } else { grip_l.pose.as_str() };
         for (k, (hand, pose)) in rig.hands.iter().zip([right_pose, left_pose]).enumerate() {
             if let Some(p) = hands.pose(pose)

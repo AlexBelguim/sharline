@@ -496,8 +496,8 @@ fn fill_rings(
                     current: w.0.slot == *s,
                 },
                 WeaponOption::Knife => RingOption {
-                    key: "KNIFE".into(),
-                    label: format!("x{}  THROW · SLASH", items.0.throw.left.knife),
+                    key: "SPIKE".into(),
+                    label: format!("x{}  THROW · STAB", items.0.throw.left.knife),
                     enabled: true,
                     current: items.0.throw.selected == Some(vetf_sim::throwable::ThrowKind::Knife),
                 },

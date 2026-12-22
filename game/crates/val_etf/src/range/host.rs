@@ -637,7 +637,17 @@ pub(crate) fn yard_throwables(
         let Some(&(_, feet)) = up.iter().find(|(id, _)| *id == victim) else { continue };
         let zone = vetf_sim::hitbox::zone_at_height(&data, Stance::Stand, at.y - feet.y);
         let dmg = t.knife.damage[zone];
-        hurt(yard, victim, Source::Knife, tid.owner, at, &|tg| tg.blast(&data, zone, dmg));
+        // Past its shield it cuts the dummy's link, as on a player.
+        let hp = std::cell::Cell::new(0.0);
+        hurt(yard, victim, Source::Knife, tid.owner, at, &|tg| {
+            let mark = tg.blast(&data, zone, dmg);
+            hp.set(mark.hp);
+            mark
+        });
+        if hp.get() > 0.0 {
+            let c = clocks.entry(victim).or_default();
+            c.stun_s = c.stun_s.max(t.knife.link_cut.thrown_s);
+        }
     }
     for &(tid, at) in &throws.tick_pulses {
         for h in vetf_sim::emp::emp_hits(&t.emp, &level.world, at, &bodies, |_| false) {

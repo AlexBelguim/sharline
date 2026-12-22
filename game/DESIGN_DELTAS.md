@@ -4533,3 +4533,26 @@ alone and offline. What the mission files gained for it:
 `NetRequest::Mission { id }` starts one from the menu: offline, no lobby, and back to the menu after the debrief.
 HOST GAME's settings are not touched. The missions stand in a last chapter of `campaign.ron`, so the campaign's own
 missions keep their places.
+
+## 121. The link spike, its temporary cut, and the palm launch (2026-12-22)
+
+DIRECTION_LOG 87. Network protocol 55.
+
+- **The link spike** takes the throwing knife's place, with its numbers (`throwables.ron` `knife`; the code still says
+  `ThrowKind::Knife`). It flies point first. A wall, floor or ceiling it meets squarely holds it by the point
+  (`Projectile::tip`, `stuck_m`), a shallow one turns it aside, and it is picked up from there. RMB stabs.
+- **The cut** (`knife.link_cut`): a spike that gets past the shield and hurts a body that lives on cuts its link: the
+  EMP's stun (`Wounds::jam`: jetpack jammed, slower, swaying view, broken-up HUD) at `power`, for `thrown_s` (1.5 s) or
+  `stab_s` (2.5 s). It always wears off, and is always shorter than the EMP grenade's shortest (3 s). A shield that
+  takes the whole hit stops it. Teammates are not cut.
+- A thrown spike that cut a link **stands in the body** for as long as the cut lasts (`ThrowWorld::stick`,
+  `ThrowNews::KnifeHit::stuck_s`), goes where it goes, then drops. Any other drops at once. Range dummies are stunned the
+  same, but the spike drops off them.
+- **The palm launch** (`render/throw_arm.rs`, `player_anim.ron` `palm_throw`): every throwable hovers before the open
+  right palm, a held throw draws the arm back while the ring in the palm brightens, and the release thrusts the palm
+  out. The spike's stab is the same arm. Seen in first person and on everyone else's body (they had no throwing animation
+  before). The timing, speed and arc of a throw have not changed. A gun stays tucked in the left hand meanwhile.
+- **Captures**: a cast frame's `throw: (item: Knife, act: Charge)` holds a throw still, and `own: true` shows it on our
+  own first-person arms.
+- Known gaps: a spike in a door or a crane stays where it was when that moves; the forearm does not open (the robots'
+  models have no moving plates there yet).
