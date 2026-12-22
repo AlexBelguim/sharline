@@ -12,7 +12,8 @@
 // - max_alive: at most this many enemies at once (the host also keeps it within the free seats); the rest wait.
 // - debrief_s: the debrief's time before the lobby. corpse_s: a dead enemy's frame stays this long.
 // - loaner_kits: the House's kits (CAMPAIGN.md 4.1). tank is the shield tank's grade (0: none).
-// - roles: what a wave's enemy is. Until ENEMIES.md's NPC frames exist, each is a seat bot with this gun.
+// - roles: what a wave's enemy is. `machine`: a Caretakers' machine (machines.ron) with `health_mult` of its health.
+//   Until ENEMIES.md's NPC frames exist, each is a seat bot with this gun.
 (
     players: (min: 1, max: 4),
     scaling: (per_extra_player: 0.5),
@@ -62,6 +63,14 @@
             maps: ["harbour_yard"],
             missions: ["c1_night_shift"],
         ),
+        // The tutorial quests, started from the menu's Quests page and played alone. Last in the list, so the campaign's
+        // own missions keep their places.
+        (
+            number: 0,
+            title: "FIRST DAYS",
+            maps: ["harbour_front"],
+            missions: ["q1_nobody_home"],
+        ),
     ],
     loaner_kits: {
         "c1_loaner": (
@@ -84,5 +93,7 @@
             skill: Some(Veteran),
             lead: true,
         ),
+        // A SKITTER with most of its shell gone: the first thing a new player shoots.
+        "skitter_damaged": (name: "SKITTER", machine: Some(Skitter), health_mult: 0.5),
     },
 )

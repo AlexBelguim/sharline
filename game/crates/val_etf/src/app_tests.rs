@@ -170,6 +170,100 @@ fn leaving_a_game_returns_to_the_menu_and_keeps_the_app_running() {
     unsafe { std::env::remove_var("VETF_CONFIG_DIR") };
 }
 
+/// `--host range --live --offline`: the game runs with no invite, no LAN address and no seat for anyone, on this
+/// machine's own address only, even while something else holds the hosting port. The ESC menu pauses it, however
+/// long, and it plays on and leaves cleanly. WHO CAN JOIN is as it was for the next game.
+#[test]
+fn a_game_played_alone_needs_no_network_and_pauses() {
+    let _only_us = crate::user_config::TEST_CONFIG_DIR.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = std::env::temp_dir().join(format!("vetf_app_tests_alone_{}", std::process::id()));
+    // SAFETY: tests that touch VETF_CONFIG_DIR hold TEST_CONFIG_DIR while they run.
+    unsafe { std::env::set_var("VETF_CONFIG_DIR", &dir) };
+
+    let taken = std::net::UdpSocket::bind("0.0.0.0:0").unwrap();
+    let port = taken.local_addr().unwrap().port();
+    let mut app =
+        headless(Cli { host: Some("range".into()), live: true, offline: true, port: Some(port), ..Cli::default() });
+    let access = app.world().resource::<crate::net::HostSettings>().access;
+    assert!(run(&mut [&mut app], 600, |a| state(a[0]) == AppState::InGame), "never got in game");
+    settle(&mut [&mut app], 60);
+    let session = app.world().resource::<Session>();
+    assert!(session.alone());
+    assert_eq!((session.lan_addr, session.join_code.clone()), (None, None));
+    let server = session.server.unwrap();
+    let addr = app.world().get::<lightyear::prelude::LocalAddr>(server).unwrap().0;
+    assert!(addr.ip().is_loopback(), "{addr}");
+    assert_eq!(app.world().resource::<crate::server::Seats>().free(), 0, "no seat for anyone");
+
+    let ticked = |app: &App| app.world().resource::<Time<Fixed>>().elapsed();
+    app.world_mut().resource_mut::<Screens>().push(Screen::Esc);
+    settle(&mut [&mut app], 2);
+    let at = ticked(&app);
+    settle(&mut [&mut app], 60 * 30);
+    assert_eq!(ticked(&app), at, "paused under the ESC menu");
+    assert_eq!((state(&app), role(&app)), (AppState::InGame, Role::Host), "half a minute's pause drops nobody");
+    app.world_mut().resource_mut::<Screens>().pop();
+    settle(&mut [&mut app], 120);
+    assert!(ticked(&app) > at + Duration::from_secs(1), "plays on");
+    assert_eq!((state(&app), role(&app)), (AppState::InGame, Role::Host));
+
+    confirm_leave(&mut app);
+    assert_back_on_the_menu(&mut app, "leaving a game played alone");
+    assert!(!app.world().resource::<Time<Virtual>>().is_paused(), "the menu's time runs");
+    assert_eq!(app.world().resource::<crate::net::HostSettings>().access, access, "WHO CAN JOIN stays");
+    drop(app);
+
+    let _ = std::fs::remove_dir_all(&dir);
+    // SAFETY: as above.
+    unsafe { std::env::remove_var("VETF_CONFIG_DIR") };
+}
+
+/// QUEST 1 from the menu ([`NetRequest::Mission`]): alone and offline, straight into the mission with looting on, the
+/// player down with an empty gun and the mission's own boxes in the houses; and back to the menu once the match returns
+/// to the lobby. HOST GAME's mode and raid switch stay.
+#[test]
+fn a_quest_starts_from_the_menu_and_goes_back_there() {
+    use vetf_net::{MatchMode, MatchPhase, MatchState, PlayerWeapon, Vitals, WorldContainer};
+    let _only_us = crate::user_config::TEST_CONFIG_DIR.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = std::env::temp_dir().join(format!("vetf_app_tests_quest_{}", std::process::id()));
+    // SAFETY: tests that touch VETF_CONFIG_DIR hold TEST_CONFIG_DIR while they run.
+    unsafe { std::env::set_var("VETF_CONFIG_DIR", &dir) };
+    vetf_maps::register();
+
+    let mut app = headless(Cli::default());
+    let raid = {
+        let mut host = app.world_mut().resource_mut::<crate::net::HostSettings>();
+        host.raid = true;
+        (host.mode, host.raid)
+    };
+    settle(&mut [&mut app], 10);
+    app.world_mut().write_message(NetRequest::Mission { id: "q1_nobody_home".into() });
+    assert!(run(&mut [&mut app], 1200, |a| state(a[0]) == AppState::InGame), "never got in game");
+    // the pod's fall and a second more
+    settle(&mut [&mut app], 60 * 7);
+    assert!(app.world().resource::<Session>().alone());
+    let world = app.world_mut();
+    let m = world.query::<&MatchState>().single(world).unwrap().clone();
+    assert_eq!((m.mode, m.phase, m.settings.raid), (MatchMode::Campaign, MatchPhase::Live, false));
+    assert_eq!(crate::campaign::mission_of(&m).map(|m| m.id.as_str()), Some("q1_nobody_home"));
+    let (v, w) = world.query::<(&Vitals, &PlayerWeapon)>().single(world).expect("one player");
+    assert!(!v.health.dead, "down from the pod");
+    assert!(w.0.rounds.iter().all(|r| *r == 0), "with nothing to shoot: {:?}", w.0.rounds);
+    let props: Vec<String> = world.query::<&WorldContainer>().iter(world).filter_map(|c| c.prop.clone()).collect();
+    assert!(props.iter().any(|p| p == "ammo_box") && props.iter().any(|p| p == "duffel"), "{props:?}");
+
+    world.query::<&mut MatchState>().single_mut(world).unwrap().phase = MatchPhase::Lobby;
+    assert_back_on_the_menu(&mut app, "a quest's end");
+    let host = app.world().resource::<crate::net::HostSettings>();
+    assert_eq!((host.mode, host.raid), raid, "HOST GAME stays as it was");
+    assert!(!app.world().resource::<crate::world_loot::LootRules>().enabled, "looting is off again");
+    drop(app);
+
+    let _ = std::fs::remove_dir_all(&dir);
+    // SAFETY: as above.
+    unsafe { std::env::remove_var("VETF_CONFIG_DIR") };
+}
+
 /// Station requests sent as the station menu sends them: through the app's own client.
 fn request(app: &mut App, station: u16, action: vetf_sim::drill::run::StationAction) {
     use lightyear::prelude::{Client, MessageSender};

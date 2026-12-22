@@ -1,0 +1,118 @@
+<!doctype html><meta charset="utf-8"><title>SHARD/LINE lobby</title>
+<style>
+@font-face{font-family:BC;font-weight:600;src:url(../../../game/assets/fonts/BarlowCondensed-SemiBold.ttf)}
+@font-face{font-family:BC;font-weight:700;src:url(../../../game/assets/fonts/BarlowCondensed-Bold.ttf)}
+@font-face{font-family:B;font-weight:500;src:url(../../../game/assets/fonts/Barlow-Medium.ttf)}
+@font-face{font-family:B;font-weight:600;src:url(../../../game/assets/fonts/Barlow-SemiBold.ttf)}
+*{box-sizing:border-box;margin:0}
+:root{--ink:#0c1424;--paper:#f4f0e6;--mid:#c3cad6;--dim:#8892a8;--signal:#ff6a2b}
+body{width:1920px;height:1080px;overflow:hidden;background:var(--ink);color:var(--paper);font:500 22px/1.4 B;position:relative}
+section{display:none;position:absolute;inset:0}
+.a{position:absolute}
+.pic{position:absolute;inset:0;background-size:cover}
+.navy{position:absolute;inset:0;background:linear-gradient(180deg,#152447,#0c1630)}
+h1{font:700 104px/.92 BC;letter-spacing:-.01em}
+h3{font:700 44px/1 BC}
+.mid{color:var(--mid)}
+.back{left:72px;top:52px;font:600 21px/28px B}.back span{color:var(--mid);font-weight:500;margin-left:14px}
+.seat{height:86px;display:flex;align-items:center;gap:22px;width:560px}
+.seat i{width:20px;height:28px;flex:none;transform:skewX(-14.5deg);background:#5d6a89}
+.seat.ok i{background:var(--paper)}.seat.me i{background:var(--signal)}
+.seat .t{font:600 42px/1 BC}.seat .w{font-size:19px;color:var(--mid);margin-top:5px}
+.seat .p{margin-left:auto;font-size:20px;color:var(--mid)}
+.seat.open i{background:#2b3a60}.seat.open .t{color:var(--dim)}
+.r .seat{flex-direction:row-reverse;text-align:right}.r .seat .p{margin:0 auto 0 0}
+.btn{background:var(--signal);color:#190a02;font:700 38px/76px BC;letter-spacing:.01em;padding:0 46px;clip-path:polygon(20px 0,100% 0,calc(100% - 20px) 100%,0 100%)}
+.go{display:flex;align-items:center;gap:34px;left:72px;bottom:84px}.go b{font:600 23px/1 B}.go span{color:var(--mid);font-size:22px}
+.link{font:600 23px/1 B}
+.opts{display:flex;gap:32px;font:600 25px/38px B;color:var(--mid);margin-top:2px}
+.opts b{font-weight:600;color:var(--paper);box-shadow:inset 0 -3px var(--signal)}
+.set{margin-bottom:26px}.set>div:first-child{font-size:19px;color:var(--mid)}
+.step{display:flex;gap:26px;align-items:center;font:700 34px/40px BC}.step u{text-decoration:none;color:var(--mid);font:600 26px/1 B}
+</style><body>
+
+<section id="raid">
+ <div class="pic" style="background-image:url(../ui_premium/extraction.jpg);left:300px;right:-300px"></div>
+ <div class="a" style="inset:0;background:linear-gradient(270deg,rgba(9,16,32,.82) 0,rgba(9,16,32,.5) 30%,rgba(9,16,32,0) 58%),linear-gradient(0deg,rgba(9,16,32,.7) 0,rgba(9,16,32,0) 36%)"></div>
+ <div class="navy" style="clip-path:polygon(0 0,940px 0,660px 100%,0 100%)"></div>
+ <div class="a" style="inset:0;background:var(--ink);clip-path:polygon(940px 0,948px 0,668px 100%,660px 100%)"></div>
+ <div class="a back">Leave<span>Esc</span></div>
+ <h1 class="a" style="left:72px;top:122px">Your crew</h1>
+ <p class="a mid" style="left:72px;top:228px;font-size:24px">3 of 5 are here, 2 are ready</p>
+ <div class="a" style="left:72px;top:296px">
+  <div class="seat me"><i></i><div><div class="t">Alex</div><div class="w">Host, ready</div></div></div>
+  <div class="seat ok"><i></i><div><div class="t">Mara</div><div class="w">Ready</div></div><div class="p">24 ms</div></div>
+  <div class="seat"><i></i><div><div class="t">Tobi</div><div class="w">Packing</div></div><div class="p">38 ms</div></div>
+  <div class="seat open"><i></i><div class="t">Open</div></div>
+  <div class="seat open"><i></i><div class="t">Open</div></div>
+ </div>
+ <div class="a" style="left:72px;top:752px;display:flex;gap:40px"><div class="link">Copy invite</div><div class="link">Add a bot</div></div>
+ <div class="a go"><div class="btn">Start the raid</div><b>Inventory</b></div>
+ <div class="a" style="right:72px;bottom:84px;width:560px">
+  <h1 style="font-size:88px">Harbour Front</h1>
+  <p style="font-size:25px;line-height:1.42;margin-top:18px;color:#e9ecf1">A raid of 25 minutes. Bots fill the empty places. What you carry out is yours, and what you die with is gone.</p>
+  <div style="display:flex;align-items:center;gap:30px;margin-top:28px"><div class="link">Change the rules</div><span class="mid">Regular bots, mag check on estimate</span></div>
+ </div>
+</section>
+
+<section id="match">
+ <div class="pic" style="background-image:url(../ui_premium/casual.jpg);filter:saturate(.6) brightness(.55)"></div>
+ <div class="a" style="inset:0;background:linear-gradient(270deg,rgba(30,12,10,.78),rgba(30,14,14,.3) 70%)"></div>
+ <div class="navy" style="clip-path:polygon(0 0,1100px 0,820px 100%,0 100%)"></div>
+ <div class="a" style="inset:0;background:var(--ink);clip-path:polygon(1100px 0,1108px 0,828px 100%,820px 100%)"></div>
+ <div class="a back">Leave<span>Esc</span></div>
+ <h1 class="a" style="left:72px;top:122px">Your side</h1>
+ <h1 class="a" style="right:72px;top:122px;color:#dfe3ea">Their side</h1>
+ <p class="a mid" style="left:72px;top:228px;font-size:24px">3 of 5 are here, 2 are ready</p>
+ <p class="a mid" style="right:72px;top:228px;font-size:24px">2 of 5 are here, 1 is ready</p>
+ <div class="a" style="left:72px;top:296px">
+  <div class="seat me"><i></i><div><div class="t">Alex</div><div class="w">Host, ready</div></div></div>
+  <div class="seat ok"><i></i><div><div class="t">Mara</div><div class="w">Ready</div></div><div class="p">24 ms</div></div>
+  <div class="seat"><i></i><div><div class="t">Tobi</div><div class="w">Packing</div></div><div class="p">38 ms</div></div>
+  <div class="seat open"><i></i><div class="t">Open</div></div>
+  <div class="seat open"><i></i><div class="t">Open</div></div>
+ </div>
+ <div class="a r" style="right:72px;top:296px">
+  <div class="seat ok"><i></i><div><div class="t">Vesper</div><div class="w">Ready</div></div><div class="p">31 ms</div></div>
+  <div class="seat"><i></i><div><div class="t">Wren</div><div class="w">Bot</div></div></div>
+  <div class="seat open"><i></i><div class="t">Open</div></div>
+  <div class="seat open"><i></i><div class="t">Open</div></div>
+  <div class="seat open"><i></i><div class="t">Open</div></div>
+ </div>
+ <div class="a" style="left:72px;top:752px;display:flex;gap:40px"><div class="link">Copy invite</div><div class="link">Add a bot</div><div class="link">Switch side</div></div>
+ <div class="a go"><div class="btn">Start the match</div><b>Inventory</b></div>
+ <div class="a" style="right:72px;bottom:84px;width:640px;text-align:right">
+  <h3>Team deathmatch on Harbour Front</h3>
+  <p style="font-size:23px;margin-top:12px;color:#e9ecf1">First side to 50 kills, or the most after 10 minutes</p>
+  <div class="link" style="margin-top:24px">Change the rules</div>
+ </div>
+</section>
+
+<section id="rules">
+ <div class="pic" style="background-image:url(../ui_premium/casual.jpg);filter:saturate(.6) brightness(.42)"></div>
+ <div class="a" style="inset:0;background:linear-gradient(270deg,rgba(9,16,32,.8),rgba(9,16,32,.35) 80%)"></div>
+ <div class="navy" style="clip-path:polygon(0 0,940px 0,660px 100%,0 100%)"></div>
+ <div class="a" style="inset:0;background:var(--ink);clip-path:polygon(940px 0,948px 0,668px 100%,660px 100%)"></div>
+ <div class="a back">Back<span>Esc</span></div>
+ <h1 class="a" style="left:72px;top:122px">Rules</h1>
+ <p class="a mid" style="left:72px;top:228px;font-size:24px">Everyone in the lobby sees a change at once.</p>
+ <div class="a" style="left:72px;top:300px;width:600px">
+  <div class="set"><div>Mode</div><div class="opts"><b>Team deathmatch</b><span>Free-for-all</span></div></div>
+  <div class="set"><div>Variant</div><div class="opts"><b>Standard</b><span>Skyshot</span><span>Launchers</span></div></div>
+  <div class="set"><div>Mag check</div><div class="opts"><b>Estimate</b><span>Exact rounds</span></div></div>
+  <div class="set"><div>Bot skill</div><div class="opts"><span>Recruit</span><b>Regular</b><span>Veteran</span><span>Elite</span></div></div>
+ </div>
+ <div class="a" style="left:1080px;top:246px;width:768px;display:grid;grid-template-columns:1fr 1fr;row-gap:14px">
+  <div class="set"><div>Kills to win</div><div class="step"><u>−</u>50<u>+</u></div></div>
+  <div class="set"><div>Minutes</div><div class="step"><u>−</u>10<u>+</u></div></div>
+  <div class="set"><div>Most players</div><div class="step"><u>−</u>10<u>+</u></div></div>
+  <div class="set"><div>Seconds to respawn</div><div class="step"><u>−</u>4<u>+</u></div></div>
+  <div class="set"><div>Magazines back per kill</div><div class="step"><u>−</u>1<u>+</u></div></div>
+  <div class="set"><div>Loadout points</div><div class="step"><u>−</u>12<u>+</u></div></div>
+  <div class="set"><div>Bots</div><div class="step"><u>−</u>5<u>+</u></div></div>
+  <div class="set"><div>Machines</div><div class="step"><u>−</u>0<u>+</u></div></div>
+  <div class="set" style="grid-column:1/3"><div>Updates sent to each player</div><div class="opts"><span>30 Hz</span><b>60 Hz</b><span>120 Hz</span></div><div class="mid" style="font-size:20px;margin-top:8px">About 5.6 Mbit/s of upload with 10 players</div></div>
+ </div>
+ <div class="a go"><div class="btn">Done</div></div>
+</section>
+<script>document.getElementById(location.hash.slice(1)||'raid').style.display='block'</script>

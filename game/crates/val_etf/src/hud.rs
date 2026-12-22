@@ -1,12 +1,9 @@
 //! In-match HUD: a compact, stylized readout instead of info panels (user direction).
 //!
-//! - **Vitals** (bottom left): the shield tank on top, a bar as long as the tank holds with its fuel in the
-//!   liquid's own colour (an empty tank says so: it takes a vial), then one row per region, like a boss bar: a
-//!   segmented HP bar (one segment per 10 points, so a region's size is its HP). Recent damage trails in orange. Bleeding and broken limbs show as chips on the row, only where
-//!   the mode's rules have them.
-//! - **No weapon panel.** A mag check leaves a small card (estimate + which magazine and ammo); reloads,
-//!   item use and fire-mode changes show briefly under the crosshair. With MAG CHECK on EXACT (an option, see
-//!   below) a round counter sits in the bottom right corner too.
+//! - **You** (bottom left): what you carry, the shield and the regions' health (`hud_pieces/body.rs`).
+//! - **The gun** (bottom right): its name and fire mode, and nothing about its rounds.
+//! - A mag check leaves the estimate over the gun's name for a moment; reloads, item use and fire-mode changes show
+//!   briefly under the crosshair. With MAG CHECK on EXACT (an option, see below) the rounds stay there.
 //! - Score (top centre, ally/enemy colours: your team and theirs, or in free-for-all your kills and the
 //!   leader's), kill feed (top right), crosshair and damage direction stay. Hit markers are drawn on the player
 //!   hit, not here (`render::hit_fx`).
@@ -23,11 +20,12 @@
 use crate::AppState;
 use crate::client::{ASSIST_POPUP_S, FeedEntry, Feedback};
 use crate::config::{Cli, Data};
+use crate::hud_pieces::style::{self, MID, PAPER, sentence};
 use crate::net::Session;
 use crate::render::ViewCamera;
 use crate::settings::{DamageFlash, Settings, Ultrawide, crosshair_rects, rgb_color};
 use crate::streaks::StreakLine;
-use crate::ui_kit::{self as kit, Face, UiFonts, abs, panel};
+use crate::ui_kit::{self as kit, Face, UiFonts, abs};
 use bevy::prelude::*;
 use bevy::ui::{ColorStop, RadialGradient, RadialGradientShape, UiPosition};
 use bevy::window::PrimaryWindow;
@@ -39,6 +37,8 @@ use vetf_sim::level::Team;
 use vetf_sim::throwable::{ThrowHand, ThrowKind, ThrowKit, ThrowSpec, ThrowStyle};
 use vetf_sim::weapon::{HeatLevel, MagCheckMode, MagEstimate, ReloadKind, WeaponAction, secs_to_ticks};
 
+pub(crate) mod sheet;
+
 pub struct HudPlugin;
 
 impl Plugin for HudPlugin {
@@ -48,10 +48,9 @@ impl Plugin for HudPlugin {
             .add_systems(
                 Update,
                 (
-                    update_vitals,
                     update_mag_card,
+                    update_gun_name,
                     update_ammo_counter,
-                    update_throwables,
                     update_action,
                     update_score,
                     update_crosshair,
@@ -89,23 +88,10 @@ fn hide_under_screens(
     }
 }
 
-/// The shield tank's row (hidden without a tank).
-#[derive(Component)]
-struct TankRow;
-
-/// HUD bars: px per point of HP or shield, points per segment, and the gap between segments.
-const PX_PER_POINT: f32 = 2.0;
-const SEG_POINTS: f32 = 10.0;
-const SEG_GAP: f32 = 3.0;
-const HP_H: f32 = 14.0;
-const SHIELD_H: f32 = 12.0;
-/// Recent damage stays visible this long, then drains at this rate (points per second).
-const GHOST_HOLD_S: f32 = 0.45;
-const GHOST_DRAIN: f32 = 90.0;
 /// A fire-mode change shows under the crosshair this long.
 const TOAST_S: f32 = 1.2;
 /// Kill streaks: the feed's streak tag, the banner, the toast and the counter (a warm gold, like the aura).
-const STREAK_GOLD: Color = Color::srgb(1.0, 0.76, 0.33);
+pub(crate) const STREAK_GOLD: Color = Color::srgb(1.0, 0.76, 0.33);
 /// The most KILL FEED LINES offers; the setting shows 3, 5 or 7 of them.
 const FEED_ROWS: usize = 7;
 /// The camera's vertical field of view when there is no perspective view camera (render.rs's default).
@@ -120,40 +106,11 @@ const FLASH_REDUCED: f32 = 0.08;
 const FLASH_S: f32 = 0.45;
 
 #[derive(Component)]
-struct RowLabel(Zone);
-#[derive(Component)]
-struct HpSeg;
-#[derive(Component)]
-struct HpFill(Zone, usize);
-#[derive(Component)]
-struct GhostFill(Zone, usize);
-#[derive(Component)]
-struct ShieldSeg(usize);
-#[derive(Component)]
-struct ShieldFill(usize);
-#[derive(Component, Clone, Copy, PartialEq, Eq)]
-enum Chip {
-    Bleed,
-    Broken,
-    Heal,
-}
-#[derive(Component)]
-struct ZoneChip(Zone, Chip);
-#[derive(Component)]
-struct VitalsHeader;
-#[derive(Component)]
-struct VitalsStatus;
-#[derive(Component)]
 struct MagCardRoot;
 #[derive(Component)]
 struct MagCardEstimate;
 #[derive(Component)]
 struct MagCardMag;
-#[derive(Component)]
-struct MagCardSegment(u8);
-/// The mag check card's footnote (estimate or exact count).
-#[derive(Component)]
-struct MagCardNote;
 /// The permanent round counter (MAG CHECK on EXACT only).
 #[derive(Component)]
 struct AmmoCounterRoot;
@@ -161,15 +118,13 @@ struct AmmoCounterRoot;
 struct AmmoCounterRounds;
 #[derive(Component)]
 struct AmmoCounterMag;
-/// The throwables carried (bottom right, under the magazine cards).
+/// The gun's name and its fire mode.
 #[derive(Component)]
-struct ThrowRoot;
+struct GunRoot;
 #[derive(Component)]
-struct ThrowSlot(ThrowKind);
-
-/// The UGL's line in the throwables panel.
+struct GunName;
 #[derive(Component)]
-struct UglSlot;
+struct GunMode;
 #[derive(Component)]
 struct ActionRoot;
 #[derive(Component)]
@@ -184,11 +139,6 @@ struct ScoreRoot;
 struct ScoreAlly;
 #[derive(Component)]
 struct ScoreEnemy;
-/// A team score box: yours (ally colour) or theirs (enemy colour).
-#[derive(Component)]
-struct ScoreBox {
-    enemy: bool,
-}
 #[derive(Component)]
 struct MatchClock;
 #[derive(Component)]
@@ -223,11 +173,6 @@ enum Part {
 /// The ASSIST popup under the crosshair.
 #[derive(Component)]
 struct AssistPopup;
-/// The kill streak counter, left of the vitals, and its number.
-#[derive(Component)]
-struct StreakCounter;
-#[derive(Component)]
-struct StreakCount;
 /// Your kill streak reward toast.
 #[derive(Component)]
 struct StreakToastText;
@@ -266,20 +211,7 @@ fn update_connecting(session: Res<Session>, mut q: Query<&mut Text, With<Connect
     }
 }
 
-/// Segment widths (px) for a bar of `max` points.
-fn segments(max: f32) -> Vec<f32> {
-    let n = (max / SEG_POINTS).ceil().max(0.0) as usize;
-    (0..n).map(|i| (max - i as f32 * SEG_POINTS).min(SEG_POINTS) * PX_PER_POINT - SEG_GAP).collect()
-}
-
-/// How full segment `i` of a bar of `max` points is at `value` points (the last segment may be short).
-fn seg_fill(value: f32, max: f32, i: usize) -> f32 {
-    let start = i as f32 * SEG_POINTS;
-    let size = (max - start).min(SEG_POINTS);
-    if size <= 0.0 { 0.0 } else { ((value - start) / size).clamp(0.0, 1.0) }
-}
-
-fn spawn_hud(mut commands: Commands, data: Res<Data>, fonts: Res<UiFonts>) {
+fn spawn_hud(mut commands: Commands, fonts: Res<UiFonts>) {
     // The canvas: HUD SCALE scales it about the screen centre, and on ultrawide screens it can keep 16:9.
     let root = commands
         .spawn((
@@ -299,240 +231,55 @@ fn spawn_hud(mut commands: Commands, data: Res<Data>, fonts: Res<UiFonts>) {
         .spawn((HudSafeArea, abs(Some(32.0), Some(32.0), Some(32.0), Some(32.0)), Pickable::IGNORE, ChildOf(root)))
         .id();
 
-    // --- bottom left: the kill streak counter, then the vitals
-    let bottom_left = commands
-        .spawn((
-            Node { align_items: AlignItems::FlexEnd, column_gap: px(10), ..abs(Some(0.0), None, None, Some(0.0)) },
-            Pickable::IGNORE,
-            ChildOf(edges),
-        ))
-        .id();
-    // The streak counter, just left of the health block: its slot is kept in team deathmatch and free-for-all
-    // (so the vitals never jump when it appears) and gone in the gun range.
+    // The corners under and behind the text: a soft dark, so it reads on a bright sky.
     commands.spawn((
-        StreakCounter,
-        kit::panel_bg(
-            Node {
-                flex_direction: FlexDirection::Column,
-                align_items: AlignItems::Center,
-                padding: UiRect::axes(px(8), px(8)),
-                row_gap: px(2),
-                width: px(68),
-                display: Display::None,
-                ..default()
-            },
-            kit::PANEL.with_alpha(0.45),
-        ),
-        Visibility::Hidden,
-        ChildOf(bottom_left),
-        children![
-            (StreakCount, fonts.text("", Face::Display, 700, 30.0, STREAK_GOLD, 0.0)),
-            fonts.text("STREAK", Face::Display, 700, 11.0, kit::TEXT_MID, 0.16),
-        ],
+        abs(Some(0.0), Some(0.0), Some(0.0), Some(0.0)),
+        corner_shade(),
+        ZIndex(-1),
+        Pickable::IGNORE,
+        ChildOf(root),
     ));
-    let vitals = commands
-        .spawn((
-            kit::panel_bg(
-                Node {
-                    flex_direction: FlexDirection::Column,
-                    padding: UiRect::axes(px(14), px(12)),
-                    row_gap: px(7),
-                    ..default()
-                },
-                kit::PANEL.with_alpha(0.45),
-            ),
-            ChildOf(bottom_left),
-        ))
-        .id();
-    commands.spawn((
-        Node { column_gap: px(10), align_items: AlignItems::Center, margin: UiRect::bottom(px(2)), ..default() },
-        ChildOf(vitals),
-        children![
-            (VitalsHeader, fonts.text("", Face::Display, 700, 14.0, kit::TEXT_MID, 0.14)),
-            (VitalsStatus, fonts.text("", Face::Display, 700, 14.0, kit::WARN, 0.14)),
-        ],
-    ));
-    // The shield tank: segments for the largest one, so every tank fits; a loadout shows its own.
-    let tank_row = commands
-        .spawn((
-            TankRow,
-            Node {
-                align_items: AlignItems::Center,
-                column_gap: px(8),
-                margin: UiRect::bottom(px(3)),
-                display: Display::None,
-                ..default()
-            },
-            ChildOf(vitals),
-        ))
-        .id();
-    commands.spawn((
-        fonts.text("SHIELD", Face::Display, 700, 14.0, kit::TEXT_MID, 0.16),
-        Node { width: px(54), ..default() },
-        ChildOf(tank_row),
-    ));
-    let gauge = commands.spawn((Node { height: px(SHIELD_H), ..default() }, ChildOf(tank_row))).id();
-    for (i, w) in segments(data.shield.capacity(vetf_sim::shield::GRADES)).into_iter().enumerate() {
-        commands.spawn((
-            ShieldSeg(i),
-            Node { width: px(w), height: percent(100), margin: UiRect::right(px(SEG_GAP)), ..default() },
-            BackgroundColor(kit::UNLIT),
-            ChildOf(gauge),
-            children![(
-                ShieldFill(i),
-                Node { width: percent(0), height: percent(100), ..default() },
-                BackgroundColor(kit::tier_color(1))
-            )],
-        ));
-    }
-    for zone in Zone::ALL {
-        let row = commands
-            .spawn((Node { align_items: AlignItems::Center, column_gap: px(8), ..default() }, ChildOf(vitals)))
-            .id();
-        commands.spawn((
-            RowLabel(zone),
-            fonts.text(zone.label(), Face::Display, 700, 14.0, kit::TEXT_MID, 0.16),
-            Node { width: px(54), ..default() },
-            ChildOf(row),
-        ));
-        let bars = commands
-            .spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(2), ..default() }, ChildOf(row)))
-            .id();
-        let hp = commands.spawn((Node { height: px(HP_H), ..default() }, ChildOf(bars))).id();
-        for (i, w) in segments(data.armor.zone_hp[zone]).into_iter().enumerate() {
-            commands.spawn((
-                HpSeg,
-                Node { width: px(w), height: percent(100), margin: UiRect::right(px(SEG_GAP)), ..default() },
-                BackgroundColor(kit::UNLIT),
-                ChildOf(hp),
-                children![
-                    (
-                        GhostFill(zone, i),
-                        Node { position_type: PositionType::Absolute, height: percent(100), ..default() },
-                        BackgroundColor(kit::HP_DMG)
-                    ),
-                    (
-                        HpFill(zone, i),
-                        Node { position_type: PositionType::Absolute, height: percent(100), ..default() },
-                        BackgroundColor(kit::HP_OK)
-                    ),
-                ],
-            ));
-        }
-        for (chip, label, bg, ink) in [
-            (Chip::Bleed, "BLEED", kit::BLEED, kit::TEXT_HI),
-            (Chip::Broken, "BROKEN", kit::HP_DMG, kit::BG0),
-            (Chip::Heal, "+ HEAL", kit::HEAL, kit::BG0),
-        ] {
-            commands.spawn((
-                ZoneChip(zone, chip),
-                Node {
-                    padding: UiRect::axes(px(6), px(1)),
-                    border_radius: BorderRadius::all(px(2)),
-                    display: Display::None,
-                    ..default()
-                },
-                BackgroundColor(bg),
-                ChildOf(row),
-                children![fonts.text(label, Face::Display, 700, 13.0, ink, 0.12)],
-            ));
-        }
-    }
 
-    // --- bottom right: the mag check card, over the round counter (MAG CHECK on EXACT only)
+    // --- bottom right: the gun; over it the mag check's estimate, or the rounds (MAG CHECK on EXACT only)
     let corner = commands
         .spawn((
+            GunRoot,
             Node {
                 flex_direction: FlexDirection::Column,
                 align_items: AlignItems::FlexEnd,
-                row_gap: px(8),
-                ..abs(None, Some(0.0), None, Some(0.0))
+                ..abs(None, Some(4.0), None, Some(4.0))
             },
             Pickable::IGNORE,
             ChildOf(edges),
         ))
         .id();
-    let card = commands
-        .spawn((
-            MagCardRoot,
-            panel(Node {
-                flex_direction: FlexDirection::Column,
-                padding: UiRect::all(px(12)),
-                row_gap: px(6),
-                width: px(240),
-                ..default()
-            }),
-            Visibility::Hidden,
-            ChildOf(corner),
-        ))
-        .id();
+    let line = |display| Node {
+        flex_direction: FlexDirection::Column,
+        align_items: AlignItems::FlexEnd,
+        margin: UiRect::bottom(px(14)),
+        display,
+        ..default()
+    };
     commands.spawn((
-        Node { justify_content: JustifyContent::SpaceBetween, ..default() },
-        ChildOf(card),
-        children![(fonts.lbl("MAG CHECK")), (MagCardMag, fonts.text("", Face::Display, 700, 13.0, kit::TEXT, 0.12))],
+        MagCardRoot,
+        line(Display::None),
+        ChildOf(corner),
+        children![
+            (MagCardEstimate, style::body(&fonts, "", 26.0, PAPER)),
+            (MagCardMag, style::body(&fonts, "", 18.0, MID)),
+        ],
     ));
-    commands.spawn((MagCardEstimate, fonts.text("", Face::Display, 700, 26.0, kit::TEXT_HI, 0.04), ChildOf(card)));
-    let segs = commands.spawn((Node { column_gap: px(3), height: px(6), ..default() }, ChildOf(card))).id();
-    for i in 0..6 {
-        commands.spawn((
-            MagCardSegment(i),
-            Node { flex_grow: 1.0, height: percent(100), ..default() },
-            BackgroundColor(kit::UNLIT),
-            ChildOf(segs),
-        ));
-    }
-    commands.spawn((MagCardNote, fonts.micro(ESTIMATE_NOTE), ChildOf(card)));
-    // The round counter: which magazine, and its rounds out of the capacity.
-    let counter = commands
-        .spawn((
-            AmmoCounterRoot,
-            panel(Node {
-                flex_direction: FlexDirection::Column,
-                padding: UiRect::axes(px(12), px(10)),
-                row_gap: px(4),
-                width: px(240),
-                display: Display::None,
-                ..default()
-            }),
-            ChildOf(corner),
-        ))
-        .id();
     commands.spawn((
-        Node { justify_content: JustifyContent::SpaceBetween, ..default() },
-        ChildOf(counter),
-        children![(fonts.lbl("ROUNDS")), (AmmoCounterMag, fonts.text("", Face::Display, 700, 13.0, kit::TEXT, 0.12))],
+        AmmoCounterRoot,
+        line(Display::None),
+        ChildOf(corner),
+        children![
+            (AmmoCounterRounds, style::title(&fonts, "", 34.0, PAPER)),
+            (AmmoCounterMag, style::body(&fonts, "", 18.0, MID)),
+        ],
     ));
-    commands.spawn((AmmoCounterRounds, fonts.text("", Face::Display, 700, 30.0, kit::TEXT_HI, 0.04), ChildOf(counter)));
-    // The throwables carried: each kind with its key and how many are left (grenades are counted: the no-counter
-    // rule is about rounds).
-    let throws = commands
-        .spawn((
-            ThrowRoot,
-            panel(Node {
-                justify_content: JustifyContent::SpaceBetween,
-                padding: UiRect::axes(px(12), px(8)),
-                column_gap: px(14),
-                min_width: px(240),
-                display: Display::None,
-                ..default()
-            }),
-            ChildOf(corner),
-        ))
-        .id();
-    for kind in ThrowKind::ALL {
-        commands.spawn((
-            ThrowSlot(kind),
-            fonts.text("", Face::Display, 700, 13.0, kit::TEXT, 0.12),
-            Node::default(),
-            ChildOf(throws),
-        ));
-    }
-    commands.spawn((
-        UglSlot,
-        fonts.text("", Face::Display, 700, 13.0, kit::TEXT, 0.12),
-        Node { display: Display::None, ..default() },
-        ChildOf(throws),
-    ));
+    commands.spawn((GunName, style::title(&fonts, "", 44.0, PAPER), ChildOf(corner)));
+    commands.spawn((GunMode, style::body(&fonts, "", 20.0, MID), ChildOf(corner)));
 
     // --- action readout (under the crosshair): reload, item use, mag check, fire mode
     commands.spawn((
@@ -550,15 +297,15 @@ fn spawn_hud(mut commands: Commands, data: Res<Data>, fonts: Res<UiFonts>) {
         Visibility::Hidden,
         ChildOf(root),
         children![
-            (ActionText, fonts.text("", Face::Display, 700, 14.0, kit::TEXT_HI, 0.14)),
+            (ActionText, style::body(&fonts, "", 20.0, PAPER)),
             (
                 ActionTrack,
                 Node { width: px(180), height: px(3), ..default() },
-                BackgroundColor(kit::STROKE_MID),
+                BackgroundColor(style::INK.with_alpha(0.6)),
                 children![(
                     ActionFill,
                     Node { width: percent(0), height: percent(100), ..default() },
-                    BackgroundColor(kit::TEXT_HI)
+                    BackgroundColor(PAPER)
                 )]
             ),
         ],
@@ -574,11 +321,7 @@ fn spawn_hud(mut commands: Commands, data: Res<Data>, fonts: Res<UiFonts>) {
             ..abs(Some(0.0), None, None, None)
         },
         ChildOf(root),
-        children![(
-            AssistPopup,
-            fonts.text("ASSIST", Face::Display, 700, 15.0, kit::TEXT_HI, 0.24),
-            Visibility::Hidden
-        )],
+        children![(AssistPopup, style::body(&fonts, "Assist", 20.0, PAPER), Visibility::Hidden)],
     ));
 
     // --- kill streak reward toast (yours), under the action readout
@@ -591,7 +334,7 @@ fn spawn_hud(mut commands: Commands, data: Res<Data>, fonts: Res<UiFonts>) {
             ..abs(Some(0.0), None, None, None)
         },
         ChildOf(root),
-        children![(StreakToastText, fonts.text("", Face::Display, 700, 14.0, STREAK_GOLD, 0.14), Visibility::Hidden)],
+        children![(StreakToastText, style::body(&fonts, "", 20.0, STREAK_GOLD), Visibility::Hidden)],
     ));
 
     // --- kill streak banner (map-wide, an announced tier): a caption over a headline, above the death banner
@@ -602,69 +345,38 @@ fn spawn_hud(mut commands: Commands, data: Res<Data>, fonts: Res<UiFonts>) {
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Center,
             row_gap: px(2),
-            ..abs(None, None, Some(118.0), None)
+            ..abs(None, None, Some(176.0), None)
         },
         Visibility::Hidden,
         ChildOf(root),
         children![
-            (StreakBannerCaption, fonts.text("", Face::Display, 700, 15.0, STREAK_GOLD, 0.3)),
-            (StreakBannerHeadline, fonts.text("", Face::Display, 700, 30.0, kit::TEXT_HI, 0.06)),
+            (StreakBannerCaption, style::body(&fonts, "", 20.0, STREAK_GOLD)),
+            (StreakBannerHeadline, style::title(&fonts, "", 38.0, PAPER)),
         ],
     ));
 
-    // --- score (top centre)
-    // Hidden until the match state says which mode this is: the range has no teams (no team boxes).
+    // --- the clock under the compass, the scores either side of it, and a line under it
     commands.spawn((
         ScoreRoot,
         Node {
             width: percent(100),
-            justify_content: JustifyContent::Center,
+            flex_direction: FlexDirection::Column,
+            align_items: AlignItems::Center,
             display: Display::None,
-            ..abs(None, None, Some(0.0), None)
+            ..abs(None, None, Some(70.0), None)
         },
         ChildOf(edges),
-        children![(
-            Node { column_gap: px(3), align_items: AlignItems::Stretch, ..default() },
-            children![
-                (
-                    ScoreBox { enemy: false },
-                    Node {
-                        width: px(64),
-                        display: Display::None,
-                        justify_content: JustifyContent::Center,
-                        align_items: AlignItems::Center,
-                        ..default()
-                    },
-                    BackgroundColor(kit::ALLY.with_alpha(0.92)),
-                    children![(ScoreAlly, fonts.text("0", Face::Display, 700, 30.0, kit::BG0, 0.0))]
-                ),
-                (
-                    panel(Node {
-                        padding: UiRect::axes(px(18), px(4)),
-                        flex_direction: FlexDirection::Column,
-                        align_items: AlignItems::Center,
-                        min_width: px(128),
-                        ..default()
-                    }),
-                    children![
-                        (MatchClock, fonts.text("", Face::Display, 700, 24.0, kit::TEXT_HI, 0.04)),
-                        (MatchSub, fonts.micro("")),
-                    ]
-                ),
-                (
-                    ScoreBox { enemy: true },
-                    Node {
-                        width: px(64),
-                        display: Display::None,
-                        justify_content: JustifyContent::Center,
-                        align_items: AlignItems::Center,
-                        ..default()
-                    },
-                    BackgroundColor(kit::ENEMY.with_alpha(0.92)),
-                    children![(ScoreEnemy, fonts.text("0", Face::Display, 700, 30.0, kit::BG0, 0.0))]
-                ),
-            ]
-        )],
+        children![
+            (
+                Node { column_gap: px(22), align_items: AlignItems::Center, ..default() },
+                children![
+                    (side(JustifyContent::FlexEnd), children![(ScoreAlly, style::title(&fonts, "", 34.0, PAPER))]),
+                    (MatchClock, style::title(&fonts, "", 26.0, PAPER)),
+                    (side(JustifyContent::FlexStart), children![(ScoreEnemy, style::title(&fonts, "", 34.0, PAPER))]),
+                ]
+            ),
+            (MatchSub, style::body(&fonts, "", 17.0, MID)),
+        ],
     ));
 
     // --- kill feed (top right)
@@ -673,8 +385,7 @@ fn spawn_hud(mut commands: Commands, data: Res<Data>, fonts: Res<UiFonts>) {
             Node {
                 flex_direction: FlexDirection::Column,
                 align_items: AlignItems::FlexEnd,
-                row_gap: px(4),
-                ..abs(None, Some(0.0), Some(0.0), None)
+                ..abs(None, Some(4.0), Some(0.0), None)
             },
             ChildOf(edges),
         ))
@@ -682,21 +393,21 @@ fn spawn_hud(mut commands: Commands, data: Res<Data>, fonts: Res<UiFonts>) {
     for i in 0..FEED_ROWS {
         commands.spawn((
             FeedRow(i),
-            panel(Node {
-                padding: UiRect::axes(px(10), px(4)),
-                column_gap: px(8),
+            Node {
+                column_gap: px(10),
+                height: px(crate::hud_pieces::FEED_ROW_PX),
                 align_items: AlignItems::Center,
                 display: Display::None,
                 ..default()
-            }),
+            },
             ChildOf(feed),
             children![
-                (FeedPart(i, Part::Lead), fonts.text("", Face::Display, 700, 15.0, kit::TEXT, 0.04)),
-                (FeedPart(i, Part::Helper), fonts.text("", Face::Display, 700, 13.0, kit::TEXT, 0.04)),
-                (FeedPart(i, Part::Cause), fonts.text("", Face::Display, 700, 13.0, kit::TEXT_MID, 0.08)),
-                (FeedPart(i, Part::Mid), fonts.text(">", Face::Display, 700, 15.0, kit::TEXT_LOW, 0.0)),
-                (FeedPart(i, Part::Victim), fonts.text("", Face::Display, 700, 15.0, kit::TEXT, 0.04)),
-                (FeedPart(i, Part::Tag), fonts.text("", Face::Display, 700, 11.0, kit::WARN, 0.16)),
+                (FeedPart(i, Part::Lead), style::body(&fonts, "", 21.0, PAPER)),
+                (FeedPart(i, Part::Helper), style::body(&fonts, "", 18.0, PAPER)),
+                (FeedPart(i, Part::Cause), style::body(&fonts, "", 18.0, PAPER)),
+                (FeedPart(i, Part::Mid), style::body(&fonts, ">", 18.0, MID)),
+                (FeedPart(i, Part::Victim), style::body(&fonts, "", 21.0, PAPER)),
+                (FeedPart(i, Part::Tag), style::body(&fonts, "", 18.0, PAPER)),
             ],
         ));
     }
@@ -759,135 +470,35 @@ fn spawn_hud(mut commands: Commands, data: Res<Data>, fonts: Res<UiFonts>) {
         CenterBanner,
         Node { width: percent(100), justify_content: JustifyContent::Center, ..abs(None, None, Some(200.0), None) },
         ChildOf(root),
-        children![(fonts.text("", Face::Display, 700, 34.0, kit::TEXT_HI, 0.06), TextLayout::justify(Justify::Center))],
+        children![(
+            fonts.text("", Face::Display, 700, 40.0, PAPER, 0.0),
+            style::shadow(),
+            TextLayout::justify(Justify::Center)
+        )],
     ));
 }
 
-/// Recent-damage trail per region: the value shown, the last HP seen, and seconds before it drains.
-#[derive(Default)]
-struct Ghost {
-    shown: [f32; 4],
-    last: [f32; 4],
-    hold: [f32; 4],
+/// A score's place beside the clock: as wide on both sides, so the clock stays in the middle.
+fn side(justify: JustifyContent) -> Node {
+    Node { min_width: px(48), justify_content: justify, ..default() }
 }
 
-impl Ghost {
-    fn step(&mut self, i: usize, hp: f32, dt: f32) {
-        if hp < self.last[i] {
-            self.hold[i] = GHOST_HOLD_S;
-        }
-        self.hold[i] -= dt;
-        if self.hold[i] <= 0.0 {
-            self.shown[i] -= GHOST_DRAIN * dt;
-        }
-        self.shown[i] = self.shown[i].max(hp);
-        self.last[i] = hp;
-    }
-}
-
-#[allow(clippy::type_complexity, clippy::too_many_arguments)]
-fn update_vitals(
-    me: Query<(&Vitals, &PlayerLoadout, Option<&PlayerItems>), With<Controlled>>,
-    matches: Query<&MatchState>,
-    data: Res<Data>,
-    time: Res<Time>,
-    mut ghost: Local<Ghost>,
-    mut hp_fill: Query<(&HpFill, &mut Node, &mut BackgroundColor), (Without<GhostFill>, Without<ShieldFill>)>,
-    mut ghost_fill: Query<(&GhostFill, &mut Node), (Without<HpFill>, Without<ShieldFill>)>,
-    mut shield_seg: Query<(&ShieldSeg, &mut Node), (Without<HpFill>, Without<GhostFill>, Without<ShieldFill>)>,
-    mut shield_fill: Query<(&ShieldFill, &mut Node, &mut BackgroundColor), (Without<HpFill>, Without<ShieldSeg>)>,
-    mut labels: Query<(&RowLabel, &mut TextColor)>,
-    mut chips: Query<
-        (&ZoneChip, &mut Node),
-        (Without<HpFill>, Without<GhostFill>, Without<ShieldSeg>, Without<ShieldFill>, Without<TankRow>),
-    >,
-    mut tank_row: Query<
-        &mut Node,
-        (With<TankRow>, Without<HpFill>, Without<GhostFill>, Without<ShieldSeg>, Without<ShieldFill>),
-    >,
-    mut header: Query<&mut Text, (With<VitalsHeader>, Without<VitalsStatus>)>,
-    mut status: Query<&mut Text, (With<VitalsStatus>, Without<VitalsHeader>)>,
-) {
-    let Some((v, lo, items)) = me.iter().next() else { return };
-    let rules = matches.iter().next().map_or(vetf_sim::data::Ruleset::FULL, |m| m.rules);
-    let tank = lo.0.tank;
-    let dt = time.delta_secs();
-    for z in Zone::ALL {
-        ghost.step(z.index(), v.health.hp[z].max(0.0), dt);
-    }
-    // Each value only when it changed: a write marks the node changed, and Bevy's UI layout redoes it (DESIGN_DELTAS 95:
-    // these bars were most of the 230 UI nodes laid out again every frame).
-    for (f, mut node, mut bg) in &mut hp_fill {
-        let (hp, max) = (v.health.hp[f.0].max(0.0), v.health.max[f.0]);
-        set_width(&mut node, percent(seg_fill(hp, max, f.1) * 100.0));
-        bg.set_if_neq(BackgroundColor(if hp / max.max(1.0) < 0.35 { kit::HP_CRIT } else { kit::HP_OK }));
-    }
-    for (g, mut node) in &mut ghost_fill {
-        set_width(&mut node, percent(seg_fill(ghost.shown[g.0.index()], v.health.max[g.0], g.1) * 100.0));
-    }
-    for mut node in &mut tank_row {
-        let display = if tank.grade > 0 { Display::Flex } else { Display::None };
-        if node.display != display {
-            node.display = display;
-        }
-    }
-    let segs = segments(tank.capacity);
-    for (s, mut node) in &mut shield_seg {
-        let display = if s.0 < segs.len() { Display::Flex } else { Display::None };
-        if node.display != display {
-            node.display = display;
-        }
-        if let Some(w) = segs.get(s.0) {
-            set_width(&mut node, px(*w));
-        }
-    }
-    let look = crate::render::port::PortLook::embedded();
-    let readout = crate::render::port::ShieldReadout::of(&data, look, &lo.0, v, items.map(|i| &i.0));
-    let shown = readout.shown(&data);
-    for (f, mut node, mut bg) in &mut shield_fill {
-        let fill = seg_fill(shown, tank.capacity, f.0);
-        set_width(&mut node, percent(fill * 100.0));
-        // What a refuel is still pouring in is not a shield yet: paler until it is done.
-        let there = fill <= seg_fill(v.shield.fuel, tank.capacity, f.0) + 1e-4;
-        let color = kit::tier_color(readout.shown_fluid()).with_alpha(if there { 1.0 } else { 0.55 });
-        bg.set_if_neq(BackgroundColor(color));
-    }
-    let healing = items
-        .filter(|_| !v.health.dead)
-        .and_then(|i| i.0.using)
-        .and_then(|u| Some((u.zone, data.items.spec(lo.0.kit.get(u.slot as usize)?).scope)));
-    for (label, mut c) in &mut labels {
-        c.set_if_neq(TextColor(if v.health.hp[label.0] <= 0.0 { kit::HP_CRIT } else { kit::TEXT_MID }));
-    }
-    for (chip, mut node) in &mut chips {
-        let z = chip.0;
-        let on = match chip.1 {
-            Chip::Bleed => rules.bleeding && v.health.bleeding.active[z] > 0.0,
-            Chip::Broken => v.wounds.broken.contains(z),
-            Chip::Heal => match healing {
-                Some((Some(hz), _)) => hz == z,
-                Some((None, _)) => true,
-                None => false,
-            },
-        };
-        let display = if on { Display::Flex } else { Display::None };
-        if node.display != display {
-            node.display = display;
-        }
-    }
-    for mut t in &mut header {
-        set_text(&mut t, shield_header(tank.grade, lo.0.weight));
-    }
-    for mut t in &mut status {
-        let mut parts: Vec<&str> = vec![];
-        if tank.grade > 0 && !v.shield.is_up() && !v.health.dead {
-            parts.push("SHIELD OFF · NEEDS A VIAL");
-        }
-        if v.protected_s > 0.0 {
-            parts.push("PROTECTED");
-        }
-        set_text(&mut t, parts.join("  "));
-    }
+/// The dark behind the HUD's corners and its top edge.
+fn corner_shade() -> BackgroundGradient {
+    let ink = style::INK;
+    let blob = |at: UiPosition, w: f32, h: f32, a: f32| {
+        RadialGradient::new(
+            at,
+            RadialGradientShape::Ellipse(px(w), px(h)),
+            vec![ColorStop::new(ink.with_alpha(a), percent(0)), ColorStop::new(ink.with_alpha(0.0), percent(100))],
+        )
+    };
+    BackgroundGradient(vec![
+        blob(UiPosition::BOTTOM_LEFT, 900.0, 420.0, 0.7).into(),
+        blob(UiPosition::BOTTOM_RIGHT, 760.0, 380.0, 0.6).into(),
+        blob(UiPosition::TOP_RIGHT, 900.0, 420.0, 0.6).into(),
+        blob(UiPosition::TOP, 520.0, 190.0, 0.72).into(),
+    ])
 }
 
 /// A node's width, written only when it changes (a write marks the node changed: the UI lays it out again).
@@ -903,16 +514,6 @@ fn set_text(text: &mut Mut<Text>, value: String) {
         text.0 = value;
     }
 }
-
-/// The vitals panel's header: the shield tank and what it weighs, `SHIELD II  /  MEDIUM`, or `NO SHIELD`.
-fn shield_header(grade: u8, weight: vetf_sim::data::WeightClass) -> String {
-    let name = crate::loadout::tank_name(grade);
-    if grade > 0 { format!("{name}  /  {}", weight.label()) } else { name }
-}
-
-/// The mag check card's footnote with the estimate, and with the exact count.
-const ESTIMATE_NOTE: &str = "AN ESTIMATE, NOT A COUNT";
-const EXACT_NOTE: &str = "EXACT COUNT · MAG CHECK: EXACT";
 
 /// How this player reads their rounds: in team deathmatch and free-for-all the host's MAG CHECK match setting
 /// (everyone plays with the same); in the gun range (or with no match yet) the player's own, from Settings >
@@ -939,48 +540,85 @@ fn ammo_counter_text(mode: MagCheckMode, rounds: u16, capacity: u16) -> Option<S
     mode.is_exact().then(|| rounds_text(rounds, capacity))
 }
 
-/// The mag check card's headline and footnote: the estimate, or with MAG CHECK on EXACT the exact rounds.
-fn mag_card_lines(mode: MagCheckMode, estimate: MagEstimate, rounds: u16, capacity: u16) -> (String, &'static str) {
+/// What a mag check says: the estimate, or with MAG CHECK on EXACT the exact rounds.
+fn mag_card_line(mode: MagCheckMode, estimate: MagEstimate, rounds: u16, capacity: u16) -> String {
     match mode {
-        MagCheckMode::Estimate => (estimate.label().to_string(), ESTIMATE_NOTE),
-        MagCheckMode::Exact => (rounds_text(rounds, capacity), EXACT_NOTE),
+        MagCheckMode::Estimate => format!("{} left", sentence(estimate.label())),
+        MagCheckMode::Exact => rounds_text(rounds, capacity),
     }
 }
 
-#[allow(clippy::type_complexity, clippy::too_many_arguments)]
+/// Which magazine and what is in it: "Magazine 2, M855".
+fn magazine_text(slot: u8, ammo: &str) -> String {
+    format!("Magazine {}, {ammo}", slot + 1)
+}
+
+fn show(node: &mut Mut<Node>, on: bool) {
+    let display = if on { Display::Flex } else { Display::None };
+    if node.display != display {
+        node.display = display;
+    }
+}
+
+/// A mag check's answer over the gun's name.
+#[allow(clippy::type_complexity)]
 fn update_mag_card(
     me: Query<(&PlayerWeapon, &PlayerLoadout), With<Controlled>>,
     matches: Query<&MatchState>,
     settings: Res<Settings>,
-    mut root: Query<&mut Visibility, With<MagCardRoot>>,
-    mut est: Query<&mut Text, (With<MagCardEstimate>, Without<MagCardMag>, Without<MagCardNote>)>,
-    mut mag: Query<&mut Text, (With<MagCardMag>, Without<MagCardEstimate>, Without<MagCardNote>)>,
-    mut note: Query<&mut Text, (With<MagCardNote>, Without<MagCardEstimate>, Without<MagCardMag>)>,
-    mut segs: Query<(&MagCardSegment, &mut BackgroundColor)>,
+    mut root: Query<&mut Node, With<MagCardRoot>>,
+    mut est: Query<&mut Text, (With<MagCardEstimate>, Without<MagCardMag>)>,
+    mut mag: Query<&mut Text, (With<MagCardMag>, Without<MagCardEstimate>)>,
 ) {
     let card = me.iter().next().and_then(|(w, lo)| Some((w.0.card?, &w.0, lo)));
-    for mut v in &mut root {
-        *v = if card.is_some() { Visibility::Inherited } else { Visibility::Hidden };
+    for mut n in &mut root {
+        show(&mut n, card.is_some());
     }
     let Some((card, w, lo)) = card else { return };
     let rounds = w.rounds.get(card.slot as usize).copied().unwrap_or(0);
-    let (headline, footnote) =
-        mag_card_lines(current_mag_check(&matches, &settings), card.estimate, rounds, lo.0.held(w).mag_capacity);
+    let gun = lo.0.held(w);
+    let line = mag_card_line(current_mag_check(&matches, &settings), card.estimate, rounds, gun.mag_capacity);
     for mut t in &mut est {
-        if t.0 != headline {
-            t.0.clone_from(&headline);
-        }
-    }
-    for mut t in &mut note {
-        if t.0 != footnote {
-            t.0 = footnote.into();
-        }
+        set_text(&mut t, line.clone());
     }
     for mut t in &mut mag {
-        set_text(&mut t, format!("MAG {}  {}", card.slot + 1, lo.0.held(w).ammo(card.slot).label));
+        set_text(&mut t, magazine_text(card.slot, &gun.ammo(card.slot).label));
     }
-    for (s, mut bg) in &mut segs {
-        bg.set_if_neq(BackgroundColor(if s.0 == card.estimate.segment() { kit::TEXT_HI } else { kit::UNLIT }));
+}
+
+/// A gun's name without its type: "AR-7 Mako" is the Mako.
+pub(crate) fn gun_name(name: &str) -> &str {
+    name.split_once(' ').map_or(name, |(_, n)| n)
+}
+
+pub(crate) fn fire_mode_name(m: FireMode) -> &'static str {
+    match m {
+        FireMode::Auto => "Automatic",
+        FireMode::Semi => "Single shots",
+        FireMode::Bolt => "Bolt action",
+        FireMode::Pump => "Pump action",
+    }
+}
+
+/// The gun in hand, while alive (a melee-only frame has none).
+#[allow(clippy::type_complexity)]
+fn update_gun_name(
+    me: Query<(&PlayerWeapon, &PlayerLoadout, &Vitals), With<Controlled>>,
+    data: Res<Data>,
+    mut root: Query<&mut Node, With<GunRoot>>,
+    mut name: Query<&mut Text, (With<GunName>, Without<GunMode>)>,
+    mut mode: Query<&mut Text, (With<GunMode>, Without<GunName>)>,
+) {
+    let gun = me.iter().next().filter(|(_, lo, v)| !v.health.dead && !data.frame(&lo.0.frame).melee_only());
+    for mut n in &mut root {
+        show(&mut n, gun.is_some());
+    }
+    let Some((w, lo, _)) = gun else { return };
+    for mut t in &mut name {
+        set_text(&mut t, gun_name(&lo.0.held(&w.0).spec(&data).name).to_string());
+    }
+    for mut t in &mut mode {
+        set_text(&mut t, fire_mode_name(w.0.fire_mode).to_string());
     }
 }
 
@@ -1002,7 +640,7 @@ fn update_ammo_counter(
     let shown = me.iter().next().filter(|(_, lo, v)| !v.health.dead && armed(lo)).and_then(|(w, lo, _)| {
         let gun = lo.0.held(&w.0);
         let text = ammo_counter_text(mode, w.0.mag(), gun.mag_capacity)?;
-        Some((text, format!("MAG {}  {}", w.0.loaded + 1, gun.ammo(w.0.loaded).label)))
+        Some((text, magazine_text(w.0.loaded, &gun.ammo(w.0.loaded).label)))
     });
     let display = if shown.is_some() { Display::Flex } else { Display::None };
     for mut n in &mut root {
@@ -1023,102 +661,10 @@ fn update_ammo_counter(
     }
 }
 
-/// One throwable's HUD text: its key, its name and how many are left ("4  SMOKE ×1").
-pub(crate) fn throw_text(kind: ThrowKind, key: Option<&str>, left: u8) -> String {
-    let key = key.map_or(String::new(), |k| format!("{k}  "));
-    format!("{key}{} ×{left}", kind.label())
-}
-
-/// The UGL's line: its key and whether it can fire, never how many grenades are left (they are rounds: the
-/// no-counter rule), except with MAG CHECK on EXACT ("G  UGL READY ×2").
-pub(crate) fn ugl_text(key: Option<&str>, left: u8, loading: bool, exact: bool) -> String {
-    let key = key.map_or(String::new(), |k| format!("{k}  "));
-    let state = match (left, loading) {
-        (0, _) => "EMPTY",
-        (_, true) => "LOADING",
-        _ => "READY",
-    };
-    let count = if exact { format!(" ×{left}") } else { String::new() };
-    format!("{key}UGL {state}{count}")
-}
-
 /// Whether a throwable's line shows: the life started with some (dimmed once none is left), or some are in hand
 /// now (a kill streak's grenade).
 pub(crate) fn throw_slot_shown(kind: ThrowKind, kit: &ThrowKit, left: &ThrowKit) -> bool {
     kit.get(kind) > 0 || left.get(kind) > 0
-}
-
-/// The throwables carried, under the magazine cards: shown while alive with a life's share of them (or a streak's
-/// grenade), each dimmed once none is left; and the UGL's state with one on the gun.
-#[allow(clippy::type_complexity)]
-fn update_throwables(
-    me: Query<(&PlayerItems, &PlayerLoadout, &Vitals), With<Controlled>>,
-    settings: Res<Settings>,
-    matches: Query<&MatchState>,
-    mut root: Query<&mut Node, With<ThrowRoot>>,
-    mut slots: Query<(&ThrowSlot, &mut Node, &mut Text, &mut TextColor), (Without<ThrowRoot>, Without<UglSlot>)>,
-    mut ugl: Query<(&mut Node, &mut Text, &mut TextColor), (With<UglSlot>, Without<ThrowRoot>, Without<ThrowSlot>)>,
-) {
-    use crate::settings::Action;
-    let shown = me.iter().next().filter(|(it, lo, v)| {
-        !v.health.dead && (lo.0.throws.total() > 0 || it.0.throw.left.total() > 0 || lo.0.weapon.ugl_rounds > 0)
-    });
-    let display = if shown.is_some() { Display::Flex } else { Display::None };
-    for mut n in &mut root {
-        if n.display != display {
-            n.display = display;
-        }
-    }
-    let Some((items, lo, _)) = shown else { return };
-    let has_ugl = lo.0.weapon.ugl_rounds > 0;
-    for (mut node, mut text, mut color) in &mut ugl {
-        let display = if has_ugl { Display::Flex } else { Display::None };
-        if node.display != display {
-            node.display = display;
-        }
-        let g = &items.0.gl;
-        let exact = current_mag_check(&matches, &settings).is_exact();
-        let key = settings.keybinds.slot(Action::Underbarrel, 0).map(|b| b.label());
-        let want = ugl_text(key.as_deref(), g.ugl, g.cooldown > 0, exact);
-        if text.0 != want {
-            text.0 = want;
-        }
-        let c = if g.ugl > 0 && g.cooldown == 0 { kit::TEXT } else { kit::TEXT_LOW };
-        if color.0 != c {
-            color.0 = c;
-        }
-    }
-    for (slot, mut node, mut text, mut color) in &mut slots {
-        let display =
-            if throw_slot_shown(slot.0, &lo.0.throws, &items.0.throw.left) { Display::Flex } else { Display::None };
-        if node.display != display {
-            node.display = display;
-        }
-        // The EMP and the gas have no key of their own: the grenade wheel (hold 4) picks them.
-        let action = match slot.0 {
-            ThrowKind::Smoke => Some(Action::ThrowSmoke),
-            ThrowKind::Molotov => Some(Action::ThrowMolotov),
-            ThrowKind::Grenade => Some(Action::ThrowGrenade),
-            ThrowKind::Knife => Some(Action::ThrowKnife),
-            ThrowKind::Emp | ThrowKind::Gas => None,
-        };
-        let key = action.and_then(|a| settings.keybinds.slot(a, 0)).map(|b| b.label());
-        let left = items.0.throw.left.get(slot.0);
-        let want = throw_text(slot.0, key.as_deref(), left);
-        if text.0 != want {
-            text.0 = want;
-        }
-        let c = if items.0.throw.selected == Some(slot.0) {
-            kit::TEXT_HI
-        } else if left > 0 {
-            kit::TEXT
-        } else {
-            kit::TEXT_LOW
-        };
-        if color.0 != c {
-            color.0 = c;
-        }
-    }
 }
 
 /// What is happening to the gun or in your hands, under the crosshair: reloading (which magazine), using an
@@ -1161,18 +707,19 @@ fn update_action(
     let progress = |left: u16, total: u16| 1.0 - left as f32 / total.max(1) as f32;
     let shown: Option<(String, Option<f32>, Color)> = if let Some(u) = items.and_then(|i| i.0.using) {
         let item = data.items.spec(&lo.0.kit[u.slot as usize]);
-        let zone = u.zone.map_or(String::new(), |z| format!("  /  {}", z.label()));
-        Some((format!("{}{zone}", item.label), Some(progress(u.left, u.total)), kit::HEAL))
+        let zone =
+            u.zone.map_or(String::new(), |z| format!(", {}", crate::hud_pieces::body::region_name(z).to_lowercase()));
+        Some((format!("{}{zone}", sentence(&item.label)), Some(progress(u.left, u.total)), PAPER))
     } else if let Some(hand) = items.map(|i| &i.0.throw).filter(|h| h.selected.is_some() || h.windup.is_some()) {
         let kind = hand.selected.or(hand.windup.map(|w| w.kind)).unwrap();
         let label = if hand.windup.is_some() {
-            format!("THROWING {}", kind.label())
+            format!("Throwing {}", kind.label().to_lowercase())
         } else if kind == vetf_sim::throwable::ThrowKind::Knife {
-            "KNIFE  /  LMB THROW · RMB SLASH · ESC PUT AWAY".to_string()
+            "Knife: LMB throws, RMB slashes, Esc puts it away".to_string()
         } else {
-            format!("{}  /  HOLD LMB · RMB SOFT · ESC CANCEL", kind.label())
+            format!("{}: hold LMB, RMB for a soft throw, Esc cancels", sentence(kind.label()))
         };
-        Some((label, throw_strength(hand, &data.throwables.throw, hz), kit::TEXT_HI))
+        Some((label, throw_strength(hand, &data.throwables.throw, hz), PAPER))
     } else {
         match w.0.action {
             // A tube (round 5): the gate opening with the first shell, then each shell; never how many are in.
@@ -1181,7 +728,7 @@ fn update_action(
                 let m = gun.mods.reload;
                 let one = secs_to_ticks(shell * m, hz).max(1);
                 let total = if left > one { secs_to_ticks((open + shell) * m, hz).max(1) } else { one };
-                Some(("LOADING SHELLS  /  FIRE TO STOP".into(), Some(progress(left, total)), kit::TEXT_HI))
+                Some(("Loading shells, fire to stop".into(), Some(progress(left, total)), PAPER))
             }
             WeaponAction::Reloading { left, kind, slot } if !v.health.dead => {
                 let s = match kind {
@@ -1189,35 +736,30 @@ fn update_action(
                     ReloadKind::Empty => spec.reload_empty_s,
                 } * gun.mods.reload;
                 let total = secs_to_ticks(s, hz).max(1);
-                let label = format!("RELOADING  /  MAG {}  {}", slot + 1, gun.ammo(slot).label);
-                Some((label, Some(progress(left, total)), kit::TEXT_HI))
+                let label = format!("Reloading, magazine {}, {}", slot + 1, gun.ammo(slot).label);
+                Some((label, Some(progress(left, total)), PAPER))
             }
             WeaponAction::MagChecking { left } if !v.health.dead => {
                 let total = secs_to_ticks(spec.mag_check_s, hz).max(1);
-                Some(("CHECKING MAG".into(), Some(progress(left, total)), kit::TEXT_HI))
+                Some(("Checking the magazine".into(), Some(progress(left, total)), PAPER))
             }
             // A swap (weapon slots round): which gun comes out.
             WeaponAction::Holstering { left, to } if !v.health.dead => {
-                let name = lo.0.gun(to).map_or_else(String::new, |g| g.spec(&data).name.to_uppercase());
+                let name = lo.0.gun(to).map_or_else(String::new, |g| gun_name(&g.spec(&data).name).to_string());
                 let total = secs_to_ticks(spec.holster_s, hz).max(1);
-                Some((format!("{}  /  {name}", to.label()), Some(progress(left, total)), kit::TEXT_HI))
+                Some((name, Some(progress(left, total)), PAPER))
             }
             _ if v.health.dead => None,
             // The energy beam's heat (design/systems/NEW_GUNS.md): a word, never a number, like the mag check.
             // Overheated, the vent's time runs on the bar (time, not shots).
             _ if w.0.venting() => {
                 let total = spec.heat.map_or(1, |h| secs_to_ticks(h.vent_s, hz).max(1));
-                Some(("OVERHEATED  /  VENTING".into(), Some(progress(w.0.vent, total)), kit::ENEMY))
+                Some(("Overheated, venting".into(), Some(progress(w.0.vent, total)), style::SIGNAL))
             }
-            _ if w.0.heat_level() == HeatLevel::Hot => Some(("HOT".into(), None, kit::WARN)),
+            _ if w.0.heat_level() == HeatLevel::Hot => Some(("Hot".into(), None, style::SIGNAL)),
             _ if *toast > 0.0 => {
-                let mode = match w.0.fire_mode {
-                    FireMode::Auto => "AUTO",
-                    FireMode::Semi => "SEMI",
-                    FireMode::Bolt => "BOLT",
-                    FireMode::Pump => "PUMP",
-                };
-                Some((mode.into(), None, kit::TEXT_HI))
+                let mode = fire_mode_name(w.0.fire_mode);
+                Some((mode.into(), None, PAPER))
             }
             _ => None,
         }
@@ -1247,15 +789,15 @@ fn score_header(mode: MatchMode, time_left_s: f32, score_limit: u32) -> (bool, S
         format!("{:02}:{:02}", s / 60, s % 60)
     };
     match mode {
-        MatchMode::Range => (false, "GUN RANGE".into(), "FREE PRACTICE".into()),
-        MatchMode::Tdm => (true, clock(), format!("TDM  /  FIRST TO {score_limit}")),
-        MatchMode::Ffa => (true, clock(), format!("FFA  /  FIRST TO {score_limit}")),
+        MatchMode::Range => (false, "Gun range".into(), String::new()),
+        MatchMode::Tdm => (true, clock(), format!("Team deathmatch, first to {score_limit}")),
+        MatchMode::Ffa => (true, clock(), format!("Free for all, first to {score_limit}")),
         // The battle royale's circle line and robots left are its own widget (`royale::hud`).
-        MatchMode::Br => (false, "BATTLE ROYALE".into(), "LAST ROBOT STANDING".into()),
+        MatchMode::Br => (false, "Battle royale".into(), "Last robot standing".into()),
         // FRONTLINE's posts held and its live post come from its front (`frontline::hud::header`) once it arrives.
-        MatchMode::Frontline => (true, clock(), "FRONTLINE".into()),
+        MatchMode::Frontline => (true, clock(), "Frontline".into()),
         // The campaign: the mission's tracker says the rest (`campaign::hud`).
-        MatchMode::Campaign => (false, "CAMPAIGN".into(), "CO-OP MISSION".into()),
+        MatchMode::Campaign => (false, String::new(), String::new()),
     }
 }
 
@@ -1291,8 +833,8 @@ fn update_score(
     mut enemy: Query<&mut Text, (With<ScoreEnemy>, Without<ScoreAlly>, Without<MatchClock>, Without<MatchSub>)>,
     mut clock: Query<&mut Text, (With<MatchClock>, Without<ScoreAlly>, Without<ScoreEnemy>, Without<MatchSub>)>,
     mut sub: Query<&mut Text, (With<MatchSub>, Without<ScoreAlly>, Without<ScoreEnemy>, Without<MatchClock>)>,
-    mut boxes: Query<(&ScoreBox, &mut Node, &mut BackgroundColor), Without<ScoreRoot>>,
-    mut root: Query<&mut Node, (With<ScoreRoot>, Without<ScoreBox>)>,
+    mut sides: Query<(&mut Visibility, &mut TextColor, Has<ScoreEnemy>), Or<(With<ScoreAlly>, With<ScoreEnemy>)>>,
+    mut root: Query<&mut Node, With<ScoreRoot>>,
     settings: Res<Settings>,
     (royale, fronts): (Query<&RoyaleState>, Query<&FrontlineState>),
 ) {
@@ -1333,24 +875,19 @@ fn update_score(
     // A variant (SKYSHOT) leads the subline: "SKYSHOT  /  TDM  /  FIRST TO 50".
     let subline = match m.settings.variant {
         vetf_sim::data::Variant::Standard => subline,
-        v if m.mode.is_deathmatch() => format!("{}  /  {subline}", v.label()),
+        v if m.mode.is_deathmatch() => format!("{}, {subline}", sentence(v.label())),
         _ => subline,
     };
-    let show = |on: bool| if on { Display::Flex } else { Display::None };
+    // A raid counts nobody's kills: only its clock.
+    let raid = m.settings.raid;
+    let subline = if raid { String::new() } else { subline };
     for mut node in &mut root {
-        if node.display != Display::Flex {
-            node.display = Display::Flex;
-        }
+        show(&mut node, true);
     }
     let (ally_color, enemy_color) = settings.team_colors();
-    for (b, mut node, mut bg) in &mut boxes {
-        if node.display != show(teams) {
-            node.display = show(teams);
-        }
-        let c = if b.enemy { enemy_color } else { ally_color }.with_alpha(0.92);
-        if bg.0 != c {
-            bg.0 = c;
-        }
+    for (mut vis, mut color, theirs) in &mut sides {
+        vis.set_if_neq(if teams && !raid { Visibility::Inherited } else { Visibility::Hidden });
+        color.set_if_neq(TextColor(if theirs { enemy_color } else { ally_color }));
     }
     for mut t in &mut clock {
         set_text(&mut t, title.clone());
@@ -1703,50 +1240,24 @@ fn update_assist_popup(
     let t = feedback.assist_s;
     for (mut vis, mut color) in &mut popup {
         *vis = if t > 0.0 { Visibility::Inherited } else { Visibility::Hidden };
-        color.0 = kit::TEXT_HI.with_alpha(assist_popup_alpha(t));
+        color.0 = PAPER.with_alpha(assist_popup_alpha(t));
     }
 }
 
-/// The kill streak HUD: the counter left of the vitals (team deathmatch and free-for-all; shown from
-/// `streaks.hud_min`), the map-wide banner and your reward toast, each fading out over its last moments.
+/// The kill streak HUD: the map-wide banner and your reward toast, each fading out over its last moments.
 #[allow(clippy::type_complexity)]
 fn update_streak_hud(
-    data: Res<Data>,
     feedback: Res<Feedback>,
-    me: Query<&Score, With<Controlled>>,
-    matches: Query<&MatchState>,
-    mut counter: Query<(&mut Node, &mut Visibility), With<StreakCounter>>,
-    mut count: Query<&mut Text, (With<StreakCount>, Without<StreakBannerCaption>, Without<StreakBannerHeadline>)>,
-    mut banner: Query<&mut Visibility, (With<StreakBannerRoot>, Without<StreakCounter>, Without<StreakToastText>)>,
+    mut banner: Query<&mut Visibility, (With<StreakBannerRoot>, Without<StreakToastText>)>,
     mut lines: Query<
         (&mut Text, &mut TextColor, Has<StreakBannerCaption>),
-        (Or<(With<StreakBannerCaption>, With<StreakBannerHeadline>)>, Without<StreakCount>),
+        Or<(With<StreakBannerCaption>, With<StreakBannerHeadline>)>,
     >,
     mut toast: Query<
         (&mut Text, &mut TextColor, &mut Visibility),
-        (
-            With<StreakToastText>,
-            Without<StreakCount>,
-            Without<StreakBannerCaption>,
-            Without<StreakBannerHeadline>,
-            Without<StreakCounter>,
-            Without<StreakBannerRoot>,
-        ),
+        (With<StreakToastText>, Without<StreakBannerCaption>, Without<StreakBannerHeadline>, Without<StreakBannerRoot>),
     >,
 ) {
-    let rules = &data.rules.streaks;
-    let deathmatch = matches.iter().next().is_some_and(|m| m.mode.is_deathmatch());
-    let streak = me.iter().next().map_or(0, |s| s.streak);
-    for (mut node, mut vis) in &mut counter {
-        node.display = if deathmatch { Display::Flex } else { Display::None };
-        vis.set_if_neq(if rules.shows_counter(streak) { Visibility::Inherited } else { Visibility::Hidden });
-    }
-    for mut t in &mut count {
-        let text = streak.to_string();
-        if t.0 != text {
-            t.0 = text;
-        }
-    }
     let b = feedback.streak_banner.as_ref();
     for mut vis in &mut banner {
         vis.set_if_neq(if b.is_some() { Visibility::Inherited } else { Visibility::Hidden });
@@ -1754,7 +1265,7 @@ fn update_streak_hud(
     if let Some(b) = b {
         let alpha = fade_out(b.left_s);
         for (mut t, mut c, caption) in &mut lines {
-            let (text, col) = if caption { (&b.caption, STREAK_GOLD) } else { (&b.headline, kit::TEXT_HI) };
+            let (text, col) = if caption { (&b.caption, STREAK_GOLD) } else { (&b.headline, PAPER) };
             if &t.0 != text {
                 t.0 = text.clone();
             }
@@ -1800,27 +1311,26 @@ fn update_feed(
     let (ally, enemy) = settings.team_colors();
     // Ally is you and your team; in free-for-all modes everyone else is an enemy.
     let color = |name: &str| {
-        let Some((my_name, my_team)) = &mine else { return kit::TEXT };
+        let Some((my_name, my_team)) = &mine else { return PAPER };
         let team = players.iter().find(|p| p.name == name).and_then(|p| p.team);
         if name == my_name || (my_team.is_some() && team == *my_team) { ally } else { enemy }
     };
     let lines = settings.hud.kill_feed.lines().min(FEED_ROWS);
     let entries: Vec<_> = feedback.kills.iter().rev().take(lines).collect();
     for (row, mut node) in &mut rows {
-        node.display = if row.0 < entries.len() { Display::Flex } else { Display::None };
+        show(&mut node, row.0 < entries.len());
     }
     let texts: Vec<FeedText> = entries.iter().map(|e| feed_text(e)).collect();
     for (part, mut t, mut c, mut node) in &mut parts {
-        let (Some(e), Some(ft)) = (entries.get(part.0), texts.get(part.0)) else { continue };
-        let named = |name: &Option<String>| name.as_deref().map_or(kit::TEXT_MID, color);
+        let Some(ft) = texts.get(part.0) else { continue };
+        let named = |name: &Option<String>| name.as_deref().map_or(MID, color);
         let (text, col) = match part.1 {
             Part::Lead => (ft.lead.clone(), named(&ft.lead_name)),
             Part::Helper => (ft.helper.clone(), named(&ft.helper_name)),
-            Part::Cause => (ft.cause.clone(), kit::TEXT_MID),
-            // A kill's ">" is quiet; a streak line's words ("is on a", "ended") read a little brighter.
-            Part::Mid => (ft.mid.clone(), if e.streak.is_some() { kit::TEXT_MID } else { kit::TEXT_LOW }),
+            Part::Cause => (ft.cause.clone(), MID),
+            Part::Mid => (ft.mid.clone(), MID),
             Part::Victim => (ft.victim.clone(), named(&ft.victim_name)),
-            Part::Tag => (ft.tag.clone(), if ft.tag_streak { STREAK_GOLD } else { kit::WARN }),
+            Part::Tag => (ft.tag.to_lowercase(), if ft.tag_streak { STREAK_GOLD } else { style::SIGNAL }),
         };
         // An empty part takes no room (the row's gap would leave a hole).
         let display = if text.is_empty() { Display::None } else { Display::Flex };
@@ -1830,7 +1340,7 @@ fn update_feed(
         if t.0 != text {
             t.0 = text;
         }
-        c.0 = col;
+        c.set_if_neq(TextColor(col));
     }
 }
 
@@ -1910,12 +1420,8 @@ fn update_damage_indicators(
 mod tests {
     use super::*;
 
-    /// The throwables line: the key, the name and how many are left; no key when it is unbound.
     #[test]
-    fn throwables_read_key_name_and_count() {
-        assert_eq!(throw_text(ThrowKind::Smoke, Some("4"), 1), "4  SMOKE ×1");
-        assert_eq!(throw_text(ThrowKind::Molotov, None, 0), "MOLOTOV ×0");
-        assert_eq!(throw_text(ThrowKind::Grenade, Some("6"), 1), "6  GRENADE ×1");
+    fn a_throwable_shows_while_it_was_carried() {
         // A streak's grenade shows only while there is one; the life's own kinds always (dimmed when spent).
         let kit = ThrowKit { smoke: 10, molotov: 10, grenade: 0, knife: 0, ..Default::default() };
         assert!(!throw_slot_shown(ThrowKind::Grenade, &kit, &kit));
@@ -1944,16 +1450,6 @@ mod tests {
         hand.windup = None;
         hand.selected = Some(ThrowKind::Knife);
         assert_eq!(throw_strength(&hand, spec, hz), None, "a knife");
-    }
-
-    /// The UGL's line says whether it can fire, never how many grenades are left, unless MAG CHECK is EXACT.
-    #[test]
-    fn the_ugl_line_reads_a_state_not_a_count() {
-        assert_eq!(ugl_text(Some("G"), 3, false, false), "G  UGL READY");
-        assert_eq!(ugl_text(Some("G"), 2, true, false), "G  UGL LOADING");
-        assert_eq!(ugl_text(None, 0, false, false), "UGL EMPTY");
-        assert!(!ugl_text(Some("G"), 2, false, false).chars().any(|c| c.is_ascii_digit()), "no count");
-        assert_eq!(ugl_text(Some("G"), 2, false, true), "G  UGL READY ×2", "MAG CHECK: EXACT");
     }
 
     fn entry(killer: Option<&str>, helpers: &[&str], cause: DeathCause) -> FeedEntry {
@@ -2024,25 +1520,21 @@ mod tests {
     fn the_range_header_has_no_team_scores() {
         let (teams, title, sub) = score_header(MatchMode::Range, 0.0, 50);
         assert!(!teams, "the range has no teams");
-        assert_eq!((title.as_str(), sub.as_str()), ("GUN RANGE", "FREE PRACTICE"));
+        assert_eq!((title.as_str(), sub.as_str()), ("Gun range", ""));
         let (teams, title, sub) = score_header(MatchMode::Tdm, 125.4, 50);
         assert!(teams);
-        assert_eq!((title.as_str(), sub.as_str()), ("02:05", "TDM  /  FIRST TO 50"));
+        assert_eq!((title.as_str(), sub.as_str()), ("02:05", "Team deathmatch, first to 50"));
         let (boxes, title, sub) = score_header(MatchMode::Ffa, 59.9, 25);
         assert!(boxes, "free-for-all shows your kills and the leader's");
-        assert_eq!((title.as_str(), sub.as_str()), ("00:59", "FFA  /  FIRST TO 25"));
+        assert_eq!((title.as_str(), sub.as_str()), ("00:59", "Free for all, first to 25"));
     }
 
-    /// The header names the tank and its weight class.
     #[test]
-    fn the_vitals_header_names_the_tank_and_its_weight() {
-        use vetf_sim::data::WeightClass;
-        assert_eq!(shield_header(2, WeightClass::Medium), "SHIELD II  /  MEDIUM");
-        assert_eq!(shield_header(0, WeightClass::None), "NO SHIELD");
-        let d = vetf_sim::GameData::embedded();
-        for mode in MatchMode::ALL {
-            assert!(d.rules.fixed_loadout(mode).is_some(), "{mode:?}: the mode sells its picks");
-        }
+    fn the_corner_names_the_gun_and_its_mode() {
+        assert_eq!(gun_name("AR-7 Mako"), "Mako");
+        assert_eq!(gun_name("Mako"), "Mako");
+        assert_eq!(fire_mode_name(FireMode::Auto), "Automatic");
+        assert_eq!(magazine_text(1, "M855"), "Magazine 2, M855");
     }
 
     #[test]
@@ -2059,20 +1551,6 @@ mod tests {
         assert_eq!(ffa_banner(Some(5), 0, &players), "LARK WINS  25 - 18");
         assert_eq!(ffa_banner(Some(5), 5, &players), "VICTORY  25 - 18");
         assert_eq!(ffa_banner(None, 7, &players), "DRAW  3 - 25");
-    }
-
-    #[test]
-    fn segments_are_ten_points_each_with_a_short_last_one() {
-        let s = segments(45.0);
-        assert_eq!(s.len(), 5);
-        assert!((s[0] - (10.0 * PX_PER_POINT - SEG_GAP)).abs() < 1e-4);
-        assert!((s[4] - (5.0 * PX_PER_POINT - SEG_GAP)).abs() < 1e-4);
-        assert!(segments(0.0).is_empty());
-        assert_eq!(seg_fill(45.0, 45.0, 4), 1.0, "a full short segment is full");
-        assert_eq!(seg_fill(42.5, 45.0, 4), 0.5);
-        assert_eq!(seg_fill(45.0, 45.0, 0), 1.0);
-        assert_eq!(seg_fill(3.0, 45.0, 1), 0.0);
-        assert_eq!(seg_fill(3.0, 45.0, 9), 0.0, "past the end");
     }
 
     #[test]
@@ -2185,9 +1663,8 @@ mod tests {
         assert_eq!(ammo_counter_text(MagCheckMode::Exact, 23, 30).as_deref(), Some("23 / 30"));
         assert_eq!(ammo_counter_text(MagCheckMode::Exact, 0, 60).as_deref(), Some("0 / 60"));
         let est = MagEstimate::from_rounds(23, 30);
-        assert_eq!(mag_card_lines(MagCheckMode::Estimate, est, 23, 30), ("MORE THAN HALF".into(), ESTIMATE_NOTE));
-        assert_eq!(mag_card_lines(MagCheckMode::Exact, est, 23, 30), ("23 / 30".into(), EXACT_NOTE));
-        assert!(!mag_card_lines(MagCheckMode::Estimate, est, 23, 30).0.contains("23"), "no number in the estimate");
+        assert_eq!(mag_card_line(MagCheckMode::Estimate, est, 23, 30), "More than half left");
+        assert_eq!(mag_card_line(MagCheckMode::Exact, est, 23, 30), "23 / 30");
     }
 
     /// The HUD's round counter, as the system draws it: hidden with the estimate, `rounds / capacity` with EXACT

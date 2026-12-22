@@ -22,7 +22,8 @@ fn every_mission_passes_the_data_check() {
     let bad = check::against_game(&d, &crate::GameData::embedded());
     assert!(bad.is_empty(), "{bad:#?}");
     for m in d.missions.values() {
-        let level = crate::maps::by_name(&m.map).expect("a mission's map is in the registry");
+        // (the maps in crates of their own are checked by the game: `campaign::tests`)
+        let Some(level) = crate::maps::by_name(&m.map) else { continue };
         let bad = check::on_level(m, &level);
         assert!(bad.is_empty(), "{bad:#?}");
     }
@@ -70,6 +71,7 @@ struct Sim {
     enemies: Vec<(u64, Vec3, bool, String, Option<String>)>,
     next_enemy: u64,
     room: usize,
+    open_boxes: Vec<String>,
     log: Vec<MissionEvent>,
 }
 
@@ -83,6 +85,7 @@ fn frame(id: u64, feet: Vec3) -> SquadFrame {
         hurt: false,
         pressed: false,
         held: false,
+        deeds: Deeds::default(),
     }
 }
 
@@ -94,7 +97,17 @@ impl Sim {
         let mut run = MissionRun::new(m, diff, 0);
         run.set_scaling(&d, players);
         let squad = (0..players).map(|i| frame(i as u64 + 1, drop[i])).collect();
-        Self { d, run, tick: 0, squad, enemies: Vec::new(), next_enemy: 100, room: 6, log: Vec::new() }
+        Self {
+            d,
+            run,
+            tick: 0,
+            squad,
+            enemies: Vec::new(),
+            next_enemy: 100,
+            room: 6,
+            open_boxes: Vec::new(),
+            log: Vec::new(),
+        }
     }
 
     fn m(&self) -> &MissionFile {
@@ -120,6 +133,7 @@ impl Sim {
             hz: HZ,
             squad: &self.squad,
             enemies: &frames,
+            open_boxes: &self.open_boxes,
             spawn_room: self.room.saturating_sub(alive),
         };
         let ev = self.run.tick(&self.d, &inputs);
@@ -665,4 +679,53 @@ fn a_drop_zone_spreads_the_squad() {
             assert!(a.distance(*b) >= 2.9, "{a} {b}");
         }
     }
+}
+
+/// QUEST 1 from the landing to the beam: each deed counts once it is asked for, a box opened early counts too, and the
+/// wreck of the machine ends the fight.
+#[test]
+fn nobody_home_plays_through() {
+    let mut s = Sim::new("q1_nobody_home", 1, Difficulty::Standard);
+    let done = |s: &Sim, id: &str| s.obj(id).phase == ObjPhase::Done;
+    s.step();
+    // a jump in the square is not asked for; the cafe's box opened first counts later
+    s.squad[0].deeds = Deeds::SLIDE;
+    s.open_boxes = vec!["q1_cafe_ammo".into()];
+    s.step();
+    s.squad[0].deeds = Deeds::default();
+    s.open_boxes.clear();
+    assert!(!done(&s, "house"));
+    s.all_to(bevy((54.2, -86.8, 3.6)));
+    s.run_s(0.2);
+    assert!(done(&s, "house") && !done(&s, "bag"));
+    s.open_boxes = vec!["q1_home_bag".into()];
+    s.run_s(0.1);
+    s.open_boxes.clear();
+    let (i, _) = s.m().objective_index("note").unwrap();
+    let note = s.run.state.objective_point(s.m(), i, &|_| None).expect("the note is marked");
+    s.face(0, note);
+    s.squad[0].pressed = true;
+    s.run_s(0.2);
+    assert!(done(&s, "bag") && done(&s, "note"), "{:?}", s.run.state.objectives);
+    assert!(done(&s, "ammo") && !done(&s, "arm"), "the box was opened before it was asked for");
+    for (deed, id) in [(Deeds::ARM, "arm"), (Deeds::SPRINT, "sprint"), (Deeds::SLIDE, "slide"), (Deeds::JET, "jet")] {
+        assert!(!done(&s, id), "{id}");
+        s.squad[0].deeds = deed;
+        s.run_s(0.1);
+        assert!(done(&s, id), "{id}");
+    }
+    s.squad[0].deeds = Deeds::default();
+    s.all_to(bevy((11.0, 4.0, 0.0)));
+    s.run_s(0.2);
+    assert!(done(&s, "yard") && s.enemies.is_empty(), "the machine waits for the mag check");
+    s.squad[0].deeds = Deeds::MAG_CHECK;
+    s.run_s(0.2);
+    assert_eq!(s.enemies.len(), 1);
+    assert!(!done(&s, "skitter"));
+    s.kill_all_enemies();
+    s.run_s(0.2);
+    assert!(done(&s, "skitter"));
+    let pad = s.point("berth_pad");
+    s.all_to(pad);
+    assert!(s.until(60.0, |s| s.won()), "{:?}", s.run.state);
 }

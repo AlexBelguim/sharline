@@ -68,10 +68,12 @@ pub enum ItemType {
     /// Weapon parts (not magazines).
     Attachment,
     Throwable,
+    /// What the ship builds with (`inventory.ron` `materials`).
+    Material,
 }
 
 impl ItemType {
-    pub const ALL: [ItemType; 8] = [
+    pub const ALL: [ItemType; 9] = [
         ItemType::Weapon,
         ItemType::Ammo,
         ItemType::Magazine,
@@ -80,6 +82,7 @@ impl ItemType {
         ItemType::Gear,
         ItemType::Attachment,
         ItemType::Throwable,
+        ItemType::Material,
     ];
 
     /// The type of a loot item (None: a key, which no box holds).
@@ -95,6 +98,7 @@ impl ItemType {
             LootItem::Tank(_) => ItemType::Tank,
             LootItem::Rig(_) | LootItem::Bag(_) => ItemType::Gear,
             LootItem::Throwable(_) => ItemType::Throwable,
+            LootItem::Material(_) => ItemType::Material,
             LootItem::Key(_) => return None,
         })
     }

@@ -150,6 +150,11 @@ pub fn mission(d: &CampaignData, key: &str, m: &MissionFile) -> Vec<String> {
                         }
                     }
                 }
+                ObjectiveKind::Do(Deed::Search(id)) => {
+                    if m.loot_box(id).is_none() {
+                        say(format!("{}: unknown loot box {id}", o.id));
+                    }
+                }
                 _ => {}
             }
         }
@@ -235,8 +240,18 @@ pub fn against_game(d: &CampaignData, game: &crate::GameData) -> Vec<String> {
             bad.push(format!("campaign.ron: kit {id}: no tank of grade {}", k.tank));
         }
     }
+    for m in d.missions.values() {
+        for b in m.loot.iter().flat_map(|l| &l.boxes) {
+            if !game.inventory.containers.keys().any(|k| b.kind.contains(k.as_str())) {
+                bad.push(format!("missions/{}: loot box {}: unknown kind {}", m.id, b.id, b.kind));
+            }
+            for g in b.items.iter().filter(|g| !game.inventory.grant_ok(g, game)) {
+                bad.push(format!("missions/{}: loot box {}: {:?} is not a real item", m.id, b.id, g.item));
+            }
+        }
+    }
     for (id, r) in &d.campaign.roles {
-        for w in std::iter::once(&r.weapon).chain(r.sidearm.as_ref()) {
+        for w in std::iter::once(&r.weapon).chain(r.sidearm.as_ref()).filter(|_| r.machine.is_none()) {
             if game.weapon(w).is_none_or(|w| w.hidden) {
                 bad.push(format!("campaign.ron: role {id}: unknown gun {w}"));
             }
@@ -278,6 +293,9 @@ pub fn on_level(m: &MissionFile, level: &Level) -> Vec<String> {
         for p in pts {
             grounded(&format!("spawn point {list}"), *p, &mut bad);
         }
+    }
+    for b in m.loot.iter().flat_map(|l| &l.boxes) {
+        grounded(&format!("loot box {}", b.id), b.at, &mut bad);
     }
     for i in &m.intel {
         grounded(&format!("intel {}", i.id), i.at, &mut bad);

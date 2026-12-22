@@ -11,6 +11,7 @@
 use bevy::prelude::*;
 use std::collections::HashMap;
 use std::path::Path;
+use vetf_sim::item_visuals::ItemVisuals;
 use vetf_sim::throwable::ThrowKind;
 
 /// Folders under `ui/inventory/`.
@@ -104,6 +105,11 @@ impl InvImages {
                 }
             }
         }
+        // The ship materials' pictures are the item icons themselves (item_visuals.ron).
+        for (id, v) in &ItemVisuals::embedded().materials {
+            let Some(size) = std::fs::read(root.join(&v.icon)).ok().and_then(|b| png_size(&b)) else { continue };
+            map.insert(format!("materials/{id}"), Pic { handle: server.load(v.icon.clone()), size });
+        }
         Self(map)
     }
 
@@ -138,6 +144,10 @@ impl InvImages {
 
     pub fn gear(&self, name: &str) -> Option<&Pic> {
         self.get(format!("gear/{name}"))
+    }
+
+    pub fn material(&self, id: &str) -> Option<&Pic> {
+        self.get(format!("materials/{id}"))
     }
 
     pub fn len(&self) -> usize {

@@ -263,3 +263,25 @@ fn a_count_draws_that_many_tickets() {
     }
     assert!(f.draw_count("nothing", 3, "a", Some((1, 2))).is_empty());
 }
+
+/// The ship's materials (design/systems/SHIP_WORKSHOP.md): each area tier's salvage gives its own material and those
+/// below it, never one from a better guarded area, and no other box or ticket gives any.
+#[test]
+fn salvage_gives_no_better_than_its_area() {
+    let d = GameData::embedded();
+    let order = ["scrap", "machine_part", "control_core", "beam_coil"];
+    for (tier, kind) in ["salvage_l1", "salvage_l2", "salvage_l3", "salvage_l4"].iter().enumerate() {
+        let mut got = [0usize; 4];
+        for i in 0..2000 {
+            for p in d.boxes.roll(kind, 5, &format!("s{i}"), 0.0) {
+                let LootItem::Material(id) = &p.rolled.item else { panic!("{kind} gave {:?}", p.rolled.item) };
+                got[order.iter().position(|o| o == id).unwrap_or_else(|| panic!("{id}"))] += 1;
+            }
+        }
+        assert!(got[tier] > 0, "{kind} never gives a {}", order[tier]);
+        assert!(got[tier + 1..].iter().all(|n| *n == 0), "{kind}: {got:?}");
+    }
+    for (name, t) in &d.boxes.tickets {
+        assert_eq!(t.types.contains_key(&ItemType::Material), name.starts_with("salvage_"), "{name}");
+    }
+}

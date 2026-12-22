@@ -10,13 +10,23 @@
 //! - **the end**: the match ends with the mission (team A won, team B on a failure), the debrief shows for
 //!   `debrief_s`, then everyone is back in the lobby.
 //!
+//! A mission may loot (`loot`: the tutorial quests): looting is on while it is picked, its boxes are laid when it starts,
+//! and the squad may start with nothing but the frame. An enemy role may be a Caretakers' machine.
+//!
 //! What the clients see goes out on the match entity's [`CampaignState`]. The squad wears the mission's LOANER kit.
 
 use crate::bots::{Bot, BotControl, BotGoal, Tuning, bot_id, next_bot_number};
 use crate::config::{Cli, CurrentLevel, Data};
 use crate::interact::InteractPressed;
+use crate::machines::MachinesData;
+use crate::machines::host::HostMachine;
+use crate::machines::spawn::Spawner;
+use crate::net::{NetRequest, Role, Session};
 use crate::server::{ServerPlayer, fresh_vitals, is_hosting, loadout_from_choice, loadout_fuel, new_player};
 use crate::shared::SimSystems;
+use crate::world_loot::host::HostLoot;
+use crate::world_loot::{LootRules, LootStart, SpawnLoot, SpawnWhat};
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use lightyear::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -24,21 +34,29 @@ use vetf_net::campaign::{FeedKind, LeadBar, PodDrop};
 use vetf_net::*;
 use vetf_sim::GameData;
 use vetf_sim::bot::BotBrain;
+use vetf_sim::campaign::MissionFile;
 use vetf_sim::campaign::file::Ending;
 use vetf_sim::campaign::{
-    Behaviour, CampaignData, EnemyFrame, EnemyOrder, LoanerKit, MissionEvent, MissionInputs, MissionRun, RoleSpec,
-    SquadFrame,
+    Behaviour, CampaignData, Deeds, EnemyFrame, EnemyOrder, LoanerKit, MissionEvent, MissionInputs, MissionRun,
+    RoleSpec, SquadFrame,
 };
 use vetf_sim::input::{Buttons, view_dir};
+use vetf_sim::inventory::UidGen;
 use vetf_sim::items::ItemState;
 use vetf_sim::level::{Level, SpawnPoint, Team};
-use vetf_sim::movement::MoveState;
-use vetf_sim::weapon::WeaponState;
+use vetf_sim::machines::{Kind, MachinesFile};
+use vetf_sim::movement::{MoveMode, MoveState};
+use vetf_sim::weapon::{WeaponAction, WeaponState};
 
 pub(super) fn build(app: &mut App) {
     app.init_resource::<HostMission>()
         .init_resource::<DevAsk>()
-        .add_systems(Update, (pick_mission, dev_keys).run_if(is_hosting))
+        .init_resource::<QuestAsk>()
+        .add_systems(Update, (pick_mission, dev_keys, quest_over).run_if(is_hosting))
+        .add_systems(
+            FixedUpdate,
+            mission_looting.after(crate::raid::host::raid_looting).before(crate::server::respawn_players),
+        )
         .add_systems(
             FixedUpdate,
             run_mission.in_set(SimSystems::Resolve).after(crate::server::stamp_raid_clock).run_if(is_hosting),
@@ -106,8 +124,90 @@ pub(crate) struct HostMission {
     spawned: u64,
 }
 
+/// The mission the hosted game was started for ([`NetRequest::Mission`]): picked instead of the map's first one, and the
+/// game closes after it.
+#[derive(Resource, Debug, Default, Clone, PartialEq)]
+pub(crate) struct QuestAsk(pub Option<String>);
+
+/// A mission played alone from the menu goes back there after its debrief: there is no lobby to go back to.
+fn quest_over(
+    ask: Res<QuestAsk>,
+    session: Res<Session>,
+    matches: Query<&MatchState>,
+    mut requests: MessageWriter<NetRequest>,
+) {
+    if ask.0.is_some() && session.alone() && matches.iter().any(|m| m.phase == MatchPhase::Lobby) {
+        requests.write(NetRequest::Leave { reason: None });
+    }
+}
+
+/// A mission with `loot` loots; afterwards looting is as the command line has it.
+/// (Not only while hosting: a mission left halfway switches it off as well.)
+fn mission_looting(
+    session: Res<Session>,
+    matches: Query<&MatchState>,
+    cli: Res<Cli>,
+    mut rules: ResMut<LootRules>,
+    mut ours: Local<bool>,
+) {
+    let hosted = matches.iter().next().filter(|_| session.role == Role::Host);
+    let loot = hosted.and_then(super::mission_of).and_then(|m| m.loot.as_ref());
+    match loot {
+        Some(l) => {
+            let start = if l.empty_start { LootStart::Empty } else { LootStart::Loadout };
+            let want = LootRules { enabled: true, start, ..default() };
+            if *rules != want {
+                *rules = want;
+            }
+            *ours = true;
+        }
+        None if *ours => {
+            *rules = LootRules { enabled: cli.loot, ..default() };
+            *ours = false;
+        }
+        None => {}
+    }
+}
+
+/// The mission's boxes, with the same things in them every time.
+fn lay_boxes(data: &GameData, m: &MissionFile) -> Vec<SpawnLoot> {
+    let mut uids = UidGen::default();
+    m.loot
+        .iter()
+        .flat_map(|l| &l.boxes)
+        .map(|b| SpawnLoot {
+            at: vetf_sim::campaign::file::bevy(b.at),
+            yaw: b.yaw.to_radians(),
+            what: SpawnWhat::Items {
+                items: b.items.iter().flat_map(|g| data.inventory.grant_items(g, data, &mut uids)).collect(),
+                container: Some(b.kind.clone()),
+            },
+            id: b.id.clone(),
+        })
+        .collect()
+}
+
+/// What a frame does this tick that a tutorial waits for.
+fn deeds(mv: &MoveState, w: &WeaponState) -> Deeds {
+    let mut d = Deeds::default();
+    d.set(Deeds::JUMP, mv.mode == MoveMode::Air && mv.vel.y > 0.0 && mv.prev_buttons.0 & Buttons::JUMP != 0);
+    d.set(Deeds::SPRINT, mv.sprinting && mv.mode == MoveMode::Ground);
+    d.set(Deeds::SLIDE, mv.mode == MoveMode::Slide);
+    d.set(Deeds::JET, mv.mode == MoveMode::Jetpack);
+    // (with no gun there is one with no rounds: `vetf_sim::inventory::gear`)
+    d.set(Deeds::ARM, w.rounds.get(w.loaded as usize).is_some_and(|r| *r > 0));
+    d.set(Deeds::RELOAD, matches!(w.action, WeaponAction::Reloading { .. }));
+    d.set(Deeds::MAG_CHECK, matches!(w.action, WeaponAction::MagChecking { .. }));
+    d
+}
+
 /// `--mission` and `--difficulty` on the hosted lobby, once; and the pick kept to a mission on the match's map.
-fn pick_mission(cli: Res<Cli>, mut matches: Query<(Entity, &mut MatchState)>, mut done: Local<Option<Entity>>) {
+fn pick_mission(
+    cli: Res<Cli>,
+    ask: Res<QuestAsk>,
+    mut matches: Query<(Entity, &mut MatchState)>,
+    mut done: Local<Option<Entity>>,
+) {
     let Some((e, mut m)) = matches.iter_mut().next() else {
         *done = None;
         return;
@@ -119,10 +219,10 @@ fn pick_mission(cli: Res<Cli>, mut matches: Query<(Entity, &mut MatchState)>, mu
     if *done != Some(e) {
         *done = Some(e);
         let mut pick = m.settings.campaign;
-        if let Some(id) = &cli.mission {
+        if let Some(id) = ask.0.as_ref().or(cli.mission.as_ref()) {
             match cd.index_of(id) {
                 Some(i) => pick.mission = i,
-                None => error!("--mission {id}: no such mission in campaign.ron's chapters"),
+                None => error!("mission {id}: no such mission in campaign.ron's chapters"),
             }
         }
         if let Some(d) = cli.difficulty {
@@ -161,6 +261,16 @@ fn squad(info: &PlayerInfo, enemy: Option<&CampaignEnemy>) -> bool {
     enemy.is_none() && info.team != Some(Team::B)
 }
 
+/// The machines and the loot, as the mission works them.
+#[derive(SystemParam)]
+struct MissionWorld<'w, 's> {
+    machines: Query<'w, 's, (Entity, &'static HostMachine, &'static CampaignEnemy)>,
+    spawner: ResMut<'w, Spawner>,
+    file: Res<'w, MachinesData>,
+    loot: Res<'w, HostLoot>,
+    boxes: MessageWriter<'w, SpawnLoot>,
+}
+
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn run_mission(
     data: Res<Data>,
@@ -174,6 +284,8 @@ fn run_mission(
     bots: Query<&Bot>,
     mut host: ResMut<HostMission>,
     mut dev: ResMut<DevAsk>,
+    ask: Res<QuestAsk>,
+    mut world: MissionWorld,
     mut commands: Commands,
 ) {
     let pressed: Vec<Entity> = presses.read().map(|p| p.player).collect();
@@ -229,6 +341,10 @@ fn run_mission(
         }
         return;
     }
+    // Which mission a quest is for is settled in the first frame ([`pick_mission`]).
+    if host.run.is_none() && ask.0.as_ref().is_some_and(|id| *id != mf.id) {
+        return;
+    }
     let host = &mut *host;
     let fall_ticks = secs(cd.campaign.drop.fall_s);
     let pod = cd.campaign.drop.pod_spec();
@@ -242,6 +358,7 @@ fn run_mission(
         run.set_scaling(cd, ids.len());
         *host = HostMission { shown: CampaignState { run: run.state.clone(), ..default() }, ..default() };
         host.run = Some(run);
+        world.boxes.write_batch(lay_boxes(&data, mf));
         let points = mf.drop.points(ids.len(), cd.campaign.drop.spread_m);
         let yaw = design_yaw(mf.drop.yaw);
         for (id, at) in ids.iter().zip(points) {
@@ -295,10 +412,14 @@ fn run_mission(
             hurt,
             pressed: pressed.contains(&e),
             held: w.0.prev_buttons.0 & Buttons::INTERACT != 0,
+            deeds: deeds(&mv.0, &w.0),
         });
         if alive && !run.state.beamed(id.0) {
             living.push((id.0, mv.0.pos));
         }
+    }
+    for (_, h, en) in &world.machines {
+        foes.push((h.m.id, h.m.pose.pos, h.m.alive(), en.wave.clone(), en.tag.clone()));
     }
     let enemies: Vec<EnemyFrame> = foes
         .iter()
@@ -312,7 +433,9 @@ fn run_mission(
         .collect();
     let standing = foes.iter().filter(|f| f.2).count();
     let room = (cd.campaign.max_alive as usize).saturating_sub(standing);
-    let inputs = MissionInputs { tick: now, hz, squad: &frames, enemies: &enemies, spawn_room: room };
+    let open = if mf.loot.is_some() { world.loot.open_spots() } else { Vec::new() };
+    let inputs =
+        MissionInputs { tick: now, hz, squad: &frames, enemies: &enemies, open_boxes: &open, spawn_room: room };
     let events = run.tick(cd, &inputs);
 
     // ------------------------------------------------------------------ what it said
@@ -325,6 +448,9 @@ fn run_mission(
             MissionEvent::Radio(id) => host.shown.tell(now, FeedKind::Radio(id)),
             MissionEvent::Banner(text) => host.shown.tell(now, FeedKind::Banner(text)),
             MissionEvent::Intel { id, by } => host.shown.tell(now, FeedKind::Intel(id, by)),
+            MissionEvent::SpawnEnemy(order) if machine_of(cd, &order).is_some() => {
+                spawn_machine(&mut commands, &mut world.spawner, &world.file.0, cd, &order, now);
+            }
             MissionEvent::SpawnEnemy(order) => {
                 let n = next_bot_number(&numbers);
                 numbers.push(n);
@@ -338,8 +464,16 @@ fn run_mission(
                         gone.insert(id.0);
                     }
                 }
+                for (e, _, en) in &world.machines {
+                    if en.wave == tag || en.tag.as_deref() == Some(tag.as_str()) {
+                        commands.entity(e).despawn();
+                    }
+                }
             }
             MissionEvent::DespawnAll => {
+                for (e, ..) in &world.machines {
+                    commands.entity(e).despawn();
+                }
                 for (_, id, .., enemy, _) in &players {
                     if enemy.is_some() {
                         gone.insert(id.0);
@@ -373,14 +507,15 @@ fn run_mission(
     let move_mult = cd.objectives.carry.move_mult;
 
     // ------------------------------------------------------------------ the squad
+    // Where a stage puts its frames down again, when the mission says.
+    let stage = mf.stages.get(run_state.stage as usize).map(|s| s.id.as_str()).unwrap_or("");
+    let stage_at = mf.places.get(&format!("respawn_{stage}")).map(|p| vetf_sim::campaign::file::bevy(*p));
     if restart {
         let mut ids: Vec<u64> = frames.iter().map(|f| f.id).filter(|id| !run_state.beamed(*id)).collect();
         ids.sort_unstable();
         host.waiting.clear();
         host.out.clear();
-        let stage = mf.stages.get(run_state.stage as usize).map(|s| s.id.as_str()).unwrap_or("");
-        let at = mf.places.get(&format!("respawn_{stage}")).map(|p| vetf_sim::campaign::file::bevy(*p));
-        let points = match at {
+        let points = match stage_at {
             Some(c) => (0..ids.len()).map(|i| c + Vec3::X * (i as f32 * cd.campaign.drop.spread_m)).collect(),
             None => mf.drop.points(ids.len(), cd.campaign.drop.spread_m),
         };
@@ -388,7 +523,9 @@ fn run_mission(
             launch(host, &level.0, &pod, *id, ground(&level.0, p), design_yaw(mf.drop.yaw), now, fall_ticks);
         }
     }
-    let kit = cd.kit(mf).map(|k| loaner_choice(&data, k));
+    // (a frame that starts with nothing wears what its inventory holds: `world_loot`)
+    let empty = mf.loot.as_ref().is_some_and(|l| l.empty_start);
+    let kit = cd.kit(mf).filter(|_| !empty).map(|k| loaner_choice(&data, k));
     for (_, id, info, mut v, mut mv, mut look, mut w, mut it, mut lo, mut sp, _, _, enemy, _) in &mut players {
         if !squad(info, enemy) {
             continue;
@@ -452,6 +589,7 @@ fn run_mission(
                 if now >= launch_at {
                     host.waiting.remove(&id);
                     let at = near_landing(&level.0, &living, cd.campaign.drop.near_m, id ^ now as u64)
+                        .or(stage_at)
                         .unwrap_or_else(|| ground(&level.0, mf.drop.points(1, 0.0)[0]));
                     launch(host, &level.0, &pod, id, at, look.yaw, now, fall_ticks);
                 }
@@ -602,6 +740,33 @@ pub fn enemy_choice(data: &GameData, role: &RoleSpec) -> LoadoutChoice {
     c
 }
 
+/// The machine an order's role is, if it is one.
+fn machine_of(cd: &CampaignData, order: &EnemyOrder) -> Option<Kind> {
+    cd.campaign.roles.get(&order.role)?.machine
+}
+
+/// A Caretakers' machine from the mission, with its role's share of its kind's health.
+fn spawn_machine(
+    commands: &mut Commands,
+    spawner: &mut Spawner,
+    file: &MachinesFile,
+    cd: &CampaignData,
+    order: &EnemyOrder,
+    now: u32,
+) {
+    let Some((role, kind)) = cd.campaign.roles.get(&order.role).and_then(|r| Some((r, r.machine?))) else { return };
+    let yaw = (now % 628) as f32 / 100.0;
+    let e = crate::machines::spawn::spawn_one(commands, spawner, file, kind, role.health_mult, order.at, yaw);
+    commands.entity(e).insert(CampaignEnemy {
+        role: order.role.clone(),
+        wave: order.wave.clone(),
+        tag: order.tag.clone(),
+        behaviour: order.behaviour.clone(),
+        home: order.at,
+        lead: role.lead,
+    });
+}
+
 /// An enemy from the mission: a seat bot on team B with its role's gun and health, facing `face` (the squad).
 #[allow(clippy::too_many_arguments)]
 fn spawn_enemy(
@@ -676,6 +841,9 @@ mod tests {
         let l = loadout_from_choice(&data, &kit, MatchMode::Campaign).expect("the LOANER kit is a campaign loadout");
         assert!(l.sidearm.is_some(), "the kit's sidearm (a carrier holds it)");
         for (id, role) in &cd.campaign.roles {
+            if role.machine.is_some() {
+                continue;
+            }
             let c = enemy_choice(&data, role);
             let l = loadout_from_choice(&data, &c, MatchMode::Campaign);
             assert!(l.is_ok(), "role {id}: {l:?}");
@@ -697,6 +865,11 @@ mod tests {
             .add_message::<InteractPressed>()
             .init_resource::<HostMission>()
             .init_resource::<DevAsk>()
+            .init_resource::<QuestAsk>()
+            .init_resource::<Spawner>()
+            .init_resource::<HostLoot>()
+            .add_message::<SpawnLoot>()
+            .insert_resource(MachinesData(std::sync::Arc::new(MachinesFile::embedded())))
             .insert_resource(Tuning(vetf_sim::bot::BotTuning::embedded()))
             .insert_resource(Data(std::sync::Arc::new(GameData::embedded())))
             .insert_resource(Cli::default())

@@ -90,12 +90,16 @@ pub struct ItemVisuals {
     pub tanks: BTreeMap<u8, Visual>,
     /// Every key (`loot.ron` keys) is the same fob.
     pub key: Option<Visual>,
+    /// The ship materials (`inventory.ron` `materials`).
+    #[serde(default)]
+    pub materials: BTreeMap<String, Visual>,
     pub rigs: BTreeMap<String, Visual>,
     pub bags: BTreeMap<String, Visual>,
     pub guns: BTreeMap<String, GunVisual>,
     /// Parts and magazines, each its own `weapon_models.ron` GLB.
     pub parts: BTreeMap<String, Visual>,
     /// Ids with no visual yet: `heal:<id>`, `throw:<Kind>`, `rounds`, `tank:<grade>`, `key:<id>`, `rig:<id>`, `bag:<id>`,
+    /// `material:<id>`,
     /// `gun:<id>`, `part:<id>`.
     #[serde(default)]
     pub pending: Vec<String>,
@@ -115,6 +119,7 @@ pub enum ItemRef<'a> {
     Rig(&'a str),
     Bag(&'a str),
     Key(&'a str),
+    Material(&'a str),
 }
 
 /// How to draw an item: [`ItemVisuals::look`].
@@ -204,6 +209,7 @@ impl ItemVisuals {
             ItemRef::Rig(id) => self.rigs.get(id).map(plain),
             ItemRef::Bag(id) => self.bags.get(id).map(plain),
             ItemRef::Key(_) => self.key.as_ref().map(plain),
+            ItemRef::Material(id) => self.materials.get(id).map(plain),
             ItemRef::Rounds(class, kind, tier) => {
                 let r = self.rounds.as_ref()?;
                 let c = r.classes.get(&class)?;
@@ -241,6 +247,7 @@ impl ItemVisuals {
             ItemKind::Rig(id) => ItemRef::Rig(id),
             ItemKind::Bag { id, .. } => ItemRef::Bag(id),
             ItemKind::Key(id) => ItemRef::Key(id),
+            ItemKind::Material(id) => ItemRef::Material(id),
         };
         self.look(item)
     }
@@ -256,6 +263,7 @@ impl ItemVisuals {
         self.throws.values().for_each(&mut visual);
         self.tanks.values().for_each(&mut visual);
         self.key.iter().for_each(&mut visual);
+        self.materials.values().for_each(&mut visual);
         self.rigs.values().for_each(&mut visual);
         self.bags.values().for_each(&mut visual);
         self.parts.values().for_each(&mut visual);

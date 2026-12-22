@@ -1,3 +1,4 @@
+// Not shown now: the menu shows only what `showcase.ron` lists (DIRECTION_LOG 84). Nothing reads this file.
 // HOST GAME's COMING cards (the PLAY grid, design/ui/ink_cel/png/01_play.png): the maps of design/systems/CANON.md 3
 // that are being built and are not in the map registry yet. A card goes away by itself once a map with one of its
 // `ids` is registered (maps.ron or a maps_*.ron), so the map's own card takes its place.

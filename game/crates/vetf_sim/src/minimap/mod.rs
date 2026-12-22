@@ -200,6 +200,10 @@ pub enum Shape {
     RoundedSquare {
         corner: f32,
     },
+    /// A box whose right side is cut by the wordmark's slash: at the bottom it has come in by `lean` of the width.
+    Slash {
+        lean: f32,
+    },
 }
 
 impl Shape {
@@ -211,6 +215,10 @@ impl Shape {
                 let r = corner.clamp(0.0, 1.0);
                 let q = n.abs() - Vec2::splat(1.0 - r);
                 q.max(Vec2::ZERO).length() + q.x.max(q.y).min(0.0) - r
+            }
+            Shape::Slash { lean } => {
+                let right = 1.0 - lean.clamp(0.0, 0.9) * (n.y + 1.0);
+                (n.y.abs() - 1.0).max(-1.0 - n.x).max(n.x - right)
             }
         }
     }
@@ -581,7 +589,10 @@ impl From<Hex> for String {
 /// The HUD minimap's box (px at 1080p and HUD scale 100 %).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WidgetLook {
+    /// Its width, and its height too unless `height_px` says otherwise.
     pub size_px: f32,
+    #[serde(default)]
+    pub height_px: Option<f32>,
     pub shape: Shape,
     /// The rim line.
     pub border_px: f32,
@@ -591,6 +602,18 @@ pub struct WidgetLook {
     pub footer: bool,
     /// Markers outside the view ride the rim this far inside it (px).
     pub rim_inset_px: f32,
+}
+
+impl WidgetLook {
+    /// Its box (px).
+    pub fn size(&self) -> Vec2 {
+        Vec2::new(self.size_px, self.height_px.unwrap_or(self.size_px))
+    }
+
+    /// Half the metres the box shows across and down, `across_m` metres wide.
+    pub fn half_m(&self, across_m: f32) -> Vec2 {
+        self.size() * (0.5 * across_m / self.size_px.max(1.0))
+    }
 }
 
 /// Metres across the minimap per mode (its zoom).

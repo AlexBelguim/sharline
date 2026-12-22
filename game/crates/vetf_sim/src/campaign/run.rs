@@ -155,6 +155,8 @@ pub struct SquadFrame {
     /// F went down this tick; F is held.
     pub pressed: bool,
     pub held: bool,
+    /// What it does this tick that a tutorial waits for.
+    pub deeds: Deeds,
 }
 
 /// An enemy this tick: which wave spawned it and its own tag.
@@ -175,6 +177,8 @@ pub struct MissionInputs<'a> {
     pub hz: f32,
     pub squad: &'a [SquadFrame],
     pub enemies: &'a [EnemyFrame<'a>],
+    /// The mission's loot boxes a squad frame has open.
+    pub open_boxes: &'a [String],
     /// How many more enemies may stand now (the seats left, within `campaign.ron` `max_alive`).
     pub spawn_room: usize,
 }
@@ -271,6 +275,8 @@ pub struct MissionRun {
     pending: Vec<Pending>,
     /// Every enemy seen: its wave and tag, and whether it is down.
     seen: BTreeMap<u64, (String, Option<String>, bool)>,
+    /// The mission's loot boxes opened so far.
+    searched: Vec<String>,
     /// Waves started (their ids), for SURVIVE.
     waves_started: Vec<String>,
     /// Squad frames alive last tick, and each one's frames used.
@@ -318,6 +324,7 @@ impl MissionRun {
             stage_s: 0.0,
             pending: Vec::new(),
             seen: BTreeMap::new(),
+            searched: Vec::new(),
             waves_started: Vec::new(),
             alive_before: BTreeMap::new(),
             frames_used: BTreeMap::new(),
@@ -402,6 +409,11 @@ impl MissionRun {
         for (id, entry) in self.seen.iter_mut() {
             if !present.contains(id) {
                 entry.2 = true;
+            }
+        }
+        for b in inputs.open_boxes {
+            if !self.searched.contains(b) {
+                self.searched.push(b.clone());
             }
         }
         // The squad: who fell this tick (a frame used).
@@ -852,6 +864,15 @@ impl MissionRun {
                         self.complete(i, ev);
                     }
                 }
+                ObjectiveKind::Do(deed) => {
+                    let done = match deed {
+                        Deed::Search(id) => self.searched.contains(id),
+                        d => in_play.iter().any(|f| f.deeds.has(d)),
+                    };
+                    if done {
+                        self.complete(i, ev);
+                    }
+                }
                 ObjectiveKind::Intel { ids } => {
                     let found = ids.iter().filter(|id| self.state.intel.contains(id)).count();
                     self.meters[i] = found as f32 / ids.len().max(1) as f32;
@@ -1006,7 +1027,13 @@ impl MissionState {
                 (None, None) => m.point(from).map(bevy),
             },
             ObjectiveKind::DefendStation { station, .. } => m.point(station).map(bevy),
-            ObjectiveKind::Survive { .. } | ObjectiveKind::Intel { .. } => None,
+            ObjectiveKind::Do(Deed::Search(id)) => m.loot_box(id).map(|b| bevy(b.at)),
+            // the nearest thing to find is the first one not found
+            ObjectiveKind::Intel { ids } if !o.optional => {
+                let left = ids.iter().find(|id| !self.intel.contains(id))?;
+                m.intel.iter().find(|s| s.id == *left).map(|s| bevy(s.at))
+            }
+            ObjectiveKind::Survive { .. } | ObjectiveKind::Intel { .. } | ObjectiveKind::Do(_) => None,
         }
     }
 

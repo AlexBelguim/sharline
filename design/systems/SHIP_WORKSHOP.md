@@ -96,7 +96,8 @@ While only Harbour Front is shown, danger means areas inside it. The areas are t
 - **The boss is not in every raid** (35 % is proposed in `CANON.md`), so level 4 asks for one boss part, not several.
 - **The boss part** is the WINCH CORE (working name): the glowing amber cylinder caged in the boss's chest. Alex has not
   approved the name or the boss design yet.
-- Part names, sizes and counts are placeholders for data. None of these items exist in the game yet.
+- Part names, sizes and counts are placeholders in data (`inventory.ron` `materials`, `loot_boxes.ron` `salvage_*`).
+  Scrap, machine parts, control cores and beam coils are in the game; the boss part is not yet.
 
 ## The safe pocket, box by box (2026-12-22)
 
@@ -157,7 +158,10 @@ Alex: "like maybe the shield fluid and bullets needs some material you can in th
    Not yet: a screen for the stash, its size limit, a bigger pocket from extracts, and taking stash items into a raid.
    Quitting in the middle of a raid saves nothing, the safe pocket included. A teammate's free kit, dropped and picked
    up by another player, counts as found.
-2. **Material items** to find on Harbour Front (common loot and the parts in the table above). None are in the loot tables yet.
+2. **Material items** on Harbour Front (built 2026-12-22): scrap (1x1, 10 to a stack), machine parts (2x1), control
+   cores (2x2) and beam coils (3x2), each with a model and an icon. They lie loose at 24 places (`hf_mat_*` in the map's
+   `loot.ron`), in raids only. A place gives its own tier's material or a lower one: beam coils only in Berth 0. Not
+   yet: the boss's part, parts from wrecked robots, materials inside containers, and materials on other maps.
 3. **The Ship page:** the isometric floor, the jar, placing machines, power, the furnace and the frame constructor.
 4. **The pocket press** and the recycler.
 5. **The link antenna**, with the first weak-signal places on Harbour Front.

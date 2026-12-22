@@ -76,6 +76,13 @@ impl Plugin for MinimapPlugin {
     }
 }
 
+/// The minimap put up and drawn once, for the pictures (`hud::sheet`).
+pub(crate) fn draw_once(world: &mut World) {
+    let mut chain = Schedule::default();
+    chain.add_systems((load_map, view::spawn_full_map, view::attach_widget, view::update_views).chain());
+    chain.run(world);
+}
+
 // ---------------------------------------------------------------------------------------------- data
 
 /// `game/assets/data/minimap.ron` (sizes, zoom, colours, the image style).

@@ -70,12 +70,12 @@ fn tdm() -> Snapshot {
 
 fn mini<'a>(b: &'a MinimapBounds, me: &Me, north_up: bool) -> Layout<'a> {
     let l = look();
-    let half = l.widget.size_px * 0.5;
+    let half = l.widget.size().min_element() * 0.5;
     let turn = if north_up { 0.0 } else { me.yaw };
     Layout {
         kind: ViewKind::Mini,
         bounds: b,
-        frame: WidgetFrame::view(b, Vec2::new(me.pos.x, me.pos.z), turn, Vec2::splat(l.zoom.tdm * 0.5)),
+        frame: WidgetFrame::view(b, Vec2::new(me.pos.x, me.pos.z), turn, l.widget.half_m(l.zoom.tdm)),
         shape: l.widget.shape,
         inset: l.widget.rim_inset_px / half,
         scale: 1.0,
@@ -197,7 +197,7 @@ fn rotating_keeps_your_arrow_up_and_north_rides_the_rim() {
     assert!(arrow.angle.abs() < 1e-4 && arrow.n.length() < 1e-4, "up, at the centre");
     // facing west, north is to the right
     let north = rot.iter().find(|x| x.key == Key::North).unwrap();
-    assert!(north.n.x > 0.8 && north.n.y.abs() < 1e-3, "{:?}", north.n);
+    assert!(north.n.x > 0.7 && north.n.y.abs() < 1e-3, "{:?}", north.n);
     // north up: the arrow turns (a quarter turn anticlockwise), no north mark
     let up = specs(&s, &mini(&b, &me, true), &look(), &palette());
     let arrow = up.iter().find(|x| x.key == Key::Me).unwrap();

@@ -89,6 +89,8 @@ pub struct Cli {
     pub build: Option<String>,
     /// `--live`: `--host showhome` skips the lobby and starts the match at once (tests, screenshots).
     pub live: bool,
+    /// `--offline`: `--host` plays alone, with no network (`NetRequest::HostOffline`).
+    pub offline: bool,
     /// `--mode tdm|ffa`: the mode HOST GAME (and `--host showhome`) starts: team deathmatch or free-for-all.
     pub mode: Option<vetf_net::MatchMode>,
     /// Join straight away (join code, ip:port or ip).
@@ -166,6 +168,7 @@ impl Default for Cli {
             host: None,
             build: None,
             live: false,
+            offline: false,
             mode: None,
             join: None,
             name: default_name(),
@@ -214,6 +217,7 @@ impl Cli {
                     cli.live = true;
                 }
                 "--live" => cli.live = true,
+                "--offline" => cli.offline = true,
                 "--mode" => {
                     let v = val();
                     cli.mode = parse_mode(&v);
@@ -269,7 +273,7 @@ impl Cli {
                 }
                 "--help" | "-h" => {
                     println!(
-                        "val_etf [--host showhome|showhome_v3|showhome_full|extraction|fjord_range|range [--live] [--mode tdm|ffa]] [--join CODE|IP[:PORT]] [--name NAME]\n\
+                        "val_etf [--host showhome|showhome_v3|showhome_full|extraction|fjord_range|range [--live] [--offline] [--mode tdm|ffa]] [--join CODE|IP[:PORT]] [--name NAME]\n\
                          \x20       [--port PORT]\n\
                          \x20       [--width W --height H] [--screenshot PATH [--screenshot-after S]] [--exit-after S] [--bot] [--yaw DEG]\n\
                          \x20       [--bots N]\n\
@@ -296,6 +300,7 @@ impl Cli {
                          \x20 a HiDPI screen), never grab the mouse, do not take the keyboard focus and ignore the\n\
                          \x20 desktop's mouse and keys (--allow-input keeps them); --bot runs do not grab the mouse.\n\
                          --esc-at presses Esc at those seconds after start-up (tests of the Esc routing).\n\
+                         --offline (with --host) plays alone: no network, nobody can join, and ESC pauses the game.\n\
                          --host showhome opens the lobby; --live starts the match at once. --mode ffa hosts a\n\
                          \x20 free-for-all deathmatch instead of team deathmatch (also preselects HOST GAME's MODE).\n\
                          --host showhome_v3 loads the four-home core; showhome_full adds the latest neighbourhood/campus. Both support TDM and FFA.\n\

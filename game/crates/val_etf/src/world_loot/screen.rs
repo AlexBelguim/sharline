@@ -286,6 +286,7 @@ fn picture<'a>(images: &'a InvImages, item: &Item) -> Option<&'a Pic> {
         ItemKind::Throw(k) => images.throw(*k),
         ItemKind::Rig(_) => images.gear("rig"),
         ItemKind::Bag { .. } => images.gear("backpack"),
+        ItemKind::Material(id) => images.material(id),
         _ => None,
     }
 }

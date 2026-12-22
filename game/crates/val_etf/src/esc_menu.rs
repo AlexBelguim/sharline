@@ -4,7 +4,7 @@
 //! card with the match: mode and map, score and clock, how friends join, players, server, ping and your
 //! loadout.
 //!
-//! - The match does not pause (a listen server). The menu only takes the player's input away
+//! - The match does not pause (a listen server), unless it is played alone (`net::pause_alone`). The menu only takes the player's input away
 //!   (`client::gather_input` reads nothing while a screen is open), and the cursor follows the stack.
 //! - Esc is RESUME, and Esc on a confirm modal is CANCEL: both are the stack's default BACK
 //!   (`screens::back_on_esc`), so this module never reads Esc.
@@ -122,6 +122,13 @@ fn loadout_row_for(rows: &mut [RowSpec], allowed: bool) {
         if !allowed {
             r.hint = "THE VARIANT'S OWN";
         }
+    }
+}
+
+/// Playing alone nobody else loses the match: the row just leaves, as its confirm ([`leave_alone_copy`]) does.
+fn danger_row_alone(rows: &mut [RowSpec]) {
+    for r in rows.iter_mut().filter(|r| r.item == Item::Danger) {
+        (r.label, r.hint) = ("Leave game", "BACK TO MAIN MENU");
     }
 }
 
@@ -308,6 +315,7 @@ fn join_lines(join: &JoinInfo) -> (String, String) {
         JoinInfo::Unavailable { lan: Some(lan), .. } => (lan.to_string(), "INVITE UNAVAILABLE · LAN".into()),
         JoinInfo::Unavailable { lan: None, .. } => ("—".into(), "INTERNET INVITE UNAVAILABLE".into()),
         JoinInfo::Address { addr, .. } => (addr.to_string(), join.label().into()),
+        JoinInfo::Offline => (join.headline(), "OFFLINE · NOBODY CAN JOIN".into()),
         JoinInfo::FriendsOnly { .. } => (join.headline(), "FRIENDS ONLY · NO INVITE TO SHARE".into()),
     }
 }
@@ -373,6 +381,9 @@ fn spawn_menu(
     let variant =
         matches.iter().next().filter(|m| m.mode.is_deathmatch()).map_or(Variant::Standard, |m| m.settings.variant);
     loadout_row_for(&mut rows, data.rules.loadout_screen(variant));
+    if session.alone() {
+        danger_row_alone(&mut rows);
+    }
     // the host's LOOT BUILDER, on a map without the props editor
     if host && !preview_map {
         let at = rows.iter().position(|r| r.group == Group::Danger).unwrap_or(rows.len());
@@ -408,7 +419,8 @@ fn spawn_menu(
                     BackgroundColor(ENEMY),
                     Pulse { period: 1.2, base: ENEMY },
                 ));
-                l.spawn(fonts.role_color(TextRole::Lbl, "Match still running · the game does not pause", TEXT_HI));
+                let note = if session.alone() { "Paused" } else { "Match still running · the game does not pause" };
+                l.spawn(fonts.role_color(TextRole::Lbl, note, TEXT_HI));
             });
             r.spawn(Node {
                 width: px(460),
@@ -893,12 +905,23 @@ fn modal_copy(kind: ConfirmKind, range: bool, others: usize) -> Option<ModalCopy
     })
 }
 
+/// The host's leave confirm in a game played alone.
+fn leave_alone_copy() -> ModalCopy {
+    ModalCopy {
+        title: "Leave game?",
+        body: "The game ends and you return to the main menu.".into(),
+        confirm: "Leave game",
+        restart: false,
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn spawn_modal(
     screens: Res<Screens>,
     roots: Query<&ScreenRoot>,
     matches: Query<&MatchState>,
     players: Query<(), With<PlayerInfo>>,
+    session: Res<Session>,
     fonts: Res<UiFonts>,
     mut ui: ResMut<ModalUi>,
     mut commands: Commands,
@@ -908,7 +931,10 @@ fn spawn_modal(
         return;
     }
     let range = matches.iter().next().is_none_or(|m| m.mode == MatchMode::Range);
-    let Some(copy) = modal_copy(kind, range, players.iter().count().saturating_sub(1)) else { return };
+    let Some(mut copy) = modal_copy(kind, range, players.iter().count().saturating_sub(1)) else { return };
+    if kind == ConfirmKind::StopHosting && session.alone() {
+        copy = leave_alone_copy();
+    }
     *ui = ModalUi::default();
     let depth = screens.iter().position(|s| matches!(s, Screen::Confirm(_))).unwrap_or(0) as i32;
     let fonts = &*fonts;
@@ -1289,6 +1315,7 @@ mod tests {
         assert_eq!(join_lines(&down), ("192.168.1.20:47820".into(), "INVITE UNAVAILABLE · LAN".into()));
         let direct = JoinInfo::Address { addr: lan, lan_only: false };
         assert_eq!(join_lines(&direct), ("192.168.1.20:47820".into(), "DIRECT IP".into()));
+        assert_eq!(join_lines(&JoinInfo::Offline), ("JUST YOU".into(), "OFFLINE · NOBODY CAN JOIN".into()));
     }
 
     #[test]

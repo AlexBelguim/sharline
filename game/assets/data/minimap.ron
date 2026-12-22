@@ -10,20 +10,21 @@
     // The HUD minimap: the top-left corner (the HUD mockup's free corner; the score is top centre, the kill feed top
     // right, the vitals bottom left).
     widget: (
-        size_px: 232,
-        // RoundedSquare(corner: share of the half size) or Circle.
-        shape: RoundedSquare(corner: 0.12),
-        border_px: 1.5,
+        size_px: 320,
+        height_px: Some(236),
+        // RoundedSquare(corner: share of the half size), Circle, or Slash(lean): the right side cut by the wordmark's
+        // slash, which has come in by this share of the width at the bottom.
+        shape: Slash(lean: 0.19),
+        border_px: 0,
         // The map fades into the panel colour over this much inside the rim.
-        edge_fade_px: 14,
-        // The map's name and NORTH UP / ROTATING under the minimap.
+        edge_fade_px: 0,
+        // The place you are at (else the map's name) under the minimap.
         footer: true,
         // Markers outside the view ride the rim this far inside it.
         rim_inset_px: 9,
     ),
-    // Metres across the minimap (its zoom), per rule set: Showhome's street fights read at about 70 m across, the
-    // range's lanes at 110 m, the 1.3 km extraction map at 240 m, a battle royale on it at 180 m.
-    zoom: (tdm: 72, ffa: 72, range: 110, extraction: 240, br: 180, frontline: 110),
+    // Metres across the minimap (its zoom), per rule set: close for street fights, wide for the big maps.
+    zoom: (tdm: 96, ffa: 96, range: 150, extraction: 300, br: 240, frontline: 150),
     full_map: (
         height_px: 860,
         max_width_px: 1180,
@@ -48,7 +49,7 @@
         full_map_scale: 1.25,
     ),
     colors: (
-        you: "#F3F0E9",
+        you: "#FF6A2B",
         // An open extract, and one that is not open yet (timed, paid or conditional).
         extract: "#52E5A5",
         extract_closed: "#FFA23A",

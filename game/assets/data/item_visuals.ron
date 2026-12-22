@@ -19,7 +19,7 @@
 // - Parts and magazines: the part's own GLB (weapon_models.ron), lying as it sits on the gun.
 // - Keys: every key (loot.ron `keys`) is the same fob.
 // - Tanks: the shield by grade: its infill port out of the arm (the one worn on the arm is port_<grade>.glb).
-// - `pending`: ids with no visual yet (`gun:`, `part:`, `heal:`, `throw:`, `rig:`, `bag:`, `key:` or `tank:`).
+// - `pending`: ids with no visual yet (`gun:`, `part:`, `heal:`, `throw:`, `rig:`, `bag:`, `key:`, `material:` or `tank:`).
 (
     px_per_cell: 64,
     heals: {
@@ -74,6 +74,12 @@
         4: (model: Some("models/items/shield/port_iv_item.glb"), icon: "ui/items/port_4.png", cells: (1, 1), centre: 0.0203),
     },
     key: Some((model: Some("models/items/keys/key_fob.glb"), icon: "ui/items/key_fob.png", cells: (1, 1), centre: 0.0077)),
+    materials: {
+        "scrap": (model: Some("models/items/materials/scrap.glb"), icon: "ui/items/material_scrap.png", cells: (1, 1), centre: 0.0415),
+        "machine_part": (model: Some("models/items/materials/machine_part.glb"), icon: "ui/items/material_machine_part.png", cells: (2, 1), centre: 0.058),
+        "control_core": (model: Some("models/items/materials/control_core.glb"), icon: "ui/items/material_control_core.png", cells: (2, 2), centre: 0.1115),
+        "beam_coil": (model: Some("models/items/materials/beam_coil.glb"), icon: "ui/items/material_beam_coil.png", cells: (3, 2), centre: 0.108),
+    },
     rigs: {
         "rig_sling": (model: Some("models/items/gear/rig_sling.glb"), icon: "ui/items/rig_sling.png", cells: (2, 2), centre: 0.0556),
         "rig_patrol": (model: Some("models/items/gear/rig_patrol.glb"), icon: "ui/items/rig_patrol.png", cells: (3, 2), centre: 0.0736),

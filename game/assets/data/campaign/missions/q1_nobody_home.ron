@@ -1,0 +1,187 @@
+// QUEST 1, NOBODY HOME: the first of the tutorial quests, played alone and offline (DIRECTION_LOG 84 round; the design
+// is the doc "The first four quests"). Harbour Front, about 6 minutes.
+//
+// Land on the Town Steps' square with nothing but the frame; find a gun in the house and its magazines in the cafe; read
+// the note on the table; sprint, slide and fly down to the port; put down one damaged SKITTER by the Berth 1 pad (mag
+// check, first shots, reload); beam out.
+//
+// The player believes they are the robot until quest 3's end: nothing here may name the ship, the jar or a copy.
+// Every line, place and number is a DRAFT to tune in playtests.
+//
+// Positions: the design frame (x east, y north, z up, metres); yaw in degrees (0 faces east, counter-clockwise).
+// The square is at z 3.6 (vetf_map_harbour_front layout/town.rs), the port at 0.
+(
+    id: "q1_nobody_home",
+    map: "harbour_front",
+    title: "NOBODY HOME",
+    brief: "A port town above the harbour. Eleven years ago everyone in it was gone by morning. Look through the houses, take what you need, and get out by the pad on Berth 1.",
+    enemies: ["One damaged SKITTER"],
+    players: (min: 1, max: 1),
+    // (not worn: the squad starts empty)
+    kit: "c1_loaner",
+    // the square, looking south at the houses
+    drop: (rect: (42.0, -78.0, 62.0, -76.6), z: 3.6, yaw: -90.0),
+    props: [
+        (id: "berth_pad", prop: BeamPad, at: (22.0, 58.0, 0.0), yaw: 90.0),
+    ],
+    places: {
+        // where a frame that fell comes back, past the town
+        "respawn_port": (11.0, 6.0, 0.0),
+        "respawn_extract": (11.0, 6.0, 0.0),
+    },
+    spawn_points: {
+        "quay": [(36.0, 56.0, 0.0)],
+    },
+    loot: Some((
+        empty_start: true,
+        boxes: [
+            (id: "q1_home_bag", at: (53.0, -88.2, 3.6), yaw: 90.0, kind: "duffel", items: [
+                (item: Gun("hx9_hornet"), count: 1),
+                (item: Rig("rig_sling"), count: 1),
+                (item: Heal("gauze"), count: 2),
+            ]),
+            (id: "q1_cafe_ammo", at: (41.0, -87.2, 3.6), yaw: 90.0, kind: "ammo_box", items: [
+                (item: Mag("hornet_mag_30"), count: 3),
+            ]),
+        ],
+    )),
+    stages: [
+        (
+            id: "home",
+            objectives: [
+                (
+                    id: "house",
+                    label: "GO INTO THE HOUSE ON THE SQUARE",
+                    marker: Some("HOUSE"),
+                    kind: Reach(zone: (at: (54.2, -86.8, 3.6), half: Some((4.6, 3.6)))),
+                    hint: Some("{MoveForward} {MoveLeft} {MoveBack} {MoveRight} to walk · mouse to look · {Jump} to jump"),
+                ),
+                (
+                    id: "bag",
+                    label: "SEARCH THE BAG",
+                    marker: Some("BAG"),
+                    kind: Do(Search("q1_home_bag")),
+                    needs: ["house"],
+                    hint: Some("Look at the bag and press {Interact} · drag the gun onto your robot"),
+                ),
+                (
+                    id: "note",
+                    label: "READ THE NOTE BY THE TABLE",
+                    marker: Some("NOTE"),
+                    kind: Intel(ids: ["q1_dinner_note"]),
+                    needs: ["house"],
+                    hint: Some("Look at the note and press {Interact}"),
+                ),
+            ],
+            on: [
+                (OnStageStart, [Radio("pell_q1_land")]),
+                (OnObjective("house", Done), [Radio("pell_q1_tables")]),
+                (OnObjective("note", Done), [Radio("pell_q1_hush")]),
+            ],
+        ),
+        (
+            id: "cafe",
+            objectives: [
+                (
+                    id: "ammo",
+                    label: "FIND MAGAZINES IN THE CAFE NEXT DOOR",
+                    marker: Some("CAFE"),
+                    kind: Do(Search("q1_cafe_ammo")),
+                    hint: Some("Search the ammo box in the cafe with {Interact}"),
+                ),
+                (
+                    id: "arm",
+                    label: "LOAD THE GUN",
+                    kind: Do(Arm),
+                    needs: ["ammo"],
+                    hint: Some("{Inventory} opens your gear · the gun goes in your hands, the magazines in your pouches · then {Reload}"),
+                ),
+            ],
+            on: [
+                (OnStageStart, [Radio("pell_q1_cafe")]),
+                (OnStageDone, [Radio("pell_q1_armed"), Checkpoint]),
+            ],
+        ),
+        (
+            id: "down",
+            objectives: [
+                (
+                    id: "sprint",
+                    label: "SPRINT DOWN THE TOWN STEPS",
+                    kind: Do(Sprint),
+                    hint: Some("Hold {Sprint} while you walk forward"),
+                ),
+                (
+                    id: "slide",
+                    label: "SLIDE",
+                    kind: Do(Slide),
+                    needs: ["sprint"],
+                    hint: Some("Press {Crouch} while you sprint"),
+                ),
+                (
+                    id: "jet",
+                    label: "USE THE JETPACK",
+                    kind: Do(Jet),
+                    needs: ["slide"],
+                    hint: Some("Jump, then hold {Jump} in the air"),
+                ),
+                (
+                    id: "yard",
+                    label: "CROSS THE STREET INTO THE HARBOUR YARD",
+                    marker: Some("YARD GATE"),
+                    kind: Reach(zone: (at: (11.0, 4.0, 0.0), r: 6.0)),
+                ),
+            ],
+            on: [
+                (OnStageStart, [Radio("pell_q1_down")]),
+                (OnStageDone, [Checkpoint]),
+            ],
+        ),
+        (
+            id: "port",
+            objectives: [
+                (
+                    id: "check",
+                    label: "CHECK YOUR MAGAZINE",
+                    kind: Do(MagCheck),
+                    hint: Some("{MagCheck} feels how full the magazine is · nothing else will tell you"),
+                ),
+                (
+                    id: "skitter",
+                    label: "PUT DOWN THE SKITTER ON THE QUAY",
+                    kind: Survive(waves: ["skitter"]),
+                    needs: ["check"],
+                    hint: Some("{Fire} to shoot · {Ads} to aim · {Reload} to reload"),
+                ),
+            ],
+            on: [
+                (OnStageStart, [Radio("pell_q1_yard")]),
+                (OnObjective("check", Done), [Radio("pell_q1_skitter")]),
+                (OnStageDone, [Checkpoint, Radio("pell_q1_pad")]),
+            ],
+        ),
+        (
+            id: "extract",
+            objectives: [
+                (
+                    id: "pad",
+                    label: "STAND ON THE BERTH 1 PAD",
+                    marker: Some("BEAM PAD"),
+                    kind: DefendStation(station: "berth_pad", warm_s: Some(15.0), window_s: Some(30.0)),
+                    hint: Some("Stay near the pad while it warms up, then stand on it"),
+                ),
+            ],
+            on: [
+                (OnObjective("pad", Progress(1.0)), [Radio("pell_q1_ready"), Banner("BEAM READY · STEP ON THE PAD")]),
+                (OnStageDone, [Radio("pell_q1_out")]),
+            ],
+        ),
+    ],
+    waves: {
+        "skitter": (spawns: [(role: "skitter_damaged", count: 1, at: ["quay"], behaviour: Guard, fixed: true)]),
+    },
+    intel: [
+        (id: "q1_dinner_note", at: (55.0, -86.2, 3.6)),
+    ],
+    rewards: (crates_per_objective: 0, first_clear: []),
+)

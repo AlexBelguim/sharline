@@ -70,6 +70,7 @@ pub fn category_color(c: Category) -> Color {
         Category::Throw => Color::srgb(0.60, 0.85, 0.50),
         Category::Gear => Color::srgb(0.20, 0.86, 0.81),
         Category::Keys => Color::srgb(0.95, 0.42, 0.08),
+        Category::Materials => Color::srgb(0.70, 0.58, 0.96),
     }
 }
 
@@ -95,6 +96,7 @@ pub fn item_name(item: &Item, data: &vetf_sim::GameData) -> String {
         ItemKind::Rig(id) => data.inventory.rig(id).map_or(id.clone(), |r| r.name.clone()),
         ItemKind::Bag { id, .. } => data.inventory.bag(id).map_or(id.clone(), |b| b.name.clone()),
         ItemKind::Key(id) => data.loot.keys.iter().find(|k| k.id == *id).map_or(id.clone(), |k| k.label.clone()),
+        ItemKind::Material(id) => data.inventory.material(id).map_or(id.clone(), |m| m.name.clone()),
     };
     n.to_uppercase()
 }

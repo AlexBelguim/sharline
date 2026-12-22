@@ -159,6 +159,35 @@
         (id: "hf_zero_2", position: [284.8, 52.8, -4.2], yaw_deg: 180.0, loot_table: "", choices: {"weapon_case": 2.0, "customs_crate": 2.0}, group: "hf_zero"),
         (id: "hf_zero_3", position: [276.0, 53.0, -4.2], yaw_deg: 270.0, loot_table: "", choices: {"weapon_case": 2.0, "med_case": 2.0}, group: "hf_zero"),
         (id: "hf_zero_desk", position: [267.0, 55.6, 0.0], yaw_deg: 270.0, loot_table: "", choices: {"filing_cabinet": 2.0, "weapon_case": 1.0}),
+        // ==== THE SHIP'S MATERIALS (design/systems/SHIP_WORKSHOP.md; loot_boxes.ron `salvage_*`), extraction only
+        // L1: scrap, where the dockers left things
+        (id: "hf_mat_sub", position: [161.6, -56.2, 0.0], loot_table: "salvage_l1", spawn_chance: 0.8, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_car_park", position: [148.2, -25.4, 0.0], loot_table: "salvage_l1", spawn_chance: 0.6, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_lockers", position: [122.6, -50.8, 0.0], loot_table: "salvage_l1", spawn_chance: 0.6, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_chandler", position: [68.8, -87.2, 3.62], loot_table: "salvage_l1", spawn_chance: 0.7, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_shelter_w", position: [21.2, -12.6, 0.0], loot_table: "salvage_l1", spawn_chance: 0.5, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_shelter_e", position: [83.8, -12.6, 0.0], loot_table: "salvage_l1", spawn_chance: 0.5, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_canteen", position: [112.2, -33.2, 0.0], loot_table: "salvage_l1", spawn_chance: 0.5, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        // L2: machine parts, in the workshop, the yard, the block and the sheds
+        (id: "hf_mat_shop_1", position: [182.0, 14.6, 0.0], loot_table: "salvage_l2", mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_shop_2", position: [194.0, 18.8, 0.0], loot_table: "salvage_l2", spawn_chance: 0.8, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_clinic", position: [146.0, 15.4, 0.0], loot_table: "salvage_l2", spawn_chance: 0.8, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_back_1", position: [206.2, 37.2, 0.0], loot_table: "salvage_l2", spawn_chance: 0.6, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_yard_w", position: [28.2, 43.3, 0.0], loot_table: "salvage_l2", spawn_chance: 0.5, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_yard_e", position: [76.8, 43.3, 0.0], loot_table: "salvage_l2", spawn_chance: 0.5, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_block", position: [134.7, 35.0, 0.0], loot_table: "salvage_l2", spawn_chance: 0.6, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_dock_w", position: [41.3, -28.0, 0.0], loot_table: "salvage_l2", spawn_chance: 0.6, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_hold_1", position: [177.6, 72.4, 3.6], loot_table: "salvage_l2", spawn_chance: 0.7, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        // L3: control cores, in the customs cages, the offices and the ship's bridge
+        (id: "hf_mat_cage_1", position: [70.4, -39.4, 0.0], loot_table: "salvage_l3", spawn_chance: 0.7, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_cage_3", position: [81.8, -41.4, 0.0], loot_table: "salvage_l3", spawn_chance: 0.7, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_records", position: [94.6, -24.4, 0.0], loot_table: "salvage_l3", spawn_chance: 0.6, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_master", position: [43.0, -23.0, 3.3], loot_table: "salvage_l3", spawn_chance: 0.7, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_bridge", position: [129.7, 85.5, 17.6], loot_table: "salvage_l3", spawn_chance: 0.7, mode: "extraction", count: (1, 2), spread_m: 0.25),
+        // L4: beam coils, in Berth 0 only
+        (id: "hf_mat_zero_1", position: [273.8, 46.6, -4.2], loot_table: "salvage_l4", mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_zero_2", position: [276.0, 51.8, -4.2], loot_table: "salvage_l4", mode: "extraction", count: (1, 2), spread_m: 0.25),
+        (id: "hf_mat_zero_3", position: [283.6, 52.8, -4.2], loot_table: "salvage_l4", spawn_chance: 0.6, mode: "extraction", count: (1, 2), spread_m: 0.25),
     ],
     loot_groups: [
         (id: "hf_mezz_w", min: 1, max: 2),
