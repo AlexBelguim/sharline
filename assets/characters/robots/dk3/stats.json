@@ -2,43 +2,43 @@
  "frame": "dk3",
  "prefix": "DK3",
  "skeleton_edits": {
-  "clavicle": 0.156,
-  "upperarm": 0.01,
-  "lowerarm": 0.025,
+  "clavicle": 0.194,
+  "upperarm": 0.03,
+  "lowerarm": 0.045,
   "shoulder_lift": 0.055,
   "thigh": -0.06,
   "calf": 0.06
  },
- "lod0_tris": 93660,
+ "lod0_tris": 97388,
  "lod1_tris": 9000,
  "tris_by_bone": {
-  "spine_03": 46316,
-  "calf_l": 8424,
+  "spine_03": 46328,
+  "calf_l": 8768,
   "upperarm_l": 6392,
-  "lowerarm_l": 5396,
+  "lowerarm_l": 5368,
+  "foot_l": 5344,
+  "head": 4882,
   "pelvis": 4582,
-  "foot_l": 4120,
-  "head": 3514,
-  "thigh_l": 3408,
+  "thigh_l": 3440,
   "fingers": 3248,
+  "neck_01": 2268,
   "spine_02": 2076,
   "hand_l": 1784,
-  "neck_01": 1396,
-  "ball_l": 1216,
+  "ball_l": 1120,
   "spine_01": 1092,
   "lowerarm_twist_01_l": 696
  },
- "head_top_m": 1.7346,
+ "head_top_m": 1.718,
  "bounds": [
   [
-   -0.917,
-   -0.215,
+   -0.993,
+   -0.254,
    0.0
   ],
   [
-   0.917,
-   0.36,
-   1.735
+   0.993,
+   0.385,
+   1.718
   ]
  ],
  "sockets": {
@@ -49,26 +49,26 @@
   ],
   "DK3_SOCKET_Halo": [
    0.0,
-   -0.0033,
-   1.9546
+   0.0126,
+   1.938
   ],
   "DK3_SOCKET_HandL": [
-   0.781,
-   0.0244,
-   1.3236
+   0.8571,
+   0.034,
+   1.3226
   ],
   "DK3_SOCKET_HandR": [
-   -0.7838,
-   0.0038,
-   1.3334
+   -0.8599,
+   0.0134,
+   1.3324
   ],
   "DK3_SOCKET_HeadTop": [
-   0.0,
-   -0.0033,
-   1.7346
+   -0.0,
+   0.0126,
+   1.718
   ]
  },
- "arms_tris": 17516,
- "glb_mb": 14.73,
- "arms_glb_mb": 3.05
+ "arms_tris": 17488,
+ "glb_mb": 15.14,
+ "arms_glb_mb": 3.0
 }

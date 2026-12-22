@@ -46,7 +46,7 @@ for name, clip, t, pitch, low in (("idle", "Idle", 0.0, 0.0, False), ("aim", "Id
 # As the picture has it: the butt by the right ribs, the muzzle down across the left thigh.
 rig.animation_data.action = None
 R.a_pose(rig, deg=74.0, elbow=0.0, legs=5.0)
-for bone, ang in (("neck_01", 12), ("head", 14)):
+for bone, ang in (("neck_01", 0), ("head", 0)):
     pb = rig.pose.bones[bone]
     h = pb.head.copy()
     pb.matrix = Matrix.Translation(h) @ Matrix.Rotation(math.radians(ang), 4, "Z") @ Matrix.Translation(-h) @ pb.matrix
@@ -57,18 +57,18 @@ right = aim.cross(Vector((0, 0, 1))).normalized()
 rot = Matrix((right, -aim, right.cross(aim))).transposed()
 if rot.determinant() < 0:
     rot.col[0] = -rot.col[0]
-butt = Vector((-0.17, -0.22, top * 0.735))
+butt = Vector((-0.17, -0.22, top * 0.705))
 g["root"].matrix_world = Matrix.Translation(butt - rot @ g["butt"]) @ rot.to_4x4()
 hold.update()
 kr, kl = H.grip(g["right_kind"], True), H.grip(g["support_kind"], False)
-mr = hold.reach("r", g["root"].matrix_world @ H.frame_b(H.grip_place(kr)), (-0.35, 0.10, -0.25))
+mr = hold.reach("r", g["root"].matrix_world @ H.frame_b(H.grip_place(kr)), (-0.20, 0.12, -0.45))
 for _ in range(30):  # the gun slides back along its bore until the left hand is on it
-    ml = hold.reach("l", g["left"].matrix_world @ H.frame_b(H.grip_place(kl)), (0.35, 0.05, -0.30))
+    ml = hold.reach("l", g["left"].matrix_world @ H.frame_b(H.grip_place(kl)), (0.22, 0.05, -0.45))
     if ml < 0.004:
         break
     g["root"].matrix_world = Matrix.Translation(-aim * 0.012) @ g["root"].matrix_world
     hold.update()
-    mr = hold.reach("r", g["root"].matrix_world @ H.frame_b(H.grip_place(kr)), (-0.35, 0.10, -0.25))
+    mr = hold.reach("r", g["root"].matrix_world @ H.frame_b(H.grip_place(kr)), (-0.20, 0.12, -0.45))
 for side, kind in (("r", kr), ("l", kl)):
     pose = H.HANDS["poses"].get(kind["pose"])
     if pose:

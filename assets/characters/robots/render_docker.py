@@ -39,6 +39,6 @@ if "--ref" in sys.argv or "--ref-only" in sys.argv:
     R.a_pose(rig, deg=76.0, elbow=0.0, legs=5.0)
     turn("upperarm_r", 14, "X"), turn("lowerarm_r", -78, "X"), turn("lowerarm_r", 30, "Z")
     turn("upperarm_l", -12, "X"), turn("lowerarm_l", -38, "X"), turn("lowerarm_l", -18, "Z")
-    turn("neck_01", 12, "Z"), turn("head", 14, "Z")
+    turn("neck_01", 0, "Z"), turn("head", 0, "Z")
     R.shoot(out.with_name(f"{out.stem}_ref.png"), (-0.50, -1, 0.02), c, top * 1.04, res=(900, 1400), lens=85, samples=smp)
-    R.shoot(out.with_name(f"{out.stem}_head.png"), (-0.50, -1, 0.04), Vector((0, 0, top * 0.935)), top * 0.20, res=(800, 800), lens=85, samples=smp)
+    R.shoot(out.with_name(f"{out.stem}_head.png"), (-0.577, -1, 0.02), Vector((0, -0.01, 1.606)), 0.262, res=(800, 800), lens=85, samples=smp)

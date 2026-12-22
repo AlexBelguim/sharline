@@ -17,8 +17,8 @@ KNEE_UP = 0.060
 VEST_X, VEST_Z, VEST_F = 0.19, (1.07, 1.52), 0.165
 TAPE = (0.082, 0.124, 1.136, 1.180)  # the reflective tape: |x| of the upright bands, z of the one round the body
 # How much broader and deeper than drawn each trunk is made, and how far out that moves the shoulders (m).
-SWELL = {"lasher": (1.27, 1.20), "tallyman": (1.27, 1.20), "winchman": (1.25, 1.18)}
-WIDER = {"lasher": 0.045, "tallyman": 0.045, "winchman": 0.096}
+SWELL = {"lasher": (1.38, 1.27), "tallyman": (1.38, 1.27), "winchman": (1.47, 1.34)}
+WIDER = {"lasher": 0.061, "tallyman": 0.061, "winchman": 0.134}
 
 
 def vest_x(kind):
