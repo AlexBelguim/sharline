@@ -42,6 +42,9 @@ body:before{content:"";position:absolute;inset:0;background:radial-gradient(900p
 #g .mag{font:600 26px/1 B;margin-bottom:16px;color:var(--paper)}
 #kit{right:56px;bottom:168px}
 .items{display:flex;gap:26px;justify-content:flex-end;margin-top:18px}.items div{display:flex;align-items:center;gap:9px;font:600 21px/1 B}
+.carry{display:flex;align-items:center;margin-bottom:12px;height:46px}.carry>div{display:flex;align-items:center;gap:16px}
+.carry>div+div{margin-left:26px;padding-left:26px;position:relative}.carry>div+div:before{content:"";position:absolute;left:0;top:8px;width:2px;height:28px;background:rgba(244,240,230,.45);transform:skewX(-14.5deg)}
+.it{display:flex;align-items:center;gap:6px;font:700 27px/1 BC}.it img{height:38px;filter:drop-shadow(0 1px 3px rgba(8,14,28,.7))}.it small{font:600 17px/1 B;color:var(--mid);align-self:flex-start;margin-right:-2px}
 </style><body>
 <div class="a" id="map"></div><svg class="a" id="me" width="26" height="30" viewBox="0 0 26 30"><path d="M13 1 25 28 13 21 1 28Z" fill="#ff6a2b" transform="rotate(78 13 15)"/></svg>
 <div class="a" id="where">Berth 2</div>
@@ -52,16 +55,17 @@ body:before{content:"";position:absolute;inset:0;background:radial-gradient(900p
 <script src="tube.js"></script><script>
 const st=(location.hash||'#calm').slice(1)
 const S={
- calm:{grade:4,fluid:4,level:.82,hp:[1,1,1,1],vials:[3,2],clock:'18:42',feed:['Mara<span>Mako</span>Hound'],mag:null},
- refuel:{grade:3,fluid:2,level:.22,pour:.62,hp:[1,.72,1,.9],vials:[2],clock:'11:07',feed:['Mara<span>Mako</span>Hound','Hound<span>claws</span>Tobi'],note:'Refuelling',mag:null},
- empty:{grade:2,fluid:2,level:0,hp:[.8,.45,.18,.7],vials:[2,1],clock:'04:15',feed:['Hound<span>claws</span>Tobi'],note:'key',mag:'About half left'}}[st]
+ calm:{grade:4,fluid:4,level:.82,hp:[1,1,1,1],vials:[[3,1],[2,2]],clock:'18:42',feed:['Mara<span>Mako</span>Hound'],mag:null},
+ refuel:{grade:3,fluid:2,level:.22,pour:.62,hp:[1,.72,1,.9],vials:[[2,1]],clock:'11:07',feed:['Mara<span>Mako</span>Hound','Hound<span>claws</span>Tobi'],note:'Refuelling',mag:null},
+ empty:{grade:2,fluid:2,level:0,hp:[.8,.45,.18,.7],vials:[[2,1],[1,2]],clock:'04:15',feed:['Hound<span>claws</span>Tobi'],note:'key',mag:'About half left'}}[st]
 let c='';const dirs={0:'N',45:'NE',90:'E',135:'SE'};for(let d=15;d<=150;d+=5){const x=300+(d-78)*6;c+=d in dirs?`<b style="left:${x}px">${dirs[d]}</b>`:'';c+=`<i style="left:${x}px;height:${d%15?6:10}px"></i>`}
 comp.innerHTML=c;clock.textContent=S.clock
 feed.innerHTML=S.feed.map(f=>`<div>${f}</div>`).join('')
 quest.innerHTML='<h2>Last shift</h2><p class="ok">Reach the canteen</p><p>Search the changing rooms<em>96 m</em></p>'
+const item=(f,n,k)=>`<div class="it">${k?`<small>${k}</small>`:''}<img src="../../../game/assets/ui/items/${f}.png">${n}</div>`
 const names=['Head','Body','Arms','Legs'],w=[96,190,140,150]
 v.innerHTML=(S.note==='key'?'<div class="note"><span style="color:var(--signal)">Shield empty</span><span class="key"><b>N</b></span>Refuel</div>':S.note?`<div class="note">${S.note}</div>`:'')
- +`<div style="display:flex;align-items:center;gap:22px">${tube({w:460,h:40,...S})}<div style="display:flex;gap:9px">${S.vials.map(f=>vial(f)).join('')}</div></div>`
+ +`<div class="carry"><div>${S.vials.map(([f,n])=>`<div class="it">${vial(f)}${n}</div>`).join('')}</div><div>${item('trauma_kit',1)}${item('field_dressing',2)}</div><div>${item('throw_smoke',1,4)}${item('throw_grenade',2,6)}</div></div>${tube({w:460,h:40,...S})}`
  +`<div class="hp">${names.map((n,i)=>`<div class="${S.hp[i]<.5?'bad':''}" style="width:${w[i]*.76}px"><u><s style="width:${S.hp[i]*100}%"></s></u><span>${n}</span></div>`).join('')}</div>`
-g.innerHTML=(S.mag?`<div class="mag">${S.mag}</div>`:'')+'<h2>Mako</h2><p>Automatic</p><div class="items"><div><span class="key"><b>G</b></span>Grenade</div><div><span class="key"><b>B</b></span>Repair kit</div></div>'
+g.innerHTML=(S.mag?`<div class="mag">${S.mag}</div>`:'')+'<h2>Mako</h2><p>Automatic</p>'
 </script></body>
