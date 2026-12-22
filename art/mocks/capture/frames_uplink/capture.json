@@ -1,8 +1,8 @@
 {
   "map": "harbour_front",
   "source": "../art/mocks/capture/frames_uplink/job.ron",
-  "started_at": 1797894672,
-  "finished_at": 1797894678,
+  "started_at": 1797929067,
+  "finished_at": 1797929076,
   "run": 1,
   "ok": true,
   "exit_code": 0,
@@ -38,8 +38,8 @@
       "fov": 78.0,
       "ortho_m": null,
       "fog": null,
-      "frames": 50,
-      "secs": 0.8342071
+      "frames": 31,
+      "secs": 0.8748135
     },
     {
       "name": "android_reference_pod",
@@ -64,8 +64,34 @@
       "fov": 74.0,
       "ortho_m": null,
       "fog": null,
-      "frames": 49,
-      "secs": 0.8248906
+      "frames": 31,
+      "secs": 0.8866366
+    },
+    {
+      "name": "android_pack_close",
+      "file": "android_pack_close.png",
+      "ok": true,
+      "error": null,
+      "warning": null,
+      "standard": false,
+      "note": "",
+      "tick": 0,
+      "states": {},
+      "eye": [
+        25.05,
+        58.75,
+        1.45
+      ],
+      "look_at": [
+        24.85,
+        60.1,
+        1.25
+      ],
+      "fov": 50.0,
+      "ortho_m": null,
+      "fog": null,
+      "frames": 24,
+      "secs": 0.9320383
     },
     {
       "name": "android_uplink",
@@ -90,8 +116,8 @@
       "fov": 58.0,
       "ortho_m": null,
       "fog": null,
-      "frames": 49,
-      "secs": 0.8243124
+      "frames": 27,
+      "secs": 1.001352
     },
     {
       "name": "android_uplink_close",
@@ -116,8 +142,8 @@
       "fov": 50.0,
       "ortho_m": null,
       "fog": null,
-      "frames": 49,
-      "secs": 0.8239354
+      "frames": 24,
+      "secs": 1.1532584
     },
     {
       "name": "android_uplink_back",
@@ -142,14 +168,14 @@
       "fov": 55.0,
       "ortho_m": null,
       "fog": null,
-      "frames": 49,
-      "secs": 0.82683
+      "frames": 27,
+      "secs": 1.0893615
     }
   ],
   "errors": [],
   "agent": null,
   "warnings": [],
   "level_kept": false,
-  "seconds": 6.1391425,
+  "seconds": 8.878332,
   "flythrough": null
 }

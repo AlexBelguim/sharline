@@ -1,29 +1,29 @@
-A1 gun_offset (0.09, -0.07, 0.07): slide (m), miss_r / miss_l (m), stock points in the torso (of 45), torso shell boxes the stock's box overlaps
-MAKO        IDLE       slide 0.125 miss_r 0.000 miss_l 0.000 in  0 boxes 1
-MAKO        AIM UP 20  slide 0.125 miss_r 0.000 miss_l 0.000 in  0 boxes 1
-MAKO        RUN        slide 0.124 miss_r 0.000 miss_l 0.000 in  0 boxes 1
-MAKO        CROUCH     slide 0.115 miss_r 0.000 miss_l 0.000 in  0 boxes 1
-MAKO        RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 2
-HORNET      IDLE       slide 0.048 miss_r 0.000 miss_l 0.000 in  0 boxes 1
-HORNET      AIM UP 20  slide 0.048 miss_r 0.000 miss_l 0.000 in  0 boxes 1
-HORNET      RUN        slide 0.047 miss_r 0.000 miss_l 0.000 in  0 boxes 1
-HORNET      CROUCH     slide 0.043 miss_r 0.000 miss_l 0.000 in  0 boxes 1
-HORNET      RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 1
-BISON       IDLE       slide 0.200 miss_r 0.000 miss_l 0.000 in  0 boxes 0
-BISON       AIM UP 20  slide 0.200 miss_r 0.000 miss_l 0.000 in  0 boxes 0
-BISON       RUN        slide 0.200 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+A1 gun_offset (0.1, -0.07, 0.07): slide (m), miss_r / miss_l (m), stock points in the torso (of 45), torso shell boxes the stock's box overlaps
+MAKO        IDLE       slide 0.131 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+MAKO        AIM UP 20  slide 0.131 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+MAKO        RUN        slide 0.129 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+MAKO        CROUCH     slide 0.121 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+MAKO        RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+HORNET      IDLE       slide 0.055 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+HORNET      AIM UP 20  slide 0.055 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+HORNET      RUN        slide 0.053 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+HORNET      CROUCH     slide 0.050 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+HORNET      RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+BISON       IDLE       slide 0.200 miss_r 0.000 miss_l 0.003 in  0 boxes 0
+BISON       AIM UP 20  slide 0.200 miss_r 0.000 miss_l 0.003 in  0 boxes 0
+BISON       RUN        slide 0.200 miss_r 0.000 miss_l 0.002 in  0 boxes 0
 BISON       CROUCH     slide 0.200 miss_r 0.000 miss_l 0.000 in  0 boxes 0
-BISON       RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 1
-WARDEN      IDLE       slide 0.200 miss_r 0.000 miss_l 0.029 in  0 boxes 1
-WARDEN      AIM UP 20  slide 0.200 miss_r 0.000 miss_l 0.028 in  0 boxes 1
-WARDEN      RUN        slide 0.200 miss_r 0.000 miss_l 0.027 in  0 boxes 1
-WARDEN      CROUCH     slide 0.200 miss_r 0.000 miss_l 0.018 in  0 boxes 1
-WARDEN      RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 5
-HERON       IDLE       slide 0.200 miss_r 0.000 miss_l 0.007 in  0 boxes 1
-HERON       AIM UP 20  slide 0.200 miss_r 0.000 miss_l 0.007 in  0 boxes 1
-HERON       RUN        slide 0.200 miss_r 0.000 miss_l 0.005 in  0 boxes 1
-HERON       CROUCH     slide 0.200 miss_r 0.000 miss_l 0.000 in  0 boxes 1
-HERON       RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+BISON       RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+WARDEN      IDLE       slide 0.200 miss_r 0.000 miss_l 0.034 in  0 boxes 1
+WARDEN      AIM UP 20  slide 0.200 miss_r 0.000 miss_l 0.034 in  0 boxes 1
+WARDEN      RUN        slide 0.200 miss_r 0.000 miss_l 0.033 in  0 boxes 1
+WARDEN      CROUCH     slide 0.200 miss_r 0.000 miss_l 0.024 in  0 boxes 1
+WARDEN      RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 3
+HERON       IDLE       slide 0.200 miss_r 0.000 miss_l 0.013 in  0 boxes 0
+HERON       AIM UP 20  slide 0.200 miss_r 0.000 miss_l 0.013 in  0 boxes 0
+HERON       RUN        slide 0.200 miss_r 0.000 miss_l 0.011 in  0 boxes 0
+HERON       CROUCH     slide 0.200 miss_r 0.000 miss_l 0.005 in  0 boxes 0
+HERON       RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
 MASTIFF     IDLE       slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
 MASTIFF     AIM UP 20  slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
 MASTIFF     RUN        slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
@@ -34,8 +34,8 @@ WREN        AIM UP 20  slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
 WREN        RUN        slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
 WREN        CROUCH     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
 WREN        RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
-MAKO + UGL  IDLE       slide 0.075 miss_r 0.000 miss_l 0.000 in  0 boxes 1
-MAKO + UGL  AIM UP 20  slide 0.074 miss_r 0.000 miss_l 0.000 in  0 boxes 1
-MAKO + UGL  RUN        slide 0.075 miss_r 0.000 miss_l 0.000 in  0 boxes 1
-MAKO + UGL  CROUCH     slide 0.075 miss_r 0.000 miss_l 0.000 in  0 boxes 1
-MAKO + UGL  RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 2
+MAKO + UGL  IDLE       slide 0.081 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+MAKO + UGL  AIM UP 20  slide 0.080 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+MAKO + UGL  RUN        slide 0.081 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+MAKO + UGL  CROUCH     slide 0.081 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+MAKO + UGL  RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 1

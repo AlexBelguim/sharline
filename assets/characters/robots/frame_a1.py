@@ -23,6 +23,7 @@ import bmesh
 import bpy
 from mathutils import Vector
 
+import a1_sheets as S_
 import robot_lib as R
 from robot_lib import WX, WY, WZ, Frame, Shape, box, crect, cyl, loft, prism, rod, sphere, tube
 
@@ -35,7 +36,7 @@ EMIT_STRENGTH = 2.5
 SKELETON = {"clavicle": 0.045, "upperarm": 0.01, "lowerarm": 0.015}
 CONCEPT = str(R.HERE / "a1" / "reference.png")
 HERO = ("Jog_F", 0.3, (-0.8, -1.0, 0.22))
-UV_WEIGHTS = {"head": 2.2, "spine_03": 1.3, "hand_l": 1.3, "hand_r": 1.3}
+UV_WEIGHTS = {"head": 2.2, "spine_03": 2.1, "hand_l": 1.3, "hand_r": 1.3}
 
 PALETTE = {
     "white": dict(color=(0.79, 0.695, 0.59), rough=0.42, metal=0.0, wear=0.35, vary=0.03),
@@ -48,20 +49,42 @@ PALETTE = {
     "olive_dk": dict(color=(0.105, 0.095, 0.026), rough=0.9, metal=0.0, wear=0.1, vary=0.05),
     "olive_lt": dict(color=(0.25, 0.205, 0.058), rough=0.86, metal=0.0, wear=0.12, vary=0.05),
     "leather": dict(color=(0.24, 0.085, 0.032), rough=0.7, metal=0.0, wear=0.2, vary=0.06),
+    # Cloth covered whole by the painted pack sheets, webbing, strap leather, bare steel (see `robot_lib.sheet_layers`).
+    "cloth": dict(color=(0.165, 0.145, 0.036), rough=0.9, metal=0.0, wear=0.0, vary=0.0, pattern=2),
+    "web": dict(color=(0.17, 0.15, 0.042), rough=0.88, metal=0.0, wear=0.0, vary=0.06, pattern=3),
+    "web_dk": dict(color=(0.075, 0.066, 0.024), rough=0.9, metal=0.0, wear=0.0, vary=0.06, pattern=3),
+    "strap": dict(color=(0.27, 0.095, 0.036), rough=0.62, metal=0.0, wear=0.0, vary=0.08, pattern=4),
+    "steel": dict(color=(0.30, 0.27, 0.25), rough=0.34, metal=0.75, wear=0.1, vary=0.05),
     "graphite": dict(color=(0.024, 0.023, 0.025), rough=0.5, metal=0.3, wear=0.04, vary=0.1),
     "gunmetal": dict(color=(0.095, 0.08, 0.078), rough=0.42, metal=0.35, wear=0.1, vary=0.06),
     "taupe": dict(color=(0.19, 0.15, 0.13), rough=0.45, metal=0.2, wear=0.15, vary=0.04),
     "glow": dict(color=(0.3, 0.9, 0.75), rough=0.3, metal=0.0, wear=0.0, vary=0.0, emit=(0.25, 1.0, 0.72)),
     "dot": dict(color=(0.13, 0.66, 0.48), rough=0.35, metal=0.0, wear=0.0, vary=0.0, emit=(0.02, 0.12, 0.08)),
 }
+
+
+def _sheet(name, face, u, v, on, within=None):
+    return dict(image=str(S_.OUT / f"{name}.png"), height=str(S_.OUT / f"{name}_h.png"), face=face, u=u, v=v, on=on,
+                depth=0.012 if on == "cloth" else 0.0011, within=within)
+
+
 LOOK = dict(
     edge=0.3, edge_lift=1.12, edge_power=1.2, chip_color=(0.3, 0.13, 0.04, 1.0), chip_rim=0.15, chip_scale=30.0,
     chip_metal=0.05, chip_rough=0.1, rust=0.12, stain_color=(0.5, 0.31, 0.16, 1.0), stain_max=0.4, dirt_height=0.5,
     brush=0.12, brush_rough=0.08, brush_scale=2.0, blot=0.1, ao_floor=0.42, ao_distance=0.07, lit_base=0.93,
-    lit_gain=0.04, stripes=False,
+    lit_gain=0.04, stripes=False, tex=4096, ink=0.8, ink_width=0.007,
+    ink_skip=(0.103, 0.165),
     # The worn orange mark on the outside of both thighs: centre and size in (front, up).
     decals=[dict(image=str(R.HERE / "a1" / "thigh_mark.png"), center=(0.046, 0.735), size=(0.075, 0.25),
                  x_min=0.1, z=(0.55, 0.9))],
+    # The painted detail sheets (`a1_sheets.py` draws them).
+    sheets=[_sheet("marks_side", "side", (-0.26, 0.26), (0.0, 1.75), "plate", within=(0, 0.0, 0.24)),
+            _sheet("marks_side_l", "side_l", (-0.26, 0.26), (0.0, 1.75), "plate", within=(0, 0.0, 0.24)),
+            _sheet("marks_back", "back", (-0.82, 0.82), (0.0, 1.75), "plate"),
+            _sheet("marks_front", "front", (-0.82, 0.82), (0.0, 1.75), "plate"),
+            _sheet("marks_top", "top", (-0.82, 0.82), (-0.26, 0.26), "plate", within=(0, 0.12, 0.8)),
+            _sheet("pack_back", "back", (-S_.PACK_X, S_.PACK_X), S_.PACK_Z, "cloth"),
+            _sheet("pack_side", "side", (S_.PACK_F - S_.PACK_D, S_.PACK_F + S_.PACK_D), S_.PACK_Z, "cloth")],
 )
 SOCKETS = {"Back": ("spine_03", (0.0, 0.245, 1.24))}
 
@@ -176,6 +199,54 @@ def keep(a, b):
     return cut(a, b, "INTERSECT")
 
 
+def lay(F, dirn):
+    """The frame for outlines laid on the side of F that faces `dirn`: 2 = along axis 2 (outline points in axes 0
+    and 1), 1 = along axis 1 (outline points in axes 2 and 0). Its own axis 0 points out of that side."""
+    return Frame(F.p(), F.a[2], F.a[0], F.a[1]) if dirn == 2 else Frame(F.p(), F.a[1], F.a[2], F.a[0])
+
+
+def over(F, rows, poly, dirn=2, h=0.0035, sign=1, bevel=0.0018, **kw):
+    """A second, raised plate that follows the plate `rows` and has the outline `poly` (see `lay`)."""
+    a = (0.004, 0.3) if sign > 0 else (-0.3, -0.004)
+    return keep(plate(F, rows, bevel=0.004, grow=h, **kw), prism(lay(F, dirn), poly, *a)).bevel(bevel, 1, 40.0)
+
+
+def recess(sh, F, rows, poly, dirn=2, d=0.004, sign=1, **kw):
+    """`sh` with a pocket `d` deep and the outline `poly` cut into it."""
+    a = (0.004, 0.3) if sign > 0 else (-0.3, -0.004)
+    return cut(sh, cut(prism(lay(F, dirn), poly, *a), plate(F, rows, bevel=0.0, grow=-d, **kw)))
+
+
+def oct_(u0, u1, v0, v1, c=0.006):
+    """A rectangle with cut corners."""
+    return [(u1 - c, v0), (u1, v0 + c), (u1, v1 - c), (u1 - c, v1), (u0 + c, v1), (u0, v1 - c), (u0, v0 + c),
+            (u0 + c, v0)]
+
+
+def cable(k, pts, r, bone, zone="graphite", lod1=False, mirror=False, n=8, steps=5):
+    """A hose along a smooth curve through world points."""
+    P_ = [Vector(p) for p in spline(pts, steps)]
+    bm = bmesh.new()
+    rings, up = [], None
+    for i, p in enumerate(P_):
+        d = (P_[min(i + 1, len(P_) - 1)] - P_[max(i - 1, 0)]).normalized()
+        a = (up or (X if abs(d.x) < 0.8 else Z))
+        a = (a - d * a.dot(d)).normalized()
+        up, c = a, d.cross(a)
+        rings.append([bm.verts.new(p + (a * math.cos(t) + c * math.sin(t)) * r)
+                      for t in (2 * math.pi * j / n for j in range(n))])
+    return k.add(skin(bm, rings), bone, zone, lod1, mirror)
+
+
+def piston(k, p0, p1, r, bone, mirror=True, split=0.55):
+    """A dark cylinder with a bright rod and end caps."""
+    p0, p1 = Vector(p0), Vector(p1)
+    m = p0.lerp(p1, split)
+    k.add(rod(p0, m, r, 12), bone, "graphite", mirror=mirror)
+    k.add(rod(p0.lerp(p1, split - 0.06), p0.lerp(p1, split + 0.02), r * 1.18, 12), bone, "gunmetal", False, mirror)
+    k.add(rod(m, p1, r * 0.55, 10), bone, "steel", False, mirror)
+
+
 def fwd(x, f, z):
     """A world point given as (x, front, z)."""
     return Vector((x, -f, z))
@@ -213,11 +284,16 @@ def build(k):
     arms(k)
     legs(k)
     boots(k)
-    k.hand(z_palm="graphite", z_back="graphite", z_finger="graphite", z_knuckle="graphite", width=1.0)
+    k.hand(z_palm="graphite", z_back="gunmetal", z_finger="graphite", z_knuckle="graphite", width=1.0)
     # One ivory plate over the back of the hand.
     F = k.bone_frame("hand_l")
     k.add(plate(F, [(-0.008, 0.026, 0.007, 0.004, 0.0, 0.020), (0.020, 0.040, 0.008, 0.005, 0.0, 0.022),
                     (0.062, 0.038, 0.006, 0.004, 0.0, 0.021)], bevel=0.003), "hand_l", "white")
+    for f in ("index", "middle", "ring", "pinky"):
+        for n_, h in (("01", 0.0112), ("02", 0.0104)):
+            G = k.bone_frame(f"{f}_{n_}_l")
+            ln = k.length(f"{f}_{n_}_l")
+            k.add(box(G, (ln * 0.52, 0.0, h), (ln * 0.27, 0.0062, 0.0022), bevel=0.0012), f"{f}_{n_}_l", "white", lod1=False)
     # A cut can leave a face doubled on the same corners: keep one of each.
     for i, (verts, faces, *rest) in enumerate(k.parts):
         seen = {frozenset(f): f for f in faces if len(set(f)) > 2}
@@ -280,6 +356,29 @@ def head(k):
     k.add(under, b, "gunmetal", mirror=False)
     f0, z0 = H(655, 262)
     k.add(wbox(0.0, f0, z0, 0.045, 0.024, 0.012, ch=0.004, bevel=0.002), b, "taupe", lod1=False, mirror=False)
+    # Raised armour on the helmet: the brow over the visor, the cap's side plates, the cheek guards.
+    big = helmet(1.022, 0.0945)
+    vis = side([H(*p) for p in VISOR])
+    for poly, x0 in (([(300, 60), (420, 60), (506, 80), (512, 128), (440, 140), (408, 136), (345, 142), (300, 157)], 0.0),
+                     ([(532, 120), (640, 138), (690, 168), (690, 200), (612, 206), (560, 218), (532, 180)], 0.028),
+                     ([(396, 262), (420, 268), (424, 330), (402, 372), (362, 408), (336, 420), (334, 396), (372, 346)],
+                      0.028)):
+        p = keep(big, side([H(*q) for q in poly]))
+        p = cut(p, vis)
+        if x0:
+            for sx in (1, -1):
+                hf = keep(p, wbox(sx * (x0 + 0.1), 0.0, 1.6, 0.1, 0.4, 0.4))
+                k.add(hf.bevel(0.0014, 1, 45.0), b, "white", mirror=False)
+        else:
+            k.add(p.bevel(0.0014, 1, 45.0), b, "white", mirror=False)
+    # A dark seal round the visor.
+    rim = cut(keep(helmet(1.003), side([H(530 + (x - 530) * 0.985 + 6, y) for x, y in VISOR])),
+              side([H(x - 5, 268 + (y - 268) * 0.965) for x, y in VISOR]))
+    k.add(rim, b, "graphite", lod1=False, mirror=False)
+    # Breather slots on the jaw, hoses from the underside down to the collar.
+    for i in range(3):
+        f, z = H(352 + 16 * i, 436 - 9 * i)
+        k.add_sym(wbox(0.047, f, z, 0.012, 0.0022, 0.0075, bevel=0.0008), b, "graphite", lod1=False)
     # The vent ridge on top of the cap.
     f1, z1 = H(575, 98)
     k.add(wbox(0.0, f1, z1, 0.018, 0.036, 0.0035, bevel=0.0015), b, "white_dk", lod1=False, mirror=False)
@@ -298,6 +397,11 @@ def head(k):
         k.add(tube(N, h, h + 0.009, 0.038, 0.03, 18), nb, "gunmetal", lod1=False, mirror=False)
     k.add_sym(rod(fwd(0.036, 0.022, 1.40), fwd(0.026, 0.03, 1.56), 0.0075, 10), nb, "graphite")
     k.add_sym(rod(fwd(0.034, -0.03, 1.40), fwd(0.026, -0.024, 1.57), 0.009, 10), nb, "gunmetal")
+    for s_ in (1, -1):
+        cable(k, [fwd(s_ * 0.020, -0.052, 1.41), fwd(s_ * 0.024, -0.060, 1.45), fwd(s_ * 0.020, -0.052, 1.50),
+                  fwd(s_ * 0.016, -0.034, 1.555)], 0.0055, nb, "graphite" if s_ > 0 else "gunmetal")
+        cable(k, [fwd(s_ * 0.046, 0.004, 1.41), fwd(s_ * 0.053, 0.004, 1.45), fwd(s_ * 0.046, 0.008, 1.50),
+                  fwd(s_ * 0.034, 0.010, 1.55)], 0.0042, nb, "strap" if s_ > 0 else "graphite")
 
 
 # ------------------------------------------------------------------------------------------------ torso
@@ -336,7 +440,22 @@ def torso(k):
     # Seams: down the breastbone, across under the breast plates.
     shell = cut(shell, wbox(0.0, 0.15, 1.3, 0.0013, 0.07, 0.115))
     shell = cut(shell, cut(wbox(0.0, 0.0, 1.222, 0.2, 0.2, 0.0012), wbox(0.0, -0.1, 1.222, 0.3, 0.12, 0.01)))
+    W = WZ()
+    # Pockets low on both sides of the chest with slats in them, and one on the breastbone.
+    vent = [(0.034, 1.158), (0.066, 1.166), (0.076, 1.206), (0.036, 1.206)]
+    for sx in (1, -1):
+        shell = cut(shell, cut(prism(Frame((0, 0, 0), FRONT_, X * sx, Z), vent, 0.02, 0.3),
+                               plate(W, CHEST, bevel=0.0, grow=-0.007)))
     k.add(shell, b, "white", mirror=False)
+    for z in (1.168, 1.178, 1.188, 1.198):
+        k.add_sym(wbox(0.055, cf(z) - 0.007, z, 0.022, 0.006, 0.0026, bevel=0.0008), b, "gunmetal", lod1=False)
+    # Raised breast plates, a collar plate, and shoulder blades either side of the pack.
+    fr = Frame((0, 0, 0), FRONT_, X, Z)
+    big = plate(W, CHEST, bevel=0.006, grow=0.0045)
+    arm = cyl(Frame((0.098, sh.y, 1.302), X, FRONT_, Z), -0.02, 0.1, 0.091, 28)
+    for poly in ([(0.010, 1.238), (0.060, 1.232), (0.118, 1.246), (0.118, 1.300), (0.084, 1.352), (0.030, 1.356),
+                  (0.010, 1.340)], [(0.008, 1.372), (0.046, 1.370), (0.060, 1.386), (0.044, 1.408), (0.008, 1.410)]):
+        k.add_sym(cut(keep(big, prism(fr, poly, 0.03, 0.3)), arm).bevel(0.0016, 1, 40.0), b, "white")
     k.add(plate(WZ(), CHEST, bevel=0.0, grow=-0.005), b, "graphite", mirror=False)
     S = Frame((0.0, sh.y, 1.302), X, FRONT_, Z)
     k.add_sym(cyl(S, 0.08, 0.112, 0.08, 28, bevel=0.004), b, "graphite")
@@ -344,81 +463,217 @@ def torso(k):
     k.add_sym(tube(S, 0.110, 0.115, 0.052, 0.044, 24), b, "gunmetal", lod1=False)
     # The collar the neck stands in.
     k.add(tube(WZ(), 1.415, 1.442, 0.058, 0.04, 24, 0.0, 0.006), b, "graphite", mirror=False)
+    for sx in (1, -1):
+        for i in range(8):
+            t = math.radians(20 + 45 * i)
+            c = S.p(sx * 0.1185, 0.065 * math.cos(t), 0.065 * math.sin(t))
+            k.add(R.bolt(c, X * sx, r=0.0036, h=0.002, n=6), b, "steel", lod1=False, mirror=False)
     # The front (the picture does not show it): a lit sensor, two pins, a small orange tag.
-    k.add(wbox(0.052, cf(1.3) + 0.0006, 1.292, 0.016, 0.003, 0.009, bevel=0.0012), b, "graphite", mirror=False)
-    k.add(wbox(0.052, cf(1.3) + 0.0026, 1.292, 0.011, 0.002, 0.004, bevel=0.0008), b, "glow", mirror=False)
-    k.add(wbox(-0.052, cf(1.3) + 0.0002, 1.292, 0.017, 0.0022, 0.005, bevel=0.0008), b, "orange", lod1=False,
+    k.add(wbox(0.052, cf(1.3) + 0.0050, 1.292, 0.016, 0.003, 0.009, bevel=0.0012), b, "graphite", mirror=False)
+    k.add(wbox(0.052, cf(1.3) + 0.0070, 1.292, 0.011, 0.002, 0.004, bevel=0.0008), b, "glow", mirror=False)
+    k.add(wbox(-0.052, cf(1.3) + 0.0046, 1.292, 0.017, 0.0022, 0.005, bevel=0.0008), b, "orange", lod1=False,
           mirror=False)
     for x in (0.03, -0.03):
         k.add(R.bolt(fwd(x, cf(1.17), 1.17), FRONT_, r=0.0035, h=0.001, n=8), b, "graphite", lod1=False, mirror=False)
 
 
 # ------------------------------------------------------------------------------------------------ pack
+PACK_ROWS = [(0.968, 0.080, 0.044), (0.980, 0.114, 0.066), (1.005, 0.130, 0.079), (1.06, 0.137, 0.085),
+             (1.15, 0.137, 0.086), (1.26, 0.133, 0.082), (1.35, 0.130, 0.080), (1.405, 0.122, 0.074),
+             (1.435, 0.106, 0.062), (1.452, 0.072, 0.040)]
+PACK_P = 4.4
+PACK_CURVE = spline(PACK_ROWS, 5)
+
+
+def pack_half(z):
+    for a, b in zip(PACK_CURVE, PACK_CURVE[1:]):
+        if z <= b[0]:
+            t = max(0.0, (z - a[0]) / (b[0] - a[0]))
+            return a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t
+    return PACK_CURVE[-1][1:]
+
+
+def pack_wall(u, z, which):
+    """The bag's own surface: |x| of its side at front `u`, or the front coordinate of its back at x = `u`."""
+    a, b = pack_half(z)
+    if which == "side":
+        return a * (1 - min(0.97, abs(u - S_.PACK_F) / b) ** PACK_P) ** (1 / PACK_P)
+    return S_.PACK_F - b * (1 - min(0.97, abs(u) / a) ** PACK_P) ** (1 / PACK_P)
+
+
+def lift(u, z, which):
+    """How far the sewn panels stand out of the bag there."""
+    f = S_.puff_side(u - S_.PACK_F, z) if which == "side" else S_.puff_back(u, z)
+    return float(f) + (0.003 if f > 1e-4 else 0.0)
+
+
+def bag(disp, n=84, rows=30):
+    """The bag's mesh pushed out by `disp(u, z, which)` (u = x on the back, front on the sides)."""
+    z0, z1 = PACK_ROWS[0][0], PACK_ROWS[-1][0]
+    zs = [z0 + (z1 - z0) * i / rows for i in range(rows + 1)]
+    ends = [r[0] for r in PACK_CURVE if r[0] < 1.0 or r[0] > 1.40]  # finer where the bag rounds over
+    zs = sorted([z for z in zs if 1.0 <= z <= 1.40] + ends)
+    bm = bmesh.new()
+    rings = []
+    for z in zs:
+        a, b = pack_half(z)
+        ring = se(a, b, n, PACK_P, 0.0, S_.PACK_F)
+        out = []
+        for i, (x, f) in enumerate(ring):
+            (xa, fa), (xb, fb) = ring[i - 1], ring[(i + 1) % n]
+            nx, nf = fb - fa, xa - xb
+            ln = math.hypot(nx, nf) or 1.0
+            nx, nf = nx / ln, nf / ln
+            w = float(S_.smooth(0.5, 0.85, abs(nx)))
+            d = w * disp(f, z, "side") + (1 - w) * (disp(x, z, "back") if nf < 0 else 0.0)
+            # a filled bag is never quite even
+            d += 0.0016 * math.sin(17 * x + 31 * z + 1.3) + 0.0013 * math.sin(43 * z - 25 * f + 9 * x)
+            out.append(bm.verts.new(WZ().p(z, x + nx * d, f + nf * d)))
+        rings.append(out)
+    return skin(bm, rings)
+
+
+def panel_shape(p, which):
+    """One sewn panel as a pillow of its own: the bag's surface pushed out inside the panel's outline."""
+    def disp(u, z, w):
+        if w != which:
+            return 0.004
+        u = u - S_.PACK_F if w == "side" else u
+        d = float(S_.rrect(u, z, *p[:5]))
+        return 0.0035 + p[5] * (0.75 * float(S_.smooth(0.004, -0.016, d)) + 0.4 * float(S_.smooth(0.0, -0.05, d)))
+
+    u0, u1, z0, z1, r = p[:5]
+    pts = []
+    for cu, cz, a0 in ((u1 - r, z1 - r, 0), (u0 + r, z1 - r, 90), (u0 + r, z0 + r, 180), (u1 - r, z0 + r, 270)):
+        for i in range(6):
+            t = math.radians(a0 + 18 * i)
+            pts.append((cu + r * math.cos(t), cz + r * math.sin(t)))
+    if which == "side":
+        return keep(bag(disp), prism(WX(), [(S_.PACK_F + u, z) for u, z in pts], 0.09, 0.4))
+    sh = keep(bag(disp), prism(WY(), pts, -0.6, 0.6))
+    f1 = S_.PACK_F + (0.045 if z1 > 1.5 else -0.03)
+    return keep(sh, side([(f1, 0.9), (f1, 1.7), (-0.6, 1.7), (-0.6, 0.9)]))
+
+
+def buckle(k, c, out, down, b, w=0.0125, h=0.009, zone="steel"):
+    """A roller buckle standing on a strap: an open frame, its bar and its prong."""
+    c, out, down = Vector(c), Vector(out).normalized(), Vector(down).normalized()
+    B = Frame(c, out, out.cross(down), down)
+    fr = cut(box(B, (0, 0, 0), (0.0022, w, h), bevel=0.0012), box(B, (0, 0, 0), (0.02, w - 0.0032, h - 0.0032)))
+    k.add(fr, b, zone, mirror=False)
+    k.add(rod(B.p(0.0012, 0, -h + 0.002), B.p(0.0016, 0, h - 0.001), 0.0011, 6), b, zone, lod1=False, mirror=False)
+
+
 def pack(k):
     b = "spine_03"
-    pc = cb(1.28) - 0.092
-    rows = [(0.975, 0.085, 0.046, 0.0, pc), (0.99, 0.118, 0.07, 0.0, pc), (1.03, 0.132, 0.081, 0.0, pc),
-            (1.15, 0.136, 0.084, 0.0, pc), (1.30, 0.134, 0.082, 0.0, pc), (1.40, 0.126, 0.077, 0.0, pc),
-            (1.436, 0.110, 0.066, 0.0, pc), (1.45, 0.078, 0.044, 0.0, pc)]
+    pc = S_.PACK_F
+    k.add(bag(lambda u, z, w: 0.0), b, "cloth", mirror=False)
+    for p in (S_.CENTRE, S_.LOW, S_.LID):
+        k.add(panel_shape(p, "back"), b, "cloth", mirror=False)
+    for p in (S_.S_TOP, S_.S_POUCH):
+        k.add_sym(panel_shape(p, "side"), b, "cloth")
 
-    def bag(g):
-        return org(WZ(), rows, n=32, p=4.6, steps=2, grow=g)
+    def on_back(x, z, d=0.0):
+        return fwd(x, pack_wall(x, z, "back") - lift(x, z, "back") - d, z)
 
-    k.add(bag(0.0), b, "olive", mirror=False)
-    # The lid flap: over the top and down the back, round corners.
-    lid = keep(bag(0.007), prism(WY(), rounded(0.112, 1.256, 1.60, 0.03), -0.6, 0.6))
-    k.add(keep(lid, side([(pc + 0.045, 1.2), (pc + 0.045, 1.6), (-0.6, 1.6), (-0.6, 1.2)])), b, "olive_dk",
-          mirror=False)
-    # The back's lower panel and the bottom seam.
-    back = side([(pc - 0.02, 0.9), (pc - 0.02, 1.6), (-0.6, 1.6), (-0.6, 0.9)])
-    k.add(keep(keep(bag(0.0045), prism(WY(), rounded(0.104, 1.062, 1.246, 0.008), -0.6, 0.6)), back), b, "olive",
-          mirror=False)
-    k.add(keep(bag(0.003), wbox(0.0, pc, 1.05, 0.3, 0.3, 0.0025)), b, "olive_dk", lod1=False, mirror=False)
-    # The sides: a tall lighter panel over a long pouch.
-    for poly, g, z in (([(-0.05, 1.262), (0.046, 1.262), (0.046, 1.385), (0.03, 1.405), (-0.036, 1.405),
-                         (-0.05, 1.39)], 0.004, "olive_lt"),
-                       ([(-0.05, 1.03), (0.05, 1.03), (0.052, 1.215), (0.04, 1.232), (-0.042, 1.24),
-                         (-0.052, 1.225)], 0.009, "olive"),
-                       ([(-0.03, 1.045), (0.0, 1.028), (0.028, 1.045), (0.034, 1.12), (0.02, 1.168), (-0.02, 1.168),
-                         (-0.034, 1.12)], 0.0125, "olive_lt")):
-        s = keep(bag(g), prism(WX(), [(pc + f, zz) for f, zz in poly], 0.09, 0.4))
-        k.add_sym(s.bevel(0.003, 1, 40.0), b, z)
-    # A zip down each front corner.
-    k.add_sym(webbing([fwd(0.128, pc + 0.066, zz) for zz in (1.02, 1.15, 1.3, 1.4)], 0.003, 0.004, side=Y), b,
-              "olive_dk", lod1=False)
-    # Two thin teal light lines round the back and the sides, a bright knot on each at the corner.
-    behind = side([(pc + 0.075, 0.9), (pc + 0.075, 1.6), (-0.6, 1.6), (-0.6, 0.9)])
+    def on_side(f, z, d=0.0):
+        return fwd(pack_wall(f, z, "side") + lift(f, z, "side") + d, f, z)
+
+    # The stiff back plate and its pads, between the pack and the body.
+    k.add(plate(WZ(), [(1.0, 0.098, 0.010, 0.006, 0.0, pc + 0.086), (1.39, 0.092, 0.010, 0.006, 0.0, pc + 0.084)],
+                bevel=0.003), b, "graphite", mirror=False)
+    # Leather straps: from under the lid, through a buckle, a loose tongue with holes hanging out.
+    for x in (0.066, -0.066):
+        for z0, zb, z1, dx in ((1.304, 1.226, 1.172, 0.0), (1.118, 1.086, 1.018, -0.012 if x > 0 else 0.004)):
+            top = [on_back(x, z0 - (z0 - zb) * t, 0.0022) for t in (0.0, 0.25, 0.5, 0.75, 1.0)]
+            k.add(webbing(top, 0.0088, 0.0032).bevel(0.0008, 1, 40.0), b, "strap", mirror=False)
+            tail = [on_back(x, zb + 0.010, 0.0060)] + [
+                on_back(x + dx * t, zb - (zb - z1) * t, 0.0050 + 0.006 * t * t) for t in (0.0, 0.3, 0.6, 0.85, 1.0)]
+            k.add(webbing(tail, 0.0078, 0.0028).bevel(0.0008, 1, 40.0), b, "strap", mirror=False)
+            buckle(k, on_back(x, zb, 0.0075), Y, Z, b)
+            k.add(webbing([on_back(x - 0.011, zb - 0.017, 0.006), on_back(x, zb - 0.017, 0.0098),
+                           on_back(x + 0.011, zb - 0.017, 0.006)], 0.0032, 0.0022, side=Z), b, "strap", lod1=False,
+                  mirror=False)
+            for t in (0.55, 0.72, 0.88):
+                k.add(R.bolt(on_back(x + dx * t, zb - (zb - z1) * t, 0.0066 + 0.006 * t * t), Y, r=0.0013, h=0.0006,
+                             n=6), b, "graphite", lod1=False, mirror=False)
+            # the stitched anchor at the top
+            k.add(R.bolt(on_back(x, z0 - 0.012, 0.0036), Y, r=0.003, h=0.0014, n=10), b, "steel", lod1=False,
+                  mirror=False)
+    # Two thin teal light lines over everything, a bright knot at each corner.
     for z in (1.352, 1.146):
-        k.add(keep(keep(bag(0.0135 if z < 1.2 else 0.0088), wbox(0.0, pc, z, 0.3, 0.3, 0.0022)), behind), b, "glow",
+        env = lambda u, zz, w, z=z: max(lift(u, z, w), 0.0) + 0.0026  # noqa: E731
+        ring = keep(bag(env, n=80), wbox(0.0, pc, z, 0.3, 0.3, 0.0014))
+        k.add(keep(ring, side([(pc + 0.07, 0.9), (pc + 0.07, 1.6), (-0.6, 1.6), (-0.6, 0.9)])), b, "glow", mirror=False)
+        k.add_sym(sphere(on_back(0.106, z, 0.001), 0.0048, 10, 8, scale=(1.5, 1.0, 1.0)), b, "glow", lod1=False)
+        k.add_sym(tube(Frame(on_back(0.106, z, 0.0), Y, X, Z), -0.002, 0.004, 0.0085, 0.0056, 14), b, "gunmetal",
+                  lod1=False)
+    # A compression strap slanting over each side, with a ladder lock, and one across the pouch.
+    for a, c, zn in (((0.062, 1.330), (-0.066, 1.226), "web_dk"), ((0.062, 1.095), (-0.066, 1.112), "web")):
+        pts = [on_side(pc + a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, 0.002) for t in
+               (0, 0.12, 0.25, 0.4, 0.5, 0.6, 0.75, 0.88, 1.0)]
+        k.add_sym(webbing(pts, 0.0062, 0.0026, side=Z), b, zn)
+        f, z = pc + a[0] + (c[0] - a[0]) * 0.32, a[1] + (c[1] - a[1]) * 0.32
+        d = (pts[4] - pts[2]).normalized()
+        nn = d.cross(Z).normalized()
+        B = Frame(on_side(f, z, 0.005), nn if nn.x > 0 else -nn, d, Z)
+        lock = cut(box(B, (0, 0, 0), (0.0032, 0.013, 0.0095), bevel=0.0014), box(B, (0, 0.0055, 0), (0.02, 0.0024, 0.0065)))
+        lock = cut(lock, box(B, (0, -0.0045, 0), (0.02, 0.0024, 0.0065)))
+        k.add_sym(lock, b, "graphite", lod1=False)
+        k.add_sym(webbing([B.p(0.003, 0.004, 0), B.p(0.006, 0.010, -0.012), B.p(0.005, 0.012, -0.034)], 0.0055, 0.0022,
+                          side=Y), b, zn, lod1=False)
+    # Zip pulls: a steel slider and a cord loop.
+    zf = pc + 0.006
+    k.add_sym(wbox(on_side(zf, 1.330).x + 0.003, zf, 1.330, 0.003, 0.0042, 0.006, bevel=0.001), b, "steel", lod1=False)
+    k.add_sym(webbing([on_side(zf, 1.326, 0.006), on_side(zf + 0.002, 1.312, 0.0075), on_side(zf + 0.003, 1.294, 0.006)],
+                      0.0028, 0.0024, side=Y), b, "strap", lod1=False)
+    # A carabiner on a loop at the right rear edge.
+    c0 = on_back(-0.118, 1.205, 0.004)
+    Q = Frame(c0 + Z * -0.022, Vector((-0.75, 0.66, 0)), Vector((0.66, 0.75, 0)), Z)
+    ring = cut(prism(Q, [(0.011 * math.cos(t), 0.021 * math.sin(t)) for t in (i * math.pi / 9 for i in range(18))],
+                     -0.0018, 0.0018),
+               prism(Q, [(0.0078 * math.cos(t), 0.0178 * math.sin(t)) for t in (i * math.pi / 9 for i in range(18))],
+                     -0.01, 0.01))
+    k.add(ring, b, "steel", mirror=False)
+    k.add(webbing([c0 + Z * 0.024, c0 + Z * 0.008 + Y * 0.004, c0 - Z * 0.003], 0.007, 0.003), b, "web_dk", lod1=False,
+          mirror=False)
+    # The grab loop, and loose webbing with folded ends under the bag.
+    k.add(webbing([fwd(0.034, pc + 0.040, 1.440), fwd(0.030, pc + 0.044, 1.462), fwd(0.0, pc + 0.046, 1.474),
+                   fwd(-0.030, pc + 0.044, 1.462), fwd(-0.034, pc + 0.040, 1.440)], 0.009, 0.006, side=Y)
+          .bevel(0.0015, 1, 40.0), b, "web_dk", mirror=False)
+    for x, z1, z, sway in ((0.062, 0.885, "web", 0.006), (0.040, 0.858, "web_dk", -0.004), (-0.046, 0.905, "web_dk", 0.005),
+                           (-0.084, 0.880, "web", -0.007)):
+        k.add(webbing([fwd(x, pc - 0.018, 0.985), fwd(x + sway * 0.6, pc - 0.030, 0.955),
+                       fwd(x + sway, pc - 0.029, (0.955 + z1) / 2), fwd(x + sway * 0.4, pc - 0.022, z1)], 0.0085, 0.003),
+              b, z, lod1=False, mirror=False)
+        k.add(wbox(x + sway * 0.4, pc - 0.022, z1 + 0.004, 0.0092, 0.0032, 0.0065, bevel=0.001), b, z, lod1=False,
               mirror=False)
-        k.add_sym(sphere(fwd(0.112, pc - 0.082, z), 0.007, 8, 6, scale=(1.3, 1.0, 1.3)), b, "glow", lod1=False)
-    # Brown leather straps with dark buckles: from the lid's edge, and lower down.
-    rear = pc - 0.0955
-    for x in (0.082, -0.082):
-        for z0, z1, dx in ((1.275, 1.19, 0.0), (1.112, 1.03, -0.01)):
-            k.add(webbing([fwd(x, rear + 0.002, z0), fwd(x + dx * 0.4, rear - 0.004, (z0 + z1) / 2),
-                           fwd(x + dx, rear - 0.001, z1)], 0.0085, 0.004), b, "leather", mirror=False)
-            k.add(wbox(x + dx * 0.3, rear - 0.004, z0 - 0.03, 0.012, 0.004, 0.007, bevel=0.0015), b, "gunmetal",
-                  lod1=False, mirror=False)
-    # The maker's patch on the lid (plain bars).
-    for z, w in ((1.392, 0.02), (1.384, 0.013), (1.316, 0.015)):
-        k.add(wbox(-0.02, pc - 0.0855 if z > 1.38 else pc - 0.0895, z, w, 0.002, 0.0022), b, "olive_lt", lod1=False,
-              mirror=False)
-    # A grab loop, and loose webbing under the bag.
-    k.add(webbing([fwd(0.0, pc + 0.05, 1.44), fwd(0.0, pc + 0.054, 1.468), fwd(0.0, pc + 0.03, 1.478),
-                   fwd(0.0, pc + 0.006, 1.468), fwd(0.0, pc, 1.44)], 0.014, 0.005), b, "olive_dk", mirror=False)
-    for x, z1, z in ((0.06, 0.885, "olive"), (0.045, 0.865, "olive_dk"), (-0.05, 0.915, "gunmetal"),
-                     (-0.085, 0.9, "olive_dk")):
-        k.add(webbing([fwd(x, pc - 0.02, 0.985), fwd(x + 0.003, pc - 0.026, 0.94), fwd(x, pc - 0.024, z1)], 0.0085,
-                      0.004), b, z, lod1=False, mirror=False)
-    # Shoulder straps: out of the pack's top, over the shoulder, down the chest and back under the arm.
+    for x in (0.062, -0.084):
+        buckle(k, fwd(x, pc - 0.031, 0.950), Y, Z, b, w=0.0115, h=0.008, zone="graphite")
+    # Shoulder straps: padded, edged, with a ladder of webbing sewn on, buckled at the chest.
     st = [fwd(0.07, cb(1.34) - 0.02, 1.38), fwd(0.072, cb(1.38) - 0.004, 1.416), fwd(0.073, -0.03, 1.432),
           fwd(0.074, 0.02, 1.430), fwd(0.075, 0.062, 1.416), fwd(0.077, cf(1.37) + 0.006, 1.375),
           fwd(0.079, cf(1.32) + 0.005, 1.32), fwd(0.08, cf(1.26) + 0.005, 1.26), fwd(0.08, cf(1.2) + 0.005, 1.2)]
-    k.add_sym(webbing(st, 0.021, 0.011).bevel(0.003, 1, 40.0), b, "olive")
-    k.add_sym(wbox(0.08, cf(1.215) + 0.011, 1.215, 0.017, 0.004, 0.011, bevel=0.002), b, "graphite", lod1=False)
+    dense = [Vector(p) for p in spline(st, 3)]
+    k.add_sym(webbing(dense, 0.0215, 0.012).bevel(0.0035, 2, 40.0), b, "olive")
+
+    def out_of(i, h):
+        d = (dense[min(i + 1, len(dense) - 1)] - dense[max(i - 1, 0)]).normalized()
+        return dense[i] - d.cross(X).normalized() * h
+
+    sgn = 1.0 if out_of(len(dense) - 3, 0.01).y < dense[-3].y else -1.0
+    k.add_sym(webbing([out_of(i, sgn * 0.0072) for i in range(3, len(dense))], 0.0095, 0.003), b, "web")
+    for i in range(6, len(dense) - 2, 3):
+        d = (dense[i + 1] - dense[i - 1]).normalized()
+        k.add_sym(box(Frame(out_of(i, sgn * 0.0088), d, X, d.cross(X)), (0, 0, 0), (0.0022, 0.0190, 0.0014)), b, "web_dk",
+                  lod1=False)
+    lk = Frame(fwd(0.08, cf(1.215) + 0.013, 1.205), FRONT_, X, Z)
+    lock = cut(box(lk, (0, 0, 0), (0.004, 0.019, 0.014), bevel=0.002), box(lk, (0, 0, 0.005), (0.02, 0.012, 0.003)))
+    k.add_sym(cut(lock, box(lk, (0, 0, -0.005), (0.02, 0.012, 0.003))), b, "graphite")
     k.add_sym(webbing([fwd(0.08, cf(1.2) + 0.004, 1.2), fwd(0.105, 0.07, 1.165), fwd(0.112, 0.0, 1.13),
-                       fwd(0.112, pc + 0.06, 1.085)], 0.009, 0.005, side=Z), b, "olive_lt")
+                       fwd(0.112, pc + 0.06, 1.085)], 0.009, 0.005, side=Z), b, "web")
+    k.add_sym(webbing([fwd(0.08, cf(1.2) + 0.012, 1.196), fwd(0.081, cf(1.17) + 0.016, 1.17),
+                       fwd(0.079, cf(1.145) + 0.010, 1.138)], 0.0085, 0.003), b, "web", lod1=False)
 
 
 # ------------------------------------------------------------------------------------------------ waist and hips
@@ -428,11 +683,22 @@ def hips(k):
     for z in (1.112, 1.128):
         k.add(loft(WZ(), [(zz, se(0.078, 0.062, 20, 2.8, 0.0, 0.02)) for zz in (z - 0.004, z + 0.004)]), "spine_02",
               "gunmetal", lod1=False, mirror=False)
+    for i in range(5):
+        z = 1.134 + i * 0.0105
+        g = 0.0755 + 0.0021 * i
+        k.add(loft(WZ(), [(z + dz, se(g + e, g * 0.79 + e, 20, 2.8, 0.0, 0.02)) for dz, e in
+                          ((-0.004, -0.002), (-0.0015, 0.0025), (0.0015, 0.0025), (0.004, -0.002))]), "spine_02",
+              "graphite", lod1=False, mirror=False)
     # The webbing belt and its keepers.
-    k.add(loft(WZ(), [(zz, se(0.084, 0.068, 24, 2.8, 0.0, 0.02)) for zz in (1.066, 1.094)]), "spine_02", "olive_dk",
+    k.add(loft(WZ(), [(zz, se(0.084, 0.068, 24, 2.8, 0.0, 0.02)) for zz in (1.066, 1.094)]), "spine_02", "web",
           mirror=False)
     k.add_sym(wbox(0.083, 0.03, 1.08, 0.005, 0.017, 0.017, bevel=0.002), "spine_02", "olive_lt", lod1=False)
     k.add(wbox(0.0, 0.09, 1.08, 0.022, 0.005, 0.015, bevel=0.002), "spine_02", "gunmetal", mirror=False)
+    k.add(wbox(0.0, 0.0945, 1.08, 0.012, 0.003, 0.0085, bevel=0.0012), "spine_02", "steel", lod1=False, mirror=False)
+    # A small belt pouch in front of each hip.
+    k.add_sym(wbox(0.066, 0.080, 1.068, 0.017, 0.013, 0.024, ch=0.004, bevel=0.003), "spine_02", "olive")
+    k.add_sym(wbox(0.066, 0.083, 1.082, 0.0182, 0.0132, 0.0125, ch=0.003, bevel=0.002), "spine_02", "olive_dk", lod1=False)
+    k.add_sym(R.bolt(fwd(0.066, 0.0965, 1.076), FRONT_, r=0.0028, h=0.0014, n=8), "spine_02", "steel", lod1=False)
     # The ivory belly band.
     s1 = "spine_01"
     k.add(plate(WZ(), [(0.992, 0.098, 0.08, 0.03, 0.0, 0.018), (1.052, 0.088, 0.072, 0.028, 0.0, 0.02)], bevel=0.006),
@@ -450,6 +716,18 @@ def hips(k):
     k.add_sym(cyl(Frame(Th + Vector((0, 0, 0.012)), X, FRONT_, Z), -0.03, 0.052, 0.066, 24, bevel=0.008), b, "graphite")
     k.add_sym(tube(Frame(Th + Vector((0, 0, 0.012)), X, FRONT_, Z), 0.045, 0.056, 0.05, 0.04, 24), b, "gunmetal",
               lod1=False)
+    H_ = Frame(Th + Vector((0, 0, 0.012)), X, FRONT_, Z)
+    k.add_sym(cyl(H_, 0.050, 0.059, 0.030, 20, bevel=0.002), b, "taupe")
+    k.add_sym(cyl(H_, 0.057, 0.061, 0.011, 6), b, "steel", lod1=False)
+    for i in range(6):
+        t = math.radians(30 + 60 * i)
+        k.add_sym(R.bolt(H_.p(0.0555, 0.045 * math.cos(t), 0.045 * math.sin(t)), X, r=0.0032, h=0.002, n=6), b, "steel",
+                  lod1=False)
+    # Rams between the hips and the waist, a hose behind them.
+    for s_ in (1, -1):
+        piston(k, fwd(s_ * 0.070, 0.074, 0.905), fwd(s_ * 0.058, 0.082, 1.0), 0.0085, b, mirror=False)
+        cable(k, [fwd(s_ * 0.060, -0.052, 0.90), fwd(s_ * 0.088, -0.062, 0.935), fwd(s_ * 0.080, -0.056, 0.985),
+                  fwd(s_ * 0.066, -0.040, 1.01)], 0.006, b, "graphite")
     # Ivory plates over the tail and the front, a dark grey guard hanging under the tail.
     k.add(plate(WZ(), [(0.848, 0.034, 0.012, 0.006, 0.0, -0.058), (0.875, 0.047, 0.014, 0.006, 0.0, -0.062),
                        (0.962, 0.056, 0.014, 0.006, 0.0, -0.06)], bevel=0.005), b, "white", mirror=False)
@@ -471,14 +749,32 @@ def arms(k):
                       (0.030, 0.067, 0.058, 0.026, 0.0, 0.016), (0.072, 0.064, 0.055, 0.025, 0.0, 0.014),
                       (0.100, 0.055, 0.047, 0.020, 0.0, 0.012)], bevel=0.005, rake=(0.0, 0.3))
     block = cut(block, box(U, (0.03, -0.03, 0.06), (0.2, 0.0011, 0.03)))
+    BL = [(-0.052, 0.036, 0.030, 0.016, 0.0, 0.006), (-0.030, 0.058, 0.050, 0.022, 0.0, 0.012),
+          (0.030, 0.067, 0.058, 0.026, 0.0, 0.016), (0.072, 0.064, 0.055, 0.025, 0.0, 0.014),
+          (0.100, 0.055, 0.047, 0.020, 0.0, 0.012)]
+    pk = dict(rake=(0.0, 0.3))
+    # A pocket on the front and one on the back of the block, slats inside.
+    for sg in (1, -1):
+        block = recess(block, U, BL, [(q * 1.0, c) for q, c in oct_(0.000, 0.030, 0.030, 0.066, 0.005)], 1, 0.006, sg, **pk)
+        for i in range(3):
+            k.add(box(U, (0.038 + i * 0.010, sg * 0.0585, 0.015), (0.0026, 0.004, 0.012), bevel=0.0008), b, "gunmetal",
+                  lod1=False)
     k.add(block, b, "white")
-    k.add(cyl(Frame(U.p(0.0, 0.028, 0.0), U.a[2], U.a[0], U.a[1]), 0.05, 0.0746, 0.0125, 20), b, "dot")
+    k.add(over(U, BL, [(-0.026, -0.040), (0.056, -0.052), (0.078, -0.036), (0.078, -0.036), (0.078, -0.006),
+                       (0.056, -0.006), (0.046, 0.008), (-0.002, 0.008), (-0.026, -0.010)][:3] +
+               [(0.078, -0.006), (0.056, -0.006), (0.046, 0.008), (-0.002, 0.008), (-0.026, -0.010)], 2, 0.004, **pk), b,
+          "white")
+    k.add(cyl(Frame(U.p(0.022, -0.014, 0.0), U.a[2], U.a[0], U.a[1]), 0.05, 0.0785, 0.0115, 20), b, "dot")
     k.add(box(U, (0.0, -0.064, 0.024), (0.012, 0.003, 0.008), bevel=0.001), b, "graphite", lod1=False)
-    k.add(box(U, (0.07, 0.03, 0.0715), (0.0012, 0.018, 0.001)), b, "leather", lod1=False)
     # The upper arm.
     k.add(cyl(U, 0.02, Lu, 0.029, 16), b, "graphite")
     k.add(plate(U, [(0.07, 0.046, 0.042, 0.014, 0.0, 0.002), (0.13, 0.046, 0.041, 0.014, 0.0, 0.002),
                     (Lu - 0.036, 0.037, 0.034, 0.014, 0.002, 0.002)], bevel=0.0045, rake=(0.0, 0.3)), b, "white")
+    for sg in (1, -1):
+        k.add(over(U, [(0.07, 0.046, 0.042, 0.014, 0.0, 0.002), (0.13, 0.046, 0.041, 0.014, 0.0, 0.002),
+                       (Lu - 0.036, 0.037, 0.034, 0.014, 0.002, 0.002)],
+                   oct_(-0.018, 0.022, 0.118, Lu - 0.062, 0.007), 1, 0.0028, sg, rake=(0.0, 0.3)), b, "white", lod1=sg > 0)
+    piston(k, U.p(0.10, -0.012, -0.046), U.p(Lu - 0.010, -0.010, -0.034), 0.0068, b)
     pin(k, U.p(0.130, 0.016, 0.0425), U.a[2], b)
     pin(k, U.p(0.155, 0.016, 0.0405), U.a[2], b, 0.0025)
     # The elbow: a dark hinge, an ivory ring on its outside.
@@ -490,6 +786,7 @@ def arms(k):
     k.add(cyl(Eb, -0.042, 0.042, 0.031, 22, bevel=0.004), lb, "graphite")
     k.add(tube(Eb, 0.034, 0.046, 0.0325, 0.021, 28), lb, "white")
     k.add(cyl(Eb, 0.036, 0.0445, 0.017, 18, bevel=0.002), lb, "taupe", lod1=False)
+    k.add(cyl(Eb, 0.044, 0.0465, 0.0075, 6), lb, "steel", lod1=False)
     k.add(tube(Eb, -0.047, -0.034, 0.034, 0.022, 24), lb, "taupe", lod1=False)
     # The forearm: a long plate, broad below the elbow.
     fore = plate(L, [(0.006, 0.038, 0.036, 0.012, -0.004, 0.0), (0.045, 0.050, 0.046, 0.021, -0.004, 0.002),
@@ -497,7 +794,23 @@ def arms(k):
                      (Ll - 0.030, 0.030, 0.029, 0.012, 0.0, 0.0)], bevel=0.005, rake=(0.0, -0.25))
     fore = cut(fore, cyl(Eb, -0.1, 0.1, 0.039, 24))
     fore = cut(fore, box(L, (0.12, 0.012, 0.055), (0.15, 0.001, 0.0165)))
+    FO = [(0.006, 0.038, 0.036, 0.012, -0.004, 0.0), (0.045, 0.050, 0.046, 0.021, -0.004, 0.002),
+          (0.09, 0.049, 0.044, 0.021, -0.002, 0.002), (Ll - 0.08, 0.036, 0.033, 0.015, 0.0, 0.001),
+          (Ll - 0.030, 0.030, 0.029, 0.012, 0.0, 0.0)]
+    fk = dict(rake=(0.0, -0.25))
+    fore = recess(fore, L, FO, oct_(-0.011, 0.011, 0.128, Ll - 0.070, 0.004), 1, 0.005, -1, **fk)
     k.add(fore, lb, "white")
+    for i in range(4):
+        c = 0.136 + i * (Ll - 0.214) / 3
+        k.add(box(L, (c, -0.0405 + 0.0035 * i / 3 * 2, 0.0), (0.0022, 0.004, 0.0085), bevel=0.0007), lb, "gunmetal", lod1=False)
+    # The outer guard, with its own cut-out, and a cable clipped along the underside.
+    k.add(cut(over(L, FO, [(0.052, -0.030), (0.120, -0.026), (Ll - 0.075, -0.018), (Ll - 0.060, -0.004),
+                           (0.150, 0.004), (0.140, 0.004), (0.052, 0.004)], 2, 0.004, **fk),
+              box(L, (0.098, -0.012, 0.05), (0.018, 0.0035, 0.02))), lb, "white")
+    k.add(over(L, FO, oct_(-0.018, 0.018, 0.055, Ll - 0.085, 0.008), 1, 0.003, 1, **fk), lb, "white")
+    for sx in (1, -1):
+        pts = [L.p(0.030, 0.010, -0.040), L.p(0.08, 0.012, -0.0475), L.p(0.15, 0.010, -0.040), L.p(Ll - 0.03, 0.008, -0.026)]
+        cable(k, [(q.x * sx, q.y, q.z) for q in pts], 0.0042, lb if sx > 0 else "lowerarm_r", "graphite")
     k.add(plate(L, [(0.03, 0.034, 0.032, 0.012, 0.0, 0.0), (Ll - 0.02, 0.024, 0.024, 0.008, 0.0, 0.0)], bevel=0.0), lb,
           "graphite")
     pin(k, L.p(0.075, -0.02, 0.0455), L.a[2], lb, 0.0045)
@@ -525,7 +838,19 @@ def legs(k):
     # Seams: a line down the outside behind the orange mark, one round above the knee.
     sh = cut(sh, box(T, (0.2, -0.028, 0.08), (0.3, 0.0011, 0.03)))
     sh = cut(sh, box(T, (0.2, -0.09, -0.02), (0.13, 0.03, 0.0011)))
+    tk = dict(slant=(-0.95, 0.12))
+    # A long pocket behind the seam with slats, a raised plate down the front, one low on the outside.
+    sh = recess(sh, T, rows, oct_(0.122, 0.196, -0.041, -0.016, 0.005), 2, 0.006, **tk)
     k.add(sh, b, "white")
+    for i in range(5):
+        c = 0.133 + i * 0.0132
+        k.add(box(T, (c, -0.0285, 0.0695 - 0.05 * (c - 0.1)), (0.0032, 0.0105, 0.003), bevel=0.0008), b, "gunmetal",
+              lod1=False)
+    k.add(over(T, rows, [(-0.026, 0.110), (0.026, 0.110), (0.030, 0.200), (0.020, 0.300), (0.012, 0.322), (-0.018, 0.322),
+                         (-0.024, 0.300), (-0.030, 0.200)], 1, 0.0042, **tk), b, "white")
+    k.add(over(T, rows, [(0.262, -0.020), (0.280, -0.022), (0.322, 0.004), (0.322, 0.034), (0.292, 0.036),
+                         (0.268, 0.010)], 2, 0.0034, **tk), b, "white", lod1=False)
+    k.add(over(T, rows, oct_(-0.026, 0.026, 0.120, 0.262, 0.010), 1, 0.0034, -1, **tk), b, "white")
     # The grey panel high on the outside, toward the front.
     k.add(plate(Frame(T.p(0.0, 0.034, 0.0), T.a[2], T.a[0], T.a[1]),
                 [(0.05, 0.036, 0.026, 0.012, 0.03, 0.0), (0.0745, 0.034, 0.024, 0.012, 0.034, 0.0)], bevel=0.002), b,
@@ -552,6 +877,12 @@ def legs(k):
     k.add(cyl(K, 0.054, 0.066, 0.052, 28, bevel=0.005), cb_, "white")
     k.add(cyl(K, 0.060, 0.0685, 0.031, 24, bevel=0.0015), cb_, "orange")
     k.add(cyl(K, -0.056, -0.044, 0.044, 24, bevel=0.004), cb_, "taupe")
+    k.add(tube(K, 0.060, 0.0672, 0.0355, 0.0325, 28), cb_, "graphite", lod1=False)
+    for i in range(6):
+        t = math.radians(30 + 60 * i)
+        k.add(R.bolt(K.p(0.0655, 0.0425 * math.cos(t), 0.0425 * math.sin(t)), X, r=0.0034, h=0.0016, n=6), cb_, "gunmetal",
+              lod1=False)
+    k.add(cyl(K, 0.068, 0.0700, 0.0085, 6), cb_, "steel", lod1=False)
     # The calf: a faceted plate, broad at the top, notched for the knee and arched up at the back.
     rows = [(0.030, 0.044, 0.042, 0.014, -0.006, 0.0), (0.095, 0.066, 0.057, 0.028, -0.014, 0.0),
             (0.150, 0.059, 0.051, 0.025, -0.009, 0.0), (0.255, 0.036, 0.037, 0.014, 0.004, 0.0)]
@@ -561,7 +892,14 @@ def legs(k):
     ca = cut(ca, prism(S, [(0.0, -0.2), (0.068, -0.2), (0.068, -0.03), (0.0, 0.0)], -0.03, 0.03))
     ca = cut(ca, prism(S, [(0.3, -0.2), (0.188, -0.2), (0.196, -0.024), (0.232, 0.004), (0.3, 0.012)], -0.2, 0.2))
     ca = cut(ca, prism(S, [(0.096, -0.2), (0.096, -0.045), (0.0982, -0.045), (0.0982, -0.2)], -0.2, 0.2))
+    # A pocket with a slot light's housing on the outside, a raised shin plate, a raised outer plate.
+    ca = recess(ca, C, rows, oct_(0.118, 0.160, -0.002, 0.012, 0.004), 2, 0.005)
     k.add(ca, cb_, "white")
+    k.add(box(C, (0.139, 0.005, 0.0475), (0.015, 0.0030, 0.003), bevel=0.001), cb_, "steel", lod1=False)
+    k.add(over(C, rows, [(-0.022, 0.080), (0.022, 0.080), (0.028, 0.120), (0.018, 0.215), (0.0, 0.240), (-0.018, 0.215),
+                         (-0.028, 0.120)], 1, 0.0045), cb_, "white")
+    k.add(over(C, rows, [(0.088, -0.056), (0.108, -0.050), (0.186, -0.030), (0.186, -0.014), (0.150, -0.010),
+                         (0.088, -0.020)], 2, 0.0036), cb_, "white")
     k.add(plate(C, [(0.04, 0.036, 0.034, 0.012, -0.004, 0.0), (0.2, 0.034, 0.032, 0.012, -0.004, 0.0)], bevel=0.0), cb_,
           "graphite")
     pin(k, C.p(0.075, -0.066, 0.0), -C.a[1], cb_)
@@ -574,6 +912,12 @@ def legs(k):
     # The right calf is ivory down to the ankle in the picture.
     k.add_r(plate(C, [(0.165, 0.012, 0.038, 0.007, -0.042, 0.0), (0.26, 0.010, 0.032, 0.006, -0.040, 0.0),
                       (0.342, 0.009, 0.029, 0.006, -0.037, 0.0)], bevel=0.004), cb_, "white")
+    # The ankle's rams either side of the heel cord, a hose down the inside.
+    piston(k, C.p(0.225, -0.050, 0.012), C.p(0.392, -0.048, 0.010), 0.0075, cb_)
+    piston(k, C.p(0.225, -0.050, -0.012), C.p(0.392, -0.048, -0.010), 0.0075, cb_)
+    for sx in (1, -1):
+        pts = [C.p(0.12, -0.01, -0.050), C.p(0.20, -0.006, -0.042), C.p(0.29, -0.012, -0.034), C.p(0.375, -0.008, -0.022)]
+        cable(k, [(q.x * sx, q.y, q.z) for q in pts], 0.0048, cb_ if sx > 0 else "calf_r", "graphite")
     # The ankle.
     k.add(cyl(C, 0.32, 0.41, 0.021, 16), cb_, "graphite")
     k.add(tube(C, 0.348, 0.358, 0.027, 0.018, 18), cb_, "gunmetal", lod1=False)
@@ -632,6 +976,16 @@ def boots(k):
           fb, "white")
     k.add(keep(upper(0.001), prism(X_, [(-0.02, 0.092), (0.026, 0.074), (0.0265, 0.077), (-0.0195, 0.095)], cx - 0.1,
                                    cx + 0.1)), fb, "graphite", lod1=False)
+    # Heel tab, side overlay, toe cap, lace bars.
+    k.add(keep(upper(0.0045), prism(X_, [(-0.2, 0.112), (-0.086, 0.112), (-0.078, 0.160), (-0.2, 0.160)], cx - 0.013,
+                                    cx + 0.013)), fb, "orange", lod1=False)
+    k.add(keep(upper(0.0030), prism(X_, [(-0.012, 0.036), (0.040, 0.036), (0.030, 0.078), (0.012, 0.086), (-0.012, 0.060)],
+                                    cx - 0.1, cx + 0.1)), fb, "white", lod1=False)
+    toe = org(F, [upper_row(*r) for r in TOE_ROWS], n=22, p=3.0, steps=2, grow=0.003)
+    k.add(keep(toe, prism(X_, [(0.162, 0.03), (0.3, 0.03), (0.3, 0.2), (0.150, 0.2)], cx - 0.1, cx + 0.1)), bb, "white")
+    for f in (0.090, 0.103):
+        k.add(keep(upper(0.0042), prism(X_, [(f, 0.07), (f + 0.007, 0.07), (f + 0.003, 0.2), (f - 0.004, 0.2)], cx - 0.030,
+                                        cx + 0.030)), fb, "graphite", lod1=False)
     # The sole: an orange band over a dark tread split at the arch.
     Zf = WZ()
     k.add(prism(Zf, plan(cx, -0.114, 0.110, 0.003), 0.022, 0.038, bevel=0.004), fb, "orange")

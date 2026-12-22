@@ -1186,3 +1186,9 @@
     the ear, faceted ivory plates over dark joints, big knee discs, a grey strut on the left calf only, trainers on an
     orange band and dark tread, the tall olive pack with two teal light lines, the worn orange thigh mark. Changes to
     A1 are judged side by side with it (`render_reference.py`). The front is not in the picture and is ours.
+
+81. **2026-12-22, the white frame: more detail everywhere, a real backpack.** The user on item 80's model: "still seems
+    low detail, and backpack looks awfull", "the shapes also seem too simple and no textures?". The standard for a
+    frame is now: a relief (normal) map and painted panel lines, fasteners, stencils, scratches and inked creases;
+    raised second plates, pockets with slats, pistons and hoses in the joints; cloth with stitching, piping, zips,
+    folds and real buckles. REARVIEW, WORKFRAME and SCRAP CLAW go to the same standard next.

@@ -6,27 +6,27 @@
   "upperarm": 0.01,
   "lowerarm": 0.015
  },
- "lod0_tris": 43718,
+ "lod0_tris": 76816,
  "lod1_tris": 9000,
  "tris_by_bone": {
-  "calf_l": 6952,
-  "spine_03": 6622,
-  "head": 5356,
-  "foot_l": 5008,
-  "lowerarm_l": 3536,
-  "fingers": 3248,
-  "upperarm_l": 2524,
-  "pelvis": 2336,
-  "thigh_l": 1984,
-  "ball_l": 1472,
+  "spine_03": 25050,
+  "calf_l": 9832,
+  "head": 7066,
+  "foot_l": 5368,
+  "lowerarm_l": 4928,
+  "pelvis": 4256,
+  "upperarm_l": 4148,
+  "fingers": 3952,
+  "thigh_l": 3132,
+  "spine_02": 2028,
+  "ball_l": 2020,
+  "neck_01": 1652,
   "hand_l": 1256,
   "spine_01": 928,
   "clavicle_l": 792,
-  "spine_02": 652,
-  "neck_01": 644,
   "lowerarm_twist_01_l": 408
  },
- "head_top_m": 1.705,
+ "head_top_m": 1.7073,
  "bounds": [
   [
    -0.801,
@@ -35,8 +35,8 @@
   ],
   [
    0.801,
-   0.266,
-   1.705
+   0.272,
+   1.707
   ]
  ],
  "sockets": {
@@ -46,9 +46,9 @@
    1.24
   ],
   "A1_SOCKET_Halo": [
-   0.0,
+   -0.0,
    -0.0225,
-   1.925
+   1.9273
   ],
   "A1_SOCKET_HandL": [
    0.665,
@@ -63,10 +63,10 @@
   "A1_SOCKET_HeadTop": [
    0.0,
    -0.0225,
-   1.705
+   1.7073
   ]
  },
- "arms_tris": 10972,
- "glb_mb": 6.85,
- "arms_glb_mb": 2.41
+ "arms_tris": 14692,
+ "glb_mb": 13.55,
+ "arms_glb_mb": 2.86
 }

@@ -186,3 +186,18 @@ This replaces the smooth-shell build above. `frame_a1.py`:
   (0.10, -0.07, 0.07). Worst hand miss: the WARDEN's left hand, about 3 cm.
 - Known differences: the knees sit about 5 cm lower than the picture's, because the legs are Rain's skeleton (shared
   clips and hitboxes). Blender's exporter warns that one face of LOD0 is not valid; it draws fine.
+
+### Detail pass (2026-12-22, DIRECTION_LOG 81)
+
+- `a1_sheets.py` (plain Python: numpy, scipy, Pillow) paints `a1/sheets/*.png`: the pack's cloth and the plates' panel
+  lines, screws and stencils, each with a height map. Run it before the build when a sheet changes. The pack's mesh
+  uses the same panel outlines (`LID`, `CENTRE`, `S_POUCH`...), so paint and shape stay in register.
+- LOOK `sheets` lays them on (`robot_lib.sheet_layers`); `surface_detail` adds the fine finish and the relief. A frame
+  with `sheets` gets a normal map and tangents in its GLB; the other frames bake as before. LOOK `tex=4096` is the
+  body; the arms stay at 2048.
+- New zones by `pattern`: 2 sheet cloth, 3 webbing, 4 leather. New shape helpers in `frame_a1.py`: `over` (a raised
+  plate that follows the one below), `recess`, `cable`, `piston`, `buckle`, `bag`.
+- `--draft` bakes the body only, into `<work>/a1/a1_draft.blend` (about 30 s with `VALETF_ROBOT_GPU=1` in a GPU slot).
+- LOOK `ink_skip`: the shoulder blocks touch the chest in the T-pose; without it that contact bakes in as a brown ring.
+- Edge wear uses the Bevel node: inside-out occlusion fails here because the shells sit inside one another.
+- LOD0 is 76.8k triangles (was 43.7k), LOD1 9k, the body GLB about 13 MB.

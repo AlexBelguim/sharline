@@ -721,6 +721,13 @@ def paint_nodes(mat, ao_img, look):
     ao_t.interpolation = "Linear"
     N.link(uvn, ao_t.inputs[0])
     ao = N.sep(ao_t.outputs["Color"])[0]
+    if look.get("ink_skip"):
+        # Between these |x| the shoulder block touches the chest, but only in the rest pose: no shadow or dirt there.
+        a, b = look["ink_skip"]
+        ax_ = N.math("ABSOLUTE", px)
+        in_ = N.math("MULTIPLY", N.math("GREATER_THAN", ax_, a), N.math("LESS_THAN", ax_, b))
+        in_ = N.math("MULTIPLY", in_, N.math("GREATER_THAN", pz, 1.2))
+        ao = N.math("ADD", ao, N.math("MULTIPLY", N.math("SUBTRACT", 1.0, ao), N.math("MULTIPLY", in_, 0.85)))
 
     # Brushy multiply: the painted wear texture, box-projected.
     mp = N.node("ShaderNodeMapping")
@@ -771,6 +778,11 @@ def paint_nodes(mat, ao_img, look):
         # only on light paint: a dark or grey part under the mark keeps its colour
         on = N.math("MULTIPLY", on, N.math("GREATER_THAN", N.sep(paint)[0], 0.5))
         base = N.mix(N.math("MULTIPLY", on, dt.outputs["Alpha"]), base, dt.outputs["Color"])
+    # Detail sheets (`sheets`, opt-in): painted views laid on the surface by the way it faces. See `sheet_layers`.
+    height = None
+    cloth = 0.0
+    if look.get("sheets"):
+        base, height, cloth = sheet_layers(N, look, base, paint, pattern, (px, py, pz), nrm.outputs)
     # Brush strokes: +-18 % around the texture's mid grey.
     bmul = N.math("ADD", 1.0, N.math("MULTIPLY", N.math("SUBTRACT", brush, 0.78), look.get("brush", 0.7)))
     base = N.mulc(base, bmul)
@@ -845,6 +857,9 @@ def paint_nodes(mat, ao_img, look):
     stain = N.math("MULTIPLY", stain, N.smooth(0.35, 0.75, blot))
     base = N.mix(N.math("MINIMUM", stain, look.get("stain_max", 0.45)), base,
                  N.mix(1.0, base, look.get("stain_color", (0.30, 0.17, 0.08, 1.0)), "MULTIPLY"))
+    if height is not None:
+        base, height, rough = surface_detail(N, look, base, height, rough, cloth, wear, ao, noise, (px, py, pz),
+                                             nrm.outputs, tc)
     # The whole paint a little lighter or darker (linear; DIRECTION_LOG 33: the player robots read too dark in the
     # maps' light, so their paint is 1.5x).
     if look.get("paint_gain", 1.0) != 1.0:
@@ -868,12 +883,188 @@ def paint_nodes(mat, ao_img, look):
     o = N.math("ADD", oa, N.math("MULTIPLY", ao, ob))
     orm = N.rgb(o, r, m)
     emissive = emit_n.outputs["Color"]
+    look["_height"] = height
     return base, orm, emissive
 
+
+def sheet_layers(N, look, base, paint, pattern, pos, nrm):
+    """Lays the LOOK's `sheets` on: dicts of `image`, `height` (its relief map, mid grey = level), `depth` (metres from
+    mid grey to white), `face` ("side", "side_l", "back", "front", "top"), `u` and `v` (the ranges the picture spans
+    in metres), `on` ("plate": light hard paint; "cloth": zones of pattern 2, which the sheet covers whole), and an
+    optional `within` = (axis, lo, hi) on the absolute coordinate. Returns the colour, the height (m) and the cloth
+    mask."""
+    px, py, pz = pos
+    front = N.math("MULTIPLY", py, -1.0)
+    left = N.math("MULTIPLY", px, -1.0)
+    ax, ay, az = (N.math("ABSOLUTE", c) for c in nrm)
+    coords = {"side": (front, pz), "side_l": (front, pz), "back": (left, pz), "front": (px, pz), "top": (left, front)}
+    facing = {"side": N.math("MULTIPLY", nrm[0], -1.0), "side_l": nrm[0], "back": nrm[1],
+              "front": N.math("MULTIPLY", nrm[1], -1.0), "top": nrm[2]}
+    is_cloth = N.math("COMPARE", pattern, 2.0)
+    is_cloth.node.inputs[2].default_value = 0.1
+    plate = N.math("MULTIPLY", N.math("LESS_THAN", pattern, 0.5), N.math("GREATER_THAN", N.sep(paint)[0], 0.5))
+    height = 0.0
+    for sh in look["sheets"]:
+        u, v = coords[sh["face"]]
+        cv = N.node("ShaderNodeCombineXYZ")
+        for i, (c, (lo, hi)) in enumerate(((u, sh["u"]), (v, sh["v"]))):
+            t = N.math("DIVIDE", N.math("SUBTRACT", c, lo), hi - lo)
+            N.link(N.math("MINIMUM", N.math("MAXIMUM", t, 0.001), 0.999) if sh["on"] == "cloth" else t, cv.inputs[i])
+        tex = []
+        for key, cs in (("image", "sRGB"), ("height", "Non-Color")):
+            t = N.node("ShaderNodeTexImage", image=bpy.data.images.load(sh[key], check_existing=True))
+            t.image.colorspace_settings.name = cs
+            t.extension = "CLIP"
+            t.interpolation = "Cubic"
+            N.link(cv.outputs[0], t.inputs[0])
+            tex.append(t)
+        if sh["on"] == "cloth":
+            # the sides where the cloth faces sideways, the back sheet everywhere else
+            w = N.smooth(0.62, 0.78, ax)
+            w = w if sh["face"].startswith("side") else 1.0
+            w = N.math("MULTIPLY", is_cloth, w)
+            col_f = w
+        else:
+            w = N.math("MULTIPLY", plate, N.smooth(0.52, 0.70, facing[sh["face"]]))
+            col_f = N.math("MULTIPLY", w, tex[0].outputs["Alpha"])
+        if sh.get("within"):
+            axis, lo, hi = sh["within"]
+            c = N.math("ABSOLUTE", pos[axis])
+            inside = N.math("MULTIPLY", N.math("GREATER_THAN", c, lo), N.math("LESS_THAN", c, hi))
+            w, col_f = N.math("MULTIPLY", w, inside), N.math("MULTIPLY", col_f, inside)
+        base = N.mix(col_f, base, tex[0].outputs["Color"])
+        hv = N.math("MULTIPLY", N.math("SUBTRACT", N.sep(tex[1].outputs["Color"])[0], 0.5), 2.0 * sh["depth"])
+        if sh["on"] == "plate":
+            hv = N.math("MULTIPLY", hv, N.math("GREATER_THAN", tex[0].outputs["Alpha"], 0.02))
+        # the cloth sheets replace each other; the plates' lines add up
+        height = (N.math("ADD", N.math("MULTIPLY", height, N.math("SUBTRACT", 1.0, w)), N.math("MULTIPLY", hv, w))
+                  if sh["on"] == "cloth" else N.math("ADD", height, N.math("MULTIPLY", hv, w)))
+    return base, height, is_cloth
+
+
+def surface_detail(N, look, base, height, rough, cloth, wear, ao, noise, pos, nrm, tc):
+    """The fine finish of a frame with sheets: ink-dark creases, bare broken edges, scratches, runs of dirt, warm and
+    cool drifts in the paint, and the relief that goes with them. Zones by pattern: 2 the pack's cloth, 3 webbing,
+    4 leather, else hard."""
+    pattern = N.node("ShaderNodeVertexColor", layer_name="emit").outputs["Alpha"]
+
+    def is_(v):
+        c = N.math("COMPARE", pattern, float(v))
+        c.node.inputs[2].default_value = 0.1
+        return c
+
+    web, leather = is_(3), is_(4)
+    hard = N.math("LESS_THAN", pattern, 0.5)
+    worn = N.math("MINIMUM", N.math("MULTIPLY", wear, 3.0), 1.0)
+
+    def ao_node(dist, inside):
+        n = N.node("ShaderNodeAmbientOcclusion", samples=12, inside=inside, only_local=True)
+        n.inputs["Distance"].default_value = dist
+        return n.outputs["AO"]
+
+    def stretched(scale, detail=2.0):
+        m = N.node("ShaderNodeMapping")
+        N.link(tc, m.inputs[0])
+        m.inputs["Scale"].default_value = scale
+        n = N.node("ShaderNodeTexNoise")
+        N.link(m.outputs[0], n.inputs["Vector"])
+        n.inputs["Scale"].default_value = 1.0
+        n.inputs["Detail"].default_value = detail
+        return n.outputs["Fac"]
+
+    def convex(radius):
+        """How sharply the surface turns there (0 flat, 1 a hard corner), without the creases. The inside-out
+        occlusion trick does not work here: the shells sit inside one another."""
+        n = N.node("ShaderNodeBevel", samples=8)
+        n.inputs["Radius"].default_value = radius
+        g = N.node("ShaderNodeNewGeometry")
+        dot = N.node("ShaderNodeVectorMath", operation="DOT_PRODUCT")
+        N.link(n.outputs[0], dot.inputs[0])
+        N.link(g.outputs["Normal"], dot.inputs[1])
+        turn = N.smooth(0.995, 0.86, dot.outputs["Value"])
+        return N.math("MULTIPLY", turn, N.smooth(0.55, 0.85, ao_node(0.006, False)))
+
+    pos_x, _, pos_z = pos
+    # Warm and cool drifts, a touch of mauve on what faces down: the picture's painted shading.
+    drift = noise(5.5, 3.0, 0.55)
+    base = N.mix(N.math("MULTIPLY", hard, N.smooth(0.50, 0.68, drift)), base,
+                 N.mix(1.0, base, (1.0, 0.93, 0.83, 1.0), "MULTIPLY"))
+    base = N.mix(N.math("MULTIPLY", hard, N.smooth(0.52, 0.34, drift)), base,
+                 N.mix(1.0, base, (0.90, 0.90, 0.95, 1.0), "MULTIPLY"))
+    down = N.smooth(0.05, -0.8, nrm[2])
+    base = N.mix(N.math("MULTIPLY", hard, down), base, N.mix(1.0, base, (0.80, 0.76, 0.82, 1.0), "MULTIPLY"))
+    # Creases inked dark brown.
+    crease = N.smooth(0.80, 0.46, ao_node(look.get("ink_width", 0.007), False))
+    if look.get("ink_skip"):
+        # nor ink and chips
+        a, b = look["ink_skip"]
+        ax = N.math("ABSOLUTE", pos_x)
+        out = N.math("MAXIMUM", N.math("LESS_THAN", ax, a), N.math("GREATER_THAN", ax, b))
+        out = N.math("MAXIMUM", out, N.math("LESS_THAN", pos_z, 1.2))
+        crease = N.math("MULTIPLY", crease, N.math("ADD", 0.2, N.math("MULTIPLY", out, 0.8)))
+        worn = N.math("MULTIPLY", worn, N.math("ADD", 0.3, N.math("MULTIPLY", out, 0.7)))
+    base = N.mix(N.math("MULTIPLY", crease, look.get("ink", 0.8)), base,
+                 N.mix(1.0, base, (0.16, 0.105, 0.085, 1.0), "MULTIPLY"))
+    # Edges: the paint's light lip, broken where it has chipped to an ochre undercoat.
+    lip = N.math("MULTIPLY", convex(0.0025), worn)
+    base = N.mix(N.math("MULTIPLY", lip, N.math("MULTIPLY", hard, 0.5)), base,
+                 N.mix(1.0, base, (0.22, 0.2, 0.17, 1.0), "ADD"))
+    breakup = noise(34.0, 5.0, 0.7)
+    near = convex(0.0055)
+    chips = N.math("MULTIPLY", N.smooth(0.555, 0.585, N.math("ADD", breakup, N.math("MULTIPLY", near, 0.10))),
+                   N.math("MULTIPLY", N.smooth(0.05, 0.4, near), N.math("MULTIPLY", hard, worn)))
+    spots = N.math("MULTIPLY", N.smooth(0.735, 0.75, breakup), N.math("MULTIPLY", hard, worn))
+    chips = N.math("MAXIMUM", chips, spots)
+    core = N.smooth(0.46, 0.60, noise(70.0, 2.0, 0.5))
+    base = N.mix(chips, base, N.mix(core, (0.42, 0.215, 0.08, 1.0), (0.13, 0.075, 0.05, 1.0)))
+    # Scratches: thin broken lines in two directions.
+    sc = N.math("MAXIMUM", N.smooth(0.715, 0.735, stretched((9.0, 210.0, 26.0))),
+                N.smooth(0.72, 0.74, stretched((170.0, 30.0, 11.0))))
+    sc = N.math("MULTIPLY", sc, N.math("MULTIPLY", hard, worn))
+    base = N.mix(N.math("MULTIPLY", sc, 0.5), base, N.mix(1.0, base, (0.55, 0.45, 0.36, 1.0), "MULTIPLY"))
+    # Runs of dirt down the body and the legs (the arms lie flat in the rest pose).
+    runs = N.math("MULTIPLY", N.smooth(0.56, 0.74, stretched((75.0, 75.0, 3.2), 3.0)),
+                  N.smooth(0.24, 0.20, N.math("ABSOLUTE", pos_x)))
+    runs = N.math("MULTIPLY", runs, N.math("MULTIPLY", hard, N.math("MULTIPLY", worn, 0.42)))
+    base = N.mix(runs, base, N.mix(1.0, base, (0.60, 0.43, 0.28, 1.0), "MULTIPLY"))
+    # Webbing ribs and leather grain.
+    x, y, z = pos
+    k = 2 * math.pi / 0.0026
+    rib = N.math("SINE", N.math("MULTIPLY", N.math("ADD", N.math("ADD", x, N.math("MULTIPLY", y, 0.9)), z), k))
+    rib2 = N.math("SINE", N.math("MULTIPLY", N.math("SUBTRACT", N.math("ADD", x, N.math("MULTIPLY", y, 0.9)), z), k))
+    ribs = N.math("MULTIPLY", N.math("MULTIPLY", rib, rib2), web)
+    base = N.mulc(base, N.math("ADD", 1.0, N.math("MULTIPLY", ribs, 0.16)))
+    grain = noise(230.0, 3.0, 0.6)
+    base = N.mulc(base, N.math("ADD", 1.0, N.math("MULTIPLY", leather, N.math("MULTIPLY",
+                                                                              N.math("SUBTRACT", grain, 0.5), 1.1))))
+    # The relief.
+    fine = N.math("MULTIPLY", N.math("SUBTRACT", noise(120.0, 3.0, 0.6), 0.5), 0.00016)
+    h = N.math("ADD", height, N.math("MULTIPLY", hard, fine))
+    h = N.math("SUBTRACT", h, N.math("MULTIPLY", chips, 0.00022))
+    h = N.math("SUBTRACT", h, N.math("MULTIPLY", sc, 0.00012))
+    h = N.math("ADD", h, N.math("MULTIPLY", ribs, 0.00022))
+    h = N.math("ADD", h, N.math("MULTIPLY", leather, N.math("MULTIPLY", grain, 0.0005)))
+    r = N.math("ADD", rough, N.math("MULTIPLY", chips, 0.25))
+    r = N.math("ADD", r, N.math("MULTIPLY", N.math("SUBTRACT", drift, 0.5), N.math("MULTIPLY", hard, 0.28)))
+    r = N.math("ADD", r, N.math("MULTIPLY", crease, 0.2))
+    return base, h, r
 
 def cycles_output(nt):
     outs = [n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"]
     return outs[0]
+
+
+def use_device(scene):
+    """Cycles on the CPU, or on the graphics card with VALETF_ROBOT_GPU=1 (then run it in a GPU slot)."""
+    import os
+    scene.cycles.device = "CPU"
+    if os.environ.get("VALETF_ROBOT_GPU"):
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        prefs.compute_device_type = "OPTIX"
+        prefs.refresh_devices()
+        for d in prefs.devices:
+            d.use = d.type == "OPTIX"
+        scene.cycles.device = "GPU"
 
 
 def bake_maps(ob, tag, size, work, look, samples=24, emit_size=1024):
@@ -881,7 +1072,7 @@ def bake_maps(ob, tag, size, work, look, samples=24, emit_size=1024):
     maps under `work`; returns their paths."""
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
+    use_device(scene)
     scene.render.bake.use_selected_to_active = False
     if scene.world is None:
         scene.world = bpy.data.worlds.new("World")
@@ -905,7 +1096,7 @@ def bake_maps(ob, tag, size, work, look, samples=24, emit_size=1024):
         im.colorspace_settings.name = cs
         return im
 
-    def bake_into(img, kind, socket=None, smp=4):
+    def bake_into(img, kind, socket=None, smp=4, height=None):
         tex = nt.nodes.new("ShaderNodeTexImage")
         tex.image = img
         nt.nodes.active = tex
@@ -918,6 +1109,12 @@ def bake_maps(ob, tag, size, work, look, samples=24, emit_size=1024):
             dif = nt.nodes.new("ShaderNodeBsdfDiffuse")
             nt.links.new(dif.outputs[0], out.inputs["Surface"])
             em = dif
+            if height is not None:
+                bump = nt.nodes.new("ShaderNodeBump")
+                bump.inputs["Strength"].default_value = 1.0
+                bump.inputs["Distance"].default_value = 1.0
+                nt.links.new(height, bump.inputs["Height"])
+                nt.links.new(bump.outputs[0], dif.inputs["Normal"])
         scene.cycles.samples = smp
         activate([ob])
         t = time.time()
@@ -933,17 +1130,22 @@ def bake_maps(ob, tag, size, work, look, samples=24, emit_size=1024):
     for o in others:
         o.hide_render = True
     bake_into(ao_img, "AO", None, smp=samples)
-    for o in others:
-        o.hide_render = False
     base_s, orm_s, emit_s = paint_nodes(mat, ao_img, look)
     paths = {}
     base = image(f"{tag}_basecolor", size, "sRGB")
     bake_into(base, "EMIT", base_s, smp=8)
-    orm = image(f"{tag}_orm", size, "Non-Color")
+    orm = image(f"{tag}_orm", size // 2 if look.get("sheets") else size, "Non-Color")
     bake_into(orm, "EMIT", orm_s, smp=8)
     emit = image(f"{tag}_emissive", emit_size, "sRGB")
     bake_into(emit, "EMIT", emit_s, smp=2)
-    for key, im, fmt in (("base", base, "JPEG"), ("orm", orm, "JPEG"), ("emit", emit, "JPEG")):
+    maps = [("base", base, "JPEG"), ("orm", orm, "JPEG"), ("emit", emit, "JPEG")]
+    if look.get("_height") is not None:
+        nor = image(f"{tag}_normal", size, "Non-Color")
+        bake_into(nor, "NORMAL", None, smp=8, height=look.pop("_height"))
+        maps.append(("normal", nor, "JPEG"))
+    for o in others:
+        o.hide_render = False
+    for key, im, fmt in maps:
         p = work / f"{im.name}.jpg"
         im.filepath_raw = str(p)
         im.file_format = fmt
@@ -977,6 +1179,13 @@ def game_material(name, paths, emit_strength):
     nt.links.new(to.outputs["Color"], sep.inputs[0])
     nt.links.new(sep.outputs[1], P.inputs["Roughness"])
     nt.links.new(sep.outputs[2], P.inputs["Metallic"])
+    if "normal" in paths:
+        tn = tex(paths["normal"], "Non-Color", (-700, -600))
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nm.uv_map = "atlas"
+        nm.location = (-400, -600)
+        nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs[0], P.inputs["Normal"])
     te = tex(paths["emit"], "sRGB", (-700, -300))
     nt.links.new(te.outputs["Color"], P.inputs["Emission Color"])
     P.inputs["Emission Strength"].default_value = emit_strength
@@ -1038,7 +1247,7 @@ def socket(rig, name, bone, matrix):
 
 
 # ================================================================================================ export
-def export_glb(path, objs, rig, animations=True):
+def export_glb(path, objs, rig, animations=True, tangents=False):
     for o in bpy.context.view_layer.objects:
         o.select_set(o in objs)
     bpy.context.view_layer.objects.active = rig
@@ -1046,7 +1255,7 @@ def export_glb(path, objs, rig, animations=True):
     props = {p.identifier for p in bpy.ops.export_scene.gltf.get_rna_type().properties}
     want = dict(
         filepath=str(path), export_format="GLB", use_selection=True, export_yup=True, export_apply=False,
-        export_texcoords=True, export_normals=True, export_tangents=False, export_materials="EXPORT",
+        export_texcoords=True, export_normals=True, export_tangents=tangents, export_materials="EXPORT",
         export_image_format="AUTO", export_jpeg_quality=92, export_skins=True, export_all_influences=False,
         export_def_bones=False, export_animations=animations, export_animation_mode="ACTIONS",
         export_force_sampling=True, export_frame_step=1, export_anim_single_armature=True,
@@ -1147,7 +1356,7 @@ def studio(bg=(0.62, 0.63, 0.66), exposure=-0.35):
         pass
     scene.view_settings.exposure = exposure
     scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
+    use_device(scene)
     scene.cycles.use_denoising = True
     try:
         scene.cycles.denoiser = "OPENIMAGEDENOISE"
@@ -1304,5 +1513,6 @@ def args():
     p.add_argument("--samples", type=int, default=24, help="bake samples")
     p.add_argument("--no-render", action="store_true")
     p.add_argument("--no-export", action="store_true")
+    p.add_argument("--draft", action="store_true", help="body bake only, saved as <id>_draft.blend in the work folder")
     p.add_argument("--views", default="turnaround", help="turnaround (the gun renders: render_hold.py)")
     return p.parse_args(argv)

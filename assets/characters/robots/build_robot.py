@@ -99,7 +99,7 @@ R.log("sockets", STATS["sockets"])
 if A.quick:
     mat = R.flat_material(f"M_{P}", mod.EMIT_STRENGTH)
 else:
-    paths = R.bake_maps(lod0, FID, A.tex, WORK, mod.LOOK, samples=A.samples)
+    paths = R.bake_maps(lod0, FID, mod.LOOK.get("tex", A.tex), WORK, mod.LOOK, samples=A.samples)
     mat = R.game_material(f"M_{P}", paths, mod.EMIT_STRENGTH)
 for ob in (lod0, lod1):
     ob.data.materials.clear()
@@ -118,7 +118,7 @@ arms.parent = rig
 arms.matrix_parent_inverse = Matrix.Identity(4)
 md = arms.modifiers.new("Armature", "ARMATURE")
 md.object = rig
-if A.quick:
+if A.quick or A.draft:
     arms_mat = mat
 else:
     apaths = R.bake_maps(arms, f"{FID}_arms", A.tex, WORK, mod.LOOK, samples=A.samples, emit_size=512)
@@ -129,15 +129,17 @@ arms.hide_render = True
 lod1.hide_render = True
 
 # ------------------------------------------------------------------------------------------------ export
-if not A.quick and not A.no_export:
+if A.draft and not A.quick:
+    bpy.ops.wm.save_as_mainfile(filepath=str(WORK / f"{FID}_draft.blend"), copy=True)
+elif not A.quick and not A.no_export:
     for ob in (lod0, lod1, arms):
         R.strip_attributes(ob)
     R.rest_pose(rig)
-    R.export_glb(GAME_DIR / f"{FID}.glb", [rig, lod0, lod1] + SOCKETS, rig, animations=True)
+    R.export_glb(GAME_DIR / f"{FID}.glb", [rig, lod0, lod1] + SOCKETS, rig, animations=True, tangents="sheets" in mod.LOOK)
     hand_sockets = [bpy.data.objects[f"{P}_SOCKET_HandR"], bpy.data.objects[f"{P}_SOCKET_HandL"]]
     # The arms' own sockets too (SC2's claw jaw hinges).
     hand_sockets += [o for o in SOCKETS if o.parent_bone in ARM_BONES and o not in hand_sockets]
-    R.export_glb(GAME_DIR / f"{FID}_arms.glb", [rig, arms] + hand_sockets, rig, animations=False)
+    R.export_glb(GAME_DIR / f"{FID}_arms.glb", [rig, arms] + hand_sockets, rig, animations=False, tangents="sheets" in mod.LOOK)
     STATS["glb_mb"] = round((GAME_DIR / f"{FID}.glb").stat().st_size / 1e6, 2)
     STATS["arms_glb_mb"] = round((GAME_DIR / f"{FID}_arms.glb").stat().st_size / 1e6, 2)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
