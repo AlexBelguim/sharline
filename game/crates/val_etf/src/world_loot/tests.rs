@@ -194,7 +194,7 @@ fn a_raid_brings_home_what_was_found() {
     unsafe { std::env::remove_var("VETF_CONFIG_DIR") };
 }
 
-/// The loot scanner (DIRECTION_LOG 87): a joined client is told only what its own scan reached or what is about in
+/// The loot scanner (DIRECTION_LOG 88): a joined client is told only what its own scan reached or what is about in
 /// arm's reach, never what is not in play or out of range, and a second scan straight after gets no answer. No
 /// container says it is empty.
 #[test]

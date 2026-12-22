@@ -44,7 +44,18 @@ struct Surface {
     swell: vec4<f32>,
 }
 
+// as in cel.wgsl: one bind group for every cel material where the card can, else a uniform per material
+#ifdef BINDLESS
+struct CelIndices {
+    cel: u32,     // 100
+    surface: u32, // 101
+}
+@group(#{MATERIAL_BIND_GROUP}) @binding(102) var<storage> cel_indices: array<CelIndices>;
+@group(#{MATERIAL_BIND_GROUP}) @binding(104) var<storage> surface_array: array<Surface>;
+var<private> surface: Surface;
+#else
 @group(#{MATERIAL_BIND_GROUP}) @binding(101) var<uniform> surface: Surface;
+#endif
 
 // BLEND-EDGE-BEGIN (the same text in cel_blend_prepass.wgsl; surface.rs mirrors it and its tests check both)
 // A 0..1 value on an integer lattice point: an integer hash, so it is the same on every GPU and in the Rust mirror.
@@ -100,6 +111,11 @@ fn blend_drops(w: f32, world: vec3<f32>) -> bool {
 
 fn blend_cut(in: prepass_io::VertexOutput) {
 #ifdef VERTEX_COLORS
+#ifdef BINDLESS
+    // this mesh's own block out of the slab every cel material shares
+    let own = mesh[in.instance_index].material_and_lightmap_bind_group_slot & 0xffffu;
+    surface = surface_array[cel_indices[own].surface];
+#endif
     if (blend_drops(in.color.a, in.world_position.xyz)) {
         discard;
     }

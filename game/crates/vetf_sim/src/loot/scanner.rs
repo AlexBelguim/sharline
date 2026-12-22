@@ -1,4 +1,4 @@
-//! The LOOT SCANNER's rules (DIRECTION_LOG 87; `game/assets/data/loot_scanner.ron`; design/systems/LOOT_SPAWNS.md).
+//! The LOOT SCANNER's rules (DIRECTION_LOG 88; `game/assets/data/loot_scanner.ron`; design/systems/LOOT_SPAWNS.md).
 //! Engine-free: the host asks these which parts a scan reaches and when a player may scan again.
 
 use glam::Vec3;

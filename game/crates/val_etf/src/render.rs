@@ -31,9 +31,11 @@ pub mod muzzle_flash;
 pub mod rain;
 pub mod rain_ik;
 pub mod rain_springs;
+pub mod sketch;
 pub mod status_fx;
 mod streak_aura;
 pub mod thermal;
+pub mod throw_arm;
 pub mod throw_fx;
 pub mod throw_line;
 mod tracer_fx;
@@ -77,6 +79,7 @@ impl Plugin for RenderPlugin {
             .add_message::<hit_fx::ShieldHit>()
             .add_plugins(friend_foe::FriendFoePlugin)
             .add_plugins(ink::InkPlugin)
+            .add_plugins(sketch::SketchPlugin)
             .add_plugins(scan_glow::ScanGlowPlugin)
             .add_plugins(crate::harbour::HarbourPlugin)
             .add_systems(First, crate::lighting::sync_style_choice)
@@ -91,6 +94,7 @@ impl Plugin for RenderPlugin {
             .add_plugins(interior::InteriorPlugin)
             .add_plugins(rain::RainPlugin)
             .add_plugins(port::PortPlugin)
+            .add_plugins(throw_line::ThrowLinePlugin)
             .add_plugins(frame_look::FrameLookPlugin)
             .add_systems(Startup, setup_menu_camera)
             .add_systems(FixedPostUpdate, (record_ads, record_footing))

@@ -288,7 +288,7 @@ fn rest_pose(lo: Vec3, hi: Vec3, long: bool) -> (Quat, f32, Vec3, Vec3) {
     (turn, -a.y, a, b)
 }
 
-/// With the loot scanner loose loot gives no sign of its own (DIRECTION_LOG 87): it lies still on the floor, with no
+/// With the loot scanner loose loot gives no sign of its own (DIRECTION_LOG 88): it lies still on the floor, with no
 /// ring under it. Once an item's model is there it is laid down, and its box kept for the scan ([`ItemBox`]).
 #[allow(clippy::type_complexity)]
 fn settle_items(

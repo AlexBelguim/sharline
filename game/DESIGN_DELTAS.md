@@ -4602,7 +4602,7 @@ design/systems/ENEMIES.md C2. Numbers in `data/bosses.ron`; code in `vetf_sim::b
 - Deaths by them read as `DeathCause::Hook` and `DeathCause::Crane`; protocol 54.
 - **Hitboxes** are still the player's boxes scaled (`hitboxes.ron`), until the boxes that sit on the drawn bones are in.
 
-## 115. The loot scanner (2026-12-22, DIRECTION_LOG 87)
+## 115. The loot scanner (2026-12-22, DIRECTION_LOG 88)
 The rules are in `design/systems/LOOT_SPAWNS.md` ("The loot scanner"). How it is built:
 - **On in raids** (`LootRules::scanner`, `world_loot::scanner::has_scanner`); off everywhere else, where nothing changed.
 - **`Container::live`**: which parts can be opened, host only. `WorldContainer::empty` is never set for a scanner match's
@@ -4616,3 +4616,35 @@ The rules are in `design/systems/LOOT_SPAWNS.md` ("The loot scanner"). How it is
 - **Keys**: a new action, Loot scanner, on Z. The map ping, which does nothing yet, loses Z as its second key (settings
   version 7).
 - **Sound**: `items/loot_scan`, a placeholder.
+
+## 121. The link spike, its temporary cut, and the palm launch (2026-12-22)
+
+DIRECTION_LOG 87. Network protocol 55.
+
+- **The link spike** takes the throwing knife's place, with its numbers (`throwables.ron` `knife`; the code still says
+  `ThrowKind::Knife`). It flies point first. A wall, floor or ceiling it meets squarely holds it by the point
+  (`Projectile::tip`, `stuck_m`), a shallow one turns it aside, and it is picked up from there. RMB stabs.
+- **The cut** (`knife.link_cut`): a spike that gets past the shield and hurts a body that lives on cuts its link: the
+  EMP's stun (`Wounds::jam`: jetpack jammed, slower, swaying view, broken-up HUD) at `power`, for `thrown_s` (1.5 s) or
+  `stab_s` (2.5 s). It always wears off, and is always shorter than the EMP grenade's shortest (3 s). A shield that
+  takes the whole hit stops it. Teammates are not cut.
+- A thrown spike that cut a link **stands in the body** for as long as the cut lasts (`ThrowWorld::stick`,
+  `ThrowNews::KnifeHit::stuck_s`), goes where it goes, then drops. Any other drops at once. Range dummies are stunned the
+  same, but the spike drops off them.
+- **The palm launch** (`render/throw_arm.rs`, `player_anim.ron` `palm_throw`): every throwable hovers before the open
+  right palm, a held throw draws the arm back while the ring in the palm brightens, and the release thrusts the palm
+  out. The spike's stab is the same arm. Seen in first person and on everyone else's body (they had no throwing animation
+  before). A gun stays tucked in the left hand meanwhile.
+- **Captures**: a cast frame's `throw: (item: Knife, act: Charge)` holds a throw still, and `own: true` shows it on our
+  own first-person arms.
+- **Aiming** (`throwable/aim.rs`, `throwables.ron` `throw.aim`): LMB with a grenade in hand throws at the spot you look at
+  (`ThrowStyle::Aimed`). `solve_throw` test-flies the throw a few times to allow for its bounce and roll, and tries
+  lower ones under a roof; the charge follows from the speed. Host and client work it out alike. RMB's soft lob and
+  the grenade wheel's quick throw (the bots' too) are unchanged. Holding LMB no longer sets the strength, so the
+  strength bar is gone.
+- **The sketch paper** (`render/throw_line.rs`, `render/sketch.rs`, `sketch.ron`): with a grenade in hand the flight, its
+  end, the distance and the sums are drawn over the view, and one fullscreen pass turns the world into a coarse, tinted
+  picture. Players keep their colours. It always shows; THROW LINE is only for the spike now.
+- **`bank_shots`** (`frames.ron`): the drawing goes on past a wall bounce (REARVIEW); for others it stops at the wall.
+- Known gaps: a spike in a door or a crane stays where it was when that moves; the forearm does not open (the robots'
+  models have no moving plates there yet).

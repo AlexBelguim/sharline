@@ -13,6 +13,7 @@ use vetf_net::machines::{MachineMove, MachineStatus, MachineTag};
 use vetf_net::{MatchMode, PlayerId, PlayerInfo, PlayerItems, PlayerLoadout, PlayerLook, PlayerMove, PlayerWeapon};
 use vetf_sim::machines::brain::{Act, Mind, Status};
 use vetf_sim::movement::{MoveState, Stance};
+use vetf_sim::throwable::{ThrowHand, ThrowStyle, Windup};
 
 /// A stand-in (despawned before the next job's are put down).
 #[derive(Component)]
@@ -102,6 +103,22 @@ pub fn place(world: &mut World, cast: &Cast) {
     }
 }
 
+/// The hand of a throw held at `t.act` (`recover` ticks from a grenade's recovery on for `After`).
+pub fn hand(t: &super::job::CastThrow, data: &vetf_sim::GameData) -> ThrowHand {
+    use super::job::CastThrowAct::*;
+    let ticks = |s: f32| vetf_sim::weapon::secs_to_ticks(s, data.net.tick_hz);
+    let slash = &data.throwables.knife.slash;
+    let mut h = ThrowHand { selected: Some(t.item), ..Default::default() };
+    match t.act {
+        Hold => {}
+        Charge => h.charge_ticks = u16::MAX,
+        Fire => h.windup = Some(Windup { kind: t.item, left: 0, style: ThrowStyle::Aimed, charge: u16::MAX }),
+        After => (h.selected, h.recover) = (None, ticks(data.throwables.throw.recover_s * 0.8)),
+        Stab => h.slash = ticks(slash.total_s - slash.hit_s),
+    }
+    h
+}
+
 fn frame(world: &mut World, data: &vetf_sim::GameData, id: u64, f: &CastFrame) {
     let mut choice = crate::server::default_choice(data);
     choice.frame = f.frame.clone();
@@ -163,7 +180,10 @@ fn frame(world: &mut World, data: &vetf_sim::GameData, id: u64, f: &CastFrame) {
         mv.stance = Stance::Crouch;
     }
     mv.vel = Quat::from_rotation_y(yaw) * Vec3::NEG_Z * f.speed;
-    world.spawn((
+    if let Some(t) = &f.throw {
+        items.throw = hand(t, data);
+    }
+    let mut member = world.spawn((
         Name::new(format!("Cast {}", f.frame)),
         CastMember,
         PlayerId(id),
@@ -176,6 +196,13 @@ fn frame(world: &mut World, data: &vetf_sim::GameData, id: u64, f: &CastFrame) {
         PlayerLoadout(loadout),
         DespawnOnExit(AppState::InGame),
     ));
+    if f.own {
+        member.insert(lightyear::prelude::Controlled);
+        // Our look, which a throw is worked out for (`render/throw_line.rs`).
+        if let Some(mut control) = world.get_resource_mut::<crate::client::LocalControl>() {
+            (control.yaw, control.pitch) = (yaw, f.pitch_deg.to_radians());
+        }
+    }
 }
 
 fn machine(world: &mut World, id: u64, m: &CastMachine) {

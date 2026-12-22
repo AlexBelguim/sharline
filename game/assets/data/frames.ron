@@ -82,6 +82,9 @@
             // down under its lip, and a little back so the left hand (the forward shoulder of the bladed stance)
             // still reaches the long guns' handguards. Every stock clears the chest; render_hold.py shows them all.
             gun_offset: (0.16, -0.10, 0.06),
+            // Its worked-out throws are drawn past a wall bounce (Alex, 2026-12-22: "this could maybe be a upgrade to
+            // the rearview bot?"; which part of the aiming is REARVIEW's own is still being decided).
+            bank_shots: true,
             // No passive for now (DIRECTION_LOG 42): its rear-view mirror is gone ("kinda weird to play with"); it gets
             // another vision skill later. The ability slot says so.
             passive: None,

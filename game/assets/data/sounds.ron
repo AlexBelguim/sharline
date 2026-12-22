@@ -298,7 +298,7 @@
         "items/heal": (
             files: ["items/heal.ogg"], category: Abilities, volume: 0.7, pitch_jitter: 0.03, class: "item",
         ),
-        // The loot scanner (DIRECTION_LOG 87): your own is not spatial; another player's is heard from where they stand,
+        // The loot scanner (DIRECTION_LOG 88): your own is not spatial; another player's is heard from where they stand,
         // as far as loot_scanner.ron `heard_m` (class "scanner"). A placeholder.
         "items/loot_scan": (
             files: ["items/loot_scan.ogg"], category: Abilities, volume: 0.55, pitch_jitter: 0.02, class: "scanner",

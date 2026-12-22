@@ -1,4 +1,4 @@
-//! The throwing knife and the wheels' picks (DESIGN_DELTAS.md sections 64 and 65).
+//! The link spike (`ThrowKind::Knife`) and the wheels' picks (DESIGN_DELTAS.md sections 64 and 65).
 
 use super::*;
 use crate::GameData;
@@ -40,10 +40,9 @@ fn picks_roundtrip() {
 }
 
 /// A thrown knife flies fast and flat: level at chest height it is still well up 10 m out (a grenade's tap lob is on the
-/// ground by then), it spins end over end, and it comes to rest on the floor (its pick-up point), turned aside by a
-/// wall.
+/// ground by then), and the wall it meets holds it by the point: it stands there, its balance point `stuck_m` off.
 #[test]
-fn a_knife_flies_fast_and_flat_and_lands() {
+fn a_spike_flies_fast_and_flat_and_sticks_in_a_wall() {
     let d = GameData::embedded();
     let level = yard();
     let mut k = knife_from(Vec3::new(0.0, 1.5, 0.0), -std::f32::consts::FRAC_PI_2, 0.0, &d, &level);
@@ -66,9 +65,99 @@ fn a_knife_flies_fast_and_flat_and_lands() {
     let y10 = at_10.expect("it reached 10 m");
     assert!(y10 > 1.0, "flat: {y10} m up 10 m out");
     let at = landed.expect("it came to rest");
-    assert!(at.y.abs() < 0.05, "on the floor: {at}");
-    assert!(at.x < 20.0, "it clattered off the wall and dropped: {at}");
-    assert!(k.knife_spin(&d.throwables.knife, DT) >= 0.0);
+    assert!(at.y > 0.3, "still up on the wall: {at}");
+    let out = (20.0 - at.x) / k.tip.x;
+    assert!((out - d.throwables.knife.stuck_m).abs() < 0.01, "its balance point stands off the wall: {out}");
+    assert!(k.tip.x > 0.9 && (k.tip.length() - 1.0).abs() < 1e-3, "point first: {}", k.tip);
+}
+
+/// Thrown down it stands in the floor; along a wall it glances off and lands beyond.
+#[test]
+fn a_spike_stands_in_the_floor_and_glances_off_a_shallow_wall() {
+    let d = GameData::embedded();
+    let level = yard();
+    let east = -std::f32::consts::FRAC_PI_2;
+    let land = |eye: Vec3, yaw: f32, pitch: f32| {
+        let mut k = knife_from(eye, yaw, pitch, &d, &level);
+        for _ in 0..600 {
+            if let Flight::Burst { at } = k.step(&d.throwables, &level, DT) {
+                return (at, k);
+            }
+        }
+        panic!("it never landed");
+    };
+    let (at, k) = land(Vec3::new(0.0, 1.5, 0.0), east, -0.8);
+    assert!(k.tip.y < -0.5, "point down: {}", k.tip);
+    assert!((at.y / -k.tip.y - d.throwables.knife.stuck_m).abs() < 0.01, "standing in the floor: {at}");
+    // Nearly along the wall at x = 20: it does not stay where it touched.
+    let (at, _) = land(Vec3::new(19.0, 1.5, 0.0), east + 1.4, 0.0);
+    assert!(at.x < 20.0 && at.z.abs() > 8.0, "it glanced off: {at}");
+}
+
+/// A spike that cut a link stands in the body it met and goes where it goes, then drops to the floor there and lies
+/// loose. One whose body is gone drops at once.
+#[test]
+fn a_spike_rides_its_victim_and_then_drops() {
+    let d = GameData::embedded();
+    let level = yard();
+    let eye = Vec3::new(0.0, 1.2, 0.0);
+    let body = |x: f32, z: f32| Body { id: 7, feet: Vec3::new(x, 0.0, z), height: 1.8, radius: 0.32 };
+    let ride = |ticks: u32, leaves: bool| {
+        let mut w = ThrowWorld::default();
+        let yaw = -std::f32::consts::FRAC_PI_2;
+        let (origin, vel) = launch_knife(&d.throwables, &level.world, eye, Vec3::ZERO, yaw, 0.0);
+        w.throw(1, &Launch { kind: ThrowKind::Knife, seq: 2, origin, vel, ..Default::default() });
+        let id = loop {
+            let ev = w.step_among(&d.throwables, &level, DT, &[body(6.0, 0.0)]);
+            if let Some(WorldEvent::KnifeHit { id, .. }) = ev.first() {
+                break *id;
+            }
+        };
+        w.stick(id, body(6.0, 0.0).feet, ticks);
+        let hit = w.projectiles[0].pos - body(6.0, 0.0).feet;
+        for i in 1..600u32 {
+            let b = body(6.0, i as f32 * 0.05);
+            let bodies = if leaves { vec![] } else { vec![b] };
+            for ev in w.step_among(&d.throwables, &level, DT, &bodies) {
+                if let WorldEvent::SpikeLanded { at, tip, .. } = ev {
+                    return (i, at, tip);
+                }
+            }
+            if !leaves && i <= ticks {
+                let off = w.projectiles[0].pos - b.feet;
+                assert!(off.y > 0.8 && off.abs_diff_eq(hit, 1e-3), "it rides along: {off} from {hit}");
+            }
+        }
+        panic!("it never dropped");
+    };
+    let (i, at, tip) = ride(90, false);
+    assert!(i > 90, "after its time: {i}");
+    assert!((at.z - 90.0 * 0.05).abs() < 0.3 && at.y.abs() < 0.05, "at their feet by then: {at}");
+    assert_eq!(tip, Vec3::ZERO, "it lies loose");
+    let (i, at, _) = ride(90, true);
+    assert!(i < 60 && at.z.abs() < 0.3, "gone: it drops at once ({i}, {at})");
+}
+
+/// The cut is always short: a stab's is longer than a throw's, and both are under the EMP grenade's shortest. A head
+/// or a torso behind a full strong shield takes no health damage, so nothing is cut.
+#[test]
+fn the_link_cut_is_short_and_a_shield_stops_it() {
+    let d = GameData::embedded();
+    let cut = d.throwables.knife.link_cut;
+    assert!(cut.power > 0.0 && cut.power <= 1.0);
+    assert!(0.0 < cut.thrown_s && cut.thrown_s < cut.stab_s && cut.stab_s < d.throwables.emp.min_s, "{cut:?}");
+    let mut t = d.throwables.clone();
+    t.knife.link_cut.power = 1.5;
+    assert!(t.validate().is_err(), "power over 1");
+    let to_hp = |tier: u8| {
+        let mut state = crate::shield::ShieldState::full(&d.shield.tank(tier));
+        let mut hp = crate::combat::Health::new(d.armor.zone_hp);
+        let k = &d.throwables.knife;
+        let zone = crate::Zone::Torso;
+        blast_hit(zone, k.damage[zone], &d.weapons.spill_to_torso, &mut state, &mut hp).to_hp
+    };
+    assert!(to_hp(0) > 0.0, "a bare torso: cut");
+    assert_eq!(to_hp(4), 0.0, "a full grade IV tank: not cut");
 }
 
 /// It meets the first body on its line once (never its thrower's), drops off it and lands near it; the zone it lands
@@ -115,7 +204,7 @@ fn a_knife_hits_the_first_body_once_then_drops() {
         events.extend(w.step_among(&d.throwables, &level, DT, &bodies));
     }
     assert!(events.iter().any(|e| matches!(e, WorldEvent::KnifeHit { body: 7, .. })));
-    assert!(events.iter().any(|e| matches!(e, WorldEvent::Burst { kind: ThrowKind::Knife, .. })));
+    assert!(events.iter().any(|e| matches!(e, WorldEvent::SpikeLanded { tip: Vec3::ZERO, .. })));
     assert!(w.projectiles.is_empty() && w.smokes.is_empty() && w.fires.is_empty(), "a knife leaves no area");
 }
 

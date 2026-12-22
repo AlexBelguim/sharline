@@ -1,4 +1,4 @@
-// The LOOT SCANNER (DIRECTION_LOG 87; design/systems/LOOT_SPAWNS.md "The loot scanner"). In a raid, furniture always
+// The LOOT SCANNER (DIRECTION_LOG 88; design/systems/LOOT_SPAWNS.md "The loot scanner"). In a raid, furniture always
 // stands where the map has it and always starts shut; which drawers can be opened this run is the host's secret. A key
 // press rolls a ring out from the player: what can be opened glows amber, loose loot glows white. The host answers the
 // player who asked alone (val_etf/src/world_loot/scanner.rs, vetf_sim/src/loot/scanner.rs).

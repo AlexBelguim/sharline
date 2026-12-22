@@ -336,7 +336,7 @@ impl PickupKind {
     /// The prompt's words ("F: Pick up knife"); a key's name comes from `loot.ron` ([`prompt`]).
     pub fn label(self) -> &'static str {
         match self {
-            PickupKind::Knife => "knife",
+            PickupKind::Knife => "link spike",
             PickupKind::Key(_) => "key",
         }
     }
@@ -373,6 +373,8 @@ pub struct GroundItem {
     pub pos: Vec3,
     /// Its heading as it lies (radians about +Y; the look).
     pub yaw: f32,
+    /// A link spike standing in a wall or a floor: the way its point goes (zero: it lies on the floor; the look).
+    pub tip: Vec3,
     /// Seconds it has lain there.
     pub age_s: f32,
 }

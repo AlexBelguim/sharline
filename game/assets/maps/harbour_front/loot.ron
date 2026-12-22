@@ -118,7 +118,7 @@
         (id: "hf_corridor", position: [132.0, 80.0, 12.0], loot_table: "shelf", spawn_chance: 0.5, count: (1, 1), spread_m: 0.3),
         // the well and the walkways between the bays
         (id: "hf_cold_sample", position: [170.9, 75.2, 12.7], yaw_deg: 0.0, loot_table: "", choices: {"med_case": 1.0}),
-        // the cold room's own furniture (DIRECTION_LOG 87): the drawers of its long desk, left and right of the chair, and
+        // the cold room's own furniture (DIRECTION_LOG 88): the drawers of its long desk, left and right of the chair, and
         // the sample rack's ten units, from the top left one down. The boxes are measured off cold_chain.glb.
         (id: "hf_cold_desk_l", position: [171.9, 74.7, 12.7], yaw_deg: 270.0, loot_table: "filing_cabinet", spawn_chance: 0.6, part_empty_chance: 0.5,
             fixture: (name: "DESK", parts: [

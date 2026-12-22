@@ -93,6 +93,10 @@ pub struct FrameSpec {
     /// (`scan.warns`); Some(false) is a silent scan, for a frame built round it later.
     #[serde(default)]
     pub scan_warns: Option<bool>,
+    /// Its worked-out throw is drawn past a wall too: the angles off it and where the thing ends up. Other frames see
+    /// the throw up to the wall. (What everyone's throw does is the same.)
+    #[serde(default)]
+    pub bank_shots: bool,
 }
 
 fn one() -> f32 {

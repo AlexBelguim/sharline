@@ -1,4 +1,4 @@
-//! The LOOT SCANNER (DIRECTION_LOG 87; design/systems/LOOT_SPAWNS.md; the rules are `vetf_sim::loot::scanner`, the
+//! The LOOT SCANNER (DIRECTION_LOG 88; design/systems/LOOT_SPAWNS.md; the rules are `vetf_sim::loot::scanner`, the
 //! numbers `loot_scanner.ron`). In a raid the furniture always stands, shut, and only the host knows what can be opened
 //! this match ([`Container::live`](vetf_sim::inventory::world::Container::live)).
 //!

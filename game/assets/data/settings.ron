@@ -177,7 +177,7 @@
             // The SCAN skill's key (DIRECTION_LOG 42): held while the crosshair stays on an enemy, with SCAN: HOLD KEY
             // (the Gameplay tab); SCAN: AUTO, the default, needs no key. N, the old rear-view mirror toggle's.
             Scan: (Some("KeyN"), None),
-            // The loot scanner in a raid (DIRECTION_LOG 87). Z was the map ping's second key, which does nothing yet:
+            // The loot scanner in a raid (DIRECTION_LOG 88). Z was the map ping's second key, which does nothing yet:
             // settings version 7 takes it off an older file's ping.
             LootScan: (Some("KeyZ"), None),
         },

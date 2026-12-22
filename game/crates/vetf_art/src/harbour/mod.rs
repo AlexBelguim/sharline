@@ -41,6 +41,7 @@ use bevy::shader::{Shader, ShaderRef};
 use mesh::ArtMesh;
 use serde::Deserialize;
 use std::collections::HashMap;
+use surface::SurfaceUniform;
 
 pub use vetf_sim::maps::harbour_yard::MAP_ID;
 
@@ -720,14 +721,30 @@ pub struct CelUniform {
     pub ground: Vec4,
 }
 
+/// Bindless: on a card that can, every cel material lies in one bind group (its two blocks in arrays at 103 and 104,
+/// found through the index table at 102), so meshes of different paints draw in one go. The base's index table is
+/// 0..31 at binding 0; ours must not meet it. Elsewhere the two are uniforms at 100 and 101.
 #[derive(Asset, AsBindGroup, Reflect, Debug, Clone, Default)]
+#[data(100, CelUniform, binding_array(103))]
+#[data(101, SurfaceUniform, binding_array(104))]
+#[bindless(index_table(range(100..102), binding(102)))]
 pub struct Cel {
-    #[uniform(100)]
     pub cel: CelUniform,
     /// What the shader is told about the surface besides its colour ([`surface`]): [`material`] fills it from the
     /// paint. The default is a plain flat colour (bodies, armour, machines: `Cel { cel, ..default() }`).
-    #[uniform(101)]
-    pub surface: surface::SurfaceUniform,
+    pub surface: SurfaceUniform,
+}
+
+impl From<&Cel> for CelUniform {
+    fn from(c: &Cel) -> Self {
+        c.cel
+    }
+}
+
+impl From<&Cel> for SurfaceUniform {
+    fn from(c: &Cel) -> Self {
+        c.surface
+    }
 }
 
 /// The prepass of the blend skirts (`assets/shaders/cel_blend_prepass.wgsl`, compiled in).
@@ -816,7 +833,7 @@ pub fn prop_material(paint: Paint, cel: CelUniform) -> CelMaterial {
     material_with(paint, cel, surface::flat())
 }
 
-fn material_with(paint: Paint, cel: CelUniform, surface: surface::SurfaceUniform) -> CelMaterial {
+fn material_with(paint: Paint, cel: CelUniform, surface: SurfaceUniform) -> CelMaterial {
     // window glass is see-through: the windows are holes in the collision, so whatever is behind must show
     let (base_color, alpha_mode) = match paint {
         Paint::GlassClear => (paint.color().with_alpha(0.22), AlphaMode::Blend),
@@ -1016,6 +1033,7 @@ mod tests {
             #ifdef VERTEX_COLORS
                 @location(5) color: vec4<f32>,
             #endif
+                @location(6) @interpolate(flat) instance_index: u32,
             }
             struct FragmentOutput { @location(0) color: vec4<f32>, }",
             "#define_import_path bevy_pbr::pbr_types
@@ -1041,6 +1059,9 @@ mod tests {
                 is_orthographic: bool,
                 flags: u32,
             }",
+            "#define_import_path bevy_pbr::mesh_bindings
+            struct Mesh { material_and_lightmap_bind_group_slot: u32, }
+            @group(2) @binding(0) var<storage> mesh: array<Mesh>;",
             "#define_import_path bevy_pbr::mesh_types
             const MESH_FLAGS_SHADOW_RECEIVER_BIT: u32 = 1u << 29u;",
             "#define_import_path bevy_pbr::mesh_view_types
@@ -1118,10 +1139,12 @@ mod tests {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets").join(SHADER);
         let source = std::fs::read_to_string(&path).expect("cel.wgsl exists");
         // as every mesh draws it, and as a blend skirt does (vertex colours: the cut)
-        // and as the art's meshes do (UVs: an object's flat flag)
+        // and as the art's meshes do (UVs: an object's flat flag), each with a bind group per material and bindless
         for extra in [&[][..], &["VERTEX_COLORS"][..], &["VERTEX_UVS_A"][..], &["VERTEX_UVS_A", "VERTEX_COLORS"][..]] {
-            let module = compose(STUBS, &source, "shaders/cel.wgsl", extra);
-            assert!(module.entry_points.iter().any(|e| e.name == "fragment"));
+            for extra in [extra.to_vec(), [extra, &["BINDLESS"][..]].concat()] {
+                let module = compose(STUBS, &source, "shaders/cel.wgsl", &extra);
+                assert!(module.entry_points.iter().any(|e| e.name == "fragment"));
+            }
         }
     }
 
@@ -1178,6 +1201,7 @@ mod tests {
             #ifdef VERTEX_COLORS
                 @location(8) color: vec4<f32>,
             #endif
+                @location(7) @interpolate(flat) instance_index: u32,
             }
             #ifdef PREPASS_FRAGMENT
             struct FragmentOutput {
@@ -1191,11 +1215,20 @@ mod tests {
             #endif",
             "#define_import_path bevy_pbr::pbr_types
             struct StandardMaterial { base_color: vec4<f32>, uv_transform: mat3x3<f32>, flags: u32, alpha_cutoff: f32, }
+            struct StandardMaterialBindings { material: u32, }
             const STANDARD_MATERIAL_FLAGS_DOUBLE_SIDED_BIT: u32 = 16u;
             const STANDARD_MATERIAL_FLAGS_UNLIT_BIT: u32 = 32u;",
             "#define_import_path bevy_pbr::pbr_bindings
-            #import bevy_pbr::pbr_types::StandardMaterial
-            @group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> material: StandardMaterial;",
+            #import bevy_pbr::pbr_types::{StandardMaterial, StandardMaterialBindings}
+            #ifdef BINDLESS
+            @group(#{MATERIAL_BIND_GROUP}) @binding(0) var<storage> material_indices: array<StandardMaterialBindings>;
+            @group(#{MATERIAL_BIND_GROUP}) @binding(10) var<storage> material_array: array<StandardMaterial>;
+            #else
+            @group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> material: StandardMaterial;
+            #endif",
+            "#define_import_path bevy_render::bindless
+            @group(#{MATERIAL_BIND_GROUP}) @binding(1) var bindless_samplers_filtering: binding_array<sampler>;
+            @group(#{MATERIAL_BIND_GROUP}) @binding(5) var bindless_textures_2d: binding_array<texture_2d<f32>>;",
             "#define_import_path bevy_pbr::pbr_functions
             struct SampleBias { mip_bias: f32, }
             fn prepare_world_normal(world_normal: vec3<f32>, double_sided: bool, is_front: bool) -> vec3<f32> {
@@ -1218,8 +1251,10 @@ mod tests {
         let normals = ["VERTEX_COLORS", "PREPASS_FRAGMENT", "NORMAL_PREPASS", "NORMAL_PREPASS_OR_DEFERRED_PREPASS"];
         let moving: Vec<&str> = normals.iter().copied().chain(["MOTION_VECTOR_PREPASS"]).collect();
         for defs in [&["VERTEX_COLORS"][..], &["PREPASS_PIPELINE"][..], &normals[..], &moving[..]] {
-            let module = compose(STUBS, BLEND_PREPASS_WGSL, BLEND_PREPASS_PATH, defs);
-            assert!(module.entry_points.iter().any(|e| e.name == "fragment"), "{defs:?}");
+            for defs in [defs.to_vec(), [defs, &["BINDLESS"][..]].concat()] {
+                let module = compose(STUBS, BLEND_PREPASS_WGSL, BLEND_PREPASS_PATH, &defs);
+                assert!(module.entry_points.iter().any(|e| e.name == "fragment"), "{defs:?}");
+            }
         }
         // the cut is the same text in both shaders
         let block = |src: &str| {
@@ -1236,6 +1271,23 @@ mod tests {
         let cut = "if (blend_drops(in.color.a, in.world_position.xyz)) {";
         assert!(cel.contains(cut) && BLEND_PREPASS_WGSL.contains(cut));
         assert!(cel.contains("@binding(101) var<uniform> surface: Surface") && BLEND_PREPASS_WGSL.contains("@binding(101) var<uniform> surface: Surface"));
+    }
+
+    /// The cel material can be bindless, and its slots are where the shaders look: the index table at 102 holds the two
+    /// blocks' places (100, 101), clear of the standard material's, and the blocks lie in arrays at 103 and 104.
+    #[test]
+    fn the_cel_material_is_bindless() {
+        assert!(CelMaterial::bindless_slot_count().is_some(), "both halves are bindless");
+        let own = Cel::bindless_descriptor().expect("bindless");
+        assert_eq!(own.index_tables.len(), 1);
+        assert_eq!((own.index_tables[0].indices.start.0, own.index_tables[0].indices.end.0), (100, 102));
+        assert_eq!(own.index_tables[0].binding_number.0, 102);
+        let blocks: Vec<_> = own.buffers.iter().map(|b| (b.bindless_index.0, b.binding_number.0, b.size)).collect();
+        assert_eq!(blocks, [(100, 103, Some(4 * 16)), (101, 104, Some(7 * 16))]);
+        let base = StandardMaterial::bindless_descriptor().expect("bindless");
+        assert!(base.index_tables.iter().all(|t| t.indices.end.0 <= 100), "the two index tables do not meet");
+        let taken: Vec<u32> = base.buffers.iter().map(|b| b.binding_number.0).collect();
+        assert!(taken.iter().all(|b| *b < 100), "{taken:?}");
     }
 
     /// Only a mesh with vertex colours gets the skirts' prepass, and only in its prepass and shadow pipelines.

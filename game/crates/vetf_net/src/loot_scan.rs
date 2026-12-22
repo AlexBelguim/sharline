@@ -1,4 +1,4 @@
-//! The LOOT SCANNER on the wire (DIRECTION_LOG 87; design/systems/LOOT_SPAWNS.md): which drawers can be opened this run
+//! The LOOT SCANNER on the wire (DIRECTION_LOG 88; design/systems/LOOT_SPAWNS.md): which drawers can be opened this run
 //! is the host's secret. A client learns of a container's parts only from [`LootScanFound`] (what its own scan reached)
 //! and [`LootNear`] (what is about in arm's reach). Loose loot needs no message: a client already has the
 //! [`crate::WorldItem`]s near it.
