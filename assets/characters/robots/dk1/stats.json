@@ -6,20 +6,20 @@
   "upperarm": 0.03,
   "lowerarm": 0.07,
   "shoulder_lift": 0.055,
-  "thigh": -0.06,
-  "calf": 0.06
+  "thigh": 0.026,
+  "calf": -0.026
  },
- "lod0_tris": 105852,
+ "lod0_tris": 107688,
  "lod1_tris": 9000,
  "tris_by_bone": {
-  "spine_03": 49880,
-  "calf_l": 8784,
-  "pelvis": 8546,
+  "spine_03": 49868,
+  "calf_l": 9576,
+  "pelvis": 9502,
   "upperarm_l": 7140,
   "foot_l": 5344,
   "lowerarm_l": 5088,
   "head": 4882,
-  "thigh_l": 3664,
+  "thigh_l": 3764,
   "fingers": 3248,
   "spine_02": 2420,
   "neck_01": 2268,
@@ -69,6 +69,6 @@
   ]
  },
  "arms_tris": 17956,
- "glb_mb": 16.35,
+ "glb_mb": 16.44,
  "arms_glb_mb": 3.05
 }

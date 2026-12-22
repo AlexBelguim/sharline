@@ -22,7 +22,8 @@ from robot_lib import WX, WY, WZ, Frame, box, cyl, loft, prism, rod, sphere, tub
 
 X, Y, Z = R.X, R.Y, R.Z
 FRONT_ = -R.Y
-SKELETON = dict(A.SKELETON, shoulder_lift=0.055, clavicle=A.SKELETON["clavicle"] + S_.WIDER["lasher"], upperarm=0.030, lowerarm=0.070)
+SKELETON = dict(A.SKELETON, shoulder_lift=0.055, clavicle=A.SKELETON["clavicle"] + S_.WIDER["lasher"], upperarm=0.030, lowerarm=0.070,
+                thigh=0.026, calf=-0.026)  # the knees sit lower in the picture
 
 # The machine enemies' port-machinery look (shared with `assets/machines/build_hound.py`): blackened steel, faded crane
 # yellow on the outer plates only. `dark`, `grey` and `yellow` take the marks sheets, so they carry no tone change.
@@ -85,7 +86,9 @@ PAINT = {
 }
 FAT = {"lasher": 1.27, "tallyman": 1.27, "winchman": 1.60}
 BOOT = {"lasher": (1.0, 1.0), "tallyman": (1.0, 1.0), "winchman": (1.30, 1.14)}  # the feet, wider and longer
-SLIM = {"lasher": 0.84, "tallyman": 0.84, "winchman": 0.93}  # thighs and forearms against the rest of the limbs
+SLIM = {"lasher": 0.84, "tallyman": 0.84, "winchman": 0.90}  # forearms against the rest of the limbs
+THIGH = {"lasher": 0.98, "tallyman": 0.98, "winchman": 0.97}  # and the legs, measured off the picture
+SHIN = {"lasher": 0.95, "tallyman": 0.95, "winchman": 1.02}
 OUT = {"lasher": 0.046, "tallyman": 0.046, "winchman": 0.078}  # how far the legs are set out
 
 
@@ -184,7 +187,8 @@ def build(k, kind="lasher"):
     n0 = len(k.parts)
     waist(k)
     swell(k, n0, (1.0 + (w * sx - 1.0) * 0.9) * 1.2, 1.30, ("spine_02", "spine_01"))
-    swell(k, n0, 1.14 + (w * sx - 1.27) * 0.45, 1.10, ("pelvis",))
+    kx = 1.14 + (w * sx - 1.27) * 0.45
+    swell(k, n0, kx, 1.10, ("pelvis",))
     head(k)
     arms(k)
     n0 = len(k.parts)
@@ -204,6 +208,7 @@ def build(k, kind="lasher"):
         v, f, c, bone, *rest = k.parts[i]
         q = -out if bone.endswith("_r") else out
         k.parts[i] = ([(x + q, y, z) for x, y, z in v], f, c, bone, *rest)
+    pouch_strap(k, kx, 1.10)
     n0 = len(k.parts)
     {"lasher": lasher, "tallyman": tallyman, "winchman": winchman}[kind](k)
     swell(k, n0, 1.12, 1.0, ("spine_03",), 0.128 * w * (sy - 1.0))
@@ -454,29 +459,28 @@ def waist(k):
         v, *rest = k.parts[i]
         k.parts[i] = ([(x, y, z + x * 0.32) for x, y, z in v], *rest)
     # The pelvis: a dark body, a narrow yellow codpiece, a grey plate behind.
-    PV = [(0.800, 0.020, 0.032, 0.0, 0.010), (0.830, 0.038, 0.052, 0.0, 0.012), (0.875, 0.066, 0.064, 0.0, 0.014),
-          (0.925, 0.090, 0.070, 0.0, 0.016), (0.990, 0.088, 0.068, 0.0, 0.016)]
+    PV = [(0.806, 0.026, 0.036, 0.0, 0.010), (0.830, 0.042, 0.054, 0.0, 0.012), (0.875, 0.062, 0.066, 0.0, 0.014),
+          (0.925, 0.074, 0.072, 0.0, 0.016), (0.990, 0.080, 0.070, 0.0, 0.016)]
     k.add(org(WZ(), PV, n=24, p=3.0), b, "graphite", mirror=False)
     vol = org(WZ(), PV, n=24, p=3.4, grow=0.012)
-    for poly, f0, f1, zone in (([(0.054, 0.976), (0.050, 0.936), (0.026, 0.872), (0.020, 0.815), (-0.020, 0.815),
-                                 (-0.026, 0.872), (-0.050, 0.936), (-0.054, 0.976)], 0.0, 0.4,
+    for poly, f0, f1, zone in (([(0.046, 0.984), (0.046, 0.940), (0.040, 0.886), (0.031, 0.838), (0.019, 0.806), (-0.019, 0.806),
+                                 (-0.031, 0.838), (-0.040, 0.886), (-0.046, 0.940), (-0.046, 0.984)], 0.0, 0.4,
                                 "dark" if k.kind in ("lasher", "winchman") else "yellow"),
                                ([(0.050, 0.976), (0.044, 0.915), (0.020, 0.860), (-0.020, 0.860), (-0.044, 0.915),
                                  (-0.050, 0.976)], -0.4, 0.0, "grey")):
         k.add(keep(vol, prism(WY(), poly, f0, f1)).bevel(0.003, 2, 40.0), b, zone, mirror=False)
-    k.add(keep(org(WZ(), PV, n=24, p=3.4, grow=0.017),
-               prism(WY(), [(0.034, 0.966), (0.030, 0.938), (-0.030, 0.938), (-0.034, 0.966)], 0.0, 0.4)).bevel(0.002, 1, 40.0),
-          b, "dark", mirror=False)
-    k.add_sym(R.bolt(fwd(0.016, 0.088, 0.895), FRONT_, r=0.0045, h=0.004), b, "steel", lod1=False)
-    # The hips: drums on a cross axle in a square housing, bare.
+    k.add_sym(R.bolt(fwd(0.034, 0.090, 0.950), FRONT_, r=0.0045, h=0.004), b, "steel", lod1=False)
+    # The hips: thick ribbed joints that fill the space from the shield out into the thighs.
     h, o = k.head("thigh_l"), OUT.get(k.kind, 0.0)
-    H = Frame(h + Vector((0, 0, 0.012)), X, FRONT_, Z)
-    k.add_sym(cyl(H, -0.050, 0.030 + o, 0.052, 26, bevel=0.004), b, "graphite")
-    for x0, x1, rr, z in ((-0.012, 0.004, 0.057, "gunmetal"), (0.012 + o, 0.030 + o, 0.058, "gunmetal"), (0.028 + o, 0.038 + o, 0.044, "dark")):
-        k.add_sym(tube(H, x0, x1, rr, rr - 0.014, 28), b, z)
-    k.add_sym(cyl(H, 0.028 + o, 0.042 + o, 0.020, 8, bevel=0.002), b, "steel", lod1=False)
-    k.add_sym(wbox(0.078 + o * 0.6, 0.016, 0.962, 0.026 + o * 0.5, 0.050, 0.020, ch=0.008, bevel=0.004), b, "dark")
-    k.add_sym(wbox(0.078 + o * 0.6, 0.066, 0.958, 0.018 + o * 0.4, 0.006, 0.013, ch=0.003, bevel=0.002), b, "grey", lod1=False)
+    g = 1.0 + (fat(k) - 1.0) * 0.35
+    H = Frame(h + Vector((0, 0.002, 0.020)), X, FRONT_, Z)
+    k.add_sym(cyl(H, -0.056, 0.030 + 0.9 * o, 0.052 * g, 26, bevel=0.004), b, "graphite")
+    n = 7
+    for i in range(n):
+        x0 = -0.052 + (0.074 + 0.9 * o) * i / (n - 1)
+        rr = (0.057 + 0.009 * math.sin(math.pi * (i + 0.6) / n)) * g
+        k.add_sym(loft(H, [(x0 + dx, R.circle(rr + e, 28)) for dx, e in ((-0.0065, -0.005), (-0.0035, 0.0), (0.0035, 0.0), (0.0065, -0.005))]), b,
+                  ("graphite", "dark")[i % 2], lod1=i % 2 == 0)
 
 
 # ------------------------------------------------------------------------------------------------ arms
@@ -557,57 +561,64 @@ def arms(k):
 def legs(k):
     """Bone frames on the leg: axis 0 down it, axis 1 front, axis 2 outward."""
     b, cb = "thigh_l", "calf_l"
-    T = bulk(k.bone_frame(b), 1.12 * fat(k) * SLIM.get(k.kind, 1.0))
+    T = bulk(k.bone_frame(b), 1.12 * fat(k) * THIGH.get(k.kind, 1.0))
     Lt = k.length(b)
     q = Lt / 0.36
     k.add(cyl(T, 0.02, Lt - 0.01, 0.034, 16), b, "graphite")
     # A square-edged box, wider toward the knee, its front corners cut away, open over the knee.
     fc = lambda a, b: (a, b, b, a)  # noqa: E731  (chamfers: the front corners, the back ones)
-    TH = [(0.004 * q, 0.046, 0.031, fc(0.009, 0.007), 0.004, 0.018), (0.090 * q, 0.056, 0.038, fc(0.010, 0.008), 0.005, 0.018),
-          (0.112 * q, 0.063, 0.054, fc(0.012, 0.009), 0.007, 0.010),
-          (0.190 * q, 0.065, 0.056, fc(0.013, 0.009), 0.008, 0.008), (0.270 * q, 0.065, 0.056, fc(0.013, 0.009), 0.008, 0.007),
-          (0.304 * q, 0.057, 0.053, fc(0.012, 0.008), 0.008, 0.006)]
-    tk = dict(slant=(-0.7, 0.0))
+    TH = [(0.010 * q, 0.060, 0.032, fc(0.010, 0.007), 0.004, 0.020), (0.070 * q, 0.060, 0.038, fc(0.011, 0.008), 0.005, 0.019),
+          (0.092 * q, 0.062, 0.056, fc(0.012, 0.009), 0.007, 0.010), (0.190 * q, 0.065, 0.057, fc(0.013, 0.009), 0.008, 0.008),
+          (0.276 * q, 0.064, 0.056, fc(0.013, 0.009), 0.008, 0.007), (0.320 * q, 0.056, 0.053, fc(0.012, 0.008), 0.008, 0.006)]
+    tk = dict(slant=(-0.2, 0.0))
     th = plate(T, TH, bevel=0.004, **tk)
     F2 = Frame(T.p(), T.a[2], T.a[0], T.a[1])
     th = cut(th, prism(F2, [(0.225 * q, -0.2), (0.240 * q, -0.030), (0.29 * q, -0.004), (0.5, 0.0), (0.5, -0.2)], -0.034, 0.034))
-    th = cut(th, prism(A.lay(T, 1), [(-0.022, 0.262 * q), (0.034, 0.262 * q), (0.041, 0.5), (-0.029, 0.5)], 0.0, 0.3))
+    th = cut(th, prism(A.lay(T, 1), [(-0.033, 0.258 * q), (0.047, 0.258 * q), (0.056, 0.5), (-0.042, 0.5)], 0.0, 0.3))
     two(k, th, b, *hue(k, "thigh", "dark", "yellow"))
     # The outer panel, stepped; a seam across, bolts at the corners.
     k_side = over(T, TH, [(0.040 * q, -0.040), (0.040 * q, 0.030), (0.150 * q, 0.036), (0.150 * q, 0.010), (0.176 * q, -0.006),
                           (0.176 * q, -0.040)], 2, 0.0035, **tk)
     two(k, k_side, b, *hue(k, "thigh_side", "grey", "yellow"))
     k.add(over(T, TH, oct_(-0.024, 0.024, 0.090 * q, 0.200 * q, 0.004), 1, 0.0036, -1, **tk), b, "dark")
+    # The dark panel on the inside, stepped at its front corner.
+    k.add(over(T, TH, [(0.100 * q, -0.060), (0.100 * q, 0.022), (0.158 * q, 0.022), (0.176 * q, 0.004), (0.214 * q, 0.004), (0.226 * q, -0.010),
+                       (0.226 * q, -0.060)], 2, 0.0036, -1, **tk), b, "dark")
     bolts(k, T, [(0.226 * q, -0.020), (0.226 * q, 0.034), (0.066 * q, 0.012)], 1, b, 0.0735, 0.0046)
     bolts(k, T, [(0.056 * q, 0.018), (0.056 * q, -0.028), (0.214 * q, 0.022), (0.214 * q, -0.030)], 2, b, 0.0640, 0.0044)
     k.add(box(T, (0.232 * q, -0.022, 0.0640), (0.013, 0.008, 0.002), bevel=0.001), b, "cell", lod1=False)
     for c2 in (0.018, -0.016):
         k.add(rod(T.p(0.205 * q, -0.030, c2), T.p(Lt + 0.010, -0.030, c2), 0.0115, 12), b, "gunmetal")
+    k.add(box(T, (0.292 * q, 0.026, 0.007), (0.036, 0.018, 0.026), ch=0.004, bevel=0.002), b, "graphite")  # the joint in the arch
     # The knee: bare drums and a square yellow cap standing off in front.
-    C = bulk(k.bone_frame(cb), 1.15 * fat(k))
+    C = bulk(k.bone_frame(cb), 1.15 * fat(k) * SHIN.get(k.kind, 1.0))
+    kn = {"lasher": 0.90, "tallyman": 0.90, "winchman": 0.80}.get(k.kind, 1.0)
     Lc = k.length(cb)
     kf = max(1.0, fat(k) * 0.9) if k.kind in BOOT else 1.0
     K = Frame(k.head(cb), X, FRONT_, Z)
     K.a = [a * kf for a in K.a]
     k.add(cyl(K, -0.044, 0.044, 0.038, 24, bevel=0.004), cb, "graphite")
-    for x0, x1, r in ((0.038, 0.064, 0.047), (-0.064, -0.038, 0.047)):
+    for x0, x1, r in ((0.038, 0.066, 0.041), (-0.066, -0.038, 0.041)):
         k.add(cyl(K, x0, x1, r, 26, bevel=0.005), cb, "gunmetal")
-    for i, r in enumerate((0.036, 0.024)):
-        k.add(tube(K, 0.063, 0.0665 + 0.003 * i, r, r - 0.006, 26), cb, "dark", lod1=False)
-    k.add(cyl(K, 0.062, 0.072, 0.011, 6), cb, "steel", lod1=False)
-    KC = [(-0.072, 0.012, 0.027, fc(0.007, 0.002), 0.050, 0.0), (-0.026, 0.022, 0.038, fc(0.013, 0.002), 0.056, 0.0),
-          (0.030, 0.023, 0.038, fc(0.014, 0.002), 0.056, 0.0), (0.084, 0.012, 0.027, fc(0.007, 0.002), 0.044, 0.0)]
-    cap = cut(plate(C, KC, bevel=0.0035), prism(A.lay(C, 1), [(-0.014, -0.2), (0.014, -0.2), (0.011, -0.040), (-0.011, -0.040)], 0.0, 0.3))
-    cap = cut(cap, prism(A.lay(C, 1), [(-0.013, 0.058), (0.013, 0.058), (0.017, 0.2), (-0.017, 0.2)], 0.0, 0.3))
+    for i, r in enumerate((0.032, 0.021)):
+        k.add(tube(K, 0.065, 0.0685 + 0.003 * i, r, r - 0.006, 26), cb, "dark", lod1=False)
+        k.add(tube(K, -0.0685 - 0.003 * i, -0.065, r, r - 0.006, 26), cb, "dark", lod1=False)
+    k.add(cyl(K, 0.064, 0.074, 0.010, 6), cb, "steel", lod1=False)
+    KC = [(-0.072, 0.015, 0.040 * kn, fc(0.006, 0.002), 0.056, 0.0), (-0.056, 0.022, 0.047 * kn, fc(0.009, 0.002), 0.058, 0.0),
+          (0.016, 0.026, 0.049 * kn, fc(0.010, 0.002), 0.060, 0.0), (0.050, 0.022, 0.047 * kn, fc(0.009, 0.002), 0.054, 0.0),
+          (0.088, 0.011, 0.040 * kn, fc(0.006, 0.002), 0.046, 0.0)]
+    cap = cut(plate(C, KC, bevel=0.0030), prism(A.lay(C, 1), [(-0.031 * kn, -0.2), (0.031 * kn, -0.2), (0.025 * kn, -0.044), (-0.025 * kn, -0.044)], 0.0, 0.3))
+    cap = cut(cap, prism(A.lay(C, 1), [(-0.023 * kn, 0.054), (0.023 * kn, 0.054), (0.030 * kn, 0.2), (-0.030 * kn, 0.2)], 0.0, 0.3))
+    k.add(box(C, (0.086, 0.046, 0.0), (0.034, 0.010, 0.017 * kn), ch=0.003, bevel=0.002), cb, "graphite")
     two(k, cap, cb, "yellow", "yellow")
     for sg in (1, -1):
         k.add(box(C, (0.010, 0.030, sg * 0.030), (0.014, 0.022, 0.006), bevel=0.0015), cb, "gunmetal", lod1=False)
-        bolts(k, C, [(-0.026, sg * 0.021), (0.034, sg * 0.021)], 1, cb, 0.0785, 0.0040)
+        bolts(k, C, [(-0.034, sg * 0.031 * kn), (0.040, sg * 0.031 * kn)], 1, cb, 0.0815, 0.0040)
     # The calf: a hard wedge, widest under the knee, over a bare lower strut.
     c = Lc / 0.46
-    CA = [(0.064 * c, 0.040, 0.034, fc(0.014, 0.008), -0.008, 0.0), (0.108 * c, 0.060, 0.051, fc(0.034, 0.012), -0.010, 0.0),
-          (0.180 * c, 0.056, 0.047, fc(0.034, 0.012), -0.008, 0.0), (0.310 * c, 0.041, 0.034, fc(0.020, 0.009), 0.0, 0.0),
-          (0.376 * c, 0.037, 0.031, fc(0.013, 0.008), 0.002, 0.0)]
+    CA = [(0.060 * c, 0.044, 0.044, fc(0.012, 0.008), -0.008, 0.0), (0.084 * c, 0.060, 0.056, fc(0.020, 0.012), -0.010, 0.0),
+          (0.168 * c, 0.060, 0.057, fc(0.022, 0.012), -0.009, 0.0), (0.236 * c, 0.050, 0.044, fc(0.016, 0.010), -0.004, 0.0),
+          (0.360 * c, 0.042, 0.037, fc(0.011, 0.008), 0.002, 0.0), (0.380 * c, 0.038, 0.035, fc(0.010, 0.008), 0.002, 0.0)]
     ca = plate(C, CA, bevel=0.004)
     S = Frame(C.p(), C.a[2], C.a[0], C.a[1])
     ca = cut(ca, prism(S, [(0.5, -0.2), (0.282 * c, -0.2), (0.295 * c, -0.022), (0.345 * c, 0.002), (0.5, 0.006)], -0.2, 0.2))
@@ -615,7 +626,7 @@ def legs(k):
     ca = cut(ca, prism(A.lay(C, 1), [(-0.014, 0.0), (0.014, 0.0), (0.011, 0.086 * c), (-0.011, 0.086 * c)], 0.0, 0.3))
     two(k, ca, cb, *hue(k, "calf", "yellow", "grey"))
     # The six-sided plate on the outside, set back.
-    hx = [(0.060 * c, -0.046), (0.078 * c, 0.002), (0.146 * c, 0.016), (0.206 * c, -0.010), (0.212 * c, -0.056), (0.110 * c, -0.074)]
+    hx = [(0.052 * c, -0.048), (0.074 * c, 0.008), (0.150 * c, 0.024), (0.218 * c, -0.006), (0.226 * c, -0.056), (0.110 * c, -0.080)]
     two(k, over(C, CA, hx, 2, 0.0130, bevel=0.0025), cb, *hue(k, "hump", "grey", "grey"))
     k.add(over(C, CA, hx, 2, 0.0060, -1, bevel=0.003), cb, "dark")
     bolts(k, C, [(0.126 * c, 0.022)], 2, cb, 0.0490, 0.0042)
@@ -630,8 +641,8 @@ def legs(k):
     for c2 in (0.013, -0.013):
         piston(k, C.p(0.235 * c, -0.048, c2), C.p(Lc - 0.020, -0.044, c2), 0.0080, cb)
     for sx in (1, -1):
-        pts = [C.p(-0.004, -0.012, -0.024), C.p(0.012, -0.034, -0.032), C.p(0.10 * c, -0.052, -0.058), C.p(0.22 * c, -0.040, -0.052),
-               C.p(0.34 * c, -0.020, -0.036), C.p(Lc - 0.03, -0.010, -0.026)]
+        pts = [C.p(0.190 * c, -0.040, -0.022), C.p(0.215 * c, -0.066, -0.026), C.p(0.27 * c, -0.074, -0.030),
+               C.p(0.35 * c, -0.056, -0.030), C.p(Lc - 0.03, -0.010, -0.026)]
         cable(k, [(p.x * sx, p.y, p.z) for p in pts], 0.0056, cb if sx > 0 else "calf_r", "graphite" if sx > 0 else "rust")
 
 
@@ -753,20 +764,39 @@ def pouch(k, bone, c, h, axes, right=True):
     out, up = Vector(axes[0]).normalized(), Vector(axes[1]).normalized()
     F = Frame(c, up, up.cross(out), out)
     one(k, box(F, (0, 0, 0), h, ch=0.007, bevel=0.005), bone, right, "leather")
-    one(k, box(F, (h[0] * 0.42, 0, 0.004), (h[0] * 0.62, h[1] + 0.0025, h[2] + 0.0015), ch=0.006, bevel=0.004), bone, right,
-        "leather")
-    one(k, box(F, (-h[0] * 0.05, 0, h[2] + 0.004), (h[0] * 0.55, 0.0065, 0.0022), bevel=0.001), bone, right, "leather", False)
-    one(k, R.bolt(F.p(-h[0] * 0.42, 0, h[2] + 0.006), out, r=0.0045, h=0.002, n=10), bone, right, "steel", False)
+    # The flap: over the top and down the face, its lower corners rounded.
+    a, w, r_ = h[0], h[1] + 0.003, h[1] * 0.55
+    face = [(a + 0.003, -w), (a + 0.003, w), (-a * 0.02, w), (-a * 0.02 - r_ * 0.6, w - r_ * 0.25), (-a * 0.02 - r_, w - r_),
+            (-a * 0.02 - r_, r_ - w), (-a * 0.02 - r_ * 0.6, r_ * 0.25 - w), (-a * 0.02, -w)]
+    G = Frame(c, out, F.a[0], F.a[1])
+    one(k, prism(G, face, h[2] - 0.002, h[2] + 0.005, bevel=0.002), bone, right, "leather")
+    one(k, box(F, (a + 0.001, 0, 0.002), (0.004, w, h[2] + 0.002), bevel=0.002), bone, right, "leather")
+    one(k, box(F, (-h[0] * 0.18, 0, h[2] + 0.007), (h[0] * 0.34, 0.0065, 0.0022), bevel=0.001), bone, right, "leather", False)
+    one(k, R.bolt(F.p(-h[0] * 0.40, 0, h[2] + 0.009), out, r=0.0045, h=0.002, n=10), bone, right, "steel", False)
 
 
 def thigh_rig(k):
     """The leather pouch on the right thigh with its strap round the leg."""
-    T = bulk(k.bone_frame("thigh_l"), 1.12 * fat(k) * SLIM.get(k.kind, 1.0))
+    T = bulk(k.bone_frame("thigh_l"), 1.12 * fat(k) * THIGH.get(k.kind, 1.0))
     q = k.length("thigh_l") / 0.36
-    pouch(k, "thigh_l", T.p(0.066 * q, -0.016, 0.089), (0.082, 0.047, 0.027), (T.a[2].normalized(), -T.a[0]))
-    s = plate(T, [(0.178 * q, 0.0685, 0.0600, (0.014, 0.010, 0.010, 0.014), 0.008, 0.008), (0.202 * q, 0.0690, 0.0605, (0.014, 0.010, 0.010, 0.014), 0.008, 0.008)], bevel=0.0015)
+    pouch(k, "thigh_l", T.p(0.064 * q, 0.004, 0.088), (0.100, 0.047, 0.036), (T.a[1].normalized() + T.a[2].normalized() * 0.25, -T.a[0]))
+    s = plate(T, [(0.098 * q, 0.0685, 0.0610, (0.014, 0.010, 0.010, 0.014), 0.008, 0.008), (0.124 * q, 0.0695, 0.0620, (0.014, 0.010, 0.010, 0.014), 0.008, 0.008)], bevel=0.0015)
     one(k, s, "thigh_l", True, "leather")
-    one(k, box(T, (0.190 * q, 0.030, 0.0690), (0.012, 0.010, 0.0025), bevel=0.001), "thigh_l", True, "steel", False)
+    one(k, box(T, (0.111 * q, 0.030, 0.0705), (0.012, 0.010, 0.0025), bevel=0.001), "thigh_l", True, "steel", False)
+
+
+def pouch_strap(k, kx, ky):
+    """The strap the pouch hangs from: over the hip's rings to the belt. Drawn where the parts ended up (`kx`, `ky`: how
+    much the pelvis was swelled)."""
+    T = bulk(k.bone_frame("thigh_l"), 1.12 * fat(k) * THIGH.get(k.kind, 1.0))
+    q, o = k.length("thigh_l") / 0.36, OUT[k.kind]
+    g = 1.0 + (fat(k) - 1.0) * 0.35
+    h = k.head("thigh_l")
+    a, rr = math.radians(42.0), 0.068 * g + 0.003  # it lies on the rings, forward of their top
+    on = lambda x: Vector((-(h.x + x) * kx, (h.y + 0.002 - rr * math.sin(a)) * ky, h.z + 0.020 + rr * math.cos(a)))  # noqa: E731
+    p = T.p(-0.030 * q, 0.030, 0.076)
+    k.add(webbing([Vector((-p.x - o, p.y, p.z)), on(0.032 + 0.9 * o), on(0.010 + 0.6 * o), on(-0.015 + 0.3 * o), on(-0.045)], 0.014, 0.004,
+                  side=Vector((0.0, -math.cos(a), -math.sin(a)))), "pelvis", "leather", mirror=False)
 
 
 def sling(k):

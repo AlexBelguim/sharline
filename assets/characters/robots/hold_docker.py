@@ -53,6 +53,11 @@ for bone, ang in (("neck_01", 0), ("head", 0)):
     h = pb.head.copy()
     pb.matrix = Matrix.Translation(h) @ Matrix.Rotation(math.radians(ang), 4, "Z") @ Matrix.Translation(-h) @ pb.matrix
     hold.update()
+for bone, ang in (("thigh_r", -24), ("thigh_l", 24)):  # toes turned out, as he stands in the picture
+    pb = rig.pose.bones[bone]
+    h = pb.head.copy()
+    pb.matrix = Matrix.Translation(h) @ Matrix.Rotation(math.radians(ang), 4, "Z") @ Matrix.Translation(-h) @ pb.matrix
+    hold.update()
 g = hold.gun
 aim = Vector((0.70, -0.16, -0.70)).normalized()  # where the muzzle (the gun's -Y) points
 right = aim.cross(Vector((0, 0, 1))).normalized()
