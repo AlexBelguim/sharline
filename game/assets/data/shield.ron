@@ -5,11 +5,11 @@
 // - a tank holds its grade's `capacity`;
 // - a vial fills the tank up to the VIAL's own capacity, never past it (a thin vial cannot push into a denser tank);
 // - a tank takes no vial denser than itself (a gold vial needs a gold tank).
+// How long a vial takes to empty is its `use_s` in items.ron.
 (
-    // Fuel a full tank of grade I..IV holds, in points of bullet damage it stops.
-    capacity: (50.0, 75.0, 100.0, 125.0),
+    // Fuel a full tank of grade I..IV holds, in points of bullet damage it stops. The guns were tuned
+    // against these (the former torso arcs): changing them moves every time to kill (vetf_sim tests/balance.rs).
+    capacity: (40.0, 60.0, 80.0, 100.0),
     // What carrying a tank of grade I..IV weighs (armor.ron `weight_effects`: speed, jetpack fuel, slides).
-    weight: (Light, Light, Medium, Heavy),
-    // Seconds with the gun lowered to empty a vial of grade I..IV into the arm.
-    refill_s: (2.0, 2.5, 3.0, 3.5),
+    weight: (Light, Medium, Medium, Heavy),
 )

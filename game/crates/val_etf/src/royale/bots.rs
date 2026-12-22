@@ -9,7 +9,7 @@
 //! - **Fights**: in a fight its legs are every mode's (`bots::drive_bots`: `bots.ron` `legs` and each skill's `footwork`, with wall and ledge
 //!   checks), unless it stands outside the circle (then it walks in, shooting as it goes).
 //! - **Loot**: at each loot place it takes `bots.finds` (bots never empty the players' boxes): a gun from `bots.ron`,
-//!   a halo tier (its cores), heals. Its loadout changes, so its inventory is rebuilt from it (`world_loot`'s
+//!   a shield tank, heals. Its loadout changes, so its inventory is rebuilt from it (`world_loot`'s
 //!   `sync_gear`): what it found is in its wreck when it falls.
 
 use super::royale;
@@ -204,8 +204,8 @@ fn reset_bots(states: Query<&RoyaleState>, bots: Query<Entity, With<RoyaleBot>>,
     }
 }
 
-/// A bot's find at a loot place: a gun (its `bots.ron` gun as the PRIMARY, its pistol as the SIDEARM), a halo tier,
-/// heals. Its health stays; a new halo comes charged.
+/// A bot's find at a loot place: a gun (its `bots.ron` gun as the PRIMARY, its pistol as the SIDEARM), a shield tank,
+/// heals. Its health stays; a better tank comes full.
 fn take_find(
     data: &GameData,
     t: &vetf_sim::bot::BotTuning,
@@ -230,18 +230,10 @@ fn take_find(
         }
         l.weapon = primary;
     }
-    let mut halo_changed = false;
-    if find.halo_tier > 0 {
-        let kit = &data.rules.deathmatch_loadout;
-        let now = kit.tier_for(l.halo.tiers);
-        if find.halo_tier > now {
-            let choice = vetf_sim::gear::HaloChoice::of_tier(kit, find.halo_tier, &data.armor);
-            let armor = data.armor.resolve_halo(&choice);
-            l.halo = vetf_sim::combat::HaloSpec::from_armor(&armor);
-            l.armor_id = armor.id.clone();
-            l.weight = armor.weight_class;
-            halo_changed = true;
-        }
+    let new_tank = find.tank > l.tank.grade;
+    if new_tank {
+        l.tank = data.shield.tank(find.tank);
+        l.weight = data.shield.weight(find.tank);
     }
     for (heal, count) in &find.heals {
         if let Some(slot) = l.kit.iter_mut().find(|k| data.items.spec(k).id == *heal) {
@@ -254,8 +246,8 @@ fn take_find(
         w.0 = WeaponState::new(data, &l.weapon);
     }
     it.0 = vetf_sim::items::ItemState::for_loadout(&l);
-    if halo_changed {
-        v.halo = vetf_sim::combat::HaloState::full(&l.halo);
+    if new_tank {
+        v.shield = vetf_sim::shield::ShieldState::full(&l.tank);
     }
     lo.0 = l;
 }

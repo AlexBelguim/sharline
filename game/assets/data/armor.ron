@@ -1,7 +1,4 @@
-// Health zones and halo shields. Based on design/systems/data/armors.slice.json, with the
-// user's per-section armor direction (see game/DESIGN_DELTAS.md):
-//   every halo arc (head / torso / arms / legs) has its own tier and its own shield pool,
-//   so a torso shield can break while the leg arc still holds.
+// Health zones, and what a weight class does to movement. The shield is shield.ron's.
 (
     zone_hp: (head: 45.0, torso: 120.0, arms: 70.0, legs: 85.0),
     weight_effects: {
@@ -10,26 +7,4 @@
         Medium: (move: 0.95, accel: 0.95, fuel: 0.9, slide_boost: 2.6, mantle: 1.1, energy_per_min: 4.0, cells: 2),
         Heavy: (move: 0.88, accel: 0.85, fuel: 0.75, slide_boost: 2.0, mantle: 1.25, energy_per_min: 8.0, cells: 3),
     },
-    // The halo (DIRECTION_LOG 41): one kind of halo, no core types and no presets. Four body parts, HEAD, TORSO, ARMS and
-    // LEGS, each with core sockets; the HALO CORE is a loot item socketed in the inventory. Every core adds shield
-    // capacity to its part, and every `cores_per_tier` cores raise its tier by one: tiers stay I-IV for penetration,
-    // the tier colours and the weight class.
-    // - Head and torso: 8 sockets, 2 cores a tier: 1-2 cores T1, 3-4 T2, 5-6 T3, 7-8 T4. An odd core counts at the tier
-    //   it starts (3 cores: T2) and adds half of the step to the next tier's capacity (3 cores: half way from T1 to T2).
-    // - Arms and legs: 4 sockets, 1 core a tier: every core is a whole tier, T1-T4.
-    sockets: (head: 8, torso: 8, arms: 4, legs: 4),
-    cores_per_tier: (head: 2, torso: 2, arms: 1, legs: 1),
-    // Shield capacity of one arc at tier 1..4 (the former Mender core's, which team deathmatch was tuned with),
-    // scaled per arc by `zone_capacity_share`.
-    capacity: [40.0, 60.0, 80.0, 100.0],
-    zone_capacity_share: (head: 0.6, torso: 1.0, arms: 0.6, legs: 0.6),
-    // One regen rule for every halo (the former Mender's): any hit pauses regen on every arc for delay_s, a broken arc
-    // pauses it for delay_after_break_s; then rate_per_s on every arc.
-    regen: (delay_s: 2.5, delay_after_break_s: 5.0, rate_per_s: 20.0),
-    // Protection score = sum of the four parts' tiers: Light 1-4, Medium 5-8, Heavy 9-16.
-    weight_bands: [(Light, 1, 4), (Medium, 5, 8), (Heavy, 9, 16)],
-    // Highest tier a loadout may put on each arc (team deathmatch, free-for-all and the range keep these). Higher leg
-    // protection is meant to be rare loot, so spraying legs stays a real option. In a looting match (the battle royale,
-    // extraction) the sockets are the only limit: every part reaches T4.
-    loadout_tier_caps: (head: 4, torso: 4, arms: 3, legs: 2),
 )

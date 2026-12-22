@@ -1,5 +1,5 @@
 //! The EMP grenade (throwables round; players are robots, DIRECTION_LOG 24): a canister on a fuse whose pulse stuns
-//! every robot it reaches. It does no damage and never breaks a halo; it scrambles the robot instead.
+//! every robot it reaches. It does no damage and never breaks a shield; it scrambles the robot instead.
 //!
 //! - **Reach** ([`emp_hits`]): every body whose chest is within `radius_m` of the blast, with the line from the blast
 //!   to the chest passing through at most `pierce_m` of solid in all ([`solid_along`]: a thin wall, a door, a crate
@@ -8,7 +8,7 @@
 //! - **The stun** ([`crate::player::Wounds::emp_s`], `emp_power`): lasts from `min_s` (at the edge) to `max_s` (at
 //!   full strength). While it lasts the jetpack is jammed (it cuts out and will not light), the robot moves slower by
 //!   `slow` times the strength, its view sways by
-//!   up to `sway_deg`, its halo's regen waits until the stun is over (the shield it has stays), and its HUD is
+//!   up to `sway_deg` (its shield keeps its fuel), and its HUD is
 //!   scrambled (the client's look). A stronger pulse on a stunned robot refreshes the stun; a weaker one never
 //!   shortens it. The host sets it; the owner predicts with the replicated copy, so both move alike.
 //!

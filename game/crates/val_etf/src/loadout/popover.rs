@@ -508,7 +508,7 @@ mod tests {
             weapon: "ar7_mako".into(),
             mags: d.rules.default_loadout.mags.clone(),
             attachments: d.rules.default_loadout.attachments.clone(),
-            halo: crate::config::halo_from_armor(None, d),
+            tank: crate::config::tank_from_armor(None, d),
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,

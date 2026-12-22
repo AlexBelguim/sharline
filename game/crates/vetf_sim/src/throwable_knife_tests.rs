@@ -119,25 +119,22 @@ fn a_knife_hits_the_first_body_once_then_drops() {
     assert!(w.projectiles.is_empty() && w.smokes.is_empty() && w.fires.is_empty(), "a knife leaves no area");
 }
 
-/// The knife's damage goes through the halo like a blast: it kills a bare head, not a head under a deathmatch T3 or
-/// T4 arc; a bare torso takes two; through the default T2 arc the torso takes three.
+/// The knife's damage goes through the shield like a blast: it kills a bare head, not one behind a grade II or
+/// better tank; a bare torso takes two; through the default grade II tank the torso takes three.
 #[test]
 fn a_knife_kills_a_bare_head_and_two_take_a_bare_torso() {
     let d = GameData::embedded();
     let k = &d.throwables.knife;
     let spill = &d.weapons.spill_to_torso;
-    let kit = &d.rules.deathmatch_loadout;
     let hit = |tier: u8, zone: crate::Zone, n: u32| {
-        let halo = crate::gear::HaloChoice::of_tier(kit, tier, &d.armor);
-        let spec = crate::combat::HaloSpec::from_armor(&d.armor.resolve_halo(&halo));
-        let mut state = crate::combat::HaloState::full(&spec);
+        let mut state = crate::shield::ShieldState::full(&d.shield.tank(tier));
         let mut hp = crate::combat::Health::new(d.armor.zone_hp);
-        (0..n).any(|_| blast_hit(zone, k.damage[zone], spill, &spec, &mut state, &mut hp).died)
+        (0..n).any(|_| blast_hit(zone, k.damage[zone], spill, &mut state, &mut hp).died)
     };
     use crate::Zone::*;
     assert!(hit(0, Head, 1), "a bare head");
-    assert!(hit(1, Head, 1) && hit(2, Head, 1), "T1 and T2 head arcs do not save it");
-    assert!(!hit(3, Head, 1) && !hit(4, Head, 1), "T3 and T4 head arcs do");
+    assert!(hit(1, Head, 1), "a grade I tank does not save it");
+    assert!((2..=4).all(|t| !hit(t, Head, 1)), "II and up do");
     assert!(!hit(0, Torso, 1) && hit(0, Torso, 2), "two on a bare torso");
     assert!(!hit(2, Torso, 2) && hit(2, Torso, 3), "three through T2");
 }

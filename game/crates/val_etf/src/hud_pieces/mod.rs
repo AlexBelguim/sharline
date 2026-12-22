@@ -9,7 +9,7 @@
 //!
 //! Every number is in `game/assets/data/hud.ron`. They read the minimap's snapshot of the match ([`Snap`]: your place
 //! and heading, the mode's objectives, the extraction map's extracts), so they show nothing an enemy-free minimap
-//! would not: **no enemy is ever marked**. Nothing here shows ammo (no exact counters, DIRECTION_LOG 18) or a halo.
+//! would not: **no enemy is ever marked**. Nothing here shows ammo (no exact counters, DIRECTION_LOG 18) or a shield.
 //!
 //! A mode that has steps or a countdown fills [`HudTracker`] or [`HudCountdown`]; nothing fills them yet, so the
 //! tracker falls back to the objectives (FRONTLINE's posts) and the countdown stays hidden.

@@ -13,7 +13,8 @@
 //!
 //! Every number lives in `rules.ron`; this module is the rules on them.
 
-use crate::combat::{HaloSpec, HaloState, Health};
+use crate::combat::Health;
+use crate::shield::{ShieldState, Tank};
 use crate::data::Mode;
 use crate::weapon::WeaponState;
 use serde::{Deserialize, Serialize};
@@ -131,7 +132,7 @@ pub struct StreakTier {
 pub enum StreakReward {
     /// Every region back to its maximum HP.
     FullHealth,
-    /// Every halo arc back to its capacity.
+    /// The shield tank full.
     FullShield,
     /// Every magazine full again, the one in the gun too (the user's "mag reset").
     RefillMags,
@@ -159,7 +160,7 @@ pub struct AuraLook {
     pub embers: u8,
     /// How far from the body's axis they rise.
     pub radius_m: f32,
-    /// From the feet up to this height (just over the halo), then they start again.
+    /// From the feet up to this height (just over the head), then they start again.
     pub height_m: f32,
     /// Seconds for one ember to rise the whole way.
     pub rise_s: f32,
@@ -274,8 +275,8 @@ pub fn after_death(_streak: u16) -> u16 {
 /// The player whose gear a reward touches.
 pub struct RewardTarget<'a> {
     pub health: &'a mut Health,
-    pub halo: &'a mut HaloState,
-    pub halo_spec: &'a HaloSpec,
+    pub shield: &'a mut ShieldState,
+    pub tank: &'a Tank,
     pub weapon: &'a mut WeaponState,
     /// The magazine capacity of the gun they carry.
     pub mag_capacity: u16,
@@ -292,7 +293,7 @@ pub fn apply_rewards(rewards: &[StreakReward], t: RewardTarget) -> Vec<StreakRew
     for &r in rewards {
         match r {
             StreakReward::FullHealth => t.health.hp = t.health.max,
-            StreakReward::FullShield => *t.halo = HaloState::full(t.halo_spec),
+            StreakReward::FullShield => *t.shield = ShieldState::full(t.tank),
             StreakReward::RefillMags => {
                 t.weapon.refill_mags(u8::MAX, t.mag_capacity);
             }
@@ -307,7 +308,6 @@ pub fn apply_rewards(rewards: &[StreakReward], t: RewardTarget) -> Vec<StreakRew
 mod tests {
     use super::*;
     use crate::GameData;
-    use crate::Zone;
     use crate::player::Loadout;
     use crate::throwable::ThrowKit;
 
@@ -437,43 +437,39 @@ mod tests {
         assert!(tdm.bounty_speed(Mode::Tdm, 5) > 0.0);
     }
 
-    fn hurt_player(d: &GameData) -> (Loadout, Health, HaloState, WeaponState) {
+    fn hurt_player(d: &GameData) -> (Loadout, Health, ShieldState, WeaponState) {
         let l = Loadout::default_for(d, crate::data::Mode::Tdm);
         let mut h = Health::new(d.armor.zone_hp);
         h.hp.torso = 12.0;
         h.hp.head = 3.0;
         h.hp.legs = 0.0;
-        let mut halo = HaloState::full(&l.halo);
-        halo.shield = crate::ZoneTable { head: 0.0, torso: 0.0, arms: 0.0, legs: 0.0 };
-        halo.regen_wait_s = 4.0;
+        let mut shield = ShieldState::full(&l.tank);
+        shield.burn(f32::MAX);
         let mut w = WeaponState::new(d, &l.weapon);
         w.rounds.fill(1);
-        (l, h, halo, w)
+        (l, h, shield, w)
     }
 
-    /// The 3 tier: every region at its maximum and every arc at its capacity again.
+    /// The 3 tier: every region at its maximum and the shield tank full again.
     #[test]
-    fn full_health_and_shield_fill_every_region_and_arc() {
+    fn full_health_and_shield_fill_every_region_and_the_tank() {
         let d = GameData::embedded();
-        let (l, mut h, mut halo, mut w) = hurt_player(&d);
+        let (l, mut h, mut shield, mut w) = hurt_player(&d);
         let before = w.rounds.clone();
         let r = rules();
         let rewards = &r.tier(3).unwrap().rewards;
         let mut throws = ThrowKit::default();
         let target = RewardTarget {
             health: &mut h,
-            halo: &mut halo,
-            halo_spec: &l.halo,
+            shield: &mut shield,
+            tank: &l.tank,
             weapon: &mut w,
             mag_capacity: l.weapon.mag_capacity,
             throws: &mut throws,
         };
         assert_eq!(apply_rewards(rewards, target), *rewards);
         assert_eq!(h.hp, h.max);
-        for z in Zone::ALL {
-            assert_eq!(halo.shield[z], l.halo.capacity[z], "{z:?}");
-        }
-        assert!(l.halo.total_capacity() > 0.0, "the default deathmatch halo has arcs");
+        assert!(l.tank.capacity > 0.0 && shield == ShieldState::full(&l.tank));
         assert_eq!(w.rounds, before, "health and shield leave the magazines alone");
     }
 
@@ -481,13 +477,13 @@ mod tests {
     #[test]
     fn refill_mags_fills_every_magazine() {
         let d = GameData::embedded();
-        let (l, mut h, mut halo, mut w) = hurt_player(&d);
-        let (hp, shield) = (h.hp, halo.shield);
+        let (l, mut h, mut shield, mut w) = hurt_player(&d);
+        let (hp, fuel) = (h.hp, shield);
         let cap = l.weapon.mag_capacity;
         let target = RewardTarget {
             health: &mut h,
-            halo: &mut halo,
-            halo_spec: &l.halo,
+            shield: &mut shield,
+            tank: &l.tank,
             weapon: &mut w,
             mag_capacity: cap,
             throws: &mut ThrowKit::default(),
@@ -495,7 +491,7 @@ mod tests {
         assert_eq!(apply_rewards(&[StreakReward::RefillMags], target), [StreakReward::RefillMags]);
         assert!(w.rounds.len() > 1);
         assert!(w.rounds.iter().all(|r| *r == cap), "{:?}", w.rounds);
-        assert_eq!((h.hp, halo.shield), (hp, shield));
+        assert_eq!((h.hp, shield), (hp, fuel));
     }
 
     /// The grenade reward (playtest round 4): one hand grenade more in the hand (on top of any it holds), nothing
@@ -503,14 +499,14 @@ mod tests {
     #[test]
     fn the_grenade_reward_gives_one_hand_grenade() {
         let d = GameData::embedded();
-        let (l, mut h, mut halo, mut w) = hurt_player(&d);
+        let (l, mut h, mut shield, mut w) = hurt_player(&d);
         let (hp, rounds) = (h.hp, w.rounds.clone());
         let cap = l.weapon.mag_capacity;
         let mut throws = ThrowKit { smoke: 2, molotov: 1, grenade: 0, knife: 0, ..Default::default() };
         let target = RewardTarget {
             health: &mut h,
-            halo: &mut halo,
-            halo_spec: &l.halo,
+            shield: &mut shield,
+            tank: &l.tank,
             weapon: &mut w,
             mag_capacity: cap,
             throws: &mut throws,
@@ -520,8 +516,8 @@ mod tests {
         assert_eq!((h.hp, w.rounds.clone()), (hp, rounds));
         let target = RewardTarget {
             health: &mut h,
-            halo: &mut halo,
-            halo_spec: &l.halo,
+            shield: &mut shield,
+            tank: &l.tank,
             weapon: &mut w,
             mag_capacity: cap,
             throws: &mut throws,
@@ -538,13 +534,13 @@ mod tests {
     #[test]
     fn the_dead_get_no_rewards() {
         let d = GameData::embedded();
-        let (l, mut h, mut halo, mut w) = hurt_player(&d);
+        let (l, mut h, mut shield, mut w) = hurt_player(&d);
         h.dead = true;
         let cap = l.weapon.mag_capacity;
         let target = RewardTarget {
             health: &mut h,
-            halo: &mut halo,
-            halo_spec: &l.halo,
+            shield: &mut shield,
+            tank: &l.tank,
             weapon: &mut w,
             mag_capacity: cap,
             throws: &mut ThrowKit::default(),

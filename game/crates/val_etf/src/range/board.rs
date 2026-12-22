@@ -94,7 +94,7 @@ pub fn board_content(def: &StationDef, st: Option<&StationState>, modes: &RangeM
         return BoardContent {
             title: def.name.clone(),
             left: ("DUMMIES".into(), dummies.to_string()),
-            right: ("ARMOR".into(), vetf_sim::drill::console::armor_word(armor)),
+            right: ("SHIELD".into(), vetf_sim::drill::console::armor_word(armor)),
             best: String::new(),
             live: false,
         };

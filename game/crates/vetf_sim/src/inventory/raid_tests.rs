@@ -214,7 +214,7 @@ fn bags_do_not_nest_and_the_link_pocket_takes_small_things() {
     t.apply(&mut inv, InvOp::Move { uid: gu, to }, None).unwrap();
     assert_eq!(inv.link.items.len(), 1);
     // strip (a wreck) leaves the link pocket
-    let all = inv.strip(&t.d.inventory, &mut t.uids);
+    let all = inv.strip(&t.d.inventory);
     assert!(all.iter().any(|i| i.uid == b) && all.iter().all(|i| i.uid != gu));
     assert_eq!(inv.link.items.len(), 1);
 }
@@ -320,61 +320,48 @@ fn rounds_load_into_magazines_and_back() {
     assert_eq!(t.apply(&mut inv, InvOp::Load { rounds: p, mag: m }, None), Err(Refusal::WrongRounds), "pistol rounds");
 }
 
-/// The halo's cores (DIRECTION_LOG 41): a core stack dropped on a body part fills its free sockets (the rest stays);
-/// a full part takes none; cores come out as a stack (to a grid, or another part); the tiers follow; a death drops
-/// them with the rest.
+/// The TANK port (DIRECTION_LOG 83): a tank worn there changes the loadout, another swaps with it, nothing else fits,
+/// and a death drops it with the rest.
 #[test]
-fn halo_cores_socket_and_unsocket() {
+fn a_shield_tank_is_worn_in_its_port() {
     let mut t = T::new();
     let mut inv = t.inv();
     inv.bay = Grid::new(6, 2);
-    let cores = t.item(ItemKind::Core, 10);
-    let c = cores.uid;
-    inv.bay.place(cores, 0, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
-    let out = t.apply(&mut inv, InvOp::Move { uid: c, to: Place::Halo(Zone::Head) }, None).unwrap();
-    assert!(out.gear);
-    assert_eq!(inv.cores.head, 8, "the head's 8 sockets");
-    assert_eq!(inv.item(c).map(|i| i.count), Some(2), "the rest stays in the bay");
-    assert_eq!(t.d.armor.tier_of(Zone::Head, inv.cores.head), 4);
-    assert_eq!(t.apply(&mut inv, InvOp::Move { uid: c, to: Place::Halo(Zone::Head) }, None), Err(Refusal::NoRoom));
-    t.apply(&mut inv, InvOp::Move { uid: c, to: Place::Halo(Zone::Legs) }, None).unwrap();
-    assert_eq!((inv.cores.legs, inv.item(c)), (2, None), "the whole stack went in");
-    assert_eq!(t.d.armor.tier_of(Zone::Legs, inv.cores.legs), 2, "a core a tier on the legs");
-    // out: 3 head cores to the bay (T4 -> T3), 1 to the arms
-    let to = Place::Cell { grid: GridRef::Bay, x: 3, y: 0, rotated: false };
-    t.apply(&mut inv, InvOp::Unsocket { zone: Zone::Head, count: 3, to }, None).unwrap();
-    assert_eq!(inv.cores.head, 5);
-    assert_eq!(t.d.armor.tier_of(Zone::Head, 5), 3);
-    let stack = inv.bay.items.iter().find(|p| p.item.kind == ItemKind::Core).unwrap();
-    assert_eq!((stack.x, stack.item.count), (3, 3));
-    t.apply(&mut inv, InvOp::Unsocket { zone: Zone::Head, count: 1, to: Place::Halo(Zone::Arms) }, None).unwrap();
-    assert_eq!((inv.cores.head, inv.cores.arms), (4, 1));
-    assert_eq!(
-        t.apply(&mut inv, InvOp::Unsocket { zone: Zone::Torso, count: 1, to }, None),
-        Err(Refusal::Gone),
-        "no torso cores"
-    );
-    // nothing but cores goes in a body part
+    let (two, four) = (t.item(ItemKind::Tank(2), 1), t.item(ItemKind::Tank(4), 1));
+    let (a, b) = (two.uid, four.uid);
+    inv.bay.place(two, 0, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    inv.bay.place(four, 2, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    let port = Place::Port(Port::Tank);
+    assert!(t.apply(&mut inv, InvOp::Move { uid: a, to: port }, None).unwrap().gear, "a new tank changes the loadout");
+    assert_eq!(inv.port(Port::Tank).map(|i| i.uid), Some(a));
+    // The better one over it: they change places.
+    t.apply(&mut inv, InvOp::Move { uid: b, to: port }, None).unwrap();
+    assert_eq!(inv.port(Port::Tank).map(|i| i.uid), Some(b));
+    assert!(inv.item(a).is_some(), "the old one is still carried");
+    // Only a tank goes in, and a tank goes in no other port.
     let gauze = t.item(ItemKind::Heal("gauze".into()), 1);
     let g = gauze.uid;
     inv.bay.place(gauze, 5, 1, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
-    assert_eq!(t.apply(&mut inv, InvOp::Move { uid: g, to: Place::Halo(Zone::Torso) }, None), Err(Refusal::WrongPlace));
-    // a death drops the socketed cores as one stack
-    let mut uids = t.uids;
-    let all = inv.strip(&t.d.inventory, &mut uids);
-    let dropped: u16 = all.iter().filter(|i| i.kind == ItemKind::Core).map(|i| i.count).sum();
-    assert_eq!(dropped, 4 + 1 + 2 + 3, "socketed and loose");
-    assert_eq!(inv.cores, ZoneTable::splat(0));
+    assert_eq!(t.apply(&mut inv, InvOp::Move { uid: g, to: port }, None), Err(Refusal::WrongPlace));
+    let gun_port = Place::Port(Port::Primary);
+    assert_eq!(t.apply(&mut inv, InvOp::Move { uid: a, to: gun_port }, None), Err(Refusal::WrongPlace));
+    // A death drops the worn one and the loose one.
+    let all = inv.strip(&t.d.inventory);
+    let tanks = all.iter().filter(|i| matches!(i.kind, ItemKind::Tank(_))).count();
+    assert_eq!((tanks, inv.port(Port::Tank)), (2, None));
 }
 
-/// A life's halo from its loadout: its cores per part.
+/// A life's tank from its loadout, in its port; none for a loadout with no tank.
 #[test]
-fn a_loadouts_halo_becomes_socketed_cores() {
+fn a_loadouts_tank_becomes_an_item() {
     let t = T::new();
     let l = crate::player::Loadout::default_for(&t.d, crate::data::Mode::Range);
-    let r = RaidInv::from_loadout(&l, &t.rules(), &mut UidGen::default(), (1, 2));
-    assert_eq!(r.cores, t.d.rules.default_loadout.halo);
-    assert_eq!(r.cores, l.halo.cores);
+    let worn = |l: &crate::player::Loadout| {
+        let r = RaidInv::from_loadout(l, &t.rules(), &mut UidGen::default(), (1, 2));
+        r.port(Port::Tank).map(|i| i.kind.clone())
+    };
+    assert_eq!(worn(&l), Some(ItemKind::Tank(t.d.rules.default_loadout.tank)));
+    assert_eq!(worn(&l.with_tank(&t.d, 0)), None);
 }
 
 /// Swapping a part in one drag (the user: "the holo goes to the lootbox or inventory and the red dot is placed on the
@@ -510,7 +497,7 @@ fn the_inventory_round_trips_through_ron() {
 }
 
 /// A life's inventory from its loadout: the guns in their ports, each gun's first magazine loaded in a pouch, the kit in
-/// the MED sockets, the throwables in THROW, the halo in its port; what the hip kit cannot take goes to the bay.
+/// the MED sockets, the throwables in THROW, the shield tank in its port; what the hip kit cannot take goes to the bay.
 #[test]
 fn a_life_starts_with_its_loadout_as_items() {
     let t = T::new();
@@ -526,7 +513,7 @@ fn a_life_starts_with_its_loadout_as_items() {
     assert_eq!(weapon(Port::Sidearm), Some("fp57_wren"));
     assert_eq!(r.loaded, [Some(0), None, Some(1)], "each gun's first magazine, loaded");
     assert!(r.med.iter().all(Option::is_some), "the kit fills the hip kit's MED sockets");
-    assert_eq!(r.cores, l.halo.cores, "the default halo's cores");
+    assert_eq!(r.port(Port::Tank).map(|i| &i.kind), Some(&ItemKind::Tank(l.tank.grade)), "the default tank");
     assert!(r.bay.used_cells(&t.d.inventory, &t.d) > 0, "spare magazines in the bay");
     let mut uids2 = UidGen::default();
     assert_eq!(RaidInv::from_loadout(&l, &rules, &mut uids2, (1, 2)), r, "the same every time");

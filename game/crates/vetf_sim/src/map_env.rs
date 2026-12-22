@@ -19,7 +19,8 @@
 //! replicated with the move) and reports the tick's damage as [`HazardHurt`] (`PlayerEvents::hazard`), which the host
 //! applies with [`apply_hurt`]. Every number is the map's data (its RON); nothing here is tuned.
 
-use crate::combat::{HaloSpec, HaloState, Health, HpOutcome};
+use crate::combat::{Health, HpOutcome};
+use crate::shield::ShieldState;
 use crate::data::SpillToTorso;
 use crate::raid_clock::RaidTime;
 use crate::zone::Zone;
@@ -90,7 +91,7 @@ impl SealSpec {
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct MapEnv {
     pub movement: MoveEffect,
-    /// Damage a second the shield takes first (its torso arc), the rest to health: steam, a surge, water over the head.
+    /// Damage a second the shield takes first, the rest to health: steam, a surge, water over the head.
     pub shield_first_hp_s: f32,
     /// Damage a second straight to health, past the shield.
     pub health_only_hp_s: f32,
@@ -141,29 +142,16 @@ pub fn tick(env: &MapEnv, seal: Option<&SealSpec>, spent_s: &mut f32, dt: f32) -
     hurt
 }
 
-/// The host applies a tick's environmental damage: the shield-first part to the torso arc while it holds (as the
-/// battle royale's circle does), the rest and the health-only part to torso health (limbs untouched). Any shield taken
-/// delays its regen. The outcome says whether it killed.
+/// The host applies a tick's environmental damage: the shield-first part to the shield while it holds, the rest and the
+/// health-only part to torso health (limbs untouched). The outcome says whether it killed.
 pub fn apply_hurt(
     hurt: HazardHurt,
-    spec: &HaloSpec,
-    halo: &mut HaloState,
+    shield: &mut ShieldState,
     health: &mut Health,
     spill: &SpillToTorso,
 ) -> HpOutcome {
-    let mut to_health = hurt.health_only.max(0.0);
-    let shield_part = hurt.shield_first.max(0.0);
-    let soaked = halo.shield.torso.clamp(0.0, shield_part);
-    if soaked > 0.0 {
-        halo.shield.torso -= soaked;
-        let broke = halo.shield.torso <= 0.0;
-        if broke {
-            halo.shield.torso = 0.0;
-        }
-        halo.on_damaged(spec, broke);
-    }
-    to_health += shield_part - soaked;
-    health.apply(Zone::Torso, to_health, spill)
+    let past = shield.absorb_plain(hurt.shield_first.max(0.0), 1.0).to_hp;
+    health.apply(Zone::Torso, hurt.health_only.max(0.0) + past, spill)
 }
 
 /// A map's rules for bullets in its water (LANTERN REEF: `water.bullet_loss_per_m`, `water.bullet_stop_m`).

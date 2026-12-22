@@ -1,18 +1,16 @@
-"""The body shield's fuel (DIRECTION_LOG 83): four VIALS and the four forearm TANKS that take them. Headless Blender:
+"""The body shield's fuel (DIRECTION_LOG 83): four VIALS and the four infill PORTS that take them. Headless Blender:
 
-  blender.exe -b --factory-startup -P assets/items/src/build_shield_fuel.py [-- --sheet out.png]
+  blender.exe -b --factory-startup -P assets/items/src/build_shield_fuel.py [-- --sheet out.png] [--arm out.png] [--only-ports]
 
-A vial is a capped test tube with a round end; the tank sits inside the forearm behind a hatch.
-Each grade is a stronger pressure vessel, readable by shape as well as by colour: I bare thin glass in a plain cap, II
-thicker glass and steel bands, III a steel cage, IV an armoured sleeve with windows and bolted ends.
+A vial is a capped test tube with a round end; the port is a small fitting on the forearm that its nozzle plugs into.
+Each grade is a stronger pressure vessel, readable by shape as well as by colour: a vial is I bare thin glass in a plain
+cap, II thicker glass and steel bands, III a steel cage, IV an armoured sleeve with windows and bolted ends; a port has a
+heavier collar and more to hold it down.
 
 - A vial lies along X (its round end at x = 0, its cap and nozzle at the far end), resting on z = 0.
-- A tank's Z runs along the forearm from the elbow to the wrist, +Y points out of the arm, and Y = 0 is the arm's
-  surface: everything is under it, in a bay BAY_W x BAY_L cut into the arm, and the closed hatch reads as plain arm.
-  The elbow end of the bay is a dock: a vial stands in it cap down, its cap's face on DOCK_Y.
-- Nodes the game drives: `<NAME>_Liquid`, with its origin at the empty end, is scaled along its length by the level; on a
-  tank `<NAME>_Piston` moves with it by LEVEL_LENGTH and `<NAME>_Hatch` turns about its own Z to open. The bore is
-  straight, so the length shown IS the share of the fuel left.
+- A port stands on z = 0, the arm's skin: its collar and mouth above, its regulator under it, inside the arm. The vial's cap
+  rests on its lip (PORT_LIP) with the nozzle down the mouth.
+- `<NAME>_Liquid` is the node the game drives: its origin is the empty end, and it is scaled along its length.
 """
 import math
 import os
@@ -46,9 +44,8 @@ PAINT = {
 }
 FINER = 3.0  # the bake sees the part this much bigger, so chips, scratches and ink lines suit something hand-sized
 TEX = 1024
-SHEETS = os.path.join(L.ROOT, "assets", "items", "shield", "sheets")
-LEVEL_LENGTH = 0.066  # the tank's bore, metres
-
+PORT_LIP = 0.0060  # the port's lip over the arm's skin
+PORT_FOOT = 0.0060  # how far its flange reaches into the skin, past an uneven plate
 
 def mats(g):
     f = L.flat_material
@@ -109,13 +106,13 @@ class Kit:
 
 def painted(root):
     """Bakes the root's hard parts (all but the glass and the liquid) onto one set of maps in the frame's finish."""
+    tex = TEX if root.name.startswith("VIAL") else TEX // 2
     hard = [o for o in root.children if not o.name.endswith(("_Glass", "_Liquid"))]
-    apart = {o: Vector((0, 0.2, 0)) if o.name.endswith("_Hatch") else Vector() for o in hard}  # its shadow off the bay
     zones = list(PAINT)
     copies = []
     for i, o in enumerate(hard):
         me = o.data.copy()
-        me.transform(Matrix.Scale(FINER, 4) @ Matrix.Translation(o.location + apart[o]))
+        me.transform(Matrix.Scale(FINER, 4) @ Matrix.Translation(o.location))
         zone = [zones.index(m.name.split(".")[0].removeprefix("M_Fuel_")) for m in me.materials]
         nf = len(me.polygons)
         for name, vals in (("zone", [zone[f.material_index] for f in me.polygons]), ("node", [i] * nf)):
@@ -132,12 +129,8 @@ def painted(root):
     R_.uv_atlas(one, angle=50.0)
     R_.normals(one, 40.0)
     R_.paint_attributes(one, PAINT, zones)
-    k = FINER
-    look = dict(frame_a1.LOOK, decals=(), ink_skip=None, dirt_height=0.021, tex=TEX, blot=0.14,
-                sheets=[dict(image=os.path.join(SHEETS, "hatch.png"), height=os.path.join(SHEETS, "hatch_h.png"), face="back",
-                             on="plate", depth=0.0011, u=(-BAY_W / 2 * k, BAY_W / 2 * k), v=(0.0, BAY_L * k),
-                             within=(1, 0.19 * k, 0.21 * k))])
-    paths = R_.bake_maps(one, root.name.lower(), TEX, Path(bpy.app.tempdir) / "fuel", look, samples=24, emit_size=16)
+    look = dict(frame_a1.LOOK, decals=(), ink_skip=None, dirt_height=0.021, tex=tex, blot=0.14, sheets=[])
+    paths = R_.bake_maps(one, root.name.lower(), tex, Path(bpy.app.tempdir) / "fuel", look, samples=24, emit_size=16)
     mat = R_.game_material(f"M_{root.name}", paths, 0.0)
     R_.strip_attributes(one)
     for i, o in enumerate(hard):
@@ -149,7 +142,7 @@ def painted(root):
         bm.to_mesh(me)
         bm.free()
         me.attributes.remove(me.attributes["node"])
-        me.transform(Matrix.Translation(-(o.location + apart[o])) @ Matrix.Scale(1 / FINER, 4))
+        me.transform(Matrix.Translation(-o.location) @ Matrix.Scale(1 / FINER, 4))
         me.materials.clear()
         me.materials.append(mat)
         o.data = me
@@ -192,7 +185,7 @@ def moved(ob, loc=(0, 0, 0), rot=(0, 0, 0)):
 
 
 # ------------------------------------------------------------------------------------------------- vials
-R, TOP = 0.0130, 0.088  # the glass's outer radius (its round end too), where the cap starts
+R, TOP = 0.0130, 0.137  # the glass's outer radius (its round end too), where the cap starts
 
 
 def tube(r, n=12, z_top=TOP, skip=0):
@@ -246,18 +239,18 @@ def vial(g):
     if g >= 2:
         k.add(ring("neck", R, R + 0.0020, TOP - 0.010, TOP - 0.003), "steel")
     if g == 2:
-        k.add(ring("band", R, R + 0.0016, 0.030, 0.036), "steel")
+        k.add(ring("band", R, R + 0.0016, 0.050, 0.056), "steel")
     if g == 3:
         for a in (45, 135, 225, 315):
             k.add(sector("rib", shell_of(R + 0.0002, R + 0.0030, skip=2), a - 8, a + 8, 3), "steel")
-        for z in (0.0135, 0.046):
+        for z in (0.0135, 0.0720):
             k.add(ring("hoop", R, R + 0.0038, z, z + 0.0045), "steel")
         k.add(sector("cup", [(r, z) for r, z in tube(R + 0.0032) if z < 0.006] + [(r, z) for r, z in tube(R + 0.0002)[::-1] if z < 0.006],
                      0, 360, 40), "dark")
     if g == 4:
         for a in (0, 120, 240):  # an armoured sleeve, three long windows between its plates
             k.add(sector("plate", shell_of(R + 0.0003, R + 0.0050), a - 32, a + 32, 12), "ivory")
-        for z in (0.0130, 0.0480, 0.0760):
+        for z in (0.0130, 0.0690, 0.1250):
             k.add(ring("belt", R, R + 0.0064, z, z + 0.0065), "dark")
             for i in range(6):
                 a = 60 * i
@@ -287,154 +280,68 @@ def vial(g):
     return root
 
 
-# ------------------------------------------------------------------------------------------------- tanks
-TR, TZ = 0.0100, 0.050  # the bore's glass radius, where it starts along the arm
-CY = -0.0165  # the tube's axis under the arm's surface
-BAY_W, BAY_L, BAY_D = 0.044, 0.128, 0.0335  # the bay cut into the forearm: across, along (from Z = 0), deep
-# Where it sits on the white frame's forearm: along the bone from its head, out from the bone, and the tilt that follows
-# the arm's taper towards the wrist (degrees).
-ARM_ALONG, ARM_OUT, ARM_TILT = 0.040, 0.0485, 5.0
-HATCH_T = 0.0030
-DOCK_Z, DOCK_Y = 0.0215, -0.0280  # the vial's axis along the arm, and where its cap comes to rest
-VIAL_CAP = [0.101, 0.104, 0.107, 0.109]  # the cap's face along each vial
+# ------------------------------------------------------------------------------------------------- ports
+# Where it sits on the white frame's forearm: along the bone from its head, out from the bone to the skin, and the tilt
+# that follows the skin there (degrees; ray cast on a1.glb).
+ARM_ALONG, ARM_OUT, ARM_TILT = 0.074, 0.0507, 2.3
+VIAL_CAP = [0.150, 0.153, 0.156, 0.158]  # the cap's face along each vial
 
 
-def hatch(k, g):
-    """The door over the bay, plain arm from outside, braced more inside with every grade: (object, its hinge)."""
-    w, le, zm = BAY_W - 0.0008, BAY_L - 0.0008, BAY_L / 2
-    t0, t1 = -0.0015, 0.0015
-    parts = []
-
-    def put(ob, mat):
-        ob.data.materials.clear()
-        ob.data.materials.append(k.m[mat])
-        parts.append(ob)
-    put(L.box("door", (w, t1 - t0, le), loc=(0, 0, zm), bev=0.0007), "shell")
-    put(L.box("pull", (0.0030, 0.0010, 0.016), loc=(-w / 2 + 0.0042, t1, zm), bev=0.0004), "dark")
-    inside = t0 - 0.0007
-    put(L.box("gasket", (w - 0.006, 0.0008, le - 0.006), loc=(0, t0 - 0.0002, zm)), "rubber")
-    for z in ((zm,), (0.030, 0.098), (0.022, zm, 0.106), (0.016, 0.048, 0.080, 0.112))[g - 1]:  # braces
-        put(L.box("brace", (w - 0.008, 0.0016, 0.0050), loc=(0, inside, z), bev=0.0005), "steel" if g < 4 else "ivory")
-    if g >= 3:
-        for sx in (-1, 1):
-            put(L.box("brace", (0.0040, 0.0014, le - 0.012), loc=(sx * (w / 2 - 0.008), inside, zm), bev=0.0005), "steel" if g < 4 else "dark")
-    for z in (0.020, zm, 0.108):  # the hinge's knuckles, inside the seam
-        put(L.cyl("hinge", 0.0014, 0.012, loc=(w / 2 - 0.0010, t0 - 0.0006, z), verts=14, bev=0.0003), "dark")
-    for o in parts:
-        L.apply_all(o)
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in parts:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = parts[0]
-    bpy.ops.object.join()
-    return bpy.context.view_layer.objects.active, (w / 2, t1, 0)
-
-
-def tank(g):
-    k = Kit(f"TANK_{ROMAN[g - 1]}", g)
-    z0, z1 = TZ, TZ + LEVEL_LENGTH
-    up = Vector((0, CY, 0))
-    wall = [0.0009, 0.0018, 0.0018, 0.0022][g - 1]
-    grow = [0.0, 0.0008, 0.0014, 0.0020][g - 1]
-
-    def on(ob, mat):
-        ob.location = Vector(ob.location) + up
-        return k.add(ob, mat)
-    # The bay's liner in the forearm: a dark tray round the tank.
-    w, d = 0.0012, BAY_D
-    k.add(L.box("floor", (BAY_W, w, BAY_L), loc=(0, -d + w / 2, BAY_L / 2)), "dark")
-    for sx in (-1, 1):
-        k.add(L.box("side", (w, d, BAY_L), loc=(sx * (BAY_W - w) / 2, -d / 2, BAY_L / 2)), "dark")
-    for z in (w / 2, BAY_L - w / 2):
-        k.add(L.box("end", (BAY_W, d, w), loc=(0, -d / 2, z)), "dark")
-    # The end caps: the elbow end takes the vial, the wrist end feeds the shield.
-    rc = TR + 0.0022 + grow
-    on(L.lathe("capA", [(0, z0 - 0.0105), (rc - 0.003, z0 - 0.0105), (rc, z0 - 0.0075), (rc, z0 - 0.002), (rc - 0.001, z0 + 0.0005), (0, z0 + 0.0005)],
-               steps=36, sm=30), "black")
-    on(L.lathe("capB", [(0, z1 - 0.0005), (rc - 0.001, z1 - 0.0005), (rc, z1 + 0.002), (rc, z1 + 0.0065), (rc - 0.003, z1 + 0.0095),
-                        (0, z1 + 0.0095)], steps=36, sm=30), "black")
-    on(ring("ringA", TR - 0.001, rc + 0.0006, z0 - 0.0055, z0 - 0.003), "accent")
-    # The dock: a wide open well for the vial's cap, a socket for its nozzle, and a pipe to the tank.
-    well = Matrix.Translation((0, -BAY_D + 0.0012, DOCK_Z)) @ Matrix.Rotation(math.radians(-90), 4, "X")
-    for ob, mat, z in ((ring("p", 0.0050, 0.0150, 0, DOCK_Y + BAY_D - 0.0012, steps=40), "steel", 0),
-                       (ring("p", 0.0150, 0.0166, 0, 0.0034, steps=40), "accent", 0),
-                       (L.cyl("p", 0.0052, 0.0010, verts=24), "rubber", 0.0006)):
-        ob.matrix_world = well @ Matrix.Translation((0, 0, z))
-        bpy.context.view_layer.update()
-        k.add(ob, mat)
-    for sx in (-1, 1):
-        k.add(L.cyl("pipe", 0.0021, 0.0110, loc=(sx * 0.0045, -BAY_D + 0.0050, z0 - 0.0135), verts=14), "steel")
-    if g == 1:  # two spring clips
-        for z in (z0 + 0.016, z1 - 0.016):
-            on(moved(sector("clip", [(TR + 0.0002, -0.0012), (TR + 0.0012, -0.0012), (TR + 0.0012, 0.0012), (TR + 0.0002, 0.0012)],
-                            150, 390, 20), (0, 0, z)), "steel")
-    if g == 2:
-        on(ring("band", TR, TR + 0.0024, (z0 + z1) / 2 - 0.0035, (z0 + z1) / 2 + 0.0035), "steel")
-        for z in (z0 + 0.0015, z1 - 0.0015):
-            on(ring("lip", TR, TR + 0.0030, z - 0.0018, z + 0.0018), "steel")
-    if g == 3:
-        for z in (z0 + 0.0015, z0 + LEVEL_LENGTH / 3, z0 + LEVEL_LENGTH * 2 / 3, z1 - 0.0015):
-            on(ring("hoop", TR, TR + 0.0032, z - 0.0017, z + 0.0017), "steel")
-        for a in (22, 68, 112, 158):
-            t = math.radians(a)
-            on(L.cyl("rod", 0.0013, LEVEL_LENGTH, loc=((TR + 0.0030) * math.cos(t), (TR + 0.0030) * math.sin(t), (z0 + z1) / 2),
-                     verts=10), "dark")
-    if g == 4:
-        # An armoured half shell with one long window on top and one each side, bridged twice.
-        prof = [(TR + 0.0006, z0), (TR + 0.0030, z0), (TR + 0.0030, z1), (TR + 0.0006, z1)]
-        for a0, a1 in ((-20, 12), (40, 66), (114, 140), (168, 200)):
-            on(sector("plate", prof, a0, a1, 6), "ivory")
-        for z in (z0 + 0.002, z0 + LEVEL_LENGTH * 0.5, z1 - 0.002):
-            on(ring("belt", TR + 0.0004, TR + 0.0038, z - 0.0026, z + 0.0026), "dark")
-            for a in (53, 127):
-                t = math.radians(a)
-                on(moved(L.cyl("bolt", 0.0015, 0.0022, verts=6, bev=0.0002),
-                         ((TR + 0.0040) * math.cos(t), (TR + 0.0040) * math.sin(t), z), (0, 90, a)), "brass")
-    glass = L.lathe("glass", [(TR - wall, z0), (TR, z0), (TR, z1), (TR - wall, z1), (TR - wall, z0)], loc=up, steps=40, sm=60)
-    glass.data.materials.append(k.m["glass"])
-    ri = TR - wall - 0.0003
-    liquid = L.lathe("liquid", [(0, z0), (ri, z0), (ri, z1), (0, z1)], loc=up, steps=36, sm=60)
-    liquid.data.materials.append(k.m["liquid"])
-    # The piston rides on the liquid: its foot is the level.
-    piston = L.lathe("piston", [(0, z1), (ri, z1), (ri, z1 + 0.0010), (ri - 0.0012, z1 + 0.0016), (ri - 0.0012, z1 + 0.0024),
-                                (0, z1 + 0.0024)], loc=up, steps=32, sm=30)
-    piston.data.materials.append(k.m["dark"])
-    return k.finish({"Glass": (glass, (0, 0, 0)), "Liquid": (liquid, (0, CY, z0)), "Piston": (piston, (0, CY, z1)),
-                     "Hatch": hatch(k, g)})
+def port(g):
+    k = Kit(f"PORT_{ROMAN[g - 1]}", g)
+    mouth, lip = 0.0054, PORT_LIP
+    rl = [0.0088, 0.0096, 0.0104, 0.0112][g - 1]  # the collar round the mouth
+    rf = [0.0125, 0.0138, 0.0150, 0.0162][g - 1]  # the flange on the skin
+    metal = ["black", "steel", "dark", "dark"][g - 1]
+    # The flange, its foot sunk in the skin, and the collar with a rounded lip.
+    k.add(L.lathe("flange", [(0, -PORT_FOOT), (rf, -PORT_FOOT), (rf, 0.0014), (rf - 0.0012, 0.0024), (rl, 0.0024), (rl, 0.0012), (0, 0.0012)],
+                  steps=48, sm=30), "ivory" if g == 4 else metal)
+    k.add(sector("collar", [(mouth, 0.0008), (rl, 0.0008), (rl, lip - 0.0022), (rl - 0.0014, lip - 0.0006), (rl - 0.0022, lip),
+                            (mouth + 0.0010, lip), (mouth, lip - 0.0010)], 0, 360, 48), "steel" if g != 2 else "dark")
+    k.add(ring("colour", rl - 0.0004, rl + 0.0009, 0.0026, 0.0041, 0.0004, 48), "accent")
+    # Down the mouth: a rubber seal and the spring valve's plug that a nozzle pushes in.
+    k.add(ring("seal", mouth - 0.0008, mouth + 0.0004, 0.0036, 0.0046, 0.0003, 32), "rubber")
+    k.add(L.lathe("plug", [(0, 0.0008), (mouth, 0.0008), (mouth, 0.0016), (0.0022, 0.0016), (0.0016, 0.0026), (0, 0.0028)],
+                  steps=28, sm=30), "brass" if g >= 3 else "dark")
+    # What holds it down: more of it with every grade.
+    n = [2, 4, 6, 8][g - 1]
+    rb = (rl + rf) / 2 + 0.0003
+    for i in range(n):
+        a = 360 / n * i + (0 if g == 1 else 180 / n)
+        t = math.radians(a)
+        k.add(moved(L.cyl("bolt", 0.0011 if g < 4 else 0.0013, 0.0014, verts=6, bev=0.0002), (rb * math.cos(t), rb * math.sin(t), 0.0029), (0, 0, a)),
+              "steel" if g < 4 else "brass")
+    if g >= 3:  # bayonet lugs round the collar
+        for a in (0, 120, 240):
+            k.add(sector("lug", [(rl - 0.0006, 0.0044), (rl + 0.0016, 0.0044), (rl + 0.0016, lip - 0.0002), (rl - 0.0006, lip - 0.0002)],
+                         a - 14, a + 14, 5), "steel" if g == 3 else "ivory")
+    # Under the skin: the regulator that holds the pressure, seen when the port is out of an arm.
+    rr = [0.0072, 0.0088, 0.0104, 0.0118][g - 1]
+    deep = [0.013, 0.017, 0.021, 0.024][g - 1]
+    z1, z0 = -PORT_FOOT + 0.0004, -PORT_FOOT - deep
+    k.add(L.lathe("body", [(0, z0), (rr - 0.0014, z0), (rr, z0 + 0.0014), (rr, z1), (0, z1)], steps=40, sm=30), "dark")
+    for i in range(g):
+        z = z0 + deep * (i + 0.7) / (g + 0.6)
+        k.add(ring("band", rr - 0.0004, rr + 0.0011, z, z + 0.0022, 0.0004, 40), "steel" if i % 2 == 0 else "accent")
+    k.add(L.cyl("outlet", 0.0030, 0.0050, loc=(0, 0, z0 - 0.0020), verts=20, bev=0.0005), "steel")
+    k.add(L.cyl("nut", 0.0046, 0.0026, loc=(0, 0, z0 - 0.0008), verts=6, bev=0.0004), "brass")
+    return k.finish({})
 
 
-def tank_item(root):
-    """The tank as an item lying about: its unit out of the arm, hatch up and closed, empty, on z = 0, centred."""
-    lay = Matrix(((0, 0, 1, -BAY_L / 2), (1, 0, 0, 0), (0, 1, 0, BAY_D), (0, 0, 0, 1)))
+def port_item(root):
+    """The port as an item lying about: the same, standing on its outlet's end, z = 0."""
+    low = min(v.co.z for o in root.children for v in o.data.vertices)
     item = bpy.data.objects.new(root.name + "_ITEM", None)
     bpy.context.scene.collection.objects.link(item)
     for o in root.children:
-        if o.name.endswith("_Liquid"):
-            continue
-        at = Vector((0, CY, TZ)) if o.name.endswith("_Piston") else o.location
         c = bpy.data.objects.new(o.name.replace(root.name, item.name), o.data.copy())
-        c.data.transform(lay @ Matrix.Translation(at))
+        c.data.transform(Matrix.Translation(o.location - Vector((0, 0, low))))
         c.parent = item
         bpy.context.scene.collection.objects.link(c)
     return item
 
 
-def set_level(root, level):
-    """As the game does: the liquid's length and the piston's place."""
-    for o in root.children:
-        if o.name.endswith("_Liquid"):
-            o.scale.z = max(level, 1e-4)
-            o.hide_render = level <= 0
-        elif o.name.endswith("_Piston"):
-            o.location.z = TZ + LEVEL_LENGTH * level
-
-
-def set_hatch(root, deg):
-    next(o for o in root.children if o.name.endswith("_Hatch")).rotation_euler.z = math.radians(deg)
-
-
-# ------------------------------------------------------------------------------------------------- sheet
-def sheet(vials, tanks, path):
+def sheet(vials, items, path):
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     try:
@@ -458,14 +365,14 @@ def sheet(vials, tanks, path):
     floor = L.box("floor", (4, 4, 0.01), loc=(0, 0, -0.0085))
     floor.data.materials.append(L.flat_material("floor", (0.17, 0.18, 0.20), 0.6))
     for i, v in enumerate(vials):
-        v.location = (-0.150 + 0.012 * i, 0.105 - 0.047 * i, -0.0035)
+        v.location = (-0.174 + 0.012 * i, 0.105 - 0.047 * i, -0.0035)
         v.rotation_euler = (math.radians(25), 0, math.radians(8))
-    for i, (t, lv) in enumerate(zip(tanks, (0.25, 0.5, 0.8, 1.0))):
-        set_level(t, lv)
-        set_hatch(t, -112)
-        # Lying down, the hatch up: arm axis Z -> X on the table, +Y -> up.
-        t.matrix_world = (Matrix.Translation((0.035, 0.112 - 0.066 * i, BAY_D - 0.0035))
-                          @ Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
+    for i, t in enumerate(items):
+        t.location = (0.060, 0.090 - 0.052 * i, -0.0035)
+        for c in t.children:  # and one on its side, for the regulator
+            d = bpy.data.objects.new("lying", c.data)
+            sc.collection.objects.link(d)
+            d.matrix_world = Matrix.Translation((0.105, 0.090 - 0.052 * i, 0.0125)) @ Matrix.Rotation(math.radians(110), 4, "Y")
     for loc, e, s in (((-0.4, -0.5, 0.6), 5, 0.3), ((0.5, -0.2, 0.4), 2, 0.25), ((0.1, 0.6, 0.5), 4, 0.4)):
         li = bpy.data.lights.new("a", "AREA")
         li.energy, li.size = e, s
@@ -484,92 +391,87 @@ def sheet(vials, tanks, path):
     bpy.ops.render.render(write_still=True)
 
 
-def on_arm(path, body):
-    """The grade III tank on the white frame's forearm, as the game attaches it (the model in its bind pose)."""
+def imported(path):
+    """A GLB's new objects (the paint's own node group has the name the importer wants, with fewer sockets)."""
     group = bpy.data.node_groups.get("glTF Material Output")
-    if group:  # the paint's own: the importer wants to make its own, with more sockets
+    if group:
         group.name = "fuel_material_output"
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=body)
-    new = [o for o in bpy.data.objects if o not in before]
+    bpy.ops.import_scene.gltf(filepath=path)
+    return [o for o in bpy.data.objects if o not in before]
+
+
+def on_arm(path, body, ports, vials):
+    """Each port on the white frame's forearm, as the game attaches it (the model in its bind pose), and III refilling."""
+    new = imported(body)
     arm = next(o for o in new if o.type == "ARMATURE")
     arm.data.pose_position = "REST"
     bpy.context.view_layer.update()
-    bone = arm.data.bones["lowerarm_l"]
-    head, tail = arm.matrix_world @ bone.head_local, arm.matrix_world @ arm.data.bones["hand_l"].head_local
+    head, tail = (arm.matrix_world @ arm.data.bones[b].head_local for b in ("lowerarm_l", "hand_l"))
     axis = (tail - head).normalized()
     out = (Vector((0, 0, 1)) - axis * axis.z).normalized()
     side = out.cross(axis)
-    print("[fuel] forearm", head, tail, "length", (tail - head).length)
-    root = bpy.data.objects["TANK_III"]
-    set_level(root, 0.65)
-    m = Matrix((side, out, axis)).transposed().to_4x4() @ Matrix.Rotation(math.radians(ARM_TILT), 4, "X")
-    at = Matrix.Translation(head + axis * ARM_ALONG + out * ARM_OUT) @ m
-    root.matrix_world = at
+    m = Matrix((side, axis, out)).transposed().to_4x4()
+    if m.determinant() < 0:
+        m = Matrix((-side, axis, out)).transposed().to_4x4()
+    at = Matrix.Translation(head + axis * ARM_ALONG + out * ARM_OUT) @ m @ Matrix.Rotation(-math.radians(ARM_TILT), 4, "X")
+    keep = {c for r in ports for c in r.children} | {o for o in new if o.name.endswith("LOD0")}
     for o in bpy.data.objects:
-        if o.name.startswith(("VIAL", "TANK_I_", "TANK_II_", "TANK_IV", "floor")):
+        if o.type == "MESH" and o not in keep:
             o.hide_render = True
-    # The bay, cut here only for the picture: the frame's own model gets it from frame_a1.py.
-    cutter = L.box("cutter", (BAY_W, BAY_D + 0.03, BAY_L), loc=(0, (0.03 - BAY_D) / 2, BAY_L / 2))
-    L.apply_all(cutter)
-    cutter.matrix_world = at
-    cutter.hide_render = True
-    for o in new:
-        if o.type != "MESH":
-            continue
-        if not o.name.endswith("LOD0"):
-            o.hide_render = True
-            continue
-        bm = bmesh.new()  # only the forearm's surroundings, so the cut is quick
-        bm.from_mesh(o.data)
-        far = [v for v in bm.verts if (o.matrix_world @ v.co - head).length > 0.45]
-        bmesh.ops.delete(bm, geom=far, context="VERTS")
-        bm.to_mesh(o.data)
-        bm.free()
-        b = o.modifiers.new("bay", "BOOLEAN")
-        b.object, b.operation, b.solver, b.use_self = cutter, "DIFFERENCE", "EXACT", True
     cam = bpy.context.scene.camera
-    mid = head + axis * 0.105
-    cam.location = mid + Vector((0.05, -0.30, 0.50))
+    mid = at.translation
+    cam.location = mid + Vector((0.06, -0.27, 0.30))
     cam.data.lens = 62
-    cam.rotation_euler = (mid - cam.location).to_track_quat("-Z", "Y").to_euler()
     for o in bpy.data.objects:
         if o.type == "LIGHT":
             o.location = o.location + mid
-    vial3 = bpy.data.objects["VIAL_III"]
-    for name, deg in (("closed", 0), ("open", -112)):
-        set_hatch(root, deg)
-        for c in vial3.children:
-            c.hide_render = deg == 0
-        if deg:  # nozzle down in the port, half drained
-            set_level(root, 0.6)
-            lift = max(v.co.z for c in vial3.children for v in c.data.vertices) / 2
-            seat = Matrix.Translation((0, VIAL_CAP[2] + DOCK_Y, DOCK_Z)) @ Matrix(((0, 1, 0, 0), (-1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))
-            vial3.matrix_world = at @ seat @ Matrix.Translation((0, 0, -lift))
+
+    def shot(name, g, look):
+        cam.rotation_euler = (look - cam.location).to_track_quat("-Z", "Y").to_euler()
+        for r in ports:
+            r.matrix_world = at
+            for c in r.children:
+                c.hide_render = r is not ports[g - 1]
         bpy.context.scene.render.filepath = path.replace(".png", f"_{name}.png")
         bpy.ops.render.render(write_still=True)
+    for g in (1, 2, 3, 4):
+        shot(str(g), g, mid)
+    v = vials[2]
+    v.rotation_mode = "XYZ"
+    lift = max(c.data.vertices[i].co.z for c in v.children for i in range(len(c.data.vertices))) / 2
+    seat = Matrix.Translation((0, 0, PORT_LIP + VIAL_CAP[2])) @ Matrix(((0, 0, 1, 0), (0, 1, 0, 0), (-1, 0, 0, 0), (0, 0, 0, 1)))
+    v.matrix_world = at @ seat @ Matrix.Translation((0, 0, -lift))
+    for c in v.children:
+        c.hide_render = False
+    cam.location = mid + Vector((0.10, -0.42, 0.24))
+    shot("vial", 3, mid + out * 0.035)
 
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     L.reset()
-    vials = [vial(g) for g in (1, 2, 3, 4)]
-    tanks = [tank(g) for g in (1, 2, 3, 4)]
-    for r in vials + tanks:
+    only = "--only-ports" in argv
+    vials = [] if only else [vial(g) for g in (1, 2, 3, 4)]
+    ports = [port(g) for g in (1, 2, 3, 4)]
+    for r in vials + ports:
         painted(r)
-    for r in vials + tanks:
+    for r in vials + ports:
         L.export_glb(r, os.path.join(OUT, r.name.lower() + ".glb"))
-    items = [tank_item(t) for t in tanks]
+    items = [port_item(t) for t in ports]
     for i in items:
         L.export_glb(i, os.path.join(OUT, i.name.lower() + ".glb"))
-        for c in list(i.children) + [i]:
-            bpy.data.objects.remove(c)
-    L.save_blend(os.path.join(L.SRC_BLENDS, "shield", "shield_fuel.blend"))
+    if only:  # the vials as they are
+        for n in ROMAN:
+            got = imported(os.path.join(OUT, f"vial_{n.lower()}.glb"))
+            vials.append(next(o for o in got if o.parent is None))
+    else:
+        L.save_blend(os.path.join(L.SRC_BLENDS, "shield", "shield_fuel.blend"))
     if "--sheet" in argv:
-        sheet(vials, tanks, os.path.abspath(argv[argv.index("--sheet") + 1]))
+        sheet(vials, items, os.path.abspath(argv[argv.index("--sheet") + 1]))
     if "--arm" in argv:
         on_arm(os.path.abspath(argv[argv.index("--arm") + 1]),
-               os.path.join(L.ROOT, "game", "assets", "characters", "a1", "a1.glb"))
+               os.path.join(L.ROOT, "game", "assets", "characters", "a1", "a1.glb"), ports, vials)
 
 
 if __name__ == "__main__":

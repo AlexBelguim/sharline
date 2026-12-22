@@ -129,7 +129,7 @@ fn a_slide_starts_from_a_forward_run() {
         let (slid, speed) = slide_from(&d, mv, bits, none);
         assert_eq!(slid, want, "{why} at {speed} m/s");
     }
-    // a Medium halo still slides from a jog
+    // a Medium tank still slides from a jog
     assert!(slide_from(&d, Vec2::Y, 0, WeightClass::Medium).0);
     // releasing forward a moment before the crouch still slides on the momentum
     let level = flat_level();

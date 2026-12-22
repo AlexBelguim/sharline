@@ -7,7 +7,7 @@
 //! metre). AP rounds have more power and lose less (`Round::loss` scales the loss). The bullet stops at a material
 //! that stops everything (concrete, brick, a house's outer wall, heavy metal, the ground), inside a material where its
 //! power runs out, or at the surface past `max_surfaces`. Volumes that touch or overlap along the ray (a wall built of
-//! several pieces) are one surface. The halo is not a surface: it keeps its own rules (`combat`).
+//! several pieces) are one surface. The shield is not a surface: it keeps its own rules (`combat`).
 //!
 //! The host re-traces every claimed hit with the same rules and the same collision (`hitbox::validate_claim`), so a
 //! client cannot claim a hit through something its bullet could not pass, and the damage multiplier is the host's.

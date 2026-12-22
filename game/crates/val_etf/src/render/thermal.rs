@@ -254,7 +254,7 @@ mod tests {
             let d = vetf_sim::GameData::embedded();
             let mut v = Vitals {
                 health: vetf_sim::combat::Health::new(d.armor.zone_hp),
-                halo: vetf_sim::combat::HaloState::full(&vetf_sim::combat::HaloSpec::NONE),
+                shield: Default::default(),
                 wounds: Default::default(),
                 respawn_s: 0.0,
                 protected_s: 0.0,

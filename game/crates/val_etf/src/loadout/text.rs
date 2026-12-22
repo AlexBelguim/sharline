@@ -5,9 +5,7 @@
 use super::model::WeaponStats;
 use super::ui_data::LoadoutUiData;
 use vetf_sim::GameData;
-use vetf_sim::Zone;
-use vetf_sim::data::{AmmoChoice, AmmoKind, ArmorStats, AttachmentSpec, WeaponSpec, WeightClass, Zoom};
-use vetf_sim::gear::HaloChoice;
+use vetf_sim::data::{AmmoChoice, AmmoKind, AttachmentSpec, WeaponSpec, Zoom};
 
 pub const MINUS: char = '\u{2212}';
 
@@ -336,36 +334,14 @@ pub fn weapon_subtitle(ui: &LoadoutUiData, spec: &WeaponSpec) -> String {
     }
 }
 
-#[allow(dead_code)] // for the other hub screens' halo summaries
-/// The halo's tier label: `T2` when every covered arc shares it, `T1–T3` when mixed, None without a halo.
-/// The second value is the highest tier (the label's colour).
-pub fn tier_label(tiers: &vetf_sim::ZoneTable<u8>) -> Option<(String, u8)> {
-    let lit: Vec<u8> = tiers.iter().map(|(_, t)| *t).filter(|t| *t > 0).collect();
-    let (lo, hi) = (*lit.iter().min()?, *lit.iter().max()?);
-    Some((if lo == hi { format!("T{hi}") } else { format!("T{lo}–T{hi}") }, hi))
+/// Tank and vial grades as they are written on them: `I` to `IV` (0: nothing).
+pub fn grade_numeral(grade: u8) -> &'static str {
+    ["", "I", "II", "III", "IV"][usize::from(grade.min(vetf_sim::shield::GRADES))]
 }
 
-/// A halo in a few words: `T2 HALO`, `T1–T3 HALO`, `NO HALO` (one kind of halo: DIRECTION_LOG 41).
-pub fn halo_name(halo: &HaloChoice, armor: &vetf_sim::data::ArmorFile) -> String {
-    match tier_label(&halo.tiers(armor)) {
-        Some((t, _)) => format!("{t} HALO"),
-        None => "NO HALO".into(),
-    }
-}
-
-/// A halo's arcs in one line: `H3 T3 A1 L1`.
-pub fn arcs_line(tiers: &vetf_sim::ZoneTable<u8>) -> String {
-    Zone::ALL.iter().map(|z| format!("{}{}", &z.label()[..1], tiers[*z])).collect::<Vec<_>>().join(" ")
-}
-
-/// A deathmatch armor pick's name: `NO HALO` (tier 0), `T1`, `T2`, ...
-pub fn armor_pick(tier: u8) -> String {
-    if tier == 0 { "NO HALO".into() } else { format!("T{tier}") }
-}
-
-/// The arcs of a deathmatch armor pick: `H3 T3 A1 L1`, or `no shield` for no halo (not a row of zeros).
-pub fn armor_pick_arcs(tiers: &vetf_sim::ZoneTable<u8>) -> String {
-    if tiers.iter().all(|(_, t)| *t == 0) { "no shield".into() } else { arcs_line(tiers) }
+/// A shield tank in a few words: `NO SHIELD` (no tank), `SHIELD I` to `SHIELD IV`.
+pub fn tank_name(grade: u8) -> String {
+    if grade == 0 { "NO SHIELD".into() } else { format!("SHIELD {}", grade_numeral(grade)) }
 }
 
 /// A number of points: `0 PTS`, `1 PT`, `4 PTS`.
@@ -393,70 +369,6 @@ pub fn mag_slot_label(mags: u8) -> String {
 /// The MAG popover's note in team deathmatch and free-for-all: `YOU CARRY 6 · ALL WITH YOUR AMMO`.
 pub fn mag_carry(mags: u8) -> String {
     format!("YOU CARRY {mags} · ALL WITH YOUR AMMO")
-}
-
-/// RESULT header from the arcs' tiers: `T2 × 3 ZONES = 6 PTS`, `H2 · T3 · A1 · L0 = 6 PTS`, `NO HALO · 0 PTS`.
-pub fn result_header(tiers: &vetf_sim::ZoneTable<u8>) -> String {
-    let score: u32 = tiers.iter().map(|(_, t)| *t as u32).sum();
-    let Some((_, hi)) = tier_label(tiers) else { return "NO HALO · 0 PTS".into() };
-    let lit: Vec<u8> = tiers.iter().map(|(_, t)| *t).filter(|t| *t > 0).collect();
-    if lit.iter().all(|t| *t == hi) {
-        let n = lit.len();
-        format!("T{hi} × {n} {} = {score} PTS", if n == 1 { "ZONE" } else { "ZONES" })
-    } else {
-        let parts: Vec<String> = Zone::ALL.iter().map(|z| format!("{}{}", &z.label()[..1], tiers[*z])).collect();
-        format!("{} = {score} PTS", parts.join(" · "))
-    }
-}
-
-/// Weight class boxes from the data's bands: `LIGHT ≤ 4`, `MEDIUM 5–8`, `HEAVY ≥ 9`.
-pub fn weight_band_labels(data: &GameData) -> Vec<(WeightClass, String)> {
-    let bands = &data.armor.weight_bands;
-    bands
-        .iter()
-        .enumerate()
-        .map(|(i, (wc, lo, hi))| {
-            let label = if i == 0 {
-                format!("{} ≤ {hi}", wc.label())
-            } else if i + 1 == bands.len() {
-                format!("{} ≥ {lo}", wc.label())
-            } else {
-                format!("{} {lo}–{hi}", wc.label())
-            };
-            (*wc, label)
-        })
-        .collect()
-}
-
-fn title_case(s: &str) -> String {
-    let mut c = s.chars();
-    match c.next() {
-        Some(f) => f.to_uppercase().collect::<String>() + &c.as_str().to_lowercase(),
-        None => String::new(),
-    }
-}
-
-/// WHAT OTHERS SEE: (ALWAYS, ON HIT, ON SCAN). No halo is drawn above a player (DIRECTION_LOG 42): a SCAN reads it, or
-/// with the SCAN switched off (`scan_on` false, `frames.ron` `scan.enabled`) only a hit's flash shows it.
-pub fn what_others_see(ui: &LoadoutUiData, armor: &ArmorStats, scan_on: bool) -> [String; 3] {
-    let Some((label, hi)) = tier_label(&armor.tiers) else {
-        return ["Nothing: no shield".into(), "Hits go straight to health".into(), "No halo".into()];
-    };
-    let mixed = label.contains('–');
-    let colour = ui.tier_colour_name(hi);
-    let always =
-        if scan_on { "Nothing above you: a SCAN reads the halo" } else { "Nothing above you: a hit flashes the halo" }
-            .to_string();
-    let arcs: Vec<String> = Zone::ALL.iter().filter(|z| armor.tiers[**z] > 0).map(|z| title_case(z.label())).collect();
-    let on_hit = if mixed {
-        format!("Lit arcs: {} · hex shards in tier colours · cracks", arcs.join(", "))
-    } else {
-        format!("Lit arcs: {} · {colour} hex shards · cracks", arcs.join(", "))
-    };
-    let cores: u32 = armor.cores.iter().map(|(_, c)| *c as u32).sum();
-    let cap = armor.capacity.round();
-    let on_scan = format!("{label}, {cores} cores, {cap}/{cap}, {}", title_case(armor.weight_class.label()));
-    [always, on_hit, on_scan]
 }
 
 /// One stat row's value text: (value, inline delta) for the stats panel.
@@ -529,13 +441,7 @@ pub fn part_name(a: Option<&AttachmentSpec>) -> String {
 mod tests {
     use super::*;
     use crate::loadout::model::{default_part, parts_with, weapon_stats};
-    use vetf_sim::ZoneTable;
     use vetf_sim::data::AttachmentCategory;
-
-    fn halo(h: u8, t: u8, a: u8, l: u8) -> HaloChoice {
-        let d = GameData::embedded();
-        HaloChoice::of_tiers(ZoneTable { head: h, torso: t, arms: a, legs: l }, &d.armor)
-    }
 
     #[test]
     fn signs_use_the_minus_sign() {
@@ -736,39 +642,16 @@ mod tests {
     }
 
     #[test]
-    fn halo_copy() {
+    fn tank_and_points_copy() {
         let d = GameData::embedded();
-        let ui = LoadoutUiData::embedded();
-        let t2 = halo(2, 2, 2, 0);
-        let tiers = |h: &HaloChoice| h.tiers(&d.armor);
-        assert_eq!(tier_label(&tiers(&t2)), Some(("T2".into(), 2)));
-        assert_eq!(result_header(&tiers(&t2)), "T2 × 3 ZONES = 6 PTS");
-        assert_eq!(halo_name(&t2, &d.armor), "T2 HALO");
-        assert_eq!(arcs_line(&tiers(&t2)), "H2 T2 A2 L0");
+        assert_eq!((0..=4).map(tank_name).collect::<Vec<_>>(), ["NO SHIELD", "SHIELD I", "SHIELD II", "SHIELD III", "SHIELD IV"]);
+        assert_eq!(d.rules.default_loadout.tank, 2);
         assert_eq!((points(0), points(1), points(4)), ("FREE".into(), "1 PT".into(), "4 PTS".into()));
         assert_eq!((pts(0), pts(1)), ("0 PTS".into(), "1 PT".into()));
         assert_eq!(points_total(7, 8), "POINTS 7 / 8");
         assert_eq!(points_total(9, 8), "POINTS 9 / 8");
         assert_eq!(mag_slot_label(6), "MAG ×6");
         assert_eq!(mag_carry(6), "YOU CARRY 6 · ALL WITH YOUR AMMO");
-        let mixed = halo(2, 3, 1, 0);
-        assert_eq!(tier_label(&tiers(&mixed)), Some(("T1–T3".into(), 3)));
-        assert_eq!(result_header(&tiers(&mixed)), "H2 · T3 · A1 · L0 = 6 PTS");
-        let none = halo(0, 0, 0, 0);
-        assert_eq!(result_header(&tiers(&none)), "NO HALO · 0 PTS");
-        assert_eq!(halo_name(&none, &d.armor), "NO HALO");
-        assert_eq!(result_header(&tiers(&halo(0, 1, 0, 0))), "T1 × 1 ZONE = 1 PTS");
-        let bands: Vec<String> = weight_band_labels(&d).into_iter().map(|(_, s)| s).collect();
-        assert_eq!(bands, ["LIGHT ≤ 4", "MEDIUM 5–8", "HEAVY ≥ 9"]);
-        let a = d.armor.resolve_halo(&t2);
-        let see = what_others_see(&ui, &a, true);
-        assert_eq!(see[0], "Nothing above you: a SCAN reads the halo");
-        assert_eq!(see[1], "Lit arcs: Head, Torso, Arms · blue hex shards · cracks");
-        assert_eq!(see[2], "T2, 10 cores, 132/132, Medium");
-        let m = what_others_see(&ui, &d.armor.resolve_halo(&mixed), true);
-        assert!(m[1].contains("hex shards in tier colours"));
-        assert_eq!(what_others_see(&ui, &d.armor.resolve_halo(&none), true)[0], "Nothing: no shield");
-        assert_eq!(what_others_see(&ui, &a, false)[0], "Nothing above you: a hit flashes the halo", "no SCAN");
     }
 
     #[test]

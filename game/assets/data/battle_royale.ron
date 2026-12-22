@@ -66,9 +66,9 @@
             // The last circle closes completely: nobody outlasts it.
             (wait_s: 60.0, shrink_s: 40.0, radius_m: 0.0, damage_per_s: 25.0),
         ],
-        // The circle's damage BYPASSES THE HALO: it is a field that cooks the frame itself, so a halo neither soaks
+        // The circle's damage BYPASSES THE SHIELD: it is a field that cooks the frame itself, so a shield neither soaks
         // nor slows it (heals still buy time). It hits the torso, a vital zone, so it kills without breaking limbs.
-        bypass_halo: true,
+        bypass_shield: true,
         // The circle's damage is dealt in pulses this far apart (the same damage per second).
         tick_s: 0.5,
         // The host's lobby setting CIRCLE SPEED: every wait and shrink times this.
@@ -79,7 +79,7 @@
         ],
     ),
     // What every frame drops with: its frame's own body and the pistol picked on the Loadout screen (the default
-    // sidearm if it picked none), `start_mags` magazines' worth of standard rounds, no halo, no healing items, no
+    // sidearm if it picked none), `start_mags` magazines' worth of standard rounds, no shield tank, no healing items, no
     // throwables. SCRAP CLAW is melee only: it drops with its claw. With `ammo.loose_rounds` (below) one magazine's
     // worth is in the pistol and the rest are loose rounds in the inventory.
     start: (
@@ -211,15 +211,14 @@
         // A bot lands near a random loot spot: up to this far from it each way.
         land_near_loot_m: 12.0,
         // What a bot takes at its loot places, visit by visit (the last repeats). Bots do not empty the players'
-        // boxes: they draw these instead. A gun is bots.ron's for that bot, with gun_mags magazines; halo_tier
-        // raises its halo to that armor tier (the cores of that tier); heals are the robot heals (REPAIR PATCH
-        // field_dressing, SHIELD PATCH arc_patch, REPAIR KIT trauma_kit, SHIELD CELL halo_cell).
+        // boxes: they draw these instead. A gun is bots.ron's for that bot, with gun_mags magazines; tank
+        // gives it a full shield tank of at least that grade; heals are items.ron's (a vial comes in its tank's grade).
         finds: [
             (gun_mags: 3, heals: [("field_dressing", 1)]),
-            (halo_tier: 1, heals: [("arc_patch", 1)]),
-            (gun_mags: 2, halo_tier: 2, heals: [("field_dressing", 1)]),
-            (halo_tier: 3, heals: [("trauma_kit", 1)]),
-            (gun_mags: 2, heals: [("halo_cell", 1)]),
+            (tank: 1, heals: [("vial_1", 1)]),
+            (gun_mags: 2, tank: 2, heals: [("field_dressing", 1)]),
+            (tank: 3, heals: [("trauma_kit", 1)]),
+            (gun_mags: 2, heals: [("vial_1", 2)]),
         ],
     ),
 )

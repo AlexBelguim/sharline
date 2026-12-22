@@ -1,7 +1,7 @@
 //! A raid inventory as the gear the simulation uses (DIRECTION_LOG 40; design/systems/INVENTORY.md sections 4 and 15).
 //!
 //! - **The life's loadout** ([`loadout_of`]): the guns in the gun ports (each on its parts, its magazines the pouch
-//!   magazines that fit it), the halo from the socketed cores, the healing kit from the MED sockets (heal-ring order),
+//!   magazines that fit it), the shield tank from the TANK port, the healing kit from the MED sockets (heal-ring order),
 //!   the throwables from the THROW sockets. The HUD, the weapon and the host keep reading `Loadout` as before.
 //! - **Magazine pouches are the reload wheel's slots** ([`gun_view`]): a gun's magazine slot `k` is pouch `k`. A pouch
 //!   holding a magazine that fits the gun (and is not loaded in another gun) is a slot with that magazine's ammo and
@@ -206,11 +206,12 @@ pub fn loadout_of(inv: &RaidInv, base: &Loadout, data: &GameData) -> (Loadout, G
         }
         map.slot_of[Port::GUNS.iter().position(|x| x == p).unwrap_or(0)] = Some(slot);
     }
-    // The halo: the socketed cores.
-    let armor = data.armor.resolve(&inv.cores);
-    l.halo = crate::combat::HaloSpec::from_armor(&armor);
-    l.weight = armor.weight_class;
-    l.armor_id = armor.id.clone();
+    let grade = match inv.port(Port::Tank).map(|i| &i.kind) {
+        Some(ItemKind::Tank(g)) => *g,
+        _ => 0,
+    };
+    l.tank = data.shield.tank(grade);
+    l.weight = data.shield.weight(grade);
     // The heal ring: the MED sockets in order.
     l.kit.clear();
     for (k, s) in inv.med.iter().enumerate() {

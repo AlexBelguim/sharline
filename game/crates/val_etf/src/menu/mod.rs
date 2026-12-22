@@ -1186,7 +1186,7 @@ fn hints(
 }
 
 /// Rebuild what shows the active loadout when it changes, as the mode HOST GAME is set to takes it (team
-/// deathmatch and free-for-all: one halo, one ammo type).
+/// deathmatch and free-for-all: one shield tank, one ammo type).
 fn refresh_bound(
     active: Res<ActiveLoadout>,
     host: Res<HostSettings>,
@@ -1227,7 +1227,7 @@ fn refresh_bound(
             Bound::Lines => {
                 let line = copy::loadout_line(&active.0, &s, &data);
                 let slots = copy::mag_slots(&s);
-                let one_ammo = s.one_ammo().filter(|_| s.one_halo);
+                let one_ammo = s.one_ammo().filter(|_| s.one_kit);
                 ec.with_children(|l| {
                     l.spawn((
                         fonts.role(TextRole::CardLine, line),

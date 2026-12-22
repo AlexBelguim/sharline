@@ -95,6 +95,15 @@ impl InvImages {
                 map.insert(format!("{folder}/{id}"), Pic { handle, size });
             }
         }
+        // The shield tanks' and vials' pictures are their item icons (`tools`: `assets/items/src/registry.py`).
+        for grade in 1..=vetf_sim::shield::GRADES {
+            for (key, name) in [(format!("tanks/{grade}"), "port"), (format!("items/vial_{grade}"), "vial")] {
+                let file = format!("ui/items/{name}_{grade}.png");
+                if let Some(size) = std::fs::read(root.join(&file)).ok().and_then(|b| png_size(&b[..b.len().min(32)])) {
+                    map.insert(key, Pic { handle: server.load(file), size });
+                }
+            }
+        }
         Self(map)
     }
 
@@ -116,6 +125,11 @@ impl InvImages {
 
     pub fn item(&self, item: &str) -> Option<&Pic> {
         self.get(format!("items/{item}"))
+    }
+
+    /// The shield tank of `grade` (none for no tank).
+    pub fn tank(&self, grade: u8) -> Option<&Pic> {
+        self.get(format!("tanks/{grade}"))
     }
 
     pub fn throw(&self, kind: ThrowKind) -> Option<&Pic> {
@@ -167,10 +181,20 @@ mod tests {
             assert!(size(format!("frames/{}.png", f.id)).is_some(), "frame {}", f.id);
         }
         for i in &data.items.items {
-            assert!(size(format!("items/{}.png", i.id)).is_some(), "item {}", i.id);
+            let own = if i.vial > 0 { "../items" } else { "items" };
+            assert!(size(format!("{own}/{}.png", i.id)).is_some(), "item {}", i.id);
         }
         for k in ThrowKind::ALL {
             assert!(size(format!("throws/{}.png", throw_file(k))).is_some(), "throwable {k:?}");
+        }
+    }
+
+    #[test]
+    fn every_shield_tank_has_its_picture() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/ui/items");
+        for grade in 1..=vetf_sim::shield::GRADES {
+            let png = std::fs::read(root.join(format!("port_{grade}.png"))).unwrap_or_default();
+            assert!(png_size(&png).is_some(), "tank {grade}");
         }
     }
 

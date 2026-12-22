@@ -247,31 +247,29 @@ fn walls_block_the_blast() {
     assert_eq!(reach(b, &level.world, at, &far), None, "out of reach");
 }
 
-/// The damage goes through the zone's halo arc first, the rest to health; the full blast kills a bare torso. The
+/// The damage goes through the shield first, the rest to health; the full blast kills a bare torso. The
 /// shooter's own share is `self_mult` of it.
 #[test]
-fn the_blast_goes_through_the_halo_and_the_shooter_takes_a_share() {
+fn the_blast_goes_through_the_shield_and_the_shooter_takes_a_share() {
     let d = data();
     let b = &d.throwables.grenade.blast;
     let spill = &d.weapons.spill_to_torso;
-    let bare = HaloSpec::NONE;
     let mut health = Health::new(d.armor.zone_hp);
-    let mut halo = HaloState::full(&bare);
-    let hit = blast_hit(b.zone, b.damage, spill, &bare, &mut halo, &mut health);
+    let mut shield = ShieldState::default();
+    let hit = blast_hit(b.zone, b.damage, spill, &mut shield, &mut health);
     assert!(hit.died && hit.absorbed == 0.0, "a direct hit kills a bare torso: {hit:?}");
-    let mender = Loadout::default_for(&d, Mode::Tdm).halo;
+    let tank = Loadout::default_for(&d, Mode::Tdm).tank;
     let mut health = Health::new(d.armor.zone_hp);
-    let mut halo = HaloState::full(&mender);
-    let arc = halo.shield[b.zone];
+    let mut shield = ShieldState::full(&tank);
+    let arc = tank.capacity;
     assert!(arc > 0.0);
-    let hit = blast_hit(b.zone, b.damage, spill, &mender, &mut halo, &mut health);
-    assert!((hit.absorbed - arc).abs() < 1e-3 && hit.shield_broke, "the arc first: {hit:?}");
+    let hit = blast_hit(b.zone, b.damage, spill, &mut shield, &mut health);
+    assert!((hit.absorbed - arc).abs() < 1e-3 && hit.shield_broke, "the shield first: {hit:?}");
     assert!((hit.to_hp - (b.damage - arc)).abs() < 1e-3 && !hit.died);
-    assert!(halo.regen_wait_s > 0.0, "it delays the regen");
     // The shooter's own grenade at their feet costs them self_mult of it.
     let mut health = Health::new(d.armor.zone_hp);
-    let mut halo = HaloState::full(&bare);
-    let own = blast_hit(b.zone, b.damage * b.self_mult, spill, &bare, &mut halo, &mut health);
+    let mut shield = ShieldState::default();
+    let own = blast_hit(b.zone, b.damage * b.self_mult, spill, &mut shield, &mut health);
     assert!((own.to_hp - b.damage * b.self_mult).abs() < 1e-3 && !own.died);
     assert!(health.hp[b.zone] > d.armor.zone_hp[b.zone] * 0.5, "a grenade jump costs a little");
 }

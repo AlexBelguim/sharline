@@ -19,7 +19,6 @@ pub const GRADES: u8 = 4;
 pub struct ShieldFile {
     pub capacity: [f32; GRADES as usize],
     pub weight: [WeightClass; GRADES as usize],
-    pub refill_s: [f32; GRADES as usize],
 }
 
 const EMBEDDED: &str = include_str!("../../../assets/data/shield.ron");
@@ -35,9 +34,6 @@ impl ShieldFile {
     pub fn check(&self) -> Result<(), String> {
         if self.capacity[0] <= 0.0 || self.capacity.windows(2).any(|w| w[1] <= w[0]) {
             return Err("shield: every grade must hold more than the one below it".into());
-        }
-        if self.refill_s.iter().any(|s| *s <= 0.0) {
-            return Err("shield: a refill takes time".into());
         }
         Ok(())
     }
@@ -67,6 +63,10 @@ fn slot(grade: u8) -> Option<usize> {
 pub struct Tank {
     pub grade: u8,
     pub capacity: f32,
+}
+
+impl Tank {
+    pub const NONE: Tank = Tank { grade: 0, capacity: 0.0 };
 }
 
 /// Why a vial cannot go in.
@@ -132,6 +132,12 @@ impl ShieldState {
         self.can_refill(file, tank, vial)?;
         *self = Self { fuel: file.capacity(vial).min(tank.capacity), grade: vial };
         Ok(())
+    }
+
+    /// The tank was swapped for `tank`: the fuel moves over, as much as the new one holds.
+    pub fn refit(&mut self, tank: &Tank) {
+        self.fuel = self.fuel.min(tank.capacity);
+        self.grade = self.grade.min(tank.grade);
     }
 
     /// Burn up to `amount` of fuel; returns what was burned and whether that emptied the tank.
@@ -216,6 +222,7 @@ mod tests {
     fn no_tank_no_shield() {
         let tank = file().tank(0);
         let mut s = ShieldState::full(&tank);
+        assert_eq!(tank, Tank::NONE);
         assert!(!s.is_up());
         assert_eq!(s.absorb_plain(30.0, 1.0).to_hp, 30.0);
         assert_eq!(s.refill(file(), &tank, 1), Err(VialRefused::NoTank));
@@ -236,6 +243,18 @@ mod tests {
         s.burn(1.0);
         assert_eq!(s.refill(f, &tank, 2), Err(VialRefused::Full), "a thinner vial never lowers it");
         assert!(s.fuel > f.capacity(2));
+    }
+
+    #[test]
+    fn a_swapped_tank_takes_what_fuel_it_can_hold() {
+        let f = file();
+        let mut s = ShieldState::full(&f.tank(3));
+        s.refit(&f.tank(4));
+        assert_eq!((s.fuel, s.grade), (f.capacity(3), 3), "a bigger tank comes with no fuel of its own");
+        s.refit(&f.tank(1));
+        assert_eq!((s.fuel, s.grade), (f.capacity(1), 1));
+        s.refit(&Tank::NONE);
+        assert_eq!(s, ShieldState::default());
     }
 
     #[test]

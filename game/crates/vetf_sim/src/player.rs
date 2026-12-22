@@ -1,19 +1,20 @@
 //! One player's full fixed-tick step (movement + weapon), shared by the host and predicting clients.
 
-use crate::combat::{Bleeding, HaloSpec, Health};
-use crate::data::{AmmoChoice, ArmorStats, Ballistics, GameData, Mode, Ruleset, WeightClass};
+use crate::combat::{Bleeding, Health};
+use crate::data::{AmmoChoice, Ballistics, GameData, Mode, Ruleset, WeightClass};
 use crate::grenade;
 use crate::input::InputFrame;
 use crate::items::{ItemEvents, ItemState, KitSlot};
 use crate::level::Level;
 use crate::movement::{self, MoveEvents, MoveMode, MoveModifiers, MoveState, Stance};
+use crate::shield::Tank;
 use crate::throwable::{self, Launch, ThrowKind, ThrowKit, ThrowStyle};
 use crate::weapon::{WeaponAction, WeaponEnv, WeaponEvents, WeaponLoadout, WeaponSlot, WeaponState};
 use crate::zone::ZoneSet;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
-/// Everything fixed for one life: guns, magazines, attachments, halo and the mode's healing kit.
+/// Everything fixed for one life: guns, magazines, attachments, the shield tank and the mode's healing kit.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Loadout {
     /// The PRIMARY: every loadout carries one, and each life starts with it in hand.
@@ -24,8 +25,8 @@ pub struct Loadout {
     /// The SIDEARM, where the mode allows one.
     #[serde(default)]
     pub sidearm: Option<WeaponLoadout>,
-    pub armor_id: String,
-    pub halo: HaloSpec,
+    /// The shield tank in the forearms ([`crate::shield`]).
+    pub tank: Tank,
     pub weight: WeightClass,
     /// Healing items in heal-ring order.
     pub kit: Vec<KitSlot>,
@@ -38,15 +39,15 @@ pub struct Loadout {
 }
 
 impl Loadout {
-    pub fn new(weapon: WeaponLoadout, armor: &ArmorStats, kit: Vec<KitSlot>) -> Self {
+    /// A gun and a shield tank of `grade` (0: none), with `mode`'s healing kit for it.
+    pub fn new(data: &GameData, weapon: WeaponLoadout, grade: u8, mode: Mode) -> Self {
         Self {
             weapon,
             primary2: None,
             sidearm: None,
-            armor_id: armor.id.clone(),
-            halo: HaloSpec::from_armor(armor),
-            weight: armor.weight_class,
-            kit,
+            tank: data.shield.tank(grade),
+            weight: data.shield.weight(grade),
+            kit: data.items.kit(mode, grade),
             throws: ThrowKit::default(),
             frame: String::new(),
         }
@@ -91,30 +92,20 @@ impl Loadout {
         Self { primary2, sidearm, ..self }
     }
 
-    /// What a SCAN reads of this player (DIRECTION_LOG 42): each body part's HALO CORES, tier, shield now and shield
-    /// at full, and the weight class. `halo` is the player's live shield ([`crate::combat::HaloState`], in `Vitals`).
-    /// Shields stay off the wire: only the host (`crate::scan::readout` builds the SCAN result from this) and the
-    /// player themselves (their own comes back in `OwnShield`) have a player's halo.
-    pub fn halo_readout(&self, halo: &crate::combat::HaloState) -> HaloReadout {
-        HaloReadout {
-            cores: self.halo.cores,
-            tiers: self.halo.tiers,
-            shield: halo.shield,
-            capacity: self.halo.capacity,
-            weight: self.weight,
-        }
+    /// The same loadout with a tank of `grade`.
+    pub fn with_tank(self, data: &GameData, grade: u8) -> Self {
+        Self { tank: data.shield.tank(grade), weight: data.shield.weight(grade), ..self }
     }
 
     /// The default loadout of `mode`: `rules.ron`'s, with its sidearm where the mode carries one.
     pub fn default_for(data: &GameData, mode: Mode) -> Self {
-        let armor = data.armor.resolve(&data.rules.default_loadout.halo);
         let l = &data.rules.default_loadout;
         let sidearm = l
             .sidearm
             .as_deref()
             .filter(|_| data.rules.weapon_slots.get(mode).sidearm)
             .and_then(|id| extra_gun(data, id, &[], &[AmmoChoice::STANDARD], data.rules.weapon_slots.sidearm_mags));
-        Self::new(WeaponLoadout::default_for(data), &armor, data.items.kit(mode))
+        Self::new(data, WeaponLoadout::default_for(data), l.tank, mode)
             .with_throws(data.rules.throw_kit(mode))
             .with_arms(None, sidearm)
     }
@@ -145,20 +136,6 @@ impl Loadout {
         let n = slots.len().max(1);
         slots[if back { (i + n - 1) % n } else { (i + 1) % n }]
     }
-}
-
-/// A player's halo as a SCAN shows it ([`Loadout::halo_readout`]).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct HaloReadout {
-    /// HALO CORES socketed per body part.
-    pub cores: crate::zone::ZoneTable<u8>,
-    /// Each part's tier (0: no shield there).
-    pub tiers: crate::zone::ZoneTable<u8>,
-    /// Shield left per arc, and at full.
-    pub shield: crate::zone::ZoneTable<f32>,
-    pub capacity: crate::zone::ZoneTable<f32>,
-    /// The sum of the tiers through `armor.ron` `weight_bands`.
-    pub weight: WeightClass,
 }
 
 /// An extra gun (PRIMARY 2, the SIDEARM) with `mags` magazines of `ammo` (its first entry: the loadout's one ammo type
@@ -277,7 +254,7 @@ pub struct ThrowEvents {
     pub slashed: bool,
 }
 
-/// What changes a player's speed: the gun they carry, an item in use, wounds, a streak's bounty, the halo's
+/// What changes a player's speed: the gun they carry, an item in use, wounds, a streak's bounty, the shield tank's
 /// weight and the frame (its `move_speed_mult`; SCRAP CLAW's speed burst and raised guard). Aiming and firing never
 /// do (user direction 2026-10-08).
 pub fn move_modifiers(
@@ -306,7 +283,7 @@ pub fn move_modifiers(
     if wounds.tag_slow_s > 0.0 {
         speed *= 1.0 - data.combat.wounded.tag_slow_frac;
     }
-    // An EMP stun slows in proportion to its strength (one kind of halo since DIRECTION_LOG 41: nothing resists it).
+    // An EMP stun slows in proportion to its strength (nothing resists it).
     if wounds.jammed() {
         let e = &data.throwables.emp;
         speed *= 1.0 - e.slow * wounds.emp_power.clamp(0.0, 1.0);
@@ -665,7 +642,7 @@ mod tests {
         assert!(slow / free > 0.7 && slow / free < 0.9, "{free} -> {slow}");
     }
 
-    /// Every loadout slides from its own run (review: a Heavy halo with the Warden jogged at 3.93 m/s, under the old
+    /// Every loadout slides from its own run (review: a Heavy tank with the Warden jogged at 3.93 m/s, under the old
     /// fixed 4.0 m/s threshold): every weight class with every gun, bare and with its slowest part in each
     /// category, slides from a forward jog without sprint; a walk never slides.
     #[test]

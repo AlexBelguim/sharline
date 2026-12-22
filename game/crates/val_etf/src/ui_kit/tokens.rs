@@ -221,7 +221,7 @@ pub const HANGAR_PANEL_HI: Color = hexa(0x272A42, 0.94);
 pub const HANGAR_STROKE: Color = white(0.11);
 pub const CORAL: Color = hex(0xE86C56);
 pub const ICE: Color = hex(0xB3EDFF);
-// halo tiers (index 0 = unlit): white, blue, violet, gold; IV moved off crane yellow (CANON 62)
+// shield grades (index 0 = unlit): white, blue, violet, gold; IV moved off crane yellow (CANON 62)
 pub const TIERS: [Color; 5] = [T0, T1, T2, T3, T4];
 pub const UNLIT: Color = T0;
 // teams are relative: ally is always you and your team

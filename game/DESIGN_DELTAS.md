@@ -4482,3 +4482,30 @@ DIRECTION_LOG 73-75. Code: `vetf_art/src/harbour/surface.rs` (data, uniform, the
   - Limits: a mover that parked on covered ground when it appeared keeps the cover under its first place away
     (movers' faces are read once, where they appear). A ground triangle more than 64 cells across grows nothing
     (far hills). Seabeds: a paint with a cover grows it under water too; give an underwater ground its own paint.
+
+## 109. The liquid shield (2026-12-22, DIRECTION_LOG 83)
+
+Replaces the halo (sections on halo cores, arcs, tier caps and worn plates no longer apply).
+
+- **Rules** (`vetf_sim` `shield.rs`, `shield.ron`): `Tank { grade, capacity }` on the loadout, `ShieldState { fuel, grade }`
+  on the life. A bullet burns `damage x pen[tank grade]`; the round that empties the tank carries the rest on to health.
+  Energy weapons, fire, blasts and the claw go through the same pool; gas still goes round it. No recharge, so an EMP has
+  nothing to hold any more.
+- **Vials** (`items.ron` `vial_1..4`): fill the tank to the vial's own capacity, `TankTooWeak` in a lesser tank. Kits hand
+  out the grade of the loadout's own tank. A life, a streak reward and a captured frontline zone fill it.
+- **Loadout**: one tank costs 1 / 2 / 3 / 5 points and weighs Light / Medium / Medium / Heavy. Old saved loadouts and
+  presets read as the tank of their best head or torso tier.
+- **Raids**: a SHIELD port in place of the core sockets; shield ports (the grade, `ItemKind::Tank` in the code) and vials
+  are loot. One found is empty.
+- **Net** (protocol 50): the tank's grade is public; fuel goes to its owner only (`OwnShield`); a hit confirm carries the
+  fuel's grade for its colour.
+- **Balance** (`tests/balance.rs`): torso shots are unchanged. Heads no longer have a pool of their own, so a spray that
+  climbs into the head kills sooner (Mako, grade II, two body one head: 3 rounds, was 5), and legs and arms are covered
+  too. RIP can no longer be aimed at bare legs under a full shield.
+- **Bots** take cover for a low shield only while they still carry a vial.
+- **Look** (`render/port.rs`, `port_look.ron`): an infill port of the grade on the left forearm of the models listed there
+  (the white frame). The refuel is posed in code over whatever the body does (`pose_refill`, both arms by IK), the same in
+  first and third person: the gun goes away (first person) or hangs on its sling (third), the right hand brings the vial from
+  the hip, jabs it straight in with the thumb on top, and it drains. `render/armor.rs` and its plates are gone.
+- **For a HUD**: `render::port::ShieldReadout` (grade, capacity, fuel, fluid, refuel). The level it shows during a pour is
+  what is coming; the shield has it only when the refuel is done.

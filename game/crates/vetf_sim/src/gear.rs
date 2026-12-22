@@ -1,122 +1,81 @@
-//! Loadout gear: the halo a player builds (its cores per body part, DIRECTION_LOG 41) and the points a whole loadout
+//! Loadout gear: the shield tank a player picks ([`TankChoice`], DIRECTION_LOG 83) and the points a whole loadout
 //! costs. The host (validation) and the Loadout screen (RESULT panel, cost chips) use the same functions, so
 //! they always agree. Team deathmatch and free-for-all price their picks ([`kit_cost`], `rules.ron`
-//! `deathmatch_loadout`: the armor tier, the one ammo type once, the magazine type, the optic) against a budget;
-//! the gun range shows the arc tiers and every magazine's ammo ([`gear_cost`]) with no limit.
+//! `deathmatch_loadout`: the tank, the one ammo type once, the magazine type, the optic) against a budget;
+//! the gun range prices the same picks with no limit.
 
-use crate::data::{
-    AmmoChoice, ArmorFile, ArmorStats, AttachmentCategory, AttachmentSpec, DeathmatchLoadout, GameData, Mode,
-    WeaponSpec,
-};
-use crate::zone::{Zone, ZoneTable};
+use crate::data::{AmmoChoice, AttachmentCategory, AttachmentSpec, DeathmatchLoadout, GameData, Mode, WeaponSpec};
+use crate::shield::{GRADES, ShieldFile, Tank};
 use serde::{Deserialize, Serialize};
 
-/// A halo as a loadout picks it: the HALO CORES socketed in each body part (DIRECTION_LOG 41). A part's tier follows
-/// from its cores (`armor.ron` `cores_per_tier`); no cores anywhere is no halo.
+/// The shield tank a loadout picks: its grade, 1 to 4 (0: none, so no shield).
 ///
-/// Saved files from before the cores (`(core: Mender, tiers: (head: 2, ..))`) still read: each arc's tier becomes that
-/// many whole tiers of cores ([`OLD_CORES_PER_TIER`]); the core type is dropped.
+/// Saved files from before the tanks still read: a halo of cores per body part (`(cores: (head: 4, ..))`) or of tiers
+/// per arc (`(tiers: (head: 2, ..))`) becomes a tank of its best head or torso tier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize)]
-pub struct HaloChoice {
-    pub cores: ZoneTable<u8>,
+pub struct TankChoice {
+    pub grade: u8,
 }
 
-/// The cores a tier took when old saved halos (a core type and a tier per arc) are read: `armor.ron`'s
-/// `cores_per_tier` when the cores came in (a test keeps them equal).
-pub const OLD_CORES_PER_TIER: ZoneTable<u8> = ZoneTable { head: 2, torso: 2, arms: 1, legs: 1 };
-
-impl<'de> Deserialize<'de> for HaloChoice {
+impl<'de> Deserialize<'de> for TankChoice {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
         struct Now {
-            cores: ZoneTable<u8>,
+            grade: u8,
         }
         #[derive(Deserialize)]
-        #[allow(dead_code)]
-        struct Old {
-            #[serde(default)]
-            core: Option<serde::de::IgnoredAny>,
-            tiers: ZoneTable<u8>,
+        struct Parts {
+            head: u8,
+            torso: u8,
+            arms: u8,
+            legs: u8,
         }
         #[derive(Deserialize)]
-        #[serde(untagged)]
-        enum Either {
-            Now(Now),
-            Old(Old),
+        struct Saved {
+            #[serde(default, deserialize_with = "bare")]
+            grade: Option<u8>,
+            #[serde(default, deserialize_with = "bare")]
+            cores: Option<Parts>,
+            #[serde(default, deserialize_with = "bare")]
+            tiers: Option<Parts>,
+        }
+        /// A field that is there, without RON's `Some(..)` round it.
+        fn bare<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<T>, D::Error> {
+            T::deserialize(d).map(Some)
         }
         // The wire (postcard) is not self-describing: only the current shape goes over it.
         if !d.is_human_readable() {
-            return Now::deserialize(d).map(|n| HaloChoice { cores: n.cores });
+            return Now::deserialize(d).map(|n| TankChoice { grade: n.grade });
         }
-        Ok(match Either::deserialize(d)? {
-            Either::Now(n) => HaloChoice { cores: n.cores },
-            Either::Old(o) => HaloChoice { cores: o.tiers.map(|z, t| (*t).min(4) * OLD_CORES_PER_TIER[z]) },
-        })
+        let s = Saved::deserialize(d)?;
+        // The old head and torso took two cores a tier.
+        let old = |p: Parts, per_tier: u8| match p.head.max(p.torso).div_ceil(per_tier) {
+            0 if p.arms.max(p.legs) > 0 => 1,
+            t => t.min(GRADES),
+        };
+        let grade = s.grade.or(s.cores.map(|p| old(p, 2))).or(s.tiers.map(|p| old(p, 1)));
+        Ok(TankChoice { grade: grade.unwrap_or(0) })
     }
 }
 
-impl HaloChoice {
-    pub fn new(cores: ZoneTable<u8>) -> Self {
-        Self { cores }
+impl TankChoice {
+    pub const NONE: TankChoice = TankChoice { grade: 0 };
+
+    /// A tank of `grade` (past the best: the best).
+    pub fn new(grade: u8) -> Self {
+        Self { grade: grade.min(GRADES) }
     }
 
-    /// Whole tiers per part.
-    pub fn of_tiers(tiers: ZoneTable<u8>, armor: &ArmorFile) -> Self {
-        Self { cores: armor.cores_for_tiers(&tiers) }
-    }
-
-    /// Each part's tier.
-    pub fn tiers(&self, armor: &ArmorFile) -> ZoneTable<u8> {
-        armor.tiers_of(&self.cores)
-    }
-
-    /// Every part limited to its sockets and to the loadout tier caps (`caps`, by tier: rare-loot tiers are not for
-    /// loadouts).
-    pub fn capped(self, caps: ZoneTable<u8>, armor: &ArmorFile) -> Self {
-        Self { cores: self.cores.map(|z, c| (*c).min(armor.cores_for_tier(z, caps[z]))) }
-    }
-
-    /// No part above its loadout cap (by tier) or its sockets.
-    pub fn within_caps(&self, caps: ZoneTable<u8>, armor: &ArmorFile) -> bool {
-        Zone::ALL.iter().all(|z| self.cores[*z] <= armor.cores_for_tier(*z, caps[*z]))
-    }
-
-    /// Any core socketed.
-    pub fn is_lit(&self) -> bool {
-        self.cores.iter().any(|(_, c)| *c > 0)
-    }
-
-    /// Protection score: the sum of the parts' tiers (the halo's gear cost and its weight band).
-    pub fn score(&self, armor: &ArmorFile) -> u32 {
-        self.tiers(armor).iter().map(|(_, t)| *t as u32).sum()
-    }
-
-    /// Lowest and highest tier of the covered parts (None without a halo).
-    pub fn tier_range(&self, armor: &ArmorFile) -> Option<(u8, u8)> {
-        let lit: Vec<u8> = self.tiers(armor).iter().map(|(_, t)| *t).filter(|t| *t > 0).collect();
-        Some((*lit.iter().min()?, *lit.iter().max()?))
-    }
-
-    /// The halo of a deathmatch armor tier (1-based; 0 is NO HALO): that tier's arcs in whole tiers of cores. Out of
-    /// range: no halo.
-    pub fn of_tier(kit: &DeathmatchLoadout, tier: u8, armor: &ArmorFile) -> Self {
-        Self::of_tiers(kit.armor_tier(tier).map_or(ZoneTable::splat(0), |a| a.tiers), armor)
-    }
-}
-
-impl ArmorFile {
-    /// Resolve a halo (no caps applied: check [`HaloChoice::within_caps`] first).
-    pub fn resolve_halo(&self, halo: &HaloChoice) -> ArmorStats {
-        self.resolve(&halo.cores)
+    pub fn tank(&self, shield: &ShieldFile) -> Tank {
+        shield.tank(self.grade)
     }
 }
 
 /// The points of a loadout, split as the RESULT panel shows them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct GearCost {
-    /// The halo: the armor tier's points (team deathmatch, free-for-all), or the sum of the arc tiers (the gun
-    /// range).
-    pub halo: u32,
+    /// The shield tank.
+    pub tank: u32,
     /// The ammo: the one type's points, paid once (team deathmatch, free-for-all), or every magazine's (the
     /// gun range).
     pub ammo: u32,
@@ -131,17 +90,7 @@ pub struct GearCost {
 
 impl GearCost {
     pub fn total(&self) -> u32 {
-        self.halo + self.ammo + self.mags + self.optic + self.parts
-    }
-}
-
-/// The gear cost of a loadout with ammo picked per magazine (the gun range): halo arc tiers + each
-/// magazine's ammo `gear_cost`. Ammo the gun cannot load costs nothing here (the host refuses it separately).
-pub fn gear_cost(data: &GameData, weapon: &WeaponSpec, halo: &HaloChoice, mags: &[AmmoChoice]) -> GearCost {
-    GearCost {
-        halo: halo.score(&data.armor),
-        ammo: mags.iter().filter_map(|m| data.ammo_for(weapon, *m)).map(|a| a.gear_cost).sum(),
-        ..GearCost::default()
+        self.tank + self.ammo + self.mags + self.optic + self.parts
     }
 }
 
@@ -185,7 +134,7 @@ pub fn fitted_parts<'a>(data: &'a GameData, weapon: &WeaponSpec, attachments: &[
     out
 }
 
-/// The points of a deathmatch loadout's picks: armor tier `armor` (1-based, 0 NO HALO; out of range: none), the one
+/// The points of a deathmatch loadout's picks: a tank of grade `tank` (0: none), the one
 /// ammo type (paid once: every magazine carries it; ammo the gun cannot load costs nothing here, the host
 /// refuses it separately), and the gun's parts: the magazine type, the optic and the rest (tiered parts and
 /// suppressors, `DeathmatchLoadout::part_points`).
@@ -193,12 +142,12 @@ pub fn kit_cost(
     data: &GameData,
     kit: &DeathmatchLoadout,
     weapon: &WeaponSpec,
-    armor: u8,
+    tank: u8,
     ammo: AmmoChoice,
     attachments: &[String],
 ) -> GearCost {
     let mut cost = GearCost {
-        halo: kit.armor_tier(armor).map_or(0, |a| a.points),
+        tank: kit.tank_points(tank),
         ammo: data.ammo_for(weapon, ammo).map_or(0, |a| a.gear_cost),
         ..GearCost::default()
     };
@@ -213,31 +162,28 @@ pub fn kit_cost(
     cost
 }
 
-/// The points of a loadout in `mode`. Team deathmatch and free-for-all: [`kit_cost`] of the armor tier the
-/// halo makes ([`DeathmatchLoadout::tier_for`]), slot 1's ammo, the magazine type and the optic. The gun range:
-/// [`gear_cost`].
+/// The points of a loadout in `mode`: [`kit_cost`] of its tank, slot 1's ammo and the gun's parts (nothing in a mode
+/// without picks).
 pub fn loadout_cost(
     data: &GameData,
     mode: Mode,
     weapon: &WeaponSpec,
-    halo: &HaloChoice,
+    tank: &TankChoice,
     mags: &[AmmoChoice],
     attachments: &[String],
 ) -> GearCost {
-    match data.rules.fixed_loadout(mode) {
-        Some(kit) => {
-            let ammo = mags.first().copied().unwrap_or(AmmoChoice::STANDARD);
-            kit_cost(data, kit, weapon, kit.tier_for(halo.tiers(&data.armor)), ammo, attachments)
-        }
-        None => gear_cost(data, weapon, halo, mags),
-    }
+    let ammo = mags.first().copied().unwrap_or(AmmoChoice::STANDARD);
+    data.rules
+        .fixed_loadout(mode)
+        .map(|kit| kit_cost(data, kit, weapon, tank.grade, ammo, attachments))
+        .unwrap_or_default()
 }
 
 impl std::ops::Add for GearCost {
     type Output = GearCost;
     fn add(self, o: GearCost) -> GearCost {
         GearCost {
-            halo: self.halo + o.halo,
+            tank: self.tank + o.tank,
             ammo: self.ammo + o.ammo,
             mags: self.mags + o.mags,
             optic: self.optic + o.optic,
@@ -284,111 +230,31 @@ pub fn gear_budget(data: &GameData, mode: Mode) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data::{AmmoKind, WeaponClass, WeightClass};
+    use crate::data::AmmoKind;
 
-    fn tiers(h: u8, t: u8, a: u8, l: u8) -> ZoneTable<u8> {
-        ZoneTable { head: h, torso: t, arms: a, legs: l }
+    /// Halos saved before the tanks read as a tank of their best head or torso tier; the current shape as itself.
+    #[test]
+    fn old_saved_halos_become_a_tank() {
+        let read = |s: &str| ron::from_str::<TankChoice>(s).unwrap().grade;
+        assert_eq!(read("(core: Bulwark, tiers: (head: 2, torso: 3, arms: 1, legs: 0))"), 3);
+        assert_eq!(read("(cores: (head: 4, torso: 4, arms: 0, legs: 0))"), 2);
+        assert_eq!(read("(cores: (head: 3, torso: 8, arms: 0, legs: 0))"), 4);
+        assert_eq!(read("(cores: (head: 0, torso: 0, arms: 2, legs: 1))"), 1);
+        assert_eq!(read("(cores: (head: 0, torso: 0, arms: 0, legs: 0))"), 0);
+        let now = TankChoice::new(3);
+        assert_eq!(read(&ron::to_string(&now).unwrap()), 3, "(the wire: vetf_net's roundtrip tests)");
     }
 
-    /// The halo's cores (DIRECTION_LOG 41): head and torso take 2 cores a tier (an odd core counts at the tier it
-    /// starts), arms and legs 1; every core adds capacity (half a step for an odd one); all four reach T4.
+    /// The gun range prices the same picks as team deathmatch, with no limit.
     #[test]
-    fn a_parts_tier_and_capacity_follow_its_cores() {
-        let d = GameData::embedded();
-        let a = &d.armor;
-        let head: Vec<u8> = (0..=8).map(|c| a.tier_of(Zone::Head, c)).collect();
-        assert_eq!(head, [0, 1, 1, 2, 2, 3, 3, 4, 4]);
-        let legs: Vec<u8> = (0..=4).map(|c| a.tier_of(Zone::Legs, c)).collect();
-        assert_eq!(legs, [0, 1, 2, 3, 4], "arms and legs: a core a tier, T4 with four");
-        assert_eq!(a.tier_of(Zone::Arms, 4), 4);
-        assert_eq!(a.tier_of(Zone::Torso, 20), 4, "never past the sockets");
-        // capacity: whole tiers at the table's value, an odd core half way
-        let cap = |z, c| a.arc_capacity_cores(c, z);
-        assert!((cap(Zone::Torso, 2) - a.arc_capacity(1, Zone::Torso)).abs() < 1e-4);
-        assert!((cap(Zone::Torso, 4) - a.arc_capacity(2, Zone::Torso)).abs() < 1e-4);
-        let half = (a.arc_capacity(1, Zone::Torso) + a.arc_capacity(2, Zone::Torso)) / 2.0;
-        assert!((cap(Zone::Torso, 3) - half).abs() < 1e-4);
-        assert!((cap(Zone::Torso, 1) - a.arc_capacity(1, Zone::Torso) / 2.0).abs() < 1e-4);
-        assert!((cap(Zone::Legs, 4) - a.arc_capacity(4, Zone::Legs)).abs() < 1e-4, "T4 legs: the T4 arc value");
-        for z in Zone::ALL {
-            let caps: Vec<f32> = (0..=a.sockets[z]).map(|c| cap(z, c)).collect();
-            assert!(caps.windows(2).all(|p| p[1] > p[0]), "{z:?}: every core adds capacity: {caps:?}");
-        }
-        // the halo: torso 3 cores is T2 at less than full T2 capacity; the weight class is the sum of tiers
-        let h = HaloChoice::new(tiers(4, 3, 2, 1));
-        let r = a.resolve_halo(&h);
-        assert_eq!(r.tiers, tiers(2, 2, 2, 1));
-        assert_eq!((r.gear_cost, r.weight_class), (7, WeightClass::Medium));
-        assert!(r.arc_capacity.torso < a.arc_capacity(2, Zone::Torso));
-        let t4 = a.resolve_halo(&HaloChoice::new(a.sockets));
-        assert_eq!((t4.tiers, t4.weight_class), (ZoneTable::splat(4), WeightClass::Heavy));
-        // whole tiers of cores: H2 T2 is 4 + 4 cores; mixed H2 T2 A2 is 36 + 60 + 36 (the Loadout spec's example)
-        assert_eq!(HaloChoice::of_tiers(tiers(2, 2, 2, 0), a).cores, tiers(4, 4, 2, 0));
-        let three = a.resolve_tiers(&tiers(2, 2, 2, 0));
-        assert!((three.capacity - 132.0).abs() < 1e-3, "{}", three.capacity);
-        assert_eq!(three.weight_class, WeightClass::Medium);
-        // one regen rule
-        assert_eq!(r.regen(), Some(a.regen));
-    }
-
-    #[test]
-    fn no_cores_is_no_halo() {
-        let d = GameData::embedded();
-        let h = HaloChoice::default();
-        assert!(!h.is_lit());
-        assert_eq!(h.tier_range(&d.armor), None);
-        let a = d.armor.resolve_halo(&h);
-        assert_eq!((a.id.as_str(), a.weight_class, a.capacity, a.gear_cost), ("none", WeightClass::None, 0.0, 0));
-        assert_eq!(a.regen(), None);
-    }
-
-    /// The loadout caps are by tier and limit each part's cores; the sockets limit them in any case.
-    #[test]
-    fn caps_limit_each_part() {
-        let d = GameData::embedded();
-        let caps = d.armor.loadout_tier_caps;
-        let full = HaloChoice::new(d.armor.sockets);
-        assert!(!full.within_caps(caps, &d.armor), "T4 legs and arms are rare loot in a loadout");
-        let capped = full.capped(caps, &d.armor);
-        assert!(capped.within_caps(caps, &d.armor));
-        assert_eq!(capped.tiers(&d.armor), tiers(4, 4, 3, 2));
-        assert_eq!(capped.cores, tiers(8, 8, 3, 2));
-        assert_eq!(capped.score(&d.armor), 13);
-        assert_eq!(capped.tier_range(&d.armor), Some((2, 4)));
-    }
-
-    /// Saved halos from before the cores (a core type and a tier per arc) read as whole tiers of cores; the current
-    /// shape reads as itself; the migration's cores per tier are armor.ron's.
-    #[test]
-    fn old_saved_halos_migrate_to_cores() {
-        let d = GameData::embedded();
-        assert_eq!(OLD_CORES_PER_TIER, d.armor.cores_per_tier);
-        let old: HaloChoice = ron::from_str("(core: Bulwark, tiers: (head: 2, torso: 3, arms: 1, legs: 0))").unwrap();
-        assert_eq!(old.cores, tiers(4, 6, 1, 0));
-        assert_eq!(old.tiers(&d.armor), tiers(2, 3, 1, 0));
-        let now = HaloChoice::new(tiers(3, 5, 2, 4));
-        let text = ron::to_string(&now).unwrap();
-        assert_eq!(ron::from_str::<HaloChoice>(&text).unwrap(), now, "(the wire: vetf_net's roundtrip tests)");
-    }
-
-    /// The full builder's pricing (`gear_cost`: a custom halo's arc tiers plus every magazine's ammo). No mode uses it
-    /// since the gun range takes the deathmatch picks (2026-10-12): the range prices those, with no limit.
-    #[test]
-    fn gear_cost_prices_halo_tiers_plus_every_magazine() {
+    fn the_range_prices_the_picks_with_no_limit() {
         let d = GameData::embedded();
         let mako = d.weapon("ar7_mako").unwrap();
-        let ap = |tier| AmmoChoice { kind: AmmoKind::ArmorPiercing, tier };
-        let ap2 = d.ammo.resolve(WeaponClass::AssaultRifle, ap(2)).unwrap().gear_cost;
-        let h = HaloChoice::of_tiers(tiers(2, 2, 0, 0), &d.armor);
-        let c = gear_cost(&d, mako, &h, &[AmmoChoice::STANDARD, ap(2), ap(2)]);
-        assert_eq!(c, GearCost { halo: 4, ammo: 2 * ap2, ..GearCost::default() });
-        assert_eq!(c.total(), 4 + 2 * ap2);
-        // RIP does not fit a rifle: it is not priced (the host refuses the loadout instead)
-        let rip = AmmoChoice { kind: AmmoKind::Rip, tier: 3 };
-        assert_eq!(gear_cost(&d, mako, &h, &[rip]).ammo, 0);
+        let ap2 = [AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 2 }; 4];
         let drum = ["mag_drum60".to_string()];
-        let range = loadout_cost(&d, Mode::Range, mako, &h, &[ap(2); 4], &drum);
-        assert_eq!(range, loadout_cost(&d, Mode::Tdm, mako, &h, &[ap(2); 4], &drum), "the range prices the picks");
+        let t = TankChoice::new(2);
+        let range = loadout_cost(&d, Mode::Range, mako, &t, &ap2, &drum);
+        assert_eq!(range, loadout_cost(&d, Mode::Tdm, mako, &t, &ap2, &drum));
         assert_eq!(gear_budget(&d, Mode::Tdm), Some(d.rules.tdm.gear_budget));
         assert_eq!(gear_budget(&d, Mode::Range), None);
         assert_eq!(gear_budget(&d, Mode::Ffa), Some(d.rules.ffa.gear_budget));
@@ -404,7 +270,7 @@ mod tests {
         assert_eq!(mag_type(&d, mako, &ids(&["skink_mag_60"])), "mag_30", "another gun's magazine");
     }
 
-    /// Team deathmatch and free-for-all: the armor tier's points, the one ammo type once (whatever the
+    /// Team deathmatch and free-for-all: the tank's points, the one ammo type once (whatever the
     /// magazine count) and the magazine type.
     #[test]
     fn a_deathmatch_loadout_pays_for_its_picks() {
@@ -415,21 +281,19 @@ mod tests {
         let drum = ["optic_holo".to_string(), "mag_drum60".to_string()];
         for mode in [Mode::Tdm, Mode::Ffa] {
             assert_eq!(d.rules.fixed_loadout(mode), Some(kit), "{mode:?}: one loadout for both");
-            let t3 = HaloChoice::of_tier(kit, 3, &d.armor);
+            let t3 = TankChoice::new(3);
             let six = vec![ap(2); kit.mags as usize];
             assert_eq!(
                 loadout_cost(&d, mode, mako, &t3, &six, &drum),
-                GearCost { halo: 3, ammo: 2, mags: 2, ..GearCost::default() }
+                GearCost { tank: 3, ammo: 2, mags: 2, ..GearCost::default() }
             );
             assert_eq!(
                 loadout_cost(&d, mode, mako, &t3, &[ap(2)], &[]),
-                GearCost { halo: 3, ammo: 2, ..GearCost::default() }
+                GearCost { tank: 3, ammo: 2, ..GearCost::default() }
             );
         }
         assert_eq!(kit_cost(&d, kit, mako, 4, AmmoChoice::STANDARD, &[]).total(), 5);
-        assert_eq!(kit_cost(&d, kit, mako, 9, AmmoChoice::STANDARD, &[]).halo, 0, "no such tier");
-        assert_eq!(HaloChoice::of_tier(kit, 4, &d.armor).tiers(&d.armor), d.armor.loadout_tier_caps);
-        assert!(!HaloChoice::of_tier(kit, 0, &d.armor).is_lit());
+        assert_eq!(kit_cost(&d, kit, mako, 9, AmmoChoice::STANDARD, &[]).tank, 0, "no such tier");
     }
 
     /// The variable 1-3x optic costs a point where the fixed 3x and every other optic are free (item 8d), the gun
@@ -439,7 +303,7 @@ mod tests {
         let d = GameData::embedded();
         let kit = &d.rules.deathmatch_loadout;
         let ids = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        let t2 = HaloChoice::of_tier(kit, 2, &d.armor);
+        let t2 = TankChoice::new(2);
         let std = [AmmoChoice::STANDARD];
         for gun in ["ar7_mako", "vk50_warden"] {
             let w = d.weapon(gun).unwrap();
@@ -502,7 +366,7 @@ mod tests {
                     assert!(cost(4, AmmoChoice::STANDARD, mag) <= budget, "{}: T4 + STD + {mag}", w.id);
                 }
                 // every tier with standard ammo and the standard magazine
-                for armor in 1..=kit.armor.len() as u8 {
+                for armor in 1..=GRADES {
                     assert!(cost(armor, AmmoChoice::STANDARD, &w.mag_default) <= budget, "{} T{armor}", w.id);
                 }
             }
@@ -566,7 +430,7 @@ mod tests {
         assert!(!fits(4, ap(3)) && !fits(3, ap(1)), "nor T3 armour with any AP");
         assert!(fits(2, AmmoChoice::STANDARD) && fits(0, ap(2)) && fits(1, ap(1)), "the cheap halves do");
         // the gun range prices them too (its points show, with no limit)
-        let h = HaloChoice::of_tier(kit, 2, &d.armor);
+        let h = TankChoice::new(2);
         assert_eq!(loadout_cost(&d, Mode::Range, mako, &h, &[AmmoChoice::STANDARD], &t3).parts, 6);
         // each category is counted once, first part that fits first (the host refuses doubles separately)
         let doubled = ids(&["grip_t3", "grip_t2", "comp_556_t3"]);

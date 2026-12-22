@@ -3,7 +3,7 @@
 
 use super::run::{Bests, Live, StationAction, StepCtx, YardCore};
 use super::stations::AreaGeo;
-use super::target::{Source, TargetAt, halo_of_tier, ray_sphere};
+use super::target::{Source, TargetAt, ray_sphere};
 use super::*;
 use crate::GameData;
 use crate::combat::PelletLanded;
@@ -290,14 +290,14 @@ fn a_headshot_kills_in_one_and_body_shots_never_do() {
 fn player_rule_targets_take_a_players_damage_through_their_armor() {
     let d = GameData::embedded();
     let (w, a) = mako(&d);
-    // No halo: a Mako headshot (46 x 1.5) beats the head's 45; the torso (120) takes three body shots.
+    // No tank: a Mako headshot (46 x 1.5) beats the head's 45; the torso (120) takes three body shots.
     let mut t = Toughness::new(&d, KillRule::Player, 0);
     assert!(t.shot(&d, &w, &a, &[landed(Zone::Head, 20.0)]).down);
     let mut t = Toughness::new(&d, KillRule::Player, 0);
     assert!(!t.shot(&d, &w, &a, &[landed(Zone::Torso, 20.0)]).down);
     assert!(!t.shot(&d, &w, &a, &[landed(Zone::Torso, 20.0)]).down);
     assert!(t.shot(&d, &w, &a, &[landed(Zone::Torso, 20.0)]).down);
-    // T2 armor soaks the first hits: more shots to down it, and the halo shows the soak.
+    // A grade II tank soaks the first hits: more shots to down it, and the shield shows the soak.
     let shots = |armor: u8| {
         let mut t = Toughness::new(&d, KillRule::Player, armor);
         (1..100).find(|_| t.shot(&d, &w, &a, &[landed(Zone::Torso, 20.0)]).down).unwrap()
@@ -306,9 +306,8 @@ fn player_rule_targets_take_a_players_damage_through_their_armor() {
     assert!(shots(2) > 3 && shots(4) >= shots(2), "{} {}", shots(2), shots(4));
     let mut t = Toughness::new(&d, KillRule::Player, 2);
     let first = t.shot(&d, &w, &a, &[landed(Zone::Torso, 20.0)]);
-    assert!(first.shield > 0.0, "the halo soaked some");
-    assert!(halo_of_tier(&d, 2).tiers.torso > 0 && halo_of_tier(&d, 0).tiers.torso == 0);
-    // Throwables: a blast through the halo, fire, gas straight to health.
+    assert!(first.shield > 0.0, "the shield soaked some");
+    // Throwables: a blast through the shield, fire, gas straight to health.
     let mut t = Toughness::new(&d, KillRule::Player, 2);
     let (s0, h0) = t.left();
     let b = t.blast(&d, Zone::Torso, 40.0);
@@ -784,10 +783,10 @@ fn the_yards_dummies_show_what_hurt_them_and_stand_again() {
     assert!(!geo.in_yard(Vec3::ZERO));
     let id = yard.dummies[0].target.id;
     let (mark, _) = yard.hurt(id, 5, Source::Blast, m.yard.lines, |t| t.blast(&d, Zone::Torso, 60.0)).unwrap();
-    assert!(mark.shield > 0.0, "the T2 halo soaked some of it");
+    assert!(mark.shield > 0.0, "the grade II tank soaked some of it");
     let r = yard.dummies[0].target.readout.clone().unwrap();
     assert_eq!(r.lines[0].source, Source::Blast);
-    assert!(r.shield < halo_of_tier(&d, 2).capacity.iter().map(|(_, c)| *c).sum::<f32>());
+    assert!(r.shield < d.shield.capacity(2));
     for _ in 0..10 {
         yard.hurt(id, 6, Source::Gas, m.yard.lines, |t| t.corrode(&d));
     }

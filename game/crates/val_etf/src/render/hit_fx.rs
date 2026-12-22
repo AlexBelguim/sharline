@@ -7,11 +7,11 @@
 //!   confirm's world point when the claim is not known.
 //! - **Shield flashes**: a shot of ours that a target's shield took lights the shield over the body part it hit: a
 //!   shell over that part's hitbox flashes in the part's tier colour, swells, fades and sheds shards; the shot that
-//!   breaks the part's shield shatters it (more shards and a ring). No halo is drawn over players (DIRECTION_LOG 42),
+//!   breaks the part's shield shatters it (more shards and a ring). Nothing is drawn over players (DIRECTION_LOG 42),
 //!   and other players' shields are not on the wire: the host's [`HitConfirm`] carries the tier of the part our shot
 //!   hit, so we see our own hits' flashes.
 //!
-//! Numbers in `feel.ron` ([`HitFeel`], [`HaloFeel`]).
+//! Numbers in `feel.ron` ([`HitFeel`], [`ShieldFeel`]).
 
 use super::feel::{FeelData, HitFeel, Shards};
 use super::{PlayerVisual, ViewCamera, tier_color, vfov_of};
@@ -65,6 +65,8 @@ pub struct Marker {
     pub kind: HitKind,
     pub head: bool,
     pub broke: bool,
+    /// The grade of the fuel that took it (its colour).
+    pub tier: u8,
     /// The pellets of one shotgun shot it stands for (round 5); 1 for a bullet.
     pub pellets: u8,
     pub age: f32,
@@ -82,6 +84,7 @@ impl Marker {
             kind: confirm.kind,
             head: confirm.zone == Zone::Head,
             broke: confirm.shield_broke,
+            tier: confirm.tier,
             pellets: confirm.pellets.max(1),
             age: 0.0,
         }
@@ -107,7 +110,8 @@ impl Marker {
     pub fn color(&self, enemy: Color) -> (Color, bool) {
         match self.kind {
             HitKind::Kill => (enemy, true),
-            HitKind::Shield => (kit::TIERS[2], self.broke),
+            // In the shield's own colour, so a hit says what you are up against.
+            HitKind::Shield => (kit::tier_color(self.tier.max(1)), self.broke),
             HitKind::Health if self.head => (kit::TIERS[4], self.broke),
             HitKind::Health => (Color::WHITE, self.broke),
         }
@@ -354,7 +358,16 @@ pub fn shield_box(
         .map(|b| (b.center, b.half))
 }
 
-/// A flashing shield shell over a body part: its own material, swelling and fading over its life.
+/// The whole body as the shield covers it: the centre and half size of all its hitboxes, in its own frame.
+pub fn body_box(data: &vetf_sim::GameData, body: u8, stance: vetf_sim::movement::Stance) -> (Vec3, Vec3) {
+    let pose = Pose::new(Vec3::ZERO, 0.0, stance).with_body(body);
+    let (lo, hi) = zone_boxes(data, &pose)
+        .filter(|b| !b.guard)
+        .fold((Vec3::MAX, Vec3::MIN), |(lo, hi), b| (lo.min(b.center - b.half), hi.max(b.center + b.half)));
+    ((lo + hi) * 0.5, (hi - lo) * 0.5)
+}
+
+/// A flashing shield shell over a body part or the whole body: its own material, swelling and fading over its life.
 #[derive(Component, Default)]
 pub(crate) struct ShieldShell {
     age: f32,
@@ -362,6 +375,7 @@ pub(crate) struct ShieldShell {
     /// Its scale at the hit (the hitbox's half size times `shell_scale`).
     base: Vec3,
     color: LinearRgba,
+    alpha: f32,
     material: Handle<StandardMaterial>,
 }
 
@@ -451,31 +465,37 @@ pub(crate) fn flash_shields(
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut seed: Local<u32>,
 ) {
-    let f = &feel.halo;
+    let f = &feel.shield;
     let mut room = f.max_shards.saturating_sub(shards.iter().count());
     for hit in hits.read() {
         let Ok((root, mv, loadout)) = players.get(hit.player) else { continue };
         let body = data.body_of(&loadout.0.frame);
         let Some((center, half)) = shield_box(&data, body, mv.0.stance, hit.zone, hit.local) else { continue };
         let color = tier_color(hit.tier);
-        // The shell: on the player (it follows them), its own material to fade.
+        // The shells, on the player (they follow them), each its own material to fade: bright where the shot met the
+        // shield, and the whole shield faintly round the body (DIRECTION_LOG 83: it is one shield); the last of the fuel
+        // lights all of it.
         let base = half * f.shell_scale;
-        let material = materials.add(StandardMaterial {
-            base_color: Color::from(color * f.shell_glow).with_alpha(f.shell_alpha),
-            unlit: true,
-            alpha_mode: AlphaMode::Blend,
-            ..default()
-        });
-        let sphere = assets.sphere.get_or_insert_with(|| meshes.add(Sphere::new(1.0).mesh().ico(2).unwrap())).clone();
-        commands.spawn((
-            ShieldShell { age: 0.0, life: f.flash_s.max(1e-3), base, color, material: material.clone() },
-            Mesh3d(sphere),
-            MeshMaterial3d(material),
-            Transform::from_translation(center).with_scale(base),
-            NotShadowCaster,
-            NotShadowReceiver,
-            ChildOf(hit.player),
-        ));
+        let sphere = assets.sphere.get_or_insert_with(|| meshes.add(Sphere::new(1.0).mesh().ico(3).unwrap())).clone();
+        let whole = body_box(&data, body, mv.0.stance);
+        let all = if hit.broke { f.shell_alpha } else { f.body_alpha };
+        for (center, base, alpha) in [(center, base, f.shell_alpha), (whole.0, whole.1 * f.shell_scale, all)] {
+            let material = materials.add(StandardMaterial {
+                base_color: Color::from(color * f.shell_glow).with_alpha(alpha),
+                unlit: true,
+                alpha_mode: AlphaMode::Blend,
+                ..default()
+            });
+            commands.spawn((
+                ShieldShell { age: 0.0, life: f.flash_s.max(1e-3), base, color, alpha, material: material.clone() },
+                Mesh3d(sphere.clone()),
+                MeshMaterial3d(material),
+                Transform::from_translation(center).with_scale(base),
+                NotShadowCaster,
+                NotShadowReceiver,
+                ChildOf(hit.player),
+            ));
+        }
         // The shards fly off where the shot met the shell (the part's front without a claim), out from its middle.
         let mid = root.transform_point(center);
         let toward = hit.local.map_or(Vec3::NEG_Z * half.z, |l| l - center);
@@ -557,7 +577,7 @@ pub(crate) fn fade_shells(
     mut shells: Query<(Entity, &mut ShieldShell, &mut Transform)>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    let f = &feel.halo;
+    let f = &feel.shield;
     for (e, mut s, mut t) in &mut shells {
         s.age += time.delta_secs();
         if s.age >= s.life {
@@ -567,7 +587,7 @@ pub(crate) fn fade_shells(
         let (scale, alpha) = shell_look(s.age / s.life, f.pulse_scale);
         t.scale = s.base * scale;
         if let Some(mut m) = materials.get_mut(&s.material) {
-            m.base_color = Color::from(s.color * f.shell_glow).with_alpha(f.shell_alpha * alpha);
+            m.base_color = Color::from(s.color * f.shell_glow).with_alpha(s.alpha * alpha);
         }
     }
 }
@@ -581,7 +601,7 @@ pub(crate) fn fly_shards(
     mut rings: Query<(Entity, &mut BreakRing, &mut Transform), Without<Shard>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    let (dt, f) = (time.delta_secs(), &feel.halo);
+    let (dt, f) = (time.delta_secs(), &feel.shield);
     for (e, mut s, mut t) in &mut shards {
         s.age += dt;
         if s.age >= s.life {
@@ -618,7 +638,7 @@ pub(crate) struct DemoClock {
     hits: u32,
 }
 
-/// `--demo-ui hit-fx`: for screenshots, the nearest other player is hit over and over, cycling through the
+/// `--demo-ui hit-fx`: for screenshots, our view stays on the nearest other player, who is hit over and over, cycling through the
 /// marker kinds (a shield hit, flesh, a headshot, a broken shield, a kill), the shield hits flashing on the part hit
 /// (the broken one shattering), while tracers fly both ways: ours from the gun to them, theirs past our head.
 #[allow(clippy::too_many_arguments)]
@@ -627,7 +647,7 @@ pub(crate) fn demo_hit_fx(
     time: Res<Time>,
     settings: Res<Settings>,
     rig: Res<super::ViewmodelRig>,
-    control: Res<crate::client::LocalControl>,
+    mut control: ResMut<crate::client::LocalControl>,
     me: Query<(&PlayerMove, &PlayerWeapon, &PlayerLoadout), With<Controlled>>,
     players: Query<(&PlayerId, &PlayerMove, &PlayerLook), (With<PlayerVisual>, Without<Controlled>)>,
     mut feedback: ResMut<Feedback>,
@@ -643,6 +663,10 @@ pub(crate) fn demo_hit_fx(
     else {
         return;
     };
+    // Our view stays on them.
+    let to = mv.0.eye_pos() - Vec3::Y * 0.4 - eye;
+    control.yaw = (-to.x).atan2(-to.z);
+    control.pitch = to.y.atan2(to.xz().length());
     let t = time.elapsed_secs();
     if t >= clock.tracer_at {
         clock.tracer_at = t + 0.12;
@@ -685,8 +709,8 @@ pub(crate) fn demo_hit_fx(
     let seq = 1_000_000 + n;
     feedback.claims.push(ClaimedHit { seq, victim: id.0, local });
     let point = mv.0.pos + Quat::from_rotation_y(look.yaw) * local;
-    // The shield hits show a T2 shield (the demo's; a real confirm carries the part's tier).
-    let tier = if kind == HitKind::Shield { 2 } else { 0 };
+    // The shield hits go through the four grades (a real confirm carries the shield's).
+    let tier = if kind == HitKind::Shield { 1 + (n / 5 % 4) as u8 } else { 0 };
     feedback.hits.push(HitConfirm { victim: id.0, zone, kind, shield_broke: broke, seq, point, pellets: 1, tier });
 }
 
@@ -731,7 +755,7 @@ mod tests {
     fn markers_pop_fade_and_take_the_hud_colours() {
         let h = FeelData::embedded().hits;
         let enemy = kit::ENEMY;
-        let mk = |kind, head, broke| Marker { anchor: Anchor::At(Vec3::ZERO), kind, head, broke, pellets: 1, age: 0.0 };
+        let mk = |kind, head, broke| Marker { anchor: Anchor::At(Vec3::ZERO), kind, head, broke, tier: 2, pellets: 1, age: 0.0 };
         assert_eq!(mk(HitKind::Shield, false, false).color(enemy), (kit::TIERS[2], false));
         assert_eq!(mk(HitKind::Shield, false, true).color(enemy), (kit::TIERS[2], true), "a broken arc rings");
         assert_eq!(mk(HitKind::Health, false, false).color(enemy), (Color::WHITE, false));
@@ -793,6 +817,13 @@ mod tests {
         assert_eq!(shield_flash(&c(HitKind::Kill, Zone::Head, 4, true)), Some((Zone::Head, 4, true)));
         assert_eq!(shield_flash(&c(HitKind::Health, Zone::Legs, 2, false)), None, "flesh: the shield was down");
         assert_eq!(shield_flash(&c(HitKind::Shield, Zone::Legs, 0, false)), None, "no tier: nothing to show");
+        // The whole shield is round every part.
+        let d = vetf_sim::GameData::embedded();
+        let (mid, all) = body_box(&d, 0, vetf_sim::movement::Stance::Stand);
+        for z in Zone::ALL {
+            let (c, h) = shield_box(&d, 0, vetf_sim::movement::Stance::Stand, z, None).unwrap();
+            assert!(((c - mid).abs() + h).cmple(all + 1e-4).all(), "{z:?} is inside");
+        }
         // The shell sits over the part's hitbox (an arm hit: that arm), and swells while it fades.
         let d = vetf_sim::GameData::embedded();
         let stand = vetf_sim::movement::Stance::Stand;
@@ -801,7 +832,7 @@ mod tests {
         let left = shield_box(&d, 0, stand, Zone::Arms, Some(Vec3::new(0.4, 1.2, 0.0))).unwrap().0;
         let right = shield_box(&d, 0, stand, Zone::Arms, Some(Vec3::new(-0.4, 1.2, 0.0))).unwrap().0;
         assert!(left.x > 0.0 && right.x < 0.0, "the arm hit: {left} / {right}");
-        let pulse = FeelData::embedded().halo.pulse_scale;
+        let pulse = FeelData::embedded().shield.pulse_scale;
         assert_eq!(shell_look(0.0, pulse), (1.0, 1.0), "at the hit: its size, fully lit");
         let (scale, alpha) = shell_look(0.5, pulse);
         assert!(scale > 1.0 && alpha < 1.0);

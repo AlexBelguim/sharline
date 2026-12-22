@@ -7,7 +7,7 @@
 //! shooter's (dealt), and every kill into the killer's. When a player dies the host sends them a
 //! [`LifeRecap`] of their log; the log starts afresh when they respawn. Everything in it is about the life
 //! that just ended:
-//! - damage taken: one [`DamageLine`] per attacker (their gun, the total, the part the halo took, the
+//! - damage taken: one [`DamageLine`] per attacker (their gun, the total, the part the shield took, the
 //!   distance of their last hit);
 //! - damage dealt: one [`Encounter`] per opponent LIFE, so an opponent who died and came back during your
 //!   life is a new encounter, never summed into the old one as if it were one fight;
@@ -26,7 +26,7 @@ pub struct DamageLine {
     pub player: u64,
     /// The gun of their last hit (a `weapons.ron` id).
     pub weapon: String,
-    /// Damage your halo took.
+    /// Damage your shield took.
     pub shield: f32,
     /// Damage that reached your health.
     pub health: f32,
@@ -53,7 +53,7 @@ pub struct Encounter {
     pub weapon: String,
     /// Your hits per zone (the death screen lights the silhouette where you hit, it shows no numbers).
     pub hits: ZoneTable<u16>,
-    /// Damage their halo took.
+    /// Damage their shield took.
     pub shield: f32,
     /// Damage that reached their health.
     pub health: f32,
@@ -98,7 +98,7 @@ pub struct Hit<'a> {
     /// The shooter's gun (a `weapons.ron` id).
     pub weapon: &'a str,
     pub zone: Zone,
-    /// Damage the victim's halo absorbed.
+    /// Damage the victim's shield absorbed.
     pub shield: f32,
     /// Damage that reached the victim's health.
     pub health: f32,
@@ -212,7 +212,7 @@ impl LifeLog {
     }
 
     /// Who earns an assist for this player's death at `now_s`: everyone but the killer (and this player) who
-    /// dealt at least `min_damage` (halo and health) to this life within `window_s` before it. Team rules are
+    /// dealt at least `min_damage` (shield and health) to this life within `window_s` before it. Team rules are
     /// the host's to apply. The most damage first (the kill feed names the top helper), ties by player id.
     pub fn assisters(&self, killer: Option<u64>, now_s: f64, min_damage: f32, window_s: f32) -> Vec<u64> {
         let mut sums: Vec<(u64, f32)> = Vec::new();
@@ -285,7 +285,7 @@ impl LifeRecap {
         self.killer_line().map(|l| l.from)
     }
 
-    /// (halo, total) damage you took.
+    /// (shield, total) damage you took.
     pub fn taken_totals(&self) -> (f32, f32) {
         self.taken.iter().fold((0.0, 0.0), |(s, t), l| (s + l.shield, t + l.total()))
     }
@@ -330,7 +330,7 @@ mod tests {
         }
     }
 
-    /// Damage taken adds up per attacker, the halo's part apart; the last hit sets the gun, distance and
+    /// Damage taken adds up per attacker, the shield's part apart; the last hit sets the gun, distance and
     /// origin; nothing negative creeps in.
     #[test]
     fn damage_taken_adds_up_per_attacker() {

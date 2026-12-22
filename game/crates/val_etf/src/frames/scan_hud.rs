@@ -19,8 +19,7 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use lightyear::prelude::Controlled;
 use vetf_net::{PlayerId, PlayerInfo, Vitals};
-use vetf_sim::Zone;
-use vetf_sim::scan::{DWELL_STEPS, ScanPart, ScanReadout};
+use vetf_sim::scan::{DWELL_STEPS, ScanReadout};
 
 pub struct ScanHudPlugin;
 
@@ -208,24 +207,14 @@ fn update_ring(
     }
 }
 
-/// A body part's line on the readout: its name, then its tier and cores and the shield left, or a dash with none.
-pub fn part_line(zone: Zone, p: &ScanPart) -> String {
-    let name = match zone {
-        Zone::Head => "HEAD",
-        Zone::Torso => "TORSO",
-        Zone::Arms => "ARMS",
-        Zone::Legs => "LEGS",
-    };
-    if p.tier == 0 {
-        return format!("{name}  —");
+/// The readout's shield line: the tank and the fuel left, EMPTY at nothing, or NO SHIELD without a tank.
+pub fn tank_line(r: &ScanReadout) -> String {
+    let name = crate::loadout::tank_name(r.grade);
+    match (r.grade, r.left_pct) {
+        (0, _) => name,
+        (_, 0) => format!("{name} · EMPTY"),
+        (_, left) => format!("{name} · {left}%"),
     }
-    let cores = match p.cores {
-        0 => String::new(),
-        1 => " · 1 CORE".to_string(),
-        n => format!(" · {n} CORES"),
-    };
-    let left = if p.left_pct == 0 { "BROKEN".to_string() } else { format!("{}%", p.left_pct) };
-    format!("{name}  T{}{cores} · {left}", p.tier)
 }
 
 /// The readout's header: SCAN, the name, and the weight class.
@@ -264,16 +253,14 @@ fn update_readout(
                 h.spawn(fonts.text(header_line(&name, &result.readout), Face::Display, 700, 13.0, kit::TEXT_HI, 0.06));
                 h.spawn(kit::weight_squares(kit::weight_lit(result.readout.weight)));
             });
-            for zone in Zone::ALL {
-                let part = result.readout.parts[zone];
-                let ink = if part.tier == 0 { kit::TEXT_LOW } else { kit::tier_color(part.tier) };
-                p.spawn(Node { column_gap: px(6), align_items: AlignItems::Center, ..default() }).with_children(|r| {
-                    if part.tier > 0 {
-                        r.spawn(kit::tier_pips(&images, part.tier));
-                    }
-                    r.spawn(fonts.text(part_line(zone, &part), Face::Display, 700, 12.0, ink, 0.06));
-                });
-            }
+            let grade = result.readout.grade;
+            let ink = if grade == 0 { kit::TEXT_LOW } else { kit::tier_color(grade) };
+            p.spawn(Node { column_gap: px(6), align_items: AlignItems::Center, ..default() }).with_children(|r| {
+                if grade > 0 {
+                    r.spawn(kit::tier_pips(&images, grade));
+                }
+                r.spawn(fonts.text(tank_line(&result.readout), Face::Display, 700, 12.0, ink, 0.06));
+            });
         });
     }
     // Over their head while they are on screen and alive, else beside the crosshair.
@@ -347,17 +334,14 @@ mod tests {
         assert_eq!(chip_text(0, 0.0, 0.0), None, "idle: nothing");
     }
 
-    /// The readout's lines: tier, cores (once the halo-core model fills them) and the shield left, a dash for a part
-    /// without a shield, BROKEN for one at nothing; the header names the weight class.
+    /// The readout's lines: the tank and the fuel left; the header names the weight class.
     #[test]
     fn the_readout_lines() {
-        let p = |tier, cores, left_pct| ScanPart { tier, cores, left_pct };
-        assert_eq!(part_line(Zone::Head, &p(4, 0, 100)), "HEAD  T4 · 100%");
-        assert_eq!(part_line(Zone::Torso, &p(3, 6, 25)), "TORSO  T3 · 6 CORES · 25%");
-        assert_eq!(part_line(Zone::Arms, &p(0, 0, 0)), "ARMS  —");
-        assert_eq!(part_line(Zone::Legs, &p(1, 1, 0)), "LEGS  T1 · 1 CORE · BROKEN");
-        let r = ScanReadout { parts: vetf_sim::ZoneTable::splat(p(2, 0, 50)), weight: WeightClass::Heavy };
-        assert_eq!(header_line("lark", &r), "LARK · HEAVY");
+        let r = |grade, left_pct| ScanReadout { grade, left_pct, weight: WeightClass::Heavy };
+        assert_eq!(tank_line(&r(4, 100)), "SHIELD IV · 100%");
+        assert_eq!(tank_line(&r(1, 0)), "SHIELD I · EMPTY");
+        assert_eq!(tank_line(&r(0, 0)), "NO SHIELD");
+        assert_eq!(header_line("lark", &r(2, 50)), "LARK · HEAVY");
     }
 
     /// The SCANNED mark points where the scan came from: ahead at the top, behind at the bottom, right to the right.

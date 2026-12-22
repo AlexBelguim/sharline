@@ -32,7 +32,7 @@
 //     Ammo        22.9 %  |   53.4  23.8  15.3   6.2  1.27
 //     Magazine    12.5 %  |   43.2  24.9  20.1  10.3  1.50
 //     Meds        17.7 %  |   43.9  24.9  19.4   9.5  2.35
-//     Core         7.3 %  |   32.3  24.2  24.1  15.6  3.86
+//     Tank         7.3 %  |   32.3  24.2  24.1  15.6  3.86
 //     Gear         7.3 %  |   32.6  24.5  24.3  15.7  2.86
 //     Attachment  12.5 %  |   39.1  22.6  23.7  12.1  2.50
 //     Throwable    6.2 %  |   42.6  24.6  19.9  12.4  0.50
@@ -41,7 +41,7 @@
 //     Ammo        20.8 %  |   50.3  23.7  16.7   7.8  1.60
 //     Magazine    12.5 %  |   39.0  24.4  22.0  12.6  2.00
 //     Meds        16.7 %  |   40.6  24.4  20.8  11.3  2.75
-//     Core         8.3 %  |   27.7  23.2  26.1  18.5  4.50
+//     Tank         8.3 %  |   27.7  23.2  26.1  18.5  4.50
 //     Gear         8.3 %  |   28.0  23.4  26.4  18.7  3.50
 //     Attachment  12.5 %  |   35.2  22.0  25.4  14.5  3.00
 //     Throwable    6.2 %  |   38.5  24.1  21.7  14.8  1.00
@@ -56,22 +56,22 @@
 //   secure_box (SECURE BOX, 3 tickets, pulls 2-3):
 //     Weapon      22.2 %  |   13.0  15.9  29.0  34.0  8.00
 //     Meds        11.1 %  |   15.3  18.6  27.7  30.4  8.00
-//     Core        22.2 %  |   11.5  17.2  28.7  33.7  9.00
+//     Tank        22.2 %  |   11.5  17.2  28.7  33.7  9.00
 //     Gear        22.2 %  |   11.6  17.4  29.0  34.0  8.00
 //     Attachment  22.2 %  |   13.5  16.4  29.9  32.2  8.00
 //   weapon_case (WEAPON CASE, 4 tickets, pulls 2-4):
 //     Weapon      44.8 %  |   33.5  21.3  25.1  16.9  3.12
 //     Magazine    28.1 %  |   47.4  25.5  18.2   7.9  1.00
 //     Attachment  27.1 %  |   35.8  22.1  25.1  14.1  2.92
-//   The battle royale's (design/systems/BATTLE_ROYALE.md). Meds never roll Common (no gauze): UNCOMMON is a REPAIR PATCH,
-//   RARE a SHIELD PATCH, EPIC a REPAIR KIT, LEGENDARY a SHIELD CELL. HALO CORES come in small stacks (Common 1,
-//   Uncommon 1-2, Rare 2-3): the bigger halos come off other robots.
+//   The battle royale's (design/systems/BATTLE_ROYALE.md). Meds never roll Common (no gauze): UNCOMMON is a REPAIR PATCH or a vial,
+//   RARE a denser one, EPIC a REPAIR KIT or VIAL III, LEGENDARY VIAL IV. A TANK is one shield tank: grade I to IV by
+//   rarity.
 //   No magazines there (battle_royale.ron `ammo`, DESIGN_DELTAS 98): rounds instead.
 //   br_supply (SUPPLY CRATE, 6 tickets, pulls 2-4):
 //     Weapon      14.4 %  |   37.3  22.4  23.2  14.3  2.69
 //     Ammo        31.1 %  |   53.3  24.1  15.2   6.2  1.32
 //     Meds        18.9 %  |    0.0  53.9  30.3  11.1  4.71
-//     Core        13.3 %  |   44.8  37.7  13.5   3.8  0.17
+//     Tank        13.3 %  |   44.8  37.7  13.5   3.8  0.17
 //     Gear         7.8 %  |   33.3  25.3  23.7  14.9  2.86
 //     Attachment   7.8 %  |   37.1  22.9  24.2  13.0  2.86
 //     Throwable    6.7 %  |   43.1  25.1  19.4  11.9  0.50
@@ -86,14 +86,14 @@
 //   br_cache (HIGH-TIER CASE, 3 tickets, pulls 2-3):
 //     Weapon      33.3 %  |   13.0  15.9  29.0  34.0  8.00
 //     Meds        11.1 %  |    0.0  22.5  22.5  30.0 25.00
-//     Core        22.2 %  |   11.5  17.2  28.7  33.7  9.00
+//     Tank        22.2 %  |   11.5  17.2  28.7  33.7  9.00
 //     Gear        11.1 %  |   11.6  17.4  29.0  34.0  8.00
 //     Attachment  22.2 %  |   13.5  16.4  29.9  32.2  8.00
 //   br_ground (GROUND, 2 tickets, pulls 1-2):
 //     Weapon       9.1 %  |   42.0  22.6  21.6  11.8  2.00
 //     Ammo        45.5 %  |   56.0  24.0  14.1   5.0  1.00
 //     Meds        27.3 %  |    0.0  58.6  31.6   7.8  2.00
-//     Core         9.1 %  |   52.9  35.3   9.8   2.0  0.00
+//     Tank         9.1 %  |   52.9  35.3   9.8   2.0  0.00
 //     Throwable    9.1 %  |   46.8  25.2  18.0  10.0  0.00
 //   br_ground_gun (GROUND, 2 tickets, pulls 2-2): a gun (with some rounds in it) and some rounds
 //     Weapon      50.0 %  |   42.0  22.6  21.6  11.8  2.00
@@ -105,16 +105,16 @@
         Ammo: (legendary: 0.01, epic: 0.05, rare: 0.15, uncommon: 0.30),
         Magazine: (legendary: 0.01, epic: 0.08, rare: 0.20, uncommon: 0.35),
         Meds: (legendary: 0.02, epic: 0.08, rare: 0.20, uncommon: 0.35),
-        Core: (legendary: 0.03, epic: 0.12, rare: 0.25, uncommon: 0.40),
+        Tank: (legendary: 0.03, epic: 0.12, rare: 0.25, uncommon: 0.40),
         Gear: (legendary: 0.02, epic: 0.12, rare: 0.25, uncommon: 0.40),
         Attachment: (legendary: 0.02, epic: 0.10, rare: 0.25, uncommon: 0.35),
         Throwable: (legendary: 0.00, epic: 0.10, rare: 0.20, uncommon: 0.35),
     },
     // Ticket profiles: item type weights, and rarity chances raised (`raise`) or set per type (`set`).
     tickets: {
-        "plain": (types: {Weapon: 2, Ammo: 4, Magazine: 2, Meds: 3, Core: 1, Gear: 1, Attachment: 2, Throwable: 1}),
+        "plain": (types: {Weapon: 2, Ammo: 4, Magazine: 2, Meds: 3, Tank: 1, Gear: 1, Attachment: 2, Throwable: 1}),
         "good": (
-            types: {Weapon: 3, Ammo: 2, Magazine: 2, Meds: 2, Core: 2, Gear: 2, Attachment: 2, Throwable: 1},
+            types: {Weapon: 3, Ammo: 2, Magazine: 2, Meds: 2, Tank: 2, Gear: 2, Attachment: 2, Throwable: 1},
             raise: (legendary: 0.03, epic: 0.15, rare: 0.20, uncommon: 0.15),
         ),
         "ammo": (types: {Ammo: 1}),
@@ -124,29 +124,28 @@
         "weapon": (types: {Weapon: 3, Magazine: 3, Attachment: 2}),
         "weapon_good": (types: {Weapon: 2, Attachment: 1}, raise: (legendary: 0.03, epic: 0.15, rare: 0.20, uncommon: 0.15)),
         "secure": (
-            types: {Weapon: 2, Core: 2, Gear: 2, Attachment: 2, Meds: 1},
+            types: {Weapon: 2, Tank: 2, Gear: 2, Attachment: 2, Meds: 1},
             raise: (legendary: 0.06, epic: 0.25, rare: 0.25, uncommon: 0.20),
         ),
         "ground": (types: {Ammo: 4, Meds: 3, Magazine: 2, Weapon: 1, Throwable: 1}),
         // The battle royale's (design/systems/BATTLE_ROYALE.md; DIRECTION_LOG 40, 41). Heals never roll Common there (no
-        // SEALANT, gauze): Uncommon is a REPAIR PATCH (field_dressing), Rare a SHIELD PATCH (arc_patch), Epic a REPAIR
-        // KIT (trauma_kit), Legendary a SHIELD CELL (halo_cell). HALO CORE stacks stay small (1-2 cores mostly: upgrades come off other robots).
+        // SEALANT, gauze): the pools are Meds' and Tank's below.
         // NO MAGAZINES in the battle royale (battle_royale.ron `ammo`, DESIGN_DELTAS 98): the br_ tickets' Magazine weight
         // went to Ammo (the same number of tickets, the same rarity chances). Any magazine that still rolls there becomes
         // loose rounds of its calibre, and a looted gun comes part-filled.
         "br_plain": (
-            types: {Weapon: 2, Ammo: 5, Meds: 3, Core: 2, Gear: 1, Attachment: 1, Throwable: 1},
+            types: {Weapon: 2, Ammo: 5, Meds: 3, Tank: 2, Gear: 1, Attachment: 1, Throwable: 1},
             set: {
                 Meds: (legendary: 0.04, epic: 0.10, rare: 0.35, uncommon: 1.0),
-                Core: (epic: 0.03, rare: 0.12, uncommon: 0.45),
+                Tank: (epic: 0.03, rare: 0.12, uncommon: 0.45),
             },
         ),
         "br_good": (
-            types: {Weapon: 3, Ammo: 3, Meds: 2, Core: 2, Gear: 2, Attachment: 2, Throwable: 1},
+            types: {Weapon: 3, Ammo: 3, Meds: 2, Tank: 2, Gear: 2, Attachment: 2, Throwable: 1},
             raise: (legendary: 0.03, epic: 0.12, rare: 0.15, uncommon: 0.15),
             set: {
                 Meds: (legendary: 0.10, epic: 0.25, rare: 0.45, uncommon: 1.0),
-                Core: (legendary: 0.01, epic: 0.08, rare: 0.25, uncommon: 0.50),
+                Tank: (legendary: 0.01, epic: 0.08, rare: 0.25, uncommon: 0.50),
             },
         ),
         "br_weapon": (types: {Weapon: 4, Attachment: 2, Ammo: 4}),
@@ -156,37 +155,37 @@
         "br_ammo": (types: {Ammo: 1}),
         "br_ammo_good": (types: {Ammo: 4}, raise: (epic: 0.10, rare: 0.20, uncommon: 0.20)),
         "br_cache": (
-            types: {Weapon: 3, Core: 2, Attachment: 2, Gear: 1, Meds: 1},
+            types: {Weapon: 3, Tank: 2, Attachment: 2, Gear: 1, Meds: 1},
             raise: (legendary: 0.06, epic: 0.25, rare: 0.25, uncommon: 0.20),
             set: {Meds: (legendary: 0.25, epic: 0.40, rare: 0.50, uncommon: 1.0)},
         ),
         "br_ground": (
-            types: {Ammo: 5, Meds: 3, Weapon: 1, Core: 1, Throwable: 1},
+            types: {Ammo: 5, Meds: 3, Weapon: 1, Tank: 1, Throwable: 1},
             set: {
                 Meds: (legendary: 0.02, epic: 0.08, rare: 0.35, uncommon: 1.0),
-                Core: (epic: 0.02, rare: 0.10, uncommon: 0.40),
+                Tank: (epic: 0.02, rare: 0.10, uncommon: 0.40),
             },
         ),
         "br_ground_gun": (types: {Weapon: 1}),
         "br_ground_ammo": (types: {Ammo: 1}),
         // The containers' own (design/systems/CONTAINERS.md, DIRECTION_LOG 53): weapon parts, the frames' kit, and
         // explosives.
-        "parts": (types: {Attachment: 4, Gear: 1, Core: 1, Ammo: 1}),
+        "parts": (types: {Attachment: 4, Gear: 1, Tank: 1, Ammo: 1}),
         "frame": (
-            types: {Core: 3, Gear: 1, Meds: 1},
+            types: {Tank: 3, Gear: 1, Meds: 1},
             raise: (epic: 0.10, rare: 0.15),
             set: {Meds: (legendary: 0.04, epic: 0.15, rare: 1.0, uncommon: 1.0)},
         ),
         "explosive": (types: {Throwable: 3, Ammo: 1}, raise: (rare: 0.15)),
         // HOLLOW SUN's (design/maps/canyon_reactor/MAP.md 9.2): the Cask Vault's casks, the survey cases, and the
         // flotsam the vent leaves on the Strand and the Bone Bar.
-        "cask": (types: {Weapon: 2, Core: 2, Attachment: 1}, raise: (legendary: 0.08, epic: 0.30, rare: 0.25, uncommon: 0.20)),
+        "cask": (types: {Weapon: 2, Tank: 2, Attachment: 1}, raise: (legendary: 0.08, epic: 0.30, rare: 0.25, uncommon: 0.20)),
         "survey": (types: {Attachment: 3, Ammo: 2, Weapon: 1, Throwable: 1}),
         "survey_good": (types: {Attachment: 2, Weapon: 1}, raise: (legendary: 0.04, epic: 0.12, rare: 0.20)),
-        "flotsam": (types: {Ammo: 3, Meds: 2, Core: 1, Attachment: 1, Throwable: 1}),
+        "flotsam": (types: {Ammo: 3, Meds: 2, Tank: 1, Attachment: 1, Throwable: 1}),
         // Loose loot on a shelf or a desk (design/systems/LOOT_SPAWNS.md): odds and ends; papers-and-pockets loot.
         "shelf": (types: {Ammo: 3, Meds: 3, Magazine: 1, Attachment: 1, Throwable: 1}),
-        "desk": (types: {Meds: 3, Ammo: 2, Attachment: 1, Core: 1}),
+        "desk": (types: {Meds: 3, Ammo: 2, Attachment: 1, Tank: 1}),
     },
     boxes: {
         // `prop` names a procedural container (CONTAINERS.md, harbour/containers.rs): the game draws it, its parts
@@ -322,18 +321,17 @@
             Legendary: [(item: Part("mag_drum60"), weight: 1)],
         },
         Meds: {
-            Common: [(item: Heal("gauze"), weight: 1, count: (1, 3))],
-            Uncommon: [(item: Heal("field_dressing"), weight: 1, count: (1, 2))],
-            Rare: [(item: Heal("arc_patch"), weight: 1, count: (1, 3))],
-            Epic: [(item: Heal("trauma_kit"), weight: 1)],
-            Legendary: [(item: Heal("halo_cell"), weight: 1)],
+            Common: [(item: Heal("gauze"), weight: 1, count: (1, 3)), (item: Heal("vial_1"), weight: 1, count: (1, 2))],
+            Uncommon: [(item: Heal("field_dressing"), weight: 1, count: (1, 2)), (item: Heal("vial_1"), weight: 1, count: (1, 3))],
+            Rare: [(item: Heal("vial_2"), weight: 2, count: (1, 3)), (item: Heal("vial_3"), weight: 1, count: (1, 2))],
+            Epic: [(item: Heal("trauma_kit"), weight: 1), (item: Heal("vial_3"), weight: 1, count: (1, 2))],
+            Legendary: [(item: Heal("vial_4"), weight: 1, count: (1, 2))],
         },
-        Core: {
-            Common: [(item: Core, weight: 1, count: (1, 1))],
-            Uncommon: [(item: Core, weight: 1, count: (1, 2))],
-            Rare: [(item: Core, weight: 1, count: (2, 3))],
-            Epic: [(item: Core, weight: 1, count: (3, 4))],
-            Legendary: [(item: Core, weight: 1, count: (4, 6))],
+        Tank: {
+            Common: [(item: Tank(1), weight: 1)],
+            Uncommon: [(item: Tank(2), weight: 1)],
+            Rare: [(item: Tank(3), weight: 1)],
+            Epic: [(item: Tank(4), weight: 1)],
         },
         Gear: {
             Common: [(item: Rig("rig_sling"), weight: 1), (item: Bag("bag_satchel"), weight: 1)],

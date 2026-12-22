@@ -1,12 +1,12 @@
 //! The main menu's copy: everything it derives from data and state as text (player card, agent tag,
 //! version lines, recent games), as plain functions so they can be tested.
 
+use crate::loadout::text::{grade_numeral, tank_name};
 use crate::loadout::LoadoutSummary;
 use std::net::Ipv4Addr;
 use vetf_net::LoadoutChoice;
 use vetf_sim::GameData;
 use vetf_sim::data::{AmmoKind, AttachmentCategory};
-use vetf_sim::{Zone, ZoneTable};
 
 /// Magazine slots on the MAGS line.
 pub const MAG_SLOTS: usize = vetf_sim::weapon::MAX_MAGS;
@@ -83,43 +83,14 @@ pub fn attachment_short(id: &str, data: &GameData) -> String {
     }
 }
 
-/// Covered arcs as letters and tiers: "H2 T2", "T3 A3" ("" with no halo).
-pub fn arcs_short(tiers: &ZoneTable<u8>) -> String {
-    Zone::ALL
-        .iter()
-        .filter(|z| tiers[**z] > 0)
-        .map(|z| format!("{}{}", zone_letter(*z), tiers[*z]))
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
-pub fn zone_letter(z: Zone) -> char {
-    match z {
-        Zone::Head => 'H',
-        Zone::Torso => 'T',
-        Zone::Arms => 'A',
-        Zone::Legs => 'L',
-    }
-}
-
-/// The halo's tier label: "T2" when every covered arc has one tier, "T1–T4" when mixed, None with no halo.
-/// The second value is the highest tier (the label's colour).
-pub fn tier_label(tiers: &ZoneTable<u8>) -> Option<(String, u8)> {
-    let lit: Vec<u8> = tiers.iter().map(|(_, t)| *t).filter(|t| *t > 0).collect();
-    let (lo, hi) = (*lit.iter().min()?, *lit.iter().max()?);
-    let label = if lo == hi { format!("T{hi}") } else { format!("T{lo}–T{hi}") };
-    Some((label, hi))
-}
-
-/// The player card's loadout line: "Default loadout · AR-7 Mako (holo, std stock, 30 mag) · Mender H2 T2", or
-/// "... · T2 halo H2 T2 A2 L2" where everyone wears the same halo in one armor tier (team deathmatch,
-/// free-for-all).
+/// The player card's loadout line: "Default loadout · AR-7 Mako (holo, std stock, 30 mag) · Shield II", or "... · No
+/// shield" without a tank.
 pub fn loadout_line(choice: &LoadoutChoice, s: &LoadoutSummary, data: &GameData) -> String {
     let d = &data.rules.default_loadout;
     let is_default = choice.weapon == d.primary
         && choice.mags == d.mags
         && choice.attachments == d.attachments
-        && choice.halo == crate::config::halo_from_armor(None, data);
+        && choice.tank == crate::config::tank_from_armor(None, data);
     let name = if is_default { "Default loadout" } else { "Custom loadout" };
     let attachments: Vec<String> = choice.attachments.iter().map(|a| attachment_short(a, data)).collect();
     let weapon = if attachments.is_empty() {
@@ -127,14 +98,8 @@ pub fn loadout_line(choice: &LoadoutChoice, s: &LoadoutSummary, data: &GameData)
     } else {
         format!("{} ({})", s.weapon_name, attachments.join(", "))
     };
-    let arcs = arcs_short(&s.tiers);
-    // One kind of halo (DIRECTION_LOG 41): the armor tier says it where everyone picks one, then its arcs.
-    let halo = match s.armor_tier {
-        Some(t) if t > 0 && s.one_halo => format!("T{t} halo {arcs}"),
-        _ if !arcs.is_empty() => format!("Halo {arcs}"),
-        _ => "No halo".to_string(),
-    };
-    format!("{name} · {weapon} · {halo}")
+    let shield = if s.tank == 0 { "No shield".into() } else { format!("Shield {}", grade_numeral(s.tank)) };
+    format!("{name} · {weapon} · {shield}")
 }
 
 /// The MAGS line: six slots in order, each the short ammo label and type, or None for an unused slot.
@@ -162,22 +127,16 @@ pub fn mags_count(n: usize) -> String {
     format!("× {n}")
 }
 
-/// The agent tag's halo part: the tier label ("T2 HALO", or the armor tier, "T3 HALO") and its colour tier, or None
-/// with no halo (one kind of halo: DIRECTION_LOG 41).
-pub fn agent_halo(s: &LoadoutSummary) -> Option<(String, u8)> {
-    let (label, hi) = match s.armor_tier {
-        Some(0) => return None,
-        Some(t) => (format!("T{t}"), t),
-        None => tier_label(&s.tiers)?,
-    };
-    Some((format!("{label} HALO"), hi))
+/// The agent tag's shield chip: the tank ("SHIELD II") and its grade (the chip's colour), or None without one.
+pub fn agent_tank(s: &LoadoutSummary) -> Option<(String, u8)> {
+    (s.tank > 0).then(|| (tank_name(s.tank), s.tank))
 }
 
-/// The agent tag's micro line after the halo chip: "· LIGHT · AR-7 MAKO", or "NO HALO · AR-7 MAKO".
+/// The agent tag's micro line after the shield chip: "· LIGHT · AR-7 MAKO", or "NO SHIELD · AR-7 MAKO".
 pub fn agent_micro(s: &LoadoutSummary) -> String {
-    match agent_halo(s) {
+    match agent_tank(s) {
         Some(_) => format!("· {} · {}", s.weight.label(), s.weapon_name.to_uppercase()),
-        None => format!("NO HALO · {}", s.weapon_name.to_uppercase()),
+        None => format!("NO SHIELD · {}", s.weapon_name.to_uppercase()),
     }
 }
 
@@ -348,7 +307,7 @@ mod tests {
             weapon: l.primary.clone(),
             mags: l.mags.clone(),
             attachments: l.attachments.clone(),
-            halo: crate::config::halo_from_armor(None, d),
+            tank: crate::config::tank_from_armor(None, d),
             agent: crate::config::DEFAULT_AGENT.into(),
             primary2: None,
             sidearm: None,
@@ -360,13 +319,13 @@ mod tests {
     fn the_player_card_describes_the_default_loadout() {
         let d = GameData::embedded();
         let c = default_choice(&d);
-        // Every mode, the gun range too (user, 2026-10-12): one halo in an armor tier (H2 T2 makes T2), six magazines
+        // Every mode, the gun range too (user, 2026-10-12): one shield tank, six magazines
         // of one ammo type. Team deathmatch and free-for-all count the points against their total; the range has none.
         for mode in MatchMode::ALL {
             let s = summary(&c, &d, mode);
-            let line = "Default loadout · AR-7 Mako (holo, std stock, 30 mag) · T2 halo H2 T2 A2 L2";
+            let line = "Default loadout · AR-7 Mako (holo, std stock, 30 mag) · Shield II";
             assert_eq!(loadout_line(&c, &s, &d), line, "{mode:?}");
-            assert_eq!(agent_halo(&s), Some(("T2 HALO".into(), 2)));
+            assert_eq!(agent_tank(&s), Some(("SHIELD II".into(), 2)));
             assert_eq!(agent_micro(&s), "· MEDIUM · AR-7 MAKO");
             assert_eq!(s.one_ammo(), Some(("STD".into(), AmmoKind::Standard, 6)));
             assert_eq!(mags_count(6), "× 6");
@@ -379,40 +338,31 @@ mod tests {
     }
 
     #[test]
-    fn other_loadouts_and_no_halo() {
+    fn other_loadouts_and_no_shield() {
         let d = GameData::embedded();
         let ap2 = AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 2 };
         let c = LoadoutChoice {
-            halo: crate::config::halo_from_armor(Some("arm_none"), &d),
+            tank: vetf_sim::gear::TankChoice::NONE,
             mags: vec![ap2, AmmoChoice::STANDARD],
             ..default_choice(&d)
         };
         let s = summary(&c, &d, MatchMode::Range);
         assert!(loadout_line(&c, &s, &d).starts_with("Custom loadout · "));
-        assert!(loadout_line(&c, &s, &d).ends_with(" · No halo"));
-        assert_eq!(agent_halo(&s), None);
-        assert_eq!(agent_micro(&s), "NO HALO · AR-7 MAKO");
+        assert!(loadout_line(&c, &s, &d).ends_with(" · No shield"));
+        assert_eq!(agent_tank(&s), None);
+        assert_eq!(agent_micro(&s), "NO SHIELD · AR-7 MAKO");
         assert_eq!(mag_slots(&s)[0], Some(("AP II".into(), AmmoKind::ArmorPiercing)));
-        // the NO HALO pick (DIRECTION_LOG 18) reads the same in every mode: no tier, no empty halo chip
+        // no tank (DIRECTION_LOG 18) reads the same in every mode: no empty chip
         for mode in MatchMode::ALL {
             let s = summary(&c, &d, mode);
-            assert_eq!((s.armor_tier, s.armor_name.as_str()), (Some(0), "NO HALO"));
-            assert!(loadout_line(&c, &s, &d).ends_with(" · No halo"), "{mode:?}");
-            assert_eq!(agent_halo(&s), None, "{mode:?}");
-            assert_eq!(agent_micro(&s), "NO HALO · AR-7 MAKO", "{mode:?}");
+            assert_eq!(s.tank, 0);
+            assert!(loadout_line(&c, &s, &d).ends_with(" · No shield"), "{mode:?}");
+            assert_eq!(agent_tank(&s), None, "{mode:?}");
+            assert_eq!(agent_micro(&s), "NO SHIELD · AR-7 MAKO", "{mode:?}");
         }
         // a deathmatch loads every magazine with slot 1's AP II
         let tdm = summary(&c, &d, MatchMode::Tdm);
         assert_eq!(tdm.one_ammo().map(|a| a.0), Some("AP II".into()));
-    }
-
-    #[test]
-    fn tier_labels_name_uniform_and_mixed_halos() {
-        let t = |h, t, a, l| ZoneTable { head: h, torso: t, arms: a, legs: l };
-        assert_eq!(tier_label(&t(2, 2, 0, 0)), Some(("T2".into(), 2)));
-        assert_eq!(tier_label(&t(2, 4, 2, 1)), Some(("T1–T4".into(), 4)));
-        assert_eq!(tier_label(&t(0, 0, 0, 0)), None);
-        assert_eq!(arcs_short(&t(0, 3, 3, 0)), "T3 A3");
     }
 
     #[test]

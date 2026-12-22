@@ -1,11 +1,11 @@
-//! Damage pipeline (design/systems/diagrams/damage_flow.png): raw damage -> halo -> zone HP -> result.
+//! Damage pipeline (design/systems/diagrams/damage_flow.png): raw damage -> shield -> zone HP -> result.
 //!
-//! Shield rule (user direction): an arc with shield left takes the whole bullet, scaled by the ammo's
-//! shield-damage multiplier (`pen`) for that arc's tier; zone HP takes nothing until the arc is down, and
-//! the bullet that breaks it carries its leftover on to HP. Runs on the host only. The Mako (pen 1.0) is
-//! checked against `design/systems/tools/slice_data.py` in the tests.
+//! Shield rule (DIRECTION_LOG 83): while there is fuel in the shield tank ([`crate::shield`]) a hit anywhere burns fuel,
+//! scaled by the ammo's shield-damage multiplier (`pen`) for the tank's grade, and zone HP takes nothing; the bullet
+//! that empties the tank carries its leftover on to HP. Runs on the host only.
 
-use crate::data::{AmmoSpec, ArmorStats, BleedSpec, RegenSpec, SpillToTorso, WeaponSpec};
+use crate::data::{AmmoSpec, BleedSpec, SpillToTorso, WeaponSpec};
+use crate::shield::{ShieldState, Tank};
 use crate::zone::{Zone, ZoneSet, ZoneTable};
 use serde::{Deserialize, Serialize};
 
@@ -28,7 +28,7 @@ pub fn falloff(weapon: &WeaponSpec, range_m: f32) -> f32 {
     weapon.min_damage
 }
 
-/// Bullet damage at a range on a zone, before the halo and the ammo's shield / flesh multipliers.
+/// Bullet damage at a range on a zone, before the shield and the ammo's shield / flesh multipliers.
 pub fn raw_damage(weapon: &WeaponSpec, range_m: f32, zone: Zone) -> f32 {
     falloff(weapon, range_m) * weapon.zone_mult[zone]
 }
@@ -171,121 +171,18 @@ impl Health {
     }
 }
 
-// ---------------------------------------------------------------------------------------------- halo
+// ---------------------------------------------------------------------------------------------- one hit
 
-/// Static description of the halo a player wears (DIRECTION_LOG 41): the cores socketed in each body part, and the
-/// tier and shield capacity they give each arc. Replicated with the loadout: what a SCAN reads
-/// ([`crate::player::Loadout::halo_readout`]).
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub struct HaloSpec {
-    pub cores: ZoneTable<u8>,
-    pub tiers: ZoneTable<u8>,
-    pub capacity: ZoneTable<f32>,
-    pub regen: Option<RegenSpec>,
-}
-
-impl HaloSpec {
-    pub const NONE: HaloSpec = HaloSpec {
-        cores: ZoneTable { head: 0, torso: 0, arms: 0, legs: 0 },
-        tiers: ZoneTable { head: 0, torso: 0, arms: 0, legs: 0 },
-        capacity: ZoneTable { head: 0.0, torso: 0.0, arms: 0.0, legs: 0.0 },
-        regen: None,
-    };
-
-    pub fn from_armor(a: &ArmorStats) -> Self {
-        Self { cores: a.cores, tiers: a.tiers, capacity: a.arc_capacity, regen: a.regen() }
-    }
-
-    pub fn coverage(&self) -> ZoneSet {
-        let mut s = ZoneSet::EMPTY;
-        for (z, t) in self.tiers.iter() {
-            if *t > 0 {
-                s.insert(z);
-            }
-        }
-        s
-    }
-
-    pub fn total_capacity(&self) -> f32 {
-        self.capacity.iter().map(|(_, c)| *c).sum()
-    }
-}
-
-/// Live shield state: one pool per arc.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub struct HaloState {
-    pub shield: ZoneTable<f32>,
-    /// Seconds until regen starts again (shared by all arcs).
-    pub regen_wait_s: f32,
-}
-
-/// What the halo did with one hit.
+/// What the shield did with one hit.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Absorb {
-    /// Damage that goes on to zone HP: the leftover of an arc-breaking bullet, or everything when the
-    /// zone is uncovered, its arc is down, or the round slipped past the shield.
+    /// Damage that goes on to zone HP: the leftover of the bullet that emptied the tank, or everything when
+    /// the shield is down or the round slipped past it.
     pub to_hp: f32,
     pub absorbed: f32,
     pub broke: bool,
     pub bypassed: bool,
 }
-
-impl HaloState {
-    pub fn full(spec: &HaloSpec) -> Self {
-        Self { shield: spec.capacity, regen_wait_s: 0.0 }
-    }
-
-    pub fn total(&self) -> f32 {
-        self.shield.iter().map(|(_, s)| *s).sum()
-    }
-
-    /// A bullet of `damage` (falloff, zone and ammo damage multipliers applied) hits `zone`.
-    ///
-    /// While the zone's arc holds, the shield takes `damage x pen[tier]` and HP takes nothing; the bullet
-    /// that breaks the arc carries its leftover (converted back by `/ pen`) on to HP. `bypass_roll` in
-    /// [0, 1) lets a round with a bypass chance slip past the shield entirely.
-    pub fn absorb(&mut self, spec: &HaloSpec, zone: Zone, damage: f32, ammo: &AmmoSpec, bypass_roll: f32) -> Absorb {
-        let tier = spec.tiers[zone];
-        let shield = &mut self.shield[zone];
-        if tier == 0 || *shield <= 0.0 {
-            return Absorb { to_hp: damage * ammo.flesh_mult, ..Default::default() };
-        }
-        if bypass_roll < ammo.bypass_chance {
-            return Absorb { to_hp: damage * ammo.flesh_mult, bypassed: true, ..Default::default() };
-        }
-        let pen = ammo.pen_for_tier(tier);
-        let shield_dmg = damage * pen;
-        let absorbed = shield.min(shield_dmg);
-        *shield -= absorbed;
-        let broke = *shield <= 0.0;
-        if broke {
-            *shield = 0.0;
-        }
-        let leftover = if pen > 0.0 { (shield_dmg - absorbed) / pen } else { 0.0 };
-        Absorb { to_hp: leftover * ammo.flesh_mult, absorbed, broke, bypassed: false }
-    }
-
-    /// Any damage taken (shield or HP) delays regen; a break delays it longer.
-    pub fn on_damaged(&mut self, spec: &HaloSpec, broke: bool) {
-        if let Some(r) = spec.regen {
-            let wait = if broke { r.delay_after_break_s } else { r.delay_s };
-            self.regen_wait_s = self.regen_wait_s.max(wait);
-        }
-    }
-
-    pub fn tick(&mut self, spec: &HaloSpec, dt: f32) {
-        let Some(r) = spec.regen else { return };
-        if self.regen_wait_s > 0.0 {
-            self.regen_wait_s = (self.regen_wait_s - dt).max(0.0);
-            return;
-        }
-        for z in Zone::ALL {
-            self.shield[z] = (self.shield[z] + r.rate_per_s * dt).min(spec.capacity[z]);
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------------------------- one hit
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct HitReport {
@@ -310,7 +207,7 @@ impl HitReport {
     }
 }
 
-/// Resolve one bullet against a target's halo and health (steps 4-6 of the damage flow).
+/// Resolve one bullet against a target's shield and health (steps 4-6 of the damage flow).
 /// `spill` is the base limb -> torso spill; the ammo scales it. `bypass_roll` is a deterministic [0, 1)
 /// roll for rounds with a bypass chance (pass 1.0 for "never").
 #[allow(clippy::too_many_arguments)]
@@ -320,40 +217,39 @@ pub fn resolve_hit(
     range_m: f32,
     zone: Zone,
     spill: &SpillToTorso,
-    halo_spec: &HaloSpec,
-    halo: &mut HaloState,
+    tank: &Tank,
+    shield: &mut ShieldState,
     health: &mut Health,
     bypass_roll: f32,
 ) -> HitReport {
     let raw = bullet_damage(weapon, ammo, range_m, zone);
-    resolve_damage(raw, ammo, zone, spill, halo_spec, halo, health, bypass_roll)
+    resolve_damage(raw, ammo, zone, spill, tank, shield, health, bypass_roll)
 }
 
-/// A bullet's damage on `zone` at `range_m` with this ammo, before the halo. A slug carries its damage further: the
+/// A bullet's damage on `zone` at `range_m` with this ammo, before the shield. A slug carries its damage further: the
 /// gun's falloff, stretched by the round's `range_mult`.
 fn bullet_damage(weapon: &WeaponSpec, ammo: &AmmoSpec, range_m: f32, zone: Zone) -> f32 {
     raw_damage(weapon, range_m / ammo.range_mult.max(1e-3), zone) * ammo.damage_mult
 }
 
-/// `raw` damage (falloff, zone, ammo and walls applied) through the halo, then to health.
+/// `raw` damage (falloff, zone, ammo and walls applied) through the shield, then to health.
 #[allow(clippy::too_many_arguments)]
 fn resolve_damage(
     raw: f32,
     ammo: &AmmoSpec,
     zone: Zone,
     spill: &SpillToTorso,
-    halo_spec: &HaloSpec,
-    halo: &mut HaloState,
+    tank: &Tank,
+    shield: &mut ShieldState,
     health: &mut Health,
     bypass_roll: f32,
 ) -> HitReport {
-    let a = halo.absorb(halo_spec, zone, raw, ammo, bypass_roll);
+    let a = shield.absorb(tank, raw, ammo, bypass_roll);
     let hp = health.apply(zone, a.to_hp, &ammo.spill(spill));
     let bleed_added = match ammo.bleed {
         Some(b) if a.to_hp > 0.0 && !health.dead => health.bleeding.add_stack(zone, &b),
         _ => false,
     };
-    halo.on_damaged(halo_spec, a.broke);
     HitReport {
         zone: Some(zone),
         raw,
@@ -385,8 +281,8 @@ impl PelletLanded {
 }
 
 /// The pellets of one shotgun shot that hit one player, landed one after another ([`resolve_hit`] each, so the
-/// first pellets break an arc and the rest reach flesh) and reported as one hit: the damage summed, the zone the
-/// head if any pellet found it (else the first pellet's), an arc broken or a bleed started by any. Pellets after
+/// first pellets break the shield and the rest reach flesh) and reported as one hit: the damage summed, the zone the
+/// head if any pellet found it (else the first pellet's), the shield broken or a bleed started by any. Pellets after
 /// the one that kills do nothing. A bullet is a shot of one pellet. A pellet that came through a wall does the share
 /// of its damage the wall left it (`wall_mult`), shield and flesh alike.
 #[allow(clippy::too_many_arguments)]
@@ -395,8 +291,8 @@ pub fn resolve_pellets(
     ammo: &AmmoSpec,
     pellets: &[PelletLanded],
     spill: &SpillToTorso,
-    halo_spec: &HaloSpec,
-    halo: &mut HaloState,
+    tank: &Tank,
+    shield: &mut ShieldState,
     health: &mut Health,
 ) -> HitReport {
     let mut total = HitReport::default();
@@ -405,7 +301,7 @@ pub fn resolve_pellets(
             break;
         }
         let raw = bullet_damage(weapon, ammo, p.range_m, p.zone) * p.wall_mult;
-        let r = resolve_damage(raw, ammo, p.zone, spill, halo_spec, halo, health, p.bypass_roll);
+        let r = resolve_damage(raw, ammo, p.zone, spill, tank, shield, health, p.bypass_roll);
         if total.zone.is_none() || p.zone == Zone::Head {
             total.zone = Some(p.zone);
         }
@@ -441,11 +337,11 @@ mod tests {
         w: &WeaponSpec,
         a: &AmmoSpec,
         z: Zone,
-        spec: &HaloSpec,
-        halo: &mut HaloState,
+        spec: &Tank,
+        shield: &mut ShieldState,
         hp: &mut Health,
     ) -> HitReport {
-        resolve_hit(w, a, 10.0, z, &d.weapons.spill_to_torso, spec, halo, hp, NEVER)
+        resolve_hit(w, a, 10.0, z, &d.weapons.spill_to_torso, spec, shield, hp, NEVER)
     }
 
     /// The Mako with the design's damage numbers (design/systems/data/weapons.slice.json). The live Mako hits harder
@@ -460,53 +356,40 @@ mod tests {
         w
     }
 
-    fn shots_to_kill(d: &GameData, weapon: &str, ammo: &AmmoSpec, armor: &str, zone: Zone, range: f32) -> u32 {
-        let w = &design_mako(d);
-        assert_eq!(weapon, "ar7_mako", "the oracle covers the design's Mako");
-        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(d, armor));
-        let mut halo = HaloState::full(&spec);
-        let mut hp = Health::new(d.armor.zone_hp);
+    /// The design's model (design/systems/tools/slice_data.py) with no shield: shots to kill for the Mako per zone
+    /// (head, torso, arms, legs) at 10 / 40 / 80 m, Standard rounds.
+    #[test]
+    fn mako_shots_to_kill_match_design_model() {
+        let d = GameData::embedded();
+        let w = design_mako(&d);
+        let std = ammo(&d, "ar7_mako", AmmoKind::Standard, 1);
+        for (range, expect) in [(10.0, [1, 4, 10, 9]), (40.0, [2, 4, 11, 10]), (80.0, [2, 5, 13, 12])] {
+            let got = Zone::ALL.map(|z| shots_to_kill(&d, &w, &std, 0, z, range));
+            assert_eq!(got, expect, "{range} m");
+        }
+    }
+
+    fn shots_to_kill(d: &GameData, w: &WeaponSpec, ammo: &AmmoSpec, grade: u8, zone: Zone, range: f32) -> u32 {
+        let tank = d.shield.tank(grade);
+        let (mut shield, mut hp) = (ShieldState::full(&tank), Health::new(d.armor.zone_hp));
         for n in 1..400 {
-            if resolve_hit(w, ammo, range, zone, &d.weapons.spill_to_torso, &spec, &mut halo, &mut hp, NEVER).killed {
+            if resolve_hit(w, ammo, range, zone, &d.weapons.spill_to_torso, &tank, &mut shield, &mut hp, NEVER).killed
+            {
                 return n;
             }
         }
         panic!("never died");
     }
 
-    /// The design's model has one shield pool per halo. With every arc at the full core capacity, the
-    /// per-arc model must give the design's numbers when all shots hit one zone.
-    fn design_equivalent() -> GameData {
-        let mut d = GameData::embedded();
-        d.armor.zone_capacity_share = ZoneTable::splat(1.0);
-        d
-    }
-
-    /// Oracle: `shots_to_kill` for the Mako from design/systems/tools/slice_data.py (head, torso, arms,
-    /// legs) per armor preset at 10 / 40 / 80 m. The design's Mako pierces nothing and our Mako Standard
-    /// has pen 1.0 everywhere, so the two models agree exactly.
+    /// A better tank never dies sooner, on any zone, and the best one buys time on every zone.
     #[test]
-    fn mako_shots_to_kill_match_design_model() {
-        #[rustfmt::skip]
-        let table: &[(f32, &str, [u32; 4])] = &[
-            (10.0, "arm_none", [1, 4, 10, 9]), (10.0, "arm_phase_runner", [1, 5, 10, 9]),
-            (10.0, "arm_phase_ghost", [3, 4, 10, 9]), (10.0, "arm_mender_scout", [3, 5, 10, 9]),
-            (10.0, "arm_volt_line", [1, 6, 13, 9]), (10.0, "arm_bulwark_assault", [4, 7, 14, 9]),
-            (10.0, "arm_bulwark_jugg", [5, 8, 15, 14]),
-            (40.0, "arm_none", [2, 4, 11, 10]), (40.0, "arm_phase_runner", [2, 5, 11, 10]),
-            (40.0, "arm_phase_ghost", [4, 4, 11, 10]), (40.0, "arm_mender_scout", [3, 6, 11, 10]),
-            (40.0, "arm_volt_line", [2, 7, 14, 10]), (40.0, "arm_bulwark_assault", [5, 8, 15, 10]),
-            (40.0, "arm_bulwark_jugg", [5, 9, 17, 15]),
-            (80.0, "arm_none", [2, 5, 13, 12]), (80.0, "arm_phase_runner", [2, 6, 13, 12]),
-            (80.0, "arm_phase_ghost", [4, 5, 13, 12]), (80.0, "arm_mender_scout", [3, 7, 13, 12]),
-            (80.0, "arm_volt_line", [2, 9, 18, 12]), (80.0, "arm_bulwark_assault", [5, 10, 19, 12]),
-            (80.0, "arm_bulwark_jugg", [6, 11, 21, 19]),
-        ];
-        let d = design_equivalent();
+    fn a_better_tank_lasts_longer() {
+        let d = GameData::embedded();
+        let w = d.weapon("ar7_mako").unwrap();
         let std = ammo(&d, "ar7_mako", AmmoKind::Standard, 1);
-        for (range, armor, expect) in table {
-            let got = Zone::ALL.map(|z| shots_to_kill(&d, "ar7_mako", &std, armor, z, *range));
-            assert_eq!(&got, expect, "{armor} at {range} m");
+        for z in Zone::ALL {
+            let n: Vec<u32> = (0..=4).map(|g| shots_to_kill(&d, w, &std, g, z, 10.0)).collect();
+            assert!(n.windows(2).all(|p| p[1] >= p[0]) && n[4] > n[0], "{z:?}: {n:?}");
         }
     }
 
@@ -529,25 +412,24 @@ mod tests {
         }
     }
 
-    /// Core rule: HP takes nothing while the arc holds; the arc-breaking bullet carries its leftover.
+    /// One shield for the whole body: hits on different zones burn the same fuel, and HP takes nothing until it is gone.
     #[test]
-    fn hp_only_after_the_arc_breaks_and_leftover_carries() {
+    fn every_zone_burns_the_same_fuel() {
         let d = GameData::embedded();
         let w = &design_mako(&d);
         let std = ammo(&d, "ar7_mako", AmmoKind::Standard, 1);
-        // Phase Runner: T1 torso arc, 35 shield.
-        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_phase_runner"));
-        let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
-        let r = hit(&d, w, &std, Zone::Torso, &spec, &mut halo, &mut hp);
-        assert!(r.shield_broke && (r.absorbed - 35.0).abs() < 1e-4);
-        assert!((hp.hp.torso - (120.0 - 2.0)).abs() < 1e-4, "37 - 35 = 2 carries on: {}", hp.hp.torso);
-        // a T2 arc (Mender Scout, 60) holds a whole bullet: no HP damage at all
-        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_mender_scout"));
-        let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
-        let r = hit(&d, w, &std, Zone::Torso, &spec, &mut halo, &mut hp);
-        assert_eq!(r.to_hp, 0.0);
-        assert_eq!(hp.hp.torso, 120.0);
-        assert_eq!(halo.shield.torso, 60.0 - 37.0);
+        let tank = d.shield.tank(4);
+        let (mut shield, mut hp) = (ShieldState::full(&tank), Health::new(d.armor.zone_hp));
+        let legs = hit(&d, w, &std, Zone::Legs, &tank, &mut shield, &mut hp);
+        let head = hit(&d, w, &std, Zone::Head, &tank, &mut shield, &mut hp);
+        assert_eq!((legs.to_hp, head.to_hp), (0.0, 0.0));
+        assert_eq!(hp.hp, hp.max);
+        assert!((shield.fuel - (tank.capacity - legs.absorbed - head.absorbed)).abs() < 1e-3);
+        let mut broke = 0;
+        while !hp.dead {
+            broke += hit(&d, w, &std, Zone::Torso, &tank, &mut shield, &mut hp).shield_broke as u32;
+        }
+        assert_eq!(broke, 1, "the shield breaks once");
     }
 
     #[test]
@@ -555,13 +437,12 @@ mod tests {
         let d = GameData::embedded();
         let w = &design_mako(&d);
         let ap = ammo(&d, "ar7_mako", AmmoKind::ArmorPiercing, 3);
-        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_phase_runner"));
-        let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
-        let r = hit(&d, w, &ap, Zone::Torso, &spec, &mut halo, &mut hp);
-        let dmg = 37.0 * ap.damage_mult;
-        let pen = ap.pen[0];
-        let leftover = (dmg * pen - 35.0) / pen;
-        assert!((r.to_hp - leftover).abs() < 1e-3, "{} vs {leftover}", r.to_hp);
+        let tank = d.shield.tank(1);
+        let (mut shield, mut hp) = (ShieldState { fuel: 20.0, grade: 1 }, Health::new(d.armor.zone_hp));
+        let r = hit(&d, w, &ap, Zone::Torso, &tank, &mut shield, &mut hp);
+        let (dmg, pen) = (37.0 * ap.damage_mult, ap.pen[0]);
+        let leftover = (dmg * pen - 20.0) / pen * ap.flesh_mult;
+        assert!(r.shield_broke && (r.to_hp - leftover).abs() < 1e-3, "{} vs {leftover}", r.to_hp);
     }
 
     #[test]
@@ -569,12 +450,12 @@ mod tests {
         let d = GameData::embedded();
         let w = &design_mako(&d);
         let ammo = &ammo(&d, "ar7_mako", AmmoKind::Standard, 1);
-        let spec = HaloSpec::NONE;
-        let mut halo = HaloState::full(&spec);
+        let spec = Tank::NONE;
+        let mut shield = ShieldState::full(&spec);
         let mut hp = Health::new(d.armor.zone_hp);
         let mut broke = ZoneSet::EMPTY;
         for _ in 0..3 {
-            broke.0 |= hit(&d, w, ammo, Zone::Legs, &spec, &mut halo, &mut hp).newly_broken.0;
+            broke.0 |= hit(&d, w, ammo, Zone::Legs, &spec, &mut shield, &mut hp).newly_broken.0;
         }
         // 3 x 31.45 = 94.35 on 85 HP legs: 9.35 over, x0.7 into the torso (design oracle: 113.455)
         assert!(broke.contains(Zone::Legs));
@@ -583,84 +464,16 @@ mod tests {
         assert!(hp.is_broken(Zone::Legs));
     }
 
-    #[test]
-    fn shield_regen_waits_then_refills() {
-        let d = GameData::embedded();
-        let std = ammo(&d, "ar7_mako", AmmoKind::Standard, 1);
-        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_mender_scout"));
-        let r = spec.regen.unwrap();
-        let mut halo = HaloState::full(&spec);
-        let a = halo.absorb(&spec, Zone::Head, 30.0, &std, NEVER);
-        halo.on_damaged(&spec, a.broke);
-        assert_eq!(halo.shield.head, spec.capacity.head - 30.0);
-        let dt = 1.0 / 60.0;
-        let mut t = 0.0;
-        while t < r.delay_s - 0.05 {
-            halo.tick(&spec, dt);
-            t += dt;
-        }
-        assert_eq!(halo.shield.head, spec.capacity.head - 30.0, "no regen during the delay");
-        for _ in 0..(60.0 * (30.0 / r.rate_per_s + 0.2)) as usize {
-            halo.tick(&spec, dt);
-        }
-        assert_eq!(halo.shield, spec.capacity);
-    }
-
-    #[test]
-    fn uncovered_zone_takes_everything() {
-        let d = GameData::embedded();
-        let std = ammo(&d, "ar7_mako", AmmoKind::Standard, 1);
-        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_phase_runner"));
-        let mut halo = HaloState::full(&spec);
-        let a = halo.absorb(&spec, Zone::Head, 50.0, &std, NEVER);
-        assert_eq!(a.to_hp, 50.0);
-        assert_eq!(halo.shield, spec.capacity);
-    }
-
-    /// User direction: SMG Standard only slightly out-damages normal against T1 arcs, nothing above.
-    #[test]
-    fn smg_standard_vs_arc_tiers() {
-        let d = GameData::embedded();
-        let smg = class_ammo(&d, WeaponClass::Smg, AmmoKind::Standard, 1);
-        let t1 = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_phase_runner"));
-        let mut h = HaloState::full(&t1);
-        let a = h.absorb(&t1, Zone::Torso, 20.0, &smg, NEVER);
-        assert!((a.absorbed - 20.0 * smg.pen[0]).abs() < 1e-4 && a.absorbed >= 20.0);
-        assert_eq!(a.to_hp, 0.0);
-        let t2 = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_mender_scout"));
-        let mut h = HaloState::full(&t2);
-        assert!(h.absorb(&t2, Zone::Torso, 20.0, &smg, NEVER).absorbed <= 20.0);
-    }
-
-    /// Each arc is its own pool: breaking the torso arc leaves the head and leg arcs at full strength.
-    #[test]
-    fn arcs_break_independently() {
-        let d = GameData::embedded();
-        let w = d.weapon("ar7_mako").unwrap();
-        let ammo = &ammo(&d, "ar7_mako", AmmoKind::Standard, 1);
-        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_bulwark_vanguard"));
-        let mut halo = HaloState::full(&spec);
-        let mut hp = Health::new(d.armor.zone_hp);
-        let mut broke = false;
-        for _ in 0..10 {
-            broke |= hit(&d, w, ammo, Zone::Torso, &spec, &mut halo, &mut hp).shield_broke;
-        }
-        assert!(broke);
-        assert_eq!(halo.shield.torso, 0.0);
-        assert_eq!(halo.shield.head, spec.capacity.head);
-        assert_eq!(halo.shield.legs, spec.capacity.legs);
-    }
-
-    /// AP breaks arcs in fewer shots; RIP kills an unshielded target faster than Standard (SMG).
+    /// AP breaks a shield in fewer shots; RIP kills an unshielded target faster than Standard (SMG).
     #[test]
     fn ammo_types_trade_shield_against_flesh() {
         let d = GameData::embedded();
         let spill = &d.weapons.spill_to_torso;
         let shots_to_break = |w: &WeaponSpec, a: &AmmoSpec| {
-            let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_bulwark_vanguard"));
-            let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
+            let spec = d.shield.tank(4);
+            let (mut shield, mut hp) = (ShieldState::full(&spec), Health::new(d.armor.zone_hp));
             (1..50)
-                .find(|_| resolve_hit(w, a, 10.0, Zone::Torso, spill, &spec, &mut halo, &mut hp, NEVER).shield_broke)
+                .find(|_| resolve_hit(w, a, 10.0, Zone::Torso, spill, &spec, &mut shield, &mut hp, NEVER).shield_broke)
                 .unwrap()
         };
         let mako = d.weapon("ar7_mako").unwrap();
@@ -668,10 +481,10 @@ mod tests {
         assert!(shots_to_break(mako, &ammo(&d, "ar7_mako", AmmoKind::ArmorPiercing, 3)) < shots_to_break(mako, &std));
         // RIP vs flesh, using the Mako's numbers with SMG-class rounds (only the multipliers matter here)
         let kill_bare = |a: &AmmoSpec| {
-            let spec = HaloSpec::NONE;
-            let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
+            let spec = Tank::NONE;
+            let (mut shield, mut hp) = (ShieldState::full(&spec), Health::new(d.armor.zone_hp));
             (1..50)
-                .find(|_| resolve_hit(mako, a, 10.0, Zone::Legs, spill, &spec, &mut halo, &mut hp, NEVER).killed)
+                .find(|_| resolve_hit(mako, a, 10.0, Zone::Legs, spill, &spec, &mut shield, &mut hp, NEVER).killed)
                 .unwrap()
         };
         let smg_std = class_ammo(&d, WeaponClass::Smg, AmmoKind::Standard, 1);
@@ -688,16 +501,16 @@ mod tests {
         let w = d.weapon("ar7_mako").unwrap();
         let shr = ammo(&d, "ar7_mako", AmmoKind::Shrapnel, 3);
         let bleed = shr.bleed.unwrap();
-        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_bulwark_vanguard"));
-        let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
+        let spec = d.shield.tank(4);
+        let (mut shield, mut hp) = (ShieldState::full(&spec), Health::new(d.armor.zone_hp));
         // a roll above the chance: the shield takes it, no bleed
-        let r = resolve_hit(w, &shr, 10.0, Zone::Torso, &d.weapons.spill_to_torso, &spec, &mut halo, &mut hp, 0.99);
+        let r = resolve_hit(w, &shr, 10.0, Zone::Torso, &d.weapons.spill_to_torso, &spec, &mut shield, &mut hp, 0.99);
         assert!(!r.bypassed && !r.bleed_added && r.to_hp == 0.0);
         // a roll under the chance: straight to HP, shield untouched, one stack of bleeding
-        let shield_before = halo.shield.torso;
-        let r = resolve_hit(w, &shr, 10.0, Zone::Torso, &d.weapons.spill_to_torso, &spec, &mut halo, &mut hp, 0.0);
+        let shield_before = shield.fuel;
+        let r = resolve_hit(w, &shr, 10.0, Zone::Torso, &d.weapons.spill_to_torso, &spec, &mut shield, &mut hp, 0.0);
         assert!(r.bypassed && r.bleed_added && r.to_hp > 0.0);
-        assert_eq!(halo.shield.torso, shield_before);
+        assert_eq!(shield.fuel, shield_before);
         assert_eq!(hp.bleeding.stacks.torso, 1);
         let before = hp.hp.torso;
         hp.tick_bleeding(&d.weapons.spill_to_torso, 1.0);
@@ -716,65 +529,65 @@ mod tests {
     }
 
     /// The pellets of one shot land one after another as one hit (round 5): the same damage as landing each on its
-    /// own, the head named if any pellet found it, an arc broken by any, and nothing after the kill.
+    /// own, the head named if any pellet found it, the shield broken by any, and nothing after the kill.
     #[test]
     fn the_pellets_of_a_shot_land_as_one_hit() {
         let d = GameData::embedded();
         let w = d.weapon("bk12_bison").unwrap();
         let std = ammo(&d, "bk12_bison", AmmoKind::Standard, 1);
-        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_mender_scout"));
+        let spec = d.shield.tank(2);
         let landed = |zone, range_m| PelletLanded::open(zone, range_m, NEVER);
         let pellets =
             [landed(Zone::Torso, 9.0), landed(Zone::Torso, 9.0), landed(Zone::Head, 9.0), landed(Zone::Legs, 9.0)];
         let spill = &d.weapons.spill_to_torso;
-        let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
-        let one = resolve_pellets(w, &std, &pellets, spill, &spec, &mut halo, &mut hp);
+        let (mut shield, mut hp) = (ShieldState::full(&spec), Health::new(d.armor.zone_hp));
+        let one = resolve_pellets(w, &std, &pellets, spill, &spec, &mut shield, &mut hp);
         // the same, one pellet at a time
-        let (mut halo2, mut hp2) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
+        let (mut shield2, mut hp2) = (ShieldState::full(&spec), Health::new(d.armor.zone_hp));
         let each: Vec<HitReport> = pellets
             .iter()
-            .map(|p| resolve_hit(w, &std, p.range_m, p.zone, spill, &spec, &mut halo2, &mut hp2, NEVER))
+            .map(|p| resolve_hit(w, &std, p.range_m, p.zone, spill, &spec, &mut shield2, &mut hp2, NEVER))
             .collect();
-        assert_eq!((halo, hp.hp), (halo2, hp2.hp));
+        assert_eq!((shield, hp.hp), (shield2, hp2.hp));
         assert!((one.raw - each.iter().map(|r| r.raw).sum::<f32>()).abs() < 1e-3);
         assert!((one.absorbed - each.iter().map(|r| r.absorbed).sum::<f32>()).abs() < 1e-3);
         assert!((one.to_hp - each.iter().map(|r| r.to_hp).sum::<f32>()).abs() < 1e-3);
         assert_eq!(one.shield_broke, each.iter().any(|r| r.shield_broke));
         assert_eq!(one.zone, Some(Zone::Head), "a pellet in the head makes it a head hit");
         // a full shot close in kills a bare target; the pellets after the kill do nothing
-        let bare = HaloSpec::NONE;
-        let (mut halo, mut hp) = (HaloState::full(&bare), Health::new(d.armor.zone_hp));
+        let bare = Tank::NONE;
+        let (mut shield, mut hp) = (ShieldState::full(&bare), Health::new(d.armor.zone_hp));
         let all = [landed(Zone::Torso, 4.0); 8];
-        let r = resolve_pellets(w, &std, &all, spill, &bare, &mut halo, &mut hp);
+        let r = resolve_pellets(w, &std, &all, spill, &bare, &mut shield, &mut hp);
         assert!(r.killed && hp.dead);
         assert!(r.to_hp < 8.0 * w.damage, "the pellets past the kill are not counted: {}", r.to_hp);
         // the single slug is one pellet that carries 2.5x as far
         let slug = ammo(&d, "bk12_bison", AmmoKind::Slug, 1);
-        let (mut halo, mut hp) = (HaloState::full(&bare), Health::new(d.armor.zone_hp));
-        let r = resolve_pellets(w, &slug, &[landed(Zone::Torso, 25.0)], spill, &bare, &mut halo, &mut hp);
+        let (mut shield, mut hp) = (ShieldState::full(&bare), Health::new(d.armor.zone_hp));
+        let r = resolve_pellets(w, &slug, &[landed(Zone::Torso, 25.0)], spill, &bare, &mut shield, &mut hp);
         let close = raw_damage(w, 10.0, Zone::Torso) * slug.damage_mult;
         assert!((r.raw - close).abs() < 1e-3, "a slug at 25 m hits like pellets at 10 m, x{}", slug.damage_mult);
     }
 
     /// A bullet through a wall (DESIGN_DELTAS 69) does the share of its damage the wall left it, to the shield and to
-    /// flesh alike: the halo keeps its own rules on what arrives.
+    /// flesh alike: the shield keeps its own rules on what arrives.
     #[test]
     fn a_hit_through_a_wall_does_the_share_the_wall_left() {
         let d = GameData::embedded();
         let w = d.weapon("ar7_mako").unwrap();
         let std = ammo(&d, "ar7_mako", AmmoKind::Standard, 1);
         let spill = &d.weapons.spill_to_torso;
-        let bare = HaloSpec::NONE;
+        let bare = Tank::NONE;
         let open = PelletLanded::open(Zone::Torso, 10.0, NEVER);
         let through = PelletLanded { wall_mult: 0.6, ..open };
-        let (mut halo, mut hp) = (HaloState::full(&bare), Health::new(d.armor.zone_hp));
-        let full = resolve_pellets(w, &std, &[open], spill, &bare, &mut halo, &mut hp);
-        let (mut halo, mut hp) = (HaloState::full(&bare), Health::new(d.armor.zone_hp));
-        let walled = resolve_pellets(w, &std, &[through], spill, &bare, &mut halo, &mut hp);
+        let (mut shield, mut hp) = (ShieldState::full(&bare), Health::new(d.armor.zone_hp));
+        let full = resolve_pellets(w, &std, &[open], spill, &bare, &mut shield, &mut hp);
+        let (mut shield, mut hp) = (ShieldState::full(&bare), Health::new(d.armor.zone_hp));
+        let walled = resolve_pellets(w, &std, &[through], spill, &bare, &mut shield, &mut hp);
         assert!((walled.raw - full.raw * 0.6).abs() < 1e-3 && (walled.to_hp - full.to_hp * 0.6).abs() < 1e-3);
-        let spec = HaloSpec::from_armor(&crate::data::legacy::halo(&d, "arm_mender_scout"));
-        let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
-        let shielded = resolve_pellets(w, &std, &[through], spill, &spec, &mut halo, &mut hp);
+        let spec = d.shield.tank(2);
+        let (mut shield, mut hp) = (ShieldState::full(&spec), Health::new(d.armor.zone_hp));
+        let shielded = resolve_pellets(w, &std, &[through], spill, &spec, &mut shield, &mut hp);
         assert!((shielded.absorbed + shielded.to_hp - full.raw * 0.6).abs() < 1e-3, "{shielded:?}");
     }
 }

@@ -21,7 +21,7 @@ pub struct FeelData {
     pub thermal: super::thermal::ThermalFeel,
     pub laser: LaserFeel,
     pub hits: HitFeel,
-    pub halo: HaloFeel,
+    pub shield: ShieldFeel,
 }
 
 /// Every shot's muzzle flash (round 5, `render::muzzle_flash`), scaled by the gun's parts (`ShotSignature::flash`).
@@ -344,12 +344,14 @@ pub struct ShardFlight {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
-pub struct HaloFeel {
+pub struct ShieldFeel {
     /// How long a shield flash on a hit lasts (s).
     pub flash_s: f32,
     /// The flash's shell: how much bigger than the part's hitbox, how opaque at the hit, how bright (HDR).
     pub shell_scale: f32,
     pub shell_alpha: f32,
+    /// How opaque the whole shield round the body is on a hit that does not empty it.
+    pub body_alpha: f32,
     pub shell_glow: f32,
     /// How much it swells as it fades.
     pub pulse_scale: f32,

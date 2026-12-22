@@ -60,11 +60,11 @@
         // KILLS THIS LIFE: at most this many kill icons; more fold into "+N".
         kills_shown: 7,
     ),
-    // The killer's health and halo as a rough read: never numbers. A bar of `segments` pips (any health left
+    // The killer's health and shield as a rough read: never numbers. A bar of `segments` pips (any health left
     // shows at least one) and the word of the first threshold the share left reaches.
     reads: (
         segments: 4,
         health: [(0.75, "Healthy"), (0.4, "Hurt"), (0.0, "Critical")],
-        halo: [(0.9, "Full"), (0.45, "Cracked"), (0.01, "Low"), (0.0, "Broken")],
+        shield: [(0.9, "Full"), (0.45, "Half"), (0.01, "Low"), (0.0, "Empty")],
     ),
 )

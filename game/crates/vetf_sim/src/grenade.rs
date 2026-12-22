@@ -4,8 +4,7 @@
 //!
 //! - **The flight**: a fast, flat arc from the muzzle. It goes off on its first impact (the level or a player's
 //!   body) once it has flown `arm_m`; an impact before that makes it a dud, which bounces off and never goes off.
-//! - **The blast** ([`BlastSpec`], [`reach`]): damage with a falloff from the centre to the edge, on one zone through
-//!   the halo as usual ([`blast_hit`]), for whoever the blast can see (a wall between the blast and the body blocks
+//! - **The blast** ([`BlastSpec`], [`reach`]): damage with a falloff from the centre to the edge, on one zone the shield as usual as usual ([`blast_hit`]), for whoever the blast can see (a wall between the blast and the body blocks
 //!   it). The shooter takes `self_mult` of it, teammates `team_mult`. It knocks everyone it reaches away from the
 //!   centre (a little upward), the shooter too: grenade jumps.
 //! - **The shooter's own knock is predicted** ([`Launcher::pending`]): the moment a grenade leaves a launcher,
@@ -21,7 +20,8 @@
 //!
 //! Everything is deterministic and host-authoritative; the numbers are `throwables.ron` `grenade`.
 
-use crate::combat::{HaloSpec, HaloState, Health};
+use crate::combat::Health;
+use crate::shield::ShieldState;
 use crate::data::{GameData, SpillToTorso};
 use crate::input::{Buttons, MAX_PITCH, view_dir, view_rotation};
 use crate::level::Level;
@@ -70,7 +70,7 @@ pub struct BlastSpec {
     pub full_m: f32,
     pub damage: f32,
     pub edge_damage: f32,
-    /// The zone the damage lands on (its halo arc first, as a bullet's would).
+    /// The zone the damage lands on (the shield first, as with a bullet).
     pub zone: Zone,
     /// The shooter's own share of the damage, and a teammate's.
     pub self_mult: f32,
@@ -251,7 +251,7 @@ pub fn reach(b: &BlastSpec, world: &CollisionWorld, at: Vec3, body: &Body) -> Op
 /// What one blast did to a player.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct BlastHit {
-    /// Damage the zone's halo arc absorbed.
+    /// Damage the shield absorbed.
     pub absorbed: f32,
     /// Damage that went on to health.
     pub to_hp: f32,
@@ -259,32 +259,21 @@ pub struct BlastHit {
     pub died: bool,
 }
 
-/// `damage` from a blast on `zone`: the zone's halo arc takes it first (as a bullet's, at a shield multiplier of 1),
-/// the rest goes to health (a broken limb spills into the torso as usual). Any of it delays the halo's regen.
+/// `damage` from a blast on `zone`: the shield takes it first (as a bullet's, at a shield multiplier of 1), the rest
+/// goes to health (a broken limb spills into the torso as usual).
 pub fn blast_hit(
     zone: Zone,
     damage: f32,
     spill: &SpillToTorso,
-    halo_spec: &HaloSpec,
-    halo: &mut HaloState,
+    shield: &mut ShieldState,
     health: &mut Health,
 ) -> BlastHit {
     if damage <= 0.0 || health.dead {
         return BlastHit::default();
     }
-    let mut out = BlastHit::default();
-    if halo_spec.tiers[zone] > 0 && halo.shield[zone] > 0.0 {
-        out.absorbed = damage.min(halo.shield[zone]);
-        halo.shield[zone] -= out.absorbed;
-        if halo.shield[zone] <= 1e-6 {
-            halo.shield[zone] = 0.0;
-            out.shield_broke = true;
-        }
-    }
-    out.to_hp = damage - out.absorbed;
-    halo.on_damaged(halo_spec, out.shield_broke);
-    out.died = health.apply(zone, out.to_hp, spill).died;
-    out
+    let a = shield.absorb_plain(damage, 1.0);
+    let died = health.apply(zone, a.to_hp, spill).died;
+    BlastHit { absorbed: a.absorbed, to_hp: a.to_hp, shield_broke: a.broke, died }
 }
 
 /// The knock a player takes from their own blast at `at` (the shooter's `self_knock_mult` of it), if it reaches them.

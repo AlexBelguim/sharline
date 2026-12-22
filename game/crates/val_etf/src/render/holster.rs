@@ -59,13 +59,14 @@ pub fn swap_amount(action: vetf_sim::weapon::WeaponAction, holster: u16, equip: 
     }
 }
 
-/// Eases our gun away while our grenade hand is busy, and back once it is free (dead: straight back); a weapon swap
-/// puts it away and brings the next one out on the swap's own clock.
+/// Eases our gun away while our grenade hand is busy or our hands refuel the shield (`port`), and back once they are
+/// free (dead: straight back); a weapon swap puts it away and brings the next one out on the swap's own clock.
 pub(crate) fn step_view_holster(
     time: Res<Time>,
     feel: Res<FeelData>,
     data: Res<crate::config::Data>,
     me: Query<(&PlayerItems, &Vitals, Option<&PlayerWeapon>, Option<&PlayerLoadout>), With<Controlled>>,
+    refill: Res<super::port::RefillView>,
     mut holster: ResMut<ViewHolster>,
 ) {
     let Some((items, vitals, w, lo)) = me.iter().next() else { return };
@@ -73,7 +74,7 @@ pub(crate) fn step_view_holster(
         *holster = ViewHolster::default();
         return;
     }
-    let busy = items.0.throw.busy();
+    let busy = items.0.throw.busy() || refill.0 > 0.0;
     let swap = w.zip(lo).filter(|_| !busy).and_then(|(w, lo)| {
         let spec = lo.0.held(&w.0).spec(&data);
         let hz = data.net.tick_hz;

@@ -286,7 +286,7 @@ fn the_mode_has_its_rules() {
     assert_eq!(r.max_players, 10, "5 v 5");
     let k = d.rules.throw_kit(m);
     assert_eq!((k.smoke, k.molotov, k.knife, k.emp, k.gas), (2, 1, 1, 1, 1));
-    assert_eq!(d.items.kit(m), d.items.kit(Mode::Tdm), "the deathmatch kit");
+    assert_eq!(d.items.kit(m, 2), d.items.kit(Mode::Tdm, 2), "the deathmatch kit");
     assert_eq!(d.rules.rulesets.get(m), d.rules.rulesets.tdm);
     assert!(d.rules.weapon_slots.get(m).sidearm);
     assert!(

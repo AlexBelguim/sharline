@@ -1,5 +1,5 @@
 //! The scoreboard (hold the Scoreboard key, Tab by default, in a match; hub spec 06, mockup 07): mode, map,
-//! score target, time left and host; the team score; one row per player (your team on top) with halo,
+//! score target, time left and host; the team score; one row per player (your team on top) with shield,
 //! kills, deaths, assists, KDA ((kills + assists) / deaths, at least 1) and ping; and the server card. Free-for-all has one list sorted by kills (your row
 //! highlighted, everyone else an enemy) and your kills against the leader's. It is pinned while a finished
 //! match waits to restart, and then names the winner. No ammo information, ever.
@@ -33,7 +33,7 @@ struct BoardRoot;
 #[derive(Component)]
 struct BoardBody;
 
-/// The table's columns (one grid per row, so the header and every row line up): badge, player, halo, K, D, A,
+/// The table's columns (one grid per row, so the header and every row line up): badge, player, shield, K, D, A,
 /// KDA, ping.
 fn columns() -> Vec<RepeatedGridTrack> {
     vec![
@@ -49,7 +49,7 @@ fn columns() -> Vec<RepeatedGridTrack> {
 }
 
 /// The header over [`columns`].
-const HEADS: [&str; 8] = ["", "Player", "Halo", "K", "D", "A", "KDA", "Ping"];
+const HEADS: [&str; 8] = ["", "Player", "Shield", "K", "D", "A", "KDA", "Ping"];
 
 const WIDTH: f32 = 1240.0;
 
@@ -105,7 +105,8 @@ struct Row {
     dead: bool,
     respawn_s: f32,
     team: Option<Team>,
-    tiers: vetf_sim::ZoneTable<u8>,
+    /// The shield tank's grade.
+    tank: u8,
     weight: vetf_sim::data::WeightClass,
     kills: u16,
     deaths: u16,
@@ -159,7 +160,7 @@ fn rebuild(
             dead: v.health.dead,
             respawn_s: v.respawn_s,
             team: info.team,
-            tiers: loadout.0.halo.tiers,
+            tank: loadout.0.tank.grade,
             weight: loadout.0.weight,
             kills: score.kills,
             deaths: score.deaths,
@@ -454,10 +455,10 @@ fn player_row(blk: &mut ChildSpawnerCommands, fonts: &UiFonts, images: &UiImages
                 c.spawn(tag(&format!("· RESPAWN {} S", r.respawn_s.max(0.0).ceil() as u32)));
             }
         });
-        // Only your own halo: another player's is read by scanning them (DIRECTION_LOG 42), and is not on the wire.
+        // Only your own shield: another player's is read by scanning them (DIRECTION_LOG 42), and is not on the wire.
         row.spawn(cell(true)).with_children(|c| {
             if r.me {
-                c.spawn(arc_chip(images, r.tiers));
+                c.spawn(tank_chip(images, r.tank));
                 c.spawn(weight_squares(weight_lit(r.weight)));
             } else {
                 c.spawn(fonts.text("—", Face::Display, 600, 16.0, TEXT_LOW, 0.0));
@@ -518,7 +519,7 @@ mod tests {
             dead: false,
             respawn_s: 0.0,
             team: None,
-            tiers: vetf_sim::ZoneTable::splat(0),
+            tank: 0,
             weight: vetf_sim::data::WeightClass::None,
             kills,
             deaths,

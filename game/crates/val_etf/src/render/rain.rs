@@ -31,6 +31,7 @@
 //! without its gun. Past `lod1_m` she draws her ~17k-triangle mesh. Numbers: `player_anim.ron`.
 
 use super::friend_foe::{BodyLook, BodyMaterial};
+use super::port::{FuelPort, RefillArms, RefillLimb, RefillReach, pose_refill};
 use super::rain_ik::{
     ArmChain, ArmRoll, GunGrips, HandRig, HandsData, arm_limb, grip_place, local_to, reach, support_frame,
 };
@@ -364,7 +365,7 @@ pub struct AnimInput {
     pub dead: bool,
     /// Seconds left of a reload in progress.
     pub reload_left_s: Option<f32>,
-    /// Health and halo left, summed: a drop is a hit.
+    /// Health and shield left, summed: a drop is a hit.
     pub hp: f32,
     /// A mantle's progress, 0..1.
     pub mantle: Option<f32>,
@@ -1029,9 +1030,9 @@ fn rain_ready(
 
 // ---------------------------------------------------------------------------------------------- each frame
 
-/// Health and halo left, summed.
+/// Health and shield left, summed.
 fn hp_total(v: &Vitals) -> f32 {
-    Zone::ALL.iter().map(|z| v.health.hp[*z] + v.halo.shield[*z]).sum()
+    Zone::ALL.iter().map(|z| v.health.hp[*z]).sum::<f32>() + v.shield.fuel
 }
 
 /// Steps each body's animation and plays it: weights and times onto her AnimationPlayer, her LOD, and a dead body
@@ -1131,15 +1132,17 @@ fn pose_rain(
     data: Res<PlayerAnimData>,
     game: Option<Res<Data>>,
     players: Query<(&PlayerLook, Option<&PlayerLoadout>, Option<&PlayerItems>, &Children), With<PlayerVisual>>,
-    bodies: Query<(&ChildOf, &RainRig, &AnimState, &RainBody)>,
+    bodies: Query<(Entity, &ChildOf, &RainRig, &AnimState, &RainBody)>,
     guns: Query<(), With<HeldGun>>,
     tree: Query<&Children>,
     grips: Query<&GunGrips>,
     parents: Query<&ChildOf>,
+    refill: (Option<Res<super::port::PortLook>>, Query<(&FuelPort, Entity)>, Query<&RefillArms>),
     mut transforms: Query<&mut Transform>,
 ) {
     let aim = &data.aim;
-    for (child_of, rig, state, worn) in &bodies {
+    let (port_look, ports, refills) = refill;
+    for (root, child_of, rig, state, worn) in &bodies {
         let Ok((look, loadout, items, children)) = players.get(child_of.parent()) else { continue };
         // A frame whose left arm is a claw (SCRAP CLAW): its left arm is its own, never on the gun; melee only, it
         // holds no gun at all (its right arm swings free with the clip).
@@ -1312,6 +1315,15 @@ fn pose_rain(
             pos = at.lerp(hand_pos + rot * offset, state.lowered);
             follows = offset != Vec3::ZERO;
         }
+        // A refuel: the gun hangs on its sling meanwhile.
+        let refill = refills.get(root).ok().filter(|r| r.amount() > 0.0 && !one_handed);
+        let refill = refill.zip(port_look.as_deref()).zip(ports.iter().find(|(p, _)| p.body == root));
+        let mut rot = rot;
+        if let (Some(((refill, look), _)), Some(r)) = (refill, limb_r) {
+            let (at, turn) = look.sling.place(r.shoulder);
+            pos = pos.lerp(at, refill.amount());
+            rot = rot.slerp(turn, refill.amount());
+        }
         if let Ok(mut t) = transforms.get_mut(gun) {
             t.translation = pos;
             t.rotation = rot;
@@ -1338,6 +1350,24 @@ fn pose_rain(
                     hand.apply(&mut transforms, p, w);
                 }
             }
+        }
+        if let Some(((refill, look), (port, at))) = refill {
+            // Its places from the shoulders, in her frame.
+            let from = |p: (f32, f32, f32), s: Vec3| (s + v3(p)).into();
+            let k = &look.third_person;
+            let show = RefillReach {
+                hand: from(k.hand, l.shoulder),
+                look_at: from(k.look_at, l.shoulder),
+                from: from(k.from, r.shoulder),
+                ..*k
+            };
+            let fingers = |k: usize| rig.fingers.as_ref().map(|f| &f[k]);
+            let limbs = (
+                RefillLimb { parent: base_l, arm: &left, hang: None, shoulder: l.shoulder, fingers: fingers(1) },
+                RefillLimb { parent: base_r, arm: &right, hang: None, shoulder: r.shoulder, fingers: fingers(0) },
+            );
+            let poses = (hands.pose(&hands.reload_pose), hands.pose(&look.hold.grip.pose));
+            pose_refill(&mut transforms, look, &show, refill, (at, port.vial.map(|v| v.1)), limbs, poses);
         }
     }
 }
@@ -1504,7 +1534,7 @@ mod tests {
         assert!(s.weight(Clip::Reload) < 0.1, "faded out: {}", s.weight(Clip::Reload));
         assert!(s.lowered < 0.1);
         run(&mut s, &AnimInput { hp: 350.0, ..jog }, 0.1);
-        assert!(s.weight(Clip::Hit) > 0.5, "a drop in health or halo flinches");
+        assert!(s.weight(Clip::Hit) > 0.5, "a drop in health or shield flinches");
         run(&mut s, &AnimInput { hp: 350.0, ..jog }, 0.6);
         assert!(s.weight(Clip::Hit) < 0.1, "for the flinch's length: {}", s.weight(Clip::Hit));
         assert!(Clip::Reload.upper_body() && Clip::Hit.upper_body() && !Clip::JogF.upper_body());
@@ -2602,7 +2632,7 @@ mod tests {
 
     /// Every body a frame wears (and Rain) is there, or the frame falls back to Rain; each that is there has every
     /// clip, Rain's whole skeleton (the bone names the animation, IK, hand poses and springs use), the rig, both
-    /// LODs on one skin and the hand sockets (skipped where the file is an unfetched Git LFS pointer). The halo socket
+    /// LODs on one skin and the hand sockets (skipped where the file is an unfetched Git LFS pointer). The shield socket
     /// over the head top is no longer needed: no halo is drawn over players (DIRECTION_LOG 42).
     #[test]
     fn every_body_has_the_clips_bones_and_sockets() {

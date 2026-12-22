@@ -19,7 +19,7 @@
         // A new live post cannot be captured for this long.
         lock_s: 15.0,
     ),
-    // Everyone in the zone when it is captured: every halo core's shield full, and magazines refilled.
+    // Everyone in the zone when it is captured: every shield core's shield full, and magazines refilled.
     rewards: (capture_full_shield: true, capture_refill_mags: 1),
     // The team the front has been pushed toward gets this many more gear points for each post it is behind the middle.
     catch_up: (gear_points_per_post: 1, max_gear_points: 2),

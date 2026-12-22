@@ -8,7 +8,7 @@
 //!   predicts it and everyone sees it replicated: [`ClawState::since_s`] is the presentation's clock.
 //! - **The hit** is the host's, lag-compensated like a hitscan claim ([`crate::hitbox::validate_claim`]): the victims
 //!   are rewound to where the attacker saw them ([`rewound_targets`]: the attacker's tick less their interpolation
-//!   delay, at most `max_rewind_s` back). Its damage goes through the zone's halo arc first and then health, like a
+//!   delay, at most `max_rewind_s` back). Its damage goes through the shield first and then health, like a
 //!   blast's (`grenade::blast_hit`).
 //! - **Prying crates** faster: [`crate::frame::search_time_s`] (the container search will call it).
 //!
@@ -110,7 +110,7 @@ pub struct SwipeSpec {
     pub reach_m: f32,
     /// How wide it sweeps, centred on the view (degrees, edge to edge).
     pub arc_deg: f32,
-    /// Damage by the zone it lands on, through that zone's halo arc first and then health.
+    /// Damage by the zone it lands on, through the shield first and then health.
     pub damage: ZoneTable<f32>,
 }
 

@@ -23,7 +23,6 @@ use vetf_net::*;
 use vetf_sim::GameData;
 use vetf_sim::Zone;
 use vetf_sim::data::AmmoChoice;
-use vetf_sim::gear::HaloChoice;
 use vetf_sim::items::ItemState;
 use vetf_sim::level::Level;
 use vetf_sim::movement::MoveState;
@@ -107,7 +106,7 @@ pub(crate) fn match_area(level: &Level, extraction: Option<&crate::extraction::C
 
 /// What a frame drops with (DIRECTION_LOG 40: "players choose frame and pistol"): its frame (an offered one; the
 /// default otherwise) and the pistol picked as its SIDEARM (or a pistol picked as its main gun; else
-/// `battle_royale.ron`'s), on its picked parts, with `start_mags` magazines of standard rounds. No halo, no healing
+/// `battle_royale.ron`'s), on its picked parts, with `start_mags` magazines of standard rounds. No shield tank, no healing
 /// items, no throwables: those are loot. SCRAP CLAW (melee only) carries the pistol stowed and never draws it: its
 /// claw is its weapon.
 pub(crate) fn royale_loadout(data: &GameData, file: &RoyaleFile, choice: Option<&LoadoutChoice>) -> Loadout {
@@ -127,10 +126,9 @@ pub(crate) fn royale_loadout(data: &GameData, file: &RoyaleFile, choice: Option<
         .or_else(|| WeaponLoadout::resolve(data, &pistol, &mags, &[]))
         .or_else(|| WeaponLoadout::resolve(data, &file.start.sidearm, &mags, &[]))
         .unwrap_or_else(|| WeaponLoadout::default_for(data));
-    let armor = data.armor.resolve_halo(&HaloChoice::default());
     // A melee-only frame keeps its body (it never draws the pistol); any other holds the pistol.
     let body = if data.frame(frame).melee_only() { frame } else { data.frames.holding(frame, data.weapon(&pistol)) };
-    Loadout::new(weapon, &armor, data.items.kit(MatchMode::Br))
+    Loadout::new(data, weapon, 0, MatchMode::Br)
         .with_throws(data.rules.throw_kit(MatchMode::Br))
         .with_frame(body.to_string())
 }
@@ -210,7 +208,7 @@ pub(crate) fn bots_wanted(setting: u8, max_players: u32, humans: usize, bots: us
 }
 
 /// The circle's damage, in pulses (`circle.tick_s`), on every standing robot outside it: straight to the torso's
-/// health (`circle.bypass_halo`: the halo takes none of it). A robot it kills falls to the circle
+/// health (`circle.bypass_shield`: the shield takes none of it). A robot it kills falls to the circle
 /// ([`DeathCause::Circle`]; those who hurt it recently still assist).
 #[allow(clippy::type_complexity)]
 pub(crate) fn circle_damage(
@@ -242,13 +240,8 @@ pub(crate) fn circle_damage(
         if dmg <= 0.0 {
             continue;
         }
-        let Vitals { health, halo, wounds, .. } = &mut *v;
-        let mut left = dmg;
-        if !r.circle.bypass_halo {
-            let soaked = halo.shield.torso.clamp(0.0, left);
-            halo.shield.torso -= soaked;
-            left -= soaked;
-        }
+        let Vitals { health, shield, wounds, .. } = &mut *v;
+        let left = if r.circle.bypass_shield { dmg } else { shield.absorb_plain(dmg, 1.0).to_hp };
         let out = health.apply(Zone::Torso, left, &data.weapons.spill_to_torso);
         wounds.sync(health, &m.rules);
         if out.died {
@@ -704,7 +697,7 @@ mod tests {
         assert!(!app.world().resource::<crate::world_loot::LootRules>().enabled);
     }
 
-    /// Outside the circle robots lose health, through no halo, until they fall to it; inside they do not.
+    /// Outside the circle robots lose health, through no shield, until they fall to it; inside they do not.
     #[test]
     fn the_circle_kills_those_outside_it() {
         let (mut app, robots) = host(2);
@@ -738,7 +731,7 @@ mod tests {
     }
 
     /// The drop's kit: the frame and the pistol picked (its sidearm, or a pistol main gun), standard rounds in the
-    /// start magazines, no halo, no heals, no throwables; the default pistol when none was picked; SCRAP CLAW keeps its
+    /// start magazines, no shield tank, no heals, no throwables; the default pistol when none was picked; SCRAP CLAW keeps its
     /// claw.
     #[test]
     fn players_drop_with_their_frame_and_a_pistol() {
@@ -753,7 +746,7 @@ mod tests {
         assert_eq!(l.weapon.mags.len(), f.start.start_mags as usize);
         assert!(l.weapon.mags.iter().all(|m| m.choice == AmmoChoice::STANDARD));
         assert_eq!((l.primary2.is_none(), l.sidearm.is_none()), (true, true), "nothing else");
-        assert_eq!(l.halo.cores, vetf_sim::ZoneTable::splat(0), "no halo cores");
+        assert_eq!(l.tank.grade, 0, "no shield tank");
         assert!(l.kit.is_empty(), "no healing items");
         assert_eq!(l.throws, vetf_sim::throwable::ThrowKit::default(), "no throwables");
         assert_eq!(l.frame, "rearview", "the frame picked");

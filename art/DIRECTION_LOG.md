@@ -1200,3 +1200,22 @@
     look like battleships", "the robot should feel intense". So: ANDROID is to be the default frame; REARVIEW,
     WORKFRAME and SCRAP CLAW get no more work and are removed once the user is happy with ANDROID (this replaces item
     81's last sentence). Nothing is removed yet.
+
+83. **2026-12-22, the shield becomes one liquid-fuelled shield (replaces items 41 and 51, and the per-part arcs of 17).**
+    The user: "i want to rework the shielding it is to complex lets just make a dune inspired shield, that is powered by a
+    liquid feul source the robots will have their tanks in the arms", vials refill it, it "should stops working when
+    empty", "4 different vails color and presuare able vessels and same for the place in the robots arm", and "just use hit
+    indications when we hit the shields with a bullet like in apex".
+    - **One shield round the whole body.** Every hit burns fuel; it never comes back by itself; an empty tank is no shield.
+    - **Four grades** of robot and vial (white, blue, violet, gold). A robot upgraded to a higher grade holds more
+      pressure: a denser vial needs one; a thinner vial fills it only part of the way. The denser the vial, the more it looks like a pressure vessel.
+    - **Vials are capped test tubes** with round ends ("like testtupe looking vails wiht caps"; the first ones looked "to
+      pointy"), and a bit longer than the first ones. They have the white frame's paint and quality.
+    - **No tank in the arm** ("lets just remove the inside bot tank and just add a infile port"): the forearm has a small
+      infill port, heavier with the grade, and the level shows on the HUD only. (Built and dropped first: a tank behind a
+      hatch in the forearm.)
+    - **The refuel is animated** ("can you make a refuel animation then?"): the gun goes away, the left forearm comes up, the
+      right hand jabs the vial straight into the port, thumb on top (no twist), it drains while the HUD level rises. Other players see it too.
+    - **A hit shows in the shield's colour** at the spot and on the hit marker; the hit that empties it shatters it.
+    - Mine, not the user's: the fuel left is only told to its owner; the sizes 40 / 60 / 80 / 100 (the old torso arcs, so
+      body shots take as many rounds as before); no worn armor plates.

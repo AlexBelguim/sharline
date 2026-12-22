@@ -1,8 +1,8 @@
 //! In-match HUD: a compact, stylized readout instead of info panels (user direction).
 //!
-//! - **Vitals** (bottom left): one row per region, like a boss bar. A thin strip of halo-arc shield in the
-//!   arc's tier colour sits over a segmented HP bar (one segment per 10 points, so a region's size is its
-//!   HP). Recent damage trails in orange. Bleeding and broken limbs show as chips on the row, only where
+//! - **Vitals** (bottom left): the shield tank on top, a bar as long as the tank holds with its fuel in the
+//!   liquid's own colour (an empty tank says so: it takes a vial), then one row per region, like a boss bar: a
+//!   segmented HP bar (one segment per 10 points, so a region's size is its HP). Recent damage trails in orange. Bleeding and broken limbs show as chips on the row, only where
 //!   the mode's rules have them.
 //! - **No weapon panel.** A mag check leaves a small card (estimate + which magazine and ammo); reloads,
 //!   item use and fire-mode changes show briefly under the crosshair. With MAG CHECK on EXACT (an option, see
@@ -89,12 +89,16 @@ fn hide_under_screens(
     }
 }
 
+/// The shield tank's row (hidden without a tank).
+#[derive(Component)]
+struct TankRow;
+
 /// HUD bars: px per point of HP or shield, points per segment, and the gap between segments.
 const PX_PER_POINT: f32 = 2.0;
 const SEG_POINTS: f32 = 10.0;
 const SEG_GAP: f32 = 3.0;
 const HP_H: f32 = 14.0;
-const SHIELD_H: f32 = 6.0;
+const SHIELD_H: f32 = 12.0;
 /// Recent damage stays visible this long, then drains at this rate (points per second).
 const GHOST_HOLD_S: f32 = 0.45;
 const GHOST_DRAIN: f32 = 90.0;
@@ -124,9 +128,9 @@ struct HpFill(Zone, usize);
 #[derive(Component)]
 struct GhostFill(Zone, usize);
 #[derive(Component)]
-struct ShieldSeg(Zone, usize);
+struct ShieldSeg(usize);
 #[derive(Component)]
-struct ShieldFill(Zone, usize);
+struct ShieldFill(usize);
 #[derive(Component, Clone, Copy, PartialEq, Eq)]
 enum Chip {
     Bleed,
@@ -348,9 +352,39 @@ fn spawn_hud(mut commands: Commands, data: Res<Data>, fonts: Res<UiFonts>) {
             (VitalsStatus, fonts.text("", Face::Display, 700, 14.0, kit::WARN, 0.14)),
         ],
     ));
-    // The largest arc any halo can have, so every loadout fits the shield strip.
-    let share = data.armor.zone_capacity_share.iter().fold(0.0f32, |m, (_, s)| m.max(*s));
-    let max_arc = data.armor.capacity.last().copied().unwrap_or(0.0) * share;
+    // The shield tank: segments for the largest one, so every tank fits; a loadout shows its own.
+    let tank_row = commands
+        .spawn((
+            TankRow,
+            Node {
+                align_items: AlignItems::Center,
+                column_gap: px(8),
+                margin: UiRect::bottom(px(3)),
+                display: Display::None,
+                ..default()
+            },
+            ChildOf(vitals),
+        ))
+        .id();
+    commands.spawn((
+        fonts.text("SHIELD", Face::Display, 700, 14.0, kit::TEXT_MID, 0.16),
+        Node { width: px(54), ..default() },
+        ChildOf(tank_row),
+    ));
+    let gauge = commands.spawn((Node { height: px(SHIELD_H), ..default() }, ChildOf(tank_row))).id();
+    for (i, w) in segments(data.shield.capacity(vetf_sim::shield::GRADES)).into_iter().enumerate() {
+        commands.spawn((
+            ShieldSeg(i),
+            Node { width: px(w), height: percent(100), margin: UiRect::right(px(SEG_GAP)), ..default() },
+            BackgroundColor(kit::UNLIT),
+            ChildOf(gauge),
+            children![(
+                ShieldFill(i),
+                Node { width: percent(0), height: percent(100), ..default() },
+                BackgroundColor(kit::tier_color(1))
+            )],
+        ));
+    }
     for zone in Zone::ALL {
         let row = commands
             .spawn((Node { align_items: AlignItems::Center, column_gap: px(8), ..default() }, ChildOf(vitals)))
@@ -364,20 +398,6 @@ fn spawn_hud(mut commands: Commands, data: Res<Data>, fonts: Res<UiFonts>) {
         let bars = commands
             .spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(2), ..default() }, ChildOf(row)))
             .id();
-        let shield = commands.spawn((Node { height: px(SHIELD_H), ..default() }, ChildOf(bars))).id();
-        for (i, w) in segments(max_arc).into_iter().enumerate() {
-            commands.spawn((
-                ShieldSeg(zone, i),
-                Node { width: px(w), height: percent(100), margin: UiRect::right(px(SEG_GAP)), ..default() },
-                BackgroundColor(kit::UNLIT),
-                ChildOf(shield),
-                children![(
-                    ShieldFill(zone, i),
-                    Node { width: percent(100), height: percent(100), ..default() },
-                    BackgroundColor(kit::TIERS[1])
-                )],
-            ));
-        }
         let hp = commands.spawn((Node { height: px(HP_H), ..default() }, ChildOf(bars))).id();
         for (i, w) in segments(data.armor.zone_hp[zone]).into_iter().enumerate() {
             commands.spawn((
@@ -779,14 +799,18 @@ fn update_vitals(
     mut labels: Query<(&RowLabel, &mut TextColor)>,
     mut chips: Query<
         (&ZoneChip, &mut Node),
-        (Without<HpFill>, Without<GhostFill>, Without<ShieldSeg>, Without<ShieldFill>),
+        (Without<HpFill>, Without<GhostFill>, Without<ShieldSeg>, Without<ShieldFill>, Without<TankRow>),
+    >,
+    mut tank_row: Query<
+        &mut Node,
+        (With<TankRow>, Without<HpFill>, Without<GhostFill>, Without<ShieldSeg>, Without<ShieldFill>),
     >,
     mut header: Query<&mut Text, (With<VitalsHeader>, Without<VitalsStatus>)>,
     mut status: Query<&mut Text, (With<VitalsStatus>, Without<VitalsHeader>)>,
 ) {
     let Some((v, lo, items)) = me.iter().next() else { return };
     let rules = matches.iter().next().map_or(vetf_sim::data::Ruleset::FULL, |m| m.rules);
-    let halo = lo.0.halo;
+    let tank = lo.0.tank;
     let dt = time.delta_secs();
     for z in Zone::ALL {
         ghost.step(z.index(), v.health.hp[z].max(0.0), dt);
@@ -801,19 +825,32 @@ fn update_vitals(
     for (g, mut node) in &mut ghost_fill {
         set_width(&mut node, percent(seg_fill(ghost.shown[g.0.index()], v.health.max[g.0], g.1) * 100.0));
     }
-    for (s, mut node) in &mut shield_seg {
-        let n = segments(halo.capacity[s.0]).len();
-        let display = if s.1 < n { Display::Flex } else { Display::None };
+    for mut node in &mut tank_row {
+        let display = if tank.grade > 0 { Display::Flex } else { Display::None };
         if node.display != display {
             node.display = display;
         }
-        if let Some(w) = segments(halo.capacity[s.0]).get(s.1) {
+    }
+    let segs = segments(tank.capacity);
+    for (s, mut node) in &mut shield_seg {
+        let display = if s.0 < segs.len() { Display::Flex } else { Display::None };
+        if node.display != display {
+            node.display = display;
+        }
+        if let Some(w) = segs.get(s.0) {
             set_width(&mut node, px(*w));
         }
     }
+    let look = crate::render::port::PortLook::embedded();
+    let readout = crate::render::port::ShieldReadout::of(&data, look, &lo.0, v, items.map(|i| &i.0));
+    let shown = readout.shown(&data);
     for (f, mut node, mut bg) in &mut shield_fill {
-        set_width(&mut node, percent(seg_fill(v.halo.shield[f.0], halo.capacity[f.0], f.1) * 100.0));
-        bg.set_if_neq(BackgroundColor(kit::tier_color(halo.tiers[f.0])));
+        let fill = seg_fill(shown, tank.capacity, f.0);
+        set_width(&mut node, percent(fill * 100.0));
+        // What a refuel is still pouring in is not a shield yet: paler until it is done.
+        let there = fill <= seg_fill(v.shield.fuel, tank.capacity, f.0) + 1e-4;
+        let color = kit::tier_color(readout.shown_fluid()).with_alpha(if there { 1.0 } else { 0.55 });
+        bg.set_if_neq(BackgroundColor(color));
     }
     let healing = items
         .filter(|_| !v.health.dead)
@@ -838,17 +875,16 @@ fn update_vitals(
             node.display = display;
         }
     }
-    let lit = halo.tiers.iter().any(|(_, t)| *t > 0);
     for mut t in &mut header {
-        set_text(&mut t, halo_header(lit, lo.0.weight));
+        set_text(&mut t, shield_header(tank.grade, lo.0.weight));
     }
     for mut t in &mut status {
-        let mut parts = vec![];
-        if v.halo.regen_wait_s > 0.0 && lit {
-            parts.push(format!("REGEN {:.0}", v.halo.regen_wait_s.ceil()));
+        let mut parts: Vec<&str> = vec![];
+        if tank.grade > 0 && !v.shield.is_up() && !v.health.dead {
+            parts.push("SHIELD OFF · NEEDS A VIAL");
         }
         if v.protected_s > 0.0 {
-            parts.push("PROTECTED".into());
+            parts.push("PROTECTED");
         }
         set_text(&mut t, parts.join("  "));
     }
@@ -868,10 +904,10 @@ fn set_text(text: &mut Mut<Text>, value: String) {
     }
 }
 
-/// The vitals panel's header: the halo and its weight class, `HALO  /  MEDIUM` (one kind of halo, DIRECTION_LOG 41:
-/// the weight class is what tells halos apart), or `NO HALO`.
-fn halo_header(lit: bool, weight: vetf_sim::data::WeightClass) -> String {
-    if lit { format!("HALO  /  {}", weight.label()) } else { "NO HALO".into() }
+/// The vitals panel's header: the shield tank and what it weighs, `SHIELD II  /  MEDIUM`, or `NO SHIELD`.
+fn shield_header(grade: u8, weight: vetf_sim::data::WeightClass) -> String {
+    let name = crate::loadout::tank_name(grade);
+    if grade > 0 { format!("{name}  /  {}", weight.label()) } else { name }
 }
 
 /// The mag check card's footnote with the estimate, and with the exact count.
@@ -1992,15 +2028,15 @@ mod tests {
         assert_eq!((title.as_str(), sub.as_str()), ("00:59", "FFA  /  FIRST TO 25"));
     }
 
-    /// One kind of halo (DIRECTION_LOG 41): the header names the weight class.
+    /// The header names the tank and its weight class.
     #[test]
-    fn the_vitals_header_names_the_weight_class() {
+    fn the_vitals_header_names_the_tank_and_its_weight() {
         use vetf_sim::data::WeightClass;
-        assert_eq!(halo_header(true, WeightClass::Medium), "HALO  /  MEDIUM");
-        assert_eq!(halo_header(false, WeightClass::None), "NO HALO");
+        assert_eq!(shield_header(2, WeightClass::Medium), "SHIELD II  /  MEDIUM");
+        assert_eq!(shield_header(0, WeightClass::None), "NO SHIELD");
         let d = vetf_sim::GameData::embedded();
         for mode in MatchMode::ALL {
-            assert!(d.rules.fixed_loadout(mode).is_some(), "{mode:?}: one halo core");
+            assert!(d.rules.fixed_loadout(mode).is_some(), "{mode:?}: the mode sells its picks");
         }
     }
 
@@ -2161,7 +2197,7 @@ mod tests {
         w.rounds[0] = cap - 7;
         let vitals = Vitals {
             health: vetf_sim::combat::Health::new(d.armor.zone_hp),
-            halo: vetf_sim::combat::HaloState::full(&lo.halo),
+            shield: vetf_sim::shield::ShieldState::full(&lo.tank),
             wounds: Default::default(),
             respawn_s: 0.0,
             protected_s: 0.0,

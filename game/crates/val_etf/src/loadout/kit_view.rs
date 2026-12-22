@@ -1,7 +1,7 @@
-//! The deathmatch picks (team deathmatch and free-for-all, DIRECTION_LOG 17) on the INVENTORY page: the ARMOR row
-//! in the armory (ONE tier, T1-T4, each a fixed combination of arc tiers on the one halo, with its weight class; the
-//! HALO port shows the halo itself), the AMMO row on the frame (ONE type for all six magazines, priced once) and the
-//! RESULT: the weight class, the halo's figures and the points used against the mode's total. The MAG part (GUN EDIT)
+//! The deathmatch picks (team deathmatch and free-for-all, DIRECTION_LOG 17) on the INVENTORY page: the SHIELD row
+//! in the armory (ONE shield tank, grade I to IV, or none, each with what it holds and weighs), the AMMO row on the
+//! frame (ONE type for all six magazines, priced once) and the RESULT: the weight class, the shield's figures and the
+//! points used against the mode's total. The MAG part (GUN EDIT)
 //! is the magazine type everyone carries six of. Every card shows its points, in red when picking it would go over
 //! the total.
 
@@ -58,34 +58,34 @@ impl View<'_> {
         ));
     }
 
-    /// ARMOR: the halo as others see it, and ONE row of tiers (each a fixed combination of arc tiers).
+    /// SHIELD: ONE row of tanks, from none to grade IV, in their fuel's colours.
     pub(super) fn armor(&self, p: &mut ChildSpawnerCommands) {
         let f = self.fonts;
         let d = &self.edit.draft;
         // A variant's own loadout (SKYSHOT): what everyone carries besides the picks, and no points.
         if let Some((v, own)) = self.ctx.variant.zip(self.ctx.variant_loadout(self.data)) {
             let throws = self.data.rules.variant(v).map_or(0, |r| r.throwables.total());
-            let halo = if own.halo { "HALO" } else { "NO HALO" };
+            let shield = if own.shield { "SHIELD" } else { "NO SHIELD" };
             let throws = if throws == 0 { " · NO THROWABLES" } else { "" };
             p.spawn(col_header(f, "THE VARIANT'S OWN", v.label(), TextRole::H2, 10.0));
-            p.spawn(f.role(TextRole::Desc, format!("{halo} · STANDARD AMMO{throws}")));
+            p.spawn(f.role(TextRole::Desc, format!("{shield} · STANDARD AMMO{throws}")));
             p.spawn(f.role(TextRole::Micro, "THE SAME FOR EVERYONE · NO POINTS"));
             return;
         }
-        let Some(kit) = &d.fixed else { return };
-        let current = d.armor_tier();
-        // NO HALO (tier 0) has no tier colour of its own: a quiet grey that still reads on the dark panel
+        let current = d.tank.grade;
+        // No tank has no colour of its own: a quiet grey that still reads on the dark panel
         let pick_color = |t: u8| if t == 0 { TEXT_MID } else { tier_color(t) };
-        p.spawn(col_header(f, "ARMOR", "NO HALO OR ONE TIER · ONE HALO FOR EVERYONE", TextRole::H2, 10.0));
+        p.spawn(col_header(f, "SHIELD", "BURNS LIQUID FUEL · VIALS REFILL IT", TextRole::H2, 10.0));
         p.spawn(Node { height: px(104), column_gap: px(6), ..default() }).with_children(|row| {
             row.spawn(Node { flex_grow: 1.0, height: percent(100), column_gap: px(6), ..default() }).with_children(
                 |cards| {
-                    for (t, spec) in kit.armor_picks() {
-                        let on = current == Some(t);
+                    for t in 0..=vetf_sim::shield::GRADES {
+                        let on = current == t;
                         let c = pick_color(t);
-                        let weight = self.data.armor.weight_class(spec.tiers.iter().map(|(_, x)| *x as u32).sum());
-                        let over = !on && self.over_with(|x| _ = x.set_armor_tier(t));
-                        let mut card = cards.spawn(pick_card(Act::Armor(t), on, c, c));
+                        let weight = self.data.shield.weight(t);
+                        let points = d.fixed.as_ref().map_or(0, |k| k.tank_points(t));
+                        let over = !on && self.over_with(|x| _ = x.set_tank(t));
+                        let mut card = cards.spawn(pick_card(Act::Tank(t), on, c, c));
                         card.insert(tier_looks(c)).insert(BackgroundColor(if on {
                             tier_looks(c).on.bg
                         } else {
@@ -99,16 +99,19 @@ impl View<'_> {
                                         BackgroundColor(c),
                                         UiTransform::from_rotation(Rot2::degrees(45.0)),
                                     ));
-                                    l.spawn(f.role_color(TextRole::TierBox, text::armor_pick(t), c));
+                                    l.spawn(f.role_color(TextRole::TierBox, if t == 0 { "NONE" } else { text::grade_numeral(t) }, c));
                                     l.spawn(spacer());
-                                    self.price(l, spec.points, over);
+                                    self.price(l, points, over);
                                 });
                             b.spawn((
                                 f.role_color(TextRole::Chip, weight.label(), if on { TEXT_HI } else { TEXT_MID }),
                                 Node { margin: UiRect::top(px(10)), ..default() },
                             ));
                             b.spawn((
-                                f.role(TextRole::Micro, text::armor_pick_arcs(&spec.tiers)),
+                                f.role(
+                                    TextRole::Micro,
+                                    if t == 0 { "NO SHIELD".into() } else { format!("HOLDS {}", self.data.shield.capacity(t)) },
+                                ),
                                 TextLayout::no_wrap(),
                                 Node { margin: UiRect::top(px(4)), ..default() },
                             ));
@@ -176,13 +179,11 @@ impl View<'_> {
             });
     }
 
-    /// RESULT: the weight class, the halo's figures and the points used against the mode's total.
+    /// RESULT: the weight class, the shield's figures and the points used against the mode's total.
     pub(super) fn kit_result(&self, p: &mut ChildSpawnerCommands) {
         if self.ctx.variant.is_some() {
-            return; // no halo and no points to show
+            return; // no shield and no points to show
         }
-        let halo = self.edit.draft.halo;
-        let armor = self.data.armor.resolve_halo(&halo);
-        self.result(p, &armor);
+        self.result(p);
     }
 }

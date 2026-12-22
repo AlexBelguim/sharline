@@ -11,7 +11,7 @@
 //   squad member a respawn pod lands; how far apart the squad's pods land.
 // - max_alive: at most this many enemies at once (the host also keeps it within the free seats); the rest wait.
 // - debrief_s: the debrief's time before the lobby. corpse_s: a dead enemy's frame stays this long.
-// - loaner_kits: the House's kits (CAMPAIGN.md 4.1). armor_tier counts like the deathmatch loadout (1: T1).
+// - loaner_kits: the House's kits (CAMPAIGN.md 4.1). tank is the shield tank's grade (0: none).
 // - roles: what a wave's enemy is. Until ENEMIES.md's NPC frames exist, each is a seat bot with this gun.
 (
     players: (min: 1, max: 4),
@@ -69,7 +69,7 @@
             weapon: "ar7_mako",
             attachments: ["optic_holo", "mako_stock_standard", "mag_30"],
             sidearm: Some("fp57_wren"),
-            armor_tier: 2,
+            tank: 2,
         ),
     },
     roles: {

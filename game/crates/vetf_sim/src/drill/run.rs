@@ -38,7 +38,7 @@ pub struct Setup {
     pub round: u16,
     /// A timed drill's length (s); a round ignores it.
     pub time_s: f32,
-    /// A Player-rule drill's armor tier (0: no halo).
+    /// A Player-rule drill's armor tier (0: no shield tank).
     pub armor: u8,
     /// Put the drill's gun on at START (when it has one).
     pub use_gun: bool,
@@ -579,9 +579,6 @@ impl RunCore {
             self.t += ctx.dt;
         }
         let t = self.t;
-        for l in &mut self.live {
-            l.tough.tick(ctx.dt);
-        }
         // Escapes, then the faded ones go.
         if let Some(up) = r.up_s() {
             for l in &mut self.live {
@@ -813,13 +810,12 @@ impl YardCore {
         out
     }
 
-    /// One host tick: halo regen; a downed dummy stands again, fresh, after `reset_s`.
+    /// One host tick: a downed dummy stands again, fresh, after `reset_s`.
     pub fn step(&mut self, ctx: &StepCtx) -> Vec<RunEvent> {
         self.t += ctx.dt;
         let mut out = Vec::new();
         let reset = ctx.modes.yard.reset_s;
         for l in &mut self.dummies {
-            l.tough.tick(ctx.dt);
             if l.gone_s.is_some_and(|g| self.t - g >= reset) {
                 l.tough = Toughness::new(ctx.data, super::KillRule::Player, l.target.armor);
                 l.gone_s = None;
@@ -831,7 +827,7 @@ impl YardCore {
             } else if l.gone_s.is_none()
                 && let Some(r) = l.target.readout.as_mut()
             {
-                // The halo's regen shows (to a whole point, so the wire is not busy with it).
+                // The shield's fuel shows (to a whole point, so the wire is not busy with it).
                 let (shield, _) = l.tough.left();
                 if (shield - r.shield).abs() >= 1.0 {
                     r.shield = shield;

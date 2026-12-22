@@ -283,7 +283,7 @@ fn run_mission(
             continue;
         }
         let alive = !v.health.dead && !host.falling.contains_key(&id.0);
-        let felt = (v.health.hp.iter().map(|(_, h)| *h).sum::<f32>(), v.halo.total());
+        let felt = (v.health.hp.iter().map(|(_, h)| *h).sum::<f32>(), v.shield.fuel);
         let before = host.felt.insert(id.0, felt);
         let hurt = before.is_some_and(|(hp, sh)| felt.0 < hp - 0.01 || felt.1 < sh - 0.01);
         frames.push(SquadFrame {
@@ -578,15 +578,13 @@ pub fn design_yaw(deg: f32) -> f32 {
     (deg - 90.0).to_radians()
 }
 
-/// The mission's LOANER kit as a loadout choice: its gun, parts, sidearm and armor tier, the default frame.
+/// The mission's LOANER kit as a loadout choice: its gun, parts, sidearm and shield tank, the default frame.
 pub fn loaner_choice(data: &GameData, kit: &LoanerKit) -> LoadoutChoice {
     let mut c = crate::server::default_choice(data);
     c.weapon = kit.weapon.clone();
     c.attachments = kit.attachments.clone();
     c.sidearm = kit.sidearm.as_deref().map(GunChoice::new);
-    if let Some(t) = data.rules.deathmatch_loadout.armor_tier(kit.armor_tier) {
-        c.halo = vetf_sim::gear::HaloChoice::of_tiers(t.tiers, &data.armor);
-    }
+    c.tank = vetf_sim::gear::TankChoice::new(kit.tank);
     c
 }
 

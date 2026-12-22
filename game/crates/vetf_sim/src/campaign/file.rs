@@ -144,8 +144,8 @@ pub struct LoanerKit {
     #[serde(default)]
     pub attachments: Vec<String>,
     pub sidearm: Option<String>,
-    /// The armor tier of `rules.ron` `deathmatch_loadout.armor`, as the deathmatch loadout counts it (1: T1; 0: no halo).
-    pub armor_tier: u8,
+    /// The shield tank's grade (0: none).
+    pub tank: u8,
 }
 
 /// An enemy role a wave names (ENEMIES.md's units; until its NPC frames exist, a seat bot: CAMPAIGN.md 5).

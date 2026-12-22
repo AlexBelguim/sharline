@@ -3,7 +3,7 @@
 //
 // Frames: a machine's own frame has x to its right (so its left legs are at negative x), y up and `f` forward (metres, from the point on the ground under
 // its middle). Part boxes are hit zones rigid to the body; `zone` is the hit zone a shot claim names for that part.
-// Plating is a tier I-IV like the halo's: a round's `pen` for that tier (ammo.ron) scales what reaches the part.
+// Plating is a tier I-IV like the shield's: a round's `pen` for that tier (ammo.ron) scales what reaches the part.
 (
     // Share of a part's damage that also reaches the body (B1). The body at 0 destroys the machine.
     core_share: 0.3,
@@ -59,7 +59,7 @@
         )),
         melee: (
             windup_s: 0.45, trigger_m: 4.0, reach_m: 6.0, time_s: 0.34, hit_m: 1.1, damage: 45.0, zone: legs,
-            slow_s: 0.6, recover_s: 0.6, every_s: 2.4, regen_pause_s: 0.0, leap_h: 0.0,
+            slow_s: 0.6, recover_s: 0.6, every_s: 2.4, leap_h: 0.0,
         ),
         overload: Some((fuse_s: 2.5, radius_m: 4.0, damage: 60.0)),
         // One leg gone: 60 % speed, no lunge; two: it drags itself and only fires.
@@ -113,7 +113,7 @@
         // Leap and latch, then discharge after the tell (the lamp blinks faster), and it is spent.
         melee: (
             windup_s: 0.22, trigger_m: 2.0, reach_m: 3.0, time_s: 0.32, hit_m: 1.0, damage: 25.0, zone: torso,
-            slow_s: 0.0, recover_s: 0.8, every_s: 0.0, regen_pause_s: 5.0, leap_h: 0.55,
+            slow_s: 0.0, recover_s: 0.8, every_s: 0.0, leap_h: 0.55,
         ),
         overload: None,
         limp_mult: 1.0,

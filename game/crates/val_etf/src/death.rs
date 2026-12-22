@@ -3,12 +3,12 @@
 //! - the death cam, no replay: the view stays where you died and turns to look at your killer (their live
 //!   position while you can see them, else the last spot you saw them at, else where the killing shot came
 //!   from), zoomed in to frame them;
-//! - who killed you with what and from how far, and their health and halo left as a rough read (never numbers);
+//! - who killed you with what and from how far, and their health and shield left as a rough read (never numbers);
 //! - the recap of that life (the host's [`LifeRecap`], item 9-pre), drawn rather than tabled: your kills as
 //!   icons (a headshot or a body kill, with the victim's name), YOUR LAST FIGHT (each opponent you hit in the
 //!   last few seconds and did not kill, as a silhouette lit where you hit them, with your total damage and the
-//!   part of it their halo took: never what they have left), and the damage you took per attacker as bars
-//!   (gun, total, the part your halo took, distance). No per-zone numbers anywhere. Damage dealt is per
+//!   part of it their shield took: never what they have left), and the damage you took per attacker as bars
+//!   (gun, total, the part your shield took, distance). No per-zone numbers anywhere. Damage dealt is per
 //!   opponent LIFE: an opponent who died and came back is a new encounter;
 //! - LOADOUT (the Loadout screen over this one) and RESPAWN with the match's respawn timer (`rules.ron`
 //!   `respawn_s`): it becomes active at 0 and respawns you on a click, Enter or Space. A player who never
@@ -128,12 +128,12 @@ impl LayoutSpec {
     const GAP: f32 = 10.0;
 }
 
-/// The killer's health and halo as a rough read (see [`Reads::read`]).
+/// The killer's health and shield as a rough read (see [`Reads::read`]).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Reads {
     pub segments: u32,
     pub health: Vec<(f32, String)>,
-    pub halo: Vec<(f32, String)>,
+    pub shield: Vec<(f32, String)>,
 }
 
 impl Reads {
@@ -487,16 +487,16 @@ enum Field {
     KillerWeapon,
     KillerRange,
     KillerHealth,
-    KillerHalo,
+    KillerShield,
     Countdown,
     RespawnTitle,
     RespawnNote,
 }
 
-/// A pip of the killer's health (`false`) or halo (`true`) read.
+/// A pip of the killer's health (`false`) or shield (`true`) read.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 struct Pip {
-    halo: bool,
+    shield: bool,
     i: u32,
 }
 
@@ -625,13 +625,13 @@ fn killer_card(r: &mut ChildSpawnerCommands, fonts: &UiFonts, data: &DeathScreen
             row(g, "Player", Field::KillerName);
             row(g, "Weapon", Field::KillerWeapon);
             row(g, "Distance", Field::KillerRange);
-            for (label, field, halo) in [("Health", Field::KillerHealth, false), ("Halo", Field::KillerHalo, true)] {
+            for (label, field, shield) in [("Health", Field::KillerHealth, false), ("Shield", Field::KillerShield, true)] {
                 g.spawn(fonts.role(TextRole::StatKey, label));
                 g.spawn(Node { column_gap: px(10), align_items: AlignItems::Center, ..default() }).with_children(|v| {
                     v.spawn(Node { column_gap: px(3), ..default() }).with_children(|p| {
                         for i in 0..data.reads.segments {
                             p.spawn((
-                                Pip { halo, i },
+                                Pip { shield, i },
                                 Node { width: px(22), height: px(8), ..default() },
                                 BackgroundColor(W10),
                             ));
@@ -722,10 +722,10 @@ pub struct KillerLines {
     pub name: String,
     pub weapon: String,
     pub range: String,
-    /// (lit pips, word) of health and halo; `None` when there is nothing to read (they died or left).
+    /// (lit pips, word) of health and shield; `None` when there is nothing to read (they died or left).
     pub health: Option<(u32, String)>,
-    pub halo: Option<(u32, String)>,
-    /// The halo's tier, for its pips' colour (0: none).
+    pub shield: Option<(u32, String)>,
+    /// The shield tank's grade, for its pips' colour (0: none).
     pub tier: u8,
     /// There is a killer to show (not a fall).
     pub card: bool,
@@ -765,23 +765,23 @@ pub fn killer_lines(
             (format!("BY {who}"), sub.join(" · "))
         }
     };
-    let (health, halo) = match &killer {
+    let (health, shield) = match &killer {
         Some(k) if !k.vitals.health.dead => {
             let hp: f32 = k.vitals.health.hp.iter().map(|(_, v)| v.max(0.0)).sum();
             let max: f32 = k.vitals.health.max.iter().map(|(_, v)| *v).sum();
             let (pips, word) = reads.read(&reads.health, if max > 0.0 { hp / max } else { 0.0 });
             let health = Some((pips, word.to_uppercase()));
-            let halo = Some(match k.scan {
+            let shield = Some(match k.scan {
                 // The SCAN is switched off (`frames.ron` `scan.enabled`): nobody's shield can be read.
                 None if !game.frames.scan.enabled => (0, "UNKNOWN".into()),
                 None => (0, "NOT SCANNED".into()),
-                Some(r) if scan_tier(r) == 0 => (0, "NO HALO".into()),
+                Some(r) if r.grade == 0 => (0, "NO SHIELD".into()),
                 Some(r) => {
-                    let (pips, word) = reads.read(&reads.halo, scan_left(r));
-                    (pips, format!("{} · T{} · {}", word.to_uppercase(), scan_tier(r), r.weight.label()))
+                    let (pips, word) = reads.read(&reads.shield, r.left_pct as f32 / 100.0);
+                    (pips, format!("{} · {} · {}", word.to_uppercase(), crate::loadout::tank_name(r.grade), r.weight.label()))
                 }
             });
-            (health, halo)
+            (health, shield)
         }
         _ => (None, None),
     };
@@ -797,22 +797,10 @@ pub fn killer_lines(
         weapon: gun.unwrap_or_else(|| "--".into()),
         range: range.unwrap_or_else(|| "--".into()),
         health: health.or_else(|| (!alive_word.is_empty()).then(|| (0, alive_word.to_uppercase()))),
-        halo,
-        tier: killer.as_ref().and_then(|k| k.scan).map_or(0, scan_tier),
+        shield,
+        tier: killer.as_ref().and_then(|k| k.scan).map_or(0, |r| r.grade),
         card: recap.is_some_and(|r| r.killer.is_some()),
     }
-}
-
-/// A scanned halo's best part's tier (0: none).
-fn scan_tier(r: &vetf_sim::scan::ScanReadout) -> u8 {
-    vetf_sim::Zone::ALL.iter().map(|z| r.parts[*z].tier).max().unwrap_or(0)
-}
-
-/// A scanned halo's shield left, the parts with a shield averaged (0..1).
-fn scan_left(r: &vetf_sim::scan::ScanReadout) -> f32 {
-    let parts: Vec<f32> =
-        vetf_sim::Zone::ALL.iter().map(|z| r.parts[*z]).filter(|p| p.tier > 0).map(|p| p.left_pct as f32).collect();
-    if parts.is_empty() { 0.0 } else { parts.iter().sum::<f32>() / parts.len() as f32 / 100.0 }
 }
 
 /// The respawn block's texts for `left` seconds to go (`auto_left`: until the host respawns us anyway).
@@ -873,7 +861,7 @@ fn refresh(
             Field::KillerWeapon => &lines.weapon,
             Field::KillerRange => &lines.range,
             Field::KillerHealth => lines.health.as_ref().map_or("", |h| h.1.as_str()),
-            Field::KillerHalo => lines.halo.as_ref().map_or("", |h| h.1.as_str()),
+            Field::KillerShield => lines.shield.as_ref().map_or("", |h| h.1.as_str()),
             Field::Countdown => &count,
             Field::RespawnTitle => &title,
             Field::RespawnNote => &note,
@@ -883,11 +871,11 @@ fn refresh(
         }
     }
     for (pip, mut bg) in &mut pips {
-        let read = if pip.halo { &lines.halo } else { &lines.health };
+        let read = if pip.shield { &lines.shield } else { &lines.health };
         let lit = read.as_ref().is_some_and(|(n, _)| pip.i < *n);
         let color = if !lit {
             W10
-        } else if pip.halo {
+        } else if pip.shield {
             tier_color(lines.tier.max(1))
         } else {
             HP_OK
@@ -971,7 +959,7 @@ struct RecapInk {
     enemy: Color,
 }
 
-/// The halo's part of a damage bar.
+/// The shield's part of a damage bar.
 const SHIELD_INK: Color = TIERS[2];
 /// The health part of a damage bar.
 const FLESH_INK: Color = FLESH_TEXT;
@@ -1226,7 +1214,7 @@ fn silhouette(c: &mut ChildSpawnerCommands, e: &Encounter, lit: Color) {
     });
 }
 
-/// A damage bar: `total` of `max` filled, the halo's part (`shield`) first.
+/// A damage bar: `total` of `max` filled, the shield's part (`shield`) first.
 fn damage_bar(p: &mut ChildSpawnerCommands, shield: f32, total: f32, max: f32, height: f32) {
     let (fill, shield_part) = bar_split(shield, total, max);
     p.spawn((Node { width: percent(100), height: px(height), ..default() }, BackgroundColor(W06))).with_children(
@@ -1242,7 +1230,7 @@ fn damage_bar(p: &mut ChildSpawnerCommands, shield: f32, total: f32, max: f32, h
     );
 }
 
-/// A damage bar's (filled share of the track, the halo's share of the fill), both 0..1.
+/// A damage bar's (filled share of the track, the shield's share of the fill), both 0..1.
 pub fn bar_split(shield: f32, total: f32, max: f32) -> (f32, f32) {
     let ok = |v: f32| if v.is_finite() { v.max(0.0) } else { 0.0 };
     let (shield, total, max) = (ok(shield), ok(total), ok(max));
@@ -1251,8 +1239,8 @@ pub fn bar_split(shield: f32, total: f32, max: f32) -> (f32, f32) {
     (fill, part)
 }
 
-/// DAMAGE YOU TOOK: per attacker, their gun, a bar of their damage (your halo's part first), the total, the
-/// halo's part and the distance; the killer marked.
+/// DAMAGE YOU TOOK: per attacker, their gun, a bar of their damage (your shield's part first), the total, the
+/// shield's part and the distance; the killer marked.
 #[allow(clippy::too_many_arguments)]
 fn damage_taken(
     p: &mut ChildSpawnerCommands,
@@ -1448,7 +1436,7 @@ mod tests {
         assert!(in_sight(&world, eye, eye, 0.5));
     }
 
-    /// The killer's health and halo are a rough read: pips and a word, never a number.
+    /// The killer's health and shield are a rough read: pips and a word, never a number.
     #[test]
     fn the_killer_reads_roughly() {
         let r = &data().reads;
@@ -1456,9 +1444,9 @@ mod tests {
         assert_eq!(r.read(&r.health, 0.01).0, 1, "any health left lights a pip");
         assert_eq!(r.read(&r.health, 0.01).1, "Critical");
         assert_eq!(r.read(&r.health, 0.5).1, "Hurt");
-        assert_eq!(r.read(&r.halo, 0.0), (0, "Broken"));
-        assert_eq!(r.read(&r.halo, f32::NAN), (0, "Broken"));
-        for words in [&r.health, &r.halo] {
+        assert_eq!(r.read(&r.shield, 0.0), (0, "Empty"));
+        assert_eq!(r.read(&r.shield, f32::NAN), (0, "Empty"));
+        for words in [&r.health, &r.shield] {
             assert!(words.windows(2).all(|w| w[0].0 > w[1].0), "thresholds go down");
             assert_eq!(words.last().map(|w| w.0), Some(0.0), "the last word covers nothing left");
             for (_, w) in words.iter() {
@@ -1475,7 +1463,7 @@ mod tests {
     }
 
     /// The killer card and title for a recap: the killer's name, gun and distance, the headshot, their health
-    /// and halo as words; a fall has no killer; a killer who left is said so.
+    /// and shield as words; a fall has no killer; a killer who left is said so.
     #[test]
     fn the_killer_card_says_who_with_what_from_how_far() {
         let mut game = GameData::embedded();
@@ -1486,7 +1474,7 @@ mod tests {
                 data().reads.clone(),
                 Vitals {
                     health: vetf_sim::combat::Health::new(game.armor.zone_hp),
-                    halo: vetf_sim::combat::HaloState::full(&vetf_sim::combat::HaloSpec::NONE),
+                    shield: Default::default(),
                     wounds: Default::default(),
                     respawn_s: 0.0,
                     protected_s: 0.0,
@@ -1508,7 +1496,7 @@ mod tests {
             });
             let recap = log.recap(Some(7), Some(Zone::Torso));
             let k = killer_lines(&game, &r, Some(&recap), Some(KillerNow { name: "Rook", vitals: &v, scan: None }));
-            assert_eq!(k.halo, Some((0, "UNKNOWN".into())));
+            assert_eq!(k.shield, Some((0, "UNKNOWN".into())));
         }
         game.frames.scan.enabled = true;
         let reads = &data().reads;
@@ -1529,23 +1517,19 @@ mod tests {
         let loadout = vetf_sim::player::Loadout::default_for(&game, MatchMode::Tdm);
         let mut vitals = Vitals {
             health: vetf_sim::combat::Health::new(game.armor.zone_hp),
-            halo: vetf_sim::combat::HaloState::full(&loadout.halo),
+            shield: vetf_sim::shield::ShieldState::full(&loadout.tank),
             wounds: Default::default(),
             respawn_s: 0.0,
             protected_s: 0.0,
             awaiting_respawn: false,
         };
         // Their shield only from our scan of them (DIRECTION_LOG 42): here a fresh one.
-        let seen = vetf_sim::player::HaloReadout {
-            weight: vetf_sim::data::WeightClass::Medium,
-            ..loadout.halo_readout(&vitals.halo)
-        };
-        let mut scan = vetf_sim::scan::readout(&seen);
+        let mut scan = vetf_sim::scan::readout(&loadout, &vitals.shield);
         fn now<'a>(vitals: &'a Vitals, scan: Option<&'a vetf_sim::scan::ScanReadout>) -> KillerNow<'a> {
             KillerNow { name: "Rook", vitals, scan }
         }
         let k = killer_lines(&game, reads, Some(&recap), Some(now(&vitals, None)));
-        assert_eq!(k.halo, Some((0, "NOT SCANNED".into())), "no scan of them: their shield is unknown");
+        assert_eq!(k.shield, Some((0, "NOT SCANNED".into())), "no scan of them: their shield is unknown");
         assert_eq!(k.tier, 0);
         let k = killer_lines(&game, reads, Some(&recap), Some(now(&vitals, Some(&scan))));
         let mako = game.weapon("ar7_mako").unwrap().name.clone();
@@ -1553,18 +1537,15 @@ mod tests {
         assert_eq!(k.sub, format!("{mako} · 21 m · headshot"));
         assert_eq!((k.name.as_str(), k.weapon.as_str(), k.range.as_str()), ("ROOK", mako.as_str(), "21 m"));
         assert_eq!(k.health, Some((reads.segments, "HEALTHY".into())));
-        assert!(k.card && k.tier >= 1, "the default loadout wears a halo");
-        let halo = k.halo.unwrap().1;
-        assert!(halo.starts_with("FULL · T") && halo.ends_with("MEDIUM"), "{halo}");
+        assert!(k.card && k.tier >= 1, "the default loadout carries a tank");
+        assert_eq!(k.shield.unwrap().1, "FULL · SHIELD II · MEDIUM");
         // Hurt: a rough read, no numbers anywhere but the tier and the distance.
         vitals.health.hp.torso *= 0.2;
         vitals.health.hp.head *= 0.2;
-        for z in Zone::ALL {
-            scan.parts[z].left_pct = 0;
-        }
+        scan.left_pct = 0;
         let k = killer_lines(&game, reads, Some(&recap), Some(now(&vitals, Some(&scan))));
-        assert_eq!(k.halo.as_ref().map(|h| h.0), Some(0));
-        assert!(k.halo.unwrap().1.starts_with("BROKEN"));
+        assert_eq!(k.shield.as_ref().map(|h| h.0), Some(0));
+        assert!(k.shield.unwrap().1.starts_with("EMPTY"));
         assert!(!k.health.unwrap().1.chars().any(|c| c.is_ascii_digit()));
         // They died since, or left.
         vitals.health.dead = true;
@@ -1609,7 +1590,7 @@ mod tests {
         }
     }
 
-    /// Whole damage points; long lists fold into "+N more"; a damage bar splits the halo's part from the rest
+    /// Whole damage points; long lists fold into "+N more"; a damage bar splits the shield's part from the rest
     /// and never overflows its track.
     #[test]
     fn the_recap_stays_compact() {

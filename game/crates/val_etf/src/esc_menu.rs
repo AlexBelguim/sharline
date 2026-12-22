@@ -256,33 +256,26 @@ fn title_case(s: &str) -> String {
     c.next().map_or(String::new(), |f| f.to_uppercase().chain(c).collect())
 }
 
-/// The halo in a few words: `T2 halo (Medium)`, `T1-T3 halo (Heavy)`, `No halo`; the armor tier,
-/// `T3 halo (Medium)`, where everyone wears the same halo (team deathmatch, free-for-all).
-fn halo_words(s: &LoadoutSummary) -> String {
-    let covered: Vec<u8> = vetf_sim::Zone::ALL.iter().map(|z| s.tiers[*z]).filter(|t| *t > 0).collect();
-    let (Some(lo), Some(hi)) = (covered.iter().min(), covered.iter().max()) else { return "No halo".into() };
-    let tier = match s.armor_tier {
-        Some(t) => format!("T{t}"),
-        None if lo == hi => format!("T{hi}"),
-        None => format!("T{lo}-T{hi}"),
-    };
-    let core = " halo";
+/// The shield in a few words: `Tank II (Medium)`, or `No shield`.
+fn shield_words(s: &LoadoutSummary) -> String {
+    if s.tank == 0 {
+        return "No shield".into();
+    }
     let weight =
         if s.weight == WeightClass::None { String::new() } else { format!(" ({})", title_case(s.weight.label())) };
-    format!("{tier}{core}{weight}")
+    format!("Shield {}{weight}", crate::loadout::text::grade_numeral(s.tank))
 }
 
-/// `Kestrel · AR-7 Mako · T2 halo (Medium)` in the gun range (the agent picked on the Loadout screen);
-/// `Solace · AR-7 Mako · T3 halo (Medium) · AP II` in team deathmatch and free-for-all, with the agent the host
-/// dealt for the match (`dealt`; before the match starts: `Random agent`), the armor tier and the one ammo
-/// type.
+/// `Kestrel · AR-7 Mako · Shield II (Medium)` where every magazine has its own ammo (the agent picked on the Loadout
+/// screen); `Solace · AR-7 Mako · Shield III (Medium) · AP II` with the mode's picks: the agent the host dealt for the
+/// match (`dealt`; before the match starts: `Random agent`), the shield tank and the one ammo type.
 fn loadout_line(s: &LoadoutSummary, dealt: Option<&str>) -> String {
-    match s.one_ammo().filter(|_| s.one_halo) {
+    match s.one_ammo().filter(|_| s.one_kit) {
         Some((ammo, ..)) => {
             let agent = dealt.map_or("Random agent".to_string(), |a| title_case(&crate::loadout::agent_name(a)));
-            format!("{agent} · {} · {} · {ammo}", s.weapon_name, halo_words(s))
+            format!("{agent} · {} · {} · {ammo}", s.weapon_name, shield_words(s))
         }
-        None => format!("{} · {} · {}", title_case(&s.agent_name), s.weapon_name, halo_words(s)),
+        None => format!("{} · {} · {}", title_case(&s.agent_name), s.weapon_name, shield_words(s)),
     }
 }
 
@@ -294,15 +287,15 @@ fn gear_line(s: &LoadoutSummary) -> String {
     }
 }
 
-/// What the points are spent on: `ARMOR 3 + AMMO 2 + MAG 1` (team deathmatch, free-for-all: the ammo paid
-/// once) or `HALO 6 + MAGS 4` (the gun range).
+/// What the points are spent on: `TANK 3 + AMMO 2 + MAG 1` (team deathmatch, free-for-all: the ammo paid
+/// once) or `TANK 6 + MAGS 4` (the gun range).
 fn gear_split(s: &LoadoutSummary) -> String {
-    if s.one_halo {
+    if s.one_kit {
         let optic = if s.optic_cost > 0 { format!(" + OPTIC {}", s.optic_cost) } else { String::new() };
         let parts = if s.parts_cost > 0 { format!(" + PARTS {}", s.parts_cost) } else { String::new() };
-        format!("ARMOR {} + AMMO {} + MAG {}{optic}{parts}", s.halo_cost(), s.ammo_cost, s.mag_cost)
+        format!("SHIELD {} + AMMO {} + MAG {}{optic}{parts}", s.tank_cost(), s.ammo_cost, s.mag_cost)
     } else {
-        format!("HALO {} + MAGS {}", s.halo_cost(), s.ammo_cost)
+        format!("SHIELD {} + MAGS {}", s.tank_cost(), s.ammo_cost)
     }
 }
 
@@ -1113,7 +1106,6 @@ fn demo(
 mod tests {
     use super::*;
     use vetf_sim::GameData;
-    use vetf_sim::ZoneTable;
     use vetf_sim::data::AmmoKind;
 
     fn items(rows: &[RowSpec]) -> Vec<Item> {
@@ -1229,16 +1221,13 @@ mod tests {
         assert_eq!(ping_line(false, None, None), "—");
     }
 
-    fn loadout(tiers: ZoneTable<u8>, weight: WeightClass) -> LoadoutSummary {
+    fn loadout(tank: u8, weight: WeightClass) -> LoadoutSummary {
         LoadoutSummary {
             weapon_name: "AR-7 Mako".into(),
             attachments: vec![],
             mags: vec![(1, "STD".into(), AmmoKind::Standard)],
-            one_halo: false,
-            armor_tier: None,
-            armor_name: String::new(),
-            cores: tiers,
-            tiers,
+            one_kit: false,
+            tank,
             weight,
             gear_cost: 7,
             ammo_cost: 1,
@@ -1251,42 +1240,40 @@ mod tests {
     }
 
     #[test]
-    fn the_loadout_line_names_gun_and_halo() {
-        let t = |head, torso, arms, legs| ZoneTable { head, torso, arms, legs };
-        let even = loadout(t(2, 2, 2, 0), WeightClass::Medium);
-        assert_eq!(loadout_line(&even, None), "Kestrel · AR-7 Mako · T2 halo (Medium)");
-        assert_eq!(loadout_line(&even, Some("solace")), "Kestrel · AR-7 Mako · T2 halo (Medium)", "the pick");
-        let mixed = loadout(t(1, 3, 2, 0), WeightClass::Heavy);
-        assert_eq!(halo_words(&mixed), "T1-T3 halo (Heavy)");
-        assert_eq!(halo_words(&loadout(t(0, 0, 0, 0), WeightClass::None)), "No halo");
-        assert_eq!((gear_line(&even), gear_split(&even)), ("7 PTS".into(), "HALO 6 + MAGS 1".into()), "the range");
+    fn the_loadout_line_names_gun_and_tank() {
+        let even = loadout(2, WeightClass::Medium);
+        assert_eq!(loadout_line(&even, None), "Kestrel · AR-7 Mako · Shield II (Medium)");
+        assert_eq!(loadout_line(&even, Some("solace")), "Kestrel · AR-7 Mako · Shield II (Medium)", "the pick");
+        assert_eq!(shield_words(&loadout(4, WeightClass::Heavy)), "Shield IV (Heavy)");
+        assert_eq!(shield_words(&loadout(0, WeightClass::None)), "No shield");
+        assert_eq!((gear_line(&even), gear_split(&even)), ("7 PTS".into(), "SHIELD 6 + MAGS 1".into()), "the range");
     }
 
     /// Team deathmatch and free-for-all: the agent the host dealt (none before the start), the gun, the
-    /// armor tier on the one halo (its core goes unnamed) and the one ammo type; the points split three ways.
+    /// shield tank and the one ammo type; the points split three ways.
     #[test]
-    fn the_deathmatch_loadout_line_names_agent_gun_armor_and_ammo() {
+    fn the_deathmatch_loadout_line_names_agent_gun_tank_and_ammo() {
         let d = vetf_sim::GameData::embedded();
         let ap2 = vetf_sim::data::AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 2 };
         let mut c = crate::server::default_choice(&d);
         c.mags = vec![ap2, vetf_sim::data::AmmoChoice::STANDARD];
-        c.halo = vetf_sim::gear::HaloChoice::of_tiers(ZoneTable { head: 2, torso: 3, arms: 1, legs: 0 }, &d.armor);
+        c.tank = vetf_sim::gear::TankChoice::new(3);
         c.attachments.push("mag_45".into());
         c.attachments.retain(|a| a != "mag_30");
         for mode in [MatchMode::Tdm, MatchMode::Ffa] {
             let s = summary(&c, &d, mode);
-            assert_eq!(loadout_line(&s, Some("solace")), "Solace · AR-7 Mako · T3 halo (Medium) · AP II");
-            assert_eq!(loadout_line(&s, None), "Random agent · AR-7 Mako · T3 halo (Medium) · AP II");
+            assert_eq!(loadout_line(&s, Some("solace")), "Solace · AR-7 Mako · Shield III (Medium) · AP II");
+            assert_eq!(loadout_line(&s, None), "Random agent · AR-7 Mako · Shield III (Medium) · AP II");
             assert_eq!(gear_line(&s), "6 / 8");
-            assert_eq!(gear_split(&s), "ARMOR 3 + AMMO 2 + MAG 1", "AP II paid once");
-            // NO HALO (DIRECTION_LOG 18)
+            assert_eq!(gear_split(&s), "SHIELD 3 + AMMO 2 + MAG 1", "AP II paid once");
+            // no tank (DIRECTION_LOG 18)
             let none = LoadoutChoice {
-                halo: vetf_sim::gear::HaloChoice::of_tier(&d.rules.deathmatch_loadout, 0, &d.armor),
+                tank: vetf_sim::gear::TankChoice::NONE,
                 ..c.clone()
             };
             let s = summary(&none, &d, mode);
-            assert_eq!(loadout_line(&s, None), "Random agent · AR-7 Mako · No halo · AP II");
-            assert_eq!(gear_split(&s), "ARMOR 0 + AMMO 2 + MAG 1");
+            assert_eq!(loadout_line(&s, None), "Random agent · AR-7 Mako · No shield · AP II");
+            assert_eq!(gear_split(&s), "SHIELD 0 + AMMO 2 + MAG 1");
         }
     }
 

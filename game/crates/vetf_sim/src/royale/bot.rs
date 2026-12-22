@@ -56,9 +56,9 @@ pub struct BotFind {
     /// A main gun from `bots.ron` `guns` (the bot's own in turn), with this many magazines.
     #[serde(default)]
     pub gun_mags: u8,
-    /// Its halo's armor tier becomes at least this (0: no change).
+    /// It fits a shield tank of this grade, full, if its own is worse (0: none here).
     #[serde(default)]
-    pub halo_tier: u8,
+    pub tank: u8,
     /// Healing items it picks up: (`items.ron` id, count).
     #[serde(default)]
     pub heals: Vec<(String, u8)>,

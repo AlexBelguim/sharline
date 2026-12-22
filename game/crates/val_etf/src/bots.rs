@@ -571,7 +571,7 @@ pub(crate) fn drive_bots(
                 o.5.health.hp.iter().map(|(_, h)| *h).sum::<f32>(),
                 o.5.health.max.iter().map(|(_, h)| *h).sum::<f32>(),
             );
-            o.5.halo.total() <= 0.0 || hp < max * 0.5
+            !o.5.shield.is_up() || hp < max * 0.5
         })
         .map(|o| o.1.0)
         .collect();
@@ -580,7 +580,7 @@ pub(crate) fn drive_bots(
         if !net.ready {
             net.ready = true;
         }
-        let felt = (v.health.hp.iter().map(|(_, h)| *h).sum::<f32>(), v.halo.total());
+        let felt = (v.health.hp.iter().map(|(_, h)| *h).sum::<f32>(), v.shield.fuel);
         let before = ears.felt.insert(id.0, felt);
         if v.health.dead {
             sp.respawn_asked = true;
@@ -642,7 +642,7 @@ pub(crate) fn drive_bots(
         let sidearm = loadout.0.sidearm.is_some();
         // Its body and the place, for its tactics: what it carries, a grenade about to go off near it, its squad.
         let (kit, health, shield) = match items {
-            Some(it) => kit_of(&data, &loadout.0, &it.0, &v.health, &v.halo),
+            Some(it) => kit_of(&data, &loadout.0, &it.0, &v.health, &v.shield),
             None => (Default::default(), 1.0, 1.0),
         };
         let danger = throws.as_ref().and_then(|w| {

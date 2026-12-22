@@ -12,7 +12,7 @@
 // Volumes that touch or overlap along the ray (within `join_gap_m`) are ONE surface; where pieces overlap the hardest
 // one counts.
 // DAMAGE: each surface crossed keeps `exit_mult` of it, less `loss_per_m` per metre inside; the round's `loss_mult`
-// scales that loss (AP loses less). The halo is not a surface: it keeps its own rules (ammo.ron `pen`).
+// scales that loss (AP loses less). The shield is not a surface: it keeps its own rules (ammo.ron `pen`).
 // The host re-traces every claimed hit with these numbers and the same collision; `claim_slack_m` is float noise.
 //
 // Rough envelope with standard ammo (straight on): interior drywall (12 cm) stops pellets, the 9 mm passes one wall,

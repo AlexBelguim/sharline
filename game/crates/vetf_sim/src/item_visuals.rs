@@ -75,13 +75,6 @@ pub struct RoundsVisuals {
     pub icon_dir: String,
 }
 
-/// The halo's core socket glyphs (eight per body part).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct CoreSockets {
-    pub empty: String,
-    pub full: String,
-}
-
 /// `item_visuals.ron`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ItemVisuals {
@@ -93,8 +86,8 @@ pub struct ItemVisuals {
     #[serde(default)]
     pub launched_round: Option<Projectile>,
     pub rounds: Option<RoundsVisuals>,
-    pub halo_core: Option<Visual>,
-    pub core_sockets: Option<CoreSockets>,
+    /// The shield tanks by grade (1-4), as a unit out of the arm.
+    pub tanks: BTreeMap<u8, Visual>,
     /// Every key (`loot.ron` keys) is the same fob.
     pub key: Option<Visual>,
     pub rigs: BTreeMap<String, Visual>,
@@ -102,7 +95,7 @@ pub struct ItemVisuals {
     pub guns: BTreeMap<String, GunVisual>,
     /// Parts and magazines, each its own `weapon_models.ron` GLB.
     pub parts: BTreeMap<String, Visual>,
-    /// Ids with no visual yet: `heal:<id>`, `throw:<Kind>`, `rounds`, `halo_core`, `key:<id>`, `rig:<id>`, `bag:<id>`,
+    /// Ids with no visual yet: `heal:<id>`, `throw:<Kind>`, `rounds`, `tank:<grade>`, `key:<id>`, `rig:<id>`, `bag:<id>`,
     /// `gun:<id>`, `part:<id>`.
     #[serde(default)]
     pub pending: Vec<String>,
@@ -117,7 +110,8 @@ pub enum ItemRef<'a> {
     Rounds(WeaponClass, AmmoKind, u8),
     Heal(&'a str),
     Throw(ThrowKind),
-    HaloCore,
+    /// A shield tank of this grade.
+    Tank(u8),
     Rig(&'a str),
     Bag(&'a str),
     Key(&'a str),
@@ -206,7 +200,7 @@ impl ItemVisuals {
             ItemRef::Part(id) => self.parts.get(id).map(plain),
             ItemRef::Heal(id) => self.heals.get(id).map(plain),
             ItemRef::Throw(kind) => self.throws.get(&kind).map(plain),
-            ItemRef::HaloCore => self.halo_core.as_ref().map(plain),
+            ItemRef::Tank(g) => self.tanks.get(&g).map(plain),
             ItemRef::Rig(id) => self.rigs.get(id).map(plain),
             ItemRef::Bag(id) => self.bags.get(id).map(plain),
             ItemRef::Key(_) => self.key.as_ref().map(plain),
@@ -243,8 +237,7 @@ impl ItemVisuals {
             ItemKind::Rounds { class, ammo } => ItemRef::Rounds(*class, ammo.kind, ammo.tier),
             ItemKind::Heal(id) => ItemRef::Heal(id),
             ItemKind::Throw(k) => ItemRef::Throw(*k),
-            // The HALO CORE item (DIRECTION_LOG 41).
-            ItemKind::Core => ItemRef::HaloCore,
+            ItemKind::Tank(g) => ItemRef::Tank(*g),
             ItemKind::Rig(id) => ItemRef::Rig(id),
             ItemKind::Bag { id, .. } => ItemRef::Bag(id),
             ItemKind::Key(id) => ItemRef::Key(id),
@@ -261,7 +254,7 @@ impl ItemVisuals {
         };
         self.heals.values().for_each(&mut visual);
         self.throws.values().for_each(&mut visual);
-        self.halo_core.iter().for_each(&mut visual);
+        self.tanks.values().for_each(&mut visual);
         self.key.iter().for_each(&mut visual);
         self.rigs.values().for_each(&mut visual);
         self.bags.values().for_each(&mut visual);
@@ -271,9 +264,6 @@ impl ItemVisuals {
         }
         if let Some(r) = &self.rounds {
             out.extend(r.classes.values().map(|c| c.model.clone()));
-        }
-        if let Some(s) = &self.core_sockets {
-            out.extend([s.empty.clone(), s.full.clone()]);
         }
         out.extend(self.launched_round.as_ref().map(|p| p.model.clone()));
         out

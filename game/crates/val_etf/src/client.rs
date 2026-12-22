@@ -1365,6 +1365,7 @@ fn bot_controls(cli: &Cli, t: f32, since: f32, control: &mut LocalControl) {
 /// `--bot`, `--screenshot` and `--exit-after` for automated runs.
 fn automation(
     cli: Res<Cli>,
+    data: Res<Data>,
     time: Res<Time>,
     state: Res<State<AppState>>,
     tables: Option<Res<SettingsData>>,
@@ -1398,6 +1399,14 @@ fn automation(
                 let mut radial = Radial::new(lo.0.weapon.mags.len().max(1), &tuning);
                 on_option(&mut radial, 1);
                 control.reload_radial = Some(radial);
+            }
+            // A vial going into the forearm (server::demo_wounds burned the fuel): pick the moment with
+            // --screenshot-after.
+            "refill" if !*demo_checked && t - in_game_since.unwrap_or(t) > 1.5 => {
+                *demo_checked = true;
+                if let Some(i) = lo.0.kit.iter().position(|k| data.items.spec(k).vial > 0) {
+                    control.item_pick = encode_pick(i as u8, None);
+                }
             }
             // The HUD with wounds (see server::demo_wounds) and a mag check card.
             "hud" if !*demo_checked && t - in_game_since.unwrap_or(t) > 1.5 => {

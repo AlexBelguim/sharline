@@ -182,8 +182,6 @@ pub struct MeleeSpec {
     pub slow_s: f32,
     pub recover_s: f32,
     pub every_s: f32,
-    /// A SKITTER's discharge holds the halo's regen this long.
-    pub regen_pause_s: f32,
     /// A leap's apex above the straight line (0: a lunge along the ground).
     pub leap_h: f32,
 }
