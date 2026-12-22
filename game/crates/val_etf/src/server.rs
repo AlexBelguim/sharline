@@ -891,7 +891,10 @@ pub(crate) type Gear<'a> =
 /// Put a loadout on a living player now: a fresh gun, kit, shield and jetpack fuel (a hello, or a change in the lobby).
 pub(crate) fn equip(data: &GameData, l: Loadout, mode: MatchMode, gear: Gear) {
     let (mut lo, mut w, mut it, mut v, mut mv) = gear;
-    *w = PlayerWeapon(WeaponState::new(data, &l.weapon));
+    // The shot counter carries on: it names shot claims, and the host still holds this player's last shots. Starting
+    // again at 1, a new claim would be checked against an old shot of that number and refused.
+    let shot_seq = w.0.shot_seq;
+    *w = PlayerWeapon(WeaponState { shot_seq, ..WeaponState::new(data, &l.weapon) });
     *it = PlayerItems(ItemState::for_loadout(&l));
     *v = fresh_vitals(data, &l, mode);
     mv.0.fuel = loadout_fuel(data, &l);
@@ -2737,6 +2740,33 @@ mod system_tests {
         let w = app.world();
         let s = w.get::<Score>(e).unwrap();
         (s.kills, s.deaths, w.get::<ServerPlayer>(e).unwrap().kill_seq)
+    }
+
+    /// A new loadout put on in place (the gun range) keeps the shot counter: no shot after it shares its number with
+    /// one the host still holds, so the claim finds its own shot.
+    #[test]
+    fn a_new_loadout_in_place_keeps_the_shot_counter() {
+        let mut app = App::new();
+        let e = player(&mut app, 1, None);
+        let d = GameData::embedded();
+        let l = Loadout::default_for(&d, MatchMode::Range);
+        app.world_mut().entity_mut(e).insert(PlayerItems(ItemState::for_loadout(&l)));
+        app.world_mut().get_mut::<PlayerWeapon>(e).unwrap().0.shot_seq = 40;
+        app.world_mut()
+            .run_system_once(
+                move |mut q: Query<(
+                    &mut PlayerLoadout,
+                    &mut PlayerWeapon,
+                    &mut PlayerItems,
+                    &mut Vitals,
+                    &mut PlayerMove,
+                )>| {
+                    let d = GameData::embedded();
+                    equip(&d, Loadout::default_for(&d, MatchMode::Range), MatchMode::Range, q.single_mut().unwrap());
+                },
+            )
+            .unwrap();
+        assert_eq!(app.world().get::<PlayerWeapon>(e).unwrap().0.shot_seq, 40);
     }
 
     /// Empty every spare magazine (the one in the gun stays).
