@@ -37,6 +37,10 @@ Mockup: `art/briefs/ship_vault/05_ship_page.png` (from `ship_page.html`; the num
 2. **Raid start:** the ship outside, and the drop pod leaving its seam, while the map loads.
 3. **Death:** the link snaps back to the jar, then the list of what the safe pocket saved.
 
+**With the tutorial (proposal, waiting for Alex):** the ship, the jar and the Ship page stay hidden until tutorial quest 3
+is done, the ship picture at raid start included. Quest 3 ends with the harbour boss killing the player, who wakes up in
+the jar. It needs that wake-up scene, and one item in the safe pocket that survives the death.
+
 ## How it works (proposal)
 
 - **Squares.** Machines take whole squares (1x1, 2x2, 2x3). The user's rule that some buildings work better near each
