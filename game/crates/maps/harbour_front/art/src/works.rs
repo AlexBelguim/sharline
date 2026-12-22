@@ -1,4 +1,4 @@
-//! The port's second building phase drawn: its walls by make ([`Skin`]), the fences you see through, gates, steps, signs,
+//! The port's second building phase drawn: its walls by make ([`Skin`]), the screened fences, gates, steps, signs,
 //! Berth 0's pit, what runs along the ground, the lamps in the new rooms and the marks on their floors. Like `pieces`,
 //! every solid is drawn inside its own collision box.
 
@@ -279,6 +279,34 @@ fn wall(m: &mut ArtMesh, skin: Skin, a: Vec3, b: Vec3) {
 
 /// A palisade (pales bolted to two rails, their tops split) or a welded wire panel between posts.
 fn pales(m: &mut ArtMesh, a: Vec3, b: Vec3, mesh: bool) {
+    // Steel windbreak on the inside of the frame. Mesh and palings remain
+    // exposed on the yard side, with a continuous panel behind them.
+    let bay = Local::flat(a, b, None);
+    let paint = if mesh { HullBlue } else { FencePost };
+    bay.cuboid(m, paint, 0.008, 0.031, a.z + 0.012, bay.len - 0.008, 0.059, b.z - 0.012);
+    let panels = count(bay.len, 2.7);
+    for i in 0..panels {
+        let x = bay.len * i as f32 / panels as f32;
+        let end = bay.len * (i + 1) as f32 / panels as f32;
+        bay.cuboid(m, Steel, x + 0.004, 0.014, a.z + 0.03, x + 0.039, 0.034, b.z - 0.01);
+        bay.cuboid(
+            m,
+            if mesh { CabWhite } else { LineYellow },
+            x + 0.04,
+            0.021,
+            b.z - 0.32,
+            end - 0.02,
+            0.032,
+            b.z - 0.23,
+        );
+        if i % 4 == 0 {
+            bay.cuboid(m, SteelDark, x + 0.15, 0.008, 1.10, x + 0.60, 0.033, 1.49);
+            for j in 0..3 {
+                let s = x + 0.21 + j as f32 * 0.106;
+                bay.bar(m, LineYellow, (s, 0.006, 1.17), (s + 0.098, 0.006, 1.42), 0.041);
+            }
+        }
+    }
     if mesh {
         return wire(m, a, b, 0.2, FencePost, Fence);
     }
@@ -329,6 +357,7 @@ fn wire(m: &mut ArtMesh, a: Vec3, b: Vec3, step: f32, frame: Paint, wires: Paint
 fn gate_leaf(m: &mut ArtMesh, a: Vec3, b: Vec3) {
     let l = Local::flat(a, b, None);
     let (t, h) = (l.wid / 2.0, b.z);
+    l.cuboid(m, SteelDark, 0., t - 0.08, a.z, l.len, t - 0.061, h);
     for z in [a.z + 0.14, h - 0.1] {
         l.cuboid(m, CraneYellow, 0.1, t - 0.05, z, l.len - 0.1, t + 0.05, z + 0.1);
     }
@@ -658,6 +687,10 @@ pub fn room_lamps() -> Vec<(Vec3, Glow)> {
         (v(196.1, 84.0, 7.1), Cold),
         (v(202.4, 89.4, 7.1), Cold),
         (v(207.4, 72.0, 7.1), Cold),
+        // The unlogged reefer transfer, with a red backup over the bypass.
+        (v(172.6, 73.0, 15.30), Cold),
+        (v(177.5, 73.0, 15.30), Cold),
+        (v(192.1, 88.0, 7.05), Red),
         // the bosun's store
         (v(192.0, 82.0, 14.7), Warm),
         // the town's houses: left burning

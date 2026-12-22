@@ -1,0 +1,17 @@
+(
+    base: "harbour_front",
+    original: (
+        sun: (color: (1.0, 0.90, 0.78)),
+        ambient: (interior_brightness: 1080.0),
+        grade: (bloom: 0.68),
+    ),
+    vibrant: (
+        sun: (color: (1.0, 0.89, 0.74), elevation_deg: 46.0),
+        ambient: (color: (0.78, 0.87, 1.0), brightness: 860.0, interior_brightness: 1100.0),
+        grade: (post_saturation: 1.08, bloom: 0.60),
+    ),
+    bright: (
+        sun: (color: (1.0, 0.93, 0.82)),
+        grade: (bloom: 0.56),
+    ),
+)

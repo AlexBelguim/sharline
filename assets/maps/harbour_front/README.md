@@ -30,3 +30,17 @@ node tools/dev.mjs run --capture ../assets/maps/harbour_front/berth_one.ron
 node tools/dev.mjs run --capture ../assets/maps/harbour_front/west_gate.ron
 node tools/dev.mjs run --capture ../assets/maps/harbour_front/impact.ron
 ```
+
+## Sanderling · C-03
+
+The cold transfer room on the Sanderling's first hatch cover runs from (170, 70) to (179.4, 76.4) at deck height 12.7 m. Approach from the east stairs or follow the cross-deck aisle. The cold store and the desk carry the same SCTU 1837 diversion as the west quay. The sample case on the desk is set dressing. The original pickup beside the desk remains in the simulation.
+
+`cold_chain.py` imports the geometry and material helpers in `berth_one.py`. Run the following from the repository root to regenerate the packed Blender file and `game/assets/maps/harbour_front/cold_chain.glb`. The two overhead lights and the counter lights live in `game/assets/maps/harbour_front/dressing/cold_chain_light.ron`. The four lights share the map's day and night settings.
+
+```powershell
+& 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' -b --factory-startup --python-exit-code 1 -P assets/maps/harbour_front/cold_chain.py
+node tools/dev.mjs check harbour_front
+node tools/dev.mjs run --capture ../assets/maps/harbour_front/cold_chain.ron
+```
+
+The loader in `game/crates/maps/harbour_front/art/src/transfer.rs` checks the three doorways, two windows and nine original pieces before swapping the artwork. If you move a fitting, update its matching footprint, the Blender source and the capture views together. Run the art tests and build above after changing Rust. Open `art/mocks/harbour_views/cold_chain/index.html` to compare four matched in-game views, including the location on deck.

@@ -4,7 +4,7 @@ use super::*;
 use bevy::world_serialization::WorldInstanceReady;
 use vetf_sim::maps::harbour_yard::{HarbourArt, OpeningKind, Piece, Role};
 
-const SCENE: &str = "maps/harbour_front/berth_one.glb";
+pub(super) const SCENE: &str = "maps/harbour_front/berth_one.glb";
 
 // West and south corner, width, length and height in the builder's frame.
 // If someone moves any of these in the layout, keep the stock yard intact.
@@ -59,6 +59,8 @@ pub(super) fn separate(yard: &mut HarbourArt) -> Option<ArtMesh> {
     Some(fallback)
 }
 
+/// Retain the kit until the replacement mesh and all its textures are ready.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn spawn(
     commands: &mut Commands,
     server: &AssetServer,
@@ -67,9 +69,11 @@ pub(super) fn spawn(
     cel: CelUniform,
     root: Entity,
     original: ArtMesh,
+    scene: &'static str,
 ) {
-    let fallback =
-        commands.spawn((Name::new("Berth 1 kit"), Transform::default(), Visibility::Inherited, ChildOf(root))).id();
+    let fallback = commands
+        .spawn((Name::new("Original harbour kit"), Transform::default(), Visibility::Inherited, ChildOf(root)))
+        .id();
     for (paint, mesh) in original.into_meshes() {
         commands.spawn((
             Mesh3d(meshes.add(mesh)),
@@ -79,8 +83,8 @@ pub(super) fn spawn(
     }
     commands
         .spawn((
-            Name::new("Berth 1 | west apron"),
-            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(SCENE))),
+            Name::new(scene),
+            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(scene))),
             Transform::default(),
             Visibility::Inherited,
             ChildOf(root),
@@ -88,6 +92,9 @@ pub(super) fn spawn(
         .observe(move |_: On<WorldInstanceReady>, mut commands: Commands| {
             commands.entity(fallback).try_despawn();
         });
+}
+
+pub(super) fn reflections(commands: &mut Commands, server: &AssetServer, root: Entity) {
     // The daylight capture is shared with the receiver. Keep the influence
     // inside this apron and fade to the ordinary sky at the perimeter.
     commands.spawn((

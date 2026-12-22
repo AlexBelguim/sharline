@@ -117,8 +117,9 @@
         (id: "hf_accom_2", position: [138.3, 75.0, 17.6], yaw_deg: 180.0, loot_table: "", choices: {"weapon_case": 2.0, "ammo_box": 2.0}, group: "hf_accom"),
         (id: "hf_corridor", position: [132.0, 80.0, 12.0], loot_table: "shelf", spawn_chance: 0.5, count: (1, 1), spread_m: 0.3),
         // the well and the walkways between the bays
+        (id: "hf_cold_sample", position: [170.9, 75.2, 12.7], yaw_deg: 0.0, loot_table: "", choices: {"med_case": 1.0}),
         (id: "hf_well", position: [178.5, 82.0, 12.7], yaw_deg: 0.0, loot_table: "", choices: {"customs_crate": 2.0, "reefer_locker": 2.0, "stores_drum": 1.0}),
-        (id: "hf_walk_1", position: [168.2, 73.0, 12.0], loot_table: "shelf", spawn_chance: 0.5, count: (1, 1), spread_m: 0.2),
+        (id: "hf_walk_1", position: [168.2, 73.0, 12.7], loot_table: "shelf", spawn_chance: 0.5, count: (1, 1), spread_m: 0.2),
         (id: "hf_walk_2", position: [194.6, 86.0, 12.0], loot_table: "shelf", spawn_chance: 0.5, count: (1, 1), spread_m: 0.2),
         // the forecastle
         (id: "hf_bow", position: [246.0, 80.0, 14.4], yaw_deg: 180.0, loot_table: "", choices: {"stores_drum": 2.0, "supply_crate": 2.0, "gang_box": 1.0}),

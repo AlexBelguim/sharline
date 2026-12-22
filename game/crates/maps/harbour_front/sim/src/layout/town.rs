@@ -100,6 +100,7 @@ fn furnish(k: &mut Kit) {
     // inside the cafe (x 38 to 48): its counter, its stove, tables laid for people who never came back
     let z = SQUARE_Z;
     k.fit(Fit::Counter, 43.6, -87.4, z, NORTH);
+    k.fit(Fit::Sink, 42.6, -90.9, z, NORTH);
     k.fit(Fit::Range, 44.6, -90.9, z, NORTH);
     k.fit(Fit::Fridge, 46.6, -90.9, z, NORTH);
     k.fit(Fit::MessTable, 45.2, -85.5, z, SOUTH);
@@ -107,6 +108,7 @@ fn furnish(k: &mut Kit) {
     k.fit(Fit::Papers, 41.5, -85.6, z, SOUTH);
     k.fit(Fit::CoatRack, 41.0, -90.9, z, NORTH);
     // next door (x 49.4 to 59): a family's one room, the bed not made
+    k.fit(Fit::Plant, 50.3, -90.7, z, NORTH);
     k.fit(Fit::Bed, 50.6, -90.0, z, EAST);
     k.fit(Fit::Cabinets, 52.6, -90.4, z, NORTH);
     k.fit(Fit::Range, 55.0, -90.2, z, NORTH);

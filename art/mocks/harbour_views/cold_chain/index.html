@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbour Front · Sanderling</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101719;color:#f0eee3;font:16px/1.35 "Segoe UI",sans-serif}
+main{width:min(1480px,96vw,135vh);margin:clamp(12px,3vh,40px) auto}
+header,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{margin-bottom:18px}
+h1{font-size:clamp(17px,2.1vw,30px);margin:0;letter-spacing:-.03em}
+header span,output,.label{letter-spacing:.13em;text-transform:uppercase;font:bold 12px/1.3 Consolas,monospace}
+header span{color:#f7b653;display:block;margin-bottom:3px}
+nav{margin-left:auto;gap:5px}
+aside{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:24px;padding-top:16px;border-top:1px solid #354043;font-size:14px}
+aside a{color:#a7ddd7;text-underline-offset:4px}aside a:hover{color:#f8bc58}
+button{color:#f4f4ed;background:#253034;border:none;padding:.6em 1em;cursor:pointer;font:inherit;font-size:14px;border-radius:4px}
+button:hover{background:#37474a}
+button[aria-pressed=true]{background:#f8bc58;color:#1c211f}
+figure{margin:0;position:relative;isolation:isolate;width:100%;aspect-ratio:16/9;--p:44%;box-shadow:0 6px 26px #0005}
+img,input{position:absolute;inset:0;width:100%;height:100%;display:block}
+#old{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+input{cursor:ew-resize;opacity:0;margin:0;touch-action:pan-y}
+figure:focus-within{outline:2px solid #ffc96b;outline-offset:3px}
+.line{position:absolute;left:var(--p);top:0;bottom:0;background:#fff;width:2px;box-shadow:0 0 4px #071110aa;pointer-events:none}
+.line:after{content:"‹  ›";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);white-space:pre;text-align:center;width:40px;height:40px;font:bold 24px/36px "Segoe UI";background:#112226db;border:2px solid #fff;border-radius:100%}
+.label{padding:7px 12px;background:#101719d9;border-radius:3px;position:absolute;top:14px;left:14px;pointer-events:none}
+.next{right:14px;left:auto;color:#f9c671}
+footer{margin-top:16px;color:#bcc8c9;font-size:14px}
+output{color:#f8bc58}footer div{display:flex;margin-left:auto;gap:5px}
+@media(max-width:850px){nav{margin:0}button{padding:.52em .7em}footer div{margin:0}.label{font-size:10px;top:8px}}
+</style>
+<main>
+<header>
+<div><span>Harbour Front &nbsp;/&nbsp; Sanderling</span><h1>Cold chain · C-03</h1></div>
+<nav aria-label="View"></nav>
+</header>
+<figure>
+<img id="now" alt="Updated transfer station">
+<img id="old" alt="Original transfer station">
+<b class="label">Before</b><b class="label next">After</b>
+<div class="line"></div>
+<input type="range" min="0" max="100" step=".1" value="44" aria-label="Amount of original image shown">
+</figure>
+<footer>
+<output></output>
+<span id="hint">Drag the divider or use the arrow keys to compare the same view.</span>
+<div><button data-pos="100">Before</button><button data-pos="50">Split</button><button data-pos="0">After</button></div>
+</footer>
+<aside aria-label="Full-size captures">
+<strong>Details</strong>
+<a href="after/station.png">Cold storage</a>
+<a href="after/console.png">Sample case</a>
+<a href="after/radio.png">Radio</a>
+<a href="after/east.png">Deck stairs</a>
+<a href="after/hatch.png">Crew exit</a>
+<a href="after/roof.png">Condenser</a>
+</aside>
+</main>
+<script>
+const $=q=>document.querySelector(q);
+const views={sampling:"Sampling room", desk:"Dispatch desk", access:"West entrance", deck:"Deck layout"};
+const slider=$('input');
+function position(p){
+  slider.value=p;
+  $('figure').style.setProperty('--p',p+'%');
+  $('.label').hidden=p<10;
+  $('.next').hidden=p>90;
+  $('.line').hidden=p==0||p==100;
+}
+function show(id,label){
+  $('#now').src='after/'+id+'.png';
+  $('#old').src='before/'+id+'.png';
+  $('#now').alt=label+' after the update';
+  $('#old').alt=label+' before the update';
+  $('output').textContent=label;
+  for(const item of document.querySelectorAll('nav button')) item.setAttribute('aria-pressed',String(item.textContent===label));
+}
+function setup(){
+  for(const [id,title] of Object.entries(views)){
+    const item=document.createElement('button');
+    item.textContent=title;
+    item.onclick=()=>show(id,title);
+    $('nav').append(item);
+  }
+  show(...Object.entries(views)[0]);
+}
+
+slider.oninput=()=>position(slider.value);
+for(const button of document.querySelectorAll('button[data-pos]')) button.onclick=()=>position(button.dataset.pos);
+position(slider.value);
+setup();
+</script>
+</html>

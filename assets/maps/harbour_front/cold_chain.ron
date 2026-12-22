@@ -1,0 +1,14 @@
+(map:"harbour_front",out:"game/target/sanderling-transfer",size:(1600,900),quality:"high",shadows:"high",shots:[
+    (name:"access",eye:(164.78,72.7,14.32),look_at:(172.6,73.41,13.93),fov:74),
+    (name:"sampling",eye:(178.63,73.81,14.3),look_at:(173.15,71.88,13.88),fov:82),
+    (name:"desk",eye:(171.4,71.96,14.32),look_at:(174.81,75.44,14.13),fov:84),
+    (name:"deck",eye:(201.5,64.7,36.1),look_at:(177.16,77.9,12.7),fov:81),
+    (name:"cases",eye:(174.21,73.53,14.31),look_at:(177.27,70.54,13.93),fov:74),
+    (name:"reverse",eye:(179.84,79.7,14.63),look_at:(175.32,75.44,14.06),fov:84),
+    (name:"station",eye:(173.14,73.64,14.24),look_at:(172.74,70.15,13.89),fov:76),
+    (name:"radio",eye:(175.69,72.07,14.26),look_at:(178.64,75.31,13.98),fov:78),
+    (name:"console",eye:(173.67,74.21,14.37),look_at:(173.26,75.76,13.66),fov:76),
+    (name:"hatch",eye:(174.8,79.7,14.31),look_at:(175.8,76.1,14.1),fov:78),
+    (name:"east",eye:(185.3,73.24,13.62),look_at:(179.41,73.1,14.23),fov:80),
+    (name:"roof",eye:(175.0,76.53,19.1),look_at:(172.3,74.1,16.3),fov:71),
+])

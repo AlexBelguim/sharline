@@ -3,6 +3,7 @@
 // player's eye would. Tick 25200 is 210 s into the port's 480 s loop at 120 Hz: a truck under the south gantry.
 (
     shots: [
+        (name: "cold_chain", eye: (166.2, 73.6, 14.4), look_at: (175.0, 73.3, 14.0), fov: 76),
         (name: "uplink", eye: (15.6, 60.2, 1.39), look_at: (22.0, 60.01, 1.50), fov: 62),
         (name: "spindle_quay", eye: (17.65, 58.55, 1.07), look_at: (22.0, 59.30, 1.42), fov: 75),
         (name: "spindle_reverse", eye: (27.4, 58.2, 1.65), look_at: (22.0, 59.96, 1.53), fov: 68),

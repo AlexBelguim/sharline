@@ -1,0 +1,11 @@
+// The missing reefer shipment, from the freight office to Berth Zero.
+(
+    schema: 2,
+    map_id: "harbour_front",
+    markers: [
+        (id: "hf_sort_slip", kind: "quest", position: [27, -33.5, 0], label: "Trace the diverted shipment", reachable: true),
+        (id: "hf_release", kind: "quest", position: [92, -23, 0], label: "Check the customs release", reachable: true),
+        (id: "hf_sample", kind: "quest", position: [174, 73.6, 12.7], label: "Recover the Sanderling sample", reachable: true),
+        (id: "hf_receiver", kind: "quest", position: [270, 48, -4.2], label: "Identify the Berth Zero receiver", reachable: true),
+    ],
+)

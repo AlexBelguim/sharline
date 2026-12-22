@@ -12,6 +12,7 @@
 use vetf_art::{capture, config, harbour, lighting, render};
 
 mod berth;
+mod transfer;
 pub mod fittings;
 pub mod gantry;
 pub mod pieces;
@@ -195,9 +196,23 @@ fn sts_trolley_mesh() -> ArtMesh {
     }
     m.cuboid(Paint::CabWhite, Vec3::new(4.9, -1.4, -3.4), Vec3::new(7.1, 1.4, -0.9));
     m.cuboid(Paint::Glass, Vec3::new(5.1, -1.46, -2.8), Vec3::new(6.9, 1.46, -1.6));
+    // The operator needs a view down either side of the suspended load.
+    for x in [4.87, 7.08] {
+        m.cuboid(Paint::Glass, Vec3::new(x, -1.16, -2.84), Vec3::new(x + 0.05, 1.16, -1.58));
+        for y in [-0.62, 0.60] {
+            m.cuboid(Paint::SteelDark, Vec3::new(x - 0.012, y, -2.89), Vec3::new(x + 0.063, y + 0.045, -1.52));
+        }
+    }
+    for y in [-1.17, 1.17] {
+        m.cuboid(Paint::Lamp, Vec3::new(5.18, y - 0.09, -3.49), Vec3::new(6.82, y + 0.09, -3.39));
+    }
     // the sheaves the ropes come off, between the girders
     for x in [-2.4, 2.4] {
-        m.cuboid(Paint::SteelDark, Vec3::new(x - 0.3, -0.9, -0.25), Vec3::new(x + 0.3, 0.9, 0.15));
+        m.cuboid(Paint::SteelDark, Vec3::new(x - 0.3, -0.9, -0.25), Vec3::new(x + 0.3, 0.9, 0.16));
+        for y in [-0.6, 0.6] {
+            m.prism(Paint::CraneYellow, Vec3::new(x - 0.21, y, -0.22), Vec3::new(x + 0.21, y, -0.22), 0.24, 10);
+            m.prism(Paint::Steel, Vec3::new(x - 0.26, y, -0.22), Vec3::new(x + 0.26, y, -0.22), 0.072, 8);
+        }
     }
     m
 }
@@ -332,6 +347,8 @@ fn spawn(
     let cel = data.cel.uniform();
     let (_, mut layout) = vetf_map_harbour_front::build_art();
     let berth_kit = berth::separate(&mut layout.yard);
+    let sampling_room = transfer::separate(&mut layout);
+    let has_sampling_room = sampling_room.is_some();
     let art = static_meshes(&layout);
     info!(
         "harbour front art: {} triangles in {} chunks, {} beyond",
@@ -348,7 +365,11 @@ fn spawn(
         ))
         .id();
     if let Some(kit) = berth_kit {
-        berth::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root, kit);
+        berth::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root, kit, berth::SCENE);
+        berth::reflections(&mut commands, &server, root);
+    }
+    if let Some(kit) = sampling_room {
+        berth::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root, kit, transfer::SCENE);
     }
     let mut mats: HashMap<Paint, Handle<CelMaterial>> = HashMap::new();
     let mut water = crate::harbour::water::material(&data.water, cel);
@@ -394,9 +415,13 @@ fn spawn(
         commands.spawn((
             Name::new("Ship work light"),
             SpotLight {
-                color: Color::linear_rgb(0.88, 0.96, 1.0),
+                color: if (12.0..18.0).contains(&p.z) {
+                    Color::linear_rgb(1.0, 0.81, 0.60)
+                } else {
+                    Color::linear_rgb(0.82, 0.94, 1.0)
+                },
                 intensity: lamps.lumens() * if p.z < 12.0 { 0.9 } else { 0.45 },
-                range: if p.z < 12.0 { 10.0 } else { 6.5 },
+                range: if p.z < 12.0 { 6.8 } else { 3.8 },
                 inner_angle: 36.0_f32.to_radians(),
                 outer_angle: 72.0_f32.to_radians(),
                 shadow_maps_enabled: false,
@@ -407,6 +432,9 @@ fn spawn(
         ));
     }
     for (p, glow) in works::room_lamps() {
+        if has_sampling_room && transfer::has_data_light(p) {
+            continue;
+        }
         let (color, share) = match glow {
             works::Glow::Warm => (Color::linear_rgb(1.0, 0.86, 0.66), 0.8),
             works::Glow::Cold => (Color::linear_rgb(0.78, 0.92, 1.0), 0.75),
@@ -417,7 +445,7 @@ fn spawn(
             SpotLight {
                 color,
                 intensity: lamps.lumens() * share,
-                range: 11.0,
+                range: if p.z > 12.7 { 4.1 } else { 8.5 },
                 inner_angle: 44.0_f32.to_radians(),
                 outer_angle: 78.0_f32.to_radians(),
                 shadow_maps_enabled: false,

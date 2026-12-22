@@ -63,13 +63,17 @@ pub(super) fn build(k: &mut Kit) {
     for (lo, hi) in [(67.5, 72.5), (76.0, 83.0), (86.5, 92.5)] {
         k.solid(Bulkhead, Rect::new(x0, lo, x1, hi), HOLD_Z, 11.7, L::Metal);
     }
-    for (lo, hi) in [(67.5, 79.0), (81.4, 92.5)] {
+    // A second watertight passage gives the lower hold a return route behind
+    // the engine. Keep a full-height jamb and overhead lintel on each side.
+    for (lo, hi) in [(67.5, 79.0), (81.4, 86.9), (89.2, 92.5)] {
         k.solid(Bulkhead, Rect::new(x0, lo, x1, hi), LOWER_Z, HOLD_Z - DECK_SLAB, L::Metal);
     }
     k.solid(Bulkhead, Rect::new(x0, 79.0, x1, 81.4), LOWER_Z + 2.5, HOLD_Z - DECK_SLAB, L::Metal);
+    k.solid(Bulkhead, Rect::new(x0, 86.9, x1, 89.2), LOWER_Z + 2.55, HOLD_Z - DECK_SLAB, L::Metal);
     engine_room(k);
     cargo_hold(k);
     upper_deck(k);
+    transfer_station(k);
     let (x0, x1) = PASSAGE;
     let r = Rect::new(x0, STS_RAILS.1 + STS_WALK, x1, HULL.y0);
     k.with(Stair, |b| stair(b, r, DECK_Z, STS_SILL.1, Dir::South));
@@ -197,6 +201,67 @@ fn upper_deck(k: &mut Kit) {
         k.fit(Fit::Bitts, 250.0, y, z, SOUTH);
     }
     k.fit(Fit::Vent, 251.0, 79.6, z, SOUTH);
+}
+
+/// The diversion to Berth 0 ran as refrigerated freight. The portable
+/// sampling room replaces three rows of cargo and has three walk-through exits.
+fn transfer_station(k: &mut Kit) {
+    let z = COVER_Z;
+    let r = Rect::new(170., 70., 179.4, 76.4);
+    let top = z + 2.99;
+    k.room(
+        r,
+        (z, top),
+        Skin::Insulated,
+        &[
+            (Opening::x(r.x0, 72.25, 74.15, z, z + 2.36), Hole::Door),
+            (Opening::x(r.x1, 72.25, 74.15, z, z + 2.36), Hole::Door),
+            (Opening::y(r.y1, 175.45, 177.15, z, z + 2.36), Hole::Door),
+            (Opening::y(r.y1, 171.45, 174.35, z + 1.05, z + 2.13), Hole::Glass),
+            (Opening::y(r.y0, 174.6, 178.4, z + 1.22, z + 2.14), Hole::Glass),
+        ],
+    );
+    k.roof(r, top, FlatRoof);
+    k.fit(Fit::ColdShelf, 170.38, 70.28, z, NORTH);
+    k.fit(Fit::Fridge, 172.94, 70.27, z, NORTH);
+    k.fit(Fit::Sink, 175.5, 70.24, z, NORTH);
+    k.fit(Fit::MedCrates, 177.45, 70.4, z, NORTH);
+    k.fit(Fit::ControlDesk, 171.45, 75.2, z, SOUTH);
+    k.fit(Fit::RadioRack, 178.18, 74.62, z, WEST);
+    k.fit(Fit::Papers, 173.7, 74.1, z, SOUTH);
+    k.fit(Fit::Condenser, 171.2, 73.6, top + 0.3, SOUTH);
+    k.show(Sign(Plate::Cold), Rect::new(171.0, 69.70, 173.4, 69.83), z + 1.19, z + 2.36);
+    // Bridge the 1 m expansion seams. Leave the old fore-and-aft
+    // service lane and its loose loot clear to the south.
+    for x in [154.5, 167.7] {
+        for y in [72.15, 84.34] {
+            k.solid(Plating, Rect::new(x, y, x + 1., y + 2.2), z - 0.155, z, L::Metal);
+        }
+    }
+    for (r, dir) in [
+        (Rect::new(140.5, 72.15, 142.3, 74.35), Dir::East),
+        (Rect::new(180.9, 72.55, 182.6, 74.35), Dir::West),
+        (Rect::new(180.9, 84.34, 182.6, 86.54), Dir::West),
+        (Rect::new(206.6, 72.15, 208.3, 74.35), Dir::East),
+        (Rect::new(220.5, 72.15, 222.2, 74.35), Dir::West),
+    ] {
+        k.with(Stair, |b| stair(b, r, DECK_Z, z, dir));
+    }
+    // A dismantled reefer at the aft end, its machinery on the cover.
+    k.frame_box(Rect::new(144.0, 70.16, 150.06, 72.60), z);
+    k.fit(Fit::Condenser, 144.42, 70.55, z, NORTH);
+    k.fit(Fit::ToolTrolley, 151.6, 70.66, z, WEST);
+    k.fit(Fit::Welder, 152.85, 71.62, z, WEST);
+    k.fit(Fit::SparesRack, 157.5, 70.04, z, NORTH);
+    k.fit(Fit::Pump, 162.6, 74.95, z, SOUTH);
+    k.fit(Fit::Unmarked, 157.45, 85.27, z, SOUTH);
+    k.fit(Fit::Batteries, 173.2, 86.0, z, SOUTH);
+    // The bow's open rescue station breaks up the empty approach to the stairs.
+    k.fit(Fit::Winch, 212.1, 69.08, z, NORTH);
+    k.fit(Fit::MedCrates, 216.84, 70.32, z, NORTH);
+    k.fit(Fit::Winch, 215.4, 84.6, z, SOUTH);
+    k.fit(Fit::Vent, 211.45, 85.17, z, SOUTH);
+    k.fit(Fit::Kitbag, 212.9, 84.42, z, SOUTH);
 }
 
 /// The stores gangway, aft of the east crane: the way aboard nobody watches.

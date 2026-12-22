@@ -1157,21 +1157,6 @@ def west_gate():
     forklift()
 
 
-paving()
-mooring()
-dividers()
-box_freight()
-stores()
-signs = sign_atlas()
-west_gate()
-
-bpy.ops.object.select_all(action='SELECT')
-bpy.context.view_layer.objects.active = scene.objects[0]
-bpy.ops.object.convert(target='MESH')
-bpy.ops.object.join()
-obj = bpy.context.object
-obj.name = obj.data.name = 'Berth 01'
-bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 def contacts(obj):
     # Short-range occlusion only on solid fittings. Large walls, pavement
     # and display panels carry their contact tones in their own UV sheets.
@@ -1202,13 +1187,32 @@ def contacts(obj):
         ao.data[i].color=(t,t,t,1)
 
 
-contacts(obj)
-obj.modifiers.new('Game tangents','TRIANGULATE')
-triangles = len(obj.data.loop_triangles)
-print('West apron', triangles, 'triangles,', len(obj.data.materials),'materials')
-assert triangles<80000
-out = ROOT / 'game/assets/maps/harbour_front/berth_one.glb'
-bpy.ops.wm.save_as_mainfile(filepath=str(HERE/'berth_one.blend'),compress=True)
-bpy.ops.export_scene.gltf(filepath=str(out), export_format='GLB', use_selection=True,
-                          export_apply=True, export_yup=True, export_tangents=True,
-                          export_vertex_color='ACTIVE')
+def export(label,slug,budget):
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.context.view_layer.objects.active = scene.objects[0]
+    bpy.ops.object.convert(target='MESH')
+    bpy.ops.object.join()
+    obj = bpy.context.object
+    obj.name = obj.data.name = label
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    contacts(obj)
+    obj.modifiers.new('Game tangents','TRIANGULATE')
+    triangles = len(obj.data.loop_triangles)
+    print(label, triangles, 'triangles,', len(obj.data.materials),'materials')
+    assert triangles<budget
+    out = ROOT / 'game/assets/maps/harbour_front' / (slug+'.glb')
+    bpy.ops.wm.save_as_mainfile(filepath=str(HERE/(slug+'.blend')),compress=True)
+    bpy.ops.export_scene.gltf(filepath=str(out), export_format='GLB', use_selection=True,
+                              export_apply=True, export_yup=True, export_tangents=True,
+                              export_vertex_color='ACTIVE')
+
+
+if __name__ == '__main__':
+    paving()
+    mooring()
+    dividers()
+    box_freight()
+    stores()
+    signs = sign_atlas()
+    west_gate()
+    export('Berth 01','berth_one',80000)
