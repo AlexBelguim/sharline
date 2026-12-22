@@ -70,6 +70,25 @@ SOCKETS = {"Back": ("spine_03", (0.0, 0.245, 1.24))}
 
 
 # ------------------------------------------------------------------------------------------------ helpers
+# What sets the kinds apart on the shared body: which plates are painted (left, right), and how thick the limbs are.
+PAINT = {
+    "tallyman": dict(thigh=("dark", "dark"), thigh_front=("grey", "dark"), thigh_side=("grey", "grey"), calf=("yellow", "yellow"),
+                     calf_front=("yellow", "yellow"), fore=("grey", "grey"), fore_top=("dark", "dark"), elbow=("grey", "grey"),
+                     upper=("dark", "grey")),
+    "winchman": dict(thigh=("dark", "dark"), thigh_front=("dark", "grey"), thigh_side=("grey", "grey"), calf=("yellow", "yellow"),
+                     calf_front=("yellow", "yellow"), fore_top=("yellow", "yellow"), upper=("dark", "dark")),
+}
+FAT = {"winchman": 1.12}
+
+
+def hue(k, part, left, right):
+    return PAINT.get(k.kind, {}).get(part, (left, right))
+
+
+def fat(k):
+    return FAT.get(k.kind, 1.0)
+
+
 def bulk(F, s):
     """The bone frame `F` with its two cross axes `s` times as long: all that is drawn in it gets that much thicker."""
     F.a[1], F.a[2] = F.a[1] * s, F.a[2] * s
@@ -134,14 +153,17 @@ def chain(k, pts, bone, ln=0.034, w=0.021, r=0.0036, zone="chain", lod1=False):
 
 
 def build(k, kind="lasher"):
+    global CHEST
     k.kind = kind
+    w = 1.08 if kind == "winchman" else 1.0
+    CHEST = [(z, a * w, b * w, c, x, f) for z, a, b, c, x, f in CHEST_]
     torso(k)
     waist(k)
     head(k)
     arms(k)
     legs(k)
     feet(k)
-    {"lasher": lasher}[kind](k)
+    {"lasher": lasher, "tallyman": tallyman, "winchman": winchman}[kind](k)
     k.hand(z_palm="graphite", z_back="gunmetal", z_finger="graphite", z_knuckle="gunmetal", width=1.04)
     F = k.bone_frame("hand_l")
     rows = [(-0.010, 0.030, 0.008, 0.004, 0.0, 0.021), (0.022, 0.044, 0.009, 0.006, 0.0, 0.023),
@@ -229,7 +251,7 @@ def head(k):
 
 # ------------------------------------------------------------------------------------------------ torso
 # z, half width, half depth, chamfer, x, front
-CHEST = [(1.140, 0.090, 0.066, 0.024, 0.0, 0.016), (1.190, 0.112, 0.082, 0.030, 0.0, 0.020),
+CHEST = CHEST_ = [(1.140, 0.090, 0.066, 0.024, 0.0, 0.016), (1.190, 0.112, 0.082, 0.030, 0.0, 0.020),
          (1.262, 0.134, 0.098, 0.034, 0.0, 0.024), (1.345, 0.140, 0.098, 0.034, 0.0, 0.022),
          (1.402, 0.122, 0.082, 0.030, 0.0, 0.014), (1.430, 0.086, 0.060, 0.024, 0.0, 0.006)]
 
@@ -254,9 +276,10 @@ def torso(k):
             (-0.034, 1.392)]
     k.add(keep(chest(0.008), prism(WY(), brow, 0.0, 0.3)).bevel(0.003, 2, 40.0), b,
           "grey" if k.kind == "lasher" else "yellow", mirror=False)
-    k.add(wbox(0.0, 0.118, 1.405, 0.026, 0.010, 0.010, ch=0.004, bevel=0.002), b, "gunmetal", mirror=False)
+    deep = CHEST[3][2] - CHEST_[3][2]
+    k.add(wbox(0.0, 0.118 + deep, 1.405, 0.026, 0.010, 0.010, ch=0.004, bevel=0.002), b, "gunmetal", mirror=False)
     for z in (1.226, 1.366):
-        k.add_sym(R.bolt(fwd(0.028, 0.0, z) + FRONT_ * (0.1305 if z > 1.3 else 0.119), FRONT_, r=0.0045, h=0.003), b,
+        k.add_sym(R.bolt(fwd(0.028, 0.0, z) + FRONT_ * ((0.1305 if z > 1.3 else 0.119) + deep), FRONT_, r=0.0045, h=0.003), b,
                   "steel", lod1=False)
     # The hi-vis vest: cloth a finger off the shell, open in front, short, with a hem and grey reflective bands.
     front = [(0.040, 1.5), (0.050, 1.36), (0.046, 1.24), (0.034, 1.0), (-0.034, 1.0), (-0.046, 1.24), (-0.050, 1.36),
@@ -343,7 +366,7 @@ def waist(k):
 def arms(k):
     """Bone frames on the T-pose arm: axis 0 along it, axis 1 front, axis 2 up (the outside when it hangs)."""
     b = "upperarm_l"
-    U = bulk(k.bone_frame(b), 1.12)
+    U = bulk(k.bone_frame(b), 1.12 * fat(k))
     Lu = k.length(b)
     k.add(sphere(k.head(b), 0.050, 20, 14), b, "gunmetal")
     J = Frame(k.head(b), U.a[1], U.a[0], U.a[2])
@@ -368,7 +391,7 @@ def arms(k):
     UP = [(0.070, 0.040, 0.034, 0.010, 0.0, 0.006), (0.110, 0.046, 0.040, 0.012, 0.0, 0.006),
           (Lu - 0.062, 0.041, 0.036, 0.011, 0.0, 0.004), (Lu - 0.046, 0.034, 0.030, 0.009, 0.0, 0.004)]
     up = recess(plate(U, UP, bevel=0.004), U, UP, oct_(-0.014, 0.018, 0.118, Lu - 0.082, 0.004), 1, 0.005)
-    two(k, up, b, "grey", "dark")
+    two(k, up, b, *hue(k, "upper", "grey", "dark"))
     k.add(over(U, UP, oct_(0.108, Lu - 0.074, -0.026, 0.026, 0.008), 2, 0.0032), b, "grey")
     k.add(box(U, (0.128, 0.044, -0.002), (0.010, 0.003, 0.012), bevel=0.001), b, "rust", lod1=False)
     piston(k, U.p(0.075, -0.014, -0.046), U.p(Lu - 0.008, -0.012, -0.036), 0.0078, b)
@@ -376,7 +399,7 @@ def arms(k):
           0.005, b, "graphite", mirror=True)
     # The elbow: a bare double hinge.
     lb = "lowerarm_l"
-    L = bulk(k.bone_frame(lb), 1.14)
+    L = bulk(k.bone_frame(lb), 1.14 * fat(k))
     Ll = k.length(lb)
     E = Frame(k.head(lb), L.a[2], L.a[0], L.a[1])
     k.add(cyl(E, -0.036, 0.036, 0.030, 22, bevel=0.004), lb, "graphite")
@@ -393,9 +416,9 @@ def arms(k):
     fore = plate(L, FO, bevel=0.0045)
     fore = cut(fore, box(L, (0.13, 0.0, -0.06), (0.30, 0.020, 0.045)))  # open along the underside
     fore = recess(fore, L, FO, oct_(-0.010, 0.012, 0.090, Ll - 0.085, 0.004), 1, 0.005, -1)
-    two(k, fore, lb, "yellow", "yellow")
+    two(k, fore, lb, *hue(k, "fore", "yellow", "yellow"))
     two(k, over(L, FO, [(0.056, -0.032), (0.130, -0.034), (Ll - 0.060, -0.020), (Ll - 0.060, 0.010), (0.140, 0.022),
-                        (0.056, 0.022)], 2, 0.0038), lb, "yellow", "grey")
+                        (0.056, 0.022)], 2, 0.0038), lb, *hue(k, "fore_top", "yellow", "grey"))
     for i in range(4):
         k.add(box(L, (0.098 + i * (Ll - 0.19) / 3, -0.046 + 0.0025 * i, 0.001), (0.0024, 0.004, 0.0085), bevel=0.0007), lb,
               "gunmetal", lod1=False)
@@ -403,7 +426,7 @@ def arms(k):
     bolts(k, L, [(Ll - 0.064, 0.016)], 2, lb, 0.0365, 0.0040)
     # The guard's square end that stands off behind the elbow.
     EG = [(-0.052, 0.030, 0.008, 0.004, -0.004, 0.056), (0.030, 0.036, 0.010, 0.005, -0.004, 0.058)]
-    one(k, plate(L, EG, bevel=0.003), lb, True, "yellow")
+    one(k, plate(L, EG, bevel=0.003), lb, True, hue(k, "elbow", "yellow", "yellow")[1])
     bolts(k, L, [(-0.036, -0.020), (-0.036, 0.014)], 2, lb, 0.064, 0.0044, right=True)
     piston(k, L.p(0.040, 0.014, -0.040), L.p(Ll - 0.016, 0.012, -0.026), 0.0072, lb)
     piston(k, L.p(0.040, -0.014, -0.040), L.p(Ll - 0.016, -0.012, -0.026), 0.0072, lb)
@@ -417,7 +440,7 @@ def arms(k):
 def legs(k):
     """Bone frames on the leg: axis 0 down it, axis 1 front, axis 2 outward."""
     b, cb = "thigh_l", "calf_l"
-    T = bulk(k.bone_frame(b), 1.12)
+    T = bulk(k.bone_frame(b), 1.12 * fat(k))
     Lt = k.length(b)
     q = Lt / 0.36
     k.add(cyl(T, 0.02, Lt - 0.01, 0.034, 16), b, "graphite")
@@ -430,21 +453,21 @@ def legs(k):
     th = cut(th, prism(F2, [(0.225 * q, -0.2), (0.240 * q, -0.030), (0.29 * q, -0.004), (0.5, 0.0), (0.5, -0.2)], -0.034, 0.034))
     th = cut(th, box(T, (0.15 * q, -0.022, 0.08), (0.2, 0.0012, 0.028)))
     th = recess(th, T, TH, oct_(0.098 * q, 0.160 * q, -0.046, -0.024, 0.005), 2, 0.006, **tk)
-    two(k, th, b, "dark", "yellow")
+    two(k, th, b, *hue(k, "thigh", "dark", "yellow"))
     for i in range(4):
         k.add(box(T, ((0.107 + i * 0.0145) * q, -0.035, 0.0655 - 0.0012 * i), (0.0034, 0.0095, 0.003), bevel=0.0008), b,
               "graphite", lod1=False)
     fr = over(T, TH, [(-0.028, 0.092 * q), (0.028, 0.092 * q), (0.032, 0.150 * q), (0.024, 0.262 * q), (-0.018, 0.262 * q),
                       (-0.030, 0.200 * q)], 1, 0.0045, **tk)
-    two(k, fr, b, "yellow", "yellow")
+    two(k, fr, b, *hue(k, "thigh_front", "yellow", "yellow"))
     two(k, over(T, TH, [(0.070 * q, 0.004), (0.120 * q, -0.010), (0.215 * q, 0.002), (0.240 * q, 0.030), (0.110 * q, 0.044),
-                        (0.070 * q, 0.036)], 2, 0.004, **tk), b, "grey", "yellow")
+                        (0.070 * q, 0.036)], 2, 0.004, **tk), b, *hue(k, "thigh_side", "grey", "yellow"))
     k.add(over(T, TH, oct_(-0.024, 0.024, 0.090 * q, 0.200 * q, 0.008), 1, 0.0036, -1, **tk), b, "dark")
     bolts(k, T, [(0.250 * q, -0.018), (0.250 * q, 0.030)], 1, b, 0.0685, 0.0044)
     for c2 in (0.018, -0.016):
         k.add(rod(T.p(0.205 * q, -0.030, c2), T.p(Lt + 0.010, -0.030, c2), 0.0115, 12), b, "gunmetal")
     # The knee: bare drums and a square yellow cap standing off in front.
-    C = bulk(k.bone_frame(cb), 1.15)
+    C = bulk(k.bone_frame(cb), 1.15 * fat(k))
     Lc = k.length(cb)
     K = Frame(k.head(cb), X, FRONT_, Z)
     k.add(cyl(K, -0.044, 0.044, 0.038, 24, bevel=0.004), cb, "graphite")
@@ -471,9 +494,9 @@ def legs(k):
     ca = cut(ca, prism(S, [(0.5, -0.2), (0.262 * c, -0.2), (0.275 * c, -0.022), (0.330 * c, 0.002), (0.5, 0.006)], -0.2, 0.2))
     ca = cut(ca, box(C, (0.2 * c, -0.02, 0.07), (0.2, 0.0012, 0.032)))
     ca = recess(ca, C, CA, oct_(0.196 * c, 0.262 * c, -0.004, 0.012, 0.004), 2, 0.005)
-    two(k, ca, cb, "yellow", "grey")
+    two(k, ca, cb, *hue(k, "calf", "yellow", "grey"))
     two(k, over(C, CA, [(-0.026, 0.108 * c), (0.026, 0.108 * c), (0.032, 0.150 * c), (0.020, 0.290 * c), (0.010, 0.335 * c),
-                        (-0.010, 0.335 * c), (-0.020, 0.290 * c), (-0.032, 0.150 * c)], 1, 0.0045), cb, "yellow", "dark")
+                        (-0.010, 0.335 * c), (-0.020, 0.290 * c), (-0.032, 0.150 * c)], 1, 0.0045), cb, *hue(k, "calf_front", "yellow", "dark"))
     two(k, over(C, CA, [(0.106 * c, -0.058), (0.170 * c, -0.056), (0.230 * c, -0.036), (0.230 * c, -0.026),
                         (0.106 * c, -0.026)], 2, 0.004), cb, "grey", "grey")
     bolts(k, C, [(0.122 * c, 0.026), (0.176 * c, 0.028)], 2, cb, 0.0475, 0.0042)
@@ -542,7 +565,7 @@ def pouch(k, bone, c, h, axes, right=True):
 
 def thigh_rig(k):
     """The leather pouch on the right thigh with its strap round the leg."""
-    T = bulk(k.bone_frame("thigh_l"), 1.12)
+    T = bulk(k.bone_frame("thigh_l"), 1.12 * fat(k))
     q = k.length("thigh_l") / 0.36
     pouch(k, "thigh_l", T.p(0.085 * q, -0.012, 0.092), (0.058, 0.036, 0.018), (T.a[2].normalized(), -T.a[0]))
     s = plate(T, [(0.186 * q, 0.0725, 0.0655, 0.022, 0.006, 0.008), (0.206 * q, 0.0705, 0.0635, 0.022, 0.006, 0.008)], bevel=0.0015)
@@ -605,4 +628,94 @@ def lasher(k):
               (-0.066, 0.094, 0.830), (-0.060, 0.080, 0.920), (-0.062, 0.070, 0.985)], h, lod1=True)
     k.add(wbox(-0.080, -0.064, 0.990, 0.028, 0.008, 0.012, bevel=0.002), h, "gunmetal", mirror=False)
     sling(k)
+    thigh_rig(k)
+
+
+def tallyman(k):
+    """The gang's clerk: a yellow hard hat, a tool case with two rods on the back, a tally board at the left hip."""
+    h, b = "head", "spine_03"
+    # The hat: a shell with a brim that is longer in front, a ridge over the crown, two ribs beside it.
+    DOME = [(1.668, 0.104, 0.124, 0.0, 0.004), (1.700, 0.101, 0.120, 0.0, 0.002), (1.735, 0.086, 0.102, 0.0, -0.002),
+            (1.760, 0.058, 0.070, 0.0, -0.006), (1.770, 0.024, 0.030, 0.0, -0.008)]
+    k.add(org(WZ(), DOME, n=28, p=2.2), h, "yellow", mirror=False)
+    k.add(loft(WZ(), [(1.660, se(0.120, 0.150, 32, 2.1, 0.0, 0.016)), (1.666, se(0.121, 0.151, 32, 2.1, 0.0, 0.016)),
+                      (1.674, se(0.106, 0.128, 32, 2.1, 0.0, 0.006))]), h, "yellow", mirror=False)
+    ribs = org(WZ(), DOME, n=28, p=2.2, grow=0.006)
+    k.add(keep(ribs, wbox(0.0, -0.01, 1.73, 0.013, 0.118, 0.050)).bevel(0.002, 1, 40.0), h, "yellow", mirror=False)
+    ribs = org(WZ(), DOME, n=28, p=2.2, grow=0.0035)
+    for sx in (1, -1):
+        k.add(keep(ribs, wbox(sx * 0.040, -0.01, 1.73, 0.0055, 0.100, 0.045)).bevel(0.0012, 1, 40.0), h, "yellow", mirror=False)
+    k.add_sym(wbox(0.104, -0.012, 1.655, 0.004, 0.013, 0.024, bevel=0.0015), h, "graphite", lod1=False)
+    # The case on the back, its lid, straps and two rods.
+    k.add(box(WZ((0, 0.146, 1.285)), (0, 0, 0), (0.098, 0.088, 0.040), ch=0.012, bevel=0.005), b, "dark", mirror=False)
+    k.add(box(WZ((0, 0.150, 1.372)), (0, 0, 0), (0.018, 0.092, 0.044), ch=0.012, bevel=0.004), b, "grey", mirror=False)
+    k.add(box(WZ((0, 0.189, 1.262)), (0, 0, 0), (0.046, 0.060, 0.004), ch=0.006, bevel=0.002), b, "grey", mirror=False)
+    for sx in (1, -1):
+        k.add(box(WZ((sx * 0.050, 0.152, 1.288)), (0, 0, 0), (0.106, 0.010, 0.044), bevel=0.002), b, "leather", mirror=False)
+        k.add(box(WZ((sx * 0.050, 0.198, 1.336)), (0, 0, 0), (0.012, 0.013, 0.004), bevel=0.0015), b, "steel", lod1=False, mirror=False)
+    for x, top in ((-0.050, 1.610), (-0.074, 1.585)):
+        p0, p1 = Vector((x, 0.148, 1.36)), Vector((x - 0.022, 0.156, top))
+        k.add(rod(p0, p1, 0.0072, 12), b, "gunmetal", mirror=False)
+        k.add(rod(p1 - Vector((0, 0, 0.018)), p1, 0.0095, 12, bevel=0.002), b, "dark", mirror=False)
+        k.add(rod(p0, p0 + Vector((0, 0, 0.030)), 0.0115, 14), b, "steel", lod1=False, mirror=False)
+    # The tally board on a short chain at the left hip.
+    g = "pelvis"
+    B = Frame((0.128, 0.052, 0.905), Vector((0, 0, 1)), Vector((0.45, 1, 0)), Vector((1, -0.45, 0)))
+    k.add(box(B, (0, 0, 0), (0.062, 0.044, 0.004), ch=0.004, bevel=0.0015), g, "leather", mirror=False)
+    k.add(box(B, (-0.006, 0, 0.0052), (0.050, 0.038, 0.0014)), g, "reflect", mirror=False)
+    k.add(box(B, (0.054, 0, 0.007), (0.008, 0.018, 0.005), bevel=0.0015), g, "steel", mirror=False)
+    for i in range(5):
+        k.add(box(B, (0.030 - i * 0.017, -0.004 * (i % 2), 0.0068), (0.0014, 0.028 - 0.005 * (i % 3), 0.0005)), g, "graphite",
+              lod1=False, mirror=False)
+    chain(k, [B.p(0.064, 0, 0.002), B.p(0.085, 0.002, -0.004), (0.092, 0.050, 1.004)], g, ln=0.024, w=0.015, r=0.0026)
+    thigh_rig(k)
+
+
+def winchman(k):
+    """The heavy: a cable winch across the shoulders, its motor under it, the cable's hook parked at the hip."""
+    b = "spine_03"
+    AX, AY, AZ = 0.0, 0.222, 1.455  # the drum's axis; its flanges stay under the head's top
+    D = Frame((AX, AY, AZ), X, Y, Z)
+    k.add(cyl(D, -0.128, 0.128, 0.058, 24), b, "graphite", mirror=False)
+    # The cable's turns, two layers, the upper one short of the left end.
+    for layer, r, x0, n in ((0, 0.066, -0.110, 19), (1, 0.076, -0.110, 13)):
+        for i in range(n):
+            x = x0 + i * 0.0122 + layer * 0.0061
+            k.add(loft(D, [(x + dx, R.circle(r + e, 26)) for dx, e in ((-0.006, -0.003), (-0.003, 0.002), (0.003, 0.002), (0.006, -0.003))]),
+                  b, "gunmetal" if (i + layer) % 5 else "chain", lod1=(i % 2 == 0), mirror=False)
+    for sx in (1, -1):
+        a, c = sorted((sx * 0.116, sx * 0.132))
+        k.add(cyl(D, a, c, 0.108, 8, bevel=0.004), b, "dark", mirror=False)
+        a, c = sorted((sx * 0.131, sx * 0.140))
+        k.add(tube(D, a, c, 0.070, 0.050, 28), b, "grey" if sx > 0 else "yellow", mirror=False)
+        a, c = sorted((sx * 0.130, sx * 0.152))
+        k.add(cyl(D, a, c, 0.032, 24, bevel=0.004), b, "gunmetal", mirror=False)
+        a, c = sorted((sx * 0.150, sx * 0.160))
+        k.add(cyl(D, a, c, 0.014, 6), b, "steel", lod1=False, mirror=False)
+        for i in range(8):
+            t = math.pi * (i / 4 + 0.125)
+            k.add(R.bolt(D.p(sx * 0.132, 0.086 * math.cos(t), 0.086 * math.sin(t)), X * sx, r=0.0052, h=0.004), b, "steel",
+                  lod1=False, mirror=False)
+        # The cradle: an arm from the back plate to each end of the axle.
+        k.add(box(Frame((sx * 0.098, 0.168, 1.345), Vector((0, 0.45, 1)), X, Vector((0, 1, -0.45))), (0, 0, 0),
+                  (0.075, 0.009, 0.020), bevel=0.003), b, "yellow", mirror=False)
+    # Two tie rods across the top, a guard over the front.
+    for dy, dz in ((0.074, 0.056), (0.074, -0.056), (-0.064, 0.068)):
+        k.add(cyl(D, -0.122, 0.122, 0.0075, 12, o1=dy * 1.15, o2=dz * 1.1), b, "gunmetal", mirror=False)
+    # The back plate and the motor with its fins.
+    k.add(box(WZ((0, 0.134, 1.285)), (0, 0, 0), (0.108, 0.092, 0.014), ch=0.012, bevel=0.003), b, "dark", mirror=False)
+    M = Frame((0.0, 0.176, 1.262), X, Y, Z)
+    k.add(cyl(M, -0.078, 0.060, 0.044, 24, bevel=0.005), b, "grey", mirror=False)
+    k.add(cyl(M, 0.058, 0.086, 0.036, 24, bevel=0.004), b, "yellow", mirror=False)
+    for i in range(6):
+        k.add(tube(M, -0.066 + i * 0.019, -0.060 + i * 0.019, 0.049, 0.038, 24), b, "gunmetal", lod1=False, mirror=False)
+    cable(k, [(0.082, 0.180, 1.262), (0.128, 0.190, 1.275), (0.146, 0.200, 1.340), (0.150, 0.214, 1.410), (0.146, 0.222, 1.452)],
+          0.0065, b, "rust")
+    cable(k, [(-0.076, 0.176, 1.262), (-0.122, 0.176, 1.240), (-0.130, 0.150, 1.200), (-0.096, 0.090, 1.180)], 0.0065, b, "graphite")
+    # The hook, parked on the girdle behind.
+    h = "pelvis"
+    pts = [(-0.050, 0.096, 0.985), (-0.050, 0.104, 0.940), (-0.050, 0.106, 0.905), (-0.072, 0.108, 0.880), (-0.066, 0.108, 0.852),
+           (-0.040, 0.108, 0.846), (-0.022, 0.108, 0.864), (-0.024, 0.108, 0.884)]
+    cable(k, pts, 0.0088, h, "yellow")
+    k.add(box(WZ((-0.050, 0.100, 0.975)), (0, 0, 0), (0.020, 0.018, 0.012), bevel=0.003), h, "gunmetal", mirror=False)
     thigh_rig(k)

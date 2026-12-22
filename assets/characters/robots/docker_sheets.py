@@ -119,8 +119,8 @@ def main(kind):
         s.line((-0.050, 0.700), (-0.018, 0.690), (0.000, 0.660)); s.weld((-0.046, 0.668), (0.006, 0.640))
         for u, v in ((0.056, 0.830), (-0.052, 0.840), (0.050, 0.655), (-0.044, 0.650), (0.010, 0.846)):
             s.dot(u, v)
-        s.write(0.010, 0.742, unit, 0.030, PALE if nm == "marks_side_l" else INK)
-        s.write(0.010, 0.712, "BERTH 1", 0.0062, PALE if nm == "marks_side_l" else INK)
+        s.write(0.010, 0.742, unit, 0.030, PALE if nm == "marks_side_l" or kind != "lasher" else INK)
+        s.write(0.010, 0.712, "BERTH 1", 0.0062, PALE if nm == "marks_side_l" or kind != "lasher" else INK)
         # calf
         s.line((0.046, 0.440), (0.030, 0.380), (0.034, 0.280), (0.018, 0.230))
         s.line((-0.060, 0.410), (-0.030, 0.396), (-0.022, 0.330), (-0.034, 0.300))
@@ -128,7 +128,7 @@ def main(kind):
         for u, v in ((0.040, 0.420), (-0.050, 0.440), (0.022, 0.250), (-0.028, 0.318), (0.002, 0.428)):
             s.dot(u, v)
         s.slot(0.004, 0.268, 0.0024, 0.013); s.slot(0.012, 0.268, 0.0024, 0.013)
-        s.write(0.000, 0.398, "R-2" if nm == "marks_side" else "L-2", 0.010, INK if nm == "marks_side_l" else PALE)
+        s.write(0.000, 0.398, "R-2" if nm == "marks_side" else "L-2", 0.010, INK if nm == "marks_side_l" or kind != "lasher" else PALE)
         # foot
         s.line((-0.064, 0.060), (-0.030, 0.052), (0.010, 0.056)); s.line((0.120, 0.052), (0.170, 0.040))
         s.dot(-0.050, 0.044, .0026); s.dot(0.150, 0.036, .0024)
@@ -161,6 +161,7 @@ def main(kind):
         f.line((k * .520, 1.322), (k * .570, 1.300), (k * .640, 1.304)); f.dot(k * .515, 1.294); f.dot(k * .600, 1.288, .0026)
         f.line((k * .340, 1.322), (k * .400, 1.312)); f.dot(k * .345, 1.296, .0028)
     # The breastbone: scratches kept as a count of shifts; the tallyman's go all the way down.
+    chalk = (222, 216, 198, 245) if kind == "lasher" else (*INK, 245)
     rows = 7 if kind == "tallyman" else 2
     for r in range(rows):
         v = 1.366 - r * 0.0205
@@ -168,9 +169,9 @@ def main(kind):
             u0 = -0.032 + g * 0.034
             for i in range(4):
                 u = u0 + i * 0.0060 + rng.uniform(-.0008, .0008)
-                f.c.line(f.p([(u, v), (u + rng.uniform(-.0012, .0012), v - 0.0150)]), fill=(222, 216, 198, 245), width=5)
+                f.c.line(f.p([(u, v), (u + rng.uniform(-.0012, .0012), v - 0.0150)]), fill=chalk, width=5)
             if rng.random() > 0.12:
-                f.c.line(f.p([(u0 - .003, v - .013), (u0 + .021, v - .002)]), fill=(222, 216, 198, 245), width=5)
+                f.c.line(f.p([(u0 - .003, v - .013), (u0 + .021, v - .002)]), fill=chalk, width=5)
     f.save()
     # ---------------------------------------------------------------------------------------- top (x to the left, front)
     t = View("marks_top", -0.84, 0.84, -0.26, 0.26)
@@ -185,7 +186,7 @@ def main(kind):
         t.line((k * .345, 0.020), (k * .395, 0.014), (k * .418, 0.022)); t.dot(k * .350, -0.024, .0028); t.dot(k * .420, -0.020, .0026)
         t.line((k * .500, 0.030), (k * .530, 0.008), (k * .620, 0.004), (k * .650, 0.014)); t.dot(k * .505, -0.030); t.dot(k * .625, 0.018, .0028)
         t.weld((k * .560, -0.028), (k * .560, 0.004))
-        t.write(k * .600, -0.010, "HOOK" if k > 0 else "HAUL", 0.0070, PALE if k > 0 and kind == "lasher" else INK, rot=90 * k)
+        t.write(k * .600, -0.010, "HOOK" if k > 0 else "HAUL", 0.0070, PALE if (k < 0 and kind == "lasher") or kind == "tallyman" else INK, rot=90 * k)
     # Hazard stripes over the end of the right forearm's guard.
     t.hazard(-0.660, -0.622, -0.030, 0.030)
     t.save()
