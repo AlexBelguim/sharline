@@ -42,6 +42,9 @@ pub struct Health {
     pub max: ZoneTable<f32>,
     pub dead: bool,
     pub bleeding: Bleeding,
+    /// No zone drops below this share of its max (0: no floor): a quest's boss who cannot be beaten.
+    #[serde(default)]
+    pub floor: f32,
 }
 
 /// Fragment bleeding per zone (Shrapnel). Each fragment adds a stack; untreated zones lose `active` HP/s.
@@ -99,7 +102,7 @@ pub struct HpOutcome {
 
 impl Health {
     pub fn new(max: ZoneTable<f32>) -> Self {
-        Self { hp: max, max, dead: false, bleeding: Bleeding::default() }
+        Self { hp: max, max, dead: false, bleeding: Bleeding::default(), floor: 0.0 }
     }
 
     /// Lose this tick's bleeding (broken limbs keep spilling into the torso).
@@ -146,6 +149,7 @@ impl Health {
             return;
         }
         let before = self.hp[zone];
+        let dmg = if self.floor > 0.0 { dmg.min((before - self.max[zone] * self.floor).max(0.0)) } else { dmg };
         self.hp[zone] = before - dmg;
         out.removed[zone] += dmg.min(before.max(0.0));
         if self.hp[zone] <= 0.0 {

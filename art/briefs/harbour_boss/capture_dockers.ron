@@ -1,0 +1,19 @@
+// THE STEVEDORE and his dockers at work on Harbour Front (`bosses.ron`; the cast's first frame is the one he is after).
+(
+    map: "harbour_front",
+    cast: (
+        frames: [
+            (frame: "android", at: (52.5, 33.0, 0.0), heading_deg: 0),
+            (frame: "stevedore", at: (52.5, 44.0, 0.0), heading_deg: 180, weapon: Some("bk12_bison"),
+                boss: Some((hook: Some("drag"), swing_s: Some(2.1)))),
+            (frame: "docker_lasher", at: (47.5, 40.0, 0.0), heading_deg: 170, weapon: Some("ar7_mako")),
+            (frame: "docker_tallyman", at: (57.0, 41.0, 0.0), heading_deg: 190, weapon: Some("wr8_walrus")),
+            (frame: "docker_winchman", at: (55.0, 46.0, 0.0), heading_deg: 185, weapon: Some("mg60_pelican")),
+        ],
+    ),
+    shots: [
+        (name: "drag", eye: (45.0, 34.0, 1.7), look_at: (52.5, 40.0, 1.4), fov: 80, tick: 25200),
+        (name: "player", eye: (52.9, 30.0, 1.8), look_at: (52.5, 44.0, 2.2), fov: 85, tick: 25200),
+        (name: "crew", eye: (52.0, 35.5, 1.6), look_at: (52.8, 44.0, 1.4), fov: 60, tick: 25200),
+    ],
+)

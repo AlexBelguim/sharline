@@ -155,6 +155,11 @@
             ],
         ),
         // The LAUNCHERS GL-6 (no loadout offers it; no render or silhouette yet): the Mako silhouette, smaller.
+        // The big docker's MG-60 Pelican: no loadout offers it.
+        "mg60_pelican": (
+            image: "", icon: "mako", alpha: 0.35, rect: (175.0, 144.0, 520.0, 139.0),
+            hotspots: [(slot: mag, x: 372.0, y: 250.0, side: right)],
+        ),
         "gl6_bullfrog": (
             image: "", icon: "mako", alpha: 0.35, rect: (215.0, 150.0, 440.0, 128.0),
             hotspots: [(slot: mag, x: 400.0, y: 240.0, side: right)],

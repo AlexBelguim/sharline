@@ -490,7 +490,7 @@ fn demo_friend_foe(
     let spots = spots();
     let other = match host_team {
         Some(Team::A) => Some(Team::B),
-        Some(Team::B) => Some(Team::A),
+        Some(Team::B | Team::C) => Some(Team::A),
         None => None,
     };
     let (ally, enemy) = if mode.has_teams() { (host_team, other) } else { (None, None) };

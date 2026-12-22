@@ -1,0 +1,74 @@
+{
+ "frame": "stevedore",
+ "prefix": "STV",
+ "skeleton_edits": {
+  "clavicle": 0.165,
+  "upperarm": 0.045,
+  "lowerarm": 0.03,
+  "shoulder_lift": 0.03,
+  "thigh": -0.06,
+  "calf": 0.06
+ },
+ "lod0_tris": 78472,
+ "lod1_tris": 10000,
+ "tris_by_bone": {
+  "spine_03": 23502,
+  "upperarm_l": 10032,
+  "calf_l": 8424,
+  "lowerarm_l": 7544,
+  "hand_l": 5888,
+  "head": 4740,
+  "foot_l": 4120,
+  "pelvis": 3966,
+  "thigh_l": 2712,
+  "spine_02": 2076,
+  "fingers": 1624,
+  "ball_l": 1216,
+  "neck_01": 1148,
+  "spine_01": 1092,
+  "lowerarm_twist_01_l": 388
+ },
+ "head_top_m": 1.7302,
+ "bounds": [
+  [
+   -1.126,
+   -0.244,
+   0.0
+  ],
+  [
+   0.966,
+   0.292,
+   1.73
+  ]
+ ],
+ "sockets": {
+  "STV_SOCKET_Back": [
+   0.0,
+   0.245,
+   1.24
+  ],
+  "STV_SOCKET_Halo": [
+   -0.0,
+   -0.0167,
+   1.9502
+  ],
+  "STV_SOCKET_HandL": [
+   0.8295,
+   0.028,
+   1.2969
+  ],
+  "STV_SOCKET_HandR": [
+   -0.8323,
+   0.0075,
+   1.3066
+  ],
+  "STV_SOCKET_HeadTop": [
+   -0.0,
+   -0.0167,
+   1.7302
+  ]
+ },
+ "arms_tris": 25476,
+ "glb_mb": 14.07,
+ "arms_glb_mb": 3.81
+}

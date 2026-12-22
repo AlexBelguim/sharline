@@ -32,6 +32,10 @@
         (weapon: "vk50_warden", range_m: 60.0, sidearm: Some("hc50_mastiff")),
     ],
     sidearm_range_m: 25.0,
+    // The bodies bots wear in turn (frames.ron): the harbour's three dockers, for every bot and for the campaign's
+    // human enemies. Three bodies against five guns: every pairing turns up. Looks and hitboxes only; health and
+    // speed stay the baseline's, whatever the body.
+    bodies: ["docker_lasher", "docker_tallyman", "docker_winchman"],
 
     // BOT SKILL when the host has not picked one (the lobby's default).
     default_skill: Regular,

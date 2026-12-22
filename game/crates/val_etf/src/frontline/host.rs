@@ -56,7 +56,7 @@ impl FrontSpawns {
     pub fn pick(&self, team: Option<Team>, enemies: &[Vec3], roll: f32) -> Option<SpawnPoint> {
         let points = match team? {
             Team::A => &self.a,
-            Team::B => &self.b,
+            Team::B | Team::C => &self.b,
         };
         if points.is_empty() {
             return None;
@@ -73,7 +73,7 @@ impl FrontSpawns {
     pub fn bonus(&self, team: Option<Team>) -> u32 {
         match team {
             Some(Team::A) => self.catch_up[0],
-            Some(Team::B) => self.catch_up[1],
+            Some(Team::B | Team::C) => self.catch_up[1],
             None => 0,
         }
     }

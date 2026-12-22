@@ -178,7 +178,7 @@ pub fn is_ally(teams: bool, mine: Option<Team>, theirs: Option<Team>) -> bool {
 fn team_index(t: Team) -> u8 {
     match t {
         Team::A => 0,
-        Team::B => 1,
+        Team::B | Team::C => 1,
     }
 }
 

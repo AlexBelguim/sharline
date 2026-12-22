@@ -406,7 +406,7 @@ pub(crate) fn on_link_connected(
     // The campaign's enemies hold no seat (the squad's seats are the match's).
     let taken: Vec<(Entity, crate::bots::Seat)> = players
         .iter()
-        .filter(|(_, i, ..)| !(mode.is_campaign() && i.team == Some(Team::B)))
+        .filter(|(_, i, ..)| !(mode.is_campaign() && i.team == Some(Team::B)) && i.team != Some(Team::C))
         .map(|(e, i, .., bot)| (e, crate::bots::Seat { team: i.team, bot: bot.map(|b| b.added) }))
         .collect();
     let seats: Vec<crate::bots::Seat> = taken.iter().map(|(_, s)| *s).collect();
@@ -695,6 +695,11 @@ pub fn loadout_within(
     budget: Option<u32>,
 ) -> Result<Loadout, LoadoutError> {
     build_loadout(data, choice, mode, budget, false)
+}
+
+/// [`loadout_within`] for one of a boss's crew: no points, and a gun no loadout offers is fine (the MG-60 Pelican).
+pub(crate) fn crew_loadout(data: &GameData, choice: &LoadoutChoice, mode: MatchMode) -> Result<Loadout, LoadoutError> {
+    build_loadout(data, choice, mode, None, true)
 }
 
 /// [`loadout_within`], for a variant's own loadout too (`hidden_ok`: a gun no loadout offers, the LAUNCHERS GL-6).
@@ -1063,6 +1068,8 @@ fn receive_lobby_actions(
             // the lobby fits `max` seats (`None`: the players alone do not fit).
             let seats: Vec<(Entity, crate::bots::Seat)> = players
                 .iter()
+                // (a boss's crew holds none)
+                .filter(|p| p.0.team != Some(Team::C))
                 .map(|p| (p.5, crate::bots::Seat { team: p.0.team, bot: bot_order.get(p.5).ok().map(|b| b.added) }))
                 .collect();
             let trim = |max: u32, teams: bool| -> Option<Vec<Entity>> {
@@ -2097,10 +2104,11 @@ fn score_kill(m: &mut MatchState, killer: Option<Team>, victim: Option<Team>) ->
         return false;
     }
     // FRONTLINE: the posts decide the match, kills only clear the zone (and still count on the scoreboard).
-    match killer.filter(|_| m.has_teams() && !m.mode.is_frontline()) {
+    // (A boss's crew is worth none.)
+    match killer.filter(|_| m.has_teams() && !m.mode.is_frontline() && victim != Some(Team::C)) {
         Some(Team::A) => m.score_a += 1,
         Some(Team::B) => m.score_b += 1,
-        None => {}
+        Some(Team::C) | None => {}
     }
     true
 }

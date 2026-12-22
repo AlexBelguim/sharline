@@ -90,6 +90,7 @@
         "fp57_wren": "5.7mm",
         "lf3_lanternfish": "cell",
         "wr8_walrus": "12g magnum",
+        "mg60_pelican": "5.56mm",
     },
     // Per ammo type, one entry per tier (as many as ammo.ron gives it). Omitted fields: 1.
     ammo: {

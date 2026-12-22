@@ -285,6 +285,7 @@ pub fn draw(
             let colour = match s.team {
                 Some(vetf_sim::level::Team::A) => Color::srgb(0.3, 0.6, 1.0),
                 Some(vetf_sim::level::Team::B) => Color::srgb(1.0, 0.4, 0.3),
+                Some(vetf_sim::level::Team::C) => Color::srgb(1.0, 0.8, 0.2),
                 None => Color::WHITE,
             };
             gizmos.arrow(s.pos + Vec3::Y * 0.1, s.pos + Vec3::Y * 0.1 + fwd * 1.5, colour);

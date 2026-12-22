@@ -14,13 +14,15 @@ const ULTIMATES: [&str; 1] = ["placeholder"];
 
 /// `frames.ron` loads and checks out: STANDARD, REARVIEW, HOVER (hidden until its art exists), WORKFRAME and SCRAP
 /// CLAW, every frame's passive and ultimate is one the code has, and the default is STANDARD. REARVIEW wears the R6
-/// robot, WORKFRAME the C3, SCRAP CLAW the SC2, the others Rain.
+/// robot, WORKFRAME the C3, SCRAP CLAW the SC2, the others Rain. The harbour's crew (`bosses.ron`) comes after them,
+/// hidden: nobody can pick it.
 #[test]
 fn the_frames_load_with_known_passives_and_ultimates() {
     let d = data();
     let f = &d.frames;
     let ids: Vec<&str> = f.frames.iter().map(|f| f.id.as_str()).collect();
-    assert_eq!(ids, ["standard", "rearview", "hover", "workframe", "android", "scrap_claw"]);
+    assert_eq!(ids[..6], ["standard", "rearview", "hover", "workframe", "android", "scrap_claw"]);
+    assert_eq!(ids[6..], ["docker_lasher", "docker_tallyman", "docker_winchman", "stevedore"]);
     assert_eq!(f.default, "standard");
     let offered: Vec<&str> = f.offered_frames().map(|f| f.id.as_str()).collect();
     assert_eq!(
@@ -40,6 +42,10 @@ fn the_frames_load_with_known_passives_and_ultimates() {
             "workframe" => "c3",
             "android" => "a1",
             "scrap_claw" => "sc2",
+            "docker_lasher" => "dk1",
+            "docker_tallyman" => "dk2",
+            "docker_winchman" => "dk3",
+            "stevedore" => "stevedore",
             _ => "rain",
         };
         assert_eq!(frame.model, model, "{}", frame.id);
