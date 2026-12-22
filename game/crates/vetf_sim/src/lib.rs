@@ -5,6 +5,7 @@
 
 pub mod ai;
 pub mod bot;
+pub mod boss;
 pub mod build_mode;
 pub mod campaign;
 pub mod claw;

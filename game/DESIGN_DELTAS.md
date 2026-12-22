@@ -4578,6 +4578,30 @@ Replaces the halo (sections on halo cores, arcs, tier caps and worn plates no lo
 - **For a HUD**: `render::port::ShieldReadout` (grade, capacity, fuel, fluid, refuel). The level it shows during a pour is
   what is coming; the shield has it only when the refuel is done.
 
+## 114. A boss and his crew: THE STEVEDORE on Harbour Front, and the dockers as bots (2026-12-22)
+
+design/systems/ENEMIES.md C2. Numbers in `data/bosses.ron`; code in `vetf_sim::boss`, `vetf_net::boss`, `val_etf::boss`.
+
+- **Who**: the Stevedore and three dockers (LASHER, TALLYMAN, WINCHMAN). They are players the host simulates, like bots,
+  on a side of their own (`Team::C`, hostile to everyone), and take no seat, no raid spawn and no team score. Their
+  bodies are hidden frames of `frames.ron`: **another model is one `model` there** (`scale` is new, 1 for everyone else).
+- **Bots wear the dockers** (`bots.ron` `bodies`, in turn; the user, 2026-12-22): every bot, and the campaign's human
+  enemies. Only the look and the hitboxes; the gun, the health and the speed stay the bot's.
+- **Their guns**: the MAKO, the WR-8 Walrus and the MG-60 PELICAN. The PELICAN is a `hidden` gun (no loadout offers it;
+  `server::crew_loadout` lets a crew carry it). Its numbers are a first guess, and its shot is the Heron's for now.
+- **When**: a raid on Harbour Front rolls for them (`chance`), then for one of three spots. `VETF_BOSS=<spot id>` brings
+  them every raid at once (`freight_deck`, `depot_court`, `yard_crane`).
+- **The hook**: a wound-up throw on a wire. It is dodged by a slide or by cover; caught, `Wounds.drag` pulls the victim
+  toward him inside the movement step, so prediction and collision stay as they are.
+- **The crane's swing**: any crane beam with a clear way to his target sweeps its hook by twice, the shadow first. It is
+  worked out from the crane's own script at a tick, so only its start goes over the wire (`BossShow.swing`).
+- **His fist** up close, **drums** (a molotov's fire) and a second spot under half his health; with two dockers down he
+  leaves his place and hunts.
+- **For a quest**: `boss::spawn::boss` / `docker`, `Entrance.unbeatable` (`Health.floor`), `Boss::finish(player)` and the
+  message `BossFinished`.
+- Deaths by them read as `DeathCause::Hook` and `DeathCause::Crane`; protocol 54.
+- **Hitboxes** are still the player's boxes scaled (`hitboxes.ron`), until the boxes that sit on the drawn bones are in.
+
 ## 121. The link spike, its temporary cut, and the palm launch (2026-12-22)
 
 DIRECTION_LOG 87. Network protocol 55.
@@ -4599,8 +4623,8 @@ DIRECTION_LOG 87. Network protocol 55.
 - **Captures**: a cast frame's `throw: (item: Knife, act: Charge)` holds a throw still, and `own: true` shows it on our
   own first-person arms.
 - **Aiming** (`throwable/aim.rs`, `throwables.ron` `throw.aim`): LMB with a grenade in hand throws at the spot you look at
-  (`ThrowStyle::Aimed`). `solve_throw` test-flies the throw a few times to allow for its bounce and roll, and tries a
-  flat one under a low roof; the charge follows from the speed. Host and client work it out alike. RMB's soft lob and
+  (`ThrowStyle::Aimed`). `solve_throw` test-flies the throw a few times to allow for its bounce and roll, and tries
+  lower ones under a roof; the charge follows from the speed. Host and client work it out alike. RMB's soft lob and
   the grenade wheel's quick throw (the bots' too) are unchanged. Holding LMB no longer sets the strength, so the
   strength bar is gone.
 - **The sketch paper** (`render/throw_line.rs`, `render/sketch.rs`, `sketch.ron`): with a grenade in hand the flight, its

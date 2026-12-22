@@ -84,6 +84,8 @@
         // New guns (design/systems/NEW_GUNS.md): the Lanternfish's own colony stock (the tube stocks are another
         // standard, so it takes only its own); the Walrus's own heavy stock (the tube stocks fit it too).
         (id: "lantern_stock_std", cat: stock, fits: ["lf3_lanternfish"], name: "STANDARD", blurb: "Balanced.", default_for: ["lf3_lanternfish"]),
+        // The MG-60 Pelican (the big docker's; no loadout offers it).
+        (id: "pelican_stock_std", cat: stock, fits: ["mg60_pelican"], name: "STANDARD", blurb: "Balanced.", default_for: ["mg60_pelican"]),
         (id: "walrus_stock_std", cat: stock, fits: ["wr8_walrus"], name: "STANDARD", blurb: "A thick pad for a big kick.", default_for: ["wr8_walrus"]),
         (id: "warden_stock_standard", cat: stock, fits: ["vk50_warden"], name: "STANDARD", blurb: "Balanced.", default_for: ["vk50_warden"]),
         (id: "warden_stock_folding", cat: stock, tier: Some(1), fits: ["vk50_warden"], name: "FOLDING", blurb: "Quicker to aim and to move. A little less kick, more sway.", ads_time: Some(0.9), sway: Some(1.25), move: Some(1.03), recoil_v: Some(0.85)),
@@ -110,6 +112,7 @@
         (id: "lantern_cell_std", cat: mag, fits: ["lf3_lanternfish"], name: "ENERGY CELL", short: "CELL", blurb: "Three seconds of beam.", capacity: Some(60), default_for: ["lf3_lanternfish"]),
         (id: "lantern_cell_hc", cat: mag, fits: ["lf3_lanternfish"], name: "HIGH-CAPACITY CELL", short: "HC CELL", blurb: "Half as much beam again. Slower to swap and to aim.", capacity: Some(90), reload: Some(1.12), ads_time: Some(1.05), move: Some(0.99)),
         // The GL-6 Bullfrog's cylinder (the LAUNCHERS variant's gun; no loadout offers it).
+        (id: "pelican_box_200", cat: mag, fits: ["mg60_pelican"], name: "BELT BOX", short: "BOX", blurb: "A long belt in a box.", capacity: Some(200), default_for: ["mg60_pelican"]),
         (id: "gl6_cylinder", cat: mag, fits: ["gl6_bullfrog"], name: "6-RND CYLINDER", short: "CYLINDER", blurb: "Six 40 mm grenades.", capacity: Some(6), default_for: ["gl6_bullfrog"]),
         // The sidearms' magazines (weapon slots round): the standard ones and an extended one each (a point).
         (id: "mastiff_mag_7", cat: mag, fits: ["hc50_mastiff"], name: "7-RND", blurb: "Standard capacity.", capacity: Some(7), default_for: ["hc50_mastiff"]),
@@ -205,7 +208,7 @@
             extender: Some(0.75), effects: [(text: "Battle royale: drag it onto a gun")]),
     ],
     // Guns that take no MAG EXTENDER (besides every gun with heat, the Lanternfish): the Bullfrog's 40 mm cylinder.
-    extender_never: ["gl6_bullfrog", "lf3_lanternfish"],
+    extender_never: ["gl6_bullfrog", "lf3_lanternfish", "mg60_pelican"],
     // Categories a loadout may leave empty (the Loadout screen offers NONE); optic, stock and mag always hold a part.
     optional: [under, side, muzzle],
     // Old ids a saved loadout may still hold: they open as these parts.

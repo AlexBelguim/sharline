@@ -140,7 +140,7 @@ impl FrontMap {
     pub fn last_post(&self, t: Team) -> usize {
         match t {
             Team::A => 0,
-            Team::B => self.posts.len() - 1,
+            Team::B | Team::C => self.posts.len() - 1,
         }
     }
 
@@ -150,7 +150,7 @@ impl FrontMap {
         let Some(front) = self.fronts.get(live) else { return vec![] };
         let rects = match t {
             Team::A => &front.a,
-            Team::B => &front.b,
+            Team::B | Team::C => &front.b,
         };
         if rects.is_empty() {
             return vec![];
@@ -282,7 +282,7 @@ impl FrontState {
     pub fn catch_up(&self, t: Team, map: &FrontMap, f: &FrontlineFile) -> u32 {
         let behind = match t {
             Team::A => map.start.saturating_sub(self.live()),
-            Team::B => self.live().saturating_sub(map.start),
+            Team::B | Team::C => self.live().saturating_sub(map.start),
         } as u32;
         (behind * f.catch_up.gear_points_per_post).min(f.catch_up.max_gear_points)
     }
@@ -305,7 +305,7 @@ impl FrontState {
             if post.contains(p, f.capture.zone_height_m) {
                 match t {
                     Team::A => zone.a = zone.a.saturating_add(1),
-                    Team::B => zone.b = zone.b.saturating_add(1),
+                    Team::B | Team::C => zone.b = zone.b.saturating_add(1),
                 }
             }
         }
@@ -332,7 +332,7 @@ impl FrontState {
                     let step = f.capture.rate(n as usize) * dt;
                     self.meter = match team {
                         Team::A => (self.meter + step).min(METER_FULL),
-                        Team::B => (self.meter - step).max(-METER_FULL),
+                        Team::B | Team::C => (self.meter - step).max(-METER_FULL),
                     };
                     if self.meter.abs() >= METER_FULL {
                         captured = Some(self.capture(map, f, team));
@@ -358,7 +358,7 @@ impl FrontState {
         }
         self.live = match team {
             Team::A => self.live + 1,
-            Team::B => self.live - 1,
+            Team::B | Team::C => self.live - 1,
         };
         self.lock_s = f.capture.lock_s;
         c
@@ -406,7 +406,7 @@ impl FrontState {
         }
         let (ours, theirs) = match team {
             Team::A => (self.zone.a, self.zone.b),
-            Team::B => (self.zone.b, self.zone.a),
+            Team::B | Team::C => (self.zone.b, self.zone.a),
         };
         match (ours > 0, theirs > 0) {
             (true, true) => "CONTESTED".into(),

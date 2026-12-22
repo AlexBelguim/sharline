@@ -1310,7 +1310,7 @@ fn refresh(
                         open_slot(c, fonts);
                     }
                 }
-                Team::B => campaign_card(c, fonts, &data, m, progress.as_deref()),
+                Team::B | Team::C => campaign_card(c, fonts, &data, m, progress.as_deref()),
             });
         }
     } else if teams {
@@ -1507,6 +1507,7 @@ fn team_header(c: &mut ChildSpawnerCommands, fonts: &UiFonts, team: Team, ally: 
     let name = match team {
         Team::A => "Team A",
         Team::B => "Team B",
+        Team::C => "The crew",
     };
     c.spawn(header_plate()).with_children(|h| {
         h.spawn(Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::FlexEnd, ..default() })

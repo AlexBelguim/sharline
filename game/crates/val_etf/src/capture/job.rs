@@ -539,6 +539,20 @@ pub struct CastFrame {
     /// A refill, stopped at a moment of it: `(vial: 2, at: 0.6)` is 60% through its use time.
     #[serde(default)]
     pub refill: Option<CastRefill>,
+    /// A boss at work (his crew is `bosses.ron`'s first): his hook winding up, or in the cast's first frame, and the
+    /// crane swinging at that frame.
+    #[serde(default)]
+    pub boss: Option<CastBoss>,
+}
+
+/// What a boss in a picture is doing: `Some((hook: "drag", swing_s: Some(2.2)))`.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct CastBoss {
+    /// "windup" or "drag" (default: the hook in his hand).
+    pub hook: Option<String>,
+    /// The crane's swing, this many seconds in.
+    pub swing_s: Option<f32>,
 }
 
 /// A vial held in the frame's left forearm, `at` (0..1) through its use.
