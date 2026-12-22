@@ -182,6 +182,10 @@ pub struct Wounds {
     /// it on a pick-up and clears it on a drop, a delivery or a death.
     #[serde(default)]
     pub carry_speed: f32,
+    /// The velocity a boss's hook drags them at ([`crate::boss::hook`]; zero: not on it). The host sets it while the
+    /// wire pulls (off the ground, so their legs and jetpack are no help).
+    #[serde(default)]
+    pub drag: Vec3,
 }
 
 impl Wounds {
@@ -380,6 +384,7 @@ pub fn step(
     let env_here = level.world.env_at(ms.pos);
     let mods = move_modifiers(data, loadout, ws, items, wounds).with_env(&env_here.movement);
     let interact_press = input.buttons.pressed(ws.prev_buttons, crate::input::Buttons::INTERACT);
+    movement::drag(ms, wounds.drag);
     let movement = movement::step(data, level, ms, &input, &mods, dt);
     let mut env = weapon_env(data, ms, wounds);
     let lowered = env.sprinting || env.mode == MoveMode::Mantle;

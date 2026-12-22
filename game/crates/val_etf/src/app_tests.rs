@@ -81,7 +81,7 @@ pub(crate) fn run(apps: &mut [&mut App], max: usize, done: impl Fn(&[&mut App]) 
 }
 
 /// Run `frames` rounds of `apps` (none may ask to exit or panic).
-fn settle(apps: &mut [&mut App], frames: usize) {
+pub(crate) fn settle(apps: &mut [&mut App], frames: usize) {
     run(apps, frames, |_| false);
 }
 

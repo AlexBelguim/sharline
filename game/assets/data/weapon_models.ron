@@ -154,6 +154,19 @@
                 (node: "LoadingGate", when: shell, axis: (1.0, 0.0, 0.0), turn_deg: 32.0, move_s: 0.08),
             ],
         ),
+        // The MG-60 Pelican: the big docker's (bosses.ron). Only seen in his hands; its first-person pose is the Bison's.
+        (
+            weapon: "mg60_pelican",
+            prefix: "PELICAN",
+            base: "models/weapons/pelican/pelican_base.glb",
+            hip: (pos: (0.16, -0.215, -0.32), yaw: 4.0, pitch: 2.0, roll: -5.0),
+            no_optic_eye: (height: 0.07, behind: 0.16),
+            hand: (0.2, 1.28, -0.24),
+            moving: [
+                (node: "Trigger", when: trigger, axis: (1.0, 0.0, 0.0), turn_deg: 12.0, move_s: 0.04),
+                (node: "ChargingHandle", when: hold_open, slide: (0.0, 0.0, -0.11), move_s: 0.05),
+            ],
+        ),
         (
             weapon: "lf3_lanternfish",
             prefix: "LANTERN",
@@ -236,6 +249,8 @@
         (id: "bison_stock_std", file: "models/weapons/stocks/ATT_stock_tube_t2.glb", socket: "Stock"),
         (id: "heron_stock_std", file: "models/weapons/heron/HERON_stock_std.glb", socket: "Stock"),
         (id: "heron_stock_cheek", file: "models/weapons/heron/HERON_stock_cheek.glb", socket: "Stock"),
+        (id: "pelican_stock_std", file: "models/weapons/pelican/PELICAN_stock_std.glb", socket: "Stock"),
+        (id: "pelican_box_200", file: "models/weapons/pelican/PELICAN_box_200.glb", socket: "Mag"),
         (id: "walrus_stock_std", file: "models/weapons/walrus/WALRUS_stock_std.glb", socket: "Stock"),
         (id: "lantern_stock_std", file: "models/weapons/lanternfish/LANTERN_stock_std.glb", socket: "Stock"),
         // magazines

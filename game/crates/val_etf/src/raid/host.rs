@@ -119,7 +119,8 @@ fn host_raid(
     mut host: ResMut<RaidHost>,
     mut out: ResMut<RaidOut>,
     mut matches: Query<(Entity, &mut MatchState, Option<&MatchClock>, Option<&mut RaidState>)>,
-    mut players: Query<RaidRow, With<ServerPlayer>>,
+    // (a boss's crew is not in the raid: no seat, no spawn, no way out)
+    mut players: Query<RaidRow, (With<ServerPlayer>, Without<crate::boss::host::BossCrew>)>,
     mut pickups: ResMut<crate::interact::HostPickups>,
     mut commands: Commands,
 ) {

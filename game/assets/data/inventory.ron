@@ -25,6 +25,7 @@
         "fp57_wren": (2, 1),
         "sk9_skink": (3, 2),
         "gl6_bullfrog": (4, 2),
+        "mg60_pelican": (6, 2),
     },
     grow_long: ["supp_556", "supp_338", "supp_9mm", "supp_12g", "supp_50", "supp_57"],
     grow_tall: ["mag_45", "mag_drum60", "hornet_mag_45", "heron_mag_20", "wren_mag_30", "skink_mag_60"],
@@ -56,6 +57,7 @@
         "walrus_tube_7": (2, 1),
         "lantern_cell_std": (1, 1),
         "gl6_cylinder": (2, 1),
+        "pelican_box_200": (2, 2),
         // The battle royale's MAG EXTENDERS (design/systems/BR_MAG_UPGRADE.md): small, one cell.
         "mag_ext_1": (1, 1),
         "mag_ext_2": (1, 1),

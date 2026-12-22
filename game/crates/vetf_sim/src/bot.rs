@@ -56,6 +56,10 @@ pub struct BotTuning {
     /// loadout's), each engaging no further than its own range.
     #[serde(default)]
     pub guns: Vec<BotGun>,
+    /// The bodies bots wear in turn, `frames.ron` ids (hidden ones too: the harbour's dockers; none: the loadout's own
+    /// frame). Looks and hitboxes only: a body here must have the baseline's health and speed, and no abilities.
+    #[serde(default)]
+    pub bodies: Vec<String>,
     /// How far it engages with its sidearm in hand (m; weapon slots round): it draws the sidearm when its main gun
     /// runs dry in a fight, and goes back to the main gun (to reload it) once the fight is over.
     #[serde(default = "sidearm_range")]
@@ -313,6 +317,11 @@ impl BotTuning {
     /// The numbers for BOT SKILL `k`.
     pub fn skill(&self, k: BotSkill) -> &Skill {
         self.skills.get(&k).expect("validated: every skill")
+    }
+
+    /// Bot number `n`'s body ([`BotTuning::bodies`] in turn).
+    pub fn body(&self, n: u32) -> Option<&str> {
+        (!self.bodies.is_empty()).then(|| self.bodies[(n.max(1) as usize - 1) % self.bodies.len()].as_str())
     }
 
     /// The gun bot number `n` (1-based) carries, if `guns` names any.

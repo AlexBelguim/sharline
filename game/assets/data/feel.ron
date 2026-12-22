@@ -71,6 +71,10 @@
         ),
         // New guns (design/systems/NEW_GUNS.md): the WR-8 Walrus a bigger, slower shove than the Bison (it has 1.6 s to
         // settle); the LF-3 Lanternfish's beam only hums in the hands, a faint shimmer per pulse.
+        "mg60_pelican": (
+            pitch_deg: 0.26, yaw_deg: 0.14, roll_deg: 0.26, back_m: 0.006, settle_hz: 9.0,
+            gun_back_m: 0.018, gun_pitch_deg: 1.2, gun_settle_hz: 9.0,
+        ),
         "wr8_walrus": (
             pitch_deg: 1.40, yaw_deg: 0.45, roll_deg: 1.20, back_m: 0.028, settle_hz: 4.0,
             gun_back_m: 0.075, gun_pitch_deg: 6.0, gun_settle_hz: 3.6,

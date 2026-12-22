@@ -2654,7 +2654,7 @@ mod tests {
     #[test]
     fn embedded_data_loads_and_validates() {
         let d = GameData::embedded();
-        assert_eq!(d.weapons.weapons.len(), 11);
+        assert_eq!(d.weapons.weapons.len(), 12);
         // New guns (design/systems/NEW_GUNS.md): the LF-3 Lanternfish energy beam and the WR-8 Walrus pump shotgun.
         let beam = d.weapon("lf3_lanternfish").expect("the Lanternfish");
         assert_eq!((beam.cls, &beam.fire_modes[..], beam.hidden), (WeaponClass::Energy, &[FireMode::Auto][..], false));

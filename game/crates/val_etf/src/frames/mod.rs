@@ -211,13 +211,15 @@ mod tests {
     const PORTRAIT_PENDING: [&str; 0] = [];
 
     /// Every frame has its portrait for the menus (`ui/frames/<id>.png`), but one still to be rendered (none now),
-    /// which shows STANDARD's meanwhile; every portrait there is is a square (160 px so far) of at least 96 px.
+    /// which shows STANDARD's meanwhile (a boss's crew is in no menu); every portrait there is is a square (160 px so far) of at least 96 px.
     #[test]
     fn every_frame_has_a_portrait() {
         let data = vetf_sim::GameData::embedded();
         let root = crate::config::assets_root();
         let found = portrait_paths(&data, |p| root.join(p).exists());
-        for f in &data.frames.frames {
+        let crews = vetf_sim::boss::BossesFile::embedded();
+        let crew = |id: &str| crews.crews.values().any(|c| c.boss.frame == id || c.dockers.iter().any(|d| d.frame == id));
+        for f in data.frames.frames.iter().filter(|f| !crew(&f.id)) {
             let has = found.iter().any(|(id, _)| *id == f.id);
             assert!(has || PORTRAIT_PENDING.contains(&f.id.as_str()), "ui/frames/{}.png", f.id);
         }

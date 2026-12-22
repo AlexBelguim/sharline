@@ -47,6 +47,7 @@ mod layer_lights;
 mod lighting;
 mod loadout;
 mod lobby;
+mod boss;
 mod machines;
 mod map_materials;
 mod map_perf;
@@ -262,6 +263,7 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     app.add_plugins(range::RangePlugin);
     // The Caretakers' machines (DIRECTION_LOG 52): HOUND and SKITTER, run by the host, drawn by everyone.
     app.add_plugins(machines::MachinesPlugin);
+    app.add_plugins(boss::BossPlugin);
     // Frames (the body a player picks): the host's ultimates, the Ultimate key, the HUD meter.
     app.add_plugins(frames::FramesPlugin);
     // Showhome's hedges and lawn grass (after the map materials it reads).

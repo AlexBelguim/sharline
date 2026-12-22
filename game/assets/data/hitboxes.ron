@@ -73,5 +73,9 @@
             (zone: legs, center: (-0.11, 0.41, 0.0), half: (0.075, 0.41, 0.09)),
             (zone: legs, center: (0.11, 0.41, 0.0), half: (0.075, 0.41, 0.09)),
         ]),
+        // The harbour crew (bosses.ron): the big docker, 5 % over the others, and THE STEVEDORE, 2.3 m tall and broad
+        // (frames.ron `scale`: keep the two together).
+        (id: "docker_big", scale: (1.25, 1.05, 1.1)),
+        (id: "stevedore", scale: (1.4, 1.34, 1.4)),
     ],
 )

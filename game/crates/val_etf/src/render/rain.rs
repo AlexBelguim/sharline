@@ -907,6 +907,13 @@ pub fn spawn_rain(parent: &mut ChildSpawnerCommands, models: &BodyModels, id: &s
     true
 }
 
+impl RainRig {
+    /// The right hand's bone.
+    pub fn right_hand(&self) -> Entity {
+        self.hand[3]
+    }
+}
+
 /// The body model a player's frame wears (`frames.ron` `model`; an unknown or empty frame is the default frame's).
 pub fn frame_model<'a>(game: &'a GameData, loadout: Option<&PlayerLoadout>) -> &'a str {
     game.frame(loadout.map_or("", |l| l.0.frame.as_str())).model.as_str()
@@ -1138,7 +1145,10 @@ fn drive_rain(
 fn pose_rain(
     data: Res<PlayerAnimData>,
     game: Option<Res<Data>>,
-    players: Query<(&PlayerLook, Option<&PlayerLoadout>, Option<&PlayerItems>, &Children), With<PlayerVisual>>,
+    players: Query<
+        (&PlayerLook, Option<&PlayerLoadout>, Option<&PlayerItems>, Option<&crate::boss::view::BossArm>, &Children),
+        With<PlayerVisual>,
+    >,
     bodies: Query<(Entity, &ChildOf, &RainRig, &AnimState, &RainBody)>,
     guns: Query<(), With<HeldGun>>,
     tree: Query<&Children>,
@@ -1150,7 +1160,7 @@ fn pose_rain(
     let aim = &data.aim;
     let (port_look, ports, refills) = refill;
     for (root, child_of, rig, state, worn) in &bodies {
-        let Ok((look, loadout, items, children)) = players.get(child_of.parent()) else { continue };
+        let Ok((look, loadout, items, boss_arm, children)) = players.get(child_of.parent()) else { continue };
         // A frame whose left arm is a claw (SCRAP CLAW): its left arm is its own, never on the gun; melee only, it
         // holds no gun at all (its right arm swings free with the clip).
         let spec = game.as_deref().map(|d| d.frame(loadout.map_or("", |l| l.0.frame.as_str())));
@@ -1284,7 +1294,10 @@ fn pose_rain(
                     chain(&transforms, path.iter()).translation.z
                 };
                 let stride = foot(feet[0]) - foot(feet[1]);
-                let at = r.shoulder + super::claw::free_arm(&data.claw, stride);
+                let size = spec.map_or(1.0, |f| f.scale);
+                let hangs = super::claw::free_arm(&data.claw, stride) * size;
+                // A boss's arm goes where his hook does (`boss::view`).
+                let at = r.shoulder + boss_arm.map_or(hangs, |a| hangs.lerp(a.at * size, a.k));
                 let hand_rot = chain(&transforms, rig.base.iter().chain(&rig.spine[..4]).chain(&rig.hand))
                     .to_scale_rotation_translation()
                     .1;
@@ -1297,6 +1310,26 @@ fn pose_rain(
                 if let (Some(fingers), Some(p)) = (&rig.fingers, data.hands.pose(&data.hands.reload_pose)) {
                     fingers[0].apply(&mut transforms, p, 1.0);
                 }
+                // No claw on the left either (a boss): that arm hangs and swings the other way.
+                if let Some(l) = limb_l.filter(|_| !one_handed) {
+                    let hangs = super::claw::free_arm(&data.claw, -stride) * size * Vec3::new(-1.0, 1.0, 1.0);
+                    let (rot, bone) = (
+                        chain(&transforms, rig.base.iter().chain(&rig.spine[..4]).chain(&rig.hand_l)),
+                        chain(&transforms, rig.base.iter().chain(&rig.spine[..4]).chain(&rig.hand_l[..4])),
+                    );
+                    let (rot, bone) =
+                        (rot.to_scale_rotation_translation().1, bone.to_scale_rotation_translation().1);
+                    let turn = super::claw::reach_turn(rot, bone * Vec3::Y, hangs);
+                    let target = Affine3A::from_rotation_translation(turn, l.shoulder + hangs);
+                    let pole = l.elbow + v3(data.claw.free_pole) * Vec3::new(-1.0, 1.0, 1.0);
+                    reach(&mut transforms, base_l, &left, target, pole, 1.0, None);
+                }
+            }
+            // His hook is out on its wire: not in his hand as well.
+            if let Some(a) = boss_arm
+                && let Ok(mut t) = transforms.get_mut(rig.hand[3])
+            {
+                t.scale = Vec3::splat(if a.empty { 1e-3 } else { 1.0 });
             }
             continue;
         }
@@ -1968,7 +2001,7 @@ mod tests {
     /// The whole pipeline, for every body: in the exported Idle clip's first frame, the gun in the right-hand socket
     /// (turned like the scene) points ahead, and its grip is in front of the chest on the body's right, so the axis
     /// convention, the hold and the export agree (the robots' shoulders are wider than Rain's: their grip sits further
-    /// out).
+    /// out; the boss's and the big docker's deep chests leave the grip closer in, and the game seats the gun with their `gun_offset`).
     #[test]
     fn the_exported_idle_holds_the_gun_ahead() {
         for (id, file) in bodies() {
@@ -1984,7 +2017,7 @@ mod tests {
             let ahead = gun_in_socket(rot) * Vec3::NEG_Z;
             assert!(ahead.angle_between(Vec3::NEG_Z) < 12f32.to_radians(), "{id}: the gun points {ahead}");
             assert!(
-                grip.z < -0.08 && (1.0..1.4).contains(&grip.y) && (-0.05..0.4).contains(&grip.x),
+                grip.z < -0.03 && (1.0..1.4).contains(&grip.y) && (-0.05..0.4).contains(&grip.x),
                 "{id}: grip at {grip}"
             );
         }
@@ -2439,7 +2472,19 @@ mod tests {
         for f in game.frames.frames.iter().filter(|f| f.model != FALLBACK_MODEL && !f.one_handed() && !f.melee_only()) {
             let Some((json, bin)) = glb_at(&model_files(&f.model).0) else { continue };
             let mut bad = Vec::new();
-            for (name, grips, stock) in &guns {
+            // (one of a boss's crew carries his own gun, `bosses.ron`, and as a bot's body any of `bots.ron`'s)
+            let bots = vetf_sim::bot::BotTuning::embedded();
+            let as_bot = bots.bodies.contains(&f.id);
+            let crews = vetf_sim::boss::BossesFile::embedded();
+            let own = crews.crews.values().flat_map(|c| &c.dockers).find(|d| d.frame == f.id).map(|d| d.weapon.clone());
+            let models = ModelData::embedded();
+            let carries = |name: &str| {
+                own.as_ref().is_none_or(|w| {
+                    let takes = |gun: &str| gun == w || (as_bot && bots.guns.iter().any(|b| b.weapon == gun));
+                    models.guns.iter().any(|g| g.prefix == name && takes(&g.weapon))
+                })
+            };
+            for (name, grips, stock) in guns.iter().filter(|g| carries(&g.0)) {
                 let (inside, miss_r, miss_l) = seated(&game, (&json, &bin), (&f.model, &f.id), grips, stock);
                 eprintln!("{} {name}: stock points inside {inside}, misses right {miss_r:.3} left {miss_l:.3}", f.id);
                 if inside > 0 || miss_r >= 0.01 || miss_l >= 0.04 {
@@ -2449,6 +2494,10 @@ mod tests {
                 }
             }
             assert!(bad.is_empty(), "{} ({}): {bad:#?}", f.id, f.model);
+            if own.is_some() {
+                checked += 1;
+                continue;
+            }
             let rain = game.frames.frames.iter().find(|r| r.model == FALLBACK_MODEL).unwrap();
             let (name, grips, stock) = &guns[0];
             let (inside, ..) = seated(&game, (&json, &bin), (&f.model, &rain.id), grips, stock);

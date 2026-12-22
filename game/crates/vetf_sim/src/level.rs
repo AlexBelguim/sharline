@@ -26,13 +26,15 @@ pub enum Team {
     A,
     /// Coral (east side).
     B,
+    /// Nobody's side but their own: a boss and its crew ([`crate::boss`]), hostile to both teams. No player joins it.
+    C,
 }
 
 impl Team {
     pub fn other(self) -> Team {
         match self {
             Team::A => Team::B,
-            Team::B => Team::A,
+            Team::B | Team::C => Team::A,
         }
     }
 }
