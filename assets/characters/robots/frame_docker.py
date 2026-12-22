@@ -85,6 +85,7 @@ PAINT = {
 }
 FAT = {"lasher": 1.27, "tallyman": 1.27, "winchman": 1.60}
 BOOT = {"lasher": (1.0, 1.0), "tallyman": (1.0, 1.0), "winchman": (1.30, 1.14)}  # the feet, wider and longer
+SLIM = {"lasher": 0.84, "tallyman": 0.84, "winchman": 0.93}  # thighs and forearms against the rest of the limbs
 OUT = {"lasher": 0.046, "tallyman": 0.046, "winchman": 0.078}  # how far the legs are set out
 
 
@@ -432,23 +433,23 @@ def waist(k):
         k.add(wbox(0.0, -0.046, z, 0.022, 0.016, 0.0095, ch=0.004, bevel=0.002), s2, "gunmetal", mirror=False)
     for i in range(7):  # ribs, wider toward the chest and the hips
         z = 0.982 + i * 0.024
-        w_ = 0.075 + 1.1 * (z - 1.045) ** 2 + 0.004 * (i % 2)
+        w_ = 0.087 + 1.1 * (z - 1.045) ** 2 + 0.004 * (i % 2)
         k.add(loft(WZ(), [(z + dz, se(w_ + e, w_ * 0.79 + e, 22, 2.8, 0.0, 0.013)) for dz, e in
                           ((-0.0085, -0.003), (-0.005, 0.003), (0.005, 0.003), (0.0085, -0.003))]), s2 if i > 2 else s1, ("gunmetal", "graphite")[i % 2], lod1=i % 2 == 0, mirror=False)
     for s_ in (1, -1):
-        piston(k, fwd(s_ * 0.050, 0.060, 1.035), fwd(s_ * 0.072, 0.074, 1.165), 0.0098, s2, mirror=False)
+        piston(k, fwd(s_ * 0.054, 0.072, 1.030), fwd(s_ * 0.074, 0.080, 1.165), 0.0098, s2, mirror=False)
         cable(k, [fwd(s_ * 0.074, 0.030, 1.03), fwd(s_ * 0.092, 0.034, 1.08), fwd(s_ * 0.092, 0.030, 1.13),
                   fwd(s_ * 0.080, 0.03, 1.18)], 0.0065, s2, "graphite" if s_ > 0 else "rust")
     # The abdomen's armour strip.
-    k.add(plate(WZ((0, 0, 0)), [(1.052, 0.020, 0.008, 0.004, 0.0, 0.070), (1.110, 0.027, 0.009, 0.004, 0.0, 0.074),
+    k.add(plate(WZ((0, 0, 0)), [(1.040, 0.020, 0.008, 0.004, 0.0, 0.082), (1.110, 0.027, 0.009, 0.004, 0.0, 0.083),
                                 (1.160, 0.034, 0.009, 0.004, 0.0, 0.084)], bevel=0.003), s2, "grey", mirror=False)
     k.add(org(WZ(), [(0.9, 0.078, 0.058, 0.0, 0.014), (1.03, 0.074, 0.060, 0.0, 0.014)], n=20, p=2.8), s1, "graphite", mirror=False)
     # A thin leather strap, slung low over the hips and down to the pouch on the right.
     m0 = len(k.parts)
-    ST = [(0.982, 0.082, 0.064, 0.0, 0.014), (1.000, 0.081, 0.063, 0.0, 0.014)]
+    ST = [(0.982, 0.095, 0.073, 0.0, 0.014), (1.000, 0.094, 0.072, 0.0, 0.014)]
     k.add(cut(org(WZ(), ST, n=28, p=2.8, steps=1), org(WZ(), [(0.9, *ST[0][1:]), (1.1, *ST[1][1:])], n=28, p=2.8, steps=1, grow=-0.004)),
           s1, "leather", mirror=False)
-    k.add(wbox(0.018, 0.0785, 0.991, 0.014, 0.004, 0.013, ch=0.003, bevel=0.0015), s1, "steel", mirror=False)
+    k.add(wbox(0.018, 0.0875, 0.991, 0.014, 0.004, 0.013, ch=0.003, bevel=0.0015), s1, "steel", mirror=False)
     for i in range(m0, len(k.parts)):
         v, *rest = k.parts[i]
         k.parts[i] = ([(x, y, z + x * 0.32) for x, y, z in v], *rest)
@@ -514,7 +515,7 @@ def arms(k):
           0.005, b, "graphite", mirror=True)
     # The elbow: a bare double hinge.
     lb = "lowerarm_l"
-    L = bulk(k.bone_frame(lb), 1.00 * fat(k))
+    L = bulk(k.bone_frame(lb), SLIM.get(k.kind, 1.0) * fat(k))
     Ll = k.length(lb)
     E = Frame(k.head(lb), L.a[2] * 1.12, L.a[0] * fat(k) ** 0.7, L.a[1])
     k.add(cyl(E, -0.036, 0.036, 0.030, 22, bevel=0.004), lb, "graphite")
@@ -556,16 +557,16 @@ def arms(k):
 def legs(k):
     """Bone frames on the leg: axis 0 down it, axis 1 front, axis 2 outward."""
     b, cb = "thigh_l", "calf_l"
-    T = bulk(k.bone_frame(b), 1.12 * fat(k))
+    T = bulk(k.bone_frame(b), 1.12 * fat(k) * SLIM.get(k.kind, 1.0))
     Lt = k.length(b)
     q = Lt / 0.36
     k.add(cyl(T, 0.02, Lt - 0.01, 0.034, 16), b, "graphite")
     # A square-edged box, wider toward the knee, its front corners cut away, open over the knee.
     fc = lambda a, b: (a, b, b, a)  # noqa: E731  (chamfers: the front corners, the back ones)
-    TH = [(0.004 * q, 0.046, 0.031, fc(0.012, 0.010), 0.004, 0.018), (0.090 * q, 0.056, 0.038, fc(0.016, 0.012), 0.005, 0.018),
-          (0.116 * q, 0.063, 0.053, fc(0.020, 0.013), 0.007, 0.010),
-          (0.190 * q, 0.065, 0.056, fc(0.022, 0.014), 0.008, 0.008), (0.252 * q, 0.065, 0.057, fc(0.022, 0.013), 0.008, 0.007),
-          (0.300 * q, 0.048, 0.049, fc(0.016, 0.010), 0.008, 0.006)]
+    TH = [(0.004 * q, 0.046, 0.031, fc(0.009, 0.007), 0.004, 0.018), (0.090 * q, 0.056, 0.038, fc(0.010, 0.008), 0.005, 0.018),
+          (0.112 * q, 0.063, 0.054, fc(0.012, 0.009), 0.007, 0.010),
+          (0.190 * q, 0.065, 0.056, fc(0.013, 0.009), 0.008, 0.008), (0.270 * q, 0.065, 0.056, fc(0.013, 0.009), 0.008, 0.007),
+          (0.304 * q, 0.057, 0.053, fc(0.012, 0.008), 0.008, 0.006)]
     tk = dict(slant=(-0.7, 0.0))
     th = plate(T, TH, bevel=0.004, **tk)
     F2 = Frame(T.p(), T.a[2], T.a[0], T.a[1])
@@ -760,10 +761,10 @@ def pouch(k, bone, c, h, axes, right=True):
 
 def thigh_rig(k):
     """The leather pouch on the right thigh with its strap round the leg."""
-    T = bulk(k.bone_frame("thigh_l"), 1.12 * fat(k))
+    T = bulk(k.bone_frame("thigh_l"), 1.12 * fat(k) * SLIM.get(k.kind, 1.0))
     q = k.length("thigh_l") / 0.36
     pouch(k, "thigh_l", T.p(0.066 * q, -0.016, 0.089), (0.082, 0.047, 0.027), (T.a[2].normalized(), -T.a[0]))
-    s = plate(T, [(0.178 * q, 0.0685, 0.0600, (0.023, 0.015, 0.015, 0.023), 0.008, 0.008), (0.202 * q, 0.0690, 0.0605, (0.023, 0.015, 0.015, 0.023), 0.008, 0.008)], bevel=0.0015)
+    s = plate(T, [(0.178 * q, 0.0685, 0.0600, (0.014, 0.010, 0.010, 0.014), 0.008, 0.008), (0.202 * q, 0.0690, 0.0605, (0.014, 0.010, 0.010, 0.014), 0.008, 0.008)], bevel=0.0015)
     one(k, s, "thigh_l", True, "leather")
     one(k, box(T, (0.190 * q, 0.030, 0.0690), (0.012, 0.010, 0.0025), bevel=0.001), "thigh_l", True, "steel", False)
 
@@ -810,9 +811,11 @@ def lasher(k):
     k.add(box(WZ((-0.092, 0.146, 1.300)), (0, 0, 0), (0.012, 0.044, 0.016), bevel=0.002), b, "gunmetal", mirror=False)
     # The loose chain at the right hip, on the pelvis.
     h = "pelvis"
-    chain(k, [(-0.112, 0.050, 1.000), (-0.150, 0.088, 0.920), (-0.158, 0.112, 0.830), (-0.140, 0.122, 0.775), (-0.108, 0.120, 0.800),
-              (-0.092, 0.110, 0.890), (-0.080, 0.078, 0.995)], h, ln=0.043, w=0.028, r=0.0048, lod1=True)
-    k.add(wbox(-0.080, -0.064, 0.990, 0.028, 0.008, 0.012, bevel=0.002), h, "gunmetal", mirror=False)
+    for pts in ([(-0.130, 0.110, 1.070), (-0.215, 0.140, 1.030), (-0.268, 0.152, 0.940), (-0.278, 0.154, 0.850), (-0.248, 0.154, 0.800),
+                 (-0.212, 0.150, 0.850), (-0.190, 0.140, 0.950), (-0.130, 0.112, 1.050)],
+                [(-0.120, 0.116, 1.075), (-0.200, 0.152, 1.050), (-0.222, 0.158, 0.985), (-0.186, 0.152, 0.970), (-0.120, 0.120, 1.030)]):
+        chain(k, pts, h, ln=0.048, w=0.031, r=0.0056, lod1=True)
+    k.add(box(WZ((-0.112, 0.098, 1.050)), (0, 0, 0), (0.030, 0.034, 0.014), bevel=0.003), h, "gunmetal", mirror=False)
 
 
 def tallyman(k):
