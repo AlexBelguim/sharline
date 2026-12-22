@@ -11,7 +11,8 @@ from pathlib import Path
 import numpy as np
 
 OUT = Path(__file__).resolve().parent / "docker" / "sheets"
-KINDS = ("lasher", "tallyman", "winchman")
+KINDS = ("lasher", "tallyman", "winchman", "stevedore")
+KNEE_UP = 0.060
 VEST_X, VEST_Z, VEST_F = 0.17, (1.16, 1.45), 0.15
 INK, PALE, RUST = (24, 17, 14), (206, 198, 176), (128, 58, 26)
 M = 2600  # pixels per metre on the body
@@ -26,7 +27,7 @@ def main(kind):
     out.mkdir(parents=True, exist_ok=True)
     seed = KINDS.index(kind)
     rng = np.random.default_rng(31 + seed)
-    unit = ("17", "03", "22")[seed]
+    unit = ("17", "03", "22", "01")[seed]
 
     def noise(shape, cell):
         s = max(1, int(cell // 4))
@@ -92,6 +93,19 @@ def main(kind):
                 self.fill([(min(max(x, u0), u1), v) for x, v in a], INK, 245)
                 u += step
 
+        def bands(self, poly, rgb, wide=0.022, step=0.044, slope=1.0, a=250):
+            """Slanted bands inside an outline."""
+            mask, lines = Image.new("L", self.col.size, 0), Image.new("L", self.col.size, 0)
+            ImageDraw.Draw(mask).polygon(self.p(poly), fill=a)
+            us, vs = [q[0] for q in poly], [q[1] for q in poly]
+            dv = max(vs) - min(vs)
+            u, dr = min(us) - dv, ImageDraw.Draw(lines)
+            while u < max(us) + dv:
+                x0, x1 = (u, u + dv) if slope > 0 else (u + dv, u)
+                dr.polygon(self.p([(x0, min(vs)), (x0 + wide, min(vs)), (x1 + wide, max(vs)), (x1, max(vs))]), fill=255)
+                u += step
+            self.col.paste(Image.new("RGBA", self.col.size, (*rgb, a)), (0, 0), Image.fromarray(np.minimum(np.asarray(mask), np.asarray(lines))))
+
         def write(self, u, v, s, h, rgb=INK, rot=0):
             t = Image.new("L", (int(len(s) * h * M) + 24, int(h * M * 1.7)), 0)
             ImageDraw.Draw(t).text((t.width / 2, t.height / 2), s, font=font(int(h * M * 1.25)), fill=255, anchor="mm")
@@ -108,6 +122,10 @@ def main(kind):
             Image.fromarray(np.dstack([a[..., :3], al]).astype("uint8")).save(out / f"{self.name}.png")
             self.h.save(out / f"{self.name}_h.png")
 
+    if kind == "stevedore":
+        stevedore(View)
+        print("wrote", out)
+        return
     # ---------------------------------------------------------------------------------------- side views (front, up)
     for nm in ("marks_side", "marks_side_l"):  # side: seen on the robot's right; side_l: on its left
         s = View(nm, -0.26, 0.26, 0.0, 1.76, flip=nm == "marks_side_l")
@@ -255,6 +273,59 @@ def main(kind):
     cloth("vest_front", -VEST_X, VEST_X, True)
     cloth("vest_side", -VEST_F, VEST_F, False)
     print("wrote", out, len(list(out.glob("*.png"))))
+
+
+def stevedore(View):
+    """The boss's marks: hazard bands on the hook arm, red and white on the chest, seams, bolts, stencils."""
+    RED = (168, 62, 34)
+    for nm in ("marks_side", "marks_side_l"):
+        lf = nm == "marks_side_l"
+        s = View(nm, -0.26, 0.26, 0.0, 1.76, flip=lf)
+        s.line((0.076, 0.850), (0.056, 0.790), (0.062, 0.690), (0.046, 0.640)); s.weld((-0.060, 0.668), (0.010, 0.640))
+        s.line((-0.064, 0.720), (-0.020, 0.700), (0.000, 0.668))
+        for u, v in ((0.068, 0.830), (-0.066, 0.840), (0.060, 0.655), (-0.056, 0.650), (0.010, 0.850)):
+            s.dot(u, v, .0040)
+        s.write(0.008, 0.745, "01", 0.036, PALE if lf else INK); s.write(0.008, 0.708, "LISLE PORT", 0.0070, PALE if lf else INK)
+        s.line((0.056, 0.440), (0.038, 0.380), (0.042, 0.280), (0.022, 0.230)); s.line((-0.076, 0.410), (-0.038, 0.396), (-0.028, 0.320))
+        s.weld((-0.026, 0.372), (0.034, 0.350))
+        for u, v in ((0.050, 0.420), (-0.062, 0.440), (0.028, 0.250), (-0.036, 0.318), (0.004, 0.430)):
+            s.dot(u, v, .0038)
+        s.slot(0.006, 0.268, 0.003, 0.015); s.slot(0.016, 0.268, 0.003, 0.015); s.write(0.0, 0.398, "SWL 2T", 0.0095, PALE)
+        s.line((-0.078, 0.060), (-0.036, 0.052), (0.012, 0.056)); s.dot(-0.060, 0.044); s.dot(0.180, 0.036, .0028)
+        s.line((0.030, 1.290), (0.010, 1.240), (0.020, 1.190)); s.dot(0.050, 1.220)
+        s.save()
+    b = View("marks_back", -0.84, 0.84, 0.0, 1.76)
+    f = View("marks_front", -0.84, 0.84, 0.0, 1.76)
+    for k in (1, -1):
+        b.line((k * .040, 1.395), (k * .120, 1.395), (k * .165, 1.350), (k * .165, 1.240)); b.weld((k * .050, 1.200), (k * .150, 1.215))
+        b.dot(k * .050, 1.140, .004); b.dot(k * .150, 1.380, .004); b.dot(k * .172, 1.225, .004)
+        b.line((k * .080, 0.80), (k * .088, 0.70), (k * .150, 0.690)); b.dot(k * .086, 0.82); b.dot(k * .150, 0.665)
+        b.line((k * .076, 0.445), (k * .094, 0.405), (k * .138, 0.405), (k * .150, 0.445)); b.dot(k * .080, 0.390); b.dot(k * .148, 0.390)
+        b.slot(k * .115, 0.366, 0.012, 0.0024); b.slot(k * .115, 0.356, 0.012, 0.0024)
+        b.line((k * .052, 0.955), (k * .044, 0.915), (k * .018, 0.880)); b.dot(k * .080, 1.016, .0036)
+        f.bands([(k * x, z) for x, z in ((.082, 1.200), (.150, 1.190), (.206, 1.255), (.206, 1.365), (.150, 1.425), (.082, 1.410))],
+                RED, 0.036, 0.072, slope=k)
+        f.line((k * .066, 1.420), (k * .060, 1.375), (k * .064, 1.262)); f.dot(k * .064, 1.405, .004); f.dot(k * .058, 1.236, .004)
+        f.line((k * .110, 1.120), (k * .124, 1.160), (k * .180, 1.196)); f.dot(k * .088, 1.180, .0038); f.dot(k * .170, 1.170, .0038)
+        f.line((k * .092, 0.830), (k * .104, 0.755), (k * .094, 0.660), (k * .108, 0.640)); f.dot(k * .100, 0.812, .004); f.dot(k * .150, 0.806, .004)
+        f.weld((k * .098, 0.720), (k * .154, 0.706))
+        f.line((k * .094, 0.440), (k * .102, 0.330), (k * .112, 0.250)); f.line((k * .102, 0.330), (k * .140, 0.322), w=.001)
+        f.dot(k * .096, 0.450, .004); f.dot(k * .140, 0.450, .004); f.slot(k * .130, 0.292, 0.003, 0.015)
+        f.line((k * .048, 0.960), (k * .040, 0.905), (k * .016, 0.862)); f.dot(k * .054, 0.950, .0036)
+    b.write(0.0, 0.940, "LISLE PORT", 0.0090, PALE)
+    f.write(0.0, 1.376, "STEVEDORE", 0.0110)
+    # The hook arm: the block's front.
+    f.bands([(-.700, 1.24), (-.555, 1.24), (-.555, 1.43), (-.700, 1.43)], INK, 0.026, 0.054)
+    f.line((.560, 1.350), (.610, 1.330), (.690, 1.334)); f.dot(.570, 1.300); f.dot(.680, 1.300)
+    b.save()
+    f.save()
+    t = View("marks_top", -0.84, 0.84, -0.26, 0.26)
+    t.bands([(-.402, -.150), (-.155, -.150), (-.155, .070), (-.402, .070)], INK, 0.030, 0.064)
+    t.bands([(-.712, -.140), (-.525, -.140), (-.525, .060), (-.712, .060)], INK, 0.028, 0.058)
+    t.line((.180, .030), (.205, .044), (.330, .044)); t.line((.180, -.100), (.205, -.118), (.330, -.118))
+    t.write(.262, -.040, "01", 0.050, PALE, rot=90); t.fill([(.312, -.09), (.320, -.09), (.320, .014), (.312, .014)], PALE)
+    t.line((.570, .000), (.600, -.020), (.700, -.020)); t.weld((.640, -.075), (.640, -.030)); t.write(.610, -.050, "PORT", 0.010, PALE, rot=90)
+    t.save()
 
 
 if __name__ == "__main__":
