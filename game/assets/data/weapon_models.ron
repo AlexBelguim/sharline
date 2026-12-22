@@ -16,11 +16,21 @@
     reticles: [
         (part: "optic_holo", color: (1.0, 0.06, 0.03), brightness: 2.6, cover: 0.8, ring_deg: 3.2, dot_deg: 0.11,
          tick_deg: 0.42, line_px: 1.5, dot_px: 3.2, glow: 0.10, glow_deg: 0.16, speckle: 0.35),
+        // the dots: an LED's plain round dot, even light, a little halo
+        (part: "optic_reddot", color: (1.0, 0.05, 0.03), brightness: 3.0, cover: 0.85, ring_deg: 0.0, dot_deg: 0.075,
+         tick_deg: 0.0, line_px: 1.5, dot_px: 3.6, glow: 0.16, glow_deg: 0.12, speckle: 0.0),
+        (part: "optic_pistol_dot", color: (1.0, 0.05, 0.03), brightness: 3.0, cover: 0.85, ring_deg: 0.0, dot_deg: 0.10,
+         tick_deg: 0.0, line_px: 1.5, dot_px: 4.0, glow: 0.16, glow_deg: 0.14, speckle: 0.0),
     ],
     // The view through a magnified scope: sizes are shares of the screen's height. `surround`: the world and the gun
     // round the tube, out of focus, drawn by a small second camera (`surround_px` tall); false
     // leaves it dark. `pitch`: one reticle step.
+    // `frames`: sights whose own housing shows round the window (a picture baked from the model).
     scope_view: (
+        frames: [
+            (scope: prism, picture: "ui/optics/frame_3x.png", window: 0.66),
+            (scope: variable, picture: "ui/optics/frame_1_3x.png", window: 0.648),
+        ],
         window: 0.62, tube: 0.86, soft: 0.014, vignette: 0.11, blur: 0.022, open_s: 0.12,
         surround: true, surround_px: 360, surround_zoom: 1.15, surround_dim: 0.85,
         pitch: 0.0205, line_px: 1.15, halo: 0.24, lit: (1.0, 0.07, 0.03), lit_strength: 1.0,
@@ -190,7 +200,7 @@
         ),
     ],
     // `id` is the gameplay id (attachments.ron). `scope`: a magnified optic seen through the scope view when
-    // aimed (its eyepiece is a lens, not a window); `prism`, `rifle` or `thermal` picks its picture.
+    // aimed (its eyepiece is a lens, not a window); `prism`, `rifle`, `variable` or `thermal` picks its picture.
     // `projector`: the fold-out sight's flaps open with its ADS_Open clip over `flap_open_s` as the gun comes up
     // (and close on release); its hologram shows from `hologram_from_ads` of the ADS blend, fading in over
     // `hologram_fade_s`. Both must keep up with the fastest ADS of a gun it fits (tested), so the sight is open
@@ -203,10 +213,7 @@
         (id: "optic_projector", file: "models/weapons/optics/ATT_optic_projector.glb", socket: "Optic",
             projector: Some((flap_open_s: 0.08, hologram_from_ads: 0.8, hologram_fade_s: 0.02))),
         (id: "optic_3x", file: "models/weapons/optics/ATT_optic_3x.glb", socket: "Optic", scope: Some(prism)),
-        // The variable 1-3x has no model of its own yet: it wears the 3x's, its body tinted brass so the two can be
-        // told apart (art to do: a low-profile 1-3x in assets/weapons/attachments/optics/build_optics.py).
-        (id: "optic_1_3x", file: "models/weapons/optics/ATT_optic_3x.glb", socket: "Optic", scope: Some(rifle),
-            tint: Some((rgb: (0.62, 0.42, 0.16), mix: 0.45))),
+        (id: "optic_1_3x", file: "models/weapons/optics/ATT_optic_1_3x.glb", socket: "Optic", scope: Some(variable)),
         (id: "optic_sniper", file: "models/weapons/optics/ATT_optic_sniper.glb", socket: "Optic", scope: Some(rifle)),
         (id: "optic_thermal", file: "models/weapons/optics/ATT_optic_thermal.glb", socket: "Optic", scope: Some(thermal)),
         // The Heron's 4x DMR scope (round 5).

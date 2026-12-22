@@ -60,7 +60,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let along = max(a.x, a.y) - m.shape.x;
     let across = min(a.x, a.y);
     let tick = max(across - half_line, max(-along, along - m.shape.z));
-    let dist = min(min(ring, spot), tick);
+    // a plain dot sight has no ring
+    let dist = select(min(min(ring, spot), tick), spot, m.shape.x <= 0.0);
 
     let core = saturate(0.5 - dist / px);
     let glow = m.look.z * exp(-max(dist, 0.0) / max(m.shape.w, px));
