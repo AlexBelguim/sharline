@@ -86,6 +86,9 @@ pub fn place(world: &mut World, cast: &Cast) {
     for e in old {
         world.entity_mut(e).despawn();
     }
+    let scan = |s: &super::job::CastScan| (design_to_bevy(s.from.into()), s.t);
+    let loot = cast.loot.as_ref().map(|l| (l.seed, l.scan.as_ref().map(scan)));
+    crate::world_loot::scanner::lay_for_picture(world, loot);
     if cast.is_empty() {
         return;
     }

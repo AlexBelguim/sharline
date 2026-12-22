@@ -497,11 +497,32 @@ pub struct Cast {
     pub frames: Vec<CastFrame>,
     #[serde(default)]
     pub machines: Vec<CastMachine>,
+    /// The map's loot, laid as a raid lays it, and maybe a loot scan over it.
+    #[serde(default)]
+    pub loot: Option<CastLoot>,
+}
+
+/// `loot: (seed: 7, scan: (from: (x, y, z), t: 1.0))`: what a raid of that seed lays, and a loot scan (DIRECTION_LOG 88)
+/// from an eye at `from`, held `t` seconds after the key.
+#[derive(Debug, Clone, PartialEq, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct CastLoot {
+    #[serde(default)]
+    pub seed: u64,
+    #[serde(default)]
+    pub scan: Option<CastScan>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CastScan {
+    pub from: (f32, f32, f32),
+    pub t: f32,
 }
 
 impl Cast {
     pub fn is_empty(&self) -> bool {
-        self.frames.is_empty() && self.machines.is_empty()
+        self.frames.is_empty() && self.machines.is_empty() && self.loot.is_none()
     }
 }
 

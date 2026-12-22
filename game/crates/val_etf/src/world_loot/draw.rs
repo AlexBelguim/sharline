@@ -293,7 +293,7 @@ fn rest_pose(lo: Vec3, hi: Vec3, long: bool) -> (Quat, f32, Vec3, Vec3) {
 #[allow(clippy::type_complexity)]
 fn settle_items(
     mut commands: Commands,
-    matches: Query<&MatchState>,
+    scanner: super::scanner::ScannerOn,
     items: Query<&WorldItem>,
     mut looks: Query<(Entity, &ItemLook, &mut Transform, &mut Visibility), Without<ItemBox>>,
     dressing: Query<(), With<Dress>>,
@@ -301,7 +301,7 @@ fn settle_items(
     meshes: Query<(&GlobalTransform, Option<&bevy::camera::primitives::Aabb>, &InheritedVisibility), With<Mesh3d>>,
     roots: Query<&GlobalTransform>,
 ) {
-    if !matches.iter().any(super::scanner::has_scanner) {
+    if !scanner.on() {
         return;
     }
     for (e, look, mut tf, mut vis) in &mut looks {
@@ -349,8 +349,8 @@ fn settle_items(
 }
 
 /// Loose items turn slowly and bob, so they read as loot from afar (not with the loot scanner: [`settle_items`]).
-fn spin_items(time: Res<Time>, matches: Query<&MatchState>, mut looks: Query<(&ItemLook, &mut Transform)>) {
-    if matches.iter().any(super::scanner::has_scanner) {
+fn spin_items(time: Res<Time>, scanner: super::scanner::ScannerOn, mut looks: Query<(&ItemLook, &mut Transform)>) {
+    if scanner.on() {
         return;
     }
     let t = time.elapsed_secs();

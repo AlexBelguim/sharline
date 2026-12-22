@@ -61,6 +61,47 @@ pub fn has_scanner(m: &MatchState) -> bool {
     m.settings.raid && !m.mode.is_royale()
 }
 
+/// Whether the match on screen has the loot scanner (or the picture being taken shows one: [`lay_for_picture`]).
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct ScannerOn<'w, 's> {
+    matches: Query<'w, 's, &'static MatchState>,
+    still: Option<Res<'w, Still>>,
+}
+
+impl ScannerOn<'_, '_> {
+    pub fn on(&self) -> bool {
+        self.still.is_some() || self.matches.iter().any(has_scanner)
+    }
+}
+
+/// A scan held still for a picture (`capture`).
+#[derive(Resource, Default)]
+pub struct Still(Option<Ping>);
+
+/// Lay the level's loot for a picture as a raid with this seed does, and hold a scan (its eye, seconds after the key)
+/// over it. `None` takes it away again.
+pub fn lay_for_picture(world: &mut World, loot: Option<(u64, Option<(Vec3, f32)>)>) {
+    if loot.is_none() && !world.contains_resource::<Still>() {
+        return;
+    }
+    let seed = loot.map(|(seed, _)| seed);
+    if let Err(e) = world.run_system_cached_with(super::host::lay_still, seed) {
+        error!("the picture's loot: {e}");
+        return;
+    }
+    let Some((_, scan)) = loot else {
+        world.remove_resource::<Still>();
+        return;
+    };
+    let range = world.resource::<Data>().scanner.range_m;
+    let ping = scan.map(|(from, t)| {
+        let found = world.resource::<HostLoot>().reached(0, from, range, false);
+        info!("the picture's scan: {} containers", found.len());
+        Ping { from, t, found }
+    });
+    world.insert_resource(Still(ping));
+}
+
 fn forget(mut scan: ResMut<LootScan>, mut host: ResMut<HostScans>) {
     *scan = LootScan::default();
     *host = HostScans::default();
@@ -339,7 +380,7 @@ fn show(
     mut commands: Commands,
     data: Option<Res<Data>>,
     scan: Res<LootScan>,
-    matches: Query<&MatchState>,
+    scanner: ScannerOn,
     containers: Query<&WorldContainer>,
     items: Query<&ItemBox>,
     live: Query<(), With<WorldItem>>,
@@ -348,9 +389,9 @@ fn show(
         With<ViewCamera>,
     >,
 ) {
-    let on = matches.iter().any(has_scanner);
+    let on = scanner.on();
     let Some(data) = data else { return };
-    let ping = scan.ping.as_ref().filter(|_| on);
+    let ping = scanner.still.as_ref().and_then(|s| s.0.as_ref()).or(scan.ping.as_ref()).filter(|_| on);
     let lights = ping.map(|p| {
         let part = |f: &LootParts| {
             let c = containers.iter().find(|c| c.id == f.id)?;

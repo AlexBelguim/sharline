@@ -333,6 +333,9 @@ cast: (
 ),
 ```
 
+`loot: (seed: 7, scan: (from: (166.2, 73.6, 14.4), t: 1.2))` lays the map's loot as a raid with that seed does, and holds a
+loot scan (DIRECTION_LOG 88) from that eye, `t` seconds after the key.
+
 A job with an unknown frame, weapon, mind or act is refused before anything renders. `art/mocks/capture/frames_cast/
 job.ron` is a worked example on Harbour Yard's quay.
 

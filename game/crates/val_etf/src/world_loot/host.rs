@@ -638,6 +638,26 @@ fn lay_out(
     }
 }
 
+/// For a picture (`capture`, nobody hosts): the level's loot as a raid with this seed lays it, or none.
+pub(super) fn lay_still(
+    In(seed): In<Option<u64>>,
+    data: Res<Data>,
+    level: Option<Res<CurrentLevel>>,
+    extraction: Option<Res<crate::extraction::CurrentExtraction>>,
+    mut loot: ResMut<HostLoot>,
+    mut commands: Commands,
+) {
+    loot.clear(&mut commands);
+    let (Some(seed), Some(level)) = (seed, level) else { return };
+    loot.scanner = true;
+    loot.seed = seed;
+    if let Some(at) = level_spots(&level.name, extraction.as_deref()) {
+        let rules = LootRules::default();
+        let modes: Vec<&str> = rules.spot_modes.iter().map(String::as_str).collect();
+        lay_spots(&data, &level, &at, &modes, &mut loot, &mut commands);
+    }
+}
+
 /// A match's seed: the clock and the match number, so matches differ.
 fn match_seed(n: u64) -> u64 {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos() as u64);
