@@ -228,6 +228,20 @@ pub fn knock(st: &mut MoveState, dv: Vec3) {
     }
 }
 
+/// On a hook's wire: `vel` is the player's velocity this tick, off the ground and off anything they rode, and the drop
+/// they are set down from starts here. Zero: nothing pulls.
+pub fn drag(st: &mut MoveState, vel: Vec3) {
+    if vel == Vec3::ZERO || !vel.is_finite() {
+        return;
+    }
+    st.mantle = None;
+    st.zip = None;
+    enter_air(st);
+    st.vel = vel;
+    st.takeoff_y = st.pos.y;
+    st.peak_y = st.pos.y;
+}
+
 fn stance_eye(m: &MovementSpec, s: Stance) -> f32 {
     match s {
         Stance::Stand => m.eye_height.stand,

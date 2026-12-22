@@ -662,6 +662,10 @@ pub enum DeathCause {
     /// The map's environment (`vetf_sim::map_env`): steam, a surge, water over the head, a frame's seal shorting in
     /// deep water (DIRECTION_LOG 60).
     Hazard,
+    /// A boss's hook, or his fist (`vetf_sim::boss`).
+    Hook,
+    /// The yard crane's hook, swung by a boss.
+    Crane,
 }
 
 impl DeathCause {
@@ -686,6 +690,8 @@ impl DeathCause {
             DeathCause::LinkLost => "LINK LOST",
             DeathCause::Machine => "MACHINE",
             DeathCause::Hazard => "HAZARD",
+            DeathCause::Hook => "HOOK",
+            DeathCause::Crane => "CRANE",
         }
     }
 }
@@ -1045,6 +1051,7 @@ impl Plugin for ProtocolPlugin {
         app.register_message::<crate::royale::LandingPick>().add_direction(NetworkDirection::ClientToServer);
         // The machines (DIRECTION_LOG 52: HOUND and SKITTER), their components and news: `machines.rs`.
         crate::machines::register(app);
+        crate::boss::register(app);
         // What bots say (AI_REWORK 6): `bots.rs`.
         crate::bots::register(app);
         // Extraction raids on the code-built maps (the switch log, the extracts' counters, the seats): `raid.rs`.

@@ -2402,7 +2402,14 @@ mod tests {
         for f in game.frames.frames.iter().filter(|f| f.model != FALLBACK_MODEL && !f.one_handed() && !f.melee_only()) {
             let Some((json, bin)) = glb_at(&model_files(&f.model).0) else { continue };
             let mut bad = Vec::new();
-            for (name, grips, stock) in &guns {
+            // (one of a boss's crew carries only his own gun, `bosses.ron`)
+            let crews = vetf_sim::boss::BossesFile::embedded();
+            let own = crews.crews.values().flat_map(|c| &c.dockers).find(|d| d.frame == f.id).map(|d| d.weapon.clone());
+            let models = ModelData::embedded();
+            let carries = |name: &str| {
+                own.as_ref().is_none_or(|w| models.guns.iter().any(|g| g.prefix == name && g.weapon == *w))
+            };
+            for (name, grips, stock) in guns.iter().filter(|g| carries(&g.0)) {
                 let (inside, miss_r, miss_l) = seated(&game, (&json, &bin), (&f.model, &f.id), grips, stock);
                 eprintln!("{} {name}: stock points inside {inside}, misses right {miss_r:.3} left {miss_l:.3}", f.id);
                 if inside > 0 || miss_r >= 0.01 || miss_l >= 0.04 {
@@ -2412,6 +2419,10 @@ mod tests {
                 }
             }
             assert!(bad.is_empty(), "{} ({}): {bad:#?}", f.id, f.model);
+            if own.is_some() {
+                checked += 1;
+                continue;
+            }
             let rain = game.frames.frames.iter().find(|r| r.model == FALLBACK_MODEL).unwrap();
             let (name, grips, stock) = &guns[0];
             let (inside, ..) = seated(&game, (&json, &bin), (&f.model, &rain.id), grips, stock);

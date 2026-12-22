@@ -1,0 +1,108 @@
+// The bosses and their crews (design/systems/ENEMIES.md part C; vetf_sim::boss reads it, the game when a match starts:
+// tunable without a rebuild). Places are in the design frame (x east, y north, z up, metres).
+//
+// SWAPPING A MODEL: every body here is a hidden frame of frames.ron (`frame`), and that frame's `model` names the file
+// (`characters/<model>/<model>.glb`). Export over the same file, or point `model` at another one: nothing else changes.
+(
+    crews: {
+        // C2. THE STEVEDORE and his dockers (Harbour Front).
+        "stevedore": (
+            map: "harbour_front",
+            // The share of raids he turns up in.
+            chance: 0.35,
+            boss: (
+                name: "THE STEVEDORE",
+                frame: "stevedore",
+                // He carries no gun: the hook, the crane and the drums are his weapons. (A loadout still names one; it
+                // stays stowed.)
+                weapon: "bk12_bison",
+                health_mult: 4.0,
+                // His shield's tier (torso T3 plating, ENEMIES C2).
+                shield: 3,
+                skill: Veteran,
+            ),
+            dockers: [
+                (name: "LASHER", frame: "docker_lasher", weapon: "ar7_mako", health_mult: 1.0, shield: 1, skill: Veteran),
+                (name: "TALLYMAN", frame: "docker_tallyman", weapon: "ar7_mako", health_mult: 1.0, shield: 1, skill: Veteran),
+                (name: "WINCHMAN", frame: "docker_winchman", weapon: "bk12_bison", health_mult: 1.2, shield: 1, skill: Veteran),
+            ],
+            // Where they stand. `boss` and `second` (where he goes in phase 2) and one place per docker, in order.
+            // `not_before_s`: this spot is not used until so far into the raid.
+            spots: [
+                // the freight shed's storage deck, its stair and its doors
+                (id: "freight_deck", weight: 50.0, boss: (14.0, -43.0, 3.3), second: (30.0, -46.6, 3.3),
+                    dockers: [(16.5, -34.5, 0.0), (26.0, -28.0, 0.0), (40.0, -35.5, 0.0)]),
+                // the customs court between the sheds
+                (id: "depot_court", weight: 30.0, boss: (52.5, -40.0, 0.0), second: (52.5, -24.0, 0.0),
+                    dockers: [(48.5, -30.0, 0.0), (56.5, -30.0, 0.0), (52.5, -18.0, 0.0)]),
+                // the yard, under its crane: he comes down off the beam on his wire
+                (id: "yard_crane", weight: 20.0, boss: (52.5, 42.5, 0.0), second: (52.5, 26.0, 0.0), not_before_s: 180.0,
+                    from_above_m: 11.0,
+                    dockers: [(46.0, 36.0, 0.0), (59.0, 36.0, 0.0), (52.5, 52.0, 0.0)]),
+            ],
+            // The crew keeps within this of its place; he comes down and hunts once `hunt_after` dockers are down.
+            leash_m: 25.0,
+            hold_m: 3.0,
+            hunt_after: 2,
+            hunt_m: 6.0,
+            // He comes down on his wire at this speed.
+            descend_mps: 5.0,
+            // Dead bodies stay this long.
+            corpse_s: 8.0,
+            // Someone next to him: his fist.
+            strike: (reach_m: 2.6, windup_s: 0.55, damage: 55.0, every_s: 1.8, knock_mps: 6.0),
+            // Half his health gone: a drum, and off to his second spot; another drum every `every_s`.
+            phase2_at: 0.5,
+            drum: (range_m: (6.0, 22.0), speed_mps: 13.0, lift_deg: 28.0, every_s: 14.0),
+            hook: (
+                // The arm swings back for this long, and for the last `lock_s` of it he no longer follows his target.
+                windup_s: 0.7,
+                lock_s: 0.15,
+                range_m: 25.0,
+                min_m: 4.0,
+                speed_mps: 42.0,
+                radius_m: 0.35,
+                // Up from his feet to where it leaves his arm.
+                muzzle_up_m: 1.55,
+                damage: 18.0,
+                // It drags the frame it hits this far toward him, never closer than `stop_m`.
+                pull_m: 6.0,
+                pull_mps: 11.0,
+                // Off his feet while it drags, so a kerb does not stop it.
+                lift_mps: 1.2,
+                stop_m: 1.8,
+                slow_s: 0.8,
+                // Reeling back in, then this long before the next.
+                reel_mps: 30.0,
+                every_s: 7.0,
+                // The finishing throw of a quest: dragged all the way in, whatever the range, and out.
+                finish_mps: 14.0,
+                // It waits at most this long for a clear line, then takes him anyway.
+                finish_wait_s: 6.0,
+            ),
+            swing: Some((
+                // The hook is drawn back for `tell_s`, then sweeps: there and back is two passes.
+                tell_s: 1.4,
+                pass_s: 1.7,
+                passes: 2,
+                // How far it is drawn back from hanging straight down.
+                angle_deg: 50.0,
+                // Its lowest point above the ground.
+                clear_m: 0.9,
+                radius_m: 0.95,
+                // The shadow runs this far ahead of it.
+                shadow_lead_s: 0.8,
+                damage: 65.0,
+                knock_mps: 9.0,
+                lift_mps: 4.0,
+                // He uses it on a target this near its path, at most this often, from anywhere within `reach_m`.
+                aim_m: 1.2,
+                reach_m: 70.0,
+                every_s: 16.0,
+                first_s: 5.0,
+            )),
+            // QUEST 3 (offline): his health never drops below this share of each part, so he cannot be beaten.
+            tutorial_floor: 0.45,
+        ),
+    },
+)

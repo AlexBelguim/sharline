@@ -69,6 +69,9 @@ pub struct FrameSpec {
     /// Only how the gun looks to others; first person and the shot are unchanged.
     #[serde(default)]
     pub gun_offset: (f32, f32, f32),
+    /// Its body drawn this many times its model's size (THE STEVEDORE: 1.32). Its `hitbox` profile has to match.
+    #[serde(default = "one")]
+    pub scale: f32,
     /// A frame with one hand for guns: one-handed guns only, in every weapon slot ([`FrameSpec::check_gun`]). None: two
     /// hands, every gun in its own kind of slot.
     #[serde(default)]
@@ -90,6 +93,10 @@ pub struct FrameSpec {
     /// (`scan.warns`); Some(false) is a silent scan, for a frame built round it later.
     #[serde(default)]
     pub scan_warns: Option<bool>,
+}
+
+fn one() -> f32 {
+    1.0
 }
 
 /// A one-handed frame's guns (`frames.ron` `one_handed`).
@@ -330,9 +337,9 @@ impl FramesFile {
             if let Some(u) = &f.ultimate {
                 u.charge.validate().map_err(|e| format!("frames.ron {}: {e}", f.id))?;
             }
-            if f.melee_only && (f.claw().is_none() || f.one_handed()) {
+            if f.melee_only && ((f.claw().is_none() && !f.hidden) || f.one_handed()) {
                 return Err(format!(
-                    "frames.ron {}: a melee_only frame needs a claw (its weapon) and no one_handed",
+                    "frames.ron {}: a melee_only frame needs a claw (its weapon; a hidden boss has its own) and no one_handed",
                     f.id
                 ));
             }

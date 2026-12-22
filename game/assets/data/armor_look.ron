@@ -73,5 +73,30 @@
             l: (upperarm: (out: 0.074, side: 0.073), lowerarm: (out: 0.067, side: 0.063), thigh: (out: 0.055, side: 0.040), calf: (out: 0.056, side: 0.060)),
             r: (upperarm: (out: 0.037, side: 0.038), lowerarm: (out: 0.034, side: 0.032), thigh: (out: 0.055, side: 0.040), calf: (out: 0.056, side: 0.060)),
         ),
+        // The harbour crew (bosses.ron): the three dockers and THE STEVEDORE.
+        "dk1": (
+            head: (half_w: 0.103, top: 0.272, front: 0.086, back: 0.086),
+            torso: (half_w: 0.189, front: 0.149, back: 0.261, top: 0.298, bottom: 0.241),
+            l: (upperarm: (out: 0.128, side: 0.072), lowerarm: (out: 0.062, side: 0.060), thigh: (out: 0.092, side: 0.116), calf: (out: 0.063, side: 0.100)),
+            r: (upperarm: (out: 0.128, side: 0.072), lowerarm: (out: 0.062, side: 0.060), thigh: (out: 0.092, side: 0.177), calf: (out: 0.063, side: 0.099)),
+        ),
+        "dk2": (
+            head: (half_w: 0.103, top: 0.321, front: 0.090, back: 0.125),
+            torso: (half_w: 0.195, front: 0.145, back: 0.150, top: 0.298, bottom: 0.241),
+            l: (upperarm: (out: 0.128, side: 0.072), lowerarm: (out: 0.062, side: 0.061), thigh: (out: 0.092, side: 0.116), calf: (out: 0.063, side: 0.100)),
+            r: (upperarm: (out: 0.128, side: 0.072), lowerarm: (out: 0.062, side: 0.060), thigh: (out: 0.092, side: 0.177), calf: (out: 0.063, side: 0.100)),
+        ),
+        "dk3": (
+            head: (half_w: 0.103, top: 0.272, front: 0.086, back: 0.086),
+            torso: (half_w: 0.231, front: 0.170, back: 0.265, top: 0.445, bottom: 0.241),
+            l: (upperarm: (out: 0.155, side: 0.087), lowerarm: (out: 0.074, side: 0.072), thigh: (out: 0.111, side: 0.153), calf: (out: 0.076, side: 0.133)),
+            r: (upperarm: (out: 0.155, side: 0.088), lowerarm: (out: 0.074, side: 0.072), thigh: (out: 0.111, side: 0.220), calf: (out: 0.076, side: 0.133)),
+        ),
+        "stevedore": (
+            head: (half_w: 0.084, top: 0.273, front: 0.096, back: 0.097),
+            torso: (half_w: 0.268, front: 0.148, back: 0.232, top: 0.369, bottom: 0.225),
+            l: (upperarm: (out: 0.123, side: 0.102), lowerarm: (out: 0.074, side: 0.071), thigh: (out: 0.113, side: 0.144), calf: (out: 0.077, side: 0.124)),
+            r: (upperarm: (out: 0.123, side: 0.124), lowerarm: (out: 0.129, side: 0.115), thigh: (out: 0.113, side: 0.144), calf: (out: 0.077, side: 0.123)),
+        ),
     },
 )
