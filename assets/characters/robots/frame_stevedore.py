@@ -22,7 +22,7 @@ X, Y, Z = R.X, R.Y, R.Z
 FRONT_ = -R.Y
 PREFIX = "STV"
 SCALE = 1.32
-SKELETON = {"clavicle": 0.125, "upperarm": 0.045, "lowerarm": 0.030, "shoulder_lift": 0.030, "thigh": -S_.KNEE_UP, "calf": S_.KNEE_UP}
+SKELETON = {"clavicle": 0.165, "upperarm": 0.045, "lowerarm": 0.030, "shoulder_lift": 0.030, "thigh": -S_.KNEE_UP, "calf": S_.KNEE_UP}
 PALETTE = dict(D.PALETTE)
 PALETTE.update(
     orange=dict(color=(0.370, 0.070, 0.018), rough=0.55, metal=0.0, wear=0.8, vary=0.0),
@@ -39,7 +39,7 @@ UV_WEIGHTS = {"head": 2.0, "spine_03": 1.6, "hand_l": 1.2}
 SOCKETS = {"Back": ("spine_03", (0.0, 0.245, 1.24))}
 D.PAINT["stevedore"] = dict(thigh=("orange", "yellow"), thigh_front=("orange", "yellow"), thigh_side=("yellow", "yellow"),
                             calf=("orange", "orange"), calf_front=("orange", "orange"))
-D.FAT["stevedore"] = 1.24
+D.FAT["stevedore"] = 1.34
 
 
 def build(k):
@@ -47,16 +47,22 @@ def build(k):
     n = len(k.parts)
     D.legs(k)
     # Wide-set: the knees and hips turn about the X axis, so a step sideways leaves their joints true.
-    move(k, n, lambda v, s: (v[0] + 0.030 * s, v[1], v[2]))
+    move(k, n, lambda v, s: (v[0] + 0.046 * s, v[1], v[2]))
     n = len(k.parts)
     D.feet(k)
-    move(k, n, lambda v, s: (s * (0.100 + (abs(v[0]) - 0.070) * 1.34), v[1] * 1.22, v[2] * 1.0))
+    repaint(k, n, {(f"{b}_{q}", "grey"): z for q in "lr" for b, z in (("foot", "yellow"), ("ball", "orange"))})
+    move(k, n, lambda v, s: (s * (0.116 + (abs(v[0]) - 0.070) * 1.44), v[1] * 1.22, v[2] * 1.0))
     n = len(k.parts)
     D.waist(k)
     move(k, n, lambda v, s: (v[0] * 1.34, v[1] * 1.30, v[2]))
     repaint(k, n, {("spine_01", "yellow"): "orange"})
+    n = len(k.parts)
     torso(k)
+    # Far broader than drawn: the middle keeps its width, the flanks and shoulders move out.
+    move(k, n, lambda v, s: (S_.broad(v[0]), v[1], v[2]))
+    n = len(k.parts)
     head(k)
+    move(k, n, lambda v, s: (v[0] * 0.93, v[1] * 0.93, 1.500 + (v[2] - 1.500) * 0.93 if v[2] > 1.5 else v[2]))
     arm_common(k)
     left_arm(k)
     hook_arm(k)
@@ -284,7 +290,7 @@ def shoulder_pad(k, right, s, zone):
 
 def left_arm(k):
     b, tb = "lowerarm_l", "lowerarm_twist_01_l"
-    shoulder_pad(k, False, 0.96, "orange")
+    shoulder_pad(k, False, 1.08, "orange")
     L, Ll = k.bone_frame(b), k.length(b)
     core = plate(L, [(0.02, 0.036, 0.034, 0.012, 0.0, 0.0), (Ll - 0.02, 0.028, 0.026, 0.010, 0.0, 0.0)], bevel=0.003)
     one(k, core, b, False, "graphite")
@@ -329,16 +335,16 @@ def hook(F):
 def hook_arm(k):
     """The right arm: a crane's hook block where the hand was, on wire rope that runs up the arm to the spool."""
     b, lb, hb = "upperarm_l", "lowerarm_l", "hand_l"
-    shoulder_pad(k, True, 1.10, "yellow")
+    shoulder_pad(k, True, 1.24, "yellow")
     L, Ll = k.bone_frame(lb), k.length(lb)
     r = lambda s, bone, z, lod1=True: one(k, s, bone, True, z, lod1)  # noqa: E731
-    FO = [(0.030, 0.064, 0.058, 0.020, 0.0, 0.004), (0.068, 0.092, 0.080, 0.032, 0.0, 0.008),
-          (0.158, 0.092, 0.080, 0.032, 0.0, 0.008), (0.206, 0.062, 0.056, 0.020, 0.0, 0.004)]
+    FO = [(0.030, 0.076, 0.066, 0.024, 0.0, 0.004), (0.064, 0.112, 0.092, 0.038, 0.0, 0.008),
+          (0.166, 0.112, 0.092, 0.038, 0.0, 0.008), (0.212, 0.072, 0.064, 0.024, 0.0, 0.004)]
     r(plate(L, FO, bevel=0.007), lb, "yellow")
     r(over(L, FO, oct_(0.064, 0.166, -0.060, 0.060, 0.020), 2, 0.005), lb, "yellow")
     r(over(L, FO, oct_(-0.044, 0.056, 0.066, 0.160, 0.018), 1, 0.005), lb, "yellow")
     r(over(L, FO, oct_(-0.044, 0.056, 0.066, 0.160, 0.018), 1, 0.005, -1), lb, "grey")
-    bolts(k, L, [(0.076, -0.044), (0.076, 0.044), (0.152, -0.044), (0.152, 0.044)], 2, lb, 0.0935, 0.0058, right=True)
+    bolts(k, L, [(0.076, -0.044), (0.076, 0.044), (0.152, -0.044), (0.152, 0.044)], 2, lb, 0.1055, 0.0062, right=True)
     r(plate(L, [(0.19, 0.050, 0.044, 0.014, 0.0, 0.0), (Ll - 0.004, 0.042, 0.038, 0.012, 0.0, 0.0)], bevel=0.004), lb, "dark")
     for c1 in (0.040, -0.040):
         r(rod(L.p(0.18, c1, -0.034), L.p(Ll + 0.004, c1 * 0.8, -0.030), 0.0095, 12), lb, "steel", False)
@@ -363,17 +369,20 @@ def hook_arm(k):
     r(hook(H), hb, "gunmetal")
     r(rod(H.p(0.203, -0.012, 0.0), H.p(0.250, -0.054, 0.0), 0.0052, 10), hb, "steel", False)  # the safety latch
     # The wire rope down the arm, through an eye on each part.
+    # It crosses the elbow and the wrist on their own axles, over a small sheave, so a bend never pulls it apart.
     U, Lu = k.bone_frame(b), k.length(b)
-    rope(k, [U.p(0.010, -0.128, 0.050), U.p(0.090, -0.122, 0.076), U.p(0.175, -0.080, 0.100), U.p(Lu, -0.040, 0.104)], b, right=True)
-    # Each piece starts inside the end of the one before it, under a rubber sleeve that hides the bend.
-    e0, e1 = U.p(Lu, -0.040, 0.104), L.p(Ll, -0.028, 0.050)
-    rope(k, [e0 - (L.p(0.060, -0.020, 0.116) - e0).normalized() * 0.020, e0, L.p(0.060, -0.020, 0.116), L.p(0.150, -0.010, 0.114), L.p(Ll, -0.028, 0.050)], lb, right=True)
-    rope(k, [e1 - (H.p(0.020, -0.044, 0.026) - e1).normalized() * 0.014, e1, H.p(0.020, -0.044, 0.026), H.p(0.050, -0.052, 0.006), H.p(0.085, -0.044, 0.0)], hb, right=True)
-    for at, way, bone in ((U.p(0.010, -0.128, 0.050), U.p(0.090, -0.122, 0.076), b), (e0, L.p(0.060, -0.020, 0.116), lb),
-                          (e1, H.p(0.020, -0.044, 0.026), hb)):
-        d = (way - at).normalized()
-        r(rod(at - d * 0.022, at + d * 0.022, 0.0135, 14), bone, "graphite")
-    for F, c, bone in ((U, (0.195, -0.072, 0.101), b), (L, (0.112, -0.012, 0.1165), lb)):
+    top, e0, e1 = U.p(0.010, -0.128, 0.050), k.head(lb) + L.a[2] * 0.088, k.head(hb) + H.a[2] * 0.066
+    rope(k, [top, U.p(0.090, -0.122, 0.090), U.p(0.175, -0.060, 0.104), e0 + U.a[2] * 0.004, e0 + U.a[0] * 0.012], b, right=True)
+    rope(k, [e0 - L.a[0] * 0.012, e0, L.p(0.060, -0.012, 0.118), L.p(0.166, -0.010, 0.116), e1 + L.a[2] * 0.004, e1 + L.a[0] * 0.010],
+         lb, right=True)
+    rope(k, [e1 - H.a[0] * 0.010, e1, H.p(0.034, -0.040, 0.044), H.p(0.058, -0.056, 0.012), H.p(0.085, -0.044, 0.0)], hb, right=True)
+    for at, ax, bone, rr in ((e0, L.a[2], lb, 0.026), (e1, H.a[2], hb, 0.021)):
+        for a, c in ((-0.030, -0.011), (0.011, 0.018)):
+            r(cyl(Frame(at, ax, L.a[0], L.a[1]), a, c, rr, 22, bevel=0.002), bone, "gunmetal")
+        r(cyl(Frame(at, ax, L.a[0], L.a[1]), 0.016, 0.024, 0.009, 6), bone, "steel", False)
+    d = (U.p(0.090, -0.122, 0.090) - top).normalized()
+    r(rod(top - d * 0.022, top + d * 0.022, 0.0135, 14), b, "graphite")
+    for F, c, bone in ((U, (0.150, -0.080, 0.1015), b), (L, (0.112, -0.011, 0.1195), lb)):
         r(tube(F.at(*c), -0.010, 0.010, 0.0165, 0.0095, 18), bone, "steel")
         r(box(F, (c[0], c[1] * 0.8, c[2] - 0.026), (0.008, 0.008, 0.014), bevel=0.002), bone, "gunmetal", False)
 
@@ -383,7 +392,7 @@ def spool(k):
     """The wire spool behind the right shoulder, in an open frame, with its motor; a sheave leads the rope to the arm."""
     b = "spine_03"
     add = lambda s, z, lod1=True: k.add(s, b, z, lod1, mirror=False)  # noqa: E731
-    F = Frame((-0.100, 0.190, 1.528), X, Y, Z)
+    F = Frame((-0.128, 0.190, 1.512), X, Y, Z)
     add(cyl(F, -0.084, 0.084, 0.050, 24), "graphite")
     for layer, r, n in ((0, 0.058, 13), (1, 0.068, 13), (2, 0.078, 8)):
         for i in range(n):
@@ -400,9 +409,9 @@ def spool(k):
         for i in range(6):
             t = math.pi * (i / 3 + 1 / 6)
             add(cyl(F, *sorted((sx * 0.091, sx * 0.0965)), 0.013, 14, o1=0.058 * math.cos(t), o2=0.058 * math.sin(t)), "graphite", False)
-        add(box(Frame((-0.100 + sx * 0.108, 0.176, 1.452), Vector((0, 0.12, 1)), X, Vector((0, 1, -0.12))), (0, 0, 0),
+        add(box(Frame((-0.128 + sx * 0.108, 0.176, 1.440), Vector((0, 0.12, 1)), X, Vector((0, 1, -0.12))), (0, 0, 0),
                 (0.092, 0.008, 0.024), ch=0.004, bevel=0.003), "yellow")
-    add(box(WZ((-0.050, 0.150, 1.360)), (0, 0, 0), (0.030, 0.150, 0.030), ch=0.010, bevel=0.004), "dark")
+    add(box(WZ((-0.070, 0.150, 1.352)), (0, 0, 0), (0.030, 0.150, 0.030), ch=0.010, bevel=0.004), "dark")
     # The motor, left of the spine.
     M = Frame((0.095, 0.176, 1.390), Z, X, Y)
     add(cyl(M, -0.090, 0.070, 0.044, 24, bevel=0.006), "grey")
@@ -411,11 +420,11 @@ def spool(k):
         add(tube(M, -0.074 + i * 0.020, -0.067 + i * 0.020, 0.049, 0.038, 24), "gunmetal", False)
     cable(k, [(0.095, 0.176, 1.475), (0.085, 0.185, 1.510), (0.050, 0.190, 1.530), (0.010, 0.190, 1.528)], 0.0075, b, "rust")
     # The lead sheave and the rope from the drum to the shoulder.
-    G = Frame((-0.222, 0.176, 1.440), Vector((0.35, 1, 0.1)), Vector((1, -0.35, 0)), Z)
+    G = Frame((-0.262, 0.176, 1.440), Vector((0.35, 1, 0.1)), Vector((1, -0.35, 0)), Z)
     add(cyl(G, -0.012, 0.012, 0.034, 24, bevel=0.003), "gunmetal")
     add(cyl(G, -0.018, 0.018, 0.012, 8, bevel=0.002), "steel", False)
-    add(rod((-0.222, 0.176, 1.440), (-0.170, 0.150, 1.372), 0.011, 12), "dark")
+    add(rod((-0.262, 0.176, 1.440), (-0.205, 0.150, 1.372), 0.011, 12), "dark")
     U = k.bone_frame("upperarm_l")
-    end, way = U.p(0.010, -0.128, 0.050), U.p(0.090, -0.122, 0.076)
+    end, way = U.p(0.010, -0.128, 0.050), U.p(0.090, -0.122, 0.090)
     end, way = Vector((-end.x, end.y, end.z)), Vector((-way.x, way.y, way.z))
-    rope(k, [(-0.150, 0.180, 1.602), (-0.190, 0.180, 1.560), (-0.234, 0.178, 1.490), (-0.254, 0.172, 1.436), end - (way - end).normalized() * 0.030, end + (way - end).normalized() * 0.012], b)
+    rope(k, [(-0.178, 0.180, 1.586), (-0.226, 0.180, 1.548), (-0.274, 0.178, 1.490), (-0.294, 0.172, 1.436), end - (way - end).normalized() * 0.030, end + (way - end).normalized() * 0.012], b)
