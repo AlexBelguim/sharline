@@ -11,6 +11,7 @@
 // - defend: the station warms up (warm_s) while a squad frame is within radius_m, and pauses when none is; then the beam
 //   window (window_s): every frame within pad_m of the pad beams up. With nobody beamed, the window opens again.
 // - intel: F takes an intel item within reach_m.
+// - watch: a tutorial's "watch it" counts within range_m and cone_deg of the view, with a clear line to the machine.
 (
     zone: (below_m: 1.0, above_m: 3.0),
     interact: (reach_m: 2.4, aim_cone_deg: 35.0, hold_s: 0.0),
@@ -18,4 +19,5 @@
     carry: (move_mult: 0.8, jetpack: false, sidearm_only: true, reset_s: 30.0, reach_m: 2.4, deliver_m: 2.5),
     defend: (warm_s: 60.0, window_s: 20.0, radius_m: 14.0, pad_m: 2.2),
     intel: (reach_m: 2.2),
+    watch: (range_m: 40.0, cone_deg: 12.0),
 )
