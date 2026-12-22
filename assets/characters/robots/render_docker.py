@@ -14,7 +14,9 @@ rig = bpy.data.objects[f"{P}_Rig"]
 for ob in bpy.data.objects:
     if ob.type == "MESH":
         ob.hide_render = ob.name != f"{P}_LOD0"
-R.studio()
+R.studio(exposure=-0.75)  # as the white frame's comparison picture
+bpy.context.scene.view_settings.look = "None"
+bpy.context.scene.view_settings.view_transform = "Standard"
 R.a_pose(rig, deg=62.0)
 top = max((bpy.data.objects[f"{P}_LOD0"].matrix_world @ v.co).z for v in bpy.data.objects[f"{P}_LOD0"].data.vertices)
 c = Vector((0, 0, top * 0.51))

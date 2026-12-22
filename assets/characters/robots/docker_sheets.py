@@ -196,7 +196,7 @@ def main(kind):
         u = u0 + (np.arange(w) + .5) / PX
         z = VEST_Z[1] - (np.arange(h) + .5) / PX
         U, V = np.meshgrid(u, z)
-        col = np.ones((h, w, 3)) * np.array((0.735, 0.835, 0.185))
+        col = np.ones((h, w, 3)) * np.array((0.640, 0.715, 0.215))
         hgt, ink, light = np.zeros((h, w)), np.zeros((h, w)), np.zeros((h, w))
 
         def seam(d, where, stitch=True):

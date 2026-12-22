@@ -26,16 +26,16 @@ SKELETON = dict(A.SKELETON)
 # The machine enemies' port-machinery look (shared with `assets/machines/build_hound.py`): blackened steel, faded crane
 # yellow on the outer plates only. `dark`, `grey` and `yellow` take the marks sheets, so they carry no tone change.
 PALETTE = {
-    "dark": dict(color=(0.060, 0.056, 0.056), rough=0.46, metal=0.40, wear=0.5, vary=0.0),
-    "grey": dict(color=(0.140, 0.132, 0.128), rough=0.52, metal=0.2, wear=0.6, vary=0.0),
-    "yellow": dict(color=(0.62, 0.285, 0.022), rough=0.52, metal=0.0, wear=0.8, vary=0.0),
+    "dark": dict(color=(0.047, 0.043, 0.042), rough=0.46, metal=0.40, wear=0.5, vary=0.0),
+    "grey": dict(color=(0.092, 0.085, 0.081), rough=0.52, metal=0.2, wear=0.6, vary=0.0),
+    "yellow": dict(color=(0.62, 0.265, 0.014), rough=0.52, metal=0.0, wear=0.8, vary=0.0),
     "rust": dict(color=(0.42, 0.085, 0.018), rough=0.7, metal=0.0, wear=0.6, vary=0.08),
     "graphite": dict(color=(0.022, 0.021, 0.022), rough=0.5, metal=0.3, wear=0.05, vary=0.1),
     "gunmetal": dict(color=(0.085, 0.078, 0.076), rough=0.42, metal=0.35, wear=0.15, vary=0.06),
     "steel": dict(color=(0.30, 0.27, 0.25), rough=0.36, metal=0.75, wear=0.1, vary=0.05),
     "chain": dict(color=(0.105, 0.062, 0.042), rough=0.62, metal=0.4, wear=0.3, vary=0.18),
     "vest": dict(color=(0.50, 0.66, 0.035), rough=0.88, metal=0.0, wear=0.0, vary=0.0, pattern=2),
-    "reflect": dict(color=(0.46, 0.47, 0.47), rough=0.45, metal=0.0, wear=0.1, vary=0.03),
+    "reflect": dict(color=(0.36, 0.37, 0.37), rough=0.45, metal=0.0, wear=0.1, vary=0.03),
     "leather": dict(color=(0.115, 0.048, 0.024), rough=0.68, metal=0.0, wear=0.0, vary=0.08, pattern=4),
     "visor": dict(color=(0.010, 0.011, 0.013), rough=0.14, metal=0.0, wear=0.0, vary=0.0),
     "amber": dict(color=(0.95, 0.36, 0.03), rough=0.3, metal=0.0, wear=0.0, vary=0.0, emit=(1.0, 0.36, 0.03)),
@@ -58,7 +58,7 @@ def look(kind):
         chip_metal=0.2, chip_rough=0.15, rust=0.35, rust_edge=0.012, rust_low=0.25, rust_breakup=2.0,
         stain_color=(0.22, 0.085, 0.03, 1.0), stain_max=0.5, dirt_height=0.6, brush=0.2, brush_rough=0.12, brush_scale=2.0,
         blot=0.18, ao_floor=0.42, ao_distance=0.07, lit_base=0.93, lit_gain=0.04, stripes=False, tex=4096, ink=0.8,
-        ink_width=0.007, plate_red=((0.058, 0.062), (0.138, 0.142), (0.60, 0.64)),
+        ink_width=0.007, plate_red=((0.045, 0.049), (0.090, 0.094), (0.60, 0.64)),
         sheets=[sheet("marks_side", "side", (-0.26, 0.26), (0.0, 1.76)), sheet("marks_side_l", "side_l", (-0.26, 0.26), (0.0, 1.76)),
                 sheet("marks_back", "back", (-0.84, 0.84), (0.0, 1.76)), sheet("marks_front", "front", (-0.84, 0.84), (0.0, 1.76)),
                 sheet("marks_top", "top", (-0.84, 0.84), (-0.26, 0.26)),
@@ -70,6 +70,12 @@ SOCKETS = {"Back": ("spine_03", (0.0, 0.245, 1.24))}
 
 
 # ------------------------------------------------------------------------------------------------ helpers
+def bulk(F, s):
+    """The bone frame `F` with its two cross axes `s` times as long: all that is drawn in it gets that much thicker."""
+    F.a[1], F.a[2] = F.a[1] * s, F.a[2] * s
+    return F
+
+
 def two(k, shape, bone, left, right, lod1=True):
     """A left-side part and its mirror, painted differently: the gang's plates never match."""
     k.add(shape, bone, left, lod1, mirror=False)
@@ -337,7 +343,7 @@ def waist(k):
 def arms(k):
     """Bone frames on the T-pose arm: axis 0 along it, axis 1 front, axis 2 up (the outside when it hangs)."""
     b = "upperarm_l"
-    U = k.bone_frame(b)
+    U = bulk(k.bone_frame(b), 1.12)
     Lu = k.length(b)
     k.add(sphere(k.head(b), 0.050, 20, 14), b, "gunmetal")
     J = Frame(k.head(b), U.a[1], U.a[0], U.a[2])
@@ -370,7 +376,7 @@ def arms(k):
           0.005, b, "graphite", mirror=True)
     # The elbow: a bare double hinge.
     lb = "lowerarm_l"
-    L = k.bone_frame(lb)
+    L = bulk(k.bone_frame(lb), 1.14)
     Ll = k.length(lb)
     E = Frame(k.head(lb), L.a[2], L.a[0], L.a[1])
     k.add(cyl(E, -0.036, 0.036, 0.030, 22, bevel=0.004), lb, "graphite")
@@ -393,7 +399,8 @@ def arms(k):
     for i in range(4):
         k.add(box(L, (0.098 + i * (Ll - 0.19) / 3, -0.046 + 0.0025 * i, 0.001), (0.0024, 0.004, 0.0085), bevel=0.0007), lb,
               "gunmetal", lod1=False)
-    bolts(k, L, [(0.066, 0.036), (0.112, 0.036), (Ll - 0.064, 0.022)], 2, lb, 0.0495, 0.0040)
+    bolts(k, L, [(0.066, 0.036), (0.112, 0.036)], 2, lb, 0.0495, 0.0040)
+    bolts(k, L, [(Ll - 0.064, 0.016)], 2, lb, 0.0365, 0.0040)
     # The guard's square end that stands off behind the elbow.
     EG = [(-0.052, 0.030, 0.008, 0.004, -0.004, 0.056), (0.030, 0.036, 0.010, 0.005, -0.004, 0.058)]
     one(k, plate(L, EG, bevel=0.003), lb, True, "yellow")
@@ -410,7 +417,7 @@ def arms(k):
 def legs(k):
     """Bone frames on the leg: axis 0 down it, axis 1 front, axis 2 outward."""
     b, cb = "thigh_l", "calf_l"
-    T = k.bone_frame(b)
+    T = bulk(k.bone_frame(b), 1.12)
     Lt = k.length(b)
     q = Lt / 0.36
     k.add(cyl(T, 0.02, Lt - 0.01, 0.034, 16), b, "graphite")
@@ -437,7 +444,7 @@ def legs(k):
     for c2 in (0.018, -0.016):
         k.add(rod(T.p(0.205 * q, -0.030, c2), T.p(Lt + 0.010, -0.030, c2), 0.0115, 12), b, "gunmetal")
     # The knee: bare drums and a square yellow cap standing off in front.
-    C = k.bone_frame(cb)
+    C = bulk(k.bone_frame(cb), 1.15)
     Lc = k.length(cb)
     K = Frame(k.head(cb), X, FRONT_, Z)
     k.add(cyl(K, -0.044, 0.044, 0.038, 24, bevel=0.004), cb, "graphite")
@@ -535,9 +542,9 @@ def pouch(k, bone, c, h, axes, right=True):
 
 def thigh_rig(k):
     """The leather pouch on the right thigh with its strap round the leg."""
-    T = k.bone_frame("thigh_l")
+    T = bulk(k.bone_frame("thigh_l"), 1.12)
     q = k.length("thigh_l") / 0.36
-    pouch(k, "thigh_l", T.p(0.085 * q, -0.012, 0.092), (0.058, 0.036, 0.018), (T.a[2], -T.a[0]))
+    pouch(k, "thigh_l", T.p(0.085 * q, -0.012, 0.092), (0.058, 0.036, 0.018), (T.a[2].normalized(), -T.a[0]))
     s = plate(T, [(0.186 * q, 0.0725, 0.0655, 0.022, 0.006, 0.008), (0.206 * q, 0.0705, 0.0635, 0.022, 0.006, 0.008)], bevel=0.0015)
     one(k, s, "thigh_l", True, "leather")
     one(k, box(T, (0.196 * q, 0.030, 0.0735), (0.012, 0.010, 0.0025), bevel=0.001), "thigh_l", True, "steel", False)
