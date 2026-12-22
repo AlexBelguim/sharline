@@ -7,20 +7,20 @@ fn data() -> FrameLookData {
     FrameLookData::embedded()
 }
 
-/// Every robot frame's own body model (`frames.ron`; Rain, the placeholder and fallback, is not one).
+/// Every robot frame's own body model (`frames.ron`).
 fn robot_models() -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for f in &vetf_sim::GameData::embedded().frames.frames {
-        if f.model != super::super::rain::FALLBACK_MODEL && !out.contains(&f.model) {
+        if !out.contains(&f.model) {
             out.push(f.model.clone());
         }
     }
     out
 }
 
-/// The robot frames go flat; Rain (a placeholder kept as she is, DIRECTION_LOG 20 and 24) never does.
+/// Every robot is either drawn flat or painted; a painted one never goes flat.
 #[test]
-fn the_robots_go_flat_and_rain_stays_as_she_is() {
+fn every_robot_is_flat_or_painted() {
     let d = data();
     let mut want = robot_models();
     want.sort();
@@ -30,13 +30,7 @@ fn the_robots_go_flat_and_rain_stays_as_she_is() {
     for model in &d.painted {
         assert!(!d.flat_model(TextureStyle::Flat, model) && !d.flat_model(TextureStyle::Vibrant, model));
     }
-    let rain = super::super::rain::FALLBACK_MODEL;
-    assert!(!d.flat_model(TextureStyle::Flat, rain) && !d.flat_model(TextureStyle::Vibrant, rain));
-    assert!(d.flat_model(TextureStyle::Vibrant, "c3") && !d.flat_model(TextureStyle::Original, "c3"));
-    for part in [Part::Body, Part::Arms] {
-        let path = crate::config::assets_root().join(flat_path(rain, part));
-        assert!(!path.exists(), "{} should not exist: Rain keeps her own look", path.display());
-    }
+    assert!(d.flat_model(TextureStyle::Vibrant, "sc2") && !d.flat_model(TextureStyle::Original, "sc2"));
 }
 
 /// The data file parses as the built-in copy, the flat look is the default style's, and ORIGINAL keeps the old one.
@@ -104,7 +98,8 @@ fn every_model_has_flat_textures_in_a_few_colours_and_no_black() {
         for part in [Part::Body, Part::Arms] {
             let rel = flat_path(&model, part);
             let path = crate::config::assets_root().join(&rel);
-            let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e} (tools/frames_flat/make_flat.py)", path.display()));
+            let bytes = std::fs::read(&path)
+                .unwrap_or_else(|e| panic!("{}: {e} (tools/frames_flat/make_flat.py)", path.display()));
             let img = Image::from_buffer(
                 &bytes,
                 ImageType::Extension("png"),
@@ -140,16 +135,17 @@ fn the_arms_go_flat_and_back() {
         .insert_resource(Settings::default());
     let flat = app.world_mut().resource_mut::<Assets<Image>>().add(Image::default());
     let mut textures = FlatTextures::default();
-    textures.0.insert(flat_path("r6", Part::Arms), Flat::Ready(flat.clone()));
-    textures.0.insert(flat_path("rain", Part::Arms), Flat::Ready(flat.clone()));
+    textures.0.insert(flat_path("sc2", Part::Arms), Flat::Ready(flat.clone()));
+    textures.0.insert(flat_path("a1", Part::Arms), Flat::Ready(flat.clone()));
     app.insert_resource(textures);
     let baked = app.world_mut().resource_mut::<Assets<StandardMaterial>>().add(StandardMaterial::default());
-    let root = app.world_mut().spawn(FpArms { model: "r6".into() }).id();
+    let root = app.world_mut().spawn(FpArms { model: "sc2".into() }).id();
     let arm = app.world_mut().spawn((SkinnedMesh::default(), MeshMaterial3d(baked.clone()), ChildOf(root))).id();
     let gun = app.world_mut().spawn((MeshMaterial3d(baked.clone()), ChildOf(root))).id();
-    // Rain's arms keep their own material even with a flat texture at hand
-    let rain_root = app.world_mut().spawn(FpArms { model: "rain".into() }).id();
-    let rain_arm = app.world_mut().spawn((SkinnedMesh::default(), MeshMaterial3d(baked.clone()), ChildOf(rain_root))).id();
+    // A painted robot's arms keep their own material even with a flat texture at hand
+    let white_root = app.world_mut().spawn(FpArms { model: "a1".into() }).id();
+    let white_arm =
+        app.world_mut().spawn((SkinnedMesh::default(), MeshMaterial3d(baked.clone()), ChildOf(white_root))).id();
 
     app.world_mut().run_system_once(dress_fp_arms).unwrap();
     let w = app.world();
@@ -160,7 +156,7 @@ fn the_arms_go_flat_and_back() {
     assert!(m.extension.cel.bands.z > 0.0, "banded");
     assert_eq!(m.extension.rim.color.w, 0.0, "no ally glow on our own arms");
     assert_eq!(w.get::<MeshMaterial3d<StandardMaterial>>(gun).map(|m| m.0.clone()), Some(baked.clone()));
-    assert_eq!(w.get::<MeshMaterial3d<StandardMaterial>>(rain_arm).map(|m| m.0.clone()), Some(baked.clone()));
+    assert_eq!(w.get::<MeshMaterial3d<StandardMaterial>>(white_arm).map(|m| m.0.clone()), Some(baked.clone()));
 
     app.world_mut().resource_mut::<Settings>().video.texture_style = TextureStyle::Original;
     app.world_mut().run_system_once(dress_fp_arms).unwrap();

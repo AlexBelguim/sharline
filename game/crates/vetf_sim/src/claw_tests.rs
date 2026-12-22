@@ -435,7 +435,7 @@ fn the_guard_blocks_the_front_arc_only() {
     let body_down = d.body_now("scrap_claw", &ClawState::default());
     assert_eq!(body_down, d.body_of("scrap_claw"));
     assert_ne!(body_up, body_down, "the guard's own hitbox profile");
-    assert_eq!(d.body_now("standard", &up), 0, "no claw, no guard profile");
+    assert_eq!(d.body_now("standard", &up), d.body_of("standard"), "no claw, no guard profile");
     let pose = stand(0.0, 0.0).with_body(body_up);
     // The guard box's middle (facing -z): aim at it from 10 m away at each angle off the facing.
     let guard = zone_boxes(&d, &pose).find(|b| b.guard).expect("a guard box");

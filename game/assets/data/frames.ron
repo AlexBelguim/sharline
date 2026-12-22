@@ -60,10 +60,12 @@
         (
             id: "standard",
             name: "STANDARD",
-            model: "rain",
+            // The white robot (DIRECTION_LOG 82; RAIN left the game).
+            model: "a1",
+            gun_offset: (0.10, -0.07, 0.07),
             hp_mult: 1.0,
             move_speed_mult: 1.0,
-            hitbox: "standard",
+            hitbox: "android",
             passive: None,
             ultimate: None,
             description: "The baseline frame. No passive, no ultimate.",
@@ -71,17 +73,16 @@
         (
             id: "rearview",
             name: "REARVIEW",
-            // R6, the V-frame: huge shoulders, a hammerhead sensor bar, the teal-ringed rear camera on its back.
+            // R6: the ANDROID upgraded for seeing (DIRECTION_LOG 82): ivory chest and helmet, dark limbs, a sensor bar across
+            // the head, a camera on each shoulder.
             model: "r6",
             hp_mult: 1.0,
             move_speed_mult: 1.0,
             // The head box covers the whole 0.44 m hammerhead bar, a bigger headshot target than the standard head
-            // (hitboxes.ron `hammerhead`; the trade-off once paid for its mirror, kept with the model).
-            hitbox: "hammerhead",
-            // The deep V chest would swallow the stock at Rain's pocket: out past the chest to the shoulder plate,
-            // down under its lip, and a little back so the left hand (the forward shoulder of the bladed stance)
-            // still reaches the long guns' handguards. Every stock clears the chest; render_hold.py shows them all.
-            gun_offset: (0.16, -0.10, 0.06),
+            // (hitboxes.ron `rearview`; the trade-off once paid for its mirror, kept with the model).
+            hitbox: "rearview",
+            // The ANDROID's chest and arms, so the ANDROID's seat for the stock.
+            gun_offset: (0.10, -0.07, 0.07),
             // Its worked-out throws are drawn past a wall bounce (Alex, 2026-12-22: "this could maybe be a upgrade to
             // the rearview bot?"; which part of the aiming is REARVIEW's own is still being decided).
             bank_shots: true,
@@ -100,7 +101,9 @@
         (
             id: "hover",
             name: "HOVER",
-            model: "rain",
+            // The white robot (DIRECTION_LOG 82; RAIN left the game).
+            model: "a1",
+            gun_offset: (0.10, -0.07, 0.07),
             // Smaller than the others (a compact hitbox), balanced with less HP. It moves like everyone else.
             hp_mult: 0.8,
             move_speed_mult: 1.0,
@@ -108,24 +111,23 @@
             passive: None,
             ultimate: None,
             description: "Built to hover: a smaller body with less HP. No passive or ultimate yet.",
-            // Out of the loadout until the hover robot is modelled (it would wear Rain with a smaller hitbox).
+            // Out of the loadout until the hover robot is modelled (it would wear the white robot with a smaller hitbox).
             hidden: true,
         ),
         (
             id: "workframe",
             name: "WORKFRAME",
-            // C3: a salvaged work robot in slate and safety yellow with caged twin lamp eyes. STANDARD's numbers for
-            // now; its passive and ultimate come later.
+            // C3: the ANDROID upgraded for heavy work (DIRECTION_LOG 82): striped orange shoulders and breastplate, drum
+            // gauntlets, lifting beams down the legs. STANDARD's numbers for now; its passive and ultimate come later.
             model: "c3",
             hp_mult: 1.0,
             move_speed_mult: 1.0,
-            hitbox: "standard",
-            // The boxy chest plate would swallow the stock at Rain's pocket: out to the right shoulder pad, down, and a
-            // little back for the left hand's reach.
-            gun_offset: (0.16, -0.10, 0.05),
+            hitbox: "workframe",
+            // The ANDROID's chest and arms, so the ANDROID's seat for the stock.
+            gun_offset: (0.10, -0.09, 0.07),
             passive: None,
             ultimate: None,
-            description: "A salvaged work frame. No passive, no ultimate yet.",
+            description: "A heavy work frame with lifting braces. No passive, no ultimate yet.",
         ),
         (
             id: "android",
@@ -136,7 +138,7 @@
             model: "a1",
             hp_mult: 1.0,
             move_speed_mult: 1.0,
-            hitbox: "standard",
+            hitbox: "android",
             // A slim chest, but wider shoulders than Rain's: the stock sits a little out and down so it clears the
             // chest shell and the pack strap.
             gun_offset: (0.10, -0.07, 0.07),

@@ -37,7 +37,7 @@
 //! - [`cabinet`]: the containers built from the kit, their moving parts, their collision and which part F reaches.
 //! - [`spawn_file`] and [`builder`]: a code-built map's spawn points (`maps/<id>/loot.ron`) and the LOOT BUILDER
 //!   that places them (F8).
-//! - [`scanner`]: the LOOT SCANNER (DIRECTION_LOG 88): the key, the host's answer, what the client then knows and what
+//! - [`scanner`]: the LOOT SCANNER (DIRECTION_LOG 89): the key, the host's answer, what the client then knows and what
 //!   glows ([`crate::render::scan_glow`] draws it).
 //! - [`screen`]: the inventory screen.
 
@@ -97,7 +97,7 @@ pub struct LootRules {
     /// loose-rounds one, and loot laid or rolled in the match has no magazines (a looted gun comes part-filled). None:
     /// magazines, as in extraction.
     pub loose: Option<LooseRounds>,
-    /// The loot scanner (DIRECTION_LOG 88; raids from the menu): furniture always stands, what can be opened this match
+    /// The loot scanner (DIRECTION_LOG 89; raids from the menu): furniture always stands, what can be opened this match
     /// is known to the host alone, and a key press shows it ([`scanner`]).
     pub scanner: bool,
 }

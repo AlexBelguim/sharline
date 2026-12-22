@@ -1211,6 +1211,11 @@
     CLAW. **Every frame gets the same big port on its back**: "i need designs that fit all so maybe have a big universal port
     on the back? with differetn collors and styls because i quite like the contrast of the green back"; it takes a backpack or a
     data module. Pictures of the port and the packs come before any pack is modelled.
+    REARVIEW and WORKFRAME are modelled on ANDROID's body with that port (`frame_kin.py`), and six packs are drawn
+    (`art/briefs/player_robots/_P_packs.jpg`); the user: "yes the backbaks look good". Packs 1, 2 and 3 (field backpack, medium and
+    large data module) are modelled first (`assets/characters/packs/`); 4, 5 and 6 follow. ANDROID has the bare port too, and
+    the worn backpack plugs into it as a part of its own (`pack_look.ron`: modes without backpacks show each frame's usual
+    pack; a raid shows the one worn, or the bare port). Both frames stay hidden by `showcase.ron` (item 84).
 
 83. **2026-12-22, the shield becomes one liquid-fuelled shield (replaces items 41 and 51, and the per-part arcs of 17).**
     The user: "i want to rework the shielding it is to complex lets just make a dune inspired shield, that is powered by a
@@ -1299,7 +1304,13 @@
       screen is being used as a sketch paper"; on the sketch-paper clip: "i like the aim".
     - Wall bounces are drawn for REARVIEW only so far ("this could maybe be a upgrade to the rearview bot?"). Whether
       that, or all of the aiming, is REARVIEW's own is not decided.
-88. **2026-12-22, the LOOT SCANNER.** The user: "instead always having to use the same kinda boxes and cabins so the player
+88. **2026-12-22, hitboxes the same as the models, and RAIN out.** The user: "could we make sure the hitboxes are the same
+    like the models themself? and remove the rain model form the game and use the dockers for bots when bots are added but
+    let them use whatever gun like now".
+    - The boxes hang on the robot's bones, so they follow it crouched, sliding, running, aiming and leaning.
+    - RAIN is gone from the game. The white robot takes her place wherever she was the stand-in, and bots wear the
+      dockers (`game/DESIGN_DELTAS.md` 122 and 114).
+89. **2026-12-22, the LOOT SCANNER.** The user: "instead always having to use the same kinda boxes and cabins so the player
     know what to loot we could have a scanner, that pings wiche drawer can be looted this run, that highlights the loose loot
     etc when you enter new area you press it and then it show everything in a range, for now we can jsut when you get near
     show the interact button but later we can add real open animations". Shown a picture and the plan: "yes looks great".

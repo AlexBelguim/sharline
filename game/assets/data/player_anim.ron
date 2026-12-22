@@ -1,9 +1,9 @@
-// How everyone else's body moves (src/render/rain.rs): Blender Studio's Rain (CC BY 4.0) with Quaternius's Universal
-// Animation Library clips (CC0) retargeted onto her (assets/characters/rain/). Visual only: nothing here changes
+// How everyone else's body moves (src/render/rain.rs): the robots, on the game skeleton made from Blender Studio's Rain
+// (CC BY 4.0; she is no longer in the game), with Quaternius's Universal Animation Library clips (CC0). Visual only: nothing here changes
 // movement, hits or timing, and nothing new goes over the network (the clip comes from the replicated movement).
 // Metres, seconds, m/s, degrees.
 (
-    model: "characters/rain/rain.glb",
+    model: "characters/a1/a1.glb",
     // Each loop's own speed, from the pack's root-motion copy scaled to her legs (assets/characters/rain/_work/
     // clips.json, written by build_rain_anims.py). A loop plays at run speed / its speed, so a planted foot stays put.
     loops: (walk_mps: 0.959, jog_mps: 5.269, sprint_mps: 8.115, crouch_mps: 0.718),
@@ -85,7 +85,7 @@
     // `scale` sizes the arms. The reload takes the left hand from the support grip to the magazine (`mag_drop_m`
     // below its socket), down to `pouch` (out of view) and back, at these shares of the reload.
     first_person: (
-        model: "characters/rain/rain_arms.glb",
+        model: "characters/a1/a1_arms.glb",
         scale: 1.1,
         body: (0.0, -1.75, 0.15),
         shoulder_r: (0.2, -0.33, 0.06),

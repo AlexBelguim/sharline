@@ -1,7 +1,7 @@
 //! Our own hands in first person: the arms of the body our frame wears (a robot frame's `characters/<model>/
 //! <model>_arms.glb`: its forearms and five-finger hands with their own maps), else Rain's (her skin, hands and bare
 //! forearms and upper arms, fuller at the wrist for the close view, with a knit cuff on each wrist and their own maps,
-//! from `characters/rain/rain_arms.glb`), on the viewmodel gun. Nothing else of the body shows: no torso or legs. A
+//! from `characters/a1/a1_arms.glb`), on the viewmodel gun. Nothing else of the body shows: no torso or legs. A
 //! new frame brings its own arms.
 //!
 //! The arms hang from two points by the camera (`first_person.shoulder_*`, view axes: +X right, +Y up, -Z ahead,
@@ -20,12 +20,12 @@
 //! the eye, and the right hand plugs the vial in ([`super::port`]).
 
 use super::claw::{ClawRig, RESTING, claw_clock, claw_motion, guard_blend, reach_turn};
+use super::port::{FuelPort, PortLook, RefillArms, RefillLimb, pose_refill};
 use super::rain::{
     FALLBACK_MODEL, PlayerAnimData, SOCKET_HAND_L, SOCKET_HAND_R, body_files, frame_model, model_file, model_files,
     pick_model, rig_key,
 };
 use super::rain_ik::{ArmChain, ArmRoll, GunGrips, HandRig, arm_limb, grip_place, local_to, reach, support_frame};
-use super::port::{FuelPort, PortLook, RefillArms, RefillLimb, pose_refill};
 use super::{Viewmodel, ViewmodelLens};
 use crate::AppState;
 use crate::config::{Data, assets_root};
@@ -532,15 +532,19 @@ mod tests {
         for (id, rel) in arms_files(anim, &vetf_sim::GameData::embedded().frames) {
             let path = assets_root().join(&rel);
             let Ok(bytes) = std::fs::read(&path) else {
-                assert_ne!(id, FALLBACK_MODEL, "Rain's arms are the fallback: they must be there");
-                assert_eq!(pick_model(&id, |k| k == FALLBACK_MODEL), Some(FALLBACK_MODEL), "{id}: Rain's arms");
+                assert_ne!(id, FALLBACK_MODEL, "the fallback's arms must be there");
+                assert_eq!(
+                    pick_model(&id, |k| k == FALLBACK_MODEL),
+                    Some(FALLBACK_MODEL),
+                    "{id}: the white robot's arms"
+                );
                 continue;
             };
             if super::super::rain::is_lfs_pointer(&bytes) {
                 eprintln!("{} is a Git LFS pointer; skipped", path.display());
                 continue;
             }
-            let rain = id == FALLBACK_MODEL;
+            let white = id == FALLBACK_MODEL;
             let len = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
             let json: serde_json::Value = serde_json::from_slice(&bytes[20..20 + len]).unwrap();
             let mats = json["materials"].as_array().expect("materials");
@@ -554,7 +558,7 @@ mod tests {
             ] {
                 assert!(tex["index"].is_u64(), "{id}: {what} map");
             }
-            assert!(!rain || m["normalTexture"]["index"].is_u64(), "Rain's normal map");
+            assert!(!white || m["normalTexture"]["index"].is_u64(), "the white robot's normal map");
             assert_eq!(
                 pbr["metallicRoughnessTexture"]["index"], m["occlusionTexture"]["index"],
                 "{id}: occlusion in the ORM's red"
@@ -566,7 +570,7 @@ mod tests {
                 for a in ["POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0"] {
                     assert!(attrs[a].is_u64(), "{id}: {a}");
                 }
-                assert!(!rain || attrs["TANGENT"].is_u64(), "Rain's tangents");
+                assert!(!white || attrs["TANGENT"].is_u64(), "the white robot's tangents");
             }
             let names: Vec<&str> =
                 json["nodes"].as_array().unwrap().iter().filter_map(|n| n["name"].as_str().map(rig_key)).collect();
@@ -582,7 +586,7 @@ mod tests {
     fn the_first_person_data_is_sane() {
         let d = PlayerAnimData::embedded();
         let f = &d.first_person;
-        assert_eq!(f.model, "characters/rain/rain_arms.glb");
+        assert_eq!(f.model, "characters/a1/a1_arms.glb");
         assert!((0.8..1.5).contains(&f.scale) && (0.8..=1.0).contains(&f.reach) && f.mag_drop_m >= 0.0);
         // the shoulders hang below the view, off screen, on their own sides
         assert!(f.shoulder_r.1 < -0.15 && f.shoulder_l.1 < -0.15 && f.shoulder_r.0 > f.shoulder_l.0);

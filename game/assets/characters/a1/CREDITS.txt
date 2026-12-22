@@ -1,0 +1,9 @@
+Player robots: ANDROID (a1), REARVIEW (r6), WORKFRAME (c3) and the other robots
+
+The robots are original. Their game skeleton was made from Rain Rig (c) Blender Foundation | cloud.blender.org
+https://studio.blender.org/characters/rain/v2/
+Licensed under Creative Commons Attribution 4.0 (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+Changes: her rig replaced by a game skeleton scaled to 1.70 m; none of her meshes or textures are in the game.
+
+Animations: Universal Animation Library (Standard) by Quaternius, https://quaternius.com
+Licensed CC0 1.0 (public domain). Retargeted onto that skeleton, with an added rifle hold and reload.

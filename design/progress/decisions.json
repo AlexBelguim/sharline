@@ -407,6 +407,14 @@
   {
    "when": "22 Dec",
    "text": "The white robot, with the narrower face, is approved as the default frame. REARVIEW, WORKFRAME and SCRAP CLAW stay and get restyled as upgraded versions of it; pictures come first."
+  },
+  {
+   "when": "22 Dec",
+   "text": "REARVIEW and WORKFRAME are modelled as upgraded versions of the white robot; the claw is dropped because it can't hold things. Every frame gets the same round port on its back, for a backpack, a data module or a jetpack. Six packs are drawn, waiting for the pick."
+  },
+  {
+   "when": "23 Dec",
+   "text": "In the main version: the upgraded robots with packs 1 to 3, and hitboxes that sit on the robots' own bodies and move with them in every pose. RAIN is out of the game: the white robot stands in for her and bots wear the dockers."
   }
  ]
 }

@@ -1,4 +1,4 @@
-//! THE LOOT SCANNER's look (DIRECTION_LOG 88; the numbers are `loot_scanner.ron` `look`): a fullscreen pass on the view
+//! THE LOOT SCANNER's look (DIRECTION_LOG 89; the numbers are `loot_scanner.ron` `look`): a fullscreen pass on the view
 //! camera that draws the ring and what the scan found (`assets/shaders/scan_glow.wgsl`). What to draw comes from
 //! `crate::world_loot::scanner`, as a [`ScanGlow`] on the camera.
 //!

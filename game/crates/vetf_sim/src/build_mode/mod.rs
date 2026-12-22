@@ -274,7 +274,7 @@ pub struct LootSpot {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Fixture {
-    /// What the loot screen calls it ("SAMPLE RACK").
+    /// What the loot screen calls it ("RADIO RACK").
     pub name: String,
     /// Each part opens a compartment of its own (at most 32).
     pub parts: Vec<FixturePart>,

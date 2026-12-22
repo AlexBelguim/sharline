@@ -1,4 +1,4 @@
-// THE LOOT SCANNER's look (val_etf/src/render/scan_glow.rs; DIRECTION_LOG 88): a ring that rolls out from the scanner
+// THE LOOT SCANNER's look (val_etf/src/render/scan_glow.rs; DIRECTION_LOG 89): a ring that rolls out from the scanner
 // over whatever is there, and what it found glowing: a tint and scan lines on the thing itself, a bright edge round it,
 // and only a faint outline where something stands in front. Runs before TAA, so TAA smooths it like the rest.
 //

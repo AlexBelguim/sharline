@@ -1,10 +1,10 @@
-//! Everyone else's body: the robot their frame wears (`frames.ron` `model`: REARVIEW's R6, WORKFRAME's C3, built
-//! in `assets/characters/robots/` as rigid parts on her skeleton), else Blender Studio's Rain (CC BY 4.0, her looks
-//! unedited), moved by Quaternius's Universal Animation Library clips (CC0) retargeted onto that skeleton
-//! (`assets/characters/rain/`). Each body's GLB (`characters/<model>/<model>.glb`, Rain's `characters/rain/rain.glb`)
+//! Everyone else's body: the robot their frame wears (`frames.ron` `model`), built in `assets/characters/robots/` as
+//! rigid parts on one game skeleton. That skeleton, and the name of this file, come from Blender Studio's Rain (CC BY
+//! 4.0), the first player model, who is no longer in the game; "she" and "her" below are whichever body is worn.
+//! Quaternius's Universal Animation Library clips (CC0) move it. Each body's GLB (`characters/<model>/<model>.glb`)
 //! carries its own clips, so each body plays its own graph ([`BodyModels`]); a frame whose model is missing or fails
-//! to load wears Rain, and a player whose frame changes gets the new body. Bots and other players alike; our own
-//! body never shows.
+//! to load wears the white robot ([`FALLBACK_MODEL`]), and a player whose frame changes gets the new body. Bots and
+//! other players alike; our own body never shows.
 //!
 //! The clip comes from state that is already replicated: the movement (mode, stance, speed and direction against the
 //! look's yaw, sprint, slide, air, jetpack, zipline, mantle), the look, the vitals (death, a hit) and the weapon (a
@@ -297,8 +297,8 @@ pub fn rig_key(name: &str) -> &str {
         .unwrap_or(name)
 }
 
-/// The body every frame falls back to when its own model is missing or does not load: Rain.
-pub const FALLBACK_MODEL: &str = "rain";
+/// The body every frame falls back to when its own model is missing or does not load: the white robot.
+pub const FALLBACK_MODEL: &str = "a1";
 
 /// A body model's files under `game/assets/`: `characters/<id>/<id>.glb` (the body, its clips and sockets) and its
 /// first-person arms `characters/<id>/<id>_arms.glb`. Rain's come from `player_anim.ron` instead.
@@ -652,12 +652,13 @@ pub fn gun_lock(hand: Quat, pitch: f32, lock: f32) -> Quat {
 
 /// Where the third-person gun sits for a player's body, added to the shoulder pocket and to the right hand's place
 /// while the gun is lowered (the gun's axes: +X right, +Y up, +Z back): the frame's `gun_offset` (`frames.ron`) when
-/// the body is the frame's own model, zero when it stands in with Rain (whose pocket fits her) or there is no game
-/// data.
+/// the body is the frame's own model, the offset of a frame made for that body when another stands in, zero for a
+/// body no frame wears or without game data.
 pub fn gun_offset(game: Option<&GameData>, loadout: Option<&PlayerLoadout>, worn: &RainBody) -> Vec3 {
     let Some(game) = game else { return Vec3::ZERO };
     let frame = game.frame(loadout.map_or("", |l| l.0.frame.as_str()));
-    if frame.model == worn.model { v3(frame.gun_offset) } else { Vec3::ZERO }
+    let fits = |f: &&vetf_sim::frame::FrameSpec| f.model == worn.model;
+    Some(frame).filter(fits).or_else(|| game.frames.frames.iter().find(fits)).map_or(Vec3::ZERO, |f| v3(f.gun_offset))
 }
 
 /// Where a gun's grip goes so its stock's `butt` (in the gun's frame; `root` is that frame's place under the held
@@ -778,7 +779,7 @@ fn load_rain(mut commands: Commands, server: Res<AssetServer>, data: Res<PlayerA
                 models.insert(id, model);
             }
             Err(e) if id == FALLBACK_MODEL => warn!("{e}; frames without their own body stay capsules"),
-            Err(e) => warn!("{e}; frames wearing `{id}` wear Rain"),
+            Err(e) => warn!("{e}; frames wearing `{id}` wear the white robot"),
         }
     }
     commands.insert_resource(BodyModels { models });
@@ -891,6 +892,11 @@ impl RainRig {
     pub fn right_socket(&self) -> Entity {
         self.hand[4]
     }
+
+    /// She is drawn with her distant mesh.
+    pub fn far(&self) -> bool {
+        self.far
+    }
 }
 
 /// Spawns the body a frame wearing `id` is drawn with ([`BodyModels::get`]: its own, else Rain) under a player:
@@ -959,7 +965,7 @@ fn rain_ready(
     mut bodies: ResMut<Assets<BodyMaterial>>,
     models: Option<Res<BodyModels>>,
     worn: Query<&RainBody>,
-    data: Res<PlayerAnimData>,
+    (data, game): (Res<PlayerAnimData>, Option<Res<Data>>),
 ) {
     let body = ready.entity;
     let model = worn.get(body).ok().and_then(|b| models.as_deref()?.get(&b.model).map(|(_, m)| m));
@@ -1029,6 +1035,9 @@ fn rain_ready(
         rig.graph = true;
     }
     commands.entity(body).insert(rig);
+    if let Some(game) = &game {
+        commands.entity(body).insert(super::hit_bones::HitBones::new(game, get));
+    }
     commands.entity(body).insert(Springs::new(&data.springs, body, get, &parents, &transforms));
     // The player's own body material, with her baked maps.
     let look = parents.get(body).ok().and_then(|p| looks.get(p.parent()).ok());
@@ -1334,8 +1343,7 @@ fn pose_rain(
                         chain(&transforms, rig.base.iter().chain(&rig.spine[..4]).chain(&rig.hand_l)),
                         chain(&transforms, rig.base.iter().chain(&rig.spine[..4]).chain(&rig.hand_l[..4])),
                     );
-                    let (rot, bone) =
-                        (rot.to_scale_rotation_translation().1, bone.to_scale_rotation_translation().1);
+                    let (rot, bone) = (rot.to_scale_rotation_translation().1, bone.to_scale_rotation_translation().1);
                     let turn = super::claw::reach_turn(rot, bone * Vec3::Y, hangs);
                     let target = Affine3A::from_rotation_translation(turn, l.shoulder + hangs);
                     let pole = l.elbow + v3(data.claw.free_pole) * Vec3::new(-1.0, 1.0, 1.0);
@@ -1513,7 +1521,7 @@ mod tests {
         assert!((pitch - 1.0).abs() < 0.05, "the pitch shares sum to about 1: {pitch}");
         assert!((a.lock_spine.iter().sum::<f32>() - 1.0).abs() < 1e-4, "the lock's shares sum to 1");
         assert!((0.0..=1.0).contains(&a.lock) && d.corpse_s > 0.0 && d.lod1_m > d.lod_band_m);
-        assert_eq!(d.model, "characters/rain/rain.glb");
+        assert_eq!(d.model, "characters/a1/a1.glb");
     }
 
     /// Still: idle. Walking pace: mostly the walk; jog pace: mostly the jog; sprinting: the sprint; crouched: the crouch
@@ -1858,23 +1866,32 @@ mod tests {
         }
     }
 
-    /// A robot frame's `gun_offset` moves the gun off Rain's seat: shouldered, the butt sits at the pocket plus the
+    /// A robot frame's `gun_offset` moves the gun off the plain seat: shouldered, the butt sits at the pocket plus the
     /// offset; lowered (sprint, reload) the gun leaves the hand's place by the offset and the right hand follows it
-    /// onto the grip. Rain's own frame, or a robot frame whose body fell back to Rain, gets no offset.
+    /// onto the grip. A frame whose body fell back to the white robot gets the white robot's offset.
     #[test]
     fn a_robot_frame_moves_the_gun_by_its_offset() {
         use bevy::ecs::system::RunSystemOnce;
         let game = GameData::embedded();
         let rearview = game.frame("rearview");
         let offset = v3(rearview.gun_offset);
-        assert!(offset.x > 0.1 && offset.y < 0.0, "out to the right and down: {offset}");
-        assert_eq!(v3(game.frame("standard").gun_offset), Vec3::ZERO, "Rain keeps her pocket");
+        assert!(offset.x > 0.05 && offset.y < 0.0, "out to the right and down: {offset}");
+        let white = v3(game.frame("android").gun_offset);
         let loadout = |frame: &str| {
             PlayerLoadout(vetf_sim::player::Loadout::default_for(&game, vetf_net::MatchMode::Tdm).with_frame(frame))
         };
         let worn = |model: &str| RainBody { model: model.into() };
         assert_eq!(gun_offset(Some(&game), Some(&loadout("rearview")), &worn(&rearview.model)), offset);
-        assert_eq!(gun_offset(Some(&game), Some(&loadout("rearview")), &worn(FALLBACK_MODEL)), Vec3::ZERO, "on Rain");
+        assert_eq!(
+            gun_offset(Some(&game), Some(&loadout("rearview")), &worn(FALLBACK_MODEL)),
+            white,
+            "on the white robot"
+        );
+        assert_eq!(
+            gun_offset(Some(&game), Some(&loadout("rearview")), &worn("nobody")),
+            Vec3::ZERO,
+            "a body of no frame"
+        );
         assert_eq!(gun_offset(None, Some(&loadout("rearview")), &worn(&rearview.model)), Vec3::ZERO, "no data");
         // (the gun's place and turn, the right hand's socket, where the grip wants it) for a frame, lowered or not
         let held = |frame: &str, body: &str, lowered: f32| {
@@ -1900,11 +1917,11 @@ mod tests {
             (g, Vec3::from(hand), Vec3::from(grip))
         };
         for lowered in [0.0, 1.0] {
-            let (rain, ..) = held("standard", FALLBACK_MODEL, lowered);
+            let (plain, ..) = held("standard", "nobody", lowered);
             let (robot, hand, grip) = held("rearview", &rearview.model, lowered);
-            assert!(robot.rotation.abs_diff_eq(rain.rotation, 1e-5), "lowered {lowered}: the same turn");
+            assert!(robot.rotation.abs_diff_eq(plain.rotation, 1e-5), "lowered {lowered}: the same turn");
             // By the offset (shouldered, plus a different slide back along the bore: the left hand's reach changed).
-            let rest = robot.translation - rain.translation - robot.rotation * offset;
+            let rest = robot.translation - plain.translation - robot.rotation * offset;
             let slid = rest.dot(robot.rotation * Vec3::Z);
             assert!(rest.abs_diff_eq(robot.rotation * Vec3::Z * slid, 1e-4), "lowered {lowered}: off by {rest}");
             assert!(if lowered > 0.0 { slid.abs() < 1e-4 } else { slid.abs() <= data().hold.max_slide_m }, "{slid}");
@@ -1914,7 +1931,8 @@ mod tests {
                 hand.distance(grip)
             );
             let (fallback, ..) = held("rearview", FALLBACK_MODEL, lowered);
-            assert!(fallback.translation.abs_diff_eq(rain.translation, 1e-5), "lowered {lowered}: Rain stands in");
+            let (android, ..) = held("android", FALLBACK_MODEL, lowered);
+            assert!(fallback.translation.abs_diff_eq(android.translation, 1e-5), "lowered {lowered}: it stands in");
         }
     }
 
@@ -2074,20 +2092,20 @@ mod tests {
         assert_eq!(rig_key(RIG_ROOT), RIG_ROOT, "a bare suffix is a name of its own");
     }
 
-    /// A frame wears its own model when it can be drawn, else Rain, else nothing (capsules); the files follow the
-    /// model's id, and every model loads once, Rain first.
+    /// A frame wears its own model when it can be drawn, else the white robot, else nothing (capsules); the files follow the
+    /// model's id, and every model loads once, the white robot first.
     #[test]
-    fn a_frame_wears_its_model_or_falls_back_to_rain() {
+    fn a_frame_wears_its_model_or_falls_back_to_the_white_robot() {
         let all = |_: &str| true;
         assert_eq!(pick_model("r6", all), Some("r6"));
-        let only_rain = |k: &str| k == FALLBACK_MODEL;
-        assert_eq!(pick_model("r6", only_rain), Some(FALLBACK_MODEL), "a missing robot: Rain");
-        assert_eq!(pick_model("", only_rain), Some(FALLBACK_MODEL));
-        assert_eq!(pick_model("r6", |_| false), None, "not even Rain: capsules");
+        let only_white = |k: &str| k == FALLBACK_MODEL;
+        assert_eq!(pick_model("r6", only_white), Some(FALLBACK_MODEL), "a missing robot: the white one");
+        assert_eq!(pick_model("", only_white), Some(FALLBACK_MODEL));
+        assert_eq!(pick_model("r6", |_| false), None, "not even that: capsules");
         assert_eq!(model_files("c3"), ("characters/c3/c3.glb".to_string(), "characters/c3/c3_arms.glb".to_string()));
-        assert_eq!(model_files(FALLBACK_MODEL).0, data().model, "Rain's own file follows the same rule");
+        assert_eq!(model_files(FALLBACK_MODEL).0, data().model, "the fallback's file follows the same rule");
         let files = bodies();
-        assert_eq!(files[0], (FALLBACK_MODEL.to_string(), data().model.clone()), "Rain first: the fallback");
+        assert_eq!(files[0], (FALLBACK_MODEL.to_string(), data().model.clone()), "the fallback first");
         let frames = &GameData::embedded().frames;
         for f in &frames.frames {
             assert_eq!(files.iter().filter(|(id, _)| *id == f.model).count(), 1, "{}: its model once", f.id);
@@ -2126,46 +2144,6 @@ mod tests {
                     .collect()
             })
             .collect()
-    }
-
-    /// The points of a body's LOD0 that ride its `head` bone, at rest, in the player's axes (the scene turned to face
-    /// -Z like every body: +Y up, the model's front ahead).
-    fn head_points(json: &serde_json::Value, bin: &[u8]) -> Vec<Vec3> {
-        let nodes = json["nodes"].as_array().unwrap();
-        let joints = json["skins"][0]["joints"].as_array().unwrap();
-        let head = joints.iter().position(|j| nodes[j.as_u64().unwrap() as usize]["name"] == "head").unwrap() as f32;
-        let mesh = json["meshes"].as_array().unwrap().iter().find(|m| rig_key(m["name"].as_str().unwrap()) == LODS[0]);
-        let prim = &mesh.expect("LOD0")["primitives"][0]["attributes"];
-        let pos = accessor(json, bin, prim["POSITION"].as_u64().unwrap() as usize, 3);
-        let jnt = accessor(json, bin, prim["JOINTS_0"].as_u64().unwrap() as usize, 4);
-        let turn = face_ahead();
-        pos.iter().zip(&jnt).filter(|(_, j)| j[0] == head).map(|(p, _)| turn * Vec3::new(p[0], p[1], p[2])).collect()
-    }
-
-    /// REARVIEW's head boxes (`hitboxes.ron` `hammerhead`, the user's trade-off for its mirror) hold the whole head of
-    /// the R6 it wears at rest, the hammerhead bar's ends too, which the standard head box misses.
-    #[test]
-    fn rearviews_head_boxes_hold_r6s_head() {
-        use vetf_sim::hitbox::{Pose, zone_boxes};
-        let game = GameData::embedded();
-        let model = &game.frame("rearview").model;
-        let Some((json, bin)) = glb_at(&model_files(model).0) else { return };
-        let head = head_points(&json, &bin);
-        assert!(head.len() > 200, "{} points", head.len());
-        let (lo, hi) = head.iter().fold((f32::MAX, f32::MIN), |(lo, hi), p| (lo.min(p.x), hi.max(p.x)));
-        assert!(hi - lo > 0.42, "the hammerhead is {} m wide", hi - lo);
-        let heads = |body: u8| {
-            zone_boxes(&game, &Pose::new(Vec3::ZERO, 0.0, Stance::Stand).with_body(body))
-                .filter(|b| b.zone == Zone::Head)
-                .collect::<Vec<_>>()
-        };
-        let wide = heads(game.body_of("rearview"));
-        for p in &head {
-            assert!(wide.iter().any(|b| b.contains(*p, 0.02)), "{p} outside REARVIEW's head boxes");
-        }
-        let plain = heads(0);
-        let outside = head.iter().filter(|p| !plain.iter().any(|b| b.contains(**p, 0.02))).count();
-        assert!(outside > head.len() / 10, "the standard head misses the bar's ends ({outside} points)");
     }
 
     /// Each node's place from its GLB scene's root (glTF axes) and how many nodes are above it.
@@ -2407,7 +2385,7 @@ mod tests {
     /// frame, looking level, after `pose_rain` seats the gun with the frame's `gun_offset` and puts the hands on it),
     /// no point of any stock's bounds (5 mm in from its faces) is inside a shell of the robot's chest, waist or
     /// shoulders, for every gun with a stock (the Mako with its UGL too); the right hand holds the grip and the left
-    /// reaches the support. With Rain's pocket and no offset (a frame that wears Rain, on the robot), the Mako's stock
+    /// reaches the support. With no offset, the Mako's stock
     /// sinks into the chest: the check sees what the review saw.
     /// Every gun with a stock as the game shows it with no attachments chosen (its default magazine and stock), and
     /// the Mako with its UGL: (name, grips, the stock's mesh corners). Empty when the gun models are not all there.
@@ -2477,7 +2455,7 @@ mod tests {
     /// frame, looking level, after `pose_rain` seats the gun with the frame's `gun_offset` and puts the hands on it),
     /// no point of any stock's bounds (5 mm in from its faces) is inside a shell of the robot's chest, waist or
     /// shoulders, for every gun with a stock (the Mako with its UGL too); the right hand holds the grip and the left
-    /// reaches the support. With Rain's pocket and no offset (a frame that wears Rain, on the robot), the Mako's stock
+    /// reaches the support. With no offset, the Mako's stock
     /// sinks into the chest: the check sees what the review saw.
     #[test]
     fn robot_frames_hold_their_stocks_outside_the_chest() {
@@ -2488,7 +2466,7 @@ mod tests {
         }
         let mut checked = 0;
         // A frame that holds no stocked gun (melee only or one-handed: SCRAP CLAW) is left out: its loadout refuses them.
-        for f in game.frames.frames.iter().filter(|f| f.model != FALLBACK_MODEL && !f.one_handed() && !f.melee_only()) {
+        for f in game.frames.frames.iter().filter(|f| !f.one_handed() && !f.melee_only()) {
             let Some((json, bin)) = glb_at(&model_files(&f.model).0) else { continue };
             let mut bad = Vec::new();
             // (one of a boss's crew carries his own gun, `bosses.ron`, and as a bot's body any of `bots.ron`'s)
@@ -2517,10 +2495,11 @@ mod tests {
                 checked += 1;
                 continue;
             }
-            let rain = game.frames.frames.iter().find(|r| r.model == FALLBACK_MODEL).unwrap();
+            let mut bare = game.clone();
+            bare.frames.frames.iter_mut().for_each(|f| f.gun_offset = (0.0, 0.0, 0.0));
             let (name, grips, stock) = &guns[0];
-            let (inside, ..) = seated(&game, (&json, &bin), (&f.model, &rain.id), grips, stock);
-            assert!(inside > 0, "{}: with Rain's pocket {name}'s stock should sink into the chest", f.model);
+            let (inside, ..) = seated(&bare, (&json, &bin), (&f.model, &f.id), grips, stock);
+            assert!(inside > 0, "{}: with no offset {name}'s stock should sink into the chest", f.model);
             checked += 1;
         }
         eprintln!("{checked} robot frames checked");
@@ -2553,6 +2532,219 @@ mod tests {
                 })
             })
             .collect()
+    }
+
+    /// Each node's transform `share` (0..1) of the way through a clip.
+    fn clip_nodes(json: &serde_json::Value, bin: &[u8], clip: &str, share: f32) -> Vec<Transform> {
+        let mut trs = rest_nodes(json);
+        let clip = json["animations"].as_array().unwrap().iter().find(|a| a["name"] == clip).unwrap();
+        for c in clip["channels"].as_array().unwrap() {
+            let node = c["target"]["node"].as_u64().unwrap() as usize;
+            let out = clip["samplers"][c["sampler"].as_u64().unwrap() as usize]["output"].as_u64().unwrap() as usize;
+            let path = c["target"]["path"].as_str().unwrap();
+            let keys = accessor(json, bin, out, if path == "rotation" { 4 } else { 3 });
+            let v = &keys[((keys.len() - 1) as f32 * share) as usize];
+            match path {
+                "translation" => trs[node].translation = Vec3::from_slice(v),
+                "rotation" => trs[node].rotation = Quat::from_slice(v).normalize(),
+                "scale" => trs[node].scale = Vec3::from_slice(v),
+                _ => {}
+            }
+        }
+        trs
+    }
+
+    /// The hitboxes match the models themselves, in every pose (hitboxes.ron `bones`, `render/hit_bones.rs`): with a
+    /// rifle in its hands as the game poses it (`pose_rain`), standing, running, crouched and sliding, looking level,
+    /// up and down, nearly every point of a player robot is inside its bone boxes (1.5 cm of slack), and the host,
+    /// which knows only the stance, takes a claim on any face of any of them.
+    #[test]
+    fn the_bone_boxes_hold_the_robots_in_every_pose() {
+        use bevy::ecs::system::RunSystemOnce;
+        use vetf_sim::hitbox::{Pose, claim_boxes};
+        let game = GameData::embedded();
+        let guns = stocked_guns(&game);
+        let Some((_, grips, _)) = guns.first() else { return };
+        let slack = game.combat.shot_validation.hitbox_inflate_m;
+        let mut bad = Vec::new();
+        for id in ["android", "rearview", "workframe"] {
+            let f = game.frame(id);
+            let Some((json, bin)) = glb_at(&model_files(&f.model).0) else { continue };
+            let body = game.body_of(id);
+            let boxes = game.hitboxes.bones(body);
+            let joints: Vec<String> = json["skins"][0]["joints"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|j| json["nodes"][j.as_u64().unwrap() as usize]["name"].as_str().unwrap().to_string())
+                .collect();
+            let joints: Vec<&str> = joints.iter().map(String::as_str).collect();
+            for (clip, share, stance) in [
+                ("Idle", 0.0, Stance::Stand),
+                ("Jog_F", 0.25, Stance::Stand),
+                ("Jog_B", 0.75, Stance::Stand),
+                ("Crouch_Idle", 0.0, Stance::Crouch),
+                ("Crouch_F", 0.5, Stance::Crouch),
+                ("Slide", 0.0, Stance::Slide),
+            ] {
+                for pitch in [-1.0_f32, 0.0, 1.0] {
+                    let mut world = World::new();
+                    world.insert_resource(data().clone());
+                    world.insert_resource(Data(std::sync::Arc::new(game.clone())));
+                    let (nodes, _) = body_world(&mut world, (&json, &bin), &game, (&f.model, id), grips.clone());
+                    for (e, t) in nodes.iter().zip(clip_nodes(&json, &bin, clip, share)) {
+                        *world.get_mut::<Transform>(*e).unwrap() = t;
+                    }
+                    world.query::<&mut PlayerLook>().iter_mut(&mut world).for_each(|mut l| l.pitch = pitch);
+                    world.run_system_once(pose_rain).unwrap();
+                    let at: Vec<Affine3A> =
+                        boxes.iter().map(|b| placed(&world, nodes[node_index(&json, &b.bone)])).collect();
+                    let points = posed_points(&world, &json, &bin, &nodes, &joints);
+                    let into: Vec<Affine3A> = at.iter().map(Affine3A::inverse).collect();
+                    let held = points
+                        .iter()
+                        .filter(|p| {
+                            into.iter().zip(boxes).any(|(m, b)| {
+                                let l = m.transform_point3(**p) - Vec3::from(b.center);
+                                l.abs().cmple(Vec3::from(b.half) + 0.015).all()
+                            })
+                        })
+                        .count() as f32
+                        / points.len() as f32;
+                    let pose = Pose::new(Vec3::ZERO, 0.0, stance).with_body(body);
+                    let host: Vec<_> = claim_boxes(&game, &pose).collect();
+                    let mut refused = Vec::new();
+                    for (m, b) in at.iter().zip(boxes) {
+                        for side in [Vec3::X, Vec3::NEG_X, Vec3::Y, Vec3::NEG_Y, Vec3::Z, Vec3::NEG_Z] {
+                            let p = m.transform_point3(Vec3::from(b.center) + Vec3::from(b.half) * side);
+                            if !host.iter().any(|h| h.zone == b.zone && h.contains(p, slack)) {
+                                refused.push(format!("{} at {p:.2}", b.bone));
+                            }
+                        }
+                    }
+                    println!("{id} {clip} pitch {pitch}: {:.1}% held, refused {refused:?}", held * 100.0);
+                    if held < 0.95 || !refused.is_empty() {
+                        bad.push(format!("{id} {clip} {pitch}: {:.1}% held, refused {refused:?}", held * 100.0));
+                    }
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{bad:#?}");
+    }
+
+    /// One upright box around the points of each zone (arms and legs per side), less a sliver at each end.
+    fn upright_boxes(poses: &[(f32, [Vec<Vec3>; 6])]) -> Vec<(Vec3, Vec3)> {
+        (0..6)
+            .map(|z| {
+                let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN);
+                for (tall, zones) in poses {
+                    for a in 0..3 {
+                        let mut v: Vec<f32> = zones[z].iter().map(|p| p[a]).collect();
+                        v.sort_by(f32::total_cmp);
+                        let (cut, k) = (v.len() / 200, if a == 1 { *tall } else { 1.0 });
+                        lo[a] = lo[a].min(v[cut] / k);
+                        hi[a] = hi[a].max(v[v.len() - 1 - cut] / k);
+                    }
+                }
+                ((lo + hi) / 2.0, (hi - lo) / 2.0)
+            })
+            .collect()
+    }
+
+    /// Prints the upright boxes of hitboxes.ron (`boxes`, `crouch`, `slide`, `reach`) for the frames in `VETF_FIT`
+    /// (default: the player robots), from the bodies as the game draws them: the clip, then the spine onto the look
+    /// and the arms onto the gun (`pose_rain`). The clips alone do not show that: crouched, the game turns the chest
+    /// and the head back up from where the clip leans them. The boxes on the bones come from
+    /// tools/hitboxes/fit_hitboxes.py. `cargo test -p val_etf print_the_stance_boxes -- --ignored --nocapture`
+    #[test]
+    #[ignore = "a tool: prints hitboxes to paste into hitboxes.ron"]
+    fn print_the_stance_boxes() {
+        use bevy::ecs::system::RunSystemOnce;
+        let game = GameData::embedded();
+        let guns = stocked_guns(&game);
+        let grips = &guns.first().expect("the gun models").1;
+        let ids = std::env::var("VETF_FIT").unwrap_or("android,rearview,workframe".into());
+        let up = data().aim.max_pitch_deg.to_radians();
+        let capsule = &game.movement.capsule;
+        let (low, slid) = (capsule.height_crouch / capsule.height_stand, capsule.height_slide / capsule.height_stand);
+        for id in ids.split(',') {
+            let f = game.frame(id);
+            let (json, bin) = glb_at(&model_files(&f.model).0).expect("the frame's model");
+            // Each bone with its zone and side: the nearest named bone above it.
+            let zone = |mut i: usize| loop {
+                let n = json["nodes"][i]["name"].as_str().unwrap_or("");
+                let side = usize::from(n.ends_with("_r"));
+                match n {
+                    "head" | "neck_01" => return 0,
+                    "pelvis" | "spine_01" | "spine_02" | "spine_03" | "clavicle_l" | "clavicle_r" | "root" => return 1,
+                    _ if ["upperarm_", "lowerarm_", "hand_"].iter().any(|b| n.starts_with(b)) => return 2 + side,
+                    _ if ["thigh_", "calf_", "foot_", "ball_"].iter().any(|b| n.starts_with(b)) => return 4 + side,
+                    _ => i = parent_of(&json, i).expect("a bone of the shared skeleton"),
+                }
+            };
+            let mut bones: [Vec<&str>; 6] = default();
+            for j in json["skins"][0]["joints"].as_array().unwrap() {
+                let i = j.as_u64().unwrap() as usize;
+                bones[zone(i)].push(json["nodes"][i]["name"].as_str().unwrap());
+            }
+            let pose = |clip: &str, share: f32, pitch: f32, legs_yaw: f32, lowered: f32, tall: f32| {
+                let mut world = World::new();
+                world.insert_resource(data().clone());
+                world.insert_resource(Data(std::sync::Arc::new(game.clone())));
+                let (nodes, _) = body_world(&mut world, (&json, &bin), &game, (&f.model, id), grips.clone());
+                for (e, t) in nodes.iter().zip(clip_nodes(&json, &bin, clip, share)) {
+                    *world.get_mut::<Transform>(*e).unwrap() = t;
+                }
+                world.query::<&mut PlayerLook>().iter_mut(&mut world).for_each(|mut l| l.pitch = pitch);
+                world.query::<&mut AnimState>().iter_mut(&mut world).for_each(|mut s| {
+                    s.legs_yaw = legs_yaw;
+                    s.lowered = lowered;
+                });
+                world.run_system_once(pose_rain).unwrap();
+                // Only what the boxes on the bones hold: an antenna does not make the chest a head taller.
+                let own = game.hitboxes.bones(game.body_of(id));
+                let into: Vec<Affine3A> =
+                    own.iter().map(|b| placed(&world, nodes[node_index(&json, &b.bone)]).inverse()).collect();
+                let held = |p: &Vec3| {
+                    into.iter().zip(own).any(|(m, b)| {
+                        (m.transform_point3(*p) - Vec3::from(b.center)).abs().cmple(Vec3::from(b.half) + 0.002).all()
+                    })
+                };
+                let of_zone = |b: &Vec<&str>| {
+                    posed_points(&world, &json, &bin, &nodes, b).into_iter().filter(held).collect::<Vec<_>>()
+                };
+                (tall, bones.each_ref().map(of_zone))
+            };
+            let still = |clip: &str| [0.0, 0.3, 0.6].map(|s| pose(clip, s, 0.0, 0.0, 0.0, 1.0));
+            let mut any = Vec::new();
+            for (clip, tall) in [("Idle", 1.0), ("Crouch_Idle", low), ("Slide", slid)] {
+                any.extend([-up, -up / 2.0, up / 2.0, up].map(|p| pose(clip, 0.0, p, 0.0, 0.0, tall)));
+            }
+            for (clip, tall) in [("Jog_F", 1.0), ("Jog_B", 1.0), ("Crouch_F", low)] {
+                for share in [0.0, 0.25, 0.5, 0.75] {
+                    any.extend([-up, 0.0, up].map(|p| pose(clip, share, p, 0.0, 0.0, tall)));
+                    any.extend([-1.57, 1.57].map(|yaw| pose(clip, share, 0.0, yaw, 0.0, tall)));
+                }
+            }
+            any.extend([0.0, 0.25, 0.5, 0.75].map(|s| pose("Sprint_F", s, 0.0, 0.0, 1.0, 1.0)));
+            println!("FIT {id}");
+            for (name, poses) in [
+                ("boxes", still("Idle").to_vec()),
+                ("crouch", still("Crouch_Idle").to_vec()),
+                ("slide", still("Slide").to_vec()),
+                ("reach", any),
+            ] {
+                println!("            {name}: [");
+                for ((c, h), z) in upright_boxes(&poses).iter().zip(["head", "torso", "arms", "arms", "legs", "legs"]) {
+                    println!(
+                        "                (zone: {z}, center: ({:.3}, {:.3}, {:.3}), half: ({:.3}, {:.3}, {:.3})),",
+                        c.x, c.y, c.z, h.x, h.y, h.z
+                    );
+                }
+                println!("            ],");
+            }
+        }
+        println!("FIT end");
     }
 
     /// SCRAP CLAW's hitboxes match its shape (DIRECTION_LOG 30; hitboxes.ron `claw`): with the claw hanging as the
@@ -2725,7 +2917,7 @@ mod tests {
         };
         for (id, file) in bodies() {
             if !assets_root().join(&file).exists() {
-                assert_ne!(id, FALLBACK_MODEL, "Rain is the fallback: she must be there");
+                assert_ne!(id, FALLBACK_MODEL, "the fallback must be there");
                 assert_eq!(pick_model(&id, |k| k == FALLBACK_MODEL), Some(FALLBACK_MODEL));
                 continue;
             }
@@ -2771,7 +2963,7 @@ mod tests {
             }
             assert_eq!(json["skins"].as_array().unwrap().len(), 1, "{id}: one skeleton for both LODs");
             if let Some(rain) = &rain {
-                assert_eq!(joints(&json), joints(rain), "{id}: Rain's skeleton, bone for bone");
+                assert_eq!(joints(&json), joints(rain), "{id}: the same skeleton, bone for bone");
             }
         }
     }

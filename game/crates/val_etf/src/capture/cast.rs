@@ -86,6 +86,7 @@ pub fn place(world: &mut World, cast: &Cast) {
     for e in old {
         world.entity_mut(e).despawn();
     }
+    world.insert_resource(crate::render::hit_bones::ShowHitboxes(cast.hitboxes));
     let scan = |s: &super::job::CastScan| (design_to_bevy(s.from.into()), s.t);
     let loot = cast.loot.as_ref().map(|l| (l.seed, l.scan.as_ref().map(scan)));
     crate::world_loot::scanner::lay_for_picture(world, loot);
@@ -158,7 +159,7 @@ fn frame(world: &mut World, data: &vetf_sim::GameData, id: u64, f: &CastFrame) {
             }
         }
     };
-    let mut loadout = loadout;
+    let mut loadout = vetf_sim::player::Loadout { pack: f.pack.clone().unwrap_or_default(), ..loadout };
     if hidden {
         loadout.frame = f.frame.clone();
     }

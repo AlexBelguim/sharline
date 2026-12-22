@@ -103,7 +103,7 @@ pub struct Container {
     #[serde(default)]
     pub boxes: Vec<PartBox>,
     /// Which of its parts can be opened this match, bit k for part k (a container with no parts: bit 0). What cannot
-    /// stands there shut, and only the host knows (the loot scanner, DIRECTION_LOG 88).
+    /// stands there shut, and only the host knows (the loot scanner, DIRECTION_LOG 89).
     #[serde(default = "every_part")]
     pub live: u32,
 }

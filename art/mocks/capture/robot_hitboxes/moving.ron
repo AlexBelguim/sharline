@@ -1,0 +1,20 @@
+// The player robots with their hitboxes drawn over them (render/hit_bones.rs), in the poses the game shows.
+// Red: head, yellow: torso, blue: arms, green: legs.
+(
+    map: "harbour_yard",
+    out: "art/mocks/capture/robot_hitboxes",
+    size: (1600, 900),
+    standard: [],
+    cast: (
+        hitboxes: true,
+        frames: [
+            (frame: "android", at: (18.9, 58.2, 0.0), heading_deg: 120, speed: 5.0, pack: Some("none")),
+            (frame: "android", at: (20.3, 58.2, 0.0), heading_deg: 120, crouched: true, pack: Some("none")),
+            (frame: "android", at: (21.7, 58.2, 0.0), heading_deg: 120, pitch_deg: 45, pack: Some("none")),
+        ],
+    ),
+    shots: [
+        (name: "moving", eye: (20.3, 54.7, 1.4), look_at: (20.3, 58.2, 0.95), fov: 58,
+         note: "running, crouched and aiming up"),
+    ],
+)

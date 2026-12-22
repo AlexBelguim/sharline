@@ -1,0 +1,17 @@
+// The packs on the players' backs (val_etf/src/render/pack.rs, DIRECTION_LOG 82): every frame has the same port on its
+// back, and a pack plugs into it. Looks only (what a backpack holds is `inventory.ron`'s `bags`). Read at start.
+(
+    // A pack's model (`characters/packs/<model>.glb`, built by assets/characters/packs) and its size, by the id a loadout
+    // carries: a backpack of `inventory.ron`, or one of the packs below by its own name (picture jobs, `usual`).
+    packs: {
+        "bag_satchel": (model: "field", scale: 0.74),
+        "bag_daypack": (model: "field", scale: 0.86),
+        "bag_field": (model: "field"),
+        "bag_hauler": (model: "field", scale: 1.1),
+        "field": (model: "field"),
+        "module_m": (model: "module_m"),
+        "module_l": (model: "module_l"),
+    },
+    // What a body model wears in the modes without backpacks (deathmatch, the range). A model not named here: nothing.
+    usual: { "a1": "field", "r6": "module_m", "c3": "module_l" },
+)

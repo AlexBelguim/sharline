@@ -224,6 +224,11 @@ pub fn loadout_of(inv: &RaidInv, base: &Loadout, data: &GameData) -> (Loadout, G
     }
     // The throwable wheel: the THROW sockets (the knives stay the KNIFE's).
     l.throws = throws_of(inv, base.throws.knife);
+    // What others see on their back: the BACKPACK port's bag.
+    l.pack = match inv.port(Port::Bag).map(|b| &b.kind) {
+        Some(ItemKind::Bag { id, .. }) => id.clone(),
+        _ => crate::player::NO_PACK.to_string(),
+    };
     (l, map)
 }
 

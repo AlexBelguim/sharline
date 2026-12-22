@@ -18,6 +18,7 @@ Every coordinate is in metres on the frame's rest skeleton (Rain's T-pose with t
 RIGHT at -X); the left side is drawn and mirrored. `front` coordinates in the WX/WZ frames point to -Y.
 """
 import math
+import os
 
 import bmesh
 import bpy
@@ -89,7 +90,7 @@ LOOK = dict(
             _sheet("pack_back", "back", (-S_.PACK_X, S_.PACK_X), S_.PACK_Z, "cloth"),
             _sheet("pack_side", "side", (S_.PACK_F - S_.PACK_D, S_.PACK_F + S_.PACK_D), S_.PACK_Z, "cloth")],
 )
-SOCKETS = {"Back": ("spine_03", (0.0, 0.245, 1.24))}
+SOCKETS = {"Back": ("spine_03", (0.0, 0.115, 1.285))}  # the port's face, where a pack plugs in
 
 
 # ------------------------------------------------------------------------------------------------ shapes
@@ -281,13 +282,22 @@ def pin(k, c, normal, bone, r=0.0035):
 
 def build(k):
     torso(k)
-    pack(k)
+    if os.environ.get("VALETF_BACK") == "pack":  # the pack the reference picture has, for a side-by-side with it
+        pack(k)
+    else:  # bare, with the port the packs plug into
+        from frame_kin import port
+        port(k)
     hips(k)
     head(k)
     arms(k)
     legs(k)
     fit_legs(k)
     boots(k)
+    hands(k)
+    finish(k)
+
+
+def hands(k):
     k.hand(z_palm="graphite", z_back="gunmetal", z_finger="graphite", z_knuckle="graphite", width=1.0)
     # One ivory plate over the back of the hand.
     F = k.bone_frame("hand_l")
@@ -298,7 +308,10 @@ def build(k):
             G = k.bone_frame(f"{f}_{n_}_l")
             ln = k.length(f"{f}_{n_}_l")
             k.add(box(G, (ln * 0.52, 0.0, h), (ln * 0.27, 0.0062, 0.0022), bevel=0.0012), f"{f}_{n_}_l", "white", lod1=False)
-    # A cut can leave a face doubled on the same corners: keep one of each.
+
+
+def finish(k):
+    """A cut can leave a face doubled on the same corners: keep one of each."""
     for i, (verts, faces, *rest) in enumerate(k.parts):
         seen = {frozenset(f): f for f in faces if len(set(f)) > 2}
         k.parts[i] = (verts, list(seen.values()), *rest)

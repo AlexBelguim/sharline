@@ -497,12 +497,15 @@ pub struct Cast {
     pub frames: Vec<CastFrame>,
     #[serde(default)]
     pub machines: Vec<CastMachine>,
+    /// The players' hitboxes drawn over them (`render/hit_bones.rs`).
+    #[serde(default)]
+    pub hitboxes: bool,
     /// The map's loot, laid as a raid lays it, and maybe a loot scan over it.
     #[serde(default)]
     pub loot: Option<CastLoot>,
 }
 
-/// `loot: (seed: 7, scan: (from: (x, y, z), t: 1.0))`: what a raid of that seed lays, and a loot scan (DIRECTION_LOG 88)
+/// `loot: (seed: 7, scan: (from: (x, y, z), t: 1.0))`: what a raid of that seed lays, and a loot scan (DIRECTION_LOG 89)
 /// from an eye at `from`, held `t` seconds after the key.
 #[derive(Debug, Clone, PartialEq, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
@@ -564,6 +567,9 @@ pub struct CastFrame {
     /// crane swinging at that frame.
     #[serde(default)]
     pub boss: Option<CastBoss>,
+    /// The pack on its back (a row of `pack_look.ron`, or "none"); default: the frame's usual one.
+    #[serde(default)]
+    pub pack: Option<String>,
 }
 
 /// What a boss in a picture is doing: `Some((hook: "drag", swing_s: Some(2.2)))`.

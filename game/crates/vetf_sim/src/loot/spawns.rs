@@ -11,7 +11,7 @@
 //! The result is each spot that is there with its box type (or table) in `loot_table` and its chance spent, ready for
 //! [`crate::inventory::world::plan_spot`].
 //!
-//! With the **loot scanner** ([`roll_standing`], DIRECTION_LOG 88) every container stands every match and the same rolls
+//! With the **loot scanner** ([`roll_standing`], DIRECTION_LOG 89) every container stands every match and the same rolls
 //! say only whether it is in play. What it is comes from a roll of its own, so its looks give nothing away.
 
 use crate::build_mode::{LootGroup, LootSpot};

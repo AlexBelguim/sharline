@@ -22,7 +22,6 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-// (56 belongs to work not merged yet)
 pub const PROTOCOL_VERSION: u64 = 57;
 
 /// netcode.io protocol id shared by host and clients.
@@ -1073,7 +1072,7 @@ impl Plugin for ProtocolPlugin {
         // The machines (DIRECTION_LOG 52: HOUND and SKITTER), their components and news: `machines.rs`.
         crate::machines::register(app);
         crate::boss::register(app);
-        // The loot scanner (DIRECTION_LOG 88): `loot_scan.rs`.
+        // The loot scanner (DIRECTION_LOG 89): `loot_scan.rs`.
         crate::loot_scan::register(app);
         // What bots say (AI_REWORK 6): `bots.rs`.
         crate::bots::register(app);
@@ -1552,6 +1551,7 @@ mod tests {
              52 ship materials (ItemKind::Material), 53 the liquid shield (Vitals::shield, LoadoutChoice::tank, tank items, no halo sockets), \
              54 the harbour boss and his crew (Team::C, BossShow, causes Hook and Crane), \
              55 the link spike (ThrowNews::KnifeHit stuck_s, GroundItem::tip), \
+             56 the worn backpack everyone sees (Loadout::pack), \
              57 the loot scanner (loot_scan: LootScanAsk, LootScanFound, LootNear, LootScanHeard; WorldContainer::boxes, \
              ContainerView::of)"
         );

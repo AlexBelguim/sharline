@@ -28,7 +28,7 @@ use lightyear::prelude::*;
 use std::sync::Arc;
 use vetf_net::*;
 use vetf_sim::data::{AttachmentCategory, ShotSignature};
-use vetf_sim::hitbox::{self, HitClaim, PelletHit, Pose};
+use vetf_sim::hitbox::{HitClaim, PelletHit, Pose};
 use vetf_sim::input::{Buttons, MAX_PITCH};
 use vetf_sim::items::{ItemScope, encode_pick};
 use vetf_sim::recoil::ViewRecoil;
@@ -981,13 +981,27 @@ fn fire_claims(
     interp: Option<Res<InterpolationTimeline>>,
     me: Query<(&PlayerLoadout, &PlayerInfo, Option<&PlayerWeapon>), With<Controlled>>,
     others: Query<
-        (&PlayerId, &PlayerInfo, &PlayerMove, &PlayerLook, &Vitals, Option<&PlayerLoadout>, Option<&PlayerItems>),
+        (
+            Entity,
+            &PlayerId,
+            &PlayerInfo,
+            &PlayerMove,
+            &PlayerLook,
+            &Vitals,
+            Option<&PlayerLoadout>,
+            Option<&PlayerItems>,
+        ),
         Without<Controlled>,
     >,
+    drawn: crate::render::hit_bones::DrawnBodies,
     mut senders: Query<&mut MessageSender<ShotClaim>, With<Client>>,
     mut control: ResMut<LocalControl>,
     mut feedback: ResMut<Feedback>,
-    (my_id, targets, machines): (Query<&PlayerId, With<Controlled>>, Query<&DrillTarget>, crate::machines::shots::MachineShots),
+    (my_id, targets, machines): (
+        Query<&PlayerId, With<Controlled>>,
+        Query<&DrillTarget>,
+        crate::machines::shots::MachineShots,
+    ),
 ) {
     let Some(level) = level else { return };
     let Some((loadout, my_info, weapon)) = me.iter().next() else { return };
@@ -1040,7 +1054,7 @@ fn fire_claims(
             let flight = data.penetration.trace(&level.world, s.origin, dir, range, round);
             let world_t = flight.end;
             let mut best: Option<(u64, vetf_sim::Zone, f32, Pose)> = None;
-            for (id, info, mv, look, vitals, lo, it) in &others {
+            for (them, id, info, mv, look, vitals, lo, it) in &others {
                 if vitals.health.dead || (my_info.team.is_some() && info.team == my_info.team) {
                     continue;
                 }
@@ -1052,7 +1066,7 @@ fn fire_claims(
                     _ => 0,
                 };
                 let pose = Pose::new(mv.0.pos, look.yaw, mv.0.stance).with_body(body);
-                if let Some((zone, t)) = hitbox::raycast(&data, &pose, s.origin, dir, world_t)
+                if let Some((zone, t)) = drawn.raycast(&data, them, &pose, s.origin, dir, world_t)
                     && best.is_none_or(|b| t < b.2)
                 {
                     best = Some((id.0, zone, t, pose));
@@ -1255,7 +1269,10 @@ fn receive_feedback(
     for mut rx in &mut fx {
         for s in rx.receive() {
             // How the shooter's gun shows (round 5): a suppressor hides the flash and dims the tracer.
-            let gun = loadouts.iter().find(|(id, ..)| id.0 == s.shooter).map(|(_, lo, w)| w.map_or(&lo.0.weapon, |w| lo.0.held(&w.0)));
+            let gun = loadouts
+                .iter()
+                .find(|(id, ..)| id.0 == s.shooter)
+                .map(|(_, lo, w)| w.map_or(&lo.0.weapon, |w| lo.0.held(&w.0)));
             let sig = gun.map_or_else(ShotSignature::default, |g| g.signature(&data));
             // How far the gun reaches (an energy beam ending short of it, not on a wall, ended on a body).
             let reach = gun.map_or(f32::MAX, |g| g.spec(&data).max_range_m);

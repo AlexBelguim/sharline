@@ -1199,6 +1199,26 @@ pub struct HitboxProfile {
     /// Boxes of its own (a body shaped differently); empty: the standard boxes.
     #[serde(default)]
     pub boxes: Vec<HitboxSpec>,
+    /// Its boxes crouched and sliding, fitted to the model in that stance; empty: `boxes`, their height scaled.
+    #[serde(default)]
+    pub crouch: Vec<HitboxSpec>,
+    #[serde(default)]
+    pub slide: Vec<HitboxSpec>,
+    /// More room the host allows a claimed hit (the arms out on a gun, up or down with the look), standing.
+    #[serde(default)]
+    pub reach: Vec<HitboxSpec>,
+    /// Its boxes on the bones of the drawn body, which the shooter's own game tests (`render/hit_bones.rs`).
+    #[serde(default)]
+    pub bones: Vec<BoneBox>,
+}
+
+/// A hitbox carried by a bone, in the bone's own space (metres).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BoneBox {
+    pub zone: Zone,
+    pub bone: String,
+    pub center: (f32, f32, f32),
+    pub half: (f32, f32, f32),
 }
 
 /// The standard hitbox profile's id (`hitboxes.ron` `boxes`).
@@ -1221,6 +1241,31 @@ impl HitboxFile {
             Some(p) => (&p.boxes, p.scale),
             None => (&self.boxes, (1.0, 1.0, 1.0)),
         }
+    }
+
+    fn profile(&self, body: u8) -> Option<&HitboxProfile> {
+        self.profiles.get(body.checked_sub(1)? as usize)
+    }
+
+    /// Body `body`'s own boxes for a stance, when it has them (they are not scaled by the stance's height).
+    pub fn stance(&self, body: u8, stance: crate::movement::Stance) -> Option<&[HitboxSpec]> {
+        let p = self.profile(body)?;
+        let own = match stance {
+            crate::movement::Stance::Stand => return None,
+            crate::movement::Stance::Crouch => &p.crouch,
+            crate::movement::Stance::Slide => &p.slide,
+        };
+        (!own.is_empty()).then_some(own)
+    }
+
+    /// Body `body`'s boxes on the drawn body's bones (none: a profile without them).
+    pub fn bones(&self, body: u8) -> &[BoneBox] {
+        self.profile(body).map_or(&[], |p| &p.bones)
+    }
+
+    /// The extra room the host allows a claimed hit on body `body`.
+    pub fn reach(&self, body: u8) -> &[HitboxSpec] {
+        self.profile(body).map_or(&[], |p| &p.reach)
     }
 
     /// Profile ids once each (none `standard`), positive finite scales, and own boxes with a head and a torso.

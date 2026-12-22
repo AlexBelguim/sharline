@@ -4602,7 +4602,7 @@ design/systems/ENEMIES.md C2. Numbers in `data/bosses.ron`; code in `vetf_sim::b
 - Deaths by them read as `DeathCause::Hook` and `DeathCause::Crane`; protocol 54.
 - **Hitboxes** are still the player's boxes scaled (`hitboxes.ron`), until the boxes that sit on the drawn bones are in.
 
-## 115. The loot scanner (2026-12-22, DIRECTION_LOG 88)
+## 115. The loot scanner (2026-12-22, DIRECTION_LOG 89)
 The rules are in `design/systems/LOOT_SPAWNS.md` ("The loot scanner"). How it is built:
 - **On in raids** (`LootRules::scanner`, `world_loot::scanner::has_scanner`); off everywhere else, where nothing changed.
 - **`Container::live`**: which parts can be opened, host only. `WorldContainer::empty` is never set for a scanner match's
@@ -4648,3 +4648,22 @@ DIRECTION_LOG 87. Network protocol 55.
 - **`bank_shots`** (`frames.ron`): the drawing goes on past a wall bounce (REARVIEW); for others it stops at the wall.
 - Known gaps: a spike in a door or a crane stays where it was when that moves; the forearm does not open (the robots'
   models have no moving plates there yet).
+
+## 122. Hitboxes on the drawn body, and RAIN out of the game (2026-12-22)
+
+The user: "could we make sure the hitboxes are the same like the models themself?", "remove the rain model form the game".
+Network protocol 56 (with the worn packs).
+
+- **Your own shots meet the body you see** (`render/hit_bones.rs`): each player robot has about 25 boxes that hang on its bones
+  (`hitboxes.ron` `bones`), so they move with it in every pose. Your game tests your bullets against them.
+- **The host** draws nobody. It checks a claimed hit against the stance's own boxes (`boxes`, `crouch`, `slide`) and the
+  profile's `reach`, which holds every pose a body can take (looking up and down, striding, strafing). `reach` is wide:
+  it keeps fair hits from being refused and stops only claims well off the body.
+- **Bots, knives** and everything else on the host meet the stance's boxes, now fitted to the robot as the game poses it.
+- A body that is not drawn, or whose profile has no `bones` (the dockers and the boss for now), is hit on its upright
+  boxes, as before.
+- **A model gets its boxes** from `tools/hitboxes/fit_hitboxes.py` (its head comment has the steps). The test
+  `the_bone_boxes_hold_the_robots_in_every_pose` checks them. To see them over the bodies: a capture job with
+  `cast: (hitboxes: true)`, like `art/mocks/capture/robot_hitboxes/job.ron`.
+- **RAIN is gone**: the white robot (`a1`) is the fallback body and arms, and what STANDARD and HOVER wear. Her source
+  stays in `assets/characters/rain`, since the robots' skeleton and clips are made from it. Bots wear the dockers (114).

@@ -36,7 +36,14 @@ pub struct Loadout {
     /// The frame (the body: `frames.ron`, see [`crate::frame`]) the host checked; empty: the default frame.
     #[serde(default)]
     pub frame: String,
+    /// The backpack on their back (an `inventory.ron` bag id; [`NO_PACK`]: an empty port). Empty: a mode without
+    /// backpacks, the frame shows its own usual pack. Only what others see: the pack's contents stay the inventory's.
+    #[serde(default)]
+    pub pack: String,
 }
+
+/// [`Loadout::pack`] of a player with nothing on their back's port.
+pub const NO_PACK: &str = "none";
 
 impl Loadout {
     /// A gun and a shield tank of `grade` (0: none), with `mode`'s healing kit for it.
@@ -50,6 +57,7 @@ impl Loadout {
             kit: data.items.kit(mode, grade),
             throws: ThrowKit::default(),
             frame: String::new(),
+            pack: String::new(),
         }
     }
 

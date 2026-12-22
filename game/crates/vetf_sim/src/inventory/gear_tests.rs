@@ -88,6 +88,13 @@ fn the_loadout_follows_the_inventory() {
     assert_eq!(l.weapon.spec(&d).id, "ar7_mako");
     assert_eq!(l.sidearm.as_ref().map(|s| s.spec(&d).id.as_str()), Some("fp57_wren"));
     assert_eq!(map.port_of(WeaponSlot::Sidearm), Some(Port::Sidearm));
+    // the backpack in the port is the one others see on their back
+    assert_eq!(l.pack, crate::player::NO_PACK);
+    let b = d.inventory.bags[0].clone();
+    let id = b.id.clone();
+    let kind = ItemKind::Bag { id: b.id, grid: Grid::new(b.grid.0, b.grid.1) };
+    inv.ports[Port::Bag.index()] = Some(Item::new(u.fresh(), kind));
+    assert_eq!(loadout_of(&inv, &base, &d).0.pack, id);
     // no gun at all: unarmed
     let mut empty = RaidInv::new(&d.inventory, (1, 2));
     empty.ports[Port::Tank.index()] = Some(tank(&mut u, 1));

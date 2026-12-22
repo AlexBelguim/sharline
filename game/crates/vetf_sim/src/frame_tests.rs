@@ -46,26 +46,26 @@ fn the_frames_load_with_known_passives_and_ultimates() {
             "docker_tallyman" => "dk2",
             "docker_winchman" => "dk3",
             "stevedore" => "stevedore",
-            _ => "rain",
+            _ => "a1", // STANDARD and HOVER wear the white robot
         };
         assert_eq!(frame.model, model, "{}", frame.id);
         assert!(d.hitboxes.body_index(&frame.hitbox).is_some(), "{}: its hitbox profile exists", frame.id);
     }
     let standard = f.get("standard").unwrap();
     assert_eq!((standard.passive_id(), standard.ultimate_id()), ("none", "none"));
-    assert_eq!((standard.hp_mult, standard.move_speed_mult, standard.hitbox.as_str()), (1.0, 1.0, "standard"));
+    assert_eq!((standard.hp_mult, standard.move_speed_mult, standard.hitbox.as_str()), (1.0, 1.0, "android"));
     let rear = f.get("rearview").unwrap();
     assert_eq!(rear.passive_id(), "none", "its rear-view mirror is gone (DIRECTION_LOG 42)");
     assert_eq!(rear.skill_note.as_deref(), Some("VISION SKILL: LATER"), "its slot says a vision skill comes later");
     assert_eq!((rear.model.as_str(), rear.name.as_str()), ("r6", "REARVIEW"), "it keeps its model and name");
-    assert_eq!(rear.hitbox, "hammerhead", "and its wider head");
+    assert_eq!(rear.hitbox, "rearview", "and its wider head");
     assert!(rear.ultimate.is_some_and(|u| u.kind == UltimateKind::Placeholder && !u.kind.has_effect()));
     let hover = f.get("hover").unwrap();
     assert!(hover.hidden && hover.ultimate.is_none() && hover.hp_mult < 1.0 && hover.hitbox == "compact");
     // WORKFRAME: STANDARD's numbers, no passive or ultimate yet.
     let work = f.get("workframe").unwrap();
     assert!(!work.hidden && work.passive.is_none() && work.ultimate.is_none() && !work.description.is_empty());
-    assert_eq!((work.hp_mult, work.move_speed_mult, work.hitbox.as_str()), (1.0, 1.0, "standard"));
+    assert_eq!((work.hp_mult, work.move_speed_mult, work.hitbox.as_str()), (1.0, 1.0, "workframe"));
     assert_eq!(work.name, "WORKFRAME");
 }
 
@@ -248,8 +248,8 @@ fn rearview_has_no_mirror() {
 #[test]
 fn a_compact_body_has_smaller_hitboxes() {
     let d = data();
-    let (standard, compact) = (d.body_of("standard"), d.body_of("hover"));
-    assert_eq!((standard, compact, d.body_of("rearview"), d.body_of("")), (0, 1, 2, 0));
+    let compact = d.body_of("hover");
+    assert_eq!((compact, d.body_of("standard")), (1, d.body_of("android")), "STANDARD wears the white robot");
     let at = Vec3::new(0.0, 0.0, -10.0);
     let big = Pose::new(at, 0.0, Stance::Stand);
     let small = big.with_body(compact);
@@ -268,39 +268,39 @@ fn a_compact_body_has_smaller_hitboxes() {
     assert_eq!(crate::hitbox::zone_at_height(&d, Stance::Stand, y), Zone::Torso, "the standard head starts higher");
 }
 
-/// REARVIEW's `hammerhead` profile (the user's trade-off for its mirror): the standard body with the head widened to
-/// R6's 0.44 m hammerhead bar. A ray through the bar's outer end hits REARVIEW's head and passes a standard body; below
-/// the bar and everywhere else it is the standard body; crouched, the bar comes down with it.
+/// REARVIEW's head is the widest to hit (its sensor bar), on boxes fitted to R6: a ray through the bar's outer end hits
+/// its head and passes the white robot's; crouched, the head comes down with the body.
 #[test]
-fn rearview_pays_for_its_mirror_with_a_wider_head() {
+fn rearview_has_a_wider_head_to_hit() {
     let d = data();
-    let wide = d.body_of("rearview");
     let at = Vec3::new(0.0, 0.0, -10.0);
-    let plain = Pose::new(at, 0.0, Stance::Stand);
-    let r6 = plain.with_body(wide);
-    let boxes = |p: &Pose, z: Zone| zone_boxes(&d, p).filter(|b| b.zone == z).collect::<Vec<_>>();
-    let heads = boxes(&r6, Zone::Head);
-    let half_x = heads.iter().map(|b| b.half.x).fold(0.0, f32::max);
-    assert!((0.21..=0.23).contains(&half_x), "the bar's half width: {half_x}");
-    let top = heads.iter().map(|b| b.center.y + b.half.y).fold(f32::MIN, f32::max);
-    let bottom = |hs: &[crate::hitbox::ZoneBox]| hs.iter().map(|b| b.center.y - b.half.y).fold(f32::MAX, f32::min);
-    assert!((top - 1.70).abs() < 0.01, "up to the bar's top: {top}");
-    assert!((bottom(&heads) - bottom(&boxes(&plain, Zone::Head))).abs() < 1e-4, "the head starts where it did");
-    for z in [Zone::Torso, Zone::Arms, Zone::Legs] {
-        assert_eq!(boxes(&r6, z), boxes(&plain, z), "{z:?} as the standard body's");
-    }
-    // The bar's end, 0.19 m out at the bar's height: REARVIEW's head; nothing of a standard body.
-    let eye = Vec3::new(0.19, 1.64, 0.0);
+    let white = Pose::new(at, 0.0, Stance::Stand).with_body(d.body_of("android"));
+    let r6 = white.with_body(d.body_of("rearview"));
+    let head = |p: &Pose| zone_boxes(&d, p).find(|b| b.zone == Zone::Head).unwrap();
+    assert!(head(&r6).half.x > 1.8 * head(&white).half.x, "{} m", head(&r6).half.x);
+    let eye = Vec3::new(0.19, 1.6, 0.0);
     assert_eq!(raycast(&d, &r6, eye, Vec3::NEG_Z, 50.0).map(|h| h.0), Some(Zone::Head));
-    assert_eq!(raycast(&d, &plain, eye, Vec3::NEG_Z, 50.0), None);
-    // Past the bar's end: nothing either.
-    assert_eq!(raycast(&d, &r6, Vec3::new(0.26, 1.64, 0.0), Vec3::NEG_Z, 50.0), None);
-    // Crouched, the bar comes down with the body: the standing bar height passes over it.
+    assert_eq!(raycast(&d, &white, eye, Vec3::NEG_Z, 50.0), None);
     let low = Pose { stance: Stance::Crouch, ..r6 };
     assert_eq!(raycast(&d, &low, eye, Vec3::NEG_Z, 50.0), None);
-    // A thrown knife's zone: the head starts at the same height.
-    assert_eq!(crate::hitbox::zone_at_height_on(&d, wide, Stance::Stand, 1.42), Zone::Head);
-    assert_eq!(crate::hitbox::zone_at_height_on(&d, wide, Stance::Stand, 1.39), Zone::Torso);
+}
+
+/// A robot's crouched and sliding boxes are its own, fitted to the model as the game poses it. The host's claim boxes add room and never take any away.
+#[test]
+fn the_robots_have_boxes_of_their_own_for_each_stance() {
+    let d = data();
+    for id in ["android", "rearview", "workframe"] {
+        let stand = Pose::new(Vec3::ZERO, 0.0, Stance::Stand).with_body(d.body_of(id));
+        let head = |stance| zone_boxes(&d, &Pose { stance, ..stand }).find(|b| b.zone == Zone::Head).unwrap().center;
+        let (up, crouched, sliding) = (head(Stance::Stand), head(Stance::Crouch), head(Stance::Slide));
+        assert!(up.y > crouched.y + 0.25 && crouched.y > sliding.y + 0.2, "{id}: {up} {crouched} {sliding}");
+        for stance in [Stance::Stand, Stance::Crouch, Stance::Slide] {
+            let pose = Pose { stance, ..stand };
+            let own: Vec<_> = zone_boxes(&d, &pose).collect();
+            let claims: Vec<_> = crate::hitbox::claim_boxes(&d, &pose).collect();
+            assert!(claims.len() > own.len() && own.iter().all(|b| claims.contains(b)), "{id} {stance:?}");
+        }
+    }
 }
 
 /// The host's lag-compensated check on REARVIEW's profile. A REARVIEW strafes at 6 m/s 20 m away; the shooter saw it
@@ -346,7 +346,7 @@ fn a_rewound_shot_on_the_hammerheads_end_is_a_head_hit() {
     let (shot, c) = claim(seen.pos + Vec3::new(0.5, 1.64, 0.0));
     assert!(matches!(validate_claim(&d, &world, &shot, &c, &rear, 100, 300.0), Verdict::Hit { zone: Zone::Head, .. }));
     assert_eq!(validate_claim(&d, &world, &shot, &c, &plain, 100, 300.0), Verdict::Rejected(Reject::Hitbox));
-    let (shot, c) = claim(seen.pos + Vec3::new(0.62, 1.64, 0.0));
+    let (shot, c) = claim(seen.pos + Vec3::new(0.95, 1.64, 0.0));
     assert_eq!(validate_claim(&d, &world, &shot, &c, &rear, 100, 300.0), Verdict::Rejected(Reject::Hitbox));
 }
 
@@ -577,7 +577,7 @@ fn the_claw_pries_crates_faster() {
 fn scrap_claws_left_arm_box_covers_the_claw() {
     let d = data();
     let body = d.body_of("scrap_claw");
-    assert_eq!(body, 3, "the third profile");
+    assert_ne!(body, 0, "a profile of its own");
     let plain = Pose::new(Vec3::ZERO, 0.0, Stance::Stand);
     let claw = plain.with_body(body);
     let left_arm =

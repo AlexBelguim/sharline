@@ -64,7 +64,7 @@ then picks that many of its spots, weighted by each spot's `spawn_chance`. The p
 
 All of it comes from the match seed and the ids, so a seed always lays the same map.
 
-## The loot scanner (raids; DIRECTION_LOG 88)
+## The loot scanner (raids; DIRECTION_LOG 89)
 
 In a raid from the menu the furniture is always there, and only the host knows what can be opened this match.
 
