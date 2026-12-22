@@ -4639,7 +4639,7 @@ DIRECTION_LOG 87. Network protocol 55.
 The user: "could we make sure the hitboxes are the same like the models themself?", "remove the rain model form the game".
 Network protocol 56 (with the worn packs).
 
-- **Your own shots meet the body you see** (`render/hit_bones.rs`): each player robot has 16 boxes that hang on its bones
+- **Your own shots meet the body you see** (`render/hit_bones.rs`): each player robot has about 25 boxes that hang on its bones
   (`hitboxes.ron` `bones`), so they move with it in every pose. Your game tests your bullets against them.
 - **The host** draws nobody. It checks a claimed hit against the stance's own boxes (`boxes`, `crouch`, `slide`) and the
   profile's `reach`, which holds every pose a body can take (looking up and down, striding, strafing). `reach` is wide:

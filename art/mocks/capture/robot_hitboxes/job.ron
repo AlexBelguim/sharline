@@ -11,14 +11,9 @@
             (frame: "android", at: (19.0, 58.2, 0.0), heading_deg: 160, pack: Some("none")),
             (frame: "rearview", at: (20.2, 58.2, 0.0), heading_deg: 165, pack: Some("none")),
             (frame: "workframe", at: (21.4, 58.2, 0.0), heading_deg: 170, pack: Some("none")),
-            (frame: "android", at: (23.6, 58.2, 0.0), heading_deg: 120, speed: 5.0, pack: Some("none")),
-            (frame: "android", at: (25.0, 58.2, 0.0), heading_deg: 120, crouched: true, pack: Some("none")),
-            (frame: "android", at: (26.4, 58.2, 0.0), heading_deg: 120, pitch_deg: 45, pack: Some("none")),
         ],
     ),
     shots: [
         (name: "standing", eye: (20.4, 54.9, 1.4), look_at: (20.2, 58.2, 0.95), fov: 56),
-        (name: "moving", eye: (25.0, 54.7, 1.4), look_at: (25.0, 58.2, 0.95), fov: 58,
-         note: "running, crouched and aiming up"),
     ],
 )

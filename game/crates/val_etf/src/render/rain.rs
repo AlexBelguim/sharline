@@ -2701,7 +2701,19 @@ mod tests {
                     s.lowered = lowered;
                 });
                 world.run_system_once(pose_rain).unwrap();
-                (tall, bones.each_ref().map(|b| posed_points(&world, &json, &bin, &nodes, b)))
+                // Only what the boxes on the bones hold: an antenna does not make the chest a head taller.
+                let own = game.hitboxes.bones(game.body_of(id));
+                let into: Vec<Affine3A> =
+                    own.iter().map(|b| placed(&world, nodes[node_index(&json, &b.bone)]).inverse()).collect();
+                let held = |p: &Vec3| {
+                    into.iter().zip(own).any(|(m, b)| {
+                        (m.transform_point3(*p) - Vec3::from(b.center)).abs().cmple(Vec3::from(b.half) + 0.002).all()
+                    })
+                };
+                let of_zone = |b: &Vec<&str>| {
+                    posed_points(&world, &json, &bin, &nodes, b).into_iter().filter(held).collect::<Vec<_>>()
+                };
+                (tall, bones.each_ref().map(of_zone))
             };
             let still = |clip: &str| [0.0, 0.3, 0.6].map(|s| pose(clip, s, 0.0, 0.0, 0.0, 1.0));
             let mut any = Vec::new();

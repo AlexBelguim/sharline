@@ -6,7 +6,8 @@ Works on any .glb on the shared skeleton (UE5 mannequin bone names): the player 
 Plain Python and numpy, no Blender. For every model it prints a hitbox profile for
 `game/assets/data/hitboxes.ron` (name it in the frame's `hitbox`, frames.ron):
 
-- `bones`: one box per body part, in the space of the bone that carries it (glTF axes, metres). A box moves and turns
+- `bones`: one to three boxes per body part (more where one would hold a lot of air: a wide sensor bar on a narrow
+  head, a neck), in the space of the bone that carries them (glTF axes, metres). A box moves and turns
   with its bone, so it sits on the drawn body in every pose. The shooter's own game tests its shots against these.
 
 The profile's upright boxes (`boxes`, `crouch`, `slide` for bots and knives, `reach` for the host's check of a claimed
@@ -30,6 +31,9 @@ import numpy as np
 
 # Share of a part's surface left out at each end of each axis.
 TRIM = 0.004
+# A part is cut in two where that leaves out at least this share of its box, up to BOXES boxes a part.
+SAVES = 0.2
+BOXES = 3
 # Surface points per model.
 POINTS = 60_000
 
@@ -121,6 +125,32 @@ def fit(points):
     return (lo + hi) / 2, (hi - lo) / 2, inside
 
 
+def volume(points):
+    return float(np.prod(fit(points)[1] * 2))
+
+
+def split(points):
+    """The part's points in up to BOXES groups, each cut the one that leaves out the most air."""
+    groups = [points]
+    while len(groups) < BOXES:
+        best = None
+        for g, mine in enumerate(groups):
+            whole = volume(mine)
+            for axis in range(3):
+                for at in np.quantile(mine[:, axis], np.linspace(0.08, 0.92, 29)):
+                    low = mine[:, axis] <= at
+                    if min(low.sum(), (~low).sum()) < 60:
+                        continue
+                    saved = whole - volume(mine[low]) - volume(mine[~low])
+                    if saved > SAVES * whole and (best is None or saved > best[0]):
+                        best = (saved, g, low)
+        if best is None:
+            break
+        _, g, low = best
+        groups[g : g + 1] = [groups[g][low], groups[g][~low]]
+    return groups
+
+
 def vec(v):
     return "(" + ", ".join(f"{x + 0.0:.3f}" for x in np.round(v, 3)) + ")"
 
@@ -148,10 +178,11 @@ def fit_model(path):
         if bone not in slot or len(mine) < 30:
             print(f"{Path(path).name}: nothing to fit for {part}")
             continue
-        center, half, cover = fit((mine @ bind[slot[bone]].T)[:, :3])
-        lines.append(
-            f'        (zone: {zone}, bone: "{bone}", center: {vec(center)}, half: {vec(half)}), // cover {cover:.0%}'
-        )
+        for piece in split((mine @ bind[slot[bone]].T)[:, :3]):
+            center, half, cover = fit(piece)
+            lines.append(
+                f'        (zone: {zone}, bone: "{bone}", center: {vec(center)}, half: {vec(half)}), // cover {cover:.0%}'
+            )
     lines += ["    ],"]
     return "\n".join(lines)
 
