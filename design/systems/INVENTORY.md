@@ -348,14 +348,17 @@ stays rotated.
 **The gun range:** the armory with no points, as today's range loadout (any core, a tier per arc, ammo per magazine).
 
 **Free runs** (`design/LORE.md`; proposal, question 10):
-- Your stash and your frame stay home. You drop as a **scrap robot** with a random kit from `inventory.ron`
-  `scrap_kits`:
+- Your stash and your frame stay home. A copy of your mind links into a **scrap robot** that is already lying
+  broken-down on the surface (Alex, 2026-12-22): no drop pod, and the ship gives you nothing. It still carries a random
+  kit from `inventory.ron` `scrap_kits`:
   - an L1-L2 gun on default parts;
   - 2-3 magazines;
   - 2-4 healing items;
   - maybe a satchel;
   - usually no halo.
 - Nothing of yours is at risk.
+- **It does not level you** (Alex, 2026-12-22): the copy plays the run, not you. So a free run never counts toward the
+  link level (section 8).
 - Extract brings the loot home, plus 1-3 **salvage** frame parts from the scrap robot (the lore's "in part" proposal),
   for the frame constructor later.
 - Dying loses the scrap kit. The link pocket still beams its contents up. The copy is never beamed back, so its link
