@@ -4,9 +4,7 @@
 //! `render::update_camera` takes): your pod's chase cam while you fall, a squad mate over the shoulder while your
 //! frame is down or beamed up, your own eyes otherwise.
 //!
-//! The pod is the campaign's own (original): a squat octagonal can with a scorched heat shield, a crane-yellow band
-//! and a hatch on its side. It is the map kit's `drop_pod` (`vetf_art::kit::mission`, KR-101), in the harbour's cel
-//! paints, its hatch on its own hinge so it can swing. Pods are scenery: nothing collides.
+//! House descent shell with one outboard hatch shared with battle royale.
 
 use crate::AppState;
 use crate::config::CurrentLevel;
@@ -14,36 +12,90 @@ use crate::royale::{CamPose, RoyaleCam};
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use lightyear::prelude::*;
-use std::collections::HashMap;
 use std::f32::consts::FRAC_PI_2;
-use vetf_art::harbour::mesh::ArtMesh;
-use vetf_art::harbour::{CelMaterial, HarbourArtData, Paint, material};
-use vetf_art::kit::mission;
 use vetf_net::*;
 use vetf_sim::input::view_dir;
-use vetf_sim::kit::solids::mission_m::{POD_HATCH_SWING, POD_HINGE};
+use vetf_sim::kit::solids::mission_m::POD_HATCH_SWING;
 use vetf_sim::level::Team;
 use vetf_sim::royale::landing::PodFall;
 
 pub(super) fn build(app: &mut App) {
-    app.add_systems(OnEnter(AppState::InGame), make_assets).add_systems(
-        Update,
-        (sync_pods, move_pods, camera.before(crate::render::UpdateCameraSet))
-            .chain()
-            .run_if(in_state(AppState::InGame)),
-    );
+    app.add_systems(FixedFirst, sync_solids.run_if(in_state(AppState::InGame)))
+        .add_systems(OnExit(AppState::InGame), clear_solids)
+        .add_systems(OnEnter(AppState::InGame), make_assets)
+        .add_systems(
+            Update,
+            (sync_pods, move_pods, camera.before(crate::render::UpdateCameraSet))
+                .chain()
+                .run_if(in_state(AppState::InGame)),
+        );
 }
 
-/// The pod's meshes, one per paint: the shell and the hatch (in its hinge's frame), and the brake flame.
+fn clear_solids(level: Option<Res<CurrentLevel>>) {
+    if let Some(level) = level {
+        level.world.set_pods(vec![]);
+    }
+}
+
+/// Derive collision from the replicated simulation, independent of render entities or available materials.
+#[allow(clippy::too_many_arguments)]
+fn sync_solids(
+    level: Option<Res<CurrentLevel>>,
+    timeline: Res<LocalTimeline>,
+    time: Res<Time<Fixed>>,
+    clocks: Query<&MatchClock>,
+    campaign: Query<&CampaignState>,
+    royale: Query<&RoyaleState>,
+    matches: Query<&MatchState>,
+    seats: Query<&RoyaleSeat>,
+    mut last: Local<Vec<(Vec3, Vec3)>>,
+) {
+    let Some(level) = level else { return };
+    let mut next = Vec::new();
+    if matches.iter().any(|m| m.mode.is_campaign() && m.phase != MatchPhase::Lobby)
+        && let Some(state) = campaign.iter().next()
+        && !state.drops.is_empty()
+        && let Some(f) = fall()
+    {
+        let (now, hz) = raid_now(&timeline, clocks.iter().next(), &time);
+        for d in &state.drops {
+            if since(now, d.start_tick, hz) >= f.fall_s() {
+                next.push((Vec3::from_array(d.at), f.door_dir()));
+            }
+        }
+    }
+    if matches.iter().any(|m| m.mode.is_royale() && m.phase != MatchPhase::Lobby)
+        && let Some(state) = royale.iter().next()
+    {
+        let d = &crate::royale::royale().drop;
+        if matches!(state.stage, RoyaleStage::Fight | RoyaleStage::Over)
+            || (state.stage == RoyaleStage::Drop && state.stage_left_s <= d.step_out_s)
+        {
+            if let Some(f) = PodFall::new(d) {
+                for seat in seats.iter().filter(|s| s.entrant) {
+                    if let Some(at) = seat.landing {
+                        next.push((at, f.door_dir()));
+                    }
+                }
+            }
+        }
+    }
+    if level.is_changed() || *last != next {
+        level
+            .world
+            .set_pods(next.iter().flat_map(|&(at, dir)| vetf_sim::royale::landing::pod_solids(at, dir)).collect());
+        *last = next;
+    }
+}
+
+/// Both scenes reference the same textures. The shell's origin is at the foot,
+/// the door's is on the knuckle (assets/props/house_pods/build_house_pods.py).
 #[derive(Resource)]
-struct PodAssets {
-    body: Vec<PodPart>,
-    hatch: Vec<PodPart>,
+pub(crate) struct PodAssets {
+    scenes: [Handle<WorldAsset>; 2],
     flame: Handle<Mesh>,
     fire: Handle<StandardMaterial>,
 }
-
-type PodPart = (Handle<Mesh>, Handle<CelMaterial>, bool);
 
 /// One pod: whose, where it lands, its launch tick.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
@@ -57,34 +109,16 @@ struct CampaignPod {
 struct PodBurn;
 
 #[derive(Component)]
-struct PodHatch;
+pub(crate) struct PodHatch;
 
 fn make_assets(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
-    cels: Option<ResMut<Assets<CelMaterial>>>,
+    server: Res<AssetServer>,
 ) {
-    let Some(mut cels) = cels else { return };
-    let cel = HarbourArtData::load().cel.uniform();
-    let mut mats: HashMap<Paint, Handle<CelMaterial>> = HashMap::new();
-    let mut parts = |mesh: ArtMesh| -> Vec<PodPart> {
-        mesh.into_meshes()
-            .into_iter()
-            .map(|(paint, mesh)| {
-                let mat = mats.entry(paint).or_insert_with(|| cels.add(material(paint, cel))).clone();
-                (meshes.add(mesh), mat, super::props::glows(paint))
-            })
-            .collect()
-    };
-    // The pod's frame here: the shield at the foot (y 0), the hatch on the front (-z). The kit's pod faces the
-    // design frame's +x: a quarter turn about the up axis brings its hatch to the front.
-    let mut body = ArtMesh::default();
-    vetf_art::kit::bake(&mission::pod_body_mesh(), Mat4::from_rotation_z(FRAC_PI_2), &mut body);
-    let (body, hatch) = (parts(body), parts(mission::pod_hatch_mesh()));
     commands.insert_resource(PodAssets {
-        body,
-        hatch,
+        scenes: [0, 1].map(|i| server.load(GltfAssetLabel::Scene(i).from_asset("models/house/descent.glb"))),
         flame: meshes.add(Cone::new(0.8, 2.6)),
         fire: materials.add(StandardMaterial {
             base_color: Color::srgba(1.0, 0.66, 0.3, 0.85),
@@ -96,14 +130,35 @@ fn make_assets(
     });
 }
 
-/// The hatch's hinge in the pod's frame, and the hatch's turn on it when it stands `open` (0 shut, 1 open).
-fn hinge() -> Vec3 {
-    let turn = Quat::from_rotation_y(FRAC_PI_2);
-    turn * vetf_art::harbour::mesh::to_bevy(Vec3::new(POD_HINGE.0, POD_HINGE.1, POD_HINGE.2))
+// The exported Blender front is -Y (+Z in glTF). Landing poses face Bevy -Z.
+const HINGE: Vec3 = Vec3::new(0.87, 0.52, -0.90);
+
+pub(crate) fn hatch_turn(open: f32) -> Quat {
+    Quat::from_rotation_y(std::f32::consts::PI - POD_HATCH_SWING * open.clamp(0., 1.))
 }
 
-fn hatch_turn(open: f32) -> Quat {
-    Quat::from_rotation_y(FRAC_PI_2 - POD_HATCH_SWING * open)
+fn spawn_shell(c: &mut ChildSpawnerCommands, a: &PodAssets, open: f32) {
+    c.spawn((WorldAssetRoot(a.scenes[0].clone()), Transform::from_rotation(hatch_turn(0.)), Visibility::Inherited));
+    c.spawn((
+        WorldAssetRoot(a.scenes[1].clone()),
+        Transform::from_translation(HINGE).with_rotation(hatch_turn(open)),
+        Visibility::Inherited,
+        PodHatch,
+    ));
+}
+
+/// Kit pieces face design +X. Use the same meshes and hinge as moving pods.
+pub(crate) fn placed_pod(commands: &mut Commands, assets: &PodAssets, base: Mat4, open: f32) -> Entity {
+    let pose = vetf_art::kit::design_to_bevy_transform(base) * Mat4::from_rotation_y(-FRAC_PI_2);
+    commands
+        .spawn((
+            Name::new("House descent pod"),
+            Transform::from_matrix(pose),
+            Visibility::Inherited,
+            DespawnOnExit(AppState::InGame),
+        ))
+        .with_children(|c| spawn_shell(c, assets, open))
+        .id()
 }
 
 /// The drop's fall (the same on every machine).
@@ -124,7 +179,7 @@ fn raid_now(timeline: &LocalTimeline, clock: Option<&MatchClock>, time: &Time<Fi
 
 fn sync_pods(
     assets: Option<Res<PodAssets>>,
-    states: Query<&CampaignState>,
+    states: Query<(&CampaignState, &MatchState)>,
     pods: Query<(Entity, &CampaignPod)>,
     mut commands: Commands,
 ) {
@@ -132,7 +187,8 @@ fn sync_pods(
     let want: Vec<CampaignPod> = states
         .iter()
         .next()
-        .map(|s| {
+        .filter(|(_, m)| m.mode.is_campaign() && m.phase != MatchPhase::Lobby)
+        .map(|(s, _)| {
             s.drops
                 .iter()
                 .map(|d| CampaignPod { player: d.player, at: Vec3::from_array(d.at), start_tick: d.start_tick })
@@ -148,12 +204,6 @@ fn sync_pods(
         if pods.iter().any(|(_, q)| *q == p) {
             continue;
         }
-        let part = |c: &mut ChildSpawnerCommands, (mesh, mat, glows): &PodPart| {
-            let mut e = c.spawn((Mesh3d(mesh.clone()), MeshMaterial3d(mat.clone()), Transform::default()));
-            if *glows {
-                e.insert(NotShadowCaster);
-            }
-        };
         commands
             .spawn((
                 Name::new(format!("Campaign pod {:x}", p.player)),
@@ -162,30 +212,35 @@ fn sync_pods(
                 Visibility::Inherited,
                 DespawnOnExit(AppState::InGame),
             ))
-            .with_children(|c| {
-                for b in &a.body {
-                    part(c, b);
-                }
-                c.spawn((
-                    Transform::from_translation(hinge()).with_rotation(hatch_turn(0.0)),
-                    Visibility::Inherited,
-                    PodHatch,
-                ))
-                .with_children(|h| {
-                    for b in &a.hatch {
-                        part(h, b);
-                    }
-                });
-                c.spawn((
-                    Mesh3d(a.flame.clone()),
-                    MeshMaterial3d(a.fire.clone()),
-                    Transform::from_xyz(0.0, -1.3, 0.0).with_rotation(Quat::from_rotation_x(std::f32::consts::PI)),
-                    PodBurn,
-                    NotShadowCaster,
-                    Visibility::Hidden,
-                ));
-            });
+            .with_children(|c| spawn_parts(c, &a, PodBurn));
     }
+}
+
+pub(crate) fn spawn_parts(c: &mut ChildSpawnerCommands, a: &PodAssets, burn: impl Component) {
+    spawn_shell(c, a, 0.);
+    c.spawn((
+        Mesh3d(a.flame.clone()),
+        MeshMaterial3d(a.fire.clone()),
+        Transform::from_xyz(0.0, -1.3, 0.0).with_rotation(Quat::from_rotation_x(std::f32::consts::PI)),
+        burn,
+        NotShadowCaster,
+        Visibility::Hidden,
+    ));
+}
+
+/// Brake into the final bearing, compress the suspension once and release the hatch.
+pub(crate) fn pose(tf: &mut Transform, fall: &PodFall, at: Vec3, t: f32, step: f32) -> (f32, f32) {
+    use crate::royale::view::ease;
+    let dt = t - fall.fall_s();
+    let upright = Quat::from_rotation_arc(Vec3::NEG_Z, fall.door_dir());
+    let pitch = Quat::from_rotation_arc(Vec3::NEG_Y, fall.heading());
+    tf.rotation = pitch.slerp(Quat::IDENTITY, ease(1.0 + dt / 1.15)) * upright;
+    tf.translation = fall.position(at, t);
+    let load = ease(dt / 0.065) - ease((dt - 0.065) / 0.22);
+    tf.scale.y = 1.0 - 0.055 * load;
+    let burn = (if fall.braking(t) { 1.0 } else { 0.35 }) * ease(-dt / 0.19);
+    let open = ease((dt / step.max(0.01) - 0.16) / 0.44);
+    (burn, open)
 }
 
 #[allow(clippy::type_complexity)]
@@ -200,28 +255,16 @@ fn move_pods(
     let Some(fall) = fall() else { return };
     let step_out = super::data().campaign.drop.pod.step_out_s;
     let (now, hz) = raid_now(&timeline, clocks.iter().next(), &time);
-    let heading = fall.heading();
-    let back = Vec3::new(-heading.x, 0.0, -heading.z).normalize_or(Vec3::Z);
-    let upright = Quat::from_rotation_arc(Vec3::NEG_Z, back);
     for (pod, mut tf, kids) in &mut pods {
         let t = since(now, pod.start_tick, hz);
-        let down = t >= fall.fall_s();
-        tf.translation = fall.position(pod.at, t);
-        tf.rotation = if down { upright } else { Quat::from_rotation_arc(Vec3::NEG_Y, heading) };
-        let burn: f32 = if fall.braking(t) {
-            1.0
-        } else if down {
-            0.0
-        } else {
-            0.35
-        };
+        let (burn, open) = pose(&mut tf, &fall, pod.at, t, step_out);
         for k in kids.iter() {
             if let Ok((mut vis, mut ft)) = burns.get_mut(k) {
                 vis.set_if_neq(if burn > 0.0 { Visibility::Inherited } else { Visibility::Hidden });
-                ft.scale = Vec3::new(burn.max(0.3), burn, burn.max(0.3));
+                ft.translation.y = -1.3 * burn;
+                ft.scale = Vec3::new(burn.max(0.3), burn.max(0.001), burn.max(0.3));
             }
             if let Ok(mut ht) = hatches.get_mut(k) {
-                let open = ((t - fall.fall_s() - step_out * 0.5) / 0.25).clamp(0.0, 1.0);
                 ht.rotation = hatch_turn(open);
             }
         }
@@ -259,8 +302,10 @@ fn camera(
                 let (from, at) = crate::royale::view::pod_cam(
                     &fall,
                     super::data().campaign.drop.pod.step_out_m,
+                    super::data().campaign.drop.pod.step_out_s,
                     Vec3::from_array(d.at),
                     t,
+                    view_dir(d.yaw, 0.0),
                 );
                 return Some(CamPose {
                     transform: Transform::from_translation(from).looking_at(at, Vec3::Y),
@@ -311,14 +356,31 @@ mod tests {
         assert_eq!(since(10, 70, 60.0), 0.0, "before the launch");
     }
 
-    /// The hatch hangs on the pod's front (-z) and swings outward from it.
     #[test]
-    fn the_hatch_hangs_on_the_front_and_swings_out() {
-        let h = hinge();
-        assert!(h.z < -0.9 && h.y > 0.5, "the hinge is on the front face: {h}");
-        // the door's free edge: along the hatch's own +y (design), which is -z here before the turn
-        let edge = |open: f32| h + hatch_turn(open) * Vec3::new(0.0, 0.0, -0.62);
-        assert!((edge(0.0).z - h.z).abs() < 1e-4 && (edge(0.0).x + h.x).abs() < 0.02, "shut: across the face");
-        assert!(edge(1.0).z < h.z - 0.5, "open: out in front of the pod, {}", edge(1.0));
+    fn pod_settles_before_step_out() {
+        let f = fall().unwrap();
+        let step = super::super::data().campaign.drop.pod.step_out_s;
+        let mut tf = Transform::default();
+        for (dt, expected) in [(0.0, 0.0), (step, 1.0)] {
+            let (burn, open) = pose(&mut tf, &f, Vec3::ZERO, f.fall_s() + dt, step);
+            assert_eq!((burn, open), (0.0, expected));
+            assert!((tf.rotation * Vec3::NEG_Z).distance(f.door_dir()) < 0.001);
+            assert!(tf.translation.length() < 0.001);
+            assert_eq!(tf.scale, Vec3::ONE);
+        }
+    }
+
+    #[test]
+    fn hatch_spans_the_opening_then_clears_the_exit() {
+        // Outer face of the exported pressure plug at the widest section, in glTF axes.
+        let mut closed = Vec::new();
+        for j in -10..=10 {
+            let a = j as f32 * 0.0716;
+            let v = Vec3::new(1.131 * a.sin() + 0.87, 1.05, 1.131 * a.cos() - 0.90);
+            closed.push(HINGE + hatch_turn(0.) * v);
+            assert!((HINGE + hatch_turn(1.) * v).x > 0.65);
+        }
+        assert!(closed[0].x > 0.73 && closed[20].x < -0.73);
+        assert!(closed[10].x.abs() < 0.001 && closed[10].z < -1.12);
     }
 }

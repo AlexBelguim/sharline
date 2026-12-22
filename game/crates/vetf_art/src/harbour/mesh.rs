@@ -96,6 +96,8 @@ impl Part {
 #[derive(Default, Debug, Clone)]
 pub struct ArtMesh {
     pub parts: BTreeMap<Paint, Part>,
+    /// When set, `kit::container` notes its box here and draws nothing: for a map with box models of its own.
+    pub boxes: Option<Vec<super::kit::BoxSpot>>,
 }
 
 impl ArtMesh {
@@ -491,6 +493,9 @@ impl ArtMesh {
         for (&paint, p) in &other.parts {
             self.parts.entry(paint).or_default().append(p);
         }
+        if let (Some(mine), Some(theirs)) = (&mut self.boxes, &other.boxes) {
+            mine.extend_from_slice(theirs);
+        }
     }
 
     pub fn triangles(&self) -> usize {
@@ -509,7 +514,7 @@ impl ArtMesh {
 
     /// Builds an object into this mesh: what `build` adds is marked as [`Self::set_flat`] does.
     pub fn object(&mut self, build: impl FnOnce(&mut ArtMesh)) {
-        let mut m = ArtMesh::default();
+        let mut m = ArtMesh { boxes: self.boxes.as_ref().map(|_| Vec::new()), ..default() };
         build(&mut m);
         m.set_flat();
         self.append(&m);

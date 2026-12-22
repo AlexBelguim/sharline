@@ -1,5 +1,5 @@
-//! Where the port's ground ends, and what stands between its yards. Everything drawn here is what it collides as: a
-//! wall stops sight and bullets, a palisade or a mesh only bodies, and neither stands taller than it is drawn. Only the
+//! Where the port's ground ends, and what stands between its yards. Opaque wind screens block sight along the sector fences.
+//! Only the
 //! outer edge has a clip over it, and each stretch of it is something a port would end at: a scanner tunnel over the
 //! road, a retaining wall under the hill, a row of boxes, the back of a shed, the quay.
 use super::*;
@@ -183,8 +183,7 @@ fn fence(k: &mut Kit, run: Run, r: Rect) {
     match run {
         Run::Wall(skin) => k.solid(FrontRole::Wall(skin), r, 0.0, 2.8, skin.look()),
         Run::Pales | Run::Mesh => {
-            k.clip(r, 0.0, PALISADE_H);
-            k.show(FrontRole::Pales { mesh: matches!(run, Run::Mesh) }, r, 0.0, PALISADE_H);
+            k.solid(FrontRole::Pales { mesh: matches!(run, Run::Mesh) }, r, 0.0, PALISADE_H, L::Metal);
         }
     }
 }
@@ -192,6 +191,5 @@ fn fence(k: &mut Kit, run: Run, r: Rect) {
 /// A sliding gate's leaf, run back along the inside of the fence from its opening's east post at `x`.
 fn gate(k: &mut Kit, x: f32) {
     let r = Rect::new(x + 0.1, 0.1, x + 6.3, 0.3);
-    k.clip(r, 0.0, PALISADE_H);
-    k.show(FrontRole::GateLeaf, r, 0.0, PALISADE_H);
+    k.solid(FrontRole::GateLeaf, r, 0.0, PALISADE_H, L::Metal);
 }

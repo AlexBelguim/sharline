@@ -697,7 +697,7 @@ mod tests {
         let pose = movers::pose(t, &PowerLog::default());
         let now = movers::parts(&pose);
         let place = |m: &ArtMesh, tf: Transform| {
-            let mut m = ArtMesh { parts: m.parts.clone() };
+            let mut m = ArtMesh { parts: m.parts.clone(), ..default() };
             for p in m.parts.values_mut() {
                 for v in &mut p.positions {
                     *v = tf.transform_point(Vec3::from_array(*v)).to_array();

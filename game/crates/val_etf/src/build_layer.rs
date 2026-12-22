@@ -507,6 +507,8 @@ fn forget_kit_chunks(mut view: ResMut<KitView>) {
 
 /// Draw the level's kit pieces: when the layer changes, only the chunks whose pieces changed are rebuilt.
 fn render_kit(
+    server: Res<AssetServer>,
+    pods: Option<Res<crate::campaign::pods::PodAssets>>,
     mut commands: Commands,
     level: Option<Res<CurrentLevel>>,
     layer: Option<Res<MapLayer>>,
@@ -556,6 +558,32 @@ fn render_kit(
             view.movers.push(e.id());
         }
     }
+    // Imported props have their own PBR primitives. Retire their roots with the unbatched movers.
+    let mut still = still;
+    still.retain(|p| {
+        if p.drawn.as_deref() == Some("drop_pod")
+            && let Some(a) = pods.as_ref()
+        {
+            view.movers.push(crate::campaign::pods::placed_pod(
+                &mut commands,
+                a,
+                p.design_matrix().as_mat4(),
+                p.settings.num("hatch"),
+            ));
+            return false;
+        }
+        if p.drawn.as_deref() != Some("beam_pad") {
+            return true;
+        }
+        use vetf_sim::campaign::props::LOCK_X;
+        // The kit already centres its footprint. The campaign instead places the lock point.
+        let base = p.design_matrix().as_mat4() * Mat4::from_translation(Vec3::X * (LOCK_X - p.size[0] * 0.5));
+        let root = commands
+            .spawn((crate::campaign::props::uplink(&server, base, p.seed), DespawnOnExit(AppState::InGame)))
+            .id();
+        view.movers.push(root);
+        false
+    });
     let placed = &still;
     let diff = view.draw.update(placed, &kit, &catalog, &layer.env);
     view.last_rebuilt = diff.rebuilt.len();

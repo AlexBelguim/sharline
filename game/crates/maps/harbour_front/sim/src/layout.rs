@@ -173,15 +173,15 @@ pub const ROW_Y0: f32 = 67.0;
 pub const ROW_PITCH: f32 = 2.5;
 pub const ROWS: usize = 10;
 pub const DECK_STACKS: [[u8; ROWS]; 6] = [
-    [2, 1, 0, 0, 0, 0, 0, 0, 2, 1],
+    [2, 0, 0, 0, 0, 0, 0, 0, 2, 1],
     // the west quay crane's cell is row 4
-    [1, 2, 0, 0, 0, 2, 3, 0, 2, 3],
+    [1, 0, 0, 0, 0, 2, 0, 0, 1, 2],
     // P5's well: rows 4 to 6
-    [3, 2, 2, 3, 0, 0, 0, 2, 3, 2],
+    [1, 0, 0, 0, 0, 0, 0, 0, 2, 1],
     [0; ROWS],
     [0; ROWS],
     // the east quay crane's cell is row 5
-    [0, 0, 0, 3, 2, 0, 0, 0, 1, 2],
+    [0, 0, 0, 1, 0, 0, 0, 0, 1, 2],
 ];
 pub(crate) const FORECASTLE: (Rect, f32) = (Rect::new(226.0, 65.0, 255.0, 95.0), 14.4);
 const FORECASTLE_STAIRS: [Rect; 2] = [Rect::new(221.5, 70.0, 226.0, 72.0), Rect::new(221.5, 88.0, 226.0, 90.0)];
@@ -239,6 +239,8 @@ pub enum FrontRole {
     StsBeam,
     Landing,
     Hull,
+    /// The flared bow and the rounded stern beyond the rails, in steps under the model's curves.
+    ShipEnd,
     Plating,
     Bulkhead,
     Window,

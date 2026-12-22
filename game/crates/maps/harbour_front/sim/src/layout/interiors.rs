@@ -167,22 +167,23 @@ fn bonded(k: &mut Kit) {
             k.show(Cage, s, 0.0, CAGE_H);
         }
     }
-    for (x, y, t) in [
-        (67.0, -43.2, NORTH),
-        (68.6, -43.2, NORTH),
-        (70.8, -42.0, WEST),
-        (70.9, -38.4, WEST),
-        (73.8, -43.2, NORTH),
-        (77.6, -43.2, NORTH),
-        (77.8, -40.2, WEST),
-        (81.0, -43.2, NORTH),
-        (83.8, -41.0, WEST),
+    // Separate holds for broken cold seals, impounded comms and unidentified freight.
+    for (fit, x, y, t) in [
+        (Fit::MedCrates, 67.0, -43.2, NORTH),
+        (Fit::Fridge, 68.9, -43.2, NORTH),
+        (Fit::ColdShelf, 71.2, -42.1, WEST),
+        (Fit::Seized, 70.9, -38.4, WEST),
+        (Fit::Batteries, 73.8, -43.2, NORTH),
+        (Fit::RadioRack, 77.3, -43.2, NORTH),
+        (Fit::Seized, 77.8, -40.2, WEST),
+        (Fit::Seized, 81.0, -43.2, NORTH),
+        (Fit::Seized, 83.8, -41.0, WEST),
     ] {
-        k.fit(Fit::Seized, x, y, 0.0, t);
+        k.fit(fit, x, y, 0.0, t);
     }
     k.fit(Fit::Shelves, 67.0, -40.6, 0.0, EAST);
     k.fit(Fit::Shelves, 73.6, -39.6, 0.0, EAST);
-    k.fit(Fit::Unmarked, 82.7, -37.4, 0.0, EAST);
+    k.fit(Fit::Unmarked, 82.7, -38.1, 0.0, EAST);
     k.fit(Fit::Safe, 84.4, -38.2, 0.0, WEST);
     // the seal bench, scales and trolleys on the aisle
     k.fit(Fit::PackTable, 86.6, -33.6, 0.0, WEST);

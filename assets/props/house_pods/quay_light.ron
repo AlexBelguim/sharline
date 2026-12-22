@@ -1,0 +1,12 @@
+// Reflection source looking outward from the apron at Berth 1 in cube face order.
+(
+  map:"harbour_front", out:"game/target/lisle-probe", size:(256,256), quality:"high", lighting:"vibrant",
+  shots:[
+    (name:"px",eye:(32,60,2.4),look_at:(33,60,2.4),fov:90),
+    (name:"nx",eye:(32,60,2.4),look_at:(31,60,2.4),fov:90),
+    (name:"py",eye:(32,60,2.4),look_at:(32,60,3.4),fov:90),
+    (name:"ny",eye:(32,60,2.4),look_at:(32,60,1.4),fov:90),
+    (name:"pz",eye:(32,60,2.4),look_at:(32,59,2.4),fov:90),
+    (name:"nz",eye:(32,60,2.4),look_at:(32,61,2.4),fov:90),
+  ],
+)
