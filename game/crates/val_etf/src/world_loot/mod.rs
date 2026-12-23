@@ -49,8 +49,10 @@ pub mod builder;
 pub mod cabinet;
 pub mod draw;
 pub mod host;
+mod look;
 pub mod scanner;
 pub mod screen;
+pub(crate) mod sheet;
 pub mod spawn_file;
 #[cfg(test)]
 mod tests;

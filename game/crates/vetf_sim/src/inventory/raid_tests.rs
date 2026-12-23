@@ -518,3 +518,52 @@ fn a_life_starts_with_its_loadout_as_items() {
     let mut uids2 = UidGen::default();
     assert_eq!(RaidInv::from_loadout(&l, &rules, &mut uids2, (1, 2)), r, "the same every time");
 }
+
+/// The quick access upgrades: swapping one for another keeps what lies in its storage where the new one reaches it, and
+/// is refused where it does not.
+#[test]
+fn a_quick_access_swap_keeps_what_still_fits() {
+    let mut t = T::new();
+    let mut inv = t.inv();
+    let field = t.item(ItemKind::Rig("rig_patrol".into()), 1);
+    t.stow(&mut inv, field).unwrap();
+    let gauze = t.item(ItemKind::Heal("gauze".into()), 1);
+    let g = gauze.uid;
+    inv.rig_grid.place(gauze, 1, 1, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+    let wear = |t: &mut T, inv: &mut RaidInv, id: &str| {
+        let next = t.item(ItemKind::Rig(id.into()), 1);
+        let uid = next.uid;
+        let mut ground = Grid::new(4, 4);
+        ground.place(next, 0, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+        let to = Place::Port(Port::Rig);
+        t.apply(inv, InvOp::Move { uid, to }, Some(Open { grid: &mut ground, seen: &[uid] })).map(|_| ())
+    };
+    assert!(wear(&mut t, &mut inv, "rig_assault").is_err(), "no storage for the gauze");
+    assert_eq!((inv.rig_grid.w, inv.rig_grid.h), (2, 2), "left as it was");
+    wear(&mut t, &mut inv, "rig_courier").unwrap();
+    assert_eq!((inv.rig_grid.w, inv.rig_grid.h), (4, 2));
+    assert_eq!(inv.rig_grid.find(g).map(|p| (p.x, p.y)), Some((1, 1)));
+}
+
+/// Every quick access upgrade beats the frame's own pockets, fits the inventory screen (inventory.ron `rigs`), and none
+/// is better than another at everything.
+#[test]
+fn quick_access_upgrades_are_choices_that_fit_the_screen() {
+    let d = GameData::embedded();
+    let (hip, rigs) = (d.inventory.hip_kit, &d.inventory.rigs);
+    let of = |r: &RigSpec| {
+        let (w, h) = r.pouch.unwrap_or((0, 0));
+        [r.mags, r.med, r.throw, w * h]
+    };
+    for r in rigs {
+        let (w, h) = r.pouch.unwrap_or((0, 0));
+        assert!(r.mags >= hip.mags && r.med >= hip.med && r.throw >= hip.throw, "{}", r.id);
+        assert!(r.med + r.throw <= 8 && r.mags + w <= 6 && h <= 2, "{} fits the screen", r.id);
+    }
+    // the starter one is the only one the others may beat outright
+    for a in rigs.iter().filter(|r| r.id != "rig_sling") {
+        for b in rigs.iter().filter(|r| r.id != a.id) {
+            assert!(of(a).iter().zip(of(b)).any(|(x, y)| *x > y), "{} is never better than {}", a.id, b.id);
+        }
+    }
+}

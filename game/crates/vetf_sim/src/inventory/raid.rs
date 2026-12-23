@@ -48,8 +48,7 @@ pub enum Port {
 }
 
 impl Port {
-    pub const ALL: [Port; 6] =
-        [Port::Primary, Port::Primary2, Port::Sidearm, Port::Rig, Port::Bag, Port::Tank];
+    pub const ALL: [Port; 6] = [Port::Primary, Port::Primary2, Port::Sidearm, Port::Rig, Port::Bag, Port::Tank];
     pub const GUNS: [Port; 3] = [Port::Primary, Port::Primary2, Port::Sidearm];
 
     pub fn index(self) -> usize {
@@ -106,12 +105,7 @@ pub enum Place {
     Pouch(u8),
     Med(u8),
     Throw(u8),
-    Cell {
-        grid: GridRef,
-        x: u8,
-        y: u8,
-        rotated: bool,
-    },
+    Cell { grid: GridRef, x: u8, y: u8, rotated: bool },
 }
 
 // ---------------------------------------------------------------------------------------------- the inventory
@@ -374,7 +368,7 @@ impl RaidInv {
             if !self.port(Port::Rig).is_some_and(|i| i.uid == uid) {
                 return Err(Refusal::Gone);
             }
-            self.resize(inv.hip_kit, (0, 0))?;
+            self.resize(inv.hip_kit, (0, 0), |_| (1, 1))?;
         }
         self.take_raw(place, uid, open).ok_or(Refusal::Gone)
     }
@@ -493,7 +487,7 @@ impl RaidInv {
                         let Some(spec) = inv.rig(id) else { return Err((item, Refusal::WrongPlace)) };
                         let (slots, pouch) =
                             (RigSlots { mags: spec.mags, med: spec.med, throw: spec.throw }, spec.pouch);
-                        if let Err(r) = self.resize(slots, pouch.unwrap_or((0, 0))) {
+                        if let Err(r) = self.resize(slots, pouch.unwrap_or((0, 0)), |i| i.size(inv, data)) {
                             return Err((item, r));
                         }
                     }
@@ -552,9 +546,13 @@ impl RaidInv {
     }
 
     /// Change the pouches and sockets to `slots` and the rig grid to `pouch`: only when what they would lose is empty.
-    fn resize(&mut self, slots: RigSlots, pouch: Size) -> Result<(), Refusal> {
+    /// What lies in the grid stays where it is, so the new one has to reach it (`size`: an item's size).
+    fn resize(&mut self, slots: RigSlots, pouch: Size, size: impl Fn(&Item) -> Size) -> Result<(), Refusal> {
         let tail_empty = |v: &Vec<Option<Item>>, n: u8| v.iter().skip(n as usize).all(Option::is_none);
-        let grid_ok = self.rig_grid.is_empty() || (self.rig_grid.w, self.rig_grid.h) == pouch;
+        let grid_ok = self.rig_grid.items.iter().all(|p| {
+            let (w, h) = turned(size(&p.item), p.rotated);
+            p.x + w <= pouch.0 && p.y + h <= pouch.1
+        });
         if !tail_empty(&self.pouches, slots.mags)
             || !tail_empty(&self.med, slots.med)
             || !tail_empty(&self.throws, slots.throw)
@@ -571,7 +569,8 @@ impl RaidInv {
             }
         }
         if (self.rig_grid.w, self.rig_grid.h) != pouch {
-            self.rig_grid = Grid::new(pouch.0, pouch.1);
+            let items = std::mem::take(&mut self.rig_grid.items);
+            self.rig_grid = Grid { items, ..Grid::new(pouch.0, pouch.1) };
         }
         Ok(())
     }
@@ -1132,7 +1131,7 @@ impl RaidInv {
                 out.push(i);
             }
         }
-        let _ = self.resize(inv.hip_kit, (0, 0));
+        let _ = self.resize(inv.hip_kit, (0, 0), |_| (1, 1));
         self.loaded = [None; 3];
         self.rev = self.rev.wrapping_add(1);
         out

@@ -352,8 +352,8 @@
         },
         Gear: {
             Common: [(item: Rig("rig_sling"), weight: 1), (item: Bag("bag_satchel"), weight: 1)],
-            Uncommon: [(item: Rig("rig_patrol"), weight: 1), (item: Bag("bag_daypack"), weight: 1)],
-            Rare: [(item: Rig("rig_assault"), weight: 1), (item: Bag("bag_field"), weight: 1)],
+            Uncommon: [(item: Rig("rig_patrol"), weight: 2), (item: Rig("rig_courier"), weight: 1), (item: Bag("bag_daypack"), weight: 3)],
+            Rare: [(item: Rig("rig_assault"), weight: 1), (item: Rig("rig_medic"), weight: 1), (item: Rig("rig_breach"), weight: 1), (item: Bag("bag_field"), weight: 3)],
             Legendary: [(item: Bag("bag_hauler"), weight: 1)],
         },
         Attachment: {

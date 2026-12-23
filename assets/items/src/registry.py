@@ -137,7 +137,8 @@ HEAL_CELLS = {"gauze": (1, 1), "field_dressing": (1, 1), "trauma_kit": (2, 1),
               **{f"vial_{g}": (1, 1) for g in (1, 2, 3, 4)}}
 THROW_CELLS = {"Smoke": (1, 1), "Molotov": (1, 2), "Grenade": (1, 1), "Knife": (1, 1), "Emp": (1, 1),
                "Gas": (1, 1)}
-RIG_CELLS = {"rig_sling": (2, 2), "rig_patrol": (3, 2), "rig_assault": (3, 3)}
+RIG_CELLS = {"rig_sling": (2, 2), "rig_patrol": (3, 2), "rig_medic": (2, 2), "rig_breach": (2, 2),
+             "rig_courier": (3, 2), "rig_assault": (3, 3)}
 BAG_CELLS = {"bag_satchel": (2, 3), "bag_daypack": (3, 3), "bag_field": (4, 4), "bag_hauler": (4, 5)}
 ROUNDS_CELLS = (1, 1)
 KEY_CELLS = (1, 1)
@@ -188,8 +189,8 @@ TANKS = {g: dict(model=f"models/items/shield/port_{n}_item.glb", pose=(0, 0, 0))
          for g, n in enumerate(("i", "ii", "iii", "iv"), 1)}
 KEY = dict(model="models/items/keys/key_fob.glb", pose=(-40, -58, 0))
 MATERIALS = {i: dict(model=f"models/items/materials/{i}.glb", pose=(0, 0, 0)) for i in MATERIAL_CELLS}
-# Bags stand: turned so their front faces the icon camera. Rigs lie on their backs: stood back up for the icon.
-RIGS = {i: dict(model=f"models/items/gear/{i}.glb", pose=(90, 0, -55)) for i in RIG_CELLS}
+# Bags stand: turned so their front faces the icon camera. The quick access caches (rigs) stand facing it already.
+RIGS = {i: dict(model=f"models/items/gear/{i}.glb", pose=(0, 0, 0)) for i in RIG_CELLS}
 BAGS = {i: dict(model=f"models/items/gear/{i}.glb", pose=(0, 0, -55)) for i in BAG_CELLS}
 
 

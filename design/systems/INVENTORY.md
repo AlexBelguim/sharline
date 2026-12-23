@@ -94,7 +94,7 @@ redesign), and only outside a raid.
 | **PRIMARY 2** | A second main gun | Only where the mode carries one (`rules.ron` `weapon_slots`: the range and extraction). |
 | **SIDEARM** | A pistol (`slot: sidearm`) | Same chips and EDIT. |
 | **KNIFE** | Throwing knives, a stack of up to `knife.carry_max` (2) | Melee (RMB slash) and the throw, as today. |
-| **RIG** | One rig item | Sets the magazine pouches, the MED and THROW sockets, and a small pouch grid (section 4). Empty = the frame's own hip kit. |
+| **QUICK ACCESS** (`Port::Rig`) | One quick access upgrade (section 4) | Sets the magazine pouches, the MED and THROW sockets, and a small pouch grid (section 4). Empty = the frame's own hip kit. |
 | **BACKPACK** | One backpack or one data module (the universal back port, section 5) | Its grid shows in the middle column. The X6 Dike Culvert extract only lets a frame through with this port empty. |
 
 Every frame also has two built-in spaces, which are not ports:
@@ -111,7 +111,11 @@ Every frame also has two built-in spaces, which are not ports:
 **No carry weight.** Weight class stays the halo's alone, as today (`armor.ron` `weight_effects`). Bag and rig sizes are
 the only limit on what you carry. This is a proposal: carry weight can come later as its own system.
 
-## 4. The rig: magazine pouches, the MED ring and the THROW ring
+## 4. Quick access (the rig port): magazine pouches, the MED ring and the THROW ring
+
+**The user, 2026-12-23:** rigs become a "quick access data storage upgrade" that says the storage size and "how much quick
+access pockets you have for meds and throwables". The port, the ids (`rig_*`) and the rules stay; the cloth vests are
+gone. "The rig" below is this upgrade. It is not the back port: that one takes a backpack or a data module (section 5).
 
 The wheels already exist in the game: reload (hold R, magazines 1-6), heal (B, up to 8 items), throwables (4) and weapons
 (Q). The rig decides what they can reach in a fight.
@@ -128,15 +132,21 @@ The wheels already exist in the game: reload (hold R, magazines 1-6), heal (B, u
 - **Tube guns** (the BK-12 Bison) load shells one by one from loose shells in the magazine pouches (a shell stack fits a
   pouch). Their tube is a part (GUN EDIT), not a magazine you carry.
 
-| Rig | Item size | Mag pouches | MED sockets | THROW sockets | Pouch grid |
-|---|---|---|---|---|---|
-| none (the frame's hip kit) | - | 2 | 2 | 1 | - |
-| **SLING RIG** | 2 × 2 | 3 | 3 | 2 | - |
-| **PATROL RIG** | 3 × 2 | 4 | 4 | 3 | 2 × 2 |
-| **ASSAULT RIG** | 3 × 3 | 6 | 6 | 4 | 2 × 2 |
+| Upgrade | Item size | Magazines | Heals | Throwables | Storage | Good at |
+|---|---|---|---|---|---|---|
+| none (built in, the hip kit) | - | 2 | 2 | 1 | - | |
+| **STARTER CACHE** (`rig_sling`) | 2 × 2 | 3 | 3 | 2 | 1 × 2 | a bit of everything |
+| **FIELD CACHE** (`rig_patrol`) | 3 × 2 | 4 | 4 | 3 | 2 × 2 | all round |
+| **MEDIC CACHE** (`rig_medic`) | 2 × 2 | 3 | 6 | 2 | 2 × 2 | heals |
+| **GRENADIER CACHE** (`rig_breach`) | 2 × 2 | 4 | 2 | 6 | 1 × 2 | throwables |
+| **COURIER CACHE** (`rig_courier`) | 3 × 2 | 2 | 2 | 2 | 4 × 2 | room for loot |
+| **LOADER CACHE** (`rig_assault`) | 3 × 3 | 6 | 5 | 3 | - | magazines |
 
-- The rigs are new loot items, to be added to `loot.ron` (gear tables), plus three item icons. They need no 3D model at
-  first: the rig is not drawn on the body until art exists.
+- The numbers are a first proposal (`inventory.ron` `rigs`). Past the starter one, each is best at one thing and none
+  beats another at everything (a test holds that). The screen has room for 8 heals and throwables together.
+- Swapping one for another keeps what lies in its storage where the new one reaches it; otherwise the swap is refused.
+- They turn up in the gear boxes (`loot_boxes.ron`). Each is a small white data cartridge with a real port on its face for
+  everything it holds (`assets/items/src/build_caches.py`). It is not drawn on the body.
 - A socket holds one stack (two smokes, one trauma kit, ...).
 - A pouch holds one magazine or one stack of shells.
 
@@ -236,6 +246,9 @@ stays rotated.
   would merge into a stack or fit into a gun (a part onto a gun, rounds onto a magazine).
 - **Stacking:** dropping a stack on a stack of the same item (and the same ammo type and tier) merges up to the stack's
   maximum. The rest stays in your hand.
+- **In a raid the controls are** (user's yes to the drawings, 2026-12-23; `world_loot/screen.rs`): drag moves, R turns,
+  Ctrl+click moves across, Alt+click equips, Ctrl+drag splits off half, Delete drops, and a right click opens a menu.
+  Where the list below differs, this line wins.
 - **Splitting:** ALT+drag takes half. ALT+click opens a small popover with a stepper and TAKE. In a raid, the popover
   for loose rounds shows "about half" instead of a number.
 - **Quick move:** SHIFT+click sends an item to the best place on the other side.

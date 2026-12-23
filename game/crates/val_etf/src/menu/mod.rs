@@ -22,6 +22,7 @@ pub(crate) mod room;
 pub(crate) mod sheet;
 mod ship;
 
+pub(crate) use front::{FrontArt, Slant};
 use crate::AppState;
 use crate::config::{Cli, Data};
 use crate::hub::console::play::{PendingVariant, apply_pending_variant};
@@ -35,7 +36,7 @@ use bevy::input_focus::{FocusCause, InputFocus};
 use bevy::prelude::*;
 use bevy::text::EditableText;
 use field::{FieldEditor, FieldId};
-use front::{FrontArt, Half};
+use front::Half;
 use vetf_net::MatchMode;
 
 pub struct MenuPlugin;

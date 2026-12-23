@@ -5,12 +5,13 @@ use super::ship::{Mode, sample};
 use super::{Focus, MenuState, NavItem, Page, Sub};
 use crate::hud::sheet::{Sample, put_up};
 use crate::lobby::{Sample as Lobby, put_up as lobby};
+use crate::world_loot::sheet::{Sample as Bag, put_up as bag};
 use bevy::prelude::*;
 use vetf_net::MatchMode;
 
 pub(crate) type Sheet = (&'static str, fn(&mut World));
 
-pub(crate) const PAGES: [Sheet; 20] = [
+pub(crate) const PAGES: [Sheet; 24] = [
     ("menu_extraction", |w| front(w, Half::Extraction)),
     ("menu_casual", |w| front(w, Half::Casual)),
     ("menu_quests_first", |w| quest(w, 0)),
@@ -31,6 +32,10 @@ pub(crate) const PAGES: [Sheet; 20] = [
     ("hud_raid", |w| put_up(w, Sample::Raid)),
     ("hud_hurt", |w| put_up(w, Sample::Hurt)),
     ("hud_match", |w| put_up(w, Sample::Match)),
+    ("bag_drawer", |w| bag(w, Bag::Drawer)),
+    ("bag_wreck", |w| bag(w, Bag::Wreck)),
+    ("bag_alone", |w| bag(w, Bag::Alone)),
+    ("bag_royale", |w| bag(w, Bag::Royale)),
 ];
 
 fn front(world: &mut World, half: Half) {

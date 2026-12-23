@@ -112,11 +112,20 @@ impl UiMaterial for SlantMaterial {
 
 /// The fills of a start button: at rest, under the pointer, and when it cannot start.
 #[derive(Resource)]
-pub(super) struct FrontArt {
+pub(crate) struct FrontArt {
     front: Handle<FrontMaterial>,
     idle: Handle<SlantMaterial>,
     hover: Handle<SlantMaterial>,
     off: Handle<SlantMaterial>,
+}
+
+/// The orange slash as a node's fill.
+pub(crate) type Slant = MaterialNode<SlantMaterial>;
+
+impl FrontArt {
+    pub(crate) fn orange(&self) -> Slant {
+        MaterialNode(self.idle.clone())
+    }
 }
 
 pub(super) fn plugin(app: &mut App) {

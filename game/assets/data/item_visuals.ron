@@ -81,9 +81,12 @@
         "beam_coil": (model: Some("models/items/materials/beam_coil.glb"), icon: "ui/items/material_beam_coil.png", cells: (3, 2), centre: 0.108),
     },
     rigs: {
-        "rig_sling": (model: Some("models/items/gear/rig_sling.glb"), icon: "ui/items/rig_sling.png", cells: (2, 2), centre: 0.0556),
-        "rig_patrol": (model: Some("models/items/gear/rig_patrol.glb"), icon: "ui/items/rig_patrol.png", cells: (3, 2), centre: 0.0736),
-        "rig_assault": (model: Some("models/items/gear/rig_assault.glb"), icon: "ui/items/rig_assault.png", cells: (3, 3), centre: 0.1416),
+        "rig_sling": (model: Some("models/items/gear/rig_sling.glb"), icon: "ui/items/rig_sling.png", cells: (2, 2), centre: 0.1195),
+        "rig_patrol": (model: Some("models/items/gear/rig_patrol.glb"), icon: "ui/items/rig_patrol.png", cells: (3, 2), centre: 0.1095),
+        "rig_medic": (model: Some("models/items/gear/rig_medic.glb"), icon: "ui/items/rig_medic.png", cells: (2, 2), centre: 0.1295),
+        "rig_breach": (model: Some("models/items/gear/rig_breach.glb"), icon: "ui/items/rig_breach.png", cells: (2, 2), centre: 0.1295),
+        "rig_courier": (model: Some("models/items/gear/rig_courier.glb"), icon: "ui/items/rig_courier.png", cells: (3, 2), centre: 0.1095),
+        "rig_assault": (model: Some("models/items/gear/rig_assault.glb"), icon: "ui/items/rig_assault.png", cells: (3, 3), centre: 0.1495),
     },
     bags: {
         "bag_satchel": (model: Some("models/items/gear/bag_satchel.glb"), icon: "ui/items/bag_satchel.png", cells: (2, 3), centre: 0.1242),

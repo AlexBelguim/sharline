@@ -105,10 +105,17 @@
         (id: "control_core", name: "CONTROL CORE", size: (2, 2), stack: 1),
         (id: "beam_coil", name: "BEAM COIL", size: (3, 2), stack: 1),
     ],
+    // The quick access port (`Port::Rig`): a data storage upgrade. Each gives magazines (the reload wheel), heals (the
+    // heal ring), throwables (the throw ring) and a storage grid (`pouch`), and each is good at something else. The
+    // screen has room for 8 heals and throwables together, and for 6 magazines or 2 magazines and 4 columns of storage
+    // (one column fewer for each magazine more).
     rigs: [
-        (id: "rig_sling", name: "SLING RIG", size: (2, 2), mags: 3, med: 3, throw: 2),
-        (id: "rig_patrol", name: "PATROL RIG", size: (3, 2), mags: 4, med: 4, throw: 3, pouch: Some((2, 2))),
-        (id: "rig_assault", name: "ASSAULT RIG", size: (3, 3), mags: 6, med: 6, throw: 4, pouch: Some((2, 2))),
+        (id: "rig_sling", name: "STARTER CACHE", size: (2, 2), mags: 3, med: 3, throw: 2, pouch: Some((1, 2))),
+        (id: "rig_patrol", name: "FIELD CACHE", size: (3, 2), mags: 4, med: 4, throw: 3, pouch: Some((2, 2))),
+        (id: "rig_medic", name: "MEDIC CACHE", size: (2, 2), mags: 3, med: 6, throw: 2, pouch: Some((2, 2))),
+        (id: "rig_breach", name: "GRENADIER CACHE", size: (2, 2), mags: 4, med: 2, throw: 6, pouch: Some((1, 2))),
+        (id: "rig_courier", name: "COURIER CACHE", size: (3, 2), mags: 2, med: 2, throw: 2, pouch: Some((4, 2))),
+        (id: "rig_assault", name: "LOADER CACHE", size: (3, 3), mags: 6, med: 5, throw: 3),
     ],
     hip_kit: (mags: 2, med: 2, throw: 1),
     bags: [
