@@ -1,0 +1,50 @@
+{
+  "ORBRIFLE_SOCKET_Optic": {
+    "location": [
+      0.0,
+      -0.08584,
+      0.19894
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "ORBRIFLE_SOCKET_Mag": {
+    "location": [
+      0.0,
+      -0.16356,
+      0.08584
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "ORBRIFLE_SOCKET_Muzzle": {
+    "location": [
+      0.0,
+      -0.56202,
+      0.09048
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "ORBRIFLE_SOCKET_LeftHand": {
+    "location": [
+      0.0,
+      -0.4292,
+      -0.0348
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  }
+}

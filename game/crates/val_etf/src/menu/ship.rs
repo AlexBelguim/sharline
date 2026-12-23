@@ -587,7 +587,9 @@ pub(super) fn actions(
         let want = match *a {
             MenuAction::Ship(a) => Some(a),
             MenuAction::Nav(NavItem::Ship) if open(&state) => state.ship.main(file, stash.ship()),
-            MenuAction::Nav(NavItem::ShipSide(i)) if open(&state) => state.ship.sides(file, stash.ship()).get(i as usize).copied(),
+            MenuAction::Nav(NavItem::ShipSide(i)) if open(&state) => {
+                state.ship.sides(file, stash.ship()).get(i as usize).copied()
+            }
             _ => None,
         };
         let Some(want) = want else { continue };
@@ -657,15 +659,15 @@ struct DoneBar(u32);
 fn making(file: &SiteFile, m: &Machine) -> (f32, String) {
     let Some(r) = m.jobs.first().and_then(|j| file.recipe(&m.kind, &j.recipe)) else { return default() };
     let (one, all) = (r.work().saturating_sub(m.done), file.work_left(m));
-    let left = if all > one { format!("Next in {}, all in {}", span(one), span(all)) } else { format!("Done in {}", span(one)) };
+    let left = if all > one {
+        format!("Next in {}, all in {}", span(one), span(all))
+    } else {
+        format!("Done in {}", span(one))
+    };
     (m.done as f32 / r.work() as f32, left)
 }
 
-fn progress(
-    stash: Res<Stash>,
-    mut texts: Query<(&TimeLeft, &mut Text)>,
-    mut bars: Query<(&DoneBar, &mut Node)>,
-) {
+fn progress(stash: Res<Stash>, mut texts: Query<(&TimeLeft, &mut Text)>, mut bars: Query<(&DoneBar, &mut Node)>) {
     let file = SiteFile::ship();
     for (id, mut text) in &mut texts {
         if let Some(m) = stash.ship().machine(id.0) {

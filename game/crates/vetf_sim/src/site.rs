@@ -190,6 +190,16 @@ pub enum No {
     Unknown,
 }
 
+/// Something that can be built or raised on a site now ([`Site::steps`]), and what it costs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Step {
+    /// The kind of machine ([`MachineSpec::id`]; none: the main building).
+    pub kind: Option<String>,
+    /// The level it would be.
+    pub level: u8,
+    pub needs: Stock,
+}
+
 /// A site's power: what is made, and what the running machines use of it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Power {
@@ -359,7 +369,9 @@ impl SiteFile {
                                 && data.ammo.resolve(*c, AmmoChoice { kind: *kind, tier: *tier }).is_some()
                         };
                         if r.classes.first() != Some(first) || !r.classes.iter().all(can) {
-                            return bad("classes must start with the item's own, and all have a gun and take these rounds");
+                            return bad(
+                                "classes must start with the item's own, and all have a gun and take these rounds",
+                            );
                         }
                     }
                     _ if !r.classes.is_empty() => return bad("only rounds are made for a gun"),
@@ -448,6 +460,27 @@ impl Site {
             ready: Vec::new(),
         });
         Ok(self.last)
+    }
+
+    /// What can be done next: the main building's next level, the next level of every machine it lets go up, and every
+    /// kind it opens that does not stand here yet (its first fuel included).
+    pub fn steps(&self, file: &SiteFile) -> Vec<Step> {
+        let main = file.levels.get(self.level as usize).map(|l| (None, self.level + 1, l.needs.clone()));
+        let up = self.machines.iter().filter(|m| m.level < self.level).filter_map(|m| {
+            let l = file.machine(&m.kind)?.levels.get(m.level as usize)?;
+            Some((Some(m.kind.clone()), m.level + 1, l.needs.clone()))
+        });
+        let new = file
+            .machines
+            .iter()
+            .filter(|s| s.opens <= self.level && !self.machines.iter().any(|m| m.kind == s.id))
+            .map(|s| (Some(s.id.clone()), 1, sum(&s.levels[0].needs, &s.levels[0].fuel)));
+        main.into_iter().chain(up).chain(new).map(|(kind, level, needs)| Step { kind, level, needs }).collect()
+    }
+
+    /// How many of each material are still to be found for all of [`Site::steps`], past what is in `stock`.
+    pub fn wants(&self, file: &SiteFile, stock: &Stock) -> Stock {
+        short(stock, &self.steps(file).iter().fold(Stock::new(), |all, s| sum(&all, &s.needs)))
     }
 
     /// Put a machine somewhere else, for nothing.

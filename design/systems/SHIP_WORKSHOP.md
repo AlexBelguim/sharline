@@ -13,6 +13,10 @@ answers. Where it and this file differ, it wins. Its build order step 1 is built
 - The machines work six times faster while the robot is alive in a raid, and take on at most 12 hours of work.
 - Fuel burns per hour of work, only while something is being made. This replaces "fuel burns per raid" below.
 - The vial still and the ammo press, with recipes in `ship.ron`. Finished things wait in the machine to be collected.
+- In a raid every fallen robot's wreck also holds its own scrap (`inventory.ron` `wreck_salvage`), and a destroyed
+  machine's scrap (`machines.ron` `scrap`) lies beside it. Its other salvage (servos, sensor bars) is no item yet.
+- `Stash::ship_wants` says what the ship still needs and how many: the jar's next level, every machine's next level and
+  every machine not built yet, less what is in the stash.
 - The time is the PC's own clock. Setting it forward cheats at most 12 hours at a time; the server fixes that later.
 - The safe pocket's prices below are replaced by the plan's budget of points. Not built.
 
