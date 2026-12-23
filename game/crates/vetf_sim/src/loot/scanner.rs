@@ -35,6 +35,7 @@ pub struct ScannerLook {
     pub fill: f32,
     pub rim: f32,
     pub rim_px: f32,
+    pub rim_glow: f32,
     pub hidden: f32,
     pub dim: f32,
     pub fade_in_s: f32,
@@ -48,7 +49,8 @@ pub const COOLDOWN_GRACE_S: f32 = 0.25;
 impl ScannerFile {
     pub fn validate(&self, reach_m: f32) -> Result<(), String> {
         let l = &self.look;
-        let above = [self.range_m, self.glow_s, self.cooldown_s, l.ring_mps, l.ring_width_m, l.ring_tail_m, l.rim_px];
+        let l_above = [l.ring_mps, l.ring_width_m, l.ring_tail_m, l.rim_px, l.rim_glow];
+        let above = [&[self.range_m, self.glow_s, self.cooldown_s][..], &l_above].concat();
         if above.iter().any(|v| !v.is_finite() || *v <= 0.0) {
             return Err("loot_scanner: ranges, times and the ring's numbers must be above 0".into());
         }

@@ -20,7 +20,7 @@ struct Found {
     x: vec4<f32>,
     y: vec4<f32>,
     z: vec4<f32>,
-    // rgb: its colour (linear light)
+    // rgb: its colour (linear light), w: how many times brighter its edges shine
     colour: vec4<f32>,
     // where it is on the screen: min x, min y, max x, max y (uv)
     rect: vec4<f32>,
@@ -123,8 +123,8 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
                 && inside(place(p + vec2<i32>(0, px), size), f) && inside(place(p - vec2<i32>(0, px), size), f));
             let width = clamp(a_pixel * f32(px), 0.003, 0.02);
             let rim = max(f32(ends), 1.0 - smoothstep(width, width * 1.6, to_edge(local, half)));
-            let k = f.mid.w * max(scan.look.x * lines, scan.look.y * rim);
-            out = mix(out, f.colour.rgb, k);
+            out = mix(out, f.colour.rgb, f.mid.w * scan.look.x * lines);
+            out = mix(out, f.colour.rgb * f.colour.w, f.mid.w * scan.look.y * rim);
             continue;
         }
         // behind something: where the view would meet its box

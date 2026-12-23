@@ -22,16 +22,18 @@
         ring: (0.80, 1.00, 0.97),
         ring_strength: 0.75,
         // What can be opened, and loose loot.
-        openable: (1.00, 0.62, 0.13),
+        openable: (1.00, 0.50, 0.08),
         loose: (0.80, 1.00, 0.97),
         // How much of the glow's colour covers the thing itself, and its edges.
-        fill: 0.38,
+        fill: 0.28,
         rim: 0.95,
         rim_px: 2.0,
+        // The edges shine this many times brighter than the colour (over 1 they bloom).
+        rim_glow: 3.0,
         // Behind something else only its outline shows, this faint.
         hidden: 0.35,
         // The rest of the world dims by this share while a scan shows.
-        dim: 0.22,
+        dim: 0.32,
         // The glow comes up and dies away over these (s; the second is part of glow_s).
         fade_in_s: 0.2,
         fade_out_s: 1.5,

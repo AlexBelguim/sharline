@@ -367,7 +367,7 @@ fn uniform(spec: &ScannerFile, ping: &Ping, lights: &[Lit], cam: &GlobalTransfor
             x: x.extend(h.x),
             y: y.extend(h.y),
             z: z.extend(h.z),
-            colour: rgb(if l.loose { look.loose } else { look.openable }, 1.0),
+            colour: rgb(if l.loose { look.loose } else { look.openable }, look.rim_glow),
             rect: screen_rect(clip_from_world, corners),
         };
     }

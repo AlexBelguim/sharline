@@ -120,13 +120,13 @@
         (id: "hf_cold_sample", position: [170.9, 75.2, 12.7], yaw_deg: 0.0, loot_table: "", choices: {"med_case": 1.0}),
         // the cold room's own furniture (DIRECTION_LOG 89): the drawers of its long desk, left and right of the chair, and
         // the radio rack's ten units, from the top left one down. The boxes are measured off cold_chain.glb.
-        (id: "hf_cold_desk_l", position: [171.9, 74.7, 12.7], yaw_deg: 270.0, loot_table: "filing_cabinet", spawn_chance: 0.6, part_empty_chance: 0.5,
+        (id: "hf_cold_desk_l", position: [171.9, 74.7, 12.7], yaw_deg: 270.0, loot_table: "filing_cabinet", spawn_chance: 0.6, part_empty_chance: 0.7,
             fixture: (name: "DESK", parts: [
                 (name: "drawer 1", lo: [171.52, 75.18, 13.26], hi: [172.16, 75.32, 13.45]),
                 (name: "drawer 2", lo: [171.52, 75.18, 13.04], hi: [172.16, 75.32, 13.23]),
                 (name: "drawer 3", lo: [171.52, 75.18, 12.81], hi: [172.16, 75.32, 13.01]),
             ])),
-        (id: "hf_cold_desk_r", position: [173.9, 74.7, 12.7], yaw_deg: 270.0, loot_table: "filing_cabinet", spawn_chance: 0.6, part_empty_chance: 0.5,
+        (id: "hf_cold_desk_r", position: [173.9, 74.7, 12.7], yaw_deg: 270.0, loot_table: "filing_cabinet", spawn_chance: 0.6, part_empty_chance: 0.7,
             fixture: (name: "DESK", parts: [
                 (name: "drawer 1", lo: [173.56, 75.18, 13.26], hi: [174.2, 75.32, 13.45]),
                 (name: "drawer 2", lo: [173.56, 75.18, 13.04], hi: [174.2, 75.32, 13.23]),
