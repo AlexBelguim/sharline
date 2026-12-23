@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../loot_tiers/tile.css"><link rel="stylesheet" href="pack.css"><style>:root{--u:74px}</style><body><script src="../loot_tiers/tile.js"></script><script>
+const P='parts/',U=74;let h=`<h1 class="a" style="left:64px;top:52px">Make a gun smaller</h1>`;
+const cap=(x,y,t,s)=>h+=`<div class="a" style="left:${x}px;top:${y}px"><div style="font:700 34px/38px BC">${t}</div><div class="mid" style="font:500 20px/28px B">${s}</div></div>`;
+const arr=(x,y)=>h+=`<svg class="a" style="left:${x}px;top:${y}px" width="54" height="30" viewBox="0 0 54 30"><path d="M0 15h48M36 4l13 11-13 11" fill="none" stroke="#c3cad6" stroke-width="4"/></svg>`;
+let y=160;cap(64,y,'Fold it','One key, F. It opens again by itself when it goes in a gun slot.');
+h+=grid(64,y+88,3,2,[[I+'hx9_hornet',0,0,3,2,'U','Hornet','Most','900']]);arr(320,y+147);h+=grid(410,y+88,2,2,[[P+'hornet_folded',0,0,2,2,'U','Hornet','Most','900']]);cap(600,y+120,'6 squares become 4','Only guns with a folding stock.');
+y=452;cap(64,y,'Take it apart','One key, X, or drag a single part off on the Gun parts page. Every part becomes an item.');
+h+=grid(64,y+88,5,2,[[I+'ar7_mako',0,0,5,2,'R','Mako','Full','2,070']]);arr(468,y+147);
+h+=grid(558,y+88,4,1,[[P+'mako_bare',0,0,4,1,'R','Mako','','900']]);h+=grid(558+4*U+24,y+88,2,1,[[I+'mako_stock_standard',0,0,2,1,'U','Stock','','260']]);h+=grid(558+6*U+48,y+88,1,2,[[I+'mag_30',0,0,1,2,'C','Mako','Full','60']]);h+=grid(558+7*U+72,y+88,1,1,[[I+'optic_holo',0,0,1,1,'R','Holo','','850']]);
+cap(1290,y+120,'10 squares become 9','And small pieces fill the gaps.');
+y=744;cap(64,y,'Leave what you do not want','Take the sight and the magazine, leave the rest of the gun behind.');
+h+=grid(64,y+88,5,2,[[I+'ar7_mako',0,0,5,2,'R','Mako','Full','2,070']]);arr(468,y+147);h+=grid(558,y+88,1,1,[[I+'optic_holo',0,0,1,1,'R','Holo','','850']]);h+=grid(558+U+24,y+88,1,2,[[I+'mag_30',0,0,1,2,'C','Mako','Full','60']]);cap(800,y+120,'10 squares become 3','Nearly half of the worth in a third of the room.');
+document.body.insertAdjacentHTML('beforeend',h)</script>

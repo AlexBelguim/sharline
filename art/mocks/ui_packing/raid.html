@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../loot_tiers/tile.css"><link rel="stylesheet" href="pack.css"><body><script src="../loot_tiers/tile.js"></script><script>
+const T='../loot_tiers/icons/',P='parts/',U=56,M=640,R=1220,BY=436;
+let h=`<div class="a" style="inset:0;background:url(../ui_premium_inventory/room.jpg);background-size:cover"></div><div class="a" style="inset:0;background:linear-gradient(90deg,rgba(14,24,48,.95),rgba(14,24,48,.93) 58%,rgba(12,20,36,.78) 75%,rgba(12,20,36,.7))"></div><div class="a" style="left:48px;top:26px;font:600 21px/30px B;box-shadow:inset 0 -3px var(--signal)">Inventory</div><div class="a mid" style="left:167px;top:26px;font:600 21px/30px B">Gun parts</div>
+<img class="a" src="../../../game/assets/ui/inventory/frames/android.png" style="left:150px;top:96px;height:860px">`;
+const cap=(x,y,t,s='')=>h+=`<div class="cap" style="left:${x}px;top:${y}px">${t}${s?`<span>${s}</span>`:''}</div>`;
+cap(M,96,'Magazines');[['mag_30','C','Mako','Full','60'],['mag_30','C','Mako','Half','60'],['mag_45','R','Mako','Full','420']].forEach(([n,t,a,c,v],i)=>h+=grid(M+i*62,126,1,2,[[I+n,0,0,1,2,t,a,c,v]]));
+cap(M+270,96,'Safe pocket','Kept if you die');h+=grid(M+270,126,1,2,[[T+'data_drive',0,0,1,1,'U','Data drive','','300']]);
+cap(M,276,'Heal ring');h+=grid(M,306,4,1,[[I+'vial_2',0,0,1,1,'R','Vial II','2','300'],[I+'gauze',1,0,1,1,'C','Sealant','3','45']]);
+cap(M,404,'Hauler');h+=`<div class="sum" style="left:${M}px;top:400px;width:${6*U}px">Worth 5,035</div>`;
+h+=grid(M,BY,6,7,[[P+'mako_bare',0,0,4,1,'R','Mako','','900'],[I+'mako_stock_standard',4,0,2,1,'U','Stock','','260'],[I+'mag_30',5,2,1,2,'C','Mako','Full','60'],[I+'optic_holo',0,1,1,1,'R','Holo','','850'],[I+'material_machine_part',1,1,2,1,'U','Machine part','2','220'],[I+'material_scrap',3,1,1,1,'C','Scrap','7','105'],[I+'supp_9mm',4,1,2,1,'R','Suppressor','','780'],
+[I+'material_control_core',0,2,2,2,'R','Control core','','700'],[T+'servo',0,4,2,1,'R','Servo','','500'],[T+'circuit_board',0,5,1,1,'U','Board','2','480'],[T+'copper_wire',1,5,1,1,'C','Wire','4','180']]);
+h+=`<div class="fit" style="left:${M+2*U}px;top:${BY+2*U}px;width:${2*U}px;height:${2*U}px"></div>`;
+h+=`<h2 class="a" style="left:${R}px;top:82px">Fallen docker</h2><p class="a mid" style="left:${R}px;top:128px;font-size:19px">All searched</p>`;
+h+=grid(R,172,8,5,[[I+'ar7_mako',0,0,5,2,'R','Mako','Half','2,070'],[I+'vial_1',5,0,1,1,'C','Vial I','3','45'],[I+'material_scrap',6,0,1,1,'C','Scrap','4','60'],[I+'port_2',5,1,1,1,'R','Shield II','','600']]);
+h+=`<div class="sel" style="left:${R}px;top:172px;width:${5*U}px;height:${2*U}px"></div>`;
+h+=`<div class="menu" style="left:${R+150}px;top:${172+2*U+10}px"><div>Take it<i>Ctrl + click</i></div><div class="on">Take apart<i>X</i></div><div>Take the magazine out</div><div>Change parts</div><div>Drop<i>Del</i></div></div>`;
+h+=`<div class="btn" style="left:${R}px;top:600px">Take all</div>`;
+h+=`<div class="ghost" style="left:${M+2*U+16}px;top:${BY+2*U+14}px">`+it([P+'hornet_folded',0,0,2,2,'U','Hornet','Most','900'])+`</div><svg class="a" style="left:${M+3*U+34}px;top:${BY+3*U+30}px;z-index:9" width="30" height="36" viewBox="0 0 24 30"><path d="M2 1v22l6-5 4 10 4-2-4-9h8z" fill="#fff" stroke="#0c1424" stroke-width="1.6"/></svg>`;
+h+=`<div class="keys"><b>Drag</b>move<b>R</b>turn<b>F</b>fold<b>X</b>take apart<b>Ctrl + click</b>move across<b>Alt + click</b>equip<b>Right click</b>more</div>`;
+document.body.insertAdjacentHTML('beforeend',h)</script>
