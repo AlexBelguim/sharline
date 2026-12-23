@@ -214,7 +214,7 @@
         ),
         "pell_q3_tally": (
             speaker: Pell,
-            text: "They had names. The hive sent them down here, the same way it sent you. Then the line went dead, and nobody came.",
+            text: "They were minds on a line, same as you. Another ship sent them down to work this yard. Then the line went dead, and nobody came back for them.",
             priority: 1,
         ),
         "pell_q3_back": (
