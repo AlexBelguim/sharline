@@ -34,7 +34,7 @@ impl Plugin for ShowhomeKitPlugin {
             .init_resource::<NormalStrengthState>()
             .init_resource::<KitDepthState>()
             .init_resource::<KitMipState>()
-            .add_systems(OnEnter(AppState::InGame), (spawn_kit, spawn_test_props))
+            .add_systems(OnEnter(AppState::InGame), ((forget_old_kit, spawn_kit).chain(), spawn_test_props))
             .add_systems(
                 Update,
                 (
@@ -154,7 +154,7 @@ struct KitScene {
 /// once their mips are built (`finish_kit_mips`), the meshes stay in both worlds (the bullet marks' surfaces
 /// read them).
 #[derive(Resource, Default)]
-struct ShowhomeKitAssets {
+pub(crate) struct ShowhomeKitAssets {
     map: String,
     scenes: Vec<KitScene>,
     /// The map's own painted sky (the v3 one, or the original Showhome's).
@@ -162,6 +162,14 @@ struct ShowhomeKitAssets {
     /// The sky boxes this map has shown: its own and a LIGHTING STYLE's (`lighting.ron` `sky.image`), each loaded
     /// when first wanted and kept.
     skies: Vec<KitSky>,
+}
+
+impl ShowhomeKitAssets {
+    /// Files still loading (`app_tests` lets them finish before it drops an app).
+    #[cfg(test)]
+    pub(crate) fn loading(&self, server: &AssetServer) -> usize {
+        self.scenes.iter().filter(|s| server.load_state(&s.handle).is_loading()).count()
+    }
 }
 
 /// A painted cube sky strip, made a cube map once it has loaded ([`prepare_sky`]).
@@ -282,6 +290,29 @@ fn prop_plan(
     let tris = descriptor.extras.get("triangles").and_then(|t| t.as_u64()).unwrap_or(0) as u32;
     let size = descriptor.size_m.map(|v| (v * row.scale) as f32);
     view?.props.plan(map, size, tris, !descriptor.lod1.is_empty(), row.lootable)
+}
+
+/// Another kit map than the last: let go of what was made for the old one's materials. The depth targets hold those
+/// materials, and with them every texture of the old map: a session that went between two kit maps (the gun range and
+/// Showhome) kept one more set of textures for each switch. The same map again keeps all of it, like its scenes
+/// ([`ShowhomeKitAssets`]). What the states remember by id alone stays: an id is never given out twice.
+fn forget_old_kit(
+    level: Res<CurrentLevel>,
+    assets: Res<ShowhomeKitAssets>,
+    mut depth: ResMut<KitDepthState>,
+    mut strengths: ResMut<NormalStrengthState>,
+    ground: Option<ResMut<crate::showhome_ground::GroundMaterialCache>>,
+) {
+    if !is_showhome(&level) || assets.map == level.name {
+        return;
+    }
+    depth.targets.clear();
+    depth.heights.clear();
+    depth.idle = None;
+    strengths.images.clear();
+    if let Some(mut ground) = ground {
+        ground.clear();
+    }
 }
 
 fn spawn_kit(
@@ -1543,6 +1574,51 @@ mod tests {
         let (second_id, second) = prop(&mut app);
         assert_ne!(second_id, first_id, "loaded again under a new id");
         assert_eq!(second, first);
+    }
+
+    /// Going from one kit map to another lets go of the old map's materials and textures; the same map again keeps
+    /// them, and a map without the kit leaves them for the next match.
+    #[test]
+    fn another_kit_map_lets_go_of_the_old_maps_textures() {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()));
+        app.init_asset::<Image>().init_asset::<StandardMaterial>();
+        app.init_resource::<NormalStrengthState>().init_resource::<KitDepthState>();
+        app.insert_resource(ShowhomeKitAssets { map: "showhome".into(), ..default() });
+        let (image, private) = {
+            let mut images = app.world_mut().resource_mut::<Assets<Image>>();
+            (images.add(Image::default()), images.add(Image::default()))
+        };
+        let material = app
+            .world_mut()
+            .resource_mut::<Assets<StandardMaterial>>()
+            .add(StandardMaterial { base_color_texture: Some(image.clone()), ..default() });
+        let ids = (material.id(), image.id(), private.id());
+        let metrics = *height_families().values().next().unwrap();
+        let spec = KitHeight { path: "h.png".into(), metrics, real_geometry: false, geometry_scale: 1.0 };
+        app.world_mut()
+            .resource_mut::<KitDepthState>()
+            .targets
+            .insert(ids.0, KitDepthTarget { material, spec, shown: None });
+        let mut strengths = app.world_mut().resource_mut::<NormalStrengthState>();
+        strengths.images.insert((NormalSource::Made(ids.1), 1), private);
+        strengths.processed.insert(ids.0);
+        drop(image);
+        let kept = |app: &mut App, map: &str| {
+            let mut level = vetf_sim::level::Level::default();
+            level.name = map.into();
+            app.insert_resource(CurrentLevel(std::sync::Arc::new(level)));
+            app.world_mut().run_system_cached(forget_old_kit).unwrap();
+            app.update();
+            app.update();
+            let images = app.world().resource::<Assets<Image>>();
+            let materials = app.world().resource::<Assets<StandardMaterial>>();
+            [materials.get(ids.0).is_some(), images.get(ids.1).is_some(), images.get(ids.2).is_some()]
+        };
+        assert_eq!(kept(&mut app, "showhome"), [true; 3], "the same map again");
+        assert_eq!(kept(&mut app, "harbour_front"), [true; 3], "a map without the kit");
+        assert_eq!(kept(&mut app, vetf_sim::maps::fjord_range::MAP_ID), [false; 3], "another kit map");
+        assert!(app.world().resource::<NormalStrengthState>().processed.contains(&ids.0));
     }
 
     #[test]

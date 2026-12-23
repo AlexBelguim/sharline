@@ -150,7 +150,14 @@ struct GroundArrays {
 }
 
 #[derive(Resource, Default)]
-struct GroundMaterialCache(HashMap<AssetId<StandardMaterial>, Handle<ShowhomeGroundMaterial>>);
+pub(crate) struct GroundMaterialCache(HashMap<AssetId<StandardMaterial>, Handle<ShowhomeGroundMaterial>>);
+
+impl GroundMaterialCache {
+    /// Another map: its ground makes its own materials (each copies its source, so holds that map's textures).
+    pub(crate) fn clear(&mut self) {
+        self.0.clear();
+    }
+}
 
 #[derive(Component)]
 pub struct GroundBlendInstalled;
