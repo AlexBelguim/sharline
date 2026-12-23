@@ -19,6 +19,7 @@ BOXES = {
     "optic_pistol_dot": (-0.030, 0.030, -0.010, 0.040, 0.020),
     "optic_projector": (-0.045, 0.045, -0.010, 0.035, 0.030),
     "optic_1_3x": (-0.080, 0.070, -0.010, 0.095, 0.045),
+    "optic_2x": (-0.060, 0.045, -0.010, 0.085, 0.032),
     "optic_3x": (-0.085, 0.060, -0.010, 0.090, 0.040),
     "optic_4x": (-0.125, 0.110, -0.010, 0.085, 0.040),
     "optic_sniper": (-0.250, 0.150, -0.010, 0.105, 0.045),
@@ -176,6 +177,30 @@ def var():
     S.save()
 
 
+def simple():
+    """The fixed 2x: a cast olive housing (y -0.0215..0.0190, z 0.022..0.0725), worn hard."""
+    S = Set("optic_2x")
+    for s in S.sides:
+        s.groove([(-0.0205, 0.0255), (0.0185, 0.0255)], 0.0005, -0.00024)
+        s.groove([(-0.0130, 0.0655), (0.0185, 0.0655)], 0.0005, -0.00024)
+        s.text(0.0000, 0.0085, "SL 0201", 0.0017, -0.00014, 140, anchor="mm")
+    S.right.text(-0.0010, 0.0320, "2x FIXED", 0.0036, 0, 210, EB, "mm")
+    S.left.text(-0.0010, 0.0320, "SHORELINE", 0.0032, 0, 205, EB, "mm", spacing=0.0002)
+    S.left.text(-0.0105, 0.0608, "BAT", 0.0016, -0.00012, 200, anchor="mm")
+    S.top.text(0.0, -0.0080, "UP", 0.0018, -0.00014, 200, anchor="mm")
+    for s, k in ((S.left, 61), (S.right, 62)):
+        chips(s, [(0.0180, 0.026), (0.0180, 0.070)], 40, k)
+        chips(s, [(-0.0205, 0.032), (-0.0205, 0.064), (-0.0060, 0.0715), (0.0180, 0.0715)], 45, k + 10)
+        chips(s, [(-0.0150, 0.0230), (0.0180, 0.0230)], 40, k + 20)
+        chips(s, [(-0.0150, 0.0272), (0.0128, 0.0272), (0.0128, 0.0368), (-0.0150, 0.0368)], 30, k + 30, 0.0006)
+    r = S.rear
+    chips(r, [(-0.0190, 0.030), (-0.0190, 0.063), (-0.0135, 0.0700), (0.0135, 0.0700), (0.0190, 0.063), (0.0190, 0.030),
+              (0.0135, 0.0240), (-0.0135, 0.0240)], 95, 63)
+    chips(S.top, [(-0.0140, 0.0180), (0.0140, 0.0180)], 40, 64)
+    chips(S.top, [(-0.0140, -0.0060), (0.0140, -0.0060)], 40, 65)
+    S.save()
+
+
 def prism():
     S = Set("optic_3x")
     for s in S.sides:
@@ -289,7 +314,7 @@ def lenses():
 if __name__ == "__main__":
     lenses()
     want = sys.argv[1:]
-    for oid, f in dict(reddot=reddot, pistol_dot=pistol, projector=projector, optic_1_3x=var, optic_3x=prism,
+    for oid, f in dict(reddot=reddot, pistol_dot=pistol, projector=projector, optic_1_3x=var, optic_2x=simple, optic_3x=prism,
                        optic_4x=dmr, sniper=sniper, thermal=thermal).items():
         if not want or oid.replace("optic_", "") in want:
             f()

@@ -151,6 +151,7 @@ pub(super) struct Inputs<'w, 's> {
     /// An extraction raid on a code-built map (`crate::raid`): its extracts, and the extraction's rules.
     raid: Option<Res<'w, crate::raid::RaidView>>,
     control: Option<Res<'w, LocalControl>>,
+    thermal: Option<Res<'w, crate::render::thermal::ThermalView>>,
     objectives: Res<'w, MinimapObjectives>,
     matches: Query<'w, 's, &'static MatchState>,
     royale: Query<'w, 's, &'static RoyaleState>,
@@ -611,7 +612,9 @@ pub(super) fn update_views(
     let zones = crate::royale::map::zone_uniforms(&bounds, royale);
 
     // --- the minimap
-    let mini_on = snap.ready && snap.shown && settings.hud.show_minimap;
+    // Out of the way of the thermal sight's screen, which reaches into its corner.
+    let thermal = inputs.thermal.as_ref().is_some_and(|t| t.on);
+    let mini_on = snap.ready && snap.shown && settings.hud.show_minimap && !thermal;
     let w = &look.widget;
     let half = w.size().min_element() * 0.5;
     let zoom = look.zoom.get(profile);

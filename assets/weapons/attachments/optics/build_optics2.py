@@ -33,7 +33,7 @@ SH = os.path.join(HERE, "textures", "rework")
 R = os.path.join(HERE, "renders")
 GAME = os.path.join(PROJECT, "game", "assets")
 os.makedirs(WORK, exist_ok=True)
-ZOOM.update(optic_1_3x=1.0, optic_4x=4.0, optic_pistol_dot=1.0)
+ZOOM.update(optic_1_3x=1.0, optic_2x=2.0, optic_4x=4.0, optic_pistol_dot=1.0)
 
 
 def boxes():
@@ -56,7 +56,7 @@ def lens_mat(name, image):
 def materials():
     M = {k: bpy.data.materials.new("M_ATT_" + v) for k, v in dict(
         graphite="Graphite", warm="Warm", bone="Chipped", gunmetal="Gunmetal", rubber="Moulded", dark="Dark",
-        lining="Lining", brass="Brass").items()}
+        lining="Lining", brass="Brass", olive="Olive").items()}
     M["shade"], M["icepaint"] = M["lining"], M["gunmetal"]
     M["reflex"] = gmat("M_ATT_ReflexGlass", (0.03, 0.07, 0.09), 0.03, 0.0, coat=0.35, alpha=0.30)
     M["glint"] = decal_mat("M_ATT_IceGlint", glint_texture("T_ATT_IceGlint"), 1.2)
@@ -392,6 +392,71 @@ def prism2(col, M):
     return d, 2048
 
 
+def simple2(col, M):
+    """The fixed 2x: a plain, short, cheap sight. A cast olive box with a wide eyecup, a rain hood, screw-down clamp
+    nuts instead of a lever, one battery cap, and cloth tape wound round its front."""
+    P = "ATT_optic_2x"
+    K = Kit("optic_2x", col, M, [])
+    g, ol, gm, rb, dk = M["graphite"], M["olive"], M["gunmetal"], M["rubber"], M["dark"]
+    AX, Y0, Y1 = 0.0480, -0.0215, 0.0190
+    K.body.append(rail_clamp(P + "_Clamp", -0.0210, 0.0210, W=0.034, top=0.0060, mat=g, col=col))
+    neck = prism(P + "_Neck", [(-0.0190, 0.0055), (0.0190, 0.0055), (0.0190, 0.0130), (0.0150, 0.0240), (-0.0150, 0.0240),
+                               (-0.0190, 0.0130)], "X", -0.0120, 0.0120, ol, col)
+    K.add(neck, 0.0012)
+    hs = prism(P + "_Housing", rrect(0, AX - 0.0010, 0.0196, 0.0236, 0.0070, 5), "Y", Y0, Y1, ol, col)
+    # the roof falls away to the front, the chin is cut back
+    cut(hs, prism("_c", [(Y0, 0.0300), (Y0 + 0.0060, 0.0200), (Y1, 0.0200), (Y1, 0.0725), (-0.0060, 0.0725), (Y0, 0.0665)],
+                  "X", -0.03, 0.03), op="INTERSECT")
+    for s in (1, -1):                 # a cast panel sunk in each flank
+        cut(hs, prism("_c", rrect(-0.0010, 0.0320, 0.0135, 0.0046, 0.0022, 5), "X", s * 0.0186, s * 0.03))
+    K.add(hs, 0.0014, 3)
+    for s in (1, -1):
+        for y in (-0.0175, 0.0150):
+            K.screw((s * 0.0196, y, 0.0610), "X", s, 0.0015, 0.0006)
+    # one low cap on top, one on the right, a wide battery cap on the left
+    c = K.turned("Elev", [(0, 0.0690), (0.0080, 0.0690), (0.0080, 0.0735), (0.0074, 0.0739, "k"), (0.0074, 0.0768, "k"),
+                          (0.0066, 0.0775), (0, 0.0775)], "Z", (0, 0.0050, 0), steps=96, knurl=0.0006)
+    K.coin(c, "+Z", (0, 0.0050, 0.0775), 0.0045, 0.0007, 0.0009)
+    c = K.turned("Wind", [(0, -0.0180), (0.0080, -0.0180), (0.0080, -0.0212), (0.0074, -0.0216, "k"), (0.0074, -0.0246, "k"),
+                          (0.0066, -0.0253), (0, -0.0253)], "X", (0, -0.0010, AX), steps=96, knurl=0.0006)
+    K.coin(c, "-X", (-0.0253, -0.0010, AX), 0.0045, 0.0007, 0.0009)
+    c = K.turned("Battery", [(0, 0.0180), (0.0104, 0.0180), (0.0104, 0.0210), (0.0098, 0.0214, "k"), (0.0098, 0.0258, "k"),
+                             (0.0088, 0.0267), (0, 0.0267)], "X", (0, -0.0010, AX), steps=96, knurl=0.0008)
+    K.coin(c, "+X", (0.0267, -0.0010, AX), 0.0066, 0.0009, 0.0010)
+    # front: a short tube wound with tape, then a rain hood cut away underneath
+    K.turned("Tube", [(0, -0.0200), (0.0172, -0.0200), (0.0172, -0.0240), (0.0162, -0.0248), (0.0162, -0.0360), (0, -0.0360)],
+             "Y", (0, 0, AX))
+    for i, (a, b, rr) in enumerate(((-0.0262, -0.0318, 0.0168), (-0.0290, -0.0345, 0.0172))):
+        tp = K.turned("Tape", [(0.0150, a), (rr, a), (rr + 0.0001, (a + b) / 2), (rr, b), (0.0150, b)], "Y", (0, 0, AX), "rubber")
+        rotate_x(tp, 1.6 - 2.6 * i, ((a + b) / 2, AX))
+    hood = lathe(P + "_Hood", [(0.0150, -0.0350), (0.0182, -0.0350), (0.0188, -0.0358), (0.0188, -0.0488), (0.0180, -0.0496),
+                               (0.0168, -0.0496), (0.0168, -0.0392), (0.0150, -0.0392)], "Y", (0, 0, AX), steps=96,
+                 mats=[g, dk], seg_mat=[0, 0, 0, 0, 0, 1, 1, 1], col=col)
+    cut(hood, prism("_c", [(-0.0600, AX - 0.03), (-0.0410, AX - 0.03), (-0.0410, AX - 0.0100), (-0.0500, AX - 0.0020),
+                           (-0.0600, AX - 0.0020)], "X", -0.03, 0.03), transfer_mat=g)
+    K.add(hood, 0)
+    # back: a flange and a wide, stepped rubber eyecup
+    K.turned("Flange", [(0, 0.0180), (0.0184, 0.0180), (0.0184, 0.0206), (0.0176, 0.0214), (0, 0.0214)], "Y", (0, 0, AX))
+    K.turned("Eyecup", [(0, 0.0210), (0.0170, 0.0210), (0.0170, 0.0232), (0.0163, 0.0238), (0.0163, 0.0256), (0.0170, 0.0262),
+                        (0.0170, 0.0280), (0.0164, 0.0286), (0.0164, 0.0302), (0.0174, 0.0312), (0.0180, 0.0372),
+                        (0.0174, 0.0382), (0.0162, 0.0382), (0.0154, 0.0372), (0.0150, 0.0330), (0, 0.0330)], "Y", (0, 0, AX),
+             "rubber", 96, ang=30)
+    # two screw-down nuts hold it on the rail
+    for y in (-0.0120, 0.0120):
+        n = K.turned("Nut", [(0, 0.0160), (0.0050, 0.0160), (0.0050, 0.0178), (0.0056, 0.0182, "k"), (0.0056, 0.0222, "k"),
+                             (0.0048, 0.0229), (0, 0.0229)], "X", (0, y, 0.0), "gunmetal", 64, 0.0008)
+        K.coin(n, "+X", (0.0229, y, 0.0), 0.0040, 0.0007, 0.0009)
+        K.body.append(hex_nut(P + "_ClampNut", -0.0170, y, 0.0, -1, gm, col, r=0.0036, t=0.0022))
+    lo = lathe(P + "_LensObj", [(0, -0.0386), (0.0080, -0.0384), (0.0150, -0.0376), (0.0150, -0.0364), (0, -0.0364)], "Y",
+               (0, 0, AX), steps=72, mats=M["objective"], col=col)
+    le = lathe(P + "_LensEye", [(0, 0.0346), (0.0080, 0.0343), (0.0150, 0.0337), (0.0150, 0.0332), (0, 0.0332)], "Y",
+               (0, 0, AX), steps=72, mats=M["ocular"], col=col)
+    for o in (lo, le):
+        smooth(o, 40)
+    return dict(body=K.body, objective=[lo], ocular=[le], ads=(0.0, 0.0382, AX), eye_relief=0.060, magnification=2.0,
+                clamps=[(-0.0210, 0.0210)], kind="fixed 2x"), 2048
+
+
 def dmr2(col, M):
     """The Heron's 4x: a 32 mm tube scope in two split rings on one base, octagonal shade, exposed turrets."""
     P = "ATT_optic_4x"
@@ -496,7 +561,7 @@ def thermal2(col, M):
 
 
 SIGHTS = {"optic_reddot": reddot2, "optic_pistol_dot": pistol2, "optic_projector": projector2, "optic_1_3x": var2,
-          "optic_3x": prism2, "optic_4x": dmr2, "optic_sniper": sniper2, "optic_thermal": thermal2}
+          "optic_2x": simple2, "optic_3x": prism2, "optic_4x": dmr2, "optic_sniper": sniper2, "optic_thermal": thermal2}
 
 
 def planar_uv(o):
@@ -599,7 +664,7 @@ for oid, make in SIGHTS.items():
     G.atlas(baked, size=size)
     y0, y1, z0, z1, hw = boxes()[oid]
     k = os.path.join(SH, oid.replace("optic_", ""))
-    G.bake(baked, "ATT_" + oid, WORK, size=size, bevel=0.0004, edge_m=0.0018 if oid == "optic_1_3x" else 0.0010, sheets=G.Sheets(
+    G.bake(baked, "ATT_" + oid, WORK, size=size, bevel=0.0004, edge_m=0.0018 if oid in ("optic_1_3x", "optic_2x") else 0.0010, sheets=G.Sheets(
         left=k + "_left.png", right=k + "_right.png", top=k + "_top.png", rear=k + "_rear.png",
         box=(y0, y1, z0, z1), top_box=(y0, y1, -hw, hw), rear_box=(-hw, hw, z0, z1)))
     for f, q in rest.items():
@@ -625,5 +690,5 @@ for oid, make in SIGHTS.items():
             G.shoot(n % "rear", c + Vector((0.42, 0.90, 0.42)).normalized() * s * 2.1, c, 36, (1600, 1000))
             G.shoot(n % "front", c + Vector((0.75, -0.85, 0.38)).normalized() * s * 2.1, c, 36, (1600, 1000))
             G.shoot(n % "right", c + Vector((-1.0, 0.35, 0.25)).normalized() * s * 2.1, c, 36, (1600, 1000))
-        if FRAMES and oid in ("optic_1_3x", "optic_3x"):
+        if FRAMES and oid in ("optic_1_3x", "optic_2x", "optic_3x"):
             frame_picture(oid, parts, d, 0.66)

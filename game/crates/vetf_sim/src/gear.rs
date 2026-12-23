@@ -465,6 +465,7 @@ mod tests {
         assert!(fits("stock_tube_t3", "hx9_hornet") && !fits("stock_tube_t3", "dm4_heron"), "the tube stocks");
         assert!(["grip_t1", "grip_t2", "grip_t3"].iter().all(|g| fits(g, "hx9_hornet") && fits(g, "dm4_heron")));
         assert!(fits("bipod", "dm4_heron") && fits("optic_thermal", "dm4_heron") && fits("optic_4x", "dm4_heron"));
+        assert!(fits("optic_2x", "hx9_hornet") && !fits("optic_2x", "sk9_skink"), "the plain 2x");
         assert!(!fits("optic_3x", "hx9_hornet") && fits("optic_1_3x", "hx9_hornet"), "the Hornet: close-range optics");
         // The Bison (12 gauge): its own suppressor and the chokes, the shared tube stocks and rail grips, a red dot
         // or a holo and nothing magnified; no compensator.
@@ -474,7 +475,7 @@ mod tests {
         assert!(d.attachments.attachments.iter().filter(|a| a.id.starts_with("comp_")).all(|a| !fits(&a.id, b)));
         assert!(["stock_tube_t1", "grip_t1", "grip_t3", "laser", "flashlight"].iter().all(|p| fits(p, b)));
         assert!(fits("optic_reddot", b) && fits("optic_holo", b));
-        assert!(["optic_1_3x", "optic_3x", "optic_4x", "optic_sniper", "optic_thermal"].iter().all(|o| !fits(o, b)));
+        assert!(["optic_1_3x", "optic_2x", "optic_3x", "optic_4x", "optic_sniper", "optic_thermal"].iter().all(|o| !fits(o, b)));
         let default_mag = d
             .attachments
             .attachments

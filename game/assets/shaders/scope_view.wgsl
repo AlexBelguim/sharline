@@ -10,7 +10,7 @@ struct Scope {
     tube: vec4<f32>,
     // xy: the eyepiece's drift, z: blur radius, w: how far it has opened (0..1)
     view: vec4<f32>,
-    // x: 0 prism, 1 rifle, 2 variable, y: step, z: line width (px), w: pale halo's strength
+    // x: 0 prism, 1 rifle, 2 variable, 3 duplex, y: step, z: line width (px), w: pale halo's strength
     reticle: vec4<f32>,
     // rgb: the lit centre (linear), a: strength
     lit: vec4<f32>,
@@ -162,6 +162,20 @@ fn variable(s: vec2<f32>, u: f32, w: f32) -> vec2<f32> {
     return vec2<f32>(0.0, lit);
 }
 
+// The fixed 2x's reticle: heavy posts from three sides that end in fine lines, open round a small lit chevron whose tip
+// is the aim point.
+fn duplex(s: vec2<f32>, u: f32, w: f32) -> vec2<f32> {
+    let a = abs(s);
+    let d = s * u;
+    var dark = line(d.y, w) * span(a.x * u, 2.2 * u, 5.5 * u);
+    dark = max(dark, line(d.x, w) * span(s.y * u, 2.2 * u, 5.5 * u));
+    dark = max(dark, line(d.y, 5.0) * step(5.5, a.x));
+    dark = max(dark, line(d.x, 5.0) * step(5.5, s.y));
+    let arm = (s.y - a.x * 1.35) * u / 1.68;
+    let lit = line(arm - w, w * 2.0) * span(s.y * u, 0.0, 1.05 * u);
+    return vec2<f32>(dark, lit);
+}
+
 // The light round the shooter, so the housing is dark in a dark room and bright in the sun.
 fn light_round() -> f32 {
     var sum = 0.0;
@@ -229,7 +243,10 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     let w = m.reticle.z;
     var mark: vec2<f32>;
     var halo: vec2<f32>;
-    if m.reticle.x > 1.5 {
+    if m.reticle.x > 2.5 {
+        mark = duplex(s, u, w);
+        halo = duplex(s, u, w + 2.0);
+    } else if m.reticle.x > 1.5 {
         mark = variable(s, u, w);
         halo = vec2<f32>(0.0);
     } else if m.reticle.x > 0.5 {

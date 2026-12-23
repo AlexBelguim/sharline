@@ -27,6 +27,8 @@ pub struct ThermalFeel {
     /// The cold world: the colour left in it (0: grey) and its shadows' and midtones' gain (below 1: darker).
     pub world_saturation: f32,
     pub world_gain: f32,
+    /// The gain of its bright parts, the sky and sunlit walls. The hot bodies are bright enough to stay white under it.
+    pub world_highlight_gain: f32,
     /// The white balance's shift (negative: bluer).
     pub temperature: f32,
     /// A living body's heat: linear RGB, above 1 so it glows through the bloom.
@@ -52,7 +54,8 @@ pub fn thermal_on(rig: &ViewmodelRig, ads: f32) -> bool {
 pub fn graded(mut g: ColorGrading, f: &ThermalFeel, on: bool) -> ColorGrading {
     if on {
         let cold = ColorGradingSection { saturation: f.world_saturation, gain: f.world_gain, ..default() };
-        (g.shadows, g.midtones, g.highlights) = (cold, cold, ColorGradingSection { gain: 1.0, ..cold });
+        (g.shadows, g.midtones, g.highlights) =
+            (cold, cold, ColorGradingSection { gain: f.world_highlight_gain, ..cold });
         g.global.temperature = f.temperature;
     } else {
         (g.shadows, g.midtones, g.highlights) = Default::default();
@@ -128,7 +131,8 @@ fn player_meshes(
 }
 
 /// While the picture is on, each mesh under a living player wears the hot material (the gun and a dead player the
-/// cold one); when it goes off, each gets its own back.
+/// cold one); when it goes off, each gets its own back. A mesh can be gone by the time its swap applies (a body loading or
+/// respawning), hence the `try_` commands.
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn heat_players(
     mut commands: Commands,
@@ -148,13 +152,13 @@ fn heat_players(
             if let Ok(mut m) = standard.get_mut(e) {
                 m.0 = own.clone();
             }
-            commands.entity(e).remove::<ThermalSwap>();
+            commands.entity(e).try_remove::<ThermalSwap>();
         }
         for (e, ThermalSwapBody(own)) in &swapped_body {
             commands
                 .entity(e)
-                .remove::<(ThermalSwapBody, MeshMaterial3d<StandardMaterial>)>()
-                .insert(MeshMaterial3d(own.clone()));
+                .try_remove::<(ThermalSwapBody, MeshMaterial3d<StandardMaterial>)>()
+                .try_insert(MeshMaterial3d(own.clone()));
         }
         return;
     }
@@ -182,7 +186,7 @@ fn heat_players(
             let mat = if gun || vitals.health.dead { &cold } else { &hot };
             if let Ok(mut m) = standard.get_mut(e) {
                 if !swapped.contains(e) && !swapped_body.contains(e) {
-                    commands.entity(e).insert(ThermalSwap(m.0.clone()));
+                    commands.entity(e).try_insert(ThermalSwap(m.0.clone()));
                 }
                 if m.0 != *mat {
                     m.0 = mat.clone();
@@ -190,8 +194,8 @@ fn heat_players(
             } else if let Ok(b) = body.get(e) {
                 commands
                     .entity(e)
-                    .remove::<MeshMaterial3d<BodyMaterial>>()
-                    .insert((ThermalSwapBody(b.0.clone()), MeshMaterial3d(mat.clone())));
+                    .try_remove::<MeshMaterial3d<BodyMaterial>>()
+                    .try_insert((ThermalSwapBody(b.0.clone()), MeshMaterial3d(mat.clone())));
             }
         }
     }
@@ -217,24 +221,50 @@ mod tests {
         assert!(thermal_on(&rig, 1.0) && !thermal_on(&rig, 0.5), "aimed, not raising");
     }
 
-    /// On: the world goes grey, its shadows and midtones darker, the balance blue; the highlights (the hot bodies)
-    /// stay bright, and a sunlit wall is grey too. Off: all back, and the video settings' exposure is never touched.
+    /// On: the world goes grey, its shadows and midtones darker, the balance blue; a sunlit wall is grey
+    /// and dim too, and a hot body stays white under that. Off: all back, and the video settings' exposure is never touched.
     #[test]
     fn the_world_goes_cold_and_comes_back() {
         let f = feel();
         assert!(f.world_saturation < 0.3 && f.world_gain < 1.0 && f.temperature < 0.0, "{f:?}");
-        assert!(f.hot.iter().all(|c| *c > 1.0), "the heat glows");
+        assert!(f.hot.iter().all(|c| c * f.world_highlight_gain > 3.0), "the heat stays white under the dimming");
+        assert!(f.world_highlight_gain < 0.7, "a sunlit wall is dimmer than a body");
         assert!(f.smoke_opacity > 0.0 && f.smoke_opacity < 1.0);
         let mut base = ColorGrading::default();
         base.global.exposure = 0.7;
         let on = graded(base.clone(), &f, true);
         assert_eq!((on.shadows.saturation, on.midtones.saturation), (f.world_saturation, f.world_saturation));
-        assert_eq!((on.highlights.saturation, on.highlights.gain), (f.world_saturation, 1.0));
+        assert_eq!((on.highlights.saturation, on.highlights.gain), (f.world_saturation, f.world_highlight_gain));
         assert_eq!((on.global.temperature, on.global.exposure), (f.temperature, 0.7));
         let off = graded(on, &f, false);
         let sections = |g: &ColorGrading| [g.shadows, g.midtones, g.highlights];
         assert_eq!(sections(&off), sections(&base), "off: as it was");
         assert_eq!((off.global.temperature, off.global.exposure), (0.0, 0.7));
+    }
+
+    /// A body taken away in the very frame it is heated does not stop the game.
+    #[test]
+    fn a_body_gone_in_the_same_frame_is_no_error() {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins);
+        app.insert_resource(FeelData::embedded().clone());
+        app.init_resource::<Assets<StandardMaterial>>().init_resource::<Assets<BodyMaterial>>();
+        app.insert_resource(ThermalView { on: true });
+        let vitals = Vitals {
+            health: vetf_sim::combat::Health::new(vetf_sim::GameData::embedded().armor.zone_hp),
+            shield: Default::default(),
+            wounds: Default::default(),
+            respawn_s: 0.0,
+            protected_s: 0.0,
+            awaiting_respawn: false,
+        };
+        let root = app.world_mut().spawn((PlayerVisual, vitals)).id();
+        app.world_mut().spawn((MeshMaterial3d::<StandardMaterial>::default(), ChildOf(root)));
+        app.world_mut().spawn((MeshMaterial3d::<BodyMaterial>::default(), ChildOf(root)));
+        let gone = move |mut commands: Commands| commands.entity(root).despawn();
+        app.add_systems(Update, (gone, heat_players).chain_ignore_deferred());
+        app.update();
+        assert!(app.world().get_entity(root).is_err());
     }
 
     /// Bodies glow while the picture is on (whatever material they wear), a shield flash and the gun do not, a dead

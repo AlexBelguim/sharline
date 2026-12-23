@@ -371,6 +371,8 @@ impl PartTint {
 pub enum Scope {
     /// A compact prism: a fine lit horseshoe and dot with drop marks under it.
     Prism,
+    /// The plain fixed 2x: heavy posts round a small lit chevron.
+    Duplex,
     /// A rifle scope: a fine ruled cross with numbers and a tree of marks under it (the 4x, the 6-12x).
     Rifle,
     /// The variable 1-3x: a lit ring with four ticks round a dot, quick at 1x and fine at 3x.
@@ -1445,7 +1447,7 @@ mod tests {
         for p in &m.parts {
             let a = d.attachment(&p.id).unwrap_or_else(|| panic!("{} is not in attachments.ron", p.id));
             // A magnified optic (its highest zoom; the 1-3x shows its scope picture at 1x too).
-            let magnified = a.zoom.is_some_and(|z| z.range().1 > 2.0);
+            let magnified = a.zoom.is_some_and(|z| z.range().1 >= 2.0);
             assert_eq!(p.scope.is_some(), magnified, "{}: scope", p.id);
         }
         // Every registered part of a modelled gun has a row (the Skink and the LAUNCHERS GL-6 have no model).
@@ -1923,6 +1925,7 @@ mod tests {
         assert!(marks.iter().any(|m| m.at == (50.0, 50.0) && m.pull == (half(m.w), half(m.h))));
         let m = ModelData::embedded();
         let scope = |id: &str| m.parts[m.part(id).unwrap()].scope;
+        assert_eq!(scope("optic_2x"), Some(Scope::Duplex));
         assert_eq!(scope("optic_3x"), Some(Scope::Prism));
         assert_eq!(scope("optic_sniper"), Some(Scope::Rifle));
         assert_eq!(scope("optic_thermal"), Some(Scope::Thermal));

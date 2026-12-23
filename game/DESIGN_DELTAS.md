@@ -4667,3 +4667,18 @@ Network protocol 56 (with the worn packs).
   `cast: (hitboxes: true)`, like `art/mocks/capture/robot_hitboxes/job.ron`.
 - **RAIN is gone**: the white robot (`a1`) is the fallback body and arms, and what STANDARD and HOVER wear. Her source
   stays in `assets/characters/rain`, since the robots' skeleton and clips are made from it. Bots wear the dockers (114).
+
+## 123. A fixed 2x sight, and a darker thermal (2026-12-23, DIRECTION_LOG 90)
+
+- **`optic_2x`, "2x SCOPE"**, fits every gun that takes the 3x prism: zoom 2.0, a little slower to aim and steadier than a
+  red dot, free in the loadout, 1 x 1 in the pack. It is loot (the L2 weapon tables, Uncommon boxes).
+- Its aimed view is drawn like the other scopes (`Scope::Duplex`, `duplex()` in `scope_view.wgsl`): posts from three
+  sides, open round a small lit chevron whose tip is the point of aim. Its look is the `duplex` frame in
+  `weapon_models.ron`. The settings page scales it together with the 3x and the 1-3x.
+- An optic counts as magnified from 2.0 up, not above it.
+- **The thermal's world is darker**: `feel.ron` `thermal.world_gain` 0.4 (was 0.55), and the new `world_highlight_gain`
+  (0.45) holds bright walls and the sky down. `hot` went up so bodies stay white.
+- **The minimap is hidden while the thermal picture is on** (`minimap/view.rs`); it covered the picture's corner.
+- **Fixed**: the game closed when a body was taken away in the same frame the thermal picture recoloured it (a respawn,
+  a body loading). The recolouring now skips a body that is gone. Pinned by
+  `a_body_gone_in_the_same_frame_is_no_error`.

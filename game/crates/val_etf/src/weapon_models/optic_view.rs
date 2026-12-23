@@ -236,6 +236,7 @@ impl ScopeViewLook {
         let kind = match scope {
             Scope::Rifle => 1.0,
             Scope::Variable => 2.0,
+            Scope::Duplex => 3.0,
             Scope::Prism | Scope::Thermal => 0.0,
         };
         let frame = self.frame(scope).map_or(0.0, |f| f.window * 0.5);

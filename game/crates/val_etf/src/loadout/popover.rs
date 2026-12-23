@@ -599,7 +599,7 @@ mod tests {
     }
 
     /// Item B, the Warden's lists checked like the Mako's: every row has its own lines, the equipped one no
-    /// "vs equipped" line, the others one; the seven optics take three columns; the bipod and thermal say what
+    /// "vs equipped" line, the others one; the eight optics (optic_2x too) take three columns; the bipod and thermal say what
     /// they do and what is not in yet.
     #[test]
     fn the_warden_popovers_show_every_effect() {
@@ -617,7 +617,7 @@ mod tests {
             }
             let rows = rows(&dr, Pop::Slot(cat), &d, &ui);
             if cat == AttachmentCategory::Optic {
-                assert_eq!((rows.len(), columns(Pop::Slot(cat), rows.len())), (7, 3));
+                assert_eq!((rows.len(), columns(Pop::Slot(cat), rows.len())), (8, 3));
             }
             let eq = stats(cat, dr.equipped(cat, &d));
             for row in &rows {

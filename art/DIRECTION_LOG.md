@@ -1323,3 +1323,9 @@
     - Our numbers, not the user's: 15 m, a 6 s glow, 10 s between scans, heard within 20 m, key Z.
     - Raids first; the battle royale stays as it is. Later: real opening animations, and a REARVIEW upgrade that keeps the
       scanner always on (the user's idea).
+90. **2026-12-23, a fixed 2x sight, and the thermal.** The user, asked whether more scopes are needed: "yes fixed 2x and can
+    you show how the termal looks right now".
+    - **The 2x** is a short olive scope with its own reticle: heavy posts from the sides and below, fine at the ends, and
+      a small lit chevron. It sits between the red dots and the 3x prism.
+    - **The thermal** gets a darker background, so bodies stand out more, and the minimap goes away while aiming through
+      it. Both are the coordinator's pick after that picture, not the user's words; the user can still turn them back.

@@ -217,15 +217,17 @@
     // `tracer`: x0.3).
     muzzle_flash: (life_s: 0.05, size_m: 0.11, color: (9.0, 5.4, 1.8), light_lm: 40000.0, light_range_m: 5.0, ahead_m: 0.75),
     // The thermal sight (round 5, src/render/thermal.rs), fully aimed through `optic_thermal`: the world keeps
-    // `world_saturation` of its colour, its shadows and midtones `world_gain` brightness, under a blue white balance
+    // `world_saturation` of its colour, its shadows and midtones `world_gain` brightness and its bright parts (sky, sunlit
+    // walls) `world_highlight_gain`, under a blue white balance
     // (`temperature`, negative: bluer), a cold dark blue-grey; every living player glows `hot` (linear RGB, unlit,
-    // above 1 so the bloom catches it); the gun in their hands and the dead show `cold`. Smoke shows at
+    // far above 1, so it stays white through the dimming and the bloom catches it); the gun in their hands and the dead show `cold`. Smoke shows at
     // `smoke_opacity` of its density, so the heat reads through it (only the picture: bots still cannot see through).
     thermal: (
         world_saturation: 0.0,
-        world_gain: 0.55,
+        world_gain: 0.4,
+        world_highlight_gain: 0.45,
         temperature: -0.45,
-        hot: (6.0, 5.2, 2.6),
+        hot: (13.0, 12.0, 8.0),
         cold: (0.05, 0.06, 0.08),
         smoke_opacity: 0.2,
     ),
