@@ -40,25 +40,27 @@ if(P=='stash')add(`<div class="bg" style="background-image:url(../ui_premium/ext
 else add(`<div class="bg" style="background-image:url(${P=='wreck'?'room':'drawer'}.jpg)"></div><div class="a" style="inset:0;background:linear-gradient(90deg,rgba(14,24,48,.95) 0,rgba(14,24,48,.93) 58%,rgba(12,20,36,.72) 72%,rgba(12,20,36,.6))"></div>`);
 // header
 add(`<div class="a tabs" style="left:48px;top:26px"><b>Inventory</b>${P=='stash'?'<span>Saved kits</span><span>Frame</span>':''}</div><div class="a" style="right:64px;top:28px;font:600 19px/26px B">${P=='stash'?'Back':'Close'}<span class="mid" style="font-weight:500;margin-left:10px">Esc</span></div>`);
-// the robot and its slots
-add(`<img class="a" src="../../../game/assets/ui/inventory/frames/android.png" style="left:241px;top:88px;height:500px">`);
-slot(48,96,152,136,'Shield','II','Light',I+'port_2',[36,34,80,72]);add(`<div class="a" style="left:48px;top:238px;width:152px;height:8px;background:#24304f"><div style="width:80%;height:8px;background:#6bb4ff"></div></div>`);
-slot(48,272,152,136,'Knives','','2',I+'throw_knife',[36,34,80,72]);
-slot(488,96,152,136,'Rig','','Patrol',I+'rig_patrol',[28,30,92,80]);slot(488,272,152,136,'Backpack','','Daypack',I+'bag_daypack',[28,30,92,80]);
-slot(48,612,592,136,'First gun','Mako','About half',G+'ar7_mako',[120,16,320,108]);slot(48,764,592,136,'Second gun',P=='wreck'?'':'Hornet',P=='wreck'?'Empty':'Nearly full',G+(P=='wreck'?'none':'hx9_hornet'),[120,12,320,114],P=='wreck');slot(48,916,288,112,'Sidearm','Wren','Full',G+'fp57_wren',[70,30,130,76]);
-// what it carries
-const M=712;
-cap(M,92,'Patrol rig','Magazines');cap(M+280,92,'Pouch');
-[['mag_30','Full'],['mag_30','Full'],['mag_30','Half'],['hornet_mag_30','Most']].forEach(([n,t],i)=>grid(M+i*62,118,1,2,[[n,0,0,1,2,'mag',n[0]=='m'?'Mako':'Hornet',t]]));
-grid(M+280,118,2,2,[['throw_smoke',0,0,1,1,'thr','Smoke','2']]);
-cap(M,250,'Heal ring','B');cap(M+280,250,'Throw ring','4');
-[['vial_2','med','Vial II','2'],['field_dressing','med','Dressing','1'],['gauze','med','Gauze','3'],0].forEach((a,i)=>grid(M+i*62,276,1,1,a?[[a[0],0,0,1,1,a[1],a[2],a[3]]]:[]));
-[['throw_grenade','Grenade','1'],['throw_smoke','Smoke','2'],0].forEach((a,i)=>grid(M+280+i*62,276,1,1,a?[[a[0],0,0,1,1,'thr',a[1],a[2]]]:[]));
-cap(M,354,'Pockets');grid(M,380,4,1,[['gauze',0,0,1,1,'med','Gauze','3'],['key_fob',1,0,1,1,'key','Fob']]);
-cap(M+280,354,'Safe pocket','Kept if you die');grid(M+280,380,1,2,[['vial_3',0,0,1,1,'med','Vial III','1']]);
-cap(M,514,'Daypack');
+// the robot stands behind its slots; the guns lie over its legs, sidearm and knives beside them
+add(`<img class="a" src="../../../game/assets/ui/inventory/frames/android.png" style="left:184px;top:84px;height:800px">`);
+slot(48,96,140,140,'Shield','II','Light',I+'port_2',[34,36,72,68]);add(`<div class="a" style="left:48px;top:242px;width:140px;height:8px;background:#24304f"><div style="width:80%;height:8px;background:#6bb4ff"></div></div>`);
+const W2=P=='wreck';
+slot(48,612,412,176,'First gun','Mako','About half',G+'ar7_mako',[36,34,340,124]);slot(48,804,412,176,'Second gun',W2?'':'Hornet',W2?'Empty':'Nearly full',G+(W2?'none':'hx9_hornet'),[56,34,300,124],W2);
+slot(476,612,164,176,'Sidearm','','Wren, full',G+'fp57_wren',[22,42,120,92]);slot(476,804,164,176,'Knives','','2',I+'throw_knife',[42,48,80,76]);
+// what it carries: each piece of gear with its space right beside it
+const M=704,N=M+136;
+const line=y=>add(`<div class="a" style="left:${M}px;top:${y}px;width:488px;height:1px;background:rgba(244,240,230,.14)"></div>`);
+cap(M,92,'Rig','Patrol');slot(M,118,120,120,'','','',I+'rig_patrol',[14,14,92,92]);
+cap(N,92,'Magazines');cap(N+256,92,'Pouch');
+[['mag_30','Full'],['mag_30','Full'],['mag_30','Half'],['hornet_mag_30','Most']].forEach(([n,t],i)=>grid(N+i*60,118,1,2,[[n,0,0,1,2,'mag',n[0]=='m'?'Mako':'Hornet',t]]));
+grid(N+256,118,2,2,[['throw_smoke',0,0,1,1,'thr','Smoke','2']]);
+cap(M,254,'Heal ring','B');cap(M+264,254,'Throw ring','4');
+[['vial_2','med','Vial II','2'],['field_dressing','med','Dressing','1'],['gauze','med','Gauze','3'],0].forEach((a,i)=>grid(M+i*60,280,1,1,a?[[a[0],0,0,1,1,a[1],a[2],a[3]]]:[]));
+[['throw_grenade','Grenade','1'],['throw_smoke','Smoke','2'],0].forEach((a,i)=>grid(M+264+i*60,280,1,1,a?[[a[0],0,0,1,1,'thr',a[1],a[2]]]:[]));
+line(352);cap(M,366,'Pockets');grid(M,392,4,1,[['gauze',0,0,1,1,'med','Gauze','3'],['key_fob',1,0,1,1,'key','Fob']]);
+line(464);cap(M,478,'Backpack',P=='stash'?'Daypack, empty':'Daypack');slot(M,504,120,120,'','','',I+'bag_daypack',[14,14,92,92]);
 const bag=[['material_machine_part',0,0,2,1,'mat','Machine part','2'],['material_scrap',2,0,1,1,'mat','Scrap','7'],['mag_45',4,0,1,2,'mag','Mako','Full'],['trauma_kit',0,1,2,1,'med','Trauma kit'],['vial_2',2,1,1,1,'med','Vial II','2'],['supp_556',0,2,2,1,'part','Suppressor']];
-grid(M,540,5,4,P=='stash'?[]:bag,P=='loot'?`<div class="a" style="left:${3*C}px;top:${2*C}px;width:56px;height:56px;background:rgba(120,220,150,.45);outline:2px solid #9be8b0"></div>`:'');
+grid(N,504,5,4,P=='stash'?[]:bag,P=='loot'?`<div class="a" style="left:${3*C}px;top:${2*C}px;width:56px;height:56px;background:rgba(120,220,150,.45);outline:2px solid #9be8b0"></div>`:'');
+line(912);cap(M,926,'Safe pocket','Kept if you die');grid(M,952,2,1,[['vial_3',0,0,1,1,'med','Vial III','1']]);
 // the source
 const R=1264;
 if(P=='stash'){
@@ -70,14 +72,14 @@ if(P=='stash'){
  add(`<div class="a" style="left:${R+568}px;top:180px;width:6px;height:784px;background:rgba(244,240,230,.12)"><div style="height:270px;background:var(--mid)"></div></div>`);
  add(`<div class="pop" style="left:1140px;top:700px;width:300px;padding:16px 18px 18px"><div style="font:700 30px/1 BC">Control core</div><p class="mid" style="margin-top:8px">Your ship needs it to build a machine. Too big for the safe pocket.</p></div>`);
  add(`<div class="pop menu" style="left:1450px;top:700px;width:170px"><div>Look closer</div><div>Move to bag</div><div>Turn</div><div>Throw away</div></div>`);
- add(`<div class="btn" style="left:400px;top:946px">Ready</div>`);
+ add(`<div class="btn" style="left:${R}px;top:990px">Ready</div>`);
 }else if(P=='loot'){
  add(`<h2 class="a" style="left:${R}px;top:82px">Drawer 1</h2><p class="a mid" style="left:${R}px;top:126px">Desk in the cold room</p>`);
  cap(R,166,'Searching');add(`<div class="a" style="left:${R}px;top:194px;width:${4*C}px;height:3px;background:var(--line)"><div style="width:58%;height:3px;background:var(--paper)"></div></div>`);
  grid(R,208,4,2,[['material_scrap',1,0,1,1,'mat','Scrap','4'],['vial_2',2,0,1,1,'med','Vial II','1']],[[3,0],[0,1],[1,1],[2,1],[3,1]].map(([x,y])=>`<div class="un" style="left:${x*C}px;top:${y*C}px"></div>`).join(''));
  add(`<div class="btn" style="left:${R}px;top:344px">Take all</div>`);
- add(`<div class="a" style="left:${M+3*C+14}px;top:${540+2*C+12}px;width:56px;height:56px;transform:scale(1.12);filter:drop-shadow(0 8px 12px rgba(0,0,0,.6))">${it(['optic_reddot',0,0,1,1,'part','Red dot','',1])}</div>`);
- add(`<div class="pop" style="left:${M+3*C+90}px;top:${540+2*C+18}px;padding:12px 16px;width:236px"><div style="font:700 26px/1 BC">Red dot sight</div><p class="mid" style="margin-top:6px">Fits your Mako and Hornet</p></div>`);
+ add(`<div class="a" style="left:${N+3*C+14}px;top:${504+2*C+12}px;width:56px;height:56px;transform:scale(1.12);filter:drop-shadow(0 8px 12px rgba(0,0,0,.6))">${it(['optic_reddot',0,0,1,1,'part','Red dot','',1])}</div>`);
+ add(`<div class="pop" style="left:${N+3*C+90}px;top:${504+2*C+18}px;padding:12px 16px;width:236px"><div style="font:700 26px/1 BC">Red dot sight</div><p class="mid" style="margin-top:6px">Fits your Mako and Hornet</p></div>`);
 }else{
  add(`<h2 class="a" style="left:${R}px;top:82px">Fallen robot</h2><p class="a mid" style="left:${R}px;top:126px">Everything it was carrying</p>`);
  cap(R,166,'Searched');
@@ -85,6 +87,6 @@ if(P=='stash'){
  add(`<div class="btn" style="left:${R}px;top:610px">Take all</div>`);
  add(`<div class="pop menu" style="left:1480px;top:270px;width:190px"><div>Equip</div><div>Look closer</div><div>Move to bag</div><div>Drop</div></div>`);
 }
-add(`<div class="a keys"><b>Drag</b>move<b>R</b>turn<b>Shift + click</b>move across<b>Alt + drag</b>split<b>Right click</b>more</div>`);
+add(`<div class="a keys"><b>Drag</b>move<b>R</b>turn<b>Ctrl + click</b>move across<b>Alt + click</b>equip<b>Ctrl + drag</b>split<b>Delete</b>drop<b>Right click</b>more</div>`);
 document.body.insertAdjacentHTML('beforeend',h);document.querySelectorAll('img[src*="none.png"]').forEach(e=>e.remove());
 </script>
