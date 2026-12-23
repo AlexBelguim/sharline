@@ -80,6 +80,12 @@ MOCK = {f"mock_{k}": ("Turn this rough mock-up into a finished, highly detailed 
         "with the floating glossy black orb and the folded-up glass sight. Give the flat white parts real sculpted volume: thick faceted hull shells with crisp bevels, stepped edges, panel seams, vents, tiny screws and light wear; "
         "fill the black frame with dense finely engineered machinery, cables, cooling fins and brushed metal, and let the shells flow smoothly around the ring. One small blue accent light. Stylized hand-painted video game "
         "weapon, premium AAA quality, side view, front pointing right, plain dark navy blue studio background. No text, no logos.") for k in "abc"}
+# Second SMG round (smg_mock2.py): flowing like a P90, the orb at the front, no sight.
+MOCK.update({f"mock_{k}": ("Turn this rough mock-up into a finished, highly detailed painting of the same short compact weapon. Keep the exact overall silhouette, the smooth flowing curves, the two rounded hand holes, the swept grips, the long flat "
+        "finned cooling block along the top and the round white ring with the floating glossy black orb at the front. Give the flat white parts real sculpted volume: thick smooth hull shells with crisp stepped edges, panel seams, vents, tiny "
+        "screws and light wear, flowing into the ring like one body; fill the black frame with dense finely engineered machinery, cables and brushed metal. " + {"d": "Right in front of the ring sits a short stubby steel muzzle. ",
+        "e": "Two short white prongs reach forward out of the ring with a small empty gap between them. ", "f": "A short stubby steel muzzle at the front. "}[k] + "Nothing stands on top of the gun. One small blue accent light. Stylized hand-painted "
+        "video game weapon, premium AAA quality, side view, front pointing right, plain dark navy blue studio background. No text, no logos.") for k in "def"})
 # The white robot (the default frame) carrying a painted heavy (raw/heavy_<n>.jpg), to judge size and carry. Two reference pictures.
 HOLD = {f"hold_{n}": ("Show this exact white robot, full body from head to feet, standing in a wide steady stance on a plain dark navy blue studio floor, seen from its front right side. It carries the exact big heavy "
         "weapon from the second picture very low beside its right thigh, below the hip, with straight arms: the left hand holds the arched carry handle on top, the right hand holds the rear grip with the trigger. The "
