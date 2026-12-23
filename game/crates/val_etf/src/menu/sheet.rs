@@ -14,7 +14,7 @@ use vetf_sim::data::AttachmentCategory;
 
 pub(crate) type Sheet = (&'static str, fn(&mut World));
 
-pub(crate) const PAGES: [Sheet; 40] = [
+pub(crate) const PAGES: [Sheet; 43] = [
     ("menu_extraction", |w| front(w, Half::Extraction)),
     ("menu_casual", |w| front(w, Half::Casual)),
     ("menu_quests_first", |w| quest(w, 0)),
@@ -23,6 +23,9 @@ pub(crate) const PAGES: [Sheet; 40] = [
     ("menu_ship", |w| sample(w, Mode::Look, None)),
     ("menu_ship_machine", |w| sample(w, Mode::Look, Some(0))),
     ("menu_ship_jar", |w| sample(w, Mode::Look, Some(99))),
+    ("menu_ship_still", |w| sample(w, Mode::Look, Some(1))),
+    ("menu_ship_recipes", |w| sample(w, Mode::Make, Some(2))),
+    ("menu_ship_shop", |w| sample(w, Mode::Shop, None)),
     ("menu_ship_build", |w| sample(w, Mode::Place(1), None)),
     ("menu_join", |w| over(w, Half::Extraction, Sub::Join)),
     ("menu_options", |w| over(w, Half::Extraction, Sub::Host)),

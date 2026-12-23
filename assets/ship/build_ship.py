@@ -383,7 +383,141 @@ def brain(k, at):
            0.05, "brain")
 
 
-THINGS = {"jar": (jar, False), "furnace": (furnace, True), "coil": (coil, True), "constructor": (constructor, True)}
+def vial(k, loc, glow, h=0.20, r=0.045):
+    """A shield vial: its fluid between two caps."""
+    x, y, z = loc
+    k.cyl(r, h, (x, y, z), glow, verts=20)
+    k.cyl(r * 1.25, h * 0.22, (x, y, z - h * 0.52), "gunmetal", bev=0.006, verts=20)
+    k.cyl(r * 1.25, h * 0.22, (x, y, z + h * 0.52), "orange", bev=0.006, verts=20)
+
+
+def vial_still(k):
+    """A copper pot over a burner, a coiled condenser beside it, and a rack the vials are filled in."""
+    k.base(2, 1)
+    # the burner and the pot
+    k.cyl(0.33, 0.16, (-0.48, 0, 0.24), "brown", bev=0.03, verts=40)
+    for i in range(10):
+        a = math.radians(i * 36)
+        k.box((0.04, 0.07, 0.07), (-0.48 + 0.325 * math.cos(a), 0.325 * math.sin(a), 0.25), "fire_glow", rot=(0, 0, i * 36), bev=0.01)
+    k.lathe([(0, 0.32), (0.27, 0.32), (0.36, 0.42), (0.38, 0.62), (0.32, 0.82), (0.17, 0.95), (0.11, 1.02), (0.10, 1.20), (0, 1.20)],
+            (-0.48, 0, 0), "copper")
+    k.torus(0.375, 0.022, (-0.48, 0, 0.60), "brass")
+    k.torus(0.18, 0.020, (-0.48, 0, 0.95), "brass")
+    for i in range(12):
+        a = math.radians(i * 30)
+        k.cyl(0.018, 0.02, (-0.48 + 0.392 * math.cos(a), 0.392 * math.sin(a), 0.60), "brown", rot=(0, 90, i * 30), verts=8)
+    k.cyl(0.13, 0.07, (-0.48, 0, 1.22), "orange", bev=0.015)
+    # the gauge and the peephole on the pot
+    k.cyl(0.085, 0.06, (-0.13, -0.15, 0.62), "brown", rot=(0, 90, -22), bev=0.01)
+    k.cyl(0.062, 0.07, (-0.125, -0.152, 0.62), "amber_glow", rot=(0, 90, -22))
+    # the swan neck into the condenser: a glass column of fluid with a copper coil round it
+    k.pipe([(-0.48, 0, 1.24), (-0.46, 0, 1.52), (-0.20, 0, 1.66), (0.08, 0, 1.56), (0.12, 0, 1.36)], 0.055, "copper")
+    k.cyl(0.075, 0.06, (-0.46, 0, 1.44), "brass", bev=0.012)
+    k.cyl(0.22, 0.10, (0.12, 0, 0.22), "brown", bev=0.02, verts=40)
+    k.cyl(0.125, 0.92, (0.12, 0, 0.76), "teal_glow", verts=40)
+    for i in range(11):
+        k.torus(0.165, 0.021, (0.12, 0, 0.36 + i * 0.078), "copper")
+    k.cyl(0.21, 0.09, (0.12, 0, 0.30), "gunmetal", bev=0.02, verts=40)
+    k.lathe([(0, 1.20), (0.20, 1.20), (0.22, 1.26), (0.16, 1.36), (0, 1.38)], (0.12, 0, 0), "cream")
+    k.torus(0.212, 0.016, (0.12, 0, 1.235), "orange")
+    for a in (60, 180, 300):
+        c, d = math.cos(math.radians(a)), math.sin(math.radians(a))
+        k.cyl(0.018, 0.94, (0.12 + 0.215 * c, 0.215 * d, 0.76), "cream", verts=12)
+    # the filling rack at the front: a tray, a bridge with nozzles, three vials
+    k.box((0.40, 0.80, 0.16), (0.66, 0, 0.25), "cream", bev=0.03)
+    k.box((0.34, 0.72, 0.03), (0.66, 0, 0.34), "brown", bev=0.01)
+    k.box((0.05, 0.78, 0.05), (0.865, 0, 0.29), "orange", bev=0.012)
+    for y in (-0.36, 0.36):
+        k.box((0.10, 0.07, 0.42), (0.62, y, 0.54), "cream", bev=0.02)
+    k.box((0.16, 0.82, 0.10), (0.62, 0, 0.78), "brown_mid", bev=0.025)
+    k.box((0.02, 0.60, 0.03), (0.705, 0, 0.79), "teal_glow", bev=0)
+    for y in (-0.22, 0, 0.22):
+        k.cyl(0.03, 0.10, (0.66, y, 0.69), "brass", verts=16)
+        k.cyl(0.075, 0.03, (0.68, y, 0.365), "gunmetal", bev=0.008)
+        vial(k, (0.68, y, 0.50), "white_glow")
+    k.pipe([(0.30, 0.02, 0.34), (0.42, 0.05, 0.36), (0.44, 0.10, 0.70), (0.55, 0.10, 0.80)], 0.03, "copper")
+    k.pipe([(-0.80, 0.26, 0.16), (-0.86, 0.30, 0.40), (-0.78, 0.22, 0.56)], 0.04, "rubber")
+    k.torus(0.075, 0.015, (0.12, -0.27, 0.50), "red", rot=(90, 0, 0))
+    k.cyl(0.018, 0.10, (0.12, -0.24, 0.50), "gunmetal", rot=(90, 0, 0))
+
+
+def cartridge(k, loc, s=1.0, lying=False):
+    """One round, standing (or on its side, its nose to +X)."""
+    prof = [(0, 0), (0.035, 0), (0.035, 0.012), (0.028, 0.018), (0.034, 0.024), (0.034, 0.15), (0.022, 0.175), (0.022, 0.20)]
+    rot = (0, 90, 0) if lying else (0, 0, 0)
+    k.lathe([(r * s, z * s) for r, z in prof] + [(0, 0.20 * s)], loc, "brass", rot=rot, steps=20)
+    o = 0.19 * s
+    at = (loc[0] + o, loc[1], loc[2]) if lying else (loc[0], loc[1], loc[2] + o)
+    k.lathe([(0.021 * s, 0), (0.020 * s, 0.03 * s), (0.012 * s, 0.065 * s), (0, 0.08 * s)], at, "copper", rot=rot, steps=20)
+
+
+def ammo_press(k):
+    """A heavy ram between two posts, a dial of rounds under it, a powder hopper, and a belt of finished rounds."""
+    k.base(2, 2)
+    # the bed
+    k.box((1.16, 1.36, 0.34), (-0.18, 0, 0.34), "cream", bev=0.06)
+    k.box((1.20, 1.40, 0.08), (-0.18, 0, 0.25), "brown", bev=0.02)
+    k.box((1.00, 1.20, 0.05), (-0.18, 0, 0.53), "gunmetal", bev=0.015)
+    for i in range(4):
+        k.box((0.03, 0.12, 0.20), (0.405, -0.42 + i * 0.16, 0.38), "brown", bev=0.01)
+    # the posts and the head
+    for y in (-0.50, 0.50):
+        k.cyl(0.105, 1.26, (-0.34, y, 1.12), "steel", bev=0.01, verts=36)
+        k.cyl(0.16, 0.13, (-0.34, y, 0.60), "orange", bev=0.03, verts=36)
+        k.cyl(0.16, 0.11, (-0.34, y, 1.42), "brown", bev=0.025, verts=36)
+        k.cyl(0.13, 0.12, (-0.34, y, 1.98), "brass", bev=0.03, verts=36)
+    k.box((0.62, 1.44, 0.44), (-0.34, 0, 1.68), "cream", bev=0.09)
+    k.box((0.64, 0.24, 0.46), (-0.34, 0.50, 1.68), "orange", bev=0.07)
+    k.box((0.64, 0.24, 0.46), (-0.34, -0.50, 1.68), "orange", bev=0.07)
+    screen(k, (-0.015, 0, 1.72), 0.42, 0.18)
+    # the ram and its cylinder
+    k.cyl(0.21, 0.40, (-0.34, 0, 2.02), "brown_mid", bev=0.05, verts=44)
+    k.torus(0.212, 0.022, (-0.34, 0, 2.06), "orange")
+    k.cyl(0.08, 0.10, (-0.34, 0, 2.25), "brass", bev=0.02)
+    k.cyl(0.13, 0.42, (-0.30, 0, 1.32), "steel", verts=36)
+    k.box((0.44, 0.66, 0.16), (-0.24, 0, 1.12), "brown", bev=0.04)
+    k.box((0.02, 0.50, 0.05), (-0.015, 0, 1.12), "amber_glow", bev=0)
+    for y in (-0.20, 0, 0.20):
+        k.cyl(0.04, 0.12, (-0.10, y, 1.00), "gunmetal", verts=20)
+    # the dial with its rounds
+    k.cyl(0.40, 0.07, (-0.06, 0, 0.59), "brown_mid", bev=0.015, verts=56)
+    k.cyl(0.36, 0.05, (-0.06, 0, 0.64), "steel", bev=0.01, verts=56)
+    k.cyl(0.10, 0.12, (-0.06, 0, 0.70), "orange", bev=0.02)
+    for i in range(12):
+        a = math.radians(i * 30 + 10)
+        cartridge(k, (-0.06 + 0.28 * math.cos(a), 0.28 * math.sin(a), 0.665), 1.05)
+    # the hopper on the left, with a feed into the head
+    k.cyl(0.05, 0.60, (-0.62, 0.80, 0.42), "brown_mid", verts=20)
+    k.cyl(0.24, 0.52, (-0.42, 0.80, 1.02), "brown", bev=0.03, verts=40)
+    k.cyl(0.20, 0.36, (-0.42, 0.80, 1.03), "amber_glow", verts=40)
+    for i in range(6):
+        a = math.radians(i * 60)
+        k.box((0.035, 0.045, 0.44), (-0.42 + 0.235 * math.cos(a), 0.80 + 0.235 * math.sin(a), 1.03), "brown", rot=(0, 0, i * 60), bev=0.008)
+    k.cyl(0.27, 0.08, (-0.42, 0.80, 1.32), "orange", bev=0.02, verts=40)
+    k.cyl(0.09, 0.36, (-0.42, 0.80, 0.60), "gunmetal", r2=0.20, verts=32)
+    # the belt of finished rounds, out of the front, and the crate it fills
+    k.box((0.52, 0.30, 0.10), (0.62, -0.42, 0.52), "brown", bev=0.02)
+    for y in (-0.59, -0.25):
+        k.box((0.54, 0.035, 0.15), (0.62, y, 0.54), "orange", bev=0.012)
+    k.box((0.10, 0.24, 0.34), (0.80, -0.42, 0.32), "brown_mid", bev=0.02)
+    for i in range(4):
+        cartridge(k, (0.44 + i * 0.115, -0.52, 0.575), 0.95)
+        cartridge(k, (0.44 + i * 0.115, -0.33, 0.575), 0.95)
+    k.box((0.46, 0.62, 0.32), (0.66, 0.38, 0.34), "slate", bev=0.03)
+    k.box((0.38, 0.54, 0.03), (0.66, 0.38, 0.50), "brown", bev=0)
+    k.box((0.48, 0.08, 0.34), (0.66, 0.38, 0.34), "orange", bev=0.02)
+    rnd = random.Random(9)
+    for i in range(5):
+        for j in range(2):
+            cartridge(k, (0.50 + j * 0.05 + rnd.uniform(-0.01, 0.01), 0.17 + i * 0.105, 0.545 + j * 0.05), 1.0, True)
+    # hoses at the back and the side
+    k.pipe([(-0.60, -0.30, 1.90), (-0.82, -0.34, 1.86), (-0.88, -0.36, 1.2), (-0.86, -0.36, 0.18)], 0.05, "rubber")
+    k.pipe([(-0.34, -0.72, 1.62), (-0.34, -0.88, 1.52), (-0.32, -0.88, 0.9), (-0.30, -0.80, 0.18)], 0.045, "copper")
+    k.cyl(0.075, 0.07, (-0.33, -0.88, 1.10), "brass", bev=0.012)
+
+
+THINGS = {"jar": (jar, False), "furnace": (furnace, True), "coil": (coil, True), "constructor": (constructor, True),
+          "vial_still": (vial_still, True), "ammo_press": (ammo_press, True)}
 
 
 def deck(k, n):

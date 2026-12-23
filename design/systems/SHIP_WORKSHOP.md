@@ -5,8 +5,16 @@
 create the frames, items for upgrades to link broadcasts and range etc, safe pocket space, but like the machines should
 always need loot right?"
 
-**Progression (proposal, 2026-12-23, waiting for Alex):** machines, levels, costs, quest rewards and the research behind
-them are in https://claude.ai/artifact/UqumNvUW3ie5tyQJd7JSNH. This file changes once Alex has answered.
+**What holds now (2026-12-23):** https://claude.ai/artifact/UqumNvUW3ie5tyQJd7JSNH has the current plan, with Alex's
+answers. Where it and this file differ, it wins. Its build order step 1 is built:
+
+- **Things are made over time, also while the player is away** (Alex: "items to get build when not active but maybe boost
+  time when in raid"). Building and upgrading machines stays at once.
+- The machines work six times faster while the robot is alive in a raid, and take on at most 12 hours of work.
+- Fuel burns per hour of work, only while something is being made. This replaces "fuel burns per raid" below.
+- The vial still and the ammo press, with recipes in `ship.ron`. Finished things wait in the machine to be collected.
+- The time is the PC's own clock. Setting it forward cheats at most 12 hours at a time; the server fixes that later.
+- The safe pocket's prices below are replaced by the plan's budget of points. Not built.
 
 Concept pictures: `art/briefs/ship_vault/` (01 the ship, 02 the jar, 03 the workshop; local Krea2, seed 21).
 
