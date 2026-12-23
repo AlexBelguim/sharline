@@ -4698,5 +4698,6 @@ The user, about the intro film "Good morning": "looks great so maybe the first q
   (`Cargo.toml`), or it could not keep up. It runs on its own thread, a few pictures ahead, and the sound's position is
   the clock.
 - **The film itself is not in git and not in releases** (`assets/_film/`, ignored; the release packer leaves out folders
-  that start with `_`), because its voice is not cleared for release. Without it the film fails at once, which counts as
-  seen. Once the voice is cleared: rename the folder, drop the line in `.gitignore`, add `*.ivf` to Git LFS.
+  that start with `_`), because its voice is not cleared for release. Without it the film fails at once: its quest stays
+  open and says so, and holds nothing up. Once the voice is cleared: rename the folder, drop the line in `.gitignore`,
+  add `*.ivf` to Git LFS.
