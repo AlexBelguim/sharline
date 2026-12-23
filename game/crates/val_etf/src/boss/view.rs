@@ -113,8 +113,14 @@ fn dress_boss(
         let hidden = (Transform::default(), Visibility::Hidden, BossProp(e));
         let scene = || WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(HOOK_GLB)));
         let wire = |c: &mut Commands| {
-            c.spawn((Mesh3d(wire_mesh.clone()), MeshMaterial3d(steel.clone()), Transform::default(), Visibility::Hidden, BossProp(e)))
-                .id()
+            c.spawn((
+                Mesh3d(wire_mesh.clone()),
+                MeshMaterial3d(steel.clone()),
+                Transform::default(),
+                Visibility::Hidden,
+                BossProp(e),
+            ))
+            .id()
         };
         let view = BossView {
             hook: commands.spawn((scene(), hidden)).id(),
@@ -166,18 +172,26 @@ fn ease(x: f32) -> f32 {
     x * x * (3.0 - 2.0 * x)
 }
 
+/// The places his hook hand goes: behind him, over his head, thrown out, pulling, reeling in, and struck down.
+const BACK: Vec3 = Vec3::new(0.30, 0.22, 0.46);
+const OVER: Vec3 = Vec3::new(0.16, 0.58, 0.12);
+const OUT: Vec3 = Vec3::new(-0.02, 0.02, -0.68);
+const DRAG: Vec3 = Vec3::new(0.12, -0.06, -0.30);
+const REEL: Vec3 = Vec3::new(0.05, -0.05, -0.50);
+const DOWN: Vec3 = Vec3::new(-0.10, -0.25, -0.62);
+/// All of them (his hitboxes have to hold the arm in each: `render::rain`'s tests).
+#[cfg(test)]
+pub(crate) const ARM_PLACES: [Vec3; 6] = [BACK, OVER, OUT, DRAG, REEL, DOWN];
+
 /// Where his hook hand goes, `since` seconds into a phase, and how fast it gets there (a second's share).
 fn arm_for(show: HookShow, spec: &CrewSpec, strike_s: f32) -> (Vec3, f32, f32) {
-    const BACK: Vec3 = Vec3::new(0.30, 0.22, 0.46);
-    const OVER: Vec3 = Vec3::new(0.16, 0.58, 0.12);
-    const OUT: Vec3 = Vec3::new(-0.02, 0.02, -0.68);
     match show {
         HookShow::Windup => (BACK, 1.0, 7.0),
         HookShow::Fly { .. } => (OUT, 1.0, 26.0),
-        HookShow::Drag { .. } => (Vec3::new(0.12, -0.06, -0.30), 1.0, 6.0),
-        HookShow::Reel { .. } => (Vec3::new(0.05, -0.05, -0.50), 1.0, 8.0),
+        HookShow::Drag { .. } => (DRAG, 1.0, 6.0),
+        HookShow::Reel { .. } => (REEL, 1.0, 8.0),
         HookShow::Rest if strike_s < spec.strike.windup_s => (OVER, 1.0, 9.0),
-        HookShow::Rest if strike_s < spec.strike.windup_s + 0.25 => (Vec3::new(-0.10, -0.25, -0.62), 1.0, 24.0),
+        HookShow::Rest if strike_s < spec.strike.windup_s + 0.25 => (DOWN, 1.0, 24.0),
         HookShow::Rest => (OUT, 0.0, 5.0),
     }
 }
@@ -277,27 +291,36 @@ fn show_boss(
             let (mark, dark) = s.shadow_at(pivot, run.ground_y, run.dir(), t);
             Some((pivot, at, mark, if over > 0.0 { 0.0 } else { dark }, s.radius_m, run.dir()))
         });
-        put(view.crane_hook, crane.map(|(pivot, at, .., dir)| {
-            let mut t = hung(at, (at - pivot).normalize_or(Vec3::NEG_Y), CRANE_SCALE);
-            // Its open side to the front of the swing.
-            t.rotation *= Quat::from_rotation_y((-dir.z).atan2(dir.x));
-            t
-        }));
+        put(
+            view.crane_hook,
+            crane.map(|(pivot, at, .., dir)| {
+                let mut t = hung(at, (at - pivot).normalize_or(Vec3::NEG_Y), CRANE_SCALE);
+                // Its open side to the front of the swing.
+                t.rotation *= Quat::from_rotation_y((-dir.z).atan2(dir.x));
+                t
+            }),
+        );
         for (i, e) in view.falls.into_iter().enumerate() {
-            put(e, crane.map(|(pivot, at, .., dir)| {
-                let side = dir.cross(Vec3::Y) * FALLS_M * if i == 0 { 1.0 } else { -1.0 };
-                let v = (at - pivot).normalize_or(Vec3::NEG_Y);
-                wire(pivot + side, at - v * (HOOK_H * 0.42 * CRANE_SCALE) + side, 0.022)
-            }));
+            put(
+                e,
+                crane.map(|(pivot, at, .., dir)| {
+                    let side = dir.cross(Vec3::Y) * FALLS_M * if i == 0 { 1.0 } else { -1.0 };
+                    let v = (at - pivot).normalize_or(Vec3::NEG_Y);
+                    wire(pivot + side, at - v * (HOOK_H * 0.42 * CRANE_SCALE) + side, 0.022)
+                }),
+            );
         }
-        put(view.shadow, crane.filter(|c| c.3 > 0.01).map(|(_, _, mark, _, r, _)| {
-            // On whatever is there: a kerb, a pallet.
-            let from = mark + Vec3::Y * 1.5;
-            let y = level.world.raycast(from, Vec3::NEG_Y, 4.0).map_or(mark.y, |(d, _)| from.y - d);
-            Transform::from_translation(Vec3::new(mark.x, y + 0.04, mark.z))
-                .with_rotation(Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2))
-                .with_scale(Vec3::splat(r * 1.25))
-        }));
+        put(
+            view.shadow,
+            crane.filter(|c| c.3 > 0.01).map(|(_, _, mark, _, r, _)| {
+                // On whatever is there: a kerb, a pallet.
+                let from = mark + Vec3::Y * 1.5;
+                let y = level.world.raycast(from, Vec3::NEG_Y, 4.0).map_or(mark.y, |(d, _)| from.y - d);
+                Transform::from_translation(Vec3::new(mark.x, y + 0.04, mark.z))
+                    .with_rotation(Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2))
+                    .with_scale(Vec3::splat(r * 1.25))
+            }),
+        );
         if let Some((.., dark, _, _)) = crane
             && let Some(mut m) = mats.get_mut(&view.shadow_mat)
         {

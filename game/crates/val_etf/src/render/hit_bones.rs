@@ -169,11 +169,12 @@ mod tests {
         assert!((ahead(&raised).unwrap() - 4.95).abs() < 1e-3 && low(&raised).is_none());
     }
 
-    /// Every frame players can wear has a box on the bones for each zone, and every bone it names is in its model.
+    /// Every frame players, bots and the harbour crew wear has a box on the bones for each zone, and every bone it names is in its model.
     #[test]
     fn every_robot_carries_its_boxes() {
         let game = GameData::embedded();
-        for id in ["android", "rearview", "workframe"] {
+        let crew = ["docker_lasher", "docker_tallyman", "docker_winchman", "stevedore"];
+        for id in ["android", "rearview", "workframe"].into_iter().chain(crew) {
             let bones = game.hitboxes.bones(game.body_of(id));
             for zone in [Zone::Head, Zone::Torso, Zone::Arms, Zone::Legs] {
                 assert!(bones.iter().any(|b| b.zone == zone), "{id}: no {zone:?} box");
