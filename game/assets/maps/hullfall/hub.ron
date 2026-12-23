@@ -2651,7 +2651,7 @@
         (kind: "luggage", at: (105.823, 26.572, 2.827), yaw_deg: -51.666),
         (kind: "cabinet", at: (112.86, 8.32, 1.28), yaw_deg: 0),
         (kind: "loose", at: (53, -1.761, 0.047), yaw_deg: 0),
-        (kind: "cabinet", at: (27.6, -0.044, 0.498), yaw_deg: 0),
+        (kind: "cabinet", at: (27.86, -0.044, 0.498), yaw_deg: 180),
         (kind: "loose", at: (25, 3.692, 1.397), yaw_deg: 0),
         (kind: "loose", at: (27.5, -2.683, 0.839), yaw_deg: 0),
         (kind: "luggage", at: (31.142, -9.649, -0.342), yaw_deg: -173.271),

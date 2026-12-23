@@ -717,7 +717,7 @@ def lifeboat(m, open_=False, tint='orange'):
             with m.at((-2.3+i*1.2, .55, .55), 180):
                 m.block('Machinery', (-.28, -.25, .12), (.28, .25, .42), 'seatb', 'soft', .05)
                 m.box((-.28, .18, .42), (.28, .30, 1.15), 'seatb', 'soft', .05)
-        m.holds('locker', (-2.95, -.3, 1.0))
+        m.holds('locker', (-2.80, -.3, 1.15), 90), m.solid('Machinery', (-3.06, -.7, .6), (-2.8, .1, 1.7))
         m.box((-3.06, -.7, .6), (-2.8, .1, 1.7), 'mint', 'worn', .02)
         with m.at((-.75, -1.45, 0), 0, 0, -8):                                   # the hatch, on the ground
             m.box((-1.3, -1.5, .02), (1.1, -.2, .14), tint, 'worn', .05)

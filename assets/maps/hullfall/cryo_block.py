@@ -317,7 +317,7 @@ def comb(m, cols, rows, hole=None, ripped=0., alley=False, belt=None):
                 elif r < 2 and k == 'cell_pried':                                # somebody's things, still at their feet
                     m.holds('pod', (0, 0, 0))
                 elif r < 2 and k.startswith('cell_shut') and int(abs(wx.x*7+wx.y*3)) % 5 == 0:   # still sealed: its lock wants power
-                    m.holds('pw_pod_sealed', (0, 0, 0)), m.box((-.10, -.012, .30), (.10, -.002, .36), 'white', 'sleep', 0.)
+                    m.solid('Machinery', (-.55, 0, -.48), (.55, 1.2, .48)), m.holds('pw_pod_sealed', (0, 0, 0)), m.box((-.10, -.012, .30), (.10, -.002, .36), 'white', 'sleep', 0.)
                 elif low and k in ('cell_empty', 'cell_pried') and rnd.random() < .3:
                     m.loose((0, .3, -.35))
                 if k == 'cell_live' and rnd.random() < .7:

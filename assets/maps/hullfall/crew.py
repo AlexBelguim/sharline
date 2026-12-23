@@ -182,6 +182,7 @@ def tossed(m):
     with m.at((2.9, 2.0, .42), 60, 0, 90):
         h.shelves(m, 0, 0, 1.2, 1.7, .0, 'shell', 'shelf', .4)
     b.bag(m, 1.5, 1.7, 24, 'luggage', True)
+    m.solid('Pod', (1.2, 1.47, 0), (1.8, 1.93, .2))
     m.holds('luggage', (1.5, 1.45, .15))
     for _ in range(6):
         m.sheet('paper', (rnd.uniform(.5, 3.3), rnd.uniform(.6, 5.), .02), X, Y, .2, rnd.random()*6)

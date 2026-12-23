@@ -1402,7 +1402,7 @@ def purser(sheet, pens):
         m.print('s_purser', (-2.52, 0, 4.16), -Y, Z, 2.0)
         chair(m, 1.6, .6, 70, 'seat')
         chair(m, -.6, 1.7, 200, 'seat', True)
-        m.holds('cabinet', (2.6, 0, .5), 90)
+        m.holds('cabinet', (2.86, 0, .5), -90)          # under the counter, from inside the ring
         m.loose((0, 3.8, 1.07))
         m.loose((2.5, -2.6, 1.07))
         for _ in range(12):
