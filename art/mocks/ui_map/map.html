@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../loot_tiers/tile.css"><style>
+body{width:1920px;height:1080px;background:url(../ui_premium_hud/back.jpg);background-size:cover}
+body::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(21,36,71,.95),rgba(12,20,36,.965))}
+#m{position:absolute;left:478px;top:98px;width:1394px;height:894px;background:url(../../../game/assets/maps/harbour_front/minimap.png);background-size:100% 100%;-webkit-mask:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent),linear-gradient(transparent,#000 3%,#000 97%,transparent);-webkit-mask-composite:source-in}
+#m{mix-blend-mode:lighten;filter:brightness(1.05)}
+#o{position:absolute;left:478px;top:98px;width:1394px;height:894px}
+.p{position:absolute;transform:translate(-50%,-50%);background:rgba(12,20,36,.86);padding:5px 11px 8px;white-space:nowrap}
+.p b{display:block;font:700 23px/25px BC}.p i{display:block;font:500 17px/21px B;color:var(--mid)}
+.d{display:flex;gap:3px;margin-top:4px}.d span{width:22px;height:5px;background:rgba(244,240,230,.2)}.d .o{background:#ffc83c}
+.p.q{outline:2px solid var(--signal)}
+.w{position:absolute;transform:translate(-50%,-50%)}
+.w b{position:absolute;left:36px;top:3px;font:600 18px/24px B;white-space:nowrap;text-shadow:0 0 5px #0c1424,0 0 5px #0c1424}
+.w.l b{left:auto;right:36px}
+h1{position:absolute;left:48px;top:40px;font:700 64px/1 BC}
+.s{position:absolute;left:48px;width:390px}.s h3{font:500 18px/24px B;color:var(--mid);margin-bottom:6px}
+.r{display:flex;gap:14px;align-items:flex-start;border-top:1px solid rgba(244,240,230,.13);padding:9px 0 10px}.r svg{flex:none;margin-top:3px}.r div{flex:1;font:600 20px/26px B}.r div span{display:block;font:500 17px/23px B;color:var(--mid)}.r em{font:600 20px/26px B;font-style:normal}
+.keys{position:absolute;left:48px;top:1040px;font:500 17px/24px B;color:var(--mid)}.keys b{color:var(--paper);font-weight:600;margin:0 7px 0 28px}.keys b:first-child{margin-left:0}
+</style><body><div id="m"></div><div id="o"></div><script>
+const K=1394/1617,X=x=>(x+25)*5*K,Y=y=>(102.4-y)*5*K;
+const P=[['Yard warehouse',52.5,8,'Tools, raw stock',2],['Container yard',52.5,41,'Mixed cargo, ammo',2],['Bus shelters',9,-12,'Personal things',1],['Harbour master',33,-34,'Papers, data',3],['Customs',74,-34,'Guns, sealed cargo',3,'q'],['Canteen',126,-44,'Household, personal',1],['Substation',166,-62,'Electrical',1],['Town Steps',54,-82,'Household',1],['Cold Row',148,42,'Clinic, chemicals',2],['Box Clinic',148,10,'Machine parts',2],['Cranes’ workshop',195,14,'Machine parts, tools',2],['Ship’s bridge',122,87,'Electrical, data',3],['Engine room',167,74,'Machine parts',3],['Holds',213,86,'Guns, sealed cargo',3],['Berth 0',274,64,'Link technology',4]];
+// a way out: a door with an arrow, green when open
+const out=(c,s=30)=>`<svg width="${s}" height="${s}" viewBox="0 0 30 30"><rect x="1" y="1" width="28" height="28" fill="#0c1424" stroke="${c}" stroke-width="2"/><path d="M8 15h13M15 8l7 7-7 7" fill="none" stroke="${c}" stroke-width="3"/></svg>`;
+const G='#8fe3ac',C='#c3cad6',me=[104,-9];
+const W=[['Berth 1 pad',22,58,C,'For the other side'],['Backreach pad',195,36.8,G,'Open'],['Bond pad',100,-20,C,'Hold its switch at the gate'],['Berth 0 pad',274,42,C,'Needs a deep sea seal']];
+const dist=(x,y)=>Math.round(Math.hypot(x-me[0],y-me[1])/5)*5;
+let h=P.map(([n,x,y,t,d,q])=>`<div class="p ${q||''}" style="left:${X(x)}px;top:${Y(y)}px"><b>${n}</b><i>${t}</i><div class="d">${[1,2,3,4].map(k=>`<span class="${k<=d?'o':''}"></span>`).join('')}</div></div>`).join('');
+h+=W.map(([n,x,y,c])=>`<div class="w ${n=='Berth 0 pad'?'l':''}" style="left:${X(x)}px;top:${Y(y)}px">${out(c)}<b style="color:${c}">${n}</b></div>`).join('');
+const arrow=(x,y,a,c,n)=>`<svg class="a" style="left:${X(x)-17}px;top:${Y(y)-17}px;transform:rotate(${a}deg)" width="34" height="34" viewBox="0 0 34 34"><path d="M17 3l11 27-11-7-11 7z" fill="${c}" stroke="#0c1424" stroke-width="2"/></svg>${n?`<div class="a" style="left:${X(x)+18}px;top:${Y(y)-12}px;font:600 18px/24px B;color:${c};text-shadow:0 0 5px #0c1424,0 0 5px #0c1424">${n}</div>`:''}`;
+h+=`<svg class="a" style="left:${X(me[0])-90}px;top:${Y(me[1])-90}px" width="180" height="180"><path d="M90 90L20 40A86 86 0 0 1 60 10z" fill="#ff6a2b" opacity=".25"/></svg>`+arrow(me[0],me[1],-42,'#ff6a2b','')+arrow(112,-3,20,'#3fd88f','Kestrel');
+o.innerHTML=h;
+document.body.insertAdjacentHTML('beforeend',`<h1>Harbour Front</h1><p class="a mid" style="left:48px;top:112px;font-size:20px">18 minutes left</p>
+<div class="a" style="right:48px;top:48px;font:600 19px/28px B">Close <span class="mid" style="margin-left:6px">M</span></div>
+<div class="s" style="top:172px"><h3>Ways out</h3>${[W[1],W[2],W[3],W[0]].map(([n,x,y,c,s])=>`<div class="r">${out(c,24)}<div${c==C?' style="color:#c3cad6"':''}>${n}<span>${s}</span></div><em${c==C?' style="color:#c3cad6"':''}>${dist(x,y)} m</em></div>`).join('')}</div>
+<div class="s" style="top:530px"><h3>Quest</h3><div class="r"><i style="width:24px;height:24px;outline:2px solid var(--signal);outline-offset:-2px;margin-top:3px"></i><div>Missing manifest<span>Search the filing cabinet in customs</span></div></div></div>
+<div class="s" style="top:680px"><h3>How good the loot can get</h3>${[['Mostly common',1],['Up to uncommon',2],['Up to rare',3],['Epic, sometimes legendary',4]].map(([t,d])=>`<div class="r" style="align-items:center"><div class="d" style="flex:none;margin:0;width:100px">${[1,2,3,4].map(k=>`<span class="${k<=d?'o':''}"></span>`).join('')}</div><div style="font-weight:500;color:var(--mid);font-size:18px">${t}</div></div>`).join('')}</div>
+<div class="keys"><b>Wheel</b>closer<b>Drag</b>move the map<b>Click</b>mark a place for your team</div>`)</script>
