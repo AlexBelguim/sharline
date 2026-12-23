@@ -4600,7 +4600,7 @@ design/systems/ENEMIES.md C2. Numbers in `data/bosses.ron`; code in `vetf_sim::b
 - **For a quest**: `boss::spawn::boss` / `docker`, `Entrance.unbeatable` (`Health.floor`), `Boss::finish(player)` and the
   message `BossFinished`.
 - Deaths by them read as `DeathCause::Hook` and `DeathCause::Crane`; protocol 54.
-- **Hitboxes** are still the player's boxes scaled (`hitboxes.ron`), until the boxes that sit on the drawn bones are in.
+- **Hitboxes** sit on the drawn bodies (122), the boss's hook arm in each of its places too.
 
 ## 121. The link spike, its temporary cut, and the palm launch (2026-12-22)
 
@@ -4645,8 +4645,8 @@ Network protocol 56 (with the worn packs).
   profile's `reach`, which holds every pose a body can take (looking up and down, striding, strafing). `reach` is wide:
   it keeps fair hits from being refused and stops only claims well off the body.
 - **Bots, knives** and everything else on the host meet the stance's boxes, now fitted to the robot as the game poses it.
-- A body that is not drawn, or whose profile has no `bones` (the dockers and the boss for now), is hit on its upright
-  boxes, as before.
+- The three dockers and THE STEVEDORE have boxes of their own too. A profile's `scale` is its frame's.
+- A body that is not drawn, or whose profile has no `bones`, is hit on its upright boxes, as before.
 - **A model gets its boxes** from `tools/hitboxes/fit_hitboxes.py` (its head comment has the steps). The test
   `the_bone_boxes_hold_the_robots_in_every_pose` checks them. To see them over the bodies: a capture job with
   `cast: (hitboxes: true)`, like `art/mocks/capture/robot_hitboxes/job.ron`.

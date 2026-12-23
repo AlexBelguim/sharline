@@ -2556,7 +2556,7 @@ mod tests {
 
     /// The hitboxes match the models themselves, in every pose (hitboxes.ron `bones`, `render/hit_bones.rs`): with a
     /// rifle in its hands as the game poses it (`pose_rain`), standing, running, crouched and sliding, looking level,
-    /// up and down, nearly every point of a player robot is inside its bone boxes (1.5 cm of slack), and the host,
+    /// up and down, nearly every point of a player robot, a docker or the boss is inside its bone boxes (1.5 cm of slack), and the host,
     /// which knows only the stance, takes a claim on any face of any of them.
     #[test]
     fn the_bone_boxes_hold_the_robots_in_every_pose() {
@@ -2567,7 +2567,8 @@ mod tests {
         let Some((_, grips, _)) = guns.first() else { return };
         let slack = game.combat.shot_validation.hitbox_inflate_m;
         let mut bad = Vec::new();
-        for id in ["android", "rearview", "workframe"] {
+        let crew = ["docker_lasher", "docker_tallyman", "docker_winchman", "stevedore"];
+        for id in ["android", "rearview", "workframe"].into_iter().chain(crew) {
             let f = game.frame(id);
             let Some((json, bin)) = glb_at(&model_files(&f.model).0) else { continue };
             let body = game.body_of(id);
@@ -2579,6 +2580,7 @@ mod tests {
                 .map(|j| json["nodes"][j.as_u64().unwrap() as usize]["name"].as_str().unwrap().to_string())
                 .collect();
             let joints: Vec<&str> = joints.iter().map(String::as_str).collect();
+            let mut poses = Vec::new();
             for (clip, share, stance) in [
                 ("Idle", 0.0, Stance::Stand),
                 ("Jog_F", 0.25, Stance::Stand),
@@ -2587,6 +2589,13 @@ mod tests {
                 ("Crouch_F", 0.5, Stance::Crouch),
                 ("Slide", 0.0, Stance::Slide),
             ] {
+                poses.push((clip, share, stance, None));
+            }
+            // The boss's hook arm goes to places of its own.
+            if f.melee_only() {
+                poses.extend(crate::boss::view::ARM_PLACES.map(|at| ("Idle", 0.0, Stance::Stand, Some(at))));
+            }
+            for (clip, share, stance, arm) in poses {
                 for pitch in [-1.0_f32, 0.0, 1.0] {
                     let mut world = World::new();
                     world.insert_resource(data().clone());
@@ -2596,6 +2605,7 @@ mod tests {
                         *world.get_mut::<Transform>(*e).unwrap() = t;
                     }
                     world.query::<&mut PlayerLook>().iter_mut(&mut world).for_each(|mut l| l.pitch = pitch);
+                    as_drawn(&mut world, f.scale, arm);
                     world.run_system_once(pose_rain).unwrap();
                     let at: Vec<Affine3A> =
                         boxes.iter().map(|b| placed(&world, nodes[node_index(&json, &b.bone)])).collect();
@@ -2622,14 +2632,28 @@ mod tests {
                             }
                         }
                     }
-                    println!("{id} {clip} pitch {pitch}: {:.1}% held, refused {refused:?}", held * 100.0);
+                    println!("{id} {clip} arm {arm:?} pitch {pitch}: {:.1}% held, refused {refused:?}", held * 100.0);
                     if held < 0.95 || !refused.is_empty() {
-                        bad.push(format!("{id} {clip} {pitch}: {:.1}% held, refused {refused:?}", held * 100.0));
+                        bad.push(format!(
+                            "{id} {clip} {arm:?} {pitch}: {:.1}% held, refused {refused:?}",
+                            held * 100.0
+                        ));
                     }
                 }
             }
         }
         assert!(bad.is_empty(), "{bad:#?}");
+    }
+
+    /// A posed test body as the game draws it: at its frame's `scale` (`boss::view::scale_bodies`), and a boss's hook
+    /// arm on its way to `arm`.
+    fn as_drawn(world: &mut World, scale: f32, arm: Option<Vec3>) {
+        let mut bodies = world.query_filtered::<&mut Transform, With<RainBody>>();
+        bodies.iter_mut(world).for_each(|mut t| t.scale = Vec3::splat(scale));
+        if let Some(at) = arm {
+            let player = world.query_filtered::<Entity, With<PlayerVisual>>().single(world).unwrap();
+            world.entity_mut(player).insert(crate::boss::view::BossArm { at, k: 1.0, empty: false });
+        }
     }
 
     /// One upright box around the points of each zone (arms and legs per side), less a sliver at each end.
@@ -2687,33 +2711,43 @@ mod tests {
                 let i = j.as_u64().unwrap() as usize;
                 bones[zone(i)].push(json["nodes"][i]["name"].as_str().unwrap());
             }
+            let posed =
+                |clip: &str, share: f32, pitch: f32, legs_yaw: f32, lowered: f32, tall: f32, arm: Option<Vec3>| {
+                    let mut world = World::new();
+                    world.insert_resource(data().clone());
+                    world.insert_resource(Data(std::sync::Arc::new(game.clone())));
+                    let (nodes, _) = body_world(&mut world, (&json, &bin), &game, (&f.model, id), grips.clone());
+                    for (e, t) in nodes.iter().zip(clip_nodes(&json, &bin, clip, share)) {
+                        *world.get_mut::<Transform>(*e).unwrap() = t;
+                    }
+                    world.query::<&mut PlayerLook>().iter_mut(&mut world).for_each(|mut l| l.pitch = pitch);
+                    world.query::<&mut AnimState>().iter_mut(&mut world).for_each(|mut s| {
+                        s.legs_yaw = legs_yaw;
+                        s.lowered = lowered;
+                    });
+                    as_drawn(&mut world, f.scale, arm);
+                    world.run_system_once(pose_rain).unwrap();
+                    // Only what the boxes on the bones hold: an antenna does not make the chest a head taller.
+                    let own = game.hitboxes.bones(game.body_of(id));
+                    let into: Vec<Affine3A> =
+                        own.iter().map(|b| placed(&world, nodes[node_index(&json, &b.bone)]).inverse()).collect();
+                    let held = |p: &Vec3| {
+                        into.iter().zip(own).any(|(m, b)| {
+                            (m.transform_point3(*p) - Vec3::from(b.center))
+                                .abs()
+                                .cmple(Vec3::from(b.half) + 0.002)
+                                .all()
+                        })
+                    };
+                    let of_zone = |b: &Vec<&str>| {
+                        let points = posed_points(&world, &json, &bin, &nodes, b).into_iter().filter(held);
+                        // For a body of no `scale`: the profile's own is put on the boxes when they are used.
+                        points.map(|p| p / f.scale).collect::<Vec<_>>()
+                    };
+                    (tall, bones.each_ref().map(of_zone))
+                };
             let pose = |clip: &str, share: f32, pitch: f32, legs_yaw: f32, lowered: f32, tall: f32| {
-                let mut world = World::new();
-                world.insert_resource(data().clone());
-                world.insert_resource(Data(std::sync::Arc::new(game.clone())));
-                let (nodes, _) = body_world(&mut world, (&json, &bin), &game, (&f.model, id), grips.clone());
-                for (e, t) in nodes.iter().zip(clip_nodes(&json, &bin, clip, share)) {
-                    *world.get_mut::<Transform>(*e).unwrap() = t;
-                }
-                world.query::<&mut PlayerLook>().iter_mut(&mut world).for_each(|mut l| l.pitch = pitch);
-                world.query::<&mut AnimState>().iter_mut(&mut world).for_each(|mut s| {
-                    s.legs_yaw = legs_yaw;
-                    s.lowered = lowered;
-                });
-                world.run_system_once(pose_rain).unwrap();
-                // Only what the boxes on the bones hold: an antenna does not make the chest a head taller.
-                let own = game.hitboxes.bones(game.body_of(id));
-                let into: Vec<Affine3A> =
-                    own.iter().map(|b| placed(&world, nodes[node_index(&json, &b.bone)]).inverse()).collect();
-                let held = |p: &Vec3| {
-                    into.iter().zip(own).any(|(m, b)| {
-                        (m.transform_point3(*p) - Vec3::from(b.center)).abs().cmple(Vec3::from(b.half) + 0.002).all()
-                    })
-                };
-                let of_zone = |b: &Vec<&str>| {
-                    posed_points(&world, &json, &bin, &nodes, b).into_iter().filter(held).collect::<Vec<_>>()
-                };
-                (tall, bones.each_ref().map(of_zone))
+                posed(clip, share, pitch, legs_yaw, lowered, tall, None)
             };
             let still = |clip: &str| [0.0, 0.3, 0.6].map(|s| pose(clip, s, 0.0, 0.0, 0.0, 1.0));
             let mut any = Vec::new();
@@ -2727,6 +2761,11 @@ mod tests {
                 }
             }
             any.extend([0.0, 0.25, 0.5, 0.75].map(|s| pose("Sprint_F", s, 0.0, 0.0, 1.0, 1.0)));
+            if f.melee_only() {
+                for at in crate::boss::view::ARM_PLACES {
+                    any.extend([-up, 0.0, up].map(|p| posed("Idle", 0.0, p, 0.0, 0.0, 1.0, Some(at))));
+                }
+            }
             println!("FIT {id}");
             for (name, poses) in [
                 ("boxes", still("Idle").to_vec()),

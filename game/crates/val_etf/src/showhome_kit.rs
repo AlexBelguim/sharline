@@ -111,7 +111,22 @@ pub(crate) struct ImportedNormalStrength(pub(crate) f32);
 #[derive(Resource, Default)]
 pub(crate) struct NormalStrengthState {
     processed: HashSet<AssetId<StandardMaterial>>,
-    images: HashMap<(AssetId<Image>, u32), Handle<Image>>,
+    images: HashMap<(NormalSource, u32), Handle<Image>>,
+}
+
+/// The normal map a private image was made from: its file, where it has one. An id is not enough: once every material
+/// that used the map has its private image, the map is dropped, and a prop that loads it again gets a new id (and
+/// used to get a second copy of the same private image, by the order the props came in).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+enum NormalSource {
+    File(bevy::asset::AssetPath<'static>),
+    Made(AssetId<Image>),
+}
+
+impl NormalSource {
+    fn of(image: &Handle<Image>) -> Self {
+        image.path().map_or(Self::Made(image.id()), |p| Self::File(p.clone()))
+    }
 }
 
 impl NormalStrengthState {
@@ -547,7 +562,7 @@ fn apply_normal_strengths(
             continue;
         }
         let Some(source) = materials.get(&material.0).and_then(|m| m.normal_map_texture.clone()) else { continue };
-        let key = (source.id(), strength.0.to_bits());
+        let key = (NormalSource::of(&source), strength.0.to_bits());
         let handle = if let Some(handle) = state.images.get(&key) {
             handle.clone()
         } else {
@@ -1487,6 +1502,47 @@ mod tests {
         assert!(pixel[0] < 160 && pixel[2] > 245, "XY scale reduces tangent-space slope");
         app.update();
         assert_eq!(app.world().resource::<NormalStrengthState>().images.len(), 1, "not repeatedly rescaled");
+    }
+
+    /// A normal map dropped once its materials have their private image, then loaded again by a later prop: the same
+    /// private image, not a second copy.
+    #[test]
+    fn a_normal_map_loaded_again_reuses_its_private_image() {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()));
+        app.init_asset::<Image>().init_asset::<StandardMaterial>();
+        app.init_resource::<NormalStrengthState>();
+        app.add_systems(Update, apply_normal_strengths);
+        // A prop that loads the map: its material, and the id the map had.
+        let prop = |app: &mut App| {
+            let source: Handle<Image> = app.world().resource::<AssetServer>().load("test/shared_normal.png");
+            let id = source.id();
+            let mut images = app.world_mut().resource_mut::<Assets<Image>>();
+            images.insert(id, Image::default()).unwrap();
+            let material = app
+                .world_mut()
+                .resource_mut::<Assets<StandardMaterial>>()
+                .add(StandardMaterial { normal_map_texture: Some(source), ..default() });
+            app.world_mut().spawn((ImportedNormalStrength(0.65), MeshMaterial3d(material.clone())));
+            app.update();
+            let materials = app.world().resource::<Assets<StandardMaterial>>();
+            (id, materials.get(&material).unwrap().normal_map_texture.clone().unwrap())
+        };
+        let (first_id, first) = prop(&mut app);
+        assert_ne!(first.id(), first_id, "scaled");
+        // (its load, which finds no file here, holds the map until it has ended)
+        let gone = |app: &App| app.world().resource::<Assets<Image>>().get(first_id).is_none();
+        for _ in 0..500 {
+            if gone(&app) {
+                break;
+            }
+            app.update();
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+        assert!(gone(&app), "the map itself is dropped");
+        let (second_id, second) = prop(&mut app);
+        assert_ne!(second_id, first_id, "loaded again under a new id");
+        assert_eq!(second, first);
     }
 
     #[test]
