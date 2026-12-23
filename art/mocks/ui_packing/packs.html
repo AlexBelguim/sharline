@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../loot_tiers/tile.css"><link rel="stylesheet" href="pack.css"><style>.win{position:absolute;background:#0f1a33;outline:1px solid rgba(244,240,230,.5);box-shadow:0 16px 50px rgba(0,0,0,.6)}.tag{position:absolute;background:#f4f0e6;color:#0c1424;font:600 18px/28px B;padding:0 10px;white-space:nowrap}.tag b{margin-right:7px}</style><body><script src="../loot_tiers/tile.js"></script><script>
+const P='parts/',T='../loot_tiers/icons/',U=56;let h=`<h1 class="a" style="left:64px;top:44px">Packs and modules are loot too</h1>`;
+const cap=(x,y,t,s,w=900)=>h+=`<div class="a" style="left:${x}px;top:${y}px;width:${w}px"><div style="font:700 34px/38px BC">${t}</div><div class="mid" style="font:500 20px/28px B">${s}</div></div>`;
+const arr=(x,y)=>h+=`<svg class="a" style="left:${x}px;top:${y}px" width="40" height="26" viewBox="0 0 54 30"><path d="M0 15h48M36 4l13 11-13 11" fill="none" stroke="#c3cad6" stroke-width="5"/></svg>`;
+cap(64,132,'An empty pack folds up','F, like a gun.');
+let x=64;[['bag_satchel','C','Satchel',2,3,2,1],['bag_daypack','U','Daypack',3,3,3,1],['bag_field','R','Field pack',4,4,3,2],['bag_hauler','E','Hauler',4,5,4,2]].forEach(([n,t,name,w,v,fw,fv])=>{h+=grid(x,216,w,v,[[I+n,0,0,w,v,t,name,'','']]);x+=w*U+14;arr(x,216+20);x+=54;h+=grid(x,216,fw,fv,[[P+n+'_folded',0,0,fw,fv,t,name,'','']]);x+=fw*U+46});
+cap(64,540,'Better packs stay full','A blue or purple pack keeps its things inside when it lies in your pack.<br>One level deep: only empty packs go inside that one. Gray and green packs must be empty.',760);
+const hx=64,hy=676;h+=`<div class="cap" style="left:${hx}px;top:${hy-28}px">Hauler<span>On your back</span></div>`;
+h+=grid(hx,hy,6,7,[[I+'bag_field',0,0,4,4,'R','Field pack','','']].concat([[I+'material_scrap',4,0,1,1,'C','Scrap','7',''],[I+'optic_holo',5,0,1,1,'R','Holo','',''],[T+'servo',4,1,2,1,'R','Servo','',''],[P+'bag_satchel_folded',4,2,2,1,'C','Satchel','','']]));
+h+=`<div class="sel" style="left:${hx}px;top:${hy}px;width:${4*U}px;height:${4*U}px"></div>`;
+const wx=480,wy=650;h+=`<div class="win" style="left:${wx}px;top:${wy}px;width:${5*U+36}px;height:${6*U+66}px"></div><div class="cap" style="left:${wx+18}px;top:${wy+13}px">Field pack<span>Inside</span></div><div class="cap mid" style="left:${wx+5*U-32}px;top:${wy+13}px">Close</div>`;
+h+=grid(wx+18,wy+48,5,6,[[P+'hornet_folded',0,0,2,2,'U','Hornet','Most',''],[I+'material_control_core',2,0,2,2,'R','Control core','',''],[I+'mag_30',4,0,1,2,'C','Mako','Full',''],[I+'material_machine_part',0,2,2,1,'U','Machine part','2',''],[I+'vial_2',2,2,1,1,'R','Vial II','2','']]);
+const rx=1010;cap(rx,540,'Modules','The quick access upgrades. Find them, carry them, swap them in.',800);
+let mx=rx;[['rig_medic','R','Medic cache',2,2],['rig_patrol','U','Field cache',3,2],['rig_courier','E','Courier cache',3,2]].forEach(([n,t,name,w,v])=>{h+=grid(mx,634,w,v,[[I+n,0,0,w,v,t,name,'','']]);mx+=w*U+24});
+cap(rx,790,'Turn anything','R turns what you drag, or what is under the mouse.',800);
+h+=grid(rx,880,2,1,[[I+'supp_9mm',0,0,2,1,'R','Suppressor','','']]);arr(rx+136,894);
+h+=grid(rx+206,866,2,2,[]);h+=`<div class="fit" style="left:${rx+206}px;top:866px;width:${U}px;height:${2*U}px"></div>`;
+h+=`<div class="ghost it R" style="left:${rx+216}px;top:878px;width:${U}px;height:${2*U}px"><img src="${I}supp_9mm.png" style="left:-28px;top:42px;width:112px;height:28px;transform:rotate(90deg)"><em>Suppressor</em></div><div class="tag" style="left:${rx+290}px;top:942px;z-index:9"><b>R</b>turn</div>`;
+document.body.insertAdjacentHTML('beforeend',h)</script>
