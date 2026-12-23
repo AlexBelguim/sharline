@@ -16,7 +16,7 @@ import random
 import sys
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Euler, Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -516,8 +516,85 @@ def ammo_press(k):
     k.cyl(0.075, 0.07, (-0.33, -0.88, 1.10), "brass", bev=0.012)
 
 
+def gear(k, loc, r, teeth, swatch, rot=(0, 0, 0)):
+    """A toothed wheel lying flat, before it is turned."""
+    turn = Euler([math.radians(a) for a in rot]).to_matrix()
+    put = lambda v: tuple(Vector(loc) + turn @ Vector(v))
+    k.cyl(r, 0.06, loc, swatch, rot=rot, bev=0.008, verts=36)
+    k.cyl(r * 0.36, 0.08, loc, "gunmetal", rot=rot, verts=20)
+    for i in range(teeth):
+        a = math.tau * i / teeth
+        m = turn @ Euler((0, 0, a)).to_matrix()
+        k.box((r * 0.30, r * 0.26, 0.055), put((r * 1.08 * math.cos(a), r * 1.08 * math.sin(a), 0)), swatch,
+              rot=tuple(math.degrees(v) for v in m.to_euler()), bev=0.006)
+
+
+def recycler(k):
+    """An open hopper over two toothed rollers; scrap falls into a bin in front, and good parts come out on a tray."""
+    k.base(2, 2)
+    # the body
+    k.box((1.20, 1.24, 0.72), (-0.26, 0.12, 0.54), "cream", bev=0.08)
+    k.box((1.24, 1.28, 0.10), (-0.26, 0.12, 0.23), "brown", bev=0.02)
+    k.box((1.24, 0.16, 0.74), (-0.26, 0.58, 0.54), "orange", bev=0.05)
+    k.box((1.24, 0.16, 0.74), (-0.26, -0.34, 0.54), "orange", bev=0.05)
+    screen(k, (0.35, 0.36, 0.72), 0.24, 0.18)
+    # the rollers' frame: two walls, and the rollers with their teeth between them
+    for x in (-0.80, 0.28):
+        k.box((0.12, 1.16, 0.34), (x, 0.12, 1.05), "brown_mid", bev=0.03)
+    for y in (-0.42, 0.66):
+        k.box((1.18, 0.10, 0.34), (-0.26, y, 1.05), "brown", bev=0.03)
+    k.box((0.98, 0.98, 0.04), (-0.26, 0.12, 0.92), "gunmetal", bev=0)
+    for side, y in ((1, -0.12), (-1, 0.36)):
+        k.cyl(0.15, 0.96, (-0.26, y, 1.12), "steel", rot=(0, 90, 0), bev=0.01, verts=32)
+        for i in range(7):
+            x = -0.66 + i * 0.133
+            for j in range(6):
+                a = math.radians(j * 60 + i * 17 * side)
+                k.box((0.07, 0.10, 0.10), (x, y + 0.17 * math.sin(a), 1.12 + 0.17 * math.cos(a)), "gunmetal",
+                      rot=(-math.degrees(a), 0, 0), bev=0.012)
+    # the hopper's flared walls: low in front, so the rollers show
+    k.box((0.07, 1.34, 0.62), (-0.93, 0.12, 1.46), "cream", rot=(0, -14, 0), bev=0.025)
+    k.box((1.30, 0.07, 0.56), (-0.30, -0.56, 1.42), "cream", rot=(14, 0, 0), bev=0.025)
+    k.box((1.30, 0.07, 0.40), (-0.30, 0.78, 1.36), "cream", rot=(-14, 0, 0), bev=0.025)
+    k.box((0.10, 1.44, 0.08), (-1.00, 0.12, 1.77), "orange", bev=0.025)
+    k.box((1.34, 0.10, 0.08), (-0.32, -0.63, 1.70), "orange", bev=0.025)
+    k.box((1.34, 0.10, 0.08), (-0.32, 0.83, 1.56), "orange", bev=0.025)
+    # what is going in
+    rnd = random.Random(4)
+    k.box((0.34, 0.24, 0.20), (-0.56, 0.10, 1.38), "slate", rot=(18, 24, 30), bev=0.03)
+    k.cyl(0.07, 0.62, (-0.24, 0.14, 1.42), "copper", rot=(58, 20, 10), verts=20)
+    gear(k, (-0.30, -0.18, 1.40), 0.14, 9, "brass", (50, 20, 0))
+    k.box((0.30, 0.20, 0.05), (-0.42, 0.44, 1.36), "teal", rot=(-30, 16, 12), bev=0.01)
+    # the big drive wheels on the right side, and the motor under them
+    gear(k, (-0.50, 0.80, 1.00), 0.20, 12, "brass", (90, 0, 0))
+    gear(k, (-0.06, 0.80, 0.86), 0.27, 16, "steel", (90, 0, 0))
+    k.cyl(0.17, 0.34, (-0.56, 0.84, 0.46), "brown_mid", rot=(0, 90, 0), bev=0.03, verts=36)
+    k.cyl(0.175, 0.05, (-0.56, 0.84, 0.46), "orange", rot=(0, 90, 0), bev=0.01, verts=36)
+    # the chute and the bin of scrap
+    k.box((0.42, 0.44, 0.06), (0.46, -0.02, 0.62), "gunmetal", rot=(0, 32, 0), bev=0.012)
+    for y in (-0.25, 0.21):
+        k.box((0.44, 0.04, 0.14), (0.46, y, 0.66), "orange", rot=(0, 32, 0), bev=0.012)
+    k.box((0.46, 0.66, 0.30), (0.70, -0.02, 0.32), "slate", bev=0.03)
+    k.box((0.38, 0.58, 0.03), (0.70, -0.02, 0.47), "brown", bev=0)
+    k.box((0.48, 0.08, 0.32), (0.70, -0.02, 0.32), "orange", bev=0.02)
+    for i in range(26):
+        at = (0.70 + rnd.uniform(-0.15, 0.15), -0.02 + rnd.uniform(-0.25, 0.25), 0.50 + rnd.uniform(0, 0.07))
+        turn = tuple(rnd.uniform(0, 180) for _ in range(3))
+        swatch = rnd.choice(["steel", "gunmetal", "copper", "brass", "cream"])
+        k.box((rnd.uniform(0.06, 0.13), rnd.uniform(0.05, 0.10), 0.02), at, swatch, rot=turn, bev=0.004)
+    # the tray of good parts
+    k.box((0.44, 0.40, 0.18), (0.70, 0.64, 0.26), "brown", bev=0.025)
+    k.box((0.36, 0.32, 0.02), (0.70, 0.64, 0.355), "teal_glow", bev=0)
+    gear(k, (0.62, 0.58, 0.40), 0.085, 9, "brass")
+    gear(k, (0.79, 0.71, 0.40), 0.075, 8, "steel")
+    k.cyl(0.035, 0.18, (0.77, 0.55, 0.41), "copper", rot=(90, 0, 30), verts=16)
+    # hoses
+    k.pipe([(-0.70, -0.45, 0.80), (-0.74, -0.74, 0.86), (-0.76, -0.82, 0.60), (-0.76, -0.80, 0.16)], 0.05, "rubber")
+    k.pipe([(-0.10, -0.45, 0.70), (-0.10, -0.72, 0.72), (-0.08, -0.80, 0.5), (-0.06, -0.78, 0.16)], 0.045, "copper")
+
+
 THINGS = {"jar": (jar, False), "furnace": (furnace, True), "coil": (coil, True), "constructor": (constructor, True),
-          "vial_still": (vial_still, True), "ammo_press": (ammo_press, True)}
+          "vial_still": (vial_still, True), "ammo_press": (ammo_press, True), "recycler": (recycler, True)}
 
 
 def deck(k, n):
