@@ -10,6 +10,10 @@
  *
  * Why: each val_etf rustc takes 3 GB or more, and this PC has 32 GB; seven builds at once page to disk
  * and every one of them crawls. The exit code is the command's. A lock whose process is gone is freed.
+ *
+ * Dev and test builds run without cargo's incremental cache: it grew to 10-28 GB per target folder and filled C:
+ * (2026-12-23). The playtest profile keeps its own. To build with it: CARGO_INCREMENTAL=1 (or
+ * CARGO_PROFILE_DEV_INCREMENTAL=true) in the environment; to drop the default, remove `env` below.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -76,7 +80,9 @@ if (!lock) {
 
 const release = () => { try { fs.rmSync(lock, { force: true }); } catch {} };
 process.on("exit", release);
-const child = spawn(cmd[0], cmd.slice(1), { stdio: "inherit", shell: false, windowsHide: true });
+// The caller's own setting wins; cargo puts CARGO_INCREMENTAL above the profile's.
+const env = { CARGO_PROFILE_DEV_INCREMENTAL: "false", ...process.env };
+const child = spawn(cmd[0], cmd.slice(1), { stdio: "inherit", shell: false, windowsHide: true, env });
 for (const sig of ["SIGINT", "SIGTERM", "SIGBREAK"]) process.on(sig, () => { child.kill(sig); });
 child.on("error", (e) => { console.error(`[build_queue] could not start ${cmd[0]}: ${e.message}`); release(); process.exit(127); });
 child.on("exit", (code, signal) => { release(); process.exit(code ?? (signal ? 1 : 0)); });
