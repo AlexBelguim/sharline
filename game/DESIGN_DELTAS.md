@@ -4722,4 +4722,4 @@ The user, about the intro film "Good morning": "looks great so maybe the first q
   owner's.
 - **Shown**: the HUD's big tube is the shield that is on, two short ones under it the others; a region's bar gets shorter by
   what repairs wore off. The inventory has both places under the shield.
-- PROTOCOL_VERSION 59, settings version 8 (the new key).
+- PROTOCOL_VERSION 62, settings version 8 (the new key).
