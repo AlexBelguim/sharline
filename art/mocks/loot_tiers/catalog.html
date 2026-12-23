@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="tile.css"><style>body{width:1900px;height:1500px;--u:58px}h3{font:700 26px/1 BC}.it em{font-size:calc(var(--u)*.235);white-space:normal;text-align:right;left:4px;line-height:1}</style><body><script src="items.js"></script><script>
+// every item at its own size in squares, packed by type, no pictures yet
+let h='<h3 class="a" style="left:40px;top:28px;font-size:40px">120 items, each at its real size in the bag</h3>',W=15,cx=40,cy=96,colh=[96,96];
+const T=[...new Set(ITEMS.map(i=>i.kind))];
+T.forEach((k,n)=>{const c=colh[0]<=colh[1]?0:1,x0=40+c*930,y0=colh[c],occ={};let rows=0,out='';
+ ITEMS.filter(i=>i.kind==k).sort((a,b)=>b.h-a.h||b.w*b.h-a.w*a.h).forEach(i=>{for(let y=0;;y++){let hit=false;for(let x=0;x+i.w<=W;x++){let ok=true;for(let a=0;a<i.w;a++)for(let b=0;b<i.h;b++)if(occ[(x+a)+','+(y+b)])ok=false;
+  if(ok){for(let a=0;a<i.w;a++)for(let b=0;b<i.h;b++)occ[(x+a)+','+(y+b)]=1;rows=Math.max(rows,y+i.h);const p='EL'.includes(i.tier);
+  out+=`<div class="it ${i.tier}" style="left:calc(var(--u)*${x});top:calc(var(--u)*${y});width:calc(var(--u)*${i.w});height:calc(var(--u)*${i.h})"><em${i.w==1&&/\S{11}/.test(i.name)?' style="font-size:11px"':''}>${i.name}</em><s class="${p?'p':''}">${i.value.toLocaleString('en')}</s></div>`;hit=true;break}}if(hit)break}});
+ h+=`<h3 class="a" style="left:${x0}px;top:${y0}px">${k}</h3><div class="a" style="left:${x0}px;top:${y0+34}px">${out}</div>`;colh[c]=y0+34+rows*58+28});
+document.body.insertAdjacentHTML('beforeend',h);document.title=Math.max(...colh)</script>
