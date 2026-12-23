@@ -910,11 +910,15 @@ pub fn brushes(port: &Port, t: f32) -> Vec<Brush> {
 /// coming onto the map) moved nothing.
 pub fn brushes_at(tick: u32, hz: f32) -> (Vec<Brush>, Vec<Vec3>) {
     let port = port();
-    let now = pieces(port, &port.pose(port.secs(tick, 0.0, hz)));
     // the tick before, inside the loop (at tick 0 that is the loop's last tick, not u32::MAX's place in it)
     let period_ticks = ((port.period * hz.max(1.0)).round() as u32).max(1);
     let prev = (tick % period_ticks + period_ticks - 1) % period_ticks;
-    let before = pieces(port, &port.pose(port.secs(prev, 0.0, hz)));
+    brushes_between(port, port.secs(tick, 0.0, hz), port.secs(prev, 0.0, hz))
+}
+
+/// The moving pieces' collision at master time `now`, and how far each moved since `before`.
+pub fn brushes_between(port: &Port, now: f32, before: f32) -> (Vec<Brush>, Vec<Vec3>) {
+    let (now, before) = (pieces(port, &port.pose(now)), pieces(port, &port.pose(before)));
     let moved = now
         .iter()
         .zip(&before)

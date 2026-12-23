@@ -1,0 +1,25 @@
+// HARBOUR FRONT's power (design/systems/CAMPAIGN.md, "LIGHTS OUT"): the three districts a mission can switch off, how
+// their machines stop and their lamps go, and the evening's outdoor lamps. Read by vetf_map_harbour_front::power
+// (embedded: the host and every client stop the cranes and trucks at the same place).
+// Design frame: x east, y north, z up, metres; seconds. Outside such a mission nothing here is used.
+(
+    // The cranes and trucks ease from full pace to a stop over this long after the cut.
+    roll_s: 3.0,
+    // The dark runs out from the switch at this pace (m/s), lamp by lamp.
+    dark_mps: 45.0,
+    // A lamp's light after its cut: (seconds, share of full), stepped. It ends dark.
+    flicker: [(0.0, 0.15), (0.07, 0.8), (0.16, 0.1), (0.34, 0.55), (0.42, 0.0)],
+    districts: (
+        // The town, the street, the depots, the staff district and Harbour Yard with its crane: whatever the other
+        // two do not cover.
+        (mover: "power_town", switch: (162.4, -57.0, 1.2), areas: []),
+        // The yard block, the Backreach, the apron and Berth 0, with the trucks, the gantries and the quay cranes.
+        (mover: "power_quay", switch: (206.0, 11.4, 1.2), areas: [
+            ((105.0, 0.0, -10.0), (290.0, 64.8, 60.0)),
+            // the quay cranes' booms, over the ship
+            ((125.0, 64.8, 24.0), (255.0, 140.0, 60.0)),
+        ]),
+        // The Sanderling, on her own supply.
+        (mover: "power_ship", switch: (186.6, 69.3, 4.8), areas: [((124.0, 64.8, -10.0), (256.0, 98.0, 24.0))]),
+    ),
+)

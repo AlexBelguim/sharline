@@ -118,21 +118,24 @@ impl MoverRuns {
     }
 }
 
-/// A map's triggered scripts, as the mission machine needs them: each script's length (s). The poses themselves are
-/// the map's ([`crate::maps::scripted_at_runs`]).
+/// A script's length (s), as the mission machine needs it. The poses themselves are the map's
+/// ([`crate::maps::scripted_at_runs`]).
 pub fn script_secs(map: &str, mover: &str, script: &str) -> Option<f32> {
-    if map == crate::maps::harbour_yard::MAP_ID && mover == crate::maps::harbour_yard::crane::MOVER_ID {
-        return crate::maps::harbour_yard::crane::stop_script(script).map(|s| s.period);
-    }
-    None
+    scripts_of(map, mover)?.into_iter().find(|(name, _)| *name == script).map(|(_, secs)| secs)
 }
 
-/// A map's movers that a mission can call, with their scripts (the data check).
-pub fn scripts_of(map: &str, mover: &str) -> Vec<&'static str> {
-    if map == crate::maps::harbour_yard::MAP_ID && mover == crate::maps::harbour_yard::crane::MOVER_ID {
-        return crate::maps::harbour_yard::crane::STOP_SCRIPTS.to_vec();
+/// The scripts a mission can start on a map's mover, with their lengths (s): none if the map has no such mover.
+/// `None`: a map nobody registered, which cannot say (the game's own tests check those missions).
+pub fn scripts_of(map: &str, mover: &str) -> Option<Vec<(&'static str, f32)>> {
+    use crate::maps::harbour_yard::{MAP_ID, crane};
+    if map == MAP_ID {
+        if mover != crane::MOVER_ID {
+            return Some(Vec::new());
+        }
+        let secs = |n: &'static str| crane::stop_script(n).map(|s| (n, s.period));
+        return Some(crane::STOP_SCRIPTS.into_iter().filter_map(secs).collect());
     }
-    Vec::new()
+    crate::maps::registry::get(map).map(|m| (m.scripts)(mover))
 }
 
 #[cfg(test)]

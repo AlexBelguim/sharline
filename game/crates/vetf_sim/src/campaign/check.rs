@@ -83,11 +83,13 @@ pub fn mission(d: &CampaignData, key: &str, m: &MissionFile) -> Vec<String> {
     }
     let point = |id: &str| m.point(id).is_some();
     for (mv, _) in &m.movers {
-        if crate::movers::scripts_of(&m.map, mv).is_empty() {
+        if crate::movers::scripts_of(&m.map, mv).is_some_and(|s| s.is_empty()) {
             say(format!("{} has no mover {mv}", m.map));
         }
     }
-    let script_ok = |mover: &str, script: &str| crate::movers::scripts_of(&m.map, mover).contains(&script);
+    let script_ok = |mover: &str, script: &str| {
+        crate::movers::scripts_of(&m.map, mover).is_none_or(|s| s.iter().any(|(n, _)| *n == script))
+    };
     let all_obj: Vec<&str> = m.objectives().map(|(_, o)| o.id.as_str()).collect();
     let mut seen_obj: Vec<&str> = Vec::new();
     for o in all_obj.iter() {
@@ -121,7 +123,7 @@ pub fn mission(d: &CampaignData, key: &str, m: &MissionFile) -> Vec<String> {
                     }
                 }
                 ObjectiveKind::Hold { mover: Some(mv), .. } => {
-                    if crate::movers::scripts_of(&m.map, mv).is_empty() {
+                    if crate::movers::scripts_of(&m.map, mv).is_some_and(|s| s.is_empty()) {
                         say(format!("{}: {} has no mover {mv}", o.id, m.map));
                     }
                 }

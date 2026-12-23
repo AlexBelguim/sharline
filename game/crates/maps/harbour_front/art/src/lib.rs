@@ -19,6 +19,7 @@ pub mod gantry;
 mod lorries;
 mod outdoors;
 pub mod pieces;
+pub mod power;
 pub mod scenery;
 mod ship;
 mod steelwork;
@@ -54,6 +55,7 @@ impl Plugin for Art {
         // the cel, water and sky materials' plugins are Harbour Yard's (HarbourPlugin), as is the yard crane's
         // animation (it moves every `YardPart`)
         app.init_resource::<surfaces::ModelPictures>();
+        power::plugin(app);
         app.add_systems(OnEnter(AppState::InGame), spawn).add_systems(
             Update,
             (
@@ -70,6 +72,9 @@ impl Plugin for Art {
         );
     }
 }
+
+/// The name of the entity all of the map's art hangs under.
+const ROOT: &str = "Harbour Front art";
 
 /// Whether this map draws its own art (then its collision brushes are not drawn as boxes).
 pub fn draws_own_art(name: &str) -> bool {
@@ -424,7 +429,7 @@ fn spawn(
     );
     let root = commands
         .spawn((
-            Name::new("Harbour Front art"),
+            Name::new(ROOT),
             Transform::default(),
             Visibility::default(),
             DespawnOnExit(AppState::InGame),
@@ -646,6 +651,7 @@ pub fn animate(
     timeline: Option<Res<lightyear::prelude::LocalTimeline>>,
     fixed: Res<Time<Fixed>>,
     clock: Option<Res<harbour::YardMovers>>,
+    shown: Res<power::Shown>,
     mut q: Query<(&Mover, &mut Transform, &mut Visibility)>,
     mut yard: Query<(&FrontYardPart, &mut Transform), Without<Mover>>,
 ) {
@@ -656,7 +662,9 @@ pub fn animate(
     let hz = (1.0 / fixed.timestep().as_secs_f32().max(1e-4)).round();
     let (tick, frac) = (drawn_tick(clock.as_deref(), timeline.tick().0), fixed.overstep_fraction());
     let classic = crane::classic();
-    let pose = classic.pose(classic.secs(tick, frac, hz));
+    let none = vetf_sim::movers::MoverRuns::default();
+    let runs = power::runs(&shown, clock.as_deref(), &none);
+    let pose = classic.pose(vetf_map_harbour_front::power::yard_secs(runs, tick, frac, hz));
     for (p, mut tf) in &mut yard {
         let want = cranes::yard_place(p.0, &pose);
         if *tf != want {
@@ -664,7 +672,7 @@ pub fn animate(
         }
     }
     let port = port::port();
-    let t = port.secs(tick, frac, hz);
+    let t = vetf_map_harbour_front::power::port_secs(runs, tick, frac, hz);
     let ms: Vec<Mover> = q.iter().map(|(m, _, _)| *m).collect();
     let places = place(port, t, &ms);
     for ((_, mut tf, mut vis), (want, shown)) in q.iter_mut().zip(places) {

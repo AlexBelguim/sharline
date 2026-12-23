@@ -1,0 +1,63 @@
+// HARBOUR FRONT in the evening, for a mission with the power switches in it (harbour_front_power.ron): the lamps that
+// light the open ground, so that cutting them shows, and the evening sky. Read by vetf_map_harbour_front_art::power
+// (from the data folder when a match starts: tunable without a rebuild).
+// No other match on the map uses any of this. Design frame: x east, y north, z up, metres.
+//
+// A lamp: where it hangs, the point it shines at, lumens, how far it reaches, half its cone in degrees. They cast no
+// shadows, so each shines on open ground and not over a roof.
+(
+    // lighting.ron's entry: its fog colours the horizon
+    lighting: "harbour_lights_out",
+    sky: (
+        zenith: (34, 38, 82),
+        steps: 4.0,
+        sun_deg: 1.4,
+        halo_deg: 9.0,
+        sun_brightness: 2.0,
+        cloud: (150, 112, 140),
+        cloud_shade: (84, 74, 122),
+        cloud_rim: (58, 54, 100),
+        cloud_cover: 0.38,
+        cloud_scale: 1.0,
+        cloud_drift: 0.004,
+    ),
+    warm: (1.0, 0.80, 0.52),
+    cold: (0.78, 0.90, 1.0),
+    lamps: [
+        // the street, from the gate's canopy on
+        (at: (12.0, -6.0, 9.0), to: (12.0, -6.0, 0.0), lumens: 2496000.0, range: 22.0, half_deg: 58.0),
+        (at: (34.0, -6.0, 9.0), to: (34.0, -6.0, 0.0), lumens: 2496000.0, range: 22.0, half_deg: 58.0),
+        (at: (52.5, -6.0, 5.6), to: (52.5, -6.0, 0.0), lumens: 1536000.0, range: 14.0, half_deg: 66.0),
+        (at: (74.0, -6.0, 9.0), to: (74.0, -6.0, 0.0), lumens: 2496000.0, range: 22.0, half_deg: 58.0),
+        (at: (98.0, -6.0, 9.0), to: (98.0, -6.0, 0.0), lumens: 2496000.0, range: 22.0, half_deg: 58.0),
+        (at: (122.0, -6.0, 9.0), to: (122.0, -6.0, 0.0), lumens: 2496000.0, range: 22.0, half_deg: 58.0),
+        (at: (146.0, -6.0, 9.0), to: (146.0, -6.0, 0.0), lumens: 2496000.0, range: 22.0, half_deg: 58.0),
+        // the staff district and the town's square: the street lamps
+        (at: (147.4, -33.2, 7.7), to: (147.4, -33.2, 0.0), lumens: 1920000.0, range: 20.0, half_deg: 62.0),
+        (at: (39.4, -75.0, 11.3), to: (39.4, -75.0, 3.6), lumens: 1920000.0, range: 20.0, half_deg: 62.0),
+        (at: (67.9, -75.0, 11.3), to: (67.9, -75.0, 3.6), lumens: 1920000.0, range: 20.0, half_deg: 62.0),
+        // Harbour Yard, off its masts
+        (at: (16.0, 14.0, 15.0), to: (16.0, 14.0, 0.0), lumens: 5000000.0, range: 32.0, half_deg: 52.0),
+        (at: (88.0, 14.0, 15.0), to: (88.0, 14.0, 0.0), lumens: 5000000.0, range: 32.0, half_deg: 52.0),
+        (at: (20.0, 48.0, 15.0), to: (20.0, 48.0, 0.0), lumens: 5000000.0, range: 32.0, half_deg: 52.0),
+        (at: (86.0, 48.0, 15.0), to: (86.0, 48.0, 0.0), lumens: 5000000.0, range: 32.0, half_deg: 52.0),
+        // the apron and the Backreach
+        (at: (118.0, 53.0, 14.0), to: (118.0, 53.0, 0.0), lumens: 4032000.0, range: 30.0, half_deg: 50.0, cold: true),
+        (at: (190.0, 53.0, 14.0), to: (190.0, 53.0, 0.0), lumens: 4032000.0, range: 30.0, half_deg: 50.0, cold: true),
+        (at: (225.6, 25.0, 8.4), to: (217.0, 26.0, 0.0), lumens: 2880000.0, range: 26.0, half_deg: 60.0),
+        (at: (206.0, 14.0, 7.0), to: (206.0, 13.0, 0.0), lumens: 1536000.0, range: 18.0, half_deg: 62.0),
+        (at: (257.4, 57.0, 8.4), to: (264.0, 53.0, 0.0), lumens: 2880000.0, range: 26.0, half_deg: 60.0),
+        (at: (174.0, 33.0, 12.0), to: (174.0, 33.0, 0.0), lumens: 3000000.0, range: 26.0, half_deg: 56.0),
+        (at: (152.0, 53.0, 14.0), to: (152.0, 53.0, 0.0), lumens: 4000000.0, range: 30.0, half_deg: 50.0, cold: true),
+        (at: (224.0, 53.0, 14.0), to: (224.0, 53.0, 0.0), lumens: 4000000.0, range: 30.0, half_deg: 50.0, cold: true),
+        // the yard block, over its stacks
+        (at: (113.0, 22.0, 18.0), to: (113.0, 22.0, 0.0), lumens: 5000000.0, range: 32.0, half_deg: 46.0),
+        (at: (140.0, 22.0, 18.0), to: (140.0, 22.0, 0.0), lumens: 5000000.0, range: 32.0, half_deg: 46.0),
+        // the ship's deck
+        (at: (150.0, 80.0, 20.0), to: (150.0, 80.0, 12.7), lumens: 2112000.0, range: 18.0, half_deg: 64.0),
+        (at: (194.0, 80.0, 21.0), to: (194.0, 80.0, 12.7), lumens: 2112000.0, range: 18.0, half_deg: 64.0),
+        (at: (222.0, 80.0, 21.0), to: (222.0, 80.0, 12.7), lumens: 2112000.0, range: 18.0, half_deg: 64.0),
+    ],
+    // hung under each crane's trolley, so its pool of light travels with the load
+    crane: (lumens: 6720000.0, range: 40.0, half_deg: 34.0),
+)

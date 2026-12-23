@@ -11,6 +11,7 @@ use crate::build_mode::LootSpot;
 use crate::level::Level;
 use crate::map_env::EnvHooks;
 use crate::movement::collision::Brush;
+use crate::movers::MoverRuns;
 use crate::raid::RaidPlan;
 use crate::raid::riders::Mover;
 use crate::raid_clock::RaidTime;
@@ -50,6 +51,10 @@ pub struct MapDef {
     pub build: fn() -> Option<Level>,
     /// Its scripted movers at a raid moment, with how far each moved since the tick before (`None`: no movers).
     pub scripted_at: fn(&RaidTime) -> Option<(Vec<Brush>, Vec<Vec3>)>,
+    /// [`Self::scripted_at`] with a mission's triggered movers, for a map that has any (`None`: they are ignored).
+    pub scripted_at_runs: Option<fn(&RaidTime, &MoverRuns) -> Option<(Vec<Brush>, Vec<Vec3>)>>,
+    /// The scripts a mission can start on one of its movers, by mover id: each script's name and length (s).
+    pub scripts: fn(&str) -> Vec<(&'static str, f32)>,
     /// Its environment hooks ([`crate::map_env`]).
     pub env_hooks: fn() -> EnvHooks,
     /// Its raid plan before raid.ron, if it is an extraction map ([`crate::raid::maps`]).
@@ -70,6 +75,10 @@ fn no_kit_mover(_: &str, _: &RaidTime) -> Option<KitMoverPose> {
     None
 }
 
+fn no_scripts(_: &str) -> Vec<(&'static str, f32)> {
+    Vec::new()
+}
+
 fn no_level() -> Option<Level> {
     None
 }
@@ -88,6 +97,8 @@ impl MapDef {
         id: "",
         build: no_level,
         scripted_at: no_movers,
+        scripted_at_runs: None,
+        scripts: no_scripts,
         env_hooks: EnvHooks::default,
         raid_plan: None,
         mover_of: no_mover,

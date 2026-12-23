@@ -546,6 +546,39 @@
                 grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.2, post_saturation: 1.1, bloom: 1.2),
             ),
         ),
+        // Harbour Front as LIGHTS OUT finds it: the sun just gone, the lamps doing the work until they are cut.
+        "harbour_lights_out": (
+            original: (
+                sun: (
+                    color: (1.0, 0.56, 0.42),
+                    illuminance: 160.0,
+                    azimuth_deg: 286.0,
+                    elevation_deg: 7.0,
+                    shadows: true,
+                    shadow_depth_bias: Some(0.05),
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.5, 0.56, 0.95), brightness: 95.0, interior_brightness: 75.0),
+                fog: (color: (0.42, 0.34, 0.46), intensity: 0.3, start_m: 120.0, end_m: 700.0),
+                sky: (brightness: 110.0, image: None, clear_color: (0.2, 0.2, 0.36)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 8.2, post_saturation: 1.1, bloom: 1.3),
+            ),
+            vibrant: (
+                sun: (
+                    color: (1.0, 0.56, 0.42),
+                    illuminance: 160.0,
+                    azimuth_deg: 286.0,
+                    elevation_deg: 7.0,
+                    shadows: true,
+                    shadow_depth_bias: Some(0.05),
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.5, 0.56, 0.95), brightness: 95.0, interior_brightness: 75.0),
+                fog: (color: (0.42, 0.34, 0.46), intensity: 0.3, start_m: 120.0, end_m: 700.0),
+                sky: (brightness: 110.0, image: None, clear_color: (0.2, 0.2, 0.36)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 8.2, post_saturation: 1.1, bloom: 1.3),
+            ),
+        ),
         // SKYFOOT (plumb_line, design/maps/tether_base/MAP.md 14): mid-afternoon on the equator in the dry season. The sun
         // in the south-west at about 40 degrees (the user's call, DIRECTION_LOG 74: the Rim faces south and west, so an
         // eastern sun left its face in shade all day), warm white; the Line casts one long, thin shadow north-east across

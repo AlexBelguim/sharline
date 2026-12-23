@@ -22,6 +22,7 @@
 pub mod cast;
 pub mod fly;
 pub mod flypath;
+pub mod harbour_front;
 pub mod harbour_yard;
 pub mod job;
 pub mod kit_sheet;
@@ -393,6 +394,7 @@ impl Plugin for CapturePlugin {
             .init_resource::<run::ActiveFog>()
             .init_resource::<fly::FlyOut>()
             .add_capture_states(harbour_yard::states())
+            .add_capture_states(harbour_front::states())
             .add_systems(Startup, run::prepare)
             .add_systems(First, run::fog_back)
             .add_systems(PreUpdate, run::drive)

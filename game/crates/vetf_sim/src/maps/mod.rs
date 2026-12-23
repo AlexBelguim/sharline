@@ -58,7 +58,7 @@ pub fn scripted_at(
 
 /// [`scripted_at`] with a mission's triggered movers ([`crate::movers::MoverRuns`], `design/systems/CAMPAIGN.md` 6.2):
 /// a mover a mission called plays its script from the run's record, one whose cycle the mission switched off waits at
-/// rest. Empty runs: exactly [`scripted_at`]. Only Harbour Yard has triggered movers so far; other maps ignore them.
+/// rest. Empty runs: exactly [`scripted_at`]. A map without triggered movers ignores them.
 pub fn scripted_at_runs(
     name: &str,
     raid: &crate::raid_clock::RaidTime,
@@ -66,6 +66,11 @@ pub fn scripted_at_runs(
 ) -> Option<(Vec<crate::movement::collision::Brush>, Vec<glam::Vec3>)> {
     if name == harbour_yard::MAP_ID && !runs.is_empty() {
         return Some(harbour_yard::crane::brushes_at_runs(raid.tick, raid.hz, runs));
+    }
+    if !runs.is_empty()
+        && let Some(f) = registry::get(name).and_then(|m| m.scripted_at_runs)
+    {
+        return f(raid, runs);
     }
     scripted_at(name, raid)
 }

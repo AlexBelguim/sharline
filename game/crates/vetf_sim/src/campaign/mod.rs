@@ -35,11 +35,12 @@ const OBJECTIVES: &str = include_str!("../../../../assets/data/campaign/objectiv
 const RADIO: &str = include_str!("../../../../assets/data/campaign/radio.ron");
 const INTEL: &str = include_str!("../../../../assets/data/campaign/intel.ron");
 /// The built-in missions (`missions/<id>.ron`).
-const MISSIONS: [(&str, &str); 4] = [
+const MISSIONS: [(&str, &str); 5] = [
     ("c1_night_shift", include_str!("../../../../assets/data/campaign/missions/c1_night_shift.ron")),
     ("q1_nobody_home", include_str!("../../../../assets/data/campaign/missions/q1_nobody_home.ron")),
     ("q2_still_running", include_str!("../../../../assets/data/campaign/missions/q2_still_running.ron")),
     ("q3_dead_weight", include_str!("../../../../assets/data/campaign/missions/q3_dead_weight.ron")),
+    ("t1_blackout", include_str!("../../../../assets/data/campaign/missions/t1_blackout.ron")),
 ];
 
 /// What the host picked in the lobby: a mission (its place in campaign order, [`CampaignData::in_order`]) and its

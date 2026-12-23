@@ -74,11 +74,17 @@ pub fn mission_title(m: &MissionFile) -> String {
 }
 
 /// The mission's time of day (`lighting.ron`'s key, e.g. `harbour_dusk`) while it plays; the map's own otherwise.
-fn mission_lighting(states: Query<&vetf_net::CampaignState>, key: Option<ResMut<crate::lighting::LightingKey>>) {
+fn mission_lighting(
+    states: Query<&vetf_net::CampaignState>,
+    key: Option<ResMut<crate::lighting::LightingKey>>,
+    mut last: Local<Option<String>>,
+) {
     let Some(mut key) = key else { return };
     let want = states.iter().next().and_then(|s| data().mission(&s.run.mission)).and_then(|m| m.lighting.clone());
-    if key.0 != want {
-        key.0 = want;
+    // only when the mission's own wish changes: a capture may have set another
+    if *last != want {
+        key.0 = want.clone();
+        *last = want;
     }
 }
 
@@ -105,6 +111,9 @@ mod tests {
         for m in data().missions.values() {
             let level = vetf_sim::maps::by_name(&m.map).unwrap_or_else(|| panic!("{}: no map {}", m.id, m.map));
             let bad = vetf_sim::campaign::check::on_level(m, &level);
+            assert!(bad.is_empty(), "{bad:#?}");
+            // its movers and their scripts, which only a registered map can tell
+            let bad = vetf_sim::campaign::check::mission(data(), &m.id, m);
             assert!(bad.is_empty(), "{bad:#?}");
             for b in m.loot.iter().flat_map(|l| &l.boxes) {
                 assert!(crate::world_loot::cabinet::art(&b.kind).is_some(), "{}: no box {}", m.id, b.kind);
@@ -133,6 +142,41 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// The blackout test cuts each of the port's districts once, by its own switch, and its evening is in lighting.ron.
+    #[test]
+    fn the_blackout_test_cuts_the_whole_port() {
+        use vetf_maps::harbour_front::power;
+        use vetf_sim::campaign::file::{Action, ObjEvent, ObjectiveKind, Trigger, bevy};
+        let m = data().mission("t1_blackout").unwrap();
+        let cuts: Vec<(&str, &str)> = m
+            .stages
+            .iter()
+            .flat_map(|s| &s.on)
+            .filter_map(|(t, acts)| match t {
+                Trigger::OnObjective(o, ObjEvent::Done) => Some((o, acts)),
+                _ => None,
+            })
+            .flat_map(|(o, acts)| {
+                acts.iter().filter_map(move |a| match a {
+                    Action::StartMover(mover, script) if script == power::OFF => Some((o.as_str(), mover.as_str())),
+                    _ => None,
+                })
+            })
+            .collect();
+        for d in &power::data().districts {
+            assert!(m.movers.contains_key(&d.mover), "{} waits for its switch", d.mover);
+            let own: Vec<_> = cuts.iter().filter(|(_, mover)| *mover == d.mover).collect();
+            assert_eq!(own.len(), 1, "{}", d.mover);
+            let (_, _, o) = m.objectives().enumerate().map(|(i, (s, o))| (i, s, o)).find(|(.., o)| o.id == own[0].0).unwrap();
+            let ObjectiveKind::Interact { target, .. } = &o.kind else { panic!("{} is no switch", o.id) };
+            let far = bevy(m.point(target).unwrap()).distance(bevy(d.switch));
+            assert!(far < 2.0, "{}: the dark starts {far} m from the switch", d.mover);
+        }
+        let evening = vetf_map_harbour_front_art::power::Evening::embedded();
+        assert_eq!(m.lighting.as_ref(), Some(&evening.lighting));
+        assert!(crate::lighting::Lighting::embedded().maps.contains_key(&evening.lighting));
     }
 
     #[test]

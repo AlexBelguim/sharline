@@ -260,13 +260,18 @@ impl Script {
     /// The crane's collision at `tick`, and how far each piece moved since the tick before (Bevy frame): what a
     /// player standing on one rides with. A box that goes to or comes from a truck does not carry anyone along.
     pub fn brushes_at(&self, tick: u32, hz: f32) -> (Vec<Brush>, Vec<Vec3>) {
-        let now = brushes(&self.pose(self.secs(tick, 0.0, hz)));
-        let before = brushes(&self.pose(self.secs(self.prev_tick(tick, hz), 0.0, hz)));
+        self.brushes_between(self.secs(tick, 0.0, hz), self.secs(self.prev_tick(tick, hz), 0.0, hz))
+    }
+
+    /// The crane's collision at `now` seconds into the loop, and how far each piece moved since `before`.
+    pub fn brushes_between(&self, now: f32, before: f32) -> (Vec<Brush>, Vec<Vec3>) {
+        let (now, before) = (brushes(&self.pose(now)), brushes(&self.pose(before)));
         let moved = now
             .iter()
             .zip(&before)
             .map(|(a, b)| {
-                let d = (a.min + a.max - b.min - b.max) / 2.0;
+                // (min - min) + (max - max): exactly zero for a piece that did not move
+                let d = ((a.min - b.min) + (a.max - b.max)) / 2.0;
                 if d.length() < 1.0 { d } else { Vec3::ZERO }
             })
             .collect();

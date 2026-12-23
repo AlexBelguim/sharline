@@ -1,0 +1,111 @@
+// THE BLACKOUT TEST: does cutting the port's power district by district feel big enough to carry the finale's quest
+// (LIGHTS OUT)? Walked alone and offline, about 6 minutes. No enemies, no boss, no Berth 0, no choice at the end.
+//
+// Land on the lit street at dusk; throw the switch house's switch and the quay's in either order, each taking its
+// district's lamps and machines with it; then the Sanderling's, down in her engine room; up on deck to look at the dark
+// port; beam out. The districts, how the lamps go and how the machines stop: data/new_maps/harbour_front_power.ron;
+// the evening's lamps: harbour_front_evening.ron.
+//
+// The pad still works in the dark (its line is the ship's overhead, not the port's): a mission has to end on one.
+// Every line, place and number is a DRAFT to tune in playtests.
+//
+// Positions: the design frame (x east, y north, z up, metres); yaw in degrees (0 faces east, counter-clockwise).
+(
+    id: "t1_blackout",
+    map: "harbour_front",
+    title: "BLACKOUT TEST",
+    brief: "Three switches feed the port. Throw them all, and watch it go dark one district at a time.",
+    lighting: Some("harbour_lights_out"),
+    players: (min: 1, max: 1),
+    kit: "c1_loaner",
+    drop: (rect: (108.0, -9.0, 116.0, -4.0), z: 0.0, yaw: 0.0),
+    props: [
+        (id: "quay_switch", prop: Console, at: (206.0, 11.4, 0.0), yaw: 90.0),
+        (id: "backreach_pad", prop: BeamPad, at: (195.0, 36.8, 0.0), yaw: 90.0),
+    ],
+    places: {
+        "town_switch": (162.4, -57.0, 0.0),
+        "ship_switch": (186.6, 69.3, 3.6),
+    },
+    // the districts wait for their switch
+    movers: {
+        "power_town": (cycle: false),
+        "power_quay": (cycle: false),
+        "power_ship": (cycle: false),
+    },
+    stages: [
+        (
+            id: "shore",
+            objectives: [
+                (
+                    id: "town",
+                    label: "CUT THE TOWN AND THE YARD",
+                    marker: Some("SWITCH HOUSE"),
+                    kind: Interact(target: "town_switch", hold_s: Some(1.5), prompt: "Cut the town and the yard"),
+                    hint: Some("South of the street, behind the staff car park"),
+                ),
+                (
+                    id: "quay",
+                    label: "CUT THE QUAY",
+                    marker: Some("QUAY SWITCH"),
+                    kind: Interact(target: "quay_switch", hold_s: Some(1.5), prompt: "Cut the quay"),
+                    hint: Some("In the Backreach, behind the quay cranes"),
+                ),
+            ],
+            on: [
+                (OnStageStart, [Radio("pell_t1_land")]),
+                (OnObjective("town", Done), [StartMover("power_town", "off"), Radio("pell_t1_town")]),
+                (OnObjective("quay", Done), [StartMover("power_quay", "off"), Radio("pell_t1_quay")]),
+                (OnStageDone, [Checkpoint]),
+            ],
+        ),
+        (
+            id: "ship",
+            objectives: [
+                (
+                    id: "ship",
+                    label: "CUT THE SHIP",
+                    marker: Some("SWITCHBOARD"),
+                    kind: Interact(target: "ship_switch", hold_s: Some(1.5), prompt: "Cut the ship"),
+                    hint: Some("Up the gangway, then down to the engine room at the bottom of the ship"),
+                ),
+            ],
+            on: [
+                (OnTimer(7.0), [Radio("cairn_t1_ship"), Radio("pell_t1_ship")]),
+                (OnObjective("ship", Done), [StartMover("power_ship", "off")]),
+                (OnStageDone, [Checkpoint]),
+            ],
+        ),
+        (
+            id: "look",
+            objectives: [
+                (
+                    id: "deck",
+                    label: "GO UP ON DECK AND LOOK AT THE PORT",
+                    marker: Some("DECK"),
+                    kind: Reach(zone: (at: (150.0, 66.2, 12.0), half: Some((8.0, 1.6)))),
+                ),
+            ],
+            on: [
+                (OnTimer(4.0), [Radio("pell_t1_dark")]),
+                (OnStageDone, [Checkpoint]),
+            ],
+        ),
+        (
+            id: "extract",
+            objectives: [
+                (
+                    id: "pad",
+                    label: "TAKE THE PAD HOME WHEN YOU HAVE SEEN ENOUGH",
+                    marker: Some("BEAM PAD"),
+                    kind: DefendStation(station: "backreach_pad", warm_s: Some(5.0), window_s: Some(120.0)),
+                ),
+            ],
+            on: [
+                (OnTimer(6.0), [Radio("pell_t1_quiet")]),
+                (OnObjective("pad", Progress(1.0)), [Banner("BEAM READY · STEP ON THE PAD")]),
+            ],
+        ),
+    ],
+    rewards: (crates_per_objective: 0, first_clear: []),
+)

@@ -71,6 +71,13 @@
             maps: ["harbour_front"],
             missions: ["q1_nobody_home", "q2_still_running", "q3_dead_weight"],
         ),
+        // Tests of a single idea, started from their own launcher, not part of the story yet.
+        (
+            number: 9,
+            title: "TESTS",
+            maps: ["harbour_front"],
+            missions: ["t1_blackout"],
+        ),
     ],
     loaner_kits: {
         "c1_loaner": (

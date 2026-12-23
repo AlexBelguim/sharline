@@ -5,6 +5,7 @@
 //!
 //! - [`layout`]: the static level and what its art draws;
 //! - [`port`]: the trucks, the gantries and the quay cranes' spreaders (scripted movers);
+//! - [`power`]: the three power districts a mission can switch off;
 //! - [`data`]: `game/assets/data/new_maps/harbour_front.ron`, the port's numbers.
 
 // The simulation's modules under the paths this map's code was written with (it was `vetf_sim::maps::new_maps::<map>`;
@@ -15,6 +16,7 @@ use vetf_sim::{ai, bot, build_mode, frontline, input, level, map_env, maps, move
 pub mod data;
 pub mod layout;
 pub mod port;
+pub mod power;
 pub mod raid_plan;
 pub mod sections;
 
@@ -73,6 +75,8 @@ pub const DEF: crate::maps::registry::MapDef = crate::maps::registry::MapDef {
     id: MAP_ID,
     build,
     scripted_at,
+    scripted_at_runs: Some(power::scripted_at_runs),
+    scripts: power::scripts,
     raid_plan: Some(raid_plan::plan),
     ..crate::maps::registry::MapDef::NONE
 };

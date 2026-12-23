@@ -186,6 +186,41 @@
             speaker: Pell,
             text: "Got you. Did you hear that? Something up on the cranes. A chain.",
         ),
+        // ---- the blackout test (t1_blackout), all drafts
+        "pell_t1_land": (
+            speaker: Pell,
+            text: "Evening. Every lamp in this port is lit, for nobody. Three switches feed it. I want all three off.",
+        ),
+        "pell_t1_town": (
+            speaker: Pell,
+            text: "There goes the town, and the yard with it. Give the crane a moment. It has never had to stop before.",
+            priority: 1,
+        ),
+        "pell_t1_quay": (
+            speaker: Pell,
+            text: "That was the quay. The trucks are rolling out. Listen to it.",
+            priority: 1,
+        ),
+        "cairn_t1_ship": (
+            speaker: Cairn,
+            text: "Shore supply lost. The Sanderling is on her own supply. Operations continue.",
+            priority: 2,
+        ),
+        "pell_t1_ship": (
+            speaker: Pell,
+            text: "One ship still lit. Her switchboard is down in the engine room.",
+            priority: 1,
+        ),
+        "pell_t1_dark": (
+            speaker: Pell,
+            text: "That's all of it. Go up on deck and have a look at what you did.",
+            priority: 1,
+        ),
+        "pell_t1_quiet": (
+            speaker: Pell,
+            text: "Eleven years, and that is the first quiet night. The pad in the Backreach runs off our side. Come home when you like.",
+            priority: 1,
+        ),
         // ---- quest 3, DEAD WEIGHT
         "pell_q3_land": (
             speaker: Pell,

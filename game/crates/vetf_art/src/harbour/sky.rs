@@ -106,6 +106,10 @@ impl Material for SkyMaterial {
 #[derive(Component, Debug, Clone, Copy)]
 pub struct HarbourSky(pub SkyData);
 
+/// A sky that takes its horizon from another entry of `lighting.ron` than its level's.
+#[derive(Component, Debug, Clone)]
+pub struct SkyOf(pub String);
+
 /// A sphere seen from inside: its faces wind inward, so the default back-face culling keeps the inside.
 pub fn dome_mesh(radius: f32) -> Mesh {
     let (rings, segments) = (24u32, 48u32);
@@ -164,16 +168,16 @@ pub fn follow_view(
     style: Option<Res<StyleChoice>>,
     cameras: Query<&GlobalTransform, With<ViewCamera>>,
     suns: Query<&GlobalTransform, With<LevelSun>>,
-    mut skies: Query<(&HarbourSky, &mut Transform, &MeshMaterial3d<SkyMaterial>)>,
+    mut skies: Query<(&HarbourSky, Option<&SkyOf>, &mut Transform, &MeshMaterial3d<SkyMaterial>)>,
     mut materials: ResMut<Assets<SkyMaterial>>,
 ) {
     let Some(cam) = cameras.iter().next() else { return };
     let name = level.as_ref().map_or("", |l| l.name.as_str());
-    let fog = &lighting.get(name, player_style(style.as_deref())).fog;
-    let c = Color::srgb(fog.color.0, fog.color.1, fog.color.2).to_linear();
-    let fog_rgb = Vec3::new(c.red, c.green, c.blue) * fog.intensity;
     let toward_sun = suns.iter().next().map_or(Vec3::new(0.0, 0.8, 0.6), |t| -t.forward().as_vec3());
-    for (sky, mut t, handle) in &mut skies {
+    for (sky, of, mut t, handle) in &mut skies {
+        let fog = &lighting.get(of.map_or(name, |o| o.0.as_str()), player_style(style.as_deref())).fog;
+        let c = Color::srgb(fog.color.0, fog.color.1, fog.color.2).to_linear();
+        let fog_rgb = Vec3::new(c.red, c.green, c.blue) * fog.intensity;
         let at = cam.translation();
         if t.translation != at {
             t.translation = at;
