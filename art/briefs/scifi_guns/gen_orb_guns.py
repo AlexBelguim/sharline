@@ -87,6 +87,22 @@ HOLD = {f"hold_{n}": ("Show this exact white robot, full body from head to feet,
         for n in (1, 3)}
 
 
+# Alex on the first heavies (2026-12-23): not bulky enough, a large rifle; it should be a minigun, two hands, a handle parallel to the gun.
+# No glass sight on it. The robot and the gun are designed together, because the size only shows on the body.
+_MG = ("Show this exact white robot, full body from head to feet, in a wide braced stance, seen from its front right side on a plain dark navy blue studio floor. It carries a gigantic futuristic minigun low at its right hip with BOTH "
+       "hands: the right hand is far back, closed around a trigger handle at the very rear end of the gun; the left hand grips a thick straight bar on top of the gun that runs lengthwise, front to back. Nothing sticks out behind "
+       "the right hand. The gun is extremely bulky, short and deep: one fat round drum, wider than the robot's chest, pointing forward to the right. ")
+_MG2 = (" White faceted armour shells over dense black machinery, brushed steel, thick cables, small blue accent lights, built like the detail in the second picture. The gun has no shoulder stock, no sight and no glass on top. "
+        "Stylized hand-painted video game art, high detail. No text, no logos.")
+MINI = {
+ "mini_a": "In front of the drum turns a short heavy cluster of six very thick barrels, no longer than the drum, clamped by two broad steel rings, each barrel ending in a glowing blue laser lens. A black orb hovers in a white ring in the side of the drum.",
+ "mini_b": "The front of the drum is one huge round crown as wide as the drum: a broad white ring with eight glowing blue laser lenses set around a glossy black orb that hovers in the open middle and faces forward. No barrels at all.",
+ "mini_c": "The drum is built like a turbine from wide white armour segments with glowing blue gaps, with a black orb in a white ring in its side, and its front is a stubby bundle of five fat laser emitters inside a dark steel cage.",
+ "mini_d": "In front of the drum are three enormous short white barrels in a triangle, each as thick as the robot's thigh, around a glowing blue laser core, held by one massive steel collar. A black orb hovers in a white ring in the side of the drum.",
+}
+MINI = {k: _MG + v + _MG2 for k, v in MINI.items()}
+
+
 def room():
     """Waits while the PC is short on memory or someone plays the game; the generator gives its memory back meanwhile."""
     ask = ("$g = Get-CimInstance Win32_Process -Filter \"Name='val_etf.exe'\" | ?{ $_.CommandLine -notmatch 'capture|exit-after' }; "
@@ -121,13 +137,20 @@ if __name__ == "__main__":
             subprocess.run([sys.executable, os.path.join(ROOT, "tools", "comfy_gen.py"), "--prompt", HOLD[n], "--out", out, "--w", "1344", "--h", "1024", "--seed", s,
                             "--ref", os.path.join(ROOT, "art/briefs/player_robots/painted/up_ref_a1.png"), "--ref", os.path.join(HERE, "raw", f"heavy_{n[-1]}.jpg"),
                             "--ref-boost", opt["--boost"], "--grounding-px", "768"], check=True)
+        for n in [k for k in MINI if k in a]:
+            out = os.path.join(HERE, "raw", f"r8_{n}_b{opt['--boost']}_s{s}.png")
+            if os.path.exists(out): continue
+            room()
+            subprocess.run([sys.executable, os.path.join(ROOT, "tools", "comfy_gen.py"), "--prompt", MINI[n], "--out", out, "--w", "1344", "--h", "1024", "--seed", s,
+                            "--ref", os.path.join(ROOT, "art/briefs/player_robots/painted/up_ref_a1.png"), "--ref", os.path.join(HERE, "raw", "mini_style.jpg"),
+                            "--ref-boost", opt["--boost"], "--grounding-px", "768"], check=True)
         for n in [k for k in MOCK if k in a]:
             out = os.path.join(HERE, "raw", f"r8_{n}_b{opt['--boost']}_s{s}.png")
             if os.path.exists(out): continue
             room()
             subprocess.run([sys.executable, os.path.join(ROOT, "tools", "comfy_gen.py"), "--prompt", MOCK[n], "--out", out, "--w", "1344", "--h", "768", "--seed", s,
                             "--ref", os.path.join(HERE, "raw", f"smg_{n}.jpg"), "--ref-boost", opt["--boost"], "--grounding-px", "768"], check=True)
-        if a and all(k in PICK or k in HOLD or k in MOCK for k in a): continue
+        if a and all(k in PICK or k in HOLD or k in MOCK or k in MINI for k in a): continue
         for ref in opt["--refs"].split(","):
             for n in [k for k in R if not a or k in a or k[0] in a]:
                 out = os.path.join(HERE, "raw", f"r8_{n}_{ref[:5]}_{opt['--view']}_s{s}.png")

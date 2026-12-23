@@ -18,6 +18,7 @@ SCALE, OX, OY = 0.00058, 322, 500
 RC, R_IN, R_LINER = (604, 352), 84, 97        # the ring's centre, the opening, and where the white shell starts
 RING_OUT = 130
 ORB_R = 0.0155
+TOE = "shell"
 FLAT["bright"] = ("Bright", (0.34, 0.335, 0.33))
 FLAT["glass"] = ("Glass", (0.10, 0.16, 0.24))
 FLAT["light"] = ("Glow", (0.05, 0.35, 1.0))
@@ -97,6 +98,11 @@ def frame():
     pad = [(26, 286), (40, 271), (66, 264), (76, 322), (94, 334), (90, 420), (80, 520), (46, 521), (36, 505), (52, 440), (46, 385), (28, 312)]
     out.append(pre("ButtPad", pad, 0.0195, r=0.0030, bevel=0.0045,
                    cuts=slot(62, 345, 60, 500, 4, 0.0195, 0.0015)))
+    return out
+
+
+def under():
+    out = []
     # the under frame that carries the beams and the front handle
     under = [(660, 440), (1272, 432), (1270, 450), (940, 456), (906, 470), (884, 498), (870, 505), (700, 505), (664, 492)]
     u = pre("Under", under, 0.0160, bevel=0.0028, cuts=slot(900, 446, 1040, 446, 6, 0.0160, 0.002) + both(0.0160, 0.0022, [(742, 466), (846, 466), (836, 490), (742, 490)]))
@@ -139,7 +145,7 @@ def shells():
     for nm, a0, a1 in (("RingTop", 89.6, 0.5), ("RingLow", -0.5, -89.6)):
         out.append(solid("ORBRIFLE_" + nm, arc(RING_OUT, a0, a1, 28) + arc(R_LINER, a1, a0, 28), RING_SHELL_X, "shell", bevel=0.0034))
     toe = [(484, 512), (502, 495), (588, 477), (605, 483), (605, 508), (576, 519), (526, 618), (510, 627), (492, 625), (456, 601), (456, 586)]
-    t = solid("ORBRIFLE_Toe", toe, SHELL_X - 0.0010, "shell", bevel=0.0046, cuts=slot(466, 588, 480, 602, 5, SHELL_X - 0.001, 0.002))
+    t = solid("ORBRIFLE_Toe", toe, SHELL_X - 0.0010, TOE, bevel=0.0046, cuts=slot(466, 588, 480, 602, 5, SHELL_X - 0.001, 0.002))
     W.add(t, screws(SHELL_X - 0.0010, [(504, 517)], 0.0034))
     out.append(t)
     pad = [(242, 251), (256, 246), (406, 246), (412, 252), (386, 281), (298, 285), (268, 277)]
@@ -149,25 +155,19 @@ def shells():
 
 
 def beams():
-    """Two long eight-sided beams, each with a bore at its front."""
+    """Two long eight-sided arms with closed fronts: the shot forms in the gap between them (Alex, 2026-12-23)."""
     out = []
     up = [(696, 229), (1290, 242), (1312, 256), (1312, 304), (1301, 317), (800, 318), (772, 305), (742, 305), (716, 262)]
     lo = [(748, 370), (1301, 369), (1313, 383), (1313, 402), (1290, 434), (808, 434), (780, 452), (702, 452), (704, 440), (730, 400)]
-    for nm, pts, z0, z1, cy, sl, sc in (("BeamTop", up, 318, 229, 280, [(764, 294, 800, 294), (1256, 272, 1292, 272)], [(748, 262), (748, 294)]),
-                                        ("BeamLow", lo, 452, 369, 402, [(764, 393, 800, 393), (1256, 408, 1292, 408)], [(748, 393), (748, 436)])):
+    for nm, pts, z0, z1, sl, sc in (("BeamTop", up, 318, 229, [(764, 294, 800, 294), (1256, 272, 1292, 272)], [(748, 262), (748, 294)]),
+                                        ("BeamLow", lo, 452, 369, [(764, 393, 800, 393), (1256, 408, 1292, 408)], [(748, 393), (748, 436)])):
         zb, zt = q(0, z0)[1], q(0, z1)[1]
         o = R.two_view("ORBRIFLE_" + nm, qs(pts), R.crect(BEAM_X, zb, zt, c_top=0.0125, c_bot=0.0105 if nm == "BeamTop" else 0.0125), M("shell"), BASE)
         cuts = [c for s in sl for c in slot(*s, 7, BEAM_X, 0.003)]
-        y, z = q(1314, cy)
-        cuts.append(R.lathe("_b", [(0, -0.01), (0.0142, -0.01), (0.0142, 0.012), (0, 0.012)], y, 1, cz=z, steps=28, mat=M("shell")))
         L.boolean(o, cuts)
         R.finish(o, bevel=0.0024, segs=1, angle=28, smooth_angle=38)
         W.add(o, screws(BEAM_X, sc, 0.0031))
         out.append(o)
-        b = R.lathe("ORBRIFLE_Bore_" + nm, [(0, 0.030), (0.0088, 0.030), (0.0088, 0.0015), (0.0100, 0.0000), (0.0126, 0.0000), (0.0140, 0.0015), (0.0140, 0.034), (0, 0.034)], y, 1, cz=z,
-                    steps=28, mat=M("frame"), col=BASE)
-        R.finish(b, bevel=0.0004, segs=1, angle=35, smooth_angle=40)
-        out.append(b)
     # the small foot on the front of the top beam, and the latch below
     out.append(solid("ORBRIFLE_Post", [(1222, 243), (1228, 234), (1270, 235), (1279, 244)], 0.0085, "frame", bevel=0.0010, segs=2))
     out.append(solid("ORBRIFLE_Latch", [(1236, 427), (1250, 427), (1252, 444), (1238, 446)], BEAM_X - 0.0020, "steel", bevel=0.0010, segs=2))
@@ -175,7 +175,7 @@ def beams():
 
 
 def barrel():
-    """The middle barrel: a turned steel breech, two rails, and a collar with the real muzzle."""
+    """The only barrel is the open gap: a steel emitter behind it, rails with teeth above and below, and an open ring at the front."""
     y0, z = q(764, 344)
     k = SCALE
     rear = [(0, 0), (0.0215, 0), (0.0215, 22 * k), (0.0200, 24 * k), (0.0200, 28 * k), (0.0215, 30 * k), (0.0215, 44 * k), (0.0190, 48 * k), (0.0190, 66 * k),
@@ -183,14 +183,18 @@ def barrel():
     a = R.lathe("ORBRIFLE_Breech", rear, y0, -1, cz=z, steps=28, mat=M("bright"), col=BASE)
     R.finish(a, bevel=0.0006, segs=1, angle=35, smooth_angle=40)
     y1 = q(1226, 344)[0]
-    fr = [(0, 0), (0.0120, 0), (0.0120, 6 * k), (0.0140, 8 * k), (0.0140, 28 * k), (0.0128, 30 * k), (0.0128, 34 * k), (0.0140, 36 * k), (0.0140, 42 * k), (0.0128, 44 * k),
-          (0.0128, 48 * k), (0.0140, 50 * k), (0.0140, 62 * k), (0.0128, 65 * k), (0.0092, 65 * k), (0.0084, 63 * k), (0.0084, 20 * k), (0, 20 * k)]
+    fr = [(0.0094, 0), (0.0120, 0), (0.0120, 6 * k), (0.0140, 8 * k), (0.0140, 28 * k), (0.0128, 30 * k), (0.0128, 34 * k), (0.0140, 36 * k), (0.0140, 42 * k), (0.0128, 44 * k),
+          (0.0128, 48 * k), (0.0140, 50 * k), (0.0140, 62 * k), (0.0128, 65 * k), (0.0104, 65 * k), (0.0094, 62 * k)]
     b = R.lathe("ORBRIFLE_Muzzle", fr, y1, -1, cz=z, steps=28, mat=M("bright"), col=BASE)
     R.finish(b, bevel=0.0005, segs=1, angle=35, smooth_angle=40)
     out = [a, b]
     for i, (py, h) in enumerate(((321, 8), (366, 8))):
         o = solid(f"ORBRIFLE_Rail{i}", [(800, py - h), (1240, py - h), (1240, py + h), (800, py + h)], 0.0130, "frame", bevel=0.0012, segs=2)
         out.append(o)
+    for i in range(7):                                  # the teeth the energy gathers from
+        x = 915 + 45 * i
+        out.append(solid(f"ORBRIFLE_ToothT{i}", [(x - 9, 326), (x + 9, 326), (x + 5, 334), (x - 5, 334)], 0.0062, "bright", bevel=0))
+        out.append(solid(f"ORBRIFLE_ToothB{i}", [(x - 5, 353), (x + 5, 353), (x + 9, 361), (x - 9, 361)], 0.0062, "bright", bevel=0))
     return out
 
 
@@ -213,6 +217,11 @@ def grip():
     L.set_origin(t, (0, y, z))
     t["pull_deg"] = TRIGGER_PULL
     out.append(t)
+    return out
+
+
+def handle():
+    out = []
     # the front handle: a closed loop with a moulded grip in it
     loop = [(1040, 440), (1270, 434), (1264, 474), (1152, 664), (1132, 682), (1078, 682), (1040, 664), (1048, 500)]
     h = R.P("ORBRIFLE_Handle", L.round_poly(qs(loop), 0.0050, 3), -0.0120, 0.0120, M("frame"), BASE)
@@ -300,7 +309,7 @@ def orb():
 
 def main():
     root = L.empty("ORBRIFLE_Root", (0, 0, 0), BASE, 0.05, "ARROWS")
-    base = frame() + ring_liner() + shells() + beams() + barrel() + grip() + sight() + light() + cables()
+    base = frame() + under() + ring_liner() + shells() + beams() + barrel() + grip() + handle() + sight() + light() + cables()
     for o in base:
         R.to_col(o, BASE)
         R.parent(o, root)

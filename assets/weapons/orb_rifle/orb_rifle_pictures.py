@@ -10,6 +10,11 @@ from r5rework import G, R, bpy  # noqa: E402
 
 ARGS = list(R.ARGS)
 bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "_work", "rework", "rework.blend"))
+if "Glow" not in bpy.data.materials:        # baked with --no-pictures: the light is not in the file yet
+    _b = open(os.path.join(HERE, "..", "orb_rifle", "build_orb_rifle.py"), encoding="utf-8").read()
+    exec(compile(_b[_b.index("def principled("):_b.index("_studio = G.studio")], "build_orb_rifle.py", "exec"), globals())
+    _studio = G.studio
+    navy()
 # the glow: strongest at the orb, gone before the ring
 nt = bpy.data.materials["Glow"].node_tree
 mr = next(n for n in nt.nodes if n.type == "MAP_RANGE")
