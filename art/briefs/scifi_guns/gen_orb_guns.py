@@ -64,6 +64,16 @@ R = {
  "g_d": SHOT + "In the middle of the body a big round white ring opening is cut straight through, and in it " + HOVER + "The front is four long thick white barrels stacked in two rows, upper and lower, with dark gaps between them "
         "and square black mouths. ",
 }
+# Alex picked rifle 2 (orb_rifle_2.jpg, 2026-12-23): the same weapon, with the sight on the ring, and at an angle.
+PICK = {
+ "pick_side": "Exactly the same weapon as in the reference, same side view, same shapes, same colours, same position. One change: the holographic sight, a small dark frame with one thin upright pane "
+              "of clear glass, is mounted directly on the very top of the big round white ring, centred above the orb, and the top of the body behind the ring is clean and flat. No text, no logos.",
+ "pick_angle": "Exactly the same weapon as in the reference, the same shapes and colours, now photographed from the front right and slightly above in a three-quarter view, so that its thickness, the round "
+               "tunnel of the ring with the floating glossy black orb inside, and the two long white beams of the front pointing toward the lower right are visible. The holographic sight, a small dark frame with one "
+               "thin upright pane of clear glass, stands on the very top of the round white ring. The whole weapon in frame, plain dark navy blue studio background. No text, no logos, no hands.",
+}
+
+
 def room():
     """Waits while the PC is short on memory or someone plays the game; the generator gives its memory back meanwhile."""
     ask = ("$g = Get-CimInstance Win32_Process -Filter \"Name='val_etf.exe'\" | ?{ $_.CommandLine -notmatch 'capture|exit-after' }; "
@@ -85,6 +95,13 @@ if __name__ == "__main__":
     for k in opt:
         if k in a: i = a.index(k); opt[k] = a[i + 1]; del a[i:i + 2]
     for s in opt["--seeds"].split(","):
+        for n in [k for k in PICK if k in a]:
+            out = os.path.join(HERE, "raw", f"r8_{n}_b{opt['--boost']}_s{s}.png")
+            if os.path.exists(out): continue
+            room()
+            subprocess.run([sys.executable, os.path.join(ROOT, "tools", "comfy_gen.py"), "--prompt", PICK[n], "--out", out, "--w", "1344", "--h", "768", "--seed", s,
+                            "--ref", os.path.join(HERE, "orb_rifle_2.jpg"), "--ref-boost", opt["--boost"], "--grounding-px", "768"], check=True)
+        if a and all(k in PICK for k in a): continue
         for ref in opt["--refs"].split(","):
             for n in [k for k in R if not a or k in a or k[0] in a]:
                 out = os.path.join(HERE, "raw", f"r8_{n}_{ref[:5]}_{opt['--view']}_s{s}.png")
