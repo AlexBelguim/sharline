@@ -1057,7 +1057,7 @@ fn rain_ready(
 
 /// Health and shield left, summed.
 fn hp_total(v: &Vitals) -> f32 {
-    Zone::ALL.iter().map(|z| v.health.hp[*z]).sum::<f32>() + v.shield.fuel
+    Zone::ALL.iter().map(|z| v.health.hp[*z]).sum::<f32>() + v.shield.total()
 }
 
 /// Steps each body's animation and plays it: weights and times onto her AnimationPlayer, her LOD, and a dead body

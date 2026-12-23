@@ -256,7 +256,7 @@ fn restore_own_shield(
     for (mut lo, mut v) in &mut me {
         let (loadout, vitals) = s.differs(&lo.0, &v);
         if loadout {
-            (lo.0.tank, lo.0.weight) = (s.tank, s.weight);
+            (lo.0.tank, lo.0.spares, lo.0.weight) = (s.tank, s.spares, s.weight);
         }
         if vitals {
             v.shield = s.state;

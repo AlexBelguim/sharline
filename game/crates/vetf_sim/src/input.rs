@@ -79,6 +79,9 @@ pub struct InputFrame {
     /// The frame's ability key is held (SCRAP CLAW's speed burst, [`crate::claw`]; other frames ignore it).
     #[serde(default)]
     pub ability: bool,
+    /// The Switch shield key was pressed ([`crate::items::ShieldSwitch`]). Sent for one tick.
+    #[serde(default)]
+    pub switch_shield: bool,
 }
 
 /// [`InputFrame::throw_pick`]'s flag: throw the picked kind at once (a tap of the grenade wheel).

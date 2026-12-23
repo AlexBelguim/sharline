@@ -260,7 +260,7 @@ pub fn heal_options(
         .map(|(i, k)| {
             let spec = data.items.spec(k);
             let helps =
-                |zone: Option<Zone>| vitals.is_none_or(|v| would_help(spec, zone, &v.health, &data.shield, &loadout.tank, &v.shield));
+                |zone: Option<Zone>| vitals.is_none_or(|v| would_help(spec, zone, &v.health, &data.shield, &loadout.tanks(), &v.shield));
             let regions = REGION_ORDER.map(|z| spec.scope == ItemScope::Region && helps(Some(z)));
             let useful = match spec.scope {
                 ItemScope::Body => helps(None),

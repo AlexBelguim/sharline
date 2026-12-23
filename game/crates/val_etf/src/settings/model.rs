@@ -13,7 +13,7 @@ pub const FILE: &str = "settings.ron";
 
 /// The settings file format this build writes (`version` in the file). A file from before versions reads as 0.
 /// Each version that moves a default has a step in [`Settings::migrate`].
-pub const SETTINGS_VERSION: u32 = 7;
+pub const SETTINGS_VERSION: u32 = 8;
 
 macro_rules! choice {
     ($(#[$m:meta])* $name:ident { $($var:ident = $label:literal),+ $(,)? }) => {
@@ -839,8 +839,23 @@ impl Settings {
         if self.version < 7 {
             self.migrate_v7(defaults);
         }
+        if self.version < 8 {
+            self.migrate_v8(defaults);
+        }
         self.version = SETTINGS_VERSION;
         true
+    }
+
+    /// Version 8 (spare shields): Switch shield is new and takes its default key, unless the player uses that key.
+    fn migrate_v8(&mut self, d: &Settings) {
+        if self.keybinds.get(Action::SwitchShield) != [None, None] {
+            return;
+        }
+        let before = self.keybinds.clone();
+        self.keybinds.0.insert(Action::SwitchShield, d.keybinds.get(Action::SwitchShield));
+        if self.keybinds.conflicts().iter().any(|((x, _), _)| *x == Action::SwitchShield) {
+            self.keybinds = before;
+        }
     }
 
     /// Version 7 (the loot scanner): Z was the map ping's spare second key and is the loot scanner's now. A ping that
@@ -1345,6 +1360,25 @@ mod tests {
         let (back, ran) = migrated(&text);
         assert!(!ran);
         assert_eq!(back, s);
+    }
+
+    /// Version 8 (spare shields): an older file gets Switch shield's key, unless its player uses that key.
+    #[test]
+    fn switch_shield_gets_its_key_unless_the_player_uses_it() {
+        let d = embedded();
+        let caps = d.defaults.keybinds.get(Action::SwitchShield);
+        assert_eq!(caps, [Some(Binding::Key(KeyCode::CapsLock)), None]);
+        let v7 = |edit: &dyn Fn(&mut Settings)| {
+            let mut s = d.defaults.clone();
+            s.version = 7;
+            s.keybinds.set(Action::SwitchShield, 0, None);
+            edit(&mut s);
+            migrated(&ron::ser::to_string_pretty(&s, ron::ser::PrettyConfig::default()).unwrap())
+        };
+        assert_eq!(v7(&|_| {}).0.keybinds.get(Action::SwitchShield), caps);
+        let (s, _) = v7(&|s| s.keybinds.set(Action::Walk, 0, Some(Binding::Key(KeyCode::CapsLock))));
+        assert_eq!(s.keybinds.get(Action::SwitchShield), [None, None], "it is the player's walk");
+        assert!(s.keybinds.conflicts().is_empty());
     }
 
     /// Version 5 (SCRAP CLAW's claw swipe): a version 4 file with Melee unbound (the old default) gets its new default

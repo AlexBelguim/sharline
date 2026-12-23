@@ -18,6 +18,8 @@
         bottom: 4.0,
         tube_width: 460.0,
         tube_height: 40.0,
+        spare_tube: (218.0, 18.0),  // a spare shield's, under the big one
+        spare_gap: 24.0,
         flow_s: 0.25,           // the liquid flows to a new level in about this long
         // grade 1 to 4: the liquid's upper and lower colour and its glow
         fluids: (

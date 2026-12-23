@@ -303,7 +303,7 @@ pub fn equip_op(
         ItemKind::Gun { .. } => Port::GUNS.map(|p| to(Place::Port(p))).to_vec(),
         ItemKind::Rig(_) => vec![to(Place::Port(Port::Rig))],
         ItemKind::Bag { .. } => vec![to(Place::Port(Port::Bag))],
-        ItemKind::Tank(_) => vec![to(Place::Port(Port::Tank))],
+        ItemKind::Tank(_) => Port::SHIELDS.map(|p| to(Place::Port(p))).to_vec(),
         ItemKind::Mag(_) => pockets(inv.pouches.len(), Place::Pouch),
         ItemKind::Heal(_) => pockets(inv.med.len(), Place::Med),
         ItemKind::Throw(_) => pockets(inv.throws.len(), Place::Throw),
@@ -431,13 +431,13 @@ impl Source<'_, '_> {
         (frame, m.map_or(MatchMode::Ffa, |m| m.mode), m.is_some_and(|m| m.settings.raid))
     }
 
-    /// How full the shield is.
-    fn fuel(&self) -> f32 {
+    /// How full shield `i` is (0: the main one).
+    fn fuel(&self, i: usize) -> f32 {
         if self.packing.on {
-            let worn = self.packing.kit.as_ref().is_some_and(|k| k.inv.port(Port::Tank).is_some());
+            let worn = self.packing.kit.as_ref().is_some_and(|k| k.inv.port(Port::SHIELDS[i]).is_some());
             return worn as u8 as f32;
         }
-        self.me.iter().next().map_or(0.0, |(_, l, v)| v.shield.fuel / l.0.tank.capacity.max(1.0))
+        self.me.iter().next().map_or(0.0, |(_, l, v)| v.shield.cell(i).fuel / l.0.tanks()[i].capacity.max(1.0))
     }
 }
 
@@ -892,7 +892,7 @@ fn overlay(
     from: Source,
     mut ui: ResMut<InvUi>,
     mut light: Query<(&mut Node, &mut Visibility, &mut BackgroundColor, &mut BorderColor), With<Highlight>>,
-    mut bars: Query<(&mut Node, Has<FuelBar>), (Or<(With<SearchBar>, With<FuelBar>)>, Without<Highlight>)>,
+    mut bars: Query<(&mut Node, Option<&FuelBar>), (Or<(With<SearchBar>, With<FuelBar>)>, Without<Highlight>)>,
     mut flash: Query<&mut Text, With<FlashText>>,
 ) {
     if screens.top() != Some(Screen::Inventory) {
@@ -923,9 +923,8 @@ fn overlay(
         let Search { item, t, total } = o.search;
         if item.is_some() && total > 0.0 { (t / total).clamp(0.0, 1.0) } else { 0.0 }
     });
-    let fuel = from.fuel();
-    for (mut n, is_fuel) in &mut bars {
-        let want = px(if is_fuel { look::fuel_width(fuel) } else { BAR_W * search });
+    for (mut n, fuel) in &mut bars {
+        let want = px(fuel.map_or(BAR_W * search, |f| look::fuel_width(f.0, from.fuel(f.0 as usize))));
         if n.width != want {
             n.width = want;
         }

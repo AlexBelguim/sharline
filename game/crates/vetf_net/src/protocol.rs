@@ -22,7 +22,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 58;
+pub const PROTOCOL_VERSION: u64 = 59;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -418,6 +418,8 @@ pub struct PlayerInput {
     pub melee: bool,
     /// The frame's ability key, held (SCRAP CLAW's speed burst).
     pub ability: bool,
+    /// The Switch shield key, pressed this tick.
+    pub switch_shield: bool,
 }
 
 impl MapEntities for PlayerInput {
@@ -438,6 +440,7 @@ impl PlayerInput {
             throw_pick: self.throw_pick,
             melee: self.melee,
             ability: self.ability,
+            switch_shield: self.switch_shield,
         }
     }
 
@@ -455,6 +458,7 @@ impl PlayerInput {
             throw_pick: f.throw_pick,
             melee: f.melee,
             ability: f.ability,
+            switch_shield: f.switch_shield,
         }
     }
 }
@@ -841,7 +845,8 @@ pub struct PublicLoadout(pub Loadout);
 impl From<PlayerLoadout> for PublicLoadout {
     fn from(l: PlayerLoadout) -> Self {
         let tank = Tank { grade: l.0.tank.grade, ..Tank::NONE };
-        PublicLoadout(Loadout { tank, weight: WeightClass::None, ..l.0 })
+        let spares = l.0.spares.map(|t| Tank { grade: t.grade, ..Tank::NONE });
+        PublicLoadout(Loadout { tank, spares, weight: WeightClass::None, ..l.0 })
     }
 }
 
@@ -875,6 +880,7 @@ impl From<PublicVitals> for Vitals {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct OwnShield {
     pub tank: Tank,
+    pub spares: [Tank; vetf_sim::shield::CELLS - 1],
     pub weight: WeightClass,
     pub state: ShieldState,
 }
@@ -882,19 +888,19 @@ pub struct OwnShield {
 impl OwnShield {
     /// A player's own shield, from the host's loadout and vitals.
     pub fn of(l: &Loadout, v: &Vitals) -> Self {
-        OwnShield { tank: l.tank, weight: l.weight, state: v.shield }
+        OwnShield { tank: l.tank, spares: l.spares, weight: l.weight, state: v.shield }
     }
 
     /// Whether the owner's loadout and vitals (as the wire left them, or already put back) differ from it.
     pub fn differs(&self, l: &Loadout, v: &Vitals) -> (bool, bool) {
-        (l.tank != self.tank || l.weight != self.weight, v.shield != self.state)
+        (l.tank != self.tank || l.spares != self.spares || l.weight != self.weight, v.shield != self.state)
     }
 
     /// Put it back into the owner's loadout and vitals. Only what differs is written; whether each one changed.
     pub fn restore(&self, l: &mut Loadout, v: &mut Vitals) -> (bool, bool) {
         let (loadout, vitals) = self.differs(l, v);
         if loadout {
-            (l.tank, l.weight) = (self.tank, self.weight);
+            (l.tank, l.spares, l.weight) = (self.tank, self.spares, self.weight);
         }
         if vitals {
             v.shield = self.state;
@@ -1564,7 +1570,9 @@ mod tests {
              56 the worn backpack everyone sees (Loadout::pack), \
              57 the loot scanner (loot_scan: LootScanAsk, LootScanFound, LootNear, LootScanHeard; WorldContainer::boxes, \
              ContainerView::of), \
-             58 the player's own gear in a raid (KitOffer, PlayerInventory::own, Haul::kit)"
+             58 the player's own gear in a raid (KitOffer, PlayerInventory::own, Haul::kit), \
+             59 spare shields and raid repairs (Loadout spares / raid / durability, ShieldState on / off, OwnShield::spares, \
+             Health::full, ItemState::switch, InputFrame / PlayerInput switch_shield, Port::Shield2 / Shield3)"
         );
     }
 
@@ -1680,9 +1688,10 @@ mod tests {
         let mut loadout = Loadout::default_for(&d, MatchMode::Range);
         let shield = vetf_sim::shield::ShieldFile::embedded();
         (loadout.tank, loadout.weight) = (shield.tank(4), shield.weight(4));
+        loadout.spares = [shield.tank(2), shield.tank(1)];
         let mut vitals = Vitals {
             health: Health::new(d.armor.zone_hp),
-            shield: ShieldState::full(&loadout.tank),
+            shield: ShieldState::full_set(&loadout.tanks()),
             wounds: Wounds::default(),
             respawn_s: 0.0,
             protected_s: 1.0,
@@ -1693,6 +1702,7 @@ mod tests {
         let back: PublicLoadout = postcard::from_bytes(&roundtrip(&public)).unwrap();
         let seen = PlayerLoadout::from(back).0;
         assert_eq!((seen.tank.grade, seen.tank.capacity), (4, 0.0), "the grade alone");
+        assert_eq!(seen.spares.map(|t| (t.grade, t.capacity)), [(2, 0.0), (1, 0.0)], "and the spares'");
         assert_eq!(seen.weight, WeightClass::None);
         assert_eq!((&seen.weapon, &seen.kit, &seen.frame), (&loadout.weapon, &loadout.kit, &loadout.frame), "the rest");
         let pv: PublicVitals = postcard::from_bytes(&roundtrip(&PublicVitals::from(vitals))).unwrap();
@@ -2043,6 +2053,7 @@ mod tests {
             throw_pick: 4 | vetf_sim::input::THROW_QUICK,
             melee: true,
             ability: true,
+            switch_shield: true,
         };
         assert_eq!(PlayerInput::from_frame(&f).frame(), f);
         roundtrip(&PlayerInput::from_frame(&f));

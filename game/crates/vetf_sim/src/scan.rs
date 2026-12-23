@@ -218,7 +218,8 @@ pub struct ScanReadout {
 
 /// The readout of a target from its loadout and its shield as the host has them.
 pub fn readout(l: &crate::player::Loadout, shield: &crate::shield::ShieldState) -> ScanReadout {
-    ScanReadout { grade: l.tank.grade, left_pct: (shield.level(&l.tank) * 100.0).round() as u8, weight: l.weight }
+    let on = shield.tank_on(&l.tanks());
+    ScanReadout { grade: on.grade, left_pct: (shield.level(&on) * 100.0).round() as u8, weight: l.weight }
 }
 
 #[cfg(test)]

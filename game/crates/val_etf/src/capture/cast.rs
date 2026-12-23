@@ -173,6 +173,7 @@ fn frame(world: &mut World, data: &vetf_sim::GameData, id: u64, f: &CastFrame) {
     if hidden {
         loadout.frame = f.frame.clone();
     }
+    loadout.spares = [f.spares.0, f.spares.1].map(|g| data.shield.tank(g));
     let mut items = vetf_sim::items::ItemState::for_loadout(&loadout);
     if let Some(r) = f.refill
         && let Some(vial) = data.items.items.iter().position(|i| i.vial == r.vial)

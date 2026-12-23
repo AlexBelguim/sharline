@@ -1251,6 +1251,11 @@ fn sync_gear(
         if v.health.dead || c.dead {
             continue;
         }
+        // The raid's rules came or went (`crate::raid`): the same loadout, derived again (the spare shields).
+        if let Some(s) = c.seen.as_mut().filter(|s| s.raid != lo.0.raid) {
+            s.raid = lo.0.raid;
+            c.dirty = true;
+        }
         // Another loadout was put on: start again from it (the link pocket stays).
         // (An empty start and their own gear keep the inventory: the loadout is put back on from it below.)
         let own = c.own().is_some();
@@ -1332,6 +1337,10 @@ fn sync_gear(
         let (l, map) = loadout_of(&c.inv, &lo.0, data);
         let views = Port::GUNS.map(|p| gun_view(&c.inv, p, data));
         put_on(data, &l, &map, &views, &mut w.0, &mut it.0, &mut v);
+        // A raid's life starts with every shield worn full; one put on later comes empty.
+        if l.raid && (rebuilt || c.seen.is_none()) {
+            v.shield = vetf_sim::shield::ShieldState::full_set(&l.tanks());
+        }
         if lo.0 != l {
             lo.0 = l.clone();
         }
@@ -1416,7 +1425,7 @@ fn put_on(
     let knives = it.throw.left.knife;
     it.throw.left = vetf_sim::throwable::ThrowKit { knife: knives, ..l.throws };
     // The fuel moves over to the new tank, as much as it holds.
-    v.shield.refit(&l.tank);
+    v.shield.refit(&l.tanks());
 }
 
 /// The view of container `c` for its opener `player`.
@@ -1606,7 +1615,7 @@ mod tests {
         it.throw.left.knife = 2;
         let mut v = Vitals {
             health: Health::new(vetf_sim::ZoneTable::splat(100.0)),
-            shield: vetf_sim::shield::ShieldState { fuel: 500.0, grade: 4 },
+            shield: vetf_sim::shield::ShieldState { fuel: 500.0, grade: 4, ..Default::default() },
             wounds: Default::default(),
             respawn_s: 0.0,
             protected_s: 0.0,

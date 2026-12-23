@@ -116,7 +116,7 @@ fn member(s: &mut Spawns, mode: MatchMode, m: &MemberSpec, at: Vec3, yaw: f32, t
     let id = bot_id(n);
     let mut vitals = fresh_vitals(&data, &loadout, mode);
     vitals.health.max = vitals.health.max.map(|_, h| h * m.health_mult);
-    vitals.health.hp = vitals.health.max;
+    (vitals.health.hp, vitals.health.full) = (vitals.health.max, vitals.health.max);
     vitals.protected_s = 0.0;
     let e = s.commands.spawn_empty().id();
     let mut sp = ServerPlayer::new(e, PeerId::Entity(id));

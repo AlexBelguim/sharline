@@ -91,7 +91,8 @@ const RIGHT: &[Row] = &[
     Row::Act("Ability 1 · Signature", &[Action::Ability1, Action::Signature], "LB · RB"),
     // The frame's ultimate (frames.ron; a frame without one ignores the key).
     Row::Act("Ultimate (your frame's)", &[Action::Ultimate], "LB + RB"),
-    Row::Act("Heal · item radial (toggle)", &[Action::Heal], "D-pad ← hold"),
+    // The spare shield shares the heals' row (the card is full).
+    Row::Act("Heal (item radial) · switch shield (raids)", &[Action::Heal, Action::SwitchShield], "D-pad ← hold"),
     Row::Act("Throwable wheel · tap: throw the last · hold: pick", &[Action::ThrowWheel], "RB hold"),
     Row::Act("Smoke grenade (take in hand)", &[Action::ThrowSmoke], "—"),
     Row::Act("Molotov (take in hand)", &[Action::ThrowMolotov], "—"),

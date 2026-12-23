@@ -567,3 +567,55 @@ fn quick_access_upgrades_are_choices_that_fit_the_screen() {
         }
     }
 }
+
+/// The spare shields: a thin port goes in one, a denser one does not; loot fills the main place first; the battle royale
+/// has none; and they work in a raid only.
+#[test]
+fn spare_shields_take_thin_ports_in_a_raid() {
+    let d = GameData::embedded();
+    let rules = Rules { data: &d, frame: d.frame("standard"), primary2: true, sidearm: true, loose: false };
+    let mut uids = UidGen::default();
+    let mut inv = RaidInv::new(&d.inventory, (1, 2));
+    for g in [4, 2, 1, 4] {
+        inv.stow(Item::new(uids.fresh(), ItemKind::Tank(g)), &rules, &mut uids).unwrap();
+    }
+    let worn = |inv: &RaidInv| {
+        Port::SHIELDS.map(|p| match inv.port(p).map(|i| &i.kind) {
+            Some(ItemKind::Tank(g)) => *g,
+            _ => 0,
+        })
+    };
+    assert_eq!(worn(&inv), [4, 2, 1], "the second dense one is in a pocket");
+    let mut base = crate::player::Loadout::default_for(&d, crate::data::Mode::Tdm);
+    let spares = |base: &crate::player::Loadout| {
+        crate::inventory::gear::loadout_of(&inv, base, &d).0.tanks().map(|t| t.grade)
+    };
+    assert_eq!(spares(&base), [4, 0, 0], "deathmatch: the one shield");
+    base.raid = true;
+    assert_eq!(spares(&base), [4, 2, 1]);
+    let mut only_dense = RaidInv::new(&d.inventory, (1, 2));
+    for _ in 0..2 {
+        only_dense.stow(Item::new(uids.fresh(), ItemKind::Tank(3)), &rules, &mut uids).unwrap();
+    }
+    assert_eq!(worn(&only_dense), [3, 0, 0]);
+    let loose = Rules { loose: true, ..rules };
+    let mut royale = RaidInv::new(&d.inventory, (1, 2));
+    for _ in 0..2 {
+        royale.stow(Item::new(uids.fresh(), ItemKind::Tank(1)), &loose, &mut uids).unwrap();
+    }
+    assert_eq!(worn(&royale), [1, 0, 0]);
+}
+
+/// A robot's things saved before there were spare shields (six gear ports) still read.
+#[test]
+fn things_saved_with_six_ports_still_read() {
+    let d = GameData::embedded();
+    let mut uids = UidGen::default();
+    let mut inv = RaidInv::new(&d.inventory, (1, 2));
+    inv.ports[Port::Tank.index()] = Some(Item::new(uids.fresh(), ItemKind::Tank(3)));
+    let text = ron::to_string(&inv).unwrap();
+    let old = text.replacen(",None,None),pouches", "),pouches", 1);
+    assert_ne!(old, text, "the last two ports are left out: {text}");
+    assert_eq!(ron::from_str::<RaidInv>(&old).unwrap(), inv);
+    assert_eq!(ron::from_str::<RaidInv>(&text).unwrap(), inv);
+}

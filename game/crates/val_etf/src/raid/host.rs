@@ -20,7 +20,8 @@ use vetf_sim::raid::{RaidEvent, RaidPlan, RaidPlayer, RaidRun, World, plan_for, 
 pub(super) fn build(app: &mut App) {
     app.init_resource::<RaidHost>()
         .add_systems(FixedUpdate, raid_looting.before(crate::server::respawn_players).run_if(is_hosting))
-        .add_systems(FixedUpdate, fill_with_bots.run_if(is_hosting));
+        .add_systems(FixedUpdate, fill_with_bots.run_if(is_hosting))
+        .add_systems(FixedUpdate, mark_loadouts.after(crate::server::respawn_players).run_if(is_hosting));
     app.add_systems(
         FixedUpdate,
         host_raid.after(crate::server::respawn_players).in_set(SimSystems::Resolve).run_if(is_hosting),
@@ -41,6 +42,18 @@ pub(crate) fn raid_looting(
     } else if !raid && *ours {
         *rules = crate::world_loot::LootRules::from_cli(&cli);
         *ours = false;
+    }
+}
+
+/// Raids and the campaign have their own rules for vials, repairs and spare shields (DIRECTION_LOG 93): every loadout put on
+/// there says so, and none elsewhere.
+pub(crate) fn mark_loadouts(matches: Query<&MatchState>, mut players: Query<&mut PlayerLoadout>) {
+    let Some(m) = matches.iter().next() else { return };
+    let raid = crate::world_loot::scanner::has_scanner(m) || m.mode.is_campaign();
+    for mut l in &mut players {
+        if l.0.raid != raid {
+            l.0.raid = raid;
+        }
     }
 }
 

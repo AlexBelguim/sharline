@@ -53,6 +53,7 @@ const PICKED: Color = Color::srgb(0.141, 0.208, 0.416);
 /// The search bar and the shield's fuel are this wide when full.
 pub(super) const BAR_W: f32 = 224.0;
 const FUEL_W: f32 = 140.0;
+const SPARE_W: f32 = 100.0;
 
 #[derive(Component)]
 pub(super) struct SearchBar;
@@ -86,11 +87,12 @@ const FILTERS: [(&str, f32, &[Category]); 7] = [
 ];
 
 #[derive(Component)]
-pub(super) struct FuelBar;
+pub(super) struct FuelBar(pub u8);
 
-/// The fuel bar's width for `share` of the tank.
-pub(super) fn fuel_width(share: f32) -> f32 {
-    FUEL_W * share.clamp(0.0, 1.0)
+/// The fuel bar's width for `share` of shield `shield` (0: the main one).
+pub(super) fn fuel_width(shield: u8, share: f32) -> f32 {
+    let whole = if shield == 0 { FUEL_W } else { SPARE_W };
+    whole * share.clamp(0.0, 1.0)
 }
 
 // ---------------------------------------------------------------------------------------------- words
@@ -685,10 +687,39 @@ impl Builder<'_> {
             ));
         });
         p.spawn(fill(LEFT, 242.0, side, 8.0, Color::srgb(0.141, 0.188, 0.310)));
-        p.spawn((fill(LEFT, 242.0, 0.0, 8.0, Color::srgb(0.420, 0.706, 1.0)), FuelBar));
+        p.spawn((fill(LEFT, 242.0, 0.0, 8.0, Color::srgb(0.420, 0.706, 1.0)), FuelBar(0)));
+        self.spares(p, s);
         self.gun(p, (LEFT, 612.0, 412.0, 176.0), "First gun", Port::Primary, s);
         self.gun(p, (476.0, 612.0, 164.0, 176.0), "Sidearm", Port::Sidearm, s);
         self.gun(p, (LEFT, 804.0, 592.0, 176.0), "Second gun", Port::Primary2, s);
+    }
+
+    /// The spare shields, under the one that is worn first.
+    fn spares(&mut self, p: &mut ChildSpawnerCommands, s: &Shown) {
+        let side = SPARE_W;
+        for (i, port) in [Port::Shield2, Port::Shield3].into_iter().enumerate() {
+            if !s.rules.carries(port) {
+                continue;
+            }
+            let y = 266.0 + i as f32 * (side + 24.0);
+            self.gear(p, LEFT, y, side, port, s.inv);
+            let name = if i == 0 { "Spare" } else { "Spare 2" };
+            p.spawn(words(self.fonts, LEFT + 8.0, y + 4.0, name, 16.0, MID));
+            p.spawn(at(LEFT, y, side, side)).with_children(|c| {
+                if let Some(ItemKind::Tank(g)) = s.inv.port(port).map(|i| &i.kind) {
+                    let grade = crate::loadout::text::grade_numeral(*g).to_string();
+                    c.spawn(ends(self.fonts, 8.0, Some(2.0), None, grade, 20.0, PAPER));
+                } else {
+                    c.spawn((
+                        self.fonts.text("Empty", Face::Body, 500, 16.0, MID, 0.0),
+                        abs(None, Some(8.0), None, Some(5.0)),
+                        Pickable::IGNORE,
+                    ));
+                }
+            });
+            p.spawn(fill(LEFT, y + side + 5.0, side, 6.0, Color::srgb(0.141, 0.188, 0.310)));
+            p.spawn((fill(LEFT, y + side + 5.0, 0.0, 6.0, Color::srgb(0.420, 0.706, 1.0)), FuelBar(i as u8 + 1)));
+        }
     }
 
     /// What it carries: the quick access upgrade and its pockets, the robot's own pockets, and the backpack.

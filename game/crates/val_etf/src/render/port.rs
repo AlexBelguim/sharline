@@ -29,7 +29,7 @@ use vetf_net::{PlayerItems, PlayerLoadout, Vitals};
 use vetf_sim::GameData;
 use vetf_sim::items::ItemState;
 use vetf_sim::player::Loadout;
-use vetf_sim::shield::GRADES;
+use vetf_sim::shield::{CELLS, GRADES};
 
 pub struct PortPlugin;
 
@@ -53,6 +53,13 @@ pub struct PortSpot {
     pub along: f32,
     pub out: f32,
     pub tilt_deg: f32,
+}
+
+impl PortSpot {
+    /// The place `d` metres further down the forearm, on the skin (it tapers).
+    pub fn further(&self, d: f32) -> PortSpot {
+        PortSpot { along: self.along + d, out: self.out - d * self.tilt_deg.to_radians().tan(), ..*self }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -113,6 +120,8 @@ impl Sling {
 #[derive(Resource, Debug, Clone, PartialEq, Deserialize)]
 pub struct PortLook {
     pub ports: HashMap<String, PortSpot>,
+    /// From one port to the next, down the forearm: the spare shields' own ports.
+    pub spare_step: f32,
     pub lip: f32,
     pub vials: [VialLook; 4],
     pub refill: RefillKeys,
@@ -212,7 +221,7 @@ pub fn vial_in_use(data: &GameData, loadout: &Loadout, items: &ItemState) -> Opt
     (vial > 0).then(|| (vial, 1.0 - using.left as f32 / using.total.max(1) as f32))
 }
 
-/// Everything a HUD shows of our own shield, from the replicated state (`Vitals::shield`, `PlayerLoadout`, `PlayerItems`).
+/// Everything a HUD shows of one of our own shields, from the replicated state (`Vitals::shield`, `PlayerLoadout`, `PlayerItems`).
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct ShieldReadout {
     /// The shield's grade: the pressure it holds, 1 to 4 (0: no shield at all).
@@ -227,18 +236,33 @@ pub struct ShieldReadout {
 }
 
 impl ShieldReadout {
-    pub fn of(data: &GameData, look: &PortLook, lo: &Loadout, v: &Vitals, items: Option<&ItemState>) -> Self {
+    /// The shield that is on, first (an empty one makes way for the one a vial is going into), then the others in the
+    /// order a switch goes round them. A place without a port has grade 0.
+    pub fn all(
+        data: &GameData,
+        look: &PortLook,
+        lo: &Loadout,
+        v: &Vitals,
+        items: Option<&ItemState>,
+    ) -> [Self; CELLS] {
+        let tanks = lo.tanks();
         let refuel = items
             .filter(|_| !v.health.dead)
             .and_then(|i| vial_in_use(data, lo, i))
-            .map(|(vial, u)| (vial, refill_pose(&look.refill, u).poured));
-        ShieldReadout {
-            grade: lo.tank.grade,
-            capacity: lo.tank.capacity,
-            fuel: v.shield.fuel,
-            fluid: v.shield.grade.max(1),
-            refuel,
-        }
+            .and_then(|(vial, u)| Some((v.shield.can_refill(&data.shield, &tanks, vial).ok()?, vial, u)))
+            .map(|(cell, vial, u)| (cell, (vial, refill_pose(&look.refill, u).poured)));
+        let first = refuel.filter(|_| !v.shield.is_up()).map_or(v.shield.on as usize, |r| r.0);
+        std::array::from_fn(|k| {
+            let i = (first + k) % CELLS;
+            let c = v.shield.cell(i);
+            ShieldReadout {
+                grade: tanks[i].grade,
+                capacity: tanks[i].capacity,
+                fuel: c.fuel,
+                fluid: c.grade.max(1),
+                refuel: refuel.filter(|r| r.0 == i).map(|r| r.1),
+            }
+        })
     }
 
     /// The fuel to draw: what there is, rising to the vial's capacity as it pours. (The shield itself has it when the
@@ -256,9 +280,13 @@ impl ShieldReadout {
 
 // ---------------------------------------------------------------------------------------------- the entities
 
-/// The port a body or a pair of arms has now (its grade).
+/// The ports a body or a pair of arms has now (their grades, the main one first).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PortFitted(pub u8);
+pub struct PortFitted(pub [u8; CELLS]);
+
+/// A spare shield's port on the forearm of `0` (the rig's root). The refuel uses the main one.
+#[derive(Component, Debug)]
+pub struct SparePort(pub Entity);
 
 /// A port on a left forearm: whose (`body`: the rig's root), and the vial on its way in or out.
 #[derive(Component, Debug)]
@@ -311,22 +339,30 @@ impl FuelPaint {
     }
 }
 
-/// Fits the port of `grade` on the left forearm of a rig (0: none), once its skin's bind pose is loaded.
+type RigParts<'a, 'w, 's> = (
+    &'a Query<'w, 's, &'static Children>,
+    &'a Query<'w, 's, &'static Name>,
+    &'a Query<'w, 's, &'static SkinnedMesh>,
+    &'a Query<'w, 's, (Entity, &'static FuelPort)>,
+    &'a Query<'w, 's, (Entity, &'static SparePort)>,
+);
+
+/// Fits the ports of `grades` on the left forearm of a rig (0: none), once its skin's bind pose is loaded.
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn fit(
     commands: &mut Commands,
     server: &AssetServer,
     look: &PortLook,
     (root, model, fitted): (Entity, &str, Option<&PortFitted>),
-    grade: u8,
-    rig: (&Query<&Children>, &Query<&Name>, &Query<&SkinnedMesh>, &Query<(Entity, &FuelPort)>),
+    grades: [u8; CELLS],
+    rig: RigParts,
     binds: &Assets<SkinnedMeshInverseBindposes>,
 ) {
-    if fitted.is_some_and(|f| f.0 == grade) {
+    if fitted.is_some_and(|f| f.0 == grades) {
         return;
     }
     let Some(spot) = look.ports.get(model) else { return };
-    let (tree, names, skins, ports) = rig;
+    let (tree, names, skins, ports, spares) = rig;
     let mut skin = None;
     for e in tree.iter_descendants(root) {
         skin = skin.or(skins.get(e).ok());
@@ -345,24 +381,36 @@ fn fit(
             commands.entity(e).despawn();
         }
     }
-    commands.entity(root).insert((PortFitted(grade), RefillArms::default()));
-    if grade == 0 {
+    for (e, s) in spares {
+        if s.0 == root {
+            commands.entity(e).despawn();
+        }
+    }
+    commands.entity(root).insert((PortFitted(grades), RefillArms::default()));
+    if grades == [0; CELLS] {
         return;
     }
     let (Some((arm, bind)), Some((_, hand))) = (bone("lowerarm_l"), bone("hand_l")) else {
         warn_once!("the {model} body has no forearm bones for the infill port");
         return;
     };
-    let Some(place) = port_place(spot, bind.translation.into(), hand.translation.into()) else { return };
-    let (scale, rotation, translation) = (bind.inverse() * place).to_scale_rotation_translation();
-    commands.spawn((
-        Name::new("Infill port"),
-        FuelPort { body: root, vial: None },
-        WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(model_path("port", grade)))),
-        Transform { translation, rotation, scale },
-        Visibility::Inherited,
-        ChildOf(arm),
-    ));
+    for (i, grade) in grades.into_iter().enumerate().filter(|(_, g)| *g > 0) {
+        let spot = spot.further(look.spare_step * i as f32);
+        let Some(place) = port_place(&spot, bind.translation.into(), hand.translation.into()) else { return };
+        let (scale, rotation, translation) = (bind.inverse() * place).to_scale_rotation_translation();
+        let mut port = commands.spawn((
+            Name::new("Infill port"),
+            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(model_path("port", grade)))),
+            Transform { translation, rotation, scale },
+            Visibility::Inherited,
+            ChildOf(arm),
+        ));
+        if i == 0 {
+            port.insert(FuelPort { body: root, vial: None });
+        } else {
+            port.insert(SparePort(root));
+        }
+    }
 }
 
 /// A vial's scene is in: find its liquid.
@@ -396,15 +444,15 @@ fn fit_bodies(
     look: Res<PortLook>,
     players: Query<(&PlayerLoadout, &Children), With<PlayerVisual>>,
     bodies: Query<(&RainBody, Option<&PortFitted>)>,
-    rig: (Query<&Children>, Query<&Name>, Query<&SkinnedMesh>, Query<(Entity, &FuelPort)>),
+    rig: (Query<&Children>, Query<&Name>, Query<&SkinnedMesh>, Query<(Entity, &FuelPort)>, Query<(Entity, &SparePort)>),
     binds: Res<Assets<SkinnedMeshInverseBindposes>>,
 ) {
     for (loadout, children) in &players {
         for e in children.iter() {
             let Ok((body, fitted)) = bodies.get(e) else { continue };
             let what = (e, body.model.as_str(), fitted);
-            let grade = loadout.0.tank.grade;
-            fit(&mut commands, &server, &look, what, grade, (&rig.0, &rig.1, &rig.2, &rig.3), &binds);
+            let grades = loadout.0.tanks().map(|t| t.grade);
+            fit(&mut commands, &server, &look, what, grades, (&rig.0, &rig.1, &rig.2, &rig.3, &rig.4), &binds);
         }
     }
 }
@@ -416,13 +464,13 @@ fn fit_fp_arms(
     look: Res<PortLook>,
     me: Query<&PlayerLoadout, With<Controlled>>,
     arms: Query<(Entity, &FpArms, Option<&PortFitted>)>,
-    rig: (Query<&Children>, Query<&Name>, Query<&SkinnedMesh>, Query<(Entity, &FuelPort)>),
+    rig: (Query<&Children>, Query<&Name>, Query<&SkinnedMesh>, Query<(Entity, &FuelPort)>, Query<(Entity, &SparePort)>),
     binds: Res<Assets<SkinnedMeshInverseBindposes>>,
 ) {
-    let grade = me.iter().next().map_or(0, |l| l.0.tank.grade);
+    let grades = me.iter().next().map_or([0; CELLS], |l| l.0.tanks().map(|t| t.grade));
     for (e, a, fitted) in &arms {
         let what = (e, a.model.as_str(), fitted);
-        fit(&mut commands, &server, &look, what, grade, (&rig.0, &rig.1, &rig.2, &rig.3), &binds);
+        fit(&mut commands, &server, &look, what, grades, (&rig.0, &rig.1, &rig.2, &rig.3, &rig.4), &binds);
     }
 }
 

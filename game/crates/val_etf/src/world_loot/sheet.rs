@@ -91,6 +91,8 @@ fn carried(k: &mut Kit, rig: Option<&str>, bag: Option<&BagSpec>, safe: (u8, u8)
     }
     let i = k.item(ItemKind::Tank(2), 1);
     set(&mut inv, Port::Tank, i);
+    let i = k.item(ItemKind::Tank(1), 1);
+    set(&mut inv, Port::Shield2, i);
     for (p, g) in [(Port::Primary, "ar7_mako"), (Port::Primary2, "hx9_hornet"), (Port::Sidearm, "fp57_wren")] {
         let i = k.gun(g);
         set(&mut inv, p, i);
@@ -216,8 +218,8 @@ fn draw(
     };
     let rules = rules_for(d, "android", MatchMode::Tdm, false);
     let rules = vetf_sim::inventory::raid::Rules { primary2: true, sidearm: true, ..rules };
-    let full = inv.port(Port::Tank).is_some() as u8 as f32;
-    commands.insert_resource(Fuel(if stash.is_some() { full } else { 0.8 }));
+    let full = Port::SHIELDS.map(|p| inv.port(p).is_some() as u8 as f32 * if stash.is_some() { 1.0 } else { 0.8 });
+    commands.insert_resource(Fuel(full));
     let shown = Shown {
         inv: &inv,
         open: open.as_ref(),
@@ -242,11 +244,13 @@ fn draw(
 
 /// How full the pictured shield is.
 #[derive(Resource)]
-struct Fuel(f32);
+struct Fuel([f32; 3]);
 
-fn bars(full: Option<Res<Fuel>>, mut q: Query<(&mut Node, Has<FuelBar>), Or<(With<FuelBar>, With<SearchBar>)>>) {
+fn bars(full: Option<Res<Fuel>>, mut q: Query<(&mut Node, Option<&FuelBar>), Or<(With<FuelBar>, With<SearchBar>)>>) {
     for (mut n, fuel) in &mut q {
-        n.width = px(if fuel { look::fuel_width(full.as_ref().map_or(0.0, |f| f.0)) } else { look::BAR_W * 0.58 });
+        n.width = px(fuel.map_or(look::BAR_W * 0.58, |f| {
+            look::fuel_width(f.0, full.as_ref().map_or(0.0, |full| full.0[f.0 as usize]))
+        }));
     }
 }
 

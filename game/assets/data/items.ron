@@ -8,6 +8,7 @@
 //
 //   use_s       -> seconds with the gun lowered. Firing, aiming, reloading or sprinting cancels and keeps
 //                  the item.
+//   raid_use_s  -> the same in a raid (left out: use_s).
 //   heal_hp     -> HP restored to each treated region. A broken limb above 0 HP is no longer broken.
 //   stop_bleed  -> treats bleeding in each treated region. A residual stays until respawn.
 //   vial        -> a fuel vial of this grade (1-4) for the shield tank (shield.ron): it fills the tank to the vial's
@@ -15,6 +16,9 @@
 (
     // Movement speed while using an item.
     use_move_mult: 0.6,
+    // Repairs in a raid (DIRECTION_LOG 93): the most a part can hold drops by this share of what was repaired, by
+    // durability upgrade (none, 1, 2, 3), but never below `floor` of what it starts with. Back to full for the next raid.
+    wear: (share: [0.15, 0.10, 0.06, 0.03], floor: 0.6),
     items: [
         // Extraction: one region at a time.
         (id: "gauze", label: "SEALANT", scope: Region, use_s: 2.0, stop_bleed: true),
@@ -22,10 +26,10 @@
         // High-end: every region at once.
         (id: "trauma_kit", label: "REPAIR KIT", scope: Body, use_s: 4.5, heal_hp: 60.0, stop_bleed: true),
         // Shield fuel, thin to dense (white, blue, violet, gold).
-        (id: "vial_1", label: "VIAL I", scope: Body, use_s: 2.0, vial: 1),
-        (id: "vial_2", label: "VIAL II", scope: Body, use_s: 2.5, vial: 2),
-        (id: "vial_3", label: "VIAL III", scope: Body, use_s: 3.0, vial: 3),
-        (id: "vial_4", label: "VIAL IV", scope: Body, use_s: 3.5, vial: 4),
+        (id: "vial_1", label: "VIAL I", scope: Body, use_s: 2.0, raid_use_s: Some(5.0), vial: 1),
+        (id: "vial_2", label: "VIAL II", scope: Body, use_s: 2.5, raid_use_s: Some(5.0), vial: 2),
+        (id: "vial_3", label: "VIAL III", scope: Body, use_s: 3.0, raid_use_s: Some(5.0), vial: 3),
+        (id: "vial_4", label: "VIAL IV", scope: Body, use_s: 3.5, raid_use_s: Some(5.0), vial: 4),
     ],
     // What each mode hands out at spawn, in heal-ring order (slot 1 at the top, clockwise). At most 8.
     // A vial here comes in the grade of the loadout's own tank (and not at all without a tank).

@@ -180,6 +180,8 @@
             // The loot scanner in a raid (DIRECTION_LOG 89). Z was the map ping's second key, which does nothing yet:
             // settings version 7 takes it off an older file's ping.
             LootScan: (Some("KeyZ"), None),
+            // The next spare shield in a raid (DIRECTION_LOG 93). Settings version 8 gives it to an older file.
+            SwitchShield: (Some("CapsLock"), None),
         },
         video: (
             window_mode: Borderless,

@@ -605,7 +605,7 @@ pub(crate) fn drive_bots(
         if !net.ready {
             net.ready = true;
         }
-        let felt = (v.health.hp.iter().map(|(_, h)| *h).sum::<f32>(), v.shield.fuel);
+        let felt = (v.health.hp.iter().map(|(_, h)| *h).sum::<f32>(), v.shield.total());
         let before = ears.felt.insert(id.0, felt);
         if v.health.dead {
             sp.respawn_asked = true;

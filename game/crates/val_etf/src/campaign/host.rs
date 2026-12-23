@@ -414,12 +414,12 @@ fn run_mission(
             continue;
         }
         let alive = !v.health.dead && !host.falling.contains_key(&id.0);
-        let felt = (v.health.hp.iter().map(|(_, h)| *h).sum::<f32>(), v.shield.fuel);
+        let felt = (v.health.hp.iter().map(|(_, h)| *h).sum::<f32>(), v.shield.total());
         let before = host.felt.insert(id.0, felt);
         let hurt = before.is_some_and(|(hp, sh)| felt.0 < hp - 0.01 || felt.1 < sh - 0.01);
         let (eye, dir) = (mv.0.eye_pos(), view_dir(look.yaw, look.pitch));
         let mut does = deeds(&mv.0, &w.0);
-        does.set(Deeds::FILL_SHIELD, alive && (lo.0.tank.grade == 0 || v.shield.level(&lo.0.tank) >= 1.0));
+        does.set(Deeds::FILL_SHIELD, alive && (lo.0.tank.grade == 0 || v.shield.cell(0).fuel >= lo.0.tank.capacity));
         does.set(Deeds::WATCH, alive && watching(cd, &level.0, &world, eye, dir));
         frames.push(SquadFrame {
             id: id.0,
@@ -913,7 +913,7 @@ fn spawn_enemy(
     let mut vitals = fresh_vitals(data, &loadout, mode);
     let mult = role.health_mult.max(0.1);
     vitals.health.max = vitals.health.max.map(|_, h| h * mult);
-    vitals.health.hp = vitals.health.max.clone();
+    (vitals.health.hp, vitals.health.full) = (vitals.health.max, vitals.health.max);
     vitals.protected_s = 0.0;
     let e = commands.spawn_empty().id();
     let mut sp = ServerPlayer::new(e, PeerId::Entity(id));

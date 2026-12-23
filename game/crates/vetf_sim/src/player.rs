@@ -4,10 +4,10 @@ use crate::combat::{Bleeding, Health};
 use crate::data::{AmmoChoice, Ballistics, GameData, Mode, Ruleset, WeightClass};
 use crate::grenade;
 use crate::input::InputFrame;
-use crate::items::{ItemEvents, ItemState, KitSlot};
+use crate::items::{ItemEvents, ItemState, KitSlot, SwitchEvents};
 use crate::level::Level;
 use crate::movement::{self, MoveEvents, MoveMode, MoveModifiers, MoveState, Stance};
-use crate::shield::Tank;
+use crate::shield::{CELLS, Tank};
 use crate::throwable::{self, Launch, ThrowKind, ThrowKit, ThrowStyle};
 use crate::weapon::{WeaponAction, WeaponEnv, WeaponEvents, WeaponLoadout, WeaponSlot, WeaponState};
 use crate::zone::ZoneSet;
@@ -27,6 +27,15 @@ pub struct Loadout {
     pub sidearm: Option<WeaponLoadout>,
     /// The shield tank in the forearms ([`crate::shield`]).
     pub tank: Tank,
+    /// The spare shields, worn in a raid ([`Tank::NONE`]: an empty place).
+    #[serde(default)]
+    pub spares: [Tank; CELLS - 1],
+    /// A raid's rules for vials, repairs and spares hold (the host sets it; deathmatch never has them).
+    #[serde(default)]
+    pub raid: bool,
+    /// Durability upgrades (`items.ron` `wear`): repairs wear the robot out less.
+    #[serde(default)]
+    pub durability: u8,
     pub weight: WeightClass,
     /// Healing items in heal-ring order.
     pub kit: Vec<KitSlot>,
@@ -46,6 +55,21 @@ pub struct Loadout {
 pub const NO_PACK: &str = "none";
 
 impl Loadout {
+    /// Every shield carried, the main one first.
+    pub fn tanks(&self) -> [Tank; CELLS] {
+        let [a, b] = self.spares;
+        [self.tank, a, b]
+    }
+
+    pub fn has_spare(&self) -> bool {
+        self.spares.iter().any(|t| t.grade > 0)
+    }
+
+    /// What a repair costs this robot.
+    pub fn wear(&self, data: &GameData) -> crate::items::Wear {
+        data.items.wear.of(self.raid, self.durability)
+    }
+
     /// A gun and a shield tank of `grade` (0: none), with `mode`'s healing kit for it.
     pub fn new(data: &GameData, weapon: WeaponLoadout, grade: u8, mode: Mode) -> Self {
         Self {
@@ -53,6 +77,9 @@ impl Loadout {
             primary2: None,
             sidearm: None,
             tank: data.shield.tank(grade),
+            spares: Default::default(),
+            raid: false,
+            durability: 0,
             weight: data.shield.weight(grade),
             kit: data.items.kit(mode, grade),
             throws: ThrowKit::default(),
@@ -227,6 +254,8 @@ pub struct PlayerEvents {
     pub movement: MoveEvents,
     pub weapon: WeaponEvents,
     pub items: ItemEvents,
+    /// The switch to a spare shield: the host turns it on when it is finished.
+    pub switch: SwitchEvents,
     pub throw: ThrowEvents,
     pub grenade: GrenadeEvents,
     /// F (Interact) was pressed this tick and grabbed no zipline: the host looks for a door or a pick-up
@@ -350,7 +379,7 @@ pub fn step(
     // use, not mantling, no throwable in hand).
     let abilities = match frame.claw_abilities() {
         Some(a) => {
-            let free = items.using.is_none()
+            let free = !items.hands_busy()
                 && ms.mode != MoveMode::Mantle
                 && items.throw.selected.is_none()
                 && !items.throw.busy();
@@ -396,7 +425,7 @@ pub fn step(
             items.throw.selected = None;
             items.throw.charge_ticks = 0;
         }
-        if items.using.is_none() && !items.throw.busy() && ms.mode != MoveMode::Mantle {
+        if !items.hands_busy() && !items.throw.busy() && ms.mode != MoveMode::Mantle {
             let was = ws.action;
             ws.request_switch(data, loadout.held(ws), to);
             if !matches!(was, WeaponAction::Holstering { .. }) && ws.swapping() {
@@ -407,13 +436,23 @@ pub fn step(
     let hands_free = matches!(ws.action, WeaponAction::Ready | WeaponAction::MagChecking { .. });
     // No item while a throw is in hand.
     let throwing = items.throw.busy();
-    let item_ev = items.step(&data.items, &loadout.kit, &gun_input, hands_free && !throwing, lowered, data.net.tick_hz);
+    // The switch to a spare shield (a run does not matter). It and an item in use keep each other out.
+    let can_switch = loadout.has_spare()
+        && hands_free
+        && !throwing
+        && items.throw.selected.is_none()
+        && items.using.is_none()
+        && ms.mode != MoveMode::Mantle;
+    let switch_ev = items.switch.step(&data.shield.spare, &gun_input, can_switch, data.net.tick_hz);
+    let free = hands_free && !throwing && !items.switch.busy() && !switch_ev.finished;
+    let item_ev =
+        items.step(&data.items, &loadout.kit, &gun_input, free, lowered, loadout.raid, data.net.tick_hz);
     // The gun stays down while an item is in hand and on the tick it is put away, except when a reload
     // cancelled it: that one-tick request must reach the weapon, or it would be lost.
     let reload_request = gun_input.buttons.held(crate::input::Buttons::RELOAD) || gun_input.reload_slot != 0;
     // A throw: with the gun idle (not reloading), no item in hand, and not mantling (a sprint is fine).
     let can_throw = hands_free
-        && items.using.is_none()
+        && !items.hands_busy()
         && item_ev.finished.is_none()
         && !reload_request
         && ms.mode != MoveMode::Mantle;
@@ -433,7 +472,9 @@ pub fn step(
         };
         Launch { kind, seq, origin, vel, style, charge, team: None }
     });
-    env.hands_busy = items.using.is_some()
+    env.hands_busy = items.hands_busy()
+        || switch_ev.finished
+        || (switch_ev.cancelled && !reload_request)
         || item_ev.finished.is_some()
         || (item_ev.cancelled && !reload_request)
         || items.throw.busy();
@@ -517,7 +558,7 @@ pub fn step(
     // climb (a mantle), hold an item, or the guard is up. Other frames have no claw: the key does nothing.
     let claw = match frame.claw() {
         Some(c) => {
-            let free = items.using.is_none() && ms.mode != MoveMode::Mantle && items.claw.guard.is_none();
+            let free = !items.hands_busy() && ms.mode != MoveMode::Mantle && items.claw.guard.is_none();
             let fire = melee_only
                 && input.buttons.held(crate::input::Buttons::FIRE)
                 && items.throw.selected.is_none()
@@ -528,7 +569,7 @@ pub fn step(
         None => Default::default(),
     };
     let hazard = crate::map_env::tick(&env_here, level.world.seal_spec().as_ref(), &mut ms.seal_spent_s, dt);
-    PlayerEvents { movement, weapon, items: item_ev, throw, grenade, interact, claw, abilities, hazard }
+    PlayerEvents { movement, weapon, items: item_ev, switch: switch_ev, throw, grenade, interact, claw, abilities, hazard }
 }
 
 #[cfg(test)]
@@ -887,5 +928,51 @@ mod tests {
             shot |= step(&d, &level, &l, &mut ms, &mut ws, &mut items, &mut wounds, &fire).weapon.shot.is_some();
         }
         assert!(shot, "fresh click fires restored weapon");
+    }
+
+    /// A spare shield goes on at a run, the gun down meanwhile; an item cannot be used then; without a spare (or outside a
+    /// raid) the key does nothing.
+    #[test]
+    fn a_spare_shield_goes_on_while_running() {
+        let d = GameData::embedded();
+        let level = Level::new(
+            "flat",
+            vec![Brush::block(Vec3::new(0.0, -0.5, 0.0), Vec3::new(400.0, 0.5, 400.0), BrushKind::Solid)],
+        );
+        let mut l = Loadout::default_for(&d, Mode::Tdm);
+        l.raid = true;
+        let mut run = |l: &Loadout| {
+            let mut ms = MoveState::spawn(Vec3::ZERO, 1.0);
+            let mut ws = WeaponState::new(&d, &l.weapon);
+            let mut items = ItemState::for_loadout(l);
+            let mut wounds = Wounds::default();
+            let ahead = InputFrame {
+                movement: Vec2::new(0.0, 1.0),
+                buttons: Buttons(Buttons::SPRINT),
+                ..Default::default()
+            };
+            for _ in 0..120 {
+                step(&d, &level, l, &mut ms, &mut ws, &mut items, &mut wounds, &ahead);
+            }
+            assert!(ms.sprinting);
+            let press = InputFrame { switch_shield: true, ..ahead };
+            let started = step(&d, &level, l, &mut ms, &mut ws, &mut items, &mut wounds, &press).switch.started;
+            let (use_item, use_zone) = crate::items::encode_pick(0, None);
+            let heal = InputFrame { use_item, use_zone, ..ahead };
+            let mut done = None;
+            for k in 1..200 {
+                let ev = step(&d, &level, l, &mut ms, &mut ws, &mut items, &mut wounds, &heal);
+                assert!(ev.items.started.is_none() && ms.sprinting, "no repair at a run");
+                if ev.switch.finished {
+                    done = Some(k);
+                    break;
+                }
+            }
+            (started, done)
+        };
+        assert_eq!(run(&l), (false, None), "no spare");
+        l.spares[0] = d.shield.tank(1);
+        let ticks = crate::weapon::secs_to_ticks(d.shield.spare.switch_s, d.net.tick_hz);
+        assert_eq!(run(&l), (true, Some(ticks as u32)));
     }
 }

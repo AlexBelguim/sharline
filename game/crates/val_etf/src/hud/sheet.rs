@@ -48,10 +48,13 @@ pub(crate) fn put_up(world: &mut World, sample: Sample) {
     let raid = sample != Sample::Match;
     let mut lo = vetf_sim::player::Loadout::default_for(&d, MatchMode::Tdm);
     (lo.throws.smoke, lo.throws.grenade) = (1, 2);
+    if raid {
+        (lo.raid, lo.spares) = (true, [d.shield.tank(2), d.shield.tank(1)]);
+    }
     let mut weapon = vetf_sim::weapon::WeaponState::new(&d, &lo.weapon);
     let mut vitals = Vitals {
         health: vetf_sim::combat::Health::new(d.armor.zone_hp),
-        shield: vetf_sim::shield::ShieldState::full(&lo.tank),
+        shield: vetf_sim::shield::ShieldState::full_set(&lo.tanks()),
         wounds: Default::default(),
         respawn_s: 0.0,
         protected_s: 0.0,
@@ -63,6 +66,9 @@ pub(crate) fn put_up(world: &mut World, sample: Sample) {
     match sample {
         Sample::Raid => {
             vitals.shield.fuel *= 0.82;
+            vitals.shield.off[2].fuel *= 0.5;
+            vitals.health.max[Zone::Torso] *= 0.85;
+            vitals.health.hp[Zone::Torso] = vitals.health.max[Zone::Torso] * 0.9;
             feed.push(FeedEntry::kill("Mara", "Hound", false));
         }
         Sample::Hurt => {

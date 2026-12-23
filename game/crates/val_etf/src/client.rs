@@ -117,6 +117,8 @@ pub struct LocalControl {
     pub last_throw: Option<vetf_sim::throwable::ThrowKind>,
     /// The Melee key was pressed (SCRAP CLAW's claw swipe), sent with the next tick's input.
     pub melee: bool,
+    /// The Switch shield key was pressed, sent with the next tick's input.
+    pub switch_shield: bool,
     /// The frame's ability key (Signature) is held: SCRAP CLAW's speed burst. Sent while held.
     pub ability: bool,
 }
@@ -147,6 +149,7 @@ impl Default for LocalControl {
             throw_pick: 0,
             last_throw: None,
             melee: false,
+            switch_shield: false,
             ability: false,
         }
     }
@@ -515,6 +518,7 @@ fn gather_input(
         control.slot_pick = 0;
         control.throw_pick = 0;
         control.melee = false;
+        control.switch_shield = false;
         control.ability = false;
         // The click on RESUME (or on a screen's CONFIRM) is still down when play resumes: not a shot.
         control.mouse_block = true;
@@ -841,6 +845,9 @@ fn weapon_input(
     if kb.just_pressed(Action::Melee, input) {
         control.melee = true;
     }
+    if kb.just_pressed(Action::SwitchShield, input) {
+        control.switch_shield = true;
+    }
 }
 
 /// How the ring menus open and pick: the Gameplay tab's radial hold time and pick mode, and the cursor's tuning
@@ -920,10 +927,13 @@ fn write_inputs(
     rollback: Option<Res<Rollback>>,
     mut control: ResMut<LocalControl>,
     mut inputs: Query<&mut ActionState<PlayerInput>, With<InputMarker<PlayerInput>>>,
+    me: Query<(&Vitals, &PlayerLoadout), With<Controlled>>,
 ) {
     if rollback.is_some() {
         return;
     }
+    // Only a switch that has a shield to turn on (the sim does not know the fuel) lowers the gun.
+    let spare_ready = me.iter().next().is_some_and(|(v, l)| v.shield.next_on(&l.0.tanks()).is_some());
     for mut a in &mut inputs {
         a.0 = PlayerInput {
             move_x: control.movement.x,
@@ -938,6 +948,7 @@ fn write_inputs(
             throw_pick: control.throw_pick,
             melee: control.melee,
             ability: control.ability,
+            switch_shield: control.switch_shield && spare_ready,
         };
     }
     control.latched = 0;
@@ -946,6 +957,7 @@ fn write_inputs(
     control.slot_pick = 0;
     control.throw_pick = 0;
     control.melee = false;
+    control.switch_shield = false;
 }
 
 fn record_smoothing(

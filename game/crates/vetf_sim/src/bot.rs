@@ -479,7 +479,7 @@ pub fn kit_of(
             continue;
         }
         let spec = data.items.spec(slot);
-        let helps = |z| would_help(spec, z, health, &data.shield, &loadout.tank, shield);
+        let helps = |z| would_help(spec, z, health, &data.shield, &loadout.tanks(), shield);
         // An item for one region goes on the one that needs it most.
         let zone = match spec.scope {
             ItemScope::Body => None,

@@ -39,7 +39,10 @@ pub fn raw_damage(weapon: &WeaponSpec, range_m: f32, zone: Zone) -> f32 {
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Health {
     pub hp: ZoneTable<f32>,
+    /// The most each zone can hold now: repairs in a raid wear it down ([`Health::repair`]).
     pub max: ZoneTable<f32>,
+    /// What each zone started the life with.
+    pub full: ZoneTable<f32>,
     pub dead: bool,
     pub bleeding: Bleeding,
     /// No zone drops below this share of its max (0: no floor): a quest's boss who cannot be beaten.
@@ -102,7 +105,7 @@ pub struct HpOutcome {
 
 impl Health {
     pub fn new(max: ZoneTable<f32>) -> Self {
-        Self { hp: max, max, dead: false, bleeding: Bleeding::default(), floor: 0.0 }
+        Self { hp: max, max, full: max, dead: false, bleeding: Bleeding::default(), floor: 0.0 }
     }
 
     /// Lose this tick's bleeding (broken limbs keep spilling into the torso).
@@ -164,6 +167,19 @@ impl Health {
                     self.apply_inner(Zone::Torso, over * f, spill, out);
                 }
             }
+        }
+    }
+
+    /// Repair a zone with an item: `wear.share` of what it gains comes off the most it can hold, down to `wear.floor`
+    /// of what it started with.
+    pub fn repair(&mut self, zone: Zone, amount: f32, wear: crate::items::Wear) {
+        let before = self.hp[zone].max(0.0);
+        self.heal(zone, amount);
+        let gained = self.hp[zone] - before;
+        if !self.dead && gained > 0.0 && wear.share > 0.0 {
+            let most = (self.max[zone] - gained * wear.share).max(self.full[zone] * wear.floor).min(self.max[zone]);
+            self.max[zone] = most;
+            self.hp[zone] = self.hp[zone].min(most);
         }
     }
 
@@ -442,7 +458,7 @@ mod tests {
         let w = &design_mako(&d);
         let ap = ammo(&d, "ar7_mako", AmmoKind::ArmorPiercing, 3);
         let tank = d.shield.tank(1);
-        let (mut shield, mut hp) = (ShieldState { fuel: 20.0, grade: 1 }, Health::new(d.armor.zone_hp));
+        let (mut shield, mut hp) = (ShieldState { fuel: 20.0, grade: 1, ..Default::default() }, Health::new(d.armor.zone_hp));
         let r = hit(&d, w, &ap, Zone::Torso, &tank, &mut shield, &mut hp);
         let (dmg, pen) = (37.0 * ap.damage_mult, ap.pen[0]);
         let leftover = (dmg * pen - 20.0) / pen * ap.flesh_mult;

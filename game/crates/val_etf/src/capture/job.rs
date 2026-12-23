@@ -563,6 +563,9 @@ pub struct CastFrame {
     /// Its shield tank's grade (0-4), in its forearms.
     #[serde(default)]
     pub tank: Option<u8>,
+    /// Its spare shields' grades (0: none).
+    #[serde(default)]
+    pub spares: (u8, u8),
     /// A refill, stopped at a moment of it: `(vial: 2, at: 0.6)` is 60% through its use time.
     #[serde(default)]
     pub refill: Option<CastRefill>,

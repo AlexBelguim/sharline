@@ -19,6 +19,7 @@ use vetf_sim::data::Ruleset;
 use vetf_sim::item_visuals::ItemVisuals;
 use vetf_sim::items::{ItemScope, ItemState};
 use vetf_sim::player::Loadout;
+use vetf_sim::shield::CELLS;
 use vetf_sim::throwable::ThrowKind;
 use vetf_sim::{GameData, Zone};
 
@@ -36,11 +37,13 @@ pub(crate) struct Tank {
 }
 
 impl Tank {
-    /// The shield as it is, and what the vial going in has brought so far (the shield has that once the refuel is done).
-    pub fn of(data: &GameData, v: &Vitals, lo: &Loadout, items: Option<&ItemState>) -> Tank {
-        let r = ShieldReadout::of(data, PortLook::embedded(), lo, v, items);
-        let part = |fuel: f32| if r.capacity > 0.0 { (fuel / r.capacity).clamp(0.0, 1.0) } else { 0.0 };
-        Tank { grade: r.grade, fluid: r.shown_fluid(), share: part(r.fuel), to: part(r.shown(data)) }
+    /// The shields as they are, the one that is on first, and what the vial going in has brought so far (the shield has
+    /// that once the refuel is done).
+    pub fn all(data: &GameData, v: &Vitals, lo: &Loadout, items: Option<&ItemState>) -> [Tank; CELLS] {
+        ShieldReadout::all(data, PortLook::embedded(), lo, v, items).map(|r| {
+            let part = |fuel: f32| if r.capacity > 0.0 { (fuel / r.capacity).clamp(0.0, 1.0) } else { 0.0 };
+            Tank { grade: r.grade, fluid: r.shown_fluid(), share: part(r.fuel), to: part(r.shown(data)) }
+        })
     }
 }
 
@@ -129,11 +132,38 @@ pub(crate) struct Note {
     pub text: String,
 }
 
-pub(crate) fn note(tank: Tank, filling: bool, can_fill: bool, heal_key: Option<String>, protected: bool) -> Note {
+/// Where a switch to a spare shield is.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub(crate) enum Spare {
+    /// No other shield with fuel in it.
+    #[default]
+    None,
+    /// The key turns one on (its name).
+    Ready(String),
+    /// Cooling down from the last switch.
+    Wait,
+    Switching,
+}
+
+pub(crate) fn note(
+    tank: Tank,
+    filling: bool,
+    spare: Spare,
+    can_fill: bool,
+    heal_key: Option<String>,
+    protected: bool,
+) -> Note {
     let say = |text: &str| Note { text: text.into(), ..default() };
     if filling {
         say("Refuelling")
+    } else if spare == Spare::Switching {
+        say("Switching shield")
     } else if tank.grade > 0 && tank.share <= 0.0 {
+        match spare {
+            Spare::Ready(key) => return Note { alert: "Shield empty".into(), key, text: "Next shield".into() },
+            Spare::Wait => return Note { alert: "Shield empty".into(), text: "Next shield almost ready".into(), ..default() },
+            _ => {}
+        }
         let key = heal_key.filter(|_| can_fill).unwrap_or_default();
         let text = if key.is_empty() { String::new() } else { "Refuel".into() };
         Note { alert: "Shield empty".into(), key, text }
@@ -192,7 +222,10 @@ pub(crate) enum Slot {
     Note,
     NoteKey,
     Carry,
-    Tube,
+    /// The shield that is on (0), and the spares.
+    Tube(u8),
+    /// The spares' row.
+    Spares,
     Streak,
 }
 
@@ -263,21 +296,25 @@ pub(crate) fn attach(
     ));
     // the shield
     let size = Vec2::new(b.tube_width, b.tube_height);
-    let node = style::tube_node(size);
-    let tube = commands
-        .spawn((
-            Slot::Tube,
+    let mut tube = |slot: u8, size: Vec2, bottom: f32| {
+        let node = style::tube_node(size);
+        (
+            Slot::Tube(slot),
             MaterialNode(tubes.add(TubeMaterial { u: TubeUniform::new(&b.fluids[0], size, 0.0, 0.0, 0) })),
             Node {
                 width: px(node.x),
                 height: px(node.y),
-                margin: UiRect { bottom: px(16.0 - TUBE_PAD), ..UiRect::all(px(-TUBE_PAD)) },
+                margin: UiRect { bottom: px(bottom - TUBE_PAD), ..UiRect::all(px(-TUBE_PAD)) },
                 ..hidden.clone()
             },
-            ChildOf(root),
-        ))
-        .id();
-    let _ = tube;
+        )
+    };
+    commands.spawn((tube(0, size, 16.0), ChildOf(root)));
+    let spares =
+        commands.spawn((Slot::Spares, Node { column_gap: px(b.spare_gap), ..hidden.clone() }, ChildOf(root))).id();
+    for i in 1..CELLS as u8 {
+        commands.spawn((tube(i, Vec2::from(b.spare_tube), 16.0), ChildOf(spares)));
+    }
     // health
     let row = commands.spawn((Node { column_gap: px(8), ..default() }, ChildOf(root))).id();
     for z in Zone::ALL {
@@ -289,6 +326,17 @@ pub(crate) fn attach(
             RegionBar(z),
             MaterialNode(bars.add(BarMaterial { u: BarUniform::default() })),
             Node { width: px(w), height: px(b.bar_height), ..default() },
+            ChildOf(col),
+        ));
+        // what repairs wore off its end
+        commands.spawn((
+            WornLine(z),
+            Node { height: px(b.bar_height), width: px(0), ..kit::abs(None, Some(0.0), Some(0.0), None) },
+            BackgroundColor(style::INK.with_alpha(0.9)),
+            children![(
+                Node { width: percent(100), height: px(2), ..kit::abs(Some(0.0), None, Some(b.bar_height / 2.0 - 1.0), None) },
+                BackgroundColor(MID.with_alpha(0.6)),
+            )],
             ChildOf(col),
         ));
         commands.spawn((
@@ -316,6 +364,10 @@ pub(crate) fn attach(
         ],
     ));
 }
+
+/// The part of a region's bar its repairs in this raid have cost it.
+#[derive(Component, Clone, Copy)]
+pub(crate) struct WornLine(Zone);
 
 /// The carry row's children, built again when what it shows changes.
 fn build_row(
@@ -371,8 +423,8 @@ fn build_row(
 pub(crate) struct Drawn {
     row: Vec<Vec<Carried>>,
     ghost: Ghost,
-    /// The levels the tube shows: they flow to the real ones.
-    share: Option<(f32, f32)>,
+    /// The levels the tubes show: they flow to the real ones.
+    share: Option<[(f32, f32); CELLS]>,
 }
 
 /// `from` on its way to `to`: most of the way in `s` seconds, then there.
@@ -400,7 +452,8 @@ pub(crate) fn update(
     mut nodes: Query<(Entity, &Slot, &mut Node)>,
     mut texts: Query<(&SlotText, &mut Text, &mut TextColor)>,
     region_bars: Query<(&RegionBar, &MaterialNode<BarMaterial>)>,
-    tube: Query<&MaterialNode<TubeMaterial>, With<Slot>>,
+    mut worn: Query<(&WornLine, &mut Node), Without<Slot>>,
+    tube: Query<(&Slot, &MaterialNode<TubeMaterial>)>,
     mut drawn: Local<Drawn>,
 ) {
     let (Some(data), Some(settings), Some(fonts), Some(mut bars), Some(mut tubes)) =
@@ -417,13 +470,19 @@ pub(crate) fn update(
     let items = items.map(|i| &i.0).filter(|_| alive);
 
     // --- the shield
-    let tank = Tank::of(&data, v, &lo.0, items);
-    let (share, to) = drawn.share.unwrap_or((tank.share, tank.to));
-    let shown = (flow(share, tank.share, b.flow_s, dt), flow(to, tank.to, b.flow_s, dt));
+    let tanks = Tank::all(&data, v, &lo.0, items);
+    let tank = tanks[0];
+    let from = drawn.share.unwrap_or(tanks.map(|t| (t.share, t.to)));
+    let shown: [(f32, f32); CELLS] = std::array::from_fn(|i| {
+        (flow(from[i].0, tanks[i].share, b.flow_s, dt), flow(from[i].1, tanks[i].to, b.flow_s, dt))
+    });
     drawn.share = Some(shown);
-    let fluid: &Fluid = &b.fluids[(tank.fluid.clamp(1, 4) - 1) as usize];
-    let want = TubeUniform::new(fluid, Vec2::new(b.tube_width, b.tube_height), shown.0, shown.1, tank.grade);
-    for node in &tube {
+    for (slot, node) in &tube {
+        let Slot::Tube(i) = *slot else { continue };
+        let (t, s) = (tanks[i as usize], shown[i as usize]);
+        let fluid: &Fluid = &b.fluids[(t.fluid.clamp(1, 4) - 1) as usize];
+        let size = if i == 0 { Vec2::new(b.tube_width, b.tube_height) } else { b.spare_tube.into() };
+        let want = TubeUniform::new(fluid, size, s.0, s.1, t.grade);
         if tubes.get(&node.0).is_some_and(|m| m.u != want)
             && let Some(mut m) = tubes.get_mut(&node.0)
         {
@@ -443,12 +502,25 @@ pub(crate) fn update(
     let can_fill = items.is_some_and(|it| {
         lo.0.kit.iter().zip(&it.counts).any(|(slot, left)| {
             let vial = data.items.spec(slot).vial;
-            *left > 0 && v.shield.can_refill(&data.shield, &lo.0.tank, vial).is_ok()
+            *left > 0 && v.shield.can_refill(&data.shield, &lo.0.tanks(), vial).is_ok()
         })
     });
     let key = |a: Action| settings.keybinds.slot(a, 0).map(|b| b.label());
-    let line =
-        if alive { note(tank, filling, can_fill, key(Action::Heal), v.protected_s > 0.0) } else { Note::default() };
+    let switch = items.map(|i| i.switch).unwrap_or_default();
+    let spare = if switch.busy() {
+        Spare::Switching
+    } else if v.shield.next_on(&lo.0.tanks()).is_none() {
+        Spare::None
+    } else if switch.wait > 0 {
+        Spare::Wait
+    } else {
+        Spare::Ready(key(Action::SwitchShield).unwrap_or_default())
+    };
+    let line = if alive {
+        note(tank, filling, spare, can_fill, key(Action::Heal), v.protected_s > 0.0)
+    } else {
+        Note::default()
+    };
     let exact = current_mag_check(&matches, &settings).is_exact();
     let row = items.map_or(Vec::new(), |i| carried(&data, &lo.0, i, &key, exact));
     let streak = score.map_or(0, |s| s.streak);
@@ -458,7 +530,8 @@ pub(crate) fn update(
             Slot::Root => {}
             Slot::Note => show(&mut node, line != Note::default()),
             Slot::NoteKey => show(&mut node, !line.key.is_empty()),
-            Slot::Tube => show(&mut node, tank.grade > 0),
+            Slot::Tube(i) => show(&mut node, tanks[*i as usize].grade > 0),
+            Slot::Spares => show(&mut node, tanks[1..].iter().any(|t| t.grade > 0)),
             Slot::Streak => show(&mut node, streak_on),
             Slot::Carry => {
                 if drawn.row != row {
@@ -478,7 +551,7 @@ pub(crate) fn update(
     }
     for (bar, node) in &region_bars {
         let z = bar.0;
-        let max = v.health.max[z].max(1.0);
+        let max = v.health.full[z].max(1.0);
         let fill = if low[z.index()] { SIGNAL } else { PAPER };
         let want = BarUniform::new(
             fill,
@@ -491,6 +564,14 @@ pub(crate) fn update(
             && let Some(mut m) = bars.get_mut(&node.0)
         {
             m.u = want;
+        }
+    }
+    for (line, mut node) in &mut worn {
+        let z = line.0;
+        let gone = 1.0 - v.health.max[z] / v.health.full[z].max(1.0);
+        let want = px((b.bar_widths[z.index()] * gone.clamp(0.0, 1.0)).round());
+        if node.width != want {
+            node.width = want;
         }
     }
     for (slot, mut text, mut color) in &mut texts {
@@ -572,12 +653,39 @@ mod tests {
             protected_s: 0.0,
             awaiting_respawn: false,
         };
-        assert_eq!(Tank::of(&d, &v, &lo, Some(&items)), Tank { grade: 2, fluid: 2, share: 1.0, to: 1.0 });
+        assert_eq!(Tank::all(&d, &v, &lo, Some(&items))[0], Tank { grade: 2, fluid: 2, share: 1.0, to: 1.0 });
         v.shield.fuel = 0.0;
         items.using = Some(vetf_sim::items::ItemUse { slot: slot as u8, zone: None, left: 1, total: 240 });
-        let t = Tank::of(&d, &v, &lo, Some(&items));
+        let t = Tank::all(&d, &v, &lo, Some(&items))[0];
         assert_eq!((t.share, t.fluid), (0.0, vial));
         assert!(t.to > 0.9 * d.shield.capacity(vial) / lo.tank.capacity, "{t:?}");
+    }
+
+    /// The big tube is the shield that is on and the short ones the spares; a vial on an empty robot shows in the big one.
+    #[test]
+    fn the_big_tube_is_the_shield_that_is_on() {
+        let d = GameData::embedded();
+        let (mut lo, mut items) = kit(&d);
+        lo.tank = d.shield.tank(4);
+        lo.spares = [d.shield.tank(2), d.shield.tank(1)];
+        let mut v = Vitals {
+            health: vetf_sim::combat::Health::new(d.armor.zone_hp),
+            shield: vetf_sim::shield::ShieldState::full_set(&lo.tanks()),
+            wounds: default(),
+            respawn_s: 0.0,
+            protected_s: 0.0,
+            awaiting_respawn: false,
+        };
+        let grades = |v: &Vitals, items: &ItemState| Tank::all(&d, v, &lo, Some(items)).map(|t| t.grade);
+        assert_eq!(grades(&v, &items), [4, 2, 1]);
+        v.shield.burn(1000.0);
+        v.shield.switch(&lo.tanks());
+        assert_eq!(grades(&v, &items), [2, 1, 4]);
+        v.shield.burn(1000.0);
+        let slot = lo.kit.iter().position(|k| d.items.spec(k).vial > 0).expect("the kit has vials");
+        items.using = Some(vetf_sim::items::ItemUse { slot: slot as u8, zone: None, left: 1, total: 240 });
+        let t = Tank::all(&d, &v, &lo, Some(&items));
+        assert!(t[0].grade == 4 && t[0].to > 0.0 && t[1].to == t[1].share, "the vial goes in the main one: {t:?}");
     }
 
     #[test]
@@ -585,17 +693,21 @@ mod tests {
         let full = Tank { grade: 2, fluid: 2, share: 1.0, to: 1.0 };
         let empty = Tank { share: 0.0, to: 0.0, ..full };
         let h = || Some("H".to_string());
-        assert_eq!(note(full, false, true, h(), false), Note::default());
-        let n = note(empty, false, true, h(), false);
+        assert_eq!(note(full, false, Spare::None, true, h(), false), Note::default());
+        let n = note(empty, false, Spare::None, true, h(), false);
         assert_eq!((n.alert.as_str(), n.key.as_str(), n.text.as_str()), ("Shield empty", "H", "Refuel"));
-        let n = note(empty, false, false, h(), false);
+        let n = note(empty, false, Spare::None, false, h(), false);
         assert_eq!(
             (n.alert.as_str(), n.key.as_str(), n.text.as_str()),
             ("Shield empty", "", ""),
             "nothing to refuel with"
         );
-        assert_eq!(note(empty, true, true, h(), false).text, "Refuelling");
-        assert_eq!(note(Tank::default(), false, true, h(), true).text, "Protected", "no tank: nothing to refuel");
+        assert_eq!(note(empty, true, Spare::None, true, h(), false).text, "Refuelling");
+        let n = note(empty, false, Spare::Ready("CAPS".into()), true, h(), false);
+        assert_eq!((n.key.as_str(), n.text.as_str()), ("CAPS", "Next shield"), "a spare comes before a vial");
+        assert_eq!(note(empty, false, Spare::Wait, true, h(), false).key, "");
+        assert_eq!(note(empty, false, Spare::Switching, true, h(), false).text, "Switching shield");
+        assert_eq!(note(Tank::default(), false, Spare::None, true, h(), true).text, "Protected", "no tank: nothing to refuel");
     }
 
     #[test]

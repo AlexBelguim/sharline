@@ -58,10 +58,12 @@ pub enum Action {
     Scan,
     /// The loot scanner in a raid (DIRECTION_LOG 89): shows what can be opened round you, and loose loot.
     LootScan,
+    /// Turn on the next spare shield (raids).
+    SwitchShield,
 }
 
 impl Action {
-    pub const ALL: [Action; 43] = [
+    pub const ALL: [Action; 44] = [
         Action::MoveForward,
         Action::MoveLeft,
         Action::MoveBack,
@@ -105,6 +107,7 @@ impl Action {
         Action::Map,
         Action::Scan,
         Action::LootScan,
+        Action::SwitchShield,
     ];
 
     pub const MOVE: [Action; 4] = [Action::MoveForward, Action::MoveLeft, Action::MoveBack, Action::MoveRight];
@@ -153,6 +156,7 @@ impl Action {
             Map => "Map",
             Scan => "Scan",
             LootScan => "Loot scanner",
+            SwitchShield => "Switch shield",
         }
     }
 

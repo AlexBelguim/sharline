@@ -4700,3 +4700,26 @@ The user, about the intro film "Good morning": "looks great so maybe the first q
 - **The film itself is not in git and not in releases** (`assets/_film/`, ignored; the release packer leaves out folders
   that start with `_`), because its voice is not cleared for release. Without it the film fails at once, which counts as
   seen. Once the voice is cleared: rename the folder, drop the line in `.gitignore`, add `*.ivf` to Git LFS.
+
+## 125. Spare shields, raid refuels and wearing repairs (2026-12-23, DIRECTION_LOG 93)
+
+- **Where it holds**: `Loadout::raid`, set by the host on every loadout (`raid/host.rs` `mark_loadouts`) in a raid from the
+  menu and in the campaign. Off, nothing below does anything.
+- **The shields**: `Loadout::tank` is the main one and `Loadout::spares` the other two. `ShieldState` keeps the one that is
+  on in `fuel` and `grade`, where all damage already looked, and the others in `off`. `ShieldState::tank_on` is the tank a
+  hit meets. The numbers are `shield.ron` `spare`.
+- **The switch** (`items::ShieldSwitch`): `InputFrame::switch_shield`, predicted by the owner, and the host turns the shield
+  on when it is done. The gun is down meanwhile. Fire, aim and reload keep it from starting and break it off. The sim does
+  not know the fuel, so the client sends the key only when a spare has some.
+- **A vial** goes in the first shield that takes it, the main one first. If the shield that was on is empty, the one just
+  filled comes on. `items.ron` `raid_use_s`: 5 s for every vial.
+- **Repairs** (`Health::repair`): the zone's `max` drops by `items.ron` `wear.share` of what was gained, by
+  `Loadout::durability` (0 to 3), never below `wear.floor` of `Health::full`. Nothing gives durability yet: the ship's
+  workshop will, so everyone is at 0.
+- **Gear**: two more ports, SHIELD 2 and SHIELD 3, take a shield port up to `spare.max_grade`. All worn shields start a
+  raid's life full; one put on later is empty. Things saved with six ports still read.
+- **Private**: others get the spares' grades (their ports show on the forearm), never the fuel; `OwnShield::spares` is the
+  owner's.
+- **Shown**: the HUD's big tube is the shield that is on, two short ones under it the others; a region's bar gets shorter by
+  what repairs wore off. The inventory has both places under the shield.
+- PROTOCOL_VERSION 59, settings version 8 (the new key).

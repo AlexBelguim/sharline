@@ -206,10 +206,12 @@ pub fn loadout_of(inv: &RaidInv, base: &Loadout, data: &GameData) -> (Loadout, G
         }
         map.slot_of[Port::GUNS.iter().position(|x| x == p).unwrap_or(0)] = Some(slot);
     }
-    let grade = match inv.port(Port::Tank).map(|i| &i.kind) {
+    let [grade, a, b] = Port::SHIELDS.map(|p| match inv.port(p).map(|i| &i.kind) {
         Some(ItemKind::Tank(g)) => *g,
         _ => 0,
-    };
+    });
+    // A spare works in a raid only.
+    l.spares = [a, b].map(|g| data.shield.tank(if l.raid { g } else { 0 }));
     l.tank = data.shield.tank(grade);
     l.weight = data.shield.weight(grade);
     // The heal ring: the MED sockets in order.

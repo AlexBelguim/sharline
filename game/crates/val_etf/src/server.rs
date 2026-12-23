@@ -556,7 +556,7 @@ pub(crate) fn fresh_vitals(data: &GameData, l: &Loadout, mode: MatchMode) -> Vit
     Vitals {
         // The frame's max HP (`frames.ron` hp_mult; HOVER has less).
         health: Health::new(data.frame_zone_hp(&l.frame)),
-        shield: ShieldState::full(&l.tank),
+        shield: ShieldState::full_set(&l.tanks()),
         wounds: Wounds::default(),
         respawn_s: 0.0,
         protected_s: data.rules.deathmatch(mode).spawn_protection_s,
@@ -1536,8 +1536,12 @@ pub(crate) fn simulate_authoritative(
             && let Some(k) = loadout.0.kit.get(slot as usize)
         {
             let Vitals { health, shield, wounds, .. } = &mut *vitals;
-            items::apply(data.items.spec(k), zone, health, &data.shield, &loadout.0.tank, shield);
+            let wear = loadout.0.wear(&data);
+            items::apply(data.items.spec(k), zone, health, &data.shield, &loadout.0.tanks(), shield, wear);
             wounds.sync(health, &rules);
+        }
+        if ev.switch.finished {
+            vitals.shield.switch(&loadout.0.tanks());
         }
         vitals.protected_s = (vitals.protected_s - dt).max(0.0);
         if vitals.health.bleeding.is_bleeding() {
@@ -1957,7 +1961,7 @@ pub(crate) fn resolve_claims(
             gun.ammo(shooter.shot.ammo_slot),
             &pellets,
             &data.weapons.spill_to_torso,
-            &vloadout.0.tank,
+            &shield.tank_on(&vloadout.0.tanks()),
             &mut shield,
             &mut health,
         );

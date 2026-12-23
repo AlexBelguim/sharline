@@ -1333,3 +1333,16 @@
 92. **2026-12-23, REARVIEW and WORKFRAME can be picked.** The user, asked whether players may choose them yet: "ys let tehm".
     Both are in `showcase.ron` beside the white robot, which stays the default and comes first. The other frames stay
     hidden (item 84).
+93. **2026-12-23, spare shields, slower raid refuels, and repairs that wear.** The user, on the plan
+    (https://claude.ai/artifact/1YpxoR2mxnHoERao3stDzE): "maybe better repairablity like when you use repair kit you max healty
+    drops but with the upgrades it drops less" / "yes the extra shield make it so a little cooldown and have to switch
+    manually but like still pretty fast but like not when shooting but possible whill running, repairing and refulling in not
+    possible when running and refule can like take 5sec or so" / "yes deathmatch stay the same like now".
+    - **Up to three shields**, one on at a time. A key turns on the next one with fuel in it; none comes on by itself. It
+      works at a run, not while shooting, and has a short cooldown.
+    - **A refuel takes about 5 seconds**; running breaks it off, as it does a repair.
+    - **A repair lowers the most a part can hold.** Durability upgrades make that less; they add no health. A new raid
+      starts whole.
+    - **Raids and the campaign only** (the campaign is our reading). Deathmatch, the range and the battle royale stay as
+      they were.
+    - Ours, to tune: 1 s to switch, 3 s cooldown, CAPS LOCK as the key, a spare takes a shield port of grade I or II.

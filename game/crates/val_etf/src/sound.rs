@@ -1918,7 +1918,7 @@ fn feedback_sounds(
     me: Query<(&Vitals, &PlayerLoadout), With<Controlled>>,
 ) {
     // Our own fuel's grade (our tank's once it is empty).
-    let own = me.iter().next().map_or(1, |(v, l)| if v.shield.is_up() { v.shield.grade } else { l.0.tank.grade });
+    let own = me.iter().next().map_or(1, |(v, l)| if v.shield.is_up() { v.shield.grade } else { v.shield.tank_on(&l.0.tanks()).grade });
     for f in heard.read() {
         match f {
             FeedbackSound::Hit(h) => {

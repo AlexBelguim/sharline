@@ -67,6 +67,9 @@ pub struct BodyData {
     pub bottom: f32,
     pub tube_width: f32,
     pub tube_height: f32,
+    /// A spare shield's tube, and the room between two.
+    pub spare_tube: (f32, f32),
+    pub spare_gap: f32,
     /// The level flows to a new one in about this long.
     pub flow_s: f32,
     /// The liquids, one a grade.

@@ -45,10 +45,24 @@ pub enum Port {
     Rig,
     Bag,
     Tank,
+    /// The spare shields (`shield.ron` `spare`).
+    Shield2,
+    Shield3,
 }
 
 impl Port {
-    pub const ALL: [Port; 6] = [Port::Primary, Port::Primary2, Port::Sidearm, Port::Rig, Port::Bag, Port::Tank];
+    pub const ALL: [Port; 8] = [
+        Port::Primary,
+        Port::Primary2,
+        Port::Sidearm,
+        Port::Rig,
+        Port::Bag,
+        Port::Tank,
+        Port::Shield2,
+        Port::Shield3,
+    ];
+    /// The shields, the main one first.
+    pub const SHIELDS: [Port; 3] = [Port::Tank, Port::Shield2, Port::Shield3];
     pub const GUNS: [Port; 3] = [Port::Primary, Port::Primary2, Port::Sidearm];
 
     pub fn index(self) -> usize {
@@ -81,6 +95,8 @@ impl Port {
             Port::Rig => "RIG",
             Port::Bag => "BACKPACK",
             Port::Tank => "SHIELD",
+            Port::Shield2 => "SHIELD 2",
+            Port::Shield3 => "SHIELD 3",
         }
     }
 }
@@ -115,8 +131,9 @@ pub enum Place {
 pub struct RaidInv {
     /// Bumped by every change.
     pub rev: u32,
-    /// By [`Port::index`].
-    pub ports: [Option<Item>; 6],
+    /// By [`Port::index`]. A file from before the spare shields has fewer: the rest are empty.
+    #[serde(deserialize_with = "read_ports")]
+    pub ports: [Option<Item>; Port::ALL.len()],
     pub pouches: Vec<Option<Item>>,
     pub med: Vec<Option<Item>>,
     pub throws: Vec<Option<Item>>,
@@ -130,6 +147,26 @@ pub struct RaidInv {
     /// the pouches stay empty, and reloads take loose rounds from the grids.
     #[serde(default)]
     pub loose_rounds: bool,
+}
+
+/// [`RaidInv::ports`], also from a file with fewer of them.
+fn read_ports<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[Option<Item>; Port::ALL.len()], D::Error> {
+    struct Ports;
+    impl<'de> serde::de::Visitor<'de> for Ports {
+        type Value = [Option<Item>; Port::ALL.len()];
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            write!(f, "the gear ports")
+        }
+        fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut s: A) -> Result<Self::Value, A::Error> {
+            let mut out = Self::Value::default();
+            for p in &mut out {
+                let Some(i) = s.next_element()? else { break };
+                *p = i;
+            }
+            Ok(out)
+        }
+    }
+    d.deserialize_tuple(Port::ALL.len(), Ports)
 }
 
 /// What the host checks a move against: the data, the frame (which guns it holds where) and the weapon slots the mode
@@ -155,6 +192,8 @@ impl<'a> Rules<'a> {
         match port {
             Port::Primary2 => self.primary2,
             Port::Sidearm => self.sidearm,
+            // The battle royale has the one shield.
+            Port::Shield2 | Port::Shield3 => !self.loose,
             _ => true,
         }
     }
@@ -422,6 +461,9 @@ impl RaidInv {
             (Place::Port(Port::Rig), ItemKind::Rig(_)) => true,
             (Place::Port(Port::Bag), ItemKind::Bag { .. }) => true,
             (Place::Port(Port::Tank), ItemKind::Tank(_)) => true,
+            (Place::Port(p @ (Port::Shield2 | Port::Shield3)), ItemKind::Tank(g)) => {
+                rules.carries(p) && *g <= rules.data.shield.spare.max_grade
+            }
             (Place::Port(_), _) => false,
             // Loose rounds: no magazines, so no pouches.
             (Place::Pouch(_), _) if self.loose_rounds => false,
@@ -1139,7 +1181,7 @@ impl RaidInv {
     pub fn strip(&mut self, inv: &InventoryFile) -> Vec<Item> {
         let mut out = Vec::new();
         // The guns first (each takes its magazine), then the pouches, sockets and grids, then the rest of the gear.
-        for p in Port::GUNS.into_iter().chain([Port::Tank, Port::Bag, Port::Rig]) {
+        for p in Port::GUNS.into_iter().chain(Port::SHIELDS).chain([Port::Bag, Port::Rig]) {
             if p == Port::Rig {
                 for v in [&mut self.pouches, &mut self.med, &mut self.throws] {
                     out.extend(v.iter_mut().filter_map(Option::take));
@@ -1268,6 +1310,11 @@ impl RaidInv {
         }
         if loadout.tank.grade > 0 {
             r.ports[Port::Tank.index()] = Some(Item::new(uids.fresh(), ItemKind::Tank(loadout.tank.grade)));
+        }
+        for (p, t) in [Port::Shield2, Port::Shield3].into_iter().zip(&loadout.spares) {
+            if t.grade > 0 && rules.carries(p) {
+                r.ports[p.index()] = Some(Item::new(uids.fresh(), ItemKind::Tank(t.grade)));
+            }
         }
         for item in spare {
             let _ = r.stow_grids(item, rules, uids);

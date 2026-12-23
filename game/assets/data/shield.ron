@@ -12,4 +12,10 @@
     capacity: (40.0, 60.0, 80.0, 100.0),
     // What carrying a tank of grade I..IV weighs (armor.ron `weight_effects`: speed, jetpack fuel, slides).
     weight: (Light, Medium, Medium, Heavy),
+    // Spare shields (raids; up to two beside the main one, worn in the SHIELD 2 and SHIELD 3 places). One shield is on at
+    // a time and none comes on by itself: the Switch shield key turns on the next one with fuel in it. PLACEHOLDERS.
+    // - max_grade:  the best shield port that fits as a spare.
+    // - switch_s:   how long it takes, the gun down. Possible while running; firing, aiming or reloading breaks it off.
+    // - cooldown_s: from the end of a switch to the next one.
+    spare: (max_grade: 2, switch_s: 1.0, cooldown_s: 3.0),
 )
