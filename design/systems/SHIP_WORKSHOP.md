@@ -1,6 +1,6 @@
 # The ship, the jar and a simple first workshop (plan)
 
-**Status: partly decided (see "Alex's answer"), nothing built.** Alex, 2026-12-22: "the player is like a brain in a jar on a ship", the ship is
+**Status: partly decided (see "Alex's answer"), steps 1 to 3 of the build order built.** Alex, 2026-12-22: "the player is like a brain in a jar on a ship", the ship is
 "similar to the vault in foundation", "do show the ship and the jar somewhere", and "start simple with just place to
 create the frames, items for upgrades to link broadcasts and range etc, safe pocket space, but like the machines should
 always need loot right?"
@@ -37,9 +37,9 @@ Mockup: `art/briefs/ship_vault/05_ship_page.png` (from `ship_page.html`; the num
 2. **Raid start:** the ship outside, and the drop pod leaving its seam, while the map loads.
 3. **Death:** the link snaps back to the jar, then the list of what the safe pocket saved.
 
-**With the tutorial (proposal, waiting for Alex):** the ship, the jar and the Ship page stay hidden until tutorial quest 3
-is done, the ship picture at raid start included. Quest 3 ends with the harbour boss killing the player, who wakes up in
-the jar. It needs that wake-up scene, and one item in the safe pocket that survives the death.
+**With the tutorial (Alex, 2026-12-22):** the intro plays before quest 1 and shows the brain in its jar on the ship from
+the first second, so the Ship page is open from the start and nothing is hidden until quest 3. The intro's little machine,
+the Greeter (the white capsule with the green eye in `02_jar_cradle.png`), hangs beside the jar on the Ship page too.
 
 ## How it works (proposal)
 
@@ -162,7 +162,13 @@ Alex: "like maybe the shield fluid and bullets needs some material you can in th
    cores (2x2) and beam coils (3x2), each with a model and an icon. They lie loose at 24 places (`hf_mat_*` in the map's
    `loot.ron`), in raids only. A place gives its own tier's material or a lower one: beam coils only in Berth 0. Not
    yet: the boss's part, parts from wrecked robots, materials inside containers, and materials on other maps.
-3. **The Ship page:** the isometric floor, the jar, placing machines, power, the furnace and the frame constructor.
+3. **The Ship page** (built 2026-12-23: rules in `vetf_sim::site`, numbers in `ship.ron`, page in `menu/ship.rs`, pictures
+   from `assets/ship/build_ship.py`): the isometric floor, the jar and its four levels, power, and placing, moving,
+   turning, upgrading, switching and taking down the furnace, the coil and the frame constructor. The ship is saved in
+   `stash.ron`. Fuel burns after each raid, and the next load is taken out of the stash by itself. Taking a machine down
+   gives back all it cost but its fuel (a choice of ours, not Alex's yet). When power is short, the machines built first
+   get it. Not yet: the frame constructor builds nothing, the coil burns scrap (there is no wire or battery item), jar
+   level 4 asks for no boss part, and a machine looks the same at every level.
 4. **The pocket press** and the recycler.
 5. **The link antenna**, with the first weak-signal places on Harbour Front.
 6. The ship at raid start and the jar on death.

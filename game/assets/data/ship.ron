@@ -1,0 +1,35 @@
+// The ship's workshop (design/systems/SHIP_WORKSHOP.md; vetf_sim site.rs). Every number is a PLACEHOLDER to tune.
+//
+// - `needs` and `fuel` name materials (inventory.ron `materials`) and how many of them.
+// - Nothing here runs on a clock: `fuel` is what a machine burns per raid.
+// - The floor is `floor` x `floor` squares round the jar, which stands in the middle (`main_size` squares a side).
+// - No machine can be above the jar's level; `opens` is the jar level a machine can be built from.
+// - A machine's levels start at 1. Going up a level pays that level's `needs`; its size stays the same.
+(
+    main_size: 2,
+    levels: [
+        (floor: 8),
+        (floor: 10, needs: {"scrap": 20, "machine_part": 4}),
+        (floor: 12, needs: {"scrap": 40, "machine_part": 8, "control_core": 2}),
+        // The boss's part (the WINCH CORE) joins these once it is an item.
+        (floor: 14, needs: {"scrap": 80, "control_core": 4, "beam_coil": 2}),
+    ],
+    machines: [
+        (id: "furnace", name: "Furnace", does: "Burns scrap and makes power", size: (2, 2), opens: 1, levels: [
+            (makes: 10, needs: {"scrap": 6}, fuel: {"scrap": 3}),
+            (makes: 16, needs: {"scrap": 12, "machine_part": 2}, fuel: {"scrap": 4}),
+            (makes: 24, needs: {"scrap": 20, "control_core": 1}, fuel: {"scrap": 5}),
+            (makes: 34, needs: {"scrap": 30, "beam_coil": 1}, fuel: {"scrap": 6}),
+        ]),
+        (id: "coil", name: "Coil", does: "A little power from a little scrap", size: (1, 1), opens: 1, levels: [
+            (makes: 3, needs: {"scrap": 2}, fuel: {"scrap": 1}),
+            (makes: 5, needs: {"scrap": 4, "machine_part": 1}, fuel: {"scrap": 1}),
+        ]),
+        (id: "constructor", name: "Frame constructor", does: "For building frames. There are no plans to build from yet", size: (2, 3), opens: 1, levels: [
+            (uses: 6, needs: {"scrap": 10}),
+            (uses: 9, needs: {"scrap": 15, "machine_part": 4}),
+            (uses: 13, needs: {"scrap": 25, "control_core": 2}),
+            (uses: 18, needs: {"scrap": 40, "beam_coil": 1}),
+        ]),
+    ],
+)

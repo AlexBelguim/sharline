@@ -19,6 +19,7 @@ mod loading;
 mod over;
 mod quests;
 pub(crate) mod sheet;
+mod ship;
 
 use crate::AppState;
 use crate::config::{Cli, Data};
@@ -72,7 +73,8 @@ impl Plugin for MenuPlugin {
                     // The base under the screen stack: it only gets Esc while no screen is open.
                     keyboard.in_set(EscSystems::Base),
                     front::follow_options,
-                    quests::actions,
+                    ship::pointer,
+                    (quests::actions, ship::actions),
                     front::start.before(host::actions),
                     (nav_actions, host::actions, join::actions),
                     (host::keys, join::keys),
@@ -87,6 +89,7 @@ impl Plugin for MenuPlugin {
                         front::start_hover,
                         front::friends_line,
                         quests::refresh,
+                        ship::refresh,
                     ),
                 )
                     .chain()
@@ -102,6 +105,7 @@ impl Plugin for MenuPlugin {
         field::plugin(app);
         front::plugin(app);
         quests::plugin(app);
+        ship::plugin(app);
         over::plugin(app);
         host::plugin(app);
         join::plugin(app);
@@ -145,6 +149,17 @@ pub(crate) enum Page {
     #[default]
     Raid,
     Quests,
+    Ship,
+}
+
+impl Page {
+    const ALL: [Page; 3] = [Page::Raid, Page::Quests, Page::Ship];
+
+    /// The tab beside this one, stopping at the ends.
+    fn step(self, delta: i32) -> Page {
+        let i = Self::ALL.iter().position(|p| *p == self).unwrap_or(0) as i32;
+        Self::ALL[(i + delta).clamp(0, Self::ALL.len() as i32 - 1) as usize]
+    }
 }
 
 /// What the front page can focus.
@@ -165,6 +180,10 @@ pub(crate) enum NavItem {
     Quest,
     /// The Quests page's TRACK.
     Track,
+    /// The Ship page's deck, its orange button, and the small ones beside that.
+    Deck,
+    Ship,
+    ShipSide(u8),
     /// Casual's modes.
     Mode,
     /// The start button.
@@ -186,13 +205,18 @@ impl NavItem {
             (Half::Casual, _) => &[N::Loadout, N::Mode, N::Play, N::Join, N::Host, N::Quit],
             (_, Page::Raid) => &[N::Loadout, N::Tabs, N::Play, N::Join, N::Host, N::Quit],
             (_, Page::Quests) => &[N::Loadout, N::Tabs, N::Quest, N::Play, N::Track, N::Quit],
+            (_, Page::Ship) => &[N::Loadout, N::Tabs, N::Deck, N::Ship, N::Quit],
         }
     }
 
     /// The row below (or above), wrapping.
     fn row_step(self, delta: i32, half: Half, page: Page) -> NavItem {
         let rows = Self::rows(half, page);
-        let row = if BAR.contains(&self) { NavItem::Loadout } else { self };
+        let row = match self {
+            NavItem::ShipSide(_) => NavItem::Ship,
+            _ if BAR.contains(&self) => NavItem::Loadout,
+            _ => self,
+        };
         let i = rows.iter().position(|n| *n == row).unwrap_or(0) as i32;
         rows[(i + delta).rem_euclid(rows.len() as i32) as usize]
     }
@@ -263,6 +287,8 @@ pub(crate) struct MenuState {
     /// Extraction's page, and the quest picked on it.
     pub page: Page,
     pub quest: usize,
+    /// What the Ship page is showing.
+    pub ship: ship::View,
     /// The GUN RANGE entry is there (its map has a card: `showcase.ron`).
     pub gun_range: bool,
 }
@@ -281,6 +307,7 @@ impl Default for MenuState {
             casual: MatchMode::Tdm,
             page: Page::Raid,
             quest: 0,
+            ship: ship::View::default(),
             gun_range: true,
         }
     }
@@ -302,6 +329,11 @@ impl MenuState {
             Focus::EditName => Some(FieldId::PlayerName),
             _ => None,
         }
+    }
+
+    /// The button that starts what the page shows.
+    fn start_item(&self) -> Focus {
+        Focus::Nav(if ship::open(self) { NavItem::Ship } else { NavItem::Play })
     }
 
     /// Open the modal on its first stop.
@@ -326,6 +358,8 @@ pub(crate) enum MenuAction {
     Page(Page),
     /// Pick a quest.
     Quest(usize),
+    /// Something on the Ship page.
+    Ship(ship::Act),
     /// The top bar's PLAY: focus back on the start button.
     ToPlay,
     CreateLobby,
@@ -383,7 +417,7 @@ pub(crate) fn ring() -> Outline {
 
 fn enter_menu(mut state: ResMut<MenuState>, session: Res<Session>, reg: Res<MapRegistry>) {
     state.gun_range = reg.has_card(vetf_sim::maps::GUN_RANGE);
-    state.focus = Focus::Nav(NavItem::Play);
+    state.focus = state.start_item();
     state.focus_visible = false;
     state.selected_recent = None;
     state.open = false;
@@ -584,7 +618,7 @@ fn keyboard(
     mut esc_press: ResMut<EscPress>,
     mut state: ResMut<MenuState>,
     mut actions: MessageWriter<MenuAction>,
-    (recent, reg): (Res<RecentServers>, Res<MapRegistry>),
+    (recent, reg, stash): (Res<RecentServers>, Res<MapRegistry>, Res<crate::stash::Stash>),
     screens: Res<Screens>,
     mut live: Local<bool>,
 ) {
@@ -620,7 +654,9 @@ fn keyboard(
         Focus::Nav(item) => {
             let side = if right { 1 } else { -1 };
             let quests = crate::quests::QuestBook::get().quests.len();
-            if (next || prev)
+            if ship::keys(&mut state, item, (next, prev, right, left), (enter, esc), &stash, &mut actions) {
+                // the Ship page has done it
+            } else if (next || prev)
                 && item == NavItem::Quest
                 && state.quest.checked_add_signed(delta as isize).is_some_and(|q| q < quests)
             {
@@ -633,8 +669,8 @@ fn keyboard(
                 } else if item == NavItem::Mode {
                     actions.write(MenuAction::Mode(front::step_mode(state.casual, side)));
                 } else if item == NavItem::Tabs {
-                    actions.write(MenuAction::Page(if right { Page::Quests } else { Page::Raid }));
-                } else if !quests::open(&state) {
+                    actions.write(MenuAction::Page(state.page.step(side)));
+                } else if !quests::open(&state) && !ship::open(&state) {
                     actions.write(MenuAction::Half(if right { Half::Casual } else { Half::Extraction }));
                 }
             } else if esc {
@@ -702,11 +738,11 @@ fn nav_actions(
         match *action {
             // The start button (`start` hosts it).
             MenuAction::Nav(NavItem::Play | NavItem::Mode) => state.focus = Focus::Nav(NavItem::Play),
-            MenuAction::ToPlay => state.focus = Focus::Nav(NavItem::Play),
+            MenuAction::ToPlay => state.focus = state.start_item(),
             MenuAction::Half(half) => {
                 state.half = half;
                 // the modes and the strips go with the half they were on
-                state.focus = Focus::Nav(NavItem::Play);
+                state.focus = state.start_item();
             }
             MenuAction::Mode(mode) => state.casual = mode,
             MenuAction::Page(page) => {
@@ -864,6 +900,11 @@ mod tests {
         assert_eq!(N::Settings.row_step(1, Half::Casual, Page::Raid), N::Mode, "the top bar is one row");
         assert_eq!(N::Quit.row_step(1, Half::Casual, Page::Raid), N::Loadout, "wraps");
         assert_eq!(N::Tabs.row_step(1, Half::Extraction, Page::Quests), N::Quest);
+        assert_eq!(N::ShipSide(2).row_step(1, Half::Extraction, Page::Ship), N::Quit);
+        assert_eq!(
+            (Page::Raid.step(-1), Page::Quests.step(1), Page::Ship.step(1)),
+            (Page::Raid, Page::Ship, Page::Ship)
+        );
     }
 
     #[test]

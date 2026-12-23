@@ -354,10 +354,11 @@ pub(super) fn spawn(
     });
 
     super::quests::spawn(r);
+    super::ship::spawn(r);
     let shown = if state.half == Half::Extraction { Display::Flex } else { Display::None };
     r.spawn((Tabs, Node { display: shown, column_gap: px(36), ..abs(Some(SIDE), None, Some(142.0), None) }))
         .with_children(|t| {
-            for (page, label) in [(Page::Raid, "Raid"), (Page::Quests, "Quests")] {
+            for (page, label) in [(Page::Raid, "Raid"), (Page::Quests, "Quests"), (Page::Ship, "Ship")] {
                 let focus = Focus::Nav(NavItem::Tabs);
                 t.spawn((
                     text_button(fonts, label, 28.0, MID_TEXT, MenuAction::Page(page), focus),
