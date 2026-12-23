@@ -123,6 +123,21 @@ fn places_favor_types_and_maps_have_their_own_items() {
     assert!((0..5000).all(|_| d.roll_slot("meds", Some(&p), 0.0, &mut rng).unwrap().rolled.item != gauze));
 }
 
+/// HULLFALL's own containers all roll something, and a sealed pod always holds something rare or better.
+#[test]
+fn hullfalls_containers_roll() {
+    let d = data();
+    let mut uids = UidGen::default();
+    for kind in ["pod", "pod_sealed", "luggage", "case", "toolbox", "drawers", "cabinet", "locker", "desk", "shelf"] {
+        for seed in 0..200 {
+            let items = roll_source(&d, &LootSource::Box { kind: kind.into() }, seed, "spot", 0.0, &mut uids);
+            assert!(!items.is_empty(), "{kind}");
+            let best = items.iter().filter_map(|i| d.item_tier(i)).max();
+            assert!(kind != "pod_sealed" || best >= Some(Rarity::Rare), "{best:?}");
+        }
+    }
+}
+
 /// The battle royale's tickets keep their own roll.
 #[test]
 fn the_battle_royale_rolls_as_before() {

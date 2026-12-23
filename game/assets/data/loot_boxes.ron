@@ -192,6 +192,10 @@
         // Loose loot on a shelf or a desk (design/systems/LOOT_SPAWNS.md): odds and ends; papers-and-pockets loot.
         "shelf": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Ammo: 3, Meds: 3, Magazine: 1, Attachment: 1, Throwable: 1}),
         "desk": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Meds: 3, Ammo: 2, Attachment: 1, Tank: 1}),
+        // What people packed (a sleeper's pod, luggage), and a sealed pod's guaranteed slot.
+        "personal": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Meds: 3, Gear: 3, Magazine: 1, Ammo: 1, Attachment: 1}),
+        "personal_good": (tiers: Some((legendary: 0.004, epic: 0.05, rare: 0.20, uncommon: 0.45)), types: {Meds: 2, Gear: 3, Weapon: 1, Attachment: 1}),
+        "personal_first": (tiers: Some((legendary: 0.004, epic: 0.05, rare: 0.20, uncommon: 0.45)), at_least: Some(Rare), types: {Meds: 2, Gear: 3, Weapon: 1, Attachment: 1}),
         // Ship materials, by the area's loot tier: L1 scrap, L2 machine parts, L3 control cores, L4 beam coils.
         "salvage_l1": (types: {Material: 1}, set: {Material: ()}),
         "salvage_l2": (types: {Material: 1}, set: {Material: (uncommon: 0.60)}),
@@ -260,6 +264,15 @@
         "pressure_canister": (name: "SEALED CANISTER", prop: "pressure_canister", grid: (3, 4), pulls: (2, 3), bag: [("good", 1), ("meds_good", 1), ("plain", 1)]),
         "hydro_bin": (name: "HYDROPONICS BIN", prop: "hydro_bin", grid: (4, 3), pulls: (2, 3), bag: [("meds", 2), ("plain", 1)]),
         "dive_locker": (name: "DIVE LOCKER", prop: "dive_locker", grid: (4, 5), pulls: (2, 3), bag: [("plain", 2), ("good", 1)]),
+        // HULLFALL's own furniture: the map draws it, so no `prop`. A desk that opens is `drawers`; `desk` and `shelf` are
+        // loose loot on top. `pod_sealed`: one the players bring down with the lift.
+        "pod": (name: "SLEEPER'S POD", grid: (4, 4), pulls: (1, 3), bag: [("personal", 3)]),
+        "pod_sealed": (name: "SEALED POD", grid: (4, 4), pulls: (3, 4), bag: [("personal_good", 4)], first: Some("personal_first")),
+        "luggage": (name: "LUGGAGE RACK", grid: (6, 4), pulls: (2, 4), bag: [("personal", 4), ("personal_good", 1)]),
+        "case": (name: "SALVAGERS' CASE", grid: (5, 3), pulls: (2, 3), bag: [("parts", 3), ("weapon", 1), ("good", 1)]),
+        "toolbox": (name: "TOOL CABINET", grid: (5, 3), pulls: (2, 3), bag: [("parts", 3), ("explosive", 1)]),
+        "drawers": (name: "DRAWERS", grid: (4, 3), pulls: (1, 2), bag: [("desk", 3)]),
+        "cabinet": (name: "CABINET", grid: (4, 4), pulls: (2, 3), bag: [("desk", 2), ("meds", 1), ("plain", 1)]),
         // Loose loot on a shelf or a desk (a spot's `count` overrides the pulls).
         "shelf": (name: "SHELF", kind: Ground, pulls: (1, 2), bag: [("shelf", 2)]),
         "desk": (name: "DESK", kind: Ground, pulls: (1, 2), bag: [("desk", 2)]),
