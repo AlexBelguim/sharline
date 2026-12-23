@@ -1,0 +1,90 @@
+<!doctype html><meta charset="utf-8"><title>SHARD/LINE inventory and loot, grid layout</title>
+<style>
+@font-face{font-family:BC;font-weight:600;src:url(../../../game/assets/fonts/BarlowCondensed-SemiBold.ttf)}
+@font-face{font-family:BC;font-weight:700;src:url(../../../game/assets/fonts/BarlowCondensed-Bold.ttf)}
+@font-face{font-family:B;font-weight:500;src:url(../../../game/assets/fonts/Barlow-Medium.ttf)}
+@font-face{font-family:B;font-weight:600;src:url(../../../game/assets/fonts/Barlow-SemiBold.ttf)}
+*{box-sizing:border-box;margin:0}
+:root{--ink:#0c1424;--paper:#f4f0e6;--mid:#c3cad6;--line:rgba(244,240,230,.2);--signal:#ff6a2b}
+body{width:1920px;height:1080px;overflow:hidden;background:var(--ink);color:var(--paper);font:500 18px/1.35 B;position:relative}
+.a{position:absolute}.bg{position:absolute;inset:0;background-size:cover}
+.mid{color:var(--mid)}h2{font:700 40px/1 BC}
+.cap{position:absolute;font:600 17px/20px B;color:var(--paper);white-space:nowrap}.cap span{color:var(--mid);font-weight:500;margin-left:8px}
+.g{position:absolute;background-color:rgba(8,14,28,.72);outline:1px solid var(--line);background-image:linear-gradient(90deg,rgba(244,240,230,.12) 1px,transparent 1px),linear-gradient(rgba(244,240,230,.12) 1px,transparent 1px);background-size:56px 56px}
+.it{position:absolute;border:1px solid rgba(244,240,230,.28)}
+.it img{position:absolute;inset:13px 3px 3px;width:calc(100% - 6px);height:calc(100% - 16px);object-fit:contain}
+.it em{position:absolute;right:4px;top:0;font:600 13px/15px BC;color:#e6e9ef;white-space:nowrap}
+.it s{position:absolute;right:4px;bottom:1px;text-decoration:none;font:700 16px/17px BC;text-shadow:0 0 3px #0c1424,0 1px 2px #0c1424}
+.gun{background:#26345a}.part{background:#2c3a4d}.mag{background:#4a4128}.med{background:#54303a}.thr{background:#3f4630}.mat{background:#24473f}.key{background:#5a4a1c}.gear{background:#33305a}
+.on{outline:2px solid var(--signal)}
+.slot{position:absolute;background:rgba(8,14,28,.72);outline:1px solid var(--line)}
+.slot>.n{position:absolute;left:10px;top:6px;font:600 16px/20px B;color:var(--mid)}
+.slot>.t{position:absolute;right:10px;top:4px;font:600 22px/24px BC}
+.slot>.w{position:absolute;right:10px;bottom:6px;font:500 16px/20px B;color:var(--mid)}
+.slot>img{position:absolute;object-fit:contain}
+.un{position:absolute;width:56px;height:56px;background:repeating-linear-gradient(115deg,rgba(244,240,230,.14) 0 2px,transparent 2px 9px)}
+.btn{position:absolute;background:var(--signal);color:#190a02;font:700 27px/52px BC;padding:0 32px;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.tabs{display:flex;gap:32px;font:600 21px/30px B;color:var(--mid)}.tabs b{font-weight:600;color:var(--paper);box-shadow:inset 0 -3px var(--signal);padding-bottom:0}
+.pop{position:absolute;background:#0f1a33;outline:1px solid rgba(244,240,230,.4);box-shadow:0 12px 40px rgba(0,0,0,.55)}
+.menu div{padding:7px 18px;font:600 18px/22px B}.menu div:first-child{background:#24356a}
+.keys{left:48px;bottom:18px;font-size:16px;color:var(--mid)}.keys b{color:var(--paper);font-weight:600;margin:0 6px 0 26px}.keys b:first-child{margin-left:0}
+</style><body><script>
+const I='../../../game/assets/ui/items/',G='../../../game/assets/ui/inventory/guns/',C=56,P=location.hash.slice(1)||'loot';let h='';
+const add=s=>h+=s;
+const it=([n,x,y,w,v,k,name,t,o])=>`<div class="it ${k}${o?' on':''}" style="left:${x*C}px;top:${y*C}px;width:${w*C}px;height:${v*C}px"><img src="${k=='gun'&&!n.startsWith('!')?G+n:I+n}.png"><em>${name||''}</em>${t?`<s>${t}</s>`:''}</div>`;
+const grid=(x,y,w,v,items,extra='')=>add(`<div class="g" style="left:${x}px;top:${y}px;width:${w*C}px;height:${v*C}px">${extra}${items.map(it).join('')}</div>`);
+const cap=(x,y,t,s='')=>add(`<div class="cap" style="left:${x}px;top:${y}px">${t}${s?`<span>${s}</span>`:''}</div>`);
+const slot=(x,y,w,v,n,t,s,img,box,on)=>add(`<div class="slot${on?' on':''}" style="left:${x}px;top:${y}px;width:${w}px;height:${v}px"><div class="n">${n}</div><div class="t">${t}</div><img src="${img}.png" style="left:${box[0]}px;top:${box[1]}px;width:${box[2]}px;height:${box[3]}px"><div class="w">${s}</div></div>`);
+// backdrop
+if(P=='stash')add(`<div class="bg" style="background-image:url(../ui_premium/extraction.jpg);filter:blur(3px)"></div><div class="a" style="inset:0;background:linear-gradient(180deg,rgba(21,36,71,.95),rgba(12,20,36,.96))"></div>`);
+else add(`<div class="bg" style="background-image:url(${P=='wreck'?'room':'drawer'}.jpg)"></div><div class="a" style="inset:0;background:linear-gradient(90deg,rgba(14,24,48,.95) 0,rgba(14,24,48,.93) 58%,rgba(12,20,36,.72) 72%,rgba(12,20,36,.6))"></div>`);
+// header
+add(`<div class="a tabs" style="left:48px;top:26px"><b>Inventory</b>${P=='stash'?'<span>Saved kits</span><span>Frame</span>':''}</div><div class="a" style="right:64px;top:28px;font:600 19px/26px B">${P=='stash'?'Back':'Close'}<span class="mid" style="font-weight:500;margin-left:10px">Esc</span></div>`);
+// the robot and its slots
+add(`<img class="a" src="../../../game/assets/ui/inventory/frames/android.png" style="left:241px;top:88px;height:500px">`);
+slot(48,96,152,136,'Shield','II','Light',I+'port_2',[36,34,80,72]);add(`<div class="a" style="left:48px;top:238px;width:152px;height:8px;background:#24304f"><div style="width:80%;height:8px;background:#6bb4ff"></div></div>`);
+slot(48,272,152,136,'Knives','','2',I+'throw_knife',[36,34,80,72]);
+slot(488,96,152,136,'Rig','','Patrol',I+'rig_patrol',[28,30,92,80]);slot(488,272,152,136,'Backpack','','Daypack',I+'bag_daypack',[28,30,92,80]);
+slot(48,612,592,136,'First gun','Mako','About half',G+'ar7_mako',[120,16,320,108]);slot(48,764,592,136,'Second gun',P=='wreck'?'':'Hornet',P=='wreck'?'Empty':'Nearly full',G+(P=='wreck'?'none':'hx9_hornet'),[120,12,320,114],P=='wreck');slot(48,916,288,112,'Sidearm','Wren','Full',G+'fp57_wren',[70,30,130,76]);
+// what it carries
+const M=712;
+cap(M,92,'Patrol rig','Magazines');cap(M+280,92,'Pouch');
+[['mag_30','Full'],['mag_30','Full'],['mag_30','Half'],['hornet_mag_30','Most']].forEach(([n,t],i)=>grid(M+i*62,118,1,2,[[n,0,0,1,2,'mag',n[0]=='m'?'Mako':'Hornet',t]]));
+grid(M+280,118,2,2,[['throw_smoke',0,0,1,1,'thr','Smoke','2']]);
+cap(M,250,'Heal ring','B');cap(M+280,250,'Throw ring','4');
+[['vial_2','med','Vial II','2'],['field_dressing','med','Dressing','1'],['gauze','med','Gauze','3'],0].forEach((a,i)=>grid(M+i*62,276,1,1,a?[[a[0],0,0,1,1,a[1],a[2],a[3]]]:[]));
+[['throw_grenade','Grenade','1'],['throw_smoke','Smoke','2'],0].forEach((a,i)=>grid(M+280+i*62,276,1,1,a?[[a[0],0,0,1,1,'thr',a[1],a[2]]]:[]));
+cap(M,354,'Pockets');grid(M,380,4,1,[['gauze',0,0,1,1,'med','Gauze','3'],['key_fob',1,0,1,1,'key','Fob']]);
+cap(M+280,354,'Safe pocket','Kept if you die');grid(M+280,380,1,2,[['vial_3',0,0,1,1,'med','Vial III','1']]);
+cap(M,514,'Daypack');
+const bag=[['material_machine_part',0,0,2,1,'mat','Machine part','2'],['material_scrap',2,0,1,1,'mat','Scrap','7'],['mag_45',4,0,1,2,'mag','Mako','Full'],['trauma_kit',0,1,2,1,'med','Trauma kit'],['vial_2',2,1,1,1,'med','Vial II','2'],['supp_556',0,2,2,1,'part','Suppressor']];
+grid(M,540,5,4,P=='stash'?[]:bag,P=='loot'?`<div class="a" style="left:${3*C}px;top:${2*C}px;width:56px;height:56px;background:rgba(120,220,150,.45);outline:2px solid #9be8b0"></div>`:'');
+// the source
+const R=1264;
+if(P=='stash'){
+ add(`<h2 class="a" style="left:${R}px;top:82px">Stash</h2><div class="a tabs" style="left:${R}px;top:134px;gap:24px;font-size:18px"><b>All</b><span>Guns</span><span>Parts</span><span>Ammo</span><span>Meds</span><span>Gear</span><span>Ship</span></div><div class="a" style="right:96px;top:134px;font:600 18px/30px B">Tidy</div>`);
+ grid(R,180,10,14,[['ar7_mako',0,0,5,2,'gun','Mako'],['dm4_heron',5,0,5,2,'gun','Heron'],['hx9_hornet',0,2,3,2,'gun','Hornet'],['wr8_walrus',3,2,4,2,'gun','Walrus'],['hc50_mastiff',7,2,2,2,'gun','Mastiff'],['optic_holo',9,2,1,1,'part','Holo'],['grip_t2',9,3,1,1,'part','Grip II'],
+ ['mag_30',0,4,1,2,'mag','Mako','Full'],['mag_30',1,4,1,2,'mag','Mako','Full'],['mag_45',2,4,1,2,'mag','Mako','Full'],['hornet_mag_30',3,4,1,2,'mag','Hornet','Half'],['bag_satchel',4,4,2,3,'gear','Satchel'],['rig_sling',6,4,2,2,'gear','Sling rig'],['port_1',8,4,1,1,'gear','Shield I'],['port_3',9,4,1,1,'gear','Shield III'],['optic_4x',8,5,2,1,'part','4x sight'],
+ ['trauma_kit',0,6,2,1,'med','Trauma kit'],['vial_1',2,6,1,1,'med','Vial I','3'],['vial_1',3,6,1,1,'med','Vial I','3'],['gauze',6,6,1,1,'med','Gauze','4'],['field_dressing',7,6,1,1,'med','Dressing','2'],['supp_9mm',8,6,2,1,'part','Suppressor'],
+ ['material_beam_coil',0,7,3,2,'mat','Beam coil'],['material_control_core',3,7,2,2,'mat','Control core',0,1],['material_machine_part',5,7,2,1,'mat','Machine part','2'],['material_scrap',7,7,1,1,'mat','Scrap','10'],['material_scrap',8,7,1,1,'mat','Scrap','10'],['throw_molotov',9,7,1,2,'thr','Molotov'],['mako_stock_light',5,8,2,1,'part','Light stock'],['throw_smoke',7,8,1,1,'thr','Smoke','2'],['throw_gas',8,8,1,1,'thr','Gas','1']]);
+ add(`<div class="a" style="left:${R+568}px;top:180px;width:6px;height:784px;background:rgba(244,240,230,.12)"><div style="height:270px;background:var(--mid)"></div></div>`);
+ add(`<div class="pop" style="left:1140px;top:700px;width:300px;padding:16px 18px 18px"><div style="font:700 30px/1 BC">Control core</div><p class="mid" style="margin-top:8px">Your ship needs it to build a machine. Too big for the safe pocket.</p></div>`);
+ add(`<div class="pop menu" style="left:1450px;top:700px;width:170px"><div>Look closer</div><div>Move to bag</div><div>Turn</div><div>Throw away</div></div>`);
+ add(`<div class="btn" style="left:400px;top:946px">Ready</div>`);
+}else if(P=='loot'){
+ add(`<h2 class="a" style="left:${R}px;top:82px">Drawer 1</h2><p class="a mid" style="left:${R}px;top:126px">Desk in the cold room</p>`);
+ cap(R,166,'Searching');add(`<div class="a" style="left:${R}px;top:194px;width:${4*C}px;height:3px;background:var(--line)"><div style="width:58%;height:3px;background:var(--paper)"></div></div>`);
+ grid(R,208,4,2,[['material_scrap',1,0,1,1,'mat','Scrap','4'],['vial_2',2,0,1,1,'med','Vial II','1']],[[3,0],[0,1],[1,1],[2,1],[3,1]].map(([x,y])=>`<div class="un" style="left:${x*C}px;top:${y*C}px"></div>`).join(''));
+ add(`<div class="btn" style="left:${R}px;top:344px">Take all</div>`);
+ add(`<div class="a" style="left:${M+3*C+14}px;top:${540+2*C+12}px;width:56px;height:56px;transform:scale(1.12);filter:drop-shadow(0 8px 12px rgba(0,0,0,.6))">${it(['optic_reddot',0,0,1,1,'part','Red dot','',1])}</div>`);
+ add(`<div class="pop" style="left:${M+3*C+90}px;top:${540+2*C+18}px;padding:12px 16px;width:236px"><div style="font:700 26px/1 BC">Red dot sight</div><p class="mid" style="margin-top:6px">Fits your Mako and Hornet</p></div>`);
+}else{
+ add(`<h2 class="a" style="left:${R}px;top:82px">Fallen robot</h2><p class="a mid" style="left:${R}px;top:126px">Everything it was carrying</p>`);
+ cap(R,166,'Searched');
+ grid(R,196,8,7,[['vk50_warden',0,0,6,2,'gun','Warden','',1],['port_3',6,0,1,1,'gear','Shield III'],['vial_3',7,0,1,1,'med','Vial III','2'],['throw_grenade',6,1,1,1,'thr','Grenade','2'],['throw_emp',7,1,1,1,'thr','EMP','1'],['hc50_mastiff',0,2,2,2,'gun','Mastiff'],['rig_assault',2,2,3,3,'gear','Assault rig'],['bag_daypack',5,2,3,3,'gear','Daypack'],['mag_5',0,4,1,1,'mag','Warden','Full'],['mag_5',1,4,1,1,'mag','Warden','Half'],['trauma_kit',0,5,2,1,'med','Trauma kit'],['material_scrap',2,5,1,1,'mat','Scrap','6'],['key_fob',3,5,1,1,'key','Fob'],['optic_thermal',4,5,2,1,'part','Thermal']]);
+ add(`<div class="btn" style="left:${R}px;top:610px">Take all</div>`);
+ add(`<div class="pop menu" style="left:1480px;top:270px;width:190px"><div>Equip</div><div>Look closer</div><div>Move to bag</div><div>Drop</div></div>`);
+}
+add(`<div class="a keys"><b>Drag</b>move<b>R</b>turn<b>Shift + click</b>move across<b>Alt + drag</b>split<b>Right click</b>more</div>`);
+document.body.insertAdjacentHTML('beforeend',h);document.querySelectorAll('img[src*="none.png"]').forEach(e=>e.remove());
+</script>
