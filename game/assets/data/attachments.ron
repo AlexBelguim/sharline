@@ -42,6 +42,8 @@
         (id: "optic_reddot", cat: optic, fits: ["ar7_mako", "vk50_warden", "sk9_skink", "hx9_hornet", "dm4_heron", "bk12_bison", "lf3_lanternfish", "wr8_walrus"], name: "RED DOT", blurb: "Fastest sight.", zoom: Some(1.15), ads_time: Some(0.95), move: Some(1.0), default_for: ["sk9_skink", "hx9_hornet", "bk12_bison", "lf3_lanternfish", "wr8_walrus"]),
         (id: "optic_holo", cat: optic, fits: ["ar7_mako", "vk50_warden", "sk9_skink", "hx9_hornet", "dm4_heron", "bk12_bison", "lf3_lanternfish", "wr8_walrus"], name: "HOLO", blurb: "Wide window, quick to pick up targets.", zoom: Some(1.25), ads_time: Some(1.0), default_for: ["ar7_mako"]),
         (id: "optic_projector", cat: optic, fits: ["ar7_mako", "vk50_warden", "hx9_hornet", "dm4_heron", "lf3_lanternfish"], name: "PROJECTOR", blurb: "Fold-out hologram. Nothing in the way.", zoom: Some(1.2)),
+        // The plain fixed 2x: a small, cheap sight found early, quicker to raise than the 3x and with no glint.
+        (id: "optic_2x", cat: optic, fits: ["ar7_mako", "vk50_warden", "hx9_hornet", "dm4_heron", "lf3_lanternfish"], name: "2× SCOPE", short: "2×", blurb: "Small, simple and light. Fixed 2× zoom.", zoom: Some(2.0), ads_time: Some(1.05), sway: Some(1.05)),
         (id: "optic_3x", cat: optic, fits: ["ar7_mako", "vk50_warden", "dm4_heron", "lf3_lanternfish"], name: "3× SCOPE", short: "3×", blurb: "Fixed 3× zoom.", zoom: Some(3.0), ads_time: Some(1.15), sway: Some(1.1),
             other: Some("scope glint >= 40 m"), effects: [(text: "Lens glints to enemies past 40 m", not_yet: true)]),
         // The variable 1-3x (item 8d): an extra, dearer choice next to the fixed 3x (rules.ron optic_points), on the

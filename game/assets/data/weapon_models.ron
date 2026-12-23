@@ -29,6 +29,7 @@
     scope_view: (
         frames: [
             (scope: prism, picture: "ui/optics/frame_3x.png", window: 0.66),
+            (scope: duplex, picture: "ui/optics/frame_2x.png", window: 0.66),
             (scope: variable, picture: "ui/optics/frame_1_3x.png", window: 0.648),
         ],
         window: 0.62, tube: 0.86, soft: 0.014, vignette: 0.11, blur: 0.022, open_s: 0.12,
@@ -225,6 +226,7 @@
         (id: "optic_holo", file: "models/weapons/optics/ATT_optic_holo.glb", socket: "Optic"),
         (id: "optic_projector", file: "models/weapons/optics/ATT_optic_projector.glb", socket: "Optic",
             projector: Some((flap_open_s: 0.08, hologram_from_ads: 0.8, hologram_fade_s: 0.02))),
+        (id: "optic_2x", file: "models/weapons/optics/ATT_optic_2x.glb", socket: "Optic", scope: Some(duplex)),
         (id: "optic_3x", file: "models/weapons/optics/ATT_optic_3x.glb", socket: "Optic", scope: Some(prism)),
         (id: "optic_1_3x", file: "models/weapons/optics/ATT_optic_1_3x.glb", socket: "Optic", scope: Some(variable)),
         (id: "optic_sniper", file: "models/weapons/optics/ATT_optic_sniper.glb", socket: "Optic", scope: Some(rifle)),

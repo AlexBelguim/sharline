@@ -97,6 +97,7 @@
             entries: [
                 (item: Part("laser"), tier: L2, weight: 4),
                 (item: Part("optic_reddot"), tier: L2, weight: 3),
+                (item: Part("optic_2x"), tier: L2, weight: 3),
                 (item: Part("optic_projector"), tier: L3, weight: 3),
                 (item: Part("optic_1_3x"), tier: L3, weight: 2),
                 (item: Throwable(Emp), tier: L3, weight: 3),
@@ -107,6 +108,7 @@
         (
             id: "plant_valuable",
             entries: [
+                (item: Part("optic_2x"), tier: L2, weight: 3),
                 (item: Part("optic_reddot"), tier: L2, weight: 3),
                 (item: Ammo(assault_rifle, ArmorPiercing, 2), tier: L3, weight: 3, count: (15, 30)),
                 (item: Part("optic_3x"), tier: L3, weight: 2),
@@ -151,6 +153,7 @@
             entries: [
                 (item: Part("laser"), tier: L2, weight: 4),
                 (item: Part("optic_holo"), tier: L2, weight: 3),
+                (item: Part("optic_2x"), tier: L2, weight: 3),
                 (item: Part("optic_projector"), tier: L3, weight: 2),
                 (item: Throwable(Emp), tier: L3, weight: 3),
                 (item: Part("optic_1_3x"), tier: L3, weight: 2),
@@ -189,6 +192,7 @@
         (
             id: "storage_valuable",
             entries: [
+                (item: Part("optic_2x"), tier: L2, weight: 3),
                 (item: Part("optic_reddot"), tier: L2, weight: 3),
                 (item: Ammo(assault_rifle, ArmorPiercing, 1), tier: L2, weight: 3, count: (15, 30)),
                 (item: Ammo(assault_rifle, ArmorPiercing, 2), tier: L3, weight: 3, count: (15, 30)),

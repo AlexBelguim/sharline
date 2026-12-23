@@ -104,6 +104,7 @@
         "optic_reddot": (model: Some("models/weapons/optics/ATT_optic_reddot.glb"), icon: "ui/items/optic_reddot.png", cells: (1, 1)),
         "optic_holo": (model: Some("models/weapons/optics/ATT_optic_holo.glb"), icon: "ui/items/optic_holo.png", cells: (1, 1)),
         "optic_projector": (model: Some("models/weapons/optics/ATT_optic_projector.glb"), icon: "ui/items/optic_projector.png", cells: (1, 1)),
+        "optic_2x": (model: Some("models/weapons/optics/ATT_optic_2x.glb"), icon: "ui/items/optic_2x.png", cells: (1, 1)),
         "optic_3x": (model: Some("models/weapons/optics/ATT_optic_3x.glb"), icon: "ui/items/optic_3x.png", cells: (2, 1)),
         "optic_1_3x": (model: Some("models/weapons/optics/ATT_optic_1_3x.glb"), icon: "ui/items/optic_1_3x.png", cells: (2, 1)),
         "optic_sniper": (model: Some("models/weapons/optics/ATT_optic_sniper.glb"), icon: "ui/items/optic_sniper.png", cells: (3, 1)),

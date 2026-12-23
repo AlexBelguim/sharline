@@ -358,7 +358,7 @@
         },
         Attachment: {
             Common: [(item: Part("flashlight"), weight: 2), (item: Part("grip_t1"), weight: 2), (item: Part("stock_tube_t1"), weight: 2)],
-            Uncommon: [(item: Part("optic_reddot"), weight: 3), (item: Part("laser"), weight: 2), (item: Part("comp_556_t1"), weight: 1)],
+            Uncommon: [(item: Part("optic_reddot"), weight: 3), (item: Part("optic_2x"), weight: 2), (item: Part("laser"), weight: 2), (item: Part("comp_556_t1"), weight: 1)],
             Rare: [(item: Part("optic_holo"), weight: 3), (item: Part("grip_t2"), weight: 2), (item: Part("supp_9mm"), weight: 1)],
             Epic: [(item: Part("optic_3x"), weight: 2), (item: Part("supp_556"), weight: 1), (item: Part("optic_1_3x"), weight: 1)],
             Legendary: [(item: Part("optic_4x"), weight: 1), (item: Part("optic_sniper"), weight: 1)],
