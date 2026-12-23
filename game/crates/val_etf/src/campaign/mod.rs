@@ -112,6 +112,29 @@ mod tests {
         }
     }
 
+    /// A boss comes down on his wire whenever in the raid the player gets there: nothing the cranes carry is ever in his
+    /// way.
+    #[test]
+    fn a_boss_has_a_clear_way_down() {
+        use vetf_sim::campaign::file::{CrewRole, bevy};
+        vetf_maps::register();
+        for m in data().missions.values() {
+            for s in m.waves.values().flat_map(|w| &w.spawns) {
+                let Some(CrewRole::Boss { from_above_m, .. }) = &data().campaign.roles[&s.role].crew else { continue };
+                let level = vetf_sim::maps::by_name(&m.map).unwrap();
+                let half = Vec3::new(0.7, 1.1, 0.7);
+                for p in s.at.iter().flat_map(|l| &m.spawn_points[l]) {
+                    let foot = bevy(*p) + Vec3::Y * (half.y + 0.05);
+                    for sec in (0..1200).step_by(2) {
+                        level.pose_raid(vetf_sim::raid_clock::RaidClock::default().at(sec * 60, 60.0));
+                        let t = level.world.trace_box(foot + Vec3::Y * *from_above_m, foot, half);
+                        assert!(!t.start_solid && !t.hit(), "{}: {p:?} is blocked {sec} s in", m.id);
+                    }
+                }
+            }
+        }
+    }
+
     #[test]
     fn night_shift_plays_on_harbour_yard() {
         assert!(playable_on("harbour_yard"));

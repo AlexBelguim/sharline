@@ -503,6 +503,9 @@ pub struct Cast {
     /// The map's loot, laid as a raid lays it, and maybe a loot scan over it.
     #[serde(default)]
     pub loot: Option<CastLoot>,
+    /// A campaign mission's own props (its id), stood as in the mission.
+    #[serde(default)]
+    pub mission: Option<String>,
 }
 
 /// `loot: (seed: 7, scan: (from: (x, y, z), t: 1.0))`: what a raid of that seed lays, and a loot scan (DIRECTION_LOG 89)
@@ -525,7 +528,7 @@ pub struct CastScan {
 
 impl Cast {
     pub fn is_empty(&self) -> bool {
-        self.frames.is_empty() && self.machines.is_empty() && self.loot.is_none()
+        self.frames.is_empty() && self.machines.is_empty() && self.loot.is_none() && self.mission.is_none()
     }
 }
 

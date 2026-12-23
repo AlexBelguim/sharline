@@ -186,5 +186,61 @@
             speaker: Pell,
             text: "Got you. Did you hear that? Something up on the cranes. A chain.",
         ),
+        // ---- quest 3, DEAD WEIGHT
+        "pell_q3_land": (
+            speaker: Pell,
+            text: "Berth 1 again. Two dockers in the yard, straight ahead. These ones carry guns.",
+            priority: 1,
+        ),
+        "pell_q3_one": (
+            speaker: Pell,
+            text: "One down. The other one heard that.",
+            priority: 1,
+        ),
+        "pell_q3_search": (
+            speaker: Pell,
+            text: "Search one. If there's a chip on him, put it in your link pocket. Whatever is in there comes home, even if you don't. Just in case.",
+            priority: 1,
+        ),
+        "pell_q3_chip": (
+            speaker: Pell,
+            text: "That's a link chip. The same kind that holds you.",
+            priority: 1,
+        ),
+        "pell_q3_shed": (
+            speaker: Pell,
+            text: "They go somewhere between shifts. The freight shed, up on the deck.",
+            priority: 1,
+        ),
+        "pell_q3_tally": (
+            speaker: Pell,
+            text: "They had names. The hive sent them down here, the same way it sent you. Then the line went dead, and nobody came.",
+            priority: 1,
+        ),
+        "pell_q3_back": (
+            speaker: Pell,
+            text: "I have what I need. Back to the pad on Berth 1. Quickly.",
+            priority: 1,
+        ),
+        "pell_q3_dark": (
+            speaker: Pell,
+            text: "The power's gone. That wasn't a fault. Someone pulled it. Look up.",
+            priority: 2,
+        ),
+        "pell_q3_boss": (
+            speaker: Pell,
+            text: "That's their foreman. I can't lift you. Keep moving.",
+            priority: 2,
+        ),
+        "pell_q3_jar": (
+            speaker: Pell,
+            text: "Breathe. You're in your jar, on the ship. The frame is gone. Theirs went too, and they never woke up here.",
+            priority: 2,
+        ),
+        "pell_q3_pocket": (
+            speaker: Pell,
+            text: "The chip came back with you. One of them, at least.",
+            priority: 1,
+        ),
     },
 )

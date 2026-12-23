@@ -56,6 +56,11 @@ pub fn act(name: Option<&str>) -> Result<Act, String> {
 
 /// Checks a cast against the game's data (a job with a wrong one is refused before anything renders).
 pub fn check(cast: &Cast, data: &vetf_sim::GameData) -> Result<(), String> {
+    if let Some(id) = &cast.mission
+        && crate::campaign::data().mission(id).is_none()
+    {
+        return Err(format!("cast: unknown mission \"{id}\""));
+    }
     for f in &cast.frames {
         if data.frames.get(&f.frame).is_none() {
             let ids: Vec<&str> = data.frames.frames.iter().map(|f| f.id.as_str()).collect();
@@ -92,6 +97,11 @@ pub fn place(world: &mut World, cast: &Cast) {
     crate::world_loot::scanner::lay_for_picture(world, loot);
     if cast.is_empty() {
         return;
+    }
+    if let Some(id) = &cast.mission {
+        let mut state = vetf_net::campaign::CampaignState::default();
+        state.run.mission = id.clone();
+        world.spawn((CastMember, Name::new(format!("Cast mission {id}")), state, DespawnOnExit(AppState::InGame)));
     }
     let data = world.resource::<Data>().0.clone();
     for (i, f) in cast.frames.iter().enumerate() {

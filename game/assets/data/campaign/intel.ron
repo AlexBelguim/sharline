@@ -14,6 +14,10 @@
             title: "THE BERTH MANIFEST",
             text: "The yard's last manifest. Every box has a berth. The last one reads BERTH 0, and no chart of this port has one.",
         ),
+        "q3_shift_tally": (
+            title: "SHIFT TALLY",
+            text: "Four thousand and sixteen shifts in chalk, one stroke each, none of them paid. Beside them, three names scratched into the steel, again and again. Lower down the letters start to go wrong. Then there are only strokes.",
+        ),
         "q1_dinner_note": (
             title: "NOTE ON THE TABLE",
             text: "Soup is on the stove. Start without me, I only want to see why the harbour went so quiet. Back before it is cold.",

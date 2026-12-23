@@ -27,6 +27,13 @@
             found: "The gate's log, open on its last page. Birds: let through. Trucks: let through. One arrival by line, today. Next to it, in a hand no person writes: \"Not permitted. Asked twice.\"",
         ),
         (
+            id: "dead_weight", title: "Dead weight", map: "harbour_front", place: "Berth 1",
+            after: ["still_running"],
+            mission: Some("q3_dead_weight"),
+            story: "Something in the yard still works its shifts, and it carries guns. Find out who the dockers are, take what they carry, and get back to the pad on Berth 1.",
+            found: "A docker's link chip, the only thing that came home. The ship can read a few seconds of it: a crane, a tally, and a name said over and over until it is only a sound.",
+        ),
+        (
             id: "missing_manifest", title: "Missing manifest", map: "harbour_front", place: "Records office",
             story: "Everything that crosses the quay is written down in customs' records office. One drawer stands empty.",
             steps: [

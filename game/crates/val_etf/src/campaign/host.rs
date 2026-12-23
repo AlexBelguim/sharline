@@ -15,6 +15,8 @@
 //!
 //! What the clients see goes out on the match entity's [`CampaignState`]. The squad wears the mission's LOANER kit.
 
+use crate::boss::host::{Boss, BossCrew, health_share};
+use crate::boss::spawn::{Entrance, Spawns};
 use crate::bots::{Bot, BotControl, BotGoal, Tuning, bot_id, next_bot_number};
 use crate::config::{Cli, CurrentLevel, Data};
 use crate::interact::InteractPressed;
@@ -24,7 +26,7 @@ use crate::machines::spawn::Spawner;
 use crate::net::{NetRequest, Role, Session};
 use crate::server::{ServerPlayer, fresh_vitals, is_hosting, loadout_from_choice, loadout_fuel, new_player};
 use crate::shared::SimSystems;
-use crate::world_loot::host::HostLoot;
+use crate::world_loot::host::{Carries, HostLoot};
 use crate::world_loot::{LootRules, LootStart, SpawnLoot, SpawnWhat};
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
@@ -35,7 +37,7 @@ use vetf_net::*;
 use vetf_sim::GameData;
 use vetf_sim::bot::BotBrain;
 use vetf_sim::campaign::MissionFile;
-use vetf_sim::campaign::file::Ending;
+use vetf_sim::campaign::file::{CrewRole, Ending};
 use vetf_sim::campaign::{
     Behaviour, CampaignData, Deeds, EnemyFrame, EnemyOrder, LoanerKit, MissionEvent, MissionInputs, MissionRun,
     RoleSpec, SquadFrame,
@@ -278,6 +280,9 @@ struct MissionWorld<'w, 's> {
     file: Res<'w, MachinesData>,
     loot: Res<'w, HostLoot>,
     boxes: MessageWriter<'w, SpawnLoot>,
+    /// Bosses and their dockers.
+    crews: Spawns<'w, 's>,
+    bosses: Query<'w, 's, &'static mut Boss>,
 }
 
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
@@ -399,10 +404,10 @@ fn run_mission(
     // ------------------------------------------------------------------ the inputs
     let mut frames: Vec<SquadFrame> = Vec::new();
     let mut living: Vec<(u64, Vec3)> = Vec::new();
-    let mut foes: Vec<(u64, Vec3, bool, String, Option<String>)> = Vec::new();
+    let mut foes: Vec<(u64, Vec3, bool, String, Option<String>, f32)> = Vec::new();
     for (e, id, info, v, mv, look, w, _, lo, .., enemy, _) in &players {
         if let Some(en) = enemy {
-            foes.push((id.0, mv.0.pos, !v.health.dead, en.wave.clone(), en.tag.clone()));
+            foes.push((id.0, mv.0.pos, !v.health.dead, en.wave.clone(), en.tag.clone(), health_share(v)));
             continue;
         }
         if !squad(info, None) {
@@ -432,14 +437,16 @@ fn run_mission(
         }
     }
     for (_, h, en) in &world.machines {
-        foes.push((h.m.id, h.m.pose.pos, h.m.alive(), en.wave.clone(), en.tag.clone()));
+        // (no trigger asks how worn a machine is)
+        foes.push((h.m.id, h.m.pose.pos, h.m.alive(), en.wave.clone(), en.tag.clone(), 1.0));
     }
     let enemies: Vec<EnemyFrame> = foes
         .iter()
-        .map(|(id, feet, alive, wave, tag)| EnemyFrame {
+        .map(|(id, feet, alive, wave, tag, health)| EnemyFrame {
             id: *id,
             feet: *feet,
             alive: *alive,
+            health: *health,
             wave,
             tag: tag.as_deref(),
         })
@@ -447,8 +454,16 @@ fn run_mission(
     let standing = foes.iter().filter(|f| f.2).count();
     let room = (cd.campaign.max_alive as usize).saturating_sub(standing);
     let open = if mf.loot.is_some() { world.loot.open_spots() } else { Vec::new() };
-    let inputs =
-        MissionInputs { tick: now, hz, squad: &frames, enemies: &enemies, open_boxes: &open, spawn_room: room };
+    let pocketed: Vec<String> = frames.iter().flat_map(|f| world.loot.pocketed(f.id)).map(str::to_string).collect();
+    let inputs = MissionInputs {
+        tick: now,
+        hz,
+        squad: &frames,
+        enemies: &enemies,
+        open_boxes: &open,
+        pocketed: &pocketed,
+        spawn_room: room,
+    };
     let events = run.tick(cd, &inputs);
 
     // ------------------------------------------------------------------ what it said
@@ -471,6 +486,21 @@ fn run_mission(
                     now,
                     living.first().copied(),
                 );
+            }
+            MissionEvent::SpawnEnemy(order) if crew_of(cd, &order).is_some() => {
+                spawn_crew(&mut world.crews, &data, cd, mode, &order, face);
+            }
+            MissionEvent::Finish(tag) => {
+                // The nearest of the squad to him; their fall is the mission's to answer (`OnSquadDown`).
+                for (e, .., enemy, _) in &players {
+                    let him = enemy.filter(|en| en.wave == tag || en.tag.as_deref() == Some(tag.as_str()));
+                    let (Some(_), Ok(mut boss)) = (him, world.bosses.get_mut(e)) else { continue };
+                    let near = living.iter().min_by(|a, b| a.1.distance(boss.home).total_cmp(&b.1.distance(boss.home)));
+                    if let Some((id, _)) = near {
+                        info!("{tag} goes for {id:x}, to end it");
+                        boss.finish(*id);
+                    }
+                }
             }
             MissionEvent::SpawnEnemy(order) => {
                 let n = next_bot_number(&numbers);
@@ -793,6 +823,62 @@ fn spawn_machine(
     }
 }
 
+fn crew_of<'a>(cd: &'a CampaignData, order: &EnemyOrder) -> Option<(&'a RoleSpec, &'a CrewRole)> {
+    let role = cd.campaign.roles.get(&order.role)?;
+    role.crew.as_ref().map(|c| (role, c))
+}
+
+/// A boss or a docker from the mission, on the campaign's enemy side, with what its role changes: its skill, and what
+/// its wreck holds.
+fn spawn_crew(
+    crews: &mut Spawns,
+    data: &GameData,
+    cd: &CampaignData,
+    mode: MatchMode,
+    order: &EnemyOrder,
+    face: Option<Vec3>,
+) {
+    let Some((role, crew)) = crew_of(cd, order) else { return };
+    let yaw = face.map_or(0.0, |f| {
+        let d = f - order.at;
+        (-d.x).atan2(-d.z)
+    });
+    let e = match crew {
+        CrewRole::Boss { crew, from_above_m, unbeatable } => {
+            let how =
+                Entrance { at: order.at, yaw, from_above_m: *from_above_m, second: None, unbeatable: *unbeatable };
+            crate::boss::spawn::boss(crews, mode, crew, how, Team::B)
+        }
+        CrewRole::Docker { crew, n } => {
+            crate::boss::spawn::docker(crews, mode, crew, *n as usize, order.at, yaw, Team::B)
+        }
+    };
+    let Some(e) = e else {
+        warn!("enemy role {}: bosses.ron has nobody like that", order.role);
+        return;
+    };
+    let mut uids = UidGen::default();
+    let carries = role.carries.iter().flat_map(|g| data.inventory.grant_items(g, data, &mut uids)).collect();
+    // On the crew's own commands: the ones that put him together run first.
+    let mut e = crews.commands.entity(e);
+    e.insert((
+        CampaignEnemy {
+            role: order.role.clone(),
+            wave: order.wave.clone(),
+            tag: order.tag.clone(),
+            behaviour: order.behaviour.clone(),
+            home: order.at,
+            lead: role.lead,
+        },
+        Carries(carries),
+    ));
+    if let Some(skill) = role.skill {
+        e.entry::<BossCrew>().and_modify(move |mut c| c.skill = skill);
+    }
+    // He has no guards to lose here: he hunts from the start.
+    e.entry::<Boss>().and_modify(|mut b| b.hunting = true);
+}
+
 /// An enemy from the mission: a seat bot on team B with its role's gun and health, facing `face` (the squad).
 #[allow(clippy::too_many_arguments)]
 fn spawn_enemy(
@@ -867,7 +953,7 @@ mod tests {
         let l = loadout_from_choice(&data, &kit, MatchMode::Campaign).expect("the LOANER kit is a campaign loadout");
         assert!(l.sidearm.is_some(), "the kit's sidearm (a carrier holds it)");
         for (id, role) in &cd.campaign.roles {
-            if role.machine.is_some() {
+            if role.machine.is_some() || role.crew.is_some() {
                 continue;
             }
             let c = enemy_choice(&data, role);
@@ -900,6 +986,8 @@ mod tests {
             .insert_resource(Data(std::sync::Arc::new(GameData::embedded())))
             .insert_resource(Cli::default())
             .insert_resource(LocalTimeline::default())
+            .insert_resource(crate::boss::Bosses(std::sync::Arc::new(vetf_sim::boss::BossesFile::embedded())))
+            .init_resource::<crate::boss::spawn::CrewNumbers>()
             .add_systems(Update, (pick_mission, run_mission));
         app.update();
         app.update();

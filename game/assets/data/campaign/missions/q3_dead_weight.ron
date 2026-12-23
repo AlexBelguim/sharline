@@ -1,0 +1,174 @@
+// QUEST 3, DEAD WEIGHT: the third tutorial quest, played alone and offline (the design is the doc "The first four
+// quests"). Harbour Front, about 10 minutes. It ends with the player's death, always.
+//
+// Land at Berth 1's west end with a lent kit; two dockers in the yard; take a link chip off one of them and put it in the
+// link pocket; the dockers' tally on the freight shed's deck; run back to the pad, which starts to warm and goes dark;
+// THE STEVEDORE comes down off the yard crane. He cannot be beaten: worn down or out of patience, he drags the player in
+// and destroys the frame. A fall to him sooner ends it the same way (`last_stand`: no new pod, no checkpoint).
+//
+// The intro has shown the player the jar and the hive's ship. Nothing here may give away that the voice on the radio is
+// a copy of the player, that the colonists are alive, or that the hive planted the colony.
+// The surprise (the dockers were minds like the player, left behind) is a PROPOSAL the user has not picked yet. It is only
+// in the radio lines pell_q3_chip, pell_q3_tally and pell_q3_jar, and in the intel q3_shift_tally.
+// Every line, place and number is a DRAFT to tune in playtests.
+//
+// Positions: the design frame (x east, y north, z up, metres); yaw in degrees (0 faces east, counter-clockwise).
+(
+    id: "q3_dead_weight",
+    map: "harbour_front",
+    title: "DEAD WEIGHT",
+    brief: "Something in the yard still works its shifts, and it carries guns. Find out who they are, take what they carry, and get out by the pad on Berth 1.",
+    enemies: ["Dockers"],
+    players: (min: 1, max: 1),
+    kit: "c1_loaner",
+    // Berth 1's west end, looking east
+    drop: (rect: (5.0, 42.0, 9.0, 47.0), z: 0.0, yaw: 0.0),
+    props: [
+        (id: "berth_pad", prop: BeamPad, at: (22.0, 58.0, 0.0), yaw: 90.0),
+        // on the storage deck, against the west wall
+        (id: "tally_board", prop: TallyBoard, at: (7.3, -43.0, 3.3), yaw: 0.0),
+    ],
+    places: {
+        // where a frame that fell comes back
+        "respawn_chip": (6.0, 43.0, 0.0),
+        "respawn_tally": (11.0, 6.0, 0.0),
+        "respawn_pad": (11.0, 6.0, 0.0),
+    },
+    spawn_points: {
+        "yard": [(46.0, 36.0, 0.0), (59.0, 36.0, 0.0)],
+        "yard_east": [(59.0, 36.0, 0.0)],
+        // the yard's north edge, before the pad, clear of everything the yard crane carries
+        "crane": [(40.0, 50.0, 0.0)],
+    },
+    in_plain_sight: ["crane"],
+    intel: [
+        // in front of the board
+        (id: "q3_shift_tally", at: (7.9, -43.0, 3.3)),
+    ],
+    // (no boxes of its own: it is on so that wrecks and the link pocket are there)
+    loot: Some((boxes: [])),
+    stages: [
+        (
+            id: "yard",
+            objectives: [
+                (
+                    id: "yard",
+                    label: "GO INTO THE YARD",
+                    marker: Some("YARD"),
+                    kind: Reach(zone: (at: (52.5, 30.0, 0.0), half: Some((14.0, 14.0)))),
+                ),
+                (
+                    id: "dockers",
+                    label: "PUT DOWN THE TWO DOCKERS",
+                    kind: Survive(waves: ["dockers"]),
+                    hint: Some("They shoot back · keep something between you and them"),
+                ),
+            ],
+            on: [
+                (OnStageStart, [Radio("pell_q3_land")]),
+                (OnKilled("dockers", 1), [Radio("pell_q3_one")]),
+                (OnStageDone, [Checkpoint]),
+            ],
+        ),
+        (
+            id: "chip",
+            objectives: [
+                (
+                    id: "chip",
+                    label: "PUT A DOCKER'S LINK CHIP IN YOUR LINK POCKET",
+                    kind: Do(Pocket("link_chip")),
+                    hint: Some("Search a docker's wreck with {Interact} · drag the chip into the link pocket"),
+                ),
+            ],
+            on: [
+                (OnTimer(1.0), [Radio("pell_q3_search")]),
+                (OnStageDone, [Checkpoint, Radio("pell_q3_chip")]),
+            ],
+        ),
+        (
+            id: "tally",
+            objectives: [
+                (
+                    id: "tally",
+                    label: "FIND WHERE THE DOCKERS KEEP THEIR SHIFTS",
+                    marker: Some("FREIGHT SHED"),
+                    kind: Intel(ids: ["q3_shift_tally"]),
+                    hint: Some("Up the stair in the freight shed · look at the tally and press {Interact}"),
+                ),
+            ],
+            on: [
+                (OnTimer(7.0), [Radio("pell_q3_shed")]),
+                (OnStageDone, [Checkpoint, Radio("pell_q3_tally")]),
+            ],
+        ),
+        (
+            id: "pad",
+            objectives: [
+                (
+                    // it never gets to beam: the power goes before it is warm
+                    id: "pad",
+                    label: "GET BACK TO THE PAD AND HOLD IT",
+                    marker: Some("BEAM PAD"),
+                    kind: DefendStation(station: "berth_pad", warm_s: Some(25.0), window_s: Some(30.0)),
+                    hint: Some("Stay near the pad while it warms up"),
+                ),
+            ],
+            on: [
+                (OnTimer(9.0), [Radio("pell_q3_back")]),
+                (OnObjective("pad", Progress(0.2)), [Spawn("winchman")]),
+                (OnObjective("pad", Progress(0.6)), [
+                    Banner("THE PAD HAS LOST POWER"),
+                    Radio("pell_q3_dark"),
+                    Objective("pad", Complete),
+                ]),
+            ],
+        ),
+        (
+            id: "stevedore",
+            last_stand: true,
+            objectives: [
+                (
+                    id: "stand",
+                    label: "STAY ALIVE",
+                    kind: Survive(waves: ["boss"]),
+                    hint: Some("Get behind something when he swings the hook"),
+                ),
+            ],
+            on: [
+                (OnTimer(3.0), [Radio("pell_q3_boss")]),
+                (OnWorn("stevedore", 0.7), [Finish("stevedore")]),
+                (OnTimer(80.0), [Finish("stevedore")]),
+                (OnSquadDown, [Objective("stand", Complete)]),
+                // should his hook never get there, the quest still ends
+                (OnTimer(130.0), [EndMission(Won)]),
+            ],
+        ),
+        (
+            // the frame is gone: only PELL's last words, then the debrief
+            id: "jar",
+            last_stand: true,
+            objectives: [
+                // (nobody is left to do it: the timer ends the quest)
+                (id: "wake", label: "LINK LOST", kind: Do(Jump)),
+            ],
+            on: [
+                (OnTimer(1.5), [Radio("pell_q3_jar")]),
+                (OnTimer(8.0), [Radio("pell_q3_pocket")]),
+                (OnTimer(14.0), [EndMission(Won)]),
+            ],
+        ),
+    ],
+    waves: {
+        "dockers": (spawns: [
+            (role: "lasher", count: 1, at: ["yard"], behaviour: Guard, fixed: true),
+            (role: "tallyman", count: 1, at: ["yard"], behaviour: Guard, fixed: true),
+        ]),
+        "winchman": (spawns: [
+            (role: "winchman", count: 1, at: ["yard_east"], behaviour: Attack("pad"), fixed: true),
+        ]),
+        "boss": (spawns: [
+            (role: "stevedore", count: 1, at: ["crane"], behaviour: Guard, tag: Some("stevedore"), fixed: true),
+        ]),
+    },
+    rewards: (crates_per_objective: 0, first_clear: []),
+)

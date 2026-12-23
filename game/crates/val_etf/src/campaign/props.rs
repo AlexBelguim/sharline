@@ -77,7 +77,7 @@ fn sync_props(
     let mut consoles = ArtMesh::default();
     for p in &m.props {
         match p.prop {
-            PropKind::Console => prop_art(&mut consoles, p),
+            PropKind::Console | PropKind::TallyBoard => prop_art(&mut consoles, p),
             PropKind::BeamPad => {
                 let yaw = ((p.yaw / 90.).round() * 90.).to_radians();
                 let base = Mat4::from_translation(Vec3::new(p.at.0, p.at.1, p.at.2)) * Mat4::from_rotation_z(yaw);
@@ -148,6 +148,7 @@ pub(crate) fn uplink(server: &AssetServer, base: Mat4, seed: u32) -> impl Bundle
 pub fn prop_art(a: &mut ArtMesh, p: &Prop) {
     let mesh = match p.prop {
         PropKind::Console => mission::console_mesh(),
+        PropKind::TallyBoard => mission::tally_mesh(),
         PropKind::BeamPad => mission::receiver_mesh(p.at.0.to_bits().rotate_left(7) ^ p.at.1.to_bits()),
     };
     let yaw = ((p.yaw / 90.0).round() * 90.0).to_radians();
@@ -191,8 +192,9 @@ mod tests {
     #[test]
     fn the_props_are_drawn_on_their_collision() {
         let d = super::super::data();
-        let m = d.mission("c1_night_shift").unwrap();
-        for p in &m.props {
+        let (c1, q3) = (d.mission("c1_night_shift").unwrap(), d.mission("q3_dead_weight").unwrap());
+        assert!(q3.props.iter().any(|p| p.prop == PropKind::TallyBoard));
+        for p in c1.props.iter().chain(&q3.props) {
             let mut a = ArtMesh::default();
             prop_art(&mut a, p);
             assert!(a.triangles() > 300, "{} has art", p.id);

@@ -16,7 +16,7 @@ use crate::harbour::kit::Local;
 use crate::harbour::mesh::ArtMesh;
 use bevy::math::{Quat, Vec3};
 use std::f32::consts::TAU;
-use vetf_sim::campaign::props::{CONSOLE, CONSOLE_SCREEN, LOCK_X, PAD_R, SPINDLE};
+use vetf_sim::campaign::props::{CONSOLE, CONSOLE_SCREEN, LOCK_X, PAD_R, SPINDLE, TALLY};
 use vetf_sim::kit::KitCtx;
 use vetf_sim::kit::solids::mission_m::*;
 
@@ -58,6 +58,52 @@ fn foot(corner: (f32, f32), size: (f32, f32, f32)) -> Local {
 pub fn console_mesh() -> ArtMesh {
     let mut m = ArtMesh::default();
     console(&mut m, &foot((-CONSOLE.1 / 2.0, -CONSOLE.0 / 2.0), (CONSOLE.1, CONSOLE.0, CONSOLE.2 + CONSOLE_SCREEN.1)));
+    m.set_flat();
+    m
+}
+
+/// The dockers' tally in its foot frame (the board's middle on the ground at the origin, its face to +x): a steel sheet
+/// in a frame, with rows of chalk strokes, four and a bar across. The rows start straight and full, and come apart
+/// lower down.
+pub fn tally_mesh() -> ArtMesh {
+    let mut m = ArtMesh::default();
+    let (w, d, h) = TALLY;
+    let l = foot((-d / 2.0, -w / 2.0), (d, w, h));
+    let face = d * 0.6;
+    l.cuboid(&mut m, STEEL_DARK, 0.0, 0.04, 0.04, face, w - 0.04, h - 0.04);
+    for (t0, t1, z0, z1) in
+        [(0.0, w, 0.0, 0.06), (0.0, w, h - 0.06, h), (0.0, 0.06, 0.06, h - 0.06), (w - 0.06, w, 0.06, h - 0.06)]
+    {
+        l.cuboid(&mut m, STEEL, 0.0, t0, z0, d, t1, z1);
+    }
+    let mut n = 0u32;
+    let mut roll = || {
+        n += 1;
+        crate::harbour::mesh::hash01(n as f32 * 1.7, n as f32 * 0.31, 41)
+    };
+    let (rows, groups) = (11, 13);
+    for r in 0..rows {
+        // 0 at the top, 1 at the last row
+        let worn = r as f32 / (rows - 1) as f32;
+        let top = h - 0.14 - r as f32 * 0.16;
+        for g in 0..groups {
+            let t = 0.13 + g as f32 * 0.182;
+            if roll() < worn * worn * 0.45 {
+                continue;
+            }
+            let drop = (roll() - 0.5) * 0.05 * worn;
+            for k in 0..4 {
+                let a = t + k as f32 * 0.032 + (roll() - 0.5) * 0.016 * worn;
+                let len = 0.1 * (1.0 - roll() * 0.5 * worn);
+                l.cuboid(&mut m, Paint::QuayCap, face, a, top + drop - len, face + 0.004, a + 0.009, top + drop);
+            }
+            // lower down some are never closed
+            if roll() > worn * 0.8 {
+                let z = top + drop - 0.055;
+                l.cuboid(&mut m, Paint::QuayCap, face + 0.004, t - 0.012, z, face + 0.008, t + 0.118, z + 0.009);
+            }
+        }
+    }
     m.set_flat();
     m
 }

@@ -14,6 +14,8 @@ use glam::Vec3;
 pub const CONSOLE: (f32, f32, f32) = (1.2, 0.6, 1.05);
 /// The screen block on the desk's back half: its depth and how far it stands above the desk.
 pub const CONSOLE_SCREEN: (f32, f32) = (0.25, 0.55);
+/// The tally board: width (across its face), depth, height (m).
+pub const TALLY: (f32, f32, f32) = (2.6, 0.12, 2.0);
 /// Keep the old 4.725 m placement footprint. The two parts lie aft of the open lock point.
 pub const PAD_R: f32 = 2.0;
 pub const LOCK_X: f32 = 2.725;
@@ -36,6 +38,10 @@ pub fn local_boxes(kind: PropKind) -> Vec<Local> {
                 (Vec3::new(-w / 2.0, 0.0, -d / 2.0), Vec3::new(w / 2.0, h, d / 2.0)),
                 (Vec3::new(-w / 2.0 + 0.05, h, -d / 2.0), Vec3::new(w / 2.0 - 0.05, h + sh, -d / 2.0 + sd)),
             ]
+        }
+        PropKind::TallyBoard => {
+            let (w, d, h) = TALLY;
+            vec![(Vec3::new(-w / 2.0, 0.0, -d / 2.0), Vec3::new(w / 2.0, h, d / 2.0))]
         }
         PropKind::BeamPad => SPINDLE
             .into_iter()
@@ -77,7 +83,7 @@ pub fn brushes(m: &MissionFile) -> Vec<Brush> {
         .iter()
         .flat_map(|p| {
             let kind = match p.prop {
-                PropKind::Console => BrushKind::SolidNonWalkable,
+                PropKind::Console | PropKind::TallyBoard => BrushKind::SolidNonWalkable,
                 PropKind::BeamPad => BrushKind::Solid,
             };
             boxes(p).into_iter().map(move |(a, b)| Brush::cuboid(a, b, kind))
@@ -90,6 +96,7 @@ pub fn use_point(p: &Prop) -> Vec3 {
     let at = bevy(p.at);
     match p.prop {
         PropKind::Console => at + Vec3::Y * (CONSOLE.2 + 0.3),
+        PropKind::TallyBoard => at + Vec3::Y * (TALLY.2 * 0.7),
         PropKind::BeamPad => at,
     }
 }

@@ -69,7 +69,7 @@
             number: 0,
             title: "FIRST DAYS",
             maps: ["harbour_front"],
-            missions: ["q1_nobody_home", "q2_still_running"],
+            missions: ["q1_nobody_home", "q2_still_running", "q3_dead_weight"],
         ),
     ],
     loaner_kits: {
@@ -98,5 +98,15 @@
         // The port's machines as they are.
         "skitter": (name: "SKITTER", machine: Some(Skitter)),
         "hound": (name: "HOUND", machine: Some(Hound)),
+        // THE STEVEDORE's dockers (`bosses.ron`: their guns, health and shields), easier here than in a raid, each with
+        // his link chip on him.
+        "lasher": (name: "LASHER", crew: Some(Docker(crew: "stevedore", n: 0)), skill: Some(Regular),
+            carries: [(item: Key("link_chip"), count: 1)]),
+        "tallyman": (name: "TALLYMAN", crew: Some(Docker(crew: "stevedore", n: 1)), skill: Some(Regular),
+            carries: [(item: Key("link_chip"), count: 1)]),
+        "winchman": (name: "WINCHMAN", crew: Some(Docker(crew: "stevedore", n: 2)), skill: Some(Regular)),
+        // The boss of quest 3, down off the crane: nobody beats him there.
+        "stevedore": (name: "THE STEVEDORE", crew: Some(Boss(crew: "stevedore", from_above_m: 11.0, unbeatable: true)),
+            lead: true),
     },
 )

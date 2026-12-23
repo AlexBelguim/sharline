@@ -158,6 +158,12 @@ pub struct RoleSpec {
     /// A Caretakers' machine (`machines.ron`) in place of a seat bot: it has no gun of its own here.
     #[serde(default)]
     pub machine: Option<Kind>,
+    /// A boss or one of his dockers (`bosses.ron`), with the gun, health and shield it has there.
+    #[serde(default)]
+    pub crew: Option<CrewRole>,
+    /// What it carries besides its gear, for whoever searches its wreck.
+    #[serde(default)]
+    pub carries: Vec<Grant>,
     /// Its gun (`weapons.ron` id) and sidearm.
     #[serde(default)]
     pub weapon: String,
@@ -172,6 +178,30 @@ pub struct RoleSpec {
     /// A boss or lead frame (its name and health bar show while it fights).
     #[serde(default)]
     pub lead: bool,
+}
+
+/// Who of a boss's crew (`bosses.ron` `crews`) a role is.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum CrewRole {
+    /// The boss: he comes down on his wire from `from_above_m` over his spawn point (0: he stands there) and hunts the
+    /// squad. `unbeatable`: no part of him drops below his crew's `tutorial_floor`.
+    Boss {
+        crew: String,
+        #[serde(default)]
+        from_above_m: f32,
+        #[serde(default)]
+        unbeatable: bool,
+    },
+    /// His docker number `n` (from 0).
+    Docker { crew: String, n: u8 },
+}
+
+impl CrewRole {
+    pub fn crew(&self) -> &str {
+        match self {
+            CrewRole::Boss { crew, .. } | CrewRole::Docker { crew, .. } => crew,
+        }
+    }
 }
 
 fn one() -> f32 {
@@ -425,6 +455,8 @@ pub enum PropKind {
     BeamPad,
     /// A control console (INTERACT).
     Console,
+    /// A steel sheet leaning on a wall, its face full of chalked shifts (quest 3).
+    TallyBoard,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -552,9 +584,11 @@ pub enum Deed {
     Watch,
     /// Have the shield tank full: a vial pours it up, and a tank nobody hit counts as it is.
     FillShield,
+    /// Have the key item with this id in the link pocket, which a death does not take.
+    Pocket(String),
 }
 
-/// A set of deeds a frame does in one tick (every [`Deed`] but SEARCH), a bit each.
+/// A set of deeds a frame does in one tick (every [`Deed`] but SEARCH and POCKET), a bit each.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Deeds(pub u16);
 
@@ -575,7 +609,7 @@ impl Deeds {
         }
     }
 
-    /// Whether `d` is among them (never for a SEARCH: the run remembers the boxes).
+    /// Whether `d` is among them (never for a SEARCH or a POCKET: [`super::run::MissionInputs`] tells those).
     pub fn has(self, d: &Deed) -> bool {
         let bit = match d {
             Deed::Jump => Self::JUMP,
@@ -587,7 +621,7 @@ impl Deeds {
             Deed::MagCheck => Self::MAG_CHECK,
             Deed::Watch => Self::WATCH,
             Deed::FillShield => Self::FILL_SHIELD,
-            Deed::Search(_) => return false,
+            Deed::Search(_) | Deed::Pocket(_) => return false,
         };
         self.0 & bit.0 != 0
     }
@@ -660,6 +694,8 @@ pub enum Trigger {
     OnTimer(f32),
     /// `count` enemies with this tag (their wave's id, or the spawn's own tag) are down.
     OnKilled(String, u16),
+    /// An enemy with this tag still stands, with at most this share of its health left (0 to 1).
+    OnWorn(String, f32),
     /// Every squad frame is down at once.
     OnSquadDown,
     /// A flag was set.
@@ -702,6 +738,8 @@ pub enum Action {
     Intel(String),
     SetFlag(String),
     EndMission(Ending),
+    /// The boss with this tag ends it: his next hook takes a squad frame, whatever its health (`boss::host`).
+    Finish(String),
 }
 
 /// One stage: objectives, and when-then pairs.
@@ -714,6 +752,9 @@ pub struct Stage {
     /// The stage is done when any one required objective is (`false`: all of them).
     #[serde(default)]
     pub any: bool,
+    /// A fall here is part of the story: nobody drops again and the squad down is no wipe (`OnSquadDown` goes on).
+    #[serde(default)]
+    pub last_stand: bool,
 }
 
 /// How a wave enemy behaves (CAMPAIGN.md 7.3): it guards where it spawned, guards a tagged enemy (a lead's guards
@@ -815,6 +856,9 @@ pub struct MissionFile {
     /// Named lists of enemy spawn points.
     #[serde(default)]
     pub spawn_points: BTreeMap<String, Vec<P3>>,
+    /// Spawn point lists the landing may see: whoever uses them comes long after it (a boss off his crane).
+    #[serde(default)]
+    pub in_plain_sight: Vec<String>,
     #[serde(default)]
     pub movers: BTreeMap<String, MoverSetup>,
     pub stages: Vec<Stage>,

@@ -166,7 +166,7 @@ pub fn mission(d: &CampaignData, key: &str, m: &MissionFile) -> Vec<String> {
                 Trigger::OnMover(mv, _) if !m.movers.contains_key(mv) => {
                     say(format!("stage {}: a trigger on mover {mv}, which the mission does not set up", st.id))
                 }
-                Trigger::OnKilled(tag, _) if !tags.contains(&tag.as_str()) => {
+                Trigger::OnKilled(tag, _) | Trigger::OnWorn(tag, _) if !tags.contains(&tag.as_str()) => {
                     say(format!("stage {}: unknown enemy tag {tag}", st.id))
                 }
                 _ => {}
@@ -175,7 +175,9 @@ pub fn mission(d: &CampaignData, key: &str, m: &MissionFile) -> Vec<String> {
                 match a {
                     Action::Radio(l) if !d.radio.lines.contains_key(l) => say(format!("unknown radio line {l}")),
                     Action::Spawn(w) if !m.waves.contains_key(w) => say(format!("unknown wave {w}")),
-                    Action::Despawn(t) if !tags.contains(&t.as_str()) => say(format!("unknown enemy tag {t}")),
+                    Action::Despawn(t) | Action::Finish(t) if !tags.contains(&t.as_str()) => {
+                        say(format!("unknown enemy tag {t}"))
+                    }
                     Action::StartMover(mv, s) if !m.movers.contains_key(mv) || !script_ok(mv, s) => {
                         say(format!("unknown mover {mv} or script {s}"))
                     }
@@ -251,7 +253,11 @@ pub fn against_game(d: &CampaignData, game: &crate::GameData) -> Vec<String> {
         }
     }
     for (id, r) in &d.campaign.roles {
-        for w in std::iter::once(&r.weapon).chain(r.sidearm.as_ref()).filter(|_| r.machine.is_none()) {
+        let own_gun = r.machine.is_none() && r.crew.is_none();
+        for g in r.carries.iter().filter(|g| !game.inventory.grant_ok(g, game)) {
+            bad.push(format!("campaign.ron: role {id}: {:?} is not a real item", g.item));
+        }
+        for w in std::iter::once(&r.weapon).chain(r.sidearm.as_ref()).filter(|_| own_gun) {
             if game.weapon(w).is_none_or(|w| w.hidden) {
                 bad.push(format!("campaign.ron: role {id}: unknown gun {w}"));
             }
@@ -314,7 +320,7 @@ pub fn on_level(m: &MissionFile, level: &Level) -> Vec<String> {
     // A wave enemy must not appear in plain sight of the squad's drop.
     let eye = Vec3::Y * 1.6;
     let drop = m.drop.points(5, 4.0);
-    for (list, pts) in &m.spawn_points {
+    for (list, pts) in m.spawn_points.iter().filter(|(l, _)| !m.in_plain_sight.contains(l)) {
         for p in pts {
             let a = bevy(*p) + eye;
             if drop.iter().any(|q| level.world.line_of_sight(a, *q + eye)) {

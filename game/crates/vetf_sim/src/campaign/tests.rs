@@ -72,6 +72,9 @@ struct Sim {
     next_enemy: u64,
     room: usize,
     open_boxes: Vec<String>,
+    pocketed: Vec<String>,
+    /// Every enemy's share of its health.
+    worn: f32,
     log: Vec<MissionEvent>,
 }
 
@@ -106,6 +109,8 @@ impl Sim {
             next_enemy: 100,
             room: 6,
             open_boxes: Vec::new(),
+            pocketed: Vec::new(),
+            worn: 1.0,
             log: Vec::new(),
         }
     }
@@ -124,6 +129,7 @@ impl Sim {
                 id: *id,
                 feet: *feet,
                 alive: *alive,
+                health: self.worn,
                 wave,
                 tag: tag.as_deref(),
             })
@@ -134,6 +140,7 @@ impl Sim {
             squad: &self.squad,
             enemies: &frames,
             open_boxes: &self.open_boxes,
+            pocketed: &self.pocketed,
             spawn_room: self.room.saturating_sub(alive),
         };
         let ev = self.run.tick(&self.d, &inputs);
@@ -726,6 +733,61 @@ fn still_running_plays_through() {
         let two = s.enemies.iter().filter(|e| e.2 && e.3 == "two_hounds").count();
         assert_eq!(two, 2);
         assert!(s.until(90.0, |s| s.won()), "{:?}", s.run.state);
+    }
+}
+
+/// QUEST 3 to its only end: the boss takes the frame once he is worn down, once his time is up, or when the player falls
+/// to him sooner. A fall before he comes is an ordinary one, and a fall to him brings no new pod.
+#[test]
+fn dead_weight_ends_with_the_boss() {
+    enum End {
+        Worn,
+        Time,
+        Fell,
+    }
+    for end in [End::Worn, End::Time, End::Fell] {
+        let mut s = Sim::new("q3_dead_weight", 1, Difficulty::Standard);
+        let done = |s: &Sim, id: &str| s.obj(id).phase == ObjPhase::Done;
+        s.run_s(0.2);
+        s.all_to(bevy((52.5, 30.0, 0.0)));
+        assert!(s.until(10.0, |s| s.enemies.len() == 2), "{:?}", s.enemies);
+        assert!(s.run.may_respawn(&s.d, 1));
+        s.kill_all_enemies();
+        s.run_s(0.2);
+        assert!(done(&s, "dockers") && !done(&s, "chip"));
+        s.pocketed = vec!["another_key".into()];
+        s.run_s(0.2);
+        assert!(!done(&s, "chip"));
+        s.pocketed = vec!["link_chip".into()];
+        s.run_s(0.2);
+        assert!(done(&s, "chip"));
+        let (i, _) = s.m().objective_index("tally").unwrap();
+        let tally = s.run.state.objective_point(s.m(), i, &|_| None).expect("the tally is marked");
+        s.face(0, tally);
+        s.squad[0].pressed = true;
+        s.run_s(0.2);
+        assert!(done(&s, "tally"), "{:?}", s.run.state.objectives);
+        let pad = s.point("berth_pad");
+        s.all_to(pad);
+        assert!(s.until(40.0, |s| s.enemies.iter().any(|e| e.2 && e.4.as_deref() == Some("stevedore"))));
+        assert!(!s.won() && !s.run.may_respawn(&s.d, 1));
+        let finishing = |s: &Sim| s.log.contains(&MissionEvent::Finish("stevedore".into()));
+        s.run_s(5.0);
+        assert!(!finishing(&s));
+        match end {
+            End::Worn => {
+                s.worn = 0.6;
+                s.run_s(0.2);
+                assert!(finishing(&s));
+            }
+            End::Time => assert!(s.until(90.0, finishing)),
+            End::Fell => {}
+        }
+        s.squad[0].alive = false;
+        s.run_s(1.0);
+        assert!(!s.won(), "the last words first");
+        assert!(s.until(20.0, |s| s.won()), "{:?}", s.run.state);
+        assert_eq!(s.run.state.restarts, 0);
     }
 }
 

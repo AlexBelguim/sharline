@@ -146,6 +146,10 @@ pub fn down_line(s: &MissionState, me: u64) -> String {
     if s.beamed(me) {
         return "BEAMED UP · WAITING FOR THE SQUAD".into();
     }
+    let stage = data().mission(&s.mission).and_then(|m| m.stages.get(s.stage as usize));
+    if stage.is_some_and(|st| st.last_stand) {
+        return "FRAME LOST".into();
+    }
     match data().campaign.difficulty(s.difficulty).respawn_s {
         Some(_) => "FRAME DOWN · A NEW POD IS ON ITS WAY".into(),
         None => "FRAME DOWN · NO NEW FRAME AT THIS DIFFICULTY".into(),
@@ -774,6 +778,7 @@ mod tests {
             squad: &squad,
             enemies: &[],
             open_boxes: &[],
+            pocketed: &[],
             spawn_room: 6,
         };
         run.tick(&d, &inputs);
@@ -822,6 +827,7 @@ mod tests {
                 squad: &f,
                 enemies: &[],
                 open_boxes: &[],
+                pocketed: &[],
                 spawn_room: 6,
             };
             run.tick(&d, &inputs);
@@ -855,6 +861,7 @@ mod tests {
             squad: &[],
             enemies: &[],
             open_boxes: &[],
+            pocketed: &[],
             spawn_room: 6,
         };
         run.tick(&d, &inputs);

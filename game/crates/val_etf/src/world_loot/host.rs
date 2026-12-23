@@ -461,6 +461,14 @@ impl HostLoot {
         items
     }
 
+    /// The key items in `player`'s link pocket.
+    pub fn pocketed(&self, player: u64) -> impl Iterator<Item = &str> {
+        self.carriers.get(&player).into_iter().flat_map(|c| &c.inv.link.items).filter_map(|p| match &p.item.kind {
+            vetf_sim::inventory::ItemKind::Key(id) => Some(id.as_str()),
+            _ => None,
+        })
+    }
+
     /// Two finds for `player`: a key in the link pocket and one in the bay.
     #[cfg(test)]
     pub fn give_for_test(&mut self, player: u64) {

@@ -165,6 +165,8 @@ pub struct EnemyFrame<'a> {
     pub id: u64,
     pub feet: Vec3,
     pub alive: bool,
+    /// The share of its health left (0 to 1).
+    pub health: f32,
     pub wave: &'a str,
     pub tag: Option<&'a str>,
 }
@@ -179,6 +181,8 @@ pub struct MissionInputs<'a> {
     pub enemies: &'a [EnemyFrame<'a>],
     /// The mission's loot boxes a squad frame has open.
     pub open_boxes: &'a [String],
+    /// The key items in the squad's link pockets.
+    pub pocketed: &'a [String],
     /// How many more enemies may stand now (the seats left, within `campaign.ron` `max_alive`).
     pub spawn_room: usize,
 }
@@ -233,6 +237,8 @@ pub enum MissionEvent {
     },
     /// A frame beamed up from the pad (the game takes it out of play).
     Beamed(u64),
+    /// The boss with this tag takes a squad frame with his finishing hook.
+    Finish(String),
     Checkpoint(u8),
     /// The squad wiped: back to the checkpoint's stage (the game brings everyone back in by pod).
     Restarted(u8),
@@ -345,8 +351,16 @@ impl MissionRun {
         self.pending.len()
     }
 
+    /// Whether the stage it is in is one the squad may fall in for good ([`super::file::Stage::last_stand`]).
+    pub fn last_stand(&self, m: &MissionFile) -> bool {
+        m.stages.get(self.state.stage as usize).is_some_and(|s| s.last_stand)
+    }
+
     /// Whether player `id` may drop again after a death (its frames at this difficulty).
     pub fn may_respawn(&self, data: &CampaignData, id: u64) -> bool {
+        if data.mission(&self.state.mission).is_some_and(|m| self.last_stand(m)) {
+            return false;
+        }
         let d = data.campaign.difficulty(self.state.difficulty);
         d.respawn_s.is_some() && d.frames_per_player.is_none_or(|f| self.frames_used.get(&id).copied().unwrap_or(0) < f)
     }
@@ -467,6 +481,7 @@ impl MissionRun {
         // A wipe: everyone in play down and nobody may drop again.
         let in_play: Vec<&SquadFrame> = inputs.squad.iter().filter(|f| !self.state.beamed(f.id)).collect();
         if !in_play.is_empty()
+            && !self.last_stand(m)
             && in_play.iter().all(|f| !f.alive)
             && in_play.iter().all(|f| !self.may_respawn(data, f.id))
         {
@@ -867,6 +882,7 @@ impl MissionRun {
                 ObjectiveKind::Do(deed) => {
                     let done = match deed {
                         Deed::Search(id) => self.searched.contains(id),
+                        Deed::Pocket(key) => inputs.pocketed.contains(key),
                         d => in_play.iter().any(|f| f.deeds.has(d)),
                     };
                     if done {
@@ -919,6 +935,10 @@ impl MissionRun {
                 },
                 Trigger::OnTimer(s) => self.stage_s >= *s,
                 Trigger::OnKilled(tag, n) => self.killed(tag) >= *n,
+                Trigger::OnWorn(tag, share) => inputs
+                    .enemies
+                    .iter()
+                    .any(|e| e.alive && e.health <= *share && (e.wave == tag || e.tag == Some(tag.as_str()))),
                 Trigger::OnSquadDown => squad_down,
                 Trigger::OnFlag(f) => self.state.flags.contains(f),
             };
@@ -983,6 +1003,7 @@ impl MissionRun {
                     }
                 }
                 Action::EndMission(how) => self.end(*how, inputs.tick, ev),
+                Action::Finish(tag) => ev.push(MissionEvent::Finish(tag.clone())),
             }
             if self.state.over() {
                 return;
