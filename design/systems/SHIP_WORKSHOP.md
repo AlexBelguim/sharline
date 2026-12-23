@@ -5,6 +5,9 @@
 create the frames, items for upgrades to link broadcasts and range etc, safe pocket space, but like the machines should
 always need loot right?"
 
+**Progression (proposal, 2026-12-23, waiting for Alex):** machines, levels, costs, quest rewards and the research behind
+them are in https://claude.ai/artifact/UqumNvUW3ie5tyQJd7JSNH. This file changes once Alex has answered.
+
 Concept pictures: `art/briefs/ship_vault/` (01 the ship, 02 the jar, 03 the workshop; local Krea2, seed 21).
 
 ## What the docs said before this
