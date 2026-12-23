@@ -21,6 +21,9 @@ pub(super) fn staff(k: &mut Kit) {
     plan.patch(Rect::new(125.0, -59.9, 143.0, -47.0), L::Gravel);
     plan.patch(Rect::new(109.0, -23.0, 127.0, -18.1), L::Paving);
     plan.patch(SUBSTATION, L::Gravel);
+    for r in [SWITCH_HOUSE, CANTEEN, LOCKERS] {
+        plan.patch(r, L::Floor);
+    }
     k.ground(&plan);
 
     // the canteen, the Bait Box: tables in front, the kitchen behind its hatch

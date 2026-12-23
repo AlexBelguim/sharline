@@ -307,7 +307,7 @@ pub(super) fn stores_gangway(k: &mut Kit) {
     k.with(Gangway, |b| stair(b, g, 0.0, DECK_Z, Dir::West));
     k.solid(Landing, h, DECK_Z - DECK_SLAB, DECK_Z, L::Metal);
     let low = BOTTOM - 1.0;
-    k.clip(Rect::new(h.x0, QUAY_EDGE + 0.6, g.x1, g.y0), low, DECK_Z + 1.2);
+    k.stair_rail(g, Dir::West, h);
     k.solid(StoreRail, Rect::new(h.x0, h.y0, g.x0, h.y0 + 0.1), DECK_Z, DECK_Z + 1.0, L::Metal);
     k.solid(StoreRail, Rect::new(h.x0 - 0.1, h.y0, h.x0, HULL.y0), DECK_Z, DECK_Z + 1.0, L::Metal);
     k.clip(Rect::new(f.x1, QUAY_EDGE + 0.6, f.x1 + 0.3, f.y1), low, QUAY_CLIP_H);

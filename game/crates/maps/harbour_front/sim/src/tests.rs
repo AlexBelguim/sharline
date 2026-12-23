@@ -257,7 +257,13 @@ fn every_drawn_brush_has_art() {
             continue;
         }
         let drawn = yard.pieces.iter().any(|p| p.min == b.min && p.max == b.max)
-            || pieces.iter().any(|p| p.min == b.min && p.max == b.max);
+            || pieces.iter().any(|p| p.min == b.min && p.max == b.max)
+            // a solid part of a tree, a lamp post, a van (`layout::bumps`)
+            || pieces.iter().any(|p| {
+                matches!(p.role, layout::FrontRole::Equipment(_) | layout::FrontRole::Fit(..))
+                    && b.min.cmpge(p.min - Vec3::splat(0.12)).all()
+                    && b.max.cmple(p.max + Vec3::splat(0.12)).all()
+            });
         assert!(drawn, "{:?} {:?} has no art", b.look, dbox(b));
     }
 }
@@ -1290,5 +1296,40 @@ fn the_beam_pads_stand_clear() {
             let (mid, half) = ((b.min + b.max) / 2.0, (b.max - b.min) / 2.0 - Vec3::splat(0.03));
             assert!(bare.world.box_free(mid + Vec3::Y * 0.04, half), "{}: {:?} stands in something", x.id, dbox(b));
         }
+    }
+}
+
+/// What does not fill its box is solid only where it is drawn: a player walks under a tree and between a bus shelter's
+/// ends, and still bumps into the trunk.
+#[test]
+fn a_tree_is_as_solid_as_its_trunk() {
+    let l = level();
+    let free = |x: f32, y: f32, z: f32| l.world.box_free(design(x, y, z) + Vec3::Y * (HALF.y + 0.03), HALF);
+    // the round tree and the blossom at the back of the staff district (areas.rs)
+    for (x, y, trunk) in [(127.0, -57.5, 2.7), (134.5, -57.0, 2.55)] {
+        assert!(!free(x + trunk, y + trunk, 0.0), "no trunk at ({x}, {y})");
+        for (dx, dy) in [(-1.3, 0.0), (1.3, 0.0), (0.0, 1.3), (1.0, 1.0)] {
+            assert!(
+                free(x + trunk + dx, y + trunk + dy, 0.0),
+                "({x}, {y}): air stops a player {dx}, {dy} off the trunk"
+            );
+        }
+    }
+    // the bus shelter: in under its roof
+    assert!(free(127.8, -20.4, 0.0));
+}
+
+/// The gangway's rail is as high as it is drawn all the way up, and holds whoever walks along it.
+#[test]
+fn a_gangways_rail_follows_its_stair() {
+    let l = level();
+    let (g, top) = (layout::GANGWAY.0, layout::DECK_Z);
+    for k in 1..10 {
+        let x = g.x0 + (g.x1 - g.x0) * k as f32 / 10.0;
+        let z = top * k as f32 / 10.0;
+        let half = Vec3::new(0.05, 0.05, 0.3);
+        let over = design(x, g.y0 - 0.1, z + 1.75);
+        assert!(l.world.box_free(over, half), "air stops a player over the rail at x {x}");
+        assert!(!l.world.box_free(design(x, g.y0 - 0.05, z + 0.6), half), "no rail at x {x}");
     }
 }

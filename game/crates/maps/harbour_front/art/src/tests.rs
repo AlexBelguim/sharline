@@ -335,3 +335,79 @@ fn export_harbour_front_preview() {
     std::fs::write(dir.join("harbour.bin"), bin).unwrap();
     std::fs::write(dir.join("harbour.json"), index.to_string()).unwrap();
 }
+
+/// Writes what `assets/maps/harbour_front/audit.py` compares and `rooms.py` builds on, in the design frame: every brush
+/// that collides, the art's pieces, and the triangles the kit draws (what the models take over left out).
+#[test]
+#[ignore = "HARBOUR_LAYOUT=<folder> cargo test -p vetf_map_harbour_front_art export_the_layout -- --ignored"]
+fn export_the_layout() {
+    let dir = std::path::PathBuf::from(std::env::var("HARBOUR_LAYOUT").expect("HARBOUR_LAYOUT=<folder>"));
+    let (level, mut layout) = vetf_map_harbour_front::build_art();
+    let rect = |a: Vec3, b: Vec3| {
+        let (p, q) = (to_design(a), to_design(b));
+        (p.min(q).to_array(), p.max(q).to_array())
+    };
+    let brushes: Vec<_> = level
+        .world
+        .brushes
+        .iter()
+        .map(|b| {
+            let (lo, hi) = rect(b.min, b.max);
+            let planes: Vec<_> = b.planes.iter().map(|p| (to_design(p.normal).to_array(), p.dist)).collect();
+            serde_json::json!({ "min": lo, "max": hi, "kind": format!("{:?}", b.kind), "look": format!("{:?}", b.look), "planes": planes })
+        })
+        .collect();
+    let pieces: Vec<_> = layout
+        .pieces
+        .iter()
+        .map(|p| {
+            let (lo, hi) = rect(p.min, p.max);
+            serde_json::json!({ "role": format!("{:?}", p.role), "look": format!("{:?}", p.look), "min": lo, "max": hi, "ramp": p.ramp.is_some() })
+        })
+        .collect();
+    let yard: Vec<_> = layout
+        .yard
+        .pieces
+        .iter()
+        .map(|p| {
+            let (lo, hi) = rect(p.min, p.max);
+            serde_json::json!({ "role": format!("{:?}", p.role), "look": format!("{:?}", p.look), "min": lo, "max": hi, "ramp": p.ramp.is_some() })
+        })
+        .collect();
+    let openings: Vec<_> = layout
+        .openings
+        .iter()
+        .chain(&layout.yard.openings)
+        .map(|o| {
+            let (lo, hi) = rect(o.min, o.max);
+            serde_json::json!({ "kind": format!("{:?}", o.kind), "min": lo, "max": hi })
+        })
+        .collect();
+    let lamps: Vec<_> = works::room_lamps()
+        .into_iter()
+        .map(|(p, g)| (p.to_array(), format!("{g:?}")))
+        .chain(pieces::depot_lamps().map(|p| (p.to_array(), "Depot".into())))
+        .collect();
+    let rails: Vec<_> = layout.rails.iter().map(|&(a, b)| rect(a, b)).collect();
+    drop(berth::separate(&mut layout.yard));
+    drop(transfer::separate(&mut layout));
+    drop(ship::separate(&mut layout));
+    drop(lorries::separate(&mut layout));
+    drop(steelwork::separate(&mut layout));
+    let (art, _) = meshes_and_boxes(&layout, false);
+    let mut bin: Vec<u8> = Vec::new();
+    let mut parts = Vec::new();
+    for (far, group) in [(false, art.site()), (true, art.far)] {
+        for (paint, p) in group.parts {
+            let from = bin.len() / 36;
+            for &i in &p.indices {
+                let v = to_design(Vec3::from_array(p.positions[i as usize]));
+                bin.extend(v.to_array().iter().flat_map(|f| f.to_le_bytes()));
+            }
+            parts.push(serde_json::json!({ "paint": format!("{paint:?}"), "far": far, "from": from, "count": p.indices.len() / 3 }));
+        }
+    }
+    let out = serde_json::json!({ "brushes": brushes, "pieces": pieces, "yard": yard, "openings": openings, "rails": rails, "lamps": lamps, "drawn": parts });
+    std::fs::write(dir.join("harbour_layout.json"), out.to_string()).unwrap();
+    std::fs::write(dir.join("harbour_drawn.bin"), bin).unwrap();
+}
