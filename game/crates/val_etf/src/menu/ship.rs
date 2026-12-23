@@ -32,7 +32,7 @@ const PICTURE: Vec2 = Vec2::new(640.0, 720.0);
 const PICTURE_AT: Vec2 = Vec2::new(320.0, 520.0);
 const PICTURE_TILE: f32 = 160.0;
 /// A square's width at each jar level (`DECKS`).
-const TILES: [f32; 4] = [140.0, 124.0, 110.0, 98.0];
+const TILES: [f32; 4] = [130.0, 118.0, 107.0, 98.0];
 /// The part of the stage the pointer works the deck in, and where the words beside it start.
 const DECK_W: f32 = 1490.0;
 const WORDS: f32 = 1512.0;
@@ -783,12 +783,12 @@ impl Lay<'_> {
         ));
     }
 
-    /// A price, each part as what is in the stash of what it takes.
+    /// A price: each part it takes, with what there is of it when that is too little.
     fn price(&self, p: &mut ChildSpawnerCommands, needs: &Stock) {
         for (id, n) in needs {
             let have = self.stock.get(id).copied().unwrap_or(0);
-            let color = if have >= *n { TEAL } else { WARM };
-            self.line(p, &sentence(&named(id, *n, self.data)), &format!("{have} of {n}"), color);
+            let (text, color) = if have >= *n { (n.to_string(), TEAL) } else { (format!("{have} of {n}"), WARM) };
+            self.line(p, &sentence(&named(id, *n, self.data)), &text, color);
         }
     }
 

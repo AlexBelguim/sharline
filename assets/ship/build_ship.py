@@ -27,7 +27,7 @@ import palette as P  # noqa: E402
 OUT = os.path.join(ROOT, "game", "assets", "ui", "ship")
 TILE = 160
 # (squares, px a square)
-DECKS = {1: (8, 140), 2: (10, 124), 3: (12, 110), 4: (14, 98)}
+DECKS = {1: (8, 130), 2: (10, 118), 3: (12, 107), 4: (14, 98)}
 DECK_AT = (790, 600)
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ONLY = argv[argv.index("--only") + 1].split(",") if "--only" in argv else None
