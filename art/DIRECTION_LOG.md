@@ -1329,3 +1329,7 @@
       a small lit chevron. It sits between the red dots and the 3x prism.
     - **The thermal** gets a darker background, so bodies stand out more, and the minimap goes away while aiming through
       it. Both are the coordinator's pick after that picture, not the user's words; the user can still turn them back.
+
+92. **2026-12-23, REARVIEW and WORKFRAME can be picked.** The user, asked whether players may choose them yet: "ys let tehm".
+    Both are in `showcase.ron` beside the white robot, which stays the default and comes first. The other frames stay
+    hidden (item 84).

@@ -50,6 +50,9 @@ impl Showcase {
         for f in &mut data.frames.frames {
             f.hidden = !self.frames.contains(&f.id);
         }
+        // The picker lists them in this file's order, the default first; the hidden ones follow.
+        let place = |id: &str| self.frames.iter().position(|f| f == id).unwrap_or(usize::MAX);
+        data.frames.frames.sort_by_key(|f| place(&f.id));
     }
 
     /// Take the card from every map that is not listed. A list that names no known map changes nothing.
@@ -69,14 +72,19 @@ impl Showcase {
 mod tests {
     use super::*;
 
-    /// DIRECTION_LOG 84: the white frame and Harbour Front (and the gun range), nothing else, and nothing lost.
+    /// DIRECTION_LOG 84 and 92: the white frame, its two upgrades and Harbour Front (and the gun range), nothing else,
+    /// and nothing lost. The white frame stays the default.
     #[test]
-    fn only_the_white_frame_and_harbour_front_show() {
+    fn only_the_white_frames_and_harbour_front_show() {
         let show = Showcase::embedded();
         let mut data = GameData::embedded();
         let frames = data.frames.frames.len();
         show.apply_frames(&mut data);
-        assert_eq!(data.frames.offered_frames().map(|f| f.id.as_str()).collect::<Vec<_>>(), ["android"]);
+        assert_eq!(
+            data.frames.offered_frames().map(|f| f.id.as_str()).collect::<Vec<_>>(),
+            ["android", "rearview", "workframe"]
+        );
+        assert_eq!(data.frames.offered_or_default("workframe"), "workframe");
         assert_eq!(data.frames.offered_or_default("standard"), "android", "a saved pick of a hidden frame");
         assert_eq!(data.frames.offered_or_default(vetf_sim::frame::STANDARD), "android", "the bots' frame");
         assert_eq!(data.frames.frames.len(), frames, "the others stay in the data");
