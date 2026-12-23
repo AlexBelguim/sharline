@@ -81,7 +81,7 @@ MOCK = {f"mock_{k}": ("Turn this rough mock-up into a finished, highly detailed 
         "fill the black frame with dense finely engineered machinery, cables, cooling fins and brushed metal, and let the shells flow smoothly around the ring. One small blue accent light. Stylized hand-painted video game "
         "weapon, premium AAA quality, side view, front pointing right, plain dark navy blue studio background. No text, no logos.") for k in "abc"}
 # Second SMG round (smg_mock2.py): flowing like a P90, the orb at the front, no sight.
-MOCK.update({f"mock_{k}": ("Turn this rough mock-up into a finished, highly detailed painting of the same short compact weapon. Keep the exact overall silhouette, the smooth flowing curves, the two rounded hand holes, the swept grips, the long flat "
+MOCK.update({f"mock_{k}": ("Turn this rough mock-up into a finished, highly detailed painting of the same short compact two-handed weapon. Its whole back end is one deep, rounded, solid block with a ribbed rubber pad that rests against the shoulder: no pistol grip hangs at the back and there is no gap behind or under it. The hands go through the two rounded holes in the middle, the trigger is in the front hole. Keep the exact overall silhouette, the smooth flowing curves, the two rounded hand holes, the swept grips, the long flat "
         "finned cooling block along the top and the round white ring with the floating glossy black orb at the front. Give the flat white parts real sculpted volume: thick smooth hull shells with crisp stepped edges, panel seams, vents, tiny "
         "screws and light wear, flowing into the ring like one body; fill the black frame with dense finely engineered machinery, cables and brushed metal. " + {"d": "Right in front of the ring sits a short stubby steel muzzle. ",
         "e": "Two short white prongs reach forward out of the ring with a small empty gap between them. ", "f": "A short stubby steel muzzle at the front. "}[k] + "Nothing stands on top of the gun. One small blue accent light. Stylized hand-painted "
@@ -110,7 +110,8 @@ MINI = {k: _MG + v + _MG2 for k, v in MINI.items()}
 
 
 def room():
-    """Waits while the PC is short on memory or someone plays the game; the generator gives its memory back meanwhile."""
+    """Waits while the PC is short on memory or someone plays the game; the generator gives its memory back meanwhile. ORB_ROOM=0: whoever starts this script does that."""
+    if os.environ.get("ORB_ROOM") == "0": return
     ask = ("$g = Get-CimInstance Win32_Process -Filter \"Name='val_etf.exe'\" | ?{ $_.CommandLine -notmatch 'capture|exit-after' }; "
            "'{0} {1}' -f [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1KB), @($g).Count")
     t, freed = time.time(), False

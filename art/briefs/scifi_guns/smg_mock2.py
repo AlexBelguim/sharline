@@ -50,6 +50,8 @@ def build2(q):
     shell(im, flow([(628, 408), (672, 408), (676, 470), (664, 540), (628, 572), (570, 588), (524, 562), (584, 540), (622, 490)]), WHITE, WLOW)                                                     # grip sweep
     shell(im, flow([(820, 440), (884, 452), (892, 480), (862, 532), (806, 566), (742, 556), (790, 530), (818, 484)]), WHITE, WLOW)                                                                 # front hold sweep
     d = ImageDraw.Draw(im)
+    shell(im, flow([(236, 262), (236, 262), (262, 250), (262, 250), (268, 380), (276, 500), (276, 500), (252, 494), (252, 494), (232, 380)]), (62, 63, 67), (34, 35, 38))     # rubber shoulder pad: this end rests on the shoulder
+    for y in range(290, 480, 24): d.line([(238, y), (258, y + 3)], fill=(20, 21, 24), width=4)
     x1 = {"d": 850, "e": 850, "f": 960}[q]                                    # the long flat cooling block on top (no lit bar: it would read as an ammo gauge)
     d.rounded_rectangle((330, 204, x1, 250), 14, fill=(52, 54, 59), outline=(104, 107, 113), width=3)
     for x in range(362, x1 - 24, 17): d.rounded_rectangle((x, 212, x + 8, 243), 3, fill=(17, 18, 21))
@@ -58,7 +60,7 @@ def build2(q):
     for x, y in ((300, 300), (300, 476), (560, 286), (640, 340), (650, 430), (560, 572), (866, 470), (800, 550)):
         d.ellipse((x - 6, y - 6, x + 6, y + 6), fill=(70, 70, 72)); d.ellipse((x - 3, y - 3, x + 3, y + 3), fill=(24, 24, 26))
     d.line([(300, 420), (400, 420), (450, 372), (540, 340)], fill=(120, 118, 114), width=2)
-    d.rounded_rectangle((716, 440, 730, 492), 6, fill=(120, 121, 125))         # trigger
+    d.line([(728, 408), (722, 440), (734, 474)], fill=(140, 141, 146), width=13, joint="curve")         # trigger, hanging from the top of the front hole
     im.save(os.path.join(H, "raw", f"smg_mock_{q}.jpg"), quality=95)
 
 
