@@ -10,11 +10,20 @@
 // - `found`: what the finished quest gives to read.
 // - `mission`: a quest that is a campaign mission (data/campaign/missions), played alone and offline. It has no steps,
 //     is done when the mission is won, and does not count for the season.
+// - `film`: a quest that is a film, played over the menu. It has no steps, is done when the film ends or is skipped, and
+//     does not count for the season. The first one plays by itself on a new player's first start.
 (
     season: "Season 1",
     quests: [
         (
+            id: "good_morning", title: "Good morning", place: "On the ship",
+            film: Some("good_morning"),
+            story: "You're awake. The hive has made a short film for you: who you are, who you work for, and what is waiting below.",
+            found: "The film ends on a town by the sea, through the window of a pod. Your first job is down there.",
+        ),
+        (
             id: "nobody_home", title: "Nobody home", map: "harbour_front", place: "The town above the port",
+            after: ["good_morning"],
             mission: Some("q1_nobody_home"),
             story: "Eleven years ago everyone in this town was gone by morning. Look through the houses, take what you need, and get out by the pad on Berth 1.",
             found: "A note on the kitchen table: \"Soup is on the stove. Start without me, I only want to see why the harbour went so quiet. Back before it is cold.\"",

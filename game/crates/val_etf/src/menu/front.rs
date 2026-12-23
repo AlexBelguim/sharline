@@ -510,6 +510,8 @@ pub(super) fn start(
             MenuAction::Nav(NavItem::Play) if super::quests::mission(&state).is_some() => {
                 requests.write(NetRequest::Mission { id: super::quests::mission(&state).unwrap_or_default().into() });
             }
+            // the Quests page plays it (`quests::films`)
+            MenuAction::Nav(NavItem::Play) if super::quests::film(&state).is_some() => {}
             MenuAction::Nav(NavItem::Play) => {
                 let Some((map, id, m)) = pick(&reg, state.half, state.casual, &host.map) else { continue };
                 host.raid = state.half == Half::Extraction;

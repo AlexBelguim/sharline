@@ -76,7 +76,7 @@ impl Plugin for MenuPlugin {
                     keyboard.in_set(EscSystems::Base),
                     front::follow_options,
                     ship::pointer,
-                    (quests::actions, ship::actions),
+                    (quests::actions, quests::films, ship::actions),
                     front::start.before(host::actions),
                     (nav_actions, host::actions, join::actions),
                     (host::keys, join::keys),

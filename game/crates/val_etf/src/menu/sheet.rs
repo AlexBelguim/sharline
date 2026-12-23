@@ -16,7 +16,7 @@ pub(crate) const PAGES: [Sheet; 29] = [
     ("menu_casual", |w| front(w, Half::Casual)),
     ("menu_quests_first", |w| quest(w, 0)),
     ("menu_quests", |w| quest(w, 2)),
-    ("menu_quests_locked", |w| quest(w, 5)),
+    ("menu_quests_locked", |w| quest(w, 8)),
     ("menu_ship", |w| sample(w, Mode::Look, None)),
     ("menu_ship_machine", |w| sample(w, Mode::Look, Some(0))),
     ("menu_ship_jar", |w| sample(w, Mode::Look, Some(99))),

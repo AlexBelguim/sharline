@@ -6,12 +6,17 @@ use super::front::{
     text_button, title,
 };
 use super::{Click, Focus, FocusRing, FocusTarget, MenuAction, MenuState, NavItem, Page, ring};
+use crate::config::Cli;
+use crate::film::{FilmEnded, PlayFilm};
+use crate::first_run::FirstRun;
 use crate::quests::{Quest, QuestBook, QuestLog, Standing};
+use crate::screens::Screens;
 use crate::ui_kit::*;
 use bevy::prelude::*;
 use bevy::reflect::TypePath;
 use bevy::render::render_resource::{AsBindGroup, ShaderType};
 use bevy::shader::ShaderRef;
+use bevy::window::PrimaryWindow;
 
 pub(super) const DIM_TEXT: Color = Color::srgb(0.5, 0.545, 0.635);
 const TRACK: Color = Color::srgb(0.2, 0.271, 0.431);
@@ -63,7 +68,15 @@ pub(super) struct QuestArt {
 }
 
 pub(super) fn plugin(app: &mut App) {
-    app.add_plugins(UiMaterialPlugin::<PlaceMaterial>::default()).add_systems(Startup, load);
+    app.add_plugins(UiMaterialPlugin::<PlaceMaterial>::default())
+        .add_message::<PlayFilm>()
+        .add_message::<FilmEnded>()
+        .add_systems(
+            Startup,
+            (load, |log: Res<QuestLog>, mut state: ResMut<MenuState>| {
+                state.quest = log.first_left(QuestBook::get());
+            }),
+        );
 }
 
 fn load(
@@ -293,6 +306,10 @@ fn detail(
                 d.spawn(Node { margin: UiRect::top(px(32)), ..default() })
                     .with_children(|g| start_button(g, fonts, front, "Play it again"));
             }
+            if q.film.is_some() {
+                d.spawn(Node { margin: UiRect::top(px(32)), ..default() })
+                    .with_children(|g| start_button(g, fonts, front, "Watch again"));
+            }
             return;
         }
         d.spawn(copy_text(fonts, &q.story, 25.0, BODY_TEXT, 640.0, false, 20.0));
@@ -323,6 +340,10 @@ fn detail(
                     g.spawn(fonts.text("Alone and offline", Face::Body, 500, 23.0, MID_TEXT, 0.0));
                     return;
                 }
+                if q.film.is_some() {
+                    start_button(g, fonts, front, "Watch");
+                    return;
+                }
                 start_button(g, fonts, front, "Start a raid");
                 if log.tracked.as_ref() == Some(&q.id) {
                     g.spawn(fonts.text("Tracked", Face::Body, 600, 23.0, MID_TEXT, 0.0));
@@ -337,6 +358,60 @@ fn detail(
 /// The mission the start button plays: the picked quest's, when it is one.
 pub(super) fn mission(state: &MenuState) -> Option<&'static str> {
     QuestBook::get().quests.get(state.quest).filter(|_| open(state))?.mission.as_deref()
+}
+
+/// The film the start button plays: the picked quest's, when it is one and not locked.
+pub(super) fn film(state: &MenuState) -> Option<&'static str> {
+    QuestBook::get().quests.get(state.quest).filter(|_| open(state))?.film.as_deref()
+}
+
+/// Whether this run may play the first film by itself: somebody started the game to its menu. Not a scripted run, and
+/// not a launcher that goes straight to a match or a map.
+fn may_start_itself(cli: &Cli) -> bool {
+    let elsewhere = cli.host.is_some() || cli.join.is_some() || cli.build.is_some() || cli.mission.is_some();
+    !(elsewhere || cli.bot || cli.automated() || cli.camera.is_some())
+}
+
+/// The films: WATCH plays the picked one, the first plays by itself once for a new player (after the callsign), and
+/// one that is over finishes its quest and leaves the next one picked.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn films(
+    mut actions: MessageReader<MenuAction>,
+    mut ended: MessageReader<FilmEnded>,
+    mut play: MessageWriter<PlayFilm>,
+    mut state: ResMut<MenuState>,
+    mut log: ResMut<QuestLog>,
+    (cli, first_run, screens): (Res<Cli>, Option<Res<FirstRun>>, Option<Res<Screens>>),
+    windows: Query<&Window, With<PrimaryWindow>>,
+    mut asked: Local<bool>,
+) {
+    let book = QuestBook::get();
+    let pressed = actions.read().filter(|a| matches!(a, MenuAction::Nav(NavItem::Play))).count() > 0;
+    if pressed && let Some(id) = film(&state) {
+        *asked = true;
+        play.write(PlayFilm { id: id.into() });
+    } else if !*asked {
+        let busy = first_run.is_some_and(|f| f.pending) || screens.is_some_and(|s| !s.is_empty());
+        // a picture of the menus is taken with its window hidden
+        if windows.iter().any(|w| w.visible) && !busy {
+            *asked = true;
+            if may_start_itself(&cli)
+                && let Some(id) = log.first_film(book)
+            {
+                play.write(PlayFilm { id: id.into() });
+            }
+        }
+    }
+    for e in ended.read() {
+        info!("film {}: {:?}", e.id, e.how);
+        if log.watched(book, &e.id) {
+            log.save();
+            state.half = Half::Extraction;
+            state.page = Page::Quests;
+            state.quest = log.first_left(book);
+            state.focus = Focus::Nav(NavItem::Play);
+        }
+    }
 }
 
 /// TRACK follows the picked quest, and so does starting a raid from its page.
@@ -363,6 +438,71 @@ mod tests {
         let log = QuestLog::default();
         assert_eq!(needs(book, &log, book.quest("unmarked_cable").unwrap()), "Finish Cold chain first");
         assert_eq!(needs(book, &log, book.quest("berth_zero").unwrap()), "Finish 5 others first");
+    }
+
+    #[test]
+    fn only_a_start_to_the_menu_plays_the_film_by_itself() {
+        assert!(may_start_itself(&Cli::default()));
+        for cli in [
+            Cli { host: Some("harbour_front".into()), ..Cli::default() },
+            Cli { join: Some("127.0.0.1".into()), ..Cli::default() },
+            Cli { mission: Some("q1_nobody_home".into()), ..Cli::default() },
+            Cli { build: Some("harbour_front".into()), ..Cli::default() },
+            Cli { bot: true, ..Cli::default() },
+            Cli { exit_after: Some(5.0), ..Cli::default() },
+            Cli { demo_ui: Some("menu".into()), ..Cli::default() },
+        ] {
+            assert!(!may_start_itself(&cli), "{cli:?}");
+        }
+    }
+
+    /// The whole way through the menu: it plays once by itself, any ending opens quest 1, and WATCH AGAIN only replays.
+    #[test]
+    fn the_first_film_plays_once_and_leads_to_the_first_quest() {
+        use crate::film::Ending;
+        let _dir = crate::user_config::TEST_CONFIG_DIR.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = std::env::temp_dir().join(format!("vetf_film_{}", std::process::id()));
+        // SAFETY: the lock above keeps the other tests that use the variable out.
+        unsafe { std::env::set_var("VETF_CONFIG_DIR", &dir) };
+        for how in [Ending::Played, Ending::Skipped, Ending::Failed] {
+            let mut app = App::new();
+            app.add_message::<MenuAction>()
+                .add_message::<PlayFilm>()
+                .add_message::<FilmEnded>()
+                .init_resource::<MenuState>()
+                .init_resource::<QuestLog>()
+                .insert_resource(Cli::default())
+                .insert_resource(FirstRun { pending: true, ..default() })
+                .add_systems(Update, films);
+            let asked = |app: &mut App| app.world_mut().resource_mut::<Messages<PlayFilm>>().drain().count();
+            app.update();
+            assert_eq!(asked(&mut app), 0, "no window: a test");
+            let window = app.world_mut().spawn((PrimaryWindow, Window { visible: false, ..default() })).id();
+            app.world_mut().resource_mut::<FirstRun>().pending = false;
+            app.update();
+            assert_eq!(asked(&mut app), 0, "a hidden window: a picture of the menus");
+            app.world_mut().resource_mut::<FirstRun>().pending = true;
+            app.world_mut().get_mut::<Window>(window).unwrap().visible = true;
+            app.update();
+            assert_eq!(asked(&mut app), 0, "the callsign comes first");
+            app.world_mut().resource_mut::<FirstRun>().pending = false;
+            app.update();
+            app.update();
+            assert_eq!(asked(&mut app), 1, "once");
+            app.world_mut().write_message(FilmEnded { id: "good_morning".into(), how });
+            app.update();
+            let state = app.world().resource::<MenuState>();
+            assert!(open(state) && mission(state) == Some("q1_nobody_home"), "{how:?}");
+            app.world_mut().resource_mut::<MenuState>().quest = 0;
+            app.world_mut().write_message(MenuAction::Nav(NavItem::Play));
+            app.update();
+            assert_eq!(asked(&mut app), 1, "watch again");
+            app.world_mut().write_message(FilmEnded { id: "good_morning".into(), how });
+            app.update();
+            assert_eq!(app.world().resource::<MenuState>().quest, 0, "a replay moves nothing");
+        }
+        unsafe { std::env::remove_var("VETF_CONFIG_DIR") };
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -65,6 +65,8 @@ pub struct Step {
 pub struct Quest {
     pub id: String,
     pub title: String,
+    /// The map its steps are on (a film has none).
+    #[serde(default)]
     pub map: String,
     pub place: String,
     #[serde(default)]
@@ -72,6 +74,9 @@ pub struct Quest {
     /// A campaign mission, played alone and offline: done when it is won.
     #[serde(default)]
     pub mission: Option<String>,
+    /// A film, played over the menu: done when it ends, however it ends.
+    #[serde(default)]
+    pub film: Option<String>,
     pub story: String,
     #[serde(default)]
     pub steps: Vec<Step>,
@@ -79,9 +84,14 @@ pub struct Quest {
 }
 
 impl Quest {
-    /// How many steps finish it. A mission is one.
+    /// Followed step by step in raids, and counted by the season: not a mission or a film.
+    pub fn in_raids(&self) -> bool {
+        self.mission.is_none() && self.film.is_none()
+    }
+
+    /// How many steps finish it. A mission is one, and so is a film.
     fn len(&self) -> usize {
-        if self.mission.is_some() { 1 } else { self.steps.len() }
+        if self.in_raids() { self.steps.len() } else { 1 }
     }
 }
 
@@ -106,7 +116,7 @@ impl QuestBook {
 
     /// The quests the season counts: the ones followed in raids.
     pub fn season(&self) -> impl Iterator<Item = &Quest> {
-        self.quests.iter().filter(|q| q.mission.is_none())
+        self.quests.iter().filter(|q| q.in_raids())
     }
 }
 
@@ -151,13 +161,23 @@ impl QuestLog {
     fn load() -> Self {
         let mut log: Self = crate::user_config::load_or_default(Self::FILE);
         let book = QuestBook::get();
+        log.past_the_films(book);
         if log.tracked.as_deref().is_none_or(|t| book.quest(t).is_none()) {
             log.track_next(book);
         }
         log
     }
 
-    fn save(&self) {
+    /// A player who has finished a quest is past the films: they stay to be watched, and hold nothing up.
+    fn past_the_films(&mut self, book: &QuestBook) {
+        if book.quests.iter().any(|q| self.done(q)) {
+            for q in book.quests.iter().filter(|q| q.film.is_some()) {
+                self.steps.insert(q.id.clone(), 1);
+            }
+        }
+    }
+
+    pub fn save(&self) {
         if let Err(e) = crate::user_config::save(Self::FILE, &self.kept()) {
             warn!("cannot save the quests: {e}");
         }
@@ -202,7 +222,7 @@ impl QuestLog {
     /// Follow `id`, if it is open.
     pub fn track(&mut self, book: &QuestBook, id: &str) {
         if self.tracked.as_deref() != Some(id)
-            && book.quest(id).is_some_and(|q| q.mission.is_none() && self.standing(book, q) == Standing::Open)
+            && book.quest(id).is_some_and(|q| q.in_raids() && self.standing(book, q) == Standing::Open)
         {
             self.lost();
             self.tracked = Some(id.into());
@@ -218,6 +238,24 @@ impl QuestLog {
     pub fn won(&mut self, book: &QuestBook, id: &str) -> bool {
         let Some(q) = book.quests.iter().find(|q| q.mission.as_deref() == Some(id)) else { return false };
         !self.done(q) && self.steps.insert(q.id.clone(), 1).is_none_or(|n| n == 0)
+    }
+
+    /// Film `id` is over: seen, skipped or not to be played, so that a broken file holds nobody up. True: that finished
+    /// its quest.
+    pub fn watched(&mut self, book: &QuestBook, id: &str) -> bool {
+        let Some(q) = book.quests.iter().find(|q| q.film.as_deref() == Some(id)) else { return false };
+        !self.done(q) && self.steps.insert(q.id.clone(), 1).is_none_or(|n| n == 0)
+    }
+
+    /// The film that plays by itself: the first quest's, for a player who has finished nothing.
+    pub fn first_film<'a>(&self, book: &'a QuestBook) -> Option<&'a str> {
+        let film = book.quests.first()?.film.as_deref()?;
+        (!book.quests.iter().any(|q| self.done(q))).then_some(film)
+    }
+
+    /// The first quest that is not done, by its place in the book.
+    pub fn first_left(&self, book: &QuestBook) -> usize {
+        book.quests.iter().position(|q| !self.done(q)).unwrap_or(0)
     }
 
     /// The followed quest and the step it is on.
@@ -365,6 +403,10 @@ mod tests {
                 "{}: after an earlier one",
                 q.id
             );
+            if q.film.is_some() {
+                assert!(q.steps.is_empty() && q.mission.is_none(), "{}", q.id);
+                continue;
+            }
             if let Some(id) = &q.mission {
                 let m = crate::campaign::data().mission(id).unwrap_or_else(|| panic!("{}: no mission {id}", q.id));
                 assert!(q.steps.is_empty() && m.map == q.map, "{}", q.id);
@@ -414,12 +456,41 @@ mod tests {
         let book = QuestBook::get();
         let q = book.quest("nobody_home").unwrap();
         let mut log = QuestLog::default();
+        assert!(log.watched(book, "good_morning"));
         assert_eq!(log.standing(book, q), Standing::Open);
         log.track(book, &q.id);
         assert_eq!(log.tracked, None, "nothing to follow in a raid");
         assert!(!log.won(book, "c1_loaner"));
         assert!(log.won(book, "q1_nobody_home") && !log.won(book, "q1_nobody_home"), "once");
         assert_eq!((log.standing(book, q), log.finished(book)), (Standing::Done, 0));
+    }
+
+    #[test]
+    fn the_film_comes_first_and_opens_the_next_quest_once() {
+        let book = QuestBook::get();
+        let next = book.quest("nobody_home").unwrap();
+        let mut log = QuestLog::default();
+        assert_eq!((log.first_film(book), log.first_left(book)), (Some("good_morning"), 0));
+        assert_eq!(log.standing(book, next), Standing::Locked);
+        assert!(!log.watched(book, "another_film"));
+        assert!(log.watched(book, "good_morning") && !log.watched(book, "good_morning"), "once");
+        assert_eq!((log.first_film(book), log.first_left(book), log.finished(book)), (None, 1, 0));
+        assert_eq!(log.standing(book, next), Standing::Open);
+    }
+
+    /// A save from before the film: nothing it opened is locked again, and the film does not play by itself.
+    #[test]
+    fn an_older_save_is_past_the_film() {
+        let book = QuestBook::get();
+        for old in ["(steps: {\"nobody_home\": 1})", "(steps: {\"missing_manifest\": 9})"] {
+            let mut log: QuestLog = ron::from_str(old).unwrap();
+            log.past_the_films(book);
+            assert_eq!(log.first_film(book), None, "{old}");
+            assert_ne!(log.standing(book, book.quest("nobody_home").unwrap()), Standing::Locked, "{old}");
+        }
+        let mut new = QuestLog::default();
+        new.past_the_films(book);
+        assert!(new.first_film(book).is_some(), "a new player still gets it");
     }
 
     #[test]
