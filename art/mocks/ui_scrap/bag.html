@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../loot_tiers/tile.css"><link rel="stylesheet" href="../ui_packing/pack.css"><body><script src="../loot_tiers/tile.js"></script><script>
+const T='../loot_tiers/icons/',P='../ui_packing/parts/',U=56,M=640,R=1220,BY=436;
+let h=`<div class="a" style="inset:0;background:url(../ui_premium_inventory/room.jpg);background-size:cover"></div><div class="a" style="inset:0;background:linear-gradient(90deg,rgba(14,24,48,.95),rgba(14,24,48,.93) 58%,rgba(12,20,36,.78) 75%,rgba(12,20,36,.7))"></div><div class="a" style="left:48px;top:26px;font:600 21px/30px B;box-shadow:inset 0 -3px var(--signal)">Inventory</div><div class="a mid" style="left:167px;top:26px;font:600 21px/30px B">Gun parts</div>
+<img class="a" src="../../../game/assets/ui/inventory/frames/android.png" style="left:150px;top:96px;height:860px">`;
+const cap=(x,y,t,s='')=>h+=`<div class="cap" style="left:${x}px;top:${y}px">${t}${s?`<span>${s}</span>`:''}</div>`;
+cap(M,96,'Magazines');[['mag_30','C','Mako','Full','60'],['mag_30','C','Mako','Half','60'],['mag_45','R','Mako','Full','420']].forEach(([n,t,a,c,v],i)=>h+=grid(M+i*62,126,1,2,[[I+n,0,0,1,2,t,a,c,v]]));
+cap(M+270,96,'Safe pocket','Kept if you die');h+=grid(M+270,126,1,2,[[T+'data_drive',0,0,1,1,'U','Data drive','','300']]);
+cap(M,276,'Heal ring');h+=grid(M,306,4,1,[[I+'vial_2',0,0,1,1,'R','Vial II','2','300'],[I+'gauze',1,0,1,1,'C','Sealant','3','45']]);
+cap(M,404,'Hauler');h+=`<div class="sum" style="left:${M}px;top:400px;width:${6*U}px">Worth 5,035</div>`;
+h+=grid(M,BY,6,7,[[P+'mako_bare',0,0,4,1,'R','Mako','','900'],[I+'mako_stock_standard',4,0,2,1,'U','Stock','','260'],[I+'mag_30',5,2,1,2,'C','Mako','Full','60'],[I+'optic_holo',0,1,1,1,'R','Holo','','850'],[I+'material_machine_part',1,1,2,1,'U','Machine part','2','220'],[I+'material_scrap',3,1,1,1,'C','Scrap','7','105'],[I+'supp_9mm',4,1,2,1,'R','Suppressor','','780'],
+[I+'material_control_core',0,2,2,2,'R','Control core','','700'],[T+'servo',0,4,2,1,'R','Servo','','500'],[T+'circuit_board',0,5,1,1,'U','Board','2','480'],[T+'copper_wire',1,5,1,1,'C','Wire','4','180']]);
+{const y=BY+7*U+26,w=6*U;h+=`<div class="cap" style="left:${M}px;top:${y}px">Weight<span>34 of 30 kg</span></div><div class="cap" style="left:${M}px;top:${y}px;width:${w}px;text-align:right;color:#ffb08a">5% slower</div><div class="a" style="left:${M}px;top:${y+32}px;width:${w}px;height:6px;background:rgba(244,240,230,.18)"><div class="a" style="left:0;top:0;height:6px;width:${w*.6}px;background:var(--paper)"></div><div class="a" style="left:${w*.6}px;top:0;height:6px;width:${w*.08}px;background:#ffb08a"></div><div class="a" style="left:${w*.6-1}px;top:-6px;width:3px;height:18px;background:var(--paper)"></div></div>`}
+h+=`<div class="a" style="left:${M}px;top:${BY+4*U}px;width:${2*U}px;height:${U}px;background:rgba(12,20,36,.6);z-index:4"><div class="a" style="left:0;bottom:0;height:6px;width:62%;background:var(--paper)"></div></div>`;
+h+=`<h2 class="a" style="left:${R}px;top:82px">Foreman’s crate</h2><p class="a mid" style="left:${R}px;top:128px;font-size:19px">All searched</p>`;
+h+=grid(R,172,8,4,[[T+'winch_core',0,0,3,3,'L','Winch core','','10','p'],[T+'copper_wire',3,0,1,1,'C','Wire','4','180'],[T+'brushless_motor',4,0,2,2,'E','Brushless motor','','4','p'],[I+'material_scrap',3,1,1,1,'C','Scrap','9','135']]);
+h+=`<div class="sel" style="left:${R}px;top:172px;width:${3*U}px;height:${3*U}px"></div>`;
+const X=R+3*U+14,Y=172+2*U+12;
+h+=`<div class="menu" style="left:${X}px;top:${Y}px;width:440px"><div style="color:#8e99b0">Take it<i style="color:#ffb08a">Too big for a cloth backpack</i></div><div class="on">Scrap it<i>Hold X</i></div><div>Drop<i>Del</i></div></div>`;
+const out=(x,l)=>l.map(([n,t,c],i)=>`<div style="position:absolute;left:${x+i*200}px;top:36px;width:190px;white-space:nowrap;display:flex;align-items:center;gap:10px;font:600 19px/22px B">${n?`<img src="${n}.png" style="width:46px;height:46px;object-fit:contain">`:""}<span>${c}<br><span class="mid" style="font-weight:500;font-size:17px">${t}</span></span></div>`).join('');
+h+=`<div class="a" style="left:${X}px;top:${Y+140}px;width:440px;height:246px;background:#0f1a33;outline:1px solid rgba(244,240,230,.5);box-shadow:0 12px 40px rgba(0,0,0,.6)">
+<div class="a" style="left:16px;top:14px;width:408px;height:100px"><div style="font:600 19px/24px B;display:flex;justify-content:space-between">Scrap it here<span class="mid" style="font-weight:500">10 seconds</span></div>${out(0,[[I+'material_scrap','Scrap','18'],[I+'material_machine_part','Machine parts','3']])}</div>
+<div class="a" style="left:16px;top:124px;width:408px;height:1px;background:rgba(244,240,230,.15)"></div>
+<div class="a" style="left:16px;top:138px;width:408px;height:100px"><div style="font:600 19px/24px B">Bring it home and recycle it</div>${out(0,[[I+'material_control_core','Control cores','2'],['','Gearbox','1']])}</div></div>`;
+h+=`<div class="keys"><b>Drag</b>move<b>R</b>turn<b>F</b>fold<b>X</b>take apart<b>Hold X</b>scrap<b>Ctrl + click</b>move across<b>Right click</b>more</div>`;
+document.body.insertAdjacentHTML('beforeend',h)</script>
