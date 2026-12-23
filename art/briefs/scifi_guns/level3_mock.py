@@ -13,6 +13,7 @@ SS = 2                                                                          
 BONE, IVORY = (206, 199, 183), (222, 217, 204)                                    # the calm shells
 GUN, DARK, STEEL, BRIGHT = (84, 88, 96), (44, 47, 53), (138, 141, 146), (184, 186, 188)   # frame, deep frame, working steel, polished steel
 BRASS, COPPER, PETROL, AMBER = (184, 142, 74), (176, 104, 66), (27, 58, 61), (255, 176, 64)   # belt and gears, coils, everything a hand holds, the one lamp
+OFFW, SNOW, BLUE, COAL, ORANGE, SUEDE = (204, 201, 190), (222, 224, 224), (104, 126, 140), (52, 54, 58), (222, 112, 36), (40, 74, 76)      # painted metal: worn off-white, white, harbour blue; dark parts; the sniper's accents
 LIGHT = np.array([-0.30, -0.72, 0.62]); LIGHT /= np.linalg.norm(LIGHT)
 HALF = LIGHT + np.array([0, 0, 1.0]); HALF /= np.linalg.norm(HALF)
 _r = np.random.default_rng(5)
@@ -89,6 +90,34 @@ class Gun:
         if clip:                                                                  # only on the last shell
             f = np.zeros((HH * SS, W * SS), np.float32); (u0, v0, u1, v1), m = s.last; f[v0:v1, u0:u1] = m; a = a * f[y0:y1, x0:x1, None]
         s.a[y0:y1, x0:x1] = old + (np.asarray(t, np.float32) - old) * a; return s
+
+    def plate(s, poly, col, c=7, slope=0.75, holes=(), soft=0.7, gloss=0.14, wear=1.0, shadow=0.6, sink=False):
+        """Painted sheet metal: a flat face with a wide crisp chamfer of width c, paint rubbed off to bare metal along the edges; sink = a recess."""
+        box = s._box(poly, 26); m = s._mask(poly, holes, soft, box); x0, y0, x1, y1 = box
+        if shadow and not sink: s._shadow(box, m, shadow)
+        L = [(q[i - 1], q[i]) for q in (poly, *holes) for i in range(len(q)) if q[i - 1] != q[i]]
+        if len(L) <= 60:                                                          # the true distance to the edge keeps the chamfers of straight plates clean
+            yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32) / SS; d = np.full(m.shape, 1e9, np.float32)
+            for (ax, ay), (bx, by) in L: ux, uy = bx - ax, by - ay; t = np.clip(((xx - ax) * ux + (yy - ay) * uy) / (ux * ux + uy * uy), 0, 1); d = np.minimum(d, np.hypot(xx - ax - t * ux, yy - ay - t * uy))
+            d *= m > 0.02
+        else: d = gaussian_filter(distance_transform_edt(m > 0.5), 2.2) / SS
+        h = gaussian_filter(np.clip(d, 0, c) * slope * SS * (-1 if sink else 1), 0.9)
+        gy, gx = np.gradient(h); n = np.stack([-gx, -gy, np.ones_like(gx)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+        dif = np.clip(n @ LIGHT, 0, 1); sp = np.clip(n @ HALF, 0, 1) ** 30; nz = NOISE[y0:y1, x0:x1]
+        ys = np.linspace(1.05, 0.90, y1 - y0)[:, None]; f = (0.32 + 0.98 * dif) * ys * (1 + 0.018 * wear * nz) * (1 - 0.055 * wear * np.clip(-nz - 0.8, 0, 1.5))
+        q = np.array(col, np.float32) * f[..., None]
+        rub = np.clip(np.clip(1.5 - np.abs(d - 0.8), 0, 1) * np.clip((nz - 0.15) * 2, 0, 1) + np.clip(1.2 - np.abs(d - c), 0, 1) * np.clip((nz - 0.7) * 2, 0, 1), 0, 1) * min(wear, 1.4) * 0.6
+        q = q * (1 - rub[..., None]) + np.array((176, 172, 164), np.float32) * f[..., None] * rub[..., None] + 255 * gloss * sp[..., None]
+        s._put(box, m, q); s.last = (box, m); return s
+
+    def pack(s, x0, y0, x1, y1, seed, n=26):
+        """A bay full of small working parts: blocks, pipes and pins, for the places between the shells."""
+        s.plate([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], (24, 25, 29), c=4, sink=True, wear=0); q = np.random.default_rng(seed)
+        for i in range(n):
+            w, h = q.uniform(14, 46), q.uniform(8, 20); x, y = q.uniform(x0 + 4, max(x1 - w - 4, x0 + 5)), q.uniform(y0 + 4, max(y1 - h - 4, y0 + 5)); c = [GUN, COAL, STEEL, GUN, COAL, BRASS if i % 9 == 0 else GUN][i % 6]
+            if q.random() < 0.45: s.lathe((x, y + h / 2), (x + w, y + h / 2), [(0, h * 0.42), (0.3, h * 0.42), (0.3, h * 0.28), (0.75, h * 0.28), (0.75, h * 0.40), (1, h * 0.40)], c, 0.5)
+            else: s.plate(cut([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], 3), c, c=3, wear=0.6, gloss=0.25)
+        return s
 
     # ---- small parts
     def line(s, pts, col, w=1.4, a=1.0, clip=False):
@@ -183,6 +212,15 @@ class Gun:
 
     def save(s, name):
         im = Image.fromarray(np.clip(s.a, 0, 255).astype(np.uint8)).resize((W, HH), Image.LANCZOS); im.save(os.path.join(H, "raw", f"level3_{name}.jpg"), quality=95); return im
+
+
+def cut(p, k=8):
+    """A polygon with every corner cut off straight; k = how much (one number, or one for each corner, 0 = sharp)."""
+    o = []; K = k if isinstance(k, (list, tuple)) else [k] * len(p)
+    for i, b in enumerate(p):
+        if not K[i]: o.append(b); continue
+        for q in (p[i - 1], p[(i + 1) % len(p)]): l = math.hypot(q[0] - b[0], q[1] - b[1]); t = min(K[i] / l, 0.45); o.append((b[0] + (q[0] - b[0]) * t, b[1] + (q[1] - b[1]) * t))
+    return o
 
 
 def curve(p, n=16):
@@ -507,6 +545,147 @@ def pistol():
     g.save("pistol")
 
 
-GUNS = {k: v for k, v in list(globals().items()) if k in ("smg_a", "smg_b", "heavy", "sniper", "rifle", "shotgun", "pistol")}
+def smg_c():
+    """The nearest to the belt gun picture: closed loop, slanted grip strut, tall belt, big side shell, busy stacked front, scope on a wing, long hand rest. All outlines our own."""
+    g = Gun()
+    # ---- front: a slim long tube, a fat holed one, a short one with a bare spring, one yoke
+    g.pack(820, 268, 1010, 520, 4, 40)
+    g.lathe((820, 286), (1236, 286), [(0, 17), (0.62, 16), (0.62, 12), (0.86, 12), (0.86, 18), (0.90, 18), (0.90, 14), (1, 20)], STEEL)
+    g.lathe((820, 356), (1172, 356), [(0, 42), (0.40, 42), (0.40, 36), (0.86, 36), (0.86, 42), (0.93, 42), (1, 36)], GUN)
+    for k, x in enumerate(range(974, 1112, 27)):
+        for y in ((340, 372) if k % 2 else (356,)): g.slot(E_(x, y, 8, 8, 0, 360))
+    g.lathe((860, 436), (1108, 436), [(0, 9), (1, 9)], STEEL); g.spring((930, 436), (1050, 436), 20, 9); g.lathe((1046, 436), (1118, 436), [(0, 25), (0.4, 25), (0.4, 18), (0.85, 18), (1, 12)], BRASS)
+    g.lathe((900, 402), (1086, 402), [(0, 6), (0.7, 6), (0.7, 9), (1, 9)], COPPER)
+    g.plate(flow([(1028, 262), (1060, 258), (1078, 286), (1070, 320), (1082, 356), (1072, 396), (1078, 440), (1056, 470), (1030, 460), (1022, 420), (1032, 356), (1020, 300)]), GUN, c=6, gloss=0.3); g.bolts((1050, 284), (1050, 356), (1052, 440), r=6, col=STEEL)
+    g.hose([(1070, 300), (1112, 316), (1126, 300), (1140, 288)], 5, rib=7)
+    # ---- loop: frame, then off-white bars
+    h0 = flow([(268, 344), (292, 290), (372, 266), (480, 262), (580, 276), (626, 330), (628, 420), (608, 510), (548, 566), (460, 562), (360, 520), (290, 446)])
+    fr = flow([(204, 300), (226, 226), (300, 204), (440, 204), (600, 190), (760, 184), (860, 214), (900, 300), (900, 480), (860, 600), (760, 668), (640, 672), (520, 646), (380, 602), (270, 540), (206, 440)])
+    g.plate(fr, COAL, c=10, holes=(h0,), gloss=0.25)
+    # ---- the belt between two curved rails, with the feed parts in front of it
+    bx = lambda t: 734 + 44 * t - 100 * math.sin(math.pi * t); by = lambda t: 424 - 226 * math.cos(math.pi * t)
+    g.plate([(bx(i / 30) - 48, by(i / 30)) for i in range(1, 30)] + [(bx(1 - i / 30) + 130, by(1 - i / 30)) for i in range(1, 30)], (22, 23, 27), c=6, sink=True, wear=0)
+    U = lambda t: 0.09 + 0.82 * t
+    g.belt(lambda t: (bx(U(t)), by(U(t)), 0.45 + 0.55 * math.sin(math.pi * U(t)) ** 0.7), 84, 22, lambda t: 0.38 + 0.62 * math.sin(math.pi * U(t)) ** 0.6)
+    band = lambda o, w, a=0.03, b=0.97: [(bx(a + (b - a) * i / 40) + o, by(a + (b - a) * i / 40)) for i in range(41)] + [(bx(b - (b - a) * i / 40) + o + w, by(b - (b - a) * i / 40)) for i in range(41)]
+    g.plate(band(-50, 9), STEEL, c=3, wear=0.6, gloss=0.35); g.plate(band(48, 15), GUN, c=4, gloss=0.35)
+    for i in range(3, 28): t = i / 30; g.plate([(bx(t) + 60, by(t) - 4), (bx(t) + 72, by(t) - 3), (bx(t) + 72, by(t) + 3), (bx(t) + 60, by(t) + 4)], STEEL, c=2, shadow=0.3, wear=0)
+    for t, c in ((0.66, BRASS), (0.76, STEEL), (0.86, GUN)): g.lathe((bx(t) + 74, by(t)), (bx(t) + 150, by(t) - 14), [(0, 13), (0.45, 13), (0.45, 9), (0.8, 9), (0.8, 14), (1, 14)], c, 0.6)
+    # ---- off-white: top bar and tail, lower bar, dark liner at the back
+    g.plate(flow([(216, 326), (212, 280), (240, 226), (310, 210), (440, 210), (560, 198), (690, 188), (720, 200), (668, 262), (650, 330), (622, 300), (560, 268), (470, 254), (370, 258), (296, 280), (262, 330), (244, 352)]), OFFW, c=8, wear=1.4).crease(curve([(236, 300), (300, 246), (440, 236), (560, 232), (680, 226)]))
+    g.plate(flow([(212, 342), (244, 366), (276, 440), (350, 514), (450, 562), (560, 570), (618, 520), (650, 480), (656, 540), (700, 620), (730, 660), (640, 664), (520, 640), (384, 596), (276, 534), (214, 436)]), OFFW, c=8, wear=1.4).crease(curve([(236, 420), (300, 500), (420, 570), (540, 600), (680, 630)]))
+    g.plate(flow([(200, 296), (216, 296), (228, 350), (232, 430), (262, 510), (250, 520), (210, 460), (194, 380)]), SUEDE, c=6, gloss=0.05); ribs(g, [(210, 316), (214, 400), (240, 490)], 18, 14)
+    g.slot(flow([(330, 228), (420, 226), (430, 233), (420, 240), (332, 242)])); g.bolts((276, 262), (600, 236), (252, 474), (440, 580), (640, 626), r=6)
+    g.plate(cut([(436, 188), (560, 178), (574, 194), (560, 208), (440, 212)], 5), GUN, c=4); g.bolts((464, 200), (538, 193), r=5, col=STEEL)
+    # ---- slanted grip strut, skeleton spine behind it, trigger
+    g.plate(flow([(452, 250), (500, 248), (486, 316), (452, 400), (420, 480), (404, 540), (360, 520), (330, 494), (372, 440), (412, 360), (438, 300)]), OFFW, c=7, wear=1.2, holes=(flow([(446, 318), (456, 326), (420, 420), (388, 486), (374, 484), (406, 412)]),)); g.bolts((464, 280), (378, 508), r=5)
+    g.shell(flow([(484, 246), (548, 250), (552, 290), (528, 340), (520, 384), (500, 420), (494, 462), (474, 500), (484, 560), (440, 566), (398, 548), (418, 480), (452, 400), (480, 320)]), SUEDE, r=11, crown=22, gloss=0.1); ribs(g, [(528, 330), (500, 410), (462, 520)], 26, 15)
+    g.plate(flow([(556, 262), (610, 276), (634, 316), (630, 344), (606, 316), (578, 304), (554, 298)]), GUN, c=4); g.plate(flow([(578, 292), (600, 298), (602, 330), (594, 366), (576, 392), (568, 386), (580, 350), (580, 318)]), BRIGHT, c=4, gloss=0.4)
+    # ---- the big side shell: our own cut, four louvres, a folded lower lip, small parts around it
+    big = flow([(752, 218), (752, 218), (840, 214), (906, 236), (930, 274), (930, 274), (900, 300), (886, 336), (900, 374), (946, 392), (960, 420), (960, 420), (930, 478), (876, 548), (846, 610), (846, 610), (806, 600), (776, 566), (740, 500), (722, 420), (722, 330)])
+    g.plate(big, OFFW, c=10, wear=1.5).crease(curve([(736, 470), (800, 440), (880, 430), (950, 420)]), 0.24, 34)
+    for i, w in enumerate((92, 78, 62, 44)): x, y = 772 + 4 * i, 276 + 25 * i; g.slot(flow([(x, y), (x + w, y - 6), (x + w + 7, y + 1), (x + w, y + 8), (x, y + 12), (x - 5, y + 6)]))
+    g.plate(flow([(770, 486), (830, 466), (900, 460), (918, 470), (880, 520), (846, 566), (824, 574), (796, 540)]), GUN, c=6, gloss=0.3); g.bolts((800, 500), (888, 474), (840, 552), r=6, col=STEEL); g.bolts((774, 240), (900, 256), (930, 410), (736, 400), r=6)
+    g.seam(curve([(862, 218), (868, 262), (886, 300)]))
+    g.lathe((876, 338), (1040, 318), [(0, 15), (0.12, 15), (0.12, 9), (0.6, 9), (0.6, 12), (0.9, 12), (1, 9)], BRIGHT, 0.6); g.bolt(884, 337, 9, STEEL)
+    g.hose([(900, 262), (950, 250), (1000, 262), (1030, 276)], 6, rib=8); g.hose([(936, 486), (980, 500), (1010, 480), (1034, 456)], 7, rib=8); g.lamp(916, 440, 4)
+    # ---- long hand rest, its post, the belly
+    g.lathe((972, 480), (984, 556), [(0, 10), (0.5, 10), (0.5, 7), (1, 7)], STEEL)
+    g.plate(flow([(690, 630), (780, 630), (860, 594), (960, 556), (1060, 532), (1120, 498), (1140, 500), (1144, 526), (1110, 562), (1030, 590), (940, 612), (860, 648), (780, 676), (700, 674)]), OFFW, c=8, wear=1.3).crease(curve([(780, 660), (900, 600), (1040, 560), (1136, 512)]))
+    g.shell(flow([(850, 640), (940, 600), (1040, 576), (1106, 552), (1116, 562), (1090, 588), (1010, 610), (930, 636), (860, 668), (820, 672)]), SUEDE, r=7, crown=8, gloss=0.08); ribs(g, [(860, 652), (960, 612), (1100, 572)], 20, 13); g.bolts((744, 658), (1100, 530), r=6)
+    # ---- the scope, high on a wing that sweeps up and back from its foot at the front
+    g.plate(cut([(640, 184), (900, 186), (936, 202), (930, 216), (640, 206)], 6), GUN, c=4, gloss=0.3)
+    wing = flow([(930, 208), (930, 208), (820, 200), (724, 190), (670, 160), (640, 116), (600, 84), (600, 84), (680, 88), (780, 96), (820, 126), (860, 166)])
+    g.lathe((560, 104), (884, 104), [(0, 30), (0.05, 33), (0.16, 33), (0.16, 24), (0.30, 22), (0.66, 22), (0.78, 36), (0.96, 38), (0.96, 41), (1, 41)], DARK, 0.5); g.lathe((534, 104), (572, 104), [(0, 37), (0.6, 35), (1, 30)], SUEDE, 0.12)
+    g.plate(wing, OFFW, c=8, wear=1.3, holes=(flow([(716, 150), (780, 142), (820, 160), (838, 182), (780, 184), (732, 172)]),)).crease(curve([(620, 96), (690, 130), (800, 130), (900, 198)]))
+    g.lathe((720, 110), (720, 60), [(0, 22), (0.55, 22), (0.55, 16), (1, 15)], GUN); g.plate(E_(720, 116, 20, 20, 0, 360), GUN, c=5, gloss=0.35); g.bolt(720, 116, 8, STEEL); g.bolts((656, 108), (880, 196), r=5)
+    g.save("smg_c")
+
+
+def heavy_b():
+    """Hard industrial metal: bolted blocks, slanted fins, a steel keg of ammo in two straps, one huge muzzle, dark grip and stock in one."""
+    g = Gun()
+    # ---- front: huge muzzle, thinner tube under it
+    g.lathe((900, 284), (1300, 284), [(0, 46), (0.52, 46), (0.52, 58), (0.60, 58), (0.60, 50), (0.90, 50), (0.90, 60), (1, 60)], GUN, 0.45)
+    for x in (1160, 1200, 1240): g.plate(cut([(x, 262), (x + 22, 262), (x + 22, 306), (x, 306)], 6), (15, 16, 19), c=5, sink=True, wear=0)
+    g.lathe((900, 384), (1186, 384), [(0, 22), (0.62, 22), (0.62, 16), (0.88, 16), (0.88, 24), (1, 22)], STEEL)
+    # ---- bay and fins
+    g.pack(470, 256, 1000, 400, 8, 30)
+    g.lathe((536, 326), (800, 326), [(0, 30), (0.08, 30), (0.08, 24), (0.36, 24), (0.36, 30), (0.42, 30), (0.42, 20), (0.86, 20), (0.86, 27), (1, 27)], STEEL, 0.6); g.spring((650, 326), (752, 326), 27, 8, BRIGHT, 5)
+    g.lathe((536, 372), (800, 372), [(0, 14), (0.30, 14), (0.30, 10), (0.62, 10), (0.62, 16), (0.78, 16), (0.78, 10), (1, 10)], GUN, 0.6); g.hose([(560, 290), (600, 306), (640, 300), (700, 290), (776, 300)], 6, COPPER, ends=False)
+    g.plate(cut([(604, 292), (640, 292), (646, 330), (640, 388), (604, 388), (598, 330)], 7), GUN, c=6, gloss=0.3); g.bolts((621, 308), (621, 372), r=7, col=STEEL); g.plate(cut([(724, 356), (764, 356), (764, 388), (724, 388)], 6), BRASS, c=5)
+    for i in range(9): x = 776 + 23 * i; g.plate([(x + 26, 236), (x + 40, 236), (x + 14, 404), (x, 404)], STEEL, c=3, gloss=0.35, shadow=0.7)
+    g.plate(cut([(770, 392), (984, 392), (984, 424), (770, 424)], 8), GUN, c=6); g.bolts((790, 408), (964, 408), r=6, col=STEEL)
+    # ---- dark rear: stock, grip and guard in one block
+    rear = cut([(66, 232), (300, 206), (520, 214), (540, 262), (540, 420), (506, 430), (506, 478), (478, 506), (420, 502), (404, 584), (312, 584), (330, 470), (296, 424), (196, 440), (164, 512), (66, 512)], [14, 10, 12, 8, 10, 6, 10, 12, 8, 14, 14, 18, 22, 20, 14, 14])
+    g.plate(rear, COAL, c=11, gloss=0.2, holes=(cut([(420, 432), (488, 432), (488, 470), (466, 488), (418, 484)], 7),))
+    g.plate(cut([(120, 266), (286, 248), (300, 262), (290, 300), (128, 316)], 8), COAL, c=5, sink=True, wear=0.5); g.plate(cut([(150, 280), (262, 268), (258, 288), (152, 300)], 5), GUN, c=4)
+    g.plate(cut([(108, 344), (290, 326), (346, 366), (320, 396), (190, 410), (150, 478), (108, 478)], 9), COAL, c=6, wear=0.8); g.plate(cut([(322, 330), (404, 322), (430, 344), (424, 384), (358, 390), (334, 368)], 9), BLUE, c=7); g.bolts((350, 350), (404, 364), (134, 368), (130, 452), r=7, col=STEEL)
+    g.plate(cut([(344, 450), (404, 446), (390, 566), (330, 566)], 9), (34, 36, 40), c=6, gloss=0.08); ribs(g, [(376, 456), (362, 560)], 44, 14, (20, 21, 24))
+    g.plate(cut([(42, 220), (76, 216), (84, 230), (84, 514), (76, 526), (42, 526)], 8), (34, 35, 38), c=8, gloss=0.08); ribs(g, [(62, 236), (62, 512)], 26, 18, (18, 18, 20))
+    g.plate([(438, 432), (456, 432), (454, 452), (440, 476), (432, 472), (440, 452)], BRIGHT, c=3, gloss=0.4)
+    # ---- painted blocks
+    g.plate(cut([(404, 196), (452, 164), (742, 164), (776, 192), (776, 252), (724, 268), (700, 300), (560, 300), (536, 268), (404, 262)], 10), BLUE, c=11, wear=1.3)
+    g.plate(cut([(480, 192), (640, 192), (640, 240), (560, 240), (544, 226), (480, 226)], 7), BLUE, c=5, sink=True); g.plate(cut([(664, 186), (744, 186), (744, 238), (664, 238)], 8), BLUE, c=6); g.bolts((432, 214), (432, 244), (680, 202), (728, 202), (680, 224), (728, 224), (590, 282), (670, 282), r=6)
+    g.plate(cut([(762, 176), (980, 184), (1000, 206), (1000, 246), (762, 246)], 9), BLUE, c=9, wear=1.3); g.plate(cut([(800, 198), (930, 202), (930, 224), (800, 224)], 5), (18, 19, 22), c=4, sink=True, wear=0)
+    for x in range(812, 922, 22): g.plate([(x + 6, 200), (x + 14, 200), (x + 8, 223), (x, 223)], GUN, c=2, shadow=0.2)
+    g.plate(cut([(972, 190), (1084, 206), (1116, 240), (1116, 392), (1080, 430), (972, 438), (956, 400), (956, 220)], 14), BLUE, c=13, wear=1.4); g.plate(cut([(1000, 252), (1078, 256), (1078, 330), (1000, 334)], 10), BLUE, c=5, sink=True); g.plate(cut([(1012, 266), (1066, 269), (1066, 318), (1012, 321)], 8), GUN, c=5, gloss=0.3)
+    g.bolts((988, 226), (1086, 246), (988, 402), (1086, 384), r=8); g.bolts((1039, 293), r=10, col=STEEL); g.plate(cut([(980, 352), (1096, 348), (1096, 368), (980, 374)], 5), GUN, c=4)
+    # ---- the keg, its two straps, the hose
+    g.plate(cut([(556, 380), (770, 380), (770, 414), (556, 414)], 7), COAL, c=6)
+    g.lathe((530, 520), (806, 520), [(0, 62), (0.05, 84), (0.05, 96), (0.13, 122), (0.13, 128), (0.22, 128), (0.22, 118), (0.44, 118), (0.44, 122), (0.56, 122), (0.56, 118), (0.78, 118), (0.78, 128), (0.87, 128), (0.87, 122), (0.95, 96), (0.95, 84), (1, 62)], STEEL, 0.6)
+    g.lathe((612, 520), (724, 520), [(0, 121), (1, 121)], (92, 110, 122), 0.3)
+    g.lathe((650, 520), (686, 520), [(0, 125), (1, 125)], STEEL, 0.6)
+    for x in (566, 740): g.plate(cut([(x, 392), (x + 34, 392), (x + 38, 470), (x + 30, 560), (x + 4, 560), (x - 4, 470)], 6), BLUE, c=6, wear=1.4); g.bolts((x + 17, 412), (x + 17, 540), r=7, col=STEEL)
+    g.lathe((800, 520), (842, 520), [(0, 44), (0.5, 44), (0.5, 26), (1, 24)], GUN); g.hose([(842, 520), (900, 522), (934, 494), (930, 456), (900, 430), (880, 410)], 17, (62, 70, 62), rib=13)
+    g.hose([(536, 474), (524, 452), (530, 420), (548, 396)], 9, rib=10)
+    # ---- front handle, carrying handle, small box sight, lamp
+    g.plate(cut([(1000, 432), (1070, 428), (1080, 450), (1062, 560), (1004, 560), (1010, 470)], 9), (34, 36, 40), c=8, gloss=0.08); ribs(g, [(1040, 446), (1034, 552)], 46, 14, (20, 21, 24)); g.plate(cut([(990, 424), (1090, 418), (1090, 440), (990, 446)], 6), GUN, c=5)
+    g.plate(cut([(508, 170), (530, 118), (706, 118), (734, 170), (704, 170), (690, 142), (548, 142), (538, 170)], 6), GUN, c=6, gloss=0.3); g.plate(cut([(556, 110), (684, 110), (684, 148), (556, 148)], 9), (34, 36, 40), c=8, gloss=0.08); ribs(g, [(566, 129), (676, 129)], 34, 14, (20, 21, 24))
+    g.plate(cut([(790, 176), (806, 134), (872, 130), (900, 146), (900, 180)], 7), BLUE, c=7); g.plate(cut([(884, 142), (912, 146), (912, 174), (884, 174)], 4), DARK, c=4); g.bolts((830, 158), r=6); g.plate(cut([(780, 150), (802, 146), (798, 174), (780, 174)], 4), DARK, c=4)
+    g.lamp(1022, 392, 5)
+    g.save("heavy_b")
+
+
+def sniper_b():
+    """Long, straight and hard edged: white plates, a deep dark barrel housing with raised arrows, box sight, truss stock, flat box, two legs."""
+    g = Gun()
+    # ---- muzzle, housing with its arrows
+    g.lathe((1180, 334), (1236, 334), [(0, 22), (1, 22)], STEEL); g.plate(cut([(1226, 304), (1300, 308), (1316, 320), (1316, 348), (1300, 360), (1226, 364)], 6), COAL, c=8, gloss=0.3)
+    for x in (1240, 1272): g.plate(cut([(x + 5, 320), (x + 22, 321), (x + 17, 348), (x, 348)], 4), (13, 14, 16), c=4, sink=True, wear=0)
+    g.plate(cut([(620, 278), (1190, 292), (1208, 304), (1208, 362), (1190, 374), (620, 392)], [8, 10, 8, 8, 10, 8]), COAL, c=9, gloss=0.3, wear=0.8)
+    for i in range(12):
+        x = 664 + 43 * i; k = 1 - 0.018 * i; a = 40 * k; y = 335
+        g.plate([(x, y - a), (x + 17, y - a), (x + 40, y), (x + 17, y + a), (x, y + a), (x + 23, y)], (74, 78, 84), c=5, slope=1.0, gloss=0.35, wear=0.9, shadow=0.8); g.plate(cut([(x - 2, y - 7), (x + 9, y - 7), (x + 15, y), (x + 9, y + 7), (x - 2, y + 7)], 2), (14, 15, 17), c=3, sink=True, wear=0)
+    g.plate(cut([(640, 268), (1196, 283), (1204, 294), (640, 284)], 4), GUN, c=4)
+    for x in range(660, 1180, 26): y = 270 + (x - 640) * 0.027; g.plate([(x, y - 5), (x + 14, y - 5), (x + 14, y + 5), (x, y + 5)], GUN, c=3, shadow=0.3, wear=0.4)
+    # ---- open breech: steel block, orange catch
+    g.pack(500, 286, 660, 392, 21, 22); g.lathe((506, 322), (664, 322), [(0, 27), (0.16, 27), (0.16, 33), (0.52, 33), (0.52, 28), (0.88, 28), (0.88, 34), (1, 34)], BRIGHT, 0.7); g.lathe((520, 372), (660, 372), [(0, 13), (0.5, 13), (0.5, 8), (1, 8)], STEEL)
+    g.plate(cut([(556, 330), (586, 330), (592, 344), (592, 390), (570, 398), (556, 386)], 5), GUN, c=5, gloss=0.35); g.plate(cut([(562, 352), (584, 352), (584, 380), (562, 380)], 4), ORANGE, c=4, wear=0.7)
+    # ---- white: body and top beam, long under-plate, truss leg
+    g.plate(cut([(96, 296), (350, 288), (384, 272), (512, 272), (526, 286), (526, 330), (512, 352), (512, 398), (470, 420), (430, 416), (402, 392), (380, 346), (96, 346)], [6, 10, 10, 8, 6, 6, 8, 10, 10, 12, 14, 12, 6]), SNOW, c=9, wear=0.6)
+    g.plate([(96, 436), (150, 432), (318, 340), (362, 340), (366, 356), (176, 470), (96, 480)], SNOW, c=7, wear=0.6); g.plate(cut([(150, 312), (330, 306), (330, 326), (150, 330)], 5), SNOW, c=4, sink=True, wear=0.5); g.plate(cut([(400, 292), (490, 292), (490, 320), (462, 338), (400, 338)], 7), SNOW, c=5, wear=0.5)
+    g.plate(cut([(456, 396), (664, 390), (700, 380), (1010, 372), (1032, 386), (980, 404), (760, 418), (724, 446), (456, 446)], [8, 6, 8, 8, 6, 12, 10, 12, 8]), SNOW, c=9, wear=0.6); g.plate(cut([(748, 392), (930, 385), (922, 396), (756, 406)], 4), (18, 19, 22), c=4, sink=True, wear=0)
+    g.seam([(690, 384), (700, 412), (680, 444)]); g.bolts((122, 324), (352, 316), (424, 398), (480, 420), (640, 418), (984, 388), (126, 456), (336, 350), r=6); g.plate(cut([(196, 420), (220, 406), (230, 420), (206, 434)], 3), ORANGE, c=3)
+    # ---- shoulder pad, cheek plate
+    g.plate(cut([(76, 280), (104, 280), (104, 490), (76, 490)], 5), STEEL, c=5, gloss=0.35); g.plate(cut([(36, 268), (66, 262), (84, 272), (84, 498), (66, 510), (36, 504), (46, 390)], [8, 8, 8, 8, 8, 8, 0]), (32, 33, 36), c=10, gloss=0.08); ribs(g, [(62, 280), (64, 496)], 30, 20, (16, 16, 18))
+    g.lathe((196, 262), (196, 300), [(0, 6), (1, 6)], BRIGHT); g.lathe((290, 262), (290, 300), [(0, 6), (1, 6)], BRIGHT); g.plate(cut([(150, 256), (330, 248), (346, 262), (330, 278), (150, 282)], 8), (34, 36, 40), c=7, gloss=0.1); g.plate(cut([(284, 286), (300, 286), (300, 298), (284, 298)], 3), ORANGE, c=3)
+    # ---- grip, guard, flat box
+    g.guard(400, 520, 432, 498, 456, 11)
+    g.plate(cut([(384, 402), (452, 418), (446, 470), (420, 580), (346, 580), (340, 562), (372, 470)], [10, 8, 10, 12, 12, 6, 10]), (36, 38, 42), c=9, gloss=0.1); ribs(g, [(420, 446), (386, 566)], 52, 15, (20, 21, 24)); g.plate(cut([(366, 394), (402, 404), (398, 452), (356, 578), (330, 570), (330, 552), (366, 450)], 7), SNOW, c=6, wear=0.6)
+    g.plate(cut([(536, 440), (704, 436), (726, 560), (706, 586), (570, 590), (548, 570)], [5, 5, 12, 12, 14, 12]), COAL, c=9, gloss=0.25); g.plate(cut([(566, 462), (680, 460), (692, 530), (652, 562), (584, 562)], 10), COAL, c=5, sink=True, wear=0.6); g.plate(cut([(584, 478), (664, 476), (672, 520), (640, 546), (598, 546)], 9), GUN, c=5, gloss=0.25); g.plate(cut([(594, 578), (690, 574), (690, 596), (600, 600)], 6), ORANGE, c=5)
+    # ---- the two legs
+    g.plate(cut([(900, 384), (986, 380), (980, 416), (912, 420)], 8), GUN, c=6); g.bolts((944, 400), r=9, col=STEEL)
+    for (x0, y0), (x1, y1) in (((956, 410), (1080, 640)), ((930, 410), (1000, 654))):
+        g.lathe((x0, y0), (x1, y1), [(0, 13), (0.5, 13), (0.5, 9), (0.92, 9), (0.92, 14), (1, 13)], GUN, 0.45); q = lambda t: (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t); g.lathe(q(0.47), q(0.54), [(0, 16), (1, 16)], ORANGE, 0.3); g.lathe(q(0.10), q(0.40), [(0, 15), (1, 15)], COAL, 0.4)
+    # ---- the box sight: a stepped wedge, tall at the front
+    g.plate(cut([(452, 246), (742, 244), (742, 262), (452, 270)], 4), GUN, c=4); g.plate(cut([(486, 222), (540, 222), (548, 252), (478, 252)], 5), COAL, c=5); g.plate(cut([(640, 222), (704, 222), (712, 252), (632, 252)], 5), COAL, c=5)
+    g.plate(cut([(400, 162), (446, 154), (446, 218), (400, 210)], 6), (32, 33, 36), c=6, gloss=0.08); g.plate(cut([(752, 106), (792, 100), (792, 226), (752, 222)], 7), COAL, c=7, gloss=0.3)
+    g.plate(cut([(436, 150), (596, 140), (640, 104), (764, 104), (764, 222), (736, 232), (452, 232), (436, 216)], [8, 10, 10, 8, 10, 8, 10, 8]), SNOW, c=10, wear=0.6); g.plate(cut([(470, 170), (590, 164), (590, 196), (470, 200)], 7), SNOW, c=5, sink=True, wear=0.5); g.plate(cut([(656, 126), (742, 126), (742, 160), (656, 160)], 7), GUN, c=5)
+    g.plate(E_(690, 194, 22, 22, 0, 360), COAL, c=6, gloss=0.3); g.plate(E_(690, 194, 11, 11, 0, 360), ORANGE, c=4); g.bolts((456, 212), (616, 214), (740, 208), (672, 142), (726, 142), r=5); g.plate(cut([(500, 126), (570, 122), (578, 142), (496, 146)], 5), COAL, c=4)
+    g.save("sniper_b")
+
+
+GUNS = {k: v for k, v in list(globals().items()) if k in ("smg_a", "smg_b", "heavy", "sniper", "rifle", "shotgun", "pistol", "smg_c", "heavy_b", "sniper_b")}
 if __name__ == "__main__":
     for n in _a or GUNS: GUNS[n]()

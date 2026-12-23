@@ -26,7 +26,17 @@ Boxes and drums are closed. The lamp only says "on". The game may use none of th
   shoulder part. Moves: pump, bar, wheel, bolt, spring.
 - **pistol, folding arms.** Two brass arms in the slide's window fold as it runs back over a fixed barrel. Moves: slide, arms, spring, hammer.
 
-Hands: front hand under the rest (smg_a, rifle), round the claw (smg_b), on the front grip or top handle (heavy), under the shell
-(sniper), on the pump (shotgun).
+Second three, closer to the pictures Alex pointed at twice. Hard painted metal (`plate` in the script), not bone shells:
+
+- **smg_c** (belt gun picture). Same layout in the same order. Ours: loop of two bars that end in points along the belt, slotted grip
+  spine and teal grip, fin-shaped side shell with four level vents, front of slim tube, holed tube and spring tube in one bracket, scope
+  wing swept the other way with an eye-shaped opening, hand rest with an upturned tip. Moves: belt, toothed rail, strut, spring.
+- **heavy_b** (tan heavy). Ours: grey-blue; the drum is a banded keg lying along the gun, its hose runs forward and back up; one huge
+  barrel instead of three tubes; square carrying handle; no lit strip. Moves: recoil cylinder, spring, keg.
+- **sniper_b** (white sniper). Ours: raised arrowheads instead of crossed diamonds, a triangle stock that does not join the grip, a
+  stepped wedge sight without a screen, stand halfway along, no front sight. Moves: breech cylinder, catch, stand.
+
+Hands: front hand under the rest (smg_a, smg_c, rifle), round the claw (smg_b), on the front grip or top handle (heavy, heavy_b), under the shell
+(sniper, sniper_b), on the pump (shotgun).
 Not painted yet. Watch for: the generator closing the gap above smg_a's free grip, turning a toothed wheel into a glowing ring,
 and pulling the rifle or shotgun towards a gun that exists.

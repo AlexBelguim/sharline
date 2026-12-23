@@ -37,6 +37,35 @@ G = {
 }
 PROMPTS = {k: KEEP + v + STYLE for k, v in G.items()}
 
+# The second three (after Alex pointed at the reference pictures again): hard painted metal instead of bone ceramic.
+END = (" Everything is held by something, nothing floats, no part looks like a flat sticker. Stylized hand-painted video game weapon, premium AAA quality, exact side view, front pointing right, the whole weapon in frame, plain dark navy blue studio "
+       "background with soft light. No text, no numbers, no logos, no screens, no light strips.")
+METAL = {
+    "smg_c": (" Materials: worn off-white painted metal in thick smoothly curved plates with crisp chamfered edges, the paint chipped to bare grey steel along every edge, scratched and stained with age; dark gunmetal underneath; oily steel, aged brass and a "
+              "little copper in the small parts; dark teal rubber only on the grip, the shoulder pad and the hand rest; one tiny amber lamp. Dense, finely made, believable small mechanics everywhere between the plates."),
+    "heavy_b": (" Materials: hard industrial machinery. Thick armour plates in muted grey-blue paint with wide crisp chamfers, sharp straight edges, recessed panels and big bolts, the paint chipped to bare metal at the corners; brushed steel with dents and oil stains; "
+                "rough dark charcoal polymer; black rubber on the handles; one tiny amber lamp. Heavy, square, strong and used hard, like mining equipment."),
+    "sniper_b": (" Materials: precise, clean, expensive engineering. Calm smooth white painted metal plates with sharp straight chamfered edges and very fine panel gaps, only light wear at the corners; satin black and dark graphite metal; brushed steel; black "
+                 "rubber; a few small bright orange parts and no other colour."),
+}
+G2 = {
+    "smg_c": ("It is a compact two-handed gun. The back is one big closed curved loop with a slanted grip strut across it: a thick rubber grip in front, a slim metal spine with a long slot behind it, and a slim steel trigger ahead of the grip inside the loop. Right in "
+              "front of the loop a tall belt arches from the top of the gun to the bottom. " + BELT + "Beside the belt runs a curved toothed steel rail with small feed parts. A big side shell, shaped like a shark fin with four short level vents and a dark "
+              "three-cornered plate low on it, covers the front of the belt. The front is short and busy: a long slim steel tube on top, a fat dark tube with round holes in the middle, a short one with a bare coil spring and a brass end below, held "
+              "together by one upright bracket, with a polished strut, thin cables and a copper pipe. High on top a dark rifle scope is held by a wing shaped metal mount with an eye shaped opening, swept up and back. Under the front a long "
+              "curved hand rest with an upturned tip and a ribbed rubber underside."),
+    "heavy_b": ("It is a big, massive two-handed heavy weapon. The dark back is one block: thick shoulder stock, grip and trigger guard in one piece with recessed panels. The painted body is made of chunky bolted armour blocks. In the open bay between them lie a big "
+                "steel recoil cylinder with a bare spring, a clamp and a copper pipe; next to it a tall stack of slanted steel cooling fins. The front is the heaviest part: a thick bolted armour block, and from it one huge short barrel with "
+                "oval openings and a thick end ring, with a thinner steel tube below. Slung under the body hangs a big round steel keg, lying along the gun, with steel bands, held by two bolted painted straps; from its front end a thick ribbed "
+                "green-grey hose curves back up into the body. A squared carrying handle and a small closed sight box on top, a short grip under the front block."),
+    "sniper_b": ("It is a very long, straight precision rifle. The front half is a deep dark barrel housing covered by one strong repeating relief: a row of thick raised arrowheads, all pointing forward, with a small dark hole in the heart of each; a flat sight "
+                 "rail along its top and a short squared muzzle brake. Behind it a polished steel breech cylinder lies in the open with a small orange catch. Long flat white plates form the body, a slim white blade runs forward under the housing. The shoulder "
+                 "stock is an open skeleton: a straight beam on top and one slanted beam below it that make a triangle, a cheek plate on two posts and a very thick black pad. A slanted grip with a white back. A big flat closed dark ammo box with a plain "
+                 "recessed panel and an orange pull tab. A folding two-legged stand under the housing with orange rings. High on top a chunky white box sight shaped like a stepped wedge, tall at the front, with a dark lens hood and one round "
+                 "orange knob."),
+}
+PROMPTS.update({k: KEEP + v + METAL[k] + END for k, v in G2.items()})
+
 
 def main():
     a = sys.argv[1:]; opt = {"--boost": "1.2", "--seeds": "11"}
