@@ -24,28 +24,15 @@ pub fn build(art: &FrontArt, m: &mut ArtMesh) {
     for &(a, b) in &art.rails {
         rail(m, a, b);
     }
-    for at in depot_lamps() {
-        let beam = at.with_z(layout::DEPOT_H - 0.15);
-        m.bar(Paint::SteelDark, beam - Vec3::X * 6.25, beam + Vec3::X * 6.25, 0.3);
-        for dx in [-0.85, 0.85] {
-            let p = at + Vec3::new(dx, 0.0, 0.45);
-            m.bar(Paint::SteelDark, p, p.with_z(beam.z), 0.05);
-        }
-        m.cuboid(Paint::Steel, at + Vec3::new(-1.2, -0.32, 0.3), at + Vec3::new(1.2, 0.32, 0.46));
-        m.cuboid(Paint::Lamp, at + Vec3::new(-1.1, -0.24, 0.22), at + Vec3::new(1.1, 0.24, 0.3));
-    }
     markings(m);
     super::works::markings(m);
-    for (at, glow) in super::works::room_lamps() {
-        super::works::lamp(m, at, glow);
-    }
     for p in ship_lamps() {
         m.cuboid(Paint::SteelDark, p + Vec3::new(-0.65, -0.21, 0.12), p + Vec3::new(0.65, 0.21, 0.25));
         m.cuboid(Paint::Lamp, p + Vec3::new(-0.58, -0.17, 0.07), p + Vec3::new(0.58, 0.17, 0.12));
     }
 }
 
-/// Shared by the suspended fittings and the light sources just below their diffusers.
+/// Where the depots' lamps hang: their lights, and their fittings in `rooms.py`.
 pub fn depot_lamps() -> impl Iterator<Item = Vec3> {
     [13.5, 26.0, 38.5].into_iter().flat_map(|x| {
         [x, 2.0 * layout::AXIS - x]
