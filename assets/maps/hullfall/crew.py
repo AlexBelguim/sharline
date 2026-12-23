@@ -495,7 +495,7 @@ def mess(m, L, D):
         for j in range(2):
             u, v = 4.2+i*5.6, 4.0+j*4.2
             long_table(m, u, v, 6, 90 if (i+j) % 5 else 74, (i+j) % 3 != 2)
-    m.loose((4.2, 4.2, .78)), m.loose((15.4, 8.2, .78))
+    m.loose((4.2, 4.2, .78)), m.lies('open_gear', (15.4, 8.2, .78))
     h.counter(m, 6., 17., D-4.2, 1.0, 'orange')
     for i in range(6):                                                          # what was on the counter: trays, urns
         m.lathe((7.+i*1.7, D-4.2+.5, 1.05), [(0, .16), (.05, .18), (.36, .18), (.42, .10), (.50, .03)], 'chrome' if i % 2 else 'copper', 'metal', 14)

@@ -515,7 +515,7 @@ def fore(pens, level):
                     m.holds('cabinet', (0, -.4, 1.0))
     h.crate(m, FORE+2., 13.6, 8, tint='steel')
     h.crate(m, FORE+2.2, 24.2, -12, tint='orange', open_=True)
-    m.loose((FORE+4., 18., .03))
+    m.lies('open_gun', (FORE+4., 18., .03))
     with w.alive():
         m.strip((X1-.42, 14., 3.2), (X1-.42, 22., 3.2), .08, -X, 'glow', (1., .5, .22))
         m.light((X1-1.2, 18., 3.), 'service', 12.)

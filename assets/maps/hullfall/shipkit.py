@@ -71,6 +71,10 @@ class ShipPen(fk.Pen):
     def loose(self, p):
         self.loot.append(('loose', tuple(self.T @ Vector(p)), 0.))
 
+    def lies(self, kind, p):
+        """One bigger thing lying in the open, some matches: 'open_gun', 'open_gear' or 'open_part'."""
+        self.loot.append((kind, tuple(self.T @ Vector(p)), 0.))
+
     def holds(self, kind, p, yaw=0.):
         """Somewhere to search: its front looks along -y of the frame, turned by yaw."""
         f = self.T.to_3x3() @ (Matrix.Rotation(yaw*pi/180, 3, 'Z') @ Vector((0, -1, 0)))

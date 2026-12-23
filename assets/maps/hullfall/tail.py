@@ -331,7 +331,7 @@ def tank(m, x, y, burst):
         m.box((x-r, y-r, 1.52), (x+r, y+r, 1.6), 'heat', 'worn', .02)
         m.splat((x, y, 1.62), X, Y, 2.3, FUEL, 'glow', 17, 3., k=.55, jag=.4)
         m.light((x, y, 2.6), 'fuel', 9.)
-        m.loose((x-1., y+.6, 1.66)), m.loose((x+1.2, y-.4, 1.66))
+        m.loose((x-1., y+.6, 1.66)), m.lies('open_part', (x+1.2, y-.4, 1.66))
     else:
         m.solid('Machinery', (x-r, y-r, 4.3-r), (x+r, y+r, 4.3+r))
         m.solid('Machinery', (x-TR*.92, y-TR*.38, 3.0), (x+TR*.92, y+TR*.38, 5.6))
@@ -471,13 +471,13 @@ def control(pens):
         with m.at((97.6, -4.6, 0)):
             m.block('Machinery', (-1.5, -.6, 0), (1.5, .6, .9), 'plumb', 'worn', .04)
             m.print('map', (0, 0, .905), X, Y, 1.6)
-            m.holds('desk', (0, -.62, .6))
+            m.holds('drawers', (0, -.62, .6))
         h.sofa(m, 97., 5.8, 2.2, 180, 'seatb')
         for _ in range(16):
             m.sheet('paper', (rnd.uniform(92, 102), rnd.uniform(-7, 7), .016+rnd.random()*.004), X, Y, .2, rnd.random()*6)
         w.rubble(m, 96., 2., 2.4, 24)
         w.panel(m, 95.4, .5, 1.4)
-        m.loose((94.6, 1.6, .03)), m.loose((99.6, -2.6, .03)), m.loose((97.6, -4.4, .92))
+        m.loose((94.6, 1.6, .03)), m.loose((99.6, -2.6, .03)), m.lies('open_part', (97.6, -4.4, .92))
         b.lamp(m, 101., 4.4, 200, 1.8)
         m.light((97., 0., 2.6), 'service', 10.)
         for s in (-1, 1):

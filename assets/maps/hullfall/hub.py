@@ -362,6 +362,12 @@ def counter(m, u0, u1, v, deep=.75, tint='teal', top='wood', h=1.05):
     m.strip((u0+.06, v+.06, h-.06), (u1-.06, v+.06, h-.06), .03, -Z, 'paint', 'amber')
 
 
+class _Nothing:
+    """A pen that draws nothing, so what is random stays as it was."""
+    def __getattr__(self, _):
+        return lambda *a, **k: None
+
+
 def shelves(m, u, v, w=1.8, h=2.2, stock=.5, tint='shell', kind='shelf', deep=.45):
     """A shelf unit, its back to +y: rounded ends, four shelves, and what was not taken."""
     with m.at((u, v, 0)):
@@ -371,6 +377,7 @@ def shelves(m, u, v, w=1.8, h=2.2, stock=.5, tint='shell', kind='shelf', deep=.4
             m.box((s, 0, 0), (s+.05, deep, h), tint, 'shell', .016)
         for i in range(5):
             z = .08+i*(h-.14)/4
+            boxed = kind != 'shelf' and i == 2                                    # on this one, one box to look in
             m.box((.05, .02, z-.03), (w-.05, deep-.04, z), 'bone', 'shell', .008)
             m.bar((.05, .015, z-.01), (w-.05, .015, z-.01), .02, .05, 'plumb', 'metal')
             s = .10
@@ -378,6 +385,7 @@ def shelves(m, u, v, w=1.8, h=2.2, stock=.5, tint='shell', kind='shelf', deep=.4
                 if rnd.random() < stock:
                     c, k = rnd.choice(['teal', 'orange', 'cream', 'card', 'amber', 'lilac', 'sky', 'coral']), rnd.random()
                     q = rnd.uniform(.10, .26)
+                    pen, m = m, _Nothing() if boxed and w*.5-.28 < s+q and s < w*.5+.28 else m
                     if k < .5:
                         m.box((s, .08+rnd.random()*.06, z), (s+q, .32, z+rnd.uniform(.10, .32)), c, 'soft' if k < .25 else 'paint', .012, 'b')
                     elif k < .8:
@@ -385,12 +393,20 @@ def shelves(m, u, v, w=1.8, h=2.2, stock=.5, tint='shell', kind='shelf', deep=.4
                     else:
                         for j in range(3):
                             m.box((s, .06, z+j*.05), (s+.26, .34, z+.045+j*.05), rnd.choice(['navy', 'olive', 'coral', 'cream']), 'soft', .015)
+                    m = pen
                     s += q+.04
                 else:
                     s += .22
-        m.loose((w*.5, .15, .08+2*(h-.14)/4))
-        if kind != 'shelf':
-            m.holds(kind, (w/2, 0, .9))
+        if kind == 'shelf':
+            m.loose((w*.5, .15, .08+2*(h-.14)/4))
+        else:
+            z = .08+2*(h-.14)/4
+            t = ('orange', 'teal', 'cream', 'olive')[int(abs(u*3.7+v*1.3)) % 4]     # its lid, its label, two clasps
+            m.box((w*.5-.24, .05, z), (w*.5+.24, .37, z+.19), t, 'paint', .018), m.box((w*.5-.255, .035, z+.18), (w*.5+.255, .385, z+.235), t, 'paint', .018)
+            m.box((w*.5-.09, .040, z+.05), (w*.5+.09, .052, z+.13), 'cream', 'paint', 0.)
+            for s in (-.17, .17):
+                m.box((w*.5+s-.022, .022, z+.13), (w*.5+s+.022, .05, z+.205), 'brass', 'metal', .004)
+            m.holds('shelf_box_parts' if kind == 'toolbox' else 'shelf_box', (w/2, .03, z+.12)), m.loose((w*.5+.42, .15, z)) if w > 1.5 else None
 
 
 def lockers(m, u, v, n=4, tint='teal', h=2.0):
@@ -433,7 +449,7 @@ def desk(m, u, v, yaw=0., on=False, w=1.7):
             m.box((-.03, .01, 0), (.03, .03, .14), 'plumb', 'metal', .004)
         m.sheet('paper', (.2, -.12, .762), X, Y, .19, rnd.uniform(-1, 1))
         m.sheet('paper', (.05, -.2, .764), X, Y, .19, rnd.uniform(-1, 1))
-        m.holds('desk', (w/2-.27, -.38, .5))
+        m.holds('drawers', (w/2-.27, -.38, .5))
         m.loose((.25, .1, .77))
 
 
@@ -474,23 +490,87 @@ def bed(m, u, v, yaw=0., sheet='cream', two=False):
 
 
 def crate(m, u, v, yaw=0., w=1.1, d=.7, h=.62, tint='olive', z=0., open_=False):
-    """A salvager's case with corner guards and clasps: a place to search."""
+    """What stands about in her that can be searched. No plain boxes: a rifle case (olive), a mechanic's tool chest
+    (orange), or one of her stewards' service carts (any other tint). It takes the ground a case of w by d would."""
     with m.at((u, v, z), yaw):
-        m.solid('Pod', (-w/2, -d/2, 0), (w/2, d/2, h))
-        m.box((-w/2+.02, -d/2+.02, .05), (w/2-.02, d/2-.02, h*.70), tint, 'paint', .02)
-        if open_:
-            m.box((-w/2+.06, -d/2+.06, h*.70), (w/2-.06, d/2-.06, h*.71), 'black', 'paint', 0.)
-            with m.at((0, d/2, h*.70), 0, 0, -100):
-                m.box((-w/2+.02, -d+.02, 0), (w/2-.02, 0, h*.26), tint, 'paint', .02)
-        else:
-            m.box((-w/2+.02, -d/2+.02, h*.72), (w/2-.02, d/2-.02, h), tint, 'paint', .02)
-        for x in (-w/2, w/2):
-            for y in (-d/2, d/2):
-                m.box((x-.04*(x > 0)-.01, y-.04*(y > 0)-.01, 0), (x+.04*(x < 0)+.01, y+.04*(y < 0)+.01, h*.7), 'plumb', 'metal', .008)
-        for x in (-w*.28, w*.28):
-            m.box((x-.04, -d/2-.012, h*.60), (x+.04, -d/2+.03, h*.80), 'brass', 'metal', .006)
-        m.bar((-.14, -d/2-.03, h*.4), (.14, -d/2-.03, h*.4), .02, .03, 'plumb', 'metal')
-        m.holds('case', (0, -d/2, h*.6))
+        (guncase if tint == 'olive' else toolchest if tint == 'orange' else cart)(m, min(w, 1.2), min(d, .7), open_)
+
+
+def guncase(m, w, d, open_):
+    """A long ribbed case with four latches; open, the foam still holds the shape of what was in it."""
+    d, k = min(d, .46), .30
+    m.solid('Pod', (-w/2, -d/2, 0), (w/2, d/2, k if open_ else k+.06))
+    m.box((-w/2, -d/2, .02), (w/2, d/2, .20), 'plumb', 'worn', .03), m.box((-w/2-.012, -d/2-.012, .185), (w/2+.012, d/2+.012, .215), 'steel', 'metal', .006)
+    n = round(w/.16)
+    for i in range(n):
+        x = -w/2+(i+.5)*w/n
+        m.box((x-.035, -d/2-.012, .04), (x+.035, d/2+.012, .17), 'kick', 'worn', .01)
+    for x in (-w/2, w/2):
+        for y in (-d/2, d/2):
+            m.box((x-.05, y-.05, 0), (x+.05, y+.05, .10), 'olive', 'worn', .015)
+    with m.at((0, d/2, .215), 0, 0, -106) if open_ else m.at((0, d/2, .215)):
+        m.box((-w/2, -d, 0), (w/2, 0, .13), 'plumb', 'worn', .03)
+        for i in range(n):
+            x = -w/2+(i+.5)*w/n
+            m.box((x-.035, -d+.03, .12), (x+.035, -.03, .145), 'kick', 'worn', .008)
+        m.box((-w*.3, -d*.66, .13), (w*.3, -d*.36, .15), 'olive', 'worn', .006)
+    if open_:
+        m.box((-w/2+.04, -d/2+.04, .205), (w/2-.04, d/2-.04, .222), 'kick', 'soft', 0.)
+        for lo, hi in (((-w*.40, .01), (w*.40, .06)), ((-w*.40, -.06), (-w*.22, .06)), ((-w*.10, -.14), (-w*.04, .02)), ((w*.04, .06), (w*.24, .11)), ((w*.10, -.16), (w*.30, -.08))):
+            m.box((*lo, .222), (*hi, .225), 'black', 'paint', 0.)
+    for x in (-w*.36, -w*.14, w*.14, w*.36):
+        m.box((x-.03, -d/2-.03, .13), (x+.03, -d/2, .27 if not open_ else .20), 'steel', 'metal', .005)
+    m.pipe([(-.11, -d/2-.02, .10), (-.11, -d/2-.07, .10), (.11, -d/2-.07, .10), (.11, -d/2-.02, .10)], .014, 'brown', 'soft')
+    m.holds('case', (0, -d/2, .2))
+
+
+def toolchest(m, w, d, open_):
+    """A mechanic's chest on wheels: drawers under a lid, the tools of her last repair on top."""
+    w, d, k = min(w, .86), min(d, .5), .92
+    m.solid('Pod', (-w/2, -d/2, 0), (w/2, d/2, k))
+    m.box((-w/2, -d/2, .13), (w/2, d/2, k-.04), 'orange', 'worn', .025), m.box((-w/2-.012, -d/2-.012, .11), (w/2+.012, d/2+.012, .15), 'plumb', 'metal', .01)
+    for x in (-w*.38, w*.38):
+        for y in (-d*.34, d*.34):
+            m.tube((x-.02, y, .06), (x+.02, y, .06), .06, 'kick', 'soft', 12), m.box((x-.03, y-.03, .06), (x+.03, y+.03, .12), 'steel', 'metal', .004)
+    q = .17
+    for i, g in enumerate((.20, .15, .12, .10, .10)):
+        out = .17 if open_ and i == 2 else 0
+        m.box((-w/2+.04, -d/2-.018-out, q), (w/2-.04, -d/2+.01, q+g-.015), 'orange' if i % 2 else 'plumb', 'worn', .008), m.bar((-w/2+.10, -d/2-.034-out, q+g-.045), (w/2-.10, -d/2-.034-out, q+g-.045), .016, .022, 'steel', 'metal')
+        q += g
+    for lo, hi in (((-w/2, -d/2), (w/2, -d/2+.02)), ((-w/2, d/2-.02), (w/2, d/2)), ((-w/2, -d/2), (-w/2+.02, d/2)), ((w/2-.02, -d/2), (w/2, d/2))):
+        m.box((*lo, k-.05), (*hi, k), 'steel', 'metal', .004)
+    m.box((-w/2+.02, -d/2+.02, k-.045), (w/2-.02, d/2-.02, k-.035), 'kick', 'soft', 0.)
+    for i in range(6):
+        m.bar((-w*.36+i*.07, -.10, k-.028), (-w*.38+i*.075, .08+.02*(i % 3), k-.028), .02, .012, 'steel', 'metal')
+    m.tube((w*.18, -.1, k-.0), (w*.18, .12, k-.0), .035, 'amber', 'worn', 10), m.tube((w*.18, .12, k), (w*.18, .20, k), .012, 'steel', 'metal', 8), m.box((w*.30, -.12, k-.035), (w*.42, .08, k+.03), 'cream2', 'soft', .015)
+    m.pipe([(w/2, -d/2+.05, k-.10), (w/2+.07, -d/2+.05, k-.08), (w/2+.07, d/2-.05, k-.08), (w/2, d/2-.05, k-.10)], .014, 'steel', 'metal')
+    m.holds('toolbox', (0, -d/2, .5))
+
+
+def cart(m, w, d, open_):
+    """A steward's cart: moulded, two doors with a stripe, a rail round the top and what was last served."""
+    w, d, k = min(w, .92), min(d, .52), 1.02
+    m.solid('Pod', (-w/2, -d/2, 0), (w/2, d/2, k))
+    m.box((-w/2, -d/2, .12), (w/2, d/2, k-.05), 'cream2', 'worn', .05), m.box((-w/2-.015, -d/2-.015, .09), (w/2+.015, d/2+.015, .16), 'kick', 'soft', .02), m.box((-w/2-.01, -d/2-.01, k-.09), (w/2+.01, d/2+.01, k-.04), 'teal', 'worn', .015)
+    for x in (-w*.38, w*.38):
+        for y in (-d*.32, d*.32):
+            m.tube((x-.022, y, .06), (x+.022, y, .06), .06, 'kick', 'soft', 12)
+    for s in (-1, 1):
+        lo, hi = (-w/2+.03, -.006) if s < 0 else (.006, w/2-.03)
+        if open_ and s > 0:
+            m.box((lo, -d/2-.004, .19), (hi, -d/2+.004, k-.12), 'black', 'paint', 0.)
+            for i in range(4):
+                m.box((lo+.02, -d/2-.03, .25+i*.17), (hi-.02, -d/2+.01, .27+i*.17), 'steel', 'metal', .004), m.box((lo+.05, -d/2-.02, .27+i*.17), (hi-.05, -d/2+.01, .33+i*.17), 'cloth1' if 'cloth1' in C else 'cream2', 'soft', .01) if i % 2 else None
+            with m.at((hi, -d/2-.01, 0), 62):
+                m.box((-(hi-lo), -.025, .19), (0, 0, k-.12), 'cream2', 'worn', .015), m.box((-(hi-lo), -.030, .60), (0, -.024, .68), 'orange', 'worn', 0.)
+            continue
+        m.box((lo, -d/2-.018, .19), (hi, -d/2, k-.12), 'cream2', 'worn', .015), m.box((lo, -d/2-.022, .60), (hi, -d/2-.016, .68), 'orange', 'worn', 0.), m.box((-.05 if s < 0 else .02, -d/2-.045, .46), (-.02 if s < 0 else .05, -d/2-.015, .56), 'steel', 'metal', .005)
+    m.pipe([(-w/2+.02, -d/2+.02, k-.04), (-w/2+.02, -d/2+.02, k+.05), (w/2-.02, -d/2+.02, k+.05), (w/2-.02, d/2-.02, k+.05), (-w/2+.02, d/2-.02, k+.05), (-w/2+.02, -d/2+.02, k+.05)], .011, 'steel', 'metal')
+    m.lathe((-w*.26, .04, k-.04), [(0, .05), (.15, .055), (.18, .035), (.20, .035), (.205, 0)], 'steel', 'metal', 14)
+    for i in range(3):
+        m.lathe((w*.02+i*.10, .08-.07*(i % 2), k-.04), [(0, .025), (.07, .036), (.07, .03), (.01, .02), (.01, 0)], 'cream2' if i else 'orange', 'worn', 12)
+    m.box((w*.02, -d*.36, k-.04), (w*.36, -d*.12, k-.025), 'plumb', 'worn', .006)
+    m.holds('cabinet', (0, -d/2, .55))
 
 
 def luggage(m, u, v, n=5, spread=.9):
@@ -972,7 +1052,7 @@ def service(sheet, side, pens):
                     lockers(m, 0, 0, 4, rnd.choice(['orange', 'olive']))
             elif k < .7:
                 crate(m, x, 34.2, rnd.uniform(-12, 12), 1.3, .8, .75, rnd.choice(['olive', 'orange', 'steel']))
-                crate(m, x+.1, 34.2, rnd.uniform(-20, 20), 1., .6, .5, 'plumb', .75)
+                rnd.uniform(-20, 20)                                            # (the numbers after it stay as they were)
             else:
                 shelves(m, x, 34.3, 2.4, 2.1, .6, 'plumb', 'cabinet')
             m.light((x, 32.4, 3.), 'service', 9.)

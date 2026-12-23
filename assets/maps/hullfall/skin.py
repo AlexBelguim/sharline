@@ -441,8 +441,8 @@ def word(m, text, x, a0, size, sides=(-1, 1)):
             return seen[k].at((xx-sec)/B-i, f if side > 0 else 1-f, UP+.045), xx, a
         for f in bm.faces:
             ps = [at(v.co) for v in f.verts]
-            xx, a = ps[0][1], ps[0][2]
-            if nz(xx*.45, a*8, 3.+side)*.8+.7*nz(xx*2.4, a*50, 6.) > .30:
+            xx, a = sum(p[1] for p in ps)/len(ps), sum(p[2] for p in ps)/len(ps)
+            if nz(xx*.45, a*8, 3.+side)*(.8 if size > 5 else .3)+.7*nz(xx*2.4, a*50, 6.) > (.30 if size > 5 else .36):         # small words keep every letter
                 continue
             q = [p[0] for p in ps]
             m.face(q, sum(q, Vector())/3-Vector((xx, 0, 1.1)), 'worn', 'stripe', X, k=1-.6*burn(xx, a))
