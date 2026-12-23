@@ -75,14 +75,11 @@ PICK = {
                "thin upright pane of clear glass, stands on the very top of the round white ring. The whole weapon in frame, plain dark navy blue studio background. No text, no logos, no hands.",
 }
 
-# Second way to the SMG: the closed body of a first painting, rebuilt with the rifle's parts and the orb.
-BLEND = {
- "blend_a": "In the deep rear body behind the thumb hole", "blend_b": "In the middle of the body, above the trigger, reaching up to the flat top", "blend_c": "At the front of the body, above the front hand hold",
-}
-BLEND = {k: ("Redesign the weapon of the first picture as a new weapon by the maker of the second picture. Keep only its short closed body with the thumb hole and the flowing underside. " + v + " sits a big thick round "
-             "white ring socket, cut straight through, and in its centre hovers one perfectly smooth glossy black orb with a soft blue glow, exactly like in the second picture. Remove the metal barrel, the brass strip and the "
-             "black top housing: the front is a short nose of two thick white prongs with a dark gap, and on the low flat top folds up one small clear glass sight pane. White shells with crisp facets, panel seams and "
-             "black machinery like in the second picture. Side view, front pointing right, plain dark navy blue studio background. No text, no logos.") for k, v in BLEND.items()}
+# The SMG that works: our own rough mock-up (smg_mock.py), finished by the generator.
+MOCK = {f"mock_{k}": ("Turn this rough mock-up into a finished, highly detailed painting of the same short compact weapon. Keep the exact overall silhouette, the proportions, the three openings, the short nose, the round white ring "
+        "with the floating glossy black orb and the folded-up glass sight. Give the flat white parts real sculpted volume: thick faceted hull shells with crisp bevels, stepped edges, panel seams, vents, tiny screws and light wear; "
+        "fill the black frame with dense finely engineered machinery, cables, cooling fins and brushed metal, and let the shells flow smoothly around the ring. One small blue accent light. Stylized hand-painted video game "
+        "weapon, premium AAA quality, side view, front pointing right, plain dark navy blue studio background. No text, no logos.") for k in "abc"}
 # The white robot (the default frame) carrying a painted heavy (raw/heavy_<n>.jpg), to judge size and carry. Two reference pictures.
 HOLD = {f"hold_{n}": ("Show this exact white robot, full body from head to feet, standing in a wide steady stance on a plain dark navy blue studio floor, seen from its front right side. It carries the exact big heavy "
         "weapon from the second picture very low beside its right thigh, below the hip, with straight arms: the left hand holds the arched carry handle on top, the right hand holds the rear grip with the trigger. The "
@@ -124,13 +121,13 @@ if __name__ == "__main__":
             subprocess.run([sys.executable, os.path.join(ROOT, "tools", "comfy_gen.py"), "--prompt", HOLD[n], "--out", out, "--w", "1344", "--h", "1024", "--seed", s,
                             "--ref", os.path.join(ROOT, "art/briefs/player_robots/painted/up_ref_a1.png"), "--ref", os.path.join(HERE, "raw", f"heavy_{n[-1]}.jpg"),
                             "--ref-boost", opt["--boost"], "--grounding-px", "768"], check=True)
-        for n in [k for k in BLEND if k in a]:
+        for n in [k for k in MOCK if k in a]:
             out = os.path.join(HERE, "raw", f"r8_{n}_b{opt['--boost']}_s{s}.png")
             if os.path.exists(out): continue
             room()
-            subprocess.run([sys.executable, os.path.join(ROOT, "tools", "comfy_gen.py"), "--prompt", BLEND[n], "--out", out, "--w", "1344", "--h", "768", "--seed", s,
-                            "--ref", os.path.join(HERE, "raw", "smg_body.jpg"), "--ref", os.path.join(HERE, "orb_rifle_2.jpg"), "--ref-boost", opt["--boost"], "--grounding-px", "768"], check=True)
-        if a and all(k in PICK or k in HOLD or k in BLEND for k in a): continue
+            subprocess.run([sys.executable, os.path.join(ROOT, "tools", "comfy_gen.py"), "--prompt", MOCK[n], "--out", out, "--w", "1344", "--h", "768", "--seed", s,
+                            "--ref", os.path.join(HERE, "raw", f"smg_{n}.jpg"), "--ref-boost", opt["--boost"], "--grounding-px", "768"], check=True)
+        if a and all(k in PICK or k in HOLD or k in MOCK for k in a): continue
         for ref in opt["--refs"].split(","):
             for n in [k for k in R if not a or k in a or k[0] in a]:
                 out = os.path.join(HERE, "raw", f"r8_{n}_{ref[:5]}_{opt['--view']}_s{s}.png")
