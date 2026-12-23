@@ -1,35 +1,66 @@
 // The ship's workshop (design/systems/SHIP_WORKSHOP.md; vetf_sim site.rs). Every number is a PLACEHOLDER to tune.
 //
 // - `needs` and `fuel` name materials (inventory.ron `materials`) and how many of them.
-// - Nothing here runs on a clock: `fuel` is what a machine burns per raid.
+// - Building is at once. Making a recipe takes `minutes` of work, also while the player is away. A machine takes on at
+//   most `queue_h` hours at once, and works `raid_speed` times faster while the robot is alive in a raid.
+// - `fuel` is one load; it lasts `burn_h` hours of work and burns only while some machine is making something.
+// - A recipe gives `count` items; of rounds, `count` full stacks for one of the `classes`, which the player picks.
 // - The floor is `floor` x `floor` squares round the jar, which stands in the middle (`main_size` squares a side).
 // - No machine can be above the jar's level; `opens` is the jar level a machine can be built from.
 // - A machine's levels start at 1. Going up a level pays that level's `needs`; its size stays the same.
 (
     main_size: 2,
+    queue_h: 12,
+    raid_speed: 6,
     levels: [
         (floor: 8),
-        (floor: 10, needs: {"scrap": 20, "machine_part": 4}),
-        (floor: 12, needs: {"scrap": 40, "machine_part": 8, "control_core": 2}),
+        (floor: 10, needs: {"scrap": 15, "machine_part": 4}),
+        (floor: 12, needs: {"scrap": 25, "machine_part": 8, "control_core": 2}),
         // The boss's part (the WINCH CORE) joins these once it is an item.
-        (floor: 14, needs: {"scrap": 80, "control_core": 4, "beam_coil": 2}),
+        (floor: 14, needs: {"scrap": 40, "control_core": 4, "beam_coil": 2}),
     ],
     machines: [
         (id: "furnace", name: "Furnace", does: "Burns scrap and makes power", size: (2, 2), opens: 1, levels: [
-            (makes: 10, needs: {"scrap": 6}, fuel: {"scrap": 3}),
-            (makes: 16, needs: {"scrap": 12, "machine_part": 2}, fuel: {"scrap": 4}),
-            (makes: 24, needs: {"scrap": 20, "control_core": 1}, fuel: {"scrap": 5}),
-            (makes: 34, needs: {"scrap": 30, "beam_coil": 1}, fuel: {"scrap": 6}),
+            (makes: 10, needs: {"scrap": 6}, fuel: {"scrap": 1}, burn_h: 2),
+            (makes: 16, needs: {"scrap": 8, "machine_part": 2}, fuel: {"scrap": 2}, burn_h: 3),
+            (makes: 24, needs: {"scrap": 10, "control_core": 1}, fuel: {"scrap": 1}, burn_h: 1),
+            (makes: 34, needs: {"scrap": 15, "beam_coil": 1}, fuel: {"scrap": 3}, burn_h: 2),
         ]),
         (id: "coil", name: "Coil", does: "A little power from a little scrap", size: (1, 1), opens: 1, levels: [
-            (makes: 3, needs: {"scrap": 2}, fuel: {"scrap": 1}),
-            (makes: 5, needs: {"scrap": 4, "machine_part": 1}, fuel: {"scrap": 1}),
+            (makes: 3, needs: {"scrap": 2}, fuel: {"scrap": 1}, burn_h: 4),
+            (makes: 5, needs: {"scrap": 4, "machine_part": 1}, fuel: {"scrap": 1}, burn_h: 4),
+        ]),
+        (id: "vial_still", name: "Vial still", does: "Makes shield vials", size: (1, 2), opens: 1, levels: [
+            (uses: 3, needs: {"scrap": 6}),
+            (uses: 4, needs: {"scrap": 8, "machine_part": 3}),
+            (uses: 6, needs: {"scrap": 10, "control_core": 1}),
+            (uses: 8, needs: {"scrap": 15, "beam_coil": 1}),
+        ], recipes: [
+            (id: "vial_1", name: "White vials", level: 1, item: Heal("vial_1"), count: 2, minutes: 60, needs: {"scrap": 2}),
+            (id: "vial_2", name: "Blue vials", level: 2, item: Heal("vial_2"), count: 2, minutes: 120, needs: {"scrap": 3, "machine_part": 1}),
+            (id: "vial_3", name: "Violet vials", level: 3, item: Heal("vial_3"), count: 2, minutes: 240, needs: {"scrap": 4, "machine_part": 3}),
+            (id: "vial_4", name: "Gold vial", level: 4, item: Heal("vial_4"), count: 1, minutes: 480, needs: {"machine_part": 2, "control_core": 1}),
+        ]),
+        (id: "ammo_press", name: "Ammo press", does: "Makes rounds for the guns you use", size: (2, 2), opens: 1, levels: [
+            (uses: 3, needs: {"scrap": 6}),
+            (uses: 4, needs: {"scrap": 8, "machine_part": 3}),
+            (uses: 6, needs: {"scrap": 10, "control_core": 1}),
+            (uses: 8, needs: {"scrap": 15, "beam_coil": 1}),
+        ], recipes: [
+            (id: "standard", name: "Standard rounds", level: 1, item: Rounds(assault_rifle, Standard, 1), count: 1, minutes: 60, needs: {"scrap": 2},
+                classes: [assault_rifle, heavy_assault, smg, shotgun, dmr, bolt_sniper, pistol, hand_cannon, energy]),
+            (id: "ap_1", name: "AP I rounds", level: 2, item: Rounds(assault_rifle, ArmorPiercing, 1), count: 1, minutes: 120, needs: {"scrap": 3, "machine_part": 1},
+                classes: [assault_rifle, heavy_assault, smg, shotgun, dmr, bolt_sniper, pistol, hand_cannon]),
+            (id: "ap_2", name: "AP II rounds", level: 3, item: Rounds(assault_rifle, ArmorPiercing, 2), count: 1, minutes: 240, needs: {"scrap": 4, "machine_part": 3},
+                classes: [assault_rifle, heavy_assault, smg, shotgun, dmr, bolt_sniper, pistol, hand_cannon]),
+            (id: "ap_3", name: "AP III rounds", level: 4, item: Rounds(assault_rifle, ArmorPiercing, 3), count: 1, minutes: 480, needs: {"machine_part": 2, "control_core": 1},
+                classes: [assault_rifle, heavy_assault, smg, shotgun, dmr, bolt_sniper, pistol, hand_cannon]),
         ]),
         (id: "constructor", name: "Frame constructor", does: "For building frames. There are no plans to build from yet", size: (2, 3), opens: 1, levels: [
-            (uses: 6, needs: {"scrap": 10}),
-            (uses: 9, needs: {"scrap": 15, "machine_part": 4}),
-            (uses: 13, needs: {"scrap": 25, "control_core": 2}),
-            (uses: 18, needs: {"scrap": 40, "beam_coil": 1}),
+            (uses: 6, needs: {"scrap": 8}),
+            (uses: 9, needs: {"scrap": 10, "machine_part": 4}),
+            (uses: 13, needs: {"scrap": 15, "control_core": 2}),
+            (uses: 18, needs: {"scrap": 20, "beam_coil": 1}),
         ]),
     ],
 )

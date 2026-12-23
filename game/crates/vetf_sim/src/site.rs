@@ -1,7 +1,10 @@
 //! A builder site (design/systems/SHIP_WORKSHOP.md): a floor of squares with a main building in the middle and machines
 //! round it, kept running by a balance of power. The ship is the first one (`ship.ron`); colonies are to use the same.
 //!
-//! - **No clock.** Building is at once. What burns fuel burns it per raid ([`Site::raid_over`]).
+//! - **Building is at once, making things takes time.** A machine works through its queue while the player is away, at most
+//!   [`SiteFile::queue_h`] hours ahead ([`Site::pass`]; faster during a raid, [`SiteFile::raid_speed`]). What it makes
+//!   waits in it to be collected. This module has no clock of its own: the caller says what time it is.
+//! - **Fuel** burns only while something is being made. Out of fuel or power, a machine waits and keeps what it has done.
 //! - **Three limits:** the materials raids bring home, power, and the floor, which grows with the main building's level.
 //!   No machine is above that level.
 //! - **Power:** a lit maker makes it. The others take it in the order they were built, each only if all it uses is left,
@@ -9,6 +12,8 @@
 //! - Squares count from the middle: the main building covers `-1..1` both ways, so a bigger floor moves nothing.
 
 use crate::GameData;
+use crate::data::{AmmoChoice, WeaponClass};
+use crate::inventory::{Grant, ItemDef};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -27,6 +32,10 @@ pub const FILE: &str = "ship.ron";
 pub struct SiteFile {
     /// The main building's side, in squares (even: it stands on the middle).
     pub main_size: u8,
+    /// How many hours of work a machine takes on at once.
+    pub queue_h: u32,
+    /// How many times faster the machines work while the player's robot is alive in a raid.
+    pub raid_speed: u32,
     /// The main building's levels, 1 first.
     pub levels: Vec<MainLevel>,
     pub machines: Vec<MachineSpec>,
@@ -52,6 +61,42 @@ pub struct MachineSpec {
     pub opens: u8,
     /// Its levels, 1 first.
     pub levels: Vec<MachineLevel>,
+    /// What it can make.
+    #[serde(default)]
+    pub recipes: Vec<Recipe>,
+}
+
+/// Something a machine makes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Recipe {
+    pub id: String,
+    pub name: String,
+    /// The machine's level it takes.
+    pub level: u8,
+    pub item: ItemDef,
+    /// How many come out at once. Of rounds: how many full stacks.
+    pub count: u32,
+    /// Rounds: the guns it can be made for, picked by the player (`item`'s own class is only the first of them).
+    #[serde(default)]
+    pub classes: Vec<WeaponClass>,
+    pub needs: Stock,
+    /// Minutes of work.
+    pub minutes: u32,
+}
+
+impl Recipe {
+    /// The seconds of work one takes.
+    pub fn work(&self) -> u32 {
+        self.minutes * 60
+    }
+
+    /// The item it gives, for guns of `class`.
+    pub fn item_for(&self, class: Option<WeaponClass>) -> ItemDef {
+        match (&self.item, class) {
+            (ItemDef::Rounds(_, kind, tier), Some(c)) => ItemDef::Rounds(c, *kind, *tier),
+            (item, _) => item.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -63,8 +108,18 @@ pub struct MachineLevel {
     pub uses: u32,
     /// What building it (level 1) or going up to this level costs.
     pub needs: Stock,
-    /// What it burns per raid.
+    /// One load of fuel, and the hours of work it lasts.
     pub fuel: Stock,
+    pub burn_h: u32,
+}
+
+/// Something queued in a machine, or finished in it: a [`Recipe`], for which guns, and how many times.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Job {
+    pub recipe: String,
+    #[serde(default)]
+    pub class: Option<WeaponClass>,
+    pub n: u32,
 }
 
 /// A site as it is saved.
@@ -74,13 +129,15 @@ pub struct Site {
     /// The main building's level, from 1.
     pub level: u8,
     pub machines: Vec<Machine>,
+    /// The time the machines have worked up to, in seconds since 1970 (0: they have not yet).
+    time: u64,
     /// The last number given to a machine.
     last: u32,
 }
 
 impl Default for Site {
     fn default() -> Self {
-        Site { level: 1, machines: Vec::new(), last: 0 }
+        Site { level: 1, machines: Vec::new(), time: 0, last: 0 }
     }
 }
 
@@ -100,6 +157,18 @@ pub struct Machine {
     pub on: bool,
     /// Its fuel is in (always true of what burns none).
     pub lit: bool,
+    /// Seconds burned of the load that is in.
+    #[serde(default)]
+    pub burnt: u32,
+    /// What it makes, in order. Paid for already.
+    #[serde(default)]
+    pub jobs: Vec<Job>,
+    /// Seconds of work done on the first of them.
+    #[serde(default)]
+    pub done: u32,
+    /// What it has made, waiting to be collected.
+    #[serde(default)]
+    pub ready: Vec<Job>,
 }
 
 /// Why something cannot be done.
@@ -109,6 +178,10 @@ pub enum No {
     Room,
     /// The main building has to be this level first.
     Level(u8),
+    /// The machine has to be this level first.
+    Machine(u8),
+    /// Its queue is full.
+    Full,
     /// Already as high as it goes.
     Top,
     /// These are missing.
@@ -153,6 +226,14 @@ fn pay(stock: &mut Stock, needs: &Stock) -> Result<(), No> {
     Ok(())
 }
 
+/// Put `n` more of the same into a list of jobs: onto its last one when that is the same thing.
+fn add(jobs: &mut Vec<Job>, recipe: &str, class: Option<WeaponClass>, n: u32) {
+    match jobs.last_mut().filter(|j| j.recipe == recipe && j.class == class) {
+        Some(j) => j.n += n,
+        None => jobs.push(Job { recipe: recipe.to_string(), class, n }),
+    }
+}
+
 fn sum(a: &Stock, b: &Stock) -> Stock {
     let mut out = a.clone();
     for (id, n) in b {
@@ -186,10 +267,38 @@ impl SiteFile {
         self.machine(&m.kind)?.levels.get((m.level as usize).checked_sub(1)?)
     }
 
+    /// The recipe of a machine's job (none: this build has no such thing).
+    pub fn recipe(&self, kind: &str, id: &str) -> Option<&Recipe> {
+        self.machine(kind)?.recipes.iter().find(|r| r.id == id)
+    }
+
+    /// The seconds of work left in a machine's queue.
+    pub fn work_left(&self, m: &Machine) -> u32 {
+        let all: u32 = m.jobs.iter().filter_map(|j| Some(self.recipe(&m.kind, &j.recipe)?.work() * j.n)).sum();
+        all.saturating_sub(m.done)
+    }
+
+    /// What finished or queued things are as items.
+    pub fn grants(&self, data: &GameData, kind: &str, jobs: &[Job]) -> Vec<Grant> {
+        let one = |j: &Job| {
+            let r = self.recipe(kind, &j.recipe)?;
+            let item = r.item_for(j.class);
+            let stack = match item {
+                ItemDef::Rounds(c, ..) => data.inventory.rounds_stack.get(&c).copied()? as u32,
+                _ => 1,
+            };
+            Some(Grant { item, count: r.count * j.n * stack })
+        };
+        jobs.iter().filter_map(one).collect()
+    }
+
     pub fn validate(&self, data: &GameData) -> Result<(), String> {
         let err = |s: String| Err(format!("ship.ron: {s}"));
         if self.main_size == 0 || !self.main_size.is_multiple_of(2) {
             return err("main_size must be even".into());
+        }
+        if self.queue_h == 0 || self.raid_speed == 0 {
+            return err("queue_h and raid_speed must be above 0".into());
         }
         let Some(first) = self.levels.first() else { return err("no levels".into()) };
         if !first.needs.is_empty() || first.floor <= self.main_size {
@@ -220,6 +329,41 @@ impl SiteFile {
                 }
                 if l.makes > 0 && l.uses > 0 {
                     return err(format!("{} both makes and uses power", m.id));
+                }
+                if l.fuel.is_empty() != (l.burn_h == 0) || (l.makes == 0 && !l.fuel.is_empty()) {
+                    return err(format!("{}: fuel is for what makes power, and needs its burn_h", m.id));
+                }
+            }
+            for (i, r) in m.recipes.iter().enumerate() {
+                let bad = |why: &str| Err(format!("ship.ron: {} {}: {why}", m.id, r.id));
+                if m.recipes[..i].iter().any(|o| o.id == r.id) {
+                    return bad("there are two of it");
+                }
+                if r.level == 0 || r.level as usize > m.levels.len() || r.name.trim().is_empty() {
+                    return bad("it needs a name and a level the machine has");
+                }
+                if r.minutes == 0 || r.minutes > self.queue_h * 60 {
+                    return bad("it must take some time, and fit the queue");
+                }
+                if r.needs.is_empty() || !real(&r.needs) {
+                    return bad("it is not made of materials");
+                }
+                if !data.inventory.grant_ok(&Grant { item: r.item.clone(), count: r.count }, data) {
+                    return bad("it gives no real item");
+                }
+                match &r.item {
+                    ItemDef::Rounds(first, kind, tier) => {
+                        let can = |c: &WeaponClass| {
+                            data.inventory.rounds_stack.contains_key(c)
+                                && data.weapons.weapons.iter().any(|w| w.cls == *c)
+                                && data.ammo.resolve(*c, AmmoChoice { kind: *kind, tier: *tier }).is_some()
+                        };
+                        if r.classes.first() != Some(first) || !r.classes.iter().all(can) {
+                            return bad("classes must start with the item's own, and all have a gun and take these rounds");
+                        }
+                    }
+                    _ if !r.classes.is_empty() => return bad("only rounds are made for a gun"),
+                    _ => {}
                 }
             }
         }
@@ -298,6 +442,10 @@ impl Site {
             turned,
             on: true,
             lit: true,
+            burnt: 0,
+            jobs: Vec::new(),
+            done: 0,
+            ready: Vec::new(),
         });
         Ok(self.last)
     }
@@ -334,14 +482,16 @@ impl Site {
         Ok(())
     }
 
-    /// Take a machine down. Everything it cost to build and raise comes back, not what it burned, so a full floor or a
-    /// wrong pick is never a mistake for good.
+    /// Take a machine down. Everything it cost to build and raise comes back, and what its queue was paid with, not what
+    /// it burned, so a full floor or a wrong pick is never a mistake for good. [`Site::collect`] what it made first: that
+    /// goes with it.
     pub fn take_down(&mut self, file: &SiteFile, stock: &mut Stock, id: u32) -> Result<(), No> {
         let i = self.machines.iter().position(|m| m.id == id).ok_or(No::Unknown)?;
         let spec = file.machine(&self.machines[i].kind).ok_or(No::Unknown)?;
         for l in spec.levels.iter().take(self.machines[i].level as usize) {
             *stock = sum(stock, &l.needs);
         }
+        while self.cancel(file, stock, id).is_ok() {}
         self.machines.remove(i);
         Ok(())
     }
@@ -359,8 +509,132 @@ impl Site {
             return Ok(());
         }
         pay(stock, &file.level_of(m).ok_or(No::Unknown)?.fuel)?;
-        m.lit = true;
+        (m.lit, m.burnt) = (true, 0);
         Ok(())
+    }
+
+    /// Put one more of a recipe at the end of a machine's queue, and pay for it.
+    pub fn queue(
+        &mut self,
+        file: &SiteFile,
+        stock: &mut Stock,
+        id: u32,
+        recipe: &str,
+        class: Option<WeaponClass>,
+    ) -> Result<(), No> {
+        let m = self.machines.iter_mut().find(|m| m.id == id).ok_or(No::Unknown)?;
+        let r = file.recipe(&m.kind, recipe).ok_or(No::Unknown)?;
+        if class.map_or(!r.classes.is_empty(), |c| !r.classes.contains(&c)) {
+            return Err(No::Unknown);
+        }
+        if m.level < r.level {
+            return Err(No::Machine(r.level));
+        }
+        if file.work_left(m) + r.work() > file.queue_h * 3600 {
+            return Err(No::Full);
+        }
+        pay(stock, &r.needs)?;
+        add(&mut m.jobs, recipe, class, 1);
+        Ok(())
+    }
+
+    /// Take the last thing out of a machine's queue. What it was paid with comes back.
+    pub fn cancel(&mut self, file: &SiteFile, stock: &mut Stock, id: u32) -> Result<(), No> {
+        let m = self.machines.iter_mut().find(|m| m.id == id).ok_or(No::Unknown)?;
+        let last = m.jobs.last_mut().ok_or(No::Unknown)?;
+        if let Some(r) = file.recipe(&m.kind, &last.recipe) {
+            *stock = sum(stock, &r.needs);
+        }
+        last.n = last.n.saturating_sub(1);
+        if last.n == 0 {
+            m.jobs.pop();
+        }
+        if m.jobs.is_empty() {
+            m.done = 0;
+        }
+        Ok(())
+    }
+
+    /// Take out what a machine has made ([`SiteFile::grants`] says which items that is).
+    pub fn collect(&mut self, id: u32) -> Vec<Job> {
+        self.machines.iter_mut().find(|m| m.id == id).map_or(Vec::new(), |m| std::mem::take(&mut m.ready))
+    }
+
+    /// Whether a machine has something to make.
+    pub fn busy(&self) -> bool {
+        self.machines.iter().any(|m| m.on && !m.jobs.is_empty())
+    }
+
+    /// The machines that are making something now, by number: they have a job, and power.
+    pub fn working(&self, file: &SiteFile) -> Vec<u32> {
+        let running = self.power(file).running;
+        let can = |m: &&Machine| {
+            running.contains(&m.id) && m.jobs.first().is_some_and(|j| file.recipe(&m.kind, &j.recipe).is_some())
+        };
+        self.machines.iter().filter(can).map(|m| m.id).collect()
+    }
+
+    /// It is `now` (seconds since 1970): the machines have worked `speed` times as long as it was since the last time.
+    /// A clock that was set back only starts from there. True: something was finished, or fuel was used up.
+    pub fn pass(&mut self, file: &SiteFile, stock: &mut Stock, now: u64, speed: u32) -> bool {
+        let gone = if self.time == 0 { 0 } else { now.saturating_sub(self.time) };
+        self.time = now;
+        self.work(file, stock, gone.saturating_mul(speed as u64))
+    }
+
+    /// Let the machines work for `secs` seconds. Fuel comes out of `stock`, load by load.
+    fn work(&mut self, file: &SiteFile, stock: &mut Stock, mut secs: u64) -> bool {
+        let mut news = false;
+        if self.busy() {
+            // what went out burns again once there is fuel
+            for i in 0..self.machines.len() {
+                if self.machines[i].on && !self.machines[i].lit {
+                    news |= self.refuel(file, stock, self.machines[i].id).is_ok();
+                }
+            }
+        }
+        while secs > 0 {
+            let working = self.working(file);
+            if working.is_empty() {
+                break;
+            }
+            let power = self.power(file).running;
+            // up to the next thing that is finished, or the next load that is used up
+            let left = |m: &Machine| {
+                let l = file.level_of(m)?;
+                if working.contains(&m.id) {
+                    let r = file.recipe(&m.kind, &m.jobs.first()?.recipe)?;
+                    Some(r.work().saturating_sub(m.done))
+                } else {
+                    let burns = power.contains(&m.id) && !l.fuel.is_empty();
+                    burns.then(|| (l.burn_h * 3600).saturating_sub(m.burnt))
+                }
+            };
+            let step = self.machines.iter().filter_map(left).min().unwrap_or(0).min(secs.min(u32::MAX as u64) as u32);
+            secs -= step as u64;
+            for m in &mut self.machines {
+                let Some(l) = file.level_of(m) else { continue };
+                if working.contains(&m.id) {
+                    m.done += step;
+                    let job = &mut m.jobs[0];
+                    if file.recipe(&m.kind, &job.recipe).is_some_and(|r| m.done >= r.work()) {
+                        (m.done, news) = (0, true);
+                        add(&mut m.ready, &job.recipe, job.class, 1);
+                        job.n = job.n.saturating_sub(1);
+                        if job.n == 0 {
+                            m.jobs.remove(0);
+                        }
+                    }
+                } else if power.contains(&m.id) && !l.fuel.is_empty() {
+                    m.burnt += step;
+                    if m.burnt >= l.burn_h * 3600 {
+                        (m.burnt, news) = (0, true);
+                        m.lit = pay(stock, &l.fuel).is_ok();
+                    }
+                }
+            }
+        }
+        news
     }
 
     pub fn power(&self, file: &SiteFile) -> Power {
@@ -379,21 +653,6 @@ impl Site {
             }
         }
         p
-    }
-
-    /// A raid is over: every running machine has burned its fuel, and takes the next load out of `stock`. One that finds
-    /// none goes out. The machines that went out, by number.
-    pub fn raid_over(&mut self, file: &SiteFile, stock: &mut Stock) -> Vec<u32> {
-        let running = self.power(file).running;
-        let mut out = Vec::new();
-        for m in self.machines.iter_mut().filter(|m| running.contains(&m.id)) {
-            let Some(l) = file.level_of(m) else { continue };
-            if pay(stock, &l.fuel).is_err() {
-                m.lit = false;
-                out.push(m.id);
-            }
-        }
-        out
     }
 }
 

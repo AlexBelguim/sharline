@@ -629,6 +629,7 @@ impl Paint<'_> {
             server: self.server.as_deref(),
             slant: self.art.as_deref().map(FrontArt::orange),
             data: &self.data,
+            worth: true,
             regions: Vec::new(),
         }
     }
@@ -677,7 +678,7 @@ fn build(
         stash: page.map(|(top, filter)| StashPage { top, filter, over: from.packing.over }),
     };
     for e in &bodies {
-        let mut b = paint.builder(fonts);
+        let mut b = Builder { worth: from.who().2, ..paint.builder(fonts) };
         commands.entity(e).despawn_related::<Children>().with_children(|p| {
             b.build(p, &view);
             p.spawn((
@@ -1063,7 +1064,8 @@ fn over(
                     Pickable::IGNORE,
                 ))
                 .with_children(|g| {
-                    paint.builder(fonts).tile(g, (0.0, 0.0, r.width() + 1.0, r.height() + 1.0), item, *rotated);
+                    let b = Builder { worth: from.who().2, ..paint.builder(fonts) };
+                    b.tile(g, (0.0, 0.0, r.width() + 1.0, r.height() + 1.0), item, *rotated);
                     if r.width() != r.height() {
                         look::turn_tag(g, fonts, r.width() + 10.0, r.height() - 28.0);
                     }
@@ -1071,7 +1073,8 @@ fn over(
             }
             Shows::Note(uid) => {
                 if let Some(item) = find_item(inv, open, *uid) {
-                    look::note(p, fonts, look::about(&paint.data, inv, item), pos);
+                    let b = Builder { worth: from.who().2, ..paint.builder(fonts) };
+                    look::note(&b, p, inv, item, pos);
                 }
             }
             Shows::Menu(m, on) => {

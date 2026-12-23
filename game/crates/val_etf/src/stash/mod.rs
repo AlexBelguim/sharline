@@ -37,6 +37,7 @@ impl Plugin for StashPlugin {
             .init_resource::<LastHaul>()
             .add_systems(Startup, open_stash)
             .add_systems(Update, (offer, take_out, put_away).chain().run_if(in_state(AppState::InGame)))
+            .add_systems(Update, run_ship)
             .add_systems(OnExit(AppState::InGame), (|mut last: ResMut<LastHaul>| last.0 = None, left));
     }
 }
@@ -146,6 +147,22 @@ impl Stash {
             }
         }
         out
+    }
+
+    /// It is `now` ([`now`]): the ship's machines have worked since the last time. True: something was finished or burned.
+    pub fn pass(&mut self, data: &GameData, now: u64, speed: u32) -> bool {
+        self.work(data, |ship, stock| ship.pass(SiteFile::ship(), stock, now, speed))
+    }
+
+    /// Put away what a machine has made.
+    pub fn collect(&mut self, data: &GameData, id: u32) {
+        let Some(kind) = self.ship.machine(id).map(|m| m.kind.clone()) else { return };
+        let made = self.ship.collect(id);
+        for g in SiteFile::ship().grants(data, &kind, &made) {
+            for item in data.inventory.grant_items(&g, data, &mut UidGen::default()) {
+                self.put(&item, data);
+            }
+        }
     }
 
     /// Take `n` of a material out, from the smallest stacks first.
@@ -485,13 +502,45 @@ fn put_away(
     last.set_if_neq(LastHaul(inv.haul.as_ref().map(brought)));
     let Some(haul) = inv.haul.as_ref().filter(|h| h.id != stash.last) else { return };
     stash.take(haul, &data);
-    // The raid's fuel is burned, and the next load comes out of what is in the stash now.
-    let out = stash.work(&data, |ship, stock| ship.raid_over(SiteFile::ship(), stock));
-    if !out.is_empty() {
-        info!("ship: {} machines ran out of fuel", out.len());
-    }
     info!("stash: {} things brought home ({})", brought(haul), if haul.out { "out" } else { "the link pocket" });
     stash.keep(&cli);
+}
+
+/// The time the ship goes by: seconds since 1970.
+pub fn now() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+/// The ship's machines work on, in the menu and in a match, and faster while the player's robot is alive in a raid.
+/// What they did while the game was off comes with the first go.
+fn run_ship(
+    (time, mut next, mut kept): (Res<Time<Real>>, Local<f32>, Local<f32>),
+    (cli, data): (Res<crate::config::Cli>, Res<Data>),
+    me: Query<&PlayerId, With<Controlled>>,
+    matches: Query<&MatchState>,
+    inventories: Query<&PlayerInventory>,
+    mut stash: ResMut<Stash>,
+) {
+    let t = time.elapsed_secs();
+    if t < *next {
+        return;
+    }
+    *next = t + 1.0;
+    let raid = matches.iter().any(|m| m.settings.raid && m.phase == MatchPhase::Live);
+    let alive = |me: &PlayerId| inventories.iter().any(|i| i.player == me.0 && i.haul.is_none());
+    let fast = raid && me.iter().any(alive);
+    let speed = if fast { SiteFile::ship().raid_speed } else { 1 };
+    // only news lays the pages again
+    let s = stash.bypass_change_detection();
+    let news = s.pass(&data, now(), speed);
+    // the time off is counted from the last save, at the slow speed: a crash in a raid costs a minute of the fast one
+    if news || (fast && s.ship.busy() && t > *kept + 60.0) {
+        *kept = t;
+        s.keep(&cli);
+    }
+    if news {
+        stash.set_changed();
+    }
 }
 
 #[cfg(test)]
@@ -707,6 +756,19 @@ mod tests {
         // taking it down brings the scrap back, onto the stack that is left
         s.work(&data, |ship, stock| ship.take_down(f, stock, id)).unwrap();
         assert_eq!(s.stock()["scrap"], 14 - l.fuel["scrap"]);
+        // what a still makes is put away with the rest, once
+        let still = s.work(&data, |ship, stock| {
+            stock.insert("scrap".into(), 20);
+            ship.build(f, stock, "furnace", (1, 1), false).unwrap();
+            let still = ship.build(f, stock, "vial_still", (-4, -4), false).unwrap();
+            ship.queue(f, stock, still, "vial_1", None).unwrap();
+            still
+        });
+        assert!(!s.pass(&data, 1000, 1) && s.pass(&data, 1000 + 3600, 1));
+        s.collect(&data, still);
+        s.collect(&data, still);
+        let vials = s.items().iter().filter(|i| i.kind == ItemKind::Heal("vial_1".into())).map(|i| i.count).sum::<u16>();
+        assert_eq!(vials, 2);
         // a stash saved before there was a ship
         let old: Stash = ron::from_str("(extracts: 2, last: 5, uids: 0, items: [])").unwrap();
         assert_eq!(old.ship(), &Site::default());

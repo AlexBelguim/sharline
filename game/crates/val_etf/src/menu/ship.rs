@@ -16,7 +16,9 @@ use crate::ui_kit::*;
 use bevy::prelude::*;
 use bevy::ui::RelativeCursorPosition;
 use vetf_sim::GameData;
-use vetf_sim::site::{MachineSpec, No, Power, Site, SiteFile, Stock};
+use vetf_sim::data::WeaponClass;
+use vetf_sim::inventory::ItemDef;
+use vetf_sim::site::{Job, Machine, MachineSpec, No, Power, Recipe, Site, SiteFile, Stock};
 
 const TEAL: Color = Color::srgb(0.373, 0.89, 0.753);
 const WARM: Color = Color::srgb(1.0, 0.62, 0.44);
@@ -38,7 +40,8 @@ const DECK_W: f32 = 1490.0;
 const WORDS: f32 = 1512.0;
 
 /// The machines' pictures by id, and how high each stands in squares (the pointer finds them by it).
-const LOOKS: [(&str, f32); 3] = [("furnace", 1.9), ("coil", 1.25), ("constructor", 2.4)];
+const LOOKS: [(&str, f32); 5] =
+    [("furnace", 1.9), ("coil", 1.25), ("constructor", 2.4), ("vial_still", 1.6), ("ammo_press", 2.2)];
 const JAR_H: f32 = 3.0;
 
 // ---------------------------------------------------------------------------------------------- the view
@@ -49,6 +52,10 @@ pub(crate) enum Mode {
     Look,
     /// Picking what to build.
     Shop,
+    /// Picking what the picked machine makes.
+    Make,
+    /// Looking at the picked machine's next level.
+    Raise,
     /// Picking where the machine with this place in the file goes.
     Place(usize),
     /// Picking where this machine goes instead.
@@ -69,6 +76,8 @@ pub(crate) struct View {
     /// The square under the pointer, or the one the arrow keys are on.
     pub square: Option<(i8, i8)>,
     pub turned: bool,
+    /// The gun rounds are made for: a place in the recipes' `classes`.
+    gun: usize,
     /// Why the last thing asked for was not done.
     note: String,
 }
@@ -84,6 +93,18 @@ pub(crate) enum Act {
     Turn,
     Upgrade,
     Refuel,
+    /// Open the picked machine's recipes.
+    Recipes,
+    /// Put the recipe with this place in the machine's list in its queue.
+    Make(usize),
+    /// Rounds for the next gun.
+    Gun,
+    /// Take the last thing out of the queue.
+    Cancel,
+    /// Take out what the picked machine has made, or with none picked what all of them have.
+    Collect,
+    /// Look at the next level.
+    Raise,
     Switch,
     Move,
     TakeDown,
@@ -99,26 +120,70 @@ impl View {
     /// The page's orange button, if it has one now.
     fn main(&self, file: &SiteFile, site: &Site) -> Option<Act> {
         match (self.mode, self.picked) {
+            (Mode::Look, None) if site.machines.iter().any(|m| !m.ready.is_empty()) => Some(Act::Collect),
             (Mode::Look, None) => Some(Act::Shop),
             (Mode::Look, Some(Pick::Jar)) => ((site.level as usize) < file.levels.len()).then_some(Act::Upgrade),
-            (Mode::Look, Some(Pick::Machine(id))) => {
+            (Mode::Look | Mode::Raise, Some(Pick::Machine(id))) => {
                 let m = site.machine(id)?;
-                let more = file.machine(&m.kind).is_some_and(|s| (m.level as usize) < s.levels.len());
-                if !m.lit { Some(Act::Refuel) } else { more.then_some(Act::Upgrade) }
+                let spec = file.machine(&m.kind)?;
+                let more = (m.level as usize) < spec.levels.len();
+                match () {
+                    _ if self.mode == Mode::Raise => more.then_some(Act::Upgrade),
+                    _ if !m.ready.is_empty() => Some(Act::Collect),
+                    _ if !m.lit => Some(Act::Refuel),
+                    _ if !spec.recipes.is_empty() => Some(Act::Recipes),
+                    _ => more.then_some(Act::Upgrade),
+                }
             }
             _ => None,
         }
     }
 
     /// The other buttons, in order.
-    fn sides(&self, file: &SiteFile) -> Vec<Act> {
+    fn sides(&self, file: &SiteFile, site: &Site) -> Vec<Act> {
         match (self.mode, self.picked) {
+            (Mode::Look, None) if self.main(file, site) == Some(Act::Collect) => vec![Act::Shop],
             (Mode::Look, None) => vec![],
             (Mode::Look, Some(Pick::Jar)) => vec![Act::Back],
-            (Mode::Look, Some(Pick::Machine(_))) => vec![Act::Switch, Act::Move, Act::TakeDown, Act::Back],
+            (Mode::Look, Some(Pick::Machine(id))) => {
+                let mut all = Vec::new();
+                if let Some(m) = site.machine(id)
+                    && let Some(spec) = file.machine(&m.kind).filter(|s| !s.recipes.is_empty())
+                {
+                    if !m.ready.is_empty() {
+                        all.push(Act::Recipes);
+                    }
+                    if !m.jobs.is_empty() {
+                        all.push(Act::Cancel);
+                    }
+                    if (m.level as usize) < spec.levels.len() {
+                        all.push(Act::Raise);
+                    }
+                }
+                all.extend([Act::Switch, Act::Move, Act::TakeDown, Act::Back]);
+                all
+            }
+            (Mode::Make, _) => {
+                let recipes = self.recipes(file, site);
+                let gun = recipes.iter().any(|r| !r.classes.is_empty()).then_some(Act::Gun);
+                gun.into_iter().chain((0..recipes.len()).map(Act::Make)).chain([Act::Back]).collect()
+            }
+            (Mode::Raise, _) => vec![Act::Back],
             (Mode::Shop, _) => (0..file.machines.len()).map(Act::Choose).chain([Act::Back]).collect(),
             (Mode::Place(_) | Mode::Move(_), _) => vec![Act::Turn, Act::Back],
         }
+    }
+
+    /// What the picked machine can make.
+    fn recipes<'a>(&self, file: &'a SiteFile, site: &Site) -> &'a [Recipe] {
+        let Some(Pick::Machine(id)) = self.picked else { return &[] };
+        site.machine(id).and_then(|m| file.machine(&m.kind)).map_or(&[], |s| &s.recipes)
+    }
+
+    /// The guns the picked machine can make rounds for, and the one picked.
+    fn guns<'a>(&self, file: &'a SiteFile, site: &Site) -> (&'a [WeaponClass], Option<WeaponClass>) {
+        let all = self.recipes(file, site).iter().map(|r| &r.classes[..]).max_by_key(|c| c.len()).unwrap_or(&[]);
+        (all, all.get(self.gun % all.len().max(1)).copied())
     }
 
     /// The machine in the player's hand: its kind, where it would stand, and the machine it is, when it is moved.
@@ -141,12 +206,31 @@ fn act(act: Act, view: &mut View, stash: &mut Stash, data: &GameData, file: &Sit
     match act {
         Act::Shop => (view.mode, view.picked) = (Mode::Shop, None),
         Act::Choose(i) => (view.mode, view.turned) = (Mode::Place(i), false),
-        Act::Pick(p) => view.picked = p,
+        Act::Pick(p) => (view.mode, view.picked) = (Mode::Look, p),
+        Act::Recipes => view.mode = Mode::Make,
+        Act::Raise => view.mode = Mode::Raise,
+        Act::Gun => view.gun = (view.gun + 1) % view.guns(file, stash.ship()).0.len().max(1),
+        Act::Make(i) => {
+            if let Some(Pick::Machine(id)) = view.picked
+                && let Some(r) = view.recipes(file, stash.ship()).get(i)
+            {
+                let gun = view.guns(file, stash.ship()).1.filter(|_| !r.classes.is_empty());
+                done = Some(stash.work(data, |s, have| s.queue(file, have, id, &r.id, gun)));
+            }
+        }
+        Act::Collect => {
+            let from: Vec<u32> = match view.picked {
+                Some(Pick::Machine(id)) => vec![id],
+                _ => stash.ship().machines.iter().map(|m| m.id).collect(),
+            };
+            from.into_iter().for_each(|id| stash.collect(data, id));
+            done = Some(Ok(()));
+        }
         Act::Turn => view.turned = !view.turned,
         Act::Back => match view.mode {
             Mode::Look => view.picked = None,
             Mode::Place(_) => view.mode = Mode::Shop,
-            Mode::Shop | Mode::Move(_) => view.mode = Mode::Look,
+            Mode::Shop | Mode::Make | Mode::Raise | Mode::Move(_) => view.mode = Mode::Look,
         },
         Act::Move => {
             if let Some(Pick::Machine(id)) = view.picked
@@ -167,12 +251,19 @@ fn act(act: Act, view: &mut View, stash: &mut Stash, data: &GameData, file: &Sit
             }
             done = Some(put.map(|_| ()));
         }
-        Act::Upgrade | Act::Refuel | Act::Switch | Act::TakeDown => {
+        Act::Upgrade | Act::Refuel | Act::Switch | Act::Cancel | Act::TakeDown => {
+            // what it has made is not lost with it
+            if act == Act::TakeDown
+                && let Some(Pick::Machine(id)) = view.picked
+            {
+                stash.collect(data, id);
+            }
             done = match view.picked {
                 Some(Pick::Jar) if act == Act::Upgrade => Some(stash.work(data, |s, have| s.upgrade_main(file, have))),
                 Some(Pick::Machine(id)) => Some(stash.work(data, |s, have| match act {
                     Act::Upgrade => s.upgrade(file, have, id),
                     Act::Refuel => s.refuel(file, have, id),
+                    Act::Cancel => s.cancel(file, have, id),
                     Act::Switch => {
                         let on = s.machine(id).is_some_and(|m| m.on);
                         s.switch(id, !on)
@@ -183,6 +274,9 @@ fn act(act: Act, view: &mut View, stash: &mut Stash, data: &GameData, file: &Sit
             };
             if act == Act::TakeDown && done == Some(Ok(())) {
                 view.picked = None;
+            }
+            if act == Act::Upgrade && done == Some(Ok(())) {
+                view.mode = Mode::Look;
             }
         }
     }
@@ -197,6 +291,8 @@ fn why(no: &No, data: &GameData) -> String {
     match no {
         No::Room => "It does not fit there".into(),
         No::Level(n) => format!("The jar has to be level {n} first"),
+        No::Machine(n) => format!("This machine has to be level {n} first"),
+        No::Full => format!("It takes on {} hours of work at most", SiteFile::ship().queue_h),
         No::Top => "This is as high as it goes".into(),
         No::Short(s) => format!("You still need {}", list(s, data)),
         No::Unknown => "This cannot be done".into(),
@@ -215,16 +311,54 @@ fn named(id: &str, n: u32, data: &GameData) -> String {
     if n == 1 || id == "scrap" { name } else { name + "s" }
 }
 
-/// How many more raids the fuel lasts (the load in the machines counts). None: nothing running burns any.
-fn raids_left(file: &SiteFile, site: &Site, stock: &Stock) -> Option<u32> {
+/// How many hours of work the fuel lasts (the loads in the machines count). None: nothing running burns any.
+fn hours_left(file: &SiteFile, site: &Site, stock: &Stock) -> Option<u32> {
     let running = site.power(file).running;
-    let mut burn = Stock::new();
-    for l in site.machines.iter().filter(|m| running.contains(&m.id)).filter_map(|m| file.level_of(m)) {
+    let mut burn: std::collections::BTreeMap<&str, f32> = default();
+    let mut loaded = f32::MAX;
+    for m in site.machines.iter().filter(|m| running.contains(&m.id)) {
+        let Some(l) = file.level_of(m).filter(|l| !l.fuel.is_empty()) else { continue };
+        loaded = loaded.min(l.burn_h as f32 - m.burnt as f32 / 3600.0);
         for (id, n) in &l.fuel {
-            *burn.entry(id.clone()).or_default() += n;
+            *burn.entry(id).or_default() += *n as f32 / l.burn_h as f32;
         }
     }
-    burn.iter().map(|(id, n)| 1 + stock.get(id).copied().unwrap_or(0) / n).min()
+    let more = burn.iter().map(|(id, n)| stock.get(*id).copied().unwrap_or(0) as f32 / n).reduce(f32::min)?;
+    Some((loaded + more) as u32)
+}
+
+/// "2 h 5 min".
+fn span(secs: u32) -> String {
+    let min = secs.div_ceil(60);
+    match (min / 60, min % 60) {
+        (0, m) => format!("{m} min"),
+        (h, 0) => format!("{h} h"),
+        (h, m) => format!("{h} h {m} min"),
+    }
+}
+
+/// The guns of a class, by name.
+fn guns_of(class: WeaponClass, data: &GameData) -> Vec<String> {
+    data.weapons.weapons.iter().filter(|w| w.cls == class).map(|w| w.name.clone()).collect()
+}
+
+/// A queued or finished thing's name.
+fn job_name(file: &SiteFile, kind: &str, job: &Job, data: &GameData) -> String {
+    let name = file.recipe(kind, &job.recipe).map_or(job.recipe.as_str(), |r| &r.name);
+    match job.class.and_then(|c| guns_of(c, data).into_iter().next()) {
+        Some(gun) => format!("{name}, {gun}"),
+        None => name.to_string(),
+    }
+}
+
+/// How much `n` times a recipe is. Rounds are told in boxes, never counted.
+fn amount(r: &Recipe, n: u32) -> String {
+    let n = r.count * n;
+    match (&r.item, n) {
+        (ItemDef::Rounds(..), 1) => "1 box".into(),
+        (ItemDef::Rounds(..), _) => format!("{n} boxes"),
+        _ => n.to_string(),
+    }
 }
 
 // ---------------------------------------------------------------------------------------------- the deck
@@ -336,7 +470,9 @@ pub(super) fn keys(
         return true;
     }
     let (file, site) = (SiteFile::ship(), stash.ship());
-    let sides = state.ship.sides(file).len() as u8;
+    let sides = state.ship.sides(file, site).len() as u8;
+    // these pages are a list, one under the other
+    let list = matches!(state.ship.mode, Mode::Shop | Mode::Make);
     match item {
         NavItem::Deck => {
             let half = site.floor(file) as i8 / 2;
@@ -369,13 +505,12 @@ pub(super) fn keys(
             false
         }
         // the shop's list and the small buttons
-        NavItem::Ship if (right || (next && state.ship.mode == Mode::Shop)) && sides > 0 => {
+        NavItem::Ship if (right || (next && list)) && sides > 0 => {
             state.focus = Focus::Nav(NavItem::ShipSide(0));
             true
         }
         NavItem::Ship => right || left,
         NavItem::ShipSide(i) => {
-            let list = state.ship.mode == Mode::Shop;
             let (on, back) = if list { (next, prev) } else { (right, left) };
             if on && i + 1 < sides {
                 state.focus = Focus::Nav(NavItem::ShipSide(i + 1));
@@ -452,7 +587,7 @@ pub(super) fn actions(
         let want = match *a {
             MenuAction::Ship(a) => Some(a),
             MenuAction::Nav(NavItem::Ship) if open(&state) => state.ship.main(file, stash.ship()),
-            MenuAction::Nav(NavItem::ShipSide(i)) if open(&state) => state.ship.sides(file).get(i as usize).copied(),
+            MenuAction::Nav(NavItem::ShipSide(i)) if open(&state) => state.ship.sides(file, stash.ship()).get(i as usize).copied(),
             _ => None,
         };
         let Some(want) = want else { continue };
@@ -465,10 +600,15 @@ pub(super) fn actions(
         }
         state.ship = view;
         state.focus = Focus::Nav(match state.ship.mode {
+            Mode::Make => {
+                let sides = state.ship.sides(file, stash.ship());
+                let on = |act| sides.iter().position(|a| *a == act);
+                NavItem::ShipSide(on(want).or(on(Act::Make(0))).unwrap_or(0) as u8)
+            }
             Mode::Shop => NavItem::ShipSide(0),
             Mode::Place(_) | Mode::Move(_) => NavItem::Deck,
             Mode::Look if matches!(want, Act::Pick(_)) => NavItem::Deck,
-            Mode::Look => NavItem::Ship,
+            Mode::Look | Mode::Raise => NavItem::Ship,
         });
     }
 }
@@ -486,7 +626,7 @@ pub(super) struct ShipArt {
 }
 
 pub(super) fn plugin(app: &mut App) {
-    app.add_systems(Startup, load);
+    app.add_systems(Startup, load).add_systems(Update, progress);
 }
 
 fn load(mut commands: Commands, server: Res<AssetServer>, mut slants: ResMut<Assets<SlantMaterial>>) {
@@ -504,6 +644,41 @@ impl ShipArt {
     fn machine(&self, kind: &str, turned: bool) -> Option<Handle<Image>> {
         let i = LOOKS.iter().position(|l| l.0 == kind)?;
         Some(self.machines[i][turned as usize].clone())
+    }
+}
+
+/// The time left of what a machine is making, and the bar over it: kept up without laying the page again.
+#[derive(Component)]
+struct TimeLeft(u32);
+#[derive(Component)]
+struct DoneBar(u32);
+
+/// How far a machine is with the thing it is making (0 to 1), and what is left to say.
+fn making(file: &SiteFile, m: &Machine) -> (f32, String) {
+    let Some(r) = m.jobs.first().and_then(|j| file.recipe(&m.kind, &j.recipe)) else { return default() };
+    let (one, all) = (r.work().saturating_sub(m.done), file.work_left(m));
+    let left = if all > one { format!("Next in {}, all in {}", span(one), span(all)) } else { format!("Done in {}", span(one)) };
+    (m.done as f32 / r.work() as f32, left)
+}
+
+fn progress(
+    stash: Res<Stash>,
+    mut texts: Query<(&TimeLeft, &mut Text)>,
+    mut bars: Query<(&DoneBar, &mut Node)>,
+) {
+    let file = SiteFile::ship();
+    for (id, mut text) in &mut texts {
+        if let Some(m) = stash.ship().machine(id.0) {
+            text.set_if_neq(Text(making(file, m).1));
+        }
+    }
+    for (id, mut node) in &mut bars {
+        if let Some(m) = stash.ship().machine(id.0) {
+            let w = percent(100.0 * making(file, m).0);
+            if node.width != w {
+                node.width = w;
+            }
+        }
     }
 }
 
@@ -736,11 +911,15 @@ impl Lay<'_> {
     fn badge(&self, id: u32, power: &Power) -> (String, Color) {
         let Some(m) = self.site.machine(id) else { return default() };
         let Some(l) = self.file.level_of(m) else { return ("Unknown".into(), MID_TEXT) };
+        let makes = self.file.machine(&m.kind).is_some_and(|s| !s.recipes.is_empty());
         match () {
+            _ if !m.ready.is_empty() => ("Ready".into(), TEAL),
             _ if !m.on => ("Off".into(), MID_TEXT),
             _ if !m.lit => ("Out of fuel".into(), WARM),
             _ if !power.running.contains(&id) => ("No power".into(), WARM),
             _ if l.makes > 0 => (format!("+{}", l.makes), TEAL),
+            _ if makes && m.jobs.is_empty() => ("Idle".into(), MID_TEXT),
+            _ if makes => ("Working".into(), PAPER_TEXT),
             _ => (format!("\u{2212}{}", l.uses), WARM),
         }
     }
@@ -818,6 +997,9 @@ impl Lay<'_> {
             match (self.view.mode, self.view.picked) {
                 (Mode::Shop, _) => self.shop(c),
                 (Mode::Place(_) | Mode::Move(_), _) => self.placing(c),
+                (Mode::Make, _) => self.recipes(c),
+                (Mode::Raise, Some(Pick::Machine(id))) => self.raise(c, id),
+                (Mode::Raise, _) => {}
                 (Mode::Look, Some(Pick::Machine(id))) => self.machine(c, id),
                 (Mode::Look, Some(Pick::Jar)) => self.jar(c),
                 (Mode::Look, None) => self.ship(c),
@@ -864,7 +1046,7 @@ impl Lay<'_> {
     fn side_buttons(&self, p: &mut ChildSpawnerCommands, label: impl Fn(Act) -> &'static str) {
         p.spawn(Node { flex_wrap: FlexWrap::Wrap, column_gap: px(26), margin: UiRect::top(px(20)), ..default() })
             .with_children(|r| {
-                for (i, a) in self.view.sides(self.file).into_iter().enumerate() {
+                for (i, a) in self.view.sides(self.file, self.site).into_iter().enumerate() {
                     let focus = Focus::Nav(NavItem::ShipSide(i as u8));
                     r.spawn(text_button(self.fonts, label(a), 22.0, MID_TEXT, MenuAction::Ship(a), focus));
                 }
@@ -875,11 +1057,16 @@ impl Lay<'_> {
         p.spawn(title(self.fonts, "Your ship", 64.0, 1.0, 0.0, PAPER_TEXT));
         let line = "What you bring out of raids is built into machines here. Click one to see it.";
         p.spawn(copy_text(self.fonts, line, 22.0, BODY_TEXT, 336.0, false, 10.0));
-        if let Some(n) = raids_left(self.file, self.site, &self.stock) {
-            let fuel = if n == 1 { "Fuel for 1 more raid".into() } else { format!("Fuel for {n} more raids") };
+        if let Some(n) = hours_left(self.file, self.site, &self.stock) {
+            let fuel = format!("Fuel for {n} {} of work", if n == 1 { "hour" } else { "hours" });
             p.spawn(copy_text(self.fonts, &fuel, 22.0, PAPER_TEXT, 336.0, false, 18.0));
         }
-        self.main_button(p, "Build a machine", true);
+        if self.view.main(self.file, self.site) == Some(Act::Collect) {
+            self.main_button(p, "Collect all", true);
+            self.side_buttons(p, |_| "Build a machine");
+        } else {
+            self.main_button(p, "Build a machine", true);
+        }
     }
 
     fn jar(&self, p: &mut ChildSpawnerCommands) {
@@ -907,7 +1094,9 @@ impl Lay<'_> {
         p.spawn(copy_text(self.fonts, &format!("Level {}", m.level), 22.0, MID_TEXT, 336.0, false, 4.0));
         p.spawn(copy_text(self.fonts, &spec.does, 22.0, BODY_TEXT, 336.0, false, 10.0));
         self.head(p, "Now");
+        let busy = self.site.working(self.file).contains(&id);
         let state = match self.badge(id, &self.site.power(self.file)) {
+            _ if busy => ("Working".to_string(), PAPER_TEXT),
             (t, c) if t.starts_with(['+', '\u{2212}']) => {
                 ("Running".to_string(), if c == TEAL { c } else { PAPER_TEXT })
             }
@@ -917,33 +1106,119 @@ impl Lay<'_> {
         let (word, n) = if now.makes > 0 { ("Makes power", now.makes) } else { ("Uses power", now.uses) };
         self.line(p, word, &n.to_string(), PAPER_TEXT);
         if !now.fuel.is_empty() {
-            self.line(p, "Burns each raid", &list(&now.fuel, self.data), PAPER_TEXT);
+            let burns = format!("{} in {}", list(&now.fuel, self.data), span(now.burn_h * 3600));
+            self.line(p, "Burns", &burns, PAPER_TEXT);
+            p.spawn(copy_text(self.fonts, "Only while something is being made", 19.0, MID_TEXT, 336.0, false, 2.0));
         }
         let can = |needs: &Stock| vetf_sim::site::short(&self.stock, needs).is_empty();
         if !m.lit {
             self.head(p, "Fuel takes");
             self.price(p, &now.fuel);
             self.main_button(p, "Put fuel in", can(&now.fuel));
-        } else if let Some(next) = spec.levels.get(m.level as usize) {
-            self.head(p, &format!("Level {}", m.level + 1));
-            let (word, n) = if next.makes > 0 { ("Makes power", next.makes) } else { ("Uses power", next.uses) };
-            self.line(p, word, &n.to_string(), PAPER_TEXT);
-            self.price(p, &next.needs);
-            let high = m.level < self.site.level;
-            if !high {
-                let line = why(&No::Level(m.level + 1), self.data);
-                p.spawn(copy_text(self.fonts, &line, 21.0, WARM, 336.0, false, 10.0));
-            }
-            self.main_button(p, "Upgrade", high && can(&next.needs));
+        } else if !spec.recipes.is_empty() {
+            self.queue(p, m);
+        } else {
+            self.next_level(p, spec, m);
         }
         let on = m.on;
         self.side_buttons(p, |a| match a {
             Act::Switch if on => "Switch off",
             Act::Switch => "Switch on",
+            Act::Recipes => "Make more",
+            Act::Cancel => "Cancel last",
+            Act::Raise => "Upgrade",
             Act::Move => "Move",
             Act::TakeDown => "Take down",
             _ => "Done",
         });
+    }
+
+    /// What the next level costs and gives, and the button for it.
+    fn next_level(&self, p: &mut ChildSpawnerCommands, spec: &MachineSpec, m: &Machine) {
+        let Some(next) = spec.levels.get(m.level as usize) else { return };
+        self.head(p, &format!("Level {}", m.level + 1));
+        let (word, n) = if next.makes > 0 { ("Makes power", next.makes) } else { ("Uses power", next.uses) };
+        self.line(p, word, &n.to_string(), PAPER_TEXT);
+        for r in spec.recipes.iter().filter(|r| r.level == m.level + 1) {
+            self.line(p, "New", &r.name, TEAL);
+        }
+        self.price(p, &next.needs);
+        let high = m.level < self.site.level;
+        if !high {
+            let line = why(&No::Level(m.level + 1), self.data);
+            p.spawn(copy_text(self.fonts, &line, 21.0, WARM, 336.0, false, 10.0));
+        }
+        self.main_button(p, "Upgrade", high && vetf_sim::site::short(&self.stock, &next.needs).is_empty());
+    }
+
+    fn raise(&self, p: &mut ChildSpawnerCommands, id: u32) {
+        let Some(m) = self.site.machine(id) else { return };
+        let Some(spec) = self.file.machine(&m.kind) else { return };
+        p.spawn(title(self.fonts, &spec.name, 64.0, 1.0, 0.0, PAPER_TEXT));
+        self.next_level(p, spec, m);
+        self.side_buttons(p, |_| "Back");
+    }
+
+    /// What a machine has made and is making, and the button to collect it or make more.
+    fn queue(&self, p: &mut ChildSpawnerCommands, m: &Machine) {
+        let row = |p: &mut ChildSpawnerCommands, j: &Job, color| {
+            let n = self.file.recipe(&m.kind, &j.recipe).map_or(j.n.to_string(), |r| amount(r, j.n));
+            self.line(p, &job_name(self.file, &m.kind, j, self.data), &n, color);
+        };
+        if !m.ready.is_empty() {
+            self.head(p, "Ready");
+            m.ready.iter().for_each(|j| row(p, j, TEAL));
+        }
+        if !m.jobs.is_empty() {
+            self.head(p, "Making");
+            m.jobs.iter().for_each(|j| row(p, j, PAPER_TEXT));
+            let (part, left) = making(self.file, m);
+            p.spawn((BackgroundColor(BAR), Node { height: px(12), margin: UiRect::top(px(14)), ..default() }))
+                .with_children(|b| {
+                    let node = Node { width: percent(100.0 * part), height: percent(100), ..default() };
+                    b.spawn((DoneBar(m.id), BackgroundColor(TEAL), node));
+                });
+            p.spawn((TimeLeft(m.id), copy_text(self.fonts, &left, 20.0, BODY_TEXT, 336.0, false, 6.0)));
+        }
+        self.main_button(p, if m.ready.is_empty() { "Make" } else { "Collect" }, true);
+    }
+
+    fn recipes(&self, p: &mut ChildSpawnerCommands) {
+        let Some(Pick::Machine(id)) = self.view.picked else { return };
+        let Some(m) = self.site.machine(id) else { return };
+        p.spawn(title(self.fonts, "Make", 64.0, 1.0, 0.0, PAPER_TEXT));
+        let left = format!("{} of {} h queued", span(self.file.work_left(m)), self.file.queue_h);
+        p.spawn(copy_text(self.fonts, &left, 20.0, MID_TEXT, 336.0, false, 4.0));
+        let gun = self.view.guns(self.file, self.site).1;
+        for (i, act) in self.view.sides(self.file, self.site).into_iter().enumerate() {
+            let focus = Focus::Nav(NavItem::ShipSide(i as u8));
+            let small = |c: &mut ChildSpawnerCommands, text: &str, color| {
+                c.spawn(copy_text(self.fonts, text, 20.0, color, 336.0, false, 2.0));
+            };
+            p.spawn(Node { flex_direction: FlexDirection::Column, margin: UiRect::top(px(16)), ..default() })
+                .with_children(|c| match act {
+                    Act::Make(i) => {
+                        let r = &self.view.recipes(self.file, self.site)[i];
+                        c.spawn(text_button(self.fonts, &r.name, 28.0, PAPER_TEXT, MenuAction::Ship(act), focus));
+                        if m.level < r.level {
+                            small(c, &why(&No::Machine(r.level), self.data), WARM);
+                        } else if !r.classes.is_empty() && !gun.is_some_and(|g| r.classes.contains(&g)) {
+                            small(c, "There are none for this gun", MID_TEXT);
+                        } else {
+                            small(c, &format!("{} in {}", amount(r, 1), span(r.work())), MID_TEXT);
+                            self.price(c, &r.needs);
+                        }
+                    }
+                    Act::Gun => {
+                        let names = gun.map_or(String::new(), |g| guns_of(g, self.data).join(", "));
+                        small(c, &format!("Rounds for {names}"), PAPER_TEXT);
+                        c.spawn(text_button(self.fonts, "Another gun", 22.0, MID_TEXT, MenuAction::Ship(act), focus));
+                    }
+                    _ => {
+                        c.spawn(text_button(self.fonts, "Back", 22.0, MID_TEXT, MenuAction::Ship(act), focus));
+                    }
+                });
+        }
     }
 
     fn shop(&self, p: &mut ChildSpawnerCommands) {
@@ -974,9 +1249,11 @@ impl Lay<'_> {
                         return;
                     }
                     c.spawn(copy_text(self.fonts, &spec.does, 20.0, MID_TEXT, 336.0, false, 2.0));
-                    let (word, n) = if l.makes > 0 { ("Makes power", l.makes) } else { ("Uses power", l.uses) };
-                    self.line(c, word, &n.to_string(), PAPER_TEXT);
-                    self.price(c, &first_price(spec));
+                    let (word, n) = if l.makes > 0 { ("Makes", l.makes) } else { ("Uses", l.uses) };
+                    let price = first_price(spec);
+                    let can = vetf_sim::site::short(&self.stock, &price).is_empty();
+                    let color = if can { TEAL } else { WARM };
+                    self.line(c, &format!("{word} {n} power"), &list(&price, self.data), color);
                 });
         }
         let back = self.file.machines.len() as u8;
@@ -1036,13 +1313,23 @@ pub(super) fn sample(world: &mut World, mode: Mode, picked: Option<usize>) {
         let mut put = |kind: &str, at, turned| s.build(file, have, kind, at, turned).expect("the sample ship fits");
         let ids = [
             put("furnace", (1, -4), false),
-            put("constructor", (1, 1), false),
+            put("vial_still", (3, -1), false),
+            put("ammo_press", (1, 1), false),
             put("coil", (-1, -4), false),
-            put("coil", (3, -1), true),
-            put("furnace", (-4, 1), true),
             put("constructor", (-4, -3), true),
+            put("furnace", (-4, 1), true),
         ];
         let _ = s.switch(ids[4], false);
+        let now = crate::stash::now();
+        s.pass(file, have, now - 100 * 60, 1);
+        for _ in 0..3 {
+            let _ = s.queue(file, have, ids[1], "vial_1", None);
+        }
+        for gun in [WeaponClass::AssaultRifle, WeaponClass::Pistol] {
+            let _ = s.queue(file, have, ids[2], "standard", Some(gun));
+        }
+        s.pass(file, have, now, 1);
+        s.collect(ids[2]);
         have.insert("scrap".into(), 14);
         ids
     });

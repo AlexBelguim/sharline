@@ -235,7 +235,7 @@ fn draw(
                 let mut b: Builder = paint.builder(fonts);
                 b.build(p, &shown);
             } else if let Some(i) = &told {
-                look::note(p, fonts, look::about(d, &inv, i), Vec2::new(1030.0, 660.0));
+                look::note(&paint.builder(fonts), p, &inv, i, Vec2::new(1030.0, 660.0));
             } else if sample == Sample::Wreck {
                 look::menu(p, fonts, Vec2::new(1520.0, 300.0), &["Equip", "Take"], Some(0));
             }
@@ -285,7 +285,8 @@ pub(crate) fn gun_parts(world: &mut World, weapon: &str, slot: AttachmentCategor
 
 /// Takes down what stands from the page before, and hides the menu.
 fn clear(world: &mut World) {
-    world.resource_mut::<Screens>().clear();
+    // (quietly: else the next frame takes down the page put up now, whose screen is not in the stack)
+    world.resource_mut::<Screens>().bypass_change_detection().clear();
     let mine: Vec<Entity> = world
         .query_filtered::<(Entity, Option<&ScreenRoot>, Has<Backdrop>), Without<ChildOf>>()
         .iter(world)

@@ -123,7 +123,23 @@ def weapon_models():
 # ------------------------------------------------------------------------------- sizes (inventory.ron, 2026-10-14)
 GUN_CELLS = {"ar7_mako": (5, 2), "vk50_warden": (6, 2), "dm4_heron": (5, 2), "bk12_bison": (5, 2),
              "hx9_hornet": (3, 2), "hc50_mastiff": (2, 2), "fp57_wren": (2, 1), "sk9_skink": (3, 2),
-             "gl6_bullfrog": (4, 2)}
+             "gl6_bullfrog": (4, 2), "lf3_lanternfish": (5, 2), "wr8_walrus": (4, 2), "mg60_pelican": (6, 2)}
+# Packing (folded guns and guns with parts off; Alex said yes 2026-12-23). `stock`: the stock the folded icon shows (None:
+# the gun doesn't fold). `tube`: the base's own nodes behind the receiver, which fold and come off with the stock.
+# `back`: where the receiver ends (mm, Blender Y), so where the hinge sits. `tall`: 2 squares high even without a magazine,
+# because its magazine tube is part of the gun (it stays on the bare gun).
+PACKED = {
+    "ar7_mako": dict(stock="mako_stock_standard", tube=["MAKO_BufferTube"], back=36),
+    "dm4_heron": dict(stock="heron_stock_std", tube=[], back=64),
+    "vk50_warden": dict(stock="warden_stock_folding", tube=[], back=36),
+    "hx9_hornet": dict(stock="hornet_stock_folded", tube=["HORNET_Tube", "HORNET_TubeNut"], back=105),
+    "bk12_bison": dict(stock="stock_tube_t1", tube=["BISON_Tube", "BISON_TubeNut"], back=118, tall=True),
+    "wr8_walrus": dict(stock="stock_tube_t1", tube=[], back=58, tall=True),
+    "lf3_lanternfish": dict(stock=None, tube=[]),
+    "mg60_pelican": dict(stock=None, tube=[]),
+    "hc50_mastiff": dict(stock=None),
+    "fp57_wren": dict(stock=None),
+}
 PART_CAT_CELLS = {"optic": (1, 1), "stock": (2, 1), "mag": (1, 2), "under": (1, 1), "side": (1, 1),
                   "muzzle": (1, 1)}
 PART_CELLS = {"optic_3x": (2, 1), "optic_1_3x": (2, 1), "optic_4x": (2, 1), "optic_thermal": (2, 1),
@@ -224,7 +240,7 @@ def rounds_icon(cls, kind, tier):
     return f"{ROUNDS_ICON_DIR}/{cls}_{AMMO_KIND_FILE[kind]}_{tier}.png"
 
 
-GROUPS = ("heals", "ammo", "throws", "shield", "keys", "materials", "gear", "guns", "parts")
+GROUPS = ("heals", "ammo", "throws", "shield", "keys", "materials", "gear", "guns", "packed", "parts")
 _ONLY = set(GROUPS)  # `ron --only`: the groups the manifest may list (the rest stay pending), for per-group commits
 
 
@@ -280,6 +296,34 @@ def _job(item_id, model, cells, out_rel, raw_dir, pose=None, review=False, **ext
     return job
 
 
+def packed_jobs(raw_dir):
+    """`<gun>_folded`, `_folded_nomag` (stock folded, no magazine), `_nostock`, `_nomag_flat` and `_bare`
+    (no stock, sight or magazine)."""
+    files, builds, cats, out = weapon_models()[1], gun_builds(), {p: c for p, c, _d in attachments()}, []
+    for weapon, spec in PACKED.items():
+        base, prefix, plist = builds[weapon]
+        part = lambda pid: {"file": os.path.join(GAME, files[pid][0]), "socket": f"{prefix}_SOCKET_{files[pid][1]}"}
+        on = {cats[pid]: part(pid) for pid, _f, _s in plist}
+        w, h = GUN_CELLS[weapon]
+        low = h if spec.get("tall") else 1
+        has_stock = "stock" in on
+
+        def add(name, cells, cut, **extra):
+            out.append(_job(f"gun:{weapon}:{name}", base, cells, icon_path(f"{weapon}_{name}"), raw_dir,
+                            parts=[p for c, p in on.items() if c not in cut], **extra))
+        if spec["stock"]:
+            fold = {"stock": part(spec["stock"]), "tube": spec["tube"], "back": spec["back"] / 1000}
+            add("folded", (w - 1, h), ("stock",), fold=fold)
+            add("folded_nomag", (w - 1, low), ("stock", "mag"), fold=fold)
+        if has_stock:
+            add("nostock", (w - 1, h), ("stock",), hide=spec["tube"])
+        if low < h:  # stock and sight on, no magazine: today's width, 1 square high (the older `_nomag` picture is 2 high)
+            add("nomag_flat", (w, 1), ("mag",))
+        add("bare", (w - has_stock, low), ("stock", "optic") + (() if spec.get("tall") else ("mag",)),
+            hide=spec.get("tube"))
+    return out
+
+
 def jobs(only=None, review=False, raw_dir=RAW_DEFAULT):
     want = (lambda g: True) if not only else (lambda g: g in only)
     out = []
@@ -325,6 +369,8 @@ def jobs(only=None, review=False, raw_dir=RAW_DEFAULT):
                          and "_mag_" not in pid and "tube_" not in pid and "cylinder" not in pid]
                 out.append(_job(f"gun:{weapon}:nomag", base, cells, icon_path(weapon + "_nomag"), raw_dir, None,
                                 review, parts=nomag))
+    if want("packed") and not review:
+        out += packed_jobs(raw_dir)
     if want("parts"):
         _guns, parts = weapon_models()
         for pid, cat, _d in attachments():

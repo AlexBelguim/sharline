@@ -14,6 +14,12 @@
  * Dev and test builds run without cargo's incremental cache: it grew to 10-28 GB per target folder and filled C:
  * (2026-12-23). The playtest profile keeps its own. To build with it: CARGO_INCREMENTAL=1 (or
  * CARGO_PROFILE_DEV_INCREMENTAL=true) in the environment; to drop the default, remove `env` below.
+ *
+ * Test programs run two tests at a time (RUST_TEST_THREADS=2, unless the caller set it): many val_etf tests load the
+ * whole game data, and one per CPU thread took 27 GB (2026-12-23). `--test-threads` on the command line still wins.
+ *
+ * The first in line also waits while less than VETF_BUILD_START_FREE_GB (default 8; 0: never) of RAM is free, though
+ * no longer than VETF_BUILD_RAM_WAIT_S (default 600) after a slot came free for it: then it starts anyway.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -36,6 +42,12 @@ const label = li >= 0 ? opts[li + 1] : cmd.join(" ").slice(0, 80);
 const slots = Math.max(1, Number(process.env.VETF_BUILD_SLOTS) || 4);
 const baseSlots = Math.min(slots, Math.max(1, Number(process.env.VETF_BUILD_BASE_SLOTS) || 2));
 const minFreeGb = Number(process.env.VETF_BUILD_MIN_FREE_GB) || 6;
+const setting = (name, fallback) => {
+  const n = Number.parseFloat(process.env[name]);
+  return n >= 0 ? n : fallback;
+};
+const startFreeGb = setting("VETF_BUILD_START_FREE_GB", 8);
+const ramWaitMs = setting("VETF_BUILD_RAM_WAIT_S", 600) * 1000;
 const dir = process.env.VETF_BUILD_QUEUE || "C:/vetf-target/queue";
 fs.mkdirSync(dir, { recursive: true });
 const freeGb = () => os.freemem() / 1024 ** 3;
@@ -84,10 +96,43 @@ function ahead() {
   return older.filter((pid) => !holding.includes(pid)).length;
 }
 
-/** Take a slot if it is this one's turn. */
+/** Whether a slot is free to take (or its process is gone). */
+function slotOpen() {
+  for (let i = 0; i < slots; i++) {
+    if (i >= baseSlots && freeGb() < minFreeGb) return false;
+    try {
+      if (!alive(JSON.parse(fs.readFileSync(path.join(dir, `slot-${i}.lock`), "utf8")).pid)) return true;
+    } catch (e) {
+      if (e.code === "ENOENT") return true; // (else it is being written or removed right now)
+    }
+  }
+  return false;
+}
+
+/** When this one first could have started but for the RAM (ms), and whether it said that it no longer waits for it. */
+let shortSince = 0;
+let gaveUp = false;
+
+/** Whether to hold the start back until more RAM is free. It keeps its place at the front meanwhile. */
+function waitForRam() {
+  const free = freeGb();
+  if (free >= startFreeGb || !slotOpen()) return false;
+  if (!shortSince) {
+    shortSince = Date.now();
+    if (ramWaitMs > 0) {
+      console.error(`[build_queue] "${label}" is next, but only ${free.toFixed(1)} GB RAM is free: it waits for ${startFreeGb} GB, at most ${Math.round(ramWaitMs / 1000)} s`);
+    }
+  }
+  if (Date.now() - shortSince < ramWaitMs) return true;
+  if (!gaveUp) console.error(`[build_queue] "${label}" starts with ${free.toFixed(1)} GB RAM free: it has waited long enough`);
+  gaveUp = true;
+  return false;
+}
+
+/** Take a slot if it is this one's turn and the RAM has room for it. */
 function tryTurn() {
   touchTicket();
-  return ahead() ? null : tryTake();
+  return ahead() || waitForRam() ? null : tryTake();
 }
 
 /** Try every slot once; returns the lock path taken, or null. */
@@ -120,7 +165,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 process.on("exit", dropTicket);
 let lock = tryTurn();
 if (!lock) {
-  console.error(`[build_queue] ${holders().length} builds already running (${freeGb().toFixed(1)} GB RAM free) (${holders().join("; ")}); "${label}" waits its turn (${ahead()} ahead)`);
+  if (!shortSince) console.error(`[build_queue] ${holders().length} builds already running (${freeGb().toFixed(1)} GB RAM free) (${holders().join("; ")}); "${label}" waits its turn (${ahead()} ahead)`);
   // Once a second: quicker than the 3 to 5 s of the older copies, so those slip in less often.
   while (!(lock = tryTurn())) await sleep(1000);
   console.error(`[build_queue] "${label}" starts after ${Math.round((Date.now() - queuedAt) / 1000)} s in the queue`);
@@ -130,7 +175,7 @@ dropTicket();
 const release = () => { try { fs.rmSync(lock, { force: true }); } catch {} };
 process.on("exit", release);
 // The caller's own setting wins; cargo puts CARGO_INCREMENTAL above the profile's.
-const env = { CARGO_PROFILE_DEV_INCREMENTAL: "false", ...process.env };
+const env = { CARGO_PROFILE_DEV_INCREMENTAL: "false", RUST_TEST_THREADS: "2", ...process.env };
 const child = spawn(cmd[0], cmd.slice(1), { stdio: "inherit", shell: false, windowsHide: true, env });
 for (const sig of ["SIGINT", "SIGTERM", "SIGBREAK"]) process.on(sig, () => { child.kill(sig); });
 child.on("error", (e) => { console.error(`[build_queue] could not start ${cmd[0]}: ${e.message}`); release(); process.exit(127); });
