@@ -177,7 +177,7 @@ container its heaviest choice would put there.
 - [x] 5. The spawn-point roll (groups, choices, per-part empty chance).
 - [x] 6. Harbour Yard's points (`game/assets/maps/harbour_yard/loot.ron`, 37 points, mirrored halves).
 - [x] 7. The builder mode (F8 on a code-built map).
-- [ ] 8. The loot scanner (2026-12-22): written, not built or tested yet. Harbour Front's cold room has the first
+- [x] 8. The loot scanner (2026-12-23): in the game, not yet playtested. Harbour Front's cold room has the first
   `fixture` spots; its other rooms, the opening animations of fixtures and the REARVIEW's always-on scanner come later.
 - Tests (2026-12-08): `val_etf` world_loot, harbour::containers and esc_menu 43 passed; `vetf_sim` loot, build_mode,
   inventory and movement::collision 107 passed; `vetf_net` 47 passed. Not yet playtested.
