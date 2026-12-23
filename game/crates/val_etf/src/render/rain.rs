@@ -699,6 +699,13 @@ pub struct BodyModels {
 }
 
 impl BodyModels {
+    /// Files still loading (`app_tests` lets them finish before it drops an app).
+    #[cfg(test)]
+    pub(crate) fn loading(&self, server: &AssetServer) -> usize {
+        let busy = |m: &&RainModel| server.load_state(&m.gltf).is_loading() || server.load_state(&m.scene).is_loading();
+        self.models.values().filter(busy).count()
+    }
+
     /// The body a frame wearing `id` is drawn with ([`pick_model`]): its id and model.
     pub fn get(&self, id: &str) -> Option<(&str, &RainModel)> {
         let usable = |k: &str| self.models.get(k).is_some_and(RainModel::usable);

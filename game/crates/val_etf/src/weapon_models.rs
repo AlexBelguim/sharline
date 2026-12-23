@@ -1010,6 +1010,13 @@ fn read_layouts(
 }
 
 impl WeaponModels {
+    /// Files still loading (`app_tests` lets them finish before it drops an app).
+    #[cfg(test)]
+    pub(crate) fn loading(&self, server: &AssetServer) -> usize {
+        let busy = |f: &&ModelFile| server.load_state(&f.gltf).is_loading() || server.load_state(&f.scene).is_loading();
+        self.files.values().filter(busy).count()
+    }
+
     fn layout(&self, path: &str) -> Option<&Layout> {
         self.files.get(path)?.layout.as_ref()
     }

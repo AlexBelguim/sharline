@@ -5,6 +5,8 @@
 //! confirm, which sends `NetRequest::Leave`) must land on the main menu with the app still running: no panic, no
 //! `AppExit`. The same for a client leaving, for a host leaving from the lobby, and in `--hub` mode.
 
+mod light_models;
+
 use super::*;
 use crate::net::{NetRequest, Role, Session};
 use crate::screens::{ConfirmKind, Screen, Screens};
@@ -19,12 +21,13 @@ pub(crate) fn free_port() -> u16 {
 }
 
 /// The game, headless: no window, no winit, no GPU (`backends: None`), no log subscriber (tests share the process),
-/// a fixed 1/60 s per update.
+/// a fixed 1/60 s per update, and one pixel for each picture inside a model ([`light_models`]).
 pub(crate) fn headless(cli: Cli) -> App {
     // The pools `main` makes: asset loading (mikktspace tangents) needs the big IO stack, in a debug build even
     // for the range's meshes.
     big_stack_task_pools(None);
     let mut app = App::new();
+    light_models::install(&mut app, config::assets_root());
     app.add_plugins(
         DefaultPlugins
             .build()
@@ -59,6 +62,27 @@ pub(crate) fn headless(cli: Cli) -> App {
 
 pub(crate) fn state(app: &App) -> AppState {
     *app.world().resource::<State<AppState>>().get()
+}
+
+/// The big files (guns, bodies, arms, the kit) `app` is still loading.
+fn loading(app: &App) -> usize {
+    let world = app.world();
+    let server = world.resource::<AssetServer>();
+    world.get_resource::<crate::weapon_models::WeaponModels>().map_or(0, |m| m.loading(server))
+        + world.get_resource::<crate::render::rain::BodyModels>().map_or(0, |m| m.loading(server))
+        + world.get_resource::<crate::render::fp_arms::FpArmsModel>().map_or(0, |m| m.loading(server))
+        + world.get_resource::<crate::showhome_kit::ShowhomeKitAssets>().map_or(0, |m| m.loading(server))
+}
+
+/// Drop `apps` once what they load is in. A dropped app's loads run on in the process's shared task pool, their
+/// results kept for an app that is gone: the next app would load its own few gigabytes on top of them.
+fn close<const N: usize>(mut apps: [App; N]) {
+    let start = std::time::Instant::now();
+    while apps.iter().map(loading).sum::<usize>() > 0 {
+        assert!(start.elapsed() < Duration::from_secs(180), "still loading: {:?}", apps.each_ref().map(loading));
+        apps.iter_mut().for_each(App::update);
+        std::thread::sleep(Duration::from_millis(5));
+    }
 }
 
 fn role(app: &App) -> Role {
@@ -132,13 +156,13 @@ fn leaving_a_game_returns_to_the_menu_and_keeps_the_app_running() {
     assert!(run(&mut [&mut range], 600, |a| state(a[0]) == AppState::InGame), "hosting again after a stop");
     confirm_leave(&mut range);
     assert_back_on_the_menu(&mut range, "stop hosting the range a second time");
-    drop(range);
+    close([range]);
 
     // A team deathmatch lobby: STOP HOSTING from the lobby.
     let mut lobby = hosting("showhome", false, false);
     confirm_leave(&mut lobby);
     assert_back_on_the_menu(&mut lobby, "stop hosting from the lobby");
-    drop(lobby);
+    close([lobby]);
 
     // A client joins a host's range and leaves (LEAVE MATCH); the host plays on.
     let port = free_port();
@@ -157,13 +181,13 @@ fn leaving_a_game_returns_to_the_menu_and_keeps_the_app_running() {
     assert_eq!((state(&host), role(&host)), (AppState::InGame, Role::Host), "the host plays on");
     confirm_leave(&mut host);
     assert_back_on_the_menu(&mut host, "the host stops after the client left");
-    drop((host, client));
+    close([host, client]);
 
     // `--hub`: the ship is the menu.
     let mut hub = hosting("range", true, true);
     confirm_leave(&mut hub);
     assert_back_on_the_menu(&mut hub, "stop hosting with the hub on");
-    drop(hub);
+    close([hub]);
 
     let _ = std::fs::remove_dir_all(&dir);
     // SAFETY: as above.
@@ -211,7 +235,7 @@ fn a_game_played_alone_needs_no_network_and_pauses() {
     assert_back_on_the_menu(&mut app, "leaving a game played alone");
     assert!(!app.world().resource::<Time<Virtual>>().is_paused(), "the menu's time runs");
     assert_eq!(app.world().resource::<crate::net::HostSettings>().access, access, "WHO CAN JOIN stays");
-    drop(app);
+    close([app]);
 
     let _ = std::fs::remove_dir_all(&dir);
     // SAFETY: as above.
@@ -257,7 +281,7 @@ fn a_quest_starts_from_the_menu_and_goes_back_there() {
     let host = app.world().resource::<crate::net::HostSettings>();
     assert_eq!((host.mode, host.raid), raid, "HOST GAME stays as it was");
     assert!(!app.world().resource::<crate::world_loot::LootRules>().enabled, "looting is off again");
-    drop(app);
+    close([app]);
 
     let _ = std::fs::remove_dir_all(&dir);
     // SAFETY: as above.
@@ -374,8 +398,34 @@ fn the_main_range_runs_one_players_drill_at_a_time() {
     settle(&mut [&mut host, &mut client], 120);
     confirm_leave(&mut host);
     assert_back_on_the_menu(&mut host, "stop hosting the range");
-    drop((host, client));
+    close([host, client]);
     let _ = std::fs::remove_dir_all(&dir);
     // SAFETY: as above.
     unsafe { std::env::remove_var("VETF_CONFIG_DIR") };
+}
+
+/// One game on the range holds little picture data: the models come without theirs, and the loose files the headless
+/// game still decodes stay few. Every networked test runs two such games at once.
+#[test]
+fn a_headless_game_decodes_few_pictures() {
+    let mut app = hosting("range", true, false);
+    let start = std::time::Instant::now();
+    while loading(&app) > 0 {
+        assert!(start.elapsed() < Duration::from_secs(180), "still loading: {}", loading(&app));
+        app.update();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    settle(&mut [&mut app], 60);
+    let server = app.world().resource::<AssetServer>();
+    let mut held: Vec<(f32, String)> = (app.world().resource::<Assets<Image>>().iter())
+        .filter_map(|(id, i)| {
+            let name = server.get_path(id).map_or_else(|| "made by the game".into(), |p| p.to_string());
+            Some((i.data.as_ref()?.len() as f32 / 1048576.0, format!("{name} {:?}", i.size())))
+        })
+        .collect();
+    held.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let total: f32 = held.iter().map(|h| h.0).sum();
+    println!("{total:.0} MiB of pictures in {} images; the biggest: {:#?}", held.len(), &held[..held.len().min(25)]);
+    assert!(total < 600.0, "{total:.0} MiB: {:#?}", &held[..held.len().min(10)]);
+    close([app]);
 }
