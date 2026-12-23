@@ -518,7 +518,10 @@ mod tests {
         assert!(s.step(&d.items, &kit, &frame(0, i, z), true, false, false, 60).started.is_none());
         let (i, z) = encode_pick(gauze, Some(Zone::Legs));
         assert!(s.step(&d.items, &kit, &frame(0, i, z), false, false, false, 60).started.is_none(), "hands busy");
-        assert_eq!(s.step(&d.items, &kit, &frame(0, i, z), true, false, false, 60).started.unwrap().zone, Some(Zone::Legs));
+        assert_eq!(
+            s.step(&d.items, &kit, &frame(0, i, z), true, false, false, 60).started.unwrap().zone,
+            Some(Zone::Legs)
+        );
         // nothing left: nothing starts
         let mut s = ItemState::new(&kit);
         s.counts[gauze as usize] = 0;

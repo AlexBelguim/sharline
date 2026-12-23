@@ -7,7 +7,7 @@ use super::Bosses;
 use super::host::{Boss, BossCrew};
 use crate::bots::{Bot, BotControl, BotGoal, Tuning, bot_id};
 use crate::config::{CurrentLevel, Data};
-use crate::server::{ServerPlayer, default_choice, fresh_vitals, is_hosting, crew_loadout, new_player};
+use crate::server::{ServerPlayer, crew_loadout, default_choice, fresh_vitals, is_hosting, new_player};
 use crate::shared::SimSystems;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
@@ -87,7 +87,11 @@ pub fn docker(s: &mut Spawns, mode: MatchMode, id: &str, i: usize, at: Vec3, yaw
 
 /// What a crew member carries: its gun and its shield tank, in its own (hidden) frame. (The tank's weight is left out:
 /// how fast a crew moves is `bosses.ron`'s and `frames.ron`'s to say.)
-pub(super) fn loadout_of(data: &GameData, m: &MemberSpec, mode: MatchMode) -> Result<(LoadoutChoice, vetf_sim::player::Loadout), String> {
+pub(super) fn loadout_of(
+    data: &GameData,
+    m: &MemberSpec,
+    mode: MatchMode,
+) -> Result<(LoadoutChoice, vetf_sim::player::Loadout), String> {
     let mut c = default_choice(data);
     c.frame = data.frames.offered_or_default(vetf_sim::frame::STANDARD).into();
     if c.weapon != m.weapon {
@@ -125,12 +129,7 @@ fn member(s: &mut Spawns, mode: MatchMode, m: &MemberSpec, at: Vec3, yaw: f32, t
     let spawn = SpawnPoint { pos: at, yaw, team: Some(team) };
     s.commands.entity(e).insert((
         new_player(&data, mode, id, info, spawn, sp),
-        Bot {
-            n,
-            added: 0,
-            brain: BotBrain::new(yaw, 0.0, id).with_persona(s.tuning.0.deal_persona(id)),
-            fresh: true,
-        },
+        Bot { n, added: 0, brain: BotBrain::new(yaw, 0.0, id).with_persona(s.tuning.0.deal_persona(id)), fresh: true },
         BotControl::default(),
         BotGoal::default(),
         BossCrew { skill: m.skill, home: at, goal: None, leash_m: None, dead_s: 0.0 },
@@ -172,10 +171,9 @@ fn raid_crew(
     mut raid: ResMut<RaidCrew>,
     mut s: Spawns,
 ) {
-    let live = matches
-        .iter()
-        .next()
-        .filter(|(m, _)| m.settings.raid && m.phase == MatchPhase::Live && !m.mode.is_royale() && !m.mode.is_campaign());
+    let live = matches.iter().next().filter(|(m, _)| {
+        m.settings.raid && m.phase == MatchPhase::Live && !m.mode.is_royale() && !m.mode.is_campaign()
+    });
     let (Some((m, clock)), Some(level)) = (live, level) else {
         if raid.key.is_some() {
             for e in raid.members.drain(..) {

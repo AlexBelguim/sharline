@@ -445,8 +445,7 @@ pub fn step(
         && ms.mode != MoveMode::Mantle;
     let switch_ev = items.switch.step(&data.shield.spare, &gun_input, can_switch, data.net.tick_hz);
     let free = hands_free && !throwing && !items.switch.busy() && !switch_ev.finished;
-    let item_ev =
-        items.step(&data.items, &loadout.kit, &gun_input, free, lowered, loadout.raid, data.net.tick_hz);
+    let item_ev = items.step(&data.items, &loadout.kit, &gun_input, free, lowered, loadout.raid, data.net.tick_hz);
     // The gun stays down while an item is in hand and on the tick it is put away, except when a reload
     // cancelled it: that one-tick request must reach the weapon, or it would be lost.
     let reload_request = gun_input.buttons.held(crate::input::Buttons::RELOAD) || gun_input.reload_slot != 0;
@@ -569,7 +568,18 @@ pub fn step(
         None => Default::default(),
     };
     let hazard = crate::map_env::tick(&env_here, level.world.seal_spec().as_ref(), &mut ms.seal_spent_s, dt);
-    PlayerEvents { movement, weapon, items: item_ev, switch: switch_ev, throw, grenade, interact, claw, abilities, hazard }
+    PlayerEvents {
+        movement,
+        weapon,
+        items: item_ev,
+        switch: switch_ev,
+        throw,
+        grenade,
+        interact,
+        claw,
+        abilities,
+        hazard,
+    }
 }
 
 #[cfg(test)]
@@ -935,22 +945,16 @@ mod tests {
     #[test]
     fn a_spare_shield_goes_on_while_running() {
         let d = GameData::embedded();
-        let level = Level::new(
-            "flat",
-            vec![Brush::block(Vec3::new(0.0, -0.5, 0.0), Vec3::new(400.0, 0.5, 400.0), BrushKind::Solid)],
-        );
+        let level = flat();
         let mut l = Loadout::default_for(&d, Mode::Tdm);
         l.raid = true;
-        let mut run = |l: &Loadout| {
-            let mut ms = MoveState::spawn(Vec3::ZERO, 1.0);
+        let run = |l: &Loadout| {
+            let mut ms = MoveState::spawn(Vec3::ZERO, 1.6);
             let mut ws = WeaponState::new(&d, &l.weapon);
             let mut items = ItemState::for_loadout(l);
             let mut wounds = Wounds::default();
-            let ahead = InputFrame {
-                movement: Vec2::new(0.0, 1.0),
-                buttons: Buttons(Buttons::SPRINT),
-                ..Default::default()
-            };
+            let ahead =
+                InputFrame { movement: Vec2::new(0.0, 1.0), buttons: Buttons(Buttons::SPRINT), ..Default::default() };
             for _ in 0..120 {
                 step(&d, &level, l, &mut ms, &mut ws, &mut items, &mut wounds, &ahead);
             }

@@ -238,13 +238,7 @@ pub struct ShieldReadout {
 impl ShieldReadout {
     /// The shield that is on, first (an empty one makes way for the one a vial is going into), then the others in the
     /// order a switch goes round them. A place without a port has grade 0.
-    pub fn all(
-        data: &GameData,
-        look: &PortLook,
-        lo: &Loadout,
-        v: &Vitals,
-        items: Option<&ItemState>,
-    ) -> [Self; CELLS] {
+    pub fn all(data: &GameData, look: &PortLook, lo: &Loadout, v: &Vitals, items: Option<&ItemState>) -> [Self; CELLS] {
         let tanks = lo.tanks();
         let refuel = items
             .filter(|_| !v.health.dead)
@@ -339,12 +333,12 @@ impl FuelPaint {
     }
 }
 
-type RigParts<'a, 'w, 's> = (
-    &'a Query<'w, 's, &'static Children>,
-    &'a Query<'w, 's, &'static Name>,
-    &'a Query<'w, 's, &'static SkinnedMesh>,
-    &'a Query<'w, 's, (Entity, &'static FuelPort)>,
-    &'a Query<'w, 's, (Entity, &'static SparePort)>,
+type RigParts<'w, 's> = (
+    Query<'w, 's, &'static Children>,
+    Query<'w, 's, &'static Name>,
+    Query<'w, 's, &'static SkinnedMesh>,
+    Query<'w, 's, (Entity, &'static FuelPort)>,
+    Query<'w, 's, (Entity, &'static SparePort)>,
 );
 
 /// Fits the ports of `grades` on the left forearm of a rig (0: none), once its skin's bind pose is loaded.
@@ -355,7 +349,7 @@ fn fit(
     look: &PortLook,
     (root, model, fitted): (Entity, &str, Option<&PortFitted>),
     grades: [u8; CELLS],
-    rig: RigParts,
+    rig: &RigParts,
     binds: &Assets<SkinnedMeshInverseBindposes>,
 ) {
     if fitted.is_some_and(|f| f.0 == grades) {
@@ -444,7 +438,7 @@ fn fit_bodies(
     look: Res<PortLook>,
     players: Query<(&PlayerLoadout, &Children), With<PlayerVisual>>,
     bodies: Query<(&RainBody, Option<&PortFitted>)>,
-    rig: (Query<&Children>, Query<&Name>, Query<&SkinnedMesh>, Query<(Entity, &FuelPort)>, Query<(Entity, &SparePort)>),
+    rig: RigParts,
     binds: Res<Assets<SkinnedMeshInverseBindposes>>,
 ) {
     for (loadout, children) in &players {
@@ -452,7 +446,7 @@ fn fit_bodies(
             let Ok((body, fitted)) = bodies.get(e) else { continue };
             let what = (e, body.model.as_str(), fitted);
             let grades = loadout.0.tanks().map(|t| t.grade);
-            fit(&mut commands, &server, &look, what, grades, (&rig.0, &rig.1, &rig.2, &rig.3, &rig.4), &binds);
+            fit(&mut commands, &server, &look, what, grades, &rig, &binds);
         }
     }
 }
@@ -464,13 +458,13 @@ fn fit_fp_arms(
     look: Res<PortLook>,
     me: Query<&PlayerLoadout, With<Controlled>>,
     arms: Query<(Entity, &FpArms, Option<&PortFitted>)>,
-    rig: (Query<&Children>, Query<&Name>, Query<&SkinnedMesh>, Query<(Entity, &FuelPort)>, Query<(Entity, &SparePort)>),
+    rig: RigParts,
     binds: Res<Assets<SkinnedMeshInverseBindposes>>,
 ) {
     let grades = me.iter().next().map_or([0; CELLS], |l| l.0.tanks().map(|t| t.grade));
     for (e, a, fitted) in &arms {
         let what = (e, a.model.as_str(), fitted);
-        fit(&mut commands, &server, &look, what, grades, (&rig.0, &rig.1, &rig.2, &rig.3, &rig.4), &binds);
+        fit(&mut commands, &server, &look, what, grades, &rig, &binds);
     }
 }
 
@@ -494,8 +488,7 @@ fn step_refills(
     let dt = time.delta_secs();
     let mut ours = 0.0;
     for (mut arms, parent, fp) in &mut roots {
-        let owner =
-            if fp { players.iter().find(|p| p.3) } else { parent.and_then(|p| players.get(p.parent()).ok()) };
+        let owner = if fp { players.iter().find(|p| p.3) } else { parent.and_then(|p| players.get(p.parent()).ok()) };
         let mut next = *arms;
         match owner {
             Some((lo, Some(items), v, _)) if v.is_none_or(|v| !v.health.dead) => {

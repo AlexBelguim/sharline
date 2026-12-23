@@ -4691,8 +4691,7 @@ mod tests {
         let d = GameData::embedded();
         let std = AmmoChoice::STANDARD;
         let range = |m: &[AmmoChoice]| {
-            super::loadout_from_choice(&d, &mags("ar7_mako", m, "0"), MatchMode::Range)
-                .map(|l| l.weapon.mags.len())
+            super::loadout_from_choice(&d, &mags("ar7_mako", m, "0"), MatchMode::Range).map(|l| l.weapon.mags.len())
         };
         assert_eq!(range(&[]), Err(LoadoutError::MagCount));
         assert_eq!(range(&[std; 7]), Err(LoadoutError::MagCount));

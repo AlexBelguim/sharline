@@ -393,8 +393,7 @@ mod tests {
         let tank = d.shield.tank(grade);
         let (mut shield, mut hp) = (ShieldState::full(&tank), Health::new(d.armor.zone_hp));
         for n in 1..400 {
-            if resolve_hit(w, ammo, range, zone, &d.weapons.spill_to_torso, &tank, &mut shield, &mut hp, NEVER).killed
-            {
+            if resolve_hit(w, ammo, range, zone, &d.weapons.spill_to_torso, &tank, &mut shield, &mut hp, NEVER).killed {
                 return n;
             }
         }
@@ -458,7 +457,8 @@ mod tests {
         let w = &design_mako(&d);
         let ap = ammo(&d, "ar7_mako", AmmoKind::ArmorPiercing, 3);
         let tank = d.shield.tank(1);
-        let (mut shield, mut hp) = (ShieldState { fuel: 20.0, grade: 1, ..Default::default() }, Health::new(d.armor.zone_hp));
+        let (mut shield, mut hp) =
+            (ShieldState { fuel: 20.0, grade: 1, ..Default::default() }, Health::new(d.armor.zone_hp));
         let r = hit(&d, w, &ap, Zone::Torso, &tank, &mut shield, &mut hp);
         let (dmg, pen) = (37.0 * ap.damage_mult, ap.pen[0]);
         let leftover = (dmg * pen - 20.0) / pen * ap.flesh_mult;

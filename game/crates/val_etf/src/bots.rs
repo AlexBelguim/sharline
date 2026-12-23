@@ -599,7 +599,8 @@ pub(crate) fn drive_bots(
         .map(|o| o.1.0)
         .collect();
     let throw_lob = Lob::of_throw(&data.throwables);
-    for (id, info, mv, look, weapon, loadout, v, mut bot, mut ctl, mut sp, mut net, items, own_goal, crew) in &mut bots {
+    for (id, info, mv, look, weapon, loadout, v, mut bot, mut ctl, mut sp, mut net, items, own_goal, crew) in &mut bots
+    {
         // A boss's crew fights as well as `bosses.ron` says.
         let skill = crew.map_or(skill, |c| c.skill);
         if !net.ready {

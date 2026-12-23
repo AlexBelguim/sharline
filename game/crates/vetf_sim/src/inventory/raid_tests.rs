@@ -587,9 +587,8 @@ fn spare_shields_take_thin_ports_in_a_raid() {
     };
     assert_eq!(worn(&inv), [4, 2, 1], "the second dense one is in a pocket");
     let mut base = crate::player::Loadout::default_for(&d, crate::data::Mode::Tdm);
-    let spares = |base: &crate::player::Loadout| {
-        crate::inventory::gear::loadout_of(&inv, base, &d).0.tanks().map(|t| t.grade)
-    };
+    let spares =
+        |base: &crate::player::Loadout| crate::inventory::gear::loadout_of(&inv, base, &d).0.tanks().map(|t| t.grade);
     assert_eq!(spares(&base), [4, 0, 0], "deathmatch: the one shield");
     base.raid = true;
     assert_eq!(spares(&base), [4, 2, 1]);

@@ -51,16 +51,8 @@ pub enum Port {
 }
 
 impl Port {
-    pub const ALL: [Port; 8] = [
-        Port::Primary,
-        Port::Primary2,
-        Port::Sidearm,
-        Port::Rig,
-        Port::Bag,
-        Port::Tank,
-        Port::Shield2,
-        Port::Shield3,
-    ];
+    pub const ALL: [Port; 8] =
+        [Port::Primary, Port::Primary2, Port::Sidearm, Port::Rig, Port::Bag, Port::Tank, Port::Shield2, Port::Shield3];
     /// The shields, the main one first.
     pub const SHIELDS: [Port; 3] = [Port::Tank, Port::Shield2, Port::Shield3];
     pub const GUNS: [Port; 3] = [Port::Primary, Port::Primary2, Port::Sidearm];

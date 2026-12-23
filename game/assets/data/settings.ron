@@ -70,7 +70,7 @@
     defaults: (
         // The settings file format (settings::SETTINGS_VERSION). A saved file of an older version is migrated
         // once on load: a value that still holds an old default moves to the new one (settings/model.rs).
-        version: 7,
+        version: 8,
         last_tab: MouseAim,
         gameplay: (
             // Moving forward sprints; hold Walk (Shift) to walk (user direction 2026-10-08).

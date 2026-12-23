@@ -380,9 +380,9 @@ fn receive_scan(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vetf_sim::shield::ShieldState;
     use vetf_sim::movement::MoveState;
     use vetf_sim::player::Loadout;
+    use vetf_sim::shield::ShieldState;
 
     fn player(d: &GameData, id: u64, team: Option<Team>, at: Vec3, grade: u8) -> Scanned {
         let mut l = Loadout::default_for(d, vetf_sim::data::Mode::Tdm);

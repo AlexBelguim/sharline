@@ -507,7 +507,11 @@ pub fn kit_of(
         [ThrowKind::Grenade, ThrowKind::Molotov, ThrowKind::Gas, ThrowKind::Emp].into_iter().find(|k| left.get(*k) > 0);
     let hp: f32 = health.hp.iter().map(|(_, h)| *h).sum();
     let max: f32 = health.max.iter().map(|(_, h)| *h).sum();
-    (kit, if max > 0.0 { hp / max } else { 0.0 }, if loadout.tank.grade > 0 { shield.level(&loadout.tank) } else { 1.0 })
+    (
+        kit,
+        if max > 0.0 { hp / max } else { 0.0 },
+        if loadout.tank.grade > 0 { shield.level(&loadout.tank) } else { 1.0 },
+    )
 }
 
 /// The point to aim at on `b` when the ray to `seen` ([`HEAD`], [`CHEST`], [`crate::ai::HIPS`]) got through: the chest

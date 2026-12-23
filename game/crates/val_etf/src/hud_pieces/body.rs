@@ -161,7 +161,9 @@ pub(crate) fn note(
     } else if tank.grade > 0 && tank.share <= 0.0 {
         match spare {
             Spare::Ready(key) => return Note { alert: "Shield empty".into(), key, text: "Next shield".into() },
-            Spare::Wait => return Note { alert: "Shield empty".into(), text: "Next shield almost ready".into(), ..default() },
+            Spare::Wait => {
+                return Note { alert: "Shield empty".into(), text: "Next shield almost ready".into(), ..default() };
+            }
             _ => {}
         }
         let key = heal_key.filter(|_| can_fill).unwrap_or_default();
@@ -334,7 +336,11 @@ pub(crate) fn attach(
             Node { height: px(b.bar_height), width: px(0), ..kit::abs(None, Some(0.0), Some(0.0), None) },
             BackgroundColor(style::INK.with_alpha(0.9)),
             children![(
-                Node { width: percent(100), height: px(2), ..kit::abs(Some(0.0), None, Some(b.bar_height / 2.0 - 1.0), None) },
+                Node {
+                    width: percent(100),
+                    height: px(2),
+                    ..kit::abs(Some(0.0), None, Some(b.bar_height / 2.0 - 1.0), None)
+                },
                 BackgroundColor(MID.with_alpha(0.6)),
             )],
             ChildOf(col),
@@ -495,9 +501,7 @@ pub(crate) fn update(
         items.and_then(|i| i.using).and_then(|u| Some((u.zone, data.items.spec(lo.0.kit.get(u.slot as usize)?))));
     let filling = using.is_some_and(|(_, spec)| spec.vial > 0);
     let healing = |z: Zone| {
-        using.is_some_and(|(zone, spec)| {
-            spec.vial == 0 && zone.map_or(spec.scope == ItemScope::Body, |hz| hz == z)
-        })
+        using.is_some_and(|(zone, spec)| spec.vial == 0 && zone.map_or(spec.scope == ItemScope::Body, |hz| hz == z))
     };
     let can_fill = items.is_some_and(|it| {
         lo.0.kit.iter().zip(&it.counts).any(|(slot, left)| {
@@ -707,7 +711,11 @@ mod tests {
         assert_eq!((n.key.as_str(), n.text.as_str()), ("CAPS", "Next shield"), "a spare comes before a vial");
         assert_eq!(note(empty, false, Spare::Wait, true, h(), false).key, "");
         assert_eq!(note(empty, false, Spare::Switching, true, h(), false).text, "Switching shield");
-        assert_eq!(note(Tank::default(), false, Spare::None, true, h(), true).text, "Protected", "no tank: nothing to refuel");
+        assert_eq!(
+            note(Tank::default(), false, Spare::None, true, h(), true).text,
+            "Protected",
+            "no tank: nothing to refuel"
+        );
     }
 
     #[test]

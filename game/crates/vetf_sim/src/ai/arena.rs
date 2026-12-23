@@ -475,7 +475,7 @@ impl Arena {
             );
             if let Some((slot, zone)) = ev.items.finished {
                 let spec = self.d.items.spec(&a.loadout.kit[slot as usize]);
-                let wear = a.loadout.wear(self.d);
+                let wear = a.loadout.wear(&self.d);
                 crate::items::apply(spec, zone, &mut a.health, &self.d.shield, &a.loadout.tanks(), &mut a.shield, wear);
                 a.stats.heals += 1;
             }

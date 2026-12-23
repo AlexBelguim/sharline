@@ -184,9 +184,10 @@ mod tests {
             throw_pick: 0x7f,
             melee: true,
             ability: true,
+            switch_shield: true,
         }
         .sanitized();
-        assert!(f.melee && f.ability, "a press stays a press, a held key held");
+        assert!(f.melee && f.ability && f.switch_shield, "a press stays a press, a held key held");
         assert_eq!(f.movement, Vec2::ZERO);
         assert_eq!((f.reload_slot, f.use_item, f.use_zone), (0, 0, 0));
         assert_eq!((f.slot, f.throw_pick), (0, 0), "no fourth weapon slot, no such throwable");

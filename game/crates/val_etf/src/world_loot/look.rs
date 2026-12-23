@@ -257,7 +257,12 @@ pub(super) fn about(data: &GameData, inv: &RaidInv, item: &Item) -> (String, Vec
                 if h.stop_bleed {
                     say.push(format!("Stops leaks on {}", if all { "every part" } else { "one part" }));
                 }
-                say.push(format!("Takes {} s", h.use_s));
+                // (loose rounds: the battle royale, which has its own times and no wear)
+                let raid = !inv.loose_rounds;
+                say.push(format!("Takes {} s", h.seconds(raid)));
+                if h.heal_hp > 0.0 && raid {
+                    say.push("Lowers the most a part can hold a little".into());
+                }
             }
         }
         ItemKind::Throw(k) => say.push(
@@ -274,6 +279,9 @@ pub(super) fn about(data: &GameData, inv: &RaidInv, item: &Item) -> (String, Vec
         ItemKind::Tank(g) => {
             say.push(format!("Holds {:.0} fuel", data.shield.capacity(*g)));
             say.push(format!("{} weight", sentence(data.shield.weight(*g).label())));
+            if *g <= data.shield.spare.max_grade && !inv.loose_rounds {
+                say.push("Fits as a spare shield too".into());
+            }
         }
         ItemKind::Rig(id) => {
             if let Some(r) = data.inventory.rig(id) {
