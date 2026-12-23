@@ -1471,8 +1471,8 @@ def shoot(folder, want):
     so = bpy.data.objects.new('sun', sun)
     so.rotation_euler = Vector(SUN['way']).to_track_quat('-Z', 'Y').to_euler()
     sc.collection.objects.link(so)
-    tone = dict(warm=(1., .82, .58), room=(1., .86, .66), work=(1., .93, .80), service=(1., .45, .22), fire=(1., .5, .18), pod=(.45, 1., .92), alarm=(1., .22, .10), sky=(.58, .72, 1.))
-    power = dict(warm=150, room=170, work=380, service=60, fire=60, pod=9, alarm=30, sky=5200)
+    tone = dict(warm=(1., .82, .58), room=(1., .86, .66), work=(1., .93, .80), service=(1., .45, .22), fire=(1., .5, .18), pod=(.45, 1., .92), fuel=(.30, .72, 1.), alarm=(1., .22, .10), sky=(.58, .72, 1.))
+    power = dict(warm=150, room=170, work=380, service=60, fire=60, pod=9, fuel=45, alarm=30, sky=5200)
     for k, p, r in ShipPen.lamps:
         l = bpy.data.lights.new('l', 'POINT')
         l.energy, l.color, l.shadow_soft_size, l.use_shadow = power[k]*(6 if r > 20 and k != 'sky' else 1), tone[k], 2.5 if k == 'sky' else .1, SUN['world'] < .3

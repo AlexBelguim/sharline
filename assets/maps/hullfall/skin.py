@@ -1,4 +1,4 @@
-"""Blender 5.2 -b --factory-startup --python-exit-code 1 -P assets/maps/hullfall/skin.py -- cryo|hub|crew|nose [--shots <folder> [name ...]]
+"""Blender 5.2 -b --factory-startup --python-exit-code 1 -P assets/maps/hullfall/skin.py -- cryo|hub|crew|nose|tail [--shots <folder> [name ...]]
 
 Her outside: what lies on the plain hull the rooms' scripts draw. Plating in courses with the windows sunk in it, the
 lifeboats' hatches, radiators over the cryo hall, the walk along her spine, her name, and what the fall did to all of it:
@@ -39,18 +39,20 @@ if WHAT == 'cryo':
     BASE, SECTIONS = 210.-b.STEP*.75, [(0., 6, bb), (b.STEP, 6, c), (2*b.STEP, 6, dd)]
 elif WHAT == 'hub':
     BASE, SECTIONS = 262., [(0., 20, holes('hub_wreck'))]
+elif WHAT == 'tail':
+    BASE, SECTIONS = 27., [(0., 18, holes('tail'))]
 elif WHAT == 'crew':
     BASE, SECTIONS = 366.4, [(0., 16, holes('crew'))]
 else:
     BASE, SECTIONS = 436., [(0., 20, (lambda x, a: False, lambda x, a: False))]
     import cockpit
 h.BASE = BASE
-rnd = random.Random({'cryo': 77, 'hub': 78, 'nose': 79, 'crew': 80}[WHAT])
+rnd = random.Random({'cryo': 77, 'hub': 78, 'nose': 79, 'crew': 80, 'tail': 81}[WHAT])
 h.rnd = b.rnd = rnd
 C.update(fk.hexes(hullw='e6dccb', hullb='d8ccb8', hullc='c9bda9', under='8f88ac', underb='7f789c', pane='16222e', stripe='e0662f', foam='c9a368'))
 
 
-NAMES = {'hub': [(62., 114., (0, 1))], 'cryo': [(4., 34., (1,)), (47., 66., (1,)), (81., 100., (1,))], 'crew': [(12., 86., (0, 1))], 'nose': []}[WHAT]      # where something is painted
+NAMES = {'hub': [(62., 114., (0, 1))], 'cryo': [(4., 34., (1,)), (47., 66., (1,)), (81., 100., (1,))], 'crew': [(12., 86., (0, 1))], 'tail': [], 'nose': []}[WHAT]      # where something is painted
 
 
 def burn(x, a, up=True):
@@ -364,6 +366,17 @@ def skin(pens):
                             spine(m, p, k, j == 8)
                         else:
                             courses(m, p, i+j)
+                    elif WHAT == 'tail':                                  # no cabins here: what cools the drives, and what feeds them
+                        if jj in (3, 4, 6) and i % 4 != 3:
+                            radiator(m, p, i*18+j)
+                        elif jj in (1, 2) and i % 3 == 1:
+                            grille(m, p)
+                        elif jj == 5 and i % 5 == 2:
+                            hatch(m, p)
+                        elif jj == 8:
+                            spine(m, p, i, j == 8)
+                        else:
+                            courses(m, p, i+j)
                     elif WHAT == 'nose':
                         if jj in (3, 5, 7):
                             windows(m, p, i, 1)
@@ -652,6 +665,8 @@ def draw(pens, level):
     if WHAT == 'hub':
         word(m, 'LONG', 64., .07, 13.)
         stump(pens, level, 116., 1, [0., 5.2, 8.7, 12.2, 15.7, 19.2], ['mint', 'teal', 'orange', 'lilac'])
+    elif WHAT == 'tail':
+        stump(pens, level, 104.4, 1, [0., 4.2, 7.7], ['teal', 'orange'], [(0, -2., 2.), (1, 12., 14.), (1, -14., -12.)])
     elif WHAT == 'crew':
         word(m, 'PATIENCE', 14., .07, 13.)
         lanes = [(k, *q) for k in (1, 2) for q in ((-14.9, -13.3), (13.3, 14.9))]
@@ -669,7 +684,8 @@ h.SHOTS = {n: (_t(e), _t(t), f) for n, (e, t, f) in dict(
     hub=dict(side=((40, -95, 14), (62, 0, 8), 24), near=((80, -62, 3), (88, -30, 14), 22), stump=((158, -22, 4), (116, 2, 9), 20), into=((131, -8, 2), (116, 4, 7), 18), top=((30, -30, 46), (80, -4, 20), 22)),
     cryo=dict(side=((30, -82, 12), (54, 0, 6), 22), near=((40, -48, 3), (52, -24, 11), 22), stump=((-38, 18, 3), (0, -2, 7), 20), into=((-14, 7, 2), (0, -3, 6), 18), top=((10, -26, 34), (60, -4, 14), 22)),
     crew=dict(side=((30, -100, 12), (50, 0, 8), 24), near=((20, -58, 3), (34, -30, 12), 22), stump=((-40, 20, 4), (0, -2, 9), 20), into=((-15, 6, 2), (0, -3, 6), 18), top=((10, -34, 46), (56, -4, 20), 22)),
+    tail=dict(side=((24, -72, 16), (54, 0, 1), 24), stern=((-24, -26, 7), (34, 0, 1), 22), stump=((136, -20, 5), (104, 2, 5), 20)),
     nose=dict(side=((10, -110, 6), (30, 0, 4), 24), near=((14, -72, -4), (20, -40, 8), 22), top=((-10, -50, 44), (30, -4, 14), 22)))[WHAT].items()}
 
 if __name__ == '__main__':
-    b.run('skin_'+WHAT, 'The outside of the LONG PATIENCE over '+{'cryo': 'the cryo hall', 'hub': 'the hub', 'nose': 'the cockpit', 'crew': 'the crew decks'}[WHAT], draw)
+    b.run('skin_'+WHAT, 'The outside of the LONG PATIENCE over '+{'cryo': 'the cryo hall', 'hub': 'the hub', 'nose': 'the cockpit', 'crew': 'the crew decks', 'tail': 'the drives'}[WHAT], draw)
