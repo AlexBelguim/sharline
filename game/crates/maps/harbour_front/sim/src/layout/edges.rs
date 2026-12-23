@@ -106,7 +106,7 @@ fn water(k: &mut Kit) {
     k.clip(Rect::new(YARD.x1 - t, BOUNDS.y1 - t, BOUNDS.x1 + t, BOUNDS.y1), low, CEILING);
     // the ship's far side and abaft her stern there is only water: a jump over the rail there was a death by accident
     k.clip(Rect::new(YARD.x1, HULL.y1 + 0.3, BERTH0.x1, BOUNDS.y1 - t), low, CEILING);
-    k.clip(Rect::new(YARD.x1, HULL.y0 + 5.0, HULL.x0 - 5.6, HULL.y1 + 0.3), low, CEILING);
+    k.clip(Rect::new(YARD.x1, HULL.y0, HULL.x0 - 5.6, HULL.y1 + 0.3), low, CEILING);
     // Berth 0's quay ends in the sea on two sides
     k.clip(Rect::new(BERTH0.x1, BERTH0.y0, BERTH0.x1 + t, BOUNDS.y1), low, CEILING);
     k.rail(Rect::new(BERTH0.x1 - 0.2, BERTH0.y0, BERTH0.x1, QUAY_EDGE), 0.0, 1.1);
