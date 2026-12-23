@@ -5,7 +5,7 @@
 use super::*;
 use bevy::gltf::{Gltf, GltfMesh};
 use std::f32::consts::FRAC_PI_2;
-use vetf_map_harbour_front::layout::STS_X;
+use vetf_map_harbour_front::layout::{FrontArt, FrontRole, STS_X, tower_x};
 use vetf_sim::maps::harbour_yard::{Role, dims};
 
 const SCENE: &str = "maps/harbour_front/cranes.glb";
@@ -107,6 +107,26 @@ pub(super) fn mark_yard(commands: &mut Commands, e: Entity, part: usize) {
     }
 }
 
+/// Takes the quay cranes' own stair towers (their flights and landings, just west of a leg) out of the layout and draws
+/// them the kit's way: the crane's model has them.
+pub(super) fn separate(art: &mut FrontArt) -> ArtMesh {
+    let mut kit = ArtMesh::default();
+    art.pieces.retain(|p| {
+        let (a, b) = crate::harbour::mesh::design_box(p.min, p.max);
+        let tower = matches!(p.role, FrontRole::Stair | FrontRole::Landing)
+            && STS_X.iter().any(|&cx| {
+                let x = tower_x(cx);
+                a.x > x - 0.01 && b.x < x + 6.01 && a.y > 44.09 && b.y < 46.21
+            });
+        if tower {
+            pieces::piece(&mut kit, p);
+        }
+        !tower
+    });
+    kit
+}
+
+#[allow(clippy::too_many_arguments)]
 pub(super) fn spawn(
     commands: &mut Commands,
     server: &AssetServer,
@@ -114,10 +134,13 @@ pub(super) fn spawn(
     materials: &mut Assets<CelMaterial>,
     cel: CelUniform,
     root: Entity,
+    towers: ArtMesh,
 ) {
     let stand_in =
         commands.spawn((Name::new("Kit quay cranes"), Transform::default(), Visibility::Inherited, ChildOf(root))).id();
-    for (paint, mesh) in quay_cranes().into_meshes() {
+    let mut kit = quay_cranes();
+    kit.append(&towers);
+    for (paint, mesh) in kit.into_meshes() {
         commands.spawn((
             Mesh3d(meshes.add(mesh)),
             MeshMaterial3d(materials.add(material(paint, cel))),
@@ -209,6 +232,20 @@ mod tests {
 
     fn to_design(p: Vec3) -> Vec3 {
         Vec3::new(p.x, -p.z, p.y)
+    }
+
+    /// The crane's model stands where the map's tower is: ten pieces each (five flights, five landings), from `TX` west of
+    /// the crane's middle (cranes.py), and nothing else is taken.
+    #[test]
+    fn the_crane_model_takes_over_both_stair_towers() {
+        let (_, mut art) = vetf_map_harbour_front::build_art();
+        let n = art.pieces.len();
+        assert!(separate(&mut art).triangles() > 0);
+        assert_eq!(art.pieces.len(), n - 20);
+        for cx in STS_X {
+            assert!((tower_x(cx) - cx + 15.8).abs() < 1e-3);
+        }
+        assert_eq!(separate(&mut art).triangles(), 0);
     }
 
     #[test]

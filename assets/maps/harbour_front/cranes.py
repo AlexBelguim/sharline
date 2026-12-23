@@ -21,6 +21,7 @@ from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import vertex_tint
 import boxes as bx
 from boxes import b1, picture, stamp
 from berth_one import clamp, tint, chalk, charcoal
@@ -241,6 +242,20 @@ class Rig(bx.Build):
             for p in hoop[1:-1:2]:
                 self.bar(o+p+z*hoops[0], o+p+z*hoops[-1], .03, .012, STEEL, up=out, ends=False)
 
+    def pane(self, lo, hi):
+        """Clear glass lying between two corners."""
+        self.clear(lambda: self.block([min(i, j) for i, j in zip(lo, hi)], [max(i, j) for i, j in zip(lo, hi)], GLASS))
+
+    def pane_bar(self, a, b, w, out):
+        """Clear glass standing from a up to b, `w` wide, facing `out`."""
+        self.clear(lambda: self.bar(a, b, w, .008, GLASS, up=out, ends=False))
+
+    def clear(self, draw):
+        self.glass = getattr(self, 'glass', set())
+        k = len(self.f)
+        draw()
+        self.glass.update(range(k, len(self.f)))
+
     def bolts(self, c, a, b, out, r=.03):
         """Four bolt heads round c, at +-a and +-b."""
         c, a, b, out = Vector(c), Vector(a), Vector(b), Vector(out)
@@ -426,27 +441,313 @@ def yard_frame():
     return m
 
 
-def cab(m, lo, hi):
-    """A driver's cab: floor pan, raked glass on every side between posts, a roof with its own cooler."""
-    lo, hi = Vector(lo), Vector(hi)
-    m.block(lo, (hi.x, hi.y, lo.z+.42), WHITE, .05)
-    m.block((lo.x+.07, lo.y+.07, lo.z+.42), (hi.x-.07, hi.y-.07, hi.z-.3), GLASS)
-    m.block((lo.x-.05, lo.y-.05, hi.z-.3), (hi.x+.05, hi.y+.05, hi.z), WHITE, .05)
-    m.block((lo.x-.05, lo.y-.05, hi.z-.36), (hi.x+.05, hi.y+.05, hi.z-.3), IRON)
-    for ax in (0, 1):
-        n = max(1, round((hi[ax]-lo[ax])/1.05))
-        for i in range(n+1):
-            for o in (0, 1):
-                p = [0, 0]
-                p[ax] = lo[ax]+.05+(hi[ax]-lo[ax]-.1)*i/n
-                p[1-ax] = (lo[1-ax]+.05) if o == 0 else (hi[1-ax]-.05)
-                m.block((p[0]-.045, p[1]-.045, lo.z+.42), (p[0]+.045, p[1]+.045, hi.z-.3), WHITE)
-    c = (lo+hi)/2
-    m.block((c.x-.5, c.y-.4, lo.z-.02), (c.x+.5, c.y+.4, lo.z+.01), GLASS)          # the window in the floor
+def cab(m, lo, hi, fwd, door):
+    """A driver's cab somebody works in: a hollow box of posts and clear panes, a door left ajar, a window in the floor,
+    the seat with its two consoles. `fwd` is the way the driver looks; `door` is the wall it is in ('back', or the side
+    -1 or 1 to the driver's left), hinged at its rear."""
+    lo, hi, f = Vector(lo), Vector(hi), Vector((*fwd, 0))
+    t, z = Vector((-f.y, f.x, 0)), Vector((0, 0, 1))
+    mid = (lo+hi)/2
+    size = hi-lo
+    long, wide, high = abs(size.dot(f)), abs(size.dot(t)), size.z
+    o = Vector((mid.x, mid.y, lo.z))-f*long/2
+    at = lambda u, v, h: o+f*u+t*v+z*h
+    def box(u0, u1, v0, v1, h0, h1, skin=WHITE, r=0.):
+        p, q = at(u0, v0, h0), at(u1, v1, h1)
+        m.block([min(i, j) for i, j in zip(p, q)], [max(i, j) for i, j in zip(p, q)], skin, r)
+    w = wide/2
+    roof, dado = high-.13, .62
+    # the floor round its window, the window's guard under it
+    box(0, .95, -w, w, 0, .07, IRON)
+    box(.95, long, -w, -w+.3, 0, .07, IRON)
+    box(.95, long, w-.3, w, 0, .07, IRON)
+    box(long-.1, long, -w+.3, w-.3, 0, .07, IRON)
+    box(.04, .95, -w+.04, w-.04, .07, .08, 'deck')
+    m.pane(at(.95, -w+.3, .05), at(long-.1, w-.3, .06))
+    for k in range(4):
+        v = -w+.42+k*(wide-.84)/3
+        box(.95, long-.1, v-.012, v+.012, -.03, 0, STEEL)
+    for q in (-1, 1):
+        box(.05, long-.05, q*(w+.012)-.012, q*(w+.012)+.012, .1, .24, 'hazard')
+    # the roof, its gutter, a visor over the front glass, the cooler and its grille
+    box(-.05, long+.05, -w-.05, w+.05, roof, high, WHITE, .04)
+    box(-.06, long+.06, -w-.06, w+.06, roof-.035, roof, IRON)
+    box(long+.05, long+.26, -w-.02, w+.02, roof+.02, roof+.05, IRON)
+    box(.12, .72, -.36, .36, high, high+.16, WHITE, .03)
+    for k in range(5):
+        box(.18+k*.11, .23+k*.11, -.37, .37, high+.04, high+.12, DARK)
+    box(.25, long-.35, -.09, .09, roof-.08, roof-.035, IRON)
+    box(.3, long-.4, -.06, .06, roof-.095, roof-.08, LAMP)
+    def wall(p, d, n, span, gap, sill):
+        """A wall from p along d, facing n: a dado, panes over it between bars, and a door's opening `gap`."""
+        def slab(a, b, h0, h1, skin, d0=0., d1=.045):
+            q = p+d*(a+b)/2+n*((d0+d1)/2-.045)
+            m.bar(q+z*h0, q+z*h1, b-a, d1-d0, skin, up=n)
+        for a in (0, span-.08):
+            slab(a, a+.08, .07, roof, WHITE, -.035)
+        for a, b in ((.08, gap[0]), (gap[1], span-.08)) if gap else ((.08, span-.08),):
+            if b-a < .06:
+                continue
+            if sill > .2:
+                slab(a, b, .07, sill, WHITE)
+                slab(a, b, .1, sill-.05, STEEL, -.012, 0)
+            slab(a, b, sill, sill+.045, IRON, -.03, .06)
+            slab(a, b, roof-.08, roof-.035, IRON, -.01, .055)
+            n_ = max(1, round((b-a)/.85))
+            for i in range(1, n_):
+                x = a+(b-a)*i/n_
+                slab(x-.02, x+.02, sill+.045, roof-.08, WHITE)
+            q = p+d*(a+b)/2-n*.02
+            m.pane_bar(q+z*(sill+.045), q+z*(roof-.08), b-a, n)
+        if gap:
+            a, b = gap
+            for e in (a-.03, b-.03):
+                slab(e, e+.06, .07, roof-.035, IRON, -.03, .075)
+            slab(a, b, roof-.12, roof-.035, IRON, -.03, .075)
+            slab(a, b, .04, .085, STEEL, -.03, .1)
+            # the leaf, a third open on its three hinges
+            wd, h0, h1 = b-a-.07, .1, roof-.13
+            swing = d*.80+n*.60
+            face = n*.80-d*.60
+            hinge = p+d*(a+.035)+n*.05
+            def leaf(u0, u1, z0, z1, skin, thick=.04, off=0.):
+                q = hinge+swing*(u0+u1)/2+face*off
+                m.bar(q+z*z0, q+z*z1, u1-u0, thick, skin, up=face)
+            leaf(0, wd, h0, .78, WHITE)
+            leaf(.08, wd-.08, h0+.03, .3, STEEL, .008, .023)
+            leaf(0, .07, .78, h1, WHITE)
+            leaf(wd-.07, wd, .78, h1, WHITE)
+            leaf(.07, wd-.07, h1-.08, h1, WHITE)
+            m.pane_bar(hinge+swing*wd/2+z*.78, hinge+swing*wd/2+z*(h1-.08), wd-.14, face)
+            for e in (-1, 1):
+                q = hinge+swing*(wd-.11)+face*e*.05
+                m.bar(q+z*.84, q+z*.99, .05, .03, IRON, up=face)
+                m.tube(q+face*e*.02+z*.92, q+face*e*.02-swing*.13+z*.92, .012, STEEL, 6, True)
+            for h in (.3, .95, h1-.2):
+                m.tube(hinge+z*(h-.06), hinge+z*(h+.06), .024, STEEL, 8, True)
+            for e in (a-.11, b+.11):        # something to hold on to
+                if .02 < e < span-.02:
+                    q = p+d*e+n*.09
+                    m.tube(q+z*.75, q+z*1.45, .016, GOLD, 6)
+                    for h in (.75, 1.45):
+                        m.tube(q+z*h, q-n*.09+z*h, .016, GOLD, 6)
+    back_gap = (wide/2-.36, wide/2+.36) if door == 'back' else None
+    wall(at(0, w, 0), -t, -f, wide, back_gap, .95)
+    for q in (-1, 1):
+        wall(at(0, q*w, 0), f, t*q, long, (.1, .82) if door == q else None, dado)
+    wall(at(long, -w, 0), t, f, wide, None, .11)
+    # wipers on the front glass
+    for q in (-1, 1):
+        p = at(long+.02, q*w*.45, .2)
+        m.tube(p, p+z*.62+t*q*.14, .01, DARK, 5)
+        m.block(p-Vector((.04, .04, .03)), p+Vector((.04, .04, .05)), IRON)
+    # the seat on its column, leaning over the floor window, and a console under each hand
+    u = .78
+    m.tube(at(u, 0, .08), at(u, 0, .40), .055, STEEL, 10)
+    box(u-.2, u+.2, -.2, .2, .08, .1, IRON)
+    box(u-.24, u+.26, -.235, .235, .40, .50, DARK, .03)
+    m.bar(at(u-.22, 0, .50), at(u-.31, 0, 1.06), .44, .09, DARK, .03, up=f)
+    m.bar(at(u-.315, 0, 1.08), at(u-.335, 0, 1.27), .26, .07, DARK, .02, up=f)
+    m.bar(at(u-.26, -.12, .52), at(u-.265, -.12, 1.0), .03, .102, GOLD, up=f)
+    for q in (-1, 1):
+        v = q*.36
+        box(u-.1, u+.4, v-.09, v+.09, .52, .70, IRON, .02)
+        box(u-.06, u+.0, v-.05, v+.05, .08, .52, IRON)
+        m.bar(at(u-.06, v, .715), at(u+.36, v, .725), .15, .02, STEEL)
+        m.tube(at(u+.27, v, .72), at(u+.29, v-q*.01, .87), .012, STEEL, 6)
+        m.tube(at(u+.288, v, .85), at(u+.295, v, .92), .026, DARK, 8, True)
+        for i in range(3):
+            for j in (-.035, .035):
+                m.tube(at(u+.0+i*.07, v+j, .72), at(u+.0+i*.07, v+j, .738), .013, (RED, GOLD, WHITE)[(i+(j > 0)) % 3], 6, True)
+    # the load's readout on an arm, a radio handset, the shift's clipboard, a flask, the extinguisher
+    p = at(long-.34, w-.2, 0)
+    m.tube(p+z*.62, p+z*1.0, .016, STEEL, 6)
+    m.bar(p+z*1.0, p+z*1.24, .32, .05, IRON, .01, up=f*.8-t*.6)
+    q = p-(f*.8-t*.6)*.027
+    m.bar(q+z*1.02, q+z*1.22, .28, .004, GLASS, up=f*.8-t*.6)
+    for i in range(3):
+        r = q-(f*.8-t*.6)*.004
+        m.bar(r+z*(1.055+i*.05), r+z*(1.07+i*.05), .2-.05*i, .003, LAMP, up=f*.8-t*.6)
+    side = -1 if door != -1 else 1
+    box(.95, 1.12, side*(w-.09), side*(w-.05), .78, 1.0, WHITE)
+    box(.96, 1.11, side*(w-.10), side*(w-.09), .96, .99, IRON)
+    box(.28, .38, side*(w-.13), side*(w-.05), .74, .98, IRON, .01)
+    m.tube(at(.33, side*(w-.15), .75), at(.33, side*(w-.15), .95), .02, DARK, 8, True)
+    e = at(.16, side*(w-.16), .08)
+    m.tube(e, e+z*.4, .065, RED, 12, True)
+    m.tube(e+z*.4, e+z*.48, .03, IRON, 8, True)
+    m.tube(at(.5, side*(w-.12), .68), at(.5, side*(w-.12), .87), .04, STEEL, 10, True)
+
+
+def landing(m, lo, hi, z, sides='', skin='plate'):
+    """A platform on a channel frame, its top at z, with a hand rail along `sides` (of n, e, s, w)."""
+    (x0, y0), (x1, y1) = lo, hi
+    m.block((x0, y0, z-.035), (x1, y1, z), 'deck')
+    for a, b in (((x0, y0), (x1, y0+.05)), ((x0, y1-.05), (x1, y1)), ((x0, y0+.05), (x0+.05, y1-.05)), ((x1-.05, y0+.05), (x1, y1-.05))):
+        m.block((*a, z-.19), (*b, z-.035), skin)
+    i = .035
+    for k, a, b in (('s', (x0+i, y0+i), (x1-i, y0+i)), ('n', (x0+i, y1-i), (x1-i, y1-i)), ('w', (x0+i, y0+i), (x0+i, y1-i)), ('e', (x1-i, y0+i), (x1-i, y1-i))):
+        if k in sides:
+            m.rail((*a, z), (*b, z), up=1.02, step=1.1, skin=GOLD)
+
+
+def flight(m, a, b, width, skin='plate'):
+    """A steel stair from a up to b (the middles of its foot and head): channel stringers, plate treads with a worn
+    yellow nose, hand rails that turn down at their ends. Its treads' middles lie on the line from a to b."""
+    a, b, z = Vector(a), Vector(b), Vector((0, 0, 1))
+    d = b-a
+    run = Vector((d.x, d.y, 0))
+    f = run.normalized()
+    side = Vector((-f.y, f.x, 0))
+    k = d.z/run.length
     for s in (-1, 1):
-        m.block((c.x+s*.62-.04, c.y-.5, lo.z-.05), (c.x+s*.62+.04, c.y+.5, lo.z+.01), IRON)
-    m.block((c.x-.45, c.y-.35, hi.z), (c.x+.45, c.y+.35, hi.z+.02), IRON)
-    m.block((lo.x+.1, lo.y-.012, lo.z+.12), (hi.x-.1, lo.y+.02, lo.z+.26), 'hazard')
+        o = side*s*(width/2-.025)
+        lift = -z*.10
+        m.bar(a+o+lift, b+o+lift, .02, .24, skin, ends=False)
+        for h in (-.215, .015):
+            q = o-side*s*.02
+            m.bar(a+q+z*h, b+q+z*h, .06, .018, skin, ends=False)
+        r = side*s*(width/2-.03)
+        n = max(2, round(run.length/1.15))
+        for i in range(n+1):
+            p = a+f*.12+(b-a-f*.2)*(i/n)
+            p.z = a.z+k*(p-a).dot(f)
+            m.tube(p+r, p+r+z*.98, .02, GOLD, 6)
+        lo, hi = a+f*.12+z*k*.12+r, b-f*.08-z*k*.08+r
+        m.tube(lo+z*.98-f*.05-z*k*.05, hi+z*.98+f*.03+z*k*.03, .025, GOLD, 8, True)
+        m.tube(lo+z*.52, hi+z*.52, .017, GOLD, 6)
+    n = ceil(d.z/.2)
+    for i in range(n):
+        p = a+d*((i+.5)/n)
+        w = side*(width/2-.035)
+        m.bar(p-w-z*.018, p+w-z*.018, run.length/n+.02, .036, 'deck', up=z, ends=False)
+        q = p-f*(run.length/n/2-.012)+z*.002
+        m.bar(q-w, q+w, .04, .008, GOLD, up=z, ends=False)
+
+
+# The quay crane's stair tower (scenery `layout::tower`): its west side, the flights' foot and head, its east side, from
+# the crane's middle; its two strips; how far a flight of the ground's rises.
+TX, TY, TRISE = (-15.8, -14.6, -11., -9.8), (44.1, 45.15, 46.2), 2.72
+
+
+def quay_tower(m):
+    """One stair tower from the quay to the boom. Up to the walkway (13.6) it stands on the map's own flights and
+    landings; from there a ladder behind a locked guard goes on to the rest, which nothing collides with."""
+    x0, r0, r1, x1 = TX
+    ya, ym, yb = TY
+    top = LEG+.03
+    lad = 2.83
+    up = (top-13.6-lad)/8
+    levels = []
+    def lift(z, h, even):
+        y = (ya+ym)/2 if even else (ym+yb)/2
+        a, b = ((r0, y, z), (r1, y, z+h)) if even else ((r1, y, z), (r0, y, z+h))
+        flight(m, a, b, ym-ya)
+    for k in range(5):
+        z = TRISE*k
+        even = k % 2 == 0
+        lift(z, TRISE, even)
+        t = z+TRISE
+        if k == 4:
+            landing(m, (r1, ya), (x1, 45.4), t, 'es')
+        elif even:
+            landing(m, (r1, ya), (x1, yb), t, 'esn')
+        else:
+            landing(m, (x0, ya), (r0, yb), t, 'wsn')
+        levels.append((t, even))
+    # the ladder up the south side of the walkway's landing, behind its guard
+    z = 13.6+lad
+    for k in (-.22, .22):
+        m.block((-10.4+k-.025, ya+.07, 13.62), (-10.4+k+.025, ya+.12, z+1.05), GOLD)
+    for i in range(12):
+        if 13.9+.28*i < z+.05:
+            m.tube((-10.62, ya+.095, 13.9+.28*i), (-10.18, ya+.095, 13.9+.28*i), .016, GOLD, 6)
+    m.block((-10.72, ya+.125, 13.7), (-10.08, ya+.15, 15.75), 'hazard')
+    m.block((-10.2, ya+.15, 14.6), (-10.1, ya+.19, 14.75), STEEL)
+    landing(m, (r1, ya+.72), (x1, yb), z, 'en')
+    m.block((r1, ya, z-.035), (-10.72, ya+.72, z), 'deck')
+    m.block((-10.08, ya, z-.035), (x1, ya+.72, z), 'deck')
+    for x in ((r1+.035, -10.72), (-10.08, x1-.035)):
+        m.rail((x[0], ya+.035, z), (x[1], ya+.035, z), step=1., skin=GOLD)
+    m.rail((x1-.035, ya+.035, z), (x1-.035, ya+.72, z), step=.8, skin=GOLD)
+    levels.append((z, True))
+    for k in range(8):
+        even = k % 2 == 1
+        lift(z, up, even)
+        z += up
+        if k == 7:
+            landing(m, (r1, ya), (x1, yb), z, 'sn')
+        elif even:
+            landing(m, (r1, ya), (x1, yb), z, 'esn')
+        else:
+            landing(m, (x0, ya), (r0, yb), z, 'wsn')
+        levels.append((z, even))
+    # its frame: three posts and the crane's own leg for the fourth, a tie at every landing, one brace in each bay
+    s, n, w, e = ya-.07, yb+.07, x0+.07, x1-.07
+    for p in ((w, s), (w, n), (e, s)):
+        m.block((p[0]-.07, p[1]-.07, .05), (p[0]+.07, p[1]+.07, top+.02), 'plate', .012)
+        m.block((p[0]-.17, p[1]-.17, .012), (p[0]+.17, p[1]+.17, .05), IRON)
+        m.bolts((*p, .05), (.12, 0, 0), (0, .12, 0), (0, 0, 1), .018)
+    was = None
+    for t, east in levels:
+        h = t-.26
+        m.block((w, s-.04, h-.07), (e, s+.04, h+.07), 'plate')
+        if not east:
+            m.block((w-.04, s, h-.07), (w+.04, n, h+.07), 'plate')
+        elif t > 14:
+            m.block((e, yb-.3, h-.07), (x1+.02, yb+.12, h+.07), 'plate')       # a bracket off the leg
+        else:
+            m.block((x1-.16, yb-.06, h-.09), (x1+.0, yb+.02, h+.09), 'plate')
+        if was is not None and t-was > 1.:
+            a, b = ((w, was), (e, h)) if east else ((e, was), (w, h))
+            m.bar((a[0], s-.045, a[1]+.1), (b[0], s-.045, b[1]-.08), .05, .09, 'plate', ends=False)
+        was = h
+    low = None
+    for t, east in levels:
+        if not east:
+            if low:
+                m.bar((w-.05, s, low+.1), (w-.05, n, t-.34), .09, .05, 'plate', up=(1, 0, 0), ends=False)
+                m.bar((w-.06, n, low+.1), (w-.06, s, t-.34), .09, .05, 'plate', up=(1, 0, 0), ends=False)
+            low = t-.26
+    for t in (4., 9., 20., 27., 34.):        # lamps on the posts, over the landings
+        m.block((w+.07, s-.02, t+.3), (w+.2, s+.1, t+.5), LAMP)
+        m.block((w+.05, s-.04, t+.5), (w+.23, s+.12, t+.54), IRON)
+    # over the leg's shoulder and up the last flight to the boom's walkway
+    z1 = BOOM[1]-1.16
+    landing(m, (x1, 45.35), (-8.75, 46.2), top, 's')
+    flight(m, (-8.75, 45.77, top), (-6.25, 45.77, z1), .84)
+    landing(m, (-6.25, 45.3), (-5.55, 46.24), z1, 'ns')
+    for x in (-8.9, -7.2, -6.1):
+        h = top if x < -8.8 else top+(z1-top)*(x+8.75)/2.5 if x < -6.3 else z1
+        m.bar((x, 46.25, min(h-.5, LEG-.4)), (x, 45.5, h-.2), .08, .1, 'plate', ends=False)
+
+
+def way_down(m, x0, x1, y0, y1, z, top, deck):
+    """How the driver gets in: a walk out from the trolley's deck (its edge at x `deck`, its top at `top`), a caged ladder
+    through its floor, and the platform outside the cab's back door."""
+    c = (y0+y1)/2
+    hole = y0+.78
+    landing(m, (x0, y0), (x1, y1), z, 'ens')
+    # the walk above, open round the ladder's head
+    landing(m, (deck, hole), (x1, y1), top, 'en')
+    m.block((x0-.05, y0, top-.035), (x0+.05, hole, top), 'deck')
+    m.block((x1-.1, y0, top-.035), (x1, hole, top), 'deck')
+    m.rail((x0, y0+.03, top), (x1-.03, y0+.03, top), step=.9, skin=GOLD)
+    m.rail((x1-.035, y0+.03, top), (x1-.035, hole, top), step=.8, skin=GOLD)
+    m.rail((x0, y0+.03, top), (x0, hole, top), step=.8, skin=GOLD)
+    m.rail((deck, hole+.035, top), (x0, hole+.035, top), step=.9, skin=GOLD)
+    mid = (x0+x1)/2
+    for k in (-.21, .21):
+        m.block((mid+k-.02, y0+.05, z), (mid+k+.02, y0+.1, top+1.0), GOLD)
+    k = z+.28
+    while k < top:
+        m.tube((mid-.21, y0+.075, k), (mid+.21, y0+.075, k), .015, GOLD, 6)
+        k += .28
+    # what carries the platform: hangers from the walk to its outer corners
+    for y in (y0+.04, y1-.04):
+        m.block((x1-.08, y-.04, z-.15), (x1, y+.04, top-.03), 'plate')
+        m.bar((x1-.04, y, z+1.1), (x0+.03, y, top-.2), .05, .07, 'plate', ends=False)
+    m.block((mid-.24, y1-.02, z+.35), (mid+.24, y1+.01, z+.6), 'hazard')
 
 
 def yard_trolley():
@@ -492,11 +793,13 @@ def yard_trolley():
     for s in (-1, 1):
         m.rail((-1.2, s*3.35, 1.), (1.2, s*3.35, 1.), toe=False)
     # the cab under the trolley's east side, on two hangers
-    cab(m, (.9, -3.6, -2.), (2.9, -1.6, -.32))
+    cab(m, (.9, -3.6, -2.1), (2.9, -1.6, -.24), (-1, 0), 'back')
     for y in (-3.3, -1.9):
-        m.bar((1.15, y, -.32), (1.15, y, .1), .16, .16, 'plate', ends=False)
-        m.bar((2.5, y, -.32), (1.2, y, .3), .12, .12, 'plate', ends=False)
-        m.block((.9, y-.12, -.34), (2.75, y+.12, -.26), 'plate')
+        m.bar((1.15, y, -.24), (1.15, y, .1), .16, .16, 'plate', ends=False)
+        m.bar((3.7, y, .9), (1.2, y, .3), .12, .12, 'plate', ends=False)
+        m.bar((2.6, y, .5), (2.6, y, -.24), .12, .12, 'plate', ends=False)
+        m.block((.9, y-.12, -.26), (2.75, y+.12, -.18), 'plate')
+    way_down(m, 2.9, 3.78, -3.6, -1.6, -2.1, 1., 1.25)
     m.flood((1.9, -1.45, -1.9), (0, .3, -1))
     return m
 
@@ -621,7 +924,23 @@ def west_trolley():
         m.tube((min(s*.5, s*1.34), 0, -.4), (max(s*.5, s*1.34), 0, -.4), .1, STEEL, 10)
     # the cab at the west end of it (`crane::CAB_*`)
     a, b = 47.3-WAXIS, 49.3-WAXIS
-    cab(m, (a, -1.2, 8.2-WZ[0]), (b, 1.2, -.12))
+    zc = 8.15-WZ[0]
+    cab(m, (a, -1.2, zc), (b, 1.2, -.12), (1, 0), 1)
+    # out of its side door: a platform on hangers, a ladder up to the girder's own walkway
+    landing(m, (a, 1.2), (b, 2.1), zc, 'new')
+    landing(m, (a+.82, .5), (b, 2.1), h, 'ne')
+    m.block((a, 1.95, h-.035), (a+.82, 2.1, h), 'deck')
+    m.rail((a+.02, 2.06, h), (a+.82, 2.06, h), step=.8, skin=GOLD)
+    m.rail((a+.02, .55, h), (a+.02, 2.06, h), step=.8, skin=GOLD)
+    for k in (.2, .62):
+        m.block((a+k-.02, 1.9, zc), (a+k+.02, 1.95, h+1.), GOLD)
+    k = zc+.28
+    while k < h:
+        m.tube((a+.2, 1.925, k), (a+.62, 1.925, k), .015, GOLD, 6)
+        k += .28
+    for x in (a+.04, b-.04):
+        m.block((x-.04, 2.02, zc-.15), (x+.04, 2.1, h-.03), 'plate')
+        m.bar((x, .5, .3), (x, 2.05, h-.12), .07, .09, 'plate', ends=False)
     m.block((a+.2, -.3, -.14), (b-.2, .3, .03), 'plate')
     m.flood(((a+b)/2, 1.3, 8.35-WZ[0]), (0, .3, -1))
     return m
@@ -795,41 +1114,7 @@ def quay_frame():
         for y, s in ((YL, -1), (YW, 1)):
             for k in (4.4, 5.6, 6.8, 8.):
                 m.block((sx*k-.03, y+s*.84-.05, LEG-1.95), (sx*k+.03, y+s*.84+.05, LEG-.05))
-    # the way up on the land side of the east leg: a ladder behind a locked guard, flat on the leg, from the walkway
-    # players reach (13.6) to a landing over their heads, then a stair in flights to the boom. None of it collides.
-    x0, x1, rise = 7.75, 11.05, (LEG+.03-13.6)/9
-    near, far = YL-1.38, YL-2.2
-    for x in (8.78, 9.22):
-        m.block((x-.025, YL-.9, 13.7), (x+.025, YL-.85, 13.6+rise+1.1), GOLD)
-    for k in range(13):
-        m.tube((8.78, YL-.875, 13.9+.3*k), (9.22, YL-.875, 13.9+.3*k), .016, GOLD, 6)
-    m.block((8.68, YL-.94, 13.7), (9.32, YL-.91, 15.75), 'hazard')
-    m.block((9.2, YL-.97, 14.62), (9.29, YL-.94, 14.76), STEEL)
-    t = 13.6+rise
-    m.block((9.35, near-.4, t-.07), (x1, near+.4, t), 'deck')
-    m.block((8.5, near-.4, t-.07), (9.35, near-.05, t), 'deck')
-    m.rail((8.53, near-.37, t), (x1, near-.37, t), step=1.2, skin=GOLD)
-    m.rail((8.53, near-.37, t), (8.53, near+.37, t), step=.8, skin=GOLD)
-    for x in (8.6, 10.6):
-        m.bar((min(x, 9.6), YL-.75, t-.6), (x, near-.3, t-.07), .08, .1, 'plate', ends=False)
-    for k in range(9):
-        z = 13.6+rise*k
-        up = k % 2 == 0
-        y = near if up else far
-        if k:
-            m.stair((x0 if up else x1, y, z), (x1 if up else x0, y, z+rise), .72)
-        lo, hi = (x1, x1+.85) if up else (x0-.85, x0)
-        t = z+rise
-        m.block((lo, far-.4, t-.07), (hi, near+.4, t), 'deck')
-        edge = hi-.03 if up else lo+.03
-        m.rail((edge, far-.37, t), (edge, near+.37, t), step=1.2, skin=GOLD)
-        m.rail((lo+.03, far-.37, t), (hi-.03, far-.37, t), step=1.2, skin=GOLD)
-        for yy in (near, far):
-            m.bar((9.+(.6 if up else -.6), YL-.75, t-.5), ((lo+hi)/2, yy, t-.1), .1, .12, 'plate', ends=False)
-    for x in (x0-.82, x1+.82):
-        for y in (far-.36,):
-            m.bar((x, y, 13.6+rise*(1 if x > 9. else 2)), (x, y, LEG-.2), .1, .1, 'plate', ends=False)
-    m.block((x0-.85, YL-1.8, LEG-.04), (x1+.85, YL-.8, LEG+.03), 'deck')
+    quay_tower(m)
     # the boom: two box girders on flanges, walkways outside, rails on top, hinged over the water-side legs
     z0, z1 = BOOM
     hinge = YW+3.4
@@ -847,7 +1132,8 @@ def quay_frame():
         # the outer walkway on its brackets
         w0, w1 = sorted((s*4.6, s*5.55))
         m.block((w0, BY0, z1-1.22), (w1, BY1, z1-1.16), 'deck')
-        m.rail((s*5.5, BY0, z1-1.16), (s*5.5, BY1, z1-1.16), step=3., skin=GOLD)
+        for k0, k1 in ((BY0, BY1),) if s > 0 else ((BY0, 45.3), (46.24, BY1)):
+            m.rail((s*5.5, k0, z1-1.16), (s*5.5, k1, z1-1.16), step=3., skin=GOLD)
         k = BY0+2.
         while k < BY1:
             m.bar((s*4.55, k, z1-2.), (s*5.45, k, z1-1.22), .07, .1, 'plate', ends=False)
@@ -1063,10 +1349,10 @@ def quay_trolley():
         m.bar((4.5, y, .62), (7.2, y, .62), .2, .32, 'plate', .02)
         for x in (5.9, 7.05):
             m.bar((x, y, .5), (x, y, -.95), .13, .13, 'plate', ends=False)
-    cab(m, (5.65, -1.45, -3.45), (7.35, 1.45, -.92))
-    m.block((5.7, -1.1, .78), (7.2, 1.1, .82), 'deck')
+    cab(m, (5.65, -1.45, -3.2), (7.35, 1.45, -.92), (-1, 0), 'back')
+    way_down(m, 7.35, 8.3, -1.45, 1.45, -3.2, 1.2, 4.6)
     for y in (-1.3, 1.3):
-        m.flood((6.5, y, -3.62), (0, .15*y, -1))
+        m.flood((6.5, y, -3.45), (0, .15*y, -1))
     return m
 
 
@@ -1078,6 +1364,9 @@ if __name__ == '__main__':
     relief = picture('Crane_relief', .5+.5*norm, False)
     surface = picture('Crane_surface', np.dstack((np.ones_like(dx), s['rough'], s['metal'])), False)
     skins = {k: skin(k, s, relief, surface) for k in PAINTS}
+    pane = b1.bc.material('Crane_pane', (.30, .47, .50), .07)
+    b1.bc._principled(pane).inputs['Alpha'].default_value = .24
+    pane.surface_render_method = 'BLENDED'
     parts = [('YardFrame', yard_frame(), 'yellow', (0, 0, 0)), ('YardTrolley', yard_trolley(), 'yellow', (0, 0, 13)),
              ('Spreader', spreader(), 'yellow', (0, 0, 6)),
              ('WestFrame', west_frame(), 'yellow', (-60, 0, 0)), ('WestTrolley', west_trolley(), 'yellow', (-60, 30, WZ[0])),
@@ -1086,7 +1375,10 @@ if __name__ == '__main__':
              ('YardRopes', ropes(.6, 2.4), 'yellow', (0, 0, 13)), ('QuayRopes', ropes(2.4, .6), 'blue', (60, 70, 44))]
     total = 0
     for name, rig, colour, at in parts:
-        me = rig.mesh(name, [skins[colour]])
+        glass = getattr(rig, 'glass', set())
+        me = rig.mesh(name, [skins[colour]]+([pane] if glass else []))
+        for i in glass:
+            me.polygons[i].material_index = 1
         tris = sum(len(p.vertices)-2 for p in me.polygons)
         lo = [round(min(v.co[k] for v in me.vertices), 2) for k in range(3)]
         hi = [round(max(v.co[k] for v in me.vertices), 2) for k in range(3)]
@@ -1095,8 +1387,9 @@ if __name__ == '__main__':
         obj = bpy.data.objects.new(name, me)
         obj.location = at
         scene.collection.objects.link(obj)
-    assert total < 120000, total
+    assert total < 150000, total
     out = ROOT/'game/assets/maps/harbour_front/cranes.glb'
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE/'cranes.blend'), compress=True)
+    vertex_tint.wire()
     bpy.ops.export_scene.gltf(filepath=str(out), export_format='GLB', export_apply=True, export_yup=True,
-                              export_tangents=True, export_vertex_color='ACTIVE')
+                              export_tangents=True, export_vertex_color='MATERIAL')

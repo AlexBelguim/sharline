@@ -17,6 +17,7 @@ use crate::movement::collision::{Brush, BrushKind, Look as L, Plane};
 use glam::Vec3;
 
 pub mod areas;
+pub mod bumps;
 mod edges;
 pub mod fit;
 mod interiors;
@@ -200,6 +201,9 @@ pub const GANGWAY_TOP_X: f32 = GANGWAY_TOP.x0;
 const GANGWAY_FOOT: Rect = Rect::new(131.0, 62.6, 135.0, 64.6);
 const GANGWAY_TOP: Rect = Rect::new(155.0, 63.4, 158.5, 65.0);
 const RAIL_H: f32 = 0.9;
+/// A gangway's rail: how high over its treads and how thick it stops a player.
+const RAIL_UP: f32 = 1.05;
+const RAIL_T: f32 = 0.12;
 /// The stores gangway: its stair (rising west), its foot on the quay, its head at the deck's edge.
 pub(crate) const STORES_WAY: Rect = Rect::new(183.0, 63.4, 203.0, 64.6);
 pub(crate) const STORES_FOOT: Rect = Rect::new(203.0, 62.6, 207.0, 64.6);
@@ -431,7 +435,14 @@ impl Kit {
             "rock" => (1.8, 1.4, 0.9),
             _ => panic!("missing port dimensions for {id}"),
         };
-        self.solid(FrontRole::Equipment(id), Rect::new(x, y, x + l, y + w), z, z + h, L::Metal);
+        let (r, role) = (Rect::new(x, y, x + l, y + w), FrontRole::Equipment(id));
+        let Some(parts) = bumps::bumps(id) else { return self.solid(role, r, z, z + h, L::Metal) };
+        // drawn in its whole box, solid only where it is something
+        let (min, max) = r.bevy_box(z, z + h);
+        self.art.pieces.push(FrontPiece { role, look: L::Metal, min, max, ramp: None });
+        for &[x0, y0, z0, x1, y1, z1] in parts {
+            self.b.solid(Rect::new(x + x0, y + y0, x + x1, y + y1), z + z0, z + z1, L::Metal);
+        }
     }
 
     /// Run `f` and tag every drawn brush it added with `role`.
@@ -469,7 +480,22 @@ impl Kit {
         let (l, w, h) = f.size();
         let (l, w) = if turn % 2 == 0 { (l, w) } else { (w, l) };
         let (r, role) = (Rect::new(x, y, x + l, y + w), FrontRole::Fit(f, turn));
-        if f.solid() { self.solid(role, r, z, z + h, L::Metal) } else { self.show(role, r, z, z + h) }
+        if !f.solid() {
+            return self.show(role, r, z, z + h);
+        }
+        let Some(parts) = bumps::fit_bumps(f) else { return self.solid(role, r, z, z + h, L::Metal) };
+        let (min, max) = r.bevy_box(z, z + h);
+        self.art.pieces.push(FrontPiece { role, look: L::Metal, min, max, ramp: None });
+        for &[x0, y0, z0, x1, y1, z1] in parts {
+            // turned with it, a quarter at a time
+            let (x0, y0, x1, y1) = match turn % 4 {
+                0 => (x0, y0, x1, y1),
+                1 => (l - y1, x0, l - y0, x1),
+                2 => (l - x1, w - y1, l - x0, w - y0),
+                _ => (y0, w - x1, y1, w - x0),
+            };
+            self.b.solid(Rect::new(x + x0, y + y0, x + x1, y + y1), z + z0, z + z1, L::Metal);
+        }
     }
 
     /// The ground a plan's pieces make.
@@ -530,6 +556,31 @@ impl Kit {
                 self.solid(FrontRole::FrameBar, Rect::new(r.x0, y, r.x1, y + w), z, z + w, L::Metal);
             }
         }
+    }
+
+    /// The rail on a gangway's open side (its south), up the stair and along its head: it stops a player as high as it
+    /// is drawn, so somebody can come at the stair over it with a jetpack. Below the stair it stays shut to the water.
+    fn stair_rail(&mut self, way: Rect, rise: Dir, head: Rect) {
+        let low = BOTTOM - 1.0;
+        // over the landing at its head
+        self.clip(Rect::new(head.x0, way.y0 - RAIL_T, head.x1, way.y0), low, DECK_Z + RAIL_UP);
+        let (min, max) = Rect::new(way.x0, way.y0 - RAIL_T, way.x1, way.y0).bevy_box(0.0, DECK_Z);
+        let mut b = Brush::ramp(min, max, rise.bevy(), BrushKind::PlayerClip);
+        // the slope lifted to the handrail, the box round it stretched to match
+        let slope = b.planes.last_mut().expect("a ramp has its slope plane");
+        slope.dist += RAIL_UP * slope.normal.y;
+        for p in &mut b.planes {
+            if p.normal == Vec3::Y {
+                p.dist = DECK_Z + RAIL_UP;
+            } else if p.normal == Vec3::NEG_Y {
+                p.dist = -low;
+            }
+        }
+        (b.min.y, b.max.y) = (low, DECK_Z + RAIL_UP);
+        self.b.world.push(b);
+        // the gap between the stair and the quay, shut where the stair leaves its foot
+        let x = if head.x0 > way.x0 { way.x0 } else { way.x1 - RAIL_T };
+        self.clip(Rect::new(x, QUAY_EDGE + 0.6, x + RAIL_T, way.y0 - RAIL_T), low, QUAY_CLIP_H);
     }
 
     /// A rail the art draws (the ship's and the gangway's): a clip `z0..z1`.
@@ -848,7 +899,8 @@ fn ship(k: &mut Kit) {
     k.with(FrontRole::Gangway, |b| stair(b, g, z0, z1, Dir::East));
     k.solid(FrontRole::Landing, GANGWAY_TOP, DECK_Z - DECK_SLAB, DECK_Z, L::Metal);
     // its rail over the gap and the foot's open side
-    k.rail(Rect::new(g.x0, QUAY_EDGE + 0.6, GANGWAY_TOP.x1, g.y0), BOTTOM - 1.0, DECK_Z + 1.2);
+    k.stair_rail(g, Dir::East, GANGWAY_TOP);
+    k.art.rails.push(Rect::new(g.x0, QUAY_EDGE + 0.6, GANGWAY_TOP.x1, g.y0).bevy_box(BOTTOM - 1.0, DECK_Z + 1.2));
     k.rail(
         Rect::new(GANGWAY_FOOT.x0 - 0.3, QUAY_EDGE + 0.6, GANGWAY_FOOT.x0, GANGWAY_FOOT.y1),
         BOTTOM - 1.0,

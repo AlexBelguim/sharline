@@ -257,7 +257,13 @@ fn every_drawn_brush_has_art() {
             continue;
         }
         let drawn = yard.pieces.iter().any(|p| p.min == b.min && p.max == b.max)
-            || pieces.iter().any(|p| p.min == b.min && p.max == b.max);
+            || pieces.iter().any(|p| p.min == b.min && p.max == b.max)
+            // a solid part of a tree, a lamp post, a van (`layout::bumps`)
+            || pieces.iter().any(|p| {
+                matches!(p.role, layout::FrontRole::Equipment(_) | layout::FrontRole::Fit(..))
+                    && b.min.cmpge(p.min - Vec3::splat(0.12)).all()
+                    && b.max.cmple(p.max + Vec3::splat(0.12)).all()
+            });
         assert!(drawn, "{:?} {:?} has no art", b.look, dbox(b));
     }
 }
@@ -1290,5 +1296,108 @@ fn the_beam_pads_stand_clear() {
             let (mid, half) = ((b.min + b.max) / 2.0, (b.max - b.min) / 2.0 - Vec3::splat(0.03));
             assert!(bare.world.box_free(mid + Vec3::Y * 0.04, half), "{}: {:?} stands in something", x.id, dbox(b));
         }
+    }
+}
+
+/// What does not fill its box is solid only where it is drawn: a player walks under a tree and between a bus shelter's
+/// ends, and still bumps into the trunk.
+#[test]
+fn a_tree_is_as_solid_as_its_trunk() {
+    let l = level();
+    let free = |x: f32, y: f32, z: f32| l.world.box_free(design(x, y, z) + Vec3::Y * (HALF.y + 0.03), HALF);
+    // the round tree and the blossom at the back of the staff district (areas.rs)
+    for (x, y, trunk) in [(127.0, -57.5, 2.7), (134.5, -57.0, 2.55)] {
+        assert!(!free(x + trunk, y + trunk, 0.0), "no trunk at ({x}, {y})");
+        for (dx, dy) in [(-1.3, 0.0), (1.3, 0.0), (0.0, 1.3), (1.0, 1.0)] {
+            assert!(
+                free(x + trunk + dx, y + trunk + dy, 0.0),
+                "({x}, {y}): air stops a player {dx}, {dy} off the trunk"
+            );
+        }
+    }
+    // the bus shelter: in under its roof
+    assert!(free(127.8, -20.4, 0.0));
+}
+
+/// The gangway's rail is as high as it is drawn all the way up, and holds whoever walks along it.
+#[test]
+fn a_gangways_rail_follows_its_stair() {
+    let l = level();
+    let (g, top) = (layout::GANGWAY.0, layout::DECK_Z);
+    for k in 1..10 {
+        let x = g.x0 + (g.x1 - g.x0) * k as f32 / 10.0;
+        let z = top * k as f32 / 10.0;
+        let half = Vec3::new(0.05, 0.05, 0.3);
+        let over = design(x, g.y0 - 0.1, z + 1.75);
+        assert!(l.world.box_free(over, half), "air stops a player over the rail at x {x}");
+        assert!(!l.world.box_free(design(x, g.y0 - 0.05, z + 0.6), half), "no rail at x {x}");
+    }
+}
+
+/// Where someone who only runs (no jump, no jetpack) over the edge of the ground they can walk to ends up dead below the
+/// map, or somewhere below it that nobody can walk to: `cargo test ... fall_report -- --ignored --nocapture`.
+#[test]
+#[ignore = "a report, not a check"]
+fn fall_report() {
+    use std::collections::{BTreeMap, HashSet};
+    let l = dressed_as(MAP_ID);
+    let seen = walked(&l);
+    let ground: HashSet<(i32, i32)> = seen.keys().map(|k| (k.0, k.1)).collect();
+    // the cells beside a drop or a wall, one for each metre of ground and storey
+    let mut starts = BTreeMap::new();
+    for (&(x, y, z), &f) in &seen {
+        let open = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+            .iter()
+            .any(|(i, j)| !(-1..=1).any(|k| seen.contains_key(&(x + i, y + j, z + k))));
+        if open {
+            starts.entry((x.div_euclid(4), y.div_euclid(4), z)).or_insert((x as f32 * CELL, y as f32 * CELL, f));
+        }
+    }
+    let starts: Vec<_> = starts.into_values().collect();
+    let data = GameData::embedded();
+    let lost = std::sync::Mutex::new(BTreeMap::<(i32, i32, i32, bool), (usize, Vec3, Vec3)>::new());
+    std::thread::scope(|s| {
+        for part in starts.chunks(starts.len() / 6 + 1) {
+            let (l, data, lost, ground) = (&l, &data, &lost, &ground);
+            s.spawn(move || {
+                let mods = MoveModifiers::unarmored(data);
+                for &(x, y, z) in part {
+                    for a in 0..8 {
+                        let mut st = MoveState::spawn(design(x, y, z), data.movement.jetpack.fuel_s);
+                        let from = st.pos;
+                        let input = InputFrame {
+                            movement: Vec2::Y,
+                            yaw: design_yaw(a as f32 * 45.0),
+                            pitch: 0.0,
+                            buttons: Buttons(Buttons::SPRINT),
+                            ..Default::default()
+                        };
+                        for t in 0..240 {
+                            step(data, l, &mut st, &input, &mods, 1.0 / 60.0);
+                            let (away, drop) = ((st.pos - from).with_y(0.0).length(), from.y - st.pos.y);
+                            if st.pos.y < l.kill_y || t > 40 && drop < 0.6 && away > 2.5 {
+                                break;
+                            }
+                        }
+                        let dead = st.pos.y < l.kill_y;
+                        let cell = ((st.pos.x / CELL).round() as i32, (-st.pos.z / CELL).round() as i32);
+                        let pit = st.pos.y < from.y - 0.6
+                            && !(-2..=2).any(|i| (-2..=2).any(|j| ground.contains(&(cell.0 + i, cell.1 + j))));
+                        if dead || pit {
+                            let k =
+                                ((x / 5.0).floor() as i32, (y / 5.0).floor() as i32, (z / 2.0).round() as i32, dead);
+                            let mut lost = lost.lock().unwrap();
+                            let e = lost.entry(k).or_insert((0, from, st.pos));
+                            e.0 += 1;
+                        }
+                    }
+                }
+            });
+        }
+    });
+    println!("{} starts", starts.len());
+    for ((.., dead), (n, a, b)) in lost.into_inner().unwrap() {
+        let what = if dead { "DEAD" } else { "pit " };
+        println!("{what} {n:4} from ({:.1}, {:.1}, {:.1}) to ({:.1}, {:.1}, {:.1})", a.x, -a.z, a.y, b.x, -b.z, b.y);
     }
 }

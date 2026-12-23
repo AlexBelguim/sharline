@@ -100,7 +100,25 @@ fn ends(k: &mut Kit) {
     let mut step = |x0: f32, x1: f32, wide: f32, next: f32, z: (f32, f32), wall: f32| {
         let at = |a: f32, b: f32| Rect::new(x0, mid + a, x1, mid + b);
         k.solid(ShipEnd, at(-wide, wide), z.0, z.1, L::Metal);
+        if x0 < HULL.x0 {
+            // the water beside the rounded stern, closed along its steps up to the clips round the ship
+            let half = HULL.y1 - mid;
+            for r in [at(-half, -wide - 0.1), at(wide + 0.1, half + 0.3)] {
+                if r.y1 > r.y0 {
+                    k.clip(r, BOTTOM - 1.0, CEILING);
+                }
+            }
+        }
         let lip = next.min(wide - 0.2).max(0.0);
+        if lip == 0.0 && wide > 2.0 {
+            // the stern's last step: its bulwark runs across, as thin as it is drawn, not the step's metre deep
+            let (a, b) = if x0 < HULL.x0 { (x0, x0 + 0.25) } else { (x1 - 0.25, x1) };
+            k.solid(ShipEnd, Rect::new(a, mid - wide, b, mid + wide), z.1, z.1 + wall, L::Metal);
+            for r in [at(-wide, -wide + 0.25), at(wide - 0.25, wide)] {
+                k.solid(ShipEnd, r, z.1, z.1 + wall, L::Metal);
+            }
+            return;
+        }
         for r in [at(-wide, -lip), at(lip, wide)] {
             k.solid(ShipEnd, r, z.1, z.1 + wall, L::Metal);
         }
@@ -307,7 +325,7 @@ pub(super) fn stores_gangway(k: &mut Kit) {
     k.with(Gangway, |b| stair(b, g, 0.0, DECK_Z, Dir::West));
     k.solid(Landing, h, DECK_Z - DECK_SLAB, DECK_Z, L::Metal);
     let low = BOTTOM - 1.0;
-    k.clip(Rect::new(h.x0, QUAY_EDGE + 0.6, g.x1, g.y0), low, DECK_Z + 1.2);
+    k.stair_rail(g, Dir::West, h);
     k.solid(StoreRail, Rect::new(h.x0, h.y0, g.x0, h.y0 + 0.1), DECK_Z, DECK_Z + 1.0, L::Metal);
     k.solid(StoreRail, Rect::new(h.x0 - 0.1, h.y0, h.x0, HULL.y0), DECK_Z, DECK_Z + 1.0, L::Metal);
     k.clip(Rect::new(f.x1, QUAY_EDGE + 0.6, f.x1 + 0.3, f.y1), low, QUAY_CLIP_H);

@@ -164,6 +164,11 @@ fn masts(m: &mut ArtMesh) {
 }
 
 fn floodlight(m: &mut ArtMesh, p: Vec2, toward: Vec2, h: f32) {
+    if let Some(stands) = &mut m.stands {
+        let d = toward - p;
+        stands.push(("Mast", p.extend(0.0), h / 24.0, d.y.atan2(d.x)));
+        return;
+    }
     m.cuboid(Paint::Concrete, Vec3::new(p.x - 0.6, p.y - 0.6, 0.0), Vec3::new(p.x + 0.6, p.y + 0.6, 0.7));
     m.frustum(Paint::Steel, Vec3::new(p.x, p.y, 0.7), Vec3::new(p.x, p.y, h), 0.28, 0.16, 8);
     let d = (toward - p).normalize_or_zero();
@@ -863,6 +868,18 @@ fn office(m: &mut ArtMesh, a: Vec2, b: Vec2, storeys: usize) {
 
 /// A rounded, low-poly tree: a trunk and two crowns.
 fn tree(m: &mut ArtMesh, at: Vec3, s: f32) {
+    if let Some(stands) = &mut m.stands {
+        let (kind, turn) = (hash01(at.x, at.y, 71), hash01(at.y, at.x, 72) * std::f32::consts::TAU);
+        // blossom only by the town, the tall ones up the hill and along the fences
+        let name = match kind {
+            k if k < 0.36 => "TreeBroad",
+            k if k < 0.70 => "TreeWide",
+            k if k > 0.90 && s < 1.55 => "TreeBlossom",
+            _ => "TreeTall",
+        };
+        stands.push((name, at, s, turn));
+        return;
+    }
     m.frustum(Paint::Trunk, at, at + Vec3::Z * 2.2 * s, 0.22 * s, 0.16 * s, 6);
     m.frustum(Paint::Leaf, at + Vec3::Z * 1.8 * s, at + Vec3::Z * 4.2 * s, 1.9 * s, 1.1 * s, 7);
     m.frustum(Paint::Leaf, at + Vec3::Z * 4.2 * s, at + Vec3::Z * 5.9 * s, 1.1 * s, 0.0, 7);

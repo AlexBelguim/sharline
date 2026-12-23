@@ -700,20 +700,6 @@ pub fn room_lamps() -> Vec<(Vec3, Glow)> {
     ]
 }
 
-/// A lamp's fitting: a tube under a tray, or a bulkhead lamp in its cage.
-pub fn lamp(m: &mut ArtMesh, at: Vec3, glow: Glow) {
-    if glow == Glow::Red {
-        m.prism(SteelDark, at + Vec3::Z * 0.1, at + Vec3::Z * 0.25, 0.17, 10);
-        m.prism(TailRed, at - Vec3::Z * 0.06, at + Vec3::Z * 0.1, 0.12, 10);
-        return;
-    }
-    m.cuboid(CabWhite, at + Vec3::new(-0.7, -0.13, 0.08), at + Vec3::new(0.7, 0.13, 0.16));
-    m.cuboid(Lamp, at + Vec3::new(-0.64, -0.06, 0.02), at + Vec3::new(0.64, 0.06, 0.08));
-    for x in [-0.5, 0.5] {
-        m.bar(SteelDark, at + Vec3::new(x, 0.0, 0.16), at + Vec3::new(x, 0.0, 0.42), 0.03);
-    }
-}
-
 // ---------------------------------------------------------------------------------------------- marks on the ground
 
 /// The paint on the new floors, and the frames inside the ship's hold.
