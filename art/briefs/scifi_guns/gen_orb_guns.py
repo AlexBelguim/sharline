@@ -20,8 +20,10 @@ STYLE = ("Big calm white hull shells with soft bevels contrast with dense, finel
          "ammunition magazine, no wood, no telescope scope. Stylized hand-painted video game weapon, premium AAA quality, high detail. No text, no letters, no "
          "numbers, no logos, no hands, no people.")
 HOVER = ("hovers one perfectly smooth glossy black orb with a soft glowing rim, touching nothing, the background visible all around it. ")
-SMG = ("It is short, tall and compact, one closed smooth body from the shoulder rest to the nose with a flat top; the pistol grip and a round thumb hole are cut into the "
-       "middle of the lower body, with a second curved hand hold cut right in front of the trigger; no separate stock. ")
+# Naming the P90 gives a real P90 painted white; describe the idea instead (closed bullpup body, thumb hole, flat top).
+SMG = ("It is short, deep and compact, half the length of the reference: the rear end of the body is one solid deep white shell that serves as the shoulder rest, with no separate stock. A large smooth "
+       "oval thumb hole is cut through the lower body, right behind the curved grip with the trigger, and a second rounded hand hold follows right in front of the trigger, so that "
+       "the whole underside is one flowing wave. The top is one low straight line from end to end. The front ends right after the hand hold in a very short nose of two blunt white prongs. ")
 HEAVY = ("It is huge, bulky and heavy, as long as a grown man is tall and very thick, made to be carried low at the hip next to the body: a strong carry handle arches over the "
          "top, a second grip with the trigger sits at the back end, and it has no shoulder rest at all. ")
 SHOT = ("It is thick, stout and strong with a solid white and black shoulder stock, a pistol grip with trigger and a chunky ribbed white sliding fore grip. ")
@@ -40,14 +42,14 @@ R = {
  "r_d": REAR + "The ring is the largest part of the weapon, taller than the body, so that it stands out above and below: just in front of the grip, " + ORB + "The upper arc of the ring carries a "
       "small dark holographic sight with one clear glass pane. A long slim front made of an upper and a lower white blade with a dark gap, straight and very long. A slanted "
       "black front hand grip.",
- "s_a": SMG + "Behind the grip, in the deep rear end of the body, a big round white ring opening is cut straight through, and in it " + HOVER + "A thin flat clear glass sight pane stands in a small "
-        "frame on the flat top. A short blunt nose split into two thick white halves with a dark gap. ",
- "s_b": SMG + "In the middle of the flat top a big thick white ring rises half out of the body, open straight through, and in it " + HOVER + "The ring carries a small dark holographic sight with one clear "
-        "glass pane on top. A short nose of two thick white prongs. ",
- "s_c": SMG + "Along the whole flat top lies a long open slot between two white rails, and in that slot, near the back, " + HOVER + "A small clear glass sight pane in front of the slot. A short blunt white nose "
-        "with a dark round mouth. ",
- "s_d": SMG + "The front of the body opens into a big round white ring, cut straight through, that forms the nose, with two short white prongs reaching forward from it, and in the ring " + HOVER +
-        "A small dark holographic sight with one clear glass pane on the flat top. ",
+ "s_a": SMG + "In the deep rear end of the body, behind the thumb hole, a big thick round white ring is cut straight through, and in it " + HOVER + "A small dark holographic sight with one clear glass pane "
+        "on the flat top. ",
+ "s_b": SMG + "In the upper middle of the body, above the grip, a big thick round white ring is cut straight through, its top edge level with the flat top, and in it " + HOVER + "A small dark holographic "
+        "sight with one clear glass pane stands on the ring. ",
+ "s_c": SMG + "The front of the body, above the front hand hold, is a big thick round white ring cut straight through, and in it " + HOVER + "Two very short thick white prongs reach out of the ring as the "
+        "nose. A small dark holographic sight with one clear glass pane on the flat top. ",
+ "s_d": SMG + "Along the flat top lies a long clear glass tube, half sunk into the body, and inside it three perfectly smooth glossy black orbs with soft blue glowing rims hover in a row. A small dark "
+        "holographic sight with one clear glass pane above the front end of the tube. ",
  "h_a": HEAVY + "In the middle of the massive white armoured body a very big round white ring opening is cut straight through, and in it " + HOVER + "In front of the ring a very thick short cannon front made of "
         "four heavy white beams around a bright blue glowing glass lens. Thick cables and big cooling fins at the back. ",
  "h_b": HEAVY + "The front is three huge thick curved white claws, and between the claws one very large orb " + HOVER.replace("hovers one perfectly smooth glossy black orb", "hovers, perfectly smooth and glossy black,") +
@@ -72,6 +74,20 @@ PICK = {
                "tunnel of the ring with the floating glossy black orb inside, and the two long white beams of the front pointing toward the lower right are visible. The holographic sight, a small dark frame with one "
                "thin upright pane of clear glass, stands on the very top of the round white ring. The whole weapon in frame, plain dark navy blue studio background. No text, no logos, no hands.",
 }
+
+# Second way to the SMG: the closed body of a first painting, rebuilt with the rifle's parts and the orb.
+BLEND = {
+ "blend_a": "In the deep rear body behind the thumb hole", "blend_b": "In the middle of the body, above the trigger, reaching up to the flat top", "blend_c": "At the front of the body, above the front hand hold",
+}
+BLEND = {k: ("Redesign the weapon of the first picture as a new weapon by the maker of the second picture. Keep only its short closed body with the thumb hole and the flowing underside. " + v + " sits a big thick round "
+             "white ring socket, cut straight through, and in its centre hovers one perfectly smooth glossy black orb with a soft blue glow, exactly like in the second picture. Remove the metal barrel, the brass strip and the "
+             "black top housing: the front is a short nose of two thick white prongs with a dark gap, and on the low flat top folds up one small clear glass sight pane. White shells with crisp facets, panel seams and "
+             "black machinery like in the second picture. Side view, front pointing right, plain dark navy blue studio background. No text, no logos.") for k, v in BLEND.items()}
+# The white robot (the default frame) carrying a painted heavy (raw/heavy_<n>.jpg), to judge size and carry. Two reference pictures.
+HOLD = {f"hold_{n}": ("Show this exact white robot, full body from head to feet, standing in a wide steady stance on a plain dark navy blue studio floor, seen from its front right side. It carries the exact big heavy "
+        "weapon from the second picture very low beside its right thigh, below the hip, with straight arms: the left hand holds the arched carry handle on top, the right hand holds the rear grip with the trigger. The "
+        "weapon is enormous, almost as long as the robot is tall, thick and heavy, and points forward to the right, its underside close to knee height. Stylized hand-painted video game art, high detail. No text, no logos.")
+        for n in (1, 3)}
 
 
 def room():
@@ -101,7 +117,20 @@ if __name__ == "__main__":
             room()
             subprocess.run([sys.executable, os.path.join(ROOT, "tools", "comfy_gen.py"), "--prompt", PICK[n], "--out", out, "--w", "1344", "--h", "768", "--seed", s,
                             "--ref", os.path.join(HERE, "orb_rifle_2.jpg"), "--ref-boost", opt["--boost"], "--grounding-px", "768"], check=True)
-        if a and all(k in PICK for k in a): continue
+        for n in [k for k in HOLD if k in a]:
+            out = os.path.join(HERE, "raw", f"r8_{n}_b{opt['--boost']}_s{s}.png")
+            if os.path.exists(out): continue
+            room()
+            subprocess.run([sys.executable, os.path.join(ROOT, "tools", "comfy_gen.py"), "--prompt", HOLD[n], "--out", out, "--w", "1344", "--h", "1024", "--seed", s,
+                            "--ref", os.path.join(ROOT, "art/briefs/player_robots/painted/up_ref_a1.png"), "--ref", os.path.join(HERE, "raw", f"heavy_{n[-1]}.jpg"),
+                            "--ref-boost", opt["--boost"], "--grounding-px", "768"], check=True)
+        for n in [k for k in BLEND if k in a]:
+            out = os.path.join(HERE, "raw", f"r8_{n}_b{opt['--boost']}_s{s}.png")
+            if os.path.exists(out): continue
+            room()
+            subprocess.run([sys.executable, os.path.join(ROOT, "tools", "comfy_gen.py"), "--prompt", BLEND[n], "--out", out, "--w", "1344", "--h", "768", "--seed", s,
+                            "--ref", os.path.join(HERE, "raw", "smg_body.jpg"), "--ref", os.path.join(HERE, "orb_rifle_2.jpg"), "--ref-boost", opt["--boost"], "--grounding-px", "768"], check=True)
+        if a and all(k in PICK or k in HOLD or k in BLEND for k in a): continue
         for ref in opt["--refs"].split(","):
             for n in [k for k in R if not a or k in a or k[0] in a]:
                 out = os.path.join(HERE, "raw", f"r8_{n}_{ref[:5]}_{opt['--view']}_s{s}.png")
