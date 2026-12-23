@@ -808,6 +808,51 @@ def thing(m, x, y, yaw=0., *_, z=0., **__):
         THINGS[KIT[-1]](m)
 
 
+def one(m, kind, x, y, yaw=0., z=0.):
+    """This thing, whatever the kit's turn."""
+    with m.at((x, y, z), yaw):
+        THINGS[kind](m)
+
+
+def by_wall(m, x, y, far=16.):
+    """The next thing of the place's kit, its back to the nearest wall outdoors: nobody leaves a bench in the middle of a
+    yard. Reads the walls drawn so far; with none within `far` it stands where it was asked."""
+    back = m.T.inverted()
+    boxes = []
+    for s in m.solids:
+        o, u, v = back @ Vector(s['o']), back.to_3x3() @ Vector(s['u']), back.to_3x3() @ Vector(s['v'])
+        if abs(u.z) < .05 and abs(v.z) < .05 and (o.xy-Vector((x, y))).length < far+40:
+            boxes.append((o, u.normalized(), v.normalized(), s['lo'], s['hi']))
+
+    def taken(p, a, w, d, wall):
+        """Whether the ground w x d round p, along a, is built on (or roofed in low) by anything but the wall."""
+        b = Vector((-a.y, a.x, 0))
+        for i in range(7):
+            for j in range(4):
+                q = p+a*w*(i/3-1)+b*d*(j/1.5-1)
+                for k, (o, u, v, lo, hi) in enumerate(boxes):
+                    if k != wall and o.z+lo[2] < 1.9 and o.z+hi[2] > .02 and lo[0]-.12 < (q-o).dot(u) < hi[0]+.12 and lo[1]-.12 < (q-o).dot(v) < hi[1]+.12:
+                        return True
+        return False
+    best = None
+    for k, (o, u, v, lo, hi) in enumerate(boxes):
+        if o.z+hi[2] < 1.7 or o.z+lo[2] > .5:
+            continue
+        for a, n, e0, e1, q in ((u, v, lo[0], hi[0], hi[1]), (u, -v, lo[0], hi[0], -lo[1]), (v, u, lo[1], hi[1], hi[0]), (v, -u, lo[1], hi[1], -lo[0])):
+            if e1-e0 < 2.4:
+                continue
+            for i in range(int((e1-e0-2.4)/.8)+1):
+                p = o+a*(e0+1.2+i*.8)+n*(q+.62)
+                p.z = 0.
+                r = (p.xy-Vector((x, y))).length
+                if r < (best[0] if best else far) and not taken(p+n*.35, a, 1.25, .75, k):
+                    best = r, p, n
+    if best is None:
+        return thing(m, x, y, rnd.uniform(0, 90))
+    _, p, n = best
+    thing(m, p.x, p.y, atan2(n.y, n.x)*180/pi+90)
+
+
 def bench(m):
     """A workbench: a thick top, a block of drawers, a vice, and the tools somebody put down."""
     m.solid('Machinery', (-1., -.36, 0), (1., .36, .92))
@@ -871,7 +916,7 @@ def gun(m):
 
 def repair(m):
     """A repair kit on a stump: a tin with its lid up, rolls of tape, a soldering iron on its lead."""
-    m.lathe((0, 0, -.05), [(0, .34), (.12, .27), (.46, .25), (.465, .18, 'card'), (.47, 0, 'pale')], 'brown', 'wood', 13), m.solid('Machinery', (-.24, -.24, 0), (.24, .24, .42))
+    m.lathe((0, 0, -.05), [(0, .34), (.12, .27), (.46, .25), (.465, .18, 'card'), (.47, 0, 'pale')], 'brown', 'wood', 13), m.solid('Machinery', (-.24, -.24, 0), (.24, .24, .42)), m.solid('Machinery', (-.22, -.14, .42), (.22, .14, .62))
     m.box((-.22, -.14, .42), (.22, .14, .60), 'orange', 'worn', .02), m.box((-.19, -.11, .595), (.19, .11, .605), 'black', 'paint', 0.), m.box((-.07, -.147, .48), (.07, -.138, .52), 'cream2', 'paint', 0.), m.box((-.02, -.147, .43), (.02, -.138, .57), 'cream2', 'paint', 0.)
     with m.at((0, .14, .60), 0, 0, -100):
         m.box((-.22, -.28, 0), (.22, 0, .04), 'orange', 'worn', .015)

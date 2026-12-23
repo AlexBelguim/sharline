@@ -362,7 +362,7 @@ def breakers(m):
     for x, y, a in ((-6, 9, 200), (23, 19, 120), (12, -14, 20), (-20, -34, 60)):
         b.lamp(m, x, y, a, 2.2)
     for x, y in ((-8, 14), (24, 27), (0, 40), (18, -12.6), (-14, -36)):
-        m.loose((x, y, .04)), c.thing(m, x+1.6, y+.8, rnd.uniform(0, 90), tint=pick('olive', 'orange', 'steel'))
+        m.loose((x, y, .04)), c.by_wall(m, x, y)
     c.fence(m, [(-14., -46.), (4., -47.), (22., -44.), (38., -31.)], 'mesh', 2.3, (4, 11)), c.fence(m, [(-6., 47.), (14., 47.), (30., 40.), (42., 26.)], 'mesh', 2.3, (6,))
 
 
@@ -480,7 +480,7 @@ def pinewatch(m):
     for x, y in ((0, 14), (18, 9), (-22, 0), (2, -10), (16, 38)):
         c.pole(m, x, y, 7.4)
     for i, (x, y) in enumerate(((2., -5.), (-13., -2.), (14., 18.), (-24., 26.), (18., -26.), (-6., 34.), (38., 14.))):
-        c.thing(m, x, y, rnd.uniform(0, 90)), m.loose((x+1.6, y+.6, .04))
+        c.by_wall(m, x, y), m.loose((x+1.6, y+.6, .04))
     for i in range(6):
         c.trunk(m, -5.2+i*1.15, 10.6+.6*(i % 2), i*40, i % 3 == 0)
 
@@ -529,7 +529,7 @@ def sawmill(m):
     with m.at((8, 34, 0), 0):
         c.hut(m, 5.4, 4.2, 2.4, 1.4, .3, 'log', ('moss', 'shingle'), None, 1.2, ((1.2,), (2.,)), 1.4, 'teal'), c.bunk(m, -1.6, 1.4, .3, 0, True), c.stove(m, 2., 1.3, .3, 4.4), c.footlocker(m, .3, 1.6, .3, 0, 'timberb'), m.loose((0, -.8, .34)), m.light((0, 0, 2.4), 'warm', 6.)
     for i, (x, y) in enumerate(((-6., 3.4), (18., -9.), (19., 4.), (-26., -20.), (12., -20.), (2., -20.), (34., -34.), (20., 27.))):
-        c.thing(m, x, y, rnd.uniform(0, 90), tint=pick('olive', 'orange', 'forest'), open_=i % 3 == 1), m.loose((x+1.4, y-.9, .04))
+        c.by_wall(m, x, y), m.loose((x+1.4, y-.9, .04))
     for x, y, a in ((-7, -14, 30), (15, 6, 250), (18, -30, 140)):
         b.lamp(m, x, y, a, 2.1)
     c.pallet(m, 16, -14, 0, 10), c.pallet(m, 16, -14, .15, 14), h.drum(m, -28., 9., .7, .8, 'steel', 40)
@@ -610,7 +610,7 @@ def dam(m):
     with m.at((-24, 28.6, 0), 10):
         container(m, 0, 0, 0, 'deep')
     for i, (x, y) in enumerate(((-39., 5.), (-18., 2.), (-12., 28.), (-34., 24.), (-24., -20.), (-10., -24.))):
-        c.thing(m, x, y, rnd.uniform(0, 90), tint=pick('teal', 'orange', 'steel'), open_=i % 3 == 0), m.loose((x+1.3, y+.8, .04))
+        c.by_wall(m, x, y), m.loose((x+1.3, y+.8, .04))
     b.lamp(m, -16., 4., 70, 2.2), b.lamp(m, -9., 25.6, 200, 2.2), c.pole(m, -20., -2., 7.)
 
 
@@ -643,7 +643,7 @@ def rangers(m):
     c.mast(m, -26., 16., 14., 1.2, 'tin', True), tank(m, 27.5, 2.5, 1.3, 2.6, 'forest', 1.2)
     c.timber(m, 5.4, 25., 30, 3.6, 4, .15), c.fence(m, [(-30., -24.), (-14., -28.), (-4.4, -31.)], 'rail', 1., (4,)), c.fence(m, [(4.8, -31.), (20., -27.), (29., -16.)], 'rail', 1., (5,))
     for i, (x, y) in enumerate(((-14., -4.), (8., -20.), (11., -1.), (-20., 26.), (29., 9.), (-14., -20.))):
-        c.thing(m, x, y, rnd.uniform(0, 90), tint=pick('olive', 'ranger', 'forest'), open_=i == 2), m.loose((x+1.2, y-1., .04))
+        c.by_wall(m, x, y), m.loose((x+1.2, y-1., .04))
     b.lamp(m, 7., -5.4, 200, 2.1), c.pole(m, -5., 24., 7.2), c.pole(m, 8., -31., 7.2)
 
 
@@ -682,7 +682,7 @@ def camp(m):
             m.tube((-.9, 0, 0), (.9, 0, 0), .24, 'brown', 'wood', 11), m.solid('Machinery', (-.9, -.2, -.24), (.9, .2, .2))
     c.cans(m, -8, -16, 16, 3.6)
     for i, (x, y) in enumerate(((-13., -9.), (6., -14.), (24., -13.5), (30., -1.), (-4., 12.), (-22., 25.), (16., 6.), (-30., -4.))):
-        c.thing(m, x, y, rnd.uniform(0, 90), tint=pick('olive', 'orange', 'forest'), open_=i % 3 == 0), m.loose((x+1.3, y+.8, .04))
+        c.by_wall(m, x, y), m.loose((x+1.3, y+.8, .04))
     b.lamp(m, 7., 7., 60, 2.2), b.lamp(m, -2., -22., 300, 2.2), h.drum(m, -6.6, 27., .8, .9, 'steel', 30), c.pole(m, -8., 6.4, 7.)
 
 
@@ -724,7 +724,7 @@ def quarry(m):
         c.pallet(m, 0, 0), c.pallet(m, 0, 0, .15, 6), c.planks(m, 2.6, 0, 80)
     tank(m, 40., 8., 1.3, 2.6, 'orange', 1.2), c.pole(m, -8., 34., 7.4), c.pole(m, 34., -12., 7.4), b.lamp(m, 14., -14., 250, 2.2), b.lamp(m, -12., -28., 60, 2.2), b.lamp(m, -30., 12., 300, 2.2)
     for i, (x, y) in enumerate(((0., -6.), (20., -10.), (30., -24.), (-14., -26.), (-38., -14.), (2., 22.), (24., 40.), (-30., 24.))):
-        c.thing(m, x, y, rnd.uniform(0, 90), tint=pick('olive', 'amber', 'steel'), open_=i % 3 == 0), m.loose((x+1.3, y+.8, .04))
+        c.by_wall(m, x, y), m.loose((x+1.3, y+.8, .04))
 
 
 def crusher(m, x, y):
@@ -799,7 +799,7 @@ def ridge(m):
         c.van(m, 'bone', 'orange', gone=((1, 1),))
     tank(m, -31., 1., 1.2, 2.4, 'amber', 1.1), c.fence(m, [(-6., -35.), (-22., -29.), (-33., -14.)], 'mesh', 2.2, (3, 9)), c.fence(m, [(6., -35.), (22., -29.), (33., -14.)], 'mesh', 2.2, (7,)), c.board(m, 6., -30., 'p_ridge', 2.4, .72, 2.2)
     for i, (x, y) in enumerate(((-8., 9.), (9., 6.), (-13., -4.), (28., 11.), (6., -12.), (-14., 27.), (-30., 16.))):
-        c.thing(m, x, y, rnd.uniform(0, 90), tint=pick('olive', 'orange', 'steel'), open_=i % 3 == 0), m.loose((x+1.3, y+.8, .04))
+        c.by_wall(m, x, y), m.loose((x+1.3, y+.8, .04))
     b.lamp(m, 7., -4., 100, 2.1), b.lamp(m, -10., 4., 40, 2.1), h.drum(m, 14., 8., .9, .9, 'copper', 30)
 
 
@@ -845,7 +845,7 @@ def listener(m):
     dx, dw, z0, z1, x0, x1, half = -2.6, .85, .6, 3.4, -6., .6, 2.
     gate = lambda p: p.y < 0 and abs(p.x-dx) < dw+.05 and p.z < 3.05
     with m.at((0, 0, 0), yaw):
-        fine, turn = 52, 56
+        fine, turn = 72, 84
         for i in range(fine):
             for j in range(turn):
                 s0, s1, a0, a1 = i*long/fine, (i+1)*long/fine, j*2*pi/turn, (j+1)*2*pi/turn
@@ -854,12 +854,14 @@ def listener(m):
                 if gate(mid) or mid.z < -.6:
                     continue
                 o = (mid-ax*(ax.dot(mid-Z*4.1))-Z*4.1).normalized()
-                q = [p for w_, p in enumerate(q) if all((p-e).length > 1e-3 for e in q[:w_])]
-                if len(q) < 3:
+                # one skin: the texture runs on from face to face, and the soot fades up from the ground, no edge anywhere
+                uv = [(s/S.h.fk.TILE*.5, a*thick/S.h.fk.TILE*.5) for s, a in ((s0, a0), (s1, a0), (s1, a1), (s0, a1))]
+                soot = [.30+.68*min(1., max(0., (e.z+.5-.7*sin(j_*2*pi/turn*3)-.4*sin(e.x*1.3))/2.6))**.8 for e, j_ in zip(q, (j, j, j+1, j+1))]
+                keep = [w_ for w_, p in enumerate(q) if all((p-e).length > 1e-3 for e in q[:w_])]
+                if len(keep) < 3:
                     continue
-                seam = j in (0, turn//3, 2*turn//3) and 9 < i < 46
-                burnt = mid.z < 1.4+.5*sin(j*.9)
-                m.face(q, o, 'glow' if seam else 'shell', glowing if seam else 'plumb' if burnt else 'white', ax, k=1. if seam else .8 if burnt else .96)
+                seam = j in (0, turn//3, 2*turn//3) and fine*.18 < i < fine*.88
+                m.face([q[e] for e in keep], o, 'glow' if seam else 'shell', glowing if seam else 'white', ax, None if seam else [uv[e] for e in keep], 1. if seam else [soot[e] for e in keep])
         for i in range(k):                                                        # what of it is solid: tiles round a hollow
             for j in range(n):
                 s0, s1, a0, a1 = i*long/k, (i+1)*long/k, j*2*pi/n, (j+1)*2*pi/n

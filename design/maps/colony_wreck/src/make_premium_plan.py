@@ -27,6 +27,8 @@ Water tower,1000,275
 Crashed cargo drone,1085,195
 Survey van,850,330
 Lifeboat that opened,860,185
+Mill bridge,417,109.9
+Upper bridge,239.1,604.6
 Lifeboat that did not,925,120
 Quarry weighbridge,850,45
 Explosives store,1080,40

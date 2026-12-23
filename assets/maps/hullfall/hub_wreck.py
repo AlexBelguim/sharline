@@ -34,7 +34,7 @@ POWER = [False]                                       # whether what is drawn no
 
 def _face(self, pts, out, mat, tint, along=None, uv=None, k=1., _was=ShipPen.face):
     if not POWER[0] and mat in ('glow', 'lamp', 'alert'):
-        mat, tint = 'paint', 'plumb'
+        mat, tint = ('sleep', 'white') if ShipPen.wired else ('paint', 'plumb')
     if mat == 'shell':
         mat = 'worn'
     elif mat == 'deck':
@@ -46,6 +46,8 @@ def _face(self, pts, out, mat, tint, along=None, uv=None, k=1., _was=ShipPen.fac
 def _light(self, p, kind='warm', reach=12., _was=ShipPen.light):
     if POWER[0] or kind not in ('warm', 'room'):
         _was(self, p, kind, reach)
+    elif ShipPen.wired:
+        _was(self, p, 'pw_'+kind, reach)
 
 
 ShipPen.face, ShipPen.light = _face, _light
@@ -54,6 +56,16 @@ ShipPen.face, ShipPen.light = _face, _light
 class alive:
     def __enter__(self): self.was, POWER[0] = POWER[0], True
     def __exit__(self, *_): POWER[0] = self.was
+
+
+def safe(m, x, y, yaw):
+    """A purser's safe with an electric lock: it opens for whoever gives the section its power."""
+    with m.at((x, y, 0), yaw):
+        m.block('Machinery', (-.55, -.45, 0), (.55, .45, 1.25), 'teal', 'worn', .06)
+        m.box((-.42, -.50, .18), (.42, -.44, 1.10), 'kick', 'worn', .03)
+        m.lathe((.18, -.50, .66), [(0, .15), (.05, .15), (.08, .11)], 'brass', 'metal', 14, -Y)
+        m.box((-.30, -.515, .74), (-.06, -.495, .90), 'white', 'sleep', .004)
+        m.holds('pw_safe', (0, -.46, .6))
 
 
 def trolley(m, u, v, n=5, spread=.9):
@@ -362,18 +374,25 @@ def inside(pens, level):
                 z = L1*lv
                 for i in range(6):
                     x0 = 16.+i*14.
+                    # nothing falls through the clinic's treatment room: it is a model of its own (clinic.py)
+                    c0 = 7.6 if (side, lv, i) == ('port', 0, 4) else 0.
+                    fit = lambda u, c0=c0: c0+u*(14.-c0)/14.
                     with m.at((x0, front, z)):
                         for _ in range(rnd.randint(2, 4)):
-                            panel(m, rnd.uniform(2, 12), rnd.uniform(1.4, 10), rnd.uniform(.6, 1.3))
-                        rubble(m, rnd.uniform(3, 11), rnd.uniform(2, 9), 2.4, 10)
-                        b.dirt(m, 14, (1, 13), (.8, 11))
+                            panel(m, fit(rnd.uniform(2, 12)), rnd.uniform(1.4, 10), rnd.uniform(.6, 1.3))
+                        rubble(m, fit(rnd.uniform(3, 11)), rnd.uniform(2, 9), 2.4, 10)
+                        b.dirt(m, 14, (fit(1), 13), (.8, 11))
                         for _ in range(4):
                             u, v = rnd.uniform(1, 13), rnd.uniform(1, 11)
-                            b.hang(level, m, (u, v, L1-T-.1), rnd.uniform(.5, 2.2), rnd.choice(['orange', 'rubber', 'copper']), .018, rnd.uniform(-.1, .1))
+                            b.hang(level, m, (fit(u), v, L1-T-.1), rnd.uniform(.5, 2.2), rnd.choice(['orange', 'rubber', 'copper']), .018, rnd.uniform(-.1, .1))
                         for _ in range(5):
-                            b.cloth(m, rnd.uniform(1, 13), rnd.uniform(1, 10), rnd.choice(['cloth1', 'cloth2', 'cloth4', 'white']), rnd.uniform(.18, .34))
+                            b.cloth(m, fit(rnd.uniform(1, 13)), rnd.uniform(1, 10), rnd.choice(['cloth1', 'cloth2', 'cloth4', 'white']), rnd.uniform(.18, .34))
                         for _ in range(8):
-                            m.sheet('paper', (rnd.uniform(1, 13), rnd.uniform(1, 11), .014+rnd.random()*.006), X, Y, .2, rnd.random()*6)
+                            m.sheet('paper', (fit(rnd.uniform(1, 13)), rnd.uniform(1, 11), .014+rnd.random()*.006), X, Y, .2, rnd.random()*6)
+                        if side == 'port' and lv == 0 and i == 4:            # the clinic: her section's lever
+                            b.board(m, 13.05, 2.7, -90, L1-T-.1)
+                        if (side, lv, i) in (('port', 0, 3), ('starboard', 1, 4)):
+                            safe(m, 13.1, 10.6, -90)
                         with alive():                                      # an emergency strip that still runs, in one room of two
                             if rnd.random() < .5:
                                 m.strip((5.4, .34, 2.86), (8.6, .34, 2.86), .07, Y, 'glow', (1., .5, .22))
@@ -415,6 +434,8 @@ def light(pens, level):
 
 def prints():
     p = h.prints()
+    p.new('b_power', 460, 100, 'orange').text('HUB POWER', .05, .3, .5, 'white')
+    p.new('b_off', 260, 80, 'black').text('PULL', .30, .3, .45, 'red')
     for n, words, sub, base in KIOSKS:
         q = p.new(n, 330, 80, base)
         q.text(words, .06, .40, .46, 'white').text(sub, .06, .12, .17, 'cream', .88)
@@ -422,6 +443,7 @@ def prints():
 
 
 b.prints, b.protos = prints, lambda: None
+assert h.pl.LEAN == b.LEAN
 
 
 def draw(pens, level):
@@ -445,6 +467,7 @@ def draw(pens, level):
 h.SUN = dict(way=(.30, -.42, -1.), energy=2.2, world=.10)
 tilt = lambda v: tuple(TILT @ Vector(v))
 h.SHOTS = {n: (tilt(e), tilt(t), f) for n, (e, t, f) in {
+    'clinic_front': ((82.5, 10.5, 1.8), (75.6, 18.5, 1.6), 20), 'clinic_in': ((76.9, 18.75, 1.66), (75.2, 22.6, 1.1), 18), 'lever': ((79., 22.4, 1.75), (85.6, 24.2, 1.1), 20), 'safe': ((66.6, 23.6, 1.7), (71.4, 26.6, .7), 20),
     'hall': ((14, -3.5, 2.6), (70, 2, 6.5), 20), 'from_stair': ((103, 1.0, 7.1), (48, 0, 5.5), 19), 'clock': ((74.5, -9.5, 1.9), (61, 5, 4.2), 20),
     'camp': ((29.5, 5.5, 2.0), (8, -2, 3.2), 20), 'gallery': ((84, 16.6, 6.95), (40, 9, 7), 20), 'lounge': ((74, 18.4, 12.2), (34, 18, 11.8), 20),
     'canteen': ((57.2, 19.0, 1.75), (47.5, 28.5, 1.3), 18), 'clinic': ((85.2, 18.9, 1.75), (74.5, 28.5, 1.3), 18), 'bar': ((85.5, -19., 1.75), (74., -28.5, 1.4), 18), 'service': ((24, 33.4, 1.7), (70, 32.6, 1.7), 20),

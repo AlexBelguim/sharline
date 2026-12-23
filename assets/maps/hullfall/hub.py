@@ -15,6 +15,7 @@ import bpy
 import numpy as np
 from mathutils import Vector, noise as mn
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import clinic_places as pl
 import shipkit as sk
 from shipkit import C, ROOT, HERE, ShipPen, X, Y, Z, wall_pieces, fk, vertex_tint
 
@@ -782,7 +783,13 @@ def room_clinic(m, z):
         for k in range(7):                                       # its curtain, half drawn
             if k < 4 or rnd.random() < .3:
                 m.box((u-1.46+.05*(k % 2), 11.2-k*.32, .25), (u-1.42+.05*(k % 2), 11.5-k*.32, 2.35), 'ice', 'soft', .01)
-    counter(m, 1.0, 4.2, 2.8, tint='shell')
+    # the treatment room in its front corner is a model of its own (clinic.py); here is what of it is solid, and the ward's side of its walls
+    if z == 0:
+        with m.at((.2, .05, 0)):
+            pl.in_the_hub(m)
+            a, b = pl.W+.02, pl.D+.27                       # (the torn panel in its north wall is a quarter metre deep)
+            wall(m, 'y', (0, pl.D+.55), (a, pl.W+.3), (0, L1-T), [pl.WARD_DOOR], 'teal', sides='b', bare=0.)
+            wall(m, 'x', (-.2, pl.W+.3), (b, pl.D+.55), (0, L1-T), (), 'teal', sides='b', bare=0.)
     for i, k in enumerate(('medical', 'medical')):
         shelves(m, 7.3+i*1.4, 11.1, 1.3, 2.1, .6, 'white', k)
     for u in (9.4, 10.3, 11.2, 12.1):
@@ -941,10 +948,10 @@ def rooms(sheet, side, level, pens):
         draw, accent = ROOMS[kind]
         with m.at(o, yaw):
             stairs = kind in ('stair', 'landing')                      # open to the gallery, no shop front
-            opening = [(x0+2, x1-2, 0, 3.6)] if stairs else [(x0+5.4, x0+8.6, 0, 2.7), (x0+.9, x0+4.6, .9, 2.8), (x0+9.4, x0+13.1, .9, 2.8)]
+            opening = [(x0+2, x1-2, 0, 3.6)] if stairs else [(x0+.35+q[0], x0+.35+q[1], *q[2:]) for q in (pl.HUB_DOOR, pl.WINDOW)]+[(x0+9.4, x0+13.1, .9, 2.8)] if kind == 'clinic' and level == 0 else [(x0+5.4, x0+8.6, 0, 2.7), (x0+.9, x0+4.6, .9, 2.8), (x0+9.4, x0+13.1, .9, 2.8)]
             wall(m, 'x', (x0, x1), (front, front+.3), (0, top), opening, accent)
             if not stairs:
-                for h in opening[1:]:
+                for h in opening[2 if kind == 'clinic' and level == 0 else 1:]:            # (the clinic's window has its own)
                     shards(m, 'x', h[0], h[1], front+.15, h[2], h[3])
                 m.bar((x0+4.2, front-.06, 3.42), (x0+9.8, front-.06, 3.42), .90, .12, 'plumb', 'metal', up=Y, r=.03) if False else None
                 m.box((x0+4.4, front-.16, 3.05), (x0+9.6, front+.02, 3.95), 'plumb', 'shell', .05)
@@ -1538,6 +1545,9 @@ SUN = dict(way=(.30, -.42, -1.), energy=4.6, world=.62)       # daylight in --sh
 
 def shoot(folder, want):
     sc = bpy.context.scene
+    room = ROOT/'game/assets/maps/hullfall/clinic.glb'
+    if 'clinic' in SHOTS and room.exists():                              # the hub's rooms that are models of their own
+        bpy.ops.import_scene.gltf(filepath=str(room))
     sc.render.engine = 'BLENDER_EEVEE'
     sc.render.resolution_x, sc.render.resolution_y = 1600, 900
     sc.view_settings.view_transform = 'Standard'
@@ -1554,6 +1564,10 @@ def shoot(folder, want):
     tone = dict(warm=(1., .82, .58), room=(1., .86, .66), work=(1., .93, .80), service=(1., .45, .22), fire=(1., .5, .18), pod=(.45, 1., .92), fuel=(.30, .72, 1.), alarm=(1., .22, .10), sky=(.58, .72, 1.))
     power = dict(warm=150, room=170, work=380, service=60, fire=60, pod=9, fuel=45, alarm=30, sky=5200)
     for k, p, r in ShipPen.lamps:
+        if k.startswith('pw_'):
+            if '--power' not in ARGS:
+                continue
+            k = k[3:]
         l = bpy.data.lights.new('l', 'POINT')
         l.energy, l.color, l.shadow_soft_size, l.use_shadow = power[k]*(6 if r > 20 and k != 'sky' else 1), tone[k], 2.5 if k == 'sky' else .1, SUN['world'] < .3
         o = bpy.data.objects.new('l', l)

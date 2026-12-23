@@ -26,6 +26,7 @@ C.update(fk.hexes(shell='efe7d8', shellb='e2d7c4', lilac='a49dc0', plumb='6d6590
 
 class ShipPen(fk.Pen):
     solids, loot, lamps = [], [], []             # shared by every pen of a build
+    wired = False                                # whether what is drawn hangs on a section's lever (the ship herself, not her pieces outside)
 
     def __init__(self, prints):
         super().__init__(prints)
@@ -82,6 +83,15 @@ class ShipPen(fk.Pen):
 
     def light(self, p, kind='warm', reach=12.):
         self.lamps.append((kind, tuple(self.T @ Vector(p)), reach))
+
+    def mains(self, at, reach=20., wire=0.):
+        """The section's own lamps: dark until somebody throws its lever (kind `pw_...`, drawn in the 'sleep' surface)."""
+        for p in at:
+            p = Vector(p)
+            self.light(p-Z*.3, 'pw_room', reach)
+            if wire:
+                self.tube(p+Z*.1, p+Z*wire, .014, 'rubber', 'soft', 4)
+                self.lathe(p-Z*.12, [(0, 0, 'white', 'sleep'), (0, .24, 'white', 'sleep'), (.05, .26, 'plumb', 'metal'), (.16, .20, 'plumb', 'metal'), (.24, .05, 'plumb', 'metal'), (.24, 0, 'plumb', 'metal')], 'plumb', 'metal', 14)
 
     # ---- the ship's own parts
     def pan(self, c, right, up, w, h, tint, mat='shell', deep=.035, ch=.03, k=1.):
@@ -173,6 +183,8 @@ def surfaces():
     mud, wet = clamp((smear+.25*f(.09)-.04)*3.4), clamp((f(.8)*.7+f(.3)*.4-.12)*5)
     t = .80+.16*bump-.34*mud*(1-.55*bump)-.55*seam+.04*grit
     mats['plate'] = fk.surface('ship_plate', t[:, :, None]*(np.array((1., 1., 1.), 'f')-mud[:, :, None]*np.array((.0, .07, .18), 'f')), .9*bump-1.4*seam+.05*grit, clamp(.50+.30*mud-.38*wet), .35*(1-mud))
+    # a lamp with no power: the game lights it, by this name, when somebody throws the section's lever
+    mats['sleep'] = fk.b1.bc.material('Ship_sleep', (.42, .40, .46), .35)
     # standing water
     mats['water'] = fk.surface('ship_water', one*(.95+.10*f(.6)[:, :, None]), 1.1*f(.55, .30)+.5*f(.18), .045+0*x, 0*x)
     return mats

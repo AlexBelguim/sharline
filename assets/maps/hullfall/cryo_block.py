@@ -80,7 +80,7 @@ def prints():
     sign('b_lift', 'POD LIFT', 'ink', 'amber', 300, 70)
     sign('b_call', 'CALL A POD', 'black', 'mint', 200, 50)
     sign('b_hatch', 'PULL TO OPEN', 'cream', 'red', 220, 44)
-    sign('b_off', 'NO POWER', 'black', 'red', 260, 80)
+    sign('b_off', 'NEEDS POWER', 'black', 'red', 260, 80)
     sign('b_cold', 'COLD BURNS', 'amber', 'dark', 300, 80)
     for i in range(6):
         p.new(f'num{i}', 150, 60, 'cream').text(f'{LETTER}{(i*731+118) % 2160:04d}', .06, .22, .56, 'dark')
@@ -316,6 +316,8 @@ def comb(m, cols, rows, hole=None, ripped=0., alley=False, belt=None):
                         m.holds('pod', (0, -o, 0))
                 elif r < 2 and k == 'cell_pried':                                # somebody's things, still at their feet
                     m.holds('pod', (0, 0, 0))
+                elif r < 2 and k.startswith('cell_shut') and int(abs(wx.x*7+wx.y*3)) % 5 == 0:   # still sealed: its lock wants power
+                    m.holds('pw_pod_sealed', (0, 0, 0)), m.box((-.10, -.012, .30), (.10, -.002, .36), 'white', 'sleep', 0.)
                 elif low and k in ('cell_empty', 'cell_pried') and rnd.random() < .3:
                     m.loose((0, .3, -.35))
                 if k == 'cell_live' and rnd.random() < .7:
@@ -883,7 +885,7 @@ def starboard_side(pens, level):
     board(m, 12.6, -3.75, 180)                                                  # by the Well
 
 
-def board(m, x, y, yaw):
+def board(m, x, y, yaw, up=6.):
     """A block's power board: the lever somebody has to throw."""
     with m.at((x, y, 0), yaw):
         m.block('Machinery', (-.62, 0, 0), (.62, .5, 2.15), 'orange', 'worn', .05)
@@ -898,9 +900,9 @@ def board(m, x, y, yaw):
         m.box((.30, -.045, 1.80), (.42, -.02, 1.88), (1., 1., 1.), 'alert', .006)
         for i in range(3):
             m.box((-.5+i*.36, -.02, .15), (-.18+i*.36, .01, .80), 'orange', 'worn', .015)
-        m.tube((-.35, .2, 2.1), (-.35, .2, 6.), .06, 'plumb', 'metal', 9)
-        m.tube((.0, .2, 2.1), (.0, .2, 6.), .04, 'orange', 'worn', 8)
-        m.light((.36, -.6, 1.9), 'alarm', 4.)
+        m.tube((-.35, .2, 2.1), (-.35, .2, up), .06, 'plumb', 'metal', 9)
+        m.tube((.0, .2, 2.1), (.0, .2, up), .04, 'orange', 'worn', 8)
+        m.light((.36, -.6, 1.9), 'alarm', 4.), m.holds('lever', (.36, -.36, 1.08))
 
 
 def cabinet(m, x, y, yaw):
@@ -931,6 +933,7 @@ def salvage(pens):
     for x, y, a in ((9.0, 3.05, 0), (18.1, 8.9, 180), (11.3, -3.2, 180), (28.7, 8.95, 180)):   # the riggers' cabinets, on the uprights
         cabinet(m, x, y, a)
     lamp(m, 7.2, -1.9, 120, 1.9)
+    m.mains([(x, 0, 6.2) for x in (4., 13., 22., 31.)], 20., 2.)
     lamp(m, 31.6, -2.6, 330, 2.0)
     m.light((29.0, -1.2, 4.6), 'alarm', 6.)
     lift(m, 29.0, 4.1, Z0+11*ROW+.62, 0, 0, .45, 'pod_a', True)
@@ -1080,6 +1083,7 @@ def run(name, title, draw):
     """Draws a part, leaning, and writes it."""
     global SHEET
     fk.b1.bc.reset_scene()
+    ShipPen.wired = name in ('hub', 'storage', 'cockpit', 'crew')
     bpy.context.preferences.filepaths.save_version = 0
     SHEET = prints()
     protos()

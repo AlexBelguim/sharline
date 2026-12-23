@@ -275,7 +275,8 @@ def dais(pens, level):
         m.box((-.42, -.50, .18), (.42, -.44, 1.10), 'kick', 'worn', .03)
         m.lathe((.18, -.50, .66), [(0, .15), (.05, .15), (.08, .11)], 'steel', 'metal', 14, -Y)
         m.print('c_rec', (0, .455, .8), -X, Z, .9)
-        m.holds('cabinet', (0, -.46, .6))
+        m.holds('pw_safe', (0, -.46, .6))
+    m.mains([(18., -6., 7.), (18., 6., 7.), (28., -8., 6.6), (28., 8., 6.6), (37., 0., 6.)], 18.)
     b.board(m, 16.75, 3.4, 90)
     # the globe: brass rings three metres across, the stars between here and there on wires inside them
     g = Vector((25.2, 0, 1.75))
@@ -560,7 +561,7 @@ def prints():
         k = abs(sin(i*.9)*sin(i*.23))*.38+.02
         q.rect(.03+i*.0195, .5-k, .008, 2*k, 'mint')
     p.new('b_power', 460, 100, 'orange').text('NOSE POWER', .05, .3, .5, 'white')
-    p.new('b_off', 260, 80, 'black').text('NO POWER', .06, .3, .45, 'red')
+    p.new('b_off', 260, 80, 'black').text('PULL', .30, .3, .45, 'red')
     return p
 
 

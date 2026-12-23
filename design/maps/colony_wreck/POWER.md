@@ -42,3 +42,13 @@ powered doors, and the horn.
 
 **The horn's reach:** everyone on the map hears it, for now. The reach will be a number in the data, so it can be cut to a
 distance later if Alex prefers that.
+
+## Built so far (2026-12-23)
+
+- Numbers: `game/assets/data/new_maps/hullfall_power.ron`. Rules: `vetf_map_hullfall::power`, from the raid's switch log.
+- Six levers: hub (clinic), blocks B, C (with the deck under it) and D, store, nose (cockpit and crew decks). The tail has none.
+- A throw lights the section for 5 minutes; a second throw darkens it. Locks open 6 s after the first throw and stay open.
+- Behind locks: sealed pods in the cryo blocks, the store's cage, two safes in the hub, the flight recorder's safe.
+- Everyone on the map hears the horn and can tell where it came from (`assets/maps/hullfall/horn.py` made the sound).
+- Not built: moving doors, shutters and pod lifts, the store's own siren, the nose beacon, taking the fuse, and the exits
+  that want a fuel cell, the Listener awake, no backpack or a key.

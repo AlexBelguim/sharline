@@ -137,6 +137,7 @@ def watch(pens, level):
     for x, y, a, t in ((7.6, -8.0, 20, 'luggage'), (5.0, -8.3, -50, 'teal')):
         b.bag(m, x, y, a, t, t == 'teal')
     b.board(m, 11.9, 6.6, 90)
+    m.mains([(x, 0, 6.2) for x in (4., 13., 22., 31.)], 20., 2.)
     b.lamp(m, 10.4, -6.8, 200, 1.6)                                                # one salvager came as far as this
     b.crate(m, 11.4, -7.6, 15, tint='olive', open_=True)
     for i in range(16):

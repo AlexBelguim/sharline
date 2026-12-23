@@ -185,6 +185,7 @@ def yard(pens, level):
         b.lamp(m, x, y, a, z)
     b.lift(m, 5.8, 3.2, Z0+11*ROW+.62, 0, 0, 0, 'pod_c', True)
     b.board(m, 7.6, 3.3, 0)
+    m.mains([(x, 0, 6.2) for x in (4., 13., 22., 31.)], 20., 2.)
     x0, x1, y0, y1 = STAIR
     h.rail(m, (x0, y0-.08), (x1, y0-.08), 0)
     h.rail(m, (x0, y1+.08), (x1, y1+.08), 0)

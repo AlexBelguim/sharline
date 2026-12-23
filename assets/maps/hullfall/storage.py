@@ -512,7 +512,7 @@ def fore(pens, level):
                     for u in (-.55, .55):
                         m.box((u-.48, -.45, .1), (u+.48, -.4, 1.8), 'kick', 'worn', .02)
                         m.lathe((u+.2, -.45, 1.0), [(0, .13), (.05, .13), (.07, .10)], 'brass', 'metal', 12, -Y)
-                    m.holds('cabinet', (0, -.4, 1.0))
+                    m.holds('pw_safe', (0, -.4, 1.0))
     h.crate(m, FORE+2., 13.6, 8, tint='steel')
     h.crate(m, FORE+2.2, 24.2, -12, tint='orange', open_=True)
     m.lies('open_gun', (FORE+4., 18., .03))
@@ -534,6 +534,7 @@ def light(pens, level):
             m.ball((x, 0, TOP-1.0), .13, (1., .3, .15), 'lamp', 10)
             m.light((x, 0, TOP-1.6), 'alarm', 14.)
     m.light((9., 0, 6.), 'sky', 30.)
+    m.mains([(x, y, TOP-1.1) for x in (24.7, 54.7, 84.7) for y in (-13., 13.)]+[(x, 0, TOP-1.1) for x in (39.7, 69.7, 99.)], 20., 1.)
     m.light((14., -8., 5.), 'sky', 30.)
     for x, y in ((36., 0.), (64., 0.), (92., 0.), (46., 19.), (72., -19.), (72., 19.), (40., -21.), (30., 10.), (88., 10.)):     # what the salvagers have strung up
         m.tube((x, y, TOP-.2), (x, y, TOP-2.0), .012, 'rubber', 'soft', 4)
@@ -558,7 +559,7 @@ def prints():
     for n, t, u, c in (('s_cold', 'COLD STORE', 'SEED AND STOCK  SHUT THE DOOR', 'mint'), ('s_load', 'LOADMASTER', 'KNOCK LOUDLY', 'orange'), ('s_cage', 'LOCKED STORE', 'TWO SIGNATURES', 'red')):
         p.new(n, 420, 90, c).text(t, .05, .42, .44, 'white').text(u, .05, .13, .17, 'cream', .9)
     p.new('b_power', 460, 100, 'orange').text('STORE POWER', .05, .3, .5, 'white')
-    p.new('b_off', 260, 80, 'black').text('NO POWER', .06, .3, .45, 'red')
+    p.new('b_off', 260, 80, 'black').text('PULL', .30, .3, .45, 'red')
     return p
 
 

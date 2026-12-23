@@ -36,7 +36,7 @@ def prints():
     p.new('chalk0', 240, 60, 'kick').text('CUT HERE', .04, .25, .55, 'white', .92)
     p.new('mark', 200, 200, 'teal').disc(.5, .56, .26, 'cream').rect(.08, .30, .84, .05, 'cream').rect(.22, .20, .56, .035, 'cream')
     p.new('photo', 120, 100, 'white').rect(.07, .16, .86, .76, 'sky').rect(.07, .16, .86, .26, 'olive').disc(.36, .52, .10, 'brown').disc(.60, .47, .08, 'coral')
-    for n, t, u, col, ink in (('halt', 'ROAD CLOSED', 'NOTHING HAS FALLEN HERE', 'red', 'cream'), ('pine', 'PINEWATCH', '2 KM  TEA  BEDS  VIEW', 'forest', 'cream'), ('bus', 'BUS 14', 'EVERY HOUR UNTIL IT FELL', 'deep', 'cream'), ('blast', 'EXPLOSIVES', 'NO SMOKING. REALLY', 'amber', 'dark'),
+    for n, t, u, col, ink in (('halt', 'ROAD CLOSED', 'NOTHING HAS FALLEN HERE', 'red', 'cream'), ('mill', 'MILL BRIDGE', 'ONE LORRY AT A TIME', 'forest', 'cream'), ('pine', 'PINEWATCH', '2 KM  TEA  BEDS  VIEW', 'forest', 'cream'), ('bus', 'BUS 14', 'EVERY HOUR UNTIL IT FELL', 'deep', 'cream'), ('blast', 'EXPLOSIVES', 'NO SMOKING. REALLY', 'amber', 'dark'),
                               ('weigh', 'WEIGH HERE', 'QUARRY LORRIES ONLY', 'cream', 'dark'), ('fish', 'TROUT', 'BRING A BUCKET', 'deep', 'cream'), ('honey', 'HONEY', 'LEAVE THE MONEY IN THE TIN', 'amber', 'dark'), ('hike', 'SHELTER', 'CARRY OUT WHAT YOU CARRIED IN', 'forest', 'cream'),
                               ('trees', 'TREE NURSERY', '40 000 BY SPRING', 'forest', 'cream'), ('pump', 'PUMP HOUSE', 'KEEP CLEAR OF THE BELT', 'deep', 'cream'), ('mine', 'OLD WORKINGS', 'KEEP OUT', 'cream', 'red'), ('post', 'CHECKPOINT', 'PAPERS READY', 'cream', 'dark'), ('eats', 'HOT FOOD', 'SCRAP TAKEN AS PAYMENT', 'orange', 'cream')):
         p.new('q_'+n, 300, 90, col).rect(0, 0, 1, .05, ink).text(t, .05, .42, .40, ink, .9).text(u, .05, .14, .15, ink, .9)
@@ -949,11 +949,21 @@ def mine(m):
                 q = rnd.uniform(.3, .75)
                 m.box((-q, -q*.7, -q*.6), (q, q*.7, q*.6), pick('stonea', 'stoneb', 'stonec'), 'worn', q*.3)
     m.solid('Hull', (-3.6, -.5, 2.6), (3.6, 5., 3.6)), m.box((-1.4, -.4, 2.6), (1.4, 5., 2.7), 'earthb', 'soft', 0.), m.block('Hull', (-1.6, 5., 0), (1.6, 5.4, 3.), 'earthb', 'soft', .1), c.rocks(m, .3, 4.6, 9, .9, .5)
-    for i in range(12):
-        for j in range(7):
-            f = lambda x, y: 3.9+.3*nz(x*.4, y*.4, 1)-max(0, abs(x)-3.)*1.5-max(0, y-3.6)*.9
-            x0, y0 = -5.4+i*.9, -.9+j*1.1
-            m.face([(x, y, max(-.1, f(x, y))) for x, y in ((x0, y0), (x0+.9, y0), (x0+.9, y0+1.1), (x0, y0+1.1))], Z, 'soft', pick('moss', 'moss', 'earth', 'olive'), k=rnd.uniform(.85, 1.02))
+    f = lambda x, y: max(-.1, 3.9+.3*nz(x*.4, y*.4, 1)+.12*nz(x*1.6, y*1.6, 4)-max(0, abs(x)-3.)*1.5-max(0, y-3.6)*.9)
+    bare = lambda x, y: nz(x*.7, y*.7, 9) > .38                                      # one hill: the grass runs on, worn through in places
+    d = .3
+    for i in range(36):
+        for j in range(26):
+            x0, y0 = -5.4+i*d, -.9+j*d
+            q = [(x0, y0), (x0+d, y0), (x0+d, y0+d), (x0, y0+d)]
+            if max(f(*e) for e in q) <= -.1:
+                continue
+            m.face([(x, y, f(x, y)) for x, y in q], Z, 'soft', 'earth' if bare(x0, y0) else 'moss', X, [(x/3, y/3) for x, y in q], [.88+.16*nz(x*.9, y*.9, 6) for x, y in q])
+        x0 = -5.4+i*d
+        lip = [.45+.18*nz(x*1.3, 0, 3) if abs(x0+d/2) < 1.75 else f(x, -.9)+.1 for x in (x0, x0+d)]   # its torn edge over the way in; earth to the ground beside it
+        m.face([(x0, -.9, f(x0, -.9)-lip[0]), (x0+d, -.9, f(x0+d, -.9)-lip[1]), (x0+d, -.9, f(x0+d, -.9)), (x0, -.9, f(x0, -.9))], -Y, 'soft', 'earthb', X)
+        if i % 2 and abs(x0) < 1.8:                                                # roots and grass hanging from it
+            m.bar((x0, -.92, f(x0, -.9)-.1), (x0+rnd.uniform(-.2, .2), -.96, f(x0, -.9)-rnd.uniform(.5, 1.)), .03, .03, pick('timberb', 'moss', 'moss'), 'soft')
     for s in (-1, 1):
         m.bar((s*.33, -7., .06), (s*.33, 4., .06), .06, .10, 'rust', 'metal')
     for i in range(15):
@@ -1059,6 +1069,79 @@ def mill_houses(m):
     c.fence(m, [(-6.6, -3.2), (-1.2, -3.2)], 'rail', .9, (2,)), c.fence(m, [(1.2, -3.2), (6.6, -3.2)], 'rail', .9), c.thing(m, -.4, -2.4, 70), m.loose((2.8, -4.4, .04))
 
 
+def road_bridge(m, gap=None):
+    """A road over the gorge: x along it, its deck's top at z 0, the river's bed 13 m down. gap: a stretch where a lane fell."""
+    x1, w = 30., 4.2
+    lanes = [(-x1, x1, -w, w)] if not gap else [(-x1, gap[0], -w, w), (gap[0], gap[1], .2, w), (gap[1], x1, -w, w)]
+    for a, e, y0, y1 in lanes:
+        m.solid('Deck', (a, y0, -.5), (e, y1, 0))
+        n = max(1, round((e-a)/5))
+        for i in range(n):                                                        # cast in lengths, each its own grey, tar in the joints
+            p, q = a+i*(e-a)/n, a+(i+1)*(e-a)/n
+            m.box((p+.03, y0, -.5), (q-.03, y1, 0), ('concrete', 'concreteb', 'stoneb', 'concrete')[(i*3+int(a)) % 4], 'worn', .03), m.box((p-.03, y0, -.5), (p+.03, y1, .006), 'ink', 'soft', 0.)
+        for y in range(int((e-a)//3)):                                            # the middle line, worn through
+            if rnd.random() < .7 and y0 < 0:
+                m.box((a+.6+y*3, -.07, 0), (a+2.1+y*3, .07, .008), 'bone', 'paint', 0.)
+    for s in (-1, 1):                                                             # down to the road at each end
+        m.solid('Stair', (min(s*x1, s*(x1+5)), -w, -.95), (max(s*x1, s*(x1+5)), w, 0), 'NegX' if s > 0 else 'PosX', .5)
+        m.face([(s*x1, -w, 0), (s*(x1+5), -w, -.95), (s*(x1+5), w, -.95), (s*x1, w, 0)][::s], Z, 'worn', 'concreteb')
+        m.block('Bulkhead', (min(s*20.5, s*25.), -w-.5, -9.), (max(s*20.5, s*25.), w+.5, -1.3), 'stonea', 'worn', .1)
+    for y in (-2.6, 0., 2.6):                                                     # girders under it, rust where the water runs
+        for i in range(12):
+            a = -x1+i*5.
+            if gap and y < 0 and a+5 > gap[0] and a < gap[1]:
+                continue
+            m.box((a+.02, y-.16, -1.3), (a+4.98, y+.16, -.5), 'rust' if (i+int(y)) % 4 == 0 else 'plumb', 'worn', .02), m.box((a, y-.3, -1.36), (a+5., y+.3, -1.28), 'plumb', 'worn', .01)
+            m.bar((a+.1, y, -1.2), (a+4.9, y, -.6), .05, .34, 'plumb', 'worn')
+    for x in (-9.6, 9.6):                                                         # two piers in the river
+        m.block('Bulkhead', (x-1., -3.4, -13.5), (x+1., 3.4, -2.), 'concreteb', 'worn', .18), m.block('Bulkhead', (x-1.3, -w, -2.), (x+1.3, w, -1.36), 'concrete', 'worn', .08)
+        m.block('Bulkhead', (x-1.7, -4.2, -13.5), (x+1.7, 4.2, -11.4), 'stonea', 'worn', .3)
+        for k in range(5):
+            m.splat((x+1.01, -2.6+k*1.3, -3.4-rnd.random()), Y, Z, .5+rnd.random()*.3, 'stoneb', 'paint', 11, k, stretch=2.2, jag=.25)
+    for s in (-1, 1):                                                             # the parapet: posts, two rails, a lorry went through it once
+        for i in range(24):
+            x = -x1+1.25+i*2.5
+            if (gap and s < 0 and gap[0]-1.4 < x < gap[1]+1.4) or (not gap and s > 0 and 6. < x < 12.):
+                continue
+            m.box((x-.09, s*w-.09, 0), (x+.09, s*w+.09, 1.05), 'plumb', 'worn', .02), m.box((x-.17, s*w-.17, 0), (x+.17, s*w+.17, .06), 'steel', 'metal', .01)
+            m.solid('Rail', (x-1.25, s*w-.09, 0), (x+1.25, s*w+.09, 1.1))
+            for z in (.55, 1.05):
+                m.bar((x-1.25, s*w, z), (x+1.25, s*w, z), .10, .10, 'orange' if z > 1 else 'plumb', 'worn', r=.01)
+    for y in (-w+.4, w-.4):
+        for k in range(7):
+            m.splat((rnd.uniform(-28, 28), y, .012), X, Y, rnd.uniform(.4, .9), pick('earthb', 'moss', 'stoneb'), 'paint', 11, k, stretch=2., jag=.3)
+
+
+@spot('Mill bridge')
+def mill_bridge(m):
+    road_bridge(m)
+    with m.at((4.6, 2.5, 0), 28):                                                 # the lorry that went through the rail, and never went over
+        c.lorry(m, 'box', 'teal', gone=(1,), open_=True)
+    with m.at((-11.5, -2.3, 0), 9):
+        c.van(m, 'cream', 'orange', side_open=True)
+    for x, y in ((-3.4, -3.), (-4.2, -1.8), (15.6, 1.6), (16.4, .3)):
+        m.block('Machinery', (x-.32, y-.9, 0), (x+.32, y+.9, .85), 'concrete', 'worn', .08)
+    c.one(m, 'gun', 1.6, -3.4, 10), c.one(m, 'repair', 20.4, -3.3, 180), m.loose((-7.8, 2.6, .04)), m.loose((13.2, -2.9, .04)), c.cans(m, 18.6, 3.3, 3, .4)
+    c.board(m, -27, 3.4, 'q_mill', 1.5, .5, 1.5, 90)
+
+
+@spot('Upper bridge')
+def upper_bridge(m):
+    road_bridge(m, (-4.5, 6.2))
+    for i in range(5):                                                            # its lane lies in the river, the bars still reach for it
+        m.block('Bulkhead', (-4.+i*2.1, -4.4+(i % 2)*.7, -13.2), (-2.1+i*2.1, -1.2, -12.3+(i*7 % 3)*.35), pick('concrete', 'concreteb'), 'worn', .12)
+    for i in range(9):
+        y = -3.8+i*.44
+        for x, d in ((-4.5, 1), (6.2, -1)):
+            m.tube((x, y, -.2), (x+d*rnd.uniform(.4, 1.1), y+rnd.uniform(-.1, .1), -.2-rnd.uniform(.1, .6)), .02, 'rust', 'worn', 5)
+    for i in range(4):                                                            # what was put across to stop the next one
+        with m.at((-6.6+rnd.uniform(-.2, .2), -3.4+i*.95, 0), rnd.uniform(-9, 9)):
+            m.block('Machinery', (-.28, -.42, 0), (.28, .42, .9), 'orange' if i % 2 else 'bone', 'worn', .06)
+    with m.at((14.5, -1.9, 0), 6):
+        c.lorry(m, 'flat', 'orange', gone=(0,), open_=False)
+    c.one(m, 'repair', -13.4, -3.3, 180), c.one(m, 'gun', 21.8, 3.2, 0), m.loose((-9.2, 2.4, .04)), m.loose((2.2, 3.2, .04)), c.thing(m, -19.4, 3.2, 0)
+
+
 @spot('Broken footbridge')
 def footbridge(m):
     for i in range(3):
@@ -1079,7 +1162,7 @@ def footbridge(m):
     with m.at((.6, -.3, .2), 24, 16, 12):
         c.floor(m, -1.6, 1.4, -.8, .8, .2, way='y', posts=False)
     m.tube((-1.9, .5, 1.62), (2.9, .4, 1.62), .10, 'timberc', 'wood', 9), m.solid('Deck', (-1.9, .22, 1.40), (2.9, .68, 1.66)), m.box((-1.9, .24, 1.6), (2.9, .66, 1.66), 'timberc', 'wood', .01)       # a plank somebody laid
-    c.rocks(m, 0, 0, 14, 3.4, .45), c.thing(m, -5.2, -2.2, 10), c.thing(m, 1.6, -2., 30), m.loose((-3., 0, 1.53)), m.loose((.4, -4.2, .04)), c.thing(m, 5.4, 2.2, 14, tint='olive')
+    c.rocks(m, 0, 0, 14, 3.4, .45), c.one(m, 'woodbox', -5.2, -2.2, 10), m.loose((-3., 0, 1.53)), m.loose((.4, -4.2, .04)), c.one(m, 'gun', 5.4, 2.2, 194)
 
 
 @spot('Felled block with a harvester')
@@ -1262,9 +1345,9 @@ def helipad(m):
         m.splat((-.6+rnd.gauss(0, .8), rnd.gauss(0, .8), .08+i*.001), X, Y, rnd.uniform(.3, .8), 'ink', 'paint', 15, i, jag=.4)
     m.tube((-5.2, 5.2, 0), (-5.2, 5.2, 4.2), .05, 'steel', 'metal', 8), m.solid('Rib', (-5.26, 5.14, 0), (-5.14, 5.26, 4.2)), m.lathe((-5.1, 5.2, 4.), [(0, .30), (.5, .24, 'cream2'), (1., .19), (1.4, .13, 'cream2')], 'orange', 'soft', 12, X)
     with m.at((0, 0, .06)):
-        for x, y, a, o in ((3.4, 3.6, 10, False), (4.4, 2.6, 70, True), (-3.6, -3.8, 20, False)):
+        for x, y, a, o in ((3.4, 5.2, 0, False), (5.3, 2.2, -90, True), (-5.2, -4.4, 90, False)):
             c.thing(m, x, y, a, tint=pick('olive', 'orange', 'steel'), open_=o)
-        c.footlocker(m, 2., 4.2, 0, 6, 'red'), c.thing(m, 1.2, -3., 40), h.drum(m, -4.2, 3.4, .6, .7, 'rubber', 40)
+        c.footlocker(m, 1.4, 5.3, 0, 0, 'red'), h.drum(m, -4.2, 3.4, .6, .7, 'rubber', 40)
         for i in range(3):
             m.lathe((4.6, -4.+i*.75, 0), [(0, .3), (.02, .32), (.44, .32), (.46, .33), (.88, .32), (.9, .28), (.86, 0)], ('red', 'olive', 'red')[i], 'worn', 14), m.solid('Machinery', (4.3, -4.3+i*.75, 0), (4.9, -3.7+i*.75, .9))
         m.pipe([(4.3, -3.2, .5), (3.2, -2.8, .06), (2.4, -1.6, .06), (.8, -1.2, .06)], .04, 'rubber', 'soft', 6), m.loose((3., -3.6, .04)), m.loose((-2.2, 3.4, .04)), b.lamp(m, 5., 4.6, 220, 2.2)
@@ -1283,8 +1366,8 @@ def ranger_truck(m):
         for s in (-1, 1):
             m.box((1., s*.5-.3, 3.1), (1.4, s*.5+.3, 3.22), 'red' if s > 0 else 'blue' if 'blue' in C else 'teal', 'glass', .03)
         with m.at((0, 0, .89)):
-            c.thing(m, -1.4, .5, 8, tint='forest'), c.footlocker(m, -.4, -.5, 0, 0, 'ranger', 'toolbox'), m.loose((-2., -.5, .03))
-    c.thing(m, -2.4, -2.8, 20), c.canister(m, -4., -1.8), c.board(m, -4.6, 2.6, 'q_pine', 1.8, .54, 1.5, 30), m.loose((1.4, -2.8, .04)), m.loose((-4., .8, .04))
+            c.one(m, 'sacks', -1.6, .4, 4), c.footlocker(m, -.4, -.5, 0, 0, 'ranger', 'toolbox'), m.loose((-2., -.5, .03))
+    c.one(m, 'gun', -2.4, -2.8, 20), c.canister(m, -4., -1.8), c.board(m, -4.6, 2.6, 'q_pine', 1.8, .54, 1.5, 30), m.loose((1.4, -2.8, .04)), m.loose((-4., .8, .04))
 
 
 @spot("Climbers' camp on the cliff")
@@ -1452,7 +1535,13 @@ def fold(m):
         c.shed_roof(m, -1.6, 1.6, -.9, 1., 2.15, 1.7, 'tinr', 'tin', .25), c.footlocker(m, -.8, .5, .1, 0, 'olive'), m.loose((.8, .3, .14)), m.box((.2, .2, .1), (1.3, .8, .5), 'yellow', 'soft', .08)
     for x, y, a in ((-2.2, .8, 20), (-1., -1., 100), (-.6, 1.8, -40)):              # three who stayed
         with m.at((x, y, 0), a):
-            m.solid('Machinery', (-.5, -.25, 0), (.5, .25, .85)), m.box((-.48, -.24, .32), (.42, .24, .84), 'cream2', 'soft', .16), m.box((.36, -.10, .56), (.68, .10, .82), 'char', 'soft', .06)
+            m.solid('Machinery', (-.5, -.25, 0), (.5, .25, .85)), [m.lathe((-.50, 0, .60), [(0, 0), (.05, .13), (.16, .23), (.34, .27), (.62, .27), (.80, .23), (.92, .14), (.96, 0)], 'cream2', 'soft', 14, X)]
+            for i in range(26):                                                     # its fleece, in curls
+                a, e = rnd.uniform(-.75*pi, .75*pi), rnd.uniform(-.40, .32)
+                m.ball((e, .25*sin(a), .60+.25*cos(a)), rnd.uniform(.07, .10), pick('cream2', 'cream2', 'bone'), 'soft', 7)
+            m.lathe((.38, 0, .72), [(0, .10), (.12, .10), (.26, .075), (.33, .05), (.34, 0)], 'char', 'soft', 10, V((1, 0, -.25)))
+            for s in (-1, 1):
+                m.box((.42, s*.09-.05, .78), (.49, s*.09+.05, .81), 'char', 'soft', .01)
             for sx in (-.3, .28):
                 for s in (-.13, .13):
                     m.bar((sx, s, 0), (sx, s, .4), .06, .06, 'char', 'soft')
@@ -1557,6 +1646,8 @@ def plough(m):
 def shots(sites):
     """Every spot where the camera can see it, on a patch of forest floor."""
     h.SHOTS = {n[0]: ((o.x-7.6, o.y-11.4, 5.2), (o.x+.2, o.y+.4, 1.2), 24) for n, o in sites}
+    h.SHOTS.update({n[0]: ((o.x-31., o.y-1.4, 3.4), (o.x+4., o.y+.6, -1.), 20) for n, o in sites if n[1].endswith(' bridge')})
+    h.SHOTS.update({n[0]+'_side': ((o.x-26., o.y-34., 5.), (o.x+1., o.y, -3.), 24) for n, o in sites if n[1].endswith(' bridge')})
 
 
 def check(made):
