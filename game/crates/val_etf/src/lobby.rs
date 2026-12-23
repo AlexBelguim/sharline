@@ -320,6 +320,7 @@ fn keep_esc(mut esc: ResMut<EscPress>) {
 fn buttons(
     q: Query<(&Interaction, &LobbyBtn), Changed<Interaction>>,
     me: Query<&PlayerNet, With<Controlled>>,
+    matches: Query<&MatchState>,
     mut screens: ResMut<Screens>,
     mut rules: ResMut<RulesOpen>,
     mut requests: MessageWriter<NetRequest>,
@@ -339,7 +340,9 @@ fn buttons(
                 None
             }
             LobbyBtn::Loadout => {
-                screens.push(Screen::Loadout);
+                // (a raid takes what is on the robot)
+                let raid = matches.iter().next().is_some_and(|m| m.settings.raid);
+                screens.push(if raid { Screen::Inventory } else { Screen::Loadout });
                 None
             }
             LobbyBtn::Copy => {
@@ -1060,7 +1063,8 @@ fn place(h: &Here) -> Place {
         return Place { title: mf.title.clone(), text: mf.brief.clone(), note: note.join(" ") };
     }
     if m.settings.raid {
-        let text = format!("A raid of {minutes} minutes. What you carry is only yours once you are out.");
+        let text =
+            format!("A raid of {minutes} minutes. What you carry is only yours once you are out, your own gear too.");
         return Place { title: map.into(), text, note: habits };
     }
     if m.mode.is_royale() {

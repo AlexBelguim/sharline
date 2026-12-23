@@ -545,6 +545,29 @@ impl RaidInv {
         }
     }
 
+    /// Lay `item` at an empty `place`, whole. False: it does not go there.
+    pub(super) fn lay(&mut self, item: Item, place: Place, rules: &Rules, uids: &mut UidGen) -> bool {
+        let n = self.items().len();
+        matches!(self.put(item, place, rules, uids, None), Ok(None)) && self.items().len() == n + 1
+    }
+
+    /// Give every item an id of `uids`.
+    pub fn renumber(&mut self, uids: &mut UidGen) {
+        let bag = self.ports[Port::Bag.index()].as_mut().map(|b| &mut b.kind);
+        let bag = match bag {
+            Some(ItemKind::Bag { grid, .. }) => Some(&mut grid.items),
+            _ => None,
+        };
+        let grids = [Some(&mut self.rig_grid.items), Some(&mut self.bay.items), Some(&mut self.link.items), bag];
+        for p in grids.into_iter().flatten().flatten() {
+            p.item.uid = uids.fresh();
+        }
+        let slots = self.ports.iter_mut().chain(&mut self.pouches).chain(&mut self.med).chain(&mut self.throws);
+        for i in slots.flatten() {
+            i.uid = uids.fresh();
+        }
+    }
+
     /// Change the pouches and sockets to `slots` and the rig grid to `pouch`: only when what they would lose is empty.
     /// What lies in the grid stays where it is, so the new one has to reach it (`size`: an item's size).
     fn resize(&mut self, slots: RigSlots, pouch: Size, size: impl Fn(&Item) -> Size) -> Result<(), Refusal> {

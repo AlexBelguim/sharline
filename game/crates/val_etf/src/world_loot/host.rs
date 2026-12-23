@@ -17,6 +17,7 @@ use vetf_sim::GameData;
 use vetf_sim::build_mode::{LootGroup, LootSpot};
 use vetf_sim::inventory::gear::{GearMap, GunView, gun_view, loadout_of, read_loose, read_rounds, use_heal, use_throw};
 use vetf_sim::inventory::haul::{Tally, bring_home};
+use vetf_sim::inventory::kit::{checked, home};
 use vetf_sim::inventory::raid::{Open, Port, Rules};
 use vetf_sim::inventory::world::{
     Container, ContainerLook, LooseItem, LootSource, LootTarget, PartBox, Search, SpotPlan, cabinet_sources,
@@ -98,6 +99,10 @@ struct Carrier {
 
 /// One player's raid, for what it brings home ([`vetf_sim::inventory::haul`]).
 struct Run {
+    /// This raid of theirs ([`Haul::id`]).
+    id: u64,
+    /// They went in with their own gear: all of it comes home, or none.
+    own: bool,
     /// What they were handed at its start, less what they used up since.
     issued: Tally,
     /// What they hold, as counted at this `rev` of the inventory.
@@ -105,9 +110,9 @@ struct Run {
 }
 
 impl Run {
-    fn start(inv: &RaidInv, data: &GameData) -> Self {
+    fn start(id: u64, inv: &RaidInv, data: &GameData) -> Self {
         let issued = Tally::issued(inv, data);
-        Self { held: (inv.rev, issued.clone()), issued }
+        Self { id, own: false, held: (inv.rev, issued.clone()), issued }
     }
 
     /// Count what they hold, if it changed. What they held before, if so.
@@ -143,18 +148,38 @@ impl Carrier {
         }
     }
 
-    /// A raid starts for them. The link pocket's things went home with the last one.
-    fn start_run(&mut self, data: &GameData) {
-        self.inv.link.items.clear();
-        self.inv.rev = self.inv.rev.wrapping_add(1);
-        self.run = Some(Run::start(&self.inv, data));
+    /// A raid starts for them, with their own gear (`kit`) or what they were handed. The link pocket's things went home
+    /// with the last one.
+    fn start_run(&mut self, id: u64, kit: Option<RaidInv>, data: &GameData) {
+        let (rev, own) = (self.inv.rev.wrapping_add(1), kit.is_some());
+        if let Some(kit) = kit {
+            // the guns and the pockets they had say nothing about these
+            self.inv = kit;
+            self.dirty = true;
+            self.seen = None;
+            self.map = GearMap::default();
+            self.views = Default::default();
+        } else {
+            self.inv.link.items.clear();
+        }
+        self.inv.rev = rev;
+        self.run = Some(Run { own, ..Run::start(id, &self.inv, data) });
         self.haul = None;
     }
 
+    /// The raid they are in with their own gear.
+    fn own(&self) -> Option<u64> {
+        self.run.as_ref().filter(|r| r.own).map(|r| r.id)
+    }
+
     /// Their raid is over (if they were in one): what it brings home, and the link pocket emptied into it.
-    fn end_run(&mut self, id: u64, out: bool, data: &GameData) {
+    fn end_run(&mut self, out: bool, data: &GameData) {
         let Some(run) = self.run.take() else { return };
-        self.haul = Some(Haul { id, out, items: bring_home(&self.inv, &run.issued, out, data) });
+        self.haul = Some(if run.own {
+            Haul { id: run.id, out, items: Vec::new(), kit: Some(home(&self.inv, out, data)) }
+        } else {
+            Haul { id: run.id, out, items: bring_home(&self.inv, &run.issued, out, data), kit: None }
+        });
         self.inv.link.items.clear();
         self.inv.rev = self.inv.rev.wrapping_add(1);
     }
@@ -168,6 +193,8 @@ pub struct HostLoot {
     entities: HashMap<Thing, Entity>,
     carriers: HashMap<u64, Carrier>,
     requests: Vec<(Entity, InvRequest)>,
+    /// What each player (by link) packed for the next raid ([`KitOffer`]).
+    offers: HashMap<Entity, RaidInv>,
     uids: UidGen,
     next_id: u32,
     /// The match's seed: every roll comes from it and the box's id.
@@ -554,8 +581,17 @@ fn forget(mut loot: ResMut<HostLoot>) {
 
 fn receive_requests(
     mut links: Query<(Entity, &mut MessageReceiver<InvRequest>), With<ClientOf>>,
+    mut kits: Query<(Entity, &mut MessageReceiver<KitOffer>), With<ClientOf>>,
     mut loot: ResMut<HostLoot>,
 ) {
+    for (link, mut rx) in &mut kits {
+        for KitOffer(kit) in rx.receive() {
+            match kit {
+                Some(kit) => loot.offers.insert(link, kit),
+                None => loot.offers.remove(&link),
+            };
+        }
+    }
     for (link, mut rx) in &mut links {
         for r in rx.receive() {
             loot.requests.push((link, r));
@@ -917,7 +953,8 @@ fn run_players(
     let data = &**data;
     let dt = data.tick_dt();
     let mode = matches.iter().next().map_or(MatchMode::Ffa, |m| m.mode);
-    let slots = data.rules.weapon_slots.get(mode);
+    let raid = matches.iter().next().is_some_and(|m| m.settings.raid);
+    let slots = data.rules.weapon_slots.carried(mode, raid);
     let rules_for = |l: &PlayerLoadout| Rules {
         data,
         frame: data.frame(&l.0.frame),
@@ -953,7 +990,7 @@ fn run_players(
                 c.dead = true;
                 c.open = None;
                 let out = raid_out.as_ref().is_some_and(|o| o.0.contains(&id.0));
-                c.end_run(match_seed(id.0), out, data);
+                c.end_run(out, data);
                 let mut items = c.inv.strip(&data.inventory);
                 for mut i in carries.map(|c| c.0.clone()).unwrap_or_default() {
                     i.uid = loot.uids.fresh();
@@ -981,12 +1018,18 @@ fn run_players(
             }
             Some(_) => {}
         }
-        if let Some(c) = loot.carriers.get_mut(&id.0) {
+        let HostLoot { carriers, offers, uids, .. } = &mut *loot;
+        if let Some(c) = carriers.get_mut(&id.0) {
             if !raiding {
                 // Time ran out with them still in there.
-                c.end_run(match_seed(id.0), false, data);
+                c.end_run(false, data);
             } else if !c.dead && c.run.is_none() {
-                c.start_run(data);
+                let kit = sp.and_then(|sp| offers.remove(&sp.link));
+                let own = kit.as_ref().and_then(|k| checked(k, &rules_for(l), uids));
+                if kit.is_some() && own.is_none() {
+                    warn!("{}: their own gear is not allowed; they go in with the free kit", info.name);
+                }
+                c.start_run(match_seed(id.0), own, data);
             }
         }
     }
@@ -1141,12 +1184,19 @@ fn run_players(
     for (pid, c) in &loot.carriers {
         let view = c.open.and_then(|id| loot.containers.iter().find(|x| x.id == id)).map(|x| view_of(x, c, *pid));
         let Ok(mut pi) = inventories.get_mut(c.entity) else { continue };
-        if pi.inv != c.inv || pi.open != view || pi.refused != c.refused || pi.done != c.done || pi.haul != c.haul {
+        if pi.inv != c.inv
+            || pi.open != view
+            || pi.refused != c.refused
+            || pi.done != c.done
+            || pi.haul != c.haul
+            || pi.own != c.own()
+        {
             pi.inv = c.inv.clone();
             pi.open = view;
             pi.refused = c.refused;
             pi.done = c.done;
             pi.haul = c.haul.clone();
+            pi.own = c.own();
         }
     }
     // (a cabinet is empty once every compartment is)
@@ -1193,7 +1243,8 @@ fn sync_gear(
     let data = &**data;
     let link = data.inventory.link_pocket(0, 0);
     let mode = matches.iter().next().map_or(MatchMode::Ffa, |m| m.mode);
-    let slots = data.rules.weapon_slots.get(mode);
+    let raid = matches.iter().next().is_some_and(|m| m.settings.raid);
+    let slots = data.rules.weapon_slots.carried(mode, raid);
     let HostLoot { carriers, uids, .. } = &mut *loot;
     for (id, mut lo, mut w, mut it, mut v) in &mut players {
         let Some(c) = carriers.get_mut(&id.0) else { continue };
@@ -1201,8 +1252,9 @@ fn sync_gear(
             continue;
         }
         // Another loadout was put on: start again from it (the link pocket stays).
-        // (An empty start keeps the inventory: the loadout is put back on from it below.)
-        let rebuilt = rules.start == LootStart::Loadout && c.seen.as_ref().is_some_and(|s| *s != lo.0);
+        // (An empty start and their own gear keep the inventory: the loadout is put back on from it below.)
+        let own = c.own().is_some();
+        let rebuilt = !own && rules.start == LootStart::Loadout && c.seen.as_ref().is_some_and(|s| *s != lo.0);
         if rebuilt {
             let frame = data.frame(&lo.0.frame);
             let r =
@@ -1210,8 +1262,8 @@ fn sync_gear(
             let keep = std::mem::replace(&mut c.inv.link, vetf_sim::inventory::Grid::new(0, 0));
             let mut inv = RaidInv::from_loadout(&lo.0, &r, uids, link);
             // (in a raid: handed out afresh, whatever the pocket keeps still found)
-            if c.run.is_some() {
-                c.run = Some(Run::start(&inv, data));
+            if let Some(run) = &c.run {
+                c.run = Some(Run::start(run.id, &inv, data));
             }
             if (keep.w, keep.h) == (inv.link.w, inv.link.h) {
                 inv.link = keep;
@@ -1388,7 +1440,7 @@ fn view_of(c: &Container, carrier: &Carrier, player: u64) -> ContainerView {
 fn spawn_inventory(commands: &mut Commands, player: u64, sp: Option<&ServerPlayer>, inv: &RaidInv) -> Entity {
     let mut e = commands.spawn((
         Name::new(format!("Inventory of {player}")),
-        PlayerInventory { player, inv: inv.clone(), open: None, refused: None, done: 0, haul: None },
+        PlayerInventory { player, inv: inv.clone(), open: None, refused: None, done: 0, haul: None, own: None },
         DespawnOnExit(AppState::InGame),
     ));
     if let Some(sp) = sp {
@@ -1464,7 +1516,10 @@ mod tests {
         let l = vetf_sim::player::Loadout::default_for(&d, vetf_sim::data::Mode::Range);
         let full = starting_inv(LootStart::Loadout, &l, &r, &mut UidGen(1), (1, 2));
         assert!(full.port(Port::Primary).is_some());
-        assert_eq!(full.port(Port::Tank).map(|i| i.kind.clone()), Some(vetf_sim::inventory::ItemKind::Tank(l.tank.grade)));
+        assert_eq!(
+            full.port(Port::Tank).map(|i| i.kind.clone()),
+            Some(vetf_sim::inventory::ItemKind::Tank(l.tank.grade))
+        );
         let empty = starting_inv(LootStart::Empty, &l, &r, &mut UidGen(1), (1, 2));
         assert!(Port::ALL.iter().all(|p| empty.port(*p).is_none()));
         assert!(empty.pouches.iter().chain(&empty.med).chain(&empty.throws).all(Option::is_none));

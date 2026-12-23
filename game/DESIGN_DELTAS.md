@@ -4694,8 +4694,9 @@ The user, about the intro film "Good morning": "looks great so maybe the first q
 - **The file**: 1080p AV1 without grain, about 29 MB for 81 s, plus the sound as an OGG. The game adds the grain. Made with
   `art/briefs/intro/_src/film/game.sh`.
 - **The decoder** is `rav1d` 1.1.0 (BSD-2-Clause), without its assembly so that no build needs nasm. On the user's PC it
-  decodes about 96 pictures a second on 4 threads; the film needs 24. Development builds switch its debug checks off (`Cargo.toml`), or it could not keep up. It runs on its own thread, a few pictures ahead,
-  and the sound's position is the clock.
+  decodes about 96 pictures a second on 4 threads; the film needs 24. Development builds switch its debug checks off
+  (`Cargo.toml`), or it could not keep up. It runs on its own thread, a few pictures ahead, and the sound's position is
+  the clock.
 - **The film itself is not in git and not in releases** (`assets/_film/`, ignored; the release packer leaves out folders
   that start with `_`), because its voice is not cleared for release. Without it the film fails at once, which counts as
   seen. Once the voice is cleared: rename the folder, drop the line in `.gitignore`, add `*.ivf` to Git LFS.

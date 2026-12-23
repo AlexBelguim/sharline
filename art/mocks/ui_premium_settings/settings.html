@@ -1,0 +1,57 @@
+<!doctype html><meta charset="utf-8"><title>SHARD/LINE settings</title>
+<style>
+@font-face{font-family:BC;font-weight:700;src:url(../../../game/assets/fonts/BarlowCondensed-Bold.ttf)}
+@font-face{font-family:B;font-weight:500;src:url(../../../game/assets/fonts/Barlow-Medium.ttf)}
+@font-face{font-family:B;font-weight:600;src:url(../../../game/assets/fonts/Barlow-SemiBold.ttf)}
+*{box-sizing:border-box;margin:0}
+:root{--paper:#f4f0e6;--mid:#c3cad6;--line:rgba(244,240,230,.2);--signal:#ff6a2b}
+body{width:1920px;height:1080px;overflow:hidden;background:#0c1424;color:var(--paper);font:500 20px/1.35 B;position:relative}
+.a{position:absolute}.mid{color:var(--mid)}
+.tabs{display:flex;gap:36px;font:600 23px/32px B;color:var(--mid)}.tabs b{font-weight:600;color:var(--paper);box-shadow:inset 0 -3px var(--signal);padding-bottom:4px}
+#list{position:absolute;left:48px;top:204px;width:1080px;height:768px;overflow:hidden}
+.cap{height:48px;padding-top:14px;font:600 18px/24px B;color:var(--mid)}
+.r{position:relative;height:56px;border-top:1px solid rgba(244,240,230,.13)}
+.r>.n{position:absolute;left:18px;top:13px;font:600 21px/28px B}
+.r>.v{position:absolute;left:560px;right:18px;top:0;height:55px;display:flex;align-items:center;gap:18px;font:600 21px/28px B}
+.r.on{background:#24356a;outline:2px solid var(--paper);outline-offset:-2px;border-color:transparent}
+.ar{width:0;height:0;border:8px solid transparent}.l{border-right:11px solid var(--mid);border-left:0}.g{border-left:11px solid var(--mid);border-right:0}
+.pick{flex:1;text-align:center}.on .l{border-right-color:var(--paper)}.on .g{border-left-color:var(--paper)}
+.tr{position:relative;flex:1;height:5px;background:rgba(244,240,230,.2)}.tr i{position:absolute;left:0;top:0;height:5px;background:var(--paper)}.tr u{position:absolute;top:-8px;width:7px;height:21px;background:var(--paper);transform:translateX(-3px)}
+.num{width:104px;text-align:right}
+.k{min-width:44px;height:36px;padding:0 12px;border:1px solid rgba(244,240,230,.5);background:rgba(8,14,28,.72);font:600 18px/34px B;text-align:center}
+.k.no{border-color:rgba(244,240,230,.2);color:var(--mid);font-weight:500}
+.sw{width:32px;height:32px}.sw.p{outline:2px solid var(--paper);outline-offset:3px}
+.side{position:absolute;left:1200px;top:204px;width:672px}
+.pic{position:relative;width:672px;height:378px;background-size:cover;background-position:center;overflow:hidden}
+h2{font:700 40px/44px BC;margin-top:26px}.side p{margin-top:8px;font-size:20px;line-height:29px;color:var(--mid);max-width:600px}
+.btn{position:absolute;right:48px;bottom:42px;background:var(--signal);color:#190a02;font:700 27px/52px BC;padding:0 36px;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.keys{left:48px;bottom:26px;font-size:17px;color:var(--mid)}.keys b{color:var(--paper);font-weight:600;margin:0 7px 0 28px}.keys b:first-child{margin-left:0}
+</style><body><script>
+const P=location.hash.slice(1)||'crosshair';let h='';const add=s=>h+=s;
+add('<div class="a" style="inset:0;background:url(../ui_premium/extraction.jpg);background-size:cover;filter:blur(4px)"></div><div class="a" style="inset:0;background:linear-gradient(180deg,rgba(21,36,71,.95),rgba(12,20,36,.965))"></div>');
+add('<div class="a" style="left:48px;top:44px;font:700 64px/64px BC">Settings</div><div class="a" style="right:48px;top:52px;font:600 19px/26px B">Back<span class="mid" style="font-weight:500;margin-left:10px">Esc</span></div>');
+const T=[['play','Play'],['mouse','Mouse'],['crosshair','Crosshair'],['keys','Keys'],['picture','Picture'],['sound','Sound'],['hud','HUD and colours']];
+add(`<div class="a tabs" style="left:48px;top:136px">${T.map(([k,n])=>k==P?`<b>${n}</b>`:`<span>${n}</span>`).join('')}</div>`);
+const pick=v=>`<span class="ar l"></span><span class="pick">${v}</span><span class="ar g"></span>`;
+const sl=(q,v)=>`<div class="tr"><i style="width:${q*100}%"></i><u style="left:${q*100}%"></u></div><span class="num">${v}</span>`;
+const caps=(...k)=>k.map(x=>{const c=x?`<span class="k">${x}</span>`:'<span class="k no">Not set</span>';return k.length==2?`<span style="width:170px;display:flex">${c}</span>`:c}).join('');
+const row=(n,v,on)=>`<div class="r${on?' on':''}"><div class="n">${n}</div><div class="v">${v}</div></div>`,cap=t=>`<div class="cap">${t}</div>`;
+const cols=['#F3F0E9','#38f0d8','#6be675','#ffd23f','#ff6f91'];
+const L={
+crosshair:cap('Lines')+row('Colour',cols.map((c,i)=>`<span class="sw${i?'':' p'}" style="background:${c}"></span>`).join('')+'<span class="mid" style="margin-left:auto;font-weight:500">Your own</span>')+row('Length',sl(.2,4))+row('Gap from the middle',sl(.1,2),1)+row('Thickness',sl(.2,2))+row('Dark edge',pick('On'))+row('Dot in the middle',pick('Off'))+cap('When you hit')+row('Hit marks',pick('Shield and body'))+cap('Share it')+row('Crosshair code','<span>XH1-W-O1-I4.2.2</span><span class="mid" style="margin-left:auto">Copy</span><span class="mid">Paste</span>'),
+mouse:cap('Speed')+row('Mouse DPI','<span class="num" style="margin-left:auto">800</span>')+row('Mouse travel for a full turn',sl(.397,'40.8 cm'),1)+row('Copy from another game',pick('Valorant')+'<span class="num">0.400</span>')+cap('With the sight up (ADS)')+row('Speed',pick('Matches the zoom'))+row('Small sights',sl(.5,'1.00'))+row('2× and 3× scopes',sl(.5,'1.00'))+row('4× scopes',sl(.5,'1.00'))+row('6 to 12× scope',sl(.5,'1.00'))+row('Raise the sight',pick('Hold the button'))+cap('View')+row('Width of the view',sl(.767,'103°'))+row('Flip up and down',pick('Off')),
+picture:cap('Screen')+row('Window',pick('Borderless'))+row('Size',pick('2560 × 1440'))+row('Frame limit',pick('Same as the screen'))+row('Wait for the screen (V-sync)',pick('Off'))+row('Brightness',sl(.5,'0'))+cap('Quality')+row('Everything',pick('High, changed by you'))+row('Smooth edges',pick('SMAA'))+row('Shadows',pick('Medium'),1)+row('Glow',pick('Low'))+row('Contact shadows',pick('On'))+row('Blur when you move',pick('Off'))+row('Darker corners',pick('Off')),
+keys:cap('Moving')+row('Forward, left, back, right',caps('W','A','S','D'))+row('Jump, hold in the air for the jetpack',caps('Space','Wheel down'))+row('Walk without a sound',caps('Left Shift',0))+row('Crouch, slide while running',caps('Left Ctrl','C'))+row('Use, open, grab a line',caps('F',0))+cap('Fighting')+row('Shoot',caps('Left mouse',0))+row('Raise the sight (ADS)',caps('Right mouse',0))+row('Reload, hold to pick a magazine',caps('R',0),1)+row('Check the magazine',caps('T',0))+row('Single or automatic fire',caps('H',0))+row('Laser or flashlight',caps('V',0))+row('Heals, hold to pick',caps('B',0))};
+add(`<div id="list">${L[P]}</div>`);
+if(P!='crosshair'){const q={mouse:.96,picture:.95,keys:.34}[P];add(`<div class="a" style="left:1144px;top:204px;width:5px;height:768px;background:rgba(244,240,230,.12)"><div style="height:${768*q}px;background:var(--mid)"></div></div>`)}
+let side='';
+if(P=='crosshair'){const bar=(x,y,w,v)=>`<div class="a" style="left:${336+x}px;top:${189+y}px;width:${w}px;height:${v}px;background:#F3F0E9;outline:1px solid #0c1424"></div>`;
+const X=(k,ox,oy)=>{const g=2*k,l=4*k,t=2*k;return `<div class="a" style="left:${ox}px;top:${oy}px">`+[[-g-l,-t/2,l,t],[g,-t/2,l,t],[-t/2,-g-l,t,l],[-t/2,g,t,l]].map(([x,y,w,v])=>`<div class="a" style="left:${x}px;top:${y}px;width:${w}px;height:${v}px;background:#F3F0E9;outline:${Math.max(1,k*.5)}px solid #0c1424"></div>`).join('')+'</div>'};
+side=`<div class="pic" style="background-image:url(aim_crop.jpg)">${X(1,336,189)}<div class="a" style="right:0;bottom:0;width:168px;height:168px;background:#24356a">${X(7,84,84)}</div></div><div style="display:flex;gap:30px;margin-top:14px;font:600 18px/26px B;color:var(--mid)"><span style="color:var(--paper);box-shadow:inset 0 -2px var(--paper)">Harbour</span><span>White wall</span><span>Sky</span></div><h2>Gap from the middle</h2><p>How far the four lines stand from the middle. The picture shows the real size, with a close-up in the corner.</p>`}
+if(P=='mouse')side=`<div class="pic" style="background:rgba(8,14,28,.72);outline:1px solid var(--line)"><div class="a" style="left:32px;top:96px;width:608px;height:150px;background:#1d2a4d"></div><svg class="a" width="672" height="378"><g stroke="#f4f0e6" fill="none" stroke-width="3"><path d="M60 190H560M60 178v24M560 178v24"/><path d="M185 184v12M310 180v20M435 184v12" stroke="#c3cad6" stroke-width="2"/></g><rect x="532" y="112" width="56" height="92" rx="28" fill="#f4f0e6"/><path d="M560 112v34" stroke="#0c1424" stroke-width="3"/></svg><div class="a" style="left:60px;top:262px;font:700 44px/48px BC">40.8 cm</div><div class="a mid" style="left:196px;top:275px">turns you all the way round</div></div><h2>Mouse travel for a full turn</h2><p>How far the mouse moves on your desk to turn once. A longer way is slower and steadier.</p><p style="color:var(--paper);font-weight:600">The same speed is 0.400 in Valorant, 1.273 in CS2 and Apex, and 4.245 in Overwatch 2.</p>`;
+if(P=='picture')side=`<div class="pic" style="background-image:url(picture.jpg)"></div><h2>Shadows</h2><p>How sharp the shadows are and how far away you still see them.</p><p style="color:var(--paper);font-weight:600">Low is the easiest on the graphics card.</p>`;
+if(P=='keys')side=`<div class="pic" style="background:rgba(8,14,28,.72);outline:1px solid var(--line)"><div class="a" style="left:286px;top:92px;width:100px;height:100px;border:3px solid var(--paper);font:700 58px/92px BC;text-align:center">R</div><div class="a" style="left:0;right:0;top:226px;text-align:center;font:600 21px/28px B">Press a key or mouse button</div><div class="a mid" style="left:0;right:0;top:262px;text-align:center">Backspace takes the key off</div></div><h2>Reload</h2><p>Tap to put in the next magazine. Hold to open the ring and pick one.</p><p>If the key already does something else, the page shows you both.</p>`;
+add(`<div class="side">${side}</div><div class="a" style="right:230px;bottom:54px;font:600 20px/28px B;color:var(--mid)">Reset this page</div><div class="btn">Done</div>`);
+add(`<div class="a keys"><b>Up / Down</b>choose<b>Left / Right</b>change<b>Q / E</b>other page</div>`);
+document.body.innerHTML=h;
+</script></body>

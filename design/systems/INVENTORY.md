@@ -355,6 +355,16 @@ stays rotated.
 
 ## 10. The raid flow
 
+**As built (2026-12-23, the first version):**
+- The stash is a page of its own: the menu's Stash tab, and INVENTORY in a raid's lobby. It is the raid's inventory
+  screen with the stash as the open container, by the same rules, and every move is saved at once.
+- What is on the robot when the raid starts goes in and leaves `stash.ron` (`Stash::out` keeps what it was). It comes
+  home on the robot, as it was carried out. A death, quitting or a crash leaves only the safe pocket.
+- With nothing on the robot (the safe pocket does not count) the raid gives today's free kit, which stays behind.
+- The host checks what a player brings (`inventory::kit::checked`); a kit that cannot be is refused, and they go in
+  with the free one.
+- Not built yet: kits, INCOMING, the 60 s a robot stands after a disconnect, and the card with what was lost.
+
 **Extraction:**
 1. **Before the raid,** in the lobby, the INVENTORY shows your stash. You equip the frame from it, by hand or with a
    kit. READY locks the kit.

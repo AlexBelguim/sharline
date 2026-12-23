@@ -1369,6 +1369,11 @@ pub struct WeaponSlotRules {
 }
 
 impl WeaponSlotRules {
+    /// The slots of a match in `mode`; an extraction raid (whatever mode it is hosted in) has its own.
+    pub fn carried(&self, mode: Mode, raid: bool) -> SlotRule {
+        if raid { self.extraction } else { self.get(mode) }
+    }
+
     pub fn get(&self, mode: Mode) -> SlotRule {
         match mode {
             // The campaign takes team deathmatch's.

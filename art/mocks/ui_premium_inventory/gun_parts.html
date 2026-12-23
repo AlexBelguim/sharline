@@ -1,0 +1,79 @@
+<!doctype html><meta charset="utf-8"><title>SHARD/LINE gun parts</title>
+<style>
+@font-face{font-family:BC;font-weight:600;src:url(../../../game/assets/fonts/BarlowCondensed-SemiBold.ttf)}
+@font-face{font-family:BC;font-weight:700;src:url(../../../game/assets/fonts/BarlowCondensed-Bold.ttf)}
+@font-face{font-family:B;font-weight:500;src:url(../../../game/assets/fonts/Barlow-Medium.ttf)}
+@font-face{font-family:B;font-weight:600;src:url(../../../game/assets/fonts/Barlow-SemiBold.ttf)}
+*{box-sizing:border-box;margin:0}
+:root{--ink:#0c1424;--paper:#f4f0e6;--mid:#c3cad6;--line:rgba(244,240,230,.2);--signal:#ff6a2b}
+body{width:1920px;height:1080px;overflow:hidden;background:var(--ink);color:var(--paper);font:500 18px/1.35 B;position:relative}
+.a{position:absolute}.bg{position:absolute;inset:0;background-size:cover}
+.mid{color:var(--mid)}h2{font:700 40px/1 BC}
+.cap{position:absolute;font:600 17px/20px B;color:var(--paper);white-space:nowrap}.cap span{color:var(--mid);font-weight:500;margin-left:8px}
+.g{position:absolute;background-color:rgba(8,14,28,.72);outline:1px solid var(--line);background-image:linear-gradient(90deg,rgba(244,240,230,.12) 1px,transparent 1px),linear-gradient(rgba(244,240,230,.12) 1px,transparent 1px);background-size:56px 56px}
+.it{position:absolute;border:1px solid rgba(244,240,230,.28)}
+.it img{position:absolute;inset:13px 3px 3px;width:calc(100% - 6px);height:calc(100% - 16px);object-fit:contain}
+.it em{position:absolute;right:4px;top:0;font:600 13px/15px BC;color:#e6e9ef;white-space:nowrap}
+.it s{position:absolute;right:4px;bottom:1px;text-decoration:none;font:700 16px/17px BC;text-shadow:0 0 3px #0c1424,0 1px 2px #0c1424}
+.gun{background:#26345a}.part{background:#2c3a4d}.mag{background:#4a4128}.med{background:#54303a}.thr{background:#3f4630}.mat{background:#24473f}.key{background:#5a4a1c}.gear{background:#33305a}
+.on{outline:2px solid var(--signal)}
+.slot{position:absolute;background:rgba(8,14,28,.72);outline:1px solid var(--line)}
+.slot>.n{position:absolute;left:10px;top:6px;font:600 16px/20px B;color:var(--mid)}
+.slot>.t{position:absolute;right:10px;top:4px;font:600 22px/24px BC}
+.slot>.w{position:absolute;right:10px;bottom:6px;font:500 16px/20px B;color:var(--mid)}
+.slot>img{position:absolute;object-fit:contain}
+.un{position:absolute;width:56px;height:56px;background:repeating-linear-gradient(115deg,rgba(244,240,230,.14) 0 2px,transparent 2px 9px)}
+.btn{position:absolute;background:var(--signal);color:#190a02;font:700 27px/52px BC;padding:0 32px;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.tabs{display:flex;gap:32px;font:600 21px/30px B;color:var(--mid)}.tabs b{font-weight:600;color:var(--paper);box-shadow:inset 0 -3px var(--signal);padding-bottom:0}
+.pop{position:absolute;background:#0f1a33;outline:1px solid rgba(244,240,230,.4);box-shadow:0 12px 40px rgba(0,0,0,.55)}
+.menu div{padding:7px 18px;font:600 18px/22px B}.menu div:first-child{background:#24356a}
+.keys{left:48px;bottom:18px;font-size:16px;color:var(--mid)}.keys b{color:var(--paper);font-weight:600;margin:0 6px 0 26px}.keys b:first-child{margin-left:0}
+
+.co{position:absolute;width:224px;height:72px;background:rgba(8,14,28,.78);outline:1px solid var(--line)}
+.co img{position:absolute;left:8px;top:8px;width:64px;height:56px;object-fit:contain}
+.co i{position:absolute;left:84px;top:11px;font:500 16px/20px B;color:var(--mid);font-style:normal}
+.co b{position:absolute;left:84px;top:32px;font:700 23px/26px BC;white-space:nowrap}
+.co.on{outline:2px solid var(--paper)}
+.row{position:absolute;left:1264px;width:608px;height:104px;background:rgba(8,14,28,.72);outline:1px solid var(--line)}
+.row>img{position:absolute;left:14px;top:10px;width:84px;height:84px;object-fit:contain}
+.row b{position:absolute;left:116px;top:14px;font:700 26px/30px BC}
+.row p{position:absolute;left:116px;top:46px;width:400px;font:500 17px/23px B;color:var(--mid)}
+.row em{position:absolute;right:16px;top:17px;font:600 17px/22px B;font-style:normal}
+.row.on{outline:2px solid var(--paper);background:#24356a}
+.row.no img{opacity:.35}.row.no b,.row.no em{color:var(--mid)}
+.st{position:absolute;left:48px;width:560px;font:600 18px/24px B}
+.st span{position:absolute;white-space:nowrap}
+.up{color:#8fe3ac}.dn{color:#ffb08a}
+</style><body><script>
+const I='../../../game/assets/ui/items/',Q='parts/';let h='';const add=s=>h+=s;
+add(`<div class="bg" style="background-image:url(../ui_premium/extraction.jpg);filter:blur(3px)"></div><div class="a" style="inset:0;background:linear-gradient(180deg,rgba(21,36,71,.95),rgba(12,20,36,.965))"></div>`);
+add(`<div class="a" style="left:62px;top:250px;width:1110px;height:520px;background:radial-gradient(50% 50% at 50% 50%,rgba(120,150,210,.2),transparent)"></div>`);
+add(`<div class="a tabs" style="left:48px;top:26px"><span>Inventory</span><b>Gun parts</b></div><div class="a" style="right:64px;top:28px;font:600 19px/26px B">Back<span class="mid" style="font-weight:500;margin-left:10px">Esc</span></div>`);
+add(`<div class="a" style="left:48px;top:84px;font:700 76px/76px BC">Mako</div><div class="a mid" style="left:196px;top:122px;font:500 20px/28px B">First gun</div>`);
+add(`<div class="a" style="right:748px;top:104px;font:600 19px/28px B;text-align:right"><span class="mid" style="font-weight:500">Saved as</span> &nbsp;Close quarters<span style="margin-left:26px">Change</span><span style="margin-left:26px">Save</span></div>`);
+// the lines from the gun to its parts
+const L=(x1,y1,x2,y2,on)=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${on?'#f4f0e6':'rgba(244,240,230,.5)'}" stroke-width="${on?2:1.5}" fill="none"/><circle cx="${x2}" cy="${y2}" r="${on?6:4}" fill="#f4f0e6"/>`;
+add(`<img class="a" src="${Q}gun_mako_cqb.png" style="left:62px;top:334px;width:1100px">`);
+add(`<svg class="a" width="1920" height="1080" style="left:0;top:0">${L(153,278,153,452)}${L(517,278,517,380)}${L(802,278,952,438)}${L(1060,278,1116,438)}${L(560,780,560,690)}${L(822,780,808,600,1)}</svg>`);
+const co=(x,y,img,s,n,on)=>add(`<div class="co${on?' on':''}" style="left:${x}px;top:${y}px"><img src="${img}.png"><i>${s}</i><b>${n}</b></div>`);
+co(48,206,I+'stock_tube_t2','Stock','Tube II');co(412,206,I+'optic_holo','Sight','Holo');co(690,206,I+'laser','Side rail','Laser');co(948,206,I+'comp_556_t2','Muzzle','Compensator II');
+co(455,780,I+'mag_30','Magazine','30 rounds');co(717,780,Q+'part_grip_t2','Grip','Rail grip II',1);
+// what the build does, against the plain gun, and with the grip under the cursor
+add(`<div class="cap" style="left:48px;top:872px;font-size:19px">Against the plain Mako</div><div class="cap" style="left:234px;top:874px;font-size:17px;color:var(--mid)"></div><div class="cap" style="left:344px;top:872px;color:#8fe3ac;font-size:18px">With rail grip III</div>`);
+const S=[['Climb','32% less','','m',.68,.68],['Sweep','30% less','54% less','up',.70,.46],['Raising the sight','10% slower','14% slower','dn',1.10,1.14],['Spread from the hip','20% less','32% less','up',.80,.68]];
+S.forEach(([n,a,b,c,v,w],i)=>{const y=906+i*28;add(`<div class="st" style="top:${y}px"><span class="mid" style="font-weight:500">${n}</span><span style="left:186px">${a}</span>${b?`<span class="${c}" style="left:296px">${b}</span>`:''}</div>`);
+ const X=500,W=170,at=q=>X+W/2+(q-1)*W/1.2;const bar=(q,col,ht,yy)=>{const l=Math.min(at(q),at(1)),r=Math.max(at(q),at(1));return `<div class="a" style="left:${l}px;top:${yy}px;width:${r-l}px;height:${ht}px;background:${col}"></div>`};
+ add(`<div class="a" style="left:${X}px;top:${y+8}px;width:${W}px;height:8px;background:rgba(244,240,230,.1)"></div>`+(b?bar(w,c=='up'?'#8fe3ac':'#ffb08a',8,y+8):'')+bar(v,'#f4f0e6',8,y+8)+`<div class="a" style="left:${at(1)}px;top:${y+4}px;width:2px;height:16px;background:var(--mid)"></div>`)});
+// the recoil, from the game's own pattern
+const K=[[.95,0],[1.05,0],[1.15,0],[1.25,0],[1.3,0],[1.3,0],[1.3,0],[1.25,0],[1.2,0],[1.15,0],[1.05,0],[1,0],[.9,0],[.8,0],[.45,.48],[.3,.72],[.2,.88],[.12,.88],[.1,.72],[.08,.48],[.08,-.56],[.08,-.96],[.08,-1.28],[.08,-1.36],[.08,-1.36],[.08,-1.28],[.08,-.96],[.08,-.56],[.08,.56]];
+const path=(v,s)=>{let x=0,y=0,d='M0 0';K.forEach(([p,w])=>{y-=p*v;x+=w*s;d+=`L${(x*8.6).toFixed(1)} ${(y*7).toFixed(1)}`});return d};
+add(`<div class="cap" style="left:760px;top:872px;font-size:19px">Recoil<span>one magazine</span></div>`);
+[[1,1,'Plain','#8d97a8'],[.684,.702,'Now','#f4f0e6'],[.684,.462,'Rail grip III','#8fe3ac']].forEach(([v,s,n,c],i)=>{const X=806+i*150;add(`<svg class="a" style="left:0;top:0" width="1920" height="1080"><g transform="translate(${X} 1028)" fill="none" stroke-linejoin="round"><path d="${path(v,s)}" stroke="${c}" stroke-width="4"/></g></svg><div class="a" style="left:${X-75}px;top:1034px;width:150px;text-align:center;font:500 17px/24px B;color:${c=='#8d97a8'?'var(--mid)':c}">${n}</div>`)});
+// the parts that go there
+add(`<h2 class="a" style="left:1264px;top:78px">Grip</h2><div class="a mid" style="left:1264px;top:128px;font:500 18px/26px B">Goes under the barrel. Yours first.</div>`);
+const rows=[['part_grip_t2','Rail grip II','Clearly less sweep. A little slower to raise the sight.','On this gun',''],['part_grip_t3','Rail grip III','Half the sweep, tighter from the hip. Heavy, slow to raise the sight.','1 in stash','on'],['part_grip_t1','Rail grip I','A little less sweep, faster out of a sprint.','2 in stash',''],['part_ugl_launcher','Grenade launcher','Fires 40 mm grenades. Much slower to raise the sight.','Not found yet','no'],['','Nothing','Leave the rail empty.','','']];
+rows.forEach(([i,n,p,w,c],k)=>add(`<div class="row ${c}" style="top:${180+k*114}px">${i?`<img src="${Q+i}.png">`:''}<b>${n}</b><p>${p}</p><em>${w}</em></div>`));
+add(`<div class="btn" style="left:1264px;top:986px">Done</div>`);
+add(`<div class="a keys"><b>Click</b>fit a part<b>Drag</b>turn the gun<b>Wheel</b>closer</div>`);
+document.body.innerHTML=h;
+</script></body>

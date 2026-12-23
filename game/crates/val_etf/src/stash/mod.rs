@@ -5,17 +5,25 @@
 //! - Each item is a line of its own, so one that this build cannot read (made by another version) stays as it is and
 //!   costs nothing else. A file that cannot be read at all is set aside, never written over.
 //! - The ship's workshop ([`Site`]) is kept in the same file, so what a machine cost and the machine are saved together.
-//! - Someone who quits in the middle of a raid brings nothing home, the link pocket included: the host drops them.
+//! - What the player packs onto the robot ([`Stash::kit`]; INVENTORY.md section 10) goes into the next raid
+//!   ([`KitOffer`]). It leaves the stash as the raid starts ([`Stash::out`], saved at once, so nothing is ever there
+//!   twice) and comes back as it was carried out; a death brings only the link pocket's things back.
+//! - With nothing on the robot they go in with the free kit, which stays behind.
+//! - Someone who quits in the middle of a raid (or whose game stops) loses what they took, but for what was in the link
+//!   pocket when they went in. What they found is gone.
 
 use crate::AppState;
 use crate::config::Data;
 use bevy::prelude::*;
-use lightyear::prelude::Controlled;
+use lightyear::prelude::{Client, Controlled, MessageSender};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::Path;
-use vetf_net::{Haul, PlayerId, PlayerInventory};
+use vetf_net::{Haul, KitOffer, MatchPhase, MatchState, PlayerId, PlayerInventory, ReliableChannel};
 use vetf_sim::GameData;
-use vetf_sim::inventory::{Item, ItemKind, Uid};
+use vetf_sim::inventory::kit::{home, load_up, packed};
+use vetf_sim::inventory::raid::{Open, Rules};
+use vetf_sim::inventory::{Grid, InvOp, Item, ItemKind, Placed, RaidInv, Refusal, Uid, UidGen};
 use vetf_sim::site::{Site, SiteFile, Stock};
 
 /// The file's name in the config folder.
@@ -27,8 +35,9 @@ impl Plugin for StashPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(Stash::load(&crate::user_config::config_dir()))
             .init_resource::<LastHaul>()
-            .add_systems(Update, put_away.run_if(in_state(AppState::InGame)))
-            .add_systems(OnExit(AppState::InGame), |mut last: ResMut<LastHaul>| last.0 = None);
+            .add_systems(Startup, open_stash)
+            .add_systems(Update, (offer, take_out, put_away).chain().run_if(in_state(AppState::InGame)))
+            .add_systems(OnExit(AppState::InGame), (|mut last: ResMut<LastHaul>| last.0 = None, left));
     }
 }
 
@@ -47,6 +56,15 @@ pub struct Stash {
     uids: Uid,
     /// The items, each in RON.
     items: Vec<String>,
+    /// Where the items lie in the stash's grid: the cell, and whether they are turned. One that is not in here gets the
+    /// first free place.
+    at: BTreeMap<Uid, (u8, u8, bool)>,
+    /// What is on the robot (a [`RaidInv`] in RON; empty: nothing).
+    kit: String,
+    /// The raid the robot is out on with the player's own gear, and what was on it.
+    out: Option<(u64, String)>,
+    /// They got the starter stash (`inventory.ron` `starter`).
+    started: bool,
     /// The ship's workshop.
     ship: Site,
     /// There is a file that could neither be read nor set aside: leave it alone.
@@ -164,6 +182,10 @@ impl Stash {
         }
         self.last = haul.id;
         self.extracts += haul.out as u32;
+        if let Some(kit) = &haul.kit {
+            self.out = None;
+            self.set_kit(kit.clone(), true);
+        }
         for item in &haul.items {
             self.put(item, data);
         }
@@ -192,6 +214,128 @@ impl Stash {
         }
     }
 
+    /// The starter stash, once.
+    fn start(&mut self, data: &GameData) -> bool {
+        if self.started {
+            return false;
+        }
+        self.started = true;
+        for item in data.inventory.starter_items(data, &mut UidGen::default()) {
+            self.put(&item, data);
+        }
+        true
+    }
+
+    // ------------------------------------------------------------------------------------------ the robot
+
+    /// What is on the robot, with the link pocket as big as it is by now.
+    pub fn kit(&self, data: &GameData) -> RaidInv {
+        self.read_kit(&self.kit, data)
+    }
+
+    fn read_kit(&self, text: &str, data: &GameData) -> RaidInv {
+        let (w, h) = data.inventory.link_pocket(self.extracts, 0);
+        let mut kit = ron::from_str::<RaidInv>(text).unwrap_or_else(|_| RaidInv::new(&data.inventory, (w, h)));
+        if kit.link.w <= w && kit.link.h <= h {
+            (kit.link.w, kit.link.h) = (w, h);
+        }
+        kit
+    }
+
+    /// `fresh`: it comes from a raid, with the host's ids.
+    fn set_kit(&mut self, mut kit: RaidInv, fresh: bool) {
+        if fresh {
+            let mut uids = UidGen(self.uids);
+            kit.renumber(&mut uids);
+            self.uids = uids.0;
+        }
+        // One this build cannot read (another version's) is kept as a line of the stash.
+        if !self.kit.is_empty() && ron::from_str::<RaidInv>(&self.kit).is_err() {
+            self.items.push(std::mem::take(&mut self.kit));
+        }
+        self.kit = ron::to_string(&kit).expect("a kit is plain data");
+    }
+
+    /// The robot goes out on raid `id` with what is on it.
+    fn go(&mut self, id: u64) {
+        self.out = Some((id, std::mem::take(&mut self.kit)));
+    }
+
+    /// The raid it was out on is over and nothing came back from it: only what they put in the link pocket is kept.
+    fn settle(&mut self, data: &GameData) -> bool {
+        let Some((_, text)) = self.out.take() else { return false };
+        let left = home(&self.read_kit(&text, data), false, data);
+        // (something new on the robot already: the pocket's things go into the stash)
+        if packed(&self.kit(data)) || !self.kit(data).link.is_empty() {
+            for p in left.link.items {
+                self.put(&p.item, data);
+            }
+        } else {
+            self.set_kit(left, true);
+        }
+        true
+    }
+
+    // ------------------------------------------------------------------------------------------ the grid
+
+    /// The stash as a grid, and what does not fit in it any more (it stays in the stash all the same).
+    pub fn grid(&self, data: &GameData) -> (Grid, Vec<Item>) {
+        let inv = &data.inventory;
+        let mut g = Grid::new(inv.stash.cols, inv.stash_rows(self.extracts));
+        let mut loose = Vec::new();
+        for item in self.items() {
+            match self.at.get(&item.uid) {
+                Some((x, y, turned)) => {
+                    loose.extend(g.place(item, *x, *y, *turned, inv, data).err());
+                }
+                None => loose.push(item),
+            }
+        }
+        let mut over = Vec::new();
+        for item in loose {
+            match g.first_fit(item.size(inv, data), inv, data) {
+                Some((x, y, rotated)) => g.items.push(Placed { x, y, rotated, item }),
+                None => over.push(item),
+            }
+        }
+        (g, over)
+    }
+
+    /// The stash's items are `grid`'s and `over` now (what this build cannot read stays).
+    fn set_grid(&mut self, grid: Grid, over: Vec<Item>) {
+        self.items.retain(|t| ron::from_str::<Item>(t).is_err());
+        self.at = grid.items.iter().map(|p| (p.item.uid, (p.x, p.y, p.rotated))).collect();
+        self.items.extend(grid.items.iter().map(|p| line(&p.item)));
+        self.items.extend(over.iter().map(line));
+    }
+
+    /// A move between the robot and the stash, by the raid's own rules (the stash is the open container, and all of it is
+    /// searched). A refused one changes nothing.
+    pub fn apply(&mut self, op: InvOp, rules: &Rules) -> Result<(), Refusal> {
+        let data = rules.data;
+        let (mut kit, (mut grid, over)) = (self.kit(data), self.grid(data));
+        let seen: Vec<Uid> = grid.items.iter().map(|p| p.item.uid).collect();
+        let mut uids = UidGen(self.uids);
+        let done = kit.apply(op, rules, &mut uids, Some(Open { grid: &mut grid, seen: &seen }))?;
+        load_up(&mut kit, rules, &mut uids);
+        self.uids = uids.0;
+        self.set_grid(grid, over);
+        self.set_kit(kit, false);
+        // (nothing is ever thrown away here: what a move pushed out goes back into the stash)
+        for item in done.dropped {
+            self.put(&item, data);
+        }
+        Ok(())
+    }
+
+    /// Stacks joined up and everything laid out by kind.
+    pub fn tidy(&mut self, data: &GameData) {
+        let (mut grid, over) = self.grid(data);
+        if grid.tidy(&data.inventory, data) {
+            self.set_grid(grid, over);
+        }
+    }
+
     /// Write the stash to its file. Scripted runs (screenshots, tests on the desktop) leave the player's alone.
     pub fn keep(&self, cli: &crate::config::Cli) {
         if !cli.automated()
@@ -203,8 +347,118 @@ impl Stash {
     }
 }
 
+/// A made-up stash for the pages' pictures (`ui_sheet.rs`): the starter one, and after a few raids with the robot packed.
+pub fn sample(data: &GameData, played: bool) -> Stash {
+    let mut s = Stash::default();
+    s.start(data);
+    if !played {
+        return s;
+    }
+    let gun = |id: &str| {
+        let parts = vetf_sim::inventory::default_parts(data, id);
+        ItemKind::Gun { weapon: id.into(), parts, mag: None }
+    };
+    let (part, scrap) = (|id: &str| ItemKind::Part(id.into()), |id: &str| ItemKind::Material(id.into()));
+    let found = [
+        (gun("dm4_heron"), 1),
+        (gun("wr8_walrus"), 1),
+        (gun("hc50_mastiff"), 1),
+        (part("optic_holo"), 1),
+        (part("optic_4x"), 1),
+        (part("optic_reddot"), 1),
+        (part("supp_556"), 1),
+        (part("optic_thermal"), 1),
+        (scrap("beam_coil"), 1),
+        (scrap("control_core"), 1),
+        (scrap("machine_part"), 2),
+        (scrap("scrap"), 17),
+        (ItemKind::Heal("trauma_kit".into()), 1),
+        (ItemKind::Heal("vial_3".into()), 2),
+        (ItemKind::Tank(3), 1),
+        (ItemKind::Rig("rig_medic".into()), 1),
+        (ItemKind::Rig("rig_courier".into()), 1),
+    ];
+    for (kind, count) in found {
+        s.put(&Item { uid: 0, kind, count }, data);
+    }
+    s.tidy(data);
+    let slots = data.rules.weapon_slots.extraction;
+    let rules =
+        Rules { data, frame: data.frame("android"), primary2: slots.primary2, sidearm: slots.sidearm, loose: false };
+    let mut pack = |f: &dyn Fn(&ItemKind) -> bool| {
+        if let Some(uid) = s.items().iter().find(|i| f(&i.kind)).map(|i| i.uid) {
+            let _ = s.apply(InvOp::Quick { uid }, &rules);
+        }
+    };
+    pack(&|k| *k == ItemKind::Rig("rig_sling".into()));
+    pack(&|k| matches!(k, ItemKind::Bag { .. }));
+    pack(&|k| matches!(k, ItemKind::Tank(1)));
+    pack(&|k| matches!(k, ItemKind::Gun { weapon, .. } if weapon == "ar7_mako"));
+    pack(&|k| matches!(k, ItemKind::Gun { weapon, .. } if weapon == "fp57_wren"));
+    for m in ["mag_30", "mag_30", "wren_mag_20"] {
+        pack(&|k| matches!(k, ItemKind::Mag(s) if s.part == m));
+    }
+    pack(&|k| *k == ItemKind::Heal("gauze".into()));
+    pack(&|k| *k == ItemKind::Heal("vial_1".into()));
+    pack(&|k| *k == ItemKind::Throw(vetf_sim::throwable::ThrowKind::Smoke));
+    s
+}
+
 fn line(i: &Item) -> String {
     ron::to_string(i).expect("an item is plain data")
+}
+
+/// The first time: the starter stash. A raid the game stopped in the middle of is over.
+fn open_stash(cli: Res<crate::config::Cli>, data: Res<Data>, mut stash: ResMut<Stash>) {
+    let settled = stash.settle(&data);
+    if stash.start(&data) || settled {
+        stash.keep(&cli);
+    }
+}
+
+/// They left the match: a raid they were still in is over.
+fn left(cli: Res<crate::config::Cli>, data: Res<Data>, mut stash: ResMut<Stash>) {
+    if stash.out.is_some() && stash.settle(&data) {
+        stash.keep(&cli);
+    }
+}
+
+/// Before a raid the host hears what is on the robot, and again whenever that changes.
+fn offer(
+    data: Res<Data>,
+    stash: Res<Stash>,
+    me: Query<&PlayerId, With<Controlled>>,
+    matches: Query<(Entity, &MatchState)>,
+    mut senders: Query<&mut MessageSender<KitOffer>, With<Client>>,
+    mut told: Local<Option<(Entity, MatchPhase, String)>>,
+) {
+    let Some((e, m)) = matches.iter().next().filter(|(_, m)| m.settings.raid && !me.is_empty()) else {
+        *told = None;
+        return;
+    };
+    if told.as_ref().is_some_and(|(o, p, t)| *o == e && *p == m.phase && *t == stash.kit) {
+        return;
+    }
+    *told = Some((e, m.phase, stash.kit.clone()));
+    let kit = Some(stash.kit(&data)).filter(packed);
+    for mut s in &mut senders {
+        s.send::<ReliableChannel>(KitOffer(kit.clone()));
+    }
+}
+
+/// The raid started with their own gear: it is out of the stash from here on, whatever happens to the game.
+fn take_out(
+    cli: Res<crate::config::Cli>,
+    me: Query<&PlayerId, With<Controlled>>,
+    inventories: Query<&PlayerInventory>,
+    mut stash: ResMut<Stash>,
+) {
+    let Some(me) = me.iter().next() else { return };
+    let Some(id) = inventories.iter().find(|i| i.player == me.0).and_then(|i| i.own) else { return };
+    if id != stash.last && stash.out.as_ref().is_none_or(|(o, _)| *o != id) {
+        stash.go(id);
+        stash.keep(&cli);
+    }
 }
 
 /// The player's own raid is over: what it brought goes into the stash.
@@ -218,7 +472,8 @@ fn put_away(
 ) {
     let Some(me) = me.iter().next() else { return };
     let Some(inv) = inventories.iter().find(|i| i.player == me.0) else { return };
-    last.set_if_neq(LastHaul(inv.haul.as_ref().map(|h| h.items.len())));
+    let brought = |h: &Haul| h.items.len() + h.kit.as_ref().map_or(0, |k| k.items().len());
+    last.set_if_neq(LastHaul(inv.haul.as_ref().map(brought)));
     let Some(haul) = inv.haul.as_ref().filter(|h| h.id != stash.last) else { return };
     stash.take(haul, &data);
     // The raid's fuel is burned, and the next load comes out of what is in the stash now.
@@ -226,21 +481,21 @@ fn put_away(
     if !out.is_empty() {
         info!("ship: {} machines ran out of fuel", out.len());
     }
-    info!("stash: {} stacks brought home ({})", haul.items.len(), if haul.out { "out" } else { "the link pocket" });
+    info!("stash: {} things brought home ({})", brought(haul), if haul.out { "out" } else { "the link pocket" });
     stash.keep(&cli);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vetf_sim::inventory::ItemKind;
+    use vetf_sim::inventory::{GridRef, ItemKind, Place};
 
     fn gauze(count: u16) -> Item {
         Item { uid: 1, kind: ItemKind::Heal("gauze".into()), count }
     }
 
     fn haul(id: u64, out: bool, items: Vec<Item>) -> Haul {
-        Haul { id, out, items }
+        Haul { id, out, items, kit: None }
     }
 
     fn dir(name: &str) -> std::path::PathBuf {
@@ -277,6 +532,135 @@ mod tests {
         assert_eq!(back, s);
         assert_eq!((back.items.len(), back.items().len()), (2, 1));
         let _ = std::fs::remove_dir_all(&at);
+    }
+
+    fn rules(d: &GameData) -> Rules<'_> {
+        Rules { data: d, frame: d.frame("android"), primary2: true, sidearm: true, loose: false }
+    }
+
+    /// Everything there is, on the robot and in the stash, stacks added up.
+    fn all(s: &Stash, d: &GameData) -> BTreeMap<String, u32> {
+        let mut out = BTreeMap::new();
+        let kit = s.kit(d);
+        for i in s.items().iter().chain(kit.items().into_iter().map(|(_, i)| i)) {
+            let kind = match &i.kind {
+                ItemKind::Gun { weapon, .. } => weapon.clone(),
+                ItemKind::Bag { id, .. } => id.clone(),
+                k => format!("{k:?}"),
+            };
+            *out.entry(kind).or_default() += i.count as u32;
+        }
+        out
+    }
+
+    /// The starter stash, with a gun, its magazine, an upgrade, a backpack, a heal and a full safe pocket on the robot.
+    fn packed_robot(d: &GameData) -> Stash {
+        let mut s = Stash::default();
+        assert!(s.start(d) && !s.start(d), "once");
+        let had = all(&s, d);
+        let r = rules(d);
+        let quick = |s: &mut Stash, f: &dyn Fn(&ItemKind) -> bool| {
+            let uid = s.items().iter().find(|i| f(&i.kind)).expect("the starter has one").uid;
+            s.apply(InvOp::Quick { uid }, &r).unwrap();
+        };
+        quick(&mut s, &|k| matches!(k, ItemKind::Rig(_)));
+        quick(&mut s, &|k| matches!(k, ItemKind::Bag { .. }));
+        quick(&mut s, &|k| matches!(k, ItemKind::Gun { weapon, .. } if weapon == "ar7_mako"));
+        quick(&mut s, &|k| matches!(k, ItemKind::Mag(m) if m.part == "mag_30"));
+        quick(&mut s, &|k| *k == ItemKind::Heal("field_dressing".into()));
+        let vial = s.items().iter().find(|i| i.kind == ItemKind::Heal("vial_1".into())).unwrap().uid;
+        let to = Place::Cell { grid: GridRef::Link, x: 0, y: 0, rotated: false };
+        s.apply(InvOp::Move { uid: vial, to }, &r).unwrap();
+        assert_eq!(all(&s, d), had, "nothing made, nothing lost");
+        s
+    }
+
+    #[test]
+    fn packing_the_robot_moves_things_and_makes_none() {
+        let d = GameData::embedded();
+        let mut s = packed_robot(&d);
+        let kit = s.kit(&d);
+        assert!(packed(&kit) && kit.bag_grid().is_some() && !kit.link.is_empty());
+        assert_eq!(kit.loaded[0], Some(0), "the gun has its magazine in");
+        // ids are never the same twice, and every item has its place
+        let mut ids: Vec<Uid> = s.items().iter().map(|i| i.uid).chain(kit.items().iter().map(|(_, i)| i.uid)).collect();
+        let n = ids.len();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), n);
+        let (g, over) = s.grid(&d);
+        assert_eq!((g.items.len(), over.len()), (s.items().len(), 0));
+        // what was put somewhere stays there; a refused move changes nothing
+        let p = g.items.iter().find(|p| matches!(p.item.kind, ItemKind::Tank(_))).unwrap();
+        let far = Place::Cell { grid: GridRef::Container, x: 9, y: 39, rotated: false };
+        let before = all(&s, &d);
+        s.apply(InvOp::Move { uid: p.item.uid, to: far }, &rules(&d)).unwrap();
+        let at = s.grid(&d).0.find(p.item.uid).map(|p| (p.x, p.y));
+        assert_eq!(at, Some((9, 39)));
+        let was = s.clone();
+        let no = Place::Cell { grid: GridRef::Container, x: 200, y: 39, rotated: false };
+        s.apply(InvOp::Move { uid: p.item.uid, to: no }, &rules(&d)).unwrap_err();
+        assert_eq!(s, was);
+        s.tidy(&d);
+        assert_eq!(all(&s, &d), before);
+        // and it is read back as it was
+        let back: Stash = ron::from_str(&ron::to_string(&s).unwrap()).unwrap();
+        assert_eq!((all(&back, &d), back.kit(&d)), (before, s.kit(&d)));
+    }
+
+    /// Out: what is on the robot is not in the stash while it is away. Home: it is on the robot again, with what it found.
+    #[test]
+    fn own_gear_goes_out_and_comes_home() {
+        let d = GameData::embedded();
+        let mut s = packed_robot(&d);
+        let had = all(&s, &d);
+        let kit = s.kit(&d);
+        s.go(7);
+        assert!(!packed(&s.kit(&d)), "it is out");
+        assert!(all(&s, &d).values().sum::<u32>() < had.values().sum::<u32>());
+        let back = Haul { id: 7, out: true, items: vec![], kit: Some(home(&kit, true, &d)) };
+        assert!(s.take(&back, &d));
+        assert_eq!(all(&s, &d), had);
+        assert!(!s.take(&back, &d) && !s.settle(&d), "once");
+        assert_eq!(s.extracts, 1);
+    }
+
+    #[test]
+    fn a_death_or_a_crash_keeps_only_the_safe_pocket() {
+        let d = GameData::embedded();
+        let left = |s: &Stash| {
+            let kit = s.kit(&d);
+            (packed(&kit), kit.link.items.iter().map(|p| p.item.kind.clone()).collect::<Vec<_>>())
+        };
+        let vial = (false, vec![ItemKind::Heal("vial_1".into())]);
+        let mut s = packed_robot(&d);
+        let (kit, stays) = (s.kit(&d), s.items());
+        s.go(7);
+        let mut crashed = s.clone();
+        s.take(&Haul { id: 7, out: false, items: vec![], kit: Some(home(&kit, false, &d)) }, &d);
+        assert_eq!(left(&s), vial);
+        assert_eq!(s.items(), stays, "what stayed at home is untouched");
+        assert!(crashed.settle(&d) && !crashed.settle(&d));
+        assert_eq!(left(&crashed), vial);
+        assert_eq!(crashed.items(), stays);
+    }
+
+    /// More than the stash holds: it is all still there, and comes in as room is made.
+    #[test]
+    fn a_full_stash_loses_nothing() {
+        let d = GameData::embedded();
+        let mut s = Stash::default();
+        let gun = || ItemKind::Gun { weapon: "ar7_mako".into(), parts: vec![], mag: None };
+        for _ in 0..45 {
+            s.put(&Item::new(0, gun()), &d);
+        }
+        let (g, over) = s.grid(&d);
+        assert_eq!((g.items.len(), over.len()), (40, 5));
+        let uid = g.items[0].item.uid;
+        s.apply(InvOp::Quick { uid }, &rules(&d)).unwrap();
+        let (g, over) = s.grid(&d);
+        assert_eq!((g.items.len(), over.len()), (40, 4), "one went onto the robot");
+        assert_eq!(s.items().len(), 44);
     }
 
     #[test]

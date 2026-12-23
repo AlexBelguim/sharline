@@ -22,7 +22,6 @@ pub(crate) mod room;
 pub(crate) mod sheet;
 mod ship;
 
-pub(crate) use front::{FrontArt, Slant};
 use crate::AppState;
 use crate::config::{Cli, Data};
 use crate::hub::console::play::{PendingVariant, apply_pending_variant};
@@ -37,6 +36,7 @@ use bevy::prelude::*;
 use bevy::text::EditableText;
 use field::{FieldEditor, FieldId};
 use front::Half;
+pub(crate) use front::{FrontArt, Slant};
 use vetf_net::MatchMode;
 
 pub struct MenuPlugin;
@@ -153,10 +153,12 @@ pub(crate) enum Page {
     Raid,
     Quests,
     Ship,
+    /// Opens the stash over the page they are on (`world_loot::screen`).
+    Stash,
 }
 
 impl Page {
-    const ALL: [Page; 3] = [Page::Raid, Page::Quests, Page::Ship];
+    const ALL: [Page; 4] = [Page::Raid, Page::Quests, Page::Ship, Page::Stash];
 
     /// The tab beside this one, stopping at the ends.
     fn step(self, delta: i32) -> Page {
@@ -206,7 +208,7 @@ impl NavItem {
         use NavItem as N;
         match (half, page) {
             (Half::Casual, _) => &[N::Loadout, N::Mode, N::Play, N::Join, N::Host, N::Quit],
-            (_, Page::Raid) => &[N::Loadout, N::Tabs, N::Play, N::Join, N::Host, N::Quit],
+            (_, Page::Raid | Page::Stash) => &[N::Loadout, N::Tabs, N::Play, N::Join, N::Host, N::Quit],
             (_, Page::Quests) => &[N::Loadout, N::Tabs, N::Quest, N::Play, N::Track, N::Quit],
             (_, Page::Ship) => &[N::Loadout, N::Tabs, N::Deck, N::Ship, N::Quit],
         }
@@ -748,6 +750,10 @@ fn nav_actions(
                 state.focus = state.start_item();
             }
             MenuAction::Mode(mode) => state.casual = mode,
+            MenuAction::Page(Page::Stash) => {
+                state.focus = Focus::Nav(NavItem::Tabs);
+                screens.push(Screen::Inventory);
+            }
             MenuAction::Page(page) => {
                 state.page = page;
                 state.focus = Focus::Nav(NavItem::Tabs);
@@ -906,7 +912,7 @@ mod tests {
         assert_eq!(N::ShipSide(2).row_step(1, Half::Extraction, Page::Ship), N::Quit);
         assert_eq!(
             (Page::Raid.step(-1), Page::Quests.step(1), Page::Ship.step(1)),
-            (Page::Raid, Page::Ship, Page::Ship)
+            (Page::Raid, Page::Ship, Page::Stash)
         );
     }
 
