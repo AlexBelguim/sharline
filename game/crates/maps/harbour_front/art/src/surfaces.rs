@@ -416,7 +416,7 @@ mod tests {
             assert!(dir.join(format!("{t}_{m}.png")).is_file(), "{t}_{m}.png is missing: run surfaces.py");
         }
         let (_, layout) = vetf_map_harbour_front::build_art();
-        let (art, _) = meshes_and_boxes(&layout, false);
+        let (art, ..) = meshes_and_boxes(&layout, false);
         let used = art.chunks.values().flat_map(|a| a.parts.keys()).filter_map(|&p| tile(p));
         for t in used {
             assert!(TILES.iter().any(|x| x.0 == t), "{t} is no tile");

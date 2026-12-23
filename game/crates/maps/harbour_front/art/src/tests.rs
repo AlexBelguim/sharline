@@ -394,7 +394,7 @@ fn export_the_layout() {
     drop(ship::separate(&mut layout));
     drop(lorries::separate(&mut layout));
     drop(steelwork::separate(&mut layout));
-    let (art, _) = meshes_and_boxes(&layout, false);
+    let (art, ..) = meshes_and_boxes(&layout, false);
     let mut bin: Vec<u8> = Vec::new();
     let mut parts = Vec::new();
     for (far, group) in [(false, art.site()), (true, art.far)] {

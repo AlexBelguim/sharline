@@ -161,7 +161,7 @@ mod tests {
     #[test]
     fn every_kit_box_gets_a_model_in_its_own_footprint() {
         let (_, layout) = vetf_map_harbour_front::build_art();
-        let (art, spots) = meshes_and_boxes(&layout, true);
+        let (art, spots, _) = gather(&layout, true, false);
         assert!(spots.len() > 200, "{}", spots.len());
         // leaving the boxes out takes exactly their own triangles away: none is drawn twice, none is lost
         let count = |a: &FrontMeshes| a.chunks.values().chain([&a.far]).map(ArtMesh::triangles).sum::<usize>();

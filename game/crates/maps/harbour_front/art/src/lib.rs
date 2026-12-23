@@ -17,6 +17,7 @@ pub mod fittings;
 mod furniture;
 pub mod gantry;
 mod lorries;
+mod outdoors;
 pub mod pieces;
 pub mod scenery;
 mod ship;
@@ -59,6 +60,7 @@ impl Plugin for Art {
                 animate,
                 boxes::place,
                 furniture::place,
+                outdoors::place,
                 steelwork::place,
                 lorries::place,
                 (surfaces::load, surfaces::finish, surfaces::dress).chain(),
@@ -105,7 +107,7 @@ pub fn build_art() -> FrontMeshes {
 }
 
 fn static_meshes(art: &vetf_map_harbour_front::layout::FrontArt) -> FrontMeshes {
-    let (mut m, _) = meshes_and_boxes(art, false);
+    let (mut m, ..) = meshes_and_boxes(art, false);
     let mut stand_ins = quay_cranes();
     ship::fixed(&mut stand_ins);
     for (key, chunk) in split(stand_ins) {
@@ -125,15 +127,29 @@ fn quay_cranes() -> ArtMesh {
 }
 
 /// The static art. With `apart`, the containers are left out of it and listed instead.
-fn meshes_and_boxes(art: &vetf_map_harbour_front::layout::FrontArt, apart: bool) -> (FrontMeshes, Vec<kit::BoxSpot>) {
-    let blank = || ArtMesh { boxes: apart.then(Vec::new), ..default() };
+fn meshes_and_boxes(
+    art: &vetf_map_harbour_front::layout::FrontArt,
+    apart: bool,
+) -> (FrontMeshes, Vec<kit::BoxSpot>, Vec<outdoors::Stand>) {
+    gather(art, apart, apart)
+}
+
+/// The static art, without the containers and without the outdoor models' things if those are wanted `apart`.
+fn gather(
+    art: &vetf_map_harbour_front::layout::FrontArt,
+    boxes: bool,
+    stands: bool,
+) -> (FrontMeshes, Vec<kit::BoxSpot>, Vec<outdoors::Stand>) {
+    let blank = || ArtMesh { boxes: boxes.then(Vec::new), stands: stands.then(Vec::new), ..default() };
     let mut site = blank();
     pieces::build(art, &mut site);
     let mut far = blank();
     scenery::build(&mut far);
     let mut spots = site.boxes.take().unwrap_or_default();
     spots.extend(far.boxes.take().unwrap_or_default());
-    (FrontMeshes { chunks: split(site), far }, spots)
+    let mut stands = site.stands.take().unwrap_or_default();
+    stands.extend(far.stands.take().unwrap_or_default());
+    (FrontMeshes { chunks: split(site), far }, spots, stands)
 }
 
 /// Cuts a mesh into chunks by each triangle's middle.
@@ -397,8 +413,9 @@ fn spawn(
     let parked = lorries::separate(&mut layout);
     let towers = steelwork::separate(&mut layout);
     let furniture = furniture::separate(&mut layout);
+    let outside = outdoors::separate(&mut layout);
     let has_sampling_room = sampling_room.is_some();
-    let (art, spots) = meshes_and_boxes(&layout, true);
+    let (art, spots, stands) = meshes_and_boxes(&layout, true);
     info!(
         "harbour front art: {} triangles in {} chunks, {} beyond",
         art.chunks.values().map(ArtMesh::triangles).sum::<usize>(),
@@ -471,8 +488,8 @@ fn spawn(
                 } else {
                     Color::linear_rgb(0.82, 0.94, 1.0)
                 },
-                intensity: lamps.lumens() * if p.z < 12.0 { 0.9 } else { 0.45 },
-                range: if p.z < 12.0 { 6.8 } else { 3.8 },
+                intensity: lamps.lumens() * 1.5,
+                range: if p.z < 12.0 { 7.5 } else { 6.0 },
                 inner_angle: 36.0_f32.to_radians(),
                 outer_angle: 72.0_f32.to_radians(),
                 shadow_maps_enabled: false,
@@ -532,6 +549,7 @@ fn spawn(
         ChildOf(root),
     ));
     furniture::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root, furniture);
+    outdoors::spawn(&mut commands, &server, root, outside, stands);
     steelwork::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root, towers);
     lorries::spawn(&mut commands, &server, &mut meshes, &mut materials, cel, root, parked);
     crate::harbour::sky::spawn(&mut commands, &mut meshes, &mut sky_materials, &data.sky, root);

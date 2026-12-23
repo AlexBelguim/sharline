@@ -98,6 +98,9 @@ pub struct ArtMesh {
     pub parts: BTreeMap<Paint, Part>,
     /// When set, `kit::container` notes its box here and draws nothing: for a map with box models of its own.
     pub boxes: Option<Vec<super::kit::BoxSpot>>,
+    /// When set, a map notes here what it has models for (what, its foot, its height or scale, its heading) instead of
+    /// drawing it.
+    pub stands: Option<Vec<(&'static str, Vec3, f32, f32)>>,
 }
 
 impl ArtMesh {
@@ -496,6 +499,9 @@ impl ArtMesh {
         if let (Some(mine), Some(theirs)) = (&mut self.boxes, &other.boxes) {
             mine.extend_from_slice(theirs);
         }
+        if let (Some(mine), Some(theirs)) = (&mut self.stands, &other.stands) {
+            mine.extend_from_slice(theirs);
+        }
     }
 
     pub fn triangles(&self) -> usize {
@@ -514,7 +520,11 @@ impl ArtMesh {
 
     /// Builds an object into this mesh: what `build` adds is marked as [`Self::set_flat`] does.
     pub fn object(&mut self, build: impl FnOnce(&mut ArtMesh)) {
-        let mut m = ArtMesh { boxes: self.boxes.as_ref().map(|_| Vec::new()), ..default() };
+        let mut m = ArtMesh {
+            boxes: self.boxes.as_ref().map(|_| Vec::new()),
+            stands: self.stands.as_ref().map(|_| Vec::new()),
+            ..default()
+        };
         build(&mut m);
         m.set_flat();
         self.append(&m);
