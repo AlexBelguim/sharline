@@ -80,6 +80,13 @@ MOCK = {f"mock_{k}": ("Turn this rough mock-up into a finished, highly detailed 
         "with the floating glossy black orb and the folded-up glass sight. Give the flat white parts real sculpted volume: thick faceted hull shells with crisp bevels, stepped edges, panel seams, vents, tiny screws and light wear; "
         "fill the black frame with dense finely engineered machinery, cables, cooling fins and brushed metal, and let the shells flow smoothly around the ring. One small blue accent light. Stylized hand-painted video game "
         "weapon, premium AAA quality, side view, front pointing right, plain dark navy blue studio background. No text, no logos.") for k in "abc"}
+# The approved minigun body with fronts where the energy gathers in open gaps (mini_front.py). Same size as the robot pictures.
+FRONT = {f"front_{k}": ("Finish this painting. Keep the white robot, its pose, both hands, and the whole body of the gun with the white ring and the black orb exactly as they are. Only the front of the gun and the leg behind it are still rough: paint them "
+         "to the same finished quality. The front is a rotating cage: " + t + " The arms are thick faceted white armour shells with closed chamfered ends, panel seams, small slots, screws and light wear, clamped in broad brushed steel bands, with small "
+         "steel teeth along the inner edges of the gap. The energy is a boiling electric blue plasma with a white hot core and fine lightning, and it lights up the shells around it. No gun barrels, no holes in the ends of the arms. "
+         "Stylized hand-painted video game art, high detail, plain dark navy blue studio. No text, no logos.")
+         for k, t in {"a": "five thick arms around one wide open middle filled with glowing gathered energy.", "b": "three pairs of arms, each pair with its own narrow open gap filled with glowing gathered energy.",
+                      "c": "five very thick short arms around one wide open middle filled with glowing gathered energy, short and extremely fat."}.items()}
 # Second SMG round (smg_mock2.py): flowing like a P90, the orb at the front, no sight.
 MOCK.update({f"mock_{k}": ("Turn this rough mock-up into a finished, highly detailed painting of the same short compact two-handed weapon. Its whole back end is one deep, rounded, solid block with a ribbed rubber pad that rests against the shoulder: no pistol grip hangs at the back and there is no gap behind or under it. The hands go through the two rounded holes in the middle, the trigger is in the front hole. Keep the exact overall silhouette, the smooth flowing curves, the two rounded hand holes, the swept grips, the long flat "
         "finned cooling block along the top and the round white ring with the floating glossy black orb at the front. Give the flat white parts real sculpted volume: thick smooth hull shells with crisp stepped edges, panel seams, vents, tiny "
@@ -151,13 +158,19 @@ if __name__ == "__main__":
             subprocess.run([sys.executable, os.path.join(ROOT, "tools", "comfy_gen.py"), "--prompt", MINI[n], "--out", out, "--w", "1344", "--h", "1024", "--seed", s,
                             "--ref", os.path.join(ROOT, "art/briefs/player_robots/painted/up_ref_a1.png"), "--ref", os.path.join(HERE, "raw", "mini_style.jpg"),
                             "--ref-boost", opt["--boost"], "--grounding-px", "768"], check=True)
+        for n in [k for k in FRONT if k in a]:
+            out = os.path.join(HERE, "raw", f"r8_{n}_b{opt['--boost']}_s{s}.png")
+            if os.path.exists(out): continue
+            room()
+            subprocess.run([sys.executable, os.path.join(ROOT, "tools", "comfy_gen.py"), "--prompt", FRONT[n], "--out", out, "--w", "1344", "--h", "1024", "--seed", s,
+                            "--ref", os.path.join(HERE, "raw", f"mini_{n}.jpg"), "--ref-boost", opt["--boost"], "--grounding-px", "768"], check=True)
         for n in [k for k in MOCK if k in a]:
             out = os.path.join(HERE, "raw", f"r8_{n}_b{opt['--boost']}_s{s}.png")
             if os.path.exists(out): continue
             room()
             subprocess.run([sys.executable, os.path.join(ROOT, "tools", "comfy_gen.py"), "--prompt", MOCK[n], "--out", out, "--w", "1344", "--h", "768", "--seed", s,
                             "--ref", os.path.join(HERE, "raw", f"smg_{n}.jpg"), "--ref-boost", opt["--boost"], "--grounding-px", "768"], check=True)
-        if a and all(k in PICK or k in HOLD or k in MOCK or k in MINI for k in a): continue
+        if a and all(k in PICK or k in HOLD or k in MOCK or k in MINI or k in FRONT for k in a): continue
         for ref in opt["--refs"].split(","):
             for n in [k for k in R if not a or k in a or k[0] in a]:
                 out = os.path.join(HERE, "raw", f"r8_{n}_{ref[:5]}_{opt['--view']}_s{s}.png")
