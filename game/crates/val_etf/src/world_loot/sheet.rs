@@ -24,6 +24,10 @@ pub(crate) enum Sample {
     Alone,
     /// The battle royale: no magazines.
     Royale,
+    /// The stash between raids, with the robot packed; scrolled and filtered; and as a new player finds it.
+    Stash,
+    StashParts,
+    StashNew,
 }
 
 #[derive(Component)]
@@ -147,7 +151,17 @@ fn draw(
     let mut k = Kit { d, uids: UidGen(1) };
     let bag = |id: &str| d.inventory.bag(id);
     let mut told = None;
+    let mut stash = None;
     let (inv, open) = match sample {
+        Sample::Stash | Sample::StashParts | Sample::StashNew => {
+            let s = crate::stash::sample(d, sample != Sample::StashNew);
+            let mut packing = super::screen::Packing::default();
+            packing.read(&s, d);
+            let (top, filter) = if sample == Sample::StashParts { (3, 2) } else { (0, 0) };
+            stash = Some(look::StashPage { top, filter, over: packing.over });
+            let kit = packing.kit.unwrap_or_else(|| unreachable!("it was just read"));
+            (kit.inv, kit.open)
+        }
         Sample::Drawer => {
             let inv = carried(&mut k, Some("rig_patrol"), bag("bag_daypack"), (2, 2));
             told = inv
@@ -200,10 +214,18 @@ fn draw(
             (inv, None)
         }
     };
-    let rules = rules_for(d, "android", MatchMode::Tdm);
+    let rules = rules_for(d, "android", MatchMode::Tdm, false);
     let rules = vetf_sim::inventory::raid::Rules { primary2: true, sidearm: true, ..rules };
-    let shown =
-        Shown { inv: &inv, open: open.as_ref(), rules: &rules, frame: "android", keys: ["B".into(), "4".into()] };
+    let full = inv.port(Port::Tank).is_some() as u8 as f32;
+    commands.insert_resource(Fuel(if stash.is_some() { full } else { 0.8 }));
+    let shown = Shown {
+        inv: &inv,
+        open: open.as_ref(),
+        rules: &rules,
+        frame: "android",
+        keys: ["B".into(), "4".into()],
+        stash,
+    };
     for (e, over) in &layers {
         commands.entity(e).with_children(|p| {
             if !over {
@@ -218,9 +240,13 @@ fn draw(
     }
 }
 
-fn bars(mut q: Query<(&mut Node, Has<FuelBar>), Or<(With<FuelBar>, With<SearchBar>)>>) {
+/// How full the pictured shield is.
+#[derive(Resource)]
+struct Fuel(f32);
+
+fn bars(full: Option<Res<Fuel>>, mut q: Query<(&mut Node, Has<FuelBar>), Or<(With<FuelBar>, With<SearchBar>)>>) {
     for (mut n, fuel) in &mut q {
-        n.width = px(if fuel { look::fuel_width(0.8) } else { look::BAR_W * 0.58 });
+        n.width = px(if fuel { look::fuel_width(full.as_ref().map_or(0.0, |f| f.0)) } else { look::BAR_W * 0.58 });
     }
 }
 
@@ -245,7 +271,7 @@ pub(crate) fn put_up(world: &mut World, sample: Sample) {
         Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() },
         GlobalZIndex(-10),
     ));
-    root(&mut world.commands());
+    root(&mut world.commands(), 40);
     world.flush();
     if !world.contains_resource::<UiFonts>() {
         error!("inventory sheet: no fonts");

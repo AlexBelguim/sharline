@@ -11,7 +11,7 @@ use vetf_net::MatchMode;
 
 pub(crate) type Sheet = (&'static str, fn(&mut World));
 
-pub(crate) const PAGES: [Sheet; 24] = [
+pub(crate) const PAGES: [Sheet; 27] = [
     ("menu_extraction", |w| front(w, Half::Extraction)),
     ("menu_casual", |w| front(w, Half::Casual)),
     ("menu_quests_first", |w| quest(w, 0)),
@@ -36,6 +36,9 @@ pub(crate) const PAGES: [Sheet; 24] = [
     ("bag_wreck", |w| bag(w, Bag::Wreck)),
     ("bag_alone", |w| bag(w, Bag::Alone)),
     ("bag_royale", |w| bag(w, Bag::Royale)),
+    ("stash", |w| bag(w, Bag::Stash)),
+    ("stash_parts", |w| bag(w, Bag::StashParts)),
+    ("stash_new", |w| bag(w, Bag::StashNew)),
 ];
 
 fn front(world: &mut World, half: Half) {

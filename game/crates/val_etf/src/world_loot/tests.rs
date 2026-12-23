@@ -160,6 +160,9 @@ fn a_raid_brings_home_what_was_found() {
         items.iter().filter(|i| i.kind == ItemKind::Key(id.into())).count()
     };
 
+    let count = |app: &App| app.world().resource::<crate::stash::Stash>().items().len();
+    let (had, hosts) = (count(&client), count(&host));
+
     raid(&mut host, true);
     settle(&mut [&mut host, &mut client], 10);
     find(&mut host);
@@ -167,8 +170,8 @@ fn a_raid_brings_home_what_was_found() {
     dead(&mut host, true);
     settle(&mut [&mut host, &mut client], 30);
     assert_eq!((keys(&client, "pocket"), keys(&client, "bay")), (1, 0), "they fell: the pocket only");
-    assert_eq!(client.world().resource::<crate::stash::Stash>().items().len(), 1, "none of the kit");
-    assert!(host.world().resource::<crate::stash::Stash>().items().is_empty(), "not the host's");
+    assert_eq!(count(&client), had + 1, "none of the kit");
+    assert_eq!(count(&host), hosts, "not the host's");
 
     // The next raid: out this time.
     dead(&mut host, false);
@@ -180,13 +183,85 @@ fn a_raid_brings_home_what_was_found() {
     settle(&mut [&mut host, &mut client], 30);
     assert_eq!((keys(&client, "pocket"), keys(&client, "bay")), (2, 1), "out: all they found");
     let stash = client.world().resource::<crate::stash::Stash>();
-    assert_eq!((stash.items().len(), stash.extracts), (3, 1));
+    assert_eq!((stash.items().len(), stash.extracts), (had + 3, 1));
 
     // Time runs out on the host's own player: a raid without anything found.
     raid(&mut host, false);
     settle(&mut [&mut host, &mut client], 30);
-    assert!(host.world().resource::<crate::stash::Stash>().items().is_empty());
+    assert_eq!(count(&host), hosts);
     assert!(dir.join(crate::stash::FILE).is_file(), "saved");
+
+    drop((host, client));
+    let _ = std::fs::remove_dir_all(&dir);
+    // SAFETY: as above.
+    unsafe { std::env::remove_var("VETF_CONFIG_DIR") };
+}
+
+/// What a joined client packed onto the robot is what it carries in the raid; it is out of its stash while it is away,
+/// and a death leaves only what was in the safe pocket.
+#[test]
+fn own_gear_goes_into_the_raid_and_is_lost_with_the_robot() {
+    let _only_us = crate::user_config::TEST_CONFIG_DIR.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = std::env::temp_dir().join(format!("vetf_app_tests_own_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    // SAFETY: tests that touch VETF_CONFIG_DIR hold TEST_CONFIG_DIR while they run.
+    unsafe { std::env::set_var("VETF_CONFIG_DIR", &dir) };
+
+    let port = free_port();
+    let cli = Cli { host: Some("range".into()), live: true, loot: true, port: Some(port), ..Cli::default() };
+    let mut host = headless(cli);
+    assert!(run(&mut [&mut host], 600, |a| state(a[0]) == AppState::InGame), "the host never got in game");
+    let mut client = headless(Cli { join: Some(format!("127.0.0.1:{port}")), ..Cli::default() });
+    assert!(run(&mut [&mut host, &mut client], 900, |a| state(a[1]) == AppState::InGame), "the client never joined");
+    settle(&mut [&mut host, &mut client], 30);
+    let (me, _) = client_player(&mut host, &mut client);
+
+    let d = vetf_sim::GameData::embedded();
+    let packed = crate::stash::sample(&d, true);
+    let kinds = |inv: &vetf_sim::inventory::RaidInv| {
+        let mut all: Vec<String> = inv
+            .items()
+            .iter()
+            .filter(|(_, i)| !matches!(i.kind, ItemKind::Bag { .. }))
+            .map(|(at, i)| format!("{at:?} {:?} {}", i.kind, i.count))
+            .collect();
+        all.sort();
+        all
+    };
+    let kit = kinds(&packed.kit(&d));
+    let stays = packed.items();
+    assert!(kit.len() > 5, "a gun, its magazines, a heal and more: {kit:?}");
+    *client.world_mut().resource_mut::<crate::stash::Stash>() = packed;
+
+    let phase = |host: &mut App, phase: vetf_net::MatchPhase| {
+        let world = host.world_mut();
+        let mut q = world.query::<&mut MatchState>();
+        q.iter_mut(world).for_each(|mut m| (m.settings.raid, m.phase) = (true, phase));
+    };
+    phase(&mut host, vetf_net::MatchPhase::Lobby);
+    settle(&mut [&mut host, &mut client], 30);
+    phase(&mut host, vetf_net::MatchPhase::Live);
+    settle(&mut [&mut host, &mut client], 30);
+    let world = client.world_mut();
+    let mut q = world.query::<&PlayerInventory>();
+    let inv = q.iter(world).find(|p| p.player == me).expect("the client's own");
+    assert!(inv.own.is_some(), "in with their own gear");
+    assert_eq!(kinds(&inv.inv), kit);
+    let stash = client.world().resource::<crate::stash::Stash>();
+    assert!(!vetf_sim::inventory::kit::packed(&stash.kit(&d)), "it is out of the stash");
+    assert_eq!(stash.items(), stays);
+
+    {
+        let world = host.world_mut();
+        let mut q = world.query::<(&PlayerId, &mut Vitals)>();
+        let (_, mut v) = q.iter_mut(world).find(|(p, _)| p.0 == me).expect("on the host");
+        (v.health.dead, v.awaiting_respawn) = (true, true);
+    }
+    settle(&mut [&mut host, &mut client], 30);
+    let stash = client.world().resource::<crate::stash::Stash>();
+    let pocket: Vec<String> = kit.iter().filter(|k| k.contains("Link")).cloned().collect();
+    assert_eq!(kinds(&stash.kit(&d)), pocket);
+    assert_eq!((stash.items(), stash.extracts), (stays, 0));
 
     drop((host, client));
     let _ = std::fs::remove_dir_all(&dir);

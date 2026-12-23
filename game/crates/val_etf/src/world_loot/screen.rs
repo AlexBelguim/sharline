@@ -16,10 +16,13 @@
 //! - **No magazines** (the battle royale, `RaidInv::loose_rounds`; DESIGN_DELTAS 98): no magazine pockets, a gun shows
 //!   its own magazine's estimate, and rounds lie loose in the grids for the reloads.
 //!
+//! - **The stash** (the menu's Stash tab, and INVENTORY in a raid's lobby): the same screen with the stash as the open
+//!   container ([`Packing`]). Its moves run at once, by the same rules, and are saved (`stash.rs`); the wheel scrolls it.
+//!
 //! The screen only draws [`PlayerInventory`] (replicated to its owner only) and sends requests: the verdicts the
 //! highlight shows are the same rules run on a copy (`RaidInv::apply`).
 
-use super::look::{self, BAR_W, Builder, C, FuelBar, SearchBar, Shown};
+use super::look::{self, BAR_W, Builder, C, FuelBar, SearchBar, Shown, StashPage};
 use crate::client::{BindDevices, LocalControl};
 use crate::config::Data;
 use crate::hud_pieces::style::sentence;
@@ -27,6 +30,7 @@ use crate::loadout::inv_images::InvImages;
 use crate::menu::FrontArt;
 use crate::screens::{Screen, ScreenRoot, Screens};
 use crate::settings::{Action, Settings};
+use crate::stash::Stash;
 use crate::ui_kit::*;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
@@ -41,9 +45,11 @@ pub struct InventoryScreenPlugin;
 
 impl Plugin for InventoryScreenPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<InvUi>().add_systems(
+        app.init_resource::<InvUi>().init_resource::<Packing>().add_systems(
             Update,
-            (toggle, build, mouse, overlay, over).chain().run_if(in_state(crate::AppState::InGame)),
+            (prepare, toggle.run_if(in_state(crate::AppState::InGame)), build, mouse, overlay, over)
+                .chain()
+                .run_if(in_state(crate::AppState::InGame).or_else(in_state(crate::AppState::MainMenu))),
         );
     }
 }
@@ -82,6 +88,9 @@ pub enum Spot {
     Ground,
     /// Over nothing (a drop there is no move).
     Nothing,
+    /// The stash's filter (0: all of it), and its Tidy.
+    Filter(u8),
+    Tidy,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -121,10 +130,15 @@ enum Shows {
     Menu(Menu, Option<usize>),
 }
 
+type Built = (u32, Option<(u32, Grid, Vec<Uid>, Option<Uid>)>, Option<(u8, u8)>);
+
 #[derive(Resource, Default)]
 struct InvUi {
     /// What the screen was built from: the inventory's rev and the container as it was seen.
-    built: Option<(u32, Option<(u32, Grid, Vec<Uid>, Option<Uid>)>)>,
+    built: Option<Built>,
+    /// The stash's first row shown, and what is picked out of it.
+    scroll: u8,
+    filter: u8,
     regions: Vec<Region>,
     drag: Option<Drag>,
     /// The press, before it turns into a drag (where, what).
@@ -252,8 +266,14 @@ fn displaced(op: &InvOp, before: &RaidInv, after: &RaidInv) -> bool {
         .any(|(p, i)| now.iter().find(|(_, j)| j.uid == i.uid).is_none_or(|(q, j)| *q != p || j.count != i.count))
 }
 
-pub(super) fn rules_for<'a>(data: &'a GameData, frame: &str, mode: MatchMode) -> vetf_sim::inventory::raid::Rules<'a> {
-    let slots = data.rules.weapon_slots.get(mode);
+/// `raid`: an extraction raid (its weapon slots are its own, whatever `mode` it is hosted in).
+pub(super) fn rules_for<'a>(
+    data: &'a GameData,
+    frame: &str,
+    mode: MatchMode,
+    raid: bool,
+) -> vetf_sim::inventory::raid::Rules<'a> {
+    let slots = data.rules.weapon_slots.carried(mode, raid);
     vetf_sim::inventory::raid::Rules {
         data,
         frame: data.frame(frame),
@@ -303,6 +323,7 @@ fn menu_for(
     inv: &RaidInv,
     open: Option<&ContainerView>,
     rules: &vetf_sim::inventory::raid::Rules,
+    stash: bool,
 ) -> Vec<(&'static str, InvOp)> {
     let uid = item.uid;
     let theirs = matches!(at, Place::Cell { grid: GridRef::Container, .. });
@@ -313,18 +334,133 @@ fn menu_for(
     if theirs {
         rows.push(("Take", InvOp::Quick { uid }));
     } else if open.is_some() {
-        rows.push(("Move across", InvOp::Quick { uid }));
+        rows.push((if stash { "Put in the stash" } else { "Move across" }, InvOp::Quick { uid }));
     }
     if matches!(&item.kind, ItemKind::Mag(m) if m.rounds > 0) && !theirs && !inv.loose_rounds {
         rows.push(("Take the rounds out", InvOp::Unload { mag: uid }));
     }
-    if !theirs {
+    if !theirs && !stash {
         rows.push(("Drop", InvOp::Drop { uid }));
     }
     rows
 }
 
 // ---------------------------------------------------------------------------------------------- open and close
+
+/// The stash as the screen shows it, read again whenever it changes.
+#[derive(Resource, Default)]
+pub(super) struct Packing {
+    /// The player is between raids (the menu, or a raid's lobby): the screen is the stash's.
+    pub on: bool,
+    pub kit: Option<PlayerInventory>,
+    /// Things that do not fit in the stash's grid.
+    pub over: usize,
+    /// Goes up with every reading.
+    rev: u32,
+}
+
+impl Packing {
+    pub fn read(&mut self, stash: &Stash, data: &GameData) {
+        let (grid, over) = stash.grid(data);
+        self.rev = self.rev.wrapping_add(1);
+        self.over = over.len();
+        let seen = grid.items.iter().map(|p| p.item.uid).collect();
+        let open = ContainerView {
+            id: 0,
+            of: 0,
+            name: "Stash".into(),
+            tier: None,
+            look: vetf_sim::inventory::world::ContainerLook::Prop,
+            grid,
+            seen,
+            search: Search::default(),
+        };
+        let inv = RaidInv { rev: self.rev, ..stash.kit(data) };
+        self.kit =
+            Some(PlayerInventory { player: 0, inv, open: Some(open), refused: None, done: 0, haul: None, own: None });
+    }
+}
+
+/// Whether the screen is the stash's, and what is in it.
+fn prepare(
+    state: Res<State<crate::AppState>>,
+    matches: Query<&MatchState>,
+    stash: Res<Stash>,
+    data: Res<Data>,
+    mut screens: ResMut<Screens>,
+    mut packing: ResMut<Packing>,
+) {
+    let on = match state.get() {
+        crate::AppState::MainMenu => true,
+        _ => matches.iter().next().is_some_and(|m| m.settings.raid && m.phase == MatchPhase::Lobby),
+    };
+    if packing.on != on {
+        packing.on = on;
+        // the raid starts: the stash is behind them
+        if screens.contains(Screen::Inventory) {
+            screens.remove(Screen::Inventory);
+        }
+    }
+    if on && screens.contains(Screen::Inventory) && (packing.kit.is_none() || stash.is_changed()) {
+        packing.read(&stash, &data);
+    }
+}
+
+/// What the screen is about: the player's inventory in the match, or the stash and the robot between raids.
+#[derive(bevy::ecs::system::SystemParam)]
+struct Source<'w, 's> {
+    me: Mine<'w, 's>,
+    invs: Query<'w, 's, &'static PlayerInventory>,
+    matches: Query<'w, 's, &'static MatchState>,
+    packing: Res<'w, Packing>,
+    active: Res<'w, crate::loadout::ActiveLoadout>,
+}
+
+impl Source<'_, '_> {
+    fn inventory(&self) -> Option<&PlayerInventory> {
+        if self.packing.on { self.packing.kit.as_ref() } else { my_inventory(&self.me, &self.invs) }
+    }
+
+    /// The frame the player is, the match's mode, and whether it is a raid.
+    fn who(&self) -> (String, MatchMode, bool) {
+        if self.packing.on {
+            return (self.active.0.frame.clone(), MatchMode::Tdm, true);
+        }
+        let frame = self.me.iter().next().map(|(_, l, _)| l.0.frame.clone()).unwrap_or_default();
+        let m = self.matches.iter().next();
+        (frame, m.map_or(MatchMode::Ffa, |m| m.mode), m.is_some_and(|m| m.settings.raid))
+    }
+
+    /// How full the shield is.
+    fn fuel(&self) -> f32 {
+        if self.packing.on {
+            let worn = self.packing.kit.as_ref().is_some_and(|k| k.inv.port(Port::Tank).is_some());
+            return worn as u8 as f32;
+        }
+        self.me.iter().next().map_or(0.0, |(_, l, v)| v.shield.fuel / l.0.tank.capacity.max(1.0))
+    }
+}
+
+/// Runs the moves: the host does in a match, the stash itself between raids.
+#[derive(bevy::ecs::system::SystemParam)]
+struct Mover<'w, 's> {
+    senders: Query<'w, 's, &'static mut MessageSender<InvRequest>, With<Client>>,
+    stash: ResMut<'w, Stash>,
+    cli: Res<'w, crate::config::Cli>,
+}
+
+impl Mover<'_, '_> {
+    fn run(&mut self, ui: &mut InvUi, packing: bool, op: InvOp, rules: &vetf_sim::inventory::raid::Rules) {
+        if !packing {
+            send(&mut self.senders, ui, op);
+            return;
+        }
+        match self.stash.apply(op, rules) {
+            Ok(()) => self.stash.keep(&self.cli),
+            Err(why) => ui.flash = Some((sentence(why.label()), 1.6)),
+        }
+    }
+}
 
 type Mine<'w, 's> = Query<'w, 's, (&'static PlayerId, &'static PlayerLoadout, &'static Vitals), With<Controlled>>;
 
@@ -351,7 +487,11 @@ fn toggle(
     mut screens: ResMut<Screens>,
     mut ui: ResMut<InvUi>,
     mut senders: Query<&mut MessageSender<InvRequest>, With<Client>>,
+    packing: Res<Packing>,
 ) {
+    if packing.on {
+        return;
+    }
     let mine = my_inventory(&me, &invs);
     let alive = me.iter().next().is_some_and(|(_, _, v)| !v.health.dead);
     let open_now = screens.contains(Screen::Inventory);
@@ -400,12 +540,12 @@ fn toggle(
 // ---------------------------------------------------------------------------------------------- building
 
 /// The screen's root: the dimmed game, and the 1920 x 1080 frame with what is built and what lies over it.
-pub(super) fn root(commands: &mut Commands) -> Entity {
+pub(super) fn root(commands: &mut Commands, z: i32) -> Entity {
     let full = || Node { width: px(REF_WIDTH), height: px(REF_HEIGHT), ..abs(Some(0.0), None, Some(0.0), None) };
     commands
         .spawn((
             ScreenRoot(Screen::Inventory),
-            GlobalZIndex(40),
+            GlobalZIndex(z),
             Node {
                 position_type: PositionType::Absolute,
                 width: percent(100),
@@ -453,12 +593,6 @@ impl Paint<'_> {
     }
 }
 
-/// The frame the player is and the match's mode.
-fn who(me: &Mine, matches: &Query<&MatchState>) -> (String, MatchMode) {
-    let frame = me.iter().next().map(|(_, l, _)| l.0.frame.clone()).unwrap_or_default();
-    (frame, matches.iter().next().map_or(MatchMode::Ffa, |m| m.mode))
-}
-
 /// Builds the screen when it opens and again whenever the inventory or the open container changes.
 #[allow(clippy::too_many_arguments)]
 fn build(
@@ -466,30 +600,32 @@ fn build(
     screens: Res<Screens>,
     paint: Paint,
     settings: Res<Settings>,
-    me: Mine,
-    invs: Query<&PlayerInventory>,
-    matches: Query<&MatchState>,
+    from: Source,
     roots: Query<&ScreenRoot>,
     bodies: Query<Entity, With<Body>>,
     mut ui: ResMut<InvUi>,
 ) {
     let shown = roots.iter().any(|r| r.0 == Screen::Inventory);
     if screens.top() != Some(Screen::Inventory) {
-        if !screens.contains(Screen::Inventory) {
+        if !screens.contains(Screen::Inventory) && ui.built.is_some() {
             ui.built = None;
+            (ui.drag, ui.press, ui.menu, ui.rest) = (None, None, None, None);
         }
         return;
     }
-    let (Some(fonts), Some(inv)) = (paint.fonts.as_deref(), my_inventory(&me, &invs)) else { return };
-    let key = (inv.inv.rev, inv.open.as_ref().map(|o| (o.id, o.grid.clone(), o.seen.clone(), o.search.item)));
+    let (Some(fonts), Some(inv)) = (paint.fonts.as_deref(), from.inventory()) else { return };
+    let packing = from.packing.on;
+    let page = packing.then_some((ui.scroll, ui.filter));
+    let key = (inv.inv.rev, inv.open.as_ref().map(|o| (o.id, o.grid.clone(), o.seen.clone(), o.search.item)), page);
     if shown && ui.built.as_ref() == Some(&key) {
         return;
     }
     if !shown {
-        root(&mut commands);
+        // (over the lobby; in a match under what opens over it)
+        root(&mut commands, if packing { 100 + 10 * screens.iter().count() as i32 } else { 40 });
     }
-    let (frame, mode) = who(&me, &matches);
-    let rules = rules_for(&paint.data, &frame, mode);
+    let (frame, mode, raid) = from.who();
+    let rules = rules_for(&paint.data, &frame, mode, raid);
     let bind = |a: Action| settings.keybinds.slot(a, 0).map(|b| b.label()).unwrap_or_default();
     let view = Shown {
         inv: &inv.inv,
@@ -497,6 +633,7 @@ fn build(
         rules: &rules,
         frame: &frame,
         keys: [bind(Action::Heal), bind(Action::ThrowWheel)],
+        stash: page.map(|(top, filter)| StashPage { top, filter, over: from.packing.over }),
     };
     for e in &bodies {
         let mut b = paint.builder(fonts);
@@ -590,22 +727,33 @@ fn mouse(
     buttons: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,
     data: Res<Data>,
-    me: Mine,
-    invs: Query<&PlayerInventory>,
-    matches: Query<&MatchState>,
+    from: Source,
     mut ui: ResMut<InvUi>,
-    mut senders: Query<&mut MessageSender<InvRequest>, With<Client>>,
+    mut mover: Mover,
+    mut wheel: MessageReader<bevy::input::mouse::MouseWheel>,
 ) {
+    let turned_by: f32 = wheel.read().map(|w| w.y).sum();
     if screens.top() != Some(Screen::Inventory) {
         ui.menu = None;
         return;
     }
-    let Some(mine) = my_inventory(&me, &invs) else { return };
+    let Some(mine) = from.inventory() else { return };
     let Some(pos) = cursor(&windows, scale.0) else { return };
+    let packing = from.packing.on;
     let data = &**data;
     let (inv, open) = (&mine.inv, mine.open.as_ref());
-    let (frame, mode) = who(&me, &matches);
-    let rules = rules_for(data, &frame, mode);
+    let (frame, mode, raid) = from.who();
+    let rules = rules_for(data, &frame, mode, raid);
+    if packing
+        && turned_by != 0.0
+        && let Some(o) = open
+    {
+        let to = (ui.scroll as i32 - turned_by.signum() as i32 * 2).clamp(0, look::last_top(&o.grid) as i32) as u8;
+        if ui.scroll != to {
+            ui.scroll = to;
+            ui.menu = None;
+        }
+    }
     let ctrl = keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]);
     let alt = keys.any_pressed([KeyCode::AltLeft, KeyCode::AltRight]);
     let under = match hit(&ui.regions, pos, true) {
@@ -618,17 +766,18 @@ fn mouse(
         d.rotated = !d.rotated;
     }
     if keys.just_pressed(KeyCode::Delete)
+        && !packing
         && ui.drag.is_none()
         && let Some((item, _)) = under
         && inv.item(item.uid).is_some()
     {
-        send(&mut senders, &mut ui, InvOp::Drop { uid: item.uid });
+        mover.run(&mut ui, packing, InvOp::Drop { uid: item.uid }, &rules);
         return;
     }
     if buttons.just_pressed(MouseButton::Right) && ui.drag.is_none() {
         ui.press = None;
         ui.menu = under
-            .map(|(item, at)| Menu { pos, rows: menu_for(item, at, inv, open, &rules) })
+            .map(|(item, at)| Menu { pos, rows: menu_for(item, at, inv, open, &rules, packing) })
             .filter(|m| !m.rows.is_empty());
         return;
     }
@@ -637,15 +786,20 @@ fn mouse(
         if let Some(m) = ui.menu.take() {
             let row = look::menu_rows(m.pos, m.rows.len()).iter().position(|r| r.contains(pos));
             if let Some((_, op)) = row.and_then(|i| m.rows.get(i)) {
-                send(&mut senders, &mut ui, *op);
+                mover.run(&mut ui, packing, *op, &rules);
             }
             return;
         }
         match (under, hit(&ui.regions, pos, false)) {
             (Some((item, at)), _) => ui.press = Some((pos, Spot::Item { uid: item.uid, at })),
-            (None, Some(Spot::TakeAll)) => send(&mut senders, &mut ui, InvOp::TakeAll),
+            (None, Some(Spot::TakeAll)) => mover.run(&mut ui, packing, InvOp::TakeAll, &rules),
             (None, Some(Spot::Close)) => {
                 screens.pop();
+            }
+            (None, Some(Spot::Filter(k))) => ui.filter = k,
+            (None, Some(Spot::Tidy)) => {
+                mover.stash.tidy(data);
+                mover.stash.keep(&mover.cli);
             }
             _ => {}
         }
@@ -672,7 +826,7 @@ fn mouse(
                     _ => None,
                 };
                 if let Some(op) = op {
-                    send(&mut senders, &mut ui, op);
+                    mover.run(&mut ui, packing, op, &rules);
                 }
             }
             return;
@@ -684,7 +838,7 @@ fn mouse(
             op_for(&d, spot, over.and_then(|u| find_item(inv, open, u)), find_item(inv, open, d.uid))
         };
         if let Some(op) = op {
-            send(&mut senders, &mut ui, op);
+            mover.run(&mut ui, packing, op, &rules);
         }
     }
 }
@@ -735,9 +889,7 @@ fn overlay(
     windows: Query<&Window, With<PrimaryWindow>>,
     scale: Res<UiScale>,
     data: Res<Data>,
-    me: Mine,
-    invs: Query<&PlayerInventory>,
-    matches: Query<&MatchState>,
+    from: Source,
     mut ui: ResMut<InvUi>,
     mut light: Query<(&mut Node, &mut Visibility, &mut BackgroundColor, &mut BorderColor), With<Highlight>>,
     mut bars: Query<(&mut Node, Has<FuelBar>), (Or<(With<SearchBar>, With<FuelBar>)>, Without<Highlight>)>,
@@ -746,7 +898,7 @@ fn overlay(
     if screens.top() != Some(Screen::Inventory) {
         return;
     }
-    let Some(mine) = my_inventory(&me, &invs) else { return };
+    let Some(mine) = from.inventory() else { return };
     let data = &**data;
     // A refusal says why.
     if let Some((seq, why)) = mine.refused
@@ -771,15 +923,15 @@ fn overlay(
         let Search { item, t, total } = o.search;
         if item.is_some() && total > 0.0 { (t / total).clamp(0.0, 1.0) } else { 0.0 }
     });
-    let fuel = me.iter().next().map_or(0.0, |(_, l, v)| v.shield.fuel / l.0.tank.capacity.max(1.0));
+    let fuel = from.fuel();
     for (mut n, is_fuel) in &mut bars {
         let want = px(if is_fuel { look::fuel_width(fuel) } else { BAR_W * search });
         if n.width != want {
             n.width = want;
         }
     }
-    let (frame, mode) = who(&me, &matches);
-    let rules = rules_for(data, &frame, mode);
+    let (frame, mode, raid) = from.who();
+    let rules = rules_for(data, &frame, mode, raid);
     let shown = ui
         .drag
         .zip(cursor(&windows, scale.0))
@@ -811,14 +963,13 @@ fn over(
     windows: Query<&Window, With<PrimaryWindow>>,
     scale: Res<UiScale>,
     paint: Paint,
-    me: Mine,
-    invs: Query<&PlayerInventory>,
+    from: Source,
     mut ui: ResMut<InvUi>,
     layer: Query<Entity, With<Over>>,
     mut ghosts: Query<&mut Node, With<Ghost>>,
 ) {
     let pos = cursor(&windows, scale.0).filter(|_| screens.top() == Some(Screen::Inventory));
-    let (Some(pos), Some(mine), Some(fonts)) = (pos, my_inventory(&me, &invs), paint.fonts.as_deref()) else {
+    let (Some(pos), Some(mine), Some(fonts)) = (pos, from.inventory(), paint.fonts.as_deref()) else {
         ui.rest = None;
         ui.shows = Shows::Nothing;
         return;
@@ -991,7 +1142,7 @@ mod tests {
         assert_eq!(equip_op(&dot, at, &inv, None, &r), None, "no gun");
         let (scrap, at) = put(&mut inv, ItemKind::Material("scrap".into()), 2);
         assert_eq!(equip_op(&scrap, at, &inv, None, &r), None);
-        let rows = menu_for(&scrap, at, &inv, None, &r);
+        let rows = menu_for(&scrap, at, &inv, None, &r, false);
         assert_eq!(rows, [("Drop", InvOp::Drop { uid: scrap.uid })]);
     }
 

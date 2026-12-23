@@ -57,6 +57,34 @@ const FUEL_W: f32 = 140.0;
 #[derive(Component)]
 pub(super) struct SearchBar;
 
+/// The stash's part of the screen: its first row shown, the picked filter, and how many things did not fit.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct StashPage {
+    pub top: u8,
+    pub filter: u8,
+    pub over: usize,
+}
+
+/// The stash's window: where its grid starts and how many rows show.
+const STASH_TOP: f32 = 180.0;
+const STASH_ROWS: u8 = 14;
+
+/// The last row the stash scrolls to.
+pub(super) fn last_top(g: &Grid) -> u8 {
+    g.h.saturating_sub(STASH_ROWS)
+}
+
+/// The stash's filters, by name, and how wide the name is.
+const FILTERS: [(&str, f32, &[Category]); 7] = [
+    ("All", 20.0, &Category::ALL),
+    ("Guns", 40.0, &[Category::Guns]),
+    ("Parts", 43.0, &[Category::Parts]),
+    ("Ammo", 51.0, &[Category::Mags, Category::Rounds]),
+    ("Heals", 44.0, &[Category::Meds]),
+    ("Gear", 37.0, &[Category::Gear, Category::Throw, Category::Keys]),
+    ("Ship", 35.0, &[Category::Materials]),
+];
+
 #[derive(Component)]
 pub(super) struct FuelBar;
 
@@ -395,6 +423,8 @@ pub(super) struct Shown<'a> {
     pub frame: &'a str,
     /// The keys of the heal ring and the throw ring.
     pub keys: [String; 2],
+    /// The stash is open (between raids).
+    pub stash: Option<StashPage>,
 }
 
 /// Builds the screen and lists the regions the mouse hits.
@@ -599,18 +629,29 @@ impl Builder<'_> {
         ));
         p.spawn((Node { column_gap: px(10), ..abs(None, Some(64.0), Some(28.0), None) }, Pickable::IGNORE))
             .with_children(|c| {
-                c.spawn(fonts.text("Close", Face::Body, 600, 19.0, PAPER, 0.0));
+                c.spawn(fonts.text(
+                    if s.stash.is_some() { "Back" } else { "Close" },
+                    Face::Body,
+                    600,
+                    19.0,
+                    PAPER,
+                    0.0,
+                ));
                 c.spawn(fonts.text("Esc", Face::Body, 500, 19.0, MID, 0.0));
             });
         self.region(1750.0, 18.0, 122.0, 46.0, Spot::Close);
+        let keys: &[(&str, &str)] = if s.stash.is_some() { &STASH_KEYS } else { &KEYS };
         self.robot(p, s);
         self.carried(p, s);
-        self.beside(p, s);
+        match (s.stash, s.open) {
+            (Some(page), Some(o)) => self.stash(p, &o.grid, page, s.inv),
+            _ => self.beside(p, s),
+        }
         p.spawn((abs(Some(LEFT), None, Some(1042.0), None), Pickable::IGNORE)).with_children(|c| {
-            for (key, what) in KEYS {
-                c.spawn((fonts.text(key, Face::Body, 600, 16.0, PAPER, 0.0), TextLayout::no_wrap()));
+            for (key, what) in keys {
+                c.spawn((fonts.text(*key, Face::Body, 600, 16.0, PAPER, 0.0), TextLayout::no_wrap()));
                 c.spawn((
-                    fonts.text(what, Face::Body, 500, 16.0, MID, 0.0),
+                    fonts.text(*what, Face::Body, 500, 16.0, MID, 0.0),
                     TextLayout::no_wrap(),
                     Node { margin: UiRect { left: px(6), right: px(26), ..default() }, ..default() },
                 ));
@@ -737,11 +778,16 @@ impl Builder<'_> {
         let c = box_cell(&o.grid);
         self.grid(p, (RIGHT, BOX_TOP), c, &o.grid, GridRef::Container, Some(&o.seen));
         let y = BOX_TOP + o.grid.h as f32 * c + 24.0;
+        self.button(p, y, "Take all", Spot::TakeAll);
+    }
+
+    /// The page's orange button, at the right column's left edge.
+    fn button(&mut self, p: &mut ChildSpawnerCommands, y: f32, label: &str, spot: Spot) {
         let w = 142.0;
         let mut b = p.spawn((
             Node { justify_content: JustifyContent::Center, align_items: AlignItems::Center, ..at(RIGHT, y, w, 54.0) },
             children![(
-                fonts.text("Take all", Face::Display, 700, 27.0, Color::srgb(0.098, 0.039, 0.008), 0.0),
+                self.fonts.text(label, Face::Display, 700, 27.0, Color::srgb(0.098, 0.039, 0.008), 0.0),
                 TextLayout::no_wrap()
             )],
         ));
@@ -749,9 +795,105 @@ impl Builder<'_> {
             Some(m) => b.insert(m.clone()),
             None => b.insert(BackgroundColor(SIGNAL)),
         };
-        self.region(RIGHT, y, w, 54.0, Spot::TakeAll);
+        self.region(RIGHT, y, w, 54.0, spot);
+    }
+
+    /// The stash: its filters, the rows of its grid that show, and what taking the robot out would cost.
+    fn stash(&mut self, p: &mut ChildSpawnerCommands, g: &Grid, page: StashPage, inv: &RaidInv) {
+        let fonts = self.fonts;
+        let top = page.top.min(last_top(g));
+        let rows = STASH_ROWS.min(g.h);
+        let (w, h) = (g.w as f32 * C, rows as f32 * C);
+        p.spawn(big(fonts, RIGHT, 78.0, "Stash", 40.0));
+        let mut x = RIGHT;
+        for (k, (name, long, _)) in FILTERS.iter().enumerate() {
+            let on = k == page.filter as usize;
+            p.spawn(words(fonts, x, 138.0, *name, 18.0, if on { PAPER } else { MID }));
+            if on {
+                p.spawn(fill(x, 163.0, *long, 3.0, SIGNAL));
+            }
+            self.region(x - 10.0, 132.0, long + 20.0, 36.0, Spot::Filter(k as u8));
+            x += long + 28.0;
+        }
+        p.spawn(words(fonts, RIGHT + w - 40.0, 138.0, "Tidy", 18.0, PAPER));
+        self.region(RIGHT + w - 52.0, 132.0, 64.0, 36.0, Spot::Tidy);
+
+        // The rows that show: the whole grid would be drawn over the page's edges.
+        let y0 = STASH_TOP - top as f32 * C;
+        p.spawn(fill(RIGHT, STASH_TOP, w, h, WELL));
+        for i in 0..=g.w {
+            p.spawn(fill(RIGHT + i as f32 * C, STASH_TOP, 1.0, h, if i == 0 || i == g.w { LINE } else { HAIR }));
+        }
+        for i in 0..=rows {
+            p.spawn(fill(RIGHT, STASH_TOP + i as f32 * C, w, 1.0, if i == 0 || i == rows { LINE } else { HAIR }));
+        }
+        for cy in top..top + rows {
+            for cx in 0..g.w {
+                let spot = Spot::Cell { grid: GridRef::Container, x: cx, y: cy };
+                self.region(RIGHT + cx as f32 * C, y0 + cy as f32 * C, C, C, spot);
+            }
+        }
+        let kinds = FILTERS.get(page.filter as usize).map_or(FILTERS[0].2, |f| f.2);
+        let mut tiles = Vec::new();
+        for i in &g.items {
+            let (iw, ih) = turned(i.item.size(&self.data.inventory, self.data), i.rotated);
+            if i.y + ih <= top || i.y >= top + rows {
+                continue;
+            }
+            tiles.push((i, iw as f32 * C + 1.0, ih as f32 * C + 1.0));
+            // (only the part of it that shows takes the cursor)
+            let (from, to) = (i.y.max(top), (i.y + ih).min(top + rows));
+            let at = Place::Cell { grid: GridRef::Container, x: i.x, y: i.y, rotated: i.rotated };
+            let spot = Spot::Item { uid: i.item.uid, at };
+            self.region(RIGHT + i.x as f32 * C, y0 + from as f32 * C, iw as f32 * C, (to - from) as f32 * C, spot);
+        }
+        let clip = Node { overflow: Overflow::clip(), ..at(RIGHT, STASH_TOP, w + 1.0, h + 1.0) };
+        p.spawn((clip, Pickable::IGNORE)).with_children(|c| {
+            for (i, iw, ih) in tiles {
+                let (x, y) = (i.x as f32 * C, (i.y as f32 - top as f32) * C);
+                self.tile(c, (x, y, iw, ih), &i.item, i.rotated);
+                if !kinds.contains(&i.item.category()) {
+                    c.spawn(fill(x, y, iw, ih, WELL));
+                }
+            }
+        });
+        if g.h > rows {
+            let long = h * rows as f32 / g.h as f32;
+            let y = STASH_TOP + (h - long) * top as f32 / last_top(g).max(1) as f32;
+            p.spawn(fill(RIGHT + w + 8.0, STASH_TOP, 5.0, h, HAIR));
+            p.spawn(fill(RIGHT + w + 8.0, y, 5.0, long, MID));
+        }
+
+        let y = STASH_TOP + h + 22.0;
+        self.button(p, y, "Done", Spot::Close);
+        let own = vetf_sim::inventory::kit::packed(inv);
+        let (first, second) = if own {
+            ("Die in a raid and you lose what is on the robot.", "The safe pocket always comes home.")
+        } else {
+            ("With nothing on the robot you get the free kit.", "What you find with it is yours once you are out.")
+        };
+        p.spawn(words(fonts, RIGHT + 166.0, y + 2.0, first, 17.0, PAPER));
+        p.spawn(words(fonts, RIGHT + 166.0, y + 27.0, second, 17.0, MID));
+        if page.over > 0 {
+            let say = if page.over == 1 {
+                "One thing does not fit. Make room to see it.".to_string()
+            } else {
+                format!("{} things do not fit. Make room to see them.", page.over)
+            };
+            p.spawn(words(fonts, RIGHT + 120.0, 94.0, say, 17.0, SIGNAL));
+        }
     }
 }
+
+const STASH_KEYS: [(&str, &str); 7] = [
+    ("Drag", "move"),
+    ("R", "turn"),
+    ("Ctrl + click", "move across"),
+    ("Alt + click", "equip"),
+    ("Ctrl + drag", "split"),
+    ("Wheel", "scroll"),
+    ("Right click", "more"),
+];
 
 /// The cells of an open container's grid.
 pub(super) fn box_cell(g: &Grid) -> f32 {
