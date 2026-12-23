@@ -2061,6 +2061,8 @@ pub struct GameData {
     pub boxes: crate::loot::boxes::BoxFile,
     /// The loot scanner (`loot_scanner.ron`, see [`crate::loot::scanner`]).
     pub scanner: crate::loot::scanner::ScannerFile,
+    /// Every item's tier and value, and the maps' places (`loot_items.ron`, see [`crate::loot::items`]).
+    pub loot_items: crate::loot::items::ItemTable,
     /// FNV-1a hash of the source text, so host and clients can check they run the same numbers.
     pub fingerprint: u64,
     /// The match's variant whose movement this copy carries ([`GameData::with_variant`]); Standard as loaded.
@@ -2069,7 +2071,7 @@ pub struct GameData {
     pub standard_movement: Option<Box<MovementSpec>>,
 }
 
-const FILES: [&str; 20] = [
+const FILES: [&str; 21] = [
     "weapons.ron",
     "ammo.ron",
     "recoil_patterns.ron",
@@ -2090,6 +2092,7 @@ const FILES: [&str; 20] = [
     "loot_boxes.ron",
     "shield.ron",
     "loot_scanner.ron",
+    "loot_items.ron",
 ];
 
 macro_rules! embedded {
@@ -2098,7 +2101,7 @@ macro_rules! embedded {
     };
 }
 
-const EMBEDDED: [(&str, &str); 20] = [
+const EMBEDDED: [(&str, &str); 21] = [
     embedded!("weapons.ron"),
     embedded!("ammo.ron"),
     embedded!("recoil_patterns.ron"),
@@ -2119,6 +2122,7 @@ const EMBEDDED: [(&str, &str); 20] = [
     embedded!("loot_boxes.ron"),
     embedded!("shield.ron"),
     embedded!("loot_scanner.ron"),
+    embedded!("loot_items.ron"),
 ];
 
 fn parse<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, DataError> {
@@ -2175,6 +2179,7 @@ impl GameData {
             boxes: parse(FILES[17], &texts[17])?,
             shield: parse(FILES[18], &texts[18])?,
             scanner: parse(FILES[19], &texts[19])?,
+            loot_items: parse(FILES[20], &texts[20])?,
             fingerprint,
             variant: Variant::Standard,
             standard_movement: None,
@@ -2542,6 +2547,7 @@ impl GameData {
         self.loot.validate(self).map_err(DataError::Invalid)?;
         self.inventory.validate(self).map_err(DataError::Invalid)?;
         self.boxes.validate(self).map_err(DataError::Invalid)?;
+        self.loot_items.validate(self).map_err(DataError::Invalid)?;
         self.scanner.validate(self.interact.reach_m).map_err(DataError::Invalid)?;
         self.validate_slots()?;
         self.validate_net()?;

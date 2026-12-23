@@ -169,6 +169,11 @@ pub struct Ticket {
     pub types: BTreeMap<ItemType, u16>,
     pub raise: Chances,
     pub set: BTreeMap<ItemType, Chances>,
+    /// Extraction's tickets roll the tier first, at these chances, then the type and the item of `loot_items.ron`
+    /// ([`crate::GameData::roll_slot`]). None: type first, from `pools` (the battle royale's, the ship's materials).
+    pub tiers: Option<Chances>,
+    /// With `tiers`: the lowest tier it can give (a guaranteed slot).
+    pub at_least: Option<Rarity>,
 }
 
 /// An item a pool can give: its weight among its type's and rarity's entries and how many come in one stack.
@@ -212,6 +217,9 @@ pub struct BoxType {
     pub pulls: (u8, u8),
     /// Its bag: (ticket profile, how many of it). The tickets' total is the most items the box holds.
     pub bag: Vec<(String, u8)>,
+    /// A ticket the box always draws, in place of one from its bag (a guaranteed slot).
+    #[serde(default)]
+    pub first: Option<String>,
 }
 
 fn default_grid() -> (u8, u8) {
@@ -297,11 +305,16 @@ pub struct Pull {
     pub rolled: Rolled,
 }
 
+/// The rolls of box `box_id` in the match seeded `seed`.
+pub(crate) fn box_rng(seed: u64, box_id: &str) -> SplitMix {
+    SplitMix::from_parts(&[seed, hash(box_id), 0x17E5])
+}
+
 fn hash(s: &str) -> u64 {
     s.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3))
 }
 
-fn below(rng: &mut SplitMix, n: u64) -> u64 {
+pub(super) fn below(rng: &mut SplitMix, n: u64) -> u64 {
     if n == 0 { 0 } else { rng.next_u64() % n }
 }
 
@@ -311,7 +324,7 @@ fn unit(rng: &mut SplitMix) -> f64 {
 }
 
 /// A weighted pick (none if the weights are all 0).
-fn weighted<T: Copy>(weights: impl Iterator<Item = (T, u64)> + Clone, rng: &mut SplitMix) -> Option<T> {
+pub(super) fn weighted<T: Copy>(weights: impl Iterator<Item = (T, u64)> + Clone, rng: &mut SplitMix) -> Option<T> {
     let total: u64 = weights.clone().map(|(_, w)| w).sum();
     if total == 0 {
         return None;
@@ -386,6 +399,9 @@ impl BoxFile {
         let n = lo as u64 + below(&mut rng, hi.saturating_sub(lo) as u64 + 1);
         let mut bag = bt.fresh_bag(&mut rng);
         bag.truncate(n as usize);
+        if let (Some(first), Some(slot)) = (&bt.first, bag.first_mut()) {
+            *slot = first;
+        }
         bag
     }
 
@@ -425,7 +441,7 @@ impl BoxFile {
     /// Roll a box of `kind` (its id `box_id`, the match's `seed`, the opener's `luck`): its tickets, each rolled to an
     /// item.
     pub fn roll(&self, kind: &str, seed: u64, box_id: &str, luck: f32) -> Vec<Pull> {
-        let mut rng = SplitMix::from_parts(&[seed, hash(box_id), 0x17E5]);
+        let mut rng = box_rng(seed, box_id);
         self.draw(kind, seed, box_id).into_iter().filter_map(|t| self.roll_ticket(t, luck, &mut rng)).collect()
     }
 
@@ -503,7 +519,7 @@ impl BoxFile {
                     return Err(format!("loot_boxes.ron ticket {name}: no {k:?} items in pools"));
                 }
             }
-            if !ok(&t.raise) || !t.set.values().all(ok) {
+            if !ok(&t.raise) || !t.set.values().all(ok) || !t.tiers.iter().all(ok) {
                 return Err(format!("loot_boxes.ron ticket {name}: chances in 0..1"));
             }
         }
@@ -514,6 +530,9 @@ impl BoxFile {
                 ));
             }
             if let Some((t, _)) = b.bag.iter().find(|(t, _)| !self.tickets.contains_key(t)) {
+                return Err(format!("loot_boxes.ron {id}: no ticket profile {t}"));
+            }
+            if let Some(t) = b.first.as_ref().filter(|t| !self.tickets.contains_key(*t)) {
                 return Err(format!("loot_boxes.ron {id}: no ticket profile {t}"));
             }
             if b.grid.0 == 0 || b.grid.1 == 0 {

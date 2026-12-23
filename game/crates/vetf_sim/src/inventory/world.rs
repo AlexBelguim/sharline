@@ -66,6 +66,18 @@ pub enum LootSource {
     Box { kind: String },
     /// Tickets already drawn (a compartment's share of its container's, or loose loot's own count).
     Tickets { tickets: Vec<String> },
+    /// Any of these in a place (`loot_items.ron` `places`), which its rolls lean on.
+    At { place: String, source: Box<LootSource> },
+}
+
+impl LootSource {
+    /// This source in `place` (none: as it is).
+    fn at(self, place: Option<&str>) -> LootSource {
+        match place {
+            Some(p) => LootSource::At { place: p.to_string(), source: Box::new(self) },
+            None => self,
+        }
+    }
 }
 
 /// A container as the host has it: where it is, what it holds and who has searched what.
@@ -333,14 +345,23 @@ pub fn roll_source(
     uids: &mut UidGen,
 ) -> Vec<Item> {
     let mut rng = LootFile::spot_rng(seed, key);
+    let (place, source) = match source {
+        LootSource::At { place, source } => (data.loot_place(place), source.as_ref()),
+        s => (None, s),
+    };
     let rolled: Vec<Rolled> = match source {
+        LootSource::At { .. } => Vec::new(), // a place inside a place: never made
         LootSource::Table { table, tier } => match data.loot.table(table) {
             Some(t) => data.loot.roll(t, *tier, &mut rng),
             None => Vec::new(),
         },
-        LootSource::Box { kind } => data.boxes.roll(kind, seed, key, luck).into_iter().map(|p| p.rolled).collect(),
+        LootSource::Box { kind } => {
+            let mut rng = crate::loot::boxes::box_rng(seed, key);
+            let slots = data.boxes.draw(kind, seed, key);
+            slots.into_iter().filter_map(|t| data.roll_slot(t, place, luck, &mut rng)).map(|p| p.rolled).collect()
+        }
         LootSource::Tickets { tickets } => {
-            tickets.iter().filter_map(|t| data.boxes.roll_ticket(t, luck, &mut rng)).map(|p| p.rolled).collect()
+            tickets.iter().filter_map(|t| data.roll_slot(t, place, luck, &mut rng)).map(|p| p.rolled).collect()
         }
     };
     items_of(&rolled, data, uids, &mut rng)
@@ -359,6 +380,10 @@ pub fn cabinet_sources(
 ) -> Vec<Option<LootSource>> {
     let spaces = spaces.max(1);
     match source {
+        LootSource::At { place, source } => cabinet_sources(data, source, seed, key, spaces, empty_chance)
+            .into_iter()
+            .map(|s| s.map(|s| s.at(Some(place))))
+            .collect(),
         LootSource::Box { kind } => data
             .boxes
             .deal(kind, seed, key, spaces, empty_chance)
@@ -396,12 +421,13 @@ pub fn plan_spot(data: &GameData, spot: &LootSpot, seed: u64, uids: &mut UidGen)
         SpotPlan::Ground { items }
     };
     if let Some(bt) = data.boxes.boxes.get(&spot.loot_table) {
-        let source = LootSource::Box { kind: spot.loot_table.clone() };
+        let place = spot.place.as_deref();
+        let source = LootSource::Box { kind: spot.loot_table.clone() }.at(place);
         return match bt.kind {
             // Loose loot with its own count: that many tickets, every item kept.
             crate::loot::boxes::BoxKind::Ground if spot.count.is_some() => {
                 let tickets = data.boxes.draw_count(&spot.loot_table, seed, &spot.id, spot.count);
-                let source = LootSource::Tickets { tickets: tickets.into_iter().map(String::from).collect() };
+                let source = LootSource::Tickets { tickets: tickets.into_iter().map(String::from).collect() }.at(place);
                 SpotPlan::Ground { items: roll_source(data, &source, seed, &spot.id, 0.0, uids) }
             }
             crate::loot::boxes::BoxKind::Ground => ground(roll_source(data, &source, seed, &spot.id, 0.0, uids)),

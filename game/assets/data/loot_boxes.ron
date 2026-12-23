@@ -112,22 +112,27 @@
     },
     // Ticket profiles: item type weights, and rarity chances raised (`raise`) or set per type (`set`).
     tickets: {
-        "plain": (types: {Weapon: 2, Ammo: 4, Magazine: 2, Meds: 3, Tank: 1, Gear: 1, Attachment: 2, Throwable: 1}),
+        "plain": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Weapon: 2, Ammo: 4, Magazine: 2, Meds: 3, Tank: 1, Gear: 1, Attachment: 2, Throwable: 1}),
         "good": (
+            tiers: Some((legendary: 0.004, epic: 0.05, rare: 0.20, uncommon: 0.45)),
             types: {Weapon: 3, Ammo: 2, Magazine: 2, Meds: 2, Tank: 2, Gear: 2, Attachment: 2, Throwable: 1},
             raise: (legendary: 0.03, epic: 0.15, rare: 0.20, uncommon: 0.15),
         ),
-        "ammo": (types: {Ammo: 1}),
-        "ammo_good": (types: {Ammo: 3, Magazine: 1}, raise: (epic: 0.10, rare: 0.20, uncommon: 0.20)),
-        "meds": (types: {Meds: 1}),
-        "meds_good": (types: {Meds: 1}, raise: (legendary: 0.04, epic: 0.15, rare: 0.20)),
-        "weapon": (types: {Weapon: 3, Magazine: 3, Attachment: 2}),
-        "weapon_good": (types: {Weapon: 2, Attachment: 1}, raise: (legendary: 0.03, epic: 0.15, rare: 0.20, uncommon: 0.15)),
+        "ammo": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Ammo: 1}),
+        "ammo_good": (tiers: Some((legendary: 0.004, epic: 0.05, rare: 0.20, uncommon: 0.45)), types: {Ammo: 3, Magazine: 1}, raise: (epic: 0.10, rare: 0.20, uncommon: 0.20)),
+        "meds": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Meds: 1}),
+        "meds_good": (tiers: Some((legendary: 0.004, epic: 0.05, rare: 0.20, uncommon: 0.45)), types: {Meds: 1}, raise: (legendary: 0.04, epic: 0.15, rare: 0.20)),
+        "weapon": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Weapon: 3, Magazine: 3, Attachment: 2}),
+        "weapon_good": (tiers: Some((legendary: 0.004, epic: 0.05, rare: 0.20, uncommon: 0.45)), types: {Weapon: 2, Attachment: 1}, raise: (legendary: 0.03, epic: 0.15, rare: 0.20, uncommon: 0.15)),
         "secure": (
+            tiers: Some((legendary: 0.004, epic: 0.05, rare: 0.20, uncommon: 0.45)),
             types: {Weapon: 2, Tank: 2, Gear: 2, Attachment: 2, Meds: 1},
             raise: (legendary: 0.06, epic: 0.25, rare: 0.25, uncommon: 0.20),
         ),
-        "ground": (types: {Ammo: 4, Meds: 3, Magazine: 2, Weapon: 1, Throwable: 1}),
+        // Guaranteed slots (a box's `first`): never below their `at_least`.
+        "safe_first": (tiers: Some((legendary: 0.004, epic: 0.05, rare: 0.20, uncommon: 0.45)), at_least: Some(Rare), types: {Weapon: 2, Tank: 2, Gear: 2, Attachment: 2, Meds: 1}),
+        "case_first": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), at_least: Some(Uncommon), types: {Weapon: 3, Magazine: 3, Attachment: 2}),
+        "ground": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Ammo: 4, Meds: 3, Magazine: 2, Weapon: 1, Throwable: 1}),
         // The battle royale's (design/systems/BATTLE_ROYALE.md; DIRECTION_LOG 40, 41). Heals never roll Common there (no
         // SEALANT, gauze): the pools are Meds' and Tank's below.
         // NO MAGAZINES in the battle royale (battle_royale.ron `ammo`, DESIGN_DELTAS 98): the br_ tickets' Magazine weight
@@ -170,22 +175,23 @@
         "br_ground_ammo": (types: {Ammo: 1}),
         // The containers' own (design/systems/CONTAINERS.md, DIRECTION_LOG 53): weapon parts, the frames' kit, and
         // explosives.
-        "parts": (types: {Attachment: 4, Gear: 1, Tank: 1, Ammo: 1}),
+        "parts": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Attachment: 4, Gear: 1, Tank: 1, Ammo: 1}),
         "frame": (
+            tiers: Some((legendary: 0.004, epic: 0.05, rare: 0.20, uncommon: 0.45)),
             types: {Tank: 3, Gear: 1, Meds: 1},
             raise: (epic: 0.10, rare: 0.15),
             set: {Meds: (legendary: 0.04, epic: 0.15, rare: 1.0, uncommon: 1.0)},
         ),
-        "explosive": (types: {Throwable: 3, Ammo: 1}, raise: (rare: 0.15)),
+        "explosive": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Throwable: 3, Ammo: 1}, raise: (rare: 0.15)),
         // HOLLOW SUN's (design/maps/canyon_reactor/MAP.md 9.2): the Cask Vault's casks, the survey cases, and the
         // flotsam the vent leaves on the Strand and the Bone Bar.
-        "cask": (types: {Weapon: 2, Tank: 2, Attachment: 1}, raise: (legendary: 0.08, epic: 0.30, rare: 0.25, uncommon: 0.20)),
-        "survey": (types: {Attachment: 3, Ammo: 2, Weapon: 1, Throwable: 1}),
-        "survey_good": (types: {Attachment: 2, Weapon: 1}, raise: (legendary: 0.04, epic: 0.12, rare: 0.20)),
-        "flotsam": (types: {Ammo: 3, Meds: 2, Tank: 1, Attachment: 1, Throwable: 1}),
+        "cask": (tiers: Some((legendary: 0.004, epic: 0.05, rare: 0.20, uncommon: 0.45)), types: {Weapon: 2, Tank: 2, Attachment: 1}, raise: (legendary: 0.08, epic: 0.30, rare: 0.25, uncommon: 0.20)),
+        "survey": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Attachment: 3, Ammo: 2, Weapon: 1, Throwable: 1}),
+        "survey_good": (tiers: Some((legendary: 0.004, epic: 0.05, rare: 0.20, uncommon: 0.45)), types: {Attachment: 2, Weapon: 1}, raise: (legendary: 0.04, epic: 0.12, rare: 0.20)),
+        "flotsam": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Ammo: 3, Meds: 2, Tank: 1, Attachment: 1, Throwable: 1}),
         // Loose loot on a shelf or a desk (design/systems/LOOT_SPAWNS.md): odds and ends; papers-and-pockets loot.
-        "shelf": (types: {Ammo: 3, Meds: 3, Magazine: 1, Attachment: 1, Throwable: 1}),
-        "desk": (types: {Meds: 3, Ammo: 2, Attachment: 1, Tank: 1}),
+        "shelf": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Ammo: 3, Meds: 3, Magazine: 1, Attachment: 1, Throwable: 1}),
+        "desk": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Meds: 3, Ammo: 2, Attachment: 1, Tank: 1}),
         // Ship materials, by the area's loot tier: L1 scrap, L2 machine parts, L3 control cores, L4 beam coils.
         "salvage_l1": (types: {Material: 1}, set: {Material: ()}),
         "salvage_l2": (types: {Material: 1}, set: {Material: (uncommon: 0.60)}),
@@ -199,8 +205,8 @@
         "duffel": (name: "DUFFEL BAG", prop: "duffel", grid: (6, 3), pulls: (2, 5), bag: [("plain", 4), ("good", 2)]),
         "ammo_box": (name: "AMMO BOX", prop: "ammo_box", grid: (3, 3), pulls: (2, 4), bag: [("ammo", 3), ("ammo_good", 1)]),
         "medical_box": (name: "MEDICAL BOX", prop: "med_case", grid: (4, 3), pulls: (2, 4), bag: [("meds", 4), ("meds_good", 1)]),
-        "weapon_case": (name: "WEAPON CASE", prop: "weapon_case", grid: (6, 3), pulls: (2, 4), bag: [("weapon", 3), ("weapon_good", 1)]),
-        "secure_box": (name: "SECURE BOX", prop: "secure_safe", grid: (3, 3), pulls: (2, 3), bag: [("secure", 3)]),
+        "weapon_case": (name: "WEAPON CASE", prop: "weapon_case", grid: (6, 3), pulls: (2, 4), bag: [("weapon", 3), ("weapon_good", 1)], first: Some("case_first")),
+        "secure_box": (name: "SECURE BOX", prop: "secure_safe", grid: (3, 3), pulls: (2, 3), bag: [("secure", 3)], first: Some("safe_first")),
         // Loot on the floor at a spawn place.
         "ground": (name: "GROUND", kind: Ground, pulls: (1, 2), bag: [("ground", 2)]),
         // The battle royale's boxes (battle_royale.ron `loot` places them on Landfall Valley; br_landfall_loot.ron).
@@ -217,10 +223,10 @@
         // that stand in for a box above share its bag.
         "supply_crate": (name: "SUPPLY CRATE", prop: "supply_crate", grid: (5, 4), pulls: (2, 5), bag: [("plain", 5), ("good", 1)]),
         "med_case": (name: "MEDICAL CASE", prop: "med_case", grid: (4, 3), pulls: (2, 4), bag: [("meds", 4), ("meds_good", 1)]),
-        "secure_safe": (name: "SECURE SAFE", prop: "secure_safe", grid: (3, 3), pulls: (2, 3), bag: [("secure", 3)]),
+        "secure_safe": (name: "SECURE SAFE", prop: "secure_safe", grid: (3, 3), pulls: (2, 3), bag: [("secure", 3)], first: Some("safe_first")),
         "gang_box": (name: "TOOL CHEST", prop: "gang_box", grid: (5, 3), pulls: (2, 4), bag: [("plain", 2), ("parts", 2)]),
         "frame_canister": (name: "FRAME CACHE", prop: "frame_canister", grid: (4, 4), pulls: (2, 3), bag: [("frame", 2), ("good", 1)]),
-        "drop_cache": (name: "HIGH-TIER CASE", prop: "drop_cache", grid: (7, 4), pulls: (2, 3), bag: [("secure", 3)]),
+        "drop_cache": (name: "HIGH-TIER CASE", prop: "drop_cache", grid: (7, 4), pulls: (2, 3), bag: [("secure", 3)], first: Some("safe_first")),
         "filing_cabinet": (name: "FILING CABINET", prop: "filing_cabinet", grid: (4, 4), pulls: (2, 3), bag: [("plain", 3)]),
         "locker": (name: "LOCKER", prop: "locker", grid: (4, 5), pulls: (2, 4), bag: [("plain", 3), ("good", 1)]),
         "cooler": (name: "COOLER", prop: "cooler", grid: (4, 3), pulls: (2, 3), bag: [("meds", 2), ("plain", 1)]),
@@ -228,7 +234,7 @@
         "backpack": (name: "DROPPED PACK", prop: "backpack", grid: (5, 4), pulls: (2, 4), bag: [("plain", 3), ("good", 1)]),
         // Harbour Yard and Harbour Front
         "reefer_locker": (name: "PARTS LOCKER", prop: "reefer_locker", grid: (4, 5), pulls: (2, 4), bag: [("parts", 2), ("plain", 2)]),
-        "customs_crate": (name: "SEIZED CARGO", prop: "customs_crate", grid: (6, 4), pulls: (2, 4), bag: [("weapon", 2), ("good", 2)]),
+        "customs_crate": (name: "SEIZED CARGO", prop: "customs_crate", grid: (6, 4), pulls: (2, 4), bag: [("weapon", 2), ("good", 2)], first: Some("case_first")),
         "stores_drum": (name: "SHIP'S STORES", prop: "stores_drum", grid: (3, 4), pulls: (2, 4), bag: [("ammo", 2), ("meds", 1), ("plain", 1)]),
         // Canyon Reactor
         "fuel_cask": (name: "REACTOR CASK", prop: "fuel_cask", grid: (4, 4), pulls: (2, 3), bag: [("secure", 2), ("cask", 1)]),
@@ -247,7 +253,7 @@
         "sled_crate": (name: "SLED CRATE", prop: "sled_crate", grid: (6, 4), pulls: (2, 5), bag: [("plain", 4), ("good", 1)]),
         "expedition_box": (name: "DEPOT BOX", prop: "expedition_box", grid: (4, 3), pulls: (2, 3), bag: [("plain", 2), ("meds", 1)]),
         // Cruise Liner
-        "pursers_safe": (name: "PURSER'S SAFE", prop: "pursers_safe", grid: (4, 3), pulls: (2, 3), bag: [("secure", 3)]),
+        "pursers_safe": (name: "PURSER'S SAFE", prop: "pursers_safe", grid: (4, 3), pulls: (2, 3), bag: [("secure", 3)], first: Some("safe_first")),
         "luggage_trolley": (name: "LUGGAGE", prop: "luggage_trolley", grid: (6, 4), pulls: (2, 5), bag: [("plain", 4), ("good", 1)]),
         "cash_cart": (name: "CASH CART", prop: "cash_cart", grid: (4, 4), pulls: (2, 3), bag: [("good", 2), ("secure", 1)]),
         // Deep City

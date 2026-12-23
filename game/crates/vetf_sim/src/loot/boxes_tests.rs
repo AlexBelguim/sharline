@@ -39,6 +39,7 @@ fn file(pulls: (u8, u8)) -> BoxFile {
                 grid: (6, 3),
                 pulls,
                 bag: vec![("plain".into(), 4), ("good".into(), 2)],
+                first: None,
             },
         )]),
         ..Default::default()

@@ -17,6 +17,7 @@
 //! `game/assets/data/loot.ron`.
 
 pub mod boxes;
+pub mod items;
 pub mod scanner;
 pub mod spawns;
 
