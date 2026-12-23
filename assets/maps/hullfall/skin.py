@@ -1,4 +1,4 @@
-"""Blender 5.2 -b --factory-startup --python-exit-code 1 -P assets/maps/hullfall/skin.py -- cryo|hub|nose [--shots <folder> [name ...]]
+"""Blender 5.2 -b --factory-startup --python-exit-code 1 -P assets/maps/hullfall/skin.py -- cryo|hub|crew|nose [--shots <folder> [name ...]]
 
 Her outside: what lies on the plain hull the rooms' scripts draw. Plating in courses with the windows sunk in it, the
 lifeboats' hatches, radiators over the cryo hall, the walk along her spine, her name, and what the fall did to all of it:
@@ -39,16 +39,18 @@ if WHAT == 'cryo':
     BASE, SECTIONS = 210.-b.STEP*.75, [(0., 6, bb), (b.STEP, 6, c), (2*b.STEP, 6, dd)]
 elif WHAT == 'hub':
     BASE, SECTIONS = 262., [(0., 20, holes('hub_wreck'))]
+elif WHAT == 'crew':
+    BASE, SECTIONS = 366.4, [(0., 16, holes('crew'))]
 else:
     BASE, SECTIONS = 436., [(0., 20, (lambda x, a: False, lambda x, a: False))]
     import cockpit
 h.BASE = BASE
-rnd = random.Random({'cryo': 77, 'hub': 78, 'nose': 79}[WHAT])
+rnd = random.Random({'cryo': 77, 'hub': 78, 'nose': 79, 'crew': 80}[WHAT])
 h.rnd = b.rnd = rnd
 C.update(fk.hexes(hullw='e6dccb', hullb='d8ccb8', hullc='c9bda9', under='8f88ac', underb='7f789c', pane='16222e', stripe='e0662f', foam='c9a368'))
 
 
-NAMES = {'hub': [(62., 114., (0, 1))], 'cryo': [(4., 34., (1,)), (47., 66., (1,)), (81., 100., (1,))], 'nose': []}[WHAT]      # where something is painted
+NAMES = {'hub': [(62., 114., (0, 1))], 'cryo': [(4., 34., (1,)), (47., 66., (1,)), (81., 100., (1,))], 'crew': [(12., 86., (0, 1))], 'nose': []}[WHAT]      # where something is painted
 
 
 def burn(x, a, up=True):
@@ -435,9 +437,9 @@ def word(m, text, x, a0, size, sides=(-1, 1)):
 
 
 # ------------------------------------------------------------------------------------------------ where she broke
-def stump(pens, level, x, way, levels, tints):
+def stump(pens, level, x, way, levels, tints, ways=()):
     """The torn end of the section beyond x: its skin in rags, decks and cabins open to the air, a stair that still goes up
-    them. Drawn in a frame that looks out of the tear (+x out)."""
+    them. Drawn in a frame that looks out of the tear (+x out). `ways`: where a door leads on into her, as (which deck, y0, y1)."""
     H = lambda u, a, up=True, i=0.: Vector((u, *h.hull(x+way*u, a, up, i)[1:]))
     def half(u, z):
         for k in range(1, 60):
@@ -547,6 +549,10 @@ def stump(pens, level, x, way, levels, tints):
                         h.stair(m, (y0+run-r, y0+run), (-c, -a), z, levels[k+1], 'NegX', 'plumb')
             top = levels[k+1] if k+1 < len(levels) else z+3.4
             tall = top-z-.34 if k+1 < len(levels) else 3.0
+            through = lambda a, c: any(d == k and a < y1 and c > y0_ for d, y0_, y1 in ways)
+            for d, a, c in ways:                                                # the sill to the door
+                if d == k:
+                    m.block('Deck', (-.05, a-.3, z-.32), (.6, c+.3, z), 'kick', 'worn', .01)
             n = int(w/side)
             for i in range(-n, n+1):                                              # cabins
                 y = i*side
@@ -554,7 +560,7 @@ def stump(pens, level, x, way, levels, tints):
                 D = min(length(y, z), length(y+.6, z), length(y-.6, z))-.5
                 if half(max(D, 1), z+tall) < abs(y)+.4:
                     continue
-                if D > 1.6 and not (y0-1.2 < y < y0+run+1.4) and rnd.random() < .88:
+                if D > 1.6 and not (y0-1.2 < y < y0+run+1.4) and not through(y-.9, y+.9) and rnd.random() < .88:
                     cut = D*rnd.uniform(.55, 1.)
                     m.solid('Bulkhead', (.55, y-.08, z), (cut, y+.08, z+tall))
                     m.box((.55, y-.06, z), (cut, y+.06, z+tall), 'char', 'paint', 0.)
@@ -565,6 +571,8 @@ def stump(pens, level, x, way, levels, tints):
                                     m.pan((.62+1.4*f+.68, y+g*.06, z+zz), X*-g, Z, 1.34, hh, t, 'worn', .05, .04, k=rnd.uniform(.7, 1.)*(1-.3*f*1.4/cut))
                     m.box((cut-.05, y-.09, z+.3), (cut+.04, y+.09, z+tall-.2), 'soot', 'metal', .01)
                 if i == n or half(1.5, z+2.) < max(abs(y), abs(y+side))+.3:
+                    continue
+                if through(y, y+side):
                     continue
                 yc = y+side/2
                 door = (i+k) % 3 == 0 and k > 0
@@ -644,6 +652,10 @@ def draw(pens, level):
     if WHAT == 'hub':
         word(m, 'LONG', 64., .07, 13.)
         stump(pens, level, 116., 1, [0., 5.2, 8.7, 12.2, 15.7, 19.2], ['mint', 'teal', 'orange', 'lilac'])
+    elif WHAT == 'crew':
+        word(m, 'PATIENCE', 14., .07, 13.)
+        lanes = [(k, *q) for k in (1, 2) for q in ((-14.9, -13.3), (13.3, 14.9))]
+        stump(pens, level, 0., -1, [0., 5.2, 8.7, 12.2, 15.7, 19.2], ['orange', 'mint', 'lilac', 'teal'], [(0, -1.6, 1.6)]+lanes)
     elif WHAT == 'cryo':
         word(m, 'SLEEPERS B', 5., .20, 3.4)
         word(m, 'BLOCK C', 48., .20, 3.4)
@@ -656,7 +668,8 @@ _t = lambda p: tuple(TILT @ Vector(p))
 h.SHOTS = {n: (_t(e), _t(t), f) for n, (e, t, f) in dict(
     hub=dict(side=((40, -95, 14), (62, 0, 8), 24), near=((80, -62, 3), (88, -30, 14), 22), stump=((158, -22, 4), (116, 2, 9), 20), into=((131, -8, 2), (116, 4, 7), 18), top=((30, -30, 46), (80, -4, 20), 22)),
     cryo=dict(side=((30, -82, 12), (54, 0, 6), 22), near=((40, -48, 3), (52, -24, 11), 22), stump=((-38, 18, 3), (0, -2, 7), 20), into=((-14, 7, 2), (0, -3, 6), 18), top=((10, -26, 34), (60, -4, 14), 22)),
+    crew=dict(side=((30, -100, 12), (50, 0, 8), 24), near=((20, -58, 3), (34, -30, 12), 22), stump=((-40, 20, 4), (0, -2, 9), 20), into=((-15, 6, 2), (0, -3, 6), 18), top=((10, -34, 46), (56, -4, 20), 22)),
     nose=dict(side=((10, -110, 6), (30, 0, 4), 24), near=((14, -72, -4), (20, -40, 8), 22), top=((-10, -50, 44), (30, -4, 14), 22)))[WHAT].items()}
 
 if __name__ == '__main__':
-    b.run('skin_'+WHAT, 'The outside of the LONG PATIENCE over '+{'cryo': 'the cryo hall', 'hub': 'the hub', 'nose': 'the cockpit'}[WHAT], draw)
+    b.run('skin_'+WHAT, 'The outside of the LONG PATIENCE over '+{'cryo': 'the cryo hall', 'hub': 'the hub', 'nose': 'the cockpit', 'crew': 'the crew decks'}[WHAT], draw)
