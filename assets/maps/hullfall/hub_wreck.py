@@ -375,8 +375,12 @@ def inside(pens, level):
                 for i in range(6):
                     x0 = 16.+i*14.
                     # nothing falls through the clinic's treatment room: it is a model of its own (clinic.py)
-                    c0 = 7.6 if (side, lv, i) == ('port', 0, 4) else 0.
-                    fit = lambda u, c0=c0: c0+u*(14.-c0)/14.
+                    c0, c1 = (7.6, 14.) if (side, lv, i) == ('port', 0, 4) else (0., 14.)
+                    own = h.SUITES.get((side, i)) if lv == 0 else None         # nor through the four other rooms like it
+                    if own:
+                        q = own[1]
+                        c0, c1 = (q.AT+q.W+.75, 14.) if q.LEFT else (0., q.AT-.45)
+                    fit = lambda u, c0=c0, c1=c1: c0+u*(c1-c0)/14.
                     with m.at((x0, front, z)):
                         for _ in range(rnd.randint(2, 4)):
                             panel(m, fit(rnd.uniform(2, 12)), rnd.uniform(1.4, 10), rnd.uniform(.6, 1.3))
@@ -400,7 +404,7 @@ def inside(pens, level):
                     for _ in range(3):                                      # and out on the walk
                         panel(m, x0+rnd.uniform(0, 14), front-rnd.uniform(1.4, 4.), rnd.uniform(.5, 1.1), z)
                     b.dirt(m, 8, (x0, x0+14), (front-4, front)) if lv == 0 else None
-            for x, y, z in ((26., 21., 0.), (50., 23., 0.), (79., 24., L1), (66., 24., 0.), (37., 25., L1)):    # somebody is, or was, here
+            for x, y, z in ((26., 21., 0.), (54.6, 23.4, 0.), (79., 24., L1), (66., 24., 0.), (37., 25., L1)):    # somebody is, or was, here
                 b.lamp(m, x, y, rnd.uniform(0, 360), 1.7) if z == 0 else m.light((x, y, z+1.2), 'fire', 8.)
             for i in range(9):
                 with m.at((0, 0, L2)):
@@ -467,6 +471,8 @@ def draw(pens, level):
 h.SUN = dict(way=(.30, -.42, -1.), energy=2.2, world=.10)
 tilt = lambda v: tuple(TILT @ Vector(v))
 h.SHOTS = {n: (tilt(e), tilt(t), f) for n, (e, t, f) in {
+    'galley_front': ((50.6, 10.6, 1.8), (48.2, 18.5, 1.6), 20), 'land_office_front': ((66.2, 10.6, 1.8), (68.8, 18.5, 1.6), 20), 'bar_front': ((78.2, -10.6, 1.8), (75.4, -18.5, 1.6), 20), 'records_front': ((94.4, 10.6, 1.8), (97., 18.5, 1.6), 20),
+    'galley_rest': ((57., 19., 1.7), (48., 27., 1.2), 18), 'land_office_rest': ((58.9, 19., 1.7), (69., 27., 1.2), 18), 'bar_rest': ((85.2, -19., 1.7), (75., -27., 1.2), 18), 'records_rest': ((86.9, 19., 1.7), (96., 27., 1.2), 18),
     'clinic_front': ((82.5, 10.5, 1.8), (75.6, 18.5, 1.6), 20), 'clinic_in': ((76.9, 18.75, 1.66), (75.2, 22.6, 1.1), 18), 'lever': ((79., 22.4, 1.75), (85.6, 24.2, 1.1), 20), 'safe': ((66.6, 23.6, 1.7), (71.4, 26.6, .7), 20),
     'hall': ((14, -3.5, 2.6), (70, 2, 6.5), 20), 'from_stair': ((103, 1.0, 7.1), (48, 0, 5.5), 19), 'clock': ((74.5, -9.5, 1.9), (61, 5, 4.2), 20),
     'camp': ((29.5, 5.5, 2.0), (8, -2, 3.2), 20), 'gallery': ((84, 16.6, 6.95), (40, 9, 7), 20), 'lounge': ((74, 18.4, 12.2), (34, 18, 11.8), 20),

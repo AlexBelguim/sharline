@@ -440,10 +440,10 @@ def shade(objs):
             ao.data[i].color = (t, t, t, 1)
 
 
-def export(made, slug, budget, at, tilt):
-    """The game's model: set down at `at` in a ship that lies over by `tilt`, each part's node on its own hinge or slide."""
+def export(made, slug, budget, at, tilt, turn=0.):
+    """The game's model: set down at `at`, turned by `turn`, in a ship that lies over by `tilt`, each part's node on its own hinge or slide."""
     shade(made)
-    put, n = tilt.to_4x4() @ Matrix.Translation(Vector(at)), 0
+    put, n = tilt.to_4x4() @ Matrix.Translation(Vector(at)) @ Matrix.Rotation(turn*pi/180, 4, 'Z'), 0
     for o in made:
         pivot = PARTS[o.name][0] if o.name in PARTS else Vector((0, 0, 0))
         still = o.name not in PARTS                             # what stands still is written in the part's own frame

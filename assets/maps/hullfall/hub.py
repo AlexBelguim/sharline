@@ -16,6 +16,7 @@ import numpy as np
 from mathutils import Vector, noise as mn
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clinic_places as pl
+import bar_places, galley_places, land_office_places, records_places
 import shipkit as sk
 from shipkit import C, ROOT, HERE, ShipPen, X, Y, Z, wall_pieces, fk, vertex_tint
 
@@ -748,10 +749,43 @@ def lamp(m, u, v, yaw=0., h=2.0):
 
 
 # ------------------------------------------------------------------------------------------------ the rooms
+# rooms that are models of their own (galley.py and the others), by (side, room along the hub), all on the ground floor; the clinic came first
+SUITES = {('port', 2): ('galley', galley_places), ('port', 3): ('land_office', land_office_places), ('starboard', 1): ('bar', bar_places), ('port', 5): ('records', records_places)}
+
+
+def suite(m, q, accent):
+    """What of such a room stops a player, holds something or gives light, and the outer side of its two walls. Drawn in its cell's frame."""
+    s = m.solid
+    with m.at((q.AT, .05, 0)):
+        for role, a, b in q.SOLIDS:
+            s(role, a, b)
+        left, top = q.LEFT, L1-T
+        s('Bulkhead', (0, q.D, 0), (q.W, q.D+.27, 4.8)), s('Deck', (0, 0, q.H), (q.W, q.D, q.H+.38))
+        s('Bulkhead', (-.4 if left else q.W, 0, 0), (0 if left else q.W+.4, q.D+.55, 4.8))
+        door = [(a, b, c, d) for a, b, c, d in q.HOLES['E' if left else 'W']]
+        wall(m, 'y', (0, q.D+.55), (q.W+.02, q.W+.3) if left else (-.3, -.02), (0, top), door, accent, sides='b' if left else 'a', bare=0.)
+        wall(m, 'x', (-.2, q.W+.3) if left else (-.3, q.W+.2), (q.D+.27, q.D+.55), (0, top), (), accent, sides='b', bare=0.)
+        c = 62*pi/180                                                  # the ceiling panel that hangs by one edge
+        a, b, _, y = q.OPEN
+        m.solid_in('Rib', (0, -(y-q.OPEN[2])+.06, -.03), (b-a-.06, 0, .02), (a+.02, y-.02, q.H-.01), (1, 0, 0), (0, cos(c), sin(c)))
+        for kind, at, yaw in q.HOLDS:
+            m.holds(kind, at, yaw)
+        for at in q.LOOSE:
+            m.loose(at)
+        for l in q.LAMPS:
+            m.light(*l)
+
+
+def papers(m, n, u, v, size):
+    for _ in range(n):
+        m.sheet('paper', (rnd.uniform(*u), rnd.uniform(*v), .012+rnd.random()*.006), X, Y, size, rnd.random()*6)
+
+
 def room_canteen(m, z):
+    suite(m, galley_places, 'orange')
     counter(m, 1.2, 9.0, 7.2, tint='orange')
     kitchen(m, 1.2, 10.6, 7.4)
-    for u, v in ((2.2, 2.2), (5.2, 4.4), (8.6, 2.6), (11.6, 4.6), (11.4, 8.0)):
+    for u, v in ((10.1, 2.2), (8.9, 5.5), (11.7, 4.9), (11.4, 8.0)):
         dining(m, u, v)
     vending(m, 12.4, 10.7)
     shelves(m, 9.6, 11.0, 1.8, 2.2, .5)
@@ -818,37 +852,35 @@ def room_school(m, z):
 
 
 def room_office(m, z):
-    for u, v, y in ((2.4, 3.2, 180), (2.4, 6.6, 180), (6.8, 6.6, 0), (11.2, 3.4, 90)):
+    if z == 0:
+        suite(m, land_office_places, 'deep')
+    for u, v, y in ((2.4, 3.2, 180), (2.4, 6.9, 180), (6.8, 7.4, 0), (10.8, 8.2, 0)) if z == 0 else ((2.4, 3.2, 180), (2.4, 6.6, 180), (6.8, 6.6, 0), (11.2, 3.4, 90)):
         desk(m, u, v, y, rnd.random() < .3)
         chair(m, u+(.9 if y == 90 else 0), v+(.9 if y == 180 else -.9 if y == 0 else 0), y, 'seatb', rnd.random() < .3)
     for i in range(4):
         shelves(m, .7+i*1.9, 11.1, 1.8, 2.3, .75, kind='cabinet' if i % 2 else 'shelf')
     m.print('map', (13.62, 7.2, 2.0), -Y, Z, 2.6)
     lockers(m, 9.6, 11.1, 5, 'lilac')
-    for _ in range(16):
-        m.sheet('paper', (rnd.uniform(1, 12.5), rnd.uniform(1, 10), .012+rnd.random()*.006), X, Y, .2, rnd.random()*6)
+    papers(m, 16, (1, 6.2) if z == 0 else (1, 12.5), (1, 10), .2)
 
 
 def room_bar(m, z):
-    counter(m, 2.0, 10.6, 7.8, .8, 'navy', h=1.12)
-    for i in range(6):
-        u = 2.8+i*1.35
-        if rnd.random() < .8:
-            m.lathe((u, 7.1, 0), [(0, .22, 'plumb', 'metal'), (.03, .20, 'plumb', 'metal'), (.06, .03, 'plumb', 'metal'), (.70, .03, 'plumb', 'metal'), (.72, .18), (.80, .20), (.83, .15), (.83, 0)], 'seat', 'soft', 12)
+    suite(m, bar_places, 'navy')
     for i in range(4):
-        shelves(m, 2.0+i*2.15, 11.15, 2.1, 2.5, .8, 'brown', deep=.38)
-    for u, v in ((2.6, 2.6), (7.2, 4.2), (11.6, 2.8)):
+        shelves(m, 2.0+i*2.15, 11.15, 2.1, 2.5, .8, 'brown', 'cabinet' if i == 2 else 'shelf', deep=.38)
+    for u, v in ((3.4, 2.4), (4.0, 7.6), (7.4, 8.4), (10.2, 8.2)):
         dining(m, u, v, 3, 'plum')
-    sofa(m, 12.6, 7.6, 3.0, -90, 'coral')
-    m.lathe((12.2, 11.0, 0), [(0, .5), (.8, .5), (.9, .35), (1.3, .34), (1.6, .75), (1.64, .75), (1.4, .28)], 'brass', 'metal', 20)      # the listening horn
-    m.solid('Machinery', (11.7, 10.5, 0), (12.7, 11.5, 1.6))
-    m.holds('cabinet', (6.0, 8.6, .6), 180)
+    sofa(m, 12.6, 8.4, 3.0, -90, 'coral')
+    luggage(m, 12.4, 11.0, 4, .7)
 
 
 def room_records(m, z):
-    for i in range(3):                                             # walls of small numbered boxes
+    here = z == 0
+    if here:
+        suite(m, records_places, 'plum')
+    for i in range(2 if here else 3):                              # walls of small numbered boxes
         for s in (0, 1):
-            u, v = 1.6+i*3.6, 5.0
+            u, v = ((1.7, 5.0), (4.5, 5.0))[i] if here else (1.6+i*3.6, 5.0)
             with m.at((u+s*.62, v, 0), 90 if s else -90):
                 m.box((-2.6 if s else -2.6, -.0, .1), (2.6, .30, 2.3), 'plum', 'paint', .02)
                 for a in range(13):
@@ -859,9 +891,8 @@ def room_records(m, z):
         m.solid('Machinery', (u, v-2.6, 0), (u+.62, v+2.6, 2.3))
     counter(m, 1.0, 9.8, 9.4, tint='plum')
     desk(m, 12.0, 9.6, 90)
-    for _ in range(30):
-        m.sheet('paper', (rnd.uniform(1, 13), rnd.uniform(1, 9), .012+rnd.random()*.01), X, Y, .16, rnd.random()*6)
-    luggage(m, 12.2, 3.4, 5)
+    papers(m, 30, (1, 6.2) if here else (1, 13), (1, 9), .16)
+    luggage(m, 12.2, 7.2 if here else 3.4, 5)
 
 
 def room_works(m, z):
@@ -951,9 +982,14 @@ def rooms(sheet, side, level, pens):
         with m.at(o, yaw):
             stairs = kind in ('stair', 'landing')                      # open to the gallery, no shop front
             opening = [(x0+2, x1-2, 0, 3.6)] if stairs else [(x0+.35+q[0], x0+.35+q[1], *q[2:]) for q in (pl.HUB_DOOR, pl.WINDOW)]+[(x0+9.4, x0+13.1, .9, 2.8)] if kind == 'clinic' and level == 0 else [(x0+5.4, x0+8.6, 0, 2.7), (x0+.9, x0+4.6, .9, 2.8), (x0+9.4, x0+13.1, .9, 2.8)]
+            own = SUITES.get((side, i)) if level == 0 else None
+            if own:                                                    # its door and window, and a wide door to what is left of the cell
+                q = own[1]
+                opening = [(x0+.15+q.AT+a, x0+.15+q.AT+b, c, d) for a, b, c, d in q.HOLES['S']]+[(x0+9.2, x0+12., 0, 2.7) if q.LEFT else (x0+1.6, x0+4.4, 0, 2.7)]
+                assert abs(q.IN_HUB[0]-(x0+.15+q.AT if side == 'port' else LEN-(x0+.15+q.AT))) < .001
             wall(m, 'x', (x0, x1), (front, front+.3), (0, top), opening, accent)
             if not stairs:
-                for h in opening[2 if kind == 'clinic' and level == 0 else 1:]:            # (the clinic's window has its own)
+                for h in () if own else opening[2 if kind == 'clinic' and level == 0 else 1:]:            # (the clinic's window has its own)
                     shards(m, 'x', h[0], h[1], front+.15, h[2], h[3])
                 m.bar((x0+4.2, front-.06, 3.42), (x0+9.8, front-.06, 3.42), .90, .12, 'plumb', 'metal', up=Y, r=.03) if False else None
                 m.box((x0+4.4, front-.16, 3.05), (x0+9.6, front+.02, 3.95), 'plumb', 'shell', .05)
@@ -1547,9 +1583,10 @@ SUN = dict(way=(.30, -.42, -1.), energy=4.6, world=.62)       # daylight in --sh
 
 def shoot(folder, want):
     sc = bpy.context.scene
-    room = ROOT/'game/assets/maps/hullfall/clinic.glb'
-    if 'clinic' in SHOTS and room.exists():                              # the hub's rooms that are models of their own
-        bpy.ops.import_scene.gltf(filepath=str(room))
+    for n in ('clinic', *(q[0] for q in SUITES.values())):              # the hub's rooms that are models of their own
+        room = ROOT/f'game/assets/maps/hullfall/{n}.glb'
+        if any(n in w for w in want) and room.exists():
+            bpy.ops.import_scene.gltf(filepath=str(room))
     sc.render.engine = 'BLENDER_EEVEE'
     sc.render.resolution_x, sc.render.resolution_y = 1600, 900
     sc.view_settings.view_transform = 'Standard'

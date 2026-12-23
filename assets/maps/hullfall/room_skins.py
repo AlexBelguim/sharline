@@ -166,6 +166,27 @@ def enamel(name, colour, brushed=False, seed=8, size=1.84, px=278):
 
 
 
+def wood(name, colour, seed=9, size=1.2, px=220, across=6):
+    """Boards along x with a grain, worn along their edges and ringed by glasses."""
+    s = Sheet(name, size, size, px, seed)
+    row = (s.y/size*across).astype('i')
+    tone = s.rng.uniform(-.10, .08, across+1)[row]
+    grain = s.n(.42, .008)*.6+s.n(.16, .004)*.4
+    figure = np.sin((s.y+.05*s.n(.5, .09))*150+s.rng.uniform(0, 6, across+1)[row])*.5
+    fleck, wash = s.n(.02)*.5+.2*s.grain, s.n(.3)
+    gap = np.abs((s.y/size*across) % 1-.5)
+    s.base(.96+tone+.26*grain+.07*figure+.07*wash, colour)
+    s.rough[:] = .46+.18*grain+.12*wash
+    s.height[:] = .3*grain-1.2*clamp((gap-.488)*90)
+    s.stain(clamp((gap-.486)*90), (.08, .05, .04))
+    s.stain(.5*clamp((grain+fleck-.33)*6), (.13, .08, .05))
+    for _ in range(9):
+        u, v, r = s.rng.uniform(.1, size-.1), s.rng.uniform(.1, size-.1), s.rng.uniform(.03, .045)
+        s.stain(.30*clamp((.0026-abs(np.hypot(s.x-u, s.y-v)-r))*500)*clamp(.6+3*fleck), (.10, .06, .04))
+    s.stain(clamp((s.n(.013)-.36)*9)*.5, (.60, .50, .38))
+    return s.out()
+
+
 def plates(name, rows, cols, tiles, cell=(480, 192)):
     """One atlas of enamel signs and labels. tiles: (big words, small words, ground, letters, line, extras)."""
     w, h = cell
@@ -224,7 +245,7 @@ def rounded(x, y, box, r):
 
 
 def liner(name, w, h, seams=(), holes=(), gone=(), stands=(), hands=(), leaks=(), soot=(), words=(), rails=(), seed=1, px=140,
-          dado=1.0, accent=TEAL, low=0.):
+          dado=1.0, accent=TEAL, low=0., shell=SHELL, band=CORAL):
     """One wall of a cabin in a passenger ship: moulded panels with round corners set in dark joints, a deeper colour below
     the rail. x from its left as one looks at it, y from its floor.
 
@@ -251,11 +272,11 @@ def liner(name, w, h, seams=(), holes=(), gone=(), stands=(), hands=(), leaks=()
     shade = 1.+tone+.06*wash+.045*fleck+.022*s.grain+.07*lip*(y > 0)+.05*s.run
     shade -= .17*np.exp(-y*5)+.16*np.exp(-(h-y)*5)+.14*np.exp(-np.minimum(x, w-x)*6)
     under = y < dado
-    s.rgb[:] = np.where(under[:, :, None], np.array(accent, 'f'), np.array(SHELL, 'f'))*shade[:, :, None]
+    s.rgb[:] = np.where(under[:, :, None], np.array(accent, 'f'), np.array(shell, 'f'))*shade[:, :, None]
     s.height[:] = .05*s.grain+.05*fleck+3.2*clamp(deep*26)
     s.wear = clamp(1.15+1.7*fleck+.5*wash)
-    band = (y > dado+.075) & (y < dado+.115) & (deep > .004)
-    s.paint(band, CORAL, .05)
+    stripe = (y > dado+.075) & (y < dado+.115) & (deep > .004)
+    s.paint(stripe, band, .05)
     s.stain(joint, INK)
     s.rgb *= (1-.55*joint)[..., None]
     # the screws at the panels' corners, two of them weeping
@@ -399,7 +420,7 @@ def welded(name, w, h, base, zone=None, lanes=(), stands=(), wheels=(), spills=(
     return s.out()
 
 
-def overhead(name, w, h, cuts_x, cuts_y, gone=(), leaks=(), soot=(), lamps=(), seed=3, px=110):
+def overhead(name, w, h, cuts_x, cuts_y, gone=(), leaks=(), soot=(), lamps=(), seed=3, px=110, shell=SHELL):
     """The ceiling from below: pressed panels with rows of small holes, stained where the lines above let go."""
     s = Sheet(name, w, h, px, seed)
     x, y = s.x, s.y
@@ -413,7 +434,7 @@ def overhead(name, w, h, cuts_x, cuts_y, gone=(), leaks=(), soot=(), lamps=(), s
             tone[q > 0] = s.rng.uniform(-.03, .02)
             deep = np.maximum(deep, q)
     joint = clamp(-deep*170+.4)
-    s.base(.95+tone+.07*wash+.04*fleck+.06*clamp((.014-abs(deep-.012))*110), SHELL)
+    s.base(.95+tone+.07*wash+.04*fleck+.06*clamp((.014-abs(deep-.012))*110), shell)
     s.height[:] = .05*s.grain+3.*clamp(deep*26)
     s.rough[:] = .62+.08*s.grain
     hole = clamp((.0062-np.hypot((x+.02) % .04-.02, (y+.02) % .04-.02))*420)*(deep > .13)
