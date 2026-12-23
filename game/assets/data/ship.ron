@@ -43,7 +43,7 @@
         ]),
         (id: "ammo_press", name: "Ammo press", does: "Makes rounds for the guns you use", size: (2, 2), opens: 1, levels: [
             (uses: 3, needs: {"scrap": 6}),
-            (uses: 4, needs: {"scrap": 8, "machine_part": 2}),
+            (uses: 4, needs: {"scrap": 8, "machine_part": 3}),
             (uses: 6, needs: {"scrap": 10, "control_core": 1}),
             (uses: 8, needs: {"scrap": 15, "beam_coil": 1}),
         ], recipes: [
