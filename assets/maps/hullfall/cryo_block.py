@@ -1,7 +1,9 @@
 """Blender 5.2 -b --factory-startup --python-exit-code 1 -P assets/maps/hullfall/cryo_block.py -- [--shots <folder> [name ...]]
 
-A sample of the cryo hall as Alex asked for it on 2026-12-23 (denser pods stacked in different ways, the harbour's
-level of detail, crashed, the lights off): 35 m of the hall's middle. Once it is approved, cryo.py becomes this.
+Block C, the middle of the cryo hall, as Alex asked for it on 2026-12-23 (denser pods stacked in different ways, the
+harbour's level of detail, crashed, the lights off) and approved that day. The hall is three blocks on a line, `STEP`
+metres apart: B (cryo_b.py, aft), this one, and D (cryo_d.py, at the break); Boarding and Waking lie under them
+(cryo_low.py). The other scripts use this one's pieces.
 
 The pods are the architecture. She packed her sleepers like a comb: cells one over the other twelve rows high, in
 stacks a shoulder's width apart; and in the Well, a round shaft where a carrier once turned. She lies 5 degrees over to
@@ -42,6 +44,9 @@ DD = DEEP*2+GAP                                      # a stack's depth, with cel
 TRACK, BELT, WALK = 1.25, 4, 4.44                    # the lift's rails; the row left out for the nave's walk, and its height
 C.update(fk.hexes(ink='262d4e', plumb='56617f', bone='cfc6b2', kick='3f455c', orange='d9683a', mint='7fb8ad', cream2='d9cdb4', frost='b9d2dc', ice='94b7c8', mud='4d4038', scorch='221d22', wetdeck='7d8496', tidal='2c5560', cloth1='b8563f', cloth2='46618c', cloth3='c9a24a', cloth4='6f8a63'))
 STAMPS = {}
+STEP = 35.5                                          # from one block of the hall to the next
+LETTER = 'C'                                         # this block's, on its signs
+LIVE = .022                                          # how many cells still run on their own batteries
 
 
 def stamp(name, draw):
@@ -66,11 +71,11 @@ def prints():
         q.text(words, .05, .42 if sub else .28, min(.44, .9*w*7/(6*len(words)-1)/hh), ink)
         if sub:
             q.text(sub, .05, .16, .15, ink, .9)
-    sign('b_name', 'BLOCK C', 'ink', 'cream', 460, 130, '2160 SLEEPERS  WAKE GENTLY')
+    sign('b_name', 'BLOCK '+LETTER, 'ink', 'cream', 460, 130, '2160 SLEEPERS  WAKE GENTLY')
     sign('b_well', 'THE WELL', 'ink', 'amber', 460, 110, 'CARRIER TURNS WITHOUT WARNING')
     sign('b_next', 'BLOCK D', 'ink', 'cream', 460, 110, 'KEEP CLEAR OF THE DOOR')
     sign('b_prev', 'BLOCK B', 'ink', 'cream', 460, 110, 'KEEP CLEAR OF THE DOOR')
-    sign('b_power', 'BLOCK C POWER', 'orange', 'white', 460, 100)
+    sign('b_power', 'BLOCK '+LETTER+' POWER', 'orange', 'white', 460, 100)
     sign('b_lid', 'BOARDING AND WAKING', 'ink', 'cream', 460, 90, 'KEEP OFF THE LID')
     sign('b_lift', 'POD LIFT', 'ink', 'amber', 300, 70)
     sign('b_call', 'CALL A POD', 'black', 'mint', 200, 50)
@@ -78,9 +83,9 @@ def prints():
     sign('b_off', 'NO POWER', 'black', 'red', 260, 80)
     sign('b_cold', 'COLD BURNS', 'amber', 'dark', 300, 80)
     for i in range(6):
-        p.new(f'num{i}', 150, 60, 'cream').text(f'C{(i*731+118) % 2160:04d}', .06, .22, .56, 'dark')
+        p.new(f'num{i}', 150, 60, 'cream').text(f'{LETTER}{(i*731+118) % 2160:04d}', .06, .22, .56, 'dark')
     for i in range(4):
-        p.new(f'bay{i}', 120, 300, 'ink').text('C', .22, .62, .24, 'cream').text(f'{i+1:02d}', .14, .30, .20, 'amber').rect(.14, .2, .72, .02, 'cream').rows(.14, .15, .72, 3, .04, 'grey')
+        p.new(f'bay{i}', 120, 300, 'ink').text(LETTER, .22, .62, .24, 'cream').text(f'{i+1:02d}', .14, .30, .20, 'amber').rect(.14, .2, .72, .02, 'cream').rows(.14, .15, .72, 3, .04, 'grey')
     for i, t in enumerate(['EMPTY', 'TAKE THIS ONE', 'K WAS HERE', 'LIVE  DONT CUT']):
         p.new(f'mark{i}', 60+22*len(t), 60, 'shellb').text(t, .04, .22, .56, 'red', .92)
     q = p.new('photo', 120, 100, 'white').rect(.07, .16, .86, .76, 'sky').rect(.07, .16, .86, .26, 'olive').disc(.36, .52, .10, 'brown').disc(.60, .47, .08, 'coral')
@@ -298,7 +303,7 @@ def comb(m, cols, rows, hole=None, ripped=0., alley=False, belt=None):
                 k = 'cell_some' if alley and not low else 'cell_empty' if alley else rnd.choice(['cell_half', 'cell_some', 'cell_out'] if not low else ['cell_some', 'cell_half'])
             elif nz(wx.x*.35, wx.y*.2, wx.z*.35) > .43:
                 k = 'cell_ice'
-            elif rnd.random() < .022:
+            elif rnd.random() < LIVE:
                 k = 'cell_live'
             else:
                 k = f'cell_{"shut" if r < 5 else "far"}{rnd.randrange(6)}'
@@ -309,6 +314,8 @@ def comb(m, cols, rows, hole=None, ripped=0., alley=False, belt=None):
                     m.solid('Pod', (-.47, -o, -.43), (.47, 0, .08))
                     if r < 6 and rnd.random() < .7:
                         m.holds('pod', (0, -o, 0))
+                elif r < 2 and k == 'cell_pried':                                # somebody's things, still at their feet
+                    m.holds('pod', (0, 0, 0))
                 elif low and k in ('cell_empty', 'cell_pried') and rnd.random() < .3:
                     m.loose((0, .3, -.35))
                 if k == 'cell_live' and rnd.random() < .7:
@@ -317,7 +324,7 @@ def comb(m, cols, rows, hole=None, ripped=0., alley=False, belt=None):
     return n
 
 
-def stack(m, cols, rows, two=True, hole=None, ripped=0., nave=False, belt=None):
+def stack(m, cols, rows, two=True, hole=None, ripped=0., nave=False, belt=None, faces=(True, True)):
     """A free-standing stack in the frame drawn in: x 0 to cols cells, its front at y 0 (on the `nave`, or on an
     alley) and, if `two`, its back too."""
     l, z = cols*W, Z0+(rows-1)*ROW+.62
@@ -329,8 +336,9 @@ def stack(m, cols, rows, two=True, hole=None, ripped=0., nave=False, belt=None):
         m.box((-.02, d-DEEP, .02), (l+.02, d-.13, z-.02), 'ink', 'paint', 0.)
         service(m, l, z)
     m.box((-.02, .13 if hole is None else 2.2, .02), (l+.02, DEEP, z-.02), 'ink', 'paint', 0.)
-    comb(m, cols, rows, hole, ripped, not nave, belt)
-    if two:
+    if faces[0]:
+        comb(m, cols, rows, hole, ripped, not nave, belt)
+    if two and faces[1]:
         with m.at((l, d, 0), 180):
             comb(m, cols, rows, None, ripped, True)
     for y, o in ((0, -1), (d, 1)) if two else ((0, -1),):
@@ -575,15 +583,43 @@ def hang(level, m, p, length, tint, r=.022, swing=0.):
 
 
 # ------------------------------------------------------------------------------------------------ the block
-def floor(pens):
-    m = pens('floor')
+def deck(m, holes=(), gone=lambda x, y: False):
+    """A block's deck. `holes` (x0, x1, y0, y1) lie on its tiles' seams: 2.9 m in x, 3 m in y from -33."""
     for i in range(12):
         for j in range(22):
             x, y = i*2.9, -33+j*3.
+            if gone(x+1.45, y+1.5) or any(a-.1 < x < b-.1 and c-.1 < y < d-.1 for a, b, c, d in holes):
+                continue
             q = [(x, y), (x+2.9, y), (x+2.9, y+3), (x, y+3)]
             dirt = [.92+.25*nz(a*.25, b*.25, 2.)-.012*max(0, -b) for a, b in q]
             m.face([(a, b, 0) for a, b in q], Z, 'plate', 'wetdeck', X, k=dirt)
-    m.solid('Deck', (0, -33, -.4), (34.8, 33, 0))
+            if holes or gone(x+4.35, y+1.5) or gone(x+1.45, y+4.5) or gone(x+1.45, y-1.5):
+                m.box((x, y, -.4), (x+2.9, y+3, -.01), 'plumb', 'worn', 0.)
+                m.solid('Deck', (x, y, -.4), (x+2.9, y+3, 0))
+    if not holes:
+        m.solid('Deck', (0, -33, -.4), (34.8, 33, 0))
+
+
+def boots(m, ways):
+    for x0, y0, x1, y1 in ways:
+        n = int(hypot(x1-x0, y1-y0)/.36)
+        a = atan2(y1-y0, x1-x0)
+        for i in range(n):
+            s = .11*(-1)**i
+            p = Vector((x0+(x1-x0)*i/n-sin(a)*s, y0+(y1-y0)*i/n+cos(a)*s, .011))
+            d, w = Vector((cos(a), sin(a), 0)), Vector((-sin(a), cos(a), 0))
+            for b0, b1, k in ((-.13, -.05, .036), (-.02, .13, .045)):
+                m.face([p+d*b0-w*k, p+d*b1-w*k, p+d*b1+w*k, p+d*b0+w*k], Z, 'paint', 'mud')
+
+
+def dirt(m, n, xs, ys):
+    for _ in range(n):
+        m.splat((rnd.uniform(*xs), rnd.uniform(*ys), .002+rnd.random()*.006), X, Y, rnd.uniform(.2, 1.1), rnd.choice(['mud', 'mud', 'soot', 'plumb']), 'plate', 12, rnd.random()*9, stretch=rnd.uniform(.4, 1.))
+
+
+def floor(pens):
+    m = pens('floor')
+    deck(m)
     top = Z0+11*ROW+.62
     tracks(m, 0, 34.8, top+.05, 0., (26.2, 34.8))
     lid(m, 5.6)
@@ -599,18 +635,8 @@ def floor(pens):
         m.box((x+.1, -.22, .001), (x+3.8, .22, .010), 'scorch', 'paint', 0., 'e')
         for k in range(30):
             m.bar((x+.2+k*.12, -.22, .012), (x+.2+k*.12, .22, .012), .03, .015, 'steel', 'metal', ends=False, r=0.)
-    for _ in range(70):
-        x, y = rnd.uniform(0, 34.8), rnd.uniform(-7, 4)
-        m.splat((x, y, .002+rnd.random()*.006), X, Y, rnd.uniform(.2, 1.1), rnd.choice(['mud', 'mud', 'soot', 'plumb']), 'plate', 12, rnd.random()*9, stretch=rnd.uniform(.4, 1.))
-    for x0, y0, x1, y1 in ((1., -1.8, 14., 2.2), (13., 2.1, 30., -1.4), (15., 1., 17.5, -7.)):     # boots, coming and going
-        n = int(hypot(x1-x0, y1-y0)/.36)
-        a = atan2(y1-y0, x1-x0)
-        for i in range(n):
-            s = .11*(-1)**i
-            p = Vector((x0+(x1-x0)*i/n-sin(a)*s, y0+(y1-y0)*i/n+cos(a)*s, .011))
-            d, w = Vector((cos(a), sin(a), 0)), Vector((-sin(a), cos(a), 0))
-            for b0, b1, k in ((-.13, -.05, .036), (-.02, .13, .045)):
-                m.face([p+d*b0-w*k, p+d*b1-w*k, p+d*b1+w*k, p+d*b0+w*k], Z, 'paint', 'mud')
+    dirt(m, 70, (0, 34.8), (-7, 4))
+    boots(m, ((1., -1.8, 14., 2.2), (13., 2.1, 30., -1.4), (15., 1., 17.5, -7.)))
 
 
 def port_side(pens, level):
@@ -854,8 +880,12 @@ def starboard_side(pens, level):
                 tracks(n, *span, hi+.05)
                 lift(n, (4.4, 29.6)[i], (3.3, 6.3)[i] if j == 0 else 2.9, hi, 0, 0, 0, ('pod_b', 'pod_a')[i])
             y -= DD
-    # the power board by the Well: the lever somebody has to throw
-    with m.at((12.6, -3.75, 0), 180):
+    board(m, 12.6, -3.75, 180)                                                  # by the Well
+
+
+def board(m, x, y, yaw):
+    """A block's power board: the lever somebody has to throw."""
+    with m.at((x, y, 0), yaw):
         m.block('Machinery', (-.62, 0, 0), (.62, .5, 2.15), 'orange', 'worn', .05)
         m.box((-.52, -.03, .95), (.52, .01, 1.98), 'ink', 'metal', .02)
         m.print('b_power', (0, -.004, 2.06), X, Z, 1.05, .15)
@@ -873,6 +903,19 @@ def starboard_side(pens, level):
         m.light((.36, -.6, 1.9), 'alarm', 4.)
 
 
+def cabinet(m, x, y, yaw):
+    """A rigger's tool cabinet: two doors, a shelf of drawers under them."""
+    with m.at((x, y, 0), yaw):
+        m.block('Machinery', (-.42, -.18, .08), (.42, .22, 1.75), 'red', 'worn', .02)
+        for s in (-1, 1):
+            m.box((s*.21-.195, -.205, .75), (s*.21+.195, -.18, 1.70), 'orange', 'worn', .01)
+            m.box((s*.05-.012, -.23, 1.1), (s*.05+.012, -.205, 1.32), 'steel', 'metal', .004)
+        for k in range(3):
+            m.box((-.39, -.205, .13+k*.20), (.39, -.18, .31+k*.20), 'orange', 'worn', .01)
+            m.bar((-.12, -.225, .24+k*.20), (.12, -.225, .24+k*.20), .02, .02, 'steel', 'metal')
+        m.holds('toolbox', (0, -.2, .9))
+
+
 def panel(m, x, y):
     """Where you call a pod down, once there is power."""
     m.box((x-.20, y-.10, 1.02), (x+.20, y+.06, 1.72), 'orange', 'worn', .03)
@@ -885,6 +928,8 @@ def panel(m, x, y):
 def salvage(pens):
     """Where the salvagers stopped for the night: their lamps, what they stacked, and what they had no use for."""
     m = pens('salvage')
+    for x, y, a in ((9.0, 3.05, 0), (18.1, 8.9, 180), (11.3, -3.2, 180), (28.7, 8.95, 180)):   # the riggers' cabinets, on the uprights
+        cabinet(m, x, y, a)
     lamp(m, 7.2, -1.9, 120, 1.9)
     lamp(m, 31.6, -2.6, 330, 2.0)
     m.light((29.0, -1.2, 4.6), 'alarm', 6.)
@@ -962,11 +1007,11 @@ def flood(level):
         level.splat((x, y, WATER+.003), X, Y, rnd.uniform(.08, .5), rnd.choice(['mint', 'cream2', 'mud']), 'soft' if i % 3 else 'worn', 9, i, k=.7, stretch=.4)
 
 
-def ends(pens):
+def ends(pens, doors=((34.8, 0, 1.25, 'b_next'), (0., 180, 0., 'b_prev'))):
     """The section's bulkheads. Each block of the hall shuts off with a door twelve metres wide that takes power to lift:
     toward the nose it hangs jammed a crawl's height off the deck, toward the quiet end it is down."""
     m = pens('ends')
-    for x, yaw, gap, sign in ((34.8, 0, 1.25, 'b_next'), (0., 180, 0., 'b_prev')):
+    for x, yaw, gap, sign in doors:
         with m.at((x, 0, 0), yaw):                                              # its face looks toward -x
             m.solid('Bulkhead', (0, -33, 0), (.6, -3.3, 24))
             m.solid('Bulkhead', (0, 3.3, 0), (.6, 33, 24))
@@ -977,6 +1022,15 @@ def ends(pens):
                 m.block('Rib', (-.55, s*3.3-(.1 if s > 0 else .7), 0), (.1, s*3.3+(.7 if s > 0 else .1), 7.0), 'orange', 'worn', .08)
                 for k in range(11):
                     m.box((-.57, s*3.6-.16, .5+k*.58), (-.53, s*3.6+.16, .75+k*.58), 'ink', 'worn', 0.)
+            for a in range(8):                                                  # wainscot either side of the door
+                for s in (-1, 1):
+                    y0 = s*(4.05+a*3.62+1.8)
+                    if abs(y0) > 31.:
+                        continue
+                    m.pan((.02, y0, 1.3), -Y, Z, 3.52, 2.3, 'teal' if (a+(s > 0)) % 4 else 'plumb', 'worn', .06, .10, k=rnd.uniform(.85, 1.02))
+                    m.pan((.02, y0, 4.35), -Y, Z, 3.52, 3.6, rnd.choice(['bone', 'cream2', 'bone', 'kick']), 'worn', .06, .10, k=rnd.uniform(.80, 1.0))
+                    m.bar((-.06, y0-1.76, 2.5), (-.06, y0+1.76, 2.5), .06, .07, 'amber', 'worn')
+                    m.splat((-.045, y0+rnd.uniform(-1, 1), .45), -Y, Z, rnd.uniform(.3, .6), 'mud', 'paint', 13, a, stretch=.5)
             for a in range(-8, 8):
                 for b in range(6):
                     y0, z0 = a*4.+2, 7.2+b*2.8
@@ -1004,18 +1058,24 @@ h.SHOTS = {n: (_at(e), _at(t), f) for n, (e, t, f) in {
     'back': ((32.5, -.4, 1.7), (17, -.8, 4.4), 19), 'power': ((14.6, -1.9, 1.65), (11.6, -3.9, 1.35), 24), 'close': ((9.6, -1.5, 1.35), (7.6, -3.6, .75), 24), 'lift': ((25.0, -2.7, 1.6), (29.0, .5, 3.7), 18), 'hatch': ((18.7, .2, 1.65), (21.6, 3.6, 1.6), 24), 'high': ((1.5, 2.9, 6.0), (20, -5.5, 4.4), 20)}.items()}
 
 
-def main():
+def run(name, title, draw):
+    """Draws a part, leaning, and writes it."""
     global SHEET
     fk.b1.bc.reset_scene()
     bpy.context.preferences.filepaths.save_version = 0
     SHEET = prints()
     protos()
     made, new = h.start(SHEET)
-    def pens(name):
-        m = new(name)
+    def pens(n):
+        m = new(n)
         m.T = TILT.copy()
         return m
-    level = new('level')
+    draw(pens, new('level'))
+    print(sum(len(p) for n, _, p in STAMPS.values() if n.startswith('cell')), 'cells')
+    h.finish(SHEET, made, name, title+', leaning as she lies: metres, x toward the nose, y to port.', list(STAMPS.values()))
+
+
+def block_c(pens, level):
     h.vault(SHEET, pens)
     floor(pens)
     port_side(pens, level)
@@ -1029,9 +1089,7 @@ def main():
     flood(level)
     ends(pens)
     level.light(tuple(TILT @ Vector((17.5, -5., 21.))), 'sky', 40.)
-    print(sum(len(p) for n, _, p in STAMPS.values() if n.startswith('cell')), 'cells')
-    h.finish(SHEET, made, 'cryo_block', 'A sample of the cryo hall (35 m of it), leaning as she lies: metres, x toward the nose, y to port.', list(STAMPS.values()))
 
 
 if __name__ == '__main__':
-    main()
+    run('cryo_block', 'Block C of the cryo hall', block_c)

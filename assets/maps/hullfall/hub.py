@@ -140,6 +140,9 @@ def merged(ps):
     return out
 
 
+LINING = 'shell'                                   # what walls are lined with
+
+
 def wall(m, axis, along, c, z, holes=(), accent='teal', sides='ab', upper='shell', bare=None, frame='bone', solid=True):
     """A wall of moulded panels on a dark core: c its two faces (low, high); `sides` which of them are lined."""
     P = (lambda s, q, h: (s, q, h)) if axis == 'x' else (lambda s, q, h: (q, s, h))
@@ -148,9 +151,9 @@ def wall(m, axis, along, c, z, holes=(), accent='teal', sides='ab', upper='shell
             m.solid('Bulkhead', P(a, c[0], z0), P(b, c[1], z1))
         m.box(P(a, c[0]+.03, z0), P(b, c[1]-.03, z1), 'char', 'paint', 0.)
     h = z[1]-z[0]
-    bands = [(0, .24, 'kick', 'paint', .05, .02), (.26, 1.06, accent, 'shell', .045, .035), (1.14, min(h-.02, 3.0), upper, 'shell', .04, .05)]
+    bands = [(0, .24, 'kick', 'paint', .05, .02), (.26, 1.06, accent, LINING, .045, .035), (1.14, min(h-.02, 3.0), upper, LINING, .04, .05)]
     if h > 3.3:
-        bands.append((3.04, h-.02, 'shellb', 'shell', .035, .05))
+        bands.append((3.04, h-.02, 'shellb', LINING, .035, .05))
     for side in sides:
         n = Vector(P(0, -1 if side == 'a' else 1, 0))
         q = c[0]+.03 if side == 'a' else c[1]-.03
@@ -977,6 +980,10 @@ def service(sheet, side, pens):
 
 
 # ------------------------------------------------------------------------------------------------ the hall
+HATCHES = [(87., 9.5), (87., -9.5)]              # down to the stores
+WELLS = []                                       # and where one of them stands open: x0, x1, y0, y1
+
+
 def deck(sheet, pens):
     """The concourse's own floor: ragged at the break, inlaid lanes, the store hatches."""
     m = pens('deck')
@@ -984,8 +991,9 @@ def deck(sheet, pens):
     while y < 36:
         x0 = 4.5+4.5*nz(y*.21, 5.5)+1.5*nz(y, 1.)
         half = [48*key(KB, (262+x*.75)/480)-1.4 for x in (x0, LEN)]
-        slab(m, (x0, LEN), (y, y+4), 0, under=None)
-        m.box((x0+.3, y, -1.1), (LEN, y+.25, -T), 'plumb', 'metal', 0., 'e')
+        slab(m, (x0, LEN), (y, y+4), 0, [w for w in WELLS if w[2] < y+4 and w[3] > y], under=None)
+        for a, b in [(x0+.3, LEN)] if not any(w[2] < y+.25 and w[3] > y for w in WELLS) else [(x0+.3, WELLS[0][0]), (WELLS[0][1], LEN)]:
+            m.box((a, y, -1.1), (b, y+.25, -T), 'plumb', 'metal', 0., 'e')
         for k in range(5):
             s = rnd.uniform(.4, 2.4)
             yy = y+.4+k*.8
@@ -1004,7 +1012,7 @@ def deck(sheet, pens):
                 a = 10+i*4.
                 if rnd.random() > stripped(a)*.7:
                     m.face([(a, s*off-w/2, .004), (min(a+4, 114), s*off-w/2, .004), (min(a+4, 114), s*off+w/2, .004), (a, s*off+w/2, .004)], Z, 'metal' if t == 'brass' else 'shell', t, X, k=.9)
-    for x, yy in ((87., 9.5), (87., -9.5)):                                # the hatches to the stores: shut
+    for x, yy in HATCHES:                                # the hatches to the stores: shut
         m.box((x-3, yy-2.2, -.02), (x+3, yy+2.2, .012), 'plumb', 'metal', .006, 'b')
         m.box((x-2.8, yy-2.0, .0), (x-.03, yy+2.0, .022), 'kick', 'metal', .01, 'b')
         m.box((x+.03, yy-2.0, .0), (x+2.8, yy+2.0, .022), 'kick', 'metal', .01, 'b')
