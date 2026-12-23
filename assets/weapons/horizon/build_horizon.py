@@ -50,5 +50,6 @@ if "--clay" in R.ARGS:
     R.save_blend = look
     exec(compile(src, "horizon_shape.py", "exec"), ns)
 else:
+    R.GAME_MODELS = os.path.join(HERE, "_work")      # not in the game yet: Alex cleared the model, not the gun
     os.makedirs(os.path.join(R.GAME_MODELS, "horizon"), exist_ok=True)
     W.run(os.path.join(HERE, "horizon_shape.py"), sheets, lambda ns: None, SHOTS)
