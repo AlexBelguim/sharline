@@ -297,7 +297,8 @@ def _job(item_id, model, cells, out_rel, raw_dir, pose=None, review=False, **ext
 
 
 def packed_jobs(raw_dir):
-    """`<gun>_folded`, `_folded_nomag` (stock folded, no magazine), `_nostock` and `_bare` (no stock, sight or magazine)."""
+    """`<gun>_folded`, `_folded_nomag` (stock folded, no magazine), `_nostock`, `_nomag_flat` and `_bare`
+    (no stock, sight or magazine)."""
     files, builds, cats, out = weapon_models()[1], gun_builds(), {p: c for p, c, _d in attachments()}, []
     for weapon, spec in PACKED.items():
         base, prefix, plist = builds[weapon]
@@ -316,6 +317,8 @@ def packed_jobs(raw_dir):
             add("folded_nomag", (w - 1, low), ("stock", "mag"), fold=fold)
         if has_stock:
             add("nostock", (w - 1, h), ("stock",), hide=spec["tube"])
+        if low < h:  # stock and sight on, no magazine: today's width, 1 square high (the older `_nomag` picture is 2 high)
+            add("nomag_flat", (w, 1), ("mag",))
         add("bare", (w - has_stock, low), ("stock", "optic") + (() if spec.get("tall") else ("mag",)),
             hide=spec.get("tube"))
     return out
