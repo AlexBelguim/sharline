@@ -13,13 +13,14 @@ use bevy::reflect::TypePath;
 use bevy::render::render_resource::{AsBindGroup, ShaderType};
 use bevy::shader::ShaderRef;
 
-const DIM_TEXT: Color = Color::srgb(0.5, 0.545, 0.635);
+pub(super) const DIM_TEXT: Color = Color::srgb(0.5, 0.545, 0.635);
 const TRACK: Color = Color::srgb(0.2, 0.271, 0.431);
 const MARK: Color = Color::srgb(0.498, 0.549, 0.671);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, ShaderType)]
 pub(super) struct PlaceUniform {
-    /// x: how much darker the picture is, for a page with settings over it (0..1).
+    /// x: how much darker the picture is, for a page with settings over it (0..1); y: how much wider the navy side is
+    /// (px of the page).
     shade: Vec4,
 }
 
@@ -37,6 +38,12 @@ impl PlaceMaterial {
     pub(super) fn new(place: Handle<Image>, shade: f32) -> Self {
         Self { u: PlaceUniform { shade: Vec4::new(shade, 0.0, 0.0, 0.0) }, place }
     }
+
+    /// The slash `px` further right.
+    pub(super) fn cut(mut self, px: f32) -> Self {
+        self.u.shade.y = px;
+        self
+    }
 }
 
 impl UiMaterial for PlaceMaterial {
@@ -49,10 +56,10 @@ impl UiMaterial for PlaceMaterial {
 #[derive(Resource)]
 pub(super) struct QuestArt {
     places: Vec<Handle<PlaceMaterial>>,
-    paper: Handle<SlantMaterial>,
-    signal: Handle<SlantMaterial>,
-    mark: Handle<SlantMaterial>,
-    track: Handle<SlantMaterial>,
+    pub(super) paper: Handle<SlantMaterial>,
+    pub(super) signal: Handle<SlantMaterial>,
+    pub(super) mark: Handle<SlantMaterial>,
+    pub(super) track: Handle<SlantMaterial>,
 }
 
 pub(super) fn plugin(app: &mut App) {

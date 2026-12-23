@@ -180,7 +180,17 @@ pub(super) struct FriendsLine;
 
 // ---------------------------------------------------------------------------------------------- spawn
 
-/// A text button: quiet until the pointer is on it or it is on.
+/// A text button's look: quiet until the pointer is on it.
+pub(super) fn link(fonts: &UiFonts, label: &str, size: f32, color: Color) -> impl Bundle {
+    (
+        Button,
+        Looks::ink(color, PAPER_TEXT, PAPER_TEXT),
+        Node { height: px(44), align_items: AlignItems::Center, border: UiRect::bottom(px(3)), ..default() },
+        children![(fonts.text(label, Face::Body, 600, size, color, 0.0), Ink, TextLayout::no_wrap())],
+    )
+}
+
+/// The menu's text button.
 pub(super) fn text_button(
     fonts: &UiFonts,
     label: &str,
@@ -189,16 +199,7 @@ pub(super) fn text_button(
     action: MenuAction,
     focus: Focus,
 ) -> impl Bundle {
-    (
-        Button,
-        Click(action),
-        FocusTarget(focus),
-        FocusRing(focus),
-        ring(),
-        Looks::ink(color, PAPER_TEXT, PAPER_TEXT),
-        Node { height: px(44), align_items: AlignItems::Center, border: UiRect::bottom(px(3)), ..default() },
-        children![(fonts.text(label, Face::Body, 600, size, color, 0.0), Ink, TextLayout::no_wrap())],
-    )
+    (link(fonts, label, size, color), Click(action), FocusTarget(focus), FocusRing(focus), ring())
 }
 
 pub(super) fn title(fonts: &UiFonts, text: &str, size: f32, line: f32, em: f32, color: Color) -> impl Bundle {
@@ -242,6 +243,17 @@ pub(super) fn start_button(r: &mut ChildSpawnerCommands, fonts: &UiFonts, art: &
     cta(r, fonts, art, label, MenuAction::Nav(play), Focus::Nav(play), ());
 }
 
+/// The one orange button of a page, as it looks.
+pub(super) fn cta_look(fonts: &UiFonts, art: &FrontArt, label: &str) -> impl Bundle {
+    (
+        Button,
+        StartButton,
+        MaterialNode(art.idle.clone()),
+        Node { height: px(76), padding: UiRect::horizontal(px(46)), align_items: AlignItems::Center, ..default() },
+        children![(fonts.text(label, Face::Display, 700, 38.0, ON_SIGNAL, 0.01), TextLayout::no_wrap())],
+    )
+}
+
 /// The one orange button of a page.
 pub(super) fn cta(
     r: &mut ChildSpawnerCommands,
@@ -252,18 +264,7 @@ pub(super) fn cta(
     focus: Focus,
     marker: impl Bundle,
 ) {
-    r.spawn((
-        marker,
-        Button,
-        StartButton,
-        Click(action),
-        FocusTarget(focus),
-        FocusRing(focus),
-        ring(),
-        MaterialNode(art.idle.clone()),
-        Node { height: px(76), padding: UiRect::horizontal(px(46)), align_items: AlignItems::Center, ..default() },
-        children![(fonts.text(label, Face::Display, 700, 38.0, ON_SIGNAL, 0.01), TextLayout::no_wrap())],
-    ));
+    r.spawn((marker, cta_look(fonts, art, label), Click(action), FocusTarget(focus), FocusRing(focus), ring()));
 }
 
 /// The start button with JOIN and the match options beside it.

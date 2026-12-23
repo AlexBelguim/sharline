@@ -4,12 +4,13 @@ use super::front::Half;
 use super::ship::{Mode, sample};
 use super::{Focus, MenuState, NavItem, Page, Sub};
 use crate::hud::sheet::{Sample, put_up};
+use crate::lobby::{Sample as Lobby, put_up as lobby};
 use bevy::prelude::*;
 use vetf_net::MatchMode;
 
 pub(crate) type Sheet = (&'static str, fn(&mut World));
 
-pub(crate) const PAGES: [Sheet; 15] = [
+pub(crate) const PAGES: [Sheet; 20] = [
     ("menu_extraction", |w| front(w, Half::Extraction)),
     ("menu_casual", |w| front(w, Half::Casual)),
     ("menu_quests_first", |w| quest(w, 0)),
@@ -22,6 +23,11 @@ pub(crate) const PAGES: [Sheet; 15] = [
     ("menu_join", |w| over(w, Half::Extraction, Sub::Join)),
     ("menu_options", |w| over(w, Half::Extraction, Sub::Host)),
     ("menu_options_casual", |w| over(w, Half::Casual, Sub::Host)),
+    ("lobby_raid", |w| lobby(w, Lobby::Raid)),
+    ("lobby_match", |w| lobby(w, Lobby::Match)),
+    ("lobby_everyone", |w| lobby(w, Lobby::Everyone)),
+    ("lobby_rules", |w| lobby(w, Lobby::Rules)),
+    ("lobby_rules_guest", |w| lobby(w, Lobby::Guest)),
     ("hud_raid", |w| put_up(w, Sample::Raid)),
     ("hud_hurt", |w| put_up(w, Sample::Hurt)),
     ("hud_match", |w| put_up(w, Sample::Match)),

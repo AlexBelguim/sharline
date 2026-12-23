@@ -18,6 +18,7 @@ mod join;
 mod loading;
 mod over;
 mod quests;
+pub(crate) mod room;
 pub(crate) mod sheet;
 mod ship;
 
@@ -109,6 +110,7 @@ impl Plugin for MenuPlugin {
         over::plugin(app);
         host::plugin(app);
         join::plugin(app);
+        room::plugin(app);
         loading::plugin(app);
     }
 }

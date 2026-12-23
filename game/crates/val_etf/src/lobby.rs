@@ -1,21 +1,19 @@
-//! The lobby (hub spec 05, mockup 06): the room before a deathmatch. Team deathmatch shows both teams with
-//! shield, ping and READY; free-for-all shows one player list with its seats (no teams, no SWITCH TEAM). Then
-//! how friends join, with COPY; the match settings, where the host picks the mode, MAG CHECK and the snapshot rate
-//! (with the upload it costs for the players in the lobby) and steps the score limit, time limit, MAX PLAYERS,
-//! respawn timer, kill refill and loadout points (item C; everyone else reads them live); and LEAVE, LOADOUT,
-//! SWITCH TEAM (teams only), READY and (host only) ADD BOT, REMOVE BOT and START MATCH. It is a screen over the match while the
-//! match is in `MatchPhase::Lobby`, so the match underneath takes no input; START MATCH, or the end of a
-//! match (back here), moves everyone on.
+//! The lobby (hub spec 05): the room before a match, in the menu's look (`menu/room.rs` draws it). A raid, a campaign
+//! mission, free-for-all and the battle royale show one crew and the place they are going to; a match between two sides
+//! shows both, with the slash between them. The host starts it, adds and removes bots and changes the rules on a page of
+//! their own (the mode, MAG CHECK, the snapshot rate and the upload it costs, the steppers); everyone else reads them
+//! there, live, and presses READY. It is a screen over the match while the match is in `MatchPhase::Lobby`, so the match
+//! underneath takes no input; START, or the end of a match (back here), moves everyone on.
 //!
 //! Not yet: chat, moving or kicking players.
 
 use crate::AppState;
 use crate::config::{Cli, Data};
 use crate::invite::{CopyInvite, InviteCopied, JoinInfo};
+use crate::menu::room::{self, Control, Crew, Mark, Piece, Place, Room, RoomRoot, Rules, RulesPage, SeatLine, Set};
 use crate::net::{NetRequest, Role, Session};
 use crate::screens::{EscPress, EscSystems, Screen, ScreenRoot, Screens, screen_on_top};
 use crate::ui_kit::*;
-use crate::ui_kit::{bottom_bar as kit_bottom_bar, top_bar as kit_top_bar};
 use bevy::prelude::*;
 use lightyear::prelude::client::Client;
 use lightyear::prelude::{Controlled, MessageSender};
@@ -27,11 +25,12 @@ pub struct LobbyPlugin;
 
 impl Plugin for LobbyPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(
+        app.init_resource::<RulesOpen>().add_systems(
             Update,
             (
                 follow_phase,
-                spawn_root,
+                // Esc on the rules goes back to the lobby.
+                rules_esc.in_set(EscSystems::Top).run_if(screen_on_top(Screen::Lobby)),
                 // Esc does nothing here: LEAVE leaves (the screens over the lobby close with Esc as usual). In the
                 // host's ship Esc closes it to walk the ship (Esc there opens it again).
                 keep_esc.in_set(EscSystems::Top).run_if(screen_on_top(Screen::Lobby)).run_if(not(lobby_in_ship)),
@@ -47,8 +46,8 @@ impl Plugin for LobbyPlugin {
                 setting_steppers.after(kit_controls),
                 rows_follow_mode,
                 demo,
-                refresh,
-                map_card,
+                refresh.run_if(room::ready),
+                show_rules,
             )
                 .chain()
                 .run_if(in_state(AppState::InGame)),
@@ -57,7 +56,7 @@ impl Plugin for LobbyPlugin {
 }
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-enum LobbyBtn {
+pub(crate) enum LobbyBtn {
     Leave,
     Loadout,
     SwitchTeam,
@@ -67,71 +66,66 @@ enum LobbyBtn {
     /// The host's test bots (`bots.rs`).
     AddBot,
     RemoveBot,
+    /// The rules page, and back.
+    Rules,
+    Done,
 }
 
-/// The lobby name and the status line under it.
-#[derive(Component)]
-struct LobbyName;
-#[derive(Component)]
-struct LobbyStatus;
-/// A team's column (rebuilt).
-#[derive(Component)]
-struct TeamCol(Team);
-/// How friends join (rebuilt), and the COPY button's row.
-#[derive(Component)]
-struct JoinBox;
-/// The match settings (rebuilt: they come from the replicated match).
-#[derive(Component)]
-struct SettingsBox;
-/// "2/3 READY" next to START MATCH.
-#[derive(Component)]
-struct ReadyCount;
-/// Shown to non-hosts where START MATCH is.
-#[derive(Component)]
-struct WaitingForHost;
+/// The rules page is open.
+#[derive(Resource, Default)]
+struct RulesOpen(bool);
+
 /// The host's MODE control in the match settings (team deathmatch or free-for-all).
-#[derive(Component)]
+#[derive(Component, Clone)]
 struct ModeToggle;
 
 /// The host's MAG CHECK control in the match settings (the estimate or exact rounds).
-#[derive(Component)]
+#[derive(Component, Clone)]
 struct MagCheckToggle;
 
 /// The host's VARIANT control in the match settings (Standard, SKYSHOT or LAUNCHERS).
-#[derive(Component)]
+#[derive(Component, Clone)]
 struct VariantToggle;
 
 /// The host's CIRCLE SPEED control (the battle royale).
-#[derive(Component)]
+#[derive(Component, Clone)]
 struct CircleSpeedToggle;
 
 /// The host's BOT SKILL control (every mode; ENEMIES A5).
-#[derive(Component)]
+#[derive(Component, Clone)]
 struct BotSkillToggle;
 
 /// The host's campaign MISSION control (the missions in campaign order; those on another map hidden).
-#[derive(Component)]
+#[derive(Component, Clone)]
 struct MissionToggle;
 
 /// The host's campaign DIFFICULTY control (STANDARD, HARD, IRON; CAMPAIGN.md 4.4).
-#[derive(Component)]
+#[derive(Component, Clone)]
 struct DifficultyToggle;
 
-/// A control row of the match settings that only some modes have (the deathmatches' VARIANT, the battle royale's
-/// CIRCLE SPEED).
+/// A control of the rules page that only some matches have (the deathmatches' VARIANT, the battle royale's CIRCLE SPEED).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-enum RowFor {
+pub(crate) enum RowFor {
+    All,
+    /// Everything but a raid, which has one mode.
+    Match,
     Deathmatch,
     Royale,
     Campaign,
+    Step(MatchSetting),
 }
 
 impl RowFor {
-    fn shown(self, mode: MatchMode) -> bool {
+    fn shown(self, m: &MatchState) -> bool {
+        // a raid has no score, and one life
+        let gone = [MatchSetting::ScoreLimit, MatchSetting::RespawnS, MatchSetting::KillRefillMags];
         match self {
-            RowFor::Deathmatch => mode.is_deathmatch(),
-            RowFor::Royale => mode.is_royale(),
-            RowFor::Campaign => mode.is_campaign(),
+            RowFor::All => true,
+            RowFor::Match => !m.settings.raid,
+            RowFor::Deathmatch => m.mode.is_deathmatch() && !m.settings.raid,
+            RowFor::Royale => m.mode.is_royale(),
+            RowFor::Campaign => m.mode.is_campaign(),
+            RowFor::Step(s) => m.offers(s) && !(m.settings.raid && gone.contains(&s)),
         }
     }
 }
@@ -141,7 +135,7 @@ const DIFFICULTIES: [vetf_sim::campaign::Difficulty; 3] = vetf_sim::campaign::Di
 
 /// The host's SNAPSHOTS control in the match settings (`net.ron`'s `snapshot_rates`, those above the match's
 /// tick rate disabled).
-#[derive(Component)]
+#[derive(Component, Clone)]
 struct SnapshotToggle;
 
 /// One of the host's setting steppers in the match settings (item C): it asks the host for the new value, then
@@ -151,14 +145,14 @@ struct SettingStepper(MatchSetting);
 
 /// The host's steppers, in the panel's order (two to a row), with their labels.
 const STEPPERS: [(MatchSetting, &str); 8] = [
-    (MatchSetting::ScoreLimit, "Score limit"),
-    (MatchSetting::TimeLimitMin, "Time · min"),
-    (MatchSetting::MaxPlayers, "Max players"),
-    (MatchSetting::RespawnS, "Respawn · s"),
-    (MatchSetting::KillRefillMags, "Kill refill"),
-    (MatchSetting::GearBudget, "Points"),
+    (MatchSetting::ScoreLimit, "Score to win"),
+    (MatchSetting::TimeLimitMin, "Minutes"),
+    (MatchSetting::MaxPlayers, "Most players"),
+    (MatchSetting::RespawnS, "Seconds to respawn"),
+    (MatchSetting::KillRefillMags, "Magazines back per kill"),
+    (MatchSetting::GearBudget, "Loadout points"),
     (MatchSetting::Bots, "Bots"),
-    (MatchSetting::Machines, "Machines"),
+    (MatchSetting::Machines, "Groups of machines"),
 ];
 
 /// CIRCLE SPEED's options, in the toggle's order.
@@ -196,41 +190,55 @@ fn stepper_for(data: &vetf_sim::GameData, m: &MatchState, setting: MatchSetting,
 const VARIANTS: [(Variant, &str); 3] =
     [(Variant::Standard, "Standard"), (Variant::Skyshot, "Skyshot"), (Variant::Launchers, "Launchers")];
 
-/// The VARIANT row in the match settings, as everyone reads it (LAUNCHERS' speed from `rules.ron`).
-fn variant_row(data: &vetf_sim::GameData, v: Variant) -> String {
+/// What the variant changes, as everyone reads it (LAUNCHERS' speed from `rules.ron`).
+fn variant_line(data: &vetf_sim::GameData, v: Variant) -> String {
     match v {
-        Variant::Standard => "STANDARD".into(),
-        Variant::Skyshot => "SKYSHOT · LOW GRAVITY · WARDEN ONLY · ONE SHOT KILLS".into(),
+        Variant::Standard => String::new(),
+        Variant::Skyshot => "Skyshot: low gravity, Warden only, one shot kills".into(),
         Variant::Launchers => {
             let mult = data.rules.variant(v).map_or(1.0, |r| r.move_speed_mult);
             let faster = ((mult - 1.0) * 100.0).round() as i32;
-            format!("LAUNCHERS · GRENADE LAUNCHERS ONLY · NO JETPACK · RUN {faster:+} %")
+            format!("Launchers: grenade launchers only, no jetpack, run {faster:+} %")
         }
     }
 }
 
-/// The LOADOUT row for a variant with its own loadout: the gun everyone carries, no shield and no throwables.
-fn variant_loadout_row(data: &vetf_sim::GameData, v: Variant) -> Option<String> {
+/// The loadout of a variant with its own: the gun everyone carries, no shield and no throwables.
+fn variant_loadout(data: &vetf_sim::GameData, v: Variant) -> Option<String> {
     let r = data.rules.variant(v)?;
     let l = r.fixed_loadout.as_ref()?;
-    let gun = data.weapon(&l.weapon).map_or(l.weapon.to_uppercase(), |w| match v {
-        Variant::Skyshot => "WARDEN 6–12×".to_string(),
-        _ => w.name.to_uppercase(),
+    let gun = data.weapon(&l.weapon).map_or(l.weapon.clone(), |w| match v {
+        Variant::Skyshot => "Warden with a 6–12× sight".to_string(),
+        _ => w.name.clone(),
     });
-    let shield = if l.shield { "SHIELD" } else { "NO SHIELD" };
-    let throws = if r.throwables.total() == 0 { " · NO THROWABLES" } else { "" };
-    Some(format!("THE VARIANT'S OWN: {gun} · {shield}{throws}"))
+    let shield = if l.shield { "a shield" } else { "no shield" };
+    let throws = if r.throwables.total() == 0 { ", no throwables" } else { "" };
+    Some(format!("Everyone carries the same: {gun}, {shield}{throws}"))
 }
 
 /// MAG CHECK's options, in the toggle's order.
 const MAG_CHECKS: [(MagCheckMode, &str); 2] = [(MagCheckMode::Estimate, "Estimate"), (MagCheckMode::Exact, "Exact")];
 
-/// The MAG CHECK row in the match settings, as everyone reads it.
-fn mag_check_row(mode: MagCheckMode) -> String {
+fn mag_check_line(mode: MagCheckMode) -> &'static str {
     match mode {
-        MagCheckMode::Estimate => "ESTIMATE".into(),
-        MagCheckMode::Exact => "EXACT · ROUND COUNTER ON".into(),
+        MagCheckMode::Estimate => "Estimate",
+        MagCheckMode::Exact => "Exact, with a round counter",
     }
+}
+
+/// The label of `value` in a toggle's options.
+fn name_in<T: PartialEq + Copy>(options: &[(T, &'static str)], value: T) -> &'static str {
+    options.iter().find(|o| o.0 == value).map_or("", |o| o.1)
+}
+
+fn at_in<T: PartialEq + Copy>(options: &[(T, &'static str)], value: T) -> usize {
+    options.iter().position(|o| o.0 == value).unwrap_or(0)
+}
+
+/// "STANDARD" reads "Standard".
+fn sentence_case(s: &str) -> String {
+    let mut c = s.chars();
+    c.next().map_or(String::new(), |f| f.to_uppercase().collect::<String>() + &c.as_str().to_lowercase())
 }
 
 /// The modes the host can switch the lobby between, in the toggle's order.
@@ -290,250 +298,30 @@ fn follow_phase(
     }
 }
 
+fn rules_esc(mut esc: ResMut<EscPress>, mut open: ResMut<RulesOpen>) {
+    if open.0 && esc.take() {
+        open.0 = false;
+    }
+}
+
+fn show_rules(open: Res<RulesOpen>, mut pages: Query<&mut Node, With<RulesPage>>) {
+    let want = if open.0 { Display::Flex } else { Display::None };
+    for mut node in &mut pages {
+        if node.display != want {
+            node.display = want;
+        }
+    }
+}
+
 fn keep_esc(mut esc: ResMut<EscPress>) {
     esc.take();
-}
-
-fn spawn_root(
-    screens: Res<Screens>,
-    roots: Query<&ScreenRoot>,
-    session: Res<Session>,
-    (fonts, _images): (Res<UiFonts>, Res<UiImages>),
-    data: Res<Data>,
-    mut commands: Commands,
-) {
-    if !screens.contains(Screen::Lobby) || roots.iter().any(|r| r.0 == Screen::Lobby) {
-        return;
-    }
-    let depth = screens.iter().position(|s| s.same_kind(Screen::Lobby)).unwrap_or(0) as i32;
-    let host = session.role == Role::Host;
-    let fonts = &*fonts;
-    commands
-        .spawn((
-            ScreenRoot(Screen::Lobby),
-            GlobalZIndex(100 + depth * 10),
-            Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() },
-            // Ink and cel: the light sky under everything (text straight on the page is inked for it).
-            BackgroundColor(SKY_4),
-        ))
-        .with_children(|r| {
-            // Ink and cel (DIRECTION_LOG 54): the stepped sky behind the lobby.
-            r.spawn(page_background(0.0, 0.0, [(0, 0.0), (0, 0.0), (0, 0.0)]));
-            top_bar(r, fonts);
-            // Teams: two columns, your team's colour is ALLY wherever it sits.
-            r.spawn(Node {
-                display: Display::Grid,
-                grid_template_columns: vec![GridTrack::flex(1.0), GridTrack::flex(1.0)],
-                column_gap: px(20),
-                width: px(1180),
-                ..abs(Some(48.0), None, Some(124.0), None)
-            })
-            .with_children(|t| {
-                t.spawn((TeamCol(Team::A), Node { flex_direction: FlexDirection::Column, ..default() }));
-                t.spawn((TeamCol(Team::B), Node { flex_direction: FlexDirection::Column, ..default() }));
-            });
-            r.spawn(panel_of(
-                PanelKind::Base,
-                Node {
-                    width: px(600),
-                    flex_direction: FlexDirection::Column,
-                    padding: UiRect::axes(px(20), px(18)),
-                    row_gap: px(10),
-                    ..abs(None, Some(48.0), Some(124.0), None)
-                },
-            ))
-            .with_children(|p| {
-                p.spawn(fonts.role(TextRole::Subtitle, "Match settings"));
-                if host {
-                    // Only the host changes the mode; everyone sees it in the rows below.
-                    p.spawn((ModeToggle, SegValue(0), toggle_box(UiRect::vertical(px(4))))).with_children(|t| {
-                        for (i, (_, label)) in MODES.iter().enumerate() {
-                            t.spawn((segment(fonts, label, TOGGLE, 34.0, false), SegOption(i)));
-                        }
-                    });
-                    // MAG CHECK, a match rule: the estimate (the default) or exact rounds with a HUD counter.
-                    p.spawn(Node { align_items: AlignItems::Center, column_gap: px(14), ..default() }).with_children(
-                        |row| {
-                            row.spawn(fonts.role(TextRole::RowLabel, "Mag check"));
-                            row.spawn((MagCheckToggle, SegValue(0), toggle_box(UiRect::ZERO))).with_children(|t| {
-                                for (i, (_, label)) in MAG_CHECKS.iter().enumerate() {
-                                    t.spawn((segment(fonts, label, TOGGLE, 34.0, false), SegOption(i)));
-                                }
-                            });
-                        },
-                    );
-                    // BOT SKILL (every mode): how well the bots spot, react, aim and track (REGULAR by default).
-                    p.spawn(Node { align_items: AlignItems::Center, column_gap: px(14), ..default() }).with_children(
-                        |row| {
-                            row.spawn(fonts.role(TextRole::RowLabel, "Bot skill"));
-                            row.spawn((BotSkillToggle, SegValue(1), toggle_box(UiRect::ZERO))).with_children(|t| {
-                                for (i, (_, label)) in BOT_SKILLS.iter().enumerate() {
-                                    t.spawn((segment(fonts, label, TOGGLE, 34.0, false), SegOption(i)));
-                                }
-                            });
-                        },
-                    );
-                    // The campaign's MISSION and DIFFICULTY (the briefing card shows what they mean).
-                    p.spawn((
-                        RowFor::Campaign,
-                        Node { align_items: AlignItems::Center, column_gap: px(14), ..default() },
-                    ))
-                    .with_children(|row| {
-                        row.spawn(fonts.role(TextRole::RowLabel, "Mission"));
-                        row.spawn((MissionToggle, SegValue(0), toggle_box(UiRect::ZERO))).with_children(|t| {
-                            for (i, (c, n, mf)) in crate::campaign::data().in_order().iter().enumerate() {
-                                let label = format!("{c}-{n} {}", mf.title);
-                                t.spawn((segment(fonts, &label, TOGGLE, 34.0, false), SegOption(i)));
-                            }
-                        });
-                    });
-                    p.spawn((
-                        RowFor::Campaign,
-                        Node { align_items: AlignItems::Center, column_gap: px(14), ..default() },
-                    ))
-                    .with_children(|row| {
-                        row.spawn(fonts.role(TextRole::RowLabel, "Difficulty"));
-                        row.spawn((DifficultyToggle, SegValue(0), toggle_box(UiRect::ZERO))).with_children(|t| {
-                            for (i, d) in DIFFICULTIES.iter().enumerate() {
-                                t.spawn((segment(fonts, d.label(), TOGGLE, 34.0, false), SegOption(i)));
-                            }
-                        });
-                    });
-                    // CIRCLE SPEED (the battle royale): every wait and shrink of the circle scaled.
-                    p.spawn((
-                        RowFor::Royale,
-                        Node { align_items: AlignItems::Center, column_gap: px(14), ..default() },
-                    ))
-                    .with_children(|row| {
-                        row.spawn(fonts.role(TextRole::RowLabel, "Circle speed"));
-                        row.spawn((CircleSpeedToggle, SegValue(1), toggle_box(UiRect::ZERO))).with_children(|t| {
-                            for (i, (_, label)) in CIRCLE_SPEEDS.iter().enumerate() {
-                                t.spawn((segment(fonts, label, TOGGLE, 34.0, false), SegOption(i)));
-                            }
-                        });
-                    });
-                    // VARIANT: Standard, SKYSHOT (low gravity, Warden only, one shot kills) or LAUNCHERS (grenade
-                    // launchers only, no jetpack, faster). Works in both deathmatch modes.
-                    p.spawn((
-                        RowFor::Deathmatch,
-                        Node { align_items: AlignItems::Center, column_gap: px(14), ..default() },
-                    ))
-                    .with_children(|row| {
-                        row.spawn(fonts.role(TextRole::RowLabel, "Variant"));
-                        row.spawn((VariantToggle, SegValue(0), toggle_box(UiRect::ZERO))).with_children(|t| {
-                            for (i, (_, label)) in VARIANTS.iter().enumerate() {
-                                t.spawn((segment(fonts, label, TOGGLE, 34.0, false), SegOption(i)));
-                            }
-                        });
-                    });
-                    // The steppers (item C), two to a row: the host's values; everyone else reads them below.
-                    p.spawn(Node {
-                        display: Display::Grid,
-                        grid_template_columns: vec![GridTrack::flex(1.0), GridTrack::flex(1.0)],
-                        column_gap: px(18),
-                        row_gap: px(8),
-                        margin: UiRect::vertical(px(4)),
-                        ..default()
-                    })
-                    .with_children(|g| {
-                        for (setting, label) in STEPPERS {
-                            g.spawn(Node {
-                                align_items: AlignItems::Center,
-                                justify_content: JustifyContent::SpaceBetween,
-                                column_gap: px(10),
-                                ..default()
-                            })
-                            .with_children(|row| {
-                                row.spawn(fonts.role(TextRole::RowLabel, label));
-                                // Placeholder limits: `setting_steppers` puts the match's on before it is seen.
-                                row.spawn((stepper(fonts, 0, 0, 0, 1), SettingStepper(setting)));
-                            });
-                        }
-                    });
-                    // SNAPSHOTS: smoother other players for more of the host's upload (the row below says how much).
-                    p.spawn(Node { align_items: AlignItems::Center, column_gap: px(14), ..default() }).with_children(
-                        |row| {
-                            row.spawn(fonts.role(TextRole::RowLabel, "Snapshots"));
-                            row.spawn((SnapshotToggle, SegValue(0), toggle_box(UiRect::ZERO))).with_children(|t| {
-                                for (i, hz) in data.net.snapshot_rates.iter().enumerate() {
-                                    let label = crate::menu::copy::hz_label(*hz);
-                                    t.spawn((segment(fonts, &label, TOGGLE, 34.0, false), SegOption(i)));
-                                }
-                            });
-                        },
-                    );
-                }
-                p.spawn((SettingsBox, Node { flex_direction: FlexDirection::Column, row_gap: px(8), ..default() }));
-            });
-            // The map's card beside the connection (its thumbnail and name: `map_card`).
-            // `panel_bg` carries the Node (with its border and radius), so the card's layout goes in through it: a
-            // second Node in the same bundle panics.
-            r.spawn((
-                LobbyMapCard(String::new()),
-                panel_bg(
-                    Node {
-                        width: px(300),
-                        flex_direction: FlexDirection::Column,
-                        ..abs(Some(928.0), None, None, Some(112.0))
-                    },
-                    PAPER,
-                ),
-            ));
-            r.spawn(panel_of(
-                PanelKind::Base,
-                Node {
-                    width: px(860),
-                    flex_direction: FlexDirection::Column,
-                    padding: UiRect::axes(px(16), px(14)),
-                    row_gap: px(8),
-                    ..abs(Some(48.0), None, None, Some(112.0))
-                },
-            ))
-            .with_children(|p| {
-                p.spawn(fonts.role(TextRole::Subtitle, "Connection"));
-                p.spawn((JoinBox, Node { flex_direction: FlexDirection::Column, row_gap: px(6), ..default() }));
-                p.spawn(Node { margin: UiRect::top(px(4)), ..default() }).with_children(|b| {
-                    b.spawn((LobbyBtn::Copy, button(fonts, "Copy invite", BtnKind::Normal, BtnSize::S)));
-                });
-            });
-            bottom_bar(r, fonts, host);
-        });
-}
-
-fn top_bar(r: &mut ChildSpawnerCommands, fonts: &UiFonts) {
-    // Ink and cel: the ink top bar with the crane rule.
-    r.spawn(kit_top_bar(96.0, 32.0)).with_children(|t| {
-        t.spawn(fonts.role(TextRole::ScreenTitle, "Lobby"));
-        t.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(4), ..default() }).with_children(|c| {
-            c.spawn((LobbyName, fonts.role(TextRole::LobbyName, "")));
-            c.spawn((LobbyStatus, fonts.role(TextRole::Micro, "")));
-        });
-    });
-}
-
-fn bottom_bar(r: &mut ChildSpawnerCommands, fonts: &UiFonts, host: bool) {
-    // Ink and cel: the paper bar with an ink rule on top.
-    r.spawn(kit_bottom_bar(88.0)).with_children(|b| {
-        b.spawn((LobbyBtn::Leave, button(fonts, "Leave", BtnKind::Danger, BtnSize::M)));
-        b.spawn(Node { flex_grow: 1.0, ..default() });
-        b.spawn((LobbyBtn::Loadout, button(fonts, "Inventory", BtnKind::Normal, BtnSize::M)));
-        b.spawn((LobbyBtn::SwitchTeam, button(fonts, "Switch team", BtnKind::Normal, BtnSize::M)));
-        b.spawn((LobbyBtn::Ready, button(fonts, "Ready", BtnKind::Ally, BtnSize::M)));
-        b.spawn((ReadyCount, fonts.role(TextRole::Hint, ""), Node { margin: UiRect::horizontal(px(6)), ..default() }));
-        if host {
-            b.spawn((LobbyBtn::RemoveBot, button(fonts, "Remove bot", BtnKind::Normal, BtnSize::M)));
-            b.spawn((LobbyBtn::AddBot, button(fonts, "Add bot", BtnKind::Normal, BtnSize::M)));
-            b.spawn((LobbyBtn::Start, button(fonts, "Start match", BtnKind::Primary, BtnSize::M)));
-        } else {
-            b.spawn((WaitingForHost, fonts.role(TextRole::Hint, "Waiting for the host to start")));
-        }
-    });
 }
 
 fn buttons(
     q: Query<(&Interaction, &LobbyBtn), Changed<Interaction>>,
     me: Query<&PlayerNet, With<Controlled>>,
     mut screens: ResMut<Screens>,
+    mut rules: ResMut<RulesOpen>,
     mut requests: MessageWriter<NetRequest>,
     mut copy: MessageWriter<CopyInvite>,
     mut senders: Query<&mut MessageSender<LobbyAction>, With<Client>>,
@@ -556,6 +344,10 @@ fn buttons(
             }
             LobbyBtn::Copy => {
                 copy.write(CopyInvite);
+                None
+            }
+            LobbyBtn::Rules | LobbyBtn::Done => {
+                rules.0 = *b == LobbyBtn::Rules;
                 None
             }
             LobbyBtn::SwitchTeam => Some(LobbyAction::SwitchTeam),
@@ -714,7 +506,7 @@ fn lobby_btn_shown(b: LobbyBtn, data: &vetf_sim::GameData, m: &MatchState, seats
         LobbyBtn::AddBot => !m.mode.is_royale() && crate::bots::can_add_bot(m.max_players, seats),
         LobbyBtn::RemoveBot => !m.mode.is_royale() && bots > 0,
         LobbyBtn::Loadout => data.rules.loadout_screen(m.settings.variant),
-        LobbyBtn::Leave | LobbyBtn::Ready | LobbyBtn::Start | LobbyBtn::Copy => true,
+        LobbyBtn::Leave | LobbyBtn::Ready | LobbyBtn::Start | LobbyBtn::Copy | LobbyBtn::Rules | LobbyBtn::Done => true,
     }
 }
 
@@ -878,132 +670,22 @@ fn difficulty_toggle(
     }
 }
 
-/// The match settings as everyone reads them in a campaign lobby: the mission, the squad, the difficulty's rules, the
-/// LOANER kit.
-fn campaign_rows(data: &vetf_sim::GameData, m: &MatchState, upload_mbit: f32) -> Vec<(&'static str, String)> {
-    let cd = crate::campaign::data();
-    let d = m.settings.campaign.difficulty;
-    let spec = cd.campaign.difficulty(d);
-    let mission = crate::campaign::mission_of(m);
-    let frames = match spec.frames_per_player {
-        Some(n) => format!("{n} FRAMES EACH"),
-        None => "NO LIMIT".into(),
-    };
-    let respawn = match spec.respawn_s {
-        Some(s) => format!("NEW POD AFTER {} S · {frames}", s.round() as u32),
-        None => "NONE · A WIPE FAILS THE MISSION".into(),
-    };
-    vec![
-        ("Map", crate::showhome_v3::map_title(&m.map).to_uppercase()),
-        ("Mode", mode_title(m.mode).to_string()),
-        ("Mission", mission.map_or("NONE ON THIS MAP".into(), crate::campaign::mission_title)),
-        ("Difficulty", d.label().to_uppercase()),
-        ("Players", format!("{} · CO-OP SQUAD", m.max_players)),
-        ("Respawn", respawn),
-        ("Loadout", mission.and_then(|mf| cd.kit(mf)).map_or("—".into(), |k| loaner_line(data, k))),
-        ("Mag check", mag_check_row(m.mag_check)),
-        ("Tick rate", format!("{} HZ", m.tick_hz)),
-        ("Snapshots", crate::menu::copy::snapshot_row(m.snapshot_hz as u32, upload_mbit)),
-    ]
-}
-
-/// A LOANER kit as the lobby reads it: "LOANER · AR-7 MAKO · FP-57 WREN · SHIELD II".
+/// A LOANER kit as the lobby reads it: "AR-7 Mako, FP-57 Wren, shield II".
 fn loaner_line(data: &vetf_sim::GameData, k: &vetf_sim::campaign::LoanerKit) -> String {
-    let gun = |id: &str| data.weapon(id).map_or(id.to_uppercase(), |w| w.name.to_uppercase());
-    let mut parts = vec![format!("{} · {}", k.name.to_uppercase(), gun(&k.weapon))];
-    if let Some(s) = &k.sidearm {
-        parts.push(gun(s));
-    }
-    parts.push(crate::loadout::tank_name(k.tank));
-    parts.join(" · ")
+    let gun = |id: &str| data.weapon(id).map_or(id.to_string(), |w| w.name.clone());
+    let mut parts = vec![gun(&k.weapon)];
+    parts.extend(k.sidearm.as_deref().map(gun));
+    parts.push(crate::loadout::tank_name(k.tank).replace("NO SHIELD", "no shield").replace("SHIELD", "shield"));
+    parts.join(", ")
 }
 
-/// The campaign's wide card (in the second column): the mission's number and title, PELL's briefing, who is out there,
-/// the LOANER kit, and this player's record of it.
-fn campaign_card(
-    c: &mut ChildSpawnerCommands,
-    fonts: &UiFonts,
-    data: &vetf_sim::GameData,
-    m: &MatchState,
-    progress: Option<&crate::campaign::save::CampaignProgress>,
-) {
-    let cd = crate::campaign::data();
-    let Some(mf) = crate::campaign::mission_of(m) else {
-        c.spawn(fonts.role(TextRole::Help, "No campaign mission plays on this map."));
-        return;
-    };
-    let chapter = cd.campaign.chapters.iter().find(|ch| ch.missions.contains(&mf.id));
-    c.spawn(header_plate()).with_children(|h| {
-        h.spawn(Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::FlexEnd, ..default() })
-            .with_children(|r| {
-                r.spawn(fonts.role_color(TextRole::TeamName, crate::campaign::mission_title(mf), CRANE_DEEP));
-                r.spawn(fonts.role(TextRole::Hint, m.settings.campaign.difficulty.label().to_uppercase()));
-            });
-        h.spawn((Node { height: px(3), margin: UiRect::top(px(8)), ..default() }, BackgroundColor(CRANE)));
-    });
-    c.spawn(panel_bg(
-        Node {
-            flex_direction: FlexDirection::Column,
-            row_gap: px(10),
-            margin: UiRect::top(px(6)),
-            padding: UiRect::axes(px(16), px(14)),
-            ..default()
-        },
-        PAPER,
-    ))
-    .with_children(|p| {
-        if let Some(ch) = chapter {
-            p.spawn(fonts.role(TextRole::RowLabel, format!("Chapter {} · {}", ch.number, ch.title)));
-        }
-        p.spawn(fonts.text(format!("PELL: {}", mf.brief), Face::Body, 500, 17.0, INK_COLOR, 0.0));
-        if !mf.enemies.is_empty() {
-            p.spawn(fonts.role(TextRole::RowLabel, format!("Out there · {}", mf.enemies.join(", "))));
-        }
-        if let Some(k) = cd.kit(mf) {
-            p.spawn(fonts.role(TextRole::RowLabel, format!("Kit · {}", loaner_line(data, k))));
-        }
-        let record = progress.and_then(|pr| pr.0.missions.get(&mf.id));
-        let line = match record {
-            Some(r) if r.done => {
-                let best = r.best_s.map_or(String::new(), |s| {
-                    let s = s.round() as u32;
-                    format!(" · BEST {}:{:02}", s / 60, s % 60)
-                });
-                format!("Your record · done{best}")
-            }
-            _ => "Your record · not done yet".to_string(),
-        };
-        p.spawn(fonts.role(TextRole::RowLabel, line));
-        p.spawn(fonts.role(
-            TextRole::Help,
-            "Everyone drops in by pod together and wears the loaner kit. F at the console and the pad; hold to keep \
-             at it.",
-        ));
-    });
-}
-
-/// The host's controls follow the lobby's mode: VARIANT in the deathmatches, CIRCLE SPEED in the battle royale, and
-/// only the steppers the mode offers (`MatchSetting::offered`: the battle royale steps MAX PLAYERS and BOTS).
-fn rows_follow_mode(
-    matches: Query<&MatchState>,
-    mut rows: Query<(&RowFor, &mut Node)>,
-    steppers: Query<(&SettingStepper, &ChildOf)>,
-    mut nodes: Query<&mut Node, Without<RowFor>>,
-) {
+/// The host's controls follow the lobby's mode ([`RowFor::shown`]).
+fn rows_follow_mode(matches: Query<&MatchState>, mut rows: Query<(&RowFor, &mut Node)>) {
     let Some(m) = matches.iter().next() else { return };
-    let display = |on: bool| if on { Display::Flex } else { Display::None };
     for (row, mut node) in &mut rows {
-        let want = display(row.shown(m.mode));
+        let want = if row.shown(m) { Display::Flex } else { Display::None };
         if node.display != want {
             node.display = want;
-        }
-    }
-    for (setting, parent) in &steppers {
-        if let Ok(mut node) = nodes.get_mut(parent.parent()) {
-            let want = display(m.offers(setting.0));
-            if node.display != want {
-                node.display = want;
-            }
         }
     }
 }
@@ -1164,514 +846,586 @@ fn demo(
     }
 }
 
-/// One player's row.
+/// One player's seat.
+#[derive(Clone)]
 struct Seat {
     id: u64,
     name: String,
     me: bool,
     host: bool,
     team: Option<Team>,
-    /// The shield tank's grade.
-    tank: u8,
-    weight: vetf_sim::data::WeightClass,
     ping_ms: u16,
     ready: bool,
     /// A test bot the host runs.
     bot: bool,
-    /// The frame the player's loadout wears (its portrait on the row).
-    frame: String,
 }
 
-#[allow(clippy::too_many_arguments)]
+impl Seat {
+    /// The host starts the match, so nobody waits for the host's READY.
+    fn set(&self) -> bool {
+        self.ready || self.host || self.bot
+    }
+
+    fn line(&self) -> SeatLine {
+        let line = match (self.host, self.bot, self.ready) {
+            (true, ..) => "Host",
+            (_, true, _) => "Bot",
+            (.., true) => "Ready",
+            _ => "Not ready",
+        };
+        let mark = match (self.me, self.set()) {
+            (true, _) => Mark::Me,
+            (_, true) => Mark::Ready,
+            _ => Mark::Waiting,
+        };
+        let ping = (!self.me && !self.bot).then(|| format!("{} ms", self.ping_ms));
+        SeatLine { name: self.name.clone(), line: line.into(), ping, mark }
+    }
+}
+
+/// "3 of 5 are here, 2 are ready".
+fn here_line(here: usize, of: usize, ready: usize) -> String {
+    let are = |n: usize| if n == 1 { "is" } else { "are" };
+    let end = match ready {
+        _ if here == 0 => return format!("Nobody here yet, {of} open"),
+        r if r == here => ", all ready".to_string(),
+        r => format!(", {r} {} ready", are(r)),
+    };
+    format!("{here} of {of} {} here{end}", are(here))
+}
+
+/// A list of seats: the host first, then in join order, then the open ones up to `of`.
+fn crew(title: &str, mut members: Vec<&Seat>, of: usize) -> Crew {
+    members.sort_by_key(|s| (!s.host, s.id));
+    let ready = members.iter().filter(|s| s.set()).count();
+    let open = SeatLine { name: "Open".into(), line: String::new(), ping: None, mark: Mark::Open };
+    let line = here_line(members.len(), of, ready);
+    let mut seats: Vec<SeatLine> = members.iter().map(|s| s.line()).collect();
+    seats.resize(of.max(seats.len()), open);
+    Crew { title: title.into(), line, seats }
+}
+
+/// The kill refill: how many magazines a kill tops up.
+fn refill_line(mags: u8) -> &'static str {
+    match mags {
+        0 => "None",
+        1 => "1 magazine",
+        _ => "2 magazines",
+    }
+}
+
+fn upload_line(mbit: f32, high: bool, players: usize) -> String {
+    if mbit <= 0.0 {
+        return "No upload while nobody else is on the network".into();
+    }
+    let end = if high { ". That is high for many home connections" } else { "" };
+    format!("About {mbit:.1} Mbit/s of upload with {players} players{end}")
+}
+
+/// Why there is no invite to copy, or the address itself. Nothing while the invite is ready: "Copy invite" says it.
+fn invite_line(join: &JoinInfo) -> String {
+    match join {
+        JoinInfo::None | JoinInfo::Ready { .. } => String::new(),
+        JoinInfo::Preparing { .. } => "The invite is ready in a few seconds".into(),
+        JoinInfo::Unavailable { lan: Some(_), .. } => {
+            "No internet invite. Friends on your network can still join".into()
+        }
+        JoinInfo::Unavailable { lan: None, .. } => "Friends can't join: there is no network connection".into(),
+        JoinInfo::Address { addr, lan_only: true } => format!("Friends on your network join with {addr}"),
+        JoinInfo::Address { addr, lan_only: false } => format!("Friends join with {addr}"),
+        JoinInfo::FriendsOnly { .. } => "Only friends can join, from Friends or by your invite".into(),
+        JoinInfo::Offline => "Offline. Nobody can join this game".into(),
+    }
+}
+
+/// What the room is made from.
+struct Here<'a> {
+    data: &'a vetf_sim::GameData,
+    m: &'a MatchState,
+    seats: &'a [Seat],
+    join: JoinInfo,
+    copied: bool,
+    host: bool,
+    /// The map's name and its picture (`maps.ron`).
+    map: (String, Option<String>),
+    /// The campaign mission on it was finished before, in so many seconds.
+    done: Option<Option<f32>>,
+}
+
+/// Everything the lobby shows.
+fn room(h: &Here) -> Room {
+    let (m, data) = (h.m, h.data);
+    let max = m.max_players as usize;
+    let of_team = |t: Team| h.seats.iter().filter(|s| s.team == Some(t)).collect::<Vec<_>>();
+    let mine = h.seats.iter().find(|s| s.me).and_then(|s| s.team).unwrap_or(Team::A);
+    let other = if mine == Team::A { Team::B } else { Team::A };
+    let sides = m.has_teams() && !m.mode.is_campaign();
+    let raid = m.settings.raid;
+    let (crew_, against) = match (sides, raid) {
+        (true, false) => (
+            crew("Your side", of_team(mine), (max / 2).max(1)),
+            Some(crew("Their side", of_team(other), (max / 2).max(1))),
+        ),
+        (true, true) => (crew("Your crew", of_team(mine), (max / 2).max(1)), None),
+        _ if m.mode.is_campaign() => (crew("Your crew", h.seats.iter().collect(), max), None),
+        _ => (crew("Players", h.seats.iter().collect(), max), None),
+    };
+    let mut place = place(h);
+    let rivals = of_team(other);
+    if raid && sides && !rivals.is_empty() {
+        let names: Vec<&str> = rivals.iter().map(|s| s.name.as_str()).collect();
+        place.note = format!("Raiding against you: {}. {}", names.join(", "), place.note);
+    }
+    let bots = h.seats.iter().filter(|s| s.bot).count();
+    let ready = h.seats.iter().any(|s| s.me && s.ready);
+    use LobbyBtn::*;
+    let buttons = [Leave, Loadout, SwitchTeam, Ready, Start, Copy, AddBot, RemoveBot, Rules]
+        .into_iter()
+        .filter(|b| match b {
+            Copy => h.join.copy_text().is_some(),
+            Start | AddBot | RemoveBot => h.host,
+            Ready => !h.host,
+            _ => true,
+        })
+        .filter(|b| lobby_btn_shown(*b, data, m, h.seats.len(), bots))
+        .map(|b| {
+            let words = match b {
+                Leave => "Leave",
+                Loadout => "Inventory",
+                SwitchTeam => "Switch side",
+                Ready if ready => "Cancel ready",
+                Ready => "Ready",
+                Start if raid => "Start the raid",
+                Start if m.mode.is_campaign() => "Start the mission",
+                Start => "Start the match",
+                Copy if h.copied => "Copied",
+                Copy if matches!(h.join, JoinInfo::Ready { .. }) => "Copy invite",
+                Copy => "Copy address",
+                AddBot => "Add a bot",
+                RemoveBot => "Remove a bot",
+                Rules if h.host => "Change the rules",
+                Rules => "Read the rules",
+                Done => "Done",
+            };
+            (b, words.to_string())
+        })
+        .collect();
+    // the port's own pictures from the menu; elsewhere the map's
+    let picture = match h.map.1.clone() {
+        Some(p) if !m.map.starts_with("harbour_front") => p,
+        _ if raid => "ui/menu/extraction.jpg".into(),
+        _ => "ui/menu/casual.jpg".into(),
+    };
+    let note = if h.host { "" } else { "The host starts it" };
+    Room {
+        host: h.host,
+        picture,
+        crew: crew_,
+        against,
+        place,
+        invite: invite_line(&h.join),
+        note: note.into(),
+        buttons,
+        rules: rules(h),
+    }
+}
+
+/// Where everyone is going, and what it is.
+fn place(h: &Here) -> Place {
+    let (m, map) = (h.m, h.map.0.as_str());
+    let minutes = m.setting(MatchSetting::TimeLimitMin);
+    let mode = name_in(&MODES, m.mode);
+    let habits = format!(
+        "{} bots, mag check on {}",
+        name_in(&BOT_SKILLS, m.settings.bot_skill),
+        if m.mag_check == MagCheckMode::Exact { "exact rounds" } else { "estimate" }
+    );
+    if m.mode.is_campaign() {
+        let cd = crate::campaign::data();
+        let Some(mf) = crate::campaign::mission_of(m) else {
+            return Place { title: map.into(), text: "No mission plays on this map.".into(), note: String::new() };
+        };
+        let mut note = vec![format!("Difficulty: {}.", sentence_case(m.settings.campaign.difficulty.label()))];
+        if !mf.enemies.is_empty() {
+            note.push(format!("Out there: {}.", mf.enemies.join(", ")));
+        }
+        if let Some(k) = cd.kit(mf) {
+            note.push(format!("You are lent {}.", loaner_line(h.data, k)));
+        }
+        note.push(match h.done {
+            Some(Some(s)) => format!("Done before, best {}:{:02}.", s.round() as u32 / 60, s.round() as u32 % 60),
+            Some(None) => "Done before.".into(),
+            None => "Not done yet.".into(),
+        });
+        return Place { title: mf.title.clone(), text: mf.brief.clone(), note: note.join(" ") };
+    }
+    if m.settings.raid {
+        let text = format!("A raid of {minutes} minutes. What you carry is only yours once you are out.");
+        return Place { title: map.into(), text, note: habits };
+    }
+    if m.mode.is_royale() {
+        let text = format!(
+            "Battle royale, everyone alone, about {} minutes. Drop in with a pistol and find the rest. The last robot \
+             standing wins.",
+            royale_minutes(m)
+        );
+        return Place { title: map.into(), text, note: habits };
+    }
+    let who = if m.has_teams() { "First side" } else { "First" };
+    let what = if m.mode.is_frontline() { "points" } else { "kills" };
+    Place {
+        title: format!("{mode} on {map}"),
+        text: format!("{who} to {} {what}, or the most after {minutes} minutes", m.score_limit),
+        note: variant_line(h.data, m.settings.variant),
+    }
+}
+
+/// How long a battle royale takes at the lobby's circle speed.
+fn royale_minutes(m: &MatchState) -> u32 {
+    let royale = crate::royale::royale();
+    ((royale.circle.total_s(m.settings.circle_speed) + royale.pick_s + royale.drop.total_s()) / 60.0).round() as u32
+}
+
+/// The rules as they are read, and the lines under the host's controls.
+fn rules(h: &Here) -> Rules {
+    let (m, data) = (h.m, h.data);
+    let raid = m.settings.raid;
+    let players = h.seats.len();
+    let (mbit, high) = lobby_upload(data, m.snapshot_hz as u32, h.seats);
+    // What everyone picks in this mode: one shield tank and one ammo type for six magazines, within the points (the
+    // host's setting).
+    let own = variant_loadout(data, m.settings.variant);
+    let loadout = match (own, data.rules.fixed_loadout(m.mode), m.gear_budget()) {
+        _ if m.mode.is_campaign() => crate::campaign::mission_of(m)
+            .and_then(|mf| crate::campaign::data().kit(mf))
+            .map_or("Your own".into(), |k| loaner_line(data, k)),
+        _ if m.mode.is_royale() => "Your frame and a pistol, find the rest".into(),
+        (Some(own), ..) => own,
+        (_, Some(k), Some(pts)) => {
+            format!("Any shield, one ammo type, {} magazines, {pts} points", k.mags)
+        }
+        _ => "Any shield, ammo per magazine".to_string(),
+    };
+    let mut rows: Vec<(&'static str, String)> = vec![("Map", h.map.0.clone())];
+    if !raid {
+        rows.push(("Mode", name_in(&MODES, m.mode).into()));
+    }
+    if RowFor::Deathmatch.shown(m) {
+        let v = variant_line(data, m.settings.variant);
+        rows.push(("Variant", if v.is_empty() { "Standard".into() } else { v }));
+    }
+    if m.mode.is_campaign() {
+        let cd = crate::campaign::data();
+        let d = m.settings.campaign.difficulty;
+        let spec = cd.campaign.difficulty(d);
+        rows.push(("Difficulty", sentence_case(d.label())));
+        let frames = spec.frames_per_player.map_or("no limit".into(), |n| format!("{n} frames each"));
+        rows.push((
+            "Respawn",
+            match spec.respawn_s {
+                Some(s) => format!("A new pod after {} s, {frames}", s.round() as u32),
+                None => "None. If everyone is down the mission fails".into(),
+            },
+        ));
+    }
+    if m.mode.is_royale() {
+        let phases = crate::royale::royale().circle.phases.len();
+        let speed = name_in(&CIRCLE_SPEEDS, m.settings.circle_speed);
+        rows.push(("Circle", format!("{speed}, {phases} phases, about {} minutes", royale_minutes(m))));
+        rows.push(("Respawn", "None".into()));
+    }
+    for (setting, label) in STEPPERS {
+        if RowFor::Step(setting).shown(m) {
+            let v = match setting {
+                MatchSetting::KillRefillMags => refill_line(m.settings.kill_refill_mags).into(),
+                s => m.setting(s).to_string(),
+            };
+            rows.push((label, v));
+        }
+    }
+    rows.push(("Loadout", loadout.clone()));
+    rows.push(("Bot skill", name_in(&BOT_SKILLS, m.settings.bot_skill).into()));
+    rows.push(("Mag check", mag_check_line(m.mag_check).into()));
+    rows.push(("Updates", format!("{} a second, the match runs at {} Hz", m.snapshot_hz, m.tick_hz)));
+    Rules {
+        rows,
+        variant: variant_line(data, m.settings.variant),
+        loadout: format!("Loadout: {loadout}"),
+        upload: upload_line(mbit, high, players),
+    }
+}
+
+/// The host's controls: the ones beside each other on the navy side, and the ones on the picture.
+fn controls(
+    data: &vetf_sim::GameData,
+    m: &MatchState,
+    reg: Option<&crate::hub::maps::MapRegistry>,
+) -> (Vec<Set>, Vec<Set>) {
+    fn set<C: Component + Clone>(
+        m: &MatchState,
+        label: &'static str,
+        row: RowFor,
+        marker: C,
+        options: Vec<(String, bool)>,
+        on: usize,
+    ) -> Set {
+        Set {
+            label,
+            control: Control::Pick(options, on),
+            shown: row.shown(m),
+            under: None,
+            row,
+            tag: Box::new(move |e| {
+                e.insert(marker.clone());
+            }),
+        }
+    }
+    fn all<T>(options: &[(T, &'static str)]) -> Vec<(String, bool)> {
+        options.iter().map(|o| (o.1.to_string(), true)).collect()
+    }
+    let s = &m.settings;
+    let modes = MODES.iter().map(|(mode, l)| (l.to_string(), mode_on_map(reg, &m.map, *mode))).collect();
+    let map = m.map.trim().to_ascii_lowercase();
+    let missions = crate::campaign::data().in_order();
+    let missions = missions.iter().map(|(c, n, mf)| (format!("{c}-{n} {}", mf.title), mf.map == map)).collect();
+    let difficulties = DIFFICULTIES.iter().map(|d| (sentence_case(d.label()), true)).collect();
+    let difficulty = DIFFICULTIES.iter().position(|d| *d == s.campaign.difficulty).unwrap_or(0);
+    let left = vec![
+        set(m, "Mode", RowFor::Match, ModeToggle, modes, at_in(&MODES, m.mode)),
+        Set {
+            under: Some(Piece::Variant),
+            ..set(m, "Variant", RowFor::Deathmatch, VariantToggle, all(&VARIANTS), at_in(&VARIANTS, s.variant))
+        },
+        set(m, "Mission", RowFor::Campaign, MissionToggle, missions, s.campaign.mission as usize),
+        set(m, "Difficulty", RowFor::Campaign, DifficultyToggle, difficulties, difficulty),
+        set(
+            m,
+            "Circle speed",
+            RowFor::Royale,
+            CircleSpeedToggle,
+            all(&CIRCLE_SPEEDS),
+            at_in(&CIRCLE_SPEEDS, s.circle_speed),
+        ),
+        set(m, "Mag check", RowFor::All, MagCheckToggle, all(&MAG_CHECKS), at_in(&MAG_CHECKS, m.mag_check)),
+        set(m, "Bot skill", RowFor::All, BotSkillToggle, all(&BOT_SKILLS), at_in(&BOT_SKILLS, s.bot_skill)),
+    ];
+    let mut right: Vec<Set> = STEPPERS
+        .iter()
+        .map(|(setting, label)| {
+            let (setting, row) = (*setting, RowFor::Step(*setting));
+            Set {
+                label,
+                control: Control::Step(stepper_for(data, m, setting, m.max_players)),
+                shown: row.shown(m),
+                under: None,
+                row,
+                tag: Box::new(move |e| {
+                    e.insert(SettingStepper(setting));
+                }),
+            }
+        })
+        .collect();
+    let rates = &data.net.snapshot_rates;
+    let hz = rates.iter().map(|hz| (format!("{hz} Hz"), true)).collect();
+    let on = rates.iter().position(|hz| *hz == m.snapshot_hz as u32).unwrap_or(0);
+    right.push(Set {
+        under: Some(Piece::Upload),
+        ..set(m, "Updates sent to each player", RowFor::All, SnapshotToggle, hz, on)
+    });
+    (left, right)
+}
+
+/// Four times a second (and at once when it opens): the lobby as it stands, laid again where its words changed.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn refresh(
     screens: Res<Screens>,
-    players: Query<(&PlayerId, &PlayerInfo, &PlayerLoadout, Option<&PlayerNet>, Has<Controlled>, Option<&PlayerAgent>)>,
+    players: Query<(&PlayerId, &PlayerInfo, Option<&PlayerNet>, Has<Controlled>)>,
     matches: Query<&MatchState>,
     session: Res<Session>,
     data: Res<Data>,
     copied: Res<InviteCopied>,
-    (fonts, images, portraits): (Res<UiFonts>, Res<UiImages>, Res<crate::frames::FramePortraits>),
     time: Res<Time>,
-    progress: Option<Res<crate::campaign::save::CampaignProgress>>,
-    cols: Query<(Entity, &TeamCol)>,
-    join_box: Query<Entity, With<JoinBox>>,
-    settings_box: Query<Entity, With<SettingsBox>>,
+    (progress, registry): (
+        Option<Res<crate::campaign::save::CampaignProgress>>,
+        Option<Res<crate::hub::maps::MapRegistry>>,
+    ),
+    mut paint: room::Paint,
+    mut open: ResMut<RulesOpen>,
+    mut roots: Query<(Entity, &mut RoomRoot)>,
+    pieces: Query<(Entity, &Piece)>,
     mut btns: Query<(&LobbyBtn, &Children, &mut Node)>,
-    mut texts: ParamSet<(
-        Query<&mut Text, With<LobbyName>>,
-        Query<&mut Text, With<LobbyStatus>>,
-        Query<&mut Text, With<ReadyCount>>,
-        Query<&mut Text>,
-    )>,
+    mut texts: Query<&mut Text>,
     mut next: Local<f32>,
     mut commands: Commands,
 ) {
-    if !screens.contains(Screen::Lobby) || cols.is_empty() || time.elapsed_secs() < *next {
+    if !screens.contains(Screen::Lobby) || (!roots.is_empty() && time.elapsed_secs() < *next) {
         return;
     }
     *next = time.elapsed_secs() + 0.25;
     let Some(m) = matches.iter().next() else { return };
     let seats: Vec<Seat> = players
         .iter()
-        .map(|(id, info, loadout, net, me, _agent)| Seat {
+        .map(|(id, info, net, me)| Seat {
             id: id.0,
-            name: info.name.to_uppercase(),
+            name: info.name.clone(),
             me,
             host: id.0 == 0,
             team: info.team,
-            tank: loadout.0.tank.grade,
-            weight: loadout.0.weight,
             ping_ms: net.map_or(0, |n| n.ping_ms),
             ready: net.is_some_and(|n| n.ready),
             bot: info.bot,
-            frame: loadout.0.frame.clone(),
         })
         .collect();
-    let my_team = seats.iter().find(|s| s.me).and_then(|s| s.team);
-    let i_am_ready = seats.iter().any(|s| s.me && s.ready);
-    let ready = seats.iter().filter(|s| s.ready).count();
-    // The campaign: one squad of every seat (the second column is the mission's card).
-    let per_team = if m.mode.is_campaign() { m.max_players as usize } else { (m.max_players / 2).max(1) as usize };
-    let teams = m.has_teams();
-
-    for mut t in &mut texts.p0() {
-        t.0 = m.lobby_name.to_uppercase();
-    }
-    for mut t in &mut texts.p1() {
-        let mode = match m.settings.variant {
-            Variant::Standard => mode_title(m.mode).to_string(),
-            v => format!("{} · {}", mode_title(m.mode), v.label()),
-        };
-        t.0 = format!(
-            "{mode} · {} · {}/{} PLAYERS",
-            crate::showhome_v3::map_title(&m.map).to_uppercase(),
-            seats.len(),
-            m.max_players
-        );
-    }
-    // No teams to switch between in free-for-all; ADD BOT while a seat is free, REMOVE BOT while there is a bot.
-    let bots = seats.iter().filter(|s| s.bot).count();
-    for (b, _, mut node) in &mut btns {
-        let shown = lobby_btn_shown(*b, &data, m, seats.len(), bots);
-        let display = if shown { Display::Flex } else { Display::None };
-        if node.display != display {
-            node.display = display;
-        }
-    }
-    for mut t in &mut texts.p2() {
-        t.0 = format!("{ready}/{} READY", seats.len());
-    }
-    // Button labels that follow the state.
-    let join = JoinInfo::of(&session, data.net.port);
-    let copy_label = if copied.recent(time.elapsed_secs()) { "Copied" } else { join.copy_label() };
-    for (b, children, _) in &btns {
-        let label = match b {
-            LobbyBtn::Ready if i_am_ready => "Cancel ready",
-            LobbyBtn::Ready => "Ready",
-            LobbyBtn::Copy => copy_label,
-            _ => continue,
-        };
-        for c in children.iter() {
-            if let Ok(mut t) = texts.p3().get_mut(c) {
-                let want = TextRole::Btn.case(label);
-                if t.0 != want {
-                    t.0 = want;
-                }
-            }
-        }
-    }
-
-    let fonts = &*fonts;
-    let images = &*images;
-    if m.mode.is_campaign() {
-        for (e, col) in &cols {
-            let members: Vec<&Seat> = seats.iter().filter(|s| s.team != Some(Team::B)).collect();
-            commands.entity(e).despawn_children().with_children(|c| match col.0 {
-                Team::A => {
-                    c.spawn(header_plate()).with_children(|h| {
-                        h.spawn(Node {
-                            justify_content: JustifyContent::SpaceBetween,
-                            align_items: AlignItems::FlexEnd,
-                            ..default()
-                        })
-                        .with_children(|r| {
-                            r.spawn(fonts.role_color(TextRole::TeamName, "Squad", ALLY));
-                            r.spawn(fonts.role(TextRole::Hint, format!("{}/{per_team}", members.len())));
-                        });
-                        h.spawn((
-                            Node { height: px(3), margin: UiRect::top(px(8)), ..default() },
-                            BackgroundColor(ALLY),
-                        ));
-                    });
-                    for s in &members {
-                        seat_row(c, fonts, images, &portraits, s);
-                    }
-                    for _ in members.len()..per_team {
-                        open_slot(c, fonts);
-                    }
-                }
-                Team::B | Team::C => campaign_card(c, fonts, &data, m, progress.as_deref()),
-            });
-        }
-    } else if teams {
-        for (e, col) in &cols {
-            let ally = my_team.is_none_or(|t| t == col.0);
-            let members: Vec<&Seat> = seats.iter().filter(|s| s.team == Some(col.0)).collect();
-            commands.entity(e).despawn_children().with_children(|c| {
-                team_header(c, fonts, col.0, ally, members.len(), per_team);
-                for s in &members {
-                    seat_row(c, fonts, images, &portraits, s);
-                }
-                for _ in members.len()..per_team {
-                    open_slot(c, fonts);
-                }
-            });
-        }
-    } else {
-        // Free-for-all: one list of every seat (the host first, then in join order), down the left column
-        // and on down the right one.
-        let mut list: Vec<&Seat> = seats.iter().collect();
-        list.sort_by_key(|s| (!s.host, s.id));
-        let total = (m.max_players as usize).max(list.len());
-        let split = total.div_ceil(2);
-        for (e, col) in &cols {
-            let range = if col.0 == Team::A { 0..split } else { split..total };
-            let first = col.0 == Team::A;
-            commands.entity(e).despawn_children().with_children(|c| {
-                ffa_header(c, fonts, first, list.len(), m.max_players as usize);
-                for i in range {
-                    match list.get(i) {
-                        Some(s) => seat_row(c, fonts, images, &portraits, s),
-                        None => open_slot(c, fonts),
-                    }
-                }
-            });
-        }
-    }
-    for e in &join_box {
-        commands.entity(e).despawn_children().with_children(|j| {
-            j.spawn(fonts.role(TextRole::Lbl, join.label()));
-            j.spawn(fonts.text(join.headline(), Face::Display, 700, 26.0, TEXT_HI, 0.04));
-            if let Some(d) = join.detail() {
-                j.spawn(fonts.role(TextRole::Help, d));
-            }
-        });
-    }
-    let (upload_mbit, upload_high) = lobby_upload(&data, m.snapshot_hz as u32, &seats);
-    // What everyone picks in this mode: one shield tank and one ammo type for six magazines, within the points
-    // (the host's setting). Agents are dealt at random when the match starts (these modes have no abilities).
-    let fixed = variant_loadout_row(&data, m.settings.variant);
-    let loadout = match (data.rules.fixed_loadout(m.mode), m.gear_budget()) {
-        _ if fixed.is_some() => fixed.unwrap_or_default(),
-        (Some(k), Some(pts)) => {
-            format!("ANY SHIELD · ONE AMMO TYPE · {} MAGS · {pts} PTS", k.mags)
-        }
-        _ => "ANY SHIELD · AMMO PER MAGAZINE".to_string(),
-    };
-    let host = session.role == Role::Host;
-    // The host steps these above (the steppers show them); everyone else reads them here, live.
-    let stepped = |row: &str| {
-        host && ["Score limit", "Time limit", "Players", "Respawn", "Kill refill", "Bots", "Bot skill"].contains(&row)
-    };
-    let rows: Vec<(&str, String)> = if m.mode.is_royale() {
-        royale_rows(&data, m, bots, upload_mbit)
-    } else if m.mode.is_campaign() {
-        campaign_rows(&data, m, upload_mbit)
-    } else {
-        vec![
-            ("Map", crate::showhome_v3::map_title(&m.map).to_uppercase()),
-            (
-                "Mode",
-                match (m.settings.raid, teams) {
-                    (false, _) => mode_title(m.mode).to_string(),
-                    (true, true) => "RAID · TWO SIDES".into(),
-                    (true, false) => "RAID · EVERYONE ALONE".into(),
-                },
-            ),
-            (
-                "Score limit",
-                if teams { format!("FIRST TO {}", m.score_limit) } else { format!("FIRST TO {} KILLS", m.score_limit) },
-            ),
-            ("Time limit", format!("{} MIN", m.setting(MatchSetting::TimeLimitMin))),
-            (
-                "Players",
-                if teams {
-                    format!("{} V {}", per_team, per_team)
-                } else {
-                    format!("{} · EVERYONE FOR THEMSELVES", m.max_players)
-                },
-            ),
-            ("Respawn", format!("{} S", m.setting(MatchSetting::RespawnS))),
-            ("Kill refill", refill_row(m.settings.kill_refill_mags)),
-            ("Loadout", loadout),
-            ("Agents", if m.mode.is_deathmatch() { "RANDOM AT THE START" } else { "YOUR PICK" }.to_string()),
-            ("Variant", variant_row(&data, m.settings.variant)),
-            ("Bot skill", m.settings.bot_skill.label().to_string()),
-            ("Mag check", mag_check_row(m.mag_check)),
-            ("Tick rate", format!("{} HZ", m.tick_hz)),
-            ("Snapshots", crate::menu::copy::snapshot_row(m.snapshot_hz as u32, upload_mbit)),
-        ]
-    };
-    for e in &settings_box {
-        commands.entity(e).despawn_children().with_children(|s| {
-            // a raid has none of these
-            let gone = |k: &str| m.settings.raid && ["Score limit", "Respawn", "Kill refill"].contains(&k);
-            for (k, v) in rows.iter().filter(|(k, _)| !stepped(k) && !gone(k)) {
-                s.spawn((
-                    Node {
-                        justify_content: JustifyContent::SpaceBetween,
-                        padding: UiRect::vertical(px(6)),
-                        border: UiRect::bottom(px(theme().geometry.line_thin)),
-                        ..default()
-                    },
-                    BorderColor::all(PAPER_3),
-                ))
-                .with_children(|row| {
-                    row.spawn(fonts.role(TextRole::RowLabel, *k));
-                    // A host upload past `net.ron`'s line shows in the warning colour.
-                    let color = if *k == "Snapshots" && upload_high { BAD } else { TEXT_HI };
-                    row.spawn(fonts.text(v.clone(), Face::Display, 600, 17.0, color, 0.06));
-                });
-            }
-            if upload_high {
-                s.spawn(fonts.role_color(
-                    TextRole::Help,
-                    "That much upload is high for many home connections: fewer snapshots if anyone stutters.",
-                    BAD,
-                ));
-            }
-            s.spawn(fonts.role(TextRole::Help, "Only the host can start the match."));
-        });
-    }
-}
-
-/// The match settings as everyone reads them in a battle royale lobby: solo, the bots, the circle's speed and length,
-/// what everyone drops with.
-fn royale_rows(
-    data: &vetf_sim::GameData,
-    m: &MatchState,
-    bots: usize,
-    upload_mbit: f32,
-) -> Vec<(&'static str, String)> {
-    let royale = crate::royale::royale();
-    let speed = m.settings.circle_speed;
-    let minutes = ((royale.circle.total_s(speed) + royale.pick_s + royale.drop.total_s()) / 60.0).round() as u32;
-    let _ = data;
-    vec![
-        ("Map", crate::showhome_v3::map_title(&m.map).to_uppercase()),
-        ("Mode", mode_title(m.mode).to_string()),
-        ("Players", format!("{} · SOLO · LAST ROBOT STANDING", m.max_players)),
-        ("Bots", format!("{bots} (WANTED {})", m.settings.bots)),
-        ("Bot skill", m.settings.bot_skill.label().to_string()),
-        (
-            "Circle",
-            format!("{} · {} PHASES · ABOUT {minutes} MIN", royale.circle.label(speed), royale.circle.phases.len()),
+    let spec = registry.as_ref().and_then(|r| r.map(&m.map));
+    let record = crate::campaign::mission_of(m)
+        .and_then(|mf| progress.as_ref().and_then(|p| p.0.missions.get(&mf.id)))
+        .filter(|r| r.done);
+    let want = room(&Here {
+        data: &data,
+        m,
+        seats: &seats,
+        join: JoinInfo::of(&session, data.net.port),
+        copied: copied.recent(time.elapsed_secs()),
+        host: session.role == Role::Host,
+        map: (
+            spec.map_or_else(|| crate::showhome_v3::map_title(&m.map).to_string(), |s| s.name.clone()),
+            spec.map(|s| s.thumbnail.clone()),
         ),
-        ("Drop", format!("PICK A SPOT ({} S) · DROP POD", royale.pick_s.round() as u32)),
-        ("Loadout", "YOUR FRAME AND A PISTOL · FIND THE REST".to_string()),
-        ("Respawn", "NONE".to_string()),
-        ("Mag check", mag_check_row(m.mag_check)),
-        ("Tick rate", format!("{} HZ", m.tick_hz)),
-        ("Snapshots", crate::menu::copy::snapshot_row(m.snapshot_hz as u32, upload_mbit)),
-    ]
-}
-
-/// The kill refill row: how many magazines a kill tops up.
-fn refill_row(mags: u8) -> String {
-    match mags {
-        0 => "NONE".into(),
-        1 => "1 MAGAZINE".into(),
-        n => format!("{n} MAGAZINES"),
-    }
-}
-
-/// A list header's plate (ink and cel): an ink slab, so the team colours stay bright on it.
-fn header_plate() -> impl Bundle {
-    let g = &theme().geometry;
-    (
-        Node {
-            flex_direction: FlexDirection::Column,
-            margin: UiRect::bottom(px(6)),
-            padding: UiRect { left: px(14), right: px(14), top: px(8), bottom: px(10) },
-            border: UiRect::all(px(g.line)),
-            border_radius: BorderRadius::all(px(g.radius)),
-            ..default()
-        },
-        BackgroundColor(INK_2),
-        BorderColor::all(INK_COLOR),
-    )
-}
-
-fn team_header(c: &mut ChildSpawnerCommands, fonts: &UiFonts, team: Team, ally: bool, n: usize, per_team: usize) {
-    let color = if ally { ALLY } else { ENEMY };
-    let name = match team {
-        Team::A => "Team A",
-        Team::B => "Team B",
-        Team::C => "The crew",
-    };
-    c.spawn(header_plate()).with_children(|h| {
-        h.spawn(Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::FlexEnd, ..default() })
-            .with_children(|r| {
-                r.spawn(fonts.role_color(TextRole::TeamName, name, color));
-                r.spawn(fonts.role(TextRole::Hint, format!("{n}/{per_team}")));
-            });
-        h.spawn((Node { height: px(3), margin: UiRect::top(px(8)), ..default() }, BackgroundColor(color)));
+        done: record.map(|r| r.best_s),
     });
-}
-
-/// Free-for-all's list header over both columns: the title and seat count on the left, an empty header on
-/// the right so the rows line up; the rule in the enemy colour (everyone else is one).
-fn ffa_header(c: &mut ChildSpawnerCommands, fonts: &UiFonts, first: bool, n: usize, seats: usize) {
-    c.spawn(header_plate()).with_children(|h| {
-        h.spawn(Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::FlexEnd, ..default() })
-            .with_children(|r| {
-                let (title, count) = if first {
-                    ("Free-for-all".to_string(), format!("{n}/{seats}"))
-                } else {
-                    (" ".into(), String::new())
-                };
-                r.spawn(fonts.role_color(TextRole::TeamName, title, TEXT_HI));
-                r.spawn(fonts.role(TextRole::Hint, count));
-            });
-        h.spawn((Node { height: px(3), margin: UiRect::top(px(8)), ..default() }, BackgroundColor(ENEMY)));
-    });
-}
-
-fn seat_row(
-    c: &mut ChildSpawnerCommands,
-    fonts: &UiFonts,
-    images: &UiImages,
-    portraits: &crate::frames::FramePortraits,
-    s: &Seat,
-) {
-    // Ink and cel: a paper row with an ink line; yours has a thick ally-green edge on the left.
-    let g = &theme().geometry;
-    let mut border = UiRect::all(px(g.line_thin));
-    if s.me {
-        border.left = px(8.0);
-    }
-    c.spawn((
-        Node {
-            height: px(64),
-            margin: UiRect::top(px(6)),
-            padding: UiRect::horizontal(px(14)),
-            column_gap: px(14),
-            align_items: AlignItems::Center,
-            border,
-            border_radius: BorderRadius::all(px(g.radius_small)),
-            ..default()
-        },
-        BackgroundColor(PAPER),
-        BorderColor { left: if s.me { ALLY } else { INK_COLOR }, ..BorderColor::all(INK_COLOR) },
-    ))
-    .with_children(|row| {
-        // The frame's portrait (Night hangar, DIRECTION_LOG 29).
-        row.spawn((
-            ImageNode::new(portraits.get(&s.frame)),
-            Node { width: px(48), height: px(48), flex_shrink: 0.0, ..default() },
-        ));
-        row.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(4), flex_grow: 1.0, ..default() })
-            .with_children(|n| {
-                n.spawn(Node { column_gap: px(8), align_items: AlignItems::Center, ..default() }).with_children(|t| {
-                    t.spawn(fonts.text(s.name.clone(), Face::Display, 700, 20.0, INK_COLOR, 0.04));
-                    let tag = |x: &str| fonts.text(x.to_string(), Face::Display, 600, 12.0, ON_PAPER_MID, 0.14);
-                    if s.host {
-                        t.spawn(icon(images, Icon::Crown, 14.0, ORANGE));
-                        t.spawn(tag("HOST"));
-                    }
-                    if s.me {
-                        t.spawn(tag("· YOU"));
-                    }
-                    if s.bot {
-                        t.spawn(tag("BOT"));
-                    }
-                });
-                // Only your own shield: another player's is read by scanning them (DIRECTION_LOG 42).
-                if s.me {
-                    n.spawn(Node { column_gap: px(6), align_items: AlignItems::Center, ..default() }).with_children(
-                        |h| {
-                            h.spawn(tank_chip(images, s.tank));
-                            h.spawn(weight_squares(weight_lit(s.weight)));
-                        },
-                    );
-                }
-            });
-        let ping = if s.bot { "BOT".to_string() } else { format!("{} MS", s.ping_ms) };
-        row.spawn(fonts.text(ping, Face::Display, 600, 15.0, ON_PAPER_MID, 0.06));
-        // READY: an ally-green chip with ink text; not ready: a paper chip.
-        let (label, fill, ink) =
-            if s.ready { ("Ready", ALLY, INK_COLOR) } else { ("Not ready", PAPER_2, ON_PAPER_MID) };
-        row.spawn((
-            Node { width: px(110), justify_content: JustifyContent::Center, ..default() },
-            children![ink_chip(fonts, label, fill, ink)],
-        ));
-    });
-}
-
-/// The lobby's map card, built for this map (rebuilt if the map changes).
-#[derive(Component)]
-struct LobbyMapCard(String);
-
-/// The map's card: its thumbnail (the map registry's) and name.
-fn map_card(
-    matches: Query<&MatchState>,
-    reg: Option<Res<crate::hub::maps::MapRegistry>>,
-    server: Res<AssetServer>,
-    fonts: Res<UiFonts>,
-    mut cards: Query<(Entity, &mut LobbyMapCard)>,
-    mut commands: Commands,
-) {
-    let Some(m) = matches.iter().next() else { return };
-    for (e, mut card) in &mut cards {
-        if card.0 == m.map {
-            continue;
-        }
-        card.0.clone_from(&m.map);
-        let spec = reg.as_ref().and_then(|r| r.map(&m.map));
-        let name = spec.map_or_else(|| crate::showhome_v3::map_title(&m.map).to_string(), |s| s.name.clone());
-        let thumb = spec.map(|s| server.load::<Image>(s.thumbnail.clone()));
-        commands.entity(e).despawn_related::<Children>();
-        commands.entity(e).with_children(|c| {
-            let mut pic = c.spawn((
-                Node {
-                    width: px(278),
-                    height: px(156),
-                    margin: UiRect::all(px(8)),
-                    border: UiRect::all(px(theme().geometry.line_thin)),
-                    border_radius: BorderRadius::all(px(theme().geometry.radius_small)),
-                    ..default()
-                },
-                // the placeholder until the picture loads, in an ink frame
-                BackgroundColor(PAPER_3),
-                BorderColor::all(INK_COLOR),
-            ));
-            if let Some(t) = thumb {
-                pic.insert(ImageNode::new(t));
+    if let Some((root, mut shown)) = roots.iter_mut().next() {
+        if shown.0.same_page(&want) {
+            if shown.0 == want {
+                return;
             }
-            c.spawn(Node { padding: UiRect { left: px(12), right: px(12), top: px(0), bottom: px(12) }, ..default() })
-                .with_children(|r| {
-                    r.spawn(fonts.text(name.to_uppercase(), Face::Display, 700, 22.0, INK_COLOR, 0.03));
-                });
-        });
+            for (e, piece) in &pieces {
+                if piece.changed(&shown.0, &want) {
+                    commands.entity(e).despawn_children().with_children(|c| paint.fill(c, &want, *piece));
+                }
+            }
+            for (b, children, mut node) in &mut btns {
+                if *b == LobbyBtn::Done {
+                    continue;
+                }
+                let words = want.button(*b);
+                let display = if words.is_some() { Display::Flex } else { Display::None };
+                if node.display != display {
+                    node.display = display;
+                }
+                for c in children.iter() {
+                    if let (Ok(mut t), Some(words)) = (texts.get_mut(c), words)
+                        && t.0 != words
+                    {
+                        t.0 = words.into();
+                    }
+                }
+            }
+            shown.0 = want;
+            return;
+        }
+        commands.entity(root).despawn();
+    } else {
+        open.0 = false;
+    }
+    let depth = screens.iter().position(|s| s.same_kind(Screen::Lobby)).unwrap_or(0) as i32;
+    let sets = controls(&data, m, registry.as_deref());
+    let root = room::spawn(&mut commands, &mut paint, &want, 100 + depth * 10, open.0, sets);
+    commands.entity(root).insert(ScreenRoot(Screen::Lobby));
+}
+
+/// The lobbies in `--ui-sheet`'s pictures.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Sample {
+    Raid,
+    Match,
+    Everyone,
+    Rules,
+    Guest,
+}
+
+fn sample_match(d: &vetf_sim::GameData, sample: Sample) -> MatchState {
+    let mode = if sample == Sample::Everyone { MatchMode::Ffa } else { MatchMode::Tdm };
+    let mut settings = d.rules.tdm.settings();
+    settings.raid = sample == Sample::Raid;
+    if settings.raid {
+        settings.time_limit_s = 25.0 * 60.0;
+    }
+    MatchState {
+        mode,
+        map: "harbour_front".into(),
+        score_a: 0,
+        score_b: 0,
+        score_limit: d.rules.tdm.score_limit,
+        time_left_s: settings.time_limit_s,
+        phase: MatchPhase::Lobby,
+        lobby_name: String::new(),
+        max_players: 10,
+        rules: d.rules.rulesets.tdm,
+        mag_check: Default::default(),
+        tick_hz: 120,
+        snapshot_hz: 60,
+        settings,
     }
 }
 
-fn open_slot(c: &mut ChildSpawnerCommands, fonts: &UiFonts) {
-    c.spawn((
-        Node {
-            height: px(64),
-            margin: UiRect::top(px(6)),
-            padding: UiRect::horizontal(px(14)),
-            align_items: AlignItems::Center,
-            border: UiRect::all(px(theme().geometry.line_thin)),
-            border_radius: BorderRadius::all(px(theme().geometry.radius_small)),
-            ..default()
+fn sample_seats(sample: Sample) -> Vec<Seat> {
+    let guest = sample == Sample::Guest;
+    let all = [
+        ("Player", Team::A, 0, false, false),
+        ("Mara", Team::A, 24, true, false),
+        ("Tobi", Team::A, 38, false, false),
+        ("Vesper", Team::B, 31, true, false),
+        ("Wren", Team::B, 0, false, true),
+    ];
+    all.into_iter()
+        .enumerate()
+        .filter(|(i, _)| *i < 3 || sample != Sample::Raid)
+        .map(|(i, (name, team, ping_ms, ready, bot))| Seat {
+            id: i as u64,
+            name: name.into(),
+            me: i == if guest { 1 } else { 0 },
+            host: i == 0,
+            team: (sample != Sample::Everyone).then_some(team),
+            ping_ms,
+            ready,
+            bot,
+        })
+        .collect()
+}
+
+/// Put a lobby up for a picture, over whatever was up before.
+pub(crate) fn put_up(world: &mut World, sample: Sample) {
+    let old: Vec<Entity> = world.query_filtered::<Entity, With<RoomRoot>>().iter(world).collect();
+    for e in old {
+        world.despawn(e);
+    }
+    let mut roots = world.query_filtered::<&mut Node, Without<ChildOf>>();
+    for mut n in roots.iter_mut(world) {
+        n.display = Display::None;
+    }
+    let d = vetf_sim::GameData::embedded();
+    let m = sample_match(&d, sample);
+    let seats = sample_seats(sample);
+    let want = room(&Here {
+        data: &d,
+        m: &m,
+        seats: &seats,
+        join: JoinInfo::Ready { invite: String::new(), lan: None },
+        copied: false,
+        host: sample != Sample::Guest,
+        map: ("Harbour Front".into(), None),
+        done: None,
+    });
+    let laid = world.run_system_cached_with(
+        |In((want, m, open)): In<(Room, MatchState, bool)>, mut commands: Commands, mut paint: room::Paint| {
+            let sets = controls(&vetf_sim::GameData::embedded(), &m, None);
+            room::spawn(&mut commands, &mut paint, &want, 100, open, sets);
         },
-        // an empty seat: see-through paper, a soft ink line
-        BackgroundColor(PAPER.with_alpha(0.55)),
-        BorderColor::all(INK_COLOR.with_alpha(0.45)),
-        children![fonts.role_color(TextRole::Hint, "Open slot", ON_PAPER_MID)],
-    ));
+        (want, m, matches!(sample, Sample::Rules | Sample::Guest)),
+    );
+    if let Err(e) = laid {
+        error!("ui sheet: the lobby: {e}");
+    }
 }
 
 #[cfg(test)]
@@ -1683,17 +1437,12 @@ mod tests {
     fn the_variant_toggle_offers_launchers_and_says_what_it_is() {
         let d = vetf_sim::GameData::embedded();
         assert_eq!(VARIANTS.map(|(v, _)| v), Variant::ALL, "every variant, in order");
-        let row = variant_row(&d, Variant::Launchers);
-        assert!(row.starts_with("LAUNCHERS") && row.contains("NO JETPACK") && row.contains("+18 %"), "{row}");
-        assert_eq!(
-            variant_loadout_row(&d, Variant::Launchers).as_deref(),
-            Some("THE VARIANT'S OWN: GL-6 BULLFROG · NO SHIELD · NO THROWABLES")
-        );
-        assert_eq!(
-            variant_loadout_row(&d, Variant::Skyshot).as_deref(),
-            Some("THE VARIANT'S OWN: WARDEN 6–12× · NO SHIELD · NO THROWABLES")
-        );
-        assert_eq!(variant_loadout_row(&d, Variant::Standard), None);
+        let row = variant_line(&d, Variant::Launchers);
+        assert!(row.starts_with("Launchers") && row.contains("no jetpack") && row.contains("+18 %"), "{row}");
+        let own = |v| variant_loadout(&d, v).unwrap_or_default();
+        assert!(own(Variant::Launchers).ends_with("no shield, no throwables"), "{}", own(Variant::Launchers));
+        assert!(own(Variant::Skyshot).contains("Warden with a 6–12× sight, no shield"), "{}", own(Variant::Skyshot));
+        assert_eq!(variant_loadout(&d, Variant::Standard), None);
     }
 
     /// The lobby's upload counts every player's state in each snapshot, sent to the players on the network only:
@@ -1707,12 +1456,9 @@ mod tests {
             me: host,
             host,
             team: None,
-            tank: 0,
-            weight: vetf_sim::data::WeightClass::None,
             ping_ms: 0,
             ready: false,
             bot,
-            frame: String::new(),
         };
         let alone: Vec<Seat> =
             std::iter::once(seat(0, true, false)).chain((1..4).map(|i| seat(i, false, true))).collect();
@@ -1721,7 +1467,7 @@ mod tests {
         let (at30, high30) = lobby_upload(&d, 30, &full);
         let (at120, high120) = lobby_upload(&d, 120, &full);
         assert!(!high30 && high120, "{at30} {at120}");
-        assert_eq!(crate::menu::copy::snapshot_row(60, 5.46), "60 HZ · ≈ 5.5 MBIT/S UP");
+        assert_eq!(upload_line(5.46, false, 10), "About 5.5 Mbit/s of upload with 10 players");
     }
 
     /// The host's steppers start from the match (rules.ron's values) within their ranges: MAX PLAYERS up to the
@@ -1764,10 +1510,7 @@ mod tests {
             stepper_for(&d, &ffa, MatchSetting::MaxPlayers, 10),
             StepperValue { value: 8, min: 2, max: 8, step: 1 }
         );
-        assert_eq!(
-            (refill_row(0), refill_row(1), refill_row(2)),
-            ("NONE".into(), "1 MAGAZINE".into(), "2 MAGAZINES".into())
-        );
+        assert_eq!((refill_line(0), refill_line(1), refill_line(2)), ("None", "1 magazine", "2 magazines"));
     }
 
     /// The bug (user: "in this mode the loadout button bugs in the menu"): in SKYSHOT the LOADOUT button flickered,
@@ -1817,7 +1560,80 @@ mod tests {
     fn the_mag_check_setting_reads_estimate_by_default() {
         assert_eq!(MAG_CHECKS[0].0, MagCheckMode::default());
         assert_eq!(MAG_CHECKS.map(|(m, _)| m), MagCheckMode::ALL);
-        assert_eq!(mag_check_row(MagCheckMode::default()), "ESTIMATE");
-        assert_eq!(mag_check_row(MagCheckMode::Exact), "EXACT · ROUND COUNTER ON");
+        assert_eq!(mag_check_line(MagCheckMode::default()), "Estimate");
+        assert_eq!(mag_check_line(MagCheckMode::Exact), "Exact, with a round counter");
+    }
+
+    fn here<'a>(d: &'a vetf_sim::GameData, m: &'a MatchState, seats: &'a [Seat], host: bool) -> Here<'a> {
+        Here {
+            data: d,
+            m,
+            seats,
+            join: JoinInfo::Ready { invite: "SL1-key".into(), lan: None },
+            copied: false,
+            host,
+            map: ("Harbour Front".into(), None),
+            done: None,
+        }
+    }
+
+    /// A team match has both sides, yours first wherever you sit; a raid shows your crew only and says who is against
+    /// you; free-for-all is one list.
+    #[test]
+    fn the_lobby_shows_your_side_first() {
+        let d = vetf_sim::GameData::embedded();
+        let m = sample_match(&d, Sample::Match);
+        let mut seats = sample_seats(Sample::Match);
+        let r = room(&here(&d, &m, &seats, true));
+        assert_eq!(r.crew.line, "3 of 5 are here, 2 are ready", "the host counts as ready");
+        assert_eq!((r.crew.seats.len(), r.crew.seats[4].mark), (5, Mark::Open));
+        assert_eq!(r.against.as_ref().map(|s| s.line.as_str()), Some("2 of 5 are here, all ready"));
+        for s in &mut seats {
+            s.me = s.name == "Vesper";
+        }
+        let r = room(&here(&d, &m, &seats, false));
+        assert_eq!(r.crew.seats[0].name, "Vesper");
+        assert_eq!(r.against.map(|s| s.title), Some("Their side".into()));
+
+        let raid = sample_match(&d, Sample::Raid);
+        let r = room(&here(&d, &raid, &sample_seats(Sample::Match), true));
+        assert!(r.against.is_none() && r.place.note.starts_with("Raiding against you: Vesper, Wren."), "{:?}", r.place);
+        let ffa = sample_match(&d, Sample::Everyone);
+        let r = room(&here(&d, &ffa, &sample_seats(Sample::Everyone), true));
+        assert_eq!((r.crew.seats.len(), r.against), (10, None));
+    }
+
+    /// The host starts and changes the rules; everyone else readies and reads them.
+    #[test]
+    fn the_host_starts_and_the_others_ready() {
+        let d = vetf_sim::GameData::embedded();
+        let (m, seats) = (sample_match(&d, Sample::Match), sample_seats(Sample::Match));
+        let host = room(&here(&d, &m, &seats, true));
+        assert_eq!(host.button(LobbyBtn::Start), Some("Start the match"));
+        assert_eq!((host.button(LobbyBtn::Ready), host.button(LobbyBtn::Rules)), (None, Some("Change the rules")));
+        let guest = room(&here(&d, &m, &sample_seats(Sample::Guest), false));
+        assert_eq!((guest.button(LobbyBtn::Start), guest.button(LobbyBtn::AddBot)), (None, None));
+        assert_eq!((guest.button(LobbyBtn::Ready), guest.note.as_str()), (Some("Cancel ready"), "The host starts it"));
+        assert!(!host.same_page(&guest));
+    }
+
+    /// A raid has one mode, no score and one life, so the host has no controls for them.
+    #[test]
+    fn a_raid_leaves_out_what_it_does_not_have() {
+        let d = vetf_sim::GameData::embedded();
+        let (raid, m) = (sample_match(&d, Sample::Raid), sample_match(&d, Sample::Match));
+        for row in [RowFor::Match, RowFor::Deathmatch, RowFor::Step(MatchSetting::ScoreLimit)] {
+            assert!(row.shown(&m) && !row.shown(&raid), "{row:?}");
+        }
+        assert!(RowFor::Step(MatchSetting::TimeLimitMin).shown(&raid));
+        let (left, right) = controls(&d, &m, None);
+        assert_eq!((left.len(), right.len()), (7, STEPPERS.len() + 1));
+    }
+
+    #[test]
+    fn the_count_reads_well_for_one_and_for_none() {
+        assert_eq!(here_line(1, 5, 1), "1 of 5 is here, all ready");
+        assert_eq!(here_line(3, 5, 1), "3 of 5 are here, 1 is ready");
+        assert_eq!(here_line(0, 5, 0), "Nobody here yet, 5 open");
     }
 }

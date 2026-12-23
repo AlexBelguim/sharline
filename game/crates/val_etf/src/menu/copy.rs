@@ -255,11 +255,6 @@ pub fn snapshot_help(mbit: f32, players: u32, high: bool) -> String {
     if high { format!("{base} · high for many home connections") } else { format!("{base} · smoother other players") }
 }
 
-/// The lobby's SNAPSHOTS row: "60 HZ · ≈ 2.4 MBIT/S UP" (the host's upload for the players in the lobby).
-pub fn snapshot_row(hz: u32, mbit: f32) -> String {
-    format!("{hz} HZ · ≈ {mbit:.1} MBIT/S UP")
-}
-
 pub const PORT_HELP: &str = "Only matters for Direct IP.";
 pub const PORT_ERROR: &str = "Port must be 1024–65535.";
 pub const PASSWORD_PLACEHOLDER: &str = "optional · not available yet";

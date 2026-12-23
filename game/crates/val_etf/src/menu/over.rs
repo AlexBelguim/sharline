@@ -141,27 +141,32 @@ pub(super) fn help(fonts: &UiFonts, text: &str, width: f32, lines: f32) -> impl 
     )
 }
 
-/// A row of choices; put the control's own marker and [`SegValue`] on it.
-pub(super) fn choices(focus: Focus) -> impl Bundle {
-    (
-        super::FocusRing(focus),
-        ring(),
-        Node { flex_wrap: FlexWrap::Wrap, column_gap: px(32), margin: UiRect::top(px(2)), ..default() },
-    )
+/// A row of choices, as it is laid.
+pub(super) fn choice_row() -> Node {
+    Node { flex_wrap: FlexWrap::Wrap, column_gap: px(32), margin: UiRect::top(px(2)), ..default() }
 }
 
-/// One choice: quiet until it is on, then paper with the orange line.
-pub(super) fn choice(fonts: &UiFonts, text: &str, i: usize, on: bool, focus: Focus) -> impl Bundle {
+/// A row of choices; put the control's own marker and [`SegValue`] on it.
+pub(super) fn choices(focus: Focus) -> impl Bundle {
+    (super::FocusRing(focus), ring(), choice_row())
+}
+
+/// One choice as it looks: quiet until it is on, then paper with the orange line.
+pub(super) fn option(fonts: &UiFonts, text: &str, i: usize, on: bool) -> impl Bundle {
     (
         Button,
         SegOption(i),
-        FocusTarget(focus),
         Underlined::Choice,
         Active(on),
         Looks::ink(MID_TEXT, PAPER_TEXT, PAPER_TEXT),
         Node { height: px(46), align_items: AlignItems::Center, border: UiRect::bottom(px(3)), ..default() },
         children![(fonts.text(text, Face::Body, 600, 24.0, MID_TEXT, 0.0), Ink, TextLayout::no_wrap())],
     )
+}
+
+/// One of the menu's choices.
+pub(super) fn choice(fonts: &UiFonts, text: &str, i: usize, on: bool, focus: Focus) -> impl Bundle {
+    (option(fonts, text, i, on), FocusTarget(focus))
 }
 
 /// − value +, on the page's own ground.

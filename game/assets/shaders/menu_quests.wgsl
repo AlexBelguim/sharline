@@ -4,7 +4,7 @@
 #import bevy_ui::ui_vertex_output::UiVertexOutput
 
 struct PlaceUniform {
-    // x: how much darker the picture is (0..1)
+    // x: how much darker the picture is (0..1); y: how much further right the slash is, px
     shade: vec4<f32>,
 }
 
@@ -47,7 +47,7 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     let head = ramp(0.60, 0.0, 0.0, 0.18, in.uv.y);
     let place = mix(SHADE, c, (1.0 - edge) * (1.0 - foot) * (1.0 - head) * (1.0 - m.shade.x));
     let list = mix(LIST_TOP, LIST_FOOT, in.uv.y);
-    let cut = 940.0 * k - 280.0 * in.uv.y * (page.y / 1080.0);
+    let cut = (940.0 + m.shade.y) * k - 280.0 * in.uv.y * (page.y / 1080.0);
     let aa = 0.5 / scale;
     let past = smoothstep(cut - aa, cut + aa, p.x);
     let on_place = smoothstep(cut + 8.0 - aa, cut + 8.0 + aa, p.x);
