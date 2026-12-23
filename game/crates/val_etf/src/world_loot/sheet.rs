@@ -281,7 +281,8 @@ pub(crate) fn gun_parts(world: &mut World, weapon: &str, slot: AttachmentCategor
 
 /// Takes down what stands from the page before, and hides the menu.
 fn clear(world: &mut World) {
-    world.resource_mut::<Screens>().clear();
+    // (quietly: else the next frame takes down the page put up now, whose screen is not in the stack)
+    world.resource_mut::<Screens>().bypass_change_detection().clear();
     let mine: Vec<Entity> = world
         .query_filtered::<(Entity, Option<&ScreenRoot>, Has<Backdrop>), Without<ChildOf>>()
         .iter(world)
