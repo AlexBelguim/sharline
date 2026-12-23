@@ -233,7 +233,7 @@ fn draw(
                 let mut b: Builder = paint.builder(fonts);
                 b.build(p, &shown);
             } else if let Some(i) = &told {
-                look::note(p, fonts, look::about(d, &inv, i), Vec2::new(1030.0, 660.0));
+                look::note(&paint.builder(fonts), p, &inv, i, Vec2::new(1030.0, 660.0));
             } else if sample == Sample::Wreck {
                 look::menu(p, fonts, Vec2::new(1520.0, 300.0), &["Equip", "Take"], Some(0));
             }

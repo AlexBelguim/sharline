@@ -1,6 +1,7 @@
 //! How the inventory screen looks (the mock `art/mocks/ui_premium_inventory/`): the robot behind its gear on the left,
 //! what it carries in the middle (each piece of gear beside the space it gives), and the open container on the right,
-//! straight on the dimmed game. Item tiles are coloured by what the item is. `screen.rs` runs it.
+//! straight on the dimmed game. Item tiles are coloured by the item's tier and say what it is worth (the drawing
+//! `art/mocks/loot_tiers/`). `screen.rs` runs it.
 //!
 //! Every place is laid out here and listed as a [`Region`], which is all the mouse knows of the picture.
 //!
@@ -21,6 +22,8 @@ use vetf_sim::inventory::raid::{Rules, mag_capacity, mag_class};
 use vetf_sim::inventory::world::ContainerLook;
 use vetf_sim::inventory::{Category, Grid, GridRef, Item, ItemKind, MagState, Place, Port, RaidInv, Uid, turned};
 use vetf_sim::item_visuals::ItemVisuals;
+use vetf_sim::loot::boxes::Rarity;
+use vetf_sim::loot::items::Worth;
 use vetf_sim::throwable::ThrowKind;
 use vetf_sim::weapon::MagEstimate;
 
@@ -316,6 +319,8 @@ fn fits_words(data: &GameData, inv: &RaidInv, part: &str) -> String {
 
 /// The smallest text on the screen.
 const TILE_TEXT: f32 = 14.0;
+/// A tile's bottom line: how many, and what it is worth.
+const VALUE_TEXT: f32 = 16.0;
 
 pub(crate) fn at(x: f32, y: f32, w: f32, h: f32) -> Node {
     Node { position_type: PositionType::Absolute, left: px(x), top: px(y), width: px(w), height: px(h), ..default() }
@@ -373,18 +378,89 @@ fn ends(
     )
 }
 
-fn tile_color(c: Category) -> Color {
-    let [r, g, b] = match c {
-        Category::Guns => [0x26, 0x34, 0x5a],
-        Category::Parts => [0x2c, 0x3a, 0x4d],
-        Category::Mags | Category::Rounds => [0x4a, 0x41, 0x28],
-        Category::Meds => [0x54, 0x30, 0x3a],
-        Category::Throw => [0x3f, 0x46, 0x30],
-        Category::Gear => [0x33, 0x30, 0x5a],
-        Category::Keys => [0x5a, 0x4a, 0x1c],
-        Category::Materials => [0x24, 0x47, 0x3f],
+/// A tier's colours: a tile's at the top, at the bottom, and its edge. What has no tier (a key) is a plain dark blue.
+pub(super) fn tier_colors(tier: Option<Rarity>) -> [Color; 3] {
+    let [top, bottom, edge] = match tier {
+        None => [0x1b2644, 0x26345a, 0x8c97b4],
+        Some(Rarity::Common) => [0x2d323d, 0x3d434f, 0x7d8594],
+        Some(Rarity::Uncommon) => [0x1c4527, 0x2b6637, 0x62be4b],
+        Some(Rarity::Rare) => [0x163c6c, 0x1f5596, 0x4da6ff],
+        Some(Rarity::Epic) => [0x432270, 0x6433a3, 0xb572f5],
+        Some(Rarity::Legendary) => [0x6e4a08, 0xa87410, 0xffc83c],
     };
-    Color::srgb_u8(r, g, b)
+    [top, bottom, edge].map(|c: u32| Color::srgb_u8((c >> 16) as u8, (c >> 8) as u8, c as u8))
+}
+
+/// The premium currency's.
+const GOLD: Color = Color::srgb(1.0, 0.824, 0.290);
+const GOLD_TEXT: Color = Color::srgb(1.0, 0.878, 0.541);
+
+/// 4955 as "4,955".
+pub(super) fn thousands(n: u32) -> String {
+    let s = n.to_string();
+    let mut out = String::new();
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// What a tile has room for in `room` px: marks, and the premium currency (both, or only the premium one).
+fn price_parts(w: Worth, room: f32) -> (Option<String>, Option<String>) {
+    let marks = (w.marks > 0).then(|| thousands(w.marks));
+    let premium = (w.premium > 0).then(|| thousands(w.premium));
+    let long = |s: &Option<String>, more: f32| s.as_ref().map_or(0.0, |s| width(s, VALUE_TEXT) + more);
+    if premium.is_some() && long(&marks, 6.0) + long(&premium, VALUE_TEXT * 0.75) > room {
+        return (None, premium);
+    }
+    (marks, premium)
+}
+
+/// How wide [`price`] draws them.
+fn price_width((marks, premium): &(Option<String>, Option<String>), size: f32) -> f32 {
+    let gap = if marks.is_some() && premium.is_some() { 6.0 } else { 0.0 };
+    marks.as_ref().map_or(0.0, |s| width(s, size))
+        + premium.as_ref().map_or(0.0, |s| width(s, size) + size * 0.75)
+        + gap
+}
+
+/// A price as a row: marks in white, then the premium currency in gold behind its diamond.
+fn price(
+    p: &mut ChildSpawnerCommands,
+    fonts: &UiFonts,
+    (marks, premium): (Option<String>, Option<String>),
+    (face, size): (Face, f32),
+    place: Node,
+) {
+    let say = |s: String, c: Color| {
+        let weight = if face == Face::Display { 700 } else { 600 };
+        let shadow = TextShadow { offset: Vec2::new(0.0, 1.0), color: INK };
+        (fonts.text(s, face, weight, size, c, 0.0), shadow, TextLayout::no_wrap(), Pickable::IGNORE)
+    };
+    p.spawn((Node { align_items: AlignItems::Center, ..place }, Pickable::IGNORE)).with_children(|row| {
+        let after = marks.is_some();
+        if let Some(m) = marks {
+            row.spawn(say(m, PAPER));
+        }
+        if let Some(n) = premium {
+            let side = (size * 0.5).round();
+            row.spawn((
+                Node {
+                    width: px(side),
+                    height: px(side),
+                    margin: UiRect { left: px(if after { 6.0 } else { 0.0 }), right: px(size * 0.25), ..default() },
+                    ..default()
+                },
+                UiTransform { rotation: Rot2::degrees(45.0), ..default() },
+                BackgroundColor(GOLD),
+                Pickable::IGNORE,
+            ));
+            row.spawn(say(n, GOLD_TEXT));
+        }
+    });
 }
 
 fn picture<'a>(images: &'a InvImages, item: &Item) -> Option<&'a Pic> {
@@ -434,6 +510,8 @@ pub(super) struct Builder<'a> {
     pub server: Option<&'a AssetServer>,
     pub slant: Option<Slant>,
     pub data: &'a GameData,
+    /// Say what things are worth (extraction: nothing is sold in the other modes).
+    pub worth: bool,
     pub regions: Vec<Region>,
 }
 
@@ -465,10 +543,14 @@ impl Builder<'_> {
         }
     }
 
-    /// An item's tile: its colour, its picture, its name at the top right and how many (or how full) at the bottom.
+    /// An item's tile: its tier's colour, its picture, its name at the top right, how many (or how full) at the bottom
+    /// left and what it is worth at the bottom right.
     pub fn tile(&self, p: &mut ChildSpawnerCommands, (x, y, w, h): (f32, f32, f32, f32), item: &Item, rotated: bool) {
-        p.spawn(frame(x, y, w, h, tile_color(item.category()), PAPER.with_alpha(0.28))).with_children(|t| {
-            self.art(t, item, (3.0, 14.0, w - 8.0, h - 19.0), rotated);
+        let [top, bottom, edge] = tier_colors(self.data.item_tier(item));
+        let shade =
+            LinearGradient::to_bottom(vec![ColorStop::new(top, percent(0)), ColorStop::new(bottom, percent(100))]);
+        p.spawn((frame(x, y, w, h, bottom, edge), BackgroundGradient::from(shade))).with_children(|t| {
+            self.art(t, item, (3.0, 14.0, w - 8.0, h - 31.0), rotated);
             let name = tile_name(self.data, item, w - 8.0);
             t.spawn(ends(self.fonts, 3.0, Some(-1.0), None, name, TILE_TEXT, PAPER));
             if let ItemKind::Mag(m) = &item.kind
@@ -477,14 +559,25 @@ impl Builder<'_> {
                 t.spawn(fill(0.0, 0.0, 4.0, h, color));
                 if h > C * 1.5 {
                     let tag = self.fonts.text(ammo, Face::Display, 600, TILE_TEXT, color, 0.0);
-                    let plate = Node { padding: UiRect::axes(px(3), px(0)), ..abs(None, Some(2.0), None, Some(20.0)) };
+                    let plate = Node { padding: UiRect::axes(px(3), px(0)), ..abs(None, Some(2.0), None, Some(36.0)) };
                     t.spawn((plate, BackgroundColor(WELL), Pickable::IGNORE)).with_child((tag, TextLayout::no_wrap()));
                 }
             }
+            let worth = if self.worth { self.data.item_worth(item) } else { Worth::default() };
+            let parts = price_parts(worth, w - 8.0);
             let c = corner(self.data, item);
             if !c.is_empty() {
-                t.spawn(ends(self.fonts, 3.0, None, Some(-2.0), c, 17.0, PAPER));
+                // (over the price where the two do not fit side by side)
+                let beside = width(&c, VALUE_TEXT) + price_width(&parts, VALUE_TEXT) <= w - 6.0;
+                t.spawn((
+                    self.fonts.text(c, Face::Display, 600, VALUE_TEXT, MID, 0.0),
+                    TextShadow { offset: Vec2::new(0.0, 1.0), color: INK },
+                    TextLayout::no_wrap(),
+                    abs(Some(4.0), None, None, Some(if beside { -2.0 } else { 14.0 })),
+                    Pickable::IGNORE,
+                ));
             }
+            price(t, self.fonts, parts, (Face::Display, VALUE_TEXT), abs(None, Some(3.0), None, Some(-2.0)));
         });
     }
 
@@ -753,6 +846,19 @@ impl Builder<'_> {
         self.gear(p, MID_X, y + 26.0, GEAR, Port::Bag, inv);
         if let Some(g) = inv.bag_grid() {
             self.grid(p, (SPACE_X, y + 26.0), C, g, GridRef::Bag, None);
+            let all: Worth = g.items.iter().map(|i| data.item_worth(&i.item)).sum();
+            if self.worth && all != Worth::default() {
+                let marks = if all.marks > 0 { format!("Worth {}", thousands(all.marks)) } else { "Worth".into() };
+                let premium = (all.premium > 0).then(|| thousands(all.premium));
+                let right = REF_WIDTH - (SPACE_X + g.w as f32 * C);
+                price(
+                    p,
+                    self.fonts,
+                    (Some(marks), premium),
+                    (Face::Display, 24.0),
+                    abs(None, Some(right), Some(y - 6.0), None),
+                );
+            }
         }
     }
 
@@ -956,11 +1062,16 @@ pub(super) fn turn_tag(p: &mut ChildSpawnerCommands, fonts: &UiFonts, x: f32, y:
 }
 
 /// The note about an item, at (x, y) (kept on the screen).
-pub(super) fn note(p: &mut ChildSpawnerCommands, fonts: &UiFonts, (title, say): (String, Vec<String>), pos: Vec2) {
+pub(super) fn note(b: &Builder, p: &mut ChildSpawnerCommands, inv: &RaidInv, item: &Item, pos: Vec2) {
+    let fonts = b.fonts;
+    let (title, say) = about(b.data, inv, item);
+    let tier = b.data.item_tier(item);
+    let worth = if b.worth { b.data.item_worth(item) } else { Worth::default() };
     const W: f32 = 320.0;
     // a long line wraps
     let lines: f32 = say.iter().map(|s| (s.chars().count() as f32 * 8.6 / (W - 36.0)).ceil().max(1.0)).sum();
-    let h = 66.0 + lines * 25.0;
+    let more = tier.is_some() as u8 + (worth != Worth::default()) as u8;
+    let h = 66.0 + (lines + more as f32) * 25.0;
     let x = (pos.x + 24.0).min(REF_WIDTH - W - 16.0);
     let y = (pos.y + 20.0).min(REF_HEIGHT - h - 16.0);
     p.spawn((
@@ -977,9 +1088,19 @@ pub(super) fn note(p: &mut ChildSpawnerCommands, fonts: &UiFonts, (title, say): 
         Pickable::IGNORE,
     ))
     .with_children(|c| {
+        if let Some(t) = tier {
+            let edge = tier_colors(tier)[2];
+            c.spawn((fonts.text(sentence(t.label()), Face::Body, 600, 17.0, edge, 0.0), Pickable::IGNORE));
+        }
         c.spawn((fonts.text(title, Face::Display, 700, 26.0, PAPER, 0.0), Pickable::IGNORE));
         for s in say {
             c.spawn((fonts.text(s, Face::Body, 500, 18.0, MID, 0.0), Pickable::IGNORE));
+        }
+        if worth != Worth::default() {
+            let marks =
+                if worth.marks > 0 { format!("Worth {} marks", thousands(worth.marks)) } else { "Worth".into() };
+            let premium = (worth.premium > 0).then(|| thousands(worth.premium));
+            price(c, fonts, (Some(marks), premium), (Face::Body, 18.0), Node::default());
         }
     });
 }
@@ -1040,6 +1161,27 @@ mod tests {
             let name = tile_name(&d, &item, room);
             assert!(!name.is_empty());
             assert!(width(&name, TILE_TEXT) <= room + 6.0, "{name} in {room} px");
+        }
+    }
+
+    /// A price has its thousands apart, and a tile too narrow for both currencies keeps the premium one.
+    #[test]
+    fn prices_read_and_fit() {
+        assert_eq!([0, 85, 4955, 1204955].map(thousands), ["0", "85", "4,955", "1,204,955"]);
+        let both = Worth { marks: 1300, premium: 2 };
+        assert_eq!(price_parts(both, 4.0 * C), (Some("1,300".into()), Some("2".into())));
+        assert_eq!(price_parts(both, 40.0), (None, Some("2".into())));
+        assert_eq!(price_parts(Worth { marks: 1300, premium: 0 }, 40.0), (Some("1,300".into()), None));
+        assert_eq!(price_parts(Worth::default(), 40.0), (None, None));
+        // every single thing's price fits its own tile
+        let d = GameData::embedded();
+        for row in &d.loot_items.items {
+            let w = if row.tier >= Rarity::Epic {
+                Worth { marks: 0, premium: row.value }
+            } else {
+                Worth { marks: row.value, premium: 0 }
+            };
+            assert!(price_width(&price_parts(w, C), VALUE_TEXT) <= C, "{:?}", row.item);
         }
     }
 
