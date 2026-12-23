@@ -123,6 +123,8 @@ struct Ticks(u32);
 /// again, Bevy's schedule order is back as it was.
 #[test]
 fn the_clocks_run_only_while_switched_on() {
+    // The pools `main` makes, once per process: whole games in this test binary load assets that need the big stack.
+    crate::big_stack_task_pools(None);
     let mut app = App::new();
     app.add_plugins(MinimalPlugins).add_plugins(FrameStatsPlugin);
     app.init_resource::<Ticks>().add_systems(FixedUpdate, |mut t: ResMut<Ticks>| t.0 += 1);

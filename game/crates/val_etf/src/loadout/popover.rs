@@ -634,7 +634,7 @@ mod tests {
         }
         assert_eq!(
             shown,
-            7 + 2 + 2 + 2 + 3 + 2,
+            8 + 2 + 2 + 2 + 3 + 2,
             "optics, stocks, mags, NONE + bipod, NONE + laser + flashlight, NONE + suppressor"
         );
         let under = AttachmentCategory::Under;
