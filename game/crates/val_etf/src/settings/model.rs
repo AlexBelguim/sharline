@@ -32,6 +32,8 @@ macro_rules! choice {
             pub fn from_index(i: usize) -> Self {
                 Self::ALL[i.min(Self::ALL.len() - 1)]
             }
+            // (some are only shown in the page's own words)
+            #[allow(dead_code)]
             pub fn label(self) -> &'static str {
                 Self::LABELS[self.index()]
             }
@@ -208,6 +210,7 @@ pub enum Tab {
     Gameplay,
     #[default]
     MouseAim,
+    Crosshair,
     Keybinds,
     Video,
     Audio,
@@ -215,16 +218,18 @@ pub enum Tab {
 }
 
 impl Tab {
-    pub const ALL: [Tab; 6] = [Tab::Gameplay, Tab::MouseAim, Tab::Keybinds, Tab::Video, Tab::Audio, Tab::Hud];
+    pub const ALL: [Tab; 7] =
+        [Tab::Gameplay, Tab::MouseAim, Tab::Crosshair, Tab::Keybinds, Tab::Video, Tab::Audio, Tab::Hud];
 
     pub fn label(self) -> &'static str {
         match self {
-            Tab::Gameplay => "GAMEPLAY",
-            Tab::MouseAim => "MOUSE & AIM",
-            Tab::Keybinds => "KEYBINDS",
-            Tab::Video => "VIDEO",
-            Tab::Audio => "AUDIO",
-            Tab::Hud => "HUD & ACCESSIBILITY",
+            Tab::Gameplay => "Play",
+            Tab::MouseAim => "Mouse",
+            Tab::Crosshair => "Crosshair",
+            Tab::Keybinds => "Keys",
+            Tab::Video => "Picture",
+            Tab::Audio => "Sound",
+            Tab::Hud => "HUD and colours",
         }
     }
 
@@ -233,6 +238,7 @@ impl Tab {
         match self {
             Tab::Gameplay => S::Gameplay,
             Tab::MouseAim => S::MouseAim,
+            Tab::Crosshair => S::Crosshair,
             Tab::Keybinds => S::Keybinds,
             Tab::Video => S::Video,
             Tab::Audio => S::Audio,
@@ -521,6 +527,9 @@ impl ImportYaw {
 /// One ADS row of the Mouse & Aim tab: the optics it covers (multipliers are saved per optic id).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OpticRow {
+    /// The row's name on the page (none: the label).
+    #[serde(default)]
+    pub name: Option<String>,
     pub label: String,
     #[serde(default)]
     pub sub: Option<String>,
@@ -637,10 +646,6 @@ pub fn rad_per_count(cm_per_360: f32, dpi: u32) -> f32 {
     std::f32::consts::TAU * 2.54 / (cm_per_360.max(0.01) * dpi.max(1) as f32)
 }
 
-pub fn deg_per_count(cm_per_360: f32, dpi: u32) -> f32 {
-    rad_per_count(cm_per_360, dpi).to_degrees()
-}
-
 /// Another game's sensitivity for the same turn distance.
 pub fn sens_for(cm_per_360: f32, dpi: u32, yaw: f32) -> f32 {
     CM_TURN / (dpi.max(1) as f32 * yaw * cm_per_360.max(0.01))
@@ -742,25 +747,13 @@ impl Settings {
                     self.video.overlay = defaults.video.overlay;
                 }
             }
-            Tab::MouseAim => {
-                self.mouse = defaults.mouse.clone();
-                self.crosshair = defaults.crosshair.clone();
-            }
+            Tab::MouseAim => self.mouse = defaults.mouse.clone(),
+            Tab::Crosshair => self.crosshair = defaults.crosshair.clone(),
             Tab::Keybinds => self.keybinds = defaults.keybinds.clone(),
             Tab::Video => self.video = defaults.video.clone(),
             Tab::Audio => self.audio = defaults.audio.clone(),
             Tab::Hud => self.hud = defaults.hud.clone(),
         }
-    }
-
-    /// Every tab back to its defaults. The last tab and the scopes' remembered zooms (not a setting the screen
-    /// shows) are kept.
-    pub fn reset_all(&mut self, defaults: &Settings) {
-        let tab = self.last_tab;
-        let zooms = std::mem::take(&mut self.optic_zoom);
-        *self = defaults.clone();
-        self.last_tab = tab;
-        self.optic_zoom = zooms;
     }
 
     /// Fill what an older settings file lacks: actions added to the key map since, and the ADS multiplier of an
@@ -1028,11 +1021,6 @@ pub fn crosshair_rects(c: &CrosshairSettings, extra_gap: f32) -> Vec<(f32, f32, 
     r
 }
 
-/// The ruler under the sensitivity card: one full turn, drawn at cm × 10 px (clamped).
-pub fn ruler_px(cm: f32) -> f32 {
-    (cm * 10.0).clamp(150.0, 620.0)
-}
-
 /// Format a number with fixed decimals (no '-0').
 pub fn fmt_num(v: f32, decimals: usize) -> String {
     let s = format!("{v:.decimals$}");
@@ -1045,12 +1033,6 @@ pub fn parse_num(s: &str) -> Option<f32> {
     let t = t.replace(',', ".");
     let v: f32 = t.parse().ok()?;
     v.is_finite().then_some(v)
-}
-
-/// The key cap labels of a composite Move binding, e.g. 'W A S D'.
-pub fn move_label(kb: &Keybinds, slot: usize) -> Option<String> {
-    let keys: Vec<String> = Action::MOVE.iter().map(|a| kb.slot(*a, slot).map(|b| b.label())).collect::<Option<_>>()?;
-    Some(keys.join(" "))
 }
 
 #[cfg(test)]
@@ -1086,7 +1068,6 @@ mod tests {
         assert_eq!(key(Action::Sprint), Some(Binding::Key(KeyCode::AltLeft)));
         assert_eq!(key(Action::Heal), Some(Binding::Key(KeyCode::KeyB)));
         assert_eq!(key(Action::FireMode), Some(Binding::Key(KeyCode::KeyH)));
-        assert_eq!(move_label(&s.keybinds, 0).as_deref(), Some("W A S D"));
         // every default sits inside its range
         let r = &d.ranges;
         for (v, range) in [
@@ -1166,14 +1147,11 @@ mod tests {
         assert!((cm_from_sens(0.4, 800, 0.07) - 40.82).abs() < 0.01);
         assert!((sens_for(40.8, 800, 0.07) - 0.400).abs() < 0.001);
         assert!((sens_for(40.8, 800, 0.022) - 1.273).abs() < 0.001);
-        // 16.1 in and 0.0280° per count
+        // 16.1 in
         assert!((40.8f32 / 2.54 - 16.06).abs() < 0.01);
-        assert!((deg_per_count(40.8, 800) - 0.0280).abs() < 0.0001);
         // one turn of the mouse is one full turn of the view
         let counts = 40.8 / 2.54 * 800.0;
         assert!((rad_per_count(40.8, 800) * counts - std::f32::consts::TAU).abs() < 1e-3);
-        assert_eq!(ruler_px(40.8), 408.0);
-        assert_eq!(ruler_px(5.0), 150.0);
     }
 
     #[test]

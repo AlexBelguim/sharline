@@ -1126,14 +1126,14 @@ fn run_players(
             c.search = Search::default();
             continue;
         }
-        let mine: Vec<Uid> = c.inv.items().iter().map(|(_, i)| i.uid).collect();
         let open = c.open.and_then(|id| containers.iter_mut().find(|x| x.id == id));
         let result = match open {
             Some(cont) => {
                 let seen = cont.seen(pid).to_vec();
+                let had: Vec<Uid> = cont.grid.items.iter().map(|p| p.item.uid).collect();
                 let r = c.inv.apply(req.op, &rules, uids, Some(Open { grid: &mut cont.grid, seen: &seen }));
-                // What the player put in, they have searched.
-                let put: Vec<Uid> = cont.grid.items.iter().map(|p| p.item.uid).filter(|u| mine.contains(u)).collect();
+                // What the player put in (a part off their gun too), they have searched.
+                let put: Vec<Uid> = cont.grid.items.iter().map(|p| p.item.uid).filter(|u| !had.contains(u)).collect();
                 for u in put {
                     cont.see(pid, u);
                 }

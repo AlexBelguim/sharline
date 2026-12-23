@@ -40,16 +40,19 @@
 //! - [`scanner`]: the LOOT SCANNER (DIRECTION_LOG 89): the key, the host's answer, what the client then knows and what
 //!   glows ([`crate::render::scan_glow`] draws it).
 //! - [`screen`]: the inventory screen.
+//! - [`bench`]: the gun parts page over it.
 
 use bevy::prelude::*;
 use vetf_sim::inventory::Item;
 use vetf_sim::loot::Tier;
 
+pub(crate) mod bench;
+mod bench_look;
 pub mod builder;
 pub mod cabinet;
 pub mod draw;
 pub mod host;
-mod look;
+pub(crate) mod look;
 pub mod scanner;
 pub mod screen;
 pub(crate) mod sheet;
@@ -68,6 +71,7 @@ impl Plugin for WorldLootPlugin {
             builder::LootBuilderPlugin,
             scanner::ScannerPlugin,
             screen::InventoryScreenPlugin,
+            bench::BenchPlugin,
         ));
     }
 }

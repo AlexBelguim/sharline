@@ -12,7 +12,7 @@
 
 pub(crate) mod copy;
 pub(crate) mod field;
-mod front;
+pub(crate) mod front;
 mod host;
 mod join;
 mod loading;

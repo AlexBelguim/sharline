@@ -177,6 +177,9 @@
         yaw_deg: 24.0,
         pitch_deg: 12.0,
         pitch_limit_deg: 32.0,
+        // The gun parts page: flatter, and the share of the width and height it fills.
+        side: (8.0, 5.0),
+        side_fill: (0.92, 0.86),
         drag_deg_per_px: 0.4,
         fov_deg: 30.0,
         fill: 0.8,

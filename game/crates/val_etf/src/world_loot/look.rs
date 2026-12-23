@@ -43,12 +43,12 @@ const GEAR: f32 = 120.0;
 const BOX_TOP: f32 = 208.0;
 const BOX_END: f32 = 950.0;
 
-const LINE: Color = Color::srgba(0.957, 0.941, 0.902, 0.2);
+pub(crate) const LINE: Color = Color::srgba(0.957, 0.941, 0.902, 0.2);
 const HAIR: Color = Color::srgba(0.957, 0.941, 0.902, 0.12);
 /// What a grid and a slot stand on.
-const WELL: Color = Color::srgba(0.031, 0.055, 0.110, 0.9);
+pub(crate) const WELL: Color = Color::srgba(0.031, 0.055, 0.110, 0.9);
 const PANEL: Color = Color::srgb(0.059, 0.102, 0.200);
-const PICKED: Color = Color::srgb(0.141, 0.208, 0.416);
+pub(crate) const PICKED: Color = Color::srgb(0.141, 0.208, 0.416);
 
 /// The search bar and the shield's fuel are this wide when full.
 pub(super) const BAR_W: f32 = 224.0;
@@ -117,7 +117,7 @@ pub(super) fn nice(s: &str) -> String {
 }
 
 /// A gun by the name players call it ("Mako").
-fn gun_name(data: &GameData, weapon: &str) -> String {
+pub(super) fn gun_name(data: &GameData, weapon: &str) -> String {
     let name = data.weapon(weapon).map_or(weapon, |w| w.name.as_str());
     sentence(name.split_whitespace().last().unwrap_or(name))
 }
@@ -151,7 +151,7 @@ fn fill_word(rounds: u16, capacity: u16) -> &'static str {
 }
 
 /// The same in a gun's slot and in the note, where there is room ("About half").
-fn fill_words(rounds: u16, capacity: u16) -> String {
+pub(super) fn fill_words(rounds: u16, capacity: u16) -> String {
     sentence(MagEstimate::from_rounds(rounds, capacity).label())
 }
 
@@ -173,7 +173,7 @@ pub(super) fn corner(data: &GameData, item: &Item) -> String {
 }
 
 /// About how wide `s` is in the tiles' condensed face at `size`.
-fn width(s: &str, size: f32) -> f32 {
+pub(crate) fn width(s: &str, size: f32) -> f32 {
     s.chars()
         .map(|c| {
             if "iIl. ".contains(c) {
@@ -317,11 +317,11 @@ fn fits_words(data: &GameData, inv: &RaidInv, part: &str) -> String {
 /// The smallest text on the screen.
 const TILE_TEXT: f32 = 14.0;
 
-fn at(x: f32, y: f32, w: f32, h: f32) -> Node {
+pub(crate) fn at(x: f32, y: f32, w: f32, h: f32) -> Node {
     Node { position_type: PositionType::Absolute, left: px(x), top: px(y), width: px(w), height: px(h), ..default() }
 }
 
-fn fill(x: f32, y: f32, w: f32, h: f32, color: Color) -> impl Bundle {
+pub(crate) fn fill(x: f32, y: f32, w: f32, h: f32, color: Color) -> impl Bundle {
     (at(x, y, w, h), BackgroundColor(color), Pickable::IGNORE)
 }
 
@@ -335,7 +335,7 @@ fn frame(x: f32, y: f32, w: f32, h: f32, color: Color, line: Color) -> impl Bund
 }
 
 /// Text from (x, y).
-pub(super) fn words(fonts: &UiFonts, x: f32, y: f32, s: impl Into<String>, size: f32, color: Color) -> impl Bundle {
+pub(crate) fn words(fonts: &UiFonts, x: f32, y: f32, s: impl Into<String>, size: f32, color: Color) -> impl Bundle {
     (
         fonts.text(s, Face::Body, if size > 17.5 { 500 } else { 600 }, size, color, 0.0),
         TextLayout::no_wrap(),
@@ -345,7 +345,7 @@ pub(super) fn words(fonts: &UiFonts, x: f32, y: f32, s: impl Into<String>, size:
 }
 
 /// Condensed text from (x, y).
-fn big(fonts: &UiFonts, x: f32, y: f32, s: impl Into<String>, size: f32) -> impl Bundle {
+pub(crate) fn big(fonts: &UiFonts, x: f32, y: f32, s: impl Into<String>, size: f32) -> impl Bundle {
     (
         fonts.text(s, Face::Display, 700, size, PAPER, 0.0),
         TextLayout::no_wrap(),
@@ -456,7 +456,7 @@ impl Builder<'_> {
     }
 
     /// The item's own icon (or the older picture of its kind) in a box.
-    fn art(&self, p: &mut ChildSpawnerCommands, item: &Item, r: (f32, f32, f32, f32), rotated: bool) {
+    pub fn art(&self, p: &mut ChildSpawnerCommands, item: &Item, r: (f32, f32, f32, f32), rotated: bool) {
         let look = ItemVisuals::embedded().look_kind(&item.kind);
         if let (Some(server), Some(look)) = (self.server, look) {
             p.spawn(icon(server.load::<Image>(look.icon.to_string()), look.cells, r, rotated));
@@ -627,6 +627,10 @@ impl Builder<'_> {
             Pickable::IGNORE,
             children![fonts.text("Inventory", Face::Body, 600, 21.0, PAPER, 0.0)],
         ));
+        if !super::bench::guns(s.inv).is_empty() {
+            p.spawn(words(fonts, LEFT + 119.0, 26.0, "Gun parts", 21.0, MID));
+            self.region(LEFT + 109.0, 18.0, 110.0, 46.0, Spot::Parts);
+        }
         p.spawn((Node { column_gap: px(10), ..abs(None, Some(64.0), Some(28.0), None) }, Pickable::IGNORE))
             .with_children(|c| {
                 c.spawn(fonts.text(
@@ -940,6 +944,15 @@ pub(super) fn scrim() -> BackgroundGradient {
         stop(b, 0.95, 72.0),
         stop(b, 0.9, 100.0),
     ]))
+}
+
+/// Beside a dragged item: the key that turns it.
+pub(super) fn turn_tag(p: &mut ChildSpawnerCommands, fonts: &UiFonts, x: f32, y: f32) {
+    p.spawn((Node { width: px(72), height: px(28), ..abs(Some(x), None, Some(y), None) }, BackgroundColor(PAPER)))
+        .with_children(|t| {
+            t.spawn(words(fonts, 10.0, 3.0, "R", 17.0, INK));
+            t.spawn(words(fonts, 27.0, 3.0, "turn", 17.0, INK));
+        });
 }
 
 /// The note about an item, at (x, y) (kept on the screen).

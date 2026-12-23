@@ -31,6 +31,7 @@
 //!   replaced part, and the rounds past a smaller capacity back to loose rounds (else the ground).
 
 use super::*;
+use crate::data::AttachmentCategory;
 use crate::frame::FrameSpec;
 use crate::weapon::WeaponSlot;
 
@@ -183,6 +184,9 @@ pub enum InvOp {
     Fit { part: Uid, gun: Uid },
     /// Close the open container.
     Close,
+    /// Take the part in slot `cat` off gun `gun` (a slot that may stay empty): into the open container (`away`), else the
+    /// first free place the player has.
+    TakeOff { gun: Uid, cat: AttachmentCategory, away: bool },
 }
 
 /// Why a move was refused (the screen shows it).
@@ -888,9 +892,48 @@ impl RaidInv {
                 let fitted = self.fit(part, gun, rules, uids, open)?;
                 out = fitted;
             }
+            InvOp::TakeOff { gun, cat, away } => {
+                out.gear = true;
+                out.container = self.take_off(gun, cat, away, rules, uids, open)?;
+            }
             InvOp::Close => return Err(Refusal::NothingOpen),
         }
         Ok(out)
+    }
+
+    /// [`InvOp::TakeOff`]: whether the part went into the container. With no room for it, it stays on the gun.
+    fn take_off(
+        &mut self,
+        gun: Uid,
+        cat: AttachmentCategory,
+        away: bool,
+        rules: &Rules,
+        uids: &mut UidGen,
+        open: &mut Option<Open>,
+    ) -> Result<bool, Refusal> {
+        let (inv, data) = (rules.inv(), rules.data);
+        let at = self.locate(gun, None).ok_or(Refusal::Gone)?;
+        let Some(ItemKind::Gun { weapon, parts, .. }) = self.item(gun).map(|i| &i.kind) else {
+            return Err(Refusal::WrongPlace);
+        };
+        if cat == AttachmentCategory::Mag || !data.part_optional(weapon, cat) {
+            return Err(Refusal::WrongPlace);
+        }
+        let of = |p: &String| data.attachment(p).is_some_and(|a| a.cat == cat);
+        let id = parts.iter().find(|p| of(p)).cloned().ok_or(Refusal::Gone)?;
+        let item = Item::new(uids.fresh(), ItemKind::Part(id));
+        let left = match open.as_mut().filter(|_| away) {
+            Some(o) => o.grid.add(item, inv, data).err(),
+            None => Some(item),
+        };
+        let put_away = left.is_none();
+        if let Some(item) = left {
+            self.stow_grids(item, rules, uids).map_err(|_| Refusal::NoRoom)?;
+        }
+        if let Some(Item { kind: ItemKind::Gun { parts, .. }, .. }) = self.gun_mut(at, gun) {
+            parts.retain(|p| !of(p));
+        }
+        Ok(put_away)
     }
 
     /// [`InvOp::Fit`]: part (or magazine) `part` onto gun `gun` (the player's: in a port or one of their grids).

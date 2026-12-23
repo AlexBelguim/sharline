@@ -352,9 +352,11 @@ mod tests {
         assert_eq!(s.target, 12.0);
         let old: Settings = ron::from_str("(version: 1)").unwrap();
         assert!(old.optic_zoom.is_empty());
-        // Reset all keeps the remembered zooms
+        // Resetting every page keeps the remembered zooms
         let mut reset = back.clone();
-        reset.reset_all(&crate::settings::embedded().defaults);
+        for t in crate::settings::Tab::ALL {
+            reset.reset_tab(t, &crate::settings::embedded().defaults);
+        }
         assert_eq!(reset.optic_zoom, back.optic_zoom);
         // a fixed optic has no live zoom
         s.follow(None, &back.optic_zoom);

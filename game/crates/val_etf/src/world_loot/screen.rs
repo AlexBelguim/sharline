@@ -22,6 +22,7 @@
 //! The screen only draws [`PlayerInventory`] (replicated to its owner only) and sends requests: the verdicts the
 //! highlight shows are the same rules run on a copy (`RaidInv::apply`).
 
+use super::bench::Bench;
 use super::look::{self, BAR_W, Builder, C, FuelBar, SearchBar, Shown, StashPage};
 use crate::client::{BindDevices, LocalControl};
 use crate::config::Data;
@@ -88,6 +89,8 @@ pub enum Spot {
     Ground,
     /// Over nothing (a drop there is no move).
     Nothing,
+    /// The Gun parts tab.
+    Parts,
     /// The stash's filter (0: all of it), and its Tidy.
     Filter(u8),
     Tidy,
@@ -116,7 +119,15 @@ pub struct Drag {
 #[derive(Debug, Clone, PartialEq)]
 struct Menu {
     pos: Vec2,
-    rows: Vec<(&'static str, InvOp)>,
+    rows: Vec<(&'static str, Does)>,
+}
+
+/// What a row of the menu does.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Does {
+    Op(InvOp),
+    /// Opens the gun parts page on this gun.
+    Parts(Uid),
 }
 
 /// What lies over the screen; it is laid again when this changes.
@@ -133,7 +144,7 @@ enum Shows {
 type Built = (u32, Option<(u32, Grid, Vec<Uid>, Option<Uid>)>, Option<(u8, u8)>);
 
 #[derive(Resource, Default)]
-struct InvUi {
+pub(super) struct InvUi {
     /// What the screen was built from: the inventory's rev and the container as it was seen.
     built: Option<Built>,
     /// The stash's first row shown, and what is picked out of it.
@@ -148,8 +159,8 @@ struct InvUi {
     rest: Option<(Uid, f32)>,
     shows: Shows,
     seq: u32,
-    flash: Option<(String, f32)>,
-    seen_refusal: u32,
+    pub flash: Option<(String, f32)>,
+    pub seen_refusal: u32,
     /// The container the screen opened for (F), and the one it closed.
     opened: Option<u32>,
     closed: Option<u32>,
@@ -283,6 +294,30 @@ pub(super) fn rules_for<'a>(
     }
 }
 
+/// The move that turns `item` where it lies: on the same corner, else on the nearest cell that keeps it over its old place.
+/// With no room for that it is the plain turn, which the host refuses and says why. None for a square item, or one
+/// that does not lie in a grid.
+pub fn turn_op(
+    item: &Item,
+    at: Place,
+    inv: &RaidInv,
+    open: Option<&ContainerView>,
+    rules: &vetf_sim::inventory::raid::Rules,
+) -> Option<InvOp> {
+    let Place::Cell { grid, x, y, rotated } = at else { return None };
+    let (w, h) = turned(item.size(&rules.data.inventory, rules.data), rotated);
+    if w == h {
+        return None;
+    }
+    let to = |x: u8, y: u8| InvOp::Move { uid: item.uid, to: Place::Cell { grid, x, y, rotated: !rotated } };
+    // (turned, it is h wide and w high)
+    let mut near: Vec<(u8, u8)> = (0..h.min(x + 1)).flat_map(|l| (0..w.min(y + 1)).map(move |u| (l, u))).collect();
+    near.sort_by_key(|(l, u)| l + u);
+    let fits =
+        near.into_iter().map(|(l, u)| to(x - l, y - u)).find(|op| verdict(op, inv, open, rules) == Verdict::Fits);
+    Some(fits.unwrap_or(to(x, y)))
+}
+
 /// The move that puts `item` on: a gun, a shield, a quick access upgrade or a backpack to its port, a magazine, a heal or
 /// a throwable to a pocket, a part onto a gun in hand. An empty place first, else one it swaps or merges with; none for
 /// something already on, or with nowhere to go.
@@ -324,23 +359,26 @@ fn menu_for(
     open: Option<&ContainerView>,
     rules: &vetf_sim::inventory::raid::Rules,
     stash: bool,
-) -> Vec<(&'static str, InvOp)> {
+) -> Vec<(&'static str, Does)> {
     let uid = item.uid;
     let theirs = matches!(at, Place::Cell { grid: GridRef::Container, .. });
     let mut rows = Vec::new();
     if let Some(op) = equip_op(item, at, inv, open, rules) {
-        rows.push((if matches!(op, InvOp::Fit { .. }) { "Fit on your gun" } else { "Equip" }, op));
+        rows.push((if matches!(op, InvOp::Fit { .. }) { "Fit on your gun" } else { "Equip" }, Does::Op(op)));
+    }
+    if !theirs && matches!(item.kind, ItemKind::Gun { .. }) {
+        rows.push(("Change parts", Does::Parts(uid)));
     }
     if theirs {
-        rows.push(("Take", InvOp::Quick { uid }));
+        rows.push(("Take", Does::Op(InvOp::Quick { uid })));
     } else if open.is_some() {
-        rows.push((if stash { "Put in the stash" } else { "Move across" }, InvOp::Quick { uid }));
+        rows.push((if stash { "Put in the stash" } else { "Move across" }, Does::Op(InvOp::Quick { uid })));
     }
     if matches!(&item.kind, ItemKind::Mag(m) if m.rounds > 0) && !theirs && !inv.loose_rounds {
-        rows.push(("Take the rounds out", InvOp::Unload { mag: uid }));
+        rows.push(("Take the rounds out", Does::Op(InvOp::Unload { mag: uid })));
     }
     if !theirs && !stash {
-        rows.push(("Drop", InvOp::Drop { uid }));
+        rows.push(("Drop", Does::Op(InvOp::Drop { uid })));
     }
     rows
 }
@@ -398,7 +436,7 @@ fn prepare(
         packing.on = on;
         // the raid starts: the stash is behind them
         if screens.contains(Screen::Inventory) {
-            screens.remove(Screen::Inventory);
+            screens.close(Screen::Inventory);
         }
     }
     if on && screens.contains(Screen::Inventory) && (packing.kit.is_none() || stash.is_changed()) {
@@ -408,21 +446,21 @@ fn prepare(
 
 /// What the screen is about: the player's inventory in the match, or the stash and the robot between raids.
 #[derive(bevy::ecs::system::SystemParam)]
-struct Source<'w, 's> {
+pub(super) struct Source<'w, 's> {
     me: Mine<'w, 's>,
     invs: Query<'w, 's, &'static PlayerInventory>,
     matches: Query<'w, 's, &'static MatchState>,
-    packing: Res<'w, Packing>,
+    pub packing: Res<'w, Packing>,
     active: Res<'w, crate::loadout::ActiveLoadout>,
 }
 
 impl Source<'_, '_> {
-    fn inventory(&self) -> Option<&PlayerInventory> {
+    pub fn inventory(&self) -> Option<&PlayerInventory> {
         if self.packing.on { self.packing.kit.as_ref() } else { my_inventory(&self.me, &self.invs) }
     }
 
     /// The frame the player is, the match's mode, and whether it is a raid.
-    fn who(&self) -> (String, MatchMode, bool) {
+    pub fn who(&self) -> (String, MatchMode, bool) {
         if self.packing.on {
             return (self.active.0.frame.clone(), MatchMode::Tdm, true);
         }
@@ -443,14 +481,14 @@ impl Source<'_, '_> {
 
 /// Runs the moves: the host does in a match, the stash itself between raids.
 #[derive(bevy::ecs::system::SystemParam)]
-struct Mover<'w, 's> {
+pub(super) struct Mover<'w, 's> {
     senders: Query<'w, 's, &'static mut MessageSender<InvRequest>, With<Client>>,
     stash: ResMut<'w, Stash>,
-    cli: Res<'w, crate::config::Cli>,
+    pub cli: Res<'w, crate::config::Cli>,
 }
 
 impl Mover<'_, '_> {
-    fn run(&mut self, ui: &mut InvUi, packing: bool, op: InvOp, rules: &vetf_sim::inventory::raid::Rules) {
+    pub fn run(&mut self, ui: &mut InvUi, packing: bool, op: InvOp, rules: &vetf_sim::inventory::raid::Rules) {
         if !packing {
             send(&mut self.senders, ui, op);
             return;
@@ -487,7 +525,7 @@ fn toggle(
     mut screens: ResMut<Screens>,
     mut ui: ResMut<InvUi>,
     mut senders: Query<&mut MessageSender<InvRequest>, With<Client>>,
-    packing: Res<Packing>,
+    (packing, bench): (Res<Packing>, Res<Bench>),
 ) {
     if packing.on {
         return;
@@ -497,6 +535,7 @@ fn toggle(
     let open_now = screens.contains(Screen::Inventory);
     if mine.is_none() || !alive {
         if open_now {
+            screens.remove(Screen::GunParts);
             screens.remove(Screen::Inventory);
         }
         ui.drag = None;
@@ -519,6 +558,8 @@ fn toggle(
     if pressed {
         if screens.top() == Some(Screen::Inventory) {
             screens.pop();
+        } else if screens.top() == Some(Screen::GunParts) && !bench.naming {
+            screens.close(Screen::Inventory);
         } else if screens.is_empty() {
             screens.push(Screen::Inventory);
         }
@@ -668,7 +709,7 @@ fn build(
 // ---------------------------------------------------------------------------------------------- input
 
 /// The cursor in the screen's 1920 × 1080 frame.
-fn cursor(windows: &Query<&Window, With<PrimaryWindow>>, scale: f32) -> Option<Vec2> {
+pub(crate) fn cursor(windows: &Query<&Window, With<PrimaryWindow>>, scale: f32) -> Option<Vec2> {
     let w = windows.iter().next()?;
     let c = w.cursor_position()? / scale.max(1e-3);
     let size = Vec2::new(w.width(), w.height()) / scale.max(1e-3);
@@ -728,7 +769,7 @@ fn mouse(
     keys: Res<ButtonInput<KeyCode>>,
     data: Res<Data>,
     from: Source,
-    mut ui: ResMut<InvUi>,
+    (mut ui, mut bench): (ResMut<InvUi>, ResMut<Bench>),
     mut mover: Mover,
     mut wheel: MessageReader<bevy::input::mouse::MouseWheel>,
 ) {
@@ -760,10 +801,16 @@ fn mouse(
         Some(Spot::Item { uid, at }) => find_item(inv, open, uid).map(|i| (i, at)),
         _ => None,
     };
-    if keys.just_pressed(KeyCode::KeyR)
-        && let Some(d) = ui.drag.as_mut()
-    {
-        d.rotated = !d.rotated;
+    if keys.just_pressed(KeyCode::KeyR) {
+        if let Some(d) = ui.drag.as_mut() {
+            d.rotated = !d.rotated;
+        } else if ui.press.is_none()
+            && ui.menu.is_none()
+            && let Some(op) = under.and_then(|(item, at)| turn_op(item, at, inv, open, &rules))
+        {
+            mover.run(&mut ui, packing, op, &rules);
+            return;
+        }
     }
     if keys.just_pressed(KeyCode::Delete)
         && !packing
@@ -785,8 +832,10 @@ fn mouse(
         // The menu takes the click, wherever it lands.
         if let Some(m) = ui.menu.take() {
             let row = look::menu_rows(m.pos, m.rows.len()).iter().position(|r| r.contains(pos));
-            if let Some((_, op)) = row.and_then(|i| m.rows.get(i)) {
-                mover.run(&mut ui, packing, *op, &rules);
+            match row.and_then(|i| m.rows.get(i)).map(|r| r.1) {
+                Some(Does::Op(op)) => mover.run(&mut ui, packing, op, &rules),
+                Some(Does::Parts(gun)) => bench.open(gun, &mut screens),
+                None => {}
             }
             return;
         }
@@ -795,6 +844,11 @@ fn mouse(
             (None, Some(Spot::TakeAll)) => mover.run(&mut ui, packing, InvOp::TakeAll, &rules),
             (None, Some(Spot::Close)) => {
                 screens.pop();
+            }
+            (None, Some(Spot::Parts)) => {
+                if let Some(gun) = super::bench::guns(inv).first() {
+                    bench.open(*gun, &mut screens);
+                }
             }
             (None, Some(Spot::Filter(k))) => ui.filter = k,
             (None, Some(Spot::Tidy)) => {
@@ -1011,6 +1065,9 @@ fn over(
                 ))
                 .with_children(|g| {
                     paint.builder(fonts).tile(g, (0.0, 0.0, r.width() + 1.0, r.height() + 1.0), item, *rotated);
+                    if r.width() != r.height() {
+                        look::turn_tag(g, fonts, r.width() + 10.0, r.height() - 28.0);
+                    }
                 });
             }
             Shows::Note(uid) => {
@@ -1143,7 +1200,48 @@ mod tests {
         let (scrap, at) = put(&mut inv, ItemKind::Material("scrap".into()), 2);
         assert_eq!(equip_op(&scrap, at, &inv, None, &r), None);
         let rows = menu_for(&scrap, at, &inv, None, &r, false);
-        assert_eq!(rows, [("Drop", InvOp::Drop { uid: scrap.uid })]);
+        assert_eq!(rows, [("Drop", Does::Op(InvOp::Drop { uid: scrap.uid }))]);
+    }
+
+    /// R on an item that lies in a grid: on the same corner, else moved over just enough, else the host refuses it.
+    #[test]
+    fn an_item_turns_where_it_lies() {
+        let (d, inv, mut u) = setup();
+        let r = rules(&d);
+        let gun = Item::new(u.fresh(), ItemKind::Gun { weapon: "ar7_mako".into(), parts: Vec::new(), mag: None });
+        let gauze = Item::new(u.fresh(), ItemKind::Heal("gauze".into()));
+        let (w, h) = gun.size(&d.inventory, &d);
+        assert!(w > h, "a long gun: {w} x {h}");
+        // A box `tall` rows high with the gun at (0, `y`), and a gauze under its left end when `full`.
+        let turn = |tall: u8, y: u8, full: bool| {
+            let mut grid = Grid::new(w, tall);
+            let mut lay = |i: &Item, x, y| assert!(grid.place(i.clone(), x, y, false, &d.inventory, &d).is_ok());
+            lay(&gun, 0, y);
+            if full {
+                lay(&gauze, 0, h);
+            }
+            let open = ContainerView {
+                id: 1,
+                of: 1,
+                name: String::new(),
+                tier: None,
+                look: vetf_sim::inventory::world::ContainerLook::Prop,
+                grid,
+                seen: vec![gun.uid, gauze.uid],
+                search: Search::default(),
+            };
+            let at = Place::Cell { grid: GridRef::Container, x: 0, y, rotated: false };
+            let op = turn_op(&gun, at, &inv, Some(&open), &r).expect("it is not square");
+            (op, verdict(&op, &inv, Some(&open), &r))
+        };
+        let to = |x, y| InvOp::Move { uid: gun.uid, to: Place::Cell { grid: GridRef::Container, x, y, rotated: true } };
+        assert_eq!(turn(w, 0, false), (to(0, 0), Verdict::Fits), "on its corner");
+        assert_eq!(turn(w, w - h, false), (to(0, 0), Verdict::Fits), "up, off the bottom");
+        assert_eq!(turn(h, 0, false), (to(0, 0), Verdict::No), "no room to stand");
+        let (_, said) = turn(w, 0, true);
+        assert_eq!(said, Verdict::No, "never a swap with what is beside it");
+        let at = Place::Cell { grid: GridRef::Bay, x: 0, y: 0, rotated: false };
+        assert_eq!(turn_op(&gauze, at, &inv, None, &r), None, "a square item");
     }
 
     /// A long gun taken by its far end hangs from there, lying or turned.

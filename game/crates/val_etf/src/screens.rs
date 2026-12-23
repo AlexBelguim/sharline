@@ -31,6 +31,7 @@ pub enum SettingsTab {
     #[default]
     Gameplay,
     MouseAim,
+    Crosshair,
     Keybinds,
     Video,
     Audio,
@@ -78,6 +79,8 @@ pub enum Screen {
     /// The inventory in a looting match (`world_loot::screen`): the Inventory key, or F on a container. The match goes
     /// on under it (the player can walk).
     Inventory,
+    /// One gun's parts, over the inventory (`world_loot::bench`).
+    GunParts,
     /// The battle royale's landing pick (`royale::map`): the full map to click a landing spot on, at the bottom of the
     /// stack while the pick runs.
     RoyalePick,

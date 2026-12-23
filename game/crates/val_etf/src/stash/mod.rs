@@ -404,6 +404,15 @@ pub fn sample(data: &GameData, played: bool) -> Stash {
     s
 }
 
+impl Stash {
+    /// More parts in a made-up stash.
+    pub fn more(&mut self, parts: &[&str], data: &GameData) {
+        for id in parts {
+            self.put(&Item { uid: 0, kind: ItemKind::Part((*id).into()), count: 1 }, data);
+        }
+    }
+}
+
 fn line(i: &Item) -> String {
     ron::to_string(i).expect("an item is plain data")
 }
