@@ -6,7 +6,8 @@
   {"id", "out" (absolute PNG), "mode": "icon" | "review", "w", "h" (pixels, already supersampled),
    "model" (absolute GLB), "parts": [{"file", "socket"}] (a gun's parts snapped onto its socket empties),
    "pose": [rx, ry, rz] degrees (turns the item before the camera), "hide": [node name suffixes],
-   "show": [node name suffixes to force visible], "tint": {material name: [r, g, b] linear}}
+   "fold": {"stock": part, "tube": [base node names], "back": y} (the stock, and the tube it sits on, turned round to lie
+   along the gun's right side, its hinge at y), "show": [node name suffixes to force visible], "tint": {material name: [r, g, b] linear}}
 
 THE ICON CAMERA (every icon, so they all match): orthographic, looking at the item from its RIGHT side (-X, the side
 the gun icons show, muzzle toward the right of the picture), turned YAW_DEG toward the front (-Y) and PITCH_DEG
@@ -91,6 +92,24 @@ def attach(base, part):
             o.parent = sock
             o.matrix_parent_inverse = Matrix.Identity(4)
             o.matrix_basis = mb
+    return new
+
+
+def fold_stock(base, fold):
+    """The stock swung forward on a hinge behind the receiver, lying along the side the camera sees."""
+    new = attach(base, fold["stock"])
+    bpy.context.view_layer.update()
+    tube = [o for o in base if o.name in fold["tube"]]
+    top = [o for o in new if o.parent not in new] + tube
+    pts = world_verts([o for o in new + tube if o.type == "MESH"])
+    front, wide = min(p.y for p in pts), max(p.x for p in pts)
+    beside = min(p.x for p in world_verts([o for o in base if o.type == "MESH" and o not in tube])
+                 if abs(p.y - fold["back"]) < 0.10 and p.z > 0)
+    turned = Matrix.Translation((beside - 0.003 - max(wide, -min(p.x for p in pts)), fold["back"] + front, 0)) \
+        @ Matrix.Rotation(math.pi, 4, "Z")
+    where = [(o, turned @ o.matrix_world) for o in top]
+    for o, m in where:
+        o.matrix_world = m
     return new
 
 
@@ -237,6 +256,8 @@ def main():
         objs = import_glb(job["model"])
         for part in job.get("parts", []):
             objs += attach(objs, part)
+        if job.get("fold"):
+            objs += fold_stock(objs, job["fold"])
         roots = [o for o in objs if o.parent is None]
         pose = job.get("pose")
         if pose:
