@@ -1,6 +1,7 @@
 """Finishes the level 2 mock-ups (level2_mock.py) as paintings with the local generator, the way gen_orb_guns.py does for MOCK. The mock-up decides the outline; the prompt only
 asks for finish. No real gun is named, and nothing that should stay away (orbs, rings, light bars) is mentioned, because naming it tends to bring it in.
-  python level2_prompts.py rifle smg ... [--boost 1.2] [--seeds 11,12]  -> raw/level2_<type>_b<boost>_s<seed>.png; files that exist are skipped"""
+  python level2_prompts.py rifle_b sight_4x ... [--boost 1.2] [--seeds 11,12]  -> raw/level2_<name>_b<boost>_s<seed>.png; files that exist are skipped
+Names ending in _b and the sights are the second round (level2_mock2.py, raw/level2b_*.jpg); the plain names are the first, which Alex found too simple."""
 import os
 import subprocess
 import sys
@@ -35,6 +36,39 @@ GUNS = {
 }
 PROMPTS = {k: START.format(what=w, keep=p) + extra + STYLE for k, (w, p, extra) in GUNS.items()}
 
+# ---- second round: the drawing already holds the detail, so the prompt asks to keep it and paint it
+KEEP = ("Turn this clean mock-up into a finished, highly detailed painting of the same {what}. Keep the exact outline, the long low stretched proportions and every single part, seam, slot, screw and colour where it is: {keep}. ")
+FINE = ("Paint it with the precision of a professional weapon concept sheet: several overlapping flat-faced shells in clean off-white and in warm light grey over a dark graphite frame, crisp narrow chamfers with thin bright "
+        "highlight lines on every edge, soft exact shading, razor-thin panel lines that follow the shapes, recessed slots with round ends and real depth, tiny flush screws. In the narrow gaps between the shells the dark frame shows "
+        "fine satin steel rods, blocks, latches and sockets. {accent} {blank}Everything is matte paint, fine-grained polymer and satin metal with very light wear on the corners, lit by soft studio light "
+        "from above. Stylized video game {kind}, premium AAA quality, exact side view, front pointing right, plain dark navy blue studio background. No text, no logos, no numbers.")
+NORTHLIGHT = "The one bold accent is matte vermilion red paint: a broad diagonal band that crosses the shells, with a few tiny touches in the same red."
+VESPER = "The one accent is matte mustard yellow paint: a long thin tapering flash along the flank, with a few tiny touches in the same yellow."
+GRANITE = "The one accent is matte moss green paint: a broad upright band around the body, with a few tiny touches in the same green. The shells are thick blocks with cut corners, held by big six-sided bolts."
+ROUND2 = {
+ "rifle_b": ("long lean futuristic assault rifle", "the stock with its long cut-through opening and thick light rim, the long wedge-shaped upper shell, the slim lower front shell with the dark gap and steel rods between them, the solid curved "
+             "magazine, the short grip, the long thin barrel that reaches far past the shells, and the small low telescopic sight on two feet", NORTHLIGHT),
+ "sniper_b": ("very long, very slim futuristic bolt-action sniper rifle", "the extremely long thin barrel, the two long pointed shells sliding past each other, the flat dark hand rest under the front, the bolt handle with its round steel knob, the "
+              "short solid magazine, the open hooked stock with the raised cheek rest on two posts, and the slim low scope with a shell at each end and a bare tube between", NORTHLIGHT),
+ "smg_b": ("light low futuristic submachine gun", "the straight solid magazine BEHIND the grip near the shoulder end, the grip in the middle, the low swept-back upper shell that ends in a point, the cut-through opening at the back, the swept "
+           "hand stop under the nose, the short barrel and the small low open sight with its leaning window", VESPER),
+ "pistol_b": ("long low futuristic pistol", "the low slide with its opening on top, the fixed front block with three slanted cuts, the separate light shell under the nose, the grip that leans far back with a light spine, the wide trigger guard, the "
+              "barrel that sticks out in front and the small low open sight with its leaning window", VESPER),
+ "shotgun_b": ("long futuristic pump-action shotgun", "the stock with a cut-through opening, the short grip, the low blocky body in two shells, the long guard over the barrel with five openings, the long barrel over a second tube, the long light pump "
+               "grip with three grooves, the wide muzzle and the small low sight on top", GRANITE),
+ "heavy_b": ("long low futuristic machine gun", "the stock with a cut-through opening, the thick low body in two shells, the closed ammunition box with its light side cover, the slotted barrel jacket, the low bridge-shaped carry handle over it, the "
+             "clamp block with the two folding legs, the long bare barrel and the low sight at the back", GRANITE),
+ "sight_dot": ("low slim futuristic open aiming sight, on its own", "the low clamping foot, the light base shell, the long fin that leans far back over a thin tilted glass pane with an open cut-out behind it, the small raised block at the back "
+               "and the ribbed round knob", "The one accent is matte mustard yellow paint: two thin stripes along the front edge of the fin."),
+ "sight_2x": ("long low futuristic telescopic sight, on its own", "the wide clamping foot, the low housing with cut corners in two layers, the ribbed eye end, the lens end with a small roof over it, the flat knob on top and the "
+              "round knob on the side", GRANITE.replace("The shells are", "The housing shells are")),
+ "sight_4x": ("long slim futuristic telescopic sight, on its own", "the two clamping feet, the straight dark tube, the ribbed zoom ring with a small upright thumb lever at the back, the slim pointed housing in two layers, the flat knob on top, the "
+              "round knob on the side and the straight-cut lens hood with fine rings", NORTHLIGHT),
+ "sight_8x": ("very long slim futuristic sniper scope, on its own", "the two clamping feet with openings, the small pointed shell at the eye end, the bare dark tube in the middle with a ribbed knob on top and a round knob on the side, and the "
+              "two pointed shells around the front lens", NORTHLIGHT),
+}
+PROMPTS |= {k: KEEP.format(what=w, keep=p) + FINE.format(accent=a, **({"kind": "gun sight", "blank": ""} if k.startswith("sight") else {"kind": "weapon", "blank": "The small grey plate stays blank. "})) for k, (w, p, a) in ROUND2.items()}
+
 
 def main():
     a = sys.argv[1:]; opt = {"--boost": "1.2", "--seeds": "11"}
@@ -43,8 +77,8 @@ def main():
     if not a or any(n not in PROMPTS for n in a): sys.exit("name one or more of: " + " ".join(PROMPTS))
     from gen_orb_guns import room                                    # waits while the PC is short on memory or someone plays
     for n in a:
-        ref = os.path.join(HERE, "raw", f"level2_{n}.jpg")
-        if not os.path.exists(ref): subprocess.run([sys.executable, os.path.join(HERE, "level2_mock.py"), n], check=True)
+        new = n in ROUND2; base = n.removesuffix("_b"); ref = os.path.join(HERE, "raw", f"level2{'b' if new else ''}_{base}.jpg")
+        if not os.path.exists(ref): subprocess.run([sys.executable, os.path.join(HERE, "level2_mock2.py" if new else "level2_mock.py"), base], check=True)
         for s in opt["--seeds"].split(","):
             out = os.path.join(HERE, "raw", f"level2_{n}_b{opt['--boost']}_s{s}.png")
             if os.path.exists(out): continue
