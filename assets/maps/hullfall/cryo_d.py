@@ -214,7 +214,7 @@ def draw(pens, level):
     starboard(pens, level)
     yard(pens, level)
     b.flood(level)
-    b.ends(pens, ((0., 180, 1.25, 'b_c'),))
+    b.ends(pens, ((0., 180, 1.6, 'b_c'),))
     for x in (14., 28.):
         level.light(tuple(TILT @ Vector((x, 4., 21.))), 'sky', 40.)
 

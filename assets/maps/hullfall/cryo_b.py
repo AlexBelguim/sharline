@@ -165,7 +165,7 @@ def draw(pens, level):
     stacks(pens, level)
     watch(pens, level)
     b.flood(level)
-    b.ends(pens, ((34.8, 0, 0., 'b_c'), (0., 180, 0., 'b_store')))
+    b.ends(pens, ((34.8, 0, 1.6, 'b_c'), (0., 180, 1.6, 'b_store')))
 
 
 h.SUN = dict(way=(0, 0, -1), energy=0., world=.13)

@@ -1,0 +1,10 @@
+// Written by assets/maps/hullfall/skin_nose.py: do not edit. The outside of the LONG PATIENCE over the cockpit, leaning as she lies: metres, x toward the nose, y to port.
+(
+    solids: [
+    ],
+    // what can be searched (its front looks along `yaw_deg`), and where something can lie loose
+    loot: [
+    ],
+    lamps: [
+    ],
+)

@@ -1,5 +1,5 @@
 """HULLFALL's bigger layout (proposal, 2026-12-23): the plan as data, its checks against design/maps/MAP_RESEARCH.md, and the picture.
-python make_premium_plan.py  ->  ../premium_plan.png. Design frame: metres, x east, y north; the nose keeps its place on the gorge; the ship is 640 m long, so the scar is 870 m."""
+python make_premium_plan.py  ->  ../premium_plan.png, and the same numbers for the game: game/assets/maps/hullfall/land.ron. Design frame: metres, x east, y north; the nose keeps its place on the gorge; the ship is 640 m long, so the scar is 870 m."""
 import math, os, itertools
 import numpy as np, matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -83,7 +83,7 @@ for i, (n, x, y) in enumerate(SMALL):                                           
     v = np.array((x, y)) - S0; ss, tt = v @ D, v @ N
     if n not in ("Seat rows in the mud", "Scaffold under the nose") and -30 < ss < 850 and abs(tt) < 86: c = S0 + D * ss + N * math.copysign(92, tt); SMALL[i] = (n, float(c[0]), float(c[1]))
 START = [(1225, 60), (-120, -150), (150, -160), (330, -160), (740, -160), (1080, -160), (1225, 215), (1225, 370), (1225, 540), (1225, 790), (960, 905), (620, 905), (350, 905), (20, 905), (-140, 740), (-140, 560), (-140, 370), (-140, 200)]
-EXIT = [("A", -70, 250, 1, "Logging mast"), ("B", 1110, 560, 1, "Forest road pad"), ("C", 690, 40, 1, "Mill dish"), ("D", 250, 690, 1, "River pad"), ("1", 800, 850, 0, "Ridge mast: bring a fuel cell"), ("2", 740, 205, 0, "The Listener: wake it"), ("3", 356, 294, 0, "Nose crew pad: no backpack, closes late"), ("4", 1000, -90, 0, "Mine lift: needs a key")]
+EXIT = [("A", -70, 250, 1, "Logging mast"), ("B", 1110, 560, 1, "Forest road pad"), ("C", 690, 40, 1, "Mill dish"), ("D", 250, 690, 1, "River pad"), ("1", 800, 850, 0, "Ridge mast: bring a fuel cell"), ("2", 740, 205, 0, "The Listener: wake it"), ("3", 356, 294, 0, "Nose crew pad: no backpack, closes late"), ("4", 985, -72, 0, "Mine lift: needs a key")]
 RIVER = [(160, 920), (200, 800), (240, 600), (290, 420), (335, 290), (410, 130), (455, 0), (505, -180)]
 ROADS = [[(-150, 195), (-30, 170), (180, 110), (400, 115), (500, 85), (620, 60), (760, 100), (880, 200), (950, 330), (1010, 400), (1250, 455)], [(1010, 400), (1080, 540), (1125, 700), (1060, 830), (900, 810), (770, 705), (620, 660), (480, 690), (330, 660), (250, 605), (120, 600), (30, 545), (20, 380), (-30, 170)], [(880, 200), (900, 60), (960, -40), (1250, -60)], [(770, 705), (770, 800)], [(120, 600), (120, 720), (180, 790), (320, 830), (480, 690)], [(180, 110), (120, -60), (100, -180)]]
 TUN = [[(960, -40), (880, 60), (800, 150), (740, 205)], [(180, 790), (300, 760), (400, 720), (480, 690)]]
@@ -96,6 +96,7 @@ cells = cells[np.array([np.min(np.hypot(*(rp - c).T)) > 24 for c in cells])]
 d = np.min([np.hypot(cells[:, 0] - x, cells[:, 1] - y) - r for x, y, r in pts], axis=0)
 SV = cells - S0; cells = cells[~((SV @ D > -20) & (SV @ D < 860) & (np.abs(SV @ N) < 62))]; d = np.min([np.hypot(cells[:, 0] - x, cells[:, 1] - y) - r for x, y, r in pts], axis=0)          # none dotted in the scar: its own wreckage is the loot there
 while d.max() > 42: i = d.argmax(); c = cells[i] + 0; finds.append(c); d = np.minimum(d, np.hypot(*(cells - c).T) - 4)          # hidden finds fill what the places leave
+finds = [np.array((1052., 818.)) if tuple(np.round(c)) == (1060, 810) else c for c in finds]          # off the bank of the road's cutting
 allp = P + [(x, y, 4) for x, y in finds]; e0 = np.mean([near(x, y, P) > 35 for x, y in zip(gx.ravel(), gy.ravel())]); e1 = np.mean([near(x, y, allp) > 35 for x, y in zip(gx.ravel(), gy.ravel())])
 road = [np.array(a) + (np.array(b) - np.array(a)) * t for r in ROADS for a, b in zip(r, r[1:]) for t in np.linspace(0, 1, 12)]; rd = [max(near(*p, P), 0) for p in road]
 sg = [min(math.hypot(x - a, y - b) for _, a, b in SMALL if (a, b) != (x, y)) for _, x, y in SMALL]
@@ -105,9 +106,17 @@ print(f"small to next: median {np.median(sg):.0f} m, closest {min(sg):.0f}; on a
 print(f"50 m squares with nothing within 35 m: {e0:.0%} by named places alone, {e1:.0%} with the finds")
 print("small spots closest", sorted((round(math.hypot(a[1] - b[1], a[2] - b[2])), a[0], b[0]) for a, b in itertools.combinations(SMALL, 2))[:4], "| inside a bigger place", [(n, h[0]) for n, x, y in SMALL for h in HOT + MID if math.hypot(x - h[1], y - h[2]) < h[3] + 8])
 print("starts apart, closest", round(min(math.hypot(a[0] - b[0], a[1] - b[1]) for a, b in itertools.combinations(START, 2))), "| start to nearest hot", round(min(near(x, y, [(h[1], h[2], 0) for h in HOT]) for x, y in START)), "| start to nearest open exit", round(min(math.hypot(x - e[1], y - e[2]) for x, y in START for e in EXIT if e[3])))
+HILLS = [(700, 860, 330, 130, 48), (350, 880, 160, 110, 26), (-130, 620, 130, 260, 34), (1130, 650, 150, 190, 24), (1010, 60, 210, 190, 27), (965, -40, 70, 60, -40), (620, -120, 200, 90, 20), (-90, -40, 130, 120, 22), (480, 560, 120, 60, 12), (560, 230, 90, 60, 13), (870, 440, 60, 60, 9)]
+n1 = lambda v: f"{float(v):.1f}"; pt = lambda x, y: f"({n1(x)}, {n1(y)})"; ls = lambda p: "[" + ", ".join(pt(*c) for c in p) + "]"
+place = lambda k, r: "".join(f'        (name: "{n}", kind: {k}, at: {pt(x, y)}, r: {n1(rr)}),\n' for n, x, y, rr in r)
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 4, "game/assets/maps/hullfall/land.ron"), "w", encoding="utf-8", newline="\n") as o:
+    o.write("// Written by design/maps/colony_wreck/src/make_premium_plan.py: do not edit. HULLFALL's bigger ground: metres, x east, y north.\n(\n"
+            f"    area: ({', '.join(n1(v) for v in A)}),\n    scar_from: {pt(*S0)},\n    river: {ls(RIVER)},\n    roads: [\n" + "".join(f"        {ls(r)},\n" for r in ROADS) + "    ],\n    // (middle, how far it reaches east and north, height)\n    hills: [\n"
+            + "".join(f"        (at: {pt(x, y)}, reach: {pt(a, b)}, h: {n1(h)}),\n" for x, y, a, b, h in HILLS) + "    ],\n    places: [\n" + place("Hot", [h[:4] for h in HOT]) + place("Middle", [h[:4] for h in MID]) + place("Small", [(*t, 11) for t in SMALL]) + "    ],\n"
+            f"    finds: {ls(finds)},\n    starts: {ls(START)},\n    exits: [\n" + "".join(f'        (name: "{n}", at: {pt(x, y)}, open: {str(bool(k)).lower()}),\n' for _, x, y, k, n in EXIT) + "    ],\n)\n")
 f, ax = plt.subplots(figsize=(21.4, 12.9), dpi=110); f.patch.set_facecolor("#f3efe6"); ax.set_position([.008, .008, .7, .925]); ax.set_xlim(A[0], A[2]); ax.set_ylim(A[1], A[3]); ax.set_aspect("equal"); ax.set_xticks([]); ax.set_yticks([])
 X, Y = np.meshgrid(np.linspace(A[0], A[2], 260), np.linspace(A[1], A[3], 220)); G = lambda x, y, a, b, h: h * np.exp(-(((X - x) / a) ** 2 + ((Y - y) / b) ** 2))
-Z = G(700, 860, 330, 130, 48) + G(350, 880, 160, 110, 26) + G(-130, 620, 130, 260, 34) + G(1130, 650, 150, 190, 24) + G(1010, 60, 210, 190, 27) - G(965, -40, 70, 60, 40) + G(620, -120, 200, 90, 20) + G(-90, -40, 130, 120, 22) + G(480, 560, 120, 60, 12) + G(560, 230, 90, 60, 13) + G(870, 440, 60, 60, 9)
+Z = sum(G(*g) for g in HILLS)
 ax.contourf(X, Y, Z, 12, cmap=matplotlib.colors.LinearSegmentedColormap.from_list("g", ["#8dbb74", "#a9c98a", "#cfd3a2", "#e2d8b8"]), zorder=0); ax.contour(X, Y, Z, 9, colors="#5f7f4d", linewidths=.6, alpha=.6, zorder=1)
 R = np.array(RIVER); ax.plot(*R.T, color="#8d8791", lw=27, zorder=2, solid_joinstyle="round"); ax.plot(*R.T, color="#3fa9bd", lw=11, zorder=2)
 for r in ROADS: r = np.array(r); ax.plot(*r.T, color="#6d5b47", lw=6.5, zorder=3); ax.plot(*r.T, color="#ead9b5", lw=4, zorder=3)

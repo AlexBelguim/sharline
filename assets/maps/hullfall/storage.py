@@ -125,7 +125,7 @@ def fill(m):
         with m.at((0, 0, 0)):
             for x in (1.0, 2.9):
                 h.shelves(m, x, .70, 1.7, 2.1, .7, 'plumb', rnd.choice(['shelf', 'cabinet']), .40)
-        h.crate(m, 5.1, 0, 85, tint='olive')
+        h.crate(m, 5.1, 0, -95, tint='olive')
     elif k == 1:                                                            # beds, flat, and mattresses
         for i in range(4):
             m.box((3.2, -1.0, i*.30+.02), (5.2, .4, i*.30+.26), rnd.choice(['cream', 'ice', 'cloth3']), 'soft', .05)
@@ -217,6 +217,7 @@ def shell(pens):
                     m.face([(12+i*3.5, s*y-.06, .005), (15.2+i*3.5, s*y-.06, .005), (15.2+i*3.5, s*y+.06, .005), (12+i*3.5, s*y+.06, .005)], Z, 'paint', 'amber', k=.8)
 
 
+TOPS = []                                                  # boxes standing open on top of two others: the door's x, y, way out, block
 FALLEN = lambda i, s, r: s < 0 and i in (1, 2) and r > 0          # the blocks that went over
 
 
@@ -240,6 +241,8 @@ def stacks(pens):
                             o = rnd.random() < (.42 if k == 0 else .22 if k == 2 else 0)
                             at = (x, y, k*HI) if a == 0 else (x+2*L+.1, y, k*HI)
                             j = .05 if k else 0
+                            if o and k == 2:
+                                TOPS.append((at[0], y, -1 if a == 0 else 1, i))
                             load(m, at[0]+rnd.uniform(-j, j), at[1]+rnd.uniform(-j, j), at[2], (0 if a == 0 else 180), o)
                         if n and rnd.random() < .7:                               # lashings
                             e = x if a == 0 else x+2*L+.1
@@ -294,6 +297,10 @@ def upstairs(pens, level):
                 y = s*(y0+rnd.choice([.9, 3.2]))
                 x = BLOCKS[i]+2*L+.1
                 b.grate(m, (x-.2, BLOCKS[i+1]+.2), (y-.6, y+.6), z+.13)
+    for x, y, f, i in TOPS:                                                   # a plate at the door of each open box up there, over to the next block
+        n = i+f
+        e = (BLOCKS[n]-.2 if f > 0 else BLOCKS[n]+2*L+.3) if 0 <= n < len(BLOCKS) else x+f*1.6
+        b.grate(m, (min(x, e), max(x, e)), (y-.62, y+.62), z+.135)
     b.grate(m, (92., 96.), (HATCH[2]+.1, HATCH[3]-.1), z+.13)
     for x in (92.3, 95.7):
         for y in (HATCH[2]+.3, HATCH[3]-.3):

@@ -40,4 +40,5 @@ switch each, lamps that go out from the switch outwards, and one small record th
 ship uses the same, with a script that switches on as well as the one that cuts. New work: the lever a player pulls, the
 powered doors, and the horn.
 
-**For Alex:** the horn for everyone, or only within about 300 m? The proposal is everyone.
+**The horn's reach:** everyone on the map hears it, for now. The reach will be a number in the data, so it can be cut to a
+distance later if Alex prefers that.

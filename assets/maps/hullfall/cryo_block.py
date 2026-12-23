@@ -1007,25 +1007,41 @@ def flood(level):
         level.splat((x, y, WATER+.003), X, Y, rnd.uniform(.08, .5), rnd.choice(['mint', 'cream2', 'mud']), 'soft' if i % 3 else 'worn', 9, i, k=.7, stretch=.4)
 
 
-def ends(pens, doors=((34.8, 0, 1.25, 'b_next'), (0., 180, 0., 'b_prev'))):
+def half(x, z):
+    """Half her inside width at height z over the deck."""
+    for i in range(1, 80):
+        p = h.hull(x, pi/2*i/80, z >= 1.1, .3)
+        if (p.z > z) == (z >= 1.1):
+            return p.y
+    return 0.
+
+
+def ends(pens, doors=((34.8, 0, 1.6, 'b_next'), (0., 180, 1.6, 'b_prev'))):
     """The section's bulkheads. Each block of the hall shuts off with a door twelve metres wide that takes power to lift:
-    toward the nose it hangs jammed a crawl's height off the deck, toward the quiet end it is down."""
+    both hang jammed at a crouch's height off the deck, so there are always two ways out of a block without power."""
     m = pens('ends')
     for x, yaw, gap, sign in doors:
         with m.at((x, 0, 0), yaw):                                              # its face looks toward -x
-            m.solid('Bulkhead', (0, -33, 0), (.6, -3.3, 24))
-            m.solid('Bulkhead', (0, 3.3, 0), (.6, 33, 24))
-            m.solid('Bulkhead', (0, -3.3, gap), (.6, 3.3, 24))
-            m.box((.02, -33, 6.4), (.6, 33, 24), 'ink', 'paint', 0.)
+            wide = [(z, half(x, z)) for z in range(0, 25, 2)]                   # it fills the hull and no more
+            wide = [(z, w) for z, w in wide if w > 2]
+            top = wide[-1][0]+1.
+            m.solid('Bulkhead', (0, -3.3, gap), (.6, 3.3, top))
+            m.box((.02, -3.3, 6.4), (.6, 3.3, top), 'ink', 'paint', 0.)
+            for z, w in wide:
+                for s in (-1, 1):
+                    m.solid('Bulkhead', (0, min(s*3.3, s*w), z), (.6, max(s*3.3, s*w), min(z+2, top)))
+                    if w > 3.4:
+                        m.box((.02, s*3.3, z), (.6, s*w, min(z+2, top)), 'ink', 'paint', 0.)
+            if yaw == 0:                                                         # the sill, over the joint to the next block
+                m.block('Deck', (-.02, -3.3, -.4), (STEP-x+.02, 3.3, .02), 'kick', 'worn', .01)
             for s in (-1, 1):
-                m.box((.02, s*3.3, 0), (.6, s*33, 6.4), 'ink', 'paint', 0.)
                 m.block('Rib', (-.55, s*3.3-(.1 if s > 0 else .7), 0), (.1, s*3.3+(.7 if s > 0 else .1), 7.0), 'orange', 'worn', .08)
                 for k in range(11):
                     m.box((-.57, s*3.6-.16, .5+k*.58), (-.53, s*3.6+.16, .75+k*.58), 'ink', 'worn', 0.)
             for a in range(8):                                                  # wainscot either side of the door
                 for s in (-1, 1):
                     y0 = s*(4.05+a*3.62+1.8)
-                    if abs(y0) > 31.:
+                    if abs(y0)+1.8 > min(half(x, 0), half(x, 6.2)):
                         continue
                     m.pan((.02, y0, 1.3), -Y, Z, 3.52, 2.3, 'teal' if (a+(s > 0)) % 4 else 'plumb', 'worn', .06, .10, k=rnd.uniform(.85, 1.02))
                     m.pan((.02, y0, 4.35), -Y, Z, 3.52, 3.6, rnd.choice(['bone', 'cream2', 'bone', 'kick']), 'worn', .06, .10, k=rnd.uniform(.80, 1.0))
@@ -1034,6 +1050,8 @@ def ends(pens, doors=((34.8, 0, 1.25, 'b_next'), (0., 180, 0., 'b_prev'))):
             for a in range(-8, 8):
                 for b in range(6):
                     y0, z0 = a*4.+2, 7.2+b*2.8
+                    if half(x, z0+2.6) < abs(y0)+2.:
+                        continue
                     m.pan((.02, y0, z0+1.35), -Y, Z, 3.9, 2.7, rnd.choice(['bone', 'cream2', 'bone', 'plumb']), 'worn', .07, .12, k=rnd.uniform(.85, 1.02))
             m.box((-.62, -4.4, 6.2), (.1, 4.4, 7.3), 'plumb', 'worn', .10)
             m.print(sign, (-.62, 0, 6.75), -Y, Z, 4.4)
