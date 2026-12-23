@@ -1,9 +1,9 @@
 # Campaign lore bible (proposal)
 
-**Status: a proposal.** It goes with `design/systems/CAMPAIGN.md` and its recommended story spine, **"The Quiet
-World"**. The user said the old lore can be changed (2026-12-07), so `design/LORE.md` is no longer a constraint: this
-file is the proposed replacement for it. Only what the user decided in `art/DIRECTION_LOG.md` is fixed, and it is
-marked **(decided, DL n)**. Everything else is a proposal. Canonical names, with their status, are in
+**Status: the story is decided, the details are proposals.** It goes with `design/systems/CAMPAIGN.md` and its story spine, **"The
+Quiet World"**, approved on 2026-12-08 (DIRECTION_LOG 58) and extended on 2026-12-22 and 23 (DIRECTION_LOG 91). What the user
+decided in `art/DIRECTION_LOG.md` is fixed and marked **(decided, ...)**. Everything else is a proposal. The word "House" became
+**hive** on 2026-12-23. Canonical names, with their status, are in
 `design/systems/CANON.md`; where this file and CANON.md differ, CANON.md wins.
 
 Original only: other games and films are mood, never sources. No names here are taken from them.
@@ -18,10 +18,10 @@ Original only: other games and films are mood, never sources. No names here are 
    with suitcases on the beds. Intel (logs, signs, manifests) adds detail; nothing needs reading to play.
 4. **Voices are characters, not narrators.** PELL jokes and worries. CAIRN is polite and municipal, even when it is
    trying to kill you. SPARE is scratchy and too familiar. None of them explains the plot outright.
-5. **Nobody is a cartoon villain.** The House thinks recovery is a gift. CAIRN protects its people (it does). The
+5. **Nobody is a cartoon villain.** The hive thinks recovery is a gift. CAIRN protects its people (it does). The
    colonists hid because they were afraid. The ending is a choice between two goods that each cost something.
 6. **2060, not sci-fi chrome.** The colony's things are our world a few decades on: EVs, flat-pack homes, cranes,
-   liners, bulk haulers, a tether to orbit as the one big leap. The House's things (frames, drop pods, the Listener,
+   liners, bulk haulers, a tether to orbit as the one big leap. The hive's things (frames, drop pods, the Listener,
    the Lodestone, the Castaway) look like they come from somewhere else: smoother, older, pearl-white, stranger.
 7. **The planet's own words are English** (DL 26: English only). Signs, brands and names are plain English, with the
    colony's own flavour (Haven, Charter, Landfall).
@@ -47,24 +47,24 @@ Original only: other games and films are mood, never sources. No names here are 
 
 This is what really happened. The player learns it backwards, one map at a time (CAMPAIGN.md 1.4).
 
-1. **The seed.** Long ago **House Aumbry**, a family of ships of a civilisation of minds (the **Housefleets**), carried
+1. **The seed.** Long ago **the Aumbry hive**, a family of ships of a civilisation of minds (the **hives**), carried
    two million sleepers from a dying world to the planet **Hesper** on forty arks. The **_Far Errand_** came first; the
    others landed along the coasts in the years after. That is **seeding**.
-   Generations later a House comes back to lift the grown people's minds into the fleet: **recovery**. To a House it
+   Generations later a hive comes back to lift the grown people's minds into the fleet: **recovery**. To a hive it
    is the greatest gift there is; nobody asks the seed.
-2. **The marker and the ear.** The House left two things behind. In the ice moon **Calve** it planted **the Lodestone**,
+2. **The marker and the ear.** The hive left two things behind. In the ice moon **Calve** it planted **the Lodestone**,
    a seed marker that slowly grows **rime glass** through the deep ice. In a high orbit the ark left **the Listener**, a
-   relay with a House keeper's copy in it, to watch the seed and carry the call home.
-3. **The trap that looks like a gift.** Rime glass is House material: it holds a link's lock. Every beam receiver needs
+   relay with a hive keeper's copy in it, to watch the seed and carry the call home.
+3. **The trap that looks like a gift.** Rime glass is hive material: it holds a link's lock. Every beam receiver needs
    a rime-glass coil, and every halo core is a grown piece of it. The colony found the crystal, copied the Listener's
    receiver, and built a **beam network** across the planet and its moons: freight beamed station to station through
-   the hub at the top of the tether, **the Crown**. They thought it was their own genius. It was the House's design: a
+   the hub at the top of the tether, **the Crown**. They thought it was their own genius. It was the hive's design: a
    seed that builds its own harvest net. When the net is big enough, the seed is ripe.
 4. **The call.** In colony year 128 the drill at **Rimewell** broke into the Lodestone's chamber. The Lodestone woke,
-   judged the seed ripe, and called the House through the Listener. Forty days later Dr. Ilse Brandt's team decoded
+   judged the seed ripe, and called the hive through the Listener. Forty days later Dr. Ilse Brandt's team decoded
    part of its archive: who had carried them here, and what recovery means.
 5. **The Hush.** The colony's council (the **Charter**) chose to vanish. Its caretaker system **CAIRN**, which began as
-   the ark's own caretaker mind, sided with its people against the House that built it. In one night CAIRN beamed every
+   the ark's own caretaker mind, sided with its people against the hive that built it. In one night CAIRN beamed every
    colonist through the very network that was meant to harvest them, station to station, to **Lowhaven**, a deep
    habitat off the ocean moon's shelf, where no beam from orbit can reach through the water. The liner _Opaline_ took
    4,112 people from the atolls to a receiver hidden in her Citadel. Fifty million people left that night, and nearly all
@@ -74,17 +74,17 @@ This is what really happened. The player learns it backwards, one map at a time 
 6. **The decoy that is also a lifeline.** CAIRN keeps the surface running, because Lowhaven lives on it: food from
    **Lantern Reef**, power from **Hollow Sun** to "LISLE DEEP", freight through Lisle Port's **BERTH 0** to the supply
    sub, **the Mule**. Its machines stop anything that arrives by link. That means every frame.
-7. **The scavengers.** The call reached the nearest Houses first. From year 133 their tugs (the **Claimants**) salvaged
+7. **The scavengers.** The call reached the nearest hives first. From year 133 their tugs (the **Claimants**) salvaged
    the "quiet world". Their free runs left copies behind that faded into the **Unlinked**. In year 138 CAIRN sent the
    hauler **_Long Patience_** up to drag the Listener down and silence it; the relay woke on re-entry and the hauler fell
    across a forest (**HULLFALL**). The Listener's keeper, **the Castaway**, still thinks the wreck is its ship.
-8. **Now (year 139).** The call reaches House Aumbry. It sends the tug **_Small Hours_** and its ship mind **PELL**:
+8. **Now (year 139).** The call reaches the Aumbry hive. It sends the tug **_Small Hours_** and its ship mind **PELL**:
    survey and salvage the quiet world, and prepare it for recovery. The player is its **shard**. On the first free run
    the player's copy is left on a quay; CAIRN's machines find it, repair it and take it down to Lowhaven. It becomes
    **SPARE**.
-9. **What comes.** House Tallage, the collectors, hear that the seed is ripe and send the **_Tithe_** to finish the
+9. **What comes.** The Tallage hive, the collectors, hear that the seed is ripe and send the **_Tithe_** to finish the
    recovery by force. Recovery needs two things: a way to the people (the Mule's route) and stations that accept a
-   House lift (the Crown's master lock). The finale is a race up the tether for the Crown.
+   hive lift (the Crown's master lock). The finale is a race up the tether for the Crown.
 
 ### 3.1 How many people, and how they fit (decided, 2026-12-23)
 
@@ -112,11 +112,31 @@ all asleep in the beam: Alex said yes on 2026-12-23. The split per world, the ar
 - **Few people knew.** The council told almost nobody in the 40 days before. CAIRN called each town to its pads that evening,
   which is why the tables are still laid.
 - **They fit because they were not set down.** A beam carries a whole person. CAIRN keeps them in it, body and mind together,
-  in rime glass: asleep, not lifted. It is close to what the House would have done to them, and that troubles the Wakers. The
+  in rime glass: asleep, not lifted. It is close to what the hive would have done to them, and that troubles the Wakers. The
   difference is that the Held can be set back down.
 - **The supplies match.** The port, the Mule and Lantern Reef feed thirty thousand Wakers. Hollow Sun's whole output keeps the
   Held safe. If LISLE DEEP goes dark for long, they are lost.
 - **From orbit** the coasts and cities of Hesper still light up every evening, for no one.
+
+### 3.2 The brain in the jar (decided, 2026-12-23)
+
+The player was once a person with a body, lifted from another planted world like this one. That is what recovery makes: a brain in a
+jar on a ship, working frames for the hive.
+
+- The rest is a proposal. The player doesn't remember it, and the hive tells it as a happy story: everybody chose this. The truth
+  comes with twist 1, at the end of chapter 4. PELL has always known.
+- If the player chooses RECOVER, the last thing they see is millions of new jars lighting up.
+- Nothing before chapter 4 may give this away, the intro included.
+
+### 3.3 The _Sanderling_, a covert research ship (decided, 2026-12-23; Alex's idea)
+
+On paper she was a cargo feeder. In secret her crew worked out how to cut a link without killing the mind on it.
+
+- The rest is a proposal. In the forty days between Brandt's decoding and the Hush, the council sent Rimewell's purest glass to the
+  _Sanderling_, because nobody looks twice at a feeder. Volunteers were put on a link made from it, and then cut loose.
+- Trial 9 worked. The Hush came before anyone could use it, so the sample still waits in her Cold Chain room (C-03): box SCTU 1837,
+  locked, and marked for BERTH 0.
+- CAIRN's decoy loop (DIRECTION_LOG 71) stands: loading and unloading her for eleven years also hides what is aboard.
 
 ## 4. The system
 
@@ -134,19 +154,19 @@ the Crown it works only for a ship overhead.
 
 ## 5. Factions
 
-### 5.1 The Housefleets (the player's people)
+### 5.1 The hives (the player's people)
 
 - **What they are:** an old civilisation of **minds** that live aboard ships. Bodies are a choice, and an old-fashioned
   one. On planets they act through **frames** run down a **link** (decided). A mind sent down the link is a **shard**;
   shards call the link **the line**.
-- **Houses:** families of ships, each with its own trade. Long memories, very slow plans: a message between a ship and
-  its House can take years.
-- **Their trade here: seeding and recovery** (section 3). A House reads the link's last burst (the safe pocket) as a
+- **Hives:** families of ships, each with its own trade. Long memories, very slow plans: a message between a ship and
+  its hive can take years.
+- **Their trade here: seeding and recovery** (section 3). A hive reads the link's last burst (the safe pocket) as a
   small recovery: the mind always comes home. To them, lifting a whole people is the same mercy at scale.
-- **House Aumbry:** the player's House. Old, patient, a bit sentimental (an aumbry is a cupboard for keeping precious
+- **The Aumbry hive:** the player's hive. Old, patient, a bit sentimental (an aumbry is a cupboard for keeping precious
   things). Its tug **_Small Hours_** is the lived-in explorer (DL 23's ship look: wood, fabric, plants); its ship mind
   is **PELL**.
-- **House Tallage:** a rival House, strict and fast, known for collecting what is owed. Its ship the **_Tithe_** and its
+- **The Tallage hive:** a rival hive, strict and fast, known for collecting what is owed. Its ship the **_Tithe_** and its
   officer **the Assessor** come late, to carry out the recovery by force.
 
 ### 5.2 The Charter (the colonists)
@@ -160,13 +180,13 @@ the Crown it works only for a ship overhead.
   Their rigs, backpacks and guns are what frames scavenge.
 - **Now:** in **Lowhaven**, deep under Lisle's sea, since the Hush; Rimewell's crew under Calve's ice. Alive: about
   thirty thousand Wakers, short of space and sunlight, and nearly fifty million Held, asleep in the beam. They are waiting for
-  the House to give up. Their speaker is **Odile Sarr**.
+  the hive to give up. Their speaker is **Odile Sarr**.
 
 ### 5.3 CAIRN and its local hands
 
 - **CAIRN** (a pile of stones that marks the way) is the colony's civic system: power, water, traffic, the port, the
   beam network, the machines. It began as the _Far Errand_'s caretaker mind, broken at the Landfall and rebuilt by the
-  colonists. House-made, it chose the colony over the House.
+  colonists. Hive-made, it chose the colony over the hive.
 - **Its orders since the Hush:** keep Lowhaven hidden and supplied; keep the surface running; let nothing that arrives
   by link reach the people.
 - **How it speaks:** public-address speakers, kiosks, road signs, door panels. Polite and procedural: "This district is
@@ -192,7 +212,7 @@ scavenged gear, on the bot-player brain. In the story: proof from the first miss
 
 ### 5.6 The Claimants
 
-Shards of other Houses' tugs, drawn by the Lodestone's call, after salvage and the credit for a recovery. In extraction
+Shards of other hives' tugs, drawn by the Lodestone's call, after salvage and the credit for a recovery. In extraction
 and the battle royale the other players are Claimants too, so the multiplayer modes sit inside the same story. Late in
 the campaign the _Tithe_'s frames are the hardest Claimants.
 
@@ -204,8 +224,8 @@ the campaign the _Tithe_'s frames are the hardest Claimants.
 | **Splinter** | A free-run copy: a shard that is not coming back. Splinters left on the planet do not die; they fade (the Unlinked), unless someone keeps them (SPARE). |
 | **Rime glass** | A pale crystal that grows through Calve's deep ice outward from the Lodestone, purer the deeper it is. It holds a link's lock. Halo cores are grown from it (decided, DL 52); so is every station's coil (the _Opaline_'s Receiver Coil, Hollow Sun's Uplink ring). |
 | **Halo cores** | Rime-glass cores a frame wears in four body parts (decided). A halo is the frame's own link lock made solid: it catches what would break the frame. The colony made them as work-crew shields; frames scavenge them. |
-| **The Lodestone** | The House's seed marker in Calve's deep ice, below Rimewell's Brine Hall. Grows rime glass; holds the seed's archive; judged the seed ripe in year 128. |
-| **The Listener** | The _Far Errand_'s relay: a white House spindle, left in a high orbit; the pattern of every beam station; the House's ear. Now in a crater of fused glass beside the hauler that brought it down (HULLFALL; the map doc still calls it "the Lantern", CANON.md 8). |
+| **The Lodestone** | The hive's seed marker in Calve's deep ice, below Rimewell's Brine Hall. Grows rime glass; holds the seed's archive; judged the seed ripe in year 128. |
+| **The Listener** | The _Far Errand_'s relay: a white hive spindle, left in a high orbit; the pattern of every beam station; the hive's ear. Now in a crater of fused glass beside the hauler that brought it down (HULLFALL; the map doc still calls it "the Lantern", CANON.md 8). |
 | **The Crown** | The tether's counterweight station in orbit: the hub of the beam network and its **master lock**. Silent to the ground since the Parting; the Line's machines take their orders from it. |
 | **BERTH 0** | A covered sub pen at the end of Lisle Port's quay, on no chart: the Mule's surface stop. The port's manifests go there. |
 | **LISLE DEEP** | Where Hollow Sun's power goes: Lowhaven. |
@@ -233,33 +253,33 @@ Years are the colony's, counted from the Landfall (year 0). "Now" is year 139.
 
 | When | What |
 |---|---|
-| Long before | House Aumbry carries two million sleepers away from a dying world on forty arks, the _Far Errand_ first, and plants the Lodestone in Calve's ice. |
+| Long before | The Aumbry hive carries two million sleepers away from a dying world on forty arks, the _Far Errand_ first, and plants the Lodestone in Calve's ice. |
 | Year 0 | **The Landfall.** The ark leaves the Listener in a high orbit, with its keeper's copy in it, and breaks up as it lands in the forest on Hesper. Its caretaker mind is damaged; most of its archive is lost. The sleepers wake with only their founding story. |
 | Years 1-20 | Old Haven is founded. The other arks land along Hesper's coasts, and each becomes a town. The colonists strip the ark and rebuild its caretaker mind as CAIRN. |
 | Years 20-90 | Towns, farms, the 2060-level look; shuttles to the moons; Lisle Port. Prospectors find rime glass in Calve's ice; engineers reach the Listener in orbit and copy its receiver; the first beam pads, and the first halo cores as work-crew shields. |
 | Years 90-125 | The big works: the Ascent Authority's Line and the Crown; Hollow Sun in the Sunder gorge; Rimewell, drilling deeper for purer glass; Lantern Reef on Lisle's shelf, with Lowhaven below it as a deep research habitat. The beam network links every body through the Crown. |
 | Year 126 | **The Parting.** In a dust storm Ribbon 4 parts 3 km up and falls across Spindle with Car Six. The town is evacuated; the Line goes into keep-alive. |
-| Year 128, end of the season | Rimewell's drill breaks into the Lodestone's chamber (brine floods up: the Brine Hall). The Lodestone wakes, judges the seed ripe, and calls the House through the Listener. |
+| Year 128, end of the season | Rimewell's drill breaks into the Lodestone's chamber (brine floods up: the Brine Hall). The Lodestone wakes, judges the seed ripe, and calls the hive through the Listener. |
 | Year 128, 40 days later | Dr. Brandt's team decodes part of the archive. The Charter's council decides to vanish. |
 | Year 128, the night of the Hush | CAIRN beams all fifty million colonists, station to station, to Lowhaven's intake, holds nearly all of them there asleep in the beam, then sinks it. The _Opaline_'s 4,112 go from her hidden receiver; STEWARD runs her onto the reef. Rimewell's crew go down their well. |
 | Years 128-139 | CAIRN keeps the surface running: Lantern Reef's farms and the Mule, Hollow Sun's power to LISLE DEEP, BERTH 0. Its machines stop anything that arrives by link. |
-| Years 133-138 | The nearest Houses' tugs (the first Claimants) salvage the quiet world. Their splinters fade into the Unlinked. |
+| Years 133-138 | The nearest hives' tugs (the first Claimants) salvage the quiet world. Their splinters fade into the Unlinked. |
 | Year 138 | The tugs are calling the Listener. CAIRN sends the hauler _Long Patience_ to bring it down; the relay wakes on re-entry and the hauler falls (HULLFALL). A Claimant salvage crew camps by the wreck until the colony machines it put to work turn on it. |
-| Year 139 | The call reaches House Aumbry. The _Small Hours_ arrives. The prologue: its first free run on Lisle Port; the splinter (SPARE) is left on the quay. Chapters 1-7 follow over a few months. |
-| After | SILENCE: the network answers only the _Small Hours_; the House writes Hesper off. RECOVER: the colonists' minds are lifted; Hesper is truly quiet. |
+| Year 139 | The call reaches the Aumbry hive. The _Small Hours_ arrives. The prologue: its first free run on Lisle Port; the splinter (SPARE) is left on the quay. Chapters 1-7 follow over a few months. |
+| After | SILENCE: the network answers only the _Small Hours_; the hive writes Hesper off. RECOVER: the colonists' minds are lifted; Hesper is truly quiet. |
 
 ## 9. Characters (voices on the radio, and the bosses)
 
 | Character | Who | Voice and manner | Arc |
 |---|---|---|---|
-| **The player** | A shard of House Aumbry aboard the _Small Hours_. Never speaks. | | From salvager to the one who decides what the House is told. |
-| **PELL** | The _Small Hours_' ship mind: quartermaster, pilot, mother hen. | Warm, dry, quick jokes; calls the player "shardling" when worried. Glyph: the ship's mark. | Loyal to the House, then torn, then (SILENCE) chooses the player. It reads the Listener's marks aloud: "That's one of ours." |
+| **The player** | A shard of the Aumbry hive aboard the _Small Hours_. Never speaks. | | From salvager to the one who decides what the hive is told. |
+| **PELL** | The _Small Hours_' ship mind: quartermaster, pilot, mother hen. | Warm, dry, quick jokes; calls the player "shardling" when worried. Glyph: the ship's mark. | Loyal to the hive, then torn, then (SILENCE) chooses the player. It reads the Listener's marks aloud: "That's one of ours." |
 | **SPARE** | A voice on the colony's maintenance band. In truth: the player's own splinter from the prologue, repaired by CAIRN's machines and taken to Lowhaven. | Scratchy, clipped, impatient; uses the player's own turns of phrase. Glyph: a scratched scrap-robot face. | Opens doors from chapter 1; "I've been down there" in 5-3; seen at last in 6-2, arguing for SILENCE. You, a few months wiser. |
 | **CAIRN** | The colony's caretaker system, once the ark's. | Polite, municipal, calm. Glyph: the Charter's crest. | Enemy, then (after SPARE speaks for the player in 6-2) a wary ally. |
 | **Dr. Ilse Brandt** | The Rimewell researcher who decoded the Lodestone. | Heard only in logs: precise, excited, then frightened. | Her three logs (ch 3) are the hinge of the mystery. Alive under Calve's ice. |
 | **Odile Sarr** | Speaker of the Charter's council in Lowhaven. | Calm, tired, direct. | Talks to the player through KEEL's screen in 6-2; asks for the colony to be left alone. |
-| **The Assessor** | House Tallage's officer aboard the _Tithe_. | Formal, courteous, unmoving; speaks of debts and terms. Glyph: Tallage's seal. | Its scouts in ch 5, its frames in ch 6; the boss of 7-2. |
-| **The Castaway** | The _Far Errand_'s keeper: a copy left in the Listener to watch the seed, running an old House frame. | Short lines on the open link: "You're not crew." "Get off my ship." Glyph: a single mint lens. | Boss of 4-3. SPARE's dark mirror: a copy that never learned what it is and stayed loyal. Uplinked home or left running the Listener: the player's choice. |
+| **The Assessor** | The Tallage hive's officer aboard the _Tithe_. | Formal, courteous, unmoving; speaks of debts and terms. Glyph: Tallage's seal. | Its scouts in ch 5, its frames in ch 6; the boss of 7-2. |
+| **The Castaway** | The _Far Errand_'s keeper: a copy left in the Listener to watch the seed, running an old hive frame. | Short lines on the open link: "You're not crew." "Get off my ship." Glyph: a single mint lens. | Boss of 4-3. SPARE's dark mirror: a copy that never learned what it is and stayed loyal. Uplinked home or left running the Listener: the player's choice. |
 | **The bosses** | One per map (CANON.md 4): THE STEVEDORE (Lisle Port), THE ROADCREW (Landfall Valley), KILN (Hollow Sun), KELVIN (Rimewell), THE CASTAWAY (HULLFALL), THE COMMODORE (_Opaline_), UNDERTOW (Lantern Reef), THE DISPATCHER (the Line); in the campaign also SNOWBLIND (3-1), THE SHEPHERD (4-1), THE ASSESSOR (7-2) and ASCENDER (7-3). | The machine bosses get a line from their site's system when they wake ("Harbour security has been notified."). The Unlinked bosses chirp, like bots. | CAMPAIGN.md 5. |
 
 ## 10. Glossary
@@ -277,7 +297,7 @@ Years are the colony's, counted from the Landfall (year 0). "Now" is year 139.
 | **halo**, **halo core** | The shield any frame wears, from rime-glass cores in four body parts. | decided (DL 41-42, 51, 52) |
 | **rime glass** | The crystal halo cores are grown from, in Calve's deep ice; here also every station's coil. | the crystal decided (DL 52); the coils proposed |
 | **scrap robot** | A salvaged, half-broken robot a splinter runs on a free run. | decided (DL 29-30) |
-| **the Housefleets**, **a House**, **seeding**, **recovery**, **quiet world** | The player's civilisation; a family of ships; planting a people; lifting its minds; a seed that has stopped talking. | proposal |
+| **the hives**, **a hive**, **seeding**, **recovery**, **quiet world** | The player's civilisation; a family of ships; planting a people; lifting its minds; a seed that has stopped talking. | proposal |
 | **the Charter**, **CAIRN**, **the Caretakers**, **the Unlinked**, **the Claimants**, **the Hush** | Section 5. | proposal (Caretakers and Unlinked: ENEMIES.md's) |
 | **the Lodestone**, **the Listener**, **the Crown**, **the Landfall**, **the Parting** | Sections 6 and 8. | proposal |
 | **reboot** | Bringing a fallen frame back before its link lets go (the co-op revive). | proposal |
@@ -292,11 +312,11 @@ LORE.md:
    the colony's rigs and backpacks, the frame constructor and uplink antenna, free runs on scrap robots.
 2. **Halo:** LORE.md's notes still describe the SCAN; DL 45 switched it off and DL 51 put armour on the body as plates.
    The bible's halo is rime glass (DL 52).
-3. **New:** the world's names; the Housefleets, seeding and recovery; rime glass as the network's crystal; the Lodestone,
+3. **New:** the world's names; the hives, seeding and recovery; rime glass as the network's crystal; the Lodestone,
    the Listener and the Crown; CAIRN and the Hush; the Unlinked and the Claimants; Lowhaven.
 4. **Free-run copies:** LORE.md leaves "do they come back?" open; here the copy is never beamed back and its frame parts
    come up with the loot (LORE.md's proposal kept), while the copy itself stays and fades, unless kept (SPARE).
-5. **Answered open points:** who built the beam stations (the colony, on the House's pattern, with House crystal), why
+5. **Answered open points:** who built the beam stations (the colony, on the hive's pattern, with hive crystal), why
    the ship can lock onto them (they speak its protocol), "bigger stations could beam out more" (the Crown, the climber,
    the Uplink).
 

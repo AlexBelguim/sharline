@@ -62,7 +62,7 @@ change, so only DIRECTION_LOG is fixed). Second pass, 2026-12-07.
 | Landfall Valley | **THE ROADCREW** (FLAGMAN, TARMAC, CONE) | Unlinked | 25 % (10 % on Harbour Front) | No clash (ENEMIES C3). |
 | HOLLOW SUN | **KILN** | Caretaker prime | 40 % (the map doc; ENEMIES says 100 % dormant) | Both docs agree on KILN (the map calls it "the reactor's keeper": a description, not a second name). Only the chance differs. |
 | RIMEWELL | **KELVIN** | Caretaker prime | 35 % | The map's own: the drill's maintenance walker rides the shaft during a core pull and owns the Brine Hall arena, so it is built from the map's systems. ENEMIES' Unlinked sniper "RIME" also clashed with **rime glass** (DL 52). |
-| HULLFALL | **THE CASTAWAY** | House frame (a stored copy) | 35 % | The map's own: it uses the bulkheads, the fuel valves and the relay, and it carries the campaign's twist (the House keeper). ENEMIES' SHEPHERD is a forest roamer that fits any woods. |
+| HULLFALL | **THE CASTAWAY** | hive frame (a stored copy) | 35 % | The map's own: it uses the bulkheads, the fuel valves and the relay, and it carries the campaign's twist (the hive keeper). ENEMIES' SHEPHERD is a forest roamer that fits any woods. |
 | OPALINE | **THE COMMODORE** | Caretaker prime | 35 % | The map's own: it is baited by the ship's power switch and drops the Receiver Coil the Funnel Uplink needs. ENEMIES' PURSER has no tie to the map's systems. |
 | LANTERN REEF | **UNDERTOW** | Caretaker prime | 35 % (the map doc; ENEMIES says 100 % asleep) | Both docs agree. In PvP raids too (decided, DL 52). |
 | PLUMB LINE | **THE DISPATCHER** | Caretaker prime (the Line's) | 40 % | The map's own: it keeps the timetable, holds the platform at each boarding, reacts to the slack lever and the console, and drops the DISPATCH KEY. ENEMIES' ASCENDER (down the cable as an event) becomes the finale's boss. |
@@ -74,13 +74,13 @@ change, so only DIRECTION_LOG is fixed). Second pass, 2026-12-07.
 | **ASCENDER** | CAMPAIGN 7-3, fought on the cable; a rare PLUMB LINE raid event later, if wanted | moved (was ENEMIES' tether boss) |
 | **THE SHEPHERD** | CAMPAIGN 4-1 (HULLFALL's woods); free for a later forest map | moved (was ENEMIES' colony_wreck boss) |
 | **SNOWBLIND** | CAMPAIGN 3-1, an Unlinked sniper elite on Rimewell's radio mast | renamed from **RIME** (retired) |
-| **THE ASSESSOR** | CAMPAIGN 7-2, House Tallage's command frame | campaign only |
+| **THE ASSESSOR** | CAMPAIGN 7-2, the Tallage hive's command frame | campaign only |
 | **docker foreman** | CAMPAIGN 1-1, a lead frame (mini-boss) | campaign only |
 | **THE PURSER** | none | **retired** (its bellhops stay as OPALINE's SKITTER variant) |
 | **THE CUSTODIAL** | none | **retired** (an early campaign draft; THE CASTAWAY is the same idea) |
 | **THE KEEPER** | none | not a name: HOLLOW SUN calls KILN "the reactor's keeper" |
 
-Guards that keep a map's own name (boss guards, not roster units): **Hollows** (the Castaway's older House frames),
+Guards that keep a map's own name (boss guards, not roster units): **Hollows** (the Castaway's older hive frames),
 **linemen** (the Dispatcher's Authority robots; one carries a tension plate), **Bosuns** (the Commodore's plated
 HOUNDs), **dockers** (THE STEVEDORE's), **spotters** (SNOWBLIND's).
 
@@ -112,11 +112,11 @@ A map's local name is a **variant** (a skin and small stat changes) of a roster 
 
 | Canonical | What | Status |
 |---|---|---|
-| **the Housefleets**; **a House** | The player's civilisation of minds on ships; a family of ships. | proposed |
-| **House Aumbry** | The player's House. | proposed |
+| **the hives**; **a hive** | The player's civilisation of minds on ships; a family of ships. | proposed |
+| **the Aumbry hive** | The player's hive. | proposed |
 | **_Small Hours_** | The player's tug (DL 23's lived-in explorer ship). | the ship's look decided; the name proposed |
 | **PELL** | The _Small Hours_' ship mind; the voice in the player's ear. | proposed |
-| **House Tallage**, **the _Tithe_**, **the Assessor** | The rival House, its ship, its officer. | proposed |
+| **the Tallage hive**, **the _Tithe_**, **the Assessor** | The rival hive, its ship, its officer. | proposed |
 | **the Charter** | The colonists and their founding document. | proposed |
 | **Odile Sarr** | Speaker of the Charter's council in Lowhaven. | proposed |
 | **Dr. Ilse Brandt** | The Rimewell researcher who decoded the Lodestone. | proposed |
@@ -125,19 +125,19 @@ A map's local name is a **variant** (a skin and small stat changes) of a roster 
 | **the Ascent Authority** | The colony body that built and ran the Line. | proposed (PLUMB LINE's) |
 | **the Caretakers** | CAIRN's machines. | proposed (ENEMIES.md's) |
 | **the Unlinked** | Splinters left on the planet that faded; rogue frames. | proposed (ENEMIES.md's) |
-| **the Claimants** | Shards of other Houses; the other players in multiplayer. | proposed |
+| **the Claimants** | Shards of other hives; the other players in multiplayer. | proposed |
 | **SPARE** | The player's own splinter from the prologue, kept alive below. | proposed |
-| **the Castaway** | The ark's House keeper, a copy in the relay; HULLFALL's boss. | proposed (HULLFALL's) |
+| **the Castaway** | The ark's hive keeper, a copy in the relay; HULLFALL's boss. | proposed (HULLFALL's) |
 
 ## 7. Places and things
 
 | Canonical | What | Status | Replaces |
 |---|---|---|---|
-| **the _Far Errand_** | The House ark that brought the colonists (off-map). | proposed | the ark "_Long Patience_" of an early draft |
+| **the _Far Errand_** | The hive ark that brought the colonists (off-map). | proposed | the ark "_Long Patience_" of an early draft |
 | **the Landfall** | The ark's landing, year 0. | proposed (DL 38 named Landfall Valley) | |
 | **the _Long Patience_** | The colony hauler that fell carrying the relay: HULLFALL's wreck. | proposed (HULLFALL's) | |
-| **the Listener** | The ark's House relay, in HULLFALL's crater; the pattern of every station; its key the **LISTENER KEY**. | proposed here | HULLFALL's "the Lantern", "LANTERN KEY" (clash with LANTERN REEF) |
-| **the Lodestone** | The House seed marker in Calve's deep ice (RIMEWELL's Brine Hall). | proposed | |
+| **the Listener** | The ark's hive relay, in HULLFALL's crater; the pattern of every station; its key the **LISTENER KEY**. | proposed here | HULLFALL's "the Lantern", "LANTERN KEY" (clash with LANTERN REEF) |
+| **the Lodestone** | The hive seed marker in Calve's deep ice (RIMEWELL's Brine Hall). | proposed | |
 | **the Crown** | The tether's counterweight station in orbit; the beam network's hub and master lock. | proposed (PLUMB LINE's) | "the Masthead" (an early campaign draft) |
 | **the Line** (capital L) | The tether. | proposed (PLUMB LINE's) | "the Tether" |
 | **the Anchor**, **Spindle**, **Car Six**, **the Parting**, **the Lamp House**, **the Tamber Plateau** | PLUMB LINE's places and history. | proposed (PLUMB LINE's) | |
@@ -156,7 +156,7 @@ A map's local name is a **variant** (a skin and small stat changes) of a roster 
 
 | Clash | Settled as |
 |---|---|
-| **"Lantern" three times:** LANTERN REEF (the user's pick), HULLFALL's relay "the Lantern", OPALINE's atrium dome "the Lantern" | The city keeps it (decided). The relay becomes **the Listener** (it is the House's ear in orbit) and the dome **the Opal Dome**. |
+| **"Lantern" three times:** LANTERN REEF (the user's pick), HULLFALL's relay "the Lantern", OPALINE's atrium dome "the Lantern" | The city keeps it (decided). The relay becomes **the Listener** (it is the hive's ear in orbit) and the dome **the Opal Dome**. |
 | **Two "REEF" maps on Lisle:** LANTERN REEF and OPALINE REEF | The liner's card becomes **OPALINE**. |
 | **RIME** (a boss) and **rime glass** (DL 52's crystal) | The boss is renamed **SNOWBLIND**; the ice moon is **Calve**, never "Rime". |
 | **The tether's top:** "the Crown" (PLUMB LINE) and "the Masthead" (the campaign's first draft) | **the Crown**, the map's own name. LANTERN REEF's "Crown Walk" (a maintenance ring on a dome) and the armour's "crown" plate (DL 51) are ordinary words and can stay. |
@@ -195,7 +195,7 @@ harbour_front, extraction, the fjord range) are not repeated here.
    - **A. "The Quiet World"** (rec): the colony hides from the player's own people, who planted it to harvest it; every
      game system is part of the plot.
    - B. "The Machines Are the Colonists": darker; every enemy is a person.
-   - C. "Salvage War": a rival House is the villain; no twist about your own side.
+   - C. "Salvage War": a rival hive is the villain; no twist about your own side.
 2. **SPARE, the player's own left-behind copy as a radio voice?**
    - **A late reveal** (rec).
    - The centre of the story.
@@ -209,7 +209,7 @@ harbour_front, extraction, the fjord range) are not repeated here.
    - **Yes, all of it** (rec).
    - Yes, but keep some of today's LORE.md (say which).
    - Not yet.
-5. **The story's names** (Hesper, Lisle, Calve, Ochre, the Pair; the Housefleets, House Aumbry, the _Small Hours_,
+5. **The story's names** (Hesper, Lisle, Calve, Ochre, the Pair; the hives, the Aumbry hive, the _Small Hours_,
    PELL; the Charter, CAIRN, the Hush, Lowhaven, the _Far Errand_; shard, splinter, the line)?
    - **Keep them all** (rec).
    - Keep most; I'll rename a few.
@@ -230,7 +230,7 @@ harbour_front, extraction, the fjord range) are not repeated here.
    - A plain colony hauler (no twist).
    - A station module.
 10. **The Castaway's choice at the end of mission 4-3** (send the keeper's copy home, or leave it)?
-    - **Keep it, with a consequence later** (rec: sent home, the House learns sooner and 6-3 gets one more enemy squad;
+    - **Keep it, with a consequence later** (rec: sent home, the hive learns sooner and 6-3 gets one more enemy squad;
       left, it stays HULLFALL's raid boss).
     - Keep it, cosmetic only.
     - Cut it.

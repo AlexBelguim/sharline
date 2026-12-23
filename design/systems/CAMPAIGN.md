@@ -1,11 +1,9 @@
 # Campaign: a PvE story across the maps (proposal)
 
-**Status: a proposal.** Nothing here is decided. It waits for the user's answers, which are gathered with every
-other open question of the design run in `design/systems/CANON.md` (its last section). The user said the old lore can
-be changed, so only `art/DIRECTION_LOG.md` is fixed (section 1.1); the proposed lore is
-`design/systems/CAMPAIGN_LORE_BIBLE.md`, and every canonical name is in `design/systems/CANON.md`. "THE QUIET WORLD"
-is a working title. Second pass (2026-12-07): the lore rewritten and aligned with all six new map docs, DIRECTION_LOG
-52 and ENEMIES.md.
+**Status: the story is decided; the missions are proposals.** The spine, the twists and the ending were approved on
+2026-12-08 (DIRECTION_LOG 58), and the goal, the hive and the fifty million on 2026-12-22 and 23 (DIRECTION_LOG 91). Mission details,
+spoken lines and numbers are drafts. The full lore is `design/systems/CAMPAIGN_LORE_BIBLE.md`; every canonical name is in
+`design/systems/CANON.md`. "THE QUIET WORLD" is a working title. This file said "House" until 2026-12-23; the word is now **hive**.
 
 The user (2026-12-07): "make a campaign with the different maps with an overarching lore, should be pve and add moving
 and interactable objectives like the cranes".
@@ -39,6 +37,21 @@ and interactable objectives like the cranes".
 
 ## 1. The overarching story
 
+### 1.0 The goal of the whole game: cut the line (decided, 2026-12-23)
+
+**You win by breaking free of the hive that owns you, and by freeing the people hiding from it.** The link that lets you play is
+also the leash. Everything big in the story leads there:
+
+- **You work for the hive first and turn on it later** (decided). The early quests are its jobs, passed on by PELL. At the end of
+  chapter 4 you learn what they were for: the hive planted this colony and wants its people. Then SPARE gives you secret quests
+  against it. The trail your early jobs left is how the _Tithe_ finds the way down in 6-3 (proposal).
+- **The way to cut a link was found on the first map** (decided: the _Sanderling_ was a covert research ship; lore bible 3.3).
+  Her sample, box SCTU 1837, is one of the things the last quest needs (proposal).
+- **You were a person once** (decided; lore bible 3.2). The colonists ran from becoming what you already are.
+- **The ending stays the choice at the Crown** (1.4). SILENCE is cutting the line. RECOVER is staying on it.
+- **Three big quests, all playable offline** (proposals): LIGHTS OUT on Harbour Front, DEAD AIR in the middle of the story (no link,
+  one life) and CUT THE LINE as the finale. LIGHTS OUT is written out: https://claude.ai/artifact/L3FfZ9TnpXugNAx2Vtbp3B
+
 ### 1.1 What is fixed
 
 The user said the old lore can be changed (2026-12-07). What stays is what the user decided in `art/DIRECTION_LOG.md`:
@@ -57,8 +70,8 @@ mind that comes home when you die) turns out to be part of the story. And the co
 you.
 
 **The world** (lore bible 3-7):
-- **The player** is a **shard**, a mind of the **Housefleets** (a civilisation of minds living on ships), sent down **the
-  line** from the tug **_Small Hours_** of **House Aumbry**. Its ship mind **PELL** is the voice in the player's ear. A
+- **The player** is a **shard**, a mind of the **hives** (a civilisation of minds living on ships), sent down **the
+  line** from the tug **_Small Hours_** of **the Aumbry hive**. Its ship mind **PELL** is the voice in the player's ear. A
   free-run copy is a **splinter**. The game's title, SHARD/LINE, is something the characters say.
 - **The colonists** (the **Charter**) live on the planet **Hesper** and its moons **Lisle** (ocean), **Calve** (ice) and
   **Ochre** (desert), at 2060-level tech. Their founding story: the ark **_Far Errand_** and the **Landfall**.
@@ -76,15 +89,15 @@ you.
 | Who | Wants | Shows itself as |
 |---|---|---|
 | **The player** | Orders: survey the quiet world and salvage it. Later: the truth, and the choice. | Frames, drop pods, beam stations |
-| **PELL** | Bring the House what it asked for and keep the player safe. Grows uneasy. | The radio; briefings and debriefs |
-| **House Aumbry** (light-years away) | **Recovery**: it seeded this people long ago and comes back to lift their minds into the fleet. A gift, to the House. | Orders relayed through PELL; never on screen |
+| **PELL** | Bring the hive what it asked for and keep the player safe. Grows uneasy. | The radio; briefings and debriefs |
+| **the Aumbry hive** (light-years away) | **Recovery**: it seeded this people long ago and comes back to lift their minds into the fleet. A gift, to the hive. | Orders relayed through PELL; never on screen |
 | **The Charter** | To be left alone, in bodies, on their world. | Absent: notes, signs, packed cabins. Then a face on a screen. |
 | **CAIRN** | Keep Lowhaven hidden, fed and powered; stop anything that arrives by link. | The machines, announcements, locked doors |
 | **The Unlinked** | Nothing a person would recognise: splinters that faded, holding parts of the world as gangs. | Rogue frames; the bosses' guards |
 | **The Claimants** | Salvage, and the credit for a recovery. | Rival frames (bot players); the other players in multiplayer |
-| **House Tallage** (the _Tithe_, the Assessor) | The hard line: collect what is owed, by force. | The late-game enemy frames |
+| **the Tallage hive** (the _Tithe_, the Assessor) | The hard line: collect what is owed, by force. | The late-game enemy frames |
 | **SPARE** | Help the player find the truth, and get the colony left alone. | A scratchy voice on the maintenance band that opens doors and knows too much |
-| **The Castaway** | Guard its "ship" for a House that never came back. | HULLFALL's boss |
+| **The Castaway** | Guard its "ship" for a hive that never came back. | HULLFALL's boss |
 
 ### 1.3 The questions the player carries
 
@@ -93,7 +106,7 @@ you.
 | Q1 | **Where did everyone go?** No bodies, no war, meals on tables. | Ch 5 (they were beamed somewhere), ch 6 (Lowhaven). |
 | Q2 | **Why does the colony still run?** The port loads ships for nobody; the reactor runs at full power. | Ch 1: manifests to BERTH 0. Ch 2: power to "LISLE DEEP". Ch 6: it feeds Lowhaven. |
 | Q3 | **Why do the machines attack frames, and only frames?** They ignore birds, weather, a rolling ball. | CAIRN's signs ("Arrivals by line are not permitted"); ch 4 and 6 explain it. |
-| Q4 | **How does a 2060-level colony have beam stations that take our ship's lock?** | Ch 3: rime glass grows from something House-made. Ch 4: the Listener. |
+| Q4 | **How does a 2060-level colony have beam stations that take our ship's lock?** | Ch 3: rime glass grows from something hive-made. Ch 4: the Listener. |
 
 **Clues per map** (each mission has 2-4 **intel** pick-ups that fill the ship's log):
 
@@ -101,17 +114,17 @@ you.
 |---|---|---|
 | Harbour Yard, Harbour Front | Manifests to **BERTH 0**, a covered pen at the quay's end on no chart; trucks loading food, filters, medicine; the pen's lift lowering boxes into the water. | Someone is being supplied. |
 | HOLLOW SUN | The plant's output log: everything goes to "LISLE DEEP". The Uplink was switched off on purpose. | Someone is being powered, and kept unreachable. |
-| RIMEWELL | Brandt's logs; rime glass gets purer toward something in the deep ice; the **Lodestone**, House-made, its last call eleven years ago; a cut tether line: "Below the line. Safe." | The crystal in our halos and in every station is the House's. Something called us. |
-| HULLFALL | The hauler's flight recorder ("the object from the high orbit" woke); **the Listener**, with the _Small Hours_' own marks; its keeper, a House frame; the ark's orders: "Seed held for recovery." | The colony was planted by us, and its network was grown to be harvested. |
+| RIMEWELL | Brandt's logs; rime glass gets purer toward something in the deep ice; the **Lodestone**, hive-made, its last call eleven years ago; a cut tether line: "Below the line. Safe." | The crystal in our halos and in every station is the hive's. Something called us. |
+| HULLFALL | The hauler's flight recorder ("the object from the high orbit" woke); **the Listener**, with the _Small Hours_' own marks; its keeper, a hive frame; the ark's orders: "Seed held for recovery." | The colony was planted by us, and its network was grown to be harvested. |
 | OPALINE | 4,112 boarded, none got off; STEWARD's last log: "Disembarkation complete", through a receiver that is not on the ship's plans, routed to LOWHAVEN INTAKE. | They were beamed away, station to station, somewhere a beam from orbit can't follow. |
-| LANTERN REEF | Farms that grow ten times what an empty city needs; KEEL's "deliveries: LOWHAVEN"; then the people themselves, on a screen. | They are alive, under the sea, hiding from the House. |
-| PLUMB LINE | The Crown, at the top of the tether: the network's master lock. | Whoever holds the Crown decides what the House can take. |
+| LANTERN REEF | Farms that grow ten times what an empty city needs; KEEL's "deliveries: LOWHAVEN"; then the people themselves, on a screen. | They are alive, under the sea, hiding from the hive. |
+| PLUMB LINE | The Crown, at the top of the tether: the network's master lock. | Whoever holds the Crown decides what the hive can take. |
 
 ### 1.4 The twists and the ending
 
-**Twist 1 (end of chapter 4): it was ours, and it was a trap.** The _Far Errand_ was a House ark. The Listener it left in
-orbit is a House relay with a House keeper in it. And the colony's pride, the beam network, was the House's design all
-along: rime glass grows from the House's Lodestone, every station is built on the Listener's pattern, and when the net
+**Twist 1 (end of chapter 4): it was ours, and it was a trap.** The _Far Errand_ was a hive ark. The Listener it left in
+orbit is a hive relay with a hive keeper in it. And the colony's pride, the beam network, was the hive's design all
+along: rime glass grows from the hive's Lodestone, every station is built on the Listener's pattern, and when the net
 grew big enough the seed was "ripe". The colony built its own harvest net. PELL reads the Listener's marks aloud:
 "That's one of ours."
 
@@ -126,7 +139,7 @@ down by the sub **the Mule**. Its machines were never mad: they stop anything th
 CAIRN holds them, body and mind, in Lowhaven's rime glass, asleep. These are **the Held**. About thirty thousand **Wakers**
 stay up in shifts to look after them. So the food is a town's worth and the power is a whole reactor's: that is why the
 port's real freight is so small and why every watt goes to LISLE DEEP. It also raises the stakes: the Held can't run, and a
-House that takes the Crown can lift all of them at once.
+hive that takes the Crown can lift all of them at once.
 
 **Twist 3 (chapter 6, the personal one): SPARE is you.** The prologue is a free run: a copy of the player's mind
 links into a scrap robot already lying on the surface, loots and extracts. The loot and 1-3 of the robot's parts beam
@@ -136,20 +149,20 @@ below, so it kept its memories. SPARE has lived a few months with the people you
 to let them go. The Castaway (chapter 4) is its mirror: a copy that never learned what it is, and stayed loyal.
 
 **The ending (chapter 7).** Recovery needs two things: a way to the people (the Mule's route, which the _Tithe_ finds in
-6-3) and stations that accept a House lift (the Crown's master lock). House Tallage's _Tithe_ takes the tether to seize
+6-3) and stations that accept a hive lift (the Crown's master lock). The Tallage hive's _Tithe_ takes the tether to seize
 the Crown. The player rides the climber up the Line to beat it there. At the top, one choice:
 
 | Choice | What happens | Epilogue |
 |---|---|---|
-| **SILENCE** (recommended as the canon) | The player re-keys the Crown: every station answers the _Small Hours_ alone, and the Lodestone is told the seed failed. The _Tithe_ can neither lift anyone nor extract its frames, and withdraws. The House writes Hesper off. | The colony stays hidden, and with nobody coming, its Wakers can start to wake the Held, a town at a time (proposal). CAIRN stands its machines down for the _Small Hours_' frames on story missions. SPARE stays below. PELL chooses the player over the House; the _Small Hours_ is on its own now. |
-| **RECOVER** | The player opens the master lock to the House. The colonists' minds are lifted through the stations. | Hesper is truly quiet. The House honours the _Small Hours_; PELL's log fills with fifty million new voices. SPARE goes up with them. |
+| **SILENCE** (recommended as the canon) | The player re-keys the Crown: every station answers the _Small Hours_ alone, and the Lodestone is told the seed failed. The _Tithe_ can neither lift anyone nor extract its frames, and withdraws. The hive writes Hesper off. | The colony stays hidden, and with nobody coming, its Wakers can start to wake the Held, a town at a time (proposal). CAIRN stands its machines down for the _Small Hours_' frames on story missions. SPARE stays below. PELL chooses the player over the hive; the _Small Hours_ is on its own now. |
+| **RECOVER** | The player opens the master lock to the hive. The colonists' minds are lifted through the stations. | Hesper is truly quiet. The hive honours the _Small Hours_; PELL's log fills with fifty million new voices. SPARE goes up with them. |
 
 Either way the finale's reward in play is the same (section 4.3): the Crown's bandwidth raises the link level (a bigger
 safe pocket). The multiplayer modes sit inside the story either way: the other players are Claimants.
 
 **Why this spine:**
 1. **Every decided system is plot.** The pod and the beam (why up is hard), the safe pocket (recovery is the last burst
-   at the scale of a people), halo cores (rime glass is the House's crystal), free runs (SPARE, the Unlinked, the
+   at the scale of a people), halo cores (rime glass is the hive's crystal), free runs (SPARE, the Unlinked, the
    Castaway).
 2. **It answers "why is everything abandoned" without corpses.** Nobody died. The tone stays bright and curious (DL 46).
 3. **The player is what the colony fears.** The colonists ran from becoming what the player already is: a mind without
@@ -164,7 +177,7 @@ safe pocket). The multiplayer modes sit inside the story either way: the other p
 recovery. Every enemy is a person, half-remembering. Ending: give them frames from the _Small Hours_' constructor, or
 leave them as they are. Stronger horror, harder to keep bright.
 
-**C. "Salvage War."** No moral twist about the player's House. House Tallage woke the Lodestone early to drive the
+**C. "Salvage War."** No moral twist about the player's hive. The Tallage hive woke the Lodestone early to drive the
 colonists out and claim a quiet world. The player races the _Tithe_ across the system and protects the colonists. The
 simplest to write and play; the most fights against rival frames.
 
@@ -180,7 +193,7 @@ story's centre: the copy wants to come home, and the ending asks which of you go
 | 0 | PROLOGUE: SPLINTER | Lisle | Harbour Yard | 1 | A free run as a scrap robot. The tutorial. The copy is left on the quay. |
 | 1 | STILL RUNNING | Lisle | Harbour Yard, Harbour Front | 3 | The port works for nobody. BERTH 0. |
 | 2 | DRY LIGHTNING | Ochre | HOLLOW SUN (`canyon_reactor`) | 3 | Restart the reactor and light the Uplink. Its power already goes somewhere: LISLE DEEP. |
-| 3 | THE LODESTONE | Calve | RIMEWELL (`ice_station`) | 3 | Rime glass, and the House-made thing it grows from. It called us. |
+| 3 | THE LODESTONE | Calve | RIMEWELL (`ice_station`) | 3 | Rime glass, and the hive-made thing it grows from. It called us. |
 | 4 | LONG PATIENCE | Hesper | HULLFALL (`colony_wreck`) | 3 | The fallen hauler and the Listener it carried. Twist 1: it was ours, and it was a trap. |
 | 5 | LISTING | Lisle | OPALINE (`cruise_liner`) | 3 | 4,112 boarded, none got off. They were beamed somewhere a beam can't follow. |
 | 6 | LOWHAVEN | Lisle | LANTERN REEF (`deep_city`) | 3 | Twists 2 and 3: they are alive under the sea; SPARE is you. The _Tithe_ finds the way down. |
@@ -287,16 +300,16 @@ civilisation found in a high orbit; the relay woke on re-entry and scrambled the
 the relay **the Lantern**; since the user named the underwater city LANTERN REEF, this document calls it **the
 Listener** (proposed, CANON.md 8), and its key the LISTENER KEY.
 The map's three campaign hooks (its section 12) are this chapter's three missions, nearly as written. The campaign's
-additions: the Listener is the relay the House's ark, the _Far Errand_, left in orbit 139 years ago, the pattern of every
-beam station; the hauler was one of CAIRN's unmanned freight runs, sent up in year 138 to bring the House's ear down and
-silence it, and the relay woke because the first House tugs were already calling it (lore bible 3, 8). The Castaway, the map's boss, is the ark's
-House keeper, a splinter left in the relay to watch the seed.
+additions: the Listener is the relay the hive's ark, the _Far Errand_, left in orbit 139 years ago, the pattern of every
+beam station; the hauler was one of CAIRN's unmanned freight runs, sent up in year 138 to bring the hive's ear down and
+silence it, and the relay woke because the first hive tugs were already calling it (lore bible 3, 8). The Castaway, the map's boss, is the ark's
+hive keeper, a splinter left in the relay to watch the seed.
 
 | # | Mission | Goal | Set pieces | Enemies | Boss | Rewards | Length |
 |---|---|---|---|---|---|---|---|
 | 4-1 | **BLACK BOX** (the map's M1) | Down the scar to the Bow and recover the hauler's **flight recorder** from its bridge, then out through any extract. The mission starts at 12:00 on the raid clock, so the Bow is one **Settle** from losing its stern entry. The recorder is 1 × 2 and will not fit the link pocket (CARRY). The recorder's last minutes: "the object from the high orbit" woke, and the guidance went wrong. | **MV1 the Settle** (on the clock, as in raids: the Bow slides and tips at 14:00 and 20:00); **MV3 the salvage crawler** (moving cover across the scar; ride its deck); **MV4 the Ember Field fires** (a 90 s cycle; the two fuel valves). | The Bow pair and the Hold pair (the map's groups), a drone pair on the scar; HOUNDs and SKITTERs in the pines. | **THE SHEPHERD** (ENEMIES C6, as a mission boss) roams the woods on the way in and herds the machines at you; its horn is the target. | Intel: the flight recorder; the Recovery Camp's abandoned site office (a Claimant salvage crew's, whose borrowed colony machines turned on it). | 15 min |
-| 4-2 | **LISTENER LIGHT** (the map's M2, LANTERN LIGHT) | Wake the Listener: the Tail breaker (SW1a, 5 s), then the junction on Hold Fore's south flank (SW1b) within 4 minutes, which a squad splits for or one player runs; 60 s spin-up while every machine within 150 m comes to the crater, then **hold the crater** through the 90 s window and go up through it. The Listener answers the frames' link: PELL: "It knows our handshake." | **SW1** (breaker, junction, the cable's lights running down the scar); **SW3 the spine ramp**; **SW2 the bulkheads**; the Settle and the crawler as in 4-1. | Both Listener waves, doubled; the turrets on the holds' rims cover the scar floor while you run the cable; PICKETs at the crater. | None | Intel: the relay's outer log (House glyphs). Optional: open a fuel valve to burn a wave out of the Ember Field. | 18 min |
-| 4-3 | **THE CASTAWAY** (the map's M3) | Hunt the Castaway (100 % here, starting at the Bow's bridge), take the **LISTENER KEY**, open the vault, and read what is stored in it: the ark's orders, "Seed held for recovery", and the seed's plan: a crystal to find and a relay pattern to copy, so the seed builds its own harvest net. **Twist 1.** Then the map's choice: **uplink** the keeper's copy through the Listener (it learns it is a copy and goes home with all it knows) or **leave** it running the Listener. Out by any extract. | The Castaway's own use of the map: it **closes bulkheads** (SW2) behind the squad and **opens a fuel valve** (MV4) to burn them out of the Ember Field; it **re-links** at the spindle at 40 % health (8 s; an EMP or 150 damage breaks it off). | The Castaway's two **Hollows** (older frames of its pattern) and two re-flagged salvage dogs; TRESTLE and LOOKOUTs in the holds. | **THE CASTAWAY** (the map's own, its MAP.md 8.4): an old House frame, pearl-white gone chalky, one mint lens; "Get off my ship." Its frame pattern matches the player's. | Chapter end: the LISTENER KEY's vault caches; a frame cosmetic (its lens). Flag `castaway_uplinked` or `castaway_left` (proposal: uplinked, the House learns the seed is ripe a chapter sooner and 6-3 gets one more _Tithe_ squad; left, the Castaway stays the map's raid boss). | 20-25 min |
+| 4-2 | **LISTENER LIGHT** (the map's M2, LANTERN LIGHT) | Wake the Listener: the Tail breaker (SW1a, 5 s), then the junction on Hold Fore's south flank (SW1b) within 4 minutes, which a squad splits for or one player runs; 60 s spin-up while every machine within 150 m comes to the crater, then **hold the crater** through the 90 s window and go up through it. The Listener answers the frames' link: PELL: "It knows our handshake." | **SW1** (breaker, junction, the cable's lights running down the scar); **SW3 the spine ramp**; **SW2 the bulkheads**; the Settle and the crawler as in 4-1. | Both Listener waves, doubled; the turrets on the holds' rims cover the scar floor while you run the cable; PICKETs at the crater. | None | Intel: the relay's outer log (hive glyphs). Optional: open a fuel valve to burn a wave out of the Ember Field. | 18 min |
+| 4-3 | **THE CASTAWAY** (the map's M3) | Hunt the Castaway (100 % here, starting at the Bow's bridge), take the **LISTENER KEY**, open the vault, and read what is stored in it: the ark's orders, "Seed held for recovery", and the seed's plan: a crystal to find and a relay pattern to copy, so the seed builds its own harvest net. **Twist 1.** Then the map's choice: **uplink** the keeper's copy through the Listener (it learns it is a copy and goes home with all it knows) or **leave** it running the Listener. Out by any extract. | The Castaway's own use of the map: it **closes bulkheads** (SW2) behind the squad and **opens a fuel valve** (MV4) to burn them out of the Ember Field; it **re-links** at the spindle at 40 % health (8 s; an EMP or 150 damage breaks it off). | The Castaway's two **Hollows** (older frames of its pattern) and two re-flagged salvage dogs; TRESTLE and LOOKOUTs in the holds. | **THE CASTAWAY** (the map's own, its MAP.md 8.4): an old hive frame, pearl-white gone chalky, one mint lens; "Get off my ship." Its frame pattern matches the player's. | Chapter end: the LISTENER KEY's vault caches; a frame cosmetic (its lens). Flag `castaway_uplinked` or `castaway_left` (proposal: uplinked, the hive learns the seed is ripe a chapter sooner and 6-3 gets one more _Tithe_ squad; left, the Castaway stays the map's raid boss). | 20-25 min |
 
 #### Chapter 5: LISTING (OPALINE, Lisle)
 
@@ -351,7 +364,7 @@ network and its master lock.
 | # | Mission | Goal | Set pieces | Enemies | Boss | Rewards | Length |
 |---|---|---|---|---|---|---|---|
 | 7-1 | **DEAD TIMETABLE** (the map's hook 1) | The _Tithe_ has landed on the Plateau. Drop by the Freight Gate, push through the Marshalling Yards and Spindle to the **Dispatch Tower**, boot the departure board at the **dispatch console** (I3, 6 s) and hold the ops deck while it reads the Crown's last message: the Line still answers to the top. Waves come up the stairs and over the skybridge, the linemen last. Then take the **DISPATCH KEY** from the Dispatcher. | **M4 the Skyline ropeway** (Spindle's market to the tower's +18 deck: a ride and a moving perch); **M3 the freight shuttle** (a moving wall across the yards; ride its roof); **M5 the freight lifts**; **M7 the dust fronts** (sight closes to 140 m). | The Line's own machines: HOUNDs and drones, the platform sentries, the **linemen** (the map's Authority maintenance robots; the shotgun one carries a tension plate). The _Tithe_'s pickets in the yards (bot players, VETERAN). | **THE DISPATCHER** (the map's own boss, its MAP.md 10.4; always there in the campaign): a signal-mast machine with three stacked lamps (green, amber, red), a rail carbine and a ribbon shear; his weak point is the cable reel on his back. He keeps the timetable: at T-120 he walks to the platform; using the console brings him back to the tower. | The DISPATCH KEY; intel: Car Six's wreck in Spindle, the Parting's log. | 18 min |
-| 7-2 | **SLACK** (the map's hook 2) | The _Tithe_ has jammed the counterweights to strand the climber and the Line is going slack. Work the **four sledge levers** in the Tension Hall in order (each a hold-to-use under fire), with ribbon crawlers coming down the Line and through the roof. Then open the **Spool Room** (I4) with the DISPATCH KEY and set the Crown's override, so the next car does not stop at the lock but climbs all the way. Failing a lever: a map-wide alarm and the Line starts to sway (a harder phase, not a fail). | **M2 the counterweight sledges** (the hall's cover moves; riders ride them); **I2 the slack lever** (holds the car docked 45 s longer); **M6 the Pod Works crane bridge** (moving cover on the way); the Spool Room's vault sentries. | Ribbon crawlers (the map's); the _Tithe_'s frames (bot players, VETERAN and ELITE) and the LOOKOUTs they brought. | **THE ASSESSOR** (campaign only): House Tallage's command frame with a squad of _Tithe_ frames, in the last phase. Haunts: the Tension Hall, the Power Plant, the Pod Works. | First clear: a top-tier gun part; the Spool Room's stores. | 20 min |
+| 7-2 | **SLACK** (the map's hook 2) | The _Tithe_ has jammed the counterweights to strand the climber and the Line is going slack. Work the **four sledge levers** in the Tension Hall in order (each a hold-to-use under fire), with ribbon crawlers coming down the Line and through the roof. Then open the **Spool Room** (I4) with the DISPATCH KEY and set the Crown's override, so the next car does not stop at the lock but climbs all the way. Failing a lever: a map-wide alarm and the Line starts to sway (a harder phase, not a fail). | **M2 the counterweight sledges** (the hall's cover moves; riders ride them); **I2 the slack lever** (holds the car docked 45 s longer); **M6 the Pod Works crane bridge** (moving cover on the way); the Spool Room's vault sentries. | Ribbon crawlers (the map's); the _Tithe_'s frames (bot players, VETERAN and ELITE) and the LOOKOUTs they brought. | **THE ASSESSOR** (campaign only): the Tallage hive's command frame with a squad of _Tithe_ frames, in the last phase. Haunts: the Tension Hall, the Power Plant, the Pod Works. | First clear: a top-tier gun part; the Spool Room's stores. | 20 min |
 | 7-3 | **ASCENT** (the map's hook 3) | The finale. Power the Lamp House (**I1**, both lamps: the ascent runs express and the teal beam shows the whole map), hold the platform through one boarding window (the gates T-75 to T-5) against the _Tithe_ and a crawler swarm, then **ride the car all the way up**. The ride is its own small arena: the car, the ribbon and a sky that falls away, with drones and crawlers coming down the Line and jet-packing _Tithe_ frames trying to board. Halfway up, CAIRN's **ASCENDER** comes down the cable to meet the car. At the top, the Crown: a short fight, then the choice (SILENCE or RECOVER). Beam out from the Crown, the biggest receiver in the system. | **M1 the climber** (the map's 16 × 16 m two-deck car: the drive block as hard cover, the cargo pods on the way up); the shuttle, the weather and the plateau seen shrinking below; the Crown's ring (rotating platforms). | The _Tithe_'s frames; ribbon crawlers and HOUNDs from the ASCENDER's bays; at the Crown, the Assessor's last frames. | **ASCENDER** (ENEMIES C5), fought on the cable: its rollers are exposed as it clamps beside the car. | The ending. Link level +1. The campaign's closing cosmetic. | 20-25 min |
 
 **Totals:** 22 missions (1 + 3 × 7). About 6.5 hours for a first run, played straight.
@@ -388,7 +401,7 @@ designed to plug into it, and the first slice does not need it (section 7.7).
 
 At the briefing each player picks one:
 
-| | **LOANER** (the House's kit) | **OWN KIT** (from your stash) |
+| | **LOANER** (the hive's kit) | **OWN KIT** (from your stash) |
 |---|---|---|
 | What you drop with | The mission's set kit (data per mission: a gun, magazines, a halo tier, heals). Like the deathmatch loadout, with no points to spend. | Anything from your stash, equipped as in extraction (INVENTORY.md 10). |
 | What is at risk | Nothing of yours. | What you carry, under the **wreck rule** below. |
@@ -471,7 +484,7 @@ the bosses and the spawn system. The campaign uses all of it as it stands and ad
 |---|---|---|
 | **The Caretakers** (the machines, B0) | CAIRN's machines. ENEMIES' "Caretaker net" (machines sharing contacts) is CAIRN. They are hostile to every frame because CAIRN told them to stop anything that arrives by line. | 1-7 (allies after 6-2, if built) |
 | **The Unlinked** (rogue frames, C0) | Splinters (free-run copies) left on the planet, who lost what was left of their memories. Most are Claimant splinters; SPARE is the one CAIRN's machines found early and repaired, so it kept its memories. The prologue shows how a splinter is left behind. | 0-1, 3, 5 |
-| **Bot players** (Part A) | **Claimants**: live shards of other House tugs; late in the story the _Tithe_'s frames (VETERAN and ELITE skill). | 5-7 |
+| **Bot players** (Part A) | **Claimants**: live shards of other hive tugs; late in the story the _Tithe_'s frames (VETERAN and ELITE skill). | 5-7 |
 
 **The machines by chapter** (ENEMIES B2): HOUND and SKITTER first (decided, DL 52: they are built first), with
 LOOKOUT and PICKET from chapter 1; CRADLE from chapter 2; TRESTLE, PLOW and LONGSIGHT from chapters 2-3; LAMPREY in
@@ -488,11 +501,11 @@ map's own boss is picked, because it is built from that map's systems), plus mis
 | SNOWBLIND | 3-1 | C7 (there named RIME; renamed, CANON.md 4) | A mission elite: on the radio mast during COLD START, a sniper threat to avoid, not a kill objective. |
 | KELVIN | 3-2 | RIMEWELL's own (its MAP.md 10; raid boss) | The drill's maintenance walker rides up the shaft during the core pull, as the map has it. |
 | THE SHEPHERD | 4-1 | C6 (a mission boss here, no longer HULLFALL's raid boss) | Roams the woods on the way in and herds the machines at you. |
-| THE CASTAWAY | 4-3 | HULLFALL's own (its MAP.md 8.4; raid boss) | The Listener's keeper: an old House frame run by a stored copy, with the bot-player brain and boss rules, its Hollows and dogs. The first sight of it is part of twist 1. |
+| THE CASTAWAY | 4-3 | HULLFALL's own (its MAP.md 8.4; raid boss) | The Listener's keeper: an old hive frame run by a stored copy, with the bot-player brain and boss rules, its Hollows and dogs. The first sight of it is part of twist 1. |
 | THE COMMODORE | 5-3 | OPALINE's own (its MAP.md 9; raid boss; replaces ENEMIES' PURSER there) | STEWARD's anti-piracy walker; baited by the power switch. |
 | UNDERTOW | 6-2 | C9 and LANTERN REEF's own (its MAP.md 9; raid boss, in PvP too, DL 52) | Beached by draining the Dry Dock (the map's Dry Out); leaving it beached and alive is an optional, kinder way through. |
 | THE DISPATCHER | 7-1 | PLUMB LINE's own (its MAP.md 10.4; raid boss) | The Line's dispatch unit; keeps the timetable; drops the DISPATCH KEY. Always there in the campaign, as the map says. |
-| THE ASSESSOR | 7-2 | **campaign only** | House Tallage's command frame: an ELITE bot-player boss with a squad of _Tithe_ frames. |
+| THE ASSESSOR | 7-2 | **campaign only** | The Tallage hive's command frame: an ELITE bot-player boss with a squad of _Tithe_ frames. |
 | ASCENDER | 7-3 | C5 (a campaign finale boss, no longer PLUMB LINE's raid boss) | Comes down the cable to meet the climber in the finale. |
 
 In missions, boss spawn chances are 100 % and their haunts are mission data (a mission may override ENEMIES' spawn
@@ -779,7 +792,7 @@ All in the existing HUD's style (the per-zone health stays where it is):
 - **World markers:** a diamond with a short label and the distance, riding the screen edge when off screen (the
   marker FRONTLINE also needs: build it once).
 - **The radio** (bottom left, above the chat): the speaker's glyph (PELL: the ship's mark; SPARE: a scratched scrap
-  face; CAIRN: the colony's crest; the Assessor: House Tallage's seal), the name, the line as a subtitle. Lines queue
+  face; CAIRN: the colony's crest; the Assessor: the Tallage hive's seal), the name, the line as a subtitle. Lines queue
   by priority, and a combat bark never cuts a story line. Text first; voice later (risks).
 - **Banners:** OBJECTIVE COMPLETE, CHECKPOINT, BOSS NAME (on its first sight), MISSION FAILED · BACK TO CHECKPOINT.
 - **Boss bar** (top centre) while a boss is engaged.
@@ -1001,7 +1014,7 @@ Each step is playable or testable on its own. The first slice is steps 1-6.
   bots as Unlinked dockers, so it does not wait for the machines. If ENEMIES.md's first step (the new aim model,
   senses and strafing on today's bots) lands first, the slice gets it for free.
 - **The run:**
-  1. **Drop** (pods on the west strip, dusk). PELL briefs: a quiet port, the House wants its logs.
+  1. **Drop** (pods on the west strip, dusk). PELL briefs: a quiet port, the hive wants its logs.
   2. **The console:** reach the north-west gatehouse and hack the crane console (6 s hold; damage interrupts). Three
      Unlinked dockers guard the yard (Guard). SPARE's first line, halfway through the hack: a scratchy voice on the
      port's band that knows the console's code.
