@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../loot_tiers/tile.css"><link rel="stylesheet" href="../ui_packing/pack.css">
+<style>
+.win{position:absolute;width:608px;height:636px;background:#0f1a33;outline:1px solid rgba(244,240,230,.45);box-shadow:0 18px 60px rgba(0,0,0,.6);z-index:3}
+.bar{position:absolute;left:0;top:0;width:100%;height:64px;background:#16244a}
+.s{position:absolute;width:96px;height:80px;background:rgba(8,14,28,.9);outline:1px solid var(--line)}
+.s .it{left:0!important;top:0!important;width:96px!important;height:80px!important}
+.lab{position:absolute;font:600 17px/22px B;color:var(--mid);white-space:nowrap}
+.ok{outline:2px solid #8fe3ac;background:rgba(143,227,172,.28)}
+.sw{position:absolute;outline:2px solid #ffc24d;background:rgba(255,194,77,.3);z-index:4}
+.tip{position:absolute;z-index:8;background:#0c1424;outline:1px solid rgba(244,240,230,.4);padding:7px 14px;font:600 18px/24px B;white-space:nowrap}
+.ln{position:absolute;font:600 18px/24px B;white-space:nowrap}
+.cover{position:absolute;background:#0a1020}
+</style><body><script src="../loot_tiers/tile.js"></script><script>
+const two=location.hash=='#2',X=two?48:1264,Y=two?286:82,D='#8fe3ac',O='#ffb08a';
+const cur=(x,y)=>`<svg class="a" style="left:${x}px;top:${y}px;z-index:9" width="30" height="36" viewBox="0 0 24 30"><path d="M2 1v22l6-5 4 10 4-2-4-9h8z" fill="#fff" stroke="#0c1424" stroke-width="1.6"/></svg>`;
+let h=`<img class="a" src="${two?'body':'bag'}.png" style="left:0;top:0;width:1920px">`;
+// the picture's old key row and menu are covered
+h+=`<div class="a" style="left:0;top:1030px;width:1300px;height:50px;background:linear-gradient(90deg,#17203f 90%,transparent)"></div><div class="keys" style="font-size:16px;z-index:2"><b>Drag</b>move, swap or fit<b>Double click</b>open a gun<b>Shift + click</b>move across<b>Alt + click</b>equip<b>R</b>turn<b>Hold X</b>scrap<b>Del</b>drop<b>Right click</b>more</div>`;
+if(two)h+=`<div class="cover" style="left:656px;top:282px;width:26px;height:324px;background:#152040"></div>`;
+const slots=[[24,'Stock',['mako_stock_standard','C','Standard','40'],112,240],[164,'Sight',['optic_holo','R','Holo','850'],272,214],[304,'Side rail',null,440,268],[444,'Muzzle',null,556,284]];
+const low=[[164,'Magazine',['mag_30','C','Mako','75','Half'],296,334],[304,'Grip',null,392,300]];
+let w=`<div class="bar"><div class="a" style="left:24px;top:14px;font:700 36px/36px BC">Mako</div><div class="a mid" style="left:112px;top:22px;font:500 18px/24px B">First gun</div><div class="a" style="left:290px;top:26px;width:28px;height:12px;background:radial-gradient(circle,#c3cad6 2px,transparent 2.4px) 0 0/9.3px 6px"></div><div class="a" style="right:24px;top:20px;font:600 18px/24px B">Close</div></div>`;
+w+=`<div class="a" style="left:20px;top:200px;width:570px;height:190px;background:radial-gradient(50% 50% at 50% 50%,rgba(120,150,210,.22),transparent)"></div><img class="a" src="${I}ar7_mako.png" style="left:14px;top:178px;width:580px">`;
+const box=(x,y,[,name,p],hot)=>`<div class="lab" style="left:${x}px;top:${y-24}px">${!two&&name=="Muzzle"?`<span style="color:${D}">Fits here</span>`:two&&name=="Sight"?`<span style="color:#ffc24d">Swap</span>`:name}</div><div class="s ${hot||''}" style="left:${x}px;top:${y}px">${p?it([I+p[0],0,0,1,1,p[1],p[2],p[4]||'',p[3]]):''}</div>`;
+let L='';const ln=(a,b,c,d,on)=>L+=`<path d="M${a} ${b}L${c} ${d}" stroke="${on||'rgba(244,240,230,.5)'}" stroke-width="${on?2:1.5}"/><circle cx="${c}" cy="${d}" r="${on?6:4}" fill="${on||'#f4f0e6'}"/>`;
+slots.forEach(s=>ln(s[0]+48,192,s[3],s[4],!two&&s[1]=='Muzzle'?D:two&&s[1]=='Sight'?'#ffc24d':''));low.forEach(s=>ln(s[0]+48,436,s[3],s[4]));
+w+=`<svg class="a" width="608" height="636" style="left:0;top:0">${L}</svg>`;
+slots.forEach(s=>w+=box(s[0],112,s,!two&&s[1]=='Muzzle'?'ok':''));low.forEach(s=>w+=box(s[0],460,s));
+if(two)w+=`<div class="sw" style="left:164px;top:112px;width:96px;height:80px"></div>`;
+const st=two?[['With the 3× sight',''],['Raising the sight','9% slower',O],['Sees','further, 3×',D]]:[['With the suppressor',''],['Climb','8% less',D],['Raising the sight','4% slower',O]];
+w+=`<div class="a" style="left:24px;top:564px;width:560px;height:1px;background:rgba(244,240,230,.15)"></div>`;
+w+=`<div class="ln" style="left:24px;top:584px">${st[0][0]}</div><div class="ln" style="left:204px;top:584px"><span class="mid" style="font-weight:500">${st[1][0]}</span> <span style="color:${st[1][2]}">${st[1][1]}</span></div><div class="ln" style="left:${two?450:360}px;top:584px"><span class="mid" style="font-weight:500">${st[2][0]}</span> <span style="color:${st[2][2]}">${st[2][1]}</span></div>`;
+h+=`<div class="win" style="left:${X}px;top:${Y}px">${w}</div>`;
+if(!two){
+ // the suppressor on its way out of the backpack
+ h+=`<div class="a" style="left:1065px;top:617px;width:111px;height:55px;background:#080e1c;z-index:1"></div><div class="a" style="left:1064px;top:616px;width:112px;height:56px;outline:2px dashed rgba(244,240,230,.5);z-index:2"></div>`;
+ h+=`<div class="ghost" style="left:${X+430}px;top:${Y+126}px;width:112px;height:56px">${it([I+'supp_556',0,0,2,1,'R','Suppressor','','780'])}</div>${cur(X+500,Y+158)}`;
+}else{
+ h+=`<div class="a" style="left:1264px;top:376px;width:113px;height:57px;outline:2px dashed rgba(244,240,230,.5);z-index:2"></div>`;
+ h+=`<div class="ghost" style="left:${X+150}px;top:${Y+128}px;width:112px;height:56px">${it([I+'optic_3x',0,0,2,1,'R','3×','','1,150'])}</div>${cur(X+214,Y+160)}`;
+}
+document.body.insertAdjacentHTML('beforeend',h)</script>
