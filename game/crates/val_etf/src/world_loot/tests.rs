@@ -123,7 +123,7 @@ fn loot_contents_go_only_to_the_opener_and_loose_loot_only_nearby() {
 
 /// What a raid brings home reaches the player it belongs to, and their stash (`crate::stash`): what they found when
 /// they get out, the link pocket's when they fall, never the kit they were handed. The next raid starts with an empty
-/// link pocket.
+/// link pocket. In a raid the fallen robot and a destroyed machine leave scrap.
 #[test]
 fn a_raid_brings_home_what_was_found() {
     let _only_us = crate::user_config::TEST_CONFIG_DIR.lock().unwrap_or_else(|e| e.into_inner());
@@ -172,6 +172,23 @@ fn a_raid_brings_home_what_was_found() {
     assert_eq!((keys(&client, "pocket"), keys(&client, "bay")), (1, 0), "they fell: the pocket only");
     assert_eq!(count(&client), had + 1, "none of the kit");
     assert_eq!(count(&host), hosts, "not the host's");
+
+    // The wreck holds the robot's own scrap, and a machine's lies beside it.
+    let scrap = ItemKind::Material("scrap".into());
+    let loot = host.world().resource::<HostLoot>();
+    let wreck = loot.containers.iter().find(|c| c.look == ContainerLook::Wreck).expect("a wreck");
+    assert!(wreck.grid.items.iter().any(|p| p.item.kind == scrap), "{:?}", wreck.grid.items);
+    let drops = vec![vetf_sim::machines::drops::Drop { item: "scrap".into(), count: 3, salvage: false }];
+    let at = wreck.pos;
+    host.world_mut().spawn((
+        vetf_net::machines::MachineMove { pos: at, ..Default::default() },
+        vetf_net::machines::MachineWreck(drops),
+    ));
+    settle(&mut [&mut host, &mut client], 10);
+    let world = host.world_mut();
+    let mut q = world.query::<&WorldItem>();
+    let laid: Vec<_> = q.iter(world).filter(|w| w.0.item.kind == scrap && w.0.pos.distance(at) < 1.5).collect();
+    assert_eq!(laid.iter().map(|w| w.0.item.count).collect::<Vec<_>>(), [3]);
 
     // The next raid: out this time.
     dead(&mut host, false);

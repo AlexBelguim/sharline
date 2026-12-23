@@ -66,6 +66,8 @@ pub struct InventoryFile {
     pub mag_fill: (f32, f32),
     /// A wreck's grid width (it grows rows to hold what the frame carried).
     pub wreck_cols: u8,
+    /// What a fallen robot itself gives in a raid: tickets of `loot_boxes.ron`.
+    pub wreck_salvage: Vec<String>,
     /// Loose loot on the ground is sent only to players within this distance (m) of it (anti-ESP).
     pub loot_relevance_m: f32,
     pub timing: Timing,
@@ -551,6 +553,9 @@ impl InventoryFile {
             if self.materials[..i].iter().any(|o| o.id == m.id) {
                 return Err(format!("inventory: two materials are called {}", m.id));
             }
+        }
+        if let Some(t) = self.wreck_salvage.iter().find(|t| !data.boxes.tickets.contains_key(*t)) {
+            return Err(format!("inventory: wreck_salvage: loot_boxes.ron has no ticket {t}"));
         }
         if self.link_levels.is_empty()
             || self.link_levels[0].extracts != 0

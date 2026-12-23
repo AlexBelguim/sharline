@@ -127,6 +127,13 @@ impl Stash {
         out
     }
 
+    /// What the ship still needs, and how many of each, past what is in here: for the mark on an item. It does not know
+    /// what the robot carries in a raid.
+    #[allow(dead_code)] // the inventory draws it next
+    pub fn ship_wants(&self) -> Stock {
+        self.ship.wants(SiteFile::ship(), &self.stock())
+    }
+
     /// Work on the ship (`f`), paying with the materials in here. What `f` takes out of the stock leaves the stash, and
     /// what it puts in comes into it.
     pub fn work<R>(&mut self, data: &GameData, f: impl FnOnce(&mut Site, &mut Stock) -> R) -> R {
@@ -767,7 +774,8 @@ mod tests {
         assert!(!s.pass(&data, 1000, 1) && s.pass(&data, 1000 + 3600, 1));
         s.collect(&data, still);
         s.collect(&data, still);
-        let vials = s.items().iter().filter(|i| i.kind == ItemKind::Heal("vial_1".into())).map(|i| i.count).sum::<u16>();
+        let vials =
+            s.items().iter().filter(|i| i.kind == ItemKind::Heal("vial_1".into())).map(|i| i.count).sum::<u16>();
         assert_eq!(vials, 2);
         // a stash saved before there was a ship
         let old: Stash = ron::from_str("(extracts: 2, last: 5, uids: 0, items: [])").unwrap();

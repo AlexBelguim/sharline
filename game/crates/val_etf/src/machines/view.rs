@@ -35,7 +35,7 @@ use lightyear::prelude::*;
 use std::collections::HashMap;
 use std::f32::consts::{PI, TAU};
 use vetf_net::machines::{MachineMove, MachineNews, MachineStatus, MachineTag, MachineWreck};
-use vetf_net::{PlayerId, PlayerMove};
+use vetf_net::{MatchState, PlayerId, PlayerMove};
 use vetf_sim::machines::brain::{Act, Mind};
 use vetf_sim::machines::gait::Gait;
 use vetf_sim::machines::{Kind, MachinePose, drops};
@@ -675,7 +675,8 @@ fn flash_balls(
     }
 }
 
-/// The salvage readout over the bottom of the screen while the local player stands by a wreck.
+/// The salvage readout over the bottom of the screen while the local player stands by a wreck. Not in a raid, where what
+/// it leaves lies beside it to be picked up (`world_loot`).
 #[derive(Component)]
 struct WreckReadout;
 
@@ -684,10 +685,12 @@ fn wreck_readout(
     data: Res<MachinesData>,
     me: Query<&PlayerMove, (With<PlayerId>, With<Controlled>)>,
     wrecks: Query<(&MachineTag, &MachineMove, &MachineWreck)>,
+    matches: Query<&MatchState>,
     mut readout: Query<(&mut Text, &mut Visibility), With<WreckReadout>>,
     mut commands: Commands,
 ) {
-    let near = me.iter().next().and_then(|m| {
+    let raid = matches.iter().any(|m| m.settings.raid);
+    let near = me.iter().next().filter(|_| !raid).and_then(|m| {
         wrecks
             .iter()
             .filter(|(_, w, _)| w.pos.distance(m.0.pos) < 3.0)

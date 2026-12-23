@@ -12,6 +12,7 @@ use bevy::prelude::*;
 use lightyear::prelude::server::ClientOf;
 use lightyear::prelude::*;
 use std::collections::HashMap;
+use vetf_net::machines::{MachineMove, MachineWreck};
 use vetf_net::*;
 use vetf_sim::GameData;
 use vetf_sim::build_mode::{LootGroup, LootSpot};
@@ -38,7 +39,15 @@ impl Plugin for HostLootPlugin {
             .add_systems(
                 FixedUpdate,
                 // (the containers on movers move before F reaches for them: `crate::raid`)
-                (lay_out, crate::raid::carry_containers, run_players, sync_gear, relevance, super::scanner::host_scans)
+                (
+                    lay_out,
+                    spill,
+                    crate::raid::carry_containers,
+                    run_players,
+                    sync_gear,
+                    relevance,
+                    super::scanner::host_scans,
+                )
                     .chain()
                     .after(crate::throwables::host_step)
                     .before(crate::interact::host_interact)
@@ -819,6 +828,52 @@ fn lay_loose(
     }
 }
 
+/// Whether this is a raid from the menu, under way: only that brings things home.
+fn raiding(matches: &Query<&MatchState>) -> bool {
+    matches.iter().next().is_some_and(|m| m.settings.raid && m.phase == MatchPhase::Live)
+}
+
+/// How far beside a machine's wreck its scrap lies.
+const SPILL_M: f32 = 0.7;
+
+/// Beside something at `at`, on the first side of it with nothing in the way (none: on it).
+fn beside(world: &vetf_sim::movement::collision::CollisionWorld, at: Vec3, yaw: f32) -> Vec3 {
+    let from = at + Vec3::Y * 0.4;
+    (0..4)
+        .map(|k| Quat::from_rotation_y(yaw + k as f32 * std::f32::consts::FRAC_PI_2) * Vec3::X)
+        .find(|d| world.raycast(from, *d, SPILL_M + 0.2).is_none())
+        .map_or(at, |d| at + d * SPILL_M)
+}
+
+/// The machine drops that are things to carry (scrap; salvage that no material is called after is not), in stacks.
+fn drop_items(drops: &[vetf_sim::machines::drops::Drop], data: &GameData, uids: &mut UidGen) -> Vec<Item> {
+    use vetf_sim::inventory::{Grant, ItemDef};
+    drops
+        .iter()
+        .filter(|d| data.inventory.material(&d.item).is_some())
+        .map(|d| Grant { item: ItemDef::Material(d.item.clone()), count: d.count as u32 })
+        .flat_map(|g| data.inventory.grant_items(&g, data, uids))
+        .collect()
+}
+
+/// In a raid, what a destroyed machine leaves lies beside it.
+fn spill(
+    data: Res<Data>,
+    rules: Res<LootRules>,
+    level: Option<Res<CurrentLevel>>,
+    matches: Query<&MatchState>,
+    wrecks: Query<(&MachineMove, &MachineWreck), Added<MachineWreck>>,
+    mut loot: ResMut<HostLoot>,
+    mut commands: Commands,
+) {
+    let Some(level) = level.filter(|_| rules.enabled && raiding(&matches)) else { return };
+    for (at, wreck) in &wrecks {
+        let items = drop_items(&wreck.0, &data, &mut loot.uids);
+        let p = beside(&level.world, at.pos, at.yaw);
+        lay_loose(&level, &mut loot, &mut commands, items, p, at.yaw, LOOSE_SPREAD_M);
+    }
+}
+
 /// One [`SpawnLoot`].
 fn spawn(data: &GameData, level: &vetf_sim::level::Level, s: &SpawnLoot, loot: &mut HostLoot, commands: &mut Commands) {
     let key = if s.id.is_empty() { format!("spawn_{}", loot.next_id) } else { s.id.clone() };
@@ -972,8 +1027,7 @@ fn run_players(
         }
         keep
     });
-    // Only a raid from the menu brings things home.
-    let raiding = matches.iter().next().is_some_and(|m| m.settings.raid && m.phase == MatchPhase::Live);
+    let raiding = raiding(&matches);
     let mut wrecks: Vec<(Entity, Container)> = Vec::new();
     for (body, id, info, mv, look, v, l, _, sp, carries) in &players {
         let dead = v.health.dead;
@@ -995,6 +1049,12 @@ fn run_players(
                 for mut i in carries.map(|c| c.0.clone()).unwrap_or_default() {
                     i.uid = loot.uids.fresh();
                     items.push(i);
+                }
+                if raiding {
+                    // and the robot itself is worth some scrap
+                    let source = LootSource::Tickets { tickets: data.inventory.wreck_salvage.clone() };
+                    let key = format!("wreck_{}_{}", id.0, loot.next_id);
+                    items.extend(roll_source(data, &source, loot.seed, &key, 0.0, &mut loot.uids));
                 }
                 if rules.wrecks && !items.is_empty() && !out {
                     let grid = pack((data.inventory.wreck_cols, 1), items, data);
@@ -1505,6 +1565,24 @@ mod tests {
         assert!(relevant(item, Vec3::new(10.0, 0.0, 60.0), 80.0));
         assert!(!relevant(item, Vec3::new(10.0, 0.0, 100.0), 80.0));
         assert!(relevant(item, item, 0.0));
+    }
+
+    /// A machine's scrap comes out as an item, in whole stacks; its salvage is nothing to carry yet.
+    #[test]
+    fn a_machine_drops_what_can_be_carried() {
+        use vetf_sim::inventory::ItemKind;
+        let d = GameData::embedded();
+        let drop = |item: &str, count| vetf_sim::machines::drops::Drop { item: item.into(), count, salvage: false };
+        let max = d.inventory.material("scrap").unwrap().stack;
+        let got = drop_items(&[drop("no_such_thing", 1), drop("scrap", max as u8 + 1)], &d, &mut UidGen(1));
+        assert!(got.iter().all(|i| i.kind == ItemKind::Material("scrap".into())), "{got:?}");
+        assert_eq!(got.iter().map(|i| i.count).collect::<Vec<_>>(), [max, 1]);
+        // every machine leaves some
+        let f = vetf_sim::machines::MachinesFile::embedded();
+        for k in [vetf_sim::machines::Kind::Hound, vetf_sim::machines::Kind::Skitter] {
+            let left = vetf_sim::machines::drops::drops(f.kind(k), 0, 7);
+            assert!(!drop_items(&left, &d, &mut UidGen(1)).is_empty(), "{k:?}");
+        }
     }
 
     /// A life starts from its loadout, or (a battle royale) with nothing but the frame: no gun, no tank, the hip kit's

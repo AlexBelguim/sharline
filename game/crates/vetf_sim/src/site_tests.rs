@@ -289,3 +289,24 @@ fn a_site_is_saved_and_read_back() {
     let old: Site = ron::from_str(old).unwrap();
     assert_eq!((old.power(f).made, old.time), (10, 0));
 }
+
+/// What the ship still needs: the price of everything that can be done next, less what is in the stash.
+#[test]
+fn it_wants_what_the_next_steps_cost() {
+    let f = SiteFile::ship();
+    let mut s = Site::default();
+    // nothing stands yet: the jar's next level, and one of every machine it opens
+    let steps = s.steps(f);
+    assert_eq!(steps[0], Step { kind: None, level: 2, needs: f.levels[1].needs.clone() });
+    assert_eq!(steps.len(), 1 + f.machines.iter().filter(|m| m.opens == 1).count());
+    let all = steps.iter().map(|s| s.needs["scrap"]).sum::<u32>();
+    let wants = s.wants(f, &stock(&[("scrap", 5)]));
+    assert_eq!(wants, stock(&[("scrap", all - 5), ("machine_part", f.levels[1].needs["machine_part"])]));
+    // a coil that stands is not asked for again, and cannot go up before the jar does
+    s.build(f, &mut rich(), "coil", (2, 2), false).unwrap();
+    assert!(s.steps(f).iter().all(|s| s.kind.as_deref() != Some("coil")));
+    s.upgrade_main(f, &mut rich()).unwrap();
+    let coil = s.steps(f).into_iter().find(|s| s.kind.as_deref() == Some("coil")).unwrap();
+    assert_eq!((coil.level, &coil.needs), (2, &f.machine("coil").unwrap().levels[1].needs));
+    assert!(s.wants(f, &rich()).is_empty(), "enough of everything");
+}
