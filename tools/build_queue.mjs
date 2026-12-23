@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Build queue: lets two cargo builds or test runs go at once on this PC, and up to four while the RAM has room.
- * Each one holds a lock file in C:/vetf-target/queue while it runs; the others wait their turn.
+ * Each one holds a lock file in C:/vetf-target/queue while it runs; the others wait in line, longest waiting first.
  *
  *   node tools/build_queue.mjs --label "hullfall build" -- <command> [args...]
  *
@@ -44,6 +44,52 @@ function alive(pid) {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; }
 }
 
+// The waiting line: each waiter keeps a `<start ms>-<pid>.ticket` file and touches it while it waits. Only the
+// oldest live ticket may take a slot. A ticket counts for nothing once its process is gone, it holds a slot, or it
+// was not touched for STALE_MS (its pid may belong to another program by now). Copies of this script from before
+// the line (2026-12-23) keep no ticket: the slot locks still hold them to the limit, but one can take a free slot out of turn.
+const STALE_MS = 60_000;
+const queuedAt = Date.now();
+const ticket = path.join(dir, `${queuedAt}-${process.pid}.ticket`);
+const dropTicket = () => { try { fs.rmSync(ticket, { force: true }); } catch {} };
+
+function touchTicket() {
+  const now = new Date();
+  try { fs.utimesSync(ticket, now, now); } catch { try { fs.writeFileSync(ticket, label); } catch { /* next round */ } }
+}
+
+/** The pids that hold a slot. */
+function holderPids() {
+  return fs.readdirSync(dir).filter((f) => f.endsWith(".lock")).map((f) => {
+    try { return JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")).pid; } catch { return 0; }
+  });
+}
+
+/** How many live waiters came before this one. */
+function ahead() {
+  const older = [];
+  for (const f of fs.readdirSync(dir)) {
+    const m = /^(\d+)-(\d+)\.ticket$/.exec(f);
+    if (!m) continue;
+    const at = Number(m[1]), pid = Number(m[2]);
+    if (pid === process.pid || at > queuedAt || (at === queuedAt && pid > process.pid)) continue;
+    const p = path.join(dir, f);
+    try {
+      if (!alive(pid)) fs.rmSync(p, { force: true });
+      else if (Date.now() - fs.statSync(p).mtimeMs < STALE_MS) older.push(pid);
+    } catch { /* it left the line right now */ }
+  }
+  if (!older.length) return 0;
+  const holding = holderPids();
+  return older.filter((pid) => !holding.includes(pid)).length;
+}
+
+/** Take a slot if it is this one's turn. */
+function tryTurn() {
+  touchTicket();
+  return ahead() ? null : tryTake();
+}
+
 /** Try every slot once; returns the lock path taken, or null. */
 function tryTake() {
   for (let i = 0; i < slots; i++) {
@@ -53,6 +99,7 @@ function tryTake() {
       fs.writeFileSync(p, JSON.stringify({ pid: process.pid, label, since: new Date().toISOString() }), { flag: "wx" });
       return p;
     } catch (e) {
+      if (["EPERM", "EACCES", "EBUSY"].includes(e.code)) continue; // Windows: it is being removed right now
       if (e.code !== "EEXIST") throw e;
       try {
         const held = JSON.parse(fs.readFileSync(p, "utf8"));
@@ -70,13 +117,15 @@ function holders() {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let lock = tryTake();
+process.on("exit", dropTicket);
+let lock = tryTurn();
 if (!lock) {
-  console.error(`[build_queue] ${holders().length} builds already running (${freeGb().toFixed(1)} GB RAM free) (${holders().join("; ")}); "${label}" waits its turn`);
-  const start = Date.now();
-  while (!(lock = tryTake())) await sleep(3000 + Math.random() * 2000);
-  console.error(`[build_queue] "${label}" starts after ${Math.round((Date.now() - start) / 1000)} s in the queue`);
+  console.error(`[build_queue] ${holders().length} builds already running (${freeGb().toFixed(1)} GB RAM free) (${holders().join("; ")}); "${label}" waits its turn (${ahead()} ahead)`);
+  // Once a second: quicker than the 3 to 5 s of the older copies, so those slip in less often.
+  while (!(lock = tryTurn())) await sleep(1000);
+  console.error(`[build_queue] "${label}" starts after ${Math.round((Date.now() - queuedAt) / 1000)} s in the queue`);
 }
+dropTicket();
 
 const release = () => { try { fs.rmSync(lock, { force: true }); } catch {} };
 process.on("exit", release);
