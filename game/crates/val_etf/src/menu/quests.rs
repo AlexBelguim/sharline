@@ -7,7 +7,7 @@ use super::front::{
 };
 use super::{Click, Focus, FocusRing, FocusTarget, MenuAction, MenuState, NavItem, Page, ring};
 use crate::config::Cli;
-use crate::film::{FilmEnded, PlayFilm};
+use crate::film::{Ending, FilmEnded, PlayFilm};
 use crate::first_run::FirstRun;
 use crate::quests::{Quest, QuestBook, QuestLog, Standing};
 use crate::screens::Screens;
@@ -342,6 +342,10 @@ fn detail(
                 }
                 if q.film.is_some() {
                     start_button(g, fonts, front, "Watch");
+                    if log.unseen(q) {
+                        let line = "The film is missing from this copy of the game";
+                        g.spawn(fonts.text(line, Face::Body, 500, 23.0, MID_TEXT, 0.0));
+                    }
                     return;
                 }
                 start_button(g, fonts, front, "Start a raid");
@@ -373,7 +377,8 @@ fn may_start_itself(cli: &Cli) -> bool {
 }
 
 /// The films: WATCH plays the picked one, the first plays by itself once for a new player (after the callsign), and
-/// one that is over finishes its quest and leaves the next one picked.
+/// one that is over finishes its quest and leaves the next one picked. One that could not be shown stays open and holds
+/// nothing up.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn films(
     mut actions: MessageReader<MenuAction>,
@@ -404,8 +409,17 @@ pub(super) fn films(
     }
     for e in ended.read() {
         info!("film {}: {:?}", e.id, e.how);
-        if log.watched(book, &e.id) {
-            log.save();
+        let next = if e.how == Ending::Failed {
+            // (WATCH pressed on its page: the page says why, and stays.)
+            log.not_shown(book, &e.id) && film(&state) != Some(e.id.as_str())
+        } else {
+            let done = log.watched(book, &e.id);
+            if done {
+                log.save();
+            }
+            done
+        };
+        if next {
             state.half = Half::Extraction;
             state.page = Page::Quests;
             state.quest = log.first_left(book);
@@ -457,9 +471,9 @@ mod tests {
     }
 
     /// The whole way through the menu: it plays once by itself, any ending opens quest 1, and WATCH AGAIN only replays.
+    /// A film that could not be shown is not done.
     #[test]
     fn the_first_film_plays_once_and_leads_to_the_first_quest() {
-        use crate::film::Ending;
         let _dir = crate::user_config::TEST_CONFIG_DIR.lock().unwrap_or_else(|e| e.into_inner());
         let dir = std::env::temp_dir().join(format!("vetf_film_{}", std::process::id()));
         // SAFETY: the lock above keeps the other tests that use the variable out.
@@ -493,6 +507,10 @@ mod tests {
             app.update();
             let state = app.world().resource::<MenuState>();
             assert!(open(state) && mission(state) == Some("q1_nobody_home"), "{how:?}");
+            let book = QuestBook::get();
+            let (log, first) = (app.world().resource::<QuestLog>(), book.quest("good_morning").unwrap());
+            assert_eq!((log.done(first), log.unseen(first)), (how != Ending::Failed, how == Ending::Failed));
+            assert_eq!(log.standing(book, book.quest("nobody_home").unwrap()), Standing::Open, "{how:?}");
             app.world_mut().resource_mut::<MenuState>().quest = 0;
             app.world_mut().write_message(MenuAction::Nav(NavItem::Play));
             app.update();

@@ -58,6 +58,10 @@ pub struct HotspotAt {
     pub side: TagSide,
 }
 
+/// The gun and parts the preview shows in place of the draft's (the gun parts page, `world_loot::bench`).
+#[derive(Resource, Default, Debug, Clone, PartialEq)]
+pub struct ShowGun(pub Option<(String, Vec<String>)>);
+
 /// How the gun is turned and zoomed (radians; zoom 1 = the framing of `fill`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pose {
@@ -72,6 +76,16 @@ impl Pose {
     /// The default three-quarter view: the muzzle turned `yaw_deg` toward the viewer, the top `pitch_deg` up.
     pub fn default_view(spec: &GunPreviewSpec) -> Pose {
         Pose { turn: -spec.yaw_deg.to_radians(), tilt: spec.pitch_deg.to_radians(), zoom: 1.0 }
+    }
+
+    /// The gun parts page's flatter view.
+    pub fn side_view(spec: &GunPreviewSpec) -> Pose {
+        Pose { turn: -spec.side.0.to_radians(), tilt: spec.side.1.to_radians(), zoom: 1.0 }
+    }
+
+    /// How a gun is first shown: from the side on the gun parts page.
+    fn first(side: bool, spec: &GunPreviewSpec) -> Pose {
+        if side { Pose::side_view(spec) } else { Pose::default_view(spec) }
     }
 
     /// A drag of `delta` UI px: the side under the cursor follows it (all the way round, the tilt limited).
@@ -131,6 +145,8 @@ pub fn project(p: Vec3, distance: f32, fov: f32, aspect: f32) -> Option<Vec2> {
 pub struct Frame {
     pub center: Vec3,
     pub radius: f32,
+    /// Half its height.
+    pub tall: f32,
 }
 
 impl Frame {
@@ -138,6 +154,7 @@ impl Frame {
     fn toward(&mut self, to: Frame, k: f32) {
         self.center = self.center.lerp(to.center, k);
         self.radius += (to.radius - self.radius) * k;
+        self.tall += (to.tall - self.tall) * k;
         if self.center.distance(to.center) < 1e-4 && (self.radius - to.radius).abs() < 1e-4 {
             *self = to;
         }
@@ -156,6 +173,8 @@ pub struct GunPreview {
     shown: Option<(GunKey, Entity)>,
     pending: Option<(GunKey, Entity)>,
     pub pose: Pose,
+    /// Shown for the gun parts page ([`ShowGun`]), from the side.
+    side: bool,
     /// The zoom the view eases to.
     zoom_to: f32,
     frame: Option<Frame>,
@@ -174,6 +193,13 @@ impl GunPreview {
         self.shown.is_some() && self.frame.is_some()
     }
 
+    /// Turns to the view its page starts with.
+    fn face(&mut self, side: bool, spec: &GunPreviewSpec) {
+        self.side = side;
+        self.pose = Pose::first(side, spec);
+        self.zoom_to = 1.0;
+    }
+
     pub fn spot(&self, slot: AttachmentCategory) -> Option<Vec2> {
         self.spots.iter().find(|(s, _)| *s == slot).map(|(_, p)| *p)
     }
@@ -185,6 +211,7 @@ pub fn setup(
     boxes: Query<Entity, (With<PreviewViewport>, Without<ViewportNode>)>,
     existing: Option<Res<GunPreview>>,
     ui: Res<LoadoutUiData>,
+    show: Res<ShowGun>,
     mut images: ResMut<Assets<Image>>,
 ) {
     let Some(viewport) = boxes.iter().next() else { return };
@@ -237,7 +264,8 @@ pub fn setup(
             ChildOf(stage),
         ));
     }
-    let pose = Pose::default_view(spec);
+    let side = show.0.is_some();
+    let pose = Pose::first(side, spec);
     let pivot = commands.spawn((Transform::from_rotation(pose.rotation()), Visibility::Inherited, ChildOf(stage))).id();
     let staging = commands.spawn((Transform::default(), Visibility::Hidden, ChildOf(stage))).id();
     commands.entity(viewport).insert(ViewportNode::new(camera));
@@ -250,6 +278,7 @@ pub fn setup(
         shown: None,
         pending: None,
         pose,
+        side,
         zoom_to: 1.0,
         frame: None,
         frame_to: None,
@@ -317,7 +346,7 @@ pub fn sync_gun(
     models: Res<WeaponModels>,
     data: Res<Data>,
     ui: Res<LoadoutUiData>,
-    edit: Res<LoadoutEdit>,
+    (edit, show): (Option<Res<LoadoutEdit>>, Res<ShowGun>),
     st: Res<LoadoutUi>,
     mut p: ResMut<GunPreview>,
     (assembling, tree, meshes, roots): (
@@ -327,11 +356,20 @@ pub fn sync_gun(
         Query<&GlobalTransform>,
     ),
 ) {
-    let preview = preview_part(&edit.draft, st.pop, st.hover_row.or(st.focus_row), &data, &ui);
-    let ids = preview_attachments(&edit.draft, preview, &data);
-    // A melee-only frame (SCRAP CLAW) shows no gun: its PRIMARY is stowed.
-    let wanted =
-        models.data.key_for(&data, edit.draft.gun(), &ids).filter(|k| models.loaded(k) && !edit.draft.melee_only);
+    let (gun, ids) = match (&show.0, &edit) {
+        (Some((gun, parts)), _) => (gun.clone(), parts.clone()),
+        // A melee-only frame (SCRAP CLAW) shows no gun: its PRIMARY is stowed.
+        (None, Some(edit)) if !edit.draft.melee_only => {
+            let preview = preview_part(&edit.draft, st.pop, st.hover_row.or(st.focus_row), &data, &ui);
+            (edit.draft.gun().to_string(), preview_attachments(&edit.draft, preview, &data))
+        }
+        _ => (String::new(), Vec::new()),
+    };
+    let wanted = models.data.key_for(&data, &gun, &ids).filter(|k| models.loaded(k));
+    // (the box can be up a frame before its page says which gun it shows)
+    if p.side != show.0.is_some() {
+        p.face(show.0.is_some(), &ui.ui.gun_preview);
+    }
     let p = &mut *p;
     if p.has_model != wanted.is_some() {
         p.has_model = wanted.is_some();
@@ -394,7 +432,11 @@ fn bounds(
         }
         any = true;
     }
-    any.then(|| Frame { center: (lo + hi) * 0.5, radius: ((hi - lo).max_element() * 0.5).max(0.05) })
+    any.then(|| Frame {
+        center: (lo + hi) * 0.5,
+        radius: ((hi - lo).max_element() * 0.5).max(0.05),
+        tall: (hi.y - lo.y) * 0.5,
+    })
 }
 
 /// Turns the gun, eases the framing and the zoom, places the camera, and finds where each socket shows.
@@ -403,7 +445,7 @@ pub fn pose(
     time: Res<Time>,
     models: Res<WeaponModels>,
     data: Res<Data>,
-    ui: Res<LoadoutUiData>,
+    (ui, show): (Res<LoadoutUiData>, Res<ShowGun>),
     boxes: Query<&ComputedNode, With<PreviewViewport>>,
     mut places: Query<&mut Transform>,
     mut p: ResMut<GunPreview>,
@@ -431,7 +473,13 @@ pub fn pose(
     let size = boxes.get(p.viewport).map_or(Vec2::new(870.0, 428.0), |n| n.size() * n.inverse_scale_factor());
     let aspect = size.x / size.y.max(1.0);
     let fov = spec.fov_deg.to_radians();
-    let distance = camera_distance(frame.radius, fov, aspect, spec.fill) / p.pose.zoom.max(0.01);
+    let distance = if show.0.is_some() {
+        let (wide, high) = spec.side_fill;
+        // (a pistol is short and tall: its height is what fills the box)
+        camera_distance(frame.radius, fov, aspect, wide).max(camera_distance(frame.tall, fov, 1.0, high))
+    } else {
+        camera_distance(frame.radius, fov, aspect, spec.fill)
+    } / p.pose.zoom.max(0.01);
     if let Ok(mut t) = places.get_mut(p.camera) {
         t.set_if_neq(Transform::from_translation(Vec3::Z * distance));
     }
@@ -644,6 +692,7 @@ mod tests {
         app.add_plugins((AssetPlugin::default(), HierarchyPropagatePlugin::<RenderLayers>::new(PostUpdate)))
             .init_asset::<Image>()
             .insert_resource(LoadoutUiData::embedded())
+            .init_resource::<ShowGun>()
             .add_systems(Update, (teardown, setup).chain());
         app.update();
         assert!(app.world().get_resource::<GunPreview>().is_none(), "no box, no preview");
@@ -667,6 +716,12 @@ mod tests {
         let lights: Vec<&RenderLayers> = lights.iter(world).collect();
         assert_eq!(lights.len(), spec().lights.len());
         assert!(lights.iter().all(|l| **l == layer), "the studio lights light the preview only");
+
+        // The gun parts page can say which gun it shows after the box is up: the view still turns to the side.
+        let mut p = world.resource_mut::<GunPreview>();
+        assert_eq!(p.pose, Pose::default_view(&spec()));
+        p.face(true, &spec());
+        assert!(p.side && p.pose == Pose::side_view(&spec()));
 
         app.world_mut().entity_mut(node).despawn();
         app.update();

@@ -618,3 +618,53 @@ fn things_saved_with_six_ports_still_read() {
     assert_eq!(ron::from_str::<RaidInv>(&old).unwrap(), inv);
     assert_eq!(ron::from_str::<RaidInv>(&text).unwrap(), inv);
 }
+
+/// A part comes off a gun into the container (`away`) or the player's own space; the stock and the magazine stay on, and
+/// so does a part there is no room for.
+#[test]
+fn a_part_comes_off_where_the_slot_may_stay_empty() {
+    use AttachmentCategory::{Mag, Side, Stock, Under};
+    let mut t = T::new();
+    let mut inv = t.inv();
+    let gun = t.gun("ar7_mako");
+    let uid = gun.uid;
+    t.stow(&mut inv, gun).unwrap();
+    let on = |inv: &RaidInv, id: &str| match &inv.port(Port::Primary).unwrap().kind {
+        ItemKind::Gun { parts, .. } => parts.iter().any(|p| p == id),
+        _ => false,
+    };
+    let mut cont = Grid::new(4, 3);
+    for (id, away) in [("grip_t2", true), ("laser", false)] {
+        let part = t.item(ItemKind::Part(id.into()), 1);
+        let p = part.uid;
+        inv.bay.place(part, 0, 0, false, &t.d.inventory, &t.d).unwrap_or_else(|_| panic!());
+        t.apply(&mut inv, InvOp::Fit { part: p, gun: uid }, None).unwrap();
+        assert!(on(&inv, id) && inv.bay.items.is_empty());
+        let cat = if away { Under } else { Side };
+        let seen = Vec::new();
+        let op = InvOp::TakeOff { gun: uid, cat, away };
+        let out = t.apply(&mut inv, op, Some(Open { grid: &mut cont, seen: &seen })).unwrap();
+        assert!(!on(&inv, id) && out.gear && out.container == away);
+        let into = if away { &cont } else { &inv.bay };
+        assert_eq!(into.items.iter().map(|i| i.item.kind.clone()).collect::<Vec<_>>(), [ItemKind::Part(id.into())]);
+        assert_eq!(t.apply(&mut inv, op, None), Err(Refusal::Gone), "it is off already");
+    }
+    for cat in [Stock, Mag] {
+        assert_eq!(t.apply(&mut inv, InvOp::TakeOff { gun: uid, cat, away: false }, None), Err(Refusal::WrongPlace));
+    }
+    // No room anywhere: it stays on.
+    let laser = inv.bay.items[0].item.uid;
+    t.apply(&mut inv, InvOp::Fit { part: laser, gun: uid }, None).unwrap();
+    for k in ["gauze", "field_dressing"].into_iter().cycle().take(40) {
+        let filler = t.item(ItemKind::Heal(k.into()), 1);
+        for g in [&mut inv.bay, &mut inv.rig_grid] {
+            if let Some((x, y, r)) = g.first_fit((1, 1), &t.d.inventory, &t.d) {
+                let _ = g.place(filler.clone(), x, y, r, &t.d.inventory, &t.d);
+                break;
+            }
+        }
+    }
+    let before = inv.clone();
+    assert_eq!(t.apply(&mut inv, InvOp::TakeOff { gun: uid, cat: Side, away: false }, None), Err(Refusal::NoRoom));
+    assert!(on(&inv, "laser") && inv == before);
+}

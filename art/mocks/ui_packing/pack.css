@@ -1,0 +1,11 @@
+body{width:1920px;height:1080px}h1{font:700 64px/1 BC}h2{font:700 40px/1 BC}
+.cap{position:absolute;font:600 19px/22px B;white-space:nowrap}.cap span{color:var(--mid);font-weight:500;margin-left:10px}
+.sum{position:absolute;font:700 24px/28px BC;text-align:right;white-space:nowrap}
+.btn{position:absolute;background:var(--signal);color:#190a02;font:700 27px/52px BC;padding:0 32px;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.menu{position:absolute;background:#0f1a33;outline:1px solid rgba(244,240,230,.5);box-shadow:0 12px 40px rgba(0,0,0,.6);padding:6px 0;width:330px}
+.menu div{display:flex;justify-content:space-between;padding:7px 16px;font:600 19px/24px B}.menu div.on{background:#24356a}.menu i{font-style:normal;color:var(--mid);font-weight:500}
+.fit{position:absolute;background:rgba(143,227,172,.32);outline:2px solid #8fe3ac;z-index:4}
+.sel{position:absolute;outline:2px solid #f4f0e6;z-index:4}
+.ghost{position:absolute;z-index:6;opacity:.95;filter:drop-shadow(0 10px 14px rgba(0,0,0,.6))}
+.keys{position:absolute;left:48px;top:1040px;font:500 17px/24px B;color:var(--mid);white-space:nowrap}.keys b{color:var(--paper);font-weight:600;margin:0 7px 0 28px}.keys b:first-child{margin-left:0}
+.arr{position:absolute;font:700 46px/1 BC;color:var(--mid)}

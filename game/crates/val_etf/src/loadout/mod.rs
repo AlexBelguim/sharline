@@ -39,8 +39,12 @@ pub(crate) mod text;
 mod ui_data;
 mod view;
 
+pub(crate) use gun_edit_view::recoil_shape;
+pub(crate) use gun_presets::{GunPresetsFile, NAME_MAX as BUILD_NAME_MAX, clean_name as clean_build_name};
 pub use gun_preview::StudioLight;
+pub(crate) use gun_preview::{GunPreview, PreviewViewport, ShowGun, pose as pose_preview};
 pub use model::Draft;
+pub(crate) use model::{WeaponStats, normalize_parts, parts_for, weapon_stats};
 pub use presets::LoadoutsFile;
 #[allow(unused_imports)] // for the other hub screens
 pub use text::{ammo_short, tank_name};
@@ -75,6 +79,7 @@ impl Plugin for LoadoutScreenPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(LoadoutUiData::load())
             .init_resource::<LoadoutUi>()
+            .init_resource::<ShowGun>()
             .add_systems(Startup, (init_active_loadout, inv_images::load_images))
             .add_systems(Update, (demo_open, open_screen).chain())
             .add_systems(
@@ -113,10 +118,14 @@ impl Plugin for LoadoutScreenPlugin {
                     gun_preview::teardown,
                     gun_preview::setup,
                     gun_preview::drag_and_zoom
-                        .run_if(screen_on_top(Screen::GunEdit).and_then(resource_exists::<gun_preview::GunPreview>)),
+                        .run_if(
+                            screen_on_top(Screen::GunEdit)
+                                .or_else(screen_on_top(Screen::GunParts))
+                                .and_then(resource_exists::<gun_preview::GunPreview>),
+                        ),
                     (gun_preview::sync_gun, gun_preview::pose)
                         .chain()
-                        .run_if(resource_exists::<gun_preview::GunPreview>.and_then(resource_exists::<LoadoutEdit>)),
+                        .run_if(resource_exists::<gun_preview::GunPreview>),
                 )
                     .chain()
                     .after(open_screen)

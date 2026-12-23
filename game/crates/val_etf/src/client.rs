@@ -485,6 +485,7 @@ fn gather_input(
     ship: Option<Res<crate::hub::ShipView>>,
     mut logged: Local<Option<(f32, u32)>>,
     mut grenade_demo_entered: Local<Option<f32>>,
+    bench: Option<Res<crate::world_loot::bench::Bench>>,
 ) {
     let editing = editor.as_ref().is_some_and(|e| e.0);
     if cli.bot && !editing {
@@ -524,8 +525,11 @@ fn gather_input(
         control.mouse_block = true;
         // The inventory open over a looting match (design/systems/INVENTORY.md section 9): the player walks (the WALK
         // pace, slower and silent) and does nothing else.
-        let inventory_only = !screens.is_empty() && screens.iter().all(|s| *s == crate::screens::Screen::Inventory);
-        if inventory_only && !control.paused && !editing && !in_ship {
+        use crate::screens::Screen::{GunParts, Inventory};
+        let inventory_only = !screens.is_empty() && screens.iter().all(|s| matches!(s, Inventory | GunParts));
+        // (but not while a gun build gets its name)
+        let naming = bench.is_some_and(|b| b.naming());
+        if inventory_only && !naming && !control.paused && !editing && !in_ship {
             let held = |a: Action| kb.pressed(a, &input);
             let axis = |neg: Action, pos: Action| (held(pos) as i32 - held(neg) as i32) as f32;
             control.movement =

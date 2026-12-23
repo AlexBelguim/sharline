@@ -5,13 +5,16 @@ use super::ship::{Mode, sample};
 use super::{Focus, MenuState, NavItem, Page, Sub};
 use crate::hud::sheet::{Sample, put_up};
 use crate::lobby::{Sample as Lobby, put_up as lobby};
-use crate::world_loot::sheet::{Sample as Bag, put_up as bag};
+use crate::screens::SettingsTab;
+use crate::settings::sheet as settings;
+use crate::world_loot::sheet::{Sample as Bag, gun_parts, put_up as bag};
 use bevy::prelude::*;
 use vetf_net::MatchMode;
+use vetf_sim::data::AttachmentCategory;
 
 pub(crate) type Sheet = (&'static str, fn(&mut World));
 
-pub(crate) const PAGES: [Sheet; 29] = [
+pub(crate) const PAGES: [Sheet; 40] = [
     ("menu_extraction", |w| front(w, Half::Extraction)),
     ("menu_casual", |w| front(w, Half::Casual)),
     ("menu_quests_first", |w| quest(w, 0)),
@@ -39,6 +42,17 @@ pub(crate) const PAGES: [Sheet; 29] = [
     ("stash", |w| bag(w, Bag::Stash)),
     ("stash_parts", |w| bag(w, Bag::StashParts)),
     ("stash_new", |w| bag(w, Bag::StashNew)),
+    ("gun_parts", |w| gun_parts(w, "ar7_mako", AttachmentCategory::Under, Some(1), false)),
+    ("gun_parts_sight", |w| gun_parts(w, "ar7_mako", AttachmentCategory::Optic, None, false)),
+    ("gun_parts_builds", |w| gun_parts(w, "ar7_mako", AttachmentCategory::Optic, Some(0), true)),
+    ("gun_parts_pistol", |w| gun_parts(w, "fp57_wren", AttachmentCategory::Mag, None, false)),
+    ("settings_play", |w| settings(w, SettingsTab::Gameplay, 3, false)),
+    ("settings_mouse", |w| settings(w, SettingsTab::MouseAim, 2, false)),
+    ("settings_crosshair", |w| settings(w, SettingsTab::Crosshair, 3, false)),
+    ("settings_keys", |w| settings(w, SettingsTab::Keybinds, 10, true)),
+    ("settings_picture", |w| settings(w, SettingsTab::Video, 12, false)),
+    ("settings_sound", |w| settings(w, SettingsTab::Audio, 2, false)),
+    ("settings_hud", |w| settings(w, SettingsTab::Hud, 13, false)),
     // Last: a film stays up.
     ("film", crate::film::sheet),
     ("film_skip", crate::film::sheet_skip),

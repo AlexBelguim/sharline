@@ -1571,6 +1571,7 @@ mod tests {
              57 the loot scanner (loot_scan: LootScanAsk, LootScanFound, LootNear, LootScanHeard; WorldContainer::boxes, \
              ContainerView::of), \
              58 the player's own gear in a raid (KitOffer, PlayerInventory::own, Haul::kit), \
+             59 parts off a gun (InvOp::TakeOff), \
              62 spare shields and raid repairs (Loadout spares / raid / durability, ShieldState on / off, \
              OwnShield::spares, Health::full, ItemState::switch, InputFrame / PlayerInput switch_shield, Port::Shield2 / \
              Shield3)"
@@ -1668,6 +1669,7 @@ mod tests {
             InvOp::Move { uid: 3, to: Place::Port(Port::Rig) },
             InvOp::Move { uid: 3, to: Place::Port(Port::Tank) },
             InvOp::Fit { part: 4, gun: 5 },
+            InvOp::TakeOff { gun: 5, cat: vetf_sim::data::AttachmentCategory::Under, away: true },
             InvOp::Move { uid: 3, to: cell },
             InvOp::Split { uid: 3, count: 10, to: Place::Pouch(2) },
             InvOp::Quick { uid: 1 },

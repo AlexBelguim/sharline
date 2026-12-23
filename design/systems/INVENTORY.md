@@ -200,6 +200,9 @@ Every item is one of the game's own (`items.ron`, `weapons.ron`, `attachments.ro
 check already does. A footprint is width × height in cells. **R rotates** an item while you drag it, and a rotated item
 stays rotated.
 
+R also turns the item under the mouse where it lies: on the same corner, else moved over just enough to fit. It never
+pushes another item away (`turn_op` in `world_loot/screen.rs`). A dragged item shows the key beside it.
+
 | Category | Items | Size | Stack |
 |---|---|---|---|
 | **Guns** | AR-7 Mako 5 × 2, VK-50 Warden 6 × 2, DM-4 Heron 5 × 2, BK-12 Bison 5 × 2, HX-9 Hornet 3 × 2, HC-50 Mastiff 2 × 2, FP-57 Wren 2 × 1 | per gun | 1 |
@@ -418,6 +421,12 @@ stays rotated.
   pocket is **one size bigger** than yours.
 
 ## 11. GUN EDIT
+
+> **Built for extraction (23 December 2026) as the Gun parts page** (`world_loot/bench.rs`, drawing
+> `art/mocks/ui_premium_inventory/14_gun_parts.png`). It opens from the Gun parts tab or a gun's right-click menu, for
+> the guns on the robot, between raids and in one. A part goes on with `InvOp::Fit` and comes off an optional slot with
+> `InvOp::TakeOff`. The list shows the part on the gun, the player's own, Nothing, then what is not found yet.
+> Not built: parts on other guns, where a missing part turns up, and the page's look for the casual modes' GUN EDIT.
 
 **Reached from:**
 - EDIT on a weapon port;

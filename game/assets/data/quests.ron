@@ -10,8 +10,9 @@
 // - `found`: what the finished quest gives to read.
 // - `mission`: a quest that is a campaign mission (data/campaign/missions), played alone and offline. It has no steps,
 //     is done when the mission is won, and does not count for the season.
-// - `film`: a quest that is a film, played over the menu. It has no steps, is done when the film ends or is skipped, and
-//     does not count for the season. The first one plays by itself on a new player's first start.
+// - `film`: a quest that is a film, played over the menu. It has no steps, is done when the film ends or is skipped
+//     (a missing film leaves it open and holds nothing up), and does not count for the season. The first one plays by
+//     itself on a new player's first start.
 (
     season: "Season 1",
     quests: [

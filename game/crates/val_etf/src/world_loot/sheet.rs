@@ -1,14 +1,15 @@
 //! The inventory in `--ui-sheet`'s pictures (`ui_sheet.rs`): made-up kits and containers, over a still.
 
+use super::bench::Bench;
 use super::look::{self, Builder, FuelBar, SearchBar, Shown};
 use super::screen::{Body, Over, Paint, root, rules_for};
-use crate::screens::{Screen, ScreenRoot};
+use crate::screens::{Screen, ScreenRoot, Screens};
 use crate::ui_kit::UiFonts;
 use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
 use vetf_net::{ContainerView, MatchMode};
 use vetf_sim::GameData;
-use vetf_sim::data::{AmmoChoice, AmmoKind, WeaponClass};
+use vetf_sim::data::{AmmoChoice, AmmoKind, AttachmentCategory, WeaponClass};
 use vetf_sim::inventory::world::{ContainerLook, Search};
 use vetf_sim::inventory::{BagSpec, Grid, Item, ItemKind, MagState, Port, RaidInv, Uid, UidGen, default_parts};
 use vetf_sim::throwable::ThrowKind;
@@ -254,11 +255,41 @@ fn bars(full: Option<Res<Fuel>>, mut q: Query<(&mut Node, Option<&FuelBar>), Or<
     }
 }
 
-pub(crate) fn put_up(world: &mut World, sample: Sample) {
+/// The gun parts page over the stash, as it runs, with `slot` picked and row `hover` under the cursor (`builds`: the
+/// saved builds listed instead).
+pub(crate) fn gun_parts(world: &mut World, weapon: &str, slot: AttachmentCategory, hover: Option<usize>, builds: bool) {
+    clear(world);
+    let d = world.resource::<crate::config::Data>().clone();
+    let mut s = crate::stash::sample(&d, true);
+    s.more(&["grip_t1", "grip_t2", "grip_t3", "comp_556_t2", "stock_tube_t2", "laser", "laser"], &d);
+    let inv = s.kit(&d);
+    let gun = inv.items().into_iter().find(|(_, i)| matches!(&i.kind, ItemKind::Gun { weapon: w, .. } if w == weapon));
+    let Some(gun) = gun.map(|(_, i)| i.uid) else {
+        error!("gun parts sheet: no {weapon} on the robot");
+        return;
+    };
+    // (as it is once the stash is up)
+    let mut packing = world.resource_mut::<super::screen::Packing>();
+    packing.on = true;
+    packing.read(&s, &d);
+    world.insert_resource(s);
+    world.resource_scope(|world, mut bench: Mut<Bench>| {
+        let mut screens = world.resource_mut::<Screens>();
+        screens.clear();
+        screens.push(Screen::Inventory);
+        bench.open(gun, &mut screens);
+        (bench.slot, bench.hover, bench.list) = (slot, hover, builds);
+        bench.sample_builds(&d);
+    });
+}
+
+/// Takes down what stands from the page before, and hides the menu.
+fn clear(world: &mut World) {
+    world.resource_mut::<Screens>().clear();
     let mine: Vec<Entity> = world
         .query_filtered::<(Entity, Option<&ScreenRoot>, Has<Backdrop>), Without<ChildOf>>()
         .iter(world)
-        .filter(|(_, r, b)| *b || r.is_some_and(|r| r.0 == Screen::Inventory))
+        .filter(|(_, r, b)| *b || r.is_some_and(|r| matches!(r.0, Screen::Inventory | Screen::GunParts)))
         .map(|x| x.0)
         .collect();
     for e in mine {
@@ -268,6 +299,10 @@ pub(crate) fn put_up(world: &mut World, sample: Sample) {
     for mut n in roots.iter_mut(world) {
         n.display = Display::None;
     }
+}
+
+pub(crate) fn put_up(world: &mut World, sample: Sample) {
+    clear(world);
     let still = world.resource::<AssetServer>().load("ui/maps/harbour_front.jpg");
     world.spawn((
         Backdrop,

@@ -11,7 +11,7 @@ use crate::hud_pieces::{HudTracker, Step as HudStep, StepState};
 use bevy::prelude::*;
 use lightyear::prelude::Controlled;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 use vetf_net::raid::{RaidSeat, RaidState};
 use vetf_net::{PlayerInventory, PlayerMove, Vitals, WorldContainer};
@@ -74,7 +74,7 @@ pub struct Quest {
     /// A campaign mission, played alone and offline: done when it is won.
     #[serde(default)]
     pub mission: Option<String>,
-    /// A film, played over the menu: done when it ends, however it ends.
+    /// A film, played over the menu: done when it ends or is skipped.
     #[serde(default)]
     pub film: Option<String>,
     pub story: String,
@@ -140,6 +140,9 @@ pub struct QuestLog {
     /// The step to fall back to if this raid is lost: what was searched is carried until the player is out.
     #[serde(skip)]
     carried_from: Option<usize>,
+    /// The film quests whose film could not be shown since the game started: still open, but they hold nothing up.
+    #[serde(skip)]
+    unseen: BTreeSet<String>,
 }
 
 /// What happened to the player this frame, as quests see it.
@@ -208,7 +211,7 @@ impl QuestLog {
     pub fn standing(&self, book: &QuestBook, q: &Quest) -> Standing {
         if self.done(q) {
             Standing::Done
-        } else if q.after.iter().filter_map(|id| book.quest(id)).all(|b| self.done(b)) {
+        } else if q.after.iter().filter_map(|id| book.quest(id)).all(|b| self.done(b) || self.unseen(b)) {
             Standing::Open
         } else {
             Standing::Locked
@@ -240,8 +243,22 @@ impl QuestLog {
         !self.done(q) && self.steps.insert(q.id.clone(), 1).is_none_or(|n| n == 0)
     }
 
-    /// Film `id` is over: seen, skipped or not to be played, so that a broken file holds nobody up. True: that finished
-    /// its quest.
+    /// Film `id` could not be shown (its file is missing or broken). Its quest stays open, and the ones after it open
+    /// too, so that nobody is held up. True: its quest was not done yet.
+    pub fn not_shown(&mut self, book: &QuestBook, id: &str) -> bool {
+        let Some(q) = book.quests.iter().find(|q| q.film.as_deref() == Some(id)) else { return false };
+        !self.done(q) && {
+            self.unseen.insert(q.id.clone());
+            true
+        }
+    }
+
+    /// Whether `q` is a film that could not be shown.
+    pub fn unseen(&self, q: &Quest) -> bool {
+        self.unseen.contains(&q.id) && !self.done(q)
+    }
+
+    /// Film `id` is over: seen or skipped. True: that finished its quest.
     pub fn watched(&mut self, book: &QuestBook, id: &str) -> bool {
         let Some(q) = book.quests.iter().find(|q| q.film.as_deref() == Some(id)) else { return false };
         !self.done(q) && self.steps.insert(q.id.clone(), 1).is_none_or(|n| n == 0)
@@ -253,9 +270,9 @@ impl QuestLog {
         (!book.quests.iter().any(|q| self.done(q))).then_some(film)
     }
 
-    /// The first quest that is not done, by its place in the book.
+    /// The first quest to do next, by its place in the book.
     pub fn first_left(&self, book: &QuestBook) -> usize {
-        book.quests.iter().position(|q| !self.done(q)).unwrap_or(0)
+        book.quests.iter().position(|q| !self.done(q) && !self.unseen(q)).unwrap_or(0)
     }
 
     /// The followed quest and the step it is on.
@@ -476,6 +493,22 @@ mod tests {
         assert!(log.watched(book, "good_morning") && !log.watched(book, "good_morning"), "once");
         assert_eq!((log.first_film(book), log.first_left(book), log.finished(book)), (None, 1, 0));
         assert_eq!(log.standing(book, next), Standing::Open);
+    }
+
+    #[test]
+    fn a_film_that_cannot_be_shown_stays_open_and_holds_nothing_up() {
+        let book = QuestBook::get();
+        let (film, next) = (book.quest("good_morning").unwrap(), book.quest("nobody_home").unwrap());
+        let mut log = QuestLog::default();
+        assert!(!log.not_shown(book, "another_film"));
+        assert!(log.not_shown(book, "good_morning"));
+        assert_eq!((log.standing(book, film), log.standing(book, next)), (Standing::Open, Standing::Open));
+        assert_eq!((log.first_left(book), log.unseen(film)), (1, true));
+        // Only for this run of the game: the next one tries again.
+        let saved: QuestLog = ron::from_str(&ron::to_string(&log.kept()).unwrap()).unwrap();
+        assert_eq!((saved.first_film(book), saved.standing(book, next)), (Some("good_morning"), Standing::Locked));
+        // The file is there after all.
+        assert!(log.watched(book, "good_morning") && !log.unseen(film) && !log.not_shown(book, "good_morning"));
     }
 
     /// A save from before the film: nothing it opened is locked again, and the film does not play by itself.

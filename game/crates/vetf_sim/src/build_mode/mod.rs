@@ -254,6 +254,9 @@ pub struct LootSpot {
     /// A `loot_groups` id: the group decides whether the spot is there (its `spawn_chance` then weights the pick).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
+    /// The place it is in (`loot_items.ron` `places`): how good its rolls are and what they lean toward.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<String>,
     /// The chance each compartment of its container is empty this match (none: `loot_boxes.ron`'s default).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub part_empty_chance: Option<f64>,
@@ -308,6 +311,7 @@ impl LootSpot {
             yaw_deg: None,
             choices: BTreeMap::new(),
             group: None,
+            place: None,
             part_empty_chance: None,
             count: None,
             spread_m: None,

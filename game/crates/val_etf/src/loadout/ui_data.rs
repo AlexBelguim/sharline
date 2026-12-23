@@ -29,6 +29,10 @@ pub struct GunPreviewSpec {
     pub pitch_limit_deg: f32,
     /// Degrees of turn per UI pixel dragged.
     pub drag_deg_per_px: f32,
+    /// The gun parts page shows the gun flatter: turned and tilted this far, and filling at most this share of the
+    /// width and of the height.
+    pub side: (f32, f32),
+    pub side_fill: (f32, f32),
     /// The camera's vertical field of view (degrees).
     pub fov_deg: f32,
     /// At zoom 1 the gun's longest side fills this share of the preview's width.

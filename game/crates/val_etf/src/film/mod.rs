@@ -238,7 +238,7 @@ fn start(
                 c.spawn((
                     Hint,
                     Visibility::Hidden,
-                    BackgroundColor(hexa(0x1B1B2F, 0.8)),
+                    BackgroundColor(hexa_exact(0x1B1B2F, 0.95)),
                     Node {
                         flex_direction: FlexDirection::Column,
                         row_gap: px(8),
@@ -392,9 +392,9 @@ pub(crate) fn sheet(world: &mut World) {
     world.write_message(PlayFilm { id: "good_morning".into() });
 }
 
-/// The same film further on.
+/// The same film further on, with the skip hint.
 pub(crate) fn sheet_skip(world: &mut World) {
     if let Some(mut film) = world.get_resource_mut::<Showing>() {
-        (film.at, film.voice) = (Some(4.0), None);
+        (film.at, film.voice, film.hint) = (Some(4.0), None, 60.0);
     }
 }

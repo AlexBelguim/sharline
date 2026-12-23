@@ -762,12 +762,13 @@ fn comms_page(p: &mut ChildSpawnerCommands, tab: CommsTab) {
     p.spawn((CommsSlot(tab, false), Node { width: percent(100), height: percent(100), ..default() }));
 }
 
-const SETTINGS_TABS: [(SettingsTab, &str, &str); 6] = [
-    (SettingsTab::Gameplay, "Gameplay", "Field of view, the crosshair, the host port"),
-    (SettingsTab::MouseAim, "Mouse & aim", "Sensitivity, aiming and scopes"),
-    (SettingsTab::Keybinds, "Keybinds", "Every key, two per action"),
-    (SettingsTab::Video, "Video", "Display, quality and shadows"),
-    (SettingsTab::Audio, "Audio", "Volumes and the mix"),
+const SETTINGS_TABS: [(SettingsTab, &str, &str); 7] = [
+    (SettingsTab::Gameplay, "Play", "Moving, rings and the port when you host"),
+    (SettingsTab::MouseAim, "Mouse", "Speed, aiming and the view"),
+    (SettingsTab::Crosshair, "Crosshair", "Its lines, colour and code"),
+    (SettingsTab::Keybinds, "Keys", "Every key, two per action"),
+    (SettingsTab::Video, "Picture", "The screen, quality and shadows"),
+    (SettingsTab::Audio, "Sound", "How loud, and what you hear"),
     (SettingsTab::Hud, "HUD", "What the match shows, and where"),
 ];
 
