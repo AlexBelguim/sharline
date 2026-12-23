@@ -4682,3 +4682,20 @@ Network protocol 56 (with the worn packs).
 - **Fixed**: the game closed when a body was taken away in the same frame the thermal picture recoloured it (a respawn,
   a body loading). The recolouring now skips a body that is gone. Pinned by
   `a_body_gone_in_the_same_frame_is_no_error`.
+
+## 124. Films over the menu: the intro plays in the game (2026-12-23)
+
+The user, about the intro film "Good morning": "looks great so maybe the first quest is just watching the intro?"
+
+- **`film`** (`crates/val_etf/src/film/`, `film.ron`, `film.wgsl`): the message `PlayFilm { id }` starts a film over the
+  main menu, and exactly one `FilmEnded { id, how }` answers it: `Played`, `Skipped` or `Failed` (no such file, broken, or
+  not in the menu). While it plays everything else is silent and nothing under it gets a key or a click.
+- **Skipping**: hold SPACE (or ESC, ENTER, the left mouse button). The hint shows at the start and after any key.
+- **The file**: 1080p AV1 without grain, about 29 MB for 81 s, plus the sound as an OGG. The game adds the grain. Made with
+  `art/briefs/intro/_src/film/game.sh`.
+- **The decoder** is `rav1d` 1.1.0 (BSD-2-Clause), without its assembly so that no build needs nasm. On the user's PC it
+  decodes about 96 pictures a second on 4 threads; the film needs 24. Development builds switch its debug checks off (`Cargo.toml`), or it could not keep up. It runs on its own thread, a few pictures ahead,
+  and the sound's position is the clock.
+- **The film itself is not in git and not in releases** (`assets/_film/`, ignored; the release packer leaves out folders
+  that start with `_`), because its voice is not cleared for release. Without it the film fails at once, which counts as
+  seen. Once the voice is cleared: rename the folder, drop the line in `.gitignore`, add `*.ivf` to Git LFS.

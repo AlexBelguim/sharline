@@ -49,3 +49,6 @@ release_key.*
 
 # kit_check --expand: a dressing with its placement rules expanded, for reading
 game/assets/maps/*/.expanded.ron
+
+# The films (DESIGN_DELTAS 124) stay out of the public repo until the intro's voice is cleared for release
+game/assets/_film/

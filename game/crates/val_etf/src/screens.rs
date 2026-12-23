@@ -269,6 +269,7 @@ fn apply_cursor(
     editor: Option<Res<crate::build_editor::EditorActive>>,
     editor_look: Option<Res<crate::build_editor::EditorLook>>,
     hub: Option<Res<crate::hub::player::HubCursor>>,
+    film: Option<Res<crate::film::Showing>>,
 ) {
     let free = if editor.is_some_and(|e| e.0) {
         !editor_look.is_some_and(|e| e.0) || cli.hands_off()
@@ -283,6 +284,8 @@ fn apply_cursor(
         )
     };
     let (visible, grab) = if free { (true, CursorGrabMode::None) } else { (false, CursorGrabMode::Locked) };
+    // No pointer over a film.
+    let visible = visible && film.is_none();
     for mut c in &mut cursor {
         if c.visible != visible || c.grab_mode != grab {
             c.visible = visible;
@@ -386,8 +389,9 @@ mod tests {
         let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let mut files = vec![];
         walk(&src, &mut files);
-        // screens.rs reads the key; bindings.rs only checks in a test that Esc cannot be bound.
-        let allowed = ["screens.rs", "bindings.rs"];
+        // screens.rs reads the key; bindings.rs only checks in a test that Esc cannot be bound;
+        // a film takes every key before anything else sees it.
+        let allowed = ["screens.rs", "bindings.rs", "film/input.rs"];
         let key = ["KeyCode::", "Escape"].concat();
         let offenders: Vec<_> = files
             .iter()

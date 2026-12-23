@@ -26,6 +26,7 @@ mod demo_mode;
 mod dev_reload;
 mod esc_menu;
 mod extraction;
+mod film;
 mod first_run;
 mod fjord;
 mod foliage;
@@ -305,6 +306,8 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
         // The 2D main menu, HOST GAME and JOIN GAME (`menu`); nothing of the ship loads.
         app.add_plugins(menu::MenuPlugin);
     }
+    // Films over the menu (the intro, DESIGN_DELTAS 124): `PlayFilm` starts one, `FilmEnded` answers.
+    app.add_plugins(film::FilmPlugin);
     // The minimap (top left of the HUD) and the full map on the Map key.
     app.add_plugins(minimap::MinimapPlugin);
     // Friends, the player profile and match history (COMMS, F7).

@@ -956,6 +956,8 @@ pub struct SoundMix {
     pub muted: bool,
     /// Scripted runs with `VETF_SOUND=1`: heard although the test window has no focus.
     pub ignore_focus: bool,
+    /// A film plays (`film`): everything but the film's own sound is silent.
+    pub hushed: bool,
     /// Log each sound at info level (scripted runs), else at debug.
     pub log: bool,
     pub shield_tink: bool,
@@ -970,6 +972,7 @@ impl Default for SoundMix {
             category: HashMap::new(),
             muted: false,
             ignore_focus: false,
+            hushed: false,
             log: false,
             shield_tink: true,
             headshot: true,
@@ -1344,7 +1347,7 @@ fn apply_mix(
 ) {
     let a = &settings.audio;
     let focused = mix.ignore_focus || windows.iter().next().is_none_or(|w| w.focused);
-    let master = master_gain(a, focused);
+    let master = if mix.hushed { 0.0 } else { master_gain(a, focused) };
     if (global.volume.to_linear() - master).abs() > 1e-4 {
         global.volume = Volume::Linear(master);
     }

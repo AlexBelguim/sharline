@@ -32,6 +32,8 @@ wgpu = { version = "29.0.4", default-features = false }
 # The host's snapshot clock in the same overlay names replicon's server send set (lightyear does not re-export it);
 # the features lightyear already turns on.
 bevy_replicon = { version = "0.44.3", default-features = false, features = ["server"] }
+# The films' decoder (`film`, DESIGN_DELTAS 124): AV1 in Rust, BSD-2-Clause. Without its assembly, which needs nasm.
+rav1d = { version = "=1.1.0", default-features = false, features = ["bitdepth_8"] }
 
 [dev-dependencies]
 # Shader checks in tests (`render::throw_fx`): the same naga and naga_oil Bevy compiles its shaders with.

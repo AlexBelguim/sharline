@@ -1,0 +1,21 @@
+// Films over the main menu (val_etf/src/film): the intro. A film's files are in assets/_film, which is neither in git
+// nor in a release yet (its voice is not cleared for release); a missing file ends the film at once.
+(
+    films: [
+        // `picture`: AV1, 8 bits, 4:2:0, BT.709, in an IVF file; `sound`: Ogg Vorbis, as long as the picture.
+        // Made with art/briefs/intro/_src/film/game.sh.
+        (id: "good_morning", picture: "_film/good_morning.ivf", sound: "_film/good_morning.ogg"),
+    ],
+    // How long SPACE (or ESC, ENTER, the left mouse button) has to be held to skip, and how long the hint stays after a
+    // key press and at the start (s).
+    hold_s: 0.8,
+    hint_s: 3.0,
+    // Film grain, as a share of full white, and how many times a second it changes.
+    grain: 0.035,
+    grain_hz: 8.0,
+    // The decoder's threads, and how many pictures it works ahead (3 MB each).
+    threads: 4,
+    ahead: 8,
+    // A sound that has not loaded after this long (s) is left out.
+    sound_wait_s: 3.0,
+)

@@ -83,6 +83,13 @@ debug = "line-tables-only"
 opt-level = 3
 debug = false
 
+# The films' decoder checks every access to its buffers while debug assertions are on: far too slow to play a film.
+[profile.dev.package.rav1d]
+opt-level = 3
+debug = false
+debug-assertions = false
+overflow-checks = false
+
 [profile.release]
 codegen-units = 4
 
