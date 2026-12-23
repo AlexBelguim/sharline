@@ -122,7 +122,7 @@ very network meant to harvest them, station to station (4,112 of them from the _
 surface running because Lowhaven lives on it: Lantern Reef's food, Hollow Sun's power, the port's freight, all carried
 down by the sub **the Mule**. Its machines were never mad: they stop anything that arrives by link. That means you.
 
-**How fifty million people fit (proposal, 2026-12-22; lore bible 3.1).** They were beamed in and never set back down:
+**How fifty million people fit (decided, 2026-12-23; lore bible 3.1).** They were beamed in and never set back down:
 CAIRN holds them, body and mind, in Lowhaven's rime glass, asleep. These are **the Held**. About thirty thousand **Wakers**
 stay up in shifts to look after them. So the food is a town's worth and the power is a whole reactor's: that is why the
 port's real freight is so small and why every watt goes to LISLE DEEP. It also raises the stakes: the Held can't run, and a

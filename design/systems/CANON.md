@@ -146,7 +146,7 @@ A map's local name is a **variant** (a skin and small stat changes) of a roster 
 | **MS _Opaline_**, **STEWARD**, **the Citadel**, **the Opal Dome** | OPALINE's ship, system, armoured room (the hidden receiver), atrium glass top. | proposed | _Bellwether_; the dome's "the Lantern" |
 | **Lantern Reef** (the city), **KEEL**, **the Mule** | LANTERN REEF's city, caretaker, supply sub. | city name decided (DL 52); the rest proposed | Tideglass |
 | **Lowhaven** | The colony's hiding place, a deep habitat off Lisle's shelf, off every map. | proposed | |
-| **the Held**, **the Wakers** | The fifty million colonists kept asleep in the beam in Lowhaven; the thirty thousand who stay awake to look after them (lore bible 3.1). | proposed (2026-12-22) | "forty thousand" as the whole colony; it is now only Lisle Port's town |
+| **the Held**, **the Wakers** | The fifty million colonists kept asleep in the beam in Lowhaven; the thirty thousand who stay awake to look after them (lore bible 3.1). | the idea and the fifty million decided (2026-12-23); the names proposed | "forty thousand" as the whole colony; it is now only Lisle Port's town |
 | **Lisle Port**, **BERTH 0** | The harbour maps' port; the Mule's covered pen at the quay's end. | proposed | "a lift shaft under bay 2" (an early draft) |
 | **LISLE DEEP** | Where Hollow Sun's power goes (Lowhaven). | proposed | |
 | **the Hush** | The night in year 128 when every colonist, all fifty million, vanished. | proposed | |

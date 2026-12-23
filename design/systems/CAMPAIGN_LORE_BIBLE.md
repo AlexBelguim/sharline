@@ -86,10 +86,11 @@ This is what really happened. The player learns it backwards, one map at a time 
    recovery by force. Recovery needs two things: a way to the people (the Mule's route) and stations that accept a
    House lift (the Crown's master lock). The finale is a race up the tether for the Crown.
 
-### 3.1 How many people, and how they fit (proposal, 2026-12-22)
+### 3.1 How many people, and how they fit (decided, 2026-12-23)
 
 Alex, 2026-12-22: 40,000 people "doesnt really make sense if we want to make multiple plannets populated", and a people that
-small "doesnt have the means to keep space transportion up and runing". The numbers below are Claude's answer, for Alex to change.
+small "doesnt have the means to keep space transportion up and runing". Fifty million people, nearly
+all asleep in the beam: Alex said yes on 2026-12-23. The split per world, the arks and the names below are Claude's and can change.
 
 | Who | How many |
 |---|---:|
